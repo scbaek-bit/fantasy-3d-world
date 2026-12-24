@@ -106,6 +106,20 @@ window.GameAudio = (function(){
     } catch (e) {}
   }
   setInterval(fadeBgm, 120);
+  /* v6 아기자기 환경음 스케줄러 (밤 귀뚜라미 / 모닥불 타닥) */
+  let ambNight = false, ambFire = false, ambT = 0;
+  setInterval(() => {
+    if (!ctx || muted || !unlocked) return;
+    ambT += 0.5;
+    if (ambNight && Math.random() < 0.55) {
+      const n = Math.random() < 0.5 ? 3 : 4;
+      for (let i = 0; i < n; i++) tone({ freq: 4100 + Math.random() * 500, type: 'sine', cutoff: 6000, dur: 0.05, vol: 0.018, delay: i * 0.09, wet: 0.15 });
+    }
+    if (ambFire && Math.random() < 0.7) {
+      noise({ type: 'bandpass', f0: 1800 + Math.random() * 1400, q: 2.2, dur: 0.07, vol: 0.05 + Math.random() * 0.04, attack: 0.004, wet: 0.05 });
+      if (Math.random() < 0.28) noise({ type: 'lowpass', f0: 420, q: 0.8, dur: 0.16, vol: 0.06, attack: 0.01, wet: 0.05 });
+    }
+  }, 500);
 
   function playBuf(name, opt){
     opt = opt || {};
@@ -199,19 +213,44 @@ window.GameAudio = (function(){
         noise({ type: 'bandpass', f0: 420 + (i || 0) * 120, f1: 1600 + (i || 0) * 200, q: 1.3, dur: 0.22, vol: 0.16, attack: 0.03, wet: 0.24 });
       }
     },
-    hit(crit){
-      const ok = playBuf('hit', { vol: 0.9, rate: 0.95 + Math.random() * 0.12, wet: 0.12 });
-      if (crit) { playBuf('crit', { vol: 0.7, wet: 0.2 }); playBuf('metal', { vol: 0.35, wet: 0.2 }); }
-      if (!ok) { noise({ type: 'lowpass', f0: 520, f1: 120, dur: 0.14, vol: 0.26, wet: 0.16 }); tone({ freq: 148, to: 52, type: 'sine', cutoff: 480, dur: 0.16, vol: 0.26, wet: 0.16 }); }
-      if (crit) chime([1046.5, 1567.98], 0.07, 0.05, 0.5);
+    hit(crit, stage){
+      const st = Math.max(0, Math.min(2, stage == null ? (crit ? 1 : 0) : stage));
+      const ok = playBuf('hit', { vol: 0.98 + st * 0.06, rate: (1.06 - st * 0.14) * (0.95 + Math.random() * 0.1), wet: 0.12 });
+      if (!ok) noise({ type: 'lowpass', f0: 640 + st * 160, f1: 110, dur: 0.15 + st * 0.03, vol: 0.32, wet: 0.16 });
+      // 3겹 레이어: 저음 서브 썸 + 크런치 노이즈 + 금속/차임 링
+      tone({ freq: 118 - st * 14, to: 42 - st * 4, type: 'sine', cutoff: 420, dur: 0.13 + st * 0.05, vol: 0.34 + st * 0.08, attack: 0.004, wet: 0.1 });
+      noise({ type: 'bandpass', f0: 1500 - st * 180 + Math.random() * 400, f1: 420, q: 0.9, dur: 0.06 + st * 0.02, vol: 0.2 + st * 0.05, attack: 0.003, wet: 0.12 });
+      if (st === 2) { noise({ type: 'lowpass', f0: 900, f1: 90, dur: 0.26, vol: 0.32, attack: 0.004, wet: 0.2 }); tone({ freq: 64, to: 30, type: 'sine', cutoff: 260, dur: 0.28, vol: 0.4, attack: 0.004, wet: 0.12 }); }
+      if (crit) {
+        playBuf('crit', { vol: 0.85, wet: 0.22 }); playBuf('metal', { vol: 0.5, wet: 0.24 });
+        tone({ freq: 1760, to: 2637, type: 'triangle', cutoff: 5200, dur: 0.24, vol: 0.16, attack: 0.002, wet: 0.35 });
+        chime([1318.5, 1975.5, 2637], 0.095, 0.04, 0.55);
+      }
     },
+    /* ---- v6 추가: 주문서/대장간/생활/펫/필살기/완벽회피 ---- */
+    anvil(){ playBuf('metal', { vol: 0.9, rate: 0.95, wet: 0.2 }); tone({ freq: 1250, to: 880, type: 'triangle', cutoff: 4200, dur: 0.16, vol: 0.16, wet: 0.3 }); noise({ type: 'bandpass', f0: 2600, f1: 700, q: 2.4, dur: 0.09, vol: 0.2, wet: 0.18 }); },
+    forgeSuccess(){ chime([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.095, 0.06, 0.85); playBuf('gem', { vol: 0.7, wet: 0.3 }); noise({ type: 'highpass', f0: 3000, dur: 0.3, vol: 0.08, wet: 0.25 }); },
+    forgeFail(){ noise({ type: 'lowpass', f0: 700, f1: 140, q: 0.7, dur: 0.45, vol: 0.3, wet: 0.18 }); tone({ freq: 180, to: 68, type: 'triangle', cutoff: 600, dur: 0.36, vol: 0.18, wet: 0.2 }); },
+    perfectDodge(){ const ok = playBuf('roll', { vol: 0.8, rate: 1.7, wet: 0.2 }); tone({ freq: 880, to: 1760, type: 'sine', cutoff: 4200, dur: 0.2, vol: 0.14, wet: 0.35 }); chime([1567.98, 2093, 2637], 0.075, 0.035, 0.5); },
+    justStrike(){ playBuf('crit', { vol: 0.95, wet: 0.25 }); playBuf('metal', { vol: 0.6, wet: 0.25 }); tone({ freq: 220, to: 880, type: 'triangle', cutoff: 5000, dur: 0.2, vol: 0.16, wet: 0.3 }); },
+    ult(){ tone({ freq: 174.61, to: 261.63, type: 'triangle', cutoff: 1300, dur: 0.6, vol: 0.1, attack: 0.08, wet: 0.45 }); chime([392, 523.25, 659.25, 783.99, 1046.5], 0.1, 0.05, 0.9); noise({ type: 'bandpass', f0: 400, f1: 3200, q: 1.0, dur: 0.5, vol: 0.18, wet: 0.3 }); },
+    water(){ noise({ type: 'bandpass', f0: 1200, f1: 3200, q: 1.4, dur: 0.36, vol: 0.14, wet: 0.2 }); tone({ freq: 620, to: 980, type: 'sine', cutoff: 2400, dur: 0.16, vol: 0.05, wet: 0.3 }); },
+    harvest(){ tone({ freq: 520, to: 1240, type: 'sine', cutoff: 3200, dur: 0.16, vol: 0.16, wet: 0.25 }); chime([880, 1318.5], 0.07, 0.05, 0.35); noise({ type: 'highpass', f0: 2600, dur: 0.08, vol: 0.08, wet: 0.15 }); },
+    door(){ tone({ freq: 170, to: 120, type: 'triangle', cutoff: 700, dur: 0.42, vol: 0.1, wet: 0.25 }); noise({ type: 'bandpass', f0: 520, f1: 240, q: 1.8, dur: 0.4, vol: 0.07, wet: 0.2 }); },
+    craft(){ noise({ type: 'bandpass', f0: 1700, f1: 720, q: 2.2, dur: 0.07, vol: 0.22, wet: 0.1 }); tone({ freq: 760, to: 520, type: 'triangle', cutoff: 2600, dur: 0.08, vol: 0.1, wet: 0.12 }); },
+    petWhine(){ tone({ freq: 520, to: 360, type: 'sine', cutoff: 1500, dur: 0.36, vol: 0.07, wet: 0.2 }); tone({ freq: 440, to: 300, type: 'sine', cutoff: 1200, dur: 0.32, vol: 0.06, delay: 0.22, wet: 0.2 }); },
+    petHappy(){ chime([783.99, 1046.5, 1318.5], 0.08, 0.05, 0.45); },
+    bonk(){ tone({ freq: 340, to: 120, type: 'triangle', cutoff: 1000, dur: 0.14, vol: 0.22, wet: 0.1 }); noise({ type: 'lowpass', f0: 900, f1: 220, dur: 0.1, vol: 0.16, wet: 0.1 }); },
+    eggShake(){ tone({ freq: 640, to: 760, type: 'triangle', cutoff: 2400, dur: 0.1, vol: 0.09, wet: 0.3 }); },
+    eggPop(){ chime([783.99, 1046.5, 1318.5, 1567.98, 2093], 0.095, 0.06, 0.95); playBuf('gem', { vol: 0.85, wet: 0.35 }); },
+    setAmbient(night, fire){ ambNight = !!night; ambFire = !!fire; },
     hurt(){
       if (!playBuf('hurt', { vol: 0.85, wet: 0.1 })) { tone({ freq: 175, to: 72, type: 'triangle', cutoff: 620, cutoffTo: 180, dur: 0.22, vol: 0.22, wet: 0.2 }); noise({ type: 'lowpass', f0: 380, f1: 110, dur: 0.18, vol: 0.22, wet: 0.16 }); }
     },
     roll(){ if (!playBuf('roll', { vol: 0.7, rate: 1.15, wet: 0.1 })) noise({ type: 'bandpass', f0: 260, f1: 720, q: 0.9, dur: 0.26, vol: 0.13, wet: 0.2 }); },
     jump(){ if (!playBuf('jump', { vol: 0.55, rate: 1.2, wet: 0.12 })) tone({ freq: 280, to: 520, type: 'sine', cutoff: 1400, dur: 0.16, vol: 0.1, wet: 0.25 }); },
     land(){ if (!playBuf('land', { vol: 0.7, wet: 0.08 })) noise({ type: 'lowpass', f0: 240, f1: 80, dur: 0.12, vol: 0.2, wet: 0.12 }); },
-    step(){ playBuf('step', { vol: 0.28, rate: 0.92 + Math.random() * 0.2, wet: 0.05 }); },
+    step(surface){ if (surface === 'stone') { tone({ freq: 180 + Math.random() * 50, to: 90, type: 'triangle', cutoff: 900, dur: 0.07, vol: 0.09, wet: 0.12 }); noise({ type: 'bandpass', f0: 1100, q: 2, dur: 0.045, vol: 0.09, wet: 0.1 }); } playBuf('step', { vol: 0.3, rate: 0.92 + Math.random() * 0.2, wet: 0.05 }); },
     telegraph(){ if (!playBuf('roar', { vol: 0.55, rate: 1.25, wet: 0.25 })) { chime([698.46, 880], 0.05, 0.08, 0.3); } },
     bite(){ if (!playBuf('roar', { vol: 0.7, rate: 1.05, wet: 0.2 })) noise({ type: 'bandpass', f0: 440, f1: 190, q: 1.0, dur: 0.14, vol: 0.2, wet: 0.18 }); },
     monsterHurt(){ if (!playBuf('mhurt', { vol: 0.62, wet: 0.16 })) tone({ freq: 220, to: 120, type: 'triangle', cutoff: 900, dur: 0.16, vol: 0.14, wet: 0.2 }); },
@@ -219,7 +258,7 @@ window.GameAudio = (function(){
     defeat(){ if (!playBuf('mdie', { vol: 0.8, rate: 0.72, wet: 0.3 })) chime([523.25, 392, 329.63], 0.07, 0.11, 0.8); },
     respawn(){ if (!playBuf('spell', { vol: 0.6, wet: 0.35 })) chime([349.23, 440, 523.25, 659.25, 698.46], 0.065, 0.085, 0.8); },
     combo(n){
-      if (!playBuf('gem', { vol: 0.42, rate: 1 + Math.min(8, n) * 0.06, wet: 0.25 })) chime([349.23, 392, 440, 523.25, 587.33, 698.46, 783.99, 880][Math.min(7, Math.max(0, n - 1))], 0.065, 0, 0.45);
+      if (!playBuf('gem', { vol: 0.42, rate: 1 + Math.min(8, n) * 0.06, wet: 0.25 })) chime([[349.23, 392, 440, 523.25, 587.33, 698.46, 783.99, 880][Math.min(7, Math.max(0, n - 1))]], 0.065, 0, 0.45);
     },
     coin(){ if (!playBuf('coin', { vol: 0.6, wet: 0.15 })) chime([880, 1174.66], 0.06, 0.05, 0.4); },
     gem(){ if (!playBuf('gem', { vol: 0.6, wet: 0.3 })) chime([1046.5, 1318.5, 1567.98], 0.06, 0.06, 0.5); },
