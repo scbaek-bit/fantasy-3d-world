@@ -158,9 +158,9 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:n
 @keyframes hintFloat{0%,100%{margin-top:0}50%{margin-top:4px}}
 
 /* 조이스틱 */
-#joyZone{position:fixed;left:0;bottom:0;width:48%;height:62%;z-index:11;pointer-events:auto;touch-action:none}
-.joy-base{position:absolute;left:0;top:0;width:118px;height:118px;border-radius:50%;z-index:12;
-  transform:translate(-50%,-50%);pointer-events:none;opacity:.62;transition:opacity .15s;
+#joyZone{position:fixed;left:0;bottom:0;width:52%;height:65%;z-index:11;pointer-events:auto;touch-action:none}
+.joy-base{position:fixed;left:86px;bottom:calc(108px + var(--safe-b));width:118px;height:118px;border-radius:50%;z-index:14;
+  transform:translate(-50%,50%);pointer-events:auto;touch-action:none;opacity:.68;transition:opacity .15s;
   background:radial-gradient(circle at 42% 36%, rgba(255,246,220,.42), rgba(122,78,38,.34) 70%);
   box-shadow:inset 0 0 0 2.5px rgba(255,231,163,.85), inset 0 0 0 5px rgba(61,36,18,.55), 0 6px 16px rgba(30,15,2,.35)}
 .joy-base.active{opacity:1}
