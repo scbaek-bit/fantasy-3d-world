@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#2B3242">
-<title>보물 쿡! (Treasure Cook) v7.8 — 전설의 요리 대모험</title>
-<link rel="stylesheet" href="style.css?v=14">
+<title>보물 쿡! (Treasure Cook) v7.9 — 전설의 요리 대모험</title>
+<link rel="stylesheet" href="style.css?v=15">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Jua&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
@@ -211,9 +211,36 @@
         <i class="gi" data-gi="chat" data-gis="20"></i>
         <i class="cnt-badge" id="chatUnread" hidden>0</i>
       </button>
+      <button type="button" id="goalCircle" class="btn-circle glass rail-circle" aria-label="지금 할 일 펼치기" aria-expanded="false" aria-controls="goalPill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M11 8v6M8 11h6"/></svg></button>
+      <button type="button" id="dailyCircle" class="btn-circle glass rail-circle" aria-label="오늘의 주문 펼치기" aria-expanded="false" aria-controls="dailyOrderBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4.5"/></svg><i class="rail-badge" id="dailyBadge">!</i></button>
+      <button type="button" id="comboCircle" class="btn-circle glass rail-circle" aria-label="다음 콤보 기술 펼치기" aria-expanded="false" aria-controls="comboNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5L5 13.5h6l-1 8 8.5-11.5h-6z"/></svg><i class="rail-badge" id="comboBadgeDot">!</i></button>
+      <button type="button" id="feastCircle" class="btn-circle glass rail-circle" aria-label="오늘의 대연회 펼치기" aria-expanded="false" aria-controls="feastCard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17h16M5 17a7 7 0 0 1 14 0M12 6V4M9 8c0-1.5 1-2 3-2s3 .5 3 2"/></svg><i class="rail-badge" id="feastBadge">0%</i></button>
+      <span class="tl-emotes" role="group" aria-label="빠른 감정 표현">
+        <button type="button" data-v79emote="👏" aria-label="박수">👏</button>
+        <button type="button" data-v79emote="🔥" aria-label="불꽃">🔥</button>
+        <button type="button" data-v79emote="😎" aria-label="멋짐">😎</button>
+      </span>
       <button type="button" id="questChip" class="quest-chip glass" aria-label="현재 임무 · 길안내">
         <b id="questTitle">1장</b><span id="questText">도둑 체포</span>
       </button>
+    </div>
+    <div id="tlCards" class="tl-cards">
+      <button type="button" id="goalPill" class="goal-pill glass" aria-label="지금 할 일 · 길안내">
+        <span class="gp-tag">지금 할 일</span>
+        <b id="goalText">🍳 보물 쿡 주방으로!</b>
+        <i class="gp-arrow" aria-hidden="true">➜</i>
+      </button>
+      <button type="button" id="dailyOrderBtn" class="daily-order glass" aria-label="오늘의 주문">
+        <span>📜 오늘의 주문</span><b id="dailyOrderTxt">🍔 0/2 · 💀 0/3</b>
+      </button>
+      <div id="comboNext" class="combo-next glass" aria-live="polite">
+        <div class="cn-head"><span id="comboNextText">다음 콤보 기술까지 조금만 더!</span><b id="comboNextRank">2연격</b></div>
+        <div class="cn-track"><i id="comboNextBar"></i></div>
+        <div class="cn-steps"><i data-cn="3">Lv.3 회오리</i><i data-cn="4">Lv.5 점프참</i><i data-cn="5">Lv.8 찌르기</i></div>
+      </div>
+      <div id="feastCard" class="feast-card glass" aria-live="polite">
+        <span>🎉 오늘의 대연회</span><span class="fc-bar"><i id="feastFill"></i></span><b id="feastTxt">0%</b>
+      </div>
     </div>
   </div>
 
@@ -228,15 +255,6 @@
     <div class="bb-meta"><span class="bb-sub"></span><span class="bb-phase"><i></i><i></i></span></div>
   </div>
 
-  <!-- v7.8 지금 할 일 1개 (누르면 카메라 조준 + 빛나비·점선 화살표 안내) -->
-  <button type="button" id="goalPill" class="goal-pill glass" aria-label="지금 할 일 · 길안내">
-    <span class="gp-tag">지금 할 일</span>
-    <b id="goalText">🍳 보물 쿡 주방으로!</b>
-    <i class="gp-arrow" aria-hidden="true">➜</i>
-  </button>
-  <button type="button" id="dailyOrderBtn" class="daily-order glass" aria-label="오늘의 주문">
-    <span>📜 오늘의 주문</span><b id="dailyOrderTxt">🍔 0/2 · 💀 0/3</b>
-  </button>
   <div id="styleScore" class="style-score glass" aria-label="멋짐 점수"><span>멋짐</span><b id="styleScoreVal">0</b></div>
 
   <!-- 우상단: 정렬된 36px 원형 — 전체화면 · 가방 · 설정 -->
@@ -519,6 +537,7 @@
         </div>
         <div class="wm-side">
           <button type="button" id="wmKitchen" class="wm-kitchen">🍳 주방 바로가기</button>
+          <div id="wmFrag" class="wm-frag"><span>🗺️ 보물 지도 조각</span><b id="wmFragTxt">0 / 4</b></div>
           <div id="wmList" class="wm-list"></div>
         </div>
       </div>
@@ -529,12 +548,6 @@
   <div id="comboBadge" class="combo-badge" aria-hidden="true">
     <div class="combo-num-row"><b id="comboNum">2</b><span class="hit">HIT</span></div>
     <div class="combo-bar"><i id="comboBar"></i></div>
-  </div>
-  <!-- v7.8 다음 콤보 기술까지 진행바 -->
-  <div id="comboNext" class="combo-next glass" aria-live="polite">
-    <div class="cn-head"><span id="comboNextText">다음 콤보 기술까지 조금만 더!</span><b id="comboNextRank">2연격</b></div>
-    <div class="cn-track"><i id="comboNextBar"></i></div>
-    <div class="cn-steps"><i data-cn="3">Lv.3 회오리</i><i data-cn="4">Lv.5 점프참</i><i data-cn="5">Lv.8 찌르기</i></div>
   </div>
 
   <!-- 적 체력바 / 데미지 숫자 / 말풍선 -->
@@ -664,6 +677,39 @@
   <div id="fishAlert" class="fish-alert" role="button" aria-label="낚아채기">!</div>
   <div id="rainbowVeil" aria-hidden="true"></div>
 
+  <!-- v7.9 펫 상태 · 이름 짓기 · 요리 먹이기 팝업 -->
+  <div id="petModal" class="pet-modal" aria-hidden="true">
+    <div class="pm-card glass" role="dialog" aria-label="펫 상태">
+      <div class="pm-head">
+        <div id="pmFace" class="pm-face">🐾</div>
+        <div class="pm-title"><b id="pmName">펫</b><small id="pmSub">큐브 펫</small></div>
+        <button type="button" id="pmClose" class="chat-x" aria-label="펫 창 닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="pm-stats">
+        <span>체력</span><i><em id="pmHpBar" style="width:100%;background:#7CE08A"></em></i><span id="pmHpTxt">100</span>
+        <span>배고픔</span><i><em id="pmFoodBar" style="width:70%;background:#FFD45E"></em></i><span id="pmFoodTxt">70</span>
+        <span>친밀도</span><i><em id="pmBondBar" style="width:70%;background:#8FD3FF"></em></i><span id="pmBondTxt">70</span>
+      </div>
+      <div class="pm-name-row">
+        <input id="pmNameInput" maxlength="10" placeholder="이름 지어주기" autocomplete="off">
+        <button type="button" id="pmNameSave">저장</button>
+      </div>
+      <div class="pm-row">
+        <button type="button" id="pmFeed" class="mbtn">🍪 간식 주기</button>
+        <button type="button" id="pmUlt" class="mbtn">⚔️ 총공격</button>
+        <button type="button" id="pmFollow" class="mbtn">🐾 따라오기</button>
+      </div>
+      <div class="pm-row" id="pmDishRow">
+        <button type="button" class="mbtn" data-dish-feed="golden">🍔 황금버거 먹이기</button>
+        <button type="button" class="mbtn" data-dish-feed="spicy">🔥 매운 구이 먹이기</button>
+        <button type="button" class="mbtn" data-dish-feed="moon">🌙 달빛 수프 먹이기</button>
+      </div>
+      <div class="pm-sub" id="pmEvo">요리를 먹여 기운을 깨워 주세요! (불 · 달 · 황금)</div>
+      <div class="pm-sub">빠른 교체</div>
+      <div class="pm-swap" id="pmSwap"></div>
+    </div>
+  </div>
+
   <!-- v7.8 보물 상자 뽑기 (게임 내 골드 전용 · 현금 결제 없음) -->
   <div id="gachaModal" class="gacha-modal" aria-hidden="true">
     <div class="gacha-card glass">
@@ -707,17 +753,17 @@
 <script src="lib/peerjs.min.js"></script>
 <!-- Quaternius CC0 중세 마을 / 자연 / 소품 (75개 GLB) — base64 JS 팩 3개 -->
 <script src="assets/kk-pack.js"></script>
-<script src="js/gicons.js?v=14"></script>
-<script src="js/tticons.js?v=14"></script>
-<script src="js/cobaltskills.js?v=14"></script>
-<script src="js/seasons.js?v=14"></script>
-<script src="js/story.js?v=14"></script>
-<script src="js/life.js?v=14"></script>
-<script src="js/admin.js?v=14"></script>
-<script src="js/net.js?v=14"></script>
-<script src="js/audio.js?v=14"></script>
-<script src="js/speech.js?v=14"></script>
-<script src="js/icons.js?v=14"></script>
-<script src="js/game.js?v=14"></script>
+<script src="js/gicons.js?v=15"></script>
+<script src="js/tticons.js?v=15"></script>
+<script src="js/cobaltskills.js?v=15"></script>
+<script src="js/seasons.js?v=15"></script>
+<script src="js/story.js?v=15"></script>
+<script src="js/life.js?v=15"></script>
+<script src="js/admin.js?v=15"></script>
+<script src="js/net.js?v=15"></script>
+<script src="js/audio.js?v=15"></script>
+<script src="js/speech.js?v=15"></script>
+<script src="js/icons.js?v=15"></script>
+<script src="js/game.js?v=15"></script>
 </body>
 </html>

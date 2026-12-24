@@ -19,13 +19,31 @@ window.GameAudio = (function(){
     roar: ['sfx-roar-1.ogg', 'sfx-roar-2.ogg', 'sfx-roar-3.ogg'],
     coin: ['sfx-coin-1.ogg', 'sfx-coin-2.ogg'],
     gem: ['sfx-gem-1.ogg', 'sfx-gem-2.ogg', 'sfx-gem-3.ogg'],
-    spell: ['sfx-spell-1.ogg']
+    spell: ['sfx-spell-1.ogg'],
+    /* v7.9 — 진짜 녹음 CC0 보이스/무기 충돌/금속 타격 (HaelDB yelling, Kenney Voiceover Fighter, StarNinjas Sword, BMacZero Metal Impacts, LPC clangs) */
+    atkvoice: ['voice-attack-1.ogg','voice-attack-2.ogg','voice-attack-3.ogg','voice-attack-4.ogg','voice-attack-5.ogg','voice-attack-6.ogg','voice-attack-7.ogg','voice-attack-8.ogg','voice-attack-9.ogg','voice-attack-10.ogg'],
+    jumpvoice: ['voice-jump-1.ogg','voice-jump-2.ogg','voice-jump-3.ogg'],
+    hurtvoice: ['voice-hurt-1.ogg','voice-hurt-2.ogg','voice-hurt-3.ogg','voice-hurt-4.ogg'],
+    cheer: ['voice-cheer-1.ogg','voice-cheer-2.ogg','voice-cheer-3.ogg','voice-cheer-4.ogg'],
+    ko: ['voice-ko-1.ogg','voice-ko-2.ogg','voice-ko-3.ogg'],
+    clash: ['clash-1.ogg','clash-2.ogg','clash-3.ogg','clash-4.ogg','clash-5.ogg','clash-6.ogg','clash-7.ogg','clash-8.ogg','clash-9.ogg','clash-10.ogg'],
+    slash: ['slash-1.ogg','slash-2.ogg','slash-3.ogg','slash-4.ogg','slash-5.ogg','slash-6.ogg'],
+    clink: ['metal-clink-1.ogg','metal-clink-2.ogg','metal-clink-3.ogg'],
+    clang: ['metal-clang-1.ogg','metal-clang-2.ogg','metal-clang-3.ogg','metal-clang-4.ogg'],
+    bing: ['metal-bing.ogg'],
+    bong: ['metal-bong.ogg'],
+    thudm: ['metal-thud-1.ogg','metal-thud-2.ogg'],
+    annFight: ['ann-fight.ogg'], annCombo: ['ann-combo.ogg'], annComboBreaker: ['ann-combo-breaker.ogg'],
+    annWinner: ['ann-winner.ogg'], annYouWin: ['ann-you-win.ogg'], annYouLose: ['ann-you-lose.ogg'],
+    annChoose: ['ann-choose-character.ogg'], annPrepare: ['ann-prepare.ogg'], annReady: ['ann-ready.ogg'],
+    annMultiKill: ['ann-multi-kill.ogg'], annFlawless: ['ann-flawless.ogg'], annFinalRound: ['ann-final-round.ogg'],
+    annSuddenDeath: ['ann-sudden-death.ogg'], annGameOver: ['ann-game-over.ogg']
   };
 
   let ctx = null, master = null, wet = null, noiseBuf = null;
   let sfxGain = null, musicGain = null;
   /* v7.5: 개별 볼륨 (0~1) — BGM / 효과음 / 말소리 슬라이더와 연동 */
-  const vol = { bgm: 0.70, sfx: 0.85, voice: 0.80 };
+  const vol = { bgm: 0.62, sfx: 0.95, voice: 0.95 };
   let muted = false, unlocked = false, loading = false, loadedCount = 0, totalCount = 0;
   const buffers = {}; // name -> [AudioBuffer]
   let bgmDay = null, bgmNight = null, bgmMood = 'day', bgmStarted = false;
@@ -132,7 +150,7 @@ window.GameAudio = (function(){
     if (!AC) return null;
     try {
       ctx = new AC();
-      master = ctx.createGain(); master.gain.value = muted ? 0 : 0.85; master.connect(ctx.destination);
+      master = ctx.createGain(); master.gain.value = muted ? 0 : 0.92; try { const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -12; comp.knee.value = 12; comp.ratio.value = 5; comp.attack.value = 0.003; comp.release.value = 0.12; window.__v79Comp = comp; master.connect(comp); comp.connect(ctx.destination); } catch (e) { master.connect(ctx.destination); }
       sfxGain = ctx.createGain(); sfxGain.gain.value = vol.sfx; sfxGain.connect(master);
       musicGain = ctx.createGain(); musicGain.gain.value = vol.bgm; musicGain.connect(master);
       wet = makeReverb(ctx);
@@ -216,7 +234,7 @@ window.GameAudio = (function(){
       const src = ctx.createBufferSource(); src.buffer = buf;
       if (opt.rate) src.playbackRate.value = opt.rate;
       const g = ctx.createGain();
-      const v = Math.max(0.0002, opt.vol == null ? 0.75 : opt.vol);
+      const v = Math.max(0.0002, opt.vol == null ? 0.85 : opt.vol);
       g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(v, t + (opt.attack || 0.006));
       g.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(buf.duration / (opt.rate || 1), opt.dur || 9));
@@ -228,7 +246,7 @@ window.GameAudio = (function(){
   }
 
   /* ---- v7 레이어드 임팩트 엔진 (L1 트랜지언트 · L2 서브 · L3 크런치 · L4 재질 · L5 치명 · L6 피니셔) ---- */
-  let impactTimes = [], duckT = 0, baseMasterGain = 0.85;
+  let impactTimes = [], duckT = 0, baseMasterGain = 0.92;
   function duckBgm(amount, sec){
     if (!ctx) return;
     try {
@@ -262,16 +280,17 @@ window.GameAudio = (function(){
     noise({ type: 'bandpass', f0: 1600 - st * 200 + Math.random() * 500, f1: 520, q: 0.9, dur: 0.055 + st * 0.02, vol: (0.24 + st * 0.05) * cap, attack: 0.003, wet: 0.1 });
     // L4 재질 레이어
     const mat = material || 'flesh';
-    if (mat === 'armor') { playBuf('metal', { vol: 0.55 * cap, rate: 0.95 + Math.random() * 0.1, wet: 0.22 }); tone({ freq: 2100 + Math.random() * 600, to: 1500, type: 'triangle', cutoff: 5200, dur: 0.15, vol: 0.1 * cap, wet: 0.3 }); }
+    if (mat === 'armor') { clash({ heavy: st >= 1 || crit, vol: 0.72 * cap }); playBuf('metal', { vol: 0.55 * cap, rate: 0.95 + Math.random() * 0.1, wet: 0.22 }); tone({ freq: 2100 + Math.random() * 600, to: 1500, type: 'triangle', cutoff: 5200, dur: 0.15, vol: 0.1 * cap, wet: 0.3 }); }
     else if (mat === 'wood') { tone({ freq: 420 + Math.random() * 80, to: 150, type: 'triangle', cutoff: 1400, dur: 0.09, vol: 0.2 * cap, wet: 0.1 }); noise({ type: 'bandpass', f0: 900, q: 2.2, dur: 0.05, vol: 0.16 * cap, wet: 0.08 }); }
     else if (mat === 'ice') { tone({ freq: 3200, to: 2400, type: 'sine', cutoff: 6000, dur: 0.12, vol: 0.12 * cap, wet: 0.3 }); noise({ type: 'highpass', f0: 4200, dur: 0.05, vol: 0.14 * cap, wet: 0.2 }); }
     else if (mat === 'ghost') { noise({ type: 'bandpass', f0: 700, f1: 240, q: 1.6, dur: 0.24, vol: 0.2 * cap, attack: 0.03, wet: 0.35 }); tone({ freq: 320, to: 140, type: 'sine', cutoff: 900, dur: 0.22, vol: 0.1 * cap, wet: 0.3 }); }
-    else if (mat === 'boss') { tone({ freq: 82, to: 32, type: 'sine', cutoff: 280, dur: 0.3, vol: 0.34 * cap, wet: 0.1 }); playBuf('metal', { vol: 0.4 * cap, rate: 0.72, wet: 0.24 }); noise({ type: 'lowpass', f0: 800, f1: 120, dur: 0.18, vol: 0.2 * cap, wet: 0.12 }); }
+    else if (mat === 'boss') { tone({ freq: 82, to: 32, type: 'sine', cutoff: 280, dur: 0.3, vol: 0.34 * cap, wet: 0.1 }); clash({ heavy: true, vol: 0.55 * cap }); playBuf('metal', { vol: 0.4 * cap, rate: 0.72, wet: 0.24 }); noise({ type: 'lowpass', f0: 800, f1: 120, dur: 0.18, vol: 0.2 * cap, wet: 0.12 }); }
     else { noise({ type: 'lowpass', f0: 760, f1: 180, q: 0.8, dur: 0.06, vol: 0.16 * cap, attack: 0.002, wet: 0.08 }); }
     // v7.8 무기별 레이어드 폴리 (검=쉭+쨍 / 둔기·도끼=퍽+목울림 / 단검=촥 / 지팡이=수정차임+번쩍)
     const _wk = weapon || '';
     if (_wk === 'sword_1handed' || _wk === 'sword_2handed' || _wk === 'legend_sword' || _wk === 'rusty_blade') {
       noise({ type: 'highpass', f0: 2600, f1: 5200, q: 0.9, dur: 0.09, vol: 0.15 * cap, attack: 0.002, wet: 0.2 });
+      clash({ heavy: st >= 2 || crit, vol: 0.62 * cap });
       playBuf('metal', { vol: 0.4 * cap, rate: 1.25, wet: 0.28 });
       tone({ freq: 2400, to: 1900, type: 'triangle', cutoff: 6000, dur: 0.12, vol: 0.06 * cap, wet: 0.3 });
     } else if (_wk === 'axe_1handed' || _wk === 'axe_2handed' || _wk === 'wood_stick') {
@@ -287,6 +306,7 @@ window.GameAudio = (function(){
     }
     // 해골 '딱그락!' 뼈 부딪힘 레이어
     if (mat === 'flesh' || mat === 'armor' || mat === 'boss' || mat === 'wood') {
+      if (Math.random() < 0.6) playBuf('clink', { vol: 0.2 * cap, rate: 1.5 + Math.random() * 0.4, wet: 0.14 });
       for (let bi = 0; bi < 3; bi++) noise({ type: 'bandpass', f0: 1700 + Math.random() * 900, q: 4.5, dur: 0.022, vol: 0.11 * cap, attack: 0.001, wet: 0.08, delay: 0.012 + bi * 0.028 });
     }
     // L5 치명 액센트 — 찰나의 정적(덕킹) → 쾅!
@@ -304,6 +324,67 @@ window.GameAudio = (function(){
       tone({ freq: 60, to: 28, type: 'sine', cutoff: 240, dur: 0.28, vol: 0.42 * cap, attack: 0.004, wet: 0.12 });
       duckBgm(0.22, 0.17);
     }
+  }
+  /* ---- v7.9: 진짜 보이스/무기 충돌/금속 폴리 ---- */
+  let _lastAtkVoice = 0, _lastClashSfx = 0, _voiceCount = 0, _clashCount = 0, _annCount = 0;
+  const VOICE_POOL = { attack: 'atkvoice', jump: 'jumpvoice', hurt: 'hurtvoice', cheer: 'cheer', ko: 'ko' };
+  function voice(kind, opt){
+    opt = opt || {};
+    if (!ctx || muted) return false;
+    const pool = VOICE_POOL[kind || 'attack']; if (!pool) return false;
+    const now = ctx.currentTime;
+    const gap = kind === 'attack' ? (opt.gap == null ? 0.38 : opt.gap) : 0.25;
+    if (now - _lastAtkVoice < gap) return false;
+    if (kind === 'attack' && Math.random() > (opt.chance == null ? 0.62 : opt.chance)) return false;
+    const ok = playBuf(pool, { vol: (opt.vol == null ? 0.9 : opt.vol) * Math.min(1, vol.voice / 0.95 + 0.05), rate: (opt.rate || 1) * (0.94 + Math.random() * 0.14), wet: 0.12, dur: opt.dur || 1.3 });
+    if (ok) { _lastAtkVoice = now; _voiceCount++; }
+    return ok;
+  }
+  function announce(name, opt){
+    opt = opt || {};
+    if (!ctx || muted) return false;
+    const ok = playBuf(name, { vol: opt.vol == null ? 0.95 : opt.vol, rate: opt.rate || 1, wet: 0.1 });
+    if (ok) _annCount++;
+    return ok;
+  }
+  function clash(opt){
+    opt = opt || {}; // 강도 1=보통 검 vs 뼈/갑옷 2=강한 충돌(패링/치명)
+    if (!ctx || muted) return false;
+    const now = ctx.currentTime;
+    if (now - _lastClashSfx < 0.035) return false;
+    _lastClashSfx = now;
+    const heavy = opt.heavy ? 1 : 0;
+    let ok = playBuf('clash', { vol: (0.95 + heavy * 0.2) * (opt.vol == null ? 1 : opt.vol), rate: (0.9 + Math.random() * 0.22) * (heavy ? 0.88 : 1), wet: 0.24 });
+    if (ok) _clashCount++;
+    playBuf(heavy ? 'clang' : 'clink', { vol: heavy ? 0.42 : 0.32, rate: heavy ? 0.85 + Math.random() * 0.25 : 0.9 + Math.random() * 0.3, wet: 0.3 });
+    if (heavy) playBuf('bong', { vol: 0.34, rate: 0.9 + Math.random() * 0.2, wet: 0.24 });
+    // 금속 공명 합성 보강 (짧고 쨍한 벨 성분) — 샘플 위에 겹쳐 '쨍!' 하고 꽂히게
+    const p = heavy ? 0.86 : 1.0;
+    tone({ freq: (2100 + Math.random() * 500) * p, to: 1700 * p, type: 'triangle', cutoff: 6200, dur: heavy ? 0.26 : 0.15, vol: heavy ? 0.14 : 0.09, attack: 0.002, wet: 0.32 });
+    tone({ freq: (3300 + Math.random() * 700) * p, to: 2900 * p, type: 'sine', cutoff: 7200, dur: heavy ? 0.18 : 0.1, vol: heavy ? 0.08 : 0.05, attack: 0.001, wet: 0.28 });
+    noise({ type: 'highpass', f0: 4200, f1: 6800, q: 0.8, dur: heavy ? 0.05 : 0.03, vol: heavy ? 0.2 : 0.12, attack: 0.001, wet: 0.12 });
+    return ok;
+  }
+  let sizzleOn = false, sizzleT = 0, sizzleIv = null;
+  function sizzle(on){
+    sizzleOn = !!on;
+    if (!on) return;
+    if (sizzleIv) return;
+    sizzleIv = setInterval(() => {
+      if (!sizzleOn || !ctx || muted) return;
+      noise({ type: 'bandpass', f0: 5200 + Math.random() * 2600, q: 1.6, dur: 0.09 + Math.random() * 0.05, vol: 0.12 + Math.random() * 0.08, attack: 0.004, wet: 0.06 });
+      if (Math.random() < 0.55) noise({ type: 'highpass', f0: 6800 + Math.random() * 2200, q: 2.2, dur: 0.03, vol: 0.1, attack: 0.001, wet: 0.04 });
+      if (Math.random() < 0.3) tone({ freq: 2400 + Math.random() * 1800, to: 3600, type: 'sine', cutoff: 7000, dur: 0.035, vol: 0.035, wet: 0.1 });
+    }, 95);
+  }
+  function panFlip(){
+    if (!ctx || muted) return false;
+    const ok = playBuf('bing', { vol: 0.9, rate: 0.86 + Math.random() * 0.1, wet: 0.28 });
+    playBuf('clang', { vol: 0.5, rate: 1.05 + Math.random() * 0.15, wet: 0.34, dur: 0.9 });
+    playBuf('thudm', { vol: 0.45, rate: 1.1, wet: 0.16 });
+    noise({ type: 'bandpass', f0: 500, f1: 2400, q: 1.2, dur: 0.2, vol: 0.22, attack: 0.03, wet: 0.2 });
+    tone({ freq: 1870, to: 2340, type: 'triangle', cutoff: 6000, dur: 0.22, vol: 0.11, attack: 0.002, wet: 0.3 });
+    return ok;
   }
   function skinMaterial(key){
     if (!key) return 'flesh';
@@ -362,23 +443,28 @@ window.GameAudio = (function(){
   function unlock(){
     const c = ensure();
     ensureCombatBuses();
-    if (c && c.state === 'suspended') { try { c.resume().catch(() => {}); } catch (e) {} }
+    if (c && c.state !== 'running') { try { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
     if (!unlocked) { unlocked = true; loadBuffers(); ensureBgm(); }
     if (!bgmStarted) bgmStarted = true;
     try { if (bgmDay && bgmDay.paused) bgmDay.play().catch(() => {}); } catch (e) {}
     return c;
   }
+  /* v7.9: 첫 터치 어디서든(타이틀·크리에이터 포함) AudioContext 를 확실히 깨운다 */
+  try {
+    const _wake = () => { try { const c = ensure(); if (c && c.state !== 'running') { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } if (!unlocked) { unlocked = true; loadBuffers(); ensureBgm(); } } catch (e) {} };
+    ['pointerdown','touchstart','touchend','mousedown','click','keydown'].forEach(ev => window.addEventListener(ev, _wake, { passive: true, capture: true }));
+  } catch (e) {}
 
   return {
     unlock,
-    toggle(){ muted = !muted; if (master) master.gain.value = muted ? 0 : 0.85; fadeBgm(); return muted; },
-    setMuted(v){ muted = !!v; if (master) master.gain.value = muted ? 0 : 0.85; fadeBgm(); return muted; },
+    toggle(){ muted = !muted; if (master) master.gain.value = muted ? 0 : 0.92; fadeBgm(); return muted; },
+    setMuted(v){ muted = !!v; if (master) master.gain.value = muted ? 0 : 0.92; fadeBgm(); return muted; },
     isMuted(){ return muted; },
     setVolumes(v){ v = v || {}; if (v.bgm != null) vol.bgm = Math.max(0, Math.min(1, +v.bgm || 0)); if (v.sfx != null) vol.sfx = Math.max(0, Math.min(1, +v.sfx || 0)); if (v.voice != null) vol.voice = Math.max(0, Math.min(1, +v.voice || 0)); if (sfxGain) sfxGain.gain.value = vol.sfx; if (musicGain) musicGain.gain.value = vol.bgm; fadeBgm(); return { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }; },
     getVolumes(){ return { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }; },
     setMood(m){ bgmMood = m === 'night' ? 'night' : 'day'; fadeBgm(); },
     getMood(){ return bgmMood; },
-    status(){ return { hasAC: !!(window.AudioContext || window.webkitAudioContext), unlocked, muted, bgmMood, buffers: buffers ? Object.keys(buffers).reduce((n, k) => n + buffers[k].length, 0) : 0, pending: totalCount - loadedCount, volumes: { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }, sfxGain: sfxGain ? +sfxGain.gain.value.toFixed(3) : null, musicGain: musicGain ? +musicGain.gain.value.toFixed(3) : null, masterGain: master ? +master.gain.value.toFixed(3) : null, bgmElDay: bgmDay ? +bgmDay.volume.toFixed(3) : 0, bgmElNight: bgmNight ? +bgmNight.volume.toFixed(3) : 0 }; },
+    status(){ return { hasAC: !!(window.AudioContext || window.webkitAudioContext), unlocked, muted, bgmMood, state: ctx ? ctx.state : null, voiceCount: _voiceCount, clashCount: _clashCount, annCount: _annCount, buffers: buffers ? Object.keys(buffers).reduce((n, k) => n + buffers[k].length, 0) : 0, pending: totalCount - loadedCount, volumes: { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }, sfxGain: sfxGain ? +sfxGain.gain.value.toFixed(3) : null, musicGain: musicGain ? +musicGain.gain.value.toFixed(3) : null, masterGain: master ? +master.gain.value.toFixed(3) : null, bgmElDay: bgmDay ? +bgmDay.volume.toFixed(3) : 0, bgmElNight: bgmNight ? +bgmNight.volume.toFixed(3) : 0 }; },
     click(){ if (!playBuf('click', { vol: 0.55, wet: 0.1 })) tone({ freq: 420, to: 240, type: 'sine', cutoff: 1500, dur: 0.07, vol: 0.1, wet: 0.12 }); },
     whoosh(i, weapon){
       const rate = 2.0 - (i || 0) * 0.16;
@@ -392,7 +478,10 @@ window.GameAudio = (function(){
         else if (_wk === 'axe_1handed' || _wk === 'axe_2handed' || _wk === 'wood_stick') noise({ type: 'bandpass', f0: 260, f1: 700, q: 1.6, dur: 0.2, vol: 0.13, attack: 0.03, wet: 0.16 });
         else if (_wk === 'dagger') noise({ type: 'highpass', f0: 4200, f1: 7200, q: 1.2, dur: 0.07, vol: 0.13, attack: 0.01, wet: 0.15 });
         else if (_wk === 'staff') tone({ freq: 1320, to: 1760, type: 'triangle', cutoff: 5200, dur: 0.12, vol: 0.05, wet: 0.3 });
+        if (_wk === 'sword_1handed' || _wk === 'sword_2handed' || _wk === 'legend_sword' || _wk === 'rusty_blade' || _wk === 'dagger' || _wk === 'axe_1handed') playBuf('slash', { vol: 0.5, rate: 1.05 - (i || 0) * 0.06, wet: 0.18 });
       } catch (e) {}
+      // v7.9: 공격 보이스("하앗!") — 연격마다 조금씩 높게
+      try { voice('attack', { rate: 1.0 + (i || 0) * 0.05, vol: 0.86 }); } catch (e) {}
     },
     hit(crit, stage, material, combo, weapon){ impact(crit, stage, material, combo, weapon); },
     setCombatMode, getCombatMode(){ return combatMode; },
@@ -416,10 +505,11 @@ window.GameAudio = (function(){
     eggPop(){ chime([783.99, 1046.5, 1318.5, 1567.98, 2093], 0.095, 0.06, 0.95); playBuf('gem', { vol: 0.85, wet: 0.35 }); },
     setAmbient(night, fire){ ambNight = !!night; ambFire = !!fire; },
     hurt(){
+      voice('hurt', { vol: 0.92, gap: 0.15 });
       if (!playBuf('hurt', { vol: 0.85, wet: 0.1 })) { tone({ freq: 175, to: 72, type: 'triangle', cutoff: 620, cutoffTo: 180, dur: 0.22, vol: 0.22, wet: 0.2 }); noise({ type: 'lowpass', f0: 380, f1: 110, dur: 0.18, vol: 0.22, wet: 0.16 }); }
     },
     roll(){ if (!playBuf('roll', { vol: 0.7, rate: 1.15, wet: 0.1 })) noise({ type: 'bandpass', f0: 260, f1: 720, q: 0.9, dur: 0.26, vol: 0.13, wet: 0.2 }); },
-    jump(){ if (!playBuf('jump', { vol: 0.55, rate: 1.2, wet: 0.12 })) tone({ freq: 280, to: 520, type: 'sine', cutoff: 1400, dur: 0.16, vol: 0.1, wet: 0.25 }); },
+    jump(){ voice('jump', { vol: 0.82, gap: 0.2 }); if (!playBuf('jump', { vol: 0.55, rate: 1.2, wet: 0.12 })) tone({ freq: 280, to: 520, type: 'sine', cutoff: 1400, dur: 0.16, vol: 0.1, wet: 0.25 }); },
     land(){ if (!playBuf('land', { vol: 0.7, wet: 0.08 })) noise({ type: 'lowpass', f0: 240, f1: 80, dur: 0.12, vol: 0.2, wet: 0.12 }); },
     step(surface){
       if (surface === 'water') { noise({ type: 'bandpass', f0: 1500 + Math.random() * 600, f1: 2600, q: 1.3, dur: 0.14, vol: 0.11, attack: 0.008, wet: 0.18 }); tone({ freq: 480 + Math.random() * 120, to: 760, type: 'sine', cutoff: 2400, dur: 0.09, vol: 0.035, wet: 0.25 }); return; }
@@ -428,8 +518,8 @@ window.GameAudio = (function(){
     },
     telegraph(){ if (!playBuf('roar', { vol: 0.55, rate: 1.25, wet: 0.25 })) { chime([698.46, 880], 0.05, 0.08, 0.3); } },
     bite(){ if (!playBuf('roar', { vol: 0.7, rate: 1.05, wet: 0.2 })) noise({ type: 'bandpass', f0: 440, f1: 190, q: 1.0, dur: 0.14, vol: 0.2, wet: 0.18 }); },
-    monsterHurt(){ if (!playBuf('mhurt', { vol: 0.62, wet: 0.16 })) tone({ freq: 220, to: 120, type: 'triangle', cutoff: 900, dur: 0.16, vol: 0.14, wet: 0.2 }); },
-    monsterDie(){ if (!playBuf('mdie', { vol: 0.75, wet: 0.2 })) tone({ freq: 260, to: 70, type: 'triangle', cutoff: 800, dur: 0.35, vol: 0.16, wet: 0.25 }); },
+    monsterHurt(){ if (!playBuf('mhurt', { vol: 0.85, wet: 0.16 })) tone({ freq: 220, to: 120, type: 'triangle', cutoff: 900, dur: 0.16, vol: 0.14, wet: 0.2 }); if (Math.random() < 0.5) playBuf('thudm', { vol: 0.3, rate: 0.8, wet: 0.12 }); },
+    monsterDie(){ if (!playBuf('mdie', { vol: 0.95, wet: 0.2 })) tone({ freq: 260, to: 70, type: 'triangle', cutoff: 800, dur: 0.35, vol: 0.16, wet: 0.25 }); playBuf('thudm', { vol: 0.45, rate: 0.72, wet: 0.16 }); },
     defeat(){ if (!playBuf('mdie', { vol: 0.8, rate: 0.72, wet: 0.3 })) chime([523.25, 392, 329.63], 0.07, 0.11, 0.8); },
     respawn(){ if (!playBuf('spell', { vol: 0.6, wet: 0.35 })) chime([349.23, 440, 523.25, 659.25, 698.46], 0.065, 0.085, 0.8); },
     combo(n){
@@ -446,11 +536,25 @@ window.GameAudio = (function(){
     bell(){ chime([392, 523.25, 659.25], 0.08, 0.02, 1.3); noise({ type: 'bandpass', f0: 1200, f1: 600, q: 2, dur: 0.5, vol: 0.1, wet: 0.4 }); },
     fire(){ noise({ type: 'lowpass', f0: 900, f1: 300, dur: 0.35, vol: 0.18, wet: 0.25 }); tone({ freq: 140, to: 70, type: 'sine', cutoff: 600, dur: 0.3, vol: 0.14, wet: 0.2 }); },
     /* ---- v7.5: 시네마틱·연출용 추가 효과음 ---- */
-    roar(){ if (!playBuf('roar', { vol: 0.9, rate: 0.82, wet: 0.24 })) { noise({ type: 'bandpass', f0: 320, f1: 90, q: 0.8, dur: 0.6, vol: 0.34, attack: 0.04, wet: 0.2 }); tone({ freq: 120, to: 48, type: 'triangle', cutoff: 520, dur: 0.55, vol: 0.24, wet: 0.22 }); } },
+    roar(){ if (!playBuf('roar', { vol: 1.0, rate: 0.82, wet: 0.24 })) { noise({ type: 'bandpass', f0: 320, f1: 90, q: 0.8, dur: 0.6, vol: 0.34, attack: 0.04, wet: 0.2 }); tone({ freq: 120, to: 48, type: 'triangle', cutoff: 520, dur: 0.55, vol: 0.24, wet: 0.22 }); } },
+    /* ---- v7.9 신규 API ---- */
+    voice, announce, clash, sizzle, panFlip,
+    grito(kind){
+      const k = kind === 1 ? 1.25 : kind === 2 ? 1.45 : kind === 3 ? 1.12 : 1.0;
+      const ok = voice('cheer', { vol: 0.95, gap: 0, rate: 0.95 + (k - 1) * 0.5 });
+      if (!ok) voice('attack', { vol: 0.9, gap: 0, rate: k, chance: 1 });
+      tone({ freq: 520 * k, to: 300 * k, type: 'triangle', cutoff: 2600, dur: 0.16, vol: 0.12, attack: 0.006, wet: 0.2 });
+    },
+    parry(){ const ok = clash({ heavy: true, vol: 1.05 }); playBuf('bing', { vol: 0.55, rate: 1.1, wet: 0.3 }); tone({ freq: 1760, to: 2637, type: 'triangle', cutoff: 6000, dur: 0.2, vol: 0.12, wet: 0.32 }); return ok; },
+    victory(){ const ok = announce('annWinner', { vol: 0.95 }); voice('cheer', { vol: 0.95, gap: 0 }); return ok; },
+    koCall(){ const ok = announce('annGameOver', { vol: 0.95 }); voice('ko', { vol: 0.95, gap: 0 }); return ok; },
+    annFight(){ return announce('annFight', { vol: 0.9 }); },
+    annCombo(){ if (Math.random() < 0.5) return announce('annCombo', { vol: 0.85, rate: 1.05 }); return false; },
+    annChoose(){ return announce('annChoose', { vol: 0.88 }); },
+    audioProbe(){ return { voiceCount: _voiceCount, clashCount: _clashCount, annCount: _annCount, pools: Object.keys(POOLS).length, files: Object.keys(POOLS).reduce((n, k) => n + POOLS[k].length, 0), loaded: buffers ? Object.keys(buffers).reduce((n, k) => n + buffers[k].length, 0) : 0, comp: !!window.__v79Comp, sizzle: sizzleOn }; },
     spell(){ if (!playBuf('spell', { vol: 0.82, rate: 1.05, wet: 0.3 })) chime([659.25, 880, 1174.66], 0.07, 0.05, 0.5); },
     whistle(){ tone({ freq: 880, to: 1650, type: 'sine', cutoff: 3200, dur: 0.16, vol: 0.11, wet: 0.2 }); tone({ freq: 1320, to: 660, type: 'sine', cutoff: 2800, dur: 0.18, vol: 0.09, delay: 0.13, wet: 0.2 }); },
     thud(){ noise({ type: 'lowpass', f0: 420, f1: 70, q: 0.8, dur: 0.34, vol: 0.5, attack: 0.004, wet: 0.14 }); tone({ freq: 96, to: 34, type: 'sine', cutoff: 240, dur: 0.4, vol: 0.52, attack: 0.004, wet: 0.12 }); },
-    grito(kind){ const k = kind === 1 ? 1.25 : kind === 2 ? 1.45 : kind === 3 ? 1.12 : 1.0; tone({ freq: 520 * k, to: 300 * k, type: 'triangle', cutoff: 2600, dur: 0.16, vol: 0.17, attack: 0.006, wet: 0.2 }); tone({ freq: 780 * k, to: 420 * k, type: 'triangle', cutoff: 3000, dur: 0.12, delay: 0.09, vol: 0.13, wet: 0.22 }); noise({ type: 'highpass', f0: 2400, dur: 0.05, vol: 0.06, wet: 0.1 }); },
     /* ---- v7.5: 타이틀 BGM (첫 터치 즉시 재생 · 차단 여부 확인) ---- */
     startTitle(){ const c = ensure(); ensureBgm(); if (!bgmStarted) bgmStarted = true; if (c && c.state === 'suspended') { try { c.resume().catch(() => {}); } catch (e) {} } try { if (bgmDay && bgmDay.paused) bgmDay.play().catch(() => {}); } catch (e) {} return !!(c && c.state === 'running'); },
     isRunning(){ return !!(ctx && ctx.state === 'running' && unlocked); },

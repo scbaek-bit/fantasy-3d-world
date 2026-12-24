@@ -1448,3 +1448,183 @@ body.wx-goldrain #hud::after{ content:''; position:absolute; inset:0; pointer-ev
 .combo-next{ right:16px !important; }
 .combo-badge{ right:28px !important; }
 .combo-badge.punch .combo-num-row{ transform-origin: right bottom !important; }
+
+/* ============================================================
+   v7.9 — HUD 제로 오버랩 · 좌상단 원형 레일 · 박스 없는 LEVEL UP · 펫 초상화/팝업 · 요리/던전
+   ============================================================ */
+/* 1) 좌상단 레일: 미니맵(74) 아래 원형 아이콘 줄 + 퀘스트 칩 */
+.tl-zone{ top: calc(10px + var(--safe-t)) !important; left: 10px !important; gap: 6px !important; }
+.tl-icons{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; max-width:calc(100vw - 24px); }
+.tl-icons .quest-chip{ max-width:min(66vw, 250px); }
+.btn-circle.rail-circle{ background:rgba(20,28,40,.84) !important; border:1px solid rgba(214,220,228,.42) !important; color:#f6ecd6; }
+.btn-circle.rail-circle.on{ background:#F2F4F7 !important; color:#1F2937 !important; border-color:#fff !important; }
+.btn-circle.rail-circle svg{ width:18px; height:18px; }
+.rail-badge{ position:absolute; top:-4px; right:-4px; min-width:16px; height:16px; padding:0 4px; border-radius:99px; background:#FFE08A; color:#1F2937; font-size:9.5px; font-weight:800; display:none; align-items:center; justify-content:center; }
+.rail-badge.show{ display:flex; }
+.tl-emotes{ display:flex; gap:4px; }
+.tl-emotes button{ width:30px; height:30px; border-radius:50%; background:rgba(20,28,40,.78); border:1px solid rgba(214,220,228,.34); font-size:14px; line-height:1; padding:0; }
+.tl-emotes button:active{ transform:scale(.9); }
+
+/* 2) 펼침 카드 도크 — 한 번에 하나만, 레일 아래. 절대 다른 HUD와 겹치지 않는다 */
+.tl-cards{ position:absolute; left:10px; top:calc(180px + var(--safe-t)); z-index:22; display:flex; flex-direction:column; gap:6px; align-items:flex-start; pointer-events:none; max-width:min(86vw, 380px); }
+.tl-cards > *{ pointer-events:auto; }
+.tl-cards .goal-pill, .tl-cards .daily-order, .tl-cards .combo-next, .tl-cards .feast-card{
+  position:relative !important; left:auto !important; right:auto !important; top:auto !important; bottom:auto !important; transform:none !important;
+  display:none; margin:0; border-radius:14px; }
+.tl-cards .goal-pill.open, .tl-cards .daily-order.open, .tl-cards .combo-next.open, .tl-cards .feast-card.open{ display:flex; }
+.goal-pill{ max-width:min(86vw, 380px); align-items:flex-start; padding:7px 12px 7px 8px; }
+.goal-pill b{ white-space:normal !important; word-break:keep-all; overflow-wrap:anywhere; line-height:1.25; }
+.combo-next{ width:min(86vw, 290px) !important; }
+.combo-next .cn-head{ flex-wrap:wrap; gap:4px 6px; }
+.combo-next .cn-head b, .combo-next .cn-steps i{ white-space:nowrap; }
+.daily-order{ flex-wrap:wrap; row-gap:2px; }
+.daily-order span, .daily-order b{ white-space:nowrap; }
+.feast-card{ align-items:center; gap:8px; padding:7px 10px; border-radius:14px; color:#fff4dc; font-family:var(--font-toon,'Jua',sans-serif); font-size:11.5px; background:rgba(14,20,30,.72) !important; border:1px solid rgba(255,224,150,.55) !important; }
+.feast-card .fc-bar{ width:110px; height:7px; border-radius:99px; background:rgba(255,255,255,.16); overflow:hidden; }
+.feast-card .fc-bar i{ display:block; height:100%; width:0%; background:#FFD45E; }
+.feast-card b{ color:#FFE08A; white-space:nowrap; }
+
+/* 3) 상단 중앙(시즌 칩·보스바)은 중앙에 단단히 — 좌우 버튼과 겹침 0 */
+.season-chip{ max-width:44vw; overflow:hidden; text-overflow:ellipsis; }
+.boss-bar{ left:50% !important; width:min(38vw, 168px); }
+.tr-zone{ gap:6px !important; }
+#btnGacha{ position:absolute !important; right:12px; top:calc(56px + var(--safe-t)); z-index:20; width:40px; height:40px; font-size:18px; }
+
+/* 4) 멋짐 점수 → 하단 좌측 HP 위 (Lv.3 잠금 스킬 원과 절대 안 겹침) */
+.style-score{ position:absolute !important; left:12px !important; right:auto !important; top:auto !important; bottom:calc(94px + var(--safe-b)) !important; transform:none !important; z-index:16; }
+
+/* 5) HIT 콤보 카운터 → 우측 상단 (뽑기·펫 버튼 아래) */
+.combo-badge{ position:absolute !important; right:16px !important; left:auto !important; top:calc(184px + var(--safe-t)) !important; text-align:right !important; z-index:15; }
+.combo-badge .combo-bar{ margin-left:auto !important; margin-right:0 !important; }
+.combo-badge.punch .combo-num-row{ transform-origin:right bottom !important; }
+
+/* 6) 단일 1슬롯 토스트 큐 — 날씨·스탯·보스/디펜스 알림 전부 여기서만 표시 */
+#toastLayer{ position:absolute !important; left:50% !important; top:calc(180px + var(--safe-t)) !important; bottom:auto !important; transform:translateX(-50%) !important; z-index:17 !important; max-width:min(70vw, 420px); width:max-content; align-items:center; gap:4px; }
+#toastLayer .toast{ max-width:100%; white-space:normal; word-break:keep-all; overflow-wrap:anywhere; text-align:center; line-height:1.3; font-size:clamp(10px,3vw,12px); padding:5px 12px; }
+#toastLayer .toast.queue-a{ font-size:clamp(11px,3.3vw,13px); font-weight:800; background:rgba(20,28,40,.92); border-color:rgba(255,224,150,.65); color:#fff6dc; }
+#toastLayer .toast.queue-danger{ border-color:rgba(255,120,100,.8); color:#ffe3dc; }
+body.hud-card-open #toastLayer{ top:calc(268px + var(--safe-t)) !important; }
+#banner{ display:none !important; }
+.weather-pill{ top:calc(60px + var(--safe-t)) !important; z-index:14; }
+
+/* 7) 모달 모드: 배경 게임플레이 HUD 부드럽게 디밍 */
+body.modal-open .tl-zone, body.modal-open .tl-cards, body.modal-open #bottomRow, body.modal-open #actions,
+body.modal-open .tr-zone, body.modal-open #btnGacha, body.modal-open #styleScore, body.modal-open #comboBadge,
+body.modal-open .pet-party-bar, body.modal-open #btnUlt, body.modal-open #btnContext, body.modal-open #toastLayer{ opacity:.12 !important; pointer-events:none !important; transition:opacity .18s ease; }
+
+/* 8) LEVEL UP! — 노란 사각 박스 완전 제거, 쾅!/HIT 와 같은 만화 임팩트 텍스트 */
+.lv-ribbon{ background:none !important; border:0 !important; box-shadow:none !important; padding:0 !important; gap:0; font-family:'Luckiest Guy', var(--font-toon,'Jua',sans-serif) !important; color:#FFE65C !important; font-size:clamp(46px,14vw,76px) !important; letter-spacing:.02em; -webkit-text-stroke:4px #1B120A; paint-order:stroke fill; text-shadow:0 6px 0 #1B120A, 0 10px 24px rgba(0,0,0,.55) !important; }
+.lv-ribbon i{ display:none; }
+.lv-ribbon b{ font-weight:400; }
+.lv-ribbon.out{ transform:translate(-50%,-76%) scale(1.12) rotate(2deg); }
+@keyframes lvRibIn{ 0%{ opacity:0; transform:translate(-50%,-50%) scale(.2) rotate(-14deg); } 55%{ opacity:1; transform:translate(-50%,-50%) scale(1.22) rotate(3deg); } 78%{ transform:translate(-50%,-50%) scale(.96) rotate(-2deg); } 100%{ opacity:1; transform:translate(-50%,-50%) scale(1) rotate(-3deg); } }
+.impact-text{ position:absolute; z-index:27; left:50%; top:33%; transform:translate(-50%,-50%) rotate(-5deg) scale(.3); font-family:'Luckiest Guy', var(--font-toon,'Jua',sans-serif); font-size:clamp(44px,13vw,74px); color:#FFE65C; -webkit-text-stroke:4px #1B120A; paint-order:stroke fill; text-shadow:0 6px 0 #1B120A, 0 10px 20px rgba(0,0,0,.5); pointer-events:none; white-space:nowrap; animation:impactPop 2.4s cubic-bezier(.2,1.7,.4,1) forwards; }
+@keyframes impactPop{ 0%{ opacity:0; transform:translate(-50%,-50%) rotate(-12deg) scale(.25); } 14%{ opacity:1; transform:translate(-50%,-50%) rotate(-4deg) scale(1.2); } 30%{ opacity:1; transform:translate(-50%,-50%) rotate(-3deg) scale(1); } 78%{ opacity:1; transform:translate(-50%,-53%) rotate(-2deg) scale(1.04); } 100%{ opacity:0; transform:translate(-50%,-62%) rotate(-1deg) scale(1.14); } }
+
+/* 9) 저체력 화면 가장자리 비네트 (은은하게) */
+#hitVignette.lowhp{ opacity:1 !important; animation:lowHpPulse 1.35s ease-in-out infinite; }
+@keyframes lowHpPulse{ 0%,100%{ box-shadow:inset 0 0 64px 8px rgba(214,44,44,.30); } 50%{ box-shadow:inset 0 0 108px 20px rgba(214,44,44,.50); } }
+
+/* 10) 펫 버튼: 우상단 다크 슬레이트 원형 초상화 + HP/배고픔 링 */
+#petPartyBar{ position:absolute !important; right:12px !important; top:calc(116px + var(--safe-t)) !important; left:auto !important; bottom:auto !important; display:flex; flex-direction:column; gap:6px; align-items:flex-end; z-index:19; pointer-events:none; }
+#petPartyBar > *{ pointer-events:auto; }
+#petPartyBar .pp-count{ display:none !important; }
+#petPartyBar .pp-slots{ flex-direction:row !important; gap:6px !important; align-items:center; }
+#petPartyBar .pp-slot{ position:relative; width:56px !important; height:56px !important; border-radius:50% !important; padding:0 !important; overflow:visible !important; background:#141c28 !important; border:2px solid rgba(214,220,228,.5) !important; display:flex; align-items:center; justify-content:center; }
+#petPartyBar .pp-slot .pp-face{ width:46px; height:46px; border-radius:50%; background-size:cover; background-position:center; background-color:#2a3444; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:22px; }
+#petPartyBar .pp-slot .pp-ico, #petPartyBar .pp-slot .pp-info{ display:none !important; }
+#petPartyBar .pp-slot .pp-ring{ position:absolute; inset:-2px; width:60px; height:60px; transform:rotate(-90deg); pointer-events:none; }
+#petPartyBar .pp-slot .pp-ring circle{ fill:none; stroke-width:4; }
+#petPartyBar .pp-slot .pp-ring .ppr-bg{ stroke:rgba(255,255,255,.14); }
+#petPartyBar .pp-slot .pp-ring .ppr-hp{ stroke:#7CE08A; stroke-linecap:round; }
+#petPartyBar .pp-slot .pp-ring .ppr-food{ stroke:#FFD45E; stroke-linecap:round; }
+#petPartyBar .pp-slot .pp-name{ position:absolute; left:50%; bottom:-7px; transform:translateX(-50%); padding:1px 6px; border-radius:99px; background:rgba(14,20,30,.9); border:1px solid rgba(214,220,228,.35); color:#fff6dc; font-size:9px; font-weight:800; white-space:nowrap; font-family:var(--font-toon,'Jua',sans-serif); }
+#petPartyBar .pp-slot.angry{ border-color:#FF5D5D !important; }
+#petPartyBar .pp-acts, #petPartyBar .pp-synergy{ display:none !important; }
+#petPartyBar .pp-swap{ display:none; }
+#petPartyBar.multi .pp-slot:not(.on){ width:38px !important; height:38px !important; }
+#petPartyBar.multi .pp-slot:not(.on) .pp-face{ width:30px; height:30px; font-size:15px; }
+#petPartyBar.multi .pp-slot:not(.on) .pp-ring, #petPartyBar.multi .pp-slot:not(.on) .pp-name{ display:none; }
+@media (orientation: landscape){
+  .tl-cards{ top:calc(138px + var(--safe-t)); max-width:min(70vw, 380px); }
+  #toastLayer{ top:calc(138px + var(--safe-t)) !important; }
+  body.hud-card-open #toastLayer{ top:auto !important; bottom:calc(64px + var(--safe-b)) !important; }
+}
+@media (orientation: landscape) and (max-height: 460px){
+  .combo-badge{ top:calc(176px + var(--safe-t)) !important; }
+  #petPartyBar{ top:calc(112px + var(--safe-t)) !important; }
+  .combo-num-row b{ font-size:38px !important; }
+}
+
+/* 11) NPC 대화 초상화: 3D 렌더 얼굴 이미지 */
+#dialog .dlg-avatar{ background-size:cover !important; background-position:center 22% !important; background-color:#243044 !important; }
+#dialog .dlg-avatar img{ width:100%; height:100%; object-fit:cover; display:block; }
+#dialog .dlg-avatar b{ font-size:20px; }
+
+/* 12) 펫 상태/이름 팝업 */
+#petModal{ position:absolute; inset:0; z-index:38; display:none; align-items:center; justify-content:center; background:rgba(6,10,16,.58); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); }
+#petModal.open{ display:flex; }
+.pm-card{ width:min(92vw, 380px); max-height:86dvh; overflow:auto; padding:14px; border-radius:20px; color:#fff4dc; font-family:var(--font-toon,'Jua',sans-serif); }
+.pm-head{ display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+.pm-face{ width:72px; height:72px; border-radius:50%; flex:none; background:#1b2433 center/cover no-repeat; border:2.5px solid #FFE08A; display:flex; align-items:center; justify-content:center; font-size:34px; overflow:hidden; }
+.pm-title{ flex:1 1 auto; min-width:0; }
+.pm-title b{ font-size:18px; display:block; }
+.pm-title small{ font-size:11px; opacity:.8; }
+.pm-stats{ display:grid; grid-template-columns:auto 1fr auto; gap:5px 8px; align-items:center; font-size:11.5px; margin:8px 0; }
+.pm-stats i{ display:block; height:7px; border-radius:99px; background:rgba(255,255,255,.14); overflow:hidden; }
+.pm-stats i em{ display:block; height:100%; border-radius:99px; }
+.pm-row{ display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+.pm-row .mbtn{ flex:1 1 auto; min-height:36px; }
+.pm-name-row{ display:flex; gap:6px; margin-top:6px; }
+.pm-name-row input{ flex:1 1 auto; height:36px; border-radius:10px; border:1px solid rgba(214,220,228,.36); background:rgba(10,15,22,.72); color:#fff6dc; padding:0 10px; font-family:inherit; font-size:13px; }
+.pm-name-row button{ flex:none; height:36px; padding:0 12px; border-radius:10px; background:#FFE08A; color:#1F2937; font-weight:800; border:0; }
+.pm-sub{ font-size:10.5px; opacity:.72; margin-top:8px; }
+.pm-swap{ display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+.pm-swap button{ display:flex; align-items:center; gap:5px; padding:5px 9px; border-radius:99px; background:rgba(20,28,40,.8); border:1px solid rgba(214,220,228,.32); color:#f6ecd6; font-size:11px; }
+.pm-swap button.on{ background:#F2F4F7; color:#1F2937; }
+
+/* 13) 크리에이터 확인 모달 */
+#creatorConfirm{ position:fixed; inset:0; z-index:70; display:none; align-items:center; justify-content:center; background:rgba(6,10,16,.66); -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px); }
+#creatorConfirm.open{ display:flex; }
+.cc-card{ width:min(90vw, 380px); padding:16px; border-radius:20px; color:#fff4dc; font-family:var(--font-toon,'Jua',sans-serif); background:rgba(18,24,34,.94); border:1px solid rgba(214,220,228,.4); }
+.cc-card h3{ margin:0 0 4px; font-size:18px; color:#FFE08A; }
+.cc-card p{ margin:0 0 10px; font-size:12px; opacity:.8; }
+.cc-row{ display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px dashed rgba(255,255,255,.12); font-size:13px; }
+.cc-row span{ opacity:.72; font-size:12px; }
+.cc-btns{ display:flex; gap:8px; margin-top:14px; }
+.cc-btns button{ flex:1 1 50%; height:44px; border-radius:14px; font-family:inherit; font-size:15px; font-weight:800; border:0; }
+.cc-btns .cc-ok{ background:#FFE08A; color:#1F2937; }
+.cc-btns .cc-edit{ background:rgba(255,255,255,.1); color:#f2f4f7; border:1px solid rgba(214,220,228,.34); }
+
+/* 14) 요리하기 강조 버튼 */
+.context-btn.cook-cta{ background:#FFD45E !important; color:#1F2937 !important; border:2px solid #2B1C10 !important; font-size:15px !important; font-weight:800; padding:0 16px !important; height:48px !important; box-shadow:0 3px 0 #2B1C10 !important; animation:cookCta 1s ease-in-out infinite; }
+@keyframes cookCta{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.05); } }
+
+/* 15) 요리 리듬 패드(더 쫄깃하게) + 결과 공개 */
+#rhythmPad.show{ box-shadow:0 0 0 2px rgba(255,224,138,.35), 0 8px 26px rgba(0,0,0,.45); }
+#rhythmPad.hot .rp-core{ box-shadow:0 0 26px 8px rgba(255,224,138,.85); }
+#rhythmPad.hot .rp-label{ color:#FFE08A; transform:scale(1.25); }
+.cook-reveal{ position:absolute; left:50%; top:38%; transform:translate(-50%,-50%); z-index:29; text-align:center; pointer-events:none; font-family:var(--font-toon,'Jua',sans-serif); animation:cookReveal 1.9s ease forwards; }
+.cook-reveal b{ display:block; font-size:clamp(24px,8vw,40px); color:#FFE65C; -webkit-text-stroke:3px #1B120A; paint-order:stroke fill; text-shadow:0 5px 0 #1B120A; }
+.cook-reveal span{ display:inline-block; margin-top:6px; padding:5px 14px; border-radius:99px; background:rgba(14,20,30,.88); border:2px solid #2B1C10; color:#fff6dc; font-size:13px; }
+@keyframes cookReveal{ 0%{ opacity:0; transform:translate(-50%,-50%) scale(.4); } 18%{ opacity:1; transform:translate(-50%,-50%) scale(1.12); } 30%{ transform:translate(-50%,-50%) scale(1); } 82%{ opacity:1; } 100%{ opacity:0; transform:translate(-50%,-62%) scale(1.04); } }
+
+/* 16) 지도 모달 조각 현황 + 대연회 배너 */
+.wm-frag{ flex:none; display:flex; align-items:center; justify-content:space-between; gap:6px; padding:6px 10px; border-radius:12px; background:rgba(20,26,38,.72); border:1px solid rgba(214,220,228,.3); color:#f6ecd6; font-family:var(--font-toon,'Jua',sans-serif); font-size:11.5px; }
+.wm-frag b{ color:#FFE08A; }
+.zone-banner{ animation:zoneBanner 2.6s ease forwards; }
+
+/* 17) 월드 간판/마커 숨김 (타이틀·크리에이터) */
+body.title-on .sign-sprite, body.creator-open .sign-sprite{ display:none !important; }
+
+/* 18) 작은 화면 미세 보정 */
+@media (max-width: 380px){
+  .btn-circle.rail-circle{ width:34px; height:34px; }
+  .tl-emotes button{ width:28px; height:28px; font-size:13px; }
+  #petPartyBar .pp-slot{ width:52px !important; height:52px !important; }
+  #petPartyBar .pp-slot .pp-face{ width:42px; height:42px; }
+  #petPartyBar .pp-slot .pp-ring{ width:56px; height:56px; }
+}
+
+.weather-pill{ display:none !important; }
+body.title-on .sign-sprite{ display:none; }
