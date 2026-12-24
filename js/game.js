@@ -54,38 +54,69 @@ scene.fog = new THREE.Fog(0xbfe2ff, 110, 320);
 const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 420);
 const SUN_DIR = new THREE.Vector3(-0.52, 0.74, 0.42).normalize();
 
-/* ---------------------------------------------------------------- 사운드 (가드된 절차적 WebAudio) */
+/* ---------------------------------------------------------------- 사운드 (따뜻한 어쿠스틱 WebAudio + 리버브 + 잔잔한 하프 BGM) */
 const Sfx = (function(){
-  let ctx = null, master = null, noiseBuf = null, muted = false;
+  let ctx = null, master = null, dryBus = null, wetBus = null, noiseBuf = null, muted = false, bgmTimer = null, bgmStep = 0;
+  function makeReverb(c){
+    const len = Math.floor(c.sampleRate * 1.15);
+    const buf = c.createBuffer(2, len, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) {
+        const env = Math.pow(1 - i / len, 2.6);
+        d[i] = (Math.random() * 2 - 1) * env * 0.45;
+      }
+    }
+    const conv = c.createConvolver(); conv.buffer = buf;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
+    const g = c.createGain(); g.gain.value = 0.28;
+    conv.connect(lp); lp.connect(g); g.connect(master);
+    return conv;
+  }
   function ensure(){
     if (ctx) return ctx;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     try {
       ctx = new AC();
-      master = ctx.createGain(); master.gain.value = 0.55; master.connect(ctx.destination);
-      const len = Math.floor(ctx.sampleRate * 0.8);
+      master = ctx.createGain(); master.gain.value = muted ? 0 : 0.62; master.connect(ctx.destination);
+      dryBus = ctx.createGain(); dryBus.gain.value = 0.9; dryBus.connect(master);
+      wetBus = makeReverb(ctx);
+      const len = Math.floor(ctx.sampleRate * 1.0);
       noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
       const d = noiseBuf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     } catch (e) { ctx = null; }
     return ctx;
   }
-  function unlock(){ const c = ensure(); if (c && c.state === 'suspended') { try { c.resume().catch(()=>{}); } catch (e) {} } }
+  function route(node, wet){
+    node.connect(dryBus);
+    if (wet && wetBus) {
+      const wg = ctx.createGain(); wg.gain.value = wet;
+      node.connect(wg); wg.connect(wetBus);
+    }
+  }
   function tone(o){
     if (!ctx || muted) return;
     try {
-      const t = ctx.currentTime + (o.delay || 0), dur = o.dur || 0.15;
-      const osc = ctx.createOscillator(), g = ctx.createGain();
+      const t = ctx.currentTime + (o.delay || 0), dur = o.dur || 0.22;
+      const osc = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
       osc.type = o.type || 'sine';
       osc.frequency.setValueAtTime(Math.max(20, o.freq), t);
       if (o.to) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.to), t + dur);
-      const v = Math.max(0.0002, o.vol == null ? 0.2 : o.vol);
+      flt.type = 'lowpass'; flt.frequency.setValueAtTime(o.cutoff || 2600, t);
+      if (o.cutoffTo) flt.frequency.exponentialRampToValueAtTime(Math.max(80, o.cutoffTo), t + dur);
+      const v = Math.max(0.0002, o.vol == null ? 0.16 : o.vol);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(v, t + (o.attack || 0.008));
+      g.gain.exponentialRampToValueAtTime(v, t + (o.attack || 0.012));
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      osc.connect(g); g.connect(master); osc.start(t); osc.stop(t + dur + 0.03);
+      osc.connect(flt); flt.connect(g); route(g, o.wet == null ? 0.22 : o.wet);
+      osc.start(t); osc.stop(t + dur + 0.04);
     } catch (e) {}
+  }
+  function harp(freq, vol, delay, dur){
+    tone({ freq, type: 'triangle', cutoff: 1900, cutoffTo: 700, vol: vol || 0.08, delay: delay || 0, dur: dur || 0.72, attack: 0.014, wet: 0.55 });
+    tone({ freq: freq * 2, type: 'sine', cutoff: 2600, vol: (vol || 0.08) * 0.28, delay: delay || 0, dur: (dur || 0.72) * 0.65, attack: 0.01, wet: 0.48 });
   }
   function noise(o){
     if (!ctx || muted || !noiseBuf) return;
@@ -95,32 +126,98 @@ const Sfx = (function(){
       const f = ctx.createBiquadFilter(); f.type = o.type || 'bandpass';
       f.frequency.setValueAtTime(Math.max(30, o.f0 || 900), t);
       if (o.f1) f.frequency.exponentialRampToValueAtTime(Math.max(30, o.f1), t + dur);
-      f.Q.value = o.q == null ? 1.2 : o.q;
+      f.Q.value = o.q == null ? 1.1 : o.q;
       const g = ctx.createGain();
-      const v = Math.max(0.0002, o.vol == null ? 0.22 : o.vol);
+      const v = Math.max(0.0002, o.vol == null ? 0.18 : o.vol);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(v, t + (o.attack || 0.012));
+      g.gain.exponentialRampToValueAtTime(v, t + (o.attack || 0.015));
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      src.connect(f); f.connect(g); g.connect(master); src.start(t); src.stop(t + dur + 0.04);
+      src.connect(f); f.connect(g); route(g, o.wet == null ? 0.18 : o.wet);
+      src.start(t); src.stop(t + dur + 0.04);
     } catch (e) {}
+  }
+  /* F 장조 지브리/젤다풍 잔잔한 마을 하프·패드 루프 */
+  const CHORDS = [
+    [174.61, 220.00, 261.63, 329.63], // Fmaj7
+    [146.83, 220.00, 261.63, 349.23], // Dm7
+    [116.54, 174.61, 220.00, 293.66], // Bbmaj7
+    [130.81, 196.00, 261.63, 329.63], // Cmaj
+  ];
+  const MEL = [523.25, 0, 659.25, 587.33, 523.25, 0, 440.00, 0, 392.00, 0, 440.00, 523.25, 587.33, 0, 523.25, 0];
+  function startBgm(){
+    if (bgmTimer || !ctx) return;
+    bgmTimer = setInterval(() => {
+      if (!ctx || muted || ctx.state !== 'running') return;
+      const chord = CHORDS[Math.floor(bgmStep / 4) % CHORDS.length];
+      const sub = bgmStep % 4;
+      if (sub === 0) {
+        tone({ freq: chord[0], type: 'sine', cutoff: 520, vol: 0.036, dur: 2.35, attack: 0.35, wet: 0.6 });
+        tone({ freq: chord[2], type: 'sine', cutoff: 680, vol: 0.022, dur: 2.25, attack: 0.45, wet: 0.6 });
+      }
+      harp(chord[sub] * 2, 0.032, 0, 1.15);
+      const m = MEL[bgmStep % MEL.length];
+      if (m) harp(m, 0.04, 0.14, 1.05);
+      bgmStep++;
+    }, 560);
+  }
+  function unlock(){
+    const c = ensure();
+    if (c && c.state === 'suspended') { try { c.resume().catch(()=>{}); } catch (e) {} }
+    startBgm();
   }
   return {
     unlock,
-    toggle(){ muted = !muted; if (master) master.gain.value = muted ? 0 : 0.55; return muted; },
+    toggle(){ muted = !muted; if (master) master.gain.value = muted ? 0 : 0.62; return muted; },
     isMuted(){ return muted; },
-    click(){ tone({ freq: 720, to: 560, type: 'square', dur: 0.05, vol: 0.06 }); tone({ freq: 1080, dur: 0.04, vol: 0.04, delay: 0.01 }); },
-    whoosh(i){ noise({ type: 'bandpass', f0: 480 + i * 140, f1: 1900 + i * 260, q: 1.6, dur: 0.17, vol: 0.2 }); tone({ freq: 220 + i * 40, to: 90, type: 'triangle', dur: 0.12, vol: 0.07 }); },
-    hit(crit){ noise({ type: 'lowpass', f0: 520, f1: 140, q: 0.7, dur: 0.1, vol: 0.34 }); tone({ freq: 165, to: 52, type: 'sine', dur: 0.13, vol: 0.32 });
-      if (crit) { tone({ freq: 1320, to: 1760, type: 'triangle', dur: 0.2, vol: 0.15, delay: 0.02 }); tone({ freq: 880, type: 'triangle', dur: 0.16, vol: 0.1, delay: 0.05 }); } },
-    hurt(){ tone({ freq: 190, to: 68, type: 'sawtooth', dur: 0.22, vol: 0.2 }); noise({ type: 'lowpass', f0: 420, f1: 120, dur: 0.16, vol: 0.24 }); },
-    roll(){ noise({ type: 'bandpass', f0: 280, f1: 980, q: 1.0, dur: 0.24, vol: 0.17 }); },
-    jump(){ tone({ freq: 360, to: 640, type: 'sine', dur: 0.13, vol: 0.12 }); },
-    land(){ noise({ type: 'lowpass', f0: 260, f1: 90, dur: 0.1, vol: 0.24 }); tone({ freq: 95, to: 48, dur: 0.1, vol: 0.18 }); },
-    telegraph(){ tone({ freq: 880, dur: 0.13, vol: 0.11 }); tone({ freq: 1320, dur: 0.1, vol: 0.07, delay: 0.06 }); },
-    bite(){ noise({ type: 'bandpass', f0: 520, f1: 240, q: 0.9, dur: 0.12, vol: 0.26 }); tone({ freq: 210, to: 85, dur: 0.12, vol: 0.14 }); },
-    defeat(){ tone({ freq: 660, to: 330, type: 'triangle', dur: 0.28, vol: 0.14 }); tone({ freq: 990, to: 495, type: 'triangle', dur: 0.22, vol: 0.09, delay: 0.09 }); },
-    respawn(){ [523, 659, 784, 1046].forEach((f, i) => tone({ freq: f, dur: 0.26, vol: 0.11, delay: i * 0.07, type: 'sine' })); },
-    combo(n){ tone({ freq: 440 * Math.pow(1.12, Math.min(8, n)), type: 'square', dur: 0.08, vol: 0.07 }); }
+    click(){
+      tone({ freq: 420, to: 210, type: 'sine', cutoff: 1400, dur: 0.055, vol: 0.1, attack: 0.004, wet: 0.12 });
+      noise({ type: 'bandpass', f0: 1800, f1: 900, q: 2.2, dur: 0.03, vol: 0.05, wet: 0.08 });
+    },
+    whoosh(i){
+      noise({ type: 'bandpass', f0: 360 + i * 110, f1: 1450 + i * 220, q: 1.4, dur: 0.21, vol: 0.16, attack: 0.025, wet: 0.28 });
+      tone({ freq: 240 + i * 35, to: 110, type: 'sine', cutoff: 900, dur: 0.14, vol: 0.06, wet: 0.2 });
+    },
+    hit(crit){
+      noise({ type: 'lowpass', f0: 460, f1: 110, q: 0.8, dur: 0.14, vol: 0.28, attack: 0.006, wet: 0.22 });
+      tone({ freq: 148, to: 48, type: 'sine', cutoff: 420, dur: 0.17, vol: 0.3, attack: 0.005, wet: 0.18 });
+      tone({ freq: 880, to: 660, type: 'triangle', cutoff: 2000, dur: 0.11, vol: 0.055, wet: 0.35 });
+      if (crit) { harp(1046.5, 0.085, 0.01, 0.55); harp(1567.98, 0.06, 0.055, 0.5); }
+    },
+    hurt(){
+      tone({ freq: 175, to: 72, type: 'triangle', cutoff: 620, cutoffTo: 180, dur: 0.22, vol: 0.22, attack: 0.008, wet: 0.25 });
+      noise({ type: 'lowpass', f0: 380, f1: 110, dur: 0.18, vol: 0.22, wet: 0.2 });
+    },
+    roll(){
+      noise({ type: 'bandpass', f0: 260, f1: 720, q: 0.9, dur: 0.26, vol: 0.13, attack: 0.035, wet: 0.25 });
+    },
+    jump(){
+      tone({ freq: 290, to: 520, type: 'sine', cutoff: 1400, dur: 0.16, vol: 0.11, attack: 0.015, wet: 0.32 });
+      noise({ type: 'bandpass', f0: 600, f1: 1400, q: 1.5, dur: 0.11, vol: 0.045, wet: 0.2 });
+    },
+    land(){
+      noise({ type: 'lowpass', f0: 240, f1: 80, dur: 0.12, vol: 0.2, attack: 0.006, wet: 0.18 });
+      tone({ freq: 92, to: 44, type: 'sine', cutoff: 260, dur: 0.12, vol: 0.16, wet: 0.16 });
+    },
+    telegraph(){
+      harp(698.46, 0.065, 0, 0.28);
+      harp(880.00, 0.055, 0.08, 0.26);
+    },
+    bite(){
+      noise({ type: 'bandpass', f0: 440, f1: 190, q: 1.0, dur: 0.14, vol: 0.22, wet: 0.2 });
+      tone({ freq: 185, to: 78, type: 'triangle', cutoff: 540, dur: 0.14, vol: 0.14, wet: 0.2 });
+    },
+    defeat(){
+      harp(523.25, 0.08, 0, 0.65);
+      harp(392.00, 0.075, 0.11, 0.72);
+      harp(329.63, 0.07, 0.24, 0.85);
+    },
+    respawn(){
+      [349.23, 440.00, 523.25, 659.25, 698.46].forEach((f, i) => harp(f, 0.075, i * 0.085, 0.85));
+    },
+    combo(n){
+      const scale = [349.23, 392.00, 440.00, 523.25, 587.33, 698.46, 783.99, 880.00];
+      harp(scale[Math.min(scale.length - 1, Math.max(0, n - 1))], 0.075, 0, 0.48);
+    }
   };
 })();
 
