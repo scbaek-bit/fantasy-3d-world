@@ -1185,3 +1185,266 @@ body:has(#creatorScr.open) #emoteLayer,
 body.creator-open #emoteLayer{ display:none !important; }
 .btn-circle .gi{ width:20px; height:20px; }
 .btn-circle svg{ width:20px !important; height:20px !important; }
+
+
+/* ============================================================
+   v7.8 — 지금 할 일 1개 · 만화 지도 · 콤보 진행바 · 뽑기 · 채팅 단축 · 컷신 레터박스
+   ============================================================ */
+/* 1) 지금 할 일 필 (단 하나) */
+.goal-pill{ position:absolute; left:50%; top:calc(10px + var(--safe-t)); transform:translateX(-50%); z-index:21; display:flex; align-items:center; gap:7px;
+  max-width:min(74vw, 430px); padding:6px 14px 6px 8px; border-radius:999px; color:#fff7e6; font-family:var(--font-toon,'Jua',sans-serif);
+  background:rgba(14,20,30,.72) !important; border:1px solid rgba(255,224,150,.72) !important; box-shadow:0 6px 18px rgba(3,8,16,.42); pointer-events:auto; }
+.goal-pill .gp-tag{ flex:none; padding:3px 9px; border-radius:999px; background:#FFE08A; color:#1F2937; font-size:10.5px; font-weight:800; letter-spacing:.02em; }
+.goal-pill b{ font-size:13px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 3px rgba(0,0,0,.6); }
+.goal-pill .gp-arrow{ font-style:normal; color:#FFE08A; font-size:13px; animation:gpNudge 1.1s ease-in-out infinite; }
+@keyframes gpNudge{ 0%,100%{ transform:translateX(0); } 50%{ transform:translateX(4px); } }
+.goal-pill:active{ transform:translateX(-50%) scale(.96); }
+body.boss-on .goal-pill{ top:calc(66px + var(--safe-t)); }
+
+/* 2) 오늘의 주문 보드 · 멋짐 점수 */
+.daily-order{ position:absolute; left:12px; top:calc(136px + var(--safe-t)); z-index:20; display:flex; align-items:center; gap:6px; padding:5px 10px; border-radius:999px;
+  color:#fff4dc; font-family:var(--font-toon,'Jua',sans-serif); font-size:11px; pointer-events:auto; }
+.daily-order b{ color:#FFE08A; font-size:11px; }
+.style-score{ position:absolute; right:12px; top:calc(64px + var(--safe-t)); z-index:20; display:flex; align-items:center; gap:5px; padding:4px 10px; border-radius:999px;
+  color:#fff4dc; font-family:var(--font-toon,'Jua',sans-serif); font-size:10.5px; pointer-events:none; }
+.style-score b{ color:#FFE08A; font-size:14px; font-weight:800; }
+.style-score.pop{ animation:ssPop .35s ease; }
+@keyframes ssPop{ 0%{ transform:scale(1); } 45%{ transform:scale(1.22); } 100%{ transform:scale(1); } }
+#btnGacha{ font-size:17px; line-height:1; }
+
+/* 3) HIT 카운터 — 검은 박스 완전 제거 + 더 크게 + 두꺼운 잉크 외곽선, 펫 알약과 겹침 0 */
+.combo-badge{ right:auto !important; left:12px !important; top:calc(178px + var(--safe-t)) !important; text-align:left !important;
+  background:none !important; border:0 !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; padding:0 !important; }
+.combo-badge.on, .combo-badge.t1, .combo-badge.t2, .combo-badge.t3{ opacity:1; }
+.combo-num-row{ justify-content:flex-start !important; align-items:baseline; gap:3px; transform-origin:left bottom; }
+.combo-num-row b{ font-family:'Luckiest Guy', var(--font-toon,'Jua',sans-serif) !important; font-size:50px !important; font-weight:400 !important; font-style:italic; color:#FFF6DC !important;
+  -webkit-text-stroke:3px #1B120A; paint-order:stroke fill; text-shadow:0 3px 0 #1B120A, 0 6px 12px rgba(0,0,0,.55) !important; line-height:.95; letter-spacing:.01em; }
+.combo-num-row .hit{ font-family:'Luckiest Guy', var(--font-toon,'Jua',sans-serif) !important; font-size:20px !important; font-weight:400 !important; color:#FFD45E !important;
+  -webkit-text-stroke:1.6px #1B120A; paint-order:stroke fill; letter-spacing:.04em; }
+.combo-badge.punch .combo-num-row{ animation:comboPunch .18s cubic-bezier(.2,1.8,.4,1); }
+@keyframes comboPunch{ 0%{ transform:scale(1.28) rotate(-3deg); } 100%{ transform:scale(1) rotate(0); } }
+.combo-badge .combo-bar{ margin-left:0 !important; width:96px; height:4px; background:rgba(20,14,8,.55); border:1px solid rgba(255,224,150,.5); }
+.combo-badge .combo-bar i{ background:#FFD45E !important; }
+.combo-badge.t2 .combo-num-row b{ color:#FFE08A !important; }
+.combo-badge.t3 .combo-num-row b{ color:#FF9A4A !important; }
+
+/* 4) 다음 콤보 기술까지 진행바 (제이가르니크 훅) */
+.combo-next{ position:absolute; left:12px; top:calc(250px + var(--safe-t)); z-index:19; width:168px; padding:6px 9px 7px; border-radius:12px; pointer-events:none; font-family:var(--font-toon,'Jua',sans-serif);
+  background:rgba(14,20,30,.66) !important; border:1px solid rgba(214,220,228,.3) !important; }
+.combo-next .cn-head{ display:flex; justify-content:space-between; align-items:center; gap:4px; font-size:9.5px; color:#f6ecd6; }
+.combo-next .cn-head b{ color:#FFE08A; font-size:10px; }
+.cn-track{ height:5px; border-radius:99px; background:rgba(255,255,255,.14); margin-top:4px; overflow:hidden; }
+.cn-track i{ display:block; height:100%; width:0%; border-radius:99px; background:#FFD45E; transition:width .25s ease; }
+.cn-steps{ display:flex; justify-content:space-between; gap:3px; margin-top:4px; }
+.cn-steps i{ font-style:normal; font-size:8px; color:rgba(246,236,214,.62); white-space:nowrap; }
+.cn-steps i.on{ color:#FFE08A; font-weight:700; }
+body.combo-on .combo-next{ opacity:1; }
+
+/* 5) 만화 지도 모달 */
+.wm-comic-body{ display:flex; gap:10px; align-items:stretch; }
+.wm-comic{ position:relative; flex:1 1 auto; min-width:0; aspect-ratio:888/584; border-radius:18px; overflow:hidden; background:#2F86C2; }
+.wm-comic svg{ width:100%; height:100%; display:block; }
+.wm-hot{ position:absolute; inset:0; }
+.wm-hot button{ position:absolute; transform:translate(-50%,-50%); border:none; background:transparent; border-radius:50%; cursor:pointer; padding:0; }
+.wm-hot button:active{ background:rgba(255,255,255,.18); }
+.wm-hot button::after{ content:attr(data-label); position:absolute; left:50%; bottom:-4px; transform:translate(-50%,100%); white-space:nowrap; font-family:var(--font-toon,'Jua',sans-serif); font-size:10px; padding:2px 7px; border-radius:999px; background:rgba(20,16,10,.82); color:#FFE08A; opacity:0; transition:opacity .15s; }
+.wm-hot button:hover::after, .wm-hot button:focus-visible::after{ opacity:1; }
+.wm-pin{ position:absolute; width:20px; height:26px; transform:translate(-50%,-100%); pointer-events:none; z-index:3; filter:drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
+.wm-pin i{ display:block; width:20px; height:20px; border-radius:50% 50% 50% 0; transform:rotate(-45deg); background:#FF4A3D; border:3px solid #2B1C10; box-shadow:inset 0 0 0 3px #fff; }
+.wm-pin::after{ content:''; position:absolute; left:50%; bottom:-2px; width:14px; height:4px; transform:translateX(-50%); border-radius:50%; background:rgba(0,0,0,.35); }
+.wm-side{ flex:0 0 168px; display:flex; flex-direction:column; gap:6px; min-width:0; }
+.wm-kitchen{ flex:none; height:38px; border-radius:12px; background:#FFE08A; color:#1F2937; font-family:var(--font-toon,'Jua',sans-serif); font-weight:800; font-size:13px; border:2px solid #2B1C10; box-shadow:0 3px 0 #2B1C10; }
+.wm-kitchen:active{ transform:translateY(2px); box-shadow:0 1px 0 #2B1C10; }
+.wm-list{ flex:1 1 auto; overflow:auto; display:flex; flex-direction:column; gap:5px; }
+.wm-list .wm-zone{ display:flex; flex-direction:column; align-items:flex-start; gap:1px; padding:6px 9px; border-radius:10px; text-align:left; background:rgba(20,26,38,.72); border:1px solid rgba(214,220,228,.3); color:#f6ecd6; font-family:var(--font-toon,'Jua',sans-serif); }
+.wm-list .wm-zone b{ font-size:12px; } .wm-list .wm-zone small{ font-size:9.5px; opacity:.75; }
+.wm-list .wm-zone.here{ background:#FFE08A; color:#1F2937; border-color:#2B1C10; }
+.wm-list .wm-zone.here small{ opacity:.8; }
+@media (max-width: 760px){
+  .wm-comic-body{ flex-direction:column; }
+  .wm-side{ flex:0 0 auto; }
+  .wm-list{ flex-direction:row; flex-wrap:wrap; overflow:visible; }
+  .wm-list .wm-zone{ flex:1 1 30%; align-items:center; text-align:center; }
+  .wm-list .wm-zone small{ display:none; }
+}
+
+/* 6) 추천 지도: 기존 캔버스 숨김 */
+#wmCanvas{ display:none !important; }
+
+/* 7) 채팅 서랍 — 안드로이드 가로 키보드 올라오면 한 줄 바: [입력] [보내기] [✕] (키보드 바로 위) */
+.kbd-open #chatDock{ z-index:120; }
+.kbd-open #chatPanel{ position:fixed; left:8px; right:8px; top:auto; bottom:calc(var(--kb-h, 0px) + 6px); transform:none !important; width:auto; max-width:none; padding:5px 8px; border-radius:14px; }
+.kbd-open #chatPanel .chat-head, .kbd-open #chatPanel .chat-log{ display:none !important; }
+.kbd-open #chatPanel .chat-input-row{ display:flex; align-items:center; gap:6px; margin:0; padding:0; }
+.kbd-open #chatInput{ flex:1 1 auto; height:34px; font-size:14px; }
+.kbd-open #chatSend{ flex:none; height:34px; padding:0 12px; }
+.kbd-open #chatClose{ display:flex !important; position:static; flex:none; width:34px; height:34px; }
+@media (max-height: 460px){
+  body.kbd-open #hud{ --kbd:1; }
+  .kbd-open #chatDock [data-emote]{ display:none !important; }
+  .kbd-open #chatPanel{ top:auto !important; bottom:calc(var(--kb-h, 0px) + 6px) !important; left:8px !important; right:8px !important; max-height:52px !important; overflow:hidden; }
+  .kbd-open #chatPanel .chat-input-row{ flex-wrap:nowrap !important; }
+  .kbd-open #chatPanel .minput{ height:32px !important; }
+  .kbd-open #chatPanel .chat-send{ height:32px !important; }
+}
+/* 짧은 높이(가로 폰)에서도 채팅은 한 줄 바 */
+@media (max-height: 460px) and (orientation: landscape){
+  #chatPanel .chat-log{ max-height:96px; }
+}
+
+/* 8) 뽑기 모달 */
+.gacha-modal{ position:absolute; inset:0; z-index:40; display:none; align-items:center; justify-content:center; background:rgba(6,10,16,.62); -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px); }
+.gacha-modal.open{ display:flex; }
+.gacha-card{ width:min(92vw, 400px); max-height:88dvh; overflow:auto; padding:12px 14px 14px; border-radius:20px; color:#fff4dc; }
+.gacha-head{ display:flex; align-items:center; gap:8px; }
+.gacha-head b{ font-family:var(--font-toon,'Jua',sans-serif); font-size:16px; flex:1 1 auto; }
+.gacha-head span{ font-size:12px; color:#FFE08A; font-weight:700; }
+.gacha-stage{ position:relative; height:150px; display:flex; flex-direction:column; align-items:center; justify-content:center; margin:6px 0 4px; }
+.gacha-chest{ position:relative; width:96px; height:70px; animation:gcBob 2.4s ease-in-out infinite; }
+.gacha-chest .gc-lid{ position:absolute; left:0; top:0; width:96px; height:30px; border-radius:14px 14px 4px 4px; background:#E0A43A; border:4px solid #2B1C10; }
+.gacha-chest .gc-box{ position:absolute; left:4px; top:28px; width:88px; height:40px; border-radius:4px 4px 12px 12px; background:#C48341; border:4px solid #2B1C10; }
+.gacha-chest .gc-glow{ position:absolute; left:50%; top:30px; width:56px; height:10px; transform:translateX(-50%); border-radius:99px; background:#FFF3A0; box-shadow:0 0 22px 8px rgba(255,224,90,.75); opacity:.9; }
+.gacha-chest.shake{ animation:gcShake .16s linear infinite; }
+@keyframes gcBob{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-6px); } }
+@keyframes gcShake{ 0%{ transform:rotate(-4deg) translateX(-2px); } 50%{ transform:rotate(4deg) translateX(2px); } 100%{ transform:rotate(-4deg) translateX(-2px); } }
+.gacha-pity{ display:flex; gap:10px; font-size:10px; color:#CDD6E2; margin-top:6px; }
+.gacha-rates{ display:grid; grid-template-columns:1fr 1fr; gap:4px 8px; font-size:10px; color:#E6EDF5; background:rgba(10,15,22,.5); border:1px solid rgba(214,220,228,.22); border-radius:12px; padding:7px 10px; }
+.gacha-rates b{ color:#FFE08A; }
+.gacha-btns{ display:flex; gap:8px; margin-top:10px; }
+.gacha-btn{ flex:1 1 50%; height:44px; border-radius:14px; border:2px solid #2B1C10; background:#F2EAD9; color:#1F2937; font-family:var(--font-toon,'Jua',sans-serif); font-weight:800; font-size:14px; box-shadow:0 3px 0 #2B1C10; }
+.gacha-btn.gold{ background:#FFD45E; }
+.gacha-btn:active{ transform:translateY(2px); box-shadow:0 1px 0 #2B1C10; }
+.gacha-btn[disabled]{ opacity:.45; }
+.gacha-note{ margin-top:8px; text-align:center; font-size:9.5px; color:rgba(230,237,245,.6); }
+/* 연출 */
+.gacha-reveal{ position:absolute; inset:0; z-index:60; display:none; align-items:center; justify-content:center; overflow:hidden; }
+.gacha-reveal.on{ display:flex; }
+.gr-dim{ position:absolute; inset:0; background:rgba(4,7,12,.82); }
+.gr-pillar{ position:absolute; left:50%; top:0; bottom:0; width:160px; transform:translateX(-50%) scaleX(.2); background:linear-gradient(180deg, rgba(255,236,150,0), rgba(255,224,100,.9) 35%, rgba(255,255,255,.95)); filter:blur(3px); opacity:0; }
+.gacha-reveal.legend .gr-pillar{ animation:grPillar .5s cubic-bezier(.2,1.4,.4,1) forwards; }
+.gacha-reveal.mythic .gr-pillar{ background:linear-gradient(180deg, rgba(255,120,240,0), rgba(120,230,255,.9) 30%, rgba(255,220,120,.95) 60%, #fff); animation:grPillar .5s cubic-bezier(.2,1.4,.4,1) forwards; }
+@keyframes grPillar{ 0%{ opacity:0; transform:translateX(-50%) scaleX(.1); } 40%{ opacity:1; transform:translateX(-50%) scaleX(1.1); } 100%{ opacity:.72; transform:translateX(-50%) scaleX(.85); } }
+.gr-sunburst{ position:absolute; left:50%; top:50%; width:520px; height:520px; margin:-260px 0 0 -260px; border-radius:50%; opacity:0;
+  background:repeating-conic-gradient(from 0deg, rgba(255,230,140,.55) 0deg 9deg, transparent 9deg 18deg); animation:grSpin 9s linear infinite; }
+.gacha-reveal.legend .gr-sunburst, .gacha-reveal.mythic .gr-sunburst{ opacity:.75; }
+@keyframes grSpin{ to{ transform:rotate(360deg); } }
+.gr-card{ position:relative; z-index:2; width:200px; height:250px; border-radius:20px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+  background:#1B2332; border:4px solid #C9A24A; box-shadow:0 0 46px rgba(255,220,120,.7); color:#fff6dc; font-family:var(--font-toon,'Jua',sans-serif); transform:scale(0); opacity:0; }
+.gacha-reveal.on .gr-card{ animation:grPop .55s .55s cubic-bezier(.2,1.5,.4,1) forwards; }
+@keyframes grPop{ 0%{ transform:scale(0) rotate(-18deg); opacity:0; } 70%{ transform:scale(1.12) rotate(4deg); opacity:1; } 100%{ transform:scale(1) rotate(0); opacity:1; } }
+.gacha-reveal.rare .gr-card{ border-color:#6FB8FF; box-shadow:0 0 40px rgba(110,184,255,.6); }
+.gacha-reveal.legend .gr-card{ border-color:#FFD45E; background:#2A2414; }
+.gacha-reveal.mythic .gr-card{ border-color:#FF7AE6; background:#26182E; box-shadow:0 0 54px rgba(255,122,230,.75); }
+.gr-card .gr-ico{ font-size:58px; line-height:1; filter:drop-shadow(0 3px 0 rgba(0,0,0,.5)); }
+.gr-card .gr-name{ font-size:16px; font-weight:800; text-align:center; padding:0 10px; }
+.gr-card .gr-rarity{ font-size:11px; padding:2px 10px; border-radius:999px; background:rgba(255,255,255,.12); }
+.gr-banner{ position:absolute; z-index:3; left:50%; top:12%; transform:translateX(-50%) scale(.4); opacity:0; font-family:'Luckiest Guy', var(--font-toon,'Jua',sans-serif); font-size:30px; color:#FFE65C; -webkit-text-stroke:2px #2B1C10; paint-order:stroke fill; text-shadow:0 4px 0 #2B1C10; white-space:nowrap; }
+.gacha-reveal.legend .gr-banner, .gacha-reveal.mythic .gr-banner{ animation:grBanner .4s .8s cubic-bezier(.2,1.8,.4,1) forwards; }
+@keyframes grBanner{ 0%{ opacity:0; transform:translateX(-50%) scale(.4); } 100%{ opacity:1; transform:translateX(-50%) scale(1); } }
+.gr-skip{ position:absolute; z-index:4; right:12px; bottom:calc(14px + var(--safe-b)); height:32px; padding:0 14px; border-radius:999px; background:rgba(14,19,30,.7); color:#f6ecd6; border:1px solid rgba(214,220,228,.4); font-size:12px; }
+
+/* 9) 컷신 레터박스 · 하단 썸존 컨트롤 · 화보 문법 */
+.open-cut .cut-bar{ height:42px; opacity:0; transform:scaleY(.2); transition:opacity .35s ease, transform .45s ease; }
+.open-cut.on .cut-bar{ opacity:1; transform:none; }
+.open-cut .cut-skip, .open-cut .cut-ctrls{ }
+.open-cut .cut-ctrls{ display:flex; gap:8px; z-index:12; }
+.open-cut .cut-skip{ position:static; height:34px; padding:0 16px; font-size:12px; }
+.open-cut .cut-tag{ top:calc(22px + var(--safe-t)); z-index:12; }
+.open-cut .cut-sub{ bottom:calc(78px + var(--safe-b)); }
+body.cut-on .cut-progress{ z-index:12; }
+.cut-flash-whip{ position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:9; }
+
+/* 10) 타이틀 사운드 버튼: 항상 표시 · 선명 */
+.title-music{ display:flex !important; align-items:center; justify-content:center; font-size:18px; width:42px; height:42px; border-radius:50%; background:rgba(14,20,30,.66) !important; color:#fff6dc; border:1.5px solid rgba(255,255,255,.6) !important; box-shadow:0 4px 14px rgba(0,0,0,.35); }
+.title-music.muted{ opacity:.85; }
+.title-music #titleMusicIco{ line-height:1; }
+#titleScr.zooming .title-logo{ opacity:0; transform:scale(1.16); transition:opacity .45s ease, transform .6s ease; }
+#titleScr.zooming .title-start-wrap{ opacity:0; transform:translateY(14px); transition:opacity .3s ease, transform .3s ease; }
+#titleScr .title-logo, #titleScr .title-start-wrap{ transition:opacity .45s ease, transform .6s ease; }
+
+/* 11) 건물 간판(월드 라벨) */
+.sign-label{ font-family:var(--font-toon,'Jua',sans-serif) !important; font-size:13px !important; font-weight:800; color:#FFF6DC; background:rgba(24,18,12,.88); border:2px solid #FFE08A; border-radius:10px; padding:4px 9px; box-shadow:0 3px 0 rgba(27,18,10,.8); }
+
+/* 12) 보스 말풍선 ↔ 상단 보스바 겹침 제거용 클램프(JS가 top 계산) */
+.ebar.bossbar-safe{ }
+
+/* 13) 펫 알약과 콤보/목표 영역 충돌 방지: 좁은 세로 화면 보정 */
+@media (max-width: 480px){
+  .combo-badge{ top:calc(170px + var(--safe-t)) !important; }
+  .combo-next{ top:calc(238px + var(--safe-t)); width:150px; }
+  .daily-order{ top:calc(132px + var(--safe-t)); font-size:10px; }
+}
+
+
+/* ============================================================
+   v7.8 layout fix + 신규 컴포넌트 (지금 할 일 · 배너 1슬롯 · 콤보 · 뽑기 · 날씨 · 낚시 · 대화 초상화)
+   ============================================================ */
+/* 배너(토스트) 1슬롯: #questChip 바로 아래 왼쪽에 단정히 */
+.banner{ left:12px !important; top:calc(176px + var(--safe-t)) !important; transform:translateY(-6px) !important; max-width:min(72vw, 440px) !important; text-align:left; }
+.banner.on{ transform:translateY(0) !important; }
+.banner span{ white-space:normal !important; display:block; text-align:left !important; font-size:11px; line-height:1.35; padding:6px 13px; }
+#hud.boss-on .banner{ top:calc(176px + var(--safe-t)) !important; }
+/* 지금 할 일 필 / 오늘의 주문 / 멋짐 점수 재배치 */
+.goal-pill{ top:calc(136px + var(--safe-t)) !important; left:12px !important; transform:none !important; max-width:min(78vw, 430px); }
+.goal-pill:active{ transform:scale(.97) !important; }
+body.boss-on .goal-pill{ top:calc(136px + var(--safe-t)) !important; }
+.daily-order{ top:calc(212px + var(--safe-t)) !important; }
+.style-score{ left:50% !important; right:auto !important; top:auto !important; bottom:calc(94px + var(--safe-b)) !important; transform:translateX(-50%); }
+.combo-badge{ right:12px !important; left:auto !important; top:calc(232px + var(--safe-t)) !important; text-align:right !important; }
+.combo-num-row{ justify-content:flex-end !important; }
+.combo-badge .combo-bar{ margin-left:auto !important; margin-right:0 !important; }
+.combo-next{ right:12px !important; left:auto !important; top:calc(310px + var(--safe-t)) !important; }
+.combo-next.ready{ border-color:#FFE08A !important; box-shadow:0 0 0 2px rgba(255,224,138,.4); }
+.ebar .estun{ display:none !important; }
+@media (max-width:480px){
+  .combo-badge{ top:calc(226px + var(--safe-t)) !important; }
+  .combo-next{ top:calc(300px + var(--safe-t)) !important; width:150px; }
+}
+/* 레벨업 리본 · 쾅!! 만화 글자 */
+.lv-ribbon{ position:absolute; left:50%; top:33%; transform:translate(-50%,-50%) scale(.4) rotate(-6deg); z-index:26; display:flex; align-items:center; gap:8px; padding:8px 22px; border-radius:16px; background:#FFE65C; border:4px solid #2B1C10; box-shadow:0 6px 0 #2B1C10;
+  font-family:'Luckiest Guy', var(--font-toon,'Jua',sans-serif); color:#2B1C10; font-size:26px; letter-spacing:.02em; pointer-events:none; animation:lvRibIn .42s cubic-bezier(.2,1.8,.4,1) forwards; }
+.lv-ribbon i{ font-style:normal; font-size:24px; }
+.lv-ribbon.out{ transition:opacity .45s ease, transform .45s ease; opacity:0; transform:translate(-50%,-70%) scale(1.1) rotate(0); }
+@keyframes lvRibIn{ 0%{ opacity:0; transform:translate(-50%,-50%) scale(.4) rotate(-9deg); } 65%{ opacity:1; transform:translate(-50%,-50%) scale(1.14) rotate(2deg); } 100%{ opacity:1; transform:translate(-50%,-50%) scale(1) rotate(-2deg); } }
+.comic-bang{ position:absolute; z-index:27; transform:translate(-50%,-50%) rotate(-8deg) scale(.3); font-family:'Luckiest Guy', var(--font-toon,'Jua',sans-serif); font-size:58px; color:#FFE65C; -webkit-text-stroke:3px #2B1C10; paint-order:stroke fill; text-shadow:0 5px 0 #2B1C10; pointer-events:none; white-space:nowrap; animation:bangIn .8s cubic-bezier(.2,1.7,.4,1) forwards; }
+@keyframes bangIn{ 0%{ opacity:0; transform:translate(-50%,-50%) rotate(-14deg) scale(.3); } 30%{ opacity:1; transform:translate(-50%,-50%) rotate(-8deg) scale(1.18); } 70%{ opacity:1; transform:translate(-50%,-50%) rotate(-6deg) scale(1); } 100%{ opacity:0; transform:translate(-50%,-50%) rotate(-4deg) scale(1.25); } }
+/* 날씨 이벤트 필 + 화면 연출 */
+.weather-pill{ position:absolute; left:50%; top:calc(44px + var(--safe-t)); transform:translateX(-50%); z-index:22; padding:4px 12px; border-radius:999px; font-family:var(--font-toon,'Jua',sans-serif); font-size:11px; color:#fff6dc; display:none; pointer-events:none; }
+.weather-pill.on{ display:block; animation:wxPulse 1.6s ease-in-out infinite; }
+@keyframes wxPulse{ 0%,100%{ box-shadow:0 0 0 0 rgba(255,224,138,.4); } 50%{ box-shadow:0 0 0 6px rgba(255,224,138,0); } }
+body.wx-moonfog #hud::after{ content:''; position:absolute; inset:0; pointer-events:none; z-index:5; background:radial-gradient(ellipse at 50% 46%, rgba(180,210,255,0) 42%, rgba(150,190,255,.22) 100%); }
+body.wx-goldrain #hud::after{ content:''; position:absolute; inset:0; pointer-events:none; z-index:5; background:linear-gradient(180deg, rgba(255,224,120,.08), rgba(255,224,120,0) 55%); }
+/* 1탭 낚시 프롬프트 */
+.fish-prompt{ position:absolute; left:50%; bottom:calc(132px + var(--safe-b)); transform:translateX(-50%) scale(.9); z-index:23; height:40px; padding:0 18px; border-radius:999px; font-family:var(--font-toon,'Jua',sans-serif); font-size:14px; font-weight:800; color:#1F2937; background:#9FE6FF !important; border:2px solid #2B1C10 !important; box-shadow:0 3px 0 #2B1C10; display:none; }
+.fish-prompt.show{ display:inline-flex; align-items:center; animation:fishBob 1.1s ease-in-out infinite; }
+@keyframes fishBob{ 0%,100%{ transform:translateX(-50%) translateY(0) scale(1); } 50%{ transform:translateX(-50%) translateY(-4px) scale(1.03); } }
+/* NPC 대화 초상화 프레임 (왼쪽 원형/라운드 아바타) */
+#dialog .dlg-head{ display:flex; align-items:center; gap:8px; }
+#dialog .dlg-avatar{ flex:none; width:46px; height:46px; border-radius:14px; display:flex; align-items:center; justify-content:center; border:2.5px solid #2B1C10; box-shadow:0 2px 0 rgba(27,18,10,.7), inset 0 -6px 0 rgba(0,0,0,.12); overflow:hidden; }
+#dialog .dlg-avatar b{ font-size:24px; line-height:1; filter:drop-shadow(0 1px 0 rgba(0,0,0,.35)); }
+#dialog #dlgPortrait{ display:none; }
+#dialog .dlg-head b{ flex:1 1 auto; }
+/* 도감 세트 보너스 칩 */
+.set-bonus-row{ display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 4px; }
+.set-chip{ display:inline-flex; align-items:center; gap:5px; padding:4px 9px; border-radius:999px; border:1px solid rgba(214,220,228,.3); background:rgba(20,26,38,.6); font-size:10px; color:#CDD6E2; font-family:var(--font-toon,'Jua',sans-serif); }
+.set-chip b{ color:#FFE08A; }
+.set-chip small{ opacity:.7; }
+.set-chip.on{ border-color:#FFE08A; color:#FFF6DC; background:rgba(255,224,138,.12); }
+/* 컷신: 하단 썸존(.cut-bottom 플렉스 열: 컨트롤 행 → 자막 바)은 DOM 흐름대로 두고 자막 줄바꿈만 보장 */
+#openCut .cut-sub{ white-space:normal !important; word-break:keep-all; overflow-wrap:anywhere; }
+#openCut .cut-sub-bar{ margin-bottom:2px; }
+@media (max-height:460px){
+  .goal-pill{ top:calc(6px + var(--safe-t)) !important; }
+  .banner{ top:calc(44px + var(--safe-t)) !important; }
+  .daily-order{ top:calc(86px + var(--safe-t)) !important; }
+  .combo-badge{ top:calc(58px + var(--safe-t)) !important; }
+  .combo-next{ top:calc(120px + var(--safe-t)) !important; }
+}
+
+/* v7.8 HIT 카운터 우측 여백 보정 (이탤릭·외곽선이 화면 밖으로 잘리지 않게) */
+.combo-badge{ right:22px !important; padding-right:10px !important; }
+.combo-num-row b{ font-size:46px !important; }
+.combo-num-row .hit{ font-size:18px !important; }
+.combo-next{ right:16px !important; }
+.combo-badge{ right:28px !important; }
+.combo-badge.punch .combo-num-row{ transform-origin: right bottom !important; }

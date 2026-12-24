@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#2B3242">
-<title>보물 쿡! (Treasure Cook) v7.7 — 펫 셰프 배틀 로얄</title>
-<link rel="stylesheet" href="style.css?v=13">
+<title>보물 쿡! (Treasure Cook) v7.8 — 전설의 요리 대모험</title>
+<link rel="stylesheet" href="style.css?v=14">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Jua&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
@@ -16,7 +16,7 @@
 <!-- 금빛 타격 섬광 / 치명타 테두리 / 피격 테두리 -->
 <div id="hitVignette" aria-hidden="true"></div>
 <div id="critFlash" aria-hidden="true"></div>
-<div id="defeatVeil" aria-hidden="true"><span>쓰러졌다…</span></div>
+<div id="defeatVeil" aria-hidden="true"><span>쓰러졌어! 골드 10% 흘림 — 보물 쿡 주방 앞에서 부활!</span></div>
 <div id="fadeVeil" aria-hidden="true"></div>
 <div id="irisVeil" aria-hidden="true"></div>
 
@@ -26,6 +26,8 @@
 <!-- v7.5 3D 오프닝 코미디 시네마틱 레이어 — 상단 얇은 진행바만 / 하단 한 묶음 컨트롤 -->
 <div id="openCut" class="open-cut" aria-hidden="true">
   <div class="cut-progress" aria-hidden="true"><i id="cutProgFill"></i></div>
+  <div class="cut-bar top" aria-hidden="true"></div>
+  <div class="cut-bar bottom" aria-hidden="true"></div>
   <div id="cutSpeed" aria-hidden="true"></div>
   <div id="cutFlash" aria-hidden="true"></div>
   <div class="cut-bottom">
@@ -170,8 +172,8 @@
     </g>
   </svg>
   </div>
-  <button type="button" id="titleMusic" class="title-music" aria-label="타이틀 음악 켜기" aria-pressed="false" hidden>
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
+  <button type="button" id="titleMusic" class="title-music show" aria-label="소리 켜기/끄기" aria-pressed="true">
+    <span id="titleMusicIco" aria-hidden="true">🔊</span>
   </button>
   <div class="title-start-wrap">
     <button type="button" id="btnStart" class="title-start" aria-label="터치하여 시작"><span>터치하여 시작</span></button>
@@ -226,8 +228,20 @@
     <div class="bb-meta"><span class="bb-sub"></span><span class="bb-phase"><i></i><i></i></span></div>
   </div>
 
+  <!-- v7.8 지금 할 일 1개 (누르면 카메라 조준 + 빛나비·점선 화살표 안내) -->
+  <button type="button" id="goalPill" class="goal-pill glass" aria-label="지금 할 일 · 길안내">
+    <span class="gp-tag">지금 할 일</span>
+    <b id="goalText">🍳 보물 쿡 주방으로!</b>
+    <i class="gp-arrow" aria-hidden="true">➜</i>
+  </button>
+  <button type="button" id="dailyOrderBtn" class="daily-order glass" aria-label="오늘의 주문">
+    <span>📜 오늘의 주문</span><b id="dailyOrderTxt">🍔 0/2 · 💀 0/3</b>
+  </button>
+  <div id="styleScore" class="style-score glass" aria-label="멋짐 점수"><span>멋짐</span><b id="styleScoreVal">0</b></div>
+
   <!-- 우상단: 정렬된 36px 원형 — 전체화면 · 가방 · 설정 -->
   <div class="tr-zone">
+    <button type="button" id="btnGacha" class="btn-circle glass" aria-label="보물 상자 뽑기">🎁</button>
     <button type="button" id="btnFull" class="btn-circle glass" aria-label="전체 화면" aria-pressed="false">
       <i class="gi" data-gi="fullscreen" data-gis="20"></i>
     </button>
@@ -268,9 +282,245 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </div>
-      <div class="wm-body">
-        <canvas id="wmCanvas" width="640" height="640" aria-label="월드 지도"></canvas>
-        <div id="wmList" class="wm-list"></div>
+      <div class="wm-body wm-comic-body">
+        <div id="wmComic" class="wm-comic" aria-label="보물 쿡! 만화 지도">
+          <svg id="wmSvg" viewBox="0 0 888 584" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="보물 쿡! 만화풍 모험 지도">
+  <defs>
+    <!-- Chunky cartoon parchment -->
+    <linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4FB6E8"/>
+      <stop offset="100%" stop-color="#2F86C2"/>
+    </linearGradient>
+    <linearGradient id="landGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FCEBB7"/>
+      <stop offset="100%" stop-color="#E7C879"/>
+    </linearGradient>
+    <linearGradient id="forestGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9BE061"/>
+      <stop offset="100%" stop-color="#69B545"/>
+    </linearGradient>
+    <linearGradient id="meadowGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFE66D"/>
+      <stop offset="100%" stop-color="#A8DB58"/>
+    </linearGradient>
+    <linearGradient id="hillGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#C89FDE"/>
+      <stop offset="100%" stop-color="#9972B5"/>
+    </linearGradient>
+    <linearGradient id="pondGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7EE8FA"/>
+      <stop offset="100%" stop-color="#36A9E1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer bold comic blue ocean backing (like a cartoon island map!) -->
+  <rect x="18" y="18" width="852" height="548" rx="34" fill="#1D2B42" stroke="#18120B" stroke-width="6"/>
+  <rect x="18" y="10" width="852" height="548" rx="34" fill="url(#seaGrad)" stroke="#18120B" stroke-width="7"/>
+
+  <!-- Cute cartoon sea wave lines -->
+  <g fill="none" stroke="#B6ECFF" stroke-width="4" stroke-linecap="round" opacity="0.65">
+    <path d="M52,110 Q74,98 96,110 Q118,122 140,110"/>
+    <path d="M748,474 Q770,462 792,474 Q814,486 836,474"/>
+    <path d="M62,456 Q80,446 98,456"/>
+    <path d="M770,126 Q792,114 814,126"/>
+    <path d="M366,518 Q390,506 414,518 Q438,530 462,518"/>
+  </g>
+
+  <!-- CHUNKY CARTOON ISLAND (offset ink drop + golden shoreline + lush parchment land) -->
+  <path d="M128,118 C178,66 320,52 444,64 C568,52 720,66 768,128 C822,198 832,336 782,420 C734,500 606,522 444,516 C284,522 152,494 108,412 C62,328 72,176 128,118 Z"
+        fill="#246696" transform="translate(0,12)"/>
+  <path d="M128,118 C178,66 320,52 444,64 C568,52 720,66 768,128 C822,198 832,336 782,420 C734,500 606,522 444,516 C284,522 152,494 108,412 C62,328 72,176 128,118 Z"
+        fill="#FFF3C7" stroke="#2B1C10" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M150,136 C198,92 324,78 444,88 C564,78 700,94 744,148 C792,210 802,326 758,402 C714,474 594,492 444,486 C294,492 174,468 134,394 C94,322 102,188 150,136 Z"
+        fill="url(#landGrad)" stroke="#C99C4A" stroke-width="4" stroke-linejoin="round"/>
+
+  <!-- Cute puffy cartoon clouds -->
+  <g fill="#FFFFFF" stroke="#2B1C10" stroke-width="4" stroke-linejoin="round">
+    <path d="M56,52 C56,38 74,32 86,40 C98,26 122,30 126,46 C140,48 142,66 126,68 L66,68 C52,68 50,56 56,52 Z"/>
+    <path d="M746,66 C746,52 764,46 776,54 C786,42 808,44 812,58 C824,60 826,76 812,78 L754,78 C742,78 740,68 746,66 Z"/>
+  </g>
+
+  <!-- 4 VIBRANT CARTOON BIOME ISLANDS/ZONES -->
+  <!-- Whispering Forest (top-left) -->
+  <ellipse cx="222" cy="192" rx="112" ry="78" fill="url(#forestGrad)" stroke="#2B1C10" stroke-width="5"/>
+  <!-- Skeleton Hill (top-right) -->
+  <ellipse cx="668" cy="192" rx="116" ry="78" fill="url(#hillGrad)" stroke="#2B1C10" stroke-width="5"/>
+  <!-- Moonlit Pond (bottom-left) -->
+  <ellipse cx="226" cy="392" rx="112" ry="76" fill="#9CE5A2" stroke="#2B1C10" stroke-width="5"/>
+  <!-- Sunny Meadow (bottom-right) -->
+  <ellipse cx="664" cy="392" rx="114" ry="76" fill="url(#meadowGrad)" stroke="#2B1C10" stroke-width="5"/>
+
+  <!-- CHUNKY WINDING CARTOON TREASURE PATHS -->
+  <g fill="none" stroke="#2B1C10" stroke-width="18" stroke-linecap="round">
+    <path d="M366,262 Q296,238 258,214"/>
+    <path d="M522,262 Q594,238 632,214"/>
+    <path d="M370,322 Q302,354 266,374"/>
+    <path d="M518,322 Q588,354 624,374"/>
+  </g>
+  <g fill="none" stroke="#FFF6D6" stroke-width="10" stroke-linecap="round">
+    <path d="M366,262 Q296,238 258,214"/>
+    <path d="M522,262 Q594,238 632,214"/>
+    <path d="M370,322 Q302,354 266,374"/>
+    <path d="M518,322 Q588,354 624,374"/>
+  </g>
+  <!-- Bold comic stepping dashes -->
+  <g fill="none" stroke="#E06D3E" stroke-width="5" stroke-linecap="round" stroke-dasharray="3 16">
+    <path d="M366,262 Q296,238 258,214"/>
+    <path d="M522,262 Q594,238 632,214"/>
+    <path d="M370,322 Q302,354 266,374"/>
+    <path d="M518,322 Q588,354 624,374"/>
+  </g>
+
+  <!-- 1. WHISPERING FOREST -->
+  <g transform="translate(222, 182)">
+    <g stroke="#2B1C10" stroke-width="4.5" stroke-linejoin="round">
+      <!-- Bouncy cartoon trees -->
+      <rect x="-48" y="10" width="12" height="18" rx="3" fill="#9E5E31"/>
+      <polygon points="-66,14 -42,-28 -18,14" fill="#3B9E4E"/>
+      <polygon points="-60,-6 -42,-42 -24,-6" fill="#52C462"/>
+
+      <rect x="34" y="12" width="12" height="16" rx="3" fill="#9E5E31"/>
+      <polygon points="16,14 40,-24 64,14" fill="#3B9E4E"/>
+      <polygon points="22,-4 40,-38 58,-4" fill="#64D670"/>
+
+      <rect x="-8" y="18" width="16" height="22" rx="4" fill="#8C5027"/>
+      <circle cx="0" cy="-6" r="28" fill="#57C957"/>
+      <circle cx="-9" cy="-15" r="8" fill="#9AF285" stroke="none"/>
+    </g>
+    <!-- Cute red mushroom -->
+    <rect x="-34" y="20" width="10" height="10" rx="2" fill="#FFF3D9" stroke="#2B1C10" stroke-width="3"/>
+    <path d="M-42,22 C-42,8 -16,8 -16,22 Z" fill="#FF5A4E" stroke="#2B1C10" stroke-width="3"/>
+    <circle cx="-32" cy="14" r="2.5" fill="#FFFFFF"/>
+    <circle cx="-23" cy="16" r="2" fill="#FFFFFF"/>
+
+    <!-- Chunky comic label -->
+    <rect x="-66" y="42" width="132" height="34" rx="12" fill="#2B1C10" transform="translate(0,4)"/>
+    <rect x="-66" y="42" width="132" height="34" rx="12" fill="#FFFFFF" stroke="#2B1C10" stroke-width="4.5"/>
+    <text x="0" y="66" text-anchor="middle" fill="#2B1C10" font-size="20">속삭임 숲</text>
+  </g>
+
+  <!-- 2. SKELETON LORD HILL -->
+  <g transform="translate(668, 180)">
+    <g stroke="#2B1C10" stroke-width="4.5" stroke-linejoin="round">
+      <!-- Spooky purple-slate hill -->
+      <path d="M-76,26 Q0,-36 76,26 Z" fill="#7B5E9E"/>
+      <!-- Castle keep -->
+      <rect x="-24" y="-32" width="48" height="44" rx="4" fill="#635A70"/>
+      <polygon points="-32,-30 0,-64 32,-30" fill="#463E54"/>
+      <!-- Cute castle skull emblem -->
+      <circle cx="0" cy="-14" r="10" fill="#FFFDF5" stroke-width="3.5"/>
+      <circle cx="-4" cy="-15" r="2" fill="#2B1C10" stroke="none"/>
+      <circle cx="4" cy="-15" r="2" fill="#2B1C10" stroke="none"/>
+      <!-- Flag -->
+      <line x1="0" y1="-64" x2="0" y2="-84" stroke-width="4"/>
+      <polygon points="0,-84 26,-76 0,-66" fill="#FF5A4E"/>
+      <!-- Cartoon pumpkin -->
+      <ellipse cx="48" cy="18" rx="13" ry="11" fill="#FF922E"/>
+      <path d="M44,8 L48,2 L51,8" fill="#52C462" stroke-width="3"/>
+    </g>
+    <!-- Giant comic Red X! -->
+    <g transform="translate(-52, 8)">
+      <path d="M-12,-12 L12,12 M12,-12 L-12,12" stroke="#2B1C10" stroke-width="11" stroke-linecap="round"/>
+      <path d="M-12,-12 L12,12 M12,-12 L-12,12" stroke="#FF4A3D" stroke-width="6" stroke-linecap="round"/>
+    </g>
+
+    <rect x="-82" y="42" width="164" height="34" rx="12" fill="#2B1C10" transform="translate(0,4)"/>
+    <rect x="-82" y="42" width="164" height="34" rx="12" fill="#FFFFFF" stroke="#2B1C10" stroke-width="4.5"/>
+    <text x="0" y="66" text-anchor="middle" fill="#2B1C10" font-size="20">해골 군주 언덕</text>
+  </g>
+
+  <!-- 3. MOONLIT POND -->
+  <g transform="translate(226, 384)">
+    <!-- Bouncy bright cartoon pond -->
+    <path d="M-74,2 C-80,-28 -26,-42 16,-30 C62,-36 88,-8 72,22 C58,46 -18,48 -60,30 C-76,22 -70,12 -74,2 Z"
+          fill="url(#pondGrad)" stroke="#2B1C10" stroke-width="5"/>
+    <path d="M-38,-6 Q-18,-14 2,-6 M16,14 Q36,6 54,14" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+    <!-- Wooden dock -->
+    <rect x="40" y="-12" width="32" height="14" rx="4" fill="#C48341" stroke="#2B1C10" stroke-width="4"/>
+    <!-- Smiling cartoon moon reflection -->
+    <path d="M-28,-22 A14,14 0 1,0 -10,-4 A10,10 0 1,1 -28,-22 Z" fill="#FFE65C" stroke="#2B1C10" stroke-width="3.5"/>
+    <!-- Lily pad -->
+    <circle cx="-46" cy="22" r="10" fill="#52C462" stroke="#2B1C10" stroke-width="3"/>
+
+    <rect x="-64" y="46" width="128" height="34" rx="12" fill="#2B1C10" transform="translate(0,4)"/>
+    <rect x="-64" y="46" width="128" height="34" rx="12" fill="#FFFFFF" stroke="#2B1C10" stroke-width="4.5"/>
+    <text x="0" y="70" text-anchor="middle" fill="#2B1C10" font-size="20">달빛 연못</text>
+  </g>
+
+  <!-- 4. SUNNY MEADOW -->
+  <g transform="translate(664, 384)">
+    <!-- Rolling happy cartoon hill + windmill + treasure chest -->
+    <path d="M-78,24 Q-26,-26 22,14 Q52,-12 78,24 Z" fill="#6ED656" stroke="#2B1C10" stroke-width="5" stroke-linejoin="round"/>
+    <!-- Cute windmill -->
+    <polygon points="-14,18 -4,-28 16,-28 26,18" fill="#FFF1CF" stroke="#2B1C10" stroke-width="4" stroke-linejoin="round"/>
+    <g transform="translate(6, -24) rotate(28)">
+      <rect x="-32" y="-5" width="64" height="10" rx="5" fill="#FF922E" stroke="#2B1C10" stroke-width="3.5"/>
+      <rect x="-5" y="-32" width="10" height="64" rx="5" fill="#FF922E" stroke="#2B1C10" stroke-width="3.5"/>
+      <circle cx="0" cy="0" r="7" fill="#FFE65C" stroke="#2B1C10" stroke-width="3.5"/>
+    </g>
+    <!-- Cute bright flowers -->
+    <circle cx="-44" cy="14" r="6" fill="#FF6B9D" stroke="#2B1C10" stroke-width="3"/>
+    <circle cx="-26" cy="24" r="5.5" fill="#FFF685" stroke="#2B1C10" stroke-width="3"/>
+    <circle cx="46" cy="18" r="6" fill="#6EE2FF" stroke="#2B1C10" stroke-width="3"/>
+    <!-- Mini cartoon gold chest! -->
+    <rect x="-66" y="-4" width="22" height="18" rx="4" fill="#FFC933" stroke="#2B1C10" stroke-width="3.5"/>
+    <line x1="-66" y1="5" x2="-44" y2="5" stroke="#2B1C10" stroke-width="3"/>
+    <circle cx="-55" cy="5" r="3" fill="#FFFDF5" stroke="#2B1C10" stroke-width="2"/>
+
+    <rect x="-64" y="46" width="128" height="34" rx="12" fill="#2B1C10" transform="translate(0,4)"/>
+    <rect x="-64" y="46" width="128" height="34" rx="12" fill="#FFFFFF" stroke="#2B1C10" stroke-width="4.5"/>
+    <text x="0" y="70" text-anchor="middle" fill="#2B1C10" font-size="20">햇살 들판</text>
+  </g>
+
+  <!-- CENTER: TREASURE COOK PLAZA -->
+  <g transform="translate(444, 282)">
+    <ellipse cx="0" cy="16" rx="92" ry="58" fill="#FFD980" stroke="#2B1C10" stroke-width="5"/>
+    <ellipse cx="0" cy="14" rx="82" ry="48" fill="#FFF4CF" stroke="#E0A94E" stroke-width="3" stroke-dasharray="10 8"/>
+    <!-- Cute red-roof castle house -->
+    <rect x="-48" y="-32" width="44" height="38" rx="4" fill="#FFF7E3" stroke="#2B1C10" stroke-width="4.5"/>
+    <polygon points="-56,-30 -26,-62 4,-30" fill="#FF5A4E" stroke="#2B1C10" stroke-width="4.5" stroke-linejoin="round"/>
+    <!-- Cute blue-roof bakery/tavern -->
+    <rect x="6" y="-26" width="44" height="32" rx="4" fill="#FFF1CF" stroke="#2B1C10" stroke-width="4.5"/>
+    <polygon points="-2,-24 28,-54 58,-24" fill="#3AB5F2" stroke="#2B1C10" stroke-width="4.5" stroke-linejoin="round"/>
+    <!-- Sparkling fountain -->
+    <ellipse cx="0" cy="14" rx="20" ry="11" fill="#7EE8FA" stroke="#2B1C10" stroke-width="4"/>
+    <circle cx="0" cy="8" r="6" fill="#FFE65C" stroke="#2B1C10" stroke-width="3"/>
+    <!-- Bold player pin! -->
+    <g transform="translate(-2, -62)">
+      <path d="M0,26 C-16,12 -16,-6 0,-6 C16,-6 16,12 0,26 Z" fill="#FF4A3D" stroke="#2B1C10" stroke-width="4.5"/>
+      <circle cx="0" cy="6" r="6" fill="#FFFFFF"/>
+    </g>
+
+    <rect x="-80" y="34" width="160" height="38" rx="14" fill="#2B1C10" transform="translate(0,4)"/>
+    <rect x="-80" y="34" width="160" height="38" rx="14" fill="#FF5A4E" stroke="#2B1C10" stroke-width="4.5"/>
+    <text x="0" y="61" text-anchor="middle" fill="#FFFFFF" font-size="22">보물 쿡! 광장</text>
+  </g>
+
+  <!-- CHUNKY CARTOON COMPASS ROSE (bottom-left on ocean!) -->
+  <g transform="translate(88, 492)">
+    <circle cx="0" cy="0" r="38" fill="#FFF5D6" stroke="#2B1C10" stroke-width="5"/>
+    <polygon points="0,-28 8,-6 0,0 -8,-6" fill="#FF4A3D" stroke="#2B1C10" stroke-width="3"/>
+    <polygon points="0,28 8,6 0,0 -8,6" fill="#47A2D9" stroke="#2B1C10" stroke-width="3"/>
+    <polygon points="-28,0 -6,8 0,0 -6,-8" fill="#47A2D9" stroke="#2B1C10" stroke-width="3"/>
+    <polygon points="28,0 6,8 0,0 6,-8" fill="#47A2D9" stroke="#2B1C10" stroke-width="3"/>
+    <circle cx="0" cy="0" r="6" fill="#FFE65C" stroke="#2B1C10" stroke-width="3"/>
+    <text x="0" y="-44" text-anchor="middle" fill="#FFFFFF" stroke="#2B1C10" stroke-width="4" paint-order="stroke" font-size="18">N</text>
+  </g>
+
+  <!-- CHUNKY COMIC BANNER TITLE (top center — zero overlap!) -->
+  <g transform="translate(444, 54)">
+    <rect x="-152" y="-24" width="304" height="48" rx="16" fill="#2B1C10" transform="translate(0,5)"/>
+    <rect x="-152" y="-24" width="304" height="48" rx="16" fill="#FFE65C" stroke="#2B1C10" stroke-width="5.5"/>
+    <text x="0" y="9" text-anchor="middle" fill="#2B1C10" font-size="25" letter-spacing="1.5">보물 쿡! 모험 지도</text>
+  </g>
+</svg>
+          <div id="wmHot" class="wm-hot"></div>
+          <div id="wmPin" class="wm-pin" aria-label="현재 위치"><i></i></div>
+        </div>
+        <div class="wm-side">
+          <button type="button" id="wmKitchen" class="wm-kitchen">🍳 주방 바로가기</button>
+          <div id="wmList" class="wm-list"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -279,6 +529,12 @@
   <div id="comboBadge" class="combo-badge" aria-hidden="true">
     <div class="combo-num-row"><b id="comboNum">2</b><span class="hit">HIT</span></div>
     <div class="combo-bar"><i id="comboBar"></i></div>
+  </div>
+  <!-- v7.8 다음 콤보 기술까지 진행바 -->
+  <div id="comboNext" class="combo-next glass" aria-live="polite">
+    <div class="cn-head"><span id="comboNextText">다음 콤보 기술까지 조금만 더!</span><b id="comboNextRank">2연격</b></div>
+    <div class="cn-track"><i id="comboNextBar"></i></div>
+    <div class="cn-steps"><i data-cn="3">Lv.3 회오리</i><i data-cn="4">Lv.5 점프참</i><i data-cn="5">Lv.8 찌르기</i></div>
   </div>
 
   <!-- 적 체력바 / 데미지 숫자 / 말풍선 -->
@@ -407,6 +663,42 @@
   <div id="eventHud" class="event-hud" aria-hidden="true"><span id="eventTitle">나무통 부수기</span><b id="eventTimer">30.0</b><span id="eventScore">0</span></div>
   <div id="fishAlert" class="fish-alert" role="button" aria-label="낚아채기">!</div>
   <div id="rainbowVeil" aria-hidden="true"></div>
+
+  <!-- v7.8 보물 상자 뽑기 (게임 내 골드 전용 · 현금 결제 없음) -->
+  <div id="gachaModal" class="gacha-modal" aria-hidden="true">
+    <div class="gacha-card glass">
+      <div class="gacha-head">
+        <b>🎁 보물 상자 뽑기</b>
+        <span id="gachaCoin">🪙 0</span>
+        <button type="button" id="gachaClose" class="chat-x" aria-label="뽑기 닫기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="gacha-stage">
+        <div id="gachaChest" class="gacha-chest" aria-hidden="true">
+          <div class="gc-lid"></div><div class="gc-box"></div><div class="gc-glow"></div>
+        </div>
+        <div class="gacha-pity">
+          <span id="gachaPityRare">희귀 확정까지 10</span>
+          <span id="gachaPityLegend">전설 확정까지 30</span>
+        </div>
+      </div>
+      <div class="gacha-rates" id="gachaRates"></div>
+      <div class="gacha-btns">
+        <button type="button" id="gacha1" class="gacha-btn">1회 · 60🪙</button>
+        <button type="button" id="gacha5" class="gacha-btn gold">5연 · 270🪙</button>
+      </div>
+      <div class="gacha-note">게임에서 번 골드로만 뽑아요 · 현금 결제 없음</div>
+    </div>
+  </div>
+  <div id="gachaReveal" class="gacha-reveal" aria-hidden="true">
+    <div class="gr-dim"></div>
+    <div class="gr-pillar"></div>
+    <div class="gr-sunburst"></div>
+    <div id="grCard" class="gr-card"></div>
+    <div id="grBanner" class="gr-banner">★ 전설 등장! ★</div>
+    <button type="button" id="grSkip" class="gr-skip">건너뛰기</button>
+  </div>
 </div>
 
 <script src="lib/three.min.js"></script>
@@ -415,17 +707,17 @@
 <script src="lib/peerjs.min.js"></script>
 <!-- Quaternius CC0 중세 마을 / 자연 / 소품 (75개 GLB) — base64 JS 팩 3개 -->
 <script src="assets/kk-pack.js"></script>
-<script src="js/gicons.js?v=13"></script>
-<script src="js/tticons.js?v=13"></script>
-<script src="js/cobaltskills.js?v=13"></script>
-<script src="js/seasons.js?v=13"></script>
-<script src="js/story.js?v=13"></script>
-<script src="js/life.js?v=13"></script>
-<script src="js/admin.js?v=13"></script>
-<script src="js/net.js?v=13"></script>
-<script src="js/audio.js?v=13"></script>
-<script src="js/speech.js?v=13"></script>
-<script src="js/icons.js?v=13"></script>
-<script src="js/game.js?v=13"></script>
+<script src="js/gicons.js?v=14"></script>
+<script src="js/tticons.js?v=14"></script>
+<script src="js/cobaltskills.js?v=14"></script>
+<script src="js/seasons.js?v=14"></script>
+<script src="js/story.js?v=14"></script>
+<script src="js/life.js?v=14"></script>
+<script src="js/admin.js?v=14"></script>
+<script src="js/net.js?v=14"></script>
+<script src="js/audio.js?v=14"></script>
+<script src="js/speech.js?v=14"></script>
+<script src="js/icons.js?v=14"></script>
+<script src="js/game.js?v=14"></script>
 </body>
 </html>

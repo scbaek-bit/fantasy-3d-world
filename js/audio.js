@@ -238,7 +238,7 @@ window.GameAudio = (function(){
       master.gain.linearRampToValueAtTime(muted ? 0 : baseMasterGain, t + (sec || 0.16));
     } catch (e) {}
   }
-  function impact(crit, stage, material, combo){
+  function impact(crit, stage, material, combo, weapon){
     if (!ctx || muted) return;
     const st = Math.max(0, Math.min(2, stage == null ? (crit ? 1 : 0) : stage));
     const now = ctx.currentTime;
@@ -268,8 +268,32 @@ window.GameAudio = (function(){
     else if (mat === 'ghost') { noise({ type: 'bandpass', f0: 700, f1: 240, q: 1.6, dur: 0.24, vol: 0.2 * cap, attack: 0.03, wet: 0.35 }); tone({ freq: 320, to: 140, type: 'sine', cutoff: 900, dur: 0.22, vol: 0.1 * cap, wet: 0.3 }); }
     else if (mat === 'boss') { tone({ freq: 82, to: 32, type: 'sine', cutoff: 280, dur: 0.3, vol: 0.34 * cap, wet: 0.1 }); playBuf('metal', { vol: 0.4 * cap, rate: 0.72, wet: 0.24 }); noise({ type: 'lowpass', f0: 800, f1: 120, dur: 0.18, vol: 0.2 * cap, wet: 0.12 }); }
     else { noise({ type: 'lowpass', f0: 760, f1: 180, q: 0.8, dur: 0.06, vol: 0.16 * cap, attack: 0.002, wet: 0.08 }); }
-    // L5 치명 액센트
+    // v7.8 무기별 레이어드 폴리 (검=쉭+쨍 / 둔기·도끼=퍽+목울림 / 단검=촥 / 지팡이=수정차임+번쩍)
+    const _wk = weapon || '';
+    if (_wk === 'sword_1handed' || _wk === 'sword_2handed' || _wk === 'legend_sword' || _wk === 'rusty_blade') {
+      noise({ type: 'highpass', f0: 2600, f1: 5200, q: 0.9, dur: 0.09, vol: 0.15 * cap, attack: 0.002, wet: 0.2 });
+      playBuf('metal', { vol: 0.4 * cap, rate: 1.25, wet: 0.28 });
+      tone({ freq: 2400, to: 1900, type: 'triangle', cutoff: 6000, dur: 0.12, vol: 0.06 * cap, wet: 0.3 });
+    } else if (_wk === 'axe_1handed' || _wk === 'axe_2handed' || _wk === 'wood_stick') {
+      tone({ freq: 150, to: 52, type: 'sine', cutoff: 420, dur: 0.2, vol: 0.34 * cap, attack: 0.002, wet: 0.12 });
+      noise({ type: 'bandpass', f0: 700, f1: 260, q: 1.8, dur: 0.09, vol: 0.2 * cap, wet: 0.1 });
+      tone({ freq: 520, to: 260, type: 'triangle', cutoff: 1300, dur: 0.07, vol: 0.08 * cap, wet: 0.1 });
+    } else if (_wk === 'dagger') {
+      noise({ type: 'highpass', f0: 3400, f1: 6200, q: 1.2, dur: 0.045, vol: 0.18 * cap, attack: 0.001, wet: 0.15 });
+      tone({ freq: 2800, to: 2300, type: 'triangle', cutoff: 6500, dur: 0.06, vol: 0.08 * cap, wet: 0.2 });
+    } else if (_wk === 'staff') {
+      chime([1318.5, 1760, 2349.3], 0.05, 0.028, 0.3);
+      tone({ freq: 900, to: 1800, type: 'sine', cutoff: 5200, dur: 0.1, vol: 0.08 * cap, wet: 0.3 });
+    }
+    // 해골 '딱그락!' 뼈 부딪힘 레이어
+    if (mat === 'flesh' || mat === 'armor' || mat === 'boss' || mat === 'wood') {
+      for (let bi = 0; bi < 3; bi++) noise({ type: 'bandpass', f0: 1700 + Math.random() * 900, q: 4.5, dur: 0.022, vol: 0.11 * cap, attack: 0.001, wet: 0.08, delay: 0.012 + bi * 0.028 });
+    }
+    // L5 치명 액센트 — 찰나의 정적(덕킹) → 쾅!
     if (crit) {
+      duckBgm(0.15, 0.09);
+      noise({ type: 'lowpass', f0: 950, f1: 80, dur: 0.26, vol: 0.3 * cap, delay: 0.055, wet: 0.16 });
+      tone({ freq: 72, to: 30, type: 'sine', cutoff: 260, dur: 0.3, vol: 0.46 * cap, delay: 0.055, wet: 0.12 });
       playBuf('crit', { vol: 0.85, wet: 0.22 }); playBuf('metal', { vol: 0.45, wet: 0.24 });
       tone({ freq: 1760, to: 2637, type: 'triangle', cutoff: 5200, dur: 0.22, vol: 0.15, attack: 0.002, wet: 0.35 });
       chime([1318.5, 1975.5, 2637], 0.085, 0.04, 0.5);
@@ -356,13 +380,21 @@ window.GameAudio = (function(){
     getMood(){ return bgmMood; },
     status(){ return { hasAC: !!(window.AudioContext || window.webkitAudioContext), unlocked, muted, bgmMood, buffers: buffers ? Object.keys(buffers).reduce((n, k) => n + buffers[k].length, 0) : 0, pending: totalCount - loadedCount, volumes: { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }, sfxGain: sfxGain ? +sfxGain.gain.value.toFixed(3) : null, musicGain: musicGain ? +musicGain.gain.value.toFixed(3) : null, masterGain: master ? +master.gain.value.toFixed(3) : null, bgmElDay: bgmDay ? +bgmDay.volume.toFixed(3) : 0, bgmElNight: bgmNight ? +bgmNight.volume.toFixed(3) : 0 }; },
     click(){ if (!playBuf('click', { vol: 0.55, wet: 0.1 })) tone({ freq: 420, to: 240, type: 'sine', cutoff: 1500, dur: 0.07, vol: 0.1, wet: 0.12 }); },
-    whoosh(i){
+    whoosh(i, weapon){
       const rate = 2.0 - (i || 0) * 0.16;
       if (!playBuf('swing', { vol: i >= 2 ? 0.9 : 0.72, rate, wet: 0.16 })) {
         noise({ type: 'bandpass', f0: 420 + (i || 0) * 120, f1: 1600 + (i || 0) * 200, q: 1.3, dur: 0.22, vol: 0.16, attack: 0.03, wet: 0.24 });
       }
+      // v7.8 무기별 스윙 폴리
+      const _wk = weapon || '';
+      try {
+        if (_wk === 'sword_1handed' || _wk === 'sword_2handed' || _wk === 'legend_sword' || _wk === 'rusty_blade') noise({ type: 'highpass', f0: 3200, f1: 5600, q: 1.1, dur: 0.12, vol: 0.1, attack: 0.02, wet: 0.2 });
+        else if (_wk === 'axe_1handed' || _wk === 'axe_2handed' || _wk === 'wood_stick') noise({ type: 'bandpass', f0: 260, f1: 700, q: 1.6, dur: 0.2, vol: 0.13, attack: 0.03, wet: 0.16 });
+        else if (_wk === 'dagger') noise({ type: 'highpass', f0: 4200, f1: 7200, q: 1.2, dur: 0.07, vol: 0.13, attack: 0.01, wet: 0.15 });
+        else if (_wk === 'staff') tone({ freq: 1320, to: 1760, type: 'triangle', cutoff: 5200, dur: 0.12, vol: 0.05, wet: 0.3 });
+      } catch (e) {}
     },
-    hit(crit, stage, material, combo){ impact(crit, stage, material, combo); },
+    hit(crit, stage, material, combo, weapon){ impact(crit, stage, material, combo, weapon); },
     setCombatMode, getCombatMode(){ return combatMode; },
     status2(){ return { combatMode, combatGain: combatBus ? +combatBus.gain.value.toFixed(2) : 0, bossGain: bossBus ? +bossBus.gain.value.toFixed(2) : 0 }; },
     impact, skinMaterial,
