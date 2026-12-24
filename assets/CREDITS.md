@@ -27,6 +27,13 @@
 - 원본: KayKit Adventurers (CC0) · Papyszoo/CC0-Public-Domain-Models 미러
 - 76개 클립 중 게임에 필요한 18개(Idle, Walking_A/B/C, Running_A, Jump_Start/Idle/Land, Dodge_Forward, 1H_Melee_Attack_*, 2H_Melee_Attack_Spin, Hit_A, Death_A, Cheer, Spellcast_Shoot, Interact)만 남기도록 `tools-fantasy3d/trim_glb.py`로 슬림화 (약 3.6MB → 1.1MB/개)
 
+## v7.1 여성 영웅 4종 — Quaternius **Ultimate Modular Women Pack** (CC0)
+
+`assets/heroes/` — `knight_f.glb`(medieval), `barbarian_f.glb`(adventurer), `mage_f.glb`(witch), `rogue_hooded_f.glb`(punk)
+- 원본: Quaternius Ultimate Modular Women Pack (CC0 1.0) · Papyszoo/CC0-Public-Domain-Models 미러 (`packs/quaternius-ultimatemodularwomen`)
+- 각 1.6~1.8MB, 24개 클립(Idle / Walk / Run / Roll / Sword_Slash / HitRecieve / Death / Wave 등)과 62본 리그, 재질 분리(Skin / Hair / 의상) 포함
+- 타입 B(여성형) 선택 시 남성 모델 스케일 변경이 아니라 **별도 여성 GLB + 여성 리그 클립**으로 교체됩니다.
+
 ## 무기 6종 — Quaternius Fantasy Props / KayKit (CC0)
 
 `assets/weapons/` — `sword_1handed.glb`, `sword_2handed.glb`, `axe_1handed.glb`, `axe_2handed.glb`, `staff.glb`, `dagger.glb`

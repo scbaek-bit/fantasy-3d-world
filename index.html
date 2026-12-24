@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#8fd0f5">
-<title>몽글 용사단 — 판타지 3D 월드</title>
-<link rel="stylesheet" href="style.css?v=6">
+<title>몽글 용사단 — 잃어버린 등불과 황금 알 (v7.1)</title>
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <canvas id="scene" aria-label="햇살 내리는 중세 판타지 마을. 왼쪽 조이스틱으로 걷고 오른쪽 버튼으로 싸워요."></canvas>
@@ -16,6 +16,15 @@
 <div id="defeatVeil" aria-hidden="true"><span>쓰러졌다…</span></div>
 <div id="fadeVeil" aria-hidden="true"></div>
 <div id="irisVeil" aria-hidden="true"></div>
+
+<!-- v7 3D 오프닝 컷신 레이어 -->
+<div id="openCut" class="open-cut" aria-hidden="true">
+  <div class="cut-bar top" aria-hidden="true"></div>
+  <div class="cut-bar bottom" aria-hidden="true"></div>
+  <div id="cutTag" class="cut-tag"></div>
+  <button type="button" id="openSkip" class="cut-skip" aria-label="오프닝 건너뛰기">스킵 ⏭</button>
+  <div id="cutSub" class="cut-sub" role="status" aria-live="polite"></div>
+</div>
 
 <!-- 타이틀 화면 -->
 <div id="titleScr">
@@ -28,16 +37,20 @@
         <path d="M32 16l4 8.4 9.2 1.1-6.8 6.4 1.8 9.1L32 36.4 23.8 41l1.8-9.1-6.8-6.4 9.2-1.1z" fill="url(#tg)"/>
       </svg>
     </div>
-    <div class="title-eyebrow">◆ OPEN WORLD FANTASY RPG ◆</div>
+    <div class="title-eyebrow">◆ v7.1 · 잃어버린 등불과 황금 알 ◆</div>
     <h1 class="title-name">몽글 용사단</h1>
     <div class="title-divider"><i></i><b>✦</b><i></i></div>
-    <p class="title-sub">황금빛 중세 마을에서 몬스터를 잡고 · 포획하고 ·<br>친구와 함께 싸우는 3D 오픈월드</p>
-    <div class="title-tags"><span>3D 액션</span><span>포획·펫</span><span>실시간 멀티</span><span>내 집</span></div>
+    <p class="title-sub">드래곤이 등불을 이불 삼은 밤 — 황금 알 하나만 훔쳐<br>마을을 다시 밝히는 3D 오픈월드</p>
+    <div class="title-tags"><span>진짜 여성 캐릭터</span><span>알 훔치기 질주</span><span>직업 스킬 16종</span><span>2페이즈 보스</span></div>
+    <button type="button" id="btnCreatorTitle" class="title-creator">
+      <span class="tc-ic" aria-hidden="true">✨</span>
+      <span class="tc-main"><b>캐릭터 꾸미기</b><small>남/여 · 직업 · 무기 · 장식을 시작 전에 바로!</small></span>
+      <span class="tc-arrow" aria-hidden="true">›</span>
+    </button>
     <button type="button" id="btnStart" class="title-start">
       <span class="ts-main">모험 시작</span>
-      <span class="ts-sub">탭 한 번이면 바로 마을로</span>
+      <span class="ts-sub">탭 한 번이면 오프닝 컷신 → 바로 마을로</span>
     </button>
-    <button type="button" id="btnCreatorTitle" class="title-creator">✨ 캐릭터 꾸미기 · 닉네임 · 직업</button>
     <div class="title-foot">Quaternius · KayKit · CC0 음원 — 무료 오픈소스 에셋 기반</div>
   </div>
 </div>
@@ -58,15 +71,18 @@
 
 <div id="hud" class="hidden">
   <!-- 좌상단: 미니맵(자바스크립트로 추가) + 퀘스트 목표 -->
-  <div id="missionBadge" class="mission-badge"><i class="q-diamond" aria-hidden="true"></i><span id="missionIcon">🎯</span><span id="missionText">첫 몬스터를 포획해 보자!</span></div>
+  <div id="missionBadge" class="mission-badge"><i class="q-diamond" aria-hidden="true"></i><span id="missionIcon">🎯</span><span id="missionText">첫 황금 알을 훔쳐 집 마당으로!</span></div>
   <div id="storyTracker" class="story-tracker" aria-live="polite"></div>
   <div id="seasonChip" class="season-chip" aria-live="polite"></div>
-  <div id="bossBar" class="boss-bar" aria-live="polite"><div class="bb-name">👑</div><div class="bb-track"><i class="bb-fill"></i></div><div class="bb-sub"></div></div>
+  <div id="bossBar" class="boss-bar" aria-live="polite"><div class="bb-name">👑</div><div class="bb-track"><i class="bb-fill"></i></div><div class="bb-sub"></div><div class="bb-phase"><i></i><i></i></div><span class="bb-enrage">분노</span></div>
   <div id="fishAlert" class="fish-alert" role="button" aria-label="낚아채기">!</div>
   <div id="rainbowVeil" aria-hidden="true"></div>
 
   <!-- 우상단: 미니멀 아이콘 로우 (배경 카드 없음) -->
   <div class="top-tools">
+    <button type="button" id="btnFull" class="tool-btn full" aria-label="전체 화면" aria-pressed="false">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
     <button type="button" id="btnOutfit" class="tool-btn" aria-label="옷장·영웅">
       <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 1.8 3.4-.2.6 3.3L21 9.5l-2.2 2.6.2 3.4-3.3.5L14 18.8 12 17l-2 1.8-1.7-2.8-3.3-.5.2-3.4L3 9.5l2.4-1.6.6-3.3 3.4.2z"/><circle cx="12" cy="10.5" r="2.2"/></svg>
     </button>
@@ -110,6 +126,25 @@
     <span id="hintText">드래그 시점 · 두 손가락 확대 · 왼쪽 스틱 이동</span>
   </div>
 
+  <!-- 접기/펼치기 온라인 채팅 필 -->
+  <div id="chatDock" class="chat-dock" data-open="0">
+    <button type="button" id="chatPill" class="chat-pill" aria-label="채팅 펼치기" aria-expanded="false">
+      <span class="cp-ic">💬</span><span id="chatPreview" class="cp-text">온라인 채팅 · 혼자 모험 중</span><span id="chatUnread" class="chat-unread" hidden>0</span>
+    </button>
+    <div id="chatPanel" class="chat-panel frame-9" aria-hidden="true">
+      <div class="chat-head"><b id="chatRoom">💬 온라인 채팅</b><span id="chatStatus" class="chat-status">혼자 모험 중</span><button type="button" id="chatClose" class="mini-btn ghost" aria-label="채팅 접기">접기</button></div>
+      <div id="chatLog" class="chat-log"></div>
+      <div class="chat-emotes" role="group" aria-label="빠른 감정">
+        <button type="button" data-emote="👋">👋</button><button type="button" data-emote="😂">😂</button><button type="button" data-emote="😭">😭</button>
+        <button type="button" data-emote="😡">😡</button><button type="button" data-emote="❤️">❤️</button><button type="button" data-emote="💃">💃</button>
+      </div>
+      <div class="chat-input-row"><input id="chatInput" class="minput" maxlength="40" placeholder="한 줄 채팅…" autocomplete="off"><button type="button" id="chatSend" class="mbtn">보내기</button></div>
+    </div>
+  </div>
+
+  <!-- 황금 알 운반 상태 칩 -->
+  <div id="eggChip" class="egg-chip" aria-live="polite" hidden><span class="egg-ic">🥚</span><span class="egg-txt">황금 알 운반 중! 집 마당 안전지대로!</span><i class="egg-bar"><em id="eggBarFill"></em></i></div>
+
   <!-- 하단 중앙: 슬림 HP/SP 바 + 재화 -->
   <div id="hpCluster" class="hp-cluster">
     <div class="hp-row">
@@ -131,6 +166,14 @@
   <div id="joyZone" aria-hidden="true"></div>
   <div id="joyBase" class="joy-base" aria-hidden="true"><i id="joyKnob"></i></div>
 
+  <!-- 직업 스킬 바 (Lv.1/3/6/10 해금 · 쿨다운 스윕 링) -->
+  <div id="skillBar" class="skill-bar" role="group" aria-label="직업 스킬">
+    <button type="button" class="skill-btn" id="skill0" data-skill="0" aria-label="스킬 1"><span class="sk-ic"></span><i class="sk-ring"></i><b class="sk-cd"></b><small class="sk-key">1</small><em class="sk-lock"></em></button>
+    <button type="button" class="skill-btn" id="skill1" data-skill="1" aria-label="스킬 2"><span class="sk-ic"></span><i class="sk-ring"></i><b class="sk-cd"></b><small class="sk-key">2</small><em class="sk-lock"></em></button>
+    <button type="button" class="skill-btn" id="skill2" data-skill="2" aria-label="스킬 3"><span class="sk-ic"></span><i class="sk-ring"></i><b class="sk-cd"></b><small class="sk-key">3</small><em class="sk-lock"></em></button>
+    <button type="button" class="skill-btn" id="skill3" data-skill="3" aria-label="스킬 4"><span class="sk-ic"></span><i class="sk-ring"></i><b class="sk-cd"></b><small class="sk-key">4</small><em class="sk-lock"></em></button>
+  </div>
+
   <!-- 필살기 버튼 (게이지 100%에 등장) -->
   <button type="button" id="btnUlt" class="ult-btn" aria-label="용사단 총공격"><i class="ult-fill"></i><span class="ult-ico">⚔️</span><span class="ult-label">0%</span></button>
 
@@ -149,19 +192,19 @@
   <!-- 액션 아크 (공격 중심 + 점프/구르기/도발) -->
   <div id="actions">
     <button type="button" id="btnTaunt" class="act-btn small taunt" aria-label="도발">
-      <svg viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5.5c-1.6 2.4-2.4 4.2-2.4 5.4a2.4 2.4 0 004.8 0c0-1.2-.8-3-2.4-5.4z"/><path d="M8.5 22.5c1.6-2.6 4.2-4 7.5-4s5.9 1.4 7.5 4"/><path d="M11 26.5h10"/></svg>
+      <svg viewBox="0 0 32 32" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5.5c-1.6 2.4-2.4 4.2-2.4 5.4a2.4 2.4 0 004.8 0c0-1.2-.8-3-2.4-5.4z"/><path d="M8.5 22.5c1.6-2.6 4.2-4 7.5-4s5.9 1.4 7.5 4"/><path d="M11 26.5h10"/></svg>
       <span>도발</span>
     </button>
     <button type="button" id="btnRoll" class="act-btn small roll" aria-label="구르기">
-      <svg viewBox="0 0 32 32" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21c4-6 9-9 16-9"/><path d="M18 7.5l5.5 4.5-5.5 4.5"/><path d="M8 26c3.5-1 6.5-1.4 9-1.2"/></svg>
+      <svg viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21c4-6 9-9 16-9"/><path d="M18 7.5l5.5 4.5-5.5 4.5"/><path d="M8 26c3.5-1 6.5-1.4 9-1.2"/></svg>
       <span>구르기</span>
     </button>
     <button type="button" id="btnAttack" class="act-btn big" aria-label="공격">
-      <svg viewBox="0 0 44 44" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M35.5 7.5l2 2-20 23-5.5 1.5 1.5-5.5z" fill="currentColor" fill-opacity=".28"/><path d="M11.5 28.5l-3.6 5.8 5.4-1.4"/><path d="M9.4 34.2l3.8 2.8"/><path d="M25.4 16.4l4.4 4.4"/><path d="M36.6 5.6l1.6-.4-.4 1.6"/></svg>
+      <svg viewBox="0 0 44 44" width="38" height="38" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M35.5 7.5l2 2-20 23-5.5 1.5 1.5-5.5z" fill="currentColor" fill-opacity=".28"/><path d="M11.5 28.5l-3.6 5.8 5.4-1.4"/><path d="M9.4 34.2l3.8 2.8"/><path d="M25.4 16.4l4.4 4.4"/><path d="M36.6 5.6l1.6-.4-.4 1.6"/></svg>
       <span>공격</span>
     </button>
     <button type="button" id="btnJump" class="act-btn small jump" aria-label="점프">
-      <svg viewBox="0 0 32 32" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 25V8"/><path d="M9.5 14.5L16 8l6.5 6.5"/><path d="M8 27.5c5-1 11-1 16 0"/></svg>
+      <svg viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 25V8"/><path d="M9.5 14.5L16 8l6.5 6.5"/><path d="M8 27.5c5-1 11-1 16 0"/></svg>
       <span>점프</span>
     </button>
   </div>
@@ -227,12 +270,14 @@
 <script src="assets/pack-1.js"></script>
 <script src="assets/pack-2.js"></script>
 <script src="assets/pack-3.js"></script>
-<script src="js/seasons.js?v=6"></script>
-<script src="js/story.js?v=6"></script>
-<script src="js/life.js?v=6"></script>
-<script src="js/admin.js?v=6"></script>
-<script src="js/net.js?v=6"></script>
-<script src="js/audio.js?v=6"></script>
-<script src="js/game.js?v=6"></script>
+<script src="js/seasons.js?v=7"></script>
+<script src="js/story.js?v=7"></script>
+<script src="js/life.js?v=7"></script>
+<script src="js/admin.js?v=7"></script>
+<script src="js/net.js?v=7"></script>
+<script src="js/audio.js?v=7"></script>
+<script src="js/speech.js?v=7"></script>
+<script src="js/icons.js?v=7"></script>
+<script src="js/game.js?v=7"></script>
 </body>
 </html>

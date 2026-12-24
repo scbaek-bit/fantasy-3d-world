@@ -143,6 +143,64 @@ window.GameAudio = (function(){
     } catch (e) { return false; }
   }
 
+  /* ---- v7 레이어드 임팩트 엔진 (L1 트랜지언트 · L2 서브 · L3 크런치 · L4 재질 · L5 치명 · L6 피니셔) ---- */
+  let impactTimes = [], duckT = 0, baseMasterGain = 0.85;
+  function duckBgm(amount, sec){
+    if (!ctx) return;
+    try {
+      const t = ctx.currentTime;
+      master.gain.cancelScheduledValues(t);
+      master.gain.setValueAtTime(muted ? 0 : baseMasterGain * (1 - amount), t);
+      master.gain.linearRampToValueAtTime(muted ? 0 : baseMasterGain, t + (sec || 0.16));
+    } catch (e) {}
+  }
+  function impact(crit, stage, material){
+    if (!ctx || muted) return;
+    const st = Math.max(0, Math.min(2, stage == null ? (crit ? 1 : 0) : stage));
+    const now = ctx.currentTime;
+    impactTimes = impactTimes.filter(t => now - t < 0.09); impactTimes.push(now);
+    const cap = impactTimes.length > 5 ? 0.55 : 1; // 동시 발음 상한 5 (초과 시 감쇠)
+    const rate = 0.94 + Math.random() * 0.12;
+    // L0 피니셔 프리-스웰
+    if (st === 2) noise({ type: 'highpass', f0: 1800, f1: 5200, q: 0.7, dur: 0.07, vol: 0.1 * cap, attack: 0.06, wet: 0.1 });
+    // L1 트랜지언트 (2–5kHz 클릭)
+    noise({ type: 'highpass', f0: 2600 + Math.random() * 1400, q: 0.8, dur: 0.008, vol: 0.3 * cap, attack: 0.001, wet: 0.05 });
+    // L2 서브 펀치 130→45Hz
+    tone({ freq: 130 - st * 10, to: 45 - st * 4, type: 'sine', cutoff: 420, dur: 0.11 + st * 0.035, vol: (0.36 + st * 0.07) * cap, attack: 0.003, wet: 0.08 });
+    // L3 바디: 샘플 + 밴드패스 크런치
+    const ok = playBuf('hit', { vol: (0.86 + st * 0.08) * cap, rate: rate * (1.04 - st * 0.12), wet: 0.1 });
+    if (!ok) noise({ type: 'lowpass', f0: 640 + st * 160, f1: 110, dur: 0.15 + st * 0.03, vol: 0.32 * cap, wet: 0.14 });
+    noise({ type: 'bandpass', f0: 1600 - st * 200 + Math.random() * 500, f1: 520, q: 0.9, dur: 0.055 + st * 0.02, vol: (0.24 + st * 0.05) * cap, attack: 0.003, wet: 0.1 });
+    // L4 재질 레이어
+    const mat = material || 'flesh';
+    if (mat === 'armor') { playBuf('metal', { vol: 0.55 * cap, rate: 0.95 + Math.random() * 0.1, wet: 0.22 }); tone({ freq: 2100 + Math.random() * 600, to: 1500, type: 'triangle', cutoff: 5200, dur: 0.15, vol: 0.1 * cap, wet: 0.3 }); }
+    else if (mat === 'wood') { tone({ freq: 420 + Math.random() * 80, to: 150, type: 'triangle', cutoff: 1400, dur: 0.09, vol: 0.2 * cap, wet: 0.1 }); noise({ type: 'bandpass', f0: 900, q: 2.2, dur: 0.05, vol: 0.16 * cap, wet: 0.08 }); }
+    else if (mat === 'ice') { tone({ freq: 3200, to: 2400, type: 'sine', cutoff: 6000, dur: 0.12, vol: 0.12 * cap, wet: 0.3 }); noise({ type: 'highpass', f0: 4200, dur: 0.05, vol: 0.14 * cap, wet: 0.2 }); }
+    else if (mat === 'ghost') { noise({ type: 'bandpass', f0: 700, f1: 240, q: 1.6, dur: 0.24, vol: 0.2 * cap, attack: 0.03, wet: 0.35 }); tone({ freq: 320, to: 140, type: 'sine', cutoff: 900, dur: 0.22, vol: 0.1 * cap, wet: 0.3 }); }
+    else if (mat === 'boss') { tone({ freq: 82, to: 32, type: 'sine', cutoff: 280, dur: 0.3, vol: 0.34 * cap, wet: 0.1 }); playBuf('metal', { vol: 0.4 * cap, rate: 0.72, wet: 0.24 }); noise({ type: 'lowpass', f0: 800, f1: 120, dur: 0.18, vol: 0.2 * cap, wet: 0.12 }); }
+    else { noise({ type: 'lowpass', f0: 760, f1: 180, q: 0.8, dur: 0.06, vol: 0.16 * cap, attack: 0.002, wet: 0.08 }); }
+    // L5 치명 액센트
+    if (crit) {
+      playBuf('crit', { vol: 0.85, wet: 0.22 }); playBuf('metal', { vol: 0.45, wet: 0.24 });
+      tone({ freq: 1760, to: 2637, type: 'triangle', cutoff: 5200, dur: 0.22, vol: 0.15, attack: 0.002, wet: 0.35 });
+      chime([1318.5, 1975.5, 2637], 0.085, 0.04, 0.5);
+    }
+    // L6 피니셔: 서브 붐 + BGM 덕킹
+    if (st === 2) {
+      noise({ type: 'lowpass', f0: 900, f1: 90, dur: 0.26, vol: 0.3 * cap, attack: 0.004, wet: 0.18 });
+      tone({ freq: 60, to: 28, type: 'sine', cutoff: 240, dur: 0.28, vol: 0.42 * cap, attack: 0.004, wet: 0.12 });
+      duckBgm(0.22, 0.17);
+    }
+  }
+  function skinMaterial(key){
+    if (!key) return 'flesh';
+    if (['demon', 'demon2', 'dragon', 'dragon_lord'].indexOf(key) >= 0) return 'boss';
+    if (['yeti', 'yeti2', 'yeti_king', 'ghost', 'ghostskull', 'ghost_king', 'hywirl'].indexOf(key) >= 0) return 'ice';
+    if (['cactus', 'mushroom', 'mushroom_king'].indexOf(key) >= 0) return 'wood';
+    if (['giant', 'orc', 'wizard', 'zombie'].indexOf(key) >= 0) return 'armor';
+    return 'flesh';
+  }
+
   /* 따뜻한 합성 폴백 (square/sawtooth 금지 — 사인·트라이앵글·필터 노이즈만) */
   function tone(o){
     if (!ctx || muted) return;
@@ -213,20 +271,8 @@ window.GameAudio = (function(){
         noise({ type: 'bandpass', f0: 420 + (i || 0) * 120, f1: 1600 + (i || 0) * 200, q: 1.3, dur: 0.22, vol: 0.16, attack: 0.03, wet: 0.24 });
       }
     },
-    hit(crit, stage){
-      const st = Math.max(0, Math.min(2, stage == null ? (crit ? 1 : 0) : stage));
-      const ok = playBuf('hit', { vol: 0.98 + st * 0.06, rate: (1.06 - st * 0.14) * (0.95 + Math.random() * 0.1), wet: 0.12 });
-      if (!ok) noise({ type: 'lowpass', f0: 640 + st * 160, f1: 110, dur: 0.15 + st * 0.03, vol: 0.32, wet: 0.16 });
-      // 3겹 레이어: 저음 서브 썸 + 크런치 노이즈 + 금속/차임 링
-      tone({ freq: 118 - st * 14, to: 42 - st * 4, type: 'sine', cutoff: 420, dur: 0.13 + st * 0.05, vol: 0.34 + st * 0.08, attack: 0.004, wet: 0.1 });
-      noise({ type: 'bandpass', f0: 1500 - st * 180 + Math.random() * 400, f1: 420, q: 0.9, dur: 0.06 + st * 0.02, vol: 0.2 + st * 0.05, attack: 0.003, wet: 0.12 });
-      if (st === 2) { noise({ type: 'lowpass', f0: 900, f1: 90, dur: 0.26, vol: 0.32, attack: 0.004, wet: 0.2 }); tone({ freq: 64, to: 30, type: 'sine', cutoff: 260, dur: 0.28, vol: 0.4, attack: 0.004, wet: 0.12 }); }
-      if (crit) {
-        playBuf('crit', { vol: 0.85, wet: 0.22 }); playBuf('metal', { vol: 0.5, wet: 0.24 });
-        tone({ freq: 1760, to: 2637, type: 'triangle', cutoff: 5200, dur: 0.24, vol: 0.16, attack: 0.002, wet: 0.35 });
-        chime([1318.5, 1975.5, 2637], 0.095, 0.04, 0.55);
-      }
-    },
+    hit(crit, stage, material){ impact(crit, stage, material); },
+    impact, skinMaterial,
     /* ---- v6 추가: 주문서/대장간/생활/펫/필살기/완벽회피 ---- */
     anvil(){ playBuf('metal', { vol: 0.9, rate: 0.95, wet: 0.2 }); tone({ freq: 1250, to: 880, type: 'triangle', cutoff: 4200, dur: 0.16, vol: 0.16, wet: 0.3 }); noise({ type: 'bandpass', f0: 2600, f1: 700, q: 2.4, dur: 0.09, vol: 0.2, wet: 0.18 }); },
     forgeSuccess(){ chime([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.095, 0.06, 0.85); playBuf('gem', { vol: 0.7, wet: 0.3 }); noise({ type: 'highpass', f0: 3000, dur: 0.3, vol: 0.08, wet: 0.25 }); },
