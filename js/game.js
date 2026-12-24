@@ -290,12 +290,14 @@ scene.add(moonLight);
 const CATS = {
   village: ['wall_plaster_straight','wall_plaster_window_wide_round','wall_plaster_door_round','wall_plaster_window_thin_round','wall_uneven_brick_straight','wall_uneven_brick_window_wide_round','wall_uneven_brick_door_round','wall_arch','corner_exterior_wood','corner_exterior_brick','corner_exterior_wide_wood','roof_round_tiles_4x4','roof_round_tiles_6x6','roof_round_tiles_4x8','roof_front_brick4','roof_front_brick6','roof_tower_round_tiles','prop_chimney','door_1_round','door_4_round','window_wide_round1','window_thin_round1','prop_crate','prop_wagon','prop_wooden_fence_single','prop_wooden_fence_extension1','prop_metal_fence_simple','prop_vine1','prop_vine2','prop_vine4','stairs_exterior_straight','stairs_exterior_platform','floor_uneven_brick','roof_dormer_round_tile','wall_bottom_cover'],
   nature: ['common_tree_1','common_tree_3','common_tree_5','pine_1','pine_5','bush_common','bush_common_flowers','flower_3_single','flower_4_group','clover_1','fern_1','plant_1_big','grass_common_short','grass_common_tall','grass_wispy_tall','rock_medium_1','rock_medium_2','rock_path_round_small_1','pebble_round_1','pebble_square_1','mushroom_common','mushroom_laetiporus'],
-  props: ['stall_empty','stall_cart_empty','crate_wooden','barrel','lantern_wall','torch_metal','candle_stick','cauldron','banner_1','banner_2','bench','table_large','stool','anvil','dummy','farm_crate_apple','bucket_wooden_1','coin_pile']
+  props: ['stall_empty','stall_cart_empty','crate_wooden','barrel','lantern_wall','torch_metal','candle_stick','cauldron','banner_1','banner_2','bench','table_large','stool','anvil','dummy','farm_crate_apple','bucket_wooden_1','coin_pile'],
+  kk: ['building_windmill_green','building_blacksmith_green','building_well_green','building_market_green','building_castle_green','building_tavern_green','building_lumbermill_green','wall_straight','wall_straight_gate','wall_corner_a_gate','tent','weaponrack','flag_green','wheelbarrow','hills_a_trees','tree_single_a','crate_a_big','sack',
+       'wall','wall_doorway','wall_corner','wall_arched','wall_archedwindow_open','wall_pillar','wall_broken','wall_half','floor_tile_large','floor_tile_small','floor_tile_small_decorated','floor_tile_big_spikes','floor_dirt_large','floor_tile_small_weeds_a','pillar','pillar_decorated','column','torch_mounted','torch_lit','chest','chest_gold','crates_stacked','barrel_large','table_medium','chair','shelf_large','shelf_small','bed_decorated','candle_lit','banner_red','stairs','sword_shield','sword_shield_gold','rubble_large','coin_stack_medium','trunk_large_a','barrier_column']
 };
 const MONSTER_FILES = ['orc','goblin','demon','yeti','giant','ghost','wizard','dragon','zombie','cactus','mushroom','demon2','ghostskull','hywirl','wolf2','yeti2','horse','dragon2'];
 const HERO_FILES = ['knight','barbarian','mage','rogue_hooded','knight_f','barbarian_f','mage_f','rogue_hooded_f'];
 const WEAPON_FILES = ['sword_1handed','sword_2handed','axe_1handed','axe_2handed','staff','dagger'];
-const LIB = { village: {}, nature: {}, props: {}, monsters: {}, heroes: {}, weapons: {} };
+const LIB = { village: {}, nature: {}, props: {}, monsters: {}, heroes: {}, weapons: {}, kk: {} };
 
 /* ---------------------------------------------------------------- 월드 컨테이너 & 충돌체 */
 const world = new THREE.Group(); scene.add(world);
@@ -1071,7 +1073,7 @@ function buildInterior(){
 }
 
 /* ---------------------------------------------------------------- 이펙트 시스템 (v4: 3단 검기·스파크·충격파·포효 빔) */
-const FX = { puffs: [], bursts: [], rings: [], slashes: [], orbs: [], beams: [], icons: [] };
+const FX = { puffs: [], bursts: [], rings: [], slashes: [], orbs: [], beams: [], icons: [], after: [] };
 
 function spawnPuff(x, y, z, opt){
   opt = opt || {};
@@ -1223,7 +1225,12 @@ function spawnDamage(x, y, z, text, cls){
   el.className = 'dmg' + (cls ? ' ' + cls : '');
   el.textContent = text;
   const p = project(x, y, z);
-  el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+  // v7.4: 떠오르는 숫자·+코인 토스트가 우하단 스킬/공격 버튼을 덮지 않도록 안전 영역으로 밀어낸다
+  let vx = p.x, vy = p.y; const W = window.innerWidth, H = window.innerHeight;
+  if (vx > W - 212 && vy > H - 258) vx = W - 236;
+  if (vy > H - 84) vy = H - 92;
+  if (vy < 46) vy = 46;
+  el.style.left = vx + 'px'; el.style.top = vy + 'px';
   $('#fxLayer').appendChild(el);
   setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 820);
 }
@@ -1283,6 +1290,21 @@ function updateFX(dt, t){
     if (k >= 1) { scene.remove(ic.s); if (ic.s.material) ic.s.material.dispose(); FX.icons.splice(i, 1); continue; }
     ic.s.scale.setScalar(lerp(ic.sc0, ic.sc1, 1 - Math.pow(1 - k, 2))); ic.s.material.opacity = ic.op * (1 - k) * (1 - k * 0.3);
   }
+  for (let i = FX.after.length - 1; i >= 0; i--) {
+    const a = FX.after[i]; a.life += dt; const k = a.life / a.dur;
+    if (k >= 1) { scene.remove(a.s); if (a.s.material) a.s.material.dispose(); FX.after.splice(i, 1); continue; }
+    a.s.material.opacity = a.op * (1 - k) * (1 - k * 0.4);
+  }
+}
+function spawnAfterimages(dir){
+  try {
+    for (let i = 1; i <= 4; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: 0x8fe6ff, transparent: true, opacity: 0.6 - i * 0.1, depthWrite: false, blending: THREE.AdditiveBlending }));
+      sp.position.set(player.pos.x - (dir ? dir.x : 0) * i * 0.5, 0.95, player.pos.z - (dir ? dir.z : 0) * i * 0.5);
+      sp.scale.set(1.0 - i * 0.08, 2.0 - i * 0.18, 1); scene.add(sp);
+      FX.after.push({ s: sp, life: 0, dur: 0.36 + i * 0.04, op: sp.material.opacity });
+    }
+  } catch (e) {}
 }
 
 /* ---------------------------------------------------------------- 영웅 & 무기 (KayKit Adventurers, CC0) */
@@ -1366,19 +1388,29 @@ function playHero(name, opt){
   else if (currentAction && currentAction !== next) currentAction.stop();
   currentAction = next; currentAnimName = name;
 }
-function applyTint(hex){
-  currentTint = hex;
-  // v7.3: GLB 재질은 linear 색공간이므로 틴트도 sRGB→linear 변환 후 은은하게만 블렌딩 (하얀 캐릭터 버그 완치)
-  const c = new THREE.Color(hex).convertSRGBToLinear();
+function applyTint(hex, strength){
+  currentTint = hex || '#ffffff';
+  // v7.4: 실제로 보이는 색만 적용 — main/armor/clothes 계열은 진하게, 피부(Skin)·머리(Hair)는 각각 전용 색으로.
+  const noTone = (!hex || hex === '#cbb48f' || strength === 0);
+  const c = new THREE.Color(hex || '#ffffff').convertSRGBToLinear();
+  const skinHex = gearColor('skin', GAME.gear.skin);
+  const hairHex = gearColor('hair', GAME.gear.hair);
+  const sk = skinHex ? new THREE.Color(skinHex).convertSRGBToLinear() : null;
+  const hr = hairHex ? new THREE.Color(hairHex).convertSRGBToLinear() : null;
   heroMats.forEach(m => {
     const nm = (typeof m.name === 'string') ? m.name : '';
-    if (/^(skin|face|hair|eye|eyes)$/i.test(nm)) return;
     if (!m.userData) m.userData = {};
     if (!m.userData.v7base) m.userData.v7base = m.color.clone();
-    const w = /^(armor|clothes|tunic)$/i.test(nm) ? 0.30 : 0.10;
+    if (/^skin$/i.test(nm)) { if (sk) m.color.copy(m.userData.v7base).lerp(sk, 0.72); else m.color.copy(m.userData.v7base); return; }
+    if (/^hair$/i.test(nm)) { if (hr) m.color.copy(m.userData.v7base).lerp(hr, 0.78); else m.color.copy(m.userData.v7base); return; }
+    if (/^(face|eye|eyes)$/i.test(nm)) return;
+    if (noTone) { m.color.copy(m.userData.v7base); return; }
+    const main = /^(armor|clothes|main|light|tunic)$/i.test(nm);
+    const w = main ? 0.58 : 0.16;
     m.color.copy(m.userData.v7base).lerp(c, w);
   });
 }
+function heroHasMat(re){ return heroMats.some(m => m && re.test(m.name || '')); }
 let lookParts = [], weaponFx = [], heroHairMesh = null, heroAuraMesh = null;
 let adminCrownPart = null;
 function heroDisplayName(){ return GAME.name || ((HEROES[player.heroKey] || HEROES.knight).name); }
@@ -1424,7 +1456,7 @@ function equipOn(slot){ return !GAME.equipped || GAME.equipped[slot] !== false; 
 function currentHeadId(){
   if (GAME.admin && GAME.admin.active) return 'golden_crown';
   if (!equipOn('hat')) return 'none';
-  const h = GAME.gear.head || GAME.gear.hat || 'auto';
+  const h = GAME.gear.head || GAME.gear.hat || 'none';
   if (h === 'auto') {
     const k = player.heroKey;
     return k === 'knight' ? 'knight_helm' : k === 'mage' ? 'wizard_hat' : k === 'rogue_hooded' ? 'bandana' : 'none';
@@ -1596,12 +1628,10 @@ function applyHeroLook(){
   heroModel.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(heroModel);
   heroModel.position.y = -box.min.y;
-  // 색상: 갑옷 주 색 + 피부톤 미세 블렌딩
-  const c = new THREE.Color(armorColorHex());
-  const sk = gearColor('skin', GAME.gear.skin);
-  if (sk && heroRig === 'f') c.lerp(new THREE.Color(sk).convertSRGBToLinear(), 0.10);
-  if (GAME.admin && GAME.admin.active) c.lerp(new THREE.Color('#ffe08a').convertSRGBToLinear(), 0.25);
-  applyTint('#' + c.getHexString());
+  // v7.4: 색상 — 실제 적용되는 톤(의상 메인 색) + 피부/머리 전용 틴트
+  const gArmor = GAME.gear.armor || 'ragged';
+  const toneHex = (gArmor === 'ragged' || gArmor === 'orig') ? null : armorColorHex();
+  if (GAME.admin && GAME.admin.active) applyTint('#ffe08a'); else applyTint(toneHex);
   // 머리카락 액세서리 (모자 없을 때만 · 여성 모델은 자체 머리카락 보유)
   const headBone = boneOf('head');
   const hairCol = gearColor('hair', GAME.gear.hair) || '#6b4424';
@@ -1707,7 +1737,7 @@ function setHero(key){
 const COMBO = [
   { clip: 'Sword_Regular_A', dur: 0.32, hitAt: 0.10, dmg: 20, range: 3.1, arc: 2.2, knock: 3.4, color: 0xffd86a, sweep: 2.0, dir: 1, shake: 0.06, stop: 0.02, stage: 0, sfx: 0, name: '금빛 베기' },
   { clip: 'Sword_Regular_B', dur: 0.36, hitAt: 0.12, dmg: 28, range: 3.4, arc: 2.4, knock: 4.6, color: 0xff9a2e, sweep: 2.3, dir: -1, shake: 0.09, stop: 0.035, stage: 1, sfx: 1, name: '주황 회오리' },
-  { clip: 'Sword_Regular_C', dur: 0.66, hitAt: 0.22, dmg: 52, range: 4.6, arc: 3.05, knock: 8.8, color: 0xff3040, sweep: 3.0, dir: 1, shake: 0.24, stop: 0.065, heavy: true, stage: 2, sfx: 2, name: '진홍 일섬' }
+  { clip: 'Sword_Regular_C', dur: 0.66, hitAt: 0.22, dmg: 56, range: 4.7, arc: 3.05, knock: 10.6, color: 0xff3040, sweep: 3.0, dir: 1, shake: 0.32, stop: 0.09, heavy: true, stage: 2, sfx: 2, name: '진홍 일섬' }
 ];
 let camPunch = 0;
 let slowMoT = 0;
@@ -1718,7 +1748,7 @@ const player = {
   spDelay: 0, invuln: 0, rollCd: 0, attackIdx: 0, attackHit: false, comboQueued: false,
   comboCount: 0, comboTimer: 0, knock: new THREE.Vector3(), rollDir: new THREE.Vector3(), rollSpeed: 0,
   heroKey: 'knight', speedMul: 1, stepT: 0, jumpStage: '', moving: false, speed: 0,
-  previewQueue: [], previewIdx: 0, previewT: 0, tauntCd: 0, justWindow: 0, critWindow: 0, rollQueued: false
+  previewQueue: [], previewIdx: 0, previewT: 0, tauntCd: 0, justWindow: 0, critWindow: 0, rollQueued: false, jumpQueued: false, perfectT: 0, perfectCount: 0
 };
 
 function faceDirInput(){
@@ -1733,7 +1763,7 @@ function startAttack(idx){
     const t = nearestTarget(4.8, true);
     if (t) player.facing = Math.atan2(t.x - player.pos.x, t.z - player.pos.z);
   }
-  player.state = 'attack'; player.stateT = 0; player.attackIdx = idx; player.attackHit = false; player.comboQueued = false;
+  player.state = 'attack'; player.stateT = 0; player.attackIdx = idx; player.attackHit = false; player.comboQueued = false; player.rollQueued = false; player.jumpQueued = false;
   playHero(c.clip, { once: true, fade: 0.05, ts: clipTs(c.clip, c.dur), restart: true });
 }
 function playerElement(){
@@ -1807,27 +1837,46 @@ function doSlashHit(c){
     spawnRing(sx, sz, { color: 0xff7a48, r0: 0.6, r1: 4.6, dur: 0.52, opacity: 0.92 });
     spawnRing(sx, sz, { color: 0xffe0a0, r0: 0.4, r1: 3.4, dur: 0.38, opacity: 0.8, y: 0.1 });
     spawnRing(sx, sz, { color: 0xffffff, r0: 0.3, r1: 2.2, dur: 0.26, opacity: 0.85, y: 0.13 });
+    // v7.4: 3타 피니셔 강화 — 더 무거운 히트스톱·크리티컬 링·골드 충격파·미세 슬로우
+    spawnRing(sx, sz, { color: 0xfff0c0, r0: 0.5, r1: 5.4, dur: 0.6, opacity: 0.95, y: 0.08 });
+    spawnRing(sx, sz, { color: 0xffd45e, r0: 0.2, r1: 3.9, dur: 0.34, opacity: 0.9, y: 0.15 });
     for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; spawnPuff(sx + Math.cos(a) * 1.4, 0.18, sz + Math.sin(a) * 1.4, { count: 1, size: 0.5, color: 0xffe6c8, opacity: 0.42, dur: 0.6, grow: 3.0, vy: 0.9 }); }
-    shake = Math.max(shake, 0.26);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; spawnBurst(sx + Math.cos(a) * 0.7, 0.9, sz + Math.sin(a) * 0.7, 0xffdc8a, { count: 4, speed: 4.4, up: 2.4, dur: 0.42, size: 0.28, grav: 6 }); }
+    shake = Math.max(shake, landed ? 0.36 : 0.28);
+    if (landed) { hitstop = Math.max(hitstop, 0.11); camPunch = Math.max(camPunch, 1.2); slowMoT = Math.max(slowMoT, 0.09); vibrate([22, 26, 30]); }
   }
   hitEventProps(c);
 }
 
+function triggerPerfectDodge(fromPos){
+  if ((player.justWindow || 0) <= 0 && player.state !== 'roll') { /* 외부 호출(테스트) 허용 */ }
+  player.justWindow = 0; player.critWindow = 2.6; player.perfectT = 0.45;
+  slowMoT = Math.max(slowMoT, 0.35);
+  player.perfectCount = (player.perfectCount || 0) + 1;
+  player.perfectLast = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  spawnAfterimages(player.rollDir);
+  spawnDamage(player.pos.x, 2.15, player.pos.z, '저스트 회피!', 'dodge');
+  banner('✨ 저스트 회피! 슬로우 + 확정 CRIT!', 'shiny');
+  try { Sfx.perfectDodge(); } catch (e) {}
+  vibrate([12, 20, 12]);
+  spawnRing(player.pos.x, player.pos.z, { color: 0x8fe6ff, r0: 0.4, r1: 2.9, dur: 0.5, opacity: 0.95 });
+  spawnRing(player.pos.x, player.pos.z, { color: 0xffffff, r0: 0.25, r1: 1.7, dur: 0.3, opacity: 0.9, y: 0.1 });
+  spawnBurst(player.pos.x, 1.2, player.pos.z, 0x8fe6ff, { count: 24, speed: 3.8, up: 2.4 });
+  addUlt(10);
+  if (eggCarry.active) {
+    eggCarry.boostT = Math.max(eggCarry.boostT || 0, 2.2); eggCarry.parries = (eggCarry.parries || 0) + 1;
+    const ch = eggCarry.chaser;
+    if (ch) { ch.enraged = 0; if (!ch.boss) { ch.state = 'stunned'; ch.stunned = true; ch.stunT = 2.0; ch.hitDone = false; if (ch.hideTele) ch.hideTele(); } if (ch.say) ch.say('큭… 알을 지켰다고?!', 2.0); }
+    spawnDamage(player.pos.x, 2.5, player.pos.z, '패리 성공!', 'dodge');
+    toast('💨 알 도망치기 패리! 질주 부스트 + 추격자 경직!');
+  }
+  return true;
+}
 player.hurt = function(amount, fromPos2){
   if (GAME.admin && GAME.admin.active && GAME.admin.invincible) { spawnDamage(player.pos.x, 2.0, player.pos.z, '무적!', 'dodge'); return; }
   if (player.invuln > 0 || player.state === 'down' || inHouse) return;
   if (player.state === 'roll') {
-    if ((player.justWindow || 0) > 0) {
-      player.justWindow = 0; player.critWindow = 2.2; slowMoT = 0.3;
-      spawnDamage(player.pos.x, 2.1, player.pos.z, '저스트 대시!', 'dodge');
-      banner('✨ 저스트 대시! 0.3초 슬로우 + 확정 CRIT 창!', 'shiny');
-      Sfx.perfectDodge(); vibrate([12, 20, 12]);
-      spawnRing(player.pos.x, player.pos.z, { color: 0x8fe6ff, r0: 0.4, r1: 2.8, dur: 0.5, opacity: 0.95 });
-      spawnBurst(player.pos.x, 1.2, player.pos.z, 0x8fe6ff, { count: 22, speed: 3.6, up: 2.4 });
-      addUlt(8);
-      if (eggCarry.active) { eggCarry.boostT = 1.8; spawnDamage(player.pos.x, 2.3, player.pos.z, '질주 부스트!', 'dodge'); toast('💨 완벽 구르기 질주 부스트! 알을 지켜냈다!'); }
-      return;
-    }
+    if ((player.justWindow || 0) > 0) { triggerPerfectDodge(fromPos2); return; }
     if (player.stateT > 0.05 && player.stateT < 0.4) { spawnDamage(player.pos.x, 2.0, player.pos.z, '회피!', 'dodge'); return; }
   }
   const shieldCut = equipOn('shield') ? (GAME.gear.shield === 'steel_shield' ? 0.16 : GAME.gear.shield === 'wood_shield' ? 0.08 : 0) : 0;
@@ -1872,17 +1921,18 @@ function respawnPlayer(){
 }
 
 /* ---------------------------------------------------------------- 게임 진행 상태 · 저장 */
-const SAVE_KEY = 'mongeul-v8-save';
-const OLD_SAVE_KEY = 'mongeul-v6-save';
-const OLD_SAVE_KEY2 = 'mongeul-v5-save';
+const SAVE_KEY = 'mongeul-v10-save';
+const OLD_SAVE_KEY = 'mongeul-v8-save';
+const OLD_SAVE_KEY2 = 'mongeul-v6-save';
+const CUTSCENE_VER = 10;
 const GAME = {
-  saveVersion: 9, started: false, creatorDone: false, haptics: true,
+  saveVersion: 10, started: false, creatorDone: false, haptics: true,
   coins: 120, berries: 3, orbs: 5, stones: 2, level: 1, exp: 0, expNext: 40,
   name: '',
-  creator: { style: 'A', armor: 'ragged', capeColor: 'none', skin: 'fair', hair: 'brown', head: 'none', extra: 'none', scale: 'm', aura: 'none' },
+  creator: { style: 'A', armor: 'ragged', capeColor: 'none', skin: 'fair', hair: 'brown', head: 'auto', extra: 'none', scale: 'm', aura: 'none' },
   captured: [], petId: null, party: [], workers: [], petBond: {},
-  gear: { hero: 'knight', weapon: 'wood_stick', tint: 'ragged', armor: 'ragged', shield: 'wooden_lid', hat: 'none', head: 'none', cape: 'none', capeColor: 'none', extra: 'none', skin: 'fair', hair: 'brown', scale: 'm', aura: 'none', style: 'A' },
-  equipped: { weapon: true, shield: true, hat: false, cape: false },
+  gear: { hero: 'knight', weapon: 'wood_stick', tint: 'ragged', armor: 'ragged', shield: 'wooden_lid', hat: 'auto', head: 'auto', cape: 'none', capeColor: 'none', extra: 'none', skin: 'fair', hair: 'brown', scale: 'm', aura: 'none', style: 'A' },
+  equipped: { weapon: true, shield: true, hat: true, cape: false },
   upgrades: { weapon: 0 },
   scrolls: { normal: 1, bless: 0, curse: 0, protect: 0 },
   items: { potion: 1, snack: 0, charm: 0, greatOrb: 0, petSnack: 2 },
@@ -1897,7 +1947,8 @@ const GAME = {
   missionIdx: 0, missionProg: 0,
   bestBarrel: 0, bestLantern: 0, shinyCaught: 0, nextId: 1, defenseCleared: 0,
   dayKey: '', dailyDeal: 0, tutorialDone: false, started: false, shopTx: 0,
-  story: { chapter: 0, prog: {}, fragments: 0, flags: { onionRecipe: false, thiefCatches: 0, thiefReformed: false, legendUnlocked: false, dragonFriend: false, lanternRestored: false } },
+  story: { chapter: 0, prog: {}, fragments: 0, flags: { onionRecipe: false, thiefCatches: 0, thiefReformed: false, legendUnlocked: false, dragonFriend: false, lanternRestored: false }, cutsceneSeen: false, cutsceneVer: 0 },
+  forgeBonus: 0, roomsSeen: {},
   eggs: [], fishCaught: {}, ultGauge: 0,
   seasonId: 'spring', pass: { seasonId: 'spring', prog: {}, claimed: [] },
   admin: { active: false, invincible: false, fly: false, speed: 1, unlocked: false },
@@ -1906,7 +1957,7 @@ const GAME = {
 };
 function saveGame(){
   try {
-    GAME.saveVersion = 9;
+    GAME.saveVersion = 10;
     const payload = {}; Object.keys(GAME).forEach(k => { if (k !== 'started') payload[k] = GAME[k]; });
     localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
   } catch (e) {}
@@ -1923,27 +1974,14 @@ function mergeSave(d){
 }
 function loadGame(){
   try {
-    let raw = localStorage.getItem(SAVE_KEY); let fromOld = false;
-    if (!raw) { raw = localStorage.getItem(OLD_SAVE_KEY) || localStorage.getItem(OLD_SAVE_KEY2); fromOld = !!raw; }
+    // v7.4: 새 세이브 키 mongeul-v10-save 전용. 이전 키(v8/v7/v6/v5)의 creatorDone·cutsceneSeen·started 등은 절대 자동 이관하지 않는다.
+    const raw = localStorage.getItem(SAVE_KEY);
     if (raw) {
       const d = JSON.parse(raw);
-      if (fromOld) {
-        // v7.1: 이전 세이브는 이름·코인·설정·집/텃밭만 마이그레이션. 시작 펫 0마리 보장(수집품은 비움)
-        const keep = { name: d.name || '', coins: d.coins || 120, berries: d.berries || 3, orbs: d.orbs || 5, stones: d.stones || 2,
-          gear: d.gear || {}, creator: d.creator || {}, house: d.house || { tier: 0 }, decorOwned: d.decorOwned || {}, decorPlaced: d.decorPlaced || {},
-          farm: d.farm, seeds: d.seeds, crops: d.crops, owned: d.owned, upgraded: d.upgrades, gfx: d.gfx || 'mid', mode: d.mode || 'story',
-          story: Object.assign({ chapter: 0, prog: {}, fragments: 0, flags: {} }, d.story || {}), customName: d.name || '' };
-        Object.keys(d).forEach(k => { delete d[k]; });
-        Object.assign(d, keep);
-        d.captured = []; d.petId = null; d.party = []; d.workers = []; d.petBond = {};
-        d.eggs = []; d.gear = Object.assign({}, d.gear || {});
-        d.gear.weapon = 'wood_stick'; d.gear.shield = 'wooden_lid'; d.gear.armor = 'ragged'; d.gear.tint = 'ragged';
-        d.equipped = { weapon: true, shield: true, hat: false, cape: false };
-        d.owned = { wood_stick: true, knight: true, wooden_lid: true };
-        d.story.cutsceneSeen = false; // v7.2: 새 오프닝 컷신을 한 번은 보여 준다
-        d.saveVersion = 8;
+      if (d && typeof d === 'object') {
+        if (d.started) delete d.started;
+        mergeSave(d);
       }
-      mergeSave(d);
     }
     const today = new Date().toISOString().slice(0, 10);
     if (GAME.dayKey !== today) { GAME.dayKey = today; GAME.dailyDeal = (today.charCodeAt(9) + today.charCodeAt(8) * 3) % 6; }
@@ -1962,8 +2000,16 @@ function loadGame(){
     if (!GAME.fishCaught) GAME.fishCaught = {};
     if (!GAME.decorOwned) GAME.decorOwned = {};
     if (!GAME.decorPlaced) GAME.decorPlaced = {};
+    if (GAME.forgeBonus == null) GAME.forgeBonus = 0;
+    if (!GAME.roomsSeen) GAME.roomsSeen = {};
+    GAME.creatorDone = !!GAME.creatorDone;
+    GAME.started = false;
     (GAME.captured || []).forEach(c => { if (c.giant == null) c.giant = ['dragon', 'giant', 'yeti', 'yeti_king', 'dragon_lord', 'mushroom_king', 'ghost_king'].indexOf(c.key) >= 0; });
   } catch (e) {}
+}
+function resetSave(){
+  try { [SAVE_KEY, 'mongeul-v8-save', 'mongeul-v7-save', 'mongeul-v6-save', 'mongeul-v5-save'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  try { location.reload(); } catch (e) {}
 }
 
 /* ---------------------------------------------------------------- 아이템 · 상점 (경제) *//* ---------------------------------------------------------------- 아이템 · 상점 (경제) */
@@ -2467,7 +2513,10 @@ class Enemy {
           this.hitDone = true;
           const pd = Math.hypot(px - this.zonePos.x, pz - this.zonePos.y);
           const dm = Math.round(this.dmg * (this.enraged > 0 ? 1.15 : 1) * (this.phase2 ? 1.05 : 1));
-          if (pd < this.zoneR + 0.32 && !playerDown) player.hurt(dm, this.pos);
+          if (!playerDown) {
+            if (player.state === 'roll' && (player.justWindow || 0) > 0 && pd < this.zoneR + 1.6) triggerPerfectDodge(this.pos);
+            else if (pd < this.zoneR + 0.32) player.hurt(dm, this.pos);
+          }
           if (this.boss) { spawnRing(this.zonePos.x, this.zonePos.y, { color: 0xff6a2a, r0: 0.5, r1: 4.0, dur: 0.45, opacity: 0.9 }); spawnBurst(this.zonePos.x, 0.6, this.zonePos.y, 0xff7a3a, { count: 20, speed: 5, up: 1.6 }); }
           if (this.boss && this.mon.bossSkill) {
             const sk = this.mon.bossSkill;
@@ -2664,7 +2713,7 @@ function renderPetBar(){
         '<span class="pp-ico">' + (MON[pr.key] ? MON[pr.key].icon : '🐾') + '</span>' +
         '<span class="pp-info"><b>' + pr.shortName + '</b><small>' + PET_ROLE_LABEL[pr.role] + ' · ' + (pr.betrayed ? '삐짐!' : bond + '%') + '</small><i class="pp-bond"><em style="width:' + bond + '%"></em></i></span></button>';
     } else {
-      h += '<div class="pp-slot empty"><span class="pp-ico">🐾</span><span class="pp-info"><b>파티 없음</b><small>포획·알 부화로 펫 획득</small></span></div>';
+      h += '<div class="pp-slot empty" aria-label="펫 없음"><span class="pp-ico">🐾</span></div>';
     }
   }
   slots.innerHTML = h;
@@ -2948,7 +2997,12 @@ function makeNpc(id, name, icon, heroFile, tintHex, x, z, ry, scaleMul){
   const tpl = LIB.heroes[heroFile] || LIB.heroes.knight; if (!tpl) return null;
   const m = cloneModel(tpl); const s = (HEROES[heroFile] ? HEROES[heroFile].scale : 0.78) * (scaleMul || 0.95);
   m.scale.setScalar(s); const box = new THREE.Box3().setFromObject(m); m.position.y = -box.min.y;
-  m.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.castShadow = true; o.frustumCulled = false; if (o.material) { o.material = o.material.clone(); o.material.userData = o.material.userData || {}; o.material.userData.v7glb = true; const tc = new THREE.Color(tintHex || '#ffffff').convertSRGBToLinear(); o.material.color.copy(tc); } } });
+  m.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.castShadow = true; o.frustumCulled = false; if (o.material) { o.material = o.material.clone(); o.material.userData = o.material.userData || {}; o.material.userData.v7glb = true;
+    // v7.4: 피부·얼굴·머리는 원래 색 유지, 의상만 은은하게(0.42) 물들여 하얗게 뜨지 않게
+    if (!o.material.userData.v7base) o.material.userData.v7base = o.material.color.clone();
+    const nm = o.material.name || '';
+    if (!/^(skin|face|hair|eye|eyes)$/i.test(nm)) { const tc = new THREE.Color(tintHex || '#ffffff').convertSRGBToLinear(); o.material.color.copy(o.material.userData.v7base).lerp(tc, 0.42); }
+  } } });
   const g = new THREE.Group(); g.add(m); g.position.set(x, 0, z); g.rotation.y = ry || 0; actorGroup.add(g);
   const mixer = new THREE.AnimationMixer(m); const byName = {}; (tpl.animations || []).forEach(c => byName[c.name] = c);
   const idleClip = byName['Idle']; const act = idleClip ? mixer.clipAction(idleClip) : null; if (act) act.play();
@@ -3067,42 +3121,85 @@ function catchThief(){
 }
 
 /* ---------------------------------------------------------------- 내 집 (실내 토글) *//* ---------------------------------------------------------------- 내 집 (실내 토글) */
-let inHouse = false;
-function enterHouse(){
-  if (inHouse) return;
-  inHouse = true; closeDialog(); closeShop(); closeMenu(); Sfx.door();
+let inHouse = false, interiorKind = 'house';
+const roomGroups = {};            // shop / forge / dungeon (house stays interiorGroup)
+const ROOM_HOTSPOTS = { house: HOUSE_HOTSPOTS, shop: [], forge: [], dungeon: [] };
+const ROOM_LABEL = { house: '내 집', shop: '마을 상점', forge: '대장간', dungeon: '고대 던전' };
+let dungeonChestOpen = false;
+function enterHouse(){ enterRoom('house'); }
+function enterRoom(kind){
+  if (kind !== 'shop' && kind !== 'forge' && kind !== 'dungeon' && kind !== 'house') kind = 'house';
+  if (inHouse && interiorKind === kind) return;
+  inHouse = true; interiorKind = kind; closeDialog(); closeShop(); closeMenu(); Sfx.door();
+  GAME.roomsSeen = GAME.roomsSeen || {}; GAME.roomsSeen[kind] = (GAME.roomsSeen[kind] || 0) + 1;
+  if (kind === 'dungeon') dungeonChestOpen = false;
   const v = $('#fadeVeil'); v.classList.add('on');
   setTimeout(() => {
-    world.visible = false; actorGroup.visible = false; if (pollen) pollen.visible = false; interiorGroup.visible = true;
+    world.visible = false; actorGroup.visible = false; if (pollen) pollen.visible = false;
+    interiorGroup.visible = (kind === 'house');
+    Object.keys(roomGroups).forEach(k => { roomGroups[k].visible = (k === kind); });
     player.pos.set(0, 0, 1.6); player.state = 'idle'; player.stateT = 0; player.y = 0; player.vy = 0; player.knock.set(0, 0, 0); player.facing = Math.PI;
     cam.yaw = 0; cam.pitch = 0.58; cam.dist = 18.0; cam.ty = 0.9;
-    interiorHide.forEach(m => { if (m) m.visible = false; });
+    if (kind === 'house') interiorHide.forEach(m => { if (m) m.visible = false; });
     camera.fov = (window.innerWidth / window.innerHeight < 0.8) ? 84 : 46; camera.updateProjectionMatrix();
-    sun.intensity = 0.35; sun.castShadow = false; hemi.intensity = 0.5; ambient.intensity = 0.34; rimLight.intensity = 0.1;
+    const dark = kind === 'dungeon';
+    sun.intensity = dark ? 0.05 : 0.35; sun.castShadow = false; hemi.intensity = dark ? 0.20 : 0.5; ambient.intensity = dark ? 0.20 : 0.34; rimLight.intensity = dark ? 0.04 : 0.1;
     renderer.shadowMap.autoUpdate = true; renderer.shadowMap.needsUpdate = true;
     scene.fog.near = 200; scene.fog.far = 400;
     npcs.forEach(n => { if (n.labelEl) n.labelEl.style.opacity = '0'; });
     if (pet.labelEl) pet.labelEl.style.display = 'none';
     workers.forEach(w => { if (w.bubbleEl) w.bubbleEl.style.display = 'none'; });
     if (targetRing) targetRing.visible = false;
-    syncTrophies(); applyDecor(); applySeason(seasonId, true);
+    if (kind === 'house') { syncTrophies(); applyDecor(); applySeason(seasonId, true); }
     cam.target.set(0, 0.9, -0.8); cam.pos.set(0, 0.9 + Math.sin(cam.pitch) * cam.dist, -0.8 + Math.cos(cam.pitch) * cam.dist); camera.position.copy(cam.pos);
     v.classList.remove('on');
+    const msg = kind === 'shop' ? '🛒 마을 상점 — 노리스에게 말을 걸어 보자!'
+      : kind === 'forge' ? '🔨 대장간 — 모루 앞에서 리듬 망치질로 강화 버프를 챙겨!'
+      : kind === 'dungeon' ? '🕳️ 고대 던전 — 횃불 아래 잠든 보스와 보물상자…'
+      : '🏠 내 집에 들어왔다! 편히 쉬어 가자';
+    banner(msg, '');
   }, 320);
-  banner('🏠 내 집에 들어왔다! 편히 쉬어 가자', '');
 }
 function exitHouse(){
   if (!inHouse) return;
+  const kindWas = interiorKind;
   const v = $('#fadeVeil'); v.classList.add('on');
+  const back = kindWas === 'shop' ? [17.9, 16.4] : kindWas === 'forge' ? [22.0, 4.4] : kindWas === 'dungeon' ? [31, -19.5] : [0, -11.8];
   setTimeout(() => {
-    inHouse = false; interiorGroup.visible = false; interiorHide.forEach(m => { if (m) m.visible = true; }); world.visible = true; actorGroup.visible = true; if (pollen) pollen.visible = true;
+    inHouse = false; interiorKind = 'house';
+    interiorGroup.visible = false; Object.keys(roomGroups).forEach(k => roomGroups[k].visible = false);
+    if (kindWas === 'house') interiorHide.forEach(m => { if (m) m.visible = true; });
+    world.visible = true; actorGroup.visible = true; if (pollen) pollen.visible = true;
     camera.fov = (window.innerWidth / window.innerHeight < 0.8) ? 56 : 50; camera.updateProjectionMatrix();
-    player.pos.set(0, 0, -11.8); player.facing = 0; player.state = 'idle'; player.stateT = 0; player.knock.set(0, 0, 0);
+    player.pos.set(back[0], 0, back[1]); player.facing = kindWas === 'house' ? 0 : Math.PI; player.state = 'idle'; player.stateT = 0; player.knock.set(0, 0, 0);
     cam.yaw = 0; cam.pitch = 0.32; cam.dist = 11.2; cam.ty = 1.35;
     const k0 = nightAmount(); sun.intensity = lerp(2.25, 0.22, k0); sun.castShadow = (typeof GFX !== 'undefined') ? GFX.shadows : true; hemi.intensity = lerp(0.62, 0.3, k0); ambient.intensity = lerp(0.12, 0.2, k0); rimLight.intensity = lerp(0.5, 0.16, k0);
     scene.fog.near = 74; scene.fog.far = 250; Sfx.door(); applyDecor(); applyStoryVisuals(); applySeason(seasonId, true);
     v.classList.remove('on');
   }, 320);
+}
+function openDungeonChest(){
+  if (!(inHouse && interiorKind === 'dungeon') || dungeonChestOpen) return false;
+  dungeonChestOpen = true;
+  const coins = 220, stones = 2, orbs = 2;
+  GAME.coins += coins; GAME.stones += stones; GAME.orbs += orbs; addExp(25); addUlt(8);
+  try { grantEgg('rare', true); } catch (e) {}
+  spawnBurst(2.8, 1.0, -2.2, 0xffe08a, { count: 36, speed: 5.4, up: 3.0 }); spawnRing(2.8, -2.2, { color: 0xffe08a, r0: 0.4, r1: 3.6, dur: 0.6, opacity: 0.95 });
+  spawnBeam(2.8, -2.2, 0xffe08a, { dur: 1.5, r: 0.4 });
+  banner('💰 고대 던전 보물상자! +' + coins + '🪙 +강화석 ' + stones + ' +구슬 ' + orbs + ' +희귀 알', 'shiny');
+  try { Sfx.gem(); Sfx.capturePop(); } catch (e) {}
+  vibrate([16, 30, 20]); updateHUD(); saveGame();
+  return true;
+}
+function challengeDungeonBoss(){
+  if (!(inHouse && interiorKind === 'dungeon')) return false;
+  const key = GAME.level >= 10 ? 'ghost_king' : GAME.level >= 8 ? 'yeti_king' : 'mushroom_king';
+  exitHouse();
+  setTimeout(() => {
+    const e = spawnBoss(key, 34.5, -25.5, { level: Math.max(3, Math.min(12, GAME.level)) });
+    if (e) { banner('⚔️ 고대 던전의 주인이 깨어났다! ' + ((MON[key] || {}).name || '보스'), 'danger'); try { Sfx.horn(); Sfx.roar && Sfx.roar(); } catch (er) {} shake = Math.max(shake, 0.4); vibrate([24, 40, 24]); }
+  }, 460);
+  return true;
 }
 function syncTrophies(){ const cap = ((V6L.HOUSE_TIERS[((GAME.house && GAME.house.tier) || 0)] || V6L.HOUSE_TIERS[0]).trophies) || 12; const n = Math.min(interiorTrophies.length, cap, GAME.captured.length + GAME.defenseCleared + GAME.shinyCaught); interiorTrophies.forEach((t, i) => { t.visible = i < n; }); }
 function restAtBed(){ player.hp = player.maxHp; player.sp = player.maxSp; updateHpUI(); Sfx.rest(); vibrate(12); spawnBurst(player.pos.x, 1.2, player.pos.z, 0xffe2a0, { count: 26, speed: 2.4, up: 2.6, dur: 0.9, size: 0.24 }); spawnRing(player.pos.x, player.pos.z, { color: 0xffe2a0, r0: 0.4, r1: 2.6, dur: 0.7, opacity: 0.95 }); toast('🛏️ 꿀로 몸이 상쾌해졌다! HP 100%'); banner('💤 푹 쉬었더니 체력이 가득 찼다!', ''); }
@@ -3120,8 +3217,15 @@ function clearMinigameObjs(){
 function startMinigame(kind){
   if (MG.active) endMinigame(false);
   closeMenu(); closeDialog(); closeShop();
-  if (inHouse) exitHouse();
+  if (inHouse && kind !== 'rhythm') exitHouse();
   MG.active = true; MG.kind = kind; MG.t = 0; MG.score = 0; MG.combo = 0; MG.comboT = 0; MG.done = false;
+  if (kind === 'rhythm') {
+    MG.dur = 12; MG.rhythm = { idx: 0, total: 8, swing: 0, perfect: 0, good: 0, miss: 0 };
+    try { const pad = $('#rhythmPad'); if (pad) pad.classList.add('show'); } catch (e) {}
+    banner('🔨 리듬 대장장이 망치질! 링이 금빛 선에 닿을 때 공격 버튼!', '');
+    try { Sfx.anvil(); } catch (e) {}
+    return;
+  }
   if (kind === 'barrel') {
     MG.dur = 30;
     for (let i = 0; i < 12; i++) {
@@ -3173,6 +3277,17 @@ function endMinigame(success){
     GAME.coins += coins; GAME.stones += stones; if (cleared >= 8 && MG.dur - MG.t < GAME.bestLantern) GAME.bestLantern = MG.dur - MG.t;
     banner(cleared >= 8 ? '🏮 등불 달리기 완주! +' + coins + '🪙 +강화석 ' + stones : '🏮 등불 달리기 ' + cleared + '/8 · +' + coins + '🪙', cleared >= 8 ? 'shiny' : ''); Sfx.gem(); advanceMission('minigame'); onQuestEvent('minigame');
   } else if (kind === 'treasure' && !success) { banner('🗺️ 보물상자를 못 찾았다… 다시 도전!', ''); }
+  else if (kind === 'rhythm') {
+    const R = MG.rhythm || { perfect: 0, good: 0 };
+    try { const pad = $('#rhythmPad'); if (pad) pad.classList.remove('show'); } catch (e) {}
+    const coins = 18 + R.perfect * 15 + R.good * 5;
+    GAME.coins += coins; addExp(10 + R.perfect * 4);
+    const bonus = (R.perfect >= 4 ? 1 : 0) + Math.floor(R.perfect / 4);
+    GAME.forgeBonus = Math.min(3, (GAME.forgeBonus || 0) + bonus);
+    banner('🔨 망치질 완료! PERFECT ' + R.perfect + ' · GOOD ' + R.good + ' · +' + coins + '🪙' + (GAME.forgeBonus ? ' · 다음 강화 +' + (GAME.forgeBonus * 7) + '%' : ''), R.perfect >= 4 ? 'shiny' : '');
+    try { Sfx.gem(); } catch (e) {}
+    advanceMission('minigame'); onQuestEvent('minigame');
+  }
   clearMinigameObjs(); updateHUD(); saveGame();
 }
 function hitEventProps(c){
@@ -3219,6 +3334,19 @@ function updateMinigame(dt, t){
       if (d < 1.9) { next.got = true; MG.ringIdx++; Sfx.gem(); spawnRing(next.x, next.z, { color: 0xffe08a, r0: 0.4, r1: 2.4, dur: 0.5, opacity: 0.95 }); spawnBurst(next.x, 1.6, next.z, 0xffe08a, { count: 18, speed: 3.4, up: 2.2 }); GAME.coins += 10; updateHUD(); toast('🏮 고리 ' + MG.ringIdx + '/8 통과! +10🪙'); if (MG.ringIdx >= MG.rings.length) endMinigame(true); }
     }
     if (left <= 0) endMinigame(false);
+  } else if (MG.kind === 'rhythm') {
+    const R = MG.rhythm; if (!R) return;
+    R.swing += dt;
+    const k = clamp(R.swing / 0.85, 0, 1.3);
+    const ring = $('#rpRing'); if (ring) ring.style.transform = 'scale(' + (1.55 - Math.min(1.15, k) * 0.95).toFixed(3) + ')';
+    const padEl = $('#rhythmPad'); if (padEl) padEl.classList.toggle('hot', k >= 0.58 && k <= 0.78);
+    $('#eventTimer').textContent = R.idx + ' / ' + R.total;
+    $('#eventScore').textContent = 'PERFECT ' + R.perfect + ' · GOOD ' + R.good;
+    if (R.swing >= 0.85) {
+      if (R.idx >= R.total - 1) { R.idx = R.total; endMinigame(true); return; }
+      R.idx++; R.swing = 0; R.miss++;
+      try { Sfx.wood(); } catch (e) {}
+    }
   } else if (MG.kind === 'treasure') {
     const cp = MG.chestPos; if (!cp) return;
     const d = Math.hypot(cp[0] - player.pos.x, cp[1] - player.pos.z);
@@ -3229,6 +3357,31 @@ function updateMinigame(dt, t){
     if (MG.beepT <= 0) { MG.beepT = clamp(d / 22, 0.22, 0.95); Sfx.combo(Math.round(clamp(8 - d / 4, 1, 8))); }
     if (left <= 0) endMinigame(false);
   }
+}
+function rhythmTap(){
+  if (!(MG.active && MG.kind === 'rhythm')) return false;
+  const R = MG.rhythm; if (!R) return false;
+  const k = R.swing / 0.85;
+  const tx = player.pos.x + rand(-1.2, 1.2), tz = player.pos.z + rand(-1.2, 1.2);
+  if (k >= 0.58 && k <= 0.78) {
+    R.perfect++; GAME.coins += 12;
+    spawnBurst(tx, 0.9, tz, 0xffe08a, { count: 26, speed: 5.2, up: 2.6 }); spawnRing(tx, tz, { color: 0xffe08a, r0: 0.3, r1: 2.8, dur: 0.45, opacity: 0.95, y: 0.08 });
+    spawnPuff(tx, 0.7, tz, { count: 3, size: 0.5, color: 0xffd88a, opacity: 0.5, dur: 0.4 });
+    spawnDamage(tx, 1.6, tz, 'PERFECT! +12🪙', 'crit');
+    shake = Math.max(shake, 0.14); camPunch = Math.max(camPunch, 0.45);
+    try { Sfx.anvil(); Sfx.coin(); } catch (e) {} vibrate([10, 18, 10]); addUlt(3); addExp(3);
+  } else if (k >= 0.32 && k <= 0.94) {
+    R.good++; GAME.coins += 5;
+    spawnDamage(player.pos.x, 1.8, player.pos.z, 'GOOD +5🪙', 'dodge');
+    spawnPuff(player.pos.x, 0.6, player.pos.z, { count: 4, size: 0.45, color: 0xd8dce4, opacity: 0.45, dur: 0.35 });
+    try { Sfx.anvil(); } catch (e) {} vibrate(8);
+  } else {
+    R.miss++; spawnPuff(player.pos.x, 0.5, player.pos.z, { count: 4, size: 0.5, color: 0x8890a0, opacity: 0.35, dur: 0.4 });
+    try { Sfx.click(); } catch (e) {}
+  }
+  R.idx++; R.swing = 0; updateHUD();
+  if (R.idx >= R.total) { endMinigame(true); }
+  return true;
 }
 function openTreasureChest(){
   if (!(MG.active && MG.kind === 'treasure' && MG.chestPos)) return;
@@ -3660,17 +3813,17 @@ function renderMenu(){
     h += '</div><div class="mnote">낮음: pixelRatio 1.0 · 그림자 OFF · 파티클 30% · 시야 190 / 보통: 1.5 · 그림자 2048 / 높음: 2.0 · PCFSoft 2048 ±48 · 구름 16개.</div>';
     h += '<div class="msec-title">연출</div><div class="mrow"><button type="button" class="mbtn ghost" id="optCut">오프닝 「앵?!」 다시 보기</button></div>';
     h += '<div class="mnote">소리: CC0 음원(Quaternius/Kenney/OpenGameArt) + 레이어드 임팩트 엔진 + Animalese 말소리(캐릭터별 피치). 음악은 노을·밤에 따라 자동으로 바뀝니다.</div>';
-    h += '<div class="msec-title" style="margin-top:10px">저장</div><div class="mrow"><button type="button" class="mbtn ghost" id="optReset">저장 데이터 초기화</button></div>';
-    h += '<div class="mnote">모험 기록은 이 기기(localStorage)에 자동 저장됩니다. · <button type="button" id="verText" class="ver-text">v7.2.0</button></div>';
+    h += '<div class="msec-title" style="margin-top:10px">저장</div><div class="mrow"><button type="button" class="mbtn danger" id="optReset">🧹 처음부터 다시 시작</button></div>';
+    h += '<div class="mnote">모험 기록은 이 기기(localStorage)에 자동 저장됩니다. 「처음부터 다시 시작」은 저장을 지우고 타이틀 → 캐릭터 꾸미기 → 오프닝 시네마틱부터 다시 시작해요. · <button type="button" id="verText" class="ver-text">v7.4.0</button></div>';
     body.innerHTML = h;
     const oc = $('#optCreator'); if (oc) oc.addEventListener('click', () => { closeMenu(); openCreator(false); });
     const vt = $('#verText'); if (vt) vt.addEventListener('click', () => { GAME._verTaps = (GAME._verTaps || 0) + 1; Sfx.click(); if (GAME._verTaps >= 5) { GAME._verTaps = 0; if (window.V6Admin && window.V6Admin.promptPin) window.V6Admin.promptPin(); } else toast('👀 ' + (5 - GAME._verTaps) + '번 더…'); });
     const osb = $('#optSound'); if (osb) osb.addEventListener('click', () => { const muted = Sfx.toggle(); const bsn = $('#btnSound'); if (bsn) { bsn.classList.toggle('muted', muted); bsn.setAttribute('aria-pressed', muted ? 'true' : 'false'); } renderMenu(); });
     const ohb = $('#optHaptic'); if (ohb) ohb.addEventListener('click', () => { GAME.haptics = GAME.haptics === false ? true : false; saveGame(); if (GAME.haptics !== false) vibrate([12, 30, 12]); Sfx.click(); renderMenu(); });
     body.querySelectorAll('[data-gfx]').forEach(b => b.addEventListener('click', () => { setGfx(b.dataset.gfx); renderMenu(); }));
-    const oct = $('#optCut'); if (oct) oct.addEventListener('click', () => { closeMenu(); GAME.story.cutsceneSeen = false; startOpeningCutscene(true); });
+    const oct = $('#optCut'); if (oct) oct.addEventListener('click', () => { closeMenu(); GAME.story.cutsceneSeen = false; GAME.story.cutsceneVer = 0; startOpeningCutscene(true); });
     const osh = $('#optShadow'); if (osh) osh.addEventListener('click', () => { GFX.shadows = !GFX.shadows; renderer.shadowMap.enabled = GFX.shadows; sun.castShadow = GFX.shadows; if (sun.shadow && sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } scene.traverse(o => { if (o.material) { if (Array.isArray(o.material)) o.material.forEach(m => m.needsUpdate = true); else o.material.needsUpdate = true; } }); renderMenu(); Sfx.click(); });
-    const ors = $('#optReset'); if (ors) ors.addEventListener('click', () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} toast('저장 초기화 완료 — 새로고침하면 처음부터!'); });
+    const ors = $('#optReset'); if (ors) ors.addEventListener('click', () => { resetSave(); });
   }
 }
 
@@ -3881,7 +4034,8 @@ let ctxTarget = null, ctxList = [], targetRing = null, guideSprite = null, lowHp
 function findContextTargets(){
   const list = [];
   if (inHouse) {
-    HOUSE_HOTSPOTS.forEach(h => { const d = Math.hypot(h.x - player.pos.x, h.z - player.pos.z); if (d < h.r) list.push({ type: 'house', id: h.id, label: h.label, x: h.x, z: h.z, ref: h, r: 1.2, hot: true, pri: 50 - d }); });
+    const hsList = ROOM_HOTSPOTS[interiorKind] || HOUSE_HOTSPOTS;
+    hsList.forEach(h => { if (h.id === 'dchest' && dungeonChestOpen) return; const d = Math.hypot(h.x - player.pos.x, h.z - player.pos.z); if (d < h.r) list.push({ type: 'house', id: h.id, label: h.label, x: h.x, z: h.z, ref: h, r: 1.2, hot: true, pri: 50 - d }); });
     list.sort((a, b) => b.pri - a.pri); return list;
   }
   getEnemyList().forEach(e => { if (e.state === 'stunned' && !e.capturing) { const d = Math.hypot(e.pos.x - player.pos.x, e.pos.y - player.pos.z); if (d < 5.8) { const locked = e.boss && !e.phase2; list.push({ type: 'capture', label: locked ? '2페이즈부터!' : '포획!', x: e.pos.x, z: e.pos.y, ref: e, r: e.radius + 0.3, hot: !locked, locked, pri: locked ? 60 - d : 120 - d }); } } });
@@ -3914,7 +4068,7 @@ function findContextTargets(){
   npcs.forEach(n => { if (!n.active) return; const d = Math.hypot(n.x - player.pos.x, n.z - player.pos.z); if (d < 2.9) list.push({ type: 'talk', label: (n.id === 'merchant' || n.id === 'nightMerchant') ? '상점!' : '대화!', x: n.x, z: n.z, ref: n, r: 0.8, hot: n.id === 'merchant' || n.id === 'nightMerchant' || n.id === 'philosopher' || n.id === 'thiefManager', pri: 110 - d }); });
   const bell = window.__bellPos;
   if (bell && !defense.active) { const d = Math.hypot(bell.x - player.pos.x, bell.z - player.pos.z); if (d < 2.7) list.push({ type: 'bell', label: '종 울리기!', x: bell.x, z: bell.z, r: 0.8, hot: true, pri: 115 - d }); }
-  { const d = Math.hypot(0 - player.pos.x, -12.2 - player.pos.z); if (d < 2.5) list.push({ type: 'door', label: '들어가기!', x: 0, z: -12.2, r: 1.0, hot: true, pri: 118 - d }); }
+  ROOM_DOORS.forEach(dr => { const d = Math.hypot(dr.x - player.pos.x, dr.z - player.pos.z); if (d < 2.7) list.push({ type: 'door', ref: dr, label: dr.label, x: dr.x, z: dr.z, r: 1.0, hot: true, pri: 118 - d }); });
   SIGNPOSTS.forEach(sp => { const d = Math.hypot(sp.x - player.pos.x, sp.z - player.pos.z); if (d < 2.5) list.push({ type: 'sign', label: '이동!', x: sp.x, z: sp.z, ref: sp, r: 0.7, pri: 95 - d }); });
   list.sort((a, b) => b.pri - a.pri); return list;
 }
@@ -3983,6 +4137,7 @@ function updateContext(dt){
   }
 }
 function ctxAction(){
+  if (MG.active && MG.kind === 'rhythm') { rhythmTap(); return; }
   if (!ctxTarget) return;
   Sfx.unlock();
   const t = ctxTarget, r = t.ref;
@@ -3991,7 +4146,7 @@ function ctxAction(){
   else if (t.type === 'chest') openTreasureChest();
   else if (t.type === 'talk') { closeMenu(); talkTo(r); }
   else if (t.type === 'bell') { Sfx.bell(); startDefense(true); }
-  else if (t.type === 'door') enterHouse();
+  else if (t.type === 'door') enterRoom((r && r.kind) || 'house');
   else if (t.type === 'sign') openSignDialog(r);
   else if (t.type === 'farm') farmAction(r.i);
   else if (t.type === 'fish') castFish();
@@ -4005,6 +4160,10 @@ function ctxAction(){
     else if (t.id === 'wardrobe') openDrawer(true);
     else if (t.id === 'shelf') { openMenu('codex'); }
     else if (t.id === 'exit') exitHouse();
+    else if (t.id === 'shop') openShop('day');
+    else if (t.id === 'rhythm') startMinigame('rhythm');
+    else if (t.id === 'dchest') openDungeonChest();
+    else if (t.id === 'dboss') challengeDungeonBoss();
   }
 }
 function throwCapture(e){
@@ -4057,6 +4216,7 @@ function drawMinimap(){
   // 마커들
   const icon = (wx, wz, ch, size) => { x.font = (size || 11) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, cx + wx * sc, cy + wz * sc); };
   icon(0, -13.2, '🏠', 13); icon(10.4, 1.2, '🛒', 12); icon(3.6, 7.4, '🔔', 12);
+  try { ROOM_DOORS.forEach(dr => { if (dr.kind === 'house') return; icon(dr.x, dr.z, dr.kind === 'shop' ? '🛒' : dr.kind === 'forge' ? '🔨' : '🕳️', 12); }); } catch (e) {}
   icon(36, -32, '🐉', 14); icon(-36, 32, '🌙', 11); icon(-36, -30, '🌲', 11);
   if (MG.active && MG.kind === 'treasure' && MG.chestPos) icon(MG.chestPos[0], MG.chestPos[1], '💎', 13);
   if (thief.active) icon(thief.pos.x, thief.pos.y, '🦹', 13);
@@ -4081,6 +4241,20 @@ function drawMinimap(){
   x.beginPath(); x.arc(cx, cy - R + 12, 8, 0, TAU); x.fillStyle = 'rgba(12,17,27,.85)'; x.fill(); x.fillStyle = '#f3deb0'; x.fillText('N', cx, cy - R + 12.5);
 }
 
+/* v7.4 크리에이터 회전 드래그 (무대 영역 좌우 드래그 = 360° 턴테이블) */
+window.addEventListener('pointerdown', (e) => {
+  if (!creatorOpen) return;
+  if (e.target && e.target.closest && e.target.closest('.creator-sheet, .creator-topbar, button, input')) return;
+  creatorDrag = { id: e.pointerId, x: e.clientX }; creatorAutoYaw = false;
+}, true);
+window.addEventListener('pointermove', (e) => {
+  if (!creatorOpen || !creatorDrag || e.pointerId !== creatorDrag.id) return;
+  const dx = e.clientX - creatorDrag.x; creatorDrag.x = e.clientX;
+  creatorYaw += dx * 0.012;
+}, true);
+window.addEventListener('pointerup', (e) => { if (creatorDrag && e.pointerId === creatorDrag.id) creatorDrag = null; }, true);
+window.addEventListener('pointercancel', (e) => { if (creatorDrag && e.pointerId === creatorDrag.id) creatorDrag = null; }, true);
+
 /* ---------------------------------------------------------------- 입력 (조이스틱 유지 + 키보드 + 버튼) */
 const cam = { yaw: 0, pitch: 0.34, dist: 11.4, ty: 1.35, target: new THREE.Vector3(0, 1.5, 11.6), pos: new THREE.Vector3(0, 5, 22) };
 let shake = 0, hitstop = 0, timeNow = 0;
@@ -4104,12 +4278,14 @@ function getMoveDir(){
 function inputMagnitude(){ const d = getMoveDir(); return Math.min(1, Math.hypot(d.x, d.z)); }
 function tryAttack(){
   Sfx.unlock();
+  if (MG.active && MG.kind === 'rhythm') { rhythmTap(); return; }
   if (player.state === 'attack') { if (player.stateT > 0.02) player.comboQueued = true; return; }
   if (player.state === 'idle' || player.state === 'move') startAttack(0);
   else if (player.state === 'jump' && player.y < 0.35) startAttack(0);
 }
 function tryRoll(){
   Sfx.unlock();
+  if (MG.active && MG.kind === 'rhythm') { rhythmTap(); return; }
   if (player.state === 'attack' && !player.attackHit) { player.rollQueued = true; return; }
   const canCancel = player.state === 'attack' && player.attackHit;
   if (player.state !== 'idle' && player.state !== 'move' && !canCancel) return;
@@ -4120,12 +4296,15 @@ function tryRoll(){
   if (d.lengthSq() > 0.02) { player.rollDir.copy(d).normalize(); player.facing = Math.atan2(d.x, d.z); }
   else { player.rollDir.set(Math.sin(player.facing), 0, Math.cos(player.facing)); }
   player.rollSpeed = 13.2;
+  try { spawnAfterimages(player.rollDir); } catch (e) {}
   playHero('Roll', { once: true, ts: clipTs('Roll', 0.5, 1.0), fade: 0.05, restart: true });
   spawnPuff(player.pos.x, 0.18, player.pos.z, { count: 4, size: 0.4, color: 0xf3e6cc, opacity: 0.5, dur: 0.45 });
   Sfx.roll(); updateSpUI(); hideHint();
 }
 function tryJump(){
   Sfx.unlock();
+  if (MG.active && MG.kind === 'rhythm') { rhythmTap(); return; }
+  if (player.state === 'attack') { if (player.attackHit) { player.state = 'idle'; player.stateT = 0; } else { player.jumpQueued = true; return; } }
   if ((player.state !== 'idle' && player.state !== 'move') || player.y > 0.02) return;
   player.state = 'jump'; player.stateT = 0; player.vy = 6.6; player.jumpStage = 'start';
   playHero('Jump_Start', { once: true, ts: 1.0, fade: 0.06, restart: true });
@@ -4247,7 +4426,7 @@ function bindUI(){
   const bn = $('#btnMenu'); if (bn) bn.addEventListener('click', (e) => { e.preventDefault(); Sfx.unlock(); if ($('#menuDrawer').classList.contains('open')) { Sfx.click(); closeMenu(); } else { Sfx.click(); openMenu('opt'); } });
   const bmc = $('#btnMenuClose'); if (bmc) bmc.addEventListener('click', () => { Sfx.click(); closeMenu(); });
   document.querySelectorAll('.mtab').forEach(b => b.addEventListener('click', () => { menuTab = b.dataset.tab; Sfx.click(); if (menuTab === 'shop') { closeMenu(); openShop('day'); return; } renderMenu(); }));
-  const bst = $('#btnStart'); if (bst) bst.addEventListener('click', () => { onTitleStart(); });
+  const bst = $('#btnStart'); if (bst) { bst.addEventListener('click', (e) => { e.preventDefault(); onTitleStart(); }); bst.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') { e.preventDefault(); onTitleStart(); } }); }
   const mbk = $('#menuBack'); if (mbk) mbk.addEventListener('click', (e) => { e.preventDefault(); Sfx.click(); closeMenu(); });
   const dbk = $('#dlgBack'); if (dbk) dbk.addEventListener('click', (e) => { e.preventDefault(); Sfx.click(); closeDialog(); });
   const wbk = $('#wmBack'); if (wbk) wbk.addEventListener('click', (e) => { e.preventDefault(); Sfx.click(); closeWorldMap(); });
@@ -4392,6 +4571,7 @@ function updatePlayer(dt, t){
   if (player.stealthT > 0) { player.stealthT = Math.max(0, player.stealthT - dt); if (player.stealthT <= 0) player.stealthAtk = false; }
   tickSkills(dt);
   player.justWindow = Math.max(0, (player.justWindow || 0) - dt);
+  if (player.perfectT > 0) player.perfectT = Math.max(0, player.perfectT - dt);
   if (player.critWindow > 0) player.critWindow = Math.max(0, player.critWindow - dt);
   if (player.comboTimer > 0) { player.comboTimer -= dt; const cb = $('#comboBar'); if (cb) cb.style.width = clamp(player.comboTimer / 2.8 * 100, 0, 100) + '%'; if (player.comboTimer <= 0) { player.comboCount = 0; updateComboUI(); } }
   if (camPunch > 0) camPunch = Math.max(0, camPunch - dt * 3.4);
@@ -4459,10 +4639,14 @@ function updatePlayer(dt, t){
       const c = COMBO[player.attackIdx]; player.stateT += dt * (player.berserkT > 0 ? 1.4 : 1);
       if (player.stateT < c.hitAt) { const fx = Math.sin(player.facing), fz = Math.cos(player.facing); player.pos.x += fx * (c.heavy ? 1.6 : 2.3) * dt; player.pos.z += fz * (c.heavy ? 1.6 : 2.3) * dt; }
       if (!player.attackHit && player.stateT >= c.hitAt) { player.attackHit = true; doSlashHit(c); }
-      // 대시 캔슬: 히트 직후 구르기 입력이 들어오면 공격 후딜을 끊고 바로 회피!
+      // 대시 캔슬: 히트 직후 구르기/점프 입력이 들어오면 공격 후딜을 끊고 바로 회피·도약!
       if (player.attackHit && player.rollQueued) {
         player.rollQueued = false;
         if (player.rollCd <= 0 && player.sp >= 14) { player.state = 'idle'; player.stateT = 0; tryRoll(); break; }
+      }
+      if (player.attackHit && player.jumpQueued) {
+        player.jumpQueued = false;
+        if (player.y <= 0.02) { player.state = 'idle'; player.stateT = 0; tryJump(); break; }
       }
       if (player.stateT >= c.dur) { if (player.comboQueued) startAttack((player.attackIdx + 1) % 3); else { player.state = 'idle'; player.stateT = 0; playHero('Idle_Loop', { loop: true, fade: 0.12 }); } }
       break;
@@ -4512,14 +4696,22 @@ function updatePlayer(dt, t){
 const _camTarget = new THREE.Vector3(), _camPos = new THREE.Vector3();
 function updateCamera(dt){
   if (creatorOpen) {
-    cam.pitch = 0.1; cam.dist = lerp(cam.dist, 7.4, Math.min(1, dt * 5)); cam.ty = 1.05;
-    _camTarget.set(player.pos.x, 1.05, player.pos.z);
-    cam.target.lerp(_camTarget, 1 - Math.exp(-9 * dt));
-    const cp0 = Math.cos(cam.pitch), sp0 = Math.sin(cam.pitch);
-    _camPos.set(cam.target.x + Math.sin(cam.yaw) * cp0 * cam.dist, cam.target.y + sp0 * cam.dist + 0.2, cam.target.z + Math.cos(cam.yaw) * cp0 * cam.dist);
-    cam.pos.lerp(_camPos, 1 - Math.exp(-9 * dt));
+    // v7.4: 세로 = 상단 55% 무대 중앙, 가로 = 좌측 50% 무대 중앙에 히어로 전신이 꽉 차게
+    const W = window.innerWidth, H = window.innerHeight, land = W > H;
+    const fov = land ? 40 : 44;
+    if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    const hy = 0.98;                                  // 히어로 몸통 중심 높이
+    const dist = land ? 4.3 : 6.6;
+    const cx = land ? 0.25 : 0.5, cy = land ? 0.5 : 0.275; // 무대 중심(화면 비율)
+    const halfH = Math.tan(fov * Math.PI / 360) * dist;
+    const aspect = W / H || 1;
+    const lookX = player.pos.x + 0.26 + (0.5 - cx) * 2 * halfH * aspect;
+    const lookY = hy - (0.5 - cy) * 2 * halfH;
+    const camY = hy + 0.22 + dist * 0.06;
+    cam.pos.set(player.pos.x, camY, player.pos.z + dist);
+    cam.target.set(lookX, lookY, player.pos.z);
     camera.position.copy(cam.pos);
-    camera.lookAt(cam.target.x, 0.42, cam.target.z);
+    camera.lookAt(lookX, lookY, player.pos.z);
     return;
   }
   if (inHouse) _camTarget.set(player.pos.x * 0.2, 0.9, -0.8 + player.pos.z * 0.15);
@@ -4631,8 +4823,20 @@ function frame(){
   if (slowMoT > 0) { slowMoT -= realDt; dt = Math.min(dt, realDt * 0.32); }
   timeNow += dt; frameCount++;
   if (cutscene.active) { updateCutscene(realDt); renderer.render(scene, camera); return; }
+  if (creatorOpen) {
+    // v7.4 크리에이터 스튜디오: 히어로는 제자리에서 턴테이블처럼 회전, 카메라는 상단 무대 중앙 고정
+    creatorIdleT += realDt;
+    if (creatorAutoYaw) creatorYaw += realDt * 0.42;
+    player.pos.set(CREATOR_SPOT.x, 0, CREATOR_SPOT.z); player.y = 0; player.facing = 0;
+    if (heroRoot) { heroRoot.position.set(CREATOR_SPOT.x, 0, CREATOR_SPOT.z); heroRoot.rotation.y = creatorYaw; }
+    if (creatorStudio) creatorStudio.disc.rotation.y = creatorYaw * 0.5;
+    if (heroMixer) heroMixer.update(realDt);
+    if (swordGlow) swordGlow.material.opacity = 0.05;
+    updateWeaponFx(timeNow);
+    updateCamera(realDt);
+    renderer.render(scene, camera); return;
+  }
   if (titleMode && !GAME.started) { updateTitleScene(realDt); renderer.render(scene, camera); return; }
-  if (creatorOpen) { cam.yaw += realDt * 0.6; updatePlayer(realDt, timeNow); updateCamera(realDt); renderer.render(scene, camera); return; }
   if (simPaused) { updateCamera(realDt); renderer.render(scene, camera); return; }
   updateDayNight(realDt);
   updatePlayer(dt, timeNow);
@@ -4652,6 +4856,7 @@ function frame(){
   updateFX(dt, timeNow); updateAmbient(dt, timeNow);
   updateWeaponFx(timeNow);
   updateEggCarry(realDt, timeNow);
+  if (inHouse && roomMixers.length) { for (let i = 0; i < roomMixers.length; i++) { const rm = roomMixers[i]; if (rm.room === interiorKind) rm.mixer.update(realDt); } }
   updateContext(realDt);
   updateCamera(realDt);
   if (!inHouse) updateOcclusionFade(realDt);
@@ -4681,6 +4886,31 @@ window.addEventListener('resize', onResize);
 window.addEventListener('orientationchange', () => setTimeout(onResize, 200));
 
 /* ---------------------------------------------------------------- 로딩 & 시작 */
+const LOAD_CARDS = [
+  { img: 'assets/ui/cards/card-egg.webp', tag: '황금 알 훔치기', tip: '팁 · 황금 알을 훔쳐 집 마당 안전지대로! 완벽한 구르기로 추격자를 떨쳐내요.' },
+  { img: 'assets/ui/cards/card-plaza.webp', tag: '마을 광장', tip: '팁 · 광장의 상점·대장간·내 집·고대 던전 문 앞에서 「들어가기」를 누르면 진짜 실내로 들어가요.' },
+  { img: 'assets/ui/cards/card-boss.webp', tag: '보스전', tip: '팁 · 보스가 붉게 번쩍일 때 구르면 「저스트 회피」 — 짧은 슬로우와 확정 치명타 찬스!' },
+  { img: 'assets/ui/cards/card-pets.webp', tag: '펫 파티', tip: '팁 · 기절시킨 몬스터를 포획해 파티 3마리를 채우면 궁합 시너지와 필살기가 터져요.' }
+];
+let loadCardI = 0, loadCardTimer = null;
+function setLoadCard(i){
+  loadCardI = ((i % LOAD_CARDS.length) + LOAD_CARDS.length) % LOAD_CARDS.length;
+  const c = LOAD_CARDS[loadCardI];
+  try {
+    const img = $('#loadCardImg'); if (img) { img.src = c.img; img.alt = c.tag + ' 장면'; }
+    const tag = $('#loadCardTag'); if (tag) tag.textContent = c.tag;
+    const tip = $('#loadTip'); if (tip) tip.textContent = c.tip;
+    const dots = document.querySelectorAll('#loadCardDots i'); dots.forEach((d, k) => d.classList.toggle('on', k === loadCardI));
+    const card = $('#loadCard'); if (card) { card.classList.remove('swap'); void card.offsetWidth; card.classList.add('swap'); }
+  } catch (e) {}
+}
+function startLoadCards(){
+  if (loadCardTimer) return;
+  setLoadCard(0);
+  LOAD_CARDS.slice(1).forEach(c => { try { const im = new Image(); im.src = c.img; } catch (e) {} });
+  loadCardTimer = setInterval(() => setLoadCard(loadCardI + 1), 1700);
+}
+function stopLoadCards(){ if (loadCardTimer) { clearInterval(loadCardTimer); loadCardTimer = null; } }
 function collectUrls(){
   const list = [];
   Object.keys(CATS).forEach(cat => CATS[cat].forEach(name => list.push({ cat, name, key: cat + '/' + name, kind: 'pack' })));
@@ -4696,7 +4926,7 @@ function loadAll(){
     const items = collectUrls(); const loader = new THREE.GLTFLoader(); const failed = []; const PACK = window.GLB_DATA || {};
     let idx = 0, done = 0; const total = items.length;
     function setProgress(){ const pct = Math.round(done / total * 100); const fill = $('#loadFill'); if (fill) fill.style.width = pct + '%'; const sub = $('#loadSub'); if (sub) sub.textContent = '불러오는 중… ' + pct + '%'; }
-    try { const tip = $('#loadTip'); const tips = ['팁 · HP가 35% 이하인 몬스터는 포획 구슬로 잡을 수 있어요. 황금빛 변종은 1%의 행운!', '팁 · 저스트 대시(구르기 타이밍)로 0.3초 슬로우와 확정 치명타 창을 열 수 있어요.', '팁 · 밤이 되면 마을 등불이 켜지고 등불 디펜스가 열려요.', '팁 · 펫은 파티 3마리까지 함께 싸우고, 나머지는 보관함에 안전하게 보관돼요.', '팁 · 황금 알을 훔쳐 집 마당 안전지대로 달려가면 새 알을 부화시킬 수 있어요!']; if (tip) tip.textContent = tips[Math.floor(Math.random() * tips.length)]; } catch (e) {}
+    try { startLoadCards(); } catch (e) {}
     function postProcess(gltf){
       gltf.scene.traverse(o => {
         if (o.isMesh || o.isSkinnedMesh) {
@@ -4775,11 +5005,11 @@ function buildTitleScene(){
   if (titleGroup) return;
   try {
     titleGroup = new THREE.Group(); scene.add(titleGroup);
-    const tpl = LIB.monsters.dragon2 || LIB.monsters.dragon_lord || LIB.monsters.dragon;
+    const tpl = LIB.monsters.dragon;
     if (tpl) {
       const m = cloneModel(tpl);
       m.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; if (o.material) { o.material = o.material.clone(); o.material.userData = o.material.userData || {}; o.material.userData.v7glb = true; } } });
-      m.scale.setScalar(1.5);
+      m.scale.setScalar(1.05);
       titleDragon = m; titleGroup.add(m);
       const clips = tpl.animations || []; const c = clips.find(x => /fly|idle|run/i.test(x.name)) || clips[0];
       if (c) { titleDragonMixer = new THREE.AnimationMixer(m); titleDragonMixer.clipAction(c).play(); }
@@ -4801,46 +5031,45 @@ function updateTitleScene(dt){
   if (!titleGroup) buildTitleScene();
   if (titleGroup) titleGroup.visible = true;
   if (titleEggMesh) titleEggMesh.visible = true;
-  const a = t * 0.40 + 1.05, R = 8.4;
-  const hx = Math.cos(a) * R, hz = Math.sin(a) * R;
-  const tx = -Math.sin(a), tz = Math.cos(a), facing = Math.atan2(tx, tz);
-  heroRoot.position.set(hx, 0.0 + Math.abs(Math.sin(t * 4.2)) * 0.08, hz); heroRoot.rotation.y = facing; player.facing = facing;
-  if (titleEggMesh) { titleEggMesh.position.y = 1.12 + Math.sin(t * 5) * 0.05; titleEggMesh.rotation.y = Math.sin(t * 3) * 0.15; }
-  if (heroMixer) heroMixer.update(dt * 1.08);
-  const portrait = window.innerWidth / window.innerHeight < 0.8;
+  // v7.4: NPC들은 타이틀에서 숨겨 히어로·드래곤·분수에 시선 집중 (하얗게 뜬 배경 인물 제거)
+  if (!titleMode) { /* noop */ } else if (t < 0.05) { npcs.forEach(n => { if (n.group) n.group.visible = false; if (n.labelEl) n.labelEl.style.opacity = '0'; if (n.markEl) n.markEl.style.opacity = '0'; }); }
+  // 히어로: 분수 남쪽에 정면 서서 살랑살랑 호흡
+  const hx = 1.35, hz = 5.9;
+  heroRoot.position.set(hx, Math.abs(Math.sin(t * 2.1)) * 0.03, hz); heroRoot.rotation.y = -0.16; player.facing = -0.16;
+  if (titleEggMesh) { titleEggMesh.position.set(0.62, 1.22 + Math.sin(t * 3) * 0.06, 0.16); titleEggMesh.rotation.y = Math.sin(t * 2) * 0.2; }
+  if (heroMixer) heroMixer.update(dt * 1.0);
+  // 드래곤: 분수 위 하늘에 떠서 날갯짓 — 화면 안에 온전히 프레이밍
   if (titleDragon) {
-    const da = a - (portrait ? 0.36 : 0.5), dr = R + (portrait ? 1.4 : 3.1);
-    const dx = Math.cos(da) * dr, dz = Math.sin(da) * dr;
-    // v7.3: 드래곤이 화면 상단 밖으로 잘리지 않게 높이·거리 재프레이밍
-    titleDragon.position.set(dx, (portrait ? 3.3 : 2.55) + Math.sin(t * 2.1) * 0.28, dz);
-    titleDragon.rotation.y = Math.atan2(tx, tz) - 0.12; titleDragon.rotation.z = Math.sin(t * 2.4) * 0.06;
+    const portraitD = window.innerWidth / window.innerHeight < 0.8;
+    titleDragon.position.set(portraitD ? 0.92 : 2.4, 4.2 + Math.sin(t * 1.7) * 0.2, 0.9);
+    titleDragon.rotation.y = -0.22 + Math.sin(t * 0.6) * 0.05; titleDragon.rotation.z = Math.sin(t * 1.5) * 0.05;
+    titleDragon.scale.setScalar(portraitD ? 0.88 : 1.05);
     if (titleDragonMixer) titleDragonMixer.update(dt);
     titleFireT -= dt;
     if (titleFireT <= 0) {
-      titleFireT = 0.5;
-      const fx = dx + tx * 2.0, fz = dz + tz * 2.0;
-      spawnBurst(fx, 1.4, fz, 0xffb04a, { count: 9, speed: 2.8, up: 1.4, size: 0.3 });
-      spawnRing(fx, fz, { color: 0xffb04a, r0: 0.4, r1: 2.4, dur: 0.55, opacity: 0.8 });
+      titleFireT = 0.85;
+      spawnBurst(1.4 + rand(-0.7, 0.7), 3.3, 1.0, 0xffd28a, { count: 6, speed: 1.5, up: 1.1, size: 0.22, dur: 1.2, grav: -0.3 });
     }
   }
-  // v7.3 타이틀 생동감: 황금 빛줄기 · 반짝이 · 흩날리는 꽃잎
+  // 반짝이 꽃가루만 — 흰 빛기둥(레이저) 제거, 은은한 노을 광채만 유지
   titleFxT -= dt; titlePetalT -= dt;
   if (titleFxT <= 0) {
-    titleFxT = 0.85;
-    const ang = Math.random() * TAU, rr0 = 3.5 + Math.random() * 5;
-    const fx = Math.cos(ang) * rr0, fz = Math.sin(ang) * rr0;
-    spawnBurst(fx, 0.8 + Math.random() * 2.0, fz, 0xffe1a0, { count: 8, speed: 1.6, up: 2.2, dur: 1.6, size: 0.26, grav: -0.8 });
-    if (Math.random() < 0.5) spawnBeam(fx, fz, 0xffe2a8, { dur: 1.8, r: 0.22, h: 8 });
+    titleFxT = 1.1;
+    const ang = Math.random() * TAU, rr0 = 3.2 + Math.random() * 4.5;
+    const fx = Math.cos(ang) * rr0, fz = 6.5 + Math.sin(ang) * rr0 * 0.55;
+    spawnBurst(fx, 0.7 + Math.random() * 1.6, fz, 0xffe9c2, { count: 6, speed: 1.2, up: 1.8, dur: 1.8, size: 0.22, grav: -0.6 });
   }
   if (titlePetalT <= 0) {
-    titlePetalT = 0.22;
-    const px = hx + rand(-9, 9), pz = hz + rand(-9, 9);
-    spawnPuff(px, 4.6 + rand(0, 2), pz, { count: 1, size: 0.36, color: 0xffc8d6, opacity: 0.85, dur: 3.6, grow: 1.0, vy: -1.1 });
+    titlePetalT = 0.26;
+    spawnPuff(rand(-6, 6), 4.4 + rand(0, 2), 4 + rand(-2, 4), { count: 1, size: 0.3, color: 0xffd6e0, opacity: 0.8, dur: 3.8, grow: 1.0, vy: -1.0 });
   }
-  const ca = a + 1.22, cr = portrait ? 11.6 : 13.0;
-  camera.position.set(Math.cos(ca) * cr, (portrait ? 5.8 : 4.4) + Math.sin(t * 0.5) * 0.22, Math.sin(ca) * cr);
-  camera.lookAt(hx * 0.36, portrait ? 1.7 : 1.9, hz * 0.36);
-  try { sun.position.set(hx + SUN_DIR.x * 46, SUN_DIR.y * 46, hz + SUN_DIR.z * 46); sun.target.position.set(hx, 0, hz); } catch (e) {}
+  // 고정 시네마틱 와이드 카메라 (세로/가로 각각 프레이밍)
+  const portrait = window.innerWidth / window.innerHeight < 0.8;
+  const camY = (portrait ? 3.35 : 3.15) + Math.sin(t * 0.45) * 0.08;
+  const camZ = (portrait ? 16.4 : 15.0) + Math.sin(t * 0.3) * 0.25;
+  camera.position.set(0, camY, camZ);
+  camera.lookAt(0.15, portrait ? 3.05 : 2.8, 1.5);
+  try { sun.position.set(SUN_DIR.x * 46, SUN_DIR.y * 46, SUN_DIR.z * 46); sun.target.position.set(0, 0, 0); } catch (e) {}
   updateAmbient(dt, t); updateFX(dt, t); updateWeaponFx(t);
 }
 let _booted = false;
@@ -4932,28 +5161,47 @@ function buildHeroAndEnemies(){
   refreshPet(); refreshWorkers();
 }
 function startGame(){
-  const ts = $('#titleScr'); if (ts) { ts.classList.remove('behind'); ts.classList.add('done'); }
-  if (GAME.started) { return; }
-  GAME.started = true; titleMode = false; hideTitleScene(); clearAllFX(); titleGroup && (titleGroup.visible = false); if (titleEggMesh) titleEggMesh.visible = false; document.body.classList.remove('title-on');
-  try { Sfx.unlock(); window.Animalese && window.Animalese.unlock(); } catch (e) {}
-  if (typeof closeCreator === 'function' && creatorOpen) { creatorOpen = false; const el = $('#creatorScr'); if (el) { el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); } document.body.classList.remove('creator-open'); }
-  player.pos.set(0, 0, 11.6); player.y = 0; player.vy = 0; player.state = 'idle'; player.stateT = 0; player.facing = Math.PI; heroRoot.position.set(0, 0, 11.6); heroRoot.rotation.y = Math.PI; cam.yaw = 0; cam.target.set(0, cam.ty, 11.6); snapCameraBehind(); playHero('Idle_Loop', { loop: true, fade: 0.1 });
-  updateMissionUI(); updateHUD(); saveGame();
-  hintHidden = false; const h = $('#hint'); if (h) h.classList.remove('gone'); clearTimeout(hintTimer); hintTimer = setTimeout(hideHint, 10000);
-  try { const room = new URLSearchParams(location.search).get('room'); if (room && room.length === 4) { openMenu('mp'); Net.join(room); } } catch (e) {}
-  // v7.3: 첫 시작(또는 컷신 미시청)이면 60초 병맛 3D 시네마틱 → 마을 출발!
-  if (!(GAME.story && GAME.story.cutsceneSeen)) setTimeout(() => { if (GAME.started && !cutscene.active && !creatorOpen) startOpeningCutscene(false); }, 380);
-  else { try { banner('🏘️ 마을 광장 — 모험을 시작하자!', 'shiny'); } catch (e) {} }
+  try {
+    const ts = $('#titleScr'); if (ts) { ts.classList.remove('behind'); ts.style.display = ''; ts.classList.add('done'); }
+    if (GAME.started) return;
+    GAME.started = true; titleMode = false; hideTitleScene(); clearAllFX(); titleGroup && (titleGroup.visible = false); if (titleEggMesh) titleEggMesh.visible = false; document.body.classList.remove('title-on');
+    try { Sfx.unlock(); window.Animalese && window.Animalese.unlock(); } catch (e) {}
+    if (typeof closeCreator === 'function' && creatorOpen) { creatorOpen = false; const el = $('#creatorScr'); if (el) { el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); } document.body.classList.remove('creator-open'); }
+    npcs.forEach(n => { if (n.group) n.group.visible = !!n.active; if (!n.active && n.labelEl) n.labelEl.style.opacity = '0'; });
+    player.pos.set(0, 0, 11.6); player.y = 0; player.vy = 0; player.state = 'idle'; player.stateT = 0; player.facing = Math.PI; heroRoot.position.set(0, 0, 11.6); heroRoot.rotation.y = Math.PI; cam.yaw = 0; cam.target.set(0, cam.ty, 11.6); snapCameraBehind(); playHero('Idle_Loop', { loop: true, fade: 0.1 });
+    updateMissionUI(); updateHUD(); saveGame();
+    hintHidden = false; const h = $('#hint'); if (h) h.classList.remove('gone'); clearTimeout(hintTimer); hintTimer = setTimeout(hideHint, 10000);
+    try { const room = new URLSearchParams(location.search).get('room'); if (room && room.length === 4) { openMenu('mp'); Net.join(room); } } catch (e) {}
+    // v7.4: 새 세이브(v10)에서는 컷신을 반드시 한 번 보여 준다 — cutsceneVer가 없는 옛 저장값은 무시
+    const seenCur = !!(GAME.story && GAME.story.cutsceneSeen && GAME.story.cutsceneVer === CUTSCENE_VER);
+    if (!seenCur) setTimeout(() => { if (GAME.started && !cutscene.active && !creatorOpen) startOpeningCutscene(false); }, 360);
+    else { try { banner('🏘️ 마을 광장 — 모험을 시작하자!', 'shiny'); } catch (e) {} }
+  } catch (err) {
+    console.error('[startGame]', err);
+    try { GAME.started = true; titleMode = false; const ts = $('#titleScr'); if (ts) { ts.style.display = 'none'; ts.classList.add('done'); } } catch (e) {}
+    try { toast('⚠️ 시작 중 문제가 생겼어요: ' + (err && err.message ? err.message : err)); } catch (e) {}
+  }
 }
+let _titleTapAt = 0;
 function onTitleStart(){
-  try { Sfx.unlock(); window.Animalese && window.Animalese.unlock(); } catch (e) {}
-  if (creatorOpen || cutscene.active) return;
-  if (!GAME.creatorDone) { openCreator(true); return; } // 첫 시작: 3D 캐릭터·성별·직업·닉네임 선택 → 선택 완료 → 시네마틱
-  startGame();
+  const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  if (now - _titleTapAt < 300) return; _titleTapAt = now;
+  try { try { Sfx.unlock(); window.Animalese && window.Animalese.unlock(); } catch (e) {} }
+  catch (e) {}
+  try {
+    if (creatorOpen || cutscene.active) return;
+    if (!GAME.creatorDone) { try { openCreator(true); } catch (e) { console.error('[openCreator]', e); document.body.classList.remove('creator-open'); const ts = $('#titleScr'); if (ts) ts.style.display = ''; GAME.creatorDone = true; startGame(); } return; }
+    startGame();
+  } catch (err) {
+    console.error('[onTitleStart]', err);
+    try { toast('⚠️ 화면 전환 오류: ' + (err && err.message ? err.message : err)); } catch (e) {}
+    try { const ts = $('#titleScr'); if (ts) { ts.style.display = 'none'; ts.classList.add('done'); } document.body.classList.remove('creator-open', 'title-on'); } catch (e) {}
+  }
 }
 function boot(){
   if (_booted) return; _booted = true;
   try {
+    try { startLoadCards(); } catch (e) {}
     hydrateGicons();
     loadGame();
     onResize();
@@ -4965,7 +5213,7 @@ function boot(){
       try {
         buildGround(); buildVillage(); buildProps(); buildNature(); buildPollen(); buildFireflies(); buildInterior(); buildNPCs(); buildMinigameHero();
         buildFarm(); buildHouseUpgrades(); buildDecor(); buildSeasonDecor(); buildStoryDecor(); buildExtraEggs();
-        buildV7WorldExtras(); buildV72VillageExtras(); buildEggNests();
+        buildV7WorldExtras(); buildV72VillageExtras(); buildEggNests(); buildKayKitWorld(); buildRooms();
         buildHeroAndEnemies(); buildPetBar(); buildDrawerUI(); buildMinimap(); bindUI();
         applyGfxQuality(); updateSkillUI();
         if (typeof ensureCreatorDOM === 'function') ensureCreatorDOM();
@@ -4981,6 +5229,7 @@ function boot(){
         buildTitleScene(); titleMode = true; GAME.started = false; playHero('Sprint_Loop', { loop: true, fade: 0 });
         requestAnimationFrame(frame);
         setTimeout(() => {
+          stopLoadCards();
           $('#loading').classList.add('done'); $('#hud').classList.remove('hidden');
           window.FANTASY.ready = true;
         }, 260);
@@ -5999,6 +6248,8 @@ function adminState(){
    v6 CHARACTER CREATOR — 이름 · 직업 · 성별/스타일 · 색상 · 머리장식 · 무기 · 분위기
    ================================================================ */
 let creatorOpen = false, creatorTab = 'class', creatorFromTitle = false, creatorCamBackup = null;
+let creatorYaw = 0, creatorDrag = null, creatorStudio = null, creatorAutoYaw = true, creatorIdleT = 0;
+const CREATOR_SPOT = { x: 5.2, z: 4.2 };
 const CREATOR_TABS = [['class', '직업·이름'], ['color', '색상'], ['head', '머리·장식'], ['gear', '무기·방패'], ['mood', '분위기']];
 function creatorData(){ return (V6L && V6L.CREATOR) || { armor: [], cape: [], skin: [], hair: [], head: [], extra: [], scales: [], auras: [], styles: [] }; }
 function ensureCreatorDOM(){
@@ -6013,40 +6264,73 @@ function ensureCreatorDOM(){
   $('#creatorRandom').addEventListener('click', () => { randomizeCreator(); });
   $('#creatorReset').addEventListener('click', () => { resetCreatorLook(); });
 }
+function ensureCreatorStudio(){
+  if (creatorStudio) return creatorStudio;
+  try {
+    const g = new THREE.Group(); g.name = 'creator_studio'; g.visible = false; scene.add(g);
+    // 회전받침 페데스탈 (어두운 슬레이트 + 아이보리 헤어라인 링)
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.28, 0.16, 40), new THREE.MeshStandardMaterial({ color: 0x2a303c, roughness: 0.72, metalness: 0.25 }));
+    disc.position.y = -0.09; disc.receiveShadow = true; g.add(disc);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(1.16, 0.024, 8, 48), new THREE.MeshBasicMaterial({ color: 0xf2f4f7, transparent: true, opacity: 0.72 }));
+    rim.rotation.x = Math.PI / 2; rim.position.y = -0.005; g.add(rim);
+    const ring2 = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.56, 48), new THREE.MeshBasicMaterial({ color: 0xf2f4f7, transparent: true, opacity: 0.28, side: THREE.DoubleSide }));
+    ring2.rotation.x = -Math.PI / 2; ring2.position.y = -0.01; g.add(ring2);
+    // 스튜디오 조명: 따뜻한 키라이트 + 차가운 림라이트
+    const key = new THREE.SpotLight(0xffe6c2, 2.6, 22, 0.62, 0.55, 1.2); key.position.set(2.6, 3.6, 3.4); key.castShadow = false; g.add(key); key.target.position.set(0, 0.9, 0); g.add(key.target);
+    const rimL = new THREE.PointLight(0xbfe0ff, 1.9, 14, 2); rimL.position.set(-2.6, 2.4, -2.2); g.add(rimL);
+    const fill = new THREE.PointLight(0xfff0d8, 0.9, 12, 2); fill.position.set(-1.6, 1.2, 3.2); g.add(fill);
+    creatorStudio = { group: g, disc, rim, key, rimL, fill };
+  } catch (e) {}
+  return creatorStudio;
+}
 function openCreator(fromTitle){
-  ensureCreatorDOM();
-  document.body.classList.add('creator-open'); closeMenu(); closeShop(); closeDialog(); closeWorldMap(); toggleStoryPanel(false); try { ChatUI.setOpen(false); } catch (e) {}
-  if (!GAME.started) { creatorFromTitle = true; fromTitle = true; $('#titleScr').classList.add('behind'); }
-  creatorOpen = true; creatorTab = 'class';
+  try { ensureCreatorDOM(); } catch (e) {}
+  document.body.classList.add('creator-open'); try { closeMenu(); closeShop(); closeDialog(); closeWorldMap(); toggleStoryPanel(false); ChatUI.setOpen(false); } catch (e) {}
+  const ts = $('#titleScr'); if (ts) { ts.style.display = 'none'; ts.classList.remove('behind'); }
+  if (titleGroup) titleGroup.visible = false; if (titleEggMesh) titleEggMesh.visible = false;
+  if (!GAME.started) { creatorFromTitle = true; fromTitle = true; }
+  creatorOpen = true; creatorTab = 'class'; creatorYaw = 0.35; creatorAutoYaw = true; creatorDrag = null;
   const el = $('#creatorScr'); el.classList.add('open'); el.setAttribute('aria-hidden', 'false');
   const done = $('#creatorDone'); if (done) done.textContent = creatorFromTitle ? '선택 완료' : '완료';
   creatorCamBackup = { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, ty: cam.ty, facing: player.facing };
-  cam.yaw = Math.PI; cam.pitch = 0.1; cam.dist = 4.6; cam.ty = 0.95;
-  player.pos.set(0, 0, 11.6); heroRoot.position.set(0, 0, 11.6); heroRoot.rotation.y = Math.PI; player.facing = Math.PI;
-  playHero('Idle_Loop', { loop: true, fade: 0.1 });
-  renderCreator(); Sfx.click(); ensureHistGuard();
+  // 히어로를 광장 남쪽 빈 자리로 옮겨 스튜디오에서 정면 촬영
+  if (pets[0] && pets[0].group) pets[0].group.visible = false;
+  npcs.forEach(n => { if (n.group) n.group.visible = false; if (n.labelEl) n.labelEl.style.opacity = '0'; if (n.markEl) n.markEl.style.opacity = '0'; });
+  if (thief.group) thief.group.visible = false;
+  CREATOR_SPOT.x = 5.2; CREATOR_SPOT.z = 4.2;
+  player.pos.set(CREATOR_SPOT.x, 0, CREATOR_SPOT.z); player.y = 0; player.vy = 0; player.state = 'idle'; player.stateT = 0; player.facing = 0;
+  heroRoot.position.set(CREATOR_SPOT.x, 0, CREATOR_SPOT.z); heroRoot.rotation.y = creatorYaw;
+  const st = ensureCreatorStudio(); if (st) { st.group.position.set(CREATOR_SPOT.x, 0.02, CREATOR_SPOT.z); st.group.visible = true; }
+  const oldFov = camera.fov; camera.fov = (window.innerWidth > window.innerHeight) ? 40 : 44; camera.updateProjectionMatrix();
+  playHero('Idle_Loop', { loop: true, fade: 0.1, restart: true });
+  try { renderCreator(); } catch (e) { console.error(e); }
+  try { Sfx.click(); } catch (e) {}
+  ensureHistGuard();
 }
 function onCreatorDone(){
   try { Sfx.click(); } catch (e) {}
   if (!creatorOpen) return;
   const wasTitle = creatorFromTitle;
   if (wasTitle) { GAME.creatorDone = true; try { saveGame(); } catch (e) {} }
-  closeCreator();
-  if (wasTitle) { if (typeof releaseHistGuard === 'function') releaseHistGuard(); startGame(); }
+  try { closeCreator(); } catch (e) { console.error('[closeCreator]', e); creatorOpen = false; document.body.classList.remove('creator-open'); const el = $('#creatorScr'); if (el) el.classList.remove('open'); const ts = $('#titleScr'); if (ts) ts.style.display = ''; if (creatorStudio) creatorStudio.group.visible = false; }
+  if (wasTitle) { try { if (typeof releaseHistGuard === 'function') releaseHistGuard(); } catch (e) {} startGame(); }
 }
 function closeCreator(){
   if (!creatorOpen) return;
   const wasTitle = creatorFromTitle;
-  creatorOpen = false;
+  creatorOpen = false; creatorDrag = null;
   const el = $('#creatorScr'); if (el) { el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); }
   document.body.classList.remove('creator-open');
-  if (creatorCamBackup) { cam.yaw = creatorCamBackup.yaw; cam.pitch = creatorCamBackup.pitch; cam.dist = creatorCamBackup.dist; cam.ty = creatorCamBackup.ty; }
+  if (creatorStudio) creatorStudio.group.visible = false;
+  if (creatorCamBackup) { cam.yaw = creatorCamBackup.yaw; cam.pitch = creatorCamBackup.pitch; cam.dist = creatorCamBackup.dist; cam.ty = creatorCamBackup.ty; player.facing = creatorCamBackup.facing; }
   creatorCamBackup = null;
-  if (creatorFromTitle) { $('#titleScr').classList.remove('behind'); creatorFromTitle = false; }
+  const ts = $('#titleScr'); if (ts) ts.style.display = '';
+  if (creatorFromTitle) { creatorFromTitle = false; }
+  camera.fov = (window.innerWidth / window.innerHeight < 0.8) ? 56 : 50; try { camera.updateProjectionMatrix(); } catch (e) {}
   if (heroRoot) heroRoot.rotation.y = player.facing;
+  if (GAME.started) { npcs.forEach(n => { if (n.group) n.group.visible = !!n.active; }); if (pet.group) pet.group.visible = !!pet.active; if (thief.active && thief.group) thief.group.visible = true; }
   const hn = $('#heroName'); if (hn) hn.textContent = heroDisplayName();
-  if (wasTitle && !GAME.started) { heroRoot.position.set(0, 0, 11.6); playHero('Sprint_Loop', { loop: true, fade: 0.1 }); }
-  saveGame(); updateHUD(); Sfx.click();
+  saveGame(); updateHUD(); try { Sfx.click(); } catch (e) {}
   if (typeof releaseHistGuard === 'function') releaseHistGuard();
 }
 function setCreatorField(field, val){
@@ -6062,7 +6346,7 @@ function setCreatorField(field, val){
   else if (field === 'capeColor') { GAME.gear.capeColor = val; GAME.creator.capeColor = val; }
   else if (field === 'skin') { GAME.gear.skin = val; GAME.creator.skin = val; }
   else if (field === 'hair') { GAME.gear.hair = val; GAME.creator.hair = val; }
-  else if (field === 'head') { GAME.gear.head = val; GAME.gear.hat = val; GAME.equipped.hat = val !== 'none' && val !== 'auto' ? true : (val === 'auto'); GAME.creator.head = val; }
+  else if (field === 'head') { GAME.gear.head = val; GAME.gear.hat = val; GAME.equipped.hat = val !== 'none'; GAME.creator.head = val; }
   else if (field === 'extra') { GAME.gear.extra = val; GAME.creator.extra = val; }
   else if (field === 'scale') { GAME.gear.scale = val; GAME.creator.scale = val; }
   else if (field === 'aura') { GAME.gear.aura = val; GAME.creator.aura = val; }
@@ -6090,26 +6374,29 @@ function renderCreator(){
   const body = $('#creatorBody'); let h = '';
   if (creatorTab === 'class') {
     h += '<div class="cr-group"><div class="cr-label">닉네임 <small>HP 바 · 멀티 이름표에 표시</small></div><input id="crName" class="minput cr-name" maxlength="12" placeholder="초보 용사" value="' + (GAME.name || '').replace(/"/g, '&quot;') + '"></div>';
-    h += '<div class="cr-group"><div class="cr-label">성별 타입 <small>남녀 동일한 체형·비율·애니메이션</small></div><div class="cr-chips">' + D.styles.map(s => '<button type="button" class="cr-chip' + ((GAME.gear.style || 'A') === s.id ? ' on' : '') + '" data-cr-field="style" data-cr-val="' + s.id + '"><span>' + s.name + '</span></button>').join('') + '</div></div>';
+    h += '<div class="cr-group"><div class="cr-label">성별 타입 <small>남녀 각각 다른 3D 모델 · 같은 비율</small></div><div class="cr-chips">' + D.styles.map(s => '<button type="button" class="cr-chip' + ((GAME.gear.style || 'A') === s.id ? ' on' : '') + '" data-cr-field="style" data-cr-val="' + s.id + '"><span>' + s.name + '</span></button>').join('') + '</div></div>';
     h += '<div class="cr-group"><div class="cr-label">직업 프리셋</div><div class="cr-heroes">';
-    Object.keys(HEROES).forEach(k => { const d = HEROES[k]; h += '<button type="button" class="cr-hero' + (GAME.gear.hero === k ? ' on' : '') + '" data-cr-field="hero" data-cr-val="' + k + '"><svg viewBox="0 0 40 40" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (HERO_ICON[d.icon] || '') + '</svg><b>' + d.short + '</b><small>' + d.role + '</small></button>'; });
-    h += '</div></div><div class="mnote">3D 미리보기가 자동으로 회전하며 즉시 반영돼요. 닉네임은 저장되어 HP 바와 멀티 이름표에 표시됩니다.</div>';
+    Object.keys(HEROES).forEach(k => { const d = HEROES[k]; h += '<button type="button" class="cr-hero' + (GAME.gear.hero === k ? ' on' : '') + '" data-cr-field="hero" data-cr-val="' + k + '"><svg viewBox="0 0 40 40" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (HERO_ICON[d.icon] || '') + '</svg><b>' + d.short + '</b><small>' + d.role + '</small></button>'; }); 
+    h += '</div></div><div class="mnote">위쪽 무대의 영웅을 좌우로 드래그하면 360° 회전! 모든 옵션이 실제 3D 모델에 바로 반영됩니다.</div>';
   } else if (creatorTab === 'color') {
-    h += chipRow('갑옷 주 색상', [{ id: 'ragged', name: '기본', dot: '#cbb48f' }].concat(D.armor), GAME.gear.armor || 'ragged', 'armor', 'dot');
+    h += chipRow('의상 주 색상', [{ id: 'ragged', name: '기본', dot: '#cbb48f' }].concat(D.armor), GAME.gear.armor || 'ragged', 'armor', 'dot');
+    if (heroHasMat(/^skin$/i)) h += chipRow('피부 톤', D.skin, GAME.gear.skin || 'fair', 'skin', 'dot');
+    if (heroHasMat(/^hair$/i)) h += chipRow('머리색', D.hair, GAME.gear.hair || 'brown', 'hair', 'dot');
     h += chipRow('망토·포인트 색', D.cape, GAME.gear.capeColor || 'none', 'capeColor', 'dot');
+    h += '<div class="mnote">머리색은 모자가 없는 머리 재질이 있는 모델(여성형·마법사·광전사)에서만 표시됩니다.</div>';
   } else if (creatorTab === 'head') {
-    h += chipRow('머리장식', D.head, GAME.gear.head || 'auto', 'head');
+    h += chipRow('머리장식', D.head, GAME.gear.head || 'none', 'head');
     h += chipRow('날개·목도리', D.extra, GAME.gear.extra || 'none', 'extra');
-    h += '<div class="mnote">머리장식은 장비 탭에서도 벗기/입기로 바꿀 수 있어요. 직업 기본은 기사 전용 투구, 마법사 삿갓, 도적 두건, 광전사 없음입니다.</div>';
+    h += '<div class="mnote">머리장식·날개·목도리는 모두 실제 3D 부품으로 장착됩니다. 직업 기본은 기사 투구, 마법사 삿갓, 도적 두건, 광전사 없음.</div>';
   } else if (creatorTab === 'gear') {
     const wItems = WEAPONS.map(w => ({ id: w.id, name: w.name }));
-    h += chipRow('무기 (자유 미리보기 · 손에 즉시 장착)', wItems, GAME.gear.weapon || 'wood_stick', 'weapon');
-    h += chipRow('방패', [{ id: 'none', name: '없음' }, { id: 'wooden_lid', name: '나무 뚜껑' }, { id: 'wood_shield', name: '나무 방패' }, { id: 'steel_shield', name: '강철 방패' }], GAME.gear.shield || 'wooden_lid', 'shield');
+    h += chipRow('무기 (손에 즉시 장착)', wItems, GAME.gear.weapon || 'wood_stick', 'weapon');
+    h += chipRow('방패 (왼손)', [{ id: 'none', name: '없음' }, { id: 'wooden_lid', name: '나무 뚜껑' }, { id: 'wood_shield', name: '나무 방패' }, { id: 'steel_shield', name: '강철 방패' }], GAME.gear.shield || 'wooden_lid', 'shield');
     h += chipRow('망토', [{ id: 'none', name: '없음' }, { id: 'basic_cape', name: '초보 망토' }, { id: 'star_cape', name: '별빛 망토' }, { id: 'royal_cape', name: '왕실 망토' }], GAME.gear.cape || 'none', 'cape');
   } else {
     h += chipRow('체형 크기', D.scales.map(s => ({ id: s.id, name: s.name })), GAME.gear.scale || 'm', 'scale');
     h += chipRow('발밑 오라', D.auras, GAME.gear.aura || 'none', 'aura');
-    h += '<div class="mnote">랜덤 조합을 누르면 직업·색상·머리장식·무기·오라가 한 번에 바뀌어요.</div>';
+    h += '<div class="mnote">랜덤 조합을 누르면 직업·성별·색상·머리장식·무기·오라가 한 번에 바뀌어요.</div>';
   }
   body.innerHTML = h;
   body.querySelectorAll('[data-cr-field]').forEach(b => b.addEventListener('click', () => setCreatorField(b.dataset.crField, b.dataset.crVal)));
@@ -6126,7 +6413,7 @@ function randomizeCreator(){
   GAME.gear.style = rnd(['A', 'B']); GAME.gear.armor = rnd(armorList); GAME.gear.tint = GAME.gear.armor;
   GAME.gear.capeColor = rnd(D.cape.filter(c => c.id !== 'none')).id;
   GAME.gear.skin = rnd(D.skin).id; GAME.gear.hair = rnd(D.hair).id;
-  GAME.gear.head = rnd(D.head).id; GAME.gear.hat = GAME.gear.head;
+  GAME.gear.head = rnd(D.head).id; GAME.gear.hat = GAME.gear.head; if (GAME.gear.head === 'auto') GAME.gear.head = 'none'; GAME.equipped.hat = GAME.gear.head !== 'none';
   GAME.gear.extra = rnd(D.extra).id; GAME.gear.scale = rnd(D.scales).id; GAME.gear.aura = rnd(D.auras).id;
   GAME.gear.weapon = rnd(WEAPONS).id; GAME.equipped.weapon = true; GAME.owned[GAME.gear.weapon] = true;
   GAME.gear.shield = rnd(['none', 'wooden_lid', 'wood_shield', 'steel_shield']); GAME.equipped.shield = GAME.gear.shield !== 'none';
@@ -6138,10 +6425,10 @@ function randomizeCreator(){
 }
 function resetCreatorLook(){
   GAME.gear.hero = 'knight'; GAME.gear.style = 'A'; GAME.gear.armor = 'ragged'; GAME.gear.tint = 'ragged';
-  GAME.gear.capeColor = 'none'; GAME.gear.skin = 'fair'; GAME.gear.hair = 'brown'; GAME.gear.head = 'none'; GAME.gear.hat = 'none';
+  GAME.gear.capeColor = 'none'; GAME.gear.skin = 'fair'; GAME.gear.hair = 'brown'; GAME.gear.head = 'auto'; GAME.gear.hat = 'auto';
   GAME.gear.extra = 'none'; GAME.gear.scale = 'm'; GAME.gear.aura = 'none'; GAME.gear.weapon = 'wood_stick'; GAME.gear.shield = 'wooden_lid'; GAME.gear.cape = 'none';
-  GAME.equipped = { weapon: true, shield: true, hat: false, cape: false };
-  GAME.creator = { style: 'A', armor: 'ragged', capeColor: 'none', skin: 'fair', hair: 'brown', head: 'none', extra: 'none', scale: 'm', aura: 'none' };
+  GAME.equipped = { weapon: true, shield: true, hat: true, cape: false };
+  GAME.creator = { style: 'A', armor: 'ragged', capeColor: 'none', skin: 'fair', hair: 'brown', head: 'auto', extra: 'none', scale: 'm', aura: 'none' };
   if (GAME.owned) { GAME.owned.wood_stick = true; }
   heroWeaponKey = 'wood_stick';
   setHero('knight'); applyHeroLook(); renderCreator(); saveGame(); toast('처음의 허름한 모습으로 되돌렸어요');
@@ -6154,7 +6441,14 @@ const SCROLL_WEAPON_TITLES = (window.V6Story && window.V6Story.WEAPON_NAMES) || 
 let forgeBusy = false;
 function equipSlot(slot, id){
   if (slot === 'weapon') { if (WEAPON_BY_ID[id]) { setWeapon(id); } }
-  else { GAME.gear[slot] = id; GAME.equipped[slot] = id !== 'none'; if (!GAME.decorOwned) GAME.decorOwned = {}; if (GAME.owned) GAME.owned[id] = true; applyHeroLook(); saveGame(); }
+  else {
+    if (slot === 'head' || slot === 'hat') { GAME.gear.head = id; GAME.gear.hat = id; GAME.equipped.hat = id !== 'none'; }
+    else if (slot === 'shield') { GAME.gear.shield = id; GAME.equipped.shield = id !== 'none'; }
+    else if (slot === 'cape') { GAME.gear.cape = id; GAME.equipped.cape = id !== 'none'; }
+    else { GAME.gear[slot] = id; GAME.equipped[slot] = id !== 'none'; }
+    if (GAME.owned) GAME.owned[id] = true;
+    applyHeroLook(); saveGame();
+  }
   Sfx.click(); renderMenu();
 }
 function toggleEquip(slot){
@@ -6180,18 +6474,20 @@ function doScroll(kind){
 function resolveScroll(kind){
   const lv = GAME.upgrades.weapon || 0;
   let delta = 0, msg = '';
+  const fb = Math.min(3, GAME.forgeBonus || 0); if (fb > 0) GAME.forgeBonus = 0;
   if (kind === 'bless') {
-    const p = Math.min(0.97, (lv < 3 ? 0.98 : 0.78 - (lv - 3) * 0.05) + 0.14);
+    const p = Math.min(0.97, (lv < 3 ? 0.98 : 0.78 - (lv - 3) * 0.05) + 0.14 + fb * 0.07);
     if (Math.random() < p) delta = 1; else { delta = 0; msg = '축복의 힘으로 하락 없이 유지!'; }
   } else if (kind === 'curse') {
-    const r = Math.random();
+    const r = Math.random() + fb * 0.06;
     if (r < 0.45) { delta = 2; msg = '대박! +2 점프!!'; }
     else if (r < 0.78) delta = 1;
     else { delta = -1; msg = '저주가 걸렸다… -1'; }
   } else {
     if (lv < 3) delta = 1;
-    else { const p = Math.max(0.32, 0.8 - (lv - 3) * 0.07); if (Math.random() < p) delta = 1; else { delta = -1; msg = '강화 실패…'; } }
+    else { const p = Math.max(0.32, 0.8 - (lv - 3) * 0.07 + fb * 0.06); if (Math.random() < p) delta = 1; else { delta = -1; msg = '강화 실패…'; } }
   }
+  if (fb > 0 && delta > 0) msg = (msg ? msg + ' · ' : '') + '🔨 망치 버프 +' + (fb * 7) + '%';
   if (delta < 0 && (GAME.scrolls.protect || 0) > 0) { GAME.scrolls.protect--; delta = 0; msg = '🧿 보호 부적 발동! 하락 방지!'; }
   const before = lv;
   GAME.upgrades.weapon = clamp(lv + delta, 0, 9);
@@ -6616,6 +6912,248 @@ function buildV7WorldExtras(){
   } catch (e) {}
 }
 
+/* ================================================================
+   v7.4 — REAL KayKit UNIFIED WORLD (Medieval Hexagon + Dungeon Remastered, CC0)
+   ================================================================ */
+const GROUND_AUDIT = [];
+const ROOM_DOORS = [
+  { kind: 'house',   x: 0,    z: -12.2, label: '🏠 내 집 들어가기!' },
+  { kind: 'shop',    x: 17.9, z: 16.4,  label: '🛒 상점 들어가기!' },
+  { kind: 'forge',   x: 22.0, z: 4.4,   label: '🔨 대장간 들어가기!' },
+  { kind: 'dungeon', x: 31.0, z: -19.5, label: '🕳️ 고대 던전 들어가기!' }
+];
+function kkPlace(parent, name, x, z, opts){
+  opts = opts || {};
+  const gltf = LIB.kk[name]; if (!gltf) return null;
+  const g = new THREE.Group(); const m = cloneModel(gltf);
+  if (opts.scale) m.scale.setScalar(opts.scale);
+  if (opts.ry) m.rotation.y = opts.ry;
+  g.add(m); g.position.set(x, opts.y || 0, z); if (opts.rotY) g.rotation.y = opts.rotY;
+  (parent || world).add(g);
+  g.updateMatrixWorld(true);
+  if (!opts.noGround) {
+    const box = new THREE.Box3().setFromObject(g);
+    g.position.y += (opts.y || 0) - box.min.y;
+    g.updateMatrixWorld(true);
+  }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = opts.noShadow ? false : true; o.receiveShadow = true; o.frustumCulled = false; } });
+  if (opts.collide) CIRCLES.push({ x, z, r: opts.collide });
+  if (opts.fade) registerFadeable(g, opts.fade === true ? 2.4 : +opts.fade);
+  if (opts.audit !== false && !opts.noGround) GROUND_AUDIT.push({ name: (parent === world ? 'world:' : 'room:') + name, g });
+  return g;
+}
+function makeTextSprite(text, color){
+  try {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
+    x.font = '700 30px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = 'rgba(18,24,34,.78)'; const w = Math.min(248, x.measureText(text).width + 34);
+    x.beginPath(); x.roundRect((256 - w) / 2, 12, w, 40, 20); x.fill();
+    x.strokeStyle = 'rgba(240,242,246,.62)'; x.lineWidth = 2; x.stroke();
+    x.fillStyle = color || '#F2F4F7'; x.fillText(text, 128, 33);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false }));
+    sp.scale.set(2.2, 0.55, 1); sp.renderOrder = 8; return sp;
+  } catch (e) { return null; }
+}
+function buildKayKitWorld(){
+  try {
+    // ---- 마을 랜드마크 (KayKit Medieval Hexagon, 초록 팩션 — 기존 마을 팔레트와 통일) ----
+    kkPlace(world, 'building_windmill_green', -25.5, 4.4, { scale: 4.4, rotY: 1.35, collide: 2.4, fade: 3.0 });
+    kkPlace(world, 'building_blacksmith_green', 24.5, 5.0, { scale: 3.9, rotY: -1.77, collide: 2.7, fade: 2.8 });
+    kkPlace(world, 'building_market_green', 19.5, 18.2, { scale: 4.0, rotY: -2.32, collide: 3.0, fade: 3.0 });
+    kkPlace(world, 'building_tavern_green', -26.2, -4.2, { scale: 4.2, rotY: 1.42, collide: 2.5, fade: 2.8 });
+    kkPlace(world, 'building_well_green', -10.8, 13.6, { scale: 2.7, rotY: 0.4, collide: 1.2 });
+    kkPlace(world, 'building_castle_green', 53.5, 10.5, { scale: 4.2, rotY: -0.4, collide: 4.4 });
+    kkPlace(world, 'building_lumbermill_green', -34.0, -9.5, { scale: 3.8, rotY: 1.1, collide: 2.5, fade: 2.8 });
+    // 마을 뒤성벽 + 중앙 성문 (스카이라인 프레임)
+    [-13.2, -8.4, -3.6, 3.6, 8.4, 13.2].forEach(x => kkPlace(world, 'wall_straight', x, -25.6, { scale: 2.4, collide: 1.9 }));
+    kkPlace(world, 'wall_straight_gate', 0, -25.6, { scale: 2.4, collide: 1.7 });
+    kkPlace(world, 'wall_corner_a_gate', -17.4, -25.6, { scale: 2.4, rotY: 0 });
+    kkPlace(world, 'wall_corner_a_gate', 17.4, -25.6, { scale: 2.4, rotY: Math.PI });
+    // 소품: 천막·무기대·깃발·손수레·건초 상자·부대
+    kkPlace(world, 'tent', 8.2, 22.4, { scale: 3.2, rotY: 0.4, collide: 0.9 });
+    kkPlace(world, 'weaponrack', 21.4, 8.6, { scale: 4.2, rotY: -1.0, collide: 0.35 });
+    kkPlace(world, 'flag_green', 16.6, 20.6, { scale: 4.4, rotY: 0.3 });
+    kkPlace(world, 'flag_green', 22.8, 16.2, { scale: 4.4, rotY: -0.5 });
+    kkPlace(world, 'wheelbarrow', 15.2, 15.2, { scale: 2.6, rotY: 1.1, collide: 0.4 });
+    kkPlace(world, 'crate_a_big', 22.2, 12.8, { scale: 3.4, rotY: 0.5, collide: 0.55 });
+    kkPlace(world, 'sack', 16.9, 18.6, { scale: 3.0, rotY: 0.2 });
+    kkPlace(world, 'tree_single_a', 20.6, 22.8, { scale: 4.4, rotY: 0.7, collide: 0.45, sway: 0.012 });
+    kkPlace(world, 'tree_single_a', -29.4, 10.2, { scale: 4.8, rotY: 2.1, collide: 0.45, sway: 0.012 });
+    kkPlace(world, 'hills_a_trees', 66, -24, { scale: 16, rotY: 0.4, audit: true });
+    kkPlace(world, 'hills_a_trees', -64, 34, { scale: 15, rotY: 1.9 });
+    kkPlace(world, 'hills_a_trees', -58, -44, { scale: 14, rotY: 3.1 });
+    // ---- 고대 던전 입구 (유적가 — KayKit Dungeon Remastered) ----
+    const dg = new THREE.Group(); dg.position.set(31.0, 0, -22.6); world.add(dg);
+    kkPlace(dg, 'wall_doorway', 0, 0, { scale: 1.35, rotY: 0, collide: 1.0 });
+    kkPlace(dg, 'wall', -3.1, 0, { scale: 1.35, rotY: 0 });
+    kkPlace(dg, 'wall', 3.1, 0, { scale: 1.35, rotY: 0 });
+    kkPlace(dg, 'floor_tile_large', 0, 1.8, { scale: 1.0, noGround: true, y: 0.01 });
+    kkPlace(dg, 'torch_lit', -1.5, 1.0, { scale: 1.5 });
+    kkPlace(dg, 'torch_lit', 1.5, 1.0, { scale: 1.5 });
+    const dglow = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: 0x9fe6ff, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending }));
+    dglow.position.set(31.0, 2.2, -21.9); dglow.scale.setScalar(3.4); world.add(dglow); lanternGlows.push({ sp: dglow, base: 0.3 });
+  } catch (e) { console.warn('kaykit world', e); }
+}
+function roomFloorBase(G, tex, tint, y){
+  const base = new THREE.Mesh(new THREE.BoxGeometry(22, 0.6, 20), new THREE.MeshStandardMaterial({ color: 0x2a2620, roughness: 0.95 }));
+  base.position.set(0, -0.32, 2.2); G.add(base);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(13, 11), new THREE.MeshStandardMaterial({ map: tex, color: tint || 0xffffff, roughness: 0.88 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = y || 0; floor.receiveShadow = true; G.add(floor);
+}
+function roomBackWall(G, w, h, d, x, y, z, mat){ const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.receiveShadow = true; m.castShadow = true; G.add(m); return m; }
+function buildRooms(){
+  try {
+    // ================= ① 마을 상점 =================
+    {
+      const G = new THREE.Group(); G.visible = false; scene.add(G); roomGroups.shop = G;
+      const woodMat = new THREE.MeshStandardMaterial({ map: TEX.wood, color: 0xd9a86e, roughness: 0.82 });
+      const darkWood = new THREE.MeshStandardMaterial({ color: 0x6a4324, roughness: 0.85 });
+      const plaster = new THREE.MeshStandardMaterial({ map: TEX.plaster, color: 0xfff0d2, roughness: 0.95 });
+      roomFloorBase(G, TEX.wood, 0xe2b47c);
+      const rug = new THREE.Mesh(new THREE.CircleGeometry(2.4, 32), new THREE.MeshStandardMaterial({ color: 0x8a3a34, roughness: 0.95 })); rug.rotation.x = -Math.PI / 2; rug.position.set(0.2, 0.02, 0.4); G.add(rug);
+      roomBackWall(G, 13.6, 4, 0.3, 0, 2, -5.5, plaster); roomBackWall(G, 0.3, 4, 11.3, -6.5, 2, 0, plaster); roomBackWall(G, 0.3, 4, 11.3, 6.5, 2, 0, plaster);
+      [-5.2, -1.8, 1.8, 5.2].forEach(x => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.8, 0.24), darkWood); b.position.set(x, 1.9, -5.3); G.add(b); });
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(13, 0.26, 0.3), darkWood); beam.position.set(0, 3.72, -5.34); G.add(beam);
+      // KayKit 선반 3단 × 4열 + 상자·통·금화
+      [1.05, 2.0, 2.95].forEach(y => { [-4.2, -1.4, 1.4, 4.2].forEach(x => kkPlace(G, 'shelf_large', x, -5.05, { scale: 1.45, y, noGround: true })); });
+      kkPlace(G, 'crates_stacked', -4.7, -3.2, { scale: 0.85, collide: 0 });
+      kkPlace(G, 'barrel_large', 5.1, -3.4, { scale: 0.8 });
+      kkPlace(G, 'barrel_large', -5.3, -1.2, { scale: 0.75 });
+      kkPlace(G, 'trunk_large_a', 4.6, -1.6, { scale: 1.1 });
+      kkPlace(G, 'sack', -3.9, -1.4, { scale: 3.2 });
+      kkPlace(G, 'sack', -3.6, -0.9, { scale: 3.0, rotY: 0.7 });
+      kkPlace(G, 'table_medium', 0, -2.9, { scale: 1.15 });
+      kkPlace(G, 'coin_stack_medium', -0.6, -2.7, { y: 1.16, noGround: true, scale: 0.9 });
+      kkPlace(G, 'candle_lit', 0.6, -2.8, { y: 1.16, noGround: true, scale: 0.7 });
+      // 상인 노리스 (3D 모델 + 이름표)
+      try {
+        const tpl = LIB.heroes.mage; if (tpl) {
+          const m = cloneModel(tpl); m.scale.setScalar(0.62); const bx = new THREE.Box3().setFromObject(m); m.position.y = -bx.min.y;
+          m.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.castShadow = true; o.frustumCulled = false; if (o.material) { o.material = o.material.clone(); o.material.userData = o.material.userData || {}; o.material.userData.v7glb = true; if (!/^(skin|face|hair)$/i.test(o.material.name || '')) o.material.color.lerp(new THREE.Color('#e8b86a').convertSRGBToLinear(), 0.35); } } });
+          const g = new THREE.Group(); g.add(m); g.position.set(0, 0, -3.5); G.add(g);
+          const mx = new THREE.AnimationMixer(m); const clips = tpl.animations || []; const idle = clips.find(c => /^Idle$/i.test(c.name)) || clips[0]; if (idle) mx.clipAction(idle).play();
+          roomMixers.push({ mixer: mx, room: 'shop' });
+          const lb = makeTextSprite('상인 노리스 · 🛒'); if (lb) { lb.position.set(0, 2.35, -3.5); G.add(lb); }
+        }
+      } catch (e) {}
+      const cream = new THREE.MeshStandardMaterial({ color: 0xffdca0, roughness: 0.85 });
+      [[-0.2, 4.55], [0.2, 4.55], [-0.2, 5.0], [0.2, 5.0]].forEach(p => { const w = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.5), new THREE.MeshBasicMaterial({ color: 0xffe6b0 })); w.position.set(p[0] * 4, p[1], -5.32); G.add(w); const fr = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.7, 0.08), darkWood); fr.position.set(p[0] * 4, p[1], -5.36); G.add(fr); });
+      // 출입문 + 발광 매트
+      const door = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.8, 0.18), woodMat); door.position.set(0, 1.4, 5.28); G.add(door);
+      const matExit = new THREE.Mesh(new THREE.CircleGeometry(0.9, 24), new THREE.MeshBasicMaterial({ color: 0xf2f4f7, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false })); matExit.rotation.x = -Math.PI / 2; matExit.position.set(0, 0.04, 4.2); G.add(matExit);
+      const dglow = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: 0xffe2a0, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending })); dglow.position.set(0, 1.4, 5.0); dglow.scale.setScalar(2.4); G.add(dglow);
+      const fill = new THREE.PointLight(0xffd9a0, 1.35, 20, 2); fill.position.set(1.4, 2.8, 1.4); G.add(fill);
+      const lamp = new THREE.PointLight(0xffc070, 1.0, 13, 2); lamp.position.set(-0.4, 2.4, -3.4); G.add(lamp);
+      ROOM_HOTSPOTS.shop = [
+        { id: 'shop', x: 0, z: -1.9, label: '🛒 상점 열기!', r: 2.4 },
+        { id: 'exit', x: 0, z: 4.2, label: '나가기!', r: 1.9 }
+      ];
+    }
+    // ================= ② 대장간 =================
+    {
+      const G = new THREE.Group(); G.visible = false; scene.add(G); roomGroups.forge = G;
+      const stoneMat = new THREE.MeshStandardMaterial({ map: TEX.stone, color: 0xb8b0a2, roughness: 0.95 });
+      const darkWood = new THREE.MeshStandardMaterial({ color: 0x4a321c, roughness: 0.88 });
+      roomFloorBase(G, TEX.stone, 0x9a948a, 0.005);
+      // KayKit 던전 석벽 3면 (4×4 타일) + 아치 중앙
+      [-4, 0, 4].forEach(x => kkPlace(G, x === 0 ? 'wall_arched' : 'wall', x, -5.9, { scale: 1.0, rotY: 0 }));
+      [-4.0, 0, 4.0].forEach(z => { kkPlace(G, 'wall', -6.2, z, { scale: 1.0, rotY: Math.PI / 2 }); kkPlace(G, 'wall', 6.2, z, { scale: 1.0, rotY: -Math.PI / 2 }); });
+      kkPlace(G, 'pillar', -5.0, -4.4, { scale: 0.95 }); kkPlace(G, 'pillar', 5.0, -4.4, { scale: 0.95 });
+      // 화로 (아치 안쪽 불꽃)
+      const fr = new THREE.Group(); fr.position.set(0, 0, -5.1); G.add(fr);
+      const fBase = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.5, 1.0), new THREE.MeshStandardMaterial({ color: 0x35302b, roughness: 0.9 })); fBase.position.y = 0.75; fr.add(fBase);
+      const fHole = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.0, 0.2), new THREE.MeshBasicMaterial({ color: 0x1a0a04 })); fHole.position.set(0, 0.7, 0.48); fr.add(fHole);
+      const fFire = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.15, 8), new THREE.MeshBasicMaterial({ color: 0xff9a2e, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); fFire.position.set(0, 0.72, 0.55); fr.add(fFire);
+      const fGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: 0xffa040, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending })); fGlow.position.set(0, 0.95, 0.66); fGlow.scale.setScalar(3.0); fr.add(fGlow);
+      const fLight = new THREE.PointLight(0xff8a3a, 2.4, 16, 2); fLight.position.set(0, 1.2, 1.1); fr.add(fLight); flickerLights.push({ light: fLight, base: 2.4, speed: 11 });
+      // 모루·무기대·방패 장식
+      try { const av = cloneModel(LIB.props.anvil); av.scale.setScalar(1.5); av.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); const ab = new THREE.Box3().setFromObject(av); av.position.set(0.2, -ab.min.y, -1.5); G.add(av); } catch (e) {}
+      kkPlace(G, 'weaponrack', -3.6, -5.2, { scale: 4.0 });
+      kkPlace(G, 'sword_shield', 3.2, -5.35, { scale: 1.15, y: 2.5, noGround: true });
+      kkPlace(G, 'torch_mounted', -1.9, -5.4, { scale: 1.2, y: 2.5, noGround: true });
+      kkPlace(G, 'torch_mounted', 1.9, -5.4, { scale: 1.2, y: 2.5, noGround: true });
+      kkPlace(G, 'barrel_large', -5.2, -2.2, { scale: 0.78 });
+      kkPlace(G, 'crates_stacked', 4.7, -4.0, { scale: 0.8 });
+      kkPlace(G, 'barrel_large', 5.0, -1.4, { scale: 0.72 });
+      kkPlace(G, 'table_medium', -4.2, 1.2, { scale: 0.8, rotY: 0.3 });
+      kkPlace(G, 'candle_lit', -4.2, 1.2, { y: 0.8, noGround: true, scale: 0.75 });
+      kkPlace(G, 'floor_tile_big_spikes', 4.6, 1.6, { scale: 0.8 });
+      // 대장장이 그렌
+      try {
+        const tpl = LIB.heroes.barbarian; if (tpl) {
+          const m = cloneModel(tpl); m.scale.setScalar(0.66); const bx = new THREE.Box3().setFromObject(m); m.position.y = -bx.min.y;
+          m.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.castShadow = true; o.frustumCulled = false; if (o.material) { o.material = o.material.clone(); o.material.userData = o.material.userData || {}; o.material.userData.v7glb = true; if (!/^(skin|face|hair)$/i.test(o.material.name || '')) o.material.color.lerp(new THREE.Color('#8a6a4a').convertSRGBToLinear(), 0.35); } } });
+          const g = new THREE.Group(); g.add(m); g.position.set(-2.2, 0, -2.8); g.rotation.y = 0.5; G.add(g);
+          const mx = new THREE.AnimationMixer(m); const clips = tpl.animations || []; const idle = clips.find(c => /^Idle$/i.test(c.name)) || clips[0]; if (idle) mx.clipAction(idle).play();
+          roomMixers.push({ mixer: mx, room: 'forge' });
+          const lb = makeTextSprite('대장장이 그렌 · 🔨'); if (lb) { lb.position.set(-2.2, 2.4, -2.8); G.add(lb); }
+        }
+      } catch (e) {}
+      const door = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.8, 0.18), darkWood); door.position.set(0, 1.4, 5.28); G.add(door);
+      const matExit = new THREE.Mesh(new THREE.CircleGeometry(0.9, 24), new THREE.MeshBasicMaterial({ color: 0xf2f4f7, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false })); matExit.rotation.x = -Math.PI / 2; matExit.position.set(0, 0.05, 4.2); G.add(matExit);
+      const dglow = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: 0xffe2a0, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending })); dglow.position.set(0, 1.4, 5.0); dglow.scale.setScalar(2.2); G.add(dglow);
+      const fill = new THREE.PointLight(0xffd0a0, 0.85, 20, 2); fill.position.set(1.2, 2.8, 1.8); G.add(fill);
+      ROOM_HOTSPOTS.forge = [
+        { id: 'rhythm', x: 0.2, z: -1.1, label: '🔨 리듬 망치질!', r: 2.3 },
+        { id: 'exit', x: 0, z: 4.2, label: '나가기!', r: 1.9 }
+      ];
+    }
+    // ================= ③ 고대 던전 =================
+    {
+      const G = new THREE.Group(); G.visible = false; scene.add(G); roomGroups.dungeon = G;
+      // 바닥: KayKit 던전 타일 4×4 그리드 (중앙은 장식 타일)
+      for (let ix = -1; ix <= 1; ix++) for (let iz = -1; iz <= 1; iz++) {
+        const cx = ix * 4, cz = 0.4 + iz * 4;
+        let nm = 'floor_tile_large';
+        if (ix === 0 && iz === 0) nm = 'floor_tile_small_decorated';
+        kkPlace(G, nm, cx, cz, { scale: (nm === 'floor_tile_small_decorated' ? 1.9 : 1.0), y: -0.02, noGround: true });
+      }
+      roomFloorBase(G, TEX.stone, 0x3a3a40, -0.16);
+      // 벽: 뒤 3 + 좌우 각 3 + 코너
+      kkPlace(G, 'wall', -4, -5.9, { scale: 1.0 }); kkPlace(G, 'wall_arched', 0, -5.9, { scale: 1.0 }); kkPlace(G, 'wall', 4, -5.9, { scale: 1.0 });
+      [[-6.2, Math.PI / 2], [6.2, -Math.PI / 2]].forEach(([wx, ry]) => { [-4, 0, 4].forEach(z => kkPlace(G, z === 0 ? 'wall_pillar' : 'wall', wx, z, { scale: 1.0, rotY: ry })); });
+      kkPlace(G, 'wall_corner', -6.1, -5.7, { scale: 1.0, rotY: 0 }); kkPlace(G, 'wall_corner', 6.1, -5.7, { scale: 1.0, rotY: -Math.PI / 2 });
+      kkPlace(G, 'pillar', -4.9, -4.3, { scale: 1.0 }); kkPlace(G, 'pillar', 4.9, -4.3, { scale: 1.0 });
+      // 횃불 (벽 부착 + 바닥 촛대) + 주황 점광
+      [[-2.6, 'm'], [2.6, 'm']].forEach(([x]) => { kkPlace(G, 'torch_mounted', x, -5.35, { scale: 1.15, y: 2.5, noGround: true }); const L = new THREE.PointLight(0xff9a3c, 2.0, 14, 2); L.position.set(x, 2.6, -4.4); G.add(L); flickerLights.push({ light: L, base: 2.0, speed: 9.5 }); const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: 0xffb060, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); gl.position.set(x, 2.7, -5.0); gl.scale.setScalar(2.4); G.add(gl); });
+      [[-5.2, 3.4], [5.2, 3.4]].forEach(([x, z]) => { kkPlace(G, 'torch_lit', x, z, { scale: 1.5 }); const L = new THREE.PointLight(0xffa040, 1.7, 12, 2); L.position.set(x, 2.0, z); G.add(L); flickerLights.push({ light: L, base: 1.7, speed: 10.5 }); });
+      kkPlace(G, 'banner_red', -3.4, -5.35, { scale: 1.1, y: 1.35, noGround: true });
+      kkPlace(G, 'sword_shield_gold', 3.5, -5.35, { scale: 1.2, y: 2.5, noGround: true });
+      kkPlace(G, 'chest_gold', 2.9, -2.3, { scale: 1.05, rotY: -0.3 });
+      kkPlace(G, 'chest', -3.7, -3.3, { scale: 0.95, rotY: 0.25 });
+      kkPlace(G, 'coin_stack_medium', 2.7, -0.9, { scale: 0.9 });
+      kkPlace(G, 'crates_stacked', -5.0, -1.1, { scale: 0.8 });
+      kkPlace(G, 'barrel_large', -5.3, -3.0, { scale: 0.75 });
+      kkPlace(G, 'rubble_large', 4.6, -0.6, { scale: 0.6, rotY: -0.4 });
+      kkPlace(G, 'floor_tile_small_weeds_a', -1.8, 1.6, { scale: 1.4, y: 0.01, noGround: true });
+      // 잠든 고대 드래곤 보스 (배경 연출)
+      try {
+        const tpl = LIB.monsters.dragon;
+        if (tpl) {
+          const m = cloneModel(tpl); m.scale.setScalar(0.85); const bx = new THREE.Box3().setFromObject(m); m.position.y = -bx.min.y;
+          m.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.castShadow = true; o.frustumCulled = false; if (o.material) { o.material = o.material.clone(); o.material.userData = o.material.userData || {}; o.material.userData.v7glb = true; } } });
+          const g = new THREE.Group(); g.add(m); g.position.set(-0.8, 0, -3.5); g.rotation.y = 0.25; G.add(g);
+          const mx = new THREE.AnimationMixer(m); const clips = tpl.animations || []; const idle = clips.find(c => /idle/i.test(c.name)) || clips[0]; if (idle) mx.clipAction(idle).play();
+          roomMixers.push({ mixer: mx, room: 'dungeon' });
+          const lb = makeTextSprite('잠든 고대 드래곤 · ⚔️'); if (lb) { lb.position.set(-0.8, 2.9, -3.5); G.add(lb); }
+          const dL = new THREE.PointLight(0x8fb4ff, 1.1, 12, 2); dL.position.set(-0.8, 2.2, -2.4); G.add(dL);
+        }
+      } catch (e) {}
+      const door = new THREE.Mesh(new THREE.BoxGeometry(2.0, 3.4, 0.2), new THREE.MeshStandardMaterial({ color: 0x3a3632, roughness: 0.9 })); door.position.set(0, 1.7, 5.3); G.add(door);
+      const matExit = new THREE.Mesh(new THREE.CircleGeometry(0.95, 24), new THREE.MeshBasicMaterial({ color: 0xf2f4f7, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false })); matExit.rotation.x = -Math.PI / 2; matExit.position.set(0, 0.06, 4.2); G.add(matExit);
+      const exitGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: 0xffe2a0, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending })); exitGlow.position.set(0, 1.5, 5.0); exitGlow.scale.setScalar(2.4); G.add(exitGlow);
+      const fill = new THREE.PointLight(0xbfd4ff, 0.55, 22, 2); fill.position.set(0, 3.2, 1.5); G.add(fill);
+      ROOM_HOTSPOTS.dungeon = [
+        { id: 'dchest', x: 2.9, z: -1.6, label: '💰 보물상자 열기!', r: 2.2 },
+        { id: 'dboss', x: -0.6, z: -2.2, label: '⚔️ 보스 도전!', r: 2.6 },
+        { id: 'exit', x: 0, z: 4.2, label: '나가기!', r: 1.9 }
+      ];
+    }
+  } catch (e) { console.warn('buildRooms', e); }
+}
+const roomMixers = [];
+
 /* ---------------- 직업 스킬 16종 (Lv.1/3/6/10) ---------------- */
 const CLASS_SKILLS = {
   knight: [
@@ -6963,8 +7501,9 @@ function startEggCarry(nest){
   eggM.scale.set(1, 1.3, 1); eggM.castShadow = true; g.add(eggM);
   const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: 0xffd45e, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
   gl.scale.setScalar(1.7); g.add(gl);
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.38, 7, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd45e, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
-  beam.position.y = 2.2; g.add(beam);
+  // v7.4: 알 운반 빛기둥은 은은한 짧은 광채만 (하얀 레이저 기둥 제거)
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.3, 2.2, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd45e, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
+  beam.position.y = 1.0; g.add(beam);
   g.position.set(0, 1.55, -0.46);
   heroRoot.add(g); eggCarry.mesh = g;
   // 화난 부모 몬스터 / AI 도둑 추격
@@ -7210,6 +7749,9 @@ function startOpeningCutscene(force){
   const oc = $('#openCut'); if (oc) { oc.style.display = ''; oc.style.opacity = ''; oc.style.visibility = ''; oc.classList.add('on'); oc.setAttribute('aria-hidden', 'false'); }
   buildCutDragon(); buildCutCast();
   if (cutscene.dragon) { cutscene.dragon.visible = true; }
+  // v7.4: 컷신 컷1에서 NPC·펫·일꾼은 숨겨 — 배우(드래곤·촌장·마법사·도둑·용사)만 깔끔하게
+  npcs.forEach(n => { if (n.group) n.group.visible = false; if (n.labelEl) n.labelEl.style.opacity = '0'; if (n.markEl) n.markEl.style.opacity = '0'; });
+  if (pet.group) pet.group.visible = false; workers.forEach(w => { if (w.group) w.group.visible = false; if (w.bubbleEl) w.bubbleEl.style.display = 'none'; });
   // 평화로운 황혼 (노을빛) → 재채기 후 꺼짐
   dayCycle.t = 0.47; lastMood = ''; try { updateDayNight(0); } catch (e) {}
   try { sun.intensity = 1.02; hemi.intensity = 0.5; skyFill.intensity = 0.22; rimLight.intensity = 0.26; } catch (e) {}
@@ -7397,7 +7939,8 @@ function endCutscene(){
   if (Sfx.setMood) Sfx.setMood('day');
   heroRoot.position.set(0, 0, 11.6); heroRoot.rotation.y = Math.PI; player.pos.set(0, 0, 11.6); player.facing = Math.PI;
   cam.target.set(player.pos.x, cam.ty, player.pos.z); snapCameraBehind(); playHero('Idle_Loop', { loop: true, fade: 0.15 });
-  GAME.story.cutsceneSeen = true; saveGame();
+  npcs.forEach(n => { if (n.group) n.group.visible = !!n.active; }); if (pet.group) pet.group.visible = true; workers.forEach(w => { if (w.group) w.group.visible = true; });
+  GAME.story.cutsceneSeen = true; GAME.story.cutsceneVer = CUTSCENE_VER; saveGame();
   banner('🏘️ 마을 출발! — 1장 · 마을 광장', 'shiny');
   toast('📜 1장 · 마을 광장 — 주민 미나에게 말 걸기!');
   if (GAME.gfx === 'low') cloudSprites.forEach(c => { c.visible = false; });
@@ -7430,7 +7973,7 @@ window.FANTASY = {
       fx: { slashes: FX.slashes.length, bursts: FX.bursts.length, puffs: FX.puffs.length, rings: FX.rings.length, orbs: FX.orbs.length, beams: FX.beams.length },
       cam: { yaw: +cam.yaw.toFixed(2), pitch: +cam.pitch.toFixed(2), dist: +cam.dist.toFixed(2) },
       audio: Sfx.status(), day: +dayCycle.t.toFixed(3), night: +nightAmount().toFixed(2),
-      house: { inHouse, hotspots: HOUSE_HOTSPOTS.map(h => ({ id: h.id, x: h.x, z: h.z })) },
+      house: { inHouse, kind: interiorKind, hotspots: (ROOM_HOTSPOTS[interiorKind] || HOUSE_HOTSPOTS).map(h => ({ id: h.id, x: h.x, z: h.z, label: h.label })) },
       minigame: { active: MG.active, kind: MG.kind, t: +MG.t.toFixed(1), dur: MG.dur, score: MG.score, ringIdx: MG.ringIdx },
       defense: { active: defense.active, wave: defense.wave, lanternHp: defense.lanternHp, boss: !!defense.boss, alive: defense.list ? defense.list.filter(e => e.state !== 'dead' && e.state !== 'captured').length : 0 },
       thief: { active: thief.active, state: thief.state },
@@ -7438,7 +7981,8 @@ window.FANTASY = {
       mp: { status: Net.status, room: Net.room, isHost: Net.isHost, remotes: Object.keys(Net.remotes).length },
       ctx: ctxTarget ? { type: ctxTarget.type, label: ctxTarget.label } : null, paused: simPaused, shadowAuto: renderer.shadowMap.autoUpdate,
       mood: Sfx.getMood(),
-      version: '7.3.0', name: GAME.name || '',
+      version: '7.4.0', name: GAME.name || '',
+      v74: { saveKey: SAVE_KEY, cutsceneVer: (GAME.story && GAME.story.cutsceneVer) || 0, interiorKind, forgeBonus: GAME.forgeBonus || 0, chestOpen: dungeonChestOpen, roomGroups: Object.keys(roomGroups) },
       v7: { mode: GAME.mode || 'story', gfx: GAME.gfx || 'mid', style: GAME.gear.style || 'A', title: currentTitle(), haptics: GAME.haptics !== false, creatorDone: !!GAME.creatorDone, inPond: !!player.inPond, combatMode: lastCombatMode, histGuard, female: heroRig === 'f', heroFile: heroRig === 'f' ? ((HEROES[player.heroKey] || {}).fFile || '') : ((HEROES[player.heroKey] || {}).file || ''), cutsceneSeen: !!(GAME.story && GAME.story.cutsceneSeen), cutsceneActive: !!cutscene.active, skillIdx: (CLASS_SKILLS[player.heroKey] || CLASS_SKILLS.knight).map(s => s.id), skillCd: (GAME.skillCd || [0,0,0,0]).map(v => +(+v).toFixed(2)), eggCarry: { active: !!eggCarry.active, chaser: eggCarry.chaser ? eggCarry.chaser.key : null, boostT: +eggCarry.boostT.toFixed(2), banked: (GAME.eggRun || {}).banked || 0 }, skillsUnlocked: [1,3,6,10].map(lv => GAME.level >= lv), buffs: { shieldT: +(player.shieldT || 0).toFixed(2), roarT: +(player.roarT || 0).toFixed(2), berserkT: +(player.berserkT || 0).toFixed(2), stealthT: +(player.stealthT || 0).toFixed(2) }, nests: EGG_NESTS.map(n => ({ id: n.id, egg: !!n.egg })), chatOpen: ChatUI.isOpen(), audio: Sfx.status() },
       season: { id: seasonId, name: (V6S && V6S.get(seasonId) || {}).name || '' },
       story: { chapter: GAME.story.chapter, fragments: GAME.story.fragments, flags: GAME.story.flags, prog: GAME.story.prog },
@@ -7460,6 +8004,23 @@ window.FANTASY = {
   api: {
     start(){ startGame(); }, pause(){ simPaused = true; }, resume(){ simPaused = false; },
     teleport(x, z, facing){ player.pos.set(x, 0, z); if (facing != null) player.facing = facing; player.state = 'idle'; player.knock.set(0, 0, 0); cam.target.set(x, cam.ty, z); },
+    enterRoom(k){ enterRoom(k); return true; }, exitRoom(){ if (inHouse) exitHouse(); return true; },
+    roomInfo(){ return { kind: interiorKind, inRoom: inHouse, hotspots: (ROOM_HOTSPOTS[interiorKind] || []).map(h => ({ id: h.id, label: h.label, x: h.x, z: h.z, dist: +Math.hypot(h.x - player.pos.x, h.z - player.pos.z).toFixed(2) })), player: { x: +player.pos.x.toFixed(2), z: +player.pos.z.toFixed(2) } }; },
+    ctxInfo(){ return ctxTarget ? { type: ctxTarget.type, id: ctxTarget.id || (ctxTarget.ref && ctxTarget.ref.kind) || '', label: ctxTarget.label } : null; },
+    ctxDo(){ ctxAction(); return ctxTarget ? ctxTarget.type : null; },
+    npcInfo(){ return npcs.map(n => ({ id: n.id, x: +n.x.toFixed(2), z: +n.z.toFixed(2) })); },
+    doors(){ return ROOM_DOORS.map(d => ({ kind: d.kind, x: d.x, z: d.z, label: d.label })); },
+    rhythmTap(){ return rhythmTap(); },
+    rhythmInfo(){ return MG.active && MG.kind === 'rhythm' ? { idx: MG.rhythm.idx, total: MG.rhythm.total, swing: +MG.rhythm.swing.toFixed(2), perfect: MG.rhythm.perfect, good: MG.rhythm.good, miss: MG.rhythm.miss, forgeBonus: GAME.forgeBonus || 0 } : { active: false, forgeBonus: GAME.forgeBonus || 0 }; },
+    perfectDodge(){ return triggerPerfectDodge({ x: player.pos.x + Math.sin(player.facing), y: player.pos.z + Math.cos(player.facing) }); },
+    combatV74(){ return { perfectT: +(player.perfectT || 0).toFixed(2), perfectCount: player.perfectCount || 0, critWindow: +(player.critWindow || 0).toFixed(2), slowMo: +slowMoT.toFixed(2), hitstop: +hitstop.toFixed(2), afterimages: FX.after.length, rollQueued: !!player.rollQueued, jumpQueued: !!player.jumpQueued, state: player.state, stateT: +player.stateT.toFixed(2), attackIdx: player.attackIdx, attackHit: !!player.attackHit, eggParries: (eggCarry.parries || 0) }; },
+    groundAudit(){ const out = []; let worst = 0; GROUND_AUDIT.forEach(e => { try { e.g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(e.g); const y = +b.min.y.toFixed(3); out.push({ name: e.name, minY: y, maxY: +b.max.y.toFixed(2) }); if (Math.abs(y) > worst) worst = Math.abs(y); } catch (er) {} }); return { count: out.length, worst: +worst.toFixed(3), items: out }; },
+    roomAudit(){ const res = {}; ['shop', 'forge', 'dungeon'].forEach(k => { const g = roomGroups[k]; if (!g) { res[k] = { ok: false }; return; } g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g); res[k] = { minY: +b.min.y.toFixed(2), maxY: +b.max.y.toFixed(2), hotspots: ROOM_HOTSPOTS[k].length }; }); return res; },
+    creatorStage(){ const W = window.innerWidth, H = window.innerHeight; const land = W > H; const v = new THREE.Vector3(); if (heroModel) { heroRoot.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(heroRoot); const c = b.getCenter(new THREE.Vector3()); v.copy(c).project(camera); const top = new THREE.Vector3(c.x, b.max.y, c.z).project(camera); const bot = new THREE.Vector3(c.x, b.min.y, c.z).project(camera); return { open: creatorOpen, land, yaw: +creatorYaw.toFixed(2), cx: +((v.x * 0.5 + 0.5) * W).toFixed(1), cy: +((-v.y * 0.5 + 0.5) * H).toFixed(1), topY: +((-top.y * 0.5 + 0.5) * H).toFixed(1), botY: +((-bot.y * 0.5 + 0.5) * H).toFixed(1), stageCx: land ? 0.25 * W : 0.5 * W, stageCy: land ? 0.5 * H : 0.275 * H, fov: camera.fov, heroH: +(b.max.y - b.min.y).toFixed(2) }; } return { open: creatorOpen }; },
+    setCreatorYaw(y){ creatorYaw = +y || 0; creatorAutoYaw = false; return creatorYaw; },
+    titleInfo(){ const p = (o) => { const v = new THREE.Vector3(); o.getWorldPosition(v); const w = v.clone().project(camera); return { x: +((w.x * 0.5 + 0.5) * window.innerWidth).toFixed(0), y: +((-w.y * 0.5 + 0.5) * window.innerHeight).toFixed(0), inFrame: Math.abs(w.x) < 1 && Math.abs(w.y) < 1 && w.z < 1 }; }; const out = { hero: p(heroRoot) }; if (titleDragon) out.dragon = p(titleDragon); if (titleEggMesh) out.egg = p(titleEggMesh); const bots = []; const v = new THREE.Vector3(); try { (titleDragon ? titleDragon : heroRoot).updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(titleDragon || heroRoot); [[b.min.x, b.min.y, b.min.z], [b.max.x, b.max.y, b.max.z], [b.min.x, b.max.y, b.min.z], [b.max.x, b.min.y, b.max.z]].forEach(q => { v.set(q[0], q[1], q[2]).project(camera); out['b' + bots.length] = { x: +((v.x * 0.5 + 0.5) * window.innerWidth).toFixed(0), y: +((-v.y * 0.5 + 0.5) * window.innerHeight).toFixed(0) }; bots.push(1); }); } catch (e) {} return out; },
+    loadingInfo(){ return { cards: LOAD_CARDS.length, img: (document.getElementById('loadCardImg') || {}).src || '', tag: (document.getElementById('loadCardTag') || {}).textContent || '', tip: (document.getElementById('loadTip') || {}).textContent || '' }; },
+    resetSave(){ resetSave(); },
     attack(){ tryAttack(); }, roll(){ tryRoll(); }, jump(){ tryJump(); }, taunt(){ tryTaunt(); },
     setHero(k){ setHero(k); }, setWeapon(id){ if (!GAME.owned[id]) GAME.owned[id] = true; setWeapon(id); },
     openDrawer(v){ openDrawer(v !== false); }, openMenu(tab){ openMenu(tab || 'codex'); }, closeMenu(){ closeMenu(); },

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#2B3242">
-<title>몽글 용사단 — 잃어버린 등불과 황금 알 (v7.3)</title>
-<link rel="stylesheet" href="style.css?v=9">
+<title>몽글 용사단 — 잃어버린 등불과 황금 알 (v7.4)</title>
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <canvas id="scene" aria-label="햇살 내리는 중세 판타지 마을. 왼쪽 조이스틱으로 걷고 오른쪽 버튼으로 싸워요."></canvas>
@@ -30,9 +30,26 @@
 <div id="titleScr">
   <div class="title-shade" aria-hidden="true"></div>
   <div class="title-logo">
-    <div class="title-kicker">잃어버린 등불과 황금 알</div>
-    <h1 class="title-name">몽글 용사단</h1>
-    <div class="title-rule" aria-hidden="true"><i></i><b></b><i></i></div>
+    <svg class="title-wordmark" viewBox="0 0 360 150" role="img" aria-label="몽글 용사단 — 잃어버린 등불과 황금 알">
+      <defs>
+        <linearGradient id="twWhite" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#FFFFFF"/><stop offset=".62" stop-color="#F2F4F7"/><stop offset="1" stop-color="#CDD7E3"/>
+        </linearGradient>
+      </defs>
+      <g transform="translate(180 30)" fill="none" stroke="#F2F4F7" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M0 -20 L27 -2 L0 16 L-27 -2 Z" fill="#F2F4F7" fill-opacity=".16" stroke="none"/>
+        <path d="M0 -20 L27 -2 L0 16 L-27 -2 Z"/>
+        <path d="M0 -30 v7 M-15 -25 l5 5 M15 -25 l-5 5"/>
+        <rect x="-8" y="-11" width="16" height="19" rx="4.5"/>
+        <path d="M0 -11 v-5 M-8 -6.5 h16 M-8 4 h16"/>
+        <path d="M0 -3.5 c2.6 2.6 3.5 4.4 3.5 5.9 a3.5 3.5 0 0 1 -7 0 c0 -1.5 .9 -3.3 3.5 -5.9z" fill="#F2F4F7" stroke="none"/>
+        <path d="M-27 -2 C-36 -9 -44 -3 -46 4 C-38 4 -32 2 -27 5"/>
+        <path d="M27 -2 C36 -9 44 -3 46 4 C38 4 32 2 27 5"/>
+        <path d="M-33 -2 l7 3 M33 -2 l-7 3" opacity=".7"/>
+      </g>
+      <text class="tw-name" x="180" y="104" text-anchor="middle" fill="url(#twWhite)" stroke="#141A24" stroke-width="7" stroke-linejoin="round" paint-order="stroke" style="font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;font-weight:900;font-size:56px;letter-spacing:4px">몽글 용사단</text>
+      <text class="tw-sub" x="180" y="134" text-anchor="middle" fill="#F2F4F7" style="font-family:'Noto Sans KR','Apple SD Gothic Neo',system-ui,sans-serif;font-weight:700;font-size:12.5px;letter-spacing:7px;opacity:.94">잃어버린 등불과 황금 알</text>
+    </svg>
   </div>
   <div class="title-start-wrap">
     <button type="button" id="btnStart" class="title-start" aria-label="터치하여 시작"><span>터치하여 시작</span></button>
@@ -42,23 +59,17 @@
 <!-- 로딩 — 밝은 아이보리 풀스크린 · 슬레이트 라인 엠블럼 -->
 <div id="loading">
   <div class="load-card">
-    <div class="load-emblem" aria-hidden="true">
-      <svg class="load-wreath" viewBox="0 0 120 120" width="120" height="120" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
-        <path d="M60 8 68.5 28.5 90 31.5 74.5 45.5 78.5 67 60 57 41.5 67 45.5 45.5 30 31.5 51.5 28.5Z"/>
-        <circle cx="60" cy="60" r="44" stroke-dasharray="2 7" opacity=".45"/>
-        <path d="M60 16v8M104 60h-8M60 104v-8M16 60h8" opacity=".55"/>
-        <path d="M22 96 38 88M22 22l16 8M98 96 82 88M98 22 82 30" opacity=".35"/>
-      </svg>
-      <svg class="load-elem e-wind" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h9a3 3 0 1 0-3-3M3 13h13a3 3 0 1 1-3 3M3 17h7a2.5 2.5 0 1 1-2.5 2.5"/></svg>
-      <svg class="load-elem e-fire" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2.2-4.6.3 1.6 1.2 2.4 2.2 2.6C11 8.6 11.2 5.4 12 3Z"/></svg>
-      <svg class="load-elem e-water" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c3.6 4.6 6 7.8 6 11a6 6 0 0 1-12 0c0-3.2 2.4-6.4 6-11Z"/><path d="M9 14.5a3 3 0 0 0 3 3"/></svg>
-      <svg class="load-elem e-bolt" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 14H11l-1 8L18.5 10H12l1-8Z"/></svg>
+    <div class="load-card-media" id="loadCard">
+      <img id="loadCardImg" src="assets/ui/cards/card-egg.webp" alt="황금 알 훔치기 장면" draggable="false">
+      <span class="load-card-tag" id="loadCardTag">황금 알 훔치기</span>
+      <span class="load-card-dots" id="loadCardDots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></span>
     </div>
     <div class="load-title">몽글 용사단</div>
     <div class="load-bar"><i id="loadFill"></i></div>
     <div class="load-sub" id="loadSub" role="status" aria-live="polite">불러오는 중… 0%</div>
-    <div class="load-tip" id="loadTip">팁 · HP가 35% 이하인 몬스터는 포획 구슬로 잡을 수 있어요. 황금빛으로 빛나는 변종은 1%의 행운!</div>
+    <div class="load-tip" id="loadTip">팁 · 황금 알을 훔쳐 집 마당 안전지대로! 완벽한 구르기로 추격자를 떨쳐내요.</div>
   </div>
+</div>
 </div>
 
 <div id="hud" class="hidden">
@@ -271,6 +282,7 @@
   </div>
 
   <!-- 미니게임/디펜스 상단 상태 -->
+  <div id="rhythmPad" aria-hidden="true"><i class="rp-gold"></i><i class="rp-ring" id="rpRing"></i><span class="rp-core"></span><b class="rp-label">캉!</b></div>
   <div id="eventHud" class="event-hud" aria-hidden="true"><span id="eventTitle">나무통 부수기</span><b id="eventTimer">30.0</b><span id="eventScore">0</span></div>
   <div id="fishAlert" class="fish-alert" role="button" aria-label="낚아채기">!</div>
   <div id="rainbowVeil" aria-hidden="true"></div>
@@ -281,20 +293,21 @@
 <script src="lib/SkeletonUtils.js"></script>
 <script src="lib/peerjs.min.js"></script>
 <!-- Quaternius CC0 중세 마을 / 자연 / 소품 (75개 GLB) — base64 JS 팩 3개 -->
+<script src="assets/kk-pack.js"></script>
 <script src="assets/pack-1.js"></script>
 <script src="assets/pack-2.js"></script>
 <script src="assets/pack-3.js"></script>
-<script src="js/gicons.js?v=9"></script>
-<script src="js/tticons.js?v=9"></script>
-<script src="js/cobaltskills.js?v=9"></script>
-<script src="js/seasons.js?v=9"></script>
-<script src="js/story.js?v=9"></script>
-<script src="js/life.js?v=9"></script>
-<script src="js/admin.js?v=9"></script>
-<script src="js/net.js?v=9"></script>
-<script src="js/audio.js?v=9"></script>
-<script src="js/speech.js?v=9"></script>
-<script src="js/icons.js?v=9"></script>
-<script src="js/game.js?v=9"></script>
+<script src="js/gicons.js?v=10"></script>
+<script src="js/tticons.js?v=10"></script>
+<script src="js/cobaltskills.js?v=10"></script>
+<script src="js/seasons.js?v=10"></script>
+<script src="js/story.js?v=10"></script>
+<script src="js/life.js?v=10"></script>
+<script src="js/admin.js?v=10"></script>
+<script src="js/net.js?v=10"></script>
+<script src="js/audio.js?v=10"></script>
+<script src="js/speech.js?v=10"></script>
+<script src="js/icons.js?v=10"></script>
+<script src="js/game.js?v=10"></script>
 </body>
 </html>

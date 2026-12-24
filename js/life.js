@@ -131,16 +131,16 @@ window.V6Life = (function(){
   /* ---------- 캐릭터 크리에이터 팔레트/액세서리 ---------- */
   const CREATOR = {
     armor: [
-      { id: 'steel', name: '강철', color: '#ffffff', dot: '#dfe6f0' },
-      { id: 'sun', name: '햇살', color: '#ffe2b0', dot: '#f6c552' },
-      { id: 'rose', name: '장미', color: '#ffc2bc', dot: '#e7635a' },
-      { id: 'sky', name: '하늘', color: '#c8e8ff', dot: '#57aee8' },
-      { id: 'leaf', name: '숲', color: '#cdf0bc', dot: '#5aa947' },
-      { id: 'violet', name: '보라', color: '#d8c2ff', dot: '#8a62e0' },
-      { id: 'midnight', name: '자정', color: '#9aa8c8', dot: '#2a3a5e' },
-      { id: 'crimson', name: '진홍', color: '#ff9a9a', dot: '#c0282e' },
-      { id: 'mint', name: '민트', color: '#b8f4e0', dot: '#39c9a0' },
-      { id: 'gold', name: '황금', color: '#ffe08a', dot: '#d9a520' }
+      { id: 'steel', name: '강철', color: '#dfe6f0', dot: '#dfe6f0' },
+      { id: 'sun', name: '햇살', color: '#e8b24a', dot: '#e8b24a' },
+      { id: 'rose', name: '장미', color: '#d85a6a', dot: '#d85a6a' },
+      { id: 'sky', name: '하늘', color: '#4a98e0', dot: '#4a98e0' },
+      { id: 'leaf', name: '숲', color: '#4a9a48', dot: '#4a9a48' },
+      { id: 'violet', name: '보라', color: '#8258d8', dot: '#8258d8' },
+      { id: 'midnight', name: '자정', color: '#303e5c', dot: '#303e5c' },
+      { id: 'crimson', name: '진홍', color: '#c23a44', dot: '#c23a44' },
+      { id: 'mint', name: '민트', color: '#38b898', dot: '#38b898' },
+      { id: 'gold', name: '황금', color: '#dca82a', dot: '#dca82a' }
     ],
     cape: [
       { id: 'none', name: '없음', color: '#000000', dot: 'transparent' },
@@ -172,7 +172,7 @@ window.V6Life = (function(){
       { id: 'green', name: '초록', color: '#3e8a4a', dot: '#3e8a4a' }
     ],
     head: [
-      { id: 'auto', name: '직업 기본' }, { id: 'knight_helm', name: '기사 투구' }, { id: 'adventurer_hat', name: '모험가 모자' }, { id: 'wizard_hat', name: '마법사 삿갓' },
+      { id: 'auto', name: '직업 기본' }, { id: 'none', name: '없음' }, { id: 'knight_helm', name: '기사 투구' }, { id: 'adventurer_hat', name: '모험가 모자' }, { id: 'wizard_hat', name: '마법사 삿갓' },
       { id: 'golden_crown', name: '황금 왕관' }, { id: 'cat_ears', name: '고양이 귀' }, { id: 'halo', name: '천사 링' }, { id: 'glasses', name: '동글이 안경' },
       { id: 'bandana', name: '해적 두건' }, { id: 'santa_hat', name: '산타 모자' }
     ],
