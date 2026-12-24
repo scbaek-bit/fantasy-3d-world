@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#8fd0f5">
-<title>몽글 용사단 — 잃어버린 등불과 황금 알 (v7.1)</title>
-<link rel="stylesheet" href="style.css?v=7">
+<meta name="theme-color" content="#101622">
+<title>몽글 용사단 — 잃어버린 등불과 황금 알 (v7.2)</title>
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <canvas id="scene" aria-label="햇살 내리는 중세 판타지 마을. 왼쪽 조이스틱으로 걷고 오른쪽 버튼으로 싸워요."></canvas>
@@ -17,52 +17,40 @@
 <div id="fadeVeil" aria-hidden="true"></div>
 <div id="irisVeil" aria-hidden="true"></div>
 
-<!-- v7 3D 오프닝 컷신 레이어 -->
+<!-- v7.2 3D 오프닝 컷신 레이어 -->
 <div id="openCut" class="open-cut" aria-hidden="true">
   <div class="cut-bar top" aria-hidden="true"></div>
   <div class="cut-bar bottom" aria-hidden="true"></div>
   <div id="cutTag" class="cut-tag"></div>
-  <button type="button" id="openSkip" class="cut-skip" aria-label="오프닝 건너뛰기">스킵 ⏭</button>
+  <button type="button" id="openSkip" class="cut-skip" aria-label="오프닝 건너뛰기">건너뛰기</button>
   <div id="cutSub" class="cut-sub" role="status" aria-live="polite"></div>
 </div>
 
-<!-- 타이틀 화면 -->
+<!-- 타이틀 화면 — 풀블리드 라이브 3D 추격전 + 로고 + 게임 시작 하나 -->
 <div id="titleScr">
-  <div class="title-aurora" aria-hidden="true"></div>
-  <div class="title-card">
-    <div class="title-crest">
-      <svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true">
-        <defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3cf"/><stop offset="0.5" stop-color="#f3deb0"/><stop offset="1" stop-color="#caa25b"/></linearGradient></defs>
-        <path d="M32 4l7.5 15.6 17.2 2.2-12.6 11.9 3.2 17-15.3-8.4L16.7 50.7l3.2-17L7.3 21.8l17.2-2.2z" fill="none" stroke="url(#tg)" stroke-width="2.2" stroke-linejoin="round"/>
-        <path d="M32 16l4 8.4 9.2 1.1-6.8 6.4 1.8 9.1L32 36.4 23.8 41l1.8-9.1-6.8-6.4 9.2-1.1z" fill="url(#tg)"/>
-      </svg>
-    </div>
-    <div class="title-eyebrow">◆ v7.1 · 잃어버린 등불과 황금 알 ◆</div>
+  <div class="title-shade" aria-hidden="true"></div>
+  <div class="title-logo">
+    <svg class="title-crest" viewBox="0 0 64 64" aria-hidden="true">
+      <defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6dc"/><stop offset="0.55" stop-color="#f3deb0"/><stop offset="1" stop-color="#caa25b"/></linearGradient></defs>
+      <path d="M32 4l7.5 15.6 17.2 2.2-12.6 11.9 3.2 17-15.3-8.4L16.7 50.7l3.2-17L7.3 21.8l17.2-2.2z" fill="none" stroke="url(#tg)" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M32 16l4 8.4 9.2 1.1-6.8 6.4 1.8 9.1L32 36.4 23.8 41l1.8-9.1-6.8-6.4 9.2-1.1z" fill="url(#tg)"/>
+    </svg>
+    <div class="title-kicker">잃어버린 등불과 황금 알</div>
     <h1 class="title-name">몽글 용사단</h1>
-    <div class="title-divider"><i></i><b>✦</b><i></i></div>
-    <p class="title-sub">드래곤이 등불을 이불 삼은 밤 — 황금 알 하나만 훔쳐<br>마을을 다시 밝히는 3D 오픈월드</p>
-    <div class="title-tags"><span>진짜 여성 캐릭터</span><span>알 훔치기 질주</span><span>직업 스킬 16종</span><span>2페이즈 보스</span></div>
-    <button type="button" id="btnCreatorTitle" class="title-creator">
-      <span class="tc-ic" aria-hidden="true">✨</span>
-      <span class="tc-main"><b>캐릭터 꾸미기</b><small>남/여 · 직업 · 무기 · 장식을 시작 전에 바로!</small></span>
-      <span class="tc-arrow" aria-hidden="true">›</span>
-    </button>
-    <button type="button" id="btnStart" class="title-start">
-      <span class="ts-main">모험 시작</span>
-      <span class="ts-sub">탭 한 번이면 오프닝 컷신 → 바로 마을로</span>
-    </button>
-    <div class="title-foot">Quaternius · KayKit · CC0 음원 — 무료 오픈소스 에셋 기반</div>
+    <div class="title-rule" aria-hidden="true"><i></i><b></b><i></i></div>
+  </div>
+  <div class="title-start-wrap">
+    <button type="button" id="btnStart" class="title-start"><span>게임 시작</span></button>
   </div>
 </div>
 
+<!-- 로딩 -->
 <div id="loading">
   <div class="load-card">
-    <div class="load-crest">
-      <svg viewBox="0 0 64 64" width="40" height="40" aria-hidden="true">
-        <path d="M32 5l7 15 16 2-12 11 3 16-14-8-14 8 3-16L9 22l16-2z" fill="none" stroke="#f3deb0" stroke-width="2.2" stroke-linejoin="round"/>
-        <path d="M32 17l3.4 7.4 8 .9-6 5.4 1.8 7.9L32 34.2 24.8 38.6l1.8-7.9-6-5.4 8-.9z" fill="#f3deb0"/>
-      </svg>
-    </div>
+    <svg class="load-crest" viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M32 5l7 15 16 2-12 11 3 16-14-8-14 8 3-16L9 22l16-2z" fill="none" stroke="#f3deb0" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M32 17l3.4 7.4 8 .9-6 5.4 1.8 7.9L32 34.2 24.8 38.6l1.8-7.9-6-5.4 8-.9z" fill="#f3deb0"/>
+    </svg>
     <div class="load-title">몽글 용사단</div>
     <div class="load-bar"><i id="loadFill"></i></div>
     <div class="load-sub" id="loadSub" role="status" aria-live="polite">마을을 짓는 중… 0%</div>
@@ -70,48 +58,89 @@
 </div>
 
 <div id="hud" class="hidden">
-  <!-- 좌상단: 미니맵(자바스크립트로 추가) + 퀘스트 목표 -->
-  <div id="missionBadge" class="mission-badge"><i class="q-diamond" aria-hidden="true"></i><span id="missionIcon">🎯</span><span id="missionText">첫 황금 알을 훔쳐 집 마당으로!</span></div>
-  <div id="storyTracker" class="story-tracker" aria-live="polite"></div>
-  <div id="seasonChip" class="season-chip" aria-live="polite"></div>
-  <div id="bossBar" class="boss-bar" aria-live="polite"><div class="bb-name">👑</div><div class="bb-track"><i class="bb-fill"></i></div><div class="bb-sub"></div><div class="bb-phase"><i></i><i></i></div><span class="bb-enrage">분노</span></div>
-  <div id="fishAlert" class="fish-alert" role="button" aria-label="낚아채기">!</div>
-  <div id="rainbowVeil" aria-hidden="true"></div>
-
-  <!-- 우상단: 미니멀 아이콘 로우 (배경 카드 없음) -->
-  <div class="top-tools">
-    <button type="button" id="btnFull" class="tool-btn full" aria-label="전체 화면" aria-pressed="false">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+  <!-- 좌상단: 74px 미니맵(전체 지도 열기) + 스토리·채팅 36px 원형 + 퀘스트 칩 -->
+  <div class="tl-zone">
+    <button type="button" id="mapBtn" class="minimap-btn" aria-label="전체 지도 열기">
+      <canvas id="minimap" width="200" height="200" aria-hidden="true"></canvas>
+      <span class="map-tag">전체 지도</span>
     </button>
-    <button type="button" id="btnOutfit" class="tool-btn" aria-label="옷장·영웅">
-      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 1.8 3.4-.2.6 3.3L21 9.5l-2.2 2.6.2 3.4-3.3.5L14 18.8 12 17l-2 1.8-1.7-2.8-3.3-.5.2-3.4L3 9.5l2.4-1.6.6-3.3 3.4.2z"/><circle cx="12" cy="10.5" r="2.2"/></svg>
-    </button>
-    <button type="button" id="btnShopTop" class="tool-btn" aria-label="상점">
-      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a1.5 1.5 0 01-1.5 1.3H7.7a1.5 1.5 0 01-1.5-1.3z"/><path d="M8.6 8V6.4a3.4 3.4 0 016.8 0V8"/><path d="M9.4 12.4h5.2"/></svg>
-    </button>
-    <button type="button" id="btnMultiTop" class="tool-btn" aria-label="멀티플레이">
-      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.6 19.2c.4-3 2.6-4.6 5.4-4.6s5 1.6 5.4 4.6"/><path d="M15.4 5.8a2.8 2.8 0 010 5.5M17.6 14.9c1.6.5 2.6 1.8 2.9 4.3"/></svg>
-    </button>
-    <button type="button" id="btnMenu" class="tool-btn" aria-label="메뉴">
-      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.2 8.8l-1.8 4.6-4.6 1.8 1.8-4.6z"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>
-    </button>
-    <button type="button" id="btnSound" class="tool-btn" aria-label="소리 끄기" aria-pressed="false">
-      <svg class="ic-on" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.6L12.5 19V5L7.6 9.5z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 010 7"/><path d="M18 6a8.5 8.5 0 010 12"/></svg>
-      <svg class="ic-off" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.6L12.5 19V5L7.6 9.5z" fill="currentColor" stroke="none"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
-    </button>
-    <div class="zoom-pill" role="group" aria-label="카메라 확대 축소">
-      <button type="button" id="btnZoomIn" aria-label="가까이"><span>+</span></button>
-      <button type="button" id="btnZoomOut" aria-label="멀리"><span>−</span></button>
+    <div class="tl-icons">
+      <button type="button" id="storyBtn" class="btn-circle glass" aria-label="스토리·임무" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a2 2 0 0 1 2 2v14l-7-3-7 3V6a2 2 0 0 1 2-2Z"/><path d="M9 9h6M9 12.5h4"/></svg>
+        <i class="dot-alert" id="storyDot"></i>
+      </button>
+      <button type="button" id="chatBtn" class="btn-circle glass" aria-label="온라인 채팅" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H7l-3 3V5Z"/></svg>
+        <i class="cnt-badge" id="chatUnread" hidden>0</i>
+      </button>
+      <button type="button" id="questChip" class="quest-chip glass" aria-label="현재 임무 · 길안내">
+        <b id="questTitle">1장</b><span id="questText">도둑 체포</span>
+      </button>
     </div>
   </div>
 
-  <!-- 큰 배너 (Shiny / 보스 / 포획 / 도둑) -->
-  <div id="banner" class="banner" aria-live="polite"><span id="bannerText"></span></div>
+  <!-- 스토리 상세 패널 (스토리 원형 클릭 시 펼침) -->
+  <div id="storyPanel" class="story-panel glass" aria-hidden="true"></div>
 
-  <!-- 연격 카운터 (Genshin/DMC 스타일) -->
+  <!-- 상단 중앙: 슬림 시즌 칩 OR 보스 바 -->
+  <div id="seasonChip" class="season-chip glass" aria-live="polite"></div>
+  <div id="bossBar" class="boss-bar" aria-live="polite">
+    <div class="bb-name"></div>
+    <div class="bb-track"><i class="bb-fill"></i></div>
+    <div class="bb-meta"><span class="bb-sub"></span><span class="bb-phase"><i></i><i></i></span></div>
+  </div>
+
+  <!-- 우상단: 정렬된 36px 원형 — 전체화면 · 가방 · 설정 -->
+  <div class="tr-zone">
+    <button type="button" id="btnFull" class="btn-circle glass" aria-label="전체 화면" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+    <button type="button" id="btnBag" class="btn-circle glass" aria-label="가방 · 장비">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8Zm3 0V6a3 3 0 0 1 6 0v2"/></svg>
+    </button>
+    <button type="button" id="btnMenu" class="btn-circle glass" aria-label="설정 · 메뉴">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.5M12 19v2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2.5 12H5M19 12h2.5M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+    </button>
+  </div>
+
+  <!-- 온라인 채팅 — 좌측 슬림 서랍 (채팅 원형 클릭 시 열림) -->
+  <div id="chatDock" data-open="0">
+    <div id="chatPanel" class="chat-drawer glass" aria-hidden="true">
+      <div class="chat-head">
+        <b id="chatRoom">온라인 채팅</b>
+        <span id="chatStatus" class="chat-status">혼자 모험 중</span>
+        <button type="button" id="chatClose" class="chat-x" aria-label="채팅 닫기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div id="chatLog" class="chat-log"></div>
+      <div class="chat-input-row">
+        <input id="chatInput" class="minput" maxlength="40" placeholder="한 줄 채팅…" autocomplete="off" enterkeyhint="send">
+        <button type="button" id="chatSend" class="chat-send">전송</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 전체 월드 지도 모달 (미니맵 클릭 → 빠른 이동) -->
+  <div id="worldMap" class="worldmap" aria-hidden="true">
+    <div class="wm-card glass">
+      <div class="wm-head">
+        <b>몽글이네 월드</b>
+        <span class="wm-sub">지역을 눌러 빠른 이동</span>
+        <button type="button" id="mapClose" class="chat-x" aria-label="지도 닫기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="wm-body">
+        <canvas id="wmCanvas" width="640" height="640" aria-label="월드 지도"></canvas>
+        <div id="wmList" class="wm-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 연격 카운터 -->
   <div id="comboBadge" class="combo-badge" aria-hidden="true">
     <div class="combo-num-row"><b id="comboNum">2</b><span class="hit">HIT</span></div>
-    <div class="combo-word">COMBO</div>
     <div class="combo-bar"><i id="comboBar"></i></div>
   </div>
 
@@ -120,146 +149,125 @@
   <div id="fxLayer" aria-hidden="true"></div>
   <div id="toastLayer" aria-hidden="true"></div>
 
+  <!-- 상단 중앙 슬림 알림 토스트 (2.8초) -->
+  <div id="banner" class="banner" aria-live="polite"><span id="bannerText"></span></div>
+
   <!-- 안내 토스트 -->
   <div id="hint" class="hint">
     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="3"/></svg>
     <span id="hintText">드래그 시점 · 두 손가락 확대 · 왼쪽 스틱 이동</span>
   </div>
 
-  <!-- 접기/펼치기 온라인 채팅 필 -->
-  <div id="chatDock" class="chat-dock" data-open="0">
-    <button type="button" id="chatPill" class="chat-pill" aria-label="채팅 펼치기" aria-expanded="false">
-      <span class="cp-ic">💬</span><span id="chatPreview" class="cp-text">온라인 채팅 · 혼자 모험 중</span><span id="chatUnread" class="chat-unread" hidden>0</span>
-    </button>
-    <div id="chatPanel" class="chat-panel frame-9" aria-hidden="true">
-      <div class="chat-head"><b id="chatRoom">💬 온라인 채팅</b><span id="chatStatus" class="chat-status">혼자 모험 중</span><button type="button" id="chatClose" class="mini-btn ghost" aria-label="채팅 접기">접기</button></div>
-      <div id="chatLog" class="chat-log"></div>
-      <div class="chat-emotes" role="group" aria-label="빠른 감정">
-        <button type="button" data-emote="👋">👋</button><button type="button" data-emote="😂">😂</button><button type="button" data-emote="😭">😭</button>
-        <button type="button" data-emote="😡">😡</button><button type="button" data-emote="❤️">❤️</button><button type="button" data-emote="💃">💃</button>
-      </div>
-      <div class="chat-input-row"><input id="chatInput" class="minput" maxlength="40" placeholder="한 줄 채팅…" autocomplete="off"><button type="button" id="chatSend" class="mbtn">보내기</button></div>
-    </div>
-  </div>
-
   <!-- 황금 알 운반 상태 칩 -->
-  <div id="eggChip" class="egg-chip" aria-live="polite" hidden><span class="egg-ic">🥚</span><span class="egg-txt">황금 알 운반 중! 집 마당 안전지대로!</span><i class="egg-bar"><em id="eggBarFill"></em></i></div>
+  <div id="eggChip" class="egg-chip glass" aria-live="polite" hidden>
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3c4 0 7 6 7 11a7 7 0 0 1-14 0c0-5 3-11 7-11Z"/></svg>
+    <span class="egg-txt">황금 알 운반 중 — 집 마당 안전지대로!</span>
+    <i class="egg-bar"><em id="eggBarFill"></em></i>
+  </div>
 
-  <!-- 하단 중앙: 슬림 HP/SP 바 + 재화 -->
-  <div id="hpCluster" class="hp-cluster">
-    <div class="hp-row">
-      <span class="lv-pill" id="curLv">Lv.1</span>
-      <span class="hp-name" id="heroName">철갑 기사</span>
-      <span class="hp-num" id="hpText">100</span>
+  <!-- 하단: HP 바 + 퀵슬롯 (물약 · 포획 구슬) -->
+  <div id="bottomRow">
+    <div id="hpCluster" class="hp-cluster">
+      <div class="hp-meta">
+        <span class="hp-id"><b id="curLv">Lv.1</b><span id="heroName">철갑 기사</span></span>
+        <span id="hpText">100</span>
+      </div>
+      <div class="hp-track"><i id="hpTrail"></i><i id="hpFill"></i></div>
+      <div class="sp-track"><i id="spFill"></i></div>
+      <div class="coin-row">
+        <span class="cur c-coin"><i></i><b id="curCoin">0</b></span>
+        <span class="cur c-berry"><i></i><b id="curBerry">0</b></span>
+        <span class="cur c-orb"><i></i><b id="curOrb">0</b></span>
+        <span class="cur c-stone"><i></i><b id="curStone">0</b></span>
+      </div>
     </div>
-    <div class="hpbar"><i class="hp-trail" id="hpTrail"></i><i class="hp-fill" id="hpFill"></i><i class="hp-glow"></i></div>
-    <div class="spbar"><i id="spFill"></i></div>
-    <div class="coin-row">
-      <span class="cur c-coin"><i></i><b id="curCoin">0</b></span>
-      <span class="cur c-berry"><i></i><b id="curBerry">0</b></span>
-      <span class="cur c-orb"><i></i><b id="curOrb">0</b></span>
-      <span class="cur c-stone"><i></i><b id="curStone">0</b></span>
+    <div class="quick-slots" role="group" aria-label="퀵슬롯">
+      <button type="button" id="qPotion" class="qslot glass" aria-label="회복 물약 사용">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6m-5 0v5l-4 7.5A3.5 3.5 0 0 0 9.1 20h5.8a3.5 3.5 0 0 0 3.1-4.5L14 8V3"/></svg>
+        <span class="cnt" id="qPotionN">0</span>
+      </button>
+      <button type="button" id="qOrb" class="qslot glass" aria-label="포획 구슬 던지기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>
+        <span class="cnt" id="qOrbN">0</span>
+      </button>
     </div>
   </div>
 
-  <!-- 가상 조이스틱 (작은 터치 영역 + 고정 베이스) -->
+  <!-- 가상 조이스틱 -->
   <div id="joyZone" aria-hidden="true"></div>
   <div id="joyBase" class="joy-base" aria-hidden="true"><i id="joyKnob"></i></div>
 
-  <!-- 직업 스킬 바 (Lv.1/3/6/10 해금 · 쿨다운 스윕 링) -->
-  <div id="skillBar" class="skill-bar" role="group" aria-label="직업 스킬">
-    <button type="button" class="skill-btn" id="skill0" data-skill="0" aria-label="스킬 1"><span class="sk-ic"></span><i class="sk-ring"></i><b class="sk-cd"></b><small class="sk-key">1</small><em class="sk-lock"></em></button>
-    <button type="button" class="skill-btn" id="skill1" data-skill="1" aria-label="스킬 2"><span class="sk-ic"></span><i class="sk-ring"></i><b class="sk-cd"></b><small class="sk-key">2</small><em class="sk-lock"></em></button>
-    <button type="button" class="skill-btn" id="skill2" data-skill="2" aria-label="스킬 3"><span class="sk-ic"></span><i class="sk-ring"></i><b class="sk-cd"></b><small class="sk-key">3</small><em class="sk-lock"></em></button>
-    <button type="button" class="skill-btn" id="skill3" data-skill="3" aria-label="스킬 4"><span class="sk-ic"></span><i class="sk-ring"></i><b class="sk-cd"></b><small class="sk-key">4</small><em class="sk-lock"></em></button>
+  <!-- 원신풍 액션 클러스터 -->
+  <div id="actions">
+    <button type="button" id="skill3" class="act sk skill3" data-skill="3" aria-label="스킬 4"><span class="sk-ic"></span><i class="sk-ring"></i><b class="sk-cd"></b><em class="sk-lock"></em></button>
+    <button type="button" id="skill2" class="act sk skill2" data-skill="2" aria-label="스킬 3"><span class="sk-ic"></span><i class="sk-ring"></i><b class="sk-cd"></b><em class="sk-lock"></em></button>
+    <button type="button" id="skill1" class="act sk skill1" data-skill="1" aria-label="스킬 2"><span class="sk-ic"></span><i class="sk-ring"></i><b class="sk-cd"></b><em class="sk-lock"></em></button>
+    <button type="button" id="btnUlt" class="ult-btn" aria-label="용사단 총공격"><i class="ult-fill"></i><span class="ult-label">0%</span></button>
+    <button type="button" id="skill0" class="act sk skill0" data-skill="0" aria-label="스킬 1"><span class="sk-ic"></span><i class="sk-ring"></i><b class="sk-cd"></b><em class="sk-lock"></em></button>
+    <button type="button" id="btnRoll" class="act dash glass" aria-label="구르기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h12m0 0-4-4m4 4-4 4"/></svg>
+    </button>
+    <button type="button" id="btnJump" class="act jump glass" aria-label="점프">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m0 0-5 5m5-5 5 5"/></svg>
+    </button>
+    <button type="button" id="btnAttack" class="act main" aria-label="공격">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5 3.5 19.2 7.8 9.7 17.3l-3-3 9.5-9.5 4.3-1.3Z" fill="rgba(255,244,214,.92)"/><path d="M4.2 14.3 9.7 19.8" stroke="#f0cd80" stroke-width="2" stroke-linecap="round"/><path d="m7 17-3.5 3.5" stroke="#d8ad5e" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
   </div>
 
-  <!-- 필살기 버튼 (게이지 100%에 등장) -->
-  <button type="button" id="btnUlt" class="ult-btn" aria-label="용사단 총공격"><i class="ult-fill"></i><span class="ult-ico">⚔️</span><span class="ult-label">0%</span></button>
-
-  <!-- 사진 모드 종료 -->
-  <button type="button" id="photoExit" class="photo-exit">📸 사진 모드 종료</button>
-
-  <!-- 상황별 스마트 스킬 버튼 (쿨다운 스윕 링) -->
-  <button type="button" id="btnContext" class="context-btn" aria-label="상황 동작">
-    <svg class="ctx-ico" viewBox="0 0 32 32" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <circle cx="16" cy="16" r="9.5"/><path d="M16 6.5v5M16 20.5v5M6.5 16h5M20.5 16h5"/><circle cx="16" cy="16" r="3.4" fill="currentColor" stroke="none"/>
-    </svg>
-    <span id="ctxLabel">포획!</span>
-    <i class="cd-ring" id="ctxRing" aria-hidden="true"></i>
+  <!-- 상황 동작 (포획 · 대화 · 수확) -->
+  <button type="button" id="btnContext" class="context-btn glass" aria-label="상황 동작">
+    <span id="ctxLabel">포획</span>
   </button>
 
-  <!-- 액션 아크 (공격 중심 + 점프/구르기/도발) -->
-  <div id="actions">
-    <button type="button" id="btnTaunt" class="act-btn small taunt" aria-label="도발">
-      <svg viewBox="0 0 32 32" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5.5c-1.6 2.4-2.4 4.2-2.4 5.4a2.4 2.4 0 004.8 0c0-1.2-.8-3-2.4-5.4z"/><path d="M8.5 22.5c1.6-2.6 4.2-4 7.5-4s5.9 1.4 7.5 4"/><path d="M11 26.5h10"/></svg>
-      <span>도발</span>
-    </button>
-    <button type="button" id="btnRoll" class="act-btn small roll" aria-label="구르기">
-      <svg viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21c4-6 9-9 16-9"/><path d="M18 7.5l5.5 4.5-5.5 4.5"/><path d="M8 26c3.5-1 6.5-1.4 9-1.2"/></svg>
-      <span>구르기</span>
-    </button>
-    <button type="button" id="btnAttack" class="act-btn big" aria-label="공격">
-      <svg viewBox="0 0 44 44" width="38" height="38" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M35.5 7.5l2 2-20 23-5.5 1.5 1.5-5.5z" fill="currentColor" fill-opacity=".28"/><path d="M11.5 28.5l-3.6 5.8 5.4-1.4"/><path d="M9.4 34.2l3.8 2.8"/><path d="M25.4 16.4l4.4 4.4"/><path d="M36.6 5.6l1.6-.4-.4 1.6"/></svg>
-      <span>공격</span>
-    </button>
-    <button type="button" id="btnJump" class="act-btn small jump" aria-label="점프">
-      <svg viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 25V8"/><path d="M9.5 14.5L16 8l6.5 6.5"/><path d="M8 27.5c5-1 11-1 16 0"/></svg>
-      <span>점프</span>
-    </button>
-  </div>
+  <!-- 도발 (구형 호환용 — 숨김) -->
+  <button type="button" id="btnTaunt" class="legacy-hidden" aria-hidden="true" tabindex="-1"></button>
 
-  <!-- 영웅/옷장 드로어 -->
+  <!-- 사진 모드 종료 -->
+  <button type="button" id="photoExit" class="photo-exit">사진 모드 종료</button>
+
+  <!-- 영웅/옷장 드로어 (구형 호환용 — 메뉴로 통합) -->
   <div id="drawer" class="drawer frame-9" aria-hidden="true">
-    <div class="drawer-head">
-      <b id="drawerTitle">옷장 · 영웅과 무기</b>
-      <button type="button" id="btnDrawerClose" class="mini-btn ghost" aria-label="닫기">닫기</button>
-    </div>
-    <div id="heroCards" class="hero-cards" role="group" aria-label="영웅"></div>
-    <div class="opt-row">
-      <span class="opt-label">무기</span>
-      <div id="weaponChips" class="chips" role="group" aria-label="무기"></div>
-    </div>
-    <div class="opt-row">
-      <span class="opt-label">장식 색</span>
-      <div id="tints" class="chips" role="group" aria-label="의상 색"></div>
-    </div>
-    <div class="opt-row">
-      <span class="opt-label">미리보기</span>
-      <div id="previewChips" class="chips" role="group" aria-label="동작 미리보기"></div>
-    </div>
+    <div class="drawer-head"><b id="drawerTitle">옷장</b><button type="button" id="btnDrawerClose" class="mini-btn ghost" aria-label="닫기">닫기</button></div>
+    <div id="heroCards" class="hero-cards"></div>
+    <div class="opt-row"><span class="opt-label">무기</span><div id="weaponChips" class="chips"></div></div>
+    <div class="opt-row"><span class="opt-label">색</span><div id="tints" class="chips"></div></div>
+    <div class="opt-row"><span class="opt-label">미리보기</span><div id="previewChips" class="chips"></div></div>
   </div>
 
-  <!-- 메뉴 서랍 (도감·펫/일꾼·장비·미니게임·멀티·설정) -->
-  <div id="menuDrawer" class="menu-drawer frame-9" aria-hidden="true">
+  <!-- 메뉴 서랍 -->
+  <div id="menuDrawer" class="menu-drawer glass" aria-hidden="true">
     <div class="drawer-head">
       <b>모험 메뉴</b>
-      <button type="button" id="btnMenuClose" class="mini-btn ghost" aria-label="메뉴 닫기">닫기</button>
+      <button type="button" id="btnMenuClose" class="chat-x" aria-label="메뉴 닫기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
     </div>
-    <div class="menu-divider" aria-hidden="true"><i></i><b>✦</b><i></i></div>
     <div class="menu-tabs" role="tablist">
-      <button type="button" class="mtab on" data-tab="codex">도감</button>
-      <button type="button" class="mtab" data-tab="pets">펫·일꾼</button>
-      <button type="button" class="mtab" data-tab="gear">장비</button>
+      <button type="button" class="mtab on" data-tab="gear">가방</button>
+      <button type="button" class="mtab" data-tab="pets">펫·파티</button>
+      <button type="button" class="mtab" data-tab="codex">도감</button>
       <button type="button" class="mtab" data-tab="life">생활</button>
       <button type="button" class="mtab" data-tab="games">미니게임</button>
-      <button type="button" class="mtab" data-tab="guide">안내</button>
+      <button type="button" class="mtab" data-tab="shop">상점</button>
       <button type="button" class="mtab" data-tab="mp">멀티</button>
+      <button type="button" class="mtab" data-tab="guide">안내</button>
       <button type="button" class="mtab" data-tab="opt">설정</button>
     </div>
     <div id="menuBody" class="menu-body"></div>
   </div>
 
   <!-- NPC 대화창 -->
-  <div id="dialog" class="dialog frame-9" aria-hidden="true">
-    <div class="dialog-topline" aria-hidden="true"><i></i><b>✦</b><i></i></div>
-    <div class="dlg-head"><span id="dlgPortrait">🧙</span><b id="dlgName">마을 주민</b></div>
+  <div id="dialog" class="dialog glass" aria-hidden="true">
+    <div class="dlg-head"><span id="dlgPortrait"></span><b id="dlgName">마을 주민</b></div>
     <div id="dlgText" class="dlg-text"></div>
     <div id="dlgOpts" class="dlg-opts"></div>
   </div>
 
   <!-- 미니게임/디펜스 상단 상태 -->
   <div id="eventHud" class="event-hud" aria-hidden="true"><span id="eventTitle">나무통 부수기</span><b id="eventTimer">30.0</b><span id="eventScore">0</span></div>
+  <div id="fishAlert" class="fish-alert" role="button" aria-label="낚아채기">!</div>
+  <div id="rainbowVeil" aria-hidden="true"></div>
 </div>
 
 <script src="lib/three.min.js"></script>
@@ -270,14 +278,14 @@
 <script src="assets/pack-1.js"></script>
 <script src="assets/pack-2.js"></script>
 <script src="assets/pack-3.js"></script>
-<script src="js/seasons.js?v=7"></script>
-<script src="js/story.js?v=7"></script>
-<script src="js/life.js?v=7"></script>
-<script src="js/admin.js?v=7"></script>
-<script src="js/net.js?v=7"></script>
-<script src="js/audio.js?v=7"></script>
-<script src="js/speech.js?v=7"></script>
-<script src="js/icons.js?v=7"></script>
-<script src="js/game.js?v=7"></script>
+<script src="js/seasons.js?v=8"></script>
+<script src="js/story.js?v=8"></script>
+<script src="js/life.js?v=8"></script>
+<script src="js/admin.js?v=8"></script>
+<script src="js/net.js?v=8"></script>
+<script src="js/audio.js?v=8"></script>
+<script src="js/speech.js?v=8"></script>
+<script src="js/icons.js?v=8"></script>
+<script src="js/game.js?v=8"></script>
 </body>
 </html>
