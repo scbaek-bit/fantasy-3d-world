@@ -1704,39 +1704,48 @@ canvas.addEventListener('pointercancel', (e) => { pointers.delete(e.pointerId); 
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('wheel', (e) => { e.preventDefault(); cam.dist = clamp(cam.dist * (1 + Math.sign(e.deltaY) * 0.09), 5.2, 16.5); }, { passive: false });
 
-/* 조이스틱 */
+/* 조이스틱 (안드로이드 주소창/dvh 오차 방지 — joyBase/joyZone 모두 반응 + window 추적) */
 const joyZone = $('#joyZone'), joyBase = $('#joyBase'), joyKnob = $('#joyKnob');
-let joyRest = { x: 84, y: 0 };
 function positionJoyRest(){
-  const sb = 0; joyRest.x = 86; joyRest.y = window.innerHeight - 118;
-  if (!joy.active) { joyBase.style.left = joyRest.x + 'px'; joyBase.style.top = joyRest.y + 'px'; }
+  if (!joy.active) {
+    joyBase.style.left = '';
+    joyBase.style.top = '';
+    joyBase.style.bottom = '';
+    joyBase.style.transform = '';
+  }
 }
 positionJoyRest();
-joyZone.addEventListener('pointerdown', (e) => {
-  e.preventDefault(); Sfx.unlock();
+function startJoy(e){
+  if (joy.active) return;
+  e.preventDefault(); e.stopPropagation(); Sfx.unlock();
   joy.active = true; joy.id = e.pointerId;
   joy.cx = e.clientX; joy.cy = e.clientY;
-  joyBase.style.left = joy.cx + 'px'; joyBase.style.top = joy.cy + 'px';
+  joyBase.style.left = joy.cx + 'px';
+  joyBase.style.top = joy.cy + 'px';
+  joyBase.style.bottom = 'auto';
+  joyBase.style.transform = 'translate(-50%,-50%)';
   joyBase.classList.add('active');
-  try { joyZone.setPointerCapture && joyZone.setPointerCapture(e.pointerId); } catch (err) {}
   joy.x = 0; joy.y = 0; joyKnob.style.transform = 'translate(0px,0px)';
   hideHint();
-});
-joyZone.addEventListener('pointermove', (e) => {
+}
+function moveJoy(e){
   if (!joy.active || e.pointerId !== joy.id) return;
   let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy;
   const d = Math.hypot(dx, dy);
   if (d > joy.maxR) { dx = dx / d * joy.maxR; dy = dy / d * joy.maxR; }
   joy.x = dx / joy.maxR; joy.y = dy / joy.maxR;
   joyKnob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-});
+}
 function endJoy(e){
   if (!joy.active || e.pointerId !== joy.id) return;
   joy.active = false; joy.x = 0; joy.y = 0; joyKnob.style.transform = 'translate(0px,0px)';
   joyBase.classList.remove('active'); positionJoyRest();
 }
-joyZone.addEventListener('pointerup', endJoy);
-joyZone.addEventListener('pointercancel', endJoy);
+joyZone.addEventListener('pointerdown', startJoy);
+joyBase.addEventListener('pointerdown', startJoy);
+window.addEventListener('pointermove', moveJoy);
+window.addEventListener('pointerup', endJoy);
+window.addEventListener('pointercancel', endJoy);
 
 /* 키보드 */
 window.addEventListener('keydown', (e) => {
