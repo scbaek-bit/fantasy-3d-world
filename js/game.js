@@ -1,4 +1,4 @@
-/* 🍳 보물 쿡! (Treasure Cook) v7.6 — KayKit Adventures/Skeletons/Medieval Hexagon/Dungeon/Restaurant/Furniture/Halloween Bits + Kenney Cube Pets (전부 무료 CC0) + Three.js */
+/* 🍳 보물 쿡! (Treasure Cook) v7.7 — KayKit Adventures/Skeletons/Medieval Hexagon/Dungeon/Restaurant/Furniture/Halloween Bits + Kenney Cube Pets (전부 무료 CC0) + Three.js */
 (function(){
 'use strict';
 const TAU = Math.PI * 2;
@@ -1336,6 +1336,8 @@ const WEAPONS = [
   { id: 'legend_sword', name: '달빛 등불 검', dmg: 40, speed: 1.05, price: 0, model: 'sword_2handed', tier: 4 }
 ];
 const WEAPON_BY_ID = {}; WEAPONS.forEach(w => WEAPON_BY_ID[w.id] = w);
+const WEAPON_NONE = { id: 'none', name: '맨손', dmg: 0, speed: 1.0, price: 0, model: 'none', tier: -1 }; // v7.7: '없음' — 빈손(무기 모델 없음, 추가 피해 0)
+WEAPON_BY_ID.none = WEAPON_NONE;
 const GLOW_COLORS = [0xffffff, 0xffe08a, 0xffb347, 0xff7a3c, 0xff4a6a, 0x6fe6ff];
 const HERO_ICON = {
   sword: '<path d="M28 10l4-1-1 4-15 15-4 1 1-4z" fill="#ffe7a3" stroke="#fff6dc" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 24l6 6M8 30l4 2" stroke="#ffe7a3" stroke-width="2.6" stroke-linecap="round"/>',
@@ -1360,6 +1362,21 @@ let heroRoot = null, heroModel = null, heroMixer = null, heroActions = {}, curre
 let heroMats = [], currentTint = '#ffffff';
 let swordHolder = null, swordMesh = null, swordGlow = null, heroBlob = null, heroWeaponKey = 'sword_1handed';
 let SWORD_ROT = { x: -0.18, y: 0, z: Math.PI / 2 }, SWORD_POS = { x: 0, y: 0, z: 0 }; // v7.6 KayKit handslot.r: 블레이드를 위로 세움(살짝 기울임)
+/* v7.7: KayKit Adventures 5종에 '모델 자체 내장'된 손 장비(도끼·검·지팡이·단검·석궁·방패·책·머그·투척물) — 전부 숨긴다.
+   handslot.r / handslot.l 자식 메시는 이름과 무관하게 모두 숨기고, 5종 전체 이름 목록도 함께 처리(방어적). */
+const BUILTIN_HERO_GEAR_RE = /^(1H_Axe_Offhand|Barbarian_Round_Shield|1H_Axe|2H_Axe|Mug|1H_Sword_Offhand|Badge_Shield|Rectangle_Shield|Round_Shield|Spike_Shield|1H_Sword|2H_Sword|Spellbook|Spellbook_open|1H_Wand|2H_Staff|Knife_Offhand|1H_Crossbow|2H_Crossbow|Knife|Throwable)$/;
+let builtinHiddenNames = [];
+function hideBuiltinHeroGear(m){
+  builtinHiddenNames = [];
+  if (!m) return 0;
+  const mark = (o) => { if (o && o.visible !== false) { o.visible = false; if (builtinHiddenNames.indexOf(o.name || '') < 0) builtinHiddenNames.push(o.name || ''); } };
+  // 1) 손 슬롯(handslotr / handslotl) 아래의 원본 자식 전부 — 이 함수는 우리 장착 부품(addLookPart)을 붙이기 전에만 호출한다
+  ['handslotr', 'handslot.r', 'handslotl', 'handslot.l'].forEach(n => { const slot = m.getObjectByName(n); if (slot) slot.children.slice().forEach(ch => { if (ch) mark(ch); }); });
+  // 2) 이름 기반 — 손 슬롯 밖에 붙어 있는 경우까지 방어
+  m.traverse(o => { if (o !== m && BUILTIN_HERO_GEAR_RE.test(o.name || '')) mark(o); });
+  m.userData = m.userData || {}; m.userData.builtinGearHidden = builtinHiddenNames.length;
+  return builtinHiddenNames.length;
+}
 
 function buildHeroClips(){
   const src = LIB.heroes.knight || LIB.heroes[Object.keys(LIB.heroes)[0]];
@@ -1470,7 +1487,7 @@ function boneOf(name){
   for (const n of cands) { const b = heroModel.getObjectByName(n); if (b) return b; }
   return null;
 }
-function addLookPart(parent, obj){ if (!parent) return obj; parent.add(obj); lookParts.push({ parent, obj }); return obj; }
+function addLookPart(parent, obj){ if (!parent) return obj; obj.traverse && obj.traverse(o => { o.userData = o.userData || {}; o.userData.lookPart = true; }); parent.add(obj); lookParts.push({ parent, obj }); return obj; }
 function removeLookParts(){
   lookParts.forEach(p => { try { p.parent.remove(p.obj); } catch (e) {} try { p.obj.traverse(o => { if (o.geometry && o.geometry.dispose) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); }); } catch (e) {} });
   lookParts = []; weaponFx = [];
@@ -1521,6 +1538,7 @@ function attachWeapon(m){
   const lv = (GAME.upgrades && GAME.upgrades.weapon) || 0;
   const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: 0xffe08a, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending }));
   gl.position.set(0, 0.75, 0); gl.scale.setScalar(1.1); holder.add(gl);
+  holder.userData = holder.userData || {}; holder.userData.lookTag = 'weapon';
   addLookPart(hand, holder);
   swordHolder = holder; swordMesh = sword; swordGlow = gl;
   // +7~9 불꽃/번개 입자
@@ -1675,6 +1693,7 @@ function applyHeroLook(){
   if (equipOn('shield') && GAME.gear.shield && GAME.gear.shield !== 'none') {
     const lh = boneOf('handslot.l') || boneOf('hand.l');
     const sh = buildShieldMesh(GAME.gear.shield);
+    if (sh) { sh.userData = sh.userData || {}; sh.userData.lookTag = 'shield'; }
     if (lh && sh) addLookPart(lh, sh);
   }
   // v7.6: KayKit Adventures — 합성 모자·망토·날개 부품 비활성(모델 자체 장비가 통일감 있음)
@@ -1726,8 +1745,8 @@ function setHero(key){
       }
     }
   });
-  // v7.6: KayKit Adventures — 모델에 내장된 기본 무기·방패 노드는 숨기고(우리 무기·방패를 hand slot에 장착)
-  m.traverse(o => { if (/^(1H_Sword|2H_Sword|1H_Sword_Offhand|Badge_Shield|Rectangle_Shield|Round_Shield|Spike_Shield)$/.test(o.name || '')) o.visible = false; });
+  // v7.7: KayKit Adventures 5종 내장 손 장비 전부 숨김 — 무기 '없음'이면 빈손, 고르면 우리 무기 1개만
+  hideBuiltinHeroGear(m);
   heroModel = m; heroRoot.add(m);
   heroMixer = new THREE.AnimationMixer(m);
   heroActions = {};
@@ -1932,17 +1951,17 @@ function respawnPlayer(){
 }
 
 /* ---------------------------------------------------------------- 게임 진행 상태 · 저장 */
-const SAVE_KEY = 'treasure-cook-v12-save';
-const OLD_SAVE_KEY = 'mongeul-v10-save';
+const SAVE_KEY = 'treasure-cook-v13-save';
+const OLD_SAVE_KEY = 'treasure-cook-v12-save';
 const OLD_SAVE_KEY2 = 'mongeul-v8-save';
 const CUTSCENE_VER = 12;
 const GAME = {
-  saveVersion: 12, started: false, creatorDone: false, haptics: true, dishes: 0,
+  saveVersion: 13, started: false, creatorDone: false, haptics: true, dishes: 0,
   coins: 120, berries: 3, orbs: 5, stones: 2, level: 1, exp: 0, expNext: 40,
   name: '',
   creator: { style: 'A', armor: 'ragged', capeColor: 'none', skin: 'fair', hair: 'brown', head: 'auto', extra: 'none', scale: 'm', aura: 'none' },
   captured: [], petId: null, party: [], workers: [], petBond: {},
-  gear: { hero: 'knight', weapon: 'wood_stick', tint: 'ragged', armor: 'ragged', shield: 'wooden_lid', hat: 'auto', head: 'auto', cape: 'none', capeColor: 'none', extra: 'none', skin: 'fair', hair: 'brown', scale: 'm', aura: 'none', style: 'A' },
+  gear: { hero: 'knight', weapon: 'none', tint: 'ragged', armor: 'ragged', shield: 'none', hat: 'auto', head: 'auto', cape: 'none', capeColor: 'none', extra: 'none', skin: 'fair', hair: 'brown', scale: 'm', aura: 'none', style: 'A' },
   equipped: { weapon: true, shield: true, hat: true, cape: false },
   upgrades: { weapon: 0 },
   scrolls: { normal: 1, bless: 0, curse: 0, protect: 0 },
@@ -1953,7 +1972,7 @@ const GAME = {
   farm: [0, 1, 2, 3, 4, 5].map(() => ({ crop: null, grow: 0, watered: false, notified: false })),
   house: { tier: 0 }, decorOwned: {}, decorPlaced: {},
   buffs: { dmgT: 0, charmT: 0, spdT: 0, goldT: 0, critT: 0, blessT: 0, rainbowT: 0, wishDay: '' },
-  owned: { wood_stick: true, knight: true, wooden_lid: true },
+  owned: { wood_stick: true, knight: true, wooden_lid: true, none: true },
   quests: { active: null, prog: 0, done: [] },
   missionIdx: 0, missionProg: 0,
   bestBarrel: 0, bestLantern: 0, shinyCaught: 0, nextId: 1, defenseCleared: 0,
@@ -1969,7 +1988,7 @@ const GAME = {
 };
 function saveGame(){
   try {
-    GAME.saveVersion = 12;
+    GAME.saveVersion = 13;
     const payload = {}; Object.keys(GAME).forEach(k => { if (k !== 'started') payload[k] = GAME[k]; });
     localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
   } catch (e) {}
@@ -2028,7 +2047,7 @@ function loadGame(){
   } catch (e) {}
 }
 function resetSave(){
-  try { [SAVE_KEY, 'mongeul-v10-save', 'mongeul-v8-save', 'mongeul-v7-save', 'mongeul-v6-save', 'mongeul-v5-save'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  try { [SAVE_KEY, 'treasure-cook-v12-save', 'mongeul-v10-save', 'mongeul-v8-save', 'mongeul-v7-save', 'mongeul-v6-save', 'mongeul-v5-save'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
   try { location.reload(); } catch (e) {}
 }
 /* ---------------------------------------------------------------- v7.5 옵션 · QoL 설정 */
@@ -2059,11 +2078,11 @@ function settingsSnapshot(){
   const s = GAME.settings || {};
   return { bgm: s.bgm, sfx: s.sfx, voice: s.voice, muted: !!s.muted, haptics: GAME.haptics !== false, joyMode: s.joyMode, btnAlpha: s.btnAlpha, camSens: s.camSens, showDamage: s.showDamage !== false, autoLoot: !!s.autoLoot, guideArrow: s.guideArrow !== false, questTrack: s.questTrack !== false, btnAlphaAttr: document.body.dataset.btnAlpha || '', questHidden: document.body.classList.contains('no-quest-track'), audio: Sfx.status(), speech: window.Animalese && window.Animalese.status ? window.Animalese.status() : null };
 }
-function backupString(){ return JSON.stringify({ app: 'treasure-cook', version: 12, savedAt: new Date().toISOString(), data: savePayload() }, null, 2); }
+function backupString(){ return JSON.stringify({ app: 'treasure-cook', version: 13, savedAt: new Date().toISOString(), data: savePayload() }, null, 2); }
 function downloadBackup(){
   try {
     const blob = new Blob([backupString()], { type: 'application/json' }); const a = document.createElement('a'); const d = new Date(); const pad = n => ('0' + n).slice(-2);
-    a.href = URL.createObjectURL(blob); a.download = 'treasure-cook-v7.6-save-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '.json';
+    a.href = URL.createObjectURL(blob); a.download = 'treasure-cook-v7.7-save-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '.json';
     document.body.appendChild(a); a.click(); setTimeout(() => { try { URL.revokeObjectURL(a.href); a.remove(); } catch (e) {} }, 600);
     toast('💾 세이브 백업 파일을 내려받았어요'); Sfx.gem(); return true;
   } catch (e) { toast('백업 파일을 만들지 못했어요'); return false; }
@@ -4151,7 +4170,8 @@ function renderMenu(){
     const lv = GAME.upgrades.weapon || 0;
     let h = '<div class="msec-title">👗 의상 (영웅 복장)</div><div class="mgrid">';
     Object.keys(HEROES).forEach(k => { const d = HEROES[k]; h += '<button type="button" class="mcard' + (GAME.gear.hero === k ? ' on' : '') + '" data-hero="' + k + '"><b>' + d.short + '</b><small>' + d.role + '</small></button>'; });
-    h += '</div><div class="msec-title" style="margin-top:10px">⚔️ 무기 (' + (WEAPON_BY_ID[GAME.gear.weapon] ? WEAPON_BY_ID[GAME.gear.weapon].name : '') + ' · 강화 Lv.' + lv + ')</div><div class="mgrid">';
+    h += '</div><div class="msec-title" style="margin-top:10px">⚔️ 무기 (' + (WEAPON_BY_ID[GAME.gear.weapon] ? WEAPON_BY_ID[GAME.gear.weapon].name : '맨손') + ' · 강화 Lv.' + lv + ')</div><div class="mgrid">';
+    h += '<button type="button" class="mcard' + (GAME.gear.weapon === 'none' ? ' on' : '') + '" data-weapon="none"><b>없음</b><small>맨손 · 빈손</small></button>';
     WEAPONS.forEach(w => { const owned = GAME.owned[w.id]; h += '<button type="button" class="mcard' + (GAME.gear.weapon === w.id ? ' on' : '') + (owned ? '' : ' locked') + '" data-weapon="' + w.id + '"><b>' + w.name + '</b><small>' + (owned ? '공격+' + w.dmg : '상점 구매 필요') + '</small></button>'; });
     h += '</div><div class="mrow"><button type="button" class="mbtn" id="gearUpgrade">🔨 무기 강화 (강화석 ' + (1 + lv) + '💎 · ' + (40 + lv * 30) + '🪙)</button></div>';
     h += '<div class="msec-title" style="margin-top:10px">🎒 가방 (소모품)</div><div class="mrow">';
@@ -4209,7 +4229,7 @@ function renderMenu(){
     h += '<div class="msec-title">저장 · 백업</div><div class="opt-row"><div class="opt-lbl"><b>세이브 백업</b><small>JSON 복사 · 내려받기 · 불러오기</small></div></div>';
     h += '<div class="opt-btnrow"><button type="button" class="mbtn ghost" id="optBackupCopy">JSON 복사</button><button type="button" class="mbtn ghost" id="optBackupDl">다운로드</button><button type="button" class="mbtn ghost" id="optBackupImport">불러오기</button><input type="file" id="optBackupFile" accept=".json,application/json" hidden></div>';
     h += '<div class="mrow"><button type="button" class="mbtn danger" id="optReset">처음부터 다시 시작</button><button type="button" class="mbtn ghost" id="optCut">오프닝 다시 보기</button></div>';
-    h += '<div class="mnote">모험 기록은 이 기기(localStorage)에 자동 저장됩니다. 「처음부터 다시 시작」은 저장을 지우고 타이틀 → 캐릭터 꾸미기 → 오프닝 시네마틱부터 다시 시작해요. · <button type="button" id="verText" class="ver-text">v7.6.0</button></div>';
+    h += '<div class="mnote">모험 기록은 이 기기(localStorage)에 자동 저장됩니다. 「처음부터 다시 시작」은 저장을 지우고 타이틀 → 캐릭터 꾸미기 → 오프닝 시네마틱부터 다시 시작해요. · <button type="button" id="verText" class="ver-text">v7.7.0</button></div>';
     body.innerHTML = h;
     const oc = $('#optCreator'); if (oc) oc.addEventListener('click', () => { closeMenu(); openCreator(false); });
     const vt = $('#verText'); if (vt) vt.addEventListener('click', () => { GAME._verTaps = (GAME._verTaps || 0) + 1; Sfx.click(); if (GAME._verTaps >= 5) { GAME._verTaps = 0; if (window.V6Admin && window.V6Admin.promptPin) window.V6Admin.promptPin(); } else toast('👀 ' + (5 - GAME._verTaps) + '번 더…'); });
@@ -4912,7 +4932,7 @@ function buildDrawerUI(){
     cards.appendChild(b);
   });
   const wc = $('#weaponChips');
-  WEAPONS.forEach(w => {
+  [{ id: 'none', name: '없음', dmg: 0 }].concat(WEAPONS).forEach(w => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.dataset.weapon = w.id; b.textContent = w.name;
     b.title = '공격 +' + w.dmg; b.addEventListener('click', () => { Sfx.click(); if (!GAME.owned[w.id]) { toast('상점에서 먼저 구매하세요!'); return; } setWeapon(w.id); renderDrawer(); spawnRing(player.pos.x, player.pos.z, { color: 0xffe7a3, r0: 0.3, r1: 1.5, dur: 0.4, opacity: 0.8 }); });
     wc.appendChild(b);
@@ -5346,19 +5366,14 @@ const LOAD_CARDS = [
   { img: 'assets/ui/cards/card-dungeon.webp', tag: '해골 군주 던전', tip: '팁 · 던전과 황혼 묘지에서 황금 보물상자를 열면 희귀 재료와 큐브 펫을 얻어요!' },
   { img: 'assets/ui/cards/card-pets.webp', tag: '큐브 펫 24종', tip: '팁 · 해골을 기절시켜 포획하면 큐브 펫이 돼요. 레전더리·미식은 몸집도 크고 오라가 번쩍여요!' }
 ];
-let loadCardI = 0, loadCardTimer = null, loadCardLayer = 0;
+let loadCardI = 0, loadCardTimer = null, loadCardPreloaded = [];
 function setLoadCard(i){
   loadCardI = ((i % LOAD_CARDS.length) + LOAD_CARDS.length) % LOAD_CARDS.length;
   const c = LOAD_CARDS[loadCardI];
   try {
-    // v7.5: 2겹 이미지 크로스페이드 + Ken Burns(천천히 확대·패닝)
-    const a = $('#loadCardImg'), b = $('#loadCardImgB');
-    if (a && b) {
-      const nxt = loadCardLayer === 0 ? b : a, cur = loadCardLayer === 0 ? a : b;
-      if (nxt.getAttribute('src') !== c.img) nxt.setAttribute('src', c.img);
-      nxt.alt = c.tag + ' 장면'; nxt.classList.remove('on'); void nxt.offsetWidth; nxt.classList.add('on');
-      cur.classList.remove('on'); loadCardLayer = 1 - loadCardLayer;
-    } else if (a) { a.src = c.img; a.alt = c.tag + ' 장면'; }
+    // v7.7: 크로스페이드·opacity 페이드·Ken Burns 확대 연출 전부 제거 — 미리 받아 둔 이미지로 '딱' 한 번에 교체(번쩍임 0)
+    const a = $('#loadCardImg');
+    if (a) { if (a.getAttribute('src') !== c.img) a.setAttribute('src', c.img); a.alt = c.tag + ' 장면'; }
     const tag = $('#loadCardTag'); if (tag) tag.textContent = c.tag;
     const tip = $('#loadTip'); if (tip) tip.textContent = c.tip;
     const dots = document.querySelectorAll('#loadCardDots i'); dots.forEach((d, k) => d.classList.toggle('on', k === loadCardI));
@@ -5366,8 +5381,9 @@ function setLoadCard(i){
 }
 function startLoadCards(){
   if (loadCardTimer) return;
+  // v7.7: 4장 전부 미리 디코드해 두고 — 교체 순간 흰 밑바탕으로 '번쩍'임이 없게
+  loadCardPreloaded = LOAD_CARDS.map(c => { try { const im = new Image(); im.src = c.img; return im; } catch (e) { return null; } });
   setLoadCard(0);
-  LOAD_CARDS.slice(1).forEach(c => { try { const im = new Image(); im.src = c.img; } catch (e) {} });
   loadCardTimer = setInterval(() => setLoadCard(loadCardI + 1), 1700);
 }
 function stopLoadCards(){ if (loadCardTimer) { clearInterval(loadCardTimer); loadCardTimer = null; } }
@@ -6881,7 +6897,7 @@ function setCreatorField(field, val){
   else if (field === 'extra') { GAME.gear.extra = val; GAME.creator.extra = val; }
   else if (field === 'scale') { GAME.gear.scale = val; GAME.creator.scale = val; }
   else if (field === 'aura') { GAME.gear.aura = val; GAME.creator.aura = val; }
-  else if (field === 'weapon') { GAME.gear.weapon = val; GAME.equipped.weapon = true; GAME.creator.weapon = val; if (!GAME.owned[val]) GAME.owned[val] = true; heroWeaponKey = (WEAPON_BY_ID[val] && WEAPON_BY_ID[val].model) || val; }
+  else if (field === 'weapon') { GAME.gear.weapon = val; GAME.equipped.weapon = val !== 'none'; GAME.creator.weapon = val; if (val !== 'none' && !GAME.owned[val]) GAME.owned[val] = true; heroWeaponKey = (WEAPON_BY_ID[val] && WEAPON_BY_ID[val].model) || val; }
   else if (field === 'shield') { GAME.gear.shield = val; GAME.equipped.shield = val !== 'none'; GAME.creator.shield = val; }
   else if (field === 'cape') { GAME.gear.cape = val; GAME.equipped.cape = val !== 'none'; GAME.creator.cape = val; }
   applyHeroLook(); renderCreator(); saveGame(); Sfx.click();
@@ -6915,9 +6931,9 @@ function renderCreator(){
     h += chipRow('의상 주 색상', [{ id: 'ragged', name: '기본', dot: '#cbb48f' }].concat(D.armor), GAME.gear.armor || 'ragged', 'armor', 'dot');
     h += '<div class="mnote">의상 색상은 KayKit Adventures 모델의 은은한 색조 워시로 적용됩니다. 기본은 원본 색 그대로!</div>';
   } else if (creatorTab === 'gear') {
-    const wItems = WEAPONS.map(w => ({ id: w.id, name: w.name }));
-    h += chipRow('무기 (손에 즉시 장착)', wItems, GAME.gear.weapon || 'wood_stick', 'weapon');
-    h += chipRow('방패 (왼손)', [{ id: 'none', name: '없음' }, { id: 'wooden_lid', name: '나무 뚜껑' }, { id: 'wood_shield', name: '나무 방패' }, { id: 'steel_shield', name: '강철 방패' }], GAME.gear.shield || 'wooden_lid', 'shield');
+    const wItems = [{ id: 'none', name: '없음' }].concat(WEAPONS.map(w => ({ id: w.id, name: w.name })));
+    h += chipRow('무기 (손에 즉시 장착)', wItems, GAME.gear.weapon || 'none', 'weapon');
+    h += chipRow('방패 (왼손)', [{ id: 'none', name: '없음' }, { id: 'wooden_lid', name: '나무 뚜껑' }, { id: 'wood_shield', name: '나무 방패' }, { id: 'steel_shield', name: '강철 방패' }], GAME.gear.shield || 'none', 'shield');
   } else {
     h += chipRow('체형 크기', D.scales.map(s => ({ id: s.id, name: s.name })), GAME.gear.scale || 'm', 'scale');
     h += chipRow('발밑 오라', D.auras, GAME.gear.aura || 'none', 'aura');
@@ -6948,12 +6964,12 @@ function randomizeCreator(){
 function resetCreatorLook(){
   GAME.gear.hero = 'knight'; GAME.gear.style = 'A'; GAME.gear.armor = 'ragged'; GAME.gear.tint = 'ragged';
   GAME.gear.head = 'none'; GAME.gear.hat = 'none'; GAME.gear.extra = 'none'; GAME.gear.cape = 'none';
-  GAME.gear.scale = 'm'; GAME.gear.aura = 'none'; GAME.gear.weapon = 'wood_stick'; GAME.gear.shield = 'wooden_lid';
+  GAME.gear.scale = 'm'; GAME.gear.aura = 'none'; GAME.gear.weapon = 'none'; GAME.gear.shield = 'none';
   GAME.equipped = { weapon: true, shield: true, hat: false, cape: false };
   GAME.creator = { style: 'A', armor: 'ragged', head: 'none', extra: 'none', scale: 'm', aura: 'none' };
-  if (GAME.owned) { GAME.owned.wood_stick = true; }
-  heroWeaponKey = 'wood_stick';
-  setHero('knight'); applyHeroLook(); renderCreator(); creatorCheer(2); saveGame(); toast('처음의 허름한 모습으로 되돌렸어요');
+  if (GAME.owned) { GAME.owned.wood_stick = true; GAME.owned.none = true; }
+  heroWeaponKey = 'none';
+  setHero('knight'); applyHeroLook(); renderCreator(); creatorCheer(2); saveGame(); toast('처음 모습으로 되돌렸어요');
 }
 
 /* ================================================================
@@ -8428,9 +8444,11 @@ const EMOTE_SVG = {
   'heart': '<svg viewBox="0 0 56 56" aria-hidden="true"><path d="M28 47C12 36 7 28 7 20a11 11 0 0 1 21-5 11 11 0 0 1 21 5c0 8-5 16-21 27z" fill="#FF8FB0" stroke="#F2F4F7" stroke-width="2.4"/></svg>',
   'zzz': '<svg viewBox="0 0 56 56" aria-hidden="true"><g fill="none" stroke="#CFE2FF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path class="z1" d="M8 34h12l-12 14h12"/><path class="z2" d="M24 20h14l-14 16h14"/><path class="z3" d="M38 6h12l-12 13h12"/></g></svg>'
 };
+function emoteModalOpen(){ try { return !!document.querySelector('#worldMap.open, #menuDrawer.open, #shopPanel.open, #dialog.open, #creatorScr.open'); } catch (e) { return false; } }
 function popEmote(anchor, kind, opt){
   opt = opt || {};
   try {
+    if (emoteModalOpen()) return null; // v7.7: 모달(지도·메뉴·상점·대화·꾸미기) 위로 감정 스티커가 떠오르지 않게
     let layer = document.getElementById('emoteLayer');
     if (!layer) { layer = document.createElement('div'); layer.id = 'emoteLayer'; layer.setAttribute('aria-hidden', 'true'); document.body.appendChild(layer); }
     const el = document.createElement('div'); el.className = 'emote em-' + kind;
@@ -8443,6 +8461,8 @@ function popEmote(anchor, kind, opt){
 const _emV = new THREE.Vector3();
 function updateEmotes(dt){
   if (!EMOTES.length) return;
+  // v7.7: 모달이 열리면 떠 있던 감정/하트 스티커도 즉시 숨김
+  const _el = document.getElementById('emoteLayer'); if (_el) _el.style.visibility = emoteModalOpen() ? 'hidden' : '';
   for (let i = EMOTES.length - 1; i >= 0; i--) {
     const e = EMOTES[i]; e.t += dt;
     if (e.t >= e.dur) { try { e.el.remove(); } catch (er) {} EMOTES.splice(i, 1); continue; }
@@ -8847,7 +8867,7 @@ window.FANTASY = {
       mp: { status: Net.status, room: Net.room, isHost: Net.isHost, remotes: Object.keys(Net.remotes).length },
       ctx: ctxTarget ? { type: ctxTarget.type, label: ctxTarget.label } : null, paused: simPaused, shadowAuto: renderer.shadowMap.autoUpdate,
       mood: Sfx.getMood(),
-      version: '7.6.0', name: GAME.name || '',
+      version: '7.7.0', name: GAME.name || '',
       v74: { saveKey: SAVE_KEY, cutsceneVer: (GAME.story && GAME.story.cutsceneVer) || 0, interiorKind, forgeBonus: GAME.forgeBonus || 0, chestOpen: dungeonChestOpen, roomGroups: Object.keys(roomGroups) },
       v76: { brand: 'TREASURE COOK!', dishes: GAME.dishes || 0, petsOwned: (GAME.captured || []).length, cubePets: (GAME.captured || []).map(c => ({ key: c.key, rarity: c.rarity, name: c.name })), cook: MG.active && MG.kind === 'cook' ? { stage: MG.cook.stage, key: MG.cook.key, idx: MG.cook.idx, total: MG.cook.total, perfect: MG.cook.perfect, good: MG.cook.good } : null, bg: scene.background ? '#' + scene.background.getHexString() : null, skyVisible: sky.visible },
       v7: { mode: GAME.mode || 'story', gfx: GAME.gfx || 'mid', style: GAME.gear.style || 'A', title: currentTitle(), haptics: GAME.haptics !== false, creatorDone: !!GAME.creatorDone, inPond: !!player.inPond, combatMode: lastCombatMode, histGuard, female: heroRig === 'f', heroFile: heroRig === 'f' ? ((HEROES[player.heroKey] || {}).fFile || '') : ((HEROES[player.heroKey] || {}).file || ''), cutsceneSeen: !!(GAME.story && GAME.story.cutsceneSeen), cutsceneActive: !!cutscene.active, skillIdx: (CLASS_SKILLS[player.heroKey] || CLASS_SKILLS.knight).map(s => s.id), skillCd: (GAME.skillCd || [0,0,0,0]).map(v => +(+v).toFixed(2)), eggCarry: { active: !!eggCarry.active, chaser: eggCarry.chaser ? eggCarry.chaser.key : null, boostT: +eggCarry.boostT.toFixed(2), banked: (GAME.eggRun || {}).banked || 0 }, skillsUnlocked: [1,3,6,10].map(lv => GAME.level >= lv), buffs: { shieldT: +(player.shieldT || 0).toFixed(2), roarT: +(player.roarT || 0).toFixed(2), berserkT: +(player.berserkT || 0).toFixed(2), stealthT: +(player.stealthT || 0).toFixed(2) }, nests: EGG_NESTS.map(n => ({ id: n.id, egg: !!n.egg })), chatOpen: ChatUI.isOpen(), audio: Sfx.status() },
@@ -9013,6 +9033,15 @@ window.FANTASY = {
     fadeCount(){ return FADEABLES.length; },
     hudInfo(){ return { quickPotion: (GAME.items && GAME.items.potion) || 0, quickOrb: GAME.orbs || 0, uiTarget: typeof isUiTarget }; },
     banner(t, cls){ banner(String(t || '테스트 알림'), cls || 'shiny'); return true; },
+    heroGearInfo(){ const out = { hero: player.heroKey, weapon: GAME.gear.weapon, shield: GAME.gear.shield, equipped: Object.assign({}, GAME.equipped), builtinHidden: builtinHiddenNames.slice(), builtinVisible: [], weaponMeshes: 0, shieldMeshes: 0, lookParts: lookParts.length, bladeDir: null };
+      try {
+        if (heroModel) heroModel.updateMatrixWorld(true);
+        heroModel && heroModel.traverse(o => { if ((o.isMesh || o.isSkinnedMesh) && o.visible && !(o.userData && o.userData.lookPart)) { let a = o.parent, inSlot = false; while (a && a !== heroModel) { if (/^handslot[rl]$/i.test(a.name || '')) { inSlot = true; break; } a = a.parent; } if (inSlot || BUILTIN_HERO_GEAR_RE.test(o.name || '')) out.builtinVisible.push(o.name || ''); } });
+        if (swordHolder) { swordHolder.traverse(o => { if ((o.isMesh || o.isSkinnedMesh) && o.visible) out.weaponMeshes++; }); swordHolder.updateWorldMatrix(true, false); out.bladeDir = new THREE.Vector3(0, 1, 0).transformDirection(swordHolder.matrixWorld).toArray().map(x => +x.toFixed(2)); }
+        lookParts.forEach(p => { if (p.obj && p.obj.userData && p.obj.userData.lookTag === 'shield') p.obj.traverse(o => { if ((o.isMesh || o.isSkinnedMesh) && o.visible) out.shieldMeshes++; }); });
+      } catch (e) {}
+      return out;
+    },
     lookInfo(){ const sig = lookParts.map(p => { const s = []; p.obj.traverse(o => { if (o.geometry) s.push(o.geometry.type + ':' + (o.geometry.parameters ? Object.values(o.geometry.parameters).filter(v => typeof v === 'number').map(v => +(+v).toFixed(2)).join('/') : '')); else if (o.isSprite) s.push('spr'); }); return s.join(','); }).join('||'); return { parts: lookParts.length, sig, weaponParent: swordHolder && swordHolder.parent ? (swordHolder.parent.name || '') : '', weaponKids: swordHolder ? swordHolder.children.length : 0, aura: !!heroAuraMesh, modelKids: heroModel ? heroModel.children.length : 0 }; },
     _dbg(){ return { FX, camera, scene, renderer, cam, player, GAME, MG, defense, thief, pet, pets, workers, npcs, Net, dayCycle, FARM, lootDrops, fishGame, FADEABLES, titleDragon, titlePets, titleSkeletons, tavernRefs, roomGroups, furnTierParts, cutscene, heroRoot, heroModel, lookParts, swordHolder, heroAuraMesh, heroActions, heroMats }; },
     settingsInfo(){ return settingsSnapshot(); },

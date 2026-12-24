@@ -730,7 +730,7 @@ body.title-on #hud{ display: none; }
 .glass, .frame-9{ background:rgba(14,20,27,.82) !important; border:1px solid var(--line-ivory) !important; box-shadow:0 6px 18px rgba(0,0,0,.3) !important; color:var(--ink); }
 .menu-drawer, .shop-panel, .dialog, .wm-card, .admin-panel, .creator-sheet, .chat-drawer, .story-panel{
   background:var(--deep-2) !important; background-image:none !important;
-  border:11px solid transparent !important; border-image:url(assets/ui/kenney/panel-border-000.png) 12 stretch !important;
+  border:11px solid transparent !important; border-image:url(assets/ui/kenney/panel-border-000-soft.png) 12 stretch !important;
   -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
   box-shadow:0 18px 44px rgba(2,6,12,.55) !important;
 }
@@ -849,9 +849,9 @@ body.title-on #hud{ display: none; }
    (무광택 반투명 슬레이트 + 아이보리 헤어라인 · 금색/광택 그라데이션 금지)
    ============================================================ */
 :root{
-  --gold:#F2F4F7; --champagne:#F2F4F7; --gold-line:rgba(240,242,246,.62);
-  --line-ivory:rgba(240,242,246,.42);
-  --v74-slate:rgba(18,24,34,.60); --v74-slate-2:rgba(18,24,34,.86); --v74-hair:rgba(240,242,246,.62); --v74-ink:#F2F4F7; --v74-dark:#141A24;
+  --gold:#F2F4F7; --champagne:#F2F4F7; --gold-line:rgba(214,220,228,.36);
+  --line-ivory:rgba(214,220,228,.34);
+  --v74-slate:rgba(18,24,34,.60); --v74-slate-2:rgba(18,24,34,.86); --v74-hair:rgba(214,220,228,.36); --v74-ink:#F2F4F7; --v74-dark:#141A24;
 }
 
 /* ---------- 1) 로딩: 실제 게임 장면 카드 + 1:1 팁 + 얇은 진행바 ---------- */
@@ -909,14 +909,14 @@ button, .mbtn, .mtab, .cr-chip, .cr-hero, .chip, .mcard, .pp-btn, .pp-slot, .nav
   background-color:var(--v74-slate) !important; border:1px solid var(--v74-hair) !important; color:var(--v74-ink) !important;
   box-shadow:none !important; text-shadow:none !important; -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);
 }
-.mbtn.ghost, .mini-btn.ghost{ background-color:rgba(18,24,34,.40) !important; color:var(--v74-ink) !important; border:1px solid rgba(240,242,246,.42) !important; }
+.mbtn.ghost, .mini-btn.ghost{ background-color:rgba(18,24,34,.40) !important; color:var(--v74-ink) !important; border:1px solid rgba(214,220,228,.32) !important; }
 .mbtn.danger{ background-color:rgba(112,30,36,.74) !important; border-color:rgba(255,214,214,.72) !important; color:#fff !important; }
 .mtab.on, .cr-chip.on, .cr-hero.on, .chip.on, .mcard.on, .gfx-btn.on, .pp-slot.on, .tag-main, .party-slot.on, .equip-cell.on, .decor-cell.on, .farm-cell.ready, .recipe-cell.ready, .fish-chip.on, .set-chip.on, .wm-zone.here, .btn-circle.on, .btn-circle.pressed{
   background-color:var(--v74-ink) !important; color:var(--v74-dark) !important; border-color:var(--v74-ink) !important; box-shadow:none !important;
 }
 .mtab.on .gi, .mcard.on small, .cr-hero.on svg, .cr-hero.on small, .gfx-btn.on b, .gfx-btn.on small, .cr-chip.on i, .tag-main, .equip-cell.on .eq-ic, .farm-cell.ready small{ color:var(--v74-dark) !important; }
 .menu-tabs{ background:rgba(18,24,34,.72) !important; border:1px solid var(--v74-hair) !important; }
-.mtab{ border-color:rgba(240,242,246,.28) !important; }
+.mtab{ border-color:rgba(214,220,228,.24) !important; }
 
 /* 전투·HUD 버튼: 반투명 슬레이트 + 헤어라인, 눌림 시 .86 */
 #actions .act.sk, #actions .act.dash, #actions .act.jump, #actions .act.main, #actions .ult-btn, .context-btn, .qslot, .btn-circle, .title-start{
@@ -936,7 +936,7 @@ button, .mbtn, .mtab, .cr-chip, .cr-hero, .chip, .mcard, .pp-btn, .pp-slot, .nav
 .glass, .frame-9, .season-chip, .quest-chip, .banner span, .hint, .event-hud, #petPartyBar .pp-count, .egg-chip, .combo-badge, .cut-sub-bar, .cut-skip{ background-color:rgba(18,24,34,.70) !important; border-color:var(--v74-hair) !important; color:var(--v74-ink) !important; }
 .quest-chip b, .sp-head em, .sp-step small, .combo-num-row .hit, .chat-status, .chat-line b, .wm-head .wm-sub, .shop-gold, .msec-title, .codex-cell small, .mp-count, .rarity-table th, .ver-text, #dlgName, .cr-label, .hero-title, .npc-mark, .msec-title small, .dlg-head b, .sp-head b{ color:var(--v74-ink) !important; }
 .msec-title::after{ background:linear-gradient(90deg, rgba(240,242,246,.38), transparent) !important; }
-.hp-track{ border-color:rgba(240,242,246,.45) !important; }
+.hp-track{ border-color:rgba(214,220,228,.34) !important; }
 .boss-bar .bb-phase i.on, .boss-bar.p2 .bb-fill, .combo-bar i, .egg-chip .egg-bar em, .sp-bar i, .sp-step.done i{ background:#F2F4F7 !important; box-shadow:none !important; }
 .banner.shiny span{ border-color:var(--v74-hair) !important; color:var(--v74-ink) !important; }
 .context-btn.hot{ border-color:var(--v74-ink) !important; color:var(--v74-ink) !important; }
@@ -945,7 +945,7 @@ button, .mbtn, .mtab, .cr-chip, .cr-hero, .chip, .mcard, .pp-btn, .pp-slot, .nav
 .minput:focus{ border-color:#F2F4F7 !important; outline:none; }
 .shop-item .si-ic, .mcard .mc-ic, .equip-cell .eq-ic{ background-color:rgba(18,24,34,.72) !important; border:1px solid rgba(240,242,246,.28) !important; }
 .mini-btn.ghost, .shop-item .mbtn.ghost, .dlg-opts .mbtn.ghost{ background-color:rgba(18,24,34,.40) !important; }
-.sp-step i{ border-color:rgba(240,242,246,.55) !important; }
+.sp-step i{ border-color:rgba(214,220,228,.38) !important; }
 .mode-chip.free{ background:rgba(18,24,34,.60) !important; border-color:var(--v74-hair) !important; color:var(--v74-ink) !important; }
 .chat-line.mine{ background:rgba(240,242,246,.16) !important; }
 .tb-row, .tb-hint{ color:var(--v74-ink) !important; }
@@ -1008,7 +1008,7 @@ button, .mbtn, .mtab, .cr-chip, .cr-hero, .chip, .mcard, .pp-btn, .pp-slot, .nav
 .opt-lbl small{ font-size:9.5px; font-weight:500; color:#AEB8C8; }
 .opt-val{ font-size:10.5px; font-weight:700; color:#F2F4F7; font-variant-numeric:tabular-nums; }
 .opt-row.opt-col .opt-lbl{ flex-direction:row; align-items:center; justify-content:space-between; }
-.opt-sw{ flex:none; width:46px; height:26px; border-radius:999px !important; background-color:rgba(18,24,34,.72) !important; border:1px solid rgba(240,242,246,.55) !important; position:relative; padding:0 !important; box-shadow:none !important; transition:background-color .15s ease; }
+.opt-sw{ flex:none; width:46px; height:26px; border-radius:999px !important; background-color:rgba(18,24,34,.72) !important; border:1px solid rgba(214,220,228,.40) !important; position:relative; padding:0 !important; box-shadow:none !important; transition:background-color .15s ease; }
 .opt-sw i{ position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#F2F4F7; transition:transform .16s ease; }
 .opt-sw.on{ background-color:#F2F4F7 !important; border-color:#F2F4F7 !important; }
 .opt-sw.on i{ background:#141A24; transform:translateX(20px); }
@@ -1018,7 +1018,7 @@ button, .mbtn, .mtab, .cr-chip, .cr-hero, .chip, .mcard, .pp-btn, .pp-slot, .nav
 .opt-range::-webkit-slider-thumb{ -webkit-appearance:none; appearance:none; width:18px; height:18px; border-radius:50%; background:#F2F4F7; border:1px solid rgba(18,24,34,.65); margin-top:-7px; box-shadow:none; }
 .opt-range::-moz-range-thumb{ width:18px; height:18px; border-radius:50%; background:#F2F4F7; border:1px solid rgba(18,24,34,.65); }
 .opt-seg{ display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:4px; }
-.opt-seg-btn{ height:30px; border-radius:8px !important; font-size:11px; font-weight:700; background-color:rgba(18,24,34,.60) !important; border:1px solid rgba(240,242,246,.42) !important; color:#F2F4F7 !important; }
+.opt-seg-btn{ height:30px; border-radius:8px !important; font-size:11px; font-weight:700; background-color:rgba(18,24,34,.60) !important; border:1px solid rgba(214,220,228,.32) !important; color:#F2F4F7 !important; }
 .opt-seg-btn.on{ background-color:#F2F4F7 !important; color:#141A24 !important; border-color:#F2F4F7 !important; }
 .opt-btnrow{ display:flex; gap:6px; flex-wrap:wrap; margin-top:2px; }
 .opt-btnrow .mbtn{ flex:1 1 30%; }
@@ -1133,3 +1133,55 @@ body.ev-hud-on #petPartyBar{ opacity: .92; }
 #creatorScr .cr-hero.on b{ color: #1F2937 !important; }
 #creatorScr .cr-hero.on small{ color: #4B5563 !important; }
 .cr-heroes{ grid-template-columns: repeat(3, 1fr) !important; }
+
+
+/* ============================================================
+   v7.7 — 번쩍임 0 로딩 카드 · 반투명 크리에이터 시트 · 활성 버튼 대비 · Lv.필 겹침 · 부드러운 테두리
+   ============================================================ */
+/* 1) 로딩 팁 카드: 크로스페이드·opacity 페이드·Ken Burns 전부 제거 → 한 번에 '딱' 교체 */
+#loading .load-card-media{ background:#E2DDD3; }
+#loading .load-card-media img,
+#loading .load-card-media img.on,
+#loading .load-card-media.swap img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:1 !important; transition:none !important; animation:none !important; transform:none !important; will-change:auto; }
+#loadCardImgB{ display:none !important; }
+
+/* 2) 크리에이터 하단 패널: 뒤의 3D 마을이 은은하게 보이는 반투명 글래스-슬레이트 (불투명 #deep-2 덮어쓰기) */
+.creator-sheet{ background:rgba(18,24,34,.56) !important; background-image:none !important; -webkit-backdrop-filter:blur(6px) !important; backdrop-filter:blur(6px) !important; }
+.creator-tabs{ background:rgba(10,15,24,.46) !important; }
+
+/* 3) 활성(흰색) 버튼 위 글자·아이콘 대비 — 크림/금색 대신 다크 슬레이트 #1F2937 */
+#creatorScr .cr-hero.on svg{ color:#1F2937 !important; stroke:#1F2937 !important; }
+#creatorScr .cr-hero.on svg path{ fill:#1F2937 !important; stroke:#1F2937 !important; }
+#creatorScr .cr-hero.on b{ color:#1F2937 !important; }
+#creatorScr .cr-hero.on small{ color:#4B5563 !important; }
+#creatorScr .cr-chip.on{ color:#1F2937 !important; }
+#petPartyBar .pp-slot.on .pp-info b{ color:#1F2937 !important; }
+#petPartyBar .pp-slot.on .pp-ico{ color:#1F2937 !important; }
+#petPartyBar .pp-slot .pp-info b{ color:#E7ECF3; }
+
+/* 4) 전투 스킬 Lv.필 겹침 수정 — 세로 간격 재배치 + 필 높이 축소 (390px 세로에서 Lv.6 필이 Lv.3 버튼을 덮지 않게) */
+#actions .act.skill1{ bottom:16px !important; }
+#actions .act.skill2{ bottom:66px !important; }
+#actions .act.skill3{ bottom:120px !important; }
+#actions .act.sk .sk-lock{ bottom:-9px !important; font-size:8px !important; line-height:1.15 !important; padding:1px 4px !important; }
+
+/* 5) 흰색 테두리·모서리 장식: 순백 → 은은한 쿨 도브 미스트 (배경·마을과 어우러지게) */
+.glass, .frame-9{ border-color:rgba(214,220,228,.34) !important; }
+.btn-circle, .chat-x, .cut-skip, .photo-exit, .nav-back, .mini-btn, .pp-btn, .pp-slot, .cr-chip, .cr-hero, .chip, .mcard, .mtab, .gfx-btn, .mbtn{ border-color:rgba(214,220,228,.34) !important; }
+.menu-tabs{ border-color:rgba(214,220,228,.28) !important; background:rgba(18,24,34,.68) !important; }
+.opt-row{ border-color:rgba(214,220,228,.24) !important; }
+.creator-tabs{ border-color:rgba(214,220,228,.24) !important; }
+.load-card-tag{ border-color:rgba(214,220,228,.42) !important; }
+.title-music{ border-color:rgba(214,220,228,.42) !important; }
+
+/* 6) 떠오르는 감정·하트 스티커: 크기 절반(48→24px) · 모든 모달 아래(z 22) · 모달 열림 중엔 숨김 */
+#emoteLayer{ z-index:22; }
+.emote{ width:24px !important; height:24px !important; }
+body:has(#worldMap.open) #emoteLayer,
+body:has(#menuDrawer.open) #emoteLayer,
+body:has(#shopPanel.open) #emoteLayer,
+body:has(#dialog.open) #emoteLayer,
+body:has(#creatorScr.open) #emoteLayer,
+body.creator-open #emoteLayer{ display:none !important; }
+.btn-circle .gi{ width:20px; height:20px; }
+.btn-circle svg{ width:20px !important; height:20px !important; }
