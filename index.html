@@ -4,128 +4,216 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#8fd0f5">
-<title>판타지 3D 월드</title>
-<link rel="stylesheet" href="style.css?v=3">
+<title>몽글 용사단 — 판타지 3D 월드</title>
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <canvas id="scene" aria-label="햇살 내리는 중세 판타지 마을. 왼쪽 조이스틱으로 걷고 오른쪽 버튼으로 싸워요."></canvas>
 
-<!-- 금빛 타격 섬광 / 피격 테두리 -->
+<!-- 금빛 타격 섬광 / 치명타 테두리 / 피격 테두리 -->
 <div id="hitVignette" aria-hidden="true"></div>
+<div id="critFlash" aria-hidden="true"></div>
 <div id="defeatVeil" aria-hidden="true"><span>쓰러졌다…</span></div>
+<div id="fadeVeil" aria-hidden="true"></div>
+<div id="irisVeil" aria-hidden="true"></div>
+
+<!-- 타이틀 화면 -->
+<div id="titleScr">
+  <div class="title-aurora" aria-hidden="true"></div>
+  <div class="title-card">
+    <div class="title-crest">
+      <svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true">
+        <defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3cf"/><stop offset="0.5" stop-color="#f3deb0"/><stop offset="1" stop-color="#caa25b"/></linearGradient></defs>
+        <path d="M32 4l7.5 15.6 17.2 2.2-12.6 11.9 3.2 17-15.3-8.4L16.7 50.7l3.2-17L7.3 21.8l17.2-2.2z" fill="none" stroke="url(#tg)" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M32 16l4 8.4 9.2 1.1-6.8 6.4 1.8 9.1L32 36.4 23.8 41l1.8-9.1-6.8-6.4 9.2-1.1z" fill="url(#tg)"/>
+      </svg>
+    </div>
+    <div class="title-eyebrow">◆ OPEN WORLD FANTASY RPG ◆</div>
+    <h1 class="title-name">몽글 용사단</h1>
+    <div class="title-divider"><i></i><b>✦</b><i></i></div>
+    <p class="title-sub">황금빛 중세 마을에서 몬스터를 잡고 · 포획하고 ·<br>친구와 함께 싸우는 3D 오픈월드</p>
+    <div class="title-tags"><span>3D 액션</span><span>포획·펫</span><span>실시간 멀티</span><span>내 집</span></div>
+    <button type="button" id="btnStart" class="title-start">
+      <span class="ts-main">모험 시작</span>
+      <span class="ts-sub">탭 한 번이면 바로 마을로</span>
+    </button>
+    <div class="title-foot">Quaternius · KayKit · CC0 음원 — 무료 오픈소스 에셋 기반</div>
+  </div>
+</div>
 
 <div id="loading">
   <div class="load-card">
     <div class="load-crest">
-      <svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true">
-        <path d="M32 5l7 15 16 2-12 11 3 16-14-8-14 8 3-16L9 22l16-2z" fill="#f6c84c" stroke="#7a4a1c" stroke-width="3" stroke-linejoin="round"/>
-        <path d="M32 17l3.4 7.4 8 .9-6 5.4 1.8 7.9L32 34.2 24.8 38.6l1.8-7.9-6-5.4 8-.9z" fill="#fff2bf"/>
+      <svg viewBox="0 0 64 64" width="40" height="40" aria-hidden="true">
+        <path d="M32 5l7 15 16 2-12 11 3 16-14-8-14 8 3-16L9 22l16-2z" fill="none" stroke="#f3deb0" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M32 17l3.4 7.4 8 .9-6 5.4 1.8 7.9L32 34.2 24.8 38.6l1.8-7.9-6-5.4 8-.9z" fill="#f3deb0"/>
       </svg>
     </div>
-    <div class="load-title">판타지 3D 월드</div>
+    <div class="load-title">몽글 용사단</div>
     <div class="load-bar"><i id="loadFill"></i></div>
     <div class="load-sub" id="loadSub" role="status" aria-live="polite">마을을 짓는 중… 0%</div>
   </div>
 </div>
 
 <div id="hud" class="hidden">
-  <!-- 좌상단: 영웅 상태 -->
-  <div class="vitals frame-9">
-    <div class="portrait" id="portrait">
-      <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
-        <path d="M20 4l12 5v9c0 8-5 14-12 17C13 32 8 26 8 18V9z" fill="#7b4a24" stroke="#3a2210" stroke-width="2"/>
-        <path d="M26.5 12.5l-9.5 12-3.5-3.2" fill="none" stroke="#ffe08a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M9.5 15.5h21" stroke="#f6c84c" stroke-width="2" opacity=".8"/>
-      </svg>
-    </div>
-    <div class="vitals-main">
-      <div class="name-row">
-        <span id="heroName">숲의 레인저</span>
-        <button type="button" id="btnSwitch" class="mini-btn" aria-label="영웅 바꾸기">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg>
-          <span>영웅</span>
-        </button>
-      </div>
-      <div class="bar hp" role="progressbar" aria-label="체력"><i id="hpFill"></i><span id="hpText">100</span></div>
-      <div class="bar sp" role="progressbar" aria-label="기력"><i id="spFill"></i></div>
-    </div>
-  </div>
+  <!-- 좌상단: 미니맵(자바스크립트로 추가) + 퀘스트 목표 -->
+  <div id="missionBadge" class="mission-badge"><i class="q-diamond" aria-hidden="true"></i><span id="missionIcon">🎯</span><span id="missionText">첫 몬스터를 포획해 보자!</span></div>
 
-  <!-- 우상단: 소리 / 확대 -->
+  <!-- 우상단: 미니멀 아이콘 로우 (배경 카드 없음) -->
   <div class="top-tools">
-    <button type="button" id="btnSound" class="tool-btn" aria-label="소리 끄기" aria-pressed="false">
-      <svg class="ic-on" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.6L12.5 19V5L7.6 9.5z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 010 7"/><path d="M18 6a8.5 8.5 0 010 12"/></svg>
-      <svg class="ic-off" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.6L12.5 19V5L7.6 9.5z" fill="currentColor" stroke="none"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+    <button type="button" id="btnOutfit" class="tool-btn" aria-label="옷장·영웅">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 1.8 3.4-.2.6 3.3L21 9.5l-2.2 2.6.2 3.4-3.3.5L14 18.8 12 17l-2 1.8-1.7-2.8-3.3-.5.2-3.4L3 9.5l2.4-1.6.6-3.3 3.4.2z"/><circle cx="12" cy="10.5" r="2.2"/></svg>
     </button>
-    <div class="zoom-pill frame-9" role="group" aria-label="카메라 확대 축소">
+    <button type="button" id="btnShopTop" class="tool-btn" aria-label="상점">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a1.5 1.5 0 01-1.5 1.3H7.7a1.5 1.5 0 01-1.5-1.3z"/><path d="M8.6 8V6.4a3.4 3.4 0 016.8 0V8"/><path d="M9.4 12.4h5.2"/></svg>
+    </button>
+    <button type="button" id="btnMultiTop" class="tool-btn" aria-label="멀티플레이">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.6 19.2c.4-3 2.6-4.6 5.4-4.6s5 1.6 5.4 4.6"/><path d="M15.4 5.8a2.8 2.8 0 010 5.5M17.6 14.9c1.6.5 2.6 1.8 2.9 4.3"/></svg>
+    </button>
+    <button type="button" id="btnMenu" class="tool-btn" aria-label="메뉴">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.2 8.8l-1.8 4.6-4.6 1.8 1.8-4.6z"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>
+    </button>
+    <button type="button" id="btnSound" class="tool-btn" aria-label="소리 끄기" aria-pressed="false">
+      <svg class="ic-on" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.6L12.5 19V5L7.6 9.5z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 010 7"/><path d="M18 6a8.5 8.5 0 010 12"/></svg>
+      <svg class="ic-off" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.6L12.5 19V5L7.6 9.5z" fill="currentColor" stroke="none"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+    </button>
+    <div class="zoom-pill" role="group" aria-label="카메라 확대 축소">
       <button type="button" id="btnZoomIn" aria-label="가까이"><span>+</span></button>
       <button type="button" id="btnZoomOut" aria-label="멀리"><span>−</span></button>
     </div>
   </div>
 
-  <!-- 연격 배지 -->
+  <!-- 큰 배너 (Shiny / 보스 / 포획 / 도둑) -->
+  <div id="banner" class="banner" aria-live="polite"><span id="bannerText"></span></div>
+
+  <!-- 연격 카운터 (Genshin/DMC 스타일) -->
   <div id="comboBadge" class="combo-badge" aria-hidden="true">
-    <b id="comboNum">2</b><span>연격!</span>
+    <div class="combo-num-row"><b id="comboNum">2</b><span class="hit">HIT</span></div>
+    <div class="combo-word">COMBO</div>
+    <div class="combo-bar"><i id="comboBar"></i></div>
   </div>
 
-  <!-- 적 체력바 / 데미지 숫자 -->
+  <!-- 적 체력바 / 데미지 숫자 / 말풍선 -->
   <div id="bars" aria-hidden="true"></div>
   <div id="fxLayer" aria-hidden="true"></div>
+  <div id="toastLayer" aria-hidden="true"></div>
 
   <!-- 안내 토스트 -->
-  <div id="hint" class="hint frame-9">
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="3.4"/></svg>
-    <span id="hintText">드래그로 둘러보고, 왼쪽 조이스틱으로 움직여요</span>
+  <div id="hint" class="hint">
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="3"/></svg>
+    <span id="hintText">드래그 시점 · 두 손가락 확대 · 왼쪽 스틱 이동</span>
   </div>
 
-  <!-- 가상 조이스틱 -->
+  <!-- 하단 중앙: 슬림 HP/SP 바 + 재화 -->
+  <div id="hpCluster" class="hp-cluster">
+    <div class="hp-row">
+      <span class="lv-pill" id="curLv">Lv.1</span>
+      <span class="hp-name" id="heroName">철갑 기사</span>
+      <span class="hp-num" id="hpText">100</span>
+    </div>
+    <div class="hpbar"><i class="hp-trail" id="hpTrail"></i><i class="hp-fill" id="hpFill"></i><i class="hp-glow"></i></div>
+    <div class="spbar"><i id="spFill"></i></div>
+    <div class="coin-row">
+      <span class="cur c-coin"><i></i><b id="curCoin">0</b></span>
+      <span class="cur c-berry"><i></i><b id="curBerry">0</b></span>
+      <span class="cur c-orb"><i></i><b id="curOrb">0</b></span>
+      <span class="cur c-stone"><i></i><b id="curStone">0</b></span>
+    </div>
+  </div>
+
+  <!-- 가상 조이스틱 (작은 터치 영역 + 고정 베이스) -->
   <div id="joyZone" aria-hidden="true"></div>
   <div id="joyBase" class="joy-base" aria-hidden="true"><i id="joyKnob"></i></div>
 
-  <!-- 액션 버튼 -->
+  <!-- 상황별 스마트 스킬 버튼 (쿨다운 스윕 링) -->
+  <button type="button" id="btnContext" class="context-btn" aria-label="상황 동작">
+    <svg class="ctx-ico" viewBox="0 0 32 32" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="16" cy="16" r="9.5"/><path d="M16 6.5v5M16 20.5v5M6.5 16h5M20.5 16h5"/><circle cx="16" cy="16" r="3.4" fill="currentColor" stroke="none"/>
+    </svg>
+    <span id="ctxLabel">포획!</span>
+    <i class="cd-ring" id="ctxRing" aria-hidden="true"></i>
+  </button>
+
+  <!-- 액션 아크 (공격 중심 + 점프/구르기/도발) -->
   <div id="actions">
+    <button type="button" id="btnTaunt" class="act-btn small taunt" aria-label="도발">
+      <svg viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5.5c-1.6 2.4-2.4 4.2-2.4 5.4a2.4 2.4 0 004.8 0c0-1.2-.8-3-2.4-5.4z"/><path d="M8.5 22.5c1.6-2.6 4.2-4 7.5-4s5.9 1.4 7.5 4"/><path d="M11 26.5h10"/></svg>
+      <span>도발</span>
+    </button>
     <button type="button" id="btnRoll" class="act-btn small roll" aria-label="구르기">
-      <svg viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M26 16a10 10 0 10-4 8"/><path d="M26 9v7h-7"/><circle cx="15" cy="16" r="2.2" fill="currentColor" stroke="none"/></svg>
+      <svg viewBox="0 0 32 32" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21c4-6 9-9 16-9"/><path d="M18 7.5l5.5 4.5-5.5 4.5"/><path d="M8 26c3.5-1 6.5-1.4 9-1.2"/></svg>
       <span>구르기</span>
     </button>
     <button type="button" id="btnAttack" class="act-btn big" aria-label="공격">
-      <svg viewBox="0 0 40 40" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M30.5 6.5l3 3-17 19-4.5 1.5 1.5-4.5z" fill="currentColor" fill-opacity=".22"/><path d="M11.5 24.5l-4 6 5-1.5"/><path d="M8.5 29.5l4 3"/><path d="M21.5 18.5l4 4"/></svg>
+      <svg viewBox="0 0 44 44" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M35.5 7.5l2 2-20 23-5.5 1.5 1.5-5.5z" fill="currentColor" fill-opacity=".28"/><path d="M11.5 28.5l-3.6 5.8 5.4-1.4"/><path d="M9.4 34.2l3.8 2.8"/><path d="M25.4 16.4l4.4 4.4"/><path d="M36.6 5.6l1.6-.4-.4 1.6"/></svg>
       <span>공격</span>
     </button>
     <button type="button" id="btnJump" class="act-btn small jump" aria-label="점프">
-      <svg viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 26V8"/><path d="M9 15l7-7 7 7"/><path d="M9.5 27.5h13"/></svg>
+      <svg viewBox="0 0 32 32" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 25V8"/><path d="M9.5 14.5L16 8l6.5 6.5"/><path d="M8 27.5c5-1 11-1 16 0"/></svg>
       <span>점프</span>
     </button>
   </div>
 
-  <!-- 영웅 선택 드로어 -->
+  <!-- 영웅/옷장 드로어 -->
   <div id="drawer" class="drawer frame-9" aria-hidden="true">
     <div class="drawer-head">
-      <b>영웅 선택</b>
-      <button type="button" id="btnDrawerClose" class="mini-btn ghost" aria-label="영웅 선택 닫기">닫기</button>
+      <b id="drawerTitle">옷장 · 영웅과 무기</b>
+      <button type="button" id="btnDrawerClose" class="mini-btn ghost" aria-label="닫기">닫기</button>
     </div>
     <div id="heroCards" class="hero-cards" role="group" aria-label="영웅"></div>
+    <div class="opt-row">
+      <span class="opt-label">무기</span>
+      <div id="weaponChips" class="chips" role="group" aria-label="무기"></div>
+    </div>
     <div class="opt-row">
       <span class="opt-label">장식 색</span>
       <div id="tints" class="chips" role="group" aria-label="의상 색"></div>
     </div>
     <div class="opt-row">
-      <span class="opt-label">동작 미리보기</span>
+      <span class="opt-label">미리보기</span>
       <div id="previewChips" class="chips" role="group" aria-label="동작 미리보기"></div>
     </div>
   </div>
+
+  <!-- 메뉴 서랍 (도감·펫/일꾼·장비·미니게임·멀티·설정) -->
+  <div id="menuDrawer" class="menu-drawer frame-9" aria-hidden="true">
+    <div class="drawer-head">
+      <b>모험 메뉴</b>
+      <button type="button" id="btnMenuClose" class="mini-btn ghost" aria-label="메뉴 닫기">닫기</button>
+    </div>
+    <div class="menu-divider" aria-hidden="true"><i></i><b>✦</b><i></i></div>
+    <div class="menu-tabs" role="tablist">
+      <button type="button" class="mtab on" data-tab="codex">도감</button>
+      <button type="button" class="mtab" data-tab="pets">펫·일꾼</button>
+      <button type="button" class="mtab" data-tab="gear">장비</button>
+      <button type="button" class="mtab" data-tab="games">미니게임</button>
+      <button type="button" class="mtab" data-tab="mp">멀티</button>
+      <button type="button" class="mtab" data-tab="opt">설정</button>
+    </div>
+    <div id="menuBody" class="menu-body"></div>
+  </div>
+
+  <!-- NPC 대화창 -->
+  <div id="dialog" class="dialog frame-9" aria-hidden="true">
+    <div class="dialog-topline" aria-hidden="true"><i></i><b>✦</b><i></i></div>
+    <div class="dlg-head"><span id="dlgPortrait">🧙</span><b id="dlgName">마을 주민</b></div>
+    <div id="dlgText" class="dlg-text"></div>
+    <div id="dlgOpts" class="dlg-opts"></div>
+  </div>
+
+  <!-- 미니게임/디펜스 상단 상태 -->
+  <div id="eventHud" class="event-hud" aria-hidden="true"><span id="eventTitle">나무통 부수기</span><b id="eventTimer">30.0</b><span id="eventScore">0</span></div>
 </div>
 
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/SkeletonUtils.js"></script>
-<!-- Quaternius CC0 3D 에셋(Medieval Village / Stylized Nature / Fantasy Props MegaKit, Universal Animation Library 1·2, Modular Character Outfits - Fantasy, Cute Animated Monsters, Medieval Weapons) — 미니앱 오프라인 규칙에 맞춰 GLB를 base64 JS 팩으로 포장 -->
+<script src="lib/peerjs.min.js"></script>
+<!-- Quaternius CC0 중세 마을 / 자연 / 소품 (75개 GLB) — base64 JS 팩 3개 -->
 <script src="assets/pack-1.js"></script>
 <script src="assets/pack-2.js"></script>
 <script src="assets/pack-3.js"></script>
-<script src="assets/pack-4.js"></script>
-<script src="assets/pack-5.js"></script>
-<script src="assets/pack-6.js"></script>
-<script src="js/game.js?v=3"></script>
+<script src="js/audio.js?v=5"></script>
+<script src="js/game.js?v=5"></script>
 </body>
 </html>
