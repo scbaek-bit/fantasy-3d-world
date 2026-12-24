@@ -60,7 +60,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:n
 #hud{position:fixed;inset:0;z-index:10;pointer-events:none;opacity:1;transition:opacity .4s}
 #hud.hidden{opacity:0}
 #hud > *{pointer-events:auto}
-#bars,#fxLayer,#hitVignette,#joyZone{pointer-events:none !important}
+#bars,#fxLayer,#hitVignette{pointer-events:none !important}
 
 /* 좌상단 상태판 */
 .vitals{position:absolute;left:10px;top:calc(10px + var(--safe-t));display:flex;align-items:center;gap:9px;
