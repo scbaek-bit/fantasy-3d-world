@@ -1,4 +1,4 @@
-/* 🌐 몽글 용사단 v6 — Network Adapter 계층 (PeerJS P2P ↔ 추후 Supabase Realtime 드롭인 교체) */
+/* 🌐 보물 쿡! v6 — Network Adapter 계층 (PeerJS P2P ↔ 추후 Supabase Realtime 드롭인 교체) */
 window.V6Net = (function(){
   'use strict';
   /**

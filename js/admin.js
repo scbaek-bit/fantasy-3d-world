@@ -1,4 +1,4 @@
-/* 🛡️ 몽글 용사단 v6 — 관리자 모드 UI (숨김 진입: 설정 버전 5회 탭 → PIN 7777) */
+/* 🛡️ 보물 쿡! v6 — 관리자 모드 UI (숨김 진입: 설정 버전 5회 탭 → PIN 7777) */
 window.V6Admin = (function(){
   'use strict';
   const PIN = '7777';
@@ -87,16 +87,16 @@ window.V6Admin = (function(){
       h += '<div class="msec-title">💰 재화 지급</div><div class="mrow">' + btn('🪙 +1,000', 'grant', 'coins') + btn('🔮 구슬 +10', 'grant', 'orbs') + btn('💎 강화석 +10', 'grant', 'stones') + btn('🍓 열매 +10', 'grant', 'berries') + '</div>';
       h += '<div class="msec-title">🎒 아이템 · 주문서</div><div class="mrow">' + btn('🧪 물약 +5', 'grant', 'potion') + btn('💠 고급구슬 +5', 'grant', 'greatOrb') + btn('🍓 간식 +5', 'grant', 'snack') + btn('🍖 펫간식 +5', 'grant', 'petSnack') + btn('🍀 부적 +3', 'grant', 'charm') + '</div>';
       h += '<div class="mrow">' + btn('📜 일반 주문서 +5', 'grant', 'scrollNormal') + btn('✨ 축복 주문서 +3', 'grant', 'scrollBless') + btn('☠️ 저주 주문서 +3', 'grant', 'scrollCurse') + btn('🧿 보호 부적 +3', 'grant', 'scrollProtect') + '</div>';
-      h += '<div class="msec-title">🥚 희귀 알 · 펫</div><div class="mrow">' + btn('🥚 일반 알', 'giveEgg', 'normal') + btn('🥚 고급 알', 'giveEgg', 'high') + btn('🥚 희귀 알', 'giveEgg', 'rare') + btn('🌟 전설 알', 'giveEgg', 'legend') + btn('👑 신화 알', 'giveEgg', 'mythic') + '</div>';
-      h += '<div class="mrow">' + btn('🐲 거대 용 펫 즉시 지급', 'giantDragon', null) + '</div>';
-      h += '<div class="mrow">' + btn('🐉 드래곤', 'givePet', 'dragon') + btn('❄️ 예티', 'givePet', 'yeti') + btn('🗿 바위 거인', 'givePet', 'giant') + btn('✨ 황금 고블린', 'givePet', 'goblin') + '</div>';
+      h += '<div class="msec-title">🥚 희귀 알 · 큐브 펫</div><div class="mrow">' + btn('🥚 일반 알', 'giveEgg', 'normal') + btn('🥚 고급 알', 'giveEgg', 'high') + btn('🥚 희귀 알', 'giveEgg', 'rare') + btn('🌟 전설 알', 'giveEgg', 'legend') + btn('👑 신화 알', 'giveEgg', 'mythic') + '</div>';
+      h += '<div class="mrow">' + btn('🐻‍❄️ 미식(1.55×) 큐브 펫 즉시 지급', 'giantDragon', null) + '</div>';
+      h += '<div class="mrow">' + btn('🐶 강아지', 'givePet', 'dog') + btn('🐱 고양이', 'givePet', 'cat') + btn('🦊 여우', 'givePet', 'fox') + btn('🦁 사자', 'givePet', 'lion') + btn('🐯 호랑이', 'givePet', 'tiger') + '</div>';
       h += '<div class="mnote">지급 내역: 🪙 ' + st.coins + ' · 🔮 ' + st.orbs + ' · 💎 ' + st.stones + ' · 보유 펫 ' + st.captured + '마리</div>';
     } else if (tab === 'spawn') {
-      h += '<div class="msec-title">👹 몬스터 소환</div><div class="mrow">';
+      h += '<div class="msec-title">💀 해골 소환</div><div class="mrow">';
       ['orc', 'goblin', 'demon', 'demon2', 'yeti', 'giant', 'ghost', 'ghostskull', 'wizard', 'zombie', 'cactus', 'mushroom', 'hywirl', 'wolf2', 'horse'].forEach(k => { h += btn(((window.V6MonIcon && window.V6MonIcon[k]) || '') + ' ' + ((window.V6MonName && window.V6MonName[k]) || k), 'spawn', k); });
       h += '</div><div class="msec-title">👑 바이옴 · 최종 보스 (거대 펫 포획 가능!)</div><div class="mrow">' +
-        btn('👑 킹 머쉬룸 (숲)', 'spawn', 'mushroom_king') + btn('👻 왕유령 대마법사 (연못)', 'spawn', 'ghost_king') + btn('👑 빙결 예티 왕 (유적)', 'spawn', 'yeti_king') + btn('🐉 화염 드래곤 군주 (최종)', 'spawn', 'dragon_lord') + btn('🐉 드래곤 보스', 'spawn', 'dragon:boss') + '</div>';
-      h += '<div class="msec-title">⭐ 특별</div><div class="mrow">' + btn('✨ 황금 예티', 'spawn', 'yeti:shiny') + btn('✨ 황금 드래곤 군주', 'spawn', 'dragon_lord:shiny') + btn('🦹 도둑 소환', 'spawn', 'thief') + btn('🌀 전부 제거', 'clearEnemies', null, 'ghost') + '</div>';
+        btn('👑 곪은 해골 군주 (숲)', 'spawn', 'mushroom_king') + btn('👻 원혼 리치 (연못)', 'spawn', 'ghost_king') + btn('❄️ 서리 해골 군주 (유적)', 'spawn', 'yeti_king') + btn('👑 해골 군주 대왕 2.2× (최종)', 'spawn', 'dragon_lord') + btn('👑 해골 군주 2.2× (보스)', 'spawn', 'dragon:boss') + '</div>';
+      h += '<div class="msec-title">⭐ 특별</div><div class="mrow">' + btn('✨ 황금 서리 해골 거인', 'spawn', 'yeti:shiny') + btn('✨ 황금 해골 군주 대왕', 'spawn', 'dragon_lord:shiny') + btn('🦹 도둑 소환', 'spawn', 'thief') + btn('🌀 전부 제거', 'clearEnemies', null, 'ghost') + '</div>';
       h += '<div class="mnote">소환된 몬스터는 플레이어 앞쪽에 등장합니다. 황금 변종·보스·도둑 즉시 소환/제거 지원.</div>';
     } else {
       h += '<div class="msec-title">🕐 시간대</div><div class="mrow">' + btn('☀️ 낮', 'time', '0.26') + btn('🌅 노을', 'time', '0.55') + btn('🌙 밤', 'time', '0.75') + '</div>';

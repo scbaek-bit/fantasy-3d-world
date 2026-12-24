@@ -1,4 +1,4 @@
-/* 🍃 몽글 용사단 v6 — 확장형 시즌 데이터 엔진 (JSON 설정 1장으로 시즌 전체 전환) */
+/* 🍃 보물 쿡! v6 — 확장형 시즌 데이터 엔진 (JSON 설정 1장으로 시즌 전체 전환) */
 window.V6Seasons = (function(){
   'use strict';
   const SEASONS = [

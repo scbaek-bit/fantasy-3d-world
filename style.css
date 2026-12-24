@@ -1090,3 +1090,46 @@ body.cut-paused .emote svg, body.cut-paused #cutSpeed i{ animation-play-state:pa
 @keyframes tmbPing{ 0%{ opacity:.8; transform:scale(.9); } 100%{ opacity:0; transform:scale(1.25); } }
 body.cut-on #titleScr{ opacity:0 !important; visibility:hidden !important; transition:none !important; pointer-events:none !important; }
 body.cut-on #titleMusic{ display:none !important; }
+
+
+/* ============================================================
+   v7.6 — TREASURE COOK! 리브랜딩 · 타이틀 워드마크 · 요리 UI
+   ============================================================ */
+.title-wordmark{ width:100%; height:auto; display:block; overflow:visible; filter: drop-shadow(0 6px 18px rgba(6,10,18,.55)); }
+.title-logo{ top: 8.5%; }
+.tw-sub{ letter-spacing: 8px; }
+/* 요리 타이밍 패드: rhythmPad 재사용 — 조리대 위에서 또렷하게 */
+#rhythmPad{ z-index: 24; }
+.steal-alert{ font-weight: 900; letter-spacing: .06em; }
+
+
+/* ============================================================
+   v7.6 QA FIX — 요리 HUD(한 줄·겹침 없음) · 펫 슬롯 · 타이틀 로고
+   ============================================================ */
+.title-wordmark{ width: min(94vw, 560px); height: auto; display: block; overflow: visible; }
+.title-logo{ top: 3.5%; }
+.event-hud{ top: calc(90px + var(--safe-t)); gap: 8px; padding: 4px 13px; font-size: 11.5px; line-height: 1.25; max-width: calc(100vw - 24px); white-space: nowrap; border-radius: 999px; }
+.event-hud > span, .event-hud > b{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46vw; }
+.event-hud b{ font-size: 12px; }
+body.ev-hud-on #questChip{ display: none !important; }
+body.ev-hud-on #petPartyBar{ opacity: .92; }
+#petPartyBar .pp-slot{ width: 46px; height: 46px; }
+#petPartyBar .pp-slot .pp-info b{ font-size: 8px; max-width: 42px; }
+@media (max-width: 370px){ .event-hud{ font-size: 10.5px; padding: 3px 10px; gap: 6px; } }
+
+
+/* ============================================================
+   v7.6 ROUNDED CARTOON FONT — 떠오르는 숫자·PERFECT·HUD·크리에이터
+   ============================================================ */
+:root{ --font-toon: 'Fredoka','Jua','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif; }
+.dmg, .dmg.crit, .dmg.dot, .dmg.calm, .steal-alert, .event-hud, #eventTitle, #eventTimer, #eventScore, .banner span, .hint,
+.combo-badge, .cut-sub-bar, .cut-tag, .cut-skip, #bossBar b, #petPartyBar .pp-count, .quest-chip, .toast,
+.cr-hero b, .cr-hero small, .cr-chip, .cr-label, .cr-name, .mnote, .creator-tabs .mtab, .creator-foot button,
+.mtab, .mcard b, .mcard small, .msec-title, .menu-title{ font-family: var(--font-toon) !important; }
+.dmg{ font-weight: 700 !important; letter-spacing: .01em; }
+.event-hud{ top: calc(102px + var(--safe-t)) !important; }
+#creatorScr .cr-hero.on{ background: #F4F1EA !important; border-color: #D9CDB6 !important; }
+#creatorScr .cr-hero.on svg{ color: #1F2937 !important; stroke: #1F2937 !important; }
+#creatorScr .cr-hero.on b{ color: #1F2937 !important; }
+#creatorScr .cr-hero.on small{ color: #4B5563 !important; }
+.cr-heroes{ grid-template-columns: repeat(3, 1fr) !important; }

@@ -1,4 +1,4 @@
-/* 몽글 용사단 v7.3 — game-icons.net CC BY 3.0 모노크롬 SVG 아이콘 스프라이트 (인라인 번들)
+/* 보물 쿡! v7.3 — game-icons.net CC BY 3.0 모노크롬 SVG 아이콘 스프라이트 (인라인 번들)
    출처: https://github.com/game-icons/icons (CC BY 3.0, 개별 제작자 크레딧은 assets/CREDITS.md 참고) */
 window.GIcons = (function(){
 'use strict';

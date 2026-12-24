@@ -1,4 +1,4 @@
-/* 몽글 용사단 v7.3 — Tinker Tavern 'Fantasy RPG Icons: Free Sample' Dusk 스타일 (무료 상업 이용 허용)
+/* 보물 쿡! v7.3 — Tinker Tavern 'Fantasy RPG Icons: Free Sample' Dusk 스타일 (무료 상업 이용 허용)
    https://tinker-tavern.itch.io/fantasy-rpg-icons-free — 라이선스: assets/ui/tt-dusk/LICENSE.txt */
 window.TTIcons=(function(){
 'use strict';

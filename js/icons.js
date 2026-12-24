@@ -1,4 +1,4 @@
-/* 🖼️ 몽글 용사단 v7 — 실제 아이템 썸네일 (캔버스 2D 렌더 → 128px PNG data-URL, 모든 아이템 id 1:1 매칭) */
+/* 🖼️ 보물 쿡! v7 — 실제 아이템 썸네일 (캔버스 2D 렌더 → 128px PNG data-URL, 모든 아이템 id 1:1 매칭) */
 window.V7Icons = (function(){
   'use strict';
   const cache = {};

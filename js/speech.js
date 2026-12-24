@@ -1,4 +1,4 @@
-/* 🐾 몽글 용사단 v7 — Animalese 말소리 (Animal Crossing식 절차적 포먼트 블립, WebAudio 전용) */
+/* 🐾 보물 쿡! v7 — Animalese 말소리 (Animal Crossing식 절차적 포먼트 블립, WebAudio 전용) */
 window.Animalese = (function(){
   'use strict';
   const VOICES = {

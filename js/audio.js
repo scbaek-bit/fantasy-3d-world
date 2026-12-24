@@ -1,4 +1,4 @@
-/* 🎵 몽글 용사단 사운드 — 진짜 녹음된 CC0 효과음/음악 + 따뜻한 리버브 + 합성 폴백 */
+/* 🎵 보물 쿡! 사운드 — 진짜 녹음된 CC0 효과음/음악 + 따뜻한 리버브 + 합성 폴백 */
 window.GameAudio = (function(){
   'use strict';
   const BASE = 'assets/audio/';
