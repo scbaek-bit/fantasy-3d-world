@@ -19,6 +19,7 @@ window.Animalese = (function(){
   const HANGUL_V = ['a', 'a', 'a', 'a', 'e', 'e', 'e', 'e', 'o', 'o', 'o', 'o', 'u', 'u', 'u', 'u', 'i', 'i', 'i', 'i', 'e'];
   const CONS = 'ㄱㄲㄳㄴㄵㄶㄷㄸㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅃㅄㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
   let ctx = null, master = null, muted = false, unlocked = false;
+  let vol = 0.80; // v7.5: 말소리 볼륨 (0~1)
   const active = []; // current scheduled oscillators (for stop)
   let lastBlipAt = 0;
 
@@ -28,7 +29,7 @@ window.Animalese = (function(){
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       ctx = new AC();
-      master = ctx.createGain(); master.gain.value = muted ? 0 : 0.9; master.connect(ctx.destination);
+      master = ctx.createGain(); master.gain.value = muted ? 0 : 0.9 * vol; master.connect(ctx.destination);
     } catch (e) { ctx = null; }
     return ctx;
   }
@@ -37,8 +38,10 @@ window.Animalese = (function(){
     if (c.state === 'suspended') { try { c.resume().catch(() => {}); } catch (e) {} }
     unlocked = true;
   }
-  function setMuted(v){ muted = !!v; if (master) master.gain.value = muted ? 0 : 0.9; if (muted) stop(); }
+  function setMuted(v){ muted = !!v; if (master) master.gain.value = muted ? 0 : 0.9 * vol; if (muted) stop(); }
   function isMuted(){ return muted; }
+  function setVolume(v){ vol = Math.max(0, Math.min(1, +v || 0)); if (master) master.gain.value = muted ? 0 : 0.9 * vol; return vol; }
+  function getVolume(){ return vol; }
 
   /* 한 글자를 음절 블립으로: 모음 포먼트 밴드패스 45~55ms + 자음 노이즈 12ms */
   function blipChar(ch, voiceName, i){
@@ -129,5 +132,5 @@ window.Animalese = (function(){
     if (timer) { clearInterval(timer); timer = null; }
     active.forEach(o => { try { o.stop(); } catch (e) {} }); active.length = 0;
   }
-  return { VOICES, unlock, blipChar, speak, stop, setMuted, isMuted, status(){ return { hasAC: !!ctx, unlocked, muted }; } };
+  return { VOICES, unlock, blipChar, speak, stop, setMuted, isMuted, setVolume, getVolume, status(){ return { hasAC: !!ctx, unlocked, muted, volume: vol, gain: master ? +master.gain.value.toFixed(3) : null }; } };
 })();

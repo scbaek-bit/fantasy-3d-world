@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#2B3242">
-<title>몽글 용사단 — 잃어버린 등불과 황금 알 (v7.4)</title>
-<link rel="stylesheet" href="style.css?v=10">
+<title>몽글 용사단 — 잃어버린 등불과 황금 알 (v7.5)</title>
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <canvas id="scene" aria-label="햇살 내리는 중세 판타지 마을. 왼쪽 조이스틱으로 걷고 오른쪽 버튼으로 싸워요."></canvas>
@@ -17,13 +17,24 @@
 <div id="fadeVeil" aria-hidden="true"></div>
 <div id="irisVeil" aria-hidden="true"></div>
 
-<!-- v7.3 3D 오프닝 코미디 시네마틱 레이어 -->
+<!-- v7.5 감정 팝업 마크 레이어 (컷신 · NPC 대화 · 펫 반응 공용) -->
+<div id="emoteLayer" aria-hidden="true"></div>
+
+<!-- v7.5 3D 오프닝 코미디 시네마틱 레이어 — 상단 얇은 진행바만 / 하단 한 묶음 컨트롤 -->
 <div id="openCut" class="open-cut" aria-hidden="true">
-  <div class="cut-bar top" aria-hidden="true"></div>
-  <div class="cut-bar bottom" aria-hidden="true"></div>
-  <div id="cutTag" class="cut-tag"></div>
-  <button type="button" id="openSkip" class="cut-skip" aria-label="시네마틱 건너뛰기">스킵</button>
-  <div id="cutSubBar" class="cut-sub-bar"><div id="cutSub" class="cut-sub" role="status" aria-live="polite"></div></div>
+  <div class="cut-progress" aria-hidden="true"><i id="cutProgFill"></i></div>
+  <div id="cutSpeed" aria-hidden="true"></div>
+  <div id="cutFlash" aria-hidden="true"></div>
+  <div class="cut-bottom">
+    <div class="cut-ctrl-row">
+      <div id="cutTag" class="cut-tag"></div>
+      <div class="cut-ctrls">
+        <button type="button" id="openPause" class="cut-skip" aria-label="일시정지">일시정지</button>
+        <button type="button" id="openSkip" class="cut-skip" aria-label="시네마틱 건너뛰기">스킵</button>
+      </div>
+    </div>
+    <div id="cutSubBar" class="cut-sub-bar"><div id="cutSub" class="cut-sub" role="status" aria-live="polite"></div></div>
+  </div>
 </div>
 
 <!-- 타이틀 화면 — 하늘빛 라이브 3D 마을 + 드래곤 + 미니멀 화이트 로고 + 단일 프롬프트 -->
@@ -51,6 +62,9 @@
       <text class="tw-sub" x="180" y="134" text-anchor="middle" fill="#F2F4F7" style="font-family:'Noto Sans KR','Apple SD Gothic Neo',system-ui,sans-serif;font-weight:700;font-size:12.5px;letter-spacing:7px;opacity:.94">잃어버린 등불과 황금 알</text>
     </svg>
   </div>
+  <button type="button" id="titleMusic" class="title-music" aria-label="타이틀 음악 켜기" aria-pressed="false" hidden>
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
+  </button>
   <div class="title-start-wrap">
     <button type="button" id="btnStart" class="title-start" aria-label="터치하여 시작"><span>터치하여 시작</span></button>
   </div>
@@ -60,7 +74,8 @@
 <div id="loading">
   <div class="load-card">
     <div class="load-card-media" id="loadCard">
-      <img id="loadCardImg" src="assets/ui/cards/card-egg.webp" alt="황금 알 훔치기 장면" draggable="false">
+      <img id="loadCardImg" class="on" src="assets/ui/cards/card-egg.webp" alt="황금 알 훔치기 장면" draggable="false">
+      <img id="loadCardImgB" src="assets/ui/cards/card-egg.webp" alt="" draggable="false">
       <span class="load-card-tag" id="loadCardTag">황금 알 훔치기</span>
       <span class="load-card-dots" id="loadCardDots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></span>
     </div>
@@ -69,7 +84,6 @@
     <div class="load-sub" id="loadSub" role="status" aria-live="polite">불러오는 중… 0%</div>
     <div class="load-tip" id="loadTip">팁 · 황금 알을 훔쳐 집 마당 안전지대로! 완벽한 구르기로 추격자를 떨쳐내요.</div>
   </div>
-</div>
 </div>
 
 <div id="hud" class="hidden">
@@ -297,17 +311,17 @@
 <script src="assets/pack-1.js"></script>
 <script src="assets/pack-2.js"></script>
 <script src="assets/pack-3.js"></script>
-<script src="js/gicons.js?v=10"></script>
-<script src="js/tticons.js?v=10"></script>
-<script src="js/cobaltskills.js?v=10"></script>
-<script src="js/seasons.js?v=10"></script>
-<script src="js/story.js?v=10"></script>
-<script src="js/life.js?v=10"></script>
-<script src="js/admin.js?v=10"></script>
-<script src="js/net.js?v=10"></script>
-<script src="js/audio.js?v=10"></script>
-<script src="js/speech.js?v=10"></script>
-<script src="js/icons.js?v=10"></script>
-<script src="js/game.js?v=10"></script>
+<script src="js/gicons.js?v=11"></script>
+<script src="js/tticons.js?v=11"></script>
+<script src="js/cobaltskills.js?v=11"></script>
+<script src="js/seasons.js?v=11"></script>
+<script src="js/story.js?v=11"></script>
+<script src="js/life.js?v=11"></script>
+<script src="js/admin.js?v=11"></script>
+<script src="js/net.js?v=11"></script>
+<script src="js/audio.js?v=11"></script>
+<script src="js/speech.js?v=11"></script>
+<script src="js/icons.js?v=11"></script>
+<script src="js/game.js?v=11"></script>
 </body>
 </html>

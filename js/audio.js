@@ -23,6 +23,9 @@ window.GameAudio = (function(){
   };
 
   let ctx = null, master = null, wet = null, noiseBuf = null;
+  let sfxGain = null, musicGain = null;
+  /* v7.5: 개별 볼륨 (0~1) — BGM / 효과음 / 말소리 슬라이더와 연동 */
+  const vol = { bgm: 0.70, sfx: 0.85, voice: 0.80 };
   let muted = false, unlocked = false, loading = false, loadedCount = 0, totalCount = 0;
   const buffers = {}; // name -> [AudioBuffer]
   let bgmDay = null, bgmNight = null, bgmMood = 'day', bgmStarted = false;
@@ -32,8 +35,8 @@ window.GameAudio = (function(){
   function ensureCombatBuses(){
     if (combatBus || !ctx) return;
     try {
-      combatBus = ctx.createGain(); combatBus.gain.value = 0; combatBus.connect(master);
-      bossBus = ctx.createGain(); bossBus.gain.value = 0; bossBus.connect(master);
+      combatBus = ctx.createGain(); combatBus.gain.value = 0; combatBus.connect(musicGain || master);
+      bossBus = ctx.createGain(); bossBus.gain.value = 0; bossBus.connect(musicGain || master);
     } catch (e) { combatBus = null; bossBus = null; }
   }
   function setCombatMode(m){
@@ -62,7 +65,7 @@ window.GameAudio = (function(){
       flt.type = 'lowpass'; flt.frequency.value = o.cutoff || 1200;
       const v = Math.max(0.0002, o.vol || 0.1);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + (o.dur || 0.12));
-      osc.connect(flt); flt.connect(g); g.connect(o.bus || master); osc.start(t); osc.stop(t + (o.dur || 0.12) + 0.03);
+      osc.connect(flt); flt.connect(g); g.connect(o.bus || musicGain || master); osc.start(t); osc.stop(t + (o.dur || 0.12) + 0.03);
     } catch (e) {}
   }
   function seqNoise(o){
@@ -72,7 +75,7 @@ window.GameAudio = (function(){
       const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
       const f = ctx.createBiquadFilter(); f.type = o.type || 'highpass'; f.frequency.value = o.f0 || 6000; f.Q.value = o.q || 0.7;
       const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol || 0.08, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      src.connect(f); f.connect(g); g.connect(o.bus || master); src.start(t); src.stop(t + dur + 0.03);
+      src.connect(f); f.connect(g); g.connect(o.bus || musicGain || master); src.start(t); src.stop(t + dur + 0.03);
     } catch (e) {}
   }
   function musicTick(){
@@ -130,6 +133,8 @@ window.GameAudio = (function(){
     try {
       ctx = new AC();
       master = ctx.createGain(); master.gain.value = muted ? 0 : 0.85; master.connect(ctx.destination);
+      sfxGain = ctx.createGain(); sfxGain.gain.value = vol.sfx; sfxGain.connect(master);
+      musicGain = ctx.createGain(); musicGain.gain.value = vol.bgm; musicGain.connect(master);
       wet = makeReverb(ctx);
       const len = Math.floor(ctx.sampleRate * 0.8);
       noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -173,8 +178,8 @@ window.GameAudio = (function(){
   function fadeBgm(){
     if (!bgmDay) return;
     const duck = combatMode === 'none' ? 1 : 0.32;
-    const targetDay = (bgmStarted && !muted && bgmMood === 'day') ? bgmVol * duck : 0;
-    const targetNight = (bgmStarted && !muted && bgmMood === 'night') ? bgmVol * 0.9 * duck : 0;
+    const targetDay = (bgmStarted && !muted && bgmMood === 'day') ? bgmVol * vol.bgm * duck : 0;
+    const targetNight = (bgmStarted && !muted && bgmMood === 'night') ? bgmVol * 0.9 * vol.bgm * duck : 0;
     try {
       bgmDay.volume = Math.max(0, Math.min(1, bgmDay.volume + (targetDay - bgmDay.volume) * 0.08));
       bgmNight.volume = Math.max(0, Math.min(1, bgmNight.volume + (targetNight - bgmNight.volume) * 0.08));
@@ -215,7 +220,7 @@ window.GameAudio = (function(){
       g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(v, t + (opt.attack || 0.006));
       g.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(buf.duration / (opt.rate || 1), opt.dur || 9));
-      src.connect(g); g.connect(master);
+      src.connect(g); g.connect(sfxGain || master);
       if (opt.wet) { const wg = ctx.createGain(); wg.gain.value = opt.wet; g.connect(wg); wg.connect(wet); }
       src.start(t);
       return true;
@@ -299,7 +304,7 @@ window.GameAudio = (function(){
       g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(v, t + (o.attack || 0.012));
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      osc.connect(flt); flt.connect(g); g.connect(o.bus || master);
+      osc.connect(flt); flt.connect(g); g.connect(o.bus || sfxGain || master);
       if (o.wet) { const wg = ctx.createGain(); wg.gain.value = o.wet; g.connect(wg); wg.connect(wet); }
       osc.start(t); osc.stop(t + dur + 0.04);
     } catch (e) {}
@@ -318,7 +323,7 @@ window.GameAudio = (function(){
       g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(v, t + (o.attack || 0.015));
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      src.connect(f); f.connect(g); g.connect(o.bus || master);
+      src.connect(f); f.connect(g); g.connect(o.bus || sfxGain || master);
       if (o.wet) { const wg = ctx.createGain(); wg.gain.value = o.wet; g.connect(wg); wg.connect(wet); }
       src.start(t); src.stop(t + dur + 0.04);
     } catch (e) {}
@@ -335,20 +340,21 @@ window.GameAudio = (function(){
     ensureCombatBuses();
     if (c && c.state === 'suspended') { try { c.resume().catch(() => {}); } catch (e) {} }
     if (!unlocked) { unlocked = true; loadBuffers(); ensureBgm(); }
-    if (!bgmStarted) {
-      bgmStarted = true;
-      try { if (bgmDay) bgmDay.play().catch(() => {}); } catch (e) {}
-    }
+    if (!bgmStarted) bgmStarted = true;
+    try { if (bgmDay && bgmDay.paused) bgmDay.play().catch(() => {}); } catch (e) {}
     return c;
   }
 
   return {
     unlock,
     toggle(){ muted = !muted; if (master) master.gain.value = muted ? 0 : 0.85; fadeBgm(); return muted; },
+    setMuted(v){ muted = !!v; if (master) master.gain.value = muted ? 0 : 0.85; fadeBgm(); return muted; },
     isMuted(){ return muted; },
+    setVolumes(v){ v = v || {}; if (v.bgm != null) vol.bgm = Math.max(0, Math.min(1, +v.bgm || 0)); if (v.sfx != null) vol.sfx = Math.max(0, Math.min(1, +v.sfx || 0)); if (v.voice != null) vol.voice = Math.max(0, Math.min(1, +v.voice || 0)); if (sfxGain) sfxGain.gain.value = vol.sfx; if (musicGain) musicGain.gain.value = vol.bgm; fadeBgm(); return { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }; },
+    getVolumes(){ return { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }; },
     setMood(m){ bgmMood = m === 'night' ? 'night' : 'day'; fadeBgm(); },
     getMood(){ return bgmMood; },
-    status(){ return { hasAC: !!(window.AudioContext || window.webkitAudioContext), unlocked, muted, bgmMood, buffers: buffers ? Object.keys(buffers).reduce((n, k) => n + buffers[k].length, 0) : 0, pending: totalCount - loadedCount }; },
+    status(){ return { hasAC: !!(window.AudioContext || window.webkitAudioContext), unlocked, muted, bgmMood, buffers: buffers ? Object.keys(buffers).reduce((n, k) => n + buffers[k].length, 0) : 0, pending: totalCount - loadedCount, volumes: { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }, sfxGain: sfxGain ? +sfxGain.gain.value.toFixed(3) : null, musicGain: musicGain ? +musicGain.gain.value.toFixed(3) : null, masterGain: master ? +master.gain.value.toFixed(3) : null, bgmElDay: bgmDay ? +bgmDay.volume.toFixed(3) : 0, bgmElNight: bgmNight ? +bgmNight.volume.toFixed(3) : 0 }; },
     click(){ if (!playBuf('click', { vol: 0.55, wet: 0.1 })) tone({ freq: 420, to: 240, type: 'sine', cutoff: 1500, dur: 0.07, vol: 0.1, wet: 0.12 }); },
     whoosh(i){
       const rate = 2.0 - (i || 0) * 0.16;
@@ -406,6 +412,16 @@ window.GameAudio = (function(){
     rest(){ chime([523.25, 659.25, 783.99, 1046.5], 0.06, 0.09, 0.9); },
     horn(){ tone({ freq: 174.61, to: 261.63, type: 'triangle', cutoff: 1300, dur: 0.6, vol: 0.16, attack: 0.08, wet: 0.45 }); tone({ freq: 261.63, type: 'sine', cutoff: 1500, dur: 0.9, vol: 0.1, attack: 0.12, wet: 0.45 }); },
     bell(){ chime([392, 523.25, 659.25], 0.08, 0.02, 1.3); noise({ type: 'bandpass', f0: 1200, f1: 600, q: 2, dur: 0.5, vol: 0.1, wet: 0.4 }); },
-    fire(){ noise({ type: 'lowpass', f0: 900, f1: 300, dur: 0.35, vol: 0.18, wet: 0.25 }); tone({ freq: 140, to: 70, type: 'sine', cutoff: 600, dur: 0.3, vol: 0.14, wet: 0.2 }); }
+    fire(){ noise({ type: 'lowpass', f0: 900, f1: 300, dur: 0.35, vol: 0.18, wet: 0.25 }); tone({ freq: 140, to: 70, type: 'sine', cutoff: 600, dur: 0.3, vol: 0.14, wet: 0.2 }); },
+    /* ---- v7.5: 시네마틱·연출용 추가 효과음 ---- */
+    roar(){ if (!playBuf('roar', { vol: 0.9, rate: 0.82, wet: 0.24 })) { noise({ type: 'bandpass', f0: 320, f1: 90, q: 0.8, dur: 0.6, vol: 0.34, attack: 0.04, wet: 0.2 }); tone({ freq: 120, to: 48, type: 'triangle', cutoff: 520, dur: 0.55, vol: 0.24, wet: 0.22 }); } },
+    spell(){ if (!playBuf('spell', { vol: 0.82, rate: 1.05, wet: 0.3 })) chime([659.25, 880, 1174.66], 0.07, 0.05, 0.5); },
+    whistle(){ tone({ freq: 880, to: 1650, type: 'sine', cutoff: 3200, dur: 0.16, vol: 0.11, wet: 0.2 }); tone({ freq: 1320, to: 660, type: 'sine', cutoff: 2800, dur: 0.18, vol: 0.09, delay: 0.13, wet: 0.2 }); },
+    thud(){ noise({ type: 'lowpass', f0: 420, f1: 70, q: 0.8, dur: 0.34, vol: 0.5, attack: 0.004, wet: 0.14 }); tone({ freq: 96, to: 34, type: 'sine', cutoff: 240, dur: 0.4, vol: 0.52, attack: 0.004, wet: 0.12 }); },
+    grito(kind){ const k = kind === 1 ? 1.25 : kind === 2 ? 1.45 : kind === 3 ? 1.12 : 1.0; tone({ freq: 520 * k, to: 300 * k, type: 'triangle', cutoff: 2600, dur: 0.16, vol: 0.17, attack: 0.006, wet: 0.2 }); tone({ freq: 780 * k, to: 420 * k, type: 'triangle', cutoff: 3000, dur: 0.12, delay: 0.09, vol: 0.13, wet: 0.22 }); noise({ type: 'highpass', f0: 2400, dur: 0.05, vol: 0.06, wet: 0.1 }); },
+    /* ---- v7.5: 타이틀 BGM (첫 터치 즉시 재생 · 차단 여부 확인) ---- */
+    startTitle(){ const c = ensure(); ensureBgm(); if (!bgmStarted) bgmStarted = true; if (c && c.state === 'suspended') { try { c.resume().catch(() => {}); } catch (e) {} } try { if (bgmDay && bgmDay.paused) bgmDay.play().catch(() => {}); } catch (e) {} return !!(c && c.state === 'running'); },
+    isRunning(){ return !!(ctx && ctx.state === 'running' && unlocked); },
+    bgmInfo(){ return { started: bgmStarted, running: !!(ctx && ctx.state === 'running'), unlocked, paused: bgmDay ? bgmDay.paused : true, volume: bgmDay ? +bgmDay.volume.toFixed(3) : 0 }; },
   };
 })();
