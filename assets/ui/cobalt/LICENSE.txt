@@ -1,0 +1,19 @@
+Cobalt Graphics - Commercial Asset License
+Applies to the Cobalt Graphics PNG icon pack purchased or downloaded with this file.
+
+You may use the included icons in personal and commercial games, prototypes,
+apps, UI systems, marketing images for your own project, and client work.
+You may modify, recolor, resize, crop and combine the icons inside your projects.
+
+Do not resell, redistribute, sublicense, share, upload or repackage the icons
+as a standalone asset pack, source file library, icon collection, marketplace
+product or competing digital asset bundle. Distribution as part of a finished
+game or project is permitted; distribution of the standalone source assets is not.
+
+The icons use AI-assisted source generation, followed by human-directed
+curation and asset preparation. PNG export dimensions do not represent
+native source-art resolution. Decorative presentation scenery is not included.
+
+No warranty is provided. Support covers reasonable help with missing files,
+corrupted archives or product-structure issues. Contact the seller through
+the comments on the itch.io product page.

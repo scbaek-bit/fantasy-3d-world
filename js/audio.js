@@ -27,6 +27,84 @@ window.GameAudio = (function(){
   const buffers = {}; // name -> [AudioBuffer]
   let bgmDay = null, bgmNight = null, bgmMood = 'day', bgmStarted = false;
   let bgmVol = 0.34;
+  /* v7.3 다이내믹 BGM: 마을 ↔ 전투 ↔ 보스 (1.2초 크로스페이드 + 절차적 리듬 레이어) */
+  let combatMode = 'none', combatBus = null, bossBus = null, seqStep = 0, seqNext = 0;
+  function ensureCombatBuses(){
+    if (combatBus || !ctx) return;
+    try {
+      combatBus = ctx.createGain(); combatBus.gain.value = 0; combatBus.connect(master);
+      bossBus = ctx.createGain(); bossBus.gain.value = 0; bossBus.connect(master);
+    } catch (e) { combatBus = null; bossBus = null; }
+  }
+  function setCombatMode(m){
+    combatMode = m === 'boss' ? 'boss' : (m === 'combat' ? 'combat' : 'none');
+    ensureCombatBuses();
+    if (!ctx || !combatBus || !bossBus) return;
+    try {
+      const t = ctx.currentTime;
+      const targetC = combatMode === 'combat' ? 0.9 : 0.0, targetB = combatMode === 'boss' ? 0.95 : 0.0;
+      combatBus.gain.cancelScheduledValues(t); bossBus.gain.cancelScheduledValues(t);
+      combatBus.gain.setValueAtTime(combatBus.gain.value, t); bossBus.gain.setValueAtTime(bossBus.gain.value, t);
+      combatBus.gain.linearRampToValueAtTime(targetC, t + 1.2);
+      bossBus.gain.linearRampToValueAtTime(targetB, t + 1.2);
+      if (combatMode !== 'none' && ctx.state === 'suspended') ctx.resume().catch(() => {});
+    } catch (e) {}
+    fadeBgm();
+  }
+  function seqNote(o){
+    if (!ctx || muted) return;
+    try {
+      const t = ctx.currentTime + (o.delay || 0);
+      const osc = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
+      osc.type = o.type || 'triangle';
+      osc.frequency.setValueAtTime(Math.max(20, o.freq), t);
+      if (o.to) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.to), t + (o.dur || 0.12));
+      flt.type = 'lowpass'; flt.frequency.value = o.cutoff || 1200;
+      const v = Math.max(0.0002, o.vol || 0.1);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + (o.dur || 0.12));
+      osc.connect(flt); flt.connect(g); g.connect(o.bus || master); osc.start(t); osc.stop(t + (o.dur || 0.12) + 0.03);
+    } catch (e) {}
+  }
+  function seqNoise(o){
+    if (!ctx || muted || !noiseBuf) return;
+    try {
+      const t = ctx.currentTime + (o.delay || 0), dur = o.dur || 0.04;
+      const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+      const f = ctx.createBiquadFilter(); f.type = o.type || 'highpass'; f.frequency.value = o.f0 || 6000; f.Q.value = o.q || 0.7;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol || 0.08, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(f); f.connect(g); g.connect(o.bus || master); src.start(t); src.stop(t + dur + 0.03);
+    } catch (e) {}
+  }
+  function musicTick(){
+    if (!ctx || muted || !unlocked || combatMode === 'none' || ctx.state !== 'running') return;
+    ensureCombatBuses(); if (!combatBus || !bossBus) return;
+    const bus = combatMode === 'boss' ? bossBus : combatBus;
+    const spb = combatMode === 'boss' ? 0.108 : 0.126;
+    const now = ctx.currentTime;
+    if (seqNext < now) seqNext = now + 0.06;
+    if (seqNext > now + 0.45) { seqNext = now + 0.06; }
+    let guard = 0;
+    while (seqNext < now + 0.25 && guard++ < 8) {
+      const d = Math.max(0, seqNext - now);
+      const st = seqStep % 8, bar4 = Math.floor(seqStep / 8) % 4;
+      if (combatMode === 'combat') {
+        if (st === 0 || st === 3 || st === 6) seqNote({ freq: 118, to: 44, type: 'sine', cutoff: 300, dur: 0.15, vol: 0.5, bus, delay: d });
+        if (st === 2 || st === 6) seqNoise({ type: 'bandpass', f0: 1700, q: 0.9, dur: 0.09, vol: 0.16, bus, delay: d });
+        if (st % 2 === 1) seqNoise({ type: 'highpass', f0: 6500, dur: 0.03, vol: 0.07, bus, delay: d });
+        if (st % 2 === 0) { const bassN = [82.41, 82.41, 98.0, 73.42, 82.41, 82.41, 110.0, 61.74][st]; seqNote({ freq: bassN, type: 'triangle', cutoff: 480, dur: spb * 1.7, vol: 0.26, bus, delay: d }); }
+        if (st % 2 === 0) { const arp = [329.63, 392.0, 493.88, 587.33][(seqStep / 2 | 0) % 4]; seqNote({ freq: arp, type: 'triangle', cutoff: 2200, dur: 0.11, vol: 0.085, bus, delay: d + spb * 0.5 }); }
+      } else {
+        if (st === 0 || st === 2 || st === 3 || st === 5 || st === 7) seqNote({ freq: 96, to: 36, type: 'sine', cutoff: 280, dur: 0.17, vol: 0.55, bus, delay: d });
+        if (st === 2 || st === 6) seqNoise({ type: 'bandpass', f0: 1400, q: 0.8, dur: 0.12, vol: 0.2, bus, delay: d });
+        if (st % 2 === 1) seqNoise({ type: 'highpass', f0: 5600, dur: 0.035, vol: 0.08, bus, delay: d });
+        if (st % 2 === 0) { const bassB = [65.41, 65.41, 73.42, 61.74, 65.41, 65.41, 77.78, 55.0][st]; seqNote({ freq: bassB, type: 'triangle', cutoff: 420, dur: spb * 1.7, vol: 0.3, bus, delay: d }); }
+        if (st === 0) seqNote({ freq: [130.81, 123.47, 146.83, 110.0][bar4], type: 'triangle', cutoff: 700, dur: 0.55, vol: 0.14, bus, delay: d });
+        if (seqStep % 16 === 0) seqNoise({ type: 'highpass', f0: 3800, dur: 0.3, vol: 0.1, bus, delay: d });
+      }
+      seqNext += spb; seqStep++;
+    }
+  }
+  setInterval(musicTick, 60);
 
   function makeReverb(c){
     const len = Math.floor(c.sampleRate * 1.25);
@@ -94,8 +172,9 @@ window.GameAudio = (function(){
 
   function fadeBgm(){
     if (!bgmDay) return;
-    const targetDay = (bgmStarted && !muted && bgmMood === 'day') ? bgmVol : 0;
-    const targetNight = (bgmStarted && !muted && bgmMood === 'night') ? bgmVol * 0.9 : 0;
+    const duck = combatMode === 'none' ? 1 : 0.32;
+    const targetDay = (bgmStarted && !muted && bgmMood === 'day') ? bgmVol * duck : 0;
+    const targetNight = (bgmStarted && !muted && bgmMood === 'night') ? bgmVol * 0.9 * duck : 0;
     try {
       bgmDay.volume = Math.max(0, Math.min(1, bgmDay.volume + (targetDay - bgmDay.volume) * 0.08));
       bgmNight.volume = Math.max(0, Math.min(1, bgmNight.volume + (targetNight - bgmNight.volume) * 0.08));
@@ -154,19 +233,24 @@ window.GameAudio = (function(){
       master.gain.linearRampToValueAtTime(muted ? 0 : baseMasterGain, t + (sec || 0.16));
     } catch (e) {}
   }
-  function impact(crit, stage, material){
+  function impact(crit, stage, material, combo){
     if (!ctx || muted) return;
     const st = Math.max(0, Math.min(2, stage == null ? (crit ? 1 : 0) : stage));
     const now = ctx.currentTime;
     impactTimes = impactTimes.filter(t => now - t < 0.09); impactTimes.push(now);
     const cap = impactTimes.length > 5 ? 0.55 : 1; // 동시 발음 상한 5 (초과 시 감쇠)
-    const rate = 0.94 + Math.random() * 0.12;
+    // v7.3 연격 피치 상승: 1→2→3→치명타로 갈수록 톤이 반음씩 올라간다
+    const cb = Math.min(8, Math.max(0, combo || 0));
+    const pitch = 1 + cb * 0.045 + (crit ? 0.06 : 0);
+    const rate = (0.94 + Math.random() * 0.12) * pitch;
     // L0 피니셔 프리-스웰
-    if (st === 2) noise({ type: 'highpass', f0: 1800, f1: 5200, q: 0.7, dur: 0.07, vol: 0.1 * cap, attack: 0.06, wet: 0.1 });
+    if (st === 2) noise({ type: 'highpass', f0: 1800 * pitch, f1: 5200 * pitch, q: 0.7, dur: 0.07, vol: 0.1 * cap, attack: 0.06, wet: 0.1 });
     // L1 트랜지언트 (2–5kHz 클릭)
-    noise({ type: 'highpass', f0: 2600 + Math.random() * 1400, q: 0.8, dur: 0.008, vol: 0.3 * cap, attack: 0.001, wet: 0.05 });
+    noise({ type: 'highpass', f0: (2600 + Math.random() * 1400) * pitch, q: 0.8, dur: 0.008, vol: 0.3 * cap, attack: 0.001, wet: 0.05 });
     // L2 서브 펀치 130→45Hz
-    tone({ freq: 130 - st * 10, to: 45 - st * 4, type: 'sine', cutoff: 420, dur: 0.11 + st * 0.035, vol: (0.36 + st * 0.07) * cap, attack: 0.003, wet: 0.08 });
+    tone({ freq: (130 - st * 10) * pitch, to: (45 - st * 4) * pitch, type: 'sine', cutoff: 420, dur: 0.11 + st * 0.035, vol: (0.36 + st * 0.07) * cap, attack: 0.003, wet: 0.08 });
+    // 연격 상승 톤 (콤보 1부터 반음씩 상승하는 짧은 트라이앵글)
+    if (cb >= 1) tone({ freq: 659.25 * Math.pow(2, (cb - 1) * 2 / 12), to: 987.77 * Math.pow(2, (cb - 1) * 2 / 12), type: 'triangle', cutoff: 5200, dur: 0.09 + Math.min(0.05, cb * 0.006), vol: 0.07 + Math.min(0.06, cb * 0.008), attack: 0.002, wet: 0.2 });
     // L3 바디: 샘플 + 밴드패스 크런치
     const ok = playBuf('hit', { vol: (0.86 + st * 0.08) * cap, rate: rate * (1.04 - st * 0.12), wet: 0.1 });
     if (!ok) noise({ type: 'lowpass', f0: 640 + st * 160, f1: 110, dur: 0.15 + st * 0.03, vol: 0.32 * cap, wet: 0.14 });
@@ -215,7 +299,7 @@ window.GameAudio = (function(){
       g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(v, t + (o.attack || 0.012));
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      osc.connect(flt); flt.connect(g); g.connect(master);
+      osc.connect(flt); flt.connect(g); g.connect(o.bus || master);
       if (o.wet) { const wg = ctx.createGain(); wg.gain.value = o.wet; g.connect(wg); wg.connect(wet); }
       osc.start(t); osc.stop(t + dur + 0.04);
     } catch (e) {}
@@ -234,7 +318,7 @@ window.GameAudio = (function(){
       g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(v, t + (o.attack || 0.015));
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      src.connect(f); f.connect(g); g.connect(master);
+      src.connect(f); f.connect(g); g.connect(o.bus || master);
       if (o.wet) { const wg = ctx.createGain(); wg.gain.value = o.wet; g.connect(wg); wg.connect(wet); }
       src.start(t); src.stop(t + dur + 0.04);
     } catch (e) {}
@@ -248,6 +332,7 @@ window.GameAudio = (function(){
 
   function unlock(){
     const c = ensure();
+    ensureCombatBuses();
     if (c && c.state === 'suspended') { try { c.resume().catch(() => {}); } catch (e) {} }
     if (!unlocked) { unlocked = true; loadBuffers(); ensureBgm(); }
     if (!bgmStarted) {
@@ -271,7 +356,9 @@ window.GameAudio = (function(){
         noise({ type: 'bandpass', f0: 420 + (i || 0) * 120, f1: 1600 + (i || 0) * 200, q: 1.3, dur: 0.22, vol: 0.16, attack: 0.03, wet: 0.24 });
       }
     },
-    hit(crit, stage, material){ impact(crit, stage, material); },
+    hit(crit, stage, material, combo){ impact(crit, stage, material, combo); },
+    setCombatMode, getCombatMode(){ return combatMode; },
+    status2(){ return { combatMode, combatGain: combatBus ? +combatBus.gain.value.toFixed(2) : 0, bossGain: bossBus ? +bossBus.gain.value.toFixed(2) : 0 }; },
     impact, skinMaterial,
     /* ---- v6 추가: 주문서/대장간/생활/펫/필살기/완벽회피 ---- */
     anvil(){ playBuf('metal', { vol: 0.9, rate: 0.95, wet: 0.2 }); tone({ freq: 1250, to: 880, type: 'triangle', cutoff: 4200, dur: 0.16, vol: 0.16, wet: 0.3 }); noise({ type: 'bandpass', f0: 2600, f1: 700, q: 2.4, dur: 0.09, vol: 0.2, wet: 0.18 }); },
@@ -296,7 +383,11 @@ window.GameAudio = (function(){
     roll(){ if (!playBuf('roll', { vol: 0.7, rate: 1.15, wet: 0.1 })) noise({ type: 'bandpass', f0: 260, f1: 720, q: 0.9, dur: 0.26, vol: 0.13, wet: 0.2 }); },
     jump(){ if (!playBuf('jump', { vol: 0.55, rate: 1.2, wet: 0.12 })) tone({ freq: 280, to: 520, type: 'sine', cutoff: 1400, dur: 0.16, vol: 0.1, wet: 0.25 }); },
     land(){ if (!playBuf('land', { vol: 0.7, wet: 0.08 })) noise({ type: 'lowpass', f0: 240, f1: 80, dur: 0.12, vol: 0.2, wet: 0.12 }); },
-    step(surface){ if (surface === 'stone') { tone({ freq: 180 + Math.random() * 50, to: 90, type: 'triangle', cutoff: 900, dur: 0.07, vol: 0.09, wet: 0.12 }); noise({ type: 'bandpass', f0: 1100, q: 2, dur: 0.045, vol: 0.09, wet: 0.1 }); } playBuf('step', { vol: 0.3, rate: 0.92 + Math.random() * 0.2, wet: 0.05 }); },
+    step(surface){
+      if (surface === 'water') { noise({ type: 'bandpass', f0: 1500 + Math.random() * 600, f1: 2600, q: 1.3, dur: 0.14, vol: 0.11, attack: 0.008, wet: 0.18 }); tone({ freq: 480 + Math.random() * 120, to: 760, type: 'sine', cutoff: 2400, dur: 0.09, vol: 0.035, wet: 0.25 }); return; }
+      if (surface === 'stone') { tone({ freq: 180 + Math.random() * 50, to: 90, type: 'triangle', cutoff: 900, dur: 0.07, vol: 0.09, wet: 0.12 }); noise({ type: 'bandpass', f0: 1100, q: 2, dur: 0.045, vol: 0.09, wet: 0.1 }); }
+      playBuf('step', { vol: 0.3, rate: 0.92 + Math.random() * 0.2, wet: 0.05 });
+    },
     telegraph(){ if (!playBuf('roar', { vol: 0.55, rate: 1.25, wet: 0.25 })) { chime([698.46, 880], 0.05, 0.08, 0.3); } },
     bite(){ if (!playBuf('roar', { vol: 0.7, rate: 1.05, wet: 0.2 })) noise({ type: 'bandpass', f0: 440, f1: 190, q: 1.0, dur: 0.14, vol: 0.2, wet: 0.18 }); },
     monsterHurt(){ if (!playBuf('mhurt', { vol: 0.62, wet: 0.16 })) tone({ freq: 220, to: 120, type: 'triangle', cutoff: 900, dur: 0.16, vol: 0.14, wet: 0.2 }); },

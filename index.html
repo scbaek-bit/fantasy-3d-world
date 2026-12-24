@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#101622">
-<title>몽글 용사단 — 잃어버린 등불과 황금 알 (v7.2)</title>
-<link rel="stylesheet" href="style.css?v=8">
+<meta name="theme-color" content="#2B3242">
+<title>몽글 용사단 — 잃어버린 등불과 황금 알 (v7.3)</title>
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <canvas id="scene" aria-label="햇살 내리는 중세 판타지 마을. 왼쪽 조이스틱으로 걷고 오른쪽 버튼으로 싸워요."></canvas>
@@ -17,43 +17,47 @@
 <div id="fadeVeil" aria-hidden="true"></div>
 <div id="irisVeil" aria-hidden="true"></div>
 
-<!-- v7.2 3D 오프닝 컷신 레이어 -->
+<!-- v7.3 3D 오프닝 코미디 시네마틱 레이어 -->
 <div id="openCut" class="open-cut" aria-hidden="true">
   <div class="cut-bar top" aria-hidden="true"></div>
   <div class="cut-bar bottom" aria-hidden="true"></div>
   <div id="cutTag" class="cut-tag"></div>
-  <button type="button" id="openSkip" class="cut-skip" aria-label="오프닝 건너뛰기">건너뛰기</button>
-  <div id="cutSub" class="cut-sub" role="status" aria-live="polite"></div>
+  <button type="button" id="openSkip" class="cut-skip" aria-label="시네마틱 건너뛰기">스킵</button>
+  <div id="cutSubBar" class="cut-sub-bar"><div id="cutSub" class="cut-sub" role="status" aria-live="polite"></div></div>
 </div>
 
-<!-- 타이틀 화면 — 풀블리드 라이브 3D 추격전 + 로고 + 게임 시작 하나 -->
+<!-- 타이틀 화면 — 하늘빛 라이브 3D 마을 + 드래곤 + 미니멀 화이트 로고 + 단일 프롬프트 -->
 <div id="titleScr">
   <div class="title-shade" aria-hidden="true"></div>
   <div class="title-logo">
-    <svg class="title-crest" viewBox="0 0 64 64" aria-hidden="true">
-      <defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6dc"/><stop offset="0.55" stop-color="#f3deb0"/><stop offset="1" stop-color="#caa25b"/></linearGradient></defs>
-      <path d="M32 4l7.5 15.6 17.2 2.2-12.6 11.9 3.2 17-15.3-8.4L16.7 50.7l3.2-17L7.3 21.8l17.2-2.2z" fill="none" stroke="url(#tg)" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M32 16l4 8.4 9.2 1.1-6.8 6.4 1.8 9.1L32 36.4 23.8 41l1.8-9.1-6.8-6.4 9.2-1.1z" fill="url(#tg)"/>
-    </svg>
     <div class="title-kicker">잃어버린 등불과 황금 알</div>
     <h1 class="title-name">몽글 용사단</h1>
     <div class="title-rule" aria-hidden="true"><i></i><b></b><i></i></div>
   </div>
   <div class="title-start-wrap">
-    <button type="button" id="btnStart" class="title-start"><span>게임 시작</span></button>
+    <button type="button" id="btnStart" class="title-start" aria-label="터치하여 시작"><span>터치하여 시작</span></button>
   </div>
 </div>
 
-<!-- 로딩 -->
+<!-- 로딩 — 밝은 아이보리 풀스크린 · 슬레이트 라인 엠블럼 -->
 <div id="loading">
   <div class="load-card">
-    <svg class="load-crest" viewBox="0 0 64 64" aria-hidden="true">
-      <path d="M32 5l7 15 16 2-12 11 3 16-14-8-14 8 3-16L9 22l16-2z" fill="none" stroke="#f3deb0" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M32 17l3.4 7.4 8 .9-6 5.4 1.8 7.9L32 34.2 24.8 38.6l1.8-7.9-6-5.4 8-.9z" fill="#f3deb0"/>
-    </svg>
+    <div class="load-emblem" aria-hidden="true">
+      <svg class="load-wreath" viewBox="0 0 120 120" width="120" height="120" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M60 8 68.5 28.5 90 31.5 74.5 45.5 78.5 67 60 57 41.5 67 45.5 45.5 30 31.5 51.5 28.5Z"/>
+        <circle cx="60" cy="60" r="44" stroke-dasharray="2 7" opacity=".45"/>
+        <path d="M60 16v8M104 60h-8M60 104v-8M16 60h8" opacity=".55"/>
+        <path d="M22 96 38 88M22 22l16 8M98 96 82 88M98 22 82 30" opacity=".35"/>
+      </svg>
+      <svg class="load-elem e-wind" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h9a3 3 0 1 0-3-3M3 13h13a3 3 0 1 1-3 3M3 17h7a2.5 2.5 0 1 1-2.5 2.5"/></svg>
+      <svg class="load-elem e-fire" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2.2-4.6.3 1.6 1.2 2.4 2.2 2.6C11 8.6 11.2 5.4 12 3Z"/></svg>
+      <svg class="load-elem e-water" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c3.6 4.6 6 7.8 6 11a6 6 0 0 1-12 0c0-3.2 2.4-6.4 6-11Z"/><path d="M9 14.5a3 3 0 0 0 3 3"/></svg>
+      <svg class="load-elem e-bolt" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 14H11l-1 8L18.5 10H12l1-8Z"/></svg>
+    </div>
     <div class="load-title">몽글 용사단</div>
     <div class="load-bar"><i id="loadFill"></i></div>
-    <div class="load-sub" id="loadSub" role="status" aria-live="polite">마을을 짓는 중… 0%</div>
+    <div class="load-sub" id="loadSub" role="status" aria-live="polite">불러오는 중… 0%</div>
+    <div class="load-tip" id="loadTip">팁 · HP가 35% 이하인 몬스터는 포획 구슬로 잡을 수 있어요. 황금빛으로 빛나는 변종은 1%의 행운!</div>
   </div>
 </div>
 
@@ -66,11 +70,11 @@
     </button>
     <div class="tl-icons">
       <button type="button" id="storyBtn" class="btn-circle glass" aria-label="스토리·임무" aria-expanded="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a2 2 0 0 1 2 2v14l-7-3-7 3V6a2 2 0 0 1 2-2Z"/><path d="M9 9h6M9 12.5h4"/></svg>
+        <i class="gi" data-gi="story" data-gis="20"></i>
         <i class="dot-alert" id="storyDot"></i>
       </button>
       <button type="button" id="chatBtn" class="btn-circle glass" aria-label="온라인 채팅" aria-expanded="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H7l-3 3V5Z"/></svg>
+        <i class="gi" data-gi="chat" data-gis="20"></i>
         <i class="cnt-badge" id="chatUnread" hidden>0</i>
       </button>
       <button type="button" id="questChip" class="quest-chip glass" aria-label="현재 임무 · 길안내">
@@ -93,13 +97,13 @@
   <!-- 우상단: 정렬된 36px 원형 — 전체화면 · 가방 · 설정 -->
   <div class="tr-zone">
     <button type="button" id="btnFull" class="btn-circle glass" aria-label="전체 화면" aria-pressed="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      <i class="gi" data-gi="fullscreen" data-gis="20"></i>
     </button>
     <button type="button" id="btnBag" class="btn-circle glass" aria-label="가방 · 장비">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8Zm3 0V6a3 3 0 0 1 6 0v2"/></svg>
+      <i class="gi" data-gi="bag" data-gis="20"></i>
     </button>
     <button type="button" id="btnMenu" class="btn-circle glass" aria-label="설정 · 메뉴">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.5M12 19v2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2.5 12H5M19 12h2.5M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+      <i class="gi" data-gi="settings" data-gis="20"></i>
     </button>
   </div>
 
@@ -125,6 +129,7 @@
   <div id="worldMap" class="worldmap" aria-hidden="true">
     <div class="wm-card glass">
       <div class="wm-head">
+        <button type="button" class="nav-back" id="wmBack">← 뒤로가기</button>
         <b>몽글이네 월드</b>
         <span class="wm-sub">지역을 눌러 빠른 이동</span>
         <button type="button" id="mapClose" class="chat-x" aria-label="지도 닫기">
@@ -160,7 +165,7 @@
 
   <!-- 황금 알 운반 상태 칩 -->
   <div id="eggChip" class="egg-chip glass" aria-live="polite" hidden>
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3c4 0 7 6 7 11a7 7 0 0 1-14 0c0-5 3-11 7-11Z"/></svg>
+    <i class="gi" data-gi="egg" data-gis="16"></i>
     <span class="egg-txt">황금 알 운반 중 — 집 마당 안전지대로!</span>
     <i class="egg-bar"><em id="eggBarFill"></em></i>
   </div>
@@ -169,7 +174,7 @@
   <div id="bottomRow">
     <div id="hpCluster" class="hp-cluster">
       <div class="hp-meta">
-        <span class="hp-id"><b id="curLv">Lv.1</b><span id="heroName">철갑 기사</span></span>
+        <span class="hp-id"><b id="curLv">Lv.1</b><span id="heroName">철갑 기사</span><em id="heroTitle" class="hero-title">새싹 모험가</em></span>
         <span id="hpText">100</span>
       </div>
       <div class="hp-track"><i id="hpTrail"></i><i id="hpFill"></i></div>
@@ -182,12 +187,12 @@
       </div>
     </div>
     <div class="quick-slots" role="group" aria-label="퀵슬롯">
-      <button type="button" id="qPotion" class="qslot glass" aria-label="회복 물약 사용">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6m-5 0v5l-4 7.5A3.5 3.5 0 0 0 9.1 20h5.8a3.5 3.5 0 0 0 3.1-4.5L14 8V3"/></svg>
+      <button type="button" id="qPotion" class="qslot" aria-label="회복 물약 사용">
+        <i class="gi" data-gi="potion" data-gis="20"></i>
         <span class="cnt" id="qPotionN">0</span>
       </button>
-      <button type="button" id="qOrb" class="qslot glass" aria-label="포획 구슬 던지기">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>
+      <button type="button" id="qOrb" class="qslot" aria-label="포획 구슬 던지기">
+        <i class="gi" data-gi="orb" data-gis="20"></i>
         <span class="cnt" id="qOrbN">0</span>
       </button>
     </div>
@@ -204,14 +209,14 @@
     <button type="button" id="skill1" class="act sk skill1" data-skill="1" aria-label="스킬 2"><span class="sk-ic"></span><i class="sk-ring"></i><b class="sk-cd"></b><em class="sk-lock"></em></button>
     <button type="button" id="btnUlt" class="ult-btn" aria-label="용사단 총공격"><i class="ult-fill"></i><span class="ult-label">0%</span></button>
     <button type="button" id="skill0" class="act sk skill0" data-skill="0" aria-label="스킬 1"><span class="sk-ic"></span><i class="sk-ring"></i><b class="sk-cd"></b><em class="sk-lock"></em></button>
-    <button type="button" id="btnRoll" class="act dash glass" aria-label="구르기">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h12m0 0-4-4m4 4-4 4"/></svg>
+    <button type="button" id="btnRoll" class="act dash" aria-label="구르기">
+      <i class="gi" data-gi="roll" data-gis="22"></i>
     </button>
-    <button type="button" id="btnJump" class="act jump glass" aria-label="점프">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m0 0-5 5m5-5 5 5"/></svg>
+    <button type="button" id="btnJump" class="act jump" aria-label="점프">
+      <i class="gi" data-gi="jump" data-gis="22"></i>
     </button>
     <button type="button" id="btnAttack" class="act main" aria-label="공격">
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5 3.5 19.2 7.8 9.7 17.3l-3-3 9.5-9.5 4.3-1.3Z" fill="rgba(255,244,214,.92)"/><path d="M4.2 14.3 9.7 19.8" stroke="#f0cd80" stroke-width="2" stroke-linecap="round"/><path d="m7 17-3.5 3.5" stroke="#d8ad5e" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <i class="gi" data-gi="attack" data-gis="34"></i>
     </button>
   </div>
 
@@ -237,29 +242,30 @@
 
   <!-- 메뉴 서랍 -->
   <div id="menuDrawer" class="menu-drawer glass" aria-hidden="true">
-    <div class="drawer-head">
-      <b>모험 메뉴</b>
+    <div class="drawer-head menu-head">
+      <button type="button" class="nav-back" id="menuBack">← 뒤로가기</button>
+      <b class="menu-head-title">모험 메뉴</b>
       <button type="button" id="btnMenuClose" class="chat-x" aria-label="메뉴 닫기">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
     <div class="menu-tabs" role="tablist">
-      <button type="button" class="mtab on" data-tab="gear">가방</button>
-      <button type="button" class="mtab" data-tab="pets">펫·파티</button>
-      <button type="button" class="mtab" data-tab="codex">도감</button>
-      <button type="button" class="mtab" data-tab="life">생활</button>
-      <button type="button" class="mtab" data-tab="games">미니게임</button>
-      <button type="button" class="mtab" data-tab="shop">상점</button>
-      <button type="button" class="mtab" data-tab="mp">멀티</button>
-      <button type="button" class="mtab" data-tab="guide">안내</button>
-      <button type="button" class="mtab" data-tab="opt">설정</button>
+      <button type="button" class="mtab on" data-tab="gear"><i class="gi" data-gi="bag" data-gis="14"></i>가방</button>
+      <button type="button" class="mtab" data-tab="pets"><i class="gi" data-gi="pets" data-gis="14"></i>펫·파티</button>
+      <button type="button" class="mtab" data-tab="codex"><i class="gi" data-gi="codex" data-gis="14"></i>도감</button>
+      <button type="button" class="mtab" data-tab="life"><i class="gi" data-gi="life" data-gis="14"></i>생활</button>
+      <button type="button" class="mtab" data-tab="games"><i class="gi" data-gi="games" data-gis="14"></i>미니게임</button>
+      <button type="button" class="mtab" data-tab="shop"><i class="gi" data-gi="shop" data-gis="14"></i>상점</button>
+      <button type="button" class="mtab" data-tab="mp"><i class="gi" data-gi="mp" data-gis="14"></i>멀티</button>
+      <button type="button" class="mtab" data-tab="guide"><i class="gi" data-gi="guide" data-gis="14"></i>안내</button>
+      <button type="button" class="mtab" data-tab="opt"><i class="gi" data-gi="opt" data-gis="14"></i>설정</button>
     </div>
     <div id="menuBody" class="menu-body"></div>
   </div>
 
   <!-- NPC 대화창 -->
   <div id="dialog" class="dialog glass" aria-hidden="true">
-    <div class="dlg-head"><span id="dlgPortrait"></span><b id="dlgName">마을 주민</b></div>
+    <div class="dlg-head"><span id="dlgPortrait"></span><b id="dlgName">마을 주민</b><button type="button" class="nav-back dlg-back" id="dlgBack">← 뒤로가기</button></div>
     <div id="dlgText" class="dlg-text"></div>
     <div id="dlgOpts" class="dlg-opts"></div>
   </div>
@@ -278,14 +284,17 @@
 <script src="assets/pack-1.js"></script>
 <script src="assets/pack-2.js"></script>
 <script src="assets/pack-3.js"></script>
-<script src="js/seasons.js?v=8"></script>
-<script src="js/story.js?v=8"></script>
-<script src="js/life.js?v=8"></script>
-<script src="js/admin.js?v=8"></script>
-<script src="js/net.js?v=8"></script>
-<script src="js/audio.js?v=8"></script>
-<script src="js/speech.js?v=8"></script>
-<script src="js/icons.js?v=8"></script>
-<script src="js/game.js?v=8"></script>
+<script src="js/gicons.js?v=9"></script>
+<script src="js/tticons.js?v=9"></script>
+<script src="js/cobaltskills.js?v=9"></script>
+<script src="js/seasons.js?v=9"></script>
+<script src="js/story.js?v=9"></script>
+<script src="js/life.js?v=9"></script>
+<script src="js/admin.js?v=9"></script>
+<script src="js/net.js?v=9"></script>
+<script src="js/audio.js?v=9"></script>
+<script src="js/speech.js?v=9"></script>
+<script src="js/icons.js?v=9"></script>
+<script src="js/game.js?v=9"></script>
 </body>
 </html>

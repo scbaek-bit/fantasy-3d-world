@@ -1,0 +1,28 @@
+LICENCE: FANTASY RPG ICONS BY TINKER TAVERN
+
+Copyright (c) 2026 Tinker Tavern. All rights reserved except as granted below.
+
+By downloading this pack you get a licence to use the files in it ("the Assets") as follows.
+
+YOU MAY
+- Use the Assets in any number of your own projects: games, apps, websites, videos, prototypes,
+  game jam entries, commercial or free.
+- Modify, recolour, resize, crop and combine the Assets.
+- Ship the Assets inside your compiled or packaged project, where an end user cannot easily
+  extract them as a standalone set.
+- Use the Assets in marketing for your project (trailers, store pages, screenshots).
+
+YOU MAY NOT
+- Sell, give away, share or re-upload the Assets on their own, or as part of another asset pack,
+  icon set, template, UI kit or font, whether or not you have modified them.
+- Claim you made the Assets.
+- Use the Assets as a trademark or logo.
+- Include the Assets in a dataset used to train machine-learning or image-generation models.
+
+Credit is not required, but it is always appreciated.
+
+Each purchase covers one person or one studio team working on its own projects. If you work for
+a client, you may deliver the Assets inside the client's project; the client may then use them
+on the same terms.
+
+The Assets are provided "as is", without warranty of any kind.

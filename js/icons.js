@@ -157,12 +157,42 @@ window.V7Icons = (function(){
     return cache[id];
   }
   function has(id){ return id != null && id !== '' && id !== 'item' && !/^(none|auto)$/.test(id); }
+  /* ---- v7.3: Tinker Tavern Dusk 아이콘 + 등급 프레임 (있으면 우선) · 없으면 game-icons 모노크롬 → 캔버스 폴백 ---- */
+  const TT_MAP = {
+    wood_stick: 'wood-log', rusty_blade: 'longsword', sword_1handed: 'longsword', sword_2handed: 'longsword', legend_sword: 'longsword',
+    axe_1handed: 'battle-axe', axe_2handed: 'battle-axe', staff: 'magic-staff-blue',
+    wooden_lid: 'round-shield', wood_shield: 'round-shield', steel_shield: 'round-shield', knight_helm: 'knight-helmet',
+    potion: 'potion-round-red', orb: 'crystal-ball-purple', greatOrb: 'crystal-ball-blue', stone: 'gem-round-blue',
+    snack: 'apple', petSnack: 'bread', charm: 'amulet-red', scrollNormal: 'spell-book-blue', scrollBless: 'spell-book-blue',
+    scrollCurse: 'spell-book-red', scrollProtect: 'spell-book-blue', coin: 'coin-gold', item: 'spell-book-blue',
+    gold: 'coin-gold', money: 'money-bag', shard: 'gem-round-red', wood: 'wood-log', ruby: 'gem-round-red', sapphire: 'gem-round-blue',
+    carrot: 'apple', berry: 'apple', egg: 'treasure-chest', book: 'spell-book-blue'
+  };
+  const TT_RARITY = {
+    legend_sword: 'legendary', golden_crown: 'legendary', royal_cape: 'legendary', greatOrb: 'epic', charm: 'epic', star_cape: 'epic',
+    steel_shield: 'rare', knight_helm: 'rare', scrollBless: 'rare', scrollCurse: 'rare', scrollProtect: 'rare', wizard_hat: 'rare', stone: 'rare', shard: 'rare'
+  };
+  function ttHtml(id, size){
+    try {
+      if (!window.TTIcons) return '';
+      const name = TT_MAP[id] || (TTIcons.has(id) ? id : null);
+      const rar = TT_RARITY[id] || 'common';
+      const frameSvg = TTIcons.frame('square-' + rar);
+      const ic = name ? TTIcons.icon(name, 64) : ((window.GIcons && GIcons.has(id)) ? GIcons.svg(id, 64) : '');
+      if (!ic) return '';
+      const px = size || 40;
+      return '<span class="tt-slot" data-rar="' + rar + '" style="width:' + px + 'px;height:' + px + 'px">' + (frameSvg ? '<span class="tt-frame">' + frameSvg + '</span>' : '') + '<span class="tt-art">' + ic + '</span></span>';
+    } catch (e) { return ''; }
+  }
   function img(id, size){
     const s = size || 22;
     if (!has(id)) return '';
+    const tt = ttHtml(id, s);
+    if (tt) return tt;
+    if (window.GIcons && GIcons.has(id)) return GIcons.svg(id, s, 'v7-ic');
     const u = url(id);
     if (!u) return '';
     return '<img class="v7-ic" src="' + u + '" width="' + s + '" height="' + s + '" alt="" aria-hidden="true" draggable="false">';
   }
-  return { url, img, has };
+  return { url, img, has, ttHtml };
 })();
