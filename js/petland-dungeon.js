@@ -76,10 +76,17 @@ W.buildDungeonScene = function(){
   /* 바닥 베이스 (심연) */
   const abyss = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), new THREE.MeshBasicMaterial({ color: 0x05060a })); abyss.rotation.x = -Math.PI / 2; abyss.position.set(0, -0.8, -10); sc.add(abyss);
 
+  /* v9.8: 사전 제작 이끼 낀 석재 바닥 텍스처 (assets/dungeon-floor-stone.png) — 밋밋한 보라 바닥 교체 */
+  let stoneTex0 = null;
+  try { stoneTex0 = new THREE.TextureLoader().load('assets/dungeon-floor-stone.png'); stoneTex0.wrapS = stoneTex0.wrapT = THREE.RepeatWrapping; stoneTex0.encoding = THREE.sRGBEncoding; stoneTex0.anisotropy = 4; } catch (e) { stoneTex0 = null; }
+  G.floorTex = stoneTex0;
+  const stoneMatFor = (rx, ry, tint) => { if (!stoneTex0) return null; const tx = stoneTex0.clone(); tx.needsUpdate = true; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({ map: tx, color: tint, roughness: 0.88, envMapIntensity: 0.3 }); };
   /* 방 바닥 (원형, 타입별 색) + 룬 링 + 중앙 장식 */
   G.rooms.forEach(r => {
     const col = new THREE.Color(ROOM_COL[r.type]).multiplyScalar(0.16).lerp(new THREE.Color(0x2a303c), 0.62); // v9.6: 다크 슬레이트 석재 톤 + 방별 색 기운
-    const fl = new THREE.Mesh(new THREE.CircleGeometry(r.r, Math.max(40, Math.round(r.r * 2.2))), new THREE.MeshStandardMaterial({ color: col, roughness: 0.86, envMapIntensity: 0.3 })); fl.rotation.x = -Math.PI / 2; fl.position.set(r.x, 0.02, r.z); fl.receiveShadow = false; sc.add(fl);
+    const uvRep = Math.max(2, Math.round(r.r * 0.42));
+    const stoneMat = stoneMatFor(uvRep, uvRep, new THREE.Color(0xbfc7d8).lerp(new THREE.Color(ROOM_COL[r.type]), 0.14));
+    const fl = new THREE.Mesh(new THREE.CircleGeometry(r.r, Math.max(40, Math.round(r.r * 2.2))), stoneMat || new THREE.MeshStandardMaterial({ color: col, roughness: 0.86, envMapIntensity: 0.3 })); fl.rotation.x = -Math.PI / 2; fl.position.set(r.x, 0.02, r.z); fl.receiveShadow = false; sc.add(fl);
     const rl = new THREE.Mesh(new THREE.RingGeometry(r.r * 0.62, r.r * 0.70, 52), new THREE.MeshBasicMaterial({ color: r.type === 'boss' ? 0xff5a5a : r.type === 'miniboss' ? 0xff9a5a : 0x6a5cff, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); rl.rotation.x = -Math.PI / 2; rl.position.set(r.x, 0.05, r.z); sc.add(rl);
     const rl2 = new THREE.Mesh(new THREE.RingGeometry(r.r * 0.28, r.r * 0.32, 40), new THREE.MeshBasicMaterial({ color: 0xffe6a8, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); rl2.rotation.x = -Math.PI / 2; rl2.position.set(r.x, 0.055, r.z); sc.add(rl2);
   });
@@ -88,7 +95,8 @@ W.buildDungeonScene = function(){
   const corTrim = new THREE.MeshStandardMaterial({ color: 0x3c414c, roughness: 0.85 });
   G.edges.forEach(e => {
     const a = G.rooms[e.a], b = G.rooms[e.b]; const dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, CORR_HALF * 2), corMat); m.rotation.x = -Math.PI / 2; m.rotation.z = -Math.atan2(dz, dx); m.position.set((a.x + b.x) / 2, 0.03, (a.z + b.z) / 2); sc.add(m);
+    const corStone = stoneMatFor(len / 5, (CORR_HALF * 2) / 5, new THREE.Color(0xaab2c4));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, CORR_HALF * 2), corStone || corMat); m.rotation.x = -Math.PI / 2; m.rotation.z = -Math.atan2(dz, dx); m.position.set((a.x + b.x) / 2, 0.03, (a.z + b.z) / 2); sc.add(m);
     for (const s of [-1, 1]) { const t2 = new THREE.Mesh(new THREE.PlaneGeometry(len, 1.2), corTrim); t2.rotation.x = -Math.PI / 2; t2.rotation.z = -Math.atan2(dz, dx); const nx = -dz / len, nz = dx / len; t2.position.set((a.x + b.x) / 2 + nx * s * (CORR_HALF - 0.6), 0.04, (a.z + b.z) / 2 + nz * s * (CORR_HALF - 0.6)); sc.add(t2); }
   });
 

@@ -52,8 +52,9 @@ document.addEventListener('click', (e) => {
 /* ---------------- 캐릭터 선택창 닉네임 입력 ---------------- */
 function bindCreatorName(){
   const inp = $('#crNameInput'); if (!inp || inp._v93Bound) return; inp._v93Bound = true;
-  inp.addEventListener('input', () => { inp._touched = true; D.game.playerName = D.cleanPlayerName(inp.value, true); });
-  inp.addEventListener('blur', () => { const nm = D.cleanPlayerName(inp.value, false); inp.value = nm; D.game.playerName = nm; UI.applyPlayerName(); });
+  /* v9.8-C Rule #17: 입력 중/포커스 아웃만으로 닉네임이 확정·저장되지 않음 — 닉네임 변경권은 #crStart 확인 시에만 소모 */
+  inp.addEventListener('input', () => { inp._touched = true; });
+  inp.addEventListener('blur', () => { const nm = D.cleanPlayerName(inp.value, false); inp.value = nm; });
   inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
   const _origOpen = UI.openCreator;
   UI.openCreator = function(opts){

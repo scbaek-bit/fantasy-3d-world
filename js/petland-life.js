@@ -143,6 +143,13 @@ function shopItems(){
   if (SHOP.tab === 'all' || SHOP.tab === 'furn') Object.keys(D.FURN_BY_ID).forEach(id => { const f = D.FURN_BY_ID[id]; if (f.limited === 'petdoku' && !(g.arcade.blueprints > 0)) return; const inf = MARKET.info('furn', id); out.push({ kind: 'furn', id, ko: f.ko, desc: f.desc || '', img: thumbHtml('furn', id), price: inf.price, inf, charm: f.charm, need: f.needIcon, locked: D.furnLocked(id), owned: MARKET.owned('furn', id) }); });
   if (SHOP.tab === 'all' || SHOP.tab === 'dish') D.DISH_ORDER.forEach(id => { const d = D.DISHES[id]; const inf = MARKET.info('dish', id); out.push({ kind: 'dish', id, ko: d.ko, desc: '펫 진화 · XP ' + d.xp, img: thumbHtml('dish', id), price: inf.price, inf, charm: 0, need: 'hunger', owned: MARKET.owned('dish', id) }); });
   if (SHOP.tab === 'all' || SHOP.tab === 'gear') D.HERO_ORDER.forEach(id => { const c = D.HERO_CLASSES[id]; const inf = MARKET.info('gear', id); out.push({ kind: 'gear', id, ko: c.ko + ' 장비 강화', desc: c.weapon + ' → ATK·속도 강화', img: thumbHtml('gear', id), price: inf.price, inf, charm: 0, need: 'gear', grade: c.atk, owned: 0 }); });
+  /* v9.8-C Rule #17: 클래스 변경권 · 닉네임 변경권 (상점에서 코인으로 구매 → 캐릭터 선택/이름 변경 시 1장 소모) */
+  if (SHOP.tab === 'all' || SHOP.tab === 'ticket') {
+    const tk = g.shop || {};
+    const cardImg = (ic) => '<span class="shop-thumb ph">' + (UI.icon ? UI.icon(ic) : '') + '</span>';
+    out.push({ kind: 'ticket', id: 'clsChange', ko: '클래스 변경권', desc: '캐릭터(클래스·의상 색)를 한 번 바꿀 수 있어요', img: cardImg('swap'), price: 400, inf: { base: 400, dir: '·', pct: 0 }, charm: 0, need: 'gear', owned: tk.clsChange || 0 });
+    out.push({ kind: 'ticket', id: 'nameChange', ko: '닉네임 변경권', desc: '모험가 이름을 한 번 바꿀 수 있어요', img: cardImg('chat'), price: 250, inf: { base: 250, dir: '·', pct: 0 }, charm: 0, need: 'gear', owned: tk.nameChange || 0 });
+  }
   // NPC 재판매 랙
   if (SHOP.tab === 'all' || SHOP.tab === 'furn' || SHOP.tab === 'dish') g.market.resaleRack.forEach((r, i) => { out.push({ kind: r.kind, id: r.id, ko: MARKET.name(r.kind, r.id), desc: 'NPC 재판매 · 100% 시세', img: thumbHtml(r.kind, r.id), price: r.price, inf: MARKET.info(r.kind, r.id), resaleIdx: i, need: 'resale', owned: 0 }); });
   const s = SHOP.sort;
@@ -152,7 +159,7 @@ function shopItems(){
 W.renderShop = function(){
   const body = $('#shopBody'); if (!body) return; const g = D.game;
   const sc = $('#shopCoin'); if (sc) sc.textContent = '코인 ' + g.coins;
-  const tabs = [['all', '전체'], ['furn', '가구'], ['dish', '음식'], ['gear', '장비'], ['flea', '플리마켓']];
+  const tabs = [['all', '전체'], ['furn', '가구'], ['dish', '음식'], ['gear', '장비'], ['ticket', '변경권'], ['flea', '플리마켓']];
   const sorts = [['pop', '인기순'], ['priceAsc', '낮은 가격순'], ['priceDesc', '높은 가격순'], ['charm', '매력도/등급순']];
   let html = '<div class="shop-tabs">' + tabs.map(([k, v]) => '<button type="button" class="shop-tab ' + (SHOP.tab === k ? 'on' : '') + '" data-shop-tab="' + k + '">' + v + '</button>').join('') + '</div>';
   if (SHOP.tab !== 'flea') {
@@ -164,7 +171,7 @@ W.renderShop = function(){
         '<span class="sc-desc">' + UI.icon(needIc) + esc(it.desc) + '</span>' +
         '<span class="sc-price">' + UI.icon('coin') + '<b>' + it.price + '</b><em class="fluct ' + (fl.dir === '▲' ? 'up' : fl.dir === '▼' ? 'down' : '') + '">시세 ' + fl.base + ' ' + fl.dir + (fl.pct > 0 ? '+' : '') + fl.pct + '%</em>' + (it.charm ? '<i>매력 +' + it.charm + '</i>' : '') + '</span></div>' +
         '<div class="sc-btns">' + (it.resaleIdx != null ? '<button type="button" class="cp-btn small" data-shop-buyresale="' + it.resaleIdx + '">' + UI.icon('coin') + '구매</button>' : '<button type="button" class="cp-btn small" data-shop-buy="' + it.kind + ':' + it.id + '"' + (it.locked ? ' disabled' : '') + '>' + UI.icon('coin') + '구매</button>') +
-        (it.kind !== 'gear' && it.resaleIdx == null && it.owned > 0 ? '<button type="button" class="cp-btn small ghost" data-shop-sellnpc="' + it.kind + ':' + it.id + '">NPC 판매 ' + Math.round(it.price * 0.7) + '</button>' : '') + '</div></div>';
+        (it.kind !== 'gear' && it.kind !== 'ticket' && it.resaleIdx == null && it.owned > 0 ? '<button type="button" class="cp-btn small ghost" data-shop-sellnpc="' + it.kind + ':' + it.id + '">NPC 판매 ' + Math.round(it.price * 0.7) + '</button>' : '') + '</div></div>';
     }).join('') + '</div>';
   } else {
     const mine = g.market.listings;
@@ -185,7 +192,9 @@ W.bindShop = function(){
     if (e.target === m || e.target.closest('#shopClose')) { W.closeShop(); return; }
     const tab = e.target.closest('[data-shop-tab]'); if (tab) { SHOP.tab = tab.getAttribute('data-shop-tab'); W.renderShop(); return; }
     const so = e.target.closest('[data-shop-sort]'); if (so) { SHOP.sort = so.getAttribute('data-shop-sort'); W.renderShop(); return; }
-    const buy = e.target.closest('[data-shop-buy]'); if (buy) { const [k, id] = buy.getAttribute('data-shop-buy').split(':'); const r = MARKET.buyShop(k, id); if (!r.ok) UI.toast(r.reason === 'coins' ? '코인이 부족해요!' : r.reason === 'locked' ? '도감 6/24에 해금돼요!' : '구매할 수 없어요.', 'warn'); else { UI.toast('「' + MARKET.name(k, id) + '」 구매 완료! (-' + r.price + ' 코인)', 'good'); try { Sfx().coin && Sfx().coin(); } catch (er) {} W.renderShop(); UI.refreshHud(); if (W.rebuildCafeFurniture) W.rebuildCafeFurniture(k === 'furn' ? id : null); } return; }
+    const buy = e.target.closest('[data-shop-buy]'); if (buy) { const [k, id] = buy.getAttribute('data-shop-buy').split(':');
+      if (k === 'ticket') { const gg = D.game; const price = id === 'clsChange' ? 400 : 250; const ko = id === 'clsChange' ? '클래스 변경권' : '닉네임 변경권'; gg.shop = gg.shop || {}; if ((gg.coins || 0) < price) { UI.toast('코인이 부족해요!', 'warn'); return; } gg.coins -= price; gg.shop[id] = (gg.shop[id] || 0) + 1; D.save(); UI.toast('「' + ko + '」 구매 완료! (-' + price + ' 코인)', 'good'); try { Sfx().coin && Sfx().coin(); } catch (er) {} W.renderShop(); UI.refreshHud(); return; }
+      const r = MARKET.buyShop(k, id); if (!r.ok) UI.toast(r.reason === 'coins' ? '코인이 부족해요!' : r.reason === 'locked' ? '도감 6/24에 해금돼요!' : '구매할 수 없어요.', 'warn'); else { UI.toast('「' + MARKET.name(k, id) + '」 구매 완료! (-' + r.price + ' 코인)', 'good'); try { Sfx().coin && Sfx().coin(); } catch (er) {} W.renderShop(); UI.refreshHud(); if (W.rebuildCafeFurniture) W.rebuildCafeFurniture(k === 'furn' ? id : null); } return; }
     const br = e.target.closest('[data-shop-buyresale]'); if (br) { const r = MARKET.buyResale(+br.getAttribute('data-shop-buyresale')); if (!r.ok) UI.toast('코인이 부족해요!', 'warn'); else { UI.toast('NPC 재판매 상품 구매 완료!', 'good'); try { Sfx().coin && Sfx().coin(); } catch (er) {} W.renderShop(); UI.refreshHud(); } return; }
     const sn = e.target.closest('[data-shop-sellnpc]'); if (sn) { const [k, id] = sn.getAttribute('data-shop-sellnpc').split(':'); const r = MARKET.sellNPC(k, id); if (!r.ok) UI.toast(r.reason === 'placed' ? '배치된 마지막 가구는 먼저 보관해 주세요.' : '보유 아이템이 없어요.', 'warn'); else { UI.toast('NPC 즉시 판매! +' + r.gain + ' 코인 (NPC 재판매 등록가 ' + r.market + ')', 'good'); W.renderShop(); UI.refreshHud(); if (W.rebuildCafeFurniture) W.rebuildCafeFurniture(); } return; }
     const fc = e.target.closest('[data-flea-cancel]'); if (fc) { MARKET.cancel(fc.getAttribute('data-flea-cancel')); W.renderShop(); UI.refreshHud(); return; }
@@ -341,7 +350,7 @@ W.updateCafeAI = function(dt){
 };
 const AD_DEBUG = false;
 W._aiDebug = { scoreOption, cafeAdj, needDeficit };
-W.cafeEmote = function(cp, kind){ if (!cp || !W.cafe.cam) return; if (UI.emoteAt) UI.emoteAt(kind, cp.x, 1.45, cp.z, W.cafe.cam, 1.5); };
+W.cafeEmote = function(cp, kind){ if (!cp || !W.cafe.cam) return; const hy = (cp.pet && cp.pet.height ? cp.pet.height : 0.72) + 0.35; if (UI.emoteAt) UI.emoteAt(kind, cp.x, hy, cp.z, W.cafe.cam, 1.5); };
 const _bubbleT = {};
 W.applyVisibilityPrefs = function(){ const sh = D.game.settings.showRemotePets !== false; const Cf = W.cafe; if (Cf && Cf.visitors) Cf.visitors.forEach(v => { if (v.pet) v.pet.group.visible = sh; }); if (W.multiplayer && W.multiplayer.peers) Object.values(W.multiplayer.peers).forEach(p => { if (p.model) p.model.group.visible = sh; }); };
 W.cafeBubble = function(cp, text){ if (!D.game.settings.showBubbles === false) {} if (D.game.settings.showBubbles === false) return; if (!cp || !text) return; const now = performance.now(); if (_bubbleT[cp.uid] && now - _bubbleT[cp.uid] < 2600) return; _bubbleT[cp.uid] = now; cp.bubble = { text, t: 2.4 }; const el = document.createElement('div'); el.className = 'cafe-bubble'; el.textContent = text; const layer = document.getElementById('cafeBubbleLayer'); if (layer) { layer.appendChild(el); setTimeout(() => { try { el.remove(); } catch (e) {} }, 2500); } if (AI.selected === cp.uid) W.renderCafePetCard(); };

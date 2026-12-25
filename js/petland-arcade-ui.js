@@ -60,6 +60,7 @@ UI.icon = function(name, cls){ const s = IC[name] || ''; return '<span class="ic
 AUI.hubMode = { hotMode: false };
 AUI.openHub = function(){
   AUI.renderHub();
+  try { const S = Sfx(); if (S.stopAllBgm) S.stopAllBgm(120); if (S.setMood) S.setMood('arcade'); } catch (e) {}
   const m = $('#arcadeHubModal'); if (m) { m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); }
   try { Sfx().open && Sfx().open(); } catch (e) {}
   AUI._hubTimer && clearInterval(AUI._hubTimer);
@@ -206,10 +207,10 @@ AUI.renderRushHud = function(hud){
   const boss = $('#rushBoss'); if (boss) { boss.classList.toggle('on', !!r.boss); if (r.boss) { const bf = $('#rushBossFill'); if (bf) bf.style.width = Math.max(0, Math.round(r.boss.hp / r.boss.maxHp * 100)) + '%'; set('#rushBossTxt', r.boss.hp + ' / ' + r.boss.maxHp); } }
 };
 /* --- 펫도쿠 DOM 보드 --- */
-const PD_COLORS = ['#c9f2df', '#cfe8ff', '#fff1b8', '#ffdcc4', '#e6d9ff', '#ffd3dd', '#cdf4f0', '#ffe9c9'];
+const PD_COLORS = ['#7FF0C4', '#7FCBFF', '#FFE45C', '#FFB27A', '#C8A8FF', '#FF9DBE', '#7FF2E6', '#FFCE7A'];
 const PD_PAL = [
-  { bg: '#c9f2df', bd: '#2f9e78' }, { bg: '#cfe8ff', bd: '#2f7fd0' }, { bg: '#fff1b8', bd: '#c99a14' }, { bg: '#ffdcc4', bd: '#d96a2c' },
-  { bg: '#e6d9ff', bd: '#7f5bd6' }, { bg: '#ffd3dd', bd: '#d64a70' }, { bg: '#cdf4f0', bd: '#22968e' }, { bg: '#ffe9c9', bd: '#c9801e' }
+  { bg: '#A8F5D2', bd: '#17A26C' }, { bg: '#A8DCFF', bd: '#1E7BE8' }, { bg: '#FFEE8C', bd: '#E0A400' }, { bg: '#FFC79E', bd: '#F26A1B' },
+  { bg: '#D6C0FF', bd: '#7A46E8' }, { bg: '#FFB8CE', bd: '#E8386E' }, { bg: '#9FF2EA', bd: '#0F9E94' }, { bg: '#FFDC9C', bd: '#E07A10' }
 ];
 AUI.pdMode = 'x'; AUI.pdAutoX = true; AUI.pdHintMax = 3;
 function pdPetKey(r, c){ const keys = ['cat', 'bunny', 'panda', 'fox', 'dog', 'penguin', 'tiger', 'koala'].filter(k => D.PETS[k]); return keys[(r + c * 2) % keys.length] || (D.leader() || { key: 'dog' }).key; }
@@ -252,6 +253,20 @@ AUI.renderPetdoku = function(){
   }
   board.appendChild(frag);
   AUI._pdPrev = p.grid.slice();
+  /* v9.8-C: 3초 비주얼 인트로 힌트 (규칙 1·2·3을 한 번에 보여 주고 사라짐) */
+  try {
+    if (!p._introDone) {
+      p._introDone = true;
+      const hud = $('#petdokuHud');
+      if (hud) {
+        const oldI = hud.querySelector('.pd-intro3'); if (oldI) oldI.remove();
+        const it = document.createElement('div'); it.className = 'pd-intro3';
+        it.innerHTML = '① 탭 1번 = × 표시 &nbsp;② 탭 2번 = 펫 배치<br>③ 한 줄·한 칸에 펫은 딱 1마리! 서로 닿지 않게!';
+        hud.appendChild(it);
+        setTimeout(() => { try { it.remove(); } catch (e) {} }, 3100);
+      }
+    }
+  } catch (e) { try { window.__v98err = 'pdi:' + (e && e.stack || e); } catch (er) {} }
   const set = (id, v) => { const e = $(id); if (e) e.textContent = v; };
   set('#pdStage', 'STAGE ' + p.stage + ' · ' + n + '×' + n); set('#pdMistakes', '실수 ' + p.mistakes + ' / 6'); set('#pdTime', fmtTime(p.time));
   const hb = $('#pdHintBtn'); if (hb) { hb.textContent = '힌트 (' + rem + ')'; hb.disabled = rem <= 0; }
@@ -656,19 +671,36 @@ AUI.bindHero = function(){
 
 /* ---------------- 이모트 · 아레나 FX · 존 칩 ---------------- */
 UI._emotes = [];
+/* v9.8-C: 저해상도 픽셀 PNG 이모트 → 선명한 벡터 SVG 마시멜로 알약 (heart, music, star, anger, drop, sleep, exclamation, question, spark) */
 const SV_EMOTE_FILES = new Set(['alert', 'exclamation', 'question', 'anger', 'drop', 'sparkle', 'stars', 'star', 'music', 'heart', 'sleep', 'idea', 'faceHappy', 'laugh', 'cash', 'swirl', 'cloud']);
+const _EMO_MAP = { alert: 'exclamation', exclamation: 'exclamation', question: 'question', anger: 'anger', drop: 'drop', sparkle: 'spark', stars: 'star', star: 'star', music: 'music', heart: 'heart', sleep: 'sleep', idea: 'spark', faceHappy: 'heart', laugh: 'heart', cash: 'spark', swirl: 'drop', cloud: 'sleep' };
+const _INK = '#1A1C20';
+UI._EMOTE_SVG = {
+  heart: '<svg viewBox="0 0 24 24"><path d="M12 20.5S3.5 15.3 3.5 9.2A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.5 2.8c0 6.1-8.5 11.3-8.5 11.3z" fill="#FF4D7A" stroke="' + _INK + '" stroke-width="2.2" stroke-linejoin="round"/><path d="M7.6 9.4c.4-1.2 1.4-1.9 2.6-2" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" opacity=".85"/></svg>',
+  music: '<svg viewBox="0 0 24 24"><path d="M9.5 17.5V5.6l9-2v11.2" fill="none" stroke="' + _INK + '" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="7" cy="17.8" rx="3.2" ry="2.5" fill="#3DE0FF" stroke="' + _INK + '" stroke-width="2.1"/><ellipse cx="16" cy="15" rx="3.2" ry="2.5" fill="#FF3D9C" stroke="' + _INK + '" stroke-width="2.1"/></svg>',
+  star: '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z" fill="#FFD22B" stroke="' + _INK + '" stroke-width="2.1" stroke-linejoin="round"/></svg>',
+  anger: '<svg viewBox="0 0 24 24"><g fill="none" stroke="#FF3B3B" stroke-width="2.9" stroke-linecap="round"><path d="M4 4c2.6.5 4 1.9 4.5 4.5"/><path d="M20 4c-2.6.5-4 1.9-4.5 4.5"/><path d="M4 20c2.6-.5 4-1.9 4.5-4.5"/><path d="M20 20c-2.6-.5-4-1.9-4.5-4.5"/></g><path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6" stroke="' + _INK + '" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  drop: '<svg viewBox="0 0 24 24"><path d="M12 3c3.6 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2.4-6 6-11z" fill="#4FC3FF" stroke="' + _INK + '" stroke-width="2.2" stroke-linejoin="round"/><path d="M9.2 14.4c.2 1.6 1.2 2.7 2.6 3" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" opacity=".85"/></svg>',
+  sleep: '<svg viewBox="0 0 24 24"><g fill="none" stroke="' + _INK + '" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h6l-6 7h6"/><path d="M14 3.5h6.5L14 11h6.5"/></g></svg>',
+  exclamation: '<svg viewBox="0 0 24 24"><path d="M12 3.6l1.9 10.2h-3.8z" fill="#FF3D9C" stroke="' + _INK + '" stroke-width="2.1" stroke-linejoin="round"/><circle cx="12" cy="19" r="2.3" fill="#FF3D9C" stroke="' + _INK + '" stroke-width="2.1"/></svg>',
+  question: '<svg viewBox="0 0 24 24"><path d="M8 8.6a4.2 4.2 0 1 1 6.4 3.6c-1.4.9-2.4 1.8-2.4 3.4" fill="none" stroke="' + _INK + '" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="19.4" r="2.1" fill="' + _INK + '"/></svg>',
+  spark: '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.3 7.2 7.2 2.3-7.2 2.3L12 21.5l-2.3-7.2L2.5 12l7.2-2.3z" fill="#3DE0FF" stroke="' + _INK + '" stroke-width="2.1" stroke-linejoin="round"/></svg>'
+};
 UI.emoteAt = function(kind, x, y, z, cam, dur){
   const layer = $('#emoteLayer'); if (!layer || !cam) return;
+  try { if (D.game && D.game.settings && D.game.settings.showBubbles === false) return; } catch (e) {}
+  try { if (document.querySelector('.v9-modal.open')) return; } catch (e) {}
+  try { if (D.app && typeof D.app.mode === 'string' && D.app.mode !== 'title' && D.app.mode !== 'field' && D.app.mode !== 'cafe' && D.app.mode !== 'dungeon' && D.app.mode !== 'arena') return; } catch (e) {}
   const file = D.EMOTES[kind] || kind || 'exclamation';
-  if (!SV_EMOTE_FILES.has(file)) return;   // v9.3: 알 수 없는 감정은 그리지 않음 (깨진 이미지 방지)
+  if (!SV_EMOTE_FILES.has(file)) return;   // 알 수 없는 감정은 그리지 않음
+  const key = _EMO_MAP[file] || 'exclamation';
   const list = UI._emotes;
-  // v9.3: 화면이 지저분해지지 않게 — 최대 4개 · 같은 자리 겹침 억제
+  // 화면이 지저분해지지 않게 — 최대 4개 · 같은 자리 겹침 억제
   try { const v = (UI._v3 || (UI._v3 = new window.THREE.Vector3())); v.set(x, y, z).project(cam); const sx = (v.x * 0.5 + 0.5) * window.innerWidth, sy = (-v.y * 0.5 + 0.5) * window.innerHeight; for (const e of list) if (e._sx != null && e.t < 1.0 && Math.hypot(e._sx - sx, e._sy - sy) < 54) return; } catch (e) {}
   while (list.length >= 4) { const old = list.shift(); try { old.img.remove(); } catch (er) {} }
-  const img = document.createElement('img'); img.className = 'pet-emote'; img.alt = ''; img.decoding = 'async'; img.src = 'assets/kenney/emotes/' + file + '.png';
-  layer.appendChild(img);
-  const entry = { img, x, y, z, cam, t: 0, dur: dur || 1.4 };
-  img.onerror = () => { try { img.remove(); } catch (er) {} const k = list.indexOf(entry); if (k >= 0) list.splice(k, 1); };
+  const el = document.createElement('div'); el.className = 'pet-emote v98-emo emo-' + key; el.setAttribute('aria-hidden', 'true'); el.innerHTML = UI._EMOTE_SVG[key] || UI._EMOTE_SVG.exclamation;
+  layer.appendChild(el);
+  const entry = { img: el, x, y, z, cam, t: 0, dur: dur || 1.4, key: key };
   list.push(entry);
 };
 UI.updateEmotes = function(dt){

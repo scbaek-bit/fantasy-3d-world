@@ -51,7 +51,8 @@ function startGame(gameId, stage, opts){
   stage = clamp(Math.round(stage || 1), 1, 30);
   AR.active = gameId; AR.stage = stage; AR.t = 0; AR.lastResult = null; AR.mode = opts.mode || null; AR.floats = []; AR.hot = D.arcadeHotInfo();
   AR.paused = false;
-  try { Sfx().setMood && Sfx().setMood('arcade'); Sfx().unlock && Sfx().unlock(); Sfx().uiSelect && Sfx().uiSelect(); } catch (e) {}
+  /* v9.8-C: 미니게임 진입 시 이전 BGM을 즉시 끊고 게임 전용 테마(mg_*)로 시작 (이중 BGM 겹침 0) */
+  try { const S = Sfx(); if (S.minigameMood) S.minigameMood(gameId); else { if (S.stopAllBgm) S.stopAllBgm(100); if (S.setMood) S.setMood('mg_' + gameId); } if (S.unlock) S.unlock(); if (S.uiSelect) S.uiSelect(); } catch (e) {}
   if (gameId === 'rush') startRush(stage);
   else if (gameId === 'petdoku') startPetdoku(stage);
   else if (gameId === 'survival') startSurvival(stage, opts.mode || 'quick', opts);
@@ -66,7 +67,7 @@ W.arcadeQuit = function(){
   try { if (W.stopSuika) W.stopSuika(); } catch (e) {}
   try { if (W.stopMole) W.stopMole(); } catch (e) {}
   AR.active = null; AR.paused = false; AR.lastResult = null; AR.floats = [];
-  try { Sfx().setMood && Sfx().setMood('day'); } catch (e) {}
+  try { const S = Sfx(); if (S.stopAllBgm) S.stopAllBgm(120); if (S.setMood) S.setMood('day'); } catch (e) {}
   return true;
 };
 W.arcadeInput = function(x, z){ AR.input = { x: x || 0, z: z || 0 }; return true; };
@@ -538,11 +539,21 @@ W.arcadePetdokuTap = function(r, c, action){
 };
 W.arcadePetdokuHint = function(){
   const p = AR.pd; if (!p || p.done) return null;
-  for (let r = 0; r < p.n; r++) {
-    let has = false; for (let c = 0; c < p.n; c++) if (p.grid[r * p.n + c] === 2) has = true;
-    if (has) continue;
-    const c = p.solution[r]; const idx = r * p.n + c;
-    if (p.grid[idx] !== 2) { for (let cc = 0; cc < p.n; cc++) if (p.grid[r * p.n + cc] === 1) p.grid[r * p.n + cc] = 0; p.grid[idx] = 2; }
+  const n = p.n;
+  /* v9.8-C: 잘못 놓인 펫(2)이 있는 행도 건너뛰지 않고 — 충돌하는 펫·× 표시를 치운 뒤 정답 자리에 펫을 놓는다 */
+  for (let r = 0; r < n; r++) {
+    const c = p.solution[r]; const idx = r * n + c;
+    if (p.grid[idx] === 2) continue;   // 이 행은 이미 정답 자리에 펫이 있음 → 다음 행
+    // 같은 행·열·대각선·같은 영역에 잘못 놓인 펫을 모두 정리 (힌트가 유효한 해답 상태를 만들도록)
+    const reg = p.regions[idx];
+    for (let i = 0; i < n * n; i++) {
+      if (p.grid[i] !== 2) continue;
+      const rr = (i / n) | 0, cc = i % n;
+      if (rr === r || cc === c || (Math.abs(rr - r) === 1 && Math.abs(cc - c) === 1) || p.regions[i] === reg) p.grid[i] = 0;
+    }
+    // 이 행의 × 표시도 정리한 뒤 힌트 자리에 펫 배치
+    for (let cc = 0; cc < n; cc++) if (p.grid[r * n + cc] === 1) p.grid[r * n + cc] = 0;
+    p.grid[idx] = 2;
     p.hints++; p.cell = { r, c };
     try { Sfx().hint && Sfx().hint(); } catch (e) {}
     if (pdCheckWin(p)) { p.done = true; p.won = true; p.stars = p.mistakes <= 1 ? 2 : 1; const res = D.arcadeResult('petdoku', { win: true, stage: p.stage, stars: p.stars, coins: 24 + p.stage * 6, xp: 16 + p.stage * 3 }); p.result = res; AR.lastResult = res; if (typeof W.onArcadeEnd === 'function') { try { W.onArcadeEnd('petdoku', res); } catch (e) {} } }
@@ -646,11 +657,13 @@ function buildSurvivalScene(){
   const cam = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 280); S.cam = cam;
   // 들판 바닥: 깊은 에메랄드 이끼 잔디 + 어두운 고대 사원 돌바닥 + 흙길 (512 절차 텍스처 · 달빛 숲)
   if (!W.tex.svMossV94) W.tex.svMossV94 = (function(){
+    /* v9.8-C: 이음매 없는 타일(seamless) 잔디 — 가장자리 패턴을 반대편에도 그려 하늘/지평선의 거친 이음줄 제거 */
     const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
     x.fillStyle = '#1d4a35'; x.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 110; i++) { x.fillStyle = ['rgba(22,70,48,.6)', 'rgba(38,96,62,.5)', 'rgba(16,54,40,.55)', 'rgba(52,118,74,.35)'][i % 4]; x.beginPath(); x.ellipse(Math.random() * 512, Math.random() * 512, 18 + Math.random() * 46, 12 + Math.random() * 30, Math.random() * 3, 0, 6.29); x.fill(); }
-    for (let i = 0; i < 2600; i++) { const r = Math.random(); x.strokeStyle = r < 0.4 ? 'rgba(26,80,52,.7)' : r < 0.75 ? 'rgba(78,150,96,.6)' : 'rgba(132,200,124,.45)'; x.lineWidth = 1 + Math.random() * 1.6; const px = Math.random() * 512, py = Math.random() * 512, ln = 4 + Math.random() * 7, a = -Math.PI / 2 + (Math.random() - 0.5) * 0.9; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * ln, py + Math.sin(a) * ln); x.stroke(); }
-    for (let i = 0; i < 140; i++) { x.fillStyle = i % 3 ? 'rgba(180,220,255,.45)' : 'rgba(255,240,150,.5)'; x.beginPath(); x.arc(Math.random() * 512, Math.random() * 512, 1 + Math.random() * 1.8, 0, 6.29); x.fill(); }
+    const wrap = (px, py, pad, fn) => { const xs = [0], ys = [0]; if (px < pad) xs.push(512); if (px > 512 - pad) xs.push(-512); if (py < pad) ys.push(512); if (py > 512 - pad) ys.push(-512); for (const ox of xs) for (const oy of ys) { x.save(); x.translate(ox, oy); fn(); x.restore(); } };
+    for (let i = 0; i < 110; i++) { const px = Math.random() * 512, py = Math.random() * 512, rx = 18 + Math.random() * 46, ry = 12 + Math.random() * 30, rot = Math.random() * 3; x.fillStyle = ['rgba(22,70,48,.6)', 'rgba(38,96,62,.5)', 'rgba(16,54,40,.55)', 'rgba(52,118,74,.35)'][i % 4]; wrap(px, py, 80, () => { x.beginPath(); x.ellipse(px, py, rx, ry, rot, 0, 6.29); x.fill(); }); }
+    for (let i = 0; i < 2600; i++) { const r = Math.random(); x.strokeStyle = r < 0.4 ? 'rgba(26,80,52,.7)' : r < 0.75 ? 'rgba(78,150,96,.6)' : 'rgba(132,200,124,.45)'; x.lineWidth = 1 + Math.random() * 1.6; const px = Math.random() * 512, py = Math.random() * 512, ln = 4 + Math.random() * 7, a2 = -Math.PI / 2 + (Math.random() - 0.5) * 0.9; wrap(px, py, 16, () => { x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a2) * ln, py + Math.sin(a2) * ln); x.stroke(); }); }
+    for (let i = 0; i < 140; i++) { const px = Math.random() * 512, py = Math.random() * 512, rr = 1 + Math.random() * 1.8; x.fillStyle = i % 3 ? 'rgba(180,220,255,.45)' : 'rgba(255,240,150,.5)'; wrap(px, py, 6, () => { x.beginPath(); x.arc(px, py, rr, 0, 6.29); x.fill(); }); }
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
   })();
   // v9.5 (#40223): 240×240m — 반복 타일 잔디+사원 바닥이 지평선까지 이어지는 뱀서식 광활한 무대
@@ -676,19 +689,37 @@ function buildSurvivalScene(){
   try {
     const er = D._rng(4242); const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3(), e4 = new THREE.Euler();
     const mkInst = (geo, mat, n) => { const im = new THREE.InstancedMesh(geo, mat, n); im.frustumCulled = false; sc.add(im); return im; };
-    const NT = 240; const trunks = mkInst(new THREE.CylinderGeometry(0.16, 0.24, 1.4, 6), new THREE.MeshStandardMaterial({ color: 0x5a3a1c, roughness: 0.95, envMapIntensity: 0.25 }), NT);
-    const leafA = mkInst(new THREE.ConeGeometry(1.0, 2.2, 7), new THREE.MeshStandardMaterial({ color: 0x0f5234, roughness: 0.95, envMapIntensity: 0.2 }), NT);
-    const leafB = mkInst(new THREE.ConeGeometry(1.0, 2.2, 7), new THREE.MeshStandardMaterial({ color: 0x1a7448, roughness: 0.95, envMapIntensity: 0.2 }), NT);
-    let ci = 0, cb = 0;
+    const NT = 240; const trunks = mkInst(new THREE.CylinderGeometry(0.16, 0.24, 1.5, 7), new THREE.MeshStandardMaterial({ color: 0x5a3a1c, roughness: 0.95, envMapIntensity: 0.25 }), NT);
+    /* v9.8-C: 밋밋한 청록 원뿔 → 3단 레이어 소나무 + 둥근 활엽수 + 덤불 (스타일화 나무) */
+    const leafLow = mkInst(new THREE.ConeGeometry(1.18, 1.7, 8), new THREE.MeshStandardMaterial({ color: 0x145c3a, roughness: 0.92, envMapIntensity: 0.22 }), NT);
+    const leafMid = mkInst(new THREE.ConeGeometry(0.92, 1.5, 8), new THREE.MeshStandardMaterial({ color: 0x1f7a4c, roughness: 0.92, envMapIntensity: 0.22 }), NT);
+    const leafTop = mkInst(new THREE.ConeGeometry(0.62, 1.25, 8), new THREE.MeshStandardMaterial({ color: 0x37a05e, roughness: 0.9, envMapIntensity: 0.22, emissive: 0x0b2a1a, emissiveIntensity: 0.35 }), NT);
+    const canopyA = mkInst(new THREE.IcosahedronGeometry(1.15, 1), new THREE.MeshStandardMaterial({ color: 0x2c8f55, roughness: 0.9, flatShading: true, envMapIntensity: 0.22 }), NT);
+    const canopyB = mkInst(new THREE.IcosahedronGeometry(0.86, 1), new THREE.MeshStandardMaterial({ color: 0x49b86a, roughness: 0.9, flatShading: true, envMapIntensity: 0.22, emissive: 0x0c2f1c, emissiveIntensity: 0.3 }), NT);
+    const bushG = mkInst(new THREE.IcosahedronGeometry(0.62, 0), new THREE.MeshStandardMaterial({ color: 0x23794a, roughness: 0.95, flatShading: true, envMapIntensity: 0.18 }), 90);
+    let lowN = 0, midN = 0, topN = 0, canA = 0, canB = 0, bushN = 0;
     for (let i = 0; i < NT; i++) { const a = i / NT * Math.PI * 2 + er() * 0.3; const r = 13 + er() * 184; const sc0 = 0.75 + er() * 0.7; const x = Math.cos(a) * r, z = Math.sin(a) * r;
-      p4.set(x, 0.7 * sc0, z); e4.set(0, er() * 6.28, 0); q4.setFromEuler(e4); s4.set(sc0, sc0, sc0); m4.compose(p4, q4, s4); trunks.setMatrixAt(i, m4);
-      p4.set(x, 2.1 * sc0, z); m4.compose(p4, q4, s4); if (i % 2) leafA.setMatrixAt(ci++, m4); else leafB.setMatrixAt(cb++, m4);
-      if (er() < 0.5) { p4.set(x, 2.95 * sc0, z); s4.set(sc0 * 0.72, sc0 * 0.72, sc0 * 0.72); m4.compose(p4, q4, s4); if (i % 2) leafA.setMatrixAt(ci++, m4); else leafB.setMatrixAt(cb++, m4); } }
-    trunks.count = NT; leafA.count = ci; leafB.count = cb;
+      p4.set(x, 0.75 * sc0, z); e4.set(0, er() * 6.28, 0); q4.setFromEuler(e4); s4.set(sc0, sc0, sc0); m4.compose(p4, q4, s4); trunks.setMatrixAt(i, m4);
+      if (i % 4 === 3) {
+        // 둥근 활엽수 (2겹 폴리 캐노피)
+        p4.set(x, 2.35 * sc0, z); e4.set(er() * 0.4, er() * 6.28, er() * 0.3); q4.setFromEuler(e4); s4.set(sc0 * 1.0, sc0 * 0.92, sc0 * 1.0); m4.compose(p4, q4, s4); canopyA.setMatrixAt(canA++, m4);
+        p4.set(x - 0.35 * sc0, 2.95 * sc0, z + 0.2 * sc0); s4.set(sc0 * 0.62, sc0 * 0.58, sc0 * 0.62); m4.compose(p4, q4, s4); canopyB.setMatrixAt(canB++, m4);
+        p4.set(x + 0.3 * sc0, 2.85 * sc0, z - 0.25 * sc0); m4.compose(p4, q4, s4); canopyB.setMatrixAt(canB++, m4);
+      } else {
+        // 3단 레이어 소나무 (아래→중간→밝은 꼭대기)
+        e4.set(0, er() * 6.28, 0); q4.setFromEuler(e4);
+        p4.set(x, 1.75 * sc0, z); s4.set(sc0 * 1.0, sc0 * 0.95, sc0 * 1.0); m4.compose(p4, q4, s4); leafLow.setMatrixAt(lowN++, m4);
+        p4.set(x, 2.55 * sc0, z); s4.set(sc0 * 0.8, sc0 * 0.88, sc0 * 0.8); m4.compose(p4, q4, s4); leafMid.setMatrixAt(midN++, m4);
+        p4.set(x, 3.25 * sc0, z); s4.set(sc0 * 0.58, sc0 * 0.8, sc0 * 0.58); m4.compose(p4, q4, s4); leafTop.setMatrixAt(topN++, m4);
+      }
+      if (bushN < 90 && er() < 0.42) { const ba = er() * 6.28, br2 = 11 + er() * 80; const bx = Math.cos(ba) * br2, bz = Math.sin(ba) * br2; const bs = 0.7 + er() * 0.9; p4.set(bx, 0.38 * bs, bz); e4.set(0, er() * 6.28, 0); q4.setFromEuler(e4); s4.set(bs * 1.25, bs * 0.8, bs * 1.15); m4.compose(p4, q4, s4); bushG.setMatrixAt(bushN++, m4); }
+    }
+    trunks.count = NT; leafLow.count = lowN; leafMid.count = midN; leafTop.count = topN; canopyA.count = canA; canopyB.count = canB; bushG.count = bushN;
+    trunks.instanceMatrix.needsUpdate = leafLow.instanceMatrix.needsUpdate = leafMid.instanceMatrix.needsUpdate = leafTop.instanceMatrix.needsUpdate = canopyA.instanceMatrix.needsUpdate = canopyB.instanceMatrix.needsUpdate = bushG.instanceMatrix.needsUpdate = true;
     // v9.5 (#40223): 고대 석주 64개 — 광활한 사원 폐허 지형 (InstancedMesh)
     const NPIL = 96; const pilMat = new THREE.MeshStandardMaterial({ color: 0x7d8bb0, roughness: 0.86, envMapIntensity: 0.25 }); const pils = mkInst(new THREE.CylinderGeometry(0.62, 0.82, 6.2, 10), pilMat, NPIL);
     for (let i = 0; i < NPIL; i++) { const a = er() * 6.28, r = 20 + er() * 95; const h0 = 0.5 + er() * 0.8; p4.set(Math.cos(a) * r, 3.1 * h0, Math.sin(a) * r); e4.set((er() - 0.5) * 0.12, er() * 6, (er() - 0.5) * 0.12); q4.setFromEuler(e4); s4.set(1, h0, 1); m4.compose(p4, q4, s4); pils.setMatrixAt(i, m4); }
-    pils.instanceMatrix.needsUpdate = true; trunks.instanceMatrix.needsUpdate = leafA.instanceMatrix.needsUpdate = leafB.instanceMatrix.needsUpdate = true;
+    pils.instanceMatrix.needsUpdate = true;
     const NR = 120; const rocks = mkInst(new THREE.DodecahedronGeometry(0.6, 0), new THREE.MeshStandardMaterial({ color: 0x4c5a72, roughness: 0.95, envMapIntensity: 0.2 }), NR);
     for (let i = 0; i < NR; i++) { const a = er() * 6.28, r = 12 + er() * 104; const s0 = 0.55 + er() * 1.1; p4.set(Math.cos(a) * r, 0.25 * s0, Math.sin(a) * r); e4.set(er() * 3, er() * 6, er() * 3); q4.setFromEuler(e4); s4.set(s0, s0 * 0.75, s0); m4.compose(p4, q4, s4); rocks.setMatrixAt(i, m4); }
     rocks.instanceMatrix.needsUpdate = true;
@@ -773,12 +804,15 @@ function buildSurvivalScene(){
     const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xb08cff, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending })); gl.scale.setScalar(1.9); g2.add(gl);
     g2.visible = false; sc.add(g2); S.axePool.push(g2);
   }
-  // 젬 (InstancedMesh 160) — v9.4: 더 크고 밝게
-  // v9.5 (#36222): 흰 사각형 금지 — 발광 패싯 크리스털 (시안/에메랄드/골드) · instanceColor 를 처음부터 채워 흰색으로 안 보이게
+  // 젬 (InstancedMesh 180) — v9.8-C: 흰 사각형 금지 → 또렷한 색 보석(다이아 컷) + 은은한 발광 헤일로
   S.gemCap = 180;
-  S.gemMesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.34, 0), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false }), S.gemCap);
+  const gemGeo = new THREE.OctahedronGeometry(0.38, 0); gemGeo.scale(0.86, 1.32, 0.86);
+  S.gemMesh = new THREE.InstancedMesh(gemGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), S.gemCap);
   S.gemMesh.frustumCulled = false; sc.add(S.gemMesh);
-  try { const gc0 = new THREE.Color(0x5ef0ff); for (let gi = 0; gi < S.gemCap; gi++) { S.gemMesh.setColorAt(gi, gc0); const gm = new THREE.Matrix4().makeTranslation(0, -60, 0); S.gemMesh.setMatrixAt(gi, gm); } S.gemMesh.instanceMatrix.needsUpdate = true; if (S.gemMesh.instanceColor) S.gemMesh.instanceColor.needsUpdate = true; } catch (e) {}
+  S.gemGlowMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.62, 0), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false }), S.gemCap);
+  S.gemGlowMesh.frustumCulled = false; sc.add(S.gemGlowMesh);
+  S.GEM_COLS = [0x2fd2ff, 0x3cf06e, 0xff58b8, 0xffc21a];
+  try { const gc0 = new THREE.Color(S.GEM_COLS[0]); for (let gi = 0; gi < S.gemCap; gi++) { S.gemMesh.setColorAt(gi, gc0); S.gemGlowMesh.setColorAt(gi, gc0); const gm = new THREE.Matrix4().makeTranslation(0, -60, 0); S.gemMesh.setMatrixAt(gi, gm); S.gemGlowMesh.setMatrixAt(gi, gm); } S.gemMesh.instanceMatrix.needsUpdate = true; S.gemGlowMesh.instanceMatrix.needsUpdate = true; if (S.gemMesh.instanceColor) S.gemMesh.instanceColor.needsUpdate = true; if (S.gemGlowMesh.instanceColor) S.gemGlowMesh.instanceColor.needsUpdate = true; } catch (e) {}
   // 아군 무기 비주얼
   S.auraMesh = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40), new THREE.MeshBasicMaterial({ color: 0x8fd3ff, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); S.auraMesh.rotation.x = -Math.PI / 2; S.auraMesh.position.y = 0.08; sc.add(S.auraMesh);
   S.spinOrbs = [];
@@ -890,7 +924,7 @@ function svDamageEnemy(e, dmg, col){
     }
     // 젬 드랍 (v9.4: 분수처럼 더 많이·넓게)
     const n = e.boss ? 20 : e.elite ? 4 : e.role === 'bomber' ? 3 : 2;
-    for (let i = 0; i < n; i++) { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { g.alive = true; const a2 = Math.random() * TAU, rr2 = rnd(0.2, e.boss ? 1.5 : 0.75); g.x = e.x + Math.cos(a2) * rr2; g.z = e.z + Math.sin(a2) * rr2; g.v = e.boss ? 5 : e.elite ? 3 : 1; g.pulled = false; if (g.c == null) g.c = [0x7fe8ff, 0x8cff9a, 0xff8ad0, 0xffe066][(Math.random() * 4) | 0]; } }
+    for (let i = 0; i < n; i++) { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { g.alive = true; const a2 = Math.random() * TAU, rr2 = rnd(0.2, e.boss ? 1.5 : 0.75); g.x = e.x + Math.cos(a2) * rr2; g.z = e.z + Math.sin(a2) * rr2; g.v = e.boss ? 5 : e.elite ? 3 : 1; g.pulled = false; if (g.ci == null) g.ci = (Math.random() * 4) | 0; } }
   }
 }
 function updateSurvivalAura(){ const S = AR.sv; const w = S.weapons.find(q => q.id === 'aura'); if (!w) { if (S.auraMesh) S.auraMesh.visible = false; return; } const D2 = SV_WEAPONS.aura; const r = D2.r[w.lvl - 1] * (w.evolved ? 1.6 : 1) * (1 + (S.passives.blast || 0) * 0.12) * ((S.classMod && S.classMod.aura) || 1); if (S.auraMesh) { S.auraMesh.visible = true; S.auraMesh.scale.setScalar(r); S.auraMesh.material.color.setHex(w.evolved ? 0xfff0b0 : D2.col); } }
@@ -988,7 +1022,7 @@ function svBreak(b){
   const S = AR.sv; if (!b || !b.alive) return;
   b.alive = false; b.grp.visible = false; S.breaks = (S.breaks || 0) + 1; S.shake = Math.max(S.shake || 0, 0.15);
   if (S.fx) { S.fx.burst(b.x, 0.7, b.z, { color: b.kind === 'candle' ? 0xffc56a : 0xd8a458, count: 12, speed: 2.6, up: 1.8, size: 0.28, life: 0.45, tex: 'star_01' }); S.fx.ring(b.x, b.z, { color: 0xffe08a, r0: 0.2, r1: 1.5, life: 0.3 }); }
-  const dropGem = (v, ox, oz) => { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { g.alive = true; g.x = b.x + ox; g.z = b.z + oz; g.v = v; g.pulled = false; } };
+  const dropGem = (v, ox, oz) => { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { g.alive = true; g.x = b.x + ox; g.z = b.z + oz; g.v = v; g.pulled = false; if (g.ci == null) g.ci = (Math.random() * 4) | 0; } };
   dropGem(6, 0, 0);   // 큰 경험치 젬(빨강)
   const r = Math.random();
   if (r < 0.42) { const n = 8 + Math.floor(Math.random() * 8); D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + n; S.gold = (S.gold || 0) + n; arcadeFloat('생존 골드 +' + n, '#ffd45e'); }
@@ -1278,12 +1312,15 @@ function updateSurvivalInstances(){
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3(1, 1, 1), e4 = new THREE.Euler(), col = new THREE.Color();
   for (let i = 0; i < S.gemCap; i++) {
     const g = S.gems[i];
-    if (!g || !g.alive) { p4.set(0, -60, 0); q4.identity(); s4.set(1, 1, 1); m4.compose(p4, q4, s4); S.gemMesh.setMatrixAt(i, m4); continue; }
-    const gv = g.v || 1; const gsc = gv >= 5 ? 1.6 : gv >= 3 ? 1.3 : 1.05;
-    p4.set(g.x, 0.45 + Math.sin(t * 5 + i) * 0.1, g.z); e4.set(0, t * 3 + i, 0.5); q4.setFromEuler(e4); s4.set(gsc, gsc, gsc); m4.compose(p4, q4, s4); S.gemMesh.setMatrixAt(i, m4);
-    col.setHex(g.c != null ? g.c : (gv >= 5 ? 0xffd45e : gv >= 3 ? 0x5dff8e : 0x5ef0ff)); try { S.gemMesh.setColorAt(i, col); } catch (er) {}
+    if (!g || !g.alive) { p4.set(0, -60, 0); q4.identity(); s4.set(1, 1, 1); m4.compose(p4, q4, s4); S.gemMesh.setMatrixAt(i, m4); if (S.gemGlowMesh) S.gemGlowMesh.setMatrixAt(i, m4); continue; }
+    const gv = g.v || 1; const gsc = gv >= 5 ? 1.7 : gv >= 3 ? 1.4 : 1.1;
+    const gy = 0.52 + Math.sin(t * 5 + i) * 0.1;
+    p4.set(g.x, gy, g.z); e4.set(0, t * 2.6 + i, 0.32); q4.setFromEuler(e4); s4.set(gsc, gsc, gsc); m4.compose(p4, q4, s4); S.gemMesh.setMatrixAt(i, m4);
+    if (S.gemGlowMesh) { const gs = gsc * (1.12 + 0.12 * Math.sin(t * 4 + i)); q4.identity(); s4.set(gs, gs, gs); m4.compose(p4, q4, s4); S.gemGlowMesh.setMatrixAt(i, m4); }
+    col.setHex((S.GEM_COLS || [0x2fd2ff])[(g.ci != null ? g.ci : 0) % 4]); try { S.gemMesh.setColorAt(i, col); if (S.gemGlowMesh) S.gemGlowMesh.setColorAt(i, col); } catch (er) {}
   }
   S.gemMesh.instanceMatrix.needsUpdate = true; if (S.gemMesh.instanceColor) S.gemMesh.instanceColor.needsUpdate = true;
+  if (S.gemGlowMesh) { S.gemGlowMesh.instanceMatrix.needsUpdate = true; if (S.gemGlowMesh.instanceColor) S.gemGlowMesh.instanceColor.needsUpdate = true; }
   // v9.4: 무기 비주얼 — 폭발 화염구(운석) · 쌍도끼 부메랑(회전) · 달빛 오라 궤도 구슬
   if (S.boltPool) {
     let bi = 0;
@@ -1362,7 +1399,7 @@ W.arcadeDebug = {
   svSetT(t){ const S = AR.sv; if (S) S.t = t; return S.t; },
   svGod(on){ const S = AR.sv; if (S) S.player.god = !!on; return !!on; },
   svKills(){ const S = AR.sv; if (!S) return 0; let n = 0; for (const e of S.enemies) if (e.alive) { svDamageEnemy(e, 99999, 0xffffff); n++; } return n; },
-  svAddGems(n){ const S = AR.sv; if (!S) return 0; for (let i = 0; i < n; i++) { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { g.alive = true; g.x = S.player.x + rnd(-1.5, 1.5); g.z = S.player.z + rnd(-1.5, 1.5); g.v = 1; g.pulled = false; } } return S.gems.length; },
+  svAddGems(n){ const S = AR.sv; if (!S) return 0; for (let i = 0; i < n; i++) { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { g.alive = true; g.x = S.player.x + rnd(-1.5, 1.5); g.z = S.player.z + rnd(-1.5, 1.5); g.v = 1; g.pulled = false; if (g.ci == null) g.ci = (Math.random() * 4) | 0; } } return S.gems.length; },
   rushGod(on){ const R = AR.rush; if (R) R.god = !!on; return !!on; },
   rushTravel(frac){ const R = AR.rush; if (!R || !R.cfg) return 0; R.traveled = R.cfg.length * frac; return R.traveled; }
 };

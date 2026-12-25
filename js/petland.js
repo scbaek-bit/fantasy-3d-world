@@ -184,7 +184,7 @@ function enterArcade(gameId, stage, opts){
   if (W.arcade) W.arcade.hotMode = !!opts.hot;
   const r = W.arcadeStart(gameId, stage || 1, opts);
   if (UI.arcade && UI.arcade.showGameUI) UI.arcade.showGameUI(gameId);
-  try { Sfx && Sfx.unlock && Sfx.unlock(); Sfx && Sfx.setMood && Sfx.setMood('arcade'); } catch (e) {}
+  try { if (Sfx && Sfx.unlock) Sfx.unlock(); if (Sfx && Sfx.minigameMood) Sfx.minigameMood(gameId); else if (Sfx && Sfx.setMood) Sfx.setMood('mg_' + gameId); } catch (e) {}
   if (UI.nav) { if (fromHub) UI.nav.replaceTop('arcadePlay', () => exitArcade(true, true)); else UI.nav.push('arcadePlay', () => exitArcade(true, true)); }
   return r;
 }

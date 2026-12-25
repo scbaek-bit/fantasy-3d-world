@@ -11,10 +11,10 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
 
 /* ================================================================ 0) 버전 · 세이브 키 */
-D.VERSION = '9.7.0';
-D.SAVE_KEY = 'cube-pet-land-v26-save';
-D.SAVE_VERSION = 26;
-D.LEGACY_SAVE_KEYS = ['cube-pet-land-v25-save', 'cube-pet-land-v24-save', 'cube-pet-land-v23-save', 'cube-pet-land-v22-save', 'cube-pet-land-v21-save', 'cube-pet-land-v20-save', 'cube-pet-land-v19-save'];
+D.VERSION = '9.8.0';
+D.SAVE_KEY = 'cube-pet-land-v27-save';
+D.SAVE_VERSION = 27;
+D.LEGACY_SAVE_KEYS = ['cube-pet-land-v26-save', 'cube-pet-land-v25-save', 'cube-pet-land-v24-save', 'cube-pet-land-v23-save', 'cube-pet-land-v22-save', 'cube-pet-land-v21-save', 'cube-pet-land-v20-save', 'cube-pet-land-v19-save'];
 
 /* ================================================================ 1) 144 색 변종 도감 (24 × 6) */
 D.PET_COLORS = [
@@ -80,6 +80,7 @@ D.v96DefaultShop = function(){
     passXp: 0, passTier: 0, passPremium: false, passClaimed: [],
     loginDay: 0, loginDate: '', loginClaimed: [],
     starter: false,
+    clsChange: 0, nameChange: 0,
     exchangeCount: 0, rareDrops: 0, legendDrops: 0
   };
 };
@@ -117,7 +118,7 @@ const _resetV96 = D.reset;
 D.reset = function(){
   try { _resetV96.apply(this, arguments); } catch (e) {}
   try {
-    ['cube-pet-land-v25-hud-portrait', 'cube-pet-land-v25-hud-landscape', 'cube-pet-land-v24-hud-portrait', 'cube-pet-land-v24-hud-landscape'].forEach(k => { try { localStorage.removeItem(k); } catch (er) {} });
+    ['cube-pet-land-v26-hud-portrait', 'cube-pet-land-v26-hud-landscape', 'cube-pet-land-v25-hud-portrait', 'cube-pet-land-v25-hud-landscape', 'cube-pet-land-v24-hud-portrait', 'cube-pet-land-v24-hud-landscape'].forEach(k => { try { localStorage.removeItem(k); } catch (er) {} });
     D.ensureV96(); D.save();
   } catch (e) {}
 };
@@ -282,12 +283,19 @@ D.ARCADE_GAME_ORDER.length; // 13게임
 const V96 = D.V96 = {};
 V96.palette = { yellow: '#FFC83D', pink: '#FF3D9C', green: '#3DAD4A', cyan: '#3DE0FF', red: '#E8232E', orange: '#FF8000', violet: '#5C2E8C', blue: '#1F4FA8', grape: '#9C3DE8', ink: '#1A1C20', cream: '#FFF8E8' };
 /* ================================================================ v9.7 미니게임 일러스트 스프라이트 프리로드 (assets/minigames/ 19종) */
-V96.MG_BASE = 'assets/minigames/';
+V96.MG_BASE = 'assets/minigames/?v=27';
+/* 쿼리(?v=27)를 파일명 뒤로 보내는 URL 헬퍼 — V96.MG_BASE(디렉터리+'?v=27')를 그대로 유지 */
+V96.mgUrl = function(name, ext){ const b = V96.MG_BASE; const q = b.indexOf('?'); const dir = q >= 0 ? b.slice(0, q) : b; const qs = q >= 0 ? b.slice(q) : ''; return dir + name + (ext != null ? ext : (/\.(png|jpg|jpeg|webp)$/i.test(name) ? '' : '.png')) + qs; };
+V96._bgImg = {};
+V96.bgImg = function(name){ let im = V96._bgImg[name]; if (!im) { im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = V96.mgUrl(name, '.jpg'); V96._bgImg[name] = im; } return im; };
+V96.bgReady = function(name){ const im = V96.bgImg(name); return !!(im && im.complete && im.naturalWidth > 0); };
+/* cover 크롭으로 캔버스 가득 배경 그리기 (준비 전이면 false) */
+V96.drawBg = function(x, name, W_, H_, dim){ const im = V96.bgImg(name); if (!im || !im.complete || !im.naturalWidth) return false; const iw = im.naturalWidth, ih = im.naturalHeight; const s = Math.max(W_ / iw, H_ / ih); const sw = W_ / s, sh = H_ / s; x.save(); x.drawImage(im, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, W_, H_); if (dim) { x.fillStyle = 'rgba(12,8,30,' + dim + ')'; x.fillRect(0, 0, W_, H_); } x.restore(); return true; };
 V96.MG_NAMES = ['bungeo-mold-cut', 'bungeo-raw', 'bungeo-golden', 'bungeo-burnt', 'block-blue', 'block-green', 'block-orange', 'block-pink', 'block-red', 'block-yellow', 'tidy-toy', 'tidy-snack', 'tidy-sock', 'tile-cake', 'tile-cat', 'tile-bell', 'tile-fish', 'tile-star', 'tile-donut'];
 V96._mgImg = {};
 V96.mgImg = function(name){
   let im = V96._mgImg[name];
-  if (!im) { im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = V96.MG_BASE + name + '.png'; V96._mgImg[name] = im; }
+  if (!im) { im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = V96.mgUrl(name, '.png'); V96._mgImg[name] = im; }
   return im;
 };
 V96.mgReady = function(name){ const im = V96.mgImg(name); return !!(im && im.complete && im.naturalWidth > 0); };

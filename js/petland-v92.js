@@ -577,7 +577,7 @@ arenaBtnTap($('#arenaSkill'), () => { const r = W.arenaSkill && W.arenaSkill(); 
 })();
 
 /* ====================================================================== 12) 5클래스 캐릭터 선택 화면 (3D 회전 미리보기 · 스킨/의상 색) */
-let creatorPreview = null, creatorCls = 'knight', creatorTint = 0, creatorOpts = null;
+let creatorPreview = null, creatorCls = 'knight', creatorTint = 0, creatorOpts = null, creatorBaseName = null;
 const CREATOR_GUARD_MS = 450; let creatorOpenedAt = 0; UI._creatorOpenedAt = 0;
 const creatorGuard = () => performance.now() - UI._creatorOpenedAt < CREATOR_GUARD_MS;
 const CR_ICON_FALLBACK = { knight: 'sword', barbarian: 'boom', mage: 'spark', rogue: 'dash', ranger: 'target' };
@@ -593,6 +593,23 @@ function creatorRender(){
   const cls = $('#crClasses'); if (cls) cls.innerHTML = D.HERO_ORDER.map(k => { const d = D.HERO_CLASSES[k]; return '<button type="button" class="cr-card' + (k === creatorCls ? ' on' : '') + '" data-cr-cls="' + k + '" style="--hc:' + d.color + '"><i class="cr-card-ico" style="color:' + d.color + '">' + (UI.icon ? UI.icon(crIcon(d)) : '') + '</i><b>' + d.ko + '</b><small>' + d.role.split(' · ')[0] + '</small></button>'; }).join('');
   const cols = $('#crColors'); if (cols) cols.innerHTML = D.HERO_TINTS.map((t, i) => '<button type="button" class="cr-color' + (i === creatorTint ? ' on' : '') + '" data-cr-tint="' + i + '" aria-label="' + t.ko + '"' + (t.hex == null ? '' : ' style="background:#' + t.hex.toString(16).padStart(6, '0') + '"') + '><span>' + (t.hex == null ? '기본' : '') + '</span></button>').join('');
   const ni = $('#crNameInput'); if (ni && !ni._touched) ni.value = D.playerName ? D.playerName() : (D.game.playerName || D.DEFAULT_PLAYER_NAME || '큐비');
+  /* v9.8-C Rule #17: 첫 생성은 무료 · 시작 후 클래스 변경 = 클래스 변경권, 닉네임 변경 = 닉네임 변경권 */
+  const _mode = (creatorOpts && creatorOpts.mode) || 'new';
+  const _isNew = _mode === 'new' || !(D.game && D.game.creatorDone);
+  const _curCls = (D.game.hero && D.game.hero.cls) || 'knight'; const _curTint = (D.game.hero && D.game.hero.tint | 0) || 0;
+  const _curName = creatorBaseName || (D.playerName ? D.playerName() : (D.DEFAULT_PLAYER_NAME || '큐비'));
+  const _typedName = D.cleanPlayerName ? D.cleanPlayerName(ni ? ni.value : '', false) : (ni ? ni.value : _curName);
+  const _clsChanged = creatorCls !== _curCls || (creatorTint | 0) !== _curTint;
+  const _nameChanged = _typedName !== _curName;
+  const _tk = (D.game && D.game.shop) || {};
+  const _sub = $('#crSub'); if (_sub) _sub.textContent = _isNew ? '12가지 클래스 · 첫 모험가는 무료로 정해요' : '클래스 변경권 · 닉네임 변경권으로 바꿀 수 있어요';
+  const _hint = $('#crNameHint');
+  if (_hint) { if (_isNew) { _hint.textContent = '처음 한 번은 무료!'; _hint.className = 'cr-name-hint free'; } else if (_nameChanged) { _hint.textContent = '닉네임 변경권 1장 사용'; _hint.className = 'cr-name-hint' + ((_tk.nameChange || 0) > 0 ? ' free' : ' need-ticket'); } else { _hint.textContent = '이름 그대로'; _hint.className = 'cr-name-hint'; } }
+  let _tb = $('#crTickets'); if (!_tb) { _tb = document.createElement('div'); _tb.id = 'crTickets'; _tb.className = 'cr-ticket-bar'; const _st = $('#crStart'); if (_st && _st.parentNode) _st.parentNode.insertBefore(_tb, _st); }
+  if (_tb) {
+    if (_isNew) _tb.innerHTML = '<span class="ok">첫 캐릭터 선택 · 무료</span>';
+    else _tb.innerHTML = '<span class="' + (_clsChanged ? ((_tk.clsChange || 0) > 0 ? 'ok' : 'miss') : '') + '">클래스 변경권 <b>' + (_tk.clsChange || 0) + '</b>' + (_clsChanged ? ' · 사용 1' : ' · 유지') + '</span><span class="' + (_nameChanged ? ((_tk.nameChange || 0) > 0 ? 'ok' : 'miss') : '') + '">닉네임 변경권 <b>' + (_tk.nameChange || 0) + '</b>' + (_nameChanged ? ' · 사용 1' : ' · 유지') + '</span>';
+  }
   const btn = $('#crStart'); if (btn) btn.textContent = creatorOpts && creatorOpts.mode === 'switch' ? '이 캐릭터로 변경!' : '이 캐릭터로 시작!';
   const closeB = $('#crClose'); if (closeB) closeB.style.display = (creatorOpts && creatorOpts.mode === 'switch') ? '' : 'none';
   if (creatorPreview) { try { creatorPreview.resize(); creatorPreview.setChar(creatorCls, creatorTint); } catch (e) {} }
@@ -615,6 +632,8 @@ UI.openCreator = function(opts){
   const h = D.game.hero || {}; creatorCls = h.cls || 'knight'; creatorTint = (h.tint | 0) % D.HERO_TINTS.length;
   const m = $('#creatorScr'); if (!m) return;
   m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); document.body.classList.add('creator-open');
+  creatorBaseName = D.playerName ? D.playerName() : (D.DEFAULT_PLAYER_NAME || '큐비');
+  const _ni0 = $('#crNameInput'); if (_ni0) _ni0._touched = false;
   UI._creatorOpenedAt = performance.now(); creatorOpenedAt = UI._creatorOpenedAt;
   const cv = $('#creatorCanvas'); if (cv && !creatorPreview && W.createCreatorPreview) { try { creatorPreview = W.createCreatorPreview(cv); } catch (e) { creatorPreview = null; } }
   creatorRender();
@@ -623,12 +642,27 @@ UI.openCreator = function(opts){
 };
 UI.closeCreator = function(silent){ if (creatorGuard()) return; if (!silent && nav.requestClose('creator')) return; creatorRawClose(); };
 $('#crClose') && $('#crClose').addEventListener('click', () => { if (creatorGuard()) return; sfxClick(); UI.closeCreator(); });
+$('#crNameInput') && $('#crNameInput').addEventListener('input', () => { const el = $('#crNameInput'); el._touched = true; creatorRender(); });
 $('#crStart') && $('#crStart').addEventListener('click', () => {
   if (creatorGuard()) return;   // v9.3: 여는 순간의 고스트 클릭으로 캐릭터가 바로 확정되지 않게
   sfxClick();
-  const g = D.game; g.hero = g.hero || { cls: 'knight', gearLv: 1 }; g.hero.cls = creatorCls; g.hero.tint = creatorTint | 0;
-  { const ni0 = $('#crNameInput'); if (ni0 && D.setPlayerName) D.setPlayerName(ni0.value); }
-  const isNew = creatorOpts && creatorOpts.mode === 'new';
+  const g = D.game; g.hero = g.hero || { cls: 'knight', gearLv: 1 };
+  const _mode2 = (creatorOpts && creatorOpts.mode) || 'new';
+  const isNew = _mode2 === 'new' || !g.creatorDone;
+  const _pcls = g.hero.cls || 'knight'; const _ptint = g.hero.tint | 0;
+  const _pname = creatorBaseName || (D.playerName ? D.playerName() : (D.DEFAULT_PLAYER_NAME || '큐비'));
+  const ni0 = $('#crNameInput'); const _nname = D.cleanPlayerName ? D.cleanPlayerName(ni0 ? ni0.value : '', false) : (ni0 ? ni0.value : _pname);
+  const _clsCh = creatorCls !== _pcls || (creatorTint | 0) !== _ptint; const _nameCh = _nname !== _pname;
+  /* v9.8-C Rule #17: 첫 생성 on New Game 무료 · 시작 후에는 변경권 소모 */
+  if (!isNew) {
+    g.shop = g.shop || (D.v96DefaultShop ? D.v96DefaultShop() : { clsChange: 0, nameChange: 0 });
+    if (_clsCh && (g.shop.clsChange || 0) <= 0) { UI.toast('클래스 변경권이 필요해요! 상점에서 구매하세요.', 'warn'); try { Sfx().err && Sfx().err(); } catch (e) {} return; }
+    if (_nameCh && (g.shop.nameChange || 0) <= 0) { UI.toast('닉네임 변경권이 필요해요! 상점에서 구매하세요.', 'warn'); try { Sfx().err && Sfx().err(); } catch (e) {} return; }
+    if (_clsCh) g.shop.clsChange = (g.shop.clsChange || 0) - 1;
+    if (_nameCh) g.shop.nameChange = (g.shop.nameChange || 0) - 1;
+  }
+  g.hero.cls = creatorCls; g.hero.tint = creatorTint | 0;
+  if (ni0 && D.setPlayerName) D.setPlayerName(ni0.value);
   if (isNew) g.creatorDone = true;
   D.save();
   if (W.setHeroClass) { try { W.setHeroClass(creatorCls); } catch (e) {} }
@@ -636,7 +670,7 @@ $('#crStart') && $('#crStart').addEventListener('click', () => {
   const c = D.HERO_CLASSES[creatorCls];
   const o = creatorRawClose();
   nav.drop('creator'); try { history.back(); } catch (e) {}
-  UI.toast(c.ko + ' 모험가 확정! 무기 · ' + c.weapon + ' / 스킬 · ' + c.skill, 'good');
+  UI.toast(c.ko + ' 모험가 확정! 무기 · ' + c.weapon + ' / 스킬 · ' + c.skill + (!isNew && (_clsCh || _nameCh) ? ((_clsCh ? ' · 클래스 변경권 -1' : '') + (_nameCh ? ' · 닉네임 변경권 -1' : '')) : ''), 'good');
   try { Sfx().uiConfirm && Sfx().uiConfirm(); Sfx().confirm && Sfx().confirm(); } catch (e) {}
   if (o && typeof o.onDone === 'function') { try { o.onDone(creatorCls, creatorTint); } catch (e) {} }
 });

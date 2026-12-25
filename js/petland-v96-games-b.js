@@ -139,6 +139,7 @@ D.tidyStage = function(n){
 };
 function tidyStart(stage){
   const cfg = D.tidyStage(stage);
+  try { V96.bgImg('tidy-bg'); } catch (e) {}
   const root = V96.mkHud('tidyHud', '펫 정리 하우스', '어질러진 방을 3개 수납함(0/5)에 차곡차곡!', '');
   const W_ = 420, H_ = 560;
   const cv = V96.mountCanvas(root, W_, H_);
@@ -257,6 +258,9 @@ function tdIcon(x, cx, cy, r, cat, alpha){
 }
 function tidyDraw(){
   const G = TD.G; if (!G) return; const x = V96.ctxOf(G.cv, G.W, G.H);
+  if (V96.drawBg(x, 'tidy-bg', G.W, G.H, 0.10)) {
+    // v9.8: 사전 제작 고해상도 방 배경(tidy-bg.jpg) — 수납함·트레이·아이템은 그대로 위에 그림
+  } else {
   // 방 배경 (따뜻한 크림 + 오크)
   const g = x.createLinearGradient(0, 0, 0, G.H); g.addColorStop(0, '#fff2d0'); g.addColorStop(0.6, '#ffe1a8'); g.addColorStop(1, '#e2a45e'); x.fillStyle = g; x.fillRect(0, 0, G.W, G.H);
   // 벽 줄무늬 + 창문
@@ -265,6 +269,7 @@ function tidyDraw(){
   // 바닥 매트
   V96.rr(x, 26, 168, 368, 250, 26); x.fillStyle = '#ffb95a'; x.fill(); x.lineWidth = 5; x.strokeStyle = '#a86a2a'; x.stroke();
   V96.rr(x, 42, 182, 336, 222, 20); x.fillStyle = '#ffd98a'; x.fill();
+  }
   // 수납함 3개
   const br = tidyBoxRects();
   for (let i = 0; i < 3; i++) {
@@ -351,6 +356,7 @@ function tkBuild(G){
 }
 function tileStart(stage){
   const cfg = D.tileKingStage(stage);
+  try { V96.bgImg('tileking-bg'); } catch (e) {}
   const root = V96.mkHud('tileHud', '펫 타일 킹', '겹겹이 쌓인 젤리 타일 — 탭해서 7칸 트레이에 모으고 3개 매치!', '');
   const W_ = 420, H_ = 560;
   const cv = V96.mountCanvas(root, W_, H_);
@@ -465,7 +471,7 @@ function tkFace(x, cx, cy, r, ty){
 }
 function tileDraw(){
   const G = TK.G; if (!G) return; const x = V96.ctxOf(G.cv, G.W, G.H);
-  V96.backdrop(x, G.W, G.H, ['#3a1e8e', '#140a3a'], G.t);
+  if (!V96.drawBg(x, 'tileking-bg', G.W, G.H, 0.16)) V96.backdrop(x, G.W, G.H, ['#3a1e8e', '#140a3a'], G.t);
   // 보드 영역 프레임
   V96.rr(x, 18, 26, 384, 340, 24); x.fillStyle = 'rgba(10,6,40,.55)'; x.fill(); x.lineWidth = 4; x.strokeStyle = '#ffc83d'; x.stroke();
   // 아래층 → 위층 순 (낮은 l 먼저, затем l 순; 같은 l끼리 위→아래)

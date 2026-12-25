@@ -288,12 +288,12 @@ UI.openLadder = function(){
   $('#arenaLadder').classList.add('show');
   $('#arenaBattle').classList.remove('show');
   $('#arenaResult').classList.remove('show');
-  $('#arenaUI').classList.add('show'); $('#arenaUI').classList.add('ladder'); $('#arenaUI').setAttribute('aria-hidden', 'false');
+  $('#arenaUI').classList.remove('result', 'battle'); $('#arenaUI').classList.add('show', 'ladder'); $('#arenaUI').setAttribute('aria-hidden', 'false');
 };
-UI.closeArenaUI = function(){ $('#arenaUI').classList.remove('show', 'ladder', 'battle', 'result'); $('#arenaUI').setAttribute('aria-hidden', 'true'); };
+UI.closeArenaUI = function(){ try { UI._arenaResWait = false; clearTimeout(UI._arenaResTimer); } catch (e) {} $('#arenaUI').classList.remove('show', 'ladder', 'battle', 'result'); $('#arenaUI').setAttribute('aria-hidden', 'true'); };
 UI.showArenaBattle = function(){
   $('#arenaUI').classList.add('show'); $('#arenaUI').setAttribute('aria-hidden', 'false');
-  $('#arenaUI').classList.remove('ladder'); $('#arenaUI').classList.add('battle');
+  $('#arenaUI').classList.remove('ladder', 'result'); $('#arenaUI').classList.add('battle');
   $('#arenaLadder').classList.remove('show'); $('#arenaBattle').classList.add('show'); $('#arenaResult').classList.remove('show');
   const cup = W.arena.cup;
   const tr = $('#arenaTrainer');
@@ -330,9 +330,16 @@ UI.renderArenaBattle = function(full){
   const bH = $('#arenaHeal'); if (bH) { bH.disabled = Ar.heals <= 0 || Ar.state !== 'fight'; }
   const bS = $('#arenaSwap'); if (bS) { bS.disabled = Ar.swapCd > 0 || Ar.state !== 'fight' || !Ar.bench.length; const hint = $('#arenaSwapHint'); if (hint) { let adv = false; if (Ar.bench.length && Ar.fighters.some(f => f.side === 'e' && !f.ko)) { const foes = Ar.fighters.filter(f => f.side === 'e' && !f.ko); adv = Ar.bench.map(D.petByUid).filter(Boolean).some(e => foes.some(fo => D.elemVs(D.PETS[e.key].elem, D.PETS[fo.key].elem) > 1.05)); } hint.textContent = adv ? '유리한 친구 대기!' : (Ar.bench.length ? Ar.bench.length + ' 대기' : '없음'); hint.classList.toggle('adv', adv); } }
 };
-UI.showArenaResult = function(res, st){
+UI.showArenaResult = function(res, st, _now){
   const Ar = W.arena; const cup = D.CUP_BY_ID[res.cup];
   const el = $('#arenaResult'); if (!el) return;
+  /* v9.8-C: '승리! / VICTORY' 풀스크린 연출이 보이는 동안(약 1.05초)만 기다렸다가 결과 카드를 띄워 3줄 겹침을 원천 차단 */
+  const vfx = ($('#arenaVictoryFx') && $('#arenaVictoryFx').classList.contains('on')) ? $('#arenaVictoryFx') : (($('#arenaDefeatFx') && $('#arenaDefeatFx').classList.contains('on')) ? $('#arenaDefeatFx') : null);
+  if (!_now && vfx && !UI._arenaResWait) {
+    UI._arenaResWait = true; clearTimeout(UI._arenaResTimer);
+    UI._arenaResTimer = setTimeout(() => { UI._arenaResWait = false; try { UI.showArenaResult(res, st, true); } catch (e) {} }, 1050);
+    return;
+  }
   const ic = UI.icon || (() => '');
   const chip = (name, txt) => '<span class="chip">' + ic(name) + esc(txt) + '</span>';
   const fighters = (res.fighters || (st && st.fighters) || []);
@@ -359,6 +366,7 @@ UI.showArenaResult = function(res, st){
   }
   el.innerHTML = '<div class="res-card ' + (res.win ? 'win' : 'lose') + '">' + inner + '</div>';
   el.classList.add('show'); el.setAttribute('aria-hidden', 'false');
+  const au = $('#arenaUI'); if (au) au.classList.add('result');
 };
 
 /* 진화 연출: 번쩍 플래시 + 몸집 점프 */

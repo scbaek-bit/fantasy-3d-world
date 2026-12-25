@@ -1099,7 +1099,7 @@ W.resetCam = function(){ const Fd = F; Fd.camYaw = 0; Fd.camPitch = 0.46; Fd.cam
    카메라 yaw=0(남쪽 +z 뒤에서 북쪽 -z를 봄) → UP = 화면 안쪽(-z), RIGHT = 화면 오른쪽(+x). */
 W.resetFieldCameraAndBasis = function(){
   const Fd = F; Fd.camYaw = 0; Fd.camPitch = 0.46; Fd.camDist = null; Fd.camTouched = 0;
-  Fd.dodgeT = 0; Fd.dodgeVX = 0; Fd.dodgeVZ = 0; Fd.hitstop = 0; Fd.kick = 0;
+  Fd.dodgeT = 0; Fd.dodgeVX = 0; Fd.dodgeVZ = 0; Fd.hitstop = 0; Fd.kick = 0; Fd._atkQueue = [];
   if (D.app && D.app.joy) { D.app.joy.x = 0; D.app.joy.z = 0; }
   if (Fd.cam && Fd.player) { const p = Fd.player; const asp = window.innerWidth / window.innerHeight; const dist = asp < 0.85 ? 13.6 : 12.6; Fd.cam.position.set(p.x, 1.25 + Math.sin(0.46) * dist, p.z + Math.cos(0.46) * dist); Fd.cam.lookAt(p.x, 1.25, p.z); }
   if (W.updateField && W.updateField._lastInput) { /* noop */ }
@@ -1112,6 +1112,8 @@ W.updateField = function(dt, input){
   const Fd = F; const rawDt = dt; Fd.t += dt; let t = Fd.t;
   // v9.2: 히트스톱(짧은 정지) + 액션 쿨다운/콤보 타이머
   if (Fd.hitstop > 0) { Fd.hitstop = Math.max(0, Fd.hitstop - rawDt); dt = rawDt * 0.12; }
+  /* v9.8-C: 필드 공격 예비 스윙(0.12s) 후 커밋 — 아크·전진·적중을 같은 프레임에 */
+  if (Fd._atkQueue && Fd._atkQueue.length) { for (const _q of Fd._atkQueue) _q.t -= rawDt; while (Fd._atkQueue.length && Fd._atkQueue[0].t <= 0) { const _q = Fd._atkQueue.shift(); try { _q.run(); } catch (e) { try { window.__v98err = 'atk:' + (e && e.stack || e); } catch (er) {} } } }
   Fd.skillCd = Math.max(0, (Fd.skillCd || 0) - rawDt); Fd.dodgeCd = Math.max(0, (Fd.dodgeCd || 0) - rawDt);
   Fd.comboT = Math.max(0, (Fd.comboT || 0) - rawDt); Fd.flashI = Math.max(0, (Fd.flashI || 0) - rawDt * 2.8);
   W.windUniform.value = t;
@@ -1929,9 +1931,10 @@ W.arenaAttack = function(){
   if (en) pf.pet.group.rotation.y = Math.atan2(en.x - pf.x, en.z - pf.z);
   pf.pet.setState('attack', { restart: true }); pf.pet.group.scale.set(1.16, 0.88, 1.1);
   const hx = pf.x + Math.sin(pf.pet.group.rotation.y) * 1.6, hz = pf.z + Math.cos(pf.pet.group.rotation.y) * 1.6;
-  if (en && d < 7.5) {
-    // v9.2: 오토 에임 돌진 베기 — 7.5m 안의 가장 가까운 적에게 1.35m까지 파고들어 명중 (버튼이 항상 먹히도록)
-    const l = Math.max(0.001, d); const reach = Math.max(0, d - 1.35); pf.x += (en.x - pf.x) / l * reach; pf.z += (en.z - pf.z) / l * reach; arClamp(pf);
+  /* v9.8-C: 아레나 공격 순간이동 수정 — 근접 사거리(2.7m) 안일 때만 짧게(≤0.7m) 파고들고, 밖이면 제자리 스윙! */
+  const MELEE_RANGE = 2.7;
+  if (en && d <= MELEE_RANGE) {
+    const l = Math.max(0.001, d); const step = Math.max(0, Math.min(0.7, d - 1.2)); if (step > 0.01) { pf.x += (en.x - pf.x) / l * step; pf.z += (en.z - pf.z) / l * step; arClamp(pf); }
     Ar.hitCombo = (Ar.hitCombo || 0) + 1; Ar.comboT = Math.max(Ar.comboT || 0, 1.4);
     const mul = 1.0 + ((Ar.hitCombo % 3) === 0 ? 0.3 : 0);
     doHit(pf, en, mul, { basic: true });
@@ -1965,7 +1968,7 @@ W.arenaSkill = function(){
   if (arch === 'fire') {
     const tgt = foes().sort((a, b) => Math.hypot(a.x - pf.x, a.z - pf.z) - Math.hypot(b.x - pf.x, b.z - pf.z))[0];
     const tx = tgt ? tgt.x : pf.x + Math.sin(pf.pet.group.rotation.y) * 3, tz = tgt ? tgt.z : pf.z + Math.cos(pf.pet.group.rotation.y) * 3;
-    const l = Math.hypot(tx - pf.x, tz - pf.z) || 1; pf.x = tx - (tx - pf.x) / l * 1.1; pf.z = tz - (tz - pf.z) / l * 1.1; arClamp(pf);
+    const l = Math.hypot(tx - pf.x, tz - pf.z) || 1; const dash = Math.min(Math.max(0, l - 1.1), 3.2); pf.x += (tx - pf.x) / l * dash; pf.z += (tz - pf.z) / l * dash; arClamp(pf);
     if (fx) { fx.ring(tx, tz, { color: inf.col, r0: 0.4, r1: 4.0, life: 0.55 }); fx.ring(tx, tz, { color: inf.col2, r0: 0.3, r1: 2.6, life: 0.4 }); fx.burst(tx, 1.1, tz, { color: inf.col, count: 34, speed: 4.6, up: 3.0, size: 0.4, life: 0.8, tex: 'flame_02' }); archLineFx(fx, pf.x, pf.z, tx, tz, inf.col2, 0.3, 10); }
     for (const o of foes()) if (Math.hypot(o.x - tx, o.z - tz) < 2.9) { doHit(pf, o, 2.2, { perfect: false, skill: true }); hits++; }
     Ar.camShake = Math.max(Ar.camShake, 0.6); Ar.hitstop = Math.max(Ar.hitstop, 0.06);

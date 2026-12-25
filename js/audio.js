@@ -317,6 +317,106 @@ window.GameAudio = (function(){
       ]
     }
   };
+
+  /* ================================================================ v9.8-C Rule #16 — 미니게임별 고유 BGM 테마 (게임마다 다른 조·템포·리듬·음색)
+     기존 BGM_SONGS(광장/카페/밤/아레나/오락실/숲/호수/성채/던전) 위에 mg_* 13곡을 추가한다. */
+  function mgBuildSong(t){
+    const chords = t.chords; const bars = chords.length;
+    const hook = t.hook, rhythm = t.rhythm;
+    const melody = [];
+    for (let b = 0; b < bars; b++) {
+      const [root, type] = chords[b]; const iv = CH[type] || CH.maj7; const tones = iv.map(x => root + x);
+      const h = hook[b % hook.length]; const r = rhythm[b % rhythm.length]; const bar = [];
+      for (let k = 0; k < h.length && k < r.length; k++) {
+        if (h[k] < 0) continue;
+        const m = tones[h[k] % tones.length] + 12 + (h[k] >= tones.length ? 12 : 0);
+        bar.push([r[k][0], m, r[k][1]]);
+      }
+      melody.push(bar);
+    }
+    return Object.assign({ name: t.name, bpm: t.bpm, bars, beatPerBar: 4, cutoff: 3600, padVol: 0.04, padType: 'triangle', bassVol: 0.085, arpVol: 0.038, arpDiv: 2, arpPattern: [0, 1, 2, 3, 2, 1, 2, 3], melVol: 0.05, swing: 0 }, t, { chords, melody });
+  }
+  const R4 = [[0, 1], [1, 1], [2, 1], [3, 1]];
+  const R8 = [[0, 0.5], [0.5, 0.5], [1, 0.5], [1.5, 0.5], [2, 0.5], [2.5, 0.5], [3, 0.5], [3.5, 0.5]];
+  const R8b = [[0, 0.5], [0.5, 0.5], [1, 0.5], [1.5, 0.5], [2, 1], [3, 0.5], [3.5, 0.5]];
+  const R6 = [[0, 0.5], [1, 0.5], [1.5, 0.5], [2, 0.5], [3, 0.5], [3.5, 0.5]];
+  const R4d = [[0, 0.5], [0.5, 0.5], [1, 1], [2, 0.5], [2.5, 0.5], [3, 1]];
+  const MG_THEMES = {
+    rush: { // 펫 러시 — 질주하는 밝은 148BPM 16비트 아케이드
+      name: '펫 러시 질주', bpm: 148, cutoff: 4400, padType: 'triangle', padVol: 0.03, bassVol: 0.095, arpVol: 0.042, arpDiv: 4, arpPattern: [0, 2, 1, 3, 2, 1, 3, 2, 0, 2, 1, 3, 2, 3, 1, 2], melVol: 0.052, perc: 'arcade', swing: 0,
+      chords: [[60, 'maj'], [64, 'maj'], [57, 'm'], [55, 'maj'], [60, 'maj'], [64, 'maj'], [57, 'm'], [55, '7sus']],
+      hook: [[0, 2, 3, 2], [1, 3, 2, 1], [0, 2, 1, 3], [2, 1, 0, -1]], rhythm: [R8b, R8, R8b, R8]
+    },
+    petdoku: { // 펫도쿠 — 생각하는 오르골 퍼즐 84BPM
+      name: '펫도쿠 생각 오르골', bpm: 84, cutoff: 3000, padType: 'sine', padVol: 0.05, bassVol: 0.07, arpVol: 0.036, arpDiv: 2, arpPattern: [0, 1, 2, 3, 2, 1, 3, 2], melVol: 0.042, swing: 0.05, musicBox: true,
+      chords: [[60, 'maj7'], [57, 'm7'], [53, 'maj9'], [55, 'add9'], [60, 'maj7'], [52, 'm7'], [53, 'maj7'], [55, '7sus']],
+      hook: [[0, 1, 2, 3], [2, 3, 1, 0], [1, 2, 3, 2], [3, 2, 1, -1]], rhythm: [R4, R4d, R4, R4d]
+    },
+    survival: { // 펫 서바이벌 — 어둠의 행진 132BPM 단조
+      name: '서바이벌 어둠의 행진', bpm: 132, cutoff: 2600, padType: 'triangle', padVol: 0.05, bassVol: 0.105, arpVol: 0.03, arpDiv: 4, arpPattern: [0, 1, 2, 1, 0, 2, 1, 2, 0, 1, 3, 1, 0, 2, 1, 2], melVol: 0.046, perc: 'soft', swing: 0,
+      chords: [[50, 'm'], [46, 'm'], [48, 'maj'], [45, 'm'], [50, 'm'], [53, 'm'], [48, 'maj'], [45, '7sus']],
+      hook: [[0, 2, 1, -1], [1, 2, 0, 2], [0, 1, 2, 1], [2, 1, 0, -1]], rhythm: [R4, R4d, R4, R6]
+    },
+    match3: { // 매치-3 — 사탕처럼 달콤한 118BPM
+      name: '매치3 캔디 팝', bpm: 118, cutoff: 4000, padType: 'triangle', padVol: 0.038, bassVol: 0.085, arpVol: 0.04, arpDiv: 2, arpPattern: [0, 2, 1, 3, 2, 3, 1, 2], melVol: 0.05, swing: 0.07,
+      chords: [[60, 'maj'], [55, 'maj'], [57, 'm7'], [53, 'maj7'], [60, 'six'], [52, 'm7'], [53, 'maj7'], [55, 'add9']],
+      hook: [[0, 2, 1, 3], [2, 1, 2, 0], [1, 3, 2, 1], [3, 2, 1, -1]], rhythm: [R8b, R4d, R8, R4d]
+    },
+    suika: { // 수박게임 — 통통 튀는 96BPM
+      name: '수박 머지 통통', bpm: 96, cutoff: 3200, padType: 'sine', padVol: 0.045, bassVol: 0.08, arpVol: 0.038, arpDiv: 2, arpPattern: [0, 1, 2, 1, 3, 1, 2, 1], melVol: 0.048, swing: 0.1,
+      chords: [[55, 'six'], [60, 'maj'], [57, 'm7'], [50, 'add9'], [55, 'six'], [52, 'm7'], [57, 'maj7'], [53, 'maj']],
+      hook: [[0, 1, 3, 2], [1, 2, 3, -1], [2, 3, 1, 2], [3, 2, 1, 0]], rhythm: [R4d, R6, R4d, R4]
+    },
+    mole: { // 두더지 팡! — 분주한 슬랩스틱 156BPM
+      name: '두더지 팡 슬랩스틱', bpm: 156, cutoff: 4600, padType: 'triangle', padVol: 0.028, bassVol: 0.092, arpVol: 0.04, arpDiv: 4, arpPattern: [0, 2, 0, 1, 3, 1, 0, 2, 0, 2, 1, 3, 2, 1, 0, 2], melVol: 0.054, perc: 'arcade', swing: 0,
+      chords: [[62, 'maj'], [57, 'maj'], [59, 'm7'], [55, 'maj'], [62, 'maj'], [57, 'maj'], [59, 'm7'], [55, '7sus']],
+      hook: [[0, 2, 1, 2], [1, 3, 1, 2], [0, 1, 2, 3], [2, 3, 2, -1]], rhythm: [R8, R8, R8b, R8]
+    },
+    bungeo: { // 붕어빵 타이쿤 — 따뜻한 골목길 104BPM 스윙
+      name: '붕어빵 골목 스윙', bpm: 104, cutoff: 3000, padType: 'triangle', padVol: 0.044, bassVol: 0.08, arpVol: 0.032, arpDiv: 2, arpPattern: [0, 2, 1, 2, 3, 2, 1, 2], melVol: 0.048, swing: 0.12,
+      chords: [[65, 'maj'], [62, 'm7'], [58, 'maj7'], [60, '7sus'], [65, 'six'], [62, 'm7'], [58, 'maj'], [60, 'add9']],
+      hook: [[0, 2, 1, 2], [1, 2, 3, -1], [0, 1, 2, 1], [3, 2, 1, 0]], rhythm: [R4d, R4, R4d, R4]
+    },
+    blockblast: { // 블럭 블라스트 — 네온 클럽 128BPM
+      name: '블럭 블라스트 네온', bpm: 128, cutoff: 4400, padType: 'triangle', padVol: 0.032, bassVol: 0.09, arpVol: 0.042, arpDiv: 4, arpPattern: [0, 1, 2, 3, 1, 2, 3, 2, 0, 2, 1, 3, 2, 3, 1, 2], melVol: 0.05, perc: 'arcade', swing: 0,
+      chords: [[55, 'm9'], [52, 'm7'], [57, 'm7'], [50, 'add9'], [55, 'm9'], [52, 'm7'], [48, 'maj7'], [50, 'add9']],
+      hook: [[0, 3, 2, 1], [1, 3, 2, -1], [2, 1, 3, 2], [0, 2, 1, 3]], rhythm: [R8b, R8, R8, R8b]
+    },
+    arrow: { // 애로우 이스케이프 — 살금살금 미스터리 112BPM
+      name: '애로우 살금살금', bpm: 112, cutoff: 2800, padType: 'triangle', padVol: 0.04, bassVol: 0.088, arpVol: 0.036, arpDiv: 2, arpPattern: [0, 1, 2, 3, 2, 1, 0, 1], melVol: 0.046, swing: 0.04,
+      chords: [[57, 'm7'], [52, 'm7b5'], [53, 'maj7'], [55, 'm7'], [57, 'm7'], [50, 'm7'], [52, 'm7b5'], [55, '7sus']],
+      hook: [[0, 2, 1, -1], [2, 1, 0, 1], [1, 2, 3, 1], [2, 3, 2, -1]], rhythm: [R6, R4d, R6, R4]
+    },
+    potionsort: { // 포션 소트 — 신비로운 오르골 92BPM
+      name: '포션 소트 마법 오르골', bpm: 92, cutoff: 3200, padType: 'sine', padVol: 0.05, bassVol: 0.072, arpVol: 0.038, arpDiv: 2, arpPattern: [0, 1, 2, 3, 4, 3, 2, 1], melVol: 0.042, swing: 0.03, musicBox: true,
+      chords: [[57, 'maj9'], [53, 'maj7'], [60, 'maj9'], [55, 'add9'], [57, 'm9'], [52, 'm7'], [53, 'maj7'], [55, '7sus']],
+      hook: [[0, 1, 2, 3], [2, 3, 4, 3], [1, 2, 3, 2], [3, 2, 1, 0]], rhythm: [R4, R4d, R4, R4d]
+    },
+    helix: { // 헬릭스 점프 — 하이텐션 142BPM
+      name: '헬릭스 하이텐션', bpm: 142, cutoff: 4200, padType: 'triangle', padVol: 0.03, bassVol: 0.09, arpVol: 0.042, arpDiv: 4, arpPattern: [0, 2, 1, 3, 1, 2, 3, 1, 0, 2, 1, 3, 2, 3, 1, 2], melVol: 0.052, perc: 'arcade', swing: 0,
+      chords: [[64, 'maj'], [60, 'maj'], [62, 'm7'], [57, 'maj'], [64, 'maj'], [60, 'maj'], [62, 'm7'], [57, '7sus']],
+      hook: [[0, 3, 2, 3], [1, 2, 3, -1], [0, 2, 1, 3], [2, 1, 3, 2]], rhythm: [R8, R8b, R8, R8]
+    },
+    tidy: { // 정리 하우스 — 포근한 오후 100BPM
+      name: '정리 하우스 포근한 오후', bpm: 100, cutoff: 2600, padType: 'sine', padVol: 0.05, bassVol: 0.075, arpVol: 0.034, arpDiv: 2, arpPattern: [0, 2, 1, 3, 2, 1, 3, 2], melVol: 0.044, swing: 0.08,
+      chords: [[53, 'maj7'], [50, 'm7'], [55, 'maj9'], [48, 'add9'], [53, 'maj7'], [52, 'm7'], [48, 'maj7'], [55, '7sus']],
+      hook: [[0, 1, 2, 1], [2, 3, 2, -1], [1, 2, 3, 2], [3, 2, 1, 0]], rhythm: [R4d, R4, R4d, R4]
+    },
+    tileking: { // 타일 킹 — 위엄 있는 궁정 108BPM
+      name: '타일 킹 궁정 행진', bpm: 108, cutoff: 3000, padType: 'sine', padVol: 0.048, bassVol: 0.088, arpVol: 0.034, arpDiv: 2, arpPattern: [0, 1, 2, 3, 2, 3, 1, 2], melVol: 0.05, swing: 0,
+      chords: [[60, 'maj'], [57, 'maj7'], [53, 'maj7'], [55, 'maj'], [60, 'maj'], [52, 'm7'], [53, 'maj'], [55, '7sus']],
+      hook: [[0, 2, 3, 2], [1, 2, 3, 1], [0, 1, 2, 3], [3, 2, 1, 0]], rhythm: [R4, R4d, R4, R4]
+    }
+  };
+  Object.keys(MG_THEMES).forEach(id => { const key = 'mg_' + id; BGM_SONGS[key] = mgBuildSong(MG_THEMES[id]); MOOD_ALIAS[key] = key; });
+  MOOD_ALIAS.silent = 'silent';
+  function bgmStopAll(ms){
+    if (!ctx) { bgmEngine.bus = null; bgmEngine.song = null; bgmEngine.mood = null; bgmEngine.fading = []; return; }
+    const t = ctx.currentTime; const fade = (ms == null ? 120 : ms) / 1000;
+    if (bgmEngine.bus) { try { const g = bgmEngine.bus.gain.gain; g.cancelScheduledValues(t); g.setValueAtTime(Math.max(0.0001, g.value), t); g.linearRampToValueAtTime(0.0001, t + fade); } catch (e) {} const old = bgmEngine.bus; setTimeout(() => { try { old.filt.disconnect(); old.gain.disconnect(); } catch (e) {} }, Math.max(180, (fade + 0.15) * 1000)); }
+    bgmEngine.bus = null; bgmEngine.song = null; bgmEngine.filt = null; bgmEngine.mood = null; bgmEngine.started = false; bgmEngine.fading = [];
+  }
+
   const bgmEngine = { song: null, mood: null, bus: null, filt: null, nextT: 0, bar: 0, barsPlayed: 0, started: false, fading: [] };
 
   function bgmMakeBus(mood){
@@ -406,6 +506,7 @@ window.GameAudio = (function(){
   function bgmTick(){
     if (!ctx || !musicGain) return;
     if (!bgmStarted || muted || ctx.state !== 'running') return;
+    if (bgmMood === 'silent') { if (bgmEngine.bus) bgmStopAll(80); return; }
     const mood = MOOD_ALIAS[bgmMood] || 'plaza';
     const want = BGM_SONGS[mood] ? mood : 'plaza';
     if (bgmEngine.mood !== want) bgmSwitch(want);
@@ -682,6 +783,8 @@ window.GameAudio = (function(){
     getVolumes(){ return { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }; },
     setMood(m){ bgmMood = MOOD_ALIAS[m] ? MOOD_ALIAS[m] : 'plaza'; ensureBgm(); if (!bgmStarted && unlocked) bgmStarted = true; fadeBgm(); try { bgmTick(); } catch (e) {} },
     getMood(){ return bgmMood; },
+    stopAllBgm(ms){ bgmStopAll(ms); bgmMood = 'silent'; return true; },
+    minigameMood(id){ const k = MOOD_ALIAS['mg_' + id] ? 'mg_' + id : 'arcade'; bgmStopAll(120); bgmMood = k; ensureBgm(); if (!bgmStarted && unlocked) bgmStarted = true; try { bgmTick(); } catch (e) {} return k; },
     status(){ return { hasAC: !!(window.AudioContext || window.webkitAudioContext), unlocked, muted, bgmMood, state: ctx ? ctx.state : null, voiceCount: _voiceCount, clashCount: _clashCount, annCount: _annCount, buffers: buffers ? Object.keys(buffers).reduce((n, k) => n + buffers[k].length, 0) : 0, pending: totalCount - loadedCount, volumes: { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }, sfxGain: sfxGain ? +sfxGain.gain.value.toFixed(3) : null, musicGain: musicGain ? +musicGain.gain.value.toFixed(3) : null, masterGain: master ? +master.gain.value.toFixed(3) : null, bgmElDay: 0, bgmElNight: 0, bgm: { engine: 'procedural-v92', mood: bgmEngine.mood, name: bgmEngine.song ? bgmEngine.song.name : null, bars: bgmEngine.song ? bgmEngine.song.bars : 0, bpm: bgmEngine.song ? bgmEngine.song.bpm : 0, loopSec: bgmEngine.song ? +(bgmEngine.song.bars * 4 * 60 / bgmEngine.song.bpm).toFixed(1) : 0, bar: bgmEngine.bar, barsPlayed: bgmEngine.barsPlayed, scheduled: !!bgmEngine.bus, gain: bgmEngine.bus ? +bgmEngine.bus.gain.gain.value.toFixed(3) : 0, cutoff: bgmEngine.song ? bgmEngine.song.cutoff : 0 } }; },
     click(){ if (!playBuf('click', { vol: 0.55, wet: 0.1 })) tone({ freq: 420, to: 240, type: 'sine', cutoff: 1500, dur: 0.07, vol: 0.1, wet: 0.12 }); },
     whoosh(i, weapon){

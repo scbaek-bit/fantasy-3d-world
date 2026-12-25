@@ -55,10 +55,18 @@ function buildWeaponProp(cls, gearLv, style){
     const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.4, 6), mm(0x8a6ad0)); staff.position.y = 0.6; g.add(staff);
     const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15, 0), new THREE.MeshStandardMaterial({ color: 0xd0b8ff, emissive: 0x8f5aff, emissiveIntensity: 0.9 + glow, roughness: 0.2 })); orb.position.y = 1.38; g.add(orb); g.userData.orb = orb;
   } else if (cls === 'rogue') {
-    for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.62, 0.02), edge); b.position.set(s * 0.32, 0.42, 0); b.rotation.z = s * -0.25; g.add(b); const h2 = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.18, 5), mm(0x333333)); h2.position.set(s * 0.32, 0.08, 0); g.add(h2); }
+    /* v9.8-C: 쌍단검 부채(±0.32) → 손잡이가 원점(0,0)에 오는 단검 1자루 프로토타입 (오른손/왼손 손뼈에 각각 부착) */
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.6, 0.028), edge); b.position.y = 0.46; g.add(b);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.16, 4), edge); tip.position.y = 0.84; g.add(tip);
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 0.07), mm(0xd8b04a)); guard.position.y = 0.15; g.add(guard);
+    const h2 = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.2, 6), mm(0x333333)); h2.position.y = 0.03; g.add(h2);
   } else {
-    const arc = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 5, 14, Math.PI * 1.2), mm(0x9a6a3a)); arc.rotation.z = -0.9; arc.position.y = 0.55; g.add(arc);
-    const str = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.86, 4), new THREE.MeshBasicMaterial({ color: 0xf0f0f0 })); str.position.y = 0.5; str.rotation.z = 0.2; g.add(str);
+    /* v9.8-C: 활 — 손잡이(그립)가 정확히 원점(0,0)에 오도록 토러스 호를 재배치 + 시위 */
+    const R = 0.48, ARC = Math.PI * 1.15;
+    const bow = new THREE.Mesh(new THREE.TorusGeometry(R, 0.032, 6, 20, ARC), mm(0x9a6a3a)); bow.rotation.z = Math.PI - ARC / 2; bow.position.x = R; g.add(bow);
+    const tipX = R * (1 + Math.cos(ARC / 2)), tipY = R * Math.sin(ARC / 2);
+    const str = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, tipY * 2, 5), new THREE.MeshBasicMaterial({ color: 0xf4f0e6 })); str.position.set(tipX, 0, 0); g.add(str);
+    const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.2, 8), mm(0x6a4a2a)); wrap.position.y = 0; wrap.rotation.z = 0.0; g.add(wrap);
   }
   // v9.5 장비 룩: A=기본 · B=강화(레어) 조금 크고 푸른 광채 · C=전설 황금 광채
   if (sty === 'B') { g.scale.setScalar(1.12); g.traverse(o => { if (o.isMesh && o.material) { try { o.material = o.material.clone(); if (o.material.emissive) { o.material.emissive.setHex(0x2a8cff); o.material.emissiveIntensity = Math.max(0.5, glow); } if (o.material.color) o.material.color.lerp(new THREE.Color(0xbfe4ff), 0.25); } catch (e) {} } }); }
@@ -126,8 +134,13 @@ W.makeClassHero = function(cls, opt){
     return true;
   };
   // 손잡이(로컬 y=0 부근)가 손바닥 가운데에 오도록 미세 보정
-  const wr = cls === 'mage' || cls === 'ranger' ? { rx: 0.15, rz: 0.12, py: 0.02 } : cls === 'barbarian' ? { rx: -0.1, rz: -0.1, py: 0.02 } : { rx: 0.05, rz: -0.12, py: 0.02 };
+  const wr = cls === 'ranger' ? { rx: 0.05, rz: 0.2, py: 0.0, ry: 0.15 } : cls === 'mage' ? { rx: 0.15, rz: 0.12, py: 0.02 } : cls === 'barbarian' ? { rx: -0.1, rz: -0.1, py: 0.02 } : cls === 'rogue' || cls === 'ninja' || cls === 'vampire' ? { rx: 0.0, rz: -0.08, py: 0.01 } : { rx: 0.05, rz: -0.12, py: 0.02 };
   attachToBone(boneR, prop, wr);
+  /* v9.8-C: 쌍단검(로그·닌자·뱀파이어)은 왼손에도 같은 단검 1자루를 손뼈(handslotl)에 부착 */
+  if (cls === 'rogue' || cls === 'ninja' || cls === 'vampire') {
+    const propL = buildWeaponProp('rogue', gear.gearLv, gear.equipStyle || 'A');
+    attachToBone(boneL, propL, { rx: 0.0, rz: 0.08, py: 0.01, ry: -0.1 });
+  }
   let shieldProp = null;
   if (cls === 'knight') {
     shieldProp = new THREE.Group();
@@ -284,10 +297,8 @@ W.heroReact = function(kind, opt){
 };
 
 /* 필드 공격: 클래스별 3~4타 콤보 체인 + 무기 스윙 아크 + 히트스톱 + 넉백/불꽃 + 데미지 숫자 + 감정표현 */
-W.heroFieldAttack = function(){
-  const Fd = W.field; const h = Fd && Fd.hero; if (!h || !D.app || D.app.mode !== 'field') return false;
-  const now = performance.now();
-  const g = W.heroGear(); const p = Fd.player; const fx = Fd.fx;
+function _heroFieldCommit(Fd, h, g, p){
+  const now = performance.now(); const fx = Fd.fx;
   const inCombo = (Fd.comboT > 0) && (now - (Fd.lastAtkAt || 0) < 950);
   // v9.5 (#40234): 유령 콤보 버그 수정 — 사거리 안에 '실제로 살아있는 몬스터'가 있을 때만 콤보·데미지 팝·히트스톱!
   const _pool = (W.wildV93 && W.wildV93.pool) || []; let _hitAny = null;
@@ -298,7 +309,6 @@ W.heroFieldAttack = function(){
   if (!_hitAny) { Fd.combo = _prevCombo; Fd.comboT = _prevComboT; Fd.lastAtkAt = _prevAtkAt; Fd.atkCount = Math.max(0, Fd.atkCount - 1); }
   const chainMax = Math.max(3, g.hits || 3);
   const finisher = Fd.combo >= chainMax;
-  h.attack({ dur: finisher ? 0.5 : 0.34, alt: g.hits > 1 ? (Fd.combo % 2 === 0) : (g.cls === 'barbarian' || g.cls === 'ranger' ? (Fd.combo % 2 === 0) : false) });
   const fx0 = p.x + Math.sin(p.facing) * 1.15, fz0 = p.z + Math.cos(p.facing) * 1.15;
   const isRanged = g.cls === 'mage' || g.cls === 'ranger';
   const col = g.cls === 'mage' ? 0xb08cff : g.cls === 'ranger' ? 0x7fe0c0 : g.cls === 'barbarian' ? 0xff9a7a : g.cls === 'rogue' ? 0x8ce690 : 0xbfe0ff;
@@ -320,8 +330,8 @@ W.heroFieldAttack = function(){
       if (finisher) fx.burst(fx0, 0.5, fz0, { color: 0xffe08a, count: 8, speed: 2.2, up: 0.8, size: 0.3, life: 0.5, tex: 'smoke_03' });
     }
   }
-  // 살짝 앞으로 돌진(스쿼시&스트레치) + 히트스톱 + 카메라 킥
-  p.vx += Math.sin(p.facing) * (finisher ? 2.2 : 1.3); p.vz += Math.cos(p.facing) * (finisher ? 2.2 : 1.3);
+  // 앞으로 돌진(스쿼시&스트레치) + 히트스톱 + 카메라 킥 — commit 프레임에 한꺼번에
+  p.vx += Math.sin(p.facing) * (finisher ? 2.6 : 1.5); p.vz += Math.cos(p.facing) * (finisher ? 2.6 : 1.5);
   if (_hitAny) Fd.hitstop = Math.max(Fd.hitstop || 0, finisher ? 0.06 : 0.035);
   Fd.kick = Math.max(Fd.kick || 0, finisher ? 0.34 : 0.18); Fd.kickX = Math.sin(p.facing) * 0.14; Fd.kickZ = Math.cos(p.facing) * 0.14; Fd.kickDir = Fd.kickX >= 0 ? 1 : -1;
   Fd.heroSquash = finisher ? 0.55 : 0.32; Fd.heroSquashDir = 1;
@@ -330,12 +340,30 @@ W.heroFieldAttack = function(){
     _heroFloat((finisher ? '★ ' : '') + dmg, finisher ? '#ffe033' : '#fff6cf');
     if (finisher) _heroFloat('콤보 ' + Fd.combo + '!', '#ffe033');
   }
-  // v9.3: 일반 공격마다 랜덤 감정 말풍선이 뜨던 문제 제거 — 공격은 검기 아크 + 스파크 + 히트스톱으로만!
   try { Sfx && Sfx.unlock && Sfx.unlock(); Sfx && Sfx.whoosh && Sfx.whoosh(finisher ? 2 : 0, g.kind); if (_hitAny) Sfx && Sfx.hit && Sfx.hit(finisher); } catch (e) {}
   _haptic(_hitAny ? (finisher ? 22 : 10) : 4);
   const xp = D.addHeroXp(finisher ? 3 : 1);
   if (xp.ups > 0 && D.UI && D.UI.toast) { D.UI.toast('모험가 레벨 업! Lv.' + xp.lvl + ' — 무기가 더 빛나요!', 'good'); W.heroReact('levelup'); try { Sfx && Sfx.levelup && Sfx.levelup(); } catch (e) {} }
+  Fd.lastCommitAt = performance.now(); Fd.lastCommitHit = !!_hitAny; Fd.lastCommitDmg = dmg; Fd.lastCommitFin = finisher;
   return { ok: true, combo: Fd.combo, finisher, dmg, xp, hit: !!_hitAny };
+}
+
+W.heroFieldAttack = function(){
+  const Fd = W.field; const h = Fd && Fd.hero; if (!h || !D.app || D.app.mode !== 'field') return false;
+  const now = performance.now();
+  const g = W.heroGear(); const p = Fd.player;
+  const inCombo = (Fd.comboT > 0) && (now - (Fd.lastAtkAt || 0) < 950);
+  const chainMax = Math.max(3, g.hits || 3);
+  const planCombo = inCombo ? ((Fd.combo || 0) % chainMax + 1) : 1;
+  const finisherPlan = planCombo >= chainMax;
+  // ① 예비 스윙 모션을 입력 프레임에 즉시 시작
+  h.attack({ dur: finisherPlan ? 0.5 : 0.34, alt: g.hits > 1 ? (planCombo % 2 === 0) : (g.cls === 'barbarian' || g.cls === 'ranger' ? (planCombo % 2 === 0) : false) });
+  Fd.atkCount = (Fd.atkCount || 0) + 1;
+  // ② 0.12초 뒤 = 아크 검기 + 전진 + 적중 + 후속동작을 한 프레임에 커밋 (W.updateField가 dt로 처리)
+  Fd._atkQueue = Fd._atkQueue || [];
+  Fd._atkQueue.push({ t: 0.12, run: () => _heroFieldCommit(Fd, h, g, p) });
+  if (Fd._atkQueue.length > 3) Fd._atkQueue.splice(0, Fd._atkQueue.length - 3);
+  return { ok: true, pending: true, commitMs: 120, combo: planCombo, finisher: finisherPlan, dmg: 0, hit: false, xp: 0 };
 };
 
 // v9.5 (#40234): 던전 스트라이크 — 빗나간 스윙(return null)은 콤보를 올리지 않는다
