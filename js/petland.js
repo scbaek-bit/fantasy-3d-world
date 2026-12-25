@@ -1,12 +1,13 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.0 — 부트 · 입력 · 모드 전환 · 메인 루프 */
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.1 — 부트 · 입력(멀티터치 오빗/핀치) · 모드 전환 · 메인 루프 */
 window.CPL = window.CPL || {};
 (function(D){
+window.CPL.D = D;
 'use strict';
 const W = D.W, UI = D.UI, THREE = window.THREE;
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 const Sfx = window.GameAudio;
-const app = D.app = { mode: 'boot', frames: 0, started: false, t: 0, last: 0, ready: false, joy: { x: 0, z: 0 }, keys: {}, hudShown: false };
+const app = D.app = { mode: 'boot', frames: 0, started: false, t: 0, last: 0, ready: false, joy: { x: 0, z: 0, active: false, pid: null }, keys: {}, hudShown: false, arcadeActive: false, dungeonActive: false };
 
 function setMode(m){
   app.mode = m;
@@ -14,11 +15,16 @@ function setMode(m){
   document.body.classList.toggle('mode-field', m === 'field');
   document.body.classList.toggle('mode-cafe', m === 'cafe');
   document.body.classList.toggle('mode-arena', m === 'arena');
+  document.body.classList.toggle('mode-arcade', m === 'arcade');
+  document.body.classList.toggle('mode-dungeon', m === 'dungeon');
 }
 function sfxClick(){ try { Sfx && Sfx.unlock && Sfx.unlock(); Sfx && Sfx.click && Sfx.click(); } catch (e) {} }
 function applySettings(){
   const s = D.game.settings;
-  try { Sfx && Sfx.setMuted && Sfx.setMuted(!!s.muted); Sfx && Sfx.setVolumes && Sfx.setVolumes({ bgm: s.bgm, sfx: s.sfx, voice: s.sfx }); } catch (e) {}
+  try { Sfx && Sfx.setMuted && Sfx.setMuted(!!s.muted); Sfx && Sfx.setVolumes && Sfx.setVolumes({ bgm: s.bgm, sfx: s.sfx, voice: s.voice != null ? s.voice : s.sfx }); } catch (e) {}
+  try { if (W.setQuality) W.setQuality(s.graphics || 'mid'); } catch (e) {}
+  try { document.body.style.setProperty('--joy-op', s.joyOpacity != null ? s.joyOpacity : 0.34); } catch (e) {}
+  try { W.applyVisibilityPrefs && W.applyVisibilityPrefs(); } catch (e) {}
   updateMuteBtn();
 }
 function updateMuteBtn(){
@@ -41,11 +47,13 @@ function startGame(){
   const ts = $('#titleScr'); if (ts) ts.classList.add('done');
   const hud = $('#hud'); if (hud) hud.classList.remove('hidden');
   setMode('field');
-  W.field.player.x = 0; W.field.player.z = 5.6; W.field.player.y = 0; W.field.player.vy = 0; W.field.player.facing = Math.PI;
-  W.field.cam.position.set(0, 4.0, 11.4);
+  if (W.resetCam) W.resetCam();
+  W.field.player.x = 0; W.field.player.z = 5.6; W.field.player.y = 0; W.field.player.vy = 0; W.field.player.facing = Math.PI; W.field.player.vx = 0; W.field.player.vz = 0;
+  W.field.cam.position.set(0, 6.2, 13.5);
   W.spawnWildPets(); W.spawnPartyPets();
   UI.refreshHud(); UI.applyHudLayout();
   try { Sfx && Sfx.unlock && Sfx.unlock(); Sfx && Sfx.startTitle && Sfx.startTitle(); } catch (e) {}
+  try { Sfx && Sfx.setMood && Sfx.setMood(D.game.time >= 0.62 && D.game.time < 0.88 ? 'night' : 'day'); } catch (e) {}
   const st = D.currentStory(); const lead = D.leader();
   if (st) setTimeout(() => { if (app.mode === 'field') UI.poke({ key: lead ? lead.key : 'dog', title: st.title, text: st.say }); }, 480);
   D.save();
@@ -55,14 +63,13 @@ function startGame(){
 function tameWild(key){
   const g = D.game; const w = W.field.wild.find(x => x.key === key); if (!w) return { ok: false };
   if (W.field.capture) return { ok: false, reason: 'busy' };
-  if (g.snacks <= 0) { UI.toast('간식이 부족해요! 카페 팁이나 결투장 보상으로 모아 보세요.', 'warn'); return { ok: false, reason: 'snack' }; }
+  if (g.snacks <= 0) { UI.toast('간식이 부족해요! 카페 상점이나 오락실 보상으로 모아 보세요.', 'warn'); return { ok: false, reason: 'snack' }; }
   g.snacks -= 1; D.save(); UI.refreshHud();
   const ok = W.startCapture(key);
   if (!ok) { g.snacks += 1; D.save(); UI.refreshHud(); return { ok: false, reason: 'start' }; }
   UI.toast('간식을 던졌다! 흔들… 흔들…', 'good');
   return { ok: true, started: true, key };
 }
-/* 흔들… 흔들… 팡! 포획 완료 */
 W.onCaptureDone = function(key, x, z){
   const g = D.game;
   const ent = D.grantPet(key); g.tamed = (g.tamed || 0) + 1; D.save();
@@ -82,6 +89,8 @@ function doContext(){
   if (ctx.type === 'wild') return tameWild(ctx.key);
   if (ctx.type === 'cafe') { enterCafe(); return 'cafe'; }
   if (ctx.type === 'arena') { enterArena(null); return 'arena'; }
+  if (ctx.type === 'arcade') { if (UI.arcade) UI.arcade.openHub(); return 'arcade'; }
+  if (ctx.type === 'dungeon') { enterDungeon(); return 'dungeon'; }
   return null;
 }
 
@@ -91,12 +100,15 @@ function enterCafe(){
   D.checkCharmGrants();
   W.rebuildCafeFurniture(); W.spawnCafePets();
   setMode('cafe'); UI.enterCafeUI();
-  try { Sfx && Sfx.door && Sfx.door(); } catch (e) {}
+  try { W.cafeAIInit && W.cafeAIInit(); } catch (e) {}
+  try { UI.maybeStartVip && UI.maybeStartVip(false); } catch (e) {}
+  try { Sfx && Sfx.setMood && Sfx.setMood('cafe'); Sfx && Sfx.door && Sfx.door(); } catch (e) {}
 }
 function exitCafe(){
   if (app.mode !== 'cafe') return;
+  try { W.cafeEditExit && W.cafeEditExit(); W.cafeClearSkeleton && W.cafeClearSkeleton(); W.cafeDeselect && W.cafeDeselect(); } catch (e) {}
   setMode('field'); UI.exitCafeUI(); W.spawnPartyPets(); W.spawnWildPets(); UI.refreshHud();
-  try { Sfx && Sfx.door && Sfx.door(); } catch (e) {}
+  try { Sfx && Sfx.setMood && Sfx.setMood('day'); Sfx && Sfx.door && Sfx.door(); } catch (e) {}
   setTimeout(showPendingPoke, 350);
 }
 
@@ -118,37 +130,96 @@ function enterArena(cupId){
 function exitArena(){
   W.arenaClear(); UI.closeArenaUI(); setMode('field'); W.spawnPartyPets(); W.spawnWildPets(); UI.refreshHud();
   app._arenaShown = null; app._arenaResShown = null;
+  try { if (UI.arcade && UI.arcade.updateArenaFx) UI.arcade.updateArenaFx(); } catch (e) {}
   setTimeout(showPendingPoke, 350);
 }
-function showPendingPoke(){
-  if (!D.pendingPoke) return;
-  const p = D.pendingPoke; D.pendingPoke = null;
-  UI.poke(p);
-}
+function showPendingPoke(){ if (!D.pendingPoke) return; const p = D.pendingPoke; D.pendingPoke = null; UI.poke(p); }
 W.onArenaEnd(function(res){
   UI.refreshHud();
-  if (res && res.win && res.storyAdvanced) {
-    const next = D.currentStory(); const lead = D.leader();
-    if (next) D.pendingPoke = { key: lead ? lead.key : 'dog', title: next.title, text: next.say };
-  }
+  if (res && res.win && res.storyAdvanced) { const next = D.currentStory(); const lead = D.leader(); if (next) D.pendingPoke = { key: lead ? lead.key : 'dog', title: next.title, text: next.say }; }
 });
 W.onTip = function(){ UI.refreshHud(); };
+
+/* ------------------------------------------------------------------ 오락실 */
+function enterArcade(gameId, stage, opts){
+  opts = opts || {};
+  if (!D.ARCADE_GAMES[gameId]) return { ok: false };
+  if (UI.arcade && UI.arcade.closeHub) UI.arcade.closeHub();
+  app.arcadeActive = true;
+  setMode('arcade');
+  const hud = $('#hud'); if (hud) hud.classList.remove('hidden');
+  if (W.arcade) W.arcade.hotMode = !!opts.hot;
+  const r = W.arcadeStart(gameId, stage || 1, opts);
+  if (UI.arcade && UI.arcade.showGameUI) UI.arcade.showGameUI(gameId);
+  try { Sfx && Sfx.unlock && Sfx.unlock(); } catch (e) {}
+  return r;
+}
+function exitArcade(toHub){
+  app.arcadeActive = false;
+  try { W.arcadeQuit && W.arcadeQuit(); } catch (e) {}
+  const p = $('#arcadePlay'); if (p) { p.classList.remove('show'); p.setAttribute('aria-hidden', 'true'); }
+  const res = $('#arcadeResult'); if (res) { res.classList.remove('show'); res.setAttribute('aria-hidden', 'true'); }
+  setMode('field');
+  const hud = $('#hud'); if (hud) hud.classList.remove('hidden');
+  W.spawnPartyPets(); W.spawnWildPets(); UI.refreshHud();
+  try { Sfx && Sfx.setMood && Sfx.setMood('day'); } catch (e) {}
+  if (toHub && UI.arcade && UI.arcade.openHub) setTimeout(() => UI.arcade.openHub(), 60);
+  return true;
+}
+W.onArcadeEnd = function(game, res){ if (UI.arcade && UI.arcade.showResult) UI.arcade.showResult(res, game); };
+
+/* ------------------------------------------------------------------ 던전 */
+function enterDungeon(){
+  if (app.mode !== 'field') return { ok: false };
+  const r = W.enterDungeon(); app.dungeonActive = true;
+  setMode('dungeon');
+  const hud = $('#hud'); if (hud) hud.classList.remove('hidden');
+  const du = $('#dungeonUI'); if (du) du.classList.add('show');
+  const cl = $('#dungeonClear'); if (cl) { cl.classList.remove('on'); cl.innerHTML = ''; }
+  app._dgRoom = -1; UI.refreshHud();
+  return r;
+}
+function exitDungeon(){
+  if (app.mode !== 'dungeon') return;
+  W.exitDungeon(); app.dungeonActive = false;
+  setMode('field');
+  const hud = $('#hud'); if (hud) hud.classList.remove('hidden');
+  const du = $('#dungeonUI'); if (du) du.classList.remove('show');
+  const cl = $('#dungeonClear'); if (cl) { cl.classList.remove('on'); cl.innerHTML = ''; }
+  const Fd = W.field; Fd.player.x = 42.2; Fd.player.z = -19.6; Fd.player.vx = 0; Fd.player.vz = 0;
+  W.spawnPartyPets(); W.spawnWildPets(); UI.refreshHud();
+  try { Sfx && Sfx.setMood && Sfx.setMood('day'); } catch (e) {}
+  return true;
+}
+W.onDungeonClear = function(res){
+  const cl = $('#dungeonClear'); if (!cl) return;
+  const ic = UI.icon || (() => '');
+  cl.innerHTML = '<div class="res-card win"><div class="res-emblem"><i class="res-halo"></i>' + ic('trophy') + '</div>' +
+    '<span class="res-kicker">던전 수호자 격파!</span><h3 class="res-title">전설의 문이 열렸다!</h3>' +
+    '<div class="res-chips"><span class="chip coin">' + ic('coin') + '+' + res.coins + '</span><span class="chip">' + ic('crown') + '황금 진화 사탕 +' + res.evoGold + '</span><span class="chip candy">' + ic('candy') + '+' + res.treats + '</span><span class="chip">' + ic('paw') + '희귀·신화 야생 스폰 해금!</span></div>' +
+    (res.pet ? '<div class="res-pet"><img src="' + W.portrait(res.pet) + '" alt=""><b>' + D.PETS[res.pet].ko + '</b><small>새 친구 합류!</small></div>' : '') +
+    '<p class="res-sub">광장 밖 고대 유적 초원에 희귀·신화 큐브 펫이 나타났어요! (미니맵 분홍 점)</p>' +
+    '<div class="res-btns"><button type="button" class="v9-btn solid" id="dgClearStay">계속 탐험</button><button type="button" class="v9-btn" id="dgClearExit">' + ic('home') + '광장으로</button></div></div>';
+  cl.classList.add('on');
+  const st = $('#dgClearStay'); if (st) st.addEventListener('click', () => { cl.classList.remove('on'); });
+  const ex = $('#dgClearExit'); if (ex) ex.addEventListener('click', () => { cl.classList.remove('on'); exitDungeon(); });
+};
 
 /* ------------------------------------------------------------------ 조이스틱 · 키보드 */
 function initJoy(){
   const zone = $('#joyZone'), base = $('#joyBase'), knob = $('#joyKnob');
   if (!zone || !base || !knob) return;
-  let pid = null, cx = 0, cy = 0; const R = 52;
+  let pid = null, cx = 0, cy = 0; const R = 42;
   const rest = () => {
     const w = window.innerWidth, h = window.innerHeight;
     base.classList.remove('on');
-    base.style.left = Math.round(64 + R) + 'px'; base.style.top = Math.round(h - (h < 500 ? 86 : 128)) + 'px';
+    base.style.left = Math.round(58 + R) + 'px'; base.style.top = Math.round(h - (h < 500 ? 78 : 118)) + 'px';
     knob.style.transform = 'translate(-50%,-50%)';
   };
   rest(); window.addEventListener('resize', () => { if (pid == null) rest(); });
   zone.addEventListener('pointerdown', (e) => {
-    if (app.mode !== 'field' || pid != null) return;
-    pid = e.pointerId; cx = e.clientX; cy = e.clientY;
+    if ((app.mode !== 'field' && app.mode !== 'arena') || pid != null) return;
+    pid = e.pointerId; app.joy.pid = pid; cx = e.clientX; cy = e.clientY;
     base.classList.add('on'); base.style.left = cx + 'px'; base.style.top = cy + 'px';
     knob.style.transform = 'translate(-50%,-50%)';
     try { zone.setPointerCapture(pid); } catch (er) {}
@@ -157,18 +228,21 @@ function initJoy(){
   zone.addEventListener('pointermove', (e) => {
     if (e.pointerId !== pid) return;
     let dx = e.clientX - cx, dy = e.clientY - cy; const len = Math.hypot(dx, dy);
-    const k = Math.min(1, len / R);
+    const dead = R * 0.14; const k = len < dead ? 0 : Math.min(1, (len - dead) / (R - dead));
     if (len > 0.001) { app.joy.x = dx / len * k; app.joy.z = dy / len * k; } else { app.joy.x = 0; app.joy.z = 0; }
     knob.style.transform = 'translate(-50%,-50%) translate(' + (dx / Math.max(1, len) * Math.min(len, R)).toFixed(1) + 'px,' + (dy / Math.max(1, len) * Math.min(len, R)).toFixed(1) + 'px)';
     e.preventDefault();
   });
-  const up = (e) => { if (pid == null || (e && e.pointerId != null && e.pointerId !== pid)) return; pid = null; app.joy.x = 0; app.joy.z = 0; rest(); };
+  const up = (e) => { if (pid == null || (e && e.pointerId != null && e.pointerId !== pid)) return; pid = null; app.joy.pid = null; app.joy.x = 0; app.joy.z = 0; rest(); };
   zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up); zone.addEventListener('lostpointercapture', up);
   window.addEventListener('keydown', (e) => {
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
     app.keys[e.code] = true;
-    if (e.code === 'Space') { e.preventDefault(); jumpPlayer(); }
+    if (e.code === 'Space') { e.preventDefault(); if (app.mode === 'arena') { const r = W.arenaRush && W.arenaRush(); if (r && r.perfect) UI.toast('PERFECT COUNTER! 2× 피해!', 'good'); } else jumpPlayer(); }
     if (e.code === 'KeyE') doContext();
+    if (e.code === 'KeyF') { if (app.mode === 'field') W.heroFieldAttack && W.heroFieldAttack(); else if (app.mode === 'dungeon') { /* 자동 */ } }
+    if (e.code === 'ShiftLeft' && app.mode === 'arena') W.arenaDash && W.arenaDash();
+    if (e.code === 'KeyQ' && app.mode === 'arena' && W.arenaDash) W.arenaDash();
     if (e.code === 'Escape') { if (UI.hudEdit.active) UI.exitHudEdit(); UI.confirmResetClose(); UI.closeCodex(); UI.closeBag(); UI.closeMenu(); UI.closePoke(); }
   });
   window.addEventListener('keyup', (e) => { app.keys[e.code] = false; });
@@ -180,6 +254,36 @@ function jumpPlayer(){
   try { Sfx && Sfx.jump && Sfx.jump(); } catch (e) {}
 }
 
+/* ------------------------------------------------------------------ 캔버스 멀티터치 (필드 카메라 오빗/핀치 · 오락실 터치) */
+function initCanvasTouch(){
+  const cv = W.canvas; if (!cv) return;
+  const ptrs = new Map();
+  const arPtrs = new Map();
+  const pinchDist = () => { const a = Array.from(ptrs.values()); return a.length >= 2 ? Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) : 0; };
+  cv.addEventListener('pointerdown', (e) => {
+    if (app.mode === 'field') { ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptrs.size === 2) W.field._pinchStart = W.field.camDist || 10.5; try { cv.setPointerCapture(e.pointerId); } catch (er) {} }
+    else if (app.mode === 'arcade') { arPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }); try { cv.setPointerCapture(e.pointerId); } catch (er) {} }
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (app.mode === 'field') {
+      const p = ptrs.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; const sens = D.game.settings.camSens || 1;
+      if (ptrs.size >= 2) { const d = pinchDist(); if (d > 10) { const f = W.field; f.camDist = D.clamp((f._pinchStart || 10.5) * (d / Math.max(1, f._pinch0 || d)), 3.5, 42); if (!f._pinch0) f._pinch0 = d; f.camTouched = 2.2; } }
+      else if (ptrs.size === 1 && (Math.abs(dx) + Math.abs(dy)) > 0.5) W.orbitCam(dx, dy, sens);
+    } else if (app.mode === 'arcade') {
+      const p = arPtrs.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+      const game = W.arcade && W.arcade.active;
+      if (game === 'rush') W.arcadePointerDrag(dx, dy);
+      else if (game === 'survival') { const ox = p.x - p.sx, oy = p.y - p.sy; const l = Math.hypot(ox, oy); const k = Math.min(1, l / 46); W.arcadeInput(l > 4 ? ox / l * k : 0, l > 4 ? oy / l * k : 0); W.arcade._touch = true; }
+    }
+  });
+  const up = (e) => {
+    if (ptrs.has(e.pointerId)) { ptrs.delete(e.pointerId); if (ptrs.size < 2) { W.field._pinch0 = 0; W.field._pinchStart = 0; } }
+    if (arPtrs.has(e.pointerId)) { arPtrs.delete(e.pointerId); if (W.arcade && W.arcade._touch && !arPtrs.size) { W.arcadeInput(0, 0); W.arcade._touch = false; } }
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', (e) => { if (app.mode !== 'field') return; e.preventDefault(); const f = W.field; f.camDist = D.clamp((f.camDist || 10.5) * (1 + Math.sign(e.deltaY) * 0.08), 3.5, 42); f.camTouched = 2.2; }, { passive: false });
+}
+
 /* ------------------------------------------------------------------ 이벤트 바인딩 */
 function bindUI(){
   $('#btnStart').addEventListener('click', (e) => { e.preventDefault(); sfxClick(); startGame(); });
@@ -187,23 +291,25 @@ function bindUI(){
   $('#titleMusic').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleMute(); });
 
   $('#codexChip').addEventListener('click', () => { sfxClick(); UI.openCodex(); });
-  $('#mapBtn').addEventListener('click', () => { sfxClick(); if (D.app.mode === 'field') UI.toast('미니맵 · 노란 점 = 야생 친구 · 주황 = 내 카페 · 원형 = 결투장'); });
+  $('#questLine').addEventListener('click', () => {
+    sfxClick(); const st = D.currentStory();
+    if (st && st.id === 'cafe' && app.mode === 'field') { enterCafe(); return; }
+    if (W.cycleGuide) { const t = W.cycleGuide(); }
+  });
   $('#petRing').addEventListener('click', () => { sfxClick(); const l = D.leader(); UI.openCodex(l ? l.key : null); });
   $('#btnArena').addEventListener('click', () => { sfxClick(); if (app.mode === 'field') enterArena(null); });
   $('#btnCafe').addEventListener('click', () => { sfxClick(); if (app.mode === 'field') enterCafe(); });
   $('#btnBag').addEventListener('click', () => { sfxClick(); UI.openBag(); });
   $('#btnMenu').addEventListener('click', () => { sfxClick(); UI.openMenu(); });
   $('#btnJump').addEventListener('pointerdown', (e) => { e.preventDefault(); jumpPlayer(); });
+  $('#btnAttack').addEventListener('pointerdown', (e) => { e.preventDefault(); sfxClick(); if (app.mode === 'field') W.heroFieldAttack && W.heroFieldAttack(); });
   $('#btnContext').addEventListener('pointerdown', (e) => { e.preventDefault(); sfxClick(); doContext(); });
 
-  // 말풍선
   $('#pokeNext').addEventListener('click', () => { sfxClick(); UI.closePoke(); });
-
-  // 모달 공통 닫기
   $('#codexClose').addEventListener('click', () => { sfxClick(); UI.closeCodex(); });
   $('#bagClose').addEventListener('click', () => { sfxClick(); UI.closeBag(); });
   $('#menuClose').addEventListener('click', () => { sfxClick(); UI.closeMenu(); });
-  $$('.v9-modal').forEach(m => m.addEventListener('pointerdown', (e) => { if (e.target === m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); } }));
+  $$('.v9-modal').forEach(m => m.addEventListener('pointerdown', (e) => { if (e.target === m && m.id !== 'worldMapModal') { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); } }));
 
   // 도감
   $('#codexGrid').addEventListener('click', (e) => { const c = e.target.closest('.cx-cell'); if (c) UI.codexClick(c.getAttribute('data-key')); });
@@ -211,14 +317,19 @@ function bindUI(){
     const g = D.game; const ent = g.captured.find(c => c.key === UI.codexSel); if (!ent) return;
     if (e.target.closest('#cdLeader')) { D.setLeader(ent.uid); sfxClick(); UI.toast('「' + D.PETS[ent.key].ko + '」가 대표 펫이 되었어요!', 'good'); }
     else if (e.target.closest('#cdParty')) { const ok = D.toggleParty(ent.uid); if (!ok && !g.party.includes(ent.uid)) UI.toast('파티는 최대 3마리까지예요.', 'warn'); sfxClick(); }
-    else if (e.target.closest('#cdTreat')) { const r = D.useTreat(ent.uid); if (r.ok) { sfxClick(); const ev = r.evo || {}; if (ev.lvTierUp || ev.moveUnlocked) { UI.evoFlash(); UI.toast('진화! 「' + D.PETS[ent.key].ko + '」 Lv.' + r.lvl + (ev.moveUnlocked ? ' · 필살기 「' + ev.moveName + '」 해금!' : ' · 성장!'), 'good'); D.advanceStory('cafe'); try { Sfx && Sfx.forgeSuccess && Sfx.forgeSuccess(); } catch (er) {} } else UI.toast('진화 사탕 냠냠! 「' + D.PETS[ent.key].ko + '」 Lv.' + r.lvl + '!', 'good'); } else UI.toast('진화 사탕이 부족해요.', 'warn'); }
+    else if (e.target.closest('#cdTreat') || e.target.closest('#cdGoldTreat')) {
+      const golden = !!e.target.closest('#cdGoldTreat');
+      const r = D.useTreat(ent.uid, golden);
+      if (r.ok) { sfxClick(); const ev = r.evo || {}; if (ev.lvTierUp || ev.moveUnlocked || ev.auraUp) { UI.evoFlash(); UI.toast((r.golden ? '황금 진화! ' : '진화! ') + '「' + D.PETS[ent.key].ko + '」 Lv.' + r.lvl + (ev.moveUnlocked ? ' · 필살기 「' + ev.moveName + '」 해금!' : ' · 성장!'), 'good'); D.advanceStory('cafe'); try { Sfx && Sfx.forgeSuccess && Sfx.forgeSuccess(); } catch (er) {} } else UI.toast('진화 사탕 냠냠! 「' + D.PETS[ent.key].ko + '」 Lv.' + r.lvl + '!', 'good'); }
+      else UI.toast(r.reason === 'max' ? '이미 최고 레벨이에요!' : (golden ? '황금 진화 사탕이 부족해요.' : '진화 사탕이 부족해요.'), 'warn');
+    }
     UI.refreshHud(); UI.renderCodex(); if (app.mode === 'field') W.spawnPartyPets();
   });
 
   // 가방
   $('#bagBody').addEventListener('click', (e) => { const b = e.target.closest('[data-bag-party]'); if (!b) return; const uid = +b.getAttribute('data-bag-party'); const ok = D.toggleParty(uid); if (!ok) UI.toast('파티는 최대 3마리까지예요.', 'warn'); sfxClick(); UI.renderBag(); UI.refreshHud(); if (app.mode === 'field') W.spawnPartyPets(); });
 
-  // 설정
+  // 설정 (기본 버튼 — 나머지 세부 설정은 life/arcade-ui 위임 핸들러)
   $('#menuBody').addEventListener('click', (e) => {
     if (e.target.closest('#optMute')) { toggleMute(); UI.renderMenu(); }
     else if (e.target.closest('#optHudReset')) { UI.resetHudLayout(); sfxClick(); }
@@ -227,7 +338,6 @@ function bindUI(){
   $('#resetNo').addEventListener('click', () => { sfxClick(); UI.confirmResetClose(); });
   $('#resetYes').addEventListener('click', () => { try { Sfx && Sfx.click && Sfx.click(); } catch (e) {} D.reset(); location.reload(); });
 
-  // HUD 편집
   $('#hudEditDone').addEventListener('click', () => { sfxClick(); UI.exitHudEdit(); });
   $('#hudEditReset').addEventListener('click', () => { sfxClick(); UI.resetHudLayout(); });
 
@@ -243,7 +353,8 @@ function bindUI(){
   $('#cupList').addEventListener('click', (e) => { const b = e.target.closest('[data-cup-go]'); if (!b || b.disabled) return; sfxClick(); enterArena(b.getAttribute('data-cup-go')); });
   $('#arenaClose').addEventListener('click', () => { sfxClick(); exitArena(); });
   $('#arenaExit').addEventListener('click', () => { sfxClick(); exitArena(); });
-  $('#arenaRush').addEventListener('click', () => { if (W.arenaRush()) sfxClick(); });
+  $('#arenaRush').addEventListener('click', () => { const r = W.arenaRush(); if (r && r.ok) { sfxClick(); if (r.perfect) UI.toast('PERFECT COUNTER! 2× 피해!', 'good'); } });
+  $('#arenaDash').addEventListener('click', () => { if (W.arenaDash()) sfxClick(); });
   $('#arenaHeal').addEventListener('click', () => { if (W.arenaHeal()) sfxClick(); });
   $('#arenaSwap').addEventListener('click', () => { if (W.arenaSwap()) { UI.renderArenaBattle(true); sfxClick(); } });
   $('#arenaResult').addEventListener('click', (e) => {
@@ -251,24 +362,24 @@ function bindUI(){
     if (again) { sfxClick(); const cup = W.arena.result ? W.arena.result.cup : null; $('#arenaResult').classList.remove('show'); W.arenaClear(); if (cup) enterArena(cup); else UI.openLadder(); }
     else if (back) { sfxClick(); exitArena(); }
   });
-  // 결투장 VS 스킵 (탭하면 바로 전투)
   $('#arenaBattle').addEventListener('click', (e) => { if (e.target.closest('button')) return; if (W.arena.state === 'vs' && W.arena.vsT > 0.15) W.arena.vsT = 0.15; });
 
+  // 던전
+  $('#dungeonExit').addEventListener('click', () => { sfxClick(); exitDungeon(); });
+
   UI.initHudDrag();
+  if (UI.arcade && UI.arcade.bind) UI.arcade.bind();
+  if (W.bindLife) W.bindLife();
 }
 
-/* ------------------------------------------------------------------ 프레임 루프 */
+/* ------------------------------------------------------------------ 프레임 루프 (dt 0.05 클램프 · 120Hz 대응) */
 function frame(ts){
   requestAnimationFrame(frame);
   const now = (typeof ts === 'number' && ts > 0) ? ts : performance.now();
-  let dt = (now - app.last) / 1000; app.last = now;
-  if (!(dt > 0)) dt = 0.016; if (dt > 0.1) dt = 0.1;
+  let rawDt = (now - app.last) / 1000; app.last = now;
+  if (!(rawDt > 0)) rawDt = 0.016; const dt = Math.min(rawDt, 0.05);
   app.frames++; app.t += dt;
-  if (app.mode === 'title') {
-    W.updateTitle(dt);
-    W.renderer.render(W.title.scene, W.title.cam);
-    return;
-  }
+  if (app.mode === 'title') { W.updateTitle(dt); W.renderer.render(W.title.scene, W.title.cam); if (UI.updateEmotes) UI.updateEmotes(dt); return; }
   if (app.mode === 'field') {
     let ix = app.joy.x, iz = app.joy.z;
     const K = app.keys;
@@ -278,29 +389,67 @@ function frame(ts){
     W.updateField(dt, { x: ix, z: iz });
     W.renderer.render(W.field.scene, W.field.cam);
     UI.updateLabels(); UI.updateContextLabel();
+    if (UI.updateEmotes) UI.updateEmotes(dt);
+    if (W.multiplayer) { try { W.multiplayer.update(dt); } catch (e) {} }
     app._mmT = (app._mmT || 0) - dt;
-    if (app._mmT <= 0) { app._mmT = 0.12; const c = document.getElementById('minimap'); if (c) W.drawMinimap(c.getContext('2d'), 192); }
+    if (app._mmT <= 0) { app._mmT = 0.14; const c = document.getElementById('minimap'); if (c) W.drawMinimap(c.getContext('2d'), 192); }
+    app._slowT = (app._slowT || 0) - dt;
+    if (app._slowT <= 0) { app._slowT = 0.5; if (UI.arcade && UI.arcade.tickDayReceipt) UI.arcade.tickDayReceipt(); if (UI.arcade && UI.arcade.updateZoneChip) UI.arcade.updateZoneChip(); try { Sfx && Sfx.setMood && Sfx.setMood((D.game.time >= 0.62 && D.game.time < 0.88) || D.game.time >= 0.88 || D.game.time < 0.08 ? 'night' : 'day'); } catch (e) {} }
     return;
   }
   if (app.mode === 'cafe') {
     W.updateCafe(dt);
     W.renderer.render(W.cafe.scene, W.cafe.cam);
+    if (UI.updateEmotes) UI.updateEmotes(dt);
     app._cafeT = (app._cafeT || 0) - dt;
-    if (app._cafeT <= 0) { app._cafeT = 0.25; UI.updateCafeHud(); UI.refreshHud(); }
+    if (app._cafeT <= 0) { app._cafeT = 0.25; UI.updateCafeHud(); UI.refreshHud(); if (UI.updateVipPanel) UI.updateVipPanel(); }
     return;
   }
   if (app.mode === 'arena') {
+    const K = app.keys; let ix = app.joy.x, iz = app.joy.z;
+    const kx = ((K.KeyD || K.ArrowRight) ? 1 : 0) - ((K.KeyA || K.ArrowLeft) ? 1 : 0);
+    const kz = ((K.KeyS || K.ArrowDown) ? 1 : 0) - ((K.KeyW || K.ArrowUp) ? 1 : 0);
+    if (kx || kz) { const l = Math.hypot(kx, kz); ix = kx / l; iz = kz / l; }
+    W.arena.input.x = ix; W.arena.input.z = iz;
     W.updateArena(dt);
     W.renderer.render(W.arena.scene, W.arena.cam);
+    if (UI.updateEmotes) UI.updateEmotes(dt);
+    if (UI.arcade && UI.arcade.updateArenaFx) UI.arcade.updateArenaFx();
     const st = W.arena.state;
     if (st === 'fight' || st === 'vs') {
       if (app._arenaShown !== 'battle') { app._arenaShown = 'battle'; UI.showArenaBattle(); }
-      UI.renderArenaBattle(false);
+      app._arT = (app._arT || 0) - dt;
+      if (app._arT <= 0) { app._arT = 0.1; UI.renderArenaBattle(false); }
     }
-    if ((st === 'win' || st === 'lose') && W.arena.result && app._arenaResShown !== W.arena.result) {
-      app._arenaResShown = W.arena.result;
-      UI.showArenaResult(W.arena.result, W.arenaState());
+    if ((st === 'win' || st === 'lose') && W.arena.result && app._arenaResShown !== W.arena.result) { app._arenaResShown = W.arena.result; UI.showArenaResult(W.arena.result, W.arenaState()); }
+    return;
+  }
+  if (app.mode === 'dungeon') {
+    const K = app.keys; let ix = app.joy.x, iz = app.joy.z;
+    const kx = ((K.KeyD || K.ArrowRight) ? 1 : 0) - ((K.KeyA || K.ArrowLeft) ? 1 : 0);
+    const kz = ((K.KeyS || K.ArrowDown) ? 1 : 0) - ((K.KeyW || K.ArrowUp) ? 1 : 0);
+    if (kx || kz) { const l = Math.hypot(kx, kz); ix = kx / l; iz = kz / l; }
+    W.updateDungeon(dt, { x: ix, z: iz });
+    W.renderer.render(W.dungeon.scene, W.dungeon.cam);
+    if (UI.updateEmotes) UI.updateEmotes(dt);
+    app._dgT = (app._dgT || 0) - dt;
+    if (app._dgT <= 0) {
+      app._dgT = 0.12; const ds = W.dungeonState();
+      const rm = document.getElementById('dungeonRoom'); if (rm && ds.roomType) rm.textContent = D.DUNGEON.biomes[ds.roomType].ko + ' (' + (ds.roomNow + 1) + '/' + ds.roomCount + ')';
+      const hf = document.getElementById('dungeonHpFill'); if (hf) hf.style.width = Math.max(0, Math.round(ds.player.hp / ds.player.maxHp * 100)) + '%';
+      const ht = document.getElementById('dungeonHp'); if (ht) ht.textContent = ds.player.hp + ' / ' + ds.player.maxHp;
+      const bb = document.getElementById('dungeonBoss'); if (bb) { const on = ds.boss && ds.boss.alive && ds.boss.state !== 'sleep'; bb.classList.toggle('on', !!on); if (ds.boss) { const bf = document.getElementById('dungeonBossFill'); if (bf) bf.style.width = Math.round(ds.boss.hp / ds.boss.maxHp * 100) + '%'; const bt = document.getElementById('dungeonBossTxt'); if (bt) bt.textContent = ds.boss.hp + ' / ' + ds.boss.maxHp; } }
     }
+    return;
+  }
+  if (app.mode === 'arcade') {
+    const K = app.keys; let ix = 0, iz = 0;
+    if (W.arcade && W.arcade.active === 'survival') {
+      if (!W.arcade._touch) { const kx = ((K.KeyD || K.ArrowRight) ? 1 : 0) - ((K.KeyA || K.ArrowLeft) ? 1 : 0); const kz = ((K.KeyS || K.ArrowDown) ? 1 : 0) - ((K.KeyW || K.ArrowUp) ? 1 : 0); if (kx || kz) { const l = Math.hypot(kx, kz); ix = kx / l; iz = kz / l; } W.arcadeInput(ix, iz); }
+    }
+    W.updateArcade(dt, { x: ix, z: iz });
+    if (UI.arcade && UI.arcade.updateArcadeUI) UI.arcade.updateArcadeUI(dt);
+    if (UI.updateEmotes) UI.updateEmotes(dt);
     return;
   }
 }
@@ -310,36 +459,41 @@ function setLoad(p){
   const fill = $('#loadFill'); if (fill) fill.style.width = Math.round(p * 100) + '%';
   const sub = $('#loadSub'); if (sub) sub.textContent = '불러오는 중… ' + Math.round(p * 100) + '%';
 }
-function hideLoading(){
-  const l = $('#loading'); if (l) l.classList.add('done');
-}
+function hideLoading(){ const l = $('#loading'); if (l) l.classList.add('done'); }
 
 function boot(){
+  if (app.booting || app.ready) return; app.booting = true;
   try {
     const had = D.load(); if (!had) { D.ensureStarter(); D.save(); }
     D.ensureStarter();
     applySettings();
-    bindUI(); initJoy();
+    bindUI(); initJoy(); initCanvasTouch();
+    try { if (W.multiplayer && W.multiplayer.init) W.multiplayer.init(); } catch (e) {}
     setLoad(0.02);
-    W.loadAll((p) => setLoad(0.02 + p * 0.86)).then(() => {
-      setLoad(0.9);
-      W.buildTitleScene();
-      W.buildFieldScene();
-      W.buildCafeScene();
-      W.buildArenaScene();
-      setLoad(0.94);
-      // 실제 3D 스냅샷 초상화 24종
-      W.renderAllPortraits();
-      W.spawnWildPets(); W.spawnPartyPets(); W.rebuildCafeFurniture();
-      UI.initLabels(); UI.refreshHud(); UI.applyHudLayout();
-      setLoad(1);
-      setMode('title'); app.started = false;
-      document.body.classList.remove('boot'); document.body.classList.add('title-on');
-      setTimeout(() => { hideLoading(); }, 180);
-      app.ready = true; app.last = performance.now();
-      requestAnimationFrame(frame);
-      console.log('[CUBE PET LAND] v' + D.VERSION + ' ready · pets 24 · portraits ' + Object.keys(W.PORTRAITS).length);
-    });
+    W.loadAll((p) => setLoad(0.02 + p * 0.82)).then(() => {
+      setLoad(0.86);
+      // 생활 에셋(음식 GLB) → 3D 썸네일
+      const lifeReady = W.loadLifeAssets ? W.loadLifeAssets() : Promise.resolve(true);
+      return lifeReady.then(() => {
+        setLoad(0.9);
+        W.buildTitleScene();
+        W.buildFieldScene();
+        W.buildCafeScene();
+        W.buildArenaScene();
+        setLoad(0.94);
+        W.renderAllPortraits();
+        if (W.initLife) { try { W.initLife(); } catch (e) {} }
+        W.spawnWildPets(); W.spawnPartyPets(); W.rebuildCafeFurniture();
+        UI.initLabels(); UI.refreshHud(); UI.applyHudLayout();
+        setLoad(1);
+        setMode('title'); app.started = false;
+        document.body.classList.remove('boot'); document.body.classList.add('title-on');
+        setTimeout(() => { hideLoading(); }, 180);
+        app.ready = true; app.last = performance.now();
+        requestAnimationFrame(frame);
+        console.log('[CUBE PET LAND] v' + D.VERSION + ' ready · pets 24 · portraits ' + Object.keys(W.PORTRAITS).length + ' · thumbs ' + Object.keys(W._thumbs || {}).length);
+      });
+    }).catch((e) => { console.error('[CPL boot]', e); const sub = $('#loadSub'); if (sub) sub.textContent = '시작 중 문제가 생겼어요: ' + (e && e.message ? e.message : e); });
   } catch (e) {
     console.error('[CPL boot]', e);
     const sub = $('#loadSub'); if (sub) sub.textContent = '시작 중 문제가 생겼어요: ' + (e && e.message ? e.message : e);
@@ -354,29 +508,37 @@ window.FANTASY = {
     const g = D.game; const f = W.field;
     return {
       ready: app.ready, started: app.started, mode: app.mode, frames: app.frames, version: D.VERSION,
-      saveKey: D.SAVE_KEY, saveVersion: g.version, coins: g.coins, snacks: g.snacks, treats: g.treats,
+      saveKey: D.SAVE_KEY, saveVersion: g.version, coins: g.coins, snacks: g.snacks, treats: g.treats, evoGold: g.evoGold,
       codex: D.codexCount(), total: D.PET_TOTAL, captured: g.captured.map(c => ({ uid: c.uid, key: c.key, lvl: c.lvl, xp: c.xp, aura: c.aura })),
       party: g.party.slice(), charm: D.charm(), tips: g.tipsCollected, totalTips: g.totalTips,
       story: { step: g.story.step, done: g.story.done, cur: D.currentStory() ? D.currentStory().id : null },
-      player: { x: +f.player.x.toFixed(2), z: +f.player.z.toFixed(2), y: +f.player.y.toFixed(2) },
+      player: { x: +f.player.x.toFixed(2), z: +f.player.z.toFixed(2), y: +f.player.y.toFixed(2), speed: +(f.player.speed || 0).toFixed(2) },
       night: !!f.night, nightAmt: +f.nightAmt.toFixed(2), time: +g.time.toFixed(3), ctx: f.ctx,
-      wild: f.wild.map(w => ({ key: w.key, x: w.x, z: w.z, night: w.night, visible: w.pet.group.visible })),
+      world: { bound: D.WORLD_BOUND, cam: W.camInfo ? W.camInfo() : null, guide: W.guideInfo ? W.guideInfo() : null, instTrees: f.instTrees && f.instTrees[0] ? f.instTrees[0].count : 0, instGrass: f.instGrass ? f.instGrass.count : 0 },
+      wild: f.wild.map(w => ({ key: w.key, x: +w.x.toFixed(1), z: +w.z.toFixed(1), night: w.night, visible: w.pet.group.visible, bonus: !!w.bonus })),
       partyInstances: f.party.length, three: THREE.REVISION, envMap: !!W.envTex, portraits: Object.keys(W.PORTRAITS).length,
       trophies: Object.assign({}, g.trophies), cupsWon: Object.assign({}, g.cupsWon),
-      audio: (Sfx && Sfx.status) ? Sfx.status() : null, gfx: { calls: W.renderer.info.render.calls, tris: W.renderer.info.render.triangles },
+      arcade: { master: g.arcade.master.lv, games: { rush: g.arcade.games.rush.pity, petdoku: g.arcade.games.petdoku.pity, survival: g.arcade.games.survival.pity }, tickets: g.arcade.tickets, shards: g.arcade.shards, buffTickets: g.arcade.buffTickets, hot: D.arcadeHotInfo() },
+      dungeon: { cleared: g.dungeon.cleared, bossDefeated: g.dungeon.bossDefeated, rareUnlocked: g.dungeon.rareUnlocked },
+      daily: { day: g.daily.day, coinsEarned: g.daily.coinsEarned, petsNew: g.daily.petsNew, arcadeWins: g.daily.arcadeWins, receiptPending: g.daily.receiptPending },
+      vip: { active: g.vip.active, served: g.vip.served },
+      hero: W.heroGear ? W.heroGear() : null,
+      audio: (Sfx && Sfx.status) ? Sfx.status() : null,
+      gfx: { calls: W.renderer.info.render.calls, tris: W.renderer.info.render.triangles, pixelRatio: W.renderer.getPixelRatio(), geometries: W.renderer.info.memory.geometries, textures: W.renderer.info.memory.textures, shadowAuto: W.field.sun && W.field.sun.shadow ? W.field.sun.shadow.autoUpdate : null },
       hud: { tl: rect('#hudTL'), tr: rect('#hudTR'), goal: rect('#codexChip'), petRing: rect('#petRing'), ctxBtn: rect('#btnContext'), bottom: rect('#hudBottom') }
     };
   },
   api: {
     start(){ const b = $('.title-start'); if (b) b.click(); return app.started; },
     startDirect(){ startGame(); return app.started; },
-    enterCafe, exitCafe, enterArena, exitArena,
+    enterCafe, exitCafe, enterArena, exitArena, enterArcade, exitArcade, enterDungeon, exitDungeon,
     startCup(cupId){ return enterArena(cupId); },
     doContext, tame(key){ return tameWild(key); },
-    setPos(x, z){ W.field.player.x = x; W.field.player.z = z; W.field.cam.position.set(x, 4.0, z + 5.8); return true; },
+    setPos(x, z){ W.field.player.x = x; W.field.player.z = z; W.field.cam.position.set(x, 5.8, z + 9.5); return true; },
     nearWild(key){ const w = W.field.wild.find(q => q.key === key); if (!w) return null; W.field.player.x = w.x + 1.6; W.field.player.z = w.z + 0.4; return { x: W.field.player.x, z: W.field.player.z }; },
     setTime(t){ D.game.time = t; return D.game.time; },
     jump: jumpPlayer,
+    attack(){ return W.heroFieldAttack && W.heroFieldAttack(); },
     openCodex(key){ UI.openCodex(key); return true; }, closeCodex(){ UI.closeCodex(); return true; },
     openBag(){ UI.openBag(); return true; }, closeBag(){ UI.closeBag(); return true; },
     openMenu(){ UI.openMenu(); return true; }, closeMenu(){ UI.closeMenu(); return true; },
@@ -386,6 +548,7 @@ window.FANTASY = {
       return { open: $('#codexModal').classList.contains('open'), cells: cells.length, cols, rows: Math.ceil(cells.length / Math.max(1, cols)),
         has: cells.filter(c => c.classList.contains('has')).length, locked: cells.filter(c => c.classList.contains('locked')).length,
         sil: cells.filter(c => c.querySelector('img.sil')).length,
+        lockedText: cells.filter(c => c.classList.contains('locked')).slice(0, 3).map(c => c.textContent.replace(/\s+/g, ' ').trim()),
         hints: cells.filter(c => c.classList.contains('locked')).map(c => c.querySelector('.cx-meta').textContent),
         portraits: cells.filter(c => c.classList.contains('has') && (c.querySelector('img') || {}).src && c.querySelector('img').src.indexOf('data:image') === 0).length,
         milestones: $$('#codexMilestones .ms-item').map(m => ({ text: m.textContent, on: m.classList.contains('on') })),
@@ -394,20 +557,27 @@ window.FANTASY = {
     arenaState(){ return Object.assign(W.arenaState(), { dom: null }); },
     captureInfo(){ return W.captureInfo(); },
     streak(){ return { streak: D.game.streak || 0, best: D.game.bestStreak || 0 }; },
-    arenaRush(){ return W.arenaRush(); }, arenaHeal(){ return W.arenaHeal(); }, arenaSwap(){ return W.arenaSwap(); },
+    arenaRush(){ return W.arenaRush(); }, arenaHeal(){ return W.arenaHeal(); }, arenaSwap(){ return W.arenaSwap(); }, arenaDash(){ return W.arenaDash(); },
+    arenaInput(x, z){ W.arena.input.x = x; W.arena.input.z = z; return true; },
     arenaDom(){
       const r = (s) => rect(s);
       return { uiShown: $('#arenaUI').classList.contains('show'), round: ($('#arenaRound') || {}).textContent || '', battle: $('#arenaBattle').classList.contains('show'), ladder: $('#arenaLadder').classList.contains('show'),
         resultShown: $('#arenaResult').classList.contains('show'), resultText: ($('#arenaResult') || {}).textContent || '',
-        rush: r('#arenaRush'), heal: r('#arenaHeal'), swap: r('#arenaSwap'), hpFills: $$('.af-hp-fill').map(e => ({ side: e.getAttribute('data-side'), w: e.style.width, idx: e.getAttribute('data-fidx') })) };
+        rush: r('#arenaRush'), dash: r('#arenaDash'), heal: r('#arenaHeal'), swap: r('#arenaSwap'), hpFills: $$('.af-hp-fill').map(e => ({ side: e.getAttribute('data-side'), w: e.style.width, idx: e.getAttribute('data-fidx') })),
+        floats: $$('#arenaFxLayer .afx-float').map(e => e.textContent), tele: $$('#arenaFxLayer .afx-tele').length, combo: ($('#arenaCombo') || {}).textContent || '' };
     },
     cafeInfo(){
       const Cf = W.cafe; const c2 = $('#cafeCharm');
       return { mode: app.mode, charm: D.charm(), charmText: c2 ? c2.textContent : '', tips: D.game.tipsCollected, visitors: Cf.visitors.length, pets: Cf.pets.length, furnPlaced: Object.keys(D.game.furnSlots).length, furnMeshes: Cf.furnMeshes.length,
         cam: W.cafe.cam ? W.cafe.cam.position.toArray().map(v => +v.toFixed(2)) : null, bg: W.cafe.scene ? '#' + W.cafe.scene.background.getHexString() : null,
         room: Cf.scene ? Cf.scene.children.length : 0, feedTarget: UI.cafeTarget, furnButtons: $$('#furnBar .furn-item').length,
-        tipInterval: +(5.4 / (1 + D.charm() / 50)).toFixed(2), tipVal: 2 + Math.floor(D.charm() / 20) };
+        tipInterval: +(5.4 / (1 + D.charm() / 50)).toFixed(2), tipVal: 2 + Math.floor(D.charm() / 20),
+        camera: W.cafeCameraState ? W.cafeCameraState() : null, ai: W.cafeAIState ? W.cafeAIState() : null, petCardOn: $('#cafePetCard') && $('#cafePetCard').classList.contains('on') };
     },
+    cafeSelect(uid){ return W.cafeSelect(uid); }, cafeDeselect(){ return W.cafeDeselect(); }, cafeInteract(uid, act){ return W.cafeInteract(uid, act); },
+    cafeAIState(){ return W.cafeAIState ? W.cafeAIState() : null; }, cafeSpawnSkeleton(){ return !!W.cafeSpawnSkeleton(); }, cafeClearSkeleton(){ W.cafeClearSkeleton(); return true; },
+    cafeEditEnter(){ W.cafeEditEnter(); return true; }, cafeEditExit(){ W.cafeEditExit(); return true; }, cafeRotate(){ return W.cafeEditRotate(); }, cafeStore(){ return W.cafeEditStore(); }, cafeMove(i){ return W.cafeMoveSelected(i); },
+    cafeCam(o){ if (o) { Object.assign(W.cafeAI.cam, o); } return W.cafeCameraState(); },
     placeFurn(id){ return UI.cafeClickFurn(id); },
     feed(dishId){ return UI.feedClick(dishId); },
     setCafeTarget(uid){ UI.cafeTarget = +uid; UI.updateCafeHud(); return UI.cafeTarget; },
@@ -416,36 +586,89 @@ window.FANTASY = {
     setPetLevel(uid, lvl){ const e = D.petByUid(+uid) || D.leader(); if (!e) return null; e.lvl = Math.max(1, Math.min(30, +lvl)); e.xp = 0; D.save(); UI.refreshHud(); return e.lvl; },
     giveDish(id, n){ D.game.dishes[id] = (D.game.dishes[id] || 0) + (n || 1); D.save(); UI.updateCafeHud(); return D.game.dishes[id]; },
     addSnacks(n){ D.game.snacks += (n || 1); D.save(); UI.refreshHud(); return D.game.snacks; },
+    addTreats(n){ D.game.treats += (n || 1); D.save(); UI.refreshHud(); return D.game.treats; },
+    addEvoGold(n){ D.game.evoGold += (n || 1); D.save(); UI.refreshHud(); return D.game.evoGold; },
     save(){ D.save(); return true; },
     resetSave(){ D.reset(); return true; },
-    saveInfo(){ return { key: D.SAVE_KEY, version: D.game.version, has: !!localStorage.getItem(D.SAVE_KEY), hudPortrait: localStorage.getItem('cube-pet-land-v19-hud-portrait'), hudLandscape: localStorage.getItem('cube-pet-land-v19-hud-landscape'), rawLen: (localStorage.getItem(D.SAVE_KEY) || '').length }; },
+    saveInfo(){ return { key: D.SAVE_KEY, version: D.game.version, has: !!localStorage.getItem(D.SAVE_KEY), legacy: !!localStorage.getItem('cube-pet-land-v19-save'), rawLen: (localStorage.getItem(D.SAVE_KEY) || '').length }; },
     portrait(key){ return W.portrait(key); },
-    fieldInfo(){ const f = W.field; return { x: f.player.x, z: f.player.z, cam: f.cam.position.toArray().map(v => +v.toFixed(2)), wild: f.wild.map(w => ({ key: w.key, x: w.x, z: w.z, night: w.night, vis: w.pet.group.visible })), party: f.party.map(p => p.key), labels: $$('.wild-label').filter(e => e.style.opacity !== '0').length, pois: $$('.poi-label').length, ctx: f.ctx }; },
+    fieldInfo(){ const f = W.field; return { x: f.player.x, z: f.player.z, cam: f.cam.position.toArray().map(v => +v.toFixed(2)), camInfo: W.camInfo(), wild: f.wild.map(w => ({ key: w.key, x: +w.x.toFixed(1), z: +w.z.toFixed(1), night: w.night, vis: w.pet.group.visible, bonus: !!w.bonus })), party: f.party.map(p => p.key), labels: $$('.wild-label').filter(e => +e.style.opacity > 0.1).map(e => e.textContent), nearLabels: $$('.wild-label.near').filter(e => +e.style.opacity > 0.1).map(e => e.textContent), poiDoors: $$('.poi-label.door').map(e => e.textContent), pois: $$('.poi-label').length, ctx: f.ctx, guide: W.guideInfo ? W.guideInfo() : null, beacons: f.beacons.length, heroCls: f.hero ? f.hero.cls : null, heroAtk: W.heroGear ? W.heroGear().atk : null }; },
+    cycleGuide(){ return W.cycleGuide(); }, guideInfo(){ return W.guideInfo(); }, fastTravel(id){ return W.fastTravel ? W.fastTravel(id) : null; },
+    camInfo(){ return W.camInfo(); }, setCam(o){ return W.setCam(o); },
     hudLayoutInfo(){ return { ori: UI.ori(), layout: JSON.parse(JSON.stringify(D.game.hudLayout || {})), transforms: $$('.hud-drag').map(e => ({ hud: e.getAttribute('data-hud'), t: e.style.transform })), edit: UI.hudEdit.active }; },
     toastInfo(){ return $$('#toastLayer .v9-toast').map(e => e.textContent); },
     pokeInfo(){ const p = $('#poke'); return { on: !!(p && p.classList.contains('on')), title: ($('#pokeTitle') || {}).textContent || '', text: ($('#pokeText') || {}).textContent || '', img: (($('#pokeImg') || {}).src || '').slice(0, 22), name: ($('#pokeName') || {}).textContent || '' }; },
     audioProbe(){ try { return Sfx ? Object.assign({ status: Sfx.status ? Sfx.status() : null }, Sfx.audioProbe ? Sfx.audioProbe() : {}) : {}; } catch (e) { return {}; } },
-    audioTest(name){ try { if (name === 'clash') return Sfx.clash({ heavy: true }); if (name === 'coin') return Sfx.coin(); if (name === 'win') return Sfx.victory(); if (name === 'fight') return Sfx.annFight(); if (name === 'cheer') return Sfx.grito && Sfx.grito(1); if (name === 'voice') return Sfx.voice && Sfx.voice('attack', { chance: 1, gap: 0 }); return false; } catch (e) { return false; } },
+    audioTest(name){ try { if (name === 'clash') return Sfx.clash({ heavy: true }); if (name === 'coin') return Sfx.coin(); if (name === 'win') return Sfx.victory(); if (name === 'fight') return Sfx.annFight(); if (name === 'cheer') return Sfx.grito && Sfx.grito(1); if (name === 'gem') return Sfx.gemChime && Sfx.gemChime(3); if (name === 'jingle') return Sfx.jingleWin && Sfx.jingleWin(); if (name === 'casino') return Sfx.casinoWin && Sfx.casinoWin(3); return false; } catch (e) { return false; } },
     uiOverlapAudit(){
-      const sels = ['#hudTL', '#hudTR', '#hudBottom', '#btnArena', '#btnCafe', '#btnBag', '#btnMenu', '#petRing', '#codexChip', '#mapBtn', '#btnContext', '#btnJump', '#toastLayer'];
-      const rs = sels.map(s => ({ s, r: rect(s) })).filter(x => x.r);
-      const hits = [];
+      const sels = ['#hudTL', '#hudTR', '#hudBottom', '#btnArcade', '#btnArena', '#btnCafe', '#btnBag', '#btnMenu', '#petRing', '#codexChip', '#mapBtn', '#chatBtn', '#zoneChip', '#btnContext', '#btnJump', '#toastLayer'];
+      const rs = sels.map(s => ({ s, r: rect(s) })).filter(x => x.r); const hits = [];
       for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
-        const a = rs[i], b = rs[j]; if (a.s === '#hudTL' || b.s === '#hudTL') { /* 그룹 컨테이너는 자식 포함 */ }
+        const a = rs[i], b = rs[j];
         if (a.s.indexOf('hud') >= 0 || b.s.indexOf('hud') >= 0 || a.s === '#toastLayer' || b.s === '#toastLayer') continue;
         if (!(a.r.r <= b.r.x || a.r.x >= b.r.r || a.r.b <= b.r.y || a.r.y >= b.r.b)) hits.push(a.s + ' x ' + b.s);
       }
       return { hits, rects: rs };
-    }
+    },
+    /* ---- v9.1 오락실 · 던전 · 시장 · AI · 모험가 ---- */
+    arcadeStart(game, stage, opts){ return enterArcade(game, stage || 1, opts || {}); },
+    arcadeQuit(toHub){ return exitArcade(!!toHub); },
+    arcadeState(){ return W.arcadeState ? W.arcadeState() : null; },
+    arcadeHud(){ return W.arcadeHud ? W.arcadeHud() : null; },
+    arcadeDraftPick(i){ return W.arcadeDraftPick(i); },
+    arcadeChestSpin(){ return W.arcadeChestSpin(); }, arcadeChestClose(){ if (UI.arcade && UI.arcade.svChestClose) UI.arcade.svChestClose(); return true; },
+    arcadeSurvivalContinue(choice){ return W.arcadeSurvivalContinue(choice); },
+    arcadePointerDrag(dx, dy){ return W.arcadePointerDrag(dx, dy); },
+    arcadeInput(x, z){ return W.arcadeInput(x, z); },
+    pdTap(r, c, action){ return W.arcadePetdokuTap(r, c, action || 'x'); }, pdHint(){ return W.arcadePetdokuHint(); }, pdReset(){ return W.arcadePetdokuReset(); },
+    pdSolution(stage){ return D.petdokuPuzzle(stage); },
+    arcadeHotForce(v){ D.game.arcade.hotForce = v; D.save(); return D.arcadeHotInfo(); },
+    arcadeBuyUpgrade(id){ const r = W.arcadeBuyUpgrade && W.arcadeBuyUpgrade(id); if (UI.arcade && UI.arcade.renderHub) UI.arcade.renderHub(); UI.refreshHud(); return r; },
+    arcadeRefundUpgrades(){ const r = W.arcadeRefundUpgrades && W.arcadeRefundUpgrades(); if (UI.arcade && UI.arcade.renderHub) UI.arcade.renderHub(); UI.refreshHud(); return r; },
+    addSurvivalGold(n){ D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + (n || 0); D.save(); UI.refreshHud(); return D.game.arcade.survivalGold; },
+    svUpgrades(){ return Object.assign({}, D.game.arcade.svUpgrades || {}); },
+    arcadeHot(){ return D.arcadeHotInfo(); },
+    dungeonState(){ return W.dungeonState ? W.dungeonState() : null; },
+    dungeonTeleport(i){ return W.dungeonTeleport ? W.dungeonTeleport(i) : null; },
+    dungeonHitBoss(n){ return W.dungeonHitBoss ? W.dungeonHitBoss(n) : null; },
+    heroGear(){ return W.heroGear ? W.heroGear() : null; },
+    setHeroClass(cls){ const ok = W.setHeroClass && W.setHeroClass(cls); UI.refreshHud(); return ok; },
+    heroGearUp(n){ return W.heroGearUp ? W.heroGearUp(n) : null; },
+    heroThumbs(){ return Object.keys(W._thumbs || {}); },
+    openShop(tab, sort){ if (W.openShop) W.openShop(tab, sort); return true; }, closeShop(){ if (W.closeShop) W.closeShop(); return true; },
+    shopState(){ const t = W._thumbs || {}; return { open: $('#shopModal').classList.contains('open'), furnThumbs: Object.keys(t).filter(k => k.indexOf('furn:') === 0).length, dishThumbs: Object.keys(t).filter(k => k.indexOf('dish:') === 0).length, gearThumbs: Object.keys(t).filter(k => k.indexOf('gear:') === 0).length, cards: $$('#shopBody .shop-card').length, tabs: $$('#shopBody .shop-tab').map(e => e.textContent) }; },
+    marketPrice(kind, id){ return W.market.info(kind, id); },
+    sellNPC(kind, id){ const r = W.market.sellNPC(kind, id); if (W.renderShop) W.renderShop(); UI.refreshHud(); return r; },
+    listFlea(kind, id, price){ const r = W.market.list(kind, id, price); if (W.renderShop) W.renderShop(); return r; },
+    cancelFlea(lid){ return W.market.cancel(lid); }, npcBuyTick(){ return W.market.npcTick(); },
+    marketState(){ const g = D.game.market; return { resaleRack: g.resaleRack.length, listings: g.listings.length, fluctDay: g.fluctDay, npcBought: g.npcBought }; },
+    forceVip(){ const v = UI.maybeStartVip && UI.maybeStartVip(true); if (UI.updateVipPanel) UI.updateVipPanel(); return v; },
+    vipServe(){ return UI.vipServeClick ? UI.vipServeClick() : null; },
+    dayReceiptShow(){ const s = D.game.daily.pendingSummary || D.dailySummary(); if (UI.arcade && UI.arcade.showDayReceipt) UI.arcade.showDayReceipt(s); return s; },
+    newDay(){ return D.onNewDay(); },
+    questGuideState(){ return { guide: W.guideInfo && W.guideInfo(), zone: UI.arcade && UI.arcade.zoneInfo ? UI.arcade.zoneInfo() : null, zoneChip: ($('#zoneChip') || {}).textContent || '', questText: ($('#questText') || {}).textContent || '', questLines: (() => { const el = $('#questText'); if (!el) return 0; const cs = getComputedStyle(el); return Math.round(el.getBoundingClientRect().height / (parseFloat(cs.lineHeight) || 18)); })() }; },
+    worldMapOpen(){ UI.arcade && UI.arcade.openWorldMap && UI.arcade.openWorldMap(); return true; }, worldMapClose(){ UI.arcade && UI.arcade.closeWorldMap && UI.arcade.closeWorldMap(); return true; },
+    chatOpen(){ UI.arcade && UI.arcade.openChat && UI.arcade.openChat(); return true; }, chatClose(){ UI.arcade && UI.arcade.closeChat && UI.arcade.closeChat(); return true; }, chatSend(text){ return UI.arcade && UI.arcade.sendChat(text); },
+    chatState(){ const log = $('#chatLog'); return { open: $('#chatDrawer').classList.contains('open'), messages: log ? log.children.length : 0, focused: document.activeElement === $('#chatInput') }; },
+    mpState(){ const m = W.multiplayer || {}; return { available: !!m.available, status: m.status, code: m.code, conns: m.conns ? m.conns.length : 0, peers: m.peers ? Object.keys(m.peers).length : 0, err: m.err || null }; },
+    mpHost(){ return W.multiplayer && W.multiplayer.host ? W.multiplayer.host() : null; }, mpJoin(code){ return W.multiplayer && W.multiplayer.join ? W.multiplayer.join(code) : null; }, mpLeave(){ if (W.multiplayer) W.multiplayer.reset(); return true; },
+    openHeroPicker(){ UI.arcade && UI.arcade.openHeroPicker && UI.arcade.openHeroPicker(); return true; }, closeHeroPicker(){ UI.arcade && UI.arcade.closeHeroPicker && UI.arcade.closeHeroPicker(); return true; },
+    heroPickerState(){ return { open: $('#heroModal').classList.contains('open'), cards: $$('#heroModalBody .hero-card').map(e => ({ cls: e.getAttribute('data-hero-pick'), on: e.classList.contains('on'), text: e.textContent.replace(/\s+/g, ' ').trim().slice(0, 90) })) }; },
+    setGraphics(q){ D.game.settings.graphics = q; if (W.setQuality) W.setQuality(q); D.save(); return { pr: W.renderer.getPixelRatio(), shadow: W.renderer.shadowMap.enabled }; },
+    menuState(){ const mb = $('#menuBody'); return { open: $('#menuModal').classList.contains('open'), text: mb ? mb.textContent.replace(/\s+/g, ' ').trim().slice(0, 600) : '', sliders: mb ? $$('input[type=range]').length : 0, toggles: mb ? $$('.mbtn.toggle').map(e => ({ id: e.id, on: e.classList.contains('on'), text: e.textContent })) : [] }; },
+    emoteTest(kind){ if (W.field && W.field.cam && UI.emoteAt) { const p = W.field.player; UI.emoteAt(kind || 'exclamation', p.x, 2.0, p.z, W.field.cam, 1.5); } return (UI._emotes || []).length; },
+    emoteCount(){ return (UI._emotes || []).length; },
+    memoryInfo(){ return { geometries: W.renderer.info.memory.geometries, textures: W.renderer.info.memory.textures, calls: W.renderer.info.render.calls, tris: W.renderer.info.render.triangles }; },
+    sceneSwitchCycle(){ // 10× 씬 전환 메모리 누수 테스트용: 필드→카페→결투장→필드 반복
+      const out = []; for (let i = 0; i < 3; i++) { enterCafe(); exitCafe(); enterArena('bronze'); W.arenaClear(); UI.closeArenaUI(); setMode('field'); W.spawnPartyPets(); W.spawnWildPets(); out.push(W.renderer.info.memory.geometries); } return { geometries: W.renderer.info.memory.geometries, textures: W.renderer.info.memory.textures }; },
+    memSample(){ return { geometries: W.renderer.info.memory.geometries, textures: W.renderer.info.memory.textures }; }
   }
 };
 function rect(s){ const e = document.querySelector(s); if (!e) return null; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) return null; const b = e.getBoundingClientRect(); if (b.width < 1 || b.height < 1) return null; return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), r: Math.round(b.right), b: Math.round(b.bottom) }; }
-function bootReady(){ window.FANTASY.ready = app.ready; setTimeout(() => { window.FANTASY.ready = app.ready; }, 50); }
+function bootReady(){ window.FANTASY.ready = app.ready; setTimeout(bootReady, 50); }
 
-/* ready 플래그 동기화 */
-const _origBoot = boot;
-window.addEventListener('DOMContentLoaded', () => { _origBoot(); setTimeout(bootReady, 300); });
-if (document.readyState === 'interactive' || document.readyState === 'complete') setTimeout(() => { if (app.mode === 'boot') _origBoot(); }, 0);
+window.addEventListener('DOMContentLoaded', () => { boot(); setTimeout(bootReady, 300); });
+if (document.readyState === 'interactive' || document.readyState === 'complete') setTimeout(() => { if (app.mode === 'boot') boot(); }, 0);
 setInterval(() => { try { window.FANTASY.ready = app.ready; } catch (e) {} }, 200);
 
 })(window.CPL);

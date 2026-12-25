@@ -3,22 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#63C7F5">
-<title>🐾 큐브 펫 랜드 (CUBE PET LAND) v9.0 — 큐브 친구들과 떠나는 힐링 모험</title>
-<meta name="description" content="큐브 펫 랜드 (CUBE PET LAND) v9.0 — 24종 큐브 펫 도감, 1:1·3:3 결투장, 내 카페 꾸미기, 펫 진화. Pokémon × Animal Crossing × Palworld 감성의 힐링 3D 모험.">
-<link rel="stylesheet" href="style.css?v=19">
+<meta name="theme-color" content="#29b6ff">
+<title>🐾 큐브 펫 랜드 (CUBE PET LAND) v9.1 — 광활한 세계 · 오락실 3대장 · 멀티룸 던전</title>
+<meta name="description" content="큐브 펫 랜드 (CUBE PET LAND) v9.1 — ±62m 광활한 마을·숲·연못·유적, 24종 큐브 펫 도감, 1:1·3:3 직접 조종 결투장, 내 카페 꾸미기 & 유틸리티 AI, 멀티룸 던전, 오락실 3대장(펫 러시 게이트·펫도쿠·펫 서바이벌), PeerJS 멀티플레이.">
+<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style-arcade.css?v=20">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Jua&family=Fredoka:wght@500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body class="boot mode-title">
-<canvas id="scene" aria-label="큐브 펫 랜드 — 햇살 가득한 광장과 친근한 큐브 펫들. 왼쪽 아래를 드래그해 걸어 다니고, 버튼으로 친구를 만들고 결투하고 카페를 꾸며요."></canvas>
+<canvas id="scene" aria-label="큐브 펫 랜드 — 햇살 가득한 광활한 마을과 큐브 펫들. 왼쪽 조이스틱으로 걷고, 오른쪽을 드래그해 카메라를 돌리고, 두 손가락으로 확대·축소하세요."></canvas>
 
-<!-- 로딩 -->
+<!-- 로딩 (코믹팝) -->
 <div id="loading">
   <div class="load-card">
     <div class="load-badge">
-      <svg viewBox="0 0 120 120" aria-hidden="true"><g stroke="#1C2436" stroke-width="7" stroke-linejoin="round"><path d="M60 14 L98 34 L60 54 L22 34 Z" fill="#BFEAFF"/><path d="M22 34 L60 54 L60 100 L22 80 Z" fill="#63C7F5"/><path d="M98 34 L60 54 L60 100 L98 80 Z" fill="#3FA9E0"/><circle cx="44" cy="68" r="5" fill="#1C2436" stroke="none"/><circle cx="78" cy="68" r="5" fill="#1C2436" stroke="none"/><path d="M52 82 Q60 90 68 82" fill="none" stroke-width="5" stroke-linecap="round"/></g></svg>
+      <svg viewBox="0 0 120 120" aria-hidden="true"><g stroke="#181c28" stroke-width="8" stroke-linejoin="round"><path d="M60 14 L98 34 L60 54 L22 34 Z" fill="#fff6a8"/><path d="M22 34 L60 54 L60 100 L22 80 Z" fill="#29b6ff"/><path d="M98 34 L60 54 L60 100 L98 80 Z" fill="#1b8fe0"/><circle cx="44" cy="68" r="5.5" fill="#181c28" stroke="none"/><circle cx="78" cy="68" r="5.5" fill="#181c28" stroke="none"/><path d="M52 82 Q60 91 68 82" fill="none" stroke-width="5.5" stroke-linecap="round"/></g></svg>
     </div>
     <div class="load-title">CUBE PET LAND</div>
     <div class="load-ko">큐브 펫 랜드</div>
@@ -28,88 +29,90 @@
   </div>
 </div>
 
-<!-- 타이틀 -->
+<!-- 타이틀 (비비드 코믹팝) -->
 <div id="titleScr">
   <div class="title-shade" aria-hidden="true"></div>
   <div class="title-logo-wrap">
-    <svg class="title-wordmark" viewBox="0 0 760 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="CUBE PET LAND 큐브 펫 랜드">
+    <svg class="title-wordmark" viewBox="0 0 760 470" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="CUBE PET LAND 큐브 펫 랜드">
       <defs>
-        <clipPath id="celTop1"><rect x="60" y="100" width="640" height="44"/></clipPath>
-        <clipPath id="celTop2"><rect x="150" y="262" width="460" height="46"/></clipPath>
+        <pattern id="halftone" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.6" fill="#181c28"/></pattern>
+        <clipPath id="burstClip"><path d="M380 26 L432 92 L512 54 L524 132 L612 118 L588 196 L688 210 L628 272 L708 332 L616 356 L640 438 L544 410 L520 464 L448 420 L380 468 L312 420 L240 464 L216 410 L120 438 L144 356 L52 332 L132 272 L72 210 L172 196 L148 118 L236 132 L248 54 L328 92 Z"/></clipPath>
+        <clipPath id="celTop1"><rect x="40" y="112" width="680" height="38"/></clipPath>
+        <clipPath id="celTop2"><rect x="120" y="268" width="520" height="42"/></clipPath>
       </defs>
-      <!-- 포근한 크림 원형 백킹 (얇게, 로고만 또렷하게) -->
-      <ellipse cx="380" cy="222" rx="352" ry="176" fill="#FFF7E6" opacity="0.86" stroke="#1C2436" stroke-width="10"/>
-      <!-- 장식: 발바닥 실루엣 -->
-      <g transform="translate(676 300) rotate(16) scale(1.1)" fill="#7FE3B0" stroke="#1C2436" stroke-width="7" stroke-linejoin="round">
+      <!-- 하드 코믹 섀도 + 노란 스타버스트 -->
+      <g transform="translate(9,11)"><path d="M380 26 L432 92 L512 54 L524 132 L612 118 L588 196 L688 210 L628 272 L708 332 L616 356 L640 438 L544 410 L520 464 L448 420 L380 468 L312 420 L240 464 L216 410 L120 438 L144 356 L52 332 L132 272 L72 210 L172 196 L148 118 L236 132 L248 54 L328 92 Z" fill="#181c28" stroke="#181c28" stroke-width="14" stroke-linejoin="round"/></g>
+      <path d="M380 26 L432 92 L512 54 L524 132 L612 118 L588 196 L688 210 L628 272 L708 332 L616 356 L640 438 L544 410 L520 464 L448 420 L380 468 L312 420 L240 464 L216 410 L120 438 L144 356 L52 332 L132 272 L72 210 L172 196 L148 118 L236 132 L248 54 L328 92 Z" fill="#ffe033" stroke="#181c28" stroke-width="12" stroke-linejoin="round"/>
+      <!-- 할프톤 도트 악센트 (스타버스트 안쪽 가장자리) -->
+      <g clip-path="url(#burstClip)" opacity="0.16"><rect x="0" y="0" width="760" height="470" fill="url(#halftone)" style="display:none"/><rect x="0" y="0" width="760" height="470" fill="none"/></g>
+      <g clip-path="url(#burstClip)" opacity="0.18" fill="#181c28">
+        <circle cx="70" cy="100" r="5"/><circle cx="96" cy="86" r="5"/><circle cx="122" cy="72" r="5"/><circle cx="82" cy="128" r="5"/><circle cx="108" cy="114" r="5"/><circle cx="134" cy="100" r="5"/><circle cx="80" cy="156" r="5"/><circle cx="106" cy="142" r="5"/>
+        <circle cx="676" cy="380" r="5"/><circle cx="650" cy="394" r="5"/><circle cx="624" cy="408" r="5"/><circle cx="650" cy="364" r="5"/><circle cx="624" cy="378" r="5"/><circle cx="662" cy="410" r="5"/><circle cx="678" cy="352" r="5"/><circle cx="684" cy="406" r="5"/>
+        <circle cx="60" cy="360" r="5"/><circle cx="84" cy="378" r="5"/><circle cx="70" cy="392" r="5"/><circle cx="96" cy="366" r="5"/><circle cx="700" cy="120" r="5"/><circle cx="676" cy="104" r="5"/><circle cx="690" cy="146" r="5"/>
+      </g>
+      <!-- 장식: 꼬마 큐브 마스코트 · 발바닥 -->
+      <g transform="translate(86 92) rotate(-12)">
+        <g stroke="#181c28" stroke-width="8" stroke-linejoin="round"><path d="M0 -34 L32 -17 L0 0 L-32 -17 Z" fill="#fff6a8"/><path d="M-32 -17 L0 0 L0 36 L-32 19 Z" fill="#29b6ff"/><path d="M32 -17 L0 0 L0 36 L32 19 Z" fill="#1b8fe0"/><circle cx="-16" cy="11" r="4.5" fill="#181c28" stroke="none"/><circle cx="16" cy="11" r="4.5" fill="#181c28" stroke="none"/><path d="M-8 21 Q0 28 8 21" fill="none" stroke-width="5" stroke-linecap="round"/></g>
+        <g transform="translate(38 -24) rotate(14)" fill="#ff5e4d" stroke="#181c28" stroke-width="5" stroke-linejoin="round"><path d="M0 -14 L10 0 L0 14 L-10 0 Z"/></g>
+      </g>
+      <g transform="translate(664 306) rotate(16) scale(1.15)" fill="#2fe69d" stroke="#181c28" stroke-width="7" stroke-linejoin="round">
         <ellipse cx="4" cy="-28" rx="9" ry="12"/><ellipse cx="24" cy="-21" rx="9" ry="12"/><ellipse cx="-16" cy="-21" rx="9" ry="12"/><ellipse cx="-34" cy="-9" rx="8" ry="11"/>
         <path d="M-20 22c-18-8-22-30-4-38 8-4 16-2 24-2s16-2 24 2c18 8 14 30-4 38-10 5-30 5-40 0z"/>
       </g>
-      <!-- 장식: 꼬마 큐브 마스코트 -->
-      <g transform="translate(104 104) rotate(-12)">
-        <g stroke="#1C2436" stroke-width="8" stroke-linejoin="round">
-          <path d="M0 -32 L30 -16 L0 0 L-30 -16 Z" fill="#BFEAFF"/>
-          <path d="M-30 -16 L0 0 L0 34 L-30 18 Z" fill="#63C7F5"/>
-          <path d="M30 -16 L0 0 L0 34 L30 18 Z" fill="#3FA9E0"/>
-          <circle cx="-15" cy="10" r="4" fill="#1C2436" stroke="none"/><circle cx="15" cy="10" r="4" fill="#1C2436" stroke="none"/>
-          <path d="M-8 19 Q0 26 8 19" fill="none" stroke-width="4.5" stroke-linecap="round"/>
-        </g>
-      </g>
-      <!-- 장식: 반짝이 -->
-      <g fill="#FF8A7A" stroke="#1C2436" stroke-width="5" stroke-linejoin="round">
-        <path d="M144 58 l7 16 16 7 -16 7 -7 16 -7 -16 -16 -7 16 -7z"/>
-      </g>
-      <g fill="#FFD45E" stroke="#1C2436" stroke-width="5" stroke-linejoin="round">
-        <path d="M648 76 l6 14 14 6 -14 6 -6 14 -6 -14 -14 -6 14 -6z"/>
-        <path d="M682 372 l5 11 11 5 -11 5 -5 11 -5 -11 -11 -5 11 -5z"/>
-      </g>
-      <g fill="#63C7F5" stroke="#1C2436" stroke-width="4" stroke-linejoin="round">
-        <path d="M58 300 l5 11 11 5 -11 5 -5 11 -5 -11 -11 -5 11 -5z"/>
-      </g>
-      <!-- CUBE (하늘) -->
+      <g fill="#ff5e4d" stroke="#181c28" stroke-width="5" stroke-linejoin="round"><path d="M136 44 l7 16 16 7 -16 7 -7 16 -7 -16 -16 -7 16 -7z"/></g>
+      <g fill="#29b6ff" stroke="#181c28" stroke-width="5" stroke-linejoin="round"><path d="M650 58 l6 14 14 6 -14 6 -6 14 -6 -14 -14 -6 14 -6z"/></g>
       <g font-family="'Luckiest Guy','Fredoka','Jua',sans-serif" text-anchor="middle" font-weight="800">
-        <text x="252" y="196" font-size="128" fill="#1C2436" stroke="#1C2436" stroke-width="24" stroke-linejoin="round" transform="rotate(-3 252 196)">CUBE</text>
-        <text x="252" y="196" font-size="128" fill="#63C7F5" stroke="#1C2436" stroke-width="16" stroke-linejoin="round" paint-order="stroke" transform="rotate(-3 252 196)">CUBE</text>
-        <g clip-path="url(#celTop1)" transform="rotate(-3 252 196)"><text x="248" y="193" font-size="128" fill="#FFFFFF" opacity="0.45">CUBE</text></g>
-        <!-- PET (민트) -->
-        <text x="548" y="196" font-size="128" fill="#1C2436" stroke="#1C2436" stroke-width="24" stroke-linejoin="round" transform="rotate(2 548 196)">PET</text>
-        <text x="548" y="196" font-size="128" fill="#7FE3B0" stroke="#1C2436" stroke-width="16" stroke-linejoin="round" paint-order="stroke" transform="rotate(2 548 196)">PET</text>
-        <g clip-path="url(#celTop1)" transform="rotate(2 548 196)"><text x="544" y="193" font-size="128" fill="#FFFFFF" opacity="0.5">PET</text></g>
-        <!-- LAND (코랄) -->
-        <text x="380" y="352" font-size="164" fill="#1C2436" stroke="#1C2436" stroke-width="28" stroke-linejoin="round" transform="rotate(-2 380 352)">LAND</text>
-        <text x="380" y="352" font-size="164" fill="#FF8A7A" stroke="#1C2436" stroke-width="18" stroke-linejoin="round" paint-order="stroke" transform="rotate(-2 380 352)">LAND</text>
-        <g clip-path="url(#celTop2)" transform="rotate(-2 380 352)"><text x="375" y="348" font-size="164" fill="#FFFFFF" opacity="0.42">LAND</text></g>
+        <!-- 하드 오프셋 섀도 -->
+        <g fill="#181c28" stroke="#181c28" stroke-width="22" stroke-linejoin="round">
+          <text x="254" y="200" font-size="124" transform="rotate(-3 252 186)">CUBE</text>
+          <text x="554" y="200" font-size="124" transform="rotate(2 548 186)">PET</text>
+          <text x="384" y="350" font-size="146" transform="rotate(-2 380 326)">LAND</text>
+        </g>
+        <g>
+          <text x="250" y="186" font-size="124" fill="#29b6ff" stroke="#181c28" stroke-width="22" stroke-linejoin="round" paint-order="stroke" transform="rotate(-3 252 186)">CUBE</text>
+          <g clip-path="url(#celTop1)" transform="rotate(-3 252 186)"><text x="246" y="173" font-size="124" fill="#ffffff" opacity="0.38">CUBE</text></g>
+          <text x="550" y="186" font-size="124" fill="#2fe69d" stroke="#181c28" stroke-width="22" stroke-linejoin="round" paint-order="stroke" transform="rotate(2 548 186)">PET</text>
+          <g clip-path="url(#celTop1)" transform="rotate(2 548 186)"><text x="546" y="173" font-size="124" fill="#ffffff" opacity="0.42">PET</text></g>
+          <text x="380" y="330" font-size="146" fill="#ff5e4d" stroke="#181c28" stroke-width="24" stroke-linejoin="round" paint-order="stroke" transform="rotate(-2 380 326)">LAND</text>
+          <g clip-path="url(#celTop2)" transform="rotate(-2 380 326)"><text x="375" y="316" font-size="146" fill="#ffffff" opacity="0.36">LAND</text></g>
+        </g>
       </g>
     </svg>
     <div class="title-sub">큐브 펫 랜드</div>
   </div>
   <button id="btnStart" class="title-start" type="button">터치하여 시작</button>
   <button id="titleMusic" class="title-mute" type="button" aria-label="소리 끄기" aria-pressed="true"></button>
-  <div class="title-ver">v9.0</div>
+  <div class="title-ver">v9.1</div>
 </div>
 
 <!-- HUD -->
 <div id="hud" class="hidden">
   <div id="poiLayer" aria-hidden="true"></div>
   <div id="toastLayer" aria-live="polite"></div>
+  <div id="emoteLayer" aria-hidden="true"></div>
 
-  <!-- 좌상단: 미니맵 + 도감 목표 칩 -->
+  <!-- 좌상단: 미니맵 + 지역/날짜 칩 + 도감 + 1줄 목표 + 코인 -->
   <div class="hud-drag v9-tl" data-hud="tl" id="hudTL">
-    <button type="button" id="mapBtn" class="v9-minimap" aria-label="미니맵"><canvas id="minimap" width="192" height="192" aria-hidden="true"></canvas></button>
+    <div class="v9-mini-col">
+      <button type="button" id="mapBtn" class="v9-minimap" aria-label="월드 맵 열기"><canvas id="minimap" width="192" height="192" aria-hidden="true"></canvas></button>
+      <button type="button" id="chatBtn" class="v9-roundbtn" aria-label="채팅 열기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V16A2 2 0 0 1 4 14.5z"/><path d="M8 9h8M8 12h5"/></svg><span>채팅</span></button>
+    </div>
     <div class="v9-tl-col">
+      <button type="button" id="zoneChip" class="v9-zone glass" aria-label="월드 맵 열기">광장 · 1일차 · 낮</button>
       <button type="button" id="codexChip" class="v9-goal glass" aria-label="펫 도감 열기">
         <span class="go-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5z"/></svg></span>
-        <span class="go-txt">도감 <b id="codexCount">1/24</b></span>
+        <span class="go-txt">도감 <b id="codexCount">0/24</b></span>
         <i class="go-bar"><em id="codexBar"></em></i>
       </button>
-      <div id="questLine" class="v9-quest glass"><i></i><span id="questText">첫 친구: 광장 옆 강아지에게 간식 주기</span></div>
+      <button type="button" id="questLine" class="v9-quest glass" aria-label="목표 전환 · 도깨비불 안내"><i></i><span id="questText">첫 친구 · 야생 펫에게 간식 주기 →</span></button>
       <div id="coinChip" class="v9-coins glass">
         <span class="vc coin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 10h3.8a1.8 1.8 0 0 1 0 3.6H9.5"/></svg><b id="coinCount">120</b></span>
-        <span class="vc snack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15c0-4 3-8 7-8s7 4 7 8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M9 9.5c1-1.5 2-2 3-2.5"/></svg><b id="snackCount">5</b></span>
+        <span class="vc snack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15c0-4 3-8 7-8s7 4 7 8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M9 9.5c1-1.5 2-2 3-2.5"/><circle cx="10" cy="12.5" r=".8" fill="currentColor"/><circle cx="14.5" cy="13" r=".8" fill="currentColor"/></svg><b id="snackCount">5</b></span>
       </div>
     </div>
   </div>
 
-  <!-- 우상단: 대표 펫 링 + 결투장 · 카페 · 가방 · 설정 -->
+  <!-- 우상단: 대표 펫 링 + 오락실 · 결투장 · 카페 · 가방 · 설정 -->
   <div class="hud-drag v9-tr" data-hud="tr" id="hudTR">
     <button type="button" id="petRing" class="v9-petring" aria-label="대표 펫 정보">
       <img id="petRingImg" alt="대표 펫">
@@ -117,6 +120,7 @@
       <i class="pr-lv" id="petRingLv">Lv.1</i>
     </button>
     <div class="v9-tr-tools">
+      <button type="button" id="btnArcade" class="v9-iconbtn arcade" aria-label="오락실"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 8h11a4 4 0 0 1 4 4l-.6 4.2a2.4 2.4 0 0 1-4.2 1.3L15 15H9l-1.7 2.5a2.4 2.4 0 0 1-4.2-1.3L2.5 12a4 4 0 0 1 4-4z"/><path d="M7.5 10.5v3M6 12h3"/><circle cx="15.5" cy="11" r=".9" fill="currentColor" stroke="none"/><circle cx="17.6" cy="13" r=".9" fill="currentColor" stroke="none"/></svg><span>오락실</span><i id="arcadeHotBadge" class="hot-badge">×2</i></button>
       <button type="button" id="btnArena" class="v9-iconbtn" aria-label="결투장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5L20 3l-1.5 5.5L9 18l-3-3z"/><path d="M5 14l5 5M3 21l3.5-3.5"/></svg><span>결투장</span></button>
       <button type="button" id="btnCafe" class="v9-iconbtn" aria-label="내 카페"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 9.5h1.8a2.2 2.2 0 0 1 0 4.4H16"/><path d="M4 21h13"/></svg><span>카페</span></button>
       <button type="button" id="btnBag" class="v9-iconbtn" aria-label="가방"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l1 12H4z"/><path d="M8.5 8V6a3.5 3.5 0 0 1 7 0v2"/></svg><span>가방</span></button>
@@ -124,18 +128,18 @@
     </div>
   </div>
 
-  <!-- 하단: 공중 부양 조이스틱 + 깔끔한 액션 -->
+  <!-- 하단: 작고 투명한 조이스틱 + 코믹팝 액션 버튼 -->
   <div id="joyZone" class="v9-joyzone" aria-hidden="true"></div>
   <div id="joyBase" class="v9-joybase" aria-hidden="true"><i id="joyKnob"></i></div>
   <div class="hud-drag v9-bottom" data-hud="bottom" id="hudBottom">
     <div class="v9-acts">
+      <button type="button" id="btnAttack" class="v9-act small" aria-label="공격"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5L20 3l-1.5 5.5L9 18l-3-3z"/><path d="M5 14l5 5M3 21l3.5-3.5"/></svg></button>
       <button type="button" id="btnJump" class="v9-act small" aria-label="점프"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6.5 11.5L12 6l5.5 5.5"/></svg></button>
       <button type="button" id="btnContext" class="v9-act ctx" aria-label="상황 동작"><span id="ctxLabel">간식 주기</span></button>
     </div>
   </div>
 
   <div id="hudEditBar" class="v9-editbar glass"><span>길게 눌러 HUD 이동 · 드래그해서 배치</span><button type="button" id="hudEditReset">기본 정렬</button><button type="button" id="hudEditDone">완료</button></div>
-
   <div id="evoFlash" aria-hidden="true"></div>
 
   <!-- 온보딩 · 반응 말풍선 -->
@@ -177,7 +181,7 @@
     <div class="v9-sheet glass narrow" role="dialog" aria-label="설정">
       <div class="sheet-head">
         <button type="button" class="v9-back" id="menuClose">← 뒤로가기</button>
-        <div class="sheet-title"><b>설정</b></div>
+        <div class="sheet-title"><b>설정 · 정보</b></div>
         <span class="sheet-band"></span>
       </div>
       <div id="menuBody" class="menu-body"></div>
@@ -186,26 +190,32 @@
   <div id="resetConfirm" class="v9-modal" aria-hidden="true">
     <div class="v9-sheet glass tiny" role="alertdialog" aria-label="처음부터 다시 시작">
       <h3>처음부터 다시 시작할까요?</h3>
-      <p>모은 친구, 도감, 카페 가구, 트로피가 모두 사라져요.</p>
+      <p>모은 친구, 도감, 카페 가구, 트로피, 오락실 기록이 모두 사라져요.</p>
       <div class="confirm-btns"><button type="button" id="resetNo" class="v9-btn">취소</button><button type="button" id="resetYes" class="v9-btn danger">다시 시작</button></div>
     </div>
   </div>
 
   <!-- 결투장 -->
   <div id="arenaUI" class="v9-arena" aria-hidden="true">
-    <!-- 컵 선택 (사다리) -->
+    <div id="arenaSpeedlines" aria-hidden="true"></div>
+    <div id="arenaFlash" aria-hidden="true"></div>
+    <div id="arenaFxLayer" aria-hidden="true"></div>
+    <div id="arenaCombo" class="arena-combo"></div>
+    <div id="arenaCounterHint" class="arena-counter-hint">!</div>
+
     <div id="arenaLadder" class="arena-ladder glass">
       <div class="sheet-head">
         <button type="button" class="v9-back" id="arenaClose">← 광장으로</button>
         <div class="sheet-title"><b>결투장</b><span>토너먼트 컵</span></div>
         <span class="sheet-band"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5L20 3l-1.5 5.5L9 18l-3-3z"/><path d="M5 14l5 5M3 21l3.5-3.5"/></svg></span>
       </div>
-      <div class="arena-team-preview"><small>출전 파티</small><div id="arenaTeamPreview" class="atp-row"></div></div>
-      <div id="arenaLadderStreak" class="arena-ladder-streak"></div>
-      <div id="cupList" class="cup-list"></div>
-      <div class="arena-tip">응원 돌진(큰 피해) · 간식 회복(체력 28%) · 교체(대기 친구) 타이밍이 승부를 가르고, 전투는 15~30초 안에 끝나요!</div>
+      <div class="arena-scroll">
+        <div class="arena-team-preview"><small>출전 파티</small><div id="arenaTeamPreview" class="atp-row"></div></div>
+        <div id="arenaLadderStreak" class="arena-ladder-streak"></div>
+        <div id="cupList" class="cup-list"></div>
+        <div class="arena-tip">조이스틱으로 직접 움직이고 회피! 대시로 붉은 텔레그래프를 피하고, ! 순간에 응원 돌진으로 PERFECT 반격(2×)!</div>
+      </div>
     </div>
-    <!-- 전투 HUD -->
     <div id="arenaBattle" class="arena-battle">
       <button type="button" id="arenaExit" class="v9-back glass">← 나가기</button>
       <div id="arenaStreak" class="arena-streak glass">연승 도전 ×1</div>
@@ -219,12 +229,12 @@
         </div>
       </div>
       <div class="arena-support">
-        <button type="button" id="arenaRush" class="sup-btn rush"><b>응원 돌진!</b><small id="arenaRushCd">준비!</small></button>
-        <button type="button" id="arenaHeal" class="sup-btn heal"><b>간식 회복!</b><small id="arenaHealCnt">2 / 2</small></button>
-        <button type="button" id="arenaSwap" class="sup-btn swap"><b>교체!</b><small id="arenaSwapCnt">대기</small></button>
+        <button type="button" id="arenaRush" class="sup-btn rush"><b><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 2.5L5 13.5h5.2L9.5 21.5 19 10h-5.4z"/></svg>응원 돌진!</b><small id="arenaRushCd">준비!</small></button>
+        <button type="button" id="arenaDash" class="sup-btn dash"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l7 6-7 6M12 6l7 6-7 6"/></svg>회피!</b><small id="arenaDashCd">준비!</small></button>
+        <button type="button" id="arenaHeal" class="sup-btn heal"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>간식 회복!</b><small id="arenaHealCnt">2 / 2</small></button>
+        <button type="button" id="arenaSwap" class="sup-btn swap"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg>교체!</b><small id="arenaSwapHint">대기</small></button>
       </div>
     </div>
-    <!-- 결과 -->
     <div id="arenaResult" class="arena-result" aria-hidden="true"></div>
   </div>
 
@@ -237,6 +247,15 @@
       <div class="cafe-stat"><small>모은 팁</small><b id="cafeTips">0</b></div>
     </div>
     <div id="cafeNext" class="cafe-next glass"></div>
+    <div id="cafeVip" class="cafe-vip glass"></div>
+    <div class="cafe-tools">
+      <button type="button" id="cafeShopBtn" class="cp-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1.5-4h13L20 9"/><path d="M4 9h16v11H4z"/><path d="M9 20v-5h6v5"/></svg>상점</button>
+      <button type="button" id="cafeEditBtn" class="cp-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.5-1 10-10-3.5-3.5-10 10z"/><path d="M13.5 7l3.5 3.5"/></svg>꾸미기</button>
+      <button type="button" id="cafeFoodBtn" class="cp-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 9.5h1.8a2.2 2.2 0 0 1 0 4.4H16"/></svg>음식</button>
+    </div>
+    <!-- 선택한 펫이 있을 때만 올라오는 컴팩트 카드 -->
+    <div id="cafePetCard" class="cafe-pet-card glass"></div>
+    <!-- 음식 트레이 (음식 버튼 토글) -->
     <div class="cafe-bottom">
       <div class="cafe-feed glass" id="cafeFeed">
         <button type="button" id="feedTarget" class="feed-target" aria-label="먹일 친구 바꾸기"><img id="feedPortrait" alt=""><span><b id="feedName">강아지 Lv.1</b><small id="feedAura">오라 없음</small></span></button>
@@ -246,17 +265,188 @@
       </div>
       <div class="cafe-furn glass"><div id="furnBar" class="furn-bar"></div></div>
     </div>
+    <div id="cafeEditBar" class="cafe-editbar glass">
+      <span>가구를 탭해 선택 · 바닥을 탭해 이동(스냅)</span>
+      <button type="button" id="cafeRotBtn">90° 회전</button>
+      <button type="button" id="cafeStoreBtn">보관</button>
+      <button type="button" id="cafeEditDone">완료</button>
+    </div>
+  </div>
+
+  <!-- 던전 -->
+  <div id="dungeonUI" class="v9-dungeon" aria-hidden="true">
+    <div class="dg-top glass">
+      <button type="button" id="dungeonExit" class="v9-back">← 던전 나가기</button>
+      <div id="dungeonRoom" class="dg-room">고대 입구</div>
+      <div class="dg-hp"><small>HP</small><div class="bar"><i id="dungeonHpFill"></i></div><b id="dungeonHp">100 / 100</b></div>
+    </div>
+    <div id="dungeonBoss" class="dg-boss glass"><b>던전 수호자</b><div class="bar"><i id="dungeonBossFill"></i></div><span id="dungeonBossTxt">48 / 48</span></div>
+    <div id="dungeonClear" class="dg-clear"></div>
+  </div>
+
+  <!-- 오락실 허브 -->
+  <div id="arcadeHubModal" class="v9-modal" aria-hidden="true">
+    <div class="v9-sheet glass wide" role="dialog" aria-label="오락실">
+      <div class="sheet-head">
+        <button type="button" class="v9-back" id="arcadeClose">← 광장으로</button>
+        <div class="sheet-title"><b>오락실</b><span>상시 · 핫타임 ×2</span></div>
+        <span class="sheet-band"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 8h11a4 4 0 0 1 4 4l-.6 4.2a2.4 2.4 0 0 1-4.2 1.3L15 15H9l-1.7 2.5a2.4 2.4 0 0 1-4.2-1.3L2.5 12a4 4 0 0 1 4-4z"/><path d="M7.5 10.5v3M6 12h3"/></svg></span>
+      </div>
+      <div id="arcadeBody" class="arcade-body"></div>
+    </div>
+  </div>
+
+  <!-- 오락실 인게임 -->
+  <div id="arcadePlay" aria-hidden="true">
+    <div id="arcadeFloatLayer" aria-hidden="true"></div>
+    <button type="button" id="arcadeQuitBtn" class="arcade-quit glass">← 나가기</button>
+
+    <div id="rushHud" class="arc-hud">
+      <div class="rush-top glass">
+        <span id="rushStage" class="rush-stage">STAGE 1</span>
+        <div class="rush-prog"><i id="rushProgressFill"></i></div>
+        <span id="rushKills" class="rush-kills">0킬</span>
+      </div>
+      <div class="rush-squad"><span>큐브 펫 분대</span><b id="rushSquad">×3</b></div>
+      <div id="rushBoss" class="rush-boss"><b>게이트 보스</b><div class="bar"><i id="rushBossFill"></i></div><span id="rushBossTxt"></span></div>
+      <div class="rush-hint glass">화면을 좌우로 드래그! 파란 <b>+ · ×2</b> 게이트를 통과하고 빨간 <b>- · ÷2</b> 게이트를 피하세요!</div>
+    </div>
+
+    <div id="petdokuHud" class="arc-hud">
+      <div class="pd-top glass">
+        <button type="button" id="pdExit" class="v9-back">← 나가기</button>
+        <span id="pdStage" class="pd-stage">STAGE 1 · 4×4</span>
+        <span id="pdTime" class="pd-time">0:00</span>
+      </div>
+      <div id="pdRule" class="pd-rule glass"></div>
+      <div class="pd-wrap"><div id="pdBoard" class="pd-board"></div><div id="pdConfetti" class="pd-confetti" aria-hidden="true"></div></div>
+      <div class="pd-bottom">
+        <span id="pdMistakes" class="pd-chip glass">실수 0 / 6</span>
+        <button type="button" id="pdHintBtn" class="cp-btn small">힌트</button>
+        <button type="button" id="pdResetBtn" class="cp-btn small">다시</button>
+        <span id="pdHints" class="pd-chip glass">힌트 0</span>
+      </div>
+    </div>
+
+    <div id="survivalHud" class="arc-hud">
+      <div class="sv-top glass">
+        <span id="svTimer" class="sv-timer">0:00 / 3:00</span>
+        <div class="sv-tbar"><i id="svTimerFill"></i></div>
+        <button type="button" id="svExit" class="v9-back">← 나가기</button>
+      </div>
+      <div class="sv-stats glass">
+        <div class="sv-hp"><span>HP</span><div class="bar"><i id="svHpFill"></i></div><b id="svHp">130/130</b></div>
+        <div class="sv-xp"><b id="svLv">Lv.1</b><div class="bar"><i id="svXpFill"></i></div><span id="svGems">0 젬</span><span id="svKills">0 처치</span><span id="svGold" class="sv-gold">생존 골드 0</span></div>
+      </div>
+      <div id="svWeapons" class="sv-weapons"></div>
+      <div id="svBoss" class="sv-boss glass"><b>보스</b><div class="bar"><i id="svBossFill"></i></div><span id="svBossTxt"></span></div>
+      <div id="svDamageFlash" class="sv-damage"></div>
+      <div id="svDraft" class="sv-draft"><div class="svd-head"><b>LEVEL UP!</b><span>카드를 골라 빌드를 완성하세요</span></div><div id="svDraftEvo" class="svd-evo"></div><div id="svDraftCards" class="sv-draft-cards"></div></div>
+      <div id="svChest" class="sv-chest">
+        <b class="svc-title">보물 상자!</b>
+        <div id="svChestReels" class="sv-reels"><span class="reel">코인</span><span class="reel">체력</span><span class="reel">공격 +25%</span></div>
+        <div id="svChestResult" class="sv-chest-result"></div>
+        <button type="button" id="svChestSpin" class="cp-btn big">돌리기!</button>
+      </div>
+      <div id="svOffer" class="sv-offer">
+        <div class="svo-card">
+          <div class="res-emblem"><i class="res-halo"></i><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5a2 2 0 0 0 2.5 4M17 6h2.5a2 2 0 0 1-2.5 4"/><path d="M12 14v4M8 21h8M9.5 18h5"/></svg></span></div>
+          <h3>3분 빠른 판 클리어!</h3><p>지금 빌드 그대로 더 길게 도전하거나, 정산하고 나갈 수 있어요.</p>
+          <div class="svo-btns">
+            <button type="button" class="cp-btn big" data-sv-offer="settle">정산하고 나가기</button>
+            <button type="button" class="cp-btn big" data-sv-offer="regular">15분 끝판 이어가기</button>
+            <button type="button" class="cp-btn big" data-sv-offer="infinite">무한 모드 이어가기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="arcadeResult" class="arcade-result" aria-hidden="true"></div>
+
+  <!-- 하루 정산 -->
+  <div id="dayReceipt" class="v9-modal" aria-hidden="true"></div>
+
+  <!-- 월드맵 -->
+  <div id="worldMapModal" class="v9-modal" aria-hidden="true">
+    <div class="v9-sheet glass narrow" role="dialog" aria-label="월드 맵">
+      <div class="sheet-head">
+        <button type="button" class="v9-back" data-wm-close="1">← 닫기</button>
+        <div class="sheet-title"><b>월드 맵</b><span>핀을 탭하면 빠른 이동!</span></div>
+        <span class="sheet-band"></span>
+      </div>
+      <div class="wm-body">
+        <div class="wm-wrap"><canvas id="worldMapCanvas" width="560" height="560"></canvas><div id="worldMapPins" class="wm-pins"></div></div>
+        <div class="wm-legend">핀을 탭하거나 지도 위치를 탭해 빠르게 이동하세요 · 미니맵/지역 칩으로 언제든 열 수 있어요</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모험가 클래스 -->
+  <div id="heroModal" class="v9-modal" aria-hidden="true">
+    <div class="v9-sheet glass" role="dialog" aria-label="모험가 선택">
+      <div class="sheet-head">
+        <button type="button" class="v9-back" data-hero-close="1">← 닫기</button>
+        <div class="sheet-title"><b>모험가 선택</b><span>5개 클래스 · 시작 장비 세트</span></div>
+        <span class="sheet-band"></span>
+      </div>
+      <div id="heroModalBody" class="hero-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 상점 · 플리마켓 (life.js가 채움) -->
+  <div id="shopModal" class="v9-modal" aria-hidden="true">
+    <div class="v9-sheet glass" role="dialog" aria-label="상점">
+      <div class="sheet-head">
+        <button type="button" class="v9-back" id="shopClose">← 닫기</button>
+        <div class="sheet-title"><b>상점 · 플리마켓</b><span id="shopCoin">코인 0</span></div>
+        <span class="sheet-band"></span>
+      </div>
+      <div id="shopBody" class="shop-body"></div>
+    </div>
   </div>
 </div>
 
+<!-- 채팅 드로어 -->
+<div id="chatDrawer" class="chat-drawer" aria-hidden="true">
+  <div class="chat-head glass"><b>채팅</b><div class="chat-head-btns"><button type="button" id="chatMpBtn" class="cp-btn small">멀티 방</button><button type="button" id="chatClose" class="v9-back">닫기</button></div></div>
+  <div id="chatLog" class="chat-log"></div>
+  <div class="chat-input-row glass"><input id="chatInput" type="text" maxlength="120" placeholder="메시지를 입력하세요…" autocomplete="off"><button type="button" id="chatSend" class="cp-btn small">보내기</button></div>
+</div>
+
+<!-- 멀티 방 (PeerJS) -->
+<div id="mpModal" class="v9-modal" aria-hidden="true">
+  <div class="v9-sheet glass narrow" role="dialog" aria-label="멀티 방">
+    <div class="sheet-head">
+      <button type="button" class="v9-back" data-mp-close="1">← 닫기</button>
+      <div class="sheet-title"><b>멀티 방</b><span>PeerJS P2P · 최대 6명</span></div>
+      <span class="sheet-band"></span>
+    </div>
+    <div class="mp-body">
+      <div class="mp-row"><div class="mp-code"><small>내 방 코드</small><b id="mpRoomCode">—</b></div><div class="mp-count"><small>접속</small><b id="mpPeerCount">0 / 6</b></div><button type="button" id="mpHost" class="cp-btn">방 만들기</button></div>
+      <div class="mp-row join"><input id="mpCodeInput" type="text" maxlength="6" placeholder="방 코드 입력 (예: ABC12)" autocomplete="off"><button type="button" id="mpJoin" class="cp-btn">참가</button></div>
+      <div id="mpStatus" class="mp-status">혼자 플레이 중</div>
+      <div class="mp-emotes"><span>빠른 이모트</span><button type="button" data-mp-emote="exclamation">!</button><button type="button" data-mp-emote="question">?</button><button type="button" data-mp-emote="heart">♥</button><button type="button" data-mp-emote="music">♪</button><button type="button" data-mp-emote="sparkle">★</button><button type="button" data-mp-emote="laugh">ㅋ</button></div>
+      <button type="button" id="mpLeave" class="v9-btn">방 나가기</button>
+      <p class="mp-tip">서버가 막혀도 혼자 플레이로 자동 전환돼요. 같은 방 코드를 입력하면 친구의 모험가와 대화·이모트를 나눌 수 있어요!</p>
+    </div>
+  </div>
+</div>
+
+<!-- AI가 생활 모드(유틸리티 AI 카페)와 상점을 구성 -->
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/SkeletonUtils.js"></script>
+<script src="lib/peerjs.min.js"></script>
 <script src="assets/kk-pack.js"></script>
-<script src="js/audio.js?v=19"></script>
-<script src="js/petland-data.js?v=19"></script>
-<script src="js/petland-world.js?v=19"></script>
-<script src="js/petland-ui.js?v=19"></script>
-<script src="js/petland.js?v=19"></script>
+<script src="js/audio.js?v=20"></script>
+<script src="js/petland-data.js?v=20"></script>
+<script src="js/petland-world.js?v=20"></script>
+<script src="js/petland-hero.js?v=20"></script>
+<script src="js/petland-dungeon.js?v=20"></script>
+<script src="js/petland-arcade.js?v=20"></script>
+<script src="js/petland-ui.js?v=20"></script>
+<script src="js/petland-arcade-ui.js?v=20"></script>
+<script src="js/petland-life.js?v=20"></script>
+<script src="js/petland.js?v=20"></script>
 </body>
 </html>

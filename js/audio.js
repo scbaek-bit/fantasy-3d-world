@@ -37,7 +37,17 @@ window.GameAudio = (function(){
     annWinner: ['ann-winner.ogg'], annYouWin: ['ann-you-win.ogg'], annYouLose: ['ann-you-lose.ogg'],
     annChoose: ['ann-choose-character.ogg'], annPrepare: ['ann-prepare.ogg'], annReady: ['ann-ready.ogg'],
     annMultiKill: ['ann-multi-kill.ogg'], annFlawless: ['ann-flawless.ogg'], annFinalRound: ['ann-final-round.ogg'],
-    annSuddenDeath: ['ann-sudden-death.ogg'], annGameOver: ['ann-game-over.ogg']
+    annSuddenDeath: ['ann-sudden-death.ogg'], annGameOver: ['ann-game-over.ogg'],
+    /* v9.1 Kenney CC0 — 오락실 · UI · 카지노 · 디지털 · 징글 */
+    uiSelect: ['kn-ui-select1.ogg', 'kn-ui-select2.ogg', 'kn-ui-select3.ogg'],
+    uiClick: ['kn-ui-click1.ogg', 'kn-ui-click2.ogg'],
+    uiOpen: ['kn-ui-open1.ogg'], uiClose: ['kn-ui-close1.ogg'], uiConfirm: ['kn-ui-confirm1.ogg'], uiError: ['kn-ui-error1.ogg'],
+    uiToggle: ['kn-ui-toggle1.ogg'], uiQuestion: ['kn-ui-question1.ogg'], uiDrop: ['kn-ui-drop1.ogg'], uiMax: ['kn-ui-max1.ogg'],
+    casCard: ['kn-cas-card1.ogg', 'kn-cas-card2.ogg', 'kn-cas-card3.ogg'], casPlace: ['kn-cas-place1.ogg'], casChip: ['kn-cas-chip1.ogg'],
+    casShake: ['kn-cas-shake1.ogg'], casThrow: ['kn-cas-throw1.ogg'],
+    digLaser: ['kn-dig-laser1.ogg', 'kn-dig-laser2.ogg', 'kn-dig-laser3.ogg'], digPower: ['kn-dig-power1.ogg', 'kn-dig-power2.ogg', 'kn-dig-power3.ogg'],
+    digPhase: ['kn-dig-phase1.ogg'], digUp: ['kn-dig-up1.ogg'], digPep: ['kn-dig-pep1.ogg', 'kn-dig-pep2.ogg'], digZap: ['kn-dig-zap1.ogg'],
+    jingleWin1: ['kn-jingle-win1.ogg'], jingleWin2: ['kn-jingle-win2.ogg'], jingleLevel: ['kn-jingle-levelup.ogg'], jingleJackpot: ['kn-jingle-jackpot.ogg']
   };
 
   let ctx = null, master = null, wet = null, noiseBuf = null;
@@ -47,6 +57,8 @@ window.GameAudio = (function(){
   let muted = false, unlocked = false, loading = false, loadedCount = 0, totalCount = 0;
   const buffers = {}; // name -> [AudioBuffer]
   let bgmDay = null, bgmNight = null, bgmMood = 'day', bgmStarted = false;
+  const bgmEls = {}; const BGM_FILES = { plaza: 'kn-bgm-plaza.ogg', cafe: 'kn-bgm-cafe.ogg', arena: 'kn-bgm-dungeon.ogg', arcade: 'kn-bgm-arcade.ogg', night: 'bgm-mystic.ogg' };
+  const MOOD_ALIAS = { day: 'plaza', plaza: 'plaza', cafe: 'cafe', arena: 'arena', dungeon: 'arena', arcade: 'arcade', casino: 'arcade', night: 'night' };
   let bgmVol = 0.34;
   /* v7.3 다이내믹 BGM: 마을 ↔ 전투 ↔ 보스 (1.2초 크로스페이드 + 절차적 리듬 레이어) */
   let combatMode = 'none', combatBus = null, bossBus = null, seqStep = 0, seqNext = 0;
@@ -187,24 +199,25 @@ window.GameAudio = (function(){
   function ensureBgm(){
     if (bgmDay) return;
     try {
-      bgmDay = makeBgmEl('bgm-village.mp3');
-      bgmNight = makeBgmEl('bgm-mystic.ogg');
+      ['plaza', 'cafe', 'arena', 'arcade', 'night'].forEach(k => { bgmEls[k] = makeBgmEl(BGM_FILES[k]); });
+      bgmDay = bgmEls.plaza; bgmNight = bgmEls.night;
       try { bgmDay.preload = 'auto'; } catch (e) {}
     } catch (e) { bgmDay = null; bgmNight = null; }
   }
 
+  /* 5가지 무드 BGM 크로스페이드 (광장 / 카페 / 결투장·던전 / 오락실 / 밤) */
   function fadeBgm(){
     if (!bgmDay) return;
-    const duck = combatMode === 'none' ? 1 : 0.32;
-    const targetDay = (bgmStarted && !muted && bgmMood === 'day') ? bgmVol * vol.bgm * duck : 0;
-    const targetNight = (bgmStarted && !muted && bgmMood === 'night') ? bgmVol * 0.9 * vol.bgm * duck : 0;
+    const duck = combatMode === 'none' ? 1 : 0.32; const active = MOOD_ALIAS[bgmMood] || 'plaza';
     try {
-      bgmDay.volume = Math.max(0, Math.min(1, bgmDay.volume + (targetDay - bgmDay.volume) * 0.08));
-      bgmNight.volume = Math.max(0, Math.min(1, bgmNight.volume + (targetNight - bgmNight.volume) * 0.08));
-      if (bgmStarted && !muted) {
-        if (bgmMood === 'day') { if (bgmDay.paused) bgmDay.play().catch(() => {}); if (!bgmNight.paused) bgmNight.pause(); }
-        else { if (bgmNight.paused) bgmNight.play().catch(() => {}); if (!bgmDay.paused) bgmDay.pause(); }
-      }
+      ['plaza', 'cafe', 'arena', 'arcade', 'night'].forEach(k => {
+        const el = bgmEls[k]; if (!el) return;
+        const on = bgmStarted && !muted && k === active;
+        const tv = on ? bgmVol * (k === 'night' || k === 'plaza' ? 0.9 : 0.78) * vol.bgm * duck : 0;
+        el.volume = Math.max(0, Math.min(1, el.volume + (tv - el.volume) * 0.07));
+        if (on) { if (el.paused) el.play().catch(() => {}); }
+        else if (!el.paused && el.volume < 0.012) el.pause();
+      });
     } catch (e) {}
   }
   setInterval(fadeBgm, 120);
@@ -462,7 +475,7 @@ window.GameAudio = (function(){
     isMuted(){ return muted; },
     setVolumes(v){ v = v || {}; if (v.bgm != null) vol.bgm = Math.max(0, Math.min(1, +v.bgm || 0)); if (v.sfx != null) vol.sfx = Math.max(0, Math.min(1, +v.sfx || 0)); if (v.voice != null) vol.voice = Math.max(0, Math.min(1, +v.voice || 0)); if (sfxGain) sfxGain.gain.value = vol.sfx; if (musicGain) musicGain.gain.value = vol.bgm; fadeBgm(); return { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }; },
     getVolumes(){ return { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }; },
-    setMood(m){ bgmMood = m === 'night' ? 'night' : 'day'; fadeBgm(); },
+    setMood(m){ bgmMood = MOOD_ALIAS[m] ? (m === 'dungeon' ? 'dungeon' : m) : 'day'; ensureBgm(); if (!bgmStarted && unlocked) bgmStarted = true; fadeBgm(); },
     getMood(){ return bgmMood; },
     status(){ return { hasAC: !!(window.AudioContext || window.webkitAudioContext), unlocked, muted, bgmMood, state: ctx ? ctx.state : null, voiceCount: _voiceCount, clashCount: _clashCount, annCount: _annCount, buffers: buffers ? Object.keys(buffers).reduce((n, k) => n + buffers[k].length, 0) : 0, pending: totalCount - loadedCount, volumes: { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }, sfxGain: sfxGain ? +sfxGain.gain.value.toFixed(3) : null, musicGain: musicGain ? +musicGain.gain.value.toFixed(3) : null, masterGain: master ? +master.gain.value.toFixed(3) : null, bgmElDay: bgmDay ? +bgmDay.volume.toFixed(3) : 0, bgmElNight: bgmNight ? +bgmNight.volume.toFixed(3) : 0 }; },
     click(){ if (!playBuf('click', { vol: 0.55, wet: 0.1 })) tone({ freq: 420, to: 240, type: 'sine', cutoff: 1500, dur: 0.07, vol: 0.1, wet: 0.12 }); },
@@ -557,6 +570,34 @@ window.GameAudio = (function(){
     thud(){ noise({ type: 'lowpass', f0: 420, f1: 70, q: 0.8, dur: 0.34, vol: 0.5, attack: 0.004, wet: 0.14 }); tone({ freq: 96, to: 34, type: 'sine', cutoff: 240, dur: 0.4, vol: 0.52, attack: 0.004, wet: 0.12 }); },
     /* ---- v7.5: 타이틀 BGM (첫 터치 즉시 재생 · 차단 여부 확인) ---- */
     startTitle(){ const c = ensure(); ensureBgm(); if (!bgmStarted) bgmStarted = true; if (c && c.state === 'suspended') { try { c.resume().catch(() => {}); } catch (e) {} } try { if (bgmDay && bgmDay.paused) bgmDay.play().catch(() => {}); } catch (e) {} return !!(c && c.state === 'running'); },
+    /* ---- v9.1 오락실 · 카지노 · 디지털 · UI 사운드 ---- */
+    uiSelect(){ if (!playBuf('uiSelect', { vol: 0.55, wet: 0.08 })) tone({ freq: 660, to: 880, type: 'triangle', cutoff: 3200, dur: 0.07, vol: 0.08 }); },
+    uiConfirm(){ if (!playBuf('uiConfirm', { vol: 0.6, wet: 0.1 })) chime([659.25, 880], 0.07, 0.05, 0.4); },
+    uiOpen(){ playBuf('uiOpen', { vol: 0.5, wet: 0.1 }); },
+    uiClose(){ playBuf('uiClose', { vol: 0.5, wet: 0.1 }); },
+    open(){ playBuf('uiOpen', { vol: 0.5, wet: 0.1 }); },
+    close(){ playBuf('uiClose', { vol: 0.5, wet: 0.1 }); },
+    confirm(){ playBuf('uiConfirm', { vol: 0.6, wet: 0.1 }); },
+    error(){ playBuf('uiError', { vol: 0.55, wet: 0.08 }); },
+    uiError(){ playBuf('uiError', { vol: 0.55, wet: 0.08 }); },
+    pdMark(){ if (!playBuf('uiSelect', { vol: 0.45, rate: 0.9, wet: 0.08 })) tone({ freq: 520, to: 420, type: 'triangle', cutoff: 2400, dur: 0.05, vol: 0.07 }); },
+    pdPick(){ playBuf('casCard', { vol: 0.55, wet: 0.1 }); },
+    pdPlace(){ playBuf('casPlace', { vol: 0.7, wet: 0.12 }); if (!playBuf('digPep', { vol: 0.3, wet: 0.1 })) chime([783.99, 1046.5], 0.07, 0.04, 0.3); },
+    pdError(){ playBuf('uiError', { vol: 0.6, wet: 0.06 }); tone({ freq: 200, to: 130, type: 'triangle', cutoff: 900, dur: 0.16, vol: 0.16, wet: 0.05 }); },
+    pdWin(){ playBuf('jingleWin2', { vol: 0.85, wet: 0.2 }); chime([659.25, 783.99, 1046.5, 1318.5, 1567.98], 0.08, 0.05, 0.9); noise({ type: 'highpass', f0: 3200, dur: 0.35, vol: 0.07, wet: 0.25 }); },
+    hint(){ playBuf('uiQuestion', { vol: 0.55, wet: 0.1 }); chime([880, 1174.66], 0.06, 0.05, 0.35); },
+    casinoSpin(){ playBuf('casShake', { vol: 0.7, wet: 0.12 }); tone({ freq: 330, to: 660, type: 'triangle', cutoff: 3000, dur: 0.25, vol: 0.08, wet: 0.15 }); },
+    casinoWin(spins){ playBuf('jingleJackpot', { vol: 0.85, wet: 0.24 }); playBuf('casThrow', { vol: 0.6, wet: 0.12 }); chime([523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98], 0.095, 0.055, 1.1); if ((spins || 1) >= 3) { playBuf('jingleWin1', { vol: 0.8, wet: 0.25 }); noise({ type: 'highpass', f0: 3000, dur: 0.4, vol: 0.08, wet: 0.25 }); } },
+    jingleWin(){ if (!playBuf('jingleWin1', { vol: 0.78, wet: 0.22 })) chime([523.25, 659.25, 783.99, 1046.5], 0.09, 0.06, 0.9); },
+    levelup(){ playBuf('jingleLevel', { vol: 0.8, wet: 0.2 }); playBuf('digUp', { vol: 0.5, wet: 0.15 }); chime([659.25, 880, 1174.66, 1567.98], 0.085, 0.05, 0.8); },
+    cardShow(){ playBuf('casCard', { vol: 0.55, rate: 1.15, wet: 0.15 }); },
+    cardPick(){ playBuf('uiConfirm', { vol: 0.65, wet: 0.12 }); playBuf('digPower', { vol: 0.45, wet: 0.15 }); },
+    rushShoot(){ playBuf('digLaser', { vol: 0.32, rate: 1.5 + Math.random() * 0.3, wet: 0.08 }); },
+    gateGood(){ playBuf('digPhase', { vol: 0.6, wet: 0.15 }); playBuf('digPep', { vol: 0.5, wet: 0.12 }); chime([783.99, 1174.66], 0.07, 0.05, 0.45); },
+    gateBad(){ playBuf('digZap', { vol: 0.55, wet: 0.1 }); tone({ freq: 330, to: 110, type: 'sawtooth', cutoff: 1400, dur: 0.2, vol: 0.12, wet: 0.1 }); },
+    annStart(){ playBuf('digPower', { vol: 0.55, wet: 0.18 }); chime([523.25, 659.25, 783.99], 0.07, 0.05, 0.5); },
+    gemChime(n){ const base = 880 * Math.pow(2, Math.min(14, n || 0) / 12); chime([base, base * 1.5], 0.055, 0.035, 0.26); if (n >= 8) playBuf('gem', { vol: 0.35, rate: 1.3, wet: 0.25 }); },
+    gateShoot(){ playBuf('digLaser', { vol: 0.4, wet: 0.08 }); },
     isRunning(){ return !!(ctx && ctx.state === 'running' && unlocked); },
     bgmInfo(){ return { started: bgmStarted, running: !!(ctx && ctx.state === 'running'), unlocked, paused: bgmDay ? bgmDay.paused : true, volume: bgmDay ? +bgmDay.volume.toFixed(3) : 0 }; },
   };

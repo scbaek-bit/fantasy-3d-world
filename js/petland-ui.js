@@ -77,61 +77,81 @@ UI.refreshHud = function(){
     if (ring0) ring0.removeAttribute('data-rarity');
   }
   UI.updateContextLabel();
+  try {
+    if (UI.arcade && UI.arcade.updateZoneChip) UI.arcade.updateZoneChip();
+    const hot = D.arcadeHotInfo(); const hb = $('#arcadeHotBadge'); if (hb) hb.classList.toggle('on', hot.active);
+    const st2 = D.currentStory(); const bc = $('#btnCafe'); if (bc) bc.classList.toggle('pulse', !!(st2 && st2.id === 'cafe')); else if (st2 && st2.id === 'cafe') { const b2 = $('#btnCafe'); if (b2) b2.classList.add('pulse'); }
+    const bA = $('#btnArcade'); if (bA) bA.classList.toggle('pulse', !st2 || g.story.done);
+  } catch (e) {}
 };
 function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
 
 UI.updateContextLabel = function(){
-  const btn = $('#btnContext'); const lab = $('#ctxLabel'); if (!btn || !lab) return;
+  const btn = $('#btnContext'); if (!btn) return;
   const mode = D.app && D.app.mode;
   if (mode !== 'field') { btn.classList.remove('show'); return; }
   const ctx = W.findContext();
-  if (!ctx) { btn.classList.remove('show'); return; }
+  if (!ctx) { btn.classList.remove('show'); btn._ctxKey = null; return; }
+  let txt = '', ico = 'door', type = ctx.type;
+  if (ctx.type === 'wild') { txt = '간식 주기'; ico = 'snack'; }
+  else if (ctx.type === 'cafe') { txt = '들어가기'; ico = 'door'; }
+  else if (ctx.type === 'arena') { txt = '도전!'; ico = 'sword'; }
+  else if (ctx.type === 'arcade') { txt = '오락실 입장!'; ico = 'gamepad'; }
+  else if (ctx.type === 'dungeon') { txt = '던이 입장!'; ico = 'door'; txt = '던전 입장!'; }
+  const key = type + ':' + txt;
+  if (btn._ctxKey !== key) { btn._ctxKey = key; btn.setAttribute('data-type', type); btn.innerHTML = (UI.icon ? UI.icon(ico) : '') + '<span id="ctxLabel">' + txt + '</span>'; btn.classList.remove('bounce'); void btn.offsetWidth; btn.classList.add('bounce'); }
   btn.classList.add('show');
-  if (ctx.type === 'wild') { lab.textContent = ctx.name + '에게 간식 주기'; btn.setAttribute('data-type', 'wild'); }
-  else if (ctx.type === 'cafe') { lab.textContent = '내 카페 들어가기'; btn.setAttribute('data-type', 'cafe'); }
-  else if (ctx.type === 'arena') { lab.textContent = '결투장 도전!'; btn.setAttribute('data-type', 'arena'); }
 };
 
 /* 월드 라벨 (POI · 야생 펫) */
 const POIS = [
-  { x: -16, z: -6.5, y: 5.2, text: '내 카페', cls: 'cafe' },
-  { x: 15.6, z: 5.0, y: 4.8, text: '결투장', cls: 'arena' },
-  { x: -16, z: 12, y: 2.4, text: '달빛 연못', cls: 'zone' },
-  { x: -17, z: -18, y: 3.4, text: '속삭임 숲', cls: 'zone' },
-  { x: 15, z: -16, y: 3.4, text: '햇살 들판', cls: 'zone' }
+  { x: -13.1, z: -5.3, y: 3.3, text: '내 카페', cls: 'cafe door', ico: 'cup' },
+  { x: 14.2, z: 4.6, y: 3.4, text: '결투장', cls: 'arena door', ico: 'sword' },
+  { x: 6.4, z: -4.6, y: 2.7, text: '오락실', cls: 'arcade door', ico: 'gamepad' },
+  { x: 43.0, z: -20.8, y: 4.6, text: '고대 던전', cls: 'dungeon door', ico: 'door' },
+  { x: -30, z: 24, y: 2.2, text: '달빛 연못', cls: 'zone', ico: '' },
+  { x: -36, z: -34, y: 3.4, text: '속삭임 숲', cls: 'zone', ico: '' },
+  { x: 30, z: -26, y: 3.4, text: '햇살 들판', cls: 'zone', ico: '' },
+  { x: 34, z: 32, y: 2.8, text: '고대 유적', cls: 'zone', ico: '' }
 ];
 UI.initLabels = function(){
   const layer = $('#poiLayer'); if (!layer) return;
   layer.innerHTML = '';
-  UI._poiEls = POIS.map(p => { const el = document.createElement('div'); el.className = 'poi-label ' + p.cls; el.textContent = p.text; layer.appendChild(el); return { el, p }; });
+  UI._poiEls = POIS.map(p => { const el = document.createElement('div'); el.className = 'poi-label ' + p.cls; el.innerHTML = (p.ico && UI.icon ? UI.icon(p.ico) : '') + '<span>' + p.text + '</span>'; layer.appendChild(el); return { el, p }; });
   UI._wildEls = [];
+  UI._poiIcons = {};
 };
 UI.updateLabels = function(){
   if (!W.field.cam) return;
-  const cam = W.field.cam; const cvs = W.canvas; const Wd = window.innerWidth, Hd = window.innerHeight;
-  const v = new THREE.Vector3();
+  const cam = W.field.cam; const Wd = window.innerWidth, Hd = window.innerHeight;
+  const v = UI._v3 || (UI._v3 = new THREE.Vector3());
   const place = (el, x, y, z, maxD) => {
     v.set(x, y, z); const d = Math.hypot(x - W.field.player.x, z - W.field.player.z);
     v.project(cam);
-    const md = maxD || 16;
-    if (v.z > 1 || v.z < -1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1 || d > md) { el.style.opacity = '0'; return; }
-    el.style.opacity = String(Math.max(0.35, Math.min(1, 1.25 - d / md)).toFixed(2));
+    const md = maxD || 18;
+    if (v.z > 1 || v.z < -1 || Math.abs(v.x) > 1.15 || Math.abs(v.y) > 1.15 || d > md) { el.style.opacity = '0'; return false; }
+    el.style.opacity = String(Math.max(0.45, Math.min(1, 1.3 - d / md)).toFixed(2));
     el.style.transform = 'translate(-50%,-50%) translate(' + ((v.x * 0.5 + 0.5) * Wd).toFixed(1) + 'px,' + ((-v.y * 0.5 + 0.5) * Hd).toFixed(1) + 'px)';
+    return true;
   };
-  (UI._poiEls || []).forEach(({ el, p }) => place(el, p.x, p.y, p.z, 18));
+  (UI._poiEls || []).forEach(({ el, p }) => { const vis = place(el, p.x, p.y, p.z, p.cls.indexOf('door') >= 0 ? 34 : 26); if (vis) el.classList.toggle('near', Math.hypot(p.x - W.field.player.x, p.z - W.field.player.z) < 4.2); });
   const wilds = W.field.wild.filter(w => w.pet.group.visible);
   const layer = $('#poiLayer');
-  // 야생 펫 라벨 풀 동기화
+  // 단 하나의 가장 가까운 야생 친구만 '간식 주기!' 프롬프트 (나머지는 조용한 이름표)
+  let nearest = null, nearD = 3.0;
+  for (const w of wilds) { const d = Math.hypot(w.x - W.field.player.x, w.z - W.field.player.z); if (d < nearD) { nearD = d; nearest = w; } }
   while (UI._wildEls.length < wilds.length) { const el = document.createElement('div'); el.className = 'wild-label'; layer.appendChild(el); UI._wildEls.push(el); }
   for (let i = 0; i < UI._wildEls.length; i++) {
     const el = UI._wildEls[i];
     if (i >= wilds.length) { el.style.opacity = '0'; continue; }
     const w = wilds[i];
     const d = Math.hypot(w.x - W.field.player.x, w.z - W.field.player.z);
-    if (d > 16) { el.style.opacity = '0'; continue; }
-    el.textContent = w.def.ko + (d < 3.0 ? ' · 간식 주기!' : '');
-    el.classList.toggle('near', d < 3.0);
-    place(el, w.x, 1.35, w.z, 16);
+    if (d > 13) { el.style.opacity = '0'; continue; }
+    const active = (w === nearest) || (W.field.ctx && W.field.ctx.type === 'wild' && W.field.ctx.key === w.key && d < 3.0);
+    const txt = active ? w.def.ko + ' · 간식 주기!' : w.def.ko;
+    if (el.textContent !== txt) el.textContent = txt;
+    el.classList.toggle('near', active);
+    place(el, w.x, 1.35, w.z, 13);
   }
 };
 
@@ -175,7 +195,6 @@ UI.renderCodex = function(){
     return '<button type="button" class="cx-cell locked' + (UI.codexSel === k ? ' sel' : '') + '" data-key="' + k + '">' +
       '<span class="cx-no">' + String(i + 1).padStart(2, '0') + '</span>' +
       '<span class="cx-pic"><img class="sil" src="' + url + '" alt="미발견 실루엣"></span>' +
-      '<span class="cx-rar">???</span>' +
       '<span class="cx-name">???</span>' +
       '<span class="cx-meta hint">' + esc(def.hint) + '</span>' +
       '<i class="cx-lock">' + ICON.lock + '</i>' +
@@ -195,9 +214,10 @@ UI.renderCodex = function(){
       '<div class="cd-row"><span>오라 등급</span><b style="color:' + au.hex + '">' + au.ko + ' (Tier ' + au.tier + ')</b></div>' +
       '<div class="cd-row"><span>체력</span><b>' + D.petMaxHp(ent) + '</b></div><div class="cd-row"><span>공격</span><b>' + D.petAtk(ent) + '</b></div>' +
       '<div class="cd-hint">' + esc(def.hint) + '</div>' +
-      '<div class="cd-btns"><button type="button" class="cd-btn' + (isLeader ? ' on' : '') + '" id="cdLeader">' + (isLeader ? '대표 펫 ✓' : '대표 펫 지정') + '</button>' +
-      '<button type="button" class="cd-btn' + (inParty ? ' on' : '') + '" id="cdParty">' + (inParty ? '파티 편성 ✓' : '파티 편성 (최대 3)') + '</button>' +
-      '<button type="button" class="cd-btn" id="cdTreat"' + (g.treats <= 0 ? ' disabled' : '') + '>진화 사탕 먹이기 · 보유 ' + g.treats + '</button></div>';
+      '<div class="cd-btns"><button type="button" class="cd-btn' + (isLeader ? ' on' : '') + '" id="cdLeader">' + (UI.icon ? UI.icon('star') : '') + (isLeader ? '대표 펫' : '대표 펫 지정') + '</button>' +
+      '<button type="button" class="cd-btn' + (inParty ? ' on' : '') + '" id="cdParty">' + (UI.icon ? UI.icon('paw') : '') + (inParty ? '파티 편성됨' : '파티 편성') + '</button>' +
+      '<button type="button" class="cd-btn" id="cdTreat"' + (g.treats <= 0 ? ' disabled' : '') + '>' + (UI.icon ? UI.icon('candy') : '') + '진화 사탕 · ' + g.treats + '</button>' +
+      ((g.evoGold || 0) > 0 ? '<button type="button" class="cd-btn gold" id="cdGoldTreat">' + (UI.icon ? UI.icon('crown') : '') + '황금 진화 사탕 · ' + g.evoGold + '</button>' : '') + '</div>';
   } else {
     det.innerHTML = '<div class="cd-hero locked"><img class="sil" src="' + url + '" alt="미발견 실루엣"><div class="cd-hero-info"><b>???</b><span class="cd-rar">아직 만나지 못한 친구</span><span class="cd-elem">' + def.role + ' · ' + el.ko + ' 속성</span></div></div>' +
       '<div class="cd-hint big">' + ICON.lock + ' 획득 힌트<br><b>' + esc(def.hint) + '</b></div>' +
@@ -213,13 +233,20 @@ UI.renderBag = function(){
   const g = D.game; const body = $('#bagBody'); if (!body) return;
   const partyHtml = g.party.map((uid, i) => { const e = D.petByUid(uid); if (!e) return ''; const d = D.PETS[e.key]; return '<div class="bag-pet on"><img src="' + W.portrait(e.key) + '"><b>' + esc(d.ko) + '</b><small>' + (i === 0 ? '대표' : '파티') + ' · Lv.' + e.lvl + '</small></div>'; }).join('');
   const restHtml = g.captured.filter(c => !g.party.includes(c.uid)).map(e => { const d = D.PETS[e.key]; return '<button type="button" class="bag-pet" data-bag-party="' + e.uid + '"><img src="' + W.portrait(e.key) + '"><b>' + esc(d.ko) + '</b><small>Lv.' + e.lvl + ' · 편성</small></button>'; }).join('') || '<div class="bag-empty">다른 친구들은 도감에서 파티에 넣을 수 있어요.</div>';
-  body.innerHTML =
+  const hg = W.heroGear ? W.heroGear() : null;
+  const heroHtml = hg ? '<div class="bag-sec"><h4>모험가 · 장비</h4><div class="bag-hero"><span class="bh-ico" style="color:' + hg.color + '">' + (UI.icon ? UI.icon(hg.icon) : '') + '</span><div><b>' + hg.ko + ' <em>Lv.' + hg.gearLv + '</em></b><small>' + esc(hg.weapon) + ' · ATK <b>' + hg.atk + '</b> · 사거리 ' + hg.range + 'm</small></div><button type="button" class="v9-btn small" id="bagHeroBtn">' + (UI.icon ? UI.icon('swap') : '') + '변경</button></div></div>' : '';
+  const a = g.arcade || {};
+  body.innerHTML = heroHtml +
     '<div class="bag-sec"><h4>파티 (최대 3)</h4><div class="bag-party">' + partyHtml + '</div></div>' +
     '<div class="bag-sec"><h4>보유 친구 ' + g.captured.length + '마리</h4><div class="bag-pets">' + restHtml + '</div></div>' +
     '<div class="bag-sec"><h4>아이템</h4><div class="bag-items">' +
       '<div class="bag-item">' + ICON.snack + '<b>간식</b><span>' + g.snacks + '</span></div>' +
-      '<div class="bag-item">' + ICON.spark + '<b>진화 사탕</b><span>' + g.treats + '</span></div>' +
-      D.DISH_ORDER.map(id => { const d = D.DISHES[id]; return '<div class="bag-item"><i class="bag-dot" style="background:' + d.hex + '"></i><b>' + d.ko + '</b><span>' + (g.dishes[id] || 0) + '</span></div>'; }).join('') +
+      '<div class="bag-item">' + (UI.icon ? UI.icon('candy') : ICON.spark) + '<b>진화 사탕</b><span>' + g.treats + '</span></div>' +
+      '<div class="bag-item">' + (UI.icon ? UI.icon('crown') : ICON.spark) + '<b>황금 진화 사탕</b><span>' + (g.evoGold || 0) + '</span></div>' +
+      D.DISH_ORDER.map(id => { const d = D.DISHES[id]; return '<div class="bag-item">' + (W.assetThumb ? '<img class="bag-thumb" src="' + W.assetThumb('dish:' + id) + '" alt="">' : '<i class="bag-dot" style="background:' + d.hex + '"></i>') + '<b>' + d.ko + '</b><span>' + (g.dishes[id] || 0) + '</span></div>'; }).join('') +
+      '<div class="bag-item">' + (UI.icon ? UI.icon('ticket') : '') + '<b>뽑기권</b><span>' + (a.tickets || 0) + '</span></div>' +
+      '<div class="bag-item">' + (UI.icon ? UI.icon('wave') : '') + '<b>버프 티켓</b><span>' + (a.buffTickets || 0) + '</span></div>' +
+      '<div class="bag-item">' + (UI.icon ? UI.icon('aura') : '') + '<b>전설 오라 조각</b><span>' + (a.shards || 0) + '</span></div>' +
     '</div></div>' +
     '<div class="bag-sec"><h4>결투장 트로피</h4><div class="bag-trophies">' + D.CUPS.map(c => '<div class="bag-trophy' + (g.trophies[c.id] ? ' on' : '') + '"><i style="color:' + c.color + '">' + ICON.cup + '</i><b>' + c.ko + '</b><small>' + (g.trophies[c.id] ? '우승 ' + (g.cupsWon[c.id] || 1) + '회' : '미획득') + '</small></div>').join('') + '</div></div>';
 };
@@ -246,11 +273,12 @@ UI.openLadder = function(){
   const cnt = D.codexCount();
   el.innerHTML = D.CUPS.map(c => {
     const locked = !D.cupUnlocked(c.id); const won = !!g.trophies[c.id];
-    const reward = '<i style="color:' + c.color + '">' + ICON.cup + '</i>';
+    const petKey = c.reward.pet;
     return '<div class="cup-card' + (locked ? ' locked' : '') + (won ? ' won' : '') + '" data-cup="' + c.id + '">' +
-      '<div class="cup-left"><span class="cup-mode">' + c.mode + ':' + c.mode + '</span><b>' + c.ko + '</b><small>' + (locked ? '도감 ' + c.needCodex + '/24 해금' : (won ? '우승 완료 · 재도전 가능' : (c.note || '도전 가능'))) + '</small></div>' +
-      '<div class="cup-mid"><span class="cup-rival">' + (c.trainer ? c.trainer.name + ' · ' : '') + '상대 ' + c.rival.map(r => D.PETS[r.key].ko + ' Lv.' + r.lvl).join(' · ') + '</span><span class="cup-reward">보상 ' + D.PETS[c.reward.pet].ko + ' · ' + c.reward.coins + ' 코인 · 진화 사탕 ' + c.reward.treats + '</span></div>' +
-      '<button type="button" class="cup-go" data-cup-go="' + c.id + '"' + (locked ? ' disabled' : '') + '>' + (locked ? '잠김' : '도전!') + '</button>' +
+      '<div class="cup-left"><span class="cup-mode">' + c.mode + ':' + c.mode + '</span><b>' + c.ko + '</b><small>' + (locked ? '도감 ' + c.needCodex + '/24 해금' : (won ? '우승 완료 · 재도전 가능' : (c.note || '도전 가능'))) + '</small>' +
+      '<span class="cup-rivals">' + c.rival.map(r => '<i class="cr-pet"><img src="' + W.portrait(r.key) + '" alt=""><em>' + D.PETS[r.key].ko + ' Lv.' + r.lvl + '</em></i>').join('') + '</span></div>' +
+      '<div class="cup-mid"><div class="cup-chips"><span class="ac-chip pet"><img src="' + W.portrait(petKey) + '" alt=""><b>' + D.PETS[petKey].ko + '</b></span><span class="ac-chip">' + UI.icon('coin') + c.reward.coins + '</span><span class="ac-chip">' + UI.icon('candy') + c.reward.treats + '</span></div><span class="cup-rival">' + UI.icon('users') + (c.trainer ? c.trainer.name : '조련사') + '</span></div>' +
+      '<button type="button" class="cup-go" data-cup-go="' + c.id + '"' + (locked ? ' disabled' : '') + '>' + UI.icon(locked ? 'lock' : 'sword') + (locked ? '잠김' : '도전!') + '</button>' +
       '</div>';
   }).join('');
   const tp = $('#arenaTeamPreview'); if (tp) tp.innerHTML = (g.party || []).map(uid => { const e = D.petByUid(uid); if (!e) return ''; return '<div class="atp-pet"><img src="' + W.portrait(e.key) + '"><b>' + esc(D.PETS[e.key].ko) + '</b><small>Lv.' + e.lvl + ' · 체력 ' + D.petMaxHp(e) + ' · 공격 ' + D.petAtk(e) + '</small></div>'; }).join('') || '<div class="bag-empty">파티에 펫이 없어요!</div>';
@@ -275,9 +303,12 @@ UI.renderArenaBattle = function(full){
   const rd = $('#arenaRound'); if (rd) rd.textContent = 'ROUND ' + Ar.round + ' · ' + cup.ko + (Ar.mode === 3 ? ' · 3:3' : ' · 1:1');
   const mk = (f, idx) => {
     const url = W.portrait(f.key); const pct = Math.max(0, Math.round(f.hp / f.maxHp * 100));
-    return '<div class="af-card' + (f.ko ? ' ko' : '') + (f.focus ? ' focus' : '') + '" data-fidx="' + idx + '">' +
+    const el2 = D.ELEM[D.PETS[f.key].elem] || D.ELEM.leaf;
+    const pl2 = f.side === 'p' ? D.leader() : (Ar.cup && Ar.cup.rival[0]);
+    const adv = f.side === 'e' && Ar.playerFighter ? D.elemHint(Ar.playerFighter.elem, D.PETS[f.key].elem) : '';
+    return '<div class="af-card' + (f.ko ? ' ko' : '') + (f.focus ? ' focus' : '') + (f.isPlayer ? ' player' : '') + '" data-fidx="' + idx + '">' +
       '<img src="' + url + '" alt="' + esc(f.name) + '">' +
-      '<div class="af-info"><div class="af-top"><b>' + esc(f.name) + '</b><small>Lv.' + f.lvl + '</small></div>' +
+      '<div class="af-info"><div class="af-top"><b>' + esc(f.name) + '</b><small class="af-el" style="color:' + el2.hex + '">' + el2.ko + (adv && adv !== '보통' ? ' · ' + adv : '') + '</small></div>' +
       '<div class="af-hp"><i class="af-hp-fill" data-side="' + f.side + '" data-fidx="' + idx + '" style="width:' + pct + '%"></i></div>' +
       '</div></div>';
   };
@@ -295,26 +326,36 @@ UI.renderArenaBattle = function(full){
   const sb = $('#arenaSwapCnt'); if (sb) sb.textContent = Ar.bench.length ? Ar.bench.length + ' 대기' : (Ar.mode === 3 ? '없음' : '없음');
   const bR = $('#arenaRush'); if (bR) { bR.disabled = Ar.rushCd > 0 || Ar.state !== 'fight'; bR.classList.toggle('ready', Ar.rushCd <= 0 && Ar.state === 'fight'); }
   const bH = $('#arenaHeal'); if (bH) { bH.disabled = Ar.heals <= 0 || Ar.state !== 'fight'; }
-  const bS = $('#arenaSwap'); if (bS) { bS.disabled = Ar.swapCd > 0 || Ar.state !== 'fight' || !Ar.bench.length; }
+  const bS = $('#arenaSwap'); if (bS) { bS.disabled = Ar.swapCd > 0 || Ar.state !== 'fight' || !Ar.bench.length; const hint = $('#arenaSwapHint'); if (hint) { let adv = false; if (Ar.bench.length && Ar.fighters.some(f => f.side === 'e' && !f.ko)) { const foes = Ar.fighters.filter(f => f.side === 'e' && !f.ko); adv = Ar.bench.map(D.petByUid).filter(Boolean).some(e => foes.some(fo => D.elemVs(D.PETS[e.key].elem, D.PETS[fo.key].elem) > 1.05)); } hint.textContent = adv ? '유리한 친구 대기!' : (Ar.bench.length ? Ar.bench.length + ' 대기' : '없음'); hint.classList.toggle('adv', adv); } }
 };
 UI.showArenaResult = function(res, st){
   const Ar = W.arena; const cup = D.CUP_BY_ID[res.cup];
   const el = $('#arenaResult'); if (!el) return;
-  const tr = cup && cup.trainer ? '<div class="ar-trainer">' + esc(cup.trainer.name) + ' · “' + esc(cup.trainer.line) + '”</div>' : '';
+  const ic = UI.icon || (() => '');
+  const chip = (name, txt) => '<span class="chip">' + ic(name) + esc(txt) + '</span>';
+  const fighters = (res.fighters || (st && st.fighters) || []);
+  const hpRows = fighters.filter(f => f.side === 'p').map(f => '<div class="res-hp"><img src="' + W.portrait(f.key) + '" alt=""><div class="rh-bar"><i style="width:' + Math.max(0, Math.round(f.hp / f.maxHp * 100)) + '%"></i></div><small>' + Math.round(f.hp) + '/' + f.maxHp + '</small></div>').join('');
+  let inner = '';
   if (res.win) {
     const petKey = res.petKey || (cup && cup.reward.pet);
-    const petHtml = petKey ? '<div class="ar-pet"><img src="' + W.portrait(petKey) + '" alt=""><b>' + D.PETS[petKey].ko + '</b><small>' + (res.dupPet ? '이미 도감에 있음 → 진화 사탕 +1' : (res.first ? '새 친구 합류!' : '다시 만난 친구')) + '</small></div>' : '';
-    const bonusHtml = res.bonusPet ? '<div class="ar-pet bonus"><img src="' + W.portrait(res.bonusPet) + '" alt=""><b>' + D.PETS[res.bonusPet].ko + '</b><small>연승 희귀 보너스!</small></div>' : '';
-    const streakChip = res.streakMult > 1 ? '<span class="ar-streak on">연승 ×' + res.streakMult + '!</span>' : '<span class="ar-streak">연승 ×1</span>';
-    el.innerHTML = '<div class="ar-card win"><span class="ar-kicker">' + cup.ko + ' 우승!</span><h3>' + (res.first ? '트로피 획득!' : '재도전 승리!') + '</h3>' + streakChip + (petHtml || bonusHtml ? '<div class="ar-pets">' + petHtml + bonusHtml + '</div>' : '') +
-      '<div class="ar-rewards"><span>+' + res.coins + ' 코인</span><span>+진화 사탕 ' + res.treats + '</span></div>' +
-      '<div class="ar-odds">연승 보너스 · 희귀 친구 확률 ' + Math.round((res.rareOdds || 0.1) * 100) + '% · 다음 승리 ×' + Math.min(3, (res.streak || 1) + 1) + '</div>' +
-      '<div class="ar-last">' + (st && st.fighters ? (st.fighters.filter(f => f.side === 'p').map(f => f.name + ' ' + f.hp + '/' + f.maxHp).join(' · ')) : '') + '</div>' + tr +
-      '<div class="ar-btns"><button type="button" class="v9-btn solid" id="arenaAgain">한 번 더</button><button type="button" class="v9-btn" id="arenaBack">광장으로</button></div></div>';
+    const petHtml = petKey ? '<div class="res-pet"><img src="' + W.portrait(petKey) + '" alt=""><b>' + D.PETS[petKey].ko + '</b><small>' + (res.dupPet ? '이미 도감에 있음 · 사탕 +1' : (res.first ? '새 친구 합류!' : '다시 만난 친구')) + '</small></div>' : '';
+    const bonusHtml = res.bonusPet ? '<div class="res-pet bonus"><img src="' + W.portrait(res.bonusPet) + '" alt=""><b>' + D.PETS[res.bonusPet].ko + '</b><small>연승 희귀 보너스!</small></div>' : '';
+    inner = '<div class="res-emblem"><i class="res-halo"></i>' + ic('trophy') + '</div>' +
+      '<span class="res-kicker">' + cup.ko + ' 우승!' + (res.streakMult > 1 ? ' · <em>연승 ×' + res.streakMult + '</em>' : '') + '</span>' +
+      '<h3 class="res-title">' + (res.first ? '트로피 획득!' : '재도전 승리!') + '</h3>' +
+      '<div class="res-chips">' + chip('coin', '+' + res.coins) + chip('candy', '+' + res.treats) + (res.perfectCount ? chip('bolt', 'PERFECT ×' + res.perfectCount) : '') + chip('target', '희귀 ' + Math.round((res.rareOdds || 0.1) * 100) + '% · 다음 ×' + Math.min(3, (res.streak || 1) + 1)) + '</div>' +
+      (petHtml || bonusHtml ? '<div class="res-pets">' + petHtml + bonusHtml + '</div>' : '') +
+      (hpRows ? '<div class="res-hps">' + hpRows + '</div>' : '') +
+      '<div class="res-btns"><button type="button" class="v9-btn solid" id="arenaAgain">' + ic('replay') + '한 번 더</button><button type="button" class="v9-btn" id="arenaBack">' + ic('home') + '광장으로</button></div>';
   } else {
-    el.innerHTML = '<div class="ar-card lose"><span class="ar-kicker">' + cup.ko + '</span><h3>아쉬워요!</h3>' + (res.streakBroken ? '<div class="ar-odds">연승 ' + res.hadStreak + '이 여기서 끊겼어요. 다시 쌓아 올려요!</div>' : '') + '<p>친구들에게 요리를 먹여 레벨을 올리고 다시 도전해 보세요.</p>' + tr +
-      '<div class="ar-btns"><button type="button" class="v9-btn solid" id="arenaAgain">다시 도전</button><button type="button" class="v9-btn" id="arenaBack">광장으로</button></div></div>';
+    inner = '<div class="res-emblem lose"><i class="res-halo"></i>' + ic('sword') + '</div>' +
+      '<span class="res-kicker">' + cup.ko + '</span><h3 class="res-title">아쉬워요!</h3>' +
+      '<div class="res-chips">' + (res.streakBroken ? chip('spark', '연승 ' + res.hadStreak + ' 끊김') : '') + (res.perfectCount ? chip('bolt', 'PERFECT ×' + res.perfectCount) : '') + chip('target', '회피 ' + (res.dashCount || 0) + '회') + '</div>' +
+      (hpRows ? '<div class="res-hps">' + hpRows + '</div>' : '') +
+      '<p class="res-sub">요리를 먹여 레벨을 올리고, 텔레그래프에 응원 돌진으로 완벽 반격해 보세요!</p>' +
+      '<div class="res-btns"><button type="button" class="v9-btn solid" id="arenaAgain">' + ic('replay') + '다시 도전</button><button type="button" class="v9-btn" id="arenaBack">' + ic('home') + '광장으로</button></div>';
   }
+  el.innerHTML = '<div class="res-card ' + (res.win ? 'win' : 'lose') + '">' + inner + '</div>';
   el.classList.add('show'); el.setAttribute('aria-hidden', 'false');
 };
 
