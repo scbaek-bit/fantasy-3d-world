@@ -127,6 +127,8 @@ window.V7Icons = (function(){
       case 'strawberry': strawberry(x); break;
       case 'goldenPumpkin': pumpkin(x); break;
       case 'moonflower': moonflower(x); break;
+      case 'moonHerb': x.strokeStyle = lg(x, 20, 56, 40, 14, '#bfeed0', '#2e7a52'); x.lineWidth = 4; x.lineCap = 'round'; x.beginPath(); x.moveTo(32, 56); x.lineTo(32, 18); x.stroke(); for (let k = 0; k < 4; k++) { const yy = 44 - k * 9, dir = k % 2 ? 1 : -1; x.fillStyle = (k % 2 ? '#8fe6a8' : '#c8ffd8'); x.beginPath(); x.ellipse(32 + dir * 11, yy, 11, 5, dir * 0.55, 0, 7); x.fill(); } x.fillStyle = '#e8fbff'; x.beginPath(); x.arc(32, 14, 5, 0, 7); x.fill(); x.strokeStyle = '#7fe6ff'; x.lineWidth = 1.6; x.stroke(); break;
+      case 'moonEel': x.fillStyle = lg(x, 10, 22, 54, 46, '#c8ecff', '#3a6ea8'); x.beginPath(); x.moveTo(10, 44); x.quadraticCurveTo(20, 22, 34, 30); x.quadraticCurveTo(44, 36, 52, 22); x.quadraticCurveTo(58, 34, 50, 42); x.quadraticCurveTo(42, 50, 34, 42); x.quadraticCurveTo(22, 38, 14, 52); x.closePath(); x.fill(); x.fillStyle = '#1b2433'; x.beginPath(); x.arc(46, 31, 2.2, 0, 7); x.fill(); x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 1.4; x.beginPath(); x.arc(30, 38, 8, -0.6, 1.0); x.stroke(); break;
       case 'scrollNormal': scroll(x, '#f0e4c2', '#c8b586', '#3a6ab8'); break;
       case 'scrollBless': scroll(x, '#fff3c8', '#e2c06a', '#ffd45e'); break;
       case 'scrollCurse': scroll(x, '#d8c6f0', '#8a60c0', '#5a1e8a'); break;
@@ -165,7 +167,7 @@ window.V7Icons = (function(){
     wooden_lid: 'round-shield', wood_shield: 'round-shield', steel_shield: 'round-shield', knight_helm: 'knight-helmet',
     potion: 'potion-round-red', orb: 'crystal-ball-purple', greatOrb: 'crystal-ball-blue', stone: 'gem-round-blue',
     snack: 'apple', petSnack: 'bread', charm: 'amulet-red', scrollNormal: 'spell-book-blue', scrollBless: 'spell-book-blue',
-    scrollCurse: 'spell-book-red', scrollProtect: 'spell-book-blue', coin: 'coin-gold', item: 'spell-book-blue',
+    scrollCurse: 'spell-book-red', scrollProtect: 'amulet-blue', coin: 'coin-gold', item: 'spell-book-blue',
     gold: 'coin-gold', money: 'money-bag', shard: 'gem-round-red', wood: 'wood-log', ruby: 'gem-round-red', sapphire: 'gem-round-blue',
     carrot: 'apple', berry: 'apple', egg: 'treasure-chest', book: 'spell-book-blue'
   };
