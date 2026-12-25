@@ -201,11 +201,11 @@ W.buildDungeonScene = function(){
 
 /* ---------------- 방별 스켈레톤 무리 ---------------- */
 const MOB_ROLES = {
-  minion: { src: 'minion', ko: '해골 병사', hp: 24, spd: 2.6, dmg: 6, h: 1.4 },
-  warrior: { src: 'warrior', ko: '해골 전사', hp: 42, spd: 2.2, dmg: 9, h: 1.55 },
-  rogue: { src: 'rogue', ko: '해골 도적', hp: 28, spd: 3.1, dmg: 7, h: 1.45 },
-  mage: { src: 'mage', ko: '해골 마법사', hp: 26, spd: 2.0, dmg: 8, h: 1.42, ranged: true },
-  elite: { src: 'warrior', ko: '붉은눈 정예 해골', hp: 95, spd: 2.4, dmg: 13, h: 2.1, elite: true }
+  minion: { src: 'minion', ko: '해골 병사', hp: 34, spd: 2.6, dmg: 6, h: 1.4 },
+  warrior: { src: 'warrior', ko: '해골 전사', hp: 64, spd: 2.2, dmg: 9, h: 1.55 },
+  rogue: { src: 'rogue', ko: '해골 도적', hp: 42, spd: 3.1, dmg: 7, h: 1.45 },
+  mage: { src: 'mage', ko: '해골 마법사', hp: 40, spd: 2.0, dmg: 8, h: 1.42, ranged: true },
+  elite: { src: 'warrior', ko: '붉은눈 정예 해골', hp: 165, spd: 2.4, dmg: 13, h: 2.1, elite: true }
 };
 function mobPlan(){
   const plan = [];

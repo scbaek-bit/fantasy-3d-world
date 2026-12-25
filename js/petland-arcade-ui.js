@@ -724,7 +724,7 @@ AUI.updateArcadeUI = function(dt){
   const hud = W.arcadeHud(); const gid = W.arcade.active;
   // 플로팅 텍스트 (매 프레임 가벼운 DOM)
   const fl = $('#arcadeFloatLayer');
-  if (fl) { fl.innerHTML = hud.floats.map(f => '<span class="af-' + (f.big ? 'big' : 'sm') + '" style="color:' + f.color + ';opacity:' + Math.max(0, 1 - f.t / 1.8).toFixed(2) + ';transform:translateY(' + (-f.t * 26).toFixed(0) + 'px)">' + esc(f.text) + '</span>').join(''); }
+  if (fl) { fl.innerHTML = hud.floats.slice(-3).map((f, i) => '<span class="af-' + (f.big ? 'big' : 'sm') + '" style="color:' + f.color + ';opacity:' + Math.max(0, 1 - f.t / 1.8).toFixed(2) + ';margin-left:' + ((i % 2 ? 1 : -1) * (18 + i * 12)) + 'px;transform:translateY(' + (-f.t * 26).toFixed(0) + 'px)">' + esc(f.text) + '</span>').join(''); }
   // 쿨다운성 HUD는 ~10Hz 스로틀
   AUI._lastHudT = (AUI._lastHudT || 0) + dt;
   if (AUI._lastHudT < 0.1) return;

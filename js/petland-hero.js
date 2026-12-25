@@ -35,6 +35,10 @@ W.heroAttackStats = function(){ return W.heroGear(); };
 
 /* 절차적 무기 메시 (클래스 무기 + 강화 광채) */
 function buildWeaponProp(cls, gearLv, style){
+  // v9.6: KayKit 신규 7클래스는 기존 무기 형태를 재활용 (성기사/흑기사/사제=기사, 닌자/뱀파이어=로그, 마녀/드루이드=마법사)
+  if (cls === 'paladin' || cls === 'blackknight' || cls === 'cleric') cls = 'knight';
+  else if (cls === 'ninja' || cls === 'vampire') cls = 'rogue';
+  else if (cls === 'witch' || cls === 'druid') cls = 'mage';
   const g = new THREE.Group(); const glow = Math.min(1, Math.max(0, (gearLv - 1) * 0.3)); const sty = style || 'A';
   const mm = (col, em) => new THREE.MeshStandardMaterial({ color: col, roughness: 0.35, metalness: 0.7, emissive: em || 0x000000, emissiveIntensity: glow * 1.2, envMapIntensity: 0.8 });
   const edge = new THREE.MeshStandardMaterial({ color: 0xf2f6ff, roughness: 0.2, metalness: 0.9, emissive: 0x66ccff, emissiveIntensity: glow * 0.9 });

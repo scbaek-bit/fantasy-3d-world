@@ -1,0 +1,125 @@
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.6 — 보스 밸런스 · 적/보스 HP 바 오버레이 · 50% 분노 2페이즈 · 난이도 커브 */
+window.CPL = window.CPL || {};
+(function(D){
+'use strict';
+const W = D.W, UI = D.UI, V96 = D.V96;
+const $ = (s) => document.querySelector(s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* 1) 던전 보스 HP 상향 + 2페이즈 */
+D.DUNGEON.bossHp = 150; D.DUNGEON.bossAtk = 9;
+
+/* 2) 난이도 커브: 첫 1~2스테이지·첫 1분은 부드럽게, 이후 뚜렷하게 상승 */
+const _survivalStage = D.survivalStage;
+D.survivalStage = function(n){
+  const s = _survivalStage(n); n = clamp(Math.round(n || 1), 1, 30);
+  if (n <= 2) { s.hpMul = 0.80 + n * 0.12; s.spawnMul = 0.78 + n * 0.10; s.spdMul = 0.97 + n * 0.01; }
+  else { s.hpMul = 1.04 + (n - 2) * 0.10; s.spawnMul = 0.98 + (n - 2) * 0.045; s.spdMul = 0.99 + (n - 2) * 0.014; }
+  return s;
+};
+const _rushStage = D.rushStage;
+D.rushStage = function(n){
+  const s = _rushStage(n); n = clamp(Math.round(n || 1), 1, 30);
+  if (n <= 2) { s.enemyHp = 0.75 + n * 0.12; s.enemyRate = 0.7 + n * 0.08; s.speed = 9.4 + n * 0.4; }
+  else { s.enemyHp = 1.0 + (n - 2) * 0.085; s.enemyRate = 0.86 + (n - 2) * 0.07; s.speed = 10.2 + (n - 2) * 0.6; }
+  return s;
+};
+
+/* 3) 화면 공간 적/보스 HP 바 오버레이 */
+let layer = null; const pool = []; let tickT = 0; let syncT = 0;
+function ensureLayer(){
+  if (layer && document.body.contains(layer)) return layer;
+  layer = document.createElement('div'); layer.id = 'v96HpBars'; layer.className = 'v96-hpbars'; layer.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(layer); return layer;
+}
+function barFor(i){
+  if (pool[i]) return pool[i];
+  const el = document.createElement('div'); el.className = 'v96-hpbar'; el.innerHTML = '<span class="hb-name"></span><div class="hb-track"><i></i><em></em></div>';
+  ensureLayer().appendChild(el); pool[i] = el; return el;
+}
+const _v3 = window.THREE ? new THREE.Vector3() : null;
+function project(x, y, z, cam){ if (!_v3 || !cam) return null; _v3.set(x, y, z).project(cam); if (_v3.z > 1) return null; return { x: (_v3.x * 0.5 + 0.5) * window.innerWidth, y: (-_v3.y * 0.5 + 0.5) * window.innerHeight }; }
+function rageBanner(text){
+  try { const ap = document.getElementById('arcadePlay') || document.body; if (V96.banner) V96.banner(ap, text || '분노 폭주! 2페이즈', 'fever'); V96.confetti(ap, 24, ['#E8232E', '#FF8000', '#FFC83D']); V96.sfx('fever'); V96.haptic([20, 30, 20]); } catch (e) {}
+  try { if (D.FX && D.FX.boom) D.FX.boom({ x: window.innerWidth / 2, y: window.innerHeight * 0.4, intensity: 1.6, text: 'RAGE!', color: '#E8232E', sound: 'boom' }); } catch (e) {}
+}
+function pushBar(out, pos, hp, max, kind, name){
+  if (!pos || out.length >= 26) return;
+  out.push({ x: pos.x, y: pos.y, pct: clamp(hp / Math.max(1, max), 0, 1), kind, name: name || '' });
+}
+function tickBars(){
+  const out = [];
+  try {
+    const AR = W.arcade, gid = AR && AR.active;
+    if (gid === 'survival' && AR.sv && AR.sv.enemies) {
+      const S = AR.sv; const cam = S.cam;
+      for (const e of S.enemies) {
+        if (!e.alive) continue;
+        const elite = e.elite || e.boss; const damaged = e.hp < e.maxHp;
+        if (!elite && !damaged) continue;
+        if (Math.hypot(e.x - S.player.x, e.z - S.player.z) > 22) continue;
+        const pos = project(e.x, e.boss ? 3.35 : elite ? 2.05 : 1.7, e.z, cam);
+        pushBar(out, pos, e.hp, e.maxHp, e.boss ? 'boss' : elite ? 'elite' : 'mob', e.boss ? '거대 해골 왕' : elite ? '정예 해골' : (e.RT && e.RT.label) || '');
+        if (e.boss && !e._v96rage && e.hp / Math.max(1, e.maxHp) <= 0.5) { e._v96rage = true; try { e.spd *= 1.4; e._v96rageAt = S.t; } catch (er) {} rageBanner('보스 분노 폭주! 2페이즈'); }
+        if (e.elite && !e._v96rage && e.hp / Math.max(1, e.maxHp) <= 0.45) { e._v96rage = true; try { e.spd *= 1.25; } catch (er) {} }
+      }
+      const b = S.boss; if (b && b.alive && b.hp / Math.max(1, b.maxHp) <= 0.5 && !S._v96rage) { S._v96rage = true; rageBanner('보스 분노 폭주! 2페이즈'); }
+      if (b && b.alive && b.hp / Math.max(1, b.maxHp) > 0.6) S._v96rage = false;
+    } else if (gid === 'rush' && AR.rush && AR.rush.enemies) {
+      const R = AR.rush; const cam = R.cam;
+      for (const e of R.enemies) {
+        if (!e.alive) continue; const elite = e.elite || e.armored; const damaged = e.hp != null && e.maxHp && e.hp < e.maxHp;
+        if (!elite && !damaged) continue;
+        const pos = project(e.x, elite ? 2.1 : 1.7, e.z, cam);
+        pushBar(out, pos, e.hp != null ? e.hp : 1, e.maxHp || 1, elite ? 'elite' : 'mob', e.elite ? '정예 해골' : '');
+      }
+      const B = R.boss;
+      if (B && B.alive) {
+        const pos = project(B.x, 4.2, B.z, cam);
+        pushBar(out, pos, B.hp, B.maxHp, 'boss', '거대 해골 수호자');
+        if (!B._v96rage && B.hp / Math.max(1, B.maxHp) <= 0.5) { B._v96rage = true; try { B.spd *= 1.55; } catch (er) {} rageBanner('수호자 분노! 2페이즈'); }
+      }
+    } else if (gid === 'dungeon' || (D.app && D.app.mode === 'dungeon')) {
+      const st = W.dungeonState ? W.dungeonState() : null; const B = st && st.boss;
+      if (B && B.alive && B.state && B.state !== 'sleep') {
+        if (!tickBars._dgRage && B.hp / Math.max(1, B.maxHp) <= 0.5) { tickBars._dgRage = true; rageBanner('수호자 분노 폭주! 2페이즈'); }
+        if (B.hp / Math.max(1, B.maxHp) > 0.6) tickBars._dgRage = false;
+      }
+    }
+  } catch (e) {}
+  // DOM 반영
+  if (layer) {
+    for (let i = 0; i < pool.length; i++) {
+      const el = pool[i]; const b = out[i];
+      if (!b) { if (el.style.display !== 'none') el.style.display = 'none'; continue; }
+      el.style.display = 'flex'; el.className = 'v96-hpbar ' + b.kind + (b.pct <= 0.3 ? ' low' : '');
+      el.style.transform = 'translate(-50%,-100%) translate(' + b.x.toFixed(0) + 'px,' + b.y.toFixed(0) + 'px)';
+      const fill = el.querySelector('.hb-track i'); if (fill) fill.style.width = Math.round(b.pct * 100) + '%';
+      const nm = el.querySelector('.hb-name'); if (nm) { const t = b.kind === 'mob' ? '' : b.name; if (nm.textContent !== t) nm.textContent = t; nm.style.display = t ? '' : 'none'; }
+      const tick = el.querySelector('.hb-track em'); if (tick) tick.style.display = b.kind === 'boss' ? '' : 'none';
+    }
+    if (!out.length && layer.style.display !== 'none') layer.style.display = 'none'; else if (out.length) layer.style.display = 'block';
+  }
+}
+const _updateArcade = W.updateArcade;
+W.updateArcade = function(dt){
+  const r = _updateArcade ? _updateArcade.apply(this, arguments) : undefined;
+  try { tickT += dt; if (tickT >= 0.05) { tickT = 0; tickBars(); } } catch (e) {}
+  return r;
+};
+const _updateDungeon = W.updateDungeon;
+if (_updateDungeon) W.updateDungeon = function(dt){ const r = _updateDungeon.apply(this, arguments); try { syncT += dt; if (syncT >= 0.1) { syncT = 0; tickBars(); } } catch (e) {} return r; };
+// 오락실/던전 아닐 때 HP 바 정리
+setInterval(() => { try { const md = D.app && D.app.mode; const AR = W.arcade; if (layer && md !== 'arcade' && md !== 'dungeon') { for (const el of pool) el.style.display = 'none'; layer.style.display = 'none'; } if (md === 'arcade' && AR && AR.active === 'survival' && AR.sv && AR.sv.boss && AR.sv.boss.alive && AR.sv.boss.hp / AR.sv.boss.maxHp <= 0.5 && !AR.sv._v96rage) { AR.sv._v96rage = true; rageBanner('보스 분노 폭주! 2페이즈'); } } catch (e) {} }, 400);
+
+/* 4) 생존 무기 레벨업 시각 스케일링 (발사체 크기·글로우 → 등급이 오를수록 확실히 커짐) */
+function weaponScale(S){ try { let mx = 1; for (const w of (S.weapons || [])) mx = Math.max(mx, 1 + (w.lvl - 1) * 0.22 + (w.evolved ? 0.35 : 0)); return mx; } catch (e) { return 1; } }
+const _svSpawn = null;
+
+Object.assign(V96.api, {
+  bossInfo(){ const AR = W.arcade; const out = {}; try { if (AR && AR.sv && AR.sv.boss) out.survival = { hp: Math.round(AR.sv.boss.hp), maxHp: AR.sv.boss.maxHp, rage: !!AR.sv.boss._v96rage || !!AR.sv._v96rage }; if (AR && AR.rush && AR.rush.boss) out.rush = { hp: AR.rush.boss.hp, maxHp: AR.rush.boss.maxHp, rage: !!AR.rush.boss._v96rage }; const ds = W.dungeonState ? W.dungeonState() : null; if (ds && ds.boss) out.dungeon = { hp: ds.boss.hp, maxHp: ds.boss.maxHp, state: ds.boss.state, rage: !!tickBars._dgRage }; } catch (e) {} out.hpBars = pool.filter(e => e.style.display !== 'none').length; out.barsDom = !!layer; return out; }
+});
+setTimeout(() => { try { if (window.FANTASY && window.FANTASY.api) Object.assign(window.FANTASY.api, V96.api); } catch (e) {} }, 0);
+window.addEventListener('DOMContentLoaded', () => { try { if (window.FANTASY && window.FANTASY.api) Object.assign(window.FANTASY.api, V96.api); } catch (e) {} });
+
+})(window.CPL);

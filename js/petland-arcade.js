@@ -42,7 +42,7 @@ const AR = W.arcade = {
 const ELEM_COL = { fire: 0xff8a4c, moon: 0x8fd3ff, gold: 0xffd45e, leaf: 0x8ce690 };
 
 /* ================================================================ 공용 헬퍼 */
-function arcadeFloat(text, color, big){ AR.floats.push({ text: String(text), color: color || '#ffe033', big: !!big, t: 0 }); if (AR.floats.length > 5) AR.floats.shift(); }
+function arcadeFloat(text, color, big){ AR.floats.push({ text: String(text), color: color || '#ffe033', big: !!big, t: 0 }); if (AR.floats.length > 2) AR.floats.shift(); } // v9.6: 최대 3개(쌓임 방지)
 AR.floats = [];
 
 function startGame(gameId, stage, opts){
@@ -80,7 +80,7 @@ function startRush(stage){
   buildRushScene();
   const R = AR.rush; const cfg = D.rushStage(stage);
   // v9.5 (#39868): 스테이지 절정 BOSS! — 모든 스테이지 끝에 거대 보스 등장
-  cfg.boss = true; cfg.bossHp = 12 + stage * 2; if (!(cfg.length > 60)) cfg.length = 70 + stage * 4;
+  cfg.boss = true; cfg.bossHp = Math.round((26 + stage * 5.5) * (stage <= 2 ? 0.72 : 1)); if (!(cfg.length > 60)) cfg.length = 70 + stage * 4; /* v9.6: 러시 보스 HP 강화(첫 2스테이지 완화) */
   R.cfg = cfg; R.stage = stage; R.t = 0; R.over = false; R.won = false; R.result = null;
   R.squadN = cfg.startSquad; R.squadX = 0; R.targetX = 0; R.traveled = 0; R.score = 0; R.kills = 0; R.hp = 3;
   if (!R.gates) R.gates = []; if (!R.enemies) R.enemies = []; R.gates.forEach(g => disposeGate(g)); R.gates = []; R.enemies.forEach(e => e.alive = false); R.enemies = [];
@@ -252,7 +252,7 @@ function buildRushScene(){
   } catch (e) {}
   // 탄환 (InstancedMesh) — v9.4: 발광 에너지 탄 (인스턴스별 알록달록 색)
   R.bulletCap = 80;
-  R.bulletMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.2, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.96, depthWrite: false, blending: THREE.AdditiveBlending }), R.bulletCap); R.bulletMesh.frustumCulled = false; sc.add(R.bulletMesh);
+  R.bulletMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.26, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.98, depthWrite: false, blending: THREE.AdditiveBlending }), R.bulletCap); R.bulletMesh.frustumCulled = false; sc.add(R.bulletMesh);
   // v9.4: 게이트 대성공 별 폭발 ×3
   R.starPool = [];
   for (let i = 0; i < 3; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.star_01 || W.ASSETS.vfx.light_01 || null, color: 0xffe066, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); sp.scale.setScalar(0.01); sp.position.set(0, -60, 0); sc.add(sp); R.starPool.push({ sp, t: 0 }); }
@@ -300,7 +300,7 @@ function updateRushInstances(dt){
   for (let i = 0; i < R.bulletCap; i++) {
     const b = R.bullets[i];
     if (!b || !b.alive) { p4.set(0, -50, 0); q4.identity(); s4.set(1, 1, 1); m4.compose(p4, q4, s4); R.bulletMesh.setMatrixAt(i, m4); continue; }
-    p4.set(b.x, 1.05, b.z); q4.identity(); s4.set(1.1, 0.75, 2.6); m4.compose(p4, q4, s4); R.bulletMesh.setMatrixAt(i, m4);
+    p4.set(b.x, 1.08, b.z); q4.identity(); s4.set(1.05, 0.8, 3.2); m4.compose(p4, q4, s4); R.bulletMesh.setMatrixAt(i, m4);
     col4.setHex(b.col || 0xffe45e); try { R.bulletMesh.setColorAt(i, col4); } catch (er) {}
   }
   R.bulletMesh.instanceMatrix.needsUpdate = true; if (R.bulletMesh.instanceColor) R.bulletMesh.instanceColor.needsUpdate = true;
@@ -323,7 +323,7 @@ function rushSpawnEnemy(role, z, x){
   e.alive = true; e.x = x != null ? x : rnd(-4.4, 4.4); e.z = z; e.hp = Math.max(1, Math.round((1.6 + R.stage * 0.14) * R.cfg.enemyHp / 2)); e.spd = rnd(1.9, 3.0) * (1 + R.stage * 0.022); e.ph = rnd(0, 6); e.hitT = 0; e.ep = ep; e.role = role;
   // v9.5 (#39868): 방패·장갑 엘리트 — HP 2.4배 · 붉은 눈 · 조금 느림, 잡으면 CRITICAL 보너스 점수
   e.elite = (role === 'warrior' || role === 'rogue') && Math.random() < Math.min(0.45, 0.16 + R.stage * 0.012); e.armored = role === 'warrior' && !e.elite && Math.random() < 0.35;
-  if (e.elite) { e.hp = Math.round(e.hp * 2.4) + 2; e.spd *= 0.82; } else if (e.armored) { e.hp = Math.round(e.hp * 1.6) + 1; e.spd *= 0.9; }
+  if (e.elite) { e.hp = Math.round(e.hp * 3.1) + 3; e.spd *= 0.82; } else if (e.armored) { e.hp = Math.round(e.hp * 1.9) + 2; e.spd *= 0.9; } /* v9.6: 엘리트 강화 */
   ep.enemyRef = e; ep.group.position.set(e.x, 0, e.z); ep.group.scale.setScalar(e.elite ? 1.34 : e.armored ? 1.12 : 1);
   if (ep.mats) for (const mm of ep.mats) { if (mm && mm.emissive) { mm.emissive.setHex(e.elite ? 0xcc1a1a : 0x000000); mm.emissiveIntensity = e.elite ? 0.9 : 0; } }
   return e;
@@ -412,7 +412,7 @@ function updateRush(dt, input){
         if (e.hp <= 0) {
           e.alive = false; R.kills++; R.combo = (R.combo || 0) + 1; R.comboT = 2.4; R.bestCombo = Math.max(R.bestCombo || 0, R.combo);
           const crit = e.elite || Math.random() < 0.1; const pts = (e.elite ? 35 : e.armored ? 18 : 10) + Math.min(20, R.combo); R.score += pts;
-          arcadeFloat((crit ? 'CRITICAL! ' : '') + '+' + pts + (R.combo >= 5 && R.combo % 5 === 0 ? '  COMBO ' + R.combo + '!' : (R.combo >= 5 ? ' ×' + Math.min(3, 1 + Math.floor(R.combo / 8)) + '!' : '')), crit ? '#ffb24a' : '#ffe066', crit);
+          arcadeFloat((crit ? 'CRITICAL! ' : '') + '+' + pts + (R.combo >= 5 ? ' ×' + Math.min(3, 1 + Math.floor(R.combo / 8)) : ''), crit ? '#ffb24a' : '#ffe066', crit); // v9.6: COMBO 는 전용 배지로
           if (e.elite && R.fx) { R.fx.ring(e.x, e.z, { color: 0xffb24a, r0: 0.4, r1: 3.2, life: 0.4, opacity: 0.95 }); R.shake = Math.max(R.shake || 0, 0.22); }
           if (crit) { try { Sfx().m3Combo && Sfx().m3Combo(3); } catch (er) {} try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(16); } catch (er) {} }
           if (e.ep) { const pl = e.ep; pl.dying = true; pl.dieT = 0.5; pl.flashT = 0; for (const mm of pl.mats) if (mm.emissive) { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 1; } svPlay(pl, 'die', 1.7, true); }
@@ -1148,7 +1148,7 @@ function updateSurvival(dt, input){
   if (S.bossT <= 0 && !S.boss) {
     S.bossN++; S.bossT = S.mode === 'quick' ? 9999 : 120;
     const a = Math.random() * TAU; const bx = P.x + Math.cos(a) * 11, bz = P.z + Math.sin(a) * 11;
-    const b = svSpawnEnemy(clamp(bx, -13, 13), clamp(bz, -13, 13), { hp: 70 + S.stage * 14 + S.bossN * 30, spd: 1.15, boss: true });
+    const b = svSpawnEnemy(clamp(bx, -13, 13), clamp(bz, -13, 13), { hp: 170 + S.stage * 48 + S.bossN * 120, spd: 1.15, boss: true }); /* v9.6: 보스 HP 강화 */
     if (b) { S.boss = b; if (S.bossGroup) S.bossGroup.visible = false; arcadeFloat(b.bossN ? '보스 ' + b.bossN + ' 등장!' : '중간 보스 등장!', '#ff8a7a', true); try { Sfx().roar && Sfx().roar(); } catch (e) {} }
   }
   // 적 행동 (역할별: 미니언·전사·로그 추격 / 마법사 원거리 사격 / 보스 거대 추격)

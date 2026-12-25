@@ -174,6 +174,7 @@ W.startMatch3 = function(stage){
   // v9.5 (#39927/#39914): 캔디 베이커리 FEVER 미터 — 콤보 캐스케이드로 채우면 8초 ×2 점수!
   M3.fever = 0; M3.feverT = 0; M3.feverCount = 0; M3.lastGain = 0;
   M3.goals = st.targets.map(t => ({ t: t.t, need: t.need, got: 0 }));
+  try { if (W.m3RescueInit) W.m3RescueInit(M3, st); else M3.rescue = null; } catch (e) { M3.rescue = null; }
   M3.runId = runId;
   M3._hintMove = findAnyMove(cloneGrid(M3.grid));
   const board = $('#m3Board'); if (board) { board.classList.remove('win-pulse'); board.setAttribute('data-n', N); board.style.setProperty('--n', N); }
@@ -182,7 +183,7 @@ W.startMatch3 = function(stage){
   try { Sfx().uiOpen && Sfx().uiOpen(); Sfx().annStart && Sfx().annStart(); } catch (e) {}
   return { ok: true, stage: M3.stage, moves: M3.moves, goals: M3.goals.map(g => ({ t: g.t, need: g.need })) };
 };
-W.stopMatch3 = function(){ M3.runId++; M3.active = false; M3.busy = false; M3.sel = null; M3._hintT = 0; };
+W.stopMatch3 = function(){ M3.runId++; M3.active = false; M3.busy = false; M3.sel = null; M3._hintT = 0; try { if (W.m3RescueClear) W.m3RescueClear(); } catch (e) {} };
 
 /* ---------------- 콤보 해소 (매치 → 특수 → 낙하 → 재매치) ---------------- */
 function expandSpecials(clearSet){
@@ -229,6 +230,7 @@ async function resolveCascades(runId, initial){
     if (M3.feverT > 0) { M3.feverT = Math.max(0, M3.feverT - 0.30); }
     const chainMul = (1 + (M3.chain - 1) * 0.5) * (feverOn ? 2 : 1);
     const clearArr = Array.from(clearSet).filter(i => M3.grid[i]);
+    if (M3.rescue && W.m3RescueHit) { try { W.m3RescueHit(M3, clearArr, creates); } catch (e) {} }
     // v9.5: FEVER 게이지 충전 (콤보·특수 생성·동시 제거량 비례)
     if (!feverOn) {
       M3.fever = Math.min(100, (M3.fever || 0) + clearArr.length * 3 + creates.length * 18 + (M3.chain >= 2 ? 8 : 0));
@@ -338,8 +340,10 @@ async function trySwap(a, b){
   await resolveCascades(runId, initial);
   if (M3.runId !== runId) return false;
   renderBoard(); updateHud();
+  // v9.6: 간식 매치-3 구출 스테이지 — 이동마다 용암 상승 + 구출 판정
+  if (M3.rescue && W.m3RescueMove) { try { const lr = W.m3RescueMove(M3); if (lr && lr.lose) { await match3Lose(runId); return true; } } catch (e) {} }
   // 승리 / 패배 판정
-  if (goalsDone()) { await match3Win(runId); return true; }
+  if (goalsDone() && (!M3.rescue || M3.rescue.freed >= M3.rescue.need)) { await match3Win(runId); return true; }
   if (M3.moves <= 0) { await match3Lose(runId); return true; }
   // 남은 수 체크 + 막힌 보드 섞기
   const mv = findAnyMove(cloneGrid(M3.grid)); M3._hintMove = mv;
@@ -367,6 +371,7 @@ async function match3Win(runId){
   M3.busy = true; M3.over = true; M3.won = true;
   // 남은 이동 보너스: 남은 수 × 90점 + 무지개 간식으로 마무리 폭발
   const bonus = M3.moves * 90; M3.score += bonus;
+  if (M3.rescue) { const rb = 500 + M3.rescue.need * 250; M3.score += rb; floatCenter('구출 보너스 +' + rb + '!'); try { if (W.m3RescueWin) W.m3RescueWin(M3); } catch (e) {} }
   if (bonus > 0) floatCenter('남은 이동 보너스 +' + bonus + '!');
   updateHud();
   try { Sfx().m3Combo && Sfx().m3Combo(6); } catch (e) {}
