@@ -43,7 +43,9 @@ window.V6Life = (function(){
     scarf: '<path d="M5 7c4 2 10 2 14 0v4c-4 2-10 2-14 0z" fill="currentColor" fill-opacity=".28"/><path d="M15 11l2 9h-3l-1-8"/>',
     bandana: '<path d="M5 9c4-3 10-3 14 0l-1 4c-4-2-8-2-12 0z" fill="currentColor" fill-opacity=".28"/><path d="M17 12l4 2-3 2"/>',
     coin: '<circle cx="12" cy="12" r="8" fill="currentColor" fill-opacity=".25"/><path d="M12 8v8M9.5 10c0-1 1-1.5 2.5-1.5s2.5.5 2.5 1.5-1 1.5-2.5 1.5-2.5.5-2.5 1.5 1 1.5 2.5 1.5 2.5-.5 2.5-1.5"/>',
-    item: '<rect x="5" y="7" width="14" height="13" rx="2" fill="currentColor" fill-opacity=".18"/><path d="M9 7V5a3 3 0 016 0v2"/>'
+    item: '<rect x="5" y="7" width="14" height="13" rx="2" fill="currentColor" fill-opacity=".18"/><path d="M9 7V5a3 3 0 016 0v2"/>',
+    moonHerb: '<path d="M12 21V8"/><path d="M12 12c-4 0-6-2.5-6-5.5 4 0 6 2 6 5.5zM12 10c4 0 6-2.5 6-5.5-4 0-6 2-6 5.5z" fill="currentColor" fill-opacity=".28"/><path d="M12 17c-2.5 0-4-1.5-4-3.5 2.5 0 4 1.2 4 3.5zM12 16c2.5 0 4-1.5 4-3.5-2.5 0-4 1.2-4 3.5z"/>',
+    moonEel: '<path d="M3 15c3-5 6-5 9-2s6 3 9-2" fill="none" stroke-width="2.6"/><path d="M3 15c2-4 5-5 8-3" stroke-width="1.4"/><circle cx="17.5" cy="11.5" r="1" fill="currentColor"/><path d="M21 11l-1.5 1.5L21 14"/>'
   };
   const ICON_ALIAS = {
     sword_1handed: 'sword', sword_2handed: 'sword2', axe_1handed: 'axe', axe_2handed: 'axe2', staff: 'staff', dagger: 'dagger', legend_sword: 'legend',
@@ -51,7 +53,7 @@ window.V6Life = (function(){
     basic_cape: 'cape', star_cape: 'cape', royal_cape: 'cape', greatOrb: 'orbGreat', orb: 'orb', stone: 'stone', charm: 'charm', potion: 'potion', snack: 'snack', petSnack: 'snack',
     carrot: 'carrot', strawberry: 'strawberry', goldenPumpkin: 'goldenPumpkin', moonflower: 'moonflower',
     cat_ears: 'ear', halo: 'halo', glasses: 'glasses', bandana: 'bandana', wings: 'wing', scarf: 'scarf', none: 'item',
-    minnow: 'fish', carp: 'fish', moonTrout: 'fish', goldenKoi: 'fish', legendFish: 'fish', fish: 'fish', coin: 'coin'
+    minnow: 'fish', carp: 'fish', moonTrout: 'fish', goldenKoi: 'fish', moonEel: 'moonEel', legendFish: 'fish', fish: 'fish', coin: 'coin', moonHerb: 'moonHerb', herb: 'moonHerb'
   };
   function icon(id, size){
     const key = ICON_ALIAS[id] || (P[id] ? id : 'item');
@@ -64,7 +66,8 @@ window.V6Life = (function(){
     { id: 'carrot', name: '당근', seedPrice: 15, grow: 16, sell: 35, color: 0xff8a2a, icon: 'carrot', desc: '빠르게 자라는 기본 작물' },
     { id: 'strawberry', name: '딸기', seedPrice: 30, grow: 22, sell: 70, color: 0xff4a6a, icon: 'strawberry', desc: '달콤한 간식·요리 재료' },
     { id: 'goldenPumpkin', name: '황금호박', seedPrice: 80, grow: 32, sell: 220, color: 0xffc23a, icon: 'goldenPumpkin', desc: '고가 작물 · 황금 파이' },
-    { id: 'moonflower', name: '달빛꽃', seedPrice: 120, grow: 40, sell: 320, color: 0x9fe8ff, icon: 'moonflower', desc: '희귀 · 달빛꽃 차 버프' }
+    { id: 'moonflower', name: '달빛꽃', seedPrice: 120, grow: 40, sell: 320, color: 0x9fe8ff, icon: 'moonflower', desc: '희귀 · 달빛꽃 차 버프' },
+    { id: 'moonHerb', name: '달빛 허브', seedPrice: 90, grow: 30, sell: 260, color: 0x9fe8b0, icon: 'moonHerb', desc: '달빛 품은 허브 · 치명타 요리 재료' }
   ];
   const CROP_BY = {}; CROPS.forEach(c => CROP_BY[c.id] = c);
 
@@ -102,17 +105,23 @@ window.V6Life = (function(){
   const COOKS = [
     { id: 'carrotStew', name: '당근 스튜', cost: { carrot: 2 }, buff: 'dmg', dur: 60, text: '60초 공격력 +15%' },
     { id: 'strawberryJam', name: '딸기 잼', cost: { strawberry: 2 }, buff: 'spd', dur: 60, text: '60초 이동속도 +15%' },
-    { id: 'pumpkinPie', name: '황금호박 파이', cost: { goldenPumpkin: 1 }, buff: 'gold', dur: 90, text: '90초 골드 획득 +30%' },
-    { id: 'moonTea', name: '달빛꽃 차', cost: { moonflower: 1 }, buff: 'crit', dur: 90, text: '90초 치명타 확률 +20%' }
+    { id: 'pumpkinPie', name: '황금호박 파이', cost: { goldenPumpkin: 1 }, buff: 'gold', dur: 90, text: '90초 골드 획득 +30% · 황금 호박 사용' },
+    { id: 'moonTea', name: '달빛꽃 차', cost: { moonflower: 1 }, buff: 'crit', dur: 90, text: '90초 치명타 확률 +20%' },
+    /* v8.0 — 텃밭 황금 호박 · 달빛 허브 · 연못 희귀 어종 재료 요리 (챕터 보상으로 해금) */
+    { id: 'pumpkinFeast', name: '황금호박 만찬', cost: { goldenPumpkin: 1, carrot: 1 }, buff: 'dmg', dur: 90, need: 'ch2', extra: { atkUpT: 90, petBond: 15 }, text: '90초 공격력 +40% · 펫 친밀도 +15 (친밀도 버스트!)' },
+    { id: 'goldenKoiGrill', name: '황금 잉어 구이', cost: { goldenKoi: 1, moonHerb: 1 }, buff: 'dmg', dur: 120, need: 'ch2', extra: { atkUpT: 120, critUpT: 120 }, text: '120초 공격력 +40% · 치명타 +25%' },
+    { id: 'moonHerbGrill', name: '달빛 허브 구이', cost: { moonHerb: 2, moonflower: 1 }, buff: 'crit', dur: 90, need: 'ch3', extra: { critUpT: 90, dmgT: 90 }, text: '90초 치명타 +25% · 공격력 +20%' },
+    { id: 'moonEelStew', name: '달빛 장어 스튜', cost: { moonEel: 1, moonflower: 1 }, buff: 'crit', dur: 120, need: 'ch3', extra: { critUpT: 120, critT: 120, petBond: 15 }, text: '120초 치명타 +45% · 펫 친밀도 +15' }
   ];
 
   /* ---------- 낚시 도감 ---------- */
   const FISH = [
-    { id: 'minnow', name: '피라미', chance: 0.52, price: 25, stars: 1 },
-    { id: 'carp', name: '잉어', chance: 0.28, price: 60, stars: 2 },
-    { id: 'moonTrout', name: '달빛 송어', chance: 0.14, price: 140, stars: 3 },
-    { id: 'goldenKoi', name: '황금 잉어', chance: 0.048, price: 400, stars: 4 },
-    { id: 'legendFish', name: '전설의 용어', chance: 0.012, price: 1200, stars: 5 }
+    { id: 'minnow', name: '피라미', chance: 0.50, price: 25, stars: 1 },
+    { id: 'carp', name: '잉어', chance: 0.27, price: 60, stars: 2 },
+    { id: 'moonTrout', name: '달빛 송어', chance: 0.13, price: 140, stars: 3 },
+    { id: 'goldenKoi', name: '황금 잉어', chance: 0.045, price: 400, stars: 4, ingredient: 'goldenKoi' },
+    { id: 'moonEel', name: '달빛 장어', chance: 0.045, price: 280, stars: 4, ingredient: 'moonEel' },
+    { id: 'legendFish', name: '전설의 용어', chance: 0.01, price: 1200, stars: 5, ingredient: 'goldenKoi' }
   ];
 
   /* ---------- 장비 슬롯 · 세트 ---------- */
@@ -185,7 +194,7 @@ window.V6Life = (function(){
   const ITEM_NAME = {
     potion: '회복 물약', orb: '포획 구슬', greatOrb: '고급 포획 구슬', stone: '강화석', snack: '달콤 간식', petSnack: '펫 별미 간식', charm: '황금 부적',
     jelly: '몬스터 젤리', fang: '송곳니', shard: '고대 조각', scale: '드래곤 비늘', berry: '숲 열매',
-    carrot: '당근', strawberry: '딸기', goldenPumpkin: '황금호박', moonflower: '달빛꽃'
+    carrot: '당근', strawberry: '딸기', goldenPumpkin: '황금호박', moonflower: '달빛꽃', moonHerb: '달빛 허브', goldenKoi: '황금 잉어', moonEel: '달빛 장어'
   };
 
   return { icon, CROPS, CROP_BY, HOUSE_TIERS, DECOR, DECOR_BY, RECIPES, COOKS, FISH, GEAR, SETS, CREATOR, ITEM_NAME };

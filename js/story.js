@@ -19,23 +19,24 @@ window.V6Story = (function(){
       visual: null, fragment: false
     },
     {
-      id: 2, name: '2장 · 속삭임 숲', zone: 'forest', icon: '🌲',
-      intro: '양파 마법사가 속삭임 숲 깊은 곳에 황금 보물상자와 희귀 재료가 있다고 알려 줬어요.',
+      id: 2, name: '2장 · 달빛 연못의 야식 도둑', zone: 'pond', icon: '🌙',
+      intro: '달빛 연못에 밤마다 야식을 훔쳐 먹는 수상한 그림자가 나타났다! 낚싯대를 들고 연못으로 가 보자.',
       steps: [
-        { kind: 'captureForest', goal: 2, text: '숲의 해골 2마리 포획' },
-        { kind: 'minigame', goal: 1, text: '미니게임 1번 도전' }
+        { kind: 'fish', goal: 2, text: '달빛 연못에서 낚시 2번' },
+        { kind: 'kill', goal: 6, text: '연못가 야식 도둑 해골 6마리 퇴치' }
       ],
-      clearText: '🌿 1번째 보물상자 회수! 광장에 꽃밭과 가로등이 밝혀지고 큐브 펫 일꾼들이 웃기 시작했다.',
+      clearText: '야식 도둑의 정체는 배고픈 달빛 장어 떼였다! 연못이 반짝이며 황금 잉어가 뛰어오른다.',
       visual: 'flowers', fragment: true
     },
     {
-      id: 3, name: '3장 · 달빛 연못', zone: 'pond', icon: '🌙',
-      intro: '밤의 암상인이 달빛 연못에 대한 정보를 흘렸어요. 밤의 등불 디펜스를 버텨내고 펫과 재료를 모으세요!',
+      id: 3, name: '3장 · 고대 던전 대연회 결전', zone: 'ruins', icon: '🕳️',
+      intro: '고대 던전 깊은 곳에서 대연회 냄새가 솟아난다. 보물 쿡 주방에서 요리를 완성하고, 던전의 주인을 물리쳐라!',
       steps: [
-        { kind: 'defense', goal: 1, text: '밤 등불 디펜스 클리어' },
-        { kind: 'fish', goal: 1, text: '달빛 연못에서 낚시 1번' }
+        { kind: 'craft', goal: 1, text: '보물 쿡 주방에서 요리 1번' },
+        { kind: 'kill', goal: 8, text: '던전 입구 해골 8마리 처치' },
+        { kind: 'dungeonBoss', goal: 1, text: '고대 던전 보스 격파' }
       ],
-      clearText: '🌙 2번째 보물상자 회수! 광장에 분수대와 축제 현수막이 세워지고 밤 시장이 열렸다.',
+      clearText: '대연회 결전 승리! 던전의 주인이 식탁 앞에 무릎을 꿇었다. 전설의 셰프 칭호와 빛나는 무기 오라를 얻었다!',
       visual: 'fountain', fragment: true
     },
     {
@@ -112,5 +113,22 @@ window.V6Story = (function(){
     { id: 'mythic', name: '신화 알', chance: 0.002, color: '#ff6a8a', stars: 5, minLvl: 4 }
   ];
   const WEAPON_NAMES = ['수련생의', '은빛', '은빛 각성', '푸른 달', '황금', '황금 폭풍', '성수', '화염', '뇌전', '전설'];
-  return { TITLE, PROLOGUE, CHAPTERS, DRAGON_REVEAL, NPC, EVENTS, EGGS, WEAPON_NAMES };
+  /* ---------- v8.0: 2장·3장 짧고 웃긴 3D 초상화 대사 비트 + 챕터 보상 ---------- */
+  const CHAPTER_BEATS = {
+    2: [
+      { name: '밤의 암상인', icon: '🕯️', text: '"히히… 달빛 연못에 야식 도둑이 나타났지. 내 과자가 자꾸 사라진다니까?"' },
+      { name: '주민 미나', icon: '🌼', text: '"연못가에 물고기가 가득해요! 낚싯대만 있으면 오늘 저녁 야식은 우리 거예요!"' },
+      { name: '밤의 암상인', icon: '🕯️', text: '"장어가 좋다면… 달빛 장어를 노려 봐. 황금 잉어가 걸리면 대박이지!"' }
+    ],
+    3: [
+      { name: '대장장이 그렌', icon: '⚒️', text: '"고대 던전 안에서 무슨 냄새가 나는 줄 아나?… 대연회다! 오늘 내가 이긴다!"' },
+      { name: '상인 노리스', icon: '🧺', text: '"요리부터 완성하고 노려야 한다~ 던전 보스는 배가 고프면 더 사납다고!"' },
+      { name: '대장장이 그렌', icon: '⚒️', text: '"한 방에 끝내고 싶으면 무기 빛 오라를 받아 가라. 던전의 주인은 정면 승부다!"' }
+    ]
+  };
+  const CHAPTER_REWARDS = {
+    2: { title: '달빛 야식 도둑', ingredients: { goldenKoi: 1, moonHerb: 2, moonEel: 1 }, toast: '새 요리 레시피 해금! (황금호박 만찬 · 황금 잉어 구이)' },
+    3: { title: '고대 대연회 셰프', ingredients: { moonEel: 2, goldenKoi: 1 }, glow: true, toast: '무기 빛 오라 해금! 새 요리 레시피 해금! (달빛 허브 구이 · 달빛 장어 스튜)' }
+  };
+  return { TITLE, PROLOGUE, CHAPTERS, DRAGON_REVEAL, NPC, EVENTS, EGGS, WEAPON_NAMES, CHAPTER_BEATS, CHAPTER_REWARDS };
 })();

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#2B3242">
-<title>보물 쿡! (Treasure Cook) v7.9 — 전설의 요리 대모험</title>
-<link rel="stylesheet" href="style.css?v=15">
+<title>보물 쿡! (Treasure Cook) v8.0 — 전설의 요리 대모험</title>
+<link rel="stylesheet" href="style.css?v=16">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Jua&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
@@ -201,6 +201,7 @@
     <button type="button" id="mapBtn" class="minimap-btn" aria-label="전체 지도 열기">
       <canvas id="minimap" width="200" height="200" aria-hidden="true"></canvas>
       <span class="map-tag">전체 지도</span>
+      <i class="badge-dot" id="mapDot" hidden></i>
     </button>
     <div class="tl-icons">
       <button type="button" id="storyBtn" class="btn-circle glass" aria-label="스토리·임무" aria-expanded="false">
@@ -215,11 +216,6 @@
       <button type="button" id="dailyCircle" class="btn-circle glass rail-circle" aria-label="오늘의 주문 펼치기" aria-expanded="false" aria-controls="dailyOrderBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4.5"/></svg><i class="rail-badge" id="dailyBadge">!</i></button>
       <button type="button" id="comboCircle" class="btn-circle glass rail-circle" aria-label="다음 콤보 기술 펼치기" aria-expanded="false" aria-controls="comboNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5L5 13.5h6l-1 8 8.5-11.5h-6z"/></svg><i class="rail-badge" id="comboBadgeDot">!</i></button>
       <button type="button" id="feastCircle" class="btn-circle glass rail-circle" aria-label="오늘의 대연회 펼치기" aria-expanded="false" aria-controls="feastCard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17h16M5 17a7 7 0 0 1 14 0M12 6V4M9 8c0-1.5 1-2 3-2s3 .5 3 2"/></svg><i class="rail-badge" id="feastBadge">0%</i></button>
-      <span class="tl-emotes" role="group" aria-label="빠른 감정 표현">
-        <button type="button" data-v79emote="👏" aria-label="박수">👏</button>
-        <button type="button" data-v79emote="🔥" aria-label="불꽃">🔥</button>
-        <button type="button" data-v79emote="😎" aria-label="멋짐">😎</button>
-      </span>
       <button type="button" id="questChip" class="quest-chip glass" aria-label="현재 임무 · 길안내">
         <b id="questTitle">1장</b><span id="questText">도둑 체포</span>
       </button>
@@ -228,6 +224,7 @@
       <button type="button" id="goalPill" class="goal-pill glass" aria-label="지금 할 일 · 길안내">
         <span class="gp-tag">지금 할 일</span>
         <b id="goalText">🍳 보물 쿡 주방으로!</b>
+        <b id="goalDist" class="gp-dist">0m</b>
         <i class="gp-arrow" aria-hidden="true">➜</i>
       </button>
       <button type="button" id="dailyOrderBtn" class="daily-order glass" aria-label="오늘의 주문">
@@ -265,6 +262,7 @@
     </button>
     <button type="button" id="btnBag" class="btn-circle glass" aria-label="가방 · 장비">
       <i class="gi" data-gi="bag" data-gis="20"></i>
+      <i class="badge-dot" id="bagDot" hidden></i>
     </button>
     <button type="button" id="btnMenu" class="btn-circle glass" aria-label="설정 · 메뉴">
       <i class="gi" data-gi="settings" data-gis="20"></i>
@@ -282,6 +280,11 @@
         </button>
       </div>
       <div id="chatLog" class="chat-log"></div>
+      <div class="chat-emotes" role="group" aria-label="빠른 감정 표현">
+        <button type="button" data-v79emote="👏" aria-label="박수">👏<small>박수</small></button>
+        <button type="button" data-v79emote="🔥" aria-label="불꽃">🔥<small>불꽃</small></button>
+        <button type="button" data-v79emote="😎" aria-label="멋짐">😎<small>멋짐</small></button>
+      </div>
       <div class="chat-input-row">
         <input id="chatInput" class="minput" maxlength="40" placeholder="한 줄 채팅…" autocomplete="off" enterkeyhint="send">
         <button type="button" id="chatSend" class="chat-send">전송</button>
@@ -675,6 +678,11 @@
   <div id="rhythmPad" aria-hidden="true"><i class="rp-gold"></i><i class="rp-ring" id="rpRing"></i><span class="rp-core"></span><b class="rp-label">캉!</b></div>
   <div id="eventHud" class="event-hud" aria-hidden="true"><span id="eventTitle">나무통 부수기</span><b id="eventTimer">30.0</b><span id="eventScore">0</span></div>
   <div id="fishAlert" class="fish-alert" role="button" aria-label="낚아채기">!</div>
+  <div id="fishRhythm" class="fish-rhythm" aria-hidden="true">
+    <div class="fr-head"><b id="frName">물고기</b><span id="frHint">타이밍에 맞춰 탭!</span></div>
+    <div class="fr-track"><i class="fr-zone"></i><em id="frMarker"></em></div>
+    <button type="button" id="frTap" class="fr-tap">낚아채기!</button>
+  </div>
   <div id="rainbowVeil" aria-hidden="true"></div>
 
   <!-- v7.9 펫 상태 · 이름 짓기 · 요리 먹이기 팝업 -->
@@ -753,17 +761,17 @@
 <script src="lib/peerjs.min.js"></script>
 <!-- Quaternius CC0 중세 마을 / 자연 / 소품 (75개 GLB) — base64 JS 팩 3개 -->
 <script src="assets/kk-pack.js"></script>
-<script src="js/gicons.js?v=15"></script>
-<script src="js/tticons.js?v=15"></script>
-<script src="js/cobaltskills.js?v=15"></script>
-<script src="js/seasons.js?v=15"></script>
-<script src="js/story.js?v=15"></script>
-<script src="js/life.js?v=15"></script>
-<script src="js/admin.js?v=15"></script>
-<script src="js/net.js?v=15"></script>
-<script src="js/audio.js?v=15"></script>
-<script src="js/speech.js?v=15"></script>
-<script src="js/icons.js?v=15"></script>
-<script src="js/game.js?v=15"></script>
+<script src="js/gicons.js?v=16"></script>
+<script src="js/tticons.js?v=16"></script>
+<script src="js/cobaltskills.js?v=16"></script>
+<script src="js/seasons.js?v=16"></script>
+<script src="js/story.js?v=16"></script>
+<script src="js/life.js?v=16"></script>
+<script src="js/admin.js?v=16"></script>
+<script src="js/net.js?v=16"></script>
+<script src="js/audio.js?v=16"></script>
+<script src="js/speech.js?v=16"></script>
+<script src="js/icons.js?v=16"></script>
+<script src="js/game.js?v=16"></script>
 </body>
 </html>
