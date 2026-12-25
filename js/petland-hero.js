@@ -42,7 +42,7 @@ function buildWeaponProp(cls, gearLv){
     const blade = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.05, 0.035), edge); blade.position.y = 0.6; g.add(blade);
     const guard = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.07, 0.08), mm(0xd8b04a)); guard.position.y = 0.1; g.add(guard);
     const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.26, 6), mm(0x6a4a2a)); hilt.position.y = -0.05; g.add(hilt);
-    const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.06, 12), mm(0x7f8fb0, 0x3355aa)); shield.rotation.x = Math.PI / 2; shield.position.set(-0.34, 0.45, 0.06); g.add(shield);
+    // v9.4: 검 손(handslotr)에 붙어 있던 회색 방패 디스크 제거 — 방패는 왼손(boneL)의 shieldProp 하나만!
   } else if (cls === 'barbarian') {
     const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 1.25, 6), mm(0x7a5a3a)); handle.position.y = 0.55; g.add(handle);
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.36, 0.09), edge); head.position.set(0.2, 1.08, 0); g.add(head);
@@ -104,6 +104,8 @@ W.makeClassHero = function(cls, opt){
   const _findBone = (names) => { for (const n of names) { const o = model.getObjectByName(n); if (o) return o; } return null; };
   const boneR = _findBone(['handslotr', 'handslot.r', 'handr', 'hand.r']);
   const boneL = _findBone(['handslotl', 'handslot.l', 'handl', 'hand.l']);
+  // v9.4: KayKit 리그에 handslotr/handslotl 의 자식으로 붙어 있는 내장 무기·방패·보조손 메시를 전부 비표시 (이름 누락분 포함)
+  [boneR, boneL].forEach(b => { if (!b) return; b.children.forEach(ch => { if (ch.name !== 'held_prop') { ch.visible = false; if (ch.isMesh || ch.isSkinnedMesh) { try { ch.frustumCulled = false; } catch (e) {} } } }); });
   const attachToBone = (bone, obj, opt2) => {
     opt2 = opt2 || {};
     if (!bone) { group.add(obj); obj.position.set(0.32, 0.68, 0.16); return false; }

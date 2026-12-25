@@ -212,30 +212,42 @@ function pdPetKey(r, c){ const keys = ['cat', 'bunny', 'panda', 'fox', 'dog', 'p
 AUI.renderPetdoku = function(){
   const p = W.arcade.pd; const board = $('#pdBoard'); if (!p || !board) return;
   const n = p.n; board.style.setProperty('--n', n);
+  const prev = AUI._pdPrev || [];
   board.innerHTML = '';
   const frag = document.createDocumentFragment();
   const regAt = (r, c) => (r < 0 || c < 0 || r >= n || c >= n) ? -1 : p.regions[r * n + c];
   const rem = Math.max(0, AUI.pdHintMax - (p.hints || 0));
+  // v9.4: 영역별 완료 체크 (각 색 영역에 펫이 정확히 1마리 배치되면 완료)
+  const regCount = {}; const regPet = {};
+  for (let i = 0; i < n * n; i++) if (p.grid[i] === 2) { const rg = p.regions[i]; regCount[rg] = (regCount[rg] || 0) + 1; regPet[rg] = i; }
+  let doneRegions = 0, placedPets = 0;
+  Object.keys(regCount).forEach(rg => { placedPets += regCount[rg]; if (regCount[rg] === 1) doneRegions++; });
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
     const idx = r * n + c; const reg = p.regions[idx]; const v = p.grid[idx]; const pal = PD_PAL[reg % PD_PAL.length];
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'pd-cell' + (v === 1 ? ' x' : '') + (v === 2 ? ' pet' : '');
-    let sh = 'inset 0 0 0 3px ' + pal.bd;
+    const isJust = prev[idx] !== v && (v === 1 || v === 2);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pd-cell' + (v === 1 ? ' x' : '') + (v === 2 ? ' pet' : '') + (isJust ? ' just' : '') + (v === 2 && regCount[reg] === 1 ? ' rdone' : '') + (v === 1 ? ' muted' : '');
+    let sh = '0 4px 0 rgba(58,42,26,.26), inset 0 2px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(58,42,26,.12), inset 0 0 0 3px ' + pal.bd;
     if (regAt(r - 1, c) !== reg) sh += ', inset 0 6px 0 0 ' + pal.bd;
     if (regAt(r + 1, c) !== reg) sh += ', inset 0 -6px 0 0 ' + pal.bd;
     if (regAt(r, c - 1) !== reg) sh += ', inset 6px 0 0 0 ' + pal.bd;
     if (regAt(r, c + 1) !== reg) sh += ', inset -6px 0 0 0 ' + pal.bd;
     b.style.background = pal.bg; b.style.boxShadow = sh;
     b.setAttribute('data-r', r); b.setAttribute('data-c', c); b.setAttribute('aria-label', r + 1 + '행 ' + (c + 1) + '열');
-    b.innerHTML = v === 2 ? '<img src="' + W.portrait(pdPetKey(r, c)) + '" alt="큐브 펫">' : v === 1 ? '<i class="pd-x">×</i>' : '<span class="pd-dot"></span>';
+    b.innerHTML = v === 2 ? '<span class="pd-petwrap"><img src="' + W.portrait(pdPetKey(r, c)) + '" alt="큐브 펫">' + (regCount[reg] === 1 ? '<i class="pd-rcheck">✓</i>' : '') + '</span>' : v === 1 ? '<i class="pd-x">×</i>' : '<span class="pd-dot"></span>';
     if (p.cell && p.cell.r === r && p.cell.c === c && p.lastReason === 'conflict' && p.shakes) b.classList.add('shake');
     frag.appendChild(b);
   }
   board.appendChild(frag);
+  AUI._pdPrev = p.grid.slice();
   const set = (id, v) => { const e = $(id); if (e) e.textContent = v; };
   set('#pdStage', 'STAGE ' + p.stage + ' · ' + n + '×' + n); set('#pdMistakes', '실수 ' + p.mistakes + ' / 6'); set('#pdTime', fmtTime(p.time));
   const hb = $('#pdHintBtn'); if (hb) { hb.textContent = '힌트 (' + rem + ')'; hb.disabled = rem <= 0; }
   const hp = $('#pdHints'); if (hp) hp.textContent = '';
-  const rule = $('#pdRule'); if (rule) rule.innerHTML = UI.icon('target') + '행·열·색 영역마다 1마리 · 대각선 인접 금지! <span>아래 모드 선택 후 칸을 탭하세요</span>';
+  const rule = $('#pdRule');
+  if (rule) {
+    const regTotal = new Set(p.regions).size;
+    rule.innerHTML = UI.icon('target') + '행·열·색 영역마다 1마리 · 대각선 금지! <span class="pd-prog">펫 ' + placedPets + '/' + regTotal + ' · 완료 영역 ' + doneRegions + '/' + regTotal + '</span>';
+  }
   document.querySelectorAll('[data-pd-mode]').forEach(el => el.classList.toggle('on', el.getAttribute('data-pd-mode') === AUI.pdMode));
   const ax = $('#pdAutoX'); if (ax) { ax.classList.toggle('on', !!AUI.pdAutoX); ax.setAttribute('aria-pressed', AUI.pdAutoX ? 'true' : 'false'); }
 };

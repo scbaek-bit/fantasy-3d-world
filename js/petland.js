@@ -529,6 +529,7 @@ function boot(){
     bindUI(); initJoy(); initCanvasTouch();
     if (UI.initV92) UI.initV92();
     if (UI.initV93) UI.initV93();
+    if (UI.initV94) UI.initV94();
     try { if (W.multiplayer && W.multiplayer.init) W.multiplayer.init(); } catch (e) {}
     setLoad(0.02);
     W.loadAll((p) => setLoad(0.02 + p * 0.82)).then(() => {

@@ -1,0 +1,83 @@
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.4 — 미니게임 상용급 비주얼·주스 오버홀 · 전투 폴리시 · 카페 꾸미기 트레이 */
+
+/* ================================================================ 1) 상단 우측 펫 링: Lv.1 알약이 HP바에 가리지 않게 여유 확보 */
+.v9-petring .pr-hpbar{ top:3px !important; bottom:auto !important; left:50% !important; right:auto !important; width:26px !important; height:5px !important; transform:translateX(-50%); border-width:1.5px; }
+.v9-petring .pr-lv{ bottom:-9px !important; z-index:4; box-shadow:0 2px 0 rgba(22,25,37,.45); }
+.v9-petring img{ inset:5px !important; }
+
+/* ================================================================ 2) 필드·숲 전투 플로팅 데미지 숫자 — 밝고 굵은 코믹 잉크 외곽선 */
+.float3d{ font-family:'Luckiest Guy','Jua',sans-serif !important; font-weight:900 !important; font-size:24px !important; letter-spacing:.6px; color:#fffdf2;
+  -webkit-text-stroke:5px #241407 !important; paint-order:stroke fill; text-shadow:0 4px 0 #241407, 0 0 10px rgba(0,0,0,.35) !important; }
+.float3d.big{ font-size:30px !important; -webkit-text-stroke:5.5px #241407 !important; text-shadow:0 5px 0 #241407, 0 0 12px rgba(0,0,0,.4) !important; }
+
+/* ================================================================ 3) 펫 간식 매치-3 — Royal Match급 글로시 캔디 + 장식 나무/크림 보드 + 주스 VFX */
+.m3-board{ background:linear-gradient(180deg,#fbf0d8 0%, #f3e1bd 100%) !important; border:9px solid #a86a32 !important; border-radius:22px !important;
+  box-shadow:0 9px 0 #3a2412, 0 0 0 4px #d9a45c, inset 0 0 0 4px #6b4420, inset 0 0 0 9px #fbf0d8, inset 0 8px 14px rgba(90,50,20,.22) !important; padding:13px !important; gap:4px !important; }
+.m3-cell{ border-radius:12px !important; background:rgba(255,248,228,.72) !important; box-shadow:inset 0 -3px 0 rgba(150,100,50,.22), inset 0 2px 0 rgba(255,255,255,.7) !important; }
+.m3-cell:nth-child(16n + 1), .m3-cell:nth-child(16n + 3), .m3-cell:nth-child(16n + 5), .m3-cell:nth-child(16n + 7), .m3-cell:nth-child(16n + 10), .m3-cell:nth-child(16n + 12), .m3-cell:nth-child(16n + 14), .m3-cell:nth-child(16n + 16){ background:rgba(255,233,193,.82) !important; }
+.m3-cell.empty{ background:rgba(255,248,228,.25) !important; box-shadow:inset 0 0 0 1px rgba(150,100,50,.12) !important; }
+.m3-cell.sel{ background:#fff3a8 !important; box-shadow:0 0 0 3px #ff9a2e inset, 0 0 0 3px #ff9a2e, 0 4px 0 rgba(58,36,18,.3) !important; }
+.m3-tile{ filter:drop-shadow(0 2.5px 0 rgba(42,30,18,.28)); transition:transform .1s; }
+.m3-tile svg{ filter:none !important; }
+.m3-tile.sp-row, .m3-tile.sp-col{ filter:drop-shadow(0 0 5px rgba(64,180,255,.95)) drop-shadow(0 2px 0 rgba(42,30,18,.3)); }
+.m3-tile.sp-bomb{ filter:drop-shadow(0 0 5px rgba(255,150,40,.95)) drop-shadow(0 2px 0 rgba(42,30,18,.3)); }
+.m3-tile.sp-rainbow > svg{ filter:drop-shadow(0 0 6px rgba(255,255,255,.95)) drop-shadow(0 2.5px 0 rgba(42,30,18,.3)) !important; }
+.m3-fx{ position:absolute; inset:0; pointer-events:none; overflow:visible; z-index:6; }
+.m3-p{ position:absolute; border-radius:50%; transform:translate(-50%,-50%); box-shadow:0 0 0 1.5px rgba(58,31,12,.55), 0 0 6px rgba(255,255,255,.5); animation:m3Pfly .5s cubic-bezier(.2,.7,.3,1) forwards; }
+@keyframes m3Pfly{ 0%{ transform:translate(-50%,-50%) scale(.4); opacity:1; } 70%{ opacity:1; } 100%{ transform:translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.9); opacity:0; } }
+.m3-beam{ position:absolute; background:linear-gradient(90deg, rgba(255,255,255,0) 0%, #fff 18%, var(--bc,#5fd0ff) 50%, #fff 82%, rgba(255,255,255,0) 100%); border-radius:999px; box-shadow:0 0 18px 4px var(--bc,#5fd0ff); transform-origin:center; animation:m3Beam .42s ease-out forwards; }
+.m3-beam.v{ background:linear-gradient(180deg, rgba(255,255,255,0) 0%, #fff 18%, var(--bc,#5fd0ff) 50%, #fff 82%, rgba(255,255,255,0) 100%); }
+@keyframes m3Beam{ 0%{ transform:scale(.2); opacity:0; } 18%{ transform:scale(1.04); opacity:1; } 100%{ transform:scale(1); opacity:0; } }
+.m3-shock{ position:absolute; border-radius:50%; border:5px solid #ffb24a; transform:translate(-50%,-50%) scale(.25); animation:m3Shock .46s ease-out forwards; }
+@keyframes m3Shock{ 0%{ transform:translate(-50%,-50%) scale(.25); opacity:1; } 100%{ transform:translate(-50%,-50%) scale(2.6); opacity:0; } }
+.m3-zap{ position:absolute; left:0; top:0; pointer-events:none; filter:drop-shadow(0 0 6px currentColor); animation:m3Zap .42s steps(2,end) forwards; }
+@keyframes m3Zap{ 0%{ opacity:1; } 60%{ opacity:.9; } 100%{ opacity:0; } }
+.m3-banner{ position:absolute; left:50%; top:38%; transform:translate(-50%,-50%); font-family:'Luckiest Guy','Jua',sans-serif; font-size:34px; letter-spacing:1.5px; color:#ffe033; -webkit-text-stroke:2.5px #2a1e12; text-shadow:0 4px 0 #2a1e12; white-space:nowrap; animation:m3Banner .74s cubic-bezier(.2,1.5,.4,1) forwards; }
+.m3-banner.good{ color:#fff7e0; } .m3-banner.fever{ color:#ff9a2e; font-size:40px; } .m3-banner.rainbow{ color:#ff8ad0; }
+@keyframes m3Banner{ 0%{ transform:translate(-50%,-50%) scale(.3) rotate(-8deg); opacity:0; } 22%{ transform:translate(-50%,-50%) scale(1.18) rotate(2deg); opacity:1; } 42%{ transform:translate(-50%,-50%) scale(1) rotate(0); } 100%{ transform:translate(-50%,-130%) scale(1); opacity:0; } }
+
+/* ================================================================ 4) 펫도쿠 — Meowdoku식 촉감 파스텔 쿠션 · 배치 바운스 · 영역 완료 체크 */
+.pd-board{ background:linear-gradient(180deg,#fff7e6 0%, #f7e8cc 100%) !important; border:8px solid #b9824a !important; border-radius:24px !important; box-shadow:0 8px 0 #3a2a1a, 0 0 0 4px #e0b072, inset 0 0 0 4px #7a5228 !important; gap:6px !important; padding:12px !important; }
+.pd-cell{ border-radius:16px !important; transition:transform .1s ease; }
+.pd-cell:active{ transform:scale(.93); }
+.pd-cell .pd-petwrap{ position:relative; display:grid; place-items:center; width:100%; height:100%; }
+.pd-cell img{ width:84%; height:84%; object-fit:contain; filter:drop-shadow(0 3px 0 rgba(58,42,26,.4)); }
+.pd-cell.pet{ animation:pdPetPop .36s cubic-bezier(.2,1.65,.4,1); }
+.pd-cell.pet.just{ animation:pdPetPop .46s cubic-bezier(.2,1.8,.35,1); }
+@keyframes pdPetPop{ 0%{ transform:scale(.55) translateY(-10px); } 55%{ transform:scale(1.09) translateY(0); } 100%{ transform:scale(1); } }
+.pd-cell.x.just{ animation:pdXPop .26s ease; }
+@keyframes pdXPop{ 0%{ transform:scale(.6); } 60%{ transform:scale(1.12); } 100%{ transform:scale(1); } }
+.pd-cell .pd-rcheck{ position:absolute; right:-2px; top:-3px; width:44%; height:44%; max-width:18px; max-height:18px; border-radius:50%; background:#2f9e78; color:#fff; font-style:normal; font-size:clamp(9px,2.6vw,13px); font-weight:800; display:grid; place-items:center; border:1.5px solid #fff7e6; box-shadow:0 1.5px 0 rgba(58,42,26,.4); animation:pdChkPop .4s cubic-bezier(.2,1.7,.4,1); }
+@keyframes pdChkPop{ 0%{ transform:scale(0) rotate(-30deg); } 100%{ transform:scale(1) rotate(0); } }
+.pd-cell.x.muted{ opacity:.92; }
+.pd-prog{ display:inline-block; margin-left:4px; padding:1px 8px; border-radius:999px; background:#ffe033; color:#181c28 !important; font-weight:800; opacity:1 !important; font-size:10.5px !important; }
+
+/* ================================================================ 5) 카페 꾸미기 — 가구 트레이 (보유 가구 3D 썸네일 · 회전 · 보관 · 상점) */
+.cafe-tray{ display:none; position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 10px); transform:translateX(-50%); width:min(96vw, 560px); z-index:96; border-radius:20px; padding:10px; flex-direction:column; gap:8px; pointer-events:auto; background:rgba(20,16,12,.86) !important; border:2px solid rgba(255,240,210,.4) !important; box-shadow:0 8px 0 rgba(20,12,6,.55) !important; }
+.cafe-editing .cafe-tray{ display:flex; }
+.cafe-editing .cafe-bottom, .cafe-editing .cafe-tools, .cafe-editing .cafe-pet-card, .cafe-editing .cafe-editbar{ display:none !important; }
+.ct-head{ display:flex; align-items:center; gap:8px; }
+.ct-head b{ font-family:'Jua',sans-serif; font-size:15px; color:#ffe033; white-space:nowrap; }
+.ct-head span{ flex:1; min-width:0; font-size:11px; color:#fff7e6; opacity:.85; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ct-shop{ border:2px solid #2a1e12; background:#ffd45e; color:#2a1e12; font-family:'Jua',sans-serif; font-size:12px; padding:5px 10px; border-radius:999px; box-shadow:0 3px 0 #2a1e12; white-space:nowrap; }
+.ct-list{ display:flex; gap:8px; overflow-x:auto; padding:2px 2px 6px; scrollbar-width:none; }
+.ct-list::-webkit-scrollbar{ display:none; }
+.ct-card{ position:relative; flex:none; width:82px; display:flex; flex-direction:column; align-items:center; gap:2px; background:#fff7e6; border:2px solid #2a1e12; border-radius:14px; padding:5px 4px 6px; box-shadow:0 4px 0 #2a1e12; color:#2a1e12; }
+.ct-card:active{ transform:translateY(3px); box-shadow:0 1px 0 #2a1e12; }
+.ct-card img{ width:52px; height:52px; object-fit:contain; filter:drop-shadow(0 2px 0 rgba(58,42,26,.3)); }
+.ct-card .ct-ph{ width:52px; height:52px; display:grid; place-items:center; color:#8a6a44; }
+.ct-card b{ font-family:'Jua',sans-serif; font-size:11px; line-height:1.15; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:74px; }
+.ct-card small{ font-size:10px; color:#7a5a34; font-weight:700; }
+.ct-card.full{ opacity:.55; }
+.ct-card .ct-badge{ position:absolute; right:-4px; top:-6px; background:#2f9e78; color:#fff; font-size:9px; font-weight:800; padding:0 5px; border-radius:999px; border:1.5px solid #fff7e6; }
+.ct-empty{ display:flex; align-items:center; gap:8px; padding:10px 4px; color:#fff7e6; font-size:12px; }
+.ct-empty button{ border:2px solid #2a1e12; background:#ffd45e; color:#2a1e12; font-family:'Jua',sans-serif; font-size:12px; padding:6px 12px; border-radius:999px; box-shadow:0 3px 0 #2a1e12; white-space:nowrap; }
+.ct-actions{ display:flex; gap:6px; justify-content:center; }
+.ct-actions button{ flex:1; border:2px solid #2a1e12; background:#fff7e6; color:#2a1e12; font-family:'Jua',sans-serif; font-size:12.5px; padding:8px 4px; border-radius:12px; box-shadow:0 3px 0 #2a1e12; white-space:nowrap; }
+.ct-actions button.on{ background:#ffe033; }
+.ct-actions button:disabled{ opacity:.4; }
+.ct-actions button:active{ transform:translateY(2px); box-shadow:0 1px 0 #2a1e12; }
+@media (orientation:landscape) and (max-height:500px){
+  .cafe-tray{ width:min(92vw, 620px); bottom:6px; padding:6px 8px; gap:5px; }
+  .ct-card{ width:70px; } .ct-card img, .ct-card .ct-ph{ width:40px; height:40px; }
+}

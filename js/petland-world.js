@@ -530,7 +530,8 @@ W.buildTitleScene = function(){
   put('building_tavern_green', -4.7, -5.4, { h: 3.9, ry: 0.55, center: true });
   put('tree_single_a', 4.9, -4.6, { h: 3.4, ry: 0.4, center: true });
   put('tree_single_a', -6.2, -1.8, { h: 2.6, ry: 1.6, center: true });
-  put('hills_a_trees', 1.5, -10.5, { h: 4.6, ry: 0.2, center: true, shadow: false });
+  // v9.4: 광장 바로 북쪽을 가리던 수목 제거 → 해골 성채 관문이 광장에서 정면으로 보이도록 옆쪽으로 비켜 심음
+  put('hills_a_trees', -17.5, -11.5, { h: 4.6, ry: 0.2, center: true, shadow: false });
   put('column', -2.9, -0.9, { h: 2.5, center: true });
   put('column', 2.9, -0.9, { h: 2.5, center: true });
   put('banner_red', -4.0, -2.4, { h: 2.2, center: true });
@@ -912,6 +913,8 @@ W.buildFieldScene = function(){
     else if (treeSpots.length < 74) { const a = rng() * TAU, r = 8 + rng() * 18; x = Fd.MEADOW.x + Math.cos(a) * r; z = Fd.MEADOW.z + Math.sin(a) * r * 0.8; }
     else { x = (r0 * 2 - 1) * 59; z = (rng() * 2 - 1) * 59; }
     if (Math.abs(x) > 59 || Math.abs(z) > 59 || blocked(x, z, 0.4)) continue;
+    // v9.4: 광장→해골 성채 관문 시야 회랑(x ±11, z -14..-90)의 중경 수목 제외
+    if (Math.abs(x) < 11.5 && z < -13 && z > -92) continue;
     if (treeSpots.some(q => Math.hypot(q[0] - x, q[1] - z) < 2.5)) continue;
     treeSpots.push([x, z]);
   }
@@ -1408,6 +1411,19 @@ W.drawMinimap = function(ctx, size){
   });
   // 안내 목표 링
   if (Fd.guide) { ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(m(Fd.guide.x), m(Fd.guide.z), 4 + 2 * pulse, 0, TAU); ctx.stroke(); }
+  // v9.4: 해골 캠프 · 미니보스 미니맵 붉은 점 마커
+  try {
+    const wv = W.wildV93;
+    if (wv && wv.camps) wv.camps.forEach(c => {
+      const mobs = c.mobs || []; const alive = mobs.some(q => q.active && !q.dying); if (!alive) return;
+      const isBoss = mobs.some(q => q.role === 'boss' && q.active && !q.dying);
+      const cx = m(c.x), cz = m(c.z);
+      if (isBoss) { ctx.strokeStyle = 'rgba(255,70,60,' + (0.5 + 0.4 * pulse).toFixed(2) + ')'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(cx, cz, 5.6 + pulse * 1.6, 0, TAU); ctx.stroke(); }
+      ctx.fillStyle = isBoss ? '#ff3b30' : 'rgba(255,86,72,' + (0.78 + 0.22 * pulse).toFixed(2) + ')';
+      ctx.beginPath(); ctx.arc(cx, cz, isBoss ? 4.2 : 2.7, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(70,12,10,.9)'; ctx.lineWidth = 1; ctx.stroke();
+    });
+  } catch (e) {}
   // 플레이어 화살표
   const px = m(Fd.player.x), pz = m(Fd.player.z);
   ctx.translate(px, pz); ctx.rotate(-Fd.player.facing + Math.PI);

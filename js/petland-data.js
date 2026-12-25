@@ -3,10 +3,10 @@ window.CPL = window.CPL || {};
 (function(D){
 'use strict';
 
-D.VERSION = '9.3.0';
-D.SAVE_KEY = 'cube-pet-land-v22-save';
-D.SAVE_VERSION = 22;
-D.LEGACY_SAVE_KEYS = ['cube-pet-land-v21-save', 'cube-pet-land-v20-save', 'cube-pet-land-v19-save'];
+D.VERSION = '9.4.0';
+D.SAVE_KEY = 'cube-pet-land-v23-save';
+D.SAVE_VERSION = 23;
+D.LEGACY_SAVE_KEYS = ['cube-pet-land-v22-save', 'cube-pet-land-v21-save', 'cube-pet-land-v20-save', 'cube-pet-land-v19-save'];
 D.DEFAULT_PLAYER_NAME = '큐비';
 D.PLAYER_NAME_MAX = 10;
 D.PET_TOTAL = 24;
@@ -453,6 +453,7 @@ D.reset = function(){
   try {
     localStorage.removeItem(D.SAVE_KEY);
     D.LEGACY_SAVE_KEYS.forEach(k => localStorage.removeItem(k));
+    localStorage.removeItem('cube-pet-land-v23-hud-portrait'); localStorage.removeItem('cube-pet-land-v23-hud-landscape');
     localStorage.removeItem('cube-pet-land-v22-hud-portrait'); localStorage.removeItem('cube-pet-land-v22-hud-landscape');
     localStorage.removeItem('cube-pet-land-v19-hud-portrait'); localStorage.removeItem('cube-pet-land-v19-hud-landscape');
     localStorage.removeItem('cube-pet-land-v20-hud-portrait'); localStorage.removeItem('cube-pet-land-v20-hud-landscape');
