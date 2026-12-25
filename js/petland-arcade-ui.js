@@ -63,7 +63,7 @@ AUI.openHub = function(){
   AUI._hubTimer && clearInterval(AUI._hubTimer);
   AUI._hubTimer = setInterval(() => { const m2 = $('#arcadeHubModal'); if (m2 && m2.classList.contains('open')) AUI.updateHubLive(); else { clearInterval(AUI._hubTimer); AUI._hubTimer = null; } }, 1000);
 };
-AUI.closeHub = function(){ const m = $('#arcadeHubModal'); if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); } try { Sfx().close && Sfx().close(); } catch (e) {} };
+AUI.closeHub = function(silent){ const m = $('#arcadeHubModal'); if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); } try { Sfx().close && Sfx().close(); } catch (e) {} };
 AUI.updateHubLive = function(){
   const h = D.arcadeHotInfo(); const hotEl = $('#arcHotChip'); if (hotEl) { hotEl.innerHTML = h.active ? UI.icon('flame') + '<b>핫타임 ×2 진행 중!</b><span>' + fmtTime(h.endsIn) + ' 남음</span>' : UI.icon('moon') + '<b>상시 모드</b><span>다음 핫타임 ' + fmtTime(h.nextIn) + '</span>'; hotEl.classList.toggle('on', h.active); }
   const mm = $('#arcMasterFill'); const m = D.game.arcade.master; if (mm) mm.style.width = Math.min(100, Math.round(m.xp / D.arcadeMasterNeed(m.lv) * 100)) + '%';
@@ -119,7 +119,7 @@ function svUpgradeBlock(){
 }
 AUI.startFromHub = function(gameId, stage, opts){
   if (AUI.hubMode.hotMode && !D.arcadeHotInfo().active) { UI.toast('지금은 핫타임이 아니에요! 상시 모드로 플레이할 수 있어요.', 'warn'); }
-  AUI.closeHub();
+  AUI.closeHub(true);
   if (D.app && D.app.enterArcade) D.app.enterArcade(gameId, stage, opts || {});
   else { W.arcadeStart(gameId, stage, opts || {}); }
 };
@@ -136,8 +136,9 @@ AUI.showGameUI = function(gameId){
   AUI._lastHudT = 0;
 };
 AUI.exitGameToField = function(){
+  // v9.2: 미니게임 나가기 → 이전 화면(오락실 허브)으로 복귀
   const p = $('#arcadePlay'); if (p) { p.classList.remove('show'); p.setAttribute('aria-hidden', 'true'); }
-  if (D.app && D.app.exitArcade) D.app.exitArcade(); else { W.arcadeQuit(); }
+  if (D.app && D.app.exitArcade) D.app.exitArcade(true); else { W.arcadeQuit(); }
   AUI.currentGame = null;
 };
 AUI.exitGameToHub = function(){

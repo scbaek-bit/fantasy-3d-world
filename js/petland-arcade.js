@@ -473,6 +473,34 @@ function buildSurvivalScene(){
   const gt = W.tex.grass.clone(); gt.needsUpdate = true; gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.repeat.set(18, 18);
   const floor = new THREE.Mesh(new THREE.CircleGeometry(42, 48), new THREE.MeshStandardMaterial({ map: gt, color: 0x9fc48a, roughness: 0.96 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sc.add(floor);
   const ring = new THREE.Mesh(new THREE.RingGeometry(14.5, 14.8, 48), new THREE.MeshBasicMaterial({ color: 0x8fd3ff, transparent: true, opacity: 0.3, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; sc.add(ring);
+  // v9.2: 생존 들판 환경 — 소나무 숲 · 바위 · 묘비 · 등불 (플레이 반경 r 15 밖)
+  try {
+    const er = D._rng(4242); const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3(), e4 = new THREE.Euler();
+    const mkInst = (geo, mat, n) => { const im = new THREE.InstancedMesh(geo, mat, n); im.frustumCulled = false; sc.add(im); return im; };
+    const NT = 46; const trunks = mkInst(new THREE.CylinderGeometry(0.16, 0.24, 1.4, 6), new THREE.MeshStandardMaterial({ color: 0x3a2410, roughness: 0.95, envMapIntensity: 0.25 }), NT);
+    const leafA = mkInst(new THREE.ConeGeometry(1.0, 2.2, 7), new THREE.MeshStandardMaterial({ color: 0x0e5a2e, roughness: 0.95, envMapIntensity: 0.25 }), NT);
+    const leafB = mkInst(new THREE.ConeGeometry(1.0, 2.2, 7), new THREE.MeshStandardMaterial({ color: 0x146a38, roughness: 0.95, envMapIntensity: 0.25 }), NT);
+    let ci = 0, cb = 0;
+    for (let i = 0; i < NT; i++) { const a = i / NT * Math.PI * 2 + er() * 0.22; const r = 12.6 + er() * 12; const sc0 = 0.75 + er() * 0.7; const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      p4.set(x, 0.7 * sc0, z); e4.set(0, er() * 6.28, 0); q4.setFromEuler(e4); s4.set(sc0, sc0, sc0); m4.compose(p4, q4, s4); trunks.setMatrixAt(i, m4);
+      p4.set(x, 2.1 * sc0, z); m4.compose(p4, q4, s4); if (i % 2) leafA.setMatrixAt(ci++, m4); else leafB.setMatrixAt(cb++, m4);
+      if (er() < 0.5) { p4.set(x, 2.95 * sc0, z); s4.set(sc0 * 0.72, sc0 * 0.72, sc0 * 0.72); m4.compose(p4, q4, s4); if (i % 2) leafA.setMatrixAt(ci++, m4); else leafB.setMatrixAt(cb++, m4); } }
+    trunks.count = NT; leafA.count = ci; leafB.count = cb; trunks.instanceMatrix.needsUpdate = leafA.instanceMatrix.needsUpdate = leafB.instanceMatrix.needsUpdate = true;
+    const NR = 26; const rocks = mkInst(new THREE.DodecahedronGeometry(0.6, 0), new THREE.MeshStandardMaterial({ color: 0x3e4754, roughness: 0.95, envMapIntensity: 0.25 }), NR);
+    for (let i = 0; i < NR; i++) { const a = er() * 6.28, r = 11.6 + er() * 10; const s0 = 0.55 + er() * 1.1; p4.set(Math.cos(a) * r, 0.25 * s0, Math.sin(a) * r); e4.set(er() * 3, er() * 6, er() * 3); q4.setFromEuler(e4); s4.set(s0, s0 * 0.75, s0); m4.compose(p4, q4, s4); rocks.setMatrixAt(i, m4); }
+    rocks.instanceMatrix.needsUpdate = true;
+    const NG = 16; const graves = mkInst(new THREE.BoxGeometry(0.62, 0.9, 0.24), new THREE.MeshStandardMaterial({ color: 0x2e3540, roughness: 0.95, envMapIntensity: 0.25 }), NG);
+    for (let i = 0; i < NG; i++) { const a = i / NG * Math.PI * 2 + 0.4 + er() * 0.2; const r = 11.9 + er() * 4.2; p4.set(Math.cos(a) * r, 0.4, Math.sin(a) * r); e4.set((er() - 0.5) * 0.3, -a + Math.PI / 2 + (er() - 0.5) * 0.4, (er() - 0.5) * 0.3); q4.setFromEuler(e4); s4.set(1, 0.8 + er() * 0.45, 1); m4.compose(p4, q4, s4); graves.setMatrixAt(i, m4); }
+    graves.instanceMatrix.needsUpdate = true;
+    // 등불 기둥 + 빛무리
+    const postGeo = new THREE.CylinderGeometry(0.09, 0.12, 2.1, 6); const postMat = new THREE.MeshStandardMaterial({ color: 0x241a12, roughness: 0.95, envMapIntensity: 0.25 });
+    S.lanterns = [];
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + 0.15; const r = 11.8; const x = Math.cos(a) * r, z = Math.sin(a) * r; const pp = new THREE.Mesh(postGeo, postMat); pp.position.set(x, 1.05, z); sc.add(pp);
+      const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffc56a, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); gl.position.set(x, 2.25, z); gl.scale.setScalar(2.4); sc.add(gl); S.lanterns.push(gl); }
+    // 반딧불이
+    S.fireflies = [];
+    for (let i = 0; i < 26; i++) { const ff = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xfff2a0, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); const a = er() * 6.28, r = 3.5 + er() * 9; ff.position.set(Math.cos(a) * r, 1.2 + er() * 2.6, Math.sin(a) * r); ff.scale.setScalar(0.45 + er() * 0.5); ff.userData = { bx: ff.position.x, bz: ff.position.z, ph: er() * 6.28 }; sc.add(ff); S.fireflies.push(ff); }
+  } catch (e) {}
   // 보물 상자 (단일 메시, 활성 시에만 표시)
   S.chestMesh = new THREE.Group();
   let cm = null; try { if (W.ASSETS.kk.chest_gold) { const o = W.cloneGltf(W.ASSETS.kk.chest_gold, { h: 0.95, center: true }); cm = o.model; S.chestMesh.add(cm); } } catch (e) {}
@@ -782,13 +810,15 @@ function updateSurvivalCamera(){
 }
 function updateSurvivalInstances(){
   const S = AR.sv; if (!S.enemyMesh) return; const t = S.t;
+  if (S.fireflies) for (let i = 0; i < S.fireflies.length; i++) { const ff = S.fireflies[i]; const u = ff.userData; ff.position.x = u.bx + Math.sin(t * 0.5 + u.ph) * 1.4; ff.position.z = u.bz + Math.cos(t * 0.4 + u.ph * 1.3) * 1.4; ff.position.y = 1.4 + Math.sin(t * 0.9 + u.ph) * 0.5; ff.material.opacity = 0.32 + 0.3 * Math.sin(t * 2.1 + u.ph); }
+  if (S.lanterns) for (let i = 0; i < S.lanterns.length; i++) S.lanterns[i].material.opacity = 0.5 + 0.16 * Math.sin(t * 4 + i * 1.3);
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3(1, 1, 1), e4 = new THREE.Euler(), col = new THREE.Color();
   for (let i = 0; i < S.enemyCap; i++) {
     const e = S.enemies[i];
     if (!e || !e.alive) { p4.set(0, -60, 0); q4.identity(); m4.compose(p4, q4, s4); S.enemyMesh.setMatrixAt(i, m4); S.enemyEyes.setMatrixAt(i, m4); continue; }
     const sc = e.boss ? 2.3 : e.elite ? 1.4 : 1; const hop = Math.abs(Math.sin(t * 7 + e.ph)) * 0.14;
     p4.set(e.x, 0.34 * sc + hop, e.z); e4.set((e.x - S.player.x) * 0.02, 0, Math.sin(t * 7 + e.ph) * 0.12); q4.setFromEuler(e4); s4.set(sc, sc, sc); m4.compose(p4, q4, s4); S.enemyMesh.setMatrixAt(i, m4);
-    col.setHex(e.boss ? 0xff6a9a : e.elite ? 0xffa25c : 0x8f7fd8); try { S.enemyMesh.setColorAt(i, col); } catch (er) {}
+    col.setHex(e.boss ? 0xf2457e : e.elite ? 0xf0782a : 0x5a48b8); try { S.enemyMesh.setColorAt(i, col); } catch (er) {}
     p4.set(e.x, 0.42 * sc + hop, e.z + 0.3 * sc); e4.set(0, 0, 0); q4.setFromEuler(e4); s4.set(sc, sc, sc); m4.compose(p4, q4, s4); S.enemyEyes.setMatrixAt(i, m4);
   }
   s4.set(1, 1, 1); S.enemyMesh.instanceMatrix.needsUpdate = true; if (S.enemyMesh.instanceColor) S.enemyMesh.instanceColor.needsUpdate = true; S.enemyEyes.instanceMatrix.needsUpdate = true;

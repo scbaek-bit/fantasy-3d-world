@@ -1,12 +1,12 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.1 — 데이터 · 세이브 · 성장 규칙 · 오락실 · 던전 · 하루정산 */
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.2 — 데이터 · 세이브 · 성장 규칙 · 오락실 · 던전 · 하루정산 */
 window.CPL = window.CPL || {};
 (function(D){
 'use strict';
 
-D.VERSION = '9.1.0';
-D.SAVE_KEY = 'cube-pet-land-v20-save';
-D.SAVE_VERSION = 20;
-D.LEGACY_SAVE_KEYS = ['cube-pet-land-v19-save'];
+D.VERSION = '9.2.0';
+D.SAVE_KEY = 'cube-pet-land-v21-save';
+D.SAVE_VERSION = 21;
+D.LEGACY_SAVE_KEYS = ['cube-pet-land-v20-save', 'cube-pet-land-v19-save'];
 D.PET_TOTAL = 24;
 D.WORLD_BOUND = 62;
 
@@ -106,8 +106,8 @@ D.CORNER_SLOTS = [
 D.DISHES = {
   golden: { id: 'golden', ko: '황금버거',   file: 'assets/cook/food_burger.glb', aura: 'gold', xp: 80, color: 0xffd45e, hex: '#ffd45e' },
   set:    null,
-  spicy:  { id: 'spicy',  ko: '매운 구이',   file: 'assets/cook/food_stew.glb',   aura: 'fire', xp: 55, color: 0xff7a2e, hex: '#ff9a55' },
-  moon:   { id: 'moon',   ko: '달빛 수프',   file: 'assets/cook/food_stew.glb',   aura: 'moon', xp: 65, color: 0x8fd3ff, hex: '#9fdcff' }
+  spicy:  { id: 'spicy',  ko: '매운 구이',   file: 'assets/cook/food_stew.glb',   thumbFile: 'assets/cook/food_stew.glb',  thumbTint: 0xff4a22, aura: 'fire', xp: 55, color: 0xff7a2e, hex: '#ff9a55' },
+  moon:   { id: 'moon',   ko: '달빛 수프',   file: 'assets/cook/stew_bowl.glb',   thumbFile: 'assets/cook/stew_bowl.glb',  thumbTint: 0x4aa8ff, aura: 'moon', xp: 65, color: 0x8fd3ff, hex: '#9fdcff' }
 };
 delete D.DISHES.set;
 D.DISH_ORDER = ['golden', 'spicy', 'moon'];
@@ -290,7 +290,12 @@ D.defaultGame = function(){
     hudLayout: { portrait: {}, landscape: {} },
     flags: {},
     /* ---- v9.1 ---- */
-    hero: { cls: 'knight', gearLv: 1 },
+    hero: { cls: 'knight', gearLv: 1, lvl: 1, xp: 0, tint: 0 },
+    /* ---- v9.2 ---- */
+    creatorDone: false,         // 5클래스 캐릭터 선택을 마쳤는지 (새 세이브는 false → 캐릭터 선택창)
+    petNames: {},               // uid -> 커스텀 이름 (펫 상태·이름 변경)
+    hudPrefs: { chipsCollapsed: false, handSwap: false },
+    gacha: { pulls: 0, lastBest: '' },
     furnitureRot: {}, furniturePos: {},
     market: { resaleRack: [], listings: [], fluctDay: 0, npcBought: 0, listedCount: 0 },
     evoGold: 0,                 // 황금 진화 사탕 (던전 보스 보상)
@@ -363,7 +368,11 @@ D.load = function(){
       base.arcade.games[g].stars = Object.assign({}, dg.stars || {});
       base.arcade.games[g].claimed = Object.assign({}, dg.claimed || {});
     });
-    base.hero = Object.assign({ cls: 'knight', gearLv: 1 }, d.hero || {});
+    base.hero = Object.assign({ cls: 'knight', gearLv: 1, lvl: 1, xp: 0, tint: 0 }, d.hero || {});
+    base.petNames = Object.assign({}, d.petNames || {});
+    base.creatorDone = !!d.creatorDone;
+    base.hudPrefs = Object.assign({ chipsCollapsed: false, handSwap: false }, d.hudPrefs || {});
+    base.gacha = Object.assign({ pulls: 0, lastBest: '' }, d.gacha || {});
     base.furnitureRot = Object.assign({}, d.furnitureRot || {}); base.furniturePos = Object.assign({}, d.furniturePos || {});
     base.market = Object.assign({ resaleRack: [], listings: [], fluctDay: 0, npcBought: 0, listedCount: 0 }, d.market || {});
     base.arcade.svUpgrades = Object.assign({ atk: 0, spd: 0, hp: 0, regen: 0, magnet: 0, cd: 0, proj: 0, xp: 0 }, (d.arcade && d.arcade.svUpgrades) || {}); base.arcade.survivalGold = (d.arcade && d.arcade.survivalGold) || 0;
@@ -375,7 +384,7 @@ D.load = function(){
     base.version = D.SAVE_VERSION;
     D.game = base;
     D.ensureStarter();
-    if (migrated) { try { D.save(); } catch (e) {} }
+    if (migrated) { try { D.save(); D.LEGACY_SAVE_KEYS.forEach(k => { try { localStorage.removeItem(k); } catch (er) {} }); } catch (e) {} }
     return true;
   } catch (e) { return false; }
 };
@@ -386,6 +395,7 @@ D.reset = function(){
     D.LEGACY_SAVE_KEYS.forEach(k => localStorage.removeItem(k));
     localStorage.removeItem('cube-pet-land-v19-hud-portrait'); localStorage.removeItem('cube-pet-land-v19-hud-landscape');
     localStorage.removeItem('cube-pet-land-v20-hud-portrait'); localStorage.removeItem('cube-pet-land-v20-hud-landscape');
+    localStorage.removeItem('cube-pet-land-v21-hud-portrait'); localStorage.removeItem('cube-pet-land-v21-hud-landscape');
   } catch (e) {}
   D.game = D.defaultGame();
   D.ensureStarter();
@@ -609,6 +619,30 @@ D.advanceStory = function(stepId){
   return true;
 };
 D.currentStory = function(){ return D.game.story.done ? null : (D.STORY[D.game.story.step] || null); };
+
+/* ---------------- v9.2: 펫 이름 · 모험가 레벨/XP · 뽑기 상태 ---------------- */
+D.petName = function(ent){
+  if (!ent) return '';
+  const nm = D.game.petNames && D.game.petNames[ent.uid];
+  return (nm && String(nm).trim()) ? String(nm).trim() : (D.PETS[ent.key] ? D.PETS[ent.key].ko : '');
+};
+D.renamePet = function(uid, name){
+  const ent = D.petByUid(uid); if (!ent) return { ok: false };
+  const nm = String(name || '').trim().slice(0, 12);
+  D.game.petNames = D.game.petNames || {};
+  if (!nm || nm === D.PETS[ent.key].ko) delete D.game.petNames[uid]; else D.game.petNames[uid] = nm;
+  D.save();
+  return { ok: true, name: D.petName(ent) };
+};
+D.heroXpNeed = function(lvl){ return 50 + ((lvl || 1) - 1) * 35; };
+D.addHeroXp = function(n){
+  const h = D.game.hero || (D.game.hero = { cls: 'knight', gearLv: 1, lvl: 1, xp: 0, tint: 0 });
+  h.lvl = Math.max(1, h.lvl || 1); h.xp = Math.max(0, h.xp || 0) + Math.max(0, n || 0);
+  let ups = 0;
+  while (h.xp >= D.heroXpNeed(h.lvl)) { h.xp -= D.heroXpNeed(h.lvl); h.lvl++; ups++; }
+  if (n) D.save();
+  return { lvl: h.lvl, xp: h.xp, ups };
+};
 
 /* ================================================================ v9.1 오락실 · 일일정산 · VIP · 던전 규칙 */
 D.trackDaily = function(k, v){

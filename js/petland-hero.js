@@ -1,17 +1,24 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.1 — 5개 모험가 클래스 · 초보 장비 세트 · 무기 성장 */
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.2 — 5개 모험가 클래스 · 초보 장비 세트 · 무기 성장 · 필드 액션(콤보/스킬/회피) */
 window.CPL = window.CPL || {};
 (function(D){
 'use strict';
 const THREE = window.THREE; const W = D.W;
 
 D.HERO_CLASSES = {
-  knight:    { cls: 'knight',    ko: '기사',     role: '균형 · 방패 막기',      file: 'assets/heroes/knight.glb',       weapon: '기사 입문 검',   atk: 12, spd: 7.4, range: 2.6,  cd: 0.46, hits: 3, color: '#c9d6e8', desc: '3연속 참격! 방패로 받는 피해 -25%. 어떤 상황도 안정적인 올라운더.', atkClip: '1H_Melee_Attack_Slice_Horizontal', icon: 'sword' },
-  barbarian: { cls: 'barbarian', ko: '버서커',   role: '광역 회전 · 강한 넉백',  file: 'assets/heroes/barbarian.glb',    weapon: '견습생 도끼',   atk: 22, spd: 6.9, range: 3.2,  cd: 0.95, hits: 1, color: '#ff9a7a', desc: '느리지만 넓고 묵직한 회전 베기! 큰 피해와 강한 밀치기.', atkClip: '2H_Melee_Attack_Spin', icon: 'axe' },
-  mage:      { cls: 'mage',      ko: '마법사',   role: '원거리 마법 · 범위 폭발', file: 'assets/heroes/mage.glb',         weapon: '초보 마법봉',   atk: 9,  spd: 7.0, range: 9.5,  cd: 0.80, hits: 1, color: '#b08cff', desc: '원거리 마법탄을 발사해 폭발 범위 피해! 안전한 거리에서 싸워요.', atkClip: 'Spellcast_Shoot', icon: 'staff' },
-  rogue:     { cls: 'rogue',     ko: '로그',     role: '초고속 연격 · 대시 강타', file: 'assets/heroes/rogue_hooded.glb', weapon: '낡은 쌍단검', atk: 5,  spd: 8.3, range: 2.1,  cd: 0.24, hits: 1, color: '#8ce690', desc: '엄청나게 빠른 연격! 4타마다 적에게 대시해 강타를 날려요.', atkClip: '1H_Melee_Attack_Stab', icon: 'dagger' },
-  ranger:    { cls: 'ranger',    ko: '레인저',   role: '빠른 화살 · 백스텝 회피', file: 'assets/heroes/rogue.glb',        weapon: '수련생 활',     atk: 7,  spd: 7.9, range: 10.5, cd: 0.42, hits: 1, color: '#7fe0c0', desc: '빠른 화살을 연사! 공격 후 뒤로 살짝 물러나며 회피해요.', atkClip: 'Spellcast_Shoot', icon: 'bow', tint: 0x5fd6a0 }
+  knight:    { cls: 'knight',    ko: '기사',     role: '균형 · 방패 막기',      file: 'assets/heroes/knight.glb',       weapon: '기사 입문 검',   atk: 12, spd: 7.4, range: 2.6,  cd: 0.46, hits: 3, color: '#c9d6e8', skill: '방패 강타', skillDesc: '전방으로 방패 돌진 강타! 넉백 + 기절', desc: '3연속 참격! 방패로 받는 피해 -25%. 어떤 상황도 안정적인 올라운더.', atkClip: '1H_Melee_Attack_Slice_Horizontal', icon: 'sword' },
+  barbarian: { cls: 'barbarian', ko: '버서커',   role: '광역 회전 · 강한 넉백',  file: 'assets/heroes/barbarian.glb',    weapon: '견습생 도끼',   atk: 22, spd: 6.9, range: 3.2,  cd: 0.95, hits: 1, color: '#ff9a7a', skill: '회전 베기', skillDesc: '주변 360° 광역 회전 참격 + 거대한 밀치기', desc: '느리지만 넓고 묵직한 회전 베기! 큰 피해와 강한 밀치기.', atkClip: '2H_Melee_Attack_Spin', icon: 'axe' },
+  mage:      { cls: 'mage',      ko: '마법사',   role: '원거리 마법 · 범위 폭발', file: 'assets/heroes/mage.glb',         weapon: '초보 마법봉',   atk: 9,  spd: 7.0, range: 9.5,  cd: 0.80, hits: 1, color: '#b08cff', skill: '유성 낙하', skillDesc: '전방에 유성 3연 폭발 — 넓은 범위 마법 피해', desc: '원거리 마법탄을 발사해 폭발 범위 피해! 안전한 거리에서 싸워요.', atkClip: 'Spellcast_Shoot', icon: 'staff' },
+  rogue:     { cls: 'rogue',     ko: '로그',     role: '초고속 연격 · 대시 강타', file: 'assets/heroes/rogue_hooded.glb', weapon: '낡은 쌍단검', atk: 5,  spd: 8.3, range: 2.1,  cd: 0.24, hits: 1, color: '#8ce690', skill: '그림자 돌진', skillDesc: '그림자 속으로 순간 돌진 — 지나간 자리를 연격!', desc: '엄청나게 빠른 연격! 4타마다 적에게 대시해 강타를 날려요.', atkClip: '1H_Melee_Attack_Stab', icon: 'dagger' },
+  ranger:    { cls: 'ranger',    ko: '레인저',   role: '빠른 화살 · 백스텝 회피', file: 'assets/heroes/rogue.glb',        weapon: '수련생 활',     atk: 7,  spd: 7.9, range: 10.5, cd: 0.42, hits: 1, color: '#7fe0c0', skill: '연속 화살', skillDesc: '전방 부채꼴 5연 화살 폭풍!', desc: '빠른 화살을 연사! 공격 후 뒤로 살짝 물러나며 회피해요.', atkClip: 'Spellcast_Shoot', icon: 'bow', tint: 0x5fd6a0 }
 };
 D.HERO_ORDER = ['knight', 'barbarian', 'mage', 'rogue', 'ranger'];
+D.HERO_TINTS = [
+  { ko: '기본',   hex: null },
+  { ko: '장밋빛', hex: 0xff7a9c },
+  { ko: '하늘빛', hex: 0x5fc8ff },
+  { ko: '숲빛',   hex: 0x7fe08a },
+  { ko: '골드빛', hex: 0xffd45e }
+];
 
 /* 장비 성장: 시작 장비는 소박, 강화하면 ATK·공격속도·무기 광채 상승 */
 W.heroGear = function(){
@@ -21,7 +28,8 @@ W.heroGear = function(){
   const atk = Math.round(c.atk + (g - 1) * Math.max(1.5, c.atk * 0.24));
   const cd = +(c.cd * (1 - Math.min(0.3, (g - 1) * 0.035))).toFixed(3);
   const weapon = (g <= 1 ? c.weapon : g <= 3 ? c.weapon.replace(/^.*?(검|도끼|봉|단검|활)$/, '강화 $1') : '전설의 ' + c.weapon.replace(/^.*?(검|도끼|봉|단검|활)$/, '$1'));
-  return { cls: h.cls, ko: c.ko, role: c.role, weapon, gearLv: g, atk, spd: c.spd, range: c.range, cd, hits: c.hits, desc: c.desc, color: c.color, icon: c.icon, glow: Math.min(1, (g - 1) * 0.28) };
+  const tint = D.HERO_TINTS[(h.tint | 0) % D.HERO_TINTS.length] || D.HERO_TINTS[0];
+  return { cls: h.cls, ko: c.ko, role: c.role, weapon, gearLv: g, atk, spd: c.spd, range: c.range, cd, hits: c.hits, desc: c.desc, skill: c.skill, skillDesc: c.skillDesc, color: c.color, icon: c.icon, glow: Math.min(1, (g - 1) * 0.28), tint: tint.hex, tintIdx: (h.tint | 0) % D.HERO_TINTS.length, lvl: Math.max(1, h.lvl || 1), xp: Math.max(0, h.xp || 0) };
 };
 W.heroAttackStats = function(){ return W.heroGear(); };
 
@@ -62,6 +70,10 @@ W.makeClassHero = function(cls, opt){
   model.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(model); const rawH = Math.max(0.01, box.max.y - box.min.y);
   const s = (opt.height || 1.42) / rawH; model.scale.setScalar(s); model.position.y = -box.min.y * s;
+  const tintHex = (opt.tint != null) ? opt.tint : (gear.tint != null ? gear.tint : def.tint);
+  // v9.2 무기 중복 버그 근본 수정: KayKit GLB 에 내장된 정적 무기/방패/보조손 메시를 전부 숨긴다
+  const BUILTIN_WEAPON_RE = /(1h_|2h_|offhand|knife|sword|axe|dagger|crossbow|bow|staff|wand|shield|mug|arrow|quiver|blade|club|weapon|hammer)/i;
+  model.traverse(o => { if (o.name && BUILTIN_WEAPON_RE.test(o.name) && o.name !== 'handslot.r' && o.name !== 'handslot.l') { o.visible = false; if (o.isMesh || o.isSkinnedMesh) { try { o.frustumCulled = false; } catch (e) {} } } });
   model.traverse(o => {
     if (o.isMesh || o.isSkinnedMesh) {
       o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false;
@@ -69,6 +81,7 @@ W.makeClassHero = function(cls, opt){
         const mm = o.material.clone(); mm.userData = mm.userData || {};
         if (mm.envMapIntensity != null) mm.envMapIntensity = 0.78;
         if (def.tint && mm.color) mm.color.lerp(new THREE.Color(def.tint), 0.42);
+        if (tintHex != null && mm.color && !mm.map) mm.color.lerp(new THREE.Color(tintHex), 0.5);
         if (gear.glow > 0 && mm.emissive) { mm.emissive.setHex(0x334466); mm.emissiveIntensity = gear.glow * 0.25; }
         o.material = mm;
       }
@@ -84,14 +97,46 @@ W.makeClassHero = function(cls, opt){
   if (acts.Idle) acts.Idle.play();
   const group = new THREE.Group(); group.add(model);
   // 무기 소품 (오른손 근처에 부착)
-  const prop = buildWeaponProp(cls, gear.gearLv); prop.position.set(0.32, 0.68, 0.16); prop.rotation.z = -0.2; if (cls === 'mage' || cls === 'ranger') { prop.position.set(0.34, 0.55, 0.18); prop.rotation.z = 0.12; }
-  group.add(prop);
+  const prop = buildWeaponProp(cls, gear.gearLv);
+  // 애니메이션 손뼈(handslot.r)에 정확히 부착 → 달리기/콤보/스킬/환호 모두 손을 따라 함께 휘둘러진다
+  model.updateMatrixWorld(true);
+  const boneR = model.getObjectByName('handslot.r') || model.getObjectByName('hand.r');
+  const boneL = model.getObjectByName('handslot.l') || model.getObjectByName('hand.l');
+  const attachToBone = (bone, obj, opt2) => {
+    opt2 = opt2 || {};
+    if (!bone) { group.add(obj); obj.position.set(0.32, 0.68, 0.16); return false; }
+    const ws = new THREE.Vector3(); bone.getWorldScale(ws); const inv = 1 / Math.max(0.0001, ws.x || 1);
+    const holder = new THREE.Group(); holder.name = 'held_prop';
+    holder.scale.setScalar(inv);
+    holder.rotation.set(opt2.rx || 0, opt2.ry || 0, opt2.rz || 0);
+    holder.position.set(opt2.px || 0, opt2.py || 0, opt2.pz || 0);
+    holder.add(obj); bone.add(holder);
+    return true;
+  };
+  // 손잡이(로컬 y=0 부근)가 손바닥 가운데에 오도록 미세 보정
+  const wr = cls === 'mage' || cls === 'ranger' ? { rx: 0.15, rz: 0.12, py: 0.02 } : cls === 'barbarian' ? { rx: -0.1, rz: -0.1, py: 0.02 } : { rx: 0.05, rz: -0.12, py: 0.02 };
+  attachToBone(boneR, prop, wr);
+  let shieldProp = null;
+  if (cls === 'knight') {
+    shieldProp = new THREE.Group();
+    const sm = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.055, 16), new THREE.MeshStandardMaterial({ color: 0x8f9fc0, roughness: 0.35, metalness: 0.65, emissive: 0x223366, emissiveIntensity: 0.25 + gear.glow * 0.7 }));
+    sm.rotation.x = Math.PI / 2; shieldProp.add(sm);
+    const boss = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffd45e, metalness: 0.8, roughness: 0.25 })); boss.position.z = 0.035; shieldProp.add(boss);
+    attachToBone(boneL, shieldProp, { rx: 1.45, py: 0.02, rz: 0.2 });
+  } else if (cls === 'barbarian') {
+    shieldProp = new THREE.Group();
+    const sm = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.06, 10), new THREE.MeshStandardMaterial({ color: 0x9a6a3a, roughness: 0.5, metalness: 0.3, emissive: 0x442200, emissiveIntensity: 0.2 + gear.glow * 0.6 }));
+    sm.rotation.x = Math.PI / 2; shieldProp.add(sm);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.035, 6, 16), new THREE.MeshStandardMaterial({ color: 0xb0b8c8, metalness: 0.8, roughness: 0.3 })); ring.position.z = 0.01; shieldProp.add(ring);
+    attachToBone(boneL, shieldProp, { rx: 1.45, py: 0.02, rz: 0.2 });
+  }
   const glowSp = gear.glow > 0 ? new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: new THREE.Color(def.color), transparent: true, opacity: 0.55 * gear.glow, depthWrite: false, blending: THREE.AdditiveBlending })) : null;
   if (glowSp) { glowSp.position.set(0.34, 1.0, 0.18); glowSp.scale.setScalar(1.0); group.add(glowSp); }
   // 발밑 접지 그림자
   try { W.addContactShadow && W.addContactShadow({ group, height: 1.42 }, 0.5, 0.55); } catch (e) {}
   const api = {
-    cls, group, model, mixer, acts, cur: 'Idle', height: 1.42, prop, glowSp, gearLv: gear.gearLv,
+    cls, group, model, mixer, acts, cur: 'Idle', height: 1.42, prop, glowSp, gearLv: gear.gearLv, shieldProp,
+    boneR, boneL,
     play(n, ts, once){
       let a = acts[n] || acts.Idle; if (!a) return;
       if (this.cur === n && !once) { if (ts) a.timeScale = ts; return; }
@@ -192,6 +237,163 @@ W.heroDungeonStrike = function(px, pz, bx, bz, state){
   const third = state.combo % 3 === 0;
   if (fx) { fx.burst(bx, 1.35, bz, { color: 0xbfe0ff, count: third ? 14 : 8, speed: third ? 3.0 : 2.2, up: 1.8, size: 0.28, life: 0.4, tex: 'star_08' }); if (third) fx.ring(bx, bz, { color: 0xbfe0ff, r0: 0.3, r1: 2.2, life: 0.32 }); }
   return { dmg: third ? Math.round(g.atk * 1.35) : g.atk, cd: g.cd, text: third ? '3연격!' : '' };
+};
+
+
+/* ================================================================ v9.2: 필드 액션(콤보 · 스킬 · 회피) & 반응 */
+function _heroFloat(text, col){
+  try { if (D.UI && D.UI.floatTextWorld && W.field && W.field.cam) { const p = W.field.player; D.UI.floatTextWorld(text, p.x, 2.05, p.z, col || '#fff3c4', W.field.cam); } } catch (e) {}
+}
+function _heroEmote(kind){ try { const Fd = W.field; const p = Fd.player; if (D.UI && D.UI.emoteAt && Fd.cam) D.UI.emoteAt(kind, p.x, 2.0, p.z, Fd.cam, 1.25); } catch (e) {} }
+function _haptic(ms){ try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+W.heroReact = function(kind, opt){
+  const Fd = W.field; if (!Fd || !Fd.hero) return false;
+  Fd.heroReactT = 0.45; Fd.heroReactKind = kind || 'bounce';
+  if (opt && opt.emote !== false) _heroEmote(opt && opt.emote ? opt.emote : (kind === 'levelup' ? 'star' : kind === 'victory' ? 'heart' : kind === 'loot' ? 'stars' : 'exclamation'));
+  if (kind === 'levelup' || kind === 'victory') { try { Fd.hero.cheer && Fd.hero.cheer(); } catch (e) {} }
+  return true;
+};
+
+/* 필드 공격: 클래스별 3~4타 콤보 체인 + 무기 스윙 아크 + 히트스톱 + 넉백/불꽃 + 데미지 숫자 + 감정표현 */
+W.heroFieldAttack = function(){
+  const Fd = W.field; const h = Fd && Fd.hero; if (!h || !D.app || D.app.mode !== 'field') return false;
+  const now = performance.now();
+  const g = W.heroGear(); const p = Fd.player; const fx = Fd.fx;
+  const inCombo = (Fd.comboT > 0) && (now - (Fd.lastAtkAt || 0) < 950);
+  Fd.combo = inCombo ? ((Fd.combo || 0) % Math.max(3, g.hits) + 1) : 1;
+  Fd.comboT = 1.05; Fd.lastAtkAt = now; Fd.atkCount = (Fd.atkCount || 0) + 1;
+  const chainMax = Math.max(3, g.hits || 3);
+  const finisher = Fd.combo >= chainMax;
+  h.attack();
+  h._atkT = finisher ? 0.5 : 0.34;
+  const fx0 = p.x + Math.sin(p.facing) * 1.15, fz0 = p.z + Math.cos(p.facing) * 1.15;
+  const isRanged = g.cls === 'mage' || g.cls === 'ranger';
+  const col = g.cls === 'mage' ? 0xb08cff : g.cls === 'ranger' ? 0x7fe0c0 : g.cls === 'barbarian' ? 0xff9a7a : g.cls === 'rogue' ? 0x8ce690 : 0xbfe0ff;
+  if (fx) {
+    if (isRanged) {
+      const n = finisher ? 16 : 10;
+      for (let i = 0; i < n; i++) { const a = p.facing + (Math.random() - 0.5) * (finisher ? 0.7 : 0.4); const dist = 0.6 + i * (g.range / n) * 0.95; fx.burst(p.x + Math.sin(a) * dist, 1.05 + (Math.random() - 0.5) * 0.2, p.z + Math.cos(a) * dist, { color: col, count: 1, speed: 0.5, up: 0.3, size: finisher ? 0.34 : 0.26, life: 0.42, tex: 'star_06' }); }
+      fx.ring(p.x + Math.sin(p.facing) * Math.min(g.range, 3.4), p.z + Math.cos(p.facing) * Math.min(g.range, 3.4), { color: col, r0: 0.3, r1: finisher ? 2.6 : 1.5, life: 0.34 });
+    } else {
+      // 무기 스윙 아크 (부채꼴 링 + 스파크)
+      const arcR = finisher ? g.range * 1.25 : g.range * 0.9;
+      const arc = new THREE.Mesh(new THREE.RingGeometry(arcR * 0.62, arcR, 22, 1, 0, Math.PI * 0.95), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+      arc.rotation.x = -Math.PI / 2; arc.rotation.z = -p.facing - Math.PI * 0.48;
+      arc.position.set(p.x + Math.sin(p.facing) * 0.35, 0.12, p.z + Math.cos(p.facing) * 0.35);
+      Fd.scene.add(arc);
+      (Fd._slashes = Fd._slashes || []).push({ m: arc, t: 0, max: 0.22, spin: Fd.combo % 2 ? 1 : -1, fin: finisher });
+      fx.ring(fx0, fz0, { color: col, r0: 0.35, r1: finisher ? g.range * 1.35 : g.range, life: 0.34 });
+      fx.burst(fx0, 1.05, fz0, { color: col, count: finisher ? 20 : 10, speed: finisher ? 3.4 : 2.3, up: 1.6, size: finisher ? 0.34 : 0.26, life: 0.45, tex: 'star_08' });
+      if (finisher) fx.burst(fx0, 0.5, fz0, { color: 0xffe08a, count: 8, speed: 2.2, up: 0.8, size: 0.3, life: 0.5, tex: 'smoke_03' });
+    }
+  }
+  // 살짝 앞으로 돌진(스쿼시&스트레치) + 히트스톱 + 카메라 킥
+  p.vx += Math.sin(p.facing) * (finisher ? 2.2 : 1.3); p.vz += Math.cos(p.facing) * (finisher ? 2.2 : 1.3);
+  Fd.hitstop = Math.max(Fd.hitstop || 0, finisher ? 0.06 : 0.035);
+  Fd.kick = Math.max(Fd.kick || 0, finisher ? 0.34 : 0.18); Fd.kickX = Math.sin(p.facing) * 0.14; Fd.kickZ = Math.cos(p.facing) * 0.14; Fd.kickDir = Fd.kickX >= 0 ? 1 : -1;
+  Fd.heroSquash = finisher ? 0.55 : 0.32; Fd.heroSquashDir = 1;
+  const dmg = Math.round(g.atk * (finisher ? 1.6 : 1) * (0.9 + Math.random() * 0.2));
+  _heroFloat((finisher ? '★ ' : '') + dmg, finisher ? '#ffe033' : '#fff6cf');
+  if (finisher) _heroFloat('콤보 ' + Fd.combo + '!', '#ffe033');
+  _heroEmote(finisher ? 'stars' : (Fd.atkCount % 3 === 0 ? 'exclamation' : 'faceHappy'));
+  try { Sfx && Sfx.unlock && Sfx.unlock(); Sfx && Sfx.whoosh && Sfx.whoosh(finisher ? 2 : 0, g.kind); Sfx && Sfx.hit && Sfx.hit(finisher); } catch (e) {}
+  _haptic(finisher ? 22 : 10);
+  const xp = D.addHeroXp(finisher ? 3 : 1);
+  if (xp.ups > 0 && D.UI && D.UI.toast) { D.UI.toast('모험가 레벨 업! Lv.' + xp.lvl + ' — 무기가 더 빛나요!', 'good'); W.heroReact('levelup'); try { Sfx && Sfx.levelup && Sfx.levelup(); } catch (e) {} }
+  return { ok: true, combo: Fd.combo, finisher, dmg, xp };
+};
+
+/* 필드 스킬: 클래스마다 고유한 VFX · 쿨다운 6초 */
+W.FIELD_SKILL_CD = 6.0;
+W.heroFieldSkill = function(){
+  const Fd = W.field; const h = Fd && Fd.hero; if (!h || !D.app || D.app.mode !== 'field') return { ok: false };
+  if ((Fd.skillCd || 0) > 0) return { ok: false, reason: 'cd', cd: +Fd.skillCd.toFixed(2) };
+  const g = W.heroGear(); const p = Fd.player; const fx = Fd.fx; const col = g.cls === 'mage' ? 0xb08cff : g.cls === 'ranger' ? 0x7fe0c0 : g.cls === 'barbarian' ? 0xff9a7a : g.cls === 'rogue' ? 0x8ce690 : 0xbfe0ff;
+  Fd.skillCd = W.FIELD_SKILL_CD; Fd.skillShotT = 0.35; Fd.skillName = g.skill;
+  h.attack(); h._atkT = 0.55;
+  const fwdx = Math.sin(p.facing), fwdz = Math.cos(p.facing);
+  if (g.cls === 'knight') {
+    p.vx += fwdx * 9.5; p.vz += fwdz * 9.5; Fd.dodgeT = 0.24; Fd.dodgeVX = fwdx * 9.5; Fd.dodgeVZ = fwdz * 9.5;
+    if (fx) { fx.ring(p.x + fwdx * 2.0, p.z + fwdz * 2.0, { color: 0xbfe0ff, r0: 0.4, r1: 4.6, life: 0.5 }); fx.burst(p.x + fwdx * 2.0, 1.0, p.z + fwdz * 2.0, { color: 0xdfeeff, count: 26, speed: 3.6, up: 2.4, size: 0.34, life: 0.6, tex: 'star_08' }); }
+  } else if (g.cls === 'barbarian') {
+    for (let k = 0; k < 2; k++) if (fx) { fx.ring(p.x, p.z, { color: k ? 0xffd45e : col, r0: 0.5, r1: 4.6 - k * 1.2, life: 0.5 }); fx.burst(p.x, 1.0, p.z, { color: k ? 0xffd45e : col, count: 22, speed: 4.2, up: 2.0, size: 0.36, life: 0.6, tex: 'star_01' }); }
+  } else if (g.cls === 'mage') {
+    for (let k = 0; k < 3; k++) { const d = 2.2 + k * 2.0; if (fx) { fx.burst(p.x + fwdx * d, 1.2, p.z + fwdz * d, { color: col, count: 18, speed: 3.0, up: 2.8, size: 0.36, life: 0.65, tex: 'star_06' }); fx.ring(p.x + fwdx * d, p.z + fwdz * d, { color: 0xd0b8ff, r0: 0.4, r1: 2.8, life: 0.45 }); } }
+  } else if (g.cls === 'rogue') {
+    const dash = 3.4; if (fx) { fx.burst(p.x, 0.9, p.z, { color: 0x8ce690, count: 14, speed: 2.6, up: 1.8, size: 0.3, life: 0.5, tex: 'smoke_03' }); fx.ring(p.x + fwdx * dash, p.z + fwdz * dash, { color: 0x8ce690, r0: 0.3, r1: 3.2, life: 0.45 }); fx.burst(p.x + fwdx * dash, 1.0, p.z + fwdz * dash, { color: 0xd8ffd8, count: 22, speed: 3.6, up: 2.2, size: 0.32, life: 0.55, tex: 'star_08' }); }
+    Fd.dodgeT = 0.2; Fd.dodgeVX = fwdx * 17; Fd.dodgeVZ = fwdz * 17;
+  } else {
+    for (let k = 0; k < 5; k++) { const a = p.facing + (k - 2) * 0.22; if (fx) { fx.burst(p.x + Math.sin(a) * 3.2, 1.05, p.z + Math.cos(a) * 3.2, { color: 0x7fe0c0, count: 6, speed: 1.6, up: 1.2, size: 0.3, life: 0.5, tex: 'star_06' }); fx.ring(p.x + Math.sin(a) * 3.0, p.z + Math.cos(a) * 3.0, { color: 0x7fe0c0, r0: 0.2, r1: 1.3, life: 0.32 }); } }
+  }
+  Fd.hitstop = Math.max(Fd.hitstop || 0, 0.06); Fd.kick = 0.45; Fd.heroSquash = 0.6; Fd.heroSquashDir = -1;
+  Fd.flashI = 0.35;
+  _heroFloat('★ ' + g.skill + '!', '#ffe033');
+  _heroEmote('stars'); W.heroReact('victory', { emote: false });
+  try { Sfx && Sfx.ult && Sfx.ult(); Sfx && Sfx.spell && Sfx.spell(); } catch (e) {}
+  _haptic(30);
+  const xp = D.addHeroXp(6);
+  if (xp.ups > 0 && D.UI && D.UI.toast) D.UI.toast('모험가 레벨 업! Lv.' + xp.lvl, 'good');
+  return { ok: true, skill: g.skill, cls: g.cls, cd: W.FIELD_SKILL_CD };
+};
+
+/* 필드 회피/대시: 이동 방향(없으면 바라보는 방향)으로 순간 대시 + 스쿼시&스트레치 + 먼지 퍼프 */
+W.heroFieldDodge = function(){
+  const Fd = W.field; if (!Fd || !Fd.hero || !D.app || D.app.mode !== 'field') return { ok: false };
+  if ((Fd.dodgeCd || 0) > 0) return { ok: false, reason: 'cd' };
+  const p = Fd.player; let dx = Fd.dodgeInX || Math.sin(p.facing), dz = Fd.dodgeInZ || Math.cos(p.facing);
+  const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+  Fd.dodgeT = 0.2; Fd.dodgeVX = dx * 16; Fd.dodgeVZ = dz * 16; Fd.dodgeCd = 1.1;
+  Fd.heroSquash = 0.5; Fd.heroSquashDir = 1; Fd.heroRollT = 0.26;
+  Fd.hero && Fd.hero.dash && Fd.hero.dash();
+  if (Fd.fx) { Fd.fx.burst(p.x, 0.2, p.z, { color: 0xf2e7cf, count: 10, speed: 1.6, up: 0.9, size: 0.3, life: 0.45, tex: 'smoke_03' }); Fd.fx.ring(p.x, p.z, { color: 0xffffff, r0: 0.25, r1: 1.3, life: 0.3 }); }
+  try { Sfx && Sfx.roll && Sfx.roll(); } catch (e) {}
+  _haptic(12);
+  return { ok: true };
+};
+
+/* 캐릭터 선택 3D 미리보기 (전용 WebGL 캔버스 · 회전) */
+W.createCreatorPreview = function(canvas){
+  let renderer = null, scene = null, cam = null, hero = null, curCls = null, curTint = 0, t = 0, alive = true;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
+    scene = new THREE.Scene();
+    if (W.envTex) scene.environment = W.envTex;
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x9fb8c8, 0.85));
+    const dl = new THREE.DirectionalLight(0xfff2d8, 1.25); dl.position.set(3, 6, 4); scene.add(dl);
+    const rim = new THREE.DirectionalLight(0x8fd3ff, 0.55); rim.position.set(-4, 3, -3); scene.add(rim);
+    cam = new THREE.PerspectiveCamera(32, 1, 0.05, 40); cam.position.set(0, 1.05, 3.35); cam.lookAt(0, 0.82, 0);
+    // 받침대
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.82, 0.12, 30), new THREE.MeshStandardMaterial({ color: 0xffe033, roughness: 0.55, metalness: 0.1 }));
+    pad.position.y = -0.06; scene.add(pad);
+    const halo = new THREE.Mesh(new THREE.RingGeometry(0.86, 1.0, 36), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
+    halo.rotation.x = -Math.PI / 2; halo.position.y = -0.01; scene.add(halo);
+  } catch (e) { renderer = null; }
+  function setChar(cls, tintIdx){
+    curCls = cls; curTint = tintIdx | 0;
+    if (!renderer) return;
+    if (hero && hero.group) { try { scene.remove(hero.group); } catch (e) {} }
+    try { hero = W.makeClassHero(cls, { height: 1.42, tint: (D.HERO_TINTS[curTint] || D.HERO_TINTS[0]).hex }); } catch (e) { hero = null; }
+    if (hero) { hero.group.position.y = 0; scene.add(hero.group); }
+  }
+  function resize(){
+    if (!renderer) return;
+    const b = canvas.getBoundingClientRect(); const w = Math.max(80, Math.round(b.width || canvas.clientWidth || 260)), h = Math.max(80, Math.round(b.height || canvas.clientHeight || 260));
+    renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+  }
+  let last = performance.now();
+  (function loop(){
+    if (!alive) return; requestAnimationFrame(loop);
+    const now = performance.now(); const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+    if (!renderer || !hero) return;
+    resize();
+    hero.group.rotation.y = t * 0.85;
+    hero.group.position.y = Math.sin(t * 2.2) * 0.035;
+    hero.update(dt);
+    renderer.render(scene, cam);
+  })();
+  return { setChar, resize, dispose(){ alive = false; try { if (renderer) renderer.dispose(); } catch (e) {} } };
 };
 
 })(window.CPL);

@@ -44,14 +44,17 @@ W.bakeThumbs = function(){
     try { const m = THREE.SkeletonUtils.clone(gltf.scene); m.traverse(o => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } }); const b = new THREE.Box3().setFromObject(m); const s = 1 / Math.max(0.01, b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z); m.scale.setScalar(s); bakeThumb('furn:' + id, m); } catch (e) {}
   });
   // 음식 (dishGLB + food_dinner)
-  D.DISH_ORDER.forEach(id => { const g = W._dishGLB[id]; if (!g) return; try { const m = THREE.SkeletonUtils.clone(g.scene); m.traverse(o => { if (o.isMesh) o.frustumCulled = false; }); const b = new THREE.Box3().setFromObject(m); m.scale.setScalar(1 / Math.max(0.01, b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z)); bakeThumb('dish:' + id, m); } catch (e) {} });
+  // v9.2: 매운 구이(빨간 스튜) · 달빛 수프(푸른 수프볼) — 서로 다른 GLB + 색조/각도로 썸네일 확실히 구분
+  D.DISH_ORDER.forEach(id => { const g = W._dishGLB[id]; if (!g) return; try { const m = THREE.SkeletonUtils.clone(g.scene); const tint = D.DISHES[id].thumbTint;
+    m.traverse(o => { if (o.isMesh) { o.frustumCulled = false; if (tint != null && o.material && o.material.color) { try { o.material = o.material.clone(); o.material.color.lerp(new THREE.Color(tint), 0.62); if (o.material.emissive) { o.material.emissive = new THREE.Color(tint); o.material.emissiveIntensity = 0.22; } } catch (er) {} } } });
+    const b = new THREE.Box3().setFromObject(m); m.scale.setScalar(1 / Math.max(0.01, b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z)); bakeThumb('dish:' + id, m, { ry: id === 'moon' ? 2.35 : id === 'spicy' ? 1.15 : 0.55 }); } catch (e) {} });
   // 장비 (클래스별 무기 소품)
   if (D.HERO_ORDER) D.HERO_ORDER.forEach(cls => { if (W._thumbs['gear:' + cls]) return; if (W.makeClassHero) { try { const h = W.makeClassHero(cls, { height: 1.42 }); if (h) { h.group.rotation.y = 0; bakeThumb('gear:' + cls, h.group, { ry: 0.4 }); } } catch (e) {} } });
 };
 W.loadLifeAssets = function(){
   return new Promise((res) => {
     try {
-      const loader = new THREE.GLTFLoader(); const files = { golden: 'assets/cook/food_burger.glb', spicy: 'assets/cook/food_stew.glb', moon: 'assets/cook/food_stew.glb' };
+      const loader = new THREE.GLTFLoader(); const files = { golden: 'assets/cook/food_burger.glb', spicy: 'assets/cook/food_stew.glb', moon: 'assets/cook/stew_bowl.glb' };
       let left = Object.keys(files).length;
       Object.keys(files).forEach(id => loader.load(files[id], g => { W._dishGLB[id] = g; if (--left <= 0) res(true); }, undefined, () => { if (--left <= 0) res(true); }));
       if (!left) res(true);
@@ -491,7 +494,7 @@ UI.renderMenu = function(){
   const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
   body.innerHTML =
     '<div class="opt-sec"><h4>' + (UI.icon ? UI.icon('spark') : '') + '모험가</h4>' +
-      (hg ? '<div class="opt-row hero"><span><b>' + hg.ko + ' Lv.' + hg.gearLv + '</b><small>' + esc(hg.weapon) + ' · ATK ' + hg.atk + '</small></span><button type="button" id="optHero" class="mbtn">' + (UI.icon ? UI.icon('swap') : '') + '모험가 변경</button></div>' : '') +
+      (hg ? '<div class="opt-row hero"><span><b>' + hg.ko + ' Lv.' + hg.gearLv + '</b><small>' + esc(hg.weapon) + ' · ATK ' + hg.atk + '</small></span><button type="button" id="optHero" class="mbtn">' + (UI.icon ? UI.icon('swap') : '') + '캐릭터 변경</button></div>' : '') +
     '</div>' +
     '<div class="opt-sec"><h4>' + (UI.icon ? UI.icon('gear') : '') + '화면 · 조작</h4>' +
       '<div class="opt-row"><span>그래픽</span><div class="seg-btns">' + [['low', '낮음'], ['mid', '보통'], ['high', '높음']].map(([k, v]) => '<button type="button" class="seg ' + (s.graphics === k ? 'on' : '') + '" data-gfx="' + k + '">' + v + '</button>').join('') + '</div></div>' +
@@ -511,7 +514,7 @@ UI.renderMenu = function(){
     '</div>' +
     '<div class="opt-sec"><h4>' + (UI.icon ? UI.icon('users') : '') + '소셜 · 편의</h4>' +
       '<div class="opt-row"><span>채팅 · 멀티</span><div class="seg-btns"><button type="button" id="optChatBtn" class="mbtn">' + (UI.icon ? UI.icon('chat') : '') + '채팅</button><button type="button" id="optMpBtn" class="mbtn">' + (UI.icon ? UI.icon('users') : '') + '멀티 방</button></div></div>' +
-      '<div class="opt-row"><span>HUD 배치</span><button type="button" id="optHudReset" class="mbtn">' + (UI.icon ? UI.icon('target') : '') + 'HUD 기본 정렬</button></div>' +
+      '<div class="opt-row"><span>HUD 배치</span><div class="seg-btns"><button type="button" id="optHudEdit" class="mbtn solid">' + (UI.icon ? UI.icon('swap') : '') + '배치 편집</button><button type="button" id="optHudReset" class="mbtn">' + (UI.icon ? UI.icon('target') : '') + '기본 정렬</button></div></div>' +
       '<div class="opt-row"><span>세이브</span><div class="seg-btns"><button type="button" id="optExport" class="mbtn">' + (UI.icon ? UI.icon('box') : '') + '내보내기</button><button type="button" id="optReset" class="mbtn danger">' + (UI.icon ? UI.icon('replay') : '') + '처음부터</button></div></div>' +
     '</div>' +
     '<div class="opt-sec info"><h4>' + (UI.icon ? UI.icon('map') : '') + '정보 · 상태</h4><div class="info-grid">' +

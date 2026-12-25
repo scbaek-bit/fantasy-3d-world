@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.1 — 부트 · 입력(멀티터치 오빗/핀치) · 모드 전환 · 메인 루프 */
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.2 — 부트 · 입력(멀티터치 오빗/핀치) · 모드 전환 · 히스토리 내비 · 메인 루프 */
 window.CPL = window.CPL || {};
 (function(D){
 window.CPL.D = D;
@@ -8,6 +8,11 @@ const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 const Sfx = window.GameAudio;
 const app = D.app = { mode: 'boot', frames: 0, started: false, t: 0, last: 0, ready: false, joy: { x: 0, z: 0, active: false, pid: null }, keys: {}, hudShown: false, arcadeActive: false, dungeonActive: false };
+// v9.2: 오락실 허브(arcade-ui)가 D.app.enterArcade/exitArcade 를 호출 → 실제 모드 전환·게임 시작 (v9.1 미니게임 먹통의 원인)
+app.enterArcade = function(gameId, stage, opts){ return enterArcade(gameId, stage, opts); };
+app.exitArcade = function(toHub){ return exitArcade(!!toHub); };
+app.enterCafe = enterCafe; app.exitCafe = exitCafe; app.enterArena = enterArena; app.exitArena = exitArena;
+app.enterDungeon = enterDungeon; app.exitDungeon = exitDungeon;
 
 function setMode(m){
   app.mode = m;
@@ -40,7 +45,7 @@ function toggleMute(){
 }
 
 /* ------------------------------------------------------------------ 시작 */
-function startGame(){
+function beginField(){
   if (app.started) return;
   app.started = true;
   D.ensureStarter();
@@ -51,12 +56,20 @@ function startGame(){
   W.field.player.x = 0; W.field.player.z = 5.6; W.field.player.y = 0; W.field.player.vy = 0; W.field.player.facing = Math.PI; W.field.player.vx = 0; W.field.player.vz = 0;
   W.field.cam.position.set(0, 6.2, 13.5);
   W.spawnWildPets(); W.spawnPartyPets();
-  UI.refreshHud(); UI.applyHudLayout();
+  try { (UI._bubbles || []).forEach(q => { try { q.el.remove(); } catch (er) {} }); UI._bubbles = []; (UI._floats || []).forEach(q => { try { q.el.remove(); } catch (er) {} }); UI._floats = []; } catch (er) {}
+  UI.refreshHud(); UI.applyHudLayout(); UI.applyHandSwap && UI.applyHandSwap();
   try { Sfx && Sfx.unlock && Sfx.unlock(); Sfx && Sfx.startTitle && Sfx.startTitle(); } catch (e) {}
   try { Sfx && Sfx.setMood && Sfx.setMood(D.game.time >= 0.62 && D.game.time < 0.88 ? 'night' : 'day'); } catch (e) {}
   const st = D.currentStory(); const lead = D.leader();
-  if (st) setTimeout(() => { if (app.mode === 'field') UI.poke({ key: lead ? lead.key : 'dog', title: st.title, text: st.say }); }, 480);
+  if (st) setTimeout(() => { if (app.mode === 'field') UI.poke({ key: lead ? lead.key : 'dog', title: st.title, text: st.say }); }, 520);
+  UI.refreshInfoChips && UI.refreshInfoChips();
   D.save();
+}
+function startGame(){
+  if (app.started) return;
+  // v9.2: 새 세이브(또는 캐릭터 선택 전)는 '터치하여 시작' → 5클래스 캐릭터 선택 → '이 캐릭터로 시작!' → 광장
+  if (!D.game.creatorDone && UI.openCreator) { try { Sfx && Sfx.unlock && Sfx.unlock(); } catch (e) {} UI.openCreator({ mode: 'new', onDone: () => beginField() }); return; }
+  beginField();
 }
 
 /* ------------------------------------------------------------------ 필드 상호작용 */
@@ -103,12 +116,14 @@ function enterCafe(){
   try { W.cafeAIInit && W.cafeAIInit(); } catch (e) {}
   try { UI.maybeStartVip && UI.maybeStartVip(false); } catch (e) {}
   try { Sfx && Sfx.setMood && Sfx.setMood('cafe'); Sfx && Sfx.door && Sfx.door(); } catch (e) {}
+  if (UI.nav) UI.nav.push('cafe', () => exitCafe(true));
 }
-function exitCafe(){
+function exitCafe(fromNav){
   if (app.mode !== 'cafe') return;
   try { W.cafeEditExit && W.cafeEditExit(); W.cafeClearSkeleton && W.cafeClearSkeleton(); W.cafeDeselect && W.cafeDeselect(); } catch (e) {}
   setMode('field'); UI.exitCafeUI(); W.spawnPartyPets(); W.spawnWildPets(); UI.refreshHud();
   try { Sfx && Sfx.setMood && Sfx.setMood('day'); Sfx && Sfx.door && Sfx.door(); } catch (e) {}
+  if (UI.nav && !fromNav && UI.nav.has('cafe')) { UI.nav.drop('cafe'); UI.nav.programmaticBack(); }
   setTimeout(showPendingPoke, 350);
 }
 
@@ -118,43 +133,55 @@ function enterArena(cupId){
   if (app.mode !== 'arena') return;
   if (cupId) {
     const r = W.arenaStart(cupId);
-    if (!r.ok) { UI.toast(r.reason === 'locked' ? '도감 12/24를 모으면 마스터 컵이 열려요!' : r.reason === 'nopet' ? '먼저 광장에서 첫 친구를 만들어요!' : '지금은 도전할 수 없어요.', 'warn'); if (!W.arena.cup) UI.openLadder(); return r; }
+    if (!r.ok) { UI.toast(r.reason === 'locked' ? '도감 12/24를 모으면 마스터 컵이 열려요!' : r.reason === 'nopet' ? '먼저 광장에서 첫 친구를 만들어요!' : '지금은 도전할 수 없어요.', 'warn'); if (!W.arena.cup) { if (UI.arcade && UI.arcade.closeArenaUI) UI.closeArenaUI(); setMode('field'); } return r; }
     app._arenaShown = 'battle'; app._arenaResShown = null;
     UI.showArenaBattle();
+    if (UI.nav) { if (UI.nav.isTop('arenaLadder')) UI.nav.replaceTop('arenaBattle', () => exitArena(true)); else if (!UI.nav.has('arenaBattle')) UI.nav.push('arenaBattle', () => exitArena(true)); }
     return r;
   }
   W.arenaClear();
   UI.openLadder();
+  if (UI.nav) UI.nav.push('arenaLadder', () => exitArena(true));
   return { ok: true };
 }
-function exitArena(){
+function exitArena(fromNav){
+  const wasArena = app.mode === 'arena' || (UI.arcade && UI.arcade.closeArenaUI);
   W.arenaClear(); UI.closeArenaUI(); setMode('field'); W.spawnPartyPets(); W.spawnWildPets(); UI.refreshHud();
   app._arenaShown = null; app._arenaResShown = null;
   try { if (UI.arcade && UI.arcade.updateArenaFx) UI.arcade.updateArenaFx(); } catch (e) {}
+  if (UI.nav && !fromNav) { const had = UI.nav.has('arenaBattle') || UI.nav.has('arenaLadder') || UI.nav.has('arenaForfeit'); UI.nav.drop('arenaBattle'); UI.nav.drop('arenaLadder'); UI.nav.drop('arenaForfeit'); if (had) UI.nav.programmaticBack(); }
   setTimeout(showPendingPoke, 350);
 }
 function showPendingPoke(){ if (!D.pendingPoke) return; const p = D.pendingPoke; D.pendingPoke = null; UI.poke(p); }
-W.onArenaEnd(function(res){
+function onArenaWin(res){
   UI.refreshHud();
+  if (UI.arenaWinFx) UI.arenaWinFx(res);
   if (res && res.win && res.storyAdvanced) { const next = D.currentStory(); const lead = D.leader(); if (next) D.pendingPoke = { key: lead ? lead.key : 'dog', title: next.title, text: next.say }; }
-});
+}
+function onArenaLose(res){
+  UI.refreshHud();
+  if (UI.arenaDefeatFx) UI.arenaDefeatFx(res);
+}
+W.onArenaEnd(onArenaWin, onArenaLose);
 W.onTip = function(){ UI.refreshHud(); };
 
 /* ------------------------------------------------------------------ 오락실 */
 function enterArcade(gameId, stage, opts){
   opts = opts || {};
   if (!D.ARCADE_GAMES[gameId]) return { ok: false };
-  if (UI.arcade && UI.arcade.closeHub) UI.arcade.closeHub();
+  const fromHub = !!(UI.nav && UI.nav.isTop('arcadeHub'));
+  if (UI.arcade && UI.arcade.closeHub) UI.arcade.closeHub(true);
   app.arcadeActive = true;
   setMode('arcade');
   const hud = $('#hud'); if (hud) hud.classList.remove('hidden');
   if (W.arcade) W.arcade.hotMode = !!opts.hot;
   const r = W.arcadeStart(gameId, stage || 1, opts);
   if (UI.arcade && UI.arcade.showGameUI) UI.arcade.showGameUI(gameId);
-  try { Sfx && Sfx.unlock && Sfx.unlock(); } catch (e) {}
+  try { Sfx && Sfx.unlock && Sfx.unlock(); Sfx && Sfx.setMood && Sfx.setMood('arcade'); } catch (e) {}
+  if (UI.nav) { if (fromHub) UI.nav.replaceTop('arcadePlay', () => exitArcade(true, true)); else UI.nav.push('arcadePlay', () => exitArcade(true, true)); }
   return r;
 }
-function exitArcade(toHub){
+function exitArcade(toHub, fromNav){
   app.arcadeActive = false;
   try { W.arcadeQuit && W.arcadeQuit(); } catch (e) {}
   const p = $('#arcadePlay'); if (p) { p.classList.remove('show'); p.setAttribute('aria-hidden', 'true'); }
@@ -163,6 +190,7 @@ function exitArcade(toHub){
   const hud = $('#hud'); if (hud) hud.classList.remove('hidden');
   W.spawnPartyPets(); W.spawnWildPets(); UI.refreshHud();
   try { Sfx && Sfx.setMood && Sfx.setMood('day'); } catch (e) {}
+  if (UI.nav && !fromNav && UI.nav.has('arcadePlay')) { UI.nav.drop('arcadePlay'); UI.nav.programmaticBack(); }
   if (toHub && UI.arcade && UI.arcade.openHub) setTimeout(() => UI.arcade.openHub(), 60);
   return true;
 }
@@ -177,9 +205,11 @@ function enterDungeon(){
   const du = $('#dungeonUI'); if (du) du.classList.add('show');
   const cl = $('#dungeonClear'); if (cl) { cl.classList.remove('on'); cl.innerHTML = ''; }
   app._dgRoom = -1; UI.refreshHud();
+  if (UI.nav) UI.nav.push('dungeon', () => exitDungeon(true));
+  UI.updateHeroStatus && UI.updateHeroStatus();
   return r;
 }
-function exitDungeon(){
+function exitDungeon(fromNav){
   if (app.mode !== 'dungeon') return;
   W.exitDungeon(); app.dungeonActive = false;
   setMode('field');
@@ -189,6 +219,7 @@ function exitDungeon(){
   const Fd = W.field; Fd.player.x = 42.2; Fd.player.z = -19.6; Fd.player.vx = 0; Fd.player.vz = 0;
   W.spawnPartyPets(); W.spawnWildPets(); UI.refreshHud();
   try { Sfx && Sfx.setMood && Sfx.setMood('day'); } catch (e) {}
+  if (UI.nav && !fromNav && UI.nav.has('dungeon')) { UI.nav.drop('dungeon'); UI.nav.programmaticBack(); }
   return true;
 }
 W.onDungeonClear = function(res){
@@ -209,41 +240,51 @@ W.onDungeonClear = function(res){
 function initJoy(){
   const zone = $('#joyZone'), base = $('#joyBase'), knob = $('#joyKnob');
   if (!zone || !base || !knob) return;
-  let pid = null, cx = 0, cy = 0; const R = 42;
+  let pid = null, cx = 0, cy = 0, capturedEl = null; const R = 42;
+  // v9.2: 왼쪽 엄지 존 — 안전 여백 + 좌/우 손 반전 지원 (base 지름 108 → 중심 72px)
   const rest = () => {
     const w = window.innerWidth, h = window.innerHeight;
+    const swap = !!(D.game.hudPrefs && D.game.hudPrefs.handSwap);
+    const bottomM = Math.max(22, (h < 500 ? 16 : 22));
     base.classList.remove('on');
-    base.style.left = Math.round(58 + R) + 'px'; base.style.top = Math.round(h - (h < 500 ? 78 : 118)) + 'px';
+    base.style.left = Math.round((swap ? w - 72 : 72)) + 'px'; base.style.top = Math.round(h - bottomM - 54) + 'px';
     knob.style.transform = 'translate(-50%,-50%)';
   };
+  UI._joyRest = rest;
   rest(); window.addEventListener('resize', () => { if (pid == null) rest(); });
-  zone.addEventListener('pointerdown', (e) => {
+  const start = (e, el) => {
     if ((app.mode !== 'field' && app.mode !== 'arena') || pid != null) return;
-    pid = e.pointerId; app.joy.pid = pid; cx = e.clientX; cy = e.clientY;
+    if (e.target && e.target.closest && e.target.closest('button')) return;   // 버튼이 항상 우선!
+    pid = e.pointerId; app.joy.pid = pid; capturedEl = el; cx = e.clientX; cy = e.clientY;
     base.classList.add('on'); base.style.left = cx + 'px'; base.style.top = cy + 'px';
     knob.style.transform = 'translate(-50%,-50%)';
-    try { zone.setPointerCapture(pid); } catch (er) {}
+    try { el.setPointerCapture(pid); } catch (er) {}
     e.preventDefault();
-  });
-  zone.addEventListener('pointermove', (e) => {
+  };
+  zone.addEventListener('pointerdown', (e) => { if (app.mode === 'field') start(e, zone); });
+  // v9.2 아레나: 조이스틱 판정은 원형 base 자체에만 (화면 하단 전체를 가로막지 않는다)
+  base.addEventListener('pointerdown', (e) => { if (app.mode === 'arena') start(e, base); });
+  const move = (e) => {
     if (e.pointerId !== pid) return;
     let dx = e.clientX - cx, dy = e.clientY - cy; const len = Math.hypot(dx, dy);
     const dead = R * 0.14; const k = len < dead ? 0 : Math.min(1, (len - dead) / (R - dead));
     if (len > 0.001) { app.joy.x = dx / len * k; app.joy.z = dy / len * k; } else { app.joy.x = 0; app.joy.z = 0; }
     knob.style.transform = 'translate(-50%,-50%) translate(' + (dx / Math.max(1, len) * Math.min(len, R)).toFixed(1) + 'px,' + (dy / Math.max(1, len) * Math.min(len, R)).toFixed(1) + 'px)';
     e.preventDefault();
-  });
-  const up = (e) => { if (pid == null || (e && e.pointerId != null && e.pointerId !== pid)) return; pid = null; app.joy.pid = null; app.joy.x = 0; app.joy.z = 0; rest(); };
-  zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up); zone.addEventListener('lostpointercapture', up);
+  };
+  zone.addEventListener('pointermove', move); base.addEventListener('pointermove', move);
+  const up = (e) => { if (pid == null || (e && e.pointerId != null && e.pointerId !== pid)) return; pid = null; app.joy.pid = null; app.joy.x = 0; app.joy.z = 0; capturedEl = null; rest(); };
+  [zone, base].forEach(el => { el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up); });
+  window.addEventListener('blur', () => { if (pid != null) { pid = null; app.joy.pid = null; app.joy.x = 0; app.joy.z = 0; rest(); } });
   window.addEventListener('keydown', (e) => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
     app.keys[e.code] = true;
     if (e.code === 'Space') { e.preventDefault(); if (app.mode === 'arena') { const r = W.arenaRush && W.arenaRush(); if (r && r.perfect) UI.toast('PERFECT COUNTER! 2× 피해!', 'good'); } else jumpPlayer(); }
     if (e.code === 'KeyE') doContext();
-    if (e.code === 'KeyF') { if (app.mode === 'field') W.heroFieldAttack && W.heroFieldAttack(); else if (app.mode === 'dungeon') { /* 자동 */ } }
-    if (e.code === 'ShiftLeft' && app.mode === 'arena') W.arenaDash && W.arenaDash();
-    if (e.code === 'KeyQ' && app.mode === 'arena' && W.arenaDash) W.arenaDash();
-    if (e.code === 'Escape') { if (UI.hudEdit.active) UI.exitHudEdit(); UI.confirmResetClose(); UI.closeCodex(); UI.closeBag(); UI.closeMenu(); UI.closePoke(); }
+    if (e.code === 'KeyF') { if (app.mode === 'field') W.heroFieldAttack && W.heroFieldAttack(); else if (app.mode === 'dungeon') W.dungeonForceAttack && W.dungeonForceAttack(); else if (app.mode === 'arena') W.arenaAttack && W.arenaAttack(); }
+    if (e.code === 'KeyR') { if (app.mode === 'field') W.heroFieldSkill && W.heroFieldSkill(); else if (app.mode === 'dungeon') W.dungeonForceSkill && W.dungeonForceSkill(); else if (app.mode === 'arena') W.arenaSkill && W.arenaSkill(); }
+    if ((e.code === 'ShiftLeft' || e.code === 'KeyQ')) { if (app.mode === 'field') W.heroFieldDodge && W.heroFieldDodge(); else if (app.mode === 'dungeon') W.dungeonDodge && W.dungeonDodge(); else if (app.mode === 'arena') W.arenaDash && W.arenaDash(); }
+    if (e.code === 'Escape') { if (UI.hudEdit.active) UI.exitHudEdit(); UI.confirmResetClose(); UI.closeCodex(); UI.closeBag(); UI.closeMenu(); UI.closePoke(); if (UI.closeHudMenu) UI.closeHudMenu(); if (UI.closePetStatus) UI.closePetStatus(); if (UI.closeGacha) UI.closeGacha(); }
   });
   window.addEventListener('keyup', (e) => { app.keys[e.code] = false; });
 }
@@ -251,7 +292,10 @@ function jumpPlayer(){
   const p = W.field.player;
   if (app.mode !== 'field' || p.jumping) return;
   p.jumping = true; p.vy = 6.6;
+  W.field.heroSquash = 0.5; W.field.heroSquashDir = -1; W.field.heroRollT = 0;
+  if (W.field.fx) W.field.fx.burst(p.x, 0.18, p.z, { color: 0xf2e7cf, count: 8, speed: 1.4, up: 0.7, size: 0.28, life: 0.4, tex: 'smoke_03' });
   try { Sfx && Sfx.jump && Sfx.jump(); } catch (e) {}
+  try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(8); } catch (e) {}
 }
 
 /* ------------------------------------------------------------------ 캔버스 멀티터치 (필드 카메라 오빗/핀치 · 오락실 터치) */
@@ -296,13 +340,22 @@ function bindUI(){
     if (st && st.id === 'cafe' && app.mode === 'field') { enterCafe(); return; }
     if (W.cycleGuide) { const t = W.cycleGuide(); }
   });
-  $('#petRing').addEventListener('click', () => { sfxClick(); const l = D.leader(); UI.openCodex(l ? l.key : null); });
+  $('#petRing').addEventListener('click', () => { sfxClick(); if (UI.openPetStatus) UI.openPetStatus(); else { const l = D.leader(); UI.openCodex(l ? l.key : null); } });
   $('#btnArena').addEventListener('click', () => { sfxClick(); if (app.mode === 'field') enterArena(null); });
   $('#btnCafe').addEventListener('click', () => { sfxClick(); if (app.mode === 'field') enterCafe(); });
   $('#btnBag').addEventListener('click', () => { sfxClick(); UI.openBag(); });
   $('#btnMenu').addEventListener('click', () => { sfxClick(); UI.openMenu(); });
-  $('#btnJump').addEventListener('pointerdown', (e) => { e.preventDefault(); jumpPlayer(); });
-  $('#btnAttack').addEventListener('pointerdown', (e) => { e.preventDefault(); sfxClick(); if (app.mode === 'field') W.heroFieldAttack && W.heroFieldAttack(); });
+  $('#btnJump').addEventListener('pointerdown', (e) => { e.preventDefault(); try { Sfx && Sfx.unlock && Sfx.unlock(); } catch (er) {} jumpPlayer(); });
+  $('#btnAttack').addEventListener('pointerdown', (e) => { e.preventDefault(); sfxClick(); if (app.mode === 'field') { const r = W.heroFieldAttack && W.heroFieldAttack(); if (r && r.ok) { try { if (r.finisher) navigator.vibrate && D.game.settings.vibration !== false && navigator.vibrate(22); } catch (er) {} } } else if (app.mode === 'dungeon') { W.dungeonForceAttack && W.dungeonForceAttack(); } });
+  $('#btnSkill').addEventListener('pointerdown', (e) => {
+    e.preventDefault(); sfxClick();
+    if (app.mode === 'field') { const r = W.heroFieldSkill && W.heroFieldSkill(); if (r && !r.ok && r.reason === 'cd') UI.toast('스킬 쿨다운 ' + r.cd + '초!', 'warn'); }
+    else if (app.mode === 'dungeon') { const r = W.dungeonForceSkill && W.dungeonForceSkill(); if (r && !r.ok && r.reason === 'cd') UI.toast('스킬 쿨다운 ' + r.cd + '초!', 'warn'); }
+  });
+  $('#btnDodge').addEventListener('pointerdown', (e) => {
+    e.preventDefault(); sfxClick();
+    if (app.mode === 'field') W.heroFieldDodge && W.heroFieldDodge(); else if (app.mode === 'dungeon') W.dungeonDodge && W.dungeonDodge();
+  });
   $('#btnContext').addEventListener('pointerdown', (e) => { e.preventDefault(); sfxClick(); doContext(); });
 
   $('#pokeNext').addEventListener('click', () => { sfxClick(); UI.closePoke(); });
@@ -352,7 +405,7 @@ function bindUI(){
   // 결투장
   $('#cupList').addEventListener('click', (e) => { const b = e.target.closest('[data-cup-go]'); if (!b || b.disabled) return; sfxClick(); enterArena(b.getAttribute('data-cup-go')); });
   $('#arenaClose').addEventListener('click', () => { sfxClick(); exitArena(); });
-  $('#arenaExit').addEventListener('click', () => { sfxClick(); exitArena(); });
+  $('#arenaExit').addEventListener('click', () => { sfxClick(); if (UI.requestArenaExit) UI.requestArenaExit(); else exitArena(); });
   $('#arenaRush').addEventListener('click', () => { const r = W.arenaRush(); if (r && r.ok) { sfxClick(); if (r.perfect) UI.toast('PERFECT COUNTER! 2× 피해!', 'good'); } });
   $('#arenaDash').addEventListener('click', () => { if (W.arenaDash()) sfxClick(); });
   $('#arenaHeal').addEventListener('click', () => { if (W.arenaHeal()) sfxClick(); });
@@ -438,6 +491,7 @@ function frame(ts){
       const rm = document.getElementById('dungeonRoom'); if (rm && ds.roomType) rm.textContent = D.DUNGEON.biomes[ds.roomType].ko + ' (' + (ds.roomNow + 1) + '/' + ds.roomCount + ')';
       const hf = document.getElementById('dungeonHpFill'); if (hf) hf.style.width = Math.max(0, Math.round(ds.player.hp / ds.player.maxHp * 100)) + '%';
       const ht = document.getElementById('dungeonHp'); if (ht) ht.textContent = ds.player.hp + ' / ' + ds.player.maxHp;
+      if (UI.updateHeroStatus) UI.updateHeroStatus();
       const bb = document.getElementById('dungeonBoss'); if (bb) { const on = ds.boss && ds.boss.alive && ds.boss.state !== 'sleep'; bb.classList.toggle('on', !!on); if (ds.boss) { const bf = document.getElementById('dungeonBossFill'); if (bf) bf.style.width = Math.round(ds.boss.hp / ds.boss.maxHp * 100) + '%'; const bt = document.getElementById('dungeonBossTxt'); if (bt) bt.textContent = ds.boss.hp + ' / ' + ds.boss.maxHp; } }
     }
     return;
@@ -445,7 +499,9 @@ function frame(ts){
   if (app.mode === 'arcade') {
     const K = app.keys; let ix = 0, iz = 0;
     if (W.arcade && W.arcade.active === 'survival') {
-      if (!W.arcade._touch) { const kx = ((K.KeyD || K.ArrowRight) ? 1 : 0) - ((K.KeyA || K.ArrowLeft) ? 1 : 0); const kz = ((K.KeyS || K.ArrowDown) ? 1 : 0) - ((K.KeyW || K.ArrowUp) ? 1 : 0); if (kx || kz) { const l = Math.hypot(kx, kz); ix = kx / l; iz = kz / l; } W.arcadeInput(ix, iz); }
+      // v9.2: 터치 드래그 중에는 터치 입력을 유지! (v9.1 은 매 프레임 0으로 덮어써서 서바이벌 이동이 먹통이었음)
+      if (W.arcade._touch) { const tin = W.arcade.input || { x: 0, z: 0 }; ix = tin.x || 0; iz = tin.z || 0; }
+      else { const kx = ((K.KeyD || K.ArrowRight) ? 1 : 0) - ((K.KeyA || K.ArrowLeft) ? 1 : 0); const kz = ((K.KeyS || K.ArrowDown) ? 1 : 0) - ((K.KeyW || K.ArrowUp) ? 1 : 0); if (kx || kz) { const l = Math.hypot(kx, kz); ix = kx / l; iz = kz / l; } W.arcadeInput(ix, iz); }
     }
     W.updateArcade(dt, { x: ix, z: iz });
     if (UI.arcade && UI.arcade.updateArcadeUI) UI.arcade.updateArcadeUI(dt);
@@ -468,6 +524,7 @@ function boot(){
     D.ensureStarter();
     applySettings();
     bindUI(); initJoy(); initCanvasTouch();
+    if (UI.initV92) UI.initV92();
     try { if (W.multiplayer && W.multiplayer.init) W.multiplayer.init(); } catch (e) {}
     setLoad(0.02);
     W.loadAll((p) => setLoad(0.02 + p * 0.82)).then(() => {
@@ -664,6 +721,10 @@ window.FANTASY = {
     memSample(){ return { geometries: W.renderer.info.memory.geometries, textures: W.renderer.info.memory.textures }; }
   }
 };
+if (window.__CPL_V92_API) Object.assign(window.FANTASY.api, window.__CPL_V92_API);
+window.FANTASY.api.startCup = enterArena;
+window.FANTASY.api.creator = window.FANTASY.api.creator || {};
+window.FANTASY.api.startNewFlow = function(){ startGame(); return app.started; };
 function rect(s){ const e = document.querySelector(s); if (!e) return null; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) return null; const b = e.getBoundingClientRect(); if (b.width < 1 || b.height < 1) return null; return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), r: Math.round(b.right), b: Math.round(b.bottom) }; }
 function bootReady(){ window.FANTASY.ready = app.ready; setTimeout(bootReady, 50); }
 

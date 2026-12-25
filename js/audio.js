@@ -207,20 +207,179 @@ window.GameAudio = (function(){
 
   /* 5가지 무드 BGM 크로스페이드 (광장 / 카페 / 결투장·던전 / 오락실 / 밤) */
   function fadeBgm(){
-    if (!bgmDay) return;
-    const duck = combatMode === 'none' ? 1 : 0.32; const active = MOOD_ALIAS[bgmMood] || 'plaza';
+    // v9.2: 짧은 10초 루프 HTMLAudio 대신 절차적 Web Audio 편곡(BGM 엔진)을 사용한다 — 여기서는 기존 요소만 조용히 정지
+    try { ['plaza', 'cafe', 'arena', 'arcade', 'night'].forEach(k => { const el = bgmEls[k]; if (el && !el.paused) { try { el.pause(); } catch (e) {} } }); } catch (e) {}
+  }
+  setInterval(fadeBgm, 500);
+
+  /* ================================================================ v9.2 절차적 BGM 엔진
+     16~32마디(≥30~70초) 무중단 · currentTime 룩어헤드 스케줄링 · 저역통과 필터 + 소프트 컴프레서 · 무드별 크로스페이드 */
+  const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const CH = { 'maj7': [0, 4, 7, 11], 'm7': [0, 3, 7, 10], 'm9': [0, 3, 7, 10, 14], 'maj9': [0, 4, 7, 11, 14], '7sus': [0, 5, 7, 10], 'add9': [0, 4, 7, 14], 'm7b5': [0, 3, 6, 10], 'six': [0, 4, 7, 9], 'maj': [0, 4, 7], 'm': [0, 3, 7] };
+  // 각 곡: 16 또는 32마디 · 코드 진행(마디마다) · 멜로디(8마디 프레이즈 × 섹션) · 아르페지오 · 베이스
+  const BGM_SONGS = {
+    plaza: {
+      name: '햇살 광장', bpm: 82, bars: 16, beatPerBar: 4, cutoff: 3200, padVol: 0.052, padType: 'triangle', bassVol: 0.082, arpVol: 0.036, arpDiv: 2, arpPattern: [0, 1, 2, 3, 2, 1, 2, 3], melVol: 0.05, swing: 0.05,
+      chords: [[60, 'maj7'], [57, 'm7'], [53, 'maj7'], [55, '7sus'], [60, 'maj7'], [52, 'm7'], [53, 'maj9'], [55, '7sus'], [57, 'm7'], [53, 'maj7'], [60, 'maj7'], [55, 'six'], [53, 'maj7'], [52, 'm7'], [50, 'm7'], [55, '7sus']],
+      melody: [
+        [[0, 76, 1.5], [1.5, 79, 0.5], [2, 76, 1], [3, 74, 1]], [[0, 72, 2], [2, 74, 1], [3, 76, 1]], [[0, 77, 1.5], [1.5, 76, 0.5], [2, 74, 1], [3, 72, 1]], [[0, 74, 2.5], [3, 72, 0.5], [3.5, 71, 0.5]],
+        [[0, 76, 1], [1, 79, 1], [2, 81, 1.5], [3.5, 79, 0.5]], [[0, 76, 1.5], [1.5, 74, 0.5], [2, 72, 2]], [[0, 74, 1], [1, 76, 1], [2, 77, 1.5], [3.5, 76, 0.5]], [[0, 74, 2], [2, 71, 1], [3, 72, 1]],
+        [[0, 76, 1], [1, 79, 0.5], [1.5, 76, 0.5], [2, 72, 1], [3, 72, 1]], [[0, 72, 1.5], [1.5, 74, 0.5], [2, 76, 1], [3, 74, 1]], [[0, 79, 1.5], [1.5, 76, 0.5], [2, 74, 1], [3, 72, 1]], [[0, 74, 2], [2, 76, 0.5], [2.5, 74, 0.5], [3, 72, 1]],
+        [[0, 77, 1], [1, 76, 0.5], [1.5, 74, 0.5], [2, 72, 1.5], [3.5, 74, 0.5]], [[0, 76, 1], [1, 72, 1], [2, 71, 1], [3, 74, 1]], [[0, 74, 1], [1, 71, 1], [2, 69, 1], [3, 72, 1]], [[0, 74, 2], [2, 76, 1], [3, 79, 1]]
+      ]
+    },
+    cafe: {
+      name: '포근한 카페', bpm: 76, bars: 16, beatPerBar: 4, cutoff: 2600, padVol: 0.056, padType: 'sine', bassVol: 0.075, arpVol: 0.032, arpDiv: 2, arpPattern: [0, 2, 1, 3, 2, 1, 3, 2], melVol: 0.048, swing: 0.08,
+      chords: [[53, 'maj7'], [50, 'm7'], [46, 'maj7'], [48, 'add9'], [53, 'maj9'], [52, 'm7'], [50, 'm7'], [48, '7sus'], [53, 'maj7'], [57, 'm7'], [58, 'maj7'], [55, 'maj7'], [53, 'maj7'], [50, 'm7'], [46, 'maj7'], [48, 'add9']],
+      melody: [
+        [[0, 72, 1], [1, 77, 1.5], [2.5, 76, 0.5], [3, 72, 1]], [[0, 74, 1], [1, 77, 1], [2, 81, 2]], [[0, 79, 1.5], [1.5, 77, 0.5], [2, 74, 1], [3, 72, 1]], [[0, 76, 2], [2, 72, 1], [3, 69, 1]],
+        [[0, 72, 1], [1, 76, 1], [2, 77, 1.5], [3.5, 76, 0.5]], [[0, 74, 2], [2, 72, 1], [3, 74, 1]], [[0, 77, 1], [1, 74, 1], [2, 72, 2]], [[0, 74, 1.5], [1.5, 76, 0.5], [2, 72, 2]],
+        [[0, 81, 1], [1, 77, 1], [2, 76, 1.5], [3.5, 72, 0.5]], [[0, 74, 1], [1, 76, 1], [2, 77, 2]], [[0, 74, 1.5], [1.5, 72, 0.5], [2, 70, 1], [3, 69, 1]], [[0, 70, 2], [2, 72, 1], [3, 74, 1]],
+        [[0, 72, 1], [1, 77, 1], [2, 76, 1], [3, 74, 1]], [[0, 72, 1.5], [1.5, 69, 0.5], [2, 74, 2]], [[0, 77, 1], [1, 74, 1], [2, 72, 1.5], [3.5, 69, 0.5]], [[0, 72, 2], [2, 76, 1], [3, 72, 1]]
+      ]
+    },
+    night: {
+      name: '달빛 자장가', bpm: 68, bars: 16, beatPerBar: 4, cutoff: 2400, padVol: 0.06, padType: 'sine', bassVol: 0.07, arpVol: 0.03, arpDiv: 1, arpPattern: [0, 2, 4, 1, 3, 2, 4, 1], melVol: 0.042, swing: 0, musicBox: true,
+      chords: [[57, 'm9'], [53, 'maj7'], [60, 'maj7'], [55, 'add9'], [57, 'm9'], [53, 'maj9'], [50, 'm7'], [52, 'm7'], [57, 'm9'], [53, 'maj7'], [60, 'maj7'], [55, 'six'], [53, 'maj7'], [50, 'm7'], [55, '7sus'], [57, 'm9']],
+      melody: [
+        [[0, 76, 2], [2, 72, 1], [3, 71, 1]], [[0, 72, 2.5], [3, 69, 1]], [[0, 76, 1], [1, 79, 1], [2, 76, 2]], [[0, 74, 2], [2, 71, 1], [3, 74, 1]],
+        [[0, 72, 2], [2, 76, 1], [3, 79, 1]], [[0, 81, 2], [2, 79, 1], [3, 76, 1]], [[0, 74, 1.5], [1.5, 72, 0.5], [2, 71, 2]], [[0, 69, 2], [2, 72, 1], [3, 76, 1]],
+        [[0, 76, 2], [2, 74, 0.5], [2.5, 72, 0.5], [3, 71, 1]], [[0, 72, 2], [2, 69, 2]], [[0, 67, 1], [1, 72, 1], [2, 76, 1], [3, 79, 1]], [[0, 79, 2], [2, 76, 1], [3, 74, 1]],
+        [[0, 72, 2], [2, 76, 1], [3, 77, 1]], [[0, 76, 1], [1, 74, 1], [2, 72, 2]], [[0, 74, 2], [2, 71, 1], [3, 69, 1]], [[0, 69, 3], [3, 72, 1]]
+      ]
+    },
+    arena: {
+      name: '콜로세움 전장', bpm: 106, bars: 32, beatPerBar: 4, cutoff: 3000, padVol: 0.045, padType: 'triangle', bassVol: 0.09, arpVol: 0.04, arpDiv: 4, arpPattern: [0, 1, 2, 1, 0, 2, 3, 2, 0, 1, 2, 1, 3, 2, 1, 2], melVol: 0.05, swing: 0, perc: 'soft',
+      chords: [[50, 'm7'], [46, 'maj7'], [53, 'maj7'], [48, 'add9'], [50, 'm7'], [46, 'maj7'], [43, 'm7'], [45, 'add9'], [50, 'm7'], [46, 'maj7'], [53, 'maj7'], [48, 'add9'], [50, 'm7'], [45, '7sus'], [43, 'm7'], [45, 'add9'], [50, 'm7'], [51, 'maj7'], [53, 'maj7'], [48, 'add9'], [50, 'm7'], [46, 'maj7'], [43, 'm7'], [45, 'add9'], [53, 'maj7'], [52, 'm7'], [50, 'm7'], [48, 'add9'], [46, 'maj7'], [45, '7sus'], [50, 'm7'], [50, 'm7']],
+      melody: [
+        [[0, 74, 1], [1, 77, 1], [2, 74, 0.5], [2.5, 72, 0.5], [3, 69, 1]], [[0, 72, 1], [1, 74, 1], [2, 76, 2]], [[0, 77, 1], [1, 79, 1], [2, 77, 0.5], [2.5, 76, 0.5], [3, 74, 1]], [[0, 76, 1.5], [1.5, 74, 0.5], [2, 72, 1], [3, 69, 1]],
+        [[0, 74, 1], [1, 77, 1], [2, 81, 1.5], [3.5, 79, 0.5]], [[0, 77, 1], [1, 74, 1], [2, 72, 2]], [[0, 74, 1], [1, 72, 0.5], [1.5, 71, 0.5], [2, 69, 2]], [[0, 69, 1], [1, 72, 1], [2, 74, 1], [3, 76, 1]],
+        [[0, 74, 1], [1, 77, 1], [2, 74, 0.5], [2.5, 72, 0.5], [3, 69, 1]], [[0, 72, 1], [1, 74, 1], [2, 76, 2]], [[0, 77, 1], [1, 79, 1], [2, 81, 1], [3, 79, 1]], [[0, 76, 1.5], [1.5, 74, 0.5], [2, 72, 1], [3, 76, 1]],
+        [[0, 74, 1], [1, 77, 1], [2, 81, 1], [3, 79, 1]], [[0, 76, 1], [1, 72, 1], [2, 69, 2]], [[0, 71, 1], [1, 74, 1], [2, 72, 1], [3, 69, 1]], [[0, 69, 2], [2, 71, 1], [3, 74, 1]],
+        [[0, 76, 1], [1, 79, 1], [2, 76, 0.5], [2.5, 74, 0.5], [3, 72, 1]], [[0, 74, 1], [1, 76, 1], [2, 79, 2]], [[0, 77, 1], [1, 76, 0.5], [1.5, 74, 0.5], [2, 72, 1], [3, 69, 1]], [[0, 72, 1.5], [1.5, 74, 0.5], [2, 76, 1], [3, 74, 1]],
+        [[0, 77, 1], [1, 79, 1], [2, 81, 1.5], [3.5, 79, 0.5]], [[0, 77, 1], [1, 74, 1], [2, 72, 2]], [[0, 74, 1], [1, 72, 1], [2, 71, 1], [3, 69, 1]], [[0, 69, 2], [2, 72, 1], [3, 74, 1]],
+        [[0, 77, 1], [1, 74, 0.5], [1.5, 77, 0.5], [2, 81, 1], [3, 77, 1]], [[0, 79, 1], [1, 77, 1], [2, 76, 1], [3, 74, 1]], [[0, 76, 1], [1, 74, 1], [2, 72, 1], [3, 76, 1]], [[0, 74, 1], [1, 72, 0.5], [1.5, 69, 0.5], [2, 72, 2]], [[0, 69, 1], [1, 72, 1], [2, 74, 1], [3, 77, 1]], [[0, 76, 2], [2, 74, 1], [3, 71, 1]], [[0, 69, 2], [2, 72, 1], [3, 74, 1]], [[0, 69, 4]]
+      ]
+    },
+    arcade: {
+      name: '오락실 아케이드', bpm: 120, bars: 32, beatPerBar: 4, cutoff: 4200, padVol: 0.038, padType: 'triangle', bassVol: 0.085, arpVol: 0.04, arpDiv: 4, arpPattern: [0, 2, 1, 3, 2, 3, 1, 2, 0, 2, 1, 3, 2, 1, 3, 2], melVol: 0.052, swing: 0, perc: 'arcade',
+      chords: [[55, 'maj7'], [52, 'm7'], [48, 'maj7'], [50, 'add9'], [55, 'maj7'], [52, 'm7'], [57, 'm7'], [50, 'add9'], [55, 'maj7'], [52, 'm7'], [48, 'maj7'], [50, 'six'], [55, 'maj9'], [52, 'm7'], [48, 'maj7'], [50, 'add9'], [55, 'maj7'], [52, 'm7'], [48, 'maj7'], [50, 'add9'], [55, 'maj7'], [57, 'm7'], [52, 'm7'], [50, 'add9'], [53, 'maj7'], [52, 'm7'], [50, 'm7'], [48, 'maj7'], [57, 'm7'], [52, 'm7'], [48, 'maj7'], [50, 'add9']],
+      melody: [
+        [[0, 79, 0.5], [0.5, 83, 0.5], [1, 79, 0.5], [1.5, 76, 0.5], [2, 79, 1], [3, 74, 1]], [[0, 76, 0.5], [0.5, 79, 0.5], [1, 76, 0.5], [1.5, 72, 0.5], [2, 74, 1], [3, 76, 1]], [[0, 72, 0.5], [0.5, 76, 0.5], [1, 79, 0.5], [1.5, 84, 0.5], [2, 83, 1], [3, 79, 1]], [[0, 81, 1], [1, 78, 0.5], [1.5, 81, 0.5], [2, 74, 2]],
+        [[0, 79, 0.5], [0.5, 83, 0.5], [1, 86, 1], [2, 83, 0.5], [2.5, 79, 0.5], [3, 76, 1]], [[0, 76, 0.5], [0.5, 72, 0.5], [1, 76, 1], [2, 79, 1], [3, 81, 1]], [[0, 81, 0.5], [0.5, 79, 0.5], [1, 76, 1], [2, 74, 1], [3, 76, 1]], [[0, 74, 1], [1, 78, 1], [2, 81, 2]],
+        [[0, 79, 0.5], [0.5, 83, 0.5], [1, 79, 0.5], [1.5, 76, 0.5], [2, 79, 1], [3, 74, 1]], [[0, 76, 0.5], [0.5, 79, 0.5], [1, 76, 0.5], [1.5, 72, 0.5], [2, 74, 1], [3, 76, 1]], [[0, 72, 0.5], [0.5, 76, 0.5], [1, 79, 0.5], [1.5, 84, 0.5], [2, 83, 1], [3, 79, 1]], [[0, 78, 1], [1, 81, 1], [2, 83, 1], [3, 86, 1]],
+        [[0, 83, 0.5], [0.5, 81, 0.5], [1, 79, 1], [2, 83, 1], [3, 86, 1]], [[0, 84, 0.5], [0.5, 83, 0.5], [1, 79, 1], [2, 76, 1], [3, 79, 1]], [[0, 84, 1], [1, 83, 0.5], [1.5, 81, 0.5], [2, 79, 1], [3, 76, 1]], [[0, 78, 0.5], [0.5, 76, 0.5], [1, 74, 1], [2, 78, 1], [3, 81, 1]],
+        [[0, 79, 0.5], [0.5, 83, 0.5], [1, 86, 1], [2, 83, 0.5], [2.5, 79, 0.5], [3, 76, 1]], [[0, 72, 0.5], [0.5, 76, 0.5], [1, 79, 1], [2, 81, 1], [3, 79, 1]], [[0, 76, 0.5], [0.5, 79, 0.5], [1, 81, 1], [2, 79, 1], [3, 76, 1]], [[0, 74, 1], [1, 76, 1], [2, 78, 1], [3, 81, 1]],
+        [[0, 81, 0.5], [0.5, 84, 0.5], [1, 81, 0.5], [1.5, 78, 0.5], [2, 81, 1], [3, 76, 1]], [[0, 79, 0.5], [0.5, 76, 0.5], [1, 72, 1], [2, 76, 1], [3, 79, 1]], [[0, 74, 0.5], [0.5, 76, 0.5], [1, 79, 1], [2, 82, 1], [3, 81, 1]], [[0, 79, 1], [1, 76, 1], [2, 72, 2]],
+        [[0, 81, 0.5], [0.5, 78, 0.5], [1, 74, 1], [2, 78, 1], [3, 81, 1]], [[0, 79, 0.5], [0.5, 76, 0.5], [1, 72, 1], [2, 76, 1], [3, 79, 1]], [[0, 76, 1], [1, 79, 1], [2, 81, 1], [3, 84, 1]], [[0, 83, 0.5], [0.5, 81, 0.5], [1, 79, 1], [2, 76, 2]]
+      ]
+    }
+  };
+  const bgmEngine = { song: null, mood: null, bus: null, filt: null, nextT: 0, bar: 0, barsPlayed: 0, started: false, fading: [] };
+
+  function bgmMakeBus(mood){
+    const song = BGM_SONGS[mood]; if (!song || !ctx) return null;
     try {
-      ['plaza', 'cafe', 'arena', 'arcade', 'night'].forEach(k => {
-        const el = bgmEls[k]; if (!el) return;
-        const on = bgmStarted && !muted && k === active;
-        const tv = on ? bgmVol * (k === 'night' || k === 'plaza' ? 0.9 : 0.78) * vol.bgm * duck : 0;
-        el.volume = Math.max(0, Math.min(1, el.volume + (tv - el.volume) * 0.07));
-        if (on) { if (el.paused) el.play().catch(() => {}); }
-        else if (!el.paused && el.volume < 0.012) el.pause();
-      });
+      const g = ctx.createGain(); g.gain.value = 0;
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = song.cutoff || 3000; f.Q.value = 0.5;
+      f.connect(g); g.connect(musicGain || master);
+      return { gain: g, filt: f };
+    } catch (e) { return null; }
+  }
+  function bgmSwitch(mood){
+    if (!ctx || !musicGain) return;
+    const song = BGM_SONGS[mood]; if (!song) return;
+    const t = ctx.currentTime;
+    // 이전 버스 페이드아웃
+    if (bgmEngine.bus) {
+      const old = bgmEngine.bus; try { old.gain.gain.cancelScheduledValues(t); old.gain.gain.setValueAtTime(old.gain.gain.value, t); old.gain.gain.linearRampToValueAtTime(0.0001, t + 1.1); } catch (e) {}
+      const toClose = old; setTimeout(() => { try { toClose.filt.disconnect(); toClose.gain.disconnect(); } catch (e) {} }, 1600);
+    }
+    const bus = bgmMakeBus(mood); if (!bus) return;
+    const target = bgmVol * 1.55 * (mood === 'night' ? 0.95 : 1.0);
+    try { bus.gain.gain.setValueAtTime(0.0001, t); bus.gain.gain.linearRampToValueAtTime(target, t + 1.4); } catch (e) {}
+    bgmEngine.song = song; bgmEngine.mood = mood; bgmEngine.bus = bus; bgmEngine.filt = bus.filt;
+    bgmEngine.nextT = t + 0.08; bgmEngine.bar = 0; bgmEngine.barsPlayed = 0; bgmEngine.started = true;
+  }
+  function bgmNote(t, o){
+    if (!ctx || !bgmEngine.filt) return;
+    try {
+      const osc = ctx.createOscillator(); const g = ctx.createGain();
+      osc.type = o.type || 'triangle'; osc.frequency.setValueAtTime(Math.max(20, o.freq), t);
+      if (o.detune) osc.detune.setValueAtTime(o.detune, t);
+      if (o.slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.slideTo), t + o.dur);
+      const v = Math.max(0.0002, o.vol || 0.05); const atk = o.attack || 0.012, rel = o.release || 0.18;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(v, t + atk);
+      g.gain.setValueAtTime(v, Math.max(t + atk, t + o.dur - rel));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur + 0.02);
+      osc.connect(g); g.connect(bgmEngine.filt);
+      osc.start(t); osc.stop(t + o.dur + 0.06);
     } catch (e) {}
   }
-  setInterval(fadeBgm, 120);
+  function bgmNoise(t, o){
+    if (!ctx || !noiseBuf || !bgmEngine.filt) return;
+    try {
+      const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+      const f = ctx.createBiquadFilter(); f.type = o.type || 'highpass'; f.frequency.value = o.f0 || 6000; f.Q.value = 0.7;
+      const g = ctx.createGain(); const v = o.vol || 0.02;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + (o.dur || 0.05));
+      src.connect(f); f.connect(g); g.connect(bgmEngine.filt);
+      src.start(t); src.stop(t + (o.dur || 0.05) + 0.03);
+    } catch (e) {}
+  }
+  function bgmScheduleBar(song, barIdx, start){
+    const beat = 60 / song.bpm; const barDur = beat * song.beatPerBar;
+    const [root, type] = song.chords[barIdx % song.chords.length]; const tones = (CH[type] || CH.maj7).map(iv => root + iv);
+    const sec = Math.floor(barIdx / 8) % Math.max(1, Math.ceil(song.bars / 8));
+    // 1) 패드 코드 (마디 전체 길게, 느린 어택)
+    tones.forEach((m, i) => { bgmNote(start, { freq: mtof(m), type: song.padType || 'triangle', dur: barDur * 1.02, attack: 0.5, release: 0.8, vol: song.padVol * (i === 0 ? 1.15 : 0.8), detune: (i % 2 ? 4 : -3) }); bgmNote(start, { freq: mtof(m + 12), type: 'sine', dur: barDur * 1.0, attack: 0.7, release: 0.9, vol: song.padVol * 0.33 }); });
+    // 2) 부드러운 베이스
+    bgmNote(start, { freq: mtof(root - 24), type: 'sine', dur: beat * 1.9, attack: 0.03, release: 0.35, vol: song.bassVol });
+    if (song.beatPerBar >= 4) bgmNote(start + beat * 2, { freq: mtof(root - 12), type: 'triangle', dur: beat * 1.6, attack: 0.03, release: 0.35, vol: song.bassVol * 0.7 });
+    if (song.bars >= 32 && barIdx % 2 === 1) bgmNote(start + beat * 3.5, { freq: mtof(root - 17), type: 'sine', dur: beat * 0.5, attack: 0.02, release: 0.15, vol: song.bassVol * 0.5 });
+    // 3) 아르페지오 (부드러운 8분/16분)
+    const steps = song.beatPerBar * song.arpDiv; const stepDur = beat / song.arpDiv;
+    for (let k = 0; k < steps; k++) {
+      const pat = song.arpPattern[k % song.arpPattern.length] % tones.length; const m = tones[pat] + (pat >= 3 ? 12 : 0) + (sec % 2 ? 12 : 0);
+      const sw = song.swing ? (k % 2 ? song.swing * stepDur : 0) : 0;
+      bgmNote(start + k * stepDur + sw, { freq: mtof(m), type: song.musicBox ? 'sine' : 'triangle', dur: stepDur * 1.5, attack: 0.008, release: stepDur * 0.6, vol: song.arpVol * (k % (song.arpDiv === 4 ? 4 : 2) === 0 ? 1.15 : 0.78) });
+    }
+    // 4) 멜로디 (8마디 프레이즈 반복, 섹션마다 옥타브/음량 미세 변화)
+    const mel = song.melody || []; const phraseBar = barIdx % 8; const melBar = mel[(Math.floor(barIdx / 8) * 8 + phraseBar) % mel.length] || [];
+    const oct = (sec === 2 && song.bars >= 32) ? 12 : 0; const mvol = song.melVol * (sec === 0 ? 0.85 : sec === 1 ? 1.0 : sec === 2 ? 0.95 : 0.8);
+    for (const [b, m, d] of melBar) { bgmNote(start + b * beat, { freq: mtof(m + oct), type: song.musicBox ? 'sine' : 'triangle', dur: Math.max(0.12, d * beat * 0.95), attack: 0.018, release: Math.min(0.4, d * beat * 0.5), vol: mvol }); if (song.musicBox) bgmNote(start + b * beat, { freq: mtof(m + oct + 12), type: 'sine', dur: Math.max(0.1, d * beat * 0.6), attack: 0.01, release: 0.25, vol: mvol * 0.28 }); }
+    // 5) 아주 옅은 리듬 (아케이드/아레나만)
+    if (song.perc === 'soft') {
+      if (barIdx % 2 === 0) bgmNote(start, { freq: 62, slideTo: 40, type: 'sine', dur: 0.16, attack: 0.005, release: 0.12, vol: 0.09 });
+      if (barIdx % 4 === 2) bgmNoise(start + beat * 2, { type: 'highpass', f0: 5200, dur: 0.06, vol: 0.012 });
+    } else if (song.perc === 'arcade') {
+      bgmNote(start, { freq: 70, slideTo: 42, type: 'sine', dur: 0.11, attack: 0.004, release: 0.08, vol: 0.075 });
+      bgmNote(start + beat * 2, { freq: 70, slideTo: 42, type: 'sine', dur: 0.11, attack: 0.004, release: 0.08, vol: 0.065 });
+      bgmNoise(start + beat * 1, { type: 'highpass', f0: 6800, dur: 0.035, vol: 0.014 });
+      bgmNoise(start + beat * 3, { type: 'highpass', f0: 6800, dur: 0.035, vol: 0.014 });
+      bgmNoise(start + beat * 3.5, { type: 'highpass', f0: 7800, dur: 0.02, vol: 0.008 });
+    }
+  }
+  function bgmTick(){
+    if (!ctx || !musicGain) return;
+    if (!bgmStarted || muted || ctx.state !== 'running') return;
+    const mood = MOOD_ALIAS[bgmMood] || 'plaza';
+    const want = BGM_SONGS[mood] ? mood : 'plaza';
+    if (bgmEngine.mood !== want) bgmSwitch(want);
+    if (!bgmEngine.song || !bgmEngine.bus) return;
+    // 볼륨 반영 (BGM 슬라이더 · 음소거 · 볼륨 0)
+    try { const mult = combatMode === 'none' ? 1 : 0.55; bgmEngine.bus.gain.gain.cancelScheduledValues(0); bgmEngine.bus.gain.gain.value = Math.min(0.9, bgmVol * 1.55 * vol.bgm * 1.15 * mult); } catch (e) {}
+    if (bgmEngine.bus.gain.gain.value < 0.004) return;
+    const now = ctx.currentTime; const song = bgmEngine.song; const beat = 60 / song.bpm; const barDur = beat * song.beatPerBar;
+    if (bgmEngine.nextT < now - 0.2) bgmEngine.nextT = now + 0.06;
+    let guard = 0;
+    while (bgmEngine.nextT < now + 0.65 && guard++ < 4) {
+      bgmScheduleBar(song, bgmEngine.bar, bgmEngine.nextT);
+      bgmEngine.nextT += barDur; bgmEngine.bar++; bgmEngine.barsPlayed++;
+    }
+  }
+  setInterval(bgmTick, 50);
   /* v6 아기자기 환경음 스케줄러 (밤 귀뚜라미 / 모닥불 타닥) */
   let ambNight = false, ambFire = false, ambT = 0;
   setInterval(() => {
@@ -475,9 +634,9 @@ window.GameAudio = (function(){
     isMuted(){ return muted; },
     setVolumes(v){ v = v || {}; if (v.bgm != null) vol.bgm = Math.max(0, Math.min(1, +v.bgm || 0)); if (v.sfx != null) vol.sfx = Math.max(0, Math.min(1, +v.sfx || 0)); if (v.voice != null) vol.voice = Math.max(0, Math.min(1, +v.voice || 0)); if (sfxGain) sfxGain.gain.value = vol.sfx; if (musicGain) musicGain.gain.value = vol.bgm; fadeBgm(); return { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }; },
     getVolumes(){ return { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }; },
-    setMood(m){ bgmMood = MOOD_ALIAS[m] ? (m === 'dungeon' ? 'dungeon' : m) : 'day'; ensureBgm(); if (!bgmStarted && unlocked) bgmStarted = true; fadeBgm(); },
+    setMood(m){ bgmMood = MOOD_ALIAS[m] ? (m === 'dungeon' ? 'dungeon' : m) : 'day'; ensureBgm(); if (!bgmStarted && unlocked) bgmStarted = true; fadeBgm(); try { bgmTick(); } catch (e) {} },
     getMood(){ return bgmMood; },
-    status(){ return { hasAC: !!(window.AudioContext || window.webkitAudioContext), unlocked, muted, bgmMood, state: ctx ? ctx.state : null, voiceCount: _voiceCount, clashCount: _clashCount, annCount: _annCount, buffers: buffers ? Object.keys(buffers).reduce((n, k) => n + buffers[k].length, 0) : 0, pending: totalCount - loadedCount, volumes: { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }, sfxGain: sfxGain ? +sfxGain.gain.value.toFixed(3) : null, musicGain: musicGain ? +musicGain.gain.value.toFixed(3) : null, masterGain: master ? +master.gain.value.toFixed(3) : null, bgmElDay: bgmDay ? +bgmDay.volume.toFixed(3) : 0, bgmElNight: bgmNight ? +bgmNight.volume.toFixed(3) : 0 }; },
+    status(){ return { hasAC: !!(window.AudioContext || window.webkitAudioContext), unlocked, muted, bgmMood, state: ctx ? ctx.state : null, voiceCount: _voiceCount, clashCount: _clashCount, annCount: _annCount, buffers: buffers ? Object.keys(buffers).reduce((n, k) => n + buffers[k].length, 0) : 0, pending: totalCount - loadedCount, volumes: { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }, sfxGain: sfxGain ? +sfxGain.gain.value.toFixed(3) : null, musicGain: musicGain ? +musicGain.gain.value.toFixed(3) : null, masterGain: master ? +master.gain.value.toFixed(3) : null, bgmElDay: 0, bgmElNight: 0, bgm: { engine: 'procedural-v92', mood: bgmEngine.mood, name: bgmEngine.song ? bgmEngine.song.name : null, bars: bgmEngine.song ? bgmEngine.song.bars : 0, bpm: bgmEngine.song ? bgmEngine.song.bpm : 0, loopSec: bgmEngine.song ? +(bgmEngine.song.bars * 4 * 60 / bgmEngine.song.bpm).toFixed(1) : 0, bar: bgmEngine.bar, barsPlayed: bgmEngine.barsPlayed, scheduled: !!bgmEngine.bus, gain: bgmEngine.bus ? +bgmEngine.bus.gain.gain.value.toFixed(3) : 0, cutoff: bgmEngine.song ? bgmEngine.song.cutoff : 0 } }; },
     click(){ if (!playBuf('click', { vol: 0.55, wet: 0.1 })) tone({ freq: 420, to: 240, type: 'sine', cutoff: 1500, dur: 0.07, vol: 0.1, wet: 0.12 }); },
     whoosh(i, weapon){
       const rate = 2.0 - (i || 0) * 0.16;
@@ -599,6 +758,7 @@ window.GameAudio = (function(){
     gemChime(n){ const base = 880 * Math.pow(2, Math.min(14, n || 0) / 12); chime([base, base * 1.5], 0.055, 0.035, 0.26); if (n >= 8) playBuf('gem', { vol: 0.35, rate: 1.3, wet: 0.25 }); },
     gateShoot(){ playBuf('digLaser', { vol: 0.4, wet: 0.08 }); },
     isRunning(){ return !!(ctx && ctx.state === 'running' && unlocked); },
-    bgmInfo(){ return { started: bgmStarted, running: !!(ctx && ctx.state === 'running'), unlocked, paused: bgmDay ? bgmDay.paused : true, volume: bgmDay ? +bgmDay.volume.toFixed(3) : 0 }; },
+    bgmInfo(){ return { started: bgmStarted, running: !!(ctx && ctx.state === 'running'), unlocked, paused: false, engine: 'procedural-v92', mood: bgmEngine.mood, name: bgmEngine.song ? bgmEngine.song.name : null, bars: bgmEngine.song ? bgmEngine.song.bars : 0, loopSec: bgmEngine.song ? +(bgmEngine.song.bars * 4 * 60 / bgmEngine.song.bpm).toFixed(1) : 0, bar: bgmEngine.bar, barsPlayed: bgmEngine.barsPlayed, gain: bgmEngine.bus ? +bgmEngine.bus.gain.gain.value.toFixed(3) : 0, cutoff: bgmEngine.song ? bgmEngine.song.cutoff : 0 }; },
+    bgmSongs(){ const o = {}; Object.keys(BGM_SONGS).forEach(k => { const s2 = BGM_SONGS[k]; o[k] = { name: s2.name, bpm: s2.bpm, bars: s2.bars, loopSec: +(s2.bars * 4 * 60 / s2.bpm).toFixed(1), chords: s2.chords.length, melodyBars: s2.melody.length }; }); return o; },
   };
 })();

@@ -223,7 +223,7 @@ W.enterDungeon = function(){
   if (G2.boss && G2.boss.group) { try { G2.scene.remove(G2.boss.group); } catch (e) {} }
   G2.boss = makeBoss();
   G2.cam.position.set(entry.x, 9.2, entry.z + 8.0);
-  G2.strike = { combo: 0 }; G2.lastStrike = '';
+  G2.strike = { combo: 0 }; G2.lastStrike = ''; G2.skillCd = 0; G2.dodgeCd = 0; G2.heroReactT = 0; G2.heroSquash = 0;
   if (G2.hero) { try { G2.scene.remove(G2.hero.group); } catch (e) {} }
   G2.hero = W.makeClassHero ? W.makeClassHero((D.game.hero || {}).cls || 'knight', {}) : null;
   if (G2.hero) { G2.scene.add(G2.hero.group); G2.hero.group.position.set(G2.player.x, 0, G2.player.z); }
@@ -259,9 +259,61 @@ W.dungeonHitBoss = function(dmg){
 function rand2(a, b){ return a + Math.random() * (b - a); }
 function addFloatD(text, x, y, z, color, big){ if (G.fx) G.fx.ring(x, z, { color: 0xffe08a, r0: 0.2, r1: 1.2, life: 0.35 }); G.lastFloat = { text, t: 0 }; }
 
+/* v9.2: 던전 수동 액션 (공격! · 기술! · 회피!) */
+W.dungeonForceAttack = function(){
+  const G2 = G; if (!G2 || G2.state !== 'play') return { ok: false };
+  const p = G2.player; const B = G2.boss; if (!B || !B.alive || B.state === 'sleep') return { ok: false, reason: 'noboss' };
+  const st2 = W.heroDungeonStrike && W.heroDungeonStrike(p.x, p.z, B.x, B.z, G2.strike || (G2.strike = { combo: 0 }));
+  if (!st2) { if (G2.hero) G2.hero.attack(); p.atkCd = 0.2; return { ok: true, hit: false }; }
+  p.atkCd = st2.cd; G2.atkFxT = 0.2; G2.lastStrike = st2.text || ''; if (G2.hero && G2.hero.attack) G2.hero.attack();
+  W.dungeonHitBoss(st2.dmg); G2.heroSquash = 0.5; G2.heroReactT = 0.3;
+  if (D.UI && D.UI.emoteAt) D.UI.emoteAt(['exclamation', 'star', 'faceHappy'][(G2.strike.combo || 0) % 3], p.x, 1.9, p.z, G2.cam, 1.1);
+  try { window.GameAudio && window.GameAudio.whoosh && window.GameAudio.whoosh(1); } catch (e) {}
+  try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(14); } catch (e) {}
+  const xp = D.addHeroXp ? D.addHeroXp(2) : null; if (xp && xp.ups && D.UI && D.UI.toast) D.UI.toast('모험가 레벨 업! Lv.' + xp.lvl, 'good');
+  return { ok: true, hit: true, dmg: st2.dmg, text: st2.text || '' };
+};
+W.dungeonForceSkill = function(){
+  const G2 = G; if (!G2 || G2.state !== 'play') return { ok: false };
+  if ((G2.skillCd || 0) > 0) return { ok: false, reason: 'cd', cd: +G2.skillCd.toFixed(2) };
+  const p = G2.player; const B = G2.boss; const g = W.heroGear(); G2.skillCd = 6.0;
+  if (G2.hero) { G2.hero.attack(); G2.hero._atkT = 0.55; }
+  G2.heroSquash = 0.7; G2.heroReactT = 0.5; G2.heroReactKind = 'victory';
+  const col = g.cls === 'mage' ? 0xb08cff : g.cls === 'ranger' ? 0x7fe0c0 : g.cls === 'barbarian' ? 0xff9a7a : g.cls === 'rogue' ? 0x8ce690 : 0xbfe0ff;
+  if (G2.fx) {
+    G2.fx.ring(p.x, p.z, { color: col, r0: 0.4, r1: g.cls === 'barbarian' || g.cls === 'knight' ? 4.6 : 3.0, life: 0.55 });
+    G2.fx.burst(p.x + Math.sin(p.facing) * 1.6, 1.0, p.z + Math.cos(p.facing) * 1.6, { color: col, count: 30, speed: 3.8, up: 2.6, size: 0.36, life: 0.65, tex: 'star_08' });
+    if (B && B.alive) { G2.fx.ring(B.x, B.z, { color: 0xffe033, r0: 0.4, r1: 3.2, life: 0.5 }); G2.fx.burst(B.x, 1.5, B.z, { color: 0xffe033, count: 26, speed: 3.8, up: 3.0, size: 0.38, life: 0.7, tex: 'star_01' }); }
+  }
+  let hit = false, dmg = 0;
+  if (B && B.alive && B.state !== 'sleep' && Math.hypot(B.x - p.x, B.z - p.z) < g.range + (g.cls === 'mage' || g.cls === 'ranger' ? 4.5 : 2.0)) { dmg = Math.round(g.atk * 2.6); W.dungeonHitBoss(dmg); hit = true; }
+  G2.lastStrike = g.skill + '!';
+  if (D.UI) { if (D.UI.toast) D.UI.toast('★ ' + g.skill + '!', 'good'); if (D.UI.emoteAt) D.UI.emoteAt('stars', p.x, 1.9, p.z, G2.cam, 1.4); }
+  try { window.GameAudio && window.GameAudio.ult && window.GameAudio.ult(); window.GameAudio && window.GameAudio.spell && window.GameAudio.spell(); } catch (e) {}
+  try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(30); } catch (e) {}
+  const xp = D.addHeroXp ? D.addHeroXp(5) : null; if (xp && xp.ups && D.UI && D.UI.toast) D.UI.toast('모험가 레벨 업! Lv.' + xp.lvl, 'good');
+  return { ok: true, skill: g.skill, dmg, hit };
+};
+W.dungeonDodge = function(){
+  const G2 = G; if (!G2 || G2.state !== 'play') return { ok: false };
+  if ((G2.dodgeCd || 0) > 0) return { ok: false, reason: 'cd' };
+  const p = G2.player; const ix = G2._inX || 0, iz = G2._inZ || 0; let dx = ix, dz = iz; if (Math.hypot(dx, dz) < 0.2) { dx = -Math.sin(p.facing); dz = -Math.cos(p.facing); }
+  const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+  const nx = p.x + dx * 3.0, nz = p.z + dz * 3.0;
+  if (G2.canWalk(nx, p.z)) p.x = nx; if (G2.canWalk(p.x, nz)) p.z = nz;
+  G2.dodgeCd = 1.0; G2.heroSquash = 0.6; G2.heroReactT = 0.25; if (G2.hero && G2.hero.dash) G2.hero.dash();
+  if (G2.fx) G2.fx.burst(p.x, 0.25, p.z, { color: 0xf2e7cf, count: 10, speed: 1.6, up: 0.9, size: 0.3, life: 0.45, tex: 'smoke_03' });
+  try { window.GameAudio && window.GameAudio.roll && window.GameAudio.roll(); } catch (e) {}
+  try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+  return { ok: true };
+};
+
 W.updateDungeon = function(dt, input){
   const G2 = G; if (!G2.scene || G2.state === 'idle') return;
   G2.t += dt; const t = G2.t; const p = G2.player;
+  G2.skillCd = Math.max(0, (G2.skillCd || 0) - dt); G2.dodgeCd = Math.max(0, (G2.dodgeCd || 0) - dt);
+  G2.heroReactT = Math.max(0, (G2.heroReactT || 0) - dt); G2.heroSquash = Math.max(0, (G2.heroSquash || 0) - dt * 2.8);
+  G2._inX = input.x; G2._inZ = input.z;
   // 이동 (카메라 고정 탑다운, 속도 6.2)
   let ix = input.x, iz = input.z; const mag = Math.hypot(ix, iz); if (mag > 1) { ix /= mag; iz /= mag; }
   const SPD = 6.2; const tvx = ix * SPD, tvz = iz * SPD;
@@ -334,7 +386,9 @@ W.updateDungeon = function(dt, input){
   // 플레이어 모험가 비주얼
   if (G2.hero) {
     const hop = p.speed > 0.5 ? Math.abs(Math.sin(t * 11)) * 0.08 : 0;
-    G2.hero.group.position.set(p.x, hop, p.z); G2.hero.group.rotation.y = p.facing;
+    const sq = G2.heroSquash || 0; const bounce = G2.heroReactT > 0 ? Math.abs(Math.sin(G2.heroReactT * 16)) * 0.14 : 0;
+    G2.hero.group.position.set(p.x, hop + bounce, p.z); G2.hero.group.rotation.y = p.facing;
+    G2.hero.group.scale.set(1 + sq * 0.2, 1 - sq * 0.16, 1 + sq * 0.2);
     if (G2.hero.cur !== 'Attack' && G2.hero.cur !== 'Block' && G2.hero.cur !== 'Dodge') G2.hero.play(p.speed > 0.5 ? 'Running_A' : 'Idle', p.speed > 0.5 ? clamp(p.speed / 6.4, 0.6, 1.3) : 1);
     G2.hero.update(dt);
   }

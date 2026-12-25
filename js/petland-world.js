@@ -534,36 +534,94 @@ W.buildTitleScene = function(){
   put('banner_red', -4.0, -2.4, { h: 2.2, center: true });
   put('barrel_large', 4.6, -1.2, { h: 1.0, ry: 0.5, center: true });
   put('crate_a_big', 5.4, -2.4, { h: 0.95, ry: 0.2, center: true });
-  // 타이틀 큐브 펫 8종 — 넉넉한 간격 + 부드러운 접지 그림자 (v9.1 폴리시)
-  const layout = [['cat', -1.84, 1.15, -0.10], ['bunny', -0.62, 1.12, 0.12], ['chick', 0.62, 1.14, -0.20], ['fox', 1.84, 1.18, 0.18], ['dog', -1.98, 2.55, 0.26], ['penguin', -0.66, 2.60, -0.16], ['panda', 0.66, 2.62, 0.18], ['tiger', 1.98, 2.55, -0.14]];
+  // 타이틀 큐브 펫 14종 — 광장을 뛰어놀며 장난치고 스파링하는 활기찬 무대 (v9.2)
+  const layout = [
+    ['cat', -2.35, 1.0, 0.3, 1], ['bunny', -1.15, 0.8, 0.1, 0], ['chick', 0.1, 0.82, -0.2, 1], ['fox', 1.3, 0.9, -0.3, 0], ['dog', 2.5, 1.1, -0.5, 1],
+    ['penguin', -2.55, 2.0, 0.5, 0], ['pig', -1.35, 1.85, 0.2, 1], ['cow', -0.1, 2.05, 0.0, 0], ['deer', 1.15, 1.9, -0.1, 1], ['panda', 2.35, 2.15, -0.4, 0],
+    ['bee', -1.75, 2.95, 0.3, 1], ['crab', -0.5, 3.05, 0.1, 0], ['tiger', 0.7, 3.0, -0.2, 1], ['koala', 1.8, 3.15, -0.3, 0]
+  ];
   T.pets = [];
-  layout.forEach(([key, x, z, ry], i) => {
-    const pet = W.makePet(key, { height: i < 4 ? 0.80 : 0.74, rarityScale: 1 });
+  const SB = ['내 간식!', '비켜!', '야호!', '졸려…', '덤벼!', '한 판!', '최고!', '냠냠'];
+  layout.forEach(([key, x, z, ry, spar], i) => {
+    const pet = W.makePet(key, { height: i < 5 ? 0.74 : 0.62, rarityScale: 1 });
     if (!pet) return;
     pet.group.position.set(x, 0, z); pet.group.rotation.y = ry;
-    // 발밑 밝은 흰 링 제거 → 희귀도 장식(왕관)만 조용히, 접지 그림자는 부드럽게
     const d = W.addPetDecor(pet, (D.PETS[key].rarity === 'rare' || D.PETS[key].rarity === 'legendary' || D.PETS[key].rarity === 'mythic') ? 'rare' : 'common', 'none');
     if (d && d.ring) d.ring.visible = false;
     W.addContactShadow(pet, 0.44, 0.9);
     sc.add(pet.group);
-    T.pets.push({ pet, x, z, ry, ph: i * 1.13, hopT: Math.random() * 2, double: i % 3 === 0 });
+    T.pets.push({ pet, key, x, z, ry, ph: i * 1.13, spd: 0.5 + (i % 4) * 0.13, rx: 0.28 + (i % 3) * 0.16, rz: 0.2 + (i % 2) * 0.14, hop: 0.16 + (i % 3) * 0.05, spar: !!spar, pair: (i + 1) % layout.length, rate: 6.2 + (i % 3) * 0.9, emoteAt: 1.6 + (i % 5) * 0.6, line: SB[i % SB.length], flip: 0, sq: 0 });
+  });
+  // 축하 색종이 (InstancedMesh) + 가랜드 깃발 + 등불
+  const cN = 80; const cGeo = new THREE.PlaneGeometry(0.11, 0.075);
+  const conf = new THREE.InstancedMesh(cGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }), cN); conf.frustumCulled = false;
+  T.confetti = { mesh: conf, data: [] };
+  const cCols = [0xff5e4d, 0xffe033, 0x29b6ff, 0x2fe69d, 0xff8ad0, 0xb08cff];
+  for (let i = 0; i < cN; i++) { const a = Math.random() * TAU, r = 1.2 + Math.random() * 5.2; T.confetti.data.push({ x: Math.cos(a) * r, z: -1.4 + Math.sin(a) * r * 0.8, y0: 1.2 + Math.random() * 5.5, sp: 0.22 + Math.random() * 0.3, ph: Math.random() * 6, rx: Math.random() * 6, ry: Math.random() * 6 }); try { conf.setColorAt(i, new THREE.Color(cCols[i % cCols.length])); } catch (e) {} }
+  if (conf.instanceColor) conf.instanceColor.needsUpdate = true; sc.add(conf);
+  // 가랜드 깃발 줄 (분수 뒤 → 좌우 기둥) + 색색 등불
+  const flagCols = [0xff5e4d, 0xffe033, 0x29b6ff, 0x2fe69d, 0xff8ad0];
+  for (let side = -1; side <= 1; side += 2) {
+    for (let k = 0; k < 7; k++) {
+      const u = k / 6; const fx2 = side * (1.2 + u * 3.8), fy = 3.35 + Math.sin(u * Math.PI) * 0.45 - u * 0.15, fz = -3.6 - u * 0.4;
+      const fl = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 3), new THREE.MeshStandardMaterial({ color: flagCols[k % 5], roughness: 0.7 })); fl.position.set(fx2, fy, fz); fl.rotation.x = Math.PI; sc.add(fl);
+    }
+  }
+  T.lanterns = [];
+  [[-3.4, -2.9], [3.4, -2.9], [-4.4, 0.6], [4.4, 0.6]].forEach(([lx, lz], i) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.6, 6), new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.8 })); post.position.set(lx, 1.3, lz); sc.add(post);
+    const lam = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), new THREE.MeshStandardMaterial({ color: 0xffe08a, emissive: 0xffb400, emissiveIntensity: 0.9, roughness: 0.4 })); lam.position.set(lx, 2.7, lz); sc.add(lam);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || W.ASSETS.vfx.circle_03, color: 0xffd45e, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.set(lx, 2.7, lz); glow.scale.setScalar(1.6); sc.add(glow);
+    T.lanterns.push({ lam, glow, ph: i * 1.4 });
   });
   return sc;
 };
+W.titleEmote = function(kind, x, y, z){ try { if (D.UI && D.UI.emoteAt) D.UI.emoteAt(kind, x, y, z, W.title.cam, 1.25); } catch (e) {} };
+W.titleBubble = function(text, x, y, z){ try { if (D.UI && D.UI.bubbleAt) D.UI.bubbleAt(text, x, y, z, W.title.cam, 1.9); } catch (e) {} };
 W.updateTitle = function(dt){
   const T = W.title; if (!T.scene) return;
   T.t += dt; const t = T.t;
+  const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3(1, 1, 1), e4 = new THREE.Euler();
   for (let i = 0; i < T.pets.length; i++) {
     const p = T.pets[i]; const pet = p.pet;
-    // 폴짝폴짝 + 좌우 살랑 + 가끔 두 번 점프/한 바퀴
-    const hop = Math.abs(Math.sin(t * 2.7 + p.ph));
-    let y = hop * (p.double && Math.sin(t * 0.9 + p.ph) > 0.55 ? 0.30 : 0.18);
-    let ry = p.ry + Math.sin(t * 1.2 + p.ph) * 0.35;
-    if (p.double && Math.sin(t * 0.9 + p.ph) > 0.86) ry += (t * 2.2 + p.ph) % TAU * 0.25;
-    pet.group.position.set(p.x + Math.sin(t * 0.8 + p.ph) * 0.16, y, p.z + Math.cos(t * 0.6 + i) * 0.10);
-    pet.group.rotation.y = ry; pet.group.rotation.z = Math.sin(t * 2.7 + p.ph) * 0.06;
+    // 행동 사이클: 돌아다니기 → 재주넘기 → 스파링 → 꾸벅 졸기
+    const cyc = (t * 0.9 + p.ph * 1.7) % p.rate;
+    const act = cyc < 2.1 ? 'roam' : cyc < 2.9 ? 'trick' : cyc < 4.1 && p.spar ? 'spar' : cyc < 5.0 ? 'sleep' : 'roam';
+    const a = t * p.spd + p.ph;
+    let x = p.x + Math.cos(a) * p.rx, z = p.z + Math.sin(a * 0.8 + p.ph) * p.rz;
+    let y = Math.abs(Math.sin(t * 3.0 + p.ph)) * p.hop;
+    let ry = p.ry + Math.sin(t * 1.3 + p.ph) * 0.5;
+    let rx = 0, rz = Math.sin(t * 2.7 + p.ph) * 0.06, sx = 1, sy = 1, sz = 1;
+    if (act === 'trick') {
+      const u = (cyc - 2.1) / 0.8; y = Math.sin(u * Math.PI) * 0.62; rx = u * Math.PI * 2; sx = 1.06; sy = 1.06; sz = 1.06;
+      if (p.flip !== 1) { p.flip = 1; W.titleEmote(i % 2 ? 'music' : 'star', x, y + 0.95, z); }
+    } else { p.flip = 0; }
+    if (act === 'spar') {
+      const q = T.pets[p.pair % T.pets.length]; const mx = (p.x + q.x) / 2, mz = (p.z + q.z) / 2; const u = (cyc - 2.9) / 1.2;
+      x = x + (mx - x) * Math.sin(u * Math.PI) * 0.8; z = z + (mz - z) * Math.sin(u * Math.PI) * 0.8;
+      const bump = Math.abs(Math.sin(u * Math.PI * 3)); sx = 1 + bump * 0.22; sy = 1 - bump * 0.16; sz = 1 + bump * 0.1; rz += Math.sin(u * Math.PI * 6) * 0.22; ry = Math.atan2(mx - p.x, mz - p.z);
+      if (p.emoteAt > 0 && u > 0.35 && u < 0.5) { p.emoteAt = -1; W.titleEmote('anger', x, y + 0.95, z); W.titleBubble('덤벼!', x, y + 1.4, z); }
+    } else if (p.emoteAt === -1) p.emoteAt = 2.5;
+    if (act === 'sleep') {
+      const u = (cyc - 4.1) / 0.9; y = 0.02; sy = 1 - Math.sin(u * Math.PI) * 0.2; sx = 1 + Math.sin(u * Math.PI) * 0.12; sz = sx; rz = Math.sin(t * 1.1) * 0.12; ry = p.ry;
+      if (p.emoteAt > 0) { p.emoteAt = -2; W.titleEmote('sleep', x, y + 0.9, z); W.titleBubble('졸려…', x, y + 1.4, z); }
+    } else if (p.emoteAt === -2) p.emoteAt = 2.0;
+    p.emoteAt -= dt;
+    if (act === 'roam' && p.emoteAt <= 0) {
+      p.emoteAt = 3.4 + (i % 4) * 0.7;
+      W.titleEmote(['heart', 'star', 'faceHappy', 'music', 'exclamation'][i % 5], x, y + 0.95, z);
+      if (i % 2 === 0) W.titleBubble(p.line, x, y + 1.42, z);
+    }
+    pet.group.position.set(x, y, z); pet.group.rotation.set(rx, ry, rz); pet.group.scale.set(sx, sy, sz);
     pet.update(dt); W.spinPetDecor(pet, t + i);
   }
+  // 색종이: 위에서 하늘하늘 떨어지며 회전
+  if (T.confetti) {
+    const c = T.confetti; for (let i = 0; i < c.data.length; i++) { const d = c.data[i]; const y = 6.8 - ((t * d.sp + d.y0) % 6.8) + 0.15; const x = d.x + Math.sin(t * 0.9 + d.ph) * 0.5, z = d.z + Math.cos(t * 0.7 + d.ph) * 0.35;
+      e4.set(t * 1.3 + d.rx, t * 1.1 + d.ry, t * 0.8 + d.ph); q4.setFromEuler(e4); p4.set(x, y, z); s4.set(1, 1, 1); m4.compose(p4, q4, s4); c.mesh.setMatrixAt(i, m4); }
+    c.mesh.instanceMatrix.needsUpdate = true;
+  }
+  if (T.lanterns) for (const L of T.lanterns) { const k = 0.75 + 0.25 * Math.sin(t * 3 + L.ph); L.lam.material.emissiveIntensity = 0.6 + 0.5 * k; L.glow.material.opacity = 0.35 + 0.3 * k; L.glow.scale.setScalar(1.4 + 0.35 * k); }
   // 분수 물줄기
   if (T.fountain) {
     T.fountain.water.material.opacity = 0.82 + 0.08 * Math.sin(t * 2.4);
@@ -1034,7 +1092,11 @@ W.resetCam = function(){ const Fd = F; Fd.camYaw = 0; Fd.camPitch = 0.56; Fd.cam
 
 /* ---- 필드 업데이트 ---- */
 W.updateField = function(dt, input){
-  const Fd = F; Fd.t += dt; const t = Fd.t;
+  const Fd = F; const rawDt = dt; Fd.t += dt; let t = Fd.t;
+  // v9.2: 히트스톱(짧은 정지) + 액션 쿨다운/콤보 타이머
+  if (Fd.hitstop > 0) { Fd.hitstop = Math.max(0, Fd.hitstop - rawDt); dt = rawDt * 0.12; }
+  Fd.skillCd = Math.max(0, (Fd.skillCd || 0) - rawDt); Fd.dodgeCd = Math.max(0, (Fd.dodgeCd || 0) - rawDt);
+  Fd.comboT = Math.max(0, (Fd.comboT || 0) - rawDt); Fd.flashI = Math.max(0, (Fd.flashI || 0) - rawDt * 2.8);
   W.windUniform.value = t;
   const p = Fd.player; const g = D.game;
   // 하루 시간 (720초 = 하루) + 자정 지나면 하루 정산 트리거
@@ -1065,16 +1127,26 @@ W.updateField = function(dt, input){
   const yaw = Fd.camYaw;
   const wx = ix * Math.cos(yaw) - iz * Math.sin(yaw); const wz = ix * Math.sin(yaw) + iz * Math.cos(yaw);
   const SPD = 7.4; const moving = mag > 0.08;
-  const tvx = moving ? wx * SPD * Math.min(1, mag) : 0, tvz = moving ? wz * SPD * Math.min(1, mag) : 0;
-  const acc = moving ? 20 : 28;
-  p.vx += (tvx - p.vx) * Math.min(1, dt * acc); p.vz += (tvz - p.vz) * Math.min(1, dt * acc);
-  if (Math.abs(p.vx) < 0.03) p.vx = 0; if (Math.abs(p.vz) < 0.03) p.vz = 0;
-  p.speed = Math.hypot(p.vx, p.vz);
-  if (p.speed > 0.12) {
-    const nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
-    if (W.canWalk(nx, p.z)) p.x = nx; else p.vx = 0;
-    if (W.canWalk(p.x, nz)) p.z = nz; else p.vz = 0;
-    p.facing = Math.atan2(p.vx, p.vz);
+  if (moving) { Fd.dodgeInX = wx; Fd.dodgeInZ = wz; }
+  if (Fd.dodgeT > 0) {
+    // v9.2 회피/돌진 대시 (무적 프레임)
+    Fd.dodgeT -= rawDt; const ddx = Fd.dodgeVX || 0, ddz = Fd.dodgeVZ || 0;
+    const nx = p.x + ddx * rawDt, nz = p.z + ddz * rawDt;
+    if (W.canWalk(nx, p.z)) p.x = nx; if (W.canWalk(p.x, nz)) p.z = nz;
+    p.vx = 0; p.vz = 0; p.speed = Math.hypot(ddx, ddz) * 0.6; p.facing = Math.atan2(ddx, ddz);
+    if (Fd.dodgeT <= 0) { Fd.dodgeVX = 0; Fd.dodgeVZ = 0; }
+  } else {
+    const tvx = moving ? wx * SPD * Math.min(1, mag) : 0, tvz = moving ? wz * SPD * Math.min(1, mag) : 0;
+    const acc = moving ? 20 : 28;
+    p.vx += (tvx - p.vx) * Math.min(1, dt * acc); p.vz += (tvz - p.vz) * Math.min(1, dt * acc);
+    if (Math.abs(p.vx) < 0.03) p.vx = 0; if (Math.abs(p.vz) < 0.03) p.vz = 0;
+    p.speed = Math.hypot(p.vx, p.vz);
+    if (p.speed > 0.12) {
+      const nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
+      if (W.canWalk(nx, p.z)) p.x = nx; else p.vx = 0;
+      if (W.canWalk(p.x, nz)) p.z = nz; else p.vz = 0;
+      p.facing = Math.atan2(p.vx, p.vz);
+    }
   }
   // 달리기 먼지 퍼프
   Fd.dustT -= dt;
@@ -1086,10 +1158,28 @@ W.updateField = function(dt, input){
     let want = p.facing; let d = want - Fd.hero.group.rotation.y;
     while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
     Fd.hero.group.rotation.y += d * Math.min(1, dt * 14);
-    if (!p.jumping) {
-      if (p.speed > 0.8) Fd.hero.play('Running_A', clamp(p.speed / 6.4, 0.55, 1.35)); else Fd.hero.play('Idle', 1);
-    }
+    // v9.2 스쿼시&스트레치 · 회피 구르기 · 점프 · 반응 바운스
+    if (Fd.heroSquash > 0) Fd.heroSquash = Math.max(0, Fd.heroSquash - rawDt * 2.8);
+    const sq = Fd.heroSquash || 0; const sg = Fd.heroSquashDir || 1;
+    let sx2 = 1 + sq * 0.2 * sg, sy2 = 1 - sq * 0.16 * sg;
+    if (p.jumping) { const jt = clamp(p.y / 0.9, 0, 1); sy2 *= 1 + 0.1 * Math.sin(jt * Math.PI); sx2 *= 1 - 0.06 * Math.sin(jt * Math.PI); }
+    let tiltX = 0; if (Fd.heroRollT > 0) { Fd.heroRollT = Math.max(0, Fd.heroRollT - rawDt); tiltX = Math.sin((1 - Fd.heroRollT / 0.26) * Math.PI) * TAU; }
+    if (Fd.heroReactT > 0) Fd.heroReactT = Math.max(0, Fd.heroReactT - rawDt);
+    const bounce = Fd.heroReactT > 0 ? Math.abs(Math.sin(Fd.heroReactT * 16)) * 0.16 : 0;
+    Fd.hero.group.scale.set(sx2, sy2, sx2); Fd.hero.group.rotation.x = tiltX; Fd.hero.group.position.y = p.y + bounce;
+    if (!p.jumping && Fd.heroRollT <= 0) {
+      if (p.speed > 0.8) { Fd.hero.play('Running_A', clamp(p.speed / 6.4, 0.55, 1.35)); Fd.hero.group.rotation.z = Math.sin(t * 11) * 0.045; }
+      else { Fd.hero.play('Idle', 1); Fd.hero.group.rotation.z = Math.sin(t * 1.8) * 0.015; }
+    } else if (Fd.heroRollT > 0) { Fd.hero.play('Dodge', 1.5, true); }
     Fd.hero.update(dt);
+  }
+  // 무기 스윙 아크 메시 (0.22초 페이드)
+  if (Fd._slashes && Fd._slashes.length) {
+    for (let i = Fd._slashes.length - 1; i >= 0; i--) {
+      const sl = Fd._slashes[i]; sl.t += rawDt; const u = sl.t / sl.max;
+      if (u >= 1) { try { Fd.scene.remove(sl.m); sl.m.geometry.dispose(); sl.m.material.dispose(); } catch (e) {} Fd._slashes.splice(i, 1); continue; }
+      sl.m.material.opacity = 0.85 * (1 - u * u); sl.m.rotation.z += sl.spin * rawDt * 8; sl.m.scale.setScalar(0.72 + u * 0.5);
+    }
   }
   // 동반 펫 따라오기 (FSM run/idle)
   for (let i = 0; i < Fd.party.length; i++) {
@@ -1143,6 +1233,8 @@ W.updateField = function(dt, input){
       hopY = Math.abs(Math.sin(t * 6 + w.ph)) * 0.16;
       w.pet.group.rotation.y = Math.atan2(dxp, dzp);
       w.pet.setState('idle');
+      w.emoteT = (w.emoteT || 0) - rawDt;
+      if (w.emoteT <= 0 && D.UI && D.UI.emoteAt) { w.emoteT = 4.5 + Math.random() * 3.5; D.UI.emoteAt(['exclamation', 'heart', 'faceHappy', 'question'][(Math.random() * 4) | 0], w.x, 1.15, w.z, Fd.cam, 1.2); }
     } else if (dPl < 5.2) {
       const rare = D.RARITY[w.def.rarity].rank >= 3;
       const sp = rare ? 2.3 : 1.6;
@@ -1186,6 +1278,12 @@ W.updateField = function(dt, input){
   Fd.guideT -= dt;
   if (Fd.guideT <= 0) { Fd.guideT = 0.5; W.currentGuide(); }
   const gt = Fd.guide;
+  // v9.2 온보딩: 목표 지점에 일렁이는 발광 링 (도깨비불과 함께)
+  Fd.guidePulseT = (Fd.guidePulseT || 0) - rawDt;
+  if (gt && Fd.fx && Fd.guidePulseT <= 0) {
+    Fd.guidePulseT = 1.15; const gc = gt.kind === 'wild' ? 0xffe08a : gt.kind === 'cafe' ? 0xffb86c : gt.kind === 'arena' ? 0xff8a7a : gt.kind === 'arcade' ? 0x63c7f5 : gt.kind === 'dungeon' ? 0xb08cff : 0xffe08a;
+    Fd.fx.ring(gt.x, gt.z, { color: gc, r0: 0.5, r1: gt.kind === 'wild' ? 1.8 : 2.6, life: 0.95, opacity: 1 });
+  }
   if (gt && Fd.guideOrb) {
     const dx = gt.x - p.x, dz = gt.z - p.z; const dl = Math.hypot(dx, dz);
     if (dl > 1.4) {
@@ -1217,6 +1315,7 @@ W.updateField = function(dt, input){
   const kk = Math.min(1, dt * 8);
   Fd.cam.position.x = lerp(Fd.cam.position.x, cx, kk); Fd.cam.position.y = lerp(Fd.cam.position.y, cy, kk); Fd.cam.position.z = lerp(Fd.cam.position.z, cz, kk);
   Fd.cam.lookAt(p.x, 1.25, p.z);
+  if (Fd.kick > 0) { Fd.kick = Math.max(0, Fd.kick - rawDt * 3.2); Fd.cam.position.x += (Fd.kickX || 0) * Fd.kick * 2.4; Fd.cam.position.z += (Fd.kickZ || 0) * Fd.kick * 2.4; }
   W.tickShadow(Fd.sun, dt);
   if (Fd.fx) Fd.fx.update(dt);
 };
@@ -1585,7 +1684,10 @@ const A = W.arena = {
   crowdJump: 0, crowd: null, crowdData: [], banners: [], braziers: [],
   gimmickT: 4.2, gimmickIdx: 0, snack: null, pad: null, shock: null,
   floats: [], perfectCount: 0, dashCount: 0, combo: 0, comboT: 0, maxCombo: 0,
-  flashI: 0, introDone: false, shakeSeed: 0
+  flashI: 0, introDone: false, shakeSeed: 0,
+  /* v9.2: 수동 공격 · 기술 게이지 · 자유 카메라 · 기권 */
+  skillGauge: 0, atkAnimT: 0, castT: 0, castType: null, hitCombo: 0, lastSkillName: null, skillCount: 0,
+  arenaCam: { yaw: 0, pitch: 0.56, dist: 0, touched: 0 }
 };
 
 W.buildArenaScene = function(){
@@ -1623,22 +1725,42 @@ W.buildArenaScene = function(){
   const ringLine = new THREE.Mesh(new THREE.RingGeometry(8.35, 8.55, 64), new THREE.MeshBasicMaterial({ color: 0xfff2c0, transparent: true, opacity: 0.5, side: THREE.DoubleSide })); ringLine.rotation.x = -Math.PI / 2; ringLine.position.y = 0.03; sc.add(ringLine);
 
   /* 계단식 석조 관중석 (InstancedMesh 3단 × 30칸) */
-  const tierMat = new THREE.MeshStandardMaterial({ color: 0xd8cbb2, roughness: 0.88, envMapIntensity: 0.3 });
-  const tierMat2 = new THREE.MeshStandardMaterial({ color: 0xc7b89c, roughness: 0.9, envMapIntensity: 0.3 });
+  const tierMat = new THREE.MeshStandardMaterial({ color: 0x9c6b3f, roughness: 0.82, envMapIntensity: 0.35 });
+  const tierMat2 = new THREE.MeshStandardMaterial({ color: 0x7a4f2c, roughness: 0.86, envMapIntensity: 0.35 });
   const blockGeo = new THREE.BoxGeometry(2.35, 1.05, 1.5);
-  const tiers = 3, perTier = 30; const seats = new THREE.InstancedMesh(blockGeo, tierMat, tiers * perTier);
+  const tiers = 3, perTier = 30; const seatsA = new THREE.InstancedMesh(blockGeo, tierMat, tiers * perTier); const seatsB = new THREE.InstancedMesh(blockGeo, tierMat2, tiers * perTier);
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3(1, 1, 1), e4 = new THREE.Euler();
-  let si = 0;
+  let si = 0, sb = 0;
   for (let t2 = 0; t2 < tiers; t2++) {
     const rr = 11.1 + t2 * 1.95; const yy = 0.55 + t2 * 1.02;
     for (let k = 0; k < perTier; k++) {
-      const a = k / perTier * TAU + t2 * 0.05; p4.set(Math.cos(a) * rr, yy, Math.sin(a) * rr); e4.set(0, -a + Math.PI / 2, 0); q4.setFromEuler(e4); m4.compose(p4, q4, s4); seats.setMatrixAt(si++, m4);
+      const a = k / perTier * TAU + t2 * 0.05; p4.set(Math.cos(a) * rr, yy, Math.sin(a) * rr); e4.set(0, -a + Math.PI / 2, 0); q4.setFromEuler(e4); m4.compose(p4, q4, s4);
+      if ((k + t2) % 2) seatsB.setMatrixAt(sb++, m4); else seatsA.setMatrixAt(si++, m4);
     }
   }
-  seats.castShadow = true; seats.receiveShadow = true; seats.instanceMatrix.needsUpdate = true; sc.add(seats); Ar.seats = seats;
-  // 관중석 뒤 벽
-  const backWall = new THREE.Mesh(new THREE.CylinderGeometry(18.4, 18.4, 5.8, 40, 1, true), new THREE.MeshStandardMaterial({ color: 0xbfae92, roughness: 0.92, side: THREE.BackSide, envMapIntensity: 0.25 }));
+  seatsA.count = si; seatsB.count = sb; seatsA.castShadow = seatsB.castShadow = true; seatsA.receiveShadow = seatsB.receiveShadow = true; seatsA.instanceMatrix.needsUpdate = true; seatsB.instanceMatrix.needsUpdate = true; sc.add(seatsA); sc.add(seatsB); Ar.seats = seatsA;
+  // 관중석 뒤 벽 (따뜻한 돌담 + 아치 행)
+  const backWall = new THREE.Mesh(new THREE.CylinderGeometry(18.4, 18.4, 5.8, 40, 1, true), new THREE.MeshStandardMaterial({ color: 0x8f6a48, roughness: 0.92, side: THREE.BackSide, envMapIntensity: 0.3 }));
   backWall.position.y = 2.9; sc.add(backWall);
+  // 아치 입구 4곳 (석조 문 + 황금 배너)
+  const archMat = new THREE.MeshStandardMaterial({ color: 0xc8a878, roughness: 0.8, envMapIntensity: 0.3 });
+  for (let k = 0; k < 4; k++) {
+    const a = k / 4 * TAU + Math.PI / 4; const g = new THREE.Group();
+    const l2 = new THREE.Mesh(new THREE.BoxGeometry(0.7, 3.6, 0.9), archMat); l2.position.set(-1.5, 1.8, 0); g.add(l2);
+    const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.7, 3.6, 0.9), archMat); r2.position.set(1.5, 1.8, 0); g.add(r2);
+    const top2 = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.8, 1.1), archMat); top2.position.set(0, 3.9, 0); g.add(top2);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.0, 0.12), new THREE.MeshStandardMaterial({ color: k % 2 ? 0xe25a4e : 0xffd45e, roughness: 0.7 })); band.position.set(0, 3.6, 0.56); g.add(band);
+    g.position.set(Math.cos(a) * 13.3, 0, Math.sin(a) * 13.3); g.lookAt(0, 0, 0); sc.add(g);
+  }
+  // 화단/관목 (관중석 둘레 장식)
+  const potMat = new THREE.MeshStandardMaterial({ color: 0xc0643c, roughness: 0.8 });
+  const bushMat = new THREE.MeshStandardMaterial({ color: 0x4faf55, roughness: 0.9 });
+  for (let k = 0; k < 10; k++) {
+    const a = k / 10 * TAU + 0.32; const rr = 9.6;
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.26, 0.46, 8), potMat); pot.position.set(Math.cos(a) * rr, 0.23, Math.sin(a) * rr); pot.castShadow = true; sc.add(pot);
+    const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 0), bushMat); bush.position.set(Math.cos(a) * rr, 0.72, Math.sin(a) * rr); bush.scale.y = 0.8; sc.add(bush);
+    const flower = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshStandardMaterial({ color: [0xff8ad0, 0xffe033, 0xff5e4d, 0x8fd3ff][k % 4], roughness: 0.5 })); flower.position.set(Math.cos(a) * rr + 0.12, 0.98, Math.sin(a) * rr + 0.08); sc.add(flower);
+  }
   // 기둥 16개 (관중석 사이) + 상단 깃발 아치
   const colMat = new THREE.MeshStandardMaterial({ color: 0xe2d7c0, roughness: 0.82, envMapIntensity: 0.35 });
   for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + 0.2; const col = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 6.4, 10), colMat); col.position.set(Math.cos(a) * 17.6, 3.2, Math.sin(a) * 17.6); col.castShadow = true; sc.add(col); }
@@ -1659,15 +1781,15 @@ W.buildArenaScene = function(){
   pens.instanceMatrix.needsUpdate = true; if (pens.instanceColor) pens.instanceColor.needsUpdate = true; sc.add(pens); Ar.pens = pens;
 
   /* 관중 큐브 펫 (InstancedMesh 몸통 + 귀) */
-  const crowdN = 66; const crowdData = []; const crng = D._rng(777);
-  const crowdCols = [0xffb86c, 0xffe08a, 0x8fd3ff, 0xff9ad0, 0xa8f0a0, 0xd8b8ff, 0xff8a7a, 0xffffff];
-  const cBodyGeo = new THREE.BoxGeometry(0.6, 0.56, 0.56);
-  const cEarGeo = new THREE.BoxGeometry(0.16, 0.2, 0.14);
-  const crowd = new THREE.InstancedMesh(cBodyGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, envMapIntensity: 0.4 }), crowdN);
-  const crowdEars = new THREE.InstancedMesh(cEarGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }), crowdN * 2);
+  const crowdN = 84; const crowdData = []; const crng = D._rng(777);
+  const crowdCols = [0xff8a3c, 0xffd43a, 0x3fb8ff, 0xff5fa8, 0x5fe06a, 0xa070ff, 0xff4a4a, 0xfff2c8, 0x2fe0c8, 0xffa25c];
+  const cBodyGeo = new THREE.BoxGeometry(0.68, 0.64, 0.62);
+  const cEarGeo = new THREE.BoxGeometry(0.18, 0.24, 0.16);
+  const crowd = new THREE.InstancedMesh(cBodyGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, envMapIntensity: 0.5 }), crowdN);
+  const crowdEars = new THREE.InstancedMesh(cEarGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62 }), crowdN * 2);
   for (let i = 0; i < crowdN; i++) {
-    const tier = i % 3; const rr = 11.15 + tier * 1.95; const slots = 22; const a = (Math.floor(i / 3) / slots) * TAU + tier * 0.12 + (crng() - 0.5) * 0.04;
-    const yy = 1.12 + tier * 1.02; const col = new THREE.Color(crowdCols[i % crowdCols.length]);
+    const tier = i % 3; const rr = 11.2 + tier * 1.95; const slots = 28; const a = (Math.floor(i / 3) / slots) * TAU + tier * 0.12 + (crng() - 0.5) * 0.05;
+    const yy = 1.2 + tier * 1.02; const col = new THREE.Color(crowdCols[i % crowdCols.length]);
     crowdData.push({ x: Math.cos(a) * rr, y: yy, z: Math.sin(a) * rr, ry: -a + Math.PI / 2, ph: crng() * 6, tier });
     crowd.setColorAt(i, col); crowdEars.setColorAt(i * 2, col); crowdEars.setColorAt(i * 2 + 1, col);
   }
@@ -1676,10 +1798,12 @@ W.buildArenaScene = function(){
 
   /* 화톳불 4개 + 원경 성·나무 실루엣 */
   Ar.braziers = [];
-  [[-6.9, -6.1], [6.9, -6.1], [-6.9, 6.1], [6.9, 6.1]].forEach(([x, z]) => {
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.52, 0.55, 8), new THREE.MeshStandardMaterial({ color: 0x7a6a58, roughness: 0.9 })); base.position.set(x, 0.27, z); base.castShadow = true; sc.add(base);
-    const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.flame_02 || null, color: 0xffa03c, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending })); fl.position.set(x, 1.05, z); fl.scale.setScalar(1.25); sc.add(fl);
-    Ar.braziers.push(fl);
+  [[-6.9, -6.1], [6.9, -6.1], [-6.9, 6.1], [6.9, 6.1], [0, -7.6], [0, 7.9]].forEach(([x, z]) => {
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.52, 0.55, 8), new THREE.MeshStandardMaterial({ color: 0x5c4a3a, roughness: 0.9 })); base.position.set(x, 0.27, z); base.castShadow = true; sc.add(base);
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.34, 0.28, 10), new THREE.MeshStandardMaterial({ color: 0x3d3028, roughness: 0.7, metalness: 0.3 })); bowl.position.set(x, 0.66, z); sc.add(bowl);
+    const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.flame_02 || null, color: 0xff9a2c, transparent: true, opacity: 0.98, depthWrite: false, blending: THREE.AdditiveBlending })); fl.position.set(x, 1.25, z); fl.scale.setScalar(1.75); sc.add(fl);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffb040, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.set(x, 1.15, z); glow.scale.setScalar(3.4); sc.add(glow);
+    Ar.braziers.push(fl); Ar.braziers.push(glow);
   });
   const silMat = new THREE.MeshStandardMaterial({ color: 0x7f9a86, roughness: 1, flatShading: true, fog: false });
   const silMat2 = new THREE.MeshStandardMaterial({ color: 0x9a8f7a, roughness: 1, flatShading: true, fog: false });
@@ -1715,6 +1839,136 @@ W.updateArenaCrowd = function(dt){
   }
   Ar.crowd.instanceMatrix.needsUpdate = true; Ar.crowdEars.instanceMatrix.needsUpdate = true;
   if (Ar.crowdJump > 0) Ar.crowdJump = Math.max(0, Ar.crowdJump - dt * 1.5);
+};
+
+/* v9.2: 결투장 자유 카메라 (오빗 + 줌) */
+W.arenaOrbitCam = function(dx, dy){
+  const Ar = A; if (!Ar.arenaCam) Ar.arenaCam = { yaw: 0, pitch: 0.56, dist: 0, touched: 0 };
+  Ar.arenaCam.yaw = clamp(Ar.arenaCam.yaw - dx * 0.0068, -1.15, 1.15);
+  Ar.arenaCam.pitch = clamp(Ar.arenaCam.pitch + dy * 0.0042, 0.34, 1.15);
+  Ar.arenaCam.touched = 3.0;
+  return W.arenaCamInfo();
+};
+W.arenaZoom = function(f){
+  const Ar = A; if (!Ar.arenaCam) Ar.arenaCam = { yaw: 0, pitch: 0.56, dist: 0, touched: 0 };
+  const portrait = window.innerWidth / window.innerHeight < 0.85;
+  const base = Ar.arenaCam.dist || (portrait ? 11.4 : 9.8);
+  Ar.arenaCam.dist = clamp(base * f, 5.2, 20);
+  Ar.arenaCam.touched = 3.0;
+  return W.arenaCamInfo();
+};
+W.arenaCamInfo = function(){ const c = A.arenaCam || { yaw: 0, pitch: 0.56, dist: 0 }; return { yaw: +c.yaw.toFixed(3), pitch: +c.pitch.toFixed(3), dist: +(c.dist || 0).toFixed(2), portrait: window.innerWidth / window.innerHeight < 0.85 }; };
+
+/* v9.2: 펫 원소/역할 아키타입 — 서로 다른 공격·기술 VFX */
+W.petArchetype = function(key){
+  const def = D.PETS[key]; if (!def) return 'rock';
+  if (def.role === '탱커') return 'rock';
+  return def.elem === 'fire' ? 'fire' : def.elem === 'moon' ? 'water' : def.elem === 'gold' ? 'electric' : 'leaf';
+};
+const ARCH_INFO = {
+  fire: { ko: '불꽃', col: 0xff7a3c, col2: 0xffd45e, skill: '화염 돌진' }, water: { ko: '물결', col: 0x5fc8ff, col2: 0xd8f6ff, skill: '파도 폭발' },
+  leaf: { ko: '나뭇잎', col: 0x7fe08a, col2: 0xd8ffd0, skill: '잎사귀 회오리' }, electric: { ko: '번개', col: 0xffe14a, col2: 0xffffff, skill: '천둥 연쇄' },
+  rock: { ko: '바위', col: 0xc9b28a, col2: 0xffe8b8, skill: '대지 강타' }
+};
+W.ARCH_INFO = ARCH_INFO;
+function archLineFx(fx, x1, z1, x2, z2, color, size, count){
+  for (let i = 1; i < count; i++) { const u = i / count; fx.burst(x1 + (x2 - x1) * u + rnd(-0.25, 0.25), 1.0 + rnd(-0.2, 0.2), z1 + (z2 - z1) * u + rnd(-0.25, 0.25), { color, count: 1, speed: 0.6, up: 0.3, size: size || 0.26, life: 0.32, tex: 'star_06' }); }
+}
+function archAtkFx(arch, att, tgt, hx, hz){
+  const Ar = A; const fx = Ar.fx; if (!fx) return; const inf = ARCH_INFO[arch] || ARCH_INFO.rock;
+  const tx = tgt ? tgt.x : hx, tz = tgt ? tgt.z : hz; const mx = (att.x + tx) / 2, mz = (att.z + tz) / 2;
+  if (arch === 'fire') { fx.burst(mx, 1.0, mz, { color: inf.col, count: 14, speed: 3.0, up: 2.2, size: 0.3, life: 0.45, tex: 'flame_02' }); fx.ring(tx, tz, { color: inf.col2, r0: 0.25, r1: 1.5, life: 0.3 }); }
+  else if (arch === 'water') { fx.burst(mx, 1.0, mz, { color: inf.col, count: 14, speed: 2.6, up: 2.6, size: 0.28, life: 0.5, tex: 'circle_03' }); fx.ring(tx, tz, { color: inf.col, r0: 0.3, r1: 1.7, life: 0.36 }); }
+  else if (arch === 'leaf') { fx.burst(mx, 1.0, mz, { color: inf.col, count: 12, speed: 2.8, up: 1.8, size: 0.28, life: 0.45, tex: 'twirl_01' }); fx.ring(tx, tz, { color: inf.col2, r0: 0.25, r1: 1.4, life: 0.3 }); }
+  else if (arch === 'electric') { archLineFx(fx, att.x, att.z, tx, tz, inf.col, 0.24, 8); fx.burst(tx, 1.1, tz, { color: inf.col, count: 8, speed: 2.4, up: 1.6, size: 0.26, life: 0.34, tex: 'star_08' }); }
+  else { fx.burst(mx, 0.35, mz, { color: inf.col, count: 12, speed: 2.4, up: 1.4, size: 0.32, life: 0.5, tex: 'smoke_03' }); fx.ring(tx, tz, { color: inf.col2, r0: 0.35, r1: 1.6, life: 0.32 }); Ar.camShake = Math.max(Ar.camShake, 0.16); }
+}
+/* v9.2: 결투장 기본 공격 (공격! 버튼) — 적중 시 기술 게이지 +22~27% 충전 */
+W.arenaAttack = function(){
+  const Ar = A; const pf = Ar.playerFighter;
+  if (Ar.state !== 'fight' || !pf || pf.ko) return { ok: false, reason: 'state' };
+  if (Ar.atkAnimT > 0) return { ok: false, reason: 'busy', gauge: +Ar.skillGauge.toFixed(2) };
+  const arch = W.petArchetype(pf.key); const inf = ARCH_INFO[arch] || ARCH_INFO.rock;
+  Ar.atkAnimT = 0.24;
+  const en = Ar.fighters.filter(o => o.side === 'e' && !o.ko).sort((a, b) => Math.hypot(a.x - pf.x, a.z - pf.z) - Math.hypot(b.x - pf.x, b.z - pf.z))[0];
+  const d = en ? Math.hypot(en.x - pf.x, en.z - pf.z) : 99;
+  if (en) pf.pet.group.rotation.y = Math.atan2(en.x - pf.x, en.z - pf.z);
+  pf.pet.setState('attack', { restart: true }); pf.pet.group.scale.set(1.16, 0.88, 1.1);
+  const hx = pf.x + Math.sin(pf.pet.group.rotation.y) * 1.6, hz = pf.z + Math.cos(pf.pet.group.rotation.y) * 1.6;
+  if (en && d < 7.5) {
+    // v9.2: 오토 에임 돌진 베기 — 7.5m 안의 가장 가까운 적에게 1.35m까지 파고들어 명중 (버튼이 항상 먹히도록)
+    const l = Math.max(0.001, d); const reach = Math.max(0, d - 1.35); pf.x += (en.x - pf.x) / l * reach; pf.z += (en.z - pf.z) / l * reach; arClamp(pf);
+    Ar.hitCombo = (Ar.hitCombo || 0) + 1; Ar.comboT = Math.max(Ar.comboT || 0, 1.4);
+    const mul = 1.0 + ((Ar.hitCombo % 3) === 0 ? 0.3 : 0);
+    doHit(pf, en, mul, { basic: true });
+    const gain = 0.22 + ((Ar.hitCombo % 3) === 0 ? 0.05 : 0);
+    Ar.skillGauge = clamp((Ar.skillGauge || 0) + gain, 0, 1);
+    archAtkFx(arch, pf, en);
+    if (Ar.fx) { Ar.fx.burst(hx, 1.0, hz, { color: inf.col, count: 6, speed: 2.2, up: 1.6, size: 0.24, life: 0.34, tex: 'star_01' }); }
+    try { window.GameAudio && window.GameAudio.whoosh && window.GameAudio.whoosh(0); } catch (e) {}
+    Ar.log.push({ t: Ar.t, atk: pf.key, arch, hit: en.key, gauge: +Ar.skillGauge.toFixed(2), combo: Ar.hitCombo });
+    if (Ar.skillGauge >= 0.999) addFloat('기술 준비 완료!', pf.x, 2.35, pf.z, '#ffe033', true, 1.0);
+    return { ok: true, hit: true, arch, gauge: +Ar.skillGauge.toFixed(2), combo: Ar.hitCombo };
+  }
+  archAtkFx(arch, pf, null, hx, hz);
+  try { window.GameAudio && window.GameAudio.whoosh && window.GameAudio.whoosh(0); } catch (e) {}
+  Ar.log.push({ t: Ar.t, atk: pf.key, arch, hit: null, gauge: +Ar.skillGauge.toFixed(2) });
+  return { ok: true, hit: false, arch, gauge: +Ar.skillGauge.toFixed(2), combo: Ar.hitCombo || 0 };
+};
+/* v9.2: 펫 고유 필살 기술 (기술! 버튼 · 게이지 100%에서만 발동 → 0%로 리셋) */
+W.arenaSkill = function(){
+  const Ar = A; const pf = Ar.playerFighter;
+  if (Ar.state !== 'fight' || !pf || pf.ko) return { ok: false, reason: 'state' };
+  if ((Ar.skillGauge || 0) < 0.999) return { ok: false, reason: 'gauge', gauge: +(Ar.skillGauge || 0).toFixed(2) };
+  if (Ar.castT > 0) return { ok: false, reason: 'busy' };
+  const arch = W.petArchetype(pf.key); const inf = ARCH_INFO[arch] || ARCH_INFO.rock;
+  const foes = () => Ar.fighters.filter(o => o.side === 'e' && !o.ko);
+  const fx = Ar.fx;
+  Ar.skillGauge = 0; Ar.castT = 0.55; Ar.castType = arch; Ar.skillCount = (Ar.skillCount || 0) + 1; Ar.lastSkillName = inf.skill; Ar.lastSkillArch = arch;
+  pf.pet.setState('attack', { restart: true }); pf.pet.group.scale.set(1.28, 0.78, 1.2);
+  addFloat(inf.skill + '!', pf.x, 2.45, pf.z, '#ffe033', true, 1.2);
+  let hits = 0;
+  if (arch === 'fire') {
+    const tgt = foes().sort((a, b) => Math.hypot(a.x - pf.x, a.z - pf.z) - Math.hypot(b.x - pf.x, b.z - pf.z))[0];
+    const tx = tgt ? tgt.x : pf.x + Math.sin(pf.pet.group.rotation.y) * 3, tz = tgt ? tgt.z : pf.z + Math.cos(pf.pet.group.rotation.y) * 3;
+    const l = Math.hypot(tx - pf.x, tz - pf.z) || 1; pf.x = tx - (tx - pf.x) / l * 1.1; pf.z = tz - (tz - pf.z) / l * 1.1; arClamp(pf);
+    if (fx) { fx.ring(tx, tz, { color: inf.col, r0: 0.4, r1: 4.0, life: 0.55 }); fx.ring(tx, tz, { color: inf.col2, r0: 0.3, r1: 2.6, life: 0.4 }); fx.burst(tx, 1.1, tz, { color: inf.col, count: 34, speed: 4.6, up: 3.0, size: 0.4, life: 0.8, tex: 'flame_02' }); archLineFx(fx, pf.x, pf.z, tx, tz, inf.col2, 0.3, 10); }
+    for (const o of foes()) if (Math.hypot(o.x - tx, o.z - tz) < 2.9) { doHit(pf, o, 2.2, { perfect: false, skill: true }); hits++; }
+    Ar.camShake = Math.max(Ar.camShake, 0.6); Ar.hitstop = Math.max(Ar.hitstop, 0.06);
+  } else if (arch === 'water') {
+    if (fx) { fx.ring(pf.x, pf.z, { color: inf.col, r0: 0.4, r1: 4.6, life: 0.6 }); fx.ring(pf.x, pf.z, { color: inf.col2, r0: 0.2, r1: 3.2, life: 0.45 }); fx.burst(pf.x, 0.8, pf.z, { color: inf.col, count: 30, speed: 3.6, up: 2.8, size: 0.34, life: 0.7, tex: 'circle_03' }); }
+    for (const o of foes()) if (Math.hypot(o.x - pf.x, o.z - pf.z) < 4.3) { doHit(pf, o, 1.8, { skill: true }); hits++; o.state = 'stun'; o.stunT = 0.9; o.pet.group.rotation.z = Math.sin(Ar.t * 22) * 0.08; }
+    pf.hp = Math.min(pf.maxHp, pf.hp + Math.ceil(pf.maxHp * 0.12)); addFloat('+' + Math.ceil(pf.maxHp * 0.12), pf.x, 2.0, pf.z, '#8ce690', false);
+    Ar.camShake = Math.max(Ar.camShake, 0.35);
+  } else if (arch === 'leaf') {
+    if (fx) { fx.ring(pf.x, pf.z, { color: inf.col, r0: 0.4, r1: 3.4, life: 0.5 }); fx.ring(pf.x, pf.z, { color: inf.col2, r0: 0.3, r1: 2.4, life: 0.38 }); fx.burst(pf.x, 1.0, pf.z, { color: inf.col, count: 32, speed: 3.4, up: 2.4, size: 0.34, life: 0.7, tex: 'twirl_01' }); }
+    for (const o of foes()) if (Math.hypot(o.x - pf.x, o.z - pf.z) < 3.3) { doHit(pf, o, 1.7, { skill: true }); bumpEnemy(o, pf.x, pf.z, 8); hits++; }
+    pf.hp = Math.min(pf.maxHp, pf.hp + Math.ceil(pf.maxHp * 0.18)); addFloat('+' + Math.ceil(pf.maxHp * 0.18), pf.x, 2.0, pf.z, '#8ce690', false);
+    Ar.camShake = Math.max(Ar.camShake, 0.3);
+  } else if (arch === 'electric') {
+    const list = foes().sort((a, b) => Math.hypot(a.x - pf.x, a.z - pf.z) - Math.hypot(b.x - pf.x, b.z - pf.z)).slice(0, 3);
+    let lastX = pf.x, lastZ = pf.z;
+    for (const o of list) { if (fx) { archLineFx(fx, lastX, lastZ, o.x, o.z, inf.col, 0.32, 12); fx.burst(o.x, 1.1, o.z, { color: inf.col2, count: 14, speed: 3.0, up: 2.2, size: 0.32, life: 0.45, tex: 'star_08' }); } doHit(pf, o, 1.9, { skill: true }); o.state = 'stun'; o.stunT = 0.45; hits++; lastX = o.x; lastZ = o.z; }
+    Ar.flashI = 0.7; Ar.camShake = Math.max(Ar.camShake, 0.45);
+    try { window.GameAudio && window.GameAudio.thud && window.GameAudio.thud(); } catch (e) {}
+  } else {
+    if (fx) { fx.ring(pf.x, pf.z, { color: inf.col, r0: 0.5, r1: 4.2, life: 0.6 }); fx.ring(pf.x, pf.z, { color: inf.col2, r0: 0.4, r1: 3.0, life: 0.45 }); fx.burst(pf.x, 0.4, pf.z, { color: inf.col, count: 30, speed: 3.8, up: 2.6, size: 0.4, life: 0.7, tex: 'smoke_03' }); fx.burst(pf.x, 1.2, pf.z, { color: inf.col2, count: 18, speed: 3.2, up: 3.0, size: 0.36, life: 0.7, tex: 'star_01' }); }
+    for (const o of foes()) if (Math.hypot(o.x - pf.x, o.z - pf.z) < 3.8) { doHit(pf, o, 2.0, { skill: true }); bumpEnemy(o, pf.x, pf.z, 14); hits++; }
+    Ar.camShake = Math.max(Ar.camShake, 0.95); Ar.hitstop = Math.max(Ar.hitstop, 0.07);
+    try { window.GameAudio && window.GameAudio.thud && window.GameAudio.thud(); } catch (e) {}
+  }
+  try { window.GameAudio && window.GameAudio.ult && window.GameAudio.ult(); window.GameAudio && window.GameAudio.spell && window.GameAudio.spell(); } catch (e) {}
+  Ar.log.push({ t: Ar.t, skill: inf.skill, arch, hits });
+  return { ok: true, arch, name: inf.skill, hits, gauge: 0, skillCount: Ar.skillCount };
+};
+/* v9.2: 기권 — 진행 중인 경기를 패배 처리 (연승 초기화) */
+W.arenaForfeit = function(){
+  const Ar = A; if (Ar.state !== 'fight' && Ar.state !== 'vs') return { ok: false };
+  const pf = Ar.playerFighter;
+  if (pf && !pf.ko) { pf.ko = true; pf.state = 'ko'; pf.stateT = 0.9; pf.pet.setState('hurt', { restart: true }); }
+  finishArena(false, { forfeit: true });
+  if (Ar.result) { Ar.result.forfeit = true; Ar.result.streakBroken = true; Ar.result.hadStreak = Ar.result.hadStreak || 0; }
+  return { ok: true, result: Ar.result };
 };
 
 /* 전투 생성 */
@@ -1754,6 +2008,9 @@ W.arenaStart = function(cupId, teamUids){
   clearArenaFighters();
   Ar.cup = cup; Ar.mode = cup.mode; Ar.round = 1; Ar.result = null; Ar.vsT = Ar.vsDur; Ar.hitstop = 0; Ar.kick = 0; Ar.camZoom = 0; Ar.camShake = 0; Ar.slowmo = 0;
   Ar.rushCd = 0; Ar.swapCd = 0; Ar.dashCd = 0; Ar.heals = 2; Ar.maxHeals = 2; Ar.winT = 0; Ar.loseT = 0;
+  Ar.skillGauge = 0; Ar.atkAnimT = 0; Ar.castT = 0; Ar.castType = null; Ar.hitCombo = 0; Ar.lastSkillName = null; Ar.skillCount = 0;
+  if (!Ar.arenaCam) Ar.arenaCam = { yaw: 0, pitch: 0.56, dist: 0, touched: 0 };
+  Ar.arenaCam.yaw = 0; Ar.arenaCam.pitch = 0.56; Ar.arenaCam.dist = 0;
   Ar.snack = null; Ar.pad = null; Ar.shock = null; Ar.gimmickT = 4.0; Ar.gimmickIdx = 0; Ar.floats = []; Ar.perfectCount = 0; Ar.dashCount = 0; Ar.combo = 0; Ar.comboT = 0; Ar.maxCombo = 0; Ar.flashI = 0;
   Ar.input.x = 0; Ar.input.z = 0; Ar.dashT = 0; Ar.invuln = 0; Ar.playerBump = null; Ar.introDone = false;
   const g = D.game;
@@ -1869,7 +2126,9 @@ W.arenaRush = function(){
     addFloat('PERFECT!', tele.x, 2.5, tele.z, '#ffe033', true, 1.3);
     if (Ar.fx) { Ar.fx.burst(tele.x, 1.0, tele.z, { color: 0xffe033, count: 30, speed: 4.0, up: 3.2, size: 0.4, life: 0.9, tex: 'star_08' }); Ar.fx.ring(tele.x, tele.z, { color: 0xffe033, r0: 0.3, r1: 3.4, life: 0.7 }); }
     doHit(att, tele, sig.mult * 2.0, { perfect: true });
-    Ar.log.push({ t: Ar.t, counter: true, att: att.key, tgt: tele.key, perfect: true });
+    Ar.skillGauge = clamp((Ar.skillGauge || 0) + 0.35, 0, 1);
+    addFloat('기술 게이지 +35%!', att.x, 2.15, att.z, '#ffe033', false, 0.9);
+    Ar.log.push({ t: Ar.t, counter: true, att: att.key, tgt: tele.key, perfect: true, gauge: +Ar.skillGauge.toFixed(2) });
     try { window.GameAudio && window.GameAudio.parry && window.GameAudio.parry(); window.GameAudio && window.GameAudio.victory && false; } catch (e) {}
     return { ok: true, perfect: true, target: tele.key };
   }
@@ -1961,9 +2220,12 @@ function spawnShock(){
   addFloat('낙하 충격 링!', Ar.shock.x, 1.6, Ar.shock.z, '#ff6a5a', false, 0.9);
 }
 
-function finishArena(win){
-  const Ar = A; const g = D.game; const cup = Ar.cup;
+function finishArena(win, opt){
+  opt = opt || {};
+  const Ar = A; const g = D.game; const cup = Ar.cup; if (!cup) return;
+  if (Ar.state === 'win' || Ar.state === 'lose') return;
   Ar.state = win ? 'win' : 'lose';
+  Ar.resultForfeit = !!opt.forfeit;
   Ar.crowdJump = 1.6;
   if (win) {
     const first = !g.trophies[cup.id];
@@ -1989,11 +2251,15 @@ function finishArena(win){
     if (WIN_HOOK) { try { WIN_HOOK(Ar.result); } catch (e) {} }
   } else {
     const had = g.streak || 0; g.streak = 0; D.save();
-    Ar.result = { win: false, cup: cup.id, streakBroken: had > 0, hadStreak: had, trainer: cup.trainer ? cup.trainer.name : '', perfectCount: Ar.perfectCount, dashCount: Ar.dashCount, maxCombo: Ar.maxCombo, fighters: Ar.fighters.map(f => ({ side: f.side, key: f.key, name: f.name, hp: f.hp, maxHp: f.maxHp, ko: f.ko })) };
+    Ar.result = { win: false, forfeit: !!opt.forfeit, cup: cup.id, streakBroken: had > 0, hadStreak: had, trainer: cup.trainer ? cup.trainer.name : '', perfectCount: Ar.perfectCount, dashCount: Ar.dashCount, maxCombo: Ar.maxCombo, fighters: Ar.fighters.map(f => ({ side: f.side, key: f.key, name: f.name, hp: f.hp, maxHp: f.maxHp, ko: f.ko })) };
     if (LOSE_HOOK) { try { LOSE_HOOK(Ar.result); } catch (e) {} }
   }
   try { window.GameAudio && (win ? window.GameAudio.victory && window.GameAudio.victory() : window.GameAudio.koCall && window.GameAudio.koCall()); } catch (e) {}
-  if (win && Ar.fx) for (let i = 0; i < 6; i++) Ar.fx.burst(rand(-4, 4), 2.2 + Math.random(), rand(-4, 4), { color: [0xffd45e, 0xff8ad0, 0x8fd3ff, 0x8ce690][i % 4], count: 18, speed: 3.4, up: 4.2, size: 0.34, life: 1.1, tex: 'star_01' });
+  if (!win) { try { window.GameAudio && window.GameAudio.defeat && window.GameAudio.defeat(); } catch (e) {} }
+  if (win && Ar.fx) for (let i = 0; i < 10; i++) Ar.fx.burst(rand(-4, 4), 2.2 + Math.random() * 1.4, rand(-4, 4), { color: [0xffd45e, 0xff8ad0, 0x8fd3ff, 0x8ce690, 0xffe033][i % 5], count: 20, speed: 3.8, up: 4.6, size: 0.36, life: 1.3, tex: 'star_01' });
+  // 우승 펫 환호 점프 + 하트/별 이모트 / 패배 펫 축 처짐
+  if (win) { Ar.fighters.filter(f => f.side === 'p' && !f.ko).forEach(f => { try { f.pet.setState('cheer', { restart: true }); f.pet.group.scale.set(1.15, 1.15, 1.15); } catch (e) {} if (D.UI && D.UI.emoteAt) { D.UI.emoteAt('heart', f.x, 1.9, f.z, Ar.cam, 1.6); setTimeout(() => { try { D.UI.emoteAt('star', f.x, 1.9, f.z, Ar.cam, 1.6); } catch (e) {} }, 350); } }); }
+  else { Ar.fighters.filter(f => f.side === 'p').forEach(f => { try { f.pet.group.scale.set(1.12, 0.78, 1.12); } catch (e) {} if (D.UI && D.UI.emoteAt) D.UI.emoteAt('cloud', f.x, 1.9, f.z, Ar.cam, 1.7); }); Ar.camShake = Math.max(Ar.camShake, 0.5); }
 }
 let WIN_HOOK = null, LOSE_HOOK = null;
 W.onArenaEnd = function(winFn, loseFn){ WIN_HOOK = winFn; LOSE_HOOK = loseFn; };
@@ -2012,7 +2278,9 @@ W.updateArena = function(dt){
   Ar.flashI = Math.max(0, Ar.flashI - dt * 3.2); Ar.slowmo = Math.max(0, Ar.slowmo - dt);
   Ar.rushCd = Math.max(0, Ar.rushCd - dt); Ar.swapCd = Math.max(0, Ar.swapCd - dt); Ar.dashCd = Math.max(0, Ar.dashCd - dt);
   Ar.hitstop = Math.max(0, Ar.hitstop - dt); Ar.invuln = Math.max(0, Ar.invuln - dt); Ar.comboT = Math.max(0, Ar.comboT - dt);
-  if (Ar.comboT <= 0) Ar.combo = 0;
+  Ar.atkAnimT = Math.max(0, (Ar.atkAnimT || 0) - dt); Ar.castT = Math.max(0, (Ar.castT || 0) - dt);
+  if (Ar.arenaCam && Ar.arenaCam.touched > 0) Ar.arenaCam.touched = Math.max(0, Ar.arenaCam.touched - dt);
+  if (Ar.comboT <= 0) { Ar.combo = 0; Ar.hitCombo = 0; }
   Ar.floats.forEach(f => f.t += dt); for (let i = Ar.floats.length - 1; i >= 0; i--) if (Ar.floats[i].t >= Ar.floats[i].max) Ar.floats.splice(i, 1);
 
   const asp = window.innerWidth / window.innerHeight; const portrait = asp < 0.85;
@@ -2026,10 +2294,16 @@ W.updateArena = function(dt){
   } else {
     const sh = Ar.camShake * 0.6; const pf = Ar.playerFighter;
     const tx = (pf && !pf.ko && Ar.state === 'fight') ? clamp(pf.x * 0.22, -1.6, 1.6) : 0, tz = (pf && !pf.ko && Ar.state === 'fight') ? clamp(pf.z * 0.16, -1.2, 1.2) : 0;
+    const ac = Ar.arenaCam || (Ar.arenaCam = { yaw: 0, pitch: 0.56, dist: 0, touched: 0 });
+    const baseDist = (portrait ? 11.4 : 9.8);
+    // v9.2: 자유 카메라 (오빗 yaw/pitch + 줌 dist) · 드래그 없으면 부드럽게 기본값 복귀
+    if (ac.touched <= 0 && Ar.state === 'fight') { ac.yaw += (0 - ac.yaw) * Math.min(1, dt * 0.9); ac.pitch += (0.56 - ac.pitch) * Math.min(1, dt * 0.9); ac.dist += (0 - ac.dist) * Math.min(1, dt * 0.9); }
+    const cd = clamp((ac.dist || baseDist) - Ar.camZoom * 1.4, 5.2, 20);
+    const cx = tx + Math.sin(ac.yaw) * Math.cos(ac.pitch) * cd * 0.0, cy = 0.9 + Math.sin(ac.pitch) * cd, cz = Math.cos(ac.yaw) * Math.cos(ac.pitch) * cd;
     Ar.cam.fov = (portrait ? 60 : 45) - Ar.camZoom * 6; Ar.cam.aspect = asp; Ar.cam.updateProjectionMatrix();
     const bx = Math.sin(Ar.t * 37) * sh * 0.4 + Ar.kick * Ar.kickDir * 0.25, by = Math.cos(Ar.t * 41) * sh * 0.3;
-    Ar.cam.position.x = tx + bx; Ar.cam.position.y = (portrait ? 4.3 : 3.8) + by - Ar.camZoom * 0.2;
-    Ar.cam.position.z = (portrait ? 11.4 : 9.8) - Ar.camZoom * 1.4 + tz;
+    Ar.cam.position.x = tx + Math.sin(ac.yaw) * cd * 0.55 + bx; Ar.cam.position.y = Math.max(1.6, cy - 0.2) + by - Ar.camZoom * 0.2;
+    Ar.cam.position.z = cz + tz;
     Ar.cam.lookAt(tx * 0.5, 0.95, tz * 0.4);
   }
 
@@ -2136,19 +2410,16 @@ W.updateArena = function(dt){
         if (mag > 0.08) { f.x += ix * spd * sim; f.z += iz * spd * sim; f.pet.group.rotation.y = Math.atan2(ix, iz); arClamp(f); f.pet.setState('run'); f.pet.play('run', { timeScale: 1.15 }); f.moving = true; }
         else { f.moving = false; if (f.pet.state === 'run') f.pet.setState('idle'); }
       }
-      // 자동 공격: 가까운 적이 있으면 자동으로 돌진 타격
-      f.atkCd -= sim;
-      if (f.atkCd <= 0) {
-        const en = Ar.fighters.filter(o => o.side === 'e' && !o.ko).sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z))[0];
-        if (en && Math.hypot(en.x - f.x, en.z - f.z) < 2.25) {
-          f.atkCd = 0.66 / f.spd; f.pet.setState('attack', { restart: true }); f.pet.group.rotation.y = Math.atan2(en.x - f.x, en.z - f.z);
-          doHit(f, en, 1.0, {});
-        }
-      }
+      // v9.2: 플레이어 자동 공격 제거 — 오른쪽 '공격!' 버튼으로 직접 콤보를 넣는다 (게이지 충전)
       const hop = f.moving ? Math.abs(Math.sin(Ar.t * 11)) * 0.14 : Math.abs(Math.sin(Ar.t * 3.2 + f.hopPh)) * 0.06;
       f.pet.group.position.set(f.x, hop, f.z);
       f.pet.group.rotation.x = f.flashT > 0 ? Math.sin(f.flashT * 46) * 0.16 : (f.flashT > 0 ? 0 : f.pet.group.rotation.x * Math.max(0, 1 - sim * 12));
-      f.pet.group.scale.set(1, 1, 1);
+      // 공격/기술 순간 스쿼시&스트레치 · 캐스트 도약
+      const atkSq = Ar.atkAnimT > 0 ? Math.sin(clamp(Ar.atkAnimT / 0.24, 0, 1) * Math.PI) : 0;
+      let scx = 1 + atkSq * 0.22, scy = 1 - atkSq * 0.18, scz = 1 + atkSq * 0.16; let castY = 0;
+      if (Ar.castT > 0) { const cu = clamp(Ar.castT / 0.55, 0, 1); castY = Math.sin(cu * Math.PI) * (Ar.castType === 'rock' ? 1.25 : 0.45); scx *= 1 + Math.sin(cu * Math.PI) * 0.2; scy *= 1 + Math.sin(cu * Math.PI) * 0.12; scz *= 1 + Math.sin(cu * Math.PI) * 0.2; }
+      if (f.flashT > 0) { scx *= 0.92; scy *= 0.9; }
+      f.pet.group.scale.set(scx, scy, scz); if (castY) f.pet.group.position.y = hop + castY;
       f.pet.update(sim); W.spinPetDecor(f.pet, Ar.t + i);
       continue;
     }
@@ -2294,6 +2565,8 @@ W.arenaState = function(){
     perfectCount: Ar.perfectCount, dashCount: Ar.dashCount, combo: Ar.combo, maxCombo: Ar.maxCombo, crowdJump: +Ar.crowdJump.toFixed(2), crowdCount: Ar.crowdData.length,
     result: Ar.result, log: Ar.log.slice(-14), sparkleDust: Ar.sparkleDust.length, hitstop: +Ar.hitstop.toFixed(3),
     streak: D.game.streak || 0, streakMult: Math.min(3, Math.max(1, D.game.streak || 1)), rushName: Ar.rushName || null, rushUnlocked: !!Ar.rushUnlocked,
+    skillGauge: +(Ar.skillGauge || 0).toFixed(3), skillReady: (Ar.skillGauge || 0) >= 0.999, skillCount: Ar.skillCount || 0, lastSkillName: Ar.lastSkillName || null, lastSkillArch: Ar.lastSkillArch || null,
+    hitCombo: Ar.hitCombo || 0, atkAnimT: +(Ar.atkAnimT || 0).toFixed(2), castT: +(Ar.castT || 0).toFixed(2), forfeit: !!(Ar.result && Ar.result.forfeit), cam: W.arenaCamInfo(),
     trainer: Ar.cup && Ar.cup.trainer ? Ar.cup.trainer : null, vsT: +Ar.vsT.toFixed(2), camera: Ar.cam.position.toArray().map(v => +v.toFixed(2))
   };
 };
