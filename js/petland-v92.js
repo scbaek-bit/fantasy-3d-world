@@ -45,6 +45,7 @@ const nav = UI.nav = {
     return true;
   },
   _onPop(state){
+    if (UI._creatorOpenedAt && performance.now() - UI._creatorOpenedAt < CREATOR_GUARD_MS && this.isTop('creator')) { try { history.pushState({ cplNav: 'creator', cplDepth: this.stack.length }, '', location.href); } catch (e) {} return; }
     if (this._expectPop) { this._expectPop = false; clearTimeout(this._expectTimer); if (!this.stack.length) this.trap(); return; }
     const depth = (state && state.cplNav) ? (state.cplDepth || 0) : 0;
     this._popTo(depth);
@@ -560,7 +561,7 @@ arenaBtnTap($('#arenaSkill'), () => { const r = W.arenaSkill && W.arenaSkill(); 
     if (D.app.mode !== 'arena') return;
     const p = ptrs.get(e.pointerId); if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
-    if (ptrs.size >= 2) { const a = Array.from(ptrs.values()); const d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); if (pinch0 > 10 && d > 10) { W.arenaZoom && W.arenaZoom(d / pinch0); pinch0 = d; } }
+    if (ptrs.size >= 2) { const a = Array.from(ptrs.values()); const d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); if (pinch0 > 10 && d > 10) { W.arenaZoom && W.arenaZoom(pinch0 / d); pinch0 = d; } }
     else if (Math.abs(dx) + Math.abs(dy) > 0.5) { W.arenaOrbitCam && W.arenaOrbitCam(dx, dy); }
     e.preventDefault();
   });
@@ -571,9 +572,11 @@ arenaBtnTap($('#arenaSkill'), () => { const r = W.arenaSkill && W.arenaSkill(); 
 
 /* ====================================================================== 12) 5클래스 캐릭터 선택 화면 (3D 회전 미리보기 · 스킨/의상 색) */
 let creatorPreview = null, creatorCls = 'knight', creatorTint = 0, creatorOpts = null;
+const CREATOR_GUARD_MS = 450; let creatorOpenedAt = 0; UI._creatorOpenedAt = 0;
+const creatorGuard = () => performance.now() - UI._creatorOpenedAt < CREATOR_GUARD_MS;
 const CR_ICON_FALLBACK = { knight: 'sword', barbarian: 'boom', mage: 'spark', rogue: 'dash', ranger: 'target' };
 const crIcon = (c) => { const n = c && c.icon; if (n && UI.ICON && UI.ICON[n]) return n; const f = CR_ICON_FALLBACK[c && c.cls] || 'spark'; return (UI.ICON && UI.ICON[f]) ? f : 'sword'; };
-UI.creatorState = function(){ return { open: !!($('#creatorScr') && $('#creatorScr').classList.contains('open')), cls: creatorCls, tint: creatorTint, mode: creatorOpts ? creatorOpts.mode : null, hasPreview: !!creatorPreview, cards: $$('#crClasses .cr-card').map(e => ({ cls: e.getAttribute('data-cr-cls'), on: e.classList.contains('on'), text: e.textContent.replace(/\s+/g, ' ').trim().slice(0, 60) })), colors: $$('#crColors .cr-color').length, startText: ($('#crStart') || {}).textContent || '' }; };
+UI.creatorState = function(){ return { open: !!($('#creatorScr') && $('#creatorScr').classList.contains('open')), cls: creatorCls, tint: creatorTint, name: ($('#crNameInput') || {}).value || '', openedAgo: UI._creatorOpenedAt ? Math.round(performance.now() - UI._creatorOpenedAt) : -1, mode: creatorOpts ? creatorOpts.mode : null, hasPreview: !!creatorPreview, cards: $$('#crClasses .cr-card').map(e => ({ cls: e.getAttribute('data-cr-cls'), on: e.classList.contains('on'), text: e.textContent.replace(/\s+/g, ' ').trim().slice(0, 60) })), colors: $$('#crColors .cr-color').length, startText: ($('#crStart') || {}).textContent || '' }; };
 function creatorRender(){
   const c = D.HERO_CLASSES[creatorCls];
   const name = $('#crClsName'); if (name) name.textContent = c.ko;
@@ -583,6 +586,7 @@ function creatorRender(){
   const sb = $('#crSkillBadge'); if (sb) sb.textContent = '스킬 · ' + c.skill;
   const cls = $('#crClasses'); if (cls) cls.innerHTML = D.HERO_ORDER.map(k => { const d = D.HERO_CLASSES[k]; return '<button type="button" class="cr-card' + (k === creatorCls ? ' on' : '') + '" data-cr-cls="' + k + '" style="--hc:' + d.color + '"><i class="cr-card-ico" style="color:' + d.color + '">' + (UI.icon ? UI.icon(crIcon(d)) : '') + '</i><b>' + d.ko + '</b><small>' + d.role.split(' · ')[0] + '</small></button>'; }).join('');
   const cols = $('#crColors'); if (cols) cols.innerHTML = D.HERO_TINTS.map((t, i) => '<button type="button" class="cr-color' + (i === creatorTint ? ' on' : '') + '" data-cr-tint="' + i + '" aria-label="' + t.ko + '"' + (t.hex == null ? '' : ' style="background:#' + t.hex.toString(16).padStart(6, '0') + '"') + '><span>' + (t.hex == null ? '기본' : '') + '</span></button>').join('');
+  const ni = $('#crNameInput'); if (ni && !ni._touched) ni.value = D.playerName ? D.playerName() : (D.game.playerName || D.DEFAULT_PLAYER_NAME || '큐비');
   const btn = $('#crStart'); if (btn) btn.textContent = creatorOpts && creatorOpts.mode === 'switch' ? '이 캐릭터로 변경!' : '이 캐릭터로 시작!';
   const closeB = $('#crClose'); if (closeB) closeB.style.display = (creatorOpts && creatorOpts.mode === 'switch') ? '' : 'none';
   if (creatorPreview) { try { creatorPreview.resize(); creatorPreview.setChar(creatorCls, creatorTint); } catch (e) {} }
@@ -594,6 +598,7 @@ $('#crColors') && $('#crColors').addEventListener('click', (e) => {
   const b = e.target.closest('[data-cr-tint]'); if (!b) return; sfxClick(); creatorTint = +b.getAttribute('data-cr-tint') || 0; creatorRender();
 });
 function creatorRawClose(){
+  if (creatorGuard()) return null;   // v9.3: 여는 순간의 고스트 클릭/탭으로 바로 닫히지 않게 450ms 가드
   const m = $('#creatorScr'); if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); }
   document.body.classList.remove('creator-open');
   if (creatorPreview) { try { creatorPreview.dispose(); } catch (e) {} creatorPreview = null; }
@@ -604,16 +609,19 @@ UI.openCreator = function(opts){
   const h = D.game.hero || {}; creatorCls = h.cls || 'knight'; creatorTint = (h.tint | 0) % D.HERO_TINTS.length;
   const m = $('#creatorScr'); if (!m) return;
   m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); document.body.classList.add('creator-open');
+  UI._creatorOpenedAt = performance.now(); creatorOpenedAt = UI._creatorOpenedAt;
   const cv = $('#creatorCanvas'); if (cv && !creatorPreview && W.createCreatorPreview) { try { creatorPreview = W.createCreatorPreview(cv); } catch (e) { creatorPreview = null; } }
   creatorRender();
   nav.push('creator', () => { creatorRawClose(); });
   try { Sfx().open && Sfx().open(); } catch (e) {}
 };
-UI.closeCreator = function(silent){ if (!silent && nav.requestClose('creator')) return; creatorRawClose(); };
-$('#crClose') && $('#crClose').addEventListener('click', () => { sfxClick(); UI.closeCreator(); });
+UI.closeCreator = function(silent){ if (creatorGuard()) return; if (!silent && nav.requestClose('creator')) return; creatorRawClose(); };
+$('#crClose') && $('#crClose').addEventListener('click', () => { if (creatorGuard()) return; sfxClick(); UI.closeCreator(); });
 $('#crStart') && $('#crStart').addEventListener('click', () => {
+  if (creatorGuard()) return;   // v9.3: 여는 순간의 고스트 클릭으로 캐릭터가 바로 확정되지 않게
   sfxClick();
   const g = D.game; g.hero = g.hero || { cls: 'knight', gearLv: 1 }; g.hero.cls = creatorCls; g.hero.tint = creatorTint | 0;
+  { const ni0 = $('#crNameInput'); if (ni0 && D.setPlayerName) D.setPlayerName(ni0.value); }
   const isNew = creatorOpts && creatorOpts.mode === 'new';
   if (isNew) g.creatorDone = true;
   D.save();

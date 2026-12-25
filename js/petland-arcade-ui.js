@@ -86,7 +86,7 @@ AUI.renderHub = function(){
   const hotOn = h.active;
   body.innerHTML =
     '<div class="arc-top">' +
-      '<div class="arc-master">' + UI.icon('trophy') + '<div><b>오락실 마스터 Lv.' + m.lv + '</b><span>모든 미니게임 코인 +' + Math.round((D.arcadeMasterBonus() - 1) * 100) + '% · 총 ★ ' + totalStars + '/270</span><div class="arc-xp"><i id="arcMasterFill" style="width:' + Math.min(100, Math.round(m.xp / D.arcadeMasterNeed(m.lv) * 100)) + '%"></i></div></div></div>' +
+      '<div class="arc-master">' + UI.icon('trophy') + '<div><b>오락실 마스터 Lv.' + m.lv + '</b><span>모든 미니게임 코인 +' + Math.round((D.arcadeMasterBonus() - 1) * 100) + '% · 총 ★ ' + totalStars + '/' + (D.ARCADE_GAME_ORDER.length * 90) + '</span><div class="arc-xp"><i id="arcMasterFill" style="width:' + Math.min(100, Math.round(m.xp / D.arcadeMasterNeed(m.lv) * 100)) + '%"></i></div></div></div>' +
       '<div id="arcHotChip" class="arc-hot ' + (hotOn ? 'on' : '') + '">' + (hotOn ? UI.icon('flame') + '<b>핫타임 ×2 진행 중!</b><span>' + fmtTime(h.endsIn) + ' 남음</span>' : UI.icon('moon') + '<b>상시 모드</b><span>다음 핫타임 ' + fmtTime(h.nextIn) + '</span>') + '</div>' +
     '</div>' +
     '<div class="arc-mode-row"><span>플레이 모드</span><button type="button" class="arc-mode ' + (!AUI.hubMode.hotMode ? 'on' : '') + '" data-arc-mode="normal">' + UI.icon('gamepad') + '상시 플레이</button><button type="button" class="arc-mode ' + (AUI.hubMode.hotMode ? 'on' : '') + '" data-arc-mode="hot">' + UI.icon('flame') + '핫타임 ×2' + (hotOn ? ' <em>ON</em>' : ' <em>꺼짐</em>') + '</button></div>' +
@@ -95,10 +95,10 @@ AUI.renderHub = function(){
       const stars = Object.values(ag.stars || {}).reduce((x, y) => x + y, 0); const cleared = Object.keys(ag.stars || {}).length;
       const best = ag.best || 0; const unlockedMax = Math.min(30, 1 + Object.keys(ag.stars || {}).filter(k => (ag.stars[k] || 0) > 0).reduce((mx, k) => Math.max(mx, +k), 0));
       const stagesHtml = Array.from({ length: 30 }, (_, i) => { const n = i + 1; const st = ag.stars[n] || 0; const unlocked = n <= unlockedMax; return '<button type="button" class="arc-stage ' + (st ? 'done' : '') + '" data-arc-start="' + gid + '" data-stage="' + n + '"' + (unlocked ? '' : ' disabled') + '><b>' + n + '</b>' + (unlocked ? starStr(st) : '<i class="st-lock">' + IC.lock + '</i>') + '</button>'; }).join('');
-      const modeBtns = gid === 'survival' ? '<div class="arc-sv-modes"><span>모드</span><button type="button" data-sv-mode="quick" class="on">3분 빠른 판</button><button type="button" data-sv-mode="regular">15분 정규 끝판</button><button type="button" data-sv-mode="infinite">무한 모드</button></div>' + svUpgradeBlock() : '';
+      const modeBtns = gid === 'survival' ? '<div class="arc-sv-modes"><span>모드</span><button type="button" data-sv-mode="quick" class="on">3분 빠른 판</button><button type="button" data-sv-mode="regular">15분 정규 끝판</button><button type="button" data-sv-mode="infinite">무한 모드</button></div>' + svShopEntry() : '';
       return '<section class="arc-card arc-' + gid + '" data-game="' + gid + '">' +
-        '<div class="ac-head"><div class="ac-ico">' + UI.icon(gid === 'rush' ? 'bolt' : gid === 'petdoku' ? 'choco' : 'flame') + '</div><div class="ac-title"><b>' + def.ko + '</b><span>' + def.en + ' · ' + def.desc + '</span></div><div class="ac-stars"><b>★ ' + stars + '</b><span>' + cleared + '/30 스테이지</span></div></div>' +
-        '<div class="ac-meta"><span class="ac-chip">' + UI.icon('trophy') + '최고 스테이지 ' + best + '</span><span class="ac-chip">' + UI.icon('coin') + def.counterKo + ' ' + D.arcadeCounter(gid) + '</span>' + (gid === 'petdoku' ? '<span class="ac-chip">' + UI.icon('ticket') + '뽑기권 ' + a.tickets + '</span>' : '') + (gid === 'rush' ? '<span class="ac-chip">' + UI.icon('wave') + '버프 티켓 ' + a.buffTickets + '</span>' : '') + (gid === 'survival' ? '<span class="ac-chip">' + UI.icon('aura') + '오라 조각 ' + a.shards + '</span>' : '') + '</div>' +
+        '<div class="ac-head"><div class="ac-ico">' + UI.icon(gid === 'rush' ? 'bolt' : gid === 'petdoku' ? 'choco' : gid === 'match3' ? 'candy' : 'flame') + '</div><div class="ac-title"><b>' + def.ko + '</b><span>' + def.en + ' · ' + def.desc + '</span></div><div class="ac-stars"><b>★ ' + stars + '</b><span>' + cleared + '/30 스테이지</span></div></div>' +
+        '<div class="ac-meta"><span class="ac-chip">' + UI.icon('trophy') + '최고 스테이지 ' + best + '</span><span class="ac-chip">' + UI.icon('coin') + def.counterKo + ' ' + D.arcadeCounter(gid) + '</span>' + (gid === 'petdoku' ? '<span class="ac-chip">' + UI.icon('ticket') + '뽑기권 ' + a.tickets + '</span>' : '') + (gid === 'rush' ? '<span class="ac-chip">' + UI.icon('wave') + '버프 티켓 ' + a.buffTickets + '</span>' : '') + (gid === 'survival' ? '<span class="ac-chip">' + UI.icon('aura') + '오라 조각 ' + a.shards + '</span>' : '') + (gid === 'match3' ? '<span class="ac-chip">' + UI.icon('candy') + '진화 사탕 ' + g.treats + '</span>' : '') + '</div>' +
         pityBlock(gid) + modeBtns +
         '<div class="ac-play"><button type="button" class="arc-play-btn" data-arc-start="' + gid + '" data-stage="' + Math.max(1, Math.min(30, best || 1)) + '">' + UI.icon('gamepad') + '스테이지 ' + Math.max(1, Math.min(30, best || 1)) + ' 도전!</button><button type="button" class="arc-toggle-stages">' + UI.icon('next') + '스테이지 선택</button></div>' +
         '<div class="arc-stages">' + stagesHtml + '</div>' +
@@ -107,16 +107,60 @@ AUI.renderHub = function(){
 };
 function evoStrip(){
   const list = W.SV_EVO_LIST || []; if (!list.length) return '';
-  const wIc = { aura: 'aura', spin: 'spin', bolt: 'bolt', flame: 'flame', boom: 'boom', whip: 'whip' };
-  const pIc = { cooldown: 'spin', damage: 'bolt', speed: 'dash', magnet: 'target', armor: 'passive', growth: 'star' };
-  return '<div class="evo-strip"><b>' + UI.icon('spark') + '진화 레시피</b>' + list.map(e => '<span class="evo-step">' + UI.icon(wIc[e.ic] || 'spark') + ' + ' + UI.icon(pIc[e.pid] || 'passive') + ' = <em>' + esc(e.name) + '</em></span>').join('') + '</div>';
+  const wIc = { aura: 'aura', holy: 'sword', bolt: 'bolt', boom: 'boom', daggerfan: 'dash', arrow: 'target' };
+  const pIc = { might: 'bolt', wind: 'dash', blast: 'target', swift: 'spin', hawk: 'target', life: 'heart' };
+  return '<div class="evo-strip"><b>' + UI.icon('spark') + '진화 레시피 · 무기 Lv.3 + 짝꿍 패시브 Lv.2</b>' + list.map(e => '<span class="evo-step">' + UI.icon(wIc[e.ic] || 'spark') + ' ' + esc(e.ko) + ' + ' + UI.icon(pIc[e.pid] || 'passive') + ' ' + esc(e.pko) + ' = <em>' + esc(e.name) + '</em></span>').join('') + '</div>';
 }
-function svUpgradeBlock(){
-  const a = D.game.arcade; const up = a.svUpgrades || {}; const list = W.SV_UPGRADES || [];
-  const sg = a.survivalGold || 0;
-  return '<div class="sv-up-shop"><div class="sus-head">' + UI.icon('spark') + '<b>영구 강화 상점</b><span class="sus-gold">' + UI.icon('coin') + '생존 골드 <b>' + sg + '</b></span></div>' +
-    '<div class="sus-grid">' + list.map(u => { const lv = up[u.id] || 0; const max = lv >= u.max; const cost = max ? 0 : u.cost(lv); const can = !max && sg >= cost; return '<button type="button" class="sus-item ' + (max ? 'max' : can ? 'can' : '') + '" data-sv-up="' + u.id + '"' + (max || !can ? ' disabled' : '') + '>' + UI.icon(u.ic === 'heart' ? 'heal' : u.ic) + '<span class="sus-name">' + u.ko + ' <em>Lv.' + lv + '/' + u.max + '</em></span><small>' + u.desc + '</small><i class="sus-cost">' + (max ? 'MAX' : UI.icon('coin') + ' ' + cost) + '</i></button>'; }).join('') + '</div>' + evoStrip() + '</div>';
+function svShopEntry(){
+  const a = D.game.arcade; const sg = a.survivalGold || 0;
+  return '<div class="sv-shop-entry"><button type="button" class="arc-shop-btn" id="svShopOpen">' + UI.icon('shop') + '<b>강화 상점</b><span class="sv-shop-gold">' + UI.icon('coin') + '생존 골드 <b>' + sg + '</b></span></button><span class="sv-shop-note">영구 강화 · 환불 없음</span></div>';
 }
+AUI.renderSvShop = function(){
+  const a = D.game.arcade; const up = a.svUpgrades || {}; const list = W.SV_UPGRADES || []; const sg = a.survivalGold || 0;
+  const body = $('#svShopBody'); if (!body) return;
+  body.innerHTML = '<div class="svs-top"><span class="svs-gold">' + UI.icon('coin') + '생존 골드 <b>' + sg + '</b></span><span class="svs-hint">영구 강화 · 환불 없음</span></div>' +
+    '<div class="svs-grid">' + list.map(u => {
+      const lv = up[u.id] || 0; const max = lv >= u.max; const cost = max ? 0 : u.cost(lv); const can = !max && sg >= cost;
+      const pips = Array.from({ length: u.max }, (_, i) => '<i class="svs-pip' + (i < lv ? ' on' : '') + '"></i>').join('');
+      return '<div class="svs-tile' + (max ? ' max' : can ? ' can' : '') + '" data-sv-tile="' + u.id + '">' +
+        '<i class="svs-ico" style="--sc:' + u.color + '">' + UI.icon(u.ic === 'heart' ? 'heart' : u.ic) + '</i>' +
+        '<b class="svs-name">' + u.ko + '</b>' +
+        '<span class="svs-pips">' + pips + '</span>' +
+        '<small class="svs-desc">' + u.desc + '</small>' +
+        '<span class="svs-next">' + (max ? 'MAX' : 'Lv.' + lv + ' → Lv.' + (lv + 1)) + '</span>' +
+        '<button type="button" class="svs-buy" data-sv-buy="' + u.id + '"' + (max || !can ? ' disabled' : '') + '>' + (max ? '완료' : UI.icon('coin') + ' ' + cost) + '</button>' +
+        '</div>';
+    }).join('') + '</div>' + evoStrip();
+};
+AUI.openSvShop = function(){
+  AUI.renderSvShop();
+  const m = $('#svShopModal'); if (m) { m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); }
+  try { Sfx().open && Sfx().open(); } catch (e) {}
+};
+AUI.closeSvShop = function(){ const m = $('#svShopModal'); if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); } };
+
+/* ---------------- v9.3: 생존 시작 전 5클래스 선택 (고유 시작 무기 + 고유 패시브) ---------------- */
+AUI.svPrep = { stage: 1, opts: {} };
+AUI.openSurvivalPrep = function(stage, opts){
+  opts = opts || {};
+  AUI.svPrep = { stage: stage || 1, opts: opts };
+  const body = $('#svPrepBody'); if (!body) return;
+  const S = W.SV_STARTERS || {}; const cur = D.game.survivalCls || (D.game.hero || {}).cls || 'knight';
+  const ico = { knight: 'sword', barbarian: 'boom', mage: 'bolt', rogue: 'dash', ranger: 'target' };
+  body.innerHTML = '<div class="svp-head"><b>STAGE ' + (stage || 1) + ' · 출전 모험가 선택</b><span>클래스마다 시작 무기와 패시브가 달라요!</span></div><div class="svp-grid">' +
+    Object.keys(S).map(k => { const st = S[k]; const c = D.HERO_CLASSES[k] || {}; const on = k === cur;
+      return '<button type="button" class="svp-card' + (on ? ' on' : '') + '" data-sv-pick="' + k + '" style="--hc:' + (c.color || '#ffd45e') + '">' +
+        '<i class="svp-ico">' + UI.icon(ico[k] || 'spark') + '</i>' +
+        '<b>' + esc(st.ko) + '</b>' +
+        '<span class="svp-weapon">' + UI.icon(ico[k] || 'spark') + esc(st.wname) + '</span>' +
+        '<small>' + esc(st.wdesc) + '</small>' +
+        '<em>' + esc(st.bonus) + '</em>' +
+        '</button>'; }).join('') + '</div>';
+  const m = $('#svPrepModal'); if (m) { m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); }
+  try { Sfx().open && Sfx().open(); } catch (e) {}
+};
+AUI.closeSurvivalPrep = function(){ const m = $('#svPrepModal'); if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); } };
+
 AUI.startFromHub = function(gameId, stage, opts){
   if (AUI.hubMode.hotMode && !D.arcadeHotInfo().active) { UI.toast('지금은 핫타임이 아니에요! 상시 모드로 플레이할 수 있어요.', 'warn'); }
   AUI.closeHub(true);
@@ -129,8 +173,9 @@ AUI.currentGame = null;
 AUI.showGameUI = function(gameId){
   AUI.currentGame = gameId;
   const p = $('#arcadePlay'); if (p) { p.classList.add('show'); p.setAttribute('data-game', gameId); p.setAttribute('aria-hidden', 'false'); }
-  ['rushHud', 'petdokuHud', 'survivalHud'].forEach(id => { const el = $('#' + id); if (el) el.classList.toggle('on', id === gameId + 'Hud'); });
+  ['rushHud', 'petdokuHud', 'survivalHud', 'match3Hud'].forEach(id => { const el = $('#' + id); if (el) el.classList.toggle('on', id === gameId + 'Hud'); });
   if (gameId === 'petdoku') AUI.renderPetdoku();
+  if (gameId === 'match3') { try { if (W.match3State) { const st = W.match3State(); if (!st.active && W.startMatch3) W.startMatch3(W.arcade.stage || 1); } } catch (e) {} }
   if (gameId === 'survival') { AUI.svChestShown = null; AUI.svDraftKey = null; AUI.svOfferShown = false; }
   if (gameId === 'rush') AUI.rushInit();
   AUI._lastHudT = 0;
@@ -157,35 +202,60 @@ AUI.renderRushHud = function(hud){
   const boss = $('#rushBoss'); if (boss) { boss.classList.toggle('on', !!r.boss); if (r.boss) { const bf = $('#rushBossFill'); if (bf) bf.style.width = Math.max(0, Math.round(r.boss.hp / r.boss.maxHp * 100)) + '%'; set('#rushBossTxt', r.boss.hp + ' / ' + r.boss.maxHp); } }
 };
 /* --- 펫도쿠 DOM 보드 --- */
-const PD_COLORS = ['#ff8a7a', '#63c7f5', '#8ce690', '#ffd45e', '#b08cff', '#ff8ad0', '#5fd6c8', '#ffa25c'];
+const PD_COLORS = ['#c9f2df', '#cfe8ff', '#fff1b8', '#ffdcc4', '#e6d9ff', '#ffd3dd', '#cdf4f0', '#ffe9c9'];
+const PD_PAL = [
+  { bg: '#c9f2df', bd: '#2f9e78' }, { bg: '#cfe8ff', bd: '#2f7fd0' }, { bg: '#fff1b8', bd: '#c99a14' }, { bg: '#ffdcc4', bd: '#d96a2c' },
+  { bg: '#e6d9ff', bd: '#7f5bd6' }, { bg: '#ffd3dd', bd: '#d64a70' }, { bg: '#cdf4f0', bd: '#22968e' }, { bg: '#ffe9c9', bd: '#c9801e' }
+];
+AUI.pdMode = 'x'; AUI.pdAutoX = true; AUI.pdHintMax = 3;
+function pdPetKey(r, c){ const keys = ['cat', 'bunny', 'panda', 'fox', 'dog', 'penguin', 'tiger', 'koala'].filter(k => D.PETS[k]); return keys[(r + c * 2) % keys.length] || (D.leader() || { key: 'dog' }).key; }
 AUI.renderPetdoku = function(){
   const p = W.arcade.pd; const board = $('#pdBoard'); if (!p || !board) return;
   const n = p.n; board.style.setProperty('--n', n);
   board.innerHTML = '';
   const frag = document.createDocumentFragment();
+  const regAt = (r, c) => (r < 0 || c < 0 || r >= n || c >= n) ? -1 : p.regions[r * n + c];
+  const rem = Math.max(0, AUI.pdHintMax - (p.hints || 0));
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-    const idx = r * n + c; const reg = p.regions[idx]; const v = p.grid[idx];
+    const idx = r * n + c; const reg = p.regions[idx]; const v = p.grid[idx]; const pal = PD_PAL[reg % PD_PAL.length];
     const b = document.createElement('button'); b.type = 'button'; b.className = 'pd-cell' + (v === 1 ? ' x' : '') + (v === 2 ? ' pet' : '');
-    b.style.background = PD_COLORS[reg % PD_COLORS.length] + '33'; b.style.boxShadow = 'inset 0 0 0 2px ' + PD_COLORS[reg % PD_COLORS.length];
+    let sh = 'inset 0 0 0 3px ' + pal.bd;
+    if (regAt(r - 1, c) !== reg) sh += ', inset 0 6px 0 0 ' + pal.bd;
+    if (regAt(r + 1, c) !== reg) sh += ', inset 0 -6px 0 0 ' + pal.bd;
+    if (regAt(r, c - 1) !== reg) sh += ', inset 6px 0 0 0 ' + pal.bd;
+    if (regAt(r, c + 1) !== reg) sh += ', inset -6px 0 0 0 ' + pal.bd;
+    b.style.background = pal.bg; b.style.boxShadow = sh;
     b.setAttribute('data-r', r); b.setAttribute('data-c', c); b.setAttribute('aria-label', r + 1 + '행 ' + (c + 1) + '열');
-    b.innerHTML = v === 2 ? '<img src="' + W.portrait((D.leader() || { key: 'dog' }).key) + '" alt="큐브 펫">' : v === 1 ? '<i class="pd-x">×</i>' : '<span class="pd-dot"></span>';
+    b.innerHTML = v === 2 ? '<img src="' + W.portrait(pdPetKey(r, c)) + '" alt="큐브 펫">' : v === 1 ? '<i class="pd-x">×</i>' : '<span class="pd-dot"></span>';
     if (p.cell && p.cell.r === r && p.cell.c === c && p.lastReason === 'conflict' && p.shakes) b.classList.add('shake');
     frag.appendChild(b);
   }
   board.appendChild(frag);
   const set = (id, v) => { const e = $(id); if (e) e.textContent = v; };
-  set('#pdStage', 'STAGE ' + p.stage + ' · ' + n + '×' + n); set('#pdMistakes', '실수 ' + p.mistakes + ' / 6'); set('#pdHints', '힌트 ' + p.hints); set('#pdTime', fmtTime(p.time));
-  const rule = $('#pdRule'); if (rule) rule.innerHTML = UI.icon('target') + '행·열·색 영역마다 1마리 · 대각선 인접 금지! <span>탭 = ×표시 · 두 번 탭 = 펫 배치</span>';
+  set('#pdStage', 'STAGE ' + p.stage + ' · ' + n + '×' + n); set('#pdMistakes', '실수 ' + p.mistakes + ' / 6'); set('#pdTime', fmtTime(p.time));
+  const hb = $('#pdHintBtn'); if (hb) { hb.textContent = '힌트 (' + rem + ')'; hb.disabled = rem <= 0; }
+  const hp = $('#pdHints'); if (hp) hp.textContent = '';
+  const rule = $('#pdRule'); if (rule) rule.innerHTML = UI.icon('target') + '행·열·색 영역마다 1마리 · 대각선 인접 금지! <span>아래 모드 선택 후 칸을 탭하세요</span>';
+  document.querySelectorAll('[data-pd-mode]').forEach(el => el.classList.toggle('on', el.getAttribute('data-pd-mode') === AUI.pdMode));
+  const ax = $('#pdAutoX'); if (ax) { ax.classList.toggle('on', !!AUI.pdAutoX); ax.setAttribute('aria-pressed', AUI.pdAutoX ? 'true' : 'false'); }
 };
 UI.pdTapCell = function(r, c){
   const p = W.arcade.pd; if (!p || p.done) return null;
   const now = performance.now(); const last = AUI._pdLastTap;
   let res;
-  if (last && last.r === r && last.c === c && now - last.t < 380) { AUI._pdLastTap = null; res = W.arcadePetdokuTap(r, c, 'place'); }
+  const dblTap = !!(last && last.r === r && last.c === c && now - last.t < 380);
+  if (dblTap) { AUI._pdLastTap = null; res = W.arcadePetdokuTap(r, c, 'place'); }
+  else if (AUI.pdMode === 'pet') { AUI._pdLastTap = null; res = W.arcadePetdokuTap(r, c, 'place'); }
   else { AUI._pdLastTap = { r, c, t: now }; res = W.arcadePetdokuTap(r, c, 'x'); }
-  if (res && res.shake) { AUI.renderPetdoku(); p.lastReason = 'conflict'; }
+  // 자동 × 도우미: 펫을 놓으면 같은 행·열·영역의 빈 칸에 ×를 자동 표시
+  if (res && !res.shake && p.grid[r * p.n + c] === 2 && AUI.pdAutoX) {
+    const n = p.n; let changed = false; const reg = p.regions[r * n + c];
+    for (let i = 0; i < n * n; i++) { const rr = (i / n) | 0, cc = i % n; if (p.grid[i] !== 0) continue; if (rr === r || cc === c || p.regions[i] === reg) { p.grid[i] = 1; changed = true; } }
+    if (changed && !res.won) { try { Sfx().pdMark && Sfx().pdMark(); } catch (e) {} }
+  }
+  if (res && res.shake) { p.lastReason = 'conflict'; AUI.renderPetdoku(); }
   else { if (p.lastReason === 'conflict') p.lastReason = null; AUI.renderPetdoku(); }
-  if (res && res.won) AUI.pdConfetti();
+  if (res && res.won) { AUI.pdConfetti(); try { Sfx().pdWin && Sfx().pdWin(); } catch (e) {} }
   return res;
 };
 AUI.pdConfetti = function(){
@@ -196,8 +266,8 @@ AUI.pdConfetti = function(){
   AUI._pdConfettiT = setTimeout(() => { layer.classList.remove('on'); layer.innerHTML = ''; AUI._pdConfettiT = null; }, 3200);
 };
 /* --- 서바이벌 HUD --- */
-const SV_ICONS = { aura: 'aura', spin: 'spin', bolt: 'bolt', flame: 'flame', boom: 'boom', whip: 'whip' };
-const SV_PICONS = { cooldown: 'spin', damage: 'bolt', speed: 'dash', magnet: 'target', armor: 'passive', growth: 'star' };
+const SV_ICONS = { aura: 'aura', holy: 'sword', bolt: 'bolt', boom: 'boom', daggerfan: 'dash', arrow: 'target' };
+const SV_PICONS = { might: 'bolt', wind: 'dash', blast: 'target', swift: 'spin', hawk: 'target', life: 'heart' };
 AUI.renderSurvivalHud = function(sv){
   if (!sv) return;
   const set = (id, v, prop) => { const e = $(id); if (!e) return; if (prop) { if (e.style[prop] !== v) e.style[prop] = v; } else if (e.textContent !== String(v)) e.textContent = v; };
@@ -206,7 +276,16 @@ AUI.renderSurvivalHud = function(sv){
   set('#svHp', Math.max(0, sv.hp) + '/' + sv.maxHp); const hf = $('#svHpFill'); if (hf) hf.style.width = Math.max(0, Math.min(100, sv.hp / sv.maxHp * 100)) + '%';
   set('#svLv', 'Lv.' + sv.lvl); const xf = $('#svXpFill'); if (xf) xf.style.width = Math.min(100, Math.round(sv.xp / sv.xpNeed * 100)) + '%';
   set('#svKills', sv.kills + ' 처치'); set('#svGems', sv.gems + ' 젬'); const sgEl = $('#svGold'); if (sgEl) { const gtxt = '생존 골드 ' + (sv.gold || 0); if (sgEl.textContent !== gtxt) sgEl.textContent = gtxt; }
-  const wh = $('#svWeapons'); if (wh) { const html = sv.weapons.map(w => '<span class="sv-slot' + (w.evolved ? ' evo' : '') + '">' + UI.icon(SV_ICONS[w.id] || 'spark') + '<b>' + esc(w.ko) + '</b><i>Lv.' + w.lvl + '</i></span>').join('') + Object.keys(sv.passives).map(id => '<span class="sv-slot passive">' + UI.icon(SV_PICONS[id] || 'passive') + '<b>' + esc((W.SV_PASSIVES[id] || {}).ko || id) + '</b><i>Lv.' + sv.passives[id] + '</i></span>').join(''); if (wh.innerHTML !== html) wh.innerHTML = html; }
+  const wh = $('#svWeapons');
+  if (wh) {
+    const pip = (lv) => '<span class="sv-pips">' + [0, 1, 2].map(i => '<i class="' + (i < lv ? 'on' : '') + '"></i>').join('') + '</span>';
+    let html = '';
+    for (let i = 0; i < 6; i++) { const w = sv.weapons[i]; if (w) { const def = W.SV_WEAPONS[w.id] || {}; const pv = sv.passives[def.evo ? def.evo.passive : ''] || 0; const ready = w.lvl >= 3 && !w.evolved && pv >= 2; html += '<span class="sv-sq w' + (w.evolved ? ' evo' : '') + (ready ? ' ready' : '') + '" data-wid="' + w.id + '" title="' + esc(w.ko) + '">' + UI.icon(SV_ICONS[w.id] || 'spark') + pip(w.lvl) + (ready ? '<em class="sv-star">★</em>' : '') + (w.evolved ? '<em class="sv-evo-tag">EVO</em>' : '') + '</span>'; } else html += '<span class="sv-sq empty"></span>'; }
+    const pids = Object.keys(sv.passives || {});
+    for (let i = 0; i < 6; i++) { const id = pids[i]; if (id) { html += '<span class="sv-sq p" data-pid="' + id + '" title="' + esc((W.SV_PASSIVES[id] || {}).ko || id) + '">' + UI.icon(SV_PICONS[id] || 'passive') + pip(sv.passives[id]) + '</span>'; } else html += '<span class="sv-sq empty p"></span>'; }
+    html = '<div class="sv-slotgrid">' + html + '</div>';
+    if (wh.innerHTML !== html) wh.innerHTML = html;
+  }
   const boss = $('#svBoss'); if (boss) { boss.classList.toggle('on', !!sv.boss); if (sv.boss) { const bf = $('#svBossFill'); if (bf) bf.style.width = Math.max(0, Math.round(sv.boss.hp / sv.boss.maxHp * 100)) + '%'; set('#svBossTxt', sv.boss.hp + ' / ' + sv.boss.maxHp); } }
   const df = $('#svDamageFlash'); if (df) df.style.opacity = Math.min(0.5, sv.damageFlash || 0);
   // 레벨업 3장 카드
@@ -216,7 +295,7 @@ AUI.renderSurvivalHud = function(sv){
     if (AUI.svDraftKey !== key) {
       AUI.svDraftKey = key; draft.classList.add('on');
       const de = $('#svDraftEvo'); if (de) de.innerHTML = evoStrip();
-      $('#svDraftCards').innerHTML = sv.draft.map((c, i) => '<button type="button" class="sv-card k-' + c.kind + '" data-sv-card="' + i + '"><span class="svc-ico">' + UI.icon(c.icon === 'star' ? 'spark' : (SV_ICONS[c.icon] || SV_PICONS[c.icon] || 'star')) + '</span><b>' + esc(c.title) + '</b><span>' + esc(c.desc) + '</span><em>' + (c.kind === 'evo' ? '진화!' : c.kind === 'pup' ? '패시브' : '무기') + '</em></button>').join('');
+      $('#svDraftCards').innerHTML = sv.draft.map((c, i) => '<button type="button" class="sv-card k-' + c.kind + (c.pair ? ' pair' : '') + '" data-sv-card="' + i + '"><span class="svc-ico">' + UI.icon(c.icon === 'star' ? 'spark' : (SV_ICONS[c.icon] || SV_PICONS[c.icon] || 'star')) + '</span>' + (c.pair ? '<i class="sv-pair">진화 짝꿍!</i>' : '') + '<b>' + esc(c.title) + '</b><span>' + esc(c.desc) + '</span><em>' + (c.kind === 'evo' ? '진화!' : c.kind === 'pup' ? '패시브' : '무기') + '</em></button>').join('');
       try { Sfx().cardShow && Sfx().cardShow(); } catch (e) {}
     }
   } else if (draft) { draft.classList.remove('on'); AUI.svDraftKey = null; }
@@ -234,7 +313,8 @@ AUI.svChestSpin = function(){
   AUI._reelTimer && clearInterval(AUI._reelTimer); AUI._reelTimer = null;
   const reels = chest.querySelectorAll('.reel'); reels.forEach((r2, i) => { const rw = res.rewards[i % res.rewards.length]; r2.textContent = rw ? rw.label : '★'; r2.classList.add('won'); });
   chest.querySelector('#svChestReels').classList.remove('rolling');
-  chest.querySelector('#svChestResult').innerHTML = '<span class="sv-jackpot ' + (res.jackpot ? 'hot' : '') + '">' + (res.jackpot ? 'JACKPOT! ×' + res.spins + ' 연속 보상!' : '보상 획득!') + '</span>' + res.rewards.map(rw => '<span class="sv-rw">' + UI.icon(rw.kind === 'coins' ? 'coin' : rw.kind === 'heal' ? 'heal' : rw.kind === 'buff' ? 'bolt' : rw.kind === 'magnet' ? 'target' : 'star') + esc(rw.label) + '</span>').join('');
+  chest.querySelector('#svChestResult').innerHTML = (res.evolved ? '<span class="sv-evolved">EVOLVED!</span>' : '') + '<span class="sv-jackpot ' + (res.jackpot || res.evolved ? 'hot' : '') + '">' + (res.evolved ? '진화 성공! 무기가 초월했어요!' : res.jackpot ? 'JACKPOT! ×' + res.spins + ' 연속 보상!' : '보상 획득!') + '</span>' + res.rewards.map(rw => '<span class="sv-rw">' + UI.icon(rw.kind === 'evo' ? 'spark' : rw.kind === 'coins' ? 'coin' : rw.kind === 'heal' ? 'heal' : rw.kind === 'buff' ? 'bolt' : rw.kind === 'magnet' ? 'target' : 'star') + esc(rw.label) + '</span>').join('');
+  if (res.evolved) { const cf = $('#svChest'); if (cf) { cf.classList.remove('evolved-flash'); void cf.offsetWidth; cf.classList.add('evolved-flash'); } }
   chest.querySelector('#svChestSpin').textContent = '닫기';
   AUI.svChestState = 'done';
 };
@@ -355,7 +435,8 @@ UI.maybeStartVip = function(force){
 const MAP_POIS = [
   { id: 'plaza', ko: '광장', x: 0, z: 6, icon: 'home' }, { id: 'cafe', ko: '내 카페', x: -16, z: -6.5, icon: 'cup' }, { id: 'arena', ko: '결투장', x: 15.6, z: 5.0, icon: 'sword' },
   { id: 'arcade', ko: '오락실', x: 7.4, z: -5.8, icon: 'gamepad' }, { id: 'pond', ko: '달빛 연못', x: -30, z: 24, icon: 'moon' }, { id: 'forest', ko: '속삭임 숲', x: -36, z: -34, icon: 'leaf' },
-  { id: 'meadow', ko: '햇살 들판', x: 30, z: -26, icon: 'flame' }, { id: 'ruins', ko: '고대 유적', x: 34, z: 32, icon: 'target' }, { id: 'dungeon', ko: '고대 던전', x: 44, z: -22, icon: 'bolt' }
+  { id: 'meadow', ko: '햇살 들판', x: 30, z: -26, icon: 'flame' }, { id: 'ruins', ko: '고대 유적', x: 34, z: 32, icon: 'target' }, { id: 'dungeon', ko: '고대 던전', x: 44, z: -22, icon: 'bolt' },
+  { id: 'citadel', ko: '해골 성채 관문', x: 0, z: -84, icon: 'sword' }, { id: 'lake', ko: '달빛 호수', x: -66, z: 56, icon: 'moon' }, { id: 'deepforest', ko: '깊은 숲', x: -72, z: -62, icon: 'leaf' }, { id: 'hill', ko: '바람 언덕', x: 74, z: -56, icon: 'flame' }
 ];
 UI.MAP_POIS = MAP_POIS;
 AUI.openWorldMap = function(){
@@ -368,7 +449,7 @@ AUI.openWorldMap = function(){
 AUI.closeWorldMap = function(){ const m = $('#worldMapModal'); if (m) m.classList.remove('open'); if (m) m.setAttribute('aria-hidden', 'true'); };
 W.fastTravel = function(id){
   const p = MAP_POIS.find(q => q.id === id); if (!p) return false;
-  const pts = { plaza: [0, 6.5], cafe: [-13.1, -5.3], arena: [14.2, 4.6], arcade: [6.4, -4.6], pond: [-22.6, 25.6], forest: [-25.5, -23.5], meadow: [24, -20.5], ruins: [30.2, 30.2], dungeon: [42.4, -20.2] };
+  const pts = { plaza: [0, 6.5], cafe: [-13.1, -5.3], arena: [14.2, 4.6], arcade: [6.4, -4.6], pond: [-22.6, 25.6], forest: [-25.5, -23.5], meadow: [24, -20.5], ruins: [30.2, 30.2], dungeon: [42.4, -20.2], citadel: [0, -72], lake: [-66, 42.5], deepforest: [-58, -52], hill: [64, -48] };
   const pt = pts[id] || [p.x, p.z]; const Fd = W.field;
   Fd.player.x = pt[0]; Fd.player.z = pt[1]; Fd.player.vx = 0; Fd.player.vz = 0; Fd.player.y = 0;
   Fd.cam.position.set(pt[0], Fd.cam.position.y, pt[1] + 10);
@@ -391,25 +472,25 @@ AUI.bindWorldMap = function(){
 };
 
 /* ---------------- 채팅 · 멀티플레이 (PeerJS) ---------------- */
-UI._chat = [{ who: '큐비', text: '안녕! 광장에서 만나서 반가워. 오늘도 즐겁게 모험하자!', sys: false }];
+UI._chat = [{ who: (D.playerName ? D.playerName() : '큐비'), text: '안녕! 광장에서 만나서 반가워. 오늘도 즐겁게 모험하자!', sys: false }];
 const AMBIENT = ['야생 강아지가 꼬리를 흔들며 뛰어왔어요.', '멀리서 풍차가 삐걱삐걱 돌아가요.', '달빛 연못 물가에 반짝이는 게 보여요.', '오락실에서 신나는 음악이 들려요!', '속삭임 숲에서 바람이 속삭여요…', '고대 던전 문 너머에서 수호자의 기운이 느껴져요.', '카페에서 갓 구운 버거 냄새가 솔솔~'];
 function chatAdd(who, text, sys){
   UI._chat.push({ who, text, sys: !!sys }); if (UI._chat.length > 60) UI._chat.shift();
   const log = $('#chatLog'); if (!log) return;
-  const el = document.createElement('div'); el.className = 'chat-msg' + (sys ? ' sys' : '') + (who === '나' ? ' me' : '');
+  const el = document.createElement('div'); el.className = 'chat-msg' + (sys ? ' sys' : '') + ((who === '나' || (D.playerName && who === D.playerName())) ? ' me' : '');
   el.innerHTML = (sys ? '' : '<b>' + esc(who) + '</b>') + '<span>' + esc(text) + '</span>';
   log.appendChild(el); log.scrollTop = log.scrollHeight;
 }
 function chatRender(){
   const log = $('#chatLog'); if (!log) return; log.innerHTML = '';
-  UI._chat.forEach(m => { const el = document.createElement('div'); el.className = 'chat-msg' + (m.sys ? ' sys' : '') + (m.who === '나' ? ' me' : ''); el.innerHTML = (m.sys ? '' : '<b>' + esc(m.who) + '</b>') + '<span>' + esc(m.text) + '</span>'; log.appendChild(el); });
+  UI._chat.forEach(m => { const el = document.createElement('div'); el.className = 'chat-msg' + (m.sys ? ' sys' : '') + ((m.who === '나' || (D.playerName && m.who === D.playerName())) ? ' me' : ''); el.innerHTML = (m.sys ? '' : '<b>' + esc(m.who) + '</b>') + '<span>' + esc(m.text) + '</span>'; log.appendChild(el); });
   log.scrollTop = log.scrollHeight;
 }
 AUI.openChat = function(){ const d = $('#chatDrawer'); if (!d) return; d.classList.add('open'); chatRender(); if (navigator.vibrate && false) {} };
 AUI.closeChat = function(){ const d = $('#chatDrawer'); if (d) d.classList.remove('open'); };
 AUI.sendChat = function(text){
   text = String(text || '').trim(); if (!text) return false;
-  chatAdd('나', text); if (W.multiplayer) W.multiplayer.send(text);
+  chatAdd(D.playerName ? D.playerName() : '나', text); if (W.multiplayer) W.multiplayer.send(text);
   const inp = $('#chatInput'); if (inp) inp.value = '';
   return true;
 };
@@ -427,10 +508,13 @@ const MP = W.multiplayer = {
   },
   _onData(id, d){
     if (!d || typeof d !== 'object') return;
-    if (d.t === 's') { const p = MP.peers[id] || (MP.peers[id] = { name: d.name || '친구', cls: d.cls || 'knight', lead: d.lead || 'dog' }); p.x = d.x; p.z = d.z; p.f = d.f; p.name = d.name || p.name; p.cls = d.cls || p.cls; p.lead = d.lead || p.lead; p.last = performance.now(); }
-    else if (d.t === 'c') { chatAdd((MP.peers[id] && MP.peers[id].name) || '친구', String(d.text || '').slice(0, 120)); UI.toast((MP.peers[id] && MP.peers[id].name) || '친구' + ': ' + String(d.text || '').slice(0, 40), 'good'); }
+    if (d.t === 's') { const p = MP.peers[id] || (MP.peers[id] = { name: d.name || '친구', cls: d.cls || 'knight', lead: d.lead || 'dog' }); p.x = d.x; p.z = d.z; p.f = d.f; p.name = d.name || p.name; p.cls = d.cls || p.cls; p.lead = d.lead || p.lead; p.last = performance.now();
+      // v9.3: 같은 방에 같은 닉네임이 있으면 큐비 → 큐비2 → 큐비3 … 자동 번호
+      const others = Object.keys(MP.peers).filter(k => k !== id).map(k => MP.peers[k] && (MP.peers[k].disp || MP.peers[k].name)).filter(Boolean);
+      p.disp = D.ensureUniqueName ? D.ensureUniqueName(p.name, [D.playerName()].concat(others)) : p.name; }
+    else if (d.t === 'c') { const dn = (MP.peers[id] && (MP.peers[id].disp || MP.peers[id].name)) || '친구'; chatAdd(dn, String(d.text || '').slice(0, 120)); UI.toast(dn + ': ' + String(d.text || '').slice(0, 40), 'good'); }
     else if (d.t === 'e') { MP.remoteEmote(id, d.kind); }
-    else if (d.t === 'hi') { if (MP.hosting && MP.peer) MP.conns.forEach(c => { if (c.peer === id && c.open) MP._sendTo(c, { t: 's', x: W.field.player.x, z: W.field.player.z, f: W.field.player.facing, lead: (D.leader() || {}).key || 'dog', cls: (D.game.hero || {}).cls || 'knight', name: '방장' }); }); chatAdd('알림', '새 친구가 방에 들어왔어요!', true); }
+    else if (d.t === 'hi') { if (MP.hosting && MP.peer) MP.conns.forEach(c => { if (c.peer === id && c.open) MP._sendTo(c, { t: 's', x: W.field.player.x, z: W.field.player.z, f: W.field.player.facing, lead: (D.leader() || {}).key || 'dog', cls: (D.game.hero || {}).cls || 'knight', name: D.playerName ? D.playerName() : '방장' }); }); chatAdd('알림', '새 친구가 방에 들어왔어요!', true); }
   },
   _sendTo(conn, data){ try { if (conn && conn.open) conn.send(data); } catch (e) {} },
   host(){
@@ -450,7 +534,7 @@ const MP = W.multiplayer = {
     MP.reset(); MP.code = code; MP.hosting = false; MP.status = 'joining';
     try {
       MP.peer = new window.Peer(undefined, { debug: 0 });
-      MP.peer.on('open', () => { const conn = MP.peer.connect('cpl91-' + code, { reliable: true }); MP._attach(conn, false); conn.on('open', () => { MP.status = 'joined'; MP._sendTo(conn, { t: 'hi', name: '친구' }); chatAdd('알림', code + ' 방에 입장했어요!', true); MP.refreshUI(); }); });
+      MP.peer.on('open', () => { const conn = MP.peer.connect('cpl91-' + code, { reliable: true }); MP._attach(conn, false); conn.on('open', () => { MP.status = 'joined'; MP._sendTo(conn, { t: 'hi', name: D.playerName ? D.playerName() : '친구' }); chatAdd('알림', code + ' 방에 입장했어요!', true); MP.refreshUI(); }); });
       MP.peer.on('error', (e) => { MP.status = 'offline'; MP.err = (e && e.type) || 'error'; MP.refreshUI(); });
     } catch (e) { MP.status = 'offline'; MP.err = String(e).slice(0, 40); }
     MP.refreshUI(); return { ok: true, code };
@@ -468,7 +552,7 @@ const MP = W.multiplayer = {
       if (performance.now() - (p.last || 0) > 4000 && p.model) { try { W.field.scene.remove(p.model.group); } catch (e) {} p.model = null; }
     }
     MP._stT = (MP._stT || 0) + dt;
-    if (MP._stT > 0.1 && D.app.mode === 'field') { MP._stT = 0; const pl = W.field.player; const msg = { t: 's', x: +pl.x.toFixed(2), z: +pl.z.toFixed(2), f: +pl.facing.toFixed(2), lead: (D.leader() || {}).key || 'dog', cls: (D.game.hero || {}).cls || 'knight', name: '친구' }; MP.conns.forEach(c => MP._sendTo(c, msg)); }
+    if (MP._stT > 0.1 && D.app.mode === 'field') { MP._stT = 0; const pl = W.field.player; const msg = { t: 's', x: +pl.x.toFixed(2), z: +pl.z.toFixed(2), f: +pl.facing.toFixed(2), lead: (D.leader() || {}).key || 'dog', cls: (D.game.hero || {}).cls || 'knight', name: D.playerName ? D.playerName() : '친구' }; MP.conns.forEach(c => MP._sendTo(c, msg)); }
   },
   refreshUI(){
     const st = $('#mpStatus'); if (st) { const n = Object.keys(MP.peers).length; st.textContent = MP.status === 'hosting' ? '방 코드 ' + MP.code + ' · 연결된 친구 ' + MP.conns.length + '명 (최대 6명)' : MP.status === 'joined' ? '방 ' + MP.code + ' 참가 중 · 친구 ' + MP.conns.length + '명' : MP.status === 'joining' ? '방 찾는 중…' : MP.status === 'offline' || MP.status === 'unavailable' ? '오프라인 모드 — 혼자 플레이해요' : '혼자 플레이 중'; }
@@ -521,12 +605,20 @@ AUI.bindHero = function(){
 
 /* ---------------- 이모트 · 아레나 FX · 존 칩 ---------------- */
 UI._emotes = [];
+const SV_EMOTE_FILES = new Set(['alert', 'exclamation', 'question', 'anger', 'drop', 'sparkle', 'stars', 'star', 'music', 'heart', 'sleep', 'idea', 'faceHappy', 'laugh', 'cash', 'swirl', 'cloud']);
 UI.emoteAt = function(kind, x, y, z, cam, dur){
   const layer = $('#emoteLayer'); if (!layer || !cam) return;
   const file = D.EMOTES[kind] || kind || 'exclamation';
-  const img = document.createElement('img'); img.className = 'pet-emote'; img.alt = ''; img.src = 'assets/kenney/emotes/' + file + '.png';
+  if (!SV_EMOTE_FILES.has(file)) return;   // v9.3: 알 수 없는 감정은 그리지 않음 (깨진 이미지 방지)
+  const list = UI._emotes;
+  // v9.3: 화면이 지저분해지지 않게 — 최대 4개 · 같은 자리 겹침 억제
+  try { const v = (UI._v3 || (UI._v3 = new window.THREE.Vector3())); v.set(x, y, z).project(cam); const sx = (v.x * 0.5 + 0.5) * window.innerWidth, sy = (-v.y * 0.5 + 0.5) * window.innerHeight; for (const e of list) if (e._sx != null && e.t < 1.0 && Math.hypot(e._sx - sx, e._sy - sy) < 54) return; } catch (e) {}
+  while (list.length >= 4) { const old = list.shift(); try { old.img.remove(); } catch (er) {} }
+  const img = document.createElement('img'); img.className = 'pet-emote'; img.alt = ''; img.decoding = 'async'; img.src = 'assets/kenney/emotes/' + file + '.png';
   layer.appendChild(img);
-  UI._emotes.push({ img, x, y, z, cam, t: 0, dur: dur || 1.4 });
+  const entry = { img, x, y, z, cam, t: 0, dur: dur || 1.4 };
+  img.onerror = () => { try { img.remove(); } catch (er) {} const k = list.indexOf(entry); if (k >= 0) list.splice(k, 1); };
+  list.push(entry);
 };
 UI.updateEmotes = function(dt){
   const list = UI._emotes; if (!list || !list.length) return;
@@ -534,7 +626,7 @@ UI.updateEmotes = function(dt){
   for (let i = list.length - 1; i >= 0; i--) {
     const e = list[i]; e.t += dt; if (e.t >= e.dur) { try { e.img.remove(); } catch (er) {} list.splice(i, 1); continue; }
     v.set(e.x, e.y, e.z).project(e.cam);
-    const sx = (v.x * 0.5 + 0.5) * window.innerWidth, sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
+    const sx = (v.x * 0.5 + 0.5) * window.innerWidth, sy = (-v.y * 0.5 + 0.5) * window.innerHeight; e._sx = sx; e._sy = sy;
     const pop = 1 + 0.25 * Math.sin(Math.min(1, e.t / 0.25) * Math.PI); const out = e.t > e.dur - 0.3 ? (e.dur - e.t) / 0.3 : 1;
     e.img.style.transform = 'translate(-50%,-100%) translate(' + sx.toFixed(0) + 'px,' + (sy - 8 - Math.min(8, e.t * 8)).toFixed(0) + 'px) scale(' + (pop * out).toFixed(2) + ')';
     e.img.style.opacity = (v.z < 1 && out > 0 ? Math.min(1, e.t / 0.12) * out : 0).toFixed(2);
@@ -568,7 +660,7 @@ AUI.updateArenaFx = function(){
 };
 AUI.zoneInfo = function(){
   const g = D.game; const Fd = W.field; const p = Fd.player;
-  const zones = [{ id: 'plaza', ko: '광장', x: 0, z: 0, r: 13.5 }, { id: 'cafe', ko: '내 카페', x: Fd.CAFE.x, z: Fd.CAFE.z, r: 8 }, { id: 'arena', ko: '결투장', x: 22.5, z: 7.8, r: 9.5 }, { id: 'arcade', ko: '오락실', x: Fd.ARCADE.x, z: Fd.ARCADE.z, r: 5 }, { id: 'pond', ko: '달빛 연못', x: Fd.POND.x, z: Fd.POND.z, r: 11 }, { id: 'forest', ko: '속삭임 숲', x: Fd.FOREST.x, z: Fd.FOREST.z, r: 20 }, { id: 'meadow', ko: '햇살 들판', x: Fd.MEADOW.x, z: Fd.MEADOW.z, r: 14 }, { id: 'ruins', ko: '고대 유적', x: Fd.RUINS.x, z: Fd.RUINS.z, r: 10 }, { id: 'dungeon', ko: '고대 던전', x: Fd.DUNGEON.x, z: Fd.DUNGEON.z, r: 8 }];
+  const zones = [{ id: 'citadel', ko: '해골 성채 관문', x: 0, z: -84, r: 15 }, { id: 'lake', ko: '달빛 호수', x: -66, z: 56, r: 15 }, { id: 'deepforest', ko: '깊은 숲', x: -72, z: -62, r: 26 }, { id: 'hill', ko: '바람 언덕 · 모래해안', x: 74, z: -56, r: 19 }, { id: 'plaza', ko: '광장', x: 0, z: 0, r: 13.5 }, { id: 'cafe', ko: '내 카페', x: Fd.CAFE.x, z: Fd.CAFE.z, r: 8 }, { id: 'arena', ko: '결투장', x: 22.5, z: 7.8, r: 9.5 }, { id: 'arcade', ko: '오락실', x: Fd.ARCADE.x, z: Fd.ARCADE.z, r: 5 }, { id: 'pond', ko: '달빛 연못', x: Fd.POND.x, z: Fd.POND.z, r: 11 }, { id: 'forest', ko: '속삭임 숲', x: Fd.FOREST.x, z: Fd.FOREST.z, r: 20 }, { id: 'meadow', ko: '햇살 들판', x: Fd.MEADOW.x, z: Fd.MEADOW.z, r: 14 }, { id: 'ruins', ko: '고대 유적', x: Fd.RUINS.x, z: Fd.RUINS.z, r: 10 }, { id: 'dungeon', ko: '고대 던전', x: Fd.DUNGEON.x, z: Fd.DUNGEON.z, r: 8 }];
   let cur = null, bd = 1e9; zones.forEach(zz => { const d2 = Math.hypot(p.x - zz.x, p.z - zz.z) / zz.r; if (d2 < 1 && d2 < bd) { bd = d2; cur = zz; } });
   const t = g.time; const phase = (t >= 0.62 && t < 0.88) ? '저녁' : (t >= 0.88 || t < 0.08) ? '밤' : (t < 0.2) ? '새벽' : '낮';
   return { zone: cur ? cur.ko : '들판', id: cur ? cur.id : 'field', day: g.daily.day || 1, phase, text: (cur ? cur.ko : '들판') + ' · ' + (g.daily.day || 1) + '일차 · ' + phase };
@@ -598,14 +690,21 @@ AUI.bind = function(){
     if (t.closest('#arcadeClose')) { AUI.closeHub(); return; }
     if (t.closest('[data-arc-mode]')) { AUI.hubMode.hotMode = t.closest('[data-arc-mode]').getAttribute('data-arc-mode') === 'hot'; AUI.renderHub(); return; }
     if (t.closest('.arc-toggle-stages')) { const card = t.closest('.arc-card'); if (card) card.classList.toggle('open'); return; }
-    const st = t.closest('[data-arc-start]'); if (st) { const gid = st.getAttribute('data-arc-start'); const stage = +st.getAttribute('data-stage') || 1; const card = t.closest('.arc-card'); let mode = 'quick'; if (gid === 'survival' && card) { const mb = card.querySelector('[data-sv-mode].on'); mode = mb ? mb.getAttribute('data-sv-mode') : 'quick'; } AUI.startFromHub(gid, stage, { mode, hot: AUI.hubMode.hotMode }); return; }
+    const st = t.closest('[data-arc-start]'); if (st) { const gid = st.getAttribute('data-arc-start'); const stage = +st.getAttribute('data-stage') || 1; const card = t.closest('.arc-card'); let mode = 'quick'; if (gid === 'survival' && card) { const mb = card.querySelector('[data-sv-mode].on'); mode = mb ? mb.getAttribute('data-sv-mode') : 'quick'; } if (gid === 'survival') { AUI.openSurvivalPrep(stage, { mode, hot: AUI.hubMode.hotMode }); return; } AUI.startFromHub(gid, stage, { mode, hot: AUI.hubMode.hotMode }); return; }
+    if (t.closest('#svShopOpen')) { AUI.openSvShop(); return; }
+    if (t.closest('#svShopClose') || t.closest('[data-sv-shop-close]')) { AUI.closeSvShop(); return; }
+    const buy = t.closest('[data-sv-buy]'); if (buy) { const r = W.arcadeBuyUpgrade && W.arcadeBuyUpgrade(buy.getAttribute('data-sv-buy')); if (r && r.ok) { UI.toast('영구 강화 완료! Lv.' + r.lv + ' (생존 골드 -' + r.cost + ')', 'good'); AUI.renderSvShop(); AUI.renderHub(); UI.refreshHud(); } else if (r) UI.toast(r.reason === 'coins' ? '생존 골드가 부족해요! 서바이벌에서 모아 보세요.' : '이미 최대 레벨이에요!', 'warn'); return; }
+    if (t.closest('#svPrepClose')) { AUI.closeSurvivalPrep(); return; }
+    const svp = t.closest('[data-sv-pick]'); if (svp) { const k = svp.getAttribute('data-sv-pick'); D.game.survivalCls = k; D.save(); AUI.closeSurvivalPrep(); const po = AUI.svPrep; AUI.startFromHub('survival', po.stage, Object.assign({}, po.opts, { cls: k })); return; }
     if (t.closest('[data-sv-mode]')) { const card = t.closest('.arc-card'); if (card) { card.querySelectorAll('[data-sv-mode]').forEach(b => b.classList.toggle('on', b === t.closest('[data-sv-mode]'))); } return; }
     const upb = t.closest('[data-sv-up]'); if (upb) { const r = W.arcadeBuyUpgrade && W.arcadeBuyUpgrade(upb.getAttribute('data-sv-up')); if (r && r.ok) { UI.toast('영구 강화 완료! Lv.' + r.lv + ' (생존 골드 -' + r.cost + ')', 'good'); AUI.renderHub(); UI.refreshHud(); } else if (r) { UI.toast(r.reason === 'coins' ? '코인이 부족해요!' : '이미 최대 레벨이에요!', 'warn'); } return; }
     // 인게임 컨트롤
     if (t.closest('#arcadeQuitBtn')) { AUI.exitGameToField(); return; }
     if (t.closest('#rushExit')) { AUI.exitGameToField(); return; }
     if (t.closest('#pdExit')) { AUI.exitGameToField(); return; }
-    if (t.closest('#pdHintBtn')) { W.arcadePetdokuHint(); AUI.renderPetdoku(); return; }
+    if (t.closest('#pdHintBtn')) { const pd0 = W.arcade.pd; if (pd0 && Math.max(0, AUI.pdHintMax - (pd0.hints || 0)) > 0) { W.arcadePetdokuHint(); AUI.renderPetdoku(); } return; }
+    if (t.closest('[data-pd-mode]')) { AUI.pdMode = t.closest('[data-pd-mode]').getAttribute('data-pd-mode') === 'pet' ? 'pet' : 'x'; try { Sfx().uiSelect && Sfx().uiSelect(); } catch (e) {} AUI.renderPetdoku(); return; }
+    if (t.closest('#pdAutoX')) { AUI.pdAutoX = !AUI.pdAutoX; try { Sfx().uiSelect && Sfx().uiSelect(); } catch (e) {} AUI.renderPetdoku(); return; }
     if (t.closest('#pdResetBtn')) { W.arcadePetdokuReset(); AUI.renderPetdoku(); return; }
     if (t.closest('#svExit')) { AUI.exitGameToField(); return; }
     if (t.closest('#svChestSpin')) { if (AUI.svChestState === 'done') AUI.svChestClose(); else AUI.svChestSpin(); return; }

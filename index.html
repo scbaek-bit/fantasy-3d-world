@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#29b6ff">
 <title>🐾 큐브 펫 랜드 (CUBE PET LAND) v9.2 — 광활한 세계 · 오락실 3대장 · 멀티룸 던전</title>
-<meta name="description" content="큐브 펫 랜드 (CUBE PET LAND) v9.2 — ±62m 광활한 마을·숲·연못·유적, 24종 큐브 펫 도감, 1:1·3:3 직접 조종 결투장, 내 카페 꾸미기 & 유틸리티 AI, 멀티룸 던전, 오락실 3대장(펫 러시 게이트·펫도쿠·펫 서바이벌), PeerJS 멀티플레이.">
-<link rel="stylesheet" href="style.css?v=21">
-<link rel="stylesheet" href="style-arcade.css?v=21">
-<link rel="stylesheet" href="style-v92.css?v=21">
+<meta name="description" content="큐브 펫 랜드 (CUBE PET LAND) v9.3 — ±62m 광활한 마을·숲·연못·유적, 24종 큐브 펫 도감, 1:1·3:3 직접 조종 결투장, 내 카페 꾸미기 & 유틸리티 AI, 멀티룸 던전, 오락실 4대장(펫 러시 게이트·펫도쿠·펫 서바이벌·펫 간식 매치-3), 모험가 닉네임, PeerJS 멀티플레이.">
+<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style-arcade.css?v=22">
+<link rel="stylesheet" href="style-v92.css?v=22">
+<link rel="stylesheet" href="style-v93.css?v=22">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Jua&family=Fredoka:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -83,7 +84,7 @@
   </div>
   <button id="btnStart" class="title-start" type="button">터치하여 시작</button>
   <button id="titleMusic" class="title-mute" type="button" aria-label="소리 끄기" aria-pressed="true"></button>
-  <div class="title-ver">v9.2</div>
+  <div class="title-ver">v9.3</div>
 </div>
 
 <!-- 5클래스 캐릭터 선택 (새 게임 시작 직후 · 설정에서 변경 가능) -->
@@ -101,6 +102,7 @@
     </div>
     <div class="cr-classes" id="crClasses"></div>
     <div class="cr-colors"><span>스킨 · 의상 색</span><div id="crColors"></div></div>
+    <div class="cr-name"><label for="crNameInput">모험가 이름</label><div><input id="crNameInput" type="text" maxlength="10" placeholder="큐비" value="큐비" autocomplete="off" enterkeyhint="done"><span class="cr-name-hint">언제든 설정에서 바꿔요</span></div></div>
     <button type="button" id="crStart" class="cr-start">이 캐릭터로 시작!</button>
     <button type="button" id="crClose" class="cr-close">닫기</button>
   </div>
@@ -135,7 +137,7 @@
         <button type="button" class="v9-railbtn" data-rail="event" aria-label="이벤트 칩 펼치기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 3.6 5.5 6 5.5 9.6A5.5 5.5 0 0 1 12 18a5.5 5.5 0 0 1-5.5-5.4C6.5 10 8 8.4 9.3 6.6c.4 1.4.9 2.3 1.6 3 .3-2 .6-4.4 1.1-6.6z"/></svg><i class="rail-dot on" id="railEventDot"></i></button>
       </div>
       <div id="heroHud" class="v9-herohud glass">
-        <div class="hh-top"><b id="heroLv">Lv.1</b><span id="heroClsName">기사</span><span id="heroHpNum">100 / 100</span></div>
+        <div class="hh-top"><b id="heroName" class="hh-name">큐비</b><b id="heroLv">Lv.1</b><span id="heroClsName">기사</span><span id="heroHpNum">100 / 100</span></div>
         <div class="hh-bars"><i class="hh-hp"><em id="heroHpFill"></em></i><i class="hh-xp"><em id="heroXpFill"></em></i></div>
       </div>
       <div id="coinChip" class="v9-coins glass">
@@ -349,6 +351,29 @@
     </div>
   </div>
 
+  <!-- v9.3: 펫 서바이벌 출전 모험가 선택 -->
+  <div id="svPrepModal" class="v9-modal" aria-hidden="true">
+    <div class="v9-sheet glass wide svp-sheet" role="dialog" aria-label="출전 모험가 선택">
+      <div class="sheet-head">
+        <button type="button" class="v9-back" id="svPrepClose">← 돌아가기</button>
+        <div class="sheet-title"><b>펫 서바이벌</b><span>출전 모험가 선택</span></div>
+        <span class="sheet-band"></span>
+      </div>
+      <div id="svPrepBody" class="svp-body"></div>
+    </div>
+  </div>
+  <!-- v9.3: 서바이벌 영구 강화 상점 모달 -->
+  <div id="svShopModal" class="v9-modal" aria-hidden="true">
+    <div class="v9-sheet glass wide svs-sheet" role="dialog" aria-label="강화 상점">
+      <div class="sheet-head">
+        <button type="button" class="v9-back" id="svShopClose">← 닫기</button>
+        <div class="sheet-title"><b>강화 상점</b><span>생존 골드로 영구 강화</span></div>
+        <span class="sheet-band"></span>
+      </div>
+      <div id="svShopBody" class="svs-body"></div>
+    </div>
+  </div>
+
   <!-- 오락실 인게임 -->
   <div id="arcadePlay" aria-hidden="true">
     <div id="arcadeFloatLayer" aria-hidden="true"></div>
@@ -362,7 +387,7 @@
       </div>
       <div class="rush-squad"><span>큐브 펫 분대</span><b id="rushSquad">×3</b></div>
       <div id="rushBoss" class="rush-boss"><b>게이트 보스</b><div class="bar"><i id="rushBossFill"></i></div><span id="rushBossTxt"></span></div>
-      <div class="rush-hint glass">화면을 좌우로 드래그! 파란 <b>+ · ×2</b> 게이트를 통과하고 빨간 <b>- · ÷2</b> 게이트를 피하세요!</div>
+      <div class="rush-hint glass">좌우 드래그 · 파란 게이트 통과!</div>
     </div>
 
     <div id="petdokuHud" class="arc-hud">
@@ -373,11 +398,18 @@
       </div>
       <div id="pdRule" class="pd-rule glass"></div>
       <div class="pd-wrap"><div id="pdBoard" class="pd-board"></div><div id="pdConfetti" class="pd-confetti" aria-hidden="true"></div></div>
+      <div class="pd-tools">
+        <div class="pd-modes" role="group" aria-label="칸 입력 모드">
+          <button type="button" data-pd-mode="x" class="on">× 표시</button>
+          <button type="button" data-pd-mode="pet">펫 배치</button>
+        </div>
+        <button type="button" id="pdAutoX" class="pd-auto on" aria-pressed="true">자동 × 도우미</button>
+      </div>
       <div class="pd-bottom">
         <span id="pdMistakes" class="pd-chip glass">실수 0 / 6</span>
-        <button type="button" id="pdHintBtn" class="cp-btn small">힌트</button>
+        <button type="button" id="pdHintBtn" class="cp-btn small">힌트 (3)</button>
         <button type="button" id="pdResetBtn" class="cp-btn small">다시</button>
-        <span id="pdHints" class="pd-chip glass">힌트 0</span>
+        <span id="pdHints" class="pd-chip glass" hidden></span>
       </div>
     </div>
 
@@ -412,6 +444,18 @@
           </div>
         </div>
       </div>
+    </div>
+    <div id="match3Hud" class="arc-hud">
+      <div class="m3-top glass">
+        <button type="button" id="m3Exit" class="v9-back">← 나가기</button>
+        <span id="m3Stage" class="m3-stage">STAGE 1</span>
+        <span id="m3Moves" class="m3-moves">이동 24</span>
+      </div>
+      <div class="m3-goalrow" id="m3Goals"></div>
+      <div class="m3-scorebar glass"><b id="m3Score">0</b><span>점</span><span id="m3Combo" class="m3-combo"></span></div>
+      <div class="m3-wrap"><div id="m3Board" class="m3-board" aria-label="펫 간식 매치-3 보드"></div><div id="m3Float" class="m3-float" aria-hidden="true"></div></div>
+      <div id="m3Hint" class="m3-hint glass">같은 간식 3개 이상! 4줄 = 로켓 · L/T = 폭탄 · 5줄 = 무지개 간식</div>
+    </div>
     </div>
   </div>
   <div id="arcadeResult" class="arcade-result" aria-hidden="true"></div>
@@ -528,16 +572,19 @@
 <script src="lib/SkeletonUtils.js"></script>
 <script src="lib/peerjs.min.js"></script>
 <script src="assets/kk-pack.js"></script>
-<script src="js/audio.js?v=21"></script>
-<script src="js/petland-data.js?v=21"></script>
-<script src="js/petland-world.js?v=21"></script>
-<script src="js/petland-hero.js?v=21"></script>
-<script src="js/petland-dungeon.js?v=21"></script>
-<script src="js/petland-arcade.js?v=21"></script>
-<script src="js/petland-ui.js?v=21"></script>
-<script src="js/petland-arcade-ui.js?v=21"></script>
-<script src="js/petland-life.js?v=21"></script>
-<script src="js/petland-v92.js?v=21"></script>
-<script src="js/petland.js?v=21"></script>
+<script src="js/audio.js?v=22"></script>
+<script src="js/petland-data.js?v=22"></script>
+<script src="js/petland-world.js?v=22"></script>
+<script src="js/petland-hero.js?v=22"></script>
+<script src="js/petland-dungeon.js?v=22"></script>
+<script src="js/petland-arcade.js?v=22"></script>
+<script src="js/petland-ui.js?v=22"></script>
+<script src="js/petland-arcade-ui.js?v=22"></script>
+<script src="js/petland-life.js?v=22"></script>
+<script src="js/petland-v92.js?v=22"></script>
+<script src="js/petland-match3.js?v=22"></script>
+<script src="js/petland-wild-v93.js?v=22"></script>
+<script src="js/petland-v93.js?v=22"></script>
+<script src="js/petland.js?v=22"></script>
 </body>
 </html>

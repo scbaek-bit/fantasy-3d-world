@@ -15,7 +15,8 @@ app.enterCafe = enterCafe; app.exitCafe = exitCafe; app.enterArena = enterArena;
 app.enterDungeon = enterDungeon; app.exitDungeon = exitDungeon;
 
 function setMode(m){
-  app.mode = m;
+  const prev = app.mode; app.mode = m;
+  if (prev !== m) { try { (UI._emotes || []).forEach(e => { try { e.img.remove(); } catch (er) {} }); UI._emotes.length = 0; (UI._bubbles || []).forEach(q => { try { q.el.remove(); } catch (er) {} }); UI._bubbles = []; (UI._floats || []).forEach(q => { try { q.el.remove(); } catch (er) {} }); UI._floats = []; } catch (er) {} }
   document.body.classList.toggle('mode-title', m === 'title');
   document.body.classList.toggle('mode-field', m === 'field');
   document.body.classList.toggle('mode-cafe', m === 'cafe');
@@ -46,6 +47,7 @@ function toggleMute(){
 
 /* ------------------------------------------------------------------ 시작 */
 function beginField(){
+  try { if (W.initWildV93) W.initWildV93(); } catch (e) {}
   if (app.started) return;
   app.started = true;
   D.ensureStarter();
@@ -67,6 +69,7 @@ function beginField(){
 }
 function startGame(){
   if (app.started) return;
+  const _now = performance.now(); if (app._startLast && _now - app._startLast < 600) return; if (document.querySelector('#creatorScr.open')) return; app._startLast = _now;
   // v9.2: 새 세이브(또는 캐릭터 선택 전)는 '터치하여 시작' → 5클래스 캐릭터 선택 → '이 캐릭터로 시작!' → 광장
   if (!D.game.creatorDone && UI.openCreator) { try { Sfx && Sfx.unlock && Sfx.unlock(); } catch (e) {} UI.openCreator({ mode: 'new', onDone: () => beginField() }); return; }
   beginField();
@@ -311,7 +314,7 @@ function initCanvasTouch(){
   cv.addEventListener('pointermove', (e) => {
     if (app.mode === 'field') {
       const p = ptrs.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; const sens = D.game.settings.camSens || 1;
-      if (ptrs.size >= 2) { const d = pinchDist(); if (d > 10) { const f = W.field; f.camDist = D.clamp((f._pinchStart || 10.5) * (d / Math.max(1, f._pinch0 || d)), 3.5, 42); if (!f._pinch0) f._pinch0 = d; f.camTouched = 2.2; } }
+      if (ptrs.size >= 2) { const d = pinchDist(); if (d > 10) { const f = W.field; if (!f._pinch0) f._pinch0 = d; const ratio = Math.max(0.05, d / f._pinch0); f.camDist = D.clamp((f._pinchStart || 10.5) / ratio, 3.5, 42); f.camTouched = 2.2; } }
       else if (ptrs.size === 1 && (Math.abs(dx) + Math.abs(dy)) > 0.5) W.orbitCam(dx, dy, sens);
     } else if (app.mode === 'arcade') {
       const p = arPtrs.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
@@ -525,6 +528,7 @@ function boot(){
     applySettings();
     bindUI(); initJoy(); initCanvasTouch();
     if (UI.initV92) UI.initV92();
+    if (UI.initV93) UI.initV93();
     try { if (W.multiplayer && W.multiplayer.init) W.multiplayer.init(); } catch (e) {}
     setLoad(0.02);
     W.loadAll((p) => setLoad(0.02 + p * 0.82)).then(() => {

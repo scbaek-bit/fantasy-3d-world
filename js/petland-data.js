@@ -3,12 +3,14 @@ window.CPL = window.CPL || {};
 (function(D){
 'use strict';
 
-D.VERSION = '9.2.0';
-D.SAVE_KEY = 'cube-pet-land-v21-save';
-D.SAVE_VERSION = 21;
-D.LEGACY_SAVE_KEYS = ['cube-pet-land-v20-save', 'cube-pet-land-v19-save'];
+D.VERSION = '9.3.0';
+D.SAVE_KEY = 'cube-pet-land-v22-save';
+D.SAVE_VERSION = 22;
+D.LEGACY_SAVE_KEYS = ['cube-pet-land-v21-save', 'cube-pet-land-v20-save', 'cube-pet-land-v19-save'];
+D.DEFAULT_PLAYER_NAME = '큐비';
+D.PLAYER_NAME_MAX = 10;
 D.PET_TOTAL = 24;
-D.WORLD_BOUND = 62;
+D.WORLD_BOUND = 100;
 
 /* ---------------- 희귀도 · 속성 · 오라 ---------------- */
 D.RARITY = {
@@ -89,7 +91,8 @@ D.FURNITURE = [
   { id: 'stove',   ko: '아늑한 오븐',      file: 'assets/cook/oven.glb',                    cost: 140, charm: 16, max: 1, kind: 'corner', size: { h: 1.2 }, desc: '따뜻한 빵 굽는 냄새', adv: { hunger: 1.0, social: 0.4 }, needIcon: 'hunger' },
   { id: 'armchair',ko: '빈티지 암체어',    file: 'assets/furn/armchair_pillows.glb',        cost: 105, charm: 12, max: 2, kind: 'floor',  size: { h: 1.0 }, desc: '고급스러운 휴식', adv: { energy: 0.8, social: 0.6 }, needIcon: 'energy' },
   { id: 'gtable',  ko: '황금 카페 테이블', file: 'assets/cook/table_round_a_decorated.glb', cost: 180, charm: 22, max: 1, kind: 'floor',  size: { h: 1.0 }, desc: '도감 6/24 해금', lockedCodex: 6, golden: true, adv: { hunger: 0.8, social: 1.0, fun: 0.6 }, needIcon: 'social' },
-  { id: 'sweet',   ko: '벨벳 티소파',      file: 'assets/furn/chair_a_wood.glb',            cost: 0,   charm: 18, max: 1, kind: 'floor',  size: { h: 0.95 }, desc: '펫도쿠 한정 카페 가구', limited: 'petdoku', golden: true, adv: { social: 1.0, energy: 0.6 }, needIcon: 'social' }
+  { id: 'sweet',   ko: '벨벳 티소파',      file: 'assets/furn/chair_a_wood.glb',            cost: 0,   charm: 18, max: 1, kind: 'floor',  size: { h: 0.95 }, desc: '펫도쿠 한정 카페 가구', limited: 'petdoku', golden: true, adv: { social: 1.0, energy: 0.6 }, needIcon: 'social' },
+  { id: 'treatstand', ko: '펫 디저트 진열대', file: 'assets/furn/shelf_a_big.glb',           cost: 0,   charm: 20, max: 1, kind: 'corner', size: { h: 1.6 }, desc: '펫 간식 매치-3 한정 카페 가구', limited: 'match3', golden: true, adv: { fun: 1.1, hunger: 0.6 }, needIcon: 'fun' }
 ];
 D.FURN_BY_ID = {}; D.FURNITURE.forEach(f => D.FURN_BY_ID[f.id] = f);
 
@@ -170,9 +173,19 @@ D.ARCADE_GAMES = {
       { id: 'p2', label: '전설 오라 조각', icon: 'aura' },
       { id: 'p3', label: '신화 큐브 펫/무기 확정!', icon: 'crown' }
     ]
+  },
+  match3: {
+    id: 'match3', ko: '펫 간식 매치-3', en: 'TREAT MATCH-3', desc: '간식을 3개 이상 나란히 매치! 4개는 로켓 · L자 폭탄 · 5개 무지개 간식으로 연쇄 폭발을 터뜨리세요.',
+    counterKey: 'clears', counterKo: '클리어', rewardName: '진화 사탕',
+    pity: [10, 30, 50],
+    pityRewards: [
+      { id: 'p1', label: '한정 카페 가구 「펫 디저트 진열대」', icon: 'shop' },
+      { id: 'p2', label: '진화 사탕 ×5', icon: 'candy' },
+      { id: 'p3', label: '신화 큐브 펫 확정!', icon: 'crown' }
+    ]
   }
 };
-D.ARCADE_GAME_ORDER = ['rush', 'petdoku', 'survival'];
+D.ARCADE_GAME_ORDER = ['rush', 'petdoku', 'survival', 'match3'];
 D.ARCADE_MASTER_MAX = 20;
 
 /* 30단계 결정적 난이도 파라미터 */
@@ -197,6 +210,49 @@ D.survivalStage = function(n){
     n, hpMul: 1 + n * 0.065, spdMul: 1 + n * 0.012, spawnMul: 1 + n * 0.032,
     gimmick: n >= 8 ? 'meteor' : n >= 4 ? 'elite' : 'none', seed: 9000 + n * 53
   };
+};
+/* v9.3 펫 간식 매치-3: 30단계 결정적 난이도 (색 수 · 이동 수 · 목표 · 별 컷) */
+D.M3_TYPES = [
+  { id: 'cookie',  ko: '쿠키',    hex: '#c98a4b', dark: '#8a5a26', icon: 'choco' },
+  { id: 'candy',   ko: '사탕',    hex: '#ff6f91', dark: '#b23a5a', icon: 'candy' },
+  { id: 'donut',   ko: '도넛',    hex: '#ffb24a', dark: '#b06f12', icon: 'span' },
+  { id: 'cupcake', ko: '컵케이크', hex: '#9b7bff', dark: '#5a3fbf', icon: 'star' },
+  { id: 'lolli',   ko: '롤리팝',  hex: '#3fc8ff', dark: '#1a7dab', icon: 'spark' },
+  { id: 'macaron', ko: '마카롱',  hex: '#5fd67a', dark: '#238b3e', icon: 'leaf' }
+];
+D.match3Stage = function(n){
+  n = D.clamp(Math.round(n || 1), 1, 30);
+  const colors = n <= 3 ? 5 : 6;
+  const moves = Math.max(16, 28 - Math.floor((n - 1) * 0.34));
+  const targets = [];
+  const t0 = (n * 2) % colors; const t1 = (n * 3 + 1) % colors;
+  const n0 = 10 + Math.round(n * 1.15) + (n > 12 ? 6 : 0);
+  targets.push({ t: t0, need: n0 });
+  if (n >= 3) targets.push({ t: t1, need: 8 + Math.round(n * 0.8) });
+  if (n >= 9) targets.push({ t: (n + 4) % colors, need: 9 + Math.round(n * 0.7) });
+  const baseScore = 1600 + n * 320;
+  return { n, colors, moves, targets, baseScore, star3: Math.round(baseScore * 1.55), star2: Math.round(baseScore * 1.15), star1: baseScore, seed: 12000 + n * 97 };
+};
+/* 초기 보드: 매치 0 · 가능한 수 최소 1개 보장. grid[idx] = 타입 인덱스 (평탄 8×8) */
+D.match3Board = function(stage){
+  const st = D.match3Stage(stage); const rng = D._rng(st.seed); const N = 8; const C = st.colors;
+  const g = [];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    let t, guard = 0;
+    do { t = Math.floor(rng() * C); guard++; } while (guard < 60 && ((c >= 2 && g[r * N + c - 1] === t && g[r * N + c - 2] === t) || (r >= 2 && g[(r - 1) * N + c] === t && g[(r - 2) * N + c] === t)));
+    g.push(t);
+  }
+  const canMove = () => { for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) for (const d of [[0, 1], [1, 0]]) { const r2 = r + d[0], c2 = c + d[1]; if (r2 >= N || c2 >= N) continue; const i = r * N + c, j = r2 * N + c2; const a = g[i], b = g[j]; g[i] = b; g[j] = a; const ok = D.m3HasMatchAt(g, i, N) || D.m3HasMatchAt(g, j, N); g[i] = a; g[j] = b; if (ok) return true; } return false; };
+  let tries = 0; while (!canMove() && tries++ < 300) { const i = (rng() * N * N) | 0, j = (rng() * N * N) | 0; const t = g[i]; g[i] = g[j]; g[j] = t; }
+  if (!canMove()) { // 최후 안전장치: 3연속 형태를 직접 심어 가능한 수 보장
+    g[0] = 0; g[1] = 0; g[8] = 1; g[2] = 1; g[9] = 0;
+  }
+  return { stage: stage, n: N, colors: C, grid: g };
+};
+D.m3HasMatchAt = function(grid, idx, N){
+  N = N || 8; const r = (idx / N) | 0, c = idx % N; const t = grid[idx]; if (t == null) return false;
+  let h = 1; for (let x = c - 1; x >= 0 && grid[r * N + x] === t; x--) h++; for (let x = c + 1; x < N && grid[r * N + x] === t; x++) h++; if (h >= 3) return true;
+  let v = 1; for (let y = r - 1; y >= 0 && grid[y * N + c] === t; y--) v++; for (let y = r + 1; y < N && grid[y * N + c] === t; y++) v++; return v >= 3;
 };
 
 /* 펫도쿠 결정적 퍼즐 생성 (Star-Battle / Queens: 행·열·영역 1마리, 대각선 인접 금지) */
@@ -293,6 +349,8 @@ D.defaultGame = function(){
     hero: { cls: 'knight', gearLv: 1, lvl: 1, xp: 0, tint: 0 },
     /* ---- v9.2 ---- */
     creatorDone: false,         // 5클래스 캐릭터 선택을 마쳤는지 (새 세이브는 false → 캐릭터 선택창)
+    playerName: '',             // v9.3 모험가 닉네임 (빈 값이면 기본 '큐비')
+    survivalCls: '',            // v9.3 생존에서 마지막으로 고른 출전 모험가
     petNames: {},               // uid -> 커스텀 이름 (펫 상태·이름 변경)
     hudPrefs: { chipsCollapsed: false, handSwap: false },
     gacha: { pulls: 0, lastBest: '' },
@@ -304,7 +362,8 @@ D.defaultGame = function(){
       games: {
         rush:     { best: 0, stars: {}, plays: 0, wins: 0, pity: 0, claimed: {} },
         petdoku:  { best: 0, stars: {}, plays: 0, clears: 0, pity: 0, claimed: {} },
-        survival: { best: 0, stars: {}, plays: 0, wins: 0, pity: 0, claimed: {} }
+        survival: { best: 0, stars: {}, plays: 0, wins: 0, pity: 0, claimed: {} },
+        match3:   { best: 0, stars: {}, plays: 0, wins: 0, clears: 0, pity: 0, claimed: {} }
       },
       tickets: 0, shards: 0, trophies: 0, blueprints: 0, crowns: 0, rareBoxes: 0, mythicItems: 0, buffTickets: 0,
       totalPlayed: 0, totalWins: 0, hotUntil: 0, hotForce: null,
@@ -371,6 +430,7 @@ D.load = function(){
     base.hero = Object.assign({ cls: 'knight', gearLv: 1, lvl: 1, xp: 0, tint: 0 }, d.hero || {});
     base.petNames = Object.assign({}, d.petNames || {});
     base.creatorDone = !!d.creatorDone;
+    base.playerName = D.cleanPlayerName(d.playerName || '', true);
     base.hudPrefs = Object.assign({ chipsCollapsed: false, handSwap: false }, d.hudPrefs || {});
     base.gacha = Object.assign({ pulls: 0, lastBest: '' }, d.gacha || {});
     base.furnitureRot = Object.assign({}, d.furnitureRot || {}); base.furniturePos = Object.assign({}, d.furniturePos || {});
@@ -393,6 +453,7 @@ D.reset = function(){
   try {
     localStorage.removeItem(D.SAVE_KEY);
     D.LEGACY_SAVE_KEYS.forEach(k => localStorage.removeItem(k));
+    localStorage.removeItem('cube-pet-land-v22-hud-portrait'); localStorage.removeItem('cube-pet-land-v22-hud-landscape');
     localStorage.removeItem('cube-pet-land-v19-hud-portrait'); localStorage.removeItem('cube-pet-land-v19-hud-landscape');
     localStorage.removeItem('cube-pet-land-v20-hud-portrait'); localStorage.removeItem('cube-pet-land-v20-hud-landscape');
     localStorage.removeItem('cube-pet-land-v21-hud-portrait'); localStorage.removeItem('cube-pet-land-v21-hud-landscape');
@@ -548,7 +609,7 @@ D.charm = function(){
   return c;
 };
 D.furnOwnedCount = function(id){ const o = D.game.furniture[id]; return o ? o.n : 0; };
-D.furnLocked = function(id){ const f = D.FURN_BY_ID[id]; if (!f) return false; if (f.limited === 'petdoku') return !(D.game.arcade && D.game.arcade.blueprints > 0 && D.game.furniture[id]); return !!(f && f.lockedCodex && D.codexCount() < f.lockedCodex); };
+D.furnLocked = function(id){ const f = D.FURN_BY_ID[id]; if (!f) return false; if (f.limited === 'petdoku') return !(D.game.arcade && D.game.arcade.blueprints > 0 && D.game.furniture[id]); if (f.limited === 'match3') return !(D.game.furniture && D.game.furniture[id] && (D.game.furniture[id].n || 0) > 0); return !!(f && f.lockedCodex && D.codexCount() < f.lockedCodex); };
 D.furnCostNow = function(id){
   const g = D.game; const f = D.FURN_BY_ID[id]; const o = g.furniture[id];
   if (!o) return f.cost;
@@ -665,6 +726,27 @@ D.onNewDay = function(){
   return summary;
 };
 
+/* v9.3 닉네임: 정리 · 기본값 · 중복 시 자동 번호(큐비 → 큐비2 → 큐비3 …) */
+D.cleanPlayerName = function(raw, allowEmpty){
+  let s = String(raw == null ? '' : raw).replace(/[\u0000-\u001f\u007f<>"'`\\]/g, '').replace(/\s+/g, ' ').trim();
+  if (s.length > D.PLAYER_NAME_MAX) s = s.slice(0, D.PLAYER_NAME_MAX).trim();
+  if (!s && !allowEmpty) s = D.DEFAULT_PLAYER_NAME;
+  return s;
+};
+D.playerName = function(){ const g = D.game; return D.cleanPlayerName(g && g.playerName, false); };
+D.setPlayerName = function(raw){
+  const g = D.game; const nm = D.cleanPlayerName(raw, false); g.playerName = nm; D.save();
+  return { ok: true, name: nm };
+};
+/* 같은 방(PeerJS)에 같은 닉네임이 있으면 큐비 → 큐비2 → 큐비3 … 으로 자동 구분 */
+D.ensureUniqueName = function(name, peerNames){
+  const base = D.cleanPlayerName(name, false);
+  const used = new Set((peerNames || []).map(n => String(n == null ? '' : n).trim().toLowerCase()).filter(Boolean));
+  if (!used.has(base.toLowerCase())) return base;
+  const stem = base.replace(/\d+$/, '') || base;
+  for (let i = 2; i < 1000; i++) { const cand = stem + i; if (!used.has(cand.toLowerCase())) return cand; }
+  return stem + Date.now().toString().slice(-3);
+};
 D.arcadeGame = function(id){ return D.game.arcade.games[id]; };
 D.arcadeCounter = function(id){
   const g = D.arcadeGame(id); const def = D.ARCADE_GAMES[id];
@@ -701,6 +783,10 @@ D.grantPity = function(gameId, idx, reward){
     if (idx === 0) { a.blueprints += 1; if (!g.furniture.sweet) g.furniture.sweet = { n: 1, lv: 1 }; else g.furniture.sweet.n = 1; const sl = D.freeSlot('sweet'); if (sl && !Object.values(g.furnSlots).includes('sweet')) g.furnSlots[sl] = 'sweet'; out.extra.push('한정 카페 가구 「벨벳 티소파」 획득!'); }
     else if (idx === 1) { a.tickets += 5; out.extra.push('뽑기권 ×5'); }
     else { a.crowns += 1; const r = D._grantNotOwned(['mythic'], 'gold'); out.pet = r.pet; out.extra.push(r.pet ? '왕관 · 신화 스킨 「' + D.PETS[r.pet].ko + '」 확정!' : '왕관 + 황금 진화 사탕 +1'); }
+  } else if (gameId === 'match3') {
+    if (idx === 0) { if (!g.furniture.treatstand) g.furniture.treatstand = { n: 1, lv: 1 }; else g.furniture.treatstand.n = 1; const sl = D.freeSlot('treatstand'); if (sl && !Object.values(g.furnSlots).includes('treatstand')) g.furnSlots[sl] = 'treatstand'; out.extra.push('한정 카페 가구 「펫 디저트 진열대」 획득!'); }
+    else if (idx === 1) { g.treats += 5; out.extra.push('진화 사탕 ×5'); }
+    else { a.mythicItems += 1; const r = D._grantNotOwned(['mythic'], 'gold'); out.pet = r.pet; out.extra.push(r.pet ? '신화 큐브 펫 「' + D.PETS[r.pet].ko + '」 확정!' : '황금 진화 사탕 +1'); }
   } else {
     if (idx === 0) { a.rareBoxes += 1; g.snacks += 3; g.treats += 1; out.extra.push('희귀 간식 상자 (간식 +3 · 진화 사탕 +1)'); }
     else if (idx === 1) { a.shards += 1; out.extra.push('전설 오라 조각 +1'); }
@@ -726,8 +812,17 @@ D.arcadeResult = function(gameId, res){
     ag.best = Math.max(ag.best || 0, stage);
     if (stars > (ag.stars[stage] || 0)) ag.stars[stage] = stars;
     if (gameId === 'petdoku') { ag.clears = (ag.clears || 0) + 1; a.tickets += 1; }
+    if (gameId === 'match3') {
+      ag.clears = (ag.clears || 0) + 1;
+      const tr = 1 + (stars >= 2 ? 1 : 0) + (stars >= 3 ? 2 : 0) + (stage % 10 === 0 ? 2 : 0);
+      g.treats += tr; grants.push({ id: 'm3treat', label: '진화 사탕 +' + tr });
+      // 5 · 15 · 25단계 첫 클리어: 한정 카페 가구 「펫 디저트 진열대」
+      if ([5, 15, 25].includes(stage) && !(g.furniture.treatstand && g.furniture.treatstand.n > 0)) {
+        g.furniture.treatstand = { n: 1, lv: 1 }; const sl = D.freeSlot('treatstand'); if (sl && !Object.values(g.furnSlots).includes('treatstand')) g.furnSlots[sl] = 'treatstand';
+        grants.push({ id: 'pshop', label: '한정 카페 가구 「펫 디저트 진열대」 획득!' });
+      }
+    }
     if (gameId === 'rush' && stars >= 3) a.buffTickets += 1;
-    if (gameId === 'rush') { const r = D.grantPet ? null : null; }
     // 게임별 인터록 보상
     if (gameId === 'survival') { coins += 20 + stage * 5; const rr = D._grantNotOwned(['rare'], 'treats'); if (rr.pet) pet = rr.pet; else if (rr.extra === 'treats') grants.push('진화 사탕 +3'); }
   }
@@ -750,7 +845,7 @@ D.arcadeResult = function(gameId, res){
   D.save();
   return {
     gameId, win: !!res.win, stage, stars, coins, hotMult, masterMult, xp, master: mx,
-    maxCombo: res.maxCombo || 0, score: res.score || 0, pet, grants, pity,
+    maxCombo: res.maxCombo || 0, score: res.score || 0, pet, grants, pity, treats: g.treats,
     tickets: a.tickets, buffTickets: a.buffTickets, evoGold: g.evoGold
   };
 };

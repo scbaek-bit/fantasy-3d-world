@@ -1,0 +1,236 @@
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.3 — 닉네임 · 매치-3 · 서바이벌 HUD/상점/출전선택 · 펫도쿠 파스텔 · 러시 · 폴리시 */
+
+/* ================================================================ 1) 캐릭터 선택: 모험가 이름 입력 */
+.cr-name{ width:100%; display:flex; flex-direction:column; align-items:center; gap:3px; flex:none; font-family:'Jua',sans-serif; }
+.cr-name > label{ font-size:11px; color:#0d3550; font-weight:700; }
+.cr-name > div{ display:flex; align-items:center; gap:6px; }
+#crNameInput{ width:min(52vw, 190px); min-height:36px; border-radius:999px; border:2.5px solid var(--ink); background:#fff; color:var(--ink); font-family:'Jua',sans-serif; font-size:16px; text-align:center; padding:4px 12px; box-shadow:0 3px 0 rgba(22,25,37,.45); outline:none; pointer-events:auto; }
+#crNameInput:focus{ background:#fffbe8; box-shadow:0 0 0 3px #ffe033, 0 3px 0 rgba(22,25,37,.45); }
+.cr-name-hint{ font-size:9px; color:#0d3550; opacity:.72; white-space:nowrap; }
+@media (orientation:landscape) and (max-height:500px){
+  .cr-wrap{ grid-template-rows:auto auto 1fr auto auto; grid-template-areas:"head head" "name name" "stage classes" "stage colors" "stage start"; }
+  .cr-name{ grid-area:name; flex-direction:row; justify-content:flex-start; gap:8px; }
+  .cr-name-hint{ display:none; }
+  #crNameInput{ min-height:30px; font-size:14px; width:150px; }
+}
+
+/* ================================================================ 2) HUD 히어로 이름 + 설정 프로필 */
+.hh-name{ color:#ffe033; -webkit-text-stroke:.4px var(--ink); font-size:12px; }
+.opt-profile{ display:flex; align-items:center; gap:10px; padding:10px; border-radius:14px; background:rgba(255,248,236,.08); border:1px solid rgba(255,248,236,.2); margin-bottom:8px; }
+.opt-profile .op-ava{ width:46px; height:46px; border-radius:14px; flex:none; display:grid; place-items:center; background:#ffe033; color:var(--ink); border:2px solid var(--ink); }
+.opt-profile .op-ava .ico{ width:26px; height:26px; }
+.opt-profile .op-main{ flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.opt-profile .op-kicker{ font-size:10px; opacity:.7; }
+.opt-profile label{ font-family:'Jua',sans-serif; font-size:12px; color:#ffe033; }
+.opt-profile .op-row{ display:flex; gap:6px; align-items:center; }
+#optNameInput{ flex:1; min-width:0; min-height:34px; border-radius:10px; border:1.5px solid rgba(255,248,236,.35); background:rgba(10,16,28,.5); color:var(--ivory); font-family:'Jua',sans-serif; font-size:15px; padding:3px 10px; outline:none; }
+#optNameInput:focus{ border-color:#ffe033; }
+.opt-profile ~ .opt-row #optHero{ background:#8fd3ff; color:var(--ink); }
+
+/* ================================================================ 3) 아레나: 회피! ↔ 기술! 호흡 여유 */
+.arena-acts .abtn.dash{ top:42px; }
+.arena-acts .abtn.skill{ top:124px; }
+@media (orientation:landscape) and (max-height:500px){
+  .arena-acts .abtn.dash{ top:26px; } .arena-acts .abtn.skill{ top:86px; }
+}
+
+/* ================================================================ 4) 펫 러시: 힌트 한 줄 + 배너 */
+.rush-hint{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:94vw; }
+
+/* ================================================================ 5) 펫 서바이벌: HUD 분리 · 6+6 슬롯 그리드 */
+.sv-stats{ top:calc(max(10px, env(safe-area-inset-top,0px)) + 54px) !important; }
+.sv-weapons{ top:calc(max(10px, env(safe-area-inset-top,0px)) + 122px) !important; left:10px; max-width:64vw; }
+#svWeapons{ display:block; }
+.sv-slotgrid{ display:grid; grid-template-columns:repeat(6, 34px); grid-auto-rows:34px; gap:4px; }
+.sv-sq{ position:relative; width:34px; height:34px; border-radius:9px; display:grid; place-items:center; background:rgba(16,24,38,.82); border:1.5px solid rgba(255,248,236,.32); color:#8fd3ff; box-shadow:0 2px 0 rgba(8,12,20,.55); }
+.sv-sq .ico{ width:19px; height:19px; }
+.sv-sq.p{ color:#ffe033; border-color:rgba(255,224,51,.5); }
+.sv-sq.empty{ background:rgba(16,24,38,.35); border-style:dashed; border-color:rgba(255,248,236,.18); box-shadow:none; }
+.sv-sq.w.evo{ background:linear-gradient(180deg,#ffe87a,#ffb52e); color:#3a1c00; border-color:#2a1e12; }
+.sv-sq.w.ready{ border-color:#ffe033; box-shadow:0 0 0 2px #ffe033, 0 2px 0 rgba(8,12,20,.55); animation: svReady 0.7s ease-in-out infinite alternate; }
+@keyframes svReady{ from{ filter:brightness(1); } to{ filter:brightness(1.25); } }
+.sv-sq .sv-pips{ position:absolute; left:2px; right:2px; bottom:1px; display:flex; gap:1.5px; justify-content:center; }
+.sv-sq .sv-pips i{ width:5px; height:3px; border-radius:1px; background:rgba(255,255,255,.25); }
+.sv-sq .sv-pips i.on{ background:#ffe033; }
+.sv-sq.w.evo .sv-pips i.on{ background:#3a1c00; }
+.sv-star{ position:absolute; right:-4px; top:-6px; font-style:normal; font-size:11px; color:#ffe033; text-shadow:0 1px 0 #181c28; animation: svReady .5s ease-in-out infinite alternate; }
+.sv-evo-tag{ position:absolute; left:-3px; top:-7px; font-style:normal; font-size:7px; font-weight:700; background:#181c28; color:#ffe033; border-radius:4px; padding:0 3px; }
+.sv-boss{ top:auto !important; bottom:calc(env(safe-area-inset-bottom,0px) + 16px) !important; z-index:92; }
+.sv-draft{ z-index:97; } .sv-chest{ z-index:98; } .sv-offer{ z-index:97; }
+.sv-card.pair{ background:#fff3c4; box-shadow:0 0 0 3px #ff9a2e, 0 5px 0 #181c28; }
+.sv-pair{ position:absolute; margin-top:-22px; font-style:normal; font-size:9px; font-weight:700; background:#ff9a2e; color:#181c28; border-radius:999px; padding:1px 7px; border:1.5px solid #181c28; }
+.sv-card{ position:relative; }
+.sv-evolved{ display:block; font-family:'Luckiest Guy','Jua',sans-serif; font-size:34px; color:#ffe033; -webkit-text-stroke:2px #181c28; text-shadow:0 4px 0 #181c28; letter-spacing:1px; animation: svEvoPop .5s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes svEvoPop{ 0%{ transform:scale(.4) rotate(-6deg); opacity:0; } 100%{ transform:scale(1) rotate(0); opacity:1; } }
+.sv-chest.evolved-flash::after{ content:''; position:absolute; inset:0; background:radial-gradient(circle at 50% 50%, rgba(255,240,150,.75), rgba(255,240,150,0) 62%); pointer-events:none; animation: svFlash .8s ease-out forwards; }
+@keyframes svFlash{ from{ opacity:1; } to{ opacity:0; } }
+@media (orientation:landscape) and (max-height:500px){
+  .sv-stats{ top:calc(max(6px, env(safe-area-inset-top,0px)) + 62px) !important; padding:4px 8px; }
+  .sv-weapons{ top:calc(max(6px, env(safe-area-inset-top,0px)) + 122px) !important; }
+  .sv-slotgrid{ grid-template-columns:repeat(6, 27px); grid-auto-rows:27px; gap:3px; }
+  .sv-sq{ width:27px; height:27px; border-radius:7px; } .sv-sq .ico{ width:15px; height:15px; }
+  .sv-top{ top:max(6px, env(safe-area-inset-top,0px)); padding:4px 8px; }
+  .sv-top .v9-back{ padding:4px 8px; font-size:11px; }
+  .sv-timer{ font-size:12px; } .sv-hp,.sv-xp{ font-size:10px; } .sv-hp .bar,.sv-xp .bar{ height:7px; }
+}
+
+/* ================================================================ 6) 서바이벌 강화 상점 (허브 접힘 버튼 + 모달 그리드) */
+.sv-shop-entry{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.arc-shop-btn{ display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:999px; border:2px solid #181c28; background:#ffe033; color:#181c28; font-family:'Jua',sans-serif; font-size:13px; font-weight:700; box-shadow:0 4px 0 #181c28; }
+.arc-shop-btn:active{ transform:translateY(3px); box-shadow:0 1px 0 #181c28; }
+.arc-shop-btn .ico{ width:16px; height:16px; }
+.sv-shop-gold{ display:inline-flex; align-items:center; gap:3px; font-size:11px; background:#181c28; color:#ffe033; border-radius:999px; padding:2px 8px; }
+.sv-shop-gold b{ font-size:13px; }
+.sv-shop-note{ font-size:10px; opacity:.65; }
+.svs-body{ padding:10px 12px 14px; overflow-y:auto; flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:8px; }
+.svs-top{ display:flex; align-items:center; gap:8px; }
+.svs-gold{ display:inline-flex; align-items:center; gap:4px; font-family:'Jua',sans-serif; font-size:12px; color:#ffe033; background:rgba(24,28,40,.5); border-radius:999px; padding:3px 10px; }
+.svs-gold b{ font-size:15px; } .svs-gold .ico{ width:14px; height:14px; }
+.svs-hint{ font-size:10px; opacity:.62; }
+.svs-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(132px, 1fr)); gap:8px; }
+.svs-tile{ display:flex; flex-direction:column; align-items:center; gap:4px; padding:9px 6px 8px; border-radius:16px; background:rgba(255,248,236,.08); border:2px solid rgba(255,248,236,.22); position:relative; text-align:center; }
+.svs-tile.can{ border-color:#ffe033; }
+.svs-tile.max{ opacity:.72; }
+.svs-ico{ width:44px; height:44px; border-radius:13px; display:grid; place-items:center; background:var(--sc,#ffe033); color:#181c28; border:2px solid #181c28; box-shadow:0 3px 0 rgba(8,12,20,.5); }
+.svs-ico .ico{ width:26px; height:26px; }
+.svs-name{ font-family:'Jua',sans-serif; font-size:13.5px; font-weight:400; color:#fff7e6; }
+.svs-pips{ display:flex; gap:3px; }
+.svs-pip{ width:9px; height:9px; border-radius:3px; background:rgba(255,248,236,.2); border:1px solid rgba(255,248,236,.3); }
+.svs-pip.on{ background:#ffe033; border-color:#ffe033; }
+.svs-desc{ font-size:10px; opacity:.8; line-height:1.25; word-break:keep-all; }
+.svs-next{ font-size:9.5px; color:#8fd3ff; font-weight:700; }
+.svs-buy{ margin-top:2px; display:inline-flex; align-items:center; justify-content:center; gap:4px; min-width:74px; min-height:30px; padding:3px 10px; border-radius:999px; border:2px solid #181c28; background:#ffe033; color:#181c28; font-family:'Jua',sans-serif; font-size:12.5px; font-weight:700; box-shadow:0 3px 0 #181c28; }
+.svs-buy .ico{ width:13px; height:13px; }
+.svs-buy:active:not([disabled]){ transform:translateY(2px); box-shadow:0 1px 0 #181c28; }
+.svs-buy[disabled]{ background:rgba(255,248,236,.2); color:rgba(255,248,236,.55); box-shadow:none; border-color:rgba(255,248,236,.25); }
+.svs-body .evo-strip{ margin-top:4px; }
+@media (orientation:landscape) and (max-height:500px){
+  .svs-grid{ grid-template-columns:repeat(auto-fill, minmax(112px, 1fr)); gap:6px; }
+  .svs-ico{ width:34px; height:34px; } .svs-ico .ico{ width:20px; height:20px; }
+  .svs-tile{ padding:6px 4px; } .svs-desc{ display:none; }
+}
+
+/* ================================================================ 7) 서바이벌 출전 모험가 선택 */
+.svp-body{ padding:10px 12px 14px; overflow-y:auto; flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:8px; }
+.svp-head{ text-align:center; }
+.svp-head b{ display:block; font-family:'Jua',sans-serif; font-size:15px; color:#ffe033; }
+.svp-head span{ font-size:11px; opacity:.8; }
+.svp-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:8px; }
+.svp-card{ display:flex; flex-direction:column; align-items:center; gap:4px; padding:10px 8px; border-radius:16px; border:2.5px solid rgba(255,248,236,.25); background:rgba(255,248,236,.07); color:#fff7e6; font-family:'Jua',sans-serif; text-align:center; }
+.svp-card.on{ border-color:var(--hc,#ffe033); box-shadow:0 0 0 2px var(--hc,#ffe033); }
+.svp-card:active{ transform:translateY(2px); }
+.svp-ico{ width:42px; height:42px; border-radius:50%; display:grid; place-items:center; background:var(--hc,#ffe033); color:#181c28; border:2px solid #181c28; }
+.svp-ico .ico{ width:24px; height:24px; }
+.svp-card > b{ font-size:14px; font-weight:400; }
+.svp-weapon{ display:inline-flex; align-items:center; gap:4px; font-size:11px; background:#181c28; color:#ffe033; border-radius:999px; padding:2px 8px; }
+.svp-weapon .ico{ width:12px; height:12px; }
+.svp-card small{ font-size:10px; opacity:.82; line-height:1.25; word-break:keep-all; }
+.svp-card em{ font-style:normal; font-size:9.5px; color:#8fd3ff; }
+@media (orientation:landscape) and (max-height:500px){
+  .svp-grid{ grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; }
+  .svp-card{ padding:6px 4px; } .svp-card small{ display:none; } .svp-ico{ width:32px; height:32px; }
+}
+
+/* ================================================================ 8) 펫 간식 매치-3 */
+#arcadePlay[data-game="match3"]{ background:#fff3dc; background-image:radial-gradient(rgba(214,160,90,.18) 2px, transparent 2.6px); background-size:18px 18px; }
+#arcadePlay[data-game="match3"] .arcade-quit{ display:none; }
+#match3Hud{ display:none; }
+#match3Hud.on{ display:flex; flex-direction:column; align-items:center; gap:5px; padding:calc(env(safe-area-inset-top,0px) + 58px) 8px calc(env(safe-area-inset-bottom,0px) + 8px); box-sizing:border-box; }
+.m3-top{ position:absolute; left:10px; right:10px; top:max(10px, env(safe-area-inset-top,0px)); display:flex; align-items:center; gap:8px; padding:6px 10px; border-radius:14px; z-index:90; }
+.m3-stage{ font-family:'Luckiest Guy','Jua',sans-serif; font-size:14px; color:#ffe033; }
+.m3-moves{ margin-left:auto; font-family:'Jua',sans-serif; font-size:14px; color:#fff; background:rgba(24,28,40,.55); border-radius:999px; padding:3px 12px; }
+.m3-moves.low{ background:#ff9a2e; color:#181c28; }
+.m3-moves.last{ background:#ff5e4d; color:#fff; animation: m3Pulse .5s ease-in-out infinite alternate; }
+@keyframes m3Pulse{ from{ transform:scale(1); } to{ transform:scale(1.12); } }
+.m3-goalrow{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+.m3-goal{ display:inline-flex; align-items:center; gap:5px; background:#fffaf0; border:2.5px solid #3a2a1a; border-radius:999px; padding:2px 10px 2px 4px; box-shadow:0 3px 0 rgba(58,42,26,.35); }
+.m3-goal.done{ background:#c9f2df; }
+.m3-goal-ico{ width:28px; height:28px; display:grid; place-items:center; }
+.m3-goal-ico svg{ width:100%; height:100%; }
+.m3-goal b{ font-family:'Jua',sans-serif; font-size:14px; color:#2a1e12; }
+.m3-goal small{ font-size:10px; opacity:.7; margin-left:1px; }
+.m3-goal.done b{ color:#1c7a52; }
+.m3-scorebar{ display:inline-flex; align-items:center; gap:5px; padding:3px 14px; border-radius:999px; }
+.m3-scorebar b{ font-family:'Luckiest Guy','Jua',sans-serif; font-size:20px; color:#ffe033; -webkit-text-stroke:.8px #181c28; }
+.m3-scorebar > span{ font-size:11px; opacity:.8; }
+.m3-combo{ display:none; margin-left:6px; font-family:'Luckiest Guy','Jua',sans-serif; font-size:14px; color:#ff9a2e; -webkit-text-stroke:.6px #181c28; }
+.m3-combo.on{ display:inline; animation: m3Pulse .4s ease-in-out infinite alternate; }
+.m3-wrap{ position:relative; display:flex; align-items:center; justify-content:center; }
+.m3-board{ --n:8; display:grid; grid-template-columns:repeat(8, 1fr); grid-template-rows:repeat(8, 1fr); width:min(94vw, 430px, calc(100dvh - 232px)); aspect-ratio:1 / 1; gap:3px; padding:7px; box-sizing:border-box; background:#d8a86c; border:3px solid #3a2a1a; border-radius:18px; box-shadow:0 6px 0 #3a2a1a, inset 0 2px 0 rgba(255,255,255,.35); touch-action:manipulation; }
+.m3-board.cascade{ animation: m3Casc .22s ease; }
+@keyframes m3Casc{ 0%{ transform:scale(1.02); } 100%{ transform:scale(1); } }
+.m3-board.win-pulse{ animation: m3WinGlow .6s ease-in-out infinite alternate; }
+@keyframes m3WinGlow{ from{ box-shadow:0 6px 0 #3a2a1a; } to{ box-shadow:0 6px 0 #3a2a1a, 0 0 0 6px rgba(255,224,51,.75); } }
+.m3-cell{ position:relative; border-radius:10px; border:none; padding:2px; background:rgba(255,248,230,.72); box-shadow:inset 0 -2px 0 rgba(120,80,40,.25); display:grid; place-items:center; min-width:0; min-height:0; cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:none; }
+.m3-cell:nth-child(16n + 1), .m3-cell:nth-child(16n + 3), .m3-cell:nth-child(16n + 5), .m3-cell:nth-child(16n + 7), .m3-cell:nth-child(16n + 10), .m3-cell:nth-child(16n + 12), .m3-cell:nth-child(16n + 14), .m3-cell:nth-child(16n + 16){ background:rgba(255,236,200,.78); }
+.m3-cell.empty{ background:transparent; box-shadow:none; }
+.m3-cell.sel{ background:#fff3b0; box-shadow:0 0 0 3px #ff9a2e inset, 0 0 0 2px #ff9a2e; z-index:2; }
+.m3-cell.sel .m3-tile{ transform:scale(1.1); }
+.m3-tile{ position:relative; display:block; width:100%; height:100%; transition:transform .1s; pointer-events:none; }
+.m3-tile svg{ width:100%; height:100%; display:block; filter:drop-shadow(0 2.5px 0 rgba(42,30,18,.32)); }
+.m3-tile.pop{ animation: m3Pop .2s ease-in forwards; }
+@keyframes m3Pop{ 0%{ transform:scale(1); } 45%{ transform:scale(1.3) rotate(8deg); filter:brightness(1.6); } 100%{ transform:scale(0); opacity:.2; } }
+.m3-tile.blast{ animation: m3Blast .25s ease-out; }
+@keyframes m3Blast{ 0%{ transform:scale(1); } 40%{ transform:scale(1.18); filter:brightness(1.5); } 100%{ transform:scale(1); } }
+.m3-cell.shake{ animation: m3Shake .28s ease; }
+@keyframes m3Shake{ 0%,100%{ transform:translateX(0); } 25%{ transform:translateX(-4px); } 50%{ transform:translateX(4px); } 75%{ transform:translateX(-3px); } }
+.m3-spb{ position:absolute; right:-3px; top:-4px; width:44%; height:44%; border-radius:50%; background:#181c28; color:#ffe033; display:grid; place-items:center; border:1.5px solid #fff7e6; box-shadow:0 1px 0 rgba(0,0,0,.4); }
+.m3-spb svg{ width:82%; height:82%; filter:none !important; }
+.m3-spb.sp-row{ background:#2e9bff; color:#fff; }
+.m3-spb.sp-col{ background:#2e9bff; color:#fff; }
+.m3-spb.sp-bomb{ background:#ff9a2e; color:#fff; }
+.m3-spb.sp-rainbow{ background:conic-gradient(#ff6f91, #ffb24a, #ffe033, #63d97a, #45c9ff, #a98bff, #ff6f91); color:#fff; text-shadow:0 1px 0 #3a2a1a; }
+.m3-tile.sp-rainbow > svg{ filter:drop-shadow(0 2.5px 0 rgba(42,30,18,.32)) drop-shadow(0 0 5px rgba(255,255,255,.95)); }
+.m3-tile.sp-row, .m3-tile.sp-col{ filter:drop-shadow(0 0 3px rgba(64,180,255,.85)); }
+.m3-tile.sp-bomb{ filter:drop-shadow(0 0 4px rgba(255,150,40,.9)); }
+.m3-float{ position:absolute; inset:0; pointer-events:none; z-index:5; overflow:visible; }
+.m3-fl{ position:fixed; transform:translate(-50%,-50%); font-family:'Luckiest Guy','Jua',sans-serif; font-size:19px; color:#fff; -webkit-text-stroke:1.4px #2a1e12; text-shadow:0 2px 0 #2a1e12; animation: m3fl .76s ease-out forwards; white-space:nowrap; z-index:97; }
+.m3-fl.combo{ color:#ffe033; font-size:23px; }
+.m3-fl.sp{ color:#8fd3ff; font-size:20px; }
+.m3-fl.big{ color:#ffe033; font-size:25px; }
+@keyframes m3fl{ 0%{ opacity:0; transform:translate(-50%,-30%) scale(.6); } 22%{ opacity:1; transform:translate(-50%,-70%) scale(1.15); } 100%{ opacity:0; transform:translate(-50%,-190%) scale(1); } }
+.m3-hint{ margin-top:2px; padding:5px 12px; border-radius:999px; font-family:'Jua',sans-serif; font-size:11px; color:#fff7e6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:94vw; }
+@media (min-height:501px){ #match3Hud.on{ justify-content:center; padding-top:calc(env(safe-area-inset-top,0px) + 24px); } }
+@media (orientation:landscape) and (max-height:500px){
+  #match3Hud.on{ padding-top:calc(env(safe-area-inset-top,0px) + 60px); gap:3px; }
+  .m3-top{ top:max(4px, env(safe-area-inset-top,0px)); padding:3px 8px; left:8px; right:8px; }
+  .m3-stage{ font-size:12px; } .m3-moves{ font-size:12px; padding:2px 10px; }
+  .m3-goalrow{ gap:5px; } .m3-goal{ padding:0 8px 0 3px; } .m3-goal-ico{ width:20px; height:20px; } .m3-goal b{ font-size:12px; }
+  .m3-scorebar{ padding:1px 10px; } .m3-scorebar b{ font-size:15px; }
+  .m3-board{ width:min(62vh, 340px); gap:2px; padding:5px; }
+  .m3-hint{ font-size:10px; padding:3px 10px; }
+}
+
+/* ================================================================ 9) 펫도쿠: 밝고 포근한 파스텔 보드 */
+#arcadePlay[data-game="petdoku"]{ background:#fff3dc; background-image:radial-gradient(rgba(214,160,90,.2) 2px, transparent 2.6px); background-size:18px 18px; }
+#arcadePlay[data-game="petdoku"]::before{ background:radial-gradient(circle at 50% 42%, #fffaf0 0%, #ffe9c4 78%); }
+#arcadePlay[data-game="petdoku"] .pd-top{ background:rgba(60,40,20,.82); color:#fff7e6; }
+.pd-board{ background:#fffaf0 !important; border:3px solid #3a2a1a !important; box-shadow:0 6px 0 #3a2a1a; gap:5px !important; padding:9px !important; }
+.pd-cell{ border:none !important; border-radius:10px !important; }
+.pd-cell .pd-x{ color:#3a2a1a !important; }
+.pd-cell.x{ background:rgba(255,255,255,.55) !important; box-shadow:inset 0 0 0 3px rgba(58,42,26,.16) !important; }
+.pd-cell.pet{ background-color:#fff3b0 !important; box-shadow:inset 0 0 0 3px #3a2a1a, 0 0 0 3px rgba(255,154,46,.65) !important; }
+.pd-cell .pd-dot{ background:rgba(58,42,26,.15); }
+.pd-rule{ background:rgba(60,40,20,.82); color:#fff7e6; }
+.pd-tools{ position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 62px); transform:translateX(-50%); display:flex; align-items:center; gap:6px; z-index:90; pointer-events:auto; }
+.pd-modes{ display:inline-flex; background:rgba(60,40,20,.82); border-radius:999px; padding:3px; gap:2px; }
+.pd-modes button{ border:none; border-radius:999px; padding:5px 11px; font-family:'Jua',sans-serif; font-size:12px; color:#fff7e6; background:transparent; white-space:nowrap; }
+.pd-modes button.on{ background:#ffe033; color:#181c28; box-shadow:0 2px 0 rgba(24,28,40,.5); }
+.pd-auto{ border-radius:999px; padding:6px 10px; font-family:'Jua',sans-serif; font-size:11px; border:2px solid #3a2a1a; background:#fff7e6; color:#3a2a1a; box-shadow:0 3px 0 #3a2a1a; white-space:nowrap; }
+.pd-auto.on{ background:#8ce690; }
+.pd-bottom{ bottom:calc(env(safe-area-inset-bottom,0px) + 12px) !important; }
+#pdHintBtn[disabled]{ opacity:.5; }
+#pdHints{ display:none !important; }
+@media (orientation:landscape) and (max-height:500px){
+  .pd-tools{ bottom:calc(env(safe-area-inset-bottom,0px) + 46px); }
+  .pd-bottom{ bottom:calc(env(safe-area-inset-bottom,0px) + 4px) !important; }
+  .pd-modes button{ padding:3px 10px; font-size:11px; } .pd-auto{ padding:4px 10px; font-size:10.5px; }
+}
+
+/* v9.3: 펫도쿠 가로모드 — 보드·모드바·하단 버튼 간격 */
+@media (orientation:landscape) and (max-height:500px){
+  .pd-rule{ top:calc(max(6px, env(safe-area-inset-top,0px)) + 42px); padding:3px 10px; font-size:10px; }
+  .pd-wrap{ width:min(58vh, 62vw, 300px) !important; top:50% !important; }
+  .pd-tools{ bottom:calc(env(safe-area-inset-bottom,0px) + 44px); }
+  .pd-bottom{ bottom:calc(env(safe-area-inset-bottom,0px) + 4px) !important; }
+}

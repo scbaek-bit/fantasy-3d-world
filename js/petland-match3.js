@@ -1,0 +1,406 @@
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.3 — 오락실 신작 「펫 간식 매치-3」 (Royal Match 스타일)
+   8×8 보드 · 30단계 · 콤보 캐스케이드 · 4줄 로켓(row/col) · L/T 폭탄 · 5줄 무지개 간식 · 콤보/점수 · 목표 수집 */
+window.CPL = window.CPL || {};
+(function(D){
+'use strict';
+const W = D.W, UI = D.UI;
+const $ = (s) => document.querySelector(s);
+const Sfx = () => window.GameAudio || {};
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+
+const N = 8;
+const M3 = W.arcade.m3 = W.arcade.m3 || { active: false, grid: [], cells: [], stage: 1, runId: 0 };
+
+/* ---------------- 간식 타입 아이콘 (인라인 SVG · 이모지 금지) ---------------- */
+const TART = [
+  { ko: '쿠키', c: '#d79a55', d: '#8a5a26', hi: '#f3c98a' },
+  { ko: '사탕', c: '#ff6f91', d: '#b23a5a', hi: '#ffc2d2' },
+  { ko: '도넛', c: '#ffb24a', d: '#b06f12', hi: '#ffe0a8' },
+  { ko: '컵케이크', c: '#a98bff', d: '#5a3fbf', hi: '#dccfff' },
+  { ko: '롤리팝', c: '#45c9ff', d: '#1a7dab', hi: '#c4efff' },
+  { ko: '마카롱', c: '#63d97a', d: '#238b3e', hi: '#c6f5cf' }
+];
+const INK = '#2a1e12';
+function tileSvg(t){
+  const a = TART[t % TART.length];
+  const s = 'stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"';
+  if (t === 0) return '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="' + a.c + '" ' + s + '/><circle cx="18" cy="18" r="2.6" fill="' + a.d + '"/><circle cx="29" cy="16" r="2.4" fill="' + a.d + '"/><circle cx="31" cy="28" r="2.8" fill="' + a.d + '"/><circle cx="19" cy="30" r="2.4" fill="' + a.d + '"/><path d="M14 13c2-3 6-5 10-5" fill="none" stroke="' + a.hi + '" stroke-width="2.6" stroke-linecap="round"/></svg>';
+  if (t === 1) return '<svg viewBox="0 0 48 48"><path d="M16 24l-9-7v14z" fill="' + a.hi + '" ' + s + '/><path d="M32 24l9-7v14z" fill="' + a.hi + '" ' + s + '/><rect x="15" y="14" width="18" height="20" rx="8" fill="' + a.c + '" ' + s + '/><path d="M19 19c1-2 3-3 5-3" fill="none" stroke="' + a.hi + '" stroke-width="2.6" stroke-linecap="round"/></svg>';
+  if (t === 2) return '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="' + a.c + '" ' + s + '/><circle cx="24" cy="24" r="6.4" fill="#fff7ea" ' + s + '/><path d="M14 17c2-2 4-3 6-3" fill="none" stroke="' + a.hi + '" stroke-width="2.6" stroke-linecap="round"/><path d="M18 33l2-3M24 35l-1-3M30 33l-2-3" stroke="' + a.hi + '" stroke-width="3" stroke-linecap="round"/></svg>';
+  if (t === 3) return '<svg viewBox="0 0 48 48"><path d="M14 24h20l-3 14H17z" fill="' + a.c + '" ' + s + '/><path d="M13 24c-1-6 4-9 7-9 0-4 8-4 8 0 3 0 8 3 7 9z" fill="' + a.hi + '" ' + s + '/><circle cx="24" cy="10" r="3" fill="' + a.c + '" ' + s + '/></svg>';
+  if (t === 4) return '<svg viewBox="0 0 48 48"><path d="M24 28v15" stroke="' + a.d + '" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="20" r="15" fill="' + a.c + '" ' + s + '/><path d="M24 20a5 5 0 0 1 5 5M24 20a9 9 0 0 0-8-4M24 20a4 4 0 0 0-4 4" fill="none" stroke="' + a.hi + '" stroke-width="2.8" stroke-linecap="round"/></svg>';
+  return '<svg viewBox="0 0 48 48"><ellipse cx="24" cy="17" rx="16" ry="9" fill="' + a.c + '" ' + s + '/><ellipse cx="24" cy="31" rx="16" ry="9" fill="' + a.c + '" ' + s + '/><path d="M9 23c4 2 26 2 30 0" fill="none" stroke="#fff7ea" stroke-width="4" stroke-linecap="round"/></svg>';
+}
+function spBadge(sp){
+  if (sp === 'row') return '<i class="m3-spb sp-row" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
+  if (sp === 'col') return '<i class="m3-spb sp-col" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
+  if (sp === 'bomb') return '<i class="m3-spb sp-bomb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.4 5.6 6 .7-4.5 4 1.3 5.9L12 15.8 6.8 18.7 8.1 12.8 3.6 8.8l6-.7z" fill="currentColor"/></svg></i>';
+  if (sp === 'rainbow') return '<i class="m3-spb sp-rainbow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l2.6 5.9 6.4.6-4.8 4.2 1.4 6.3L12 15.8 6.4 19 7.8 12.7 3 8.5l6.4-.6z" fill="currentColor"/></svg></i>';
+  return '';
+}
+
+/* ---------------- 순수 보드 로직 ---------------- */
+function rndType(){ return (Math.random() * M3.colors) | 0; }
+function newCell(t){ return { t: t != null ? t : rndType(), sp: 0 }; }
+function cloneGrid(g){ return g.map(c => c ? { t: c.t, sp: c.sp || 0 } : null); }
+
+function findRuns(grid){
+  const runs = [];
+  for (let r = 0; r < N; r++) { let c = 0; while (c < N) { const cell = grid[r * N + c]; if (!cell) { c++; continue; } let e = c + 1; while (e < N && grid[r * N + e] && grid[r * N + e].t === cell.t) e++; if (e - c >= 3) { const idx = []; for (let x = c; x < e; x++) idx.push(r * N + x); runs.push({ dir: 'h', t: cell.t, idx, len: e - c }); } c = e; } }
+  for (let c = 0; c < N; c++) { let r = 0; while (r < N) { const cell = grid[r * N + c]; if (!cell) { r++; continue; } let e = r + 1; while (e < N && grid[e * N + c] && grid[e * N + c].t === cell.t) e++; if (e - r >= 3) { const idx = []; for (let y = r; y < e; y++) idx.push(y * N + c); runs.push({ dir: 'v', t: cell.t, idx, len: e - r }); } r = e; } }
+  return runs;
+}
+function findComplexes(grid){
+  const runs = findRuns(grid); if (!runs.length) return [];
+  const parent = runs.map((_, i) => i);
+  const find = (x) => { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; };
+  const union = (a, b) => { a = find(a); b = find(b); if (a !== b) parent[b] = a; };
+  const owner = new Map();
+  runs.forEach((run, i) => { for (const idx of run.idx) { if (owner.has(idx)) union(i, owner.get(idx)); else owner.set(idx, i); } });
+  const map = new Map();
+  runs.forEach((run, i) => { const k = find(i); if (!map.has(k)) map.set(k, { t: run.t, runs: [], cells: new Set() }); const g = map.get(k); g.runs.push(run); for (const idx of run.idx) g.cells.add(idx); });
+  return Array.from(map.values());
+}
+function hasMatchAt(grid, idx){
+  const r = (idx / N) | 0, c = idx % N; const cell = grid[idx]; if (!cell) return false;
+  let n = 1; for (let x = c - 1; x >= 0 && grid[r * N + x] && grid[r * N + x].t === cell.t; x--) n++; for (let x = c + 1; x < N && grid[r * N + x] && grid[r * N + x].t === cell.t; x++) n++; if (n >= 3) return true;
+  n = 1; for (let y = r - 1; y >= 0 && grid[y * N + c] && grid[y * N + c].t === cell.t; y--) n++; for (let y = r + 1; y < N && grid[y * N + c] && grid[y * N + c].t === cell.t; y++) n++; return n >= 3;
+}
+function swapCells(grid, a, b){ const t = grid[a]; grid[a] = grid[b]; grid[b] = t; }
+function findAnyMove(grid){
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const idx = r * N + c; const a = grid[idx]; if (!a) continue;
+    if (a.sp === 'rainbow') { for (const [dr, dc] of [[0, 1], [1, 0]]) { const r2 = r + dr, c2 = c + dc; if (r2 < N && c2 < N && grid[r2 * N + c2]) return [idx, r2 * N + c2]; } }
+    for (const [dr, dc] of [[0, 1], [1, 0]]) { const r2 = r + dr, c2 = c + dc; if (r2 >= N || c2 >= N) continue; const j = r2 * N + c2; const bb = grid[j]; if (!bb) continue; if (a.sp && bb.sp) return [idx, j]; const sp = bb.sp; swapCells(grid, idx, j); const ok = hasMatchAt(grid, idx) || hasMatchAt(grid, j); swapCells(grid, idx, j); if (ok) return [idx, j]; }
+  }
+  return null;
+}
+
+/* ---------------- 보드 렌더 ---------------- */
+function cellEl(idx){
+  let el = M3.cells[idx];
+  if (!el) {
+    el = document.createElement('button'); el.type = 'button'; el.className = 'm3-cell'; el.setAttribute('data-idx', idx);
+    el.setAttribute('data-r', (idx / N) | 0); el.setAttribute('data-c', idx % N);
+    el.setAttribute('aria-label', ((idx / N) | 0) + 1 + '행 ' + (idx % N + 1) + '열 간식');
+    M3.cells[idx] = el;
+  }
+  return el;
+}
+function renderBoard(opt){
+  opt = opt || {};
+  const board = $('#m3Board'); if (!board) return;
+  if (!M3.cells.length || M3._boardRef !== board) { board.innerHTML = ''; M3.cells = []; M3._boardRef = board; for (let i = 0; i < N * N; i++) board.appendChild(cellEl(i)); }
+  for (let i = 0; i < N * N; i++) {
+    const el = cellEl(i); const c = M3.grid[i];
+    const key = c ? (c.t + ':' + (c.sp || 0)) : 'x';
+    el.classList.toggle('sel', M3.sel === i);
+    el.classList.toggle('empty', !c);
+    if (el.getAttribute('data-k') === key) continue;
+    el.setAttribute('data-k', key);
+    if (!c) { el.innerHTML = ''; continue; }
+    el.innerHTML = '<span class="m3-tile t' + c.t + (c.sp ? ' sp-' + c.sp : '') + '">' + tileSvg(c.t) + spBadge(c.sp) + '</span>';
+  }
+  if (opt.falls) {
+    const sz = (board.clientWidth || 360) / N;
+    opt.falls.forEach((rows, idx) => { if (!rows) return; const el = cellEl(idx); const tile = el.querySelector('.m3-tile'); if (!tile || !tile.animate) return; try { tile.animate([{ transform: 'translateY(' + (-rows * sz) + 'px) scale(1.06)', opacity: 0.85 }, { transform: 'translateY(0) scale(1)', opacity: 1 }], { duration: 210 + Math.min(160, rows * 26), easing: 'cubic-bezier(.25,.9,.35,1.15)' }); } catch (e) {} });
+  }
+  if (opt.born) for (const idx of opt.born) { const tile = cellEl(idx).querySelector('.m3-tile'); if (tile && tile.animate) { try { tile.animate([{ transform: 'scale(0.3) rotate(-30deg)' }, { transform: 'scale(1.25) rotate(8deg)' }, { transform: 'scale(1) rotate(0)' }], { duration: 320, easing: 'ease-out' }); } catch (e) {} } }
+  if (opt.pop) for (const idx of opt.pop) { const tile = cellEl(idx).querySelector('.m3-tile'); if (tile) tile.classList.add('pop'); }
+  if (opt.specialFx) for (const idx of opt.specialFx) { const tile = cellEl(idx).querySelector('.m3-tile'); if (tile) tile.classList.add('blast'); }
+  if (opt.shake) for (const idx of opt.shake) { const el = cellEl(idx); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+}
+function updateHud(){
+  const st = M3.stageCfg; if (!st) return;
+  const set = (id, v) => { const e = $(id); if (e && e.textContent !== String(v)) e.textContent = v; };
+  set('#m3Stage', 'STAGE ' + M3.stage);
+  set('#m3Moves', '이동 ' + M3.moves);
+  set('#m3Score', M3.score);
+  const mv = $('#m3Moves'); if (mv) { mv.classList.toggle('low', M3.moves <= 3 && !M3.over); mv.classList.toggle('last', M3.moves === 1 && !M3.over); }
+  const goals = $('#m3Goals');
+  if (goals) {
+    const html = M3.goals.map((g, i) => { const a = TART[g.t]; const done = g.got >= g.need; return '<span class="m3-goal' + (done ? ' done' : '') + '" data-gi="' + i + '"><i class="m3-goal-ico t' + g.t + '">' + tileSvg(g.t) + '</i><b>' + Math.min(g.got, g.need) + '<small>/' + g.need + '</small></b></span>'; }).join('');
+    if (goals.getAttribute('data-h') !== html) { goals.innerHTML = html; goals.setAttribute('data-h', html); }
+  }
+  const cb = $('#m3Combo'); if (cb) { const on = M3.combo >= 2; cb.classList.toggle('on', on); const txt = on ? ('COMBO ×' + M3.combo) : ''; if (cb.textContent !== txt) cb.textContent = txt; }
+  const hint = $('#m3Hint');
+  if (hint) {
+    let txt = '같은 간식 3개 이상! 4줄 = 로켓 · L/T = 폭탄 · 5줄 = 무지개 간식';
+    if (!M3.over && M3.moves === 1) txt = '마지막 한 수! 목표를 채우면 클리어!';
+    else if (!M3.over && M3.moves <= 3) txt = '이동이 ' + M3.moves + '번 남았어요! 콤보로 한 번에 몰아치세요!';
+    if (hint.textContent !== txt) hint.textContent = txt;
+  }
+  const board = $('#m3Board'); if (board) board.classList.toggle('win-pulse', !!M3.over && M3.won);
+}
+function floatAt(idx, text, cls){
+  const layer = $('#m3Float'); const board = $('#m3Board'); if (!layer || !board) return;
+  const b = board.getBoundingClientRect(); const sz = b.width / N; const r = (idx / N) | 0, c = idx % N;
+  const el = document.createElement('span'); el.className = 'm3-fl ' + (cls || ''); el.textContent = text;
+  el.style.left = (b.left + (c + 0.5) * sz) + 'px'; el.style.top = (b.top + (r + 0.4) * sz) + 'px';
+  layer.appendChild(el); setTimeout(() => { try { el.remove(); } catch (e) {} }, 760);
+}
+function goalsDone(){ return M3.goals.every(g => g.got >= g.need); }
+function goalsRemain(){ return M3.goals.reduce((n, g) => n + Math.max(0, g.need - g.got), 0); }
+
+/* ---------------- 시작 / 종료 ---------------- */
+W.startMatch3 = function(stage){
+  const st = D.match3Stage(stage);
+  const bd = D.match3Board(stage);
+  M3.runId++; const runId = M3.runId;
+  M3.active = true; M3.stage = st.n; M3.stageCfg = st; M3.colors = st.colors;
+  M3.grid = bd.grid.map((t, i) => newCell(t));
+  M3.moves = st.moves; M3.score = 0; M3.combo = 0; M3.maxChain = 0; M3.chain = 0; M3.sel = null;
+  M3.over = false; M3.won = false; M3.busy = false; M3.result = null; M3.time = 0; M3.cleared = 0; M3.specialsMade = 0; M3.cascades = 0;
+  M3.goals = st.targets.map(t => ({ t: t.t, need: t.need, got: 0 }));
+  M3.runId = runId;
+  M3._hintMove = findAnyMove(cloneGrid(M3.grid));
+  const board = $('#m3Board'); if (board) { board.classList.remove('win-pulse'); board.setAttribute('data-n', N); board.style.setProperty('--n', N); }
+  const fl = $('#m3Float'); if (fl) fl.innerHTML = '';
+  renderBoard(); updateHud();
+  try { Sfx().uiOpen && Sfx().uiOpen(); Sfx().annStart && Sfx().annStart(); } catch (e) {}
+  return { ok: true, stage: M3.stage, moves: M3.moves, goals: M3.goals.map(g => ({ t: g.t, need: g.need })) };
+};
+W.stopMatch3 = function(){ M3.runId++; M3.active = false; M3.busy = false; M3.sel = null; M3._hintT = 0; };
+
+/* ---------------- 콤보 해소 (매치 → 특수 → 낙하 → 재매치) ---------------- */
+function expandSpecials(clearSet){
+  const q = Array.from(clearSet); const added = [];
+  const add = (i) => { if (i >= 0 && i < N * N && !clearSet.has(i) && M3.grid[i]) { clearSet.add(i); q.push(i); added.push(i); } };
+  while (q.length) {
+    const i = q.pop(); const c = M3.grid[i]; if (!c || !c.sp) continue; const r = (i / N) | 0, cc = i % N; const sp = c.sp; c.sp = 0;
+    if (sp === 'row') { for (let x = 0; x < N; x++) add(r * N + x); }
+    else if (sp === 'col') { for (let y = 0; y < N; y++) add(y * N + cc); }
+    else if (sp === 'bomb') { for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = r + dr, c2 = cc + dc; if (rr >= 0 && rr < N && c2 >= 0 && c2 < N) add(rr * N + c2); } }
+    else if (sp === 'rainbow') { let tt = c.rainbowT; if (tt == null) { const cnt = {}; for (const x of M3.grid) if (x) cnt[x.t] = (cnt[x.t] || 0) + 1; tt = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; tt = tt != null ? +tt : 0; } for (let j = 0; j < N * N; j++) if (M3.grid[j] && M3.grid[j].t === tt) add(j); }
+  }
+  return added;
+}
+async function resolveCascades(runId, initial){
+  M3.chain = 0; let firstAdd = initial ? Array.from(initial) : null;
+  while (M3.runId === runId) {
+    let clearSet = new Set();
+    let creates = [];
+    if (firstAdd) { firstAdd.forEach(i => clearSet.add(i)); firstAdd = null; expandSpecials(clearSet); }
+    else {
+      const comps = findComplexes(M3.grid); if (!comps.length) break;
+      for (const g of comps) for (const i of g.cells) clearSet.add(i);
+      for (const g of comps) {
+        const hRun = g.runs.filter(r => r.dir === 'h').sort((a, b) => b.len - a.len)[0];
+        const vRun = g.runs.filter(r => r.dir === 'v').sort((a, b) => b.len - a.len)[0];
+        const hLen = hRun ? hRun.len : 0, vLen = vRun ? vRun.len : 0, best = Math.max(hLen, vLen);
+        let sp = 0;
+        if (best >= 5) sp = 'rainbow'; else if (hLen >= 3 && vLen >= 3) sp = 'bomb'; else if (best === 4) sp = (hLen === 4 ? 'row' : 'col');
+        if (!sp) continue;
+        let anchor = null;
+        for (const i of g.cells) if (M3.lastSwap && M3.lastSwap.includes(i)) { anchor = i; break; }
+        if (anchor == null) { const run = best === 4 ? (hLen === 4 ? hRun : vRun) : (hLen >= vLen ? hRun : vRun) || hRun; anchor = run.idx[Math.floor(run.idx.length / 2)]; }
+        creates.push({ idx: anchor, sp, t: g.t });
+      }
+      creates.forEach(c => clearSet.delete(c.idx));
+      // 생성 칸이 다른 매치와 겹치면 살아남도록 다시 보호
+      expandSpecials(clearSet);
+      creates.forEach(c => clearSet.delete(c.idx));
+    }
+    if (!clearSet.size && !creates.length) break;
+    M3.chain++; M3.cascades++; M3.maxChain = Math.max(M3.maxChain, M3.chain);
+    const chainMul = 1 + (M3.chain - 1) * 0.5;
+    const clearArr = Array.from(clearSet).filter(i => M3.grid[i]);
+    // 점수 · 목표 · 연출
+    let gain = 0, cx = 0, cz = 0; const popArr = [];
+    for (const i of clearArr) {
+      const c = M3.grid[i]; if (!c) continue;
+      const tt = c.t; const gi = M3.goals.findIndex(g => g.t === tt); if (gi >= 0) M3.goals[gi].got++;
+      const pts = Math.round(30 * chainMul); gain += pts; M3.cleared++;
+      popArr.push(i); cx += (i % N); cz += ((i / N) | 0);
+    }
+    for (const cr of creates) { const c = M3.grid[cr.idx]; if (!c) continue; c.sp = cr.sp; if (cr.sp === 'rainbow') c.rainbowT = null; M3.specialsMade++; gain += 120; floatAt(cr.idx, cr.sp === 'rainbow' ? '무지개 간식!' : cr.sp === 'bomb' ? '폭탄 간식!' : '로켓 간식!', 'sp'); }
+    M3.score += gain; M3.combo = M3.chain;
+    if (clearArr.length) {
+      const ci = clearArr[Math.floor(clearArr.length / 2)];
+      floatAt(ci, '+' + gain + (M3.chain >= 2 ? '  콤보×' + M3.chain : ''), M3.chain >= 2 ? 'combo' : '');
+    }
+    renderBoard({ pop: popArr, born: creates.map(c => c.idx), specialFx: clearArr.filter(i => M3.grid[i] && M3.grid[i].sp) });
+    try { Sfx().m3Pop && Sfx().m3Pop(M3.chain, Math.min(6, clearArr.length)); if (clearArr.length >= 5 || creates.length) Sfx().m3Special && Sfx().m3Special(); if (M3.chain >= 2) Sfx().m3Combo && Sfx().m3Combo(M3.chain); } catch (e) {}
+    updateHud();
+    const shk = $('#m3Board'); if (shk && M3.chain >= 2) { shk.classList.remove('cascade'); void shk.offsetWidth; shk.classList.add('cascade'); }
+    await wait(190); if (M3.runId !== runId) return;
+    // 제거
+    for (const i of clearArr) M3.grid[i] = null;
+    renderBoard();
+    await wait(40); if (M3.runId !== runId) return;
+    // 낙하 + 리필
+    const falls = new Array(N * N).fill(0);
+    for (let c = 0; c < N; c++) {
+      let write = N - 1;
+      for (let r = N - 1; r >= 0; r--) { const cell = M3.grid[r * N + c]; if (cell) { if (write !== r) { M3.grid[write * N + c] = cell; M3.grid[r * N + c] = null; falls[write * N + c] = write - r; } write--; } }
+      const newCount = write + 1; const colT = [];
+      for (let r = write; r >= 0; r--) { const cell = newCell(); M3.grid[r * N + c] = cell; falls[r * N + c] = newCount + (write - r) * 0.6; }
+    }
+    renderBoard({ falls });
+    try { Sfx().m3Swap && Sfx().m3Swap(); } catch (e) {}
+    await wait(230); if (M3.runId !== runId) return;
+    M3.lastSwap = null;
+    if (M3.chain >= 12) break;
+  }
+}
+
+async function trySwap(a, b){
+  if (M3.busy || M3.over) return false;
+  const runId = M3.runId; M3.busy = true; M3.sel = null;
+  const board = $('#m3Board'); const sz = (board && board.clientWidth || 360) / N;
+  const ar = (a / N) | 0, ac = a % N, br = (b / N) | 0, bc = b % N;
+  const ca = M3.grid[a], cb = M3.grid[b];
+  if (!ca || !cb) { M3.busy = false; return false; }
+  const aHadSp = !!ca.sp, bHadSp = !!cb.sp;
+  swapCells(M3.grid, a, b); M3.lastSwap = [a, b];
+  renderBoard();
+  // 스왑 애니메이션 (두 타일이 서로의 자리에서 미끄러져 들어옴)
+  [[a, bc - ac, br - ar], [b, ac - bc, ar - br]].forEach(([idx, dx, dy]) => { const tile = cellEl(idx).querySelector('.m3-tile'); if (tile && tile.animate) { try { tile.animate([{ transform: 'translate(' + (dx * sz) + 'px,' + (dy * sz) + 'px) scale(1.08)' }, { transform: 'translate(0,0) scale(1)' }], { duration: 130, easing: 'cubic-bezier(.3,.8,.3,1.1)' }); } catch (e) {} } });
+  try { Sfx().m3Swap && Sfx().m3Swap(); } catch (e) {}
+  await wait(140); if (M3.runId !== runId) return false;
+  const comps = findComplexes(M3.grid);
+  const aNow = M3.grid[a], bNow = M3.grid[b];
+  const rainbowSwap = (aNow && aNow.sp === 'rainbow') || (bNow && bNow.sp === 'rainbow');
+  const bothSpecial = aHadSp && bHadSp;
+  if (!comps.length && !rainbowSwap && !bothSpecial) {
+    // 되돌리기 + 흔들림
+    swapCells(M3.grid, a, b); M3.lastSwap = null; renderBoard({ shake: [a, b] });
+    try { Sfx().m3Bad && Sfx().m3Bad(); } catch (e) {}
+    if (navigator.vibrate && D.game.settings.vibration !== false) { try { navigator.vibrate(8); } catch (e) {} }
+    await wait(170); if (M3.runId !== runId) return false;
+    M3.busy = false; updateHud(); return false;
+  }
+  // 유효한 수: 이동 소모
+  M3.moves = Math.max(0, M3.moves - 1);
+  let initial = null;
+  if (rainbowSwap) {
+    initial = new Set();
+    const isRainbow = (x) => x && x.sp === 'rainbow';
+    const rIdx = isRainbow(aNow) ? a : isRainbow(bNow) ? b : null;
+    const oIdx = rIdx === a ? b : a; const other = M3.grid[oIdx];
+    if (isRainbow(aNow) && isRainbow(bNow)) { for (let i = 0; i < N * N; i++) if (M3.grid[i]) initial.add(i); }
+    else if (rIdx != null) {
+      const tt = other ? other.t : 0;
+      if (other) { for (let i = 0; i < N * N; i++) if (M3.grid[i] && M3.grid[i].t === tt && i !== rIdx) initial.add(i); }
+      initial.add(rIdx); initial.add(oIdx);
+      const rc = M3.grid[rIdx]; if (rc) { rc.sp = 0; rc.rainbowT = tt; }
+    }
+  } else if (bothSpecial) {
+    initial = new Set([a, b]); expandSpecials(initial);
+  }
+  updateHud();
+  if (comps.length) initial = null; // 매치 그룹이 있으면 캐스케이드가 특수 생성/발동을 처리
+  await resolveCascades(runId, initial);
+  if (M3.runId !== runId) return false;
+  renderBoard(); updateHud();
+  // 승리 / 패배 판정
+  if (goalsDone()) { await match3Win(runId); return true; }
+  if (M3.moves <= 0) { await match3Lose(runId); return true; }
+  // 남은 수 체크 + 막힌 보드 섞기
+  const mv = findAnyMove(cloneGrid(M3.grid)); M3._hintMove = mv;
+  if (!mv) { shuffleBoard(); renderBoard(); updateHud(); floatCenter('이동할 수 있는 수가 없어 섞었어요!'); await wait(260); if (M3.runId !== runId) return true; }
+  M3.busy = false; M3.lastSwap = null; updateHud();
+  return true;
+}
+function floatCenter(text){
+  const layer = $('#m3Float'); const board = $('#m3Board'); if (!layer || !board) return;
+  const b = board.getBoundingClientRect(); const el = document.createElement('span'); el.className = 'm3-fl big'; el.textContent = text;
+  el.style.left = (b.left + b.width / 2) + 'px'; el.style.top = (b.top + b.height * 0.42) + 'px'; layer.appendChild(el);
+  setTimeout(() => { try { el.remove(); } catch (e) {} }, 900);
+}
+function shuffleBoard(){
+  const types = M3.grid.filter(Boolean).map(c => c.t);
+  for (let attempt = 0; attempt < 60; attempt++) {
+    for (let i = types.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; const t = types[i]; types[i] = types[j]; types[j] = t; }
+    M3.grid = types.map(t => newCell(t));
+    const spCells = [];
+    for (let i = 0; i < N * N; i++) { if (hasMatchAt(M3.grid, i)) { spCells.push(i); break; } }
+    if (!spCells.length && findAnyMove(cloneGrid(M3.grid))) return;
+  }
+}
+async function match3Win(runId){
+  M3.busy = true; M3.over = true; M3.won = true;
+  // 남은 이동 보너스: 남은 수 × 90점 + 무지개 간식으로 마무리 폭발
+  const bonus = M3.moves * 90; M3.score += bonus;
+  if (bonus > 0) floatCenter('남은 이동 보너스 +' + bonus + '!');
+  updateHud();
+  try { Sfx().m3Combo && Sfx().m3Combo(6); } catch (e) {}
+  await wait(520); if (M3.runId !== runId) return;
+  const st = M3.stageCfg;
+  const stars = M3.score >= st.star3 ? 3 : M3.score >= st.star2 ? 2 : 1;
+  const coins = Math.round(30 + M3.stage * 8 + stars * 10 + Math.min(60, Math.floor(M3.score / 400)));
+  const res = D.arcadeResult('match3', { win: true, stage: M3.stage, stars, coins, xp: 18 + M3.stage * 3, score: M3.score, maxCombo: M3.maxChain });
+  M3.result = res; W.arcade.lastResult = res;
+  const board = $('#m3Board'); if (board) board.classList.add('win-pulse');
+  try { Sfx().pdWin && Sfx().pdWin(); } catch (e) {}
+  setTimeout(() => { if (M3.runId === runId && typeof W.onArcadeEnd === 'function') { try { W.onArcadeEnd('match3', res); } catch (e) {} } }, 260);
+}
+async function match3Lose(runId){
+  M3.busy = true; M3.over = true; M3.won = false;
+  floatCenter(goalsRemain() <= 2 ? '한 끗 차이! 거의 다 됐어요!' : '이동을 모두 썼어요!');
+  updateHud();
+  try { Sfx().error && Sfx().error(); } catch (e) {}
+  await wait(520); if (M3.runId !== runId) return;
+  const res = D.arcadeResult('match3', { win: false, stage: M3.stage, stars: 0, coins: Math.round(8 + M3.stage * 2), xp: 8 + M3.stage, score: M3.score, maxCombo: M3.maxChain });
+  if (goalsRemain() <= 2) res.bonus = '한 끗 차이! 다시 도전하면 충분해요';
+  M3.result = res; W.arcade.lastResult = res;
+  try { Sfx().defeat && Sfx().defeat(); } catch (e) {}
+  setTimeout(() => { if (M3.runId === runId && typeof W.onArcadeEnd === 'function') { try { W.onArcadeEnd('match3', res); } catch (e) {} } }, 220);
+}
+
+/* ---------------- 입력 (탭-탭 + 스와이프) ---------------- */
+function onTap(idx){
+  if (!M3.active || M3.over || M3.busy) return { ok: false };
+  if (M3.sel == null) { M3.sel = idx; renderBoard(); try { Sfx().uiSelect && Sfx().uiSelect(); } catch (e) {} return { ok: true, sel: idx }; }
+  if (M3.sel === idx) { M3.sel = null; renderBoard(); return { ok: true, sel: null }; }
+  const a = M3.sel; const ar = (a / N) | 0, ac = a % N, br = (idx / N) | 0, bc = idx % N;
+  if (Math.abs(ar - br) + Math.abs(ac - bc) === 1) { return trySwap(a, idx); }
+  M3.sel = idx; renderBoard(); try { Sfx().uiSelect && Sfx().uiSelect(); } catch (e) {} return { ok: true, sel: idx };
+}
+UI.match3Tap = onTap;
+W.match3Tap = onTap;
+W.match3FindMove = function(){ return findAnyMove(cloneGrid(M3.grid)); };
+
+W.updateMatch3 = function(dt){ if (!M3.active) return; M3.time += dt; };
+
+W.match3Hud = function(){
+  if (!M3.active && !M3.stageCfg) return null;
+  return { stage: M3.stage, moves: M3.moves, score: M3.score, goals: M3.goals.map(g => ({ t: g.t, need: g.need, got: g.got })), over: M3.over, won: M3.won, busy: M3.busy, chain: M3.chain, combo: M3.combo };
+};
+W.match3State = function(){
+  return { active: M3.active, stage: M3.stage, lastStage: M3.stage, N: N, colors: M3.colors || 6, moves: M3.moves, score: M3.score, chain: M3.chain, combo: M3.combo, maxChain: M3.maxChain, cascades: M3.cascades,
+    goals: (M3.goals || []).map(g => ({ t: g.t, need: g.need, got: g.got })), goalsDone: M3.goals ? goalsDone() : false, goalsRemain: M3.goals ? goalsRemain() : 0,
+    over: !!M3.over, won: !!M3.won, busy: !!M3.busy, sel: M3.sel, cleared: M3.cleared || 0, specialsMade: M3.specialsMade || 0,
+    grid: (M3.grid || []).map(c => c ? { t: c.t, sp: c.sp || 0 } : null), result: M3.result || null, time: +(M3.time || 0).toFixed(1),
+    star2: M3.stageCfg ? M3.stageCfg.star2 : 0, star3: M3.stageCfg ? M3.stageCfg.star3 : 0, movesLeftWarn: M3.moves <= 3 };
+};
+
+/* ---------------- 초기 바인딩 ---------------- */
+function bind(){
+  const board = $('#m3Board');
+  if (board && !board._m3Bound) {
+    board._m3Bound = true; let downIdx = null, downT = 0;
+    board.addEventListener('pointerdown', (e) => { const c = e.target.closest('.m3-cell'); if (!c) return; downIdx = +c.getAttribute('data-idx'); downT = performance.now(); });
+    board.addEventListener('pointerup', (e) => {
+      const c = e.target.closest('.m3-cell'); if (!c) return; const upIdx = +c.getAttribute('data-idx');
+      if (downIdx == null) return;
+      if (upIdx !== downIdx && performance.now() - downT < 420) {
+        const dr = Math.abs(((downIdx / N) | 0) - ((upIdx / N) | 0)), dc = Math.abs((downIdx % N) - (upIdx % N));
+        if (dr + dc === 1) { const a = M3.sel != null ? M3.sel : downIdx; M3.sel = null; downIdx = null; trySwap(a, upIdx); return; }
+      }
+      downIdx = null; onTap(upIdx);
+    });
+    board.addEventListener('pointercancel', () => { downIdx = null; });
+  }
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    if (!t.closest) return;
+    if (t.closest('#m3Exit')) { try { Sfx().click && Sfx().click(); } catch (er) {} if (UI.arcade && UI.arcade.exitGameToField) UI.arcade.exitGameToField(); return; }
+  });
+  const hintBtn = $('#m3HintBtn');
+  if (hintBtn && !hintBtn._m3Bound) { hintBtn._m3Bound = true; hintBtn.addEventListener('click', () => { const mv = W.match3FindMove(); if (!mv) return; M3.sel = mv[0]; renderBoard(); floatCenter('반짝이는 자리를 바꿔 보세요!'); try { Sfx().hint && Sfx().hint(); } catch (e) {} }); }
+}
+
+D.match3Bind = bind;
+})(window.CPL);

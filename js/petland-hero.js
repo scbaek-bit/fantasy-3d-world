@@ -5,11 +5,11 @@ window.CPL = window.CPL || {};
 const THREE = window.THREE; const W = D.W;
 
 D.HERO_CLASSES = {
-  knight:    { cls: 'knight',    ko: '기사',     role: '균형 · 방패 막기',      file: 'assets/heroes/knight.glb',       weapon: '기사 입문 검',   atk: 12, spd: 7.4, range: 2.6,  cd: 0.46, hits: 3, color: '#c9d6e8', skill: '방패 강타', skillDesc: '전방으로 방패 돌진 강타! 넉백 + 기절', desc: '3연속 참격! 방패로 받는 피해 -25%. 어떤 상황도 안정적인 올라운더.', atkClip: '1H_Melee_Attack_Slice_Horizontal', icon: 'sword' },
-  barbarian: { cls: 'barbarian', ko: '버서커',   role: '광역 회전 · 강한 넉백',  file: 'assets/heroes/barbarian.glb',    weapon: '견습생 도끼',   atk: 22, spd: 6.9, range: 3.2,  cd: 0.95, hits: 1, color: '#ff9a7a', skill: '회전 베기', skillDesc: '주변 360° 광역 회전 참격 + 거대한 밀치기', desc: '느리지만 넓고 묵직한 회전 베기! 큰 피해와 강한 밀치기.', atkClip: '2H_Melee_Attack_Spin', icon: 'axe' },
-  mage:      { cls: 'mage',      ko: '마법사',   role: '원거리 마법 · 범위 폭발', file: 'assets/heroes/mage.glb',         weapon: '초보 마법봉',   atk: 9,  spd: 7.0, range: 9.5,  cd: 0.80, hits: 1, color: '#b08cff', skill: '유성 낙하', skillDesc: '전방에 유성 3연 폭발 — 넓은 범위 마법 피해', desc: '원거리 마법탄을 발사해 폭발 범위 피해! 안전한 거리에서 싸워요.', atkClip: 'Spellcast_Shoot', icon: 'staff' },
-  rogue:     { cls: 'rogue',     ko: '로그',     role: '초고속 연격 · 대시 강타', file: 'assets/heroes/rogue_hooded.glb', weapon: '낡은 쌍단검', atk: 5,  spd: 8.3, range: 2.1,  cd: 0.24, hits: 1, color: '#8ce690', skill: '그림자 돌진', skillDesc: '그림자 속으로 순간 돌진 — 지나간 자리를 연격!', desc: '엄청나게 빠른 연격! 4타마다 적에게 대시해 강타를 날려요.', atkClip: '1H_Melee_Attack_Stab', icon: 'dagger' },
-  ranger:    { cls: 'ranger',    ko: '레인저',   role: '빠른 화살 · 백스텝 회피', file: 'assets/heroes/rogue.glb',        weapon: '수련생 활',     atk: 7,  spd: 7.9, range: 10.5, cd: 0.42, hits: 1, color: '#7fe0c0', skill: '연속 화살', skillDesc: '전방 부채꼴 5연 화살 폭풍!', desc: '빠른 화살을 연사! 공격 후 뒤로 살짝 물러나며 회피해요.', atkClip: 'Spellcast_Shoot', icon: 'bow', tint: 0x5fd6a0 }
+  knight:    { cls: 'knight',    ko: '기사',     role: '균형 · 방패 막기',      file: 'assets/heroes/knight.glb',       weapon: '기사 입문 검',   atk: 12, spd: 7.4, range: 2.6,  cd: 0.46, hits: 3, color: '#c9d6e8', skill: '방패 강타', skillDesc: '전방으로 방패 돌진 강타! 넉백 + 기절', desc: '3연속 참격! 방패로 받는 피해 -25%. 어떤 상황도 안정적인 올라운더.', atkClip: '1H_Melee_Attack_Slice_Horizontal', atkClip2: '1H_Melee_Attack_Chop', icon: 'sword' },
+  barbarian: { cls: 'barbarian', ko: '버서커',   role: '광역 회전 · 강한 넉백',  file: 'assets/heroes/barbarian.glb',    weapon: '견습생 도끼',   atk: 22, spd: 6.9, range: 3.2,  cd: 0.95, hits: 1, color: '#ff9a7a', skill: '회전 베기', skillDesc: '주변 360° 광역 회전 참격 + 거대한 밀치기', desc: '느리지만 넓고 묵직한 회전 베기! 큰 피해와 강한 밀치기.', atkClip: '2H_Melee_Attack_Spin', atkClip2: '2H_Melee_Attack_Slice', icon: 'axe' },
+  mage:      { cls: 'mage',      ko: '마법사',   role: '원거리 마법 · 범위 폭발', file: 'assets/heroes/mage.glb',         weapon: '초보 마법봉',   atk: 9,  spd: 7.0, range: 9.5,  cd: 0.80, hits: 1, color: '#b08cff', skill: '유성 낙하', skillDesc: '전방에 유성 3연 폭발 — 넓은 범위 마법 피해', desc: '원거리 마법탄을 발사해 폭발 범위 피해! 안전한 거리에서 싸워요.', atkClip: 'Spellcast_Shoot', atkClip2: 'Spellcast_Raise', icon: 'staff' },
+  rogue:     { cls: 'rogue',     ko: '로그',     role: '초고속 연격 · 대시 강타', file: 'assets/heroes/rogue_hooded.glb', weapon: '낡은 쌍단검', atk: 5,  spd: 8.3, range: 2.1,  cd: 0.24, hits: 1, color: '#8ce690', skill: '그림자 돌진', skillDesc: '그림자 속으로 순간 돌진 — 지나간 자리를 연격!', desc: '엄청나게 빠른 연격! 4타마다 적에게 대시해 강타를 날려요.', atkClip: '1H_Melee_Attack_Stab', atkClip2: '1H_Melee_Attack_Slice_Diagonal', icon: 'dagger' },
+  ranger:    { cls: 'ranger',    ko: '레인저',   role: '빠른 화살 · 백스텝 회피', file: 'assets/heroes/rogue.glb',        weapon: '수련생 활',     atk: 7,  spd: 7.9, range: 10.5, cd: 0.42, hits: 1, color: '#7fe0c0', skill: '연속 화살', skillDesc: '전방 부채꼴 5연 화살 폭풍!', desc: '빠른 화살을 연사! 공격 후 뒤로 살짝 물러나며 회피해요.', atkClip: 'Spellcast_Shoot', atkClip2: 'Throw', icon: 'bow', tint: 0x5fd6a0 }
 };
 D.HERO_ORDER = ['knight', 'barbarian', 'mage', 'rogue', 'ranger'];
 D.HERO_TINTS = [
@@ -92,7 +92,7 @@ W.makeClassHero = function(cls, opt){
   const acts = {};
   const take = (k, names) => { for (const n of names) if (byName[n]) { acts[k] = mixer.clipAction(byName[n]); return; } };
   take('Idle', ['Idle']); take('Running_A', ['Running_A', 'Running_B']); take('Walking_A', ['Walking_A']);
-  take('Attack', [def.atkClip, '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Chop']); take('Attack2', ['2H_Melee_Attack_Spin', '1H_Melee_Attack_Stab']); take('Block', ['Block', 'Blocking']);
+  take('Attack', [def.atkClip, '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Chop']); take('Attack2', [def.atkClip2, '1H_Melee_Attack_Chop', '1H_Melee_Attack_Stab']); take('Block', ['Block', 'Blocking']);
   take('Dodge', ['Dodge_Forward', 'Dodge_Backward']); take('Cheer', ['Cheer']); take('Hit', ['Hit_A']); take('Spell', ['Spellcast_Shoot', 'Spellcast_Raise']);
   if (acts.Idle) acts.Idle.play();
   const group = new THREE.Group(); group.add(model);
@@ -100,8 +100,10 @@ W.makeClassHero = function(cls, opt){
   const prop = buildWeaponProp(cls, gear.gearLv);
   // 애니메이션 손뼈(handslot.r)에 정확히 부착 → 달리기/콤보/스킬/환호 모두 손을 따라 함께 휘둘러진다
   model.updateMatrixWorld(true);
-  const boneR = model.getObjectByName('handslot.r') || model.getObjectByName('hand.r');
-  const boneL = model.getObjectByName('handslot.l') || model.getObjectByName('hand.l');
+  // v9.3: KayKit 리그의 실제 뼈 이름은 'handslotr' / 'handslotl' (점 없음) — 구 이름도 함께 탐색
+  const _findBone = (names) => { for (const n of names) { const o = model.getObjectByName(n); if (o) return o; } return null; };
+  const boneR = _findBone(['handslotr', 'handslot.r', 'handr', 'hand.r']);
+  const boneL = _findBone(['handslotl', 'handslot.l', 'handl', 'hand.l']);
   const attachToBone = (bone, obj, opt2) => {
     opt2 = opt2 || {};
     if (!bone) { group.add(obj); obj.position.set(0.32, 0.68, 0.16); return false; }
@@ -145,15 +147,20 @@ W.makeClassHero = function(cls, opt){
       if (pv && pv !== a && pv.isRunning()) { a.play(); try { a.crossFadeFrom(pv, 0.1, false); } catch (e) {} } else { a.fadeIn(0.1).play(); }
       this.cur = n; if (once) this._onceT = a.getClip().duration;
     },
-    attack(){ this.play('Attack', 1.5, true); this._atkT = 0.42; },
-    block(){ this.play('Block', 1, true); this._atkT = 0.4; },
+    attack(opt){
+      opt = opt || {}; const target = opt.dur || 0.42; const name = opt.alt && acts.Attack2 ? 'Attack2' : 'Attack';
+      const clip = acts[name] || acts.Idle; const cd0 = clip && clip.getClip ? clip.getClip().duration : 1.0;
+      const ts = Math.max(1.2, Math.min(3.6, cd0 / Math.max(0.18, target)));
+      this.play(name, ts, true); this._atkT = target; this._atkName = name;
+    },
+    block(){ this.play('Block', 1.6, true); this._atkT = 0.4; },
     dash(){ this.play('Dodge', 1.8, true); this._atkT = 0.32; },
     cheer(){ this.play('Cheer', 1, true); this._atkT = 0.8; },
     update(dt){
       if (mixer) mixer.update(dt);
       if (this.prop && this.prop.userData.orb) { this.prop.userData.orb.rotation.y += dt * 3; this.prop.userData.orb.position.y = 1.38 + Math.sin(performance.now() * 0.004) * 0.03; }
       if (glowSp) glowSp.material.opacity = (0.4 + 0.2 * Math.sin(performance.now() * 0.005)) * Math.min(1, (this.gearLv - 1) * 0.35);
-      if (this._atkT > 0) { this._atkT -= dt; if (this._atkT <= 0 && (this.cur === 'Attack' || this.cur === 'Block' || this.cur === 'Dodge' || this.cur === 'Cheer')) this.play('Idle'); }
+      if (this._atkT > 0) { this._atkT -= dt; if (this._atkT <= 0 && this.cur !== 'Idle' && this.cur !== 'Running_A' && this.cur !== 'Walking_A') this.play('Idle'); }
     }
   };
   return api;
@@ -265,8 +272,7 @@ W.heroFieldAttack = function(){
   Fd.comboT = 1.05; Fd.lastAtkAt = now; Fd.atkCount = (Fd.atkCount || 0) + 1;
   const chainMax = Math.max(3, g.hits || 3);
   const finisher = Fd.combo >= chainMax;
-  h.attack();
-  h._atkT = finisher ? 0.5 : 0.34;
+  h.attack({ dur: finisher ? 0.5 : 0.34, alt: g.hits > 1 ? (Fd.combo % 2 === 0) : (g.cls === 'barbarian' || g.cls === 'ranger' ? (Fd.combo % 2 === 0) : false) });
   const fx0 = p.x + Math.sin(p.facing) * 1.15, fz0 = p.z + Math.cos(p.facing) * 1.15;
   const isRanged = g.cls === 'mage' || g.cls === 'ranger';
   const col = g.cls === 'mage' ? 0xb08cff : g.cls === 'ranger' ? 0x7fe0c0 : g.cls === 'barbarian' ? 0xff9a7a : g.cls === 'rogue' ? 0x8ce690 : 0xbfe0ff;
@@ -296,7 +302,7 @@ W.heroFieldAttack = function(){
   const dmg = Math.round(g.atk * (finisher ? 1.6 : 1) * (0.9 + Math.random() * 0.2));
   _heroFloat((finisher ? '★ ' : '') + dmg, finisher ? '#ffe033' : '#fff6cf');
   if (finisher) _heroFloat('콤보 ' + Fd.combo + '!', '#ffe033');
-  _heroEmote(finisher ? 'stars' : (Fd.atkCount % 3 === 0 ? 'exclamation' : 'faceHappy'));
+  // v9.3: 일반 공격마다 랜덤 감정 말풍선이 뜨던 문제 제거 — 공격은 검기 아크 + 스파크 + 히트스톱으로만!
   try { Sfx && Sfx.unlock && Sfx.unlock(); Sfx && Sfx.whoosh && Sfx.whoosh(finisher ? 2 : 0, g.kind); Sfx && Sfx.hit && Sfx.hit(finisher); } catch (e) {}
   _haptic(finisher ? 22 : 10);
   const xp = D.addHeroXp(finisher ? 3 : 1);
@@ -363,7 +369,7 @@ W.createCreatorPreview = function(canvas){
     scene.add(new THREE.HemisphereLight(0xffffff, 0x9fb8c8, 0.85));
     const dl = new THREE.DirectionalLight(0xfff2d8, 1.25); dl.position.set(3, 6, 4); scene.add(dl);
     const rim = new THREE.DirectionalLight(0x8fd3ff, 0.55); rim.position.set(-4, 3, -3); scene.add(rim);
-    cam = new THREE.PerspectiveCamera(32, 1, 0.05, 40); cam.position.set(0, 1.05, 3.35); cam.lookAt(0, 0.82, 0);
+    cam = new THREE.PerspectiveCamera(32, 1, 0.05, 40); cam.position.set(0, 1.0, 4.25); cam.lookAt(0, 0.86, 0);
     // 받침대
     const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.82, 0.12, 30), new THREE.MeshStandardMaterial({ color: 0xffe033, roughness: 0.55, metalness: 0.1 }));
     pad.position.y = -0.06; scene.add(pad);

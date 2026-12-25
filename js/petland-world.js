@@ -159,6 +159,8 @@ W.loadAll = function(onProgress){
   [['knight', 'assets/heroes/knight.glb'], ['barbarian', 'assets/heroes/barbarian.glb'], ['mage', 'assets/heroes/mage.glb'], ['rogue', 'assets/heroes/rogue_hooded.glb'], ['ranger', 'assets/heroes/rogue.glb']].forEach(([cls, file]) => jobs.push({ label: 'hero ' + cls, run: () => loadGLB(loader, file).then(g => { W.ASSETS.heroes[cls] = g; if (cls === 'knight') W.ASSETS.hero = g; }) }));
   jobs.push({ label: 'arch', run: () => loadGLB(loader, 'assets/hall/arch_gate.glb').then(g => { W.ASSETS.arch = g; }) });
   jobs.push({ label: 'skeleton', run: () => loadGLB(loader, 'assets/skeletons/skeleton_axe.glb').then(g => { W.ASSETS.skeleton = g; }) });
+  W.ASSETS.skeletons = {};
+  ['minion', 'warrior', 'rogue', 'mage'].forEach(n => jobs.push({ label: 'skel ' + n, run: () => loadGLB(loader, 'assets/skeletons/' + n + '.glb').then(g => { W.ASSETS.skeletons[n] = g; }) }));
   // KayKit 소품 (kk-pack.js base64) — 무대 소품만
   const KK_NEED = ['building_tavern_green', 'building_windmill_green', 'tree_single_a', 'hills_a_trees', 'column', 'pillar', 'banner_red', 'barrel_large', 'crate_a_big', 'torch_lit', 'torch_mounted', 'flag_green', 'sack', 'chest_gold', 'bush' /* 없으면 skip */];
   KK_NEED.forEach(n => {
@@ -536,9 +538,9 @@ W.buildTitleScene = function(){
   put('crate_a_big', 5.4, -2.4, { h: 0.95, ry: 0.2, center: true });
   // 타이틀 큐브 펫 14종 — 광장을 뛰어놀며 장난치고 스파링하는 활기찬 무대 (v9.2)
   const layout = [
-    ['cat', -2.35, 1.0, 0.3, 1], ['bunny', -1.15, 0.8, 0.1, 0], ['chick', 0.1, 0.82, -0.2, 1], ['fox', 1.3, 0.9, -0.3, 0], ['dog', 2.5, 1.1, -0.5, 1],
-    ['penguin', -2.55, 2.0, 0.5, 0], ['pig', -1.35, 1.85, 0.2, 1], ['cow', -0.1, 2.05, 0.0, 0], ['deer', 1.15, 1.9, -0.1, 1], ['panda', 2.35, 2.15, -0.4, 0],
-    ['bee', -1.75, 2.95, 0.3, 1], ['crab', -0.5, 3.05, 0.1, 0], ['tiger', 0.7, 3.0, -0.2, 1], ['koala', 1.8, 3.15, -0.3, 0]
+    ['cat', -2.95, 0.95, 0.3, 1], ['bunny', -1.45, 0.82, 0.1, 0], ['chick', 0.15, 0.78, -0.2, 1], ['fox', 1.7, 0.86, -0.3, 0], ['dog', 3.15, 1.02, -0.5, 1],
+    ['penguin', -3.2, 2.05, 0.5, 0], ['pig', -1.7, 1.92, 0.2, 1], ['cow', -0.05, 2.02, 0.0, 0], ['deer', 1.55, 1.95, -0.1, 1], ['panda', 3.05, 2.15, -0.4, 0],
+    ['bee', -2.35, 3.2, 0.3, 1], ['crab', -0.75, 3.3, 0.1, 0], ['tiger', 0.85, 3.28, -0.2, 1], ['koala', 2.35, 3.35, -0.3, 0]
   ];
   T.pets = [];
   const SB = ['내 간식!', '비켜!', '야호!', '졸려…', '덤벼!', '한 판!', '최고!', '냠냠'];
@@ -651,7 +653,7 @@ const F = W.field = {
   party: [], wild: [], night: false, nightAmt: 0,
   sun: null, hemi: null, amb: null, fireflies: null, petals: null, farClouds: null,
   ctx: null, labels: [],
-  camYaw: 0, camPitch: 0.56, camDist: null, camTouched: 0,
+  camYaw: 0, camPitch: 0.46, camDist: null, camTouched: 0,
   guide: null, guideIdx: 0, guideOrb: null, guideArrow: null, guideT: 0, guideToastT: 0,
   dustT: 0, lastTime: 0.30, beacons: [], instTrees: [], instGrass: null, clouds: [],
   POND: { x: -30, z: 24, r: 6.2 }, CAFE: { x: -16, z: -6.5, doorX: -13.1, doorZ: -5.3 },
@@ -684,16 +686,16 @@ W.buildFieldScene = function(){
   const mtnA = new THREE.MeshStandardMaterial({ color: 0x86a9bd, roughness: 1, flatShading: true, envMapIntensity: 0.25, fog: false });
   const mtnB = new THREE.MeshStandardMaterial({ color: 0x6f9a98, roughness: 1, flatShading: true, envMapIntensity: 0.25, fog: false });
   for (let i = 0; i < 24; i++) {
-    const a = i / 24 * TAU + 0.17; const rr = 126 + (i % 3) * 18; const h = 28 + ((i * 37) % 5) * 9;
+    const a = i / 24 * TAU + 0.17; const rr = 210 + (i % 3) * 22; const h = 28 + ((i * 37) % 5) * 9;
     const m = new THREE.Mesh(new THREE.ConeGeometry(17 + (i % 4) * 5, h, 6, 1), i % 2 ? mtnA : mtnB);
     m.position.set(Math.cos(a) * rr, h * 0.42, Math.sin(a) * rr); m.rotation.y = i * 0.7; sc.add(m);
   }
   const ridgeMat = new THREE.MeshStandardMaterial({ color: 0x72ae62, roughness: 1, envMapIntensity: 0.2 });
-  for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + 0.32; const rr = 92 + (i % 2) * 13; const r = 20 + (i % 3) * 6; const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 10, 0, TAU, 0, Math.PI / 2), ridgeMat); m.position.set(Math.cos(a) * rr, -0.8, Math.sin(a) * rr); m.scale.y = 0.32 + (i % 2) * 0.12; sc.add(m); }
+  for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + 0.32; const rr = 180 + (i % 2) * 12; const r = 20 + (i % 3) * 6; const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 10, 0, TAU, 0, Math.PI / 2), ridgeMat); m.position.set(Math.cos(a) * rr, -0.8, Math.sin(a) * rr); m.scale.y = 0.32 + (i % 2) * 0.12; sc.add(m); }
 
   /* ---- 땅 (잔디 260×260) ---- */
-  const gTex = W.tex.grass.clone(); gTex.needsUpdate = true; gTex.wrapS = gTex.wrapT = THREE.RepeatWrapping; gTex.repeat.set(42, 42);
-  const grass = new THREE.Mesh(new THREE.PlaneGeometry(264, 264), new THREE.MeshStandardMaterial({ map: gTex, roughness: 0.96, envMapIntensity: 0.35 }));
+  const gTex = W.tex.grass.clone(); gTex.needsUpdate = true; gTex.wrapS = gTex.wrapT = THREE.RepeatWrapping; gTex.repeat.set(54, 54);
+  const grass = new THREE.Mesh(new THREE.PlaneGeometry(340, 340), new THREE.MeshStandardMaterial({ map: gTex, roughness: 0.96, envMapIntensity: 0.35 }));
   grass.rotation.x = -Math.PI / 2; grass.receiveShadow = true; sc.add(grass);
   const cob = new THREE.Mesh(new THREE.CircleGeometry(11.2, 56), new THREE.MeshStandardMaterial({ map: W.tex.cobble, roughness: 0.86, envMapIntensity: 0.35 }));
   cob.rotation.x = -Math.PI / 2; cob.position.y = 0.02; cob.receiveShadow = true; sc.add(cob);
@@ -1088,7 +1090,7 @@ W.camInfo = function(){ const Fd = F; return { yaw: +Fd.camYaw.toFixed(3), pitch
 W.setCam = function(o){ const Fd = F; if (!o) return W.camInfo(); if (o.yaw != null) Fd.camYaw = o.yaw; if (o.pitch != null) Fd.camPitch = clamp(o.pitch, 0.22, 1.32); if (o.dist != null) Fd.camDist = clamp(o.dist, 3.5, 42); Fd.camTouched = 2.5; return W.camInfo(); };
 W.orbitCam = function(dx, dy, sens){ const Fd = F; const k = (sens || 1); Fd.camYaw -= dx * 0.0065 * k; Fd.camPitch = clamp(Fd.camPitch + dy * 0.0042 * k, 0.22, 1.32); Fd.camTouched = 2.2; };
 W.zoomCam = function(pinchRatio){ const Fd = F; const base = Fd._pinchStartDist || Fd.camDist || 9.6; Fd.camDist = clamp(base * pinchRatio, 3.5, 42); Fd.camTouched = 2.0; return Fd.camDist; };
-W.resetCam = function(){ const Fd = F; Fd.camYaw = 0; Fd.camPitch = 0.56; Fd.camDist = null; Fd.camTouched = 0; };
+W.resetCam = function(){ const Fd = F; Fd.camYaw = 0; Fd.camPitch = 0.46; Fd.camDist = null; Fd.camTouched = 0; };
 
 /* ---- 필드 업데이트 ---- */
 W.updateField = function(dt, input){
@@ -1167,7 +1169,8 @@ W.updateField = function(dt, input){
     if (Fd.heroReactT > 0) Fd.heroReactT = Math.max(0, Fd.heroReactT - rawDt);
     const bounce = Fd.heroReactT > 0 ? Math.abs(Math.sin(Fd.heroReactT * 16)) * 0.16 : 0;
     Fd.hero.group.scale.set(sx2, sy2, sx2); Fd.hero.group.rotation.x = tiltX; Fd.hero.group.position.y = p.y + bounce;
-    if (!p.jumping && Fd.heroRollT <= 0) {
+    const _oneShot = (Fd.hero.cur === 'Attack' || Fd.hero.cur === 'Block' || Fd.hero.cur === 'Cheer') && (Fd.hero._atkT || 0) > 0;
+    if (!p.jumping && Fd.heroRollT <= 0 && !_oneShot) {
       if (p.speed > 0.8) { Fd.hero.play('Running_A', clamp(p.speed / 6.4, 0.55, 1.35)); Fd.hero.group.rotation.z = Math.sin(t * 11) * 0.045; }
       else { Fd.hero.play('Idle', 1); Fd.hero.group.rotation.z = Math.sin(t * 1.8) * 0.015; }
     } else if (Fd.heroRollT > 0) { Fd.hero.play('Dodge', 1.5, true); }
@@ -1307,7 +1310,7 @@ W.updateField = function(dt, input){
   Fd.cam.fov = portrait ? 65 : 62; Fd.cam.aspect = asp; Fd.cam.updateProjectionMatrix();
   if (Fd.camTouched > 0) Fd.camTouched -= dt;
   else if (g.settings.autoFollow && moving && Math.abs(Fd.camYaw) > 0.002) { Fd.camYaw -= Math.sign(Fd.camYaw) * Math.min(Math.abs(Fd.camYaw), dt * 0.7); }
-  if (Fd.camDist == null) Fd.camDist = portrait ? 11.4 : 10.4;
+  if (Fd.camDist == null) Fd.camDist = portrait ? 13.6 : 12.6;
   const cdist = clamp(Fd.camDist, 3.5, 42); const cpitch = clamp(Fd.camPitch, 0.22, 1.32);
   const cx = p.x + Math.sin(Fd.camYaw) * Math.cos(cpitch) * cdist;
   const cy = 1.25 + Math.sin(cpitch) * cdist;
