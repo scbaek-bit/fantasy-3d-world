@@ -88,9 +88,9 @@ function helixStep(dt){
 }
 const HX_COL = ['#3de0ff', '#ffc83d', '#ff3d9c', '#3ddf5a', '#ff8000'];
 function helixDraw(){
-  const G = HX.G; if (!G) return; const x = V96.ctxOf(G.cv, G.W, G.H);
+  const G = HX.G; if (!G) return; const x = V96.ctxOf(G.cv, G.W, G.H); x.clearRect(0, 0, G.W, G.H); /* v10.2: 투명 캔버스 — 배경 제거 후 매 프레임 잔상 없이 지움 */
   /* v10.0: 3D 원근 타원 도넛 디스크 · 음영 기둥 · 빨간 위험 쐐기 · 광택 공 + 페인트 스플래터 + helix-bg.jpg */
-  if (!V96.drawBg(x, 'v100/helix-bg', G.W, G.H, 0.08)) V96.backdrop(x, G.W, G.H, ['#ff5cb8', '#5c1e9e'], G.t);
+  /* v10.2: 배경은 .v96-screen 풀블리드 CSS 아트(helix-bg) — 캔버스는 투명하게 게임 요소만 그림 */
   const cx = 210, R = 132, ballScreen = 150, ryK = 0.30, thick = 22;
   // 기둥 (원통 음영)
   const px0 = cx - 30, px1 = cx + 30;
@@ -217,7 +217,7 @@ D.tidyStage = function(n){
 function tidyStart(stage){
   const cfg = D.tidyStage(stage);
   try { V96.bgImg('tidy-bg'); } catch (e) {}
-  const root = V96.mkHud('tidyHud', '펫 정리 하우스', '어질러진 방을 3개 수납함(0/5)에 차곡차곡!', '');
+  const root = V96.mkHud('tidyHud', '펫 정리 하우스', '똑같은 물건 3개를 트레이에 모아 팡!', '');
   const W_ = 420, H_ = 560;
   const cv = V96.mountCanvas(root, W_, H_);
   /* v10.1(43322): 100% 풀림 보장 — K개 서로 다른 소품을 뽑아 각각 "정확히 3개"씩만 생성 */
@@ -356,19 +356,8 @@ function tdIcon(x, cx, cy, r, cat, alpha, spr){
   x.restore();
 }
 function tidyDraw(){
-  const G = TD.G; if (!G) return; const x = V96.ctxOf(G.cv, G.W, G.H);
-  if (V96.drawBg(x, 'tidy-bg', G.W, G.H, 0.10)) {
-    // v9.8: 사전 제작 고해상도 방 배경(tidy-bg.jpg) — 수납함·트레이·아이템은 그대로 위에 그림
-  } else {
-  // 방 배경 (따뜻한 크림 + 오크)
-  const g = x.createLinearGradient(0, 0, 0, G.H); g.addColorStop(0, '#fff2d0'); g.addColorStop(0.6, '#ffe1a8'); g.addColorStop(1, '#e2a45e'); x.fillStyle = g; x.fillRect(0, 0, G.W, G.H);
-  // 벽 줄무늬 + 창문
-  x.globalAlpha = 0.18; x.strokeStyle = '#fff'; x.lineWidth = 10; for (let i = 0; i < 14; i++) { x.beginPath(); x.moveTo(i * 34, 0); x.lineTo(i * 34 + 120, 330); x.stroke(); } x.globalAlpha = 1;
-  V96.rr(x, 296, 24, 104, 96, 14); x.fillStyle = '#3de0ff'; x.fill(); x.lineWidth = 5; x.strokeStyle = '#a86a2a'; x.stroke(); x.beginPath(); x.moveTo(348, 24); x.lineTo(348, 120); x.moveTo(296, 72); x.lineTo(400, 72); x.stroke();
-  // 바닥 매트
-  V96.rr(x, 26, 168, 368, 250, 26); x.fillStyle = '#ffb95a'; x.fill(); x.lineWidth = 5; x.strokeStyle = '#a86a2a'; x.stroke();
-  V96.rr(x, 42, 182, 336, 222, 20); x.fillStyle = '#ffd98a'; x.fill();
-  }
+  const G = TD.G; if (!G) return; const x = V96.ctxOf(G.cv, G.W, G.H); x.clearRect(0, 0, G.W, G.H); /* v10.2: 투명 캔버스 — 매 프레임 지움 */
+  /* v10.2: 배경은 .v96-screen 풀블리드 CSS 아트(tidy-bg) — 캔버스는 투명하게 수납함·트레이·아이템만 그림 */
   // 수납함 하나 (따뜻한 나무 상자) — 완성 세트가 여기로 쌓인다
   { const r = tidyBoxRects()[0]; const pop = G.popBox ? G.popBox.t : 0; const done = G.setsDone >= G.cfg.sets;
     x.save(); if (pop > 0) { x.translate(r.x + r.w / 2, r.y + r.h / 2); x.scale(1 + pop * 0.12, 1 + pop * 0.12); x.translate(-(r.x + r.w / 2), -(r.y + r.h / 2)); }
@@ -589,8 +578,8 @@ function tkFace(x, cx, cy, r, ty){
   if (T.face === 'cat' || T.face === 'fox') { x.fillStyle = T.c; x.strokeStyle = P.ink; x.lineWidth = 2.4; x.beginPath(); x.moveTo(cx - r * 0.7, cy - r * 0.5); x.lineTo(cx - r * 0.5, cy - r * 1.02); x.lineTo(cx - r * 0.18, cy - r * 0.72); x.closePath(); x.fill(); x.stroke(); x.beginPath(); x.moveTo(cx + r * 0.7, cy - r * 0.5); x.lineTo(cx + r * 0.5, cy - r * 1.02); x.lineTo(cx + r * 0.18, cy - r * 0.72); x.closePath(); x.fill(); x.stroke(); }
 }
 function tileDraw(){
-  const G = TK.G; if (!G) return; const x = V96.ctxOf(G.cv, G.W, G.H);
-  if (!V96.drawBg(x, 'tileking-bg', G.W, G.H, 0.16)) V96.backdrop(x, G.W, G.H, ['#3a1e8e', '#140a3a'], G.t);
+  const G = TK.G; if (!G) return; const x = V96.ctxOf(G.cv, G.W, G.H); x.clearRect(0, 0, G.W, G.H); /* v10.2: 투명 캔버스 — 매 프레임 지움(잔상 0) */
+  /* v10.2: 배경은 .v96-screen 풀블리드 CSS 아트(tileking-bg) — 캔버스는 투명하게 타일·트레이만 그림 */
   /* v10.1: 두꺼운 노란 울타리 박스 제거 — 타일이 달빛 등나무 돌마당 위에 자유롭게 떠 보이게 */
   // 아래층 → 위층 순 (낮은 l 먼저, затем l 순; 같은 l끼리 위→아래)
   const list = G.tiles.filter(t => !t.gone).sort((a, b) => a.l - b.l || a.r - b.r || a.c - b.c);

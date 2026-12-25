@@ -14,11 +14,11 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
 const TAU = Math.PI * 2;
-const Q = '?v=30';
+const Q = '?v=31';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const V101 = D.V101 = D.V101 || {};
-V101.VERSION = '10.1.0';
-try { D.VERSION = '10.1.0'; } catch (e) {}
+V101.VERSION = '10.2.0';
+try { D.VERSION = '10.2.0'; } catch (e) {}
 
 /* ================================================================ 1) ← 나가기 → 오락실 허브 라우팅 통일 */
 (function fixExitRouting(){
@@ -342,7 +342,7 @@ V101.svVisuals = v101SurvivalVisuals;
 (function initRadialSkill(){
   const btn = $('#btnSkill'); if (!btn) return;
   let wrap = null, open = false;
-  const close = () => { open = false; if (wrap) wrap.classList.remove('on'); };
+  const close = () => { open = false; if (wrap) wrap.classList.remove('on', 'fan'); }; /* v10.2: fan 도 제거해야 부채꼴이 닫힘 */
   function itemHtml(kind, label, sub, iconHtml){
     return '<button type="button" class="v101-rad-item ' + kind + '" data-v101-rad="' + kind + '"><i class="v101-rad-ico">' + iconHtml + '</i><b>' + esc(label) + '</b><small>' + esc(sub) + '</small></button>';
   }
@@ -362,6 +362,8 @@ V101.svVisuals = v101SurvivalVisuals;
         itemHtml('pet', sigName, sigOk ? '대표 펫 필살기!' : '진화 Lv.5 해금', purl ? '<img src="' + purl + '" alt="">' : '<span class="ico">' + (UI.ICON.paw || '') + '</span>') +
         '<button type="button" class="v101-rad-close" aria-label="닫기">✕</button>';
       wrap.querySelectorAll('.v101-rad-item').forEach((b, i) => { b.style.setProperty('--ang', (i === 0 ? -125 : -55) + 'deg'); b.classList.toggle('off', b.getAttribute('data-v101-rad') === 'pet' && !sigOk); });
+      /* v10.2: ✕ 닫기 버튼 실제 동작 (v10.1 누락) */
+      const cb0 = wrap.querySelector('.v101-rad-close'); if (cb0) cb0.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); close(); });
       wrap.classList.add('on'); wrap.setAttribute('aria-hidden', 'false'); open = true;
       requestAnimationFrame(() => wrap.classList.add('fan'));
       try { if (window.GameAudio && GameAudio.uiOpen) GameAudio.uiOpen(); } catch (er) {}
@@ -435,6 +437,7 @@ try {
       UI.arcade.showGameUI = function(gameId){
         _showUI.apply(this, arguments);
         try { const hm = { blockblast: 'blockHud', potionsort: 'potionHud', tileking: 'tileHud', tetris: 'tetrisHud' }; V96.visibleHud(hm[gameId] || (gameId + 'Hud')); } catch (e) {}
+        try { const rr = document.querySelector('#v101Radial'); if (rr && rr.classList.contains('on')) { rr.classList.remove('on', 'fan'); rr.setAttribute('aria-hidden', 'true'); } } catch (e) {}
       };
     }
   }

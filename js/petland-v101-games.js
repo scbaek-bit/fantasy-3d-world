@@ -282,17 +282,9 @@ function bjDrawVeh(x, v, px, py, ang, scale, alpha){
   x.restore();
 }
 function bjDraw(){
-  const G = BJ.G; if (!G) return; const x = V96.ctxOf(G.cv, G.W, G.H); const t = G.t;
-  const bg = V96.bgImg('v101-busjam/busjam-bg');
-  if (bg && bg.complete && bg.naturalWidth) x.drawImage(bg, 0, 0, bg.naturalWidth, bg.naturalHeight, 0, 0, G.W, G.H);
-  else { x.fillStyle = '#cfc2b0'; x.fillRect(0, 0, G.W, G.H); }
-  /* 분위기(낮 → 노을 → 밤) */
-  if (G.cfg.mood === 1) { x.fillStyle = 'rgba(255,132,52,0.17)'; x.fillRect(0, 0, G.W, G.H); x.fillStyle = 'rgba(255,200,110,0.10)'; x.fillRect(0, 0, G.W, 190); }
-  else if (G.cfg.mood === 2) {
-    x.fillStyle = 'rgba(14,16,58,0.40)'; x.fillRect(0, 0, G.W, G.H);
-    x.save(); for (let i = 0; i < 36; i++) { const sx = (i * 97) % G.W, sy = 10 + ((i * 53) % 130); x.globalAlpha = 0.35 + 0.55 * Math.abs(Math.sin(t * 1.6 + i)); x.fillStyle = '#fff4c8'; x.beginPath(); x.arc(sx, sy, 1 + (i % 3) * 0.6, 0, TAU); x.fill(); } x.restore();
-    x.save(); x.globalAlpha = 0.55; x.fillStyle = '#ffe9a0'; x.fillRect(0, 486, G.W, 4); x.restore();
-  }
+  const G = BJ.G; if (!G) return; const x = V96.ctxOf(G.cv, G.W, G.H); x.clearRect(0, 0, G.W, G.H); /* v10.2: 투명 캔버스 — 매 프레임 지움 */ const t = G.t;
+  /* v10.2: 배경 아트는 .v96-screen 풀블리드 CSS(busjam-bg) — 캔버스는 차량·승객·주차칸만 그림. 분위기(낮→노을→밤)는 data-mood 로 CSS 전체 오버레이 */
+  try { if (G.root && G.root.getAttribute('data-mood') !== String(G.cfg.mood || 0)) G.root.setAttribute('data-mood', String(G.cfg.mood || 0)); } catch (e) {}
   /* 정류장 매트 + 승객 대기 영역 */
   x.save(); V96.rr(x, 24, 12, 146, 126, 22); x.fillStyle = G.cfg.mood === 2 ? 'rgba(40,44,110,.55)' : 'rgba(255,247,230,.62)'; x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(74,51,33,.55)'; x.stroke();
   V96.rr(x, 164, 8, 246, 132, 20); x.fillStyle = G.cfg.mood === 2 ? 'rgba(30,34,92,.5)' : 'rgba(255,247,230,.5)'; x.fill(); x.strokeStyle = 'rgba(74,51,33,.4)'; x.lineWidth = 2.5; x.stroke(); x.restore();
@@ -563,8 +555,8 @@ function ttDrawPieceMini(x, key, cx, cy, cell){
   for (let r = minR; r <= maxR; r++) for (let c = minC; c <= maxC; c++) if (m[r][c]) ttDrawBlock(x, key, ox + (c - minC + 0.5) * cell, oy + (r - minR + 0.5) * cell, cell);
 }
 function ttDraw(){
-  const G = TT.G; if (!G) return; const x = V96.ctxOf(G.cv, G.W, G.H); const t = G.t;
-  const g = x.createLinearGradient(0, 0, 0, G.H); g.addColorStop(0, '#1b2a6b'); g.addColorStop(1, '#10173f'); x.fillStyle = g; x.fillRect(0, 0, G.W, G.H);
+  const G = TT.G; if (!G) return; const x = V96.ctxOf(G.cv, G.W, G.H); x.clearRect(0, 0, G.W, G.H); /* v10.2: 투명 캔버스 — 매 프레임 지움 */ const t = G.t;
+  /* v10.2: 밤하늘 배경은 .v96-screen 풀블리드 CSS(tetris-bg) — 캔버스는 별·보드·블록만 그림 */
   /* 별 반짝 배경 */
   x.save(); for (let i = 0; i < 26; i++) { x.globalAlpha = 0.2 + 0.3 * Math.abs(Math.sin(t * 1.2 + i)); x.fillStyle = '#cfe4ff'; x.beginPath(); x.arc((i * 89) % G.W, (i * 47) % 480, 1.2 + (i % 2), 0, TAU); x.fill(); } x.restore();
   /* 보드 프레임 */

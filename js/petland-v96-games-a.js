@@ -131,7 +131,10 @@ const BF_LAY = {
   bean: { cx: 276, cy: 522, s: 38 },
   bonus: { x: 298, y: 482, w: 112, h: 66 }
 };
-const BF_PRELOAD = ['bungeo-gold', 'bungeo-bag', 'bungeo-kettle', 'bungeo-bean'];
+const BF_PRELOAD = ['bungeo-gold', 'bungeo-bag', 'bungeo-kettle', 'bungeo-bean',
+  'v101-bungeo-cust/cust-a-wait', 'v101-bungeo-cust/cust-a-happy', 'v101-bungeo-cust/cust-a-angry',
+  'v101-bungeo-cust/cust-b-wait', 'v101-bungeo-cust/cust-b-happy', 'v101-bungeo-cust/cust-b-angry',
+  'v101-bungeo-cust/cust-c-wait', 'v101-bungeo-cust/cust-c-happy', 'v101-bungeo-cust/cust-c-angry'];
 function bfBgImg(){
   if (!BF.bg) { const im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = V96.mgUrl('bungeo-bg', '.jpg'); BF.bg = im; }
   return BF.bg;
@@ -195,7 +198,7 @@ function bfNewCustomer(G, slot, instant){
 function bungeoStart(stage){
   if (BF.G) { BF.G.active = false; if (BF.G._raf) { try { cancelAnimationFrame(BF.G._raf); } catch (e) {} BF.G._raf = null; } }
   const cfg = D.bungeoStage(stage);
-  const root = V96.mkHud('bungeoHud', '펫 붕어빵 타이쿤', '반죽 → 뒤집기 → 반짝일 때 꺼내기!', '');
+  const root = V96.mkHud('bungeoHud', '펫 붕어빵 타이쿤', '반죽 → 뒤집기 → 반짝일 때 꺼내기', '');
   root.classList.remove('v96-fever');
   const W_ = BF_LAY.W, H_ = BF_LAY.H;
   const cv = V96.mountCanvas(root, W_, H_);
@@ -830,19 +833,9 @@ function bungeoDrawBottom(x, G){
   x.restore();
 }
 function bungeoDraw(){
-  const G = BF.G; if (!G) return; const x = V96.ctxOf(G.cv, G.W, G.H);
+  const G = BF.G; if (!G) return; const x = V96.ctxOf(G.cv, G.W, G.H); x.clearRect(0, 0, G.W, G.H); /* v10.2: 투명 캔버스 — 매 프레임 지움 */
   const Wd = G.W, Hd = G.H;
-  // 1) 겨울 밤 노점 배경 (bungeo-bg.jpg — 아래 카운터 기준 크롭)
-  const bgIm = BF.bg;
-  if (bgIm && bgIm.complete && bgIm.naturalWidth > 0) {
-    /* v10.1: bungeo-bg.jpg 풀블리드 — 겨울 밤하늘(짙은 남색)이 상단 여백을 깔끔하게 채운다 */
-    x.drawImage(bgIm, 0, 0, bgIm.naturalWidth, bgIm.naturalHeight, 0, 0, Wd, Hd);
-  } else {
-    V96.backdrop(x, Wd, Hd, ['#24346e', '#5a2e18'], G.t);
-  }
-  const vg = x.createLinearGradient(0, 0, 0, Hd);
-  vg.addColorStop(0, 'rgba(8,12,40,.3)'); vg.addColorStop(0.28, 'rgba(8,12,40,0)'); vg.addColorStop(0.86, 'rgba(20,10,5,0)'); vg.addColorStop(1, 'rgba(20,10,5,.35)');
-  x.fillStyle = vg; x.fillRect(0, 0, Wd, Hd);
+  // 1) v10.2: 겨울 밤 노점 배경은 .v96-screen 풀블리드 CSS 아트(bungeo-bg.jpg) — 캔버스는 투명하게 눈·타이머·손님·철판만 그림
   x.save(); x.globalAlpha = 0.6; x.fillStyle = '#ffffff';
   for (const s of G.snow) { x.beginPath(); x.arc(s.x + Math.sin(s.ph) * 6, s.y, s.r, 0, TAU); x.fill(); }
   x.restore();
@@ -1430,8 +1423,8 @@ function ptDrawTube(x, G, i, r, ox, oy, rot, alpha){
   x.restore();
 }
 function potionDraw(){
-  const G = PT.G; if (!G) return; const x = V96.ctxOf(G.cv, G.W, G.H);
-  if (!V96.drawBg(x, 'v100/potion-bg', G.W, G.H, 0.05)) V96.backdrop(x, G.W, G.H, ['#7b2fe0', '#2a0e6e'], G.t);
+  const G = PT.G; if (!G) return; const x = V96.ctxOf(G.cv, G.W, G.H); x.clearRect(0, 0, G.W, G.H); /* v10.2: 투명 캔버스 — 매 프레임 지움 */
+  /* v10.2: 배경은 .v96-screen 풀블리드 CSS 아트(potion-bg) — 캔버스는 투명하게 게임 요소만 그림 */
   const L = ptLayout(G); const cap = G.cfg.cap; const pour = G.pour;
   for (let i = 0; i < L.length; i++) {
     if (pour && i === pour.from) continue; /* 따르는 관은 따로 그림 */
