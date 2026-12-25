@@ -11,10 +11,10 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
 
 /* ================================================================ 0) 버전 · 세이브 키 */
-D.VERSION = '9.6.0';
-D.SAVE_KEY = 'cube-pet-land-v25-save';
-D.SAVE_VERSION = 25;
-D.LEGACY_SAVE_KEYS = ['cube-pet-land-v24-save', 'cube-pet-land-v23-save', 'cube-pet-land-v22-save', 'cube-pet-land-v21-save', 'cube-pet-land-v20-save', 'cube-pet-land-v19-save'];
+D.VERSION = '9.7.0';
+D.SAVE_KEY = 'cube-pet-land-v26-save';
+D.SAVE_VERSION = 26;
+D.LEGACY_SAVE_KEYS = ['cube-pet-land-v25-save', 'cube-pet-land-v24-save', 'cube-pet-land-v23-save', 'cube-pet-land-v22-save', 'cube-pet-land-v21-save', 'cube-pet-land-v20-save', 'cube-pet-land-v19-save'];
 
 /* ================================================================ 1) 144 색 변종 도감 (24 × 6) */
 D.PET_COLORS = [
@@ -117,7 +117,7 @@ const _resetV96 = D.reset;
 D.reset = function(){
   try { _resetV96.apply(this, arguments); } catch (e) {}
   try {
-    ['cube-pet-land-v24-hud-portrait', 'cube-pet-land-v24-hud-landscape'].forEach(k => { try { localStorage.removeItem(k); } catch (er) {} });
+    ['cube-pet-land-v25-hud-portrait', 'cube-pet-land-v25-hud-landscape', 'cube-pet-land-v24-hud-portrait', 'cube-pet-land-v24-hud-landscape'].forEach(k => { try { localStorage.removeItem(k); } catch (er) {} });
     D.ensureV96(); D.save();
   } catch (e) {}
 };
@@ -281,6 +281,29 @@ D.ARCADE_GAME_ORDER.length; // 13게임
 /* ================================================================ 5) 공용 비주얼 헬퍼 (피버 · 색종이 · 사운드) */
 const V96 = D.V96 = {};
 V96.palette = { yellow: '#FFC83D', pink: '#FF3D9C', green: '#3DAD4A', cyan: '#3DE0FF', red: '#E8232E', orange: '#FF8000', violet: '#5C2E8C', blue: '#1F4FA8', grape: '#9C3DE8', ink: '#1A1C20', cream: '#FFF8E8' };
+/* ================================================================ v9.7 미니게임 일러스트 스프라이트 프리로드 (assets/minigames/ 19종) */
+V96.MG_BASE = 'assets/minigames/';
+V96.MG_NAMES = ['bungeo-mold-cut', 'bungeo-raw', 'bungeo-golden', 'bungeo-burnt', 'block-blue', 'block-green', 'block-orange', 'block-pink', 'block-red', 'block-yellow', 'tidy-toy', 'tidy-snack', 'tidy-sock', 'tile-cake', 'tile-cat', 'tile-bell', 'tile-fish', 'tile-star', 'tile-donut'];
+V96._mgImg = {};
+V96.mgImg = function(name){
+  let im = V96._mgImg[name];
+  if (!im) { im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = V96.MG_BASE + name + '.png'; V96._mgImg[name] = im; }
+  return im;
+};
+V96.mgReady = function(name){ const im = V96.mgImg(name); return !!(im && im.complete && im.naturalWidth > 0); };
+/* 비율 유지(contain) drawImage — cx,cy 중심 · w×h 박스 안에 꽉 차게 */
+V96.mgDraw = function(x, name, cx, cy, w, h, alpha){
+  const im = V96.mgImg(name); if (!im || !im.complete || !im.naturalWidth) return false;
+  const ar = im.naturalWidth / im.naturalHeight; let dw = w, dh = w / ar; if (dh > h) { dh = h; dw = h * ar; }
+  x.save(); if (alpha != null) x.globalAlpha = alpha; x.drawImage(im, cx - dw / 2, cy - dh / 2, dw, dh); x.restore(); return true;
+};
+/* 소스 영역 잘라 그리기 (contain) — 붕어빵 6틀 폴백용 */
+V96.mgDrawCrop = function(x, name, sx, sy, sw, sh, cx, cy, w, h, alpha){
+  const im = V96.mgImg(name); if (!im || !im.complete || !im.naturalWidth) return false;
+  const ar = sw / sh; let dw = w, dh = w / ar; if (dh > h) { dh = h; dw = h * ar; }
+  x.save(); if (alpha != null) x.globalAlpha = alpha; x.drawImage(im, sx, sy, sw, sh, cx - dw / 2, cy - dh / 2, dw, dh); x.restore(); return true;
+};
+try { V96.MG_NAMES.forEach(n => V96.mgImg(n)); } catch (e) {}
 V96.sfx = function(name, a, b){
   try {
     const S = Sfx();

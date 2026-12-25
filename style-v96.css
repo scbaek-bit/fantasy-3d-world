@@ -587,3 +587,70 @@ body.mode-title #titleScr .title-mute { z-index: 140; }
   .v96-hintbar { font-size: 10px; padding: 3px 8px; }
   .v96-scorebox b { font-size: 17px; }
 }
+
+/* ================================================================ v9.7 정밀 마감 (타이틀·캐릭터·도감·붕어빵·정리하우스·뽑기) */
+/* 1) 타이틀: 중복 '큐브 펫 랜드' 알약 제거 · 말풍선/이모트 정리 */
+#titleScr .title-sub { display: none !important; }
+body.mode-title #emoteLayer .bubble3d { font-size: 11.5px !important; padding: 3px 9px !important; max-width: 124px !important; line-height: 1.15 !important; }
+body.mode-title #emoteLayer .pet-emote { width: 30px !important; height: 30px !important; }
+
+/* 2) 캐릭터 선택: 12클래스 4×3 균형 그리드 */
+.cr-classes { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 5px !important; }
+.cr-card { min-height: 58px; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .cr-classes { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+  .cr-card { min-height: 46px; padding: 4px 2px 3px; }
+}
+
+/* 3) 그랜드 도감: 제목 1줄 · 탭/마일스톤 겹침 제거 · 힌트 말줄임 · 모달 위 토스트 숨김 */
+#codexModal .sheet-title { flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.12; }
+#codexModal .sheet-title b { white-space: nowrap; font-size: 19px; }
+#codexModal .sheet-title span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.v96-cxtabs { flex: none !important; padding: 6px 10px 4px; }
+.v96-cxtab { min-height: 46px; padding: 5px 2px; }
+#codexModal .codex-milestones { flex: none !important; }
+#codexModal .cx-cell { overflow: hidden; min-width: 0; }
+#codexModal .cx-name, #codexModal .cx-meta { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+#codexModal .cx-meta.hint { display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; width: 100%; -webkit-line-clamp: unset !important; }
+body:has(.v9-modal.open) #toastLayer .v9-toast { display: none !important; }
+
+/* 4) 붕어빵 타이쿤: 서브헤드 칩 줄바꿈 · VIP 주문 잉크/크림 가독성 */
+.v96-subhead { flex-wrap: wrap; row-gap: 4px; }
+.v96-fills { flex-wrap: wrap !important; overflow: visible !important; flex: 1 1 auto; min-width: 0; }
+.v96-vip { margin-left: 0 !important; background: #FFF8E8 !important; color: var(--cp-ink) !important; box-shadow: 0 3px 0 var(--cp-ink); padding: 4px 10px; flex: 0 0 auto; }
+.v96-vip span { color: var(--cp-ink) !important; font-weight: 800; }
+.v96-vip b { background: var(--fc, #ffc83d); color: var(--cp-ink) !important; }
+.v96-vip em { color: #C8102E !important; }
+.v96-fill.on { color: #fff; text-shadow: 0 1px 0 rgba(26,28,32,.35); }
+
+/* 5) 정리 하우스: 빼내기 넓은 알약 버튼 · 카테고리 상자 스프라이트 아이콘 */
+.v96-foot .v96-helper { flex: 0 0 auto; white-space: nowrap; min-width: 96px; justify-content: center; padding: 8px 14px; gap: 6px; line-height: 1; border-radius: 999px; }
+.v96-foot .v96-helper em { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; line-height: 1; }
+.v96-foot > span { flex: 1 1 auto; min-width: 0; }
+#tidyHud .v96-tbox i { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--cp-ink); background: #fff center / contain no-repeat; }
+#tidyHud .v96-tbox[data-cat="0"] i { background-image: url('assets/minigames/tidy-toy.png'); }
+#tidyHud .v96-tbox[data-cat="1"] i { background-image: url('assets/minigames/tidy-snack.png'); }
+#tidyHud .v96-tbox[data-cat="2"] i { background-image: url('assets/minigames/tidy-sock.png'); }
+
+/* 6) 보물 뽑기: 비비드 원색 셸 · 확률표 잉크 가독성 · 결과 그리드 동안 상자 숨김 */
+#gachaModal .v9-sheet { background: linear-gradient(180deg, #2f6bff 0%, #1c3fb8 52%, #101f6a 100%) !important; border: 4px solid var(--cp-ink) !important; box-shadow: 0 10px 0 var(--cp-ink), 0 0 0 4px #FFC83D !important; border-radius: 26px !important; color: #fff; }
+#gachaModal .sheet-head { background: linear-gradient(180deg, #FFE06A, #FFC83D 70%, #F2A400) !important; border-bottom: 3px solid var(--cp-ink); border-radius: 22px 22px 0 0; }
+#gachaModal .sheet-title b { color: var(--cp-ink) !important; font-size: 20px; }
+#gachaModal .sheet-title span { color: var(--cp-ink) !important; font-weight: 800; }
+#gachaModal .sheet-head .v9-back { background: #fff !important; color: var(--cp-ink) !important; border: 2.5px solid var(--cp-ink) !important; border-radius: 999px; }
+#gachaModal .gacha-stage { background: radial-gradient(circle at 50% 18%, #5f97ff 0%, #1b3fb0 62%, #0e246e 100%); border: 3px solid var(--cp-ink); box-shadow: inset 0 0 0 3px #FFC83D; border-radius: 18px; }
+#gachaModal .gacha-tip { color: #fff !important; opacity: .95 !important; font-weight: 700; }
+#gachaModal .gacha-tip b { color: #FFE14A; }
+#gachaModal .gacha-btns .cp-btn { border: 3px solid var(--cp-ink) !important; box-shadow: 0 4px 0 var(--cp-ink) !important; border-radius: 14px; color: var(--cp-ink) !important; background: linear-gradient(180deg, #FFE06A, #FFC83D) !important; font-family: var(--font-display); font-weight: 700; }
+#gachaModal .gacha-btns .cp-btn.skip { background: linear-gradient(180deg, #8FE9FF, #3DE0FF) !important; color: var(--cp-ink) !important; }
+#gachaModal .gacha-btns .cp-btn.gem { background: linear-gradient(180deg, #FFA3D6, #FF3D9C) !important; color: #fff !important; }
+#gachaModal .gacha-btns .cp-btn:disabled { filter: grayscale(.7); opacity: .55; }
+#gachaModal .v96-gpity span { background: var(--cp-ink); border: 2.5px solid #FFC83D; color: #fff; }
+#gachaModal .v96-grates { background: #FFF8E8 !important; color: var(--cp-ink) !important; border: 3px solid var(--cp-ink); box-shadow: 0 4px 0 var(--cp-ink); }
+#gachaModal .v96-grates > b { display: block; color: var(--cp-ink) !important; font-size: 14px; }
+#gachaModal .vgr { background: #fff !important; color: var(--cp-ink) !important; }
+#gachaModal .vgr b { color: #1A1C20 !important; }
+#gachaModal .vgr small { color: #5a4a3a !important; }
+#gachaModal .gacha-empty { color: #fff; opacity: .95; font-weight: 700; }
+#gachaModal.v97-grid-on .gacha-chest { display: none !important; }
+#gachaModal .v96-gcard { border-color: var(--cp-ink); }

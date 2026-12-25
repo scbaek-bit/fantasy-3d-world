@@ -132,9 +132,19 @@ W.makeClassHero = function(cls, opt){
   if (cls === 'knight') {
     shieldProp = new THREE.Group();
     const shStyle = gear.shieldStyle || 'A';
-    const sm = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.055, 16), new THREE.MeshStandardMaterial({ color: shStyle === 'B' ? 0xffe08a : 0x8f9fc0, roughness: 0.35, metalness: 0.65, emissive: shStyle === 'B' ? 0xaa6a10 : 0x223366, emissiveIntensity: (shStyle === 'B' ? 0.6 : 0.25) + gear.glow * 0.7 }));
+    // v9.7: 밋밋한 회색 원판 → 로열 블루 방패면 + 골드 테두리 + 보스/십자 엠블럼의 깔끔한 라운드 실드
+    const faceCol = shStyle === 'B' ? 0xffd45e : 0x2f57c8;
+    const rimCol = shStyle === 'B' ? 0xfff0b0 : 0xffd45e;
+    const sm = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.06, 24), new THREE.MeshStandardMaterial({ color: faceCol, roughness: 0.35, metalness: 0.55, emissive: shStyle === 'B' ? 0xaa6a10 : 0x1a2f66, emissiveIntensity: (shStyle === 'B' ? 0.5 : 0.25) + gear.glow * 0.7 }));
     sm.rotation.x = Math.PI / 2; shieldProp.add(sm);
-    const boss = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffd45e, metalness: 0.8, roughness: 0.25 })); boss.position.z = 0.035; shieldProp.add(boss);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.325, 0.045, 10, 28), new THREE.MeshStandardMaterial({ color: rimCol, metalness: 0.85, roughness: 0.22 }));
+    shieldProp.add(rim);
+    const bossMat = new THREE.MeshStandardMaterial({ color: 0xffe08a, metalness: 0.85, roughness: 0.22 });
+    for (const s of [1, -1]) {
+      const boss = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), bossMat); boss.position.z = s * 0.045; shieldProp.add(boss);
+      const vbar = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.36, 0.035), bossMat); vbar.position.z = s * 0.036; shieldProp.add(vbar);
+      const hbar = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.065, 0.035), bossMat); hbar.position.z = s * 0.036; shieldProp.add(hbar);
+    }
     attachToBone(boneL, shieldProp, { rx: 1.45, py: 0.02, rz: 0.2 });
   } else if (cls === 'barbarian') {
     shieldProp = new THREE.Group();

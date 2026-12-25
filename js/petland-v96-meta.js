@@ -304,6 +304,7 @@ function gachaRender96(){
     }).join('') + '</div>';
   }
   const chest = $('#gachaChest'); if (chest) { chest.classList.toggle('opening', G96.busy); chest.classList.toggle('shake', !!G96._shaking); }
+  const gm = $('#gachaModal'); if (gm) gm.classList.toggle('v97-grid-on', G96.results.length > 0);
 }
 V96.openGacha = function(){
   const m = $('#gachaModal'); if (!m) return;

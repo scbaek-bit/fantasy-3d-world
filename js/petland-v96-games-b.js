@@ -232,8 +232,13 @@ function tidyStep(dt){
   tidyDraw();
   tidySync(G);
 }
+const TD_SPR = ['tidy-toy', 'tidy-snack', 'tidy-sock'];
 function tdIcon(x, cx, cy, r, cat, alpha){
-  const C = TD_CATS[cat]; x.save(); x.globalAlpha = alpha == null ? 1 : alpha;
+  const C = TD_CATS[cat];
+  // v9.7: 코지 일러스트 스프라이트 (방 더미 · 수납함 · 트레이 · 궤적 공통)
+  const _nm = TD_SPR[cat];
+  if (_nm && V96.mgDraw(x, _nm, cx, cy, r * 2.25, r * 2.35, alpha == null ? 1 : alpha)) return;
+  x.save(); x.globalAlpha = alpha == null ? 1 : alpha;
   if (cat === 0) { // 곰돌이 장난감
     x.fillStyle = C.color; x.strokeStyle = P.ink; x.lineWidth = 3;
     x.beginPath(); x.arc(cx - r * 0.55, cy - r * 0.55, r * 0.32, 0, TAU); x.fill(); x.stroke(); x.beginPath(); x.arc(cx + r * 0.55, cy - r * 0.55, r * 0.32, 0, TAU); x.fill(); x.stroke();
@@ -301,9 +306,9 @@ W.stopV96_tidy = function(){ if (TD.G) { TD.G.active = false; TD.G._raf && cance
 /* ================================================================ 7) 펫 타일 킹 (Triple Match) */
 const TK = { G: null };
 const TK_TYPES = [
-  { ko: '강아지', c: '#ffb86b', l: '#ffe2c0', d: '#a8642a', face: 'dog' }, { ko: '고양이', c: '#b79cff', l: '#e4d8ff', d: '#5a3fb8', face: 'cat' },
-  { ko: '병아리', c: '#ffd84a', l: '#fff3b0', d: '#b08a00', face: 'chick' }, { ko: '판다', c: '#ffffff', l: '#ffffff', d: '#8a94a8', face: 'panda' },
-  { ko: '개구리', c: '#5fe07a', l: '#c0ffcf', d: '#238b3e', face: 'frog' }, { ko: '여우', c: '#ff8a5c', l: '#ffd0b8', d: '#a8481a', face: 'fox' },
+  { ko: '딸기 케이크', c: '#ffb86b', l: '#ffe2c0', d: '#a8642a', face: 'dog' }, { ko: '고양이', c: '#b79cff', l: '#e4d8ff', d: '#5a3fb8', face: 'cat' },
+  { ko: '노란 방울', c: '#ffd84a', l: '#fff3b0', d: '#b08a00', face: 'chick' }, { ko: '물고기', c: '#ffffff', l: '#ffffff', d: '#8a94a8', face: 'panda' },
+  { ko: '별 사탕', c: '#5fe07a', l: '#c0ffcf', d: '#238b3e', face: 'frog' }, { ko: '딸기 도넛', c: '#ff8a5c', l: '#ffd0b8', d: '#a8481a', face: 'fox' },
   { ko: '토끼', c: '#ff9ed0', l: '#ffd8ec', d: '#a83a78', face: 'bunny' }, { ko: '곰', c: '#c98a4b', l: '#f0cfa0', d: '#7a4a1a', face: 'bear' }
 ];
 D.tileKingStage = function(n){
@@ -442,7 +447,11 @@ function tileStep(dt){
   tileDraw();
   const sc = G.root.querySelector('.v96-score'); if (sc.textContent !== String(G.score)) sc.textContent = G.score;
 }
+const TK_SPR = ['tile-cake', 'tile-cat', 'tile-bell', 'tile-fish', 'tile-star', 'tile-donut'];
 function tkFace(x, cx, cy, r, ty){
+  const _nm = TK_SPR[ty % TK_SPR.length];
+  // v9.7: 6종 글로시 일러스트 타일 페이스 스프라이트
+  if (_nm && V96.mgDraw(x, _nm, cx, cy, r * 2.06, r * 2.06, 1)) return;
   const T = TK_TYPES[ty % TK_TYPES.length];
   V96.rr(x, cx - r, cy - r, r * 2, r * 2, r * 0.42); x.fillStyle = T.c; x.fill(); x.lineWidth = 3; x.strokeStyle = P.ink; x.stroke();
   V96.rr(x, cx - r * 0.78, cy - r * 0.8, r * 1.56, r * 0.42, r * 0.24); x.fillStyle = 'rgba(255,255,255,.55)'; x.fill();
@@ -476,7 +485,7 @@ function tileDraw(){
   const tr = tkTrayRects();
   for (let i = 0; i < 7; i++) { const r = tr[i]; V96.rr(x, r.x, r.y, r.w, r.h, 12); x.fillStyle = i < G.tray.length ? '#ffffff' : '#2a1a6e'; x.fill(); x.lineWidth = 4; x.strokeStyle = '#ffc83d'; x.stroke(); if (i < G.tray.length) tkFace(x, r.x + 24, r.y + 24, 17, G.tray[i]); }
   // 날아가는 타일
-  for (const f of G.fly) { const u = clamp(f.t / 0.28, 0, 1); const px = f.x0 + (f.x1 - f.x0) * u, py = f.y0 + (f.y1 - f.y0) * u - Math.sin(u * Math.PI) * 70; x.save(); x.globalAlpha = 1 - u * 0.15; tkFace(x, px, py, 23, f.type); x.restore(); }
+  for (const f of G.fly) { const u = clamp(f.t / 0.28, 0, 1); const px = f.x0 + (f.x1 - f.x0) * u, py = f.y0 + (f.y1 - f.y0) * u - Math.sin(u * Math.PI) * 70; x.save(); x.globalAlpha = 1 - u * 0.15; V96.rr(x, px - 23, py - 23, 46, 46, 12); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 3; x.strokeStyle = P.ink; x.stroke(); tkFace(x, px, py, 20, f.type); x.restore(); }
   for (const p of G.parts) { x.globalAlpha = clamp(p.life / p.max, 0, 1); x.fillStyle = p.c; x.beginPath(); x.arc(p.x, p.y, p.r, 0, TAU); x.fill(); } x.globalAlpha = 1;
 }
 W.startV96_tileking = tileStart;
