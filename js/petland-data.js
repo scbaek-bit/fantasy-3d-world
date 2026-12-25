@@ -1,12 +1,12 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.2 — 데이터 · 세이브 · 성장 규칙 · 오락실 · 던전 · 하루정산 */
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.5 — 데이터 · 세이브 · 성장 규칙 · 오락실 6대장 · 던전 · 하루정산 */
 window.CPL = window.CPL || {};
 (function(D){
 'use strict';
 
-D.VERSION = '9.4.0';
-D.SAVE_KEY = 'cube-pet-land-v23-save';
-D.SAVE_VERSION = 23;
-D.LEGACY_SAVE_KEYS = ['cube-pet-land-v22-save', 'cube-pet-land-v21-save', 'cube-pet-land-v20-save', 'cube-pet-land-v19-save'];
+D.VERSION = '9.5.0';
+D.SAVE_KEY = 'cube-pet-land-v24-save';
+D.SAVE_VERSION = 24;
+D.LEGACY_SAVE_KEYS = ['cube-pet-land-v23-save', 'cube-pet-land-v22-save', 'cube-pet-land-v21-save', 'cube-pet-land-v20-save', 'cube-pet-land-v19-save'];
 D.DEFAULT_PLAYER_NAME = '큐비';
 D.PLAYER_NAME_MAX = 10;
 D.PET_TOTAL = 24;
@@ -92,7 +92,9 @@ D.FURNITURE = [
   { id: 'armchair',ko: '빈티지 암체어',    file: 'assets/furn/armchair_pillows.glb',        cost: 105, charm: 12, max: 2, kind: 'floor',  size: { h: 1.0 }, desc: '고급스러운 휴식', adv: { energy: 0.8, social: 0.6 }, needIcon: 'energy' },
   { id: 'gtable',  ko: '황금 카페 테이블', file: 'assets/cook/table_round_a_decorated.glb', cost: 180, charm: 22, max: 1, kind: 'floor',  size: { h: 1.0 }, desc: '도감 6/24 해금', lockedCodex: 6, golden: true, adv: { hunger: 0.8, social: 1.0, fun: 0.6 }, needIcon: 'social' },
   { id: 'sweet',   ko: '벨벳 티소파',      file: 'assets/furn/chair_a_wood.glb',            cost: 0,   charm: 18, max: 1, kind: 'floor',  size: { h: 0.95 }, desc: '펫도쿠 한정 카페 가구', limited: 'petdoku', golden: true, adv: { social: 1.0, energy: 0.6 }, needIcon: 'social' },
-  { id: 'treatstand', ko: '펫 디저트 진열대', file: 'assets/furn/shelf_a_big.glb',           cost: 0,   charm: 20, max: 1, kind: 'corner', size: { h: 1.6 }, desc: '펫 간식 매치-3 한정 카페 가구', limited: 'match3', golden: true, adv: { fun: 1.1, hunger: 0.6 }, needIcon: 'fun' }
+  { id: 'treatstand', ko: '펫 디저트 진열대', file: 'assets/furn/shelf_a_big.glb',           cost: 0,   charm: 20, max: 1, kind: 'corner', size: { h: 1.6 }, desc: '펫 간식 매치-3 한정 카페 가구', limited: 'match3', golden: true, adv: { fun: 1.1, hunger: 0.6 }, needIcon: 'fun' },
+  { id: 'melonpot', ko: '수박 화분',       file: 'assets/furn/cactus_small_a.glb',         cost: 0,   charm: 17, max: 1, kind: 'corner', size: { h: 0.7 }, desc: '큐브 펫 수박게임 한정 카페 가구', limited: 'suika', golden: true, adv: { fun: 1.0, energy: 0.5 }, needIcon: 'fun' },
+  { id: 'molehill', ko: '두더지 굴 쿠션',   file: 'assets/furn/pillow_a.glb',               cost: 0,   charm: 16, max: 1, kind: 'floor',  size: { h: 0.5 }, desc: '펫 두더지 팡! 한정 카페 가구', limited: 'mole', golden: true, adv: { energy: 0.9, fun: 0.5 }, needIcon: 'energy' }
 ];
 D.FURN_BY_ID = {}; D.FURNITURE.forEach(f => D.FURN_BY_ID[f.id] = f);
 
@@ -183,9 +185,29 @@ D.ARCADE_GAMES = {
       { id: 'p2', label: '진화 사탕 ×5', icon: 'candy' },
       { id: 'p3', label: '신화 큐브 펫 확정!', icon: 'crown' }
     ]
+  },
+  suika: {
+    id: 'suika', ko: '큐브 펫 수박게임', en: 'CUBE PET SUIKA', desc: '같은 큐브 펫 구슬을 합쳐 더 큰 펫으로 진화! 유리 상자에서 연쇄 콤보로 목표 점수를 돌파하세요.',
+    counterKey: 'clears', counterKo: '클리어', rewardName: '진화 사탕',
+    pity: [10, 30, 50],
+    pityRewards: [
+      { id: 'p1', label: '한정 카페 가구 「수박 화분」', icon: 'shop' },
+      { id: 'p2', label: '진화 사탕 ×5', icon: 'candy' },
+      { id: 'p3', label: '신화 큐브 펫 확정!', icon: 'crown' }
+    ]
+  },
+  mole: {
+    id: 'mole', ko: '펫 두더지 팡!', en: 'PET WHAC-A-MOLE', desc: '해골은 뿅! 황금 큐브 펫은 보너스! 폭탄 해골은 절대 치지 말고 두더지 굴에서 연속 콤보를 터뜨리세요.',
+    counterKey: 'clears', counterKo: '클리어', rewardName: '진화 사탕',
+    pity: [10, 30, 50],
+    pityRewards: [
+      { id: 'p1', label: '한정 카페 가구 「두더지 굴 쿠션」', icon: 'shop' },
+      { id: 'p2', label: '진화 사탕 ×5', icon: 'candy' },
+      { id: 'p3', label: '신화 큐브 펫 확정!', icon: 'crown' }
+    ]
   }
 };
-D.ARCADE_GAME_ORDER = ['rush', 'petdoku', 'survival', 'match3'];
+D.ARCADE_GAME_ORDER = ['rush', 'petdoku', 'survival', 'match3', 'suika', 'mole'];
 D.ARCADE_MASTER_MAX = 20;
 
 /* 30단계 결정적 난이도 파라미터 */
@@ -232,6 +254,28 @@ D.match3Stage = function(n){
   if (n >= 9) targets.push({ t: (n + 4) % colors, need: 9 + Math.round(n * 0.7) });
   const baseScore = 1600 + n * 320;
   return { n, colors, moves, targets, baseScore, star3: Math.round(baseScore * 1.55), star2: Math.round(baseScore * 1.15), star1: baseScore, seed: 12000 + n * 97 };
+};
+/* v9.5 큐브 펫 수박게임: 30단계 결정적 목표 점수 (별 컷 · 드롭 가능 최대 등급) */
+D.suikaStage = function(n){
+  n = D.clamp(Math.round(n || 1), 1, 30);
+  const target = 60 + (n - 1) * 18;
+  return { n, target, star2: Math.round(target * 1.25), star3: Math.round(target * 1.5), spawnMax: n <= 2 ? 3 : n <= 6 ? 4 : 5, seed: 15000 + n * 61 };
+};
+/* v9.5 펫 두더지 팡!: 30단계 결정적 두더지 리듬 (굴 수 · 목표 · 템포) */
+D.moleStage = function(n){
+  n = D.clamp(Math.round(n || 1), 1, 30);
+  const holes = n >= 9 ? 12 : 9;
+  const target = 100 + (n - 1) * 20;
+  return {
+    n, holes, cols: 3, rows: holes === 12 ? 4 : 3, duration: 32, target, star2: Math.round(target * 1.35), star3: Math.round(target * 1.7),
+    spawnEvery: +(Math.max(0.42, 0.82 - (n - 1) * 0.012)).toFixed(3),
+    upTime: +(Math.max(0.62, 1.36 - (n - 1) * 0.023)).toFixed(3),
+    telegraph: +(Math.max(0.28, 0.44 - (n - 1) * 0.004)).toFixed(3),
+    bombChance: +(Math.min(0.28, 0.10 + (n - 1) * 0.006)).toFixed(3),
+    goldChance: 0.10,
+    maxUp: 1 + (n >= 5 ? 1 : 0) + (n >= 13 ? 1 : 0) + (n >= 22 ? 1 : 0),
+    seed: 18000 + n * 71
+  };
 };
 /* 초기 보드: 매치 0 · 가능한 수 최소 1개 보장. grid[idx] = 타입 인덱스 (평탄 8×8) */
 D.match3Board = function(stage){
@@ -352,7 +396,7 @@ D.defaultGame = function(){
     playerName: '',             // v9.3 모험가 닉네임 (빈 값이면 기본 '큐비')
     survivalCls: '',            // v9.3 생존에서 마지막으로 고른 출전 모험가
     petNames: {},               // uid -> 커스텀 이름 (펫 상태·이름 변경)
-    hudPrefs: { chipsCollapsed: false, handSwap: false },
+    hudPrefs: { chipsCollapsed: true, handSwap: false, v95: true },
     gacha: { pulls: 0, lastBest: '' },
     furnitureRot: {}, furniturePos: {},
     market: { resaleRack: [], listings: [], fluctDay: 0, npcBought: 0, listedCount: 0 },
@@ -363,7 +407,9 @@ D.defaultGame = function(){
         rush:     { best: 0, stars: {}, plays: 0, wins: 0, pity: 0, claimed: {} },
         petdoku:  { best: 0, stars: {}, plays: 0, clears: 0, pity: 0, claimed: {} },
         survival: { best: 0, stars: {}, plays: 0, wins: 0, pity: 0, claimed: {} },
-        match3:   { best: 0, stars: {}, plays: 0, wins: 0, clears: 0, pity: 0, claimed: {} }
+        match3:   { best: 0, stars: {}, plays: 0, wins: 0, clears: 0, pity: 0, claimed: {} },
+        suika:    { best: 0, stars: {}, plays: 0, wins: 0, clears: 0, pity: 0, claimed: {}, bestScore: 0 },
+        mole:     { best: 0, stars: {}, plays: 0, wins: 0, clears: 0, pity: 0, claimed: {}, bestScore: 0 }
       },
       tickets: 0, shards: 0, trophies: 0, blueprints: 0, crowns: 0, rareBoxes: 0, mythicItems: 0, buffTickets: 0,
       totalPlayed: 0, totalWins: 0, hotUntil: 0, hotForce: null,
@@ -391,11 +437,15 @@ D.load = function(){
   let raw = null, migrated = false;
   try { raw = localStorage.getItem(D.SAVE_KEY); } catch (e) {}
   if (!raw) {
-    for (const lk of D.LEGACY_SAVE_KEYS) {
-      try { const lr = localStorage.getItem(lk); if (lr) { raw = lr; migrated = true; break; } } catch (e) {}
-    }
+    // v9.5 (#39851): 새 버전은 자동 이전(migrate) 금지 — 새 릴리스마다 구 세이브(cube-pet-land-*)를 정리하고
+    // 타이틀 → 5클래스 캐릭터 선택 → 새 온보딩부터 항상 새로 시작한다.
+    try {
+      const kill = [];
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('cube-pet-land-') === 0 && k !== D.SAVE_KEY) kill.push(k); }
+      kill.forEach(k => { try { localStorage.removeItem(k); } catch (er) {} });
+    } catch (e) {}
+    return false;
   }
-  if (!raw) return false;
   try {
     const d = JSON.parse(raw);
     if (!d || typeof d !== 'object') return false;
@@ -432,6 +482,8 @@ D.load = function(){
     base.creatorDone = !!d.creatorDone;
     base.playerName = D.cleanPlayerName(d.playerName || '', true);
     base.hudPrefs = Object.assign({ chipsCollapsed: false, handSwap: false }, d.hudPrefs || {});
+    // v9.5: 구 세이브도 정보 칩을 기본 접힘으로 (성채 관문·전경이 HUD에 가리지 않게). 한 번만 적용 후 사용자 선택은 유지
+    if (!base.hudPrefs.v95) { base.hudPrefs.chipsCollapsed = true; base.hudPrefs.v95 = true; }
     base.gacha = Object.assign({ pulls: 0, lastBest: '' }, d.gacha || {});
     base.furnitureRot = Object.assign({}, d.furnitureRot || {}); base.furniturePos = Object.assign({}, d.furniturePos || {});
     base.market = Object.assign({ resaleRack: [], listings: [], fluctDay: 0, npcBought: 0, listedCount: 0 }, d.market || {});
@@ -453,6 +505,7 @@ D.reset = function(){
   try {
     localStorage.removeItem(D.SAVE_KEY);
     D.LEGACY_SAVE_KEYS.forEach(k => localStorage.removeItem(k));
+    localStorage.removeItem('cube-pet-land-v24-hud-portrait'); localStorage.removeItem('cube-pet-land-v24-hud-landscape');
     localStorage.removeItem('cube-pet-land-v23-hud-portrait'); localStorage.removeItem('cube-pet-land-v23-hud-landscape');
     localStorage.removeItem('cube-pet-land-v22-hud-portrait'); localStorage.removeItem('cube-pet-land-v22-hud-landscape');
     localStorage.removeItem('cube-pet-land-v19-hud-portrait'); localStorage.removeItem('cube-pet-land-v19-hud-landscape');
@@ -788,6 +841,14 @@ D.grantPity = function(gameId, idx, reward){
     if (idx === 0) { if (!g.furniture.treatstand) g.furniture.treatstand = { n: 1, lv: 1 }; else g.furniture.treatstand.n = 1; const sl = D.freeSlot('treatstand'); if (sl && !Object.values(g.furnSlots).includes('treatstand')) g.furnSlots[sl] = 'treatstand'; out.extra.push('한정 카페 가구 「펫 디저트 진열대」 획득!'); }
     else if (idx === 1) { g.treats += 5; out.extra.push('진화 사탕 ×5'); }
     else { a.mythicItems += 1; const r = D._grantNotOwned(['mythic'], 'gold'); out.pet = r.pet; out.extra.push(r.pet ? '신화 큐브 펫 「' + D.PETS[r.pet].ko + '」 확정!' : '황금 진화 사탕 +1'); }
+  } else if (gameId === 'suika') {
+    if (idx === 0) { if (!g.furniture.melonpot) g.furniture.melonpot = { n: 1, lv: 1 }; else g.furniture.melonpot.n = 1; const sl = D.freeSlot('melonpot'); if (sl && !Object.values(g.furnSlots).includes('melonpot')) g.furnSlots[sl] = 'melonpot'; out.extra.push('한정 카페 가구 「수박 화분」 획득!'); }
+    else if (idx === 1) { g.treats += 5; out.extra.push('진화 사탕 ×5'); }
+    else { a.mythicItems += 1; const r = D._grantNotOwned(['mythic'], 'gold'); out.pet = r.pet; out.extra.push(r.pet ? '신화 큐브 펫 「' + D.PETS[r.pet].ko + '」 확정!' : '황금 진화 사탕 +1'); }
+  } else if (gameId === 'mole') {
+    if (idx === 0) { if (!g.furniture.molehill) g.furniture.molehill = { n: 1, lv: 1 }; else g.furniture.molehill.n = 1; const sl = D.freeSlot('molehill'); if (sl && !Object.values(g.furnSlots).includes('molehill')) g.furnSlots[sl] = 'molehill'; out.extra.push('한정 카페 가구 「두더지 굴 쿠션」 획득!'); }
+    else if (idx === 1) { g.treats += 5; out.extra.push('진화 사탕 ×5'); }
+    else { a.mythicItems += 1; const r = D._grantNotOwned(['mythic'], 'gold'); out.pet = r.pet; out.extra.push(r.pet ? '신화 큐브 펫 「' + D.PETS[r.pet].ko + '」 확정!' : '황금 진화 사탕 +1'); }
   } else {
     if (idx === 0) { a.rareBoxes += 1; g.snacks += 3; g.treats += 1; out.extra.push('희귀 간식 상자 (간식 +3 · 진화 사탕 +1)'); }
     else if (idx === 1) { a.shards += 1; out.extra.push('전설 오라 조각 +1'); }
@@ -821,6 +882,26 @@ D.arcadeResult = function(gameId, res){
       if ([5, 15, 25].includes(stage) && !(g.furniture.treatstand && g.furniture.treatstand.n > 0)) {
         g.furniture.treatstand = { n: 1, lv: 1 }; const sl = D.freeSlot('treatstand'); if (sl && !Object.values(g.furnSlots).includes('treatstand')) g.furnSlots[sl] = 'treatstand';
         grants.push({ id: 'pshop', label: '한정 카페 가구 「펫 디저트 진열대」 획득!' });
+      }
+    }
+    if (gameId === 'suika') {
+      ag.clears = (ag.clears || 0) + 1;
+      const tr = 1 + (stars >= 2 ? 1 : 0) + (stars >= 3 ? 2 : 0) + (stage % 10 === 0 ? 2 : 0);
+      g.treats += tr; grants.push({ id: 'sktreat', label: '진화 사탕 +' + tr });
+      if (Math.round(res.score || 0) > (ag.bestScore || 0)) ag.bestScore = Math.round(res.score || 0);
+      if ([5, 15, 25].includes(stage) && !(g.furniture.melonpot && g.furniture.melonpot.n > 0)) {
+        g.furniture.melonpot = { n: 1, lv: 1 }; const sl = D.freeSlot('melonpot'); if (sl && !Object.values(g.furnSlots).includes('melonpot')) g.furnSlots[sl] = 'melonpot';
+        grants.push({ id: 'pshop', label: '한정 카페 가구 「수박 화분」 획득!' });
+      }
+    }
+    if (gameId === 'mole') {
+      ag.clears = (ag.clears || 0) + 1;
+      const tr = 1 + (stars >= 2 ? 1 : 0) + (stars >= 3 ? 2 : 0) + (stage % 10 === 0 ? 2 : 0);
+      g.treats += tr; grants.push({ id: 'mltreat', label: '진화 사탕 +' + tr });
+      if (Math.round(res.score || 0) > (ag.bestScore || 0)) ag.bestScore = Math.round(res.score || 0);
+      if ([5, 15, 25].includes(stage) && !(g.furniture.molehill && g.furniture.molehill.n > 0)) {
+        g.furniture.molehill = { n: 1, lv: 1 }; const sl = D.freeSlot('molehill'); if (sl && !Object.values(g.furnSlots).includes('molehill')) g.furnSlots[sl] = 'molehill';
+        grants.push({ id: 'pshop', label: '한정 카페 가구 「두더지 굴 쿠션」 획득!' });
       }
     }
     if (gameId === 'rush' && stars >= 3) a.buffTickets += 1;

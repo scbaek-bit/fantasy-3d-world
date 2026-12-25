@@ -50,7 +50,9 @@ Object.assign(IC, {
   hint: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.9.8 1.5 1.6 1.5 2.5h5c0-.9.6-1.7 1.5-2.5A6 6 0 0 0 12 3z"/></svg>',
   volume: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/></svg>',
   target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg>',
-  wifi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9.5a13 13 0 0 1 18 0M6.5 13a8 8 0 0 1 11 0M10 16.5a3.2 3.2 0 0 1 4 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor" stroke="none"/></svg>'
+  wifi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9.5a13 13 0 0 1 18 0M6.5 13a8 8 0 0 1 11 0M10 16.5a3.2 3.2 0 0 1 4 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor" stroke="none"/></svg>',
+  melon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 10.5a9 9 0 0 1 18 0z"/><path d="M6.5 10.5a5.5 5.5 0 0 1 11 0"/><circle cx="9" cy="8.2" r=".9" fill="currentColor" stroke="none"/><circle cx="12" cy="7" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="8.2" r=".9" fill="currentColor" stroke="none"/><path d="M12 13v3M8 16.5l8-6"/></svg>',
+  mallet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="13" height="8.5" rx="2.4"/><path d="M16.5 7.5H20M10 12l1.6 8.5M7 15.5l6.5 1.2M13.5 15.5l-6.5 1.2"/></svg>'
 });
 UI.icon = function(name, cls){ const s = IC[name] || ''; return '<span class="ico ' + (cls || '') + '" aria-hidden="true">' + s + '</span>'; };
 
@@ -97,8 +99,8 @@ AUI.renderHub = function(){
       const stagesHtml = Array.from({ length: 30 }, (_, i) => { const n = i + 1; const st = ag.stars[n] || 0; const unlocked = n <= unlockedMax; return '<button type="button" class="arc-stage ' + (st ? 'done' : '') + '" data-arc-start="' + gid + '" data-stage="' + n + '"' + (unlocked ? '' : ' disabled') + '><b>' + n + '</b>' + (unlocked ? starStr(st) : '<i class="st-lock">' + IC.lock + '</i>') + '</button>'; }).join('');
       const modeBtns = gid === 'survival' ? '<div class="arc-sv-modes"><span>모드</span><button type="button" data-sv-mode="quick" class="on">3분 빠른 판</button><button type="button" data-sv-mode="regular">15분 정규 끝판</button><button type="button" data-sv-mode="infinite">무한 모드</button></div>' + svShopEntry() : '';
       return '<section class="arc-card arc-' + gid + '" data-game="' + gid + '">' +
-        '<div class="ac-head"><div class="ac-ico">' + UI.icon(gid === 'rush' ? 'bolt' : gid === 'petdoku' ? 'choco' : gid === 'match3' ? 'candy' : 'flame') + '</div><div class="ac-title"><b>' + def.ko + '</b><span>' + def.en + ' · ' + def.desc + '</span></div><div class="ac-stars"><b>★ ' + stars + '</b><span>' + cleared + '/30 스테이지</span></div></div>' +
-        '<div class="ac-meta"><span class="ac-chip">' + UI.icon('trophy') + '최고 스테이지 ' + best + '</span><span class="ac-chip">' + UI.icon('coin') + def.counterKo + ' ' + D.arcadeCounter(gid) + '</span>' + (gid === 'petdoku' ? '<span class="ac-chip">' + UI.icon('ticket') + '뽑기권 ' + a.tickets + '</span>' : '') + (gid === 'rush' ? '<span class="ac-chip">' + UI.icon('wave') + '버프 티켓 ' + a.buffTickets + '</span>' : '') + (gid === 'survival' ? '<span class="ac-chip">' + UI.icon('aura') + '오라 조각 ' + a.shards + '</span>' : '') + (gid === 'match3' ? '<span class="ac-chip">' + UI.icon('candy') + '진화 사탕 ' + g.treats + '</span>' : '') + '</div>' +
+        '<div class="ac-head"><div class="ac-ico">' + UI.icon(gid === 'rush' ? 'bolt' : gid === 'petdoku' ? 'choco' : gid === 'match3' ? 'candy' : gid === 'suika' ? 'melon' : gid === 'mole' ? 'mallet' : 'flame') + '</div><div class="ac-title"><b>' + def.ko + '</b><span>' + def.en + ' · ' + def.desc + '</span></div><div class="ac-stars"><b>★ ' + stars + '</b><span>' + cleared + '/30 스테이지</span></div></div>' +
+        '<div class="ac-meta"><span class="ac-chip">' + UI.icon('trophy') + '최고 스테이지 ' + best + '</span><span class="ac-chip">' + UI.icon('coin') + def.counterKo + ' ' + D.arcadeCounter(gid) + '</span>' + (gid === 'petdoku' ? '<span class="ac-chip">' + UI.icon('ticket') + '뽑기권 ' + a.tickets + '</span>' : '') + (gid === 'rush' ? '<span class="ac-chip">' + UI.icon('wave') + '버프 티켓 ' + a.buffTickets + '</span>' : '') + (gid === 'survival' ? '<span class="ac-chip">' + UI.icon('aura') + '오라 조각 ' + a.shards + '</span>' : '') + ((gid === 'match3' || gid === 'suika' || gid === 'mole') ? '<span class="ac-chip">' + UI.icon('candy') + '진화 사탕 ' + g.treats + '</span>' : '') + ((gid === 'suika' || gid === 'mole') ? '<span class="ac-chip">' + UI.icon('spark') + '최고 점수 ' + (ag.bestScore || 0) + '</span>' : '') + '</div>' +
         pityBlock(gid) + modeBtns +
         '<div class="ac-play"><button type="button" class="arc-play-btn" data-arc-start="' + gid + '" data-stage="' + Math.max(1, Math.min(30, best || 1)) + '">' + UI.icon('gamepad') + '스테이지 ' + Math.max(1, Math.min(30, best || 1)) + ' 도전!</button><button type="button" class="arc-toggle-stages">' + UI.icon('next') + '스테이지 선택</button></div>' +
         '<div class="arc-stages">' + stagesHtml + '</div>' +
@@ -173,9 +175,11 @@ AUI.currentGame = null;
 AUI.showGameUI = function(gameId){
   AUI.currentGame = gameId;
   const p = $('#arcadePlay'); if (p) { p.classList.add('show'); p.setAttribute('data-game', gameId); p.setAttribute('aria-hidden', 'false'); }
-  ['rushHud', 'petdokuHud', 'survivalHud', 'match3Hud'].forEach(id => { const el = $('#' + id); if (el) el.classList.toggle('on', id === gameId + 'Hud'); });
+  ['rushHud', 'petdokuHud', 'survivalHud', 'match3Hud', 'suikaHud', 'moleHud'].forEach(id => { const el = $('#' + id); if (el) el.classList.toggle('on', id === gameId + 'Hud'); });
   if (gameId === 'petdoku') AUI.renderPetdoku();
   if (gameId === 'match3') { try { if (W.match3State) { const st = W.match3State(); if (!st.active && W.startMatch3) W.startMatch3(W.arcade.stage || 1); } } catch (e) {} }
+  if (gameId === 'suika') { try { if (W.suikaUiSync) W.suikaUiSync(); } catch (e) {} }
+  if (gameId === 'mole') { try { if (W.moleUiSync) W.moleUiSync(); } catch (e) {} }
   if (gameId === 'survival') { AUI.svChestShown = null; AUI.svDraftKey = null; AUI.svOfferShown = false; }
   if (gameId === 'rush') AUI.rushInit();
   AUI._lastHudT = 0;
@@ -226,12 +230,21 @@ AUI.renderPetdoku = function(){
     const idx = r * n + c; const reg = p.regions[idx]; const v = p.grid[idx]; const pal = PD_PAL[reg % PD_PAL.length];
     const isJust = prev[idx] !== v && (v === 1 || v === 2);
     const b = document.createElement('button'); b.type = 'button'; b.className = 'pd-cell' + (v === 1 ? ' x' : '') + (v === 2 ? ' pet' : '') + (isJust ? ' just' : '') + (v === 2 && regCount[reg] === 1 ? ' rdone' : '') + (v === 1 ? ' muted' : '');
+    // v9.5: 깨끗한 시작 보드 + 1단계 첫 펫 자리 펄스 힌트
+    if (p.stage === 1 && placedPets === 0 && p.mistakes === 0 && !p.done && !p.hints && v === 0 && r === 0 && c === p.solution[0]) b.classList.add('pd-first');
+    // v9.5 (#39891): 자동 × 스윕 캐스케이드 — 방금 표시된 × 칸들이 물결치며 팝
+    if (v === 1 && p._sweepIdxs && p._sweepIdxs.indexOf(idx) >= 0 && (performance.now() - (p._sweepAt || 0)) < 1100) { b.classList.add('just-x'); b.style.setProperty('--si', p._sweepIdxs.indexOf(idx)); }
     let sh = '0 4px 0 rgba(58,42,26,.26), inset 0 2px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(58,42,26,.12), inset 0 0 0 3px ' + pal.bd;
     if (regAt(r - 1, c) !== reg) sh += ', inset 0 6px 0 0 ' + pal.bd;
     if (regAt(r + 1, c) !== reg) sh += ', inset 0 -6px 0 0 ' + pal.bd;
     if (regAt(r, c - 1) !== reg) sh += ', inset 6px 0 0 0 ' + pal.bd;
     if (regAt(r, c + 1) !== reg) sh += ', inset -6px 0 0 0 ' + pal.bd;
-    b.style.background = pal.bg; b.style.boxShadow = sh;
+    // v9.5 (Meowdoku 스펙): × 제외 칸은 영역 '진한 색 + 흰 ×', 열린 칸은 파스텔 그대로 선명하게, 완료 영역의 다른 칸은 살짝 가라앉힘
+    const regDone = regCount[reg] === 1;
+    if (v === 1) { b.style.background = pal.bd; sh = 'inset 0 0 0 2px rgba(255,255,255,.55), 0 3px 0 rgba(58,42,26,.16)'; }
+    else { b.style.background = pal.bg; }
+    if (regDone && v !== 2) b.classList.add('dimreg');
+    b.style.boxShadow = sh;
     b.setAttribute('data-r', r); b.setAttribute('data-c', c); b.setAttribute('aria-label', r + 1 + '행 ' + (c + 1) + '열');
     b.innerHTML = v === 2 ? '<span class="pd-petwrap"><img src="' + W.portrait(pdPetKey(r, c)) + '" alt="큐브 펫">' + (regCount[reg] === 1 ? '<i class="pd-rcheck">✓</i>' : '') + '</span>' : v === 1 ? '<i class="pd-x">×</i>' : '<span class="pd-dot"></span>';
     if (p.cell && p.cell.r === r && p.cell.c === c && p.lastReason === 'conflict' && p.shakes) b.classList.add('shake');
@@ -246,7 +259,10 @@ AUI.renderPetdoku = function(){
   const rule = $('#pdRule');
   if (rule) {
     const regTotal = new Set(p.regions).size;
-    rule.innerHTML = UI.icon('target') + '행·열·색 영역마다 1마리 · 대각선 금지! <span class="pd-prog">펫 ' + placedPets + '/' + regTotal + ' · 완료 영역 ' + doneRegions + '/' + regTotal + '</span>';
+    // v9.5 (Meowdoku 스펙): 작은 규칙 카드 3장 + 진행 알약 — 위반/완료에 따라 은은하게 강조
+    const viol = p.lastReason === 'conflict' && (p.shakes || 0) > 0 && (performance.now() - (p.cell ? 0 : 1)) < 1;
+    const hl = p.lastReason === 'conflict' ? ' hot' : '';
+    rule.innerHTML = '<span class="pd-rcard' + hl + '">색상당 펫 1마리</span><span class="pd-rcard">열과 행당 펫 1마리</span><span class="pd-rcard' + hl + '">펫은 서로 닿을 수 없어요</span><span class="pd-prog">펫 ' + placedPets + '/' + regTotal + '</span>';
   }
   document.querySelectorAll('[data-pd-mode]').forEach(el => el.classList.toggle('on', el.getAttribute('data-pd-mode') === AUI.pdMode));
   const ax = $('#pdAutoX'); if (ax) { ax.classList.toggle('on', !!AUI.pdAutoX); ax.setAttribute('aria-pressed', AUI.pdAutoX ? 'true' : 'false'); }
@@ -261,14 +277,36 @@ UI.pdTapCell = function(r, c){
   else { AUI._pdLastTap = { r, c, t: now }; res = W.arcadePetdokuTap(r, c, 'x'); }
   // 자동 × 도우미: 펫을 놓으면 같은 행·열·영역의 빈 칸에 ×를 자동 표시
   if (res && !res.shake && p.grid[r * p.n + c] === 2 && AUI.pdAutoX) {
-    const n = p.n; let changed = false; const reg = p.regions[r * n + c];
-    for (let i = 0; i < n * n; i++) { const rr = (i / n) | 0, cc = i % n; if (p.grid[i] !== 0) continue; if (rr === r || cc === c || p.regions[i] === reg) { p.grid[i] = 1; changed = true; } }
-    if (changed && !res.won) { try { Sfx().pdMark && Sfx().pdMark(); } catch (e) {} }
+    const n = p.n; let changed = false; const reg = p.regions[r * n + c]; const marked = [];
+    // 영역 안에서 가장 가까운 칸부터 물결처럼 × 자동 표시 (스윕 캐스케이드)
+    const cand = [];
+    for (let i = 0; i < n * n; i++) { const rr = (i / n) | 0, cc = i % n; if (p.grid[i] !== 0) continue; if (rr === r || cc === c || p.regions[i] === reg) cand.push({ i, d: Math.abs(rr - r) + Math.abs(cc - c) }); }
+    cand.sort((a, b2) => a.d - b2.d);
+    for (const q of cand) { p.grid[q.i] = 1; marked.push(q.i); changed = true; }
+    p._sweepIdxs = marked; p._sweepAt = performance.now();
+    if (changed && !res.won) {
+      try { Sfx().pdMark && Sfx().pdMark(); Sfx().gemChime && Sfx().gemChime(Math.min(10, marked.length)); } catch (e) {}
+      if (marked.length >= 4) { try { Sfx().m3Combo && Sfx().m3Combo(4); } catch (e) {} AUI.pdSparkle(r, c, 12); }
+      if (p.won || true) { /* 영역 완료 시 스파클 */ }
+    }
   }
   if (res && res.shake) { p.lastReason = 'conflict'; AUI.renderPetdoku(); }
   else { if (p.lastReason === 'conflict') p.lastReason = null; AUI.renderPetdoku(); }
   if (res && res.won) { AUI.pdConfetti(); try { Sfx().pdWin && Sfx().pdWin(); } catch (e) {} }
   return res;
+};
+AUI.pdSparkle = function(r, c, n){
+  const wrap = document.querySelector('#petdokuHud .pd-wrap'); if (!wrap) return;
+  const board = document.querySelector('#pdBoard'); if (!board) return;
+  const p = W.arcade.pd; const N = p ? p.n : 4;
+  const br = board.getBoundingClientRect(), wr = wrap.getBoundingClientRect(); const sz = br.width / N;
+  for (let i = 0; i < (n || 8); i++) {
+    const el = document.createElement('i'); el.className = 'pd-spark';
+    const a = Math.random() * Math.PI * 2, d = sz * (0.4 + Math.random() * 0.8);
+    el.style.left = (br.left - wr.left + (c + 0.5) * sz) + 'px'; el.style.top = (br.top - wr.top + (r + 0.5) * sz) + 'px';
+    el.style.setProperty('--dx', (Math.cos(a) * d).toFixed(0) + 'px'); el.style.setProperty('--dy', (Math.sin(a) * d).toFixed(0) + 'px');
+    wrap.appendChild(el); setTimeout(() => { try { el.remove(); } catch (e) {} }, 620);
+  }
 };
 AUI.pdConfetti = function(){
   const layer = $('#pdConfetti'); if (!layer || AUI._pdConfettiT) return;
@@ -465,7 +503,8 @@ W.fastTravel = function(id){
   const pt = pts[id] || [p.x, p.z]; const Fd = W.field;
   Fd.player.x = pt[0]; Fd.player.z = pt[1]; Fd.player.vx = 0; Fd.player.vz = 0; Fd.player.y = 0;
   Fd.cam.position.set(pt[0], Fd.cam.position.y, pt[1] + 10);
-  if (W.setCam) W.setCam({ yaw: 0, pitch: 0.56 });
+  if (W.resetFieldCameraAndBasis) W.resetFieldCameraAndBasis(); else if (W.setCam) W.setCam({ yaw: 0, pitch: 0.56 }); // v9.5 (#39793): 빠른 이동도 필드 기준 재정렬
+  Fd.cam.position.set(pt[0], Fd.cam.position.y, pt[1] + 10);
   Fd.guideT = 0.1; Fd.guideIdx = 0;
   if (Fd.fx) { Fd.fx.ring(pt[0], pt[1], { color: 0xffe08a, r0: 0.3, r1: 3.0, life: 0.7 }); Fd.fx.burst(pt[0], 1.0, pt[1], { color: 0xffe08a, count: 14, speed: 2.0, up: 2.6, size: 0.28, life: 0.7 }); }
   UI.fastTravelToast = true;

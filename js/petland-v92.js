@@ -383,9 +383,12 @@ $('#hudEditSwap') && $('#hudEditSwap').addEventListener('click', () => { sfxClic
 
 UI.initHudDrag = function(){
   const setDrag = (el, key, e, o) => {
+    // v9.5 (#39749): 변형 전 기본 위치를 기억 → 화면 안(가장자리 6px)에만 머물도록 자유 드래그
+    try { const t0 = el.style.transform; el.style.transform = ''; const r0 = el.getBoundingClientRect(); el.style.transform = t0; el._hudBase = { left: r0.left, top: r0.top, right: r0.right, bottom: r0.bottom }; } catch (er) {}
     HUD_EDIT.drag = { key, el, sx: e.clientX, sy: e.clientY, ox: o.dx || 0, oy: o.dy || 0, moved: false, pid: e.pointerId, nx: o.dx || 0, ny: o.dy || 0 };
     try { el.setPointerCapture(e.pointerId); } catch (er) {}
     el.classList.add('dragging');
+    try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(10); } catch (er) {} // 가벼운 햅틱 틱
   };
   $$('.hud-drag').forEach(el => {
     const key = el.getAttribute('data-hud');
@@ -398,7 +401,7 @@ UI.initHudDrag = function(){
       HUD_EDIT.press = setTimeout(() => {
         HUD_EDIT.press = null; if (!HUD_EDIT.active) UI.enterHudEdit();
         setDrag(el, key, e, o);
-      }, 460);
+      }, 1000); // v9.5 (#39749): 롱프레스 1.0초 (오조작 방지)
       const cancelPress = (ev) => {
         if (ev && ev.pointerId !== e.pointerId) return;
         if (HUD_EDIT.press) { clearTimeout(HUD_EDIT.press); HUD_EDIT.press = null; }
@@ -413,6 +416,9 @@ UI.initHudDrag = function(){
   window.addEventListener('pointermove', (ev) => {
     const dg = HUD_EDIT.drag; if (!dg || ev.pointerId !== dg.pid) return;
     let dx = dg.ox + (ev.clientX - dg.sx), dy = dg.oy + (ev.clientY - dg.sy);
+    // v9.5 (#39749): 뷰포트 안이면 어디든 자유 — 버튼 자체가 화면 밖으로 나가지 않게만 제한
+    const hb = dg.el._hudBase;
+    if (hb) { const Wd = window.innerWidth, Hd = window.innerHeight; dx = Math.max(6 - hb.left, Math.min(Wd - 6 - hb.right, dx)); dy = Math.max(6 - hb.top, Math.min(Hd - 6 - hb.bottom, dy)); }
     // 스냅: 원위치 14px 이내면 0으로, 그 외 4px 그리드
     if (Math.abs(dx) < 14 && Math.abs(dg.ox) < 2) dx = 0; else dx = Math.round(dx / 4) * 4;
     if (Math.abs(dy) < 14 && Math.abs(dg.oy) < 2) dy = 0; else dy = Math.round(dy / 4) * 4;

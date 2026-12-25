@@ -27,7 +27,7 @@ function tileSvg(t){
   const gA = 'm3ga' + k, gB = 'm3gb' + k;
   const defs = '<defs><radialGradient id="' + gA + '" cx="34%" cy="26%" r="82%"><stop offset="0%" stop-color="' + a.hi + '"/><stop offset="52%" stop-color="' + a.c + '"/><stop offset="100%" stop-color="' + a.d + '"/></radialGradient>' +
     '<linearGradient id="' + gB + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + a.hi + '"/><stop offset="100%" stop-color="' + a.c + '"/></linearGradient></defs>';
-  const O = ' stroke="#3a1f0c" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round"';
+  const O = ' stroke="#3a1f0c" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"';
   const G = '<ellipse cx="18.5" cy="15.5" rx="6" ry="3" fill="rgba(255,255,255,.82)" transform="rotate(-24 18.5 15.5)"/>';
   const SH = '<ellipse cx="24" cy="43.5" rx="13" ry="2.6" fill="rgba(58,31,12,.22)"/>';
   if (k === 0) return '<svg viewBox="0 0 48 48">' + defs + SH + '<circle cx="24" cy="24" r="17.5" fill="url(#' + gA + ')"' + O + '/><circle cx="17" cy="20" r="2.7" fill="' + a.d + '"' + O + '/><circle cx="29.5" cy="17.5" r="2.5" fill="' + a.d + '"' + O + '/><circle cx="31" cy="29.5" r="2.9" fill="' + a.d + '"' + O + '/><circle cx="19" cy="31" r="2.5" fill="' + a.d + '"' + O + '/>' + G + '</svg>';
@@ -129,6 +129,10 @@ function updateHud(){
     if (goals.getAttribute('data-h') !== html) { goals.innerHTML = html; goals.setAttribute('data-h', html); }
   }
   const cb = $('#m3Combo'); if (cb) { const on = M3.combo >= 2; cb.classList.toggle('on', on); const txt = on ? ('COMBO ×' + M3.combo) : ''; if (cb.textContent !== txt) cb.textContent = txt; }
+  // v9.5: FEVER 미터
+  const ff = $('#m3FeverFill'); if (ff) { const pct = M3.feverT > 0 ? (M3.feverT / 8 * 100) : (M3.fever || 0); const w = clamp(pct, 0, 100).toFixed(1) + '%'; if (ff.style.width !== w) ff.style.width = w; }
+  const fb = $('#m3FeverBar'); if (fb) fb.classList.toggle('hot', M3.feverT > 0);
+  const ft = $('#m3FeverTxt'); if (ft) { const txt = M3.feverT > 0 ? ('FEVER ×2! ' + M3.feverT.toFixed(1) + '초') : (M3.fever >= 100 ? 'FEVER 준비 완료!' : '콤보 캐스케이드로 채워요 ' + Math.round(M3.fever || 0) + '%'); if (ft.textContent !== txt) ft.textContent = txt; }
   const hint = $('#m3Hint');
   if (hint) {
     let txt = '같은 간식 3개 이상! 4줄 = 로켓 · L/T = 폭탄 · 5줄 = 무지개 간식';
@@ -167,6 +171,8 @@ W.startMatch3 = function(stage){
   M3.grid = bd.grid.map((t, i) => newCell(t));
   M3.moves = st.moves; M3.score = 0; M3.combo = 0; M3.maxChain = 0; M3.chain = 0; M3.sel = null;
   M3.over = false; M3.won = false; M3.busy = false; M3.result = null; M3.time = 0; M3.cleared = 0; M3.specialsMade = 0; M3.cascades = 0;
+  // v9.5 (#39927/#39914): 캔디 베이커리 FEVER 미터 — 콤보 캐스케이드로 채우면 8초 ×2 점수!
+  M3.fever = 0; M3.feverT = 0; M3.feverCount = 0; M3.lastGain = 0;
   M3.goals = st.targets.map(t => ({ t: t.t, need: t.need, got: 0 }));
   M3.runId = runId;
   M3._hintMove = findAnyMove(cloneGrid(M3.grid));
@@ -219,13 +225,20 @@ async function resolveCascades(runId, initial){
     }
     if (!clearSet.size && !creates.length) break;
     M3.chain++; M3.cascades++; M3.maxChain = Math.max(M3.maxChain, M3.chain);
-    const chainMul = 1 + (M3.chain - 1) * 0.5;
+    const feverOn = M3.feverT > 0;
+    if (M3.feverT > 0) { M3.feverT = Math.max(0, M3.feverT - 0.30); }
+    const chainMul = (1 + (M3.chain - 1) * 0.5) * (feverOn ? 2 : 1);
     const clearArr = Array.from(clearSet).filter(i => M3.grid[i]);
+    // v9.5: FEVER 게이지 충전 (콤보·특수 생성·동시 제거량 비례)
+    if (!feverOn) {
+      M3.fever = Math.min(100, (M3.fever || 0) + clearArr.length * 3 + creates.length * 18 + (M3.chain >= 2 ? 8 : 0));
+      if (M3.fever >= 100) { M3.fever = 0; M3.feverT = 8; M3.feverCount = (M3.feverCount || 0) + 1; try { fxBanner('FEVER! ×2 점수!', 'fever'); fxShock(clearArr[0] != null ? clearArr[0] : 27, '#ff8ad0'); Sfx().m3Combo && Sfx().m3Combo(8); Sfx().moleFever && Sfx().moleFever(); } catch (e) {} try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(28); } catch (e) {} }
+    }
     // v9.4: 청키 팝 파티클 · 로켓 빔 · 폭탄 충격파 · 무지개 번개 · 콤보 배너
     try {
       for (const i of clearArr) { const sp = M3.grid[i].sp; if (!sp) continue; if (sp === 'row') fxBeam(i, 'h', '#5fd0ff'); else if (sp === 'col') fxBeam(i, 'v', '#5fd0ff'); else if (sp === 'bomb') fxShock(i, '#ffb24a'); else if (sp === 'rainbow') { fxZap('#ff8ad0'); fxZap('#63d97a'); fxBanner('RAINBOW!', 'rainbow'); } }
       clearArr.forEach((i, k) => { if (k % 2 === 0 || clearArr.length < 6) fxBurst(i, TART[M3.grid[i].t % TART.length].c); });
-      if (M3.chain >= 2) fxBanner(M3.chain === 2 ? 'GOOD!' : M3.chain === 3 ? 'GREAT!' : 'FEVER!', M3.chain >= 4 ? 'fever' : 'good');
+      if (M3.chain >= 2 && !(feverOn && M3.chain === 1)) fxBanner(M3.chain === 2 ? 'GOOD!' : M3.chain === 3 ? 'SWEET!' : M3.chain === 4 ? 'GREAT!' : 'JACKPOT!', M3.chain >= 4 ? 'fever' : 'good');
     } catch (e) {}
     // 점수 · 목표 · 연출
     let gain = 0, cx = 0, cz = 0; const popArr = [];
@@ -240,6 +253,16 @@ async function resolveCascades(runId, initial){
     if (clearArr.length) {
       const ci = clearArr[Math.floor(clearArr.length / 2)];
       floatAt(ci, '+' + gain + (M3.chain >= 2 ? '  콤보×' + M3.chain : ''), M3.chain >= 2 ? 'combo' : '');
+    }
+    // v9.5 (#39964): 특수 타일 생성 시 — 주변 매치 칸들이 타깃 칸으로 쏙 빨려 들어갔다가(merge pull) → 흰빛 플래시 + 팝 + 충격파!
+    if (creates.length) {
+      try {
+        for (const cr of creates) {
+          const ar2 = (cr.idx / N) | 0, ac2 = cr.idx % N; fxShock(cr.idx, TART[cr.t % TART.length].c);
+          for (const i of clearArr) { if (i === cr.idx) continue; const r2 = (i / N) | 0, c2 = i % N; if (Math.abs(r2 - ar2) + Math.abs(c2 - ac2) > 2) continue; const tile = cellEl(i).querySelector('.m3-tile'); if (tile && tile.animate) { try { tile.animate([{ transform: 'translate(0,0) scale(1)', filter: 'brightness(1)' }, { transform: 'translate(' + ((ac2 - c2) * 105) + '%,' + ((ar2 - r2) * 105) + '%) scale(.42)', filter: 'brightness(2.2)' }], { duration: 150, easing: 'cubic-bezier(.55,0,.9,.45)', fill: 'forwards' }); } catch (e) {} } }
+        }
+      } catch (e) {}
+      await wait(155); if (M3.runId !== runId) return;
     }
     renderBoard({ pop: popArr, born: creates.map(c => c.idx), specialFx: clearArr.filter(i => M3.grid[i] && M3.grid[i].sp) });
     try { Sfx().m3Pop && Sfx().m3Pop(M3.chain, Math.min(6, clearArr.length)); if (clearArr.length >= 5 || creates.length) Sfx().m3Special && Sfx().m3Special(); if (M3.chain >= 2) Sfx().m3Combo && Sfx().m3Combo(M3.chain); } catch (e) {}
@@ -383,16 +406,16 @@ UI.match3Tap = onTap;
 W.match3Tap = onTap;
 W.match3FindMove = function(){ return findAnyMove(cloneGrid(M3.grid)); };
 
-W.updateMatch3 = function(dt){ if (!M3.active) return; M3.time += dt; };
+W.updateMatch3 = function(dt){ if (!M3.active) return; M3.time += dt; if (M3.feverT > 0 && !M3.busy) { M3.feverT = Math.max(0, M3.feverT - dt); if (M3.feverT === 0) updateHud(); } };
 
 W.match3Hud = function(){
   if (!M3.active && !M3.stageCfg) return null;
-  return { stage: M3.stage, moves: M3.moves, score: M3.score, goals: M3.goals.map(g => ({ t: g.t, need: g.need, got: g.got })), over: M3.over, won: M3.won, busy: M3.busy, chain: M3.chain, combo: M3.combo };
+  return { stage: M3.stage, moves: M3.moves, score: M3.score, goals: M3.goals.map(g => ({ t: g.t, need: g.need, got: g.got })), over: M3.over, won: M3.won, busy: M3.busy, chain: M3.chain, combo: M3.combo, fever: Math.round(M3.fever || 0), feverT: +(M3.feverT || 0).toFixed(1) };
 };
 W.match3State = function(){
   return { active: M3.active, stage: M3.stage, lastStage: M3.stage, N: N, colors: M3.colors || 6, moves: M3.moves, score: M3.score, chain: M3.chain, combo: M3.combo, maxChain: M3.maxChain, cascades: M3.cascades,
     goals: (M3.goals || []).map(g => ({ t: g.t, need: g.need, got: g.got })), goalsDone: M3.goals ? goalsDone() : false, goalsRemain: M3.goals ? goalsRemain() : 0,
-    over: !!M3.over, won: !!M3.won, busy: !!M3.busy, sel: M3.sel, cleared: M3.cleared || 0, specialsMade: M3.specialsMade || 0,
+    over: !!M3.over, won: !!M3.won, busy: !!M3.busy, sel: M3.sel, cleared: M3.cleared || 0, specialsMade: M3.specialsMade || 0, fever: Math.round(M3.fever || 0), feverT: +(M3.feverT || 0).toFixed(1), feverCount: M3.feverCount || 0,
     grid: (M3.grid || []).map(c => c ? { t: c.t, sp: c.sp || 0 } : null), result: M3.result || null, time: +(M3.time || 0).toFixed(1),
     star2: M3.stageCfg ? M3.stageCfg.star2 : 0, star3: M3.stageCfg ? M3.stageCfg.star3 : 0, movesLeftWarn: M3.moves <= 3 };
 };
@@ -401,9 +424,20 @@ W.match3State = function(){
 function bind(){
   const board = $('#m3Board');
   if (board && !board._m3Bound) {
-    board._m3Bound = true; let downIdx = null, downT = 0;
-    board.addEventListener('pointerdown', (e) => { const c = e.target.closest('.m3-cell'); if (!c) return; downIdx = +c.getAttribute('data-idx'); downT = performance.now(); });
+    board._m3Bound = true; let downIdx = null, downT = 0, downX = 0, downY = 0, swiped = false;
+    board.addEventListener('pointerdown', (e) => { const c = e.target.closest('.m3-cell'); if (!c) return; downIdx = +c.getAttribute('data-idx'); downT = performance.now(); downX = e.clientX; downY = e.clientY; swiped = false; });
+    // v9.5 (#39927): 스와이프 교환 — 18px 이상 끌면 그 방향 이웃 칸과 즉시 애니메이션 교환 (무효면 탄성 되돌림)
+    board.addEventListener('pointermove', (e) => {
+      if (downIdx == null || swiped || M3.busy || M3.over) return;
+      const dx = e.clientX - downX, dy = e.clientY - downY;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+      const r = (downIdx / N) | 0, c = downIdx % N; let tr = r, tc = c;
+      if (Math.abs(dx) > Math.abs(dy)) tc += dx > 0 ? 1 : -1; else tr += dy > 0 ? 1 : -1;
+      if (tr < 0 || tr >= N || tc < 0 || tc >= N) return;
+      swiped = true; const a = downIdx; downIdx = null; M3.sel = null; renderBoard(); trySwap(a, tr * N + tc);
+    });
     board.addEventListener('pointerup', (e) => {
+      if (swiped) { swiped = false; downIdx = null; return; }
       const c = e.target.closest('.m3-cell'); if (!c) return; const upIdx = +c.getAttribute('data-idx');
       if (downIdx == null) return;
       if (upIdx !== downIdx && performance.now() - downT < 420) {
@@ -412,7 +446,7 @@ function bind(){
       }
       downIdx = null; onTap(upIdx);
     });
-    board.addEventListener('pointercancel', () => { downIdx = null; });
+    board.addEventListener('pointercancel', () => { downIdx = null; swiped = false; });
   }
   document.addEventListener('click', (e) => {
     const t = e.target;

@@ -32,9 +32,11 @@ UI.PLACEHOLDER_PORTRAIT = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg 
 /* ------------------------------------------------------------------ 토스트 */
 UI.toast = function(text, cls){
   const layer = $('#toastLayer'); if (!layer) return;
+  // v9.5 (#39724): 토스트는 항상 '가장 최신 1개'만 깔끔하게 — 이전 토스트는 즉시 교체 (세로 겹침 0)
+  while (layer.firstChild) layer.removeChild(layer.firstChild);
   const el = document.createElement('div'); el.className = 'v9-toast ' + (cls || ''); el.textContent = text;
   layer.appendChild(el);
-  while (layer.children.length > 3) layer.removeChild(layer.firstChild);
+  UI._toastEl = el;
   requestAnimationFrame(() => el.classList.add('on'));
   setTimeout(() => { el.classList.remove('on'); setTimeout(() => { try { el.remove(); } catch (e) {} }, 320); }, 2600);
 };
@@ -259,7 +261,7 @@ UI.renderMenu = function(){
   body.innerHTML =
     '<div class="opt-row"><span>소리</span><button type="button" id="optMute" class="mbtn">' + (g.settings.muted ? '소리 꺼짐 · 켜기' : '소리 켜짐 · 끄기') + '</button></div>' +
     '<div class="opt-row"><span>HUD 배치</span><button type="button" id="optHudReset" class="mbtn">HUD 기본 정렬</button></div>' +
-    '<div class="opt-row"><span>조작 안내</span><div class="opt-guide">왼쪽 아래를 드래그해 걸어 다녀요. 가까이 가면 아래 버튼이 상황에 맞게 바뀌어요.<br>HUD(왼쪽 위·오른쪽 위)를 0.45초 길게 누르면 드래그로 위치를 바꿀 수 있어요.</div></div>' +
+    '<div class="opt-row"><span>조작 안내</span><div class="opt-guide">왼쪽 아래를 드래그해 걸어 다녀요. 가까이 가면 아래 버튼이 상황에 맞게 바뀌어요.<br>HUD(왼쪽 위·오른쪽 위)를 1초(1000ms) 길게 누르면 배치 편집 — 점선 박스를 화면 안 아무 곳이나 자유롭게 드래그할 수 있어요.</div></div>' +
     '<div class="opt-row"><span>세이브</span><div class="opt-sub">저장 키 <code>' + D.SAVE_KEY + '</code> · v' + D.VERSION + '</div></div>' +
     '<div class="opt-row"><span>처음부터 다시 시작</span><button type="button" id="optReset" class="mbtn danger">처음부터 다시 시작</button></div>';
 };
@@ -494,10 +496,12 @@ UI.initHudDrag = function(){
       const o = ((D.game.hudLayout[UI.ori()] || {})[key]) || { dx: 0, dy: 0 };
       HUD_EDIT.press = setTimeout(() => {
         HUD_EDIT.press = null; UI.enterHudEdit();
+        try { const t0 = el.style.transform; el.style.transform = ''; const r0 = el.getBoundingClientRect(); el.style.transform = t0; el._hudBase = { left: r0.left, top: r0.top, right: r0.right, bottom: r0.bottom }; } catch (er) {}
+        try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(10); } catch (er) {}
         HUD_EDIT.drag = { key, el, sx: e.clientX, sy: e.clientY, ox: o.dx || 0, oy: o.dy || 0, moved: false, pid: e.pointerId };
         try { el.setPointerCapture(e.pointerId); } catch (er) {}
         el.classList.add('dragging');
-      }, 460);
+      }, 1000);
       const cancel = (ev) => {
         if (ev && ev.pointerId !== e.pointerId) return;
         if (HUD_EDIT.press) { clearTimeout(HUD_EDIT.press); HUD_EDIT.press = null; }
@@ -511,7 +515,8 @@ UI.initHudDrag = function(){
         if (ev.pointerId !== e.pointerId) return;
         if (HUD_EDIT.press && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > 10) { clearTimeout(HUD_EDIT.press); HUD_EDIT.press = null; }
         if (HUD_EDIT.drag && HUD_EDIT.drag.el === el) {
-          const dx = HUD_EDIT.drag.ox + (ev.clientX - HUD_EDIT.drag.sx), dy = HUD_EDIT.drag.oy + (ev.clientY - HUD_EDIT.drag.sy);
+          let dx = HUD_EDIT.drag.ox + (ev.clientX - HUD_EDIT.drag.sx), dy = HUD_EDIT.drag.oy + (ev.clientY - HUD_EDIT.drag.sy);
+          const hb = el._hudBase; if (hb) { const Wd = window.innerWidth, Hd = window.innerHeight; dx = Math.max(6 - hb.left, Math.min(Wd - 6 - hb.right, dx)); dy = Math.max(6 - hb.top, Math.min(Hd - 6 - hb.bottom, dy)); }
           HUD_EDIT.drag.nx = dx; HUD_EDIT.drag.ny = dy; HUD_EDIT.drag.moved = true;
           el.style.transform = 'translate(' + Math.round(dx) + 'px,' + Math.round(dy) + 'px)';
           ev.preventDefault();

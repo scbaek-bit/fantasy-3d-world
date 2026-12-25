@@ -54,14 +54,15 @@ function beginField(){
   const ts = $('#titleScr'); if (ts) ts.classList.add('done');
   const hud = $('#hud'); if (hud) hud.classList.remove('hidden');
   setMode('field');
-  if (W.resetCam) W.resetCam();
   W.field.player.x = 0; W.field.player.z = 5.6; W.field.player.y = 0; W.field.player.vy = 0; W.field.player.facing = Math.PI; W.field.player.vx = 0; W.field.player.vz = 0;
-  W.field.cam.position.set(0, 6.2, 13.5);
+  // v9.5 (#39771/#39793): 첫 진입부터 지도 순간이동과 똑같은 카메라·이동 기준으로 초기화
+  if (W.resetFieldCameraAndBasis) W.resetFieldCameraAndBasis(); else if (W.resetCam) W.resetCam();
+  try { const _F = W.field; if (_F) { _F.combo = 0; _F.comboT = 0; _F.atkCount = 0; _F.lastAtkAt = 0; _F.heroReactT = 0; } if (W.dungeon) { W.dungeon.strike = { combo: 0 }; } } catch (e) {} // v9.5 (#40234): 모드 진입 때 콤보 초기화
   W.spawnWildPets(); W.spawnPartyPets();
   try { (UI._bubbles || []).forEach(q => { try { q.el.remove(); } catch (er) {} }); UI._bubbles = []; (UI._floats || []).forEach(q => { try { q.el.remove(); } catch (er) {} }); UI._floats = []; } catch (er) {}
   UI.refreshHud(); UI.applyHudLayout(); UI.applyHandSwap && UI.applyHandSwap();
   try { Sfx && Sfx.unlock && Sfx.unlock(); Sfx && Sfx.startTitle && Sfx.startTitle(); } catch (e) {}
-  try { Sfx && Sfx.setMood && Sfx.setMood(D.game.time >= 0.62 && D.game.time < 0.88 ? 'night' : 'day'); } catch (e) {}
+  try { Sfx && Sfx.setMood && Sfx.setMood((W.fieldMood && W.fieldMood()) || (D.game.time >= 0.62 && D.game.time < 0.88 ? 'night' : 'plaza')); } catch (e) {}
   const st = D.currentStory(); const lead = D.leader();
   if (st) setTimeout(() => { if (app.mode === 'field') UI.poke({ key: lead ? lead.key : 'dog', title: st.title, text: st.say }); }, 520);
   UI.refreshInfoChips && UI.refreshInfoChips();
@@ -125,7 +126,8 @@ function exitCafe(fromNav){
   if (app.mode !== 'cafe') return;
   try { W.cafeEditExit && W.cafeEditExit(); W.cafeClearSkeleton && W.cafeClearSkeleton(); W.cafeDeselect && W.cafeDeselect(); } catch (e) {}
   setMode('field'); UI.exitCafeUI(); W.spawnPartyPets(); W.spawnWildPets(); UI.refreshHud();
-  try { Sfx && Sfx.setMood && Sfx.setMood('day'); Sfx && Sfx.door && Sfx.door(); } catch (e) {}
+  if (W.resetFieldCameraAndBasis) W.resetFieldCameraAndBasis(); // v9.5: 카페 나가기 → 필드 기준 재정렬
+  try { Sfx && Sfx.setMood && Sfx.setMood((W.fieldMood && W.fieldMood()) || 'plaza'); Sfx && Sfx.door && Sfx.door(); } catch (e) {}
   if (UI.nav && !fromNav && UI.nav.has('cafe')) { UI.nav.drop('cafe'); UI.nav.programmaticBack(); }
   setTimeout(showPendingPoke, 350);
 }
@@ -150,6 +152,8 @@ function enterArena(cupId){
 function exitArena(fromNav){
   const wasArena = app.mode === 'arena' || (UI.arcade && UI.arcade.closeArenaUI);
   W.arenaClear(); UI.closeArenaUI(); setMode('field'); W.spawnPartyPets(); W.spawnWildPets(); UI.refreshHud();
+  if (W.resetFieldCameraAndBasis) W.resetFieldCameraAndBasis(); // v9.5: 결투장 나가기 → 필드 기준 재정렬
+  try { Sfx && Sfx.setMood && Sfx.setMood((W.fieldMood && W.fieldMood()) || 'plaza'); } catch (e) {}
   app._arenaShown = null; app._arenaResShown = null;
   try { if (UI.arcade && UI.arcade.updateArenaFx) UI.arcade.updateArenaFx(); } catch (e) {}
   if (UI.nav && !fromNav) { const had = UI.nav.has('arenaBattle') || UI.nav.has('arenaLadder') || UI.nav.has('arenaForfeit'); UI.nav.drop('arenaBattle'); UI.nav.drop('arenaLadder'); UI.nav.drop('arenaForfeit'); if (had) UI.nav.programmaticBack(); }
@@ -192,7 +196,8 @@ function exitArcade(toHub, fromNav){
   setMode('field');
   const hud = $('#hud'); if (hud) hud.classList.remove('hidden');
   W.spawnPartyPets(); W.spawnWildPets(); UI.refreshHud();
-  try { Sfx && Sfx.setMood && Sfx.setMood('day'); } catch (e) {}
+  if (W.resetFieldCameraAndBasis) W.resetFieldCameraAndBasis(); // v9.5: 오락실 나가기 → 필드 기준 재정렬
+  try { Sfx && Sfx.setMood && Sfx.setMood((W.fieldMood && W.fieldMood()) || 'plaza'); } catch (e) {}
   if (UI.nav && !fromNav && UI.nav.has('arcadePlay')) { UI.nav.drop('arcadePlay'); UI.nav.programmaticBack(); }
   if (toHub && UI.arcade && UI.arcade.openHub) setTimeout(() => UI.arcade.openHub(), 60);
   return true;
@@ -220,8 +225,9 @@ function exitDungeon(fromNav){
   const du = $('#dungeonUI'); if (du) du.classList.remove('show');
   const cl = $('#dungeonClear'); if (cl) { cl.classList.remove('on'); cl.innerHTML = ''; }
   const Fd = W.field; Fd.player.x = 42.2; Fd.player.z = -19.6; Fd.player.vx = 0; Fd.player.vz = 0;
+  if (W.resetFieldCameraAndBasis) W.resetFieldCameraAndBasis(); // v9.5 (#39793): 던전에서 나오면 이동 기준이 뒤집히지 않게 카메라·기반 재정렬
   W.spawnPartyPets(); W.spawnWildPets(); UI.refreshHud();
-  try { Sfx && Sfx.setMood && Sfx.setMood('day'); } catch (e) {}
+  try { Sfx && Sfx.setMood && Sfx.setMood((W.fieldMood && W.fieldMood()) || 'plaza'); } catch (e) {}
   if (UI.nav && !fromNav && UI.nav.has('dungeon')) { UI.nav.drop('dungeon'); UI.nav.programmaticBack(); }
   return true;
 }
@@ -256,7 +262,7 @@ function initJoy(){
   UI._joyRest = rest;
   rest(); window.addEventListener('resize', () => { if (pid == null) rest(); });
   const start = (e, el) => {
-    if ((app.mode !== 'field' && app.mode !== 'arena') || pid != null) return;
+    if ((app.mode !== 'field' && app.mode !== 'arena' && app.mode !== 'dungeon') || pid != null) return;
     if (e.target && e.target.closest && e.target.closest('button')) return;   // 버튼이 항상 우선!
     pid = e.pointerId; app.joy.pid = pid; capturedEl = el; cx = e.clientX; cy = e.clientY;
     base.classList.add('on'); base.style.left = cx + 'px'; base.style.top = cy + 'px';
@@ -265,8 +271,8 @@ function initJoy(){
     e.preventDefault();
   };
   zone.addEventListener('pointerdown', (e) => { if (app.mode === 'field') start(e, zone); });
-  // v9.2 아레나: 조이스틱 판정은 원형 base 자체에만 (화면 하단 전체를 가로막지 않는다)
-  base.addEventListener('pointerdown', (e) => { if (app.mode === 'arena') start(e, base); });
+  // v9.2 아레나 / v9.5(#39771) 던전: 조이스틱 판정은 원형 base 자체에만 (화면 하단 전체를 가로막지 않는다)
+  base.addEventListener('pointerdown', (e) => { if (app.mode === 'arena' || app.mode === 'dungeon') start(e, base); });
   const move = (e) => {
     if (e.pointerId !== pid) return;
     let dx = e.clientX - cx, dy = e.clientY - cy; const len = Math.hypot(dx, dy);
@@ -450,7 +456,7 @@ function frame(ts){
     app._mmT = (app._mmT || 0) - dt;
     if (app._mmT <= 0) { app._mmT = 0.14; const c = document.getElementById('minimap'); if (c) W.drawMinimap(c.getContext('2d'), 192); }
     app._slowT = (app._slowT || 0) - dt;
-    if (app._slowT <= 0) { app._slowT = 0.5; if (UI.arcade && UI.arcade.tickDayReceipt) UI.arcade.tickDayReceipt(); if (UI.arcade && UI.arcade.updateZoneChip) UI.arcade.updateZoneChip(); try { Sfx && Sfx.setMood && Sfx.setMood((D.game.time >= 0.62 && D.game.time < 0.88) || D.game.time >= 0.88 || D.game.time < 0.08 ? 'night' : 'day'); } catch (e) {} }
+    if (app._slowT <= 0) { app._slowT = 0.5; if (UI.arcade && UI.arcade.tickDayReceipt) UI.arcade.tickDayReceipt(); if (UI.arcade && UI.arcade.updateZoneChip) UI.arcade.updateZoneChip(); try { Sfx && Sfx.setMood && Sfx.setMood((W.fieldMood && W.fieldMood()) || 'plaza'); } catch (e) {} }
     return;
   }
   if (app.mode === 'cafe') {
@@ -491,7 +497,7 @@ function frame(ts){
     app._dgT = (app._dgT || 0) - dt;
     if (app._dgT <= 0) {
       app._dgT = 0.12; const ds = W.dungeonState();
-      const rm = document.getElementById('dungeonRoom'); if (rm && ds.roomType) rm.textContent = D.DUNGEON.biomes[ds.roomType].ko + ' (' + (ds.roomNow + 1) + '/' + ds.roomCount + ')';
+      const rm = document.getElementById('dungeonRoom'); if (rm && ds.roomType) { const _rr = (ds.rooms || []).find(r => r.id === ds.roomNow) || {}; const _bi = D.DUNGEON.biomes[ds.roomType] || {}; rm.textContent = (_rr.ko || _bi.ko || '던전') + ' (' + (ds.roomNow + 1) + '/' + ds.roomCount + ')'; } // v9.5: miniboss/boss 방 이름 안전 표시
       const hf = document.getElementById('dungeonHpFill'); if (hf) hf.style.width = Math.max(0, Math.round(ds.player.hp / ds.player.maxHp * 100)) + '%';
       const ht = document.getElementById('dungeonHp'); if (ht) ht.textContent = ds.player.hp + ' / ' + ds.player.maxHp;
       if (UI.updateHeroStatus) UI.updateHeroStatus();
@@ -530,6 +536,7 @@ function boot(){
     if (UI.initV92) UI.initV92();
     if (UI.initV93) UI.initV93();
     if (UI.initV94) UI.initV94();
+    if (UI.initV95) UI.initV95();
     try { if (W.multiplayer && W.multiplayer.init) W.multiplayer.init(); } catch (e) {}
     setLoad(0.02);
     W.loadAll((p) => setLoad(0.02 + p * 0.82)).then(() => {

@@ -168,7 +168,7 @@ W.loadAll = function(onProgress){
   });
   // VFX 텍스처
   const tl = new THREE.TextureLoader();
-  const vfxList = ['star_01', 'spark_01', 'circle_03', 'smoke_03', 'flame_02', 'light_01', 'magic_01', 'star_06', 'spark_04', 'twirl_01'];
+  const vfxList = ['star_01', 'spark_01', 'circle_03', 'smoke_03', 'flame_02', 'light_01', 'magic_01', 'star_06', 'star_08', 'spark_04', 'twirl_01'];
   vfxList.forEach(n => jobs.push({ label: 'vfx ' + n, run: () => new Promise(res => { tl.load('assets/vfx/kenney/' + n + '.webp', t => { t.encoding = THREE.sRGBEncoding; W.ASSETS.vfx[n] = t; res(); }, undefined, () => res()); }) }));
 
   let done = 0; const total = jobs.length;
@@ -409,7 +409,8 @@ W.createFX = function(scene){
   const fx = {
     burst(x, y, z, o){
       o = o || {};
-      const tex = W.ASSETS.vfx[o.tex || 'star_01'] || W.ASSETS.vfx.circle_03;
+      // v9.5 (#36222): 흰 사각형 금지 — 절차적 소프트 글로우/스타 CanvasTexture 우선 (외부 텍스처 실패해도 모양 보장)
+      const tex = W.vfxTex ? W.vfxTex(o.tex || 'star_01') : (W.ASSETS.vfx[o.tex || 'star_01'] || W.ASSETS.vfx.circle_03);
       const n = o.count || 10;
       for (let i = 0; i < n; i++) {
         let p = pool.find(q => !q.active);
@@ -1089,11 +1090,22 @@ W.cycleGuide = function(){
 W.guideInfo = function(){ const t = F.guide; return t ? { id: t.id, ko: t.ko, x: +t.x.toFixed(1), z: +t.z.toFixed(1), kind: t.kind, orb: !!(F.guideOrb && F.guideOrb.visible), arrow: !!(F.guideArrow && F.guideArrow[0].visible) } : null; };
 
 /* ---- 카메라 (멀티터치 오빗 · 핀치 줌 · 자동 추적) ---- */
-W.camInfo = function(){ const Fd = F; return { yaw: +Fd.camYaw.toFixed(3), pitch: +Fd.camPitch.toFixed(3), dist: +(Fd.camDist || 0).toFixed(2), fov: +Fd.cam.fov.toFixed(1), pos: Fd.cam.position.toArray().map(v => +v.toFixed(2)) }; };
+W.camInfo = function(){ const Fd = F; return { yaw: +Fd.camYaw.toFixed(3), pitch: +Fd.camPitch.toFixed(3), dist: +(Fd.camDist || 0).toFixed(2), fov: +Fd.cam.fov.toFixed(1), pos: Fd.cam.position.toArray().map(v => +v.toFixed(2)), basis: W.fieldBasis ? W.fieldBasis() : null }; };
 W.setCam = function(o){ const Fd = F; if (!o) return W.camInfo(); if (o.yaw != null) Fd.camYaw = o.yaw; if (o.pitch != null) Fd.camPitch = clamp(o.pitch, 0.22, 1.32); if (o.dist != null) Fd.camDist = clamp(o.dist, 3.5, 42); Fd.camTouched = 2.5; return W.camInfo(); };
 W.orbitCam = function(dx, dy, sens){ const Fd = F; const k = (sens || 1); Fd.camYaw -= dx * 0.0065 * k; Fd.camPitch = clamp(Fd.camPitch + dy * 0.0042 * k, 0.22, 1.32); Fd.camTouched = 2.2; };
 W.zoomCam = function(pinchRatio){ const Fd = F; const base = Fd._pinchStartDist || Fd.camDist || 9.6; Fd.camDist = clamp(base * pinchRatio, 3.5, 42); Fd.camTouched = 2.0; return Fd.camDist; };
 W.resetCam = function(){ const Fd = F; Fd.camYaw = 0; Fd.camPitch = 0.46; Fd.camDist = null; Fd.camTouched = 0; };
+/* v9.5 (#39760/#39793): 모든 필드 진입 경로가 공유하는 카메라·이동 기준 초기화.
+   카메라 yaw=0(남쪽 +z 뒤에서 북쪽 -z를 봄) → UP = 화면 안쪽(-z), RIGHT = 화면 오른쪽(+x). */
+W.resetFieldCameraAndBasis = function(){
+  const Fd = F; Fd.camYaw = 0; Fd.camPitch = 0.46; Fd.camDist = null; Fd.camTouched = 0;
+  Fd.dodgeT = 0; Fd.dodgeVX = 0; Fd.dodgeVZ = 0; Fd.hitstop = 0; Fd.kick = 0;
+  if (D.app && D.app.joy) { D.app.joy.x = 0; D.app.joy.z = 0; }
+  if (Fd.cam && Fd.player) { const p = Fd.player; const asp = window.innerWidth / window.innerHeight; const dist = asp < 0.85 ? 13.6 : 12.6; Fd.cam.position.set(p.x, 1.25 + Math.sin(0.46) * dist, p.z + Math.cos(0.46) * dist); Fd.cam.lookAt(p.x, 1.25, p.z); }
+  if (W.updateField && W.updateField._lastInput) { /* noop */ }
+  return W.fieldBasis();
+};
+W.fieldBasis = function(){ const Fd = F; const y = Fd.camYaw || 0; const cy = Math.cos(y), sy = Math.sin(y); return { yaw: +y.toFixed(4), fwd: [+(-sy).toFixed(4), +(-cy).toFixed(4)], right: [+cy.toFixed(4), +(-sy).toFixed(4)] }; };
 
 /* ---- 필드 업데이트 ---- */
 W.updateField = function(dt, input){
@@ -1130,7 +1142,10 @@ W.updateField = function(dt, input){
   let ix = input.x, iz = input.z; const mag = Math.hypot(ix, iz);
   if (mag > 1) { ix /= mag; iz /= mag; }
   const yaw = Fd.camYaw;
-  const wx = ix * Math.cos(yaw) - iz * Math.sin(yaw); const wz = ix * Math.sin(yaw) + iz * Math.cos(yaw);
+  // v9.5 (#39760): 카메라 기준 이동 보정 — UP(iz<0) = 카메라 전방(-sinYaw,-cosYaw), RIGHT(ix>0) = fwd×UP(cosYaw,-sinYaw)
+  //   이전에는 회전 부호가 반대(yaw≠0일 때 좌우·앞뒤가 뒤집힘)여서 카메라를 돌리거나 텔레포트 후 반대로 움직였다.
+  const _cy = Math.cos(yaw), _sy = Math.sin(yaw);
+  const wx = ix * _cy + iz * _sy; const wz = -ix * _sy + iz * _cy;
   const SPD = 7.4; const moving = mag > 0.08;
   if (moving) { Fd.dodgeInX = wx; Fd.dodgeInZ = wz; }
   if (Fd.dodgeT > 0) {
@@ -2426,7 +2441,9 @@ W.updateArena = function(dt){
       } else {
         let ix = Ar.input.x, iz = Ar.input.z; const mag = Math.hypot(ix, iz); if (mag > 1) { ix /= mag; iz /= mag; }
         const spd = 5.4 * f.spd;
-        if (mag > 0.08) { f.x += ix * spd * sim; f.z += iz * spd * sim; f.pet.group.rotation.y = Math.atan2(ix, iz); arClamp(f); f.pet.setState('run'); f.pet.play('run', { timeScale: 1.15 }); f.moving = true; }
+        // v9.5 (#39760): 아레나 카메라 yaw 보정 — 화면 위쪽 입력은 언제나 '화면 안쪽(전방)'으로
+        const _ay = (Ar.arenaCam && Ar.arenaCam.yaw) || 0, _acy = Math.cos(_ay), _asy = Math.sin(_ay); const wx = ix * _acy + iz * _asy, wz = -ix * _asy + iz * _acy;
+        if (mag > 0.08) { f.x += wx * spd * sim; f.z += wz * spd * sim; f.pet.group.rotation.y = Math.atan2(wx, wz); arClamp(f); f.pet.setState('run'); f.pet.play('run', { timeScale: 1.15 }); f.moving = true; }
         else { f.moving = false; if (f.pet.state === 'run') f.pet.setState('idle'); }
       }
       // v9.2: 플레이어 자동 공격 제거 — 오른쪽 '공격!' 버튼으로 직접 콤보를 넣는다 (게이지 충전)

@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#29b6ff">
 <title>🐾 큐브 펫 랜드 (CUBE PET LAND) v9.4 — 상용급 미니게임 오버홀 · 200×200m 오픈월드 · 멀티룸 던전</title>
-<meta name="description" content="큐브 펫 랜드 (CUBE PET LAND) v9.4 — 200×200m 광활한 마을·숲·호수·성채 관문, 24종 큐브 펫 도감, 1:1·3:3 직접 조종 결투장, 내 카페 꾸미기 & 유틸리티 AI, 멀티룸 던전, 오락실 4대장(펫 러시 게이트·펫도쿠·펫 서바이벌·펫 간식 매치-3) 상용급 비주얼 오버홀, 모험가 닉네임, PeerJS 멀티플레이.">
-<link rel="stylesheet" href="style.css?v=23">
-<link rel="stylesheet" href="style-arcade.css?v=23">
-<link rel="stylesheet" href="style-v92.css?v=23">
-<link rel="stylesheet" href="style-v93.css?v=23">
-<link rel="stylesheet" href="style-v94.css?v=23">
+<meta name="description" content="큐브 펫 랜드 (CUBE PET LAND) v9.5 — 오락실 6대장(펫 러시 게이트·펫도쿠·펫 서바이벌·펫 간식 매치-3·큐브 펫 수박게임·펫 두더지 팡!), 대성당급 거대 던전(12개 방·170×210m·해골 무리·보스 수호자·전체 방 미니맵), 200×200m 광활한 마을·숲·호수·성채 관문, 24종 큐브 펫 도감, 1:1·3:3 결투장, 내 카페 꾸미기, 가방 장비 탭, 5클래스 캐릭터, 존별 BGM, PeerJS 멀티플레이.">
+<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style-arcade.css?v=24">
+<link rel="stylesheet" href="style-v92.css?v=24">
+<link rel="stylesheet" href="style-v93.css?v=24">
+<link rel="stylesheet" href="style-v94.css?v=24">
+<link rel="stylesheet" href="style-v95.css?v=24">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Jua&family=Fredoka:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -404,9 +405,11 @@
       <div class="pd-top glass">
         <button type="button" id="pdExit" class="v9-back">← 나가기</button>
         <span id="pdStage" class="pd-stage">STAGE 1 · 4×4</span>
+        <span id="pdMistakes" class="pd-chip glass">실수 0 / 6</span>
         <span id="pdTime" class="pd-time">0:00</span>
       </div>
       <div id="pdRule" class="pd-rule glass"></div>
+      <div id="pdGuide" class="pd-guide"><b>[탭 1번]</b> × 제외 <i>·</i> <b>[탭 2번]</b> 펫 배치</div>
       <div class="pd-wrap"><div id="pdBoard" class="pd-board"></div><div id="pdConfetti" class="pd-confetti" aria-hidden="true"></div></div>
       <div class="pd-tools">
         <div class="pd-modes" role="group" aria-label="칸 입력 모드">
@@ -416,7 +419,6 @@
         <button type="button" id="pdAutoX" class="pd-auto on" aria-pressed="true">자동 × 도우미</button>
       </div>
       <div class="pd-bottom">
-        <span id="pdMistakes" class="pd-chip glass">실수 0 / 6</span>
         <button type="button" id="pdHintBtn" class="cp-btn small">힌트 (3)</button>
         <button type="button" id="pdResetBtn" class="cp-btn small">다시</button>
         <span id="pdHints" class="pd-chip glass" hidden></span>
@@ -464,7 +466,59 @@
       <div class="m3-goalrow" id="m3Goals"></div>
       <div class="m3-scorebar glass"><b id="m3Score">0</b><span>점</span><span id="m3Combo" class="m3-combo"></span></div>
       <div class="m3-wrap"><div id="m3Board" class="m3-board" aria-label="펫 간식 매치-3 보드"></div><div id="m3Float" class="m3-float" aria-hidden="true"></div></div>
-      <div id="m3Hint" class="m3-hint glass">같은 간식 3개 이상! 4줄 = 로켓 · L/T = 폭탄 · 5줄 = 무지개 간식</div>
+      <div id="m3FeverBar" class="m3-fever glass"><span>FEVER</span><div class="m3-fevertrack"><i id="m3FeverFill"></i></div><em id="m3FeverTxt">콤보를 쌓아 FEVER!</em></div>
+      <div id="m3Hint" class="m3-hint glass">같은 간식 3개 이상! 4줄 = 로켓 · L/T = 폭탄 · 5줄 = 무지개 간식 · 스와이프로 교환!</div>
+    </div>
+
+    <!-- v9.5: 큐브 펫 수박게임 -->
+    <div id="suikaHud" class="arc-hud">
+      <div class="sk-screen">
+        <div class="sk-head">
+          <div class="sk-top glass">
+            <button type="button" id="suikaExit" class="v9-back">← 나가기</button>
+            <span id="suikaStage" class="sk-stage-tag">STAGE 1</span>
+            <div class="sk-scorebox"><b id="suikaScore">0</b><small id="suikaGoal">/ 60</small><span id="suikaDropInfo" class="sk-drop">낙하 0</span></div>
+          </div>
+          <div class="sk-progrow">
+            <div class="sk-goalbar"><i id="suikaGoalFill"></i></div>
+            <span id="suikaStars" class="sk-stars"><i>★</i><i>★</i><i>★</i></span>
+            <span id="suikaCombo" class="sk-combo"></span>
+          </div>
+        </div>
+        <div class="sk-stage"><canvas id="suikaCanvas" aria-label="큐브 펫 수박게임 유리 상자 보드"></canvas></div>
+        <div class="sk-foot">
+          <div id="suikaChain" class="sk-chain" aria-label="진화 순서"></div>
+          <div class="sk-hint">드래그로 위치를 정하고 손을 떼면 낙하! 같은 큐브 펫을 합치면 진화해요 · 점선 위 2초 = 게임 오버</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- v9.5: 펫 두더지 팡! -->
+    <div id="moleHud" class="arc-hud">
+      <div id="moleStageWrap" class="mk-screen">
+        <div class="mk-head">
+          <div class="mk-top glass">
+            <button type="button" id="moleExit" class="v9-back">← 나가기</button>
+            <div class="mk-timerbox">
+              <div class="mk-timerrow"><b id="moleTimer">0:32</b><span id="moleStage">STAGE 1 · 3×3</span></div>
+              <div class="mk-timerbar"><i id="moleTimerFill"></i></div>
+            </div>
+          </div>
+          <div class="mk-statrow">
+            <div class="mk-scorechip glass"><b id="moleScore">0</b><small id="moleGoal">/ 100</small></div>
+            <div class="mk-goalbar"><i id="moleGoalFill"></i></div>
+            <span id="moleHearts" class="mk-hearts"><i>♥</i><i>♥</i><i>♥</i></span>
+          </div>
+          <div class="mk-feverbar glass" id="moleFeverBar"><span id="moleFeverLabel">피버 0 / 16</span><div class="mk-fevertrack"><i id="moleFeverFill"></i></div><span id="moleCombo" class="mk-combo"></span></div>
+        </div>
+        <div class="mk-stage">
+          <div id="moleBoard" class="mk-board" aria-label="펫 두더지 팡! 두더지 굴"></div>
+          <div id="moleFx" class="mk-fx" aria-hidden="true"></div>
+        </div>
+        <div class="mk-foot">
+          <div class="sk-hint">해골은 뿅! 황금 큐브 펫은 보너스! 폭발하는 폭탄 해골은 절대 치지 마세요</div>
+        </div>
+      </div>
     </div>
     </div>
   </div>
@@ -582,20 +636,23 @@
 <script src="lib/SkeletonUtils.js"></script>
 <script src="lib/peerjs.min.js"></script>
 <script src="assets/kk-pack.js"></script>
-<script src="js/audio.js?v=23"></script>
-<script src="js/petland-data.js?v=23"></script>
-<script src="js/petland-world.js?v=23"></script>
-<script src="js/petland-hero.js?v=23"></script>
-<script src="js/petland-dungeon.js?v=23"></script>
-<script src="js/petland-arcade.js?v=23"></script>
-<script src="js/petland-ui.js?v=23"></script>
-<script src="js/petland-arcade-ui.js?v=23"></script>
-<script src="js/petland-life.js?v=23"></script>
-<script src="js/petland-v92.js?v=23"></script>
-<script src="js/petland-match3.js?v=23"></script>
-<script src="js/petland-wild-v93.js?v=23"></script>
-<script src="js/petland-v93.js?v=23"></script>
-<script src="js/petland-v94.js?v=23"></script>
-<script src="js/petland.js?v=23"></script>
+<script src="js/audio.js?v=24"></script>
+<script src="js/petland-data.js?v=24"></script>
+<script src="js/petland-world.js?v=24"></script>
+<script src="js/petland-hero.js?v=24"></script>
+<script src="js/petland-dungeon.js?v=24"></script>
+<script src="js/petland-arcade.js?v=24"></script>
+<script src="js/petland-ui.js?v=24"></script>
+<script src="js/petland-arcade-ui.js?v=24"></script>
+<script src="js/petland-life.js?v=24"></script>
+<script src="js/petland-v92.js?v=24"></script>
+<script src="js/petland-match3.js?v=24"></script>
+<script src="js/petland-suika.js?v=24"></script>
+<script src="js/petland-mole.js?v=24"></script>
+<script src="js/petland-wild-v93.js?v=24"></script>
+<script src="js/petland-v93.js?v=24"></script>
+<script src="js/petland-v94.js?v=24"></script>
+<script src="js/petland-v95.js?v=24"></script>
+<script src="js/petland.js?v=24"></script>
 </body>
 </html>

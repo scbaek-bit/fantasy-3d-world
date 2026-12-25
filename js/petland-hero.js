@@ -34,8 +34,8 @@ W.heroGear = function(){
 W.heroAttackStats = function(){ return W.heroGear(); };
 
 /* 절차적 무기 메시 (클래스 무기 + 강화 광채) */
-function buildWeaponProp(cls, gearLv){
-  const g = new THREE.Group(); const glow = Math.min(1, Math.max(0, (gearLv - 1) * 0.3));
+function buildWeaponProp(cls, gearLv, style){
+  const g = new THREE.Group(); const glow = Math.min(1, Math.max(0, (gearLv - 1) * 0.3)); const sty = style || 'A';
   const mm = (col, em) => new THREE.MeshStandardMaterial({ color: col, roughness: 0.35, metalness: 0.7, emissive: em || 0x000000, emissiveIntensity: glow * 1.2, envMapIntensity: 0.8 });
   const edge = new THREE.MeshStandardMaterial({ color: 0xf2f6ff, roughness: 0.2, metalness: 0.9, emissive: 0x66ccff, emissiveIntensity: glow * 0.9 });
   if (cls === 'knight') {
@@ -56,8 +56,12 @@ function buildWeaponProp(cls, gearLv){
     const arc = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 5, 14, Math.PI * 1.2), mm(0x9a6a3a)); arc.rotation.z = -0.9; arc.position.y = 0.55; g.add(arc);
     const str = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.86, 4), new THREE.MeshBasicMaterial({ color: 0xf0f0f0 })); str.position.y = 0.5; str.rotation.z = 0.2; g.add(str);
   }
+  // v9.5 장비 룩: A=기본 · B=강화(레어) 조금 크고 푸른 광채 · C=전설 황금 광채
+  if (sty === 'B') { g.scale.setScalar(1.12); g.traverse(o => { if (o.isMesh && o.material) { try { o.material = o.material.clone(); if (o.material.emissive) { o.material.emissive.setHex(0x2a8cff); o.material.emissiveIntensity = Math.max(0.5, glow); } if (o.material.color) o.material.color.lerp(new THREE.Color(0xbfe4ff), 0.25); } catch (e) {} } }); }
+  else if (sty === 'C') { g.scale.setScalar(1.28); g.traverse(o => { if (o.isMesh && o.material) { try { o.material = o.material.clone(); if (o.material.emissive) { o.material.emissive.setHex(0xffb020); o.material.emissiveIntensity = 0.9; } if (o.material.color) o.material.color.lerp(new THREE.Color(0xffd45e), 0.5); } catch (e) {} } }); }
   return g;
 }
+W.buildWeaponProp = buildWeaponProp;
 
 /* 클래스 히어로 모델 (KayKit 4종 + 레인저는 로그 모델 초록 틴트) */
 W.makeClassHero = function(cls, opt){
@@ -97,7 +101,7 @@ W.makeClassHero = function(cls, opt){
   if (acts.Idle) acts.Idle.play();
   const group = new THREE.Group(); group.add(model);
   // 무기 소품 (오른손 근처에 부착)
-  const prop = buildWeaponProp(cls, gear.gearLv);
+  const prop = buildWeaponProp(cls, gear.gearLv, gear.equipStyle || 'A'); // v9.5: 장착 무기 스타일(3D 손모델 즉시 교체)
   // 애니메이션 손뼈(handslot.r)에 정확히 부착 → 달리기/콤보/스킬/환호 모두 손을 따라 함께 휘둘러진다
   model.updateMatrixWorld(true);
   // v9.3: KayKit 리그의 실제 뼈 이름은 'handslotr' / 'handslotl' (점 없음) — 구 이름도 함께 탐색
@@ -123,7 +127,8 @@ W.makeClassHero = function(cls, opt){
   let shieldProp = null;
   if (cls === 'knight') {
     shieldProp = new THREE.Group();
-    const sm = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.055, 16), new THREE.MeshStandardMaterial({ color: 0x8f9fc0, roughness: 0.35, metalness: 0.65, emissive: 0x223366, emissiveIntensity: 0.25 + gear.glow * 0.7 }));
+    const shStyle = gear.shieldStyle || 'A';
+    const sm = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.055, 16), new THREE.MeshStandardMaterial({ color: shStyle === 'B' ? 0xffe08a : 0x8f9fc0, roughness: 0.35, metalness: 0.65, emissive: shStyle === 'B' ? 0xaa6a10 : 0x223366, emissiveIntensity: (shStyle === 'B' ? 0.6 : 0.25) + gear.glow * 0.7 }));
     sm.rotation.x = Math.PI / 2; shieldProp.add(sm);
     const boss = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffd45e, metalness: 0.8, roughness: 0.25 })); boss.position.z = 0.035; shieldProp.add(boss);
     attachToBone(boneL, shieldProp, { rx: 1.45, py: 0.02, rz: 0.2 });
@@ -270,8 +275,13 @@ W.heroFieldAttack = function(){
   const now = performance.now();
   const g = W.heroGear(); const p = Fd.player; const fx = Fd.fx;
   const inCombo = (Fd.comboT > 0) && (now - (Fd.lastAtkAt || 0) < 950);
+  // v9.5 (#40234): 유령 콤보 버그 수정 — 사거리 안에 '실제로 살아있는 몬스터'가 있을 때만 콤보·데미지 팝·히트스톱!
+  const _pool = (W.wildV93 && W.wildV93.pool) || []; let _hitAny = null;
+  for (const M of _pool) { if (!M.active || M.dying || !M.m) continue; const _dx = M.x - p.x, _dz = M.z - p.z, _d = Math.hypot(_dx, _dz); const _reach = (g.range || 2.6) + 1.2 + (M.boss ? 1.2 : 0); if (_d > _reach) continue; if (_d > 0.9) { const _dot = (_dx * Math.sin(p.facing) + _dz * Math.cos(p.facing)) / _d; if (_dot < 0.15) continue; } _hitAny = M; break; }
+  const _prevCombo = Fd.combo || 0, _prevComboT = Fd.comboT || 0, _prevAtkAt = Fd.lastAtkAt || 0;
   Fd.combo = inCombo ? ((Fd.combo || 0) % Math.max(3, g.hits) + 1) : 1;
   Fd.comboT = 1.05; Fd.lastAtkAt = now; Fd.atkCount = (Fd.atkCount || 0) + 1;
+  if (!_hitAny) { Fd.combo = _prevCombo; Fd.comboT = _prevComboT; Fd.lastAtkAt = _prevAtkAt; Fd.atkCount = Math.max(0, Fd.atkCount - 1); }
   const chainMax = Math.max(3, g.hits || 3);
   const finisher = Fd.combo >= chainMax;
   h.attack({ dur: finisher ? 0.5 : 0.34, alt: g.hits > 1 ? (Fd.combo % 2 === 0) : (g.cls === 'barbarian' || g.cls === 'ranger' ? (Fd.combo % 2 === 0) : false) });
@@ -298,19 +308,24 @@ W.heroFieldAttack = function(){
   }
   // 살짝 앞으로 돌진(스쿼시&스트레치) + 히트스톱 + 카메라 킥
   p.vx += Math.sin(p.facing) * (finisher ? 2.2 : 1.3); p.vz += Math.cos(p.facing) * (finisher ? 2.2 : 1.3);
-  Fd.hitstop = Math.max(Fd.hitstop || 0, finisher ? 0.06 : 0.035);
+  if (_hitAny) Fd.hitstop = Math.max(Fd.hitstop || 0, finisher ? 0.06 : 0.035);
   Fd.kick = Math.max(Fd.kick || 0, finisher ? 0.34 : 0.18); Fd.kickX = Math.sin(p.facing) * 0.14; Fd.kickZ = Math.cos(p.facing) * 0.14; Fd.kickDir = Fd.kickX >= 0 ? 1 : -1;
   Fd.heroSquash = finisher ? 0.55 : 0.32; Fd.heroSquashDir = 1;
   const dmg = Math.round(g.atk * (finisher ? 1.6 : 1) * (0.9 + Math.random() * 0.2));
-  _heroFloat((finisher ? '★ ' : '') + dmg, finisher ? '#ffe033' : '#fff6cf');
-  if (finisher) _heroFloat('콤보 ' + Fd.combo + '!', '#ffe033');
+  if (_hitAny) {
+    _heroFloat((finisher ? '★ ' : '') + dmg, finisher ? '#ffe033' : '#fff6cf');
+    if (finisher) _heroFloat('콤보 ' + Fd.combo + '!', '#ffe033');
+  }
   // v9.3: 일반 공격마다 랜덤 감정 말풍선이 뜨던 문제 제거 — 공격은 검기 아크 + 스파크 + 히트스톱으로만!
-  try { Sfx && Sfx.unlock && Sfx.unlock(); Sfx && Sfx.whoosh && Sfx.whoosh(finisher ? 2 : 0, g.kind); Sfx && Sfx.hit && Sfx.hit(finisher); } catch (e) {}
-  _haptic(finisher ? 22 : 10);
+  try { Sfx && Sfx.unlock && Sfx.unlock(); Sfx && Sfx.whoosh && Sfx.whoosh(finisher ? 2 : 0, g.kind); if (_hitAny) Sfx && Sfx.hit && Sfx.hit(finisher); } catch (e) {}
+  _haptic(_hitAny ? (finisher ? 22 : 10) : 4);
   const xp = D.addHeroXp(finisher ? 3 : 1);
   if (xp.ups > 0 && D.UI && D.UI.toast) { D.UI.toast('모험가 레벨 업! Lv.' + xp.lvl + ' — 무기가 더 빛나요!', 'good'); W.heroReact('levelup'); try { Sfx && Sfx.levelup && Sfx.levelup(); } catch (e) {} }
-  return { ok: true, combo: Fd.combo, finisher, dmg, xp };
+  return { ok: true, combo: Fd.combo, finisher, dmg, xp, hit: !!_hitAny };
 };
+
+// v9.5 (#40234): 던전 스트라이크 — 빗나간 스윙(return null)은 콤보를 올리지 않는다
+(function(){ const _origStrike = W.heroDungeonStrike; if (_origStrike && !_origStrike._v95guard) { const wrapped = function(px, pz, bx, bz, state){ const c0 = state && state.combo || 0; const r = _origStrike(px, pz, bx, bz, state); if (!r && state) state.combo = c0; if (r && state) state.lastHitAt = performance.now(); return r; }; wrapped._v95guard = true; W.heroDungeonStrike = wrapped; } })();
 
 /* 필드 스킬: 클래스마다 고유한 VFX · 쿨다운 6초 */
 W.FIELD_SKILL_CD = 6.0;
