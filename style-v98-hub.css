@@ -265,7 +265,7 @@ body.mode-field .v9-coins { padding: 3px 7px !important; }
 /* ---- 8) 두더지 팡! — 사전 제작 정원 배경(mole-bg.jpg) 위에 굴 배치 ---- */
 #arcadePlay[data-game="mole"] {
   background-color: #8fd26a !important;
-  background-image: url('assets/minigames/mole-bg.jpg?v=32') !important;
+  background-image: url('assets/minigames/mole-bg.jpg?v=33') !important;
   background-position: center center !important; background-size: cover !important; background-repeat: no-repeat !important;
 }
 #arcadePlay[data-game="mole"] .mk-top, #arcadePlay[data-game="mole"] .mk-scorechip, #arcadePlay[data-game="mole"] .mk-feverbar { box-shadow: 0 3px 0 rgba(26,28,32,.55) !important; }
@@ -438,10 +438,10 @@ body.mode-arcade #arcadePlay { background: #0c1222; }
 .v96-hud .v96-stage { position: relative; z-index: 1; }
 .v96-hud .v96-cv { border: 0 !important; border-radius: 16px !important; box-shadow: 0 6px 18px rgba(0,0,0,.35) !important; background: transparent !important; }
 #arcadePlay[data-game="tidy"] .v96-stage, #arcadePlay[data-game="tileking"] .v96-stage, #arcadePlay[data-game="blockblast"] .v96-stage { background-position: center; background-size: cover; background-repeat: no-repeat; border-radius: 18px; margin: 0 2px; }
-#arcadePlay[data-game="tidy"] .v96-hud .v96-stage, #tidyHud .v96-stage { background-image: url('assets/minigames/tidy-bg.jpg?v=32'); }
-#tileHud .v96-stage { background-image: url('assets/minigames/tileking-bg.jpg?v=32'); }
-#blockHud .v96-stage { background-image: url('assets/minigames/blockblast-bg.jpg?v=32'); }
-#bungeoHud .v96-stage { background: url('assets/minigames/bungeo-bg.jpg?v=32') center/cover no-repeat; border-radius: 18px; margin: 0 2px; }
+#arcadePlay[data-game="tidy"] .v96-hud .v96-stage, #tidyHud .v96-stage { background-image: url('assets/minigames/tidy-bg.jpg?v=33'); }
+#tileHud .v96-stage { background-image: url('assets/minigames/tileking-bg.jpg?v=33'); }
+#blockHud .v96-stage { background-image: url('assets/minigames/blockblast-bg.jpg?v=33'); }
+#bungeoHud .v96-stage { background: url('assets/minigames/bungeo-bg.jpg?v=33') center/cover no-repeat; border-radius: 18px; margin: 0 2px; }
 #bungeoHud .v96-cv { opacity: 1; } /* v10.3: 구 v9.8의 0.001 숨김 규칙 제거 — v10.0에서 캔버스 가시성 복구, v10.3에서 근본 정리(캔버스가 잘못 숨으면 전면 백지가 된다) */
 .v96-hud .v96-foot { background: rgba(14,18,28,.62) !important; color: #fff !important; border: 0 !important; box-shadow: none !important; border-radius: 999px; padding: 4px 12px !important; font-size: 10px !important; line-height: 1.25; margin: 0 auto; max-width: 94%; opacity: .92; animation: v99HintFade .8s ease 7s forwards; }
 .v96-hud .v96-foot .v96-helper { background: linear-gradient(180deg,#FFA3D6,#FF3D9C) !important; color: #fff !important; border: 2px solid #1A1C20 !important; box-shadow: 0 2px 0 #1A1C20 !important; padding: 3px 10px !important; font-size: 12px; }
@@ -564,7 +564,7 @@ body.hud-edit .hud-drag.sel { outline: 3px solid #FFE033 !important; outline-off
 /* 20) 월드맵 스토리북 일러스트 (#42408) */
 #worldMapModal .wm-frame, #worldMapModal .wm-map, #worldMapPins { position: relative; }
 #worldMapPins::before, #worldMapModal .wm-stage { content: ''; }
-#worldMapModal { --wm-bg: url('assets/ui/world-map-bg.jpg?v=32'); }
+#worldMapModal { --wm-bg: url('assets/ui/world-map-bg.jpg?v=33'); }
 #worldMapModal .wm-stage, #worldMapModal .wm-wrap, #worldMapModal .wm-mapwrap { background: var(--wm-bg) center/cover no-repeat !important; border-radius: 18px; overflow: hidden; }
 #worldMapModal #worldMapCanvas { opacity: 0.001; }
 #worldMapPins.v99-map { position: absolute; inset: 0; overflow: hidden; border-radius: 18px; }
@@ -574,13 +574,13 @@ body.hud-edit .hud-drag.sel { outline: 3px solid #FFE033 !important; outline-off
 #worldMapModal .wm-close { color: #181c28 !important; background: #FFF8E8 !important; border: 2.5px solid #181c28; border-radius: 999px; font-weight: 800; }
 
 /* 21) 컨트롤 PNG 팩 + Genshin 풍 반투명 위계 (#42369/#42379) */
-#joyBase { background: url('assets/ui/ctl-joy-ring.png?v=32') center/contain no-repeat !important; border: 0 !important; box-shadow: none !important; opacity: .42; transition: opacity .18s ease; }
+#joyBase { background: url('assets/ui/ctl-joy-ring.png?v=33') center/contain no-repeat !important; border: 0 !important; box-shadow: none !important; opacity: .42; transition: opacity .18s ease; }
 #joyBase.on, #joyBase:active, body.joying #joyBase { opacity: .85; }
-#joyKnob, .v9-joybase #joyKnob { background: url('assets/ui/ctl-joy-knob.png?v=32') center/contain no-repeat !important; border: 0 !important; box-shadow: none !important; }
-.v9-act.main { background: url('assets/ui/ctl-btn-atk.png?v=32') center/contain no-repeat !important; border: 0 !important; box-shadow: none !important; opacity: .86; transition: transform .08s ease, opacity .15s ease; }
-.v9-act.sub.skill { background: url('assets/ui/ctl-btn-skill.png?v=32') center/contain no-repeat !important; border: 0 !important; box-shadow: none !important; opacity: .82; }
-.v9-act.sub.dodge { background: url('assets/ui/ctl-btn-dodge.png?v=32') center/contain no-repeat !important; border: 0 !important; box-shadow: none !important; opacity: .82; }
-.v9-act.sub.jump { background: url('assets/ui/ctl-btn-jump.png?v=32') center/contain no-repeat !important; border: 0 !important; box-shadow: none !important; opacity: .82; }
+#joyKnob, .v9-joybase #joyKnob { background: url('assets/ui/ctl-joy-knob.png?v=33') center/contain no-repeat !important; border: 0 !important; box-shadow: none !important; }
+.v9-act.main { background: url('assets/ui/ctl-btn-atk.png?v=33') center/contain no-repeat !important; border: 0 !important; box-shadow: none !important; opacity: .86; transition: transform .08s ease, opacity .15s ease; }
+.v9-act.sub.skill { background: url('assets/ui/ctl-btn-skill.png?v=33') center/contain no-repeat !important; border: 0 !important; box-shadow: none !important; opacity: .82; }
+.v9-act.sub.dodge { background: url('assets/ui/ctl-btn-dodge.png?v=33') center/contain no-repeat !important; border: 0 !important; box-shadow: none !important; opacity: .82; }
+.v9-act.sub.jump { background: url('assets/ui/ctl-btn-jump.png?v=33') center/contain no-repeat !important; border: 0 !important; box-shadow: none !important; opacity: .82; }
 .v9-act.main > svg, .v9-act.sub > svg { opacity: 0; }
 .v9-act:active { transform: scale(.92) !important; opacity: 1 !important; }
 .v9-act > .act-tag { position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); background: rgba(24,28,40,.72); color: #fff; border-radius: 999px; padding: 0 6px; font-size: 9.5px; white-space: nowrap; }

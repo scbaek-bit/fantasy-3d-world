@@ -119,7 +119,7 @@ function gateTex(kind, val, wid){
     x.fillStyle = '#4A3321'; x.font = "700 21px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('무기!', 80, 36);
     const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
     try {
-      const im = new Image(); im.onload = () => { try { x.drawImage(im, 26, 46, 108, 108); t.needsUpdate = true; } catch (e) {} }; im.src = 'assets/minigames/' + wp.icon + '.png?v=32';
+      const im = new Image(); im.onload = () => { try { x.drawImage(im, 26, 46, 108, 108); t.needsUpdate = true; } catch (e) {} }; im.src = 'assets/minigames/' + wp.icon + '.png?v=33';
     } catch (e) {}
     return t;
   }
@@ -473,11 +473,25 @@ function updateRush(dt, input){
   }
   // 보스
   if (cfg.boss && !R.bossSpawned && R.traveled >= cfg.length - 24) {
-    R.bossSpawned = true; R.boss = { alive: true, hp: Math.round(cfg.bossHp), maxHp: Math.round(cfg.bossHp), x: 0, z: -24, spd: 0.55 };
+    R.bossSpawned = true; R.boss = { alive: true, hp: Math.round(cfg.bossHp), maxHp: Math.round(cfg.bossHp), x: 0, z: -24, spd: 0.55, phase: 1, waveT: 4.5 };
     R.bossGroup.visible = true; R.bossGroup.position.set(0, 0, -24); R.bossGroup.scale.setScalar(1.55); // v9.5 (#39868): 거대 BOSS! 절정 게이트
     arcadeFloat('BOSS!', '#ff5a4a', true); setTimeout(() => { try { arcadeFloat('거대 해골 수호자 등장!', '#ffe033', true); } catch (e) {} }, 260); R.shake = Math.max(R.shake || 0, 0.5); try { Sfx().roar && Sfx().roar(); } catch (e) {} try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([30, 40, 60]); } catch (e) {}
   }
   if (R.boss && R.boss.alive) {
+    /* v10.4: 2페이즈 — HP 50% 이하에서 격노(이동 +40% · 붉은 오라 · 해골 무리 소환 + HP 바 펄스) */
+    if (R.boss.phase === 1 && R.boss.hp <= R.boss.maxHp * 0.5) {
+      /* 속도·분노 배너는 v96-boss 틱(수호자 분노 ×1.55)이 담당 — 여기선 페이즈·무리 소환·연출만 (중복 텍스트/과속 방지) */
+      R.boss.phase = 2; R.boss.waveT = 2.5;
+      R.shake = Math.max(R.shake || 0, 0.55);
+      if (R.bossGroup) R.bossGroup.scale.setScalar(1.55 * 1.12);
+      if (R.fx) { R.fx.ring(R.boss.x, R.boss.z, { color: 0xff5a4a, r0: 0.6, r1: 7.0, life: 0.6, opacity: 1 }); R.fx.burst(R.boss.x, 1.8, R.boss.z, { color: 0xff6a4a, count: 40, speed: 5.2, up: 3.0, size: 0.42, life: 0.8, tex: 'flare_01' }); }
+      try { Sfx().roar && Sfx().roar(); } catch (e) {}
+      try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([40, 30, 70]); } catch (e) {}
+    }
+    if (R.boss.phase >= 2) {
+      R.boss.waveT -= dt;
+      if (R.boss.waveT <= 0) { R.boss.waveT = 5.0; for (let k = 0; k < 4; k++) { const role = k % 2 ? 'warrior' : 'minion'; rushSpawnEnemy(role, R.boss.z - 7 - k * 1.4, clamp(R.boss.x + (k - 1.5) * 1.7, -4.4, 4.4)); } arcadeFloat('해골 무리 소환!', '#ffb24a', false); }
+    }
     R.boss.z += R.boss.spd * dt; R.bossGroup.position.z = R.boss.z; R.bossGroup.position.y = Math.abs(Math.sin(t * 2.8)) * 0.1; if (R.bossMixer) R.bossMixer.update(dt);
     R.bossGroup.rotation.z = R.boss.flashT > 0 ? Math.sin(R.boss.flashT * 90) * 0.05 : 0;
     R.bossHitCd = Math.max(0, (R.bossHitCd || 0) - dt); R.boss.flashT = Math.max(0, (R.boss.flashT || 0) - dt);
@@ -1412,7 +1426,7 @@ W.updateArcade = function(dt, input){
 W.arcadeHud = function(){
   const out = { active: AR.active, floats: AR.floats.map(f => ({ text: f.text, color: f.color, big: f.big, t: +f.t.toFixed(2) })) };
   if (AR.active === 'rush' && AR.rush.cfg) {
-    const R = AR.rush; out.rush = { squad: R.squadN, bestSquad: R.bestSquad, traveled: Math.round(R.traveled), length: R.cfg.length, progress: +clamp(R.traveled / R.cfg.length, 0, 1).toFixed(3), score: R.score, kills: R.kills, over: R.over, won: R.won, stage: R.stage, boss: R.boss ? { hp: R.boss.hp, maxHp: R.boss.maxHp } : null, bossSpawned: R.bossSpawned, gates: R.gates.length, enemies: R.enemies.filter(e => e.alive).length, leaderKey: R.leaderKey || null };
+    const R = AR.rush; out.rush = { squad: R.squadN, bestSquad: R.bestSquad, traveled: Math.round(R.traveled), length: R.cfg.length, progress: +clamp(R.traveled / R.cfg.length, 0, 1).toFixed(3), score: R.score, kills: R.kills, over: R.over, won: R.won, stage: R.stage, boss: R.boss ? { hp: R.boss.hp, maxHp: R.boss.maxHp, phase: R.boss.phase || 1 } : null, bossSpawned: R.bossSpawned, gates: R.gates.length, enemies: R.enemies.filter(e => e.alive).length, leaderKey: R.leaderKey || null };
   } else if (AR.active === 'petdoku' && AR.pd) {
     const p = AR.pd; out.petdoku = { stage: p.stage, n: p.n, grid: p.grid.slice(), regions: p.regions, mistakes: p.mistakes, hints: p.hints, time: +p.time.toFixed(1), done: p.done, won: p.won, stars: p.stars, par: p.par, solution: p.solution, lastReason: p.lastReason, cell: p.cell };
   } else if (AR.active === 'survival' && AR.sv.cfg) {
@@ -1435,7 +1449,7 @@ W.arcadeState = function(){
   return {
     active: AR.active, stage: AR.stage, mode: AR.mode, t: +AR.t.toFixed(2), paused: AR.paused, lastResult: AR.lastResult,
     hot: D.arcadeHotInfo(), master: { lv: D.game.arcade.master.lv, xp: D.game.arcade.master.xp, need: D.arcadeMasterNeed(D.game.arcade.master.lv), bonus: +D.arcadeMasterBonus().toFixed(2) },
-    hud: W.arcadeHud(), rush: AR.active === 'rush' && AR.rush.cfg ? { squadN: AR.rush.squadN, bestSquad: AR.rush.bestSquad, traveled: AR.rush.traveled, length: AR.rush.cfg.length, gates: AR.rush.gates.map(g => ({ z: +g.z.toFixed(1), a: g.a, b: g.b, x1: g.x1, x2: g.x2, passed: g.passed })), bulletsAlive: AR.rush.bullets.filter(b => b.alive).length, enemiesAlive: AR.rush.enemies.filter(e => e.alive).length, over: AR.rush.over, won: AR.rush.won, result: AR.rush.result, cam: AR.rush.cam.position.toArray().map(v => +v.toFixed(2)), instanced: { squad: (AR.rush.squadPool || []).filter(q => q.pet.group.visible).length, enemies: (AR.rush.epool || []).filter(q => q.active).length, bullets: AR.rush.bulletMesh ? AR.rush.bulletMesh.count : 0 }, boss: AR.rush.boss ? { hp: AR.rush.boss.hp, maxHp: AR.rush.boss.maxHp } : null } : null,
+    hud: W.arcadeHud(), rush: AR.active === 'rush' && AR.rush.cfg ? { squadN: AR.rush.squadN, bestSquad: AR.rush.bestSquad, traveled: AR.rush.traveled, length: AR.rush.cfg.length, gates: AR.rush.gates.map(g => ({ z: +g.z.toFixed(1), a: g.a, b: g.b, x1: g.x1, x2: g.x2, passed: g.passed })), bulletsAlive: AR.rush.bullets.filter(b => b.alive).length, enemiesAlive: AR.rush.enemies.filter(e => e.alive).length, over: AR.rush.over, won: AR.rush.won, result: AR.rush.result, cam: AR.rush.cam.position.toArray().map(v => +v.toFixed(2)), instanced: { squad: (AR.rush.squadPool || []).filter(q => q.pet.group.visible).length, enemies: (AR.rush.epool || []).filter(q => q.active).length, bullets: AR.rush.bulletMesh ? AR.rush.bulletMesh.count : 0 }, boss: AR.rush.boss ? { hp: AR.rush.boss.hp, maxHp: AR.rush.boss.maxHp, phase: AR.rush.boss.phase || 1 } : null } : null,
     petdoku: AR.pd ? { stage: AR.pd.stage, n: AR.pd.n, grid: AR.pd.grid.slice(), solution: AR.pd.solution, regions: AR.pd.regions, mistakes: AR.pd.mistakes, hints: AR.pd.hints, done: AR.pd.done, won: AR.pd.won, stars: AR.pd.stars, result: AR.pd.result } : null,
     survival: AR.sv.cfg ? { gold: AR.sv.gold || 0, goldTotal: D.game.arcade.survivalGold || 0, upgrades: Object.assign({}, D.game.arcade.svUpgrades || {}), extraProj: AR.sv.extraProj || 0, heroCls: AR.sv.heroCls, sidekick: AR.sv.petKey, classMod: AR.sv.classMod ? AR.sv.classMod.label : '', hasHero: !!AR.sv.hero, sidekickCd: AR.sv.petCd != null ? +AR.sv.petCd.toFixed(2) : null, stage: AR.sv.stage, mode: AR.sv.mode, limit: AR.sv.limit, t: +AR.sv.t.toFixed(1), paused: AR.sv.paused, lvl: AR.sv.player.lvl, hp: Math.round(AR.sv.player.hp), weapons: AR.sv.weapons.map(w => ({ id: w.id, lvl: w.lvl, evolved: !!w.evolved })), passives: Object.assign({}, AR.sv.passives), kills: AR.sv.kills, gems: AR.sv.gemsGot, levelups: AR.sv.levelups, draft: AR.sv.draft ? AR.sv.draft.cards : null, chest: AR.sv.chest, lastChest: AR.sv.lastChest || null, offer: AR.sv.offer, boss: AR.sv.boss ? { hp: AR.sv.boss.hp, maxHp: AR.sv.boss.maxHp } : null, bossKills: AR.sv.bossKills, over: AR.sv.over, won: AR.sv.won, result: AR.sv.result, instances: { enemies: AR.sv._aliveCount || 0, gems: AR.sv.gemMesh ? AR.sv.gemMesh.count : 0, pool: (AR.sv.pool || []).filter(p => p.active).length }, cls: AR.sv.cls, starter: AR.sv.starter ? AR.sv.starter.wname : null, crits: AR.sv.crits || 0 } : null,
     match3: AR.active === 'match3' && W.match3State ? W.match3State() : null,

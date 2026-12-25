@@ -293,8 +293,12 @@ const MOB_ROLES = {
   warrior: { src: 'warrior', ko: '해골 전사', hp: 48, spd: 2.2, dmg: 9, h: 1.55, teleT: 0.56, teleCol: 0xff5a2a, teleR: 2.15 },
   rogue: { src: 'rogue', ko: '해골 도적', hp: 40, spd: 3.1, dmg: 7, h: 1.45, teleT: 0.34, teleCol: 0xffd23a, teleR: 1.55 },
   mage: { src: 'mage', ko: '해골 마법사', hp: 38, spd: 2.0, dmg: 8, h: 1.42, ranged: true, teleT: 0.66, teleCol: 0xa64dff, teleR: 2.6 },
-  elite: { src: 'warrior', ko: '붉은눈 정예 해골', hp: 120, spd: 2.4, dmg: 13, h: 2.1, elite: true, teleT: 0.72, teleCol: 0xff2a1a, teleR: 2.45 }
+  elite: { src: 'warrior', ko: '붉은눈 정예 해골', hp: 96, spd: 2.4, dmg: 13, h: 2.1, elite: true, teleT: 0.72, teleCol: 0xff2a1a, teleR: 2.45 }
 };
+/* v10.4: 던전 밸런스 — 일반 몹 3~4타 / 엘리트 6~8타 / 보스 15~25타 (현재 모험가 ATK 기준, 장비 강화로 한방 컷 되는 것 방지) */
+function dgHitDmg(){ try { const g = W.heroGear ? W.heroGear() : null; return Math.max(6, Math.round(((g && g.atk) || 12) * 1.05)); } catch (e) { return 13; } }
+function dgMobHpFor(role, base){ const d = dgHitDmg(); const hits = role === 'elite' ? 7 : role === 'warrior' ? 4 : role === 'rogue' ? 4 : role === 'mage' ? 3 : 3; return Math.max(base, d * hits); }
+function dgBossHpFor(){ const g = (function(){ try { return W.heroGear ? W.heroGear() : { atk: 12, cls: 'knight' }; } catch (e) { return { atk: 12, cls: 'knight' }; } })(); const atk = g.atk || 12; const avgMul = g.cls === 'knight' ? 1.1167 : g.cls === 'rogue' ? 1.35 : 1; return Math.max(D.DUNGEON.bossHp, Math.round(18 * atk * avgMul)); }
 function mobPlan(){
   const plan = [];
   G.rooms.forEach(r => {
@@ -339,7 +343,7 @@ function spawnMobsForRun(){
     const k = r.mobs.length; const n = mobPlan().filter(q => q.room === r.id).length;
     const a = k / Math.max(1, n) * TAU + r.id * 0.6; const rr = r.type === 'boss' ? r.r * 0.5 : r.r * 0.55;
     p.x = p.homeX = r.x + Math.cos(a) * rr; p.z = p.homeZ = r.z + Math.sin(a) * rr;
-    p.hp = p.maxHp = p.RT.hp; p.alive = true; p.active = true; p.dying = false; p.aggro = false; p.atkCd = 0.6 + Math.random() * 0.6; p.atkT = 0; p.flashT = 0; p.state = 'idle';
+    p.hp = p.maxHp = dgMobHpFor(p.role, p.RT.hp); p.alive = true; p.active = true; p.dying = false; p.aggro = false; p.atkCd = 0.6 + Math.random() * 0.6; p.atkT = 0; p.flashT = 0; p.state = 'idle';
     p.group.visible = true; p.group.position.set(p.x, 0, p.z); p.group.rotation.set(0, Math.atan2(r.x - p.x, r.z - p.z) || 0, 0); p.group.scale.setScalar(1);
     if (p.mixer) { try { p.mixer.stopAllAction(); if (p.acts.idle) { p.acts.idle.reset().play(); p.cur = 'idle'; } } catch (e) {} }
     r.mobs.push(p); G.mobs.push(p);
@@ -361,7 +365,8 @@ function makeBoss(){
   group.position.set(bx, 0, bz);
   G.scene.add(group);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.vfxTex ? W.vfxTex('glow') : (W.ASSETS.vfx.light_01 || null), color: 0xff5a3a, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.set(0, 4.2, 0); glow.scale.setScalar(7.5); glow.material.opacity = 0.32; group.add(glow);
-  return { group, model, x: bx, z: bz, homeX: bx, homeZ: bz, hp: D.DUNGEON.bossHp, maxHp: D.DUNGEON.bossHp, state: 'sleep', t: 0, tele: null, flashT: 0, alive: true, hitCd: 0, mats, range: 3.4, spd: 3.0, glow };
+  const bhp = dgBossHpFor();
+  return { group, model, x: bx, z: bz, homeX: bx, homeZ: bz, hp: bhp, maxHp: bhp, state: 'sleep', t: 0, tele: null, flashT: 0, alive: true, hitCd: 0, mats, range: 3.4, spd: 3.0, glow };
 }
 
 W.enterDungeon = function(){

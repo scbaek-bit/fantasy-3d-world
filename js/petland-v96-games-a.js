@@ -122,20 +122,51 @@ const BF_FILL = [
 const BF_FACE = ['#FFF1C9', '#FFD9C0', '#FFE0E8', '#D8F0FF', '#E6FFD8', '#F1E0FF'];
 const BF_LAY = {
   W: 420, H: 560,
-  /* v10.3: 타이머 바를 맨 위로(1~9) 올리고 손님 카드를 30~108 로 살짝 내려 말풍선이 카드 안 맛 칩을 가리지 않게 자리 확보 */
+  /* v10.4: 손님 카드를 104px 로 키워 초상화 1.43배 — 타이머(1~9) → 말풍선 띠(11~29) → 카드(32~136) → 황금 배너 띠(136~156) → 철판(156~472) */
   timer: { x: 20, y: 1, w: 380, h: 8 },
-  cust: { x0: 20, y: 30, w: 124, h: 78, gap: 4 },
-  pan: { x: 14, y: 114, w: 392, h: 354 },
+  cust: { x0: 18, y: 32, w: 126, h: 100, gap: 3 },
+  bubble: { cy: 20, h: 18 },
+  banner: { cy: 144, h: 24 },
+  pan: { x: 14, y: 156, w: 392, h: 316 },
   pump: { x: 10, y: 482, w: 112, h: 66 },
   kettle: { cx: 148, cy: 519, s: 46 },
   bag: { cx: 220, cy: 518, w: 60, h: 70 },
   bean: { cx: 276, cy: 522, s: 38 },
   bonus: { x: 298, y: 482, w: 112, h: 66 }
 };
+/* v10.4: 손님 대사 풀 — 매 손님마다 랜덤, 같은 대사 연속 방지 */
+const BF_LINES = {
+  order: ['따끈한 {f} {n}개요!', '{f} 주세요~ 추워요!', '배고파요, {f} {n}개!', '여긴 {f} 맛집이죠?', '김 모락모락 {f} {n}개!'],
+  hurry: ['아직 안 익었어요?', '손 시려요~ 빨리요!', '냄새는 좋은데 언제 나와요~', '어이쿠 배고파!'],
+  happy: ['와 황금빛이다!', '최고! 또 올게요!', '겉바속촉 완벽해요!', '뜨끈뜨끈 행복해요~'],
+  bonus: ['헉 덤까지? 복 받으세요!', '사장님 인심 최고!'],
+  angry: ['너무 오래 기다렸어요!', '다음엔 빨리 주세요!', '아 늦네 간다!', '딴 데 간다!', '내 붕어빵!!'],
+  raw: ['이건 설익었잖아!'],
+  burnt: ['탄 걸 주면 어떻게!!']
+};
+let _bfLastLine = '';
+function bfPickLine(kind, vars){
+  const arr = BF_LINES[kind] || BF_LINES.order; let s = arr[0];
+  for (let tries = 0; tries < 6; tries++) { s = arr[(Math.random() * arr.length) | 0]; if (s !== _bfLastLine || arr.length === 1) break; }
+  _bfLastLine = s;
+  if (vars) s = s.replace('{f}', vars.f).replace('{n}', vars.n);
+  return s;
+}
+/* v10.4: 겨울 인간 손님 6명 × 3표정 = 18종 (a~f) — 중복 최소화 랜덤 */
+const BF_FACES = ['a', 'b', 'c', 'd', 'e', 'f'];
+function bfNewFace(G, slot){
+  const used = (G && G.cust ? G.cust : []).filter((c, i) => c && i !== slot).map(c => c.face);
+  let f = 0, tries = 0;
+  do { f = (Math.random() * BF_FACES.length) | 0; tries++; } while (used.indexOf(f) >= 0 && tries < 24);
+  return f;
+}
 const BF_PRELOAD = ['bungeo-gold', 'bungeo-bag', 'bungeo-kettle', 'bungeo-bean',
   'v101-bungeo-cust/cust-a-wait', 'v101-bungeo-cust/cust-a-happy', 'v101-bungeo-cust/cust-a-angry',
   'v101-bungeo-cust/cust-b-wait', 'v101-bungeo-cust/cust-b-happy', 'v101-bungeo-cust/cust-b-angry',
-  'v101-bungeo-cust/cust-c-wait', 'v101-bungeo-cust/cust-c-happy', 'v101-bungeo-cust/cust-c-angry'];
+  'v101-bungeo-cust/cust-c-wait', 'v101-bungeo-cust/cust-c-happy', 'v101-bungeo-cust/cust-c-angry',
+  'v101-bungeo-cust/cust-d-wait', 'v101-bungeo-cust/cust-d-happy', 'v101-bungeo-cust/cust-d-angry',
+  'v101-bungeo-cust/cust-e-wait', 'v101-bungeo-cust/cust-e-happy', 'v101-bungeo-cust/cust-e-angry',
+  'v101-bungeo-cust/cust-f-wait', 'v101-bungeo-cust/cust-f-happy', 'v101-bungeo-cust/cust-f-angry'];
 function bfBgImg(){
   if (!BF.bg) { const im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = V96.mgUrl('bungeo-bg', '.jpg'); BF.bg = im; }
   return BF.bg;
@@ -148,9 +179,11 @@ D.bungeoStage = function(n){
   const rows = molds / cols;
   return {
     n, molds, cols, rows,
-    time: 46 - Math.min(10, Math.floor(n * 0.25)),
+    time: 46 - Math.min(10, Math.floor(n * 0.25)) + (n <= 2 ? 4 : 0),
     goal: 480 + n * 190,
     centerMul: 1.25,
+    /* v10.4: 굽기 템포 — 스테이지 1~2는 1.42~1.36배 여유, 3~4는 점진 가속 */
+    tempo: n <= 1 ? 1.42 : n === 2 ? 1.36 : n === 3 ? 1.18 : n === 4 ? 1.02 : Math.max(0.82, 1.02 - (n - 4) * 0.03),
     seed: 7000 + n * 41
   };
 };
@@ -168,7 +201,7 @@ function bfCustPos(k){ const L = BF_LAY.cust; return { x: L.x0 + k * (L.w + L.ga
 function bfCvToScreen(G, cx, cy){
   try { const r = G.cv.getBoundingClientRect(); return { x: r.left + cx / G.W * r.width, y: r.top + cy / G.H * r.height }; } catch (e) { return { x: cx, y: cy }; }
 }
-function bfAddPop(G, x, y, text, c, life){ G.pops.push({ x, y, text: String(text), c: c || '#fff', t: 0, life: life || 0.8 }); if (G.pops.length > 16) G.pops.shift(); }
+function bfAddPop(G, x, y, text, c, life, size){ G.pops.push({ x, y, text: String(text), c: c || '#fff', t: 0, life: life || 0.8, size: size || 0 }); if (G.pops.length > 16) G.pops.shift(); }
 function bfAddScore(G, pts){ const p = Math.round(pts * (G.feverT > 0 ? 2 : 1)); G.score += p; return p; }
 function bfMaybeFever(G){
   if (G.feverT <= 0 && G.combo > 0 && G.combo % 5 === 0) {
@@ -179,8 +212,8 @@ function bfMaybeFever(G){
 function bfBurst(G, cx, cy, cols, n){
   for (let k = 0; k < n; k++) G.parts.push({ x: cx, y: cy, vx: rnd(-120, 120), vy: rnd(-180, -30), life: 0.65, max: 0.65, c: cols[k % cols.length], r: rnd(2, 4.5) });
 }
-function bfFlyFish(G, x0, y0, to, fish, onArrive, dur){
-  G.fly.push({ x0, y0, x1: to.x, y1: to.y, t: 0, dur: dur || 0.42, fish, onArrive: onArrive || null });
+function bfFlyFish(G, x0, y0, to, fish, onArrive, dur, trail){
+  G.fly.push({ x0, y0, x1: to.x, y1: to.y, t: 0, dur: dur || 0.42, fish, onArrive: onArrive || null, trail: !!trail, emit: 0 });
 }
 function bfNewCustomer(G, slot, instant){
   const n = G ? G.stage : 1;
@@ -191,9 +224,9 @@ function bfNewCustomer(G, slot, instant){
   const p = bfCustPos(slot);
   return {
     slot, flavor, need, got: 0, patMax, patience: 1, state: 'wait', t: 0,
-    face: (Math.random() * 5) | 0, fc: (Math.random() * BF_FACE.length) | 0,
+    face: bfNewFace(G, slot), fc: (Math.random() * BF_FACE.length) | 0,
     cx: p.x, cy: p.y, bounce: 0, shake: 0, enter: instant ? 0 : 1,
-    bubble: { text: '따끈한 ' + BF_FILL[flavor].ko + ' ' + need + '개요~', t: instant ? 0 : -0.35 }, steam: 0, flash: 0, happyFlash: 0
+    bubble: { text: bfPickLine('order', { f: BF_FILL[flavor].ko, n: need }), t: instant ? -0.1 : -0.35 }, steam: 0, flash: 0, happyFlash: 0
   };
 }
 function bungeoStart(stage){
@@ -209,19 +242,21 @@ function bungeoStart(stage){
     score: 0, time: cfg.time, combo: 0, bestCombo: 0, feverT: 0, feverN: 0,
     fillIdx: 0, orderDone: 0, molds: [], cust: [], bag: [], fly: [], parts: [], pops: [], hearts: [], pours: [], dollops: [],
     res: null, goldenN: 0, burntN: 0, rawN: 0, servedN: 0, completedN: 0, angryN: 0, bonusN: 0, pumpN: 0,
-    heat: 0.78, speed: 1.263, pumpCd: 0, pumpAnim: 0, bonusCd: 0, kettleTilt: 0, bagPulse: 0, shake: 0, snow: []
+    heat: 0.78, speed: 1.263, pumpCd: 0, pumpAnim: 0, bonusCd: 0, kettleTilt: 0, bagPulse: 0, shake: 0, snow: [],
+    banner: null, hitstopT: 0
   };
   const centers = bfCenterFlags(cfg.cols, cfg.rows);
-  for (let i = 0; i < cfg.molds; i++) G.molds.push({ st: 'empty', t: 0, flipAt: 0, doneAt: 0, fill: null, quality: null, wob: 0, pop: 0, flipT: 0, center: centers[i], heatMul: centers[i] ? cfg.centerMul : 1 });
+  for (let i = 0; i < cfg.molds; i++) G.molds.push({ st: 'empty', t: 0, flipAt: 0, doneAt: 0, fill: null, quality: null, wob: 0, pop: 0, flipT: 0, flipAnim: 0, flipFlash: 0, snapT: 0, center: centers[i], heatMul: centers[i] ? cfg.centerMul : 1 });
   if (cfg.molds === 4) {
-    const h = 352, w = h * 550 / 640;
-    const pan = { x: (W_ - w) / 2, y: 114, w, h };
+    const h = 316, w = h * 550 / 640;
+    const pan = { x: (W_ - w) / 2, y: 156, w, h };
     const sc = w / 550; const cav = [[158, 165], [395, 165], [158, 340], [395, 340]];
     G.pan = pan; G.grid = { cols: 2, rows: 2, x: pan.x, y: pan.y, w, h, pan: true };
-    G.moldRect = (i) => { const c = cav[i % 4]; const cx = pan.x + c[0] * sc, cy = pan.y + c[1] * sc; return { x: cx - 66, y: cy - 40, w: 132, h: 80, cx, cy }; };
+    const mw = 238 * sc, mh = 176 * sc;
+    G.moldRect = (i) => { const c = cav[i % 4]; const cx = pan.x + c[0] * sc, cy = pan.y + c[1] * sc; return { x: cx - mw / 2, y: cy - mh / 2, w: mw, h: mh, cx, cy }; };
   } else {
     const cols = cfg.cols, rows = cfg.rows;
-    const gx = 20, gy = 120, gw = W_ - gx * 2, gh = 346;
+    const gx = 20, gy = 158, gw = W_ - gx * 2, gh = 306;
     const cw = gw / cols, ch = gh / rows;
     G.grid = { cols, rows, x: gx, y: gy, w: gw, h: gh, pan: false };
     G.moldRect = (i) => { const r = (i / cols) | 0, c = i % cols; const cx = gx + c * cw + cw / 2, cy = gy + r * ch + ch / 2; return { x: cx - cw / 2 + 4, y: cy - ch / 2 + 3, w: cw - 8, h: ch - 6, cx, cy }; };
@@ -264,7 +299,7 @@ function bfBonus(G){
   const c = G.cust[k]; if (!c) return false;
   bfFlyFish(G, BF_LAY.bag.cx, BF_LAY.bag.cy - 10, { x: c.cx, y: c.cy }, f, () => {
     const cc = G.cust[k]; if (!cc || cc.state !== 'wait') return;
-    cc.bounce = 1; cc.happyFlash = 1; cc.bubble = { text: '덤이요?! 고마워요~', t: 0 };
+    cc.bounce = 1; cc.happyFlash = 1; cc.bubble = { text: bfPickLine('bonus'), t: 0 };
     for (let h = 0; h < 6; h++) G.hearts.push({ x: cc.cx + rnd(-26, 26), y: cc.cy - 8, vy: rnd(-85, -40), vx: rnd(-18, 18), life: 0.9, max: 0.9, s: rnd(7, 12) });
     G.time = Math.min(G.cfg.time + 14, G.time + 2.5);
     G.combo++; G.bestCombo = Math.max(G.bestCombo, G.combo);
@@ -280,8 +315,8 @@ function bungeoMoldTap(i){
   const r = G.moldRect(i);
   if (m.st === 'empty') {
     m.st = 'cooking'; m.t = 0; m.fill = G.fillIdx; m.quality = null; m.doneAt = 0; m.dollopDone = false;
-    m.flipAt = 2.35 + Math.random() * 0.5;
-    m.wob = 1; m.pop = 0; m.flipT = 0;
+    m.flipAt = (2.35 + Math.random() * 0.5) * G.cfg.tempo;
+    m.wob = 1; m.pop = 0; m.flipT = 0; m.flipAnim = 0;
     G.kettleTilt = 0.5;
     /* v10.1(36471): 주전자 기울임 + 황금 반죽 줄기 0.3초 붓기 */
     G.pours.push({ i, t: 0, dur: 0.3 });
@@ -289,13 +324,14 @@ function bungeoMoldTap(i){
     bfAddPop(G, r.cx, r.cy - r.h * 0.3, '반죽!', '#fff', 0.65);
     for (let k = 0; k < 5; k++) G.parts.push({ x: r.cx + rnd(-10, 10), y: r.cy + rnd(-6, 6), vx: rnd(-30, 30), vy: rnd(-70, -20), life: 0.4, max: 0.4, c: '#fff3d6', r: rnd(2, 3.5) });
   } else if (m.st === 'cooking') {
-    const t = m.t, fa = m.flipAt;
-    if (t >= fa - 0.5 && t <= fa + 0.45) {
-      m.st = 'flipped'; m.t = 0; m.doneAt = 1.85 + Math.random() * 0.45; m.flipT = 0.34; m.wob = 1;
-      V96.sfx('flip'); V96.sfx('pop', 2); V96.haptic(14);
+    const t = m.t, fa = m.flipAt, tolF = 0.5 * G.cfg.tempo, tolB = 0.45 * G.cfg.tempo;
+    if (t >= fa - tolF && t <= fa + tolB) {
+      /* v10.4: 260ms 3D 느낌 플립(가로로 접혀 뒷면으로) + 120ms 스냅 반짝임 + pitch 오르는 찰칵 사운드 */
+      m.st = 'flipped'; m.t = 0; m.doneAt = (1.85 + Math.random() * 0.45) * G.cfg.tempo; m.flipT = 0.26; m.flipAnim = 0.26; m.flipFlash = 0; m.snapT = 0.12; m.wob = 1;
+      V96.sfx('flip'); V96.sfx('pop', 2); setTimeout(() => { try { V96.sfx('pop', 3); } catch (e) {} }, 70); V96.haptic(14);
       G.kettleTilt = 0;
-      bfAddPop(G, r.cx, r.cy - r.h * 0.3, '뒤집기!', '#ffe14a', 0.65);
-    } else if (t < fa - 0.5) {
+      bfAddPop(G, r.cx, r.cy - r.h * 0.3 - 8, '뒤집기!', '#ffe14a', 0.65);
+    } else if (t < fa - tolF) {
       if (t / fa < 0.33) { bfPopRaw(G, i); }
       else { V96.sfx('err'); m.wob = 0.6; bfAddPop(G, r.cx, r.cy - r.h * 0.3, '아직 익지 않았어!', '#fff', 0.6); }
     } else { bungeoBurn(G, i); }
@@ -311,15 +347,15 @@ function bungeoMoldTap(i){
 function bungeoBurn(G, i){
   const m = G.molds[i]; if (!m || m.st === 'burnt') return;
   const r = G.moldRect(i);
-  m.st = 'burnt'; m.t = 0; m.wob = 1; m.quality = null;
+  m.st = 'burnt'; m.t = 0; m.wob = 1; m.quality = null; m.flipAnim = 0;
   G.combo = 0; G.burntN++;
   V96.sfx('err'); try { bfFizz(); } catch (e) {} V96.haptic(16);
   G.shake = Math.max(G.shake, 0.22);
-  bfAddPop(G, r.cx, r.cy - r.h * 0.3, '탔어요!', '#ffd0c0', 0.8);
+  bfAddPop(G, r.cx + (i % 2 ? 4 : -4), r.cy - r.h * 0.34, '탔어요!', '#ffd0c0', 0.8);
 }
 let _bfAC = null;
 function bfFizz(){ try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; if (!_bfAC) _bfAC = new AC(); const t0 = _bfAC.currentTime; const buf = _bfAC.createBuffer(1, Math.floor(_bfAC.sampleRate * 0.28), _bfAC.sampleRate); const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.2); const src = _bfAC.createBufferSource(); src.buffer = buf; const f = _bfAC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2400; const g = _bfAC.createGain(); g.gain.value = 0.16; src.connect(f); f.connect(g); g.connect(_bfAC.destination); src.start(t0); const o = _bfAC.createOscillator(); const g2 = _bfAC.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(160, t0); o.frequency.exponentialRampToValueAtTime(70, t0 + 0.22); g2.gain.setValueAtTime(0.08, t0); g2.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.26); o.connect(g2); g2.connect(_bfAC.destination); o.start(t0); o.stop(t0 + 0.3); } catch (e) {} }
-function bfMoldPopCleanup(m){ m.st = 'empty'; m.t = 0; m.pop = 1; m.wob = 0; m.flipT = 0; m.quality = null; }
+function bfMoldPopCleanup(m){ m.st = 'empty'; m.t = 0; m.pop = 1; m.wob = 0; m.flipT = 0; m.flipAnim = 0; m.quality = null; }
 function bfPopCrisp(G, i){
   const m = G.molds[i]; const r = G.moldRect(i);
   const fish = { flavor: m.fill, quality: 'crisp' };
@@ -329,7 +365,7 @@ function bfPopCrisp(G, i){
   V96.sfx('coin'); V96.haptic(8);
   bfBurst(G, r.cx, r.cy, ['#ffc83d', '#fff3b0', '#ff8000'], 9);
   bfFlyFish(G, r.cx, r.cy, { x: BF_LAY.bag.cx, y: BF_LAY.bag.cy - 10 }, fish, () => { G.bag.push(fish); G.bagPulse = 1; bfAutoServe(G); }, 0.42);
-  bfAddPop(G, r.cx, r.cy - 44, '+' + pts, '#fff7c0', 0.7);
+  bfAddPop(G, r.cx, r.cy - r.h * 0.34 - (i % 2 ? 6 : 0), '+' + pts, '#fff7c0', 0.7);
   bfMaybeFever(G);
 }
 function bfPopGolden(G, i){
@@ -338,14 +374,18 @@ function bfPopGolden(G, i){
   bfMoldPopCleanup(m);
   G.goldenN++; G.combo++; G.bestCombo = Math.max(G.bestCombo, G.combo);
   const pts = bfAddScore(G, 50);
-  V96.sfx('chime'); V96.haptic([14, 24, 14]);
-  bfBurst(G, r.cx, r.cy, ['#ffe14a', '#fff8c0', '#ffb300', '#fff'], 18);
+  /* v10.4: 50ms 히트스톱 + 별 스파클 + 올라가는 콤보 화음 + 틀 위 대형 황금 배너(팝업과 절대 안 겹침) */
+  G.hitstopT = Math.max(G.hitstopT || 0, 0.05);
+  G.banner = { text: '황금 붕어빵!', t: 0, dur: 0.95 };
+  V96.sfx('chime'); setTimeout(() => { try { V96.sfx('coin'); } catch (e) {} }, 45); setTimeout(() => { try { V96.sfx('pop', 3); } catch (e) {} }, 95);
+  V96.haptic([14, 24, 14]);
+  bfBurst(G, r.cx, r.cy, ['#FFE14A', '#FFF8C0', '#FFB300', '#FFFFFF'], 24);
   try {
     const FXb = D.FX || window.FX;
-    if (FXb && FXb.boom) { const p = bfCvToScreen(G, r.cx, r.cy); FXb.boom({ x: p.x, y: p.y, intensity: 1.05, text: '황금 붕어빵!', color: '#FFC83D', kind: 'star', sound: false, spread: 0.75, shakeMs: 120 }); }
+    if (FXb && FXb.boom) { const p = bfCvToScreen(G, r.cx, r.cy); FXb.boom({ x: p.x, y: p.y, intensity: 1.05, color: '#FFC83D', kind: 'star', sound: false, spread: 0.75, shakeMs: 120 }); }
   } catch (e) {}
-  bfFlyFish(G, r.cx, r.cy, { x: BF_LAY.bag.cx, y: BF_LAY.bag.cy - 10 }, fish, () => { G.bag.push(fish); G.bagPulse = 1; bfAutoServe(G); }, 0.46);
-  bfAddPop(G, r.cx, r.cy - 46, '황금 붕어빵! +' + pts, '#ffe14a', 1.1);
+  bfFlyFish(G, r.cx, r.cy, { x: BF_LAY.bag.cx, y: BF_LAY.bag.cy - 10 }, fish, () => { G.bag.push(fish); G.bagPulse = 1; bfAutoServe(G); }, 0.46, true);
+  bfAddPop(G, r.cx + (i % 2 ? 6 : -6), r.cy - r.h * 0.34 - (i % 2 ? 10 : 0), '+' + pts, '#ffe14a', 1.0, 22);
   bfMaybeFever(G);
 }
 function bfPopRaw(G, i){
@@ -370,7 +410,7 @@ function bfAngryServe(G, k, reason){
   c.state = 'angry'; c.t = 0; c.shake = 1; c.steam = 1; c.flash = 1;
   c.patience = Math.max(0, c.patience - 0.34);
   G.combo = 0; G.angryN++;
-  c.bubble = { text: reason === 'raw' ? '이건 설익었잖아!' : reason === 'burnt' ? '탄 걸 주면 어떻게!!' : ['아 늦네 간다!', '딴 데 간다!', '내 붕어빵!!'][(k + Math.floor(Math.random() * 3)) % 3], t: 0 };
+  c.bubble = { text: reason === 'raw' ? bfPickLine('raw') : reason === 'burnt' ? bfPickLine('burnt') : bfPickLine('angry'), t: 0 };
   c.dirX = k === 0 ? -1 : 1;
   V96.sfx('err'); V96.haptic(24);
   G.shake = Math.max(G.shake, 0.3);
@@ -383,7 +423,7 @@ function bfApplyServe(G, c, f){
   G.servedN += gain;
   const pts = bfAddScore(G, f.quality === 'gold' ? 46 : 18);
   bfAddPop(G, c.cx + rnd(-10, 10), c.cy - 4, '+' + pts, f.quality === 'gold' ? '#ffe14a' : '#fff7c0', 0.75);
-  if (f.quality === 'gold') V96.sfx('chime'); else V96.sfx('pop', 1);
+  if (f.quality === 'gold') { c.bubble = { text: bfPickLine('happy'), t: 0 }; V96.sfx('chime'); } else V96.sfx('pop', 1);
   V96.haptic(f.quality === 'gold' ? 18 : 8);
   for (let h = 0; h < (f.quality === 'gold' ? 5 : 2); h++) G.hearts.push({ x: c.cx + rnd(-22, 22), y: c.cy - 8, vy: rnd(-70, -36), vx: rnd(-14, 14), life: 0.8, max: 0.8, s: rnd(6, 10) });
   if (c.got >= c.need) bfCompleteOrder(G, c);
@@ -394,7 +434,7 @@ function bfCompleteOrder(G, c){
   G.combo++; G.bestCombo = Math.max(G.bestCombo, G.combo);
   const pts = bfAddScore(G, 34 + c.need * 12);
   G.time = Math.min(G.cfg.time + 12, G.time + 1.6);
-  c.bubble = { text: ['고마워요!', '바삭바삭 최고!', '또 올게요~'][c.face % 3], t: 0 };
+  c.bubble = { text: bfPickLine('happy'), t: 0 };
   for (let h = 0; h < 9; h++) G.hearts.push({ x: c.cx + rnd(-30, 30), y: c.cy - 6, vy: rnd(-95, -45), vx: rnd(-22, 22), life: 1.0, max: 1.0, s: rnd(8, 14) });
   bfAddPop(G, c.cx, c.cy - 20, '주문 완성! +' + pts, '#ffe14a', 1.1);
   V96.sfx('chime'); V96.haptic([12, 22, 12]); try { V96.confetti(G.root, 14); } catch (e) {}
@@ -408,7 +448,7 @@ function bfAutoServe(G){
       const idx = G.bag.findIndex(f => f.flavor === c.flavor && (f.quality === 'crisp' || f.quality === 'gold'));
       if (idx < 0) break;
       const f = G.bag.splice(idx, 1)[0];
-      bfFlyFish(G, BF_LAY.bag.cx, BF_LAY.bag.cy - 10, { x: c.cx, y: c.cy }, f, null, 0.34);
+      bfFlyFish(G, BF_LAY.bag.cx, BF_LAY.bag.cy - 10, { x: c.cx, y: c.cy }, f, null, f.quality === 'gold' ? 0.42 : 0.34, f.quality === 'gold');
       bfApplyServe(G, c, f);
     }
   }
@@ -426,6 +466,8 @@ function bungeoStep(dt){
     if (G.time <= 0) { G.time = 0; bfFinish(G); }
   }
   if (G.over) { if (G.feverT > 0) { G.feverT = 0; try { V96.fever(G.root, false); } catch (e) {} } bungeoDraw(); bungeoSync(); return; }
+  /* v10.4: 짧은 히트스톱(50ms) — 황금 붕어빵 성공 순간 박자감 */
+  if (G.hitstopT > 0) { G.hitstopT = Math.max(0, G.hitstopT - dt); bungeoDraw(); bungeoSync(); return; }
   if (G.feverT > 0) { G.feverT = Math.max(0, G.feverT - dt); if (G.feverT === 0) { try { V96.fever(G.root, false); } catch (e) {} } }
   G.heat = Math.max(0.1, G.heat - dt * 0.022 * (G.feverT > 0 ? 0.5 : 1));
   G.speed = (0.6 + G.heat * 0.85) * (G.feverT > 0 ? 1.12 : 1);
@@ -437,12 +479,12 @@ function bungeoStep(dt){
     c.t += dt; c.bounce = Math.max(0, c.bounce - dt * 3.2); c.shake = Math.max(0, c.shake - dt * 2.4);
     c.happyFlash = Math.max(0, c.happyFlash - dt * 2.2); c.flash = Math.max(0, c.flash - dt * 2.2);
     if (c.enter > 0) c.enter = Math.max(0, c.enter - dt * 3.5);
-    if (c.bubble) { c.bubble.t += dt; if (c.bubble.t > 1.35) c.bubble = null; }
+    if (c.bubble) { c.bubble.t += dt; if (c.bubble.t > 2.4) c.bubble = null; }
     if (c.state === 'wait') {
       const rate = k === 0 ? 1 : 0.55;
       c.patience -= dt * rate / c.patMax;
       if (c.patience <= 0) { c.patience = 0; bfAngryServe(G, k, 'timeout'); }
-      else if (c.patience < 0.27 && !c.bubble && Math.random() < dt * 1.4) c.bubble = { text: ['빨리 좀!', '배고파아…', '언제 돼요?'][k % 3], t: 0 };
+      else if (c.patience < 0.4 && !c.bubble && Math.random() < dt * 1.5) c.bubble = { text: bfPickLine('hurry'), t: 0 };
     } else if (c.state === 'happy' || c.state === 'angry') {
       if (c.t > 0.78) { G.cust[k] = bfNewCustomer(G, k, false); bfAutoServe(G); }
     }
@@ -452,20 +494,34 @@ function bungeoStep(dt){
   for (let i = 0; i < G.molds.length; i++) {
     const m = G.molds[i];
     m.wob *= Math.max(0, 1 - dt * 6); m.pop = Math.max(0, m.pop - dt * 1.0 * 3.2 * 0.3125); if (m.flipT > 0) m.flipT = Math.max(0, m.flipT - dt);
+    if (m.snapT > 0) m.snapT = Math.max(0, m.snapT - dt); if (m.flipFlash > 0) m.flipFlash = Math.max(0, m.flipFlash - dt);
+    if (m.flipAnim > 0) {
+      m.flipAnim = Math.max(0, m.flipAnim - dt);
+      if (!m.flipFlash && m.flipAnim <= 0.13) { /* t≈0.5 중간 전환점: 은빛 플래시 + 김/기포 퍼프 4개 */
+        m.flipFlash = 0.14; const r0 = G.moldRect(i);
+        for (let k = 0; k < 4; k++) G.parts.push({ x: r0.cx + rnd(-r0.w * 0.32, r0.w * 0.32), y: r0.cy + rnd(-r0.h * 0.2, r0.h * 0.18), vx: rnd(-44, 44), vy: rnd(-110, -50), life: rnd(0.35, 0.6), max: 0.6, c: k % 2 ? '#FFF7E0' : '#FFE9A0', r: rnd(3, 5.5) });
+        try { V96.sfx('pop', 3); } catch (e) {}
+      }
+    }
     /* v10.1(36471): 반죽이 퍼진 뒤 앙금을 톡 떨어뜨리는 달콤한 스쿼시 + 지글 링 */
     if (m.st === 'cooking' && !m.dollopDone && m.t >= Math.max(0.32, (m.flipAt || 2) * 0.2)) { m.dollopDone = true; G.dollops.push({ i, t: 0, dur: 0.5, fill: m.fill }); V96.sfx('pop', 2); V96.haptic(8); }
     if (m.st === 'cooking' || m.st === 'flipped') m.t += dt * G.speed * m.heatMul;
-    if (m.st === 'cooking' && m.t > m.flipAt + 0.45) bungeoBurn(G, i);
+    if (m.st === 'cooking' && m.t > m.flipAt + 0.45 * G.cfg.tempo) bungeoBurn(G, i);
     else if (m.st === 'flipped' && m.t >= m.doneAt) bfPopCrisp(G, i);
     else if (m.st === 'burnt') { m.t += dt; if (m.t > 2.6) { m.st = 'empty'; m.t = 0; bfAddPop(G, G.moldRect(i).cx, G.moldRect(i).cy - 30, '치웠어요', '#ffe8d0', 0.6); } }
   }
-  for (const f of G.fly) { f.t += dt; if (f.t >= f.dur) { f.done = true; if (f.onArrive) { try { f.onArrive(); } catch (e) { console.error('[bungeo fly]', e); } } } }
+  for (const f of G.fly) {
+    f.t += dt;
+    if (f.trail) { const u0 = clamp(f.t / f.dur, 0, 1); const ex = f.x0 + (f.x1 - f.x0) * u0, ey = f.y0 + (f.y1 - f.y0) * u0 - Math.sin(u0 * Math.PI) * 34; f.emit = (f.emit || 0) + dt; if (f.emit > 0.03) { f.emit = 0; G.parts.push({ x: ex + rnd(-7, 7), y: ey + rnd(-5, 5), vx: rnd(-18, 18), vy: rnd(-26, -4), life: 0.32, max: 0.32, c: (Math.random() < 0.5 ? '#FFE9A0' : '#FFFFFF'), r: rnd(1.6, 3.2) }); } }
+    if (f.t >= f.dur) { f.done = true; if (f.onArrive) { try { f.onArrive(); } catch (e) { console.error('[bungeo fly]', e); } } }
+  }
   G.fly = G.fly.filter(f => !f.done);
   for (const p of G.parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g == null ? 320 : p.g) * dt; }
   G.parts = G.parts.filter(p => p.life > 0);
   for (const h of G.hearts) { h.life -= dt; h.x += (h.vx || 0) * dt; h.y += h.vy * dt; h.vy *= 0.97; }
   G.hearts = G.hearts.filter(h => h.life > 0);
   for (const q of G.pops) q.t += dt; G.pops = G.pops.filter(q => q.t < (q.life || 0.8));
+  if (G.banner) { G.banner.t += dt; if (G.banner.t >= G.banner.dur) G.banner = null; }
   for (const s of G.snow) { s.y += s.v * dt; s.ph += dt; if (s.y > 140) { s.y = -4; s.x = Math.random() * G.W; } }
   bungeoDraw(); bungeoSync();
 }
@@ -541,55 +597,77 @@ function bungeoDrawCustomer(x, G, k){
   const cx = x0 + w / 2, cy = y0 + h / 2;
   const F = BF_FILL[c.flavor];
   const happy = c.state === 'happy', angry = c.state === 'angry';
-  const mood = (!happy && !angry) ? (c.patience < 0.25 ? 2 : c.patience < 0.55 ? 1 : 0) : 0; /* v10.1: 3단 인내심 무드 (0 차분 → 1 초조 → 2 폭발 직전) */
+  const mood = (!happy && !angry) ? (c.patience < 0.25 ? 2 : c.patience <= 0.4 ? 1 : 0) : 0; /* v10.4: 40% 이하 = 재촉 */
   const b = Math.sin(clamp(c.bounce, 0, 1) * Math.PI);
   const stormU = angry ? clamp(c.t / 0.78, 0, 1) : 0;
-  const drift = angry ? (c.dirX || 1) * 220 * stormU * stormU : 0; /* 화내고 휙 돌아서 가 버림 */
+  const drift = angry ? (c.dirX || 1) * 240 * stormU * stormU : 0; /* 화내고 휙 돌아서 가 버림 */
+  const T = G.t;
+  /* v10.4 상태별 액션: 대기 호흡·끄덕임 / 재촉 까딱+발동동 / 만족 점프 / 화남 흔들림 */
+  let ax = 0, ay = 0, rot = 0, sx = 1, sy = 1;
+  if (happy) {
+    const ju = clamp(c.t / 0.46, 0, 1), jump = Math.sin(ju * Math.PI);
+    ay = -jump * 18; sy = 1 + 0.08 * jump; sx = 1 - 0.05 * jump;
+  } else if (!angry) {
+    if (mood === 0) { ay = Math.sin(T * 2.4 + k * 1.7) * 1.3; rot = Math.sin(T * 1.5 + k * 0.9) * 0.012; sy = 1 + 0.014 * Math.sin(T * 2.4 + k * 1.7); }
+    else if (mood === 1) { ax = Math.sin(T * 23 + k * 2) * 1.8; ay = Math.abs(Math.sin(T * 13 + k)) * 1.8 - 2; rot = Math.sin(T * 19 + k) * 0.028; }
+    else { ax = Math.sin(T * 44 + k) * 2.4; ay = -Math.abs(Math.sin(T * 21 + k)) * 1.6; rot = Math.sin(T * 32 + k * 1.3) * 0.034; }
+  }
   x.save();
   x.globalAlpha = angry ? Math.max(0, 1 - Math.max(0, (c.t - 0.42) / 0.36)) : 1 - (c.enter || 0) * 0.5;
-  x.translate(cx + drift, cy + (angry ? Math.sin(G.t * 70) * 3 * c.shake : 0) - b * 10 + (mood === 2 ? Math.sin(G.t * 30 + k) * 1.5 : 0));
-  if (b > 0.02) x.scale(1 + 0.07 * b, 1 + 0.07 * b);
-  if (angry) x.rotate((c.dirX || 1) * stormU * 0.35 + Math.sin(G.t * 60) * 0.03 * c.shake);
-  else if (mood === 2) x.rotate(Math.sin(G.t * 42 + k) * 0.025);
+  x.translate(cx + drift + ax, cy + ay - b * 8 + (angry ? Math.sin(T * 70) * 3 * c.shake : 0));
+  if (angry) x.rotate((c.dirX || 1) * stormU * 0.35 + Math.sin(T * 60) * 0.03 * c.shake);
+  else if (rot) x.rotate(rot);
+  const sc = 1 + 0.06 * b; x.scale(sx * sc, sy * sc);
   x.translate(-cx, -cy);
-  V96.rr(x, x0, y0 + 3, w, h, 15); x.fillStyle = 'rgba(10,8,20,.45)'; x.fill();
-  V96.rr(x, x0, y0, w, h, 15); x.fillStyle = angry ? '#FFD6CC' : happy ? '#FFF7D6' : mood === 2 ? '#FFE8DC' : mood === 1 ? '#FFF2DC' : '#FFF8E8'; x.fill();
+  /* 카드 */
+  V96.rr(x, x0, y0 + 3, w, h, 18); x.fillStyle = 'rgba(10,8,20,.45)'; x.fill();
+  V96.rr(x, x0, y0, w, h, 18); x.fillStyle = angry ? '#FFD6CC' : happy ? '#FFF7D6' : mood === 2 ? '#FFE8DC' : mood === 1 ? '#FFF2DC' : '#FFF8E8'; x.fill();
   x.lineWidth = 3; x.strokeStyle = P.ink; x.stroke();
-  if (c.happyFlash > 0.05) { V96.rr(x, x0, y0, w, h, 15); x.lineWidth = 4; x.strokeStyle = 'rgba(255,61,156,' + clamp(c.happyFlash, 0, 1).toFixed(2) + ')'; x.stroke(); }
-  if (!happy && !angry) { /* 대기 고객 살짝 들썩임 */ const bob = Math.sin(G.t * 3.2 + k * 1.7) * 1.4; x.translate(0, bob); }
-  // 얼굴 아바타 — v10.1(43264): 귀여운 사람 손님 초상화 PNG (없으면 기존 얼굴로 폴백)
-  const fx = x0 + 30, fy = y0 + 33, fr = 21;
+  if (c.happyFlash > 0.05) { V96.rr(x, x0, y0, w, h, 18); x.lineWidth = 4; x.strokeStyle = 'rgba(255,61,156,' + clamp(c.happyFlash, 0, 1).toFixed(2) + ')'; x.stroke(); }
+  // 얼굴 아바타 — v10.4: 지름 62px(1.43배) 로 확대, 실제 손님 초상화 PNG
+  const fx = x0 + 37, fy = y0 + 47, fr = 30;
   const _expr = happy ? 'happy' : (angry || mood === 2) ? 'angry' : 'wait';
-  const _cim = V96.mgImg('v101-bungeo-cust/cust-' + ['a', 'b', 'c'][c.face % 3] + '-' + _expr);
+  const _cim = V96.mgImg('v101-bungeo-cust/cust-' + BF_FACES[c.face % BF_FACES.length] + '-' + _expr);
   if (_cim && _cim.complete && _cim.naturalWidth) {
-    x.save(); x.beginPath(); x.arc(fx, fy, fr + 1, 0, TAU); x.fillStyle = happy ? '#FFF3C4' : angry ? '#FFD6CC' : '#FFF7E6'; x.fill(); x.clip();
-    x.drawImage(_cim, fx - fr - 1, fy - fr - 1, (fr + 1) * 2, (fr + 1) * 2); x.restore();
-    x.lineWidth = 3; x.strokeStyle = P.ink; x.beginPath(); x.arc(fx, fy, fr + 1, 0, TAU); x.stroke();
+    x.save(); x.beginPath(); x.arc(fx, fy, fr + 1.5, 0, TAU); x.fillStyle = happy ? '#FFF3C4' : angry ? '#FFD6CC' : '#FFF7E6'; x.fill(); x.clip();
+    x.drawImage(_cim, fx - fr - 1.5, fy - fr - 1.5, (fr + 1.5) * 2, (fr + 1.5) * 2); x.restore();
+    x.lineWidth = 3.5; x.strokeStyle = P.ink; x.beginPath(); x.arc(fx, fy, fr + 1.5, 0, TAU); x.stroke();
+    x.lineWidth = 1.6; x.strokeStyle = 'rgba(255,247,230,.9)'; x.beginPath(); x.arc(fx, fy, fr - 1.2, 0, TAU); x.stroke();
   } else {
-    bfDrawFace(x, fx, fy, fr, c.face, BF_FACE[c.fc], happy ? 'happy' : (angry || mood === 2) ? 'angry' : mood === 1 ? 'worried' : 'wait', G.t);
+    bfDrawFace(x, fx, fy, fr, c.face, BF_FACE[c.fc], happy ? 'happy' : (angry || mood === 2) ? 'angry' : mood === 1 ? 'worried' : 'wait', T);
+  }
+  // 만족 스파클 2~3개
+  if (happy) {
+    const sa = clamp(c.t / 0.16, 0, 1) * clamp(1 - (c.t - 0.5) / 0.3, 0, 1);
+    if (sa > 0.02) { x.save(); x.globalAlpha = sa; bfStar(x, fx - 25, fy - 24 - c.t * 6, 5.5, '#FFE14A'); bfStar(x, fx + 27, fy - 16 - c.t * 8, 4.5, '#FFFFFF'); bfStar(x, fx + 20, fy + 24 - c.t * 4, 3.6, '#FFD75E'); x.restore(); }
+  }
+  // 재촉 땀방울
+  if (!happy && !angry && mood >= 1) {
+    const sh = 0.6 + 0.4 * Math.sin(T * 11 + k);
+    x.save(); x.globalAlpha = 0.9 * sh; x.translate(fx + 24, fy - 26 + Math.sin(T * 8 + k) * 2);
+    x.beginPath(); x.moveTo(0, -7); x.quadraticCurveTo(5.5, 0.5, 0, 5.5); x.quadraticCurveTo(-5.5, 0.5, 0, -7); x.closePath();
+    x.fillStyle = mood === 2 ? '#7FC8FF' : '#9FE0FF'; x.fill(); x.lineWidth = 1.5; x.strokeStyle = '#2C6BA8'; x.stroke(); x.restore();
   }
   // 주문: 맛 칩(자동 폭) + 남은 개수 · 진행 핍
-  const ox = x0 + 54;
+  const ox = x0 + 72;
   x.font = '800 10px Jua, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  const flW = clamp(x.measureText(F.ko).width + 14, 30, 64);
-  V96.rr(x, ox, y0 + 8, flW, 17, 8.5); x.fillStyle = F.color; x.fill(); x.lineWidth = 2; x.strokeStyle = P.ink; x.stroke();
-  x.lineWidth = 3; x.strokeStyle = 'rgba(26,28,32,.9)'; x.strokeText(F.ko, ox + flW / 2, y0 + 17.5); x.fillStyle = '#fff'; x.fillText(F.ko, ox + flW / 2, y0 + 17.5);
-  /* v9.8-C: ×N 텍스트와 진행 핍이 겹치지 않게 — 텍스트 실측 폭 뒤에서부터 핍을 오른쪽으로 차분히 */
+  const flW = clamp(x.measureText(F.ko).width + 12, 30, 54);
+  V96.rr(x, ox, y0 + 7, flW, 19, 9.5); x.fillStyle = F.color; x.fill(); x.lineWidth = 2; x.strokeStyle = P.ink; x.stroke();
+  x.lineWidth = 3; x.strokeStyle = 'rgba(26,28,32,.9)'; x.strokeText(F.ko, ox + flW / 2, y0 + 17); x.fillStyle = '#fff'; x.fillText(F.ko, ox + flW / 2, y0 + 17);
   const _remain = Math.max(0, c.need - c.got); const _cntTxt = '×' + _remain;
-  x.font = '800 16px Fredoka, Jua, sans-serif'; x.textAlign = 'left';
-  x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = '#FFFDF6'; x.strokeText(_cntTxt, ox, y0 + 36); x.fillStyle = P.ink; x.fillText(_cntTxt, ox, y0 + 36); x.lineJoin = 'miter';
-  const _cntW = Math.max(16, x.measureText(_cntTxt).width); const _pinX0 = ox + _cntW + 8;
+  x.font = '800 21px Fredoka, Jua, sans-serif'; x.textAlign = 'left';
+  x.lineJoin = 'round'; x.lineWidth = 5; x.strokeStyle = '#FFFDF6'; x.strokeText(_cntTxt, ox, y0 + 44); x.fillStyle = P.ink; x.fillText(_cntTxt, ox, y0 + 44); x.lineJoin = 'miter';
   for (let i = 0; i < c.need; i++) {
-    const px = _pinX0 + i * 12.5, py = y0 + 36;
-    x.beginPath(); x.arc(px, py, 4.4, 0, TAU); x.fillStyle = i < c.got ? F.color : 'rgba(26,28,32,.16)'; x.fill(); x.lineWidth = 2; x.strokeStyle = P.ink; x.stroke();
+    const px = x0 + w - 13 - i * 11.5, py = y0 + 65;
+    x.beginPath(); x.arc(px, py, 4.4, 0, TAU); x.fillStyle = i < c.got ? F.color : 'rgba(26,28,32,.14)'; x.fill(); x.lineWidth = 2; x.strokeStyle = P.ink; x.stroke();
     if (i < c.got) { x.beginPath(); x.arc(px - 1.2, py - 1.2, 1.5, 0, TAU); x.fillStyle = 'rgba(255,255,255,.85)'; x.fill(); }
   }
   // 인내심 바
-  const bx = x0 + 10, by = y0 + h - 17, bw = w - 20, bh = 9;
-  V96.rr(x, bx, by, bw, bh, 4.5); x.fillStyle = 'rgba(26,28,32,.78)'; x.fill();
+  const bx = x0 + 10, by = y0 + h - 15, bw = w - 20, bh = 10;
+  V96.rr(x, bx, by, bw, bh, 5); x.fillStyle = 'rgba(26,28,32,.78)'; x.fill();
   if (c.patience > 0.02) {
     const pf = clamp(c.patience, 0, 1);
-    V96.rr(x, bx + 1.5, by + 1.5, Math.max(3, (bw - 3) * pf), bh - 3, 3);
+    V96.rr(x, bx + 1.5, by + 1.5, Math.max(3, (bw - 3) * pf), bh - 3, 3.5);
     x.fillStyle = pf > 0.5 ? '#3ddc6a' : pf > 0.25 ? '#ffc83d' : '#ff4646'; x.fill();
   }
   x.restore();
@@ -597,27 +675,28 @@ function bungeoDrawCustomer(x, G, k){
   if (angry || mood === 2) {
     const n2 = angry ? 4 : 2;
     for (let k2 = 0; k2 < n2; k2++) {
-      const u = (((angry ? c.t : G.t) * 1.9 + k2 * 0.27) % 1);
-      const sx = x0 + 16 + k2 * 26 + Math.sin(G.t * 9 + k2) * 3, sy = y0 - 2 - u * 22;
+      const u = (((angry ? c.t : T) * 1.9 + k2 * 0.27) % 1);
+      const sx = x0 + 16 + k2 * 28 + Math.sin(T * 9 + k2) * 3, sy = y0 - 2 - u * 22;
       x.save(); x.globalAlpha = (1 - u) * 0.85;
       x.beginPath(); x.arc(sx, sy, 6 + u * 8, 0, TAU); x.fillStyle = k2 % 2 ? '#FF6A5A' : '#FFB0A4'; x.fill(); x.lineWidth = 2; x.strokeStyle = 'rgba(180,40,30,.55)'; x.stroke();
       x.restore();
     }
-    // 이글거리는 분노 마크
     x.save(); x.globalAlpha = 0.95; x.strokeStyle = '#E8232E'; x.lineWidth = 3; x.lineCap = 'round';
-    { const hx = x0 + w - 13, hy = y0 + 13 + Math.sin(G.t * 12) * 1.5; for (let q = 0; q < 4; q++) { const a0 = q * Math.PI / 2 + 0.25; x.beginPath(); x.arc(hx + Math.cos(a0) * 4, hy + Math.sin(a0) * 4, 5, a0 + 2.2, a0 + 4.1); x.stroke(); } } x.restore();
+    { const hx = x0 + w - 14, hy = y0 + 14 + Math.sin(T * 12) * 1.5; for (let q = 0; q < 4; q++) { const a0 = q * Math.PI / 2 + 0.25; x.beginPath(); x.arc(hx + Math.cos(a0) * 4, hy + Math.sin(a0) * 4, 5, a0 + 2.2, a0 + 4.1); x.stroke(); } } x.restore();
   }
-  // 말풍선 반응 — v10.3: 카드 '위'(타이머 8 아래 · 카드 30 위) 띠에 띄워 카드 안의 맛 칩/주문 수를 가리지 않는다
-  if (c.bubble) {
-    const a = clamp(1 - (c.bubble.t - 0.95) / 0.4, 0, 1);
+  // 말풍선 — v10.4: 불투명 크림 #FFF7E6 + 코코아 테두리 #4A3321(1.5px) + 굵은 코코아 글씨 + 아래쪽 작은 꼬리
+  if (c.bubble && c.bubble.t >= 0) {
+    const maxW = L.w, bt = c.bubble.text;
+    let fs = 10.5; x.font = '700 ' + fs + "px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
+    while (x.measureText(bt).width + 16 > maxW && fs > 7.5) { fs -= 0.5; x.font = '700 ' + fs + "px 'Jalnan', sans-serif"; }
+    const tw = Math.min(maxW, Math.max(46, x.measureText(bt).width + 16)), bh2 = BF_LAY.bubble.h;
+    const bx2 = clamp(cx, tw / 2 + 3, G.W - tw / 2 - 3), by2 = BF_LAY.bubble.cy;
+    const a = c.bubble.t <= 2.1 ? 1 : clamp((2.4 - c.bubble.t) / 0.3, 0, 1);
     x.save(); x.globalAlpha = a;
-    const bt = c.bubble.text;
-    x.font = "700 9.5px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
-    const tw = Math.min(126, x.measureText(bt).width + 14), bh2 = 18;
-    const bx2 = clamp(cx, tw / 2 + 4, G.W - tw / 2 - 4), by2 = L.y - bh2 / 2 - 2;
-    x.beginPath(); x.moveTo(bx2 - 5, by2 + bh2 / 2 - 0.5); x.lineTo(bx2, by2 + bh2 / 2 + 5.5); x.lineTo(bx2 + 5, by2 + bh2 / 2 - 0.5); x.closePath(); x.fillStyle = '#FFFDF6'; x.fill(); x.lineWidth = 2.5; x.strokeStyle = P.ink; x.stroke();
-    V96.rr(x, bx2 - tw / 2, by2 - bh2 / 2, tw, bh2, bh2 / 2); x.fillStyle = '#FFFDF6'; x.fill(); x.lineWidth = 2.5; x.strokeStyle = P.ink; x.stroke();
-    x.fillStyle = P.ink; x.fillText(bt, bx2, by2 + 0.5, tw - 8);
+    x.beginPath(); x.moveTo(bx2 - 5, by2 + bh2 / 2 - 0.5); x.lineTo(bx2, by2 + bh2 / 2 + 5); x.lineTo(bx2 + 5, by2 + bh2 / 2 - 0.5); x.closePath();
+    x.fillStyle = '#FFF7E6'; x.fill(); x.lineWidth = 1.5; x.strokeStyle = '#4A3321'; x.stroke();
+    V96.rr(x, bx2 - tw / 2, by2 - bh2 / 2, tw, bh2, bh2 / 2); x.fillStyle = '#FFF7E6'; x.fill(); x.lineWidth = 1.5; x.strokeStyle = '#4A3321'; x.stroke();
+    x.fillStyle = '#4A3321'; x.fillText(bt, bx2, by2 + 0.6, tw - 10);
     x.restore();
   }
 }
@@ -625,7 +704,7 @@ function bungeoDrawMold(x, G, i){
   const m = G.molds[i]; const r = G.moldRect(i); const cx = r.cx, cy = r.cy;
   const cw = r.w, ch = r.h;
   const R = Math.min(52, Math.min(cw, ch) * 0.46);
-  const fu = m.flipT > 0 ? m.flipT / 0.34 : 0, fs = Math.sin(clamp(fu, 0, 1) * Math.PI);
+  const fu = m.flipT > 0 ? m.flipT / 0.26 : 0, fs = Math.sin(clamp(fu, 0, 1) * Math.PI);
   const popS = m.pop > 0 ? 1 + 0.26 * Math.sin(clamp(m.pop, 0, 1) * Math.PI) : 1;
   const pw = cw * 0.84, ph = ch * 0.78;
   // 가운데 칸 = 25% 빠른 가열 표시 (화력 글로우 + 불꽃 배지)
@@ -638,7 +717,8 @@ function bungeoDrawMold(x, G, i){
   }
   x.save();
   if (m.wob > 0.02) { x.translate(cx, cy); x.rotate(Math.sin(G.t * 47) * 0.05 * m.wob); x.translate(-cx, -cy); }
-  if (popS !== 1) { x.translate(cx, cy); x.scale(popS, popS); x.translate(-cx, -cy); }
+  /* v10.4: 꺼낼 때 뚜껑/틀 리프트 — 통통 튀어 오르는 짧은 y bump + 스케일 */
+  if (m.pop > 0) { const lu = Math.sin(clamp(m.pop, 0, 1) * Math.PI); x.translate(cx, cy - lu * 7); x.scale(popS, popS); x.translate(-cx, -cy); }
   const p = m.st === 'cooking' ? m.t / (m.flipAt || 2) : m.st === 'flipped' ? m.t / (m.doneAt || 2) : 0;
   /* v10.1(36471): 낱개 붕어빵 스프라이트가 철판 틀 구멍에 꽉 차게 (정사각 2마리 시트 → 낱개 fish fit) */
   const fw = cw * 1.1, fh = ch * 1.08;
@@ -648,7 +728,15 @@ function bungeoDrawMold(x, G, i){
     const ok = V96.mgDraw(x, name, cx, cy, fw, fh, alpha == null ? 1 : alpha);
     x.restore(); return ok;
   };
-  if (m.st === 'empty') {
+  if (m.flipAnim > 0) {
+    /* v10.4: 260ms 3D-느낌 플립 — 가로로 접혔다 반대면으로 촥 펼쳐짐(앞면 raw → 뒷면 golden) + 미세 그림자 이동 */
+    const fu = clamp(1 - m.flipAnim / 0.26, 0, 1), fsx = Math.max(0.08, Math.abs(Math.cos(fu * Math.PI))), bump = Math.sin(fu * Math.PI), front = fu < 0.5;
+    x.save(); x.globalAlpha = 0.3; x.fillStyle = '#120b08'; x.beginPath(); x.ellipse(cx + bump * 9, r.y + r.h - 5, cw * 0.36 * fsx + 6, 5.5, 0, 0, TAU); x.fill(); x.restore();
+    x.save(); x.translate(cx, cy - bump * 10); x.scale(fsx, 1 + bump * 0.14); x.translate(-cx, -cy);
+    if (!front && fu < 0.64) { x.save(); x.shadowColor = '#FFF6D0'; x.shadowBlur = 22; V96.mgDraw(x, 'bungeo-golden', cx, cy, fw, fh, 1); x.restore(); }
+    else V96.mgDraw(x, front ? 'bungeo-raw' : 'bungeo-golden', cx, cy, fw, fh, 1);
+    x.restore();
+  } else if (m.st === 'empty') {
     /* v10.1(43264): 빈 구멍에는 아무것도 그리지 않는다 — 큰 배경 철판 물고기 구멍이 깨끗이 보이게 */
   } else if (m.st === 'cooking') {
     const ws = 1 + 0.03 * Math.sin(G.t * 20);
@@ -664,6 +752,13 @@ function bungeoDrawMold(x, G, i){
   } else if (m.st === 'burnt') {
     fish('bungeo-burnt', 1.04, 1.04, 1); /* 탄 붕어빵도 구멍을 꽉 채우게 */
   }
+  /* v10.4: 뒤집기 중간 은빛 철판 번쩍 + 스냅 반짝임 */
+  if (m.flipFlash > 0) {
+    const a = m.flipFlash / 0.14;
+    x.save(); x.globalAlpha = a * 0.9; x.strokeStyle = '#FFFFFF'; x.shadowColor = '#FFFFFF'; x.shadowBlur = 18; x.lineWidth = 5; x.beginPath(); x.arc(cx, cy, R + 4 + (1 - a) * 20, 0, TAU); x.stroke(); x.restore();
+    x.save(); x.globalAlpha = a * 0.34; V96.rr(x, r.x, r.y, r.w, r.h, 14); x.fillStyle = '#FFFFFF'; x.fill(); x.restore();
+  }
+  if (m.snapT > 0) { const a = m.snapT / 0.12; x.save(); x.globalAlpha = a * 0.85; x.strokeStyle = '#FFF7C0'; x.shadowColor = '#FFE14A'; x.shadowBlur = 14; x.lineWidth = 4; x.beginPath(); x.arc(cx, cy, R + 6 + (1 - a) * 12, 0, TAU); x.stroke(); x.restore(); }
   /* ==== v10.1(36471) 붓기 · 앙금 · 반짝임 · 연기 FX ==== */
   const pr = (G.pours || []).find(q => q.i === i && q.t < q.dur);
   if (pr) {
@@ -704,10 +799,18 @@ function bungeoDrawMold(x, G, i){
   x.restore();
   // 게이지 링 + 타이밍 안내
   if (m.st === 'cooking') {
-    const t = m.t, fa = m.flipAt;
-    const inWin = t >= fa - 0.5 && t <= fa + 0.45;
+    const t = m.t, fa = m.flipAt, tolF = 0.5 * G.cfg.tempo, tolB = 0.45 * G.cfg.tempo;
+    const inWin = t >= fa - tolF && t <= fa + tolB;
+    const remS = (fa - t) / Math.max(0.2, G.speed), pre = !inWin && remS > 0 && remS <= 0.6;
     x.lineWidth = 6; x.strokeStyle = 'rgba(22,14,10,.62)'; x.beginPath(); x.arc(cx, cy, R, -Math.PI / 2, Math.PI * 1.5); x.stroke();
     x.strokeStyle = inWin ? '#ffe14a' : '#ff8000'; x.beginPath(); x.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.min(1, t / fa) * TAU); x.stroke();
+    /* v10.4 3박자 예고: 뒤집기 0.6초 전부터 두근두근 금빛 펄스 + 김이 피어오름 */
+    if (pre) {
+      const pu = 0.5 + 0.5 * Math.sin(G.t * 14);
+      x.save(); x.strokeStyle = '#FFE14A'; x.shadowColor = '#FFD75E'; x.shadowBlur = 16; x.globalAlpha = 0.55 + 0.4 * pu; x.lineWidth = 4 + pu * 2;
+      x.beginPath(); x.arc(cx, cy, R + 5 + pu * 4, 0, TAU); x.stroke(); x.restore();
+      for (let k = 0; k < 3; k++) { const u = ((G.t * 0.9 + k * 0.33) % 1), px0 = cx + Math.sin(G.t * 4 + k * 2) * 10, wy = cy - ch * 0.12 - u * 34, rad = 8 + u * 12, a2 = (1 - u) * 0.5; const grd = x.createRadialGradient(px0, wy, 1, px0, wy, rad); grd.addColorStop(0, 'rgba(255,250,235,' + a2.toFixed(3) + ')'); grd.addColorStop(1, 'rgba(255,250,235,0)'); x.fillStyle = grd; x.beginPath(); x.arc(px0, wy, rad, 0, TAU); x.fill(); }
+    }
     if (inWin) {
       x.strokeStyle = '#fff'; x.lineWidth = 4; x.beginPath(); x.arc(cx, cy, R + 6, -Math.PI / 2, Math.PI * 1.5); x.stroke();
       x.font = '800 16px Jua, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 5; x.lineJoin = 'round'; x.strokeStyle = P.ink;
@@ -715,8 +818,16 @@ function bungeoDrawMold(x, G, i){
     }
   } else if (m.st === 'flipped') {
     const shim = p >= 0.55 && p < 0.94;
+    const pRemS = (0.55 - p) * (m.doneAt || 2) / Math.max(0.2, G.speed), pre2 = !shim && p < 0.55 && pRemS > 0 && pRemS <= 0.6;
     x.lineWidth = 6; x.strokeStyle = 'rgba(22,14,10,.62)'; x.beginPath(); x.arc(cx, cy, R, -Math.PI / 2, Math.PI * 1.5); x.stroke();
     x.strokeStyle = shim ? '#ffe14a' : '#ffb300'; x.beginPath(); x.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.min(1, p) * TAU); x.stroke();
+    /* v10.4 3박자 예고: 황금 창 0.6초 전 두근두근 금빛 펄스 + 김 */
+    if (pre2) {
+      const pu = 0.5 + 0.5 * Math.sin(G.t * 14);
+      x.save(); x.strokeStyle = '#FFE14A'; x.shadowColor = '#FFD75E'; x.shadowBlur = 16; x.globalAlpha = 0.55 + 0.4 * pu; x.lineWidth = 4 + pu * 2;
+      x.beginPath(); x.arc(cx, cy, R + 5 + pu * 4, 0, TAU); x.stroke(); x.restore();
+      for (let k = 0; k < 3; k++) { const u = ((G.t * 0.9 + k * 0.33) % 1), px0 = cx + Math.sin(G.t * 4 + k * 2) * 10, wy = cy - ch * 0.12 - u * 34, rad = 8 + u * 12, a2 = (1 - u) * 0.5; const grd = x.createRadialGradient(px0, wy, 1, px0, wy, rad); grd.addColorStop(0, 'rgba(255,250,235,' + a2.toFixed(3) + ')'); grd.addColorStop(1, 'rgba(255,250,235,0)'); x.fillStyle = grd; x.beginPath(); x.arc(px0, wy, rad, 0, TAU); x.fill(); }
+    }
     if (shim) {
       const pul = 0.55 + 0.45 * Math.sin(G.t * 16);
       x.save(); x.globalAlpha = 0.5 + 0.4 * pul; x.strokeStyle = '#fff7b0'; x.lineWidth = 4; x.beginPath(); x.arc(cx, cy, R + 6 + pul * 2, -Math.PI / 2, Math.PI * 1.5); x.stroke(); x.restore();
@@ -740,9 +851,18 @@ function bungeoDrawMold(x, G, i){
     x.font = '800 13px Jua, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 4; x.lineJoin = 'round'; x.strokeStyle = P.ink;
     x.strokeText('탭!', cx, cy + R * 0.9); x.fillStyle = '#ffd0c0'; x.fillText('탭!', cx, cy + R * 0.9);
   }
+  /* v10.4: 타기 직전 경고 테두리 — 노랑 → 주황 → 붉은 + 빠른 틱 맥동 */
+  if (m.st === 'cooking') {
+    const fa = m.flipAt, tolB = 0.45 * G.cfg.tempo, left = (fa + tolB - m.t) / Math.max(0.2, G.speed);
+    if (left > 0 && left <= 0.95) {
+      const u = 1 - left / 0.95, col = u < 0.34 ? '#FFE14A' : u < 0.68 ? '#FF9A1F' : '#FF4646';
+      const tick = 0.5 + 0.5 * Math.sin(G.t * (14 + u * 26));
+      x.save(); x.globalAlpha = 0.5 + 0.5 * tick; x.strokeStyle = col; x.shadowColor = col; x.shadowBlur = 10 + u * 14; x.lineWidth = 3.5 + u * 2.5; V96.rr(x, r.x - 2, r.y - 2, r.w + 4, r.h + 4, 15); x.stroke(); x.restore();
+    }
+  }
   // 뚜껑 힌지 플립 모션 (뒤집기 순간 위쪽 경첩을 축으로 철판 뚜껑이 열리며 반동!)
   if (m.flipT > 0 && fs > 0.01) {
-    const u = 1 - m.flipT / 0.34;
+    const u = 1 - m.flipT / 0.26;
     const open = Math.sin(clamp(u, 0, 1) * Math.PI);
     x.save();
     x.translate(cx, r.y + 5);
@@ -865,8 +985,12 @@ function bungeoDraw(){
     for (const hx of [gx + 30, gx + gw - 30]) { V96.rr(x, hx - 12, gy - 10, 24, 16, 6); x.fillStyle = '#2a1c15'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#120b08'; x.stroke(); }
     const src = [[36, 76, 238, 176], [278, 76, 238, 176], [36, 252, 238, 176], [278, 252, 238, 176]];
     for (let i = 0; i < G.molds.length; i++) {
-      const r = G.moldRect(i); const q = src[i % 4];
-      const ok = V96.mgDrawCrop(x, 'bungeo-mold-cut', q[0], q[1], q[2], q[3], r.cx, r.cy, r.w + 8, r.h + 8);
+      const r = G.moldRect(i); const q0 = src[i % 4]; const dw = r.w + 8, dh = r.h + 8;
+      /* v10.4: 칸 비율에 맞춰 원본 크롭 창을 다듬어 늘어짐 0 (6/9/12틀 검증) */
+      const da = dw / dh, sa = q0[2] / q0[3]; let q = q0;
+      if (da > sa) { const sh = q0[2] / da; q = [q0[0], q0[1] + (q0[3] - sh) / 2, q0[2], sh]; }
+      else if (da < sa) { const sw = q0[3] * da; q = [q0[0] + (q0[2] - sw) / 2, q0[1], sw, q0[3]]; }
+      const ok = V96.mgDrawCrop(x, 'bungeo-mold-cut', q[0], q[1], q[2], q[3], r.cx, r.cy, dw, dh);
       if (!ok) { V96.rr(x, r.x, r.y, r.w, r.h, 14); x.fillStyle = '#3a2a24'; x.fill(); x.lineWidth = 3; x.strokeStyle = P.ink; x.stroke(); }
     }
   }
@@ -890,11 +1014,27 @@ function bungeoDraw(){
   for (const h of G.hearts) { const a = clamp(h.life / h.max, 0, 1); x.globalAlpha = a; bfHeart(x, h.x, h.y, h.s * (0.55 + 0.45 * a), '#ff4d8d'); }
   x.globalAlpha = 1;
   for (const q of G.pops) {
-    const a = clamp(1 - q.t / q.life, 0, 1); x.globalAlpha = a;
-    x.font = '800 18px Jua, Fredoka, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 5; x.strokeStyle = P.ink;
+    const a = clamp(1 - q.t / (q.life || 0.8), 0, 1); x.globalAlpha = a;
+    const pfs = q.size || 18;
+    x.font = '800 ' + pfs + 'px Jua, Fredoka, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 5; x.strokeStyle = P.ink;
     const py = q.y - q.t * 26; x.strokeText(q.text, q.x, py); x.fillStyle = q.c; x.fillText(q.text, q.x, py);
   }
   x.globalAlpha = 1;
+  /* v10.4: 대형 황금 배너 — 손님 카드 하단(136)~철판 상단(156) 띠에 표시해 팝업 텍스트와 절대 안 겹침 */
+  if (G.banner) {
+    const bn = G.banner, bu = clamp(bn.t / bn.dur, 0, 1);
+    const bsc = bu < 0.16 ? 0.62 + (bu / 0.16) * 0.5 : 1.12 - Math.min(0.12, (bu - 0.16) * 0.5);
+    const ba = bu > 0.78 ? clamp((1 - bu) / 0.22, 0, 1) : 1;
+    x.save(); x.globalAlpha = ba; x.translate(210, BF_LAY.banner.cy); x.scale(bsc, bsc);
+    x.font = "800 20px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const bw = Math.max(190, x.measureText(bn.text).width + 64), bh = BF_LAY.banner.h;
+    x.save(); x.shadowColor = '#FFC83D'; x.shadowBlur = 14;
+    V96.rr(x, -bw / 2, -bh / 2, bw, bh, bh / 2); x.fillStyle = '#FFD75E'; x.fill(); x.lineWidth = 2.2; x.strokeStyle = '#4A3321'; x.stroke(); x.restore();
+    V96.rr(x, -bw / 2 + 3, -bh / 2 + 2.5, bw - 6, 5, 2.5); x.fillStyle = 'rgba(255,255,255,.5)'; x.fill();
+    bfStar(x, -bw / 2 + 19, 0, 7.5, '#FFF7E6'); bfStar(x, bw / 2 - 19, 0, 7.5, '#FFF7E6');
+    x.lineWidth = 3; x.lineJoin = 'round'; x.strokeStyle = '#FFF7E6'; x.strokeText(bn.text, 0, 0.8); x.fillStyle = '#4A3321'; x.fillText(bn.text, 0, 0.8);
+    x.restore();
+  }
   // 7) 하단 바: 펌프질 · 주전자 · 봉투 · 덤 1개
   bungeoDrawBottom(x, G);
   // 8) 화력 경고
@@ -916,8 +1056,9 @@ W.bungeoState = function(){
     heat: +G.heat.toFixed(2), speed: +G.speed.toFixed(2),
     bag: G.bag.map(f => ({ flavor: f.flavor, q: f.quality })),
     bonusReady: bfBonusReady(G),
-    customers: G.cust.map(c => c ? ({ flavor: c.flavor, flavorKo: BF_FILL[c.flavor].ko, need: c.need, got: c.got, patience: +c.patience.toFixed(2), state: c.state, slot: c.slot, cx: Math.round(c.cx), cy: Math.round(c.cy) }) : null),
-    molds: G.molds.map(m => ({ st: m.st, fill: m.fill, golden: !!m.golden, quality: m.quality || null, t: +m.t.toFixed(2), flipAt: +((m.flipAt || 0)).toFixed(2), doneAt: +((m.doneAt || 0)).toFixed(2), center: !!m.center, heatMul: m.heatMul })),
+    customers: G.cust.map(c => c ? ({ flavor: c.flavor, flavorKo: BF_FILL[c.flavor].ko, need: c.need, got: c.got, patience: +c.patience.toFixed(2), state: c.state, slot: c.slot, cx: Math.round(c.cx), cy: Math.round(c.cy), face: c.face, faceKey: BF_FACES[c.face % BF_FACES.length], bubble: c.bubble ? c.bubble.text : null }) : null),
+    molds: G.molds.map(m => ({ st: m.st, fill: m.fill, golden: !!m.golden, quality: m.quality || null, t: +m.t.toFixed(2), flipAt: +((m.flipAt || 0)).toFixed(2), doneAt: +((m.doneAt || 0)).toFixed(2), flipAnim: +((m.flipAnim || 0)).toFixed(2), center: !!m.center, heatMul: m.heatMul })),
+    tempo: G.cfg.tempo, banner: G.banner ? +G.banner.t.toFixed(2) : null, hitstopT: +((G.hitstopT || 0)).toFixed(3), bubbleNow: G.cust.map(c => c && c.bubble ? c.bubble.text : null),
     centers: G.molds.map((_, i) => G.moldRect(i)).map(r => ({ x: Math.round(r.cx), y: Math.round(r.cy) })),
     fillIdx: G.fillIdx,
     pump: { x: pm.x + pm.w / 2, y: pm.y + pm.h / 2, w: pm.w, h: pm.h },
@@ -1330,7 +1471,7 @@ function potionTap(x, y){
   G.sel = -1;
   G.pour = { from, to: hit, col, mv, t: 0, dur: 0.82, applied: false, dir: L[hit].cx >= L[from].cx ? 1 : -1 };
   V96.sfx('select'); V96.haptic(8);
-  if (!G.mascot) { try { const lk = D.leader(); if (lk) { const im = new Image(); im.src = W.portrait(lk.key); G.mascot = im; } } catch (e) {} }
+  try { V96.mgImg('tile-cat'); } catch (e) {}
 }
 function ptApplyPour(G){
   const P0 = G.pour; if (!P0 || P0.applied) return; P0.applied = true;
@@ -1473,20 +1614,23 @@ function potionDraw(){
     /* 황금 별 코르크 팝 */
     const sy = r.y - 10 - c.t * 70 + c.t * c.t * 90; x.save(); x.globalAlpha = clamp(1 - c.t / 0.9, 0, 1); x.translate(r.cx, sy); x.rotate(c.t * 5); x.fillStyle = '#FFE14A'; x.strokeStyle = P.ink; x.lineWidth = 3; x.beginPath(); for (let k = 0; k < 10; k++) { const rr = k % 2 ? 7 : 16; const ang = -Math.PI / 2 + k * Math.PI / 5; x.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr); } x.closePath(); x.fill(); x.stroke(); x.restore(); }
   for (const p of G.parts) { x.globalAlpha = clamp(p.life / p.max, 0, 1); x.fillStyle = p.c; x.beginPath(); x.arc(p.x, p.y, p.r, 0, TAU); x.fill(); } x.globalAlpha = 1;
-  /* ==== v10.1: 연금술사 펫 마스코트 (응원·환호) ==== */
+  /* ==== v10.4: 연금술사 고양이 마스코트 — 실제 스프라이트(tile-cat.png) + 드롭섀도 + 숨쉬기/통통 바운스 (도형 땜빵 제거) ==== */
   try {
-    const mx = 356, my = 528 + Math.sin(G.t * 2.6) * 3 - (G.mascotCheer ? Math.abs(Math.sin(G.t * 14)) * 14 * G.mascotCheer : 0);
-    x.save(); x.translate(mx, my);
-    x.fillStyle = 'rgba(20,10,40,.35)'; x.beginPath(); x.ellipse(0, 26, 24, 7, 0, 0, TAU); x.fill();
-    x.beginPath(); x.arc(0, 0, 29, 0, TAU); x.fillStyle = '#FFF7E6'; x.fill(); x.lineWidth = 4; x.strokeStyle = '#4A3321'; x.stroke();
-    if (G.mascot && G.mascot.complete && G.mascot.naturalWidth) { x.save(); x.beginPath(); x.arc(0, 0, 23, 0, TAU); x.clip(); x.drawImage(G.mascot, -24, -24, 48, 48); x.restore(); }
-    /* 연금술사 모자 */
-    x.fillStyle = '#7a3fd0'; x.strokeStyle = '#4A3321'; x.lineWidth = 3;
-    x.beginPath(); x.moveTo(-20, -20); x.lineTo(20, -20); x.lineTo(2, -48); x.closePath(); x.fill(); x.stroke();
-    x.beginPath(); x.ellipse(0, -20, 26, 6, 0, 0, TAU); x.fillStyle = '#9c5ce8'; x.fill(); x.stroke();
-    if (G.pour) { x.font = "800 12px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = 'rgba(20,10,40,.9)'; x.strokeText('콸~', 26, -42); x.fillStyle = '#FFE14A'; x.fillText('콸~', 26, -42); }
-    else if (G.mascotCheer > 0.05) { x.font = "800 12px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = 'rgba(20,10,40,.9)'; x.strokeText('짠!', 26, -42); x.fillStyle = '#FFE14A'; x.fillText('짠!', 26, -42); }
+    const bob = Math.sin(G.t * 2.6) * 3.5;
+    const cheer = G.mascotCheer > 0 ? Math.abs(Math.sin(G.t * 14)) * 16 * G.mascotCheer : 0;
+    const mx = 352, my = 512 + bob - cheer;
+    x.save();
+    x.globalAlpha = 0.30; x.fillStyle = '#1A0F2E'; x.beginPath(); x.ellipse(mx, 543, 28 - bob * 0.8, 6.5, 0, 0, TAU); x.fill(); x.restore();
+    x.save(); x.shadowColor = 'rgba(20,10,40,.55)'; x.shadowBlur = 10; x.shadowOffsetY = 5;
+    V96.mgDraw(x, 'tile-cat', mx, my, 80, 68, 1);
     x.restore();
+    if (G.pour || G.mascotCheer > 0.05) {
+      const txt = G.pour ? '콸~' : '짠!'; const bx = mx + 4, by = my - 44;
+      x.save(); x.font = "700 11px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
+      const tw = x.measureText(txt).width + 16;
+      V96.rr(x, bx - tw / 2, by - 10, tw, 20, 10); x.fillStyle = '#FFF7E6'; x.fill(); x.lineWidth = 1.5; x.strokeStyle = '#4A3321'; x.stroke();
+      x.fillStyle = '#4A3321'; x.fillText(txt, bx, by + 0.5); x.restore();
+    }
   } catch (e) {}
 }
 W.startV96_potionsort = potionStart;

@@ -12,12 +12,12 @@
 /* ================================================================ 1) 필드 HUD — 크림/금박 타일 · 통합 컨트롤 */
 /* 상단 메뉴 타일 (btn-cream-sq / btn-gold-sq) */
 body .v9-iconbtn{
-  background:url('assets/ui/unified/btn-cream-sq.png?v=32') center/100% 100% no-repeat !important;
+  background:url('assets/ui/unified/btn-cream-sq.png?v=33') center/100% 100% no-repeat !important;
   border:0 !important; box-shadow:none !important; border-radius:12px !important;
   color:#4A3321 !important; padding:2px 2px 3px !important; filter:drop-shadow(0 2px 0 rgba(74,51,33,.35));
 }
 body .v9-iconbtn.arcade, body .v9-iconbtn.more{
-  background:url('assets/ui/unified/btn-gold-sq.png?v=32') center/100% 100% no-repeat !important; color:#4A3321 !important;
+  background:url('assets/ui/unified/btn-gold-sq.png?v=33') center/100% 100% no-repeat !important; color:#4A3321 !important;
 }
 body .v9-iconbtn:active{ transform:translateY(2px) scale(.97); filter:none; }
 body .v9-iconbtn svg{ color:#4A3321 !important; width:19px !important; height:19px !important; }
@@ -26,7 +26,7 @@ body .v9-iconbtn .hot-badge{ background:#E8553D !important; color:#FFF7E6 !impor
 
 /* 좌상단 크림 타일 (채팅·도감·지도) */
 body .v9-roundbtn{
-  background:url('assets/ui/unified/btn-cream-sq.png?v=32') center/100% 100% no-repeat !important;
+  background:url('assets/ui/unified/btn-cream-sq.png?v=33') center/100% 100% no-repeat !important;
   border:0 !important; box-shadow:none !important; border-radius:11px !important; color:#4A3321 !important; filter:drop-shadow(0 2px 0 rgba(74,51,33,.3));
 }
 body .v9-roundbtn svg{ color:#4A3321 !important; }
@@ -35,7 +35,7 @@ body .v9-minimap{ border:3px solid #4A3321 !important; border-radius:50% !import
 
 /* 지역 칩 · 목표 칩 (chip-cream-pill) */
 body #zoneChip, body #questLine{
-  background:url('assets/ui/unified/chip-cream-pill.png?v=32') center/100% 100% no-repeat !important;
+  background:url('assets/ui/unified/chip-cream-pill.png?v=33') center/100% 100% no-repeat !important;
   border:0 !important; box-shadow:none !important; border-radius:999px !important;
   color:#4A3321 !important; filter:drop-shadow(0 2px 0 rgba(74,51,33,.35));
   font-family:'Jalnan',sans-serif !important;
@@ -45,19 +45,19 @@ body #questLine{ color:#4A3321 !important; }
 body #questLine i{ background:#FFB938 !important; border:2px solid #4A3321; width:11px !important; height:11px !important; border-radius:50%; }
 body #questLine span{ color:#4A3321 !important; }
 body #chipsToggle{
-  background:url('assets/ui/unified/btn-gold-sq.png?v=32') center/100% 100% no-repeat !important; border:0 !important; box-shadow:none !important; color:#4A3321 !important; filter:drop-shadow(0 2px 0 rgba(74,51,33,.35));
+  background:url('assets/ui/unified/btn-gold-sq.png?v=33') center/100% 100% no-repeat !important; border:0 !important; box-shadow:none !important; color:#4A3321 !important; filter:drop-shadow(0 2px 0 rgba(74,51,33,.35));
 }
 body #chipsToggle svg{ color:#4A3321 !important; }
 body #coinChip{
-  background:url('assets/ui/unified/chip-cream-pill.png?v=32') center/100% 100% no-repeat !important;
+  background:url('assets/ui/unified/chip-cream-pill.png?v=33') center/100% 100% no-repeat !important;
   border:0 !important; box-shadow:none !important; color:#4A3321 !important; padding-left:14px !important; padding-right:14px !important;
 }
 body #coinChip svg, body #coinChip b{ color:#4A3321 !important; }
-body .v9-infochip{ background:url('assets/ui/unified/chip-cream-pill.png?v=32') center/100% 100% no-repeat !important; border:0 !important; color:#4A3321 !important; }
+body .v9-infochip{ background:url('assets/ui/unified/chip-cream-pill.png?v=33') center/100% 100% no-repeat !important; border:0 !important; color:#4A3321 !important; }
 
 /* 모험가 HP/XP — 목제+금박 프레임 (bar-hp-frame) */
 body #heroHud{
-  background:url('assets/ui/unified/bar-hp-frame.png?v=32') center/100% 100% no-repeat !important;
+  background:url('assets/ui/unified/bar-hp-frame.png?v=33') center/100% 100% no-repeat !important;
   border:0 !important; box-shadow:none !important; border-radius:14px !important;
   padding:8px 20px 11px !important; filter:drop-shadow(0 3px 0 rgba(74,51,33,.4));
 }
@@ -69,7 +69,7 @@ body #heroHud .hh-xp em{ background:#4FB3E8 !important; }
 
 /* 대표 펫 링 (portrait-ring) */
 body #petRing{
-  background:url('assets/ui/unified/portrait-ring.png?v=32') center/contain no-repeat !important;
+  background:url('assets/ui/unified/portrait-ring.png?v=33') center/contain no-repeat !important;
   border:0 !important; box-shadow:none !important; border-radius:50% !important;
   width:60px !important; height:60px !important; filter:drop-shadow(0 3px 0 rgba(74,51,33,.45));
 }
@@ -80,28 +80,28 @@ body #petRing .pr-hpbar em{ background:#FFD75E !important; }
 
 /* 조이스틱 (u-joy-base / u-joy-knob) */
 body .v9-joybase, body.mode-field .v9-joybase, body.mode-arena .v9-joybase, body.mode-dungeon .v9-joybase{
-  background:url('assets/ui/unified/u-joy-base.png?v=32') center/contain no-repeat !important;
+  background:url('assets/ui/unified/u-joy-base.png?v=33') center/contain no-repeat !important;
   border:0 !important; box-shadow:none !important; width:116px !important; height:116px !important; margin-left:-58px !important; margin-top:-58px !important; opacity:.92;
 }
 body .v9-joybase.on, body.mode-field .v9-joybase.on, body.mode-arena .v9-joybase.on, body.mode-dungeon .v9-joybase.on{
-  background:url('assets/ui/unified/u-joy-base.png?v=32') center/contain no-repeat !important; border:0 !important; opacity:1;
+  background:url('assets/ui/unified/u-joy-base.png?v=33') center/contain no-repeat !important; border:0 !important; opacity:1;
 }
 body .v9-joybase #joyKnob, body #joyKnob{
-  background:url('assets/ui/unified/u-joy-knob.png?v=32') center/contain no-repeat !important;
+  background:url('assets/ui/unified/u-joy-knob.png?v=33') center/contain no-repeat !important;
   border:0 !important; box-shadow:none !important; width:50px !important; height:50px !important; opacity:1 !important;
 }
 
 /* 액션 버튼 (u-atk / u-skill / u-dodge / u-jump) */
 body .v9-acts{ width:220px !important; height:200px; }
 body .v9-act.main{
-  background:url('assets/ui/unified/u-atk.png?v=32') center/contain no-repeat !important;
+  background:url('assets/ui/unified/u-atk.png?v=33') center/contain no-repeat !important;
   border:0 !important; box-shadow:none !important; opacity:1 !important;
   left:86px !important; top:94px !important; width:92px !important; height:92px !important; border-radius:50%;
   filter:drop-shadow(0 3px 0 rgba(74,51,33,.45));
 }
-body .v9-act.sub.skill{ background:url('assets/ui/unified/u-skill.png?v=32') center/contain no-repeat !important; border:0 !important; box-shadow:none !important; opacity:1 !important; left:26px !important; top:64px !important; width:64px !important; height:64px !important; filter:drop-shadow(0 3px 0 rgba(74,51,33,.4)); }
-body .v9-act.sub.dodge{ background:url('assets/ui/unified/u-dodge.png?v=32') center/contain no-repeat !important; border:0 !important; box-shadow:none !important; opacity:1 !important; left:112px !important; top:24px !important; width:64px !important; height:64px !important; filter:drop-shadow(0 3px 0 rgba(74,51,33,.4)); }
-body .v9-act.sub.jump{ background:url('assets/ui/unified/u-jump.png?v=32') center/contain no-repeat !important; border:0 !important; box-shadow:none !important; opacity:1 !important; left:156px !important; top:88px !important; width:60px !important; height:60px !important; filter:drop-shadow(0 3px 0 rgba(74,51,33,.4)); }
+body .v9-act.sub.skill{ background:url('assets/ui/unified/u-skill.png?v=33') center/contain no-repeat !important; border:0 !important; box-shadow:none !important; opacity:1 !important; left:26px !important; top:64px !important; width:64px !important; height:64px !important; filter:drop-shadow(0 3px 0 rgba(74,51,33,.4)); }
+body .v9-act.sub.dodge{ background:url('assets/ui/unified/u-dodge.png?v=33') center/contain no-repeat !important; border:0 !important; box-shadow:none !important; opacity:1 !important; left:112px !important; top:24px !important; width:64px !important; height:64px !important; filter:drop-shadow(0 3px 0 rgba(74,51,33,.4)); }
+body .v9-act.sub.jump{ background:url('assets/ui/unified/u-jump.png?v=33') center/contain no-repeat !important; border:0 !important; box-shadow:none !important; opacity:1 !important; left:156px !important; top:88px !important; width:60px !important; height:60px !important; filter:drop-shadow(0 3px 0 rgba(74,51,33,.4)); }
 body .v9-act.main > svg, body .v9-act.sub > svg{ opacity:0 !important; }
 body .v9-act > .act-tag{
   position:absolute; bottom:-4px; left:50%; transform:translateX(-50%);
@@ -120,10 +120,10 @@ body #poke.v9-poke, body .v9-poke{
 }
 body #poke.v9-poke::before, body .v9-poke::before{
   content:''; position:absolute; inset:0; z-index:-1; border-radius:22px;
-  background:url('assets/ui/unified/dialog-bubble-9s.png?v=32') center/100% 100% no-repeat;
+  background:url('assets/ui/unified/dialog-bubble-9s.png?v=33') center/100% 100% no-repeat;
 }
 body #poke .poke-portrait{
-  background:url('assets/ui/unified/portrait-ring.png?v=32') center/contain no-repeat !important;
+  background:url('assets/ui/unified/portrait-ring.png?v=33') center/contain no-repeat !important;
   width:74px !important; height:74px !important; display:grid; place-items:center;
 }
 body #poke .poke-portrait img, body #pokeImg{
@@ -160,16 +160,16 @@ body .v9-modal .v9-sheet .v9-back{ color:#4A3321 !important; }
 #worldMapPins.v101-wm .wm-pin::before{ display:none !important; content:none !important; }
 #worldMapPins.v101-wm .wm-pin .ico{
   width:38px; height:38px; display:grid; place-items:center; color:#4A3321 !important;
-  background:url('assets/ui/unified/pin-parchment.png?v=32') center/contain no-repeat;
+  background:url('assets/ui/unified/pin-parchment.png?v=33') center/contain no-repeat;
 }
 #worldMapPins.v101-wm .wm-pin .ico svg{ width:16px; height:16px; }
 #worldMapPins.v101-wm .wm-pin > span{
   margin-top:-4px; background:#FFF7E6; color:#4A3321; border:2px solid #4A3321; border-radius:999px; padding:1px 8px 2px;
   font-family:'Jalnan',sans-serif !important; font-size:10.5px; line-height:1.25; white-space:nowrap; box-shadow:0 2px 0 rgba(74,51,33,.35);
 }
-#worldMapPins.v101-wm .wm-pin.v101-pin-gold .ico{ background-image:url('assets/ui/unified/pin-gold.png?v=32'); width:44px; height:44px; }
+#worldMapPins.v101-wm .wm-pin.v101-pin-gold .ico{ background-image:url('assets/ui/unified/pin-gold.png?v=33'); width:44px; height:44px; }
 #worldMapPins.v101-wm .wm-pin.v101-pin-gold > span{ background:#FFE9A0; }
-#worldMapPins.v101-wm .wm-pin.v101-pin-flag .ico{ background-image:url('assets/ui/unified/pin-flag.png?v=32'); width:40px; height:40px; }
+#worldMapPins.v101-wm .wm-pin.v101-pin-flag .ico{ background-image:url('assets/ui/unified/pin-flag.png?v=33'); width:40px; height:40px; }
 #worldMapPins.v101-wm .wm-pin.v101-pin-flag > span{ background:#FFF1D6; }
 #worldMapPins.v101-wm .wm-pin:active{ transform:translate(-50%, -96%) scale(.96); }
 #worldMapModal .wm-legend{ color:#6B4A2A !important; opacity:1 !important; }
@@ -387,10 +387,10 @@ body #arcadeQuitBtn{
 .v101-radial.fan .v101-rad-item{ transform:rotate(var(--ang)) translate(96px) rotate(calc(-1 * var(--ang))) scale(1); opacity:1; }
 .v101-rad-ico{
   width:62px; height:62px; display:grid; place-items:center; border-radius:50%; overflow:hidden;
-  background:url('assets/ui/unified/btn-cream-sq.png?v=32') center/100% 100% no-repeat; color:#4A3321;
+  background:url('assets/ui/unified/btn-cream-sq.png?v=33') center/100% 100% no-repeat; color:#4A3321;
   filter:drop-shadow(0 3px 0 rgba(74,51,33,.5));
 }
-.v101-rad-item.class .v101-rad-ico{ background-image:url('assets/ui/unified/btn-gold-sq.png?v=32'); }
+.v101-rad-item.class .v101-rad-ico{ background-image:url('assets/ui/unified/btn-gold-sq.png?v=33'); }
 .v101-rad-ico .ico{ width:30px; height:30px; display:grid; place-items:center; }
 .v101-rad-ico svg{ width:30px; height:30px; }
 .v101-rad-ico img{ width:62px; height:62px; object-fit:cover; border-radius:50%; border:3px solid #4A3321; box-sizing:border-box; background:#FFF7E6; }
@@ -408,7 +408,7 @@ body #arcadeQuitBtn{
 .bubble3d.v101-say{ display:inline-flex !important; align-items:center; gap:5px; padding-left:5px !important; border-radius:999px !important; background:#FFF7E6 !important; color:#4A3321 !important; border:2.5px solid #4A3321 !important; box-shadow:0 3px 0 rgba(74,51,33,.45) !important; }
 .v101-say-chip{
   width:26px; height:26px; flex:none; border-radius:50%; display:grid; place-items:center; overflow:hidden;
-  background:url('assets/ui/unified/portrait-ring.png?v=32') center/contain no-repeat;
+  background:url('assets/ui/unified/portrait-ring.png?v=33') center/contain no-repeat;
 }
 .v101-say-chip img{ width:19px; height:19px; border-radius:50%; object-fit:cover; border:1.5px solid #4A3321; background:#FFF7E6; }
 
@@ -551,12 +551,12 @@ body #arcadePlay[data-game="tidy"] .v96-boxrow{ display:flex; align-items:center
 
 /* ================================================================ 20) 조이스틱 ID 특이도 대응 (v98 ctl-joy-ring 덮어쓰기) */
 body #joyBase{
-  background:url('assets/ui/unified/u-joy-base.png?v=32') center/contain no-repeat !important;
+  background:url('assets/ui/unified/u-joy-base.png?v=33') center/contain no-repeat !important;
   border:0 !important; box-shadow:none !important; opacity:.9; transition:opacity .15s ease;
 }
 body #joyBase.on, body #joyBase:active{ opacity:1; }
 body #joyKnob{
-  background:url('assets/ui/unified/u-joy-knob.png?v=32') center/contain no-repeat !important;
+  background:url('assets/ui/unified/u-joy-knob.png?v=33') center/contain no-repeat !important;
   border:0 !important; box-shadow:none !important; width:46px !important; height:46px !important;
 }
 body.mode-field #joyBase{ width:106px !important; height:106px !important; margin-left:-53px !important; margin-top:-53px !important; }
@@ -586,15 +586,15 @@ body #v101SuikaMission{ font-size:10px !important; padding:1px 7px !important; }
 
 /* ================================================================ 23) v10.2 — 미니게임 풀블리드 심리스 (Rule #18) · 두더지 크림 헤더 · 붕어빵 탭 테마 */
 /* (1) 아트워크가 모바일 화면 끝까지 — 캔버스 박스/금테 프레임 제거, 풀스크린 배경 뒤에 플로팅 크림 HUD 칩 */
-#tileHud.on .v96-screen{ background: linear-gradient(rgba(12,8,30,.16), rgba(12,8,30,.16)), url('assets/minigames/tileking-bg.jpg?v=32') center/cover no-repeat !important; }
-#tidyHud.on .v96-screen{ background: linear-gradient(rgba(60,36,10,.10), rgba(60,36,10,.10)), url('assets/minigames/tidy-bg.jpg?v=32') center/cover no-repeat !important; }
-#bungeoHud.on .v96-screen{ background: url('assets/minigames/bungeo-bg.jpg?v=32') center/cover no-repeat !important; }
-#arrowHud.on .v96-screen{ background: url('assets/minigames/v101-busjam/busjam-bg.jpg?v=32') center/cover no-repeat !important; }
-#arrowHud[data-mood="1"] .v96-screen{ background: linear-gradient(rgba(255,132,52,.17), rgba(255,132,52,.17)), url('assets/minigames/v101-busjam/busjam-bg.jpg?v=32') center/cover no-repeat !important; }
-#arrowHud[data-mood="2"] .v96-screen{ background: linear-gradient(rgba(14,16,58,.42), rgba(14,16,58,.42)), url('assets/minigames/v101-busjam/busjam-bg.jpg?v=32') center/cover no-repeat !important; }
-#potionHud.on .v96-screen{ background: linear-gradient(rgba(20,10,50,.05), rgba(20,10,50,.05)), url('assets/minigames/v100/potion-bg.jpg?v=32') center/cover no-repeat !important; }
-#helixHud.on .v96-screen{ background: linear-gradient(rgba(10,6,40,.08), rgba(10,6,40,.08)), url('assets/minigames/v100/helix-bg.jpg?v=32') center/cover no-repeat !important; }
-#tetrisHud.on .v96-screen{ background: url('assets/minigames/tetris-bg.jpg?v=32') center/cover no-repeat !important; }
+#tileHud.on .v96-screen{ background: linear-gradient(rgba(12,8,30,.16), rgba(12,8,30,.16)), url('assets/minigames/tileking-bg.jpg?v=33') center/cover no-repeat !important; }
+#tidyHud.on .v96-screen{ background: linear-gradient(rgba(60,36,10,.10), rgba(60,36,10,.10)), url('assets/minigames/tidy-bg.jpg?v=33') center/cover no-repeat !important; }
+#bungeoHud.on .v96-screen{ background: url('assets/minigames/bungeo-bg.jpg?v=33') center/cover no-repeat !important; }
+#arrowHud.on .v96-screen{ background: url('assets/minigames/v101-busjam/busjam-bg.jpg?v=33') center/cover no-repeat !important; }
+#arrowHud[data-mood="1"] .v96-screen{ background: linear-gradient(rgba(255,132,52,.17), rgba(255,132,52,.17)), url('assets/minigames/v101-busjam/busjam-bg.jpg?v=33') center/cover no-repeat !important; }
+#arrowHud[data-mood="2"] .v96-screen{ background: linear-gradient(rgba(14,16,58,.42), rgba(14,16,58,.42)), url('assets/minigames/v101-busjam/busjam-bg.jpg?v=33') center/cover no-repeat !important; }
+#potionHud.on .v96-screen{ background: linear-gradient(rgba(20,10,50,.05), rgba(20,10,50,.05)), url('assets/minigames/v100/potion-bg.jpg?v=33') center/cover no-repeat !important; }
+#helixHud.on .v96-screen{ background: linear-gradient(rgba(10,6,40,.08), rgba(10,6,40,.08)), url('assets/minigames/v100/helix-bg.jpg?v=33') center/cover no-repeat !important; }
+#tetrisHud.on .v96-screen{ background: url('assets/minigames/tetris-bg.jpg?v=33') center/cover no-repeat !important; }
 
 body #arcadePlay #tileHud .v96-cv, body #arcadePlay #tidyHud .v96-cv, body #arcadePlay #bungeoHud .v96-cv, body #arcadePlay #arrowHud .v96-cv,
 body #arcadePlay #potionHud .v96-cv, body #arcadePlay #helixHud .v96-cv, body #arcadePlay #tetrisHud .v96-cv{
@@ -690,3 +690,116 @@ body #arcadePlay .v96-subhead .v96-hintbar .v96-combo-lbl{
   box-shadow:0 1.5px 0 rgba(74,51,33,.45) !important; text-shadow:none !important;
 }
 body #arcadePlay .v96-subhead .v96-hintbar .v96-combo-lbl:empty{ display:none !important; }
+
+/* ================================================================ 25) v10.4 — 테트리스 별빛 글라스 UI · 서바이벌/러시 크림·코코아 헤더 통일 · 보스 HP 바 */
+/* (1) 펫 테트리스 헤더 — '0 / 7 줄' 과 '점수 62 · Lv.1' 분리 표기 */
+#arcadePlay #tetrisHud .v96-head .v96-scorebox{
+  min-width:112px !important; padding:3px 10px !important; align-items:flex-end !important; gap:0 !important; line-height:1.08 !important;
+}
+#arcadePlay #tetrisHud .v96-head .v96-scorebox .tt-goal-line{
+  color:#FFE39A !important; font-family:'Jalnan',sans-serif !important; font-size:17px !important; line-height:1.08 !important; letter-spacing:0 !important; white-space:nowrap;
+}
+#arcadePlay #tetrisHud .v96-head .v96-scorebox .tt-goal-line i{ font-style:normal !important; font-family:'Jalnan',sans-serif !important; color:#FFF1D6 !important; font-size:11px !important; }
+#arcadePlay #tetrisHud .v96-head .v96-scorebox .v96-tag{
+  color:#FFF1D6 !important; font-family:'Jalnan',sans-serif !important; font-size:9.5px !important; white-space:nowrap; line-height:1.2 !important;
+}
+
+/* (2) 펫 서바이벌 상단 헤더 바 — 단일 동화풍 크림 #FFF7E6 / 코코아 #4A3321 / 금박 #F3C25A (대비 WCAG AA 이상) */
+#arcadePlay[data-game="survival"] .sv-top{
+  background:#FFF7E6 !important; border:3px solid #4A3321 !important; border-radius:20px !important;
+  box-shadow:0 4px 0 rgba(74,51,33,.55), 0 6px 16px rgba(20,12,4,.28) !important; color:#4A3321 !important; padding:6px 8px !important; gap:8px !important;
+}
+#arcadePlay[data-game="survival"] .sv-top .sv-timer,
+#arcadePlay[data-game="survival"] .sv-top #svTimer{
+  color:#4A3321 !important; -webkit-text-stroke:0 !important; text-shadow:none !important;
+  background:#FFE39A !important; border:2px solid #4A3321 !important; border-radius:999px !important;
+  padding:2px 10px !important; font-family:'Jalnan',sans-serif !important; font-size:14px !important; letter-spacing:0 !important;
+}
+#arcadePlay[data-game="survival"] .sv-top .sv-tbar{
+  background:rgba(74,51,33,.16) !important; border:2px solid #4A3321 !important; height:10px !important; border-radius:999px !important; overflow:hidden;
+}
+#arcadePlay[data-game="survival"] .sv-top .sv-tbar i{ background:#E8A317 !important; border-radius:999px !important; }
+#arcadePlay[data-game="survival"] .sv-top .v9-back{
+  background:#FFF1D6 !important; color:#4A3321 !important; border:2px solid #4A3321 !important; box-shadow:0 2px 0 #4A3321 !important; font-family:'Jalnan',sans-serif !important; font-weight:800 !important;
+}
+#arcadePlay[data-game="survival"] .sv-stats{
+  background:#FFF7E6 !important; border:3px solid #4A3321 !important; border-radius:18px !important; color:#4A3321 !important;
+  box-shadow:0 4px 0 rgba(74,51,33,.45), 0 6px 14px rgba(20,12,4,.22) !important; gap:5px !important;
+}
+#arcadePlay[data-game="survival"] .sv-stats .sv-hp span{
+  color:#FFF7E6 !important; background:#B83226 !important; border:2px solid #4A3321 !important; border-radius:999px !important;
+  padding:0 7px !important; font-family:'Jalnan',sans-serif !important; font-size:10px !important; line-height:1.5 !important;
+}
+#arcadePlay[data-game="survival"] .sv-hp .bar{ background:rgba(74,51,33,.18) !important; border:1.5px solid #4A3321 !important; height:10px !important; }
+#arcadePlay[data-game="survival"] .sv-hp .bar i{ background:#E0472F !important; border-radius:999px !important; }
+#arcadePlay[data-game="survival"] .sv-hp b#svHp{ color:#4A3321 !important; font-family:'Jalnan',sans-serif !important; font-size:11px !important; }
+#arcadePlay[data-game="survival"] .sv-xp b#svLv{
+  color:#4A3321 !important; background:#FFE39A !important; border:2px solid #4A3321 !important; border-radius:999px !important;
+  padding:0 7px !important; font-family:'Jalnan',sans-serif !important; font-size:11px !important; line-height:1.5 !important;
+}
+#arcadePlay[data-game="survival"] .sv-xp .bar{ background:rgba(74,51,33,.18) !important; border:1.5px solid #4A3321 !important; height:10px !important; }
+#arcadePlay[data-game="survival"] .sv-xp .bar i{ background:#2F6FD6 !important; border-radius:999px !important; }
+#arcadePlay[data-game="survival"] .sv-xp span{ color:#4A3321 !important; opacity:1 !important; font-weight:800 !important; font-size:10px !important; }
+#arcadePlay[data-game="survival"] .sv-xp .sv-gold{
+  background:#FFE39A !important; border:1.5px solid #4A3321 !important; border-radius:999px !important; padding:0 6px !important; color:#4A3321 !important;
+}
+/* 서바이벌 보스 HP 바 — 크림/코코아 + 붉은 게이지 */
+#arcadePlay[data-game="survival"] .sv-boss{
+  background:#FFF7E6 !important; border:3px solid #4A3321 !important; color:#4A3321 !important;
+  width:min(76vw,320px) !important; padding:5px 10px !important; border-radius:16px !important;
+  box-shadow:0 4px 0 rgba(74,51,33,.55), 0 6px 14px rgba(20,12,4,.25) !important;
+}
+#arcadePlay[data-game="survival"] .sv-boss b{ color:#4A3321 !important; font-family:'Jalnan',sans-serif !important; font-size:12px !important; white-space:nowrap; }
+#arcadePlay[data-game="survival"] .sv-boss .bar{ background:rgba(74,51,33,.2) !important; border:1.5px solid #4A3321 !important; height:11px !important; border-radius:999px !important; }
+#arcadePlay[data-game="survival"] .sv-boss .bar i{ background:#E0472F !important; border-radius:999px !important; }
+#arcadePlay[data-game="survival"] .sv-boss span{ color:#4A3321 !important; font-family:'Jalnan',sans-serif !important; font-size:10.5px !important; }
+
+/* (3) 펫 러시 상단 헤더 · 보스 HP 바 통일 (선명한 2페이즈 바) */
+#arcadePlay[data-game="rush"] .rush-top{
+  background:#FFF7E6 !important; border:3px solid #4A3321 !important; border-radius:20px !important;
+  box-shadow:0 4px 0 rgba(74,51,33,.55), 0 6px 16px rgba(20,12,4,.28) !important; color:#4A3321 !important;
+}
+#arcadePlay[data-game="rush"] .rush-top .rush-stage{
+  color:#4A3321 !important; background:#FFE39A !important; border:2px solid #4A3321 !important; border-radius:999px !important;
+  padding:1px 9px !important; font-family:'Jalnan',sans-serif !important; font-size:12px !important; -webkit-text-stroke:0 !important; text-shadow:none !important;
+}
+#arcadePlay[data-game="rush"] .rush-top .rush-kills{ color:#4A3321 !important; font-family:'Jalnan',sans-serif !important; }
+#arcadePlay[data-game="rush"] .rush-top .rush-prog{ background:rgba(74,51,33,.16) !important; border:2px solid #4A3321 !important; border-radius:999px !important; overflow:hidden; }
+#arcadePlay[data-game="rush"] .rush-top .rush-prog i{ background:#E8A317 !important; border-radius:999px !important; }
+#arcadePlay[data-game="rush"] .rush-boss{
+  background:#FFF7E6 !important; border:3px solid #4A3321 !important; color:#4A3321 !important;
+  width:min(78vw,320px) !important; padding:5px 10px !important; border-radius:16px !important; gap:6px !important;
+  box-shadow:0 4px 0 rgba(74,51,33,.55), 0 6px 14px rgba(20,12,4,.25) !important;
+}
+#arcadePlay[data-game="rush"] .rush-boss b{ color:#4A3321 !important; font-family:'Jalnan',sans-serif !important; font-size:12px !important; white-space:nowrap; }
+#arcadePlay[data-game="rush"] .rush-boss .rb-phase{
+  color:#FFF7E6 !important; background:#4A3321 !important; border-radius:999px !important; padding:0 6px !important;
+  font-family:'Jalnan',sans-serif !important; font-size:9.5px !important; line-height:1.6 !important; white-space:nowrap;
+}
+#arcadePlay[data-game="rush"] .rush-boss .bar{ background:rgba(74,51,33,.2) !important; border:2px solid #4A3321 !important; height:12px !important; border-radius:999px !important; overflow:hidden; }
+#arcadePlay[data-game="rush"] .rush-boss .bar i{ background:#E0472F !important; border-radius:999px !important; }
+#arcadePlay[data-game="rush"] .rush-boss span#rushBossTxt{ color:#4A3321 !important; font-family:'Jalnan',sans-serif !important; font-size:10.5px !important; white-space:nowrap; }
+#arcadePlay[data-game="rush"] .rush-boss.p2{ border-color:#B83226 !important; animation:rushBossPulse .45s ease-in-out infinite alternate; }
+#arcadePlay[data-game="rush"] .rush-boss.p2 .rb-phase{ background:#B83226 !important; color:#FFF7E6 !important; }
+#arcadePlay[data-game="rush"] .rush-boss.p2 .bar i{ background:#FF6A3D !important; }
+@keyframes rushBossPulse{ from{ box-shadow:0 0 0 2px rgba(232,69,45,.28), 0 4px 0 rgba(74,51,33,.55); } to{ box-shadow:0 0 0 7px rgba(232,69,45,.55), 0 4px 0 rgba(74,51,33,.55); } }
+
+/* (4) 가로 모드(844×390) — 테트리스/붕어빵 좁은 사이드바 헤더 정돈 */
+@media (orientation: landscape) and (max-height: 500px){
+  body #arcadePlay #tetrisHud .v96-head .v96-title,
+  body #arcadePlay #bungeoHud .v96-head .v96-title{ display:none !important; }
+  body #arcadePlay #tetrisHud .v96-head,
+  body #arcadePlay #bungeoHud .v96-head{ gap:4px !important; padding:4px 5px !important; }
+  body #arcadePlay #tetrisHud .v96-head .v96-scorebox{ min-width:0 !important; padding:2px 7px !important; }
+  body #arcadePlay #tetrisHud .v96-head .tt-goal-line{ font-size:13px !important; }
+  body #arcadePlay #tetrisHud .v96-head .tt-goal-line i{ font-size:9px !important; }
+  body #arcadePlay #tetrisHud .v96-head .v96-tag{ font-size:8.5px !important; }
+  body #arcadePlay #tetrisHud .v96-subhead .v96-hintbar{ font-size:9px !important; padding:2px 7px !important; line-height:1.2 !important; }
+  body #arcadePlay #tetrisHud .v96-subhead .v96-hintbar b{ font-size:9px !important; }
+  body #arcadePlay #tetrisHud .v96-subhead .v96-hintbar .v96-combo-lbl{ font-size:8.5px !important; max-width:none !important; white-space:nowrap; padding:0 5px !important; }
+  body #arcadePlay #bungeoHud .v96-head .v96-scorebox{ padding:1px 6px !important; }
+  body #arcadePlay #bungeoHud .v96-head .v96-scorebox b{ font-size:14px !important; }
+  body #arcadePlay #bungeoHud .v96-subhead .v96-hintbar{ font-size:9px !important; padding:2px 6px !important; }
+  body #arcadePlay #bungeoHud .v96-subhead .v96-hintbar b{ font-size:9px !important; }
+  body #arcadePlay #bungeoHud .v96-subhead .v96-hintbar .v96-combo-lbl{ font-size:8.5px !important; padding:0 5px !important; }
+}

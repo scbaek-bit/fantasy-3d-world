@@ -8,7 +8,7 @@ window.CPL = window.CPL || {};
 const W = D.W, UI = D.UI, V96 = D.V96;
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
-const Q = '?v=32';
+const Q = '?v=33';
 const MG = (p) => 'assets/minigames/' + p + (/[.](png|jpg|jpeg|webp)$/i.test(p) ? '' : '.png') + Q;
 
 /* ---------------- ① 캔버스 폰트: 여기어때 잘난체 단일 ---------------- */

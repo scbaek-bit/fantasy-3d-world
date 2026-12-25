@@ -203,7 +203,7 @@ AUI.renderRushHud = function(hud){
   const set = (id, v) => { const e = $(id); if (e && e.textContent !== String(v)) e.textContent = v; };
   set('#rushStage', 'STAGE ' + r.stage); set('#rushSquad', '×' + r.squad); set('#rushKills', r.kills + '킬');
   const pf = $('#rushProgressFill'); if (pf) pf.style.width = Math.round(r.progress * 100) + '%';
-  const boss = $('#rushBoss'); if (boss) { boss.classList.toggle('on', !!r.boss); if (r.boss) { const bf = $('#rushBossFill'); if (bf) bf.style.width = Math.max(0, Math.round(r.boss.hp / r.boss.maxHp * 100)) + '%'; set('#rushBossTxt', r.boss.hp + ' / ' + r.boss.maxHp); } }
+  const boss = $('#rushBoss'); if (boss) { boss.classList.toggle('on', !!r.boss); if (r.boss) { const bf = $('#rushBossFill'); if (bf) bf.style.width = Math.max(0, Math.round(r.boss.hp / r.boss.maxHp * 100)) + '%'; set('#rushBossTxt', r.boss.hp + ' / ' + r.boss.maxHp); const ph = r.boss.phase || 1; boss.classList.toggle('p2', ph >= 2); set('#rushBossPhase', ph >= 2 ? '2페이즈 · 격노' : '1페이즈'); } }
 };
 /* --- 펫도쿠 DOM 보드 --- */
 const PD_COLORS = ['#7FF0C4', '#7FCBFF', '#FFE45C', '#FFB27A', '#C8A8FF', '#FF9DBE', '#7FF2E6', '#FFCE7A'];

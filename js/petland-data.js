@@ -333,7 +333,7 @@ D.petdokuPuzzle = function(stage){
 
 /* ---------------- 던전 (멀티룸 Delaunay+MST) · 보스 보상 ---------------- */
 D.DUNGEON = {
-  roomCount: 8, bossHp: 48, bossAtk: 6,
+  roomCount: 8, bossHp: 240, bossAtk: 6,
   arch: { x: 44, z: -22 },
   biomes: {
     entry: { ko: '고대 입구', color: '#d8c9a6' }, hall: { ko: '기둥 회랑', color: '#b8c4d4' }, shrine: { ko: '빛의 제단', color: '#ffe6a8' },

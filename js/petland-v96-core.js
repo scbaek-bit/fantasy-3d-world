@@ -11,10 +11,10 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
 
 /* ================================================================ 0) 버전 · 세이브 키 */
-D.VERSION = '10.3.0';
-D.SAVE_KEY = 'cube-pet-land-v32-save';
-D.SAVE_VERSION = 32;
-D.LEGACY_SAVE_KEYS = ['cube-pet-land-v31-save', 'cube-pet-land-v30-save', 'cube-pet-land-v29-save', 'cube-pet-land-v28-save', 'cube-pet-land-v27-save', 'cube-pet-land-v26-save', 'cube-pet-land-v25-save', 'cube-pet-land-v24-save', 'cube-pet-land-v23-save', 'cube-pet-land-v22-save', 'cube-pet-land-v21-save', 'cube-pet-land-v20-save', 'cube-pet-land-v19-save'];
+D.VERSION = '10.4.0';
+D.SAVE_KEY = 'cube-pet-land-v33-save';
+D.SAVE_VERSION = 33;
+D.LEGACY_SAVE_KEYS = ['cube-pet-land-v32-save', 'cube-pet-land-v31-save', 'cube-pet-land-v30-save', 'cube-pet-land-v29-save', 'cube-pet-land-v28-save', 'cube-pet-land-v27-save', 'cube-pet-land-v26-save', 'cube-pet-land-v25-save', 'cube-pet-land-v24-save', 'cube-pet-land-v23-save', 'cube-pet-land-v22-save', 'cube-pet-land-v21-save', 'cube-pet-land-v20-save', 'cube-pet-land-v19-save'];
 
 /* ================================================================ 1) 144 색 변종 도감 (24 × 6) */
 D.PET_COLORS = [
@@ -283,7 +283,7 @@ D.ARCADE_GAME_ORDER.length; // 13게임
 const V96 = D.V96 = {};
 V96.palette = { yellow: '#FFC83D', pink: '#FF3D9C', green: '#3DAD4A', cyan: '#3DE0FF', red: '#E8232E', orange: '#FF8000', violet: '#5C2E8C', blue: '#1F4FA8', grape: '#9C3DE8', ink: '#1A1C20', cream: '#FFF8E8' };
 /* ================================================================ v9.7 미니게임 일러스트 스프라이트 프리로드 (assets/minigames/ 19종) */
-V96.MG_BASE = 'assets/minigames/?v=32';
+V96.MG_BASE = 'assets/minigames/?v=33';
 /* 쿼리(?v=27)를 파일명 뒤로 보내는 URL 헬퍼 — V96.MG_BASE(디렉터리+'?v=27')를 그대로 유지 */
 V96.mgUrl = function(name, ext){ const b = V96.MG_BASE; const q = b.indexOf('?'); const dir = q >= 0 ? b.slice(0, q) : b; const qs = q >= 0 ? b.slice(q) : ''; return dir + name + (ext != null ? ext : (/\.(png|jpg|jpeg|webp)$/i.test(name) ? '' : '.png')) + qs; };
 V96._bgImg = {};
