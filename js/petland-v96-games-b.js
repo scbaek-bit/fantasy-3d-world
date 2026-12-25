@@ -292,8 +292,10 @@ function tidyPick(it){
       if (!G.active || G.over) return;
       for (const e of last3) { const k = G.tray.indexOf(e); if (k >= 0) G.tray.splice(k, 1); }
       G.setsDone++; G.boxes[c0]++;
-      const br = tidyBoxRects()[0]; const bx = br.x + br.w / 2, by = br.y + 20;
-      for (const e of last3) G.trails.push({ x0: 210, y0: 476, cx: 210, cy: 360, x1: bx, y1: by, t: 0, cat: c0, spr: e.spr, dur: 0.3 });
+      const br = tidyBoxRects()[0];
+      /* v10.3: 수납함 '배지 중심'이 아니라 배지 오른쪽·약간 아래 옆지점으로 — 날아가는 스프라이트가 1/6 글자를 가리지 않는다 */
+      const bx = br.x + br.w + 26, by = br.y + br.h - 8;
+      for (let e2 = 0; e2 < last3.length; e2++) G.trails.push({ x0: 210 - (e2 - 1) * 16, y0: 476, cx: 198 - e2 * 14, cy: 398 - e2 * 10, x1: bx, y1: by, t: e2 * 0.05, cat: c0, spr: last3[e2].spr, dur: 0.32 });
       G.score += 60; G.popBox = { i: c0, t: 0.5 };
       V96.sfx('chime'); V96.haptic(16); V96.confetti(G.root, 14);
       for (let k = 0; k < 10; k++) G.parts.push({ x: bx, y: by, vx: rnd(-120, 120), vy: rnd(-180, -30), life: 0.7, max: 0.7, c: TD_CATS[c0].color, r: rnd(2, 5) });
@@ -379,15 +381,30 @@ function tidyDraw(){
   const tr = tidyTrayRects(G);
   for (let i = 0; i < tr.length; i++) { const r = tr[i]; V96.rr(x, r.x, r.y, r.w, r.h, 12); x.fillStyle = '#fff8e8'; x.fill(); x.lineWidth = 3; x.strokeStyle = i < G.tray.length ? TD_CATS[G.tray[i].cat].color : '#a86a2a'; x.stroke(); }
   for (let i = 0; i < G.tray.length; i++) { const r = tr[i]; tdIcon(x, r.x + 24, r.y + 24, 18, G.tray[i].cat, 1, G.tray[i].spr); }
-  // 핑크 스파클 곡선 궤적
+  // v10.3: 핑크 점선 아크 → 부드러운 글로우 스파클 궤적 (진짜 베지어 부분곡선 · 수납함 배지 위를 지나지 않음)
+  const tdBez = (t, u) => { const v = 1 - u; return { x: v * v * t.x0 + 2 * v * u * t.cx + u * u * t.x1, y: v * v * t.y0 + 2 * v * u * t.cy + u * u * t.y1 }; };
   for (const t of G.trails) {
-    const u = clamp(t.t / t.dur, 0, 1); const a = clamp(1 - (t.t - t.dur) / 0.35, 0, 1); if (t.t > t.dur + 0.35) continue;
-    x.save(); x.globalAlpha = a * 0.9; x.strokeStyle = '#ff3d9c'; x.lineWidth = 6; x.lineCap = 'round'; x.setLineDash([10, 9]); x.lineDashOffset = -t.t * 160;
-    x.beginPath(); x.moveTo(t.x0, t.y0); x.quadraticCurveTo(t.cx, t.cy, t.x0 + (t.x1 - t.x0) * u, t.y0 + (t.y1 - t.y0) * u + Math.sin(u * Math.PI) * (t.cy - (t.y0 + t.y1) / 2) * 0.0); x.stroke(); x.setLineDash([]);
-    // 반짝 별
-    for (let k = 0; k < 3; k++) { const uu = clamp(u - k * 0.12, 0, 1); const bx = (1 - uu) * (1 - uu) * t.x0 + 2 * (1 - uu) * uu * t.cx + uu * uu * t.x1; const by = (1 - uu) * (1 - uu) * t.y0 + 2 * (1 - uu) * uu * t.cy + uu * uu * t.y1; x.fillStyle = k === 0 ? '#fff' : '#ff9ed0'; x.globalAlpha = a * (1 - k * 0.25); x.beginPath(); x.arc(bx, by, 5 - k, 0, TAU); x.fill(); }
-    tx: if (u < 1) { const bx = (1 - u) * (1 - u) * t.x0 + 2 * (1 - u) * u * t.cx + u * u * t.x1; const by = (1 - u) * (1 - u) * t.y0 + 2 * (1 - u) * u * t.cy + u * u * t.y1; tdIcon(x, bx, by, 19, t.cat, a, t.spr); }
+    const u = clamp(t.t / t.dur, 0, 1); const a = clamp(1 - (t.t - t.dur) / 0.35, 0, 1); if (a <= 0) continue;
+    const end = tdBez(t, u); const c1 = { x: t.x0 + (t.cx - t.x0) * u, y: t.y0 + (t.cy - t.y0) * u };
+    x.save(); x.lineCap = 'round'; x.lineJoin = 'round';
+    // 1) 은은한 웜 글로우 궤적 (점선 없음 · 부드러운 2겹)
+    if (u > 0.02) {
+      x.globalAlpha = a * 0.38; x.strokeStyle = '#FFD9A0'; x.lineWidth = 9;
+      x.beginPath(); x.moveTo(t.x0, t.y0); x.quadraticCurveTo(c1.x, c1.y, end.x, end.y); x.stroke();
+      x.globalAlpha = a * 0.85; x.strokeStyle = '#FFF6DC'; x.lineWidth = 2.6; x.stroke();
+    }
+    // 2) 꼬리를 따라 흩어지는 반짝 스파클 (별가루)
+    for (let k = 0; k < 6; k++) {
+      const uu = u - k * 0.13; if (uu <= 0) break;
+      const p = tdBez(t, uu); const tw2 = 0.65 + 0.35 * Math.sin(G.t * 20 + k * 1.9 + t.y0);
+      const rr = (5.4 - k * 0.62) * tw2; if (rr <= 0.5) continue;
+      x.globalAlpha = a * (1 - k * 0.14);
+      x.fillStyle = k === 0 ? '#FFFFFF' : (k % 2 ? '#FFE28A' : '#FFC2DD');
+      x.beginPath(); for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4 - Math.PI / 2; const rad = i % 2 === 0 ? rr : rr * 0.34; const px = p.x + Math.cos(an) * rad, py = p.y + Math.sin(an) * rad; if (i === 0) x.moveTo(px, py); else x.lineTo(px, py); } x.closePath(); x.fill();
+    }
     x.restore();
+    // 3) 궤적을 따라 날아가는 아이템 (끝에 가까울수록 살짝 작게)
+    if (u < 1) { const fp = tdBez(t, u); tdIcon(x, fp.x, fp.y, 19 - 3.4 * u, t.cat, a, t.spr); }
   }
   // 파티클 · 팝
   for (const p of G.parts) { x.globalAlpha = clamp(p.life / p.max, 0, 1); x.fillStyle = p.c; x.beginPath(); x.arc(p.x, p.y, p.r, 0, TAU); x.fill(); } x.globalAlpha = 1;

@@ -426,7 +426,7 @@ function tetrisStart(stage){
   G.bag = ttBags(); for (let i = 0; i < 5; i++) G.next.push(ttNext(G));
   G.cur = ttSpawn(G);
   root.querySelector('.v96-goal').textContent = '/ ' + cfg.goal;
-  root.querySelector('.v96-subhead').innerHTML = '<div class="v96-hintbar"><b>◀ ▶ 이동 · ⟳ 회전 · ▼ 소프트 · ⤓ 하드드롭</b><span class="v96-combo-lbl">HOLD 상자를 탭하면 블록 보관!</span></div>';
+  root.querySelector('.v96-subhead').innerHTML = '<div class="v96-hintbar"><b>◀ ▶ 이동 · ⟳ 회전 · ▼ 소프트 · ⤓ 하드드롭</b><span class="v96-combo-lbl">HOLD 탭 = 보관!</span></div>';
   root.querySelector('.v96-foot').innerHTML = '<span>한 줄 완성 = 팡! · 4줄 동시 완성 = TETRIS! · 바닥까지 쌓이면 아쉬워요</span>';
   RT_set('tetris', (x, y) => ttTapDown(G, x, y), null, (x, y) => { G.softDown = false; });
   V96.bindTap(cv, TTW, TTH, () => {});
@@ -539,7 +539,7 @@ function ttStep(dt){
   ttDraw();
   const sc = G.root.querySelector('.v96-score'); if (sc && sc.textContent !== String(G.score)) sc.textContent = G.score;
   const tag = G.root.querySelector('.v96-tag'); const tt = '줄 ' + G.lines + '/' + G.cfg.goal + ' · Lv.' + G.level; if (tag && tag.textContent !== tt) tag.textContent = tt;
-  const cl = G.root.querySelector('.v96-combo-lbl'); const ct = G.combo >= 2 ? '콤보 ×' + G.combo + '!' : 'HOLD 상자를 탭하면 블록 보관!'; if (cl && cl.textContent !== ct) cl.textContent = ct;
+  const cl = G.root.querySelector('.v96-combo-lbl'); const ct = G.combo >= 2 ? '콤보 ×' + G.combo + '!' : 'HOLD 탭 = 보관!'; if (cl && cl.textContent !== ct) cl.textContent = ct;
 }
 function ttDrawBlock(x, key, cx, cy, size, alpha){
   const im = V96.mgImg(TT_SPR[key] || 'block-blue'); const s = size;
@@ -599,7 +599,7 @@ function ttDraw(){
     V96.rr(x, b.x + 6, b.y + 5 + (pressed ? 3 : 0), b.w - 12, 20, 10); x.fillStyle = 'rgba(255,255,255,.6)'; x.fill();
     x.fillStyle = '#4A3321'; x.font = "800 30px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.fillText(b.label, b.x + b.w / 2, b.y + 58 + (pressed ? 3 : 0));
   }
-  x.fillStyle = 'rgba(255,247,230,.75)'; x.font = "400 11px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.fillText('이동 / 회전 / 이동 / 소프트드롭 / 하드드롭', G.W / 2, 594);
+  /* v10.3: 하단 흐릿한 범례 텍스트 제거 — 서브헤드 칩이 같은 안내를 또렷하게 담당 */
   /* 파티클 · 팝 */
   for (const p of G.parts) { x.save(); x.globalAlpha = clamp(p.life / p.max, 0, 1); x.fillStyle = p.c; x.beginPath(); x.arc(p.x, p.y, p.r, 0, TAU); x.fill(); x.restore(); }
   for (const q of G.pops) { const u = q.t / q.dur; x.save(); x.globalAlpha = clamp(1 - u * u, 0, 1); x.font = "800 " + (q.size || 20) + "px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.lineWidth = 6; x.strokeStyle = 'rgba(20,16,50,.92)'; x.strokeText(q.text, q.x, q.y - u * 30); x.fillStyle = q.c; x.fillText(q.text, q.x, q.y - u * 30); x.restore(); }

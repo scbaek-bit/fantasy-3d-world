@@ -122,8 +122,9 @@ const BF_FILL = [
 const BF_FACE = ['#FFF1C9', '#FFD9C0', '#FFE0E8', '#D8F0FF', '#E6FFD8', '#F1E0FF'];
 const BF_LAY = {
   W: 420, H: 560,
-  timer: { x: 16, y: 9, w: 388, h: 12 },
-  cust: { x0: 20, y: 28, w: 124, h: 80, gap: 4 },
+  /* v10.3: 타이머 바를 맨 위로(1~9) 올리고 손님 카드를 30~108 로 살짝 내려 말풍선이 카드 안 맛 칩을 가리지 않게 자리 확보 */
+  timer: { x: 20, y: 1, w: 380, h: 8 },
+  cust: { x0: 20, y: 30, w: 124, h: 78, gap: 4 },
   pan: { x: 14, y: 114, w: 392, h: 354 },
   pump: { x: 10, y: 482, w: 112, h: 66 },
   kettle: { cx: 148, cy: 519, s: 46 },
@@ -606,17 +607,17 @@ function bungeoDrawCustomer(x, G, k){
     x.save(); x.globalAlpha = 0.95; x.strokeStyle = '#E8232E'; x.lineWidth = 3; x.lineCap = 'round';
     { const hx = x0 + w - 13, hy = y0 + 13 + Math.sin(G.t * 12) * 1.5; for (let q = 0; q < 4; q++) { const a0 = q * Math.PI / 2 + 0.25; x.beginPath(); x.arc(hx + Math.cos(a0) * 4, hy + Math.sin(a0) * 4, 5, a0 + 2.2, a0 + 4.1); x.stroke(); } } x.restore();
   }
-  // 말풍선 반응
+  // 말풍선 반응 — v10.3: 카드 '위'(타이머 8 아래 · 카드 30 위) 띠에 띄워 카드 안의 맛 칩/주문 수를 가리지 않는다
   if (c.bubble) {
     const a = clamp(1 - (c.bubble.t - 0.95) / 0.4, 0, 1);
     x.save(); x.globalAlpha = a;
     const bt = c.bubble.text;
-    x.font = "700 11px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
-    const tw = Math.min(184, x.measureText(bt).width + 20);
-    const bx2 = clamp(cx, tw / 2 + 6, G.W - tw / 2 - 6), by2 = L.y + 3;
-    V96.rr(x, bx2 - tw / 2, by2 - 11, tw, 22, 11); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 2.5; x.strokeStyle = P.ink; x.stroke();
-    x.beginPath(); x.moveTo(bx2 - 5, by2 + 11); x.lineTo(bx2, by2 + 17); x.lineTo(bx2 + 5, by2 + 11); x.closePath(); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 2.5; x.strokeStyle = P.ink; x.stroke();
-    x.fillStyle = P.ink; x.fillText(bt, bx2, by2 + 0.5);
+    x.font = "700 9.5px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const tw = Math.min(126, x.measureText(bt).width + 14), bh2 = 18;
+    const bx2 = clamp(cx, tw / 2 + 4, G.W - tw / 2 - 4), by2 = L.y - bh2 / 2 - 2;
+    x.beginPath(); x.moveTo(bx2 - 5, by2 + bh2 / 2 - 0.5); x.lineTo(bx2, by2 + bh2 / 2 + 5.5); x.lineTo(bx2 + 5, by2 + bh2 / 2 - 0.5); x.closePath(); x.fillStyle = '#FFFDF6'; x.fill(); x.lineWidth = 2.5; x.strokeStyle = P.ink; x.stroke();
+    V96.rr(x, bx2 - tw / 2, by2 - bh2 / 2, tw, bh2, bh2 / 2); x.fillStyle = '#FFFDF6'; x.fill(); x.lineWidth = 2.5; x.strokeStyle = P.ink; x.stroke();
+    x.fillStyle = P.ink; x.fillText(bt, bx2, by2 + 0.5, tw - 8);
     x.restore();
   }
 }
@@ -834,6 +835,7 @@ function bungeoDrawBottom(x, G){
 }
 function bungeoDraw(){
   const G = BF.G; if (!G) return; const x = V96.ctxOf(G.cv, G.W, G.H); x.clearRect(0, 0, G.W, G.H); /* v10.2: 투명 캔버스 — 매 프레임 지움 */
+  x.globalAlpha = 1; x.lineCap = 'butt'; x.lineJoin = 'miter'; /* v10.3: 프레임 시작 상태 초기화(누수 방지) */
   const Wd = G.W, Hd = G.H;
   // 1) v10.2: 겨울 밤 노점 배경은 .v96-screen 풀블리드 CSS 아트(bungeo-bg.jpg) — 캔버스는 투명하게 눈·타이머·손님·철판만 그림
   x.save(); x.globalAlpha = 0.6; x.fillStyle = '#ffffff';

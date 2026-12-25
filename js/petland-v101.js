@@ -14,11 +14,11 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
 const TAU = Math.PI * 2;
-const Q = '?v=31';
+const Q = '?v=32';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const V101 = D.V101 = D.V101 || {};
-V101.VERSION = '10.2.0';
-try { D.VERSION = '10.2.0'; } catch (e) {}
+V101.VERSION = '10.3.0';
+try { D.VERSION = '10.3.0'; } catch (e) {}
 
 /* ================================================================ 1) ← 나가기 → 오락실 허브 라우팅 통일 */
 (function fixExitRouting(){

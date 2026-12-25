@@ -156,14 +156,14 @@ body .v9-modal .v9-sheet .v9-back { color:#181c28 !important; }
 .v9-modal .v9-sheet .v9-btn, .v9-modal .v9-sheet .cp-btn { font-family:'Jalnan',sans-serif !important; }
 
 /* ---------- v10.0 미니게임 에셋 연동 ---------- */
-#match3Hud .m3-wrap { background:url('assets/minigames/v100/match3-bg.jpg?v=31') center/cover no-repeat; border-radius:22px; padding:8px; }
+#match3Hud .m3-wrap { background:url('assets/minigames/v100/match3-bg.jpg?v=32') center/cover no-repeat; border-radius:22px; padding:8px; }
 #arcadePlay[data-game="match3"] .m3-board { background:rgba(255,248,236,.20) !important; box-shadow:0 6px 0 rgba(24,28,40,.55), 0 0 0 4px #FFC83D !important; }
 #arcadePlay[data-game="match3"] .m3-cell { background:rgba(255,248,236,.16) !important; border-color:rgba(24,28,40,.28) !important; }
 .m3-tile .m3-candy-img { width:100%; height:100%; object-fit:contain; display:block; pointer-events:none; filter:drop-shadow(0 2px 0 rgba(24,28,40,.28)); }
 .m3-tile.sp-row .m3-candy-img, .m3-tile.sp-col .m3-candy-img, .m3-tile.sp-bomb .m3-candy-img, .m3-tile.sp-rainbow .m3-candy-img { animation: m3spPulse .8s ease-in-out infinite alternate; }
 @keyframes m3spPulse { from { transform:scale(1); } to { transform:scale(1.1); } }
 .m3-goal-ico .m3-candy-img { width:100%; height:100%; object-fit:contain; display:block; }
-#petdokuHud { background:url('assets/minigames/v100/petdoku-bg.jpg?v=31') center/cover no-repeat !important; }
+#petdokuHud { background:url('assets/minigames/v100/petdoku-bg.jpg?v=32') center/cover no-repeat !important; }
 #petdokuHud::before { content:''; position:absolute; inset:0; background:rgba(255,248,236,.18); pointer-events:none; }
 #petdokuHud .pd-wrap, #petdokuHud .pd-board { position:relative; z-index:1; }
 #arcadePlay[data-game="helix"] { background:#2a0e5e !important; }
@@ -197,7 +197,7 @@ body .v9-modal .v9-sheet .v9-back { color:#181c28 !important; }
 #arenaUI .arena-ladder .sheet-band { color:#181c28 !important; width:30px; height:30px; opacity:1; }
 #arenaUI .arena-team-preview small { color:#4a3321 !important; opacity:1; }
 #arenaUI .arena-ladder-streak { color:#B03A00 !important; }
-#arenaUI .arena-scroll { background:linear-gradient(rgba(255,248,236,.9), rgba(255,248,236,.97) 42%), url('assets/minigames/v100/arena-cup-bg.jpg?v=31') top center/100% auto no-repeat; }
+#arenaUI .arena-scroll { background:linear-gradient(rgba(255,248,236,.9), rgba(255,248,236,.97) 42%), url('assets/minigames/v100/arena-cup-bg.jpg?v=32') top center/100% auto no-repeat; }
 #arenaUI .cup-card { background:#fff !important; border:2.5px solid #181c28 !important; border-radius:16px !important; color:#181c28 !important; box-shadow:0 3px 0 rgba(24,28,40,.35); }
 #arenaUI .cup-card.won { background:#EAFBEF !important; }
 #arenaUI .cup-card.locked { opacity:.72; }
