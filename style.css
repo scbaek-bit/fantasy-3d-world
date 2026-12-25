@@ -1693,3 +1693,198 @@ body.title-on .sign-sprite{ display:none; }
 .ing-chip small{ margin-left:auto; font-size:9px; opacity:.72; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .ing-chip svg{ flex:none; color:#9fe6ff; }
 .fish-chip b{ color:#FFE08A; }
+
+/* ==========================================================================
+   v8.1 — HUD 유리 투명도 · 이벤트 배너 클리핑 · 요리/리듬/낚시 전용 UI · HUD 편집 · FTUE
+   ========================================================================== */
+/* 1) 전반적 유리 투명도 (0.40–0.48) — 모달 패널은 가독성 위해 진하게 유지 */
+.glass, .btn-circle, .btn-circle.rail-circle, .season-chip, .quest-chip, .banner span, .hint, .event-hud,
+.combo-badge, .cut-sub-bar, .cut-skip, .toast, .egg-chip, #petPartyBar .pp-count, .goal-pill, .daily-order,
+.combo-next, .feast-card, .toast.queue-a, .cut-tag, .qslot, .context-btn, .pp-slot, .minimap-btn .map-tag{
+  background-color: rgba(16,22,32,.46) !important; border-color: rgba(255,255,255,.22) !important; color: #f4f7fb !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,.6);
+}
+.btn-circle.rail-circle{ background-color: rgba(16,22,32,.44) !important; }
+.menu-drawer, .shop-panel, .dialog, .chat-drawer, .gacha-card, .pm-card, .wm-card, .story-panel, .creator-sheet{ background-color: rgba(14,20,30,.86) !important; }
+.creator-sheet [data-glass]{ background-color: rgba(14,20,30,.8) !important; }
+/* 2) 등불 디펜스 배너: 좌상단 레일 바로 아래 정상 플로우 (절대 겹침 없음) */
+.tl-zone{ align-items: flex-start; }
+.tl-zone .tl-cards{ position: static !important; left: auto !important; top: auto !important; margin-top: 0; max-width: min(80vw, 340px); }
+.tl-zone .event-hud{ position: static !important; left: auto !important; top: auto !important; transform: none !important; display: none !important; margin-top: 2px; padding: 3px 11px !important; font-size: 10.5px !important; line-height: 1.3; max-width: min(72vw, 300px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 999px !important; gap: 6px !important; align-self: flex-start; }
+.tl-zone .event-hud.show{ display: inline-flex !important; }
+.tl-zone .event-hud #eventTitle, .tl-zone .event-hud #eventTimer, .tl-zone .event-hud #eventScore{ font-size: 10.5px !important; }
+/* 3) 토스트: 상단 여백으로 슬림하게 · 짧게 */
+#toastLayer{ position: absolute !important; left: 50% !important; top: calc(6px + var(--safe-t)) !important; bottom: auto !important; transform: translateX(-50%) !important; z-index: 24 !important; max-width: min(88vw, 360px); width: max-content; align-items: center; gap: 3px; }
+.toast{ font-size: clamp(10.5px, 3.1vw, 12.5px) !important; padding: 4px 11px !important; max-width: min(88vw, 360px) !important; white-space: normal !important; word-break: keep-all; text-align: center; line-height: 1.3; animation: toastIn 2.0s ease forwards !important; }
+.toast.queue-a{ font-size: clamp(11px, 3.3vw, 13px) !important; font-weight: 700; }
+body.hud-card-open #toastLayer{ top: calc(6px + var(--safe-t)) !important; bottom: auto !important; }
+@media (max-height: 500px), (orientation: landscape){ #toastLayer{ top: calc(4px + var(--safe-t)) !important; max-width: min(72vw, 360px) !important; } }
+/* 4) 이벤트/안내/임팩트 배너 텍스트 클리핑 수정 */
+.banner, .zone-banner, .impact-text, .steal-alert{ max-width: min(88vw, 360px) !important; box-sizing: border-box; text-align: center; }
+.banner span, .zone-banner b, .zone-banner .zb-kicker, .impact-text, .steal-alert{
+  font-size: clamp(13px, 3.6vw, 18px) !important; max-width: min(88vw, 360px) !important; box-sizing: border-box;
+  padding: 6px 14px !important; white-space: normal !important; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.3;
+}
+.impact-text{ width: auto; height: auto; white-space: normal !important; word-break: keep-all; border-radius: 14px; }
+.impact-text.short{ font-size: clamp(22px, 7vw, 36px) !important; }
+.steal-alert{ width: auto !important; height: auto !important; min-width: 68px; min-height: 68px; padding: 8px 16px !important; border-radius: 22px !important; }
+.event-hud{ font-size: clamp(11px, 3.2vw, 13px); max-width: min(86vw, 340px); }
+.event-hud span, .event-hud b{ font-size: inherit !important; }
+/* 5) 플레이어 HP: 초록 → 선명한 크림슨 레드 플랫 */
+:root{ --hp: #e5484d; --hp-2: #d93b40; }
+#hpFill{ background: #e5484d !important; background-image: none !important; }
+#hpTrail{ background: rgba(255,255,255,.28) !important; }
+/* 6) 펫 머리 위 얇은 HP 바 */
+.pet-hp{ position: absolute; left: 0; top: 0; width: 34px; height: 4px; background: rgba(12,16,24,.72); border: 1px solid rgba(255,255,255,.25); border-radius: 999px; overflow: hidden; pointer-events: none; z-index: 12; will-change: transform; }
+.pet-hp i{ display: block; height: 100%; width: 100%; background: #7ce08a; border-radius: 999px; }
+.pet-hp.low{ border-color: #ff6b6b; animation: petHpBlink .55s ease-in-out infinite; }
+.pet-hp.low i{ background: #e5484d; }
+@keyframes petHpBlink{ 0%,100%{ box-shadow: 0 0 0 0 rgba(229,72,77,0); } 50%{ box-shadow: 0 0 0 3px rgba(229,72,77,.55); } }
+/* 7) 무기 희귀도 카드/태그 */
+.rar-common{ --rar: #9aa4b2; } .rar-uncommon{ --rar: #66d98a; } .rar-rare{ --rar: #5fb8ff; } .rar-legendary{ --rar: #ffd45e; } .rar-mythic{ --rar: #c07aff; }
+.mcard.rar-uncommon, .mcard.rar-rare, .mcard.rar-legendary, .mcard.rar-mythic, .shop-item.rar-uncommon, .shop-item.rar-rare, .shop-item.rar-legendary, .shop-item.rar-mythic{ border-color: var(--rar) !important; box-shadow: inset 0 0 0 1px var(--rar), 0 0 10px -4px var(--rar); }
+.mcard.rar-legendary .mc-ic, .mcard.rar-mythic .mc-ic{ filter: drop-shadow(0 0 5px var(--rar)); }
+.rar-tag, .eq-tag{ font-style: normal; font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--rar, #8fa); color: var(--rar, #d8e2ee); vertical-align: middle; margin-left: 4px; }
+.eq-tag{ border-color: #ffd45e; color: #ffd45e; }
+.rar-text.rar-uncommon{ color: #66d98a; } .rar-text.rar-rare{ color: #5fb8ff; } .rar-text.rar-legendary{ color: #ffd45e; } .rar-text.rar-mythic{ color: #c07aff; }
+/* 8) 캐릭터 꾸미기: 상단 헤더 필 + 깨진 탭 알약 제거 */
+#creatorScr .creator-topbar{ background: rgba(14,20,30,.72) !important; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; margin: 0 10px; padding: 8px 12px !important; backdrop-filter: blur(10px); }
+#creatorScr .creator-topbar b{ color: #fff !important; font-weight: 800; }
+#creatorScr .creator-topbar #creatorHintTop{ color: #e8eef7 !important; opacity: .92; font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+#creatorScr .creator-tabs{ background: transparent !important; border: none !important; padding: 0 !important; border-radius: 0 !important; gap: 5px !important; overflow-x: auto; }
+#creatorScr .creator-tabs .mtab{ background: rgba(16,22,32,.42) !important; border: 1px solid rgba(255,255,255,.2) !important; border-radius: 8px !important; min-height: 30px !important; color: #e8eef7 !important; }
+#creatorScr .creator-tabs .mtab.on{ background: rgba(244,238,224,.94) !important; color: #151b26 !important; border-color: rgba(244,238,224,.94) !important; }
+.cr-starter{ display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 10px; background: rgba(16,22,32,.44); border: 1px solid rgba(255,255,255,.18); }
+.cr-starter b{ font-size: 13px; color: #ffe08a; }
+.cr-starter small{ font-size: 10.5px; color: #cbd5e1; }
+/* 9) 전용 요리 모드 */
+body.cook-mode #hud > .tl-zone, body.cook-mode #hud > .tr-zone, body.cook-mode #hud > #styleScore, body.cook-mode #hud > #seasonChip,
+body.cook-mode #hud > #bossBar, body.cook-mode #hud > #bottomRow, body.cook-mode #hud > #actions, body.cook-mode #hud > #comboBadge,
+body.cook-mode #hud > #joyZone, body.cook-mode #hud > #joyBase, body.cook-mode #hud > #hint, body.cook-mode #hud > #eventHud,
+body.cook-mode #hud > #rhythmPad, body.cook-mode #hud > #eggChip, body.cook-mode #petPartyBar, body.cook-mode #btnContext, body.cook-mode #btnGacha{ display: none !important; }
+body.cook-mode #hud > #toastLayer{ top: calc(6px + var(--safe-t)) !important; }
+.cook-hud{ position: absolute; inset: 0; z-index: 40; pointer-events: none; display: none; }
+.cook-hud.show{ display: block; }
+.cook-hud .ck-top{ position: absolute; top: calc(10px + var(--safe-t)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; max-width: 94vw; }
+.ck-steps{ display: flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: rgba(16,22,32,.5); border: 1px solid rgba(255,255,255,.22); font-size: 11px; font-weight: 700; color: #c8d0dc; white-space: nowrap; }
+.ck-steps span{ padding: 2px 8px; border-radius: 999px; opacity: .55; }
+.ck-steps span.on{ background: #f4efe2; color: #151b26; opacity: 1; }
+.ck-steps span.done{ opacity: .85; color: #ffe08a; }
+.ck-steps i{ opacity: .4; font-style: normal; }
+.ck-dish{ display: flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 999px; background: rgba(16,22,32,.5); border: 1px solid rgba(255,255,255,.22); color: #fff; font-size: 12px; font-weight: 700; }
+.ck-stars{ color: #ffd45e; letter-spacing: 1px; font-size: 12px; }
+.ck-pop{ position: absolute; left: 50%; top: 36%; transform: translate(-50%,-50%) scale(.5); opacity: 0; font-size: 30px; font-weight: 900; font-style: italic; letter-spacing: .02em; color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.45), 0 0 18px rgba(255,224,138,.6); pointer-events: none; transition: transform .12s ease, opacity .12s ease; }
+.ck-pop.show{ opacity: 1; transform: translate(-50%,-50%) scale(1.08) rotate(-4deg); }
+.ck-pop.big{ font-size: 38px; color: #ffe08a; }
+.ck-pop.miss{ color: #ff8a8a; font-size: 26px; }
+.ck-bottom{ position: absolute; left: 50%; bottom: calc(12px + var(--safe-b)); transform: translateX(-50%); width: min(92vw, 430px); display: flex; align-items: center; gap: 8px; pointer-events: none; }
+.ck-exit{ pointer-events: auto; flex: 0 0 auto; padding: 9px 12px; min-height: 46px; border-radius: 12px; border: 1px solid rgba(255,255,255,.25); background: rgba(16,22,32,.55); color: #f4f7fb; font-size: 12px; font-weight: 700; }
+.ck-tap{ pointer-events: auto; flex: 1 1 auto; position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 14px 9px; min-height: 66px; border-radius: 16px; border: 1px solid rgba(255,255,255,.28); background: rgba(16,22,32,.6); color: #fff; font-weight: 800; font-size: 15px; }
+.ck-tap .ck-track{ position: relative; width: 100%; height: 12px; border-radius: 999px; background: rgba(255,255,255,.14); overflow: visible; }
+.ck-tap .ck-zone{ position: absolute; top: 0; bottom: 0; left: 58%; width: 20%; background: #ffd45e; border-radius: 999px; box-shadow: 0 0 10px rgba(255,212,94,.8); }
+.ck-tap .ck-note{ position: absolute; top: 50%; left: 0; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #fff; border: 2px solid #151b26; box-shadow: 0 0 8px rgba(255,255,255,.9); }
+.ck-tap.hot{ border-color: #ffd45e; box-shadow: 0 0 0 2px rgba(255,212,94,.4), 0 0 18px rgba(255,212,94,.35); background: rgba(42,44,30,.66); }
+.ck-tap.hot b{ color: #ffe08a; }
+.ck-score{ flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); min-width: 62px; }
+.ck-score small{ font-size: 10px; opacity: .75; font-weight: 600; }
+@media (max-height: 460px){ .cook-hud .ck-top{ top: calc(4px + var(--safe-t)); } .ck-steps{ font-size: 10px; padding: 2px 8px; } .ck-bottom{ bottom: calc(6px + var(--safe-b)); } .ck-tap{ min-height: 56px; padding: 6px 12px; } .ck-pop{ top: 32%; font-size: 26px; } }
+/* 요리 결과 카드 */
+.cook-result{ position: absolute; left: 50%; top: 30%; transform: translate(-50%,-50%) scale(.86); opacity: 0; pointer-events: none; z-index: 45; width: min(88vw, 330px); box-sizing: border-box; padding: 14px 16px; border-radius: 16px; background: rgba(14,20,30,.86); border: 1px solid rgba(255,255,255,.24); color: #f4f7fb; text-align: center; transition: opacity .18s ease, transform .18s ease; }
+.cook-result.show{ opacity: 1; transform: translate(-50%,-50%) scale(1); }
+.cook-result .cr-kicker{ font-size: 11px; font-weight: 800; letter-spacing: .08em; color: #ffe08a; }
+.cook-result .cr-dish{ font-size: clamp(18px, 5.4vw, 24px); font-weight: 900; margin: 4px 0 8px; word-break: keep-all; }
+.cook-result .cr-stats{ display: flex; justify-content: center; gap: 10px; font-size: 11.5px; color: #cfd8e6; }
+.cook-result .cr-stats b{ color: #fff; }
+.cook-result .cr-reward{ margin-top: 7px; font-size: 10.5px; color: #d8e2ef; line-height: 1.35; word-break: keep-all; }
+/* 10) 전용 대장장이 리듬 모드 */
+body.rhythm-mode #hud > .tl-zone, body.rhythm-mode #hud > .tr-zone, body.rhythm-mode #hud > #styleScore, body.rhythm-mode #hud > #seasonChip,
+body.rhythm-mode #hud > #bossBar, body.rhythm-mode #hud > #bottomRow, body.rhythm-mode #hud > #actions, body.rhythm-mode #hud > #comboBadge,
+body.rhythm-mode #hud > #joyZone, body.rhythm-mode #hud > #joyBase, body.rhythm-mode #hud > #hint, body.rhythm-mode #hud > #eventHud,
+body.rhythm-mode #hud > #rhythmPad, body.rhythm-mode #hud > #eggChip, body.rhythm-mode #petPartyBar, body.rhythm-mode #btnContext, body.rhythm-mode #btnGacha{ display: none !important; }
+.rhythm-hud{ position: absolute; inset: 0; z-index: 40; pointer-events: none; display: none; }
+.rhythm-hud.show{ display: block; }
+.rh-top{ position: absolute; top: calc(10px + var(--safe-t)); left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; padding: 4px 14px; border-radius: 999px; background: rgba(16,22,32,.5); border: 1px solid rgba(255,255,255,.22); font-size: 12px; font-weight: 800; color: #fff; white-space: nowrap; }
+.rhm-stars{ color: #ffd45e; letter-spacing: 2px; }
+.rh-beat{ position: absolute; left: 50%; top: 40%; width: 120px; height: 120px; margin: -60px 0 0 -60px; display: grid; place-items: center; }
+.rh-beat .rh-gold{ position: absolute; width: 84px; height: 84px; border-radius: 50%; border: 3px solid #ffd45e; }
+.rh-beat .rh-ring{ position: absolute; width: 84px; height: 84px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 10px rgba(255,255,255,.7); }
+.rh-beat .rh-core{ position: absolute; width: 16px; height: 16px; border-radius: 50%; background: #ffd45e; }
+.rh-heat{ position: absolute; left: 50%; top: calc(50% + 76px); transform: translateX(-50%); width: min(60vw, 240px); display: flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.rh-heat i{ flex: 1; height: 7px; border-radius: 999px; background: rgba(255,255,255,.15); overflow: hidden; }
+.rh-heat em{ display: block; height: 100%; width: 0%; background: #ff7a3a; border-radius: 999px; transition: width .15s ease; }
+.rh-bottom{ position: absolute; left: 50%; bottom: calc(12px + var(--safe-b)); transform: translateX(-50%); width: min(92vw, 430px); display: flex; align-items: center; gap: 8px; }
+.rhm-count{ flex: 0 0 auto; font-size: 12px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); min-width: 34px; text-align: right; }
+/* 11) 전용 낚시 모드 */
+body.fish-mode #hud > .tl-zone, body.fish-mode #hud > .tr-zone, body.fish-mode #hud > #styleScore, body.fish-mode #hud > #seasonChip,
+body.fish-mode #hud > #bossBar, body.fish-mode #hud > #bottomRow, body.fish-mode #hud > #actions, body.fish-mode #hud > #comboBadge,
+body.fish-mode #hud > #joyZone, body.fish-mode #hud > #joyBase, body.fish-mode #hud > #hint, body.fish-mode #hud > #eventHud,
+body.fish-mode #hud > #rhythmPad, body.fish-mode #hud > #eggChip, body.fish-mode #petPartyBar, body.fish-mode #btnContext, body.fish-mode #btnGacha{ display: none !important; }
+body.fish-mode .fish-rhythm{ bottom: calc(18px + var(--safe-b)) !important; z-index: 42; }
+.fish-alert{ font-size: clamp(26px, 8vw, 44px) !important; letter-spacing: 0; width: auto !important; min-width: 72px; height: auto !important; min-height: 72px; padding: 8px 16px; border-radius: 22px !important; display: none; }
+.fish-alert.show{ display: grid !important; }
+.fr-track .fr-fish{ position: absolute; top: 50%; left: 0; transform: translate(-50%,-50%); font-size: 14px; pointer-events: none; display: none; }
+.fr-track .fr-zone{ background: #ffd45e !important; box-shadow: 0 0 10px rgba(255,212,94,.8); }
+.fish-badge{ position: absolute; left: 50%; top: 26%; transform: translate(-50%,-50%) scale(.8); opacity: 0; pointer-events: none; z-index: 44; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 18px; border-radius: 16px; background: rgba(14,20,30,.86); border: 1px solid rgba(255,255,255,.24); color: #f4f7fb; transition: opacity .18s ease, transform .18s ease; max-width: min(86vw, 320px); box-sizing: border-box; text-align: center; }
+.fish-badge.show{ opacity: 1; transform: translate(-50%,-50%) scale(1); }
+.fish-badge .fb-ico{ font-size: 26px; }
+.fish-badge b{ font-size: clamp(15px, 4.6vw, 20px); font-weight: 900; word-break: keep-all; }
+.fish-badge small{ font-size: 11px; color: #cbd5e1; }
+/* 12) FTUE 바 */
+.ftue-bar{ position: absolute; left: 50%; top: calc(52px + var(--safe-t)); transform: translateX(-50%); z-index: 23; display: none; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; background: rgba(16,22,32,.52); border: 1px solid rgba(255,255,255,.22); color: #f4f7fb; font-size: 11.5px; font-weight: 700; max-width: min(88vw, 360px); white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.ftue-bar.show{ display: flex; }
+.ftue-bar .ft-tag{ font-size: 9.5px; padding: 1px 6px; border-radius: 999px; background: #ffe08a; color: #151b26; font-weight: 800; }
+.ftue-bar b{ font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.ftue-bar .ft-step{ font-size: 10.5px; opacity: .8; }
+.ftue-bar .ft-dots{ display: flex; gap: 3px; font-style: normal; }
+.ftue-bar .ft-dots em{ width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,.3); }
+.ftue-bar .ft-dots em.on{ background: #ffe08a; }
+@media (max-height: 460px){ .ftue-bar{ top: calc(40px + var(--safe-t)); font-size: 10.5px; } }
+/* 13) HUD 편집 모드 */
+body.hud-editing .tl-zone, body.hud-editing .tr-zone, body.hud-editing #btnGacha, body.hud-editing #petPartyBar, body.hud-editing #bottomRow,
+body.hud-editing #actions, body.hud-editing #styleScore, body.hud-editing #comboBadge, body.hud-editing #seasonChip, body.hud-editing #bossBar{
+  outline: 1.5px dashed rgba(255,255,255,.65); outline-offset: 3px; border-radius: 14px; touch-action: none;
+}
+.hud-edit-bar{ position: absolute; left: 50%; bottom: calc(10px + var(--safe-b)); transform: translateX(-50%); z-index: 60; display: none; align-items: center; gap: 6px; padding: 6px 8px 6px 12px; border-radius: 14px; background: rgba(14,20,30,.9); border: 1px solid rgba(255,255,255,.25); color: #f4f7fb; font-size: 11px; font-weight: 700; max-width: 94vw; }
+.hud-edit-bar.show{ display: flex; }
+.hud-edit-bar .he-hint{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .85; }
+.hud-edit-bar .mbtn{ padding: 5px 10px; font-size: 11px; }
+/* 14) 펫 상태 레벨/경험치 + 해산 버튼 */
+.pm-level{ font-size: 11.5px; font-weight: 700; color: #e8eef7; padding: 6px 10px; margin: 6px 0 2px; border-radius: 10px; background: rgba(16,22,32,.5); border: 1px solid rgba(255,255,255,.16); line-height: 1.5; word-break: keep-all; }
+.pm-level b{ color: #ffd45e; }
+.pm-level .pm-xp{ display: block; height: 5px; margin-top: 4px; border-radius: 999px; background: rgba(255,255,255,.15); overflow: hidden; }
+.pm-level .pm-xp em{ display: block; height: 100%; background: #ffd45e; border-radius: 999px; }
+#pmRelease{ width: 100%; margin-top: 6px; padding: 8px 10px; font-size: 11.5px; }
+.pm-release-row{ margin-top: 8px; }
+/* 15) 가챠 스킵 전체 요약 */
+.gr-summary{ display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: min(90vw, 420px); max-height: 72dvh; overflow-y: auto; z-index: 31; padding: 12px; border-radius: 16px; background: rgba(14,20,30,.92); border: 1px solid rgba(255,255,255,.24); box-sizing: border-box; flex-direction: column; gap: 6px; }
+.gr-summary.show{ display: flex; }
+.gr-res{ display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16); color: #f4f7fb; font-size: 12px; }
+.gr-res .gr-ico{ font-size: 20px; }
+.gr-res b{ font-weight: 800; white-space: nowrap; }
+.gr-res small{ opacity: .8; font-size: 10.5px; line-height: 1.3; word-break: keep-all; }
+.gr-res.rar-legendary{ border-color: #ffd45e; box-shadow: 0 0 12px -6px #ffd45e; }
+.gr-res.rar-mythic{ border-color: #c07aff; box-shadow: 0 0 12px -6px #c07aff; }
+.gr-res.rar-rare{ border-color: #5fb8ff; }
+.gacha-reveal .gr-skip{ z-index: 32; }
+.gacha-reveal .gr-card, .gacha-reveal .gr-banner{ transition: opacity .18s ease; }
+/* 16) 스킬 퀘스트(상태창) */
+.status-win{ display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.sw-row{ display: flex; align-items: baseline; gap: 8px; padding: 5px 10px; border-radius: 8px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); font-size: 11.5px; color: #e8eef7; }
+.sw-row span{ flex: 0 0 52px; opacity: .7; font-size: 10.5px; }
+.sw-row b{ font-weight: 800; }
+.sw-row small{ margin-left: auto; opacity: .75; font-size: 10px; text-align: right; }
+.skill-quests{ display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; }
+.sq-cell{ display: flex; align-items: center; gap: 8px; padding: 6px 9px; border-radius: 10px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.14); color: #e8eef7; }
+.sq-cell.locked{ opacity: .9; }
+.sq-cell .sq-ic{ width: 28px; height: 28px; display: grid; place-items: center; flex: 0 0 auto; }
+.sq-cell .sq-main{ flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.sq-cell b{ font-size: 11.5px; font-weight: 800; }
+.sq-cell small{ font-size: 10px; opacity: .8; line-height: 1.3; word-break: keep-all; }
+.sq-cell .sq-ok{ font-size: 10px; font-weight: 800; color: #ffd45e; white-space: nowrap; }
+.sq-cell .mbtn{ padding: 5px 8px; font-size: 10.5px; white-space: nowrap; }
+/* 17) cut 자막 다크 알약 */
+.cut-sub-bar{ background: rgba(10,15,24,.62) !important; border: 1px solid rgba(255,255,255,.18) !important; border-radius: 12px !important; }
+/* v8.1.1: 닫힌 tl-cards가 폭을 차지해 레일/중앙 칩과 겹치지 않게 */
+.tl-zone .tl-cards{ width: max-content !important; min-width: 0 !important; max-width: min(80vw, 340px); }
+.tl-zone .tl-cards > *{ flex: 0 0 auto; }
+.tl-zone .event-hud{ align-self: flex-start; }

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#2B3242">
-<title>보물 쿡! (Treasure Cook) v8.0 — 전설의 요리 대모험</title>
-<link rel="stylesheet" href="style.css?v=16">
+<title>보물 쿡! (Treasure Cook) v8.1 — 전설의 요리 대모험</title>
+<link rel="stylesheet" href="style.css?v=17">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Jua&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
@@ -239,6 +239,7 @@
         <span>🎉 오늘의 대연회</span><span class="fc-bar"><i id="feastFill"></i></span><b id="feastTxt">0%</b>
       </div>
     </div>
+    <div id="eventHud" class="event-hud" aria-hidden="true"><span id="eventTitle">나무통 부수기</span><b id="eventTimer">30.0</b><span id="eventScore">0</span></div>
   </div>
 
   <!-- 스토리 상세 패널 (스토리 원형 클릭 시 펼침) -->
@@ -676,11 +677,10 @@
 
   <!-- 미니게임/디펜스 상단 상태 -->
   <div id="rhythmPad" aria-hidden="true"><i class="rp-gold"></i><i class="rp-ring" id="rpRing"></i><span class="rp-core"></span><b class="rp-label">캉!</b></div>
-  <div id="eventHud" class="event-hud" aria-hidden="true"><span id="eventTitle">나무통 부수기</span><b id="eventTimer">30.0</b><span id="eventScore">0</span></div>
   <div id="fishAlert" class="fish-alert" role="button" aria-label="낚아채기">!</div>
   <div id="fishRhythm" class="fish-rhythm" aria-hidden="true">
     <div class="fr-head"><b id="frName">물고기</b><span id="frHint">타이밍에 맞춰 탭!</span></div>
-    <div class="fr-track"><i class="fr-zone"></i><em id="frMarker"></em></div>
+    <div class="fr-track"><i class="fr-zone"></i><em id="frMarker"></em><span class="fr-fish">🐟</span></div>
     <button type="button" id="frTap" class="fr-tap">낚아채기!</button>
   </div>
   <div id="rainbowVeil" aria-hidden="true"></div>
@@ -698,6 +698,7 @@
         <span>배고픔</span><i><em id="pmFoodBar" style="width:70%;background:#FFD45E"></em></i><span id="pmFoodTxt">70</span>
         <span>친밀도</span><i><em id="pmBondBar" style="width:70%;background:#8FD3FF"></em></i><span id="pmBondTxt">70</span>
       </div>
+      <div class="pm-level" id="pmLevel">Lv.1</div>
       <div class="pm-name-row">
         <input id="pmNameInput" maxlength="10" placeholder="이름 지어주기" autocomplete="off">
         <button type="button" id="pmNameSave">저장</button>
@@ -715,6 +716,7 @@
       <div class="pm-sub" id="pmEvo">요리를 먹여 기운을 깨워 주세요! (불 · 달 · 황금)</div>
       <div class="pm-sub">빠른 교체</div>
       <div class="pm-swap" id="pmSwap"></div>
+      <div class="pm-row pm-release-row"><button type="button" id="pmRelease" class="mbtn danger">👋 보내기(해산)</button></div>
     </div>
   </div>
 
@@ -751,7 +753,8 @@
     <div class="gr-sunburst"></div>
     <div id="grCard" class="gr-card"></div>
     <div id="grBanner" class="gr-banner">★ 전설 등장! ★</div>
-    <button type="button" id="grSkip" class="gr-skip">건너뛰기</button>
+    <div id="grSummary" class="gr-summary"></div>
+    <button type="button" id="grSkip" class="gr-skip">스킵 → 전체 결과</button>
   </div>
 </div>
 
@@ -761,17 +764,17 @@
 <script src="lib/peerjs.min.js"></script>
 <!-- Quaternius CC0 중세 마을 / 자연 / 소품 (75개 GLB) — base64 JS 팩 3개 -->
 <script src="assets/kk-pack.js"></script>
-<script src="js/gicons.js?v=16"></script>
-<script src="js/tticons.js?v=16"></script>
-<script src="js/cobaltskills.js?v=16"></script>
-<script src="js/seasons.js?v=16"></script>
-<script src="js/story.js?v=16"></script>
-<script src="js/life.js?v=16"></script>
-<script src="js/admin.js?v=16"></script>
-<script src="js/net.js?v=16"></script>
-<script src="js/audio.js?v=16"></script>
-<script src="js/speech.js?v=16"></script>
-<script src="js/icons.js?v=16"></script>
-<script src="js/game.js?v=16"></script>
+<script src="js/gicons.js?v=17"></script>
+<script src="js/tticons.js?v=17"></script>
+<script src="js/cobaltskills.js?v=17"></script>
+<script src="js/seasons.js?v=17"></script>
+<script src="js/story.js?v=17"></script>
+<script src="js/life.js?v=17"></script>
+<script src="js/admin.js?v=17"></script>
+<script src="js/net.js?v=17"></script>
+<script src="js/audio.js?v=17"></script>
+<script src="js/speech.js?v=17"></script>
+<script src="js/icons.js?v=17"></script>
+<script src="js/game.js?v=17"></script>
 </body>
 </html>

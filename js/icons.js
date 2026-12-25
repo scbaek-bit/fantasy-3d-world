@@ -160,6 +160,7 @@ window.V7Icons = (function(){
   /* ---- v7.3: Tinker Tavern Dusk 아이콘 + 등급 프레임 (있으면 우선) · 없으면 game-icons 모노크롬 → 캔버스 폴백 ---- */
   const TT_MAP = {
     wood_stick: 'wood-log', rusty_blade: 'longsword', sword_1handed: 'longsword', sword_2handed: 'longsword', legend_sword: 'longsword',
+    old_staff: 'magic-staff-blue', old_dagger: 'dagger',
     axe_1handed: 'battle-axe', axe_2handed: 'battle-axe', staff: 'magic-staff-blue',
     wooden_lid: 'round-shield', wood_shield: 'round-shield', steel_shield: 'round-shield', knight_helm: 'knight-helmet',
     potion: 'potion-round-red', orb: 'crystal-ball-purple', greatOrb: 'crystal-ball-blue', stone: 'gem-round-blue',

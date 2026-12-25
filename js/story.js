@@ -10,9 +10,9 @@ window.V6Story = (function(){
   const CHAPTERS = [
     {
       id: 1, name: '1장 · 마을 광장', zone: 'village', icon: '🌼',
-      intro: '주민 미나가 첫 큐브 펫을 부탁했어요. 해골을 진정시켜 귀여운 큐브 펫으로 만들고, 도둑도 잡아 주세요!',
+      intro: '주민 미나가 첫 큐브 펫을 부탁했어요. 마을과 들판의 야생 큐브 펫에게 다가가 친구가 되고, 도둑도 잡아 주세요! (해골·몬스터는 펫이 될 수 없어요)',
       steps: [
-        { kind: 'capture', goal: 1, text: '해골 포획해 큐브 펫 얻기' },
+        { kind: 'tame', goal: 1, text: '야생 큐브 펫과 친구 되기' },
         { kind: 'thief', goal: 1, text: '도둑 1번 체포하기' }
       ],
       clearText: '보물 쿡 광장에 맛있는 냄새가 돌기 시작했다! 요리사 그렌과 상인 노리스가 지켜보고 있다.',
