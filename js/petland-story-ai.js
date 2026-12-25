@@ -104,12 +104,19 @@ function buildRetort(){
   (document.getElementById('hud') || document.body).appendChild(bar);
   bar.addEventListener('click', (e) => { const b = e.target.closest('[data-retort]'); if (!b) return; const r = SAI.retort(b.getAttribute('data-retort')); if (r && r.ok) { try { V96.haptic(12); } catch (er) {} } });
 }
+/* v9.9 (#42175): 받아치기 바 — 필드 전투 중 상시 노출 금지. 카페에 들어온 직후에만 3.5초 작은 코너 칩으로 살짝 떴다 사라진다 */
+let _retMode = null, _retUntil = 0;
 setInterval(() => {
   const bar = $('#v96Retort'); if (!bar) return;
-  const show = D.app && D.app.mode === 'field' && D.leader();
+  const mode = D.app && D.app.mode; const now = performance.now();
+  const modalOpen0 = !!document.querySelector('.v9-modal.open, #arcadeHubModal.open, #arcadePlay.show, #arenaUI.show, #creatorScr.open, #hudMenu.open');
+  const inCafe = mode === 'cafe' && !!D.leader() && !modalOpen0;
+  if (inCafe && _retMode !== 'cafe') { _retMode = 'cafe'; _retUntil = now + 3600; }
+  if (!inCafe) _retMode = null;
+  const show = inCafe && now < _retUntil;
   bar.classList.toggle('on', !!show);
   const bf = SAI.buff(); const el = bar.querySelector('.vr-buff'); if (el) el.textContent = bf ? bf.label : '';
-}, 600);
+}, 300);
 
 /* ================================================================ 4) 채팅 키워드 응답 (티어별 스케일) */
 const CHAT_KEYS = [
@@ -166,10 +173,12 @@ SAI.npcLine = function(){
   return pick(cands);
 };
 function npcTick(){
-  if (!D.app || D.app.mode !== 'field') return;
-  const now = performance.now(); if (now - _npcT < 9000) return; _npcT = now;
+  /* v9.9 (#42175): 카페 손님 대사는 필드 중앙을 가리지 않도록 카페에 있을 때만, 하단 슬림 토스트로 */
+  const el0 = $('#v96Npc');
+  if (!D.app || D.app.mode !== 'cafe' || document.querySelector('.v9-modal.open, #arcadeHubModal.open, #arcadePlay.show, #arenaUI.show, #creatorScr.open, #hudMenu.open')) { if (el0) el0.classList.remove('on'); return; }
+  const now = performance.now(); if (now - _npcT < 12000) return; _npcT = now;
   try {
-    let el = $('#v96Npc'); if (!el) { el = document.createElement('div'); el.id = 'v96Npc'; el.className = 'v96-npc'; (document.getElementById('hud') || document.body).appendChild(el); }
+    let el = el0; if (!el) { el = document.createElement('div'); el.id = 'v96Npc'; el.className = 'v96-npc'; (document.getElementById('hud') || document.body).appendChild(el); }
     el.textContent = SAI.npcLine(); el.classList.add('on');
     clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 3400);
   } catch (e) {}

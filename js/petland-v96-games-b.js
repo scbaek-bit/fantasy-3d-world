@@ -357,7 +357,7 @@ function tkBuild(G){
 function tileStart(stage){
   const cfg = D.tileKingStage(stage);
   try { V96.bgImg('tileking-bg'); } catch (e) {}
-  const root = V96.mkHud('tileHud', '펫 타일 킹', '겹겹이 쌓인 젤리 타일 — 탭해서 7칸 트레이에 모으고 3개 매치!', '');
+  const root = V96.mkHud('tileHud', '펫 타일 킹', '겹겹이 쌓인 젤리 타일 — 3개 모아 매치!', '');
   const W_ = 420, H_ = 560;
   const cv = V96.mountCanvas(root, W_, H_);
   const G = TK.G = { id: 'tileking', active: true, t: 0, stage, cfg, root, cv, W: W_, H: H_, over: false, won: false, score: 0, time: cfg.time, tiles: [], tray: [], items: { undo: 3, wand: 1, shuffle: 1 }, history: [], combo: 0, bestCombo: 0, fly: [], pops: [], parts: [], res: null };

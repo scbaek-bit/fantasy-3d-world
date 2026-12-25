@@ -83,10 +83,13 @@ W.makeClassHero = function(cls, opt){
   if (!g) return W.makeHero ? W.makeHero() : null;
   const gear = W.heroGear ? W.heroGear() : { gearLv: 1 };
   const model = THREE.SkeletonUtils.clone(g.scene);
+  /* v9.9: 공유 KayKit 클립의 root.scale 트랙이 모델 루트 자체에 바인딩되어 스케일을 1 로 되돌리던 문제 — 모델 루트에 고유 이름 부여 */
+  try { model.name = 'CPLHeroModel_' + cls; } catch (e) {}
   model.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(model); const rawH = Math.max(0.01, box.max.y - box.min.y);
   const s = (opt.height || 1.42) / rawH; model.scale.setScalar(s); model.position.y = -box.min.y * s;
-  const tintHex = (opt.tint != null) ? opt.tint : (gear.tint != null ? gear.tint : def.tint);
+  /* v9.9 (#42282): '기본'(hex null) 은 원래 색 그대로 · 분홍/파랑/초록/노랑 은 텍스처 재질에도 실제로 틴트 적용 */
+  const tintHex = (opt.tint !== undefined) ? opt.tint : (gear.tint != null ? gear.tint : null);
   // v9.2 무기 중복 버그 근본 수정: KayKit GLB 에 내장된 정적 무기/방패/보조손 메시를 전부 숨긴다
   const BUILTIN_WEAPON_RE = /(1h_|2h_|offhand|knife|sword|axe|dagger|crossbow|bow|staff|wand|shield|mug|arrow|quiver|blade|club|weapon|hammer)/i;
   model.traverse(o => { if (o.name && BUILTIN_WEAPON_RE.test(o.name) && o.name !== 'handslot.r' && o.name !== 'handslot.l') { o.visible = false; if (o.isMesh || o.isSkinnedMesh) { try { o.frustumCulled = false; } catch (e) {} } } });
@@ -97,7 +100,8 @@ W.makeClassHero = function(cls, opt){
         const mm = o.material.clone(); mm.userData = mm.userData || {};
         if (mm.envMapIntensity != null) mm.envMapIntensity = 0.78;
         if (def.tint && mm.color) mm.color.lerp(new THREE.Color(def.tint), 0.42);
-        if (tintHex != null && mm.color && !mm.map) mm.color.lerp(new THREE.Color(tintHex), 0.5);
+        if (tintHex != null && mm.color) { mm.color.lerp(new THREE.Color(tintHex), mm.map ? 0.62 : 0.5); }
+        if (W.heroEmissiveFix === undefined) W.heroEmissiveFix = 1;
         if (gear.glow > 0 && mm.emissive) { mm.emissive.setHex(0x334466); mm.emissiveIntensity = gear.glow * 0.25; }
         o.material = mm;
       }
@@ -105,12 +109,53 @@ W.makeClassHero = function(cls, opt){
   });
   const mixer = new THREE.AnimationMixer(model);
   const byName = {}; (g.animations || []).forEach(c => byName[c.name] = c);
+  /* v9.9: Mystery Series 7클래스 GLB(성기사·닌자·마녀·흑기사·뱀파이어·드루이드·사제)에는 애니메이션 클립이 없다.
+     KayKit Adventurers(knight.glb · Animations 1.1)의 전체 리그 클립 라이브러리를 같은 뼈 이름(root/hips/spine/chest/upperarm.l·r/…/handslotl·r/upperleg…)으로 바인딩해
+     모든 12클래스가 Idle · Walk · Run · Attack(1H/2H/Spellcast) · Jump · Dodge · Cheer · Hit 를 실제로 재생한다. (T-포즈 0) */
+  let animSrc = 'own';
+  if (!Object.keys(byName).length) {
+    const H = W.ASSETS.heroes || {};
+    const srcG = (H.knight && H.knight.animations && H.knight.animations.length) ? H.knight : ((W.ASSETS.hero && W.ASSETS.hero.animations && W.ASSETS.hero.animations.length) ? W.ASSETS.hero : null);
+    if (srcG) { (srcG.animations || []).forEach(c => { if (!byName[c.name]) byName[c.name] = c; }); animSrc = 'shared:' + (H.knight === srcG ? 'knight' : 'hero'); }
+    if (W.heroAnimLib) Object.keys(W.heroAnimLib).forEach(k => { if (!byName[k]) byName[k] = W.heroAnimLib[k]; });
+  }
   const acts = {};
   const take = (k, names) => { for (const n of names) if (byName[n]) { acts[k] = mixer.clipAction(byName[n]); return; } };
   take('Idle', ['Idle']); take('Running_A', ['Running_A', 'Running_B']); take('Walking_A', ['Walking_A']);
   take('Attack', [def.atkClip, '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Chop']); take('Attack2', [def.atkClip2, '1H_Melee_Attack_Chop', '1H_Melee_Attack_Stab']); take('Block', ['Block', 'Blocking']);
-  take('Dodge', ['Dodge_Forward', 'Dodge_Backward']); take('Cheer', ['Cheer']); take('Hit', ['Hit_A']); take('Spell', ['Spellcast_Shoot', 'Spellcast_Raise']);
+  take('Dodge', ['Dodge_Forward', 'Dodge_Backward']); take('Cheer', ['Cheer']); take('Hit', ['Hit_A']); take('Spell', ['Spellcast_Shoot', 'Spellcast_Raise']); take('Jump', ['Jump_Full_Short', 'Jump_Idle', 'Jump_Land']); take('Walk', ['Walking_A']); take('Run', ['Running_A', 'Running_B']);
   if (acts.Idle) acts.Idle.play();
+  /* v9.9: Mystery 클래스 GLB 는 바인드 포즈 스케일이 KayKit 리그와 달라 공유 클립을 씌우면 스킨 결과가 4배·아래로 어긋난다(흑기사 거대화).
+     첫 Idle 포즈를 적용한 뒤 실제 스킨된 월드 바운딩 박스(three r149 SkinnedMesh.boneTransform)로 키 1.42m · 발바닥 y=0 에 정확히 맞춘다. */
+  let _normScaleFix = 0, _normPosFix = null;
+  if (animSrc !== 'own') {
+    try {
+      /* Idle 클립을 한 주기 샘플링하며 스킨된 월드 바운딩(y 최소·최대) 누적 → 키 1.42m · 발바닥 y=0 정확히 고정 */
+      const _v = new THREE.Vector3(); let yMin = 1e9, yMax = -1e9, cnt = 0;
+      for (let k6 = 0; k6 < 8; k6++) {
+        mixer.update(0.125); model.updateMatrixWorld(true);
+        model.traverse(o => {
+          if ((o.isSkinnedMesh || o.isMesh) && o.geometry && o.visible !== false) {
+            const pa = o.geometry.attributes && o.geometry.attributes.position; if (!pa) return;
+            const step = Math.max(1, Math.floor(pa.count / 200));
+            for (let i = 0; i < pa.count; i += step) {
+              _v.fromBufferAttribute(pa, i);
+              try { if (o.isSkinnedMesh && o.boneTransform) o.boneTransform(i, _v); else if (o.isSkinnedMesh && o.applyBoneTransform) o.applyBoneTransform(i, _v); } catch (e) {}
+              _v.applyMatrix4(o.matrixWorld);
+              if (!isFinite(_v.y)) continue;
+              if (_v.y < yMin) yMin = _v.y; if (_v.y > yMax) yMax = _v.y; cnt++;
+            }
+          }
+        });
+      }
+      const hNow = yMax - yMin;
+      if (cnt > 8 && isFinite(hNow) && hNow > 0.05) {
+        const k = (opt.height || 1.42) / hNow;
+        if (Math.abs(k - 1) > 0.02) { model.scale.multiplyScalar(k); _normScaleFix = model.scale.x; _normPosFix = -yMin * k; model.position.y = _normPosFix; model.updateMatrixWorld(true); }
+        W._lastHeroNorm = { cls, k: +k.toFixed(3), hNow: +hNow.toFixed(2), yMin: +yMin.toFixed(2) };
+      }
+    } catch (e) {}
+  }
   const group = new THREE.Group(); group.add(model);
   // 무기 소품 (오른손 근처에 부착)
   const prop = buildWeaponProp(cls, gear.gearLv, gear.equipStyle || 'A'); // v9.5: 장착 무기 스타일(3D 손모델 즉시 교체)
@@ -171,8 +216,8 @@ W.makeClassHero = function(cls, opt){
   // 발밑 접지 그림자
   try { W.addContactShadow && W.addContactShadow({ group, height: 1.42 }, 0.5, 0.55); } catch (e) {}
   const api = {
-    cls, group, model, mixer, acts, cur: 'Idle', height: 1.42, prop, glowSp, gearLv: gear.gearLv, shieldProp,
-    boneR, boneL,
+    cls, group, model, mixer, acts, animSrc, clipCount: Object.keys(byName).length, cur: 'Idle', height: 1.42, prop, glowSp, gearLv: gear.gearLv, shieldProp,
+    boneR, boneL, propL: (cls === 'rogue' || cls === 'ninja' || cls === 'vampire') ? (boneL && boneL.children.find(c => c.name === 'held_prop') || null) : null,
     play(n, ts, once){
       let a = acts[n] || acts.Idle; if (!a) return;
       if (this.cur === n && !once) { if (ts) a.timeScale = ts; return; }
@@ -192,6 +237,19 @@ W.makeClassHero = function(cls, opt){
     cheer(){ this.play('Cheer', 1, true); this._atkT = 0.8; },
     update(dt){
       if (mixer) mixer.update(dt);
+      /* v9.9: 공유 KayKit 클립이 첫 업데이트에서 모델 스케일을 1 로 되돌리므로 정규화 스케일을 매 프레임 고정 */
+      if (_normScaleFix) {
+        model.scale.setScalar(_normScaleFix); if (_normPosFix != null) model.position.y = _normPosFix;
+        if (!api._normChecked) {
+          api._normChecked = true;
+          try {
+            model.updateMatrixWorld(true);
+            const v7 = new THREE.Vector3(); let lo = 1e9, c7 = 0;
+            model.traverse(o => { if (o.isSkinnedMesh && o.geometry && o.geometry.attributes.position) { const pa = o.geometry.attributes.position; const st7 = Math.max(1, Math.floor(pa.count / 240)); for (let i7 = 0; i7 < pa.count; i7 += st7) { v7.fromBufferAttribute(pa, i7); try { if (o.boneTransform) o.boneTransform(i7, v7); else if (o.applyBoneTransform) o.applyBoneTransform(i7, v7); } catch (e) {} v7.applyMatrix4(o.matrixWorld); if (isFinite(v7.y)) { if (v7.y < lo) lo = v7.y; c7++; } } } });
+            if (c7 > 8 && isFinite(lo) && Math.abs(lo) > 0.01) { _normPosFix = (_normPosFix || 0) - lo; model.position.y = _normPosFix; model.updateMatrixWorld(true); }
+          } catch (e) {}
+        }
+      }
       if (this.prop && this.prop.userData.orb) { this.prop.userData.orb.rotation.y += dt * 3; this.prop.userData.orb.position.y = 1.38 + Math.sin(performance.now() * 0.004) * 0.03; }
       if (glowSp) glowSp.material.opacity = (0.4 + 0.2 * Math.sin(performance.now() * 0.005)) * Math.min(1, (this.gearLv - 1) * 0.35);
       if (this._atkT > 0) { this._atkT -= dt; if (this._atkT <= 0 && this.cur !== 'Idle' && this.cur !== 'Running_A' && this.cur !== 'Walking_A') this.play('Idle'); }
@@ -321,7 +379,7 @@ function _heroFieldCommit(Fd, h, g, p){
       // 무기 스윙 아크 (부채꼴 링 + 스파크)
       const arcR = finisher ? g.range * 1.25 : g.range * 0.9;
       const arc = new THREE.Mesh(new THREE.RingGeometry(arcR * 0.62, arcR, 22, 1, 0, Math.PI * 0.95), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
-      arc.rotation.x = -Math.PI / 2; arc.rotation.z = -p.facing - Math.PI * 0.48;
+      arc.rotation.x = -Math.PI / 2; arc.rotation.z = p.facing - Math.PI / 2 - Math.PI * 0.95 * 0.5; /* v9.9: 검기 아크 방향 = 바라보는 방향(aim) 정확히 일치 */
       arc.position.set(p.x + Math.sin(p.facing) * 0.35, 0.12, p.z + Math.cos(p.facing) * 0.35);
       Fd.scene.add(arc);
       (Fd._slashes = Fd._slashes || []).push({ m: arc, t: 0, max: 0.22, spin: Fd.combo % 2 ? 1 : -1, fin: finisher });
@@ -336,10 +394,20 @@ function _heroFieldCommit(Fd, h, g, p){
   Fd.kick = Math.max(Fd.kick || 0, finisher ? 0.34 : 0.18); Fd.kickX = Math.sin(p.facing) * 0.14; Fd.kickZ = Math.cos(p.facing) * 0.14; Fd.kickDir = Fd.kickX >= 0 ? 1 : -1;
   Fd.heroSquash = finisher ? 0.55 : 0.32; Fd.heroSquashDir = 1;
   const dmg = Math.round(g.atk * (finisher ? 1.6 : 1) * (0.9 + Math.random() * 0.2));
+  /* v9.9: 부술 수 있는 바위도 공격 대상 — 사거리 + 바라보는 부채꼴 안이면 타격 (hp 3) */
+  let _rockRes = null;
+  if (Fd.rocks && Fd.rocks.length && W.hitRock) {
+    let _rock = null; const _rr = (g.range || 2.6) + 1.0;
+    for (const rk of Fd.rocks) { if (!rk.alive) continue; const ddx = rk.x - p.x, ddz = rk.z - p.z; const dd = Math.hypot(ddx, ddz); if (dd > _rr + rk.r) continue; if (dd > 0.9) { const dot = (ddx * Math.sin(p.facing) + ddz * Math.cos(p.facing)) / dd; if (dot < 0.3) continue; } _rock = rk; break; }
+    if (_rock) { try { _rockRes = W.hitRock(_rock, dmg); } catch (e) { _rockRes = null; } }
+  }
   if (_hitAny) {
     _heroFloat((finisher ? '★ ' : '') + dmg, finisher ? '#ffe033' : '#fff6cf');
     if (finisher) _heroFloat('콤보 ' + Fd.combo + '!', '#ffe033');
+  } else if (_rockRes) {
+    _heroFloat(_rockRes.broke ? '바위 쾅!' : ('돌 ' + (_rockRes.hp != null ? _rockRes.hp : 1) + '/3'), '#d8e0ea');
   }
+  if (_rockRes) { Fd.hitstop = Math.max(Fd.hitstop || 0, _rockRes.broke ? 0.05 : 0.02); _haptic(_rockRes.broke ? 18 : 8); }
   try { Sfx && Sfx.unlock && Sfx.unlock(); Sfx && Sfx.whoosh && Sfx.whoosh(finisher ? 2 : 0, g.kind); if (_hitAny) Sfx && Sfx.hit && Sfx.hit(finisher); } catch (e) {}
   _haptic(_hitAny ? (finisher ? 22 : 10) : 4);
   const xp = D.addHeroXp(finisher ? 3 : 1);
@@ -417,9 +485,14 @@ W.heroFieldDodge = function(){
   return { ok: true };
 };
 
-/* 캐릭터 선택 3D 미리보기 (전용 WebGL 캔버스 · 회전) */
+/* 캐릭터 선택 3D 미리보기 (전용 WebGL 캔버스 · 360° 드래그 회전 + 관성 + 자동 회전)
+   v9.9: ① dispose 시 forceContextLoss() — 장시간 세션에서 WebGL 컨텍스트 누적으로 하얀 빈 프레임이 나던 원인 제거
+          ② setChar 직후 워밍업 프레임 flush(3회) — SwiftShader/첫 프레임 캡처 하얀 화면 방지
+          ③ pose(angle) · flush(n) · info() 감사 API — 뼈(handslotr/l)와 무기 그립의 실제 3D 좌표를 수치로 검증
+          ④ dragBy(dx) · release(vel) — 포인터 드래그로 좌우 360° 회전(관성 감쇠 후 자동 회전 복귀) */
 W.createCreatorPreview = function(canvas){
   let renderer = null, scene = null, cam = null, hero = null, curCls = null, curTint = 0, t = 0, alive = true;
+  let yaw = 0, yawVel = 0, holdT = 0, spinPaused = false;
   try {
     renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
@@ -435,30 +508,71 @@ W.createCreatorPreview = function(canvas){
     const halo = new THREE.Mesh(new THREE.RingGeometry(0.86, 1.0, 36), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
     halo.rotation.x = -Math.PI / 2; halo.position.y = -0.01; scene.add(halo);
   } catch (e) { renderer = null; }
+  function resize(){
+    if (!renderer) return;
+    const b = canvas.getBoundingClientRect(); const w = Math.max(80, Math.round(b.width || canvas.clientWidth || 260)), h = Math.max(80, Math.round(b.height || canvas.clientHeight || 260));
+    if (canvas.width !== Math.round(w * renderer.getPixelRatio()) || canvas.height !== Math.round(h * renderer.getPixelRatio())) renderer.setSize(w, h, false);
+    const asp = w / h; if (Math.abs(cam.aspect - asp) > 0.001) { cam.aspect = asp; cam.updateProjectionMatrix(); }
+  }
+  function drawFrame(dt){
+    if (!renderer || !hero) return;
+    resize();
+    hero.group.rotation.y = yaw;
+    hero.group.position.y = Math.sin(t * 2.2) * 0.035;
+    hero.update(dt || 0.016);
+    renderer.render(scene, cam);
+  }
+  function flushFrames(n){ for (let i = 0; i < (n || 3); i++) { t += 0.016; try { drawFrame(0.016); } catch (e) {} } return { lost: !!(renderer && renderer.getContext && renderer.getContext().isContextLost()) }; }
   function setChar(cls, tintIdx){
     curCls = cls; curTint = tintIdx | 0;
     if (!renderer) return;
     if (hero && hero.group) { try { scene.remove(hero.group); } catch (e) {} }
     try { hero = W.makeClassHero(cls, { height: 1.42, tint: (D.HERO_TINTS[curTint] || D.HERO_TINTS[0]).hex }); } catch (e) { hero = null; }
-    if (hero) { hero.group.position.y = 0; scene.add(hero.group); }
+    if (hero) { hero.group.position.y = 0; hero.group.rotation.y = yaw; scene.add(hero.group); }
+    flushFrames(4); // v9.9 워밍업 프레임 — 첫 프레임 하얀 캔버스 방지
   }
-  function resize(){
-    if (!renderer) return;
-    const b = canvas.getBoundingClientRect(); const w = Math.max(80, Math.round(b.width || canvas.clientWidth || 260)), h = Math.max(80, Math.round(b.height || canvas.clientHeight || 260));
-    renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+  function info(){
+    const out = { cls: curCls, hasRenderer: !!renderer, hasHero: !!hero, lost: !!(renderer && renderer.getContext && renderer.getContext().isContextLost()), yaw: +yaw.toFixed(3), canvas: [canvas.width, canvas.height], animSrc: hero ? hero.animSrc : null, clipCount: hero ? hero.clipCount : 0, cur: hero ? hero.cur : null, att: [] };
+    if (hero && hero.group) {
+      try {
+        hero.group.updateMatrixWorld(true);
+        const inv = new THREE.Matrix4().copy(hero.group.matrixWorld).invert();
+        const v = new THREE.Vector3(), box = new THREE.Box3(), tmp = new THREE.Vector3();
+        const bones = [['R', hero.boneR], ['L', hero.boneL]];
+        for (const [side, bone] of bones) {
+          if (!bone) { out.att.push({ side, bone: null }); continue; }
+          bone.getWorldPosition(v);
+          let holder = null; bone.children.forEach(ch => { if (ch.name === 'held_prop') holder = ch; });
+          if (!holder) { out.att.push({ side, bone: bone.name, holder: false }); continue; }
+          holder.getWorldPosition(tmp);
+          box.setFromObject(holder); const hb = new THREE.Vector3(); box.getCenter(hb);
+          out.att.push({ side, bone: bone.name, holder: true, distBoneGrip: +v.distanceTo(tmp).toFixed(3), gripToBoxCenter: +tmp.distanceTo(hb).toFixed(3), boxSize: [+(box.max.x - box.min.x).toFixed(2), +(box.max.y - box.min.y).toFixed(2), +(box.max.z - box.min.z).toFixed(2)], childMeshes: holder.children.reduce((n, ch) => n + (ch.isMesh ? 1 : 0) + (ch.children ? ch.children.filter(c => c.isMesh).length : 0), 0) });
+        }
+        // 뼈 회전 스냅샷(포즈 변화 감지용)
+        out.pose = {}; ['upperarm.r', 'upperarm.l', 'hand.r', 'hand.l', 'upperleg.r'].forEach(n => { const b = hero.model.getObjectByName(n); if (b) out.pose[n] = [+b.quaternion.x.toFixed(3), +b.quaternion.y.toFixed(3), +b.quaternion.z.toFixed(3), +b.quaternion.w.toFixed(3)]; });
+      } catch (e) {}
+    }
+    return out;
   }
+  const api = {
+    setChar, resize, flush: flushFrames, info, hero(){ return hero; },
+    pose(a){ spinPaused = true; holdT = 1e9; yawVel = 0; yaw = a; if (hero) { hero.update(0.016); } flushFrames(2); return yaw; },
+    spin(){ holdT = 0; spinPaused = false; return true; },
+    dragBy(dx){ yaw += dx; holdT = 1.8; spinPaused = false; yawVel = dx / 0.016 * 0.35; return yaw; },
+    release(vel){ holdT = 1.8; yawVel = Math.max(-14, Math.min(14, vel || yawVel || 0)); return yawVel; },
+    dispose(){ alive = false; try { if (hero && hero.group && scene) scene.remove(hero.group); } catch (e) {} try { if (renderer) { renderer.dispose(); const gl = renderer.getContext && renderer.getContext(); if (gl && gl.getExtension) { const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); } if (renderer.forceContextLoss) renderer.forceContextLoss(); } } catch (e) {} renderer = null; hero = null; }
+  };
   let last = performance.now();
   (function loop(){
     if (!alive) return; requestAnimationFrame(loop);
     const now = performance.now(); const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
     if (!renderer || !hero) return;
-    resize();
-    hero.group.rotation.y = t * 0.85;
-    hero.group.position.y = Math.sin(t * 2.2) * 0.035;
-    hero.update(dt);
-    renderer.render(scene, cam);
+    if (holdT > 0) holdT -= dt;
+    if (Math.abs(yawVel) > 0.02) { yaw += yawVel * dt; yawVel *= Math.max(0, 1 - dt * 3.4); }
+    else { yawVel = 0; if (holdT <= 0 && !spinPaused) yaw += dt * 0.85; }
+    try { drawFrame(dt); } catch (e) {}
   })();
-  return { setChar, resize, dispose(){ alive = false; try { if (renderer) renderer.dispose(); } catch (e) {} } };
+  return api;
 };
 
 })(window.CPL);

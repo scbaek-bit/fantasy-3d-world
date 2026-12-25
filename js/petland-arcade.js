@@ -809,7 +809,8 @@ function buildSurvivalScene(){
   const gemGeo = new THREE.OctahedronGeometry(0.38, 0); gemGeo.scale(0.86, 1.32, 0.86);
   S.gemMesh = new THREE.InstancedMesh(gemGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), S.gemCap);
   S.gemMesh.frustumCulled = false; sc.add(S.gemMesh);
-  S.gemGlowMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.62, 0), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false }), S.gemCap);
+  /* v9.9 (#41889): 거대한 육각형 헤일로가 화면을 덮던 문제 → 작은 부드러운 원형 글로우(구체)로 축소·저불투명 */
+  S.gemGlowMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.3, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false }), S.gemCap);
   S.gemGlowMesh.frustumCulled = false; sc.add(S.gemGlowMesh);
   S.GEM_COLS = [0x2fd2ff, 0x3cf06e, 0xff58b8, 0xffc21a];
   try { const gc0 = new THREE.Color(S.GEM_COLS[0]); for (let gi = 0; gi < S.gemCap; gi++) { S.gemMesh.setColorAt(gi, gc0); S.gemGlowMesh.setColorAt(gi, gc0); const gm = new THREE.Matrix4().makeTranslation(0, -60, 0); S.gemMesh.setMatrixAt(gi, gm); S.gemGlowMesh.setMatrixAt(gi, gm); } S.gemMesh.instanceMatrix.needsUpdate = true; S.gemGlowMesh.instanceMatrix.needsUpdate = true; if (S.gemMesh.instanceColor) S.gemMesh.instanceColor.needsUpdate = true; if (S.gemGlowMesh.instanceColor) S.gemGlowMesh.instanceColor.needsUpdate = true; } catch (e) {}
@@ -906,6 +907,10 @@ function svDamageEnemy(e, dmg, col){
     else if (e.pool) { const pl = e.pool; pl.dying = true; pl.dieT = 0.8; svPlay(pl, 'die', 1.1, true); }
     // 뼈다귀 파편 퍼프
     if (S.fx) S.fx.burst(e.x, 0.8, e.z, { color: 0xf2ead8, count: e.boss ? 22 : 6, speed: e.boss ? 3.4 : 2.2, up: 2.0, size: e.boss ? 0.34 : 0.24, life: 0.45, tex: 'smoke_03' });
+    /* v9.9 (#41889): 또렷한 처치 팝 SFX + 상승 피치 차임 + 마이크로 버스트 링 + 짧은 진동 */
+    try { const Sf = Sfx(); S.killCombo = (S.killCombo || 0) + 1; if (Sf.clash) Sf.clash(); else if (Sf.boom) Sf.boom(); if (Sf.gemChime) Sf.gemChime(2 + (S.killCombo % 5)); if (Sf.moleBonk && !e.boss) Sf.moleBonk(false, S.killCombo); } catch (er) {}
+    try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(12); } catch (er) {}
+    if (S.fx) { S.fx.ring(e.x, e.z, { color: col || 0xffe9a8, r0: 0.2, r1: e.boss ? 3.4 : 1.15, life: 0.26, opacity: 0.85 }); S.fx.burst(e.x, 0.85, e.z, { color: 0xfff2c4, count: e.boss ? 18 : 6, speed: e.boss ? 3.2 : 2.6, up: 1.8, size: 0.24, life: 0.32, tex: 'star_08' }); }
     { const gd = e.boss ? 25 : e.elite ? 5 : 1 + Math.floor(S.stage / 6); S.gold = (S.gold || 0) + gd; D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + gd; if (e.boss) D.save(); }
     // 타격감: 죽음 폭발 버스트 + 주변 연쇄 넉백/팝 + 마이크로 화면 흔들림
     S.shake = Math.max(S.shake || 0, e.boss ? 0.75 : e.elite ? 0.28 : 0.1);
@@ -1097,9 +1102,9 @@ function updateSurvival(dt, input){
       const arc = ev ? 1.55 : 1.05; const range = rng * (ev ? 1.18 : 1);
       for (const e of svAliveEnemies()) { const dx = e.x - P.x, dz = e.z - P.z; const d = Math.hypot(dx, dz); if (d > range + 0.5) continue; const a = Math.atan2(dx, dz); const da = Math.abs(Math.atan2(Math.sin(a - P.face), Math.cos(a - P.face))); if (da < arc) svDamageEnemy(e, lvlDmg, def.col); }
       const sl = new THREE.Mesh(new THREE.RingGeometry(range * 0.4, range, 30, 1, 0, Math.PI * (arc * 0.95)), new THREE.MeshBasicMaterial({ color: def.col, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
-      sl.rotation.x = -Math.PI / 2; sl.rotation.z = -P.face - Math.PI * (arc * 0.95) * 0.5; sl.position.set(P.x + Math.sin(P.face) * 0.3, 0.14, P.z + Math.cos(P.face) * 0.3); S.scene.add(sl);
+      sl.rotation.x = -Math.PI / 2; sl.rotation.z = P.face - Math.PI / 2 - Math.PI * (arc * 0.95) * 0.5; sl.position.set(P.x + Math.sin(P.face) * 0.3, 0.14, P.z + Math.cos(P.face) * 0.3); S.scene.add(sl);
       (S.slashes = S.slashes || []).push({ m: sl, t: 0, max: 0.24, spin: (S.weaponAlt = !S.weaponAlt) ? 1 : -1 });
-      if (w.evolved) { const sl2 = sl.clone(); sl2.material = sl.material.clone(); sl2.material.color.setHex(0xfff2b0); sl2.rotation.x = -Math.PI / 2; sl2.rotation.z = -P.face - Math.PI * (arc * 0.95) * 0.5 + Math.PI; sl2.position.set(P.x, 0.18, P.z); S.scene.add(sl2); (S.slashes = S.slashes || []).push({ m: sl2, t: 0, max: 0.24, spin: -(S.slashes[S.slashes.length - 1].spin) }); }
+      if (w.evolved) { const sl2 = sl.clone(); sl2.material = sl.material.clone(); sl2.material.color.setHex(0xfff2b0); sl2.rotation.x = -Math.PI / 2; sl2.rotation.z = P.face - Math.PI / 2 - Math.PI * (arc * 0.95) * 0.5 + Math.PI; sl2.position.set(P.x, 0.18, P.z); S.scene.add(sl2); (S.slashes = S.slashes || []).push({ m: sl2, t: 0, max: 0.24, spin: -(S.slashes[S.slashes.length - 1].spin) }); }
       if (S.fx) S.fx.burst(P.x + Math.sin(P.face) * range * 0.55, 0.9, P.z + Math.cos(P.face) * range * 0.55, { color: def.col, count: ev ? 14 : 8, speed: 2.8, up: 1.6, size: 0.28, life: 0.4, tex: 'star_08' });
     } else if (w.id === 'daggerfan') {
       w.cdT = def.cd[w.lvl - 1] * cdMul;
@@ -1316,7 +1321,7 @@ function updateSurvivalInstances(){
     const gv = g.v || 1; const gsc = gv >= 5 ? 1.7 : gv >= 3 ? 1.4 : 1.1;
     const gy = 0.52 + Math.sin(t * 5 + i) * 0.1;
     p4.set(g.x, gy, g.z); e4.set(0, t * 2.6 + i, 0.32); q4.setFromEuler(e4); s4.set(gsc, gsc, gsc); m4.compose(p4, q4, s4); S.gemMesh.setMatrixAt(i, m4);
-    if (S.gemGlowMesh) { const gs = gsc * (1.12 + 0.12 * Math.sin(t * 4 + i)); q4.identity(); s4.set(gs, gs, gs); m4.compose(p4, q4, s4); S.gemGlowMesh.setMatrixAt(i, m4); }
+    if (S.gemGlowMesh) { const gs = gsc * (0.82 + 0.08 * Math.sin(t * 4 + i)); q4.identity(); s4.set(gs, gs * 0.7, gs); m4.compose(p4, q4, s4); S.gemGlowMesh.setMatrixAt(i, m4); }
     col.setHex((S.GEM_COLS || [0x2fd2ff])[(g.ci != null ? g.ci : 0) % 4]); try { S.gemMesh.setColorAt(i, col); if (S.gemGlowMesh) S.gemGlowMesh.setColorAt(i, col); } catch (er) {}
   }
   S.gemMesh.instanceMatrix.needsUpdate = true; if (S.gemMesh.instanceColor) S.gemMesh.instanceColor.needsUpdate = true;

@@ -213,7 +213,7 @@ setTimeout(bindFantasy, 1200);
 
 
 /* ================================================================ 4) v9.8-C 통합 가드 (모달 열림 시 타이틀 말풍선/이모트 숨김 · Rule #17 변경권 경로) */
-function anyModalOpen(){ try { return !!document.querySelector('.v9-modal.open, #arcadeHubModal.open, #creatorScr.open'); } catch (e) { return false; } }
+function anyModalOpen(){ try { return !!document.querySelector('.v9-modal.open, #arcadeHubModal.open, #creatorScr.open, #v96Cutscene') || document.body.classList.contains('cutting'); } catch (e) { return false; } }
 function titleLive(){ return !!(D.app && D.app.mode === 'title') && !anyModalOpen(); }
 (function(){
   if (W && typeof W.titleBubble === 'function') { const prev = W.titleBubble; W.titleBubble = function(){ if (!titleLive()) return; return prev.apply(this, arguments); }; }
@@ -231,5 +231,21 @@ function titleLive(){ return !!(D.app && D.app.mode === 'title') && !anyModalOpe
     V98.api.emote = function(kind, x, y, z){ try { const Fd = W.field; if (Fd && Fd.cam && Fd.player) { UI.emoteAt(kind, x != null ? x : Fd.player.x, y != null ? y : 1.7, z != null ? z : Fd.player.z, Fd.cam, 1.5); return (UI._emotes || []).length; } } catch (e) {} return 0; };
     V98.api.tickets = function(){ const S = D.game.shop || {}; return { clsChange: S.clsChange || 0, nameChange: S.nameChange || 0 }; };
   }
+
+/* v9.9 (#42395): 전체 메뉴 6타일 PNG 배지 (2×3) — 직업 변경 · 지도 · 뽑기 · 멀티 · 장비 · 배치 */
+(function(){
+  try {
+    const MP = { hmClassSwitch: ['menu-class.png', '직업 변경', '클래스 변경권 필요'], hmMap: ['menu-map.png', '전체 지도', '빠른 이동'], hmGacha: ['menu-gacha.png', '보물 뽑기', '1× · 5× · 스킵'], hmMulti: ['menu-party.png', '멀티 · 방 초대', '친구와 함께'], hmHero: ['menu-equip.png', '캐릭터 · 장비', '클래스 · 스킬'], hmHudEdit: ['menu-layout.png', '배치', 'HUD 정렬 · 반전'] };
+    function applyMenuIcons(){
+      try {
+        Object.keys(MP).forEach(id => { const b = document.getElementById(id); if (!b || b.getAttribute('data-png') === '1') return; const m = MP[id]; b.innerHTML = '<img class="hm-png" src="assets/ui/' + m[0] + '?v=28" alt="" draggable="false"><span class="hm-txt"><b>' + m[1] + '</b><small>' + m[2] + '</small></span>'; b.setAttribute('data-png', '1'); });
+        const rs = document.getElementById('hmHudReset'); if (rs) rs.style.display = 'none';
+      } catch (e) {}
+    }
+    ['openHudMenu', 'openMenu', 'renderMenu'].forEach(k => { const prev = UI[k]; if (typeof prev !== 'function') return; UI[k] = function(){ const r = prev.apply(this, arguments); applyMenuIcons(); return r; }; });
+    document.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('#btnHudMenu')) setTimeout(applyMenuIcons, 30); }, true);
+    if (document.readyState !== 'loading') setTimeout(applyMenuIcons, 400); else document.addEventListener('DOMContentLoaded', () => setTimeout(applyMenuIcons, 400));
+  } catch (e) {}
+})();
 })();
 })(window.CPL);

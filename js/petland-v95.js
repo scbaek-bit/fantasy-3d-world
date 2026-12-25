@@ -298,7 +298,7 @@ function ensureMenuExtras(){
   const grid = document.querySelector('#hudMenu .hm-grid');
   if (grid && !grid.querySelector('#hmClassSwitch')) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'hm-item'; b.id = 'hmClassSwitch';
-    b.innerHTML = (UI.icon ? UI.icon('swap') : '') + '<b>직업 변경</b><small>5클래스 캐릭터 선택</small>';
+    b.innerHTML = (UI.icon ? UI.icon('swap') : '') + '<b>직업 변경</b><small>클래스 변경권 필요</small>';
     grid.insertBefore(b, grid.firstChild);
   }
 }

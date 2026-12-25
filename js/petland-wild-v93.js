@@ -42,6 +42,21 @@ function play(m, name, ts, force){
 function flash(m, ms){ if (!m) return; m.flashT = ms || 0.1; for (const mm of m.mats) if (mm.emissive) { mm.emissive.setHex(0xffffff); mm.emissiveIntensity = 1.3; } }
 function unflash(m){ for (const mm of m.mats) if (mm.emissive) { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 1; } }
 
+/* v9.9: 몬스터 공격 예고 연출 — 붉은 발광 틴트 + 붉은 바닥 링(사거리) + 전방 부채꼴 아크 */
+function mobTele(M, on, u){
+  try {
+    if (!M.tele && on) {
+      M.tele = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.0, 28), new THREE.MeshBasicMaterial({ color: 0xff4a3a, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+      M.tele.rotation.x = -Math.PI / 2; M.tele.position.y = 0.085; M.tele.visible = false; M.group.add(M.tele);
+      M.teleArc = new THREE.Mesh(new THREE.RingGeometry(0.45, 1.0, 18, 1, -0.62, 1.24), new THREE.MeshBasicMaterial({ color: 0xff7a5a, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+      M.teleArc.rotation.x = -Math.PI / 2; M.teleArc.rotation.z = 0; M.teleArc.position.y = 0.09; M.teleArc.visible = false; M.group.add(M.teleArc);
+    }
+    if (M.tele) { M.tele.visible = !!on; M.tele.scale.setScalar((M.role === 'archer' ? 2.4 : 2.2) * (0.55 + 0.45 * (u || 0))); M.tele.material.opacity = 0.25 + 0.55 * (u || 0); }
+    if (M.teleArc) { M.teleArc.visible = !!on && M.role !== 'archer'; M.teleArc.scale.setScalar(2.35 * (0.55 + 0.45 * (u || 0))); M.teleArc.material.opacity = 0.22 + 0.5 * (u || 0); }
+    if (M.m && M.m.mats) M.m.mats.forEach(mm => { if (mm.emissive) { if (on) { mm.emissive.setHex(0xff2a1a); mm.emissiveIntensity = 0.6 + 0.65 * (u || 0); } else { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 1; } } });
+  } catch (e) {}
+}
+
 /* ---------------- 확장 지형/랜드마크 빌드 ---------------- */
 function buildLandmarks(){
   const Fd = W.field; const sc = Fd.scene; if (!sc || WILD._landBuilt) return; WILD._landBuilt = true;
@@ -143,7 +158,7 @@ function spawnMob(role, x, z, hx, hz){
   P.active = true; P.dying = false; P.dieT = 0; P.m.group.visible = true; P.m.flashT = 0; P.x = x; P.z = z; P.hx = hx; P.hz = hz; P.ang = Math.random() * 6.28; P.state = 'idle';
   P.hp = role === 'boss' ? 90 : role === 'warrior' ? 34 : role === 'rogue' ? 24 : 20; P.maxHp = P.hp;
   P.spd = role === 'boss' ? 2.6 : role === 'rogue' ? 4.6 : 3.0 + (role === 'warrior' ? 0.2 : 0.7); P.dmg = role === 'boss' ? 16 : role === 'warrior' ? 10 : 7;
-  P.atkCd = 0; P.atkT = 0; P.wanderT = 1 + Math.random() * 2; P.group = P.m.group; P.group.position.set(x, 0, z); P.group.rotation.y = Math.PI;
+  P.atkCd = 0; P.atkT = 0; P.phase = ''; P.phaseT = 0; P.swingHit = true; P.wanderT = 1 + Math.random() * 2; P.group = P.m.group; P.group.position.set(x, 0, z); P.group.rotation.y = Math.PI; mobTele(P, false, 0);
   try { P.m.mixer.stopAllAction(); } catch (e) {} play(P.m, 'idle', 1, true);
   return P;
 }
@@ -183,17 +198,56 @@ function updateWild(dt){
     if (M.flashT > 0) { M.flashT -= dt; if (M.flashT <= 0) unflash(M.m); }
     const dHome = Math.hypot(M.x - M.hx, M.z - M.hz), dP = Math.hypot(P.x - M.x, P.z - M.z);
     const leash = pSafe || dHome > 26;
+    if (leash && M.phase) { M.phase = ''; M.phaseT = 0; mobTele(M, false, 0); }
     if (!leash && dP < 12.5 && !pSafe) M.state = 'chase';
     else if (dP > 20 || leash) M.state = 'idle';
     if (M.state === 'chase') {
       const stopD = M.role === 'archer' ? 7.5 : 1.7;
-      if (dP > stopD) { const dx = (P.x - M.x) / dP, dz = (P.z - M.z) / dP; const nx = M.x + dx * M.spd * dt, nz = M.z + dz * M.spd * dt; if (W.canWalk(nx, nz)) { M.x = nx; M.z = nz; } M.group.rotation.y = Math.atan2(dx, dz); play(M.m, M.role === 'archer' && dP < 9 ? 'idle' : 'run', 1.15 + Math.min(0.5, M.spd * 0.06)); }
-      else { M.group.rotation.y = Math.atan2(P.x - M.x, P.z - M.z); play(M.m, M.role === 'archer' ? 'cast' : 'atk', 1.4); M.atkCd -= dt; if (M.atkCd <= 0) { M.atkCd = M.role === 'archer' ? 2.1 : 1.25; M.atkT = 0.4; if (M.role === 'archer') { spawnArrow(M); } else hurtHero(M.dmg, M); } }
+      if (M.phase === 'windup') {
+        /* v9.9: 0.45초 예고 — 붉은 틴트 + 붉은 바닥 링/부채꼴이 차오르고, 웅크리며 뒤로 당김 → 그 사이에 피하면 회피! */
+        M.phaseT -= dt; M.group.rotation.y = Math.atan2(P.x - M.x, P.z - M.z);
+        const uu = clamp(1 - M.phaseT / 0.45, 0, 1); mobTele(M, true, uu);
+        play(M.m, 'idle', 1);
+        if (dP > (M.role === 'archer' ? 13 : 4.2)) { M.phase = ''; mobTele(M, false, 0); }
+        else if (M.phaseT <= 0) {
+          M.phase = 'swing'; M.phaseT = 0.24; M.swingHit = false; mobTele(M, false, 0);
+          play(M.m, M.role === 'archer' ? 'cast' : 'atk', 1.7, true);
+          if (M.role === 'archer') spawnArrow(M);
+          if (Fd.fx) Fd.fx.ring(M.x + Math.sin(M.group.rotation.y) * 1.0, M.z + Math.cos(M.group.rotation.y) * 1.0, { color: 0xff6a5a, r0: 0.3, r1: M.role === 'archer' ? 1.0 : 1.8, life: 0.28 });
+          try { Sfx().whoosh && Sfx().whoosh(0); Sfx().moleTap && 0; } catch (e) {}
+        }
+      } else if (M.phase === 'swing') {
+        /* v9.9: 실제 스윙 — 앞으로 돌진 + 타격 프레임(0.12s)에 데미지 + 붉은/흰 검기 아크 */
+        M.phaseT -= dt;
+        const dirx = Math.sin(M.group.rotation.y), dirz = Math.cos(M.group.rotation.y);
+        if (!M.swingHit) {
+          if (M.role !== 'archer' && dP > 1.25) { const nx = M.x + dirx * 6.4 * dt, nz = M.z + dirz * 6.4 * dt; const po = W.pushOutSolid ? W.pushOutSolid(nx, nz, 0.4) : [nx, nz]; M.x = po[0]; M.z = po[1]; }
+          if (M.phaseT <= 0.12) {
+            M.swingHit = true;
+            if (M.role !== 'archer') {
+              const dx2 = P.x - M.x, dz2 = P.z - M.z; const d2 = Math.hypot(dx2, dz2) || 1; const dot = (dx2 * dirx + dz2 * dirz) / d2;
+              if (Fd.fx) Fd.fx.burst(M.x + dirx * 1.2, 1.05, M.z + dirz * 1.2, { color: 0xff9a7a, count: 10, speed: 3.0, up: 1.7, size: 0.28, life: 0.32, tex: 'star_08' });
+              if (d2 <= 2.45 && dot > 0.05) hurtHero(M.dmg, M);
+            }
+          }
+        }
+        if (M.phaseT <= 0) { M.phase = 'cool'; M.phaseT = M.role === 'archer' ? 1.5 : 0.8; }
+      } else if (M.phase === 'cool') {
+        M.phaseT -= dt;
+        if (dP > stopD) { M.phase = ''; }
+        else { M.group.rotation.y = Math.atan2(P.x - M.x, P.z - M.z); play(M.m, 'idle', 1); if (M.phaseT <= 0) { M.phase = 'windup'; M.phaseT = 0.45; } }
+      } else if (dP > stopD) {
+        const dx = (P.x - M.x) / dP, dz = (P.z - M.z) / dP; const nx = M.x + dx * M.spd * dt, nz = M.z + dz * M.spd * dt; if (W.canWalk(nx, nz)) { M.x = nx; M.z = nz; } M.group.rotation.y = Math.atan2(dx, dz); play(M.m, M.role === 'archer' && dP < 9 ? 'idle' : 'run', 1.15 + Math.min(0.5, M.spd * 0.06));
+      } else {
+        M.group.rotation.y = Math.atan2(P.x - M.x, P.z - M.z); play(M.m, 'idle', 1); M.phase = 'windup'; M.phaseT = 0.45; mobTele(M, false, 0);
+      }
+      if (W.pushOutSolid) { const po = W.pushOutSolid(M.x, M.z, 0.4); M.x = po[0]; M.z = po[1]; }
     } else {
       M.wanderT -= dt; if (M.wanderT <= 0) { M.wanderT = 2 + Math.random() * 3; M.ang = Math.random() * 6.28; M.moving = Math.random() < 0.6; }
       if (M.moving) { const nx = M.x + Math.sin(M.ang) * 0.9 * dt, nz = M.z + Math.cos(M.ang) * 0.9 * dt; if (Math.hypot(nx - M.hx, nz - M.hz) < 4 && W.canWalk(nx, nz)) { M.x = nx; M.z = nz; } M.group.rotation.y = M.ang; play(M.m, 'walk', 0.9); }
       else play(M.m, 'idle', 1);
       if (dHome > 22) { const dx = (M.hx - M.x) / dHome, dz = (M.hz - M.z) / dHome; M.x += dx * M.spd * 0.7 * dt; M.z += dz * M.spd * 0.7 * dt; }
+      if (W.pushOutSolid) { const po = W.pushOutSolid(M.x, M.z, 0.4); M.x = po[0]; M.z = po[1]; }
       M.hp = Math.min(M.maxHp, M.hp + dt * 3);
     }
     M.group.position.set(M.x, 0, M.z); M.m.mixer.update(dt);
@@ -231,6 +285,10 @@ function hurtHero(dmg, M){
   try { Sfx().hurt && Sfx().hurt(); } catch (e) {}
   if (navigator.vibrate && g.settings.vibration !== false) { try { navigator.vibrate(18); } catch (e) {} }
   Fd.kick = 0.25; Fd.heroSquash = 0.4; Fd.heroSquashDir = -1;
+  /* v9.9: 피격 리코일 — 맞은 반대 방향으로 넉백 + 붉은 충격 링 */
+  if (M) { const ax = P.x - M.x, az = P.z - M.z; const al = Math.hypot(ax, az) || 1; P.vx = (P.vx || 0) + ax / al * 6.5; P.vz = (P.vz || 0) + az / al * 6.5; }
+  Fd.hurtFlashT = 0.25;
+  if (Fd.fx) Fd.fx.ring(P.x, P.z, { color: 0xff6a5a, r0: 0.3, r1: 1.5, life: 0.26 });
   if (P.hp <= 0) { P.hp = P.maxHp; P.x = 0; P.z = 5.6; P.vx = 0; P.vz = 0; UI.toast('해골들에게 둘러싸였지만 광장에서 다시 일어났어요!', 'warn'); if (Fd.fx) Fd.fx.ring(0, 5.6, { color: 0xffe08a, r0: 0.3, r1: 3.0, life: 0.6 }); }
   UI.updateHeroStatus && UI.updateHeroStatus();
 }
@@ -298,6 +356,8 @@ function strike(r, isSkill){
     if (!isSkill) { const da = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - P.facing), Math.cos(Math.atan2(dx, dz) - P.facing))); if (da > arc) continue; }
     hitMob(M, baseDmg, { kb: isSkill ? 1.8 : (r.finisher ? 1.4 : 0.7) }); hits++;
   }
+  // v9.9: 부술 수 있는 바위도 스킬 범위에 포함 (일반 공격은 _heroFieldCommit 에서 처리)
+  if (isSkill && Fd.rocks && W.hitRock) for (const rk of Fd.rocks) { if (!rk.alive) continue; const dd = Math.hypot(rk.x - sx, rk.z - sz); if (dd > range + rk.r) continue; W.hitRock(rk, baseDmg); hits++; }
   // 공격으로 상자/우리도 열 수 있음
   for (const C of WILD.chests) if (!C.opened && Math.hypot(C.x - sx, C.z - sz) < range) openChest(C);
   for (const Cg of WILD.cages) if (!Cg.freed && Math.hypot(Cg.x - P.x, Cg.z - P.z) < Math.max(1.9, range * 0.8)) freeCage(Cg);

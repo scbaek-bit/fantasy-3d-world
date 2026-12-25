@@ -162,7 +162,7 @@ W.loadAll = function(onProgress){
   W.ASSETS.skeletons = {};
   ['minion', 'warrior', 'rogue', 'mage'].forEach(n => jobs.push({ label: 'skel ' + n, run: () => loadGLB(loader, 'assets/skeletons/' + n + '.glb').then(g => { W.ASSETS.skeletons[n] = g; }) }));
   // KayKit 소품 (kk-pack.js base64) — 무대 소품만
-  const KK_NEED = ['building_tavern_green', 'building_windmill_green', 'tree_single_a', 'hills_a_trees', 'column', 'pillar', 'banner_red', 'barrel_large', 'crate_a_big', 'torch_lit', 'torch_mounted', 'flag_green', 'sack', 'chest_gold', 'bush' /* 없으면 skip */];
+  const KK_NEED = ['building_tavern_green', 'building_windmill_green', 'tree_single_a', 'hills_a_trees', 'column', 'pillar', 'banner_red', 'barrel_large', 'crate_a_big', 'torch_lit', 'torch_mounted', 'flag_green', 'sack', 'chest_gold', 'bush', /* v9.9 던전 소품 */ 'crates_stacked', 'pillar_decorated', 'rubble_large', 'candle_lit', 'weaponrack'];
   KK_NEED.forEach(n => {
     if (window.GLB_DATA && window.GLB_DATA['kk/' + n]) jobs.push({ label: 'kk ' + n, run: () => parseGLB(loader, window.GLB_DATA['kk/' + n]).then(g => { W.ASSETS.kk[n] = g; }) });
   });
@@ -924,18 +924,22 @@ W.buildFieldScene = function(){
   const trunks = new THREE.InstancedMesh(trunkGeo, new THREE.MeshStandardMaterial({ color: 0x8b5e3c, roughness: 0.9 }), treeSpots.length);
   const leaves = new THREE.InstancedMesh(leafGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, envMapIntensity: 0.3 }), treeSpots.length);
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), s4 = new THREE.Vector3(), p4 = new THREE.Vector3(), col4 = new THREE.Color();
+  Fd.treeCols = []; // v9.9: 큰 나무 줄기 원형 충돌 (안으로 합체 방지)
   treeSpots.forEach(([x, z], i) => {
     const sc4 = 0.8 + rng() * 0.95; q4.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rng() * TAU); p4.set(x, 0, z); s4.set(sc4, sc4 * (0.9 + rng() * 0.55), sc4);
     m4.compose(p4, q4, s4); trunks.setMatrixAt(i, m4); leaves.setMatrixAt(i, m4);
     col4.setHSL(0.285 + rng() * 0.07, 0.44 + rng() * 0.18, 0.30 + rng() * 0.13); leaves.setColorAt(i, col4);
+    if (sc4 >= 1.05) Fd.treeCols.push({ x, z, r: 0.3 * sc4 + 0.3 });
   });
   trunks.castShadow = true; leaves.castShadow = true; trunks.instanceMatrix.needsUpdate = true; leaves.instanceMatrix.needsUpdate = true; if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
   sc.add(trunks); sc.add(leaves); Fd.instTrees = [trunks, leaves];
   // 바위 40개
   const rockSpots = []; let rg = 0;
   while (rockSpots.length < 40 && rg++ < 1500) { const x = (rng() * 2 - 1) * 58, z = (rng() * 2 - 1) * 58; if (blocked(x, z, 0.8)) continue; rockSpots.push([x, z]); }
+  /* v9.9: 바위 = 단단한 원형 충돌 + 부술 수 있는 오브젝트 (hp 3 · 3대 맞으면 부서지고 코인/강화석 드랍 · 45초 뒤 리스폰) */
   const rocksI = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.92, flatShading: true }), rockSpots.length);
-  rockSpots.forEach(([x, z], i) => { const sc4 = 0.4 + rng() * 1.1; p4.set(x, sc4 * 0.45, z); q4.setFromEuler(new THREE.Euler(rng(), rng() * 6, rng() * 0.6)); s4.set(sc4, sc4 * 0.75, sc4); m4.compose(p4, q4, s4); rocksI.setMatrixAt(i, m4); });
+  Fd.rocks = [];
+  rockSpots.forEach(([x, z], i) => { const sc4 = 0.4 + rng() * 1.1; const rq = (function(){ const e = new THREE.Euler(rng(), rng() * 6, rng() * 0.6); return new THREE.Quaternion().setFromEuler(e); })(); p4.set(x, sc4 * 0.45, z); s4.set(sc4, sc4 * 0.75, sc4); m4.compose(p4, rq, s4); rocksI.setMatrixAt(i, m4); Fd.rocks.push({ i, x, z, sc: sc4, baseY: sc4 * 0.45, quat: rq, r: sc4 * 0.8, hp: 3, maxHp: 3, alive: true, respawnT: 0, shakeT: 0, cd: 0 }); });
   rocksI.castShadow = true; rocksI.receiveShadow = true; rocksI.instanceMatrix.needsUpdate = true; sc.add(rocksI); Fd.instRocks = rocksI;
   // 풀숲 380개 (바람 스웨이 shader)
   const bladeGeo = new THREE.ConeGeometry(0.08, 0.52, 3); bladeGeo.translate(0, 0.26, 0);
@@ -1155,6 +1159,7 @@ W.updateField = function(dt, input){
     Fd.dodgeT -= rawDt; const ddx = Fd.dodgeVX || 0, ddz = Fd.dodgeVZ || 0;
     const nx = p.x + ddx * rawDt, nz = p.z + ddz * rawDt;
     if (W.canWalk(nx, p.z)) p.x = nx; if (W.canWalk(p.x, nz)) p.z = nz;
+    if (W.pushOutSolid) { const po = W.pushOutSolid(p.x, p.z, 0.42); p.x = po[0]; p.z = po[1]; }
     p.vx = 0; p.vz = 0; p.speed = Math.hypot(ddx, ddz) * 0.6; p.facing = Math.atan2(ddx, ddz);
     if (Fd.dodgeT <= 0) { Fd.dodgeVX = 0; Fd.dodgeVZ = 0; }
   } else {
@@ -1167,6 +1172,7 @@ W.updateField = function(dt, input){
       const nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
       if (W.canWalk(nx, p.z)) p.x = nx; else p.vx = 0;
       if (W.canWalk(p.x, nz)) p.z = nz; else p.vz = 0;
+      if (W.pushOutSolid) { const po = W.pushOutSolid(p.x, p.z, 0.42); p.x = po[0]; p.z = po[1]; }
       p.facing = Math.atan2(p.vx, p.vz);
     }
   }
@@ -1211,7 +1217,7 @@ W.updateField = function(dt, input){
     const tz = p.z - Math.cos(p.facing) * back - Math.sin(p.facing) * side;
     const dx = tx - q.x, dz = tz - q.z; const dist = Math.hypot(dx, dz);
     let spd = 0;
-    if (dist > 0.35) { const k = Math.min(dist, (2.6 + dist * 4.2) * dt); q.x += dx / dist * k; q.z += dz / dist * k; spd = k / Math.max(0.001, dt); }
+    if (dist > 0.35) { const k = Math.min(dist, (2.6 + dist * 4.2) * dt); q.x += dx / dist * k; q.z += dz / dist * k; if (W.pushOutSolid) { const po = W.pushOutSolid(q.x, q.z, 0.3); q.x = po[0]; q.z = po[1]; } spd = k / Math.max(0.001, dt); }
     const hop = Math.abs(Math.sin(t * (dist > 0.5 ? 8.2 : 3.2) + q.ph)) * (dist > 0.5 ? 0.2 : 0.05);
     q.pet.group.position.set(q.x, hop, q.z);
     const face = Math.atan2(dx, dz); let dd = (dist > 0.5 ? face : p.facing) - q.pet.group.rotation.y;
@@ -1339,6 +1345,7 @@ W.updateField = function(dt, input){
   Fd.cam.position.x = lerp(Fd.cam.position.x, cx, kk); Fd.cam.position.y = lerp(Fd.cam.position.y, cy, kk); Fd.cam.position.z = lerp(Fd.cam.position.z, cz, kk);
   Fd.cam.lookAt(p.x, 1.25, p.z);
   if (Fd.kick > 0) { Fd.kick = Math.max(0, Fd.kick - rawDt * 3.2); Fd.cam.position.x += (Fd.kickX || 0) * Fd.kick * 2.4; Fd.cam.position.z += (Fd.kickZ || 0) * Fd.kick * 2.4; }
+  try { if (W.updateRocks) W.updateRocks(rawDt || dt); } catch (e) {}
   W.tickShadow(Fd.sun, dt);
   if (Fd.fx) Fd.fx.update(dt);
 };
@@ -1358,7 +1365,63 @@ W.canWalk = function(x, z){
   if (Math.hypot(x - Fd.DUNGEON.x, z - Fd.DUNGEON.z) < 1.7) return false; // 던전 포탈
   if (Math.hypot(x - Fd.ARCADE.x, z - Fd.ARCADE.z) < 2.1) return false; // 오락실 부스
   if (Math.hypot(x - 5.6, z - 7.9) < 1.2 || Math.hypot(x + 5.4, z - 7.6) < 1.2) return false; // 노점
+  /* v9.9: 바위 · 큰 나무 줄기 — 안으로 합체하지 못하도록 원형 충돌 */
+  if (Fd.rocks) for (let i = 0; i < Fd.rocks.length; i++) { const rk = Fd.rocks[i]; if (rk.alive && Math.hypot(x - rk.x, z - rk.z) < rk.r + 0.32) return false; }
+  if (Fd.treeCols) for (let i = 0; i < Fd.treeCols.length; i++) { const tr = Fd.treeCols[i]; if (Math.hypot(x - tr.x, z - tr.z) < tr.r) return false; }
   return true;
+};
+/* v9.9: 바위·나무 원형 충돌체 밖으로 부드럽게 밀어내기 (히어로 · 몬스터 · 야생 펫 공용) */
+W.pushOutSolid = function(x, z, rad){
+  const Fd = F; if (!Fd) return [x, z]; rad = rad == null ? 0.42 : rad; let px = x, pz = z;
+  const solve = (cx, cz, cr) => { const dx = px - cx, dz = pz - cz; const d = Math.hypot(dx, dz); const min = cr + rad; if (d < min) { if (d < 0.0001) { px = cx + min; } else { px = cx + dx / d * min; pz = cz + dz / d * min; } } };
+  if (Fd.rocks) for (let i = 0; i < Fd.rocks.length; i++) { const rk = Fd.rocks[i]; if (rk.alive) solve(rk.x, rk.z, rk.r * 0.92); }
+  if (Fd.treeCols) for (let i = 0; i < Fd.treeCols.length; i++) solve(Fd.treeCols[i].x, Fd.treeCols[i].z, Fd.treeCols[i].r);
+  return [px, pz];
+};
+/* v9.9: 바위 타격 — hp 3, 맞을 때마다 흔들림 + 돌가루, 3대째 부서질 때 파편 + 코인/강화석 드랍 + FX.boom(), 45초 뒤 리스폰 */
+W.hitRock = function(rock, dmg){
+  const Fd = F; if (!Fd || !rock || !rock.alive || Fd.mode && Fd.mode !== 'field') return null;
+  if (rock.cd > 0.05) return { broke: false, hp: rock.hp, cd: true };
+  rock.cd = 0.18; rock.hp -= 1; rock.shakeT = 0.26;
+  const fx = Fd.fx;
+  if (fx) fx.burst(rock.x, rock.baseY + rock.sc * 0.55, rock.z, { color: 0xd8dce4, count: 8, speed: 2.4, up: 1.8, size: 0.26, life: 0.42, tex: 'smoke_03' });
+  try { const S = window.GameAudio || {}; if (S.hit) S.hit(false); if (S.bonk) S.bonk && S.bonk(); } catch (e) {}
+  try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(8); } catch (e) {}
+  if (rock.hp > 0) { Fd.lastRock = { hp: rock.hp, maxHp: rock.maxHp, x: rock.x, z: rock.z, broke: false, at: performance.now() }; return { broke: false, hp: rock.hp }; }
+  // 부서짐
+  rock.alive = false; rock.respawnT = 45; rock.shakeT = 0;
+  try { const m4b = new THREE.Matrix4().makeScale(0.0001, 0.0001, 0.0001); m4b.setPosition(rock.x, -60, rock.z); Fd.instRocks.setMatrixAt(rock.i, m4b); Fd.instRocks.instanceMatrix.needsUpdate = true; } catch (e) {}
+  if (fx) { fx.burst(rock.x, rock.baseY + 0.3, rock.z, { color: 0xb9c0cc, count: 26, speed: 4.6, up: 3.6, size: 0.36, life: 0.7, tex: 'smoke_03' }); fx.burst(rock.x, rock.baseY + 0.4, rock.z, { color: 0xe8ecf2, count: 14, speed: 4.0, up: 3.0, size: 0.3, life: 0.55, tex: 'star_08' }); fx.ring(rock.x, rock.z, { color: 0xd8e0ea, r0: 0.4, r1: 2.4 + rock.sc, life: 0.4 }); }
+  try { const S = window.GameAudio || {}; if (S.clash) S.clash(); if (S.boom) S.boom(); } catch (e) {}
+  try { const FXb = D.FX || window.FX; if (FXb && FXb.boomAt && Fd.cam) FXb.boomAt({ x: rock.x, y: 0.8, z: rock.z }, Fd.cam, { intensity: 0.85, text: '쾅!', color: '#d8e0ea', kind: 'flare', sound: false, shake: false }); } catch (e) {}
+  const g = D.game; const coins = 6 + Math.floor(Math.random() * 10); g.coins += coins; try { D.trackDaily && D.trackDaily('coinsEarned', coins); } catch (e) {}
+  let dropTxt = '+' + coins + ' 코인';
+  const stoneChance = 0.45; if (Math.random() < stoneChance) { g.treats = (g.treats || 0) + 1; dropTxt += ' · 강화석 +1'; }
+  try { if (D.UI && D.UI.floatTextWorld) D.UI.floatTextWorld(dropTxt, rock.x, 1.9, rock.z, '#ffe08a', Fd.cam); } catch (e) {}
+  try { D.save && D.save(); if (D.UI && D.UI.refreshHud) D.UI.refreshHud(); } catch (e) {}
+  Fd.kick = Math.max(Fd.kick || 0, 0.22);
+  Fd.lastRock = { hp: 0, maxHp: rock.maxHp, x: rock.x, z: rock.z, broke: true, coins, at: performance.now() };
+  return { broke: true, hp: 0, coins };
+};
+/* v9.9: 바위 흔들림 · 리스폰 타이머 (updateField 끝에서 매 프레임 호출) */
+W.updateRocks = function(dt){
+  const Fd = F; if (!Fd || !Fd.rocks || !Fd.instRocks) return;
+  const t = Fd.t || 0; let dirty = false;
+  const m4r = new THREE.Matrix4(), p4r = new THREE.Vector3(), s4r = new THREE.Vector3();
+  for (let i = 0; i < Fd.rocks.length; i++) {
+    const rk = Fd.rocks[i]; if (rk.cd > 0) rk.cd = Math.max(0, rk.cd - dt);
+    if (!rk.alive) {
+      rk.respawnT = Math.max(0, rk.respawnT - dt);
+      if (rk.respawnT <= 0) { const pd = Math.hypot(Fd.player.x - rk.x, Fd.player.z - rk.z); if (pd > 12) { rk.alive = true; rk.hp = rk.maxHp; p4r.set(rk.x, rk.baseY, rk.z); s4r.set(rk.sc, rk.sc * 0.75, rk.sc); m4r.compose(p4r, rk.quat, s4r); Fd.instRocks.setMatrixAt(rk.i, m4r); dirty = true; } }
+      continue;
+    }
+    if (rk.shakeT > 0) {
+      rk.shakeT = Math.max(0, rk.shakeT - dt); const k = rk.shakeT / 0.26; const wob = 1 + Math.sin(rk.shakeT * 70) * 0.1 * k;
+      p4r.set(rk.x + Math.sin(rk.shakeT * 55) * 0.06 * k, rk.baseY, rk.z); s4r.set(rk.sc * wob, rk.sc * 0.75 * (2 - wob), rk.sc * wob); m4r.compose(p4r, rk.quat, s4r); Fd.instRocks.setMatrixAt(rk.i, m4r); dirty = true;
+      if (rk.shakeT <= 0) { p4r.set(rk.x, rk.baseY, rk.z); s4r.set(rk.sc, rk.sc * 0.75, rk.sc); m4r.compose(p4r, rk.quat, s4r); Fd.instRocks.setMatrixAt(rk.i, m4r); }
+    }
+  }
+  if (dirty) Fd.instRocks.instanceMatrix.needsUpdate = true;
 };
 
 /* 간식 포획 연출 시작 (3번 흔들고 팡!) */

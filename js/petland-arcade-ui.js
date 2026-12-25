@@ -110,9 +110,7 @@ AUI.renderHub = function(){
 };
 function evoStrip(){
   const list = W.SV_EVO_LIST || []; if (!list.length) return '';
-  const wIc = { aura: 'aura', holy: 'sword', bolt: 'bolt', boom: 'boom', daggerfan: 'dash', arrow: 'target' };
-  const pIc = { might: 'bolt', wind: 'dash', blast: 'target', swift: 'spin', hawk: 'target', life: 'heart' };
-  return '<div class="evo-strip"><b>' + UI.icon('spark') + '진화 레시피 · 무기 Lv.3 + 짝꿍 패시브 Lv.2</b>' + list.map(e => '<span class="evo-step">' + UI.icon(wIc[e.ic] || 'spark') + ' ' + esc(e.ko) + ' + ' + UI.icon(pIc[e.pid] || 'passive') + ' ' + esc(e.pko) + ' = <em>' + esc(e.name) + '</em></span>').join('') + '</div>';
+  return '<div class="evo-strip"><b>' + UI.icon('spark') + '진화 레시피 · 무기 Lv.3 + 짝꿍 패시브 Lv.2</b>' + list.map(e => '<span class="evo-step">' + svImg(e.wid) + ' ' + esc(e.ko) + ' + ' + svImg(e.pid) + ' ' + esc(e.pko) + ' = <em>' + esc(e.name) + '</em></span>').join('') + '</div>';
 }
 function svShopEntry(){
   const a = D.game.arcade; const sg = a.survivalGold || 0;
@@ -186,9 +184,10 @@ AUI.showGameUI = function(gameId){
   AUI._lastHudT = 0;
 };
 AUI.exitGameToField = function(){
-  // v9.2: 미니게임 나가기 → 이전 화면(오락실 허브)으로 복귀
+  /* v9.9 (#41970): 결과 모달 '광장으로' → 오락실 허브가 아니라 3D 광장 필드로 바로 복귀 (exitArcade(false)) */
   const p = $('#arcadePlay'); if (p) { p.classList.remove('show'); p.setAttribute('aria-hidden', 'true'); }
-  if (D.app && D.app.exitArcade) D.app.exitArcade(true); else { W.arcadeQuit(); }
+  try { if (AUI.closeHub) AUI.closeHub(true); } catch (e) {}
+  if (D.app && D.app.exitArcade) D.app.exitArcade(false); else { W.arcadeQuit(); }
   AUI.currentGame = null;
 };
 AUI.exitGameToHub = function(){
@@ -333,6 +332,10 @@ AUI.pdConfetti = function(){
 /* --- 서바이벌 HUD --- */
 const SV_ICONS = { aura: 'aura', holy: 'sword', bolt: 'bolt', boom: 'boom', daggerfan: 'dash', arrow: 'target' };
 const SV_PICONS = { might: 'bolt', wind: 'dash', blast: 'target', swift: 'spin', hawk: 'target', life: 'heart' };
+/* v9.9 (#41901/#41914): 서바이벌 전용 카툰 PNG 아이콘 12종 (무기 6 · 패시브 6) */
+const SV_PNG = { holy: 'sv-w-sword', boom: 'sv-w-axe', bolt: 'sv-w-fireball', daggerfan: 'sv-w-dagger', arrow: 'sv-w-arrow', aura: 'sv-w-aura', might: 'sv-p-power', wind: 'sv-p-boots', blast: 'sv-p-orb', swift: 'sv-p-gauntlet', hawk: 'sv-p-eye', life: 'sv-p-heart' };
+function svImg(id, cls){ const n = SV_PNG[id]; if (!n) return UI.icon(SV_ICONS[id] || SV_PICONS[id] || 'star'); let q = ''; try { const b = (D.V96 && D.V96.MG_BASE) || ''; const qi = b.indexOf('?'); q = qi >= 0 ? b.slice(qi) : ''; } catch (e) {} return '<img class="sv-ic ' + (cls || '') + '" src="assets/minigames/' + n + '.png' + q + '" alt="" draggable="false">'; }
+W.SV_PNG = SV_PNG;
 AUI.renderSurvivalHud = function(sv){
   if (!sv) return;
   const set = (id, v, prop) => { const e = $(id); if (!e) return; if (prop) { if (e.style[prop] !== v) e.style[prop] = v; } else if (e.textContent !== String(v)) e.textContent = v; };
@@ -345,9 +348,9 @@ AUI.renderSurvivalHud = function(sv){
   if (wh) {
     const pip = (lv) => '<span class="sv-pips">' + [0, 1, 2].map(i => '<i class="' + (i < lv ? 'on' : '') + '"></i>').join('') + '</span>';
     let html = '';
-    for (let i = 0; i < 6; i++) { const w = sv.weapons[i]; if (w) { const def = W.SV_WEAPONS[w.id] || {}; const pv = sv.passives[def.evo ? def.evo.passive : ''] || 0; const ready = w.lvl >= 3 && !w.evolved && pv >= 2; html += '<span class="sv-sq w' + (w.evolved ? ' evo' : '') + (ready ? ' ready' : '') + '" data-wid="' + w.id + '" title="' + esc(w.ko) + '">' + UI.icon(SV_ICONS[w.id] || 'spark') + pip(w.lvl) + (ready ? '<em class="sv-star">★</em>' : '') + (w.evolved ? '<em class="sv-evo-tag">EVO</em>' : '') + '</span>'; } else html += '<span class="sv-sq empty"></span>'; }
+    for (let i = 0; i < 6; i++) { const w = sv.weapons[i]; if (w) { const def = W.SV_WEAPONS[w.id] || {}; const pv = sv.passives[def.evo ? def.evo.passive : ''] || 0; const ready = w.lvl >= 3 && !w.evolved && pv >= 2; html += '<span class="sv-sq w' + (w.evolved ? ' evo' : '') + (ready ? ' ready' : '') + '" data-wid="' + w.id + '" title="' + esc(w.ko) + '">' + svImg(w.id, 'sv-ic-w') + pip(w.lvl) + (ready ? '<em class="sv-star">★</em>' : '') + (w.evolved ? '<em class="sv-evo-tag">EVO</em>' : '') + '</span>'; } else html += '<span class="sv-sq empty"></span>'; }
     const pids = Object.keys(sv.passives || {});
-    for (let i = 0; i < 6; i++) { const id = pids[i]; if (id) { html += '<span class="sv-sq p" data-pid="' + id + '" title="' + esc((W.SV_PASSIVES[id] || {}).ko || id) + '">' + UI.icon(SV_PICONS[id] || 'passive') + pip(sv.passives[id]) + '</span>'; } else html += '<span class="sv-sq empty p"></span>'; }
+    for (let i = 0; i < 6; i++) { const id = pids[i]; if (id) { html += '<span class="sv-sq p" data-pid="' + id + '" title="' + esc((W.SV_PASSIVES[id] || {}).ko || id) + '">' + svImg(id, 'sv-ic-p') + pip(sv.passives[id]) + '</span>'; } else html += '<span class="sv-sq empty p"></span>'; }
     html = '<div class="sv-slotgrid">' + html + '</div>';
     if (wh.innerHTML !== html) wh.innerHTML = html;
   }
@@ -360,7 +363,7 @@ AUI.renderSurvivalHud = function(sv){
     if (AUI.svDraftKey !== key) {
       AUI.svDraftKey = key; draft.classList.add('on');
       const de = $('#svDraftEvo'); if (de) de.innerHTML = evoStrip();
-      $('#svDraftCards').innerHTML = sv.draft.map((c, i) => '<button type="button" class="sv-card k-' + c.kind + (c.pair ? ' pair' : '') + '" data-sv-card="' + i + '"><span class="svc-ico">' + UI.icon(c.icon === 'star' ? 'spark' : (SV_ICONS[c.icon] || SV_PICONS[c.icon] || 'star')) + '</span>' + (c.pair ? '<i class="sv-pair">진화 짝꿍!</i>' : '') + '<b>' + esc(c.title) + '</b><span>' + esc(c.desc) + '</span><em>' + (c.kind === 'evo' ? '진화!' : c.kind === 'pup' ? '패시브' : '무기') + '</em></button>').join('');
+      $('#svDraftCards').innerHTML = sv.draft.map((c, i) => '<button type="button" class="sv-card k-' + c.kind + (c.pair ? ' pair' : '') + '" data-sv-card="' + i + '"><span class="svc-ico">' + (c.wid ? svImg(c.wid) : c.pid ? svImg(c.pid) : UI.icon('spark')) + '</span>' + (c.pair ? '<i class="sv-pair">진화 짝꿍!</i>' : '') + '<b>' + esc(c.title) + '</b><span>' + esc(c.desc) + '</span><em>' + (c.kind === 'evo' ? '진화!' : c.kind === 'pup' ? '패시브' : '무기') + '</em></button>').join('');
       try { Sfx().cardShow && Sfx().cardShow(); } catch (e) {}
     }
   } else if (draft) { draft.classList.remove('on'); AUI.svDraftKey = null; }
@@ -412,15 +415,72 @@ AUI.showResult = function(res, gameId){
     (grantChips ? '<div class="res-grants">' + grantChips + '</div>' : '') +
     (res.master && res.master.ups ? '<div class="res-master-up">' + UI.icon('trophy') + '오락실 마스터 Lv.' + res.master.lv + ' 달성! (코인 +' + Math.round((D.arcadeMasterBonus() - 1) * 100) + '%)</div>' : '') +
     pityHtml +
+    (function(){ try { return AUI.sagaRoadmapHtml(gid, res); } catch (e) { return ''; } })() +
     '<div class="res-btns">' +
       '<button type="button" class="v9-btn solid" data-res-again="1">' + UI.icon('replay') + '한 번 더</button>' +
-      (win && res.stage < 30 ? '<button type="button" class="v9-btn solid alt" data-res-next="1">' + UI.icon('next') + '다음 스테이지</button>' : '') +
+      (win && res.stage < 30 ? '<button type="button" class="v9-btn solid alt" data-res-next="1">' + UI.icon('next') + '<span>다음 단계</span></button>' : '') +
       '<button type="button" class="v9-btn" data-res-hub="1">' + UI.icon('gamepad') + '오락실로</button>' +
       '<button type="button" class="v9-btn" data-res-home="1">' + UI.icon('home') + '광장으로</button>' +
     '</div></div>';
   el.classList.add('show'); el.setAttribute('aria-hidden', 'false');
   AUI._lastResult = { res, gid };
   try { if (win) Sfx().jingleWin && Sfx().jingleWin(); } catch (e) {}
+};
+/* v9.9 (#41958): Candy Crush / Anipang 풍 컴팩트 스테이지 사가 로드맵 (SVG) + 클리어한 스테이지 → 다음 스테이지로 펫 마커가 폴짝 이동 */
+AUI.sagaRoadmapHtml = function(gid, res){
+  try {
+    const ag = ((D.game.arcade || {}).games || {})[gid] || {}; const stars = ag.stars || {};
+    const clears = D.arcadeCounter ? D.arcadeCounter(gid) : 0;
+    const cur = Math.max(1, Math.min(30, (res && res.stage) || 1));
+    const won = !!(res && res.win);
+    const nodes = [];
+    for (let k = 1; k <= 5; k++) nodes.push({ type: 'stage', n: k });
+    if (cur > 5) for (const n of [cur - 1, cur, cur + 1]) if (n > 5) nodes.push({ type: 'stage', n: Math.min(30, n) });
+    nodes.push({ type: 'ms', n: 10, shape: 'gift' }); nodes.push({ type: 'ms', n: 30, shape: 'candy' }); nodes.push({ type: 'ms', n: 50, shape: 'crown' });
+    const N = nodes.length; const VW = 320, VH = 78; const pts = nodes.map((nd, i) => ({ x: +(20 + i * ((VW - 40) / (N - 1))).toFixed(1), y: +(46 + (i % 2 ? -12 : 4)).toFixed(1) }));
+    const dpath = pts.map((p, i) => (i ? 'L' : 'M') + p.x + ' ' + p.y).join(' ');
+    let body = '';
+    body += '<path d="' + dpath + '" fill="none" stroke="#1A1C20" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>';
+    body += '<path d="' + dpath + '" fill="none" stroke="#FFC83D" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round" stroke-linejoin="round"/>';
+    const starPath = 'M0 -6.4 L1.9 -1.9 L6.8 -1.9 L2.9 1.1 L4.3 5.6 L0 2.9 L-4.3 5.6 L-2.9 1.1 L-6.8 -1.9 L-1.9 -1.9 Z';
+    nodes.forEach((nd, i) => {
+      const p = pts[i];
+      if (nd.type === 'stage') {
+        const s = Math.min(3, stars[nd.n] || 0); const done = s > 0 || (won && nd.n < cur); const isCur = nd.n === (won ? cur + 1 : cur);
+        const fill = done ? '#FFC83D' : isCur ? '#3DE0FF' : '#2B3A55';
+        const tc = done ? '#1A1C20' : '#fff';
+        body += '<g class="saga-node' + (done ? ' done' : '') + (isCur ? ' cur' : '') + '" data-stage="' + nd.n + '">' +
+          '<circle cx="' + p.x + '" cy="' + p.y + '" r="13.5" fill="' + fill + '" stroke="#1A1C20" stroke-width="3.4"/>' +
+          (isCur ? '<circle cx="' + p.x + '" cy="' + p.y + '" r="17.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-dasharray="3 4" opacity=".85"/>' : '') +
+          '<text x="' + p.x + '" y="' + (p.y + 4.4) + '" text-anchor="middle" font-family="Lilita One, Jalnan, sans-serif" font-size="12.5" fill="' + tc + '">' + nd.n + '</text>' +
+          (done ? '<g transform="translate(' + p.x + ',' + (p.y + 20) + ') scale(.62)">' + [0, 1, 2].map(k => '<path d="' + starPath + '" transform="translate(' + ((k - 1) * 13) + ',0)" fill="' + (k < Math.max(1, s) ? '#FFE033' : '#5A6272') + '" stroke="#1A1C20" stroke-width="2.2"/>').join('') + '</g>' : '') +
+          '</g>';
+      } else {
+        const done = clears >= nd.n; const fill = done ? '#FFC83D' : '#3A2A55';
+        let icon = '';
+        if (nd.shape === 'gift') icon = '<rect x="-7" y="-3" width="14" height="10" rx="2" fill="' + (done ? '#FF3D9C' : '#8a7ab0') + '" stroke="#1A1C20" stroke-width="2"/><rect x="-8.5" y="-6.5" width="17" height="4.5" rx="1.5" fill="#FFE033" stroke="#1A1C20" stroke-width="2"/><path d="M0 -6.5v13.5" stroke="#1A1C20" stroke-width="2"/>';
+        else if (nd.shape === 'candy') icon = '<circle r="5.6" fill="' + (done ? '#FF5FA8' : '#a07ab0') + '" stroke="#1A1C20" stroke-width="2"/><path d="M-5.6 0 L-10 -4 L-10 4 Z M5.6 0 L10 -4 L10 4 Z" fill="#FFE033" stroke="#1A1C20" stroke-width="1.8" stroke-linejoin="round"/>';
+        else icon = '<path d="M-8 4 L-9 -4 L-3.5 0 L0 -6 L3.5 0 L9 -4 L8 4 Z" fill="' + (done ? '#FFE033' : '#9a8ac0') + '" stroke="#1A1C20" stroke-width="2" stroke-linejoin="round"/>';
+        body += '<g class="saga-node ms' + (done ? ' done' : '') + '" data-ms="' + nd.n + '">' +
+          '<circle cx="' + p.x + '" cy="' + p.y + '" r="13.5" fill="' + fill + '" stroke="#1A1C20" stroke-width="3.4"/>' + '<g transform="translate(' + p.x + ',' + p.y + ')">' + icon + '</g>' +
+          '<text x="' + p.x + '" y="' + (p.y + 27) + '" text-anchor="middle" font-family="Lilita One, sans-serif" font-size="8.5" fill="' + (done ? '#FFE033' : '#C9D2E6') + '">' + nd.n + '클리어</text></g>';
+      }
+    });
+    const startIdx = Math.max(0, nodes.findIndex(nd => nd.type === 'stage' && nd.n === cur));
+    const nextIdx = Math.min(N - 1, startIdx + 1);
+    const sp = pts[startIdx], np = won ? pts[nextIdx] : pts[startIdx];
+    let purl = ''; try { const lk = D.leader ? D.leader() : null; purl = (lk && W.portrait) ? W.portrait(lk.key) : ''; } catch (e) {}
+    const petMark = '<g class="saga-pet" id="sagaPet" style="transform:translate(' + sp.x + 'px,' + (sp.y - 19) + 'px)">' +
+      '<g class="saga-pet-in"><circle r="11" fill="#fff" stroke="#1A1C20" stroke-width="3"/>' +
+      (purl ? '<image href="' + purl + '" x="-8.6" y="-8.6" width="17.2" height="17.2" clip-path="url(#sagaPetClip)" preserveAspectRatio="xMidYMid slice"/>' : '<text y="4" text-anchor="middle" font-size="11">★</text>') +
+      '<path d="M-4 -9 L-5.5 -14 L-1.5 -11.5 L0 -15 L1.5 -11.5 L5.5 -14 L4 -9 Z" fill="#FFE033" stroke="#1A1C20" stroke-width="2.2" stroke-linejoin="round"/></g></g>';
+    const html = '<div class="saga-map" data-gid="' + esc(gid) + '"><div class="saga-head"><b>' + UI.icon('map') + '스테이지 로드맵</b><span>' + (won ? 'STAGE ' + cur + ' 클리어! 다음은 ' + Math.min(30, cur + 1) + '단계' : 'STAGE ' + cur + ' 도전 중') + '</span></div>' +
+      '<svg viewBox="0 0 ' + VW + ' ' + VH + '" role="img" aria-label="스테이지 로드맵">' +
+      '<defs><clipPath id="sagaPetClip"><circle r="8.6"/></clipPath></defs>' + body + petMark + '</svg></div>';
+    AUI._sagaNextPos = won && np ? { x: np.x, y: np.y - 19 } : null;
+    setTimeout(() => { try { const g = document.getElementById('sagaPet'); if (g && AUI._sagaNextPos && document.body.contains(g)) { g.style.transform = 'translate(' + AUI._sagaNextPos.x + 'px,' + AUI._sagaNextPos.y + 'px)'; g.classList.add('hop'); } } catch (e) {} }, 260);
+    return html;
+  } catch (e) { return ''; }
 };
 AUI.hideResult = function(){ const el = $('#arcadeResult'); if (el) { el.classList.remove('show'); el.setAttribute('aria-hidden', 'true'); } };
 AUI.bindResult = function(){
@@ -507,7 +567,9 @@ UI.MAP_POIS = MAP_POIS;
 AUI.openWorldMap = function(){
   const m = $('#worldMapModal'); if (!m) return;
   const c = $('#worldMapCanvas'); if (c) { const ctx = c.getContext('2d'); W.drawMinimap(ctx, c.width); }
-  const pins = $('#worldMapPins'); if (pins) pins.innerHTML = MAP_POIS.map(p => { const left = 50 + p.x / 126 * 100, top = 50 + p.z / 126 * 100; return '<button type="button" class="wm-pin wm-' + p.id + '" data-wm-go="' + p.id + '" style="left:' + left.toFixed(1) + '%;top:' + top.toFixed(1) + '%">' + UI.icon(p.icon) + '<span>' + p.ko + '</span></button>'; }).join('');
+  /* v9.9 (#42408): 스토리북 일러스트 월드맵(world-map-bg.jpg) 위에 랜드마크 핀을 정확히 배치 */
+  const _WMV99 = { forest: [16, 24], dungeon: [85, 13], meadow: [61, 27], plaza: [41, 46], arcade: [64, 46], arena: [52, 66], cafe: [26, 62], pond: [17, 82], ruins: [84, 78] };
+  const pins = $('#worldMapPins'); if (pins) { pins.classList.add('v99-map'); pins.innerHTML = MAP_POIS.map(p => { const v = _WMV99[p.id]; const left = v ? v[0] : (50 + p.x / 126 * 100), top = v ? v[1] : (50 + p.z / 126 * 100); return '<button type="button" class="wm-pin wm-' + p.id + (v ? ' wm-key' : ' wm-extra') + '" data-wm-go="' + p.id + '" style="left:' + left.toFixed(1) + '%;top:' + top.toFixed(1) + '%">' + UI.icon(p.icon) + '<span>' + p.ko + '</span></button>'; }).join(''); }
   m.classList.add('open'); m.setAttribute('aria-hidden', 'false');
   try { Sfx().open && Sfx().open(); } catch (e) {}
 };

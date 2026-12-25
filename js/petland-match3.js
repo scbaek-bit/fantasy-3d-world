@@ -38,10 +38,12 @@ function tileSvg(t){
   return '<svg viewBox="0 0 48 48">' + defs + SH + '<ellipse cx="24" cy="32" rx="16.5" ry="8.5" fill="url(#' + gB + ')"' + O + '/><rect x="10" y="21" width="28" height="7.5" rx="3.6" fill="#fff7ea"' + O + '/><ellipse cx="24" cy="17" rx="16.5" ry="9" fill="url(#' + gA + ')"' + O + '/><path d="M13 24.5c5 2.4 17 2.4 22 0" fill="none" stroke="' + a.hi + '" stroke-width="2" stroke-linecap="round" opacity=".7"/><ellipse cx="17.5" cy="12.5" rx="5.4" ry="2.6" fill="rgba(255,255,255,.85)" transform="rotate(-18 17.5 12.5)"/></svg>';
 }
 function spBadge(sp){
-  if (sp === 'row') return '<i class="m3-spb sp-row" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
-  if (sp === 'col') return '<i class="m3-spb sp-col" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
-  if (sp === 'bomb') return '<i class="m3-spb sp-bomb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.4 5.6 6 .7-4.5 4 1.3 5.9L12 15.8 6.8 18.7 8.1 12.8 3.6 8.8l6-.7z" fill="currentColor"/></svg></i>';
-  if (sp === 'rainbow') return '<i class="m3-spb sp-rainbow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l2.6 5.9 6.4.6-4.8 4.2 1.4 6.3L12 15.8 6.4 19 7.8 12.7 3 8.5l6.4-.6z" fill="currentColor"/></svg></i>';
+  /* v9.9 (#41940): 뭉개진 특수 타일 표시 → Royal Match / Anipang 풍 선명한 벡터 아이콘
+     row/col = 양방향 발광 로켓 화살 · bomb = 반짝 심지 둥근 폭탄 · rainbow = 광택 무지개 별 */
+  if (sp === 'row') return '<i class="m3-spb sp-row" aria-hidden="true"><svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="12" fill="rgba(20,40,80,.88)" stroke="#3DE0FF" stroke-width="2"/><path d="M5 14h3M20 14h3" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M4.5 14l4.2-4.2v8.4zM23.5 14l-4.2-4.2v8.4z" fill="#5FD0FF" stroke="#181C28" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 17.2c-2.1-1.8-2.1-4.6 0-8 2.1 3.4 2.1 6.2 0 8z" fill="#FFE033" stroke="#181C28" stroke-width="1.4"/></svg></i>';
+  if (sp === 'col') return '<i class="m3-spb sp-col" aria-hidden="true"><svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="12" fill="rgba(20,40,80,.88)" stroke="#3DE0FF" stroke-width="2"/><path d="M14 5v3M14 20v3" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M14 4.5l4.2 4.2h-8.4zM14 23.5l4.2-4.2h-8.4z" fill="#5FD0FF" stroke="#181C28" stroke-width="1.5" stroke-linejoin="round"/><path d="M17.2 14c-1.8-2.1-4.6-2.1-8 0 3.4 2.1 6.2 2.1 8 0z" fill="#FFE033" stroke="#181C28" stroke-width="1.4"/></svg></i>';
+  if (sp === 'bomb') return '<i class="m3-spb sp-bomb" aria-hidden="true"><svg viewBox="0 0 28 28"><circle cx="13" cy="16" r="9.2" fill="#3A3350" stroke="#181C28" stroke-width="2.2"/><circle cx="10" cy="12.6" r="2.6" fill="rgba(255,255,255,.55)"/><path d="M20 9.5c.6-2.4 2.4-3.4 4.6-3" fill="none" stroke="#8A6A3A" stroke-width="2.2" stroke-linecap="round"/><circle cx="25" cy="6.4" r="2.6" fill="#FFE033" stroke="#FF5A3C" stroke-width="1.4"/><path d="M25 2.4v1.4M25 9v1.4M21 6.4h1.4M27.6 6.4H29" stroke="#FF8A3C" stroke-width="1.4" stroke-linecap="round"/></svg></i>';
+  if (sp === 'rainbow') return '<i class="m3-spb sp-rainbow" aria-hidden="true"><svg viewBox="0 0 28 28"><defs><linearGradient id="m3Rb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF5C9E"/><stop offset=".35" stop-color="#FFC83D"/><stop offset=".7" stop-color="#3DE0FF"/><stop offset="1" stop-color="#8CE690"/></linearGradient></defs><path d="M14 2.2l3.4 7.4 8 .9-6 5.4 1.7 7.9L14 19.8 6.9 23.8 8.6 15.9l-6-5.4 8-.9z" fill="url(#m3Rb)" stroke="#181C28" stroke-width="2.2" stroke-linejoin="round"/><path d="M10.4 10.2c1-1.6 2.4-2.6 4.2-3" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.8" stroke-linecap="round"/></svg></i>';
   return '';
 }
 
@@ -435,7 +437,7 @@ function bind(){
     board.addEventListener('pointermove', (e) => {
       if (downIdx == null || swiped || M3.busy || M3.over) return;
       const dx = e.clientX - downX, dy = e.clientY - downY;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 14) return;
       const r = (downIdx / N) | 0, c = downIdx % N; let tr = r, tc = c;
       if (Math.abs(dx) > Math.abs(dy)) tc += dx > 0 ? 1 : -1; else tr += dy > 0 ? 1 : -1;
       if (tr < 0 || tr >= N || tc < 0 || tc >= N) return;

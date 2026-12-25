@@ -49,15 +49,18 @@ let bgPat = null, bgPatCtx = null, _dpr = 0, _cw = 0, _ch = 0, _scale = 1, _offX
 let canvasEl = null, boundCanvas = null;
 
 function tierKey(t){ return TIERS[t].key; }
+/* v9.9 (#41994): 수박게임 전용 아트 팩 — suika-0..10.png (광택 펫-과일 오브) + suika-bg.jpg (햇살 과수원) */
+function suikaUrl(name, ext){ try { return (D.V96 && D.V96.mgUrl) ? D.V96.mgUrl(name, ext) : ('assets/minigames/' + name + ext); } catch (e) { return 'assets/minigames/' + name + ext; } }
 function ensureImgs(){
-  TIERS.forEach(T => {
+  TIERS.forEach((T, i) => {
     if (SK.imgs[T.key]) return;
-    const url = W.portrait ? W.portrait(T.key) : '';
+    const url = suikaUrl('suika-' + i, '.png');
     const el = new Image(); const rec = { el, ready: false, url };
     el.onload = () => { rec.ready = true; };
     if (url) el.src = url;
     SK.imgs[T.key] = rec;
   });
+  if (!SK.bgImg) { const bi = new Image(); const brec = { el: bi, ready: false }; bi.onload = () => { brec.ready = true; }; bi.src = suikaUrl('suika-bg', '.jpg'); SK.bgImg = brec; }
 }
 function vibrate(ms){ try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 
@@ -393,7 +396,7 @@ function lose(){
 /* ---------------- HUD (DOM) ---------------- */
 function renderChain(){
   const el = $('#suikaChain'); if (!el) return;
-  const html = TIERS.map((T, i) => '<span class="sk-node' + (i === MAX_TIER ? ' crown' : '') + '" title="' + T.ko + '"><img src="' + (W.portrait ? W.portrait(T.key) : '') + '" alt="' + T.ko + '"></span>').join('<i class="sk-arrow" aria-hidden="true">›</i>');
+  const html = TIERS.map((T, i) => '<span class="sk-node' + (i === MAX_TIER ? ' crown' : '') + '" title="' + T.ko + '"><img src="' + suikaUrl('suika-' + i, '.png') + '" alt="' + T.ko + '"></span>').join('<i class="sk-arrow" aria-hidden="true">›</i>');
   if (el.getAttribute('data-h') !== html) { el.innerHTML = html; el.setAttribute('data-h', html); }
 }
 function setTxt(id, v){ const e = $(id); if (e && e.textContent !== String(v)) e.textContent = v; }
@@ -481,6 +484,14 @@ function drawOrb(ctx, o, tier, alpha){
   const r = tier === (o.tier != null ? o.tier : -1) ? o.r : T.r;
   ctx.save(); ctx.translate(o.x, o.y); ctx.scale(sx, sy);
   if (alpha != null) ctx.globalAlpha = alpha;
+  const artImg = SK.imgs[T.key];
+  if (artImg && artImg.ready) {
+    // v9.9: 전용 광택 오브 PNG (suika-0..10.png) — 베이스 원 없이 그대로 그려 입체감·광택을 살린다
+    ctx.beginPath(); ctx.ellipse(0, T.r * 0.9, T.r * 0.7, T.r * 0.19, 0, 0, TAU); ctx.fillStyle = 'rgba(70,40,14,.16)'; ctx.fill();
+    const d2 = T.r * 2.18; ctx.drawImage(artImg.el, -d2 / 2, -d2 / 2, d2, d2);
+    if (tier === MAX_TIER) { const tw = 0.5 + 0.5 * Math.sin(SK.t * 6); ctx.strokeStyle = 'rgba(255,224,80,' + (0.45 + tw * 0.4).toFixed(2) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, T.r + 4 + tw * 2, 0, TAU); ctx.stroke(); }
+    ctx.restore(); return;
+  }
   // 구슬 베이스 (광택 있는 젤리)
   ctx.beginPath(); ctx.arc(0, 0, T.r, 0, TAU);
   const g = ctx.createRadialGradient(-T.r * 0.36, -T.r * 0.42, T.r * 0.08, 0, 0, T.r * 1.06);
@@ -516,9 +527,11 @@ function draw(){
   if (!ctx) return;
   // 배경 (전체 캔버스)
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  if (!bgPat) makeBgPattern();
-  bgPat = ctx.createPattern(bgPatCtx, 'repeat');
-  ctx.fillStyle = bgPat; ctx.fillRect(0, 0, _cw, _ch);
+  if (SK.bgImg && SK.bgImg.ready) {
+    const bim = SK.bgImg.el; const ir = bim.naturalWidth / Math.max(1, bim.naturalHeight), cr = _cw / Math.max(1, _ch); let dw = _cw, dh = _ch;
+    if (ir > cr) { dw = _ch * ir; } else { dh = _cw / ir; }
+    ctx.drawImage(bim, (_cw - dw) / 2, (_ch - dh) / 2, dw, dh);
+  } else { if (!bgPat) makeBgPattern(); bgPat = ctx.createPattern(bgPatCtx, 'repeat'); ctx.fillStyle = bgPat; ctx.fillRect(0, 0, _cw, _ch); }
   ctx.setTransform(_scale, 0, 0, _scale, _offX, _offY);
   // 화면 흔들림 (트라우마 제곱 · 최대 8px)
   const tr = (SK.trauma || 0) * (SK.trauma || 0);
@@ -547,7 +560,7 @@ function draw(){
   // 유리 내부
   ctx.save(); roundRect(ctx, IX0, ITOP, IX1 - IX0, IFL - ITOP, 14); ctx.clip();
   const inner = ctx.createLinearGradient(0, ITOP, 0, IFL);
-  inner.addColorStop(0, '#fffaf0'); inner.addColorStop(0.55, '#fff0d2'); inner.addColorStop(1, '#ffdfae');
+  inner.addColorStop(0, 'rgba(255,253,248,0.94)'); inner.addColorStop(0.55, 'rgba(255,248,232,0.9)'); inner.addColorStop(1, 'rgba(255,238,200,0.92)');
   ctx.fillStyle = inner; ctx.fillRect(IX0, ITOP, IX1 - IX0, IFL - ITOP);
   // 내부 벽 판자 결
   ctx.strokeStyle = 'rgba(190,130,70,.16)'; ctx.lineWidth = 2;

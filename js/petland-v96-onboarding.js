@@ -73,10 +73,12 @@ setInterval(() => { try { if (D.app && D.app.mode === 'field') V96.refreshFtue()
 /* ================================================================ 2) 15초 3D 오프닝 시네마틱 (3비트 · 스킵 가능 · 코믹 클로즈업) */
 const CS = V96.cut = { active: false, t: 0, beat: -1, skeleton: null, hero: null, pet: null, done: null, el: null, wrapped: false, total: 15, lastTs: 0 };
 const BEATS = [
-  { dur: 5, cap: '🌞 햇살 가득한 큐브 펫 랜드 광장! 귀여운 펫들이 황금 간식 바구니를 두고 신나게 놀고 있어요!' },
-  { dur: 5, cap: '💥 BOOM! 정체불명의 해골 왕이 나타나 간식과 펫 친구들을 낚아채 던전으로 사라졌다!!' },
-  { dur: 5, cap: '😤 "다 구하러 가자!" 모험가와 리드 큐브 펫이 힘차게 출발한다!' }
+  { dur: 5, cap: '햇살 가득한 큐브 펫 랜드 광장! 귀여운 펫들이 황금 간식 바구니를 두고 신나게 놀고 있어요!' },
+  { dur: 5, cap: 'BOOM! 정체불명의 해골 도적이 나타나 간식과 펫 친구들을 낚아채 던전으로 사라졌다!!' },
+  { dur: 5, cap: '"다 구하러 가자!" 모험가와 리드 큐브 펫이 힘차게 출발한다!' }
 ];
+/* v9.9: 유니코드 이모지 대신 앱 공용 벡터 SVG 마시멜로 이모트 사용 */
+function cutVemo(kind, cls){ try { const svg = (D.UI && D.UI._EMOTE_SVG && D.UI._EMOTE_SVG[kind]) || ''; return '<i class="cb-vemo emo-' + kind + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + svg + '</i>'; } catch (e) { return ''; } }
 function shouldPlayCutscene(){ const f = D.game.flags || (D.game.flags = {}); return !f.cutsceneSeen && !f.cutsceneOff; }
 function setupProps(){
   try {
@@ -109,8 +111,8 @@ function setCutBeat(b){
   m.querySelectorAll('.cut-dots i').forEach((d, i) => d.classList.toggle('on', i === b));
   try {
     if (b === 0) { V96.sfx('chime'); }
-    if (b === 1) { m.classList.remove('flash'); void m.offsetWidth; m.classList.add('flash'); V96.sfx('boom'); V96.haptic([30, 40, 30]); try { W.titleEmote && W.titleEmote('cloud', 0.2, 1.2, 1.2); } catch (e) {} }
-    if (b === 2) { m.classList.remove('flash'); void m.offsetWidth; m.classList.add('flash'); V96.sfx('win'); V96.confetti(m, 36, ['#FFC83D', '#FF3D9C', '#3DE0FF', '#3DAD4A', '#FF8000']); if (CS.hero) { try { CS.hero.cheer && CS.hero.cheer(); } catch (e) {} } if (CS.pet) { try { W.petMotion && W.petMotion(CS.pet, 'flip'); } catch (e) {} } }
+    if (b === 1) { m.classList.remove('flash'); void m.offsetWidth; m.classList.add('flash'); V96.sfx('boom'); V96.haptic([30, 40, 30]); }
+    if (b === 2) { m.classList.remove('flash'); void m.offsetWidth; m.classList.add('flash'); V96.sfx('win'); V96.confetti(m, 36, ['#FFC83D', '#FF3D9C', '#3DE0FF', '#3DAD4A', '#FF8000']); if (CS.hero) { try { CS.hero.group.visible = true; CS.hero.play && CS.hero.play('Idle', 1); CS.hero.cheer && CS.hero.cheer(); } catch (e) {} } if (CS.pet) { try { W.petMotion && W.petMotion(CS.pet, 'flip'); } catch (e) {} } }
   } catch (e) {}
 }
 function cutStep(){
@@ -138,8 +140,12 @@ function cutStep(){
       } else { S._atkPlayed = false; S._runPlayed = false; }
       try { S.mixer.update(1 / 60); } catch (e) {}
     }
-    if (CS.hero) { CS.hero.group.visible = b === 2; if (b === 2) { CS.hero.group.position.y = Math.abs(Math.sin(u * Math.PI * 3)) * 0.14; CS.hero.play && CS.hero.play('Cheer', 1.1); } }
-    if (CS.pet) { CS.pet.group.visible = b === 2; if (b === 2) { CS.pet.group.position.y = Math.abs(Math.sin(u * Math.PI * 4 + 0.6)) * 0.24; CS.pet.setState && CS.pet.setState('cheer'); } }
+    /* v9.9: 히어로·리드 펫은 3번째 비트(출발!)에서만 등장 — Idle→Cheer 클립을 실제로 진행시켜 T-포즈 0 */
+    if (CS.hero) {
+      CS.hero.group.visible = b === 2;
+      if (b === 2) { CS.hero.group.position.y = Math.abs(Math.sin(u * Math.PI * 3)) * 0.12; CS.hero.group.rotation.y = -0.35 + Math.sin(u * Math.PI * 2) * 0.12; CS.hero.update(1 / 60); }
+    }
+    if (CS.pet) { CS.pet.group.visible = b === 2; if (b === 2) { CS.pet.group.position.y = Math.abs(Math.sin(u * Math.PI * 4 + 0.6)) * 0.22; CS.pet.group.rotation.y = 0.35; CS.pet.setState && CS.pet.setState('cheer'); CS.pet.update && CS.pet.update(1 / 60); } }
   } catch (e) {}
   if (t >= total) finishCutscene(false);
 }
@@ -159,14 +165,12 @@ V96.openCutscene = function(onDone){
   m.innerHTML =
     '<div class="cut-vignette"></div><div class="cut-flash"></div>' +
     '<div class="cut-letterbox top"></div><div class="cut-letterbox bot"></div>' +
-    '<div class="cut-badge">OPENING · 큐브 펫 랜드</div>' +
-    '<button type="button" class="cut-skip" id="v96CutSkip">건너뛰기 ▶</button>' +
-    '<div class="cut-beat cut-b1"><span class="cb-emoji">🌞🐾🧺</span><b>펫들이 노는 평화로운 광장…</b></div>' +
-    '<div class="cut-beat cut-b2"><div class="cb-king"><i>👑</i><b>크하하하!</b></div><span class="cb-boom">BOOM!</span><span class="cb-steal">간식을 낚아챘다!</span></div>' +
-    '<div class="cut-beat cut-b3"><div class="cb-react"><i>!</i><b>😱</b></div><div class="cb-heroic"><b>다 구하러 가자!</b><span>⚔️</span><span>🐾</span></div><span class="cb-anger">💢</span></div>' +
+    '<div class="cut-topbar"><div class="cut-badge">OPENING</div><div class="cut-dots"><i class="on"></i><i></i><i></i></div><button type="button" class="cut-skip" id="v96CutSkip">건너뛰기 ▶</button></div>' +
+    '<div class="cut-beat cut-b1"><div class="cb-emotes">' + cutVemo('heart') + cutVemo('music') + cutVemo('star') + '</div></div>' +
+    '<div class="cut-beat cut-b2">' + cutVemo('exclamation', 'cb-alert') + '<span class="cb-boom">BOOM!</span><span class="cb-steal">해골 도적 등장! 간식을 낚아챘다!</span>' + cutVemo('anger') + '</div>' +
+    '<div class="cut-beat cut-b3">' + cutVemo('spark') + cutVemo('star') + '</div>' +
     '<div class="cut-caption"><p id="v96CutCap"></p></div>' +
-    '<div class="cut-progress"><i id="v96CutBar"></i></div>' +
-    '<div class="cut-dots"><i class="on"></i><i></i><i></i></div>';
+    '<div class="cut-progress"><i id="v96CutBar"></i></div>';
   document.body.appendChild(m); document.body.classList.add('cutting');
   CS.active = true; CS.t = 0; CS.beat = -1; CS.el = m; CS.done = onDone || null; CS.lastTs = performance.now();
   setupProps();

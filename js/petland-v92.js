@@ -196,7 +196,7 @@ UI.updateHeroStatus = function(){
   let hp = 100, maxHp = 100;
   if (D.app && D.app.mode === 'dungeon' && W.dungeonState) { try { const ds = W.dungeonState(); hp = ds.player.hp; maxHp = ds.player.maxHp; } catch (e) {} }
   else if (D.app && D.app.mode === 'field' && W.field && W.field.hero) { const Fd = W.field; const p = Fd.player; if (p && p.hp != null) { hp = p.hp; maxHp = p.maxHp || 100; } }
-  _setTxt($('#heroLv'), 'Lv.' + lvl); _setTxt($('#heroClsName'), cls === 'knight' ? '기사' : cls === 'barbarian' ? '버서커' : cls === 'mage' ? '마법사' : cls === 'rogue' ? '로그' : '레인저');
+  _setTxt($('#heroLv'), 'Lv.' + lvl); /* v9.9 (#41811): 12클래스 전부 실제 클래스 이름 표시 (흑기사가 레인저로 보이던 버그) */ _setTxt($('#heroClsName'), (cd && cd.ko) || '기사');
   _setTxt($('#heroHpNum'), Math.round(hp) + ' / ' + Math.max(1, Math.round(maxHp)));
   const hf = $('#heroHpFill'); if (hf) { const w = Math.round(clamp(hp / Math.max(1, maxHp), 0, 1) * 100) + '%'; if (hf.style.width !== w) hf.style.width = w; }
   const xf = $('#heroXpFill'); if (xf) { const w = Math.round(clamp(xp / need, 0, 1) * 100) + '%'; if (xf.style.width !== w) xf.style.width = w; }
@@ -370,16 +370,55 @@ UI.enterHudEdit = function(){
   try { UI.closePoke(); } catch (e) {}   // 배치 편집 중엔 말풍선이 컨트롤을 가리지 않도록 닫기
   const bar = $('#hudEditBar'); if (bar) bar.classList.add('on');
   nav.push('hudEdit', () => UI._rawExitEditFn());
-  UI.toast('배치 모드 · 점선 박스를 드래그해 옮기고, 완료를 누르세요!', 'good');
+  HUD_EDIT.sel = null; HUD_EDIT.press = null; HUD_EDIT.drag = null;
+  UI.toast('배치 모드 · 버튼을 탭해 고르고 ↑↓←→ 로 옮기세요!', 'good');
   try { Sfx().uiOpen && Sfx().uiOpen(); } catch (e) {}
 };
-UI._rawExitEditFn = function(){ _rawExitEdit(); const bar = $('#hudEditBar'); if (bar) bar.classList.remove('on'); UI._hudRectsDirty = true; };
+UI._rawExitEditFn = function(){ _rawExitEdit(); const bar = $('#hudEditBar'); if (bar) bar.classList.remove('on'); HUD_EDIT.sel = null; try { $$('.hud-drag').forEach(el => el.classList.remove('sel')); } catch (e) {} UI._hudRectsDirty = true; };
 UI.exitHudEdit = function(){
   if (!HUD_EDIT.active) return;
   if (nav.requestClose('hudEdit')) return;
   UI._rawExitEditFn();
 };
 $('#hudEditSwap') && $('#hudEditSwap').addEventListener('click', () => { sfxClick(); UI.toggleHandSwap(); });
+/* v9.9 (#42213): 탭 선택 + 결정적 넛지(12px) + 크기 ± */
+UI.hudEditSelect = function(key){
+  HUD_EDIT.sel = key;
+  $$('.hud-drag').forEach(el => el.classList.toggle('sel', el.getAttribute('data-hud') === key));
+  const t = $('#ebTxt'); if (t) t.textContent = key ? '선택됨 · ↑↓←→ 로 12px씩 이동' : '버튼을 탭해 선택하세요';
+  try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(8); } catch (e) {}
+};
+UI.hudEditNudge = function(dx, dy){
+  const key = HUD_EDIT.sel; if (!key) { UI.toast('먼저 옮길 버튼을 탭해 선택하세요.', 'warn'); return null; }
+  const o2 = UI.ori(); const g = D.game; g.hudLayout[o2] = g.hudLayout[o2] || {};
+  const o = g.hudLayout[o2][key] || { dx: 0, dy: 0 };
+  o.dx = Math.max(-260, Math.min(260, (o.dx || 0) + (dx || 0))); o.dy = Math.max(-420, Math.min(420, (o.dy || 0) + (dy || 0)));
+  g.hudLayout[o2][key] = o; D.save(); UI.applyHudLayout(); UI._hudRectsDirty = true; sfxClick();
+  return o;
+};
+UI.hudEditScale = function(d){
+  const key = HUD_EDIT.sel; if (!key) { UI.toast('먼저 크기를 바꿀 버튼을 탭해 선택하세요.', 'warn'); return null; }
+  const g = D.game; g.hudPrefs = g.hudPrefs || {}; g.hudPrefs.hudScale = g.hudPrefs.hudScale || {};
+  const s0 = g.hudPrefs.hudScale[key] || 1; const s1 = Math.max(0.75, Math.min(1.35, Math.round((s0 + d) * 100) / 100));
+  g.hudPrefs.hudScale[key] = s1; D.save(); UI.applyHudLayout(); UI._hudRectsDirty = true; sfxClick();
+  return s1;
+};
+UI.applyHudLayout = function(){
+  const g = D.game; const lay = (g.hudLayout && g.hudLayout[UI.ori()]) || {}; const sc = (g.hudPrefs && g.hudPrefs.hudScale) || {};
+  $$('.hud-drag').forEach(el => {
+    const k = el.getAttribute('data-hud'); const o = lay[k] || { dx: 0, dy: 0 }; const s = sc[k] || 1;
+    el.style.transformOrigin = 'center center';
+    el.style.transform = ((o.dx || o.dy) || s !== 1) ? ('translate(' + (o.dx || 0) + 'px,' + (o.dy || 0) + 'px)' + (s !== 1 ? ' scale(' + s + ')' : '')) : '';
+  });
+};
+document.addEventListener('click', (e) => {
+  const b = e.target && e.target.closest && e.target.closest('#hudEditBar [data-eb]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const k = b.getAttribute('data-eb');
+  if (k === 'up') UI.hudEditNudge(0, -12); else if (k === 'down') UI.hudEditNudge(0, 12);
+  else if (k === 'left') UI.hudEditNudge(-12, 0); else if (k === 'right') UI.hudEditNudge(12, 0);
+  else if (k === 'scale+') UI.hudEditScale(0.08); else if (k === 'scale-') UI.hudEditScale(-0.08);
+}, true);
 
 UI.initHudDrag = function(){
   const setDrag = (el, key, e, o) => {
@@ -390,28 +429,17 @@ UI.initHudDrag = function(){
     el.classList.add('dragging');
     try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(10); } catch (er) {} // 가벼운 햅틱 틱
   };
+  /* v9.9 (#42199/#42213): 전투 버튼 길게 누르기 = 배치 편집 진입 트리거 완전 제거!
+     배치 편집은 오직 설정(더보기 → 전체 메뉴) → '버튼 배치 편집' 버튼으로만 연다.
+     편집 중에는 자유 드래그 대신 '탭 → 선택 → ↑↓←→ 12px 넛지 / 크기 ±' 로만 옮긴다. */
   $$('.hud-drag').forEach(el => {
     const key = el.getAttribute('data-hud');
     el.addEventListener('pointerdown', (e) => {
-      if (!document.body.classList.contains('mode-field')) return;
+      if (!HUD_EDIT.active) return;
       if (e.target.closest('#hudEditBar')) return;
-      const o = ((D.game.hudLayout[UI.ori()] || {})[key]) || { dx: 0, dy: 0 };
-      if (HUD_EDIT.active) { setDrag(el, key, e, o); e.preventDefault(); return; }
-      const start = { x: e.clientX, y: e.clientY };
-      HUD_EDIT.press = setTimeout(() => {
-        HUD_EDIT.press = null; if (!HUD_EDIT.active) UI.enterHudEdit();
-        setDrag(el, key, e, o);
-      }, 1000); // v9.5 (#39749): 롱프레스 1.0초 (오조작 방지)
-      const cancelPress = (ev) => {
-        if (ev && ev.pointerId !== e.pointerId) return;
-        if (HUD_EDIT.press) { clearTimeout(HUD_EDIT.press); HUD_EDIT.press = null; }
-      };
-      window.addEventListener('pointerup', cancelPress, { once: true }); window.addEventListener('pointercancel', cancelPress, { once: true });
-      window.addEventListener('pointermove', (ev) => {
-        if (ev.pointerId !== e.pointerId) return;
-        if (HUD_EDIT.press && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > 10) { clearTimeout(HUD_EDIT.press); HUD_EDIT.press = null; }
-      });
-    });
+      e.preventDefault(); e.stopPropagation();
+      UI.hudEditSelect && UI.hudEditSelect(key);
+    }, true);
   });
   window.addEventListener('pointermove', (ev) => {
     const dg = HUD_EDIT.drag; if (!dg || ev.pointerId !== dg.pid) return;
@@ -610,9 +638,11 @@ function creatorRender(){
     if (_isNew) _tb.innerHTML = '<span class="ok">첫 캐릭터 선택 · 무료</span>';
     else _tb.innerHTML = '<span class="' + (_clsChanged ? ((_tk.clsChange || 0) > 0 ? 'ok' : 'miss') : '') + '">클래스 변경권 <b>' + (_tk.clsChange || 0) + '</b>' + (_clsChanged ? ' · 사용 1' : ' · 유지') + '</span><span class="' + (_nameChanged ? ((_tk.nameChange || 0) > 0 ? 'ok' : 'miss') : '') + '">닉네임 변경권 <b>' + (_tk.nameChange || 0) + '</b>' + (_nameChanged ? ' · 사용 1' : ' · 유지') + '</span>';
   }
-  const btn = $('#crStart'); if (btn) btn.textContent = creatorOpts && creatorOpts.mode === 'switch' ? '이 캐릭터로 변경!' : '이 캐릭터로 시작!';
+  const _missingTk = !_isNew && ((_clsChanged && !((_tk.clsChange || 0) > 0)) || (_nameChanged && !((_tk.nameChange || 0) > 0)));
+  const btn = $('#crStart'); if (btn) btn.textContent = creatorOpts && creatorOpts.mode === 'switch' ? (_missingTk ? '상점에서 변경권 구매' : '이 캐릭터로 변경!') : '이 캐릭터로 시작!';
+  if (_tb) { _tb.querySelectorAll('span').forEach(sp => { sp.style.pointerEvents = 'auto'; sp.style.cursor = 'pointer'; sp.setAttribute('data-cr-tk', '1'); }); }
   const closeB = $('#crClose'); if (closeB) closeB.style.display = (creatorOpts && creatorOpts.mode === 'switch') ? '' : 'none';
-  if (creatorPreview) { try { creatorPreview.resize(); creatorPreview.setChar(creatorCls, creatorTint); } catch (e) {} }
+  if (creatorPreview) { try { creatorPreview.resize(); creatorPreview.setChar(creatorCls, creatorTint); if (creatorPreview.flush) creatorPreview.flush(3); } catch (e) {} }
 }
 $('#crClasses') && $('#crClasses').addEventListener('click', (e) => {
   const b = e.target.closest('[data-cr-cls]'); if (!b) return; sfxClick(); creatorCls = b.getAttribute('data-cr-cls'); creatorRender();
@@ -627,6 +657,21 @@ function creatorRawClose(){
   if (creatorPreview) { try { creatorPreview.dispose(); } catch (e) {} creatorPreview = null; }
   const o = creatorOpts; creatorOpts = null; return o;
 }
+/* v9.9 (#41784): 캐릭터 선택 스테이지 360° 드래그 회전 (포인터 캡처 + 관성 + 자동 회전 복귀) */
+(function initCreatorDrag(){
+  const cv = document.getElementById('creatorCanvas'); const stage = cv && cv.parentElement; if (!stage) return;
+  let dragId = null, lastX = 0, lastT = 0, vel = 0;
+  const prev = (e) => e && e.preventDefault && e.preventDefault();
+  stage.addEventListener('pointerdown', (e) => { if (e.target && e.target.closest && e.target.closest('button')) return; if (!creatorPreview) return; dragId = e.pointerId; lastX = e.clientX; lastT = performance.now(); vel = 0; try { stage.setPointerCapture(e.pointerId); } catch (er) {} prev(e); });
+  stage.addEventListener('pointermove', (e) => { if (dragId !== e.pointerId || !creatorPreview) return; const now = performance.now(); const dx = e.clientX - lastX; lastX = e.clientX; const dt = Math.max(8, now - lastT); lastT = now; const d = dx * 0.013; creatorPreview.dragBy(d); vel = d / (dt / 1000); prev(e); });
+  const end = (e) => { if (dragId !== e.pointerId) return; dragId = null; if (creatorPreview && creatorPreview.release) creatorPreview.release(Math.max(-12, Math.min(12, vel))); };
+  stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end); stage.addEventListener('pointerleave', end);
+})();
+UI.creatorPreview = function(){ return creatorPreview; };
+UI.creatorPreviewInfo = function(){ try { return creatorPreview && creatorPreview.info ? creatorPreview.info() : null; } catch (e) { return null; } };
+UI.creatorPreviewPose = function(a){ try { return creatorPreview && creatorPreview.pose ? creatorPreview.pose(a) : null; } catch (e) { return null; } };
+UI.creatorPreviewFlush = function(n){ try { return creatorPreview && creatorPreview.flush ? creatorPreview.flush(n) : null; } catch (e) { return null; } };
+UI.creatorPreviewSpin = function(){ try { return creatorPreview && creatorPreview.spin ? creatorPreview.spin() : null; } catch (e) { return null; } };
 UI.openCreator = function(opts){
   creatorOpts = Object.assign({ mode: 'new' }, opts || {});
   const h = D.game.hero || {}; creatorCls = h.cls || 'knight'; creatorTint = (h.tint | 0) % D.HERO_TINTS.length;
@@ -643,6 +688,28 @@ UI.openCreator = function(opts){
 UI.closeCreator = function(silent){ if (creatorGuard()) return; if (!silent && nav.requestClose('creator')) return; creatorRawClose(); };
 $('#crClose') && $('#crClose').addEventListener('click', () => { if (creatorGuard()) return; sfxClick(); UI.closeCreator(); });
 $('#crNameInput') && $('#crNameInput').addEventListener('input', () => { const el = $('#crNameInput'); el._touched = true; creatorRender(); });
+UI.openNoTicketPrompt = function(kind){
+  try {
+    let m = $('#v99NoTicket'); if (!m) { m = document.createElement('div'); m.id = 'v99NoTicket'; m.className = 'v9-modal v96-modal open v99-notk'; document.body.appendChild(m); }
+    const what = kind === 'name' ? '닉네임' : '클래스';
+    m.innerHTML = '<div class="v96-sheet notk-sheet" role="dialog" aria-label="변경권 안내">' +
+      '<div class="notk-ico">' + (UI.icon ? UI.icon('ticket') : '') + '</div>' +
+      '<b class="notk-title">' + what + ' 변경권이 없어요!</b>' +
+      '<p class="notk-text">상점에서 구매할까요?</p>' +
+      '<div class="notk-btns"><button type="button" class="v9-btn" data-notk-close="1">닫기</button><button type="button" class="v9-btn solid alt" data-notk-shop="1">상점으로 가기 →</button></div>' +
+      '</div>';
+    m.classList.add('open'); m.setAttribute('aria-hidden', 'false');
+  } catch (e) {}
+};
+document.addEventListener('click', (e) => {
+  const m = e.target && e.target.closest && e.target.closest('#v99NoTicket'); if (!m) return;
+  if (e.target.closest('[data-notk-close]')) { m.classList.remove('open'); return; }
+  if (e.target.closest('[data-notk-shop]')) {
+    m.classList.remove('open');
+    try { const o = creatorRawClose(); nav.drop('creator'); } catch (er) {}
+    try { if (W.openShop) W.openShop('ticket'); else if (UI.openShop) UI.openShop('ticket'); } catch (er) {}
+  }
+});
 $('#crStart') && $('#crStart').addEventListener('click', () => {
   if (creatorGuard()) return;   // v9.3: 여는 순간의 고스트 클릭으로 캐릭터가 바로 확정되지 않게
   sfxClick();
@@ -656,8 +723,12 @@ $('#crStart') && $('#crStart').addEventListener('click', () => {
   /* v9.8-C Rule #17: 첫 생성 on New Game 무료 · 시작 후에는 변경권 소모 */
   if (!isNew) {
     g.shop = g.shop || (D.v96DefaultShop ? D.v96DefaultShop() : { clsChange: 0, nameChange: 0 });
-    if (_clsCh && (g.shop.clsChange || 0) <= 0) { UI.toast('클래스 변경권이 필요해요! 상점에서 구매하세요.', 'warn'); try { Sfx().err && Sfx().err(); } catch (e) {} return; }
-    if (_nameCh && (g.shop.nameChange || 0) <= 0) { UI.toast('닉네임 변경권이 필요해요! 상점에서 구매하세요.', 'warn'); try { Sfx().err && Sfx().err(); } catch (e) {} return; }
+    if ((_clsCh && (g.shop.clsChange || 0) <= 0) || (_nameCh && (g.shop.nameChange || 0) <= 0)) {
+      /* v9.9 (#42249): 변경권 0장 → 친절한 확인 → [상점으로 가기 →] 로 변경권 상점 직행 */
+      try { Sfx().err && Sfx().err(); } catch (e) {}
+      UI.openNoTicketPrompt && UI.openNoTicketPrompt(_clsCh && (g.shop.clsChange || 0) <= 0 ? 'cls' : 'name');
+      return;
+    }
     if (_clsCh) g.shop.clsChange = (g.shop.clsChange || 0) - 1;
     if (_nameCh) g.shop.nameChange = (g.shop.nameChange || 0) - 1;
   }

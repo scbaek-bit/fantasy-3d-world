@@ -898,7 +898,8 @@ function blockStart(stage){
   root.querySelector('.v96-goal').textContent = '/ ' + cfg.goal;
   root.querySelector('.v96-subhead').innerHTML = '<div class="v96-hintbar"><b>① 아래 블럭 선택 → ② 보드에 탭!</b><span class="v96-combo-lbl"></span></div>';
   root.querySelector('.v96-foot').innerHTML = '<span>가로·세로 한 줄을 가득 채우면 네온 글로우와 함께 폭발 · 동시에 2줄 = 레인보우 블래스트!</span>';
-  RT.active = 'blockblast'; RT.onDown = (x, y) => blockTap(x, y); RT.onMove = null; RT.onUp = null;
+  /* v9.9 (#42052): 블럭 블라스트 진짜 블록 블라스트식 드래그 배치 (손가락보다 40 위에 블럭이 떠서 엄지에 안 가림) + 탭-선택→탭-배치 모두 지원 */
+  RT.active = 'blockblast'; RT.onDown = (x, y) => blockDown(x, y); RT.onMove = (x, y) => blockMove(x, y); RT.onUp = (x, y) => blockUp(x, y);
   V96.bindTap(cv, W_, H_, () => {});
   V96.fitCanvas(cv, W_, H_); setTimeout(() => V96.fitCanvas(cv, W_, H_), 60);
   V96.startLoop('blockblast', G, (dt) => blockStep(dt));
@@ -918,6 +919,40 @@ function bbPreviewLines(G, shape, aR, aC){
   for (let r = 0; r < 8; r++) { let full = true; for (let c = 0; c < 8; c++) if (!tmp[r * 8 + c]) { full = false; break; } if (full) rows.push(r); }
   for (let c = 0; c < 8; c++) { let full = true; for (let r = 0; r < 8; r++) if (!tmp[r * 8 + c]) { full = false; break; } if (full) cols.push(c); }
   return { rows, cols };
+}
+function bbAnchorAt(G, sh, x, y){
+  const c = Math.floor((x - G.gx) / G.cell), r = Math.floor((y - G.gy) / G.cell);
+  if (c < 0 || c >= 8 || r < 0 || r >= 8) return null;
+  let best = null, bestD = 1e9;
+  for (let dr = 0; dr < sh.h; dr++) for (let dc = 0; dc < sh.w; dc++) {
+    if (!sh.cells.some(q => q[0] === dr && q[1] === dc)) continue;
+    const aR = r - dr, aC = c - dc;
+    if (!bbCanPlace(G, sh, aR, aC)) continue;
+    const d = Math.abs((aR + (sh.h - 1) / 2) - r) + Math.abs((aC + (sh.w - 1) / 2) - c);
+    if (d < bestD) { bestD = d; best = { aR, aC }; }
+  }
+  return best;
+}
+function blockDown(x, y){
+  const G = BB.G; if (!G || !G.active || G.over) return;
+  const tr = bbTrayRects(G);
+  for (let i = 0; i < 3; i++) if (G.tray[i] && inRect(x, y, tr[i].x, tr[i].y, tr[i].w, tr[i].h)) {
+    G.sel = i; G.drag = { i, x, y, t0: performance.now() };
+    V96.sfx('select'); V96.haptic(6); return;
+  }
+  G.drag = null; blockTap(x, y);
+}
+function blockMove(x, y){ const G = BB.G; if (!G || !G.drag) return; G.drag.x = x; G.drag.y = y; }
+function blockUp(x, y){
+  const G = BB.G; if (!G || !G.drag) return; const dr = G.drag; G.drag = null;
+  const t = G.tray[dr.i]; if (!t) return;
+  if (performance.now() - dr.t0 < 90 && Math.hypot(x - dr.x, y - dr.y) < 6) { return; } // 짧은 탭 = 선택만 유지 (탭→탭 배치 경로)
+  const fy = y - 40; // v9.9: 손가락보다 40 위에 블럭이 떠서 엄지에 가리지 않음
+  const anchor = bbAnchorAt(G, t.shape, x, fy);
+  if (anchor) { bbPlace(G, dr.i, anchor.aR, anchor.aC); return; }
+  const tr = bbTrayRects(G);
+  if (inRect(x, y, tr[dr.i].x, tr[dr.i].y, tr[dr.i].w, tr[dr.i].h) || y > 392) { return; } // 트레이로 되돌림 = 선택 유지
+  G.shake = 0.4; V96.sfx('err'); V96.haptic(16);
 }
 function blockTap(x, y){
   const G = BB.G; if (!G || !G.active || G.over) return;
@@ -992,7 +1027,7 @@ function blockDraw(){
     if (v) { const sc = 1 + (G.pops.some(p => p.r === r && p.c === c) ? 0.12 : 0); x.save(); x.translate(px + cell / 2, py + cell / 2); x.scale(sc, sc); bbBlockImg(x, v, -cell / 2 + 1, -cell / 2 + 1, cell - 2, cell - 2, 1); x.restore(); }
   }
   // 선택 블럭 미리보기 글로우 (같은 줄 완성 라인 하이라이트)
-  if (G.sel >= 0 && G.tray[G.sel]) {
+  if (G.sel >= 0 && G.tray[G.sel] && !G.drag) {
     const sh = G.tray[G.sel].shape; const C = BB_COLS[G.tray[G.sel].color - 1];
     // 가능한 배치의 완성 줄 미리보기: 가장 좋은 앵커 하나
     let best = null, bestN = -1;
@@ -1002,6 +1037,21 @@ function blockDraw(){
       for (const c of best.pv.cols) { V96.rr(x, gx + c * cell + 2, gy + 2, cell - 4, 8 * cell - 4, 8); x.fillStyle = 'rgba(61,224,255,.28)'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#3de0ff'; x.stroke(); }
       for (const [rr, cc] of sh.cells) bbBlockImg(x, G.tray[G.sel].color, gx + (best.c + cc) * cell + 2, gy + (best.r + rr) * cell + 2, cell - 4, cell - 4, 0.42);
     }
+  }
+  // v9.9: 드래그 중 — 스냅 고스트 + 완성될 줄 하이라이트 + 손가락 위로 40 뜬 블럭
+  if (G.drag && G.tray[G.drag.i]) {
+    const tt = G.tray[G.drag.i]; const sh = tt.shape; const fy = G.drag.y - 40;
+    const anchor = bbAnchorAt(G, sh, G.drag.x, fy);
+    if (anchor) {
+      const pv = bbPreviewLines(G, sh, anchor.aR, anchor.aC);
+      for (const r of pv.rows) { V96.rr(x, gx + 2, gy + r * cell + 2, 8 * cell - 4, cell - 4, 8); x.fillStyle = 'rgba(255,224,51,.34)'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#ffe033'; x.stroke(); }
+      for (const c of pv.cols) { V96.rr(x, gx + c * cell + 2, gy + 2, cell - 4, 8 * cell - 4, 8); x.fillStyle = 'rgba(255,224,51,.34)'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#ffe033'; x.stroke(); }
+      for (const [rr, cc] of sh.cells) bbBlockImg(x, tt.color, gx + (anchor.aC + cc) * cell + 2, gy + (anchor.aR + rr) * cell + 2, cell - 4, cell - 4, 0.62);
+    }
+    const sz = 26; const sh2 = tt.shape; const ox = G.drag.x - sh2.w * sz / 2, oy = fy - sh2.h * sz / 2;
+    x.save(); x.globalAlpha = 0.94; x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 8; x.shadowOffsetY = 4;
+    for (const [rr, cc] of sh2.cells) bbBlockImg(x, tt.color, ox + cc * sz + 1, oy + rr * sz + 1, sz - 2, sz - 2, 1);
+    x.restore();
   }
   // 우주 배경 별
   x.globalAlpha = 0.5; for (let i = 0; i < 18; i++) { const sx = (i * 53 + 20) % 420, sy = (i * 37 + 6) % 600; x.fillStyle = ['#3de0ff', '#ff3d9c', '#ffc83d', '#fff'][i % 4]; x.beginPath(); x.arc(sx, sy, 1.5 + (i % 2), 0, TAU); x.fill(); } x.globalAlpha = 1;
@@ -1021,7 +1071,7 @@ function blockDraw(){
   x.restore();
 }
 W.startV96_blockblast = blockStart;
-W.blockState = function(){ const G = BB.G; if (!G) return null; return { active: !!G.active, stage: G.stage, score: G.score, goal: G.cfg.goal, over: G.over, won: G.won, combo: G.combo, lines: G.lines, placed: G.placed, allClear: G.allClearN, sel: G.sel, grid: G.grid.slice(), tray: G.tray.map(t => t ? { w: t.shape.w, h: t.shape.h, cells: t.shape.cells, color: t.color } : null), board: { gx: G.gx, gy: G.gy, cell: G.cell }, trayRects: bbTrayRects(G).map(r => ({ x: Math.round(r.cx), y: Math.round(r.cy) })) }; };
+W.blockState = function(){ const G = BB.G; if (!G) return null; return { active: !!G.active, stage: G.stage, score: G.score, goal: G.cfg.goal, over: G.over, won: G.won, combo: G.combo, lines: G.lines, placed: G.placed, allClear: G.allClearN, sel: G.sel, grid: G.grid.slice(), tray: G.tray.map(t => t ? { w: t.shape.w, h: t.shape.h, cells: t.shape.cells, color: t.color } : null), board: { gx: G.gx, gy: G.gy, cell: G.cell }, trayRects: bbTrayRects(G).map(r => ({ x: Math.round(r.cx), y: Math.round(r.cy) })), drag: G.drag ? { i: G.drag.i, x: +G.drag.x.toFixed(1), y: +G.drag.y.toFixed(1), anchor: (function(){ const t = G.tray[G.drag.i]; if (!t) return null; const a = bbAnchorAt(G, t.shape, G.drag.x, G.drag.y - 40); return a ? [a.aR, a.aC] : null; })() } : null, cell: G.cell, gx: G.gx, gy: G.gy }; };
 W.stopV96_blockblast = function(){ if (BB.G) { BB.G.active = false; BB.G._raf && cancelAnimationFrame(BB.G._raf); } };
 
 /* ================================================================ 3) 펫 애로우 이스케이프 */

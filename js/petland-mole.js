@@ -22,6 +22,10 @@ let _boardBound = null;
 function vibrate(ms){ try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 function fmt(sec){ sec = Math.max(0, sec); const m = Math.floor(sec / 60), s = Math.floor(sec % 60); return m + ':' + String(s).padStart(2, '0'); }
 function petPortrait(){ const keys = GOLD_KEYS.filter(k => D.PETS && D.PETS[k]); const k = keys[(Math.random() * keys.length) | 0] || 'chick'; return W.portrait ? W.portrait(k) : ''; }
+/* v9.9 (#42026): 두더지 팡! 코믹 아트 팩 — mole-hole / mole-skel / mole-skel-hit / mole-gold-pet / mole-bomb / mole-mallet (220px PNG) */
+const MGQ = (function(){ try { const b = (D.V96 && D.V96.MG_BASE) || ''; const q = b.indexOf('?'); return q >= 0 ? b.slice(q) : ''; } catch (e) { return ''; } })();
+const MG = (n) => 'assets/minigames/' + n + MGQ;
+const HIT_WORDS = ['아야!', '으악!', '으앙~', '헤헤!', '따끔!'];
 
 /* ---------------- SVG 크리처 ---------------- */
 const SVG_SKEL = '<svg viewBox="0 0 80 92" aria-hidden="true">' +
@@ -56,12 +60,12 @@ function buildBoard(){
   let html = '';
   for (let i = 0; i < cfg.holes; i++) {
     html += '<button type="button" class="mole-hole" data-hole="' + i + '" aria-label="두더지 굴 ' + (i + 1) + '">' +
-      '<span class="mole-mound"></span><span class="mole-pit"></span>' +
+      '<img class="mole-burrow" src="' + MG('mole-hole.png') + '" alt="" draggable="false">' +
       '<span class="mole-window">' +
-        '<span class="mole-crit skel">' + SVG_SKEL + '</span>' +
-        '<span class="mole-crit bomb">' + SVG_BOMB + '</span>' +
+        '<span class="mole-crit skel"><img class="mk-skel-img" src="' + MG('mole-skel.png') + '" alt="" draggable="false"><img class="mk-bonk-img" src="' + MG('mole-skel-hit.png') + '" alt="" draggable="false"></span>' +
+        '<span class="mole-crit bomb"><img src="' + MG('mole-bomb.png') + '" alt="" draggable="false"></span>' +
       '</span>' +
-      '<span class="mole-lip"></span>' +
+      '<img class="mole-lipimg" src="' + MG('mole-hole.png') + '" alt="" draggable="false">' +
       '<span class="mole-crumb c1"></span><span class="mole-crumb c2"></span><span class="mole-crumb c3"></span>' +
       '</button>';
   }
@@ -81,13 +85,21 @@ function setHoleClass(i, cls, type){
     const w = el.querySelector('.mole-window');
     if (w && !w.querySelector('.mole-crit.gold')) {
       const g = document.createElement('span'); g.className = 'mole-crit gold';
-      g.innerHTML = '<img src="' + petPortrait() + '" alt="황금 큐브 펫"><i class="gold-ring"></i>';
+      g.innerHTML = '<img src="' + MG('mole-gold-pet.png') + '" alt="황금 큐브 펫" draggable="false"><i class="gold-ring"></i>';
       w.appendChild(g);
     }
   }
 }
 
 /* ---------------- VFX ---------------- */
+/* v9.9: 코믹 피격 반응 — 말풍선(아야!/으악!/으앙~/헤헤!/따끔!) + FX.boom 퍼프 + 별 */
+function comicHit(i, kind){
+  const fx = ML.fx; const c = holeCenter(i); if (!fx || !c) return;
+  const b = document.createElement('span'); b.className = 'mk-say ' + (kind || 'hit'); b.textContent = HIT_WORDS[(Math.random() * HIT_WORDS.length) | 0];
+  b.style.left = c.x + 'px'; b.style.top = (c.y - c.h * 0.30) + 'px'; fx.appendChild(b);
+  setTimeout(() => { try { b.remove(); } catch (e) {} }, 820);
+  try { const FXb = D.FX || window.FX; const fr = fx.getBoundingClientRect(); if (FXb && FXb.boom) FXb.boom({ x: fr.left + c.x, y: fr.top + c.y - 8, intensity: kind === 'gold' ? 0.7 : 0.5, color: kind === 'gold' ? '#FFC83D' : '#FFF3C4', kind: 'star', sound: false, haptic: false, shake: false, spread: 0.55 }); } catch (e) {}
+}
 function holeCenter(i){
   const el = ML.holeEls && ML.holeEls[i]; const fx = ML.fx; if (!el || !fx) return null;
   const b = el.getBoundingClientRect(), f = fx.getBoundingClientRect();
@@ -97,7 +109,7 @@ function fxBurst(i, kind, pts){
   const fx = ML.fx; const c = holeCenter(i); if (!fx || !c) return;
   // 망치 강타
   let m = fx.querySelector('.mk-mallet'); if (!m) { m = document.createElement('div'); m.className = 'mk-mallet'; fx.appendChild(m); }
-  m.style.left = c.x + 'px'; m.style.top = c.y + 'px'; m.innerHTML = SVG_MALLET;
+  m.style.left = c.x + 'px'; m.style.top = c.y + 'px'; m.innerHTML = '<img class="mk-mallet-img" src="' + MG('mole-mallet.png') + '" alt="" draggable="false">';
   m.classList.remove('swing'); void m.offsetWidth; m.classList.add('swing');
   // 별 충격
   const b = document.createElement('i'); b.className = 'mk-burst ' + kind;
@@ -172,7 +184,7 @@ W.moleTap = function(i){
     resetCombo(); ML.fever = 0; ML.feverT = 0;
     const st = $('#moleStageWrap'); if (st) { st.classList.remove('fever'); }
     h.state = 'down'; h.t = 0; setHoleClass(i, 'down', 'bomb'); ML.holeEls[i].classList.add('bonked');
-    fxBurst(i, 'bomb', -20); fxFlash('bad'); fxBanner('폭탄! 콤보 리셋', 'bad');
+    fxBurst(i, 'bomb', -20); comicHit(i, 'bomb'); fxFlash('bad'); fxBanner('폭탄! 콤보 리셋', 'bad');
     ML.shake = 0.4; ML.hitstop = 0.06;
     try { Sfx().moleBomb && Sfx().moleBomb(); } catch (e) {}
     vibrate(46);
@@ -200,6 +212,7 @@ W.moleTap = function(i){
   if (ML.combo === 10) fxBanner('콤보 ×3!', 'hot');
   const burn = ML.combo >= 10 ? 'hot' : h.type === 'gold' ? 'gold' : '';
   fxBurst(i, burn || 'hit', '+' + pts);
+  comicHit(i, h.type === 'gold' ? 'gold' : (burn === 'hot' ? 'hot' : 'hit'));
   ML.hitstop = 0.03;
   try { Sfx().moleBonk && Sfx().moleBonk(h.type === 'gold', ML.combo); } catch (e) {}
   vibrate(h.type === 'gold' ? 20 : 10);

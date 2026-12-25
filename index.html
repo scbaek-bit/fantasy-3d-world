@@ -6,14 +6,14 @@
 <meta name="theme-color" content="#29b6ff">
 <title>🐾 큐브 펫 랜드 (CUBE PET LAND) v9.8 — 타이틀 로고 리뉴얼 · 오락실 목록형 허브 · 붕어빵 타이쿤2+ · 전수 버그 완치</title>
 <meta name="description" content="큐브 펫 랜드 (CUBE PET LAND) v9.8 — 신작 미니게임 7종(펫 붕어빵 타이쿤·블럭 블라스트·애로우 이스케이프·포션 소트·헬릭스 점프·정리 하우스·타일 킹)과 매치-3 구출 스테이지, 24×6=144 색 변종 도감과 4단계 크기 티어, 12클래스 KayKit 모험가, 경품 교환소·10연 뽑기·큐브 펫 패스·7일 출석, 스토리 AI, 15초 3D 오프닝 시네마틱. 이전 설명: 오락실 6대장(펫 러시 게이트·펫도쿠·펫 서바이벌·펫 간식 매치-3·큐브 펫 수박게임·펫 두더지 팡!), 대성당급 거대 던전(12개 방·170×210m·해골 무리·보스 수호자·전체 방 미니맵), 200×200m 광활한 마을·숲·호수·성채 관문, 24종 큐브 펫 도감, 1:1·3:3 결투장, 내 카페 꾸미기, 가방 장비 탭, 5클래스 캐릭터, 존별 BGM, PeerJS 멀티플레이.">
-<link rel="stylesheet" href="style.css?v=27">
-<link rel="stylesheet" href="style-arcade.css?v=27">
-<link rel="stylesheet" href="style-v92.css?v=27">
-<link rel="stylesheet" href="style-v93.css?v=27">
-<link rel="stylesheet" href="style-v94.css?v=27">
-<link rel="stylesheet" href="style-v95.css?v=27">
-<link rel="stylesheet" href="style-v96.css?v=27">
-<link rel="stylesheet" href="style-v98-hub.css?v=27">
+<link rel="stylesheet" href="style.css?v=28">
+<link rel="stylesheet" href="style-arcade.css?v=28">
+<link rel="stylesheet" href="style-v92.css?v=28">
+<link rel="stylesheet" href="style-v93.css?v=28">
+<link rel="stylesheet" href="style-v94.css?v=28">
+<link rel="stylesheet" href="style-v95.css?v=28">
+<link rel="stylesheet" href="style-v96.css?v=28">
+<link rel="stylesheet" href="style-v98-hub.css?v=28">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Jua&family=Fredoka:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -87,7 +87,7 @@
       </div>
   <button id="btnStart" class="title-start" type="button">터치하여 시작</button>
   <button id="titleMusic" class="title-mute" type="button" aria-label="소리 끄기" aria-pressed="true"></button>
-  <div class="title-ver">v9.8</div>
+  <div class="title-ver">v9.9</div>
 </div>
 
 <!-- 12클래스 캐릭터 선택 (새 게임 시작 직후 · 설정에서 변경 가능) -->
@@ -193,7 +193,16 @@
   </div>
 
   <div id="hudSnapGuides" aria-hidden="true"><i class="sg-v"></i><i class="sg-h"></i></div>
-  <div id="hudEditBar" class="v9-editbar glass"><span class="eb-txt">배치 모드 · 드래그해서 옮기세요</span><button type="button" id="hudEditReset">기본 정렬</button><button type="button" id="hudEditSwap">좌/우 손 반전</button><button type="button" id="hudEditDone">완료</button></div>
+  <div id="hudEditBar" class="v9-editbar glass">
+    <div class="eb-row"><span class="eb-txt" id="ebTxt">버튼을 탭해 선택하세요</span>
+      <div class="eb-pad" role="group" aria-label="미세 이동 12px">
+        <button type="button" class="eb-arrow up" data-eb="up" aria-label="위로 12px">↑</button>
+        <div class="eb-pad-mid"><button type="button" class="eb-arrow" data-eb="left" aria-label="왼쪽 12px">←</button><button type="button" class="eb-size" data-eb="scale-" aria-label="작게">−</button><button type="button" class="eb-size" data-eb="scale+" aria-label="크게">+</button><button type="button" class="eb-arrow" data-eb="right" aria-label="오른쪽 12px">→</button></div>
+        <button type="button" class="eb-arrow down" data-eb="down" aria-label="아래로 12px">↓</button>
+      </div>
+    </div>
+    <div class="eb-row eb-presets"><button type="button" id="hudEditReset">기본 정렬</button><button type="button" id="hudEditSwap">좌/우 손 반전</button><button type="button" id="hudEditDone">완료</button></div>
+  </div>
   <div id="evoFlash" aria-hidden="true"></div>
 
   <!-- 온보딩 · 반응 말풍선 (3D 포트레이트) -->
@@ -637,36 +646,36 @@
 <script src="lib/SkeletonUtils.js"></script>
 <script src="lib/peerjs.min.js"></script>
 <script src="assets/kk-pack.js"></script>
-<script src="js/audio.js?v=27"></script>
-<script src="js/petland-data.js?v=27"></script>
-<script src="js/petland-world.js?v=27"></script>
-<script src="js/petland-hero.js?v=27"></script>
-<script src="js/petland-dungeon.js?v=27"></script>
-<script src="js/petland-arcade.js?v=27"></script>
-<script src="js/petland-ui.js?v=27"></script>
-<script src="js/petland-arcade-ui.js?v=27"></script>
-<script src="js/petland-life.js?v=27"></script>
-<script src="js/petland-v92.js?v=27"></script>
-<script src="js/petland-match3.js?v=27"></script>
-<script src="js/petland-suika.js?v=27"></script>
-<script src="js/petland-mole.js?v=27"></script>
-<script src="js/petland-wild-v93.js?v=27"></script>
-<script src="js/petland-v93.js?v=27"></script>
-<script src="js/petland-v94.js?v=27"></script>
-<script src="js/petland-v95.js?v=27"></script>
-<script src="js/petland.js?v=27"></script>
-<script src="js/petland-v96-core.js?v=27"></script>
-<script src="js/petland-v96-fx.js?v=27"></script>
-<script src="js/petland-v96-games-a.js?v=27"></script>
-<script src="js/petland-v96-games-b.js?v=27"></script>
-<script src="js/petland-match3-rescue.js?v=27"></script>
-<script src="js/petland-v96-meta.js?v=27"></script>
-<script src="js/petland-v96-codex.js?v=27"></script>
-<script src="js/petland-v96-boss.js?v=27"></script>
-<script src="js/petland-story-ai.js?v=27"></script>
-<script src="js/petland-v96-characters.js?v=27"></script>
-<script src="js/petland-v96-onboarding.js?v=27"></script>
-<script src="js/petland-v96-title.js?v=27"></script>
-<script src="js/petland-v98-hub.js?v=27"></script>
+<script src="js/audio.js?v=28"></script>
+<script src="js/petland-data.js?v=28"></script>
+<script src="js/petland-world.js?v=28"></script>
+<script src="js/petland-hero.js?v=28"></script>
+<script src="js/petland-dungeon.js?v=28"></script>
+<script src="js/petland-arcade.js?v=28"></script>
+<script src="js/petland-ui.js?v=28"></script>
+<script src="js/petland-arcade-ui.js?v=28"></script>
+<script src="js/petland-life.js?v=28"></script>
+<script src="js/petland-v92.js?v=28"></script>
+<script src="js/petland-match3.js?v=28"></script>
+<script src="js/petland-suika.js?v=28"></script>
+<script src="js/petland-mole.js?v=28"></script>
+<script src="js/petland-wild-v93.js?v=28"></script>
+<script src="js/petland-v93.js?v=28"></script>
+<script src="js/petland-v94.js?v=28"></script>
+<script src="js/petland-v95.js?v=28"></script>
+<script src="js/petland.js?v=28"></script>
+<script src="js/petland-v96-core.js?v=28"></script>
+<script src="js/petland-v96-fx.js?v=28"></script>
+<script src="js/petland-v96-games-a.js?v=28"></script>
+<script src="js/petland-v96-games-b.js?v=28"></script>
+<script src="js/petland-match3-rescue.js?v=28"></script>
+<script src="js/petland-v96-meta.js?v=28"></script>
+<script src="js/petland-v96-codex.js?v=28"></script>
+<script src="js/petland-v96-boss.js?v=28"></script>
+<script src="js/petland-story-ai.js?v=28"></script>
+<script src="js/petland-v96-characters.js?v=28"></script>
+<script src="js/petland-v96-onboarding.js?v=28"></script>
+<script src="js/petland-v96-title.js?v=28"></script>
+<script src="js/petland-v98-hub.js?v=28"></script>
 </body>
 </html>
