@@ -35,14 +35,39 @@ W.heroAttackStats = function(){ return W.heroGear(); };
 
 /* 절차적 무기 메시 (클래스 무기 + 강화 광채) */
 function buildWeaponProp(cls, gearLv, style){
-  // v9.6: KayKit 신규 7클래스는 기존 무기 형태를 재활용 (성기사/흑기사/사제=기사, 닌자/뱀파이어=로그, 마녀/드루이드=마법사)
-  if (cls === 'paladin' || cls === 'blackknight' || cls === 'cleric') cls = 'knight';
-  else if (cls === 'ninja' || cls === 'vampire') cls = 'rogue';
-  else if (cls === 'witch' || cls === 'druid') cls = 'mage';
+  // v10.0: 성기사=망치 · 사제=축복의 홀 · 흑기사=심연의 대검 · 마녀=별빛 빗자루 · 드루이드=자연 지팡이 · 닌자/뱀파이어=단검
+  if (cls === 'ninja' || cls === 'vampire') cls = 'rogue';
+  else if (cls === 'druid') cls = 'mage';
   const g = new THREE.Group(); const glow = Math.min(1, Math.max(0, (gearLv - 1) * 0.3)); const sty = style || 'A';
   const mm = (col, em) => new THREE.MeshStandardMaterial({ color: col, roughness: 0.35, metalness: 0.7, emissive: em || 0x000000, emissiveIntensity: glow * 1.2, envMapIntensity: 0.8 });
   const edge = new THREE.MeshStandardMaterial({ color: 0xf2f6ff, roughness: 0.2, metalness: 0.9, emissive: 0x66ccff, emissiveIntensity: glow * 0.9 });
-  if (cls === 'knight') {
+  if (cls === 'paladin') {
+    /* 성스러운 망치 — 자루 + 거대한 황금 망치 머리 */
+    const gold = new THREE.MeshStandardMaterial({ color: 0xffd45e, roughness: 0.28, metalness: 0.85, emissive: 0xffb020, emissiveIntensity: 0.35 + glow });
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 1.15, 8), mm(0xa9782f)); shaft.position.y = 0.36; g.add(shaft);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.34, 0.3), gold); head.position.y = 1.0; g.add(head);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.09, 0.34), edge); band.position.y = 1.0; g.add(band);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.2, 6), gold); tip.position.y = 1.26; g.add(tip);
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), gold); pom.position.y = -0.24; g.add(pom);
+  } else if (cls === 'cleric') {
+    /* 축복의 홀 — 황금 구슬과 고리 머리 */
+    const gold = new THREE.MeshStandardMaterial({ color: 0xffe08a, roughness: 0.3, metalness: 0.8, emissive: 0xffc040, emissiveIntensity: 0.3 + glow });
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 1.2, 8), mm(0xe8d8b0)); shaft.position.y = 0.42; g.add(shaft);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), gold); orb.position.y = 1.14; g.add(orb);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.035, 8, 20), gold); ring.position.y = 1.14; g.add(ring);
+  } else if (cls === 'blackknight') {
+    /* 심연의 대검 — 길고 넓은 흑철 검신 */
+    const dark = new THREE.MeshStandardMaterial({ color: 0x2a2440, roughness: 0.3, metalness: 0.85, emissive: 0x5a2aff, emissiveIntensity: 0.35 + glow });
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.5, 0.05), dark); blade.position.y = 0.84; g.add(blade);
+    const edgeL = new THREE.Mesh(new THREE.BoxGeometry(0.035, 1.5, 0.06), new THREE.MeshStandardMaterial({ color: 0xb9a8ff, emissive: 0x8a5aff, emissiveIntensity: 0.8 + glow, metalness: 0.9, roughness: 0.2 })); edgeL.position.set(0.1, 0.84, 0); g.add(edgeL);
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.09, 0.1), mm(0x6a5a9a)); guard.position.y = 0.1; g.add(guard);
+    const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.34, 6), mm(0x3a2a4a)); hilt.position.y = -0.08; g.add(hilt);
+  } else if (cls === 'witch') {
+    /* 별빛 빗자루 — 긴 자루 + 보랏빛 빗솔 */
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.5, 6), mm(0x6a4a8a)); shaft.position.y = 0.5; g.add(shaft);
+    const brush = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.5, 10), new THREE.MeshStandardMaterial({ color: 0xb07aff, emissive: 0x8a3dff, emissiveIntensity: 0.5 + glow, roughness: 0.6 })); brush.position.y = 1.42; g.add(brush);
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), new THREE.MeshStandardMaterial({ color: 0xfff0a8, emissive: 0xffc83d, emissiveIntensity: 1.0 + glow })); star.position.y = 1.74; g.add(star); g.userData.orb = star;
+  } else if (cls === 'knight') {
     const blade = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.05, 0.035), edge); blade.position.y = 0.6; g.add(blade);
     const guard = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.07, 0.08), mm(0xd8b04a)); guard.position.y = 0.1; g.add(guard);
     const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.26, 6), mm(0x6a4a2a)); hilt.position.y = -0.05; g.add(hilt);
@@ -85,6 +110,8 @@ W.makeClassHero = function(cls, opt){
   const model = THREE.SkeletonUtils.clone(g.scene);
   /* v9.9: 공유 KayKit 클립의 root.scale 트랙이 모델 루트 자체에 바인딩되어 스케일을 1 로 되돌리던 문제 — 모델 루트에 고유 이름 부여 */
   try { model.name = 'CPLHeroModel_' + cls; } catch (e) {}
+  /* v10.0 (#42677): Mystery 7클래스 GLB 루트가 X축 180° 뒤집혀 내보내져 공유 클립과 겹치면 거꾸로 섰다 → 루트 회전 정리 후 바운딩으로 다시 정규화 */
+  try { if (model.rotation && Math.abs(model.rotation.x) > 3.0) { model.rotation.x = 0; model.updateMatrixWorld(true); } } catch (e) {}
   model.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(model); const rawH = Math.max(0.01, box.max.y - box.min.y);
   const s = (opt.height || 1.42) / rawH; model.scale.setScalar(s); model.position.y = -box.min.y * s;
@@ -118,6 +145,20 @@ W.makeClassHero = function(cls, opt){
     const srcG = (H.knight && H.knight.animations && H.knight.animations.length) ? H.knight : ((W.ASSETS.hero && W.ASSETS.hero.animations && W.ASSETS.hero.animations.length) ? W.ASSETS.hero : null);
     if (srcG) { (srcG.animations || []).forEach(c => { if (!byName[c.name]) byName[c.name] = c; }); animSrc = 'shared:' + (H.knight === srcG ? 'knight' : 'hero'); }
     if (W.heroAnimLib) Object.keys(W.heroAnimLib).forEach(k => { if (!byName[k]) byName[k] = W.heroAnimLib[k]; });
+    /* v10.0 (#42677): Mystery 7클래스는 KayKit IK 헬퍼/root·hips 트랙이 없는 뼈 이름에 바인딩되면 루트 자체를 뒤집는다(π 회전)
+       → 이 리그에 실제로 존재하는 뼈 이름 트랙만 남기고 root/hips 트랙은 제거해 항상 머리 위·발 아래로 세운다. */
+    try {
+      const _boneSet = new Set(); model.traverse(o => { if (o.name) _boneSet.add(o.name); });
+      Object.keys(byName).forEach(k => {
+        const c0 = byName[k]; if (!c0 || !c0.tracks) return;
+        const tr = c0.tracks.filter(t => { const n = t.name || ''; const node = n.substring(0, n.lastIndexOf('.')); return _boneSet.has(node) && !/^(root|hips)$/i.test(node); });
+        if (tr.length && tr.length !== c0.tracks.length) {
+          let nc = null;
+          try { nc = new THREE.AnimationClip(k, c0.duration, tr.map(t => t.clone())); } catch (e) { nc = null; }
+          if (nc && nc.tracks && nc.tracks.length) byName[k] = nc;
+        }
+      });
+    } catch (e) {}
   }
   const acts = {};
   const take = (k, names) => { for (const n of names) if (byName[n]) { acts[k] = mixer.clipAction(byName[n]); return; } };
@@ -179,12 +220,14 @@ W.makeClassHero = function(cls, opt){
     return true;
   };
   // 손잡이(로컬 y=0 부근)가 손바닥 가운데에 오도록 미세 보정
-  const wr = cls === 'ranger' ? { rx: 0.05, rz: 0.2, py: 0.0, ry: 0.15 } : cls === 'mage' ? { rx: 0.15, rz: 0.12, py: 0.02 } : cls === 'barbarian' ? { rx: -0.1, rz: -0.1, py: 0.02 } : cls === 'rogue' || cls === 'ninja' || cls === 'vampire' ? { rx: 0.0, rz: -0.08, py: 0.01 } : { rx: 0.05, rz: -0.12, py: 0.02 };
+  /* v10.0: Mystery 7클래스는 손뼈 로컬 축이 반대라 무기가 아래로 꺾였다 → rx+π 로 바로 세움 */
+  const _isMystery = ['paladin', 'blackknight', 'cleric', 'witch', 'ninja', 'vampire', 'druid'].indexOf(cls) >= 0;
+  const wr = _isMystery ? (cls === 'ninja' || cls === 'vampire' ? { rx: Math.PI, rz: -0.08, py: 0.01 } : { rx: Math.PI + 0.05, rz: -0.12, py: 0.02 }) : cls === 'ranger' ? { rx: 0.05, rz: 0.2, py: 0.0, ry: 0.15 } : cls === 'mage' ? { rx: 0.15, rz: 0.12, py: 0.02 } : cls === 'barbarian' ? { rx: -0.1, rz: -0.1, py: 0.02 } : cls === 'rogue' ? { rx: 0.0, rz: -0.08, py: 0.01 } : { rx: 0.05, rz: -0.12, py: 0.02 };
   attachToBone(boneR, prop, wr);
   /* v9.8-C: 쌍단검(로그·닌자·뱀파이어)은 왼손에도 같은 단검 1자루를 손뼈(handslotl)에 부착 */
   if (cls === 'rogue' || cls === 'ninja' || cls === 'vampire') {
     const propL = buildWeaponProp('rogue', gear.gearLv, gear.equipStyle || 'A');
-    attachToBone(boneL, propL, { rx: 0.0, rz: 0.08, py: 0.01, ry: -0.1 });
+    attachToBone(boneL, propL, _isMystery ? { rx: Math.PI, rz: 0.08, py: 0.01, ry: -0.1 } : { rx: 0.0, rz: 0.08, py: 0.01, ry: -0.1 });
   }
   let shieldProp = null;
   if (cls === 'knight') {

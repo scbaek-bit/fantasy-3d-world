@@ -81,7 +81,7 @@ function startRush(stage){
   buildRushScene();
   const R = AR.rush; const cfg = D.rushStage(stage);
   // v9.5 (#39868): 스테이지 절정 BOSS! — 모든 스테이지 끝에 거대 보스 등장
-  cfg.boss = true; cfg.bossHp = Math.round((26 + stage * 5.5) * (stage <= 2 ? 0.72 : 1)); if (!(cfg.length > 60)) cfg.length = 70 + stage * 4; /* v9.6: 러시 보스 HP 강화(첫 2스테이지 완화) */
+  cfg.boss = true; cfg.bossHp = Math.round(20 + (stage - 1) * 6 + Math.min(10, stage * 0.5)); /* v10.0: 풀 스쿼드로 15~25발 실전(스테이지1=20발, 2+=더 강함) */ if (!(cfg.length > 60)) cfg.length = 70 + stage * 4; /* v9.6: 러시 보스 HP 강화(첫 2스테이지 완화) */
   R.cfg = cfg; R.stage = stage; R.t = 0; R.over = false; R.won = false; R.result = null;
   R.squadN = cfg.startSquad; R.squadX = 0; R.targetX = 0; R.traveled = 0; R.score = 0; R.kills = 0; R.hp = 3;
   if (!R.gates) R.gates = []; if (!R.enemies) R.enemies = []; R.gates.forEach(g => disposeGate(g)); R.gates = []; R.enemies.forEach(e => e.alive = false); R.enemies = [];
@@ -425,7 +425,7 @@ function updateRush(dt, input){
     }
     if (!e.alive) continue;
     // 보스 충돌
-    if (R.boss && R.boss.alive && Math.abs(b0X(e) - R.boss.x) < 1.3 && Math.abs(e.z - R.boss.z) < 1.4) { e.alive = false; R.boss.hp = Math.max(0, R.boss.hp - 1); if (R.boss.hp <= 0) killRushBoss(); continue; }
+    if (R.boss && R.boss.alive && Math.abs(b0X(e) - R.boss.x) < 1.3 && Math.abs(e.z - R.boss.z) < 1.4) { e.alive = false; if ((R.bossHitCd || 0) <= 0) { R.bossHitCd = 0.11; R.boss.hp = Math.max(0, R.boss.hp - 1); R.boss.flashT = 0.12; R.shake = Math.max(R.shake || 0, 0.12); } if (R.boss.hp <= 0) killRushBoss(); continue; }
     if (e.z > -0.3) { e.alive = false; R.squadN = Math.max(0, R.squadN - 1); arcadeFloat('스켈레톤 침투! -1', '#ff8a7a'); try { Sfx().hurt && Sfx().hurt(); } catch (er) {} if (R.squadN <= 0) { finishRush(false); return; } }
   }
   // 보스
@@ -436,7 +436,9 @@ function updateRush(dt, input){
   }
   if (R.boss && R.boss.alive) {
     R.boss.z += R.boss.spd * dt; R.bossGroup.position.z = R.boss.z; R.bossGroup.position.y = Math.abs(Math.sin(t * 2.8)) * 0.1; if (R.bossMixer) R.bossMixer.update(dt);
-    for (const b of R.bullets) { if (!b.alive) continue; if (Math.abs(b.x - R.boss.x) < 1.4 && Math.abs(b.z - R.boss.z) < 1.6) { b.alive = false; R.boss.hp = Math.max(0, R.boss.hp - 1); if (R.fx) R.fx.burst(b.x, 1.2, b.z, { color: 0xffe9a8, count: 4, speed: 1.6, up: 1.8, size: 0.22, life: 0.3 }); if (R.boss.hp <= 0) { killRushBoss(); break; } } }
+    R.bossGroup.rotation.z = R.boss.flashT > 0 ? Math.sin(R.boss.flashT * 90) * 0.05 : 0;
+    R.bossHitCd = Math.max(0, (R.bossHitCd || 0) - dt); R.boss.flashT = Math.max(0, (R.boss.flashT || 0) - dt);
+    for (const b of R.bullets) { if (!b.alive) continue; if (Math.abs(b.x - R.boss.x) < 1.4 && Math.abs(b.z - R.boss.z) < 1.6) { b.alive = false; if (R.bossHitCd <= 0) { R.bossHitCd = 0.11; R.boss.hp = Math.max(0, R.boss.hp - 1); R.boss.flashT = 0.12; R.shake = Math.max(R.shake || 0, 0.1); } if (R.fx) R.fx.burst(b.x, 1.2, b.z, { color: 0xffe9a8, count: 4, speed: 1.6, up: 1.8, size: 0.22, life: 0.3 }); if (R.boss.hp <= 0) { killRushBoss(); break; } } }
     if (R.boss && R.boss.alive && R.boss.z > -1.2) { R.squadN = Math.max(0, R.squadN - 3); arcadeFloat('보스 돌진! -3', '#ff6a5a', true); R.boss.z = -6; R.bossGroup.position.z = -6; if (R.squadN <= 0) { finishRush(false); return; } }
   }
   // 리더 펫 · 카메라 · FX

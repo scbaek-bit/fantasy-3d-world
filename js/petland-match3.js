@@ -22,6 +22,16 @@ const TART = [
   { ko: '마카롱', c: '#63d97a', d: '#238b3e', hi: '#c6f5cf' }
 ];
 const INK = '#2a1e12';
+/* v10.0: v100 간식 PNG (m3-candy-1..6) + 특수(로켓 가로/세로 · 폭탄 · 무지개) */
+const M3Q = (function(){ try { const b = (D.V96 && D.V96.MG_BASE) || ''; const q = b.indexOf('?'); return q >= 0 ? b.slice(q) : ''; } catch (e) { return ''; } })();
+function tileImg(t, sp){
+  const q = M3Q;
+  if (sp === 'row') return '<img class="m3-candy-img sp" src="assets/minigames/v100/m3-rocket-h.png' + q + '" alt="" draggable="false">';
+  if (sp === 'col') return '<img class="m3-candy-img sp" src="assets/minigames/v100/m3-rocket-v.png' + q + '" alt="" draggable="false">';
+  if (sp === 'bomb') return '<img class="m3-candy-img sp" src="assets/minigames/v100/m3-bomb.png' + q + '" alt="" draggable="false">';
+  if (sp === 'rainbow') return '<img class="m3-candy-img sp" src="assets/minigames/v100/m3-rainbow.png' + q + '" alt="" draggable="false">';
+  return '<img class="m3-candy-img" src="assets/minigames/v100/m3-candy-' + ((t % 6) + 1) + '.png' + q + '" alt="" draggable="false">';
+}
 function tileSvg(t){
   const a = TART[t % TART.length]; const k = t % TART.length;
   const gA = 'm3ga' + k, gB = 'm3gb' + k;
@@ -107,7 +117,7 @@ function renderBoard(opt){
     if (el.getAttribute('data-k') === key) continue;
     el.setAttribute('data-k', key);
     if (!c) { el.innerHTML = ''; continue; }
-    el.innerHTML = '<span class="m3-tile t' + c.t + (c.sp ? ' sp-' + c.sp : '') + '">' + tileSvg(c.t) + spBadge(c.sp) + '</span>';
+    el.innerHTML = '<span class="m3-tile t' + c.t + (c.sp ? ' sp-' + c.sp : '') + '">' + tileImg(c.t, c.sp || 0) + '</span>';
   }
   if (opt.falls) {
     const sz = (board.clientWidth || 360) / N;
@@ -127,7 +137,7 @@ function updateHud(){
   const mv = $('#m3Moves'); if (mv) { mv.classList.toggle('low', M3.moves <= 3 && !M3.over); mv.classList.toggle('last', M3.moves === 1 && !M3.over); }
   const goals = $('#m3Goals');
   if (goals) {
-    const html = M3.goals.map((g, i) => { const a = TART[g.t]; const done = g.got >= g.need; return '<span class="m3-goal' + (done ? ' done' : '') + '" data-gi="' + i + '"><i class="m3-goal-ico t' + g.t + '">' + tileSvg(g.t) + '</i><b>' + Math.min(g.got, g.need) + '<small>/' + g.need + '</small></b></span>'; }).join('');
+    const html = M3.goals.map((g, i) => { const a = TART[g.t]; const done = g.got >= g.need; return '<span class="m3-goal' + (done ? ' done' : '') + '" data-gi="' + i + '"><i class="m3-goal-ico t' + g.t + '">' + tileImg(g.t, 0) + '</i><b>' + Math.min(g.got, g.need) + '<small>/' + g.need + '</small></b></span>'; }).join('');
     if (goals.getAttribute('data-h') !== html) { goals.innerHTML = html; goals.setAttribute('data-h', html); }
   }
   const cb = $('#m3Combo'); if (cb) { const on = M3.combo >= 2; cb.classList.toggle('on', on); const txt = on ? ('COMBO ×' + M3.combo) : ''; if (cb.textContent !== txt) cb.textContent = txt; }

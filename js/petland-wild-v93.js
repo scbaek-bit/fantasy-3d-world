@@ -39,8 +39,8 @@ function play(m, name, ts, force){
   if (pv && pv !== a) { try { a.crossFadeFrom(pv, 0.12, false); } catch (e) { try { pv.stop(); } catch (er) {} } }
   m.cur = a;
 }
-function flash(m, ms){ if (!m) return; m.flashT = ms || 0.1; for (const mm of m.mats) if (mm.emissive) { mm.emissive.setHex(0xffffff); mm.emissiveIntensity = 1.3; } }
-function unflash(m){ for (const mm of m.mats) if (mm.emissive) { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 1; } }
+function flash(m, ms){ if (!m) return; const dur = ms || 0.12; m.flashT = dur; for (const mm of m.mats) { if (!mm) continue; if (!mm.userData) mm.userData = {}; if (!mm.userData._fOrig) mm.userData._fOrig = { c: mm.color ? mm.color.getHex() : null, e: mm.emissive ? mm.emissive.getHex() : null, ei: mm.emissiveIntensity != null ? mm.emissiveIntensity : 1 }; if (mm.emissive) { mm.emissive.setHex(0xffffff); mm.emissiveIntensity = 1.3; } } if (m._flashTo) clearTimeout(m._flashTo); const _mm2 = m; m._flashTo = setTimeout(() => { try { unflash(_mm2); _mm2.flashT = 0; } catch (e) {} }, Math.max(80, Math.round(dur * 1000))); }
+function unflash(m){ if (!m) return; for (const mm of m.mats) { if (!mm) continue; if (mm.userData && mm.userData._fOrig) { const o = mm.userData._fOrig; if (mm.emissive && o.e != null) { mm.emissive.setHex(o.e); mm.emissiveIntensity = o.ei != null ? o.ei : 1; } mm.userData._fOrig = undefined; } } }
 
 /* v9.9: 몬스터 공격 예고 연출 — 붉은 발광 틴트 + 붉은 바닥 링(사거리) + 전방 부채꼴 아크 */
 function mobTele(M, on, u){
@@ -155,8 +155,9 @@ function buildEcosystem(){
 }
 function spawnMob(role, x, z, hx, hz){
   const P = WILD.pool.find(q => q.role === role && !q.active && !q.dying); if (!P) return null;
-  P.active = true; P.dying = false; P.dieT = 0; P.m.group.visible = true; P.m.flashT = 0; P.x = x; P.z = z; P.hx = hx; P.hz = hz; P.ang = Math.random() * 6.28; P.state = 'idle';
-  P.hp = role === 'boss' ? 90 : role === 'warrior' ? 34 : role === 'rogue' ? 24 : 20; P.maxHp = P.hp;
+  P.active = true; P.dying = false; P.dieT = 0; P.m.group.visible = true; if (P.m._flashTo) clearTimeout(P.m._flashTo); unflash(P.m); P.m.flashT = 0; P.x = x; P.z = z; P.hx = hx; P.hz = hz; P.ang = Math.random() * 6.28; P.state = 'idle';
+  /* v10.0: 모험가 공격력 기준 3~4타(미니언)·6~8타(정예)·15~25타(보스) 밸런스 */
+  { const _hatk = Math.max(6, (W.heroGear ? W.heroGear().atk : 12)); P.maxHp = role === 'boss' ? Math.round(_hatk * 18) : role === 'warrior' ? Math.round(_hatk * 6.5) : _hatk * 3; P.hp = P.maxHp; }
   P.spd = role === 'boss' ? 2.6 : role === 'rogue' ? 4.6 : 3.0 + (role === 'warrior' ? 0.2 : 0.7); P.dmg = role === 'boss' ? 16 : role === 'warrior' ? 10 : 7;
   P.atkCd = 0; P.atkT = 0; P.phase = ''; P.phaseT = 0; P.swingHit = true; P.wanderT = 1 + Math.random() * 2; P.group = P.m.group; P.group.position.set(x, 0, z); P.group.rotation.y = Math.PI; mobTele(P, false, 0);
   try { P.m.mixer.stopAllAction(); } catch (e) {} play(P.m, 'idle', 1, true);
@@ -294,7 +295,8 @@ function hurtHero(dmg, M){
 }
 function hitMob(M, dmg, opt){
   const Fd = W.field; const P = Fd.player; opt = opt || {};
-  const crit = Math.random() < 0.15; if (crit) dmg = Math.round(dmg * 1.7);
+  dmg = Math.max(1, Math.round(dmg || 1)); /* v10.0: 0 데미지 팝업 금지 */
+  const crit = Math.random() < 0.15; if (crit) dmg = Math.max(1, Math.round(dmg * 1.7));
   M.hp -= dmg; flash(M.m, 0.1); M.state = 'chase';
   const dx = M.x - P.x, dz = M.z - P.z; const dd = Math.hypot(dx, dz) || 1; const kb = opt.kb != null ? opt.kb : 1.0; M.x += dx / dd * kb; M.z += dz / dd * kb;
   floatAt((crit ? '★' : '') + dmg, M.x, 1.75, M.z, crit ? '#ffe033' : '#ffffff', crit);

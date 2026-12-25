@@ -2098,7 +2098,8 @@ function clearArenaFighters(){
   if (A.snackMesh) A.snackMesh.visible = false; if (A.padMesh) A.padMesh.visible = false; if (A.shockMesh) A.shockMesh.visible = false;
 }
 const AR_R = 8.2;
-const arClamp = (f) => { const r = Math.hypot(f.x, f.z); if (r > AR_R) { f.x = f.x / r * AR_R; f.z = f.z / r * AR_R; } };
+const AR_R_SAFE = AR_R - 0.8; /* v10.0: 양쪽 파이터 모두 매 프레임 경계 안쪽(AR_R-0.8)으로 강제 클램프 — 사라지는 상대 0 */
+const arClamp = (f) => { if (!f) return; const r = Math.hypot(f.x, f.z); if (r > AR_R_SAFE) { f.x = f.x / r * AR_R_SAFE; f.z = f.z / r * AR_R_SAFE; } if (f.pet && f.pet.group) { f.pet.group.position.x = f.x; f.pet.group.position.z = f.z; f.pet.group.visible = true; } };
 
 /* 컵 도전 시작 */
 W.arenaStart = function(cupId, teamUids){
@@ -2640,6 +2641,7 @@ W.updateArena = function(dt){
   else if (!pAlive) { Ar.loseT += dt; if (Ar.loseT > 0.85) finishArena(false); }
   // KO 반짝 먼지
   for (let i = 0; i < Ar.sparkleDust.length; i++) { const s = Ar.sparkleDust[i]; s.sp.material.opacity = 0.55 + 0.35 * Math.sin(Ar.t * 4 + s.ph); s.sp.scale.setScalar(0.26 + 0.08 * Math.sin(Ar.t * 5 + s.ph)); }
+  try { (Ar.fighters || []).forEach(arClamp); if (Ar.playerFighter) arClamp(Ar.playerFighter); } catch (e) {}
   W.updateArenaCrowd(dt); W.tickShadow(Ar.sun, dt); if (Ar.fx) Ar.fx.update(sim);
 };
 

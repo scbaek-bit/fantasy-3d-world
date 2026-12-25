@@ -145,7 +145,7 @@ UI.setChipsCollapsed = function(v){ D.game.hudPrefs = D.game.hudPrefs || {}; D.g
 UI.objectiveText = function(){
   const st = D.currentStory();
   if (st) {
-    if (st.id === 'friend') { const nm = (W.guide && W.guide.kind === 'wild' && W.guide.ko) ? W.guide.ko.split(' ')[0] : '강아지'; return '① 앞쪽 ' + nm + '에게 다가가 [간식 주기]'; }
+    if (st.id === 'friend') { return '① 강아지에게 간식 주기'; } /* v10.0: 칩 한 줄에 잘리지 않게 짧게 */
     if (st.id === 'battle') return '② 결투장에 들어가 브론즈 컵 우승!';
     if (st.id === 'cafe') return '③ 카페에 가구 놓고 요리 먹이기';
   }

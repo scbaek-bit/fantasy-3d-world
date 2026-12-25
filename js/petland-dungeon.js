@@ -140,6 +140,12 @@ W.buildDungeonScene = function(){
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3(1, 1, 1), e4 = new THREE.Euler();
   wallList.forEach((w, i) => { p4.set(w.x, 0, w.z); e4.set(0, w.ry, 0); q4.setFromEuler(e4); s4.set(1, w.h, 1); m4.compose(p4, q4, s4); walls.setMatrixAt(i, m4); });
   walls.instanceMatrix.needsUpdate = true; sc.add(walls); G.walls = walls;
+  /* v10.0: 카메라↔히어로 벽 가림 페이드(0.20) — 가리고 있는 벽 인스턴스는 숨기고 반투명 미러 메시로 대체 */
+  G.wallList = wallList; G.wallBaseM = wallList.map(w => { const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, w.ry, 0), p = new THREE.Vector3(w.x, 0, w.z), s = new THREE.Vector3(1, w.h, 1); q.setFromEuler(e); m.compose(p, q, s); return m; });
+  G.wallZeroM = new THREE.Matrix4().makeScale(0, 0, 0);
+  G.wallFadeMat = new THREE.MeshStandardMaterial({ color: 0x4a5060, roughness: 0.9, transparent: true, opacity: 0.2, depthWrite: false, flatShading: true });
+  G.wallFadePool = []; for (let i = 0; i < 10; i++) { const fm = new THREE.Mesh(wallGeo, G.wallFadeMat); fm.visible = false; fm.frustumCulled = false; sc.add(fm); G.wallFadePool.push(fm); }
+  G.wallFadedIdx = []; G._wallFadeT = 0;
 
   /* 거대 기둥 InstancedMesh (천장까지 닿는 석주) */
   const pillarList = [];
@@ -291,9 +297,9 @@ const MOB_ROLES = {
 function mobPlan(){
   const plan = [];
   G.rooms.forEach(r => {
-    if (r.type === 'entry') return;
-    let n = 4, roles = ['minion', 'minion', 'warrior', 'rogue'];
-    if (r.type === 'hall') { n = 5; roles = ['minion', 'minion', 'warrior', 'rogue', 'mage']; }
+    if (r.type === 'entry') { for (let k = 0; k < 2; k++) plan.push({ room: r.id, role: 'minion' }); return; } /* v10.0: 시작 회랑에도 보이는 경비병 2명 */
+    let n = 5, roles = ['minion', 'minion', 'warrior', 'rogue', 'minion'];
+    if (r.type === 'hall') { n = 6; roles = ['minion', 'minion', 'warrior', 'rogue', 'mage', 'minion']; }
     else if (r.type === 'treasure') { n = 4; roles = ['rogue', 'minion', 'minion', 'warrior']; }
     else if (r.type === 'shrine') { n = 4; roles = ['mage', 'mage', 'minion', 'warrior']; }
     else if (r.type === 'miniboss') { n = 6; roles = ['elite', 'warrior', 'warrior', 'rogue', 'minion', 'mage']; }
@@ -545,6 +551,31 @@ function drawDungeonMap(){
   if (G.boss && G.boss.alive) { x.beginPath(); x.arc(px(G.boss.x), pz(G.boss.z), 3.2, 0, TAU); x.fillStyle = '#ff3a3a'; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1; x.stroke(); }
 }
 
+/* v10.0: 카메라↔히어로 사이의 벽 인스턴스를 찾아 투명도 0.20으로 페이드 */
+function dgWallFade(){
+  const G2 = G; if (!G2.walls || !G2.wallList || !G2.cam || !G2.player) return;
+  const cx = G2.cam.position.x, cz = G2.cam.position.z, cy = G2.cam.position.y;
+  const hx = G2.player.x, hz = G2.player.z, hy = 0.9;
+  const dx = hx - cx, dz = hz - cz; const L2 = dx * dx + dz * dz || 1;
+  const out = [];
+  for (let i = 0; i < G2.wallList.length; i++) {
+    if (out.length >= 10) break;
+    const w = G2.wallList[i];
+    const t = ((w.x - cx) * dx + (w.z - cz) * dz) / L2; if (t < 0.03 || t > 0.97) continue;
+    const qx = cx + dx * t, qz = cz + dz * t; const dist = Math.hypot(w.x - qx, w.z - qz);
+    if (dist > 2.4) continue;
+    const camY = cy + (hy - cy) * t; if (camY > w.h + 0.5) continue;
+    out.push(i);
+  }
+  const prev = G2.wallFadedIdx || [];
+  if (out.length === prev.length && out.every((v, k) => v === prev[k])) return;
+  const prevSet = new Set(prev), outSet = new Set(out);
+  for (const i of prevSet) if (!outSet.has(i)) { try { G2.walls.setMatrixAt(i, G2.wallBaseM[i]); } catch (e) {} }
+  for (const i of outSet) if (!prevSet.has(i)) { try { G2.walls.setMatrixAt(i, G2.wallZeroM); } catch (e) {} }
+  try { G2.walls.instanceMatrix.needsUpdate = true; } catch (e) {}
+  G2.wallFadePool.forEach((fm, k) => { if (k < out.length) { const w = G2.wallList[out[k]]; fm.position.set(w.x, 0, w.z); fm.rotation.set(0, w.ry, 0); fm.scale.set(1, w.h, 1); fm.visible = true; } else fm.visible = false; });
+  G2.wallFadedIdx = out;
+}
 /* ---------------- 업데이트 ---------------- */
 W.updateDungeon = function(dt, input){
   const G2 = G; if (!G2.scene || G2.state === 'idle') return;
@@ -563,6 +594,7 @@ W.updateDungeon = function(dt, input){
     if (Math.hypot(p.vx, p.vz) > 0.3) p.facing = Math.atan2(p.vx, p.vz);
   }
   p.speed = Math.hypot(p.vx, p.vz);
+  try { dgWallFade(); } catch (e) {}
   // 현재 방 판정
   const rm = G2.roomAt(p.x, p.z);
   if (rm && rm.id !== G2.roomNow) { G2.roomNow = rm.id; if (!rm.visited) { rm.visited = true; if (D.UI && D.UI.toast) D.UI.toast('『' + rm.ko + '』에 들어섰다!', 'good'); } if (rm.type === 'boss' && G2.boss && G2.boss.alive && G2.boss.state === 'sleep') { G2.boss.state = 'idle'; G2.boss.t = 2.4; if (D.UI && D.UI.toast) D.UI.toast('수호자의 대성당! 거대한 해골 수호자가 깨어난다!', 'warn'); if (D.UI && D.UI.say) D.UI.say('boss:awake', '감히 내 성역에…!', G2.boss.x, 9.4, G2.boss.z, G2.cam, 2.2); try { window.GameAudio && window.GameAudio.roar && window.GameAudio.roar(); } catch (e) {} } }

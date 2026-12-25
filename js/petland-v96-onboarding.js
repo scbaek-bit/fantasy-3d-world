@@ -9,10 +9,10 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '
 
 /* ================================================================ 1) 연속 FTUE 사다리: 첫 간식 → 첫 전투/포획 → 첫 오락실 1판 → 첫 카페 꾸미기 */
 D.STORY = [
-  { id: 'friend', title: '첫 간식 주기', line: '광장 옆 야생 강아지에게 다가가 간식을 주고 첫 친구 만들기!', short: '첫 간식 · 야생 펫에게 간식 주기 →', say: '안녕! 나는 큐비. 광장 옆에 야생 강아지가 살아. 다가가서 간식을 주면 첫 친구가 될 거야!' },
-  { id: 'battle', title: '첫 전투 / 포획', line: '결투장 브론즈 컵 1승 또는 야생 펫 한 마리 더 포획하기!', short: '첫 전투 · 결투장 1승 또는 포획 →', say: '첫 친구를 만들었어! 이제 결투장에서 브론즈 컵에 도전하거나, 다른 야생 펫을 포획해 봐!' },
-  { id: 'arcade', title: '첫 오락실 1판', line: '오락실에 들어가 미니게임을 1판 플레이하기!', short: '첫 오락실 · 미니게임 1판 →', say: '오락실에 신작 미니게임이 13종이나 열렸어! 한 판만 해 봐 — 코인·진화 사탕·오락실 티켓을 다 줘!' },
-  { id: 'cafe', title: '첫 카페 꾸미기', line: '내 카페에 가구를 놓거나 펫에게 요리를 먹이기!', short: '첫 카페 · 가구 놓기 또는 요리 먹이기 →', say: '카페에 가구를 놓으면 매력도가 올라가고 손님과 팁이 찾아와. 요리를 먹이면 펫이 진화해!' }
+  { id: 'friend', title: '첫 간식 주기', line: '광장 옆 야생 강아지에게 다가가 간식을 주고 첫 친구 만들기!', short: '강아지에게 간식 주기 →', say: '안녕! 나는 큐비. 광장 옆에 야생 강아지가 살아. 다가가서 간식을 주면 첫 친구가 될 거야!' },
+  { id: 'battle', title: '첫 전투 / 포획', line: '결투장 브론즈 컵 1승 또는 야생 펫 한 마리 더 포획하기!', short: '결투장 1승 또는 포획 →', say: '첫 친구를 만들었어! 이제 결투장에서 브론즈 컵에 도전하거나, 다른 야생 펫을 포획해 봐!' },
+  { id: 'arcade', title: '첫 오락실 1판', line: '오락실에 들어가 미니게임을 1판 플레이하기!', short: '오락실 미니게임 1판 →', say: '오락실에 신작 미니게임이 13종이나 열렸어! 한 판만 해 봐 — 코인·진화 사탕·오락실 티켓을 다 줘!' },
+  { id: 'cafe', title: '첫 카페 꾸미기', line: '내 카페에 가구를 놓거나 펫에게 요리를 먹이기!', short: '카페 가구 놓기 또는 먹이기 →', say: '카페에 가구를 놓으면 매력도가 올라가고 손님과 팁이 찾아와. 요리를 먹이면 펫이 진화해!' }
 ];
 D.advanceStory = function(stepId){
   const g = D.game; const s = D.STORY[g.story.step];
@@ -71,7 +71,7 @@ setTimeout(() => { try { V96.refreshFtue(); } catch (e) {} }, 1500);
 setInterval(() => { try { if (D.app && D.app.mode === 'field') V96.refreshFtue(); } catch (e) {} }, 2500);
 
 /* ================================================================ 2) 15초 3D 오프닝 시네마틱 (3비트 · 스킵 가능 · 코믹 클로즈업) */
-const CS = V96.cut = { active: false, t: 0, beat: -1, skeleton: null, hero: null, pet: null, done: null, el: null, wrapped: false, total: 15, lastTs: 0 };
+const CS = V96.cut = { active: false, t: 0, beat: -1, skeleton: null, hero: null, pet: null, basket: null, done: null, el: null, wrapped: false, total: 15, lastTs: 0 };
 const BEATS = [
   { dur: 5, cap: '햇살 가득한 큐브 펫 랜드 광장! 귀여운 펫들이 황금 간식 바구니를 두고 신나게 놀고 있어요!' },
   { dur: 5, cap: 'BOOM! 정체불명의 해골 도적이 나타나 간식과 펫 친구들을 낚아채 던전으로 사라졌다!!' },
@@ -99,11 +99,34 @@ function setupProps(){
     const cls = (D.game.hero || {}).cls || 'knight';
     if (W.makeClassHero) { const h = W.makeClassHero(cls, { height: 1.45 }); if (h) { h.group.position.set(-1.1, 0, 2.9); h.group.rotation.y = 0.25; h.group.visible = false; T.scene.add(h.group); CS.hero = h; } }
     if (W.makePet) { const pt = W.makePet('dog', { height: 0.86 }); if (pt) { pt.group.position.set(0.35, 0, 2.95); pt.group.rotation.y = -0.2; pt.group.visible = false; T.scene.add(pt.group); CS.pet = pt; } }
+    /* v10.0 (#42641): 황금 간식 바구니 — 비트1 중앙, 비트2 흔들림, 비트3 뚜껑 팝 + 반짝 간식 파티클 */
+    {
+      const gold = new THREE.MeshStandardMaterial({ color: 0xffc83d, metalness: 0.65, roughness: 0.28, emissive: 0xffa000, emissiveIntensity: 0.55 });
+      const goldL = new THREE.MeshStandardMaterial({ color: 0xffe98a, metalness: 0.55, roughness: 0.22, emissive: 0xffd45e, emissiveIntensity: 0.75 });
+      const bg = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.36, 0.5, 20, 1, true), new THREE.MeshStandardMaterial({ color: 0xffc83d, metalness: 0.65, roughness: 0.28, emissive: 0xffa000, emissiveIntensity: 0.55, side: THREE.DoubleSide })); body.position.y = 0.26; bg.add(body);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.07, 20), gold); base.position.y = 0.04; bg.add(base);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.06, 10, 28), goldL); rim.rotation.x = Math.PI / 2; rim.position.y = 0.51; bg.add(rim);
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.055, 10, 28, Math.PI), goldL); handle.position.y = 0.52; bg.add(handle);
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.035, 8, 24), goldL); band.rotation.x = Math.PI / 2; band.position.y = 0.3; bg.add(band);
+      const lid = new THREE.Group(); lid.position.set(0, 0.52, -0.54);
+      const cloth = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.56, 0.2, 20), new THREE.MeshStandardMaterial({ color: 0xfff0c0, roughness: 0.7, emissive: 0xffe08a, emissiveIntensity: 0.3 })); cloth.position.set(0, 0.08, 0.54); lid.add(cloth);
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), goldL); knot.position.set(0, 0.22, 0.54); lid.add(knot); bg.add(lid);
+      const snacks = [];
+      for (let i = 0; i < 9; i++) {
+        const mat = i % 2 ? goldL : new THREE.MeshStandardMaterial({ color: 0xff8a3d, roughness: 0.45, emissive: 0xff6a1a, emissiveIntensity: 0.45 });
+        const sd = new THREE.Mesh(new THREE.DodecahedronGeometry(0.115, 0), mat); sd.position.set(Math.cos(i * 1.9) * 0.27, 0.44 + (i % 3) * 0.05, Math.sin(i * 1.9) * 0.27); sd.userData.bx = sd.position.x; sd.userData.bz = sd.position.z; sd.userData.by = sd.position.y; sd.userData.ph = i * 0.9; bg.add(sd); snacks.push(sd);
+      }
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xffd45e, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending })); glow.scale.set(2.0, 2.0, 1); glow.position.y = 0.45; bg.add(glow);
+      const pl = new THREE.PointLight(0xffc83d, 1.6, 7, 2); pl.position.set(0, 1.0, 0.3); bg.add(pl);
+      bg.position.set(0, 0.02, 1.35); bg.visible = false; T.scene.add(bg);
+      CS.basket = { g: bg, lid, snacks, glow, pl };
+    }
   } catch (e) { console.warn('[v96 cutscene props]', e); }
 }
 function cleanupProps(){
-  try { const T = W.title; if (T && T.scene) { if (CS.skeleton) T.scene.remove(CS.skeleton.g); if (CS.hero) T.scene.remove(CS.hero.group); if (CS.pet) T.scene.remove(CS.pet.group); } } catch (e) {}
-  CS.skeleton = null; CS.hero = null; CS.pet = null;
+  try { const T = W.title; if (T && T.scene) { if (CS.skeleton) T.scene.remove(CS.skeleton.g); if (CS.hero) T.scene.remove(CS.hero.group); if (CS.pet) T.scene.remove(CS.pet.group); if (CS.basket) T.scene.remove(CS.basket.g); } } catch (e) {}
+  CS.skeleton = null; CS.hero = null; CS.pet = null; CS.basket = null;
 }
 function setCutBeat(b){
   const m = CS.el; if (!m) return; CS.beat = b; m.setAttribute('data-beat', b);
@@ -146,6 +169,24 @@ function cutStep(){
       if (b === 2) { CS.hero.group.position.y = Math.abs(Math.sin(u * Math.PI * 3)) * 0.12; CS.hero.group.rotation.y = -0.35 + Math.sin(u * Math.PI * 2) * 0.12; CS.hero.update(1 / 60); }
     }
     if (CS.pet) { CS.pet.group.visible = b === 2; if (b === 2) { CS.pet.group.position.y = Math.abs(Math.sin(u * Math.PI * 4 + 0.6)) * 0.22; CS.pet.group.rotation.y = 0.35; CS.pet.setState && CS.pet.setState('cheer'); CS.pet.update && CS.pet.update(1 / 60); } }
+    if (CS.basket) {
+      const B = CS.basket, g = B.g; g.visible = true;
+      if (b === 0) {
+        g.position.set(0, 0.02 + Math.sin(t * 2.2) * 0.04, 1.35); g.rotation.set(0, Math.sin(t * 0.8) * 0.28, 0); g.scale.setScalar(1);
+        B.lid.rotation.x = 0; B.glow.material.opacity = 0.38 + 0.14 * Math.sin(t * 4); B.pl.intensity = 1.5;
+        B.snacks.forEach((sd, i) => { sd.visible = true; sd.position.set(sd.userData.bx, sd.userData.by + Math.sin(t * 3 + sd.userData.ph) * 0.03, sd.userData.bz); });
+      } else if (b === 1) {
+        const u1 = (t - 5) / 5;
+        g.position.set(Math.sin(t * 46) * 0.07 * (0.4 + u1), 0.02, 1.35 + u1 * 0.35); g.rotation.set(Math.sin(t * 38) * 0.08, Math.sin(t * 30) * 0.16, Math.sin(t * 44) * 0.1); g.scale.setScalar(1 + u1 * 0.05);
+        B.lid.rotation.x = -Math.abs(Math.sin(t * 9)) * 0.12; B.glow.material.opacity = 0.55; B.pl.intensity = 1.9;
+        B.snacks.forEach((sd, i) => { sd.visible = true; sd.position.set(sd.userData.bx + Math.sin(t * 40 + i) * 0.02, sd.userData.by + Math.abs(Math.sin(t * 12 + i)) * 0.04, sd.userData.bz); });
+      } else {
+        const u2 = u;
+        g.position.set(0, 0.02 + Math.abs(Math.sin(u2 * Math.PI * 2)) * 0.09, 1.35); g.rotation.set(0, u2 * 0.55, 0); g.scale.setScalar(1 + Math.min(0.14, u2 * 0.5));
+        B.lid.rotation.x = -Math.min(1.35, u2 * 5.0); B.glow.material.opacity = 0.8; B.pl.intensity = 2.6;
+        B.snacks.forEach((sd, i) => { const k = Math.min(1, u2 * 2.2); sd.visible = true; sd.position.set(sd.userData.bx * (1 + k * 1.6), sd.userData.by + k * k * (0.9 + (i % 3) * 0.35) + Math.sin(t * 6 + i) * 0.05, sd.userData.bz * (1 + k * 1.6)); sd.rotation.y = t * 4 + i; });
+      }
+    }
   } catch (e) {}
   if (t >= total) finishCutscene(false);
 }

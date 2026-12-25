@@ -1,0 +1,224 @@
+/* ================================================================
+   🐾 큐브 펫 랜드 (CUBE PET LAND) v10.0 — style-v100.css
+   ① 전역 폰트: 여기어때 잘난체(Jalnan) 단일 폰트
+   ② 캐릭터 선택(크리에이터) 스테이지 무가림 + 활성 아이콘 가시성
+   ③ 타이틀 잠금 · 전환 커튼
+   ④ 두더지 팡! 굴 PNG 레이아웃 (3×3 헤더 아래 정렬)
+   ⑤ 통합 대화 카드(#poke)
+   ⑥ 크림 #FFF8EC 모달 테마 통일 + 오락실 허브 플랫톤
+   ⑦ 월드맵 퍼치먼트 핀
+   ⑧ 미니게임 상태 pill 웜 크림
+   ================================================================ */
+
+/* ---------- ① 전역 폰트 ---------- */
+:root { --font-display:'Jalnan','yg-jalnan',sans-serif !important; --font-num:'Jalnan','yg-jalnan',sans-serif !important; --font-body:'Jalnan','yg-jalnan',sans-serif !important; }
+html, body, div, span, p, b, small, em, i, strong, label, a, li, h1, h2, h3, h4, h5, button, input, select, textarea, option, table, td, th, canvas { font-family:'Jalnan','yg-jalnan',sans-serif !important; }
+body { font-weight:400; letter-spacing:-.01em; }
+
+/* ---------- ② 캐릭터 선택 ---------- */
+#creatorScr .cr-wrap { justify-content:center; gap:6px; padding-top:calc(env(safe-area-inset-top,0px) + 6px); padding-bottom:max(4px, env(safe-area-inset-bottom,0px)); }
+#creatorScr .cr-hero { display:flex; flex-direction:column; align-items:center; gap:5px; width:100%; flex:none; }
+#creatorScr .cr-clsline { position:static; display:flex; align-items:center; justify-content:center; gap:6px; height:28px; max-width:96%; padding:2px 12px 2px 4px; background:#FFF8EC; border:2.5px solid #181c28; border-radius:999px; box-shadow:0 2px 0 #181c28; white-space:nowrap; }
+#creatorScr .cr-clsline .cr-ico { width:22px; height:22px; flex:none; display:grid; place-items:center; border-radius:50%; background:#181c28; color:#FFE033; }
+#creatorScr .cr-clsline .cr-ico svg { width:14px; height:14px; }
+#creatorScr .cr-clsline b { display:inline; font-family:'Jalnan',sans-serif !important; font-size:13px; font-weight:400; line-height:1; color:#181c28; }
+#creatorScr .cr-clsline small { display:inline; font-size:10px; opacity:.72; color:#181c28; }
+#creatorScr .cr-stage { position:relative; width:min(62vw, 218px); height:clamp(150px, 29dvh, 242px); flex:none; border-radius:22px; border:3px solid #181c28; background:radial-gradient(circle at 50% 42%, #fffdf2 0%, #ffe9a8 70%, #ffd45e 100%); box-shadow:0 6px 0 #181c28; overflow:hidden; }
+#creatorScr .cr-chips { position:static; left:auto; right:auto; bottom:auto; display:flex; flex-wrap:nowrap; gap:4px; justify-content:center; max-width:100%; }
+#creatorScr .cr-chip { background:#181c28; color:#FFF7E6; font-family:'Jalnan',sans-serif !important; font-size:10px; padding:2px 9px; border-radius:999px; white-space:nowrap; line-height:1.5; }
+#creatorScr .cr-chip.skill { background:#FFC83D; color:#181c28; border:1.5px solid #181c28; }
+#creatorScr .cr-card .cr-card-ico { color:var(--hc, #181c28); }
+#creatorScr .cr-card.on { color:#181c28 !important; }
+#creatorScr .cr-card.on .cr-card-ico, #creatorScr .cr-card.on .cr-card-ico svg { color:#181c28 !important; }
+#creatorScr .cr-card.on b, #creatorScr .cr-card.on small { color:#181c28 !important; opacity:1; }
+#creatorScr .cr-start { margin-bottom:0; }
+@media (orientation:landscape) and (max-height:500px) {
+  #creatorScr .cr-hero { grid-area:stage; }
+  #creatorScr .cr-stage { width:min(40vw, 170px); height:clamp(120px, 62dvh, 230px); }
+}
+@media (max-height:700px) {
+  #creatorScr .cr-stage { height:clamp(130px, 24dvh, 200px); }
+  #creatorScr .cr-card { min-height:42px; }
+  #creatorScr .cr-start { min-height:44px; font-size:17px; }
+}
+
+/* ---------- ③ 타이틀 잠금 + 전환 커튼 ---------- */
+#titleScr.v100-locked, body.title-locked #titleScr { display:none !important; opacity:0 !important; visibility:hidden !important; pointer-events:none !important; }
+#v100Curtain { position:fixed; inset:0; z-index:300; background:radial-gradient(circle at 50% 35%, #FFF8EC 0%, #FFE9A8 55%, #FFC83D 100%); opacity:0; visibility:hidden; pointer-events:none; transition:opacity .22s ease, visibility .22s; }
+#v100Curtain.on { opacity:1; visibility:visible; }
+#v100Curtain .v100-cd-logo { position:absolute; left:50%; top:46%; transform:translate(-50%,-50%); text-align:center; color:#181c28; font-family:'Jalnan',sans-serif; font-size:26px; letter-spacing:.02em; text-shadow:0 3px 0 rgba(24,28,40,.18); }
+#v100Curtain .v100-cd-logo small { display:block; font-size:12px; opacity:.72; margin-top:4px; }
+
+/* ---------- ④ 두더지 팡! PNG 굴 레이아웃 ---------- */
+#arcadePlay[data-game="mole"] .mk-screen { padding-top: max(8px, env(safe-area-inset-top,0px)); }
+#arcadePlay[data-game="mole"] .mk-stage { padding: 6px 2px; align-items:center; }
+#arcadePlay[data-game="mole"] .mk-board { width:100%; max-width:344px; padding:10px 8px; align-content:center; row-gap:10px; column-gap:4px; background:rgba(26,28,32,.10); border-radius:26px; }
+#arcadePlay[data-game="mole"] .mk-board.n12 { max-width:320px; row-gap:4px; }
+#arcadePlay[data-game="mole"] .mole-hole { position:relative; display:block; width:100%; max-width:104px; aspect-ratio:1/0.94; height:auto; margin:0 auto; border:0; padding:0; background:transparent; overflow:visible; }
+#arcadePlay[data-game="mole"] .mole-burrow { position:absolute; left:-2%; bottom:-4%; width:104%; height:auto; display:block; z-index:0; pointer-events:none; }
+#arcadePlay[data-game="mole"] .mole-window { position:absolute; left:15%; right:15%; bottom:24%; height:64%; overflow:hidden; z-index:2; pointer-events:none; }
+#arcadePlay[data-game="mole"] .mole-crit { position:absolute; left:50%; bottom:-6%; width:78%; height:auto; aspect-ratio:1/1; transform:translate(-50%, 112%); transition:transform .15s cubic-bezier(.34,1.56,.64,1); will-change:transform; display:block; }
+#arcadePlay[data-game="mole"] .mole-crit img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; display:block; }
+#arcadePlay[data-game="mole"] .mole-crit .mk-bonk-img { display:none; }
+#arcadePlay[data-game="mole"] .mole-hole.bonked .mole-crit .mk-skel-img { display:none; }
+#arcadePlay[data-game="mole"] .mole-hole.bonked .mole-crit .mk-bonk-img { display:block; }
+#arcadePlay[data-game="mole"] .mole-lipimg { position:absolute; left:-2%; bottom:-4%; width:104%; height:48%; object-fit:cover; object-position:50% 100%; z-index:3; pointer-events:none; display:block; }
+#arcadePlay[data-game="mole"] .mole-crit.gold img { border-radius:50%; box-shadow:0 0 0 3px #FFE033, 0 0 14px rgba(255,224,51,.85); }
+#arcadePlay[data-game="mole"] .mole-crit.gold .gold-ring { position:absolute; inset:-8%; border-radius:50%; border:4px solid #FFE033; box-shadow:0 0 14px rgba(255,224,51,.9); }
+
+/* ---------- ⑤ 통합 대화 카드 (#poke) ---------- */
+#poke.v9-poke, .v9-poke { left:50% !important; right:auto !important; bottom:calc(env(safe-area-inset-bottom,0px) + 178px) !important; transform:translate(-50%, 12px); width:min(94vw, 382px) !important; display:flex; align-items:center; gap:10px; padding:8px 10px 8px 8px; background:#FFF8EC; border:3px solid #181c28; border-radius:22px; box-shadow:0 5px 0 #181c28; z-index:95; }
+#poke.v9-poke.on, .v9-poke.on { transform:translate(-50%, 0); }
+#poke .poke-portrait, .v9-poke .poke-portrait { position:relative; flex:none; width:58px; height:58px; border:none; background:transparent; box-shadow:none; border-radius:50%; display:grid; place-items:center; }
+#poke .poke-portrait img, #pokeImg, .v9-poke .poke-portrait img { width:56px !important; height:56px !important; min-width:56px; border-radius:50%; border:3px solid #181c28; background:#fff; object-fit:cover; }
+#poke .poke-name, .v9-poke .poke-name { position:absolute; left:50%; bottom:-8px; transform:translateX(-50%); background:#181c28; color:#FFE033; border:none; border-radius:999px; font-family:'Jalnan',sans-serif !important; font-size:9px; padding:1px 7px; white-space:nowrap; }
+#poke .poke-bubble, .v9-poke .poke-bubble { flex:1; min-width:0; display:grid; grid-template-columns:1fr auto; grid-template-areas:"t b" "p b"; column-gap:8px; align-items:center; background:transparent; border:none; box-shadow:none; padding:0; color:#181c28; }
+#poke .poke-bubble b { grid-area:t; display:block; color:#d9480f; font-family:'Jalnan',sans-serif !important; font-size:12.5px; font-weight:400; margin:0; }
+#poke .poke-bubble p { grid-area:p; color:#3a2f24; font-size:11px; margin:0; line-height:1.42; word-break:keep-all; }
+#poke #pokeNext { grid-area:b; align-self:center; justify-self:end; background:#FFC83D; color:#181c28; border:2.5px solid #181c28; border-radius:999px; padding:5px 12px; font-family:'Jalnan',sans-serif !important; font-size:11.5px; box-shadow:0 3px 0 #181c28; white-space:nowrap; }
+@media (orientation:landscape) and (max-height:500px) {
+  #poke.v9-poke, .v9-poke { bottom:calc(env(safe-area-inset-bottom,0px) + 8px) !important; width:min(48vw, 340px) !important; padding:6px 8px 6px 6px; }
+  #poke .poke-portrait, .v9-poke .poke-portrait { width:46px; height:46px; }
+  #poke .poke-portrait img, #pokeImg { width:44px !important; height:44px !important; min-height:44px; }
+}
+
+/* ---------- ⑥ 크림 모달 테마 통일 ---------- */
+body .v9-modal .v9-sheet { background:#FFF8EC !important; color:#181c28 !important; border:3px solid #181c28 !important; border-radius:24px !important; box-shadow:0 8px 0 #181c28 !important; }
+body .v9-modal .v9-sheet .sheet-head { background:linear-gradient(180deg,#FFE06A,#FFC83D 62%,#F2A400) !important; border-bottom:3px solid #181c28 !important; border-radius:21px 21px 0 0 !important; }
+body .v9-modal .v9-sheet .sheet-title b { color:#181c28 !important; }
+body .v9-modal .v9-sheet .sheet-title span { color:#4a3321 !important; opacity:.95; }
+body .v9-modal .v9-sheet .sheet-head .v9-back { background:#fff !important; color:#181c28 !important; border:2.5px solid #181c28 !important; border-radius:999px; box-shadow:0 2px 0 #181c28; }
+body .v9-modal .v9-sheet .sheet-band { width:30px; height:30px; opacity:1; display:grid; place-items:center; flex:none; color:#181c28; }
+body .v9-modal .v9-sheet .sheet-band svg { width:26px; height:26px; }
+body .v9-modal .v9-sheet .v9-back { color:#181c28 !important; }
+
+/* 오락실 허브 — 크림 톤 플랫 + 파란 벽/네이비 제거 + 무지개 버튼 정리 + 아이콘 클리핑 수정 */
+#arcadeHubModal { background:rgba(24,28,40,.5) !important; }
+#arcadeHubModal .v9-sheet { background:#FFF8EC !important; }
+#arcadeHubModal #arcadeBody .v98-top { background:linear-gradient(180deg,#FFFDF6 0%,#FFE9A8 100%) !important; color:#181c28 !important; border:3px solid #181c28; box-shadow:0 4px 0 #181c28; }
+#arcadeHubModal #arcadeBody .v98-top .arc-master { background:#fff !important; border:2.5px solid #181c28 !important; border-radius:14px; }
+#arcadeHubModal #arcadeBody .v98-top .arc-master > .ico { color:#E86800 !important; }
+#arcadeHubModal #arcadeBody .v98-top .arc-master b, #arcadeHubModal #arcadeBody .v98-top .arc-master span { color:#181c28 !important; opacity:1; }
+#arcadeHubModal #arcadeBody .v98-top .arc-xp { background:#181c28 !important; border:2px solid #181c28 !important; }
+#arcadeHubModal #arcadeBody .v98-top .arc-hot { background:#fff !important; color:#181c28 !important; border:2.5px solid #181c28 !important; border-radius:14px; }
+#arcadeHubModal #arcadeBody .v98-top .arc-hot.on { background:linear-gradient(180deg,#FFE86A,#FFC83D) !important; }
+#arcadeHubModal #arcadeBody .v96-hbtn, #arcadeHubModal #arcadeBody .v96-hbtn.ex, #arcadeHubModal #arcadeBody .v96-hbtn.pass, #arcadeHubModal #arcadeBody .v96-hbtn.login, #arcadeHubModal #arcadeBody .v96-hbtn.starter { background:#fff !important; color:#181c28 !important; border:2.5px solid #181c28 !important; box-shadow:0 3px 0 #181c28 !important; border-radius:14px !important; }
+#arcadeHubModal #arcadeBody .v96-hbtn svg { color:#E86800 !important; }
+#arcadeHubModal #arcadeBody .v98-mode-row > span { color:#4a3321 !important; }
+#arcadeHubModal .v98-lhint { color:#4a3321 !important; }
+#arcadeHubModal #arcadeBody .arc-card.v98-row { background:linear-gradient(180deg,#FFFFFF 0%,#FFF3D6 100%) !important; }
+#arcadeHubModal #arcadeBody .arc-card.v98-row .v98-play { background:linear-gradient(180deg,#FFB52E 0%,#E86800 100%) !important; color:#fff !important; text-shadow:0 2px 0 rgba(24,28,40,.35); }
+#arcadeHubModal #arcadeBody .arc-card.v98-row .v98-more { background:#FFF8EC !important; color:#181c28 !important; border:2.5px solid #181c28 !important; box-shadow:0 3px 0 #181c28 !important; }
+#arcadeHubModal .arc-scroll, #arcadeHubModal #arcadeBody { background:transparent !important; }
+
+/* 결투장 컵 */
+#arenaLadder, #arenaLadder .arena-scroll { color:#181c28; }
+#arenaLadder .v9-back { color:#181c28 !important; }
+#arenaLadder .arena-tip, #arenaLadder .arena-tip * { color:#4a3321 !important; opacity:.95; }
+#arenaUI .arena-battle .v9-back, #arenaUI #arenaExit { color:#181c28 !important; background:#FFF8EC !important; border:2.5px solid #181c28 !important; font-weight:400; box-shadow:0 3px 0 #181c28; }
+#arenaUI .abtn.skill small, #arenaUI #arenaSkillPct { position:absolute !important; inset:0 !important; display:grid !important; place-items:center; text-align:center; margin:0 !important; line-height:1; font-size:18px !important; }
+
+/* 펫 상태 모달 */
+#petStatusModal .pet-status-body { color:#181c28; }
+#petStatusModal .pet-status-body .ps-name, #petStatusModal .pet-status-body b { color:#181c28; }
+
+/* 도감 */
+#codexModal .v9-sheet { background:#FFF8EC !important; }
+#codexModal .codex-grid, #codexGrid { gap:8px !important; }
+
+/* ---------- ⑦ 월드맵 퍼치먼트 핀 ---------- */
+#worldMapPins.v99-map .wm-pin { transform:translate(-50%, -100%); display:inline-flex; flex-direction:row; align-items:center; gap:4px; background:linear-gradient(180deg,#FFFDF4 0%,#F7E3B8 100%) !important; color:#3a2a1c !important; border:2.5px solid #6b4a2a !important; border-radius:12px 12px 12px 12px !important; padding:3px 9px 3px 7px !important; font-family:'Jalnan',sans-serif !important; font-size:10.5px !important; box-shadow:0 3px 0 rgba(74,51,33,.55), inset 0 1px 0 rgba(255,255,255,.8) !important; white-space:nowrap; letter-spacing:-.01em; }
+#worldMapPins.v99-map .wm-pin::after { content:''; position:absolute; left:50%; bottom:-9px; width:12px; height:12px; transform:translateX(-50%) rotate(45deg); background:#F7E3B8; border-right:2.5px solid #6b4a2a; border-bottom:2.5px solid #6b4a2a; border-radius:0 0 3px 0; z-index:-1; }
+#worldMapPins.v99-map .wm-pin .ico { width:12px; height:12px; color:#B5561A; }
+#worldMapPins.v99-map .wm-pin.wm-key::before { display:none !important; content:none !important; }
+#worldMapPins.v99-map .wm-pin:active { transform:translate(-50%, -96%) scale(.96); }
+#worldMapModal .v9-sheet { background:#FFF8EC !important; border:3px solid #181c28 !important; box-shadow:0 8px 0 #181c28, 0 0 0 4px #C98A3A inset !important; }
+#worldMapModal .wm-wrap { border:3px solid #6b4a2a; border-radius:18px; box-shadow:0 4px 0 rgba(74,51,33,.4); }
+#worldMapModal .wm-legend { color:#4a3321; opacity:1; font-weight:400; }
+#worldMapModal .sheet-band { color:#181c28; }
+
+/* ---------- ⑧ 미니게임 상태 pill 웜 크림 ---------- */
+#arcadePlay[data-game="rush"] .rush-squad { background:linear-gradient(180deg,#FFF7E6,#FFE08A) !important; border:2.5px solid #4A3321 !important; color:#4A3321 !important; box-shadow:0 3px 0 rgba(74,51,33,.65); }
+#arcadePlay[data-game="rush"] .rush-squad b { color:#B03A00 !important; }
+#arcadePlay .v96-head .v96-scorebox, #arcadePlay .v96-head .v96-title span { color:#FFF7E6 !important; }
+#arcadePlay .v96-tag, #arcadePlay .v96-goal { color:#FFF7E6 !important; }
+#arcadePlay .v96-exit { background:#FFF7E6 !important; color:#181c28 !important; border:2.5px solid #4A3321 !important; }
+
+/* 정리 하우스: 중복 0/5 카운터 행 제거 */
+#tidyHud .v96-boxrow { display:none !important; }
+
+/* 대비 스윕: 밝은 배경 위 노랑/초록/시안 글자 금지 */
+#tidyHud .v96-hintbar b, #arrowHud .v96-hintbar b, #potionHud .v96-hintbar b, #helixHud .v96-hintbar b, #tileHud .v96-hintbar b { color:#181c28 !important; }
+#tileHud .v96-combo-lbl, #tidyHud .v96-combo-lbl, #arrowHud .v96-combo-lbl, #potionHud .v96-combo-lbl, #helixHud .v96-combo-lbl { color:#B03A00 !important; }
+.hm-item b, .hm-item small, .v9-toast { text-shadow:none; }
+#hudMenu .hm-item b { color:#181c28; }
+#hudMenu .hm-item small { color:#5a4a32; }
+.v9-modal .v9-sheet .v9-btn, .v9-modal .v9-sheet .cp-btn { font-family:'Jalnan',sans-serif !important; }
+
+/* ---------- v10.0 미니게임 에셋 연동 ---------- */
+#match3Hud .m3-wrap { background:url('assets/minigames/v100/match3-bg.jpg?v=29') center/cover no-repeat; border-radius:22px; padding:8px; }
+#arcadePlay[data-game="match3"] .m3-board { background:rgba(255,248,236,.20) !important; box-shadow:0 6px 0 rgba(24,28,40,.55), 0 0 0 4px #FFC83D !important; }
+#arcadePlay[data-game="match3"] .m3-cell { background:rgba(255,248,236,.16) !important; border-color:rgba(24,28,40,.28) !important; }
+.m3-tile .m3-candy-img { width:100%; height:100%; object-fit:contain; display:block; pointer-events:none; filter:drop-shadow(0 2px 0 rgba(24,28,40,.28)); }
+.m3-tile.sp-row .m3-candy-img, .m3-tile.sp-col .m3-candy-img, .m3-tile.sp-bomb .m3-candy-img, .m3-tile.sp-rainbow .m3-candy-img { animation: m3spPulse .8s ease-in-out infinite alternate; }
+@keyframes m3spPulse { from { transform:scale(1); } to { transform:scale(1.1); } }
+.m3-goal-ico .m3-candy-img { width:100%; height:100%; object-fit:contain; display:block; }
+#petdokuHud { background:url('assets/minigames/v100/petdoku-bg.jpg?v=29') center/cover no-repeat !important; }
+#petdokuHud::before { content:''; position:absolute; inset:0; background:rgba(255,248,236,.18); pointer-events:none; }
+#petdokuHud .pd-wrap, #petdokuHud .pd-board { position:relative; z-index:1; }
+#arcadePlay[data-game="helix"] { background:#2a0e5e !important; }
+#arcadePlay[data-game="arrow"] { background:#0b6a3e !important; }
+#arcadePlay[data-game="potionsort"] { background:#2a0e6e !important; }
+
+/* v10.0: 붕어빵 캔버스 가시성 복구 (v9.8 CSS가 캔버스를 0.001로 숨겨 게임이 배경만 보이던 문제) */
+#bungeoHud .v96-cv { opacity: 1 !important; }
+#bungeoHud .v96-stage { background: #1a1430 !important; }
+
+/* ---------- v10.0: 펫 상태 모달 크림 내부 대비 ---------- */
+#petStatusModal .sheet-title { flex-direction:column; align-items:flex-start; gap:0; line-height:1.15; }
+#petStatusModal .sheet-title b { white-space:nowrap; font-size:17px; }
+#petStatusModal .sheet-title span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; font-size:11px; color:#4a3321 !important; opacity:1; }
+#petStatusModal .ps-rename label { color:#4a3321 !important; opacity:1; }
+#petStatusModal .ps-rename input { background:#fff !important; color:#181c28 !important; border:2.5px solid #181c28 !important; border-radius:12px; }
+#petStatusModal .ps-rename input::placeholder { color:#8a7a66 !important; }
+#petStatusModal .ps-sig { background:#FFF3C4 !important; border:2px solid #C98A3A !important; color:#181c28 !important; }
+#petStatusModal .ps-sig b { color:#B03A00 !important; }
+#petStatusModal .ps-btns .cd-btn { background:#fff !important; color:#181c28 !important; border:2.5px solid #181c28 !important; border-radius:14px !important; box-shadow:0 3px 0 #181c28; }
+#petStatusModal .ps-btns .cd-btn.on, #petStatusModal .ps-btns .cd-btn.gold { background:linear-gradient(180deg,#FFE86A,#FFC83D) !important; }
+#petStatusModal .ps-btns .cd-btn:disabled { opacity:.55; }
+#petStatusModal .ps-bars .ps-row span, #petStatusModal .ps-bars .ps-row b, #petStatusModal .ps-info b, #petStatusModal .ps-info small { color:#181c28 !important; }
+
+/* ---------- v10.0: 결투장 컵(토너먼트) 크림 테마 ---------- */
+#arenaUI .arena-ladder, #arenaLadder { background:#FFF8EC !important; color:#181c28 !important; border:3px solid #181c28 !important; border-radius:24px !important; box-shadow:0 8px 0 #181c28 !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+#arenaUI .arena-ladder .sheet-head { background:linear-gradient(180deg,#FFE06A,#FFC83D 62%,#F2A400) !important; border-bottom:3px solid #181c28 !important; }
+#arenaUI .arena-ladder .sheet-title b { color:#181c28 !important; }
+#arenaUI .arena-ladder .sheet-title span { color:#4a3321 !important; opacity:1; }
+#arenaUI .arena-ladder .sheet-head .v9-back { background:#fff !important; color:#181c28 !important; border:2.5px solid #181c28 !important; box-shadow:0 2px 0 #181c28; }
+#arenaUI .arena-ladder .sheet-band { color:#181c28 !important; width:30px; height:30px; opacity:1; }
+#arenaUI .arena-team-preview small { color:#4a3321 !important; opacity:1; }
+#arenaUI .arena-ladder-streak { color:#B03A00 !important; }
+#arenaUI .arena-scroll { background:linear-gradient(rgba(255,248,236,.9), rgba(255,248,236,.97) 42%), url('assets/minigames/v100/arena-cup-bg.jpg?v=29') top center/100% auto no-repeat; }
+#arenaUI .cup-card { background:#fff !important; border:2.5px solid #181c28 !important; border-radius:16px !important; color:#181c28 !important; box-shadow:0 3px 0 rgba(24,28,40,.35); }
+#arenaUI .cup-card.won { background:#EAFBEF !important; }
+#arenaUI .cup-card.locked { opacity:.72; }
+#arenaUI .cup-card * { color:#181c28; }
+#arenaUI .cup-card button, #arenaUI .cup-card .arc-btn { background:linear-gradient(180deg,#FFE86A,#FFC83D) !important; color:#181c28 !important; border:2.5px solid #181c28 !important; box-shadow:0 3px 0 #181c28; border-radius:14px; }
+#arenaUI .arena-ladder .arena-tip { color:#4a3321 !important; }
+
+/* v10.0: 미니게임 서브헤드(힌트바) 크림 대비 */
+#helixHud .v96-subhead, #arrowHud .v96-subhead, #potionHud .v96-subhead, #tidyHud .v96-subhead, #tileHud .v96-subhead {
+  background:#FFF8EC !important; border:2.5px solid #181c28; border-radius:14px; box-shadow:0 3px 0 rgba(24,28,40,.45); color:#181c28 !important;
+}
+#helixHud .v96-subhead *, #arrowHud .v96-subhead *, #potionHud .v96-subhead * { color:#181c28 !important; }
+
+#shopBody .shop-thumb.v100-shop-itemimg{ display:grid; place-items:center; background:transparent; }
+#shopBody .shop-thumb.v100-shop-itemimg img{ width:100%; height:100%; object-fit:contain; display:block; }
+
+/* v10.0: 상점 탭/정렬 pill 크림 대비 */
+#shopBody .shop-tab { background:#fff !important; color:#181c28 !important; border:2.5px solid #181c28 !important; border-radius:999px !important; box-shadow:0 2px 0 #181c28; }
+#shopBody .shop-tab.on { background:linear-gradient(180deg,#FFE86A,#FFC83D) !important; color:#181c28 !important; }
+#shopBody .sort-pill { background:#fff !important; color:#181c28 !important; border:2px solid #181c28 !important; border-radius:999px; }
+#shopBody .sort-pill.on { background:#FFE08A !important; color:#181c28 !important; }
+#shopBody .shop-sorts > span { color:#4a3321 !important; }
+#shopBody .shop-card .sc-price em, #shopBody .shop-card .sc-price i { color:#4a3321 !important; }
+#shopBody .shop-card .sc-desc { color:#4a3321 !important; }
