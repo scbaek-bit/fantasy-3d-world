@@ -574,3 +574,16 @@ body.mode-title #emoteLayer .bubble3d::after { bottom: -8px !important; border-w
 body.mode-title #emoteLayer .float3d { font-size: 26px !important; filter: drop-shadow(0 2px 0 rgba(26,28,32,.6)); }
 body.mode-title #titleScr .title-start { z-index: 140; }
 body.mode-title #titleScr .title-mute { z-index: 140; }
+
+/* 가로 모드 미니게임 칩/헤더 컴팩트 */
+@media (orientation: landscape) and (max-height: 480px) {
+  .v96-head { padding: 4px 6px; gap: 5px; }
+  .v96-exit { height: 32px; padding: 0 8px; font-size: 11.5px; }
+  .v96-title b { font-size: 12px; }
+  .v96-fill { font-size: 10px; padding: 3px 6px; }
+  .v96-fill i { width: 9px; height: 9px; }
+  .v96-vip { font-size: 9.5px; padding: 2px 6px; }
+  .v96-subhead { min-height: 0; gap: 4px; }
+  .v96-hintbar { font-size: 10px; padding: 3px 8px; }
+  .v96-scorebox b { font-size: 17px; }
+}
