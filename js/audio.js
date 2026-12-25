@@ -342,6 +342,11 @@ window.GameAudio = (function(){
   const R6 = [[0, 0.5], [1, 0.5], [1.5, 0.5], [2, 0.5], [3, 0.5], [3.5, 0.5]];
   const R4d = [[0, 0.5], [0.5, 0.5], [1, 1], [2, 0.5], [2.5, 0.5], [3, 1]];
   const MG_THEMES = {
+    tetris: { // v10.1: 펫 테트리스 — 또각또각 내려오는 신나는 128BPM 블록 퍼즐
+      name: '펫 테트리스 또각또각', bpm: 128, cutoff: 4200, padType: 'square', padVol: 0.022, bassVol: 0.09, arpVol: 0.04, arpDiv: 4, arpPattern: [0, 3, 1, 2, 0, 3, 2, 1, 0, 3, 1, 2, 1, 3, 0, 2], melVol: 0.055, perc: 'arcade', swing: 0,
+      chords: [[60, 'maj'], [55, 'maj'], [57, 'm'], [53, 'maj'], [60, 'maj'], [55, 'maj'], [57, 'm'], [53, '7sus']],
+      hook: [[0, 3, 2, 1], [2, 3, 1, 0], [0, 2, 3, 1], [3, 1, 2, -1]], rhythm: [R8b, R8, R8b, R8]
+    },
     rush: { // 펫 러시 — 질주하는 밝은 148BPM 16비트 아케이드
       name: '펫 러시 질주', bpm: 148, cutoff: 4400, padType: 'triangle', padVol: 0.03, bassVol: 0.095, arpVol: 0.042, arpDiv: 4, arpPattern: [0, 2, 1, 3, 2, 1, 3, 2, 0, 2, 1, 3, 2, 3, 1, 2], melVol: 0.052, perc: 'arcade', swing: 0,
       chords: [[60, 'maj'], [64, 'maj'], [57, 'm'], [55, 'maj'], [60, 'maj'], [64, 'maj'], [57, 'm'], [55, '7sus']],

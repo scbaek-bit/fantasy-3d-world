@@ -287,12 +287,13 @@ W.buildDungeonScene = function(){
 };
 
 /* ---------------- 방별 스켈레톤 무리 ---------------- */
+/* v10.1: 기본 공격 3~4방 밸런스 + 역할별 예고 모션·링 크기·색 구분 */
 const MOB_ROLES = {
-  minion: { src: 'minion', ko: '해골 병사', hp: 34, spd: 2.6, dmg: 6, h: 1.4 },
-  warrior: { src: 'warrior', ko: '해골 전사', hp: 64, spd: 2.2, dmg: 9, h: 1.55 },
-  rogue: { src: 'rogue', ko: '해골 도적', hp: 42, spd: 3.1, dmg: 7, h: 1.45 },
-  mage: { src: 'mage', ko: '해골 마법사', hp: 40, spd: 2.0, dmg: 8, h: 1.42, ranged: true },
-  elite: { src: 'warrior', ko: '붉은눈 정예 해골', hp: 165, spd: 2.4, dmg: 13, h: 2.1, elite: true }
+  minion: { src: 'minion', ko: '해골 병사', hp: 36, spd: 2.6, dmg: 6, h: 1.4, teleT: 0.46, teleCol: 0xff4a3a, teleR: 1.9 },
+  warrior: { src: 'warrior', ko: '해골 전사', hp: 48, spd: 2.2, dmg: 9, h: 1.55, teleT: 0.56, teleCol: 0xff5a2a, teleR: 2.15 },
+  rogue: { src: 'rogue', ko: '해골 도적', hp: 40, spd: 3.1, dmg: 7, h: 1.45, teleT: 0.34, teleCol: 0xffd23a, teleR: 1.55 },
+  mage: { src: 'mage', ko: '해골 마법사', hp: 38, spd: 2.0, dmg: 8, h: 1.42, ranged: true, teleT: 0.66, teleCol: 0xa64dff, teleR: 2.6 },
+  elite: { src: 'warrior', ko: '붉은눈 정예 해골', hp: 120, spd: 2.4, dmg: 13, h: 2.1, elite: true, teleT: 0.72, teleCol: 0xff2a1a, teleR: 2.45 }
 };
 function mobPlan(){
   const plan = [];
@@ -420,13 +421,14 @@ function dgSay(m, kind){
 function mobBaseEmissive(m){ const el = m.RT.elite; return { hex: el ? 0xaa1a1a : (m.role === 'mage' ? 0x6a2aff : 0x000000), i: el ? 0.8 : (m.role === 'mage' ? 0.7 : 0) }; }
 function setMobTele(m, on, u){
   try {
+    const RTd = m.RT || {}; const tR = RTd.teleR || 2.0; const tCol = RTd.teleCol || 0xff4a3a;
     if (!m.tele && on) {
-      const g = new THREE.RingGeometry(1.55, 2.05, 30);
-      m.tele = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xff4a3a, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+      const g = new THREE.RingGeometry(tR * 0.72, tR, 30);
+      m.tele = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: tCol, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
       m.tele.rotation.x = -Math.PI / 2; m.tele.position.y = 0.09; m.tele.visible = false; m.group.add(m.tele);
     }
-    if (m.tele) { m.tele.visible = !!on; if (on) { m.tele.scale.setScalar(0.55 + 0.45 * (u || 0)); m.tele.material.opacity = 0.28 + 0.5 * (u || 0); } }
-    if (m.mats) m.mats.forEach(mm => { if (mm && mm.emissive) { if (on) { mm.emissive.setHex(0xff2a1a); mm.emissiveIntensity = 0.55 + 0.6 * (u || 0); } else { const b = mobBaseEmissive(m); mm.emissive.setHex(b.hex); mm.emissiveIntensity = b.i; } } });
+    if (m.tele) { m.tele.visible = !!on; if (on) { m.tele.material.color.setHex(tCol); m.tele.scale.setScalar(0.55 + 0.45 * (u || 0)); m.tele.material.opacity = 0.28 + 0.5 * (u || 0); } }
+    if (m.mats) m.mats.forEach(mm => { if (mm && mm.emissive) { if (on) { mm.emissive.setHex(tCol); mm.emissiveIntensity = 0.55 + 0.6 * (u || 0); } else { const b = mobBaseEmissive(m); mm.emissive.setHex(b.hex); mm.emissiveIntensity = b.i; } } });
     m._tintOn = !!on;
   } catch (e) {}
 }
@@ -631,8 +633,9 @@ W.updateDungeon = function(dt, input){
       mobAttackers++;
       if (m.windup > 0) {
         /* v9.9: 0.45초 공격 예고 — 붉은 기운 + 붉은 바닥 링이 차오르고, 웅크리며 뒤로 당김 */
+        const tDur = m.RT.teleT || 0.45;
         m.windup -= dt; m.state = 'windup';
-        const u = clamp(1 - m.windup / 0.45, 0, 1);
+        const u = clamp(1 - m.windup / tDur, 0, 1);
         if (d > 3.2) { m.windup = 0; setMobTele(m, false, 0); }
         else {
           setMobTele(m, true, u);
@@ -652,7 +655,7 @@ W.updateDungeon = function(dt, input){
           if (m.swingT <= 0.14) {
             m.swingHit = true;
             const d2 = Math.hypot(p.x - m.x, p.z - m.z);
-            if (d2 <= 2.35) {
+            if (d2 <= Math.max(2.0, (m.RT.teleR || 2.0) + 0.35)) {
               let dd = m.RT.dmg; const hc = (D.game.hero || {}).cls; if (hc === 'knight') dd = Math.round(dd * 0.75); else if (hc === 'barbarian') dd = Math.round(dd * 1.15);
               p.hp = Math.max(0, p.hp - dd); G2.hitFx = 0.35; G2.hurtFxT = 0.3;
               try { window.GameAudio && window.GameAudio.hurt && window.GameAudio.hurt(); } catch (e) {}
@@ -672,7 +675,7 @@ W.updateDungeon = function(dt, input){
         else m.state = 'atk';
         m.atkCd = Math.max(0, m.atkCd - dt);
         if (d <= 2.0 && m.atkCd <= 0) {
-          m.windup = 0.45; m.state = 'windup';
+          m.windup = m.RT.teleT || 0.45; m.state = 'windup';
           if (m.acts.idle) { try { m.acts.idle.reset().play(); m.cur = 'idle'; } catch (e) {} }
         }
       }

@@ -47,13 +47,16 @@ function ensureLoop(){
     const alive = [];
     // 충격파 링
     for (const r of FX.rings) {
+      if (r.kind !== 'ring') continue; /* v10.1: 텍스트/파티클 혼입 방지 */
       r.t += dt; if (r.t >= r.dur) continue; alive.push(r);
       const u = r.t / r.dur; const rad = r.r0 + (r.r1 - r.r0) * (1 - Math.pow(1 - u, 2.2));
-      ctx.save(); ctx.globalAlpha = (1 - u) * 0.95; ctx.lineWidth = Math.max(1, r.w * (1 - u * 0.6)); ctx.strokeStyle = r.color; ctx.shadowColor = r.color; ctx.shadowBlur = 18;
+      if (!(rad > 0)) continue; /* v10.1: NaN/음수 반지름 가드 */
+      ctx.save(); ctx.globalAlpha = (1 - u) * 0.95; ctx.lineWidth = Math.max(1, (r.w || 4) * (1 - u * 0.6)); ctx.strokeStyle = r.color; ctx.shadowColor = r.color; ctx.shadowBlur = 18;
       ctx.beginPath(); ctx.arc(r.x, r.y, rad, 0, TAU); ctx.stroke(); ctx.restore();
     }
     // 스프라이트/색종이 파티클
     for (const p of FX.parts) {
+      if (p.kind !== 'sprite' && p.kind !== 'confetti') continue;
       p.t += dt; if (p.t >= p.dur) continue; alive.push(p);
       const u = p.t / p.dur; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.grav * dt; p.vx *= (1 - p.drag * dt); p.rot += p.vr * dt;
       const sc = p.size * (p.pop ? (0.5 + Math.min(1, u * 5) * 0.8) : 1) * (1 - u * 0.55);
@@ -72,7 +75,7 @@ function ensureLoop(){
       ctx.fillStyle = tx.color || '#FFC83D'; ctx.fillText(tx.text, 0, 0);
       ctx.restore();
     }
-    FX.parts = alive.filter(q => q.t < q.dur && q.kind); FX.rings = alive.filter(q => !q.kind); FX.texts = FX.texts.filter(q => q.t < q.dur);
+    FX.parts = alive.filter(q => q.t < q.dur && (q.kind === 'sprite' || q.kind === 'confetti')); FX.rings = alive.filter(q => q.kind === 'ring'); FX.texts = alive.filter(q => q.kind === 'text');
     if (FX.parts.length || FX.rings.length || FX.texts.length) raf = requestAnimationFrame(step);
     else { ctx.clearRect(0, 0, window.innerWidth, window.innerHeight); raf = null; }
   };
@@ -96,15 +99,15 @@ FX.boom = function(o){
     const col = o.color || PALETTE[(Math.random() * PALETTE.length) | 0];
     const n = Math.round(12 + 10 * inten);
     // 충격파 링 2겹
-    FX.rings.push({ x, y, r0: 8, r1: (52 + 40 * inten), w: 7 * inten, dur: 0.42, t: 0, color: col });
-    FX.rings.push({ x, y, r0: 4, r1: (30 + 22 * inten), w: 4 * inten, dur: 0.3, t: 0, color: '#FFFFFF' });
+    FX.rings.push({ kind: 'ring', x, y, r0: 8, r1: (52 + 40 * inten), w: 7 * inten, dur: 0.42, t: 0, color: col });
+    FX.rings.push({ kind: 'ring', x, y, r0: 4, r1: (30 + 22 * inten), w: 4 * inten, dur: 0.3, t: 0, color: '#FFFFFF' });
     const sprites = o.kind === 'star' ? ['star_01', 'star_03', 'star_05', 'star_06'] : o.kind === 'flare' ? ['flare_01', 'light_01', 'spark_01', 'spark_02'] : ['star_01', 'star_03', 'spark_01', 'spark_02', 'spark_04', 'magic_01'];
     for (let i = 0; i < n; i++) {
       const a = (i / n) * TAU + Math.random() * 0.5; const sp = (120 + Math.random() * 240) * inten * (o.spread || 1);
       FX.parts.push({ kind: 'sprite', sprite: sprites[i % sprites.length], x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, grav: 260, drag: 1.6, size: (16 + Math.random() * 22) * (0.7 + inten * 0.35), rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 9, dur: 0.5 + Math.random() * 0.35, t: 0, color: i % 3 === 0 ? col : PALETTE[i % PALETTE.length], pop: true, tint: i % 3 === 0 });
     }
     for (let i = 0; i < Math.round(8 * inten); i++) { const a = Math.random() * TAU; const sp = (60 + Math.random() * 160) * inten; FX.parts.push({ kind: 'confetti', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120, grav: 420, drag: 1.2, size: 8 + Math.random() * 8, rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 14, dur: 0.75 + Math.random() * 0.3, t: 0, color: PALETTE[i % 6] }); }
-    if (o.text) FX.texts.push({ text: String(o.text), x, y: y - 26, size: o.size || Math.round(30 * Math.min(1.5, 0.9 + inten * 0.22)), color: o.textColor || col, rot: (Math.random() - 0.5) * 0.16, dur: 0.85, t: 0 });
+    if (o.text) FX.texts.push({ kind: 'text', text: String(o.text), x, y: y - 26, size: o.size || Math.round(30 * Math.min(1.5, 0.9 + inten * 0.22)), color: o.textColor || col, rot: (Math.random() - 0.5) * 0.16, dur: 0.85, t: 0 });
     ensureLoop();
     if (o.sound !== false) { try { V96.sfx(o.sound || 'pop', Math.min(4, Math.round(inten))); } catch (e) {} }
     if (o.haptic !== false) { try { V96.haptic(Math.round(10 + inten * 8)); } catch (e) {} }

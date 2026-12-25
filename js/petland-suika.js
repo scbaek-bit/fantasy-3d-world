@@ -11,7 +11,7 @@ const TAU = Math.PI * 2;
 
 /* ---------------- 논리 캔버스 / 상자 좌표 ---------------- */
 const CW = 420, CH = 600;
-const IX0 = 34, IX1 = 386;          // 유리 상자 내부 좌/우
+const IX0 = 60, IX1 = 360;          // v10.1: 더 좁아진 유리 상자 (펫 구슬 대비 비율↑ → 5번째 낙하 전후 연쇄 합체!)
 const ITOP = 104, IFL = 570;        // 내부 천장(입구) / 바닥
 const DANGER_Y = 134;               // 위험선 (상단 입구 + 30)
 const DROP_Y = 60;                  // 현재 구슬 대기 높이
@@ -75,6 +75,12 @@ function makeOrb(tier, x, y, vx, vy){
   const T = TIERS[tier];
   return { id: _uid++, tier, x, y, vx: vx || 0, vy: vy || 0, r: T.r, inv: 1 / (T.r * T.r), age: 0, sq: 0, sqV: 0, popT: 0, dead: false, hitT: 0 };
 }
+/* v10.1: 구체 미션 목표 — 「코알라 2마리 만들기!」 처럼 만들 펫과 마릿수가 명확 */
+function suikaMission(stage){
+  const tier = stage <= 3 ? 2 : stage <= 6 ? 3 : stage <= 10 ? 4 : stage <= 15 ? 5 : stage <= 22 ? 6 : 7;
+  const need = stage <= 6 ? 2 : 3;
+  return { tier, need, got: 0, ko: TIERS[tier].ko };
+}
 function randTier(){
   const maxT = SK.cfg ? SK.cfg.spawnMax : 4; const w = [];
   for (let i = 0; i < maxT; i++) w.push(1 / (1 + i * 0.72));
@@ -127,6 +133,8 @@ W.startSuika = function(stage){
   SK.over = false; SK.won = false; SK.result = null; SK.dangerT = 0; SK.trauma = 0; SK.shakeT = 0;
   SK.dropCd = 0.35; SK.aimX = CW / 2; SK.dragging = false; SK.t = 0; SK.time = 0; SK.hitstop = 0; SK.flash = 0;
   SK.current = { tier: randTier() }; SK.next = { tier: randTier() };
+  SK.mission = suikaMission(stage);
+  try { const st = $('#suikaStage'); if (st && st.parentNode && !$('#v101SuikaMission')) { const sp = document.createElement('span'); sp.id = 'v101SuikaMission'; sp.className = 'sk-mission v101-sk-mission'; st.parentNode.insertBefore(sp, st.nextSibling); } } catch (e) {}
   SK.finishAt = 0; SK.dangerWarned = false;
   ensureImgs();
   syncCanvas(); renderChain(); updateHud(true);
@@ -220,7 +228,7 @@ function physicsStep(h){
     o.vy += GRAVITY * h; o.vx *= 0.9993; o.vy *= 0.999;
     o.x += o.vx * h; o.y += o.vy * h;
     // 스쿼시/스트레치 스프링 (stiffness 220, damping 20 → 15% 이내)
-    o.sqV += (-220 * o.sq - 20 * o.sqV) * h; o.sq += o.sqV * h; o.sq = clamp(o.sq, -0.15, 0.15);
+    o.sqV += (-240 * o.sq - 18 * o.sqV) * h; o.sq += o.sqV * h; o.sq = clamp(o.sq, -0.24, 0.24);
     if (o.popT > 0) o.popT = Math.max(0, o.popT - h);
   }
   const merges = [];
@@ -333,7 +341,8 @@ function doMerge(a, b){
   const nt = tier + 1; const T = TIERS[nt];
   const n = makeOrb(nt, mx, my, nvx, nvy);
   n.age = 0.5; // 새 구슬은 즉시 위험선 판정에 포함 (단, born 이후 0.4s 안정)
-  n.popT = 0.24; n.sq = -0.10; n.sqV = 0.6;
+  n.popT = 0.24; n.sq = -0.14; n.sqV = 0.75;
+  if (SK.mission && nt === SK.mission.tier) { SK.mission.got++; addText(mx, (my - 70 < 128 ? my + 74 : my - 70), '미션! ' + SK.mission.ko + ' ' + SK.mission.got + '/' + SK.mission.need, '#fff7a0', 22, 1.1); }
   // 상자 경계 보정
   n.x = clamp(n.x, IX0 + n.r, IX1 - n.r); n.y = Math.min(n.y, IFL - n.r);
   SK.orbs.push(n);
@@ -343,7 +352,7 @@ function doMerge(a, b){
   SK.score += gain;
   burstAt(mx, my, nt);
   addText(mx, my - 12, '+' + gain, '#fff7d0', 20 + Math.min(8, nt), 0.9);
-  if (SK.combo >= 2) addText(mx, my - 36, '콤보 ×' + SK.combo + (mult > 1 ? '  ' + mult.toFixed(1) + '배' : ''), '#ffe033', 20, 0.95);
+  if (SK.combo >= 2) { addText(mx, my - 36, '×' + SK.combo + (SK.combo >= 3 ? ' CHAIN!' : ' COMBO!'), '#ffe033', SK.combo >= 3 ? 28 : 23, 1.0); }
   addTrauma(Math.min(0.55, 0.16 + nt * 0.035));
   SK.shakeT = Math.max(SK.shakeT, 0.12);
   sfxMerge(nt, SK.combo); vibrate(nt >= 5 ? 22 : 10);
@@ -356,14 +365,15 @@ function doMerge(a, b){
 /* ---------------- 종료 ---------------- */
 function finishIfGoal(){
   if (SK.over || !SK.cfg) return false;
-  if (SK.score >= SK.cfg.target) { win(); return true; }
+  if (SK.score >= SK.cfg.target || (SK.mission && SK.mission.got >= SK.mission.need)) { win(); return true; }
   return false;
 }
 function win(){
   if (SK.over) return;
   SK.over = true; SK.won = true;
   const cfg = SK.cfg; const st = SK.stage;
-  const stars = SK.score >= cfg.star3 ? 3 : SK.score >= cfg.star2 ? 2 : 1;
+  const missionDone = !!(SK.mission && SK.mission.got >= SK.mission.need);
+  const stars = (missionDone && SK.score >= cfg.star2) || SK.score >= cfg.star3 ? 3 : (missionDone || SK.score >= cfg.star2) ? 2 : 1;
   const coins = Math.round(30 + st * 8 + stars * 10 + Math.min(60, Math.floor(SK.score / 40)));
   const res = D.arcadeResult('suika', { win: true, stage: st, stars, coins, xp: 18 + st * 3, score: SK.score, maxCombo: SK.maxCombo });
   SK.result = res; W.arcade.lastResult = res;
@@ -403,6 +413,7 @@ function setTxt(id, v){ const e = $(id); if (e && e.textContent !== String(v)) e
 function updateHud(force){
   if (!SK.cfg) return;
   setTxt('#suikaStage', 'STAGE ' + SK.stage);
+  const ms = $('#v101SuikaMission'); if (ms && SK.mission) { const mt = '🎯 ' + SK.mission.ko + ' ' + Math.min(SK.mission.need, SK.mission.got) + '/' + SK.mission.need + '마리!'; if (ms.textContent !== mt) ms.textContent = mt; ms.classList.toggle('done', SK.mission.got >= SK.mission.need); }
   setTxt('#suikaScore', SK.score);
   setTxt('#suikaGoal', '/ ' + SK.cfg.target);
   const fill = $('#suikaGoalFill'); if (fill) { const pct = clamp(SK.score / SK.cfg.target * 100, 0, 100); const w = pct.toFixed(1) + '%'; if (fill.style.width !== w) fill.style.width = w; fill.classList.toggle('near', pct >= 75); }
@@ -477,10 +488,28 @@ function roundRect(ctx, x, y, w, h, r){
 }
 
 /* ---------------- 렌더 ---------------- */
+function drawDropCloud(ctx, x, y, r, cd){
+  const s = Math.max(0.8, Math.min(1.15, r / 26));
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  // 집게 팔 (작은 claw)
+  ctx.strokeStyle = '#b07a45'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-10, 6); ctx.quadraticCurveTo(-14, 16, -9, 22); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(10, 6); ctx.quadraticCurveTo(14, 16, 9, 22); ctx.stroke();
+  // 구름 몸통
+  ctx.fillStyle = '#fffaf0'; ctx.strokeStyle = '#b07a45'; ctx.lineWidth = 4; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(-30, 4); ctx.bezierCurveTo(-40, -18, -14, -26, -4, -16); ctx.bezierCurveTo(2, -30, 30, -26, 26, -8); ctx.bezierCurveTo(42, -4, 38, 12, 26, 10); ctx.bezierCurveTo(20, 18, -20, 18, -30, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // 얼굴
+  ctx.fillStyle = '#4A3321'; const blink = cd > 0.6 && cd < 0.8;
+  if (blink) { ctx.lineWidth = 3; ctx.strokeStyle = '#4A3321'; ctx.beginPath(); ctx.moveTo(-12, -6); ctx.lineTo(-4, -6); ctx.moveTo(4, -6); ctx.lineTo(12, -6); ctx.stroke(); }
+  else { ctx.beginPath(); ctx.arc(-8, -6, 3.2, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.arc(8, -6, 3.2, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = 'rgba(255,140,150,.55)'; ctx.beginPath(); ctx.arc(-16, 0, 3.4, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.arc(16, 0, 3.4, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#4A3321'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(0, 1, 4, 0.15, Math.PI - 0.15); ctx.stroke();
+  ctx.restore();
+}
 function drawOrb(ctx, o, tier, alpha){
   const T = TIERS[tier];
-  const pop = o.popT > 0 ? 1 + 0.38 * Math.sin(Math.PI * (1 - o.popT / 0.24)) : 1;
-  const sx = (1 - o.sq * 0.6) * pop, sy = (1 + o.sq * 0.6) * pop;
+  const pop = o.popT > 0 ? 1 + 0.44 * Math.sin(Math.PI * (1 - o.popT / 0.24)) : 1;
+  const sx = (1 - o.sq * 0.85) * pop, sy = (1 + o.sq * 0.85) * pop;
   const r = tier === (o.tier != null ? o.tier : -1) ? o.r : T.r;
   ctx.save(); ctx.translate(o.x, o.y); ctx.scale(sx, sy);
   if (alpha != null) ctx.globalAlpha = alpha;
@@ -614,6 +643,8 @@ function draw(){
     ctx.beginPath(); ctx.moveTo(ax, DROP_Y + T.r + 4 + bob); ctx.lineTo(ax, IFL - 8); ctx.stroke(); ctx.restore();
     // 착지 예상 마커
     ctx.save(); ctx.globalAlpha = 0.30; ctx.strokeStyle = '#c48246'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(ax, IFL - 5, T.r * 0.9, T.r * 0.24, 0, 0, TAU); ctx.stroke(); ctx.restore();
+    // v10.1: 구름 집게 마스코트 (머리 위에서 현재 구슬을 살짝 잡고 있음)
+    drawDropCloud(ctx, ax, DROP_Y + bob - T.r - 14, T.r, SK.dropCd > 0 ? clamp(SK.dropCd / DROP_CD, 0, 1) : 0);
     // 현재 구슬
     const cur = { x: ax, y: DROP_Y + bob, r: T.r, tier: SK.current.tier, sq: 0, popT: 0 };
     drawOrb(ctx, cur, SK.current.tier);
@@ -697,6 +728,7 @@ W.suikaState = function(){
     over: !!SK.over, won: !!SK.won, dangerT: +(SK.dangerT || 0).toFixed(2), dropCd: +(SK.dropCd || 0).toFixed(2),
     current: SK.current ? SK.current.tier : -1, next: SK.next ? SK.next.tier : -1, aimX: Math.round(SK.aimX),
     orbs: SK.orbs.map(o => ({ tier: o.tier, x: Math.round(o.x), y: Math.round(o.y), r: o.r, vx: Math.round(o.vx), vy: Math.round(o.vy), age: +o.age.toFixed(2) })),
+    mission: SK.mission ? { tier: SK.mission.tier, ko: SK.mission.ko, need: SK.mission.need, got: SK.mission.got } : null, box: { ix0: IX0, ix1: IX1 },
     result: SK.result || null, time: +(SK.time || 0).toFixed(1),
     canvas: canvasEl ? { w: canvasEl.width, h: canvasEl.height, cw: canvasEl.clientWidth, ch: canvasEl.clientHeight } : null
   };

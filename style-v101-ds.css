@@ -1,0 +1,585 @@
+/* ==========================================================================
+   🐾 큐브 펫 랜드 v10.1 — 단일 동화풍 디자인 시스템 (style-v101-ds.css)
+   크림 #FFF7E6 · 코코아 #4A3321 · 금박 #F3C25A
+   assets/ui/unified 15종 PNG를 전 화면에 배선 — 짜집기 금지 (규칙 19·20)
+   ========================================================================== */
+:root{
+  --ds-cream:#FFF7E6; --ds-cream2:#FFFDF6; --ds-cream3:#FFF1D6; --ds-parch:#F7E3B8;
+  --ds-cocoa:#4A3321; --ds-ink:#3A2A1B; --ds-gold:#F3C25A; --ds-honey:#FFB938; --ds-honey-d:#E89A1C;
+  --ds-line:rgba(74,51,33,.35); --ds-shadow:rgba(74,51,33,.5);
+}
+
+/* ================================================================ 1) 필드 HUD — 크림/금박 타일 · 통합 컨트롤 */
+/* 상단 메뉴 타일 (btn-cream-sq / btn-gold-sq) */
+body .v9-iconbtn{
+  background:url('assets/ui/unified/btn-cream-sq.png?v=30') center/100% 100% no-repeat !important;
+  border:0 !important; box-shadow:none !important; border-radius:12px !important;
+  color:#4A3321 !important; padding:2px 2px 3px !important; filter:drop-shadow(0 2px 0 rgba(74,51,33,.35));
+}
+body .v9-iconbtn.arcade, body .v9-iconbtn.more{
+  background:url('assets/ui/unified/btn-gold-sq.png?v=30') center/100% 100% no-repeat !important; color:#4A3321 !important;
+}
+body .v9-iconbtn:active{ transform:translateY(2px) scale(.97); filter:none; }
+body .v9-iconbtn svg{ color:#4A3321 !important; width:19px !important; height:19px !important; }
+body .v9-iconbtn span{ color:#4A3321 !important; font-family:'Jalnan',sans-serif !important; font-size:9.5px !important; line-height:1.05; }
+body .v9-iconbtn .hot-badge{ background:#E8553D !important; color:#FFF7E6 !important; border:2px solid #4A3321 !important; }
+
+/* 좌상단 크림 타일 (채팅·도감·지도) */
+body .v9-roundbtn{
+  background:url('assets/ui/unified/btn-cream-sq.png?v=30') center/100% 100% no-repeat !important;
+  border:0 !important; box-shadow:none !important; border-radius:11px !important; color:#4A3321 !important; filter:drop-shadow(0 2px 0 rgba(74,51,33,.3));
+}
+body .v9-roundbtn svg{ color:#4A3321 !important; }
+body .v9-roundbtn span{ color:#4A3321 !important; font-family:'Jalnan',sans-serif !important; }
+body .v9-minimap{ border:3px solid #4A3321 !important; border-radius:50% !important; box-shadow:0 3px 0 rgba(74,51,33,.5), 0 0 0 3px #F3C25A !important; }
+
+/* 지역 칩 · 목표 칩 (chip-cream-pill) */
+body #zoneChip, body #questLine{
+  background:url('assets/ui/unified/chip-cream-pill.png?v=30') center/100% 100% no-repeat !important;
+  border:0 !important; box-shadow:none !important; border-radius:999px !important;
+  color:#4A3321 !important; filter:drop-shadow(0 2px 0 rgba(74,51,33,.35));
+  font-family:'Jalnan',sans-serif !important;
+}
+body #zoneChip{ padding-left:16px !important; padding-right:16px !important; }
+body #questLine{ color:#4A3321 !important; }
+body #questLine i{ background:#FFB938 !important; border:2px solid #4A3321; width:11px !important; height:11px !important; border-radius:50%; }
+body #questLine span{ color:#4A3321 !important; }
+body #chipsToggle{
+  background:url('assets/ui/unified/btn-gold-sq.png?v=30') center/100% 100% no-repeat !important; border:0 !important; box-shadow:none !important; color:#4A3321 !important; filter:drop-shadow(0 2px 0 rgba(74,51,33,.35));
+}
+body #chipsToggle svg{ color:#4A3321 !important; }
+body #coinChip{
+  background:url('assets/ui/unified/chip-cream-pill.png?v=30') center/100% 100% no-repeat !important;
+  border:0 !important; box-shadow:none !important; color:#4A3321 !important; padding-left:14px !important; padding-right:14px !important;
+}
+body #coinChip svg, body #coinChip b{ color:#4A3321 !important; }
+body .v9-infochip{ background:url('assets/ui/unified/chip-cream-pill.png?v=30') center/100% 100% no-repeat !important; border:0 !important; color:#4A3321 !important; }
+
+/* 모험가 HP/XP — 목제+금박 프레임 (bar-hp-frame) */
+body #heroHud{
+  background:url('assets/ui/unified/bar-hp-frame.png?v=30') center/100% 100% no-repeat !important;
+  border:0 !important; box-shadow:none !important; border-radius:14px !important;
+  padding:8px 20px 11px !important; filter:drop-shadow(0 3px 0 rgba(74,51,33,.4));
+}
+body #heroHud .hh-top, body #heroHud .hh-name, body #heroHud #heroLv, body #heroHud #heroClsName, body #heroHud #heroHpNum{ color:#4A3321 !important; text-shadow:none !important; }
+body #heroHud #heroLv{ background:#FFB938 !important; color:#3A2A1B !important; border:1.5px solid #4A3321 !important; }
+body #heroHud .hh-bars{ background:rgba(74,51,33,.28) !important; border:1.5px solid #4A3321 !important; border-radius:999px; height:10px !important; }
+body #heroHud .hh-hp em{ background:#FF9A3C !important; }
+body #heroHud .hh-xp em{ background:#4FB3E8 !important; }
+
+/* 대표 펫 링 (portrait-ring) */
+body #petRing{
+  background:url('assets/ui/unified/portrait-ring.png?v=30') center/contain no-repeat !important;
+  border:0 !important; box-shadow:none !important; border-radius:50% !important;
+  width:60px !important; height:60px !important; filter:drop-shadow(0 3px 0 rgba(74,51,33,.45));
+}
+body #petRing img{ inset:8px !important; width:44px !important; height:44px !important; border-radius:50%; border:2px solid #4A3321 !important; background:#FFF7E6; }
+body #petRing .pr-lv{ background:#FFB938 !important; color:#3A2A1B !important; border:2px solid #4A3321 !important; font-family:'Jalnan',sans-serif !important; }
+body #petRing .pr-hpbar{ left:14px !important; right:14px !important; bottom:2px !important; height:5px !important; border:1.5px solid #4A3321 !important; background:#4A3321 !important; }
+body #petRing .pr-hpbar em{ background:#FFD75E !important; }
+
+/* 조이스틱 (u-joy-base / u-joy-knob) */
+body .v9-joybase, body.mode-field .v9-joybase, body.mode-arena .v9-joybase, body.mode-dungeon .v9-joybase{
+  background:url('assets/ui/unified/u-joy-base.png?v=30') center/contain no-repeat !important;
+  border:0 !important; box-shadow:none !important; width:116px !important; height:116px !important; margin-left:-58px !important; margin-top:-58px !important; opacity:.92;
+}
+body .v9-joybase.on, body.mode-field .v9-joybase.on, body.mode-arena .v9-joybase.on, body.mode-dungeon .v9-joybase.on{
+  background:url('assets/ui/unified/u-joy-base.png?v=30') center/contain no-repeat !important; border:0 !important; opacity:1;
+}
+body .v9-joybase #joyKnob, body #joyKnob{
+  background:url('assets/ui/unified/u-joy-knob.png?v=30') center/contain no-repeat !important;
+  border:0 !important; box-shadow:none !important; width:50px !important; height:50px !important; opacity:1 !important;
+}
+
+/* 액션 버튼 (u-atk / u-skill / u-dodge / u-jump) */
+body .v9-acts{ width:220px !important; height:200px; }
+body .v9-act.main{
+  background:url('assets/ui/unified/u-atk.png?v=30') center/contain no-repeat !important;
+  border:0 !important; box-shadow:none !important; opacity:1 !important;
+  left:86px !important; top:94px !important; width:92px !important; height:92px !important; border-radius:50%;
+  filter:drop-shadow(0 3px 0 rgba(74,51,33,.45));
+}
+body .v9-act.sub.skill{ background:url('assets/ui/unified/u-skill.png?v=30') center/contain no-repeat !important; border:0 !important; box-shadow:none !important; opacity:1 !important; left:26px !important; top:64px !important; width:64px !important; height:64px !important; filter:drop-shadow(0 3px 0 rgba(74,51,33,.4)); }
+body .v9-act.sub.dodge{ background:url('assets/ui/unified/u-dodge.png?v=30') center/contain no-repeat !important; border:0 !important; box-shadow:none !important; opacity:1 !important; left:112px !important; top:24px !important; width:64px !important; height:64px !important; filter:drop-shadow(0 3px 0 rgba(74,51,33,.4)); }
+body .v9-act.sub.jump{ background:url('assets/ui/unified/u-jump.png?v=30') center/contain no-repeat !important; border:0 !important; box-shadow:none !important; opacity:1 !important; left:156px !important; top:88px !important; width:60px !important; height:60px !important; filter:drop-shadow(0 3px 0 rgba(74,51,33,.4)); }
+body .v9-act.main > svg, body .v9-act.sub > svg{ opacity:0 !important; }
+body .v9-act > .act-tag{
+  position:absolute; bottom:-4px; left:50%; transform:translateX(-50%);
+  background:#FFF7E6 !important; color:#4A3321 !important; border:2px solid #4A3321; border-radius:999px;
+  padding:0 8px !important; font-family:'Jalnan',sans-serif !important; font-size:10px !important; line-height:1.45; box-shadow:0 1px 0 rgba(74,51,33,.4);
+}
+body .v9-act.sub > .act-tag{ font-size:8.5px !important; bottom:-2px; }
+body .v9-act.ctx{ background:#FFF7E6 !important; color:#4A3321 !important; border:2.5px solid #4A3321 !important; border-radius:999px !important; box-shadow:0 3px 0 #4A3321 !important; font-family:'Jalnan',sans-serif !important; }
+body .v9-act.skill::before, body .v9-act.dodge::before, body .v9-act.jump::before{ display:none !important; content:none !important; }
+
+/* 하단 대화 카드 (dialog-bubble-9s + portrait-ring) — v10.0 도킹·비가림 유지 */
+body #poke.v9-poke, body .v9-poke{
+  background:transparent !important; border:0 !important; box-shadow:none !important;
+  padding:16px 22px 16px 16px !important; border-radius:0 !important;
+  filter:drop-shadow(0 4px 0 rgba(74,51,33,.35));
+}
+body #poke.v9-poke::before, body .v9-poke::before{
+  content:''; position:absolute; inset:0; z-index:-1; border-radius:22px;
+  background:url('assets/ui/unified/dialog-bubble-9s.png?v=30') center/100% 100% no-repeat;
+}
+body #poke .poke-portrait{
+  background:url('assets/ui/unified/portrait-ring.png?v=30') center/contain no-repeat !important;
+  width:74px !important; height:74px !important; display:grid; place-items:center;
+}
+body #poke .poke-portrait img, body #pokeImg{
+  width:52px !important; height:52px !important; min-width:52px !important; border:2.5px solid #4A3321 !important; background:#FFF7E6 !important; border-radius:50% !important;
+}
+body #poke .poke-name{ background:#FFB938 !important; color:#3A2A1B !important; border:2px solid #4A3321 !important; bottom:-6px !important; }
+body #poke .poke-bubble b{ color:#B4531A !important; }
+body #poke .poke-bubble p{ color:#4A3321 !important; }
+body #poke #pokeNext{ background:#FFB938 !important; color:#3A2A1B !important; border:2.5px solid #4A3321 !important; border-radius:999px !important; box-shadow:0 2px 0 #4A3321; font-family:'Jalnan',sans-serif !important; }
+
+/* ================================================================ 2) 모달 공통 — 따뜻한 크림 프레임 */
+body .v9-modal .v9-sheet, body .v96-sheet{
+  background:#FFF7E6 !important; color:#4A3321 !important; border:3px solid #4A3321 !important; border-radius:24px !important;
+  box-shadow:0 8px 0 rgba(74,51,33,.55) !important;
+}
+body .v9-modal .v9-sheet .sheet-head{
+  background:#F7E3B8 !important; border-bottom:3px solid #4A3321 !important; border-radius:21px 21px 0 0 !important;
+}
+body .v9-modal .v9-sheet .sheet-title b{ color:#4A3321 !important; }
+body .v9-modal .v9-sheet .sheet-title span{ color:#7A5A3A !important; opacity:1 !important; }
+body .v9-modal .v9-sheet .sheet-head .v9-back{ background:#FFF7E6 !important; color:#4A3321 !important; border:2.5px solid #4A3321 !important; box-shadow:0 2px 0 #4A3321 !important; }
+body .v9-modal .v9-sheet .v9-back{ color:#4A3321 !important; }
+
+/* ================================================================ 3) 월드 맵 — 동화풍 핀 (pin-parchment / pin-gold / pin-flag) */
+#worldMapModal .v9-sheet{ background:#FFF7E6 !important; border:3px solid #4A3321 !important; box-shadow:0 8px 0 rgba(74,51,33,.55) !important; }
+#worldMapModal .wm-wrap{ border:3px solid #4A3321 !important; border-radius:18px !important; box-shadow:0 4px 0 rgba(74,51,33,.35) !important; }
+#worldMapPins.v101-wm{ position:absolute; inset:0; pointer-events:none; }
+#worldMapPins.v101-wm .wm-pin{
+  pointer-events:auto; position:absolute; transform:translate(-50%, -100%); display:flex; flex-direction:column; align-items:center; gap:0;
+  background:transparent !important; border:0 !important; box-shadow:none !important; padding:0 !important; min-width:0 !important; overflow:visible !important;
+  filter:drop-shadow(0 3px 0 rgba(74,51,33,.45));
+}
+#worldMapPins.v101-wm .wm-pin::after{ display:none !important; content:none !important; }
+#worldMapPins.v101-wm .wm-pin::before{ display:none !important; content:none !important; }
+#worldMapPins.v101-wm .wm-pin .ico{
+  width:38px; height:38px; display:grid; place-items:center; color:#4A3321 !important;
+  background:url('assets/ui/unified/pin-parchment.png?v=30') center/contain no-repeat;
+}
+#worldMapPins.v101-wm .wm-pin .ico svg{ width:16px; height:16px; }
+#worldMapPins.v101-wm .wm-pin > span{
+  margin-top:-4px; background:#FFF7E6; color:#4A3321; border:2px solid #4A3321; border-radius:999px; padding:1px 8px 2px;
+  font-family:'Jalnan',sans-serif !important; font-size:10.5px; line-height:1.25; white-space:nowrap; box-shadow:0 2px 0 rgba(74,51,33,.35);
+}
+#worldMapPins.v101-wm .wm-pin.v101-pin-gold .ico{ background-image:url('assets/ui/unified/pin-gold.png?v=30'); width:44px; height:44px; }
+#worldMapPins.v101-wm .wm-pin.v101-pin-gold > span{ background:#FFE9A0; }
+#worldMapPins.v101-wm .wm-pin.v101-pin-flag .ico{ background-image:url('assets/ui/unified/pin-flag.png?v=30'); width:40px; height:40px; }
+#worldMapPins.v101-wm .wm-pin.v101-pin-flag > span{ background:#FFF1D6; }
+#worldMapPins.v101-wm .wm-pin:active{ transform:translate(-50%, -96%) scale(.96); }
+#worldMapModal .wm-legend{ color:#6B4A2A !important; opacity:1 !important; }
+
+/* ================================================================ 4) 오락실 허브 — 깔끔한 크림 카드 · 허니골드 PLAY 하나 */
+#arcadeHubModal .v9-sheet{ background:#FFF7E6 !important; }
+#arcadeHubModal #arcadeBody{ gap:10px; }
+#arcadeHubModal #arcadeBody .v98-top{
+  background:#FFF9EC !important; border:3px solid #4A3321 !important; box-shadow:0 4px 0 rgba(74,51,33,.45) !important; color:#4A3321 !important; border-radius:20px !important;
+}
+#arcadeHubModal #arcadeBody .v98-top .arc-master{ background:#FFF1D6 !important; border:2px solid #D9B57A !important; }
+#arcadeHubModal #arcadeBody .v98-top .arc-master > .ico{ color:#D98E12 !important; }
+#arcadeHubModal #arcadeBody .v98-top .arc-master b,
+#arcadeHubModal #arcadeBody .v98-top .arc-master span{ color:#4A3321 !important; opacity:1 !important; }
+#arcadeHubModal #arcadeBody .v98-top .arc-xp{ background:rgba(74,51,33,.18) !important; border:2px solid #4A3321 !important; }
+#arcadeHubModal #arcadeBody .v98-top .arc-xp i{ background:#FFB938 !important; }
+#arcadeHubModal #arcadeBody .v98-top .arc-hot{ background:#FFF1D6 !important; border:2px solid #D9B57A !important; color:#4A3321 !important; }
+#arcadeHubModal #arcadeBody .v98-top .arc-hot.on{ background:#FFE9A0 !important; color:#4A3321 !important; border:2px solid #4A3321 !important; box-shadow:0 2px 0 #4A3321 !important; }
+#arcadeHubModal #arcadeBody .v96-hbtn{ background:#FFF9EC !important; color:#4A3321 !important; border:2.5px solid #4A3321 !important; border-radius:16px !important; box-shadow:0 3px 0 rgba(74,51,33,.45) !important; }
+#arcadeHubModal #arcadeBody .v96-hbtn svg{ color:#B5561A !important; }
+#arcadeHubModal #arcadeBody .v96-meta-chips .vm-ticket, #arcadeHubModal #arcadeBody .v96-meta-chips .vm-gem{ background:#FFF1D6 !important; color:#4A3321 !important; border:2px solid #D9B57A !important; }
+#arcadeHubModal #arcadeBody .v98-mode-row > span{ color:#6B4A2A !important; }
+#arcadeHubModal #arcadeBody .v98-mode-row .arc-mode{ background:#FFF9EC !important; color:#4A3321 !important; border:2.5px solid #4A3321 !important; box-shadow:0 2px 0 rgba(74,51,33,.45) !important; }
+#arcadeHubModal #arcadeBody .v98-mode-row .arc-mode.on{ background:#FFE9A0 !important; color:#4A3321 !important; }
+#arcadeHubModal .v98-count{ background:#FFF1D6 !important; color:#4A3321 !important; border:2px solid #4A3321 !important; box-shadow:none !important; }
+#arcadeHubModal .v98-lhint{ color:#6B4A2A !important; opacity:1 !important; }
+
+#arcadeHubModal #arcadeBody .arc-card.v98-row{
+  background:#FFF9EC !important; border:3px solid #4A3321 !important; border-radius:22px !important;
+  box-shadow:0 4px 0 rgba(74,51,33,.45) !important; padding:10px 12px !important; row-gap:8px;
+}
+#arcadeHubModal #arcadeBody .arc-card.v98-row.open{ box-shadow:0 4px 0 rgba(74,51,33,.45), 0 0 0 3px #F3C25A !important; }
+#arcadeHubModal #arcadeBody .arc-card.v98-row::before, #arcadeHubModal #arcadeBody .arc-card.v98-row::after{ display:none !important; content:none !important; }
+#arcadeHubModal .v98-thumb{
+  width:96px !important; height:96px !important; border-radius:20px !important; border:3px solid #4A3321 !important;
+  box-shadow:0 3px 0 rgba(74,51,33,.4) !important; background:#F7E3B8 !important;
+}
+#arcadeHubModal .v98-main{ grid-template-columns:96px minmax(0,1fr) !important; gap:12px !important; }
+#arcadeHubModal .v98-thumb-stars{ background:#4A3321 !important; color:#FFE39A !important; border:0 !important; font-family:'Jalnan',sans-serif !important; font-size:11px !important; padding:2px 7px !important; border-radius:999px !important; }
+#arcadeHubModal .v98-thumb-play{ display:none !important; }
+#arcadeHubModal .v98-badge{
+  background:none !important; border:0 !important; box-shadow:none !important; border-radius:0 !important; padding:0 !important;
+  color:#4A3321 !important; font-family:'Jalnan',sans-serif !important; font-size:18px !important; font-weight:400 !important; text-shadow:none !important; letter-spacing:-.01em;
+  display:block !important; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+#arcadeHubModal .v98-badge > span::before, #arcadeHubModal .v98-badge > span::after{ content:none !important; display:none !important; }
+#arcadeHubModal .v98-info{ gap:4px !important; }
+#arcadeHubModal .v98-sub{ gap:5px !important; }
+#arcadeHubModal .v98-qtag{ background:#F7E3B8 !important; color:#6B4A2A !important; border:2px solid #D9B57A !important; border-radius:999px !important; font-family:'Jalnan',sans-serif !important; font-size:10.5px !important; padding:1px 8px !important; }
+#arcadeHubModal .v98-en{ display:none !important; }
+#arcadeHubModal .v98-chips{ display:none !important; }
+#arcadeHubModal .v98-act{ gap:6px !important; margin-top:2px; }
+#arcadeHubModal #arcadeBody .arc-card .v98-play{
+  background:#FFB938 !important; color:#3A2A1B !important; border:2.5px solid #4A3321 !important;
+  box-shadow:0 3px 0 #4A3321 !important; border-radius:16px !important; font-family:'Jalnan',sans-serif !important; font-size:17px !important; letter-spacing:0 !important;
+  flex:1 1 auto !important; min-height:48px; height:48px !important;
+}
+#arcadeHubModal #arcadeBody .arc-card .v98-play:active{ transform:translateY(3px); box-shadow:0 0 0 #4A3321 !important; }
+#arcadeHubModal #arcadeBody .arc-card .v98-more, #arcadeHubModal #arcadeBody .arc-card .v101-rm-btn{
+  flex:none !important; min-height:48px !important; height:48px !important; display:inline-flex !important; align-items:center; gap:4px;
+  background:#FFF1D6 !important; color:#4A3321 !important; border:2.5px solid #4A3321 !important; box-shadow:0 3px 0 #4A3321 !important;
+  border-radius:16px !important; padding:0 11px !important; font-family:'Jalnan',sans-serif !important; font-size:12.5px !important;
+}
+#arcadeHubModal .v101-rm-btn .ico svg, #arcadeHubModal .v98-more .ico svg{ width:15px; height:15px; }
+#arcadeHubModal .v98-detail{ border-top:2px dashed rgba(74,51,33,.28) !important; }
+#arcadeHubModal .v98-desc{ color:#6B4A2A !important; }
+#arcadeHubModal .v98-detail .arc-sv-modes button{ background:#FFF9EC !important; color:#4A3321 !important; border:2px solid #4A3321 !important; box-shadow:0 2px 0 rgba(74,51,33,.4) !important; font-family:'Jalnan',sans-serif !important; }
+#arcadeHubModal .v98-detail .arc-sv-modes button.on{ background:#FFE9A0 !important; }
+#arcadeHubModal #arcadeBody .arc-card .arc-stage{ background:#FFFDF6 !important; color:#4A3321 !important; border:2px solid #4A3321 !important; box-shadow:0 2px 0 rgba(74,51,33,.35) !important; border-radius:12px !important; }
+#arcadeHubModal #arcadeBody .arc-card .arc-stage.done{ background:#FFD75E !important; color:#4A3321 !important; }
+#arcadeHubModal #arcadeBody .arc-card .arc-stage[disabled]{ background:#EFE4CE !important; color:#A8977F !important; box-shadow:none !important; }
+
+/* ================================================================ 5) 결과 카드 — 컴팩트 따뜻한 크림 팝업 + 실제 아이템 PNG */
+#arcadeResult{ background:rgba(42,28,14,.55) !important; }
+#arcadeResult .res-card, #arcadeResult .res-card.v96-fever-card{
+  background:#FFF9EC !important; color:#4A3321 !important; border:3px solid #4A3321 !important; border-radius:24px !important;
+  box-shadow:0 8px 0 rgba(74,51,33,.55) !important; width:min(92vw,384px) !important; max-height:92dvh; overflow-y:auto; padding:14px 14px 12px !important; gap:6px !important;
+  animation:none !important;
+}
+#arcadeResult .res-emblem{ background:#FFE39A !important; border:3px solid #4A3321 !important; box-shadow:0 3px 0 #4A3321 !important; color:#4A3321 !important; width:56px !important; height:56px !important; border-radius:50% !important; }
+#arcadeResult .res-emblem .res-halo{ display:none !important; }
+#arcadeResult .res-emblem .ico svg{ width:30px !important; height:30px !important; }
+#arcadeResult .res-kicker{ color:#8A6A45 !important; font-family:'Jalnan',sans-serif !important; }
+#arcadeResult .res-kicker em{ color:#D9700E !important; font-style:normal; }
+#arcadeResult .res-title{ color:#4A3321 !important; font-family:'Jalnan',sans-serif !important; font-weight:400 !important; font-size:24px !important; text-shadow:none !important; -webkit-text-stroke:0 !important; margin:2px 0 !important; }
+#arcadeResult .res-stars .st{ color:rgba(74,51,33,.22) !important; }
+#arcadeResult .res-stars .st.on{ color:#FFB938 !important; }
+#arcadeResult .res-stars svg{ filter:drop-shadow(0 1px 0 rgba(74,51,33,.4)); }
+#arcadeResult .res-chips{ gap:5px !important; }
+#arcadeResult .res-chips .chip{
+  background:#FFF1D6 !important; color:#4A3321 !important; border:2px solid #D9B57A !important; box-shadow:none !important;
+  font-family:'Jalnan',sans-serif !important; font-weight:400 !important; padding:3px 9px !important; border-radius:999px !important; display:inline-flex; align-items:center; gap:3px;
+}
+#arcadeResult .res-chips .chip svg{ display:none !important; }
+#arcadeResult .res-chips .chip .ico{ display:none !important; }
+.v101-chip-ico{ width:22px; height:22px; object-fit:contain; display:inline-block; vertical-align:middle; margin-right:2px; }
+#arcadeResult .res-grants{ gap:5px !important; }
+#arcadeResult .res-grants .grant-chip{ background:#FFF1D6 !important; color:#4A3321 !important; border:2px solid #D9B57A !important; box-shadow:none !important; font-size:11px !important; padding:3px 8px !important; }
+#arcadeResult .pity-gauge, #arcadeResult .saga-map, #arcadeResult .res-master-up{ display:none !important; }
+#arcadeResult .res-pet{ background:#FFF1D6 !important; border:2px solid #D9B57A !important; border-radius:16px !important; padding:6px 10px !important; }
+#arcadeResult .res-pet b{ color:#4A3321 !important; }
+#arcadeResult .res-pet small{ color:#8A6A45 !important; }
+#arcadeResult .res-btns{ gap:6px !important; margin-top:6px !important; }
+#arcadeResult .res-btns .v9-btn{
+  background:#FFF1D6 !important; color:#4A3321 !important; border:2.5px solid #4A3321 !important; box-shadow:0 3px 0 #4A3321 !important;
+  border-radius:14px !important; font-family:'Jalnan',sans-serif !important; font-size:13px !important; min-height:42px; padding:6px 8px !important;
+}
+#arcadeResult .res-btns .v9-btn.solid, #arcadeResult .res-btns .v9-btn.solid.alt{ background:#FFB938 !important; color:#3A2A1B !important; }
+#arcadeResult .res-btns .v9-btn svg{ width:16px; height:16px; }
+
+/* ================================================================ 6) 전면 스테이지 로드맵 (S자 길 · 점프 펫 · 보물상자) */
+.v101-rm-modal{ position:fixed; inset:0; z-index:99; display:none; align-items:center; justify-content:center; background:rgba(42,28,14,.62); padding:10px; box-sizing:border-box; }
+.v101-rm-modal.open{ display:flex; }
+.v101-rm-modal .v101-rm-sheet{
+  width:min(96vw, 430px); height:min(94dvh, 860px); max-height:94dvh; display:flex !important; flex-direction:column; overflow:hidden !important;
+  background:#FFF7E6 !important; border:3px solid #4A3321 !important; border-radius:24px !important; box-shadow:0 8px 0 rgba(74,51,33,.55) !important; padding:0 !important; margin:0 !important;
+}
+.v101-rm-head{ flex:none; }
+.v101-rm-body{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:6px; padding:8px 10px 12px; overflow:hidden; }
+.v101-rm-top{ flex:none; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:2px 4px; }
+.v101-rm-badge b{ display:block; font-family:'Jalnan',sans-serif; font-size:19px; color:#4A3321; line-height:1.15; }
+.v101-rm-badge span{ font-family:'Jalnan',sans-serif; font-size:10.5px; color:#8A6A45; }
+.v101-rm-stats{ display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end; }
+.v101-rm-stats span{ display:inline-flex; align-items:center; gap:3px; background:#FFF1D6; border:2px solid #D9B57A; border-radius:999px; padding:2px 8px; font-family:'Jalnan',sans-serif; font-size:11px; color:#4A3321; }
+.v101-rm-stats .ico svg{ width:13px; height:13px; color:#D98E12; }
+.v101-rm-map{
+  flex:1 1 auto; min-height:0; overflow-y:auto; border-radius:18px; border:2.5px solid #D9B57A; box-shadow:inset 0 2px 0 rgba(74,51,33,.15);
+  background:
+    radial-gradient(circle at 18% 12%, rgba(255,227,154,.6) 0 14%, transparent 15%),
+    radial-gradient(circle at 86% 78%, rgba(255,227,154,.5) 0 16%, transparent 17%),
+    repeating-linear-gradient(45deg, rgba(247,227,184,.35) 0 14px, rgba(255,247,230,.35) 14px 28px),
+    #FFF7E6;
+  -webkit-overflow-scrolling:touch;
+}
+.v101-rm-svg{ display:block; width:100%; height:auto; }
+.v101-rm-node{ cursor:pointer; }
+.v101-rm-node.lock{ cursor:default; }
+.v101-rm-node.cur circle:first-of-type{ animation:v101rmPulse 1.4s ease-in-out infinite; }
+.v101-rm-chest text{ font-family:'Jalnan',sans-serif; }
+.v101-rm-pet{ transition:transform .6s cubic-bezier(.34,1.56,.64,1); pointer-events:none; }
+.v101-rm-pet-in{ transform-origin:center; }
+.v101-rm-pet.hop .v101-rm-pet-in{ animation:v101rmHop .62s ease; }
+.v101-rm-foot{ flex:none; padding:2px 2px 0; }
+.v101-rm-play{
+  width:100%; display:flex; align-items:center; justify-content:center; gap:6px; background:#FFB938; color:#3A2A1B;
+  border:3px solid #4A3321; border-radius:18px; box-shadow:0 4px 0 #4A3321; padding:12px 10px; font-family:'Jalnan',sans-serif; font-size:17px; cursor:pointer;
+}
+.v101-rm-play:active{ transform:translateY(3px); box-shadow:0 1px 0 #4A3321; }
+@keyframes v101rmHop{ 0%{ transform:translateY(0) scale(1,1);} 30%{ transform:translateY(-26px) scale(.92,1.1);} 62%{ transform:translateY(2px) scale(1.12,.88);} 100%{ transform:translateY(0) scale(1,1);} }
+@keyframes v101rmPulse{ 0%,100%{ opacity:.55; } 50%{ opacity:1; } }
+
+/* ================================================================ 7) 오락실 인게임 공통 — 크림/코코아 헤더 */
+body #arcadeQuitBtn{
+  background:#FFF7E6 !important; color:#4A3321 !important; border:2.5px solid #4A3321 !important; border-radius:999px !important;
+  box-shadow:0 3px 0 #4A3321 !important; font-family:'Jalnan',sans-serif !important;
+}
+#arcadePlay .v96-head{
+  background:#FFF7E6 !important; border:3px solid #4A3321 !important; box-shadow:0 4px 0 rgba(74,51,33,.5) !important; color:#4A3321 !important; border-radius:20px !important;
+}
+#arcadePlay .v96-head .v96-title b{ color:#4A3321 !important; }
+#arcadePlay .v96-head .v96-title span{ color:#8A6A45 !important; opacity:1 !important; }
+#arcadePlay .v96-head .v96-scorebox{ background:#4A3321 !important; color:#FFE39A !important; border:2.5px solid #F3C25A !important; border-radius:14px !important; }
+#arcadePlay .v96-head .v96-score{ color:#FFE39A !important; }
+#arcadePlay .v96-head .v96-goal, #arcadePlay .v96-head .v96-tag{ color:#FFF1D6 !important; }
+#arcadePlay .v96-exit{ background:#FFF1D6 !important; color:#4A3321 !important; border:2.5px solid #4A3321 !important; box-shadow:0 2px 0 #4A3321; font-family:'Jalnan',sans-serif !important; }
+#arcadePlay .v96-hintbar{ background:#FFF1D6 !important; color:#4A3321 !important; border:2.5px solid #D9B57A !important; }
+#arcadePlay .v96-hintbar b{ color:#B5561A !important; }
+#arcadePlay .v96-combo-lbl{ color:#4A7FB5 !important; }
+#arcadePlay .v96-foot{ background:#FFF7E6 !important; border:2.5px solid #4A3321 !important; box-shadow:0 3px 0 rgba(74,51,33,.45) !important; color:#4A3321 !important; }
+#arcadePlay .v96-cv{ border:4px solid #4A3321 !important; box-shadow:0 6px 0 rgba(74,51,33,.55), 0 0 0 4px #F3C25A !important; border-radius:22px !important; }
+
+/* ================================================================ 8) 펫 서바이벌 — 조합표 접기 · LEVEL UP 분리 · 큰 카드 3장 */
+#svDraft{
+  background:rgba(42,28,14,.62) !important; justify-content:flex-start !important; padding-top:96px !important; padding-bottom:14px !important; gap:8px !important;
+}
+#svDraft .svd-head b{ color:#FFE39A !important; -webkit-text-stroke:0 !important; text-shadow:2px 2px 0 #4A3321 !important; font-family:'Jalnan',sans-serif !important; font-size:32px !important; display:block; }
+#svDraft .svd-head span{ color:#FFF7E6 !important; font-family:'Jalnan',sans-serif !important; }
+#svDraftEvo{ width:100%; max-width:420px; display:flex; flex-direction:column; align-items:center; }
+.v101-recipe-toggle{
+  display:inline-flex; align-items:center; gap:6px; background:#FFF7E6; color:#4A3321; border:2.5px solid #4A3321; border-radius:999px;
+  box-shadow:0 3px 0 #4A3321; padding:6px 14px; font-family:'Jalnan',sans-serif; font-size:12.5px; cursor:pointer;
+}
+.v101-recipe-toggle em{ font-style:normal; color:#8A6A45; font-size:11px; }
+.v101-recipe-toggle b{ font-size:12px; }
+.v101-recipe-list{
+  margin-top:6px; width:100%; max-height:32dvh; overflow-y:auto; background:#FFF7E6; border:2.5px solid #4A3321; border-radius:16px; padding:8px 10px;
+  box-shadow:0 3px 0 rgba(74,51,33,.5);
+}
+.v101-recipe-list .evo-strip{ display:flex; flex-wrap:wrap; gap:5px; align-items:center; border-top:0 !important; padding-top:0 !important; font-size:10.5px; color:#4A3321; }
+.v101-recipe-list .evo-strip > b{ color:#B5561A !important; font-family:'Jalnan',sans-serif !important; font-size:11px !important; width:100%; }
+.v101-recipe-list .evo-step{ background:#FFF1D6; border:2px solid #D9B57A; border-radius:999px; padding:2px 7px; color:#4A3321; display:inline-flex; align-items:center; gap:3px; }
+.v101-recipe-list .evo-step img{ width:16px; height:16px; }
+.v101-recipe-list .evo-step em{ font-style:normal; color:#B5561A; }
+#svDraftCards{ gap:10px !important; max-width:480px !important; }
+#svDraftCards .sv-card{
+  background:#FFF7E6 !important; color:#4A3321 !important; border:3px solid #4A3321 !important; box-shadow:0 5px 0 rgba(74,51,33,.6) !important;
+  border-radius:20px !important; padding:14px 9px !important; min-height:150px; justify-content:center;
+}
+#svDraftCards .sv-card.k-evo{ background:#FFE9A0 !important; }
+#svDraftCards .sv-card .svc-ico{ width:52px; height:52px; display:grid; place-items:center; }
+#svDraftCards .sv-card .svc-ico img{ width:48px; height:48px; object-fit:contain; }
+#svDraftCards .sv-card b{ font-family:'Jalnan',sans-serif !important; font-size:14.5px !important; color:#4A3321 !important; }
+#svDraftCards .sv-card span{ color:#6B4A2A !important; opacity:1 !important; font-size:11px !important; }
+#svDraftCards .sv-card em{ background:#4A3321 !important; color:#FFE39A !important; font-family:'Jalnan',sans-serif; }
+#svDraftCards .sv-card .sv-pair{ background:#E8553D !important; color:#FFF7E6 !important; }
+
+/* ================================================================ 9) 레이디얼 스킬 선택기 */
+.v101-radial{ position:fixed; z-index:80; width:0; height:0; pointer-events:none; }
+.v101-radial.on{ pointer-events:auto; }
+.v101-rad-item{
+  position:absolute; left:0; top:0; width:74px; margin:-37px 0 0 -37px; padding:0; background:transparent; border:0; cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; gap:1px;
+  transform:translate(0,0) scale(.4); opacity:0; transition:transform .22s cubic-bezier(.34,1.56,.64,1), opacity .18s ease;
+}
+.v101-radial.fan .v101-rad-item{ transform:rotate(var(--ang)) translate(96px) rotate(calc(-1 * var(--ang))) scale(1); opacity:1; }
+.v101-rad-ico{
+  width:62px; height:62px; display:grid; place-items:center; border-radius:50%; overflow:hidden;
+  background:url('assets/ui/unified/btn-cream-sq.png?v=30') center/100% 100% no-repeat; color:#4A3321;
+  filter:drop-shadow(0 3px 0 rgba(74,51,33,.5));
+}
+.v101-rad-item.class .v101-rad-ico{ background-image:url('assets/ui/unified/btn-gold-sq.png?v=30'); }
+.v101-rad-ico .ico{ width:30px; height:30px; display:grid; place-items:center; }
+.v101-rad-ico svg{ width:30px; height:30px; }
+.v101-rad-ico img{ width:62px; height:62px; object-fit:cover; border-radius:50%; border:3px solid #4A3321; box-sizing:border-box; background:#FFF7E6; }
+.v101-rad-item b{ background:#FFF7E6; color:#4A3321; border:2px solid #4A3321; border-radius:999px; padding:0 7px; font-family:'Jalnan',sans-serif; font-size:11px; white-space:nowrap; line-height:1.5; box-shadow:0 2px 0 rgba(74,51,33,.4); }
+.v101-rad-item small{ background:rgba(74,51,33,.82); color:#FFF7E6; border-radius:999px; padding:0 6px; font-family:'Jalnan',sans-serif; font-size:9px; white-space:nowrap; line-height:1.5; }
+.v101-rad-item.off{ opacity:.55 !important; }
+.v101-rad-item.off small{ background:#8A6A45; }
+.v101-rad-close{
+  position:absolute; left:-18px; top:-18px; width:36px; height:36px; border-radius:50%; background:#FFF7E6; color:#4A3321; border:2.5px solid #4A3321;
+  box-shadow:0 2px 0 #4A3321; font-size:14px; font-family:'Jalnan',sans-serif; cursor:pointer; opacity:0; transform:scale(.5); transition:all .18s ease;
+}
+.v101-radial.fan .v101-rad-close{ opacity:1; transform:scale(1); }
+
+/* ================================================================ 10) NPC·카페 말풍선 초상화 칩 */
+.bubble3d.v101-say{ display:inline-flex !important; align-items:center; gap:5px; padding-left:5px !important; border-radius:999px !important; background:#FFF7E6 !important; color:#4A3321 !important; border:2.5px solid #4A3321 !important; box-shadow:0 3px 0 rgba(74,51,33,.45) !important; }
+.v101-say-chip{
+  width:26px; height:26px; flex:none; border-radius:50%; display:grid; place-items:center; overflow:hidden;
+  background:url('assets/ui/unified/portrait-ring.png?v=30') center/contain no-repeat;
+}
+.v101-say-chip img{ width:19px; height:19px; border-radius:50%; object-fit:cover; border:1.5px solid #4A3321; background:#FFF7E6; }
+
+/* ================================================================ 11) 가로(짧은 높이) 보정 */
+@media (max-height:500px) and (orientation:landscape){
+  body .v9-acts{ width:200px !important; height:170px; }
+  body .v9-act.main{ left:80px !important; top:76px !important; width:78px !important; height:78px !important; }
+  body .v9-act.sub.skill{ left:24px !important; top:52px !important; width:54px !important; height:54px !important; }
+  body .v9-act.sub.dodge{ left:102px !important; top:18px !important; width:54px !important; height:54px !important; }
+  body .v9-act.sub.jump{ left:140px !important; top:72px !important; width:52px !important; height:52px !important; }
+  body .v9-joybase, body.mode-field .v9-joybase, body.mode-arena .v9-joybase, body.mode-dungeon .v9-joybase{ width:96px !important; height:96px !important; margin-left:-48px !important; margin-top:-48px !important; }
+  #svDraft{ padding-top:74px !important; }
+  .v101-rm-modal .v101-rm-sheet{ height:96dvh; }
+}
+
+/* ================================================================ 12) (36473) 모든 모달/시트 dvh 완전 맞춤 — Samsung Internet·Safari 상단 헤더 잘림 0 */
+.v9-modal{
+  padding: max(10px, env(safe-area-inset-top,0px)) max(10px, env(safe-area-inset-right,0px)) max(10px, env(safe-area-inset-bottom,0px)) max(10px, env(safe-area-inset-left,0px)) !important;
+  box-sizing:border-box; align-items:center !important;
+}
+body .v9-modal .v9-sheet, body .v96-sheet{
+  max-height:calc(100dvh - 20px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) !important;
+  height:auto; min-height:0; display:flex !important; flex-direction:column; overflow:hidden !important;
+  margin-top:0 !important; margin-bottom:0 !important; box-sizing:border-box;
+}
+body .v9-modal .v9-sheet > .sheet-head, body .v96-sheet > .sheet-head{ flex-shrink:0 !important; }
+body .v9-modal .v9-sheet > :not(.sheet-head){ min-height:0; }
+body .v9-modal .v9-sheet .arcade-body, body .v9-modal .v9-sheet .codex-body, body .v9-modal .v9-sheet .bag-body,
+body .v9-modal .v9-sheet .menu-body, body .v9-modal .v9-sheet .shop-body, body .v9-modal .v9-sheet .hero-modal-body,
+body .v9-modal .v9-sheet .wm-body, body .v9-modal .v9-sheet .mp-body, body .v9-modal .v9-sheet .svp-body,
+body .v9-modal .v9-sheet .v96-body, body .v9-modal .v9-sheet .pet-status-body, body .v9-modal .v9-sheet .gacha-body,
+body .v9-modal .v9-sheet .arena-scroll{
+  flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
+}
+/* 결투장 토너먼트 컵 (#arenaLadder) — .v9-modal 밖에 있는 자체 시트 */
+body #arenaUI .arena-ladder, body #arenaLadder{
+  position:absolute !important; left:50% !important; top:50% !important; transform:translate(-50%,-50%) !important;
+  max-height:calc(100dvh - 20px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) !important;
+  height:auto; display:none; flex-direction:column; overflow:hidden !important; box-sizing:border-box;
+}
+body #arenaUI .arena-ladder.show, body #arenaLadder.show{ display:flex !important; }
+body #arenaUI .arena-ladder > .sheet-head, body #arenaLadder > .sheet-head{ flex-shrink:0 !important; }
+body #arenaUI .arena-ladder > .arena-scroll, body #arenaLadder > .arena-scroll{
+  flex:1 1 auto !important; min-height:0 !important; overflow-y:auto !important; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
+}
+
+/* ================================================================ 13) (36471) 미니게임 풀스크린 HUD 안드로이드 상태바·내비게이션 바 세이프 에어리어 */
+body .v96-hud .v96-screen{ padding-top:max(12px, env(safe-area-inset-top,0px)) !important; padding-bottom:max(16px, env(safe-area-inset-bottom,0px)) !important; }
+body .sk-screen, body .mk-screen{ padding-top:max(12px, env(safe-area-inset-top,0px)) !important; padding-bottom:max(16px, env(safe-area-inset-bottom,0px)) !important; }
+body .v101-rm-modal{ padding-top:max(10px, env(safe-area-inset-top,0px)); padding-bottom:max(10px, env(safe-area-inset-bottom,0px)); box-sizing:border-box; }
+body .v101-rm-modal .v101-rm-sheet{ max-height:calc(100dvh - 20px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) !important; }
+
+/* ================================================================ 14) 두더지 팡! — 뿅망치 PNG 실제 크기 104px 고정 (220px 원본 비대 해결) */
+body .mk-mallet{ width:104px !important; height:104px !important; }
+body .mk-mallet .mk-mallet-img{ width:100% !important; height:100% !important; object-fit:contain; display:block; pointer-events:none; }
+
+/* ================================================================ 15) 수박게임 — 미션 칩 · 좁아진 상자 */
+.v101-sk-mission{
+  display:inline-flex; align-items:center; background:#FFF7E6; color:#4A3321; border:2px solid #4A3321; border-radius:999px;
+  padding:1px 9px 2px; font-family:'Jalnan',sans-serif; font-size:11px; white-space:nowrap; box-shadow:0 2px 0 rgba(74,51,33,.4);
+}
+.v101-sk-mission.done{ background:#FFE39A; color:#3A2A1B; }
+
+/* ================================================================ 16) (36478) 두더지 팡! — 아야! 말풍선 · 충격파 링 · 별 버스트 · Jalnan 점수 팝 · 더 크게 올라오는 두더지 */
+.mk-say{
+  position:absolute; transform:translate(-50%,-100%); pointer-events:none; z-index:7; white-space:nowrap;
+  font-family:'Jalnan',sans-serif; font-size:19px; color:#FFF7E6; letter-spacing:-.01em;
+  text-shadow:0 2px 0 #4A3321, 2px 0 0 #4A3321, -2px 0 0 #4A3321, 0 -2px 0 #4A3321, 1.5px 1.5px 0 #4A3321, -1.5px 1.5px 0 #4A3321;
+  animation:mkSay .82s cubic-bezier(.2,.9,.3,1.2) forwards;
+}
+.mk-say.gold{ color:#FFE033; font-size:22px; }
+.mk-say.hot{ color:#FF9ED0; font-size:22px; }
+.mk-say.bomb{ color:#FF8A7A; }
+@keyframes mkSay{ 0%{ opacity:0; transform:translate(-50%,-70%) scale(.6) rotate(-6deg);} 25%{ opacity:1; transform:translate(-50%,-125%) scale(1.14) rotate(3deg);} 100%{ opacity:0; transform:translate(-50%,-195%) scale(1) rotate(0);} }
+.mk-ring{
+  position:absolute; width:26px; height:26px; margin:-13px 0 0 -13px; border-radius:50%; pointer-events:none; z-index:6;
+  border:5px solid #FFF3C4; box-shadow:0 0 14px rgba(255,224,51,.95), inset 0 0 8px rgba(255,255,255,.8);
+  animation:mkRing .42s cubic-bezier(.1,.8,.3,1) forwards;
+}
+.mk-ring.gold{ border-color:#FFE033; box-shadow:0 0 18px rgba(255,200,40,1); }
+.mk-ring.hot{ border-color:#FF9ED0; box-shadow:0 0 16px rgba(255,120,190,.95); }
+.mk-ring.bomb{ border-color:#FF5A3C; box-shadow:0 0 16px rgba(255,90,60,.95); }
+@keyframes mkRing{ 0%{ opacity:.95; transform:scale(.5);} 100%{ opacity:0; transform:scale(4.4);} }
+.mk-star{
+  position:absolute; width:14px; height:14px; margin:-7px 0 0 -7px; pointer-events:none; z-index:6; background:#FFE033;
+  clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+  animation:mkStar .52s ease-out forwards;
+}
+.mk-star.gold{ background:#FFF3A0; }
+@keyframes mkStar{ 0%{ opacity:1; transform:translate(0,0) scale(.6) rotate(0);} 100%{ opacity:0; transform:translate(var(--dx,0),var(--dy,-44px)) scale(1.15) rotate(170deg);} }
+body #arcadePlay[data-game="mole"] .mk-pop{
+  font-family:'Jalnan',sans-serif !important; -webkit-text-stroke:0 !important; font-weight:400;
+  text-shadow:0 2px 0 #4A3321, 2px 0 0 #4A3321, -2px 0 0 #4A3321, 0 -2px 0 #4A3321;
+}
+body #arcadePlay[data-game="mole"] .mk-banner{ font-family:'Jalnan',sans-serif !important; -webkit-text-stroke:0 !important; text-shadow:0 3px 0 #4A3321, 2px 0 0 #4A3321, -2px 0 0 #4A3321, 0 -2px 0 #4A3321; }
+body #arcadePlay[data-game="mole"] .mole-window{ left:13% !important; right:13% !important; bottom:20% !important; height:70% !important; z-index:2 !important; }
+body #arcadePlay[data-game="mole"] .mole-hole.up .mole-crit{ transform:translate(-50%, -2%) !important; }
+body #arcadePlay[data-game="mole"] .mole-hole.up.type-bomb .mole-crit{ animation:bombTremble .12s infinite alternate; }
+body #arcadePlay[data-game="mole"] .mole-lipimg{ z-index:3 !important; pointer-events:none; }
+
+/* ================================================================ 17) (43230) 매치-3 — 목표+점수 한 줄 · FEVER 바 아래 흐름 · 크림 글자 */
+#v101M3Row{ display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; width:100%; max-width:430px; margin:0 auto; }
+#v101M3Row .m3-goalrow{ flex-wrap:wrap; justify-content:center; }
+#match3Hud .m3-fever{
+  position:static !important; transform:none !important; left:auto !important; top:auto !important; order:0;
+  margin:0 auto !important; width:auto; max-width:94vw; padding:4px 12px !important; flex:none;
+  background:#FFF8E8 !important; border:2.5px solid #4A3321 !important; box-shadow:0 3px 0 rgba(74,51,33,.4);
+}
+#match3Hud .m3-fever span{ font-family:'Jalnan',sans-serif !important; font-size:12px !important; letter-spacing:.02em !important; color:#4A3321 !important; opacity:1 !important; }
+#match3Hud .m3-fever em{ font-family:'Jalnan',sans-serif !important; font-size:10.5px !important; color:#6B4A2A !important; opacity:1 !important; }
+#match3Hud .m3-fever.hot{ background:linear-gradient(90deg,#FF8000,#FF3D9C,#9C3DE8) !important; border-color:#4A3321 !important; }
+#match3Hud .m3-fever.hot span, #match3Hud .m3-fever.hot em{ color:#FFF8EC !important; text-shadow:0 1px 0 rgba(58,42,26,.7); }
+#match3Hud .m3-fevertrack{ background:rgba(74,51,33,.28) !important; border:1.5px solid #4A3321 !important; }
+#match3Hud .m3-fever.hot .m3-fevertrack{ background:rgba(255,248,236,.32) !important; border-color:#FFF8EC !important; }
+@media (min-height:501px){ #match3Hud.on{ padding-top:calc(env(safe-area-inset-top,0px) + 62px) !important; justify-content:flex-start !important; } }
+body #match3Hud .m3-top{ top:max(10px, env(safe-area-inset-top,0px)) !important; }
+
+/* ================================================================ 18) (43299) v96 헤더 잘림 방지 — 제목·부제 온전히 · 크림 서브바 가독성 */
+body #arcadePlay .v96-head{ flex-wrap:nowrap !important; gap:5px !important; padding:5px 6px !important; }
+body #arcadePlay .v96-head .v96-exit{ height:32px !important; padding:0 9px !important; font-size:11.5px !important; min-width:0 !important; }
+body #arcadePlay .v96-head .v96-title b{ font-size:12.8px !important; white-space:nowrap !important; overflow:visible !important; text-overflow:clip !important; letter-spacing:-.03em !important; }
+body #arcadePlay .v96-head .v96-title span{ color:#8A6A45 !important; font-size:9.5px !important; line-height:1.18 !important; }
+body #arcadePlay .v96-head .v96-scorebox{ padding:1px 8px !important; }
+body #arcadePlay .v96-head .v96-scorebox b{ font-size:17px !important; }
+body #arcadePlay .v96-head .v96-scorebox .v96-goal, body #arcadePlay .v96-head .v96-scorebox .v96-tag{ font-size:9px !important; }
+body #arcadePlay .v96-subhead .v96-hintbar{ background:#FFF1D6 !important; color:#4A3321 !important; border:2.5px solid #D9B57A !important; font-family:'Jalnan',sans-serif !important; font-size:11px !important; white-space:normal !important; overflow:visible !important; text-overflow:clip !important; line-height:1.25; }
+body #arcadePlay .v96-subhead .v96-hintbar b{ color:#B5561A !important; font-size:11.5px !important; }
+body #arcadePlay .v96-subhead .v96-hintbar .v96-combo-lbl{ color:#4A7FB5 !important; }
+
+/* ================================================================ 19) (43322) 정리 하우스 — 완성 세트 카운터 */
+body #arcadePlay[data-game="tidy"] .v96-boxrow{ display:flex; align-items:center; gap:8px; width:100%; }
+.v101-tidy-sets{
+  display:inline-flex; align-items:center; gap:6px; background:#FFF7E6; border:2.5px solid #4A3321; border-radius:999px;
+  padding:3px 12px 4px; box-shadow:0 2px 0 rgba(74,51,33,.4); font-family:'Jalnan',sans-serif; color:#4A3321; flex:none;
+}
+.v101-tidy-sets b{ font-size:11.5px; font-weight:400; color:#8A6A45; }
+.v101-tidy-sets em{ font-style:normal; font-size:16px; color:#4A3321; }
+.v101-tidy-sets.done{ background:#FFE39A; }
+.v101-tidy-rule{ font-family:'Jalnan',sans-serif; font-size:10.5px; color:#6B4A2A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+/* ================================================================ 20) 조이스틱 ID 특이도 대응 (v98 ctl-joy-ring 덮어쓰기) */
+body #joyBase{
+  background:url('assets/ui/unified/u-joy-base.png?v=30') center/contain no-repeat !important;
+  border:0 !important; box-shadow:none !important; opacity:.9; transition:opacity .15s ease;
+}
+body #joyBase.on, body #joyBase:active{ opacity:1; }
+body #joyKnob{
+  background:url('assets/ui/unified/u-joy-knob.png?v=30') center/contain no-repeat !important;
+  border:0 !important; box-shadow:none !important; width:46px !important; height:46px !important;
+}
+body.mode-field #joyBase{ width:106px !important; height:106px !important; margin-left:-53px !important; margin-top:-53px !important; }
+body.mode-dungeon #joyBase{ width:100px !important; height:100px !important; margin-left:-50px !important; margin-top:-50px !important; }
+body.mode-arena #joyBase{ width:94px !important; height:94px !important; margin-left:-47px !important; margin-top:-47px !important; }
+
+/* ================================================================ 21) 허브 PLAY 버튼 특이도 강화 (v100 그라디언트 덮어쓰기) */
+body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-play{
+  background:#FFB938 !important; background-image:none !important; color:#3A2A1B !important; text-shadow:none !important;
+  border:2.5px solid #4A3321 !important; box-shadow:0 3px 0 #4A3321 !important;
+}
+body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-play:active{ transform:translateY(3px); box-shadow:0 0 0 #4A3321 !important; }
+
+/* ================================================================ 22) (36478) 뿅망치 스윙 최대 ~100px */
+body .mk-mallet{ width:98px !important; height:98px !important; }
+body .mk-mallet.swing{ animation:v101MalletSwing .24s cubic-bezier(.3,.9,.4,1) !important; }
+@keyframes v101MalletSwing{
+  0%{ transform:translate(-50%,-150%) rotate(-30deg) scale(1.02); opacity:1; }
+  55%{ transform:translate(-50%,-64%) rotate(14deg) scale(1.0); opacity:1; }
+  100%{ transform:translate(-50%,-110%) rotate(26deg) scale(.96); opacity:0; }
+}
+
+/* 수박게임 상단 바 — 미션 칩이 끼어도 점수박스 잘림 없이 줄바꿈 */
+body #suikaHud .sk-top{ flex-wrap:wrap !important; row-gap:2px; }
+body #suikaHud .sk-scorebox{ flex:0 0 auto !important; margin-left:auto; }
+body #v101SuikaMission{ font-size:10px !important; padding:1px 7px !important; }

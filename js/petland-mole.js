@@ -98,7 +98,12 @@ function comicHit(i, kind){
   const b = document.createElement('span'); b.className = 'mk-say ' + (kind || 'hit'); b.textContent = HIT_WORDS[(Math.random() * HIT_WORDS.length) | 0];
   b.style.left = c.x + 'px'; b.style.top = (c.y - c.h * 0.30) + 'px'; fx.appendChild(b);
   setTimeout(() => { try { b.remove(); } catch (e) {} }, 820);
-  try { const FXb = D.FX || window.FX; const fr = fx.getBoundingClientRect(); if (FXb && FXb.boom) FXb.boom({ x: fr.left + c.x, y: fr.top + c.y - 8, intensity: kind === 'gold' ? 0.7 : 0.5, color: kind === 'gold' ? '#FFC83D' : '#FFF3C4', kind: 'star', sound: false, haptic: false, shake: false, spread: 0.55 }); } catch (e) {}
+  try { const FXb = D.FX || window.FX; const fr = fx.getBoundingClientRect(); if (FXb && FXb.boom) FXb.boom({ x: fr.left + c.x, y: fr.top + c.y - 8, intensity: kind === 'gold' ? 1.3 : kind === 'bomb' ? 0.9 : 1.05, color: kind === 'gold' ? '#FFD75E' : '#FFF3C4', kind: 'star', sound: false, haptic: false, shake: false, spread: 0.7 }); } catch (e) {}
+  /* v10.1(36478): 밝은 충격파 링 + 별 버스트 + Jalnan 아야!/+점수 팝 */
+  try {
+    const ring = document.createElement('i'); ring.className = 'mk-ring ' + (kind || 'hit'); ring.style.left = c.x + 'px'; ring.style.top = c.y + 'px'; fx.appendChild(ring); setTimeout(() => { try { ring.remove(); } catch (e) {} }, 420);
+    for (let k = 0; k < 6; k++) { const st = document.createElement('i'); st.className = 'mk-star' + (kind === 'gold' ? ' gold' : ''); st.style.left = (c.x + (Math.random() - 0.5) * 30) + 'px'; st.style.top = (c.y + 6) + 'px'; st.style.setProperty('--dx', ((Math.random() - 0.5) * 90).toFixed(0) + 'px'); st.style.setProperty('--dy', (-30 - Math.random() * 60).toFixed(0) + 'px'); fx.appendChild(st); setTimeout(() => { try { st.remove(); } catch (e) {} }, 520); }
+  } catch (e) {}
 }
 function holeCenter(i){
   const el = ML.holeEls && ML.holeEls[i]; const fx = ML.fx; if (!el || !fx) return null;
@@ -107,7 +112,7 @@ function holeCenter(i){
 }
 function fxBurst(i, kind, pts){
   const fx = ML.fx; const c = holeCenter(i); if (!fx || !c) return;
-  // 망치 강타
+  // 망치 강타 (v10.1: 104px 스냅 스윙)
   let m = fx.querySelector('.mk-mallet'); if (!m) { m = document.createElement('div'); m.className = 'mk-mallet'; fx.appendChild(m); }
   m.style.left = c.x + 'px'; m.style.top = c.y + 'px'; m.innerHTML = '<img class="mk-mallet-img" src="' + MG('mole-mallet.png') + '" alt="" draggable="false">';
   m.classList.remove('swing'); void m.offsetWidth; m.classList.add('swing');
@@ -142,7 +147,7 @@ W.startMole = function(stage){
   ML.score = 0; ML.target = cfg.target; ML.time = 0; ML.duration = cfg.duration;
   ML.hearts = HEARTS; ML.combo = 0; ML.maxCombo = 0; ML.fever = 0; ML.feverT = 0;
   ML.hits = 0; ML.misses = 0; ML.bombs = 0; ML.over = false; ML.won = false; ML.result = null;
-  ML.spawnT = 0.45; ML.shake = 0; ML.hitstop = 0; ML.perfects = 0; ML.feverCount = 0;
+  ML.spawnT = 0.22; ML.shake = 0; ML.hitstop = 0; ML.perfects = 0; ML.feverCount = 0;
   ML.holes = [];
   for (let i = 0; i < cfg.holes; i++) ML.holes.push({ state: 'idle', type: null, t: 0, upDur: 0, hit: false });
   ML.fx = $('#moleFx');
@@ -215,6 +220,7 @@ W.moleTap = function(i){
   comicHit(i, h.type === 'gold' ? 'gold' : (burn === 'hot' ? 'hot' : 'hit'));
   ML.hitstop = 0.03;
   try { Sfx().moleBonk && Sfx().moleBonk(h.type === 'gold', ML.combo); } catch (e) {}
+  if (ML.combo >= 2) { try { const A = window.GameAudio || {}; if (A.gemChime) A.gemChime(ML.combo); else if (A.coin) A.coin(); } catch (e) {} } /* v10.1: 콤보 상승 차임 */
   vibrate(h.type === 'gold' ? 20 : 10);
   updateHud(true);
   if (ML.score >= ML.target) finish(true, 'goal');

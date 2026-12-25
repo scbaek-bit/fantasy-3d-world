@@ -259,7 +259,7 @@ D.match3Stage = function(n){
 D.suikaStage = function(n){
   n = D.clamp(Math.round(n || 1), 1, 30);
   const target = 60 + (n - 1) * 18;
-  return { n, target, star2: Math.round(target * 1.25), star3: Math.round(target * 1.5), spawnMax: n <= 2 ? 3 : n <= 6 ? 4 : 5, seed: 15000 + n * 61 };
+  return { n, target, star2: Math.round(target * 1.25), star3: Math.round(target * 1.5), spawnMax: n <= 1 ? 2 : n <= 3 ? 3 : n <= 8 ? 4 : 5, seed: 15000 + n * 61 };
 };
 /* v9.5 펫 두더지 팡!: 30단계 결정적 두더지 리듬 (굴 수 · 목표 · 템포) */
 D.moleStage = function(n){
@@ -268,12 +268,12 @@ D.moleStage = function(n){
   const target = 100 + (n - 1) * 20;
   return {
     n, holes, cols: 3, rows: holes === 12 ? 4 : 3, duration: 32, target, star2: Math.round(target * 1.35), star3: Math.round(target * 1.7),
-    spawnEvery: +(Math.max(0.42, 0.82 - (n - 1) * 0.012)).toFixed(3),
-    upTime: +(Math.max(0.62, 1.36 - (n - 1) * 0.023)).toFixed(3),
-    telegraph: +(Math.max(0.28, 0.44 - (n - 1) * 0.004)).toFixed(3),
-    bombChance: +(Math.min(0.28, 0.10 + (n - 1) * 0.006)).toFixed(3),
+    spawnEvery: +(Math.max(0.36, 0.62 - (n - 1) * 0.008)).toFixed(3),
+    upTime: +(Math.max(0.85, 1.72 - (n - 1) * 0.026)).toFixed(3),
+    telegraph: +(Math.max(0.24, 0.36 - (n - 1) * 0.004)).toFixed(3),
+    bombChance: +(Math.min(0.24, 0.08 + (n - 1) * 0.005)).toFixed(3),
     goldChance: 0.10,
-    maxUp: 1 + (n >= 5 ? 1 : 0) + (n >= 13 ? 1 : 0) + (n >= 22 ? 1 : 0),
+    maxUp: 2 + (n >= 5 ? 1 : 0) + (n >= 13 ? 1 : 0) + (n >= 22 ? 1 : 0), /* v10.1(36478): 2~3마리 동시 등장 */
     seed: 18000 + n * 71
   };
 };
