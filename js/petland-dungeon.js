@@ -62,30 +62,30 @@ W.buildDungeonScene = function(){
   const layout = generateDungeon();
   G.rooms = layout.rooms; G.edges = layout.edges; G.layoutMeta = { mstCount: 11, loopCount: 4 };
   const sc = new THREE.Scene(); G.scene = sc;
-  sc.background = new THREE.Color(0x140d2c);
-  sc.fog = new THREE.Fog(0x1a1238, 30, 150);
+  sc.background = new THREE.Color(0x0a0c11); /* v9.6: 무드 있는 다크 슬레이트 던전 */
+  sc.fog = new THREE.Fog(0x0d1017, 26, 140);
   // v9.5: 던전은 환경맵 미사용(밝은 하늘 반사로 씻겨 보이는 것 방지) — 조명은 아래 포인트/헤미만
   // 밝고 풍성한 조명 (거대한 공간이 비지 않도록)
-  sc.add(new THREE.HemisphereLight(0xb0a0ff, 0x3a2a5a, 0.52));
-  sc.add(new THREE.AmbientLight(0x7a6ac0, 0.26));
-  const sun = new THREE.DirectionalLight(0xcfc0ff, 0.34); sun.position.set(12, 40, 18); sc.add(sun);
-  const pl = new THREE.PointLight(0xffd9a0, 1.5, 34, 1.6); sc.add(pl); G.playerLight = pl;
-  const bossLight = new THREE.PointLight(0xff7a5a, 1.5, 110, 1.2); const br = G.rooms[11]; bossLight.position.set(br.x, 14, br.z); sc.add(bossLight); G.bossLight = bossLight;
+  sc.add(new THREE.HemisphereLight(0x9fb2d6, 0x14171e, 0.44));
+  sc.add(new THREE.AmbientLight(0x515c72, 0.20));
+  const sun = new THREE.DirectionalLight(0xbcccff, 0.26); sun.position.set(12, 40, 18); sc.add(sun);
+  const pl = new THREE.PointLight(0xffbe6e, 2.1, 36, 1.6); sc.add(pl); G.playerLight = pl;
+  const bossLight = new THREE.PointLight(0xff6a3c, 2.0, 110, 1.2); const br = G.rooms[11]; bossLight.position.set(br.x, 14, br.z); sc.add(bossLight); G.bossLight = bossLight;
   const cam = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 260); G.cam = cam;
 
   /* 바닥 베이스 (심연) */
-  const abyss = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), new THREE.MeshBasicMaterial({ color: 0x080614 })); abyss.rotation.x = -Math.PI / 2; abyss.position.set(0, -0.8, -10); sc.add(abyss);
+  const abyss = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), new THREE.MeshBasicMaterial({ color: 0x05060a })); abyss.rotation.x = -Math.PI / 2; abyss.position.set(0, -0.8, -10); sc.add(abyss);
 
   /* 방 바닥 (원형, 타입별 색) + 룬 링 + 중앙 장식 */
   G.rooms.forEach(r => {
-    const col = new THREE.Color(ROOM_COL[r.type]).multiplyScalar(0.16); // v9.5: sRGB 출력 보정 — 깊은 보랏빛 던전 톤
+    const col = new THREE.Color(ROOM_COL[r.type]).multiplyScalar(0.16).lerp(new THREE.Color(0x2a303c), 0.62); // v9.6: 다크 슬레이트 석재 톤 + 방별 색 기운
     const fl = new THREE.Mesh(new THREE.CircleGeometry(r.r, Math.max(40, Math.round(r.r * 2.2))), new THREE.MeshStandardMaterial({ color: col, roughness: 0.86, envMapIntensity: 0.3 })); fl.rotation.x = -Math.PI / 2; fl.position.set(r.x, 0.02, r.z); fl.receiveShadow = false; sc.add(fl);
     const rl = new THREE.Mesh(new THREE.RingGeometry(r.r * 0.62, r.r * 0.70, 52), new THREE.MeshBasicMaterial({ color: r.type === 'boss' ? 0xff5a5a : r.type === 'miniboss' ? 0xff9a5a : 0x6a5cff, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); rl.rotation.x = -Math.PI / 2; rl.position.set(r.x, 0.05, r.z); sc.add(rl);
     const rl2 = new THREE.Mesh(new THREE.RingGeometry(r.r * 0.28, r.r * 0.32, 40), new THREE.MeshBasicMaterial({ color: 0xffe6a8, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); rl2.rotation.x = -Math.PI / 2; rl2.position.set(r.x, 0.055, r.z); sc.add(rl2);
   });
   /* 회랑 바닥 리본 (11m 폭) */
-  const corMat = new THREE.MeshStandardMaterial({ color: 0x262244, roughness: 0.92, envMapIntensity: 0.15 });
-  const corTrim = new THREE.MeshStandardMaterial({ color: 0x363258, roughness: 0.85 });
+  const corMat = new THREE.MeshStandardMaterial({ color: 0x2a2e38, roughness: 0.92, envMapIntensity: 0.15 });
+  const corTrim = new THREE.MeshStandardMaterial({ color: 0x3c414c, roughness: 0.85 });
   G.edges.forEach(e => {
     const a = G.rooms[e.a], b = G.rooms[e.b]; const dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(len, CORR_HALF * 2), corMat); m.rotation.x = -Math.PI / 2; m.rotation.z = -Math.atan2(dz, dx); m.position.set((a.x + b.x) / 2, 0.03, (a.z + b.z) / 2); sc.add(m);
@@ -93,7 +93,7 @@ W.buildDungeonScene = function(){
   });
 
   /* 벽 InstancedMesh: 방 둘레(회랑 입구 갭 제외) + 회랑 양옆 — 높이 18~22m */
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0x221e3e, roughness: 0.92, envMapIntensity: 0.15, flatShading: true });
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x2e323c, roughness: 0.92, envMapIntensity: 0.15, flatShading: true });
   const wallGeo = new THREE.BoxGeometry(3.4, 1, 1.5); wallGeo.translate(0, 0.5, 0);
   const wallList = [];
   G.rooms.forEach(r => {
@@ -133,12 +133,12 @@ W.buildDungeonScene = function(){
     else if (r.type === 'entry') addRing(4, 0.74, 0.4);
   });
   const pilGeo = new THREE.CylinderGeometry(1.0, 1.35, 1, 10); pilGeo.translate(0, 0.5, 0);
-  const pillars = new THREE.InstancedMesh(pilGeo, new THREE.MeshStandardMaterial({ color: 0x343058, roughness: 0.88, flatShading: true, envMapIntensity: 0.1 }), pillarList.length);
+  const pillars = new THREE.InstancedMesh(pilGeo, new THREE.MeshStandardMaterial({ color: 0x3a3f4a, roughness: 0.88, flatShading: true, envMapIntensity: 0.1 }), pillarList.length);
   pillarList.forEach((p2, i) => { p4.set(p2.x, 0, p2.z); e4.set(0, i * 1.3, 0); q4.setFromEuler(e4); s4.set(1, p2.h, 1); m4.compose(p4, q4, s4); pillars.setMatrixAt(i, m4); });
   pillars.instanceMatrix.needsUpdate = true; sc.add(pillars); G.pillars = pillars;
   // 기둥 대들보 캐피탈 (InstancedMesh 박스)
   const capGeo = new THREE.BoxGeometry(3.2, 1.2, 3.2);
-  const caps = new THREE.InstancedMesh(capGeo, new THREE.MeshStandardMaterial({ color: 0x3e3a66, roughness: 0.86, envMapIntensity: 0.1 }), pillarList.length);
+  const caps = new THREE.InstancedMesh(capGeo, new THREE.MeshStandardMaterial({ color: 0x4a505c, roughness: 0.86, envMapIntensity: 0.1 }), pillarList.length);
   pillarList.forEach((p2, i) => { p4.set(p2.x, p2.h - 0.4, p2.z); e4.set(0, 0, 0); q4.setFromEuler(e4); s4.set(1, 1, 1); m4.compose(p4, q4, s4); caps.setMatrixAt(i, m4); });
   caps.instanceMatrix.needsUpdate = true; sc.add(caps);
 
@@ -152,8 +152,8 @@ W.buildDungeonScene = function(){
   torchList.forEach((pt, i) => {
     p4.set(pt.x, 0.5, pt.z); e4.set(0, 0, 0); q4.setFromEuler(e4); s4.set(1, pt.big ? 1.35 : 1, 1); m4.compose(p4, q4, s4); bowls.setMatrixAt(i, m4);
     const sc0 = pt.big ? 2.6 : 1.9;
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, color: 0xffb060, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending })); sp.position.set(pt.x, pt.y, pt.z); sp.scale.setScalar(sc0); sc.add(sp);
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc27a, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.set(pt.x, pt.y, pt.z); glow.scale.setScalar(sc0 * 2.2); glow.material.opacity = 0.3; sc.add(glow);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, color: 0xff9a3a, transparent: true, opacity: 1.0, depthWrite: false, blending: THREE.AdditiveBlending })); sp.position.set(pt.x, pt.y, pt.z); sp.scale.setScalar(sc0 * 1.15); sc.add(sp);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffa64a, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.set(pt.x, pt.y, pt.z); glow.scale.setScalar(sc0 * 2.6); glow.material.opacity = 0.42; sc.add(glow);
     G.torches.push({ sp, glow, ph: Math.random() * 6 });
   });
   bowls.instanceMatrix.needsUpdate = true; sc.add(bowls);
