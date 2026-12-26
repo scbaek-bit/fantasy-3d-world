@@ -116,12 +116,22 @@ V98.rowHtml = function(gid, a, g){
   /* v10.6: P1-14 캠페인 밖의 독립 슬롯 게임(아쿠아 먹방)은 자체 탐험 지도 헤드를 쓴다 */
   const custom = V98.CUSTOM_ROUTE && V98.CUSTOM_ROUTE[gid];
   /* v10.5: ARTPACK-09 map-props 4계절 랜드마크를 탐험 지도에 배치 (첫 친구의 숲 고정 장식 6개) */
-  const LM = [['forest_cottage','6%','12%'],['forest_bridge','78%','20%'],['forest_shrine','10%','42%'],['forest_mushroom','82%','56%'],['forest_stall','8%','72%'],['sky_gate','80%','86%']];
-  const lmHtml = custom ? '' : '<div class="route-landmarks" aria-hidden="true">' + LM.map(q => '<img class="route-landmark" src="assets/artpack/map-props/' + q[0] + '.webp?v=36" alt="" draggable="false" style="left:' + q[1] + ';top:' + q[2] + '">').join('') + '</div>';
+  /* v10.8(#45248): map-props 36종 전부 순환 배치 — 게임별로 6개 지역 세트(숲·사막·눈·늪·화산·하늘)의 6개 랜드마크 */
+  const LM_SETS = [
+    [['forest_cottage','6%','12%'],['forest_bridge','78%','20%'],['forest_shrine','10%','42%'],['forest_mushroom','82%','56%'],['forest_stall','8%','72%'],['forest_tree','80%','86%']],
+    [['desert_arch','7%','14%'],['desert_oasis','79%','20%'],['desert_obelisk','10%','44%'],['desert_cactus','82%','58%'],['desert_tent','8%','74%'],['desert_rock','80%','86%']],
+    [['snow_cabin','6%','12%'],['snow_bridge','78%','22%'],['snow_shrine','10%','44%'],['snow_fir','82%','58%'],['snow_ice','8%','74%'],['snow_pond','80%','86%']],
+    [['swamp_hut','6%','14%'],['swamp_boardwalk','78%','20%'],['swamp_lantern','10%','42%'],['swamp_mangrove','82%','56%'],['swamp_ruins','8%','72%'],['swamp_pond','80%','86%']],
+    [['volcano_smith','6%','12%'],['volcano_bridge','78%','20%'],['volcano_shrine','10%','44%'],['volcano_rock','82%','58%'],['volcano_vent','8%','74%'],['volcano_pool','80%','86%']],
+    [['sky_gate','6%','12%'],['sky_arch','78%','20%'],['sky_island','10%','44%'],['sky_tower','82%','58%'],['sky_stairs','8%','74%'],['sky_windmill','80%','86%']]
+  ];
+  let _lmi = 0; try { for (let ci = 0; ci < gid.length; ci++) _lmi += gid.charCodeAt(ci); } catch (e) {}
+  const LM = LM_SETS[((_lmi % LM_SETS.length) + LM_SETS.length) % LM_SETS.length];
+  const lmHtml = custom ? '' : '<div class="route-landmarks" aria-hidden="true">' + LM.map(q => '<img class="route-landmark" src="assets/artpack/map-props/' + q[0] + '.webp?v=37" alt="" draggable="false" style="left:' + q[1] + ';top:' + q[2] + '">').join('') + '</div>';
   const routeBg = custom && custom.bg ? custom.bg : ('assets/minigames/p114/maps/' + gid + '.webp');
   const stagesHtml = custom
-    ? '<div class="route-heading"><div><b>' + esc(custom.place) + '</b><small>' + esc(custom.sub) + '</small>' + (custom.humor ? '<p class="route-story">' + esc(custom.humor) + '</p>' : '') + '</div><img src="' + custom.icon + '?v=36" width="54" height="54" alt=""></div><div class="route-scroll" tabindex="0" aria-label="스테이지 탐험길"><div class="route-track" style="--route-bg:url(' + routeBg + ')">' + routeRows.join('') + '</div></div>'
-    : '<div class="route-heading"><div><b>'+esc(location?location.place:def.ko)+'</b><small>첫 친구의 숲 · '+Object.values(ag.stars||{}).filter(n=>n>0).length+'/30</small>'+(location?'<p class="route-story">'+esc(location.humor)+'</p>':'')+'</div><img src="assets/artpack/map-props/forest_shrine.webp?v=36" width="54" height="54" alt=""></div><div class="route-scroll" tabindex="0" aria-label="스테이지 탐험길"><div class="route-track" style="--route-bg:url(' + routeBg + ')">'+lmHtml+routeRows.join('')+'</div></div>';
+    ? '<div class="route-heading"><div><b>' + esc(custom.place) + '</b><small>' + esc(custom.sub) + '</small>' + (custom.humor ? '<p class="route-story">' + esc(custom.humor) + '</p>' : '') + '</div><img src="' + custom.icon + '?v=37" width="54" height="54" alt=""></div><div class="route-scroll" tabindex="0" aria-label="스테이지 탐험길"><div class="route-track" style="--route-bg:url(' + routeBg + ')">' + routeRows.join('') + '</div></div>'
+    : '<div class="route-heading"><div><b>'+esc(location?location.place:def.ko)+'</b><small>첫 친구의 숲 · '+Object.values(ag.stars||{}).filter(n=>n>0).length+'/30</small>'+(location?'<p class="route-story">'+esc(location.humor)+'</p>':'')+'</div><img src="assets/artpack/map-props/forest_shrine.webp?v=37" width="54" height="54" alt=""></div><div class="route-scroll" tabindex="0" aria-label="스테이지 탐험길"><div class="route-track" style="--route-bg:url(' + routeBg + ')">'+lmHtml+routeRows.join('')+'</div></div>';
   const modeBtns = gid === 'survival' ? '<div class="arc-sv-modes"><span>모드</span><button type="button" data-sv-mode="quick" class="on">3분 빠른 판</button><button type="button" data-sv-mode="regular">15분 정규 끝판</button><button type="button" data-sv-mode="infinite">무한 모드</button></div>' + svShopEntry() : '';
   const extras = extraChips(gid, a, g, ag, def);
   const thumb = V98.THUMB_BASE + (V98.THUMB[gid] || (gid + '.png'));
@@ -257,7 +267,7 @@ function titleLive(){ return !!(D.app && D.app.mode === 'title') && !anyModalOpe
     const MP = { hmClassSwitch: ['menu-class.png', '직업 변경', '클래스 변경권 필요'], hmMap: ['menu-map.png', '전체 지도', '빠른 이동'], hmGacha: ['menu-gacha.png', '보물 뽑기', '1× · 5× · 스킵'], hmMulti: ['menu-party.png', '멀티 · 방 초대', '친구와 함께'], hmHero: ['menu-equip.png', '캐릭터 · 장비', '클래스 · 스킬'], hmHudEdit: ['menu-layout.png', '배치', 'HUD 정렬 · 반전'] };
     function applyMenuIcons(){
       try {
-        Object.keys(MP).forEach(id => { const b = document.getElementById(id); if (!b || b.getAttribute('data-png') === '1') return; const m = MP[id]; b.innerHTML = '<img class="hm-png" src="assets/ui/' + m[0] + '?v=36" alt="" draggable="false"><span class="hm-txt"><b>' + m[1] + '</b><small>' + m[2] + '</small></span>'; b.setAttribute('data-png', '1'); });
+        Object.keys(MP).forEach(id => { const b = document.getElementById(id); if (!b || b.getAttribute('data-png') === '1') return; const m = MP[id]; b.innerHTML = '<img class="hm-png" src="assets/ui/' + m[0] + '?v=37" alt="" draggable="false"><span class="hm-txt"><b>' + m[1] + '</b><small>' + m[2] + '</small></span>'; b.setAttribute('data-png', '1'); });
         const rs = document.getElementById('hmHudReset'); if (rs) rs.style.display = 'none';
       } catch (e) {}
     }

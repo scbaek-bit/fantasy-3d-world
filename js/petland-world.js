@@ -752,7 +752,10 @@ W.buildFieldScene = function(){
 
   /* ---- KayKit 소품 ---- */
   const K = W.ASSETS.kk;
-  const put = (name, x, z, opt) => { try { if (!K[name]) return null; const o = W.cloneGltf(K[name], opt || {}); o.model.position.x = x; o.model.position.z = z; sc.add(o.model); return o.model; } catch (e) { return null; } };
+  const put = (name, x, z, opt) => { try { if (!K[name]) return null; const o = W.cloneGltf(K[name], opt || {}); o.model.position.x = x; o.model.position.z = z; sc.add(o.model);
+    /* v10.8(#41579): 카메라-히어로 시야를 가리는 나무·건물·소품 → 반투명(opacity 0.25) 페이드 대상 등록 */
+    try { if (o.height >= 1.2 && !/^hills/.test(name)) { const mats = []; o.model.traverse(mm => { if ((mm.isMesh || mm.isSkinnedMesh) && mm.material) { (Array.isArray(mm.material) ? mm.material : [mm.material]).forEach(m => { if (m && !m.userData._occReg) { m.userData._occReg = true; mats.push({ m: m, tr: !!m.transparent, op: m.opacity, dw: m.depthWrite !== false }); } }); } }); if (mats.length) { const hw = Math.max(0.6, Math.min(2.2, (o.size ? Math.max(o.size.x, o.size.z) : 2) * 0.42)); Fd.occluders.push({ kind: 'obj', x: x, z: z, r: hw, cur: 1, _last: 1, _hit: false, _flag: false, mats: mats, name: name }); } } } catch (e) {}
+    return o.model; } catch (e) { return null; } };
   // 카페 건물
   put('building_tavern_green', Fd.CAFE.x, Fd.CAFE.z, { h: 4.6, ry: 1.15, center: true });
   put('barrel_large', -13.6, -8.2, { h: 1.0, ry: 0.4, center: true });
@@ -1043,7 +1046,7 @@ W.buildFieldScene = function(){
     const bBrass = new THREE.MeshStandardMaterial({ color: 0xd9b25e, roughness: 0.35, metalness: 0.55 });
     const glowTex = W.ASSETS.vfx.light_01 || W.ASSETS.vfx.circle_03 || null;
     const texLoader = new THREE.TextureLoader();
-    const loadAq = (n) => { const t = texLoader.load('assets/artpack/survival-aqua/' + n + '.webp?v=36'); t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; return t; };
+    const loadAq = (n) => { const t = texLoader.load('assets/artpack/survival-aqua/' + n + '.webp?v=37'); t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; return t; };
     const awn = (g, w, d, y, z, c1, c2, n, tilt) => {
       for (let i = 0; i < n; i++) {
         const a = new THREE.Mesh(new THREE.BoxGeometry(w / n, 0.09, d), new THREE.MeshStandardMaterial({ color: i % 2 ? c1 : c2, roughness: 0.78 }));
@@ -1272,6 +1275,12 @@ W.buildFieldScene = function(){
   });
   trunks.castShadow = true; leaves.castShadow = true; trunks.instanceMatrix.needsUpdate = true; leaves.instanceMatrix.needsUpdate = true; if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
   sc.add(trunks); sc.add(leaves); Fd.instTrees = [trunks, leaves];
+  /* v10.8(#41579): 인스턴스 나무별 페이드 — aFade 인스턴스 속성(셰이더 alpha 배증) */
+  Fd.occluders = Fd.occluders || [];
+  try {
+    const _trF = _mkInstFade(trunks, treeSpots.length), _lfF = _mkInstFade(leaves, treeSpots.length);
+    treeSpots.forEach(([x, z], i) => { Fd.occluders.push({ kind: 'inst', x: x, z: z, r: 1.05, cur: 1, _last: 1, _hit: false, _flag: false, attrs: [[_trF, i], [_lfF, i]], mesh: leaves }); });
+  } catch (e) {}
   // 바위 40개
   const rockSpots = []; let rg = 0;
   while (rockSpots.length < 40 && rg++ < 1500) { const x = (rng() * 2 - 1) * 58, z = (rng() * 2 - 1) * 58; if (blocked(x, z, 0.8)) continue; rockSpots.push([x, z]); }
@@ -1280,6 +1289,10 @@ W.buildFieldScene = function(){
   Fd.rocks = [];
   rockSpots.forEach(([x, z], i) => { const sc4 = 0.4 + rng() * 1.1; const rq = (function(){ const e = new THREE.Euler(rng(), rng() * 6, rng() * 0.6); return new THREE.Quaternion().setFromEuler(e); })(); p4.set(x, sc4 * 0.45, z); s4.set(sc4, sc4 * 0.75, sc4); m4.compose(p4, rq, s4); rocksI.setMatrixAt(i, m4); Fd.rocks.push({ i, x, z, sc: sc4, baseY: sc4 * 0.45, quat: rq, r: sc4 * 0.8, hp: 3, maxHp: 3, alive: true, respawnT: 0, shakeT: 0, cd: 0 }); });
   rocksI.castShadow = true; rocksI.receiveShadow = true; rocksI.instanceMatrix.needsUpdate = true; sc.add(rocksI); Fd.instRocks = rocksI;
+  try {
+    const _rkF = _mkInstFade(rocksI, rockSpots.length);
+    Fd.rocks.forEach(rk => { Fd.occluders.push({ kind: 'inst', x: rk.x, z: rk.z, r: Math.max(0.6, rk.sc * 0.95), cur: 1, _last: 1, _hit: false, _flag: false, attrs: [[_rkF, rk.i]], mesh: rocksI }); });
+  } catch (e) {}
   // 풀숲 380개 (바람 스웨이 shader)
   const bladeGeo = new THREE.ConeGeometry(0.08, 0.52, 3); bladeGeo.translate(0, 0.26, 0);
   const windMat = new THREE.MeshStandardMaterial({ color: 0x7cc65a, roughness: 0.9, envMapIntensity: 0.25 });
@@ -1512,7 +1525,10 @@ W.updateField = function(dt, input){
   //   이전에는 회전 부호가 반대(yaw≠0일 때 좌우·앞뒤가 뒤집힘)여서 카메라를 돌리거나 텔레포트 후 반대로 움직였다.
   const _cy = Math.cos(yaw), _sy = Math.sin(yaw);
   const wx = ix * _cy + iz * _sy; const wz = -ix * _sy + iz * _cy;
-  const SPD = 7.4; const moving = mag > 0.08;
+  /* v10.8(#45181): 달빛 연못 물놀이 — 연못 안(나무다리 제외)은 ×0.72 첨벙첨벙 + 흰 물결 파문 + 물 튀김 */
+  const _pd0 = Fd.POND; const inPond = Math.hypot(p.x - _pd0.x, p.z - _pd0.z) < _pd0.r - 0.15 && distSeg(p.x, p.z, Fd.DOCK.x1, Fd.DOCK.z1, Fd.DOCK.x2, Fd.DOCK.z2) > 0.72;
+  Fd.pondWade = inPond; if (inPond) Fd.pondWadeT = (Fd.pondWadeT || 0) + dt; else Fd.pondWadeT = 0;
+  const SPD = 7.4 * (inPond ? 0.72 : 1); const moving = mag > 0.08;
   if (moving) { Fd.dodgeInX = wx; Fd.dodgeInZ = wz; }
   if (Fd.dodgeT > 0) {
     // v9.2 회피/돌진 대시 (무적 프레임)
@@ -1538,7 +1554,21 @@ W.updateField = function(dt, input){
   }
   // 달리기 먼지 퍼프
   Fd.dustT -= dt;
-  if (moving && p.speed > 3.2 && Fd.dustT <= 0) { Fd.dustT = 0.14; if (Fd.fx) Fd.fx.burst(p.x - Math.sin(p.facing) * 0.34, 0.14, p.z - Math.cos(p.facing) * 0.34, { color: 0xf2e7cf, count: 4, speed: 0.9, up: 0.8, size: 0.28, life: 0.45, tex: 'smoke_03' }); }
+  if (moving && p.speed > 3.2 && Fd.dustT <= 0 && !inPond) { Fd.dustT = 0.14; if (Fd.fx) Fd.fx.burst(p.x - Math.sin(p.facing) * 0.34, 0.14, p.z - Math.cos(p.facing) * 0.34, { color: 0xf2e7cf, count: 4, speed: 0.9, up: 0.8, size: 0.28, life: 0.45, tex: 'smoke_03' }); }
+  /* v10.8(#45181): 달빛 연못 첨벙첨벙 — 흰 물결 파문 링 + 물 튀김 파티클 + 물소리 */
+  if (inPond) {
+    Fd.wadeFxT = (Fd.wadeFxT || 0) - dt;
+    const _wMove = moving && p.speed > 0.6;
+    if (Fd.wadeFxT <= 0) {
+      Fd.wadeFxT = _wMove ? 0.17 : 0.55;
+      if (Fd.fx) {
+        Fd.fx.ring(p.x, p.z, { color: 0xffffff, r0: 0.28, r1: _wMove ? 1.5 : 1.05, life: 0.62, y: 0.13, opacity: 0.9 });
+        Fd.fx.ring(p.x, p.z, { color: 0x9fe8ff, r0: 0.16, r1: _wMove ? 1.0 : 0.7, life: 0.5, y: 0.12, opacity: 0.62 });
+        if (_wMove) { Fd.fx.burst(p.x, 0.16, p.z, { color: 0xe6fbff, count: 5, speed: 2.0, up: 2.4, size: 0.2, life: 0.42, tex: 'circle_03' }); Fd.fx.burst(p.x, 0.14, p.z, { color: 0xffffff, count: 3, speed: 1.2, up: 1.8, size: 0.16, life: 0.36, tex: 'circle_03' }); }
+      }
+      if (_wMove) { try { if (window.GameAudio && window.GameAudio.step) window.GameAudio.step('water'); } catch (e) {} }
+    }
+  }
   // 점프
   if (p.jumping) { p.vy -= 22 * dt; p.y += p.vy * dt; if (p.y <= 0) { p.y = 0; p.vy = 0; p.jumping = false; } }
   if (Fd.hero) {
@@ -1554,8 +1584,8 @@ W.updateField = function(dt, input){
     let tiltX = 0; if (Fd.heroRollT > 0) { Fd.heroRollT = Math.max(0, Fd.heroRollT - rawDt); tiltX = Math.sin((1 - Fd.heroRollT / 0.26) * Math.PI) * TAU; }
     if (Fd.heroReactT > 0) Fd.heroReactT = Math.max(0, Fd.heroReactT - rawDt);
     const bounce = Fd.heroReactT > 0 ? Math.abs(Math.sin(Fd.heroReactT * 16)) * 0.16 : 0;
-    Fd.hero.group.scale.set(Fd.hero.nativeRig?1:sx2, Fd.hero.nativeRig?1:sy2, Fd.hero.nativeRig?1:sx2); Fd.hero.group.rotation.x = tiltX; Fd.hero.group.position.y = p.y + bounce;
-    const _oneShot = (Fd.hero.cur === 'Attack' || Fd.hero.cur === 'Block' || Fd.hero.cur === 'Cheer') && (Fd.hero._atkT || 0) > 0;
+    Fd.hero.group.scale.set(Fd.hero.nativeRig?1:sx2, Fd.hero.nativeRig?1:sy2, Fd.hero.nativeRig?1:sx2); Fd.hero.group.rotation.x = tiltX; Fd.hero.group.position.y = p.y + bounce - (inPond ? 0.16 + Math.sin(t * 9) * 0.03 : 0);
+    const _oneShot = (Fd.hero._atkT || 0) > 0 && Fd.hero.cur !== 'Idle' && Fd.hero.cur !== 'Running_A' && Fd.hero.cur !== 'Walking_A';
     if (!p.jumping && Fd.heroRollT <= 0 && !_oneShot) {
       if (p.speed > 0.8) { Fd.hero.play('Running_A', clamp(p.speed / 6.4, 0.55, 1.35)); Fd.hero.group.rotation.z = Math.sin(t * 11) * 0.045; }
       else { Fd.hero.play('Idle', 1); Fd.hero.group.rotation.z = Math.sin(t * 1.8) * 0.015; }
@@ -1706,19 +1736,71 @@ W.updateField = function(dt, input){
   Fd.cam.lookAt(p.x, 1.25, p.z);
   if (Fd.kick > 0) { Fd.kick = Math.max(0, Fd.kick - rawDt * 3.2); Fd.cam.position.x += (Fd.kickX || 0) * Fd.kick * 2.4; Fd.cam.position.z += (Fd.kickZ || 0) * Fd.kick * 2.4; }
   try { if (W.updateRocks) W.updateRocks(rawDt || dt); } catch (e) {}
+  /* v10.8(#41579): 매 프레임(저비용) 카메라→히어로 시야를 가리는 오브젝트를 부드럽게 0.25 반투명 페이드 */
+  try { _updateFieldOcclusion(Fd, dt); } catch (e) {}
   W.tickShadow(Fd.sun, dt);
   try { if (W.updateBoothBadges) W.updateBoothBadges(dt); } catch (e) {}
   if (Fd.fx) Fd.fx.update(dt);
 };
 
+/* ================================================================ v10.8(#41579): 필드 카메라-히어로 시야 가림 페이드 (나무·바위·건물 → opacity 0.25) ============ */
+function _mkInstFade(mesh, count){
+  const arr = new Float32Array(count); arr.fill(1);
+  const attr = new THREE.InstancedBufferAttribute(arr, 1); attr.setUsage(THREE.DynamicDrawUsage);
+  mesh.geometry.setAttribute('aFade', attr);
+  const mat = mesh.material;
+  mat.transparent = true;
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'attribute float aFade;\nvarying float v108Fade;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  v108Fade = aFade;');
+    sh.fragmentShader = 'varying float v108Fade;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  gl_FragColor.a *= v108Fade;');
+  };
+  mat.needsUpdate = true;
+  return attr;
+}
+function _applyOccluder(o, a){
+  if (o.kind === 'inst') {
+    try { for (const pr of o.attrs) { pr[0].array[pr[1]] = a; pr[0].needsUpdate = true; } } catch (e) {}
+    if (o.mesh) { const now = a < 0.999; if (now !== o._flag) { o._flag = now; const u = o.mesh.userData; u._faded = Math.max(0, (u._faded || 0) + (now ? 1 : -1)); o.mesh.material.depthWrite = (u._faded === 0); } }
+  } else if (o.kind === 'obj') {
+    for (const rec of o.mats) { const m = rec.m; if (a < 0.999) { m.transparent = true; m.opacity = a; m.depthWrite = false; } else { m.transparent = rec.tr; m.opacity = rec.op; m.depthWrite = rec.dw; } }
+  }
+}
+function _updateFieldOcclusion(Fd, dt){
+  if (!Fd || !Fd.occluders || !Fd.occluders.length || !Fd.cam || !Fd.player) return;
+  const cam = Fd.cam.position, p = Fd.player;
+  const ax = cam.x, az = cam.z, bx = p.x, bz = p.z;
+  const dx = bx - ax, dz = bz - az; const L2 = dx * dx + dz * dz || 1;
+  let fadedN = 0;
+  for (let i = 0; i < Fd.occluders.length; i++) {
+    const o = Fd.occluders[i];
+    const t = ((o.x - ax) * dx + (o.z - az) * dz) / L2;
+    let hit = false;
+    if (t > 0.03 && t < 0.93) { const qx = ax + dx * t, qz = az + dz * t; if (Math.hypot(o.x - qx, o.z - qz) < o.r) hit = true; }
+    const target = hit ? 0.25 : 1;
+    o.cur += (target - o.cur) * Math.min(1, (dt || 0.016) * 14);
+    if (Math.abs(o.cur - target) < 0.002) o.cur = target;
+    if (Math.abs(o.cur - o._last) > 0.0025) { o._last = o.cur; _applyOccluder(o, o.cur); }
+    if (hit || o.cur < 0.999) fadedN++;
+  }
+  Fd.occlusion = { count: Fd.occluders.length, faded: fadedN, camDist: +Math.sqrt(L2).toFixed(2) };
+}
+W.wadeState = function(){
+  const Fd = F; const p = Fd && Fd.player; if (!Fd || !Fd.POND) return null;
+  const pd = Fd.POND;
+  return { inPond: !!Fd.pondWade, t: +(Fd.pondWadeT || 0).toFixed(2), speedMul: Fd.pondWade ? 0.72 : 1, player: p ? [+p.x.toFixed(2), +p.z.toFixed(2)] : null, pond: { x: pd.x, z: pd.z, r: pd.r }, canWalkPondEdge: W.canWalk(pd.x + 2.2, pd.z), canWalkPondCenter: W.canWalk(pd.x, pd.z) };
+};
+W.fieldOcclusionState = function(){
+  const Fd = F; if (!Fd || !Fd.occluders) return { count: 0, faded: 0, list: [] };
+  const cam = Fd.cam ? Fd.cam.position : null, p = Fd.player;
+  const list = [];
+  for (const o of Fd.occluders) { if (o.cur < 0.999) { list.push({ kind: o.kind, name: o.name || 'inst', x: +o.x.toFixed(1), z: +o.z.toFixed(1), fade: +o.cur.toFixed(2), opacity: o.kind === 'obj' && o.mats[0] ? +o.mats[0].m.opacity.toFixed(2) : +o.cur.toFixed(2), transparent: o.kind === 'obj' && o.mats[0] ? !!o.mats[0].m.transparent : true }); } }
+  return { count: Fd.occluders.length, faded: list.length, cam: cam ? [+cam.x.toFixed(1), +cam.y.toFixed(1), +cam.z.toFixed(1)] : null, player: p ? [+p.x.toFixed(1), +p.z.toFixed(1)] : null, list: list.slice(0, 12) };
+};
 W.canWalk = function(x, z){
   if (Math.abs(x) > D.WORLD_BOUND || Math.abs(z) > D.WORLD_BOUND) return false;
   const Fd = F;
   if (Math.hypot(x - Fd.FOUNTAIN.x, z - Fd.FOUNTAIN.z) < Fd.FOUNTAIN.r) return false;
-  // 연못: 나무다리 위만 통행 가능
-  if (Math.hypot(x - Fd.POND.x, z - Fd.POND.z) < Fd.POND.r - 0.1) {
-    if (distSeg(x, z, Fd.DOCK.x1, Fd.DOCK.z1, Fd.DOCK.x2, Fd.DOCK.z2) > 0.72) return false;
-  }
+  /* v10.8(#45181): 달빛 연못 진입 충돌 해제 — 물속에 들어가 첨벙첨벙 물놀이! (나무다리 위는 그대로 통행 가능) */
   if (Math.hypot(x - Fd.CAFE.x, z - Fd.CAFE.z) < 3.0) return false;
   for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; if (Math.hypot(x - (22.5 + Math.cos(a) * 6.4), z - (7.8 + Math.sin(a) * 6.4)) < 0.45) return false; }
   if (Math.hypot(x - 26.5, z + 24.0) < 2.4) return false;       // 풍차
@@ -2442,6 +2524,8 @@ W.arenaSkill = function(){
   if (Ar.castT > 0) return { ok: false, reason: 'busy' };
   const arch = W.petArchetype(pf.key); const inf = ARCH_INFO[arch] || ARCH_INFO.rock;
   const foes = () => Ar.fighters.filter(o => o.side === 'e' && !o.ko);
+  /* v10.8(#41579): 결투장 스킬도 가장 가까운 적 방향으로 자동 회전 */
+  try { const _ne = foes().sort((a, b) => Math.hypot(a.x - pf.x, a.z - pf.z) - Math.hypot(b.x - pf.x, b.z - pf.z))[0]; if (_ne) pf.pet.group.rotation.y = Math.atan2(_ne.x - pf.x, _ne.z - pf.z); } catch (e) {}
   const fx = Ar.fx;
   Ar.skillGauge = 0; Ar.castT = 0.55; Ar.castType = arch; Ar.skillCount = (Ar.skillCount || 0) + 1; Ar.lastSkillName = inf.skill; Ar.lastSkillArch = arch;
   pf.pet.setState('attack', { restart: true }); pf.pet.group.scale.set(1.28, 0.78, 1.2);

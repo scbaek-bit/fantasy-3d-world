@@ -23,7 +23,7 @@ function vibrate(ms){ try { if (D.game.settings.vibration !== false && navigator
 function fmt(sec){ sec = Math.max(0, sec); const m = Math.floor(sec / 60), s = Math.floor(sec % 60); return m + ':' + String(s).padStart(2, '0'); }
 function petPortrait(){ const keys = GOLD_KEYS.filter(k => D.PETS && D.PETS[k]); const k = keys[(Math.random() * keys.length) | 0] || 'chick'; return W.portrait ? W.portrait(k) : ''; }
 /* v9.9 (#42026): 두더지 팡! 코믹 아트 팩 — mole-hole / mole-skel / mole-skel-hit / mole-gold-pet / mole-bomb / mole-mallet (220px PNG) */
-const MGQ = (function(){ try { const b = (D.V96 && D.V96.MG_BASE) || ''; const q = b.indexOf('?'); return q >= 0 ? b.slice(q) : '?v=36'; } catch (e) { return '?v=36'; } })();
+const MGQ = (function(){ try { const b = (D.V96 && D.V96.MG_BASE) || ''; const q = b.indexOf('?'); return q >= 0 ? b.slice(q) : '?v=37'; } catch (e) { return '?v=37'; } })();
 const MG = (n) => 'assets/minigames/' + n + MGQ;
 const HIT_WORDS = ['아야!', '으악!', '으앙~', '헤헤!', '따끔!'];
 
@@ -105,6 +105,17 @@ function comicHit(i, kind){
     for (let k = 0; k < 6; k++) { const st = document.createElement('i'); st.className = 'mk-star' + (kind === 'gold' ? ' gold' : ''); st.style.left = (c.x + (Math.random() - 0.5) * 30) + 'px'; st.style.top = (c.y + 6) + 'px'; st.style.setProperty('--dx', ((Math.random() - 0.5) * 90).toFixed(0) + 'px'); st.style.setProperty('--dy', (-30 - Math.random() * 60).toFixed(0) + 'px'); fx.appendChild(st); setTimeout(() => { try { st.remove(); } catch (e) {} }, 520); }
   } catch (e) {}
 }
+/* v10.8(#45692): 빈 굴 헛스윙 — 먼지 퍼프 + '헛!' 팝 + boing */
+function fxWhiff(i){
+  const fx = ML.fx; const c = holeCenter(i); if (!fx || !c) return;
+  ML.whiffs = (ML.whiffs || 0) + 1;
+  try {
+    const w = document.createElement('span'); w.className = 'mk-pop scare'; w.textContent = '헛!'; w.style.left = c.x + 'px'; w.style.top = (c.y - 10) + 'px'; fx.appendChild(w); setTimeout(() => { try { w.remove(); } catch (e) {} }, 640);
+    const d = document.createElement('i'); d.className = 'mk-dust'; d.style.left = c.x + 'px'; d.style.top = (c.y + 10) + 'px'; fx.appendChild(d); setTimeout(() => { try { d.remove(); } catch (e) {} }, 440);
+  } catch (e) {}
+  try { Sfx().moleWhiff && Sfx().moleWhiff(); } catch (e) {}
+  try { ML.holeEls && ML.holeEls[i] && ML.holeEls[i].classList.add('whiff'); setTimeout(() => { try { ML.holeEls[i].classList.remove('whiff'); } catch (e) {} }, 200); } catch (e) {}
+}
 function holeCenter(i){
   const el = ML.holeEls && ML.holeEls[i]; const fx = ML.fx; if (!el || !fx) return null;
   const b = el.getBoundingClientRect(), f = fx.getBoundingClientRect();
@@ -180,7 +191,11 @@ W.moleTap = function(i){
     updateHud(true);
     return { ok: true, result: 'scare', combo: ML.combo };
   }
-  if (h.state !== 'up' || h.hit) return { ok: false, result: 'empty' };
+  if (h.state !== 'up' || h.hit) {
+    /* v10.8(#45692): 빈 굴 헛스윙 피드백 — 헛! + 먼지 퍼프 + boing (연타 중 과다 재생 방지 0.16s) */
+    const now = performance.now(); if (!h._whiffAt || now - h._whiffAt > 160) { h._whiffAt = now; fxWhiff(i); }
+    return { ok: false, result: 'empty', whiff: true };
+  }
   h.hit = true;
   const reaction = h.t;
   if (h.type === 'bomb') {
@@ -333,7 +348,8 @@ W.updateMole = function(dt){
         h.state = 'down'; h.t = 0; setHoleClass(i, 'down', h.type);
       }
     } else if (h.state === 'down') {
-      h.t += dt; if (h.t >= 0.16) { h.state = 'idle'; h.type = null; setHoleClass(i, null, null); }
+      /* v10.8: 피격 띠리리 모션(0.26s)이 끝날 때까지 유지 */
+      h.t += dt; if (h.t >= 0.25) { h.state = 'idle'; h.type = null; setHoleClass(i, null, null); }
     }
   }
   // 시간 초과
@@ -347,7 +363,7 @@ W.moleHud = function(){
 };
 W.moleState = function(){
   const s = W.moleDebug.state();
-  return Object.assign(s, { active: !!ML.active, star2: ML.cfg ? ML.cfg.star2 : 0, star3: ML.cfg ? ML.cfg.star3 : 0, holes: (ML.holes || []).map((h, i) => ({ state: h.state, type: h.type, t: +(h.t || 0).toFixed(2), hit: !!h.hit })), holeRects: ML.holeEls && ML.active ? ML.holeEls.map(el => { const b = el.getBoundingClientRect(); return { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2), w: Math.round(b.width) }; }) : [] });
+  return Object.assign(s, { active: !!ML.active, star2: ML.cfg ? ML.cfg.star2 : 0, star3: ML.cfg ? ML.cfg.star3 : 0, whiffs: ML.whiffs || 0, holes: (ML.holes || []).map((h, i) => ({ state: h.state, type: h.type, t: +(h.t || 0).toFixed(2), hit: !!h.hit })), holeRects: ML.holeEls && ML.active ? ML.holeEls.map(el => { const b = el.getBoundingClientRect(); return { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2), w: Math.round(b.width) }; }) : [] });
 };
 
 document.addEventListener('click', (e) => {

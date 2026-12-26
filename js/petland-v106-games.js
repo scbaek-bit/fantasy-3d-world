@@ -74,7 +74,7 @@ function aqFit(cv){
 const AQ_ZOOM_MIN = 0.72, AQ_ZOOM_MAX = 1.5;
 const AQ_BOOST_CD = 4.5, AQ_BOOST_T = 1.0;
 const AQ_CYCLE = 60, AQ_FZ_DUR = 15;           // 60초마다 15초 먹이 폭주
-const AQ_Q = '?v=36';
+const AQ_Q = '?v=37';
 const AQ_BASE = 'assets/artpack/survival-aqua/';
 const AQ_IMG = {};
 function aqImg(n){
@@ -243,6 +243,9 @@ function aqStart(stage, opts){
   aqFit(cv); setTimeout(() => { try { aqFit(cv); } catch (e) {} }, 60);
   V96.visibleHud && V96.visibleHud('aquaHud');
   aqBanner(G, '아쿠아 먹방 시작!', '목표 Lv.' + cfg.goalLv + ' · TOP 5에 들어라!', '#7FF3FF', 1.8);
+  /* v10.8: 3D 바다 레이어(Three.js, cute_fish_pack + reef) — 준비되면 자동으로 3D로 전환, 실패 시 2D 유지 */
+  G.aqLayout = { w: AQW, h: AQH };
+  try { if (V106.aqua3D) G.a3d = V106.aqua3D.start(G, root); } catch (e) { G.a3d = null; }
   V96.startLoop('aqua', G, (dt) => aqStep(dt));
 }
 
@@ -505,6 +508,9 @@ function aqStep(dt){
 
   /* ---- 친구 방(PeerJS) 크기 동기화 ---- */
   V106.aquaRoom.tick(G, dt);
+  /* ---- v10.8: 3D 바다 프레임 ---- */
+  G.aqLayout = { w: AQW, h: AQH };
+  try { if (G.a3d && G.a3d.ok && V106.aqua3D) V106.aqua3D.frame(dt); } catch (e) {}
   /* ---- v96 헤더 스코어박스 ---- */
   const rk = aqRanking(G);
   G.rank = rk.rank;
@@ -584,6 +590,7 @@ function aqLose(G){
 W.startV96_aqua = function(stage, opts){ aqStart(stage, opts || {}); };
 W.stopV96_aqua = function(){
   const G = AQ.G; if (G) { G.active = false; if (G._raf) { try { cancelAnimationFrame(G._raf); } catch (e) {} G._raf = null; } }
+  try { if (V106.aqua3D) V106.aqua3D.stop(); } catch (e) {}
   try { if (AQ_KEY) window.removeEventListener('keydown', AQ_KEY); } catch (e) {}
   AQ_KEY = null;
   try { const md = document.getElementById('aquaRoomModal'); if (md) { md.classList.remove('open'); md.setAttribute('aria-hidden', 'true'); } } catch (e) {}
@@ -607,7 +614,10 @@ function aqDraw(G){
   x.save();
   if (G.shake > 0) { x.translate(rnd(-1, 1) * 6 * G.shake, rnd(-1, 1) * 6 * G.shake); }
   G.draws++;
-
+  /* v10.8: 3D 바다가 준비되면 월드(배경·물고기·기포·파티클)는 Three.js가 그리고, 2D 캔버스는 팝 텍스트/HUD/배너만 투명 위에 그림 */
+  const _u3 = !!(G.a3d && G.a3d.ok && V106.aqua3D && V106.aqua3D.active);
+  if (_u3) { const ex = aqCtx(cv); ex.clearRect(0, 0, AQW, AQH); }
+  if (!_u3) {
   /* 1) 풀스크린 산호초 바다 배경 (cover + 미세 패럴랙스) */
   const bg = aqBgImg();
   if (bg.complete && bg.naturalWidth > 0) {
@@ -715,6 +725,7 @@ function aqDraw(G){
   }
   if (G.frenzy) { x.save(); x.strokeStyle = 'rgba(255,215,94,' + (0.45 + 0.3 * Math.sin(G.t * 9)) + ')'; x.lineWidth = 6; V96.rr(x, 3, 3, AQW - 6, AQH - 6, 18); x.stroke(); x.restore(); }
   if (G.flash > 0) { x.fillStyle = 'rgba(255,240,170,' + (G.flash * 0.35) + ')'; x.fillRect(0, 0, AQW, AQH); }
+  } /* end if (!_u3) */
 
   /* 9) 팝 텍스트 */
   for (let i = 0; i < G.pops.length; i++) {
@@ -982,7 +993,8 @@ W.aquaState = function(){
     imgs: AQ_ART_NAMES.map(n => { const im = AQ_IMG[n]; return { n: n, ok: !!(im && im.complete && im.naturalWidth > 0) }; }),
     imgsOk: AQ_ART_NAMES.filter(n => { const im = AQ_IMG[n]; return !!(im && im.complete && im.naturalWidth > 0); }).length,
     bgOk: !!(AQ_BG && AQ_BG.complete && AQ_BG.naturalWidth > 0),
-    drawing: G.draws, frames: G.frames, boostCircle: aqBoostCircle(), canvas: { w: AQW, h: AQH }
+    drawing: G.draws, frames: G.frames, boostCircle: aqBoostCircle(), canvas: { w: AQW, h: AQH },
+    aqua3d: (V106.aqua3D && V106.aqua3D.status ? V106.aqua3D.status() : null)
   };
 };
 V106.aquaDebug = {

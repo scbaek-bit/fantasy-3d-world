@@ -14,11 +14,11 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
 const TAU = Math.PI * 2;
-const Q = '?v=36';
+const Q = '?v=37';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const V101 = D.V101 = D.V101 || {};
-V101.VERSION = '10.7.0';
-try { D.VERSION = '10.7.0'; } catch (e) {}
+V101.VERSION = '10.8.0';
+try { D.VERSION = '10.8.0'; } catch (e) {}
 
 /* ================================================================ 1) ← 나가기 → 오락실 허브 라우팅 통일 */
 (function fixExitRouting(){
@@ -240,7 +240,7 @@ function v101Tex(name){
   try {
     if (!v101Tex._t) v101Tex._t = {};
     if (!v101Tex._t[name]) {
-      const L = new THREE.TextureLoader(); const t = L.load(rel + '?v=36'); t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; v101Tex._t[name] = t;
+      const L = new THREE.TextureLoader(); const t = L.load(rel + '?v=37'); t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; v101Tex._t[name] = t;
     }
     return v101Tex._t[name];
   } catch (e) { return null; }

@@ -542,23 +542,27 @@ W.dungeonForceAttack = function(){
   const G2 = G; if (!G2 || G2.state !== 'play') return { ok: false };
   const p = G2.player; const B = G2.boss; const g = W.heroGear ? W.heroGear() : { atk: 12, range: 2.6 };
   const range = (g.range || 2.6) + 0.6; const dmg = Math.max(6, Math.round((g.atk || 12) * 1.05));
+  /* v10.8(#41579): 소프트 오토에임 — 5.5m 내 가장 가까운 적(잡몹/보스) 방향으로 스윙 전에 자동 회전 */
+  const _aim = W.faceNearestEnemy ? W.faceNearestEnemy(5.5) : null;
   const mobHits = hitMobsInRange(p.x, p.z, range, 0.15, dmg);
   let hitBoss = false;
   if (B && B.alive && B.state !== 'sleep' && Math.hypot(B.x - p.x, B.z - p.z) < range + 2.2) {
     const st2 = W.heroDungeonStrike ? W.heroDungeonStrike(p.x, p.z, B.x, B.z, G2.strike || (G2.strike = { combo: 0 })) : { dmg, cd: 0.4 };
     if (st2) { p.atkCd = st2.cd; G2.lastStrike = st2.text || ''; W.dungeonHitBoss(st2.dmg); hitBoss = true; }
   }
-  if (G2.hero && G2.hero.attack) G2.hero.attack({ dur: 0.34, alt: Math.random() < 0.5 });
+  if (G2.hero && G2.hero.attack) G2.hero.attack({ dur: 0.34, alt: Math.random() < 0.5, combo: ((G2.strike && G2.strike.combo) || 0) + 1 });
   p.atkCd = Math.max(p.atkCd, 0.3); G2.atkFxT = 0.2; G2.heroSquash = 0.5; G2.heroReactT = 0.3;
   if (mobHits || hitBoss) { try { window.GameAudio && window.GameAudio.whoosh && window.GameAudio.whoosh(1); } catch (e) {} try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(14); } catch (e) {} }
   const xp = hitBoss || mobHits ? (D.addHeroXp ? D.addHeroXp(2) : null) : null; if (xp && xp.ups && D.UI && D.UI.toast) D.UI.toast('모험가 레벨 업! Lv.' + xp.lvl, 'good');
-  return { ok: true, hit: mobHits > 0 || hitBoss, mobs: mobHits, boss: hitBoss, dmg };
+  return { ok: true, hit: mobHits > 0 || hitBoss, mobs: mobHits, boss: hitBoss, dmg, aim: _aim || null };
 };
 W.dungeonForceSkill = function(){
   const G2 = G; if (!G2 || G2.state !== 'play') return { ok: false };
   if ((G2.skillCd || 0) > 0) return { ok: false, reason: 'cd', cd: +G2.skillCd.toFixed(2) };
   const p = G2.player; const B = G2.boss; const g = W.heroGear ? W.heroGear() : { atk: 12, cls: 'knight', skill: '스킬' }; G2.skillCd = 6.0;
-  if (G2.hero) { G2.hero.attack({ dur: 0.55 }); }
+  /* v10.8(#41579): 스킬도 소프트 오토에임 */
+  const _aim = W.faceNearestEnemy ? W.faceNearestEnemy(5.5) : null;
+  if (G2.hero) { G2.hero.attack({ dur: 0.55, skill: true }); }
   G2.heroSquash = 0.7; G2.heroReactT = 0.5; G2.heroReactKind = 'victory';
   const col = g.cls === 'mage' ? 0xb08cff : g.cls === 'ranger' ? 0x7fe0c0 : g.cls === 'barbarian' ? 0xff9a7a : g.cls === 'rogue' ? 0x8ce690 : 0xbfe0ff;
   if (G2.fx) {

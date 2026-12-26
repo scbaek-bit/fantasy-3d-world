@@ -124,7 +124,7 @@ const BF_LAY = {
   W: 420, H: 560,
   /* v10.4: 손님 카드를 104px 로 키워 초상화 1.43배 — 타이머(1~9) → 말풍선 띠(11~29) → 카드(32~136) → 황금 배너 띠(136~156) → 철판(156~472) */
   timer: { x: 20, y: 1, w: 380, h: 8 },
-  cust: { x0: 18, y: 32, w: 126, h: 100, gap: 3 },
+  cust: { x0: 14, y: 32, w: 122, h: 100, gap: 6 },
   bubble: { cy: 20, h: 18 },
   banner: { cy: 144, h: 24 },
   pan: { x: 14, y: 156, w: 392, h: 316 },
@@ -159,15 +159,23 @@ const BF_EXPRESSIONS = ['wait','happy','angry'];
 const BF_RIG_IMG = {};
 function bfRigImg(n){
   let im = BF_RIG_IMG[n];
-  if (!im) { im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = 'assets/artpack/rig/' + n + '.webp' + '?v=36'; BF_RIG_IMG[n] = im; }
+  if (!im) { im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = 'assets/artpack/rig/' + n + '.webp' + '?v=37'; BF_RIG_IMG[n] = im; }
   return im;
 }
 const BF_RIG_PRE = ['kettle', 'bean_bowl', 'cream_bowl', 'flour_puff', 'pour_1', 'pour_2', 'pour_3'];
+/* v10.8(#45680): 붕어빵 남은 옛 스프라이트 → MASTER ARTPACK 3D 클레이 통일 버전으로 교체 (동일 규격) */
+try {
+  if (V96._mgImg) {
+    const _apAlias = { 'bungeo-mold-cut': 'assets/artpack/griddle/four_cavity.webp', 'bungeo-burnt': 'assets/artpack/mechanics/burnt_pastry.webp', 'bungeo-bag': 'assets/artpack/extras/pastry_bag.webp' };
+    [0, 45, 90, 135, 180].forEach(a => { _apAlias['v112-motion/flip-' + a] = 'assets/artpack/rig/flip_' + a + '.webp'; });
+    Object.keys(_apAlias).forEach(k => { if (V96._mgImg[k]) return; const im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = _apAlias[k] + '?v=37'; V96._mgImg[k] = im; });
+  }
+} catch (e) {}
 const BF_ANIM_BASE = 'assets/minigames/v106-bungeo-anim/';
 const BF_ANIM_IMG = {};
 function bfAnimImg(file){
   let im = BF_ANIM_IMG[file];
-  if (!im) { im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = BF_ANIM_BASE + file + '.png' + '?v=36'; BF_ANIM_IMG[file] = im; }
+  if (!im) { im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = BF_ANIM_BASE + file + '.png' + '?v=37'; BF_ANIM_IMG[file] = im; }
   return im;
 }
 const BF_RIG_KEYS = ['g', 'h', 'i'];
@@ -630,7 +638,10 @@ function bungeoDrawCustomer(x, G, k){
   const mood = (!happy && !angry) ? (c.patience < 0.25 ? 2 : c.patience <= 0.4 ? 1 : 0) : 0; /* v10.4: 40% 이하 = 재촉 */
   const b = Math.sin(clamp(c.bounce, 0, 1) * Math.PI);
   const stormU = angry ? clamp(c.t / 0.78, 0, 1) : 0;
-  const drift = angry ? (c.dirX || 1) * 240 * stormU * stormU : 0; /* 화내고 휙 돌아서 가 버림 */
+  /* v10.8(#45680): 화내고 퇴장 드리프트를 캔버스 안으로 클램프 — 우측 3번째 카드가 화면 밖으로 삐져나오지 않음 */
+  const _dMax = (c.dirX || 1) > 0 ? Math.max(0, Math.min(26, L.W - 8 - (x0 + w))) : Math.max(0, Math.min(26, x0 - 8));
+  const drift = angry ? (c.dirX || 1) * _dMax * stormU * stormU : 0; /* 화내고 휙 돌아서 가 버림(화면 안에서) */
+  const _angFade = angry ? 1 - 0.30 * stormU : 1;
   const T = G.t;
   /* v10.4 상태별 액션: 대기 호흡·끄덕임 / 재촉 까딱+발동동 / 만족 점프 / 화남 흔들림 */
   let ax = 0, ay = 0, rot = 0, sx = 1, sy = 1;
@@ -643,11 +654,11 @@ function bungeoDrawCustomer(x, G, k){
     else { ax = Math.sin(T * 44 + k) * 2.4; ay = -Math.abs(Math.sin(T * 21 + k)) * 1.6; rot = Math.sin(T * 32 + k * 1.3) * 0.034; }
   }
   x.save();
-  x.globalAlpha = angry ? Math.max(0, 1 - Math.max(0, (c.t - 0.42) / 0.36)) : 1 - (c.enter || 0) * 0.5;
+  x.globalAlpha = angry ? Math.max(0, 1 - Math.max(0, (c.t - 0.26) / 0.32)) : 1 - (c.enter || 0) * 0.5;
   x.translate(cx + drift + ax, cy + ay - b * 8 + (angry ? Math.sin(T * 70) * 3 * c.shake : 0));
-  if (angry) x.rotate((c.dirX || 1) * stormU * 0.35 + Math.sin(T * 60) * 0.03 * c.shake);
+  if (angry) x.rotate((c.dirX || 1) * stormU * 0.16 + Math.sin(T * 60) * 0.03 * c.shake);
   else if (rot) x.rotate(rot);
-  const sc = 1 + 0.06 * b; x.scale(sx * sc, sy * sc);
+  const sc = (1 + 0.06 * b) * _angFade; x.scale(sx * sc, sy * sc);
   x.translate(-cx, -cy);
   /* 카드 */
   V96.rr(x, x0, y0 + 3, w, h, 18); x.fillStyle = 'rgba(10,8,20,.45)'; x.fill();
@@ -719,7 +730,7 @@ function bungeoDrawCustomer(x, G, k){
   // 주문: 맛 칩(자동 폭) + 남은 개수 · 진행 핍
   const ox = x0 + 72;
   x.font = '800 10px Jua, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  const flW = clamp(x.measureText(F.ko).width + 12, 30, 54);
+  const flW = clamp(x.measureText(F.ko).width + 12, 28, Math.min(54, w - 72 - 4));
   V96.rr(x, ox, y0 + 7, flW, 19, 9.5); x.fillStyle = F.color; x.fill(); x.lineWidth = 2; x.strokeStyle = P.ink; x.stroke();
   x.lineWidth = 3; x.strokeStyle = 'rgba(26,28,32,.9)'; x.strokeText(F.ko, ox + flW / 2, y0 + 17); x.fillStyle = '#fff'; x.fillText(F.ko, ox + flW / 2, y0 + 17);
   const _remain = Math.max(0, c.need - c.got); const _cntTxt = '×' + _remain;
@@ -818,7 +829,7 @@ function bungeoDrawMold(x, G, i){
     else fish('bungeo-raw', ws, ws, 1);
   } else if (m.st === 'flipped') {
     if (p < 0.55) fish('bungeo-golden', 1, 1, 1);
-    else if (p < 0.94) { x.save(); x.shadowColor = '#ffd23a'; x.shadowBlur = 22 + Math.sin(G.t * 18) * 8; fish('bungeo-gold', 1, 1, 1); x.restore(); }
+    else if (p < 0.94) { x.save(); x.shadowColor = '#ffd23a'; x.shadowBlur = 22 + Math.sin(G.t * 18) * 8; fish('bungeo-golden', 1.06, 1.06, 1); x.restore(); }
     else fish('bungeo-golden', 1, 1, 1);
   } else if (m.st === 'burnt') {
     fish('bungeo-burnt', 1.04, 1.04, 1); /* 탄 붕어빵도 구멍을 꽉 채우게 */
@@ -1091,8 +1102,9 @@ function bungeoDraw(){
     const u = clamp(f.t / f.dur, 0, 1); const e = u * u * (3 - 2 * u);
     const fx = f.x0 + (f.x1 - f.x0) * e, fy = f.y0 + (f.y1 - f.y0) * e - Math.sin(u * Math.PI) * 34;
     const qn = f.fish.quality;
-    const name = qn === 'gold' ? 'bungeo-gold' : qn === 'raw' ? 'bungeo-raw' : qn === 'burnt' ? 'bungeo-burnt' : 'bungeo-golden';
-    const sw = qn === 'gold' ? 60 : 48, sh = qn === 'gold' ? 48 : 38;
+    const _gsp = qn === 'gold' ? 'bungeo-golden' : qn === 'raw' ? 'bungeo-raw' : qn === 'burnt' ? 'bungeo-burnt' : 'bungeo-golden';
+    const name = _gsp;
+    const sw = qn === 'gold' ? 66 : 48, sh = qn === 'gold' ? 54 : 38;
     x.save(); x.translate(fx, fy); x.rotate(Math.sin(u * Math.PI) * (f.x1 > f.x0 ? 0.22 : -0.22));
     if (qn === 'gold') { x.shadowColor = '#ffd23a'; x.shadowBlur = 14; }
     V96.mgDraw(x, name, 0, 0, sw, sh, 1);
