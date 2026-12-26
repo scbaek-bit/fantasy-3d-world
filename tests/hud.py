@@ -17,6 +17,10 @@ with sync_playwright() as pw:
     page.evaluate("""()=>{
       // Include the runtime fullscreen control.
       const extra=btnMenu.cloneNode(false); extra.id='optFullscreenTop'; btnMenu.before(extra)
+      heroName.textContent='반짝이는작은모험가'
+      heroLv.textContent='Lv.100'
+      heroClsName.textContent='마법사'
+      heroHpNum.textContent='9999 / 10000'
       poke.classList.add('on')
       poke.setAttribute('aria-hidden','false')
       pokeText.textContent='광장 옆 야생 펫에게 다가가 보세요. 이동은 왼쪽 조이스틱 또는 WASD, 가까이 가면 간식 버튼이 나타나요. 간식을 주면 첫 친구를 만들 수 있어요!'
@@ -52,6 +56,17 @@ with sync_playwright() as pw:
                     context = page.locator('#btnContext').bounding_box()
                     hero = page.locator('#heroHud').bounding_box()
                     if hero:
+                        assert page.evaluate("""()=>{
+                          const rect = e=>e.getBoundingClientRect()
+                          const panel = rect(heroHud)
+                          return panel.right + 4 <= rect(btnArcade).left &&
+                            rect(heroName).right + 3 <= rect(heroLv).left &&
+                            rect(heroClsName).right + 3 <= rect(heroHpNum).left &&
+                            rect(heroName).bottom <= rect(heroHpNum).top &&
+                            rect(heroHpNum).right <= panel.right &&
+                            heroHpNum.scrollWidth <= heroHpNum.clientWidth &&
+                            heroClsName.scrollWidth <= heroClsName.clientWidth
+                        }"""), (case,hero)
                         assert (context['x'] >= hero['x']+hero['width'] or
                                 context['y'] >= hero['y']+hero['height']), (case, context, hero)
                     if w > h:

@@ -27,18 +27,18 @@ body.mode-field .v9-infochip, body.mode-dungeon .v9-infochip {
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   font-family: var(--gds-font) !important;
 }
-body.mode-field #zoneChip, body.mode-dungeon #zoneChip {  color: var(--gds-white) !important; font-size: 11.5px !important; height: 28px !important; padding: 0 12px !important; letter-spacing: .01em; display: inline-flex; align-items: center; gap: 6px; }
+body.mode-field #zoneChip, body.mode-dungeon #zoneChip {  color: var(--gds-white) !important; font-size: 11.5px !important; height: 28px !important; padding: 0 clamp(4px, 20vw - 60px, 12px) !important; letter-spacing: .01em; display: inline-flex; align-items: center; gap: 4px; }
 body.mode-field #zoneChip::before, body.mode-dungeon #zoneChip::before {  content:""; width:6px; height:6px; border-radius:50%; background: var(--gds-accent); box-shadow: 0 0 6px var(--gds-accent); }
 body.mode-field #chipsToggle, body.mode-dungeon #chipsToggle {  background: var(--v105-glass) !important; border:1px solid var(--v105-line) !important; border-radius: 9px !important; color: var(--gds-white) !important; width: 28px !important; height: 28px !important; }
 body.mode-field #chipsToggle svg, body.mode-dungeon #chipsToggle svg {  color: var(--gds-accent) !important; width:16px !important; height:16px !important; }
 body.mode-field #questLine, body.mode-dungeon #questLine {  color: var(--gds-white) !important; font-size: 11.5px !important; height: 28px !important; padding: 0 12px !important; }
 body.mode-field #questLine i, body.mode-dungeon #questLine i {  background: var(--gds-accent) !important; box-shadow: 0 0 6px var(--gds-accent) !important; }
 body.mode-field #questLine span, body.mode-dungeon #questLine span {  color: var(--gds-white) !important; }
-body.mode-field #heroHud, body.mode-dungeon #heroHud {  color: var(--gds-white) !important; }
-body.mode-field #heroHud .hh-name, body.mode-dungeon #heroHud .hh-name {  color: var(--gds-white) !important; font-family: var(--gds-font) !important; }
+body.mode-field #heroHud, body.mode-dungeon #heroHud { padding: 6px 8px !important; filter: none; color: var(--gds-white) !important; }
+body.mode-field #heroHud .hh-name, body.mode-dungeon #heroHud .hh-name { background: transparent; padding: 0; -webkit-text-stroke: 0; font-size: 12px; color: var(--gds-white) !important; font-family: var(--gds-font) !important; }
 body.mode-field #heroHud #heroLv, body.mode-dungeon #heroHud #heroLv {  background: var(--gds-accent) !important; color: var(--gds-ink) !important; border-radius: 6px !important; padding: 0 6px !important; font-family: var(--gds-font) !important; }
 body.mode-field #heroHud #heroClsName, body.mode-dungeon #heroHud #heroClsName {  color: var(--gds-muted) !important; }
-body.mode-field #heroHud #heroHpNum, body.mode-dungeon #heroHud #heroHpNum {  color: var(--gds-white) !important; font-variant-numeric: tabular-nums; }
+body.mode-field #heroHud #heroHpNum, body.mode-dungeon #heroHud #heroHpNum { font-size: 11px; color: var(--gds-white) !important; font-variant-numeric: tabular-nums; }
 body.mode-field #heroHud .hh-bars .hh-hp, body.mode-dungeon #heroHud .hh-bars .hh-hp {  background: #0f211a99 !important; border-radius: 99px !important; }
 body.mode-field #heroHud .hh-bars .hh-hp em, body.mode-dungeon #heroHud .hh-bars .hh-hp em {  background: linear-gradient(90deg, #e9846f, #f2a45e) !important; }
 body.mode-field #heroHud .hh-bars .hh-xp, body.mode-dungeon #heroHud .hh-bars .hh-xp {  background: #0f211a99 !important; border-radius: 99px !important; }

@@ -232,6 +232,32 @@ body.mode-field #actionCluster #btnSkill[data-art] .act-fill { display:none; }
 body.mode-field #actionCluster #btnSkill[data-art]:not(.ready)::after { content:"";position:absolute;inset:8%;border-radius:50%;background:conic-gradient(#17281bc9 var(--gds-cd,0%),transparent 0);pointer-events:none; }
 body.mode-field #actionCluster #btnSkill[data-art] .gds-combat-count:not(:empty) { display:grid;place-items:center;position:absolute;inset:0;z-index:2;color:#fffaf0;font:400 18px/1 var(--gds-display);text-shadow:0 2px 3px #132719;pointer-events:none; }
 body.mode-field #actionCluster .act-tag { z-index:3;white-space:nowrap; }
-body.mode-field #heroHud .hh-name { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100px; }
-body.mode-field #heroHud .hh-top { flex-wrap:wrap; }
+/* Reserve the two tool columns and the minimap before sizing the status rail. */
+@media (orientation: portrait) {
+  body.mode-field #hudTL .v9-tl-col {
+    --hud-edges: calc(max(10px, env(safe-area-inset-left)) + max(10px, env(safe-area-inset-right)));
+    width: min(192px, 100vw - var(--hud-edges) - 62px - 94px - 6px);
+  }
+}
+body:is(.mode-field,.mode-dungeon) #heroHud .hh-top {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto max-content;
+  grid-template-areas:"name name level" "class hp hp";
+  align-items:center;
+  gap:3px 4px;
+  line-height:1.25;
+}
+#heroName { grid-area:name; }
+#heroLv { grid-area:level; }
+#heroClsName { grid-area:class; }
+#heroHpNum { grid-area:hp; }
+body:is(.mode-field,.mode-dungeon) #heroHud :is(.hh-name,#heroClsName) {
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+body:is(.mode-field,.mode-dungeon) #heroHud :is(#heroLv,#heroHpNum) {
+  justify-self:end;
+  white-space:nowrap;
+}
 body.mode-field #heroHud { --gds-hp-fill:#b85446; --gds-xp-fill:#5aa7d0; }
