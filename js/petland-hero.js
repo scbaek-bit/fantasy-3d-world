@@ -175,6 +175,32 @@ function nativeRigHero(cls,opt,g,gear){
   const TUNIC_TINT=0xdcc9a4;
   const tint=armorOn?(opt.tint!==undefined?opt.tint:gear.tint):TUNIC_TINT;
   const owned=new Set(),ownedTextures=new Set(),clothMaps=new Map();
+  // Keep the original palette for the selected preview rig, never the previous tint.
+  const previewCloth = opt.preview && armorOn ? new Map() : null;
+  function tintCloth(material, hex){
+    if(hex == null) return;
+    const source = material.map;
+    if(source){
+      if(!clothMaps.has(source)){
+        const tex = starterClothTexture(cls, source, hex);
+        clothMaps.set(source, tex);
+        if(tex) ownedTextures.add(tex);
+      }
+      const tex = clothMaps.get(source);
+      if(tex) material.map = tex;
+      else material.color.lerp(new THREE.Color(hex), .55);
+    }else material.color.lerp(new THREE.Color(hex), .65);
+  }
+  function setPreviewTint(hex){
+    for(const tex of ownedTextures) tex.dispose();
+    ownedTextures.clear();
+    clothMaps.clear();
+    for(const [material, original] of previewCloth){
+      material.map = original.map;
+      material.color.copy(original.color);
+      tintCloth(material, hex);
+    }
+  }
   model.traverse(o=>{if(!o.isMesh&&!o.isSkinnedMesh)return;
     o.frustumCulled=false;o.castShadow=true;
     const copy=m=>{const c=m.clone();owned.add(c);
@@ -182,10 +208,9 @@ function nativeRigHero(cls,opt,g,gear){
         c.color.lerp(new THREE.Color(gear.equipStyle==='C'?0xd4aa58:gear.equipStyle==='B'?0xb3c5c9:0x967b5c),gear.equipStyle==='C'?.30:.24);
         if(c.emissive){c.emissive.setHex(0x000000);c.emissiveIntensity=0;}
         c.roughness=.83;c.metalness=.03;
-      }else if(c.color&&tint!=null){
-        if(c.map){if(!clothMaps.has(c.map)){const tex=starterClothTexture(cls,c.map,tint);clothMaps.set(c.map,tex);if(tex)ownedTextures.add(tex);}
-          const tex=clothMaps.get(c.map);if(tex)c.map=tex;else c.color.lerp(new THREE.Color(tint),.55);
-        }else c.color.lerp(new THREE.Color(tint),.65);
+      }else if(c.color){
+        if(previewCloth) previewCloth.set(c, {map:c.map, color:c.color.clone()});
+        tintCloth(c, tint);
       }
       return c;};
     if(o.material)o.material=Array.isArray(o.material)?o.material.map(copy):copy(o.material);
@@ -419,7 +444,9 @@ function nativeRigHero(cls,opt,g,gear){
       if(this._atkT>0){this._atkT-=dt;if(this._atkT<=0){this._atkT=0;shotEvent=null;/* v10.8(#45207): 공격 끝나고 이동 중이면 Idle 로 떠다니지 않고 즉시 Running_A 로 자연 연결 */const _sp=(W.field&&W.field.player&&W.field.player.speed)||0;this.play(_sp>0.8?'Running_A':'Idle');}}},
     dispose(){disposed=true;if(bladeTrail){destroy(bladeTrail.mesh);bladeTrail=null;}if(charge){destroy(charge);charge=null;}for(const x of shots)clearShot(x);shots.length=0;for(const e of effects)destroy(e.root);effects.length=0;mixer.stopAllAction();mixer.uncacheRoot(model);for(const m of owned)m.dispose();for(const t of ownedTextures)t.dispose();},
     inspect(){return {weapon:prop.name,offhand:shieldProp?.name||null,shot:!!shotEvent,bodyHeight:rawH*fit.scale.y,fitScale:fit.scale.y,visibleEquipment:[...boneR.children,...boneL.children].filter(x=>x.visible).map(x=>x.name),projectiles:shots.length,effects:effects.length,bladeTrailPoints:bladeTrail?.points.length||0,charging:!!charge,clothTextures:ownedTextures.size,attack:acts.Attack.getClip().name,attack2:acts.Attack2?acts.Attack2.getClip().name:null,attack3:acts.Attack3?acts.Attack3.getClip().name:null,skill:acts.Skill?acts.Skill.getClip().name:null,motions:Object.keys(acts),motionCount:Object.keys(acts).length,lastMotion:this._motion||null,weaponOn,armorOn,shieldOn,propVisible:prop.visible,shieldVisible:shieldProp?shieldProp.visible:null,hiddenArmorParts:(()=>{const out=[];model.traverse(o=>{if(o.name&&!o.visible&&/Helmet|Cape|Hat/.test(o.name))out.push(o.name);});return out;})()};}
-  };return api;
+  };
+  if(previewCloth) api.setPreviewTint = setPreviewTint;
+  return api;
 }
 
 /* 클래스 히어로 모델 (KayKit 4종 + 레인저는 로그 모델 초록 틴트) */
@@ -1004,11 +1031,20 @@ W.createCreatorPreview = function(canvas){
   }
   function flushFrames(n){ for (let i = 0; i < (n || 3); i++) { t += 0.016; try { drawFrame(0.016); } catch (e) {} } return { lost: !!(renderer && renderer.getContext && renderer.getContext().isContextLost()) }; }
   function setChar(cls, tintIdx){
-    const same=curCls===cls;curCls = cls; curTint = tintIdx | 0;
     if (!renderer) return;
+    const same = curCls === cls;
+    const next = tintIdx | 0;
+    const tint = (D.HERO_TINTS[next] || D.HERO_TINTS[0]).hex;
+    if (same && hero?.setPreviewTint) {
+      if (curTint !== next) hero.setPreviewTint(tint);
+      curTint = next;
+      return;
+    }
+    curCls = cls;
+    curTint = next;
     if (hero && hero.group) { try { scene.remove(hero.group); hero.dispose?.(); } catch (e) {} }
     if(!same)yaw=-.24;spinPaused=true;holdT=0;yawVel=0;
-    try { hero = W.makeClassHero(cls, { height: 1.42, preview:true, tint: (D.HERO_TINTS[curTint] || D.HERO_TINTS[0]).hex }); } catch (e) { hero = null; }
+    try { hero = W.makeClassHero(cls, { height: 1.42, preview:true, tint }); } catch (e) { hero = null; }
     if (hero) { hero.group.position.y = 0; hero.group.rotation.y = yaw; scene.add(hero.group); }
     flushFrames(4); // v9.9 워밍업 프레임 — 첫 프레임 하얀 캔버스 방지
   }
