@@ -23,7 +23,7 @@ with sync_playwright() as pw:
       heroHpNum.textContent='9999 / 10000'
       poke.classList.add('on')
       poke.setAttribute('aria-hidden','false')
-      pokeText.textContent='광장 옆 야생 펫에게 다가가 보세요. 이동은 왼쪽 조이스틱 또는 WASD, 가까이 가면 간식 버튼이 나타나요. 간식을 주면 첫 친구를 만들 수 있어요!'
+      pokeText.textContent='조이스틱이나 WASD로 광장 옆 펫에게 다가가세요. 간식을 주면 친구가 돼요!'
     }""")
     page.add_style_tag(content='*{transition:none!important;animation:none!important}')
     sizes = [(320,568),(360,740),(390,844),(740,360),(844,390),(1366,768)]
@@ -69,6 +69,18 @@ with sync_playwright() as pw:
                         }"""), (case,hero)
                         assert (context['x'] >= hero['x']+hero['width'] or
                                 context['y'] >= hero['y']+hero['height']), (case, context, hero)
+                    if w <= h:
+                        assert page.evaluate("""()=>{
+                          const rect=e=>e.getBoundingClientRect()
+                          const panel=document.querySelector('.v9-tl-col')
+                          const tools=[...document.querySelectorAll('#hudTR button')]
+                          document.body.classList.remove('chips-collapsed')
+                          const ok=rect(panel).bottom <= rect(poke).top &&
+                            tools.every(e=>rect(e).bottom <= rect(poke).top) &&
+                            rect(petRingHp.parentElement).left >= rect(petRing).left
+                          document.body.classList.add('chips-collapsed')
+                          return ok
+                        }"""), case
                     if w > h:
                         menu = page.locator('.v9-tr-tools').bounding_box()
                         assert menu['y']+menu['height']+4 <= min(b[2] for b in boxes), case

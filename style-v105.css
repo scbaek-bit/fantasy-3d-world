@@ -81,11 +81,74 @@ body.mode-field #hudTR .v9-tr-tools, body.mode-dungeon #hudTR .v9-tr-tools {  gr
   #hudTR { --tool-columns: 4; }
 }
 
+/* Keep the collapse control reachable when live story and event chips are inserted. */
+body.mode-field:not(.chips-collapsed):not(.hud-edit) #hudTL .v9-tl-col {
+  max-height: calc(100dvh - var(--hud-reserve, 235px) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  touch-action: pan-y;
+  scrollbar-width: none;
+  scroll-padding-top: 34px;
+}
+body.mode-field #hudTL .v9-tl-col > * { flex-shrink: 0; }
+body.mode-field #hudTL #heroHud { order: -1; }
+body.mode-field #hudTL .v9-chiprow { order: -3; position: sticky; top: 0; z-index: 2; }
+body.mode-field #hudTL #questLine { order: -2; }
+body.mode-field #hudTL :is(.v96-ftueskip,.v96-ftueresume,.v96-storychip) {
+  background: var(--v105-glass-2);
+  border: 1px solid var(--v105-line);
+  color: var(--gds-white);
+  box-shadow: none;
+  font-family: var(--gds-font);
+}
+@media (orientation: portrait) {
+  body.mode-field:has(#poke.on) #hudTL { --hud-reserve: 360px; }
+}
+@media (orientation: portrait) and (min-height: 661px) {
+  body.mode-field:has(#poke.on):has(#btnContext.show) #hudTL { --hud-reserve: 440px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  body.mode-field #hudTL { --hud-reserve: 165px; }
+}
+
+/* 세로 화면은 대표 펫과 7개 메뉴를 같은 크기의 두 열로 배치한다. */
+@media (orientation: portrait) {
+  body.mode-field #hudTR {
+    display: grid;
+    grid-template-columns: repeat(2, 44px);
+    gap: 6px;
+  }
+  body.mode-field #hudTR .v9-tr-tools { display: contents; }
+  body.mode-field #hudTR #petRing {
+    width: 44px !important;
+    height: 44px !important;
+    grid-column: 2;
+    grid-row: 1;
+  }
+  body.mode-field #hudTR #petRing img {
+    inset: 2px !important;
+    width: 36px !important;
+    height: 36px !important;
+  }
+
+}
+
+/* When both prompts are visible, use the free space above the joystick. */
+@media (orientation: portrait) and (max-height: 660px) {
+  body.mode-field:has(#poke.on) #actionCluster {
+    --context-x: calc(306px - 100vw);
+    --context-top: 12px;
+  }
+  body.mode-field.hand-swap:has(#poke.on) #actionCluster { --context-x: calc(100vw - 82px); }
+  body.mode-field:has(#poke.on) #btnContext { max-width: 136px; }
+}
+
 /* 대표 펫 링 */
 body #petRing{ background: var(--v105-glass-2) !important; background-image: none !important; border: 2px solid var(--gds-accent) !important; border-radius: 50% !important; box-shadow: var(--v105-shadow) !important; }
 body #petRing img{ border: 2px solid var(--v105-line-strong) !important; background: #f6efdf !important; }
 body #petRing .pr-lv{ background: var(--gds-accent) !important; color: var(--gds-ink) !important; border: 1px solid #fff3c6 !important; border-radius: 7px !important; font-family: var(--gds-font) !important; }
-body #petRing .pr-hpbar{ background: #0f211a !important; border: 1px solid var(--v105-line) !important; border-radius: 99px !important; overflow: hidden; }
+body #petRing .pr-hpbar{ left: 50% !important; right: auto !important; background: #0f211a !important; border: 1px solid var(--v105-line) !important; border-radius: 99px !important; overflow: hidden; }
 body #petRing .pr-hpbar em{ background: linear-gradient(90deg, #e9846f, #f2a45e) !important; }
 body #petRing .pr-ring .pr-bg{ stroke: #0f211a !important; }
 body #petRing .pr-ring .pr-hp{ stroke: #edd095 !important; }

@@ -38,7 +38,9 @@ body { font-weight:400; letter-spacing:-.01em; }
 #poke.v9-poke, .v9-poke { left:50% !important; right:auto !important; bottom:calc(env(safe-area-inset-bottom,0px) + var(--guide-clearance, 178px)) !important; transform:translate(-50%, 12px); width:min(94vw, 382px) !important; display:flex; align-items:center; gap:10px; padding:8px 10px 8px 8px; background:#FFF8EC; border:3px solid #181c28; border-radius:22px; box-shadow:0 5px 0 #181c28; z-index:95; }
 /* Keep the guide above the action row and any visible context action. */
 body.mode-field #poke { --guide-clearance: 220px; }
-body.mode-field:has(#btnContext.show) #poke { --guide-clearance: 304px; }
+@media (min-height: 661px), (orientation: landscape) {
+  body.mode-field:has(#btnContext.show) #poke { --guide-clearance: 304px; }
+}
 #poke.v9-poke.on, .v9-poke.on { transform:translate(-50%, 0); }
 #poke .poke-portrait, .v9-poke .poke-portrait { position:relative; flex:none; width:58px; height:58px; border:none; background:transparent; box-shadow:none; border-radius:50%; display:grid; place-items:center; }
 #poke .poke-portrait img, #pokeImg, .v9-poke .poke-portrait img { width:56px !important; height:56px !important; min-width:56px; border-radius:50%; border:3px solid #181c28; background:#fff; object-fit:cover; }
