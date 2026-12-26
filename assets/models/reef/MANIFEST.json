@@ -1,0 +1,774 @@
+{
+  "title": "3dassets.dev CC0 \"Coral Reef and Underwater Scenery\" — reef biome GLB kit",
+  "description": "Unified stylized CC0 reef library (shared 4 m grid scale & palette, +Y up, metres, untextured, no Draco/KTX2). 25 low-poly pieces covering all underwater biomes: seabed sand/grass tiles, brain/table/boulder/staghorn/lettuce coral + sea fan & anemone, giant kelp stalk / kelp forest clump / kelp forest / sea lettuce / holdfast, reef wall straight/overhang/corner + swim-through rock arch, rock outcrops and wreck fragments.",
+  "source": "https://3dassets.dev/packs/underwater-reef-worlds",
+  "api": "https://3dassets.dev/api/v1/packs/underwater-reef-worlds",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "3dassets.dev — \"Coral Reef and Underwater Scenery\" pack (CC0 1.0 Universal, attribution not required; AI-authored, GPT-6 via Codex)",
+  "downloadDate": "2026-12-27",
+  "count": 25,
+  "totalBytes": 2916892,
+  "totalMB": 2.78,
+  "totalTriangles": 67668,
+  "categories": {
+    "seabed": 5,
+    "coral": 7,
+    "kelp": 5,
+    "reef_wall": 4,
+    "rock": 2,
+    "wreck": 2
+  },
+  "files": [
+    {
+      "filename": "flat_sand_tile.glb",
+      "category": "seabed",
+      "sizeBytes": 47168,
+      "originalName": "Flat sand tile (Coral Reef and Underwater Scenery)",
+      "assetId": "7055",
+      "slug": "underwater-reef-worlds-flat-sand-tile-3b149272",
+      "url": "https://cdn.3dassets.dev/assets/7055/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-flat-sand-tile-3b149272",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "c518405ba59ffbee",
+      "triangles": 962,
+      "vertices": 2886,
+      "meshes": 1,
+      "nodes": 2,
+      "materials": 1,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        4,
+        0.16,
+        4
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "Level four-metre seabed slab for assembling open reef flats.",
+      "validGlb": true
+    },
+    {
+      "filename": "sand_ripple_tile.glb",
+      "category": "seabed",
+      "sizeBytes": 47176,
+      "originalName": "Sand ripple tile (Coral Reef and Underwater Scenery)",
+      "assetId": "7054",
+      "slug": "underwater-reef-worlds-sand-ripple-tile-851cddcd",
+      "url": "https://cdn.3dassets.dev/assets/7054/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-sand-ripple-tile-851cddcd",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "ada9305e2f1a8185",
+      "triangles": 962,
+      "vertices": 2886,
+      "meshes": 1,
+      "nodes": 2,
+      "materials": 1,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        4,
+        0.193,
+        4
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "Subtle sculpted ripples across a closed four-metre sand slab.",
+      "validGlb": true
+    },
+    {
+      "filename": "sand_channel_tile.glb",
+      "category": "seabed",
+      "sizeBytes": 83064,
+      "originalName": "Sand channel tile (Coral Reef and Underwater Scenery)",
+      "assetId": "7052",
+      "slug": "underwater-reef-worlds-sand-channel-4acc808d",
+      "url": "https://cdn.3dassets.dev/assets/7052/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-sand-channel-4acc808d",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "927549f417ce7152",
+      "triangles": 1682,
+      "vertices": 5046,
+      "meshes": 3,
+      "nodes": 4,
+      "materials": 2,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        4.006,
+        0.586,
+        4.221
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "Four-metre sandy channel bordered by low reef rubble shoulders.",
+      "validGlb": true
+    },
+    {
+      "filename": "turtle_grass_tile.glb",
+      "category": "seabed",
+      "sizeBytes": 238024,
+      "originalName": "Turtle grass bed tile (Coral Reef and Underwater Scenery)",
+      "assetId": "7038",
+      "slug": "underwater-reef-worlds-turtle-grass-tile-f4896569",
+      "url": "https://cdn.3dassets.dev/assets/7038/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-turtle-grass-tile-f4896569",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "5131bbd1f47b5292",
+      "triangles": 4802,
+      "vertices": 14406,
+      "meshes": 97,
+      "nodes": 98,
+      "materials": 2,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        4,
+        1.065,
+        4
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "Four-metre seabed tile carrying four patches of broad seagrass.",
+      "validGlb": true
+    },
+    {
+      "filename": "seagrass_patch.glb",
+      "category": "seabed",
+      "sizeBytes": 89520,
+      "originalName": "Seagrass patch (Coral Reef and Underwater Scenery)",
+      "assetId": "7041",
+      "slug": "underwater-reef-worlds-seagrass-patch-751962dd",
+      "url": "https://cdn.3dassets.dev/assets/7041/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-seagrass-patch-751962dd",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "ba5136eb4ef23adb",
+      "triangles": 1400,
+      "vertices": 4200,
+      "meshes": 35,
+      "nodes": 36,
+      "materials": 1,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        1.584,
+        0.819,
+        1.169
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "A low tuft of separately curved seagrass blades rooted on the seabed.",
+      "validGlb": true
+    },
+    {
+      "filename": "brain_coral.glb",
+      "category": "coral",
+      "sizeBytes": 304356,
+      "originalName": "Brain coral (Coral Reef and Underwater Scenery)",
+      "assetId": "6990",
+      "slug": "underwater-reef-worlds-brain-coral-97992b75",
+      "url": "https://cdn.3dassets.dev/assets/6990/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-brain-coral-97992b75",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "82936deb642a6194",
+      "triangles": 6200,
+      "vertices": 18600,
+      "meshes": 10,
+      "nodes": 11,
+      "materials": 2,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        1.344,
+        1.049,
+        1.246
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "Massive coral head traced by raised winding meandering ridges.",
+      "validGlb": true
+    },
+    {
+      "filename": "table_coral.glb",
+      "category": "coral",
+      "sizeBytes": 12312,
+      "originalName": "Table coral (Coral Reef and Underwater Scenery)",
+      "assetId": "6991",
+      "slug": "underwater-reef-worlds-table-coral-3098a08a",
+      "url": "https://cdn.3dassets.dev/assets/6991/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-table-coral-3098a08a",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "aeabcff52a164e02",
+      "triangles": 224,
+      "vertices": 672,
+      "meshes": 2,
+      "nodes": 3,
+      "materials": 1,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        2,
+        0.74,
+        2
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "A broad horizontal ruffled plate on a stout short stalk.",
+      "validGlb": true
+    },
+    {
+      "filename": "boulder_coral.glb",
+      "category": "coral",
+      "sizeBytes": 65680,
+      "originalName": "Boulder coral (Coral Reef and Underwater Scenery)",
+      "assetId": "6992",
+      "slug": "underwater-reef-worlds-boulder-coral-bf13c105",
+      "url": "https://cdn.3dassets.dev/assets/6992/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-boulder-coral-bf13c105",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "0be570b38e016adc",
+      "triangles": 1320,
+      "vertices": 3960,
+      "meshes": 3,
+      "nodes": 4,
+      "materials": 1,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        1.6,
+        1.03,
+        1.2
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "Smooth massive coral mound with rounded lobes.",
+      "validGlb": true
+    },
+    {
+      "filename": "staghorn_coral.glb",
+      "category": "coral",
+      "sizeBytes": 45980,
+      "originalName": "Staghorn coral (Coral Reef and Underwater Scenery)",
+      "assetId": "6994",
+      "slug": "underwater-reef-worlds-staghorn-coral-e5544335",
+      "url": "https://cdn.3dassets.dev/assets/6994/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-staghorn-coral-e5544335",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "26e186c1fc236812",
+      "triangles": 780,
+      "vertices": 2340,
+      "meshes": 13,
+      "nodes": 14,
+      "materials": 1,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        1.908,
+        1.908,
+        2.22
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "Open recursive cylindrical branching with secondary twigs.",
+      "validGlb": true
+    },
+    {
+      "filename": "lettuce_coral.glb",
+      "category": "coral",
+      "sizeBytes": 58568,
+      "originalName": "Lettuce coral (Coral Reef and Underwater Scenery)",
+      "assetId": "7000",
+      "slug": "underwater-reef-worlds-lettuce-coral-8df6754a",
+      "url": "https://cdn.3dassets.dev/assets/7000/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-lettuce-coral-8df6754a",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "1762b4b82d282ab6",
+      "triangles": 1120,
+      "vertices": 3360,
+      "meshes": 7,
+      "nodes": 8,
+      "materials": 1,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        1.238,
+        0.985,
+        0.932
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "Upright ruffled foliose plates folded into a low coral rosette.",
+      "validGlb": true
+    },
+    {
+      "filename": "sea_fan.glb",
+      "category": "coral",
+      "sizeBytes": 160972,
+      "originalName": "Sea fan (Coral Reef and Underwater Scenery)",
+      "assetId": "7004",
+      "slug": "underwater-reef-worlds-sea-fan-b04ba116",
+      "url": "https://cdn.3dassets.dev/assets/7004/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-sea-fan-b04ba116",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "4433585cfbe23683",
+      "triangles": 3660,
+      "vertices": 10980,
+      "meshes": 61,
+      "nodes": 62,
+      "materials": 1,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        2.009,
+        1.918,
+        0.11
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "Single-plane branching lattice with visible spaces between fine ribs.",
+      "validGlb": true
+    },
+    {
+      "filename": "giant_anemone.glb",
+      "category": "coral",
+      "sizeBytes": 134096,
+      "originalName": "Giant anemone (Coral Reef and Underwater Scenery)",
+      "assetId": "7020",
+      "slug": "underwater-reef-worlds-giant-anemone-0b05ecbd",
+      "url": "https://cdn.3dassets.dev/assets/7020/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-giant-anemone-0b05ecbd",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "e6a023fa7d10103b",
+      "triangles": 2360,
+      "vertices": 7080,
+      "meshes": 33,
+      "nodes": 34,
+      "materials": 1,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        1.275,
+        0.657,
+        1.275
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "Broad oral disc with curved radiating tentacles.",
+      "validGlb": true
+    },
+    {
+      "filename": "giant_kelp_stalk.glb",
+      "category": "kelp",
+      "sizeBytes": 105216,
+      "originalName": "Giant kelp stalk (Coral Reef and Underwater Scenery)",
+      "assetId": "7036",
+      "slug": "underwater-reef-worlds-giant-kelp-b66c1422",
+      "url": "https://cdn.3dassets.dev/assets/7036/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-giant-kelp-b66c1422",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "e1aad52bff12624a",
+      "triangles": 2580,
+      "vertices": 7740,
+      "meshes": 32,
+      "nodes": 43,
+      "materials": 3,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        1.901,
+        4.515,
+        1.056
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "Undulating stipe with paired blades, floats and a rock holdfast.",
+      "validGlb": true
+    },
+    {
+      "filename": "kelp_forest_clump.glb",
+      "category": "kelp",
+      "sizeBytes": 316056,
+      "originalName": "Kelp forest clump (Coral Reef and Underwater Scenery)",
+      "assetId": "7035",
+      "slug": "underwater-reef-worlds-kelp-forest-clump-bf2fd8c3",
+      "url": "https://cdn.3dassets.dev/assets/7035/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-kelp-forest-clump-bf2fd8c3",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "99b55c103ca25c85",
+      "triangles": 7740,
+      "vertices": 23220,
+      "meshes": 96,
+      "nodes": 127,
+      "materials": 3,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        1.968,
+        3.394,
+        1.136
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "Three differently curved stipes joined by a broad shared holdfast.",
+      "validGlb": true
+    },
+    {
+      "filename": "sea_lettuce.glb",
+      "category": "kelp",
+      "sizeBytes": 50252,
+      "originalName": "Sea lettuce clump (Coral Reef and Underwater Scenery)",
+      "assetId": "7040",
+      "slug": "underwater-reef-worlds-sea-lettuce-9e95e4af",
+      "url": "https://cdn.3dassets.dev/assets/7040/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-sea-lettuce-9e95e4af",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "7dddaaf293891748",
+      "triangles": 960,
+      "vertices": 2880,
+      "meshes": 6,
+      "nodes": 7,
+      "materials": 1,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        1.069,
+        0.76,
+        0.859
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "Broad thin ruffled green sheets grow upright from a central holdfast.",
+      "validGlb": true
+    },
+    {
+      "filename": "kelp_holdfast.glb",
+      "category": "kelp",
+      "sizeBytes": 52512,
+      "originalName": "Kelp holdfast on rock (Coral Reef and Underwater Scenery)",
+      "assetId": "7037",
+      "slug": "underwater-reef-worlds-kelp-holdfast-01e71d1e",
+      "url": "https://cdn.3dassets.dev/assets/7037/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-kelp-holdfast-01e71d1e",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "12eef1f4ed3ed780",
+      "triangles": 940,
+      "vertices": 2820,
+      "meshes": 11,
+      "nodes": 12,
+      "materials": 2,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        0.806,
+        0.48,
+        0.603
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "Tangling branching attachment roots grip a seabed rock.",
+      "validGlb": true
+    },
+    {
+      "filename": "kelp_forest.glb",
+      "category": "kelp",
+      "sizeBytes": 469984,
+      "originalName": "Kelp forest (Coral Reef and Underwater Scenery)",
+      "assetId": "7082",
+      "slug": "underwater-reef-worlds-kelp-forest-55b5b2d9",
+      "url": "https://cdn.3dassets.dev/assets/7082/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-kelp-forest-55b5b2d9",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "063c5af87d3b8a37",
+      "triangles": 16900,
+      "vertices": 25123,
+      "meshes": 232,
+      "nodes": 288,
+      "materials": 3,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        4.302,
+        4.515,
+        2.958
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "Three stalks, a shared kelp clump and low holdfast ecology form a static seabed study.",
+      "validGlb": true
+    },
+    {
+      "filename": "reef_wall_straight.glb",
+      "category": "reef_wall",
+      "sizeBytes": 133600,
+      "originalName": "Reef wall straight (Coral Reef and Underwater Scenery)",
+      "assetId": "7047",
+      "slug": "underwater-reef-worlds-reef-wall-straight-c60da500",
+      "url": "https://cdn.3dassets.dev/assets/7047/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-reef-wall-straight-c60da500",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "57a8ef01e1405bf4",
+      "triangles": 2696,
+      "vertices": 8088,
+      "meshes": 6,
+      "nodes": 7,
+      "materials": 1,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        4.105,
+        2.541,
+        1.394
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "Four-metre reef wall with a continuous matching end profile and broken upper surface.",
+      "validGlb": true
+    },
+    {
+      "filename": "swim_through_arch.glb",
+      "category": "reef_wall",
+      "sizeBytes": 69500,
+      "originalName": "Swim-through reef arch (Coral Reef and Underwater Scenery)",
+      "assetId": "7050",
+      "slug": "underwater-reef-worlds-swim-through-arch-d4910397",
+      "url": "https://cdn.3dassets.dev/assets/7050/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-swim-through-arch-d4910397",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "17d0c29c024bc4d8",
+      "triangles": 1240,
+      "vertices": 3720,
+      "meshes": 15,
+      "nodes": 16,
+      "materials": 2,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        4.16,
+        3.15,
+        1.679
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "Open two-metre-high passage through a sculpted reef buttress.",
+      "validGlb": true
+    },
+    {
+      "filename": "reef_wall_overhang.glb",
+      "category": "reef_wall",
+      "sizeBytes": 187680,
+      "originalName": "Reef wall with overhang (Coral Reef and Underwater Scenery)",
+      "assetId": "7049",
+      "slug": "underwater-reef-worlds-reef-wall-overhang-de3724a0",
+      "url": "https://cdn.3dassets.dev/assets/7049/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-reef-wall-overhang-de3724a0",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "494f2474dc3a9ff3",
+      "triangles": 3636,
+      "vertices": 10908,
+      "meshes": 20,
+      "nodes": 21,
+      "materials": 2,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        4.105,
+        2.541,
+        2.8
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "Matching wall module carries a projecting coral-covered ledge.",
+      "validGlb": true
+    },
+    {
+      "filename": "reef_wall_corner.glb",
+      "category": "reef_wall",
+      "sizeBytes": 95916,
+      "originalName": "Reef wall inside corner (Coral Reef and Underwater Scenery)",
+      "assetId": "7048",
+      "slug": "underwater-reef-worlds-reef-wall-corner-04fdf31d",
+      "url": "https://cdn.3dassets.dev/assets/7048/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-reef-wall-corner-04fdf31d",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "e1a833c942909c62",
+      "triangles": 1952,
+      "vertices": 5856,
+      "meshes": 3,
+      "nodes": 4,
+      "materials": 1,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        4.198,
+        2.18,
+        4.196
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "L-shaped reef wall joins orthogonal four-metre modules.",
+      "validGlb": true
+    },
+    {
+      "filename": "reef_rock_outcrop.glb",
+      "category": "rock",
+      "sizeBytes": 54172,
+      "originalName": "Reef rock outcrop (Coral Reef and Underwater Scenery)",
+      "assetId": "7057",
+      "slug": "underwater-reef-worlds-rock-outcrop-7a1a585d",
+      "url": "https://cdn.3dassets.dev/assets/7057/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-rock-outcrop-7a1a585d",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "52b0184507348430",
+      "triangles": 1080,
+      "vertices": 3240,
+      "meshes": 3,
+      "nodes": 4,
+      "materials": 1,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        1.83,
+        2.154,
+        1.164
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "High irregular outcrop with smaller attached talus stones.",
+      "validGlb": true
+    },
+    {
+      "filename": "reef_boulder_cluster.glb",
+      "category": "rock",
+      "sizeBytes": 54196,
+      "originalName": "Reef boulder cluster (Coral Reef and Underwater Scenery)",
+      "assetId": "7058",
+      "slug": "underwater-reef-worlds-boulder-cluster-194818b8",
+      "url": "https://cdn.3dassets.dev/assets/7058/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-boulder-cluster-194818b8",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "3f8c62d4bd153278",
+      "triangles": 1080,
+      "vertices": 3240,
+      "meshes": 3,
+      "nodes": 4,
+      "materials": 1,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        2.253,
+        0.971,
+        1.391
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "Three water-rounded boulders with distinct silhouettes.",
+      "validGlb": true
+    },
+    {
+      "filename": "wreck_hull_plate.glb",
+      "category": "wreck",
+      "sizeBytes": 9632,
+      "originalName": "Wreck hull plate (Coral Reef and Underwater Scenery)",
+      "assetId": "7059",
+      "slug": "underwater-reef-worlds-hull-plate-12728c1a",
+      "url": "https://cdn.3dassets.dev/assets/7059/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-hull-plate-12728c1a",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "ed20bf71e80f2d83",
+      "triangles": 824,
+      "vertices": 2472,
+      "meshes": 10,
+      "nodes": 11,
+      "materials": 1,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        2,
+        0.14,
+        1.2
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "Corroded bent metal plate with reinforced edges and visible rivets.",
+      "validGlb": true
+    },
+    {
+      "filename": "admiralty_anchor.glb",
+      "category": "wreck",
+      "sizeBytes": 31260,
+      "originalName": "Admiralty-style anchor (Coral Reef and Underwater Scenery)",
+      "assetId": "7062",
+      "slug": "underwater-reef-worlds-admiralty-anchor-3327696a",
+      "url": "https://cdn.3dassets.dev/assets/7062/v1/model.glb",
+      "pageUrl": "https://3dassets.dev/assets/underwater-reef-worlds-admiralty-anchor-3327696a",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "b3b4fa09147cb52d",
+      "triangles": 568,
+      "vertices": 1704,
+      "meshes": 6,
+      "nodes": 7,
+      "materials": 1,
+      "textures": 0,
+      "animations": 0,
+      "sizeMeters": [
+        1.54,
+        1.887,
+        0.24
+      ],
+      "extensionsUsed": [
+        "KHR_mesh_quantization"
+      ],
+      "summary": "Stocked two-fluke anchor with a shank, curved arms and top ring.",
+      "validGlb": true
+    }
+  ]
+}
