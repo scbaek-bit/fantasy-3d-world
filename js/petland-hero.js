@@ -998,6 +998,36 @@ W.heroFieldDodge = function(){
 W.createCreatorPreview = function(canvas){
   let renderer = null, scene = null, cam = null, hero = null, curCls = null, curTint = 0, t = 0, alive = true;
   let yaw = -.24, yawVel = 0, holdT = 0, spinPaused = true;
+  let frameId = null;
+  const stageMeshes = [];
+  function releaseHero(){
+    if (!hero) return;
+    scene.remove(hero.group);
+    // SkeletonUtils clones skeletons, but their geometry and GLB maps are shared.
+    const skeletons = new Set();
+    hero.model?.traverse(node => {
+      if (node.isSkinnedMesh && node.skeleton) skeletons.add(node.skeleton);
+    });
+    for (const skeleton of skeletons) skeleton.dispose();
+    hero.dispose?.();
+    hero = null;
+  }
+  function dispose(){
+    if (!alive) return;
+    alive = false;
+    if (frameId !== null) cancelAnimationFrame(frameId);
+    try {
+      releaseHero();
+    } finally {
+      for (const mesh of stageMeshes) {
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+      }
+      stageMeshes.length = 0;
+      renderer?.dispose();
+      renderer = scene = cam = null;
+    }
+  }
   try {
     renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
@@ -1009,10 +1039,10 @@ W.createCreatorPreview = function(canvas){
     cam = new THREE.PerspectiveCamera(34, 1, 0.05, 40); cam.position.set(0, 1.32, 3.85); cam.lookAt(0, .69, 0);
     // 받침대
     const pad = new THREE.Mesh(new THREE.CylinderGeometry(.67,.73,.12,32), new THREE.MeshStandardMaterial({color:0x6d6449,roughness:.91,metalness:.06}));
-    pad.position.y = -0.06; scene.add(pad);
+    pad.position.y = -0.06; scene.add(pad); stageMeshes.push(pad);
     const halo = new THREE.Mesh(new THREE.RingGeometry(.61,.65,48), new THREE.MeshBasicMaterial({ color: 0xc7aa6d, transparent: true, opacity: .70, side: THREE.DoubleSide }));
-    halo.rotation.x = -Math.PI / 2; halo.position.y = .003; scene.add(halo);
-  } catch (e) { renderer = null; }
+    halo.rotation.x = -Math.PI / 2; halo.position.y = .003; scene.add(halo); stageMeshes.push(halo);
+  } catch (e) { dispose(); }
   function resize(){
     if (!renderer) return;
     const b = canvas.getBoundingClientRect(); const w = Math.max(80, Math.round(b.width || canvas.clientWidth || 260)), h = Math.max(80, Math.round(b.height || canvas.clientHeight || 260));
@@ -1042,7 +1072,7 @@ W.createCreatorPreview = function(canvas){
     }
     curCls = cls;
     curTint = next;
-    if (hero && hero.group) { try { scene.remove(hero.group); hero.dispose?.(); } catch (e) {} }
+    releaseHero();
     if(!same)yaw=-.24;spinPaused=true;holdT=0;yawVel=0;
     try { hero = W.makeClassHero(cls, { height: 1.42, preview:true, tint }); } catch (e) { hero = null; }
     if (hero) { hero.group.position.y = 0; hero.group.rotation.y = yaw; scene.add(hero.group); }
@@ -1080,11 +1110,12 @@ W.createCreatorPreview = function(canvas){
     spin(){ holdT = 0; spinPaused = false; return true; },
     dragBy(dx){ yaw += dx; holdT = 1.8; spinPaused = true; yawVel = dx / 0.016 * 0.35; return yaw; },
     release(vel){ holdT = 1.8; yawVel = Math.max(-14, Math.min(14, vel || yawVel || 0)); return yawVel; },
-    dispose(){ alive = false; try { if (hero && hero.group && scene) {scene.remove(hero.group);hero.dispose?.();} } catch (e) {} try { if (renderer) { renderer.dispose(); } } catch (e) {} renderer = null; hero = null; }
+    dispose
   };
   let last = performance.now();
   (function loop(){
-    if (!alive) return; requestAnimationFrame(loop);
+    if (!alive) return;
+    frameId = requestAnimationFrame(loop);
     const now = performance.now(); const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
     if (!renderer || !hero) return;
     if (holdT > 0) holdT -= dt;
