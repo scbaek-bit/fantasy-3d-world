@@ -259,8 +259,17 @@ function initJoy(){
     base.style.left = Math.round((swap ? w - 72 : 72)) + 'px'; base.style.top = Math.round(h - bottomM - 54) + 'px';
     knob.style.transform = 'translate(-50%,-50%)';
   };
-  UI._joyRest = rest;
-  rest(); window.addEventListener('resize', () => { if (pid == null) rest(); });
+  // Reset both the visual pad and the movement vector when its anchor changes.
+  const resetJoy = () => {
+    const el = capturedEl, id = pid;
+    capturedEl = null;
+    pid = app.joy.pid = null;
+    app.joy.x = app.joy.z = 0;
+    if (el?.hasPointerCapture?.(id)) el.releasePointerCapture(id);
+    rest();
+  };
+  UI._joyRest = resetJoy;
+  rest();
   const start = (e, el) => {
     if ((app.mode !== 'field' && app.mode !== 'arena' && app.mode !== 'dungeon') || pid != null) return;
     if (e.target && e.target.closest && e.target.closest('button')) return;   // 버튼이 항상 우선!
@@ -282,9 +291,18 @@ function initJoy(){
     e.preventDefault();
   };
   zone.addEventListener('pointermove', move); base.addEventListener('pointermove', move);
-  const up = (e) => { if (pid == null || (e && e.pointerId != null && e.pointerId !== pid)) return; pid = null; app.joy.pid = null; app.joy.x = 0; app.joy.z = 0; capturedEl = null; rest(); };
-  [zone, base].forEach(el => { el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up); });
-  window.addEventListener('blur', () => { if (pid != null) { pid = null; app.joy.pid = null; app.joy.x = 0; app.joy.z = 0; rest(); } });
+  const up = e => { if (pid === e.pointerId) resetJoy(); };
+  for (const el of [zone, base]) {
+    for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      el.addEventListener(event, up);
+    }
+  }
+  const clearInput = () => {
+    for (const key of Object.keys(app.keys)) app.keys[key] = false;
+    resetJoy();
+  };
+  window.addEventListener('blur', clearInput);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput(); });
   window.addEventListener('keydown', (e) => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
     app.keys[e.code] = true;
