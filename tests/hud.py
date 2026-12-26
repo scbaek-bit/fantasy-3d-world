@@ -8,12 +8,15 @@ html = (root / 'index.html').read_text()
 css = '\n'.join((root / path).read_text() for path in
                 re.findall(r'href="([^":?]+\.css)', html))
 controls = html[html.index('<div id="joyZone"'):html.index('<div id="hudSnapGuides"')]
+tools = html[html.index('<div class="hud-drag v9-tr"'):html.index('<div id="hudMenu"')]
 guide = html[html.index('<div id="poke"'):html.index('<!-- 도감 -->')]
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path='/usr/bin/chromium')
     page = browser.new_page(has_touch=True)
-    page.set_content(f'<style>{css}</style><div id="hud">{controls}{guide}</div>')
+    page.set_content(f'<style>{css}</style><div id="hud">{tools}{controls}{guide}</div>')
     page.evaluate("""()=>{
+      // Include the runtime fullscreen control.
+      const extra=btnMenu.cloneNode(false); extra.id='optFullscreenTop'; btnMenu.before(extra)
       poke.classList.add('on')
       poke.setAttribute('aria-hidden','false')
       pokeText.textContent='광장 옆 야생 펫에게 다가가 보세요. 이동은 왼쪽 조이스틱 또는 WASD, 가까이 가면 간식 버튼이 나타나요. 간식을 주면 첫 친구를 만들 수 있어요!'
@@ -44,6 +47,9 @@ with sync_playwright() as pw:
                         assert gap >= 4, (case,other,gap)
                 guide_box = page.locator('#poke').bounding_box()
                 if mode == "field":
+                    if w > h:
+                        menu = page.locator('.v9-tr-tools').bounding_box()
+                        assert menu['y']+menu['height']+4 <= min(b[2] for b in boxes), case
                     assert page.locator('#pokeNext').bounding_box()['height'] >= 44
                     gx,gy = guide_box['x'],guide_box['y']
                     assert gx >= 0 and gy >= 0

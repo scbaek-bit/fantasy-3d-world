@@ -74,9 +74,12 @@ body.mode-field .v9-iconbtn span, body.mode-dungeon .v9-iconbtn span {  color: v
 body.mode-field .v9-iconbtn.arcade, body.mode-dungeon .v9-iconbtn.arcade {  background: linear-gradient(180deg, #f3ddb0, #edd095) !important; border-color: #fff3c6 !important; }
 body.mode-field .v9-iconbtn.arcade svg, body.mode-field .v9-iconbtn.arcade span, body.mode-dungeon .v9-iconbtn.arcade svg, body.mode-dungeon .v9-iconbtn.arcade span {  color: var(--gds-ink) !important; }
 body.mode-field .v9-iconbtn .hot-badge, body.mode-dungeon .v9-iconbtn .hot-badge {  background: #e8703d !important; color: #fffaf0 !important; border: 1px solid #7a2f14 !important; border-radius: 6px !important; font-family: var(--gds-font) !important; }
-/* 전체 메뉴(더보기) 버튼은 접어서 설정 메뉴 안으로 — HUD 한 줄 정리 */
+/* 전체화면 버튼 포함 7개. 낮은 가로 화면에서는 두 줄로 배치한다. */
 body.mode-field #btnHudMenu, body.mode-dungeon #btnHudMenu {  display: flex !important; }
-body.mode-field #hudTR .v9-tr-tools, body.mode-dungeon #hudTR .v9-tr-tools {  grid-template-columns: repeat(2, 44px) !important; }
+body.mode-field #hudTR .v9-tr-tools, body.mode-dungeon #hudTR .v9-tr-tools {  grid-template-columns: repeat(var(--tool-columns, 2), 44px) !important; }
+@media (orientation: landscape) and (min-width: 600px) and (max-height: 500px) {
+  #hudTR { --tool-columns: 4; }
+}
 
 /* 대표 펫 링 */
 body #petRing{ background: var(--v105-glass-2) !important; background-image: none !important; border: 2px solid var(--gds-accent) !important; border-radius: 50% !important; box-shadow: var(--v105-shadow) !important; }
