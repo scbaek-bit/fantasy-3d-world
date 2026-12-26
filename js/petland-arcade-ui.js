@@ -110,8 +110,17 @@ AUI.renderHub = function(){
 };
 function evoStrip(){
   const list = W.SV_EVO_LIST || []; if (!list.length) return '';
-  return '<div class="evo-strip"><b>' + UI.icon('spark') + '진화 레시피 · 무기 Lv.3 + 짝꿍 패시브 Lv.2</b>' + list.map(e => '<span class="evo-step">' + svImg(e.wid) + ' ' + esc(e.ko) + ' + ' + svImg(e.pid) + ' ' + esc(e.pko) + ' = <em>' + esc(e.name) + '</em></span>').join('') + '</div>';
+  /* v10.5 (#36595): 긴 6줄 진화표 → 뱀서식 2열 초슬림 아이콘 조합식 [무기]+[패시브]=[진화] + 더보기 상세 스크롤 */
+  const chips = list.map(e => '<button type="button" class="svf-chip" data-evo-wid="' + e.wid + '" aria-label="' + esc(e.name) + ' 조합식 더보기">' + svImg(e.wid, 'svf-ic') + '<i>+</i>' + svImg(e.pid, 'svf-ic') + '<i>=</i>' + svImg(e.wid, 'svf-ic ev', true) + '</button>').join('');
+  const rows = list.map(e => '<div class="svf-row" data-evo-row="' + e.wid + '">' + svImg(e.wid, 'svf-ic') + '<i>+</i>' + svImg(e.pid, 'svf-ic') + '<i>=</i>' + svImg(e.wid, 'svf-ic ev', true) + '<b>' + esc(e.ko) + ' + ' + esc(e.pko) + ' = <em>' + esc(e.name) + '</em></b><small>' + esc(e.desc) + '</small></div>').join('');
+  return '<div class="svf-head"><span>진화 조합식</span><em>무기 Lv.3 + 짝꿍 Lv.2</em><button type="button" class="svf-more" aria-expanded="false">더보기 ▾</button></div><div class="svf-grid">' + chips + '</div><div class="svf-detail" hidden>' + rows + '</div>';
 }
+AUI.bindEvoStrip = function(){
+  const de = $('#svDraftEvo'); if (!de) return;
+  const more = de.querySelector('.svf-more'), detail = de.querySelector('.svf-detail');
+  if (more && detail && !more._bound) { more._bound = true; more.addEventListener('click', () => { const willOpen = detail.hasAttribute('hidden'); if (willOpen) detail.removeAttribute('hidden'); else detail.setAttribute('hidden', ''); more.setAttribute('aria-expanded', willOpen ? 'true' : 'false'); more.textContent = willOpen ? '접기 ▴' : '더보기 ▾'; }); }
+  de.querySelectorAll('.svf-chip').forEach(ch => { if (ch._bound) return; ch._bound = true; ch.addEventListener('click', () => { if (!detail) return; detail.removeAttribute('hidden'); if (more) { more.setAttribute('aria-expanded', 'true'); more.textContent = '접기 ▴'; } const row = detail.querySelector('[data-evo-row="' + ch.getAttribute('data-evo-wid') + '"]'); if (row && row.scrollIntoView) { try { row.scrollIntoView({ block: 'nearest' }); } catch (e) {} } row && (row.classList.add('hot'), setTimeout(() => row.classList.remove('hot'), 900)); }); });
+};
 function svShopEntry(){
   const a = D.game.arcade; const sg = a.survivalGold || 0;
   return '<div class="sv-shop-entry"><button type="button" class="arc-shop-btn" id="svShopOpen">' + UI.icon('shop') + '<b>강화 상점</b><span class="sv-shop-gold">' + UI.icon('coin') + '생존 골드 <b>' + sg + '</b></span></button><span class="sv-shop-note">영구 강화 · 환불 없음</span></div>';
@@ -332,10 +341,18 @@ AUI.pdConfetti = function(){
 /* --- 서바이벌 HUD --- */
 const SV_ICONS = { aura: 'aura', holy: 'sword', bolt: 'bolt', boom: 'boom', daggerfan: 'dash', arrow: 'target' };
 const SV_PICONS = { might: 'bolt', wind: 'dash', blast: 'target', swift: 'spin', hawk: 'target', life: 'heart' };
-/* v9.9 (#41901/#41914): 서바이벌 전용 카툰 PNG 아이콘 12종 (무기 6 · 패시브 6) */
+/* v10.5: MASTER-ARTPACK-08(survival-aqua) 3D 클레이 WebP 아이콘 24종 (기본 12 + 진화 6 + 신규 4무기·2패시브)
+   구 v105-sv-icons/·sv-w-*.png 자산은 삭제하지 않고 보존(fallback). */
+const SV_ART = { holy: 'sword', boom: 'axe', bolt: 'fireball', daggerfan: 'dagger', arrow: 'arrow', aura: 'aura', whip: 'whip', lightning: 'lightning', ice: 'ice_lance', boomerang: 'boomerang', might: 'power', wind: 'boots', blast: 'orb', swift: 'gauntlet', hawk: 'eye', life: 'heart', magnet: 'magnet', clover: 'clover' };
+const SV_ART_EVO = { holy: 'celestial_sword', boom: 'typhoon_axes', bolt: 'hellfire_meteor', daggerfan: 'thousand_daggers', arrow: 'starlight_bow', aura: 'sanctuary_barrier' };
 const SV_PNG = { holy: 'sv-w-sword', boom: 'sv-w-axe', bolt: 'sv-w-fireball', daggerfan: 'sv-w-dagger', arrow: 'sv-w-arrow', aura: 'sv-w-aura', might: 'sv-p-power', wind: 'sv-p-boots', blast: 'sv-p-orb', swift: 'sv-p-gauntlet', hawk: 'sv-p-eye', life: 'sv-p-heart' };
-function svImg(id, cls){ const n = SV_PNG[id]; if (!n) return UI.icon(SV_ICONS[id] || SV_PICONS[id] || 'star'); let q = ''; try { const b = (D.V96 && D.V96.MG_BASE) || ''; const qi = b.indexOf('?'); q = qi >= 0 ? b.slice(qi) : ''; } catch (e) {} return '<img class="sv-ic ' + (cls || '') + '" src="assets/minigames/' + n + '.png' + q + '" alt="" draggable="false">'; }
-W.SV_PNG = SV_PNG;
+const SV_ART_BASE = 'assets/artpack/survival-aqua/';
+function svImg(id, cls, evolved){
+  const art = evolved && SV_ART_EVO[id] ? SV_ART_EVO[id] : SV_ART[id];
+  if (!art) return UI.icon(SV_ICONS[id] || SV_PICONS[id] || 'star');
+  return '<img class="sv-ic ' + (cls || '') + (evolved ? ' evo-ic' : '') + '" src="' + SV_ART_BASE + art + '.webp?v=34" alt="" draggable="false" onerror="this.onerror=null;this.src=\'assets/minigames/' + (SV_PNG[id] || 'sv-w-sword') + '.png?v=34\'">';
+}
+W.SV_PNG = SV_PNG; W.SV_ART = SV_ART; W.SV_ART_EVO = SV_ART_EVO;
 AUI.renderSurvivalHud = function(sv){
   if (!sv) return;
   const set = (id, v, prop) => { const e = $(id); if (!e) return; if (prop) { if (e.style[prop] !== v) e.style[prop] = v; } else if (e.textContent !== String(v)) e.textContent = v; };
@@ -348,13 +365,13 @@ AUI.renderSurvivalHud = function(sv){
   if (wh) {
     const pip = (lv) => '<span class="sv-pips">' + [0, 1, 2].map(i => '<i class="' + (i < lv ? 'on' : '') + '"></i>').join('') + '</span>';
     let html = '';
-    for (let i = 0; i < 6; i++) { const w = sv.weapons[i]; if (w) { const def = W.SV_WEAPONS[w.id] || {}; const pv = sv.passives[def.evo ? def.evo.passive : ''] || 0; const ready = w.lvl >= 3 && !w.evolved && pv >= 2; html += '<span class="sv-sq w' + (w.evolved ? ' evo' : '') + (ready ? ' ready' : '') + '" data-wid="' + w.id + '" title="' + esc(w.ko) + '">' + svImg(w.id, 'sv-ic-w') + pip(w.lvl) + (ready ? '<em class="sv-star">★</em>' : '') + (w.evolved ? '<em class="sv-evo-tag">EVO</em>' : '') + '</span>'; } else html += '<span class="sv-sq empty"></span>'; }
+    for (let i = 0; i < 6; i++) { const w = sv.weapons[i]; if (w) { const def = W.SV_WEAPONS[w.id] || {}; const pv = def.evo ? (sv.passives[def.evo.passive] || 0) : 0; const ready = !!(def.evo && w.lvl >= 3 && !w.evolved && pv >= 2); html += '<span class="sv-sq w' + (w.evolved ? ' evo' : '') + (ready ? ' ready' : '') + '" data-wid="' + w.id + '" title="' + esc(w.ko) + '">' + svImg(w.id, 'sv-ic-w', !!w.evolved) + pip(w.lvl) + (ready ? '<em class="sv-star">★</em>' : '') + (w.evolved ? '<em class="sv-evo-tag">EVO</em>' : '') + '</span>'; } else html += '<span class="sv-sq empty"></span>'; }
     const pids = Object.keys(sv.passives || {});
     for (let i = 0; i < 6; i++) { const id = pids[i]; if (id) { html += '<span class="sv-sq p" data-pid="' + id + '" title="' + esc((W.SV_PASSIVES[id] || {}).ko || id) + '">' + svImg(id, 'sv-ic-p') + pip(sv.passives[id]) + '</span>'; } else html += '<span class="sv-sq empty p"></span>'; }
     html = '<div class="sv-slotgrid">' + html + '</div>';
     if (wh.innerHTML !== html) wh.innerHTML = html;
   }
-  const boss = $('#svBoss'); if (boss) { boss.classList.toggle('on', !!sv.boss); if (sv.boss) { const bf = $('#svBossFill'); if (bf) bf.style.width = Math.max(0, Math.round(sv.boss.hp / sv.boss.maxHp * 100)) + '%'; set('#svBossTxt', sv.boss.hp + ' / ' + sv.boss.maxHp); } }
+  const boss = $('#svBoss'); if (boss) { boss.classList.toggle('on', !!sv.boss); boss.classList.toggle('final', !!(sv.boss && sv.boss.final)); if (sv.boss) { const bf = $('#svBossFill'); if (bf) bf.style.width = Math.max(0, Math.round(sv.boss.hp / sv.boss.maxHp * 100)) + '%'; set('#svBossTxt', sv.boss.hp + ' / ' + sv.boss.maxHp); const bn = boss.querySelector('b'); if (bn) bn.textContent = sv.boss.final ? '최종 보스' : '보스'; } }
   const df = $('#svDamageFlash'); if (df) df.style.opacity = Math.min(0.5, sv.damageFlash || 0);
   // 레벨업 3장 카드
   const draft = $('#svDraft');
@@ -362,8 +379,8 @@ AUI.renderSurvivalHud = function(sv){
     const key = sv.levelups + ':' + sv.draft.map(c => c.kind + (c.wid || c.pid || '')).join(',');
     if (AUI.svDraftKey !== key) {
       AUI.svDraftKey = key; draft.classList.add('on');
-      const de = $('#svDraftEvo'); if (de) de.innerHTML = evoStrip();
-      $('#svDraftCards').innerHTML = sv.draft.map((c, i) => '<button type="button" class="sv-card k-' + c.kind + (c.pair ? ' pair' : '') + '" data-sv-card="' + i + '"><span class="svc-ico">' + (c.wid ? svImg(c.wid) : c.pid ? svImg(c.pid) : UI.icon('spark')) + '</span>' + (c.pair ? '<i class="sv-pair">진화 짝꿍!</i>' : '') + '<b>' + esc(c.title) + '</b><span>' + esc(c.desc) + '</span><em>' + (c.kind === 'evo' ? '진화!' : c.kind === 'pup' ? '패시브' : '무기') + '</em></button>').join('');
+      const de = $('#svDraftEvo'); if (de) { de.innerHTML = evoStrip(); AUI.bindEvoStrip(); }
+      $('#svDraftCards').innerHTML = sv.draft.map((c, i) => '<button type="button" class="sv-card k-' + c.kind + (c.pair ? ' pair' : '') + '" data-sv-card="' + i + '"><span class="svc-ico">' + (c.kind === 'evo' ? svImg(c.wid, '', true) : c.wid ? svImg(c.wid) : c.pid ? svImg(c.pid) : UI.icon('spark')) + '</span>' + (c.pair ? '<i class="sv-pair">진화 짝꿍!</i>' : '') + '<b>' + esc(c.title) + '</b><span>' + esc(c.desc) + '</span><em>' + (c.kind === 'evo' ? '진화!' : c.kind === 'pup' ? '패시브' : '무기') + '</em></button>').join('');
       try { Sfx().cardShow && Sfx().cardShow(); } catch (e) {}
     }
   } else if (draft) { draft.classList.remove('on'); AUI.svDraftKey = null; }
@@ -381,7 +398,10 @@ AUI.svChestSpin = function(){
   AUI._reelTimer && clearInterval(AUI._reelTimer); AUI._reelTimer = null;
   const reels = chest.querySelectorAll('.reel'); reels.forEach((r2, i) => { const rw = res.rewards[i % res.rewards.length]; r2.textContent = rw ? rw.label : '★'; r2.classList.add('won'); });
   chest.querySelector('#svChestReels').classList.remove('rolling');
-  chest.querySelector('#svChestResult').innerHTML = (res.evolved ? '<span class="sv-evolved">EVOLVED!</span>' : '') + '<span class="sv-jackpot ' + (res.jackpot || res.evolved ? 'hot' : '') + '">' + (res.evolved ? '진화 성공! 무기가 초월했어요!' : res.jackpot ? 'JACKPOT! ×' + res.spins + ' 연속 보상!' : '보상 획득!') + '</span>' + res.rewards.map(rw => '<span class="sv-rw">' + UI.icon(rw.kind === 'evo' ? 'spark' : rw.kind === 'coins' ? 'coin' : rw.kind === 'heal' ? 'heal' : rw.kind === 'buff' ? 'bolt' : rw.kind === 'magnet' ? 'target' : 'star') + esc(rw.label) + '</span>').join('');
+  /* v10.5: 보물 상자 보상 아이콘 → ARTPACK-09 boosters-a WebP (코인·회복·공격·자석·강화·진화) */
+  const boostIc = { coins: 'bonus_coins', heal: 'healing_potion', buff: 'double_point', magnet: 'coin_magnet', upgrade: 'gold_hammer', evo: 'star_ticket' };
+  const bIco = rw => { const f = boostIc[rw.kind] || 'wild_cube'; return '<img class="sv-boost-ic" src="assets/artpack/boosters-a/' + f + '.webp?v=34" alt="" draggable="false">'; };
+  chest.querySelector('#svChestResult').innerHTML = (res.evolved ? '<span class="sv-evolved">EVOLVED!</span>' : '') + '<span class="sv-jackpot ' + (res.jackpot || res.evolved ? 'hot' : '') + '">' + (res.evolved ? '진화 성공! 무기가 초월했어요!' : res.jackpot ? 'JACKPOT! ×' + res.spins + ' 연속 보상!' : '보상 획득!') + '</span>' + res.rewards.map(rw => '<span class="sv-rw">' + bIco(rw) + esc(rw.label) + '</span>').join('');
   if (res.evolved) { const cf = $('#svChest'); if (cf) { cf.classList.remove('evolved-flash'); void cf.offsetWidth; cf.classList.add('evolved-flash'); } }
   chest.querySelector('#svChestSpin').textContent = '닫기';
   AUI.svChestState = 'done';
@@ -834,7 +854,7 @@ AUI.bind = function(){
     if (t.closest('#btnArcade')) { try { Sfx().click && Sfx().click(); } catch (er) {} AUI.openHub(); return; }
     if (t.closest('#arcadeClose')) { AUI.closeHub(); return; }
     if (t.closest('[data-arc-mode]')) { AUI.hubMode.hotMode = t.closest('[data-arc-mode]').getAttribute('data-arc-mode') === 'hot'; AUI.renderHub(); return; }
-    if (t.closest('.arc-toggle-stages')) { const card = t.closest('.arc-card'); if (card) card.classList.toggle('open'); return; }
+    if (t.closest('.arc-toggle-stages')) { const card = t.closest('.arc-card'); if (card) { const open=card.classList.toggle('open'); t.closest('.arc-toggle-stages').setAttribute('aria-expanded',String(open)); if(open){ const sc=card.querySelector('.route-scroll'), current=card.querySelector('.route-next')||Array.from(card.querySelectorAll('.route-node.done')).pop(); if(sc&&current) requestAnimationFrame(()=>{const sr=sc.getBoundingClientRect(), cr=current.getBoundingClientRect();sc.scrollTop=Math.max(0,sc.scrollTop+cr.top-sr.top-sc.clientHeight/2+cr.height/2);}); } } return; }
     const st = t.closest('[data-arc-start]'); if (st) { const gid = st.getAttribute('data-arc-start'); const stage = +st.getAttribute('data-stage') || 1; const card = t.closest('.arc-card'); let mode = 'quick'; if (gid === 'survival' && card) { const mb = card.querySelector('[data-sv-mode].on'); mode = mb ? mb.getAttribute('data-sv-mode') : 'quick'; } if (gid === 'survival') { AUI.openSurvivalPrep(stage, { mode, hot: AUI.hubMode.hotMode }); return; } AUI.startFromHub(gid, stage, { mode, hot: AUI.hubMode.hotMode }); return; }
     if (t.closest('#svShopOpen')) { AUI.openSvShop(); return; }
     if (t.closest('#svShopClose') || t.closest('[data-sv-shop-close]')) { AUI.closeSvShop(); return; }

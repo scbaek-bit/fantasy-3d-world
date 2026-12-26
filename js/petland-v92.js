@@ -69,6 +69,8 @@ UI.floatTextWorld = function(text, x, y, z, color, cam, opt){
 };
 UI.bubbleAt = function(text, x, y, z, cam, dur){
   const layer = $('#emoteLayer'); if (!layer || !cam) return;
+  /* v10.5: 필드 펫 말풍선은 동시 1개만 (새 말풍선이 이전 것을 대체) */
+  if (D.app && D.app.mode === 'field' && UI._bubbles.length) { for (const ob of UI._bubbles) { try { ob.el.remove(); } catch (e) {} } UI._bubbles.length = 0; }
   const el = document.createElement('div'); el.className = 'bubble3d'; el.textContent = text; layer.appendChild(el);
   UI._bubbles.push({ el, x, y, z, cam, t: 0, dur: dur || 1.8 });
   if (UI._bubbles.length > 10) { const b = UI._bubbles.shift(); try { b.el.remove(); } catch (e) {} }
@@ -87,7 +89,10 @@ UI.updateEmotes = function(dt){
   }
   for (let i = UI._bubbles.length - 1; i >= 0; i--) {
     const b = UI._bubbles[i]; b.t += dt; if (b.t >= b.dur) { try { b.el.remove(); } catch (e) {} UI._bubbles.splice(i, 1); continue; }
-    v.set(b.x, b.y, b.z).project(b.cam); const sx = (v.x * 0.5 + 0.5) * Wd, sy = (-v.y * 0.5 + 0.5) * Hd;
+    v.set(b.x, b.y, b.z).project(b.cam); let sx = (v.x * 0.5 + 0.5) * Wd, sy = (-v.y * 0.5 + 0.5) * Hd;
+    /* v10.5: 화면 밖 말풍선 잘림 방지 — 화면 폭 12%~88% · 높이 10%~80% 클램프 */
+    const _bw = (b.el.offsetWidth || 120) * 0.6 + 8, _bh = (b.el.offsetHeight || 40) + 8;
+    sx = Math.min(Wd - _bw, Math.max(_bw, sx)); sy = Math.min(Hd * 0.80, Math.max(Hd * 0.10 + _bh, sy));
     const pop = 1 + 0.18 * Math.sin(Math.min(1, b.t / 0.2) * Math.PI); const out = b.t > b.dur - 0.25 ? (b.dur - b.t) / 0.25 : 1;
     b.el.style.transform = 'translate(-50%,-100%) translate(' + sx.toFixed(0) + 'px,' + sy.toFixed(0) + 'px) scale(' + (pop * out).toFixed(2) + ')';
     b.el.style.opacity = (v.z < 1 ? Math.min(1, b.t / 0.1) * out : 0).toFixed(2);
@@ -190,6 +195,22 @@ $('#eventChip') && $('#eventChip').addEventListener('click', () => { sfxClick();
 
 /* ====================================================================== 6) 모험가 HP/XP · 스킬 쿨다운 · 펫 링 HP (변경분만 갱신) */
 const _setTxt = (el, v) => { if (el && el.textContent !== v) el.textContent = v; };
+D.COMBAT_ART=Object.freeze({
+  knight:{attack:'assets/items/p1/starter-iron-sword.webp',skill:'assets/ui/combat/shield-bash.webp'},
+  ranger:{attack:'assets/items/p1/starter-crossbow.webp',skill:'assets/ui/combat/bolt-volley.webp'},
+  mage:{attack:'assets/items/p1/starter-wand.webp',skill:'assets/ui/combat/meteor.webp'}
+});
+function updateCombatArt(cls,def){
+  const art=D.COMBAT_ART[cls],atk=$('#btnAttack'),sk=$('#btnSkill');
+  if(atk&&sk&&atk.dataset.artClass!==cls){
+    atk.dataset.artClass=cls;
+    for(const [btn,img,src] of [[atk,$('#hudAttackArt'),art?.attack],[sk,$('#hudSkillArt'),art?.skill]]){
+      if(src){btn.dataset.art=cls;if(img)img.src=src;}else delete btn.dataset.art;
+    }
+    sk.setAttribute('aria-label',(def?.skill||'스킬')+' · 길게 눌러 펫 스킬 선택');
+    sk.title=(def?.skill||'스킬')+' · 길게 눌러 펫 스킬 선택';
+  }
+}
 UI.updateHeroStatus = function(){
   const g = D.game; const h = g.hero || {}; const cls = h.cls || 'knight'; const cd = D.HERO_CLASSES[cls] || D.HERO_CLASSES.knight;
   const lvl = Math.max(1, h.lvl || 1); const xp = Math.max(0, h.xp || 0); const need = D.heroXpNeed(lvl);
@@ -201,13 +222,15 @@ UI.updateHeroStatus = function(){
   const hf = $('#heroHpFill'); if (hf) { const w = Math.round(clamp(hp / Math.max(1, maxHp), 0, 1) * 100) + '%'; if (hf.style.width !== w) hf.style.width = w; }
   const xf = $('#heroXpFill'); if (xf) { const w = Math.round(clamp(xp / need, 0, 1) * 100) + '%'; if (xf.style.width !== w) xf.style.width = w; }
   const hh = $('#heroHud'); if (hh) hh.setAttribute('data-cls', cls);
+  updateCombatArt(cls,cd);
   // 필드 스킬 쿨다운 링
   const sf = $('#skillFill'); const sb = $('#btnSkill');
   if (sf && sb) {
     const cd0 = W.field ? (W.field.skillCd || 0) : 0; const pct = Math.round(clamp(1 - cd0 / (W.FIELD_SKILL_CD || 6), 0, 1) * 100);
     const w = pct + '%'; if (sf.style.width !== w) sf.style.width = w;
     const ready = cd0 <= 0.01; if (sb.classList.contains('ready') !== ready) sb.classList.toggle('ready', ready);
-    const cdTxt = ready ? '' : cd0.toFixed(1) + 's'; _setTxt($('#skillCdTxt'), cdTxt);
+    sb.style.setProperty('--gds-cd',(100-pct)+'%');
+    const cdTxt = ready ? '' : Math.ceil(cd0).toString(); _setTxt($('#skillCdTxt'), cdTxt);
   }
   // 대표 펫 HP 바 (작은 막대)
   const lead = D.leader(); const php = $('#petRingHp'); const pr = $('#petRing');
@@ -605,56 +628,111 @@ arenaBtnTap($('#arenaSkill'), () => { const r = W.arenaSkill && W.arenaSkill(); 
 })();
 
 /* ====================================================================== 12) 5클래스 캐릭터 선택 화면 (3D 회전 미리보기 · 스킨/의상 색) */
-let creatorPreview = null, creatorCls = 'knight', creatorTint = 0, creatorOpts = null, creatorBaseName = null;
+let creatorPreview = null, creatorPreviewKey = null, creatorCls = 'knight', creatorTint = 0, creatorOpts = null, creatorBaseName = null;
+let creatorNameResult = null;
+function creatorCheckName(raw){
+  const input=String(raw??'').trim(), name=D.cleanPlayerName(input,true);
+  if(!name||name!==input)return {ok:false,name,scope:'invalid',message:'1~10자 이름을 입력하세요. 사용할 수 없는 문자는 제외해 주세요.'};
+  const key=n=>String(n??'').trim().normalize('NFKC').toLowerCase();
+  const mp=W.multiplayer, connected=mp&&['hosting','joined'].includes(mp.status)&&mp.conns?.some(c=>c.open);
+  if(connected&&Object.values(mp.peers||{}).some(p=>key(p?.name)===key(name)))return {ok:false,name,scope:'duplicate',message:'현재 연결된 친구와 같은 이름이에요.'};
+  return {ok:true,name,scope:connected?'room':'offline',message:connected?'연결된 친구 이름과 중복 없음 · 전체 서버 미확인':'이름 형식 확인 완료 · 전체 서버 중복 확인은 미지원'};
+}
+function creatorShowNameCheck(result){
+  creatorNameResult=result;
+  const status=$('#crNameStatus');if(status){status.textContent=result?.message||'';status.dataset.state=result?.scope||'';}
+}
+function creatorRunNameCheck(){const result=creatorCheckName($('#crNameInput')?.value);creatorShowNameCheck(result);return result;}
 const CREATOR_GUARD_MS = 450; let creatorOpenedAt = 0; UI._creatorOpenedAt = 0;
 const creatorGuard = () => performance.now() - UI._creatorOpenedAt < CREATOR_GUARD_MS;
-const CR_ICON_FALLBACK = { knight: 'sword', barbarian: 'boom', mage: 'spark', rogue: 'dash', ranger: 'target' };
-const crIcon = (c) => { const n = c && c.icon; if (n && UI.ICON && UI.ICON[n]) return n; const f = CR_ICON_FALLBACK[c && c.cls] || 'spark'; return (UI.ICON && UI.ICON[f]) ? f : 'sword'; };
-UI.creatorState = function(){ return { open: !!($('#creatorScr') && $('#creatorScr').classList.contains('open')), cls: creatorCls, tint: creatorTint, name: ($('#crNameInput') || {}).value || '', openedAgo: UI._creatorOpenedAt ? Math.round(performance.now() - UI._creatorOpenedAt) : -1, mode: creatorOpts ? creatorOpts.mode : null, hasPreview: !!creatorPreview, cards: $$('#crClasses .cr-card').map(e => ({ cls: e.getAttribute('data-cr-cls'), on: e.classList.contains('on'), text: e.textContent.replace(/\s+/g, ' ').trim().slice(0, 60) })), colors: $$('#crColors .cr-color').length, startText: ($('#crStart') || {}).textContent || '' }; };
-function creatorRender(){
-  const c = D.HERO_CLASSES[creatorCls];
-  const name = $('#crClsName'); if (name) name.textContent = c.ko;
-  const role = $('#crClsRole'); if (role) role.textContent = c.role;
-  const ico = $('#crClsIco'); if (ico) ico.innerHTML = UI.icon ? UI.icon(crIcon(c)) : '';
-  const wb = $('#crWeaponBadge'); if (wb) wb.textContent = '시작 장비 · ' + c.weapon;
-  const sb = $('#crSkillBadge'); if (sb) sb.textContent = '스킬 · ' + c.skill;
-  const cls = $('#crClasses'); if (cls) cls.innerHTML = D.HERO_ORDER.map(k => { const d = D.HERO_CLASSES[k]; return '<button type="button" class="cr-card' + (k === creatorCls ? ' on' : '') + '" data-cr-cls="' + k + '" style="--hc:' + d.color + '"><i class="cr-card-ico" style="color:' + d.color + '">' + (UI.icon ? UI.icon(crIcon(d)) : '') + '</i><b>' + d.ko + '</b><small>' + d.role.split(' · ')[0] + '</small></button>'; }).join('');
-  const cols = $('#crColors'); if (cols) cols.innerHTML = D.HERO_TINTS.map((t, i) => '<button type="button" class="cr-color' + (i === creatorTint ? ' on' : '') + '" data-cr-tint="' + i + '" aria-label="' + t.ko + '"' + (t.hex == null ? '' : ' style="background:#' + t.hex.toString(16).padStart(6, '0') + '"') + '><span>' + (t.hex == null ? '기본' : '') + '</span></button>').join('');
-  const ni = $('#crNameInput'); if (ni && !ni._touched) ni.value = D.playerName ? D.playerName() : (D.game.playerName || D.DEFAULT_PLAYER_NAME || '큐비');
-  /* v9.8-C Rule #17: 첫 생성은 무료 · 시작 후 클래스 변경 = 클래스 변경권, 닉네임 변경 = 닉네임 변경권 */
-  const _mode = (creatorOpts && creatorOpts.mode) || 'new';
-  const _isNew = _mode === 'new' || !(D.game && D.game.creatorDone);
-  const _curCls = (D.game.hero && D.game.hero.cls) || 'knight'; const _curTint = (D.game.hero && D.game.hero.tint | 0) || 0;
-  const _curName = creatorBaseName || (D.playerName ? D.playerName() : (D.DEFAULT_PLAYER_NAME || '큐비'));
-  const _typedName = D.cleanPlayerName ? D.cleanPlayerName(ni ? ni.value : '', false) : (ni ? ni.value : _curName);
-  const _clsChanged = creatorCls !== _curCls || (creatorTint | 0) !== _curTint;
-  const _nameChanged = _typedName !== _curName;
-  const _tk = (D.game && D.game.shop) || {};
-  const _sub = $('#crSub'); if (_sub) _sub.textContent = _isNew ? '12가지 클래스 · 첫 모험가는 무료로 정해요' : '클래스 변경권 · 닉네임 변경권으로 바꿀 수 있어요';
-  const _hint = $('#crNameHint');
-  if (_hint) { if (_isNew) { _hint.textContent = '처음 한 번은 무료!'; _hint.className = 'cr-name-hint free'; } else if (_nameChanged) { _hint.textContent = '닉네임 변경권 1장 사용'; _hint.className = 'cr-name-hint' + ((_tk.nameChange || 0) > 0 ? ' free' : ' need-ticket'); } else { _hint.textContent = '이름 그대로'; _hint.className = 'cr-name-hint'; } }
-  let _tb = $('#crTickets'); if (!_tb) { _tb = document.createElement('div'); _tb.id = 'crTickets'; _tb.className = 'cr-ticket-bar'; const _st = $('#crStart'); if (_st && _st.parentNode) _st.parentNode.insertBefore(_tb, _st); }
-  if (_tb) {
-    if (_isNew) _tb.innerHTML = '<span class="ok">첫 캐릭터 선택 · 무료</span>';
-    else _tb.innerHTML = '<span class="' + (_clsChanged ? ((_tk.clsChange || 0) > 0 ? 'ok' : 'miss') : '') + '">클래스 변경권 <b>' + (_tk.clsChange || 0) + '</b>' + (_clsChanged ? ' · 사용 1' : ' · 유지') + '</span><span class="' + (_nameChanged ? ((_tk.nameChange || 0) > 0 ? 'ok' : 'miss') : '') + '">닉네임 변경권 <b>' + (_tk.nameChange || 0) + '</b>' + (_nameChanged ? ' · 사용 1' : ' · 유지') + '</span>';
-  }
-  const _missingTk = !_isNew && ((_clsChanged && !((_tk.clsChange || 0) > 0)) || (_nameChanged && !((_tk.nameChange || 0) > 0)));
-  const btn = $('#crStart'); if (btn) btn.textContent = creatorOpts && creatorOpts.mode === 'switch' ? (_missingTk ? '상점에서 변경권 구매' : '이 캐릭터로 변경!') : '이 캐릭터로 시작!';
-  if (_tb) { _tb.querySelectorAll('span').forEach(sp => { sp.style.pointerEvents = 'auto'; sp.style.cursor = 'pointer'; sp.setAttribute('data-cr-tk', '1'); }); }
-  const closeB = $('#crClose'); if (closeB) closeB.style.display = (creatorOpts && creatorOpts.mode === 'switch') ? '' : 'none';
-  if (creatorPreview) { try { creatorPreview.resize(); creatorPreview.setChar(creatorCls, creatorTint); if (creatorPreview.flush) creatorPreview.flush(3); } catch (e) {} }
+// Weapon silhouettes match the actual native starter equipment, not generic class glyphs.
+const CR_WEAPON_ICONS = {
+ knight:'<path d="M6 28l4-4 3 3-4 4-3-3M9 21l7 7M14 24L29 6l3-2-1 5-15 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>',
+ ranger:'<path d="M5 9q12 17 24 0M5 9l12 7L29 9M17 7v25M13 27h8M13 12l4-7 4 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+ mage:'<path d="M7 31L25 11M22 8l5-5 5 5-5 5-5-5ZM11 9v6m-3-3h6M27 21v6m-3-3h6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'
+};
+const crWeaponIcon=c=>CR_WEAPON_ICONS[c.cls]?'<svg viewBox="0 0 36 36" aria-hidden="true">'+CR_WEAPON_ICONS[c.cls]+'</svg>':(UI.icon?UI.icon(c.icon||'sword'):'');
+function creatorChoices(){const base=[...D.STARTER_CLASSES];const cur=D.game?.hero?.cls;if(D.game?.creatorDone&&cur&&!base.includes(cur)&&D.HERO_CLASSES[cur])base.push(cur);return base;}
+UI.creatorState = function(){ return { open: !!($('#creatorScr') && $('#creatorScr').classList.contains('open')), cls: creatorCls, tint: creatorTint, name: ($('#crNameInput') || {}).value || '', openedAgo: UI._creatorOpenedAt ? Math.round(performance.now() - UI._creatorOpenedAt) : -1, mode: creatorOpts ? creatorOpts.mode : null, nickname:creatorNameResult, hasPreview: !!creatorPreview, cards: $$('#crClasses .cr-card').map(e => ({ cls: e.getAttribute('data-cr-cls'), on: e.classList.contains('on'), text: e.textContent.replace(/\s+/g, ' ').trim().slice(0, 60) })), colors: $$('#crColors .cr-color').length, startText: ($('#crStart') || {}).textContent || '' }; };
+// Read-only draft. Commit remains the only point that changes saves or consumes tickets.
+function creatorDraft(){
+  const g = D.game, h = g.hero || {}, tk = g.shop || {};
+  const ni = $('#crNameInput'), oldName = creatorBaseName || D.playerName();
+  const nextName = D.cleanPlayerName(ni ? ni.value : oldName, false);
+  const isNew = !g.creatorDone;
+  const clsChanged = creatorCls !== (h.cls || 'knight') || creatorTint !== (h.tint | 0);
+  const nameChanged = nextName !== oldName;
+  const missing = !isNew && (clsChanged && !(tk.clsChange > 0) ? 'cls' : nameChanged && !(tk.nameChange > 0) ? 'name' : '');
+  return { isNew, clsChanged, nameChanged, nextName, tk, missing };
 }
+function creatorPreviewRender(){
+  const status = $('#crPreviewStatus');
+  const model = W.ASSETS?.heroes?.[creatorCls];
+  const key = creatorCls + ':' + creatorTint;
+  let message = '';
+  if (!creatorPreview || !creatorPreview.available?.()) message = '3D 미리보기를 사용할 수 없어요. 직업 설정은 계속할 수 있어요.';
+  else if (!model) message = '선택한 직업 모델을 불러오는 중입니다.';
+  else if (key !== creatorPreviewKey) {
+    try {
+      creatorPreview.resize();
+      creatorPreview.setChar(creatorCls, creatorTint);
+      creatorPreviewKey = creatorPreview.hero() ? key : null;
+    } catch (e) { creatorPreviewKey = null; }
+  }
+  if (!message && creatorPreviewKey !== key) message = '모델 미리보기를 표시하지 못했어요.';
+  if (status) { status.hidden = !message; status.textContent = message; }
+  const canvas=$('#creatorCanvas'); if(canvas)canvas.style.visibility=message?'hidden':'visible';
+  const hero = !message && creatorPreview?.hero();
+  for (const id of ['crAttack']) { const el = $('#'+id); if (el) el.disabled = !hero || (id === 'crAttack' && !hero.acts?.Attack); }
+}
+function creatorRender(){
+  if (!creatorOpts) return;
+  const c = D.HERO_CLASSES[creatorCls] || D.HERO_CLASSES.knight;
+  const set = (id, value) => { const el = $('#'+id); if (el && el.textContent !== String(value)) el.textContent = value; };
+  set('crClsName',c.ko); set('crClsRole',c.role); set('crClassDesc',c.desc); set('crAttack',creatorCls==='mage'?'마법 시전':creatorCls==='ranger'?'석궁 발사':'검 휘두르기');
+  set('crWeaponBadge','시작 장비 · '+c.weapon); set('crSkillBadge',c.skill); set('crSkillDesc',c.skillDesc);
+  set('crStatAtk',c.atk); set('crStatCd',c.cd+'초'); set('crStatRange',c.range+'m');
+  set('crTintName',D.HERO_TINTS[creatorTint].ko);
+  const ico = $('#crClsIco'); if (ico && ico.dataset.cls !== creatorCls) { ico.innerHTML = crWeaponIcon(c); ico.dataset.cls=creatorCls; }
+  const cls = $('#crClasses');
+  const choices=creatorChoices(); if (cls && cls.dataset.roster !== choices.join(',')) { cls.dataset.roster=choices.join(','); cls.innerHTML = choices.map(k => { const d = D.HERO_CLASSES[k]; return '<button type="button" class="cr-card" data-cr-cls="' + k + '" style="--hc:' + d.color + '">' + '<span class="cr-medallion">' + (D.STARTER_PORTRAITS?.[k] ? '<img class="cr-portrait" src="'+D.STARTER_PORTRAITS[k]+'" alt="">' : '<i class="cr-card-ico" aria-hidden="true">' + crWeaponIcon(d) + '</i>') + '</span><b>' + d.ko + '</b><small>' + d.role.split(' · ')[0] + '</small></button>'; }).join(''); }
+  const cols = $('#crColors');
+  if (cols && cols.children.length !== D.HERO_TINTS.length) cols.innerHTML = D.HERO_TINTS.map((t, i) => '<button type="button" class="cr-color" data-cr-tint="' + i + '" aria-label="' + t.ko + '" title="'+t.ko+'"' + (t.hex == null ? '' : ' style="background:#' + t.hex.toString(16).padStart(6, '0') + '"') + '><span>' + (t.hex == null ? '기본' : '') + '</span></button>').join('');
+  for (const button of $$('#crClasses .cr-card, #crColors .cr-color')) {
+    const active = button.hasAttribute('data-cr-cls') ? button.dataset.crCls === creatorCls : Number(button.dataset.crTint) === creatorTint;
+    button.classList.toggle('on',active); button.setAttribute('aria-pressed',String(active));
+  }
+  const ni = $('#crNameInput'); if (ni && !ni._touched) ni.value = D.playerName();
+  const d = creatorDraft();
+  set('crTitle',d.isNew?'모험가 선택':'모험가 설정');
+  const hint = $('#crNameHint');
+  if (hint) { set('crNameHint',d.isNew?'':d.nameChanged?'닉네임 변경권 1장 사용':'이름 그대로'); hint.className='cr-name-hint'+(d.isNew||d.nameChanged&&d.tk.nameChange>0?' free':d.nameChanged?' need-ticket':''); }
+  const tb = $('#crTickets');
+  if (tb) {
+    const label = (name, amount, changed) => '<span class="'+(changed?(amount>0?'ok':'miss'):'')+'">'+name+' '+(Number(amount)||0)+'장'+(changed?' · 1장 사용':' · 유지')+'</span>';
+    const html = d.isNew?'':label('클래스 변경권',d.tk.clsChange,d.clsChanged)+label('닉네임 변경권',d.tk.nameChange,d.nameChanged);
+    if (tb.innerHTML !== html) tb.innerHTML=html;
+  }
+  set('crStart',d.isNew?'모험 시작':d.missing?'상점에서 변경권 구매':d.clsChanged||d.nameChanged?'변경 확정':'변경 없이 닫기');
+  const closeB = $('#crClose'); if(closeB)closeB.setAttribute('aria-label',d.isNew?'시작 화면으로':'닫기');
+  creatorPreviewRender();
+}
+UI.refreshCreatorRender = creatorRender;
+$('#crAttack')?.addEventListener('click',()=>{creatorPreview?.demoAttack();});
 $('#crClasses') && $('#crClasses').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-cr-cls]'); if (!b) return; sfxClick(); creatorCls = b.getAttribute('data-cr-cls'); creatorRender();
+  const b = e.target.closest('[data-cr-cls]'); if (!b) return; sfxClick(); const id=b.getAttribute('data-cr-cls'); if(creatorChoices().includes(id))creatorCls=id; creatorRender();
 });
 $('#crColors') && $('#crColors').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-cr-tint]'); if (!b) return; sfxClick(); creatorTint = +b.getAttribute('data-cr-tint') || 0; creatorRender();
+  const b = e.target.closest('[data-cr-tint]'); if (!b) return; sfxClick(); const idx=Number(b.getAttribute('data-cr-tint')); if(D.HERO_TINTS[idx])creatorTint=idx; creatorRender();
 });
+$('#crRandomColor')?.addEventListener('click',()=>{if(!creatorOpts)return;sfxClick();const pool=D.HERO_TINTS.map((_,i)=>i).filter(i=>i!==0&&i!==creatorTint);if(pool.length)creatorTint=pool[Math.floor(Math.random()*pool.length)];creatorRender();});
 function creatorRawClose(){
   if (creatorGuard()) return null;   // v9.3: 여는 순간의 고스트 클릭/탭으로 바로 닫히지 않게 450ms 가드
-  const m = $('#creatorScr'); if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); }
+  const m = $('#creatorScr'); if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); m.inert=true; }
   document.body.classList.remove('creator-open');
+  if (D.Front) D.Front.modal(false);
   if (creatorPreview) { try { creatorPreview.dispose(); } catch (e) {} creatorPreview = null; }
+  creatorPreviewKey=null;
   const o = creatorOpts; creatorOpts = null; return o;
 }
 /* v9.9 (#41784): 캐릭터 선택 스테이지 360° 드래그 회전 (포인터 캡처 + 관성 + 자동 회전 복귀) */
@@ -674,20 +752,25 @@ UI.creatorPreviewFlush = function(n){ try { return creatorPreview && creatorPrev
 UI.creatorPreviewSpin = function(){ try { return creatorPreview && creatorPreview.spin ? creatorPreview.spin() : null; } catch (e) { return null; } };
 UI.openCreator = function(opts){
   creatorOpts = Object.assign({ mode: 'new' }, opts || {});
-  const h = D.game.hero || {}; creatorCls = h.cls || 'knight'; creatorTint = (h.tint | 0) % D.HERO_TINTS.length;
+  creatorShowNameCheck(null);
+  const h = D.game.hero || {}; creatorCls = creatorChoices().includes(h.cls) ? h.cls : 'knight'; creatorTint = D.HERO_TINTS[h.tint] ? h.tint | 0 : 0;
   const m = $('#creatorScr'); if (!m) return;
-  m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); document.body.classList.add('creator-open');
+  m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); m.inert=false; document.body.classList.add('creator-open');
+  const more=$('#crMore');if(more)more.open=true;
+  if (D.Front) D.Front.modal(true);
   creatorBaseName = D.playerName ? D.playerName() : (D.DEFAULT_PLAYER_NAME || '큐비');
   const _ni0 = $('#crNameInput'); if (_ni0) _ni0._touched = false;
   UI._creatorOpenedAt = performance.now(); creatorOpenedAt = UI._creatorOpenedAt;
-  const cv = $('#creatorCanvas'); if (cv && !creatorPreview && W.createCreatorPreview) { try { creatorPreview = W.createCreatorPreview(cv); } catch (e) { creatorPreview = null; } }
+  creatorPreviewKey=null; const cv = $('#creatorCanvas'); if (cv && !creatorPreview && W.createCreatorPreview) { try { creatorPreview = W.createCreatorPreview(cv); } catch (e) { creatorPreview = null; } }
   creatorRender();
+  $('#crClose')?.focus({preventScroll:true});
   nav.push('creator', () => { creatorRawClose(); });
   try { Sfx().open && Sfx().open(); } catch (e) {}
 };
 UI.closeCreator = function(silent){ if (creatorGuard()) return; if (!silent && nav.requestClose('creator')) return; creatorRawClose(); };
 $('#crClose') && $('#crClose').addEventListener('click', () => { if (creatorGuard()) return; sfxClick(); UI.closeCreator(); });
-$('#crNameInput') && $('#crNameInput').addEventListener('input', () => { const el = $('#crNameInput'); el._touched = true; creatorRender(); });
+$('#crNameInput') && $('#crNameInput').addEventListener('input', () => { const el = $('#crNameInput'); el._touched = true; creatorShowNameCheck(null); creatorRender(); });
+$('#crNameCheck')?.addEventListener('click',()=>{if(creatorOpts)creatorRunNameCheck();});
 UI.openNoTicketPrompt = function(kind){
   try {
     let m = $('#v99NoTicket'); if (!m) { m = document.createElement('div'); m.id = 'v99NoTicket'; m.className = 'v9-modal v96-modal open v99-notk'; document.body.appendChild(m); }
@@ -711,15 +794,17 @@ document.addEventListener('click', (e) => {
   }
 });
 $('#crStart') && $('#crStart').addEventListener('click', () => {
-  if (creatorGuard()) return;   // v9.3: 여는 순간의 고스트 클릭으로 캐릭터가 바로 확정되지 않게
+  if (creatorGuard() || !creatorOpts) return;   // Guard stale/double clicks
   sfxClick();
-  const g = D.game; g.hero = g.hero || { cls: 'knight', gearLv: 1 };
-  const _mode2 = (creatorOpts && creatorOpts.mode) || 'new';
-  const isNew = _mode2 === 'new' || !g.creatorDone;
-  const _pcls = g.hero.cls || 'knight'; const _ptint = g.hero.tint | 0;
-  const _pname = creatorBaseName || (D.playerName ? D.playerName() : (D.DEFAULT_PLAYER_NAME || '큐비'));
-  const ni0 = $('#crNameInput'); const _nname = D.cleanPlayerName ? D.cleanPlayerName(ni0 ? ni0.value : '', false) : (ni0 ? ni0.value : _pname);
-  const _clsCh = creatorCls !== _pcls || (creatorTint | 0) !== _ptint; const _nameCh = _nname !== _pname;
+  const g = D.game;
+  const draft = creatorDraft();
+  const isNew = draft.isNew, _clsCh = draft.clsChanged, _nameCh = draft.nameChanged;
+  const ni0=$('#crNameInput');
+  if (isNew || _nameCh || (ni0 && ni0.value.trim()!==draft.nextName)) {
+    const checked=creatorNameResult;const current=creatorCheckName(ni0?.value);
+    if(!current.ok || !checked?.ok || checked.name!==current.name){creatorShowNameCheck(current.ok?{...current,ok:false,scope:'pending',message:'중복 확인 버튼을 눌러 이름을 확인해 주세요.'}:current);ni0?.focus();return;}
+  }
+  if(!isNew && !_clsCh && !_nameCh){ UI.closeCreator(); return; }
   /* v9.8-C Rule #17: 첫 생성 on New Game 무료 · 시작 후에는 변경권 소모 */
   if (!isNew) {
     g.shop = g.shop || (D.v96DefaultShop ? D.v96DefaultShop() : { clsChange: 0, nameChange: 0 });
@@ -732,9 +817,10 @@ $('#crStart') && $('#crStart').addEventListener('click', () => {
     if (_clsCh) g.shop.clsChange = (g.shop.clsChange || 0) - 1;
     if (_nameCh) g.shop.nameChange = (g.shop.nameChange || 0) - 1;
   }
+  g.hero = g.hero || {cls:'knight',gearLv:1};
   g.hero.cls = creatorCls; g.hero.tint = creatorTint | 0;
-  if (ni0 && D.setPlayerName) D.setPlayerName(ni0.value);
   if (isNew) g.creatorDone = true;
+  if (ni0 && D.setPlayerName) D.setPlayerName(draft.nextName);
   D.save();
   if (W.setHeroClass) { try { W.setHeroClass(creatorCls); } catch (e) {} }
   else if (W.refreshFieldHero) { try { W.refreshFieldHero(); } catch (e) {} }

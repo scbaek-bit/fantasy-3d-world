@@ -51,7 +51,7 @@ function beginField(){
   if (app.started) return;
   app.started = true;
   D.ensureStarter();
-  const ts = $('#titleScr'); if (ts) ts.classList.add('done');
+  if (D.Front) D.Front.start(); else { const ts = $('#titleScr'); if (ts) ts.classList.add('done'); }
   const hud = $('#hud'); if (hud) hud.classList.remove('hidden');
   setMode('field');
   W.field.player.x = 0; W.field.player.z = 5.6; W.field.player.y = 0; W.field.player.vy = 0; W.field.player.facing = Math.PI; W.field.player.vx = 0; W.field.player.vz = 0;
@@ -69,7 +69,7 @@ function beginField(){
   D.save();
 }
 function startGame(){
-  if (app.started) return;
+  if (app.started || !app.ready || (D.Front && D.Front.state !== 'title') || (D.V96 && D.V96.cut && D.V96.cut.active)) return;
   const _now = performance.now(); if (app._startLast && _now - app._startLast < 600) return; if (document.querySelector('#creatorScr.open')) return; app._startLast = _now;
   // v9.2: 새 세이브(또는 캐릭터 선택 전)는 '터치하여 시작' → 5클래스 캐릭터 선택 → '이 캐릭터로 시작!' → 광장
   if (!D.game.creatorDone && UI.openCreator) { try { Sfx && Sfx.unlock && Sfx.unlock(); } catch (e) {} UI.openCreator({ mode: 'new', onDone: () => beginField() }); return; }
@@ -313,8 +313,13 @@ function initCanvasTouch(){
   const ptrs = new Map();
   const arPtrs = new Map();
   const pinchDist = () => { const a = Array.from(ptrs.values()); return a.length >= 2 ? Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) : 0; };
+  const dgPtrs = new Map(); const dgPinch = () => { const a = Array.from(dgPtrs.values()); return a.length >= 2 ? Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) : 0; };
   cv.addEventListener('pointerdown', (e) => {
     if (app.mode === 'field') { ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptrs.size === 2) W.field._pinchStart = W.field.camDist || 10.5; try { cv.setPointerCapture(e.pointerId); } catch (er) {} }
+    else if (app.mode === 'dungeon') { /* v10.5 (#44254): 던전 360° 드래그 오빗 + 핀치 줌 (조이스틱·전투 버튼과 pointerId로 분리) */
+      if (e.target && e.target.closest && e.target.closest('button')) return;
+      dgPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (dgPtrs.size === 2) W.dungeon._pinchStart = W.dungeon.camDist || 15.5; try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+    }
     else if (app.mode === 'arcade') { arPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }); try { cv.setPointerCapture(e.pointerId); } catch (er) {} }
   });
   cv.addEventListener('pointermove', (e) => {
@@ -322,6 +327,10 @@ function initCanvasTouch(){
       const p = ptrs.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; const sens = D.game.settings.camSens || 1;
       if (ptrs.size >= 2) { const d = pinchDist(); if (d > 10) { const f = W.field; if (!f._pinch0) f._pinch0 = d; const ratio = Math.max(0.05, d / f._pinch0); f.camDist = D.clamp((f._pinchStart || 10.5) / ratio, 3.5, 42); f.camTouched = 2.2; } }
       else if (ptrs.size === 1 && (Math.abs(dx) + Math.abs(dy)) > 0.5) W.orbitCam(dx, dy, sens);
+    } else if (app.mode === 'dungeon') {
+      const p = dgPtrs.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; const sens = D.game.settings.camSens || 1;
+      if (dgPtrs.size >= 2) { const d = dgPinch(); if (d > 10) { const g = W.dungeon; if (!g._pinch0) g._pinch0 = d; const ratio = Math.max(0.05, d / g._pinch0); g.camDist = D.clamp((g._pinchStart || 15.5) * ratio, 8, 24); g._pinch0 = d; g.camTouched = 2.2; } }
+      else if (dgPtrs.size === 1 && (Math.abs(dx) + Math.abs(dy)) > 0.5) W.dungeonOrbit(dx, dy, sens);
     } else if (app.mode === 'arcade') {
       const p = arPtrs.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
       const game = W.arcade && W.arcade.active;
@@ -331,16 +340,19 @@ function initCanvasTouch(){
   });
   const up = (e) => {
     if (ptrs.has(e.pointerId)) { ptrs.delete(e.pointerId); if (ptrs.size < 2) { W.field._pinch0 = 0; W.field._pinchStart = 0; } }
+    if (dgPtrs.has(e.pointerId)) { dgPtrs.delete(e.pointerId); if (dgPtrs.size < 2) { W.dungeon._pinch0 = 0; W.dungeon._pinchStart = 0; } }
     if (arPtrs.has(e.pointerId)) { arPtrs.delete(e.pointerId); if (W.arcade && W.arcade._touch && !arPtrs.size) { W.arcadeInput(0, 0); W.arcade._touch = false; } }
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', (e) => { if (app.mode !== 'field') return; e.preventDefault(); const f = W.field; f.camDist = D.clamp((f.camDist || 10.5) * (1 + Math.sign(e.deltaY) * 0.08), 3.5, 42); f.camTouched = 2.2; }, { passive: false });
+  cv.addEventListener('wheel', (e) => {
+    if (app.mode === 'field') { e.preventDefault(); const f = W.field; f.camDist = D.clamp((f.camDist || 10.5) * (1 + Math.sign(e.deltaY) * 0.08), 3.5, 42); f.camTouched = 2.2; }
+    else if (app.mode === 'dungeon') { e.preventDefault(); const g = W.dungeon; g.camDist = D.clamp((g.camDist || 15.5) * (1 + Math.sign(e.deltaY) * 0.08), 8, 24); g.camTouched = 2.2; }
+  }, { passive: false });
 }
 
 /* ------------------------------------------------------------------ 이벤트 바인딩 */
 function bindUI(){
   $('#btnStart').addEventListener('click', (e) => { e.preventDefault(); sfxClick(); startGame(); });
-  $('#btnStart').addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') { e.preventDefault(); startGame(); } });
   $('#titleMusic').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleMute(); });
 
   $('#codexChip').addEventListener('click', () => { sfxClick(); UI.openCodex(); });
@@ -441,7 +453,7 @@ function frame(ts){
   let rawDt = (now - app.last) / 1000; app.last = now;
   if (!(rawDt > 0)) rawDt = 0.016; const dt = Math.min(rawDt, 0.05);
   app.frames++; app.t += dt;
-  if (app.mode === 'title') { W.updateTitle(dt); W.renderer.render(W.title.scene, W.title.cam); if (UI.updateEmotes) UI.updateEmotes(dt); return; }
+  if (app.mode === 'title') { if(D.Front && !D.Front.live && !(D.V96 && D.V96.cut && D.V96.cut.active)) return; if(!(D.V96?.cut?.active&&D.V96.cut.timeline?.state().paused))W.updateTitle(dt); if(D.V96?.cut?.active)D.V96.updateCutscene?.(dt); W.renderer.render(W.title.scene, W.title.cam); if (UI.updateEmotes) UI.updateEmotes(dt); return; }
   if (app.mode === 'field') {
     let ix = app.joy.x, iz = app.joy.z;
     const K = app.keys;
@@ -520,16 +532,18 @@ function frame(ts){
 }
 
 /* ------------------------------------------------------------------ 로딩 & 부트 */
-function setLoad(p){
-  const fill = $('#loadFill'); if (fill) fill.style.width = Math.round(p * 100) + '%';
-  const sub = $('#loadSub'); if (sub) sub.textContent = '불러오는 중… ' + Math.round(p * 100) + '%';
+function setLoad(p, phase){ if(D.Front)D.Front.progress(p,phase); }
+function hideLoading(){ if(D.Front)D.Front.hideLoading(); }
+function bootError(e){
+  console.error('[CPL boot]',e);
+  if(D.Front)D.Front.fail(D.bootBlockedReason || D.saveBlockedReason || '게임을 시작하지 못했어요. 연결 상태를 확인한 뒤 다시 시도해 주세요.');
 }
-function hideLoading(){ const l = $('#loading'); if (l) l.classList.add('done'); }
 
 function boot(){
-  if (app.booting || app.ready) return; app.booting = true;
+  if (app.booting || app.ready || (D.Front && D.Front.state==='error')) return; app.booting = true;
   try {
-    const had = D.load(); if (!had) { D.ensureStarter(); D.save(); }
+    if (D.bootBlockedReason) throw new Error(D.bootBlockedReason);
+    const had = D.load(); if (D.saveBlockedReason) throw new Error(D.saveBlockedReason); if (!had) { D.ensureStarter(); D.save(); }
     D.ensureStarter();
     applySettings();
     bindUI(); initJoy(); initCanvasTouch();
@@ -538,34 +552,33 @@ function boot(){
     if (UI.initV94) UI.initV94();
     if (UI.initV95) UI.initV95();
     try { if (W.multiplayer && W.multiplayer.init) W.multiplayer.init(); } catch (e) {}
-    setLoad(0.02);
-    W.loadAll((p) => setLoad(0.02 + p * 0.82)).then(() => {
-      setLoad(0.86);
+    setLoad(0.02, '모험 준비 중');
+    W.loadAll((p) => setLoad(0.02 + p * 0.82, '월드와 캐릭터 불러오는 중')).then(() => {
+      setLoad(0.86, '생활 에셋 준비 중');
       // 생활 에셋(음식 GLB) → 3D 썸네일
       const lifeReady = W.loadLifeAssets ? W.loadLifeAssets() : Promise.resolve(true);
       return lifeReady.then(() => {
-        setLoad(0.9);
+        setLoad(0.9, '마을과 탐험 지역 준비 중');
         W.buildTitleScene();
         W.buildFieldScene();
         W.buildCafeScene();
         W.buildArenaScene();
-        setLoad(0.94);
+        setLoad(0.94, '펫과 장비 미리보기 준비 중');
         W.renderAllPortraits();
         if (W.initLife) { try { W.initLife(); } catch (e) {} }
         W.spawnWildPets(); W.spawnPartyPets(); W.rebuildCafeFurniture();
         UI.initLabels(); UI.refreshHud(); UI.applyHudLayout();
-        setLoad(1);
         setMode('title'); app.started = false;
         document.body.classList.remove('boot'); document.body.classList.add('title-on');
-        setTimeout(() => { hideLoading(); }, 180);
+        if(D.Front && !D.Front.ready()) return;
         app.ready = true; app.last = performance.now();
+        setTimeout(() => { hideLoading(); }, 180);
         requestAnimationFrame(frame);
         console.log('[CUBE PET LAND] v' + D.VERSION + ' ready · pets 24 · portraits ' + Object.keys(W.PORTRAITS).length + ' · thumbs ' + Object.keys(W._thumbs || {}).length);
       });
-    }).catch((e) => { console.error('[CPL boot]', e); const sub = $('#loadSub'); if (sub) sub.textContent = '시작 중 문제가 생겼어요: ' + (e && e.message ? e.message : e); });
+    }).catch(bootError);
   } catch (e) {
-    console.error('[CPL boot]', e);
-    const sub = $('#loadSub'); if (sub) sub.textContent = '시작 중 문제가 생겼어요: ' + (e && e.message ? e.message : e);
+    bootError(e);
   }
 }
 

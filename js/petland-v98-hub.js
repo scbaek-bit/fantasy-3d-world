@@ -44,7 +44,7 @@ V98.LOGO_SVG = `<svg class="title-wordmark v98-logo" viewBox="0 0 760 480" xmlns
 V98.installTitleLogo = function(){
   try {
     const wrap = document.querySelector('#titleScr .title-logo-wrap'); if (!wrap) return false;
-    if (wrap.getAttribute('data-v98-logo') === '1') return true;
+    if (wrap.getAttribute('data-brand') === 'p1' || wrap.getAttribute('data-v98-logo') === '1') return true;
     wrap.innerHTML = V98.LOGO_SVG;
     wrap.setAttribute('data-v98-logo', '1');
     return true;
@@ -105,9 +105,18 @@ V98.rowHtml = function(gid, a, g){
   const meta = V98.META[gid] || { short: def.ko, tag: '미니게임', icon: 'gamepad' };
   const stars = Object.values(ag.stars || {}).reduce((x, y) => x + y, 0);
   const best = clamp(ag.best || 0, 0, 30);
-  const stage = Math.max(1, Math.min(30, best || 1));
   const unlockedMax = Math.min(30, 1 + Object.keys(ag.stars || {}).filter(k => (ag.stars[k] || 0) > 0).reduce((mx, k) => Math.max(mx, +k), 0));
-  const stagesHtml = Array.from({ length: 30 }, (_, i) => { const n = i + 1; const st = ag.stars[n] || 0; const unlocked = n <= unlockedMax; return '<button type="button" class="arc-stage ' + (st ? 'done' : '') + '" data-arc-start="' + gid + '" data-stage="' + n + '"' + (unlocked ? '' : ' disabled') + '><b>' + n + '</b>' + (unlocked ? starStr(st) : '<i class="st-lock">' + IC.lock + '</i>') + '</button>'; }).join('');
+  const stage = Math.max(1, unlockedMax);
+  const campaign = D.Campaign && D.Campaign.page(gid, 1, ag);
+  const stages = campaign && campaign.length ? campaign : Array.from({length:30},(_,i)=>({stage:i+1,stars:ag.stars[i+1]||0,available:i+1<=unlockedMax}));
+  const stageBtn = n => '<button type="button" class="arc-stage route-node '+(n.stars?'done':n.available?'route-next':'')+'" data-arc-start="'+gid+'" data-stage="'+n.stage+'" aria-label="스테이지 '+n.stage+(n.available?'':' 잠김')+'"'+(n.available?'':' disabled')+'><b>'+n.stage+'</b>'+(n.available?starStr(n.stars):'<i class="st-lock">'+IC.lock+'</i>')+'</button>';
+  const routeRows = [];
+  for(let i=0;i<stages.length;i+=3) routeRows.push('<div class="route-row">'+stages.slice(i,i+3).map(stageBtn).join('')+'</div>');
+  const location = D.Campaign && D.Campaign.profile(gid);
+  /* v10.5: ARTPACK-09 map-props 4계절 랜드마크를 탐험 지도에 배치 (첫 친구의 숲 고정 장식 6개) */
+  const LM = [['forest_cottage','6%','12%'],['forest_bridge','78%','20%'],['forest_shrine','10%','42%'],['forest_mushroom','82%','56%'],['forest_stall','8%','72%'],['sky_gate','80%','86%']];
+  const lmHtml = '<div class="route-landmarks" aria-hidden="true">' + LM.map(q => '<img class="route-landmark" src="assets/artpack/map-props/' + q[0] + '.webp?v=34" alt="" draggable="false" style="left:' + q[1] + ';top:' + q[2] + '">').join('') + '</div>';
+  const stagesHtml = '<div class="route-heading"><div><b>'+esc(location?location.place:def.ko)+'</b><small>첫 친구의 숲 · '+Object.values(ag.stars||{}).filter(n=>n>0).length+'/30</small>'+(location?'<p class="route-story">'+esc(location.humor)+'</p>':'')+'</div><img src="assets/artpack/map-props/forest_shrine.webp?v=34" width="54" height="54" alt=""></div><div class="route-scroll" tabindex="0" aria-label="스테이지 탐험길"><div class="route-track" style="--route-bg:url(assets/minigames/p114/maps/'+gid+'.webp)">'+lmHtml+routeRows.join('')+'</div></div>';
   const modeBtns = gid === 'survival' ? '<div class="arc-sv-modes"><span>모드</span><button type="button" data-sv-mode="quick" class="on">3분 빠른 판</button><button type="button" data-sv-mode="regular">15분 정규 끝판</button><button type="button" data-sv-mode="infinite">무한 모드</button></div>' + svShopEntry() : '';
   const extras = extraChips(gid, a, g, ag, def);
   const thumb = V98.THUMB_BASE + (V98.THUMB[gid] || (gid + '.png'));
@@ -130,7 +139,7 @@ V98.rowHtml = function(gid, a, g){
     '</div>' +
     '<div class="v98-act">' +
       '<button type="button" class="arc-play-btn v98-play" data-arc-start="' + gid + '" data-stage="' + stage + '">PLAY!</button>' +
-      '<button type="button" class="arc-toggle-stages v98-more" aria-expanded="false">' + UI.icon('next') + '<span>스테이지</span></button>' +
+      '<button type="button" class="arc-toggle-stages v98-more" aria-expanded="false">' + UI.icon('next') + '<span>탐험 지도</span></button>' +
     '</div>' +
     '<div class="v98-detail">' +
       '<p class="v98-desc">' + esc(def.desc) + '</p>' +
@@ -144,8 +153,10 @@ V98.rowHtml = function(gid, a, g){
 function renderListHub(body){
   if (!body) return;
   const g = D.game; const a = g && g.arcade; if (!a) return; const m = a.master; const h = D.arcadeHotInfo();
-  const order = D.ARCADE_GAME_ORDER.slice();
-  const totalStars = order.reduce((n, gid) => n + Object.values(a.games[gid].stars || {}).reduce((x, y) => x + y, 0), 0);
+  /* v10.5 (#43799 승철님 "헬릭스 점프 그냥 빼자"): 허브 카드 목록에서만 헬릭스 숨김 — 내부 데이터·진행도·직접 실행(arcadeStart('helix'))은 그대로 보존 */
+  const HIDDEN_HUB_GAMES = (V98.HIDDEN_HUB_GAMES || (V98.HIDDEN_HUB_GAMES = ['helix']));
+  const order = D.ARCADE_GAME_ORDER.filter(id => HIDDEN_HUB_GAMES.indexOf(id) < 0);
+  const totalStars = D.ARCADE_GAME_ORDER.reduce((n, gid) => n + Object.values(a.games[gid].stars || {}).reduce((x, y) => x + y, 0), 0);
   const hotOn = h.active;
   body.innerHTML =
     '<div class="arc-top v98-top">' +
@@ -192,10 +203,10 @@ document.addEventListener('click', (e) => {
 V98.api = {
   titleLogo: function(){
     const wrap = document.querySelector('#titleScr .title-logo-wrap');
-    const svg = wrap ? wrap.querySelector('svg.v98-logo') : null;
+    const svg = wrap ? wrap.querySelector('.gds-brand-name,svg.v98-logo') : null;
     if (!svg) return null;
     const r = svg.getBoundingClientRect();
-    return { installed: wrap.getAttribute('data-v98-logo') === '1', w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top), bottom: Math.round(r.bottom), label: svg.getAttribute('aria-label') };
+    return { installed: wrap.getAttribute('data-brand') === 'p1' || wrap.getAttribute('data-v98-logo') === '1', w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top), bottom: Math.round(r.bottom), label: svg.getAttribute('aria-label') || svg.getAttribute('alt') || svg.textContent };
   },
   hub: function(){
     const rows = Array.from(document.querySelectorAll('#arcadeBody .v98-row'));
@@ -238,7 +249,7 @@ function titleLive(){ return !!(D.app && D.app.mode === 'title') && !anyModalOpe
     const MP = { hmClassSwitch: ['menu-class.png', '직업 변경', '클래스 변경권 필요'], hmMap: ['menu-map.png', '전체 지도', '빠른 이동'], hmGacha: ['menu-gacha.png', '보물 뽑기', '1× · 5× · 스킵'], hmMulti: ['menu-party.png', '멀티 · 방 초대', '친구와 함께'], hmHero: ['menu-equip.png', '캐릭터 · 장비', '클래스 · 스킬'], hmHudEdit: ['menu-layout.png', '배치', 'HUD 정렬 · 반전'] };
     function applyMenuIcons(){
       try {
-        Object.keys(MP).forEach(id => { const b = document.getElementById(id); if (!b || b.getAttribute('data-png') === '1') return; const m = MP[id]; b.innerHTML = '<img class="hm-png" src="assets/ui/' + m[0] + '?v=33" alt="" draggable="false"><span class="hm-txt"><b>' + m[1] + '</b><small>' + m[2] + '</small></span>'; b.setAttribute('data-png', '1'); });
+        Object.keys(MP).forEach(id => { const b = document.getElementById(id); if (!b || b.getAttribute('data-png') === '1') return; const m = MP[id]; b.innerHTML = '<img class="hm-png" src="assets/ui/' + m[0] + '?v=34" alt="" draggable="false"><span class="hm-txt"><b>' + m[1] + '</b><small>' + m[2] + '</small></span>'; b.setAttribute('data-png', '1'); });
         const rs = document.getElementById('hmHudReset'); if (rs) rs.style.display = 'none';
       } catch (e) {}
     }

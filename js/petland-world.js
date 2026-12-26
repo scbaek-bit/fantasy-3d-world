@@ -17,7 +17,16 @@ W.tex = {};
 /* ------------------------------------------------------------------ 렌더러 */
 const canvas = document.getElementById('scene');
 W.canvas = canvas;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+} catch (error) {
+  D.bootBlockedReason = '3D 그래픽을 시작할 수 없어요. WebGL 및 브라우저의 그래픽 가속을 확인한 후 다시 열어 주세요.';
+  if (D.Front) D.Front.fail(D.bootBlockedReason);
+  else { const status = document.getElementById('loadSub'); if (status) status.textContent = D.bootBlockedReason; }
+  console.error('[CPL renderer]', error);
+  throw error;
+}
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 W.windUniform = { value: 0 };
@@ -492,9 +501,9 @@ W.title = { scene: null, cam: null, pets: [], t: 0 };
 W.buildTitleScene = function(){
   const T = W.title;
   const sc = new THREE.Scene(); T.scene = sc;
-  sc.fog = new THREE.Fog(0xcfeeff, 26, 110);
+  sc.fog = new THREE.Fog(0xd9e4cf, 26, 110);
   if (W.envTex) sc.environment = W.envTex;
-  sc.add(makeSky([0x4aa8ee, 0x9edcff, 0xfff3d9]));
+  sc.add(makeSky([0x608b9b, 0xb5d3c6, 0xffe8bd]));
   addClouds(sc, 7, 16, 30, 55);
   const hemi = new THREE.HemisphereLight(0xdff2ff, 0x8cc47a, 0.46); sc.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff0cf, 1.05); sun.position.set(-5, 10, 6); sun.castShadow = true;
@@ -557,14 +566,14 @@ W.buildTitleScene = function(){
     T.pets.push({ pet, key, x, z, ry, ph: i * 1.13, spd: 0.5 + (i % 4) * 0.13, rx: 0.28 + (i % 3) * 0.16, rz: 0.2 + (i % 2) * 0.14, hop: 0.16 + (i % 3) * 0.05, spar: !!spar, pair: (i + 1) % layout.length, rate: 6.2 + (i % 3) * 0.9, emoteAt: 1.6 + (i % 5) * 0.6, line: SB[i % SB.length], flip: 0, sq: 0 });
   });
   // 축하 색종이 (InstancedMesh) + 가랜드 깃발 + 등불
-  const cN = 80; const cGeo = new THREE.PlaneGeometry(0.11, 0.075);
+  const cN = 20; const cGeo = new THREE.PlaneGeometry(0.11, 0.075);
   const conf = new THREE.InstancedMesh(cGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }), cN); conf.frustumCulled = false;
   T.confetti = { mesh: conf, data: [] };
-  const cCols = [0xff5e4d, 0xffe033, 0x29b6ff, 0x2fe69d, 0xff8ad0, 0xb08cff];
+  const cCols = [0xd7b47a, 0xe9d8a5, 0x92b7a0, 0xb8c9b7];
   for (let i = 0; i < cN; i++) { const a = Math.random() * TAU, r = 1.2 + Math.random() * 5.2; T.confetti.data.push({ x: Math.cos(a) * r, z: -1.4 + Math.sin(a) * r * 0.8, y0: 1.2 + Math.random() * 5.5, sp: 0.22 + Math.random() * 0.3, ph: Math.random() * 6, rx: Math.random() * 6, ry: Math.random() * 6 }); try { conf.setColorAt(i, new THREE.Color(cCols[i % cCols.length])); } catch (e) {} }
   if (conf.instanceColor) conf.instanceColor.needsUpdate = true; sc.add(conf);
   // 가랜드 깃발 줄 (분수 뒤 → 좌우 기둥) + 색색 등불
-  const flagCols = [0xff5e4d, 0xffe033, 0x29b6ff, 0x2fe69d, 0xff8ad0];
+  const flagCols = [0xaf694c, 0xd3ae70, 0x769e8e, 0x7e9f90];
   for (let side = -1; side <= 1; side += 2) {
     for (let k = 0; k < 7; k++) {
       const u = k / 6; const fx2 = side * (1.2 + u * 3.8), fy = 3.35 + Math.sin(u * Math.PI) * 0.45 - u * 0.15, fz = -3.6 - u * 0.4;
@@ -760,17 +769,107 @@ W.buildFieldScene = function(){
   for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; put('column', 22.5 + Math.cos(a) * 6.4, 7.8 + Math.sin(a) * 6.4, { h: 2.5, center: true }); }
   put('chest_gold', 21.5, 12.4, { h: 0.8, ry: 0.4, center: true });
 
-  /* ---- 달빛 연못 (남서쪽 -30, 24) ---- */
+  /* ---- 달빛 연못 v10.5: 움직이는 툰 워터 셰이더 + 자연석/자갈 테두리 + 수련 잎·연꽃 + 아늑한 난간·등불 나무 부두 ---- */
   const pd = Fd.POND;
-  const pond = new THREE.Mesh(new THREE.CircleGeometry(pd.r - 0.15, 48), new THREE.MeshStandardMaterial({ color: 0x58c2ee, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.9, envMapIntensity: 1.5 }));
-  pond.rotation.x = -Math.PI / 2; pond.position.set(pd.x, 0.05, pd.z); sc.add(pond); Fd.pondMesh = pond;
-  const pondRim = new THREE.Mesh(new THREE.TorusGeometry(pd.r - 0.05, 0.26, 8, 48), new THREE.MeshStandardMaterial({ color: 0xcdbf9c, roughness: 0.9 }));
-  pondRim.rotation.x = Math.PI / 2; pondRim.position.set(pd.x, 0.08, pd.z); sc.add(pondRim);
-  for (let i = 0; i < 7; i++) { const a = i * 1.13; const pad = new THREE.Mesh(new THREE.CircleGeometry(0.46, 12), new THREE.MeshStandardMaterial({ color: 0x5fc45e, roughness: 0.7 })); pad.rotation.x = -Math.PI / 2; pad.position.set(pd.x + Math.cos(a) * 3.2, 0.075, pd.z + Math.sin(a) * 3.2); sc.add(pad); }
-  // 나무다리 (동쪽 물가 → 연못 안쪽)
+  const pondUni = { uTime: { value: 0 }, uNight: { value: 0 }, uDeep: { value: new THREE.Color(0x178fa0) }, uMid: { value: new THREE.Color(0x45cdbc) }, uShallow: { value: new THREE.Color(0xb2f2da) }, uFoam: { value: new THREE.Color(0xffffff) }, uGold: { value: new THREE.Color(0xffefb8) } };
+  const pondMat = new THREE.ShaderMaterial({
+    uniforms: pondUni, transparent: false, depthWrite: true, side: THREE.FrontSide,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: [
+      'precision highp float;',
+      'varying vec2 vUv; uniform float uTime; uniform float uNight; uniform vec3 uDeep, uMid, uShallow, uFoam, uGold;',
+      'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+      'float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }',
+      'void main(){',
+      '  vec2 c = vUv - 0.5; float r = length(c) * 2.0; float ang = atan(c.y, c.x);',
+      '  vec3 col = mix(uDeep, uMid, smoothstep(0.10, 0.62, r));',
+      '  col = mix(col, uShallow, smoothstep(0.58, 0.985, r));',
+      '  float sw = ang + sin(r * 6.0 - uTime * 0.8) * 0.5;',
+      '  float w1 = sin(r * 25.0 - uTime * 1.65 + sin(ang * 5.0 + uTime * 0.55) * 0.9);',
+      '  float w2 = sin(r * 15.0 - uTime * 1.05 + ang * 3.0 + sw * 0.4);',
+      '  float band = smoothstep(0.66, 0.9, w1 * 0.55 + w2 * 0.45);',
+      '  col = mix(col, mix(uShallow, uFoam, 0.6), band * 0.44);',
+      '  float foamZone = smoothstep(0.845, 0.895, r) * (1.0 - smoothstep(0.972, 0.998, r));',
+      '  float foamWave = sin(ang * 30.0 + uTime * 1.8 + sin(ang * 7.0 + uTime * 0.8) * 1.7);',
+      '  float foam = foamZone * smoothstep(0.18, 0.5, foamWave + 0.28 * sin(ang * 11.0 - uTime * 2.4));',
+      '  col = mix(col, uFoam, clamp(foam, 0.0, 1.0) * 0.94);',
+      '  vec2 gp = floor(vUv * 44.0);',
+      '  float sp = hash(gp + floor(uTime * 1.35 + hash(gp) * 3.0));',
+      '  float tw = step(0.965, sp) * smoothstep(0.18, 0.82, noise(vUv * 15.0 + vec2(uTime * 0.32, -uTime * 0.2)));',
+      '  col = mix(col, uGold, tw * (0.55 + 0.45 * uNight));',
+      '  col = mix(col, vec3(0.86, 0.94, 1.0), uNight * smoothstep(0.32, 0.48, r) * (1.0 - smoothstep(0.48, 0.66, r)) * 0.26);',
+      '  col *= mix(1.0, 0.80, smoothstep(0.92, 1.0, r));',
+      '  gl_FragColor = vec4(col, 1.0);',
+      '}'
+    ].join('\n')
+  });
+  const pond = new THREE.Mesh(new THREE.CircleGeometry(pd.r - 0.15, 72), pondMat); pond.rotation.x = -Math.PI / 2; pond.position.set(pd.x, 0.05, pd.z); sc.add(pond); Fd.pondMesh = pond; Fd.pondUni = pondUni; Fd.pondMat = pondMat;
+  // 모래 물가 띠
+  const shore = new THREE.Mesh(new THREE.RingGeometry(pd.r - 0.55, pd.r + 0.5, 64), new THREE.MeshStandardMaterial({ color: 0xe7d9b2, roughness: 0.96, envMapIntensity: 0.2 }));
+  shore.rotation.x = -Math.PI / 2; shore.position.set(pd.x, 0.044, pd.z); shore.receiveShadow = true; sc.add(shore);
+  // 자연석·자갈 테두리 (불규칙한 3색 돌 46개)
+  const pondRockMats = [0xcfc6b2, 0xb5ad99, 0xa3a08d, 0xd9d0ba].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, flatShading: true, envMapIntensity: 0.25 }));
+  const rimRng = D._rng(7751);
+  for (let i = 0; i < 46; i++) {
+    const a = i / 46 * TAU + (rimRng() - 0.5) * 0.08;
+    const rr = pd.r + 0.02 + rimRng() * 0.5;
+    const sz = 0.3 + rimRng() * 0.36;
+    const geo = i % 3 === 0 ? new THREE.DodecahedronGeometry(sz, 0) : new THREE.IcosahedronGeometry(sz, 0);
+    const rk = new THREE.Mesh(geo, pondRockMats[i % pondRockMats.length]);
+    rk.position.set(pd.x + Math.cos(a) * rr, 0.1 + sz * 0.26, pd.z + Math.sin(a) * rr);
+    rk.scale.set(1.18, 0.55 + rimRng() * 0.24, 1.0); rk.rotation.set(rimRng() * 0.5, rimRng() * TAU, rimRng() * 0.4);
+    rk.receiveShadow = true; sc.add(rk);
+  }
+  for (let i = 0; i < 18; i++) { // 작은 자갈
+    const a = rimRng() * TAU; const rr = pd.r - 0.35 + rimRng() * 0.75; const sz = 0.1 + rimRng() * 0.12;
+    const pb = new THREE.Mesh(new THREE.IcosahedronGeometry(sz, 0), pondRockMats[(i + 1) % pondRockMats.length]);
+    pb.position.set(pd.x + Math.cos(a) * rr, 0.07, pd.z + Math.sin(a) * rr); pb.scale.y = 0.6; pb.rotation.y = rimRng() * TAU; sc.add(pb);
+  }
+  // 수련 잎 + 연꽃
+  const lilyA = new THREE.MeshStandardMaterial({ color: 0x58c05a, roughness: 0.72, flatShading: true, envMapIntensity: 0.3 });
+  const lilyB = new THREE.MeshStandardMaterial({ color: 0x3c9c4a, roughness: 0.78, flatShading: true, envMapIntensity: 0.25 });
+  Fd.lilies = [];
+  const lilySpots = [[3.0, 0.7, 0.56], [-3.1, 1.5, 0.46], [1.4, -3.0, 0.5], [-1.8, -2.5, 0.4], [4.1, -2.1, 0.36], [-3.9, -1.1, 0.44], [0.3, 3.7, 0.4], [2.1, 2.7, 0.34], [-2.3, 3.1, 0.3]];
+  lilySpots.forEach(([lx, lz, lr], i) => {
+    const g = new THREE.Group(); g.position.set(pd.x + lx, 0.085, pd.z + lz);
+    const pad = new THREE.Mesh(new THREE.CircleGeometry(lr, 16, 0.38, TAU - 0.55), i % 2 ? lilyA : lilyB); pad.rotation.x = -Math.PI / 2; pad.receiveShadow = false; g.add(pad);
+    const pad2 = new THREE.Mesh(new THREE.CircleGeometry(lr * 0.72, 14, 0.9, TAU - 0.8), i % 2 ? lilyB : lilyA); pad2.rotation.x = -Math.PI / 2; pad2.position.y = 0.012; g.add(pad2);
+    if (i % 3 === 0) {
+      const fl = new THREE.Group(); fl.position.set(lr * 0.1, 0.02, -lr * 0.08);
+      const petalMat = new THREE.MeshStandardMaterial({ color: i % 2 ? 0xffc4dd : 0xfff4fa, roughness: 0.6, emissive: 0xff9ec4, emissiveIntensity: 0.12, flatShading: true });
+      for (let k = 0; k < 6; k++) { const pa = k / 6 * TAU; const pt = new THREE.Mesh(new THREE.ConeGeometry(lr * 0.22, lr * 0.52, 5), petalMat); pt.position.set(Math.cos(pa) * lr * 0.24, lr * 0.3, Math.sin(pa) * lr * 0.24); pt.rotation.set(Math.sin(pa) * 0.6, 0, -Math.cos(pa) * 0.6); fl.add(pt); }
+      const core = new THREE.Mesh(new THREE.SphereGeometry(lr * 0.14, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffd65e, emissive: 0xffb733, emissiveIntensity: 0.5, roughness: 0.5 })); core.position.y = lr * 0.26; fl.add(core);
+      g.add(fl); g.userData.flower = fl;
+    }
+    g.userData.ph = i * 1.37; g.userData.baseY = 0.085; sc.add(g); Fd.lilies.push(g);
+  });
+  // 나무 부두 (동쪽 물가 → 연못 안쪽): 판자 + 장선 + 아늑한 난간 + 끝 등불 2개
   const dockMat = new THREE.MeshStandardMaterial({ color: 0xb07a45, roughness: 0.85 });
-  for (let i = 0; i < 9; i++) { const u = i / 8; const px = lerp(Fd.DOCK.x1, Fd.DOCK.x2, u), pz = lerp(Fd.DOCK.z1, Fd.DOCK.z2, u); const p = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.12, 1.2), dockMat); p.position.set(px, 0.16, pz); p.rotation.y = 0.09; p.castShadow = true; p.receiveShadow = true; sc.add(p); }
-  // 달빛 연못 조명 기둥
+  const dockMatD = new THREE.MeshStandardMaterial({ color: 0x8c5f34, roughness: 0.88 });
+  for (let i = 0; i < 9; i++) { const u = i / 8; const px = lerp(Fd.DOCK.x1, Fd.DOCK.x2, u), pz = lerp(Fd.DOCK.z1, Fd.DOCK.z2, u); const p = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.12, 1.2), i % 2 ? dockMat : dockMatD); p.position.set(px, 0.16, pz); p.rotation.y = 0.09; p.castShadow = true; p.receiveShadow = true; sc.add(p); }
+  {
+    const tx = Fd.DOCK.x2 - Fd.DOCK.x1, tz = Fd.DOCK.z2 - Fd.DOCK.z1; const len = Math.hypot(tx, tz); const ux = tx / len, uz = tz / len; const nx = -uz, nz = ux; const ang = Math.atan2(-uz, ux);
+    const mx = (Fd.DOCK.x1 + Fd.DOCK.x2) / 2, mz = (Fd.DOCK.z1 + Fd.DOCK.z2) / 2;
+    [0.5, -0.5].forEach(off => { const beam = new THREE.Mesh(new THREE.BoxGeometry(len + 0.3, 0.12, 0.14), dockMatD); beam.position.set(mx + nx * off, 0.095, mz + nz * off); beam.rotation.y = ang; beam.castShadow = true; sc.add(beam); });
+    // 난간: 안쪽(연못 바깥쪽면) 기둥 4개 + 상단 난간대
+    const postM = new THREE.MeshStandardMaterial({ color: 0x8a5a32, roughness: 0.82 });
+    [0.05, 0.33, 0.62, 0.95].forEach(u => { const px = lerp(Fd.DOCK.x1, Fd.DOCK.x2, u) + nx * 0.56, pz = lerp(Fd.DOCK.z1, Fd.DOCK.z2, u) + nz * 0.56; const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 0.82, 7), postM); post.position.set(px, 0.58, pz); post.castShadow = true; sc.add(post); const knob = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), new THREE.MeshStandardMaterial({ color: 0xd9b072, roughness: 0.6 })); knob.position.set(px, 1.02, pz); sc.add(knob); });
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(len + 0.2, 0.07, 0.09), postM); rail.position.set(mx + nx * 0.56, 0.92, mz + nz * 0.56); rail.rotation.y = ang; rail.castShadow = true; sc.add(rail);
+    const rail2 = new THREE.Mesh(new THREE.BoxGeometry(len + 0.2, 0.05, 0.06), postM); rail2.position.set(mx + nx * 0.56, 0.6, mz + nz * 0.56); rail2.rotation.y = ang; sc.add(rail2);
+    // 부두 끝 등불 2개(기둥 위 따뜻한 랜턴 + 글로우 + 포인트 라이트)
+    Fd.dockLanterns = [];
+    [[0.05, 1], [0.95, -1]].forEach(([u, side], li) => {
+      const px = lerp(Fd.DOCK.x1, Fd.DOCK.x2, u) + nx * 0.56 * side, pz = lerp(Fd.DOCK.z1, Fd.DOCK.z2, u) + nz * 0.56 * side;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 1.25, 7), postM); post.position.set(px, 0.72, pz); post.castShadow = true; sc.add(post);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.06), postM); arm.position.set(px - nx * 0.1 * side, 1.34, pz - nz * 0.1 * side); arm.rotation.y = ang + Math.PI / 2; sc.add(arm);
+      const lx = px - nx * 0.3 * side, lz = pz - nz * 0.3 * side;
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.12, 6), dockMatD); cap.position.set(lx, 1.26, lz); sc.add(cap);
+      const bulb = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.2, 6), new THREE.MeshStandardMaterial({ color: 0xfff0c4, emissive: 0xffbe58, emissiveIntensity: 1.25, roughness: 0.45 })); bulb.position.set(lx, 1.1, lz); sc.add(bulb);
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffcf7a, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.set(lx, 1.1, lz); glow.scale.setScalar(1.9); sc.add(glow);
+      const light = new THREE.PointLight(0xffc070, 0.95, 12, 1.8); light.position.set(lx, 1.15, lz); sc.add(light);
+      Fd.dockLanterns.push({ glow, light, bulb });
+    });
+  }
   put('post_lantern', -23.2, 28.4, { h: 1.8, center: true });
   put('post_lantern', -24.6, 21.6, { h: 1.8, center: true });
   put('tree_single_a', -37.5, 29.5, { h: 4.0, ry: 0.6, center: true });
@@ -807,19 +906,103 @@ W.buildFieldScene = function(){
   put('column', RC.x + 5.2, RC.z + 5.0, { h: 3.0, center: true });
   put('banner_red', RC.x - 5.4, RC.z - 5.2, { h: 2.4, center: true });
 
-  /* ---- 고대 던전 관문 (동쪽 44,-22) ---- */
+  /* ---- 고대 던전 관문 v10.5 (동쪽 44,-22): 이끼 석조 아치 + 이글거리는 화로 2개 + 소용돌이 보라·황금 포탈 셰이더 + 상승 룬 별가루 + `고대 던전` 현판 ---- */
   const DG = Fd.DUNGEON;
-  if (W.ASSETS.arch) { const a = W.cloneGltf(W.ASSETS.arch, { h: 6.8, center: true }); a.model.position.set(DG.x, 0, DG.z); a.model.rotation.y = 2.35; sc.add(a.model); }
-  const portal = new THREE.Mesh(new THREE.CircleGeometry(1.75, 28), new THREE.MeshBasicMaterial({ color: 0x1b1238, side: THREE.DoubleSide }));
-  portal.position.set(DG.x - 0.5, 2.4, DG.z + 0.6); portal.rotation.y = 2.35 + Math.PI / 2; sc.add(portal);
-  const portalGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.twirl_01 || W.ASSETS.vfx.magic_01, color: 0xa586ff, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending }));
-  portalGlow.position.set(DG.x - 0.55, 2.4, DG.z + 0.65); portalGlow.scale.setScalar(3.6); sc.add(portalGlow); Fd.portalGlow = portalGlow;
-  put('column', DG.x + 3.2, DG.z + 2.4, { h: 3.4, center: true });
-  put('column', DG.x - 3.4, DG.z - 1.6, { h: 3.4, center: true });
-  put('torch_mounted', DG.x + 2.2, DG.z + 1.4, { h: 1.4, center: true });
-  put('torch_mounted', DG.x - 2.4, DG.z - 0.8, { h: 1.4, center: true });
-  const fl1 = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.flame_02 || null, color: 0xb08cff, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); fl1.position.set(DG.x + 0.9, 2.0, DG.z + 0.2); fl1.scale.setScalar(1.1); sc.add(fl1);
-  const fl2 = fl1.clone(); fl2.position.set(DG.x - 1.9, 2.0, DG.z - 0.4); sc.add(fl2); Fd.dungeonFlames = [fl1, fl2];
+  {
+    const gateG = new THREE.Group(); gateG.position.set(DG.x, 0, DG.z); gateG.rotation.y = Math.atan2(-44, 22); sc.add(gateG); Fd.gateG = gateG; /* +Z 로컬이 광장 쪽 정면 */
+    const gStone = new THREE.MeshStandardMaterial({ color: 0xc4bda6, roughness: 0.93, flatShading: true, envMapIntensity: 0.3 });
+    const gStoneD = new THREE.MeshStandardMaterial({ color: 0xa39c86, roughness: 0.95, flatShading: true, envMapIntensity: 0.25 });
+    const gMoss = new THREE.MeshStandardMaterial({ color: 0x5f9c50, roughness: 0.96, flatShading: true, envMapIntensity: 0.2 });
+    const gDark = new THREE.MeshStandardMaterial({ color: 0x4a4438, roughness: 0.92, flatShading: true });
+    const gGold = new THREE.MeshStandardMaterial({ color: 0xffd45e, roughness: 0.35, metalness: 0.6, emissive: 0xffb733, emissiveIntensity: 0.55 });
+    const grng = D._rng(8852);
+    // 단상 계단
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.9, 0.34, 22), gStoneD); plinth.position.set(0, 0.17, 0.5); plinth.scale.z = 0.72; plinth.receiveShadow = true; gateG.add(plinth);
+    const step2 = new THREE.Mesh(new THREE.CylinderGeometry(2.9, 3.15, 0.22, 20), gStone); step2.position.set(0, 0.45, 0.4); step2.scale.z = 0.74; step2.receiveShadow = true; gateG.add(step2);
+    // 좌우 이끼 석조 기둥 (블록 5단 + 주춧돌 + 기둥머리)
+    for (const s of [-1, 1]) {
+      const px = s * 2.05;
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.55, 1.25), gStoneD); base.position.set(px, 0.82, 0); base.rotation.y = s * 0.04; gateG.add(base);
+      for (let k = 0; k < 5; k++) { const bw = 0.96 - k * 0.035 + (grng() - 0.5) * 0.05; const blk = new THREE.Mesh(new THREE.BoxGeometry(bw, 1.02, bw), k % 2 ? gStone : gStoneD); blk.position.set(px + (grng() - 0.5) * 0.06, 1.6 + k * 1.0, 0); blk.rotation.y = (grng() - 0.5) * 0.1; blk.castShadow = false; gateG.add(blk); }
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.34, 1.3), gStone); cap.position.set(px, 6.66, 0); gateG.add(cap);
+      // 이끼 패치
+      const m1 = new THREE.Mesh(new THREE.SphereGeometry(0.42, 9, 6), gMoss); m1.position.set(px + s * 0.32, 2.2 + grng() * 0.4, 0.42); m1.scale.set(1.15, 0.42, 0.55); gateG.add(m1);
+      const m2 = new THREE.Mesh(new THREE.SphereGeometry(0.36, 9, 6), gMoss); m2.position.set(px - s * 0.2, 4.55, -0.44); m2.scale.set(1.0, 0.4, 0.5); gateG.add(m2);
+      const m3 = new THREE.Mesh(new THREE.SphereGeometry(0.4, 9, 6), gMoss); m3.position.set(px + s * 0.25, 0.92, 0.5); m3.scale.set(1.2, 0.36, 0.5); gateG.add(m3);
+    }
+    // 반원 아치 (위쪽 반달 토러스) + 쐐기돌
+    const archT = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.46, 7, 22, Math.PI), gStone); archT.position.set(0, 4.85, 0); archT.scale.z = 1.25; gateG.add(archT);
+    const archT2 = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.2, 6, 22, Math.PI), gStoneD); archT2.position.set(0, 4.85, 0.36); gateG.add(archT2);
+    const key = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.92, 1.02), gStoneD); key.position.set(0, 7.12, 0); gateG.add(key);
+    const keyRune = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), gGold); keyRune.position.set(0, 7.12, 0.56); gateG.add(keyRune); Fd.gateKeyRune = keyRune;
+    const archMoss = new THREE.Mesh(new THREE.SphereGeometry(0.5, 9, 6), gMoss); archMoss.position.set(1.1, 6.82, 0.3); archMoss.scale.set(1.2, 0.36, 0.6); archMoss.rotation.z = -0.5; gateG.add(archMoss);
+    // 포탈 뒤 어두운 석회 도는 원반 + 테두리 링
+    const back = new THREE.Mesh(new THREE.CircleGeometry(1.62, 40), new THREE.MeshBasicMaterial({ color: 0x120b28 })); back.position.set(0, 3.42, 0.06); gateG.add(back);
+    const pRing = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.17, 8, 40), gStoneD); pRing.position.set(0, 3.42, 0.12); gateG.add(pRing);
+    const pRingG = new THREE.Mesh(new THREE.TorusGeometry(1.56, 0.055, 6, 40), gGold); pRingG.position.set(0, 3.42, 0.2); gateG.add(pRingG); Fd.gateRing = pRingG;
+    // 소용돌이치는 보라·황금 포탈 셰이더
+    const gpUni = { uTime: { value: 0 }, uA: { value: new THREE.Color(0x8a4bff) }, uB: { value: new THREE.Color(0xffd45e) }, uC: { value: new THREE.Color(0x1a0d3a) } };
+    const gatePortalMat = new THREE.ShaderMaterial({
+      uniforms: gpUni, transparent: true, depthWrite: false, side: THREE.FrontSide,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: [
+        'precision highp float;',
+        'varying vec2 vUv; uniform float uTime; uniform vec3 uA, uB, uC;',
+        'void main(){',
+        '  vec2 c = vUv - 0.5; float r = length(c) * 2.0; float ang = atan(c.y, c.x);',
+        '  float spiral = ang + r * 3.1 - uTime * 1.9 + sin(r * 7.0 - uTime * 2.4) * 0.4;',
+        '  float arms = 0.5 + 0.5 * sin(spiral * 3.0);',
+        '  vec3 col = mix(uC, uA, smoothstep(0.1, 0.72, r));',
+        '  col = mix(col, uA * 1.35, arms * smoothstep(0.15, 0.9, r) * 0.6);',
+        '  col = mix(col, uB, smoothstep(0.45, 0.95, arms) * smoothstep(0.3, 0.95, r) * 0.9);',
+        '  float core = smoothstep(0.55, 0.0, r);',
+        '  col += vec3(1.0, 0.86, 0.55) * pow(core, 2.0) * (0.55 + 0.3 * sin(uTime * 3.2));',
+        '  float rim = smoothstep(0.84, 0.97, r) * (0.62 + 0.38 * sin(ang * 9.0 + uTime * 2.4));',
+        '  col = mix(col, uB, clamp(rim, 0.0, 1.0) * 0.9);',
+        '  float alpha = 1.0 - smoothstep(0.975, 1.0, r);',
+        '  gl_FragColor = vec4(col, alpha * (0.9 + 0.1 * sin(uTime * 4.0)));',
+        '}'
+      ].join('\n')
+    });
+    const portalMesh = new THREE.Mesh(new THREE.CircleGeometry(1.58, 48), gatePortalMat); portalMesh.position.set(0, 3.42, 0.16); gateG.add(portalMesh); Fd.portalMesh = portalMesh; Fd.gatePortalUni = gpUni;
+    const portalGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || W.ASSETS.vfx.twirl_01 || W.ASSETS.vfx.magic_01, color: 0x9d7aff, transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending })); portalGlow.position.set(0, 3.42, 0.35); portalGlow.scale.setScalar(3.3); gateG.add(portalGlow); Fd.portalGlow = portalGlow;
+    // 상승 룬 별가루 (Points)
+    try {
+      const runeTex = canvasTex(64, 64, (x, w, h) => { x.clearRect(0, 0, w, h); const g = x.createRadialGradient(32, 32, 2, 32, 32, 30); g.addColorStop(0, 'rgba(255,244,214,1)'); g.addColorStop(0.4, 'rgba(255,220,150,0.65)'); g.addColorStop(1, 'rgba(200,150,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); x.strokeStyle = 'rgba(255,250,235,.96)'; x.lineWidth = 4; x.lineCap = 'round'; x.beginPath(); x.moveTo(32, 14); x.lineTo(32, 50); x.moveTo(32, 20); x.lineTo(42, 30); x.moveTo(32, 32); x.lineTo(22, 24); x.stroke(); });
+      const NR = 56; const rpos = new Float32Array(NR * 3); const rdata = [];
+      for (let i = 0; i < NR; i++) { const d = { a: grng() * TAU, r: 0.25 + grng() * 1.35, y: grng() * 5.6, sp: 0.28 + grng() * 0.5 }; rdata.push(d); rpos[i * 3] = Math.cos(d.a) * d.r; rpos[i * 3 + 1] = d.y + 0.4; rpos[i * 3 + 2] = Math.sin(d.a) * d.r * 0.5 + 0.1; }
+      const rgeo = new THREE.BufferGeometry(); rgeo.setAttribute('position', new THREE.BufferAttribute(rpos, 3));
+      const rpts = new THREE.Points(rgeo, new THREE.PointsMaterial({ map: runeTex, size: 0.44, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xe9d4ff, sizeAttenuation: true }));
+      rpts.frustumCulled = false; gateG.add(rpts); Fd.gateRunePts = rpts; Fd.gateRuneData = rdata;
+    } catch (e) {}
+    // 양옆 이글거리는 화로 2개 (석조 받침 + 놋그릇 + 불꽃 스프라이트 + 불티 + 주황 포인트 라이트)
+    Fd.dungeonFlames = []; Fd.gateEmbers = [];
+    for (const s of [-1, 1]) {
+      const bx = s * 3.05, bz = 1.0;
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.5, 1.05, 9), gStoneD); ped.position.set(bx, 0.55, bz); gateG.add(ped);
+      const bowlB = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.36, 0.36, 10), gDark); bowlB.position.set(bx, 1.24, bz); gateG.add(bowlB);
+      const rimG = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.055, 6, 16), gGold); rimG.rotation.x = Math.PI / 2; rimG.position.set(bx, 1.42, bz); gateG.add(rimG);
+      const emberBed = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.3, 0.1, 10), new THREE.MeshStandardMaterial({ color: 0xff7a2e, emissive: 0xff5a1e, emissiveIntensity: 1.1, roughness: 0.7 })); emberBed.position.set(bx, 1.42, bz); gateG.add(emberBed);
+      const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.flame_02 || null, color: 0xffa63a, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); fl.position.set(bx, 1.86, bz); fl.scale.setScalar(1.55); fl.userData.base = 1.55; gateG.add(fl); Fd.dungeonFlames.push(fl);
+      const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xff9a4a, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending })); gl.position.set(bx, 1.8, bz); gl.scale.setScalar(2.6); gateG.add(gl);
+      const pl = new THREE.PointLight(0xff9a4a, 1.05, 13, 1.8); pl.position.set(bx, 2.1, bz); gateG.add(pl); Fd.dungeonFlames.push(pl);
+      for (let k = 0; k < 7; k++) { const em = new THREE.Mesh(new THREE.OctahedronGeometry(0.05, 0), new THREE.MeshBasicMaterial({ color: 0xffb44a, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); em.position.set(bx + (grng() - 0.5) * 0.4, 1.6 + grng() * 0.4, bz + (grng() - 0.5) * 0.4); gateG.add(em); Fd.gateEmbers.push({ m: em, bx, bz, y: em.position.y, t: grng(), sp: 0.5 + grng() * 0.6, ox: em.position.x - bx, oz: em.position.z - bz }); }
+    }
+    // `고대 던전` 상단 현판
+    const signTex = canvasTex(512, 132, (x, w, h) => {
+      x.clearRect(0, 0, w, h);
+      x.fillStyle = 'rgba(24,15,44,0.92)'; x.fillRect(0, 0, w, h);
+      x.strokeStyle = '#ffd45e'; x.lineWidth = 8; x.strokeRect(8, 8, w - 16, h - 16);
+      x.strokeStyle = 'rgba(255,222,150,.55)'; x.lineWidth = 2; x.strokeRect(18, 18, w - 36, h - 36);
+      x.fillStyle = '#ffe9a8'; x.font = "700 62px 'Jalnan','Jua',sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText('고대 던전', w / 2, 58);
+      x.fillStyle = '#d8c4ff'; x.font = "700 20px 'Jalnan',sans-serif"; x.fillText('ANCIENT DUNGEON', w / 2, 104);
+    });
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.93), new THREE.MeshBasicMaterial({ map: signTex, transparent: true })); sign.position.set(0, 8.05, 0.22); gateG.add(sign);
+    const signBar = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.08, 0.08), gDark); signBar.position.set(0, 8.56, 0.16); gateG.add(signBar);
+    // 이끼 낀 관문 주변 디딤돌
+    [[-3.6, 2.1, 0.62], [3.5, 2.3, 0.55], [-4.4, 0.9, 0.5], [4.5, 0.6, 0.48]].forEach(([sx, sz, sr]) => { const st0 = new THREE.Mesh(new THREE.CylinderGeometry(sr, sr * 1.08, 0.12, 9), gStoneD); st0.position.set(sx, 0.06, sz); st0.receiveShadow = true; gateG.add(st0); });
+  }
 
   /* ---- 오락실 부스 (광장 동쪽 7.4,-5.8) ---- */
   const AB = Fd.ARCADE;
@@ -1143,6 +1326,17 @@ W.updateField = function(dt, input){
   if (Fd.portalGlow) { Fd.portalGlow.material.opacity = 0.6 + 0.25 * Math.sin(t * 2.6); Fd.portalGlow.material.rotation = t * 0.5; }
   if (Fd.altarOrb) { Fd.altarOrb.position.y = 1.45 + Math.sin(t * 1.8) * 0.12; Fd.altarOrb.rotation.y = t; }
   if (Fd.runeRing) { Fd.runeRing.rotation.z = t * 0.4; Fd.runeRing.material.opacity = 0.4 + 0.2 * Math.sin(t * 2.2); }
+  /* v10.5: 달빛 연못 툰 워터 셰이더 · 수련 잎/연꽃 · 부두 등불 */
+  if (Fd.pondUni) { Fd.pondUni.uTime.value = t; Fd.pondUni.uNight.value = na; }
+  if (Fd.lilies) for (let li = 0; li < Fd.lilies.length; li++) { const L = Fd.lilies[li]; const lph = L.userData.ph; L.position.y = L.userData.baseY + Math.sin(t * 1.6 + lph) * 0.012; L.rotation.y = Math.sin(t * 0.35 + lph) * 0.08; if (L.userData.flower) L.userData.flower.rotation.y = t * 0.25 + lph; }
+  if (Fd.dockLanterns) for (let li = 0; li < Fd.dockLanterns.length; li++) { const q = Fd.dockLanterns[li]; q.glow.material.opacity = 0.62 + 0.24 * Math.sin(t * 5.2 + li * 1.7); q.light.intensity = 0.85 + 0.28 * Math.sin(t * 6.1 + li * 2.1); q.bulb.material.emissiveIntensity = 1.15 + 0.2 * Math.sin(t * 7.0 + li); }
+  /* v10.5: 고대 던전 포탈 소용돌이 · 상승 룬 별가루 · 화로 불꽃/불티 */
+  if (Fd.gatePortalUni) Fd.gatePortalUni.uTime.value = t;
+  if (Fd.gateRing) Fd.gateRing.rotation.z = t * 0.35;
+  if (Fd.gateKeyRune) { Fd.gateKeyRune.rotation.y = t * 1.6; Fd.gateKeyRune.position.y = 7.12 + Math.sin(t * 2.2) * 0.06; }
+  if (Fd.gateRunePts && Fd.gateRuneData) { const arr = Fd.gateRunePts.geometry.attributes.position.array; for (let ri = 0; ri < Fd.gateRuneData.length; ri++) { const d = Fd.gateRuneData[ri]; d.y += dt * d.sp; if (d.y > 5.7) { d.y = 0.05; d.a = Math.random() * TAU; d.r = 0.25 + Math.random() * 1.35; } const ra = d.a + t * 0.4; arr[ri * 3] = Math.cos(ra) * d.r; arr[ri * 3 + 1] = d.y + 0.4; arr[ri * 3 + 2] = Math.sin(ra) * d.r * 0.5 + 0.1; } Fd.gateRunePts.geometry.attributes.position.needsUpdate = true; }
+  if (Fd.gateEmbers) for (let ei = 0; ei < Fd.gateEmbers.length; ei++) { const em = Fd.gateEmbers[ei]; em.t += dt * em.sp; if (em.t > 1) em.t -= 1; em.m.position.set(em.bx + em.ox + Math.sin(t * 3 + ei) * 0.08, 1.5 + em.t * 1.3, em.bz + em.oz + Math.cos(t * 2.4 + ei) * 0.06); em.m.material.opacity = Math.sin(em.t * Math.PI) * 0.9; em.m.scale.setScalar(0.7 + em.t * 0.6); }
+  if (Fd.dungeonFlames) for (let fi = 0; fi < Fd.dungeonFlames.length; fi++) { const fq = Fd.dungeonFlames[fi]; if (fq.isSprite) { fq.material.opacity = 0.82 + 0.16 * Math.sin(t * 11 + fi * 2.3); fq.scale.setScalar((fq.userData.base || 1.5) + 0.18 * Math.sin(t * 9 + fi * 1.3)); } else if (fq.isPointLight) { fq.intensity = 0.95 + 0.22 * Math.sin(t * 8.3 + fi * 1.9); } }
 
   // 히어로 이동 — 빠르고 경쾌한 속도 7.4 + 카메라 기준 방향 + 민첩한 가감속
   let ix = input.x, iz = input.z; const mag = Math.hypot(ix, iz);
@@ -1194,7 +1388,7 @@ W.updateField = function(dt, input){
     let tiltX = 0; if (Fd.heroRollT > 0) { Fd.heroRollT = Math.max(0, Fd.heroRollT - rawDt); tiltX = Math.sin((1 - Fd.heroRollT / 0.26) * Math.PI) * TAU; }
     if (Fd.heroReactT > 0) Fd.heroReactT = Math.max(0, Fd.heroReactT - rawDt);
     const bounce = Fd.heroReactT > 0 ? Math.abs(Math.sin(Fd.heroReactT * 16)) * 0.16 : 0;
-    Fd.hero.group.scale.set(sx2, sy2, sx2); Fd.hero.group.rotation.x = tiltX; Fd.hero.group.position.y = p.y + bounce;
+    Fd.hero.group.scale.set(Fd.hero.nativeRig?1:sx2, Fd.hero.nativeRig?1:sy2, Fd.hero.nativeRig?1:sx2); Fd.hero.group.rotation.x = tiltX; Fd.hero.group.position.y = p.y + bounce;
     const _oneShot = (Fd.hero.cur === 'Attack' || Fd.hero.cur === 'Block' || Fd.hero.cur === 'Cheer') && (Fd.hero._atkT || 0) > 0;
     if (!p.jumping && Fd.heroRollT <= 0 && !_oneShot) {
       if (p.speed > 0.8) { Fd.hero.play('Running_A', clamp(p.speed / 6.4, 0.55, 1.35)); Fd.hero.group.rotation.z = Math.sin(t * 11) * 0.045; }

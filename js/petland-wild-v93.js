@@ -366,6 +366,51 @@ function strike(r, isSkill){
   return hits;
 }
 
+// Native starter combat geometry. Projectiles use swept XZ contact (no tunnelling).
+function starterContact(shape,x,z,r){
+  if(shape.kind==='segment'){
+    const dx=shape.b.x-shape.a.x,dz=shape.b.z-shape.a.z,ox=shape.a.x-x,oz=shape.a.z-z;
+    const rr=r+shape.radius,A=dx*dx+dz*dz,C=ox*ox+oz*oz-rr*rr;
+    if(C<=0)return 0;if(A<=1e-9)return null;
+    const B=2*(ox*dx+oz*dz),disc=B*B-4*A*C;if(disc<0)return null;
+    const t=(-B-Math.sqrt(disc))/(2*A);return t>=0&&t<=1?t:null;
+  }
+  const dx=x-shape.x,dz=z-shape.z,d=Math.hypot(dx,dz);
+  if(d>shape.range+r)return null;
+  if(shape.kind==='sector'&&d>.65&&Math.abs(Math.atan2(Math.sin(Math.atan2(dx,dz)-shape.angle),Math.cos(Math.atan2(dx,dz)-shape.angle)))>shape.arc)return null;
+  return d;
+}
+W.starterContact=starterContact;
+W.resolveStarterImpact=function(scope,shape){
+  const Fd=W.field;if(!Fd||!WILD._ecoBuilt)return null;
+  const candidates=[];
+  for(const m of WILD.pool)if(m.active&&!m.dying&&m.hp>0)candidates.push({o:m,kind:'mob',r:m.role==='boss'?.9:.45});
+  for(const r of Fd.rocks||[])if(r.alive&&W.hitRock)candidates.push({o:r,kind:'rock',r:r.r||.5});
+  for(const c of WILD.chests)if(!c.opened)candidates.push({o:c,kind:'chest',r:.6});
+  for(const c of WILD.cages)if(!c.freed)candidates.push({o:c,kind:'cage',r:.7});
+  const found=candidates.filter(c=>!scope.seen.has(c.o)).map(c=>({...c,t:starterContact(shape,c.o.x,c.o.z,c.r)})).filter(c=>c.t!==null).sort((a,b)=>a.t-b.t);
+  if(!found.length)return null;
+  let targets=found,contact={x:found[0].o.x,z:found[0].o.z};
+  if(shape.kind==='segment'){
+    const f=found[0];contact={x:shape.a.x+(shape.b.x-shape.a.x)*f.t,z:shape.a.z+(shape.b.z-shape.a.z)*f.t};
+    targets=[f];
+    if(shape.splash)targets.push(...candidates.filter(c=>c.o!==f.o&&!scope.seen.has(c.o)&&Math.hypot(c.o.x-contact.x,c.o.z-contact.z)<=shape.splash+c.r));
+  }
+  for(const c of targets){
+    const o=c.o;scope.seen.add(o);
+    if(c.kind==='mob'){
+      hitMob(o,scope.dmg,{kb:scope.skill?1.5:.7});
+      if(scope.skill&&scope.g.cls==='knight'&&!o.dying){o.phase='cool';o.phaseT=o.role==='boss'?.25:.75;mobTele(o,false,0);}
+    }else if(c.kind==='rock')W.hitRock(o,scope.dmg);
+    else if(c.kind==='chest')openChest(o);else if(c.kind==='cage')freeCage(o);
+    const color=scope.g.cls==='mage'?0xc2a0ff:0xffe5a0;
+    Fd.fx?.burst(o.x,1.05,o.z,{color,count:scope.skill?12:7,speed:2.4,up:1.8,size:.22,life:.35,tex:'star_08'});
+    if(scope.skill)Fd.fx?.ring(o.x,o.z,{color,r0:.25,r1:1.7,life:.30});
+  }
+  return {count:targets.length,contact};
+};
+
+W.commitWildStrike = r=>strike(r,false);
 W.initWildV93 = function(){
   const Fd = W.field; if (!Fd || !Fd.scene) return;
   if (!WILD._landBuilt) buildLandmarks();
@@ -376,8 +421,8 @@ W.initWildV93 = function(){
   // W.updateField 래핑 (몬스터/상자/우리 업데이트)
   if (W.updateField && !W.updateField._wildV93) { const _u = W.updateField; W.updateField = function(dt, input){ _u.apply(this, arguments); try { updateWild(dt); } catch (e) {} }; W.updateField._wildV93 = true; }
   if (W.resetCam && !W.resetCam._wildV93) { const _r = W.resetCam; W.resetCam = function(){ const r = _r.apply(this, arguments); try { W.field.camPitch = 0.46; } catch (e) {} return r; }; W.resetCam._wildV93 = true; }
-  if (W.heroFieldAttack && !W.heroFieldAttack._wildV93) { const _a = W.heroFieldAttack; W.heroFieldAttack = function(){ const r = _a.apply(this, arguments); if (r && r.ok) { try { r.hits = strike(r, false); } catch (e) {} } return r; }; W.heroFieldAttack._wildV93 = true; }
-  if (W.heroFieldSkill && !W.heroFieldSkill._wildV93) { const _s = W.heroFieldSkill; W.heroFieldSkill = function(){ const r = _s.apply(this, arguments); if (r && r.ok) { try { r.hits = strike(r, true); } catch (e) {} } return r; }; W.heroFieldSkill._wildV93 = true; }
+  if (W.heroFieldAttack && !W.heroFieldAttack._wildV93) { const _a = W.heroFieldAttack; W.heroFieldAttack = function(){ const r = _a.apply(this, arguments); if (r && r.ok && !r.pending) { try { r.hits = strike(r, false); } catch (e) {} } return r; }; W.heroFieldAttack._wildV93 = true; }
+  if (W.heroFieldSkill && !W.heroFieldSkill._wildV93) { const _s = W.heroFieldSkill; W.heroFieldSkill = function(){ const r = _s.apply(this, arguments); if (r && r.ok && !r.pending) { try { r.hits = strike(r, true); } catch (e) {} } return r; }; W.heroFieldSkill._wildV93 = true; }
 };
 W.wildState = function(){
   const P = W.field ? W.field.player : null; const mobs = WILD.pool.filter(M => M.active && !M.dying);

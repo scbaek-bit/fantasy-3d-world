@@ -17,8 +17,9 @@ const NEW_CLASSES = {
   cleric: { cls: 'cleric', ko: '사제', role: '축복 · 빛의 방패', file: 'assets/heroes/cleric.glb', weapon: '축복의 홀', atk: 13, spd: 7.2, range: 3.0, cd: 0.58, hits: 2, color: '#ffe1a8', skill: '천상의 축복', skillDesc: '성스러운 빛기둥이 주변을 감싸 적을 정화하고 체력을 회복!', desc: '따뜻한 빛의 사제! 홀 강타와 축복으로 팀을 지켜요.', atkClip: '1H_Melee_Attack_Chop', atkClip2: 'Spellcast_Raise', icon: 'spark' }
 };
 Object.keys(NEW_CLASSES).forEach(k => { D.HERO_CLASSES[k] = NEW_CLASSES[k]; if (D.HERO_ORDER.indexOf(k) < 0) D.HERO_ORDER.push(k); });
+D.HERO_ORDER.forEach(cls => D.registerClassEquipment(cls));
 D.HERO_TOTAL = D.HERO_ORDER.length; // 12
-D.HERO_SUBCLASS = { knight: '기사', barbarian: '버서커', mage: '마법사', rogue: '로그', ranger: '레인저', paladin: '성기사', ninja: '닌자', witch: '마녀', blackknight: '흑기사', vampire: '뱀파이어', druid: '드루이드', cleric: '사제' };
+D.HERO_SUBCLASS = { knight: '전사', barbarian: '버서커', mage: '마법사', rogue: '로그', ranger: '궁수', paladin: '성기사', ninja: '닌자', witch: '마녀', blackknight: '흑기사', vampire: '뱀파이어', druid: '드루이드', cleric: '사제' };
 // 생존 모드 스타터 확장 (기존 5클래스의 무기를 역할에 맞게 재활용)
 if (W.SV_STARTERS) {
   const add = { paladin: { weapon: 'holy', wname: '성스러운 대망치', wdesc: '전방 넓은 부채꼴 성스러운 강타', bonus: '최대 HP +28 · 성광 수호', mod: { dmg: 1.0, hp: 28, speed: 1.0 } },
@@ -45,6 +46,7 @@ function loadNewHeroes(){
       D.V96_LOADED = D.V96_LOADED || {}; D.V96_LOADED[cls] = true;
       // 캐릭터 선택 화면이 열려 있으면 미리보기 갱신
       try { if (UI.creatorState && UI.creatorState().open && UI.refreshCreatorRender) UI.refreshCreatorRender(); } catch (e) {}
+      try { if (D.app?.started && D.game?.hero?.cls === cls && W.field?.hero && W.refreshFieldHero) W.refreshFieldHero(); } catch (e) {}
     }, undefined, (err) => { _pending[cls] = false; try { console.warn('[v96 hero load]', cls, err); } catch (e) {} });
   });
 }

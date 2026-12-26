@@ -17,8 +17,8 @@ function canBubbleAt(T, x, y, z){
   const p = screenOf(T, x, y, z); if (!p || p.z >= 1) return false;
   const Wd = window.innerWidth, Hd = window.innerHeight;
   if (p.x < 46 || p.x > Wd - 46) return false;
-  if (p.y < Hd * 0.315) return false; // 로고(상단 27%)를 절대 가리지 않는다
-  const live = liveBubbles(); if (live.length >= 3) return false;
+  for(const node of document.querySelectorAll('.gds-title .gds-brand,.gds-title-menu,.gds-title-toolbar')) { const r=node.getBoundingClientRect(); if(p.x>r.left-65 && p.x<r.right+65 && p.y>r.top-40 && p.y<r.bottom+40) return false; }
+  const live = liveBubbles(); if (live.length >= 1) return false;
   for (const b of live) { const q = screenOf(T, b.x, b.y, b.z); if (q && Math.hypot(q.x - p.x, q.y - p.y) < 86) return false; }
   for (const e of (UI._emotes || [])) { if (!e || e.t > e.dur - 0.1) continue; const q = screenOf(T, e.x, e.y, e.z); if (q && Math.abs(q.x - p.x) < 54 && Math.abs(q.y - p.y) < 70) return false; }
   return true;
@@ -73,9 +73,10 @@ W.updateTitle = function(dt){
   _updateTitle.apply(this, arguments);
   try {
     const T = W.title; if (!T || !T.cam || !T.scene) return;
-    if (D.app.mode !== 'title' || (V96.cut && V96.cut.active)) return;
+    if (D.app.mode !== 'title' || (V96.cut && V96.cut.active)) { if(T.cam.filmOffset){T.cam.filmOffset=0;T.cam.updateProjectionMatrix();} return; }
     if (!formed || formKey !== (Math.round(window.innerWidth / window.innerHeight * 100) + 'x' + T.pets.length)) applyFormation(T);
     const t = T.t; const asp = window.innerWidth / window.innerHeight; const land = asp > 1.15;
+    T.cam.filmOffset = land ? -T.cam.getFilmWidth() * 0.16 : 0;
     T.cam.fov = land ? 40 : 46; T.cam.aspect = asp; T.cam.updateProjectionMatrix();
     if (land) { T.cam.position.set(Math.sin(t * 0.5) * 0.22, 3.22 + Math.sin(t * 0.9) * 0.06, 6.85 + Math.cos(t * 0.4) * 0.12); T.cam.lookAt(0.02 + Math.sin(t * 0.3) * 0.06, 0.62, 1.62); }
     else { T.cam.position.set(Math.sin(t * 0.45) * 0.16, 6.35 + Math.sin(t * 0.9) * 0.05, 10.6 + Math.cos(t * 0.4) * 0.10); T.cam.lookAt(0, 0.95, 1.60); }
@@ -95,13 +96,7 @@ W.updateTitle = function(dt){
         }
       }
     }
-    fxT -= dt;
-    if (fxT <= 0) {
-      fxT = 1.9 + Math.random() * 1.0;
-      try {
-        if (D.FX && D.FX.boom) { const p = T.pets[(Math.random() * T.pets.length) | 0]; const gp = p.pet.group.position; D.FX.boomAt({ x: gp.x, y: 0.35, z: gp.z }, T.cam, { intensity: 0.5, sound: false, shake: false, kind: 'star', spread: 0.45 }); }
-      } catch (e) {}
-    }
+
   } catch (e) {}
 };
 /* emoteLayer 가 #hud(.hidden) 안에 있어 타이틀에서 말풍선이 안 보이던 문제 → body 로 이동 */

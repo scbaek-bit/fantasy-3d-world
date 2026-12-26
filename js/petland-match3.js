@@ -23,7 +23,7 @@ const TART = [
 ];
 const INK = '#2a1e12';
 /* v10.0: v100 간식 PNG (m3-candy-1..6) + 특수(로켓 가로/세로 · 폭탄 · 무지개) */
-const M3Q = (function(){ try { const b = (D.V96 && D.V96.MG_BASE) || ''; const q = b.indexOf('?'); return q >= 0 ? b.slice(q) : ''; } catch (e) { return ''; } })();
+const M3Q = (function(){ try { const b = (D.V96 && D.V96.MG_BASE) || ''; const q = b.indexOf('?'); return q >= 0 ? b.slice(q) : '?v=34'; } catch (e) { return '?v=34'; } })();
 function tileImg(t, sp){
   const q = M3Q;
   if (sp === 'row') return '<img class="m3-candy-img sp" src="assets/minigames/v100/m3-rocket-h.png' + q + '" alt="" draggable="false">';

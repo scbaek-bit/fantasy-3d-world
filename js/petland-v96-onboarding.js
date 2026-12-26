@@ -9,9 +9,9 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '
 
 /* ================================================================ 1) 연속 FTUE 사다리: 첫 간식 → 첫 전투/포획 → 첫 오락실 1판 → 첫 카페 꾸미기 */
 D.STORY = [
-  { id: 'friend', title: '첫 간식 주기', line: '광장 옆 야생 강아지에게 다가가 간식을 주고 첫 친구 만들기!', short: '강아지에게 간식 주기 →', say: '안녕! 나는 큐비. 광장 옆에 야생 강아지가 살아. 다가가서 간식을 주면 첫 친구가 될 거야!' },
-  { id: 'battle', title: '첫 전투 / 포획', line: '결투장 브론즈 컵 1승 또는 야생 펫 한 마리 더 포획하기!', short: '결투장 1승 또는 포획 →', say: '첫 친구를 만들었어! 이제 결투장에서 브론즈 컵에 도전하거나, 다른 야생 펫을 포획해 봐!' },
-  { id: 'arcade', title: '첫 오락실 1판', line: '오락실에 들어가 미니게임을 1판 플레이하기!', short: '오락실 미니게임 1판 →', say: '오락실에 신작 미니게임이 13종이나 열렸어! 한 판만 해 봐 — 코인·진화 사탕·오락실 티켓을 다 줘!' },
+  { id: 'friend', title: '첫 간식 주기', line: '광장 옆 야생 펫에게 다가가 간식을 주고 첫 친구 만들기!', short: '야생 펫에게 간식 주기 →', say: '광장 옆 야생 펫에게 다가가 보세요. 이동은 왼쪽 조이스틱 또는 WASD, 가까이 가면 간식 버튼이 나타나요. 간식을 주면 첫 친구를 만들 수 있어요!' },
+  { id: 'battle', title: '첫 전투 / 포획', line: '결투장 브론즈 컵 1승 또는 야생 펫 한 마리 더 포획하기!', short: '결투장 1승 또는 포획 →', say: '좋아, 첫 친구가 생겼어요! 간식을 주면 다른 펫도 함께 모험할 수 있어요. 또는 결투장에서 브론즈 컵 1승에 도전하세요.' },
+  { id: 'arcade', title: '첫 오락실 1판', line: '오락실에 들어가 미니게임을 1판 플레이하기!', short: '오락실 미니게임 1판 →', say: '오락실에서 원하는 미니게임을 골라 한 판 즐겨 보세요. 게임과 결과에 따라 코인·재료·티켓을 얻을 수 있어요.' },
   { id: 'cafe', title: '첫 카페 꾸미기', line: '내 카페에 가구를 놓거나 펫에게 요리를 먹이기!', short: '카페 가구 놓기 또는 먹이기 →', say: '카페에 가구를 놓으면 매력도가 올라가고 손님과 팁이 찾아와. 요리를 먹이면 펫이 진화해!' }
 ];
 D.advanceStory = function(stepId){
@@ -72,11 +72,6 @@ setInterval(() => { try { if (D.app && D.app.mode === 'field') V96.refreshFtue()
 
 /* ================================================================ 2) 15초 3D 오프닝 시네마틱 (3비트 · 스킵 가능 · 코믹 클로즈업) */
 const CS = V96.cut = { active: false, t: 0, beat: -1, skeleton: null, hero: null, pet: null, basket: null, done: null, el: null, wrapped: false, total: 15, lastTs: 0 };
-const BEATS = [
-  { dur: 5, cap: '햇살 가득한 큐브 펫 랜드 광장! 귀여운 펫들이 황금 간식 바구니를 두고 신나게 놀고 있어요!' },
-  { dur: 5, cap: 'BOOM! 정체불명의 해골 도적이 나타나 간식과 펫 친구들을 낚아채 던전으로 사라졌다!!' },
-  { dur: 5, cap: '"다 구하러 가자!" 모험가와 리드 큐브 펫이 힘차게 출발한다!' }
-];
 /* v9.9: 유니코드 이모지 대신 앱 공용 벡터 SVG 마시멜로 이모트 사용 */
 function cutVemo(kind, cls){ try { const svg = (D.UI && D.UI._EMOTE_SVG && D.UI._EMOTE_SVG[kind]) || ''; return '<i class="cb-vemo emo-' + kind + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + svg + '</i>'; } catch (e) { return ''; } }
 function shouldPlayCutscene(){ const f = D.game.flags || (D.game.flags = {}); return !f.cutsceneSeen && !f.cutsceneOff; }
@@ -98,7 +93,7 @@ function setupProps(){
     }
     const cls = (D.game.hero || {}).cls || 'knight';
     if (W.makeClassHero) { const h = W.makeClassHero(cls, { height: 1.45 }); if (h) { h.group.position.set(-1.1, 0, 2.9); h.group.rotation.y = 0.25; h.group.visible = false; T.scene.add(h.group); CS.hero = h; } }
-    if (W.makePet) { const pt = W.makePet('dog', { height: 0.86 }); if (pt) { pt.group.position.set(0.35, 0, 2.95); pt.group.rotation.y = -0.2; pt.group.visible = false; T.scene.add(pt.group); CS.pet = pt; } }
+    if (W.makePet) { const lead = D.leader?.(); const pt = W.makePet(lead?.key || 'dog', { height: 0.86 }); if (pt) { pt.group.position.set(0.35, 0, 2.95); pt.group.rotation.y = -0.2; pt.group.visible = false; T.scene.add(pt.group); CS.pet = pt; } }
     /* v10.0 (#42641): 황금 간식 바구니 — 비트1 중앙, 비트2 흔들림, 비트3 뚜껑 팝 + 반짝 간식 파티클 */
     {
       const gold = new THREE.MeshStandardMaterial({ color: 0xffc83d, metalness: 0.65, roughness: 0.28, emissive: 0xffa000, emissiveIntensity: 0.55 });
@@ -125,50 +120,51 @@ function setupProps(){
   } catch (e) { console.warn('[v96 cutscene props]', e); }
 }
 function cleanupProps(){
-  try { const T = W.title; if (T && T.scene) { if (CS.skeleton) T.scene.remove(CS.skeleton.g); if (CS.hero) T.scene.remove(CS.hero.group); if (CS.pet) T.scene.remove(CS.pet.group); if (CS.basket) T.scene.remove(CS.basket.g); } } catch (e) {}
+  try { const T = W.title; if (T && T.scene) { if (CS.skeleton) { CS.skeleton.mixer.stopAllAction(); CS.skeleton.mixer.uncacheRoot(CS.skeleton.model); CS.skeleton.model.traverse(o=>{if(o.isMesh)o.material?.dispose();}); T.scene.remove(CS.skeleton.g); } if (CS.hero) { if(CS.hero.dispose)CS.hero.dispose(); else {CS.hero.mixer?.stopAllAction();CS.hero.mixer?.uncacheRoot(CS.hero.model); CS.hero.model?.traverse(o=>{if(o.isMesh)o.material?.dispose();});} T.scene.remove(CS.hero.group); } if (CS.pet) { CS.pet.dispose?.(); CS.pet.mats?.forEach(m=>m.dispose()); T.scene.remove(CS.pet.group); } if (CS.basket) { T.scene.remove(CS.basket.g); const mats=new Set(); CS.basket.g.traverse(o=>{o.geometry?.dispose(); if(o.material)mats.add(o.material);}); mats.forEach(m=>m.dispose()); } } } catch (e) {}
   CS.skeleton = null; CS.hero = null; CS.pet = null; CS.basket = null;
 }
 function setCutBeat(b){
   const m = CS.el; if (!m) return; CS.beat = b; m.setAttribute('data-beat', b);
-  const cap = $('#v96CutCap'); if (cap) cap.textContent = BEATS[b].cap;
   m.querySelectorAll('.cut-dots i').forEach((d, i) => d.classList.toggle('on', i === b));
   try {
     if (b === 0) { V96.sfx('chime'); }
     if (b === 1) { m.classList.remove('flash'); void m.offsetWidth; m.classList.add('flash'); V96.sfx('boom'); V96.haptic([30, 40, 30]); }
-    if (b === 2) { m.classList.remove('flash'); void m.offsetWidth; m.classList.add('flash'); V96.sfx('win'); V96.confetti(m, 36, ['#FFC83D', '#FF3D9C', '#3DE0FF', '#3DAD4A', '#FF8000']); if (CS.hero) { try { CS.hero.group.visible = true; CS.hero.play && CS.hero.play('Idle', 1); CS.hero.cheer && CS.hero.cheer(); } catch (e) {} } if (CS.pet) { try { W.petMotion && W.petMotion(CS.pet, 'flip'); } catch (e) {} } }
+    if (b === 2) { m.classList.remove('flash'); void m.offsetWidth; m.classList.add('flash'); V96.sfx('win');  if (CS.hero) { try { CS.hero.group.visible = true; CS.hero.play && CS.hero.play('Idle', 1); CS.hero.cheer && CS.hero.cheer(); } catch (e) {} }  }
   } catch (e) {}
 }
-function cutStep(){
+function cutStep(dt){
   if (!CS.active) return;
-  const now = performance.now(); const rdt = CS.lastTs ? Math.min(1.2, (now - CS.lastTs) / 1000) : 0; CS.lastTs = now;
-  CS.t += rdt; const t = CS.t; const total = CS.total;
-  const b = t < 5 ? 0 : t < 10 ? 1 : 2; if (b !== CS.beat) setCutBeat(b);
+  const state=CS.timeline.step(document.hidden ? 0 : dt);
+  CS.t=state.t; if(state.done)return; const t=CS.t,total=CS.total,b=state.shot;
+  const rdt=state.paused||document.hidden?0:Math.min(.1,dt);
   const bar = $('#v96CutBar'); if (bar) bar.style.width = Math.min(100, t / total * 100) + '%';
   try {
-    const T = W.title; const u = b === 0 ? t / 5 : b === 1 ? (t - 5) / 5 : (t - 10) / 5;
+    const T = W.title; const u = state.u;
     if (T && T.cam) {
       if (b === 0) { T.cam.fov = 46; T.cam.position.set(Math.sin(t * 0.7) * 0.5, 2.05 - u * 0.3, 6.6 - u * 1.1); T.cam.lookAt(0, 1.0, 1.35); }
       else if (b === 1) { T.cam.fov = 40; T.cam.position.set(1.4 + u * 0.4, 2.5, 4.6 - u * 0.7); T.cam.lookAt(0.15, 1.35, 1.3); }
       else { T.cam.fov = 48 + u * 6; T.cam.position.set(Math.sin(u * 0.8) * 0.5, 1.95 + u * 0.6, 5.4 + u * 2.4); T.cam.lookAt(-0.15, 1.12, 2.0); }
-      T.cam.updateProjectionMatrix();
+      if(T.cam.aspect<.8)T.cam.fov+=9; T.cam.updateProjectionMatrix();
     }
     if (CS.skeleton) {
       const S = CS.skeleton; S.g.visible = b >= 1;
       if (b === 1) {
-        S.g.position.set(6.8 - u * 7.6, 0.5 + Math.sin(Math.min(1, u * 1.4) * Math.PI) * 1.9, 1.45 + u * 0.4); S.g.rotation.set(0, -1.35, Math.sin(u * Math.PI * 2) * 0.15);
-        if (!S._atkPlayed && S.acts.attack) { S._atkPlayed = true; try { S.acts.attack.reset().play(); } catch (e) {} }
+        S.g.position.set(6.8 - u * 7.6, 0.5 + Math.sin(Math.min(1, u * 1.4) * Math.PI) * 1.9, 1.45 + u * 0.35); S.g.rotation.set(0, -1.35, Math.sin(u * Math.PI * 2) * 0.15);
+        if (!S._atkPlayed && S.acts.attack) { S._atkPlayed = true; try { S.mixer.stopAllAction(); S.acts.attack.reset().play(); } catch (e) {} }
       } else if (b === 2) {
-        S.g.position.set(-3.5 + u * 4.5, 2.0 + u * 3.4, 1.0 - u * 7); S.g.rotation.set(0, 0.8, 0);
-        if (!S._runPlayed) { S._runPlayed = true; try { S.acts.run && S.acts.run.reset().play(); } catch (e) {} }
+        S.g.position.set(-.8-u*7, 0, 1.8-u*6); S.g.rotation.set(0, 0.8, 0);
+        if (!S._runPlayed) { S._runPlayed = true; try { S.mixer.stopAllAction(); S.acts.run && S.acts.run.reset().play(); } catch (e) {} }
       } else { S._atkPlayed = false; S._runPlayed = false; }
-      try { S.mixer.update(1 / 60); } catch (e) {}
+      try { S.mixer.update(rdt); } catch (e) {}
     }
-    /* v9.9: 히어로·리드 펫은 3번째 비트(출발!)에서만 등장 — Idle→Cheer 클립을 실제로 진행시켜 T-포즈 0 */
+    /* Actual saved class/gear and lead pet act in the shot, using game animation clips. */
     if (CS.hero) {
-      CS.hero.group.visible = b === 2;
-      if (b === 2) { CS.hero.group.position.y = Math.abs(Math.sin(u * Math.PI * 3)) * 0.12; CS.hero.group.rotation.y = -0.35 + Math.sin(u * Math.PI * 2) * 0.12; CS.hero.update(1 / 60); }
+      CS.hero.group.visible = b !== 0;
+      if (b===1) { CS.hero.group.position.set(-1.8,0,2.85); CS.hero.group.rotation.y=.8; }
+      if (b===2) { CS.hero.group.position.set(-1.8+u*1.2,0,2.85-u*2.4); CS.hero.group.rotation.y=Math.PI-.45; if(u>.18&&CS.hero.cur!=='Run'&&CS.hero.cur!=='Running_A')CS.hero.play(CS.hero.acts?.Run?'Run':'Running_A'); }
+      CS.hero.update(rdt);
     }
-    if (CS.pet) { CS.pet.group.visible = b === 2; if (b === 2) { CS.pet.group.position.y = Math.abs(Math.sin(u * Math.PI * 4 + 0.6)) * 0.22; CS.pet.group.rotation.y = 0.35; CS.pet.setState && CS.pet.setState('cheer'); CS.pet.update && CS.pet.update(1 / 60); } }
+    if (CS.pet) { CS.pet.group.visible = true; const p=CS.pet; if(b===0){p.group.position.set(.85,0,1.8);p.group.rotation.y=-.8;p.setState?.('cheer');} if(b===1){p.group.position.set(.85+u*.8,0,1.8+u*.7);p.group.rotation.y=.8;p.setState?.('flee');} if(b===2){p.group.position.set(-.35+u*1.2,0,2.85-u*2.4);p.group.rotation.y=Math.PI-.45;p.setState?.('run');} p.update?.(rdt); }
     if (CS.basket) {
       const B = CS.basket, g = B.g; g.visible = true;
       if (b === 0) {
@@ -177,19 +173,20 @@ function cutStep(){
         B.snacks.forEach((sd, i) => { sd.visible = true; sd.position.set(sd.userData.bx, sd.userData.by + Math.sin(t * 3 + sd.userData.ph) * 0.03, sd.userData.bz); });
       } else if (b === 1) {
         const u1 = (t - 5) / 5;
-        g.position.set(Math.sin(t * 46) * 0.07 * (0.4 + u1), 0.02, 1.35 + u1 * 0.35); g.rotation.set(Math.sin(t * 38) * 0.08, Math.sin(t * 30) * 0.16, Math.sin(t * 44) * 0.1); g.scale.setScalar(1 + u1 * 0.05);
+        const pickup=Math.max(0,Math.min(1,(u1-.72)/.12)); g.position.set((6.8-u1*7.6)*pickup,.02+.68*pickup,1.35+(0.10+u1*.35)*pickup); g.rotation.set(Math.sin(t * 38) * 0.08, Math.sin(t * 30) * 0.16, Math.sin(t * 44) * 0.1); g.scale.setScalar(1 + u1 * 0.05);
         B.lid.rotation.x = -Math.abs(Math.sin(t * 9)) * 0.12; B.glow.material.opacity = 0.55; B.pl.intensity = 1.9;
         B.snacks.forEach((sd, i) => { sd.visible = true; sd.position.set(sd.userData.bx + Math.sin(t * 40 + i) * 0.02, sd.userData.by + Math.abs(Math.sin(t * 12 + i)) * 0.04, sd.userData.bz); });
       } else {
         const u2 = u;
-        g.position.set(0, 0.02 + Math.abs(Math.sin(u2 * Math.PI * 2)) * 0.09, 1.35); g.rotation.set(0, u2 * 0.55, 0); g.scale.setScalar(1 + Math.min(0.14, u2 * 0.5));
-        B.lid.rotation.x = -Math.min(1.35, u2 * 5.0); B.glow.material.opacity = 0.8; B.pl.intensity = 2.6;
-        B.snacks.forEach((sd, i) => { const k = Math.min(1, u2 * 2.2); sd.visible = true; sd.position.set(sd.userData.bx * (1 + k * 1.6), sd.userData.by + k * k * (0.9 + (i % 3) * 0.35) + Math.sin(t * 6 + i) * 0.05, sd.userData.bz * (1 + k * 1.6)); sd.rotation.y = t * 4 + i; });
+        g.position.set(-.8-u2*7, .7, 1.8-u2*6); g.rotation.set(0, u2 * 0.55, 0); g.scale.setScalar(1 + Math.min(0.14, u2 * 0.5));
+        B.lid.rotation.x = 0; B.glow.material.opacity = 0.4; B.pl.intensity = 1.2;
+        B.snacks.forEach((sd, i) => { sd.visible = true; sd.position.set(sd.userData.bx, sd.userData.by, sd.userData.bz); sd.rotation.y = t * 4 + i; });
       }
     }
   } catch (e) {}
-  if (t >= total) finishCutscene(false);
+
 }
+V96.updateCutscene=cutStep;
 function finishCutscene(skipped){
   if (!CS.active) return; CS.active = false;
   document.body.classList.remove('cutting');
@@ -202,26 +199,25 @@ function finishCutscene(skipped){
 }
 V96.openCutscene = function(onDone){
   if (CS.active) return false;
+  document.getElementById('v96Cutscene')?.remove();
   const m = document.createElement('div'); m.id = 'v96Cutscene'; m.className = 'v96-cut'; m.setAttribute('aria-hidden', 'false');
   m.innerHTML =
     '<div class="cut-vignette"></div><div class="cut-flash"></div>' +
     '<div class="cut-letterbox top"></div><div class="cut-letterbox bot"></div>' +
-    '<div class="cut-topbar"><div class="cut-badge">OPENING</div><div class="cut-dots"><i class="on"></i><i></i><i></i></div><button type="button" class="cut-skip" id="v96CutSkip">건너뛰기 ▶</button></div>' +
-    '<div class="cut-beat cut-b1"><div class="cb-emotes">' + cutVemo('heart') + cutVemo('music') + cutVemo('star') + '</div></div>' +
-    '<div class="cut-beat cut-b2">' + cutVemo('exclamation', 'cb-alert') + '<span class="cb-boom">BOOM!</span><span class="cb-steal">해골 도적 등장! 간식을 낚아챘다!</span>' + cutVemo('anger') + '</div>' +
-    '<div class="cut-beat cut-b3">' + cutVemo('spark') + cutVemo('star') + '</div>' +
-    '<div class="cut-caption"><p id="v96CutCap"></p></div>' +
+    '<div class="cut-topbar"><button type="button" class="cut-pause" id="v96CutPause" aria-pressed="false">일시정지</button><button type="button" class="cut-skip" id="v96CutSkip">건너뛰기 ▶</button></div>' +
+    '<div class="cut-caption"><span id="v96CutSpeaker"></span><p id="v96CutCap" aria-live="polite"></p></div>' +
     '<div class="cut-progress"><i id="v96CutBar"></i></div>';
   document.body.appendChild(m); document.body.classList.add('cutting');
-  CS.active = true; CS.t = 0; CS.beat = -1; CS.el = m; CS.done = onDone || null; CS.lastTs = performance.now();
+  CS.active = true; CS.t = 0; CS.beat = -1; CS.el = m; CS.done = onDone || null; CS.total=D.Cinematic.opening.duration;
   setupProps();
-  const skip = () => { try { V96.sfx('cancel'); } catch (e) {} finishCutscene(true); };
-  $('#v96CutSkip').addEventListener('click', skip);
-  if (!CS.wrapped) {
-    CS.wrapped = true; const _ut = W.updateTitle;
-    W.updateTitle = function(dt){ const r = _ut.apply(this, arguments); try { if (CS.active) cutStep(); } catch (e) {} return r; };
-  }
-  setCutBeat(0);
+  CS.timeline=D.Cinematic.create(D.Cinematic.opening,{
+    shot:(b)=>{if(b>=0)setCutBeat(b);},
+    caption:(c)=>{ $('#v96CutSpeaker').textContent=c?.speaker||''; $('#v96CutCap').textContent=c?.text||''; },
+    finish:(reason)=>finishCutscene(reason==='skip')
+  });
+  $('#v96CutSkip').addEventListener('click',()=>CS.timeline.skip());
+  $('#v96CutPause').addEventListener('click',()=>{const pause=CS.timeline.pause(!CS.timeline.state().paused); const btn=$('#v96CutPause');btn.textContent=pause?'계속 보기':'일시정지';btn.setAttribute('aria-pressed',String(pause));});
+  CS.timeline.start();
   return true;
 };
 

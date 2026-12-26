@@ -14,11 +14,11 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
 const TAU = Math.PI * 2;
-const Q = '?v=33';
+const Q = '?v=34';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const V101 = D.V101 = D.V101 || {};
-V101.VERSION = '10.4.0';
-try { D.VERSION = '10.4.0'; } catch (e) {}
+V101.VERSION = '10.5.0';
+try { D.VERSION = '10.5.0'; } catch (e) {}
 
 /* ================================================================ 1) ← 나가기 → 오락실 허브 라우팅 통일 */
 (function fixExitRouting(){
@@ -226,36 +226,21 @@ try {
   if (D.V98 && D.V98.META && D.V98.META.blockblast) D.V98.META.blockblast.short = '블럭 블라스트';
 } catch (e) {}
 
-/* ================================================================ 6) 펫 서바이벌 — 조합표 접기 */
-try {
-  const _svHud = AUI.renderSurvivalHud;
-  AUI.renderSurvivalHud = function(sv){
-    const r = _svHud.apply(this, arguments);
-    try {
-      const de = $('#svDraftEvo'); if (!de) return r;
-      if (de.getAttribute('data-v101') !== '1') {
-        const raw = de.innerHTML;
-        de.setAttribute('data-v101', '1');
-        de.innerHTML = '<button type="button" class="v101-recipe-toggle" aria-expanded="false">' + UI.icon('spark') + '<span>조합표</span><em>진화 레시피 6종</em><b>▾</b></button><div class="v101-recipe-list" hidden>' + raw + '</div>';
-        de.querySelector('.v101-recipe-toggle').addEventListener('click', () => {
-          const list = de.querySelector('.v101-recipe-list'); const btn = de.querySelector('.v101-recipe-toggle');
-          const willOpen = list.hasAttribute('hidden'); if (willOpen) list.removeAttribute('hidden'); else list.setAttribute('hidden', '');
-          btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false'); const ar = btn.querySelector('b'); if (ar) ar.textContent = willOpen ? '▴' : '▾';
-        });
-      }
-    } catch (e) {}
-    return r;
-  };
-} catch (e) {}
+/* ================================================================ 6) 펫 서바이벌 — 조합식/버프 (v10.5: arcade-ui.evoStrip 이 초슬림 조합식+더보기 소유) */
 
-/* ================================================================ 7) 펫 서바이벌 — 무기 아이콘 ↔ 3D 투사체 1:1 매칭 */
-const SV_SPR_URL = { holy: 'sv-w-sword', boom: 'sv-w-axe', bolt: 'sv-w-fireball', daggerfan: 'sv-w-dagger', arrow: 'sv-w-arrow', aura: 'sv-w-aura', might: 'sv-p-power', wind: 'sv-p-boots', blast: 'sv-p-orb', swift: 'sv-p-gauntlet', hawk: 'sv-p-eye', life: 'sv-p-heart' };
+/* ================================================================ 7) 펫 서바이벌 — 무기 아이콘(MASTER-ARTPACK-08 survival-aqua) ↔ 3D 투사체 1:1 매칭 */
+const V101_ARTPACK = {
+  sword: 'assets/artpack/survival-aqua/sword.webp', axe: 'assets/artpack/survival-aqua/axe.webp', fireball: 'assets/artpack/survival-aqua/fireball.webp', dagger: 'assets/artpack/survival-aqua/dagger.webp', arrow: 'assets/artpack/survival-aqua/arrow.webp', aura: 'assets/artpack/survival-aqua/aura.webp',
+  whip: 'assets/artpack/survival-aqua/whip.webp', lightning: 'assets/artpack/survival-aqua/lightning.webp', ice_lance: 'assets/artpack/survival-aqua/ice_lance.webp', boomerang: 'assets/artpack/survival-aqua/boomerang.webp',
+  celestial_sword: 'assets/artpack/survival-aqua/celestial_sword.webp', typhoon_axes: 'assets/artpack/survival-aqua/typhoon_axes.webp', hellfire_meteor: 'assets/artpack/survival-aqua/hellfire_meteor.webp', thousand_daggers: 'assets/artpack/survival-aqua/thousand_daggers.webp', starlight_bow: 'assets/artpack/survival-aqua/starlight_bow.webp', sanctuary_barrier: 'assets/artpack/survival-aqua/sanctuary_barrier.webp',
+  'food-golden': 'assets/minigames/bungeo-golden.png', 'food-spicy': 'assets/artpack/mechanics/burnt_pastry.webp', 'food-soup': 'assets/artpack/extras/tea.webp'
+};
 function v101Tex(name){
-  const k = 'assets/minigames/' + name + '.png' + Q;
+  const rel = V101_ARTPACK[name] || ('assets/minigames/' + name + '.png');
   try {
     if (!v101Tex._t) v101Tex._t = {};
     if (!v101Tex._t[name]) {
-      const L = new THREE.TextureLoader(); const t = L.load(k); t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; v101Tex._t[name] = t;
+      const L = new THREE.TextureLoader(); const t = L.load(rel + '?v=34'); t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; v101Tex._t[name] = t;
     }
     return v101Tex._t[name];
   } catch (e) { return null; }
@@ -275,58 +260,80 @@ function v101SpritePool(S, key, n){
 function v101SurvivalVisuals(){
   const S = W.arcade && W.arcade.sv; if (!S || !S.scene || !S.cfg) return;
   const t = S.t; const P = S.player;
-  /* 기존 3D 오브(운석·도끼·오라 구슬) → 아이콘 PNG 스프라이트로 1:1 교체 */
+  /* 기존 3D 오브(운석·도끼·오라 구슬) → MASTER-ARTPACK-08 클레이 WebP 스프라이트로 교체 */
   if (S.boltPool) S.boltPool.forEach(q => { if (q.g.visible) q.g.visible = false; });
   if (S.axePool) S.axePool.forEach(q => { if (q.visible) q.visible = false; });
   if (S.spinOrbs) S.spinOrbs.forEach(q => { if (q.visible) q.visible = false; });
   if (!S.projectiles) return;
   const used = {};
-  const take = (key, idx) => { used[key] = Math.max(used[key] || 0, idx + 1); return v101SpritePool(S, key, Math.max(10, idx + 1))[idx]; };
+  const take = (key, idx) => { used[key] = Math.max(used[key] || 0, idx + 1); return v101SpritePool(S, key, Math.max(12, idx + 1))[idx]; };
   const hideAllAfter = (key, n) => { const pool = S._v101 && S._v101[key]; if (pool) for (let i = n; i < pool.length; i++) if (pool[i].visible) pool[i].visible = false; };
   const counters = {};
   const next = (key) => { counters[key] = (counters[key] || 0); return counters[key]++; };
+  const evolved = (wid) => !!(S.weapons || []).some(w => w.id === wid && w.evolved);
   for (const pr of S.projectiles) {
     if (pr.kind === 'bolt') {
-      const ev = pr.splash > 1.5; const i = next('sv-w-fireball'); const sp = take('sv-w-fireball', i); if (!sp) continue;
-      sp.visible = true; sp.position.set(pr.x, 0.95 + Math.sin(t * 12 + i) * 0.05, pr.z); const sc = ev ? 1.5 : (pr.splash > 0 ? 1.15 : 0.95); sp.scale.set(sc, sc, sc);
-      sp.material.color.setHex(ev ? 0xffd9a0 : 0xffffff); sp.material.rotation = Math.sin(t * 6 + i) * 0.15;
+      const key = evolved('bolt') ? 'hellfire_meteor' : 'fireball'; const i = next(key); const sp = take(key, i); if (!sp) continue;
+      sp.visible = true; sp.position.set(pr.x, 0.95 + Math.sin(t * 12 + i) * 0.05, pr.z); const sc = pr.splash > 1.5 ? 1.5 : (pr.splash > 0 ? 1.05 : 0.8); sp.scale.set(sc, sc, sc);
+      sp.material.color.setHex(0xffffff); sp.material.rotation = Math.sin(t * 6 + i) * 0.15;
     } else if (pr.kind === 'boom') {
-      const ev = pr.col && pr.dmg > 0; /* 진화 여부: 색으로 판별 아래 */
-      const evolved = S.weapons.some(w => w.id === 'boom' && w.evolved);
-      for (let k = 0; k < 2; k++) { const key = k ? 'sv-w-axe' : 'sv-w-axe'; const i = next('sv-w-axe'); const sp = take('sv-w-axe', i); if (!sp) continue;
+      const isBoomerang = pr.sub === 'boomerang'; const key = isBoomerang ? 'boomerang' : (evolved('boom') ? 'typhoon_axes' : 'axe');
+      const copies = isBoomerang ? 1 : 2;
+      for (let k = 0; k < copies; k++) { const i = next(key); const sp = take(key, i); if (!sp) continue;
         const u = Math.min(1, pr.dist / Math.max(0.01, pr.maxD)); const arcY = Math.sin(u * Math.PI) * 1.35 + 0.45;
         sp.visible = true; const side = k ? 0.34 : -0.34; sp.position.set(pr.x + Math.cos(pr.ang) * side, arcY, pr.z - Math.sin(pr.ang) * side);
-        const sc = evolved ? 1.55 : 1.15; sp.scale.set(sc * (k ? -1 : 1), sc, sc);
-        sp.material.rotation = (t * 14 + i) * (k ? -1 : 1); sp.material.color.setHex(evolved ? 0xd8c4ff : 0xc8f4ff);
+        const sc = isBoomerang ? 0.95 : (evolved('boom') ? 1.55 : 1.1); sp.scale.set(sc * (k ? -1 : 1), sc, sc);
+        sp.material.rotation = (t * 14 + i) * (k ? -1 : 1); sp.material.color.setHex(0xffffff);
       }
     } else if (pr.kind === 'straight') {
-      const isArrow = pr.sub === 'arrow'; const key = isArrow ? 'sv-w-arrow' : 'sv-w-dagger'; const i = next(key); const sp = take(key, i); if (!sp) continue;
-      const evolved = isArrow ? (pr.pierce >= 8) : (pr.pierce >= 3); const ang = Math.atan2(pr.vx, pr.vz);
-      sp.visible = true; sp.position.set(pr.x, 0.86, pr.z); const sc = isArrow ? (evolved ? 1.5 : 1.05) : (evolved ? 1.15 : 0.8);
-      sp.scale.set(sc, sc, sc); sp.material.rotation = ang - Math.PI / 2 + Math.PI / 2 * 0 - 0; /* sprite rotation: 0 = up(↑) */
-      sp.material.rotation = ang + Math.PI; /* 스프라이트 기본 ↑ 방향을 진행 각도(atan2(vx,vz))에 맞춤 */
-      sp.material.color.setHex(evolved ? 0xffe9a0 : 0xffffff);
+      let key, sc; if (pr.sub === 'arrow') { key = evolved('arrow') ? 'starlight_bow' : 'arrow'; sc = evolved('arrow') ? 1.5 : 1.0; }
+      else if (pr.sub === 'ice') { key = 'ice_lance'; sc = 1.15; }
+      else { key = evolved('daggerfan') ? 'thousand_daggers' : 'dagger'; sc = evolved('daggerfan') ? 1.15 : 0.78; }
+      const i = next(key); const sp = take(key, i); if (!sp) continue;
+      const ang = Math.atan2(pr.vx, pr.vz);
+      sp.visible = true; sp.position.set(pr.x, 0.86, pr.z); sp.scale.set(sc, sc, sc); sp.material.rotation = ang + Math.PI; sp.material.color.setHex(0xffffff);
     }
   }
-  ['sv-w-fireball', 'sv-w-axe', 'sv-w-arrow', 'sv-w-dagger'].forEach(k => hideAllAfter(k, counters[k] || 0));
-  /* 달빛 오라 → sv-w-aura 아이콘이 궤도 회전 */
+  ['hellfire_meteor', 'fireball', 'typhoon_axes', 'axe', 'boomerang', 'starlight_bow', 'arrow', 'thousand_daggers', 'dagger', 'ice_lance'].forEach(k => hideAllAfter(k, counters[k] || 0));
+  /* 달빛 오라 → aura / sanctuary_barrier 아이콘이 궤도 회전 */
   const aw = (S.weapons || []).find(q => q.id === 'aura');
   if (aw) {
     const ar = (W.SV_WEAPONS.aura.r[aw.lvl - 1] * (aw.evolved ? 1.6 : 1) * ((S.classMod && S.classMod.aura) || 1)) * 0.62;
-    const n = 3 + (aw.evolved ? 2 : 0);
-    for (let i = 0; i < 12; i++) { const sp = take('sv-w-aura', i); if (!sp) break; if (i >= n) { sp.visible = false; continue; } const a = t * 1.9 + i * (TAU / 5); sp.visible = true; sp.position.set(P.x + Math.cos(a) * ar, 0.72 + Math.sin(t * 4 + i) * 0.14, P.z + Math.sin(a) * ar); const sc = aw.evolved ? 1.25 : 0.9; sp.scale.set(sc, sc, sc); sp.material.color.setHex(aw.evolved ? 0xfff0b0 : 0xffffff); sp.material.rotation = t * 2 + i; }
-    hideAllAfter('sv-w-aura', n);
-  } else if (S._v101 && S._v101['sv-w-aura']) S._v101['sv-w-aura'].forEach(sp => { if (sp.visible) sp.visible = false; });
-  /* 회전 성검 → 베기 동안 sv-w-sword 아이콘이 함께 회전 */
-  const sword = take('sv-w-sword', 0);
+    const key = aw.evolved ? 'sanctuary_barrier' : 'aura'; const n = 3 + (aw.evolved ? 2 : 0);
+    for (let i = 0; i < 12; i++) { const sp = take(key, i); if (!sp) break; if (i >= n) { sp.visible = false; continue; } const a = t * 1.9 + i * (TAU / 5); sp.visible = true; sp.position.set(P.x + Math.cos(a) * ar, 0.72 + Math.sin(t * 4 + i) * 0.14, P.z + Math.sin(a) * ar); const sc = aw.evolved ? 1.15 : 0.8; sp.scale.set(sc, sc, sc); sp.material.color.setHex(0xffffff); sp.material.rotation = t * 2 + i; }
+    hideAllAfter(key, n);
+  }
+  ['aura', 'sanctuary_barrier'].forEach(k => { if (!aw || (aw.evolved ? k !== 'sanctuary_barrier' : k !== 'aura')) hideAllAfter(k, counters[k] || 0); });
+  /* 회전 성검 → 베기 동안 sword / celestial_sword 아이콘이 함께 회전 */
+  const holyW = (S.weapons || []).find(q => q.id === 'holy');
+  const swKey = holyW && holyW.evolved ? 'celestial_sword' : 'sword';
+  const sword = take(swKey, 0);
   if (sword) {
-    const has = S.weapons && S.weapons.some(w => w.id === 'holy');
-    if (has && S.slashes && S.slashes.length) {
-      const q = S.slashes[0]; const u = clamp(q.t / q.max, 0, 1); const rng = (W.SV_WEAPONS.holy.r[0] || 3.4);
+    if (holyW && S.slashes && S.slashes.length) {
+      const q = S.slashes[0]; const u = clamp(q.t / q.max, 0, 1); const rng = (W.SV_WEAPONS.holy.r[(holyW.lvl - 1)] || 3.4);
       sword.visible = true; const ang = P.face + (u - 0.5) * 2.2; sword.position.set(P.x + Math.sin(ang) * 1.5, 1.0, P.z + Math.cos(ang) * 1.5);
-      const ev = S.weapons.some(w => w.id === 'holy' && w.evolved); const sc = ev ? 1.5 : 1.05; sword.scale.set(sc, sc, sc); sword.material.rotation = -ang; sword.material.color.setHex(ev ? 0xfff2b0 : 0xffffff);
+      const sc = holyW.evolved ? 1.5 : 1.05; sword.scale.set(sc, sc, sc); sword.material.rotation = -ang; sword.material.color.setHex(0xffffff);
     } else if (sword.visible) sword.visible = false;
   }
+  hideAllAfter(swKey === 'sword' ? 'celestial_sword' : 'sword', 0);
+  /* v10.5: 채찍 · 번개 사슬 · 신규 아이콘 이펙트 */
+  const whipW = (S.weapons || []).find(q => q.id === 'whip');
+  if (whipW && whipW.cdT > (W.SV_WEAPONS.whip.cd[Math.min(2, whipW.lvl - 1)] * 0.62)) {
+    const i = next('whip'); const sp = take('whip', i);
+    if (sp) { sp.visible = true; const rng = W.SV_WEAPONS.whip.r[Math.min(2, whipW.lvl - 1)]; sp.position.set(P.x + Math.sin(P.face) * rng * 0.55, 0.95, P.z + Math.cos(P.face) * rng * 0.55); const sc = 1.0 + 0.5 * (1 - whipW.cdT / (W.SV_WEAPONS.whip.cd[Math.min(2, whipW.lvl - 1)] || 1)); sp.scale.set(sc * 1.3, sc * 0.8, sc); sp.material.rotation = -P.face + Math.PI / 2 + Math.sin(t * 40) * 0.3; sp.material.color.setHex(0xffffff); }
+  } else hideAllAfter('whip', 0);
+  if (S.zaps && S.zaps.length) {
+    for (let i = 0; i < S.zaps.length; i++) { const z = S.zaps[i]; const sp = take('lightning', i); if (!sp) break; sp.visible = true; sp.position.set(z.x, 1.15 + Math.sin(t * 20 + i) * 0.08, z.z); const sc = 0.9 + 0.5 * (1 - z.t / 0.24); sp.scale.set(sc, sc, sc); sp.material.rotation = (i * 1.7) % 6.28; sp.material.opacity = Math.min(1, z.t / 0.1); }
+  }
+  hideAllAfter('lightning', (S.zaps || []).length);
+  if (S._v101 && S._v101.lightning) S._v101.lightning.forEach(sp => { if (sp.visible) sp.material.opacity = 1; });
+  /* v10.5: 버프 음식 픽업 스프라이트 (황금 붕어빵 · 매운 구이 · 달빛 수프) */
+  const foods = S.foods || [];
+  ['golden', 'spicy', 'soup'].forEach((kind, ki) => {
+    let cnt = 0; for (const f of foods) if (f.kind === kind) cnt++;
+    for (let i = 0; i < cnt; i++) { const sp = take('food-' + kind, i); if (!sp) continue; sp.visible = true; sp.position.set(foods.filter(f => f.kind === kind)[i].x, 0.62 + Math.sin(t * 4 + i * 1.3) * 0.12, foods.filter(f => f.kind === kind)[i].z); const sc = 1.25 + 0.08 * Math.sin(t * 6 + i); sp.scale.set(sc, sc, sc); sp.material.color.setHex(0xffffff); sp.material.opacity = 1; sp.material.rotation = Math.sin(t * 3 + i) * 0.12; }
+    hideAllAfter('food-' + kind, cnt);
+  });
 }
 try {
   const _arcadeUpdate = W.updateArcade;
@@ -342,7 +349,7 @@ V101.svVisuals = v101SurvivalVisuals;
 (function initRadialSkill(){
   const btn = $('#btnSkill'); if (!btn) return;
   let wrap = null, open = false;
-  const close = () => { open = false; if (wrap) wrap.classList.remove('on', 'fan'); }; /* v10.2: fan 도 제거해야 부채꼴이 닫힘 */
+  const close = () => { open = false; if (wrap) {wrap.classList.remove('on', 'fan');wrap.setAttribute('aria-hidden','true');} }; /* v10.2: fan 도 제거해야 부채꼴이 닫힘 */
   function itemHtml(kind, label, sub, iconHtml){
     return '<button type="button" class="v101-rad-item ' + kind + '" data-v101-rad="' + kind + '"><i class="v101-rad-ico">' + iconHtml + '</i><b>' + esc(label) + '</b><small>' + esc(sub) + '</small></button>';
   }
@@ -372,7 +379,7 @@ V101.svVisuals = v101SurvivalVisuals;
   function fire(kind){
     const app = D.app; if (!app) return;
     if (kind === 'class') {
-      if (app.mode === 'field') { const r = W.heroFieldSkill && W.heroFieldSkill(); if (r && !r.ok && r.reason === 'cd') UI.toast('스킬 쿨다운 ' + r.cd + '초!', 'warn'); }
+      if (app.mode === 'field') { const r = W.heroFieldSkill && W.heroFieldSkill(); if (r && !r.ok && r.reason === 'cd') UI.toast('스킬 쿨다운 ' + r.cd + '초!', 'warn'); else if(r?.reason==='attack_busy')UI.toast('공격 동작 중이에요','warn'); }
       else if (app.mode === 'dungeon') { const r = W.dungeonForceSkill && W.dungeonForceSkill(); if (r && !r.ok && r.reason === 'cd') UI.toast('스킬 쿨다운 ' + r.cd + '초!', 'warn'); }
     } else if (kind === 'pet') {
       try {
@@ -386,13 +393,20 @@ V101.svVisuals = v101SurvivalVisuals;
       } catch (e) {}
     }
   }
-  btn.addEventListener('pointerdown', (e) => {
-    const app = D.app; if (!app || (app.mode !== 'field' && app.mode !== 'dungeon')) return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    try { if (window.GameAudio && GameAudio.click) GameAudio.click(); } catch (er) {}
-    if (open) { close(); return; } openRadial();
-  }, true);
-  btn.addEventListener('click', (e) => { e.preventDefault(); e.stopImmediatePropagation(); }, true);
+  let hold=null,long=false,held=null;
+  const cancel=()=>{if(hold!==null)clearTimeout(hold);hold=null;held=null;};
+  btn.addEventListener('pointerdown',(e)=>{
+    if(!['field','dungeon'].includes(D.app?.mode))return;
+    e.preventDefault();e.stopImmediatePropagation();cancel();
+    if(open){close();long=true;return;}
+    held=e.pointerId;long=false;try{btn.setPointerCapture(e.pointerId);}catch(er){}
+    hold=setTimeout(()=>{hold=null;long=true;openRadial();},400);
+  },true);
+  btn.addEventListener('pointerup',e=>{if(held!==e.pointerId)return;e.preventDefault();e.stopImmediatePropagation();cancel();if(!long)fire('class');},true);
+  btn.addEventListener('pointercancel',cancel,true);
+  btn.addEventListener('lostpointercapture',cancel,true);
+  btn.addEventListener('contextmenu',e=>e.preventDefault());
+  btn.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();if(e.detail===0)fire('class');},true);
   document.addEventListener('pointerdown', (e) => {
     if (!open) return;
     if (wrap && wrap.contains(e.target)) return;

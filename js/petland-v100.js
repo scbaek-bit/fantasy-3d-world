@@ -8,7 +8,7 @@ window.CPL = window.CPL || {};
 const W = D.W, UI = D.UI, V96 = D.V96;
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
-const Q = '?v=33';
+const Q = '?v=34';
 const MG = (p) => 'assets/minigames/' + p + (/[.](png|jpg|jpeg|webp)$/i.test(p) ? '' : '.png') + Q;
 
 /* ---------------- ① 캔버스 폰트: 여기어때 잘난체 단일 ---------------- */
@@ -32,17 +32,14 @@ try {
 /* ---------------- ② 타이틀 잠금 + 전환 커튼 ---------------- */
 (function initTitleAndCurtain(){
   const cur = document.createElement('div'); cur.id = 'v100Curtain'; cur.setAttribute('aria-hidden', 'true');
-  cur.innerHTML = '<div class="v100-cd-logo">CUBE PET LAND<small>큐브 펫 랜드</small></div>';
+  cur.innerHTML = '<div class="gds-front gds-brand gds-brand-small"><img class="gds-brand-name gds-brand-logo" src="assets/brand/title-logo.webp" alt="CUBE PET LAND" decoding="async"><span class="gds-brand-ko">큐브 펫 랜드</span></div>';
   document.body.appendChild(cur);
   let offT = null;
   D.v100Curtain = {
     on(){ if (offT) { clearTimeout(offT); offT = null; } cur.classList.add('on'); },
     off(ms){ if (offT) clearTimeout(offT); offT = setTimeout(() => { cur.classList.remove('on'); offT = null; }, ms == null ? 0 : ms); }
   };
-  const lockTitle = () => { const ts = $('#titleScr'); if (ts) { ts.classList.add('done', 'v100-locked'); ts.style.display = 'none'; ts.setAttribute('aria-hidden', 'true'); } document.body.classList.add('title-locked'); };
   document.addEventListener('click', (e) => {
-    const t = e.target && e.target.closest && e.target.closest('#btnStart');
-    if (t) { lockTitle(); }
     if (e.target && e.target.closest && e.target.closest('#crStart')) { D.v100Curtain.on(); setTimeout(() => { if (!$('#v96Cutscene')) D.v100Curtain.off(0); }, 240); setTimeout(() => D.v100Curtain.off(0), 520); }
     if (e.target && e.target.closest && e.target.closest('#v96CutSkip')) { D.v100Curtain.on(); D.v100Curtain.off(620); }
   }, true);
@@ -53,10 +50,7 @@ try {
     });
     mo.observe(document.body, { childList: true });
   } catch (e) {}
-  /* openCreator가 열리면 타이틀은 무조건 잠금 */
-  const _oc = UI.openCreator;
-  if (_oc) UI.openCreator = function(opts){ try { if ((opts && opts.mode === 'new') || (!opts && !D.game.creatorDone)) lockTitle(); } catch (e) {} return _oc.apply(this, arguments); };
-  try { const _begin = W.beginField; } catch (e) {}
+
 })();
 
 /* ---------------- ③ v100 / v100-extra 에셋 프리로드 ---------------- */

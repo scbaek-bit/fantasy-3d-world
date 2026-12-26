@@ -252,6 +252,10 @@ D.match3Stage = function(n){
   targets.push({ t: t0, need: n0 });
   if (n >= 3) targets.push({ t: t1, need: 8 + Math.round(n * 0.8) });
   if (n >= 9) targets.push({ t: (n + 4) % colors, need: 9 + Math.round(n * 0.7) });
+  // 동일 종류 목표는 합산해야 한 번의 매치 판정으로 모두 진행된다.
+  const merged = new Map();
+  targets.forEach(({t, need}) => merged.set(t, (merged.get(t) || 0) + need));
+  targets.splice(0, targets.length, ...Array.from(merged, ([t, need]) => ({t, need})));
   const baseScore = 1600 + n * 320;
   return { n, colors, moves, targets, baseScore, star3: Math.round(baseScore * 1.55), star2: Math.round(baseScore * 1.15), star1: baseScore, seed: 12000 + n * 97 };
 };
@@ -425,6 +429,7 @@ D.defaultGame = function(){
 D.game = D.defaultGame();
 
 D.save = function(){
+  if (D.saveBlockedReason) return false;
   try {
     const g = D.game;
     g.version = D.SAVE_VERSION;
@@ -434,23 +439,36 @@ D.save = function(){
 };
 
 D.load = function(){
-  let raw = null, migrated = false;
-  try { raw = localStorage.getItem(D.SAVE_KEY); } catch (e) {}
-  if (!raw) {
-    // v9.5 (#39851): 새 버전은 자동 이전(migrate) 금지 — 새 릴리스마다 구 세이브(cube-pet-land-*)를 정리하고
-    // 타이틀 → 5클래스 캐릭터 선택 → 새 온보딩부터 항상 새로 시작한다.
-    try {
-      const kill = [];
-      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('cube-pet-land-') === 0 && k !== D.SAVE_KEY) kill.push(k); }
-      kill.forEach(k => { try { localStorage.removeItem(k); } catch (er) {} });
-    } catch (e) {}
-    return false;
-  }
+  D.saveBlockedReason = null;
+  let raw = null, migrated = false, d;
+  const decode = value => {
+    const parsed = JSON.parse(value);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
+        !['hero', 'captured', 'coins', 'arcade', 'version'].some(k => Object.prototype.hasOwnProperty.call(parsed, k))) {
+      throw new Error('지원하지 않는 저장 형식');
+    }
+    if (Number(parsed.version) > D.SAVE_VERSION) throw new Error('더 최신 버전의 저장 데이터');
+    return parsed;
+  };
   try {
-    const d = JSON.parse(raw);
-    if (!d || typeof d !== 'object') return false;
+    raw = localStorage.getItem(D.SAVE_KEY);
+    if (raw !== null) {
+      d = decode(raw);
+    } else {
+      let unreadable = false;
+      for (const key of D.LEGACY_SAVE_KEYS || []) {
+        const legacy = localStorage.getItem(key);
+        if (legacy === null) continue;
+        try { d = decode(legacy); migrated = true; break; }
+        catch (e) { unreadable = true; }
+      }
+      if (!d) {
+        if (unreadable) throw new Error('이전 저장 데이터를 읽을 수 없음');
+        return false;
+      }
+    }
     const base = D.defaultGame();
-    Object.keys(base).forEach(k => { if (k in d) base[k] = d[k]; });
+    Object.keys(base).forEach(k => { if (Object.prototype.hasOwnProperty.call(d, k)) base[k] = d[k]; });
     // 중첩 기본값 보정
     base.settings = Object.assign(D.defaultGame().settings, d.settings || {});
     base.dishes = Object.assign({ golden: 0, spicy: 0, moon: 0 }, d.dishes || {});
@@ -488,7 +506,7 @@ D.load = function(){
     base.furnitureRot = Object.assign({}, d.furnitureRot || {}); base.furniturePos = Object.assign({}, d.furniturePos || {});
     base.market = Object.assign({ resaleRack: [], listings: [], fluctDay: 0, npcBought: 0, listedCount: 0 }, d.market || {});
     base.arcade.svUpgrades = Object.assign({ atk: 0, spd: 0, hp: 0, regen: 0, magnet: 0, cd: 0, proj: 0, xp: 0 }, (d.arcade && d.arcade.svUpgrades) || {}); base.arcade.survivalGold = (d.arcade && d.arcade.survivalGold) || 0;
-    if (!['knight','barbarian','mage','rogue','ranger'].includes(base.hero.cls)) base.hero.cls = 'knight';
+    if (!Object.prototype.hasOwnProperty.call(D.HERO_CLASSES || {knight:1,barbarian:1,mage:1,rogue:1,ranger:1}, base.hero.cls)) base.hero.cls = 'knight';
     base.dungeon = Object.assign(D.defaultGame().dungeon, d.dungeon || {});
     base.vip = Object.assign(D.defaultGame().vip, d.vip || {});
     base.daily = Object.assign(D.defaultGame().daily, d.daily || {});
@@ -496,12 +514,17 @@ D.load = function(){
     base.version = D.SAVE_VERSION;
     D.game = base;
     D.ensureStarter();
-    if (migrated) { try { D.save(); D.LEGACY_SAVE_KEYS.forEach(k => { try { localStorage.removeItem(k); } catch (er) {} }); } catch (e) {} }
+    if (migrated) D.save(); // 이전 원본 키는 자동 삭제하지 않는다.
     return true;
-  } catch (e) { return false; }
+  } catch (e) {
+    D.saveBlockedReason = '저장 데이터를 읽을 수 없습니다. 기존 저장본을 보호하기 위해 자동 저장을 중단했습니다.';
+    console.error('[CPL save recovery]', e);
+    return false;
+  }
 };
 
 D.reset = function(){
+  D.saveBlockedReason = null;
   try {
     localStorage.removeItem(D.SAVE_KEY);
     D.LEGACY_SAVE_KEYS.forEach(k => localStorage.removeItem(k));
@@ -849,6 +872,10 @@ D.grantPity = function(gameId, idx, reward){
     if (idx === 0) { if (!g.furniture.molehill) g.furniture.molehill = { n: 1, lv: 1 }; else g.furniture.molehill.n = 1; const sl = D.freeSlot('molehill'); if (sl && !Object.values(g.furnSlots).includes('molehill')) g.furnSlots[sl] = 'molehill'; out.extra.push('한정 카페 가구 「두더지 굴 쿠션」 획득!'); }
     else if (idx === 1) { g.treats += 5; out.extra.push('진화 사탕 ×5'); }
     else { a.mythicItems += 1; const r = D._grantNotOwned(['mythic'], 'gold'); out.pet = r.pet; out.extra.push(r.pet ? '신화 큐브 펫 「' + D.PETS[r.pet].ko + '」 확정!' : '황금 진화 사탕 +1'); }
+  } else if (D.NEW_GAME_DEFS && D.NEW_GAME_DEFS[gameId]) {
+    if (idx === 0) { g.treats += 5; out.extra.push('진화 사탕 +5'); }
+    else if (idx === 1) { g.shop = g.shop || D.v96DefaultShop(); g.shop.tickets = (g.shop.tickets || 0) + 10; out.extra.push('오락실 티켓 +10'); }
+    else { const r = D._grantNotOwned(['mythic'], 'gold'); out.pet = r.pet; out.extra.push(r.pet ? '신화 큐브 펫 「' + D.PETS[r.pet].ko + '」 확정!' : '황금 진화 사탕 +1'); }
   } else {
     if (idx === 0) { a.rareBoxes += 1; g.snacks += 3; g.treats += 1; out.extra.push('희귀 간식 상자 (간식 +3 · 진화 사탕 +1)'); }
     else if (idx === 1) { a.shards += 1; out.extra.push('전설 오라 조각 +1'); }
@@ -873,9 +900,9 @@ D.arcadeResult = function(gameId, res){
     ag.wins = (ag.wins || 0) + 1;
     ag.best = Math.max(ag.best || 0, stage);
     if (stars > (ag.stars[stage] || 0)) ag.stars[stage] = stars;
-    if (gameId === 'petdoku') { ag.clears = (ag.clears || 0) + 1; a.tickets += 1; }
+    if (def.counterKey === 'clears') ag.clears = (ag.clears || 0) + 1;
+    if (gameId === 'petdoku') { a.tickets += 1; }
     if (gameId === 'match3') {
-      ag.clears = (ag.clears || 0) + 1;
       const tr = 1 + (stars >= 2 ? 1 : 0) + (stars >= 3 ? 2 : 0) + (stage % 10 === 0 ? 2 : 0);
       g.treats += tr; grants.push({ id: 'm3treat', label: '진화 사탕 +' + tr });
       // 5 · 15 · 25단계 첫 클리어: 한정 카페 가구 「펫 디저트 진열대」
@@ -885,7 +912,6 @@ D.arcadeResult = function(gameId, res){
       }
     }
     if (gameId === 'suika') {
-      ag.clears = (ag.clears || 0) + 1;
       const tr = 1 + (stars >= 2 ? 1 : 0) + (stars >= 3 ? 2 : 0) + (stage % 10 === 0 ? 2 : 0);
       g.treats += tr; grants.push({ id: 'sktreat', label: '진화 사탕 +' + tr });
       if (Math.round(res.score || 0) > (ag.bestScore || 0)) ag.bestScore = Math.round(res.score || 0);
@@ -895,7 +921,6 @@ D.arcadeResult = function(gameId, res){
       }
     }
     if (gameId === 'mole') {
-      ag.clears = (ag.clears || 0) + 1;
       const tr = 1 + (stars >= 2 ? 1 : 0) + (stars >= 3 ? 2 : 0) + (stage % 10 === 0 ? 2 : 0);
       g.treats += tr; grants.push({ id: 'mltreat', label: '진화 사탕 +' + tr });
       if (Math.round(res.score || 0) > (ag.bestScore || 0)) ag.bestScore = Math.round(res.score || 0);
@@ -918,7 +943,7 @@ D.arcadeResult = function(gameId, res){
         grants.push(gr);
       }
     });
-    for (let i = 0; i < def.pity.length; i++) { if (ag.pity >= def.pity[i] && !ag.claimed[def.pityRewards[i].id]) { ag.claimed[def.pityRewards[i].id] = true; const gr = D.grantPity(gameId, i, def.pityRewards[i]); if (gr.pet) pet = gr.pet; grants.push(gr); } }
+
   }
   g.coins += coins; D.trackDaily('coinsEarned', coins);
   const mx = D.addArcadeMasterXp(xp);

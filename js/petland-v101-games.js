@@ -45,23 +45,7 @@ try {
 } catch (e) {}
 
 /* ================================================================ 공용 사운드 (WebAudio 미니비프) */
-let _bjAC = null;
-function bjTone(freqs, dur, type, vol, gap){
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    if (!_bjAC) _bjAC = new AC();
-    if (_bjAC.state === 'suspended' && _bjAC.resume) _bjAC.resume();
-    const t0 = _bjAC.currentTime; const g0 = gap == null ? 0.14 : gap;
-    freqs.forEach((f, i) => {
-      const o = _bjAC.createOscillator(), g = _bjAC.createGain(); o.type = type || 'square';
-      o.frequency.setValueAtTime(f, t0 + i * g0);
-      g.gain.setValueAtTime(0.0001, t0 + i * g0);
-      g.gain.exponentialRampToValueAtTime(vol || 0.08, t0 + i * g0 + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * g0 + dur);
-      o.connect(g); g.connect(_bjAC.destination); o.start(t0 + i * g0); o.stop(t0 + i * g0 + dur + 0.03);
-    });
-  } catch (e) {}
-}
+
 
 /* ================================================================ 1) 『펫 버스 탈출』 BUS JAM */
 const BJ = { G: null };
@@ -74,13 +58,14 @@ const BJ_MOOD_NAME = ['day', 'sunset', 'night'];
 
 D.busjamStage = function(n){
   n = clamp(Math.round(n || 1), 1, 30);
-  const count = Math.min(12, 4 + Math.round(n * 0.5));
-  const buses = Math.min(count - 1, Math.floor(n / 2));
+  // 5×5: each row fits at most two vehicles, including at most one bus.
+  const count = Math.min(10, 4 + Math.round(n * 0.5));
+  const buses = Math.min(5, count - 1, Math.floor(n / 2));
   const waitSlots = n <= 2 ? 8 : n <= 4 ? 7 : n <= 6 ? 6 : 5;
   const mood = n <= 4 ? 0 : n <= 9 ? 1 : 2;
   return { n, count, buses, waitSlots, mood, seed: 17100 + n * 37 };
 };
-function bjShuffle(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function bjShuffle(a, rng = Math.random){ a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function bjPlacements(dir, len){
   const out = [];
   if (dir === 'U') { for (let c = 0; c < BJ_COLS; c++) for (let r0 = 0; r0 + len <= BJ_ROWS; r0++) { const cells = []; for (let k = 0; k < len; k++) cells.push([r0 + k, c]); out.push({ cells }); } }
@@ -111,35 +96,48 @@ function bjSolvable(vs){
   return left <= 0;
 }
 function bjGen(cfg){
-  for (let attempt = 0; attempt < 500; attempt++) {
-    const occ = new Int8Array(BJ_COLS * BJ_ROWS).fill(-1); const vs = []; let ok = true;
+  const rng = D._rng(cfg.seed);
+  const make = (i, bus, dir, cells) => ({ id: i, bus, color: null, dir, cells, seats: bus ? 3 : 2, filled: 0, state: 'parked', shake: 0, pop: 0, t: 0, px: 0, py: 0, ang: 0, scale: 1 });
+  const finish = (vs, attempts, fallback = false) => {
+    const colors = bjShuffle(Array.from({ length: vs.length }, (_, i) => BJ_COL[i % 4]), rng);
+    const pax = [];
+    vs.forEach((v, i) => { v.color = colors[i]; for (let k = 0; k < v.seats; k++) pax.push(v.color); });
+    return { vehicles: vs, queue: bjShuffle(pax, rng).map((color, id) => ({id, color})), totalPax: pax.length, attempts, fallback };
+  };
+  for (let attempt = 0; attempt < 64; attempt++) {
+    const occ = new Int8Array(BJ_COLS * BJ_ROWS).fill(-1); const vs = [];
     for (let i = 0; i < cfg.count; i++) {
       const bus = i < cfg.buses; const len = bus ? 3 : 2;
-      const dirs = bjShuffle(['U', 'R', 'L', 'U', 'R', 'L', 'U', 'R']);
       let placed = null;
-      for (const dir of dirs) {
+      for (const dir of bjShuffle(['U', 'R', 'L'], rng)) {
         const cands = bjPlacements(dir, len).filter(p => p.cells.every(([r, c]) => occ[r * BJ_COLS + c] < 0));
-        if (!cands.length) continue;
-        placed = Object.assign({ dir }, cands[(Math.random() * cands.length) | 0]); break;
+        if (cands.length) { placed = Object.assign({dir}, cands[(rng() * cands.length) | 0]); break; }
       }
-      if (!placed) { ok = false; break; }
+      if (!placed) break;
       placed.cells.forEach(([r, c]) => { occ[r * BJ_COLS + c] = i; });
-      vs.push({ id: i, bus, color: null, dir: placed.dir, cells: placed.cells, seats: bus ? 3 : 2, filled: 0, state: 'parked', shake: 0, pop: 0, t: 0, px: 0, py: 0, ang: 0, scale: 1 });
+      vs.push(make(i, bus, placed.dir, placed.cells));
     }
-    if (!ok) continue;
-    if (!bjSolvable(vs)) continue;
-    const colors = bjShuffle(Array.from({ length: cfg.count }, (_, i) => BJ_COL[i % 4]));
-    vs.forEach((v, i) => { v.color = colors[i]; });
-    const pax = []; vs.forEach(v => { for (let k = 0; k < v.seats; k++) pax.push(v.color); });
-    const queue = bjShuffle(pax).map((c, i) => ({ id: i, color: c }));
-    /* 시작부터 최소 1대는 뚫려 있는지 확인 */
-    const m = bjBlockMap(vs); let anyFree = false; for (let i = 0; i < vs.length; i++) if (!bjIsBlocked(vs, i, m)) { anyFree = true; break; }
-    if (!anyFree) continue;
-    return { vehicles: vs, queue, totalPax: pax.length, attempts: attempt + 1 };
+    if (vs.length === cfg.count && bjSolvable(vs)) return finish(vs, attempt + 1);
   }
-  /* 폴백: 차량 1대만 */
-  const vs = [{ id: 0, bus: false, color: 'red', dir: 'U', cells: [[0, 2], [1, 2]], seats: 2, filled: 0, state: 'parked', shake: 0, pop: 0, t: 0, px: 0, py: 0, ang: 0, scale: 1 }];
-  return { vehicles: vs, queue: [{ id: 0, color: 'red' }, { id: 1, color: 'red' }], totalPax: 2, attempts: 500 };
+  // Guaranteed packing: distribute buses across distinct rows, fill remaining slots
+  // with cars. Each row can be cleared independently even with same-direction pairs.
+  const rows = bjShuffle([0,1,2,3,4], rng).map(r => ({r, vehicles: []}));
+  for (let i = 0; i < cfg.buses; i++) rows[i].vehicles.push(true);
+  let cars = cfg.count - cfg.buses;
+  for (const row of rows) while (cars > 0 && row.vehicles.length < 2) { row.vehicles.push(false); cars--; }
+  const vs = [];
+  for (const row of rows) {
+    const order = bjShuffle(row.vehicles, rng);
+    const width = order.reduce((sum, bus) => sum + (bus ? 3 : 2), 0);
+    let col = Math.floor(rng() * (BJ_COLS - width + 1));
+    const dir = rng() < 0.5 ? 'L' : 'R';
+    for (const bus of order) {
+      const len = bus ? 3 : 2;
+      vs.push(make(vs.length, bus, dir, Array.from({length: len}, (_, k) => [row.r, col + k])));
+      col += len;
+    }
+  }
+  return finish(vs, 64, true);
 }
 function bjAng(dir){ return dir === 'U' ? 0 : dir === 'R' ? Math.PI / 2 : -Math.PI / 2; }
 function bjDirVec(dir){ return dir === 'U' ? { x: 0, y: -1 } : dir === 'R' ? { x: 1, y: 0 } : { x: -1, y: 0 }; }
@@ -149,7 +147,7 @@ function bjVehCenter(v){
 }
 function bjVehDim(v){ return v.bus ? { w: 54, h: 176 } : { w: 52, h: 108 }; }
 function bjVehRect(v){ const d = bjVehDim(v); const p = bjVehCenter(v); const wide = v.dir !== 'U'; const w = wide ? d.h : d.w, h = wide ? d.w : d.h; return { x: p.x - w / 2, y: p.y - h / 2, w, h }; }
-function bjQSize(G){ return Math.min(38, Math.floor(236 / G.cfg.waitSlots)); }
+function bjQSize(G){ const rows = Math.max(1, Math.ceil(G.totalPax / G.cfg.waitSlots)); return Math.min(38, Math.floor(236 / G.cfg.waitSlots), Math.floor(132 / rows) - 2); }
 function bjQueuePos(G, idx){ const s = bjQSize(G), per = G.cfg.waitSlots; const row = Math.floor(idx / per), col = idx % per; return { x: 176 + col * s + s / 2, y: 16 + row * (s + 2) + s / 2, s }; }
 
 function busjamStart(stage){
@@ -176,8 +174,8 @@ function busjamStart(stage){
   V96.startLoop('arrow', G, (dt) => bjStep(dt));
 }
 function RT_set(id, onDown, onMove, onUp){ if (V96.rt) { V96.rt.active = id; V96.rt.onDown = onDown; V96.rt.onMove = onMove; V96.rt.onUp = onUp; } }
-function bjHonk(big){ bjTone(big ? [392, 494, 294] : [330, 415], 0.15, 'square', 0.075, 0.17); }
-function bjSqueak(hi){ bjTone([hi ? 880 : 760, hi ? 1250 : 980], 0.06, 'triangle', 0.07, 0.07); }
+function bjHonk(big){ V96.sfx('action:busHorn', big ? 3 : 0, big ? 1 : .65); }
+function bjSqueak(hi){ V96.sfx(hi ? 'action:busBoard' : 'action:busHop'); }
 
 function bjDepart(G, v){
   if (!v || v.state !== 'parked') return;
@@ -509,15 +507,16 @@ function ttLock(G){
     for (let k = 0; k < 6; k++) G.parts.push({ x: 375 + rnd(-28, 28), y: 390 + rnd(-24, 10), vx: rnd(-70, 70), vy: rnd(-130, -50), life: rnd(0.5, 0.8), max: 0.8, r: rnd(3, 5.5), c: k % 2 ? '#FF7AA8' : '#FFE39A' });
     const add = [0, 100, 300, 500, 800][rows.length] * G.level;
     G.score += add; G.lines += rows.length; G.combo++; G.bestCombo = Math.max(G.bestCombo, G.combo);
+    V96.sfx('action:lineClear', G.combo, Math.min(1.2,.55+rows.length*.16));
     const cx = TT_BX + TT_COLS * TT_CELL / 2, cy = TT_BY + (rows[0] + 0.5) * TT_CELL;
     try {
       /* v10.4: 텍스트 배너는 캔버스가 단독으로 그린다(FX 텍스트 중복 제거) — FX 는 별가루/링 폭발 담당 */
-      if (rows.length >= 4) D.FX.boom({ x: cx, y: cy, intensity: 2.0, color: '#FFD75E', sound: 'fever', spread: 1.4 });
-      else D.FX.boom({ x: cx, y: cy, intensity: 0.9 + rows.length * 0.2, color: '#7fe0ff', sound: 'pop', shake: rows.length > 1 });
+      if (rows.length >= 4) D.FX.boom({ x: cx, y: cy, intensity: 2.0, color: '#FFD75E', sound: false, spread: 1.4 });
+      else D.FX.boom({ x: cx, y: cy, intensity: 0.9 + rows.length * 0.2, color: '#7fe0ff', sound: false, shake: rows.length > 1 });
     } catch (e) {}
     G.pops.push({ x: cx, y: cy - 18, text: '+' + add, t: 0, dur: 0.8, c: '#FFF7A0', size: 22 });
     for (let k = 0; k < 14 * rows.length; k++) G.parts.push({ x: cx + rnd(-90, 90), y: cy + rnd(-8, 8), vx: rnd(-140, 140), vy: rnd(-200, -20), life: rnd(0.4, 0.7), max: 0.7, r: rnd(2, 5), c: ['#FFD75E', '#FF7AB8', '#7FE0FF', '#9CF08A'][k % 4] });
-  } else { G.combo = 0; try { V96.sfx('flip'); } catch (e) {} G._spawnAfter = true; }
+  } else { G.combo = 0; try { V96.sfx('action:pieceLock'); } catch (e) {} G._spawnAfter = true; }
 }
 function ttAfterClear(G){
   const rows = G.clearing.rows; G.clearing = null;
@@ -577,6 +576,7 @@ function ttStep(dt){
   const cl = G.root.querySelector('.v96-combo-lbl'); const ct = G.combo >= 2 ? '콤보 ×' + G.combo + '!' : 'HOLD 탭 = 보관!'; if (cl && cl.textContent !== ct) cl.textContent = ct;
 }
 function ttDrawBlock(x, key, cx, cy, size, alpha){
+  if(V96.gemCell(x,{I:'blue',O:'yellow',T:'pink',S:'green',Z:'red',J:'orange',L:'cyan'}[key],cx,cy,size,size,alpha))return;
   const im = V96.mgImg(TT_SPR[key] || 'block-blue'); const s = size;
   if (alpha != null) x.globalAlpha = alpha;
   if (im && im.complete && im.naturalWidth) x.drawImage(im, cx - s / 2, cy - s / 2, s, s);

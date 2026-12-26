@@ -73,12 +73,12 @@ function mkWeapons(cls){
   const C = D.HERO_CLASSES[cls];
   return [
     { id: cls + '_w0', slot: 'weapon', cls, ko: C.weapon, rarity: 'common', style: 'A', tier: 1, atk: 0, def: 0, hp: 0, spd: 0, cost: 0, desc: '처음부터 들고 있는 기본 무기' },
-    { id: cls + '_w1', slot: 'weapon', cls, ko: '단단한 ' + C.weapon.replace(/^.*?(검|도끼|봉|단검|활)$/, '$1'), rarity: 'rare', style: 'B', tier: 3, atk: 6, def: 0, hp: 0, spd: 0, cost: 120, desc: '강화된 손잡이와 빛나는 날 — 공격 +6' },
-    { id: cls + '_w2', slot: 'weapon', cls, ko: '전설의 ' + C.weapon.replace(/^.*?(검|도끼|봉|단검|활)$/, '$1'), rarity: 'legend', style: 'C', tier: 6, atk: 15, def: 2, hp: 10, spd: 2, cost: 320, desc: '황금빛 룬이 타오르는 전설 장비 — 공격 +15' }
+    { id: cls + '_w1', slot: 'weapon', cls, ko: '단단한 ' + C.weapon.replace(/^.*?(석궁|검|도끼|봉|단검|활)$/, '$1'), rarity: 'rare', style: 'B', tier: 3, atk: 6, def: 0, hp: 0, spd: 0, cost: 120, desc: '강화된 손잡이와 빛나는 날 — 공격 +6' },
+    { id: cls + '_w2', slot: 'weapon', cls, ko: '전설의 ' + C.weapon.replace(/^.*?(석궁|검|도끼|봉|단검|활)$/, '$1'), rarity: 'legend', style: 'C', tier: 6, atk: 15, def: 2, hp: 10, spd: 2, cost: 320, desc: '황금빛 룬이 타오르는 전설 장비 — 공격 +15' }
   ];
 }
 function mkOffhand(cls){
-  const names = { knight: ['나무 원형 방패', '강철 기사 방패'], barbarian: ['가죽 목제 방패', '룬 문양 방패'], mage: ['마력 수정', '별빛 수정'], rogue: ['독묻은 단검', '그림자 보조검'], ranger: ['화살통', '바람의 화살통'] };
+  const names = { knight: ['나무 원형 방패', '강철 기사 방패'], barbarian: ['가죽 목제 방패', '룬 문양 방패'], mage: ['마력 수정', '별빛 수정'], rogue: ['독묻은 단검', '그림자 보조검'], ranger: ['화살통', '바람의 화살통'], paladin: ['성광 방패', '태양의 방패'], ninja: ['보조 수리검', '월영 수리검'], witch: ['마법 부적', '별빛 마도서'], blackknight: ['흑철 방패', '심연의 방패'], vampire: ['혈석', '붉은 달 혈석'], druid: ['나뭇잎 부적', '고대 숲의 토템'], cleric: ['기도서', '축복의 성서'] };
   const arr = names[cls] || names.knight;
   return [
     { id: cls + '_s0', slot: 'shield', cls, ko: arr[0], rarity: 'common', style: 'A', tier: 1, atk: 0, def: 4, hp: 10, spd: 0, cost: 0, desc: '방어 +4 · 체력 +10' },
@@ -86,34 +86,52 @@ function mkOffhand(cls){
   ];
 }
 D.EQUIPS = [];
-D.HERO_ORDER.forEach(cls => { mkWeapons(cls).forEach(e => D.EQUIPS.push(e)); mkOffhand(cls).forEach(e => D.EQUIPS.push(e)); });
-D.EQUIPS_BY_ID = {}; D.EQUIPS.forEach(e => D.EQUIPS_BY_ID[e.id] = e);
+D.EQUIPS_BY_ID = {};
+D.registerClassEquipment = function(cls){
+  if (!D.HERO_CLASSES[cls]) return;
+  [...mkWeapons(cls), ...mkOffhand(cls)].forEach(e => {
+    if (D.EQUIPS_BY_ID[e.id]) return;
+    D.EQUIPS.push(e); D.EQUIPS_BY_ID[e.id] = e;
+  });
+};
+D.HERO_ORDER.forEach(D.registerClassEquipment);
 D.defaultEquip = function(cls){ return { weapon: cls + '_w0', shield: cls + '_s0' }; };
 D.equipLv = function(id){ const g = D.game.hero || {}; return Math.max(0, ((g.equipLv || {})[id]) || 0); };
 D.equipBonus = function(id){ const e = D.EQUIPS_BY_ID[id]; if (!e) return { atk: 0, def: 0, hp: 0, spd: 0 }; const lv = D.equipLv(id); return { atk: e.atk + lv * 2, def: e.def + lv * 1, hp: e.hp + lv * 4, spd: e.spd + (lv > 0 ? 0.3 * lv : 0) }; };
 D.upgradeCost = function(id){ const lv = D.equipLv(id); return 40 + lv * 35; };
+/* v10.5 (#44707): 무기·갑옷 '벗기' 실제 상태 — 무기 해제 = 맨손(eq.weapon=null, ATK 40%), 갑옷 해제 = 가벼운 기본 옷(h.armorOn=false).
+   D.EQUIPS(60종) 레지스트리는 그대로 두고(회귀 테스트 보존) 갑옷은 hero.armorOn 플래그로 소유·토글한다. */
+W.BARE_HAND_ATK_MUL = 0.4;
+D.BARE_HAND_ATK_MUL = 0.4;
 W.equipState = function(){
   const h = D.game.hero || {}; const cls = h.cls || 'knight'; const eq = Object.assign(D.defaultEquip(cls), h.equip || {});
-  if (D.EQUIPS_BY_ID[eq.weapon] == null || D.EQUIPS_BY_ID[eq.weapon].cls !== cls) eq.weapon = cls + '_w0';
+  const bareHand = !!(h.equip && Object.prototype.hasOwnProperty.call(h.equip, 'weapon') && h.equip.weapon === null);
+  if (bareHand) eq.weapon = null;
+  else if (D.EQUIPS_BY_ID[eq.weapon] == null || D.EQUIPS_BY_ID[eq.weapon].cls !== cls) eq.weapon = cls + '_w0';
   if (D.EQUIPS_BY_ID[eq.shield] == null || D.EQUIPS_BY_ID[eq.shield].cls !== cls) eq.shield = cls + '_s0';
   h.equip = eq;
-  const w = D.equipBonus(eq.weapon), s = D.equipBonus(eq.shield);
+  const armorOn = h.armorOn !== false;
+  const w = eq.weapon ? D.equipBonus(eq.weapon) : { atk: 0, def: 0, hp: 0, spd: 0 };
+  const s = D.equipBonus(eq.shield); const ar = armorOn ? { atk: 0.5, def: 6, hp: 20, spd: 0 } : { atk: 0, def: 0, hp: 0, spd: 0 };
   const g = W.heroBaseGear ? W.heroBaseGear() : (W._heroGearBase ? W._heroGearBase() : null);
   const base = g || { atk: 12, gearLv: 1, cls };
-  const bonus = { atk: w.atk + s.atk, def: w.def + s.def, hp: w.hp + s.hp, spd: w.spd + s.spd };
+  const bonus = { atk: w.atk + s.atk + ar.atk, def: w.def + s.def + ar.def, hp: w.hp + s.hp + ar.hp, spd: w.spd + s.spd + ar.spd };
   const gearLv = Math.max(1, h.gearLv || 1);
+  const baseAtk = bareHand ? Math.round(base.atk * D.BARE_HAND_ATK_MUL) : base.atk;
+  const wDef = D.EQUIPS_BY_ID[eq.weapon];
   return {
     cls, ko: (D.HERO_CLASSES[cls] || {}).ko || cls, equip: eq,
-    weapon: D.EQUIPS_BY_ID[eq.weapon], shield: D.EQUIPS_BY_ID[eq.shield],
-    stats: { atk: base.atk + bonus.atk, def: 6 + bonus.def, hp: 100 + bonus.hp + (gearLv - 1) * 8, spd: +((D.HERO_CLASSES[cls] || {}).spd || 7.4 + bonus.spd).toFixed(1) },
-    bonus, gearLv, glow: Math.min(1, (gearLv - 1) * 0.28 + (D.EQUIPS_BY_ID[eq.weapon].rarity === 'legend' ? 0.45 : 0)),
+    weapon: wDef || null, shield: D.EQUIPS_BY_ID[eq.shield],
+    weaponOn: !!eq.weapon, armorOn, bareHand,
+    stats: { atk: baseAtk + w.atk + s.atk + ar.atk, def: 6 + bonus.def, hp: 100 + bonus.hp + (gearLv - 1) * 8, spd: +((D.HERO_CLASSES[cls] || {}).spd || 7.4 + bonus.spd).toFixed(1) },
+    bonus, gearLv, glow: Math.min(1, (gearLv - 1) * 0.28 + (wDef && wDef.rarity === 'legend' ? 0.45 : 0)),
     owned(id){ const e = D.EQUIPS_BY_ID[id]; if (!e) return false; if (e.cost === 0) return true; return !!(D.game.hero && D.game.hero.owned && D.game.hero.owned[id]); }
   };
 };
 function refreshHeroNow(){
   try { if (W.refreshFieldHero) W.refreshFieldHero(); } catch (e) {}
   try {
-    const G = W.dungeon; if (G && G.scene && G.hero) { G.scene.remove(G.hero.group); G.hero = W.makeClassHero ? W.makeClassHero((D.game.hero || {}).cls || 'knight', {}) : null; if (G.hero) { G.scene.add(G.hero.group); G.hero.group.position.set(G.player.x, 0, G.player.z); } }
+    const G = W.dungeon; if (G && G.scene && G.hero) { G.hero.dispose?.(); G.scene.remove(G.hero.group); G.hero = W.makeClassHero ? W.makeClassHero((D.game.hero || {}).cls || 'knight', {}) : null; if (G.hero) { G.scene.add(G.hero.group); G.hero.group.position.set(G.player.x, 0, G.player.z); } }
   } catch (e) {}
 }
 W.equipItem = function(id){
@@ -127,10 +145,15 @@ W.equipItem = function(id){
   return { ok: true, slot: e.slot, id, stats: W.equipState().stats };
 };
 W.unequipItem = function(slot){
-  const h = D.game.hero || {}; const cls = h.cls || 'knight'; const eq = Object.assign(D.defaultEquip(cls), h.equip || {});
-  const def = D.defaultEquip(cls); eq[slot === 'shield' ? 'shield' : 'weapon'] = slot === 'shield' ? def.shield : def.weapon; h.equip = eq; D.save(); refreshHeroNow();
-  return { ok: true, slot };
+  const h = D.game.hero = D.game.hero || { cls: 'knight', gearLv: 1 }; const cls = h.cls || 'knight'; const eq = Object.assign(D.defaultEquip(cls), h.equip || {});
+  if (slot === 'weapon') { eq.weapon = null; }
+  else if (slot === 'armor') { h.armorOn = false; }
+  else { eq.shield = D.defaultEquip(cls).shield; }
+  h.equip = eq; D.save(); refreshHeroNow();
+  return { ok: true, slot, stats: W.equipState().stats, weaponOn: eq.weapon !== null, armorOn: h.armorOn !== false };
 };
+W.setArmorOn = function(on){ const h = D.game.hero = D.game.hero || { cls: 'knight', gearLv: 1 }; h.armorOn = !!on; D.save(); refreshHeroNow(); return { ok: true, armorOn: h.armorOn, stats: W.equipState().stats }; };
+W.setWeaponOn = function(on){ const h = D.game.hero = D.game.hero || { cls: 'knight', gearLv: 1 }; const cls = h.cls || 'knight'; const eq = Object.assign(D.defaultEquip(cls), h.equip || {}); if (!on) eq.weapon = null; else if (!eq.weapon) eq.weapon = cls + '_w0'; h.equip = eq; D.save(); refreshHeroNow(); return { ok: true, weaponOn: eq.weapon !== null, stats: W.equipState().stats }; };
 W.buyEquip = function(id){
   const e = D.EQUIPS_BY_ID[id]; if (!e) return { ok: false };
   const h = D.game.hero = D.game.hero || { cls: 'knight', gearLv: 1 }; h.owned = h.owned || {};
@@ -204,10 +227,11 @@ W.heroGear = function(){
   const g = _heroGearBase.apply(this, arguments);
   try {
     const st = W.equipState();
-    g.atk = g.atk + st.bonus.atk; g.def = st.stats.def; g.hpMax = st.stats.hp; g.spd = +(g.spd + st.bonus.spd).toFixed(2);
-    g.weapon = st.weapon.ko + (st.weapon.rarity !== 'common' ? ' (+' + D.equipLv(st.weapon.id) * 2 + ')' : '');
-    g.equipStyle = st.weapon.style; g.shieldStyle = st.shield.style; g.equipWeapon = st.weapon.id; g.equipShield = st.shield.id;
-    g.glow = Math.min(1, (g.gearLv - 1) * 0.28 + (st.weapon.rarity === 'legend' ? 0.4 : st.weapon.rarity === 'epic' ? 0.25 : st.weapon.rarity === 'rare' ? 0.15 : 0));
+    g.atk = st.stats.atk; g.def = st.stats.def; g.hpMax = st.stats.hp; g.spd = +(g.spd + st.bonus.spd).toFixed(2);
+    g.weapon = st.weapon ? (st.weapon.ko + (st.weapon.rarity !== 'common' ? ' (+' + D.equipLv(st.weapon.id) * 2 + ')' : '')) : '맨손';
+    g.equipStyle = st.weapon ? st.weapon.style : 'A'; g.shieldStyle = st.shield.style; g.equipWeapon = st.weapon ? st.weapon.id : null; g.equipShield = st.shield.id;
+    g.weaponOn = st.weaponOn; g.armorOn = st.armorOn;
+    g.glow = Math.min(1, (g.gearLv - 1) * 0.28 + (st.weapon ? (st.weapon.rarity === 'legend' ? 0.4 : st.weapon.rarity === 'epic' ? 0.25 : st.weapon.rarity === 'rare' ? 0.15 : 0) : 0));
   } catch (e) {}
   return g;
 };
@@ -226,6 +250,15 @@ UI.renderBag = function(){
   }
   body.innerHTML = '<div class="bag-tabs"><button type="button" class="bag-tab" data-bag-tab="items">' + (UI.icon ? UI.icon('bag') : '') + '소지품</button><button type="button" class="bag-tab on" data-bag-tab="equip">' + (UI.icon ? UI.icon('sword') : '') + '장비</button></div>' + equipHtml();
 };
+function armorCard(){
+  const st = W.equipState(); const on = st.armorOn;
+  return '<div class="eq-card r-common armor' + (on ? ' equipped' : '') + '" data-eq-card="armor">' +
+    '<span class="eq-thumb">' + (UI.icon ? UI.icon('passive') : '') + '</span>' +
+    '<div class="eq-info"><b>여행자 튜닉</b><span class="eq-rar r-common">기본 갑옷</span>' +
+    '<small><span class="eq-delta">' + (on ? '방어 +6 · 체력 +20' : '해제됨 · 가벼운 기본 옷 차림') + '</span></small>' +
+    '<small>' + (on ? '몸을 지키는 가벼운 천 갑옷' : '갑옷을 벗고 가볍게 — 3D 모델도 기본 옷으로 바뀌어요') + '</small></div>' +
+    '<button type="button" class="eq-act' + (on ? ' off' : '') + '" data-armor-toggle="1">' + (on ? '해제' : '착용') + '</button></div>';
+}
 function equipHtml(){
   const st = W.equipState(); const cls = st.cls; const g = D.game;
   const items = D.EQUIPS.filter(e => e.cls === cls);
@@ -245,7 +278,7 @@ function equipHtml(){
       '</div>';
   };
   return '<div class="eq-head">' +
-      '<div class="eq-hero"><img src="' + (W.assetThumb ? W.assetThumb('gear:' + cls) : '') + '" alt=""><div><b>' + st.ko + ' 모험가 <em>Lv.' + (Math.max(1, (g.hero || {}).lvl || 1)) + '</em></b><small>' + esc(D.HERO_CLASSES[cls].role) + ' · 장비 강화 Lv.' + st.gearLv + '</small></div></div>' +
+      '<div class="eq-hero"><img src="' + (W.assetThumb ? W.assetThumb('gear:' + cls) : '') + '" alt=""><div><b>' + st.ko + ' 모험가 <em>Lv.' + (Math.max(1, (g.hero || {}).lvl || 1)) + '</em></b><small>' + esc(D.HERO_CLASSES[cls].role) + ' · 장비 강화 Lv.' + st.gearLv + ' · ' + (st.weaponOn ? '무기 착용' : '맨손') + ' / ' + (st.armorOn ? '갑옷 착용' : '기본 옷') + '</small></div></div>' +
       '<button type="button" class="v9-btn small solid" id="eqClassBtn" data-eq-class="1">' + (UI.icon ? UI.icon('swap') : '') + '직업 변경</button>' +
     '</div>' +
     '<div class="eq-stats">' +
@@ -254,7 +287,8 @@ function equipHtml(){
       '<div class="eq-stat hp"><small>체력 HP</small><b>' + st.stats.hp + '</b></div>' +
       '<div class="eq-stat spd"><small>속도 SPD</small><b>' + st.stats.spd + '</b></div>' +
     '</div>' +
-    '<div class="eq-section"><h5>' + (UI.icon ? UI.icon('sword') : '') + '무기 <em>장착하면 3D 손모델이 바로 바뀌어요</em></h5><div class="eq-grid">' + items.filter(e => e.slot === 'weapon').map(card).join('') + '</div></div>' +
+    '<div class="eq-section"><h5>' + (UI.icon ? UI.icon('passive') : '') + '갑옷 <em>벗으면 가벼운 기본 옷 차림으로 바뀌어요</em></h5><div class="eq-grid">' + armorCard() + '</div></div>' +
+    '<div class="eq-section"><h5>' + (UI.icon ? UI.icon('sword') : '') + '무기 <em>장착하면 3D 손모델이 바로 바뀌어요 · 해제하면 맨손!</em></h5><div class="eq-grid">' + items.filter(e => e.slot === 'weapon').map(card).join('') + '</div></div>' +
     '<div class="eq-section"><h5>' + (UI.icon ? UI.icon('passive') : '') + '보조 장비 · 방패 <em>방어와 체력을 올려요</em></h5><div class="eq-grid">' + items.filter(e => e.slot === 'shield').map(card).join('') + '</div></div>' +
     '<div class="eq-foot"><span class="eq-stat" style="flex:1;display:flex;justify-content:center;gap:6px;align-items:center">' + (UI.icon ? UI.icon('coin') : '') + '보유 코인 <b>' + (g.coins || 0) + '</b></span></div>';
 }
@@ -264,8 +298,15 @@ document.addEventListener('click', (e) => {
   if (t.closest('#eqClassBtn')) { try { UI.closeBag(); } catch (er) {} if (UI.openCreator) UI.openCreator({ mode: 'switch' }); return; }
   const tg = t.closest('[data-eq-toggle]'); if (tg) {
     const id = tg.getAttribute('data-eq-toggle'); const st = W.equipState(); const e = D.EQUIPS_BY_ID[id];
-    const r = st.equip[e.slot] === id ? W.unequipItem(e.slot) : W.equipItem(id);
-    if (r && r.ok) { UI.toast(e.ko + (st.equip[e.slot] === id ? ' 해제 · 기본 장비로 교체' : ' 장착! ATK ' + r.stats.atk), 'good'); } else if (r && r.reason === 'locked') UI.toast('먼저 구매해야 해요 (코인 ' + e.cost + ')', 'warn');
+    if (e.slot === 'armor') { const on = !st.armorOn; const r = W.setArmorOn(on); if (r && r.ok) UI.toast(on ? '여행자 튜닉 착용! 방어 ' + r.stats.def : '갑옷 해제 · 가벼운 기본 옷 차림 (방어 ' + r.stats.def + ')', 'good'); UI.renderBag(); UI.refreshHud && UI.refreshHud(); return; }
+    const wasOn = st.equip[e.slot] === id;
+    const r = wasOn ? W.unequipItem(e.slot) : W.equipItem(id);
+    if (r && r.ok) { UI.toast(wasOn ? (e.slot === 'weapon' ? e.ko + ' 해제 · 맨손 (ATK ' + r.stats.atk + ')' : e.ko + ' 해제 · 기본 방패로 교체') : e.ko + ' 장착! ATK ' + r.stats.atk, 'good'); } else if (r && r.reason === 'locked') UI.toast('먼저 구매해야 해요 (코인 ' + e.cost + ')', 'warn');
+    UI.renderBag(); UI.refreshHud && UI.refreshHud(); return;
+  }
+  const arTg = t.closest('[data-armor-toggle]'); if (arTg) {
+    const st = W.equipState(); const on = !st.armorOn; const r = W.setArmorOn(on);
+    if (r && r.ok) UI.toast(on ? '여행자 튜닉 착용! 방어 ' + r.stats.def : '갑옷 해제 · 가벼운 기본 옷 차림 (방어 ' + r.stats.def + ')', 'good');
     UI.renderBag(); UI.refreshHud && UI.refreshHud(); return;
   }
   const by = t.closest('[data-eq-buy]'); if (by) {
@@ -307,14 +348,8 @@ const _openMenu = UI.openMenu; UI.openMenu = function(){ _openMenu.apply(this, a
 const _openHudMenu = UI.openHudMenu; if (_openHudMenu) UI.openHudMenu = function(){ _openHudMenu.apply(this, arguments); ensureMenuExtras(); };
 
 function fsIcon(){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'; }
-function fsSync(){ document.querySelectorAll('#optFullscreenTop').forEach(b => { const on = !!document.fullscreenElement; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', on ? '전체화면 끄기' : '전체화면 켜기'); b.classList.toggle('on', on); }); const m = document.querySelector('#menuBody #optFullscreen'); if (m) { m.textContent = document.fullscreenElement ? '전체화면 끄기' : '전체화면 켜기'; m.setAttribute('aria-pressed', document.fullscreenElement ? 'true' : 'false'); } }
-UI.toggleFullscreen = function(){
-  try {
-    if (!document.fullscreenElement) { const el = document.documentElement; const p = el.requestFullscreen ? el.requestFullscreen() : null; if (p && p.catch) p.catch(() => {}); }
-    else if (document.exitFullscreen) document.exitFullscreen();
-  } catch (e) {}
-  setTimeout(fsSync, 120); return !!document.fullscreenElement;
-};
+function fsSync(){D.Fullscreen?.sync();}
+UI.toggleFullscreen=function(){return D.Fullscreen?.toggle();};
 function placeFullscreenButtons(){
   // 메인 HUD: 설정 옆(우측 상단 툴바)
   const tools = document.querySelector('#hudTR .v9-tr-tools');
@@ -323,30 +358,24 @@ function placeFullscreenButtons(){
     b.innerHTML = fsIcon() + '<span>전체화면</span>';
     const menuBtn = tools.querySelector('#btnMenu'); if (menuBtn) tools.insertBefore(b, menuBtn); else tools.appendChild(b);
   }
-  // 타이틀 화면: 우측 상단
-  const ts = $('#titleScr') || $('#title'); if (ts && !ts.querySelector('#optFullscreenTop')) {
-    const b = document.createElement('button'); b.type = 'button'; b.id = 'optFullscreenTop'; b.className = 'fs-btn title-fs'; b.setAttribute('aria-label', '전체화면'); b.setAttribute('aria-pressed', 'false');
-    b.innerHTML = fsIcon(); ts.appendChild(b);
-  }
   fsSync();
 }
 document.addEventListener('click', (e) => {
   const t = e.target; if (!t || !t.closest) return;
-  if (t.closest('#optFullscreenTop') || t.closest('#optFullscreen')) { try { Sfx().click && Sfx().click(); } catch (er) {} UI.toggleFullscreen(); return; }
   if (t.closest('#hmClassSwitch') || t.closest('#optClassSwitch')) { try { Sfx().click && Sfx().click(); } catch (er) {} try { UI.closeHudMenu && UI.closeHudMenu(true); } catch (er) {} try { UI.closeMenu && UI.closeMenu(); } catch (er) {} if (UI.openCreator) UI.openCreator({ mode: 'switch' }); return; }
 });
-document.addEventListener('fullscreenchange', fsSync);
 
 /* ================================================================ 5) 던전 HUD 보조 (방 이름 · 미니맵) */
-let _dgPill = null;
+/* v10.5 (#44240): 하단 공격 버튼을 가리던 보라 알약(.dg-roommap) 제거 → 상단 슬림 바 방 이름 + 지도 접기 토글 */
+let _dgMapBound = false;
 UI.dungeonHudTick = function(rm){
   const ui = $('#dungeonUI'); if (!ui) return;
-  if (!_dgPill || !document.body.contains(_dgPill)) { _dgPill = document.createElement('div'); _dgPill.className = 'dg-roommap'; ui.appendChild(_dgPill); }
-  const st = W.dungeonState ? W.dungeonState() : null; if (!st) return;
-  const r = rm || (st.rooms && st.rooms[st.roomNow]);
-  if (r) { const txt = '🗺 '; }
-  const txt = (r ? r.ko : '고대 입구') + ' · 방문 ' + st.rooms.filter(q => q.visited).length + '/' + st.roomCount + ' · 남은 해골 ' + st.mobs.alive;
-  if (_dgPill.textContent !== txt) _dgPill.textContent = txt;
+  const old = ui.querySelector('.dg-roommap'); if (old) old.remove();
+  if (!_dgMapBound) {
+    _dgMapBound = true;
+    const tg = document.getElementById('dungeonMapToggle');
+    if (tg && !tg._bound) { tg._bound = true; tg.addEventListener('click', () => { const col = ui.classList.toggle('map-collapsed'); tg.setAttribute('aria-pressed', col ? 'true' : 'false'); tg.textContent = col ? '지도 ▴' : '지도 ▾'; }); }
+  }
 };
 
 /* ================================================================ 5.5) 말풍선 (#40034 · #40048 — 아주 작고 은은하게, 최대 3개 · 쿨다운) */
@@ -360,7 +389,10 @@ UI.say = function(key, text, x, y, z, cam, dur){
     if (D.game.settings && D.game.settings.showBubbles === false) return false;
     UI._sayLast = UI._sayLast || {}; const now = performance.now();
     if (UI._sayLast[key] && now - UI._sayLast[key] < 11000) return false;
-    if ((UI._bubbles || []).length >= 3) return false;
+    /* v10.5: 필드에서는 펫 말풍선 동시 1개만 (기존 3개 → 화면 밖 잘림 방지) */
+    const _fieldMode = !!(D.app && D.app.mode === 'field');
+    if (_fieldMode) { (UI._bubbles || []).forEach(b => { try { b.el.remove(); } catch (e) {} }); UI._bubbles.length = 0; }
+    else if ((UI._bubbles || []).length >= 3) return false;
     if (!cam || !UI.bubbleAt) return false;
     UI._sayLast[key] = now; UI.bubbleAt(String(text).slice(0, 22), x, y, z, cam, dur || 1.8); return true;
   } catch (e) { return false; }
@@ -400,8 +432,11 @@ UI.initV95 = function(){
   try { bakeEquips(); } catch (e) {}
   try {
     const api = window.FANTASY && window.FANTASY.api; if (api) {
-      api.equipState = () => { const s = W.equipState(); return { cls: s.cls, weapon: s.equip.weapon, shield: s.equip.shield, stats: s.stats, bonus: s.bonus, tab: UI._bagTab }; };
+      api.equipState = () => { const s = W.equipState(); return { cls: s.cls, weapon: s.equip.weapon, shield: s.equip.shield, stats: s.stats, bonus: s.bonus, tab: UI._bagTab, weaponOn: s.weaponOn, armorOn: s.armorOn, bareHand: s.bareHand }; };
       api.equipItem = (id) => W.equipItem(id);
+      api.unequipItem = (slot) => W.unequipItem(slot);
+      api.setWeaponOn = (on) => W.setWeaponOn(on); api.setArmorOn = (on) => W.setArmorOn(on);
+      api.equipProbe = () => { const s = W.equipState(); const Fd = W.field; const h = Fd && Fd.hero; let ins = null; try { ins = h && h.inspect ? h.inspect() : null; } catch (e) {} const g = W.heroGear(); return { weaponOn: s.weaponOn, armorOn: s.armorOn, atk: s.stats.atk, def: s.stats.def, weapon: s.weapon ? s.weapon.ko : '맨손', gearAtk: g.atk, gearWeapon: g.weapon, inspect: ins, heroVisible: !!(h && h.group && h.group.visible), heroInScene: !!(h && h.group && h.group.parent) }; };
       api.upgradeEquip = (id) => W.upgradeEquip(id);
       api.bagTab = (t) => { UI._bagTab = t; UI.renderBag(); return UI._bagTab; };
       api.mood = () => ({ mood: window.GameAudio.getMood ? window.GameAudio.getMood() : null, field: W.fieldMood(), bgm: window.GameAudio.status ? window.GameAudio.status().bgm : null });

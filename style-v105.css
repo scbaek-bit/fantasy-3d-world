@@ -1,0 +1,418 @@
+/* ================================================================================
+   CUBE PET LAND v10.5 — Rule #25 GDS 통일 레이어 (style-gds.css 토큰 단일 소유)
+   warm cream #fffaf0 · paper #f6efdf · accent #edd095 · surface #20382f · ink #1d342c · line #99b2a078
+   구버전 style-v92~v101 의 두꺼운 갈색 테두리 · 검정 박스 · 노란 띠 · 유리카드 남용을 이 파일에서 덮어쓴다.
+   ================================================================================ */
+:root{
+  --v105-glass: #20382fe0;
+  --v105-glass-2: #183329d9;
+  --v105-line: #99b2a078;
+  --v105-line-strong: #edd095b8;
+  --v105-shadow: 0 6px 18px #08150f52, inset 0 1px 0 #ffffff14;
+}
+
+/* ---------------- 1) 필드 HUD : 소프트 글라스 ---------------- */
+body.mode-field #hud .glass,
+body.mode-field #zoneChip,
+body.mode-field #questLine,
+body.mode-field #heroHud,
+body.mode-field #coinChip,
+body.mode-field .v9-infochip, body.mode-dungeon .v9-infochip {
+  background: var(--v105-glass) !important;
+  background-image: none !important;
+  border: 1px solid var(--v105-line) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--v105-shadow) !important;
+  color: var(--gds-white) !important;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  font-family: var(--gds-font) !important;
+}
+body.mode-field #zoneChip, body.mode-dungeon #zoneChip {  color: var(--gds-white) !important; font-size: 11.5px !important; height: 28px !important; padding: 0 12px !important; letter-spacing: .01em; display: inline-flex; align-items: center; gap: 6px; }
+body.mode-field #zoneChip::before, body.mode-dungeon #zoneChip::before {  content:""; width:6px; height:6px; border-radius:50%; background: var(--gds-accent); box-shadow: 0 0 6px var(--gds-accent); }
+body.mode-field #chipsToggle, body.mode-dungeon #chipsToggle {  background: var(--v105-glass) !important; border:1px solid var(--v105-line) !important; border-radius: 9px !important; color: var(--gds-white) !important; width: 28px !important; height: 28px !important; }
+body.mode-field #chipsToggle svg, body.mode-dungeon #chipsToggle svg {  color: var(--gds-accent) !important; width:16px !important; height:16px !important; }
+body.mode-field #questLine, body.mode-dungeon #questLine {  color: var(--gds-white) !important; font-size: 11.5px !important; height: 28px !important; padding: 0 12px !important; }
+body.mode-field #questLine i, body.mode-dungeon #questLine i {  background: var(--gds-accent) !important; box-shadow: 0 0 6px var(--gds-accent) !important; }
+body.mode-field #questLine span, body.mode-dungeon #questLine span {  color: var(--gds-white) !important; }
+body.mode-field #heroHud, body.mode-dungeon #heroHud {  color: var(--gds-white) !important; }
+body.mode-field #heroHud .hh-name, body.mode-dungeon #heroHud .hh-name {  color: var(--gds-white) !important; font-family: var(--gds-font) !important; }
+body.mode-field #heroHud #heroLv, body.mode-dungeon #heroHud #heroLv {  background: var(--gds-accent) !important; color: var(--gds-ink) !important; border-radius: 6px !important; padding: 0 6px !important; font-family: var(--gds-font) !important; }
+body.mode-field #heroHud #heroClsName, body.mode-dungeon #heroHud #heroClsName {  color: var(--gds-muted) !important; }
+body.mode-field #heroHud #heroHpNum, body.mode-dungeon #heroHud #heroHpNum {  color: var(--gds-white) !important; font-variant-numeric: tabular-nums; }
+body.mode-field #heroHud .hh-bars .hh-hp, body.mode-dungeon #heroHud .hh-bars .hh-hp {  background: #0f211a99 !important; border-radius: 99px !important; }
+body.mode-field #heroHud .hh-bars .hh-hp em, body.mode-dungeon #heroHud .hh-bars .hh-hp em {  background: linear-gradient(90deg, #e9846f, #f2a45e) !important; }
+body.mode-field #heroHud .hh-bars .hh-xp, body.mode-dungeon #heroHud .hh-bars .hh-xp {  background: #0f211a99 !important; border-radius: 99px !important; }
+body.mode-field #heroHud .hh-bars .hh-xp em, body.mode-dungeon #heroHud .hh-bars .hh-xp em {  background: linear-gradient(90deg, #7fd0e8, #edd095) !important; }
+body.mode-field #coinChip, body.mode-dungeon #coinChip {  color: var(--gds-white) !important; }
+body.mode-field #coinChip .vc, body.mode-dungeon #coinChip .vc {  color: var(--gds-white) !important; }
+body.mode-field #coinChip .vc svg, body.mode-dungeon #coinChip .vc svg {  color: var(--gds-accent) !important; }
+body.mode-field #coinChip .vc b, body.mode-dungeon #coinChip .vc b {  color: var(--gds-white) !important; font-family: var(--gds-font) !important; }
+body.mode-field .v9-infochip, body.mode-dungeon .v9-infochip {  color: var(--gds-white) !important; }
+body.mode-field .v9-infochip span, body.mode-dungeon .v9-infochip span {  color: var(--gds-white) !important; }
+body.mode-field .v9-infochip svg, body.mode-dungeon .v9-infochip svg {  color: var(--gds-accent) !important; }
+
+/* 미니맵 · 라운드 버튼 (채팅/도감) */
+body.mode-field #mapBtn.v9-minimap, body.mode-dungeon #mapBtn.v9-minimap {  background: var(--v105-glass-2) !important; border: 1px solid var(--v105-line-strong) !important; border-radius: 50% !important; box-shadow: var(--v105-shadow) !important; padding: 3px !important; overflow: hidden; }
+body.mode-field #mapBtn.v9-minimap canvas, body.mode-dungeon #mapBtn.v9-minimap canvas {  border-radius: 50% !important; }
+body.mode-field .v9-roundbtn, body.mode-dungeon .v9-roundbtn {  background: var(--v105-glass) !important; background-image: none !important; border: 1px solid var(--v105-line) !important; border-radius: 12px !important; box-shadow: var(--v105-shadow) !important; color: var(--gds-white) !important; width: 46px !important; height: 46px !important; }
+body.mode-field .v9-roundbtn svg, body.mode-dungeon .v9-roundbtn svg {  color: var(--gds-accent) !important; width: 19px !important; height: 19px !important; }
+body.mode-field .v9-roundbtn span, body.mode-dungeon .v9-roundbtn span {  color: var(--gds-white) !important; font-family: var(--gds-font) !important; font-size: 9px !important; }
+
+/* 우측 시스템 버튼 (오락실·결투장·카페·가방·설정·더보기) */
+body.mode-field .v9-tr-tools, body.mode-dungeon .v9-tr-tools {  gap: 6px !important; }
+body.mode-field .v9-iconbtn,
+body.mode-field #btnMenu,
+body.mode-field #btnHudMenu,
+body.mode-field #optFullscreenTop, body.mode-dungeon #optFullscreenTop {
+  background: var(--v105-glass) !important; background-image: none !important;
+  border: 1px solid var(--v105-line) !important; border-radius: 12px !important;
+  box-shadow: var(--v105-shadow) !important; filter: none !important; opacity: 1 !important;
+  width: 44px !important; height: 44px !important; min-width: 44px;
+}
+body.mode-field .v9-iconbtn svg, body.mode-dungeon .v9-iconbtn svg {  color: var(--gds-accent) !important; width: 19px !important; height: 19px !important; }
+body.mode-field .v9-iconbtn span, body.mode-dungeon .v9-iconbtn span {  color: var(--gds-white) !important; font-family: var(--gds-font) !important; font-size: 9px !important; font-weight: 400 !important; }
+body.mode-field .v9-iconbtn.arcade, body.mode-dungeon .v9-iconbtn.arcade {  background: linear-gradient(180deg, #f3ddb0, #edd095) !important; border-color: #fff3c6 !important; }
+body.mode-field .v9-iconbtn.arcade svg, body.mode-field .v9-iconbtn.arcade span, body.mode-dungeon .v9-iconbtn.arcade svg, body.mode-dungeon .v9-iconbtn.arcade span {  color: var(--gds-ink) !important; }
+body.mode-field .v9-iconbtn .hot-badge, body.mode-dungeon .v9-iconbtn .hot-badge {  background: #e8703d !important; color: #fffaf0 !important; border: 1px solid #7a2f14 !important; border-radius: 6px !important; font-family: var(--gds-font) !important; }
+/* 전체 메뉴(더보기) 버튼은 접어서 설정 메뉴 안으로 — HUD 한 줄 정리 */
+body.mode-field #btnHudMenu, body.mode-dungeon #btnHudMenu {  display: none !important; }
+body.mode-field #hudTR .v9-tr-tools, body.mode-dungeon #hudTR .v9-tr-tools {  grid-template-columns: repeat(2, 44px) !important; }
+
+/* 대표 펫 링 */
+body #petRing{ background: var(--v105-glass-2) !important; background-image: none !important; border: 2px solid var(--gds-accent) !important; border-radius: 50% !important; box-shadow: var(--v105-shadow) !important; }
+body #petRing img{ border: 2px solid var(--v105-line-strong) !important; background: #f6efdf !important; }
+body #petRing .pr-lv{ background: var(--gds-accent) !important; color: var(--gds-ink) !important; border: 1px solid #fff3c6 !important; border-radius: 7px !important; font-family: var(--gds-font) !important; }
+body #petRing .pr-hpbar{ background: #0f211a !important; border: 1px solid var(--v105-line) !important; border-radius: 99px !important; overflow: hidden; }
+body #petRing .pr-hpbar em{ background: linear-gradient(90deg, #e9846f, #f2a45e) !important; }
+body #petRing .pr-ring .pr-bg{ stroke: #0f211a !important; }
+body #petRing .pr-ring .pr-hp{ stroke: #edd095 !important; }
+
+/* 액션 클러스터 (스킬·회피·점프·공격) — 소프트 글라스 원형, 점프↔공격 겹침 0 */
+body.mode-field #actionCluster, body.mode-dungeon #actionCluster {  width: 224px !important; height: 204px !important; }
+body.mode-field .v9-act.main, body.mode-dungeon .v9-act.main {
+  left: 128px !important; top: 104px !important; width: 90px !important; height: 90px !important;
+  background: radial-gradient(circle at 34% 28%, #fff6de 0%, #f3ddb0 38%, #edd095 62%, #cfae6e 100%) !important;
+  border: 2px solid #fff3c6 !important; border-radius: 50% !important;
+  box-shadow: 0 6px 16px #08150f66, inset 0 -4px 0 #b08a4e88, inset 0 2px 0 #fffdf2aa !important;
+  filter: none !important;
+}
+body.mode-field .v9-act.main .gds-combat-art, body.mode-dungeon .v9-act.main .gds-combat-art {  width: 62% !important; height: 62% !important; inset: 19% !important; }
+body.mode-field .v9-act.main > svg, body.mode-dungeon .v9-act.main > svg {  opacity: 0 !important; }
+body.mode-field .v9-act.sub, body.mode-dungeon .v9-act.sub {
+  background: var(--v105-glass) !important; background-image: none !important;
+  border: 1.5px solid var(--v105-line-strong) !important; border-radius: 50% !important;
+  box-shadow: var(--v105-shadow) !important; filter: none !important;
+}
+body.mode-field .v9-act.sub.skill, body.mode-dungeon .v9-act.sub.skill {  left: 20px !important; top: 76px !important; width: 62px !important; height: 62px !important; }
+body.mode-field .v9-act.sub.dodge, body.mode-dungeon .v9-act.sub.dodge {  left: 84px !important; top: 18px !important; width: 62px !important; height: 62px !important; }
+body.mode-field .v9-act.sub.jump, body.mode-dungeon .v9-act.sub.jump {  left: 152px !important; top: 22px !important; width: 58px !important; height: 58px !important; }
+body.mode-field .v9-act.sub > svg, body.mode-dungeon .v9-act.sub > svg {  opacity: 0 !important; }
+body.mode-field .v9-act.sub .gds-combat-art, body.mode-dungeon .v9-act.sub .gds-combat-art {  display: block !important; width: 70% !important; height: 70% !important; inset: 15% !important; filter: drop-shadow(0 2px 1px #08150f88) !important; }
+body.mode-field .v9-act.sub .act-fill, body.mode-dungeon .v9-act.sub .act-fill {  display: none !important; }
+body.mode-field .v9-act .act-tag, body.mode-dungeon .v9-act .act-tag {
+  font-family: var(--gds-font) !important; font-size: 10px !important; line-height: 1 !important;
+  padding: 3px 8px !important; border-radius: 99px !important;
+  background: #182e25eb !important; color: var(--gds-white) !important; border: 1px solid var(--v105-line) !important;
+  box-shadow: none !important; bottom: -8px !important; text-shadow: none !important;
+}
+body.mode-field .v9-act.main .act-tag, body.mode-dungeon .v9-act.main .act-tag {  background: var(--gds-ink) !important; color: var(--gds-accent) !important; border-color: var(--gds-accent) !important; font-size: 11px !important; }
+body.mode-field .v9-act.ctx, body.mode-dungeon .v9-act.ctx {  background: var(--gds-accent) !important; color: var(--gds-ink) !important; border: 1px solid #fff3c6 !important; border-radius: 99px !important; box-shadow: var(--v105-shadow) !important; font-family: var(--gds-font) !important; }
+body.mode-field .v9-act.sub.ready, body.mode-dungeon .v9-act.sub.ready {  box-shadow: 0 0 0 2px var(--gds-accent), var(--v105-shadow) !important; }
+body.mode-field .v9-act.sub.ready .act-tag, body.mode-dungeon .v9-act.sub.ready .act-tag {  background: var(--gds-accent) !important; color: var(--gds-ink) !important; border-color: #fff3c6 !important; }
+
+/* 조이스틱 */
+body .v9-joybase{ background: #20382fa6 !important; background-image: none !important; border: 2px solid var(--v105-line-strong) !important; box-shadow: var(--v105-shadow) !important; }
+body .v9-joybase i, body #joyKnob{ background: radial-gradient(circle at 36% 30%, #fff6de, #edd095 62%, #cfae6e) !important; background-image: none !important; border: 1px solid #fff3c6 !important; box-shadow: 0 4px 10px #08150f66 !important; }
+
+/* 토스트 */
+#toastLayer .v9-toast{ background: var(--v105-glass) !important; color: var(--gds-white) !important; border: 1px solid var(--v105-line-strong) !important; border-radius: 12px !important; box-shadow: var(--v105-shadow) !important; font-family: var(--gds-font) !important; }
+
+/* 온보딩 코치 카드 */
+#poke.v9-poke{ background: var(--v105-glass-2) !important; border: 1px solid var(--v105-line-strong) !important; border-radius: 16px !important; box-shadow: var(--v105-shadow) !important; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+#poke .poke-bubble b{ color: var(--gds-accent) !important; font-family: var(--gds-font) !important; }
+#poke .poke-bubble p{ color: var(--gds-white) !important; }
+#poke .poke-name{ background: var(--gds-accent) !important; color: var(--gds-ink) !important; border: 1px solid #fff3c6 !important; font-family: var(--gds-font) !important; }
+#poke #pokeNext{ background: var(--gds-accent) !important; color: var(--gds-ink) !important; border: 1px solid #fff3c6 !important; border-radius: 10px !important; box-shadow: none !important; font-family: var(--gds-font) !important; }
+
+/* 모달 · 시트 전면 (Rule #25) */
+body .v9-modal .v9-sheet,
+body .v9-sheet.glass,
+body .v9-hudmenu.glass,
+body .v9-editbar.glass{
+  background: linear-gradient(180deg, #20382ff7, #16291ff7) !important;
+  border: 1px solid var(--v105-line-strong) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 18px 44px #050d0a99 !important;
+  color: var(--gds-white) !important;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+body .v9-sheet .sheet-head{ border-bottom: 1px solid var(--v105-line) !important; background: transparent !important; }
+body .v9-sheet .sheet-title b{ color: var(--gds-accent) !important; font-family: var(--gds-font) !important; }
+body .v9-sheet .sheet-title span{ color: var(--gds-muted) !important; }
+body .v9-sheet .sheet-band{ background: transparent !important; border: 0 !important; color: var(--gds-accent) !important; }
+body .v9-sheet .sheet-band svg{ color: var(--gds-accent) !important; }
+body .v9-back{
+  background: #183329d9 !important; background-image: none !important; color: var(--gds-white) !important;
+  border: 1px solid var(--v105-line) !important; border-radius: 10px !important; box-shadow: none !important;
+  font-family: var(--gds-font) !important; font-weight: 400 !important; filter: none !important; padding: 6px 10px !important; min-height: 34px;
+}
+body .v9-back:active{ background: var(--gds-accent) !important; color: var(--gds-ink) !important; }
+body .v9-btn{ background: #183329d9 !important; background-image: none !important; color: var(--gds-white) !important; border: 1px solid var(--v105-line) !important; border-radius: 10px !important; box-shadow: none !important; font-family: var(--gds-font) !important; font-weight: 400 !important; filter: none !important; }
+body .v9-btn.solid{ background: var(--gds-accent) !important; color: var(--gds-ink) !important; border-color: #fff3c6 !important; }
+body .v9-hudmenu .hm-item{ background: #183329cc !important; border: 1px solid var(--v105-line) !important; border-radius: 12px !important; color: var(--gds-white) !important; box-shadow: none !important; }
+body .v9-hudmenu .hm-item b{ color: var(--gds-white) !important; font-family: var(--gds-font) !important; }
+body .v9-hudmenu .hm-item small{ color: var(--gds-muted) !important; }
+body .v9-hudmenu .hm-item svg{ color: var(--gds-accent) !important; }
+
+/* ---------------- 2) 오락실 허브 · 탐험 지도 (P1-14 연결) ---------------- */
+#arcadeHubModal .v9-sheet{ background: linear-gradient(180deg, #20382ff7, #15271ef7) !important; }
+#arcadeBody .arc-card, #arcadeBody .v98-row, #arcadeBody .arc-top.v98-top{
+  background: #183329d9 !important; background-image: none !important;
+  border: 1px solid var(--v105-line) !important; border-radius: 16px !important;
+  box-shadow: var(--v105-shadow) !important; color: var(--gds-white) !important;
+}
+#arcadeBody .arc-card::before, #arcadeBody .arc-card::after{ background: none !important; }
+#arcadeBody .ac-title b{ color: var(--gds-accent) !important; font-family: var(--gds-font) !important; }
+#arcadeBody .ac-title span{ color: var(--gds-muted) !important; }
+#arcadeBody .ac-chip, #arcadeBody .v98-chip{ background: #0f211a99 !important; border: 1px solid var(--v105-line) !important; border-radius: 99px !important; color: var(--gds-white) !important; }
+#arcadeBody .arc-play-btn, #arcadeBody .arc-play-btn.v98-play{
+  background: linear-gradient(180deg, #f3ddb0, #edd095) !important; color: var(--gds-ink) !important;
+  border: 1px solid #fff3c6 !important; border-radius: 12px !important; box-shadow: 0 3px 0 #8f6f3f !important;
+  font-family: var(--gds-font) !important;
+}
+#arcadeBody .arc-toggle-stages, #arcadeBody .v98-more{ background: #183329d9 !important; color: var(--gds-white) !important; border: 1px solid var(--v105-line) !important; border-radius: 10px !important; box-shadow: none !important; font-family: var(--gds-font) !important; }
+#arcadeBody .arc-mode, #arcadeBody .arc-sv-modes button{ background: #183329d9 !important; color: var(--gds-white) !important; border: 1px solid var(--v105-line) !important; border-radius: 10px !important; box-shadow: none !important; }
+#arcadeBody .arc-mode.on, #arcadeBody .arc-sv-modes button.on{ background: var(--gds-accent) !important; color: var(--gds-ink) !important; border-color: #fff3c6 !important; }
+#arcadeBody .arc-stages, #arcadeBody .arc-stages *{ box-shadow: none; }
+#arcadeBody .arc-stage{ background: #12241cd9 !important; color: var(--gds-white) !important; border: 1px solid var(--v105-line) !important; border-radius: 12px !important; box-shadow: none !important; }
+#arcadeBody .arc-stage.done, #arcadeBody .arc-stage.route-next{ background: var(--gds-accent) !important; color: var(--gds-ink) !important; border-color: #fff3c6 !important; }
+#arcadeBody .route-heading{ background: #12241c99 !important; border: 1px solid var(--v105-line) !important; border-radius: 14px !important; padding: 10px 12px !important; }
+#arcadeBody .route-heading b{ color: var(--gds-accent) !important; font-family: var(--gds-font) !important; }
+#arcadeBody .route-heading small{ color: var(--gds-muted) !important; }
+#arcadeBody .route-heading .route-story{ color: var(--gds-white) !important; opacity: .88; }
+#arcadeBody .route-heading img{ border-radius: 12px !important; border: 1px solid var(--v105-line-strong) !important; background: #0f211a; }
+#arcadeBody .route-scroll{ border-radius: 14px !important; border: 1px solid var(--v105-line) !important; }
+#arcadeBody .route-track{ border-radius: 14px !important; }
+#arcadeBody .route-row .route-node{ background: #12241ce6 !important; color: var(--gds-white) !important; border: 1px solid var(--v105-line) !important; }
+#arcadeBody .route-row .route-node.done, #arcadeBody .route-row .route-node.route-next{ background: var(--gds-accent) !important; color: var(--gds-ink) !important; border-color: #fff3c6 !important; }
+#arcadeBody .sv-shop-entry .arc-shop-btn{ background: #183329d9 !important; color: var(--gds-white) !important; border: 1px solid var(--v105-line-strong) !important; border-radius: 12px !important; box-shadow: none !important; }
+#arcadeBody .sv-shop-note{ color: var(--gds-muted) !important; }
+#arcadeBody .pity-gauge{ background: #12241c99 !important; border: 1px solid var(--v105-line) !important; border-radius: 12px !important; }
+#arcadeBody .pity-step{ background: #183329cc !important; border: 1px solid var(--v105-line) !important; border-radius: 10px !important; color: var(--gds-white) !important; }
+#arcadeBody .pity-step.done{ border-color: var(--gds-accent) !important; }
+#arcadeBody .pity-step .ps-label, #arcadeBody .pity-step .ps-th{ color: var(--gds-white) !important; }
+
+/* ---------------- 3) 던전 HUD : 슬림 1줄 소프트 글라스 ---------------- */
+#dungeonUI.show{ display: block !important; }
+#dungeonUI .dg-top{
+  position: absolute; left: 8px; right: 8px; top: max(8px, env(safe-area-inset-top, 0px));
+  display: flex !important; flex-wrap: nowrap !important; align-items: center; gap: 8px !important;
+  padding: 5px 8px !important; height: 44px; box-sizing: border-box;
+  background: var(--v105-glass) !important; border: 1px solid var(--v105-line-strong) !important; border-radius: 14px !important;
+  box-shadow: var(--v105-shadow) !important; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  color: var(--gds-white) !important; font-family: var(--gds-font) !important;
+}
+#dungeonUI #dungeonExit.v9-back{ flex: 0 0 auto; white-space: nowrap; height: 32px; min-height: 32px; padding: 0 9px !important; font-size: 11.5px !important; border-radius: 9px !important; background: var(--gds-accent) !important; color: var(--gds-ink) !important; border: 1px solid #fff3c6 !important; }
+#dungeonUI .dg-room{ flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; word-break: keep-all; text-align: center; color: var(--gds-white) !important; font-family: var(--gds-font) !important; font-size: 12.5px !important; letter-spacing: -.01em; text-shadow: 0 1px 2px #08150f; }
+#dungeonUI .dg-hp{ flex: 0 0 auto; display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--gds-muted) !important; white-space: nowrap; }
+#dungeonUI .dg-hp small{ color: var(--gds-accent) !important; font-family: var(--gds-font) !important; font-size: 10px !important; letter-spacing: .02em; }
+#dungeonUI .dg-hp .bar{ width: 62px !important; height: 8px !important; border-radius: 99px !important; background: #0f211a99 !important; border: 1px solid var(--v105-line) !important; overflow: hidden; }
+#dungeonUI .dg-hp .bar i{ background: linear-gradient(90deg, #e9846f, #f2a45e) !important; border-radius: 99px; }
+#dungeonUI .dg-hp b{ color: var(--gds-white) !important; font-family: var(--gds-font) !important; font-size: 11px !important; font-weight: 400 !important; font-variant-numeric: tabular-nums; }
+#dungeonUI .dg-boss{ background: var(--v105-glass) !important; border: 1px solid var(--v105-line-strong) !important; border-radius: 12px !important; box-shadow: var(--v105-shadow) !important; color: var(--gds-white) !important; font-family: var(--gds-font) !important; }
+#dungeonUI .dg-boss b{ color: var(--gds-accent) !important; font-family: var(--gds-font) !important; }
+#dungeonUI .dg-boss .bar{ background: #0f211a99 !important; border-radius: 99px !important; overflow: hidden; }
+#dungeonUI .dg-boss .bar i{ background: linear-gradient(90deg, #e8703d, #ffb65e) !important; }
+#dungeonUI .dg-boss span{ color: var(--gds-white) !important; }
+/* 하단 공격 버튼을 가리던 보라 알약(.dg-roommap) 제거 → 지도 토글로 대체 */
+#dungeonUI .dg-roommap{ display: none !important; }
+#dungeonUI .dg-map-toggle{
+  position: absolute; right: max(8px, env(safe-area-inset-right, 0px)); top: calc(max(8px, env(safe-area-inset-top, 0px)) + 50px);
+  pointer-events: auto; height: 30px; padding: 0 10px; border-radius: 10px;
+  background: var(--v105-glass) !important; border: 1px solid var(--v105-line-strong) !important; color: var(--gds-accent) !important;
+  font-family: var(--gds-font); font-size: 11px; box-shadow: var(--v105-shadow); z-index: 6;
+}
+#dungeonUI #dungeonMinimap{
+  width: 94px !important; height: 106px !important;
+  right: max(8px, env(safe-area-inset-right, 0px)) !important;
+  top: calc(max(8px, env(safe-area-inset-top, 0px)) + 86px) !important;
+  border-radius: 12px !important; border: 1px solid var(--v105-line-strong) !important;
+  background: #14261de6 !important; box-shadow: var(--v105-shadow) !important; padding: 2px; box-sizing: content-box;
+}
+#dungeonUI.map-collapsed #dungeonMinimap{ display: none !important; }
+#dungeonUI .dg-clear{ color: var(--gds-white) !important; font-family: var(--gds-font) !important; }
+@media (max-width: 360px){ #dungeonUI .dg-room{ font-size: 11.5px !important; } #dungeonUI .dg-hp .bar{ width: 48px !important; } }
+
+/* ---------------- 4) 펫 서바이벌 HUD · LEVEL UP (Rule #25 + #36593/#36595) ---------------- */
+#arcadePlay .arc-hud, #svHud{ font-family: var(--gds-font) !important; }
+#svHud .sv-top, #svHud .sv-stats, #svHud .sv-boss{
+  background: var(--v105-glass) !important; background-image: none !important;
+  border: 1px solid var(--v105-line) !important; border-radius: 12px !important;
+  box-shadow: var(--v105-shadow) !important; color: var(--gds-white) !important;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+#svHud .sv-top b, #svHud .sv-stats b, #svHud .sv-boss b{ color: var(--gds-white) !important; font-family: var(--gds-font) !important; }
+#svHud .sv-timer{ color: var(--gds-accent) !important; font-family: var(--gds-font) !important; font-variant-numeric: tabular-nums; }
+#svHud .sv-tbar, #svHud .sv-stats .bar, #svHud .sv-boss .bar{ background: #0f211a99 !important; border-radius: 99px !important; overflow: hidden; border: 1px solid var(--v105-line); }
+#svHud .sv-tbar i{ background: linear-gradient(90deg, #edd095, #fff3c6) !important; }
+#svHud .sv-hp .bar i{ background: linear-gradient(90deg, #e9846f, #f2a45e) !important; }
+#svHud .sv-xp .bar i{ background: linear-gradient(90deg, #7fd0e8, #edd095) !important; }
+#svHud .sv-gold{ color: var(--gds-accent) !important; }
+#svHud .sv-boss.final{ border-color: #ff9a7a !important; box-shadow: 0 0 0 1px #ff9a7a88, var(--v105-shadow) !important; }
+#svHud .sv-boss .bar i{ background: linear-gradient(90deg, #e8703d, #ffb65e) !important; }
+#svHud .sv-boss.final .bar i{ background: linear-gradient(90deg, #ff5a3a, #ffcf5e) !important; }
+/* 초슬림 24px 1줄 미니 배지 (기존 거대 2줄 빈 슬롯 제거) */
+#svWeapons{ background: transparent !important; padding: 0 !important; margin: 0 auto !important; width: auto !important; max-width: calc(100vw - 16px) !important; pointer-events: none !important; }
+#svWeapons .sv-slotgrid{
+  display: flex !important; flex-wrap: nowrap !important; justify-content: center !important; align-items: center !important;
+  gap: 3px !important; grid-template-columns: none !important; height: 24px !important; max-height: 24px !important;
+  background: var(--v105-glass) !important; border: 1px solid var(--v105-line) !important; border-radius: 99px !important;
+  padding: 0 6px !important; box-shadow: var(--v105-shadow) !important; width: max-content; max-width: 100%; margin: 0 auto;
+  pointer-events: none !important; overflow: hidden;
+}
+#svWeapons .sv-sq{ position: relative !important; width: 22px !important; height: 22px !important; min-width: 22px !important; padding: 0 !important; margin: 0 !important; border-radius: 50% !important; background: #12241c !important; border: 1px solid var(--v105-line-strong) !important; box-shadow: none !important; display: grid !important; place-items: center !important; }
+#svWeapons .sv-sq.empty{ width: 22px !important; height: 22px !important; min-width: 22px !important; background: #0f211a66 !important; border: 1px dashed var(--v105-line) !important; }
+#svWeapons .sv-sq.empty.p{ display: none !important; }
+#svWeapons .sv-sq img{ width: 19px !important; height: 19px !important; object-fit: contain; }
+#svWeapons .sv-sq .sv-pips{ position: absolute; bottom: -1px; right: -1px; display: none; }
+#svWeapons .sv-sq .sv-pips i{ width: 3px !important; height: 3px !important; }
+#svWeapons .sv-sq .sv-evo-tag, #svWeapons .sv-sq .sv-star{ display: none !important; }
+#svWeapons .sv-sq.evo{ border-color: var(--gds-accent) !important; box-shadow: 0 0 5px var(--gds-accent) !important; }
+#svWeapons .sv-sq.ready{ border-color: #ff8a5c !important; }
+#svWeapons .sv-sq.ready::after{ content:""; position:absolute; top:-2px; right:-2px; width:6px; height:6px; border-radius:50%; background:#ff8a5c; box-shadow:0 0 4px #ff8a5c; }
+
+/* LEVEL UP! 패널 — 100dvh 안에 타이틀 + 조합식 + 카드 3장 */
+#svDraft{
+  background: linear-gradient(180deg, #0b1712c9 0%, #0b1712e6 55%, #0b1712f2 100%) !important;
+  padding: max(10px, env(safe-area-inset-top, 0px)) 10px max(10px, env(safe-area-inset-bottom, 0px)) !important;
+  gap: 6px !important; align-items: center !important; justify-content: center !important;
+  box-sizing: border-box; height: 100dvh; max-height: 100dvh; overflow: hidden;
+  -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+}
+#svDraft .svd-head{ display: flex; flex-direction: column; align-items: center; gap: 1px; flex: 0 0 auto; }
+#svDraft .svd-head b{ color: var(--gds-accent) !important; -webkit-text-stroke: 0 !important; text-shadow: 0 2px 0 #08150f !important; font-family: var(--gds-font) !important; font-size: 26px !important; line-height: 1.05 !important; letter-spacing: .02em; display: block; }
+#svDraft .svd-head span{ color: var(--gds-muted) !important; font-family: var(--gds-font) !important; font-size: 11px !important; }
+#svDraftEvo{ width: 100%; max-width: 440px; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+/* 초슬림 2열 아이콘 조합식 [⚔]+[🛡]=[✨] */
+.svf-head{ display: flex; align-items: center; gap: 6px; width: 100%; justify-content: center; font-size: 11px; color: var(--gds-white); }
+.svf-head span{ color: var(--gds-accent); font-family: var(--gds-font); font-weight: 400; }
+.svf-head em{ font-style: normal; color: var(--gds-muted); font-size: 10px; }
+.svf-more{ margin-left: 4px; min-height: 26px; padding: 0 10px; border-radius: 99px; background: #183329d9; color: var(--gds-accent); border: 1px solid var(--v105-line-strong); font-family: var(--gds-font); font-size: 10.5px; }
+.svf-grid{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px; width: 100%; max-width: 380px; }
+.svf-chip{ display: flex; align-items: center; justify-content: center; gap: 2px; height: 30px; padding: 0 4px; border-radius: 10px; background: #183329d9; border: 1px solid var(--v105-line); box-shadow: none; }
+.svf-chip i{ font-style: normal; color: var(--gds-muted); font-size: 11px; font-family: var(--gds-font); }
+.svf-chip img{ width: 22px; height: 22px; object-fit: contain; }
+.svf-chip img.ev{ filter: drop-shadow(0 0 4px #edd095cc); }
+.svf-detail{ width: 100%; max-width: 380px; max-height: 26dvh; overflow-y: auto; background: #183329f2; border: 1px solid var(--v105-line-strong); border-radius: 12px; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px; }
+.svf-detail[hidden]{ display: none; }
+.svf-row{ display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 4px 6px; border-radius: 8px; background: #12241c99; }
+.svf-row.hot{ background: #edd09533; }
+.svf-row img{ width: 22px; height: 22px; }
+.svf-row i{ font-style: normal; color: var(--gds-muted); font-size: 11px; }
+.svf-row b{ font-family: var(--gds-font); font-weight: 400; font-size: 10.5px; color: var(--gds-white); }
+.svf-row b em{ font-style: normal; color: var(--gds-accent); }
+.svf-row small{ width: 100%; color: var(--gds-muted); font-size: 9.5px; line-height: 1.3; }
+
+#svDraftCards{ gap: 6px !important; max-width: 440px !important; width: 100%; flex: 0 1 auto; min-height: 0; }
+#svDraftCards .sv-card{
+  background: linear-gradient(180deg, #234134f5, #183329f5) !important; color: var(--gds-white) !important;
+  border: 1px solid var(--v105-line-strong) !important; box-shadow: var(--v105-shadow) !important;
+  border-radius: 14px !important; padding: 9px 6px !important; min-height: 0 !important; height: auto !important; max-height: 34dvh;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; overflow: hidden;
+}
+#svDraftCards .sv-card.k-evo{ background: linear-gradient(180deg, #f7e3ac 0%, #edd095 100%) !important; color: var(--gds-ink) !important; border-color: #fff3c6 !important; }
+#svDraftCards .sv-card.k-evo b, #svDraftCards .sv-card.k-evo span{ color: var(--gds-ink) !important; }
+#svDraftCards .sv-card.k-evo em{ background: var(--gds-ink) !important; color: var(--gds-accent) !important; }
+#svDraftCards .sv-card .svc-ico{ width: 46px !important; height: 46px !important; display: grid; place-items: center; }
+#svDraftCards .sv-card .svc-ico img{ width: 44px !important; height: 44px !important; object-fit: contain; }
+#svDraftCards .sv-card b{ font-family: var(--gds-font) !important; font-size: 12.5px !important; font-weight: 400 !important; color: var(--gds-white) !important; line-height: 1.2; }
+#svDraftCards .sv-card span{ color: var(--gds-muted) !important; opacity: 1 !important; font-size: 10px !important; line-height: 1.25; }
+#svDraftCards .sv-card em{ background: var(--gds-accent) !important; color: var(--gds-ink) !important; font-family: var(--gds-font) !important; border-radius: 6px; padding: 1px 6px; font-size: 9px; font-style: normal; }
+#svDraftCards .sv-card .sv-pair{ background: #e8703d !important; color: #fffaf0 !important; }
+@media (max-height: 700px){
+  #svDraft .svd-head b{ font-size: 22px !important; }
+  #svDraftCards .sv-card{ padding: 6px 4px !important; }
+  #svDraftCards .sv-card .svc-ico{ width: 36px !important; height: 36px !important; }
+  #svDraftCards .sv-card .svc-ico img{ width: 34px !important; height: 34px !important; }
+  #svDraftCards .sv-card b{ font-size: 11px !important; }
+  #svDraftCards .sv-card span{ font-size: 9px !important; }
+  .svf-chip{ height: 26px; }
+  .svf-chip img{ width: 19px; height: 19px; }
+}
+
+/* 서바이벌 보물 상자 · 이어가기 (GDS) */
+#svChest, #svOffer .svo-card{ font-family: var(--gds-font) !important; }
+#svChest .svc-title, #svChest .sv-jackpot, #svChest .sv-evolved{ color: var(--gds-accent) !important; font-family: var(--gds-font) !important; }
+#svChest .sv-reels .reel{ background: #183329d9 !important; border: 1px solid var(--v105-line-strong) !important; color: var(--gds-white) !important; border-radius: 10px !important; }
+#svChest .sv-rw{ background: #183329d9 !important; border: 1px solid var(--v105-line) !important; color: var(--gds-white) !important; border-radius: 99px !important; }
+#svChest .sv-rw img.sv-boost-ic{ width: 18px; height: 18px; object-fit: contain; vertical-align: -4px; margin-right: 3px; }
+#svOffer .svo-card{ background: linear-gradient(180deg, #234134f7, #15271ef7) !important; border: 1px solid var(--v105-line-strong) !important; border-radius: 18px !important; color: var(--gds-white) !important; box-shadow: 0 18px 44px #050d0a99 !important; }
+#svOffer h3{ color: var(--gds-accent) !important; font-family: var(--gds-font) !important; }
+#svOffer p{ color: var(--gds-muted) !important; }
+#svOffer .cp-btn{ background: var(--gds-accent) !important; color: var(--gds-ink) !important; border: 1px solid #fff3c6 !important; border-radius: 12px !important; box-shadow: none !important; font-family: var(--gds-font) !important; filter: none !important; }
+
+/* 결과 카드 · 기타 미니게임 HUD 글라스 톤 */
+#arcadeResult .res-card{ background: linear-gradient(180deg, #234134f7, #15271ef7) !important; border: 1px solid var(--v105-line-strong) !important; border-radius: 18px !important; color: var(--gds-white) !important; font-family: var(--gds-font) !important; box-shadow: 0 18px 44px #050d0a99 !important; }
+#arcadeResult .res-title{ color: var(--gds-accent) !important; font-family: var(--gds-font) !important; }
+#arcadeResult .res-kicker, #arcadeResult .chip{ color: var(--gds-white) !important; background: #183329d9 !important; border: 1px solid var(--v105-line) !important; border-radius: 99px !important; }
+#arcadeResult .res-btns .v9-btn{ background: #183329d9 !important; color: var(--gds-white) !important; border: 1px solid var(--v105-line-strong) !important; }
+#arcadeResult .res-btns .v9-btn.solid{ background: var(--gds-accent) !important; color: var(--gds-ink) !important; }
+#arcadeQuitBtn.arcade-quit{ background: var(--v105-glass) !important; color: var(--gds-white) !important; border: 1px solid var(--v105-line-strong) !important; border-radius: 10px !important; box-shadow: var(--v105-shadow) !important; font-family: var(--gds-font) !important; }
+
+/* ---------------- 5) 말풍선 (필드 펫·NPC) : 동시 1개 · HUD 아래 z-index · 12%~88% 클램프 ---------------- */
+#emoteLayer, #emoteLayer.bubble-layer{ z-index: 30 !important; pointer-events: none !important; }
+#hud .bubble3d, #emoteLayer .bubble3d, .bubble3d{
+  z-index: 30 !important; max-width: min(64vw, 250px) !important; white-space: normal !important;
+  background: #fffaf0 !important; color: var(--gds-ink) !important;
+  border: 1.5px solid #4a3321 !important; border-radius: 12px !important;
+  box-shadow: 0 4px 10px #08150f66 !important; font-family: var(--gds-font) !important; font-size: 11px !important; line-height: 1.25 !important;
+  padding: 4px 8px !important;
+}
+#hud .wild-label, .wild-label, .poi-label{ font-family: var(--gds-font) !important; }
+.wild-label{ background: #20382fdf !important; color: var(--gds-white) !important; border: 1px solid var(--v105-line-strong) !important; border-radius: 99px !important; padding: 1px 8px !important; font-size: 10px !important; text-shadow: none !important; box-shadow: var(--v105-shadow) !important; }
+.wild-label.near{ background: var(--gds-accent) !important; color: var(--gds-ink) !important; border-color: #fff3c6 !important; }
+.poi-label{ background: #20382fdf !important; color: var(--gds-white) !important; border: 1px solid var(--v105-line) !important; border-radius: 99px !important; padding: 1px 8px !important; font-size: 10px !important; text-shadow: none !important; }
+
+/* ---------------- 6) 가방 · 장비 탭 (갑옷/무기 해제) ---------------- */
+.eq-card{ background: #183329cc !important; border: 1px solid var(--v105-line) !important; border-radius: 12px !important; box-shadow: none !important; }
+.eq-card.equipped{ border-color: var(--gds-accent) !important; }
+.eq-card.armor .eq-thumb{ background: #edd09522 !important; }
+.eq-info b{ color: var(--gds-white) !important; font-family: var(--gds-font) !important; }
+.eq-info small{ color: var(--gds-muted) !important; }
+.eq-rar{ border-radius: 6px !important; }
+.eq-act{ background: var(--gds-accent) !important; color: var(--gds-ink) !important; border: 1px solid #fff3c6 !important; border-radius: 9px !important; box-shadow: none !important; font-family: var(--gds-font) !important; }
+.eq-act.off{ background: #183329d9 !important; color: var(--gds-white) !important; border-color: var(--v105-line-strong) !important; }
+.eq-stats .eq-stat{ background: #12241c99 !important; border: 1px solid var(--v105-line) !important; border-radius: 12px !important; }
+.eq-stats .eq-stat b{ color: var(--gds-accent) !important; font-family: var(--gds-font) !important; }
+.eq-section h5{ color: var(--gds-white) !important; font-family: var(--gds-font) !important; }
+.eq-section h5 em{ color: var(--gds-muted) !important; font-style: normal; }
+.bag-tabs .bag-tab{ background: #183329d9 !important; color: var(--gds-white) !important; border: 1px solid var(--v105-line) !important; border-radius: 10px !important; box-shadow: none !important; }
+.bag-tabs .bag-tab.on{ background: var(--gds-accent) !important; color: var(--gds-ink) !important; border-color: #fff3c6 !important; }
+.eq-up{ background: #183329d9 !important; color: var(--gds-white) !important; border: 1px solid var(--v105-line) !important; border-radius: 8px !important; }
+
+/* ---------------- 7) 탐험 지도 랜드마크(ARTPACK-09 map-props) ---------------- */
+.route-landmark{ position: absolute; width: 34px; height: 34px; object-fit: contain; pointer-events: none; filter: drop-shadow(0 3px 4px #08150f99); z-index: 2; opacity: .95; }
+.route-landmarks{ position: absolute; inset: 0; pointer-events: none; }
+.route-scroll{ position: relative; }
+
+
+/* ---------------- 8) 조이스틱 GDS (구 gold paw 이미지 덮어쓰기) ---------------- */
+body #joyBase, body.mode-field #joyBase, body.mode-dungeon #joyBase, body.mode-arena #joyBase{
+  background: radial-gradient(circle at 50% 45%, #234134cc, #16291fd9) !important;
+  border: 2px solid var(--v105-line-strong) !important; box-shadow: var(--v105-shadow) !important; opacity: .94 !important;
+}
+body #joyBase.on, body #joyBase:active{ border-color: var(--gds-accent) !important; }
+body #joyKnob, body .v9-joybase #joyKnob{ background: radial-gradient(circle at 36% 30%, #fff6de, #edd095 62%, #cfae6e) !important; border: 1.5px solid #fff3c6 !important; box-shadow: 0 4px 10px #08150f66 !important; }
+body #joyBase::before, body #joyBase::after{ display: none !important; content: none !important; }
+/* 던전 모드 액션 라벨(스킬 쿨다운 숫자) */
+body.mode-dungeon #actionCluster .act-fill{ display: block !important; }
+body.mode-dungeon .v9-act.sub > .gds-combat-art{ filter: none !important; }
+
+/* 던전 액션 아이콘(전투 아트) 표시 — style-gds 는 mode-field 만 켠다 */
+body.mode-dungeon #actionCluster .v9-act > .gds-combat-art{ display: block !important; position: absolute; object-fit: contain; pointer-events: none; }
+body.mode-dungeon #actionCluster .v9-act.main > .gds-combat-art{ width: 64% !important; height: 64% !important; inset: 18% !important; left: 18% !important; top: 18% !important; }
+body.mode-dungeon #actionCluster .v9-act.sub > .gds-combat-art{ width: 68% !important; height: 68% !important; left: 16% !important; top: 16% !important; }
+body.mode-dungeon #actionCluster .v9-act > svg{ display: none !important; }
+body.mode-dungeon #hudSkillArt.gds-combat-art{ }
+#btnSkill .gds-combat-count, body.mode-dungeon #btnSkill .gds-combat-count{ display: block !important; }
+body.mode-dungeon .v9-act.sub > .act-fill{ display: none !important; }

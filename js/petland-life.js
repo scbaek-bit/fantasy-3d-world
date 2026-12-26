@@ -86,10 +86,29 @@ const MARKET = W.market = {
     if (kind === 'gear') return 1; // 장비 강화 재료 대용
     return 0;
   },
+  valid(kind, id){
+    const defs = kind === 'furn' ? D.FURN_BY_ID : kind === 'dish' ? D.DISHES : kind === 'gear' ? D.HERO_CLASSES : null;
+    return !!(defs && Object.prototype.hasOwnProperty.call(defs,id) && defs[id]);
+  },
+  tradeable(kind, id){ return (kind === 'furn' || kind === 'dish') && MARKET.valid(kind,id); },
+  takeStock(kind,id){
+    if (!MARKET.tradeable(kind,id)) return {ok:false,reason:'invalid'};
+    const g=D.game;
+    if (kind === 'furn') {
+      const o=g.furniture[id], placed=Object.values(g.furnSlots).filter(x=>x===id).length;
+      if (!o || !Number.isSafeInteger(o.n) || o.n<=0) return {ok:false,reason:'none'};
+      if (placed>=o.n) return {ok:false,reason:'placed'};
+      o.n--;
+    } else {
+      if (!Number.isSafeInteger(g.dishes[id]) || g.dishes[id]<=0) return {ok:false,reason:'none'};
+      g.dishes[id]--;
+    }
+    return {ok:true};
+  },
   sellNPC(kind, id){
-    const g = D.game; const inf = MARKET.info(kind, id);
-    if (kind === 'furn') { const o = g.furniture[id]; const placed = Object.values(g.furnSlots).filter(x => x === id).length; if (!o || o.n <= 0) return { ok: false, reason: 'none' }; if (placed >= o.n && o.n <= 1) return { ok: false, reason: 'placed' }; if (o.n === 1 && placed === 0) { /* allow */ } o.n -= 1; if (o.n < 0) o.n = 0; if (o.n === 0) { Object.keys(g.furnSlots).forEach(s => { if (g.furnSlots[s] === id) delete g.furnSlots[s]; }); } }
-    else if (kind === 'dish') { if ((g.dishes[id] || 0) <= 0) return { ok: false }; g.dishes[id] -= 1; }
+    const g = D.game;
+    const stock=MARKET.takeStock(kind,id); if(!stock.ok)return stock;
+    const inf = MARKET.info(kind, id);
     const rate = 0.65 + Math.random() * 0.1; const gain = Math.round(inf.price * rate);
     g.coins += gain; D.trackDaily('coinsEarned', gain);
     g.market.resaleRack.push({ kind, id, price: inf.price, ts: Date.now() });
@@ -97,33 +116,50 @@ const MARKET = W.market = {
     D.save(); return { ok: true, gain, market: inf.price };
   },
   buyResale(idx){
-    const g = D.game; const it = g.market.resaleRack[idx]; if (!it) return { ok: false };
+    const g = D.game; const it = g.market.resaleRack[idx];
+    if (!it || !MARKET.tradeable(it.kind,it.id) || !Number.isSafeInteger(it.price) || it.price<=0) return { ok:false,reason:'invalid' };
     if (g.coins < it.price) return { ok: false, reason: 'coins' };
-    g.coins -= it.price; MARKET.grant(it.kind, it.id); g.market.resaleRack.splice(idx, 1); D.save(); return { ok: true, item: it };
+    if (!MARKET.grant(it.kind, it.id)) return {ok:false,reason:'invalid'};
+    g.coins -= it.price; g.market.resaleRack.splice(idx, 1); D.save(); return { ok: true, item: it };
   },
   buyShop(kind, id){
-    const g = D.game; const inf = MARKET.info(kind, id); if (g.coins < inf.price) return { ok: false, reason: 'coins', price: inf.price };
+    const g = D.game;
+    if (!MARKET.valid(kind,id)) return {ok:false,reason:'invalid'};
+    if (kind === 'furn') {
+      if (D.furnLocked(id)) return {ok:false,reason:'locked'};
+      if (MARKET.owned(kind,id)>=D.FURN_BY_ID[id].max) return {ok:false,reason:'max'};
+    }
+    if (kind === 'gear' && (!W.heroGearUp || (g.hero && g.hero.gearLv>=10))) return {ok:false,reason:'max'};
+    const inf = MARKET.info(kind, id); if (g.coins < inf.price) return { ok: false, reason: 'coins', price: inf.price };
     g.coins -= inf.price;
-    if (kind === 'furn') { const f = D.FURN_BY_ID[id]; if (D.furnLocked(id)) return { ok: false, reason: 'locked' }; if (!g.furniture[id]) g.furniture[id] = { n: 0, lv: 1 }; g.furniture[id].n += 1; const sl = D.freeSlot(id); if (sl) g.furnSlots[sl] = id; }
-    else if (kind === 'dish') g.dishes[id] = (g.dishes[id] || 0) + 1;
-    else if (kind === 'gear') { W.heroGearUp && W.heroGearUp(1); }
+    if (kind === 'furn') { MARKET.grant(kind,id); const sl = D.freeSlot(id); if (sl) g.furnSlots[sl] = id; }
+    else if (kind === 'dish') MARKET.grant(kind,id);
+    else if (kind === 'gear') W.heroGearUp(1);
     D.save(); return { ok: true, price: inf.price };
   },
-  grant(kind, id){ const g = D.game; if (kind === 'furn') { if (!g.furniture[id]) g.furniture[id] = { n: 0, lv: 1 }; g.furniture[id].n += 1; } else if (kind === 'dish') g.dishes[id] = (g.dishes[id] || 0) + 1; else if (kind === 'gear') W.heroGearUp && W.heroGearUp(1); },
+  grant(kind, id){
+    if (!MARKET.tradeable(kind,id)) return false;
+    const g = D.game;
+    if (kind === 'furn') { if (!g.furniture[id]) g.furniture[id] = { n: 0, lv: 1 }; g.furniture[id].n += 1; }
+    else g.dishes[id] = (g.dishes[id] || 0) + 1;
+    return true;
+  },
   list(kind, id, price){
-    const g = D.game; price = Math.max(1, Math.round(+price || 0));
-    if (!price) return { ok: false, reason: 'price' };
-    if (kind === 'furn') { const o = g.furniture[id]; if (!o || o.n <= 0) return { ok: false }; o.n -= 1; if (o.n <= 0) Object.keys(g.furnSlots).forEach(s => { if (g.furnSlots[s] === id) delete g.furnSlots[s]; }); }
-    else if (kind === 'dish') { if ((g.dishes[id] || 0) <= 0) return { ok: false }; g.dishes[id] -= 1; }
-    const it = { lid: 'L' + Date.now().toString(36) + Math.floor(Math.random() * 99), kind, id, price, ts: Date.now(), mine: true };
+    const g = D.game; price = Math.round(Number(price));
+    if (!Number.isSafeInteger(price) || price<=0) return { ok: false, reason: 'price' };
+    const stock=MARKET.takeStock(kind,id); if(!stock.ok)return stock;
+    const stem='L'+Date.now().toString(36)+'-'+Math.floor(Math.random()*0x100000000).toString(36);
+    let lid=stem, suffix=0;
+    while(g.market.listings.some(l=>l.lid===lid)) lid=stem+'-'+(++suffix);
+    const it = { lid, kind, id, price, ts: Date.now(), mine: true };
     g.market.listings.push(it); g.market.listedCount++;
     if (W.multiplayer && W.multiplayer.send) { try { W.multiplayer.broadcast && W.multiplayer.broadcast({ t: 'list', item: it }); } catch (e) {} }
     D.save(); return { ok: true, listing: it };
   },
-  cancel(lid){ const g = D.game; const i = g.market.listings.findIndex(l => l.lid === lid && l.mine !== false); if (i < 0) return false; const it = g.market.listings[i]; if (it.npc === false) { g.market.listings.splice(i, 1); return true; } MARKET.grant(it.kind, it.id); g.market.listings.splice(i, 1); D.save(); return true; },
+  cancel(lid){ const g = D.game; const i = g.market.listings.findIndex(l => l.lid === lid && l.mine !== false); if (i < 0) return false; const it = g.market.listings[i]; if (it.npc === false) { g.market.listings.splice(i, 1); D.save(); return true; } if (!MARKET.grant(it.kind, it.id)) return false; g.market.listings.splice(i, 1); D.save(); return true; },
   npcTick(){ // 마을 구매자 NPC가 적정가(≤115%) 매물을 주기적으로 구매
     const g = D.game; if (!g.market.listings.length) return null;
-    const cands = g.market.listings.filter(l => l.mine && l.price <= MARKET.info(l.kind, l.id).price * 1.15);
+    const cands = g.market.listings.filter(l => l.mine && MARKET.tradeable(l.kind,l.id) && Number.isSafeInteger(l.price) && l.price>0 && l.price <= MARKET.info(l.kind, l.id).price * 1.15);
     if (!cands.length || Math.random() > 0.35) return null;
     const it = cands[(Math.random() * cands.length) | 0]; g.coins += it.price; D.trackDaily('coinsEarned', it.price); g.market.listings = g.market.listings.filter(l => l !== it); g.market.npcBought++; D.save();
     UI.toast('플리마켓 · 마을 손님이 「' + MARKET.name(it.kind, it.id) + '」을(를) ' + it.price + '코인에 구매했어요!', 'good');
@@ -194,11 +230,11 @@ W.bindShop = function(){
     const so = e.target.closest('[data-shop-sort]'); if (so) { SHOP.sort = so.getAttribute('data-shop-sort'); W.renderShop(); return; }
     const buy = e.target.closest('[data-shop-buy]'); if (buy) { const [k, id] = buy.getAttribute('data-shop-buy').split(':');
       if (k === 'ticket') { const gg = D.game; const price = id === 'clsChange' ? 400 : 250; const ko = id === 'clsChange' ? '클래스 변경권' : '닉네임 변경권'; gg.shop = gg.shop || {}; if ((gg.coins || 0) < price) { UI.toast('코인이 부족해요!', 'warn'); return; } gg.coins -= price; gg.shop[id] = (gg.shop[id] || 0) + 1; D.save(); UI.toast('「' + ko + '」 구매 완료! (-' + price + ' 코인)', 'good'); try { Sfx().coin && Sfx().coin(); } catch (er) {} W.renderShop(); UI.refreshHud(); return; }
-      const r = MARKET.buyShop(k, id); if (!r.ok) UI.toast(r.reason === 'coins' ? '코인이 부족해요!' : r.reason === 'locked' ? '도감 6/24에 해금돼요!' : '구매할 수 없어요.', 'warn'); else { UI.toast('「' + MARKET.name(k, id) + '」 구매 완료! (-' + r.price + ' 코인)', 'good'); try { Sfx().coin && Sfx().coin(); } catch (er) {} W.renderShop(); UI.refreshHud(); if (W.rebuildCafeFurniture) W.rebuildCafeFurniture(k === 'furn' ? id : null); } return; }
+      const r = MARKET.buyShop(k, id); if (!r.ok) UI.toast(r.reason === 'coins' ? '코인이 부족해요!' : r.reason === 'locked' ? '아직 해금되지 않은 아이템이에요.' : r.reason === 'max' ? '이미 보유 또는 강화 한도에 도달했어요.' : '구매할 수 없어요.', 'warn'); else { UI.toast('「' + MARKET.name(k, id) + '」 구매 완료! (-' + r.price + ' 코인)', 'good'); try { Sfx().coin && Sfx().coin(); } catch (er) {} W.renderShop(); UI.refreshHud(); if (W.rebuildCafeFurniture) W.rebuildCafeFurniture(k === 'furn' ? id : null); } return; }
     const br = e.target.closest('[data-shop-buyresale]'); if (br) { const r = MARKET.buyResale(+br.getAttribute('data-shop-buyresale')); if (!r.ok) UI.toast('코인이 부족해요!', 'warn'); else { UI.toast('NPC 재판매 상품 구매 완료!', 'good'); try { Sfx().coin && Sfx().coin(); } catch (er) {} W.renderShop(); UI.refreshHud(); } return; }
     const sn = e.target.closest('[data-shop-sellnpc]'); if (sn) { const [k, id] = sn.getAttribute('data-shop-sellnpc').split(':'); const r = MARKET.sellNPC(k, id); if (!r.ok) UI.toast(r.reason === 'placed' ? '배치된 마지막 가구는 먼저 보관해 주세요.' : '보유 아이템이 없어요.', 'warn'); else { UI.toast('NPC 즉시 판매! +' + r.gain + ' 코인 (NPC 재판매 등록가 ' + r.market + ')', 'good'); W.renderShop(); UI.refreshHud(); if (W.rebuildCafeFurniture) W.rebuildCafeFurniture(); } return; }
     const fc = e.target.closest('[data-flea-cancel]'); if (fc) { MARKET.cancel(fc.getAttribute('data-flea-cancel')); W.renderShop(); UI.refreshHud(); return; }
-    if (e.target.closest('#fleaListBtn')) { const sel = $('#fleaItemSel'); const price = $('#fleaPrice'); if (!sel || !sel.value) { UI.toast('등록할 아이템이 없어요.', 'warn'); return; } const [k, id] = sel.value.split(':'); const r = MARKET.list(k, id, price && price.value ? price.value : Math.round(MARKET.info(k, id).price * 1.1)); if (!r.ok) UI.toast('가격을 입력해 주세요.', 'warn'); else { UI.toast('「' + MARKET.name(k, id) + '」 ' + r.listing.price + '코인으로 등록했어요!', 'good'); W.renderShop(); UI.refreshHud(); } return; }
+    if (e.target.closest('#fleaListBtn')) { const sel = $('#fleaItemSel'); const price = $('#fleaPrice'); if (!sel || !sel.value) { UI.toast('등록할 아이템이 없어요.', 'warn'); return; } const [k, id] = sel.value.split(':'); const r = MARKET.list(k, id, price && price.value ? price.value : Math.round(MARKET.info(k, id).price * 1.1)); if (!r.ok) UI.toast(r.reason === 'placed' ? '배치된 가구는 먼저 보관해 주세요.' : r.reason === 'price' ? '올바른 가격을 입력해 주세요.' : '등록 가능한 아이템이 없어요.', 'warn'); else { UI.toast('「' + MARKET.name(k, id) + '」 ' + r.listing.price + '코인으로 등록했어요!', 'good'); W.renderShop(); UI.refreshHud(); } return; }
   });
   const sel = document; sel.addEventListener('change', (e) => { if (e.target && e.target.id === 'fleaItemSel') { const p = $('#fleaPrice'); const o = e.target.selectedOptions[0]; if (p && o) p.value = Math.round((+o.getAttribute('data-price') || 60) * 1.1); } });
 };
@@ -539,15 +575,6 @@ UI.renderMenu = function(){
 /* ================================================================ 5) 이벤트 바인딩 (카페 툴바 · 편집 · 상점 · 전체화면) */
 W.bindLife = function(){
   W.bindShop(); bindCafeInput();
-  const fsToggle = () => {
-    try {
-      const el = document.documentElement;
-      if (document.fullscreenElement || document.webkitFullscreenElement) { (document.exitFullscreen || document.webkitExitFullscreen || function(){}).call(document); }
-      else if (el.requestFullscreen) el.requestFullscreen().catch(() => UI.toast('전체 화면을 켤 수 없어요. 브라우저 메뉴의 전체 화면을 이용해 주세요.', 'warn'));
-      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
-      else UI.toast('이 브라우저는 전체 화면 버튼을 지원하지 않아요. 메뉴에서 전체 화면을 켜 주세요.', 'warn');
-    } catch (e) { UI.toast('전체 화면을 켤 수 없어요.', 'warn'); }
-  };
   document.addEventListener('fullscreenchange', () => { if (D.UI.renderMenu && $('#menuModal') && $('#menuModal').classList.contains('open')) D.UI.renderMenu(); });
   document.addEventListener('click', (e) => {
     const t = e.target;
@@ -560,7 +587,6 @@ W.bindLife = function(){
     if (t.closest('#cafePetClose')) { W.cafeDeselect(); return; }
     const pa = t.closest('[data-pet-act]'); if (pa) { if (AI.selected != null) W.cafeInteract(AI.selected, pa.getAttribute('data-pet-act')); return; }
     if (t.closest('#bagHeroBtn')) { UI.closeBag(); UI.arcade && UI.arcade.openHeroPicker && UI.arcade.openHeroPicker(); return; }
-    if (t.closest('#optFullscreen')) { fsToggle(); setTimeout(() => { if ($('#menuModal') && $('#menuModal').classList.contains('open')) UI.renderMenu(); }, 350); return; }
     if (t.closest('#optShowRemote')) { D.game.settings.showRemotePets = D.game.settings.showRemotePets === false ? true : false; D.save(); W.applyVisibilityPrefs && W.applyVisibilityPrefs(); UI.renderMenu(); return; }
     if (t.closest('#optShowBubbles')) { D.game.settings.showBubbles = D.game.settings.showBubbles === false ? true : false; D.save(); UI.renderMenu(); return; }
   });

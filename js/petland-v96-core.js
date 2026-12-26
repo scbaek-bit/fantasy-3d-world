@@ -11,10 +11,10 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
 
 /* ================================================================ 0) 버전 · 세이브 키 */
-D.VERSION = '10.4.0';
-D.SAVE_KEY = 'cube-pet-land-v33-save';
-D.SAVE_VERSION = 33;
-D.LEGACY_SAVE_KEYS = ['cube-pet-land-v32-save', 'cube-pet-land-v31-save', 'cube-pet-land-v30-save', 'cube-pet-land-v29-save', 'cube-pet-land-v28-save', 'cube-pet-land-v27-save', 'cube-pet-land-v26-save', 'cube-pet-land-v25-save', 'cube-pet-land-v24-save', 'cube-pet-land-v23-save', 'cube-pet-land-v22-save', 'cube-pet-land-v21-save', 'cube-pet-land-v20-save', 'cube-pet-land-v19-save'];
+D.VERSION = '10.5.0';
+D.SAVE_KEY = 'cube-pet-land-v34-save';
+D.SAVE_VERSION = 34;
+D.LEGACY_SAVE_KEYS = ['cube-pet-land-v33-save', 'cube-pet-land-v32-save', 'cube-pet-land-v31-save', 'cube-pet-land-v30-save', 'cube-pet-land-v29-save', 'cube-pet-land-v28-save', 'cube-pet-land-v27-save', 'cube-pet-land-v26-save', 'cube-pet-land-v25-save', 'cube-pet-land-v24-save', 'cube-pet-land-v23-save', 'cube-pet-land-v22-save', 'cube-pet-land-v21-save', 'cube-pet-land-v20-save', 'cube-pet-land-v19-save'];
 
 /* ================================================================ 1) 144 색 변종 도감 (24 × 6) */
 D.PET_COLORS = [
@@ -105,6 +105,7 @@ D.ensureV96 = function(){
   g.arcade.games = g.arcade.games || {};
   Object.keys(D.NEW_GAME_DEFS || {}).forEach(id => {
     g.arcade.games[id] = Object.assign({ best: 0, stars: {}, plays: 0, wins: 0, clears: 0, pity: 0, claimed: {}, bestScore: 0 }, g.arcade.games[id] || {});
+    const ag = g.arcade.games[id]; ag.clears = Math.max(ag.clears || 0, ag.wins || 0);
   });
   (g.captured || []).forEach(c => { c.color = D.normColor(c.color); });
   if (!Array.isArray(g.shop.loginClaimed)) g.shop.loginClaimed = [];
@@ -283,8 +284,8 @@ D.ARCADE_GAME_ORDER.length; // 13게임
 const V96 = D.V96 = {};
 V96.palette = { yellow: '#FFC83D', pink: '#FF3D9C', green: '#3DAD4A', cyan: '#3DE0FF', red: '#E8232E', orange: '#FF8000', violet: '#5C2E8C', blue: '#1F4FA8', grape: '#9C3DE8', ink: '#1A1C20', cream: '#FFF8E8' };
 /* ================================================================ v9.7 미니게임 일러스트 스프라이트 프리로드 (assets/minigames/ 19종) */
-V96.MG_BASE = 'assets/minigames/?v=33';
-/* 쿼리(?v=27)를 파일명 뒤로 보내는 URL 헬퍼 — V96.MG_BASE(디렉터리+'?v=27')를 그대로 유지 */
+V96.MG_BASE = 'assets/minigames/?v=34';
+/* 쿼리(?v=34)를 파일명 뒤로 보내는 URL 헬퍼 — V96.MG_BASE(디렉터리+'?v=34')를 그대로 유지 */
 V96.mgUrl = function(name, ext){ const b = V96.MG_BASE; const q = b.indexOf('?'); const dir = q >= 0 ? b.slice(0, q) : b; const qs = q >= 0 ? b.slice(q) : ''; return dir + name + (ext != null ? ext : (/\.(png|jpg|jpeg|webp)$/i.test(name) ? '' : '.png')) + qs; };
 V96._bgImg = {};
 V96.bgImg = function(name){ let im = V96._bgImg[name]; if (!im) { im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = V96.mgUrl(name, '.jpg'); V96._bgImg[name] = im; } return im; };
@@ -305,6 +306,15 @@ V96.mgDraw = function(x, name, cx, cy, w, h, alpha){
   const ar = im.naturalWidth / im.naturalHeight; let dw = w, dh = w / ar; if (dh > h) { dh = h; dw = h * ar; }
   x.save(); if (alpha != null) x.globalAlpha = alpha; x.drawImage(im, cx - dw / 2, cy - dh / 2, dw, dh); x.restore(); return true;
 };
+/* P1-14: shared jewel cells. Original square occupancy and semantic color remain visible. */
+const P114_GEMS=Object.freeze({blue:['sapphire','#1f8bff',0],green:['emerald','#3ddf5a',0],yellow:['citrine','#ffc83d',0],orange:['citrine','#ff8000',-23],pink:['amethyst','#ff3d9c',38],purple:['amethyst','#9c3de8',0],red:['ruby','#e85555',0],cyan:['sapphire','#3de0ff',-36]});
+V96.gemCell=function(x,color,cx,cy,w,h,alpha){
+ const spec=P114_GEMS[color];if(!spec)return false;
+ const im=V96.mgImg('p114/gems/'+spec[0]);if(!im.complete||!im.naturalWidth)return false;
+ x.save();x.globalAlpha=alpha==null?1:alpha;
+ const r=Math.min(w,h)*.12;V96.rr(x,cx-w/2,cy-h/2,w,h,r);x.fillStyle=spec[1];x.fill();x.lineWidth=Math.max(1,w*.035);x.strokeStyle='rgba(255,255,255,.48)';x.stroke();
+ const s=Math.min(w,h)*1.10; x.save();x.beginPath();x.rect(cx-w/2,cy-h/2,w,h);x.clip();if(spec[2]&&'filter'in x)x.filter='hue-rotate('+spec[2]+'deg)';x.drawImage(im,cx-s/2,cy-s/2,s,s);x.restore();x.restore();return true;
+};
 /* 소스 영역 잘라 그리기 (contain) — 붕어빵 6틀 폴백용 */
 V96.mgDrawCrop = function(x, name, sx, sy, sw, sh, cx, cy, w, h, alpha){
   const im = V96.mgImg(name); if (!im || !im.complete || !im.naturalWidth) return false;
@@ -315,6 +325,7 @@ try { V96.MG_NAMES.forEach(n => V96.mgImg(n)); } catch (e) {}
 V96.sfx = function(name, a, b){
   try {
     const S = Sfx();
+    if (name.startsWith('action:') && typeof S.arcadeAction === 'function') return S.arcadeAction(name.slice(7), a, b);
     if (name === 'pop') return (S.m3Pop || S.gem || S.click || (() => {}))(a != null ? a : 1, b != null ? b : 1);
     if (name === 'coin') return (S.coin || S.gem || (() => {}))();
     if (name === 'win') return (S.jingleWin || S.victory || S.casinoWin || (() => {}))(3);
