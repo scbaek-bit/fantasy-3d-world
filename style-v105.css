@@ -87,10 +87,19 @@ body #petRing .pr-hpbar em{ background: linear-gradient(90deg, #e9846f, #f2a45e)
 body #petRing .pr-ring .pr-bg{ stroke: #0f211a !important; }
 body #petRing .pr-ring .pr-hp{ stroke: #edd095 !important; }
 
-/* 액션 클러스터 (스킬·회피·점프·공격) — 소프트 글라스 원형, 점프↔공격 겹침 0 */
-body.mode-field #actionCluster, body.mode-dungeon #actionCluster {  width: 224px !important; height: 204px !important; }
+/* 좌우 전환은 버튼 위치만 반전한다. 좁은 화면에서 스킬은 조이스틱 바깥에 둔다. */
+body:is(.mode-field,.mode-dungeon) #actionCluster {
+  width: 224px !important; height: 204px !important;
+}
+body:is(.mode-field,.mode-dungeon) #actionCluster :is(.main,.sub).v9-act {
+  left: var(--action-x) !important;
+  width: var(--action-size) !important; height: var(--action-size) !important;
+}
+body.hand-swap:is(.mode-field,.mode-dungeon) #actionCluster :is(.main,.sub).v9-act {
+  left: calc(100% - var(--action-x) - var(--action-size)) !important;
+}
 body.mode-field .v9-act.main, body.mode-dungeon .v9-act.main {
-  left: 128px !important; top: 104px !important; width: 90px !important; height: 90px !important;
+  --action-x: 128px; --action-size: 90px; top: 104px !important;
   background: radial-gradient(circle at 34% 28%, #fff6de 0%, #f3ddb0 38%, #edd095 62%, #cfae6e 100%) !important;
   border: 2px solid #fff3c6 !important; border-radius: 50% !important;
   box-shadow: 0 6px 16px #08150f66, inset 0 -4px 0 #b08a4e88, inset 0 2px 0 #fffdf2aa !important;
@@ -103,9 +112,9 @@ body.mode-field .v9-act.sub, body.mode-dungeon .v9-act.sub {
   border: 1.5px solid var(--v105-line-strong) !important; border-radius: 50% !important;
   box-shadow: var(--v105-shadow) !important; filter: none !important;
 }
-body.mode-field .v9-act.sub.skill, body.mode-dungeon .v9-act.sub.skill {  left: 20px !important; top: 76px !important; width: 62px !important; height: 62px !important; }
-body.mode-field .v9-act.sub.dodge, body.mode-dungeon .v9-act.sub.dodge {  left: 84px !important; top: 18px !important; width: 62px !important; height: 62px !important; }
-body.mode-field .v9-act.sub.jump, body.mode-dungeon .v9-act.sub.jump {  left: 152px !important; top: 22px !important; width: 58px !important; height: 58px !important; }
+body.mode-field .v9-act.sub.skill, body.mode-dungeon .v9-act.sub.skill {  --action-x: clamp(20px, 368px - 100vw, 48px); --action-size: 62px; top: 94px !important; }
+body.mode-field .v9-act.sub.dodge, body.mode-dungeon .v9-act.sub.dodge {  --action-x: 84px; --action-size: 62px; top: 18px !important; }
+body.mode-field .v9-act.sub.jump, body.mode-dungeon .v9-act.sub.jump {  --action-x: 152px; --action-size: 58px; top: 22px !important; }
 body.mode-field .v9-act.sub > svg, body.mode-dungeon .v9-act.sub > svg {  opacity: 0 !important; }
 body.mode-field .v9-act.sub .gds-combat-art, body.mode-dungeon .v9-act.sub .gds-combat-art {  display: block !important; width: 70% !important; height: 70% !important; inset: 15% !important; filter: drop-shadow(0 2px 1px #08150f88) !important; }
 body.mode-field .v9-act.sub .act-fill, body.mode-dungeon .v9-act.sub .act-fill {  display: none !important; }
@@ -129,6 +138,7 @@ body .v9-joybase i, body #joyKnob{ background: radial-gradient(circle at 36% 30%
 
 /* 온보딩 코치 카드 */
 #poke.v9-poke{ background: var(--v105-glass-2) !important; border: 1px solid var(--v105-line-strong) !important; border-radius: 16px !important; box-shadow: var(--v105-shadow) !important; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+#poke #pokeImg{ border-color: var(--gds-accent); }
 #poke .poke-bubble b{ color: var(--gds-accent) !important; font-family: var(--gds-font) !important; }
 #poke .poke-bubble p{ color: var(--gds-white) !important; }
 #poke .poke-name{ background: var(--gds-accent) !important; color: var(--gds-ink) !important; border: 1px solid #fff3c6 !important; font-family: var(--gds-font) !important; }
@@ -361,6 +371,7 @@ body .v9-hudmenu .hm-item svg{ color: var(--gds-accent) !important; }
 
 /* ---------------- 5) 말풍선 (필드 펫·NPC) : 동시 1개 · HUD 아래 z-index · 12%~88% 클램프 ---------------- */
 #emoteLayer, #emoteLayer.bubble-layer{ z-index: 30 !important; pointer-events: none !important; }
+body.mode-field:has(#poke.on) #emoteLayer .bubble3d { visibility: hidden; }
 #hud .bubble3d, #emoteLayer .bubble3d, .bubble3d{
   z-index: 30 !important; max-width: min(64vw, 250px) !important; white-space: normal !important;
   background: #fffaf0 !important; color: var(--gds-ink) !important;

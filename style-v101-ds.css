@@ -112,28 +112,6 @@ body .v9-act.sub > .act-tag{ font-size:8.5px !important; bottom:-2px; }
 body .v9-act.ctx{ background:#FFF7E6 !important; color:#4A3321 !important; border:2.5px solid #4A3321 !important; border-radius:999px !important; box-shadow:0 3px 0 #4A3321 !important; font-family:'Jalnan',sans-serif !important; }
 body .v9-act.skill::before, body .v9-act.dodge::before, body .v9-act.jump::before{ display:none !important; content:none !important; }
 
-/* 하단 대화 카드 (dialog-bubble-9s + portrait-ring) — v10.0 도킹·비가림 유지 */
-body #poke.v9-poke, body .v9-poke{
-  background:transparent !important; border:0 !important; box-shadow:none !important;
-  padding:16px 22px 16px 16px !important; border-radius:0 !important;
-  filter:drop-shadow(0 4px 0 rgba(74,51,33,.35));
-}
-body #poke.v9-poke::before, body .v9-poke::before{
-  content:''; position:absolute; inset:0; z-index:-1; border-radius:22px;
-  background:url('assets/ui/unified/dialog-bubble-9s.png?v=37') center/100% 100% no-repeat;
-}
-body #poke .poke-portrait{
-  background:url('assets/ui/unified/portrait-ring.png?v=37') center/contain no-repeat !important;
-  width:74px !important; height:74px !important; display:grid; place-items:center;
-}
-body #poke .poke-portrait img, body #pokeImg{
-  width:52px !important; height:52px !important; min-width:52px !important; border:2.5px solid #4A3321 !important; background:#FFF7E6 !important; border-radius:50% !important;
-}
-body #poke .poke-name{ background:#FFB938 !important; color:#3A2A1B !important; border:2px solid #4A3321 !important; bottom:-6px !important; }
-body #poke .poke-bubble b{ color:#B4531A !important; }
-body #poke .poke-bubble p{ color:#4A3321 !important; }
-body #poke #pokeNext{ background:#FFB938 !important; color:#3A2A1B !important; border:2.5px solid #4A3321 !important; border-radius:999px !important; box-shadow:0 2px 0 #4A3321; font-family:'Jalnan',sans-serif !important; }
-
 /* ================================================================ 2) 모달 공통 — 따뜻한 크림 프레임 */
 body .v9-modal .v9-sheet, body .v96-sheet{
   background:#FFF7E6 !important; color:#4A3321 !important; border:3px solid #4A3321 !important; border-radius:24px !important;

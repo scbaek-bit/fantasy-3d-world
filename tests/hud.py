@@ -1,0 +1,59 @@
+"""Run with python tests/hud.py using Playwright and Chromium."""
+from pathlib import Path
+import re
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1]
+html = (root / 'index.html').read_text()
+css = '\n'.join((root / path).read_text() for path in
+                re.findall(r'href="([^":?]+\.css)', html))
+controls = html[html.index('<div id="joyZone"'):html.index('<div id="hudSnapGuides"')]
+guide = html[html.index('<div id="poke"'):html.index('<!-- 도감 -->')]
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path='/usr/bin/chromium')
+    page = browser.new_page(has_touch=True)
+    page.set_content(f'<style>{css}</style><div id="hud">{controls}{guide}</div>')
+    page.evaluate("""()=>{
+      poke.classList.add('on')
+      poke.setAttribute('aria-hidden','false')
+      pokeText.textContent='광장 옆 야생 펫에게 다가가 보세요. 이동은 왼쪽 조이스틱 또는 WASD, 가까이 가면 간식 버튼이 나타나요. 간식을 주면 첫 친구를 만들 수 있어요!'
+    }""")
+    page.add_style_tag(content='*{transition:none!important;animation:none!important}')
+    for w,h in [(320,568),(360,740),(390,844),(844,390),(1366,768)]:
+        page.set_viewport_size(dict(width=w,height=h))
+        for mode in ('field','dungeon'):
+            for swap in (False,True):
+                page.evaluate("""([mode,swap])=>{
+                  document.body.className='mode-'+mode+(swap?' hand-swap':'');
+                  joyBase.style.left=(swap?innerWidth-72:72)+'px';
+                  joyBase.style.top=(innerHeight-76)+'px';
+                }""",[mode,swap])
+                boxes = page.eval_on_selector_all('#joyBase,.v9-act:not(.ctx)',"""els=>els.map(e=>{
+                  const {x,y,width,height}=e.getBoundingClientRect()
+                  return [e.id,x,y,width,height,document.elementFromPoint(x+width/2,y+height/2)?.closest('button, #joyBase, #joyZone')?.id]
+                })""")
+                assert len(boxes) == 5
+                for i,(name,x,y,width,height,hit) in enumerate(boxes):
+                    case = (w,h,mode,swap,name)
+                    assert min(width,height) >= 44, case
+                    assert 0 <= x <= w-width and 0 <= y <= h-height, case
+                    expected = 'joyZone' if i == 0 and mode == 'field' else name
+                    assert hit == expected, (case,hit)
+                    for other,ox,oy,ow,oh,_ in boxes[:i]:
+                        gap = max(x-ox-ow, ox-x-width, y-oy-oh, oy-y-height)
+                        assert gap >= 4, (case,other,gap)
+                guide_box = page.locator('#poke').bounding_box()
+                if mode == "field":
+                    assert page.locator('#pokeNext').bounding_box()['height'] >= 44
+                    gx,gy = guide_box['x'],guide_box['y']
+                    assert gx >= 0 and gy >= 0
+                    for name,x,y,width,height,_ in boxes:
+                        assert (gx+guide_box['width'] <= x or gx >= x+width or
+                                gy+guide_box['height'] <= y or gy >= y+height), (case,name)
+                if not swap:
+                    normal = boxes
+                else:
+                    for original, mirror in zip(normal,boxes):
+                        assert abs(original[1]+mirror[1]+mirror[3]-w) <= 2, case
+    browser.close()
+    print('20 HUD layouts passed')
