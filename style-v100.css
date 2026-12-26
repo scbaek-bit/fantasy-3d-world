@@ -48,7 +48,7 @@ body.mode-field:has(#btnContext.show) #poke { --guide-clearance: 304px; }
 #poke .poke-bubble p { grid-area:p; color:#3a2f24; font-size:12px; margin:0; line-height:1.42; word-break:keep-all; }
 #poke #pokeNext { min-height:44px; grid-area:b; align-self:center; justify-self:end; background:#FFC83D; color:#181c28; border:2.5px solid #181c28; border-radius:999px; padding:5px 12px; font-family:'Jalnan',sans-serif !important; font-size:11.5px; box-shadow:0 3px 0 #181c28; white-space:nowrap; }
 @media (orientation:landscape) and (max-height:500px) {
-  #poke.v9-poke, .v9-poke { bottom:calc(env(safe-area-inset-bottom,0px) + 8px) !important; width:min(48vw, 340px) !important; padding:6px 8px 6px 6px; }
+  #poke.v9-poke, .v9-poke { bottom:calc(env(safe-area-inset-bottom,0px) + 8px) !important; width:min(48vw, 340px, max(260px, 100vw - 440px)) !important; padding:6px 8px 6px 6px; }
   #poke .poke-portrait, .v9-poke .poke-portrait { width:46px; height:46px; }
   #poke .poke-portrait img, #pokeImg { width:44px !important; height:44px !important; min-width:44px; min-height:44px; }
 }
