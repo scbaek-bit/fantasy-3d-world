@@ -834,7 +834,7 @@ AUI.bind = function(){
     if (t.closest('#btnArcade')) { try { Sfx().click && Sfx().click(); } catch (er) {} AUI.openHub(); return; }
     if (t.closest('#arcadeClose')) { AUI.closeHub(); return; }
     if (t.closest('[data-arc-mode]')) { AUI.hubMode.hotMode = t.closest('[data-arc-mode]').getAttribute('data-arc-mode') === 'hot'; AUI.renderHub(); return; }
-    if (t.closest('.arc-toggle-stages')) { const card = t.closest('.arc-card'); if (card) card.classList.toggle('open'); return; }
+    if (t.closest('.arc-toggle-stages')) { const card = t.closest('.arc-card'); if (card) { const open=card.classList.toggle('open'); t.closest('.arc-toggle-stages').setAttribute('aria-expanded',String(open)); if(open){ const sc=card.querySelector('.route-scroll'), current=card.querySelector('.route-next')||Array.from(card.querySelectorAll('.route-node.done')).pop(); if(sc&&current) requestAnimationFrame(()=>{const sr=sc.getBoundingClientRect(), cr=current.getBoundingClientRect();sc.scrollTop=Math.max(0,sc.scrollTop+cr.top-sr.top-sc.clientHeight/2+cr.height/2);}); } } return; }
     const st = t.closest('[data-arc-start]'); if (st) { const gid = st.getAttribute('data-arc-start'); const stage = +st.getAttribute('data-stage') || 1; const card = t.closest('.arc-card'); let mode = 'quick'; if (gid === 'survival' && card) { const mb = card.querySelector('[data-sv-mode].on'); mode = mb ? mb.getAttribute('data-sv-mode') : 'quick'; } if (gid === 'survival') { AUI.openSurvivalPrep(stage, { mode, hot: AUI.hubMode.hotMode }); return; } AUI.startFromHub(gid, stage, { mode, hot: AUI.hubMode.hotMode }); return; }
     if (t.closest('#svShopOpen')) { AUI.openSvShop(); return; }
     if (t.closest('#svShopClose') || t.closest('[data-sv-shop-close]')) { AUI.closeSvShop(); return; }

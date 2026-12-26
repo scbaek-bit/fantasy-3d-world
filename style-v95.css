@@ -284,8 +284,6 @@ body.mode-field .v9-joybase.on, body.mode-arena .v9-joybase.on, body.mode-dungeo
 /* ================================================================ 10) 전체화면 1탭 버튼 (#39938) */
 .fs-btn{ display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
 .fs-btn svg{ width:18px; height:18px; display:block; }
-#optFullscreenTop.title-fs{ position:absolute; right:14px; top:max(12px, env(safe-area-inset-top,0px)); width:44px; height:44px; border-radius:50%; border:2px solid rgba(255,248,236,.6); background:rgba(22,25,37,.6); color:#fff7e6; z-index:30; padding:0; box-shadow:0 3px 0 rgba(10,12,20,.45); }
-#optFullscreenTop.title-fs.on{ background:#ffe033; color:#181c28; }
 .hm-item#hmClassSwitch b{ color:#ffe033; }
 .mbtn.hero-switch{ background:#ffe033 !important; }
 

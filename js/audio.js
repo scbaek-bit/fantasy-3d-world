@@ -779,7 +779,49 @@ window.GameAudio = (function(){
     ['pointerdown','touchstart','touchend','mousedown','click','keydown'].forEach(ev => window.addEventListener(ev, _wake, { passive: true, capture: true }));
   } catch (e) {}
 
+
+  // P1-13: original, short physical SFX, layered on the existing bus. No new AudioContext.
+  const arcadeActionTimes = new Map();
+  const arcadeProfiles = Object.freeze({
+    batter: {f:280,to:160,d:.23,n:950,n2:1900,nv:.11,p:'casThrow',pv:.20},
+    filling: {f:520,to:240,d:.10,n:1100,n2:380,nv:.09,p:'casPlace',pv:.22},
+    griddle: {f:230,to:95,d:.12,n:3600,n2:800,nv:.17,p:'clink',pv:.34},
+    baked: {f:680,to:1280,d:.16,n:2500,n2:5100,nv:.08,p:'gem',pv:.40},
+    burnt: {f:170,to:65,d:.25,n:3200,n2:700,nv:.14,p:'',pv:0},
+    blockSnap: {f:240,to:115,d:.075,n:1900,n2:520,nv:.08,p:'casPlace',pv:.27},
+    blockClear: {f:330,to:920,d:.18,n:800,n2:3300,nv:.12,p:'gem',pv:.35},
+    potionPour: {f:410,to:720,d:.20,n:1350,n2:3400,nv:.10,p:'',pv:0},
+    cork: {f:760,to:250,d:.11,n:1700,n2:450,nv:.12,p:'casThrow',pv:.30},
+    busHorn: {f:310,to:440,d:.15,n:700,n2:1100,nv:.05,p:'',pv:0},
+    busHop: {f:550,to:1080,d:.075,n:1200,n2:500,nv:.03,p:'',pv:0},
+    busBoard: {f:920,to:480,d:.10,n:1600,n2:700,nv:.05,p:'casPlace',pv:.20},
+    helixPass: {f:540,to:980,d:.09,n:1100,n2:2800,nv:.07,p:'',pv:0},
+    helixSlam: {f:150,to:48,d:.20,n:850,n2:150,nv:.18,p:'hit',pv:.35},
+    tidyPick: {f:630,to:880,d:.075,n:1300,n2:2600,nv:.035,p:'casCard',pv:.20},
+    tidySet: {f:420,to:1050,d:.16,n:1500,n2:4200,nv:.08,p:'gem',pv:.30},
+    tilePick: {f:450,to:240,d:.08,n:2100,n2:550,nv:.055,p:'casPlace',pv:.22},
+    tileMatch: {f:520,to:1320,d:.15,n:1600,n2:5100,nv:.075,p:'gem',pv:.33},
+    lineClear: {f:240,to:960,d:.20,n:780,n2:3800,nv:.13,p:'gem',pv:.36},
+    pieceLock: {f:180,to:86,d:.09,n:1200,n2:240,nv:.08,p:'casPlace',pv:.25}
+  });
+  function arcadeAction(id, combo, strength){
+    const p = Object.prototype.hasOwnProperty.call(arcadeProfiles,id) && arcadeProfiles[id];
+    if (!p || !ctx || muted || vol.sfx <= 0 || ctx.state !== 'running') return false;
+    const t = ctx.currentTime, last = arcadeActionTimes.get(id);
+    if (last != null && t-last < .055) return false;
+    arcadeActionTimes.set(id,t);
+    const c=Math.min(8,Math.max(0,Number(combo)||0)), lift=1+c*.035;
+    const power=Math.min(1.2,Math.max(.45,Number(strength)||.85));
+    tone({freq:p.f*lift,to:p.to*lift,type:'triangle',dur:p.d,vol:.105*power,attack:.004,wet:.08,cutoff:2200});
+    noise({f0:p.n,f1:p.n2,dur:p.d,vol:p.nv*power,attack:.004,wet:.07,q:.9});
+    if(p.p) playBuf(p.p,{vol:p.pv*power,rate:lift,wet:.08,dur:Math.max(.12,p.d)});
+    if(c>=3 && /Clear|Match|Set|baked|Slam/.test(id)) tone({freq:p.to*1.45,to:p.to*2.1,dur:.13,vol:.055*power,attack:.004,delay:.045,wet:.15,cutoff:3600});
+    return true;
+  }
+
   return {
+    arcadeAction,
+    arcadeActionIds: ()=>Object.keys(arcadeProfiles),
     unlock,
     toggle(){ muted = !muted; if (master) master.gain.value = muted ? 0 : 0.92; fadeBgm(); return muted; },
     setMuted(v){ muted = !!v; if (master) master.gain.value = muted ? 0 : 0.92; fadeBgm(); return muted; },

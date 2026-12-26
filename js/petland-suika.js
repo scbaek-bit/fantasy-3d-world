@@ -51,11 +51,15 @@ let canvasEl = null, boundCanvas = null;
 function tierKey(t){ return TIERS[t].key; }
 /* v9.9 (#41994): 수박게임 전용 아트 팩 — suika-0..10.png (광택 펫-과일 오브) + suika-bg.jpg (햇살 과수원) */
 function suikaUrl(name, ext){ try { return (D.V96 && D.V96.mgUrl) ? D.V96.mgUrl(name, ext) : ('assets/minigames/' + name + ext); } catch (e) { return 'assets/minigames/' + name + ext; } }
+// Only exact identity matches: leave the koala, polar bear and crown lion on original art.
+const SU14_ART=Object.freeze({chick:'lemon_chick',bee:'orange_bee',cat:'strawberry_cat',dog:'peach_dog',bunny:'grape_rabbit',fox:'apple_fox',panda:'pineapple_panda',tiger:'melon_tiger'});
+function su14Url(T,i){return SU14_ART[T.key]?suikaUrl('p114/suika/'+SU14_ART[T.key],'.webp'):suikaUrl('suika-'+i,'.png');}
 function ensureImgs(){
   TIERS.forEach((T, i) => {
     if (SK.imgs[T.key]) return;
-    const url = suikaUrl('suika-' + i, '.png');
-    const el = new Image(); const rec = { el, ready: false, url };
+    const original=suikaUrl('suika-'+i,'.png'), url=su14Url(T,i);
+    const el = new Image(); const rec = { el, ready: false, url, newArt:url!==original };
+    el.onerror=()=>{if(rec.newArt){rec.newArt=false;rec.url=original;el.src=original;}};
     el.onload = () => { rec.ready = true; };
     if (url) el.src = url;
     SK.imgs[T.key] = rec;
@@ -406,7 +410,7 @@ function lose(){
 /* ---------------- HUD (DOM) ---------------- */
 function renderChain(){
   const el = $('#suikaChain'); if (!el) return;
-  const html = TIERS.map((T, i) => '<span class="sk-node' + (i === MAX_TIER ? ' crown' : '') + '" title="' + T.ko + '"><img src="' + suikaUrl('suika-' + i, '.png') + '" alt="' + T.ko + '"></span>').join('<i class="sk-arrow" aria-hidden="true">›</i>');
+  const html = TIERS.map((T, i) => '<span class="sk-node' + (i === MAX_TIER ? ' crown' : '') + '" title="' + T.ko + '"><img src="' + su14Url(T,i) + '" alt="' + T.ko + '"></span>').join('<i class="sk-arrow" aria-hidden="true">›</i>');
   if (el.getAttribute('data-h') !== html) { el.innerHTML = html; el.setAttribute('data-h', html); }
 }
 function setTxt(id, v){ const e = $(id); if (e && e.textContent !== String(v)) e.textContent = v; }
@@ -517,7 +521,8 @@ function drawOrb(ctx, o, tier, alpha){
   if (artImg && artImg.ready) {
     // v9.9: 전용 광택 오브 PNG (suika-0..10.png) — 베이스 원 없이 그대로 그려 입체감·광택을 살린다
     ctx.beginPath(); ctx.ellipse(0, T.r * 0.9, T.r * 0.7, T.r * 0.19, 0, 0, TAU); ctx.fillStyle = 'rgba(70,40,14,.16)'; ctx.fill();
-    const d2 = T.r * 2.18; ctx.drawImage(artImg.el, -d2 / 2, -d2 / 2, d2, d2);
+    if(artImg.newArt){ctx.save();ctx.beginPath();ctx.arc(0,0,r,0,TAU);const fill=ctx.createRadialGradient(-r*.3,-r*.4,r*.12,0,0,r);fill.addColorStop(0,T.light);fill.addColorStop(1,T.dark);ctx.fillStyle=fill;ctx.fill();ctx.clip();const d=r*2.02;ctx.drawImage(artImg.el,-d/2,-d/2,d,d);ctx.restore();ctx.beginPath();ctx.arc(0,0,r-.4,0,TAU);ctx.strokeStyle='rgba(255,255,255,.44)';ctx.lineWidth=1;ctx.stroke();}
+    else { const d2=T.r*2.18;ctx.drawImage(artImg.el,-d2/2,-d2/2,d2,d2); }
     if (tier === MAX_TIER) { const tw = 0.5 + 0.5 * Math.sin(SK.t * 6); ctx.strokeStyle = 'rgba(255,224,80,' + (0.45 + tw * 0.4).toFixed(2) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, T.r + 4 + tw * 2, 0, TAU); ctx.stroke(); }
     ctx.restore(); return;
   }

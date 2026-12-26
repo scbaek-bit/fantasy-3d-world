@@ -342,7 +342,7 @@ V101.svVisuals = v101SurvivalVisuals;
 (function initRadialSkill(){
   const btn = $('#btnSkill'); if (!btn) return;
   let wrap = null, open = false;
-  const close = () => { open = false; if (wrap) wrap.classList.remove('on', 'fan'); }; /* v10.2: fan 도 제거해야 부채꼴이 닫힘 */
+  const close = () => { open = false; if (wrap) {wrap.classList.remove('on', 'fan');wrap.setAttribute('aria-hidden','true');} }; /* v10.2: fan 도 제거해야 부채꼴이 닫힘 */
   function itemHtml(kind, label, sub, iconHtml){
     return '<button type="button" class="v101-rad-item ' + kind + '" data-v101-rad="' + kind + '"><i class="v101-rad-ico">' + iconHtml + '</i><b>' + esc(label) + '</b><small>' + esc(sub) + '</small></button>';
   }
@@ -372,7 +372,7 @@ V101.svVisuals = v101SurvivalVisuals;
   function fire(kind){
     const app = D.app; if (!app) return;
     if (kind === 'class') {
-      if (app.mode === 'field') { const r = W.heroFieldSkill && W.heroFieldSkill(); if (r && !r.ok && r.reason === 'cd') UI.toast('스킬 쿨다운 ' + r.cd + '초!', 'warn'); }
+      if (app.mode === 'field') { const r = W.heroFieldSkill && W.heroFieldSkill(); if (r && !r.ok && r.reason === 'cd') UI.toast('스킬 쿨다운 ' + r.cd + '초!', 'warn'); else if(r?.reason==='attack_busy')UI.toast('공격 동작 중이에요','warn'); }
       else if (app.mode === 'dungeon') { const r = W.dungeonForceSkill && W.dungeonForceSkill(); if (r && !r.ok && r.reason === 'cd') UI.toast('스킬 쿨다운 ' + r.cd + '초!', 'warn'); }
     } else if (kind === 'pet') {
       try {
@@ -386,13 +386,20 @@ V101.svVisuals = v101SurvivalVisuals;
       } catch (e) {}
     }
   }
-  btn.addEventListener('pointerdown', (e) => {
-    const app = D.app; if (!app || (app.mode !== 'field' && app.mode !== 'dungeon')) return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    try { if (window.GameAudio && GameAudio.click) GameAudio.click(); } catch (er) {}
-    if (open) { close(); return; } openRadial();
-  }, true);
-  btn.addEventListener('click', (e) => { e.preventDefault(); e.stopImmediatePropagation(); }, true);
+  let hold=null,long=false,held=null;
+  const cancel=()=>{if(hold!==null)clearTimeout(hold);hold=null;held=null;};
+  btn.addEventListener('pointerdown',(e)=>{
+    if(!['field','dungeon'].includes(D.app?.mode))return;
+    e.preventDefault();e.stopImmediatePropagation();cancel();
+    if(open){close();long=true;return;}
+    held=e.pointerId;long=false;try{btn.setPointerCapture(e.pointerId);}catch(er){}
+    hold=setTimeout(()=>{hold=null;long=true;openRadial();},400);
+  },true);
+  btn.addEventListener('pointerup',e=>{if(held!==e.pointerId)return;e.preventDefault();e.stopImmediatePropagation();cancel();if(!long)fire('class');},true);
+  btn.addEventListener('pointercancel',cancel,true);
+  btn.addEventListener('lostpointercapture',cancel,true);
+  btn.addEventListener('contextmenu',e=>e.preventDefault());
+  btn.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();if(e.detail===0)fire('class');},true);
   document.addEventListener('pointerdown', (e) => {
     if (!open) return;
     if (wrap && wrap.contains(e.target)) return;

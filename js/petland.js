@@ -51,7 +51,7 @@ function beginField(){
   if (app.started) return;
   app.started = true;
   D.ensureStarter();
-  const ts = $('#titleScr'); if (ts) ts.classList.add('done');
+  if (D.Front) D.Front.start(); else { const ts = $('#titleScr'); if (ts) ts.classList.add('done'); }
   const hud = $('#hud'); if (hud) hud.classList.remove('hidden');
   setMode('field');
   W.field.player.x = 0; W.field.player.z = 5.6; W.field.player.y = 0; W.field.player.vy = 0; W.field.player.facing = Math.PI; W.field.player.vx = 0; W.field.player.vz = 0;
@@ -69,7 +69,7 @@ function beginField(){
   D.save();
 }
 function startGame(){
-  if (app.started) return;
+  if (app.started || !app.ready || (D.Front && D.Front.state !== 'title') || (D.V96 && D.V96.cut && D.V96.cut.active)) return;
   const _now = performance.now(); if (app._startLast && _now - app._startLast < 600) return; if (document.querySelector('#creatorScr.open')) return; app._startLast = _now;
   // v9.2: 새 세이브(또는 캐릭터 선택 전)는 '터치하여 시작' → 5클래스 캐릭터 선택 → '이 캐릭터로 시작!' → 광장
   if (!D.game.creatorDone && UI.openCreator) { try { Sfx && Sfx.unlock && Sfx.unlock(); } catch (e) {} UI.openCreator({ mode: 'new', onDone: () => beginField() }); return; }
@@ -340,7 +340,6 @@ function initCanvasTouch(){
 /* ------------------------------------------------------------------ 이벤트 바인딩 */
 function bindUI(){
   $('#btnStart').addEventListener('click', (e) => { e.preventDefault(); sfxClick(); startGame(); });
-  $('#btnStart').addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') { e.preventDefault(); startGame(); } });
   $('#titleMusic').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleMute(); });
 
   $('#codexChip').addEventListener('click', () => { sfxClick(); UI.openCodex(); });
@@ -441,7 +440,7 @@ function frame(ts){
   let rawDt = (now - app.last) / 1000; app.last = now;
   if (!(rawDt > 0)) rawDt = 0.016; const dt = Math.min(rawDt, 0.05);
   app.frames++; app.t += dt;
-  if (app.mode === 'title') { W.updateTitle(dt); W.renderer.render(W.title.scene, W.title.cam); if (UI.updateEmotes) UI.updateEmotes(dt); return; }
+  if (app.mode === 'title') { if(D.Front && !D.Front.live && !(D.V96 && D.V96.cut && D.V96.cut.active)) return; if(!(D.V96?.cut?.active&&D.V96.cut.timeline?.state().paused))W.updateTitle(dt); if(D.V96?.cut?.active)D.V96.updateCutscene?.(dt); W.renderer.render(W.title.scene, W.title.cam); if (UI.updateEmotes) UI.updateEmotes(dt); return; }
   if (app.mode === 'field') {
     let ix = app.joy.x, iz = app.joy.z;
     const K = app.keys;
@@ -520,16 +519,18 @@ function frame(ts){
 }
 
 /* ------------------------------------------------------------------ 로딩 & 부트 */
-function setLoad(p){
-  const fill = $('#loadFill'); if (fill) fill.style.width = Math.round(p * 100) + '%';
-  const sub = $('#loadSub'); if (sub) sub.textContent = '불러오는 중… ' + Math.round(p * 100) + '%';
+function setLoad(p, phase){ if(D.Front)D.Front.progress(p,phase); }
+function hideLoading(){ if(D.Front)D.Front.hideLoading(); }
+function bootError(e){
+  console.error('[CPL boot]',e);
+  if(D.Front)D.Front.fail(D.bootBlockedReason || D.saveBlockedReason || '게임을 시작하지 못했어요. 연결 상태를 확인한 뒤 다시 시도해 주세요.');
 }
-function hideLoading(){ const l = $('#loading'); if (l) l.classList.add('done'); }
 
 function boot(){
-  if (app.booting || app.ready) return; app.booting = true;
+  if (app.booting || app.ready || (D.Front && D.Front.state==='error')) return; app.booting = true;
   try {
-    const had = D.load(); if (!had) { D.ensureStarter(); D.save(); }
+    if (D.bootBlockedReason) throw new Error(D.bootBlockedReason);
+    const had = D.load(); if (D.saveBlockedReason) throw new Error(D.saveBlockedReason); if (!had) { D.ensureStarter(); D.save(); }
     D.ensureStarter();
     applySettings();
     bindUI(); initJoy(); initCanvasTouch();
@@ -538,34 +539,33 @@ function boot(){
     if (UI.initV94) UI.initV94();
     if (UI.initV95) UI.initV95();
     try { if (W.multiplayer && W.multiplayer.init) W.multiplayer.init(); } catch (e) {}
-    setLoad(0.02);
-    W.loadAll((p) => setLoad(0.02 + p * 0.82)).then(() => {
-      setLoad(0.86);
+    setLoad(0.02, '모험 준비 중');
+    W.loadAll((p) => setLoad(0.02 + p * 0.82, '월드와 캐릭터 불러오는 중')).then(() => {
+      setLoad(0.86, '생활 에셋 준비 중');
       // 생활 에셋(음식 GLB) → 3D 썸네일
       const lifeReady = W.loadLifeAssets ? W.loadLifeAssets() : Promise.resolve(true);
       return lifeReady.then(() => {
-        setLoad(0.9);
+        setLoad(0.9, '마을과 탐험 지역 준비 중');
         W.buildTitleScene();
         W.buildFieldScene();
         W.buildCafeScene();
         W.buildArenaScene();
-        setLoad(0.94);
+        setLoad(0.94, '펫과 장비 미리보기 준비 중');
         W.renderAllPortraits();
         if (W.initLife) { try { W.initLife(); } catch (e) {} }
         W.spawnWildPets(); W.spawnPartyPets(); W.rebuildCafeFurniture();
         UI.initLabels(); UI.refreshHud(); UI.applyHudLayout();
-        setLoad(1);
         setMode('title'); app.started = false;
         document.body.classList.remove('boot'); document.body.classList.add('title-on');
-        setTimeout(() => { hideLoading(); }, 180);
+        if(D.Front && !D.Front.ready()) return;
         app.ready = true; app.last = performance.now();
+        setTimeout(() => { hideLoading(); }, 180);
         requestAnimationFrame(frame);
         console.log('[CUBE PET LAND] v' + D.VERSION + ' ready · pets 24 · portraits ' + Object.keys(W.PORTRAITS).length + ' · thumbs ' + Object.keys(W._thumbs || {}).length);
       });
-    }).catch((e) => { console.error('[CPL boot]', e); const sub = $('#loadSub'); if (sub) sub.textContent = '시작 중 문제가 생겼어요: ' + (e && e.message ? e.message : e); });
+    }).catch(bootError);
   } catch (e) {
-    console.error('[CPL boot]', e);
-    const sub = $('#loadSub'); if (sub) sub.textContent = '시작 중 문제가 생겼어요: ' + (e && e.message ? e.message : e);
+    bootError(e);
   }
 }
 

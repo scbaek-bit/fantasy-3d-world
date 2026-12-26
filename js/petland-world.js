@@ -17,7 +17,16 @@ W.tex = {};
 /* ------------------------------------------------------------------ 렌더러 */
 const canvas = document.getElementById('scene');
 W.canvas = canvas;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+} catch (error) {
+  D.bootBlockedReason = '3D 그래픽을 시작할 수 없어요. WebGL 및 브라우저의 그래픽 가속을 확인한 후 다시 열어 주세요.';
+  if (D.Front) D.Front.fail(D.bootBlockedReason);
+  else { const status = document.getElementById('loadSub'); if (status) status.textContent = D.bootBlockedReason; }
+  console.error('[CPL renderer]', error);
+  throw error;
+}
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 W.windUniform = { value: 0 };
@@ -492,9 +501,9 @@ W.title = { scene: null, cam: null, pets: [], t: 0 };
 W.buildTitleScene = function(){
   const T = W.title;
   const sc = new THREE.Scene(); T.scene = sc;
-  sc.fog = new THREE.Fog(0xcfeeff, 26, 110);
+  sc.fog = new THREE.Fog(0xd9e4cf, 26, 110);
   if (W.envTex) sc.environment = W.envTex;
-  sc.add(makeSky([0x4aa8ee, 0x9edcff, 0xfff3d9]));
+  sc.add(makeSky([0x608b9b, 0xb5d3c6, 0xffe8bd]));
   addClouds(sc, 7, 16, 30, 55);
   const hemi = new THREE.HemisphereLight(0xdff2ff, 0x8cc47a, 0.46); sc.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff0cf, 1.05); sun.position.set(-5, 10, 6); sun.castShadow = true;
@@ -557,14 +566,14 @@ W.buildTitleScene = function(){
     T.pets.push({ pet, key, x, z, ry, ph: i * 1.13, spd: 0.5 + (i % 4) * 0.13, rx: 0.28 + (i % 3) * 0.16, rz: 0.2 + (i % 2) * 0.14, hop: 0.16 + (i % 3) * 0.05, spar: !!spar, pair: (i + 1) % layout.length, rate: 6.2 + (i % 3) * 0.9, emoteAt: 1.6 + (i % 5) * 0.6, line: SB[i % SB.length], flip: 0, sq: 0 });
   });
   // 축하 색종이 (InstancedMesh) + 가랜드 깃발 + 등불
-  const cN = 80; const cGeo = new THREE.PlaneGeometry(0.11, 0.075);
+  const cN = 20; const cGeo = new THREE.PlaneGeometry(0.11, 0.075);
   const conf = new THREE.InstancedMesh(cGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }), cN); conf.frustumCulled = false;
   T.confetti = { mesh: conf, data: [] };
-  const cCols = [0xff5e4d, 0xffe033, 0x29b6ff, 0x2fe69d, 0xff8ad0, 0xb08cff];
+  const cCols = [0xd7b47a, 0xe9d8a5, 0x92b7a0, 0xb8c9b7];
   for (let i = 0; i < cN; i++) { const a = Math.random() * TAU, r = 1.2 + Math.random() * 5.2; T.confetti.data.push({ x: Math.cos(a) * r, z: -1.4 + Math.sin(a) * r * 0.8, y0: 1.2 + Math.random() * 5.5, sp: 0.22 + Math.random() * 0.3, ph: Math.random() * 6, rx: Math.random() * 6, ry: Math.random() * 6 }); try { conf.setColorAt(i, new THREE.Color(cCols[i % cCols.length])); } catch (e) {} }
   if (conf.instanceColor) conf.instanceColor.needsUpdate = true; sc.add(conf);
   // 가랜드 깃발 줄 (분수 뒤 → 좌우 기둥) + 색색 등불
-  const flagCols = [0xff5e4d, 0xffe033, 0x29b6ff, 0x2fe69d, 0xff8ad0];
+  const flagCols = [0xaf694c, 0xd3ae70, 0x769e8e, 0x7e9f90];
   for (let side = -1; side <= 1; side += 2) {
     for (let k = 0; k < 7; k++) {
       const u = k / 6; const fx2 = side * (1.2 + u * 3.8), fy = 3.35 + Math.sin(u * Math.PI) * 0.45 - u * 0.15, fz = -3.6 - u * 0.4;
@@ -1194,7 +1203,7 @@ W.updateField = function(dt, input){
     let tiltX = 0; if (Fd.heroRollT > 0) { Fd.heroRollT = Math.max(0, Fd.heroRollT - rawDt); tiltX = Math.sin((1 - Fd.heroRollT / 0.26) * Math.PI) * TAU; }
     if (Fd.heroReactT > 0) Fd.heroReactT = Math.max(0, Fd.heroReactT - rawDt);
     const bounce = Fd.heroReactT > 0 ? Math.abs(Math.sin(Fd.heroReactT * 16)) * 0.16 : 0;
-    Fd.hero.group.scale.set(sx2, sy2, sx2); Fd.hero.group.rotation.x = tiltX; Fd.hero.group.position.y = p.y + bounce;
+    Fd.hero.group.scale.set(Fd.hero.nativeRig?1:sx2, Fd.hero.nativeRig?1:sy2, Fd.hero.nativeRig?1:sx2); Fd.hero.group.rotation.x = tiltX; Fd.hero.group.position.y = p.y + bounce;
     const _oneShot = (Fd.hero.cur === 'Attack' || Fd.hero.cur === 'Block' || Fd.hero.cur === 'Cheer') && (Fd.hero._atkT || 0) > 0;
     if (!p.jumping && Fd.heroRollT <= 0 && !_oneShot) {
       if (p.speed > 0.8) { Fd.hero.play('Running_A', clamp(p.speed / 6.4, 0.55, 1.35)); Fd.hero.group.rotation.z = Math.sin(t * 11) * 0.045; }

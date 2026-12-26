@@ -1,0 +1,9 @@
+{
+  "startControls": 3,
+  "sharedController": true,
+  "requestCount": 1,
+  "exitCount": 1,
+  "unsupportedNotice": true,
+  "webkitSupport": true,
+  "actualBrowser": "not-run"
+}

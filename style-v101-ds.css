@@ -64,8 +64,8 @@ body #heroHud{
 body #heroHud .hh-top, body #heroHud .hh-name, body #heroHud #heroLv, body #heroHud #heroClsName, body #heroHud #heroHpNum{ color:#4A3321 !important; text-shadow:none !important; }
 body #heroHud #heroLv{ background:#FFB938 !important; color:#3A2A1B !important; border:1.5px solid #4A3321 !important; }
 body #heroHud .hh-bars{ background:rgba(74,51,33,.28) !important; border:1.5px solid #4A3321 !important; border-radius:999px; height:10px !important; }
-body #heroHud .hh-hp em{ background:#FF9A3C !important; }
-body #heroHud .hh-xp em{ background:#4FB3E8 !important; }
+body #heroHud .hh-hp em{ background:var(--gds-hp-fill,#FF9A3C) !important; }
+body #heroHud .hh-xp em{ background:var(--gds-xp-fill,#4FB3E8) !important; }
 
 /* 대표 펫 링 (portrait-ring) */
 body #petRing{
@@ -94,14 +94,14 @@ body .v9-joybase #joyKnob, body #joyKnob{
 /* 액션 버튼 (u-atk / u-skill / u-dodge / u-jump) */
 body .v9-acts{ width:220px !important; height:200px; }
 body .v9-act.main{
-  background:url('assets/ui/unified/u-atk.png?v=33') center/contain no-repeat !important;
+  background:var(--gds-action-frame,url('assets/ui/unified/u-atk.png?v=33')) center/contain no-repeat !important;
   border:0 !important; box-shadow:none !important; opacity:1 !important;
   left:86px !important; top:94px !important; width:92px !important; height:92px !important; border-radius:50%;
   filter:drop-shadow(0 3px 0 rgba(74,51,33,.45));
 }
-body .v9-act.sub.skill{ background:url('assets/ui/unified/u-skill.png?v=33') center/contain no-repeat !important; border:0 !important; box-shadow:none !important; opacity:1 !important; left:26px !important; top:64px !important; width:64px !important; height:64px !important; filter:drop-shadow(0 3px 0 rgba(74,51,33,.4)); }
-body .v9-act.sub.dodge{ background:url('assets/ui/unified/u-dodge.png?v=33') center/contain no-repeat !important; border:0 !important; box-shadow:none !important; opacity:1 !important; left:112px !important; top:24px !important; width:64px !important; height:64px !important; filter:drop-shadow(0 3px 0 rgba(74,51,33,.4)); }
-body .v9-act.sub.jump{ background:url('assets/ui/unified/u-jump.png?v=33') center/contain no-repeat !important; border:0 !important; box-shadow:none !important; opacity:1 !important; left:156px !important; top:88px !important; width:60px !important; height:60px !important; filter:drop-shadow(0 3px 0 rgba(74,51,33,.4)); }
+body .v9-act.sub.skill{ background:var(--gds-action-frame,url('assets/ui/unified/u-skill.png?v=33')) center/contain no-repeat !important; border:0 !important; box-shadow:none !important; opacity:1 !important; left:26px !important; top:64px !important; width:64px !important; height:64px !important; filter:drop-shadow(0 3px 0 rgba(74,51,33,.4)); }
+body .v9-act.sub.dodge{ background:var(--gds-action-frame,url('assets/ui/unified/u-dodge.png?v=33')) center/contain no-repeat !important; border:0 !important; box-shadow:none !important; opacity:1 !important; left:112px !important; top:24px !important; width:64px !important; height:64px !important; filter:drop-shadow(0 3px 0 rgba(74,51,33,.4)); }
+body .v9-act.sub.jump{ background:var(--gds-action-frame,url('assets/ui/unified/u-jump.png?v=33')) center/contain no-repeat !important; border:0 !important; box-shadow:none !important; opacity:1 !important; left:156px !important; top:88px !important; width:60px !important; height:60px !important; filter:drop-shadow(0 3px 0 rgba(74,51,33,.4)); }
 body .v9-act.main > svg, body .v9-act.sub > svg{ opacity:0 !important; }
 body .v9-act > .act-tag{
   position:absolute; bottom:-4px; left:50%; transform:translateX(-50%);
@@ -586,15 +586,15 @@ body #v101SuikaMission{ font-size:10px !important; padding:1px 7px !important; }
 
 /* ================================================================ 23) v10.2 — 미니게임 풀블리드 심리스 (Rule #18) · 두더지 크림 헤더 · 붕어빵 탭 테마 */
 /* (1) 아트워크가 모바일 화면 끝까지 — 캔버스 박스/금테 프레임 제거, 풀스크린 배경 뒤에 플로팅 크림 HUD 칩 */
-#tileHud.on .v96-screen{ background: linear-gradient(rgba(12,8,30,.16), rgba(12,8,30,.16)), url('assets/minigames/tileking-bg.jpg?v=33') center/cover no-repeat !important; }
-#tidyHud.on .v96-screen{ background: linear-gradient(rgba(60,36,10,.10), rgba(60,36,10,.10)), url('assets/minigames/tidy-bg.jpg?v=33') center/cover no-repeat !important; }
-#bungeoHud.on .v96-screen{ background: url('assets/minigames/bungeo-bg.jpg?v=33') center/cover no-repeat !important; }
-#arrowHud.on .v96-screen{ background: url('assets/minigames/v101-busjam/busjam-bg.jpg?v=33') center/cover no-repeat !important; }
-#arrowHud[data-mood="1"] .v96-screen{ background: linear-gradient(rgba(255,132,52,.17), rgba(255,132,52,.17)), url('assets/minigames/v101-busjam/busjam-bg.jpg?v=33') center/cover no-repeat !important; }
-#arrowHud[data-mood="2"] .v96-screen{ background: linear-gradient(rgba(14,16,58,.42), rgba(14,16,58,.42)), url('assets/minigames/v101-busjam/busjam-bg.jpg?v=33') center/cover no-repeat !important; }
-#potionHud.on .v96-screen{ background: linear-gradient(rgba(20,10,50,.05), rgba(20,10,50,.05)), url('assets/minigames/v100/potion-bg.jpg?v=33') center/cover no-repeat !important; }
-#helixHud.on .v96-screen{ background: linear-gradient(rgba(10,6,40,.08), rgba(10,6,40,.08)), url('assets/minigames/v100/helix-bg.jpg?v=33') center/cover no-repeat !important; }
-#tetrisHud.on .v96-screen{ background: url('assets/minigames/tetris-bg.jpg?v=33') center/cover no-repeat !important; }
+#tileHud.on .v96-screen{ background: linear-gradient(rgba(12,8,30,.16), rgba(12,8,30,.16)), url('assets/minigames/tileking-bg.jpg?v=p1.14') center/cover no-repeat !important; }
+#tidyHud.on .v96-screen{ background: linear-gradient(rgba(60,36,10,.10), rgba(60,36,10,.10)), url('assets/minigames/tidy-bg.jpg?v=p1.14') center/cover no-repeat !important; }
+#bungeoHud.on .v96-screen{ background: url('assets/minigames/bungeo-bg.jpg?v=p1.14') center/cover no-repeat !important; }
+#arrowHud.on .v96-screen{ background: url('assets/minigames/v101-busjam/busjam-bg.jpg?v=p1.14') center/cover no-repeat !important; }
+#arrowHud[data-mood="1"] .v96-screen{ background: linear-gradient(rgba(255,132,52,.17), rgba(255,132,52,.17)), url('assets/minigames/v101-busjam/busjam-bg.jpg?v=p1.14') center/cover no-repeat !important; }
+#arrowHud[data-mood="2"] .v96-screen{ background: linear-gradient(rgba(14,16,58,.42), rgba(14,16,58,.42)), url('assets/minigames/v101-busjam/busjam-bg.jpg?v=p1.14') center/cover no-repeat !important; }
+#potionHud.on .v96-screen{ background: linear-gradient(rgba(20,10,50,.05), rgba(20,10,50,.05)), url('assets/minigames/v100/potion-bg.jpg?v=p1.14') center/cover no-repeat !important; }
+#helixHud.on .v96-screen{ background: linear-gradient(rgba(10,6,40,.08), rgba(10,6,40,.08)), url('assets/minigames/v100/helix-bg.jpg?v=p1.14') center/cover no-repeat !important; }
+#tetrisHud.on .v96-screen{ background: url('assets/minigames/tetris-bg.jpg?v=p1.14') center/cover no-repeat !important; }
 
 body #arcadePlay #tileHud .v96-cv, body #arcadePlay #tidyHud .v96-cv, body #arcadePlay #bungeoHud .v96-cv, body #arcadePlay #arrowHud .v96-cv,
 body #arcadePlay #potionHud .v96-cv, body #arcadePlay #helixHud .v96-cv, body #arcadePlay #tetrisHud .v96-cv{
@@ -803,3 +803,29 @@ body #arcadePlay .v96-subhead .v96-hintbar .v96-combo-lbl:empty{ display:none !i
   body #arcadePlay #bungeoHud .v96-subhead .v96-hintbar b{ font-size:9px !important; }
   body #arcadePlay #bungeoHud .v96-subhead .v96-hintbar .v96-combo-lbl{ font-size:8.5px !important; padding:0 5px !important; }
 }
+
+/* P1-14: a route of actual unlocked stages, using the same arcade action contract. */
+#arcadeHubModal #arcadeBody .arc-card .arc-stages:has(.route-track){padding:0;border:0;grid-template-columns:minmax(0,1fr);gap:6px;}
+#arcadeHubModal .route-heading{display:flex;align-items:center;justify-content:space-between;padding:7px 13px;background:#294a35;color:#ffe9b6;border-radius:12px;min-height:65px}
+#arcadeHubModal .route-heading b,#arcadeHubModal .route-heading small{display:block}
+#arcadeHubModal .route-heading b{font:700 17px var(--font-title,'Jua',sans-serif)}
+#arcadeHubModal .route-heading small{font-size:12px;color:#d9e6c8;margin-top:4px}
+#arcadeHubModal .route-heading img{object-fit:contain}
+#arcadeHubModal .route-scroll{max-height:365px;overflow-y:auto;overscroll-behavior:contain;border:2px solid #4a3321;border-radius:15px;scrollbar-width:thin;scrollbar-color:#bc955b #3a4934}
+#arcadeHubModal .route-track{position:relative;padding:13px 10px 21px;background-color:#536a41;background-image:linear-gradient(#14261638,#14261638),var(--route-bg);background-size:100% 410px;background-position:center top;background-repeat:repeat-y}
+#arcadeHubModal .route-row{position:relative;display:flex;align-items:center;justify-content:space-around;height:83px}
+#arcadeHubModal .route-row:nth-child(even){flex-direction:row-reverse}
+#arcadeHubModal .route-row:before,#arcadeHubModal .route-row:not(:last-child):after{content:"";position:absolute;background:#e6c689;border:2px solid #8a6037;box-shadow:0 2px 2px #26190a60;pointer-events:none}
+#arcadeHubModal .route-row:before{left:16.67%;right:16.67%;height:10px;top:calc(50% - 5px);border-width:2px 0;border-radius:5px}
+#arcadeHubModal .route-row:not(:last-child):after{left:calc(83.33% - 5px);top:50%;width:10px;height:83px;border-width:0 2px;border-radius:5px}
+#arcadeHubModal .route-row:nth-child(even):not(:last-child):after{left:calc(16.67% - 5px)}
+#arcadeHubModal #arcadeBody .arc-card .arc-stage.route-node{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;flex-direction:column;width:55px;height:55px;min-height:55px;padding:4px;background:#ffecc4!important;border:3px solid #a7733e!important;border-radius:50%!important;box-shadow:0 4px 0 #65431e,0 5px 9px #23180d60!important}
+#arcadeHubModal #arcadeBody .arc-card .arc-stage.route-node b{font-size:18px}
+#arcadeHubModal #arcadeBody .arc-card .arc-stage.route-node.done{background:#ffd668!important;border-color:#fff0b3!important}
+#arcadeHubModal #arcadeBody .arc-card .arc-stage.route-node.route-next{background:#8be291!important;color:#244229!important;border-color:#e1f7ac!important}
+#arcadeHubModal #arcadeBody .arc-card .arc-stage.route-node[disabled]{opacity:1;background:#8f816c!important;color:#f1dfbc!important;border-color:#cbb892!important;box-shadow:0 3px 0 #58472f!important}
+#arcadeHubModal .route-node[disabled] .st-lock svg{color:#f3e4bc!important}
+#arcadeHubModal .route-node:focus-visible{outline:3px solid #fffad2;outline-offset:3px}
+
+#arcadeHubModal .route-story{font:500 12px/1.35 system-ui,sans-serif;color:#e9d9b0;margin:5px 0 0;max-width:32ch}
+#arcadeHubModal .route-heading img{flex:none}

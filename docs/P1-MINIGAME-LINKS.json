@@ -1,0 +1,258 @@
+{
+  "status": "proposal-not-live",
+  "policy": "전용 재료의 최초 발행은 해당 활동만, 거래로 취득 가능. 숙련 증표는 직접 획득만. 필수 성장에는 대체 경로 제공. 배율, 확률, 레시피 미확정.",
+  "links": [
+    {
+      "gameId": "rush",
+      "place": "성문 배달소",
+      "npc": "경비대장",
+      "material": {
+        "id": "mg_rush_material",
+        "name": "전령 휘장 조각",
+        "sourceOnly": true,
+        "tradeable": true
+      },
+      "mastery": {
+        "id": "mg_rush_mastery",
+        "name": "바람길 배달왕",
+        "sourceOnly": true,
+        "tradeable": false
+      },
+      "use": "경비대 장비 제작 및 마을 보급"
+    },
+    {
+      "gameId": "petdoku",
+      "place": "고대 유적 기록소",
+      "npc": "지도 연구원",
+      "material": {
+        "id": "mg_petdoku_material",
+        "name": "기억의 문양석",
+        "sourceOnly": true,
+        "tradeable": true
+      },
+      "mastery": {
+        "id": "mg_petdoku_mastery",
+        "name": "문양 해독가",
+        "sourceOnly": true,
+        "tradeable": false
+      },
+      "use": "유물 복원 및 던전 지도"
+    },
+    {
+      "gameId": "survival",
+      "place": "숲 감시탑",
+      "npc": "숲 수호대",
+      "material": {
+        "id": "mg_survival_material",
+        "name": "수호 결정",
+        "sourceOnly": true,
+        "tradeable": true
+      },
+      "mastery": {
+        "id": "mg_survival_mastery",
+        "name": "폭풍 생존자",
+        "sourceOnly": true,
+        "tradeable": false
+      },
+      "use": "보조 무기 및 수호 장비 제작"
+    },
+    {
+      "gameId": "match3",
+      "place": "마을 디저트 공방",
+      "npc": "카페 주인",
+      "material": {
+        "id": "mg_match3_material",
+        "name": "별빛 설탕",
+        "sourceOnly": true,
+        "tradeable": true
+      },
+      "mastery": {
+        "id": "mg_match3_mastery",
+        "name": "디저트 장인",
+        "sourceOnly": true,
+        "tradeable": false
+      },
+      "use": "희귀 요리 재료 및 카페 상품"
+    },
+    {
+      "gameId": "suika",
+      "place": "햇살 들판 농장",
+      "npc": "농장지기",
+      "material": {
+        "id": "mg_suika_material",
+        "name": "황금 씨앗",
+        "sourceOnly": true,
+        "tradeable": true
+      },
+      "mastery": {
+        "id": "mg_suika_mastery",
+        "name": "수확의 달인",
+        "sourceOnly": true,
+        "tradeable": false
+      },
+      "use": "농장 작물 및 펫 간식"
+    },
+    {
+      "gameId": "mole",
+      "place": "두더지 밭",
+      "npc": "정원사",
+      "material": {
+        "id": "mg_mole_material",
+        "name": "땅의 맥석",
+        "sourceOnly": true,
+        "tradeable": true
+      },
+      "mastery": {
+        "id": "mg_mole_mastery",
+        "name": "밭 지킴이",
+        "sourceOnly": true,
+        "tradeable": false
+      },
+      "use": "농장 도구 및 방어구 재료"
+    },
+    {
+      "gameId": "bungeo",
+      "place": "붕어빵 포장마차",
+      "npc": "요리사",
+      "material": {
+        "id": "mg_bungeo_material",
+        "name": "노릇한 반죽 인장",
+        "sourceOnly": true,
+        "tradeable": true
+      },
+      "mastery": {
+        "id": "mg_bungeo_mastery",
+        "name": "갓 구운 명인",
+        "sourceOnly": true,
+        "tradeable": false
+      },
+      "use": "요리법 및 카페 장식"
+    },
+    {
+      "gameId": "blockblast",
+      "place": "마을 공방",
+      "npc": "공방장",
+      "material": {
+        "id": "mg_blockblast_material",
+        "name": "정밀 가공 결정",
+        "sourceOnly": true,
+        "tradeable": true
+      },
+      "mastery": {
+        "id": "mg_blockblast_mastery",
+        "name": "공방의 손",
+        "sourceOnly": true,
+        "tradeable": false
+      },
+      "use": "가구 및 장비 제작 보조 재료"
+    },
+    {
+      "gameId": "arrow",
+      "place": "마을 버스 정류장",
+      "npc": "운송 관리인",
+      "material": {
+        "id": "mg_arrow_material",
+        "name": "정비용 톱니",
+        "sourceOnly": true,
+        "tradeable": true
+      },
+      "mastery": {
+        "id": "mg_arrow_mastery",
+        "name": "정류장 해결사",
+        "sourceOnly": true,
+        "tradeable": false
+      },
+      "use": "수레·탈것 외형 및 운송 장식"
+    },
+    {
+      "gameId": "potionsort",
+      "place": "연금술 연구소",
+      "npc": "연금술사",
+      "material": {
+        "id": "mg_potionsort_material",
+        "name": "순수 마력 원액",
+        "sourceOnly": true,
+        "tradeable": true
+      },
+      "mastery": {
+        "id": "mg_potionsort_mastery",
+        "name": "포션 조색가",
+        "sourceOnly": true,
+        "tradeable": false
+      },
+      "use": "특수 포션 및 마법 장비"
+    },
+    {
+      "gameId": "helix",
+      "place": "바람의 탑",
+      "npc": "탑 관리인",
+      "material": {
+        "id": "mg_helix_material",
+        "name": "바람의 깃털",
+        "sourceOnly": true,
+        "tradeable": true
+      },
+      "mastery": {
+        "id": "mg_helix_mastery",
+        "name": "바람길 탐험가",
+        "sourceOnly": true,
+        "tradeable": false
+      },
+      "use": "이동 장비 외형 및 기동 장비 재료"
+    },
+    {
+      "gameId": "tidy",
+      "place": "카페 창고",
+      "npc": "정리 담당 펫",
+      "material": {
+        "id": "mg_tidy_material",
+        "name": "정돈된 보물함 부품",
+        "sourceOnly": true,
+        "tradeable": true
+      },
+      "mastery": {
+        "id": "mg_tidy_mastery",
+        "name": "정리의 달인",
+        "sourceOnly": true,
+        "tradeable": false
+      },
+      "use": "수납 가구 및 카페 꾸미기"
+    },
+    {
+      "gameId": "tileking",
+      "place": "유적 발굴 현장",
+      "npc": "발굴 조사원",
+      "material": {
+        "id": "mg_tileking_material",
+        "name": "유물 조각",
+        "sourceOnly": true,
+        "tradeable": true
+      },
+      "mastery": {
+        "id": "mg_tileking_mastery",
+        "name": "유적 복원가",
+        "sourceOnly": true,
+        "tradeable": false
+      },
+      "use": "유물 도감 및 선택형 비밀 탐험"
+    },
+    {
+      "gameId": "tetris",
+      "place": "마을 물류 창고",
+      "npc": "창고지기",
+      "material": {
+        "id": "mg_tetris_material",
+        "name": "건축 마력 블록",
+        "sourceOnly": true,
+        "tradeable": true
+      },
+      "mastery": {
+        "id": "mg_tetris_mastery",
+        "name": "물류의 신",
+        "sourceOnly": true,
+        "tradeable": false
+      },
+      "use": "하우징 및 마을 가구 제작"
+    }
+  ]
+}

@@ -8,12 +8,6 @@
 /* ================================================================
    ① 타이틀 로고
    ================================================================ */
-#titleScr .title-logo-wrap[data-v98-logo="1"] { filter: none; }
-.title-wordmark.v98-logo { width: 100%; height: auto; display: block; overflow: visible; filter: drop-shadow(0 8px 0 rgba(22, 25, 37, .26)); }
-.title-wordmark.v98-logo text { paint-order: stroke fill; }
-@media (max-height: 500px) {
-  #titleScr .title-logo-wrap[data-v98-logo="1"] { width: min(42vw, 300px); }
-}
 
 /* ================================================================
    ② 오락실 목록형 허브
@@ -265,7 +259,7 @@ body.mode-field .v9-coins { padding: 3px 7px !important; }
 /* ---- 8) 두더지 팡! — 사전 제작 정원 배경(mole-bg.jpg) 위에 굴 배치 ---- */
 #arcadePlay[data-game="mole"] {
   background-color: #8fd26a !important;
-  background-image: url('assets/minigames/mole-bg.jpg?v=33') !important;
+  background-image: url('assets/minigames/mole-bg.jpg?v=p1.14') !important;
   background-position: center center !important; background-size: cover !important; background-repeat: no-repeat !important;
 }
 #arcadePlay[data-game="mole"] .mk-top, #arcadePlay[data-game="mole"] .mk-scorechip, #arcadePlay[data-game="mole"] .mk-feverbar { box-shadow: 0 3px 0 rgba(26,28,32,.55) !important; }
@@ -284,19 +278,6 @@ body.mode-field .v9-coins { padding: 3px 7px !important; }
   box-shadow: 0 5px 0 var(--cp-ink); pointer-events: none; animation: pdIntro3 3s ease-out forwards; white-space: nowrap;
 }
 @keyframes pdIntro3 { 0% { opacity: 0; transform: translate(-50%, -40%) scale(.85); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 82% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -60%) scale(.96); } }
-
-/* ---- 10) 창작 화면(Rule #17) 변경권 안내 ---- */
-#creatorScr #crSub { font-weight: 800; }
-.cr-ticket-bar {
-  display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
-  margin: 6px 0 2px; font-family: var(--font-display); font-size: 11.5px; color: var(--cp-ink);
-}
-.cr-ticket-bar span { display: inline-flex; align-items: center; gap: 4px; background: #FFF8E8; border: 2.5px solid var(--cp-ink); border-radius: 999px; padding: 3px 10px; box-shadow: 0 2px 0 var(--cp-ink); white-space: nowrap; }
-.cr-ticket-bar span b { color: #D9480F; }
-.cr-ticket-bar span.ok { background: #D8FFE4; }
-.cr-ticket-bar span.miss { background: #FFE0DA; color: #B42318; }
-#creatorScr .cr-name-hint.need-ticket { color: #B42318; font-weight: 800; }
-#creatorScr .cr-name-hint.free { color: #1B7F3B; font-weight: 800; }
 
 /* ---- 11) 상점 변경권 카드 ---- */
 .shop-card .sc-ticket-badge { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-display); font-size: 11px; background: #FFE033; color: var(--cp-ink); border: 2px solid var(--cp-ink); border-radius: 999px; padding: 1px 8px; margin-left: 4px; }
@@ -438,10 +419,10 @@ body.mode-arcade #arcadePlay { background: #0c1222; }
 .v96-hud .v96-stage { position: relative; z-index: 1; }
 .v96-hud .v96-cv { border: 0 !important; border-radius: 16px !important; box-shadow: 0 6px 18px rgba(0,0,0,.35) !important; background: transparent !important; }
 #arcadePlay[data-game="tidy"] .v96-stage, #arcadePlay[data-game="tileking"] .v96-stage, #arcadePlay[data-game="blockblast"] .v96-stage { background-position: center; background-size: cover; background-repeat: no-repeat; border-radius: 18px; margin: 0 2px; }
-#arcadePlay[data-game="tidy"] .v96-hud .v96-stage, #tidyHud .v96-stage { background-image: url('assets/minigames/tidy-bg.jpg?v=33'); }
-#tileHud .v96-stage { background-image: url('assets/minigames/tileking-bg.jpg?v=33'); }
-#blockHud .v96-stage { background-image: url('assets/minigames/blockblast-bg.jpg?v=33'); }
-#bungeoHud .v96-stage { background: url('assets/minigames/bungeo-bg.jpg?v=33') center/cover no-repeat; border-radius: 18px; margin: 0 2px; }
+#arcadePlay[data-game="tidy"] .v96-hud .v96-stage, #tidyHud .v96-stage { background-image: url('assets/minigames/tidy-bg.jpg?v=p1.14'); }
+#tileHud .v96-stage { background-image: url('assets/minigames/tileking-bg.jpg?v=p1.14'); }
+#blockHud .v96-stage { background-image: url('assets/minigames/blockblast-bg.jpg?v=p1.14'); }
+#bungeoHud .v96-stage { background: url('assets/minigames/bungeo-bg.jpg?v=p1.14') center/cover no-repeat; border-radius: 18px; margin: 0 2px; }
 #bungeoHud .v96-cv { opacity: 1; } /* v10.3: 구 v9.8의 0.001 숨김 규칙 제거 — v10.0에서 캔버스 가시성 복구, v10.3에서 근본 정리(캔버스가 잘못 숨으면 전면 백지가 된다) */
 .v96-hud .v96-foot { background: rgba(14,18,28,.62) !important; color: #fff !important; border: 0 !important; box-shadow: none !important; border-radius: 999px; padding: 4px 12px !important; font-size: 10px !important; line-height: 1.25; margin: 0 auto; max-width: 94%; opacity: .92; animation: v99HintFade .8s ease 7s forwards; }
 .v96-hud .v96-foot .v96-helper { background: linear-gradient(180deg,#FFA3D6,#FF3D9C) !important; color: #fff !important; border: 2px solid #1A1C20 !important; box-shadow: 0 2px 0 #1A1C20 !important; padding: 3px 10px !important; font-size: 12px; }
@@ -452,42 +433,6 @@ body.mode-arcade #arcadePlay { background: #0c1222; }
 /* 10) 아케이드 진행도 칩/플로팅 텍스트 불투명 유지 (#41889) */
 #arcadeFloatLayer span { opacity: 1; }
 #arcadePlay[data-game="survival"] #arcadeFloatLayer { top: 26%; left: 50%; }
-
-/* 11) 캐릭터 선택 화면 (390×844 / 짧은 브라우저 뷰포트) — 3×4 그리드에서도 주황 CTA 가 100dvh 안에 쏙 (#41784) */
-#creatorScr .cr-wrap { gap: 5px; padding-top: calc(env(safe-area-inset-top,0px) + 6px); padding-bottom: calc(env(safe-area-inset-bottom,0px) + 6px); justify-content: center; }
-#creatorScr .cr-head h2 { font-size: 18px; margin: 3px 0 1px; }
-#creatorScr .cr-head p { font-size: 11px; }
-#creatorScr .cr-stage { touch-action: none; cursor: grab; width: min(64vw, 228px); height: min(226px, 27dvh); }
-#creatorScr .cr-stage:active { cursor: grabbing; }
-#creatorScr .cr-classes { gap: 3px; }
-#creatorScr .cr-card { min-height: 50px; padding: 4px 2px 4px; }
-#creatorScr .cr-card .cr-card-ico { width: 18px; height: 18px; }
-#creatorScr .cr-card .cr-card-ico svg { width: 17px; height: 17px; }
-#creatorScr .cr-card b { font-size: 11px; }
-#creatorScr .cr-card small { font-size: 7.5px; }
-#creatorScr .cr-color { width: 27px; height: 27px; }
-#creatorScr .cr-name { gap: 1px; }
-#creatorScr #crNameInput { min-height: 32px; font-size: 15px; }
-#creatorScr .cr-ticket-bar { margin: 1px 0 0; font-size: 10.5px; }
-#creatorScr .cr-ticket-bar span { padding: 2px 9px; }
-#creatorScr .cr-start { min-height: 48px; font-size: 18px; margin-top: 2px; box-shadow: 0 4px 0 var(--ink); animation-duration: 1.6s; }
-#creatorScr .cr-close { width: 32px; height: 32px; }
-@media (orientation: portrait) and (max-height: 760px) {
-  #creatorScr .cr-head p { display: none; }
-  #creatorScr .cr-head h2 { font-size: 15px; }
-  #creatorScr .cr-step { font-size: 9.5px; padding: 1px 8px; }
-  #creatorScr .cr-stage { width: min(52vw, 190px); height: min(170px, 25dvh); }
-  #creatorScr .cr-card { min-height: 44px; padding: 2px; }
-  #creatorScr .cr-card small { display: none; }
-  #creatorScr .cr-color { width: 24px; height: 24px; }
-  #creatorScr #crNameInput { min-height: 28px; font-size: 14px; width: min(46vw, 170px); }
-  #creatorScr .cr-start { min-height: 42px; font-size: 16px; }
-}
-@media (orientation: portrait) and (max-height: 640px) {
-  #creatorScr .cr-wrap { justify-content: flex-start; }
-  #creatorScr .cr-stage { height: min(140px, 22dvh); width: min(46vw, 160px); }
-  #creatorScr .cr-card { min-height: 38px; }
-}
 
 /* 12) 받아치기 바 = 카페 전용 작은 코너 칩 (#42175) · 코인 칩 잉크색 대비 (#42187) */
 #v96Retort.v96-retort { left: auto !important; right: 10px; bottom: calc(env(safe-area-inset-bottom,0px) + 14px) !important; transform: none !important; padding: 3px 8px; gap: 4px; background: rgba(20,24,34,.78); border-radius: 999px; max-width: 92vw; }
@@ -541,7 +486,7 @@ body.chips-collapsed .v9-infrail { display: none !important; }
 body.hud-edit .hud-drag.sel { outline: 3px solid #FFE033 !important; outline-offset: 4px; background: rgba(255,224,51,.22) !important; }
 
 /* 17) 변경권 없음 확인 프롬프트 (#42249) */
-.v99-notk { z-index: 130; display: flex; align-items: center; justify-content: center; }
+.v99-notk { z-index: 160; display: flex; align-items: center; justify-content: center; }
 .v99-notk .notk-sheet { width: min(86vw, 320px); background: #FFF8E8; color: var(--cp-ink); border: 3px solid var(--cp-ink); border-radius: 22px; box-shadow: 0 6px 0 var(--cp-ink); padding: 16px 14px 14px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .v99-notk .notk-ico { width: 46px; height: 46px; border-radius: 50%; background: #FFC83D; border: 3px solid var(--cp-ink); display: grid; place-items: center; }
 .v99-notk .notk-ico svg { width: 24px; height: 24px; }

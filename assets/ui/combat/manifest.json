@@ -1,0 +1,8 @@
+{
+ "status":"P1-10 original generated art; field HUD uses five icons, interact retained as candidate",
+ "size":[256,256],
+ "format":"transparent WebP",
+ "classSkills":{"knight":"shield-bash.webp","ranger":"bolt-volley.webp","mage":"meteor.webp"},
+ "controls":{"dodge":"dodge.webp","jump":"jump.webp","interactCandidate":"interact.webp"},
+ "provenance":"Original generated sprite atlas based on project P1-08 item art."
+}

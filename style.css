@@ -31,32 +31,8 @@ img{-webkit-user-drag:none}
 #scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 
 /* ============================ 로딩 ============================ */
-#loading{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:#e9f5ff;transition:opacity .45s ease}
-#loading::before{content:'';position:absolute;inset:0;background:#bfe6ff;opacity:.8}
-#loading.done{opacity:0;pointer-events:none}
-.load-card{position:relative;width:min(86vw,360px);text-align:center;padding:24px 20px}
-.load-badge svg{width:88px;height:88px;display:block;margin:0 auto 8px}
-.load-title{font-family:'Luckiest Guy','Fredoka',sans-serif;font-size:34px;letter-spacing:1px;color:var(--ink);line-height:1}
-.load-ko{font-family:'Jua';font-size:17px;color:#2f6f8f;margin-top:4px;letter-spacing:2px}
-.load-bar{height:10px;border-radius:999px;background:rgba(28,36,54,.14);overflow:hidden;margin:20px 0 10px}
-#loadFill{display:block;height:100%;width:0;background:var(--ink);border-radius:999px;transition:width .2s ease}
-.load-sub{font-family:'Jua';font-size:13px;color:#33475c}
-.load-tip{margin-top:14px;font-size:12px;color:#4c6072;line-height:1.5;word-break:keep-all}
 
 /* ============================ 타이틀 ============================ */
-#titleScr{position:fixed;inset:0;z-index:120;pointer-events:none;opacity:1;transition:opacity .5s ease}
-#titleScr.done{opacity:0;visibility:hidden;pointer-events:none}
-.title-shade{position:absolute;inset:0;background:rgba(12,20,32,.12);opacity:.55}
-.title-logo-wrap{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 4vh);transform:translateX(-50%);width:min(88vw,470px);display:flex;flex-direction:column;align-items:center}
-.title-wordmark{width:100%;height:auto;display:block;filter:drop-shadow(0 8px 14px rgba(12,20,32,.22))}
-.title-sub{margin-top:-6px;font-family:'Jua','Fredoka',sans-serif;font-size:clamp(18px,4.6vw,24px);color:var(--ink);background:var(--ivory);padding:4px 20px 5px;border-radius:999px;border:3px solid var(--ink);letter-spacing:3px;box-shadow:0 4px 0 rgba(28,36,54,.18)}
-.title-start{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 7vh);transform:translateX(-50%);pointer-events:auto;white-space:nowrap;font-family:'Jua','Fredoka',sans-serif;font-size:20px;color:var(--ivory);padding:15px 40px;border-radius:999px;background:var(--glass);border:1px solid var(--hair-strong);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);letter-spacing:4px;box-shadow:var(--shadow);animation:startPulse 2.6s ease-in-out infinite}
-.title-start:active{background:var(--ivory);color:var(--ink)}
-@keyframes startPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.045)}}
-.title-mute{position:absolute;right:16px;top:calc(env(safe-area-inset-top,0px) + 14px);width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--glass);border:1px solid var(--hair);color:var(--ivory);pointer-events:auto;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.title-mute svg{width:20px;height:20px;display:block}
-.title-mute.muted{opacity:.75}
-.title-ver{position:absolute;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);font-size:11px;opacity:.75;color:var(--ivory);text-shadow:0 1px 3px rgba(8,12,20,.5)}
 
 /* ============================ 공통 모달 ============================ */
 .v9-modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,16,26,.42);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .18s ease}
@@ -387,10 +363,6 @@ body.mode-title #hudTL,body.mode-title #hudTR,body.mode-title #hudBottom,body.mo
 
 /* ============================ 가로(랜드스케이프) ============================ */
 @media (orientation:landscape) and (max-height:520px){
-  .title-logo-wrap{top:calc(env(safe-area-inset-top,0px) + 1.5vh);width:min(46vw,330px)}
-  .title-sub{font-size:15px;padding:2px 14px 3px;border-width:2px;margin-top:-10px}
-  .title-start{font-size:16px;padding:10px 34px;bottom:calc(env(safe-area-inset-bottom,0px) + 5vh);letter-spacing:3px}
-  .title-mute{width:36px;height:36px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px)}
   .v9-tl{left:14px;top:calc(env(safe-area-inset-top,0px) + 10px)}
   .v9-minimap{width:54px;height:54px}
   .v9-goal{height:34px;padding:0 10px;font-size:12px}

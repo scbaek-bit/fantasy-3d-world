@@ -1,19 +1,5 @@
 /* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.3 — 닉네임 · 매치-3 · 서바이벌 HUD/상점/출전선택 · 펫도쿠 파스텔 · 러시 · 폴리시 */
 
-/* ================================================================ 1) 캐릭터 선택: 모험가 이름 입력 */
-.cr-name{ width:100%; display:flex; flex-direction:column; align-items:center; gap:3px; flex:none; font-family:'Jua',sans-serif; }
-.cr-name > label{ font-size:11px; color:#0d3550; font-weight:700; }
-.cr-name > div{ display:flex; align-items:center; gap:6px; }
-#crNameInput{ width:min(52vw, 190px); min-height:36px; border-radius:999px; border:2.5px solid var(--ink); background:#fff; color:var(--ink); font-family:'Jua',sans-serif; font-size:16px; text-align:center; padding:4px 12px; box-shadow:0 3px 0 rgba(22,25,37,.45); outline:none; pointer-events:auto; }
-#crNameInput:focus{ background:#fffbe8; box-shadow:0 0 0 3px #ffe033, 0 3px 0 rgba(22,25,37,.45); }
-.cr-name-hint{ font-size:9px; color:#0d3550; opacity:.72; white-space:nowrap; }
-@media (orientation:landscape) and (max-height:500px){
-  .cr-wrap{ grid-template-rows:auto auto 1fr auto auto; grid-template-areas:"head head" "name name" "stage classes" "stage colors" "stage start"; }
-  .cr-name{ grid-area:name; flex-direction:row; justify-content:flex-start; gap:8px; }
-  .cr-name-hint{ display:none; }
-  #crNameInput{ min-height:30px; font-size:14px; width:150px; }
-}
-
 /* ================================================================ 2) HUD 히어로 이름 + 설정 프로필 */
 .hh-name{ color:#ffe033; -webkit-text-stroke:.4px var(--ink); font-size:12px; }
 .opt-profile{ display:flex; align-items:center; gap:10px; padding:10px; border-radius:14px; background:rgba(255,248,236,.08); border:1px solid rgba(255,248,236,.2); margin-bottom:8px; }

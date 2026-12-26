@@ -73,12 +73,12 @@ function mkWeapons(cls){
   const C = D.HERO_CLASSES[cls];
   return [
     { id: cls + '_w0', slot: 'weapon', cls, ko: C.weapon, rarity: 'common', style: 'A', tier: 1, atk: 0, def: 0, hp: 0, spd: 0, cost: 0, desc: '처음부터 들고 있는 기본 무기' },
-    { id: cls + '_w1', slot: 'weapon', cls, ko: '단단한 ' + C.weapon.replace(/^.*?(검|도끼|봉|단검|활)$/, '$1'), rarity: 'rare', style: 'B', tier: 3, atk: 6, def: 0, hp: 0, spd: 0, cost: 120, desc: '강화된 손잡이와 빛나는 날 — 공격 +6' },
-    { id: cls + '_w2', slot: 'weapon', cls, ko: '전설의 ' + C.weapon.replace(/^.*?(검|도끼|봉|단검|활)$/, '$1'), rarity: 'legend', style: 'C', tier: 6, atk: 15, def: 2, hp: 10, spd: 2, cost: 320, desc: '황금빛 룬이 타오르는 전설 장비 — 공격 +15' }
+    { id: cls + '_w1', slot: 'weapon', cls, ko: '단단한 ' + C.weapon.replace(/^.*?(석궁|검|도끼|봉|단검|활)$/, '$1'), rarity: 'rare', style: 'B', tier: 3, atk: 6, def: 0, hp: 0, spd: 0, cost: 120, desc: '강화된 손잡이와 빛나는 날 — 공격 +6' },
+    { id: cls + '_w2', slot: 'weapon', cls, ko: '전설의 ' + C.weapon.replace(/^.*?(석궁|검|도끼|봉|단검|활)$/, '$1'), rarity: 'legend', style: 'C', tier: 6, atk: 15, def: 2, hp: 10, spd: 2, cost: 320, desc: '황금빛 룬이 타오르는 전설 장비 — 공격 +15' }
   ];
 }
 function mkOffhand(cls){
-  const names = { knight: ['나무 원형 방패', '강철 기사 방패'], barbarian: ['가죽 목제 방패', '룬 문양 방패'], mage: ['마력 수정', '별빛 수정'], rogue: ['독묻은 단검', '그림자 보조검'], ranger: ['화살통', '바람의 화살통'] };
+  const names = { knight: ['나무 원형 방패', '강철 기사 방패'], barbarian: ['가죽 목제 방패', '룬 문양 방패'], mage: ['마력 수정', '별빛 수정'], rogue: ['독묻은 단검', '그림자 보조검'], ranger: ['화살통', '바람의 화살통'], paladin: ['성광 방패', '태양의 방패'], ninja: ['보조 수리검', '월영 수리검'], witch: ['마법 부적', '별빛 마도서'], blackknight: ['흑철 방패', '심연의 방패'], vampire: ['혈석', '붉은 달 혈석'], druid: ['나뭇잎 부적', '고대 숲의 토템'], cleric: ['기도서', '축복의 성서'] };
   const arr = names[cls] || names.knight;
   return [
     { id: cls + '_s0', slot: 'shield', cls, ko: arr[0], rarity: 'common', style: 'A', tier: 1, atk: 0, def: 4, hp: 10, spd: 0, cost: 0, desc: '방어 +4 · 체력 +10' },
@@ -86,8 +86,15 @@ function mkOffhand(cls){
   ];
 }
 D.EQUIPS = [];
-D.HERO_ORDER.forEach(cls => { mkWeapons(cls).forEach(e => D.EQUIPS.push(e)); mkOffhand(cls).forEach(e => D.EQUIPS.push(e)); });
-D.EQUIPS_BY_ID = {}; D.EQUIPS.forEach(e => D.EQUIPS_BY_ID[e.id] = e);
+D.EQUIPS_BY_ID = {};
+D.registerClassEquipment = function(cls){
+  if (!D.HERO_CLASSES[cls]) return;
+  [...mkWeapons(cls), ...mkOffhand(cls)].forEach(e => {
+    if (D.EQUIPS_BY_ID[e.id]) return;
+    D.EQUIPS.push(e); D.EQUIPS_BY_ID[e.id] = e;
+  });
+};
+D.HERO_ORDER.forEach(D.registerClassEquipment);
 D.defaultEquip = function(cls){ return { weapon: cls + '_w0', shield: cls + '_s0' }; };
 D.equipLv = function(id){ const g = D.game.hero || {}; return Math.max(0, ((g.equipLv || {})[id]) || 0); };
 D.equipBonus = function(id){ const e = D.EQUIPS_BY_ID[id]; if (!e) return { atk: 0, def: 0, hp: 0, spd: 0 }; const lv = D.equipLv(id); return { atk: e.atk + lv * 2, def: e.def + lv * 1, hp: e.hp + lv * 4, spd: e.spd + (lv > 0 ? 0.3 * lv : 0) }; };
@@ -113,7 +120,7 @@ W.equipState = function(){
 function refreshHeroNow(){
   try { if (W.refreshFieldHero) W.refreshFieldHero(); } catch (e) {}
   try {
-    const G = W.dungeon; if (G && G.scene && G.hero) { G.scene.remove(G.hero.group); G.hero = W.makeClassHero ? W.makeClassHero((D.game.hero || {}).cls || 'knight', {}) : null; if (G.hero) { G.scene.add(G.hero.group); G.hero.group.position.set(G.player.x, 0, G.player.z); } }
+    const G = W.dungeon; if (G && G.scene && G.hero) { G.hero.dispose?.(); G.scene.remove(G.hero.group); G.hero = W.makeClassHero ? W.makeClassHero((D.game.hero || {}).cls || 'knight', {}) : null; if (G.hero) { G.scene.add(G.hero.group); G.hero.group.position.set(G.player.x, 0, G.player.z); } }
   } catch (e) {}
 }
 W.equipItem = function(id){
@@ -307,14 +314,8 @@ const _openMenu = UI.openMenu; UI.openMenu = function(){ _openMenu.apply(this, a
 const _openHudMenu = UI.openHudMenu; if (_openHudMenu) UI.openHudMenu = function(){ _openHudMenu.apply(this, arguments); ensureMenuExtras(); };
 
 function fsIcon(){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'; }
-function fsSync(){ document.querySelectorAll('#optFullscreenTop').forEach(b => { const on = !!document.fullscreenElement; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', on ? '전체화면 끄기' : '전체화면 켜기'); b.classList.toggle('on', on); }); const m = document.querySelector('#menuBody #optFullscreen'); if (m) { m.textContent = document.fullscreenElement ? '전체화면 끄기' : '전체화면 켜기'; m.setAttribute('aria-pressed', document.fullscreenElement ? 'true' : 'false'); } }
-UI.toggleFullscreen = function(){
-  try {
-    if (!document.fullscreenElement) { const el = document.documentElement; const p = el.requestFullscreen ? el.requestFullscreen() : null; if (p && p.catch) p.catch(() => {}); }
-    else if (document.exitFullscreen) document.exitFullscreen();
-  } catch (e) {}
-  setTimeout(fsSync, 120); return !!document.fullscreenElement;
-};
+function fsSync(){D.Fullscreen?.sync();}
+UI.toggleFullscreen=function(){return D.Fullscreen?.toggle();};
 function placeFullscreenButtons(){
   // 메인 HUD: 설정 옆(우측 상단 툴바)
   const tools = document.querySelector('#hudTR .v9-tr-tools');
@@ -323,19 +324,12 @@ function placeFullscreenButtons(){
     b.innerHTML = fsIcon() + '<span>전체화면</span>';
     const menuBtn = tools.querySelector('#btnMenu'); if (menuBtn) tools.insertBefore(b, menuBtn); else tools.appendChild(b);
   }
-  // 타이틀 화면: 우측 상단
-  const ts = $('#titleScr') || $('#title'); if (ts && !ts.querySelector('#optFullscreenTop')) {
-    const b = document.createElement('button'); b.type = 'button'; b.id = 'optFullscreenTop'; b.className = 'fs-btn title-fs'; b.setAttribute('aria-label', '전체화면'); b.setAttribute('aria-pressed', 'false');
-    b.innerHTML = fsIcon(); ts.appendChild(b);
-  }
   fsSync();
 }
 document.addEventListener('click', (e) => {
   const t = e.target; if (!t || !t.closest) return;
-  if (t.closest('#optFullscreenTop') || t.closest('#optFullscreen')) { try { Sfx().click && Sfx().click(); } catch (er) {} UI.toggleFullscreen(); return; }
   if (t.closest('#hmClassSwitch') || t.closest('#optClassSwitch')) { try { Sfx().click && Sfx().click(); } catch (er) {} try { UI.closeHudMenu && UI.closeHudMenu(true); } catch (er) {} try { UI.closeMenu && UI.closeMenu(); } catch (er) {} if (UI.openCreator) UI.openCreator({ mode: 'switch' }); return; }
 });
-document.addEventListener('fullscreenchange', fsSync);
 
 /* ================================================================ 5) 던전 HUD 보조 (방 이름 · 미니맵) */
 let _dgPill = null;

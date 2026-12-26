@@ -1,0 +1,13 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const win={};vm.runInNewContext(fs.readFileSync('js/petland-cinematic.js','utf8'),{window:win});
+const C=win.CPL.Cinematic;
+let shots=[],caps=[],ends=[];
+const clock=C.create(C.opening,{shot:n=>shots.push(n),caption:c=>caps.push(c?.text),finish:r=>ends.push(r)});
+clock.start(); for(let i=0;i<100;i++)clock.step(.05);
+const t=clock.state().t;clock.pause(true); for(let i=0;i<50;i++)clock.step(.05);assert.equal(clock.state().t,t);clock.pause(false);
+for(let i=0;i<210;i++)clock.step(.05);
+assert.equal(shots.join(','),'0,1,2');assert.equal(caps.length,6);assert.equal(ends.join(','),'complete');assert.equal(clock.skip(),false);
+let skip=0;const x=C.create(C.opening,{finish:r=>{assert.equal(r,'skip');skip++;}});x.start();assert.equal(x.skip(),true);assert.equal(x.skip(),false);x.step(1);assert.equal(skip,1);
+assert.throws(()=>C.create({duration:4,shots:[{at:2,end:5}],captions:[]}));
+const y=C.create(C.opening);y.start();y.step(2);assert.equal(y.state().t,.1);y.step(NaN);assert.equal(y.state().t,.1);
+console.log('cinematic: shot/subtitle order, pause, skip, once-only finish, invalid timeline, clamped dt PASS');

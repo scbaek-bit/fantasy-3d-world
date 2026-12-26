@@ -58,7 +58,7 @@ function helixStep(dt){
           f.passed = true; f.bounceN = 0; G.passed++; G.chain++; G.bestChain = Math.max(G.bestChain, G.chain);
           const mult = G.feverT > 0 ? 2 : 1; const pts = (20 + G.chain * 6) * mult; G.score += pts;
           G.pops.push({ x: cx, y: ballScreen, text: '+' + pts, c: '#fff7a0', t: 0 });
-          V96.sfx('pop', Math.min(5, G.chain)); V96.haptic(8);
+          V96.sfx(G.chain>=3?'action:helixSlam':'action:helixPass', G.chain); V96.haptic(8);
           if (G.chain >= 3) {
             G.slam = 1; G.feverT = Math.max(G.feverT, 4.5); G.score += 40 * mult;
             for (let k = 0; k < 16; k++) G.parts.push({ x: cx + rnd(-30, 30), y: ballScreen + rnd(-10, 20), vx: rnd(-140, 140), vy: rnd(-220, -40), life: 0.6, max: 0.6, c: ['#ff8000', '#ffc83d', '#ff3d9c'][k % 3], r: rnd(3, 6) });
@@ -283,7 +283,7 @@ function tidyPick(it){
   const tx = tr.x + tr.w / 2, ty = tr.y + tr.h / 2;
   const midX = (it.x + tx) / 2 + (tx > it.x ? 60 : -60), midY = Math.min(it.y, ty) - 70;
   G.trails.push({ x0: it.x, y0: it.y, cx: midX, cy: midY, x1: tx, y1: ty, t: 0, cat: it.cat, spr: it.spr, dur: 0.34 });
-  V96.sfx('pop', 1); V96.haptic(8);
+  V96.sfx('action:tidyPick'); V96.haptic(8);
   const same = G.tray.filter(e => e.spr === it.spr);
   if (same.length >= 3) {
     const c0 = it.cat; const last3 = same.slice(0, 3);
@@ -297,7 +297,7 @@ function tidyPick(it){
       const bx = br.x + br.w + 26, by = br.y + br.h - 8;
       for (let e2 = 0; e2 < last3.length; e2++) G.trails.push({ x0: 210 - (e2 - 1) * 16, y0: 476, cx: 198 - e2 * 14, cy: 398 - e2 * 10, x1: bx, y1: by, t: e2 * 0.05, cat: c0, spr: last3[e2].spr, dur: 0.32 });
       G.score += 60; G.popBox = { i: c0, t: 0.5 };
-      V96.sfx('chime'); V96.haptic(16); V96.confetti(G.root, 14);
+      V96.sfx('action:tidySet'); V96.haptic(16); V96.confetti(G.root, 14);
       for (let k = 0; k < 10; k++) G.parts.push({ x: bx, y: by, vx: rnd(-120, 120), vy: rnd(-180, -30), life: 0.7, max: 0.7, c: TD_CATS[c0].color, r: rnd(2, 5) });
       tidySync(G);
       if (G.setsDone >= G.cfg.sets) { G.score += Math.round(G.time) * 4; V96.end('tidy', G, { win: true, stage: G.stage, stars: G.time >= G.cfg.time * 0.5 ? 3 : G.time >= G.cfg.time * 0.25 ? 2 : 1, coins: 32 + G.stage * 7 + Math.round(G.score / 8), xp: 18 + G.stage * 3, score: G.score, maxCombo: 0 }); }
@@ -442,22 +442,32 @@ function tkRecompute(G){
   }
 }
 function tkBuild(G){
-  const cfg = G.cfg; const counts = []; const gN = cfg.tiles / 3;
-  for (let i = 0; i < gN; i++) { const ty = i % cfg.types; counts.push(ty, ty, ty); }
-  for (let i = counts.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; const t = counts[i]; counts[i] = counts[j]; counts[j] = t; }
-  // 레이어별 배치: 3층 (2층 맨 위 소수, 1층 중간, 0층 바닥)
-  const cellsByLayer = [
-    [[0, 0], [0, 2], [0, 4], [1, 1], [1, 3], [2, 0], [2, 2], [2, 4], [3, 1], [3, 3], [4, 0], [4, 2], [4, 4]],   // layer 0 (5×5 격자)
-    [[0, 1], [0, 3], [1, 0], [1, 2], [1, 4], [2, 1], [2, 3], [3, 0], [3, 2], [3, 4], [4, 1], [4, 3]],
-    [[0, 2], [1, 1], [1, 3], [2, 2], [2, 4], [3, 1], [3, 3], [4, 2]]
-  ];
-  const n = counts.length; const tiles = [];
-  let need1 = Math.round(n * 0.28), need2 = Math.round(n * 0.24), need0 = n - need1 - need2;
-  const pick = (arr, k) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; const t = a[i]; a[i] = a[j]; a[j] = t; } return a.slice(0, Math.min(k, a.length)); };
-  let ci = 0;
-  [2, 1, 0].forEach((l, li) => { const k = l === 2 ? need2 : l === 1 ? need1 : need0; const cells = pick(cellsByLayer[l], k); cells.forEach(([r, c]) => { if (ci >= n) return; tiles.push({ id: ci, type: counts[ci], l, r, c, gone: false, free: false, pop: 0 }); ci++; }); });
-  // 남은 타일이 있으면 layer0 추가 셀에 배치
-  let extra = 0; while (ci < n) { const r = extra % 5, c = (extra * 2 + 1) % 5; const dup = tiles.some(t => t.l === 0 && t.r === r && t.c === c); if (!dup) { tiles.push({ id: ci, type: counts[ci], l: 0, r, c, gone: false, free: false, pop: 0 }); ci++; } extra++; if (extra > 40) break; }
+  const cfg = G.cfg; const rng = D._rng(cfg.seed);
+  const shuffle = arr => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  };
+  const n = cfg.tiles;
+  const layers = [Math.min(25, Math.ceil(n * 0.40)), 0, 0];
+  layers[1] = Math.min(25, Math.ceil((n - layers[0]) * 0.60));
+  layers[2] = n - layers[0] - layers[1];
+  const cells = Array.from({length:25}, (_, i) => [Math.floor(i/5), i%5]);
+  const groups = shuffle(Array.from({length: n / 3}, (_, i) => i % cfg.types));
+  // Build a legal top-to-bottom removal order. Interleave pairs of triples:
+  // A,B,A,B,A,B needs at most five tray slots, so a seven-slot solution exists.
+  const counts = [];
+  for (let i = 0; i < groups.length; i += 2) {
+    const a = groups[i], b = groups[i+1];
+    if (b === undefined) counts.push(a,a,a); else counts.push(a,b,a,b,a,b);
+  }
+  const tiles = [];
+  for (const l of [2,1,0]) {
+    for (const [r,c] of shuffle(cells).slice(0,layers[l])) {
+      const id = tiles.length;
+      tiles.push({id, type:counts[id], l, r, c, gone:false, free:false, pop:0});
+    }
+  }
   G.tiles = tiles; tkRecompute(G);
 }
 function tileStart(stage){
@@ -535,13 +545,13 @@ function tileTap(x, y){
   if (G.tray.length >= 7) return;
   hit.gone = true; G.tray.push(hit.type); G.history.push({ tile: hit, trayEntry: hit.type });
   const r0 = tkLayout(G, hit); G.fly.push({ type: hit.type, x0: r0.x + 23, y0: r0.y + 23, x1: tkTrayRects()[G.tray.length - 1].x + 24, y1: 478, t: 0 });
-  tkRecompute(G); G.score += 10; V96.sfx('flip'); V96.haptic(6);
+  tkRecompute(G); G.score += 10; V96.sfx('action:tilePick'); V96.haptic(6);
   // 3매치 확인
   const cnt = {}; G.tray.forEach(t => cnt[t] = (cnt[t] || 0) + 1); const mk = Object.keys(cnt).find(k => cnt[k] >= 3);
   if (mk != null) {
     const ty = +mk; let rm = 0; for (let i = G.tray.length - 1; i >= 0 && rm < 3; i--) { if (G.tray[i] === ty) { G.tray.splice(i, 1); rm++; } }
     G.combo++; G.bestCombo = Math.max(G.bestCombo, G.combo); G.score += 60 + G.combo * 15;
-    V96.sfx('pop', Math.min(4, G.combo + 1)); V96.haptic(16); V96.confetti(G.root, 18);
+    V96.sfx('action:tileMatch', G.combo+1); V96.haptic(16); V96.confetti(G.root, 18);
     try { const tr0 = tkTrayRects(); const cxm = tr0[3].x + 24, cym = 478; D.FX.boom({ x: (G.cv.getBoundingClientRect().left + cxm / G.W * G.cv.getBoundingClientRect().width), y: (G.cv.getBoundingClientRect().top + cym / G.H * G.cv.getBoundingClientRect().height), intensity: G.combo >= 3 ? 1.5 : 1.0, text: G.combo >= 3 ? 'TRIPLE ×' + G.combo + '!' : '매치!', color: TK_TYPES[ty].c, sound: 'boom', spread: 0.8 }); } catch (e) {}
     if (G.combo >= 3) V96.banner(G.root, 'TRIPLE COMBO ×' + G.combo + '!', 'fever');
     for (let k = 0; k < 14; k++) G.parts.push({ x: 210, y: 478, vx: rnd(-150, 150), vy: rnd(-220, -40), life: 0.7, max: 0.7, c: TK_TYPES[ty].c, r: rnd(2, 5) });

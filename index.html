@@ -3,19 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#29b6ff">
-<title>🐾 큐브 펫 랜드 (CUBE PET LAND) v10.1 — 단일 동화풍 UI 전면 리뉴얼 · 펫 버스 탈출 · 펫 테트리스</title>
+<meta name="theme-color" content="#203b33">
+<title>큐브 펫 랜드 · CUBE PET LAND</title>
 <meta name="description" content="큐브 펫 랜드 (CUBE PET LAND) v9.8 — 신작 미니게임 7종(펫 붕어빵 타이쿤·블럭 블라스트·애로우 이스케이프·포션 소트·헬릭스 점프·정리 하우스·타일 킹)과 매치-3 구출 스테이지, 24×6=144 색 변종 도감과 4단계 크기 티어, 12클래스 KayKit 모험가, 경품 교환소·10연 뽑기·큐브 펫 패스·7일 출석, 스토리 AI, 15초 3D 오프닝 시네마틱. 이전 설명: 오락실 6대장(펫 러시 게이트·펫도쿠·펫 서바이벌·펫 간식 매치-3·큐브 펫 수박게임·펫 두더지 팡!), 대성당급 거대 던전(12개 방·170×210m·해골 무리·보스 수호자·전체 방 미니맵), 200×200m 광활한 마을·숲·호수·성채 관문, 24종 큐브 펫 도감, 1:1·3:3 결투장, 내 카페 꾸미기, 가방 장비 탭, 5클래스 캐릭터, 존별 BGM, PeerJS 멀티플레이.">
-<link rel="stylesheet" href="style.css?v=33">
-<link rel="stylesheet" href="style-arcade.css?v=33">
-<link rel="stylesheet" href="style-v92.css?v=33">
-<link rel="stylesheet" href="style-v93.css?v=33">
+<link rel="stylesheet" href="style.css?v=p1.2">
+<link rel="stylesheet" href="style-arcade.css?v=p1.14">
+<link rel="stylesheet" href="style-v92.css?v=p1.4">
+<link rel="stylesheet" href="style-v93.css?v=p1.4">
 <link rel="stylesheet" href="style-v94.css?v=33">
-<link rel="stylesheet" href="style-v95.css?v=33">
-<link rel="stylesheet" href="style-v96.css?v=33">
-<link rel="stylesheet" href="style-v98-hub.css?v=33">
-<link rel="stylesheet" href="style-v100.css?v=33">
-<link rel="stylesheet" href="style-v101-ds.css?v=33">
+<link rel="stylesheet" href="style-v95.css?v=p1.2">
+<link rel="stylesheet" href="style-v96.css?v=p1.14">
+<link rel="stylesheet" href="style-v98-hub.css?v=p1.14">
+<link rel="stylesheet" href="style-v100.css?v=p1.14">
+<link rel="stylesheet" href="style-v101-ds.css?v=p1.14">
+<link rel="stylesheet" href="style-gds.css?v=p1.11">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Jua&family=Fredoka:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -23,95 +24,82 @@
 <body class="boot mode-title">
 <canvas id="scene" aria-label="큐브 펫 랜드 — 햇살 가득한 광활한 마을과 큐브 펫들. 왼쪽 조이스틱으로 걷고, 오른쪽을 드래그해 카메라를 돌리고, 두 손가락으로 확대·축소하세요."></canvas>
 
-<!-- 로딩 (코믹팝) -->
-<div id="loading">
-  <div class="load-card">
-    <div class="load-badge">
-      <svg viewBox="0 0 120 120" aria-hidden="true"><g stroke="#181c28" stroke-width="8" stroke-linejoin="round"><path d="M60 14 L98 34 L60 54 L22 34 Z" fill="#fff6a8"/><path d="M22 34 L60 54 L60 100 L22 80 Z" fill="#29b6ff"/><path d="M98 34 L60 54 L60 100 L98 80 Z" fill="#1b8fe0"/><circle cx="44" cy="68" r="5.5" fill="#181c28" stroke="none"/><circle cx="78" cy="68" r="5.5" fill="#181c28" stroke="none"/><path d="M52 82 Q60 91 68 82" fill="none" stroke-width="5.5" stroke-linecap="round"/></g></svg>
+<!-- P1 시작 화면: 실제 로딩 상태와 공통 브랜드 -->
+<div id="loading" class="gds-front gds-loading" aria-label="게임 시작 준비">
+  <div class="gds-loading-art" aria-hidden="true"></div>
+  <button id="loadFullscreen" class="gds-full-btn gds-load-full" type="button" aria-label="전체화면 보기" aria-pressed="false"><span class="gds-full-icon" aria-hidden="true"></span><span data-fs-label>전체화면</span></button>
+  <div class="gds-loading-content">
+    <div class="gds-brand gds-brand-small">
+      <img class="gds-brand-name gds-brand-logo" src="assets/brand/title-logo.webp" alt="CUBE PET LAND" fetchpriority="high" decoding="async"><span class="gds-brand-ko">큐브 펫 랜드</span>
     </div>
-    <div class="load-title">CUBE PET LAND</div>
-    <div class="load-ko">큐브 펫 랜드</div>
-    <div class="load-bar"><i id="loadFill"></i></div>
-    <div class="load-sub" id="loadSub" role="status" aria-live="polite">불러오는 중… 0%</div>
-    <div class="load-tip" id="loadTip">팁 · 야생 큐브 펫에게 다가가 간식을 주면 첫 친구가 돼요!</div>
+    <div class="gds-load-status">
+      <div class="gds-load-line"><span id="loadSub" role="status" aria-live="polite">게임 시작 준비 중</span><b id="loadPercent" aria-hidden="true">0%</b></div>
+      <div id="loadProgress" class="gds-progress" role="progressbar" aria-label="게임 불러오기" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="loadFill"></i></div>
+      <p id="loadTip">야생 펫에게 간식을 주면 새로운 친구가 돼요.</p>
+      <button id="loadRetry" class="gds-action" type="button" hidden>다시 시도</button>
+    </div>
   </div>
 </div>
 
-<!-- 타이틀 (비비드 코믹팝) -->
-<div id="titleScr">
-  <div class="title-shade" aria-hidden="true"></div>
-  <div class="title-logo-wrap">
-    <svg class="title-wordmark" viewBox="0 0 760 470" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="CUBE PET LAND 큐브 펫 랜드">
-      <defs>
-        <pattern id="halftone" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.6" fill="#181c28"/></pattern>
-        <clipPath id="burstClip"><path d="M380 26 L432 92 L512 54 L524 132 L612 118 L588 196 L688 210 L628 272 L708 332 L616 356 L640 438 L544 410 L520 464 L448 420 L380 468 L312 420 L240 464 L216 410 L120 438 L144 356 L52 332 L132 272 L72 210 L172 196 L148 118 L236 132 L248 54 L328 92 Z"/></clipPath>
-        <clipPath id="celTop1"><rect x="40" y="112" width="680" height="38"/></clipPath>
-        <clipPath id="celTop2"><rect x="120" y="268" width="520" height="42"/></clipPath>
-      </defs>
-      <!-- 하드 코믹 섀도 + 노란 스타버스트 -->
-      <g transform="translate(9,11)"><path d="M380 26 L432 92 L512 54 L524 132 L612 118 L588 196 L688 210 L628 272 L708 332 L616 356 L640 438 L544 410 L520 464 L448 420 L380 468 L312 420 L240 464 L216 410 L120 438 L144 356 L52 332 L132 272 L72 210 L172 196 L148 118 L236 132 L248 54 L328 92 Z" fill="#181c28" stroke="#181c28" stroke-width="14" stroke-linejoin="round"/></g>
-      <path d="M380 26 L432 92 L512 54 L524 132 L612 118 L588 196 L688 210 L628 272 L708 332 L616 356 L640 438 L544 410 L520 464 L448 420 L380 468 L312 420 L240 464 L216 410 L120 438 L144 356 L52 332 L132 272 L72 210 L172 196 L148 118 L236 132 L248 54 L328 92 Z" fill="#ffe033" stroke="#181c28" stroke-width="12" stroke-linejoin="round"/>
-      <!-- 할프톤 도트 악센트 (스타버스트 안쪽 가장자리) -->
-      <g clip-path="url(#burstClip)" opacity="0.16"><rect x="0" y="0" width="760" height="470" fill="url(#halftone)" style="display:none"/><rect x="0" y="0" width="760" height="470" fill="none"/></g>
-      <g clip-path="url(#burstClip)" opacity="0.18" fill="#181c28">
-        <circle cx="70" cy="100" r="5"/><circle cx="96" cy="86" r="5"/><circle cx="122" cy="72" r="5"/><circle cx="82" cy="128" r="5"/><circle cx="108" cy="114" r="5"/><circle cx="134" cy="100" r="5"/><circle cx="80" cy="156" r="5"/><circle cx="106" cy="142" r="5"/>
-        <circle cx="676" cy="380" r="5"/><circle cx="650" cy="394" r="5"/><circle cx="624" cy="408" r="5"/><circle cx="650" cy="364" r="5"/><circle cx="624" cy="378" r="5"/><circle cx="662" cy="410" r="5"/><circle cx="678" cy="352" r="5"/><circle cx="684" cy="406" r="5"/>
-        <circle cx="60" cy="360" r="5"/><circle cx="84" cy="378" r="5"/><circle cx="70" cy="392" r="5"/><circle cx="96" cy="366" r="5"/><circle cx="700" cy="120" r="5"/><circle cx="676" cy="104" r="5"/><circle cx="690" cy="146" r="5"/>
-      </g>
-      <!-- 장식: 꼬마 큐브 마스코트 · 발바닥 -->
-      <g transform="translate(86 92) rotate(-12)">
-        <g stroke="#181c28" stroke-width="8" stroke-linejoin="round"><path d="M0 -34 L32 -17 L0 0 L-32 -17 Z" fill="#fff6a8"/><path d="M-32 -17 L0 0 L0 36 L-32 19 Z" fill="#29b6ff"/><path d="M32 -17 L0 0 L0 36 L32 19 Z" fill="#1b8fe0"/><circle cx="-16" cy="11" r="4.5" fill="#181c28" stroke="none"/><circle cx="16" cy="11" r="4.5" fill="#181c28" stroke="none"/><path d="M-8 21 Q0 28 8 21" fill="none" stroke-width="5" stroke-linecap="round"/></g>
-        <g transform="translate(38 -24) rotate(14)" fill="#ff5e4d" stroke="#181c28" stroke-width="5" stroke-linejoin="round"><path d="M0 -14 L10 0 L0 14 L-10 0 Z"/></g>
-      </g>
-      <g transform="translate(664 306) rotate(16) scale(1.15)" fill="#2fe69d" stroke="#181c28" stroke-width="7" stroke-linejoin="round">
-        <ellipse cx="4" cy="-28" rx="9" ry="12"/><ellipse cx="24" cy="-21" rx="9" ry="12"/><ellipse cx="-16" cy="-21" rx="9" ry="12"/><ellipse cx="-34" cy="-9" rx="8" ry="11"/>
-        <path d="M-20 22c-18-8-22-30-4-38 8-4 16-2 24-2s16-2 24 2c18 8 14 30-4 38-10 5-30 5-40 0z"/>
-      </g>
-      <g fill="#ff5e4d" stroke="#181c28" stroke-width="5" stroke-linejoin="round"><path d="M136 44 l7 16 16 7 -16 7 -7 16 -7 -16 -16 -7 16 -7z"/></g>
-      <g fill="#29b6ff" stroke="#181c28" stroke-width="5" stroke-linejoin="round"><path d="M650 58 l6 14 14 6 -14 6 -6 14 -6 -14 -14 -6 14 -6z"/></g>
-      <g font-family="'Luckiest Guy','Fredoka','Jua',sans-serif" text-anchor="middle" font-weight="800">
-        <!-- 하드 오프셋 섀도 -->
-        <g fill="#181c28" stroke="#181c28" stroke-width="22" stroke-linejoin="round">
-          <text x="254" y="200" font-size="124" transform="rotate(-3 252 186)">CUBE</text>
-          <text x="554" y="200" font-size="124" transform="rotate(2 548 186)">PET</text>
-          <text x="384" y="350" font-size="146" transform="rotate(-2 380 326)">LAND</text>
-        </g>
-        <g>
-          <text x="250" y="186" font-size="124" fill="#29b6ff" stroke="#181c28" stroke-width="22" stroke-linejoin="round" paint-order="stroke" transform="rotate(-3 252 186)">CUBE</text>
-          <g clip-path="url(#celTop1)" transform="rotate(-3 252 186)"><text x="246" y="173" font-size="124" fill="#ffffff" opacity="0.38">CUBE</text></g>
-          <text x="550" y="186" font-size="124" fill="#2fe69d" stroke="#181c28" stroke-width="22" stroke-linejoin="round" paint-order="stroke" transform="rotate(2 548 186)">PET</text>
-          <g clip-path="url(#celTop1)" transform="rotate(2 548 186)"><text x="546" y="173" font-size="124" fill="#ffffff" opacity="0.42">PET</text></g>
-          <text x="380" y="330" font-size="146" fill="#ff5e4d" stroke="#181c28" stroke-width="24" stroke-linejoin="round" paint-order="stroke" transform="rotate(-2 380 326)">LAND</text>
-          <g clip-path="url(#celTop2)" transform="rotate(-2 380 326)"><text x="375" y="316" font-size="146" fill="#ffffff" opacity="0.36">LAND</text></g>
-        </g>
-      </g>
-    </svg>
+<!-- P1 타이틀: 실시간 3D 타이틀 씬과 저장 상태에 따른 시작 동작 -->
+<div id="titleScr" class="gds-front gds-title" data-scene="art" aria-hidden="true" inert>
+  <div class="gds-title-shade" aria-hidden="true"></div>
+  <div class="gds-title-toolbar">
+    <button id="frontFullscreen" class="gds-full-btn" type="button" aria-label="전체화면 보기" aria-pressed="false"><span class="gds-full-icon" aria-hidden="true"></span><span data-fs-label>전체화면</span></button>
+    <button id="titleMusic" class="gds-icon-button" type="button" aria-label="소리 끄기" aria-pressed="true"></button>
+  </div>
+  <div class="gds-title-main">
+    <div class="gds-brand title-logo-wrap" data-brand="p1">
+      <h1 class="gds-brand-heading"><img class="gds-brand-name gds-brand-logo" src="assets/brand/title-logo.webp" alt="CUBE PET LAND" fetchpriority="high" decoding="async"></h1>
+      <span class="gds-brand-ko">큐브 펫 랜드</span>
+    </div>
+    <section class="gds-title-menu" aria-label="모험 시작">
+      <div id="titleProfile" class="gds-profile" hidden>
+        <span id="titlePlayer"></span><span id="titleProgress"></span>
       </div>
-  <button id="btnStart" class="title-start" type="button">터치하여 시작</button>
-  <button id="titleMusic" class="title-mute" type="button" aria-label="소리 끄기" aria-pressed="true"></button>
-  <div class="title-ver">v10.1</div>
+      <button id="btnStart" class="gds-action title-start" type="button" disabled><span id="titleStartLabel">모험 시작</span><span class="gds-arrow" aria-hidden="true">→</span></button>
+      <div class="gds-title-secondary"><button id="titleScene" class="gds-text-action" type="button" aria-pressed="false">3D 광장 보기</button><button id="titleReplay" class="gds-text-action" type="button" hidden>오프닝 다시 보기</button></div>
+    </section>
+  </div>
+  <div id="titleVersion" class="gds-version" aria-label="게임 버전"></div>
 </div>
 
 <!-- 12클래스 캐릭터 선택 (새 게임 시작 직후 · 설정에서 변경 가능) -->
-<div id="creatorScr" aria-hidden="true">
+<div id="creatorScr" class="gds-front gds-creator" role="dialog" aria-modal="true" aria-labelledby="crTitle" aria-hidden="true" inert>
   <div class="cr-wrap">
-    <div class="cr-head">
-      <span class="cr-step">STEP 1 · 모험가 선택</span>
-      <h2>함께 떠날 모험가를 골라 주세요!</h2>
-      <p id="crSub">12가지 클래스 · 첫 모험가는 무료로 정해요</p>
+    <header class="cr-head">
+      <button type="button" id="crClose" class="cr-close" aria-label="시작 화면으로"><span aria-hidden="true"></span></button>
+      <h2 id="crTitle">모험가 선택</h2>
+      <button id="crFullscreen" type="button" class="gds-full-btn cr-full" aria-label="전체화면 보기" aria-pressed="false"><span class="gds-full-icon" aria-hidden="true"></span></button>
+    </header>
+    <div class="cr-body">
+      <div class="cr-hero">
+        <div class="cr-stage">
+          <canvas id="creatorCanvas" aria-label="선택한 모험가 3D 모델. 화면을 좌우로 밀어 회전"></canvas>
+          <p id="crPreviewStatus" class="cr-preview-status" role="status" hidden></p>
+        </div>
+        <div class="cr-stage-controls"><button type="button" class="cr-motion" id="crAttack">검 휘두르기</button></div>
+      </div>
+      <section class="cr-options" aria-label="직업과 외형 설정">
+        <div class="cr-class-picker"><div class="cr-classes" id="crClasses" role="group" aria-label="직업 선택"></div></div>
+        <details id="crMore" class="cr-detail" open>
+          <summary><span id="crClsName">전사</span><span class="cr-summary-label">직업 상세</span><span class="cr-more-chevron" aria-hidden="true"></span></summary>
+          <div class="cr-detail-content" aria-live="polite">
+            <div class="cr-clsline" id="crBadge"><span id="crClsIco" class="cr-ico"></span><small id="crClsRole">근접 · 방패 막기</small></div>
+            <p id="crClassDesc"></p>
+            <dl class="cr-stats"><div><dt>기본 공격력</dt><dd id="crStatAtk"></dd></div><div><dt>공격 간격</dt><dd id="crStatCd"></dd></div><div><dt>사거리</dt><dd id="crStatRange"></dd></div></dl>
+            <div class="cr-chips"><span class="cr-chip" id="crWeaponBadge"></span><h4 id="crSkillBadge"></h4><p id="crSkillDesc"></p></div>
+          </div>
+        </details>
+        <div class="cr-colors"><div class="cr-color-head"><h3>의상 색상</h3><small id="crTintName" aria-live="polite"></small><button id="crRandomColor" type="button">랜덤 색상</button></div><div id="crColors" role="group" aria-label="색상 선택"></div></div>
+        <div class="cr-name"><label for="crNameInput">모험가 이름</label><div class="cr-name-entry"><input id="crNameInput" type="text" maxlength="10" placeholder="큐비" value="큐비" autocomplete="off" enterkeyhint="done" aria-describedby="crNameStatus"><button type="button" id="crNameCheck">중복 확인</button></div><span class="cr-name-hint" id="crNameStatus" role="status" aria-live="polite"></span><span class="cr-name-hint" id="crNameHint"></span></div>
+      </section>
     </div>
-    <div class="cr-hero">
-      <div class="cr-clsline" id="crBadge"><span id="crClsIco" class="cr-ico"></span><b id="crClsName">기사</b><small id="crClsRole">균형 · 방패 막기</small></div>
-      <div class="cr-stage"><canvas id="creatorCanvas"></canvas></div>
-      <div class="cr-chips"><span class="cr-chip" id="crWeaponBadge">시작 장비 · 기사 입문 검</span><span class="cr-chip skill" id="crSkillBadge">스킬 · 방패 강타</span></div>
-    </div>
-    <div class="cr-classes" id="crClasses"></div>
-    <div class="cr-colors"><span>스킨 · 의상 색</span><div id="crColors"></div></div>
-    <div class="cr-name"><label for="crNameInput">모험가 이름</label><div><input id="crNameInput" type="text" maxlength="10" placeholder="큐비" value="큐비" autocomplete="off" enterkeyhint="done"><span class="cr-name-hint" id="crNameHint">처음 한 번은 무료!</span></div></div>
-    <button type="button" id="crStart" class="cr-start">이 캐릭터로 시작!</button>
-    <button type="button" id="crClose" class="cr-close">닫기</button>
+    <footer class="cr-footer"><div id="crTickets" class="cr-ticket-bar" aria-live="polite"></div><button type="button" id="crStart" class="gds-action cr-start">모험 시작</button></footer>
   </div>
 </div>
+
+<div id="fullscreenNotice" class="gds-fs-notice" role="status" hidden></div>
 
 <!-- HUD -->
 <div id="hud" class="hidden">
@@ -142,7 +130,7 @@
         <button type="button" class="v9-railbtn" data-rail="event" aria-label="이벤트 칩 펼치기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 3.6 5.5 6 5.5 9.6A5.5 5.5 0 0 1 12 18a5.5 5.5 0 0 1-5.5-5.4C6.5 10 8 8.4 9.3 6.6c.4 1.4.9 2.3 1.6 3 .3-2 .6-4.4 1.1-6.6z"/></svg><i class="rail-dot on" id="railEventDot"></i></button>
       </div>
       <div id="heroHud" class="v9-herohud glass">
-        <div class="hh-top"><b id="heroName" class="hh-name">큐비</b><b id="heroLv">Lv.1</b><span id="heroClsName">기사</span><span id="heroHpNum">100 / 100</span></div>
+        <div class="hh-top"><b id="heroName" class="hh-name">큐비</b><b id="heroLv">Lv.1</b><span id="heroClsName">전사</span><span id="heroHpNum">100 / 100</span></div>
         <div class="hh-bars"><i class="hh-hp"><em id="heroHpFill"></em></i><i class="hh-xp"><em id="heroXpFill"></em></i></div>
       </div>
       <div id="coinChip" class="v9-coins glass">
@@ -187,10 +175,10 @@
   <div class="hud-drag v9-bottom" data-hud="bottom" id="hudBottom">
     <div class="v9-acts" id="actionCluster">
       <button type="button" id="btnContext" class="v9-act ctx" aria-label="상황 동작"><span id="ctxLabel">간식 주기</span></button>
-      <button type="button" id="btnSkill" class="v9-act sub skill" aria-label="스킬"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8l2.3 6.2 6.4.3-5 4 1.7 6.2L12 16l-5.4 3.5 1.7-6.2-5-4 6.4-.3z"/></svg><i class="act-fill" id="skillFill"></i><span class="act-tag">스킬</span></button>
-      <button type="button" id="btnDodge" class="v9-act sub dodge" aria-label="회피"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l7 6-7 6M12 6l7 6-7 6"/></svg><span class="act-tag">회피</span></button>
-      <button type="button" id="btnJump" class="v9-act sub jump" aria-label="점프"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6.5 11.5L12 6l5.5 5.5"/></svg><span class="act-tag">점프</span></button>
-      <button type="button" id="btnAttack" class="v9-act main" aria-label="공격"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5L20 3l-1.5 5.5L9 18l-3-3z"/><path d="M5 14l5 5M3 21l3.5-3.5"/></svg><span class="act-tag">공격</span></button>
+      <button type="button" id="btnSkill" class="v9-act sub skill" aria-label="스킬"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8l2.3 6.2 6.4.3-5 4 1.7 6.2L12 16l-5.4 3.5 1.7-6.2-5-4 6.4-.3z"/></svg><img id="hudSkillArt" class="gds-combat-art" src="assets/ui/combat/shield-bash.webp" alt=""><i class="act-fill" id="skillFill"></i><span id="skillCdTxt" class="gds-combat-count" aria-hidden="true"></span><span class="act-tag">스킬</span></button>
+      <button type="button" id="btnDodge" class="v9-act sub dodge" data-art="dodge" aria-label="회피"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l7 6-7 6M12 6l7 6-7 6"/></svg><img class="gds-combat-art" src="assets/ui/combat/dodge.webp" alt=""><span class="act-tag">회피</span></button>
+      <button type="button" id="btnJump" class="v9-act sub jump" data-art="jump" aria-label="점프"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6.5 11.5L12 6l5.5 5.5"/></svg><img class="gds-combat-art" src="assets/ui/combat/jump.webp" alt=""><span class="act-tag">점프</span></button>
+      <button type="button" id="btnAttack" class="v9-act main" aria-label="공격"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5L20 3l-1.5 5.5L9 18l-3-3z"/><path d="M5 14l5 5M3 21l3.5-3.5"/></svg><img id="hudAttackArt" class="gds-combat-art" src="assets/items/p1/starter-iron-sword.webp" alt=""><span class="act-tag">공격</span></button>
     </div>
   </div>
 
@@ -648,39 +636,45 @@
 <script src="lib/SkeletonUtils.js"></script>
 <script src="lib/peerjs.min.js"></script>
 <script src="assets/kk-pack.js"></script>
-<script src="js/audio.js?v=33"></script>
-<script src="js/petland-data.js?v=33"></script>
-<script src="js/petland-world.js?v=33"></script>
-<script src="js/petland-hero.js?v=33"></script>
-<script src="js/petland-dungeon.js?v=33"></script>
+<script src="js/audio.js?v=p1.13"></script>
+<script src="js/petland-data.js?v=33-p0.1"></script>
+<script src="js/petland-fullscreen.js?v=p1.8"></script>
+<script src="js/petland-frontend.js?v=p1.2"></script>
+<script src="js/petland-world.js?v=p1.8"></script>
+<script src="js/petland-hero.js?v=p1.11"></script>
+<script src="js/petland-dungeon.js?v=p1.8"></script>
 <script src="js/petland-arcade.js?v=33"></script>
 <script src="js/petland-ui.js?v=33"></script>
-<script src="js/petland-arcade-ui.js?v=33"></script>
-<script src="js/petland-life.js?v=33"></script>
-<script src="js/petland-v92.js?v=33"></script>
-<script src="js/petland-match3.js?v=33"></script>
-<script src="js/petland-suika.js?v=33"></script>
-<script src="js/petland-mole.js?v=33"></script>
-<script src="js/petland-wild-v93.js?v=33"></script>
+<script src="js/petland-arcade-ui.js?v=p1.14"></script>
+<script src="js/petland-life.js?v=p1.8"></script>
+<script src="js/petland-v92.js?v=p1.11"></script>
+<script src="js/petland-match3.js?v=p1.14"></script>
+<script src="js/petland-suika.js?v=p1.14"></script>
+<script src="js/petland-mole.js?v=p1.14"></script>
+<script src="js/petland-wild-v93.js?v=p1.11"></script>
 <script src="js/petland-v93.js?v=33"></script>
 <script src="js/petland-v94.js?v=33"></script>
-<script src="js/petland-v95.js?v=33"></script>
-<script src="js/petland.js?v=33"></script>
-<script src="js/petland-v96-core.js?v=33"></script>
+<script src="js/petland-v95.js?v=p1.8"></script>
+<script src="js/petland.js?v=p1.11"></script>
+<script src="js/petland-v96-core.js?v=p1.14"></script>
 <script src="js/petland-v96-fx.js?v=33"></script>
-<script src="js/petland-v96-games-a.js?v=33"></script>
-<script src="js/petland-v96-games-b.js?v=33"></script>
+<script src="js/petland-minigame-motion.js?v=p1.12"></script>
+<script src="js/petland-v96-games-a.js?v=p1.14"></script>
+<script src="js/petland-v96-games-b.js?v=p1.13"></script>
 <script src="js/petland-match3-rescue.js?v=33"></script>
 <script src="js/petland-v96-meta.js?v=33"></script>
 <script src="js/petland-v96-codex.js?v=33"></script>
 <script src="js/petland-v96-boss.js?v=33"></script>
 <script src="js/petland-story-ai.js?v=33"></script>
-<script src="js/petland-v96-characters.js?v=33"></script>
-<script src="js/petland-v96-onboarding.js?v=33"></script>
-<script src="js/petland-v96-title.js?v=33"></script>
-<script src="js/petland-v98-hub.js?v=33"></script>
-<script src="js/petland-v100.js?v=33"></script>
-<script src="js/petland-v101-games.js?v=33"></script>
-<script src="js/petland-v101.js?v=33"></script>
+<script src="js/petland-v96-characters.js?v=p1.8"></script>
+<script src="js/petland-cinematic.js?v=p1.11"></script>
+<script src="js/petland-v96-onboarding.js?v=p1.11"></script>
+<script src="js/petland-v96-title.js?v=p1.2"></script>
+<script src="js/petland-v98-hub.js?v=p1.14"></script>
+<script src="js/petland-v100.js?v=p1.3"></script>
+<script src="js/petland-v101-games.js?v=p1.14"></script>
+<script src="js/petland-v101.js?v=p1.11"></script>
+<script src="js/petland-content.js?v=p1.1"></script>
+<script src="js/petland-campaign.js?v=p1.13"></script>
 </body>
 </html>

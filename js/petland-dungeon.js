@@ -277,7 +277,7 @@ W.buildDungeonScene = function(){
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.5, 2.0, 36), new THREE.MeshBasicMaterial({ color: 0xff4a3a, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.07; ring.visible = false; sc.add(ring); G.teleRing = ring;
 
   // 플레이어 모험가 모델 (클래스별)
-  if (G.hero) { try { sc.remove(G.hero.group); } catch (e) {} G.hero = null; }
+  if (G.hero) { try { G.hero.dispose?.(); sc.remove(G.hero.group); } catch (e) {} G.hero = null; }
   G.hero = W.makeClassHero ? W.makeClassHero((D.game.hero || {}).cls || 'knight', {}) : null;
   if (G.hero) sc.add(G.hero.group);
   G.fx = W.createFX(sc);
@@ -381,7 +381,7 @@ W.enterDungeon = function(){
   G.boss = makeBoss();
   G.cam.position.set(entry.x, 16, entry.z + 12);
   G.strike = { combo: 0 }; G.lastStrike = ''; G.skillCd = 0; G.dodgeCd = 0; G.heroReactT = 0; G.heroSquash = 0;
-  if (G.hero) { try { G.scene.remove(G.hero.group); } catch (e) {} }
+  if (G.hero) { try { G.hero.dispose?.(); G.scene.remove(G.hero.group); } catch (e) {} }
   G.hero = W.makeClassHero ? W.makeClassHero((D.game.hero || {}).cls || 'knight', {}) : null;
   if (G.hero) { G.scene.add(G.hero.group); G.hero.group.position.set(G.player.x, 0, G.player.z); }
   try { window.GameAudio && window.GameAudio.setMood && window.GameAudio.setMood('dungeon'); window.GameAudio && window.GameAudio.door && window.GameAudio.door(); } catch (e) {}
@@ -753,7 +753,7 @@ W.updateDungeon = function(dt, input){
     const hop = p.speed > 0.5 ? Math.abs(Math.sin(t * 11)) * 0.1 : 0;
     const sq = G2.heroSquash || 0; const bounce = G2.heroReactT > 0 ? Math.abs(Math.sin(G2.heroReactT * 16)) * 0.14 : 0;
     G2.hero.group.position.set(p.x, hop + bounce, p.z); G2.hero.group.rotation.y = p.facing;
-    G2.hero.group.scale.set(1 + sq * 0.2, 1 - sq * 0.16, 1 + sq * 0.2);
+    if(G2.hero.nativeRig)G2.hero.group.scale.setScalar(1);else G2.hero.group.scale.set(1 + sq * 0.2, 1 - sq * 0.16, 1 + sq * 0.2);
     const oneShot = (G2.hero.cur === 'Attack' || G2.hero.cur === 'Attack2' || G2.hero.cur === 'Dodge' || G2.hero.cur === 'Block') && (G2.hero._atkT || 0) > 0;
     if (!oneShot) G2.hero.play(p.speed > 0.5 ? 'Running_A' : 'Idle', p.speed > 0.5 ? clamp(p.speed / 7.2, 0.65, 1.35) : 1);
     G2.hero.update(dt);

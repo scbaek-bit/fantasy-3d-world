@@ -383,8 +383,11 @@ body.mode-arcade #arcadePlay { background:#1F4FA8; }
 @keyframes v96CutShake { 0%,100%{transform:translate(0,0)} 15%{transform:translate(-10px,6px)} 30%{transform:translate(10px,-6px)} 45%{transform:translate(-7px,-4px)} 60%{transform:translate(6px,5px)} 80%{transform:translate(-3px,2px)} }
 .v96-cut .cut-badge { position:absolute; left:16px; top:calc(9vh + 10px); z-index:6; background:var(--cp-yellow); border:3px solid var(--cp-ink); box-shadow:0 3px 0 var(--cp-ink); border-radius:999px; padding:4px 12px; font-family:var(--font-num); font-size:12px; color:var(--cp-ink); }
 .v96-cut .cut-skip { position:absolute; right:14px; top:calc(9vh + 8px); z-index:8; border-radius:999px; background:#fff; color:var(--cp-ink); font-family:var(--font-display); font-size:13px; padding:8px 16px; cursor:pointer; }
-.v96-cut .cut-caption { position:absolute; left:50%; bottom:calc(9vh + 34px); transform:translateX(-50%); width:min(92vw, 720px); z-index:6; background:#FFF8E8; border:4px solid var(--cp-ink); box-shadow:0 6px 0 var(--cp-ink), 0 0 0 4px #FFC83D; border-radius:20px; padding:10px 16px; text-align:center; }
-.v96-cut .cut-caption p { margin:0; font-family:var(--font-display); font-size:clamp(14px, 4.1vw, 21px); color:var(--cp-ink); line-height:1.3; word-break:keep-all; }
+.v96-cut .cut-pause { position:absolute; left:max(12px,env(safe-area-inset-left)); top:calc(9vh + 8px); z-index:8; background:#121b20cc; color:#fff; border:1px solid #fff5; padding:10px 14px; font-family:var(--font-display); border-radius:6px; }
+.v96-cut .cut-caption { position:absolute; left:50%; bottom:calc(9vh + 26px + env(safe-area-inset-bottom)); transform:translateX(-50%); width:min(90vw,680px); z-index:6; padding:16px 14px; background:#101817de; color:#fff; text-align:center; border-radius:8px; }
+.v96-cut .cut-caption span { display:block; color:#f3d18e; font-size:13px; margin-bottom:5px; }
+.v96-cut .cut-caption p { margin:0; font-family:var(--font-display); font-size:clamp(16px,4vw,22px); color:#fff; line-height:1.4; word-break:keep-all; text-shadow:0 2px 3px #000; }
+@media(prefers-reduced-motion:reduce){.v96-cut.flash,.v96-cut.flash .cut-flash{animation:none}}
 .v96-cut .cut-progress { position:absolute; left:50%; bottom:calc(9vh + 12px); transform:translateX(-50%); width:min(92vw, 720px); height:10px; background:#1A1C20; border:2px solid #fff; border-radius:999px; overflow:hidden; z-index:7; }
 .v96-cut .cut-progress i { display:block; height:100%; width:0; background:linear-gradient(90deg,#FFC83D,#FF3D9C,#3DE0FF); }
 .v96-cut .cut-dots { position:absolute; left:50%; top:calc(9vh + 14px); transform:translateX(-50%); display:flex; gap:8px; z-index:6; }
@@ -432,13 +435,6 @@ body.mode-arcade #arcadePlay { background:#1F4FA8; }
 @media (prefers-reduced-motion: reduce) { .v96-confetti i, .v96-banner, .v96-fever-banner.show { animation-duration:.01s !important; } }
 
 /* ================================================================ v9.6 타이틀 클로즈업 팝 + 시네마틱 중 타이틀 UI 숨김 */
-body.cutting #titleScr .title-logo-wrap, body.cutting #titleScr .title-start, body.cutting #titleScr .title-mute, body.cutting #titleScr .title-ver, body.cutting #titleScr .title-shade { opacity:0 !important; pointer-events:none !important; transition:opacity .25s; }
-#titleScr .title-start { font-family:var(--font-display) !important; background:linear-gradient(180deg,#FFE977 0%, #FFC83D 55%, #FF8A00 100%) !important; color:var(--cp-ink) !important; border:5px solid var(--cp-ink) !important; box-shadow:0 8px 0 var(--cp-ink), 0 0 0 6px #FF3D9C, 0 0 34px rgba(255,200,61,.85) !important; text-shadow:none !important; letter-spacing:-.01em; animation:v96StartPulse 1.1s ease-in-out infinite alternate; }
-@keyframes v96StartPulse { from{transform:scale(1)} to{transform:scale(1.055)} }
-#titleScr .title-sub { font-family:var(--font-display) !important; background:linear-gradient(180deg,#FFFFFF,#FFE9A8) !important; color:var(--cp-ink) !important; border:4px solid var(--cp-ink); box-shadow:0 5px 0 var(--cp-ink); border-radius:18px; }
-#titleScr .title-ver { font-family:var(--font-num); background:var(--cp-ink) !important; color:var(--cp-yellow) !important; border:2px solid #fff; border-radius:999px; padding:2px 10px; }
-#titleScr:after { content:''; position:absolute; inset:0; pointer-events:none; background:repeating-conic-gradient(from 0deg at 50% 34%, rgba(255,255,255,.14) 0deg 12deg, rgba(255,255,255,0) 12deg 24deg); mix-blend-mode:screen; z-index:0; }
-#titleScr > * { z-index:1; }
 
 /* ================================================================ 그랜드 도감 (144 변종 · 멀티탭) */
 .v96-cxtabs { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; padding:6px 10px 2px; }
@@ -572,8 +568,6 @@ body.mode-title #emoteLayer { display: block !important; position: fixed !import
 body.mode-title #emoteLayer .bubble3d { font-family: var(--font-display) !important; font-size: 12.5px !important; line-height: 1.2; padding: 4px 10px !important; max-width: 150px !important; background: #FFF8E8 !important; color: var(--cp-ink) !important; border: 3px solid var(--cp-ink) !important; border-radius: 14px !important; box-shadow: 0 3px 0 var(--cp-ink) !important; text-overflow: clip; }
 body.mode-title #emoteLayer .bubble3d::after { bottom: -8px !important; border-width: 6px !important; border-top-color: var(--cp-ink) !important; }
 body.mode-title #emoteLayer .float3d { font-size: 26px !important; filter: drop-shadow(0 2px 0 rgba(26,28,32,.6)); }
-body.mode-title #titleScr .title-start { z-index: 140; }
-body.mode-title #titleScr .title-mute { z-index: 140; }
 
 /* 가로 모드 미니게임 칩/헤더 컴팩트 */
 @media (orientation: landscape) and (max-height: 480px) {
@@ -590,17 +584,8 @@ body.mode-title #titleScr .title-mute { z-index: 140; }
 
 /* ================================================================ v9.7 정밀 마감 (타이틀·캐릭터·도감·붕어빵·정리하우스·뽑기) */
 /* 1) 타이틀: 중복 '큐브 펫 랜드' 알약 제거 · 말풍선/이모트 정리 */
-#titleScr .title-sub { display: none !important; }
 body.mode-title #emoteLayer .bubble3d { font-size: 11.5px !important; padding: 3px 9px !important; max-width: 124px !important; line-height: 1.15 !important; }
 body.mode-title #emoteLayer .pet-emote { width: 30px !important; height: 30px !important; }
-
-/* 2) 캐릭터 선택: 12클래스 4×3 균형 그리드 */
-.cr-classes { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 5px !important; }
-.cr-card { min-height: 58px; }
-@media (orientation: landscape) and (max-height: 500px) {
-  .cr-classes { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
-  .cr-card { min-height: 46px; padding: 4px 2px 3px; }
-}
 
 /* 3) 그랜드 도감: 제목 1줄 · 탭/마일스톤 겹침 제거 · 힌트 말줄임 · 모달 위 토스트 숨김 */
 #codexModal .sheet-title { flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.12; }
