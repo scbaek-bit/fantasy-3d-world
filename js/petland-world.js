@@ -1043,7 +1043,7 @@ W.buildFieldScene = function(){
     const bBrass = new THREE.MeshStandardMaterial({ color: 0xd9b25e, roughness: 0.35, metalness: 0.55 });
     const glowTex = W.ASSETS.vfx.light_01 || W.ASSETS.vfx.circle_03 || null;
     const texLoader = new THREE.TextureLoader();
-    const loadAq = (n) => { const t = texLoader.load('assets/artpack/survival-aqua/' + n + '.webp?v=35'); t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; return t; };
+    const loadAq = (n) => { const t = texLoader.load('assets/artpack/survival-aqua/' + n + '.webp?v=36'); t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; return t; };
     const awn = (g, w, d, y, z, c1, c2, n, tilt) => {
       for (let i = 0; i < n; i++) {
         const a = new THREE.Mesh(new THREE.BoxGeometry(w / n, 0.09, d), new THREE.MeshStandardMaterial({ color: i % 2 ? c1 : c2, roughness: 0.78 }));

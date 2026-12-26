@@ -54,11 +54,27 @@ try {
 } catch (e) {}
 
 /* ================================================================ 1) 상수 · 에셋 */
-const AQW = 440, AQH = 720, AWW = 2600, AWH = 1600;
+/* v10.7 (Rule #18 풀블리드): 논리 해상도는 뷰포트 비율에 맞춰 cover 로 갱신된다 — 상단 헤더/하단 설명 바 없이
+   산호초 바다가 화면 끝까지 100% 차고, HUD 는 캔버스 위에 플로팅 칩으로만 뜬다. (최소 440×720 논리 단위 유지) */
+const AQW0 = 440, AQH0 = 720, AWW = 2600, AWH = 1600;
+let AQW = AQW0, AQH = AQH0;
+function aqRecalcLogical(){
+  const vw = Math.max(1, window.innerWidth || AQW0), vh = Math.max(1, window.innerHeight || AQH0);
+  const ar = vw / vh, base = AQW0 / AQH0;
+  if (ar <= base) { AQW = AQW0; AQH = Math.round(AQW0 / ar); }
+  else { AQH = AQH0; AQW = Math.round(AQH0 * ar); }
+  return { w: AQW, h: AQH };
+}
+function aqFit(cv){
+  if (!cv) return; aqRecalcLogical();
+  cv.style.aspectRatio = 'auto';
+  try { cv.style.setProperty('width', '100vw', 'important'); cv.style.setProperty('height', '100vh', 'important'); cv.style.setProperty('aspect-ratio', 'auto', 'important'); } catch (e) {}
+  cv._lw = AQW; cv._lh = AQH;
+}
 const AQ_ZOOM_MIN = 0.72, AQ_ZOOM_MAX = 1.5;
 const AQ_BOOST_CD = 4.5, AQ_BOOST_T = 1.0;
 const AQ_CYCLE = 60, AQ_FZ_DUR = 15;           // 60초마다 15초 먹이 폭주
-const AQ_Q = '?v=35';
+const AQ_Q = '?v=36';
 const AQ_BASE = 'assets/artpack/survival-aqua/';
 const AQ_IMG = {};
 function aqImg(n){
@@ -187,12 +203,14 @@ function aqStart(stage, opts){
   /* 에셋 프리로드 */
   AQ_ART_NAMES.forEach(n => { try { aqImg(n); } catch (e) {} });
   try { aqBgImg(); } catch (e) {}
+  aqRecalcLogical();
   const root = V96.mkHud('aquaHud', '펫 아쿠아 먹방', '냠냠 헤엄! TOP 5 먹방 배틀', '');
   const cv = V96.mountCanvas(root, AQW, AQH);
+  aqRoomBuild(root);
   if (AQ.G) { AQ.G.active = false; if (AQ.G._raf) { try { cancelAnimationFrame(AQ.G._raf); } catch (e) {} } AQ.G._raf = null; }
   const px = AWW / 2, py = AWH / 2;
   const G = AQ.G = {
-    id: 'aqua', active: true, t: 0, stage: stage, cfg: cfg, dur: cfg.dur, root: root, cv: cv,
+    id: 'aqua', active: true, t: 0, stage: stage, cfg: cfg, dur: cfg.dur, root: root, cv: cv, meName: aqMeName(),
     over: false, won: false, score: 0, lv: 1, xp: 0, size: aqSizeFor(1), cm: Math.round(aqSizeFor(1) * 1.25),
     p: { x: px, y: py, vx: 0, vy: 0, phase: 0, squash: 0, squashDir: 1, bumpT: 0 },
     camX: px, camY: py, autoView: 600, zoomMul: 1, scale: AQW / 600,
@@ -208,13 +226,13 @@ function aqStart(stage, opts){
   for (let i = 0; i < 26; i++) { const t = aqPickType(G); if (t !== 'gold') aqSpawnFood(G, t); }
   for (let i = 0; i < AQ_RIVAL_DEF.length; i++) G.rivals.push(aqSpawnRival(G, i));
   for (let i = 0; i < 16; i++) G.ambient.push({ x: Math.random() * AQW, y: Math.random() * AQH, r: rnd(3, 9), sp: rnd(18, 46), ph: Math.random() * TAU });
-  /* v96 헤더/서브/풋 정보 */
+  /* v96 헤더/서브/풋 정보 (v10.7 풀블리드: 상단 헤더·하단 설명 바는 숨기고 '← 나가기' 만 플로팅 글라스로 남긴다) */
   const sb = root.querySelector('.v96-scorebox');
   if (sb) sb.innerHTML = '<b class="v96-score" id="aqLv">Lv.1</b><small class="v96-goal" id="aqGoal">/ 목표 Lv.' + cfg.goalLv + '</small><span class="v96-tag" id="aqTag">⏱ 1:30 · 1위</span>';
   const sh = root.querySelector('.v96-subhead');
-  if (sh) sh.innerHTML = '<div class="v96-hintbar"><b>화면 드래그 = 헤엄치기</b><span class="v96-combo-lbl">부스트 버튼(또는 Space) 대시!</span></div>';
+  if (sh) sh.innerHTML = '';
   const ft = root.querySelector('.v96-foot');
-  if (ft) ft.innerHTML = '<span>작은 물고기 냠냠! 황금 복붕어 = 5초 피버 · 60초마다 먹이 폭주 XP×2 · 목표 Lv 도달!</span>';
+  if (ft) ft.innerHTML = '';
   /* 입력 */
   aqEnsureBind(cv);
   AQ_KEY = (e) => {
@@ -222,7 +240,7 @@ function aqStart(stage, opts){
     if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'KeyQ') { aqBoost(g); e.preventDefault(); }
   };
   window.addEventListener('keydown', AQ_KEY);
-  V96.fitCanvas(cv, AQW, AQH); setTimeout(() => { try { V96.fitCanvas(cv, AQW, AQH); } catch (e) {} }, 60);
+  aqFit(cv); setTimeout(() => { try { aqFit(cv); } catch (e) {} }, 60);
   V96.visibleHud && V96.visibleHud('aquaHud');
   aqBanner(G, '아쿠아 먹방 시작!', '목표 Lv.' + cfg.goalLv + ' · TOP 5에 들어라!', '#7FF3FF', 1.8);
   V96.startLoop('aqua', G, (dt) => aqStep(dt));
@@ -230,7 +248,7 @@ function aqStart(stage, opts){
 
 function aqEnsureBind(cv){
   if (AQ_BOUND) return; AQ_BOUND = true;
-  if (!AQ_RESIZE) { AQ_RESIZE = true; window.addEventListener('resize', () => { try { if (AQ.G && AQ.G.active) V96.fitCanvas(AQ.G.cv, AQW, AQH); } catch (e) {} }); }
+  if (!AQ_RESIZE) { AQ_RESIZE = true; window.addEventListener('resize', () => { try { if (AQ.G && AQ.G.active) aqFit(AQ.G.cv); } catch (e) {} }); }
   const ptrs = new Map();
   const toLocal = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * AQW, y: (e.clientY - r.top) / r.height * AQH }; };
   try { cv.style.touchAction = 'none'; } catch (e) {}
@@ -485,6 +503,8 @@ function aqStep(dt){
   if (G.flash > 0) G.flash = Math.max(0, G.flash - dt * 2.4);
   for (let i = 0; i < G.ambient.length; i++) { const a = G.ambient[i]; a.y -= a.sp * dt; a.x += Math.sin(G.t * 1.3 + a.ph) * 12 * dt; if (a.y < -12) { a.y = AQH + 12; a.x = Math.random() * AQW; } }
 
+  /* ---- 친구 방(PeerJS) 크기 동기화 ---- */
+  V106.aquaRoom.tick(G, dt);
   /* ---- v96 헤더 스코어박스 ---- */
   const rk = aqRanking(G);
   G.rank = rk.rank;
@@ -501,8 +521,11 @@ function aqStep(dt){
 }
 
 function aqRanking(G){
-  const list = [{ name: '나', isPlayer: true, size: G.size, lv: G.lv, art: aqPlayerArt(G.lv), cm: G.cm }];
+  const list = [{ name: G.meName || '나', isPlayer: true, size: G.size, lv: G.lv, art: aqPlayerArt(G.lv), cm: G.cm }];
   for (let i = 0; i < G.rivals.length; i++) { const r = G.rivals[i]; if (r.alive) list.push({ name: r.name, isPlayer: false, size: r.size, lv: r.lv, art: r.art, cm: Math.round(r.size * 1.25) }); }
+  /* v10.7: 같은 방 친구 2~6명 (PeerJS 로 동기화된 크기) — 오프라인일 땐 비어 있다 */
+  const frs = V106.aquaRoom ? V106.aquaRoom.list() : [];
+  for (let i = 0; i < frs.length; i++) { const p = frs[i]; list.push({ name: p.name || '친구', isPlayer: false, isFriend: true, size: p.size || 26, lv: p.lv || 1, art: p.art || 'clown', cm: p.cm || Math.round((p.size || 26) * 1.25) }); }
   list.sort((a, b) => b.size - a.size);
   const rank = list.findIndex(e => e.isPlayer) + 1;
   return { list: list, top5: list.slice(0, 5), rank: rank, total: list.length };
@@ -563,6 +586,7 @@ W.stopV96_aqua = function(){
   const G = AQ.G; if (G) { G.active = false; if (G._raf) { try { cancelAnimationFrame(G._raf); } catch (e) {} G._raf = null; } }
   try { if (AQ_KEY) window.removeEventListener('keydown', AQ_KEY); } catch (e) {}
   AQ_KEY = null;
+  try { const md = document.getElementById('aquaRoomModal'); if (md) { md.classList.remove('open'); md.setAttribute('aria-hidden', 'true'); } } catch (e) {}
 };
 
 /* ================================================================ 4) 렌더 */
@@ -570,9 +594,16 @@ function aqGlass(x, px, py, w, h, r, fill, stroke){
   V96.rr(x, px, py, w, h, r); x.fillStyle = fill || 'rgba(8,32,52,0.62)'; x.fill();
   x.lineWidth = 1.4; x.strokeStyle = stroke || 'rgba(150,240,255,0.5)'; x.stroke();
 }
+/* v10.7 풀블리드: 가로 등 넓은 논리 해상도에서도 백스토어가 과대해지지 않게 dpr 상한 */
+function aqCtx(cv){
+  const dpr = Math.min(2, window.devicePixelRatio || 1, 1760 / Math.max(AQW, 1));
+  const pw = Math.max(1, Math.round(AQW * dpr)), ph = Math.max(1, Math.round(AQH * dpr));
+  if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); return x;
+}
 function aqDraw(G){
   const cv = G.cv; if (!cv) return;
-  const x = V96.ctxOf(cv, AQW, AQH);
+  const x = aqCtx(cv);
   x.save();
   if (G.shake > 0) { x.translate(rnd(-1, 1) * 6 * G.shake, rnd(-1, 1) * 6 * G.shake); }
   G.draws++;
@@ -620,12 +651,31 @@ function aqDraw(G){
     aqDrawFish(x, G, { x: r.x, y: r.y, r: r.size, art: r.art, vx: r.vx, vy: r.vy, phase: r.phase, gold: r.squash > 0.05 && r.squash > 0, glow: r.col, wigSpd: 1, squash: r.squash * (r.squash > 0 ? 1 : 0), tilt: 0 });
     /* 이름표 */
     const sc = aqScreen(G, r.x, r.y); const nr = r.size * G.scale;
-    if (sc[0] > -40 && sc[0] < AQW + 40 && sc[1] > -20 && sc[1] < AQH + 20) {
+    if (sc[0] > -nr && sc[0] < AQW + nr && sc[1] > -nr && sc[1] < AQH + nr) {
       x.save(); x.font = "700 9px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
-      const nm = r.name + ' Lv.' + r.lv; const tw = x.measureText(nm).width + 12;
-      V96.rr(x, sc[0] - tw / 2, sc[1] - nr * 1.5 - 16, tw, 15, 7); x.fillStyle = 'rgba(6,26,44,0.62)'; x.fill();
-      x.fillStyle = r.col; x.fillText(nm, sc[0], sc[1] - nr * 1.5 - 8.5);
+      const nm = r.name + ' Lv.' + r.lv; const tw = Math.min(AQW - 16, x.measureText(nm).width + 12);
+      /* v10.7: 화면 가장자리·밖 이름표를 화면 안으로 클램프 (이름 잘림 0) */
+      const tx2 = clamp(sc[0], tw / 2 + 6, AQW - tw / 2 - 6), ty2 = Math.max(18, sc[1] - nr * 1.5 - 16);
+      V96.rr(x, tx2 - tw / 2, ty2, tw, 15, 7); x.fillStyle = 'rgba(6,26,44,0.62)'; x.fill();
+      x.fillStyle = r.col; x.fillText(nm, tx2, ty2 + 7.5, tw - 6);
       x.restore();
+    }
+  }
+  /* 4-b) 친구 방(PeerJS) 동료 물고기 */
+  {
+    const frs = V106.aquaRoom ? V106.aquaRoom.list() : [];
+    for (let i = 0; i < frs.length; i++) {
+      const fr = frs[i];
+      aqDrawFish(x, G, { x: fr.x, y: fr.y, r: fr.size, art: fr.art, vx: fr.vx || 0, vy: fr.vy || 0, phase: fr.phase || 0, glow: '#7FF3FF', wigSpd: 2, squash: 0, tilt: 0 });
+      const sc = aqScreen(G, fr.x, fr.y); const nr = (fr.size || 26) * G.scale;
+      if (sc[0] > -nr && sc[0] < AQW + nr && sc[1] > -nr && sc[1] < AQH + nr) {
+        x.save(); x.font = "700 9px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
+        const nm = fr.name + ' Lv.' + (fr.lv || 1); const tw = Math.min(AQW - 16, x.measureText(nm).width + 16);
+        const tx2 = clamp(sc[0], tw / 2 + 6, AQW - tw / 2 - 6), ty2 = Math.max(18, sc[1] - nr * 1.5 - 16);
+        V96.rr(x, tx2 - tw / 2, ty2, tw, 15, 7); x.fillStyle = 'rgba(6,46,64,0.72)'; x.fill(); x.lineWidth = 1; x.strokeStyle = 'rgba(127,243,255,0.75)'; x.stroke();
+        x.fillStyle = '#B8FFF0'; x.fillText(nm, tx2, ty2 + 7.5, tw - 6);
+        x.restore();
+      }
     }
   }
   /* 5) 플레이어 */
@@ -764,13 +814,13 @@ function aqDrawHud(x, G){
     if (e.isPlayer) { V96.rr(x, tx + 4, ry - 2, tw - 8, 20, 7); x.fillStyle = 'rgba(255,215,80,0.24)'; x.fill(); x.lineWidth = 1.2; x.strokeStyle = 'rgba(255,224,102,0.95)'; x.stroke(); }
     x.beginPath(); x.arc(tx + 16, ry + 8, 8, 0, TAU); x.fillStyle = i === 0 ? '#FFD75E' : i === 1 ? '#D8E4EE' : i === 2 ? '#F0A56A' : 'rgba(255,255,255,0.18)'; x.fill();
     x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#08202f'; x.font = "800 10px 'Jalnan', sans-serif"; x.fillText(String(i + 1), tx + 16, ry + 9);
-    x.textAlign = 'left'; x.fillStyle = e.isPlayer ? '#FFE887' : '#E8F7FF'; x.font = "700 10px 'Jalnan', sans-serif"; x.fillText((e.isPlayer ? '나 · ' : '') + e.name, tx + 28, ry + 9);
+    x.textAlign = 'left'; x.fillStyle = e.isPlayer ? '#FFE887' : e.isFriend ? '#B8FFF0' : '#E8F7FF'; x.font = "700 10px 'Jalnan', sans-serif"; x.fillText(e.name, tx + 28, ry + 9, 76);
     x.textAlign = 'right'; x.fillStyle = '#9FE6FF'; x.fillText(e.cm + 'cm', tx + tw - 8, ry + 9);
   }
   /* 내가 5위 밖이면 맨 아래 내 행 고정 표시 */
   if (rk.rank > 5) {
     const ry = ty + 27 + 5 * 21 - 2; V96.rr(x, tx + 4, ry, tw - 8, 18, 7); x.fillStyle = 'rgba(255,215,80,0.22)'; x.fill(); x.lineWidth = 1.2; x.strokeStyle = 'rgba(255,224,102,0.95)'; x.stroke();
-    x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#FFE887'; x.font = "800 9.5px 'Jalnan', sans-serif"; x.fillText(rk.rank + '위 나 · ' + G.cm + 'cm', tx + tw / 2, ry + 10);
+    x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#FFE887'; x.font = "800 9.5px 'Jalnan', sans-serif"; x.fillText(rk.rank + '위 ' + (G.meName || '나') + ' · ' + G.cm + 'cm', tx + tw / 2, ry + 10, tw - 18);
   }
 
   /* ---- 10-3) 먹이 폭주 이벤트 타이머 (게이지 아래) ---- */
@@ -779,9 +829,9 @@ function aqDrawHud(x, G){
   x.textAlign = 'left'; x.textBaseline = 'middle';
   x.font = "800 11px 'Jalnan', sans-serif";
   if (G.frenzy) {
-    x.fillStyle = '#FFE887'; x.fillText('먹이 폭주! ' + G.fzRemain.toFixed(1) + '초 · XP ×2', fx + 12, fy + 11);
+    x.fillStyle = '#FFE887'; x.fillText('먹이 폭주! ' + G.fzRemain.toFixed(1) + '초 ×2', fx + 12, fy + 11, fw - 78);
   } else {
-    x.fillStyle = '#D8F4FF'; x.fillText('먹이 폭주까지 ' + aqFmtTime(G.fzNext), fx + 12, fy + 11);
+    x.fillStyle = '#D8F4FF'; x.fillText('먹이 폭주까지 ' + aqFmtTime(G.fzNext), fx + 12, fy + 11, fw - 78);
   }
   x.textAlign = 'right'; x.fillStyle = '#EAFBFF'; x.font = "800 11px 'Jalnan', sans-serif"; x.fillText('⏱ ' + aqFmtTime(G.dur - G.t), fx + fw - 12, fy + 11);
   /* 진행 스트립 */
@@ -817,6 +867,97 @@ function aqDrawHud(x, G){
   x.fillText('드래그 → 그쪽으로 헤엄', 20, AQH - 22.5); x.restore();
 }
 
+/* ================================================================ 4-b) 친구 대전 방 (PeerJS · 기존 W.multiplayer 방 코드 재사용 · 2~6인 크기 동기화) */
+function aqMeName(){
+  let n = ''; try { n = (D.playerName ? D.playerName() : '') || ''; } catch (e) {}
+  return (n || '나').slice(0, 10);
+}
+const AQR = V106.aquaRoom = {
+  peers: {}, err: '', _wrapped: false, _st: 0,
+  mp(){ return W.multiplayer || null; },
+  _wrap(){
+    const MP = AQR.mp(); if (!MP || AQR._wrapped) return;
+    AQR._wrapped = true;
+    const orig = MP._onData ? MP._onData.bind(MP) : null;
+    MP._onData = function(id, d){
+      if (d && d.t === 'aq') { AQR.onData(id, d); return; }
+      if (orig) return orig(id, d);
+    };
+    const origR = MP.refreshUI ? MP.refreshUI.bind(MP) : null;
+    if (origR) MP.refreshUI = function(){ origR(); try { AQR.syncUi(); } catch (e) {} };
+  },
+  status(){
+    const MP = AQR.mp(); if (!MP) return { status: 'unavailable', code: '', n: 0 };
+    const n = (MP.conns || []).filter(c => c && c.open).length;
+    return { status: MP.status || 'solo', code: MP.code || '', n: n };
+  },
+  host(){
+    AQR._wrap(); const MP = AQR.mp(); if (!MP) return { ok: false, reason: 'unavailable' };
+    const r = MP.host() || {}; AQR.err = r.ok ? '' : (MP.err || 'unavailable'); AQR.syncUi(); return r;
+  },
+  join(code){
+    AQR._wrap(); const MP = AQR.mp(); if (!MP) return { ok: false, reason: 'unavailable' };
+    const r = MP.join(code) || {}; AQR.err = r.ok ? '' : (r.reason || 'code'); AQR.syncUi(); return r;
+  },
+  leave(){ const MP = AQR.mp(); if (MP) { try { MP.reset(); } catch (e) {} } AQR.peers = {}; AQR.syncUi(); },
+  onData(id, d){
+    if (!d || typeof d !== 'object') return;
+    const prev = AQR.peers[id] || (AQR.peers[id] = { phase: Math.random() * TAU });
+    prev.name = String(d.nm || prev.name || '친구').slice(0, 10);
+    prev.lv = clamp(d.lv | 0, 1, 20); prev.size = clamp(+d.sz || 26, 10, 600); prev.cm = d.cm | 0;
+    prev.art = d.art || prev.art || 'clown'; prev.x = +d.x || AWW / 2; prev.y = +d.y || AWH / 2;
+    prev.vx = +d.vx || 0; prev.vy = +d.vy || 0; prev.last = performance.now();
+    const MP = AQR.mp();
+    if (MP && MP.hosting && MP.conns) MP.conns.forEach(c => { try { if (c.peer !== id) MP._sendTo(c, d); } catch (e) {} }); /* 호스트가 2~6인 전원에게 중계 */
+  },
+  tick(G, dt){
+    const MP = AQR.mp(); const now = performance.now();
+    for (const id in AQR.peers) { const p = AQR.peers[id]; p.phase = (p.phase || 0) + dt * 2; if (now - (p.last || 0) > 5000) delete AQR.peers[id]; }
+    if (!MP || !MP.conns || !MP.conns.length) return;
+    AQR._st += dt; if (AQR._st < 0.12) return; AQR._st = 0;
+    const msg = { t: 'aq', nm: G.meName || '나', lv: G.lv, sz: +G.size.toFixed(1), cm: G.cm, art: aqPlayerArt(G.lv), x: Math.round(G.p.x), y: Math.round(G.p.y), vx: Math.round(G.p.vx), vy: Math.round(G.p.vy) };
+    MP.conns.forEach(c => { try { if (c && c.open) c.send(msg); } catch (e) {} });
+  },
+  list(){ const out = []; for (const id in AQR.peers) { const p = AQR.peers[id]; if (p && p.last) out.push(p); } return out; },
+  syncUi(){
+    const btn = document.getElementById('aquaRoomBtn'); if (!btn) return;
+    const st = AQR.status(); const inRoom = st.status === 'hosting' || st.status === 'joined' || st.status === 'joining';
+    const lbl = btn.querySelector('span');
+    if (lbl) lbl.textContent = inRoom ? ((st.code || '····') + ' · ' + st.n + '명') : '친구 방';
+    btn.classList.toggle('on', inRoom);
+    const codeEl = document.getElementById('aqrCode'); if (codeEl) codeEl.textContent = inRoom && st.code ? st.code : '—';
+    const se = document.getElementById('aqrStatus');
+    if (se) se.textContent = st.status === 'hosting' ? ('방 코드 ' + st.code + ' · 연결된 친구 ' + st.n + '명 (2~6명)') : st.status === 'joined' ? ('방 ' + st.code + ' 참가 중 · 친구 ' + st.n + '명') : st.status === 'joining' ? '방 찾는 중…' : (st.status === 'offline' || st.status === 'unavailable') ? '서버 연결 불가 — 혼자 플레이 (오프라인 AI 라이벌 8마리)' : '혼자 플레이 중 · AI 라이벌 8마리';
+    const lv = document.getElementById('aqrLeave'); if (lv) lv.style.display = inRoom ? '' : 'none';
+  }
+};
+function aqRoomBuild(root){
+  if (!root) return;
+  if (!root.querySelector('#aquaRoomBar')) {
+    const bar = document.createElement('div'); bar.id = 'aquaRoomBar';
+    bar.innerHTML = '<button type="button" id="aquaRoomBtn" aria-label="친구 대전 방"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M15.5 14.5a4.6 4.6 0 0 1 5 4.5"/></svg><span>친구 방</span></button>';
+    const md = document.createElement('div'); md.id = 'aquaRoomModal'; md.setAttribute('aria-hidden', 'true');
+    md.innerHTML =
+      '<div class="aqr-card" role="dialog" aria-label="아쿠아 친구 대전">' +
+        '<div class="aqr-head"><b>친구 대전 · 아쿠아 방</b><button type="button" class="aqr-x" data-aqr-close="1">닫기</button></div>' +
+        '<p class="aqr-tip">방 코드로 친구 2~6명이 같은 바다에서 크기를 겨뤄요. AI 라이벌 8마리는 그대로!</p>' +
+        '<div class="aqr-row"><button type="button" class="aqr-btn" id="aqrHost">방 만들기</button><span class="aqr-code" id="aqrCode">—</span></div>' +
+        '<div class="aqr-row"><input type="text" id="aqrInput" maxlength="6" placeholder="방 코드 입력" autocomplete="off"><button type="button" class="aqr-btn" id="aqrJoin">참가</button></div>' +
+        '<div class="aqr-status" id="aqrStatus">혼자 플레이 중 · AI 라이벌 8마리</div>' +
+        '<button type="button" class="aqr-leave" id="aqrLeave">방 나가기</button>' +
+      '</div>';
+    root.appendChild(bar); root.appendChild(md);
+    bar.addEventListener('click', (e) => { if (e.target.closest('#aquaRoomBtn')) { md.classList.add('open'); md.setAttribute('aria-hidden', 'false'); AQR._wrap(); AQR.syncUi(); try { V96.sfx('select'); } catch (er) {} } });
+    md.addEventListener('click', (e) => {
+      if (e.target === md || e.target.closest('[data-aqr-close]')) { md.classList.remove('open'); md.setAttribute('aria-hidden', 'true'); return; }
+      if (e.target.closest('#aqrHost')) { const r = AQR.host(); if (!r.ok) { try { UI.toast('멀티 서버에 연결할 수 없어요. 혼자 플레이해요!', 'warn'); } catch (er) {} } return; }
+      if (e.target.closest('#aqrJoin')) { const inp = document.getElementById('aqrInput'); const r = AQR.join(inp ? inp.value : ''); if (!r.ok) { try { UI.toast(r.reason === 'code' ? '방 코드를 4~6자로 입력해 주세요.' : '멀티 서버에 연결할 수 없어요. 혼자 플레이해요!', 'warn'); } catch (er) {} } return; }
+      if (e.target.closest('#aqrLeave')) { AQR.leave(); try { UI.toast('아쿠아 방에서 나왔어요.', 'good'); } catch (er) {} return; }
+    });
+  }
+  AQR._wrap(); AQR.syncUi();
+}
+
 /* ================================================================ 5) 상태 · 테스트 API */
 W.aquaState = function(){
   const G = AQ.G; if (!G) return null;
@@ -835,7 +976,9 @@ W.aquaState = function(){
     top5: rk.top5.map((e, i) => ({ rank: i + 1, name: e.name, isPlayer: !!e.isPlayer, cm: e.cm, lv: e.lv })),
     allRanks: rk.list.map((e, i) => ({ rank: i + 1, name: e.name, isPlayer: !!e.isPlayer, cm: e.cm })), rank: rk.rank,
     frenzy: { active: G.frenzy, remain: +G.fzRemain.toFixed(1), nextIn: +G.fzNext.toFixed(1) },
-    banner: G.banner ? G.banner.text : null, goalLv: G.cfg.goalLv,
+    banner: G.banner ? G.banner.text : null, goalLv: G.cfg.goalLv, meName: G.meName,
+    layout: { w: AQW, h: AQH, vw: window.innerWidth || 0, vh: window.innerHeight || 0 },
+    room: (function(){ const s = V106.aquaRoom.status(); return { status: s.status, code: s.code, n: s.n, peers: V106.aquaRoom.list().map(p => ({ name: p.name, lv: p.lv, cm: p.cm, size: +(+p.size).toFixed(1) })) }; })(),
     imgs: AQ_ART_NAMES.map(n => { const im = AQ_IMG[n]; return { n: n, ok: !!(im && im.complete && im.naturalWidth > 0) }; }),
     imgsOk: AQ_ART_NAMES.filter(n => { const im = AQ_IMG[n]; return !!(im && im.complete && im.naturalWidth > 0); }).length,
     bgOk: !!(AQ_BG && AQ_BG.complete && AQ_BG.naturalWidth > 0),
@@ -850,6 +993,8 @@ V106.aquaDebug = {
   grantXp(n){ const G = AQ.G; if (!G) return null; G.xp += (n || 0); G.score += (n || 0); aqLevelCheck(G); return W.aquaState(); },
   setZoom(m){ const G = AQ.G; if (!G) return null; G.zoomMul = clamp(m, AQ_ZOOM_MIN, AQ_ZOOM_MAX); return G.zoomMul; },
   boost(){ return aqBoost(AQ.G); },
+  moveRival(i, x, y){ const G = AQ.G; if (!G || !G.rivals[i]) return null; const r = G.rivals[i]; r.x = x; r.y = y; r.vx = 0; r.vy = 0; r.think = 99; r.tx = x; r.ty = y; r.chase = 0; return { x: r.x, y: r.y, name: r.name }; },
+  movePlayer(x, y){ const G = AQ.G; if (!G) return null; G.p.x = x; G.p.y = y; G.camX = x; G.camY = y; return { x: G.p.x, y: G.p.y }; },
   eatAll(){ const G = AQ.G; if (!G) return 0; let n = 0; G.foods.forEach(f => { if (!f.dead && G.size >= f.r * 1.12) { aqPlayerEat(G, f); n++; } }); return n; }
 };
 try { Object.assign(V96.api, { aquaState(){ return W.aquaState ? W.aquaState() : null; } }); } catch (e) {}

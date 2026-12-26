@@ -40,6 +40,6 @@ body:not(.mode-field) #boothLayer { display: none !important; }
 
 /* ================================================================ 4) 『큐브 펫 아쿠아 먹방』 HUD */
 #aquaHud.on { pointer-events: auto; }
-#aquaHud.on .v96-screen { background: linear-gradient(rgba(4, 26, 48, .26), rgba(4, 26, 48, .06)), url('assets/minigames/v106-aqua/aqua-bg.jpg?v=35') center/cover no-repeat !important; }
+#aquaHud.on .v96-screen { background: linear-gradient(rgba(4, 26, 48, .26), rgba(4, 26, 48, .06)), url('assets/minigames/v106-aqua/aqua-bg.jpg?v=36') center/cover no-repeat !important; }
 #aquaHud .v96-cv { background: transparent !important; }
 #aquaHud .v96-scorebox .v96-tag { color: #FFE887 !important; }

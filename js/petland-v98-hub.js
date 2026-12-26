@@ -117,11 +117,11 @@ V98.rowHtml = function(gid, a, g){
   const custom = V98.CUSTOM_ROUTE && V98.CUSTOM_ROUTE[gid];
   /* v10.5: ARTPACK-09 map-props 4계절 랜드마크를 탐험 지도에 배치 (첫 친구의 숲 고정 장식 6개) */
   const LM = [['forest_cottage','6%','12%'],['forest_bridge','78%','20%'],['forest_shrine','10%','42%'],['forest_mushroom','82%','56%'],['forest_stall','8%','72%'],['sky_gate','80%','86%']];
-  const lmHtml = custom ? '' : '<div class="route-landmarks" aria-hidden="true">' + LM.map(q => '<img class="route-landmark" src="assets/artpack/map-props/' + q[0] + '.webp?v=35" alt="" draggable="false" style="left:' + q[1] + ';top:' + q[2] + '">').join('') + '</div>';
+  const lmHtml = custom ? '' : '<div class="route-landmarks" aria-hidden="true">' + LM.map(q => '<img class="route-landmark" src="assets/artpack/map-props/' + q[0] + '.webp?v=36" alt="" draggable="false" style="left:' + q[1] + ';top:' + q[2] + '">').join('') + '</div>';
   const routeBg = custom && custom.bg ? custom.bg : ('assets/minigames/p114/maps/' + gid + '.webp');
   const stagesHtml = custom
-    ? '<div class="route-heading"><div><b>' + esc(custom.place) + '</b><small>' + esc(custom.sub) + '</small>' + (custom.humor ? '<p class="route-story">' + esc(custom.humor) + '</p>' : '') + '</div><img src="' + custom.icon + '?v=35" width="54" height="54" alt=""></div><div class="route-scroll" tabindex="0" aria-label="스테이지 탐험길"><div class="route-track" style="--route-bg:url(' + routeBg + ')">' + routeRows.join('') + '</div></div>'
-    : '<div class="route-heading"><div><b>'+esc(location?location.place:def.ko)+'</b><small>첫 친구의 숲 · '+Object.values(ag.stars||{}).filter(n=>n>0).length+'/30</small>'+(location?'<p class="route-story">'+esc(location.humor)+'</p>':'')+'</div><img src="assets/artpack/map-props/forest_shrine.webp?v=35" width="54" height="54" alt=""></div><div class="route-scroll" tabindex="0" aria-label="스테이지 탐험길"><div class="route-track" style="--route-bg:url(' + routeBg + ')">'+lmHtml+routeRows.join('')+'</div></div>';
+    ? '<div class="route-heading"><div><b>' + esc(custom.place) + '</b><small>' + esc(custom.sub) + '</small>' + (custom.humor ? '<p class="route-story">' + esc(custom.humor) + '</p>' : '') + '</div><img src="' + custom.icon + '?v=36" width="54" height="54" alt=""></div><div class="route-scroll" tabindex="0" aria-label="스테이지 탐험길"><div class="route-track" style="--route-bg:url(' + routeBg + ')">' + routeRows.join('') + '</div></div>'
+    : '<div class="route-heading"><div><b>'+esc(location?location.place:def.ko)+'</b><small>첫 친구의 숲 · '+Object.values(ag.stars||{}).filter(n=>n>0).length+'/30</small>'+(location?'<p class="route-story">'+esc(location.humor)+'</p>':'')+'</div><img src="assets/artpack/map-props/forest_shrine.webp?v=36" width="54" height="54" alt=""></div><div class="route-scroll" tabindex="0" aria-label="스테이지 탐험길"><div class="route-track" style="--route-bg:url(' + routeBg + ')">'+lmHtml+routeRows.join('')+'</div></div>';
   const modeBtns = gid === 'survival' ? '<div class="arc-sv-modes"><span>모드</span><button type="button" data-sv-mode="quick" class="on">3분 빠른 판</button><button type="button" data-sv-mode="regular">15분 정규 끝판</button><button type="button" data-sv-mode="infinite">무한 모드</button></div>' + svShopEntry() : '';
   const extras = extraChips(gid, a, g, ag, def);
   const thumb = V98.THUMB_BASE + (V98.THUMB[gid] || (gid + '.png'));
@@ -257,7 +257,7 @@ function titleLive(){ return !!(D.app && D.app.mode === 'title') && !anyModalOpe
     const MP = { hmClassSwitch: ['menu-class.png', '직업 변경', '클래스 변경권 필요'], hmMap: ['menu-map.png', '전체 지도', '빠른 이동'], hmGacha: ['menu-gacha.png', '보물 뽑기', '1× · 5× · 스킵'], hmMulti: ['menu-party.png', '멀티 · 방 초대', '친구와 함께'], hmHero: ['menu-equip.png', '캐릭터 · 장비', '클래스 · 스킬'], hmHudEdit: ['menu-layout.png', '배치', 'HUD 정렬 · 반전'] };
     function applyMenuIcons(){
       try {
-        Object.keys(MP).forEach(id => { const b = document.getElementById(id); if (!b || b.getAttribute('data-png') === '1') return; const m = MP[id]; b.innerHTML = '<img class="hm-png" src="assets/ui/' + m[0] + '?v=35" alt="" draggable="false"><span class="hm-txt"><b>' + m[1] + '</b><small>' + m[2] + '</small></span>'; b.setAttribute('data-png', '1'); });
+        Object.keys(MP).forEach(id => { const b = document.getElementById(id); if (!b || b.getAttribute('data-png') === '1') return; const m = MP[id]; b.innerHTML = '<img class="hm-png" src="assets/ui/' + m[0] + '?v=36" alt="" draggable="false"><span class="hm-txt"><b>' + m[1] + '</b><small>' + m[2] + '</small></span>'; b.setAttribute('data-png', '1'); });
         const rs = document.getElementById('hmHudReset'); if (rs) rs.style.display = 'none';
       } catch (e) {}
     }
