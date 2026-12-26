@@ -637,15 +637,29 @@ function creatorCheckName(raw){
   const input=String(raw??'').trim(), name=D.cleanPlayerName(input,true);
   if(!name||name!==input)return {ok:false,name,scope:'invalid',message:'1~10자 이름을 입력하세요. 사용할 수 없는 문자는 제외해 주세요.'};
   const key=n=>String(n??'').trim().normalize('NFKC').toLowerCase();
-  const mp=W.multiplayer, connected=mp&&['hosting','joined'].includes(mp.status)&&mp.conns?.some(c=>c.open);
-  if(connected&&Object.values(mp.peers||{}).some(p=>key(p?.name)===key(name)))return {ok:false,name,scope:'duplicate',message:'현재 연결된 친구와 같은 이름이에요.'};
-  return {ok:true,name,scope:connected?'room':'offline',message:connected?'연결된 친구 이름과 중복 없음 · 전체 서버 미확인':'이름 형식 확인 완료 · 전체 서버 중복 확인은 미지원'};
+  const mp = W.multiplayer;
+  const connections = ['hosting','joined'].includes(mp?.status)
+    ? (mp.conns || []).filter(c => c.open) : [];
+  const names = connections.map(c => mp.peers?.[c.peer]?.name).filter(Boolean);
+  if (names.some(other => key(other) === key(name))) {
+    return {ok:false,name,scope:'duplicate',message:'현재 연결된 친구와 같은 이름이에요.'};
+  }
+  if (!names.length) {
+    return {ok:true,name,scope:'offline',message:'이름 형식만 확인했어요. 전체 이용자와 비교하지 않아요.'};
+  }
+  return {ok:true,name,scope:'room',message:`연결된 친구 ${names.length}명과 이름이 달라요. 전체 이용자와 비교하지 않아요.`};
 }
 function creatorShowNameCheck(result){
   creatorNameResult=result;
+  $('#crNameInput')?.setAttribute('aria-invalid', String(result?.scope === 'invalid' || result?.scope === 'duplicate'));
   const status=$('#crNameStatus');if(status){status.textContent=result?.message||'';status.dataset.state=result?.scope||'';}
 }
-function creatorRunNameCheck(){const result=creatorCheckName($('#crNameInput')?.value);creatorShowNameCheck(result);return result;}
+function creatorRunNameCheck(){
+  const result = creatorCheckName($('#crNameInput')?.value);
+  creatorShowNameCheck(result);
+  $('#crNameStatus')?.scrollIntoView({block:'nearest'});
+  return result;
+}
 const CREATOR_GUARD_MS = 450; let creatorOpenedAt = 0; UI._creatorOpenedAt = 0;
 const creatorGuard = () => performance.now() - UI._creatorOpenedAt < CREATOR_GUARD_MS;
 // Weapon silhouettes match the actual native starter equipment, not generic class glyphs.
@@ -766,6 +780,7 @@ UI.openCreator = function(opts){
   UI._creatorOpenedAt = performance.now(); creatorOpenedAt = UI._creatorOpenedAt;
   creatorPreviewKey=null; const cv = $('#creatorCanvas'); if (cv && !creatorPreview && W.createCreatorPreview) { try { creatorPreview = W.createCreatorPreview(cv); } catch (e) { creatorPreview = null; } }
   creatorRender();
+  for (const panel of m.querySelectorAll('.cr-body, .cr-options')) panel.scrollTop = 0;
   $('#crClose')?.focus({preventScroll:true});
   nav.push('creator', () => { creatorRawClose(); });
   try { Sfx().open && Sfx().open(); } catch (e) {}
@@ -805,7 +820,14 @@ $('#crStart') && $('#crStart').addEventListener('click', () => {
   const ni0=$('#crNameInput');
   if (isNew || _nameCh || (ni0 && ni0.value.trim()!==draft.nextName)) {
     const checked=creatorNameResult;const current=creatorCheckName(ni0?.value);
-    if(!current.ok || !checked?.ok || checked.name!==current.name){creatorShowNameCheck(current.ok?{...current,ok:false,scope:'pending',message:'중복 확인 버튼을 눌러 이름을 확인해 주세요.'}:current);ni0?.focus();return;}
+    if (!current.ok || !checked?.ok || checked.name !== current.name) {
+      creatorShowNameCheck(current.ok
+        ? {...current, ok:false, scope:'pending', message:'이름 확인을 눌러 주세요.'}
+        : current);
+      (current.ok ? $('#crNameCheck') : ni0)?.focus();
+      $('#crNameStatus')?.scrollIntoView({block:'nearest'});
+      return;
+    }
   }
   if(!isNew && !_clsCh && !_nameCh){ UI.closeCreator(); return; }
   /* v9.8-C Rule #17: 첫 생성 on New Game 무료 · 시작 후에는 변경권 소모 */
