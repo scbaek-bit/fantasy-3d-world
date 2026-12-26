@@ -1,0 +1,11 @@
+{
+  "sweptContact": true,
+  "nearestTarget": true,
+  "noBehindSector": true,
+  "noDuplicateDamage": true,
+  "noDamageAtInputOrReleaseForProjectile": true,
+  "damageOnContact": true,
+  "xpOnce": true,
+  "modeGuard": true,
+  "shieldStun": true
+}

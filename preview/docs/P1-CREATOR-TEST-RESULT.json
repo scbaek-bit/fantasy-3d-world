@@ -1,0 +1,15 @@
+{
+  "classes": 3,
+  "legacyClasses": 12,
+  "tints": 17,
+  "draftNoWrite": true,
+  "noRebuildOnNameInput": true,
+  "newCreation": true,
+  "nicknameOfflineAndRoom": true,
+  "duplicateNoWrite": true,
+  "ticketAndCancel": true,
+  "repeatClickBlocked": true,
+  "previewFailureState": true,
+  "legacyCreatorStyleConflicts": 0,
+  "actualBrowser": "not-run"
+}

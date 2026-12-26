@@ -1,0 +1,222 @@
+{
+  "version": "P1-09",
+  "status": "art-only; no rarity, effects, crafting, drops, or 3D equipment have been added to live game",
+  "items": [
+    {
+      "id": "common-sword",
+      "tier": "common",
+      "tierLabel": "일반",
+      "kind": "sword",
+      "label": "일반 검",
+      "asset": "assets/items/p1/starter-iron-sword.webp",
+      "status": "art-only"
+    },
+    {
+      "id": "common-crossbow",
+      "tier": "common",
+      "tierLabel": "일반",
+      "kind": "crossbow",
+      "label": "일반 석궁",
+      "asset": "assets/items/p1/starter-crossbow.webp",
+      "status": "art-only"
+    },
+    {
+      "id": "common-wand",
+      "tier": "common",
+      "tierLabel": "일반",
+      "kind": "wand",
+      "label": "일반 마법봉",
+      "asset": "assets/items/p1/starter-wand.webp",
+      "status": "art-only"
+    },
+    {
+      "id": "common-shield",
+      "tier": "common",
+      "tierLabel": "일반",
+      "kind": "shield",
+      "label": "일반 방패",
+      "asset": "assets/items/p1/training-shield.webp",
+      "status": "art-only"
+    },
+    {
+      "id": "uncommon-sword",
+      "tier": "uncommon",
+      "tierLabel": "고급",
+      "kind": "sword",
+      "label": "고급 검",
+      "asset": "assets/items/p1-tiers/uncommon-sword.webp",
+      "status": "art-only"
+    },
+    {
+      "id": "uncommon-crossbow",
+      "tier": "uncommon",
+      "tierLabel": "고급",
+      "kind": "crossbow",
+      "label": "고급 석궁",
+      "asset": "assets/items/p1-tiers/uncommon-crossbow.webp",
+      "status": "art-only"
+    },
+    {
+      "id": "uncommon-wand",
+      "tier": "uncommon",
+      "tierLabel": "고급",
+      "kind": "wand",
+      "label": "고급 마법봉",
+      "asset": "assets/items/p1-tiers/uncommon-wand.webp",
+      "status": "art-only"
+    },
+    {
+      "id": "uncommon-shield",
+      "tier": "uncommon",
+      "tierLabel": "고급",
+      "kind": "shield",
+      "label": "고급 방패",
+      "asset": "assets/items/p1-tiers/uncommon-shield.webp",
+      "status": "art-only"
+    },
+    {
+      "id": "rare-sword",
+      "tier": "rare",
+      "tierLabel": "희귀",
+      "kind": "sword",
+      "label": "희귀 검",
+      "asset": "assets/items/p1-tiers/rare-sword.webp",
+      "status": "art-only"
+    },
+    {
+      "id": "rare-crossbow",
+      "tier": "rare",
+      "tierLabel": "희귀",
+      "kind": "crossbow",
+      "label": "희귀 석궁",
+      "asset": "assets/items/p1-tiers/rare-crossbow.webp",
+      "status": "art-only"
+    },
+    {
+      "id": "rare-wand",
+      "tier": "rare",
+      "tierLabel": "희귀",
+      "kind": "wand",
+      "label": "희귀 마법봉",
+      "asset": "assets/items/p1-tiers/rare-wand.webp",
+      "status": "art-only"
+    },
+    {
+      "id": "rare-shield",
+      "tier": "rare",
+      "tierLabel": "희귀",
+      "kind": "shield",
+      "label": "희귀 방패",
+      "asset": "assets/items/p1-tiers/rare-shield.webp",
+      "status": "art-only"
+    },
+    {
+      "id": "epic-sword",
+      "tier": "epic",
+      "tierLabel": "영웅",
+      "kind": "sword",
+      "label": "영웅 검",
+      "asset": "assets/items/p1-tiers/epic-sword.webp",
+      "status": "art-only"
+    },
+    {
+      "id": "epic-crossbow",
+      "tier": "epic",
+      "tierLabel": "영웅",
+      "kind": "crossbow",
+      "label": "영웅 석궁",
+      "asset": "assets/items/p1-tiers/epic-crossbow.webp",
+      "status": "art-only"
+    },
+    {
+      "id": "epic-wand",
+      "tier": "epic",
+      "tierLabel": "영웅",
+      "kind": "wand",
+      "label": "영웅 마법봉",
+      "asset": "assets/items/p1-tiers/epic-wand.webp",
+      "status": "art-only"
+    },
+    {
+      "id": "epic-shield",
+      "tier": "epic",
+      "tierLabel": "영웅",
+      "kind": "shield",
+      "label": "영웅 방패",
+      "asset": "assets/items/p1-tiers/epic-shield.webp",
+      "status": "art-only"
+    },
+    {
+      "id": "legendary-sword",
+      "tier": "legendary",
+      "tierLabel": "전설",
+      "kind": "sword",
+      "label": "전설 검",
+      "asset": "assets/items/p1-tiers/legendary-sword.webp",
+      "status": "art-only"
+    },
+    {
+      "id": "legendary-crossbow",
+      "tier": "legendary",
+      "tierLabel": "전설",
+      "kind": "crossbow",
+      "label": "전설 석궁",
+      "asset": "assets/items/p1-tiers/legendary-crossbow.webp",
+      "status": "art-only"
+    },
+    {
+      "id": "legendary-wand",
+      "tier": "legendary",
+      "tierLabel": "전설",
+      "kind": "wand",
+      "label": "전설 마법봉",
+      "asset": "assets/items/p1-tiers/legendary-wand.webp",
+      "status": "art-only"
+    },
+    {
+      "id": "legendary-shield",
+      "tier": "legendary",
+      "tierLabel": "전설",
+      "kind": "shield",
+      "label": "전설 방패",
+      "asset": "assets/items/p1-tiers/legendary-shield.webp",
+      "status": "art-only"
+    },
+    {
+      "id": "mythic-sword",
+      "tier": "mythic",
+      "tierLabel": "신화",
+      "kind": "sword",
+      "label": "신화 검",
+      "asset": "assets/items/p1-tiers/mythic-sword.webp",
+      "status": "art-only"
+    },
+    {
+      "id": "mythic-crossbow",
+      "tier": "mythic",
+      "tierLabel": "신화",
+      "kind": "crossbow",
+      "label": "신화 석궁",
+      "asset": "assets/items/p1-tiers/mythic-crossbow.webp",
+      "status": "art-only"
+    },
+    {
+      "id": "mythic-wand",
+      "tier": "mythic",
+      "tierLabel": "신화",
+      "kind": "wand",
+      "label": "신화 마법봉",
+      "asset": "assets/items/p1-tiers/mythic-wand.webp",
+      "status": "art-only"
+    },
+    {
+      "id": "mythic-shield",
+      "tier": "mythic",
+      "tierLabel": "신화",
+      "kind": "shield",
+      "label": "신화 방패",
+      "asset": "assets/items/p1-tiers/mythic-shield.webp",
+      "status": "art-only"
+    }
+  ]
+}

@@ -1,0 +1,230 @@
+[
+  {
+    "cls": "knight",
+    "dimensions": [
+      1024,
+      1024
+    ],
+    "variants": [
+      {
+        "tint": "ff7a9c",
+        "changedPixels": 262144
+      },
+      {
+        "tint": "5fc8ff",
+        "changedPixels": 262144
+      },
+      {
+        "tint": "7fe08a",
+        "changedPixels": 262144
+      },
+      {
+        "tint": "ffd45e",
+        "changedPixels": 262144
+      },
+      {
+        "tint": "b8c0ca",
+        "changedPixels": 262144
+      },
+      {
+        "tint": "f4f4ef",
+        "changedPixels": 261888
+      },
+      {
+        "tint": "343949",
+        "changedPixels": 262144
+      },
+      {
+        "tint": "8a6950",
+        "changedPixels": 262144
+      },
+      {
+        "tint": "ca4545",
+        "changedPixels": 262144
+      },
+      {
+        "tint": "ed9145",
+        "changedPixels": 262144
+      },
+      {
+        "tint": "226c4c",
+        "changedPixels": 262144
+      },
+      {
+        "tint": "43b8ac",
+        "changedPixels": 262144
+      },
+      {
+        "tint": "426dc4",
+        "changedPixels": 262144
+      },
+      {
+        "tint": "a18add",
+        "changedPixels": 262144
+      },
+      {
+        "tint": "8146b1",
+        "changedPixels": 262144
+      },
+      {
+        "tint": "d4b991",
+        "changedPixels": 262144
+      }
+    ],
+    "otherPixelsUnchanged": true,
+    "originalSourceUnchanged": true,
+    "defaultRestoreAfterRepeatedChanges": true
+  },
+  {
+    "cls": "ranger",
+    "dimensions": [
+      1024,
+      1024
+    ],
+    "variants": [
+      {
+        "tint": "ff7a9c",
+        "changedPixels": 131072
+      },
+      {
+        "tint": "5fc8ff",
+        "changedPixels": 131072
+      },
+      {
+        "tint": "7fe08a",
+        "changedPixels": 131072
+      },
+      {
+        "tint": "ffd45e",
+        "changedPixels": 131072
+      },
+      {
+        "tint": "b8c0ca",
+        "changedPixels": 131072
+      },
+      {
+        "tint": "f4f4ef",
+        "changedPixels": 131072
+      },
+      {
+        "tint": "343949",
+        "changedPixels": 131072
+      },
+      {
+        "tint": "8a6950",
+        "changedPixels": 131072
+      },
+      {
+        "tint": "ca4545",
+        "changedPixels": 131072
+      },
+      {
+        "tint": "ed9145",
+        "changedPixels": 131072
+      },
+      {
+        "tint": "226c4c",
+        "changedPixels": 131072
+      },
+      {
+        "tint": "43b8ac",
+        "changedPixels": 131072
+      },
+      {
+        "tint": "426dc4",
+        "changedPixels": 131072
+      },
+      {
+        "tint": "a18add",
+        "changedPixels": 131072
+      },
+      {
+        "tint": "8146b1",
+        "changedPixels": 131072
+      },
+      {
+        "tint": "d4b991",
+        "changedPixels": 131072
+      }
+    ],
+    "otherPixelsUnchanged": true,
+    "originalSourceUnchanged": true,
+    "defaultRestoreAfterRepeatedChanges": true
+  },
+  {
+    "cls": "mage",
+    "dimensions": [
+      1024,
+      1024
+    ],
+    "variants": [
+      {
+        "tint": "ff7a9c",
+        "changedPixels": 196608
+      },
+      {
+        "tint": "5fc8ff",
+        "changedPixels": 196608
+      },
+      {
+        "tint": "7fe08a",
+        "changedPixels": 196608
+      },
+      {
+        "tint": "ffd45e",
+        "changedPixels": 196608
+      },
+      {
+        "tint": "b8c0ca",
+        "changedPixels": 196608
+      },
+      {
+        "tint": "f4f4ef",
+        "changedPixels": 196608
+      },
+      {
+        "tint": "343949",
+        "changedPixels": 196608
+      },
+      {
+        "tint": "8a6950",
+        "changedPixels": 196608
+      },
+      {
+        "tint": "ca4545",
+        "changedPixels": 196608
+      },
+      {
+        "tint": "ed9145",
+        "changedPixels": 196608
+      },
+      {
+        "tint": "226c4c",
+        "changedPixels": 196608
+      },
+      {
+        "tint": "43b8ac",
+        "changedPixels": 196608
+      },
+      {
+        "tint": "426dc4",
+        "changedPixels": 196608
+      },
+      {
+        "tint": "a18add",
+        "changedPixels": 196608
+      },
+      {
+        "tint": "8146b1",
+        "changedPixels": 196608
+      },
+      {
+        "tint": "d4b991",
+        "changedPixels": 196608
+      }
+    ],
+    "otherPixelsUnchanged": true,
+    "originalSourceUnchanged": true,
+    "defaultRestoreAfterRepeatedChanges": true
+  }
+]
