@@ -75,7 +75,7 @@ body.mode-field .v9-iconbtn.arcade, body.mode-dungeon .v9-iconbtn.arcade {  back
 body.mode-field .v9-iconbtn.arcade svg, body.mode-field .v9-iconbtn.arcade span, body.mode-dungeon .v9-iconbtn.arcade svg, body.mode-dungeon .v9-iconbtn.arcade span {  color: var(--gds-ink) !important; }
 body.mode-field .v9-iconbtn .hot-badge, body.mode-dungeon .v9-iconbtn .hot-badge {  background: #e8703d !important; color: #fffaf0 !important; border: 1px solid #7a2f14 !important; border-radius: 6px !important; font-family: var(--gds-font) !important; }
 /* 전체 메뉴(더보기) 버튼은 접어서 설정 메뉴 안으로 — HUD 한 줄 정리 */
-body.mode-field #btnHudMenu, body.mode-dungeon #btnHudMenu {  display: none !important; }
+body.mode-field #btnHudMenu, body.mode-dungeon #btnHudMenu {  display: flex !important; }
 body.mode-field #hudTR .v9-tr-tools, body.mode-dungeon #hudTR .v9-tr-tools {  grid-template-columns: repeat(2, 44px) !important; }
 
 /* 대표 펫 링 */
