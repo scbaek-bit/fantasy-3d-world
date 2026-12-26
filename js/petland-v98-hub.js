@@ -113,10 +113,15 @@ V98.rowHtml = function(gid, a, g){
   const routeRows = [];
   for(let i=0;i<stages.length;i+=3) routeRows.push('<div class="route-row">'+stages.slice(i,i+3).map(stageBtn).join('')+'</div>');
   const location = D.Campaign && D.Campaign.profile(gid);
+  /* v10.6: P1-14 캠페인 밖의 독립 슬롯 게임(아쿠아 먹방)은 자체 탐험 지도 헤드를 쓴다 */
+  const custom = V98.CUSTOM_ROUTE && V98.CUSTOM_ROUTE[gid];
   /* v10.5: ARTPACK-09 map-props 4계절 랜드마크를 탐험 지도에 배치 (첫 친구의 숲 고정 장식 6개) */
   const LM = [['forest_cottage','6%','12%'],['forest_bridge','78%','20%'],['forest_shrine','10%','42%'],['forest_mushroom','82%','56%'],['forest_stall','8%','72%'],['sky_gate','80%','86%']];
-  const lmHtml = '<div class="route-landmarks" aria-hidden="true">' + LM.map(q => '<img class="route-landmark" src="assets/artpack/map-props/' + q[0] + '.webp?v=34" alt="" draggable="false" style="left:' + q[1] + ';top:' + q[2] + '">').join('') + '</div>';
-  const stagesHtml = '<div class="route-heading"><div><b>'+esc(location?location.place:def.ko)+'</b><small>첫 친구의 숲 · '+Object.values(ag.stars||{}).filter(n=>n>0).length+'/30</small>'+(location?'<p class="route-story">'+esc(location.humor)+'</p>':'')+'</div><img src="assets/artpack/map-props/forest_shrine.webp?v=34" width="54" height="54" alt=""></div><div class="route-scroll" tabindex="0" aria-label="스테이지 탐험길"><div class="route-track" style="--route-bg:url(assets/minigames/p114/maps/'+gid+'.webp)">'+lmHtml+routeRows.join('')+'</div></div>';
+  const lmHtml = custom ? '' : '<div class="route-landmarks" aria-hidden="true">' + LM.map(q => '<img class="route-landmark" src="assets/artpack/map-props/' + q[0] + '.webp?v=35" alt="" draggable="false" style="left:' + q[1] + ';top:' + q[2] + '">').join('') + '</div>';
+  const routeBg = custom && custom.bg ? custom.bg : ('assets/minigames/p114/maps/' + gid + '.webp');
+  const stagesHtml = custom
+    ? '<div class="route-heading"><div><b>' + esc(custom.place) + '</b><small>' + esc(custom.sub) + '</small>' + (custom.humor ? '<p class="route-story">' + esc(custom.humor) + '</p>' : '') + '</div><img src="' + custom.icon + '?v=35" width="54" height="54" alt=""></div><div class="route-scroll" tabindex="0" aria-label="스테이지 탐험길"><div class="route-track" style="--route-bg:url(' + routeBg + ')">' + routeRows.join('') + '</div></div>'
+    : '<div class="route-heading"><div><b>'+esc(location?location.place:def.ko)+'</b><small>첫 친구의 숲 · '+Object.values(ag.stars||{}).filter(n=>n>0).length+'/30</small>'+(location?'<p class="route-story">'+esc(location.humor)+'</p>':'')+'</div><img src="assets/artpack/map-props/forest_shrine.webp?v=35" width="54" height="54" alt=""></div><div class="route-scroll" tabindex="0" aria-label="스테이지 탐험길"><div class="route-track" style="--route-bg:url(' + routeBg + ')">'+lmHtml+routeRows.join('')+'</div></div>';
   const modeBtns = gid === 'survival' ? '<div class="arc-sv-modes"><span>모드</span><button type="button" data-sv-mode="quick" class="on">3분 빠른 판</button><button type="button" data-sv-mode="regular">15분 정규 끝판</button><button type="button" data-sv-mode="infinite">무한 모드</button></div>' + svShopEntry() : '';
   const extras = extraChips(gid, a, g, ag, def);
   const thumb = V98.THUMB_BASE + (V98.THUMB[gid] || (gid + '.png'));
@@ -139,7 +144,7 @@ V98.rowHtml = function(gid, a, g){
     '</div>' +
     '<div class="v98-act">' +
       '<button type="button" class="arc-play-btn v98-play" data-arc-start="' + gid + '" data-stage="' + stage + '">PLAY!</button>' +
-      '<button type="button" class="arc-toggle-stages v98-more" aria-expanded="false">' + UI.icon('next') + '<span>탐험 지도</span></button>' +
+      '<button type="button" class="arc-toggle-stages v98-more" aria-expanded="false">' + UI.icon('next') + '<span class="v98-more-lbl">탐험 지도</span></button>' +
     '</div>' +
     '<div class="v98-detail">' +
       '<p class="v98-desc">' + esc(def.desc) + '</p>' +
@@ -155,7 +160,9 @@ function renderListHub(body){
   const g = D.game; const a = g && g.arcade; if (!a) return; const m = a.master; const h = D.arcadeHotInfo();
   /* v10.5 (#43799 승철님 "헬릭스 점프 그냥 빼자"): 허브 카드 목록에서만 헬릭스 숨김 — 내부 데이터·진행도·직접 실행(arcadeStart('helix'))은 그대로 보존 */
   const HIDDEN_HUB_GAMES = (V98.HIDDEN_HUB_GAMES || (V98.HIDDEN_HUB_GAMES = ['helix']));
-  const order = D.ARCADE_GAME_ORDER.filter(id => HIDDEN_HUB_GAMES.indexOf(id) < 0);
+  /* v10.6: P1-14 14게임 캠페인 데이터(D.ARCADE_GAME_ORDER)를 건드리지 않고 독립 슬롯 게임을 허브 목록 끝에 추가 */
+  const EXTRA_HUB = (V98.EXTRA_HUB_GAMES || []).filter(id => D.ARCADE_GAME_ORDER.indexOf(id) < 0 && HIDDEN_HUB_GAMES.indexOf(id) < 0);
+  const order = D.ARCADE_GAME_ORDER.filter(id => HIDDEN_HUB_GAMES.indexOf(id) < 0).concat(EXTRA_HUB);
   const totalStars = D.ARCADE_GAME_ORDER.reduce((n, gid) => n + Object.values(a.games[gid].stars || {}).reduce((x, y) => x + y, 0), 0);
   const hotOn = h.active;
   body.innerHTML =
@@ -190,11 +197,12 @@ document.addEventListener('click', (e) => {
   try {
     const btn = e.target && e.target.closest ? e.target.closest('.v98-more') : null;
     if (!btn) return;
-    const card = btn.closest('.arc-card'); const lbl = btn.querySelector('span');
+    /* v10.6: 라벨 span을 정확히 잡는다 (.ico 스팬을 덮어써 '접/기' 2줄로 깨지던 버그) — 펼침: 지도 접기 ▴ / 접힘: 탐험 지도 */
+    const card = btn.closest('.arc-card'); const lbl = btn.querySelector('.v98-more-lbl') || btn.querySelector('span:last-child');
     setTimeout(() => {
       const open = !!(card && card.classList.contains('open'));
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      if (lbl) lbl.textContent = open ? '접기' : '스테이지';
+      if (lbl) lbl.textContent = open ? '지도 접기 ▴' : '탐험 지도';
     }, 0);
   } catch (er) {}
 });
@@ -249,7 +257,7 @@ function titleLive(){ return !!(D.app && D.app.mode === 'title') && !anyModalOpe
     const MP = { hmClassSwitch: ['menu-class.png', '직업 변경', '클래스 변경권 필요'], hmMap: ['menu-map.png', '전체 지도', '빠른 이동'], hmGacha: ['menu-gacha.png', '보물 뽑기', '1× · 5× · 스킵'], hmMulti: ['menu-party.png', '멀티 · 방 초대', '친구와 함께'], hmHero: ['menu-equip.png', '캐릭터 · 장비', '클래스 · 스킬'], hmHudEdit: ['menu-layout.png', '배치', 'HUD 정렬 · 반전'] };
     function applyMenuIcons(){
       try {
-        Object.keys(MP).forEach(id => { const b = document.getElementById(id); if (!b || b.getAttribute('data-png') === '1') return; const m = MP[id]; b.innerHTML = '<img class="hm-png" src="assets/ui/' + m[0] + '?v=34" alt="" draggable="false"><span class="hm-txt"><b>' + m[1] + '</b><small>' + m[2] + '</small></span>'; b.setAttribute('data-png', '1'); });
+        Object.keys(MP).forEach(id => { const b = document.getElementById(id); if (!b || b.getAttribute('data-png') === '1') return; const m = MP[id]; b.innerHTML = '<img class="hm-png" src="assets/ui/' + m[0] + '?v=35" alt="" draggable="false"><span class="hm-txt"><b>' + m[1] + '</b><small>' + m[2] + '</small></span>'; b.setAttribute('data-png', '1'); });
         const rs = document.getElementById('hmHudReset'); if (rs) rs.style.display = 'none';
       } catch (e) {}
     }

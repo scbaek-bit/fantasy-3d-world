@@ -1,0 +1,872 @@
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v10.6 — petland-v106-games.js
+   ① 『큐브 펫 아쿠아 먹방』 (독립 슬롯 'aqua' — P1-14 14게임 캠페인 데이터·D.ARCADE_GAME_ORDER 는 건드리지 않는다)
+      · 넓은 스크롤 바다(2600×1600) + 성장 자동 줌아웃 + 수동 핀치/휠 줌
+      · S자 꼬리 흔들림 · 한입 스쿼시&스트레치 · 기포 트레일 · FX.boom() · 연쇄 상승음
+      · 황금 복붕어 5초 피버 먹방 · 60초마다 15초 먹이 폭주(XP ×2)
+      · 실시간 TOP 5 순위표(나 + 먹고 크는 AI 라이벌 8마리) · 내 크기/레벨 게이지 + +부스트(대시 쿨타임) */
+window.CPL = window.CPL || {};
+(function(D){
+'use strict';
+const W = D.W, UI = D.UI, V96 = D.V96;
+const $ = (s) => document.querySelector(s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const TAU = Math.PI * 2;
+const V106 = D.V106 = D.V106 || {};
+
+/* ================================================================ 0) 등록 (독립 슬롯) */
+D.NEW_GAME_DEFS.aqua = {
+  id: 'aqua', ko: '펫 아쿠아 먹방', en: 'PET AQUA MUKBANG', icon: 'fish', color: '#12A6D8', bg: 'ocean',
+  desc: '넓은 바다를 헤엄치며 작은 물고기를 냠냠! 먹을수록 몸집이 커지고 AI 라이벌 8마리와 TOP 5 경쟁! 60초마다 먹이 폭주(XP ×2), 황금 복붕어를 먹으면 5초 피버 먹방!',
+  counterKey: 'clears', counterKo: '클리어', rewardName: '진화 사탕',
+  pity: [10, 30, 50], pityRewards: [
+    { id: 'p1', label: '진화 사탕 ×5', icon: 'candy' },
+    { id: 'p2', label: '오락실 티켓 ×10', icon: 'ticket' },
+    { id: 'p3', label: '신화 큐브 펫 확정!', icon: 'crown' }
+  ]
+};
+D.ARCADE_GAMES.aqua = D.NEW_GAME_DEFS.aqua;
+if (D.NEW_GAME_ORDER.indexOf('aqua') < 0) D.NEW_GAME_ORDER.push('aqua');
+try { D.ensureV96(); } catch (e) {}
+try {
+  if (UI.ICON && !UI.ICON.fish) UI.ICON.fish = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12c3-4.2 7.2-6.2 11-6.2 3.2 0 5.6 2.2 6.8 5.6-1.2 4.2-3.6 6.6-6.8 6.6-3.8 0-8-2-11-6z"/><path d="M3 12l-1.6-3.2M3 12l-1.6 3.2"/><circle cx="16.2" cy="10.4" r="1" fill="currentColor" stroke="none"/></svg>';
+  const V98 = D.V98;
+  if (V98) {
+    V98.META = V98.META || {};
+    V98.META.aqua = { short: '아쿠아 먹방', tag: '바다 먹방', icon: 'fish' };
+    V98.THUMB = V98.THUMB || {}; V98.THUMB.aqua = 'aqua.png';
+    V98.EXTRA_HUB_GAMES = ['aqua'];
+    V98.CUSTOM_ROUTE = V98.CUSTOM_ROUTE || {};
+    V98.CUSTOM_ROUTE.aqua = {
+      place: '산호초 바다', sub: '아쿠아 먹방 · 30단계', bg: 'assets/minigames/v106-aqua/aqua-bg.jpg',
+      icon: 'assets/artpack/survival-aqua/gold.webp',
+      humor: '배고픈 복붕어가 라이벌 8마리를 제치고 바다 먹방 왕좌에 오른다.'
+    };
+  }
+} catch (e) {}
+/* v96-core 의 visibleHud(v10.1 오버라이드)에 aquaHud 를 추가 */
+try {
+  const _vh = V96.visibleHud;
+  if (_vh) V96.visibleHud = function(id){
+    _vh.apply(this, arguments);
+    try { const e = document.getElementById('aquaHud'); if (e) e.classList.toggle('on', id === 'aquaHud'); } catch (e) {}
+  };
+} catch (e) {}
+
+/* ================================================================ 1) 상수 · 에셋 */
+const AQW = 440, AQH = 720, AWW = 2600, AWH = 1600;
+const AQ_ZOOM_MIN = 0.72, AQ_ZOOM_MAX = 1.5;
+const AQ_BOOST_CD = 4.5, AQ_BOOST_T = 1.0;
+const AQ_CYCLE = 60, AQ_FZ_DUR = 15;           // 60초마다 15초 먹이 폭주
+const AQ_Q = '?v=35';
+const AQ_BASE = 'assets/artpack/survival-aqua/';
+const AQ_IMG = {};
+function aqImg(n){
+  let im = AQ_IMG[n];
+  if (!im) { im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = AQ_BASE + n + '.webp' + AQ_Q; AQ_IMG[n] = im; }
+  return im;
+}
+let AQ_BG = null;
+function aqBgImg(){
+  if (!AQ_BG) { AQ_BG = new Image(); AQ_BG.alt = ''; AQ_BG.decoding = 'async'; AQ_BG.src = 'assets/minigames/v106-aqua/aqua-bg.jpg' + AQ_Q; }
+  return AQ_BG;
+}
+const AQ_ART_NAMES = ['shrimp', 'clown', 'blue_tang', 'puffer', 'jelly', 'turtle', 'angler', 'shark', 'orca', 'gold', 'pearl', 'bubble'];
+
+/* 먹이 물고기 — 3D 로우폴리 클레이 통일 화풍 (survival-aqua) */
+const AQ_FOOD = {
+  shrimp:    { r: 11, xp: 4,   spd: 152, name: '새우',     col: '#ffcf9e' },
+  clown:     { r: 16, xp: 8,   spd: 124, name: '흰동가리', col: '#ffab5a' },
+  blue_tang: { r: 21, xp: 12,  spd: 142, name: '파랑돔',   col: '#69c8ff' },
+  jelly:     { r: 23, xp: 13,  spd: 52,  name: '해파리',   col: '#d6a8ff' },
+  turtle:    { r: 31, xp: 20,  spd: 70,  name: '거북이',   col: '#8fdc8a' },
+  puffer:    { r: 35, xp: 26,  spd: 78,  name: '복어',     col: '#ffd45e' },
+  angler:    { r: 44, xp: 36,  spd: 92,  name: '아귀',     col: '#b48cff' },
+  shark:     { r: 58, xp: 70,  spd: 112, name: '상어',     col: '#9fd0ff' },
+  orca:      { r: 80, xp: 120, spd: 122, name: '범고래',   col: '#c8d8f0' }
+};
+const AQ_GOLD = { r: 22, xp: 60, spd: 168, name: '황금 복붕어', col: '#ffd84a' };
+const AQ_RIVAL_DEF = [
+  { name: '복돌이',   art: 'clown',     spd: 136 },
+  { name: '파랑이',   art: 'blue_tang', spd: 146 },
+  { name: '복어형',   art: 'puffer',    spd: 118 },
+  { name: '해파리짱', art: 'jelly',     spd: 104 },
+  { name: '거북할배', art: 'turtle',    spd: 98  },
+  { name: '아귀선장', art: 'angler',    spd: 128 },
+  { name: '상어형님', art: 'shark',     spd: 134 },
+  { name: '범고래왕', art: 'orca',      spd: 126 }
+];
+const AQ_RIVAL_COL = ['#ffb15c', '#6cc8ff', '#ffe066', '#d6a8ff', '#8fdc8a', '#b48cff', '#9fd0ff', '#e8eefc'];
+const AQ_TIER_ART = ['clown', 'clown', 'blue_tang', 'blue_tang', 'puffer', 'puffer', 'angler', 'angler', 'shark', 'shark', 'shark', 'orca', 'orca', 'orca'];
+const AQ_TIER_NAME = ['아기 흰동가리', '흰동가리', '파랑돔', '파랑돔', '복어', '복어', '아귀', '아귀', '상어', '상어', '상어', '범고래', '범고래', '범고래'];
+
+function aqPlayerArt(lv){ return AQ_TIER_ART[clamp((lv | 0) - 1, 0, AQ_TIER_ART.length - 1)]; }
+function aqPlayerName(lv){ return AQ_TIER_NAME[clamp((lv | 0) - 1, 0, AQ_TIER_NAME.length - 1)]; }
+function aqSizeFor(lv){ return 26 + (lv - 1) * 8.5; }
+function aqNeed(lv){ return 34 + (lv - 1) * 26; }
+function aqRivalNeed(lv){ return 64 + (lv - 1) * 42; }
+function aqFmtTime(sec){ sec = Math.max(0, Math.ceil(sec)); const m = Math.floor(sec / 60), s = sec % 60; return m + ':' + String(s).padStart(2, '0'); }
+function aqFrenzyAt(t){
+  const cyc = t % AQ_CYCLE; const active = cyc >= (AQ_CYCLE - AQ_FZ_DUR);
+  return { active: active, remain: active ? (AQ_CYCLE - cyc) : 0, nextIn: active ? 0 : (AQ_CYCLE - AQ_FZ_DUR) - cyc, cyc: cyc };
+}
+
+D.aquaStage = function(n){
+  n = clamp(Math.round(n || 1), 1, 30);
+  const goalLv = Math.min(14, 5 + Math.floor((n - 1) / 3));
+  const dur = 90;
+  const rivalSpd = 1 + Math.min(0.45, (n - 1) * 0.02);
+  return { n: n, goalLv: goalLv, dur: dur, rivalSpd: rivalSpd, seed: 20600 + n * 41 };
+};
+
+/* ================================================================ 2) 상태 */
+const AQ = { G: null };
+let AQ_KEY = null, AQ_KEYUP = null, AQ_BOUND = false, AQ_RESIZE = false;
+
+function aqScreen(G, wx, wy){
+  return [(wx - G.camX) * G.scale + AQW / 2, (wy - G.camY) * G.scale + AQH / 2];
+}
+function aqBoostCircle(){ return { x: AQW - 54, y: AQH - 50, r: 40 }; }
+function aqHitBoost(G, lx, ly){ const b = aqBoostCircle(); return Math.hypot(lx - b.x, ly - b.y) <= b.r + 8; }
+
+function aqPickType(G){
+  const lv = G.lv;
+  const w = [
+    ['shrimp', 34], ['clown', 26], ['blue_tang', 20], ['jelly', 9], ['turtle', 8],
+    ['puffer', lv >= 2 ? 8 : 2], ['angler', lv >= 4 ? 7 : 0.6], ['shark', lv >= 6 ? 5 : 0], ['orca', lv >= 8 ? 3 : 0]
+  ];
+  if (G.frenzy) { w[0][1] *= 2.4; w[1][1] *= 2.2; w[2][1] *= 2.0; if (Math.random() < 0.08) return 'gold'; }
+  let sum = 0; w.forEach(q => sum += q[1]);
+  let r = Math.random() * sum;
+  for (const q of w) { r -= q[1]; if (r <= 0) return q[0]; }
+  return 'shrimp';
+}
+
+function aqSpawnFood(G, type, x, y, opts){
+  opts = opts || {};
+  const isGold = type === 'gold';
+  const def = isGold ? AQ_GOLD : AQ_FOOD[type]; if (!def) return null;
+  const r = def.r;
+  let fx, fy, tries = 0;
+  if (x != null && y != null) { fx = x; fy = y; }
+  else {
+    do {
+      fx = rnd(r + 24, AWW - r - 24); fy = rnd(r + 24, AWH - r - 24);
+      tries++;
+      if (isGold) { const d = Math.hypot(fx - G.p.x, fy - G.p.y); if (tries < 30 && (d < 380 || d > 980)) continue; }
+    } while (tries < 30 && Math.hypot(fx - G.p.x, fy - G.p.y) < (isGold ? 380 : 180));
+  }
+  const a = Math.random() * TAU;
+  const f = {
+    type: isGold ? 'gold' : type, art: isGold ? 'gold' : type, def: def, r: r, xp: def.xp, gold: isGold,
+    x: fx, y: fy, vx: Math.cos(a) * def.spd * 0.5, vy: Math.sin(a) * def.spd * 0.5,
+    dx: Math.cos(a), dy: Math.sin(a), dirT: rnd(0.6, 2.2), phase: Math.random() * TAU, age: 0,
+    wigSpd: isGold ? 4 : 0, eatT: 0, dead: false
+  };
+  G.foods.push(f);
+  return f;
+}
+
+function aqSpawnRival(G, i){
+  const def = AQ_RIVAL_DEF[i]; const base = AQ_FOOD[def.art].r;
+  let x, y, tries = 0;
+  do { x = rnd(base * 2 + 40, AWW - base * 2 - 40); y = rnd(base * 2 + 40, AWH - base * 2 - 40); tries++; }
+  while (tries < 30 && Math.hypot(x - G.p.x, y - G.p.y) < 300);
+  const a = Math.random() * TAU;
+  return {
+    i: i, name: def.name, art: def.art, base: base, spd: def.spd, col: AQ_RIVAL_COL[i % AQ_RIVAL_COL.length],
+    lv: 1, xp: 0, size: base, x: x, y: y, vx: Math.cos(a) * 40, vy: Math.sin(a) * 40,
+    dx: Math.cos(a), dy: Math.sin(a), think: rnd(0.1, 0.6), dirT: rnd(0.8, 2.2), phase: Math.random() * TAU,
+    alive: true, respawnT: 0, squash: 0, wigSpd: 1, gold: false
+  };
+}
+
+function aqStart(stage, opts){
+  stage = clamp(Math.round(stage || 1), 1, 30);
+  const cfg = D.aquaStage(stage);
+  /* 에셋 프리로드 */
+  AQ_ART_NAMES.forEach(n => { try { aqImg(n); } catch (e) {} });
+  try { aqBgImg(); } catch (e) {}
+  const root = V96.mkHud('aquaHud', '펫 아쿠아 먹방', '냠냠 헤엄! TOP 5 먹방 배틀', '');
+  const cv = V96.mountCanvas(root, AQW, AQH);
+  if (AQ.G) { AQ.G.active = false; if (AQ.G._raf) { try { cancelAnimationFrame(AQ.G._raf); } catch (e) {} } AQ.G._raf = null; }
+  const px = AWW / 2, py = AWH / 2;
+  const G = AQ.G = {
+    id: 'aqua', active: true, t: 0, stage: stage, cfg: cfg, dur: cfg.dur, root: root, cv: cv,
+    over: false, won: false, score: 0, lv: 1, xp: 0, size: aqSizeFor(1), cm: Math.round(aqSizeFor(1) * 1.25),
+    p: { x: px, y: py, vx: 0, vy: 0, phase: 0, squash: 0, squashDir: 1, bumpT: 0 },
+    camX: px, camY: py, autoView: 600, zoomMul: 1, scale: AQW / 600,
+    foods: [], rivals: [], bubbles: [], parts: [], pops: [], trails: [],
+    combo: 0, comboT: 0, bestCombo: 0, eats: 0, goldEats: 0, rivalEats: 0, levelUps: 0,
+    feverT: 0, boostT: 0, boostCd: 0,
+    frenzy: false, wasFrenzy: false, fzRemain: 0, fzNext: AQ_CYCLE - AQ_FZ_DUR,
+    spawnT: 0, goldT: 9, bubbleT: 0, banner: null, shake: 0, flash: 0,
+    dragging: false, dragId: null, dragX: 0, dragY: 0, tx: px, ty: py, steer: false, pinch0: 0, pinchZ0: 1,
+    ambient: [], frames: 0, draws: 0, lastUi: ''
+  };
+  /* 초기 먹이 26마리 + 라이벌 8마리 */
+  for (let i = 0; i < 26; i++) { const t = aqPickType(G); if (t !== 'gold') aqSpawnFood(G, t); }
+  for (let i = 0; i < AQ_RIVAL_DEF.length; i++) G.rivals.push(aqSpawnRival(G, i));
+  for (let i = 0; i < 16; i++) G.ambient.push({ x: Math.random() * AQW, y: Math.random() * AQH, r: rnd(3, 9), sp: rnd(18, 46), ph: Math.random() * TAU });
+  /* v96 헤더/서브/풋 정보 */
+  const sb = root.querySelector('.v96-scorebox');
+  if (sb) sb.innerHTML = '<b class="v96-score" id="aqLv">Lv.1</b><small class="v96-goal" id="aqGoal">/ 목표 Lv.' + cfg.goalLv + '</small><span class="v96-tag" id="aqTag">⏱ 1:30 · 1위</span>';
+  const sh = root.querySelector('.v96-subhead');
+  if (sh) sh.innerHTML = '<div class="v96-hintbar"><b>화면 드래그 = 헤엄치기</b><span class="v96-combo-lbl">부스트 버튼(또는 Space) 대시!</span></div>';
+  const ft = root.querySelector('.v96-foot');
+  if (ft) ft.innerHTML = '<span>작은 물고기 냠냠! 황금 복붕어 = 5초 피버 · 60초마다 먹이 폭주 XP×2 · 목표 Lv 도달!</span>';
+  /* 입력 */
+  aqEnsureBind(cv);
+  AQ_KEY = (e) => {
+    const g = AQ.G; if (!g || !g.active || g.over) return;
+    if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'KeyQ') { aqBoost(g); e.preventDefault(); }
+  };
+  window.addEventListener('keydown', AQ_KEY);
+  V96.fitCanvas(cv, AQW, AQH); setTimeout(() => { try { V96.fitCanvas(cv, AQW, AQH); } catch (e) {} }, 60);
+  V96.visibleHud && V96.visibleHud('aquaHud');
+  aqBanner(G, '아쿠아 먹방 시작!', '목표 Lv.' + cfg.goalLv + ' · TOP 5에 들어라!', '#7FF3FF', 1.8);
+  V96.startLoop('aqua', G, (dt) => aqStep(dt));
+}
+
+function aqEnsureBind(cv){
+  if (AQ_BOUND) return; AQ_BOUND = true;
+  if (!AQ_RESIZE) { AQ_RESIZE = true; window.addEventListener('resize', () => { try { if (AQ.G && AQ.G.active) V96.fitCanvas(AQ.G.cv, AQW, AQH); } catch (e) {} }); }
+  const ptrs = new Map();
+  const toLocal = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * AQW, y: (e.clientY - r.top) / r.height * AQH }; };
+  try { cv.style.touchAction = 'none'; } catch (e) {}
+  cv.addEventListener('pointerdown', (e) => {
+    const G = AQ.G; if (!G || !G.active) return; e.preventDefault();
+    try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+    const p = toLocal(e); ptrs.set(e.pointerId, { x: p.x, y: p.y });
+    if (ptrs.size === 1) {
+      if (G.over) return;
+      if (aqHitBoost(G, p.x, p.y)) { aqBoost(G); G.dragId = null; return; }
+      G.dragId = e.pointerId; G.dragX = p.x; G.dragY = p.y; G.dragging = true; aqSetTarget(G, p.x, p.y);
+    } else if (ptrs.size === 2) {
+      const a = Array.from(ptrs.values()); G.pinch0 = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); G.pinchZ0 = G.zoomMul; G.dragging = false; G.dragId = null;
+    }
+  });
+  cv.addEventListener('pointermove', (e) => {
+    const G = AQ.G; if (!G || !G.active) return; const q = ptrs.get(e.pointerId); if (!q) return;
+    const p = toLocal(e); q.x = p.x; q.y = p.y;
+    if (ptrs.size >= 2) {
+      const a = Array.from(ptrs.values()); const d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+      if (G.pinch0 > 10 && d > 10) G.zoomMul = clamp(G.pinchZ0 * (d / G.pinch0), AQ_ZOOM_MIN, AQ_ZOOM_MAX);
+    } else if (G.dragging && e.pointerId === G.dragId) { G.dragX = p.x; G.dragY = p.y; aqSetTarget(G, p.x, p.y); }
+  });
+  const end = (e) => {
+    const G = AQ.G; const had = ptrs.delete(e.pointerId);
+    if (!G) return;
+    if (ptrs.size < 2) G.pinch0 = 0;
+    if (e.pointerId === G.dragId) { G.dragging = false; G.dragId = null; }
+  };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('wheel', (e) => { const G = AQ.G; if (!G || !G.active) return; e.preventDefault(); G.zoomMul = clamp(G.zoomMul * (e.deltaY > 0 ? 0.9 : 1.1), AQ_ZOOM_MIN, AQ_ZOOM_MAX); }, { passive: false });
+}
+
+function aqSetTarget(G, lx, ly){
+  G.tx = G.camX + (lx - AQW / 2) / G.scale;
+  G.ty = G.camY + (ly - AQH / 2) / G.scale;
+  G.steer = true;
+}
+function aqBoost(G){
+  if (!G || G.over) return false;
+  if (G.boostCd > 0) { try { V96.sfx('err'); } catch (e) {} return false; }
+  G.boostT = AQ_BOOST_T; G.boostCd = AQ_BOOST_CD;
+  const p = G.p; const sp = Math.hypot(p.vx, p.vy) || 1; p.vx += p.vx / sp * 130; p.vy += p.vy / sp * 130;
+  for (let i = 0; i < 8; i++) { const a = Math.random() * TAU; G.bubbles.push({ x: p.x, y: p.y + rnd(-10, 10), r: rnd(5, 12), t: 0, dur: rnd(0.5, 0.9), vx: Math.cos(a) * 30, vy: Math.sin(a) * 30 - 26 }); }
+  try { V96.sfx('select'); V96.haptic && V96.haptic(12); } catch (e) {}
+  return true;
+}
+function aqBanner(G, text, sub, color, dur){
+  G.banner = { text: text, sub: sub || '', color: color || '#FFE066', t: 0, dur: dur || 1.9 };
+}
+function aqBoom(G, lx, ly, o){
+  try {
+    const rect = G.cv.getBoundingClientRect(); if (rect.width < 10) return;
+    const cx = rect.left + lx / AQW * rect.width, cy = rect.top + ly / AQH * rect.height;
+    if (D.FX && D.FX.boom) D.FX.boom(Object.assign({ x: cx, y: cy }, o || {}));
+  } catch (e) {}
+}
+
+/* ================================================================ 3) 게임 스텝 */
+function aqStep(dt){
+  const G = AQ.G; if (!G || !G.active) return;
+  if (G.over) { aqDraw(G); return; }
+  G.frames++;
+  G.t += dt;
+  const p = G.p, cfg = G.cfg;
+
+  /* ---- 시간 이벤트: 먹이 폭주 ---- */
+  const fz = aqFrenzyAt(G.t);
+  G.frenzy = fz.active; G.fzRemain = fz.remain; G.fzNext = fz.nextIn;
+  if (G.frenzy && !G.wasFrenzy) {
+    aqBanner(G, '먹이 폭주!!', '15초간 황금·작은 물고기 대량 + XP ×2', '#FFE066', 2.2);
+    try { V96.sfx('fever'); V96.haptic && V96.haptic([16, 30, 16]); } catch (e) {}
+    aqBoom(G, AQW / 2, AQH * 0.34, { intensity: 1.6, text: '먹이 폭주!', color: '#FFD75E', sound: false, spread: 1.3 });
+    for (let i = 0; i < 12; i++) aqSpawnFood(G, ['shrimp', 'clown', 'blue_tang', 'shrimp'][i % 4]);
+    for (let i = 0; i < 2; i++) aqSpawnFood(G, 'gold');
+  }
+  G.wasFrenzy = G.frenzy;
+
+  /* ---- 타이머 종료 ---- */
+  if (G.t >= G.dur) { aqLose(G); aqDraw(G); return; }
+
+  /* ---- 성장/자동 줌 ---- */
+  const targetSize = aqSizeFor(G.lv);
+  G.size += (targetSize - G.size) * Math.min(1, dt * 4.5);
+  G.cm = Math.round(G.size * 1.25);
+  G.autoView = clamp(600 + (G.size - 26) * 9, 560, 1900);
+  G.scale = (AQW / G.autoView) * G.zoomMul;
+  const vw = AQW / G.scale, vh = AQH / G.scale;
+
+  /* ---- 플레이어 조작 ---- */
+  const keys = (D.app && D.app.keys) || {};
+  let kx = 0, ky = 0;
+  if (keys.ArrowLeft || keys.KeyA) kx -= 1; if (keys.ArrowRight || keys.KeyD) kx += 1;
+  if (keys.ArrowUp || keys.KeyW) ky -= 1; if (keys.ArrowDown || keys.KeyS) ky += 1;
+  G.boostT = Math.max(0, G.boostT - dt); G.boostCd = Math.max(0, G.boostCd - dt);
+  G.feverT = Math.max(0, G.feverT - dt);
+  const boostMul = G.boostT > 0 ? 1.9 : 1, feverMul = G.feverT > 0 ? 1.14 : 1;
+  const maxSpd = 244 * boostMul * feverMul;
+  let dvx = 0, dvy = 0;
+  if (kx || ky) { const l = Math.hypot(kx, ky); dvx = kx / l * maxSpd; dvy = ky / l * maxSpd; G.steer = false; }
+  else if (G.dragging || G.steer) {
+    const dx = G.tx - p.x, dy = G.ty - p.y; const d = Math.hypot(dx, dy);
+    if (d > 6) { const k = Math.min(1, d / 90); dvx = dx / d * maxSpd * k; dvy = dy / d * maxSpd * k; } else G.steer = false;
+  }
+  const acc = Math.min(1, dt * (G.boostT > 0 ? 10 : 5.5));
+  p.vx += (dvx - p.vx) * acc; p.vy += (dvy - p.vy) * acc;
+  p.x = clamp(p.x + p.vx * dt, G.size + 8, AWW - G.size - 8);
+  p.y = clamp(p.y + p.vy * dt, G.size + 8, AWH - G.size - 8);
+  p.phase += dt;
+  if (p.bumpT > 0) p.bumpT -= dt;
+  if (p.squash > 0) p.squash = Math.max(0, p.squash - dt * 4.2);
+  const pSpd = Math.hypot(p.vx, p.vy), pDirX = p.vx / (pSpd || 1), pDirY = p.vy / (pSpd || 1);
+
+  /* 기포 트레일 */
+  G.bubbleT -= dt;
+  if (pSpd > 130 && G.bubbleT <= 0) {
+    G.bubbleT = G.boostT > 0 ? 0.035 : 0.1;
+    G.bubbles.push({ x: p.x - pDirX * G.size * 0.85 + rnd(-7, 7), y: p.y - pDirY * G.size * 0.85 + rnd(-9, 9), r: rnd(4, 9) + (G.boostT > 0 ? 4 : 0), t: 0, dur: rnd(0.55, 1.0), vx: rnd(-12, 12), vy: rnd(-34, -12) });
+  }
+
+  /* ---- 카메라 ---- */
+  const tcx = clamp(p.x + p.vx * 0.2, vw / 2 <= AWW / 2 ? Math.min(vw / 2, AWW / 2) : AWW / 2, AWW - Math.min(vw / 2, AWW / 2));
+  const tcy = clamp(p.y + p.vy * 0.2, Math.min(vh / 2, AWH / 2), AWH - Math.min(vh / 2, AWH / 2));
+  const ck = Math.min(1, dt * 5.5);
+  G.camX += (tcx - G.camX) * ck; G.camY += (tcy - G.camY) * ck;
+  if (vw >= AWW) G.camX = AWW / 2; if (vh >= AWH) G.camY = AWH / 2;
+
+  /* ---- 먹이 스폰/유영 ---- */
+  const cap = G.frenzy ? 46 : 28;
+  G.spawnT -= dt;
+  if (G.spawnT <= 0 && G.foods.length < cap) { G.spawnT = G.frenzy ? 0.14 : 0.5; const t = aqPickType(G); if (t !== 'gold') aqSpawnFood(G, t); }
+  G.goldT -= dt;
+  if (G.goldT <= 0) {
+    const goldN = G.foods.filter(f => f.gold && !f.dead).length; const goldCap = G.frenzy ? 3 : 1;
+    if (goldN < goldCap) aqSpawnFood(G, 'gold');
+    G.goldT = G.frenzy ? 3.2 : rnd(15, 22);
+  }
+  const feverR = 250;
+  for (let i = G.foods.length - 1; i >= 0; i--) {
+    const f = G.foods[i];
+    if (f.dead) { G.foods.splice(i, 1); continue; }
+    f.age += dt; f.phase += dt;
+    const dxp = p.x - f.x, dyp = p.y - f.y; const dp = Math.hypot(dxp, dyp) || 1;
+    const canP = G.size >= f.r * 1.12;
+    if (G.feverT > 0 && dp < feverR && !f.gold) {
+      /* 피버 먹방: 주변 물고기를 빨아들인다 */
+      const pull = 560 * dt; f.x += dxp / dp * Math.min(pull, dp); f.y += dyp / dp * Math.min(pull, dp);
+      f.vx = dxp / dp * 120; f.vy = dyp / dp * 120;
+      if (dp < G.size * 0.9 + f.r) { aqPlayerEat(G, f); continue; }
+    } else {
+      f.dirT -= dt;
+      if (f.dirT <= 0) { f.dirT = rnd(1.1, 2.4); const a = Math.random() * TAU; f.dx = Math.cos(a); f.dy = Math.sin(a); }
+      let sp = f.def.spd;
+      if (canP && dp < 105) { f.dx = -dxp / dp; f.dy = -dyp / dp; sp *= 1.28; }   // 나보다 작으면 도망!
+      const fk = Math.min(1, dt * 4);
+      f.vx += (f.dx * sp - f.vx) * fk; f.vy += (f.dy * sp - f.vy) * fk;
+      f.x = clamp(f.x + f.vx * dt, f.r + 10, AWW - f.r - 10); f.y = clamp(f.y + f.vy * dt, f.r + 10, AWH - f.r - 10);
+    }
+    /* 플레이어 한입 */
+    const eatR = (G.size + f.r) * 0.78;
+    if (dp < eatR) {
+      if (canP || G.feverT > 0) { aqPlayerEat(G, f); continue; }
+      else if (f.r * 1.12 > G.size && p.bumpT <= 0) {
+        p.bumpT = 0.55; const kb = 260; p.vx = -dxp / dp * kb; p.vy = -dyp / dp * kb; G.shake = 0.18;
+        G.pops.push({ x: aqScreen(G, f.x, f.y)[0], y: aqScreen(G, f.x, f.y)[1] - 12, text: '퍽! 너무 커!', c: '#FFB4A8', t: 0, dur: 0.8, size: 13 });
+        try { V96.sfx('err'); } catch (e) {}
+      }
+    }
+  }
+
+  /* ---- AI 라이벌 8마리 ---- */
+  const rSpdMul = cfg.rivalSpd;
+  for (let i = 0; i < G.rivals.length; i++) {
+    const r = G.rivals[i];
+    if (!r.alive) {
+      r.respawnT -= dt;
+      if (r.respawnT <= 0) {
+        const fresh = aqSpawnRival(G, r.i); fresh.lv = Math.max(1, r.lv - 1); fresh.xp = 0; fresh.size = fresh.base * (1 + 0.16 * (fresh.lv - 1));
+        G.rivals[i] = fresh;
+      }
+      continue;
+    }
+    r.phase += dt;
+    if (r.squash > 0) r.squash = Math.max(0, r.squash - dt * 4.2);
+    r.think -= dt;
+    const dxp = p.x - r.x, dyp = p.y - r.y; const dp = Math.hypot(dxp, dyp) || 1;
+    const playerBigger = G.size >= r.size * 1.22;
+    let tx = null, ty = null;
+    if (playerBigger && dp < 190) { tx = r.x - dxp / dp * 260; ty = r.y - dyp / dp * 260; r.think = 0.3; }
+    else if (r.think <= 0) {
+      r.think = rnd(0.35, 0.7);
+      let best = null, bd = 430;
+      for (let k = 0; k < G.foods.length; k++) {
+        const f = G.foods[k]; if (f.dead || f.gold) continue;
+        if (r.size < f.r * 1.12) continue;
+        const d = Math.hypot(f.x - r.x, f.y - r.y);
+        if (d < bd) { bd = d; best = f; }
+      }
+      if (best) { r.tx = best.x; r.ty = best.y; r.chase = 0.9; }
+      else { r.chase = 0; r.dirT -= 0.5; if (r.dirT <= 0) { r.dirT = rnd(1.2, 2.6); const a = Math.random() * TAU; r.dx = Math.cos(a); r.dy = Math.sin(a); } r.tx = r.x + r.dx * 200; r.ty = r.y + r.dy * 200; }
+    }
+    if (tx == null) {
+      if (r.chase > 0) { r.chase -= dt; tx = r.tx; ty = r.ty; } else { tx = r.tx != null ? r.tx : r.x + r.dx * 200; ty = r.ty != null ? r.ty : r.y + r.dy * 200; }
+    }
+    const ddx = tx - r.x, ddy = ty - r.y; const dd = Math.hypot(ddx, ddy) || 1;
+    const sp = r.spd * rSpdMul * (r.chase > 0 ? 1.15 : 0.85);
+    const rk = Math.min(1, dt * 3.6);
+    r.vx += (ddx / dd * sp - r.vx) * rk; r.vy += (ddy / dd * sp - r.vy) * rk;
+    r.x = clamp(r.x + r.vx * dt, r.size + 10, AWW - r.size - 10); r.y = clamp(r.y + r.vy * dt, r.size + 10, AWH - r.size - 10);
+    /* 라이벌 먹이 먹기 */
+    const rr = r.size * 0.78;
+    for (let k = G.foods.length - 1; k >= 0; k--) {
+      const f = G.foods[k]; if (f.dead) continue;
+      const d = Math.hypot(f.x - r.x, f.y - r.y);
+      if (d < rr + f.r * 0.78 && r.size >= f.r * 1.12) {
+        f.dead = true; r.xp += f.xp; r.squash = 1;
+        for (let q = 0; q < 3; q++) G.bubbles.push({ x: f.x + rnd(-6, 6), y: f.y + rnd(-6, 6), r: rnd(3, 7), t: 0, dur: 0.5, vx: rnd(-16, 16), vy: rnd(-30, -8) });
+        while (r.xp >= aqRivalNeed(r.lv) && r.lv < 14) { r.xp -= aqRivalNeed(r.lv); r.lv++; r.size = r.base * (1 + 0.16 * (r.lv - 1)); }
+      }
+    }
+    /* 플레이어 ↔ 라이벌 */
+    const dpr = Math.hypot(p.x - r.x, p.y - r.y);
+    const touch = (G.size + r.size) * 0.72;
+    if (dpr < touch) {
+      if (G.size >= r.size * 1.22 && p.bumpT <= 0) {
+        /* 라이벌 냠냠! */
+        p.bumpT = 0.45; r.alive = false; r.respawnT = 3.6;
+        const gain = Math.round((40 + r.lv * 26) * (G.frenzy ? 2 : 1));
+        G.xp += gain; G.score += gain; G.rivalEats++; G.combo++; G.comboT = 1.7; G.bestCombo = Math.max(G.bestCombo, G.combo);
+        p.squash = 1;
+        const sc = aqScreen(G, r.x, r.y);
+        G.pops.push({ x: sc[0], y: sc[1] - 20, text: '냠냠! ' + r.name + ' 흡수! +' + gain, c: '#FFE887', t: 0, dur: 1.1, size: 15 });
+        aqBanner(G, r.name + ' 냠냠!', '라이벌 흡수 +' + gain + ' XP', '#FFB15C', 1.3);
+        aqBoom(G, sc[0], sc[1], { intensity: 1.3, text: '냠!', color: '#FFB15C', sound: 'pop', spread: 1.0 });
+        aqLevelCheck(G);
+      } else if (r.size >= G.size * 1.22 && p.bumpT <= 0) {
+        p.bumpT = 0.6; const kb = 300; p.vx = -(p.x - r.x) / (dpr || 1) * kb; p.vy = -(p.y - r.y) / (dpr || 1) * kb; G.shake = 0.2;
+        const sc = aqScreen(G, p.x, p.y);
+        G.pops.push({ x: sc[0], y: sc[1] - 26, text: '저리 가! 너무 커!', c: '#FFB4A8', t: 0, dur: 0.8, size: 13 });
+        try { V96.sfx('err'); } catch (e) {}
+      }
+    }
+  }
+
+  /* ---- 콤보 타이머 · 기포/파티클/팝 ---- */
+  if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0; }
+  for (let i = G.bubbles.length - 1; i >= 0; i--) { const b = G.bubbles[i]; b.t += dt; if (b.t >= b.dur) { G.bubbles.splice(i, 1); continue; } b.x += (b.vx || 0) * dt; b.y += (b.vy != null ? b.vy : -26) * dt; }
+  for (let i = G.parts.length - 1; i >= 0; i--) { const q = G.parts[i]; q.t += dt; if (q.t >= q.dur) { G.parts.splice(i, 1); continue; } q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= (1 - 2.2 * dt); q.vy *= (1 - 2.2 * dt); }
+  for (let i = G.pops.length - 1; i >= 0; i--) { const q = G.pops[i]; q.t += dt; if (q.t >= q.dur) G.pops.splice(i, 1); }
+  if (G.banner) { G.banner.t += dt; if (G.banner.t >= G.banner.dur) G.banner = null; }
+  if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 1.4);
+  if (G.flash > 0) G.flash = Math.max(0, G.flash - dt * 2.4);
+  for (let i = 0; i < G.ambient.length; i++) { const a = G.ambient[i]; a.y -= a.sp * dt; a.x += Math.sin(G.t * 1.3 + a.ph) * 12 * dt; if (a.y < -12) { a.y = AQH + 12; a.x = Math.random() * AQW; } }
+
+  /* ---- v96 헤더 스코어박스 ---- */
+  const rk = aqRanking(G);
+  G.rank = rk.rank;
+  const uiStr = 'Lv.' + G.lv + '|' + aqFmtTime(G.dur - G.t) + '|' + rk.rank;
+  if (uiStr !== G.lastUi) {
+    G.lastUi = uiStr;
+    try {
+      const lvEl = document.getElementById('aqLv'), tgEl = document.getElementById('aqTag');
+      if (lvEl) lvEl.textContent = 'Lv.' + G.lv;
+      if (tgEl) tgEl.textContent = '⏱ ' + aqFmtTime(G.dur - G.t) + ' · ' + rk.rank + '위';
+    } catch (e) {}
+  }
+  aqDraw(G);
+}
+
+function aqRanking(G){
+  const list = [{ name: '나', isPlayer: true, size: G.size, lv: G.lv, art: aqPlayerArt(G.lv), cm: G.cm }];
+  for (let i = 0; i < G.rivals.length; i++) { const r = G.rivals[i]; if (r.alive) list.push({ name: r.name, isPlayer: false, size: r.size, lv: r.lv, art: r.art, cm: Math.round(r.size * 1.25) }); }
+  list.sort((a, b) => b.size - a.size);
+  const rank = list.findIndex(e => e.isPlayer) + 1;
+  return { list: list, top5: list.slice(0, 5), rank: rank, total: list.length };
+}
+
+function aqPlayerEat(G, f){
+  f.dead = true;
+  const p = G.p;
+  const xpMul = (G.frenzy ? 2 : 1) * (G.feverT > 0 ? 2 : 1);
+  const gain = Math.max(1, Math.round(f.xp * xpMul));
+  G.xp += gain; G.score += gain;
+  G.eats++; if (f.gold) G.goldEats++;
+  G.combo++; G.comboT = 1.7; G.bestCombo = Math.max(G.bestCombo, G.combo);
+  p.squash = 1; p.squashDir = 1;
+  const sc = aqScreen(G, f.x, f.y);
+  G.pops.push({ x: sc[0], y: sc[1] - 12, text: '+' + gain, c: f.gold ? '#FFE066' : (G.frenzy ? '#FFE066' : '#B8FFF0'), t: 0, dur: 0.75, size: f.gold ? 20 : 14 });
+  for (let i = 0; i < (f.gold ? 16 : 6); i++) { const a = Math.random() * TAU; const sp = rnd(30, 110); G.parts.push({ x: f.x, y: f.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20, r: rnd(2.5, 6), c: f.gold ? '#FFE066' : (f.def.col || '#B8FFF0'), t: 0, dur: rnd(0.35, 0.7) }); }
+  try { V96.sfx('pop', Math.min(12, G.combo)); if (G.combo >= 4) V96.haptic && V96.haptic(6); } catch (e) {}
+  if (f.gold) {
+    G.feverT = 5.0; G.flash = 0.9;
+    aqBanner(G, '황금 복붕어!', '피버 먹방 5초! 주변 물고기 싹쓸이!', '#FFE066', 2.0);
+    try { V96.sfx('fever'); V96.haptic && V96.haptic([18, 30, 18]); } catch (e) {}
+    aqBoom(G, sc[0], sc[1], { intensity: 1.9, text: '황금 복붕어!', color: '#FFD75E', sound: false, spread: 1.4 });
+  } else if (G.combo > 0 && G.combo % 5 === 0) {
+    aqBanner(G, G.combo + ' COMBO!', '연쇄 먹방 상승음!', '#7FF3FF', 1.0);
+    aqBoom(G, sc[0], sc[1], { intensity: 1.1, text: G.combo + '콤보!', color: '#7FF3FF', sound: false, spread: 0.9 });
+  } else if (f.r >= 44) {
+    aqBoom(G, sc[0], sc[1], { intensity: Math.min(2, f.r / 40), text: '냠!', color: f.def.col || '#FFE066', sound: false, spread: 0.9 });
+  }
+  aqLevelCheck(G);
+}
+
+function aqLevelCheck(G){
+  if (G.over) return;
+  while (G.xp >= aqNeed(G.lv) && G.lv < 20) {
+    G.xp -= aqNeed(G.lv); G.lv++; G.levelUps++;
+    const art = aqPlayerArt(G.lv);
+    aqBanner(G, 'LEVEL UP! Lv.' + G.lv, aqPlayerName(G.lv) + '로 성장! 목표 Lv.' + G.cfg.goalLv, '#FFE066', 1.5);
+    try { V96.sfx('jingle'); V96.haptic && V96.haptic([12, 20, 12]); } catch (e) {}
+    aqBoom(G, AQW / 2, AQH * 0.42, { intensity: 1.4, text: 'Lv.' + G.lv, color: '#7FF3FF', sound: false, spread: 1.2 });
+    if (G.lv >= G.cfg.goalLv) { aqWin(G); return; }
+  }
+}
+
+function aqWin(G){
+  if (G.over) return;
+  const rem = Math.max(0, G.dur - G.t);
+  const rank = (aqRanking(G).rank) || 1;
+  const stars = (rem >= 22 || rank === 1) ? 3 : (rem >= 8 || rank <= 3) ? 2 : 1;
+  V96.end('aqua', G, { win: true, stage: G.stage, stars: stars, coins: 36 + G.stage * 7 + Math.round(G.score / 25), xp: 18 + G.stage * 3, score: G.score, maxCombo: G.bestCombo });
+}
+function aqLose(G){
+  if (G.over) return;
+  V96.end('aqua', G, { win: false, stage: G.stage, stars: 0, coins: 10 + G.stage * 2, xp: 8 + G.stage, score: G.score, maxCombo: G.bestCombo });
+}
+W.startV96_aqua = function(stage, opts){ aqStart(stage, opts || {}); };
+W.stopV96_aqua = function(){
+  const G = AQ.G; if (G) { G.active = false; if (G._raf) { try { cancelAnimationFrame(G._raf); } catch (e) {} G._raf = null; } }
+  try { if (AQ_KEY) window.removeEventListener('keydown', AQ_KEY); } catch (e) {}
+  AQ_KEY = null;
+};
+
+/* ================================================================ 4) 렌더 */
+function aqGlass(x, px, py, w, h, r, fill, stroke){
+  V96.rr(x, px, py, w, h, r); x.fillStyle = fill || 'rgba(8,32,52,0.62)'; x.fill();
+  x.lineWidth = 1.4; x.strokeStyle = stroke || 'rgba(150,240,255,0.5)'; x.stroke();
+}
+function aqDraw(G){
+  const cv = G.cv; if (!cv) return;
+  const x = V96.ctxOf(cv, AQW, AQH);
+  x.save();
+  if (G.shake > 0) { x.translate(rnd(-1, 1) * 6 * G.shake, rnd(-1, 1) * 6 * G.shake); }
+  G.draws++;
+
+  /* 1) 풀스크린 산호초 바다 배경 (cover + 미세 패럴랙스) */
+  const bg = aqBgImg();
+  if (bg.complete && bg.naturalWidth > 0) {
+    const iw = bg.naturalWidth, ih = bg.naturalHeight; const s = Math.max(AQW / iw, AQH / ih); const dw = iw * s, dh = ih * s;
+    const ox = (AQW - dw) / 2 + (G.camX - AWW / 2) / (AWW / 2) * -16;
+    const oy = (AQH - dh) / 2 + (G.camY - AWH / 2) / (AWH / 2) * -12;
+    x.drawImage(bg, ox, oy, dw, dh);
+    /* 수면 광선 */
+    x.save(); x.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 4; i++) {
+      const bx = 40 + i * 120 + Math.sin(G.t * 0.35 + i * 1.7) * 26;
+      const gr = x.createLinearGradient(bx, 0, bx + 30, 300);
+      gr.addColorStop(0, 'rgba(255,255,255,0.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = gr; x.beginPath(); x.moveTo(bx - 14, 0); x.lineTo(bx + 34, 0); x.lineTo(bx + 90, 330); x.lineTo(bx + 10, 330); x.closePath(); x.fill();
+    }
+    x.restore();
+    x.fillStyle = 'rgba(6, 30, 56, 0.20)'; x.fillRect(0, 0, AQW, AQH);
+  } else {
+    const g0 = x.createLinearGradient(0, 0, 0, AQH); g0.addColorStop(0, '#6fd8f0'); g0.addColorStop(1, '#0d4f86'); x.fillStyle = g0; x.fillRect(0, 0, AQW, AQH);
+  }
+  /* 화면 속 잔잔한 기포 */
+  for (let i = 0; i < G.ambient.length; i++) {
+    const a = G.ambient[i];
+    x.beginPath(); x.arc(a.x, a.y, a.r, 0, TAU); x.fillStyle = 'rgba(255,255,255,0.14)'; x.fill();
+    x.lineWidth = 1; x.strokeStyle = 'rgba(255,255,255,0.34)'; x.stroke();
+  }
+
+  /* 2) 바다 경계 (넓은 바다 2600×1600) */
+  const tl = aqScreen(G, 0, 0), br = aqScreen(G, AWW, AWH);
+  x.save(); x.setLineDash([14, 12]); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,0.34)';
+  V96.rr(x, tl[0], tl[1], br[0] - tl[0], br[1] - tl[1], 40); x.stroke(); x.restore();
+
+  /* 3) 먹이 물고기 */
+  for (let i = 0; i < G.foods.length; i++) {
+    const f = G.foods[i];
+    aqDrawFish(x, G, { x: f.x, y: f.y, r: f.r, art: f.art, vx: f.vx, vy: f.vy, phase: f.phase, gold: f.gold, wigSpd: f.wigSpd, squash: 0, tilt: 0 });
+  }
+  /* 4) 라이벌 */
+  for (let i = 0; i < G.rivals.length; i++) {
+    const r = G.rivals[i]; if (!r.alive) continue;
+    aqDrawFish(x, G, { x: r.x, y: r.y, r: r.size, art: r.art, vx: r.vx, vy: r.vy, phase: r.phase, gold: r.squash > 0.05 && r.squash > 0, glow: r.col, wigSpd: 1, squash: r.squash * (r.squash > 0 ? 1 : 0), tilt: 0 });
+    /* 이름표 */
+    const sc = aqScreen(G, r.x, r.y); const nr = r.size * G.scale;
+    if (sc[0] > -40 && sc[0] < AQW + 40 && sc[1] > -20 && sc[1] < AQH + 20) {
+      x.save(); x.font = "700 9px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
+      const nm = r.name + ' Lv.' + r.lv; const tw = x.measureText(nm).width + 12;
+      V96.rr(x, sc[0] - tw / 2, sc[1] - nr * 1.5 - 16, tw, 15, 7); x.fillStyle = 'rgba(6,26,44,0.62)'; x.fill();
+      x.fillStyle = r.col; x.fillText(nm, sc[0], sc[1] - nr * 1.5 - 8.5);
+      x.restore();
+    }
+  }
+  /* 5) 플레이어 */
+  const p = G.p;
+  {
+    const psc = aqScreen(G, p.x, p.y); const pr = G.size * G.scale;
+    /* 부스트/피버 오라 */
+    x.save();
+    if (G.feverT > 0) { const gr = x.createRadialGradient(psc[0], psc[1], pr * 0.3, psc[0], psc[1], pr * 2.4); gr.addColorStop(0, 'rgba(255,224,102,0.55)'); gr.addColorStop(1, 'rgba(255,224,102,0)'); x.fillStyle = gr; x.beginPath(); x.arc(psc[0], psc[1], pr * 2.4, 0, TAU); x.fill(); }
+    else if (G.boostT > 0) { const gr = x.createRadialGradient(psc[0], psc[1], pr * 0.3, psc[0], psc[1], pr * 1.9); gr.addColorStop(0, 'rgba(127,243,255,0.45)'); gr.addColorStop(1, 'rgba(127,243,255,0)'); x.fillStyle = gr; x.beginPath(); x.arc(psc[0], psc[1], pr * 1.9, 0, TAU); x.fill(); }
+    x.restore();
+    aqDrawFish(x, G, { x: p.x, y: p.y, r: G.size, art: aqPlayerArt(G.lv), vx: p.vx, vy: p.vy, phase: p.phase, squash: p.squash * p.squashDir, golden: G.feverT > 0, glow: G.feverT > 0 ? '#FFE066' : null, wigSpd: G.boostT > 0 ? 4 : 2, tilt: 0 });
+    /* 콤보 표시 */
+    if (G.combo >= 2 && G.comboT > 0) {
+      x.save(); x.font = "800 15px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = 'rgba(8,26,52,0.85)'; x.lineJoin = 'round';
+      const t = 'x' + G.combo + ' 콤보!'; x.strokeText(t, psc[0], psc[1] - pr * 1.55); x.fillStyle = '#FFE887'; x.fillText(t, psc[0], psc[1] - pr * 1.55); x.restore();
+    }
+  }
+  /* 6) 기포 (bubble.webp) */
+  const bim = aqImg('bubble');
+  for (let i = 0; i < G.bubbles.length; i++) {
+    const b = G.bubbles[i]; const sc = aqScreen(G, b.x, b.y); const rr2 = b.r * Math.max(0.6, G.scale * 1.2);
+    const al = Math.sin(Math.min(1, b.t / b.dur) * Math.PI);
+    if (bim.complete && bim.naturalWidth > 0) { x.save(); x.globalAlpha = clamp(al * 0.85, 0, 1); x.drawImage(bim, sc[0] - rr2 * 1.4, sc[1] - rr2 * 1.4, rr2 * 2.8, rr2 * 2.8); x.restore(); }
+    else { x.beginPath(); x.arc(sc[0], sc[1], rr2, 0, TAU); x.strokeStyle = 'rgba(255,255,255,' + (al * 0.6) + ')'; x.stroke(); }
+  }
+  /* 7) 파티클 */
+  for (let i = 0; i < G.parts.length; i++) {
+    const q = G.parts[i]; const sc = aqScreen(G, q.x, q.y); const al = clamp(1 - q.t / q.dur, 0, 1);
+    x.globalAlpha = al; x.fillStyle = q.c; x.beginPath(); x.arc(sc[0], sc[1], q.r * (0.6 + al * 0.6), 0, TAU); x.fill(); x.globalAlpha = 1;
+  }
+  /* 8) 피버 화면 틴트 */
+  if (G.feverT > 0) {
+    x.save(); x.globalCompositeOperation = 'lighter';
+    const gr = x.createLinearGradient(0, 0, 0, AQH); gr.addColorStop(0, 'rgba(255,214,90,' + (0.10 + 0.05 * Math.sin(G.t * 8)) + ')'); gr.addColorStop(1, 'rgba(255,214,90,0.03)');
+    x.fillStyle = gr; x.fillRect(0, 0, AQW, AQH); x.restore();
+  }
+  if (G.frenzy) { x.save(); x.strokeStyle = 'rgba(255,215,94,' + (0.45 + 0.3 * Math.sin(G.t * 9)) + ')'; x.lineWidth = 6; V96.rr(x, 3, 3, AQW - 6, AQH - 6, 18); x.stroke(); x.restore(); }
+  if (G.flash > 0) { x.fillStyle = 'rgba(255,240,170,' + (G.flash * 0.35) + ')'; x.fillRect(0, 0, AQW, AQH); }
+
+  /* 9) 팝 텍스트 */
+  for (let i = 0; i < G.pops.length; i++) {
+    const q = G.pops[i]; const u = q.t / q.dur;
+    x.save(); x.globalAlpha = clamp(1 - u * u, 0, 1); x.font = "800 " + (q.size || 14) + "px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.lineWidth = 4; x.strokeStyle = 'rgba(8,26,52,0.9)'; x.lineJoin = 'round'; x.strokeText(q.text, q.x, q.y - u * 30);
+    x.fillStyle = q.c || '#fff'; x.fillText(q.text, q.x, q.y - u * 30); x.restore();
+  }
+
+  /* 10) HUD */
+  aqDrawHud(x, G);
+
+  /* 11) 배너 */
+  if (G.banner) {
+    const bn = G.banner; const u = bn.t / bn.dur;
+    const a = u > 0.78 ? clamp((1 - u) / 0.22, 0, 1) : Math.min(1, u / 0.12);
+    const sc = u < 0.14 ? 0.7 + (u / 0.14) * 0.38 : 1.08 - Math.min(0.08, (u - 0.14) * 0.4);
+    x.save(); x.globalAlpha = a; x.translate(AQW / 2, AQH * 0.30); x.scale(sc, sc);
+    x.font = "800 30px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.lineWidth = 8; x.strokeStyle = '#08223a'; x.lineJoin = 'round'; x.strokeText(bn.text, 0, 0);
+    x.fillStyle = bn.color; x.fillText(bn.text, 0, 0);
+    if (bn.sub) { x.font = "700 13px 'Jalnan', sans-serif"; x.lineWidth = 5; x.strokeText(bn.sub, 0, 28); x.fillStyle = '#EAFBFF'; x.fillText(bn.sub, 0, 28); }
+    x.restore();
+  }
+  x.restore();
+}
+
+function aqDrawFish(x, G, o){
+  const im = aqImg(o.art); if (!im.complete || !im.naturalWidth) return;
+  const sc = G.scale; const r = o.r * sc;
+  const pt = aqScreen(G, o.x, o.y); const sx = pt[0], sy = pt[1];
+  if (sx < -r * 3 || sx > AQW + r * 3 || sy < -r * 3 || sy > AQH + r * 3) return;
+  const spd = Math.hypot(o.vx || 0, o.vy || 0);
+  const faceLeft = (o.vx == null) ? true : (o.vx <= 0);
+  const flip = faceLeft ? 1 : -1;
+  const wig = Math.sin(G.t * (7.2 + (o.wigSpd || 0)) + (o.phase || 0));
+  const rot = wig * 0.075 + (o.tilt || 0);
+  const sq = o.squash || 0;
+  const sk = 0.07 * Math.cos(G.t * 9.4 + (o.phase || 0));
+  const bob = Math.sin(G.t * 2.6 + (o.phase || 0) * 1.7) * r * 0.05;
+  /* 황금/글로우 오라 */
+  if (o.gold) {
+    const gr = x.createRadialGradient(sx, sy + bob, r * 0.4, sx, sy + bob, r * 2.6);
+    gr.addColorStop(0, 'rgba(255,224,102,0.6)'); gr.addColorStop(1, 'rgba(255,224,102,0)');
+    x.fillStyle = gr; x.beginPath(); x.arc(sx, sy + bob, r * 2.6, 0, TAU); x.fill();
+  } else if (o.glow) {
+    const gr = x.createRadialGradient(sx, sy + bob, r * 0.5, sx, sy + bob, r * 2.0);
+    gr.addColorStop(0, (o.glow === true) ? 'rgba(255,215,94,0.5)' : 'rgba(127,220,255,0.24)'); gr.addColorStop(1, 'rgba(127,220,255,0)');
+    x.fillStyle = gr; x.beginPath(); x.arc(sx, sy + bob, r * 2.0, 0, TAU); x.fill();
+  }
+  x.save();
+  x.translate(sx, sy + bob);
+  x.rotate(rot);
+  x.scale(flip * (1 + 0.045 * wig + sq * 0.24), (1 - 0.04 * wig - sq * 0.18));
+  x.transform(1, 0, faceLeft ? sk : -sk, 1, 0, 0);
+  const size = r * 3.0;
+  x.drawImage(im, -size / 2, -size / 2, size, size);
+  if (o.golden) { /* 피버 골든 틴트 */ x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.35 + 0.15 * Math.sin(G.t * 12); x.fillStyle = '#FFD75E'; x.beginPath(); x.arc(0, 0, r * 1.05, 0, TAU); x.fill(); x.restore(); }
+  x.restore();
+  /* 황금 별 반짝이 */
+  if (o.gold) {
+    x.save(); x.fillStyle = '#FFF3B0';
+    for (let i = 0; i < 3; i++) { const a = G.t * 2.2 + i * 2.1; const rr = r * (1.5 + 0.4 * Math.sin(G.t * 3 + i)); const px2 = sx + Math.cos(a) * rr, py2 = sy + bob + Math.sin(a) * rr * 0.6; const ss = r * 0.2 * (0.7 + 0.5 * Math.sin(G.t * 7 + i * 1.3)); x.beginPath(); x.moveTo(px2, py2 - ss); x.lineTo(px2 + ss * 0.34, py2 - ss * 0.34); x.lineTo(px2 + ss, py2); x.lineTo(px2 + ss * 0.34, py2 + ss * 0.34); x.lineTo(px2, py2 + ss); x.lineTo(px2 - ss * 0.34, py2 + ss * 0.34); x.lineTo(px2 - ss, py2); x.lineTo(px2 - ss * 0.34, py2 - ss * 0.34); x.closePath(); x.fill(); }
+    x.restore();
+  }
+  if (spd > 1200) return; // noop guard
+}
+
+function aqDrawHud(x, G){
+  /* ---- 10-1) 내 크기/레벨 게이지 (좌상단) ---- */
+  const pw = 212, ph = 48, px = 8, py = 6;
+  aqGlass(x, px, py, pw, ph, 14, 'rgba(6,28,48,0.66)', 'rgba(150,240,255,0.55)');
+  const pim = aqImg(aqPlayerArt(G.lv));
+  x.save(); x.beginPath(); x.arc(px + 25, py + ph / 2, 17, 0, TAU); x.clip(); x.fillStyle = 'rgba(80,220,255,0.22)'; x.fillRect(px + 4, py + 4, 42, 42);
+  if (pim.complete && pim.naturalWidth > 0) x.drawImage(pim, px + 25 - 17, py + ph / 2 - 17, 34, 34); x.restore();
+  x.beginPath(); x.arc(px + 25, py + ph / 2, 17, 0, TAU); x.lineWidth = 1.4; x.strokeStyle = 'rgba(150,240,255,0.6)'; x.stroke();
+  x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  x.fillStyle = '#EAFBFF'; x.font = "800 12.5px 'Jalnan', sans-serif"; x.fillText('Lv.' + G.lv + ' ' + aqPlayerName(G.lv), px + 48, py + 19);
+  x.textAlign = 'right'; x.fillStyle = '#FFE887'; x.font = "800 12px 'Jalnan', sans-serif"; x.fillText(G.cm + 'cm', px + pw - 10, py + 19);
+  const bx = px + 48, by = py + 26, bw = pw - 58, bh = 13;
+  V96.rr(x, bx, by, bw, bh, 6.5); x.fillStyle = 'rgba(255,255,255,0.16)'; x.fill();
+  const pct = clamp(G.lv >= G.cfg.goalLv ? 1 : G.xp / aqNeed(G.lv), 0, 1);
+  const gr = x.createLinearGradient(bx, 0, bx + bw, 0); gr.addColorStop(0, '#4fe3ff'); gr.addColorStop(1, '#ffe066');
+  V96.rr(x, bx, by, Math.max(7, bw * pct), bh, 6.5); x.fillStyle = gr; x.fill();
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#062338'; x.font = "800 9px 'Jalnan', sans-serif";
+  x.fillText('XP ' + G.xp + ' / ' + aqNeed(G.lv), bx + bw / 2, by + bh / 2 + 0.5);
+
+  /* ---- 10-2) 실시간 TOP 5 순위표 (우상단) ---- */
+  const rk = aqRanking(G);
+  const tw = 142, th = 24 + 5 * 21 + 6, tx = AQW - tw - 8, ty = 6;
+  aqGlass(x, tx, ty, tw, th, 14, 'rgba(6,28,48,0.68)', 'rgba(150,240,255,0.5)');
+  x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = '#FFE066'; x.font = "800 11.5px 'Jalnan', sans-serif"; x.fillText('TOP 5', tx + 10, ty + 17);
+  x.textAlign = 'right'; x.fillStyle = rk.rank <= 5 ? '#9FE6FF' : '#FFB4A8'; x.font = "700 9.5px 'Jalnan', sans-serif";
+  x.fillText(rk.rank <= 5 ? ('내 순위 ' + rk.rank + '위') : (rk.rank + '위 · TOP5 밖!'), tx + tw - 8, ty + 17);
+  for (let i = 0; i < rk.top5.length; i++) {
+    const e = rk.top5[i]; const ry = ty + 27 + i * 21;
+    if (e.isPlayer) { V96.rr(x, tx + 4, ry - 2, tw - 8, 20, 7); x.fillStyle = 'rgba(255,215,80,0.24)'; x.fill(); x.lineWidth = 1.2; x.strokeStyle = 'rgba(255,224,102,0.95)'; x.stroke(); }
+    x.beginPath(); x.arc(tx + 16, ry + 8, 8, 0, TAU); x.fillStyle = i === 0 ? '#FFD75E' : i === 1 ? '#D8E4EE' : i === 2 ? '#F0A56A' : 'rgba(255,255,255,0.18)'; x.fill();
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#08202f'; x.font = "800 10px 'Jalnan', sans-serif"; x.fillText(String(i + 1), tx + 16, ry + 9);
+    x.textAlign = 'left'; x.fillStyle = e.isPlayer ? '#FFE887' : '#E8F7FF'; x.font = "700 10px 'Jalnan', sans-serif"; x.fillText((e.isPlayer ? '나 · ' : '') + e.name, tx + 28, ry + 9);
+    x.textAlign = 'right'; x.fillStyle = '#9FE6FF'; x.fillText(e.cm + 'cm', tx + tw - 8, ry + 9);
+  }
+  /* 내가 5위 밖이면 맨 아래 내 행 고정 표시 */
+  if (rk.rank > 5) {
+    const ry = ty + 27 + 5 * 21 - 2; V96.rr(x, tx + 4, ry, tw - 8, 18, 7); x.fillStyle = 'rgba(255,215,80,0.22)'; x.fill(); x.lineWidth = 1.2; x.strokeStyle = 'rgba(255,224,102,0.95)'; x.stroke();
+    x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#FFE887'; x.font = "800 9.5px 'Jalnan', sans-serif"; x.fillText(rk.rank + '위 나 · ' + G.cm + 'cm', tx + tw / 2, ry + 10);
+  }
+
+  /* ---- 10-3) 먹이 폭주 이벤트 타이머 (게이지 아래) ---- */
+  const fx = 8, fy = 58, fw = 272, fh = 25;
+  aqGlass(x, fx, fy, fw, fh, 12.5, G.frenzy ? 'rgba(122,70,0,0.80)' : 'rgba(6,28,48,0.62)', G.frenzy ? 'rgba(255,224,102,0.95)' : 'rgba(150,240,255,0.45)');
+  x.textAlign = 'left'; x.textBaseline = 'middle';
+  x.font = "800 11px 'Jalnan', sans-serif";
+  if (G.frenzy) {
+    x.fillStyle = '#FFE887'; x.fillText('먹이 폭주! ' + G.fzRemain.toFixed(1) + '초 · XP ×2', fx + 12, fy + 11);
+  } else {
+    x.fillStyle = '#D8F4FF'; x.fillText('먹이 폭주까지 ' + aqFmtTime(G.fzNext), fx + 12, fy + 11);
+  }
+  x.textAlign = 'right'; x.fillStyle = '#EAFBFF'; x.font = "800 11px 'Jalnan', sans-serif"; x.fillText('⏱ ' + aqFmtTime(G.dur - G.t), fx + fw - 12, fy + 11);
+  /* 진행 스트립 */
+  const spW = fw - 24, spX = fx + 12, spY = fy + fh - 7, spH = 3.5;
+  V96.rr(x, spX, spY, spW, spH, 2); x.fillStyle = 'rgba(255,255,255,0.16)'; x.fill();
+  const frac = G.frenzy ? (G.fzRemain / AQ_FZ_DUR) : 1 - clamp(G.fzNext / (AQ_CYCLE - AQ_FZ_DUR), 0, 1);
+  V96.rr(x, spX, spY, Math.max(3, spW * frac), spH, 2); x.fillStyle = G.frenzy ? '#FFD75E' : '#6fe3ff'; x.fill();
+
+  /* ---- 10-4) +부스트 버튼 (우하단) ---- */
+  const b = aqBoostCircle();
+  const ready = G.boostCd <= 0;
+  x.save();
+  x.beginPath(); x.arc(b.x, b.y, b.r, 0, TAU); x.fillStyle = G.boostT > 0 ? 'rgba(80,230,255,0.5)' : (ready ? 'rgba(10,52,80,0.78)' : 'rgba(10,34,52,0.72)'); x.fill();
+  x.lineWidth = 2.2; x.strokeStyle = ready ? 'rgba(127,243,255,0.95)' : 'rgba(150,200,220,0.5)'; x.stroke();
+  /* 쿨타임 링 */
+  x.beginPath(); x.arc(b.x, b.y, b.r - 5, -Math.PI / 2, -Math.PI / 2 + TAU * (ready ? 1 : 1 - G.boostCd / AQ_BOOST_CD)); x.lineWidth = 4.5; x.strokeStyle = ready ? '#7FF3FF' : '#FFD75E'; x.lineCap = 'round'; x.stroke();
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillStyle = ready ? '#EAFBFF' : 'rgba(220,240,250,0.75)'; x.font = "800 12.5px 'Jalnan', sans-serif"; x.fillText('+부스트', b.x, b.y - 5);
+  x.font = "800 10px 'Jalnan', sans-serif"; x.fillStyle = G.boostT > 0 ? '#062338' : (ready ? '#7FF3FF' : '#FFD75E');
+  x.fillText(G.boostT > 0 ? '대시!!' : (ready ? 'READY' : G.boostCd.toFixed(1) + 's'), b.x, b.y + 11);
+  x.restore();
+  /* 피버 게이지 (부스트 왼쪽) */
+  if (G.feverT > 0) {
+    const fw2 = 96, fx2 = b.x - b.r - fw2 - 8, fy2 = b.y - 14;
+    aqGlass(x, fx2, fy2, fw2, 28, 14, 'rgba(122,86,0,0.82)', 'rgba(255,224,102,0.95)');
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#FFE887'; x.font = "800 11px 'Jalnan', sans-serif"; x.fillText('피버 ' + G.feverT.toFixed(1) + 's', fx2 + fw2 / 2, fy2 + 10);
+    V96.rr(x, fx2 + 10, fy2 + 19, fw2 - 20, 4, 2); x.fillStyle = 'rgba(255,255,255,0.2)'; x.fill();
+    V96.rr(x, fx2 + 10, fy2 + 19, Math.max(3, (fw2 - 20) * G.feverT / 5), 4, 2); x.fillStyle = '#FFD75E'; x.fill();
+  }
+  /* 조작 힌트 (좌하단) */
+  x.save(); V96.rr(x, 10, AQH - 34, 138, 22, 11); x.fillStyle = 'rgba(6,28,48,0.55)'; x.fill(); x.lineWidth = 1; x.strokeStyle = 'rgba(150,240,255,0.35)'; x.stroke();
+  x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = "700 9.5px 'Jalnan', sans-serif"; x.fillStyle = 'rgba(230,250,255,0.9)';
+  x.fillText('드래그 → 그쪽으로 헤엄', 20, AQH - 22.5); x.restore();
+}
+
+/* ================================================================ 5) 상태 · 테스트 API */
+W.aquaState = function(){
+  const G = AQ.G; if (!G) return null;
+  const rk = aqRanking(G);
+  return {
+    active: !!G.active, over: G.over, won: G.won, stage: G.stage, t: +G.t.toFixed(2), dur: G.dur, timeLeft: +Math.max(0, G.dur - G.t).toFixed(2),
+    lv: G.lv, xp: G.xp, xpNeed: aqNeed(G.lv), size: +G.size.toFixed(1), cm: G.cm, score: G.score,
+    combo: G.combo, bestCombo: G.bestCombo, eats: G.eats, goldEats: G.goldEats, rivalEats: G.rivalEats, levelUps: G.levelUps,
+    feverT: +G.feverT.toFixed(2), boostT: +G.boostT.toFixed(2), boostCd: +G.boostCd.toFixed(2),
+    zoom: { autoView: +G.autoView.toFixed(0), manual: +G.zoomMul.toFixed(3), scale: +G.scale.toFixed(3), viewW: Math.round(AQW / G.scale), viewH: Math.round(AQH / G.scale) },
+    cam: { x: +G.camX.toFixed(1), y: +G.camY.toFixed(1) },
+    world: { w: AWW, h: AWH }, player: { x: +G.p.x.toFixed(1), y: +G.p.y.toFixed(1), vx: +G.p.vx.toFixed(1), vy: +G.p.vy.toFixed(1) },
+    foods: G.foods.filter(f => !f.dead).length, golds: G.foods.filter(f => f.gold && !f.dead).length, foodsGoldT: +G.goldT.toFixed(1),
+    rivals: G.rivals.map(r => ({ name: r.name, art: r.art, lv: r.lv, xp: r.xp, size: +r.size.toFixed(1), alive: r.alive, x: +r.x.toFixed(0), y: +r.y.toFixed(0) })),
+    rivalsAlive: G.rivals.filter(r => r.alive).length,
+    top5: rk.top5.map((e, i) => ({ rank: i + 1, name: e.name, isPlayer: !!e.isPlayer, cm: e.cm, lv: e.lv })),
+    allRanks: rk.list.map((e, i) => ({ rank: i + 1, name: e.name, isPlayer: !!e.isPlayer, cm: e.cm })), rank: rk.rank,
+    frenzy: { active: G.frenzy, remain: +G.fzRemain.toFixed(1), nextIn: +G.fzNext.toFixed(1) },
+    banner: G.banner ? G.banner.text : null, goalLv: G.cfg.goalLv,
+    imgs: AQ_ART_NAMES.map(n => { const im = AQ_IMG[n]; return { n: n, ok: !!(im && im.complete && im.naturalWidth > 0) }; }),
+    imgsOk: AQ_ART_NAMES.filter(n => { const im = AQ_IMG[n]; return !!(im && im.complete && im.naturalWidth > 0); }).length,
+    bgOk: !!(AQ_BG && AQ_BG.complete && AQ_BG.naturalWidth > 0),
+    drawing: G.draws, frames: G.frames, boostCircle: aqBoostCircle(), canvas: { w: AQW, h: AQH }
+  };
+};
+V106.aquaDebug = {
+  state(){ return W.aquaState(); },
+  spawn(type, dx, dy){ const G = AQ.G; if (!G) return null; const f = aqSpawnFood(G, type || 'shrimp', G.p.x + (dx || 40), G.p.y + (dy || 0)); return f ? { type: f.type, x: f.x, y: f.y } : null; },
+  spawnGold(dx, dy){ return this.spawn('gold', dx == null ? 50 : dx, dy == null ? 0 : dy); },
+  setT(sec){ const G = AQ.G; if (!G) return null; G.t = sec; return G.t; },
+  grantXp(n){ const G = AQ.G; if (!G) return null; G.xp += (n || 0); G.score += (n || 0); aqLevelCheck(G); return W.aquaState(); },
+  setZoom(m){ const G = AQ.G; if (!G) return null; G.zoomMul = clamp(m, AQ_ZOOM_MIN, AQ_ZOOM_MAX); return G.zoomMul; },
+  boost(){ return aqBoost(AQ.G); },
+  eatAll(){ const G = AQ.G; if (!G) return 0; let n = 0; G.foods.forEach(f => { if (!f.dead && G.size >= f.r * 1.12) { aqPlayerEat(G, f); n++; } }); return n; }
+};
+try { Object.assign(V96.api, { aquaState(){ return W.aquaState ? W.aquaState() : null; } }); } catch (e) {}
+setTimeout(() => { try { if (window.FANTASY && window.FANTASY.api) Object.assign(window.FANTASY.api, V96.api); } catch (e) {} }, 0);
+window.addEventListener('DOMContentLoaded', () => { try { if (window.FANTASY && window.FANTASY.api) Object.assign(window.FANTASY.api, V96.api); } catch (e) {} });
+
+/* 종료/상태 훅 보강 */
+try {
+  const _quit = W.arcadeQuit;
+  W.arcadeQuit = function(){
+    try { W.stopV96_aqua && W.stopV96_aqua(); } catch (e) {}
+    return _quit ? _quit.apply(this, arguments) : true;
+  };
+  const _state = W.arcadeState;
+  W.arcadeState = function(){ const s = _state ? _state.apply(this, arguments) : {}; try { s.aqua = W.aquaState ? W.aquaState() : null; } catch (e) {} return s; };
+  const _hud = W.arcadeHud;
+  W.arcadeHud = function(){ const h = _hud ? _hud.apply(this, arguments) : {}; try { if (W.arcade && W.arcade.active === 'aqua' && W.aquaState) h.aqua = W.aquaState(); } catch (e) {} return h; };
+} catch (e) {}
+
+})(window.CPL);

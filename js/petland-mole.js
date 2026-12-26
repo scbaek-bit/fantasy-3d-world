@@ -23,7 +23,7 @@ function vibrate(ms){ try { if (D.game.settings.vibration !== false && navigator
 function fmt(sec){ sec = Math.max(0, sec); const m = Math.floor(sec / 60), s = Math.floor(sec % 60); return m + ':' + String(s).padStart(2, '0'); }
 function petPortrait(){ const keys = GOLD_KEYS.filter(k => D.PETS && D.PETS[k]); const k = keys[(Math.random() * keys.length) | 0] || 'chick'; return W.portrait ? W.portrait(k) : ''; }
 /* v9.9 (#42026): 두더지 팡! 코믹 아트 팩 — mole-hole / mole-skel / mole-skel-hit / mole-gold-pet / mole-bomb / mole-mallet (220px PNG) */
-const MGQ = (function(){ try { const b = (D.V96 && D.V96.MG_BASE) || ''; const q = b.indexOf('?'); return q >= 0 ? b.slice(q) : '?v=34'; } catch (e) { return '?v=34'; } })();
+const MGQ = (function(){ try { const b = (D.V96 && D.V96.MG_BASE) || ''; const q = b.indexOf('?'); return q >= 0 ? b.slice(q) : '?v=35'; } catch (e) { return '?v=35'; } })();
 const MG = (n) => 'assets/minigames/' + n + MGQ;
 const HIT_WORDS = ['아야!', '으악!', '으앙~', '헤헤!', '따끔!'];
 

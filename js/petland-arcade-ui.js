@@ -350,7 +350,7 @@ const SV_ART_BASE = 'assets/artpack/survival-aqua/';
 function svImg(id, cls, evolved){
   const art = evolved && SV_ART_EVO[id] ? SV_ART_EVO[id] : SV_ART[id];
   if (!art) return UI.icon(SV_ICONS[id] || SV_PICONS[id] || 'star');
-  return '<img class="sv-ic ' + (cls || '') + (evolved ? ' evo-ic' : '') + '" src="' + SV_ART_BASE + art + '.webp?v=34" alt="" draggable="false" onerror="this.onerror=null;this.src=\'assets/minigames/' + (SV_PNG[id] || 'sv-w-sword') + '.png?v=34\'">';
+  return '<img class="sv-ic ' + (cls || '') + (evolved ? ' evo-ic' : '') + '" src="' + SV_ART_BASE + art + '.webp?v=35" alt="" draggable="false" onerror="this.onerror=null;this.src=\'assets/minigames/' + (SV_PNG[id] || 'sv-w-sword') + '.png?v=35\'">';
 }
 W.SV_PNG = SV_PNG; W.SV_ART = SV_ART; W.SV_ART_EVO = SV_ART_EVO;
 AUI.renderSurvivalHud = function(sv){
@@ -400,7 +400,7 @@ AUI.svChestSpin = function(){
   chest.querySelector('#svChestReels').classList.remove('rolling');
   /* v10.5: 보물 상자 보상 아이콘 → ARTPACK-09 boosters-a WebP (코인·회복·공격·자석·강화·진화) */
   const boostIc = { coins: 'bonus_coins', heal: 'healing_potion', buff: 'double_point', magnet: 'coin_magnet', upgrade: 'gold_hammer', evo: 'star_ticket' };
-  const bIco = rw => { const f = boostIc[rw.kind] || 'wild_cube'; return '<img class="sv-boost-ic" src="assets/artpack/boosters-a/' + f + '.webp?v=34" alt="" draggable="false">'; };
+  const bIco = rw => { const f = boostIc[rw.kind] || 'wild_cube'; return '<img class="sv-boost-ic" src="assets/artpack/boosters-a/' + f + '.webp?v=35" alt="" draggable="false">'; };
   chest.querySelector('#svChestResult').innerHTML = (res.evolved ? '<span class="sv-evolved">EVOLVED!</span>' : '') + '<span class="sv-jackpot ' + (res.jackpot || res.evolved ? 'hot' : '') + '">' + (res.evolved ? '진화 성공! 무기가 초월했어요!' : res.jackpot ? 'JACKPOT! ×' + res.spins + ' 연속 보상!' : '보상 획득!') + '</span>' + res.rewards.map(rw => '<span class="sv-rw">' + bIco(rw) + esc(rw.label) + '</span>').join('');
   if (res.evolved) { const cf = $('#svChest'); if (cf) { cf.classList.remove('evolved-flash'); void cf.offsetWidth; cf.classList.add('evolved-flash'); } }
   chest.querySelector('#svChestSpin').textContent = '닫기';

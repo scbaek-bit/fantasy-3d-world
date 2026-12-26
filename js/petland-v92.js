@@ -91,8 +91,11 @@ UI.updateEmotes = function(dt){
     const b = UI._bubbles[i]; b.t += dt; if (b.t >= b.dur) { try { b.el.remove(); } catch (e) {} UI._bubbles.splice(i, 1); continue; }
     v.set(b.x, b.y, b.z).project(b.cam); let sx = (v.x * 0.5 + 0.5) * Wd, sy = (-v.y * 0.5 + 0.5) * Hd;
     /* v10.5: 화면 밖 말풍선 잘림 방지 — 화면 폭 12%~88% · 높이 10%~80% 클램프 */
+    /* v10.6: 필드·던전에서는 하단 HUD 액션 클러스터(회피·점프·공격) 위로 — 말풍선 bottom 이 화면 바닥에서 210px 이상 */
     const _bw = (b.el.offsetWidth || 120) * 0.6 + 8, _bh = (b.el.offsetHeight || 40) + 8;
-    sx = Math.min(Wd - _bw, Math.max(_bw, sx)); sy = Math.min(Hd * 0.80, Math.max(Hd * 0.10 + _bh, sy));
+    const _bmode = (D.app && D.app.mode) || '';
+    const _bmaxY = (_bmode === 'field' || _bmode === 'dungeon') ? Math.min(Hd * 0.80, Hd - 210) : Hd * 0.80;
+    sx = Math.min(Wd - _bw, Math.max(_bw, sx)); sy = Math.min(_bmaxY, Math.max(Hd * 0.10 + _bh, sy));
     const pop = 1 + 0.18 * Math.sin(Math.min(1, b.t / 0.2) * Math.PI); const out = b.t > b.dur - 0.25 ? (b.dur - b.t) / 0.25 : 1;
     b.el.style.transform = 'translate(-50%,-100%) translate(' + sx.toFixed(0) + 'px,' + sy.toFixed(0) + 'px) scale(' + (pop * out).toFixed(2) + ')';
     b.el.style.opacity = (v.z < 1 ? Math.min(1, b.t / 0.1) * out : 0).toFixed(2);
