@@ -847,7 +847,9 @@ function aqLevelCheck(G){
     const _grName = aqPlayerName(G.lv);
     aqBanner(G, 'LEVEL UP! Lv.' + G.lv, _grName + aqJosa(_grName, '으로', '로') + ' 성장!', '#FFE066', 1.5);
     try { V96.sfx('jingle'); V96.haptic && V96.haptic([12, 20, 12]); } catch (e) {}
-    aqBoom(G, AQW / 2, AQH * 0.54, { intensity: 1.4, text: 'Lv.' + G.lv, color: '#7FF3FF', sound: false, spread: 1.2 }); /* v10.10(?v=41): 배너(0.24)와 분리 — 0.42→0.54 */
+    /* v47: 알 부화 팝업이 떠 있으면 Lv.N 배지가 팝업 아래 테두리에 겹치지 않게 그 아래로 비켜 표시 */
+    const _lvY = G.eggHatch ? Math.min(AQH - 110, AQH * 0.42 + 56 + 124) : AQH * 0.54;
+    aqBoom(G, AQW / 2, _lvY, { intensity: 1.4, text: 'Lv.' + G.lv, color: '#7FF3FF', sound: false, spread: 1.2 }); /* v10.10(?v=41): 배너(0.24)와 분리 — 0.42→0.54 */
     if (!G.goalReached && G.lv >= G.cfg.goalLv) { G.goalReached = true; aqBanner(G, '목표 Lv.' + G.cfg.goalLv + ' 달성!', '끝이 없다 — 더 크게! 강적을 조심!', '#FFE066', 2.0); try { V96.sfx('fever'); } catch (e) {} }
   }
 }
@@ -1264,23 +1266,24 @@ function aqDrawHud(x, G){
   G.chipRects = [];
   { const keys = [['growth', '성장', '#7FF3FF'], ['speed', '속도', '#8CE690'], ['xpMul', 'XP×', '#FFD45E']];
     /* v44: 하단은 ← 나가기·친구 방 DOM 버튼과 겹치므로 폭주 바 바로 아래(좌상단)로 이동 */
-    const cy2 = 88, cw = 89, ch2 = 50;
+    /* v47: 실기기 가독성 소폭 상향 — 라벨 11px · 비용 10.5px · 효과 10px · 칩 높이 52 · 더 또렷한 색 */
+    const cy2 = 88, cw = 89, ch2 = 52;
     V96.rr(x, 8, cy2 + ch2 + 6, 110, 22, 11); x.fillStyle = 'rgba(6,28,48,0.78)'; x.fill(); x.lineWidth = 1; x.strokeStyle = 'rgba(255,215,94,0.65)'; x.stroke();
-    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#FFE887'; x.font = "800 11px 'Jalnan', sans-serif"; x.fillText('코인 ' + (G.coins || 0), 8 + 55, cy2 + ch2 + 17.5);
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#FFE887'; x.font = "800 11.5px 'Jalnan', sans-serif"; x.fillText('코인 ' + (G.coins || 0), 8 + 55, cy2 + ch2 + 17.5);
     for (let i = 0; i < 3; i++) {
       const k = keys[i][0]; const lv = G.statLv[k] || 0; const cost = aqStatCost(lv); const cx2 = 8 + i * (cw + 5);
       const can = (G.coins || 0) >= cost;
-      aqGlass(x, cx2, cy2, cw, ch2, 12, can ? 'rgba(8,46,62,0.84)' : 'rgba(8,26,42,0.66)', can ? keys[i][2] : 'rgba(150,200,220,0.35)');
-      x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = keys[i][2]; x.font = "800 10px 'Jalnan', sans-serif"; x.fillText(keys[i][1] + ' Lv.' + lv, cx2 + 8, cy2 + 16);
-      x.fillStyle = can ? '#FFE887' : 'rgba(220,236,246,0.6)'; x.font = "700 9px 'Jalnan', sans-serif"; x.fillText('코인 ' + cost + ' ↑', cx2 + 8, cy2 + 32);
-      x.textAlign = 'right'; x.fillStyle = '#EAFBFF'; x.font = "700 9px 'Jalnan', sans-serif";
+      aqGlass(x, cx2, cy2, cw, ch2, 12, can ? 'rgba(8,46,62,0.86)' : 'rgba(8,28,46,0.80)', can ? keys[i][2] : 'rgba(150,200,220,0.42)');
+      x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = keys[i][2]; x.font = "800 11px 'Jalnan', sans-serif"; x.fillText(keys[i][1] + ' Lv.' + lv, cx2 + 8, cy2 + 17, cw - 44);
+      x.fillStyle = can ? '#FFE887' : 'rgba(232,244,252,0.84)'; x.font = "800 10.5px 'Jalnan', sans-serif"; x.fillText('코인 ' + cost + ' ↑', cx2 + 8, cy2 + 35, cw - 16);
+      x.textAlign = 'right'; x.fillStyle = '#F4FBFF'; x.font = "800 10px 'Jalnan', sans-serif";
       const eff = k === 'growth' ? '+' + (lv * 10) + '%' : k === 'speed' ? '+' + (lv * 7) + '%' : '+' + (lv * 15) + '%';
-      x.fillText(eff, cx2 + cw - 6, cy2 + 16);
+      x.fillText(eff, cx2 + cw - 6, cy2 + 17, 38);
       G.chipRects.push({ x: cx2, y: cy2, w: cw, h: ch2, key: k });
     } }
   /* ---- 10-6) v46(#47234): 알 부화 버프 활성 칩 · 착용 희귀 스킨 ---- */
   { const eb = G.eggBuf || {}; const names = { speed: '질풍', growth: '성장', xp: 'XP×2' }; const cols = { speed: '#7FF3FF', growth: '#8CE690', xp: '#FFD45E' };
-    let bx2 = 8; const by2 = 88 + 50 + 34;
+    let bx2 = 8; const by2 = 88 + 52 + 34;
     for (const k of ['speed', 'growth', 'xp']) {
       if (!(eb[k] > 0)) continue;
       const label = names[k] + ' ' + eb[k].toFixed(1) + 's'; x.font = "800 10.5px 'Jalnan', sans-serif";
@@ -1296,10 +1299,10 @@ function aqDrawHud(x, G){
       x.beginPath(); x.arc(bx2 + 12, by2 + 10.5, 4, 0, TAU); x.fillStyle = sd.col; x.fill();
       x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = sd.col; x.font = "800 10.5px 'Jalnan', sans-serif"; x.fillText(label, bx2 + 20, by2 + 11, wv - 24);
     } }
-  /* 조작 힌트 (좌하단) */
-  x.save(); V96.rr(x, 10, AQH - 30, 180, 22, 11); x.fillStyle = 'rgba(6,28,48,0.55)'; x.fill(); x.lineWidth = 1; x.strokeStyle = 'rgba(150,240,255,0.35)'; x.stroke();
-  x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = "700 9.5px 'Jalnan', sans-serif"; x.fillStyle = 'rgba(230,250,255,0.9)';
-  x.fillText('드래그로 이동 · 위 버튼으로 강화', 20, AQH - 18.5); x.restore();
+  /* 조작 힌트 (좌하단) — v47: 10.5px · 더 또렷한 글자 */
+  x.save(); V96.rr(x, 10, AQH - 32, 196, 24, 12); x.fillStyle = 'rgba(6,28,48,0.68)'; x.fill(); x.lineWidth = 1; x.strokeStyle = 'rgba(150,240,255,0.45)'; x.stroke();
+  x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = "800 10.5px 'Jalnan', sans-serif"; x.fillStyle = '#F2FCFF';
+  x.fillText('드래그로 이동 · 위 버튼으로 강화', 20, AQH - 19.5, 178); x.restore();
 }
 
 /* ================================================================ 4-b) 친구 대전 방 (PeerJS · 기존 W.multiplayer 방 코드 재사용 · 2~6인 크기 동기화) */
