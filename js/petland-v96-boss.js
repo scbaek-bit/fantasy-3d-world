@@ -22,8 +22,48 @@ D.rushStage = function(n){
   const s = _rushStage(n); n = clamp(Math.round(n || 1), 1, 30);
   if (n <= 2) { s.enemyHp = 0.75 + n * 0.12; s.enemyRate = 0.7 + n * 0.08; s.speed = 9.4 + n * 0.4; }
   else { s.enemyHp = 1.0 + (n - 2) * 0.085; s.enemyRate = 0.86 + (n - 2) * 0.07; s.speed = 10.2 + (n - 2) * 0.6; }
+  s.speed *= 1 + Math.max(0, n - 8) * 0.006;
   return s;
 };
+
+// 실제 게임 시간으로 이동과 예고를 동기화한다. 충돌과 렌더링은 같은 좌표를 쓴다.
+function rushPattern(R){
+  if (!R || R.over) return;
+  for (const e of R.enemies) {
+    if (!e.alive || !e.ep) continue;
+    const heavy = e.role === 'brute';
+    const scale = (e.elite ? 1.2 : 1) * (heavy ? 1.16 : 1.05);
+    const recoil = Math.max(0, e.hitT) * 1.4;
+    e.ep.group.scale.set(scale * (1 + recoil), scale * (1 - recoil), scale);
+  }
+  const B = R.boss;
+  if (!B || !B.alive) return;
+  if (B.spawnTime == null) { B.spawnTime = R.t; B.baseSpeed = B.spd; }
+  const rage = B.phase >= 2;
+  const age = R.t - B.spawnTime;
+  const pattern = (R.stage - 1) % 3;
+  const cycle = age % (5.6 - pattern * 0.45 - R.stage * 0.025);
+  const warn = cycle >= 2 && cycle < 2.9;
+  const dash = cycle >= 2.9 && cycle < 3.55;
+  if (!warn && !dash) {
+    const sweep = Math.sin(age * (1 + pattern * 0.35));
+    B.x = (pattern === 2 ? sweep * sweep * sweep : sweep) * (rage ? 2.1 : 1.35);
+    R.bossGroup.position.x = B.x;
+  }
+  B.spd = B.baseSpeed * (rage ? 1.55 : 1) * (warn ? 0.15 : dash ? 3.6 : 1);
+  if (rage) B.waveT = Math.min(B.waveT, 4.5 - R.stage * 0.05);
+  if (warn && !B.warning && R.fx) {
+    R.fx.ring(B.x, B.z, {color:0xff532b, r0:3.4, r1:0.4, life:0.9, opacity:1});
+  }
+  B.warning = warn;
+  const size = (rage ? 1.12 : 1) * 1.7;
+  R.bossGroup.scale.set(size * (1.08 + B.flashT), size * (warn ? 0.9 : 1), size);
+  if (R.bossAura) {
+    const mat = R.bossAura.material;
+    mat.color.setHex(B.flashT > 0 ? 0xfff5ad : warn || rage ? 0xff3020 : 0xff902a);
+    mat.opacity = warn ? 0.7 + 0.3 * Math.sin(age * 25) : 0.52 + B.flashT * 4;
+  }
+}
 
 /* 3) 화면 공간 적/보스 HP 바 오버레이 */
 let layer = null; const pool = []; let tickT = 0; let syncT = 0;
@@ -77,8 +117,8 @@ function tickBars(){
       const B = R.boss;
       if (B && B.alive) {
         const pos = project(B.x, 5.2, B.z, cam);
-        pushBar(out, pos, B.hp, B.maxHp, 'boss', '거대 해골 수호자');
-        if (!B._v96rage && B.hp / Math.max(1, B.maxHp) <= 0.5) { B._v96rage = true; try { B.spd *= 1.55; } catch (er) {} rageBanner('수호자 분노! 2페이즈'); }
+        pushBar(out, pos, B.hp, B.maxHp, 'boss', B.warning ? '⚠ 돌진 준비' : '거대 해골 수호자');
+        if (!B._v96rage && B.hp / Math.max(1, B.maxHp) <= 0.5) { B._v96rage = true; rageBanner('수호자 분노! 2페이즈'); }
       }
     } else if (gid === 'dungeon' || (D.app && D.app.mode === 'dungeon')) {
       const st = W.dungeonState ? W.dungeonState() : null; const B = st && st.boss;
@@ -106,6 +146,7 @@ function tickBars(){
 const _updateArcade = W.updateArcade;
 W.updateArcade = function(dt){
   const r = _updateArcade ? _updateArcade.apply(this, arguments) : undefined;
+  if (W.arcade?.active === 'rush') rushPattern(W.arcade.rush);
   try { tickT += dt; if (tickT >= 0.05) { tickT = 0; tickBars(); } } catch (e) {}
   return r;
 };

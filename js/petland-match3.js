@@ -64,8 +64,8 @@ function cloneGrid(g){ return g.map(c => c ? { t: c.t, sp: c.sp || 0 } : null); 
 
 function findRuns(grid){
   const runs = [];
-  for (let r = 0; r < N; r++) { let c = 0; while (c < N) { const cell = grid[r * N + c]; if (!cell) { c++; continue; } let e = c + 1; while (e < N && grid[r * N + e] && grid[r * N + e].t === cell.t) e++; if (e - c >= 3) { const idx = []; for (let x = c; x < e; x++) idx.push(r * N + x); runs.push({ dir: 'h', t: cell.t, idx, len: e - c }); } c = e; } }
-  for (let c = 0; c < N; c++) { let r = 0; while (r < N) { const cell = grid[r * N + c]; if (!cell) { r++; continue; } let e = r + 1; while (e < N && grid[e * N + c] && grid[e * N + c].t === cell.t) e++; if (e - r >= 3) { const idx = []; for (let y = r; y < e; y++) idx.push(y * N + c); runs.push({ dir: 'v', t: cell.t, idx, len: e - r }); } r = e; } }
+  for (let r = 0; r < N; r++) { let c = 0; while (c < N) { const cell = grid[r * N + c]; if (!cell || cell.sp === 'rainbow') { c++; continue; } let e = c + 1; while (e < N && grid[r * N + e] && grid[r * N + e].sp !== 'rainbow' && grid[r * N + e].t === cell.t) e++; if (e - c >= 3) { const idx = []; for (let x = c; x < e; x++) idx.push(r * N + x); runs.push({ dir: 'h', t: cell.t, idx, len: e - c }); } c = e; } }
+  for (let c = 0; c < N; c++) { let r = 0; while (r < N) { const cell = grid[r * N + c]; if (!cell || cell.sp === 'rainbow') { r++; continue; } let e = r + 1; while (e < N && grid[e * N + c] && grid[e * N + c].sp !== 'rainbow' && grid[e * N + c].t === cell.t) e++; if (e - r >= 3) { const idx = []; for (let y = r; y < e; y++) idx.push(y * N + c); runs.push({ dir: 'v', t: cell.t, idx, len: e - r }); } r = e; } }
   return runs;
 }
 function findComplexes(grid){
@@ -79,17 +79,12 @@ function findComplexes(grid){
   runs.forEach((run, i) => { const k = find(i); if (!map.has(k)) map.set(k, { t: run.t, runs: [], cells: new Set() }); const g = map.get(k); g.runs.push(run); for (const idx of run.idx) g.cells.add(idx); });
   return Array.from(map.values());
 }
-function hasMatchAt(grid, idx){
-  const r = (idx / N) | 0, c = idx % N; const cell = grid[idx]; if (!cell) return false;
-  let n = 1; for (let x = c - 1; x >= 0 && grid[r * N + x] && grid[r * N + x].t === cell.t; x--) n++; for (let x = c + 1; x < N && grid[r * N + x] && grid[r * N + x].t === cell.t; x++) n++; if (n >= 3) return true;
-  n = 1; for (let y = r - 1; y >= 0 && grid[y * N + c] && grid[y * N + c].t === cell.t; y--) n++; for (let y = r + 1; y < N && grid[y * N + c] && grid[y * N + c].t === cell.t; y++) n++; return n >= 3;
-}
 function swapCells(grid, a, b){ const t = grid[a]; grid[a] = grid[b]; grid[b] = t; }
 function findAnyMove(grid){
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
     const idx = r * N + c; const a = grid[idx]; if (!a) continue;
     if (a.sp === 'rainbow') { for (const [dr, dc] of [[0, 1], [1, 0]]) { const r2 = r + dr, c2 = c + dc; if (r2 < N && c2 < N && grid[r2 * N + c2]) return [idx, r2 * N + c2]; } }
-    for (const [dr, dc] of [[0, 1], [1, 0]]) { const r2 = r + dr, c2 = c + dc; if (r2 >= N || c2 >= N) continue; const j = r2 * N + c2; const bb = grid[j]; if (!bb) continue; if (a.sp && bb.sp) return [idx, j]; const sp = bb.sp; swapCells(grid, idx, j); const ok = hasMatchAt(grid, idx) || hasMatchAt(grid, j); swapCells(grid, idx, j); if (ok) return [idx, j]; }
+    for (const [dr, dc] of [[0, 1], [1, 0]]) { const r2 = r + dr, c2 = c + dc; if (r2 >= N || c2 >= N) continue; const j = r2 * N + c2; const bb = grid[j]; if (!bb) continue; if (bb.sp === 'rainbow' || (a.sp && bb.sp)) return [idx, j]; swapCells(grid, idx, j); const ok = findRuns(grid).some(run => run.idx.includes(idx) || run.idx.includes(j)); swapCells(grid, idx, j); if (ok) return [idx, j]; }
   }
   return null;
 }
@@ -175,8 +170,22 @@ function goalsDone(){ return M3.goals.every(g => g.got >= g.need); }
 function goalsRemain(){ return M3.goals.reduce((n, g) => n + Math.max(0, g.need - g.got), 0); }
 
 /* ---------------- 시작 / 종료 ---------------- */
+// 두세 색을 고르게 모으도록 중복 목표를 피하고 후반 이동 여유를 줄인다.
+const baseStage = D.match3Stage;
+D.match3Stage = function(stage){
+  const st = baseStage(stage), n = st.n;
+  st.moves = 36 - Math.floor(n / 6);
+  const count = n <= 3 ? 2 : 3;
+  const total = 45 + Math.floor(n * 0.75);
+  st.targets = Array.from({ length: count }, (_, i) => ({
+    t: (2 * n + i) % st.colors, need: Math.floor((total + i) / count)
+  }));
+  return st;
+};
 W.startMatch3 = function(stage){
   const st = D.match3Stage(stage);
+  // 구출 목표도 마지막 이동까지 시도할 수 있도록 용암을 이동 수에 맞춘다.
+  if (st.rescue) st.lavaStep = 100 / (st.moves + 1);
   const bd = D.match3Board(stage);
   M3.runId++; const runId = M3.runId;
   M3.active = true; M3.stage = st.n; M3.stageCfg = st; M3.colors = st.colors;
@@ -202,7 +211,7 @@ function expandSpecials(clearSet){
   const q = Array.from(clearSet); const added = [];
   const add = (i) => { if (i >= 0 && i < N * N && !clearSet.has(i) && M3.grid[i]) { clearSet.add(i); q.push(i); added.push(i); } };
   while (q.length) {
-    const i = q.pop(); const c = M3.grid[i]; if (!c || !c.sp) continue; const r = (i / N) | 0, cc = i % N; const sp = c.sp; c.sp = 0;
+    const i = q.pop(); const c = M3.grid[i]; if (!c || !c.sp) continue; const r = (i / N) | 0, cc = i % N; const sp = c.sp;
     if (sp === 'row') { for (let x = 0; x < N; x++) add(r * N + x); }
     else if (sp === 'col') { for (let y = 0; y < N; y++) add(y * N + cc); }
     else if (sp === 'bomb') { for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = r + dr, c2 = cc + dc; if (rr >= 0 && rr < N && c2 >= 0 && c2 < N) add(rr * N + c2); } }
@@ -226,13 +235,14 @@ async function resolveCascades(runId, initial){
         let sp = 0;
         if (best >= 5) sp = 'rainbow'; else if (hLen >= 3 && vLen >= 3) sp = 'bomb'; else if (best === 4) sp = (hLen === 4 ? 'row' : 'col');
         if (!sp) continue;
-        let anchor = null;
-        for (const i of g.cells) if (M3.lastSwap && M3.lastSwap.includes(i)) { anchor = i; break; }
-        if (anchor == null) { const run = best === 4 ? (hLen === 4 ? hRun : vRun) : (hLen >= vLen ? hRun : vRun) || hRun; anchor = run.idx[Math.floor(run.idx.length / 2)]; }
+        const run = hLen >= vLen ? hRun : vRun;
+        const anchor = sp === 'bomb'
+          ? hRun.idx.find(i => g.runs.some(v => v.dir === 'v' && v.idx.includes(i)))
+          : (!M3.chain && M3.lastSwap?.find(i => run.idx.includes(i))) ?? run.idx[Math.floor(run.len / 2)];
         creates.push({ idx: anchor, sp, t: g.t });
       }
-      creates.forEach(c => clearSet.delete(c.idx));
-      // 생성 칸이 다른 매치와 겹치면 살아남도록 다시 보호
+
+      // 이전 특수 효과를 먼저 처리하고 새로 만든 특수 블록을 보호한다.
       expandSpecials(clearSet);
       creates.forEach(c => clearSet.delete(c.idx));
     }
@@ -332,23 +342,40 @@ async function trySwap(a, b){
   // 유효한 수: 이동 소모
   M3.moves = Math.max(0, M3.moves - 1);
   let initial = null;
-  if (rainbowSwap) {
-    initial = new Set();
-    const isRainbow = (x) => x && x.sp === 'rainbow';
-    const rIdx = isRainbow(aNow) ? a : isRainbow(bNow) ? b : null;
-    const oIdx = rIdx === a ? b : a; const other = M3.grid[oIdx];
-    if (isRainbow(aNow) && isRainbow(bNow)) { for (let i = 0; i < N * N; i++) if (M3.grid[i]) initial.add(i); }
-    else if (rIdx != null) {
-      const tt = other ? other.t : 0;
-      if (other) { for (let i = 0; i < N * N; i++) if (M3.grid[i] && M3.grid[i].t === tt && i !== rIdx) initial.add(i); }
-      initial.add(rIdx); initial.add(oIdx);
-      const rc = M3.grid[rIdx]; if (rc) { rc.sp = 0; rc.rainbowT = tt; }
+  if (rainbowSwap || bothSpecial) {
+    initial = new Set([a, b]);
+    if (rainbowSwap) {
+      const other = aNow.sp === 'rainbow' ? bNow : aNow;
+      let horizontal = false;
+      M3.grid.forEach((cell, i) => {
+        if (other.sp !== 'rainbow' && cell.t !== other.t) return;
+        initial.add(i);
+        if (!cell.sp && other.sp && other.sp !== 'rainbow') {
+          horizontal = !horizontal;
+          cell.sp = other.sp === 'bomb' ? 'bomb' : horizontal ? 'row' : 'col';
+        }
+      });
+      // 선택한 색만 지우고 기본 무지개 자동 발동은 건너뛴다.
+      for (const cell of [aNow, bNow]) if (cell.sp === 'rainbow') cell.sp = 0;
+      fxZap('#ff8ad0'); fxZap('#63d97a'); fxBanner('RAINBOW!', 'rainbow');
+    } else {
+      const bombs = Number(aNow.sp === 'bomb') + Number(bNow.sp === 'bomb');
+      aNow.sp = bNow.sp = 0;
+      for (let i = 0; i < N * N; i++) {
+        const dy = Math.abs(Math.floor(i / N) - br), dx = Math.abs(i % N - bc);
+        if (bombs === 2 ? Math.max(dx, dy) <= 2 : Math.min(dx, dy) <= bombs) initial.add(i);
+      }
+      if (bombs < 2) for (let d = -bombs; d <= bombs; d++) {
+        if (br + d >= 0 && br + d < N) fxBeam(b + d * N, 'h', '#5fd0ff');
+        if (bc + d >= 0 && bc + d < N) fxBeam(b + d, 'v', '#ffb24a');
+      }
+      fxShock(b, '#ffb24a');
     }
-  } else if (bothSpecial) {
-    initial = new Set([a, b]); expandSpecials(initial);
+    renderBoard();
+    await wait(95);
+    if (runId !== M3.runId) return false;
   }
   updateHud();
-  if (comps.length) initial = null; // 매치 그룹이 있으면 캐스케이드가 특수 생성/발동을 처리
   await resolveCascades(runId, initial);
   if (M3.runId !== runId) return false;
   renderBoard(); updateHud();
@@ -370,14 +397,17 @@ function floatCenter(text){
   setTimeout(() => { try { el.remove(); } catch (e) {} }, 900);
 }
 function shuffleBoard(){
-  const types = M3.grid.filter(Boolean).map(c => c.t);
+  const cells = cloneGrid(M3.grid);
   for (let attempt = 0; attempt < 60; attempt++) {
-    for (let i = types.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; const t = types[i]; types[i] = types[j]; types[j] = t; }
-    M3.grid = types.map(t => newCell(t));
-    const spCells = [];
-    for (let i = 0; i < N * N; i++) { if (hasMatchAt(M3.grid, i)) { spCells.push(i); break; } }
-    if (!spCells.length && findAnyMove(cloneGrid(M3.grid))) return;
+    for (let i = cells.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      swapCells(cells, i, j);
+    }
+    if (!findRuns(cells).length && findAnyMove(cells)) { M3.grid = cells; return; }
   }
+  // 무작위 재배치가 실패하면 이동 가능한 시작 배치에 특수 속성을 보존한다.
+  const board = D.match3Board(M3.stage);
+  M3.grid = board.grid.map((t, i) => ({ t, sp: cells[i].sp }));
 }
 async function match3Win(runId){
   M3.busy = true; M3.over = true; M3.won = true;
