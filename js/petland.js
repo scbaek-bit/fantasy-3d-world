@@ -564,7 +564,10 @@ function frame(ts){
     app._dgT = (app._dgT || 0) - dt;
     if (app._dgT <= 0) {
       app._dgT = 0.12; const ds = W.dungeonState();
-      const rm = document.getElementById('dungeonRoom'); if (rm && ds.roomType) { const _rr = (ds.rooms || []).find(r => r.id === ds.roomNow) || {}; const _bi = D.DUNGEON.biomes[ds.roomType] || {}; rm.textContent = (_rr.ko || _bi.ko || '던전') + ' (' + (ds.roomNow + 1) + '/' + ds.roomCount + ')'; } // v9.5: miniboss/boss 방 이름 안전 표시
+      const rm = document.getElementById('dungeonRoom'); if (rm && ds.roomType) { const _rr = (ds.rooms || []).find(r => r.id === ds.roomNow) || {}; const _bi = D.DUNGEON.biomes[ds.roomType] || {}; const _rtxt = (_rr.ko || _bi.ko || '던전') + ' (' + (ds.roomNow + 1) + '/' + ds.roomCount + ')';
+        /* v52: 방 이름이 길면 잘림 대신 가로 스와이프 + 부드러운 마퀴로 전체를 읽을 수 있게 */
+        if (rm.dataset.txt !== _rtxt) { rm.dataset.txt = _rtxt; rm.innerHTML = '<span></span>'; const _sp = rm.firstElementChild; if (_sp) _sp.textContent = _rtxt; rm.scrollLeft = 0; rm.classList.remove('mq'); requestAnimationFrame(() => { try { const sp2 = rm.firstElementChild; const ov = sp2 ? (sp2.scrollWidth - rm.clientWidth) : 0; if (ov > 2) { rm.style.setProperty('--dg-shift', (ov + 4) + 'px'); rm.classList.add('mq'); } } catch (e) {} }); }
+      } // v9.5: miniboss/boss 방 이름 안전 표시
       const hf = document.getElementById('dungeonHpFill'); if (hf) hf.style.width = Math.max(0, Math.round(ds.player.hp / ds.player.maxHp * 100)) + '%';
       /* v51(41780): 194.74576271186442 / 252 14자리 소수점 → Math.round 정수 표시 */
       const ht = document.getElementById('dungeonHp'); if (ht) ht.textContent = Math.max(0, Math.round(ds.player.hp)) + ' / ' + Math.round(ds.player.maxHp);

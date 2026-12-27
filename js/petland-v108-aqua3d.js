@@ -17,7 +17,7 @@ const V108 = D.V108 = D.V108 || {};
 const THREE = window.THREE;
 
 /* ================================================================ 0) 에셋 목록 */
-const Q = '?v=51';
+const Q = '?v=52';
 const CUTE_BASE = 'assets/models/fish/cute/';
 const REEF_BASE = 'assets/models/golly_reef/';
 const S = 0.01;                      /* 1px = 0.01 unit (바다 26 x 16 unit) */
@@ -963,7 +963,8 @@ function frame(dt){
     }
     ent.root.rotation.order = 'YXZ'; ent.root.rotation.set(rec.pitch || 0, rec.yaw, rec.bank || 0);
     ent.bank.rotation.z = 0; ent.bank.rotation.x = 0;
-    const bigger = r.size >= G.size * 1.22; const smaller = G.size >= r.size * 1.22;
+    /* v52(#14): 시각 크기(visK 포함)와 포식 판정 일치 — 붉은 오라 경고도 같은 기준 */
+    const _pvk8 = (pe && pe.tpl && pe.tpl.visK) || 1, _rvk8 = (ent.tpl && ent.tpl.visK) || 1; const bigger = (r.size * _rvk8 >= G.size * _pvk8 * 1.08) || (r.size >= G.size * 1.22); const smaller = (G.size * _pvk8 >= r.size * _rvk8 * 1.14) || (G.size >= r.size * 1.22);
     const nearP = Math.hypot(r.x - p.x, r.y - p.y);
     rec.aura.material.opacity = (bigger && nearP < 560) ? (0.42 + 0.18 * Math.sin(t * 7 + i)) : 0;
     rec.aura.scale.setScalar(bigger ? 2.6 : 1.8);
@@ -1129,10 +1130,17 @@ function status(){
   };
 }
 V108.aqua3D.start = start; V108.aqua3D.stop = stop; V108.aqua3D.frame = frame; V108.aqua3D.status = status; V108.aqua3D.faceStatus = V108.aqua3D.status;
+/* v52(#14): 종별 몸집 보정 visK 조회 (v106 포식 판정에서 사용) */
+V108.aqua3D.visKFor = function(art, seed){ try { const k = fishFileFor(art || 'clown', seed || 0); return (k && A3.fishSrc[k] && A3.fishSrc[k].visK) || 1; } catch (e) { return 1; } };
+V108.aqua3D.playerVisKFor = function(lv){ try { const art = playerArtFor(lv || 1); const k = fishFileFor(art, 0); return (k && A3.fishSrc[k] && A3.fishSrc[k].visK) || 1; } catch (e) { return 1; } };
 if (V106) { V106.aqua3D = V108.aqua3D; }
 /* 테스트 편의: 표정 강제 + 프로브 */
 V108.aquaDebug = {
   status(){ return status(); },
+  /* v52(#14): 종별 몸집 보정 visK 노출 — 포식 판정을 시각 크기와 1:1 일치 */
+  visKFor(art, seed){ try { const k = fishFileFor(art || 'clown', seed || 0); return (k && A3.fishSrc[k] && A3.fishSrc[k].visK) || 1; } catch (e) { return 1; } },
+  playerVisKFor(lv){ try { const art = playerArtFor(lv || 1); const k = fishFileFor(art, 0); return (k && A3.fishSrc[k] && A3.fishSrc[k].visK) || 1; } catch (e) { return 1; } },
+  visKs(){ const o = {}; try { Object.keys(A3.fishSrc).forEach(k => { o[k] = +(A3.fishSrc[k].visK || 1).toFixed(2); }); } catch (e) {} return o; },
   forceExpr(k){ return 'normal'; /* v46(#48246): 표정 눈 오버레이 삭제 — GLB 원본 눈 그대로 */ },
   setZoom(m){ const G = A3.G; if (G) G.zoomMul = Math.max(0.72, Math.min(1.5, +m || 1)); return G ? G.zoomMul : null; },
   info(){ return { ok: A3.ok, cam: A3.camInfo, frames: A3.frames, fish: A3.fishReady, reef: A3.reefReady, reason: A3.reason, render: A3.renderInfo, lastStop: A3.lastStop, builds: A3.builds, stops: A3.stops, gen: A3.gen, note: 'golly_reef 30 + cute_fish 35 + toon 3-band' }; },

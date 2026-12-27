@@ -112,6 +112,32 @@ const RUSH_BIOMES = [
   { key: 'neon',    ko: '야광 성채',   bg: 0x17133a, fog: 0x241a55, lane: [0x3a2a7a, 0x2c2066], deck: [0x4a3a94, 0x38297a], wall: [0x5a48b0, 0x463698], cren: 0x8a7aff, tower: 0x3a2c86, roof: 0x39e0ff, cloud: 0.12, far: 150, edge: 0xbff4ff }
 ];
 function rushBiomeFor(stage){ return RUSH_BIOMES[((Math.max(1, stage | 0) - 1) % RUSH_BIOMES.length)]; }
+/* v52(#micro-3): 펫 러시 스테이지별 그라데이션 하늘 + 부드러운 구름 스프라이트 (평평한 반투명 타원 제거) */
+const _RUSH_SKY = {}; let _RUSH_CLOUD_TEX = null;
+function rushSkyTexture(bm){
+  try {
+    const key = bm && bm.key || 'grass';
+    if (_RUSH_SKY[key]) return _RUSH_SKY[key];
+    const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d');
+    const bg = new window.THREE.Color(bm.bg), fog = new window.THREE.Color(bm.fog), hi = new window.THREE.Color(bm.edge || bm.fog);
+    const top = bg.clone().lerp(new window.THREE.Color(0x000000), key === 'volcano' || key === 'neon' ? 0.35 : 0.28);
+    const mid = bg.clone().lerp(fog, 0.55), low = fog.clone().lerp(hi, 0.45);
+    const g = x.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, '#' + top.getHexString()); g.addColorStop(0.48, '#' + mid.getHexString()); g.addColorStop(0.78, '#' + low.getHexString()); g.addColorStop(1, '#' + fog.getHexString());
+    x.fillStyle = g; x.fillRect(0, 0, 4, 256);
+    const t = new window.THREE.CanvasTexture(c); t.encoding = window.THREE.sRGBEncoding; if (window.THREE.LinearFilter) { t.magFilter = window.THREE.LinearFilter; t.minFilter = window.THREE.LinearFilter; } t.needsUpdate = true;
+    _RUSH_SKY[key] = t; return t;
+  } catch (e) { return null; }
+}
+function rushCloudTexture(){
+  try {
+    if (_RUSH_CLOUD_TEX) return _RUSH_CLOUD_TEX;
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
+    const blobs = [[70, 74, 54], [115, 58, 62], [160, 70, 56], [196, 82, 40], [44, 86, 36], [128, 86, 72]];
+    for (const b of blobs) { const gr = x.createRadialGradient(b[0], b[1], 2, b[0], b[1], b[2]); gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.beginPath(); x.ellipse(b[0], b[1], b[2], b[2] * 0.62, 0, 0, Math.PI * 2); x.fill(); }
+    const t = new window.THREE.CanvasTexture(c); t.encoding = window.THREE.sRGBEncoding; t.needsUpdate = true; _RUSH_CLOUD_TEX = t; return t;
+  } catch (e) { return null; }
+}
 /* v51(#49231): 무기 게이트 통과 시 손에 든 3D 무기 외형까지 1:1 교체 */
 function rushWeaponProp(wid){
   const g = new THREE.Group();
@@ -457,8 +483,10 @@ function buildRushScene(){
   const fl = W.ASSETS.vfx.flame_02;
   for (let i = 0; i < 8; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: fl || null, color: 0xffb060, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); sp.position.set(i % 2 ? 5.6 : -5.6, 2.5, 4 - (i >> 1) * 18); sp.scale.setScalar(1.6); sc.add(sp); }
   // v9.3: 맑은 낮 하늘 구름 + 성벽 깃발 배너 (화사한 대낮 원정길)
-  const cloudMat = new window.THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 }); R.cloudMat = cloudMat;
-  for (let i = 0; i < 10; i++) { const cg = new window.THREE.Group(); for (let k = 0; k < 4; k++) { const b = new window.THREE.Mesh(new window.THREE.SphereGeometry(2.2, 10, 8), cloudMat); b.position.set((k - 1.5) * 2.4, Math.sin(k * 1.9) * 0.6, 0); b.scale.set(1.8, 0.85, 1.1); cg.add(b); } cg.position.set(rnd(-38, 38), rnd(15, 24), -18 - i * 14); cg.scale.setScalar(rnd(1.1, 2.2)); sc.add(cg); }
+  // v52(#micro-3): 평평한 반투명 타원 구름 → 소프트 그라데이션 구름 스프라이트(가장자리 페이드)
+  const cloudMat = new window.THREE.SpriteMaterial({ map: rushCloudTexture(), color: 0xffffff, transparent: true, opacity: 0.92, depthWrite: false, fog: true }); R.cloudMat = cloudMat;
+  R.cloudGroups = [];
+  for (let i = 0; i < 10; i++) { const cg = new window.THREE.Group(); for (let k = 0; k < 2; k++) { const sp = new window.THREE.Sprite(cloudMat.clone()); sp.userData.k2 = k ? 1 : 0; sp.material.opacity = (cloudMat.opacity || 0.92) * (k ? 0.65 : 0.9); sp.position.set((k ? 1 : -1) * 3.2, k ? 0.9 : 0, 0); sp.scale.set(k ? 8.5 : 11.5, k ? 4.4 : 5.6, 1); cg.add(sp); } cg.position.set(rnd(-38, 38), rnd(15, 24), -18 - i * 14); cg.scale.setScalar(rnd(1.1, 2.2)); sc.add(cg); R.cloudGroups.push(cg); }
   // v9.4: 풍성한 대교 장식 — 흔날리는 깃발 배너 · 삼각 페넌트 가랜드 · 로드사이드 수목/덤불 · 발광 횃불 기둥
   const flagCols = [0xff4d3a, 0x1f8fff, 0xffc531, 0x18d68a, 0xff5fb0];
   R.flags = [];
@@ -577,7 +605,8 @@ function buildRushScene(){
 function rushApplyBiome(){
   const R = AR.rush; const sc = R.scene; const bm = R.biome || rushBiomeFor(R.stage); if (!sc || !bm) return bm;
   try {
-    sc.background = new THREE.Color(bm.bg);
+    /* v52: 단색 배경 → 바이옴별 수직 그라데이션 하늘 */
+    { const _sky = rushSkyTexture(bm); if (_sky) sc.background = _sky; else sc.background = new THREE.Color(bm.bg); }
     if (sc.fog) { sc.fog.color.setHex(bm.fog); sc.fog.near = 60; sc.fog.far = bm.far; }
     const c = new THREE.Color();
     if (R.deckMesh) {
@@ -592,7 +621,8 @@ function rushApplyBiome(){
     if (R.wallMat2) R.wallMat2.color.setHex(bm.cren);
     if (R.towerMat) R.towerMat.color.setHex(bm.tower);
     if (R.roofMats) R.roofMats.forEach(m => m.color.setHex(bm.roof));
-    if (R.cloudMat) R.cloudMat.opacity = bm.cloud;
+    if (R.cloudMat) { R.cloudMat.opacity = bm.cloud; R.cloudMat.color.setHex(bm.key === 'volcano' ? 0x9a6a5a : bm.key === 'neon' ? 0x8a96d8 : bm.key === 'desert' ? 0xfff0d8 : 0xffffff); }
+    if (R.cloudGroups) R.cloudGroups.forEach(cg => cg.traverse(o => { if (o.isSprite && o.material) { o.material.opacity = bm.cloud * (o.userData.k2 ? 0.65 : 0.9); o.material.color.copy(R.cloudMat.color); } }));
     if (R.archMesh) R.archMesh.material.color.setHex(bm.tower);
     if (R.hemi) { R.hemi.groundColor.setHex(bm.key === 'volcano' || bm.key === 'neon' ? 0x24101a : 0x7b8ba2); R.hemi.intensity = bm.key === 'neon' ? 0.95 : 0.82; }
     if (R.dirLight) R.dirLight.color.setHex(bm.key === 'volcano' ? 0xff9a6a : bm.key === 'neon' ? 0xb8a8ff : 0xfff0cc);

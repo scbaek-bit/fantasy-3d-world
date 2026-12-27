@@ -605,16 +605,24 @@ W.dungeonForceAttack = function(){
   const p = G2.player; const B = G2.boss; const g = W.heroGear ? W.heroGear() : { atk: 12, range: 2.6 };
   if (p.atkCd > 0) return { ok: false, reason: 'cd', cd: p.atkCd };
   const range = (g.range || 2.6) + 0.6; const dmg = Math.max(6, Math.round((g.atk || 12) * 1.05));
-  /* v10.8(#41579): 소프트 오토에임 — 5.5m 내 가장 가까운 적(잡몹/보스) 방향으로 스윙 전에 자동 회전 */
+  /* v10.8(#41579): 소프트 오토에임 — 5.5m 내 가장 가까운 적(잡몹/보스) 방향으로 스윙 전에 자동 회전 (v52: 조이스틱 입력 중이면 조이스틱 방향 우선) */
   const _aim = W.faceNearestEnemy ? W.faceNearestEnemy(5.5) : null;
+  /* v52: 4연타 스윙 단계 (1 가로 → 2 대각/내려 → 3 올려 → 4 찌르기 피니시) — 모션·Sakuga·히트스파크 모두 단계별로 다르게 */
+  { const _now = performance.now(); if (_now - (G2.lastAtkAt || 0) > 950) G2.swingCombo = 0; G2.swingCombo = ((G2.swingCombo || 0) % 4) + 1; G2.lastAtkAt = _now; }
+  const _swStep = G2.swingCombo || 1;
   const mobHits = hitMobsInRange(p.x, p.z, range, 0.15, dmg);
   let hitBoss = false;
   if (B && B.alive && B.state !== 'sleep' && Math.hypot(B.x - p.x, B.z - p.z) < range + 2.2) {
     const st2 = W.heroDungeonStrike ? W.heroDungeonStrike(p.x, p.z, B.x, B.z, G2.strike || (G2.strike = { combo: 0 })) : { dmg, cd: 0.4 };
     if (st2) { p.atkCd = st2.cd; G2.lastStrike = st2.text || ''; W.dungeonHitBoss(st2.dmg); hitBoss = true; }
   }
-  try { if (D.Sakuga && G2.scene && !hitBoss) { const _dx = Math.sin(p.facing), _dz = Math.cos(p.facing); const _pal = D.Sakuga.palForClass(g.cls); D.Sakuga.play(G2.scene, g.cls === 'barbarian' ? 'slash_overhead' : g.cls === 'rogue' ? 'slash_cross' : 'slash_horizontal', { x: p.x + _dx * 1.3, y: 1.15, z: p.z + _dz * 1.3, pal: _pal, size: Math.max(2.4, (g.range || 2.6) * 0.8), flip: _dx < -0.08, rot: _dx >= 0 ? 0.08 : -0.08 }); for (const m of G2.mobs) { if (m.alive && m.aggro && Math.hypot(m.x - p.x, m.z - p.z) < range + 0.4) D.Sakuga.hit(G2.scene, m.x, 1.2, m.z, { pal: _pal, size: 1.3 }); } } } catch (e) {}
-  if (G2.hero && G2.hero.attack) G2.hero.attack({ dur: 0.34, alt: Math.random() < 0.5, combo: ((G2.strike && G2.strike.combo) || 0) + 1 });
+  try { if (D.Sakuga && G2.scene && !hitBoss) { const _dx = Math.sin(p.facing), _dz = Math.cos(p.facing); const _pal = D.Sakuga.palForClass(g.cls); const _stp = _swStep - 1;
+    const _k2 = g.cls === 'barbarian' ? (_swStep === 4 ? 'slash_spin' : 'slash_overhead') : g.cls === 'rogue' ? ['slash_cross', 'slash_horizontal', 'slash_rising', 'thrust_pierce'][_stp] : g.cls === 'mage' ? 'slash_rising' : g.cls === 'ranger' ? 'thrust_pierce' : ['slash_horizontal', 'slash_overhead', 'slash_rising', 'thrust_pierce'][_stp];
+    const _pal2 = g.cls === 'knight' ? ['azure_steel', 'impact_amber', 'void_violet', 'crimson_fury'][_stp] : _pal;
+    D.Sakuga.play(G2.scene, _k2, { x: p.x + _dx * 1.3, y: 1.15, z: p.z + _dz * 1.3, pal: _pal2, size: Math.max(2.4, (g.range || 2.6) * [0.8, 0.9, 1.0, 1.2][_stp]), flip: _dx < -0.08, rot: _dx >= 0 ? 0.08 : -0.08 });
+    if (_swStep === 4 && (g.cls === 'knight' || g.cls === 'barbarian')) D.Sakuga.play(G2.scene, 'slash_cross', { x: p.x + _dx * 1.5, y: 1.3, z: p.z + _dz * 1.5, pal: 'impact_amber', size: Math.max(2.8, (g.range || 2.6) * 1.1), flip: _dx < -0.08 });
+    for (const m of G2.mobs) { if (m.alive && Math.hypot(m.x - p.x, m.z - p.z) < range + 0.4) D.Sakuga.hit(G2.scene, m.x, 1.2, m.z, { pal: _pal2, size: _swStep === 4 ? 2.0 : 1.3, crit: _swStep === 4, heavy: _swStep === 4 }); } } } catch (e) {}
+  if (G2.hero && G2.hero.attack) G2.hero.attack({ dur: 0.34, alt: Math.random() < 0.5, combo: _swStep });
   p.atkCd = Math.max(p.atkCd, g.cd || 0.3); G2.atkFxT = 0.2; G2.heroSquash = 0.5; G2.heroReactT = 0.3;
   if (mobHits || hitBoss) { try { window.GameAudio && window.GameAudio.whoosh && window.GameAudio.whoosh(1); } catch (e) {} try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(14); } catch (e) {} }
   const xp = hitBoss || mobHits ? (D.addHeroXp ? D.addHeroXp(2) : null) : null; if (xp && xp.ups && D.UI && D.UI.toast) D.UI.toast('모험가 레벨 업! Lv.' + xp.lvl, 'good');
@@ -652,7 +660,9 @@ W.dungeonDodge = function(){
   const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
   const nx = p.x + dx * 3.6, nz = p.z + dz * 3.6;
   if (G2.canWalk(nx, p.z)) p.x = nx; if (G2.canWalk(p.x, nz)) p.z = nz;
-  G2.dodgeCd = 1.0; G2.dodgeT = 0.2; G2.heroSquash = 0.6; G2.heroReactT = 0.25; if (G2.hero && G2.hero.dash) G2.hero.dash();
+  G2.dodgeCd = 1.0; G2.dodgeT = 0.2; G2.heroSquash = 0.6; G2.heroReactT = 0.25; G2._ghostTick = 0.085; if (G2.hero && G2.hero.dash) G2.hero.dash();
+  /* v52: 깜빡임(visible/opacity 토글) 제거 → 반투명 잔상 고스트 + Sakuga dash_burst */
+  try { if (W.spawnDashGhost) W.spawnDashGhost('dungeon', 2); } catch (e) {}
   if (G2.fx) G2.fx.burst(p.x, 0.25, p.z, { color: 0xf2e7cf, count: 10, speed: 1.8, up: 1.0, size: 0.34, life: 0.45, tex: 'smoke' });
   try { if (D.Sakuga && G2.scene) D.Sakuga.play(G2.scene, 'dash_burst', { x: p.x, y: 0.42, z: p.z, pal: 'stone_dust', size: 2.8, flip: dx < -0.08 }); } catch (e) {}
   try { window.GameAudio && window.GameAudio.roll && window.GameAudio.roll(); } catch (e) {}
@@ -666,37 +676,116 @@ function getMapCanvas(){
   if (!c) { const ui = document.getElementById('dungeonUI'); if (ui) { c = document.createElement('canvas'); c.id = 'dungeonMinimap'; ui.appendChild(c); } }
   return c;
 }
+/* ================================================================ v52(?v=52): 던전 지도 — 문서/도표 탈피, 진짜 게임 던전 맵 UI
+   따뜻한 석판 타일 방(실제 방 크기·복도 폭·문 연결감) + 현재/탐험/미탐험/보스/보물 색 구분
+   + 영웅 화살표 · 보스 해골 아이콘 · 보물 상자 아이콘 · 클리어 체크 배지 */
+const DG_MAP_IMG = {};
+function _dgMapImg(src){ if (!DG_MAP_IMG[src]) { const im = new Image(); im.src = src; DG_MAP_IMG[src] = im; } return DG_MAP_IMG[src]; }
+function _dgRR(x, rx, ry, w, h, r){
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  x.beginPath(); x.moveTo(rx + r, ry); x.lineTo(rx + w - r, ry); x.quadraticCurveTo(rx + w, ry, rx + w, ry + r);
+  x.lineTo(rx + w, ry + h - r); x.quadraticCurveTo(rx + w, ry + h, rx + w - r, ry + h); x.lineTo(rx + r, ry + h);
+  x.quadraticCurveTo(rx, ry + h, rx, ry + h - r); x.lineTo(rx, ry + r); x.quadraticCurveTo(rx, ry, rx + r, ry); x.closePath();
+}
+function _dgMapDom(){
+  const ui = document.getElementById('dungeonUI'); if (!ui) return null;
+  let p = document.getElementById('dgMapPanel');
+  if (!p) {
+    p = document.createElement('div'); p.id = 'dgMapPanel'; p.className = 'dg-map-panel'; p.setAttribute('aria-hidden', 'true');
+    p.innerHTML = '<div class="dgm-head"><b>던전 지도</b><span id="dgMapProg">방 0 / 12</span><button type="button" id="dgMapClose" aria-label="지도 닫기">✕</button></div>' +
+      '<div class="dgm-legend"><span><i class="sw cur"></i>현재</span><span><i class="sw done"></i>탐험</span><span><i class="sw new"></i>미탐험</span><span><img src="assets/artpack/mechanics/bomb_skull.webp" alt="">보스</span><span><img src="assets/items/p1/wooden-chest.webp" alt="">보물</span></div>' +
+      '<div class="dgm-foot">지도를 탭하거나 ✕ 로 닫아요</div>';
+    ui.appendChild(p);
+    const cl = p.querySelector('#dgMapClose'); if (cl) cl.addEventListener('click', (ev) => { try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {} if (W.dungeonToggleMap) W.dungeonToggleMap(); });
+  }
+  return p;
+}
 function drawDungeonMap(){
   const c = getMapCanvas(); if (!c) return;
   const big = !!G.mapBig; const dpr = 2; const cw = big ? 336 : 148, ch = big ? 336 : 148;
   if (c.width !== cw * dpr) { c.width = cw * dpr; c.height = ch * dpr; }
   const x = c.getContext('2d'); if (!x) return;
   x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, cw, ch);
+  const bossImg = _dgMapImg('assets/artpack/mechanics/bomb_skull.webp'); const chestImg = _dgMapImg('assets/items/p1/wooden-chest.webp');
   // 전체 방 경계
   let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
   G.rooms.forEach(r => { minX = Math.min(minX, r.x - r.r); maxX = Math.max(maxX, r.x + r.r); minZ = Math.min(minZ, r.z - r.r); maxZ = Math.max(maxZ, r.z + r.r); });
-  const pad = 8; const sc = Math.min((cw - pad * 2) / (maxX - minX), (ch - pad * 2) / (maxZ - minZ));
-  const ox = (cw - (maxX - minX) * sc) / 2 - minX * sc, oz = (ch - (maxZ - minZ) * sc) / 2 - minZ * sc;
+  const padX = big ? 14 : 7, padT = big ? 54 : 7, padB = big ? 58 : 7;
+  const sc = Math.min((cw - padX * 2) / (maxX - minX), (ch - padT - padB) / (maxZ - minZ));
+  const ox = (cw - (maxX - minX) * sc) / 2 - minX * sc, oz = padT + (ch - padT - padB - (maxZ - minZ) * sc) / 2 - minZ * sc;
   const px = (wx) => ox + wx * sc, pz = (wz) => oz + wz * sc;
-  // 회랑
-  x.lineCap = 'round'; x.strokeStyle = big ? 'rgba(13,122,112,.42)' : 'rgba(255,255,255,.78)'; x.lineWidth = Math.max(2.5, CORR_HALF * 2 * sc);
-  G.edges.forEach(e => { const a = G.rooms[e.a], b = G.rooms[e.b]; x.beginPath(); x.moveTo(px(a.x), pz(a.z)); x.lineTo(px(b.x), pz(b.z)); x.stroke(); });
-  // 방
-  G.rooms.forEach(r => {
-    x.beginPath(); x.arc(px(r.x), pz(r.z), Math.max(4, r.r * sc), 0, TAU);
-    const cur = r.id === G.roomNow;
-    x.fillStyle = cur ? 'rgba(255,224,51,.92)' : r.visited ? 'rgba(13,122,112,.46)' : 'rgba(255,255,255,.34)';
-    x.fill(); x.lineWidth = cur ? 2.4 : 1.2; x.strokeStyle = cur ? '#ffffff' : 'rgba(255,255,255,.78)'; x.stroke();
-    if (r.type === 'boss') { x.fillStyle = cur ? '#7a1f2a' : '#ffffff'; x.font = '900 ' + (big ? 14 : 9) + 'px Jua, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('BOSS', px(r.x), pz(r.z)); }
+  const RH = (r) => Math.max(big ? 11 : 4.6, r.r * sc * 0.9);
+  const corW = Math.max(big ? 8 : 3.0, CORR_HALF * 2 * sc);
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  // 복도(석회랑) — 바깥 벽 라인 + 안쪽 흙길 + 자갈 점
+  G.edges.forEach(e => {
+    const a = G.rooms[e.a], b = G.rooms[e.b]; const x1 = px(a.x), y1 = pz(a.z), x2 = px(b.x), y2 = pz(b.z);
+    const seen = !!(a.visited || b.visited); const cur = (a.id === G.roomNow) || (b.id === G.roomNow);
+    x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.strokeStyle = seen ? '#6b5a48' : 'rgba(112,104,94,.55)'; x.lineWidth = corW + (big ? 5 : 2.2); x.stroke();
+    x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.strokeStyle = seen ? (cur ? '#f3e6cc' : '#dfd2b8') : 'rgba(206,198,182,.62)'; x.lineWidth = Math.max(2, corW - (big ? 1 : 0.4)); x.stroke();
   });
-  // 플레이어 화살표
-  const p = G.player; const fx = Math.sin(p.facing), fz = Math.cos(p.facing);
-  const ax = px(p.x), az = pz(p.z);
-  x.beginPath(); x.moveTo(ax + fx * 6, az + fz * 6); x.lineTo(ax - fz * 3.4 - fx * 4, az + fx * 3.4 - fz * 4); x.lineTo(ax + fz * 3.4 - fx * 4, az - fx * 3.4 - fz * 4); x.closePath();
-  x.fillStyle = '#0D7A70'; x.strokeStyle = '#ffffff'; x.lineWidth = 1.6; x.fill(); x.stroke();
-  // 보스 점
-  if (G.boss && G.boss.alive) { x.beginPath(); x.arc(px(G.boss.x), pz(G.boss.z), big ? 6 : 3.4, 0, TAU); x.fillStyle = '#ff3a3a'; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.2; x.stroke(); }
-  G._mapDrawn = { big: big, w: cw, h: ch, visited: G.rooms.filter(r => r.visited).length };
+  if (big) {
+    x.save();
+    G.edges.forEach(e => {
+      const a = G.rooms[e.a], b = G.rooms[e.b]; const x1 = px(a.x), y1 = pz(a.z), x2 = px(b.x), y2 = pz(b.z);
+      const len = Math.hypot(x2 - x1, y2 - y1); const n = Math.max(2, Math.floor(len / 9)); const seen = !!(a.visited || b.visited);
+      for (let i = 1; i < n; i++) { const t = i / n; x.beginPath(); x.arc(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, 1.05, 0, TAU); x.fillStyle = seen ? 'rgba(120,96,70,.34)' : 'rgba(86,80,72,.24)'; x.fill(); }
+    });
+    x.restore();
+  }
+  // 방(석판 타일 방)
+  G.rooms.forEach(r => {
+    const cx = px(r.x), cz = pz(r.z), hw = RH(r), hh = RH(r); const rx = cx - hw, ry = cz - hh;
+    const rad = Math.min(hw * 0.42, big ? 15 : 5);
+    const cur = r.id === G.roomNow; const vis = !!r.visited; const boss = r.type === 'boss', mini = r.type === 'miniboss', tre = r.type === 'treasure';
+    let floor, edge, edgeW;
+    if (cur) { floor = '#ffe39a'; edge = '#e08a00'; edgeW = big ? 3.4 : 1.6; }
+    else if (vis) {
+      if (boss) { floor = '#e78979'; edge = '#8e2a20'; }
+      else if (mini) { floor = '#f2bd88'; edge = '#a85a1c'; }
+      else if (tre) { floor = '#f6e0a2'; edge = '#2c8b7f'; }
+      else { floor = '#efe3cb'; edge = '#2c8b7f'; }
+      edgeW = big ? 2.6 : 1.2;
+    } else { floor = boss ? 'rgba(126,72,72,.72)' : 'rgba(124,118,110,.64)'; edge = 'rgba(70,64,58,.78)'; edgeW = big ? 2 : 1; }
+    // 바깥 벽 + 그림자
+    x.save(); if (big) { x.shadowColor = 'rgba(40,30,20,.34)'; x.shadowBlur = 9; x.shadowOffsetY = 3; }
+    _dgRR(x, rx - 2.2, ry - 2.2, hw * 2 + 4.4, hh * 2 + 4.4, rad + 2.2);
+    x.fillStyle = cur ? '#a86a12' : (vis ? '#6b5a48' : 'rgba(84,78,70,.82)'); x.fill(); x.restore();
+    // 바닥 + 타일 패턴
+    x.save(); _dgRR(x, rx, ry, hw * 2, hh * 2, rad); x.clip();
+    x.fillStyle = floor; x.fillRect(rx, ry, hw * 2, hh * 2);
+    const ts = big ? 10 : 4.6;
+    for (let ty = ry, iy = 0; ty < ry + hh * 2; ty += ts, iy++) for (let tx = rx, ix = 0; tx < rx + hw * 2; tx += ts, ix++) {
+      if (((ix + iy) & 1) === 0) { x.fillStyle = cur ? 'rgba(255,255,255,.30)' : vis ? 'rgba(255,255,255,.26)' : 'rgba(255,255,255,.08)'; x.fillRect(tx, ty, ts, ts); }
+    }
+    x.fillStyle = cur ? 'rgba(255,255,255,.34)' : vis ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.10)'; x.fillRect(rx, ry, hw * 2, Math.max(2, hh * 0.26));
+    x.restore();
+    // 테두리
+    _dgRR(x, rx, ry, hw * 2, hh * 2, rad); x.lineWidth = edgeW; x.strokeStyle = edge; x.stroke();
+    if (cur) { x.save(); _dgRR(x, rx - 1, ry - 1, hw * 2 + 2, hh * 2 + 2, rad + 1); x.lineWidth = big ? 3.2 : 1.8; x.strokeStyle = '#ffb020'; x.shadowColor = 'rgba(255,176,32,.85)'; x.shadowBlur = big ? 11 : 5; x.stroke(); x.restore(); }
+    // 아이콘 (보스 해골 · 미니보스 · 보물 상자)
+    const imgOk = (im) => im && im.complete && im.naturalWidth > 0;
+    if (boss && big && imgOk(bossImg)) { const isz = Math.min(hw * 1.15, 46); x.globalAlpha = (vis || cur) ? 0.96 : 0.62; x.drawImage(bossImg, cx - isz / 2, cz - isz / 2, isz, isz); x.globalAlpha = 1; }
+    if (mini && big && imgOk(bossImg)) { const isz = Math.min(hw * 0.95, 26); x.globalAlpha = (vis || cur) ? 0.92 : 0.48; x.drawImage(bossImg, cx - isz / 2, cz - isz / 2, isz, isz); x.globalAlpha = 1; }
+    if (tre && imgOk(chestImg)) { const isz = big ? Math.min(hw * 1.05, 24) : Math.min(hw * 1.25, 9.5); x.globalAlpha = (vis || cur) ? 0.96 : 0.55; x.drawImage(chestImg, cx - isz / 2, cz - isz / 2 + (big ? 1.5 : 0), isz, isz); x.globalAlpha = 1; }
+    if (vis && !cur && big) { // 탐험 완료 체크 배지
+      const bx = rx + hw * 2 - rad * 0.5, by = ry + rad * 0.5;
+      x.beginPath(); x.arc(bx, by, 6.6, 0, TAU); x.fillStyle = r.cleared ? '#f2b01e' : '#128a7e'; x.fill(); x.lineWidth = 1.5; x.strokeStyle = '#fff'; x.stroke();
+      x.fillStyle = '#fff'; x.font = "900 9px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('✓', bx, by + 0.6);
+    }
+    if (big && !vis && !cur && !boss && !mini && !(tre && imgOk(chestImg))) { x.fillStyle = 'rgba(255,255,255,.80)'; x.font = "900 15px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', cx, cz); }
+  });
+  // 현재 위치 영웅 화살표
+  const p = G.player; const fx = Math.sin(p.facing), fz = Math.cos(p.facing); const ax = px(p.x), az = pz(p.z); const s = big ? 1.55 : 1;
+  if (big) { x.beginPath(); x.arc(ax, az, 12.5, 0, TAU); x.fillStyle = 'rgba(13,122,112,.18)'; x.fill(); x.beginPath(); x.arc(ax, az, 7.5, 0, TAU); x.fillStyle = 'rgba(255,255,255,.55)'; x.fill(); }
+  x.beginPath(); x.moveTo(ax + fx * 7.5 * s, az + fz * 7.5 * s); x.lineTo(ax - fz * 4.6 * s - fx * 5 * s, az + fx * 4.6 * s - fz * 5 * s); x.lineTo(ax + fx * 1.2 * s, az + fz * 1.2 * s); x.lineTo(ax + fz * 4.6 * s - fx * 5 * s, az - fx * 4.6 * s - fz * 5 * s); x.closePath();
+  x.fillStyle = '#0D7A70'; x.strokeStyle = '#ffffff'; x.lineWidth = big ? 2.2 : 1.6; x.lineJoin = 'round'; x.fill(); x.stroke();
+  // 살아있는 보스 위치 점
+  if (G.boss && G.boss.alive) { x.beginPath(); x.arc(px(G.boss.x), pz(G.boss.z), big ? 5.5 : 3.4, 0, TAU); x.fillStyle = '#ff3a3a'; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.4; x.stroke(); }
+  const visN = G.rooms.filter(r => r.visited).length;
+  G._mapDrawn = { big: big, w: cw, h: ch, visited: visN, total: G.rooms.length, style: 'v52-game-rooms' };
+  const panel = _dgMapDom();
+  if (panel) { const pr = panel.querySelector('#dgMapProg'); if (pr) pr.textContent = '방 ' + visN + ' / ' + G.rooms.length + ' · ' + Math.round(visN / G.rooms.length * 100) + '%'; panel.setAttribute('aria-hidden', big ? 'false' : 'true'); }
 }
 W.dungeonToggleMap = function(){
   const G2 = G; G2.mapBig = !G2.mapBig;
@@ -792,6 +881,8 @@ W.updateDungeon = function(dt, input){
   const G2 = G; if (!G2.scene || G2.state === 'idle') return;
   G2.t += dt; const t = G2.t; const p = G2.player;
   G2.dodgeT = Math.max(0, (G2.dodgeT || 0) - dt);
+  if (G2.dodgeT > 0) { G2._ghostTick = (G2._ghostTick == null ? 0.085 : G2._ghostTick) - dt; if (G2._ghostTick <= 0) { G2._ghostTick = 0.08; try { W.spawnDashGhost && W.spawnDashGhost('dungeon', 1); } catch (e) {} } }
+  try { if (W.updateDashGhosts) W.updateDashGhosts(dt); } catch (e) {}
   G2.comboT = Math.max(0, (G2.comboT || 0) - dt); if (G2.comboT <= 0 && G2.combo) G2.combo = 0;
   /* v51(#48868): 던전 점프 물리 + 착지 먼지 Sakuga */
   if (p.jumpY == null) p.jumpY = 0;
@@ -820,11 +911,15 @@ W.updateDungeon = function(dt, input){
     if (G2.canWalk(p.x, nz)) p.z = nz; else p.vz = 0;
     if (Math.hypot(p.vx, p.vz) > 0.3 && !_lockTgt && !(G2.facingLockT > 0) && !(G2.hero && G2.hero._atkT > 0)) p.facing = Math.atan2(p.vx, p.vz);
   }
+  /* v52: 조이스틱 입력 중에는 공격 중에도 조이스틱 방향 최우선 */
+  const _joyMag = Math.hypot(ix, iz);
+  if (_joyMag > 0.15 && G2.state === 'play' && (G2.hero && ((G2.hero._atkT || 0) > 0 || G2.hero.inLayered && G2.hero.inLayered()))) p.facing = Math.atan2(ix, iz);
   p.speed = Math.hypot(p.vx, p.vz);
   /* v44(#47938): 락된 적이 살아 있고 6.5m 안에 있으면 계속 그 적을 바라본다 */
   if (_lockTgt) {
     const _la = Math.atan2(_lockTgt.x - p.x, _lockTgt.z - p.z);
-    if ((G2.hero && (G2.hero._atkT || 0) > 0)) p.facing = _la;
+    if (_joyMag > 0.15) p.facing = Math.atan2(ix, iz);
+    else if ((G2.hero && (G2.hero._atkT || 0) > 0)) p.facing = _la;
     else { let _ld = _la - p.facing; while (_ld > Math.PI) _ld -= TAU; while (_ld < -Math.PI) _ld += TAU; p.facing += _ld * Math.min(1, dt * 12); }
   }
   try { dgWallFade(); } catch (e) {}
@@ -846,7 +941,7 @@ W.updateDungeon = function(dt, input){
       if (G2.fx) { G2.fx.burst(c.x, 1.6, c.z, { color: 0xffd45e, count: 20, speed: 3.4, up: 3.2, size: 0.4, life: 0.8, tex: 'star' }); G2.fx.ring(c.x, c.z, { color: 0xffd45e, r0: 0.4, r1: 3.0, life: 0.5 }); }
       /* v51(#48885·#48895): 황금 빛줄기 + 컬러 아이콘 바운스 팝 + 수량 + 상승 효과음 */
       if (D.Sakuga) { D.Sakuga.play(G2.scene, 'impact_splash', { x: c.x, y: 1.4, z: c.z, pal: 'impact_amber', size: 4.0 }); D.Sakuga.play(G2.scene, 'critical_hit', { x: c.x, y: 2.0, z: c.z, pal: 'impact_amber', size: 3.4 }); }
-      try { if (D.UI && D.UI.bubbleAt && G2.cam) { const el = document.createElement('div'); el.className = 'dg-chest-pop'; el.innerHTML = '<i class="dg-cp-beam"></i><i class="dg-cp-halo"></i><img src="assets/minigames/v100-extra/item-coin-bag.png?v=51" alt=""><b>코인 <em>+' + gain + '</em></b>'; const layer = document.getElementById('emoteLayer'); if (layer) { layer.appendChild(el); const v = new THREE.Vector3(c.x, 2.2, c.z).project(G2.cam); const sx = (v.x * 0.5 + 0.5) * window.innerWidth, sy = (-v.y * 0.5 + 0.5) * window.innerHeight; el.style.left = Math.max(60, Math.min(window.innerWidth - 60, sx)) + 'px'; el.style.top = Math.max(120, Math.min(window.innerHeight - 140, sy)) + 'px'; setTimeout(() => { try { el.remove(); } catch (er) {} }, 1600); } } } catch (er) {}
+      try { if (D.UI && D.UI.bubbleAt && G2.cam) { const el = document.createElement('div'); el.className = 'dg-chest-pop'; el.innerHTML = '<i class="dg-cp-beam"></i><i class="dg-cp-halo"></i><img src="assets/minigames/v100-extra/item-coin-bag.png?v=52" alt=""><b>코인 <em>+' + gain + '</em></b>'; const layer = document.getElementById('emoteLayer'); if (layer) { layer.appendChild(el); const v = new THREE.Vector3(c.x, 2.2, c.z).project(G2.cam); const sx = (v.x * 0.5 + 0.5) * window.innerWidth, sy = (-v.y * 0.5 + 0.5) * window.innerHeight; el.style.left = Math.max(60, Math.min(window.innerWidth - 60, sx)) + 'px'; el.style.top = Math.max(120, Math.min(window.innerHeight - 140, sy)) + 'px'; setTimeout(() => { try { el.remove(); } catch (er) {} }, 1600); } } } catch (er) {}
       try { window.GameAudio && window.GameAudio.coin && window.GameAudio.coin(); window.GameAudio && window.GameAudio.jingleLevel && window.GameAudio.jingleLevel(); } catch (e) {}
       if (Math.random() < 0.6 && W.heroGearUp) { const gh = W.heroGearUp(1); if (gh) { G2.runRewards.gear = gh.gearLv; if (D.UI && D.UI.toast) D.UI.toast('무기 강화! 「' + gh.weapon + '」 → ATK ' + gh.atk, 'good'); } }
       if (D.UI && D.UI.refreshHud) D.UI.refreshHud();
@@ -941,7 +1036,7 @@ W.updateDungeon = function(dt, input){
     /* v44(#47938): 락된 적이 있으면 가장 가까운 다른 적이 아니라 락된 적을 계속 공격 */
     const _lk = (W.getLockedTarget ? W.getLockedTarget('dungeon') : null);
     const _autoT = _lk || nearestMob; const _autoD = _autoT ? Math.hypot(_autoT.x - p.x, _autoT.z - p.z) : 1e9;
-    if (p.atkCd <= 0 && _autoT && _autoD < 3.2) { p.facing = Math.atan2(_autoT.x - p.x, _autoT.z - p.z); W.dungeonForceAttack(); }
+    if (p.atkCd <= 0 && _autoT && _autoD < 3.2) { if (!(_joyMag > 0.15)) p.facing = Math.atan2(_autoT.x - p.x, _autoT.z - p.z); W.dungeonForceAttack(); }
   }
   // 보스 AI
   const B = G2.boss;

@@ -205,6 +205,9 @@ function aqHitRankPanel(G, lx, ly){
   const g = aqRankGeom(G); return lx >= g.tx && lx <= g.tx + g.tw && ly >= g.ty && ly <= g.ty + g.th;
 }
 function aqHitBoost(G, lx, ly){ const b = aqBoostCircle(); return Math.hypot(lx - b.x, ly - b.y) <= b.r + 8; }
+/* v52(#14): 시각적 크기(3D 모델 종별 몸집 보정 visK 포함)와 포식 판정 1:1 일치 */
+function aqVisKof(art, seed){ try { const a3 = V106.aqua3D; if (a3 && a3.visKFor) return a3.visKFor(art, seed) || 1; } catch (e) {} return 1; }
+function aqPlayerVisK(G){ try { const a3 = V106.aqua3D; if (a3 && a3.playerVisKFor) return a3.playerVisKFor(G.lv) || 1; } catch (e) {} return 1; }
 
 function aqPickType(G){
   const lv = G.lv;
@@ -326,7 +329,7 @@ function aqStart(stage, opts){
     frenzy: false, wasFrenzy: false, fzRemain: 0, fzNext: AQ_CYCLE - AQ_FZ_DUR,
     spawnT: 0, goldT: 5, bubbleT: 0, banner: null, shake: 0, flash: 0,
     /* v50: 스폰 보호 2.5초 · 경고 팝 쿨다운 0.9초 · 위험 배너 쿨다운 · 순위표 스크롤 */
-    protectT: 2.5, warnCd: 0, dangerCd: 0, rankScroll: 0, rankDrag: null, showRanks: undefined,
+    protectT: 2.5, warnCd: 0, dangerCd: 0, rankScroll: 0, rankVel: 0, rankDrag: null, showRanks: undefined, _pvk: 1,
     dragging: false, dragId: null, dragX: 0, dragY: 0, tx: px, ty: py, steer: false, pinch0: 0, pinchZ0: 1,
     dragOX: 0, dragOY: 0, steerX: 0, steerY: 0, _curtainOff: false, _curtainEl: null,
     ambient: [], frames: 0, draws: 0, lastUi: ''
@@ -372,6 +375,7 @@ function aqEnsureBind(cv){
   const ptrs = new Map();
   const toLocal = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * AQW, y: (e.clientY - r.top) / r.height * AQH }; };
   try { cv.style.touchAction = 'none'; } catch (e) {}
+  const inRankList = (G, p) => { if (!aqRanksExpanded(G)) return false; const g = aqRankGeom(G); return p.x >= g.tx && p.x <= g.tx + g.tw && p.y > g.ty + g.headH - 2 && p.y <= g.ty + g.th; };
   cv.addEventListener('pointerdown', (e) => {
     const G = AQ.G; if (!G || !G.active) return; e.preventDefault();
     try { cv.setPointerCapture(e.pointerId); } catch (er) {}
@@ -379,27 +383,33 @@ function aqEnsureBind(cv){
     if (ptrs.size === 1) {
       if (G.over) return;
       if (aqHitRankPanel(G, p.x, p.y)) {
-        /* v50: 펼친 순위표 — 헤더(위 27px)를 탭하면 접기/펼치기, 목록을 끌면 전체 순위 스크롤 */
-        if (p.y <= 6 + 27) { G.showRanks = !aqRanksExpanded(G); G.rankScroll = 0; G.dragId = null; G.dragging = false; G.steerX = 0; G.steerY = 0; return; }
-        G.rankDrag = { id: e.pointerId, lastY: p.y }; G.dragId = null; G.dragging = false; G.steerX = 0; G.steerY = 0; return;
+        /* v52(#13): 순위표 헤더 탭 = 접기/펼치기 · 목록(스크롤 영역)을 끌면 부드러운 관성 스크롤 */
+        if (p.y <= 6 + 27) { G.showRanks = !aqRanksExpanded(G); G.rankScroll = 0; G.rankVel = 0; G.dragId = null; G.dragging = false; G.steerX = 0; G.steerY = 0; return; }
+        if (inRankList(G, p)) { G.rankDrag = { id: e.pointerId, lastY: p.y, lastT: performance.now() }; G.rankVel = 0; }
+        G.dragId = null; G.dragging = false; G.steerX = 0; G.steerY = 0; return;
       }
       if (aqHitChip(G, p.x, p.y)) { G.dragId = null; return; }
       if (aqHitBoost(G, p.x, p.y)) { aqBoost(G); G.dragId = null; return; }
       /* v10.9(?v=40, #46342): 조이스틱 그래픽 없음 — 화면 빈 곳 아무 데나 터치한 지점이 임시 드래그 원점 (x0,y0) */
       G.dragId = e.pointerId; G.dragOX = p.x; G.dragOY = p.y; G.dragX = p.x; G.dragY = p.y; G.dragging = true; G.steerX = 0; G.steerY = 0;
     } else if (ptrs.size === 2) {
-      const a = Array.from(ptrs.values()); G.pinch0 = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); G.pinchZ0 = G.zoomMul; G.dragging = false; G.dragId = null; G.steerX = 0; G.steerY = 0;
+      const a = Array.from(ptrs.values()); G.pinch0 = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); G.pinchZ0 = G.zoomMul; G.dragging = false; G.dragId = null; G.rankDrag = null; G.rankVel = 0; G.steerX = 0; G.steerY = 0;
     }
   });
+  /* v52(#13): 순위표 스크롤 — 캔버스/윈도우 양쪽에서 추적해 캡처가 풀려도 끊기지 않고, 놓으면 관성으로 미끄러진다 */
+  const onRankMove = (e) => {
+    const G = AQ.G; if (!G || !G.active || !G.rankDrag || e.pointerId !== G.rankDrag.id) return false;
+    const p = toLocal(e); const now = performance.now(); const dtm = Math.max(4, now - (G.rankDrag.lastT || now)) / 1000;
+    const dy = p.y - G.rankDrag.lastY; G.rankDrag.lastY = p.y; G.rankDrag.lastT = now;
+    /* v52(#13): 손가락을 따라 목록이 움직이도록 방향 보정 (위로 밀면 아래 항목이 올라옴) */
+    const geom = aqRankGeom(G); G.rankScroll = clamp((G.rankScroll || 0) - dy, 0, geom.maxScroll);
+    G.rankVel = clamp((-dy / dtm) * 0.85 + (G.rankVel || 0) * 0.15, -3000, 3000);
+    return true;
+  };
   cv.addEventListener('pointermove', (e) => {
     const G = AQ.G; if (!G || !G.active) return; const q = ptrs.get(e.pointerId); if (!q) return;
     const p = toLocal(e); q.x = p.x; q.y = p.y;
-    if (G.rankDrag && e.pointerId === G.rankDrag.id) {
-      const dy = p.y - G.rankDrag.lastY; G.rankDrag.lastY = p.y;
-      G.rankScroll = clamp((G.rankScroll || 0) + dy, 0, aqRankGeom(G).maxScroll);
-      try { e.preventDefault(); } catch (er) {}
-      return;
-    }
+    if (onRankMove(e)) { try { e.preventDefault(); } catch (er) {} return; }
     if (ptrs.size >= 2) {
       const a = Array.from(ptrs.values()); const d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
       if (G.pinch0 > 10 && d > 10) G.zoomMul = clamp(G.pinchZ0 * (d / G.pinch0), AQ_ZOOM_MIN, AQ_ZOOM_MAX);
@@ -413,14 +423,19 @@ function aqEnsureBind(cv){
       G.dragX = p.x; G.dragY = p.y;
     }
   });
+  try { window.addEventListener('pointermove', (e) => { if (AQ.G && AQ.G.rankDrag && e.pointerId === AQ.G.rankDrag.id) { onRankMove(e); try { e.preventDefault(); } catch (er) {} } }, { passive: false }); } catch (e) {}
   const end = (e) => {
     const G = AQ.G; const had = ptrs.delete(e.pointerId);
     if (!G) return;
-    if (G.rankDrag && e.pointerId === G.rankDrag.id) G.rankDrag = null;
+    if (G.rankDrag && e.pointerId === G.rankDrag.id) { G.rankDrag = null; }
     if (ptrs.size < 2) G.pinch0 = 0;
     if (e.pointerId === G.dragId) { G.dragging = false; G.dragId = null; G.steerX = 0; G.steerY = 0; }
   };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  try { window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end); } catch (e) {}
+  /* v52(#13): 터치 기본 스크롤/당겨서 새로고침이 순위표 드래그를 가로채지 않게 preventDefault */
+  const _aqTouchRank = (e) => { const G = AQ.G; if (!G || !G.active) return; try { const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]); if (!t) return; const r = cv.getBoundingClientRect(); const p = { x: (t.clientX - r.left) / r.width * AQW, y: (t.clientY - r.top) / r.height * AQH }; if (aqHitRankPanel(G, p.x, p.y)) e.preventDefault(); } catch (er) {} };
+  try { cv.addEventListener('touchstart', _aqTouchRank, { passive: false }); cv.addEventListener('touchmove', _aqTouchRank, { passive: false }); } catch (e) {}
   cv.addEventListener('wheel', (e) => { const G = AQ.G; if (!G || !G.active) return; e.preventDefault();
     /* v50: 펼친 순위표 위 휠 = 순위 스크롤, 그 외엔 줌 */
     try { const p = toLocal(e); if (aqRanksExpanded(G) && aqHitRankPanel(G, p.x, p.y)) { G.rankScroll = clamp((G.rankScroll || 0) + e.deltaY * 0.6, 0, aqRankGeom(G).maxScroll); return; } } catch (er) {}
@@ -518,6 +533,12 @@ function aqStep(dt){
   p.phase += dt;
   if (p.bumpT > 0) p.bumpT -= dt;
   if (G.protectT > 0) G.protectT = Math.max(0, G.protectT - dt);
+  /* v52(#13): 순위표 관성 스크롤 (손을 떼면 부드럽게 감속) */
+  if (!G.rankDrag && Math.abs(G.rankVel || 0) > 1) {
+    const _rg0 = aqRankGeom(G); G.rankScroll = clamp((G.rankScroll || 0) + G.rankVel * dt, 0, _rg0.maxScroll);
+    G.rankVel *= Math.exp(-dt * 6.5); if (Math.abs(G.rankVel) < 14) G.rankVel = 0;
+    if (G.rankScroll <= 0 || G.rankScroll >= _rg0.maxScroll) G.rankVel *= 0.4;
+  }
   if (G.warnCd > 0) G.warnCd = Math.max(0, G.warnCd - dt);
   if (G.dangerCd > 0) G.dangerCd = Math.max(0, G.dangerCd - dt);
   if (p.squash > 0) p.squash = Math.max(0, p.squash - dt * 4.2);
@@ -650,27 +671,31 @@ function aqStep(dt){
     }
     if (!r.intruder) { const floorS = G.size * 0.82; if (r.size < floorS) r.size += (floorS - r.size) * Math.min(1, dt * 0.55); }
     const dxp = p.x - r.x, dyp = p.y - r.y; const dp = Math.hypot(dxp, dyp) || 1;
-    const playerBigger = G.size >= r.size * 1.22;
-    /* v50(#48535): 눈에 보이는 크기와 포식 판정 1:1 — 1.22배 이상 크면 '큰 포식자'(붉은 오라 대상과 동일 기준) */
-    const rivalCanEatPlayer = r.size >= G.size * 1.22;
+    /* v52(#14): 3D 모델 종별 몸집 보정(visK)까지 반영한 '눈에 보이는 크기'로 포식 판정 — 보기엔 큰데 안 잡아먹히는 버그 완치 */
+    const _pvk = aqPlayerVisK(G); G._pvk = _pvk; const _rvk = aqVisKof(r.art, i + (G.stage | 0)); r._vk = _rvk;
+    const pVis = G.size * _pvk, rVis = r.size * _rvk;
+    const playerBigger = (G.size >= r.size * 1.22) || (pVis >= rVis * 1.12);
+    const rivalCanEatPlayer = (r.size >= G.size * 1.22) || (rVis >= pVis * 1.08);
     let tx = null, ty = null;
     /* ① 더 큰 플레이어·다른 라이벌이 가까이 오면 회피/도주 (단, 내가 플레이어를 먹을 수 있는 크기면 추격) */
     let fleeX = 0, fleeY = 0, fleeN = 0;
     if (playerBigger && dp < 190) { fleeX += -dxp / dp; fleeY += -dyp / dp; fleeN++; }
     for (let k2 = 0; k2 < G.rivals.length; k2++) {
-      const o = G.rivals[k2]; if (o === r || !o.alive || o.size < r.size * 1.22) continue;
+      const o = G.rivals[k2]; if (o === r || !o.alive) continue; const oVis = o.size * (o._vk || aqVisKof(o.art, k2 + (G.stage | 0)));
+      if (!(oVis >= rVis * 1.12 || o.size >= r.size * 1.22)) continue;
       const ox = o.x - r.x, oy = o.y - r.y; const od = Math.hypot(ox, oy) || 1;
       if (od < 210) { fleeX += -ox / od * 1.1; fleeY += -oy / od * 1.1; fleeN++; }
     }
-    if (fleeN > 0 && !(r.size >= G.size * 1.22 && dp < 300)) { tx = r.x + fleeX / fleeN * 280; ty = r.y + fleeY / fleeN * 280; r.chase = 0; r.think = Math.min(r.think, 0.16); r.tKind = 'flee'; }
+    if (fleeN > 0 && !(rivalCanEatPlayer && dp < 300)) { tx = r.x + fleeX / fleeN * 280; ty = r.y + fleeY / fleeN * 280; r.chase = 0; r.think = Math.min(r.think, 0.16); r.tKind = 'flee'; }
     else if (r.think <= 0) {
       r.think = rnd(0.28, 0.5);
       let best = null, bd = 470, bestKind = null;
       /* ② 자기보다 작은 플레이어 추격 */
-      if (r.size >= G.size * 1.22 && dp < 540) { best = p; bd = dp; bestKind = 'player'; }
+      if (rivalCanEatPlayer && dp < 540) { best = p; bd = dp; bestKind = 'player'; }
       /* ③ 자기보다 작은 다른 라이벌 추격 (라이벌끼리도 잡아먹는다) */
       if (bestKind !== 'player') for (let k2 = 0; k2 < G.rivals.length; k2++) {
-        const o = G.rivals[k2]; if (o === r || !o.alive || o.size * 1.22 > r.size) continue;
+        const o = G.rivals[k2]; if (o === r || !o.alive) continue; const oVis = o.size * (o._vk || aqVisKof(o.art, k2 + (G.stage | 0)));
+        if (!(rVis >= oVis * 1.12 || r.size >= o.size * 1.22)) continue;
         const d2 = Math.hypot(o.x - r.x, o.y - r.y); if (d2 < bd) { bd = d2; best = o; bestKind = 'rival'; }
       }
       /* ④ 자기보다 작은 먹이 물고기 (펠릿·특수 아이템 제외) */
@@ -704,7 +729,8 @@ function aqStep(dt){
     }
     /* 라이벌 ↔ 라이벌: 자기보다 작은 라이벌을 삼킨다 */
     for (let k2 = 0; k2 < G.rivals.length; k2++) {
-      const o = G.rivals[k2]; if (o === r || !o.alive || o.size * 1.22 > r.size) continue;
+      const o = G.rivals[k2]; if (o === r || !o.alive) continue; const oVis2 = o.size * (o._vk || aqVisKof(o.art, k2 + (G.stage | 0)));
+      if (!(rVis >= oVis2 * 1.12 || r.size >= o.size * 1.22)) continue;
       const ox = o.x - r.x, oy = o.y - r.y; const od = Math.hypot(ox, oy) || 1;
       if (od < aqHitRadius(r.size) + aqHitRadius(o.size)) {
         o.alive = false; o.respawnT = 4.2; r.xp += 30 + o.lv * 16; r.squash = 1; r.lastEat = { name: o.name, t: +G.t.toFixed(1) };
@@ -722,7 +748,7 @@ function aqStep(dt){
       try { V96.sfx('err'); V96.haptic && V96.haptic([18, 30, 18]); } catch (e) {}
     }
     if (dpr < touch) {
-      if (G.size >= r.size * 1.22 && p.bumpT <= 0) {
+      if (((G.size >= r.size * 1.22) || (pVis >= rVis * 1.14)) && p.bumpT <= 0) {
         /* 라이벌 냠냠! */
         p.bumpT = 0.45; r.alive = false; r.respawnT = r.intruder ? 1.4 : 3.6;
         const gain = Math.round((40 + r.lv * 26) * (G.frenzy ? 2 : 1) * (r.intruder ? 1.5 : 1));
@@ -1576,7 +1602,7 @@ W.aquaState = function(){
     rivalsAlive: G.rivals.filter(r => r.alive).length,
     top5: rk.top5.map((e, i) => ({ rank: i + 1, name: e.name, isPlayer: !!e.isPlayer, cm: e.cm, lv: e.lv })),
     allRanks: rk.list.map((e, i) => ({ rank: i + 1, name: e.name, isPlayer: !!e.isPlayer, cm: e.cm })), rank: rk.rank,
-    rankExpanded: aqRanksExpanded(G), rankScroll: Math.round(G.rankScroll || 0), rankMaxScroll: aqRankGeom(G).maxScroll, rankViewH: aqRankGeom(G).viewH + 0, rankCount: rk.list.length,
+    rankExpanded: aqRanksExpanded(G), rankScroll: Math.round(G.rankScroll || 0), rankMaxScroll: aqRankGeom(G).maxScroll, rankViewH: aqRankGeom(G).viewH + 0, rankCount: rk.list.length, rankDrag: !!G.rankDrag, rankVel: Math.round(G.rankVel || 0), pVisK: +(G._pvk || aqPlayerVisK(G)).toFixed(2), rVisK: G.rivals.map(function(r, i){ return +(r._vk || aqVisKof(r.art, i + (G.stage | 0))).toFixed(2); }),
     protectT: +(G.protectT || 0).toFixed(2), warnCd: +(G.warnCd || 0).toFixed(2),
     frenzy: { active: G.frenzy, remain: +G.fzRemain.toFixed(1), nextIn: +G.fzNext.toFixed(1) },
     banner: G.banner ? G.banner.text : null, bannerSub: G.banner ? (G.banner.sub || null) : null, bannerT: G.banner ? +G.banner.t.toFixed(2) : null, goalLv: G.cfg.goalLv, meName: G.meName,
