@@ -101,7 +101,7 @@ AUI.renderHub = function(){
       const stagesHtml = Array.from({ length: 30 }, (_, i) => { const n = i + 1; const st = ag.stars[n] || 0; const unlocked = n <= unlockedMax; return '<button type="button" class="arc-stage ' + (st ? 'done' : '') + '" data-arc-start="' + gid + '" data-stage="' + n + '"' + (unlocked ? '' : ' disabled') + '><b>' + n + '</b>' + (unlocked ? starStr(st) : '<i class="st-lock">' + IC.lock + '</i>') + '</button>'; }).join('');
       const curMap = (D.game.survivalMap && W.SV_THEMES && W.SV_THEMES[D.game.survivalMap]) ? D.game.survivalMap : 'forest';
       const mapChips = (W.SV_THEME_ORDER || ['forest', 'desert', 'ruins']).map(k => { const th = (W.SV_THEMES && W.SV_THEMES[k]) || { ko: k, col: '#7FF3BF' }; return '<button type="button" class="arc-sv-map' + (k === curMap ? ' on' : '') + '" data-sv-map="' + k + '" style="--mc:' + th.col + '" title="' + esc(th.sub || th.ko) + '">' + esc(th.ko) + '</button>'; }).join('');
-      const modeBtns = gid === 'survival' ? '<div class="arc-sv-modes"><span>모드</span><button type="button" data-sv-mode="quick" class="on">3분 빠른 판</button><button type="button" data-sv-mode="regular">15분 정규 끝판</button><button type="button" data-sv-mode="infinite">무한 모드</button></div>' + '<div class="arc-sv-modes arc-sv-maps"><span>맵</span>' + mapChips + '</div>' + svShopEntry() : '';
+      const modeBtns = gid === 'survival' ? '<div class="arc-sv-modes"><span>모드</span><button type="button" data-sv-mode="quick" class="on">3분</button><button type="button" data-sv-mode="regular">10분</button><button type="button" data-sv-mode="infinite">무한</button></div>' + '<div class="arc-sv-modes arc-sv-maps"><span>맵</span>' + mapChips + '</div>' + svShopEntry() : '';
       return '<section class="arc-card arc-' + gid + '" data-game="' + gid + '">' +
         '<div class="ac-head"><div class="ac-ico">' + UI.icon(gid === 'rush' ? 'bolt' : gid === 'petdoku' ? 'choco' : gid === 'match3' ? 'candy' : gid === 'mole' ? 'mallet' : 'flame') + '</div><div class="ac-title"><b>' + def.ko + '</b><span>' + def.en + ' · ' + def.desc + '</span></div><div class="ac-stars"><b>★ ' + stars + '</b><span>' + cleared + '/30 스테이지</span></div></div>' +
         '<div class="ac-meta"><span class="ac-chip">' + UI.icon('trophy') + '최고 스테이지 ' + best + '</span><span class="ac-chip">' + UI.icon('coin') + def.counterKo + ' ' + D.arcadeCounter(gid) + '</span>' + (gid === 'petdoku' ? '<span class="ac-chip">' + UI.icon('ticket') + '뽑기권 ' + a.tickets + '</span>' : '') + (gid === 'rush' ? '<span class="ac-chip">' + UI.icon('wave') + '버프 티켓 ' + a.buffTickets + '</span>' : '') + (gid === 'survival' ? '<span class="ac-chip">' + UI.icon('aura') + '오라 조각 ' + a.shards + '</span>' : '') + ((gid === 'match3' || gid === 'mole') ? '<span class="ac-chip">' + UI.icon('candy') + '진화 사탕 ' + g.treats + '</span>' : '') + (gid === 'mole' ? '<span class="ac-chip">' + UI.icon('spark') + '최고 점수 ' + (ag.bestScore || 0) + '</span>' : '') + '</div>' +
@@ -165,7 +165,12 @@ AUI.openSurvivalPrep = function(stage, opts){
   const SVP_SHORT = { knight: '전방 부채꼴 성검 베기', barbarian: '되돌아오는 쌍도끼', mage: '폭발하는 화염구', rogue: '초고속 연속 단검', ranger: '관통 일제 화살', paladin: '성스러운 망치 강타', ninja: '그림자 수리검 난사', witch: '별빛 연쇄 폭발', blackknight: '심연 회전 대검', vampire: '흡혈 연속 발톱', druid: '자연의 가시 관통', cleric: '축복의 빛 부채꼴' };
   const _curMap = (opts.map && W.SV_THEMES && W.SV_THEMES[opts.map]) ? opts.map : ((D.game.survivalMap && W.SV_THEMES && W.SV_THEMES[D.game.survivalMap]) ? D.game.survivalMap : 'forest');
   const _mapChips = (W.SV_THEME_ORDER || ['forest', 'desert', 'ruins']).map(k => { const th = (W.SV_THEMES && W.SV_THEMES[k]) || { ko: k, col: '#7FF3BF' }; return '<button type="button" class="arc-sv-map' + (k === _curMap ? ' on' : '') + '" data-sv-map="' + k + '" style="--mc:' + th.col + '">' + esc(th.ko) + '</button>'; }).join('');
+  /* v51(기준표 §8): 준비 화면에서 3분 · 10분 · 무한 모드를 바로 노출 */
+  const _curMode = (opts.mode === 'regular' || opts.mode === 'infinite') ? opts.mode : 'quick';
+  const _modeChips = [['quick', '3분'], ['regular', '10분'], ['infinite', '무한']].map(q => '<button type="button" class="arc-sv-map svp-mode' + (q[0] === _curMode ? ' on' : '') + '" data-svp-mode="' + q[0] + '">' + q[1] + '</button>').join('');
+  const _modeSub = _curMode === 'quick' ? '2:30에 이어서 계속하기 팝업!' : _curMode === 'regular' ? '10분 정규 도전' : '무한 생존';
   body.innerHTML = '<div class="svp-head"><b>STAGE ' + (stage || 1) + ' · 출전 모험가 선택</b><span>클래스를 누르면 바로 출전!</span></div>' +
+    '<div class="arc-sv-modes svp-modes"><span>모드</span>' + _modeChips + '<em class="svp-map-sub" id="svpModeSub">' + esc(_modeSub) + '</em></div>' +
     '<div class="arc-sv-modes arc-sv-maps svp-maps"><span>맵</span>' + _mapChips + '<em class="svp-map-sub" id="svpMapSub">' + esc(((W.SV_THEMES && W.SV_THEMES[_curMap]) || {}).sub || '') + '</em></div>' +
     '<div class="svp-grid">' +
     Object.keys(S).map(k => { const st = S[k]; const c = D.HERO_CLASSES[k] || {}; const on = k === cur;
@@ -471,7 +476,19 @@ AUI.svChestSpin = function(){
     if (boostIcB[k]) return '<img class="sv-boost-ic" src="assets/artpack/boosters-b/' + boostIcB[k] + '.webp' + AV + '" alt="" draggable="false">';
     const f = boostIc[k] || 'wild_cube'; return '<img class="sv-boost-ic" src="assets/artpack/boosters-a/' + f + '.webp' + AV + '" alt="" draggable="false">';
   };
-  chest.querySelector('#svChestResult').innerHTML = (res.evolved ? '<span class="sv-evolved">EVOLVED!</span>' : '') + '<span class="sv-jackpot ' + (res.jackpot || res.evolved ? 'hot' : '') + '">' + (res.evolved ? '진화 성공! 무기가 초월했어요!' : res.jackpot ? 'JACKPOT! ×' + res.spins + ' 연속 보상!' : '보상 획득!') + '</span>' + res.rewards.map(rw => '<span class="sv-rw">' + bIco(rw) + esc(rw.label) + '</span>').join('');
+  /* v51(기준표 §3 #48885·#48895): 텍스트만 띄우던 리빌 → 황금 빛줄기 + 컬러 아이템 아이콘 바운스 팝 + 수량 + 상승 효과음 */
+  const _rwCol = k => k === 'evo' ? '#FFD45E' : k === 'coins' ? '#FFC83D' : k === 'heal' ? '#FF6B7A' : k === 'buff' ? '#FF8A4C' : k === 'magnet' ? '#63D8FF' : '#8CE690';
+  const _rwHtml = res.rewards.map((rw, i) => {
+    const main = String(rw.label || '').split(' · ')[0] || ''; const sub = String(rw.label || '').split(' · ').slice(1).join(' · ');
+    const qm = main.match(/(?:[+＋]\s*\d+|\d+\s*(?:개|초|XP))/); const qty = qm ? qm[0].replace(/\s+/g, ' ') : '';
+    const nm = main.replace(/(?:[+＋]\s*\d+|\d+\s*(?:개|초|XP))/, '').trim() || main || '보상';
+    return '<span class="sv-rw pop" style="--i:' + i + ';--rc:' + _rwCol(rw.kind) + '"><i class="sv-rw-halo"></i>' + bIco(rw) + '<b>' + esc(nm) + '</b>' + (qty ? '<em>' + esc(qty) + '</em>' : '') + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>';
+  }).join('');
+  chest.querySelector('#svChestResult').innerHTML = '<div class="sv-reveal" aria-hidden="true"><i class="sv-goldburst"></i><i class="sv-beam"></i><i class="sv-beam b2"></i><i class="sv-beam b3"></i><i class="sv-beam b4"></i><i class="sv-beam b5"></i><i class="sv-spark s1"></i><i class="sv-spark s2"></i><i class="sv-spark s3"></i></div>' +
+    (res.evolved ? '<span class="sv-evolved">EVOLVED!</span>' : '') + '<span class="sv-jackpot ' + (res.jackpot || res.evolved ? 'hot' : '') + '">' + (res.evolved ? '진화 성공! 무기가 초월했어요!' : res.jackpot ? 'JACKPOT! ×' + res.spins + ' 연속 보상!' : '보상 획득!') + '</span>' + '<div class="sv-rw-row">' + _rwHtml + '</div>';
+  chest.classList.remove('reveal'); void chest.offsetWidth; chest.classList.add('reveal');
+  /* 상승 아르페지오 — 상자 리빌 효과음 */
+  try { Sfx().jingleLevel && Sfx().jingleLevel(); Sfx().gemChime && Sfx().gemChime(5); setTimeout(() => { try { Sfx().gemChime && Sfx().gemChime(9); } catch (e) {} }, 140); setTimeout(() => { try { Sfx().jingleJackpot && Sfx().jingleJackpot(); } catch (e) {} }, 290); } catch (e) {}
   if (res.evolved) { const cf = $('#svChest'); if (cf) { cf.classList.remove('evolved-flash'); void cf.offsetWidth; cf.classList.add('evolved-flash'); } }
   chest.querySelector('#svChestSpin').textContent = '닫기';
   AUI.svChestState = 'done';
@@ -484,7 +501,7 @@ AUI.svChestClose = function(){
   if (AUI._reelTimer) { clearInterval(AUI._reelTimer); AUI._reelTimer = null; }
   const S = W.arcade.sv; let resumed = false;
   if (S) { if (W.arcadeChestClose) resumed = !!W.arcadeChestClose(); if (S.paused === 'chest') { S.paused = null; resumed = true; } }
-  const chest = $('#svChest'); if (chest) chest.classList.remove('on');
+  const chest = $('#svChest'); if (chest) { chest.classList.remove('on'); chest.classList.remove('reveal'); }
   AUI.svChestKey = null; AUI.svChestState = null; AUI.svChestShown = null;
   return resumed;
 };
@@ -943,6 +960,7 @@ AUI.bind = function(){
     if (t.closest('#svShopClose') || t.closest('[data-sv-shop-close]')) { AUI.closeSvShop(); return; }
     const buy = t.closest('[data-sv-buy]'); if (buy) { const r = W.arcadeBuyUpgrade && W.arcadeBuyUpgrade(buy.getAttribute('data-sv-buy')); if (r && r.ok) { UI.toast('영구 강화 완료! Lv.' + r.lv + ' (생존 골드 -' + r.cost + ')', 'good'); AUI.renderSvShop(); AUI.renderHub(); UI.refreshHud(); } else if (r) UI.toast(r.reason === 'coins' ? '생존 골드가 부족해요! 서바이벌에서 모아 보세요.' : '이미 최대 레벨이에요!', 'warn'); return; }
     if (t.closest('#svPrepClose')) { AUI.closeSurvivalPrep(); return; }
+    const spm = t.closest('[data-svp-mode]'); if (spm) { const k = spm.getAttribute('data-svp-mode'); if (AUI.svPrep && AUI.svPrep.opts) AUI.svPrep.opts.mode = k; spm.parentNode.querySelectorAll('[data-svp-mode]').forEach(x => x.classList.toggle('on', x === spm)); const sub = document.getElementById('svpModeSub'); if (sub) sub.textContent = k === 'quick' ? '2:30에 이어서 계속하기 팝업!' : k === 'regular' ? '10분 정규 도전' : '무한 생존'; try { Sfx().select && Sfx().select(); } catch (er) {} return; }
     const mpb = t.closest('[data-sv-map]'); if (mpb) { const k = mpb.getAttribute('data-sv-map'); if (W.SV_THEMES && W.SV_THEMES[k]) { D.game.survivalMap = k; D.save(); const box = mpb.parentNode; if (box) box.querySelectorAll('[data-sv-map]').forEach(x => x.classList.toggle('on', x === mpb)); const sub = document.getElementById('svpMapSub'); if (sub) sub.textContent = W.SV_THEMES[k].sub || ''; try { if (AUI.svPrep && AUI.svPrep.opts) AUI.svPrep.opts.map = k; } catch (e) {} try { UI.toast(W.SV_THEMES[k].ko + ' 맵 선택!', 'good'); } catch (e) {} } return; }
     const svp = t.closest('[data-sv-pick]'); if (svp) { const k = svp.getAttribute('data-sv-pick'); D.game.survivalCls = k; D.save(); AUI.closeSurvivalPrep(); const po = AUI.svPrep; AUI.startFromHub('survival', po.stage, Object.assign({}, po.opts, { cls: k, map: D.game.survivalMap || 'forest' })); return; }
     if (t.closest('[data-sv-mode]')) { const card = t.closest('.arc-card'); if (card) { card.querySelectorAll('[data-sv-mode]').forEach(b => b.classList.toggle('on', b === t.closest('[data-sv-mode]'))); } return; }

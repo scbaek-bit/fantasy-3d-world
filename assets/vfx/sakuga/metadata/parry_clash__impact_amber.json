@@ -1,0 +1,68 @@
+{
+  "id": "parry_clash__impact_amber",
+  "name": "Parry Clash (Impact Amber)",
+  "effect": "parry_clash",
+  "palette": "impact_amber",
+  "category": "defense",
+  "frame_width": 160,
+  "frame_height": 160,
+  "frame_count": 6,
+  "fps": 24,
+  "loop": false,
+  "pivot_normalized": [
+    0.5,
+    0.5
+  ],
+  "pivot_px": [
+    80,
+    80
+  ],
+  "spritesheet": "spritesheets/defense/parry_clash/parry_clash__impact_amber.png",
+  "sheet_width": 960,
+  "sheet_height": 160,
+  "frames": [
+    {
+      "frame": 0,
+      "x": 0,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    {
+      "frame": 1,
+      "x": 160,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    {
+      "frame": 2,
+      "x": 320,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    {
+      "frame": 3,
+      "x": 480,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    {
+      "frame": 4,
+      "x": 640,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    {
+      "frame": 5,
+      "x": 800,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    }
+  ],
+  "duration_ms": 250
+}

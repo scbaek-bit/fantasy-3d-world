@@ -319,12 +319,44 @@ function initJoy(){
   });
   window.addEventListener('keyup', (e) => { app.keys[e.code] = false; });
 }
+/* v51(#48868): 실시간 콤보 카운터 HUD (필드·던전 공용) */
+let _comboEl = null, _comboLast = '';
+function updateComboHud(n, active, isDungeon){
+  try {
+    if (!_comboEl) { _comboEl = document.createElement('div'); _comboEl.id = 'comboHud'; _comboEl.className = 'combo-hud'; _comboEl.setAttribute('aria-hidden', 'true'); document.body.appendChild(_comboEl); }
+    const show = active && n >= 2;
+    const key = show ? (isDungeon ? 'D' : 'F') + n : '';
+    if (key !== _comboLast) {
+      _comboLast = key;
+      if (show) {
+        _comboEl.innerHTML = '<b>콤보 <em>×' + n + '</em></b><i class="cb-bar"></i>';
+        _comboEl.classList.toggle('hot', n >= 5);
+        _comboEl.classList.remove('go'); void _comboEl.offsetWidth; _comboEl.classList.add('go', 'on');
+      } else _comboEl.classList.remove('on', 'go', 'hot');
+    }
+    if (show) { const bar = _comboEl.querySelector('.cb-bar'); if (bar) bar.style.animationDuration = '1.3s'; }
+  } catch (e) {}
+}
 function jumpPlayer(){
   const p = W.field.player;
+  if (app.mode === 'dungeon') {
+    /* v51(#48868): 던전 점프 — 버튼/스페이스로 도약 + 착지 먼지 Sakuga */
+    const g = W.dungeon; const dp = g && g.player; if (!dp) return;
+    if ((dp.jumpY || 0) > 0.05) return;
+    dp.jumpVy = 9.6; dp.jumpY = 0.06;
+    if (D.Sakuga && g.scene) D.Sakuga.play(g.scene, 'dash_burst', { x: dp.x, y: 0.35, z: dp.z, pal: 'stone_dust', size: 2.0 });
+    if (g.hero && g.hero.acts && g.hero.acts.Jump) { try { g.hero.play('Jump', 1.25, true); } catch (e) {} }
+    try { Sfx && Sfx.jump && Sfx.jump(); } catch (e) {}
+    try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(8); } catch (e) {}
+    if (typeof W.heroFieldDodge === 'function' && false) {}
+    app.dgJumpT = 0.05;
+    return;
+  }
   if (app.mode !== 'field' || p.jumping) return;
   p.jumping = true; p.vy = 6.6;
   W.field.heroSquash = 0.5; W.field.heroSquashDir = -1; W.field.heroRollT = 0;
   if (W.field.fx) W.field.fx.burst(p.x, 0.18, p.z, { color: 0xf2e7cf, count: 8, speed: 1.4, up: 0.7, size: 0.28, life: 0.4, tex: 'smoke_03' });
+  if (D.Sakuga && W.field && W.field.scene) D.Sakuga.play(W.field.scene, 'landing_dust', { x: p.x, y: 0.35, z: p.z, pal: 'stone_dust', size: 1.9, opacity: 0.9 });
   try { Sfx && Sfx.jump && Sfx.jump(); } catch (e) {}
   try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(8); } catch (e) {}
 }
@@ -488,7 +520,7 @@ function frame(ts){
     if (UI.updateEmotes) UI.updateEmotes(dt);
     if (W.multiplayer) { try { W.multiplayer.update(dt); } catch (e) {} }
     app._mmT = (app._mmT || 0) - dt;
-    if (app._mmT <= 0) { app._mmT = 0.14; const c = document.getElementById('minimap'); if (c) W.drawMinimap(c.getContext('2d'), 192); }
+    if (app._mmT <= 0) { app._mmT = 0.14; const c = document.getElementById('minimap'); if (c) W.drawMinimap(c.getContext('2d'), 192); updateComboHud(W.field.combo || 0, (W.field.comboT || 0) > 0, false); }
     app._slowT = (app._slowT || 0) - dt;
     if (app._slowT <= 0) { app._slowT = 0.5; if (UI.arcade && UI.arcade.tickDayReceipt) UI.arcade.tickDayReceipt(); if (UI.arcade && UI.arcade.updateZoneChip) UI.arcade.updateZoneChip(); try { Sfx && Sfx.setMood && Sfx.setMood((W.fieldMood && W.fieldMood()) || 'plaza'); } catch (e) {} }
     return;
@@ -525,7 +557,8 @@ function frame(ts){
     const kx = ((K.KeyD || K.ArrowRight) ? 1 : 0) - ((K.KeyA || K.ArrowLeft) ? 1 : 0);
     const kz = ((K.KeyS || K.ArrowDown) ? 1 : 0) - ((K.KeyW || K.ArrowUp) ? 1 : 0);
     if (kx || kz) { const l = Math.hypot(kx, kz); ix = kx / l; iz = kz / l; }
-    W.updateDungeon(dt, { x: ix, z: iz });
+    /* v51(#48905): 연속 탐험 프리징 완치 — updateDungeon 예외가 렌더 루프를 멈추지 않게 가드 */
+    try { W.updateDungeon(dt, { x: ix, z: iz }); app._dgErr = null; } catch (e) { app._dgErr = String((e && e.message) || e); if (!app._dgErrWarned) { app._dgErrWarned = 1; try { console.warn('[dungeon update guard]', e); } catch (er) {} } }
     W.renderer.render(W.dungeon.scene, W.dungeon.cam);
     if (UI.updateEmotes) UI.updateEmotes(dt);
     app._dgT = (app._dgT || 0) - dt;
@@ -533,9 +566,11 @@ function frame(ts){
       app._dgT = 0.12; const ds = W.dungeonState();
       const rm = document.getElementById('dungeonRoom'); if (rm && ds.roomType) { const _rr = (ds.rooms || []).find(r => r.id === ds.roomNow) || {}; const _bi = D.DUNGEON.biomes[ds.roomType] || {}; rm.textContent = (_rr.ko || _bi.ko || '던전') + ' (' + (ds.roomNow + 1) + '/' + ds.roomCount + ')'; } // v9.5: miniboss/boss 방 이름 안전 표시
       const hf = document.getElementById('dungeonHpFill'); if (hf) hf.style.width = Math.max(0, Math.round(ds.player.hp / ds.player.maxHp * 100)) + '%';
-      const ht = document.getElementById('dungeonHp'); if (ht) ht.textContent = ds.player.hp + ' / ' + ds.player.maxHp;
+      /* v51(41780): 194.74576271186442 / 252 14자리 소수점 → Math.round 정수 표시 */
+      const ht = document.getElementById('dungeonHp'); if (ht) ht.textContent = Math.max(0, Math.round(ds.player.hp)) + ' / ' + Math.round(ds.player.maxHp);
       if (UI.updateHeroStatus) UI.updateHeroStatus();
-      const bb = document.getElementById('dungeonBoss'); if (bb) { const on = ds.boss && ds.boss.alive && ds.boss.state !== 'sleep'; bb.classList.toggle('on', !!on); if (ds.boss) { const bf = document.getElementById('dungeonBossFill'); if (bf) bf.style.width = Math.round(ds.boss.hp / ds.boss.maxHp * 100) + '%'; const bt = document.getElementById('dungeonBossTxt'); if (bt) bt.textContent = ds.boss.hp + ' / ' + ds.boss.maxHp; } }
+      updateComboHud(ds.combo || 0, (ds.comboT || 0) > 0, true);
+      const bb = document.getElementById('dungeonBoss'); if (bb) { const on = ds.boss && ds.boss.alive && ds.boss.state !== 'sleep'; bb.classList.toggle('on', !!on); if (ds.boss) { const bf = document.getElementById('dungeonBossFill'); if (bf) bf.style.width = Math.round(ds.boss.hp / ds.boss.maxHp * 100) + '%'; const bt = document.getElementById('dungeonBossTxt'); if (bt) bt.textContent = Math.max(0, Math.round(ds.boss.hp)) + ' / ' + Math.round(ds.boss.maxHp); } }
     }
     return;
   }
@@ -546,8 +581,8 @@ function frame(ts){
       if (W.arcade._touch) { const tin = W.arcade.input || { x: 0, z: 0 }; ix = tin.x || 0; iz = tin.z || 0; }
       else { const kx = ((K.KeyD || K.ArrowRight) ? 1 : 0) - ((K.KeyA || K.ArrowLeft) ? 1 : 0); const kz = ((K.KeyS || K.ArrowDown) ? 1 : 0) - ((K.KeyW || K.ArrowUp) ? 1 : 0); if (kx || kz) { const l = Math.hypot(kx, kz); ix = kx / l; iz = kz / l; } W.arcadeInput(ix, iz); }
     }
-    W.updateArcade(dt, { x: ix, z: iz });
-    if (UI.arcade && UI.arcade.updateArcadeUI) UI.arcade.updateArcadeUI(dt);
+    try { W.updateArcade(dt, { x: ix, z: iz }); } catch (e) { if (!app._arcErrWarned) { app._arcErrWarned = 1; try { console.warn('[arcade update guard]', e); } catch (er) {} } }
+    try { if (UI.arcade && UI.arcade.updateArcadeUI) UI.arcade.updateArcadeUI(dt); } catch (e) { if (!app._arcUiErrWarned) { app._arcUiErrWarned = 1; try { console.warn('[arcade ui guard]', e); } catch (er) {} } }
     if (UI.updateEmotes) UI.updateEmotes(dt);
     return;
   }
@@ -718,6 +753,7 @@ window.FANTASY = {
     arcadeStart(game, stage, opts){ return enterArcade(game, stage || 1, opts || {}); },
     arcadeQuit(toHub){ return exitArcade(!!toHub); },
     arcadeState(){ return W.arcadeState ? W.arcadeState() : null; },
+    sakugaState(){ const S = window.CPL && window.CPL.Sakuga; return S ? { active: S.effect.length, plays: S.plays, loadedSheets: S.loadedSheets, total: S.total, ids: S.effect.map(function(e){ return e.id; }) } : null; },
     arcadeHud(){ return W.arcadeHud ? W.arcadeHud() : null; },
     arcadeDraftPick(i){ return W.arcadeDraftPick(i); },
     arcadeChestSpin(){ return W.arcadeChestSpin(); }, arcadeChestClose(){ if (UI.arcade && UI.arcade.svChestClose) UI.arcade.svChestClose(); return true; },

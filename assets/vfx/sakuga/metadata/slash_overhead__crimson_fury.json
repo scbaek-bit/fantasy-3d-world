@@ -1,0 +1,75 @@
+{
+  "id": "slash_overhead__crimson_fury",
+  "name": "Overhead Slash (Crimson Fury)",
+  "effect": "slash_overhead",
+  "palette": "crimson_fury",
+  "category": "slashes",
+  "frame_width": 192,
+  "frame_height": 192,
+  "frame_count": 7,
+  "fps": 24,
+  "loop": false,
+  "pivot_normalized": [
+    0.5,
+    0.5
+  ],
+  "pivot_px": [
+    96,
+    96
+  ],
+  "spritesheet": "spritesheets/slashes/slash_overhead/slash_overhead__crimson_fury.png",
+  "sheet_width": 1344,
+  "sheet_height": 192,
+  "frames": [
+    {
+      "frame": 0,
+      "x": 0,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 1,
+      "x": 192,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 2,
+      "x": 384,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 3,
+      "x": 576,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 4,
+      "x": 768,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 5,
+      "x": 960,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 6,
+      "x": 1152,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    }
+  ],
+  "duration_ms": 292
+}

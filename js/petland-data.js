@@ -214,7 +214,7 @@ D.ARCADE_MASTER_MAX = 20;
 D.rushStage = function(n){
   n = D.clamp(Math.round(n || 1), 1, 30);
   return {
-    n, length: 150 + n * 11, speed: 10.5 + n * 0.55, gateEvery: Math.max(24, 42 - n * 0.4),
+    n, length: 150 + (n - 1) * 12, speed: 10.5 + n * 0.55, gateEvery: Math.max(24, 42 - n * 0.4),
     gateGood: Math.max(0.5, 0.78 - n * 0.006), trapFrom: 5, trapChance: n >= 5 ? Math.min(0.42, 0.12 + (n - 5) * 0.012) : 0,
     movingFrom: 9, enemyRate: 0.9 + n * 0.055, enemyHp: 1 + n * 0.07, boss: n % 5 === 0, bossHp: 18 + n * 3.2,
     startSquad: 3, seed: 1000 + n * 37

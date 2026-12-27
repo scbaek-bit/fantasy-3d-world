@@ -17,7 +17,7 @@ const V108 = D.V108 = D.V108 || {};
 const THREE = window.THREE;
 
 /* ================================================================ 0) 에셋 목록 */
-const Q = '?v=50';
+const Q = '?v=51';
 const CUTE_BASE = 'assets/models/fish/cute/';
 const REEF_BASE = 'assets/models/golly_reef/';
 const S = 0.01;                      /* 1px = 0.01 unit (바다 26 x 16 unit) */
@@ -851,8 +851,10 @@ function frame(dt){
     /* v46(#47234): 알 부화로 해금한 희귀 스킨(황금/무지개) — 플레이어 주변 오라 */
     { const skin = G.aquaSkin || null;
       if (skin) {
-        if (!A3.skinSprite) { const rtex = skin === 'rainbow' ? (A3.rainbowTex || (A3.rainbowTex = mkRainbowTex())) : (A3.auraTex || null); const sm = new THREE.SpriteMaterial({ map: rtex, color: skin === 'gold' ? 0xffd84a : 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); A3.sessionMats.push(sm); A3.skinSprite = new THREE.Sprite(sm); A3.skinSprite.renderOrder = 5; A3.scene.add(A3.skinSprite); A3.skinKey = skin; }
-        if (A3.skinKey !== skin) { A3.skinKey = skin; A3.skinSprite.material.map = skin === 'rainbow' ? (A3.rainbowTex || (A3.rainbowTex = mkRainbowTex())) : (A3.auraTex || null); A3.skinSprite.material.color.setHex(skin === 'gold' ? 0xffd84a : 0xffffff); A3.skinSprite.material.needsUpdate = true; }
+        /* v51(#49231): 4등급 스킨(일반/희귀/황금/무지개) 오라 색상 */
+        const _skCol = skin === 'gold' ? 0xffd84a : skin === 'rainbow' ? 0xffffff : skin === 'rare' ? 0x9fd8ff : 0x8ce690;
+        if (!A3.skinSprite) { const rtex = skin === 'rainbow' ? (A3.rainbowTex || (A3.rainbowTex = mkRainbowTex())) : (A3.auraTex || null); const sm = new THREE.SpriteMaterial({ map: rtex, color: _skCol, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); A3.sessionMats.push(sm); A3.skinSprite = new THREE.Sprite(sm); A3.skinSprite.renderOrder = 5; A3.scene.add(A3.skinSprite); A3.skinKey = skin; }
+        if (A3.skinKey !== skin) { A3.skinKey = skin; A3.skinSprite.material.map = skin === 'rainbow' ? (A3.rainbowTex || (A3.rainbowTex = mkRainbowTex())) : (A3.auraTex || null); A3.skinSprite.material.color.setHex(_skCol); A3.skinSprite.material.needsUpdate = true; }
         A3.skinSprite.visible = true; A3.skinSprite.position.set(wx, wy + Math.sin(t * 2.4) * 0.05, -0.04);
         A3.skinSprite.scale.setScalar(Math.max(1.1, len * 2.7)); A3.skinSprite.material.rotation = t * (skin === 'rainbow' ? 1.2 : 1.7);
         A3.skinSprite.material.opacity = 0.62 + 0.22 * Math.sin(t * 4.2);

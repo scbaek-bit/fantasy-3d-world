@@ -1,0 +1,89 @@
+{
+  "id": "slash_spin__impact_amber",
+  "name": "Spin Slash 360 (Impact Amber)",
+  "effect": "slash_spin",
+  "palette": "impact_amber",
+  "category": "slashes",
+  "frame_width": 192,
+  "frame_height": 192,
+  "frame_count": 9,
+  "fps": 24,
+  "loop": false,
+  "pivot_normalized": [
+    0.5,
+    0.5
+  ],
+  "pivot_px": [
+    96,
+    96
+  ],
+  "spritesheet": "spritesheets/slashes/slash_spin/slash_spin__impact_amber.png",
+  "sheet_width": 1728,
+  "sheet_height": 192,
+  "frames": [
+    {
+      "frame": 0,
+      "x": 0,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 1,
+      "x": 192,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 2,
+      "x": 384,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 3,
+      "x": 576,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 4,
+      "x": 768,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 5,
+      "x": 960,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 6,
+      "x": 1152,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 7,
+      "x": 1344,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 8,
+      "x": 1536,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    }
+  ],
+  "duration_ms": 375
+}

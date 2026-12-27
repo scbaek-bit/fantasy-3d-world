@@ -140,10 +140,20 @@ const AQ_HATCH_BUFFS = {
   growth: { ko: '통통 성장 가속', desc: '몸집 성장 +25% · 12초', col: '#8CE690' },
   xp:     { ko: '황금 아가미',   desc: 'XP 획득 ×2 · 12초',      col: '#FFD45E' }
 };
+/* v51(#49231): 알까기(부화) 4등급 물고기 스킨 — 일반 / 희귀 / 황금 / 무지개 */
 const AQ_RARE_SKINS = {
-  gold:    { ko: '황금 비늘 스킨', col: '#FFD45E', halo: 0xffd84a },
-  rainbow: { ko: '무지개 비늘 스킨', col: '#A8F0FF', halo: 0xffffff }
+  normal:  { ko: '일반 물고기 스킨', col: '#8CE690', halo: 0x8ce690, tier: 'normal' },
+  rare:    { ko: '희귀 은빛 스킨',   col: '#9FD8FF', halo: 0x9fd8ff, tier: 'rare' },
+  gold:    { ko: '황금 비늘 스킨',   col: '#FFD45E', halo: 0xffd84a, tier: 'gold' },
+  rainbow: { ko: '무지개 비늘 스킨', col: '#A8F0FF', halo: 0xffffff, tier: 'rainbow' }
 };
+const AQ_EGG_TIERS = {
+  normal:  { ko: '일반 알',   cost: 5,  egg: '🥚',      desc: '일반 62% · 희귀 18% · 버프 20%', odds: { normal: 0.62, rare: 0.18, buff: 0.20 } },
+  rare:    { ko: '희귀 알',   cost: 12, egg: '✨🥚',     desc: '희귀 45% · 황금 22% · 버프 33%',  odds: { rare: 0.45, gold: 0.22, buff: 0.33 } },
+  gold:    { ko: '황금 알',   cost: 25, egg: '🟡🥚',     desc: '황금 72% · 무지개 13% · 버프 15%', odds: { gold: 0.72, rainbow: 0.13, buff: 0.15 } },
+  rainbow: { ko: '무지개 알', cost: 40, egg: '🌈🥚',     desc: '무지개 비늘 스킨 100%!',          odds: { rainbow: 1.0 } }
+};
+const AQ_EGG = { tier: 'normal', last: null };
 
 const AQ_TIER_ART = ['clown', 'clown', 'blue_tang', 'blue_tang', 'puffer', 'puffer', 'angler', 'angler', 'shark', 'shark', 'shark', 'orca', 'orca', 'orca'];
 const AQ_TIER_NAME = ['아기 흰동가리', '흰동가리', '파랑돔', '파랑돔', '복어', '복어', '아귀', '아귀', '상어', '상어', '상어', '범고래', '범고래', '범고래'];
@@ -290,6 +300,7 @@ function aqStart(stage, opts){
   const root = V96.mkHud('aquaHud', '펫 아쿠아 먹방', '냠냠 헤엄! TOP 5 먹방 배틀', '');
   const cv = V96.mountCanvas(root, AQW, AQH);
   aqRoomBuild(root);
+  try { aqEggBuild(root); } catch (e) {}
   /* v44: 무한 모드 — '← 나가기'는 지금까지의 성장/기록을 정산하고 결과 화면으로 (그냥 사라지지 않는다) */
   try { const exb = root.querySelector('[data-v96-exit]'); if (exb && !exb._v44exit) { exb._v44exit = true; exb.addEventListener('click', (ev) => { const g = AQ.G; if (!g || g.over) return; ev.stopImmediatePropagation(); ev.preventDefault(); aqEndRun(g, true, 'exit'); }, true); } } catch (e) {}
   if (AQ.G) { AQ.G.active = false; if (AQ.G._raf) { try { cancelAnimationFrame(AQ.G._raf); } catch (e) {} } AQ.G._raf = null; }
@@ -762,6 +773,7 @@ function aqStep(dt){
   const rk = aqRanking(G);
   G.rank = rk.rank;
   const uiStr = 'Lv.' + G.lv + '|' + Math.floor(G.t) + '|' + rk.rank + '|' + (G.coins || 0);
+  { G._eggUiT = (G._eggUiT || 0) - dt; if (G._eggUiT <= 0) { G._eggUiT = 0.35; try { const ce = document.getElementById('aquaEggCount'); if (ce) { const t0 = '코인 ' + (G.coins || 0); if (ce.textContent !== t0) ce.textContent = t0; } const mc = document.getElementById('aegCoins'); if (mc && mc.textContent !== String(G.coins || 0)) mc.textContent = String(G.coins || 0); } catch (e) {} } }
   if (uiStr !== G.lastUi) {
     G.lastUi = uiStr;
     try {
@@ -1462,6 +1474,87 @@ function aqRoomBuild(root){
   AQR._wrap(); AQR.syncUi();
 }
 
+/* ================================================================ 4-c) v51(#49231): 알까기(부화) 수동 UI — 플레이 코인으로 4등급 알 부화 → 스킨 획득·도감 등록·즉시 착용 */
+function _aegEsc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function aqEggBuild(root){
+  if (!root) return;
+  if (!root.querySelector('#aquaEggBar')) {
+    const bar = document.createElement('div'); bar.id = 'aquaEggBar';
+    bar.innerHTML = '<button type="button" id="aquaEggBtn" aria-label="알까기 부화"><span class="egg-ico">🥚</span><span>알까기</span><em id="aquaEggCount">코인 0</em></button>';
+    const md = document.createElement('div'); md.id = 'aquaEggModal'; md.setAttribute('aria-hidden', 'true');
+    md.innerHTML =
+      '<div class="aeg-card" role="dialog" aria-label="알까기 · 물고기 부화">' +
+        '<div class="aeg-head"><b>🥚 알까기 · 물고기 부화</b><button type="button" class="aeg-x" data-aeg-close="1">닫기</button></div>' +
+        '<div class="aeg-coins">🪙 플레이 코인 <b id="aegCoins">0</b><span>진주알을 먹거나 상대를 삼키면 쌓여요</span></div>' +
+        '<div class="aeg-grid">' + Object.keys(AQ_EGG_TIERS).map(k => { const t = AQ_EGG_TIERS[k]; return '<button type="button" class="aeg-tier' + (k === AQ_EGG.tier ? ' on' : '') + '" data-aeg-tier="' + k + '"><span class="aeg-egg">' + t.egg + '</span><b>' + t.ko + '</b><small>' + t.desc + '</small><em>코인 ' + t.cost + '</em></button>'; }).join('') + '</div>' +
+        '<button type="button" class="aeg-hatch" id="aegHatchBtn">알 까기!</button>' +
+        '<div class="aeg-result" id="aegResult"></div>' +
+        '<div class="aeg-skins" id="aegSkins"></div>' +
+        '<div class="aeg-tip">부화한 스킨은 즉시 착용되고 도감에 기록돼요. 같은 알에서 버프가 나오면 이번 판 12초 동안 적용!</div>' +
+      '</div>';
+    root.appendChild(bar); root.appendChild(md);
+    bar.addEventListener('click', (e) => { if (e.target.closest('#aquaEggBtn')) { aqEggRender(); md.classList.add('open'); md.setAttribute('aria-hidden', 'false'); try { V96.sfx('select'); } catch (er) {} } });
+    md.addEventListener('click', (e) => {
+      if (e.target === md || e.target.closest('[data-aeg-close]')) { md.classList.remove('open'); md.setAttribute('aria-hidden', 'true'); return; }
+      const tb = e.target.closest('[data-aeg-tier]'); if (tb) { AQ_EGG.tier = tb.getAttribute('data-aeg-tier'); md.querySelectorAll('[data-aeg-tier]').forEach(b => b.classList.toggle('on', b === tb)); try { V96.sfx('select'); } catch (er) {} return; }
+      if (e.target.closest('#aegHatchBtn')) { aqEggDoHatch(); return; }
+      const sb = e.target.closest('[data-aeg-equip]'); if (sb) { aqEggEquip(sb.getAttribute('data-aeg-equip')); return; }
+    });
+  }
+  aqEggRender();
+}
+function aqEggRender(){
+  const G = AQ.G; if (!G) return;
+  const setT = (id, v) => { const el = document.getElementById(id); if (el && el.textContent !== String(v)) el.textContent = String(v); };
+  setT('aegCoins', G.coins || 0); setT('aquaEggCount', '코인 ' + (G.coins || 0));
+  const md = document.getElementById('aquaEggModal'); if (!md) return;
+  md.querySelectorAll('[data-aeg-tier]').forEach(b => { const k = b.getAttribute('data-aeg-tier'); const t = AQ_EGG_TIERS[k]; b.classList.toggle('on', k === AQ_EGG.tier); b.disabled = (G.coins || 0) < t.cost; });
+  const hb = document.getElementById('aegHatchBtn'); if (hb) { const t = AQ_EGG_TIERS[AQ_EGG.tier]; hb.disabled = (G.coins || 0) < t.cost; hb.textContent = '알 까기! (코인 ' + t.cost + ')'; }
+  const wrap = document.getElementById('aegSkins');
+  if (wrap) {
+    const own = G.aquaSkins || [];
+    let h = '<span>부화 도감 ' + own.length + '/' + Object.keys(AQ_RARE_SKINS).length + '</span>';
+    for (const k in AQ_RARE_SKINS) { const sd = AQ_RARE_SKINS[k]; const has = own.indexOf(k) >= 0; const eq = G.aquaSkin === k;
+      h += '<button type="button" class="aeg-skin' + (has ? ' own' : '') + (eq ? ' equipped' : '') + '" style="--sc:' + sd.col + '"' + (has ? ' data-aeg-equip="' + k + '"' : ' disabled') + '>' + (eq ? '✓ ' : '') + _aegEsc(sd.ko) + (has ? '' : ' · 잠김') + '</button>'; }
+    if (own.length) h += '<button type="button" class="aeg-skin" data-aeg-equip="none" style="--sc:#c4c9c9">스킨 해제</button>';
+    if (wrap.innerHTML !== h) wrap.innerHTML = h;
+  }
+}
+function aqEggDoHatch(){
+  const G = AQ.G; const md = document.getElementById('aquaEggModal'); if (!G || G.over) return null;
+  const tk = AQ_EGG.tier; const T = AQ_EGG_TIERS[tk]; const res = document.getElementById('aegResult');
+  if ((G.coins || 0) < T.cost) { try { V96.sfx('err'); } catch (e) {} if (res) res.innerHTML = '<b>코인이 부족해요!</b><span>필요 코인 ' + T.cost + ' · 보유 ' + (G.coins || 0) + ' — 진주알을 먹거나 상대를 삼키면 코인이 쌓여요.</span>'; return null; }
+  G.coins -= T.cost;
+  let roll = Math.random(), acc = 0, pick = 'buff'; for (const k in T.odds) { acc += T.odds[k]; if (roll <= acc) { pick = k; break; } }
+  const skins = G.aquaSkins || (G.aquaSkins = []);
+  let out;
+  if (pick === 'buff') {
+    const keys = ['speed', 'growth', 'xp']; const k = keys[(Math.random() * keys.length) | 0]; const def = AQ_HATCH_BUFFS[k];
+    G.eggBuf = G.eggBuf || { speed: 0, growth: 0, xp: 0 }; G.eggBuf[k] = Math.max(G.eggBuf[k] || 0, 12);
+    out = { kind: 'buff', key: k, ko: def.ko, desc: def.desc + ' · 이번 판 12초', col: def.col };
+  } else {
+    const def = AQ_RARE_SKINS[pick]; const isNew = skins.indexOf(pick) < 0;
+    if (isNew) skins.push(pick);
+    G.aquaSkin = pick; G.rareN = (G.rareN || 0) + 1;
+    try { const a = D.game.arcade; a.aquaSkins = skins.slice(); a.aquaSkin = pick; a.aquaHatched = a.aquaHatched || {}; a.aquaHatched[pick] = (a.aquaHatched[pick] || 0) + 1; a.aquaHatchTotal = (a.aquaHatchTotal || 0) + 1; if (D.save) D.save(); } catch (e) {}
+    out = { kind: 'skin', key: pick, ko: def.ko, desc: isNew ? '새 스킨 도감 등록! 즉시 착용했어요' : '이미 보유한 스킨 — 다시 착용했어요', col: def.col, skin: pick, isNew: isNew };
+  }
+  G.hatchN = (G.hatchN || 0) + 1;
+  G.eggHatch = Object.assign({ t: 0, dur: 3.0, gain: 0, n: G.hatchN, manual: true, tier: tk }, out);
+  G.flash = Math.max(G.flash || 0, 0.75);
+  try { V96.sfx('fever'); V96.haptic && V96.haptic([14, 26, 14, 26]); } catch (e) {}
+  if (res) res.innerHTML = '<b>' + (out.kind === 'skin' ? '✨ ' : '⚡ ') + _aegEsc(out.ko) + '</b><span>' + _aegEsc(out.desc) + (out.kind === 'skin' ? ' · 도감 ' + (G.aquaSkins || []).length + '/' + Object.keys(AQ_RARE_SKINS).length : '') + '</span>';
+  AQ_EGG.last = out; aqEggRender();
+  return out;
+}
+function aqEggEquip(sk){
+  const G = AQ.G; if (!G) return null;
+  if (!sk || sk === 'none') { G.aquaSkin = null; try { D.game.arcade.aquaSkin = null; if (D.save) D.save(); } catch (e) {} aqEggRender(); return null; }
+  if ((G.aquaSkins || []).indexOf(sk) < 0) return null;
+  G.aquaSkin = sk; try { D.game.arcade.aquaSkin = sk; if (D.save) D.save(); } catch (e) {}
+  try { V96.sfx('select'); } catch (e) {}
+  aqEggRender(); return sk;
+}
 /* ================================================================ 5) 상태 · 테스트 API */
 W.aquaState = function(){
   const G = AQ.G; if (!G) return null;
@@ -1471,7 +1564,7 @@ W.aquaState = function(){
     coins: G.coins || 0, statLv: Object.assign({}, G.statLv), stats: Object.assign({}, G.stats), nextIntroT: +(G.nextIntroT || 0).toFixed(1), introN: G.introN || 0, intruders: G.intruders || 0, lastIntruder: G.lastIntruder || null, best: Object.assign({}, G.best || {}),
     schools: G.schools.map(s => ({ x: Math.round(s.x), y: Math.round(s.y) })), pellets: G.foods.filter(f => f.sp === 'pellet' && !f.dead).length, eggs: G.foods.filter(f => f.sp === 'egg' && !f.dead).length, chests: G.foods.filter(f => f.sp === 'chest' && !f.dead).length, smalls: G.foods.filter(f => f.small && !f.dead).length, rainbows: G.foods.filter(f => f.rainbow && !f.dead).length, chipRects: (G.chipRects || []).length,
     eggHatch: G.eggHatch ? { kind: G.eggHatch.kind, key: G.eggHatch.key, ko: G.eggHatch.ko, desc: G.eggHatch.desc, t: +G.eggHatch.t.toFixed(2), dur: G.eggHatch.dur } : null, eggBuf: Object.assign({}, G.eggBuf || {}), hatchN: G.hatchN || 0, rareN: G.rareN || 0,
-    aquaSkin: G.aquaSkin || null, aquaSkins: (G.aquaSkins || []).slice(), rares: G.foods.filter(f => f.gold && !f.dead).map(f => ({ x: Math.round(f.x), y: Math.round(f.y), rainbow: !!f.rainbow, xp: f.xp })),
+    aquaSkin: G.aquaSkin || null, aquaSkins: (G.aquaSkins || []).slice(), eggUi: { btn: !!document.getElementById('aquaEggBtn'), modalOpen: !!(document.getElementById('aquaEggModal') && document.getElementById('aquaEggModal').classList.contains('open')), tier: AQ_EGG.tier, last: AQ_EGG.last, hatched: (D.game && D.game.arcade && D.game.arcade.aquaHatched) || {}, tiers: Object.keys(AQ_EGG_TIERS).map(k => ({ k: k, ko: AQ_EGG_TIERS[k].ko, cost: AQ_EGG_TIERS[k].cost })) }, rares: G.foods.filter(f => f.gold && !f.dead).map(f => ({ x: Math.round(f.x), y: Math.round(f.y), rainbow: !!f.rainbow, xp: f.xp })),
     lv: G.lv, xp: G.xp, xpNeed: aqNeed(G.lv), size: +G.size.toFixed(1), cm: G.cm, score: G.score,
     combo: G.combo, bestCombo: G.bestCombo, eats: G.eats, goldEats: G.goldEats, rivalEats: G.rivalEats, levelUps: G.levelUps,
     feverT: +G.feverT.toFixed(2), boostT: +G.boostT.toFixed(2), boostCd: +G.boostCd.toFixed(2),
@@ -1521,6 +1614,9 @@ V106.aquaDebug = {
   spawnEggNear(dx, dy){ const G = AQ.G; if (!G) return null; const f = aqSpawnSpecial(G, 'egg'); if (f) { f.x = G.p.x + (dx == null ? 46 : dx); f.y = G.p.y + (dy || 0); f.vx = 0; f.vy = 0; } return f ? { x: Math.round(f.x), y: Math.round(f.y) } : null; },
   hatchNow(){ const G = AQ.G; if (!G) return null; aqHatchEgg(G, AQW / 2, AQH / 2, 34); return G.eggHatch ? { kind: G.eggHatch.kind, key: G.eggHatch.key, ko: G.eggHatch.ko } : null; },
   setEggBuf(k, sec){ const G = AQ.G; if (!G || !G.eggBuf || G.eggBuf[k] == null) return null; G.eggBuf[k] = +sec || 0; return Object.assign({}, G.eggBuf); },
+  eggPick(tier){ if (AQ_EGG_TIERS[tier]) AQ_EGG.tier = tier; return AQ_EGG.tier; },
+  eggHatch(tier){ if (AQ_EGG_TIERS[tier]) AQ_EGG.tier = tier; return aqEggDoHatch(); },
+  eggEquip(sk){ return aqEggEquip(sk); },
   setRival(i, x, y, size){ const G = AQ.G; const r = G && G.rivals[i]; if (!r) return null; r.x = x; r.y = y; if (size) { r.size = size; r.base = size; } r.vx = 0; r.vy = 0; r.think = 0; return { name: r.name, size: +r.size.toFixed(1), x: r.x, y: r.y }; },
   setPlayerSize(size){ const G = AQ.G; if (!G) return null; G.size = size; return G.size; },
   forceTime(sec){ const G = AQ.G; if (!G) return null; G.t = sec; return G.t; },

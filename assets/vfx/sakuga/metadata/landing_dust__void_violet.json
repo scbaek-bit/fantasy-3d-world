@@ -1,0 +1,82 @@
+{
+  "id": "landing_dust__void_violet",
+  "name": "Landing Dust (Void Violet)",
+  "effect": "landing_dust",
+  "palette": "void_violet",
+  "category": "movement",
+  "frame_width": 192,
+  "frame_height": 128,
+  "frame_count": 8,
+  "fps": 24,
+  "loop": false,
+  "pivot_normalized": [
+    0.5,
+    0.84
+  ],
+  "pivot_px": [
+    96,
+    108
+  ],
+  "spritesheet": "spritesheets/movement/landing_dust/landing_dust__void_violet.png",
+  "sheet_width": 1536,
+  "sheet_height": 128,
+  "frames": [
+    {
+      "frame": 0,
+      "x": 0,
+      "y": 0,
+      "w": 192,
+      "h": 128
+    },
+    {
+      "frame": 1,
+      "x": 192,
+      "y": 0,
+      "w": 192,
+      "h": 128
+    },
+    {
+      "frame": 2,
+      "x": 384,
+      "y": 0,
+      "w": 192,
+      "h": 128
+    },
+    {
+      "frame": 3,
+      "x": 576,
+      "y": 0,
+      "w": 192,
+      "h": 128
+    },
+    {
+      "frame": 4,
+      "x": 768,
+      "y": 0,
+      "w": 192,
+      "h": 128
+    },
+    {
+      "frame": 5,
+      "x": 960,
+      "y": 0,
+      "w": 192,
+      "h": 128
+    },
+    {
+      "frame": 6,
+      "x": 1152,
+      "y": 0,
+      "w": 192,
+      "h": 128
+    },
+    {
+      "frame": 7,
+      "x": 1344,
+      "y": 0,
+      "w": 192,
+      "h": 128
+    }
+  ],
+  "duration_ms": 333
+}

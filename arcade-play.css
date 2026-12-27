@@ -267,7 +267,7 @@ html body #arcadePlay #aquaHud .v96-head .v96-exit,html body #arcadePlay #aquaHu
 }
 
 /* ================================================================
-   v50 (?v=50) — 실기기 피드백 일괄 완치
+   v50 (?v=51) — 실기기 피드백 일괄 완치
    ① 오락실 허브 버튼 내부 정렬 · 광학 수직 중앙
    ② 매치-3 풀블리드 베이커리 배경 + 꽉 찬 보드
    ③ 결과 모달 부제 알약 대비
@@ -351,7 +351,7 @@ html body #arcadePlay[data-game="match3"] {
   background-color: #ffdcd2 !important;
   background-image:
     linear-gradient(180deg, rgba(255, 250, 242, 0.14) 0%, rgba(255, 232, 224, 0.08) 48%, rgba(255, 216, 232, 0.20) 100%),
-    url('assets/artpack/backgrounds/match3.webp?v=50') !important;
+    url('assets/artpack/backgrounds/match3.webp?v=51') !important;
   background-size: cover, cover !important;
   background-position: center center, center center !important;
   background-repeat: no-repeat, no-repeat !important;
@@ -738,3 +738,220 @@ html body #arcadePlay:not([data-game="rush"]) > #arcadeQuitBtn { display: none !
 /* v50(#48595): 타일 킹 3매치 순간 안내 문구가 한 줄을 넘어 하단 바 높이가 변하며 보드가 위로 튀던 문제 — 높이 고정 + 한 줄 말줄임 */
 html body #arcadePlay #tileHud .v96-foot .tk-footline { height: 36px !important; min-height: 36px !important; max-height: 36px !important; padding: 0 6px 0 14px !important; }
 html body #arcadePlay #tileHud .v96-foot .tk-footline > span { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; min-width: 0 !important; }
+
+/* ================================================================
+   v51 (?v=51) — Sakuga VFX · 거대 보스 · 던전 글라스 미니맵 · 매치3 안전영역 · 보물상자 리빌
+   ================================================================ */
+/* ① 오락실 허브 제목 ↔ 부제 간격 (v50-hub-align 눈검수: gap 3px) */
+html body #arcadeHubModal .v9-sheet .sheet-head .sheet-title { gap: 3px !important; }
+@media(orientation:portrait) and (max-width:389px) {
+  html body #arcadeHubModal .sheet-title span { display: block !important; font-size: 10px !important; line-height: 1.15 !important; white-space: nowrap !important; }
+}
+
+/* ② 매치-3 실기기 안전 영역(43242) + 세로 균형 (상단 상태바 +28 · 하단 3버튼 바 56 · 보드/힌트 균등 배치) */
+html body #arcadePlay[data-game="match3"] #match3Hud.on {
+  padding: calc(max(14px, env(safe-area-inset-top, 0px)) + 28px) 4px max(56px, calc(env(safe-area-inset-bottom, 0px) + 44px)) !important;
+  justify-content: space-evenly !important;
+  gap: clamp(4px, 0.9vh, 9px) !important;
+}
+html body #arcadePlay[data-game="match3"] #match3Hud.on .m3-top {
+  top: calc(max(14px, env(safe-area-inset-top, 0px)) + 28px) !important;
+  position: static !important;
+  margin: 0 auto !important;
+}
+html body #arcadePlay[data-game="match3"] #match3Hud .m3-wrap,
+html body #arcadePlay[data-game="match3"] #match3Hud.on .m3-wrap { margin: 0 auto !important; }
+html body #arcadePlay[data-game="match3"] #match3Hud #m3Hint { margin-top: 0 !important; }
+html body #arcadePlay[data-game="match3"] #match3Hud #m3HintBtn { margin-bottom: 0 !important; }
+html body #arcadePlay[data-game="match3"] #arcadeQuitBtn {
+  top: calc(max(14px, env(safe-area-inset-top, 0px)) + 28px) !important;
+}
+html body #arcadePlay[data-game="match3"] #match3Hud.on #m3Board {
+  width: min(calc(100vw - 16px), 456px) !important;
+}
+@media (min-width: 850px) and (min-height: 661px) {
+  html body #arcadePlay[data-game="match3"] #match3Hud.on { justify-content: center !important; }
+}
+
+/* ③ 던전 미니맵 — 문서형 박스 → 메인 필드와 동일한 투명 화이트 글라스 + 탭 확대 보기 */
+html body.mode-dungeon #dungeonUI #dungeonMinimap {
+  position: fixed !important;
+  right: max(12px, env(safe-area-inset-right, 0px)) !important;
+  top: calc(max(12px, env(safe-area-inset-top, 0px)) + 64px) !important;
+  width: 62px !important; height: 62px !important;
+  padding: 0 !important; margin: 0 !important; box-sizing: border-box !important;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, 0.14) !important; background-image: none !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.70) !important;
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.10), 0 3px 12px rgba(6, 28, 36, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  pointer-events: auto !important; cursor: pointer; z-index: 18 !important;
+  transition: width .22s ease, height .22s ease, border-radius .22s ease, background .22s ease, top .22s ease, right .22s ease;
+}
+html body.mode-dungeon #dungeonUI .dg-map-toggle { display: none !important; }
+html body.mode-dungeon #dungeonUI.map-open #dungeonMinimap {
+  top: 50% !important; left: 50% !important; right: auto !important;
+  transform: translate(-50%, -50%);
+  width: min(82vw, 336px) !important; height: min(82vw, 336px) !important;
+  border-radius: 26px !important;
+  background: rgba(255, 255, 255, 0.42) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.86) !important;
+  box-shadow: 0 18px 44px rgba(10, 24, 36, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2);
+  z-index: 60 !important;
+}
+html body.mode-dungeon #dungeonUI.map-open::after {
+  content: '지도를 탭하면 닫힙니다'; position: fixed; left: 50%; bottom: max(94px, calc(env(safe-area-inset-bottom, 0px) + 70px));
+  transform: translateX(-50%); z-index: 61; pointer-events: none;
+  background: rgba(255, 255, 255, 0.82); color: #125d58; font-family: 'Jalgan', 'Jalnan', sans-serif; font-weight: 800; font-size: 11.5px;
+  padding: 5px 12px; border-radius: 999px; box-shadow: 0 2px 10px rgba(10, 24, 36, 0.22);
+}
+html body.mode-dungeon #dungeonUI.map-open { pointer-events: auto; }
+
+/* ④ 보물상자 리빌 — 황금 빛줄기 + 컬러 아이콘 바운스 팝 + 수량 */
+#svChest .sv-chest-result { position: relative; overflow: visible !important; }
+#svChest .sv-reveal { position: absolute; left: 50%; top: 42%; width: 0; height: 0; pointer-events: none; z-index: 0; }
+#svChest .sv-reveal .sv-goldburst {
+  position: absolute; left: -150px; top: -150px; width: 300px; height: 300px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 224, 102, .72) 0%, rgba(255, 196, 61, .32) 38%, rgba(255, 196, 61, 0) 70%);
+  animation: svGoldPulse 1.1s ease-out both;
+}
+#svChest .sv-reveal .sv-beam {
+  position: absolute; left: -3px; top: -170px; width: 6px; height: 210px; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 236, 150, 0) 0%, rgba(255, 224, 102, .95) 38%, rgba(255, 255, 255, .95) 60%, rgba(255, 224, 102, 0) 100%);
+  transform-origin: 50% 170px; filter: drop-shadow(0 0 8px rgba(255, 214, 90, .85));
+  animation: svBeamIn .5s cubic-bezier(.2,1.4,.4,1) both, svBeamFlick .9s ease-in-out .5s infinite alternate;
+}
+#svChest .sv-reveal .sv-beam.b2 { transform: rotate(42deg); animation-delay: .05s, .6s; }
+#svChest .sv-reveal .sv-beam.b3 { transform: rotate(-42deg); animation-delay: .1s, .7s; }
+#svChest .sv-reveal .sv-beam.b4 { transform: rotate(84deg); animation-delay: .15s, .8s; width: 4px; opacity: .8; }
+#svChest .sv-reveal .sv-beam.b5 { transform: rotate(-84deg); animation-delay: .2s, .9s; width: 4px; opacity: .8; }
+#svChest .sv-reveal .sv-spark { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #fff6c4; box-shadow: 0 0 12px 4px rgba(255, 224, 102, .9); animation: svSparkUp 1s ease-out .15s both; }
+#svChest .sv-reveal .sv-spark.s2 { left: -56px; top: 14px; animation-delay: .25s; width: 10px; height: 10px; }
+#svChest .sv-reveal .sv-spark.s3 { left: 48px; top: 6px; animation-delay: .35s; width: 11px; height: 11px; }
+#svChest .sv-rw-row { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 100%; }
+#svChest .sv-rw.pop {
+  position: relative; flex-direction: column; gap: 2px; min-width: 92px; padding: 10px 12px 8px;
+  border-radius: 20px !important; background: rgba(255, 253, 247, .94) !important; color: #232B2E !important;
+  box-shadow: 0 4px 0 rgba(74, 51, 33, .16), 0 10px 22px rgba(122, 84, 30, .20), inset 0 0 0 2px var(--rc, #FFD45E) !important;
+  animation: svRwPop .52s cubic-bezier(.18,1.55,.4,1) both; animation-delay: calc(var(--i, 0) * .1s + .12s);
+  text-align: center; line-height: 1.1;
+}
+#svChest .sv-rw.pop .sv-boost-ic { width: 46px !important; height: 46px !important; margin: 0 auto !important; filter: drop-shadow(0 3px 0 rgba(74, 51, 33, .22)); }
+#svChest .sv-rw.pop b { font-size: 12px; font-weight: 800; white-space: nowrap; }
+#svChest .sv-rw.pop em { font-style: normal; font-size: 15px; font-weight: 900; color: #B4520A; font-variant-numeric: tabular-nums; }
+#svChest .sv-rw.pop small { font-size: 9.5px; color: #6A655C; font-weight: 700; white-space: nowrap; }
+#svChest .sv-rw.pop .sv-rw-halo { position: absolute; inset: -10px; border-radius: 26px; background: radial-gradient(circle, color-mix(in srgb, var(--rc, #FFD45E) 40%, transparent) 0%, transparent 72%); z-index: -1; animation: svGoldPulse .9s ease-out both; }
+#svChest.reveal .sv-reels { display: none !important; }
+@keyframes svRwPop { 0% { transform: translateY(22px) scale(.25) rotate(-6deg); opacity: 0; } 55% { transform: translateY(-8px) scale(1.16) rotate(2deg); opacity: 1; } 78% { transform: translateY(3px) scale(.96) rotate(0deg); } 100% { transform: translateY(0) scale(1); opacity: 1; } }
+@keyframes svBeamIn { 0% { opacity: 0; scale: .3 0; } 100% { opacity: .9; } }
+@keyframes svBeamFlick { 0% { opacity: .55; } 100% { opacity: .95; } }
+@keyframes svGoldPulse { 0% { transform: scale(.3); opacity: 0; } 45% { opacity: 1; } 100% { transform: scale(1.05); opacity: .85; } }
+@keyframes svSparkUp { 0% { transform: translateY(30px) scale(.3); opacity: 0; } 40% { opacity: 1; } 100% { transform: translateY(-40px) scale(1); opacity: 0; } }
+
+/* ⑤ 아쿠아 먹방 — 알까기 버튼 · 알까기 모달 (v51 #49231) */
+#aquaEggBar { position: fixed; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 44px); z-index: 7; display: none !important; pointer-events: auto; }
+body #aquaHud.on #aquaEggBar { display: block !important; }
+#aquaEggBtn {
+  display: inline-flex; align-items: center; gap: 5px; height: 44px; padding: 0 14px 0 11px;
+  border-radius: 999px; border: 1.5px solid rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.26); color: #fff; font-family: 'Jalnan', sans-serif; font-weight: 800; font-size: 12.5px;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: 0 3px 12px rgba(6, 28, 36, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+#aquaEggBtn span.egg-ico { font-size: 17px; line-height: 1; filter: drop-shadow(0 1px 2px rgba(0,0,0,.28)); }
+#aquaEggBtn em { font-style: normal; font-size: 11px; opacity: .92; font-variant-numeric: tabular-nums; }
+#aquaEggModal { position: fixed; inset: 0; z-index: 76; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(4, 20, 36, 0.58); }
+#aquaEggModal.open { display: flex; }
+#aquaEggModal .aeg-card {
+  width: min(348px, 100%); max-height: 86dvh; overflow-y: auto; box-sizing: border-box; padding: 15px 14px 13px;
+  background: rgba(255, 250, 240, 0.95); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(255, 255, 255, 0.9); border-radius: 24px;
+  box-shadow: 0 18px 48px rgba(10, 24, 36, 0.36); color: #232B2E; font-family: 'Jalnan', sans-serif; text-align: left;
+}
+#aquaEggModal .aeg-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+#aquaEggModal .aeg-head b { font-size: 16px; font-weight: 900; color: #0D7A70; }
+#aquaEggModal .aeg-x { border: 0; border-radius: 999px; background: rgba(13, 122, 112, 0.12); color: #0D7A70; font-family: inherit; font-weight: 800; font-size: 12px; padding: 6px 12px; cursor: pointer; }
+#aquaEggModal .aeg-coins { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 10px; padding: 6px 12px; border-radius: 999px; background: #FFF3D0; color: #8A5A00; font-weight: 900; font-size: 12.5px; }
+#aquaEggModal .aeg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#aquaEggModal .aeg-tier {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 11px; border-radius: 16px;
+  border: 2px solid rgba(13, 122, 112, 0.14); background: #fffdf8; color: #232B2E; font-family: inherit; text-align: left; cursor: pointer;
+  box-shadow: 0 3px 0 rgba(24, 44, 42, 0.10); -webkit-tap-highlight-color: transparent;
+}
+#aquaEggModal .aeg-tier:disabled { opacity: .45; }
+#aquaEggModal .aeg-tier.on { border-color: #0D7A70; background: #EFFFFB; box-shadow: 0 3px 0 #0D7A70; }
+#aquaEggModal .aeg-tier b { font-size: 13px; font-weight: 900; }
+#aquaEggModal .aeg-tier .aeg-egg { font-size: 20px; line-height: 1; }
+#aquaEggModal .aeg-tier small { font-size: 10.5px; color: #5C6B68; font-weight: 700; line-height: 1.25; }
+#aquaEggModal .aeg-tier em { font-style: normal; font-size: 11.5px; font-weight: 900; color: #B4520A; }
+#aquaEggModal .aeg-hatch {
+  width: 100%; margin-top: 12px; min-height: 50px; border: 0; border-radius: 999px; cursor: pointer;
+  background: #0D7A70; color: #fff; font-family: inherit; font-weight: 900; font-size: 15px; box-shadow: 0 4px 0 #085A52;
+}
+#aquaEggModal .aeg-hatch:active { transform: translateY(2px); box-shadow: 0 2px 0 #085A52; }
+#aquaEggModal .aeg-result { margin-top: 10px; padding: 11px 12px; border-radius: 16px; background: #FFF7E0; border: 1.5px dashed #E8B84A; min-height: 44px; }
+#aquaEggModal .aeg-result:empty { display: none; }
+#aquaEggModal .aeg-result b { display: block; font-size: 14px; font-weight: 900; color: #B4520A; margin-bottom: 2px; }
+#aquaEggModal .aeg-result span { font-size: 11.5px; color: #4A5A57; font-weight: 700; line-height: 1.35; }
+#aquaEggModal .aeg-skins { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#aquaEggModal .aeg-skins > span { font-size: 11px; font-weight: 800; color: #5C6B68; }
+#aquaEggModal .aeg-skin { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 800; background: #F1F6F5; color: #5C6B68; border: 1.5px solid transparent; font-family: inherit; cursor: pointer; }
+#aquaEggModal .aeg-skin.own { color: #232B2E; background: #FFFDF8; border-color: var(--sc, #FFD45E); }
+#aquaEggModal .aeg-skin.equipped { box-shadow: 0 0 0 2px #0D7A70; }
+#aquaEggModal .aeg-tip { margin-top: 8px; font-size: 10.5px; color: #6A7A76; font-weight: 700; line-height: 1.35; }
+
+/* ⑥ 던전 몹 말풍선 복구(#48935) — style-arcade 가 #emoteLayer 를 숨기던 문제 */
+html body.mode-dungeon #emoteLayer { display: block !important; z-index: 26 !important; pointer-events: none !important; }
+html body.mode-dungeon #emoteLayer .bubble3d {
+  background: rgba(255, 252, 246, 0.94) !important; color: #232B2E !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.9) !important; border-radius: 999px !important;
+  box-shadow: 0 4px 14px rgba(8, 20, 32, 0.34) !important;
+  font-family: 'Jalnan', sans-serif !important; font-weight: 800 !important; font-size: 11.5px !important;
+  padding: 4px 11px !important; max-width: min(64vw, 210px) !important; white-space: nowrap !important;
+  text-shadow: none !important;
+}
+
+/* ⑦ 실시간 콤보 카운터 HUD (#48868) — 필드·던전 공용 */
+#comboHud {
+  position: fixed; left: 50%; top: calc(max(64px, env(safe-area-inset-top, 0px) + 62px)); transform: translate(-50%, -8px) scale(.86);
+  z-index: 24; pointer-events: none; opacity: 0; transition: opacity .16s ease, transform .16s ease;
+  display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px 6px;
+  border-radius: 999px; background: rgba(255, 255, 255, 0.20); border: 1.5px solid rgba(255, 255, 255, 0.70);
+  box-shadow: 0 3px 12px rgba(6, 28, 36, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  color: #fff; font-family: 'Jalnan', sans-serif; font-weight: 800; font-size: 13px;
+  text-shadow: 0 1px 3px rgba(6, 28, 36, 0.55);
+}
+#comboHud.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+#comboHud b { font-weight: 800; letter-spacing: -.01em; white-space: nowrap; }
+#comboHud em { font-style: normal; font-weight: 900; color: #FFE87A; font-size: 17px; font-variant-numeric: tabular-nums; }
+#comboHud .cb-bar { position: absolute; left: 12px; right: 12px; bottom: 4px; height: 3px; border-radius: 999px; background: linear-gradient(90deg, #FFE87A, #FF9A4C); transform-origin: left center; animation: cplComboBar linear both; }
+#comboHud.hot { background: rgba(255, 196, 61, 0.30); border-color: rgba(255, 232, 122, 0.9); }
+#comboHud.hot em { color: #FFD23A; font-size: 19px; }
+#comboHud.go em { display: inline-block; animation: cplComboPop .26s cubic-bezier(.2,1.7,.4,1) both; }
+@keyframes cplComboBar { 0% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
+@keyframes cplComboPop { 0% { transform: scale(1.5); } 100% { transform: scale(1); } }
+body.mode-arcade #comboHud, body.mode-title #comboHud, body.mode-cafe #comboHud, body.mode-arena #comboHud { opacity: 0 !important; }
+
+/* ⑧ 던전 보물상자 리빌 팝 (황금 빛줄기 + 컬러 코인 아이콘 바운스) */
+.dg-chest-pop { position: absolute; transform: translate(-50%, -100%); pointer-events: none; z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 2px; animation: dgChestPop 1.55s cubic-bezier(.2,1.5,.4,1) both; }
+.dg-chest-pop .dg-cp-halo { position: absolute; left: 50%; top: 34%; width: 170px; height: 170px; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(255, 224, 102, .82) 0%, rgba(255, 196, 61, .32) 40%, rgba(255, 196, 61, 0) 70%); }
+.dg-chest-pop .dg-cp-beam { position: absolute; left: 50%; top: -120px; width: 16px; height: 190px; transform: translateX(-50%); background: linear-gradient(180deg, rgba(255, 236, 150, 0) 0%, rgba(255, 235, 140, .95) 50%, rgba(255, 224, 102, .2) 100%); filter: drop-shadow(0 0 12px rgba(255, 214, 90, .9)); border-radius: 999px; animation: dgBeam 1.2s ease-out both; }
+.dg-chest-pop img { position: relative; width: 58px; height: 58px; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(74, 51, 33, .32)); }
+.dg-chest-pop b { position: relative; font-family: 'Jalnan', sans-serif; font-size: 13px; font-weight: 800; color: #fff; background: rgba(13, 122, 112, 0.92); padding: 3px 12px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 8px rgba(6, 28, 36, .3); }
+.dg-chest-pop b em { font-style: normal; color: #FFE87A; font-weight: 900; }
+@keyframes dgChestPop { 0% { transform: translate(-50%, -80%) scale(.3); opacity: 0; } 30% { transform: translate(-50%, -112%) scale(1.12); opacity: 1; } 72% { transform: translate(-50%, -108%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -140%) scale(.96); opacity: 0; } }
+@keyframes dgBeam { 0% { transform: translateX(-50%) scaleY(.2); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateX(-50%) scaleY(1.1); opacity: 0; } }
+html body #arcadePlay[data-game="match3"] #m3Exit {
+  top: calc(max(14px, env(safe-area-inset-top, 0px)) + 28px) !important;
+}
+html body #arcadePlay[data-game="match3"] #match3Hud.on { padding-top: calc(max(14px, env(safe-area-inset-top, 0px)) + 28px) !important; }
+html body #arcadePlay[data-game="match3"] #match3Hud.on .m3-top { padding-left: 96px !important; }
+#aquaEggBar { left: 96px !important; right: auto !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 98px) !important; }
+#aquaEggModal .aeg-coins { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 2px !important; width: 100%; box-sizing: border-box; border-radius: 14px !important; padding: 8px 12px 9px !important; white-space: normal !important; }
+#aquaEggModal .aeg-coins b { display: inline; font-size: 13px; font-weight: 900; color: #8A5A00; white-space: normal; }
+#aquaEggModal .aeg-coins span { display: block; font-size: 10.5px; font-weight: 700; color: #8A6A2A; line-height: 1.3; white-space: normal; }
+#aquaEggBar { left: 12px !important; }
+html body.mode-dungeon #dungeonUI #dungeonMinimap { top: calc(max(12px, env(safe-area-inset-top, 0px)) + 96px) !important; }

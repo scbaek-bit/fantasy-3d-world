@@ -1,0 +1,75 @@
+{
+  "id": "hit_spark_light__impact_amber",
+  "name": "Light Hit Spark (Impact Amber)",
+  "effect": "hit_spark_light",
+  "palette": "impact_amber",
+  "category": "hits",
+  "frame_width": 128,
+  "frame_height": 128,
+  "frame_count": 7,
+  "fps": 24,
+  "loop": false,
+  "pivot_normalized": [
+    0.5,
+    0.5
+  ],
+  "pivot_px": [
+    64,
+    64
+  ],
+  "spritesheet": "spritesheets/hits/hit_spark_light/hit_spark_light__impact_amber.png",
+  "sheet_width": 896,
+  "sheet_height": 128,
+  "frames": [
+    {
+      "frame": 0,
+      "x": 0,
+      "y": 0,
+      "w": 128,
+      "h": 128
+    },
+    {
+      "frame": 1,
+      "x": 128,
+      "y": 0,
+      "w": 128,
+      "h": 128
+    },
+    {
+      "frame": 2,
+      "x": 256,
+      "y": 0,
+      "w": 128,
+      "h": 128
+    },
+    {
+      "frame": 3,
+      "x": 384,
+      "y": 0,
+      "w": 128,
+      "h": 128
+    },
+    {
+      "frame": 4,
+      "x": 512,
+      "y": 0,
+      "w": 128,
+      "h": 128
+    },
+    {
+      "frame": 5,
+      "x": 640,
+      "y": 0,
+      "w": 128,
+      "h": 128
+    },
+    {
+      "frame": 6,
+      "x": 768,
+      "y": 0,
+      "w": 128,
+      "h": 128
+    }
+  ],
+  "duration_ms": 292
+}

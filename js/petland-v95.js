@@ -426,6 +426,9 @@ UI.dungeonHudTick = function(rm){
     _dgMapBound = true;
     const tg = document.getElementById('dungeonMapToggle');
     if (tg && !tg._bound) { tg._bound = true; tg.addEventListener('click', () => { const col = ui.classList.toggle('map-collapsed'); tg.setAttribute('aria-pressed', col ? 'true' : 'false'); tg.textContent = col ? '지도 ▴' : '지도 ▾'; }); }
+    /* v51(41780): 투명 글라스 미니맵 탭 → 확대 보기 토글 */
+    const mc = document.getElementById('dungeonMinimap');
+    if (mc && !mc._dgBound) { mc._dgBound = true; mc.setAttribute('role', 'button'); mc.setAttribute('aria-label', '던전 미니맵 확대 보기'); mc.setAttribute('tabindex', '0'); const tog = (ev) => { try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {} if (W.dungeonToggleMap) W.dungeonToggleMap(); try { Sfx().click && Sfx().click(); } catch (e) {} }; mc.addEventListener('click', tog); mc.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') tog(ev); }); }
   }
 };
 
@@ -438,12 +441,12 @@ const _MOB_LINES_SPOT = ['누구냐!', '침입자다!', '여긴 못 들어와!']
 UI.say = function(key, text, x, y, z, cam, dur){
   try {
     if (D.game.settings && D.game.settings.showBubbles === false) return false;
-    UI._sayLast = UI._sayLast || {}; const now = performance.now();
-    if (UI._sayLast[key] && now - UI._sayLast[key] < 11000) return false;
+    UI._sayLast = UI._sayLast || {}; const now = performance.now(); const _dgMode = !!(D.app && D.app.mode === 'dungeon');
+    if (UI._sayLast[key] && now - UI._sayLast[key] < (_dgMode ? 4200 : 11000)) return false;
     /* v10.5: 필드에서는 펫 말풍선 동시 1개만 (기존 3개 → 화면 밖 잘림 방지) */
     const _fieldMode = !!(D.app && D.app.mode === 'field');
     if (_fieldMode) { (UI._bubbles || []).forEach(b => { try { b.el.remove(); } catch (e) {} }); UI._bubbles.length = 0; }
-    else if ((UI._bubbles || []).length >= 3) return false;
+    else if ((UI._bubbles || []).length >= (_dgMode ? 4 : 3)) return false;
     if (!cam || !UI.bubbleAt) return false;
     UI._sayLast[key] = now; UI.bubbleAt(String(text).slice(0, 22), x, y, z, cam, dur || 1.8); return true;
   } catch (e) { return false; }

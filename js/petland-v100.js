@@ -10,6 +10,7 @@ const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 const Q = '?v=37';
 const MG = (p) => 'assets/minigames/' + p + (/[.](png|jpg|jpeg|webp)$/i.test(p) ? '' : '.png') + Q;
+const SRC_OF = (p) => /^assets\//.test(p) ? p + (p.indexOf('?') >= 0 ? '' : '?v=51') : MG(p);
 
 /* ---------------- ① 캔버스 폰트: 여기어때 잘난체 단일 ---------------- */
 try {
@@ -85,7 +86,7 @@ try {
 /* ---------------- ④ 아이템 PNG 연동 (교환소 · 상점 변경권 · 가방 · 결과 카드) ---------------- */
 const ITEM_PNG = {
   coin: 'v100-extra/item-coin-bag', candy: 'v100-extra/item-evo-candy', gacha: 'v100-extra/item-arcade-ticket', egg: 'v100-extra/item-pet-egg',
-  scroll: 'v100-extra/item-upgrade-stone', decor: 'v100-extra/item-gem-pack', goldcandy: 'v100-extra/item-gold-key', legendgear: 'v100-extra/item-gold-key',
+  scroll: 'v100-extra/item-upgrade-stone', decor: 'v100-extra/item-gem-pack', /* v51(v50-modal-exchange 눈검수): 둘 다 열쇠 → 황금 사탕 / 전설 검 1:1 분리 */ goldcandy: 'v100-extra/item-gold-evo-candy', legendgear: 'assets/items/p1-tiers/legendary-sword.webp',
   clsChange: 'v100-extra/item-ticket-class', nameChange: 'v100-extra/item-ticket-name',
   potion: 'v100-extra/item-hp-potion', mpPotion: 'v100-extra/item-mp-potion', treasure: 'v100-extra/item-treasure-map', gem: 'v100-extra/item-gem-pack'
 };
@@ -94,7 +95,7 @@ function decorateItems(root){
   /* 경품 교환소 */
   root.querySelectorAll('.v96-exitem').forEach(el => {
     const b = el.querySelector('[data-ex-buy]'); if (!b) return; const id = b.getAttribute('data-ex-buy'); const p = ITEM_PNG[id]; if (!p) return;
-    const ico = el.querySelector('.vex-ico'); if (ico && !ico.querySelector('img')) { ico.classList.add('v100-item-ico'); ico.innerHTML = '<img src="' + MG(p) + '" alt="" draggable="false">'; }
+    const ico = el.querySelector('.vex-ico'); if (ico && (!ico.querySelector('img') || ico.querySelector('img').getAttribute('src') !== SRC_OF(p))) { ico.classList.add('v100-item-ico'); ico.innerHTML = '<img src="' + SRC_OF(p) + '" alt="" draggable="false">'; }
   });
   /* 상점 변경권 카드 */
   root.querySelectorAll('.shop-card').forEach(el => {

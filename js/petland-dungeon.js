@@ -381,7 +381,8 @@ const MOB_ROLES = {
   warrior: { src: 'warrior', ko: '해골 전사', hp: 48, spd: 2.2, dmg: 9, h: 1.55, teleT: 0.56, teleCol: 0xff5a2a, teleR: 2.15 },
   rogue: { src: 'rogue', ko: '해골 도적', hp: 40, spd: 3.1, dmg: 7, h: 1.45, teleT: 0.34, teleCol: 0xffd23a, teleR: 1.55 },
   mage: { src: 'mage', ko: '해골 마법사', hp: 38, spd: 2.0, dmg: 8, h: 1.42, ranged: true, teleT: 0.66, teleCol: 0xa64dff, teleR: 2.6 },
-  elite: { src: 'warrior', ko: '붉은눈 정예 해골', hp: 96, spd: 2.4, dmg: 13, h: 2.1, elite: true, teleT: 0.72, teleCol: 0xff2a1a, teleR: 2.45 }
+  elite: { src: 'warrior', ko: '붉은눈 정예 해골', hp: 96, spd: 2.4, dmg: 13, h: 2.1, elite: true, teleT: 0.72, teleCol: 0xff2a1a, teleR: 2.45 },
+  bomber: { src: 'minion', ko: '자폭 해골', hp: 26, spd: 3.4, dmg: 8, h: 1.28, teleT: 0.4, teleCol: 0xff8a2a, teleR: 1.7 }
 };
 /* v10.4: 던전 밸런스 — 일반 몹 3~4타 / 엘리트 6~8타 / 보스 15~25타 (현재 모험가 ATK 기준, 장비 강화로 한방 컷 되는 것 방지) */
 function dgHitDmg(){ try { const g = W.heroGear ? W.heroGear() : null; return Math.max(6, Math.round(((g && g.atk) || 12) * 1.05)); } catch (e) { return 13; } }
@@ -390,13 +391,14 @@ function dgBossHpFor(){ const g = (function(){ try { return W.heroGear ? W.heroG
 function mobPlan(){
   const plan = [];
   G.rooms.forEach(r => {
-    if (r.type === 'entry') { for (let k = 0; k < 2; k++) plan.push({ room: r.id, role: 'minion' }); return; } /* v10.0: 시작 회랑에도 보이는 경비병 2명 */
-    let n = 5, roles = ['minion', 'minion', 'warrior', 'rogue', 'minion'];
-    if (r.type === 'hall') { n = 6; roles = ['minion', 'minion', 'warrior', 'rogue', 'mage', 'minion']; }
-    else if (r.type === 'treasure') { n = 4; roles = ['rogue', 'minion', 'minion', 'warrior']; }
-    else if (r.type === 'shrine') { n = 4; roles = ['mage', 'mage', 'minion', 'warrior']; }
-    else if (r.type === 'miniboss') { n = 6; roles = ['elite', 'warrior', 'warrior', 'rogue', 'minion', 'mage']; }
-    else if (r.type === 'boss') { n = 4; roles = ['warrior', 'warrior', 'mage', 'rogue']; }
+    /* v51(#48905): 몹 수 상향 — 방마다 4~6마리 → 7~12마리, 역할 혼합 (한 방에 6~10초 교전 유지) */
+    if (r.type === 'entry') { for (let k = 0; k < 4; k++) plan.push({ room: r.id, role: k % 2 ? 'rogue' : 'minion' }); return; } /* 시작 회랑 경비병 4명 */
+    let n = 8, roles = ['minion', 'minion', 'warrior', 'rogue', 'minion', 'bomber', 'rogue', 'minion'];
+    if (r.type === 'hall') { n = 11; roles = ['minion', 'minion', 'warrior', 'rogue', 'mage', 'minion', 'warrior', 'bomber', 'rogue', 'minion', 'mage']; }
+    else if (r.type === 'treasure') { n = 7; roles = ['rogue', 'minion', 'minion', 'warrior', 'bomber', 'rogue', 'minion']; }
+    else if (r.type === 'shrine') { n = 9; roles = ['mage', 'mage', 'minion', 'warrior', 'rogue', 'bomber', 'mage', 'minion', 'warrior']; }
+    else if (r.type === 'miniboss') { n = 10; roles = ['elite', 'warrior', 'warrior', 'rogue', 'minion', 'mage', 'bomber', 'warrior', 'rogue', 'mage']; }
+    else if (r.type === 'boss') { n = 7; roles = ['warrior', 'warrior', 'mage', 'rogue', 'minion', 'bomber', 'mage']; }
     for (let k = 0; k < n; k++) plan.push({ room: r.id, role: roles[k % roles.length] });
   });
   return plan;
@@ -414,8 +416,13 @@ function svBuildMobs(sc){
       const box = new THREE.Box3().setFromObject(model); const rawH = Math.max(0.01, box.max.y - box.min.y); const s = RT.h / rawH; model.scale.setScalar(s); model.position.y = -box.min.y * s;
       model.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = false; if (o.material) { const mm = o.material.clone(); mm.userData = mm.userData || {}; if (RT.elite && mm.color) mm.color.lerp(new THREE.Color(0xff6a5a), 0.4); if (RT.elite && mm.emissive) { mm.emissive.setHex(0xaa1a1a); mm.emissiveIntensity = 0.8; } if (spec.role === 'mage' && mm.emissive) { mm.emissive.setHex(0x6a2aff); mm.emissiveIntensity = 0.7; } if (mm.envMapIntensity != null) mm.envMapIntensity = 0.6; o.material = mm; mats.push(mm); } } });
       mixer = new THREE.AnimationMixer(model); const by = {}; (gltf.animations || []).forEach(c => by[c.name] = c);
-      const take = (n) => { for (const k of [n, 'Idle']) if (by[k]) return mixer.clipAction(by[k]); return null; };
-      acts.idle = take('Idle') || take('Walking_A'); acts.run = take('Running_A') || take('Walking_A'); acts.atk = take('1H_Melee_Attack_Chop') || take('Spellcast_Shoot') || take('Walking_A'); acts.die = take('Death_A');
+      /* v51(#48935): GLB 모션 다양화 — 역할별 공격 클립 3~4종 + 피격/구르기/이동 변주 */
+      const takeN = (names, once) => { for (const k of names) if (by[k]) { const a = mixer.clipAction(by[k]); if (once) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } else a.setLoop(THREE.LoopRepeat, Infinity); return a; } return null; };
+      acts.idle = takeN(['Idle', 'Walking_A']); acts.walk = takeN(['Walking_A', 'Running_A']); acts.run = takeN(['Running_A', 'Running_B', 'Walking_A']);
+      const _atkPool = spec.role === 'mage' ? ['Spellcast_Shoot', 'Spellcast_Raise', '1H_Melee_Attack_Chop'] : spec.role === 'rogue' ? ['1H_Melee_Attack_Stab', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Chop'] : (spec.role === 'elite' || spec.role === 'warrior') ? ['1H_Melee_Attack_Chop', '2H_Melee_Attack_Chop', '1H_Melee_Attack_Slice_Diagonal', '2H_Melee_Attack_Slice'] : ['1H_Melee_Attack_Chop', '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Stab'];
+      acts.atks = _atkPool.map(n => takeN([n], true)).filter(Boolean); if (!acts.atks.length) { const a = takeN(['1H_Melee_Attack_Chop', 'Spellcast_Shoot', 'Walking_A'], true); if (a) acts.atks = [a]; }
+      acts.atk = acts.atks[0] || acts.idle;
+      acts.hit = takeN(['Hit_A', 'Hit_B'], true); acts.dodge = takeN(['Dodge_Forward', 'Dodge_Backward'], true); acts.die = takeN(['Death_A'], true);
       if (acts.idle) acts.idle.play();
       group.add(model);
     } catch (e) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.8, RT.h, 0.6), new THREE.MeshStandardMaterial({ color: 0xe8e4d8 })); m.position.y = RT.h / 2; group.add(m); model = m; }
@@ -431,7 +438,7 @@ function spawnMobsForRun(){
     const k = r.mobs.length; const n = mobPlan().filter(q => q.room === r.id).length;
     const a = k / Math.max(1, n) * TAU + r.id * 0.6; const rr = r.type === 'boss' ? r.r * 0.5 : r.r * 0.55;
     p.x = p.homeX = r.x + Math.cos(a) * rr; p.z = p.homeZ = r.z + Math.sin(a) * rr;
-    p.hp = p.maxHp = dgMobHpFor(p.role, p.RT.hp); p.alive = true; p.active = true; p.dying = false; p.aggro = false; p.atkCd = 0.6 + Math.random() * 0.6; p.atkT = 0; p.flashT = 0; p.state = 'idle';
+    p.hp = p.maxHp = dgMobHpFor(p.role, p.RT.hp); p.alive = true; p.active = true; p.dying = false; p.aggro = false; p.atkCd = 0.6 + Math.random() * 0.6; p.atkT = 0; p.flashT = 0; p.state = 'idle'; p.windup = 0; p.swingT = 0; p.swingHit = false; p.atkN = p.idx | 0; if (p.tele) p.tele.visible = false;
     p.group.visible = true; p.group.position.set(p.x, 0, p.z); p.group.rotation.set(0, Math.atan2(r.x - p.x, r.z - p.z) || 0, 0); p.group.scale.setScalar(1);
     if (p.mixer) { try { p.mixer.stopAllAction(); if (p.acts.idle) { p.acts.idle.reset().play(); p.cur = 'idle'; } } catch (e) {} }
     r.mobs.push(p); G.mobs.push(p);
@@ -490,12 +497,12 @@ W.enterDungeon = function(){
   G.boss = makeBoss();
   W.dungeonResetCam(); if (G.player.maxHp < 180) { G.player.maxHp = 180; } G.player.hp = G.player.maxHp;
   { const _pd0 = window.innerWidth / window.innerHeight < 0.85 ? 17.2 : 15.2; G.camDist = _pd0; const _pp = Math.sin(0.96); G.cam.position.set(entry.x, 1.35 + _pp * _pd0, entry.z + Math.cos(0.96) * _pd0); }
-  G.strike = { combo: 0 }; G.lastStrike = ''; G.skillCd = 0; G.dodgeCd = 0; G.dodgeT = 0; G._inX = G._inZ = 0; G.heroReactT = 0; G.heroSquash = 0;
+  G.strike = { combo: 0 }; G.lastStrike = ''; G.skillCd = 0; G.dodgeCd = 0; G.dodgeT = 0; G._inX = G._inZ = 0; G.heroReactT = 0; G.heroSquash = 0; G.combo = 0; G.comboT = 0; G.bestCombo = 0;
   if (G.hero) { try { G.hero.dispose?.(); G.scene.remove(G.hero.group); } catch (e) {} }
   G.hero = W.makeClassHero ? W.makeClassHero((D.game.hero || {}).cls || 'knight', {}) : null;
   if (G.hero) { G.scene.add(G.hero.group); G.hero.group.position.set(G.player.x, 0, G.player.z); }
   try { window.GameAudio && window.GameAudio.setMood && window.GameAudio.setMood('dungeon'); window.GameAudio && window.GameAudio.door && window.GameAudio.door(); } catch (e) {}
-  G._mapInit = false;
+  G._mapInit = false; G.mapBig = false; G.bossCam = 0; { const ui = document.getElementById('dungeonUI'); if (ui) ui.classList.remove('map-open'); }
   return { ok: true, rooms: G.rooms.length, entry: { x: entry.x, z: entry.z }, span: { x: 170, z: 210 }, mobs: G.mobs.length };
 };
 W.exitDungeon = function(){
@@ -515,15 +522,17 @@ W.dungeonHitBoss = function(dmg){
     dmg = Math.round(dmg * 1.25);
     D.UI?.toast?.('반격! 피해 +25%', 'good');
   }
-  B.hp = Math.max(0, B.hp - dmg); B.flashT = 0.16; try { if (D.UI && D.UI.say) { if (B.hp <= 0) D.UI.say('boss:die', '크아악… 성역이…!', B.x, 9.4, B.z, G.cam, 2.2); else if (B.hp / B.maxHp < 0.25) D.UI.say('boss:low', '말도 안 돼…!', B.x, 9.4, B.z, G.cam, 1.8); } } catch (e) {}
+  B.hp = Math.max(0, B.hp - dmg); B.flashT = 0.16; { G.combo = (G.combo || 0) + 1; G.comboT = 1.6; G.bestCombo = Math.max(G.bestCombo || 0, G.combo); } try { if (D.UI && D.UI.say) { if (B.hp <= 0) D.UI.say('boss:die', '크아악… 성역이…!', B.x, 9.4, B.z, G.cam, 2.2); else if (B.hp / B.maxHp < 0.25) D.UI.say('boss:low', '말도 안 돼…!', B.x, 9.4, B.z, G.cam, 1.8); } } catch (e) {}
   B.mats.forEach(mm => { if (mm && mm.emissive) { mm.emissive.setHex(0xffffff); mm.emissiveIntensity = 1; } });
   addFloatD('-' + dmg, B.x, 5.6, B.z, '#ffe033', true);
   if (G.fx) G.fx.burst(B.x, 3.0, B.z, { color: 0xffd45e, count: 16, speed: 4.2, up: 3.2, size: 0.4, life: 0.6, tex: 'star' });
+  try { if (D.Sakuga && G.scene) D.Sakuga.hit(G.scene, B.x + rand2(-0.8, 0.8), 2.8 + rand2(-0.5, 1.2), B.z + rand2(-0.8, 0.8), { heavy: true, crit: Math.random() < 0.25, pal: 'impact_amber', size: 3.6 }); } catch (e) {}
   try { window.GameAudio && window.GameAudio.clash && window.GameAudio.clash({ heavy: true, vol: 0.85 }); } catch (e) {}
   if (B.hp <= 0) {
     G.teleRing.visible = false; B.tele = null;
     B.alive = false; B.state = 'dead'; B.t = 0; G.state = 'clear';
     const res = D.dungeonBossReward(); G.bossResult = res;
+    try { if (D.Sakuga && G.scene) { D.Sakuga.play(G.scene, 'ko_finisher', { x: B.x, y: 3.4, z: B.z, pal: 'crimson_fury', size: 10.5 }); D.Sakuga.play(G.scene, 'ground_slam', { x: B.x, y: 1.2, z: B.z, pal: 'impact_amber', size: 12 }); } } catch (e) {}
     if (G.fx) { for (let i = 0; i < 7; i++) G.fx.burst(B.x + rand2(-3, 3), 2.0 + Math.random() * 2, B.z + rand2(-3, 3), { color: [0xffd45e, 0xb08cff, 0x8fd3ff][i % 3], count: 22, speed: 4.6, up: 4.2, size: 0.46, life: 1.1, tex: 'star' }); G.fx.ring(B.x, B.z, { color: 0xffd45e, r0: 1, r1: 14, life: 0.9 }); G.fx.ring(B.x, B.z, { color: 0xb08cff, r0: 0.6, r1: 9, life: 0.7 }); }
     try { window.GameAudio && window.GameAudio.victory && window.GameAudio.victory(); } catch (e) {}
     try { W.spawnWildPets && W.spawnWildPets(); } catch (e) {}
@@ -560,7 +569,9 @@ function damageMob(m, dmg, col){
   if (!m || !m.alive) return false;
   /* v44(?v=44): 타격한 적을 Sticky Target Lock 으로 고정 (#47938) */
   try { if (W.lockTarget) { const _cur = W.getLockedTarget ? W.getLockedTarget('dungeon') : null; if (!_cur || _cur === m) W.lockTarget('dungeon', m); } } catch (e) {}
-  m.hp = Math.max(0, m.hp - dmg); m.flashT = 0.14; m.aggro = true; if (m.hp <= 0) dgSay(m, 'die'); else if (m.hp / m.maxHp < 0.25) dgSay(m, 'low'); else if (Math.random() < 0.35) dgSay(m, 'hit');
+  m.hp = Math.max(0, m.hp - dmg); m.flashT = 0.14; m.aggro = true; { G.combo = (G.combo || 0) + 1; G.comboT = 1.5; G.bestCombo = Math.max(G.bestCombo || 0, G.combo); } if (m.hp <= 0) dgSay(m, 'die'); else if (m.hp / m.maxHp < 0.25) dgSay(m, 'low'); else if (Math.random() < 0.35) dgSay(m, 'hit');
+  /* v51(#48935): 피격 리액션 모션(때때로) */
+  if (m.hp > 0 && !m.windup && !m.swingT && m.acts.hit && Math.random() < 0.3 && m.cur !== 'hit') { try { m.acts.hit.reset(); m.acts.hit.timeScale = 1.8; m.acts.hit.play(); m.cur = 'hit'; } catch (e) {} }
   m.mats.forEach(mm => { if (mm && mm.emissive) { mm.emissive.setHex(0xffffff); mm.emissiveIntensity = 1; } });
   if (G.fx) G.fx.burst(m.x, m.RT.h * 0.7, m.z, { color: col || 0xffe08a, count: 8, speed: 3.0, up: 2.0, size: 0.28, life: 0.35, tex: 'star' });
   try { window.GameAudio && window.GameAudio.monsterHurt && window.GameAudio.monsterHurt(); } catch (e) {}
@@ -602,6 +613,7 @@ W.dungeonForceAttack = function(){
     const st2 = W.heroDungeonStrike ? W.heroDungeonStrike(p.x, p.z, B.x, B.z, G2.strike || (G2.strike = { combo: 0 })) : { dmg, cd: 0.4 };
     if (st2) { p.atkCd = st2.cd; G2.lastStrike = st2.text || ''; W.dungeonHitBoss(st2.dmg); hitBoss = true; }
   }
+  try { if (D.Sakuga && G2.scene && !hitBoss) { const _dx = Math.sin(p.facing), _dz = Math.cos(p.facing); const _pal = D.Sakuga.palForClass(g.cls); D.Sakuga.play(G2.scene, g.cls === 'barbarian' ? 'slash_overhead' : g.cls === 'rogue' ? 'slash_cross' : 'slash_horizontal', { x: p.x + _dx * 1.3, y: 1.15, z: p.z + _dz * 1.3, pal: _pal, size: Math.max(2.4, (g.range || 2.6) * 0.8), flip: _dx < -0.08, rot: _dx >= 0 ? 0.08 : -0.08 }); for (const m of G2.mobs) { if (m.alive && m.aggro && Math.hypot(m.x - p.x, m.z - p.z) < range + 0.4) D.Sakuga.hit(G2.scene, m.x, 1.2, m.z, { pal: _pal, size: 1.3 }); } } } catch (e) {}
   if (G2.hero && G2.hero.attack) G2.hero.attack({ dur: 0.34, alt: Math.random() < 0.5, combo: ((G2.strike && G2.strike.combo) || 0) + 1 });
   p.atkCd = Math.max(p.atkCd, g.cd || 0.3); G2.atkFxT = 0.2; G2.heroSquash = 0.5; G2.heroReactT = 0.3;
   if (mobHits || hitBoss) { try { window.GameAudio && window.GameAudio.whoosh && window.GameAudio.whoosh(1); } catch (e) {} try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(14); } catch (e) {} }
@@ -621,6 +633,7 @@ W.dungeonForceSkill = function(){
     G2.fx.ring(p.x, p.z, { color: col, r0: 0.6, r1: 7.5, life: 0.6 }); G2.fx.ring(p.x, p.z, { color: 0xffe033, r0: 0.4, r1: 4.6, life: 0.45 });
     G2.fx.burst(p.x + Math.sin(p.facing) * 2.2, 1.2, p.z + Math.cos(p.facing) * 2.2, { color: col, count: 36, speed: 4.8, up: 3.0, size: 0.42, life: 0.7, tex: 'star' });
   }
+  try { if (D.Sakuga && G2.scene) { const _pal = D.Sakuga.palForClass(g.cls); const _dx = Math.sin(p.facing), _dz = Math.cos(p.facing); D.Sakuga.play(G2.scene, g.cls === 'barbarian' ? 'ground_slam' : g.cls === 'mage' ? 'slash_spin' : g.cls === 'ranger' ? 'slash_cross' : 'slash_spin', { x: p.x + _dx * 2.0, y: 1.3, z: p.z + _dz * 2.0, pal: _pal, size: 6.4 }); D.Sakuga.play(G2.scene, 'critical_hit', { x: p.x + _dx * 2.0, y: 1.6, z: p.z + _dz * 2.0, pal: 'impact_amber', size: 4.4 }); } } catch (e) {}
   const dmg = Math.round((g.atk || 12) * 2.6);
   const mobHits = hitMobsInRange(p.x, p.z, 7.0, 0, dmg);
   let hit = mobHits > 0, bdmg = 0;
@@ -641,6 +654,7 @@ W.dungeonDodge = function(){
   if (G2.canWalk(nx, p.z)) p.x = nx; if (G2.canWalk(p.x, nz)) p.z = nz;
   G2.dodgeCd = 1.0; G2.dodgeT = 0.2; G2.heroSquash = 0.6; G2.heroReactT = 0.25; if (G2.hero && G2.hero.dash) G2.hero.dash();
   if (G2.fx) G2.fx.burst(p.x, 0.25, p.z, { color: 0xf2e7cf, count: 10, speed: 1.8, up: 1.0, size: 0.34, life: 0.45, tex: 'smoke' });
+  try { if (D.Sakuga && G2.scene) D.Sakuga.play(G2.scene, 'dash_burst', { x: p.x, y: 0.42, z: p.z, pal: 'stone_dust', size: 2.8, flip: dx < -0.08 }); } catch (e) {}
   try { window.GameAudio && window.GameAudio.roll && window.GameAudio.roll(); } catch (e) {}
   try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(12); } catch (e) {}
   return { ok: true };
@@ -654,7 +668,7 @@ function getMapCanvas(){
 }
 function drawDungeonMap(){
   const c = getMapCanvas(); if (!c) return;
-  const dpr = 2; const cw = 132, ch = 148;
+  const big = !!G.mapBig; const dpr = 2; const cw = big ? 336 : 148, ch = big ? 336 : 148;
   if (c.width !== cw * dpr) { c.width = cw * dpr; c.height = ch * dpr; }
   const x = c.getContext('2d'); if (!x) return;
   x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, cw, ch);
@@ -665,24 +679,31 @@ function drawDungeonMap(){
   const ox = (cw - (maxX - minX) * sc) / 2 - minX * sc, oz = (ch - (maxZ - minZ) * sc) / 2 - minZ * sc;
   const px = (wx) => ox + wx * sc, pz = (wz) => oz + wz * sc;
   // 회랑
-  x.lineCap = 'round'; x.strokeStyle = 'rgba(154,140,255,.55)'; x.lineWidth = Math.max(2.5, CORR_HALF * 2 * sc);
+  x.lineCap = 'round'; x.strokeStyle = big ? 'rgba(13,122,112,.42)' : 'rgba(255,255,255,.78)'; x.lineWidth = Math.max(2.5, CORR_HALF * 2 * sc);
   G.edges.forEach(e => { const a = G.rooms[e.a], b = G.rooms[e.b]; x.beginPath(); x.moveTo(px(a.x), pz(a.z)); x.lineTo(px(b.x), pz(b.z)); x.stroke(); });
   // 방
   G.rooms.forEach(r => {
     x.beginPath(); x.arc(px(r.x), pz(r.z), Math.max(4, r.r * sc), 0, TAU);
     const cur = r.id === G.roomNow;
-    x.fillStyle = cur ? 'rgba(255,224,51,.85)' : r.visited ? 'rgba(140,220,255,.55)' : 'rgba(90,84,140,.55)';
-    x.fill(); x.lineWidth = cur ? 2 : 1; x.strokeStyle = cur ? '#fff7d0' : 'rgba(255,240,220,.45)'; x.stroke();
-    if (r.type === 'boss') { x.fillStyle = '#ff5a5a'; x.font = '700 9px Jua, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('BOSS', px(r.x), pz(r.z)); }
+    x.fillStyle = cur ? 'rgba(255,224,51,.92)' : r.visited ? 'rgba(13,122,112,.46)' : 'rgba(255,255,255,.34)';
+    x.fill(); x.lineWidth = cur ? 2.4 : 1.2; x.strokeStyle = cur ? '#ffffff' : 'rgba(255,255,255,.78)'; x.stroke();
+    if (r.type === 'boss') { x.fillStyle = cur ? '#7a1f2a' : '#ffffff'; x.font = '900 ' + (big ? 14 : 9) + 'px Jua, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('BOSS', px(r.x), pz(r.z)); }
   });
   // 플레이어 화살표
   const p = G.player; const fx = Math.sin(p.facing), fz = Math.cos(p.facing);
   const ax = px(p.x), az = pz(p.z);
   x.beginPath(); x.moveTo(ax + fx * 6, az + fz * 6); x.lineTo(ax - fz * 3.4 - fx * 4, az + fx * 3.4 - fz * 4); x.lineTo(ax + fz * 3.4 - fx * 4, az - fx * 3.4 - fz * 4); x.closePath();
-  x.fillStyle = '#ffffff'; x.strokeStyle = '#1a1030'; x.lineWidth = 1.4; x.fill(); x.stroke();
+  x.fillStyle = '#0D7A70'; x.strokeStyle = '#ffffff'; x.lineWidth = 1.6; x.fill(); x.stroke();
   // 보스 점
-  if (G.boss && G.boss.alive) { x.beginPath(); x.arc(px(G.boss.x), pz(G.boss.z), 3.2, 0, TAU); x.fillStyle = '#ff3a3a'; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1; x.stroke(); }
+  if (G.boss && G.boss.alive) { x.beginPath(); x.arc(px(G.boss.x), pz(G.boss.z), big ? 6 : 3.4, 0, TAU); x.fillStyle = '#ff3a3a'; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.2; x.stroke(); }
+  G._mapDrawn = { big: big, w: cw, h: ch, visited: G.rooms.filter(r => r.visited).length };
 }
+W.dungeonToggleMap = function(){
+  const G2 = G; G2.mapBig = !G2.mapBig;
+  const ui = document.getElementById('dungeonUI'); if (ui) ui.classList.toggle('map-open', !!G2.mapBig);
+  drawDungeonMap(); return { open: !!G2.mapBig };
+};
+W.dungeonMapState = function(){ return { open: !!G.mapBig, drawn: G._mapDrawn || null, el: !!document.getElementById('dungeonMinimap') }; };
 
 /* v10.5: 카메라↔히어로 사이의 벽·기둥 인스턴스를 찾아 투명도 0.2로 컷어웨이 (궤도 카메라 360° 대응) */
 function dgWallFade(){
@@ -741,6 +762,7 @@ function beginSlam(boss, player) {
   boss.tele = { x: wave ? boss.x : player.x, z: wave ? boss.z : player.z,
     r: wave ? 8 : 4.6, inner: wave ? 3 : 0, duration, t: duration };
   D.UI?.toast?.(wave ? '충격파! 안쪽 민트색 원이나 바깥으로!' : '강타! 붉은 원을 벗어나세요', 'warn');
+  try { if (D.Sakuga && G.scene) { G._bossAura = D.Sakuga.play(G.scene, 'charge_aura', { x: boss.x, y: 3.2, z: boss.z, pal: 'crimson_fury', size: 8.0, loop: true, dur: duration, fade: false, follow: boss }); } } catch (e) {}
 }
 function drawSlam(area) {
   const {edge, disk, wave, safe, timer} = G.warning;
@@ -770,6 +792,17 @@ W.updateDungeon = function(dt, input){
   const G2 = G; if (!G2.scene || G2.state === 'idle') return;
   G2.t += dt; const t = G2.t; const p = G2.player;
   G2.dodgeT = Math.max(0, (G2.dodgeT || 0) - dt);
+  G2.comboT = Math.max(0, (G2.comboT || 0) - dt); if (G2.comboT <= 0 && G2.combo) G2.combo = 0;
+  /* v51(#48868): 던전 점프 물리 + 착지 먼지 Sakuga */
+  if (p.jumpY == null) p.jumpY = 0;
+  if ((p.jumpY || 0) > 0 || p.jumpVy) {
+    p.jumpVy = (p.jumpVy || 0) - 26 * dt; p.jumpY = (p.jumpY || 0) + p.jumpVy * dt;
+    if (p.jumpY <= 0) { p.jumpY = 0; p.jumpVy = 0; G2.heroSquash = Math.max(G2.heroSquash || 0, 0.35);
+      try { if (D.Sakuga && G2.scene) D.Sakuga.play(G2.scene, 'landing_dust', { x: p.x, y: 0.35, z: p.z, pal: 'stone_dust', size: 2.2 }); } catch (e) {}
+      try { window.GameAudio && window.GameAudio.thud && window.GameAudio.thud(0.5); } catch (e) {}
+      try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(8); } catch (e) {}
+    }
+  }
   G2.skillCd = Math.max(0, (G2.skillCd || 0) - dt); G2.dodgeCd = Math.max(0, (G2.dodgeCd || 0) - dt);
   G2.heroReactT = Math.max(0, (G2.heroReactT || 0) - dt); G2.heroSquash = Math.max(0, (G2.heroSquash || 0) - dt * 2.8);
   // 이동 (고정 탑다운 카메라: UP = -z 화면 안쪽 · RIGHT = +x)
@@ -811,8 +844,10 @@ W.updateDungeon = function(dt, input){
     if (Math.hypot(p.x - c.x, p.z - c.z) < 2.2) {
       c.opened = true; const gain = 25 + Math.floor(Math.random() * 20); D.game.coins += gain; D.trackDaily('coinsEarned', gain); D.save(); G2.runRewards.coins += gain; G2.runRewards.chests++;
       if (G2.fx) { G2.fx.burst(c.x, 1.6, c.z, { color: 0xffd45e, count: 20, speed: 3.4, up: 3.2, size: 0.4, life: 0.8, tex: 'star' }); G2.fx.ring(c.x, c.z, { color: 0xffd45e, r0: 0.4, r1: 3.0, life: 0.5 }); }
-      try { window.GameAudio && window.GameAudio.coin && window.GameAudio.coin(); } catch (e) {}
-      if (D.UI && D.UI.toast) D.UI.toast('보물 상자! 코인 +' + gain, 'good');
+      /* v51(#48885·#48895): 황금 빛줄기 + 컬러 아이콘 바운스 팝 + 수량 + 상승 효과음 */
+      if (D.Sakuga) { D.Sakuga.play(G2.scene, 'impact_splash', { x: c.x, y: 1.4, z: c.z, pal: 'impact_amber', size: 4.0 }); D.Sakuga.play(G2.scene, 'critical_hit', { x: c.x, y: 2.0, z: c.z, pal: 'impact_amber', size: 3.4 }); }
+      try { if (D.UI && D.UI.bubbleAt && G2.cam) { const el = document.createElement('div'); el.className = 'dg-chest-pop'; el.innerHTML = '<i class="dg-cp-beam"></i><i class="dg-cp-halo"></i><img src="assets/minigames/v100-extra/item-coin-bag.png?v=51" alt=""><b>코인 <em>+' + gain + '</em></b>'; const layer = document.getElementById('emoteLayer'); if (layer) { layer.appendChild(el); const v = new THREE.Vector3(c.x, 2.2, c.z).project(G2.cam); const sx = (v.x * 0.5 + 0.5) * window.innerWidth, sy = (-v.y * 0.5 + 0.5) * window.innerHeight; el.style.left = Math.max(60, Math.min(window.innerWidth - 60, sx)) + 'px'; el.style.top = Math.max(120, Math.min(window.innerHeight - 140, sy)) + 'px'; setTimeout(() => { try { el.remove(); } catch (er) {} }, 1600); } } } catch (er) {}
+      try { window.GameAudio && window.GameAudio.coin && window.GameAudio.coin(); window.GameAudio && window.GameAudio.jingleLevel && window.GameAudio.jingleLevel(); } catch (e) {}
       if (Math.random() < 0.6 && W.heroGearUp) { const gh = W.heroGearUp(1); if (gh) { G2.runRewards.gear = gh.gearLv; if (D.UI && D.UI.toast) D.UI.toast('무기 강화! 「' + gh.weapon + '」 → ATK ' + gh.atk, 'good'); } }
       if (D.UI && D.UI.refreshHud) D.UI.refreshHud();
       if (c.mesh) c.mesh.visible = false;
@@ -840,9 +875,10 @@ W.updateDungeon = function(dt, input){
           if (m.windup <= 0) {
             setMobTele(m, false, 0);
             m.swingT = 0.26; m.swingHit = false; m.state = 'atk'; m.atkT = 0.34; m.atkCd = 1.25;
-            if (m.acts.atk) { try { m.acts.atk.reset(); m.acts.atk.setLoop(THREE.LoopOnce, 1); m.acts.atk.clampWhenFinished = true; m.acts.atk.timeScale = 1.7; m.acts.atk.play(); m.cur = 'atk'; } catch (e) {} }
+            { const _pool = (m.acts.atks && m.acts.atks.length) ? m.acts.atks : (m.acts.atk ? [m.acts.atk] : []); if (_pool.length) { const _a = _pool[(m.atkN = ((m.atkN || 0) + 1)) % _pool.length]; try { m.cur !== 'atk' && m.cur && m.acts.atks && (function(){ const old = _pool[(m.atkN - 2 + _pool.length * 4) % _pool.length]; if (old && old !== _a) old.fadeOut(0.08); })(); _a.reset(); _a.timeScale = m.role === 'rogue' ? 1.9 : m.role === 'mage' ? 1.35 : 1.7; _a.play(); m.cur = 'atk'; } catch (e) {} } }
             try { window.GameAudio && window.GameAudio.whoosh && window.GameAudio.whoosh(0); } catch (e) {}
             if (G2.fx) G2.fx.ring(m.x + dx / Math.max(0.01, d) * 1.0, m.z + dz / Math.max(0.01, d) * 1.0, { color: 0xff6a5a, r0: 0.3, r1: 1.7, life: 0.28 });
+            try { if (D.Sakuga && G2.scene) D.Sakuga.play(G2.scene, m.role === 'rogue' ? 'thrust_pierce' : 'slash_horizontal', { x: m.x + dx / Math.max(0.01, d) * 1.0, y: 1.1, z: m.z + dz / Math.max(0.01, d) * 1.0, pal: 'crimson_fury', size: 1.9, flip: dx < 0 }); } catch (e) {}
           }
         }
       } else if (m.swingT > 0) {
@@ -861,7 +897,7 @@ W.updateDungeon = function(dt, input){
               if (G2.fx) G2.fx.burst(p.x, 1.25, p.z, { color: 0xffb0a0, count: 12, speed: 3.0, up: 2.0, size: 0.3, life: 0.4, tex: 'star_08' });
               if (D.UI && D.UI.toast && Math.random() < 0.3) D.UI.toast('해골의 공격! HP -' + dd, 'warn');
               if (p.hp <= 0) {
-                p.hp = p.maxHp; const en = G2.rooms[0]; p.x = en.x; p.z = en.z - 2; p.vx = 0; p.vz = 0; G2.roomNow = 0;
+                p.hp = p.maxHp; const en = G2.rooms[0]; p.x = en.x; p.z = en.z - 2; p.vx = 0; p.vz = 0; G2.roomNow = 0; p.jumpY = 0; p.jumpVy = 0; G2.combo = 0; G2.comboT = 0;
                 resetGuardian(G2.boss);
                 for (const q of G2.mobs) { if (q.alive) { q.aggro = false; q.x = q.homeX; q.z = q.homeZ; q.atkCd = 1.2; q.windup = 0; q.swingT = 0; setMobTele(q, false, 0); } }
                 if (D.UI && D.UI.toast) D.UI.toast('기절! 입구에서 다시 일어났어요.', 'warn');
@@ -882,7 +918,7 @@ W.updateDungeon = function(dt, input){
     } else {
       // 배회 (홈 주변)
       const a = t * 0.5 + m.ph; const tx = m.homeX + Math.cos(a) * 2.6, tz = m.homeZ + Math.sin(a) * 2.6; const hd = Math.hypot(tx - m.x, tz - m.z);
-      if (hd > 0.4) { m.x += (tx - m.x) / hd * 1.3 * dt; m.z += (tz - m.z) / hd * 1.3 * dt; }
+      if (hd > 0.4) { m.x += (tx - m.x) / hd * 1.3 * dt; m.z += (tz - m.z) / hd * 1.3 * dt; if (m.acts.walk && m.cur !== 'walk' && m.cur !== 'hit' && m.cur !== 'atk') { try { m.acts.walk.reset().play(); m.cur = 'walk'; } catch (e) {} } }
       m.state = 'idle'; m.windup = 0; m.swingT = 0;
       if (m.tele) m.tele.visible = false;
       if (m._tintOn) setMobTele(m, false, 0);
@@ -895,8 +931,9 @@ W.updateDungeon = function(dt, input){
     m.group.position.set(m.x, m.state === 'chase' ? Math.abs(Math.sin(t * 9 + m.ph)) * 0.08 : 0, m.z);
     m.group.rotation.y = face;
     if (m.flashT > 0) { m.flashT -= dt; if (m.flashT <= 0) m.mats.forEach(mm => { if (mm && mm.emissive) { const el = m.RT.elite; mm.emissive.setHex(el ? 0xaa1a1a : (m.role === 'mage' ? 0x6a2aff : 0x000000)); mm.emissiveIntensity = el ? 0.8 : (m.role === 'mage' ? 0.7 : 0); } }); }
-    if (m.state === 'chase' && m.acts.run && m.cur !== 'run') { try { m.acts.run.reset().play(); m.cur = 'run'; } catch (e) {} }
-    if (m.state === 'atk' && m.cur !== 'atk' && m.acts.idle) { try { m.acts.idle.reset().play(); m.cur = 'idle'; } catch (e) {} }
+    if (m.state === 'chase' && m.acts.run && m.cur !== 'run' && m.cur !== 'hit' && m.cur !== 'atk') { try { m.acts.run.reset().play(); m.cur = 'run'; } catch (e) {} }
+    if (m.state === 'atk' && m.cur !== 'atk' && m.cur !== 'hit' && m.acts.idle) { try { m.acts.idle.reset().play(); m.cur = 'idle'; } catch (e) {} }
+    if (m.state === 'idle' && m.cur !== 'idle' && m.cur !== 'hit' && m.cur !== 'atk' && m.acts.idle && (m.cur === 'run' || m.cur === 'walk' || !m.cur)) { try { m.acts.idle.reset().play(); m.cur = 'idle'; } catch (e) {} }
   }
   // 자동 공격 (가까운 잡몹 또는 보스)
   if (G2.state === 'play') {
@@ -929,6 +966,7 @@ W.updateDungeon = function(dt, input){
       if (B.tele.t <= 0) {
         G2.teleRing.visible = false;
         if (G2.fx) { G2.fx.ring(B.tele.x, B.tele.z, { color: 0xff4a3a, r0: B.tele.inner || 0.8, r1: B.tele.r, life: 0.55 }); if (!B.tele.inner) G2.fx.burst(B.tele.x, 0.6, B.tele.z, { color: 0xff8a6a, count: 22, speed: 4.2, up: 2.8, size: 0.4, life: 0.7, tex: 'smoke' }); }
+        try { if (D.Sakuga && G2.scene) { D.Sakuga.play(G2.scene, 'ground_slam', { x: B.tele.x, y: 1.4, z: B.tele.z, pal: 'crimson_fury', size: (B.tele.r || 4.6) * 2.1 }); D.Sakuga.play(G2.scene, 'impact_splash', { x: B.tele.x, y: 1.1, z: B.tele.z, pal: 'crimson_fury', size: (B.tele.r || 4.6) * 1.4 }); if (G2._bossAura) { D.Sakuga.remove(G2._bossAura); G2._bossAura = null; } } } catch (e) {}
         const distance = Math.hypot(p.x - B.tele.x, p.z - B.tele.z);
         const exposed = distance >= (B.tele.inner || 0) && distance < B.tele.r;
         if (!G2.dodgeT && exposed) { const dd = W.heroDamageTaken(p, 22, true); p.hp = Math.max(0, p.hp - dd); G2.hitFx = 0.35; G2.facingLockT = Math.max(G2.facingLockT || 0, 0.9); try { window.GameAudio && window.GameAudio.hurt && window.GameAudio.hurt(); } catch (e) {} }
@@ -936,6 +974,7 @@ W.updateDungeon = function(dt, input){
         B.counterUsed = exposed && !G2.dodgeT;
         if (!B.counterUsed) {
           G2.fx?.ring(B.x, B.z, {color:0x75ffdb, r0:2.5, r1:.6, life:.85});
+          try { if (D.Sakuga && G2.scene) D.Sakuga.play(G2.scene, 'parry_clash', { x: B.x, y: 2.6, z: B.z, pal: 'azure_steel', size: 4.4 }); } catch (e) {}
           D.UI?.say?.('boss:counter', '지금 반격!', B.x, 6, B.z, G2.cam, .9);
         }
         B.tele = null; B.state = 'stun'; B.t = 0;
@@ -974,7 +1013,7 @@ W.updateDungeon = function(dt, input){
   if (G2.hero) {
     const hop = p.speed > 0.5 ? Math.abs(Math.sin(t * 11)) * 0.1 : 0;
     const sq = G2.heroSquash || 0; const bounce = G2.heroReactT > 0 ? Math.abs(Math.sin(G2.heroReactT * 16)) * 0.14 : 0;
-    G2.hero.group.position.set(p.x, hop + bounce, p.z); G2.hero.group.rotation.y = p.facing;
+    G2.hero.group.position.set(p.x, hop + bounce + (p.jumpY || 0), p.z); G2.hero.group.rotation.y = p.facing;
     if(G2.hero.nativeRig)G2.hero.group.scale.setScalar(1);else G2.hero.group.scale.set(1 + sq * 0.2, 1 - sq * 0.16, 1 + sq * 0.2);
     const oneShot = (G2.hero.cur === 'Attack' || G2.hero.cur === 'Attack2' || G2.hero.cur === 'Attack3' || G2.hero.cur === 'Attack4' || G2.hero.cur === 'Dodge' || G2.hero.cur === 'Block') && (G2.hero._atkT || 0) > 0;
     if (!oneShot) G2.hero.play(p.speed > 0.5 ? 'Running_A' : 'Idle', p.speed > 0.5 ? clamp(p.speed / 7.2, 0.65, 1.35) : 1);
@@ -988,11 +1027,18 @@ W.updateDungeon = function(dt, input){
   const ck = Math.min(1, dt * 7);
   if (G2.camDist == null) G2.camDist = portrait ? 17.2 : 15.2;
   const cpitch = clamp(G2.camPitch == null ? 0.96 : G2.camPitch, 0.78, 1.15);
-  const cyaw = G2.camYaw || 0; const wantDist = clamp(G2.camDist, 8, 24);
+  const cyaw = G2.camYaw || 0;
+  /* v51(기준표 §1): 거대 보스(5.3m · 3.7×) 조우 시 카메라가 부드럽게 뒤로 빠져 전신 + 예고 링이 한 화면에 */
+  { const _bo = !!(B && B.alive && B.state !== 'sleep' && G2.state === 'play'); G2.bossCam = clamp((G2.bossCam || 0) + ((_bo ? 1 : 0) - (G2.bossCam || 0)) * Math.min(1, dt * 2.4), 0, 1); }
+  const _bck = G2.bossCam || 0;
+  /* 보스 카메라: 뒤로만 빼면 기둥·문틀에 가려짐 → 피치를 함께 올려 더 높은 3/4 탑뷰로 */
+  const _bp = Math.min(1.22, cpitch + 0.16 * _bck);
+  const wantDist = clamp(G2.camDist, 8, 24) * (1 + 0.22 * _bck);
   let cdist = wantDist; let _tp = null; G2._camClamped = false;
-  for (let k = 0; k < 14; k++) { _tp = { x: p.x + Math.sin(cyaw) * Math.cos(cpitch) * cdist, y: 1.35 + Math.sin(cpitch) * cdist, z: p.z + Math.cos(cyaw) * Math.cos(cpitch) * cdist }; if (G2.canWalk(_tp.x, _tp.z) || cdist <= 6.5) break; cdist *= 0.9; G2._camClamped = true; }
+  for (let k = 0; k < 14; k++) { _tp = { x: p.x + Math.sin(cyaw) * Math.cos(_bp) * cdist, y: 1.35 + Math.sin(_bp) * cdist, z: p.z + Math.cos(cyaw) * Math.cos(_bp) * cdist }; if (G2.canWalk(_tp.x, _tp.z) || cdist <= 6.5) break; cdist *= 0.9; G2._camClamped = true; }
   G2.cam.position.x = lerp(G2.cam.position.x, _tp.x, ck); G2.cam.position.y = lerp(G2.cam.position.y, _tp.y, ck); G2.cam.position.z = lerp(G2.cam.position.z, _tp.z, ck);
-  G2.cam.lookAt(p.x, 1.7, p.z + (portrait ? 0.25 : 0.55));
+  const _blx = (B && B.alive) ? (B.x - p.x) * 0.40 * _bck : 0, _blz = (B && B.alive) ? (B.z - p.z) * 0.40 * _bck : 0;
+  G2.cam.lookAt(p.x + _blx, 1.7 + 0.95 * _bck, p.z + (portrait ? 0.25 : 0.55) + _blz);
   if (G2.scene.fog) { G2.scene.fog.near = 30; G2.scene.fog.far = 150; }
   if (G2.fx) G2.fx.update(dt);
   // 미니맵 (≈8Hz)
@@ -1003,6 +1049,7 @@ W.updateDungeon = function(dt, input){
 
 W.dungeonState = function(){
   const G2 = G; const p = G2.player; const B = G2.boss;
+  if (!G2 || !G2.rooms || !p) return { active: false, state: 'idle', roomNow: 0, player: null, boss: null };
   const adj = G2.rooms.map(() => []); G2.edges.forEach(e => { adj[e.a].push(e.b); adj[e.b].push(e.a); });
   const seen = new Set([0]); const q = [0]; while (q.length) { const a = q.shift(); adj[a].forEach(b => { if (!seen.has(b)) { seen.add(b); q.push(b); } }); }
   let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
@@ -1014,8 +1061,9 @@ W.dungeonState = function(){
     edges: G2.edges.map(e => ({ a: e.a, b: e.b })), mstCount: G2.layoutMeta ? G2.layoutMeta.mstCount : 0, loopCount: G2.layoutMeta ? G2.layoutMeta.loopCount : 0,
     reachable: seen.size, roomCount: G2.rooms.length, span: { x: Math.round(maxX - minX), z: Math.round(maxZ - minZ), minX, maxX, minZ, maxZ }, corridorWidth: CORR_HALF * 2,
     mobs: { total: G2.mobs ? G2.mobs.length : 0, alive: aliveMobs, killed: G2.runRewards ? (G2.runRewards.mobs || 0) : 0 },
-    player: { x: +p.x.toFixed(2), z: +p.z.toFixed(2), hp: p.hp, maxHp: p.maxHp, facing: +p.facing.toFixed(2) },
-    boss: B ? { alive: B.alive, hp: B.hp, maxHp: B.maxHp, state: B.state, x: +B.x.toFixed(1), z: +B.z.toFixed(1), tele: B.tele ? { r: B.tele.r, inner: B.tele.inner || 0, x: +B.tele.x.toFixed(1), z: +B.tele.z.toFixed(1), t: +B.tele.t.toFixed(2) } : null } : null,
+    combo: G2.combo || 0, comboT: +(G2.comboT || 0).toFixed(2), bestCombo: G2.bestCombo || 0, bossCam: +(G2.bossCam || 0).toFixed(2), mapBig: !!G2.mapBig, mapDrawn: G2._mapDrawn || null, mobTypes: (function(){ const k = {}; (G2.mobs || []).forEach(m => { if (m.alive) k[m.role] = (k[m.role] || 0) + 1; }); return k; })(),
+    player: { x: +p.x.toFixed(2), z: +p.z.toFixed(2), hp: Math.round(p.hp), maxHp: Math.round(p.maxHp), rawHp: p.hp, facing: +p.facing.toFixed(2), jumpY: +(p.jumpY || 0).toFixed(2) },
+    boss: B ? { alive: B.alive, hp: Math.round(B.hp), maxHp: Math.round(B.maxHp), scaleH: (B.model && B.maxHp > 0 ? 5.3 : 5.3), state: B.state, x: +B.x.toFixed(1), z: +B.z.toFixed(1), tele: B.tele ? { r: B.tele.r, inner: B.tele.inner || 0, x: +B.tele.x.toFixed(1), z: +B.tele.z.toFixed(1), t: +B.tele.t.toFixed(2) } : null } : null,
     bossDefeated: !!D.game.dungeon.bossDefeated, rareUnlocked: !!D.game.dungeon.rareUnlocked, cleared: D.game.dungeon.cleared || 0,
     chests: G2.chests.map(c => ({ x: +c.x.toFixed(1), z: +c.z.toFixed(1), opened: !!c.opened })), runRewards: G2.runRewards, bossResult: G2.bossResult,
     instWalls: G2.walls ? G2.walls.count : 0, instPillars: G2.pillars ? G2.pillars.count : 0, torches: G2.torches.length, renderCalls: W.renderer ? W.renderer.info.render.calls : 0,

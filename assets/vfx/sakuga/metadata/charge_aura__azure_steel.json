@@ -1,0 +1,110 @@
+{
+  "id": "charge_aura__azure_steel",
+  "name": "Charge Aura (Loop) (Azure Steel)",
+  "effect": "charge_aura",
+  "palette": "azure_steel",
+  "category": "power",
+  "frame_width": 192,
+  "frame_height": 192,
+  "frame_count": 12,
+  "fps": 24,
+  "loop": true,
+  "pivot_normalized": [
+    0.5,
+    0.87
+  ],
+  "pivot_px": [
+    96,
+    167
+  ],
+  "spritesheet": "spritesheets/power/charge_aura/charge_aura__azure_steel.png",
+  "sheet_width": 2304,
+  "sheet_height": 192,
+  "frames": [
+    {
+      "frame": 0,
+      "x": 0,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 1,
+      "x": 192,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 2,
+      "x": 384,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 3,
+      "x": 576,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 4,
+      "x": 768,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 5,
+      "x": 960,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 6,
+      "x": 1152,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 7,
+      "x": 1344,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 8,
+      "x": 1536,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 9,
+      "x": 1728,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 10,
+      "x": 1920,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    {
+      "frame": 11,
+      "x": 2112,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    }
+  ],
+  "duration_ms": 500
+}
