@@ -128,3 +128,8 @@ body #arcadePlay #tidyHud .v96-helper.off { opacity: .45; }
 }
 #svChest .sv-reels .reel.won { box-shadow: 0 0 0 2px #FFE033, 0 0 14px rgba(255, 224, 51, .55); }
 #svChest .sv-reels .reel.won .reel-lb { color: #FFE033; }
+
+
+/* v10.11(?v=42): 펫 러시 보스 HP 바가 우측 COMBO 배지(#rushComboBadge)와 겹치지 않게 왼쪽 정렬 + 폭 제한 */
+#arcadePlay[data-game="rush"] .rush-boss{ left:12px !important; transform:none !important; width:calc(100vw - 128px) !important; max-width:320px !important; }
+#arcadePlay[data-game="rush"] .rush-hint{ max-width:calc(100vw - 24px); }

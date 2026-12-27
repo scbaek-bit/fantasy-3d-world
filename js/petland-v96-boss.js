@@ -67,15 +67,16 @@ function tickBars(){
       if (b && b.alive && b.hp / Math.max(1, b.maxHp) > 0.6) S._v96rage = false;
     } else if (gid === 'rush' && AR.rush && AR.rush.enemies) {
       const R = AR.rush; const cam = R.cam;
+      /* v10.11(?v=42): 펫 러시 모든 몬스터 머리 위 미니 HP 바 — 졸개 38px · 방패/돌진 중형·정예 52px */
       for (const e of R.enemies) {
-        if (!e.alive) continue; const elite = e.elite || e.armored; const damaged = e.hp != null && e.maxHp && e.hp < e.maxHp;
-        if (!elite && !damaged) continue;
-        const pos = project(e.x, elite ? 2.1 : 1.7, e.z, cam);
-        pushBar(out, pos, e.hp != null ? e.hp : 1, e.maxHp || 1, elite ? 'elite' : 'mob', e.elite ? '정예 해골' : '');
+        if (!e.alive || !e.maxHp) continue; if (e.z > 1.5 || e.z < -58) continue;
+        const isB = e.role === 'brute';
+        const pos = project(e.x, (isB ? 2.2 : 1.45) + (e.elite ? 0.12 : 0), e.z, cam);
+        pushBar(out, pos, e.hp, e.maxHp, isB ? 'elite' : 'mob', isB ? (e.elite ? '정예 방패 해골' : '방패 해골') : '');
       }
       const B = R.boss;
       if (B && B.alive) {
-        const pos = project(B.x, 4.2, B.z, cam);
+        const pos = project(B.x, 5.2, B.z, cam);
         pushBar(out, pos, B.hp, B.maxHp, 'boss', '거대 해골 수호자');
         if (!B._v96rage && B.hp / Math.max(1, B.maxHp) <= 0.5) { B._v96rage = true; try { B.spd *= 1.55; } catch (er) {} rageBanner('수호자 분노! 2페이즈'); }
       }
@@ -87,7 +88,8 @@ function tickBars(){
       }
     }
   } catch (e) {}
-  // DOM 반영
+  // DOM 반영 — v10.11(?v=42): out 길이만큼 HP 바 풀을 실제로 생성(그동안 barFor 미호출로 아무 바도 안 떴음)
+  try { while (out.length > pool.length) barFor(pool.length); } catch (e) {}
   if (layer) {
     for (let i = 0; i < pool.length; i++) {
       const el = pool[i]; const b = out[i];
