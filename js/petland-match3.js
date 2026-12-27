@@ -7,7 +7,7 @@ const W = D.W, UI = D.UI;
 const $ = (s) => document.querySelector(s);
 const Sfx = () => window.GameAudio || {};
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const wait = (ms) => new Promise(r => setTimeout(r, ms));
+const wait = (ms) => new Promise(r => setTimeout(r, ms * (M3._slow || 1)));
 
 const N = 8;
 const M3 = W.arcade.m3 = W.arcade.m3 || { active: false, grid: [], cells: [], stage: 1, runId: 0 };
@@ -30,6 +30,8 @@ function tileImg(t, sp){
   if (sp === 'col') return '<img class="m3-candy-img sp" src="assets/minigames/v100/m3-rocket-v.png' + q + '" alt="" draggable="false">';
   if (sp === 'bomb') return '<img class="m3-candy-img sp" src="assets/minigames/v100/m3-bomb.png' + q + '" alt="" draggable="false">';
   if (sp === 'rainbow') return '<img class="m3-candy-img sp" src="assets/minigames/v100/m3-rainbow.png' + q + '" alt="" draggable="false">';
+  /* v57(#49574·43278): 2×2 네모 매치 → 프로펠러(유도 폭탄) 3D 글래시 아이콘 (artpack orbit_blade 재사용) */
+  if (sp === 'prop') return '<img class="m3-candy-img sp" src="assets/artpack/boosters-a/orbit_blade.webp' + q + '" alt="" draggable="false">';
   return '<img class="m3-candy-img" src="assets/minigames/v100/m3-candy-' + ((t % 6) + 1) + '.png' + q + '" alt="" draggable="false">';
 }
 function tileSvg(t){
@@ -80,11 +82,28 @@ function findComplexes(grid){
   return Array.from(map.values());
 }
 function swapCells(grid, a, b){ const t = grid[a]; grid[a] = grid[b]; grid[b] = t; }
+/* v57(#49574·43278): 같은 간식 2×2 네모 매치 → 프로펠러(유도 폭탄) 생성 (Royal Match · Candy Crush Fish 규칙)
+   must 가 있으면 그 칸 중 하나를 포함하는 2×2만 인정 — 스와이프 직후 교환 칸이 걸린 네모만 발동한다. */
+function findSquares(grid, must){
+  const out = []; const used = new Set(); const mustSet = (must && must.length) ? new Set(must) : null;
+  for (let r = 0; r < N - 1; r++) for (let c = 0; c < N - 1; c++) {
+    const a = r * N + c, b = a + 1, d = a + N, e = d + 1;
+    const ca = grid[a], cb = grid[b], cd = grid[d], ce = grid[e];
+    if (!ca || !cb || !cd || !ce) continue;
+    if (ca.sp === 'rainbow' || cb.sp === 'rainbow' || cd.sp === 'rainbow' || ce.sp === 'rainbow') continue;
+    if (ca.t !== cb.t || ca.t !== cd.t || ca.t !== ce.t) continue;
+    if (used.has(a) || used.has(b) || used.has(d) || used.has(e)) continue;
+    if (mustSet && !(mustSet.has(a) || mustSet.has(b) || mustSet.has(d) || mustSet.has(e))) continue;
+    [a, b, d, e].forEach(i => used.add(i));
+    out.push({ cells: [a, b, d, e], t: ca.t, r, c });
+  }
+  return out;
+}
 function findAnyMove(grid){
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
     const idx = r * N + c; const a = grid[idx]; if (!a) continue;
     if (a.sp === 'rainbow') { for (const [dr, dc] of [[0, 1], [1, 0]]) { const r2 = r + dr, c2 = c + dc; if (r2 < N && c2 < N && grid[r2 * N + c2]) return [idx, r2 * N + c2]; } }
-    for (const [dr, dc] of [[0, 1], [1, 0]]) { const r2 = r + dr, c2 = c + dc; if (r2 >= N || c2 >= N) continue; const j = r2 * N + c2; const bb = grid[j]; if (!bb) continue; if (bb.sp === 'rainbow' || (a.sp && bb.sp)) return [idx, j]; swapCells(grid, idx, j); const ok = findRuns(grid).some(run => run.idx.includes(idx) || run.idx.includes(j)); swapCells(grid, idx, j); if (ok) return [idx, j]; }
+    for (const [dr, dc] of [[0, 1], [1, 0]]) { const r2 = r + dr, c2 = c + dc; if (r2 >= N || c2 >= N) continue; const j = r2 * N + c2; const bb = grid[j]; if (!bb) continue; if (bb.sp === 'rainbow' || (a.sp && bb.sp)) return [idx, j]; swapCells(grid, idx, j); const ok = findRuns(grid).some(run => run.idx.includes(idx) || run.idx.includes(j)) || findSquares(grid, [idx, j]).length > 0; swapCells(grid, idx, j); if (ok) return [idx, j]; }
   }
   return null;
 }
@@ -113,7 +132,7 @@ function renderBoard(opt){
     el.classList.toggle('empty', !c);
     if (el.getAttribute('data-k') === key) continue;
     el.setAttribute('data-k', key);
-    const kind = c && ({row:'가로 로켓', col:'세로 로켓', bomb:'폭탄', rainbow:'무지개'})[c.sp];
+    const kind = c && ({row:'가로 로켓', col:'세로 로켓', bomb:'폭탄', rainbow:'무지개', prop:'프로펠러'})[c.sp];
     el.setAttribute('aria-label', (Math.floor(i/N)+1) + '행 ' + (i%N+1) + '열 ' +
       (c ? '간식 ' + (c.t+1) + (kind ? ' ' + kind : '') : '빈칸'));
     if (!c) { el.innerHTML = ''; continue; }
@@ -134,42 +153,158 @@ function updateHud(){
   set('#m3Stage', 'STAGE ' + M3.stage);
   set('#m3Moves', '이동 ' + M3.moves);
   set('#m3Score', M3.score);
-  const mv = $('#m3Moves'); if (mv) { mv.classList.toggle('low', M3.moves <= 3 && !M3.over); mv.classList.toggle('last', M3.moves === 1 && !M3.over); }
+  const mv = $('#m3Moves'); if (mv) { mv.classList.toggle('low', M3.moves <= 5 && !M3.over); mv.classList.toggle('last', M3.moves === 1 && !M3.over); }
   const goals = $('#m3Goals');
   if (goals) {
     const html = M3.goals.map((g, i) => { const a = TART[g.t]; const done = g.got >= g.need; return '<span class="m3-goal' + (done ? ' done' : '') + '" data-gi="' + i + '"><i class="m3-goal-ico t' + g.t + '">' + tileImg(g.t, 0) + '</i><b>' + Math.min(g.got, g.need) + '<small>/' + g.need + '</small></b></span>'; }).join('');
     if (goals.getAttribute('data-h') !== html) { goals.innerHTML = html; goals.setAttribute('data-h', html); }
   }
   const cb = $('#m3Combo'); if (cb) { const on = M3.combo >= 2; cb.classList.toggle('on', on); const txt = on ? ('COMBO ×' + M3.combo) : ''; if (cb.textContent !== txt) cb.textContent = txt; }
-  // v9.5: FEVER 미터
-  const ff = $('#m3FeverFill'); if (ff) { const pct = M3.feverT > 0 ? (M3.feverT / 8 * 100) : (M3.fever || 0); const w = clamp(pct, 0, 100).toFixed(1) + '%'; if (ff.style.width !== w) ff.style.width = w; }
-  const fb = $('#m3FeverBar'); if (fb) fb.classList.toggle('hot', M3.feverT > 0);
-  const ft = $('#m3FeverTxt'); if (ft) { const txt = M3.feverT > 0 ? ('FEVER ×2! ' + M3.feverT.toFixed(1) + '초') : (M3.fever >= 100 ? 'FEVER 준비 완료!' : '콤보 캐스케이드로 채워요 ' + Math.round(M3.fever || 0) + '%'); if (ft.textContent !== txt) ft.textContent = txt; }
+  // v57: FEVER 미터 — 매 매치·특수·콤보로 실시간 충전, 100% → FEVER TIME! ×2 점수
+  const feverOn = (M3.feverT || 0) > 0;
+  const hudEl = $('#match3Hud'); if (hudEl) hudEl.classList.toggle('fever-on', feverOn);
+  const ff = $('#m3FeverFill'); if (ff) { const pct = feverOn ? (M3.feverT / FEVER_DUR * 100) : (M3.fever || 0); const w = clamp(pct, 0, 100).toFixed(1) + '%'; if (ff.style.width !== w) ff.style.width = w; }
+  const fb = $('#m3FeverBar'); if (fb) { fb.classList.toggle('hot', feverOn); fb.classList.toggle('ready', !feverOn && M3.fever >= 100); }
+  const ft = $('#m3FeverTxt'); if (ft) { const txt = feverOn ? ('FEVER TIME! ×2 · ' + M3.feverT.toFixed(1) + '초') : (M3.fever >= 100 ? 'FEVER 준비 완료!' : '콤보로 충전! ' + Math.round(M3.fever || 0) + '%'); if (ft.textContent !== txt) ft.textContent = txt; }
   const hint = $('#m3Hint');
   if (hint) {
-    let txt = M3.rescue ? '철창 옆에서 맞추거나 특수 간식으로 구출하세요' : '4개 일렬은 로켓 · L자와 T자는 폭탄 · 5개 일렬은 무지개';
+    let txt = M3.rescue ? '철창 옆에서 맞추거나 특수 간식으로 구출하세요' : '4개 일렬=로켓 · L/T=폭탄 · 5개 일렬=무지개 · 2×2=프로펠러';
     if (!M3.over && M3.moves === 1) txt = '마지막 한 수! 목표를 채우면 클리어!';
-    else if (!M3.over && M3.moves <= 3) txt = '이동이 ' + M3.moves + '번 남았어요! 콤보로 한 번에 몰아치세요!';
+    else if (!M3.over && M3.moves <= 5) txt = '이동이 ' + M3.moves + '번 남았어요! 콤보로 몰아치세요!';
     if (hint.textContent !== txt) hint.textContent = txt;
   }
   const board = $('#m3Board'); if (board) board.classList.toggle('win-pulse', !!M3.over && M3.won);
 }
 function floatAt(idx, text, cls){
-  const layer = $('#m3Float'); const board = $('#m3Board'); if (!layer || !board) return;
-  const b = board.getBoundingClientRect(); const sz = b.width / N; const r = (idx / N) | 0, c = idx % N;
+  const layer = $('#m3Float'); const wrap = $('.m3-wrap'); const c = cellCenter(idx); if (!layer || !wrap || !c) return;
+  /* v57: #m3Float(absolute inset0, .m3-wrap 기준) — .m3-fl 은 absolute 로 셀 중심 위에 정확히 띄운다 (backdrop-filter containing block 영향 제거) */
   const el = document.createElement('span'); el.className = 'm3-fl ' + (cls || ''); el.textContent = text;
-  el.style.left = (b.left + (c + 0.5) * sz) + 'px'; el.style.top = (b.top + (r + 0.4) * sz) + 'px';
-  layer.appendChild(el); setTimeout(() => { try { el.remove(); } catch (e) {} }, 760);
+  el.style.left = c.x + 'px'; el.style.top = (c.y - c.sz * 0.08) + 'px';
+  layer.appendChild(el); setTimeout(() => { try { el.remove(); } catch (e) {} }, 780 * (M3._slow || 1));
 }
-/* ---------------- v9.4 주스 VFX: 팝 파티클 · 로켓 빔 · 폭탄 충격파 · 번개 · 콤보 배너 ---------------- */
+/* ---------------- v9.4 주스 VFX: 팝 파티클 · 로켓 빔 · 폭탄 충격파 · 번개 · 콤보 배너 (v57 폭발력 강화) ---------------- */
 function fxLayer(){ const wrap = $('.m3-wrap'); if (!wrap) return null; let fx = wrap.querySelector('.m3-fx'); if (!fx) { fx = document.createElement('div'); fx.className = 'm3-fx'; wrap.appendChild(fx); } return fx; }
-function boardMetrics(){ const b = $('#m3Board'); const w = $('.m3-wrap'); if (!b || !w) return null; const br = b.getBoundingClientRect(), wr = w.getBoundingClientRect(); const sz = br.width / N; return { x: br.left - wr.left, y: br.top - wr.top, sz }; }
-function cellCenter(idx){ const m = boardMetrics(); if (!m) return null; return { x: m.x + ((idx % N) + 0.5) * m.sz, y: m.y + (((idx / N) | 0) + 0.5) * m.sz, sz: m.sz, m }; }
-function fxBurst(idx, color){ const fx = fxLayer(); const c = cellCenter(idx); if (!fx || !c) return; for (let i = 0; i < 6; i++) { const d = document.createElement('i'); d.className = 'm3-p'; d.style.left = c.x + 'px'; d.style.top = c.y + 'px'; d.style.background = color; const ang = Math.random() * Math.PI * 2, dist = c.sz * (0.45 + Math.random() * 0.75); d.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px'); d.style.setProperty('--dy', (Math.sin(ang) * dist).toFixed(1) + 'px'); d.style.width = d.style.height = (c.sz * (0.12 + Math.random() * 0.1)).toFixed(1) + 'px'; fx.appendChild(d); setTimeout(() => { try { d.remove(); } catch (e) {} }, 540); } }
-function fxBeam(idx, dir, color){ const fx = fxLayer(); const c = cellCenter(idx); if (!fx || !c) return; const el = document.createElement('i'); el.className = 'm3-beam ' + (dir === 'v' ? 'v' : 'h'); const b = $('#m3Board').getBoundingClientRect(); const w = $('.m3-wrap').getBoundingClientRect(); const bx = b.left - w.left, by = b.top - w.top, bw = b.width; if (dir === 'v') { el.style.left = (bx + (idx % N) * c.sz) + 'px'; el.style.top = by + 'px'; el.style.width = c.sz + 'px'; el.style.height = bw + 'px'; } else { el.style.left = bx + 'px'; el.style.top = (by + ((idx / N) | 0) * c.sz) + 'px'; el.style.width = bw + 'px'; el.style.height = c.sz + 'px'; } el.style.setProperty('--bc', color); fx.appendChild(el); setTimeout(() => { try { el.remove(); } catch (e) {} }, 430); }
-function fxShock(idx, color){ const fx = fxLayer(); const c = cellCenter(idx); if (!fx || !c) return; const el = document.createElement('i'); el.className = 'm3-shock'; el.style.left = c.x + 'px'; el.style.top = c.y + 'px'; el.style.width = el.style.height = (c.sz * 1.6) + 'px'; el.style.borderColor = color; fx.appendChild(el); setTimeout(() => { try { el.remove(); } catch (e) {} }, 480); }
-function fxZap(color){ const fx = fxLayer(); const m = boardMetrics(); if (!fx || !m) return; const pts = []; for (let i = 0; i <= 8; i++) { pts.push((m.x + (i / 8) * m.sz * N + (i ? (Math.random() - 0.5) * m.sz * 0.9 : 0)).toFixed(0) + ',' + (m.y + (Math.random() * 0.9 + 0.05) * m.sz * N).toFixed(0)); } const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('class', 'm3-zap'); sv.setAttribute('width', '100%'); sv.setAttribute('height', '100%'); const pl = document.createElementNS('http://www.w3.org/2000/svg', 'polyline'); pl.setAttribute('points', pts.join(' ')); pl.setAttribute('fill', 'none'); pl.setAttribute('stroke', color); pl.setAttribute('stroke-width', '5'); pl.setAttribute('stroke-linejoin', 'round'); pl.setAttribute('stroke-linecap', 'round'); sv.appendChild(pl); fx.appendChild(sv); setTimeout(() => { try { sv.remove(); } catch (e) {} }, 430); }
-function fxBanner(text, cls){ const fx = fxLayer(); if (!fx) return; const old = fx.querySelector('.m3-banner'); if (old) try { old.remove(); } catch (e) {} const el = document.createElement('div'); el.className = 'm3-banner ' + (cls || ''); el.textContent = text; fx.appendChild(el); setTimeout(() => { try { el.remove(); } catch (e) {} }, 760); }
+function boardMetrics(){ const b = $('#m3Board'); const w = $('.m3-wrap'); if (!b || !w) return null; const br = b.getBoundingClientRect(), wr = w.getBoundingClientRect(); const sz = br.width / N; return { x: br.left - wr.left, y: br.top - wr.top, w: br.width, h: br.height, sz }; }
+function cellCenter(idx){
+  const el = M3.cells && M3.cells[idx]; const wrap = $('.m3-wrap');
+  if (el && wrap && el.getBoundingClientRect) { const r = el.getBoundingClientRect(), wr = wrap.getBoundingClientRect(); if (r.width > 0) { const sz = r.width; return { x: r.left - wr.left + sz / 2, y: r.top - wr.top + sz / 2, sz, box: { x: r.left - wr.left, y: r.top - wr.top, w: r.width, h: r.height } }; } }
+  const m = boardMetrics(); if (!m) return null; return { x: m.x + ((idx % N) + 0.5) * m.sz, y: m.y + (((idx / N) | 0) + 0.5) * m.sz, sz: m.sz, m };
+}
+function fxBurst(idx, color, count, spread){
+  const fx = fxLayer(); const c = cellCenter(idx); if (!fx || !c) return;
+  const n = count || 7; const sp = spread || 1;
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement('i'); d.className = 'm3-p'; d.style.left = c.x + 'px'; d.style.top = c.y + 'px'; d.style.background = color;
+    const ang = (Math.PI * 2 * i / n) + Math.random() * 0.8, dist = c.sz * (0.42 + Math.random() * 0.78) * sp;
+    d.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px'); d.style.setProperty('--dy', (Math.sin(ang) * dist).toFixed(1) + 'px');
+    d.style.width = d.style.height = (c.sz * (0.11 + Math.random() * 0.12)).toFixed(1) + 'px';
+    fx.appendChild(d); setTimeout(() => { try { d.remove(); } catch (e) {} }, 560 * (M3._slow || 1));
+  }
+}
+function fxBeam(idx, dir, color){
+  const fx = fxLayer(); const c = cellCenter(idx); const wrap = $('.m3-wrap'); if (!fx || !c || !wrap) return;
+  const wr = wrap.getBoundingClientRect(); const bw = wr.width, bh = wr.height;
+  const thick = Math.max(13, c.sz * 0.42);
+  const el = document.createElement('i'); el.className = 'm3-beam ' + (dir === 'v' ? 'v' : 'h');
+  if (dir === 'v') { el.style.left = (c.x - thick / 2) + 'px'; el.style.top = '4px'; el.style.width = thick + 'px'; el.style.height = (bh - 8) + 'px'; }
+  else { el.style.left = '4px'; el.style.top = (c.y - thick / 2) + 'px'; el.style.width = (bw - 8) + 'px'; el.style.height = thick + 'px'; }
+  el.style.setProperty('--bc', color); fx.appendChild(el);
+  setTimeout(() => { try { el.remove(); } catch (e) {} }, 470 * (M3._slow || 1));
+}
+function fxShock(idx, color, scale){
+  const fx = fxLayer(); const c = cellCenter(idx); if (!fx || !c) return;
+  const el = document.createElement('i'); el.className = 'm3-shock'; el.style.left = c.x + 'px'; el.style.top = c.y + 'px';
+  const size = c.sz * (scale || 2.1); el.style.width = el.style.height = size + 'px'; el.style.borderColor = color; fx.appendChild(el);
+  setTimeout(() => { try { el.remove(); } catch (e) {} }, 510 * (M3._slow || 1));
+}
+function fxZap(color, fromAbove){
+  const fx = fxLayer(); const m = boardMetrics(); if (!fx || !m) return;
+  const x0 = m.x + 3, x1 = m.x + m.w - 3, y0 = m.y + 3, y1 = m.y + m.h - 3;
+  const pts = []; const segs = 9;
+  if (fromAbove) {
+    const sx = x0 + Math.random() * (x1 - x0), sy = y0;
+    for (let i = 0; i <= segs; i++) { const t = i / segs; pts.push((sx + (Math.random() - 0.5) * m.sz * (i ? 1.1 : 0)).toFixed(0) + ',' + (sy + t * (y1 - y0) + (Math.random() - 0.5) * m.sz * 0.4).toFixed(0)); }
+  } else {
+    for (let i = 0; i <= segs; i++) {
+      pts.push((x0 + (i / segs) * (x1 - x0) + (i ? (Math.random() - 0.5) * m.sz * 0.9 : 0)).toFixed(0) + ',' + (y0 + ((i % 2) ? 0.84 : 0.16) * (y1 - y0) + (Math.random() - 0.5) * m.sz * 0.55).toFixed(0));
+    }
+  }
+  const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  sv.setAttribute('class', 'm3-zap'); sv.setAttribute('width', '100%'); sv.setAttribute('height', '100%');
+  const mk = (w2, c2, op) => { const pl = document.createElementNS('http://www.w3.org/2000/svg', 'polyline'); pl.setAttribute('points', pts.join(' ')); pl.setAttribute('fill', 'none'); pl.setAttribute('stroke', c2); pl.setAttribute('stroke-width', String(w2)); pl.setAttribute('stroke-linejoin', 'round'); pl.setAttribute('stroke-linecap', 'round'); if (op) pl.setAttribute('opacity', op); return pl; };
+  sv.appendChild(mk(11, color, '.55')); sv.appendChild(mk(4.5, '#ffffff'));
+  fx.appendChild(sv); setTimeout(() => { try { sv.remove(); } catch (e) {} }, 480 * (M3._slow || 1));
+}
+function fxQuake(power){
+  const w = $('.m3-wrap'); if (!w || !w.animate) return;
+  const d = power === 'lg' ? 6 : power === 'md' ? 4 : 2.5;
+  try {
+    w.animate([
+      { transform: 'translate(0,0) rotate(0deg)' },
+      { transform: 'translate(' + (-d) + 'px,' + (d * 0.6) + 'px) rotate(' + (-d * 0.15) + 'deg)' },
+      { transform: 'translate(' + d + 'px,' + (-d * 0.5) + 'px) rotate(' + (d * 0.12) + 'deg)' },
+      { transform: 'translate(' + (-d * 0.55) + 'px,' + (d * 0.35) + 'px) rotate(' + (-d * 0.07) + 'deg)' },
+      { transform: 'translate(0,0) rotate(0deg)' }
+    ], { duration: power === 'sm' ? 170 : 240, easing: 'ease-out' });
+  } catch (e) {}
+}
+/* v57: 프로펠러 유도 비행 — 출발 칸 → 목표 칸 곡선 궤적 + 회전하는 3D 프로펠러 + 착지 충격파 */
+function fxPropArc(fromIdx, toIdx){
+  const fx = fxLayer(); const wrap = $('.m3-wrap'); const a = cellCenter(fromIdx), b = cellCenter(toIdx); if (!fx || !wrap || !a || !b) return;
+  const wr = wrap.getBoundingClientRect();
+  const mx = (a.x + b.x) / 2, my = Math.min(a.y, b.y) - Math.max(54, a.sz * 1.9);
+  const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  sv.setAttribute('class', 'm3-arc'); sv.setAttribute('width', String(wr.width)); sv.setAttribute('height', String(wr.height));
+  sv.setAttribute('viewBox', '0 0 ' + wr.width + ' ' + wr.height);
+  const pth = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  pth.setAttribute('d', 'M ' + a.x.toFixed(1) + ' ' + a.y.toFixed(1) + ' Q ' + mx.toFixed(1) + ' ' + my.toFixed(1) + ' ' + b.x.toFixed(1) + ' ' + b.y.toFixed(1));
+  pth.setAttribute('fill', 'none'); pth.setAttribute('stroke', '#FFE87A'); pth.setAttribute('stroke-width', '5'); pth.setAttribute('stroke-linecap', 'round');
+  pth.setAttribute('stroke-dasharray', '10 8'); pth.setAttribute('opacity', '.95');
+  sv.appendChild(pth); fx.appendChild(sv);
+  const fly = document.createElement('img'); fly.className = 'm3-fly'; fly.src = 'assets/artpack/boosters-a/orbit_blade.webp' + M3Q; fly.alt = ''; fly.draggable = false;
+  const fs = Math.max(24, a.sz * 0.76); fly.style.width = fs + 'px'; fly.style.height = fs + 'px';
+  fly.style.left = (a.x - fs / 2) + 'px'; fly.style.top = (a.y - fs / 2) + 'px';
+  fx.appendChild(fly);
+  try {
+    const frames = [];
+    for (let k = 0; k <= 14; k++) {
+      const t = k / 14, x = (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * mx + t * t * b.x, y = (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * my + t * t * b.y;
+      frames.push({ transform: 'translate(' + (x - a.x).toFixed(1) + 'px,' + (y - a.y).toFixed(1) + 'px) rotate(' + (t * 900).toFixed(0) + 'deg) scale(' + (1.15 - t * 0.3).toFixed(2) + ')' });
+    }
+    fly.animate(frames, { duration: 330, easing: 'cubic-bezier(.3,.05,.5,1)', fill: 'forwards' });
+  } catch (e) {}
+  setTimeout(() => { try { fly.remove(); sv.remove(); } catch (e) {} }, 540 * (M3._slow || 1));
+  setTimeout(() => { try { fxShock(toIdx, '#FFD45E', 2.3); fxBurst(toIdx, '#FFE033', 12, 1.3); fxBurst(toIdx, '#FF8AD0', 6, 1.1); } catch (e) {} }, 300 * (M3._slow || 1));
+}
+function feverBump(){ const fb = $('#m3FeverBar'); if (!fb) return; fb.classList.remove('gain'); void fb.offsetWidth; fb.classList.add('gain'); }
+const FEVER_DUR = 9;
+/* v57: FEVER 게이지 실시간 충전 — 100% 도달 시 FEVER TIME! (×2 점수 9초) */
+function feverCharge(amount){
+  if (!M3 || M3.over) return;
+  if (M3.feverT > 0) return;
+  const add = Math.max(0, amount || 0); if (!add) return;
+  M3.fever = Math.min(100, (M3.fever || 0) + add);
+  M3.lastGain = Math.round(add * 10) / 10;
+  if (M3.fever >= 100) { startFever(); return; }
+  try { feverBump(); } catch (e) {}
+  updateHud();
+}
+function startFever(){
+  M3.fever = 0; M3.feverT = FEVER_DUR; M3.feverCount = (M3.feverCount || 0) + 1;
+  try {
+    fxBanner('FEVER TIME!', 'fever');
+    const bd = $('#m3Board'); if (bd) { bd.classList.remove('fever-pop'); void bd.offsetWidth; bd.classList.add('fever-pop'); }
+    fxShock(27, '#FF8AD0', 3.0); fxShock(27, '#FFE033', 4.2);
+    for (const ci of [19, 27, 28, 36]) fxBurst(ci, '#FFE033', 8, 1.2);
+    try { if (D.V96 && D.V96.confetti) D.V96.confetti(document.body, 46); } catch (e) {}
+    try { if (D.V96 && D.V96.haptic) D.V96.haptic([16, 30, 18]); } catch (e) {}
+    try { Sfx().moleFever && Sfx().moleFever(); Sfx().m3Combo && Sfx().m3Combo(6); } catch (e) {}
+    setTimeout(() => { try { Sfx().gemChime && Sfx().gemChime(12); } catch (e) {} }, 130);
+    setTimeout(() => { try { Sfx().m3Combo && Sfx().m3Combo(8); } catch (e) {} }, 280);
+  } catch (e) {}
+  updateHud();
+}
+function fxBanner(text, cls){ const fx = fxLayer(); if (!fx) return; const old = fx.querySelector('.m3-banner'); if (old) try { old.remove(); } catch (e) {} const el = document.createElement('div'); el.className = 'm3-banner ' + (cls || ''); el.textContent = text; fx.appendChild(el); setTimeout(() => { try { el.remove(); } catch (e) {} }, 820 * (M3._slow || 1)); }
 
 function goalsDone(){ return M3.goals.every(g => g.got >= g.need); }
 function goalsRemain(){ return M3.goals.reduce((n, g) => n + Math.max(0, g.need - g.got), 0); }
@@ -194,9 +329,13 @@ W.startMatch3 = function(stage){
   const bd = D.match3Board(stage);
   M3.runId++; const runId = M3.runId;
   M3.active = true; M3.stage = st.n; M3.stageCfg = st; M3.colors = st.colors;
+  /* v57: 5스테이지 단위 6챕터 베이커리 월드 배경 (1~5 · 6~10 · 11~15 · 16~20 · 21~25 · 26~30) */
+  M3.chapter = Math.min(5, Math.floor((st.n - 1) / 5));
+  { const apEl = $('#arcadePlay'); if (apEl) apEl.setAttribute('data-m3ch', String(M3.chapter)); }
+  { const hudEl = $('#match3Hud'); if (hudEl) hudEl.classList.remove('fever-on'); }
   M3.grid = bd.grid.map((t, i) => newCell(t));
   M3.moves = st.moves; M3.score = 0; M3.combo = 0; M3.maxChain = 0; M3.chain = 0; M3.sel = null;
-  M3.over = false; M3.won = false; M3.busy = false; M3.result = null; M3.time = 0; M3.cleared = 0; M3.specialsMade = 0; M3.cascades = 0;
+  M3.over = false; M3.won = false; M3.busy = false; M3.result = null; M3.time = 0; M3.cleared = 0; M3.specialsMade = 0; M3.cascades = 0; M3.propTriggers = 0;
   // v9.5 (#39927/#39914): 캔디 베이커리 FEVER 미터 — 콤보 캐스케이드로 채우면 8초 ×2 점수!
   M3.fever = 0; M3.feverT = 0; M3.feverCount = 0; M3.lastGain = 0;
   M3.goals = st.targets.map(t => ({ t: t.t, need: t.need, got: 0 }));
@@ -207,6 +346,8 @@ W.startMatch3 = function(stage){
   if (!M3._hintMove) { shuffleBoard(); M3._hintMove = findAnyMove(cloneGrid(M3.grid)); }
   const board = $('#m3Board'); if (board) { board.classList.remove('win-pulse'); board.setAttribute('data-n', N); board.style.setProperty('--n', N); }
   const fl = $('#m3Float'); if (fl) fl.innerHTML = '';
+  /* v57: 새 판 시작 시 모든 셀 강제 재렌더 (이전 판의 pop/blast 잔상 제거) */
+  if (M3.cells && M3.cells.length) for (const el of M3.cells) { if (el) { el.setAttribute('data-k', ''); el.innerHTML = ''; } }
   renderBoard(); updateHud();
   try { Sfx().uiOpen && Sfx().uiOpen(); Sfx().annStart && Sfx().annStart(); } catch (e) {}
   return { ok: true, stage: M3.stage, moves: M3.moves, goals: M3.goals.map(g => ({ t: g.t, need: g.need })) };
@@ -214,6 +355,22 @@ W.startMatch3 = function(stage){
 W.stopMatch3 = function(){ M3.runId++; M3.active = false; M3.busy = false; M3.sel = null; M3._hintT = 0; try { if (W.m3RescueClear) W.m3RescueClear(); } catch (e) {} };
 
 /* ---------------- 콤보 해소 (매치 → 특수 → 낙하 → 재매치) ---------------- */
+function goalNeededTypes(){ const need = {}; for (const g of (M3.goals || [])) { const r = g.need - g.got; if (r > 0) need[g.t] = (need[g.t] || 0) + r; } return need; }
+/* v57: 프로펠러 유도 타깃 — 남은 목표 간식 색 > 구출 철창 > 특수 블록 > 일반 타일 */
+function pickPropTarget(origin, exclude){
+  const need = goalNeededTypes();
+  const cageIdx = []; if (M3.rescue && M3.rescue.cages) for (const cg of M3.rescue.cages) if (!cg.freed) cageIdx.push(cg.idx);
+  let best = -1, bestScore = -1;
+  for (let i = 0; i < N * N; i++) {
+    const c = M3.grid[i]; if (!c || i === origin) continue; if (exclude && exclude.has(i)) continue;
+    let sc = Math.random() * 5;
+    const nr = need[c.t]; if (nr) sc += 46 + Math.min(60, nr * 4);
+    if (c.sp === 'rainbow') sc += 95; else if (c.sp) sc += 58;
+    for (const ci of cageIdx) { const cr = (ci / N) | 0, cc = ci % N; if (ci === i) { sc += 130; break; } if (Math.abs(((i / N) | 0) - cr) <= 1 && Math.abs((i % N) - cc) <= 1) { sc += 48; break; } }
+    if (sc > bestScore) { bestScore = sc; best = i; }
+  }
+  return best;
+}
 function expandSpecials(clearSet){
   const q = Array.from(clearSet); const added = [];
   const add = (i) => { if (i >= 0 && i < N * N && !clearSet.has(i) && M3.grid[i]) { clearSet.add(i); q.push(i); added.push(i); } };
@@ -222,10 +379,20 @@ function expandSpecials(clearSet){
     if (sp === 'row') { for (let x = 0; x < N; x++) add(r * N + x); }
     else if (sp === 'col') { for (let y = 0; y < N; y++) add(y * N + cc); }
     else if (sp === 'bomb') {
-      /* v50(#48746): L/T 폭탄 3×3 + 2차 폭발(상하좌우 2칸 추가) — 캔디크러쉬 폭탄의 강한 연출 */
       for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = r + dr, c2 = cc + dc; if (rr >= 0 && rr < N && c2 >= 0 && c2 < N) add(rr * N + c2); }
       for (const d of [[-2, 0], [2, 0], [0, -2], [0, 2]]) { const rr = r + d[0], c2 = cc + d[1]; if (rr >= 0 && rr < N && c2 >= 0 && c2 < N) add(rr * N + c2); }
-      try { setTimeout(() => { try { fxShock(i, '#ffd45e'); } catch (e) {} }, 120); } catch (e) {}
+    }
+    else if (sp === 'prop') {
+      /* v57(#49574): 2×2 네모 → 프로펠러(유도 폭탄). 목표 간식/고가치 타일로 유도 비행 → 도착지 3×3 + 출발지 주변 3×3 제거 */
+      const tg = pickPropTarget(i);
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = r + dr, c2 = cc + dc; if (rr >= 0 && rr < N && c2 >= 0 && c2 < N) add(rr * N + c2); }
+      if (tg >= 0) {
+        const tr = (tg / N) | 0, tc = tg % N;
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = tr + dr, c2 = tc + dc; if (rr >= 0 && rr < N && c2 >= 0 && c2 < N) add(rr * N + c2); }
+        try { fxPropArc(i, tg); } catch (e) {}
+      }
+      M3.propTriggers = (M3.propTriggers || 0) + 1;
+      try { Sfx().m3Special && Sfx().m3Special('prop'); } catch (e) {}
     }
     else if (sp === 'rainbow') { let tt = c.rainbowT; if (tt == null) { const cnt = {}; for (const x of M3.grid) if (x) cnt[x.t] = (cnt[x.t] || 0) + 1; tt = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; tt = tt != null ? +tt : 0; } for (let j = 0; j < N * N; j++) if (M3.grid[j] && M3.grid[j].t === tt) add(j); }
   }
@@ -233,14 +400,16 @@ function expandSpecials(clearSet){
 }
 async function resolveCascades(runId, initial){
   M3.chain = 0; let firstAdd = initial ? Array.from(initial) : null;
+  const swapPair = (M3.lastSwap && M3.lastSwap.length === 2) ? M3.lastSwap.slice() : null;
   while (M3.runId === runId) {
     let clearSet = new Set();
     let creates = [];
     if (firstAdd) { firstAdd.forEach(i => clearSet.add(i)); firstAdd = null; expandSpecials(clearSet); }
     else {
-      const comps = findComplexes(M3.grid); if (!comps.length) break;
-      for (const g of comps) for (const i of g.cells) clearSet.add(i);
+      const comps = findComplexes(M3.grid);
+      const usedCells = new Set();
       for (const g of comps) {
+        for (const i of g.cells) { clearSet.add(i); usedCells.add(i); }
         const hRun = g.runs.filter(r => r.dir === 'h').sort((a, b) => b.len - a.len)[0];
         const vRun = g.runs.filter(r => r.dir === 'v').sort((a, b) => b.len - a.len)[0];
         const hLen = hRun ? hRun.len : 0, vLen = vRun ? vRun.len : 0, best = Math.max(hLen, vLen);
@@ -253,6 +422,19 @@ async function resolveCascades(runId, initial){
           : (!M3.chain && M3.lastSwap?.find(i => run.idx.includes(i))) ?? run.idx[Math.floor(run.len / 2)];
         creates.push({ idx: anchor, sp, t: g.t });
       }
+      /* v57(#49574·43278): 스와이프 직후 2×2 같은 간식 네모 → 프로펠러(유도 폭탄) 생성 (Royal Match · Candy Crush Fish 규칙).
+         우선순위: 5직선 무지개 > L/T 폭탄 > 4직선 로켓 > 2×2 프로펠러 (런 매치와 겹치는 2×2는 런 우선) */
+      if (!M3.chain && swapPair && swapPair.length === 2) {
+        const boxes = findSquares(M3.grid, swapPair);
+        for (const bx of boxes) {
+          if (bx.cells.some(i => usedCells.has(i))) continue;
+          for (const i of bx.cells) { clearSet.add(i); usedCells.add(i); }
+          const anchor = bx.cells.find(i => swapPair.includes(i));
+          creates.push({ idx: anchor != null ? anchor : bx.cells[3], sp: 'prop', t: bx.t });
+          try { Sfx().m3Special && Sfx().m3Special('prop'); } catch (e) {}
+        }
+      }
+      if (!clearSet.size && !creates.length) break;
 
       // 이전 특수 효과를 먼저 처리하고 새로 만든 특수 블록을 보호한다.
       expandSpecials(clearSet);
@@ -264,27 +446,57 @@ async function resolveCascades(runId, initial){
     if (M3.feverT > 0) { M3.feverT = Math.max(0, M3.feverT - 0.30); }
     const chainMul = (1 + (M3.chain - 1) * 0.5) * (feverOn ? 2 : 1);
     const clearArr = Array.from(clearSet).filter(i => M3.grid[i]);
+    const specialsAct = clearArr.filter(i => M3.grid[i] && M3.grid[i].sp);
     if (M3.rescue && W.m3RescueHit) { try { W.m3RescueHit(M3, clearArr, creates); } catch (e) {} }
-    // v9.5: FEVER 게이지 충전 (콤보·특수 생성·동시 제거량 비례)
+    // v57: FEVER 게이지 — 매 매치 · 특수 생성/발동 · 체인 콤보마다 실시간 충전 (0→100%)
     if (!feverOn) {
-      M3.fever = Math.min(100, (M3.fever || 0) + clearArr.length * 3 + creates.length * 18 + (M3.chain >= 2 ? 8 : 0));
-      if (M3.fever >= 100) { M3.fever = 0; M3.feverT = 8; M3.feverCount = (M3.feverCount || 0) + 1; try { fxBanner('FEVER! ×2 점수!', 'fever'); fxShock(clearArr[0] != null ? clearArr[0] : 27, '#ff8ad0'); Sfx().m3Combo && Sfx().m3Combo(8); Sfx().moleFever && Sfx().moleFever(); } catch (e) {} try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(28); } catch (e) {} }
+      const charge = clearArr.length * 2.4 + specialsAct.length * 9 + creates.length * 16 + (M3.chain >= 2 ? 7 : 0);
+      feverCharge(charge);
     }
-    // v9.4: 청키 팝 파티클 · 로켓 빔 · 폭탄 충격파 · 무지개 번개 · 콤보 배너
+    // v57: 특수 블록 폭발 VFX — 로켓 백색 코어 빔 · 폭탄 2겹 충격파 · 무지개 다색 번개 · 프로펠러 유도 궤적 + 보드 마이크로 셰이크
     try {
-      for (const i of clearArr) { const sp = M3.grid[i].sp; if (!sp) continue; if (sp === 'row') fxBeam(i, 'h', '#5fd0ff'); else if (sp === 'col') fxBeam(i, 'v', '#5fd0ff'); else if (sp === 'bomb') fxShock(i, '#ffb24a'); else if (sp === 'rainbow') { fxZap('#ff8ad0'); fxZap('#63d97a'); fxBanner('RAINBOW!', 'rainbow'); } }
-      clearArr.forEach((i, k) => { if (k % 2 === 0 || clearArr.length < 6) fxBurst(i, TART[M3.grid[i].t % TART.length].c); });
-      if (M3.chain >= 2 && !(feverOn && M3.chain === 1)) fxBanner(M3.chain === 2 ? 'GOOD!' : M3.chain === 3 ? 'SWEET!' : M3.chain === 4 ? 'GREAT!' : 'JACKPOT!', M3.chain >= 4 ? 'fever' : 'good');
+      let quake = 0;
+      for (const i of specialsAct) {
+        const sp = M3.grid[i].sp; const col = TART[M3.grid[i].t % TART.length].c;
+        const rr = (i / N) | 0, cc = i % N;
+        if (sp === 'row') {
+          fxBeam(i, 'h', '#5FD0FF'); fxBeam(i, 'h', '#FFFFFF');
+          for (let x = 0; x < N; x += 3) fxBurst(rr * N + x, col, 5, 0.95);
+          quake = Math.max(quake, 1);
+        } else if (sp === 'col') {
+          fxBeam(i, 'v', '#5FD0FF'); fxBeam(i, 'v', '#FFFFFF');
+          for (let y = 0; y < N; y += 3) fxBurst(y * N + cc, col, 5, 0.95);
+          quake = Math.max(quake, 1);
+        } else if (sp === 'bomb') {
+          fxShock(i, '#FFB24A', 2.3); setTimeout(() => { try { fxShock(i, '#FFE033', 3.2); } catch (e) {} }, 80);
+          for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const r2 = rr + dr, c2 = cc + dc; if (r2 >= 0 && r2 < N && c2 >= 0 && c2 < N) fxBurst(r2 * N + c2, (dr === 0 && dc === 0) ? '#FFF3A0' : col, 5, 1.05); }
+          quake = Math.max(quake, 2);
+        } else if (sp === 'rainbow') {
+          fxZap('#FF5C9E', true); fxZap('#FFE033'); fxZap('#3DE0FF', true); fxZap('#8CE690');
+          fxShock(i, '#FF8AD0', 3.2); fxQuake('md'); fxBanner('RAINBOW!', 'rainbow');
+          try { if (D.V96 && D.V96.confetti) D.V96.confetti(document.body, 30); } catch (e) {}
+          quake = Math.max(quake, 1);
+        } else if (sp === 'prop') {
+          fxShock(i, '#FFD45E', 1.9); fxBurst(i, '#FFE033', 9, 1.15);
+          quake = Math.max(quake, 1);
+        }
+      }
+      if (specialsAct.length && quake) fxQuake(quake >= 2 ? 'md' : 'sm');
+      clearArr.forEach((i, k) => { if (k % 2 === 0 || clearArr.length < 6) fxBurst(i, TART[M3.grid[i].t % TART.length].c, clearArr.length > 12 ? 5 : 7); });
+      if (M3.chain >= 2) fxBanner('COMBO ×' + M3.chain, 'combo c' + Math.min(6, M3.chain) + (M3.chain >= 5 ? ' hot' : ''));
     } catch (e) {}
     // 점수 · 목표 · 연출
-    let gain = 0, cx = 0, cz = 0; const popArr = [];
+    let gain = 0; const popArr = [];
     for (const i of clearArr) {
       const c = M3.grid[i]; if (!c) continue;
       const tt = c.t; const gi = M3.goals.findIndex(g => g.t === tt); if (gi >= 0) M3.goals[gi].got++;
       const pts = Math.round(30 * chainMul); gain += pts; M3.cleared++;
-      popArr.push(i); cx += (i % N); cz += ((i / N) | 0);
+      popArr.push(i);
     }
-    for (const cr of creates) { const c = M3.grid[cr.idx]; if (!c) continue; c.sp = cr.sp; if (cr.sp === 'rainbow') c.rainbowT = null; M3.specialsMade++; gain += 120; floatAt(cr.idx, cr.sp === 'rainbow' ? '무지개 간식!' : cr.sp === 'bomb' ? '폭탄 간식!' : '로켓 간식!', 'sp'); }
+    for (const cr of creates) {
+      const c = M3.grid[cr.idx]; if (!c) continue; c.sp = cr.sp; if (cr.sp === 'rainbow') c.rainbowT = null; M3.specialsMade++; gain += 120;
+      floatAt(cr.idx, cr.sp === 'rainbow' ? '무지개 간식!' : cr.sp === 'bomb' ? '폭탄 간식!' : cr.sp === 'prop' ? '프로펠러 간식!' : '로켓 간식!', 'sp');
+    }
     M3.score += gain; M3.combo = M3.chain;
     if (clearArr.length) {
       const ci = clearArr[Math.floor(clearArr.length / 2)];
@@ -294,16 +506,16 @@ async function resolveCascades(runId, initial){
     if (creates.length) {
       try {
         for (const cr of creates) {
-          const ar2 = (cr.idx / N) | 0, ac2 = cr.idx % N; fxShock(cr.idx, TART[cr.t % TART.length].c);
+          const ar2 = (cr.idx / N) | 0, ac2 = cr.idx % N; fxShock(cr.idx, TART[cr.t % TART.length].c, 2.2);
           for (const i of clearArr) { if (i === cr.idx) continue; const r2 = (i / N) | 0, c2 = i % N; if (Math.abs(r2 - ar2) + Math.abs(c2 - ac2) > 2) continue; const tile = cellEl(i).querySelector('.m3-tile'); if (tile && tile.animate) { try { tile.animate([{ transform: 'translate(0,0) scale(1)', filter: 'brightness(1)' }, { transform: 'translate(' + ((ac2 - c2) * 105) + '%,' + ((ar2 - r2) * 105) + '%) scale(.42)', filter: 'brightness(2.2)' }], { duration: 150, easing: 'cubic-bezier(.55,0,.9,.45)', fill: 'forwards' }); } catch (e) {} } }
         }
       } catch (e) {}
       await wait(155); if (M3.runId !== runId) return;
     }
     renderBoard({ pop: popArr, born: creates.map(c => c.idx), specialFx: clearArr.filter(i => M3.grid[i] && M3.grid[i].sp) });
-    try { Sfx().m3Pop && Sfx().m3Pop(M3.chain, Math.min(6, clearArr.length)); if (clearArr.length >= 5 || creates.length) Sfx().m3Special && Sfx().m3Special(); if (M3.chain >= 2) Sfx().m3Combo && Sfx().m3Combo(M3.chain); } catch (e) {}
+    try { Sfx().m3Pop && Sfx().m3Pop(M3.chain, Math.min(6, clearArr.length)); if (clearArr.length >= 5 || creates.length || specialsAct.length) Sfx().m3Special && Sfx().m3Special(); if (M3.chain >= 2) Sfx().m3Combo && Sfx().m3Combo(M3.chain); } catch (e) {}
     updateHud();
-    const shk = $('#m3Board'); if (shk && M3.chain >= 2) { shk.classList.remove('cascade'); void shk.offsetWidth; shk.classList.add('cascade'); }
+    const shk = $('#m3Board'); if (shk && (M3.chain >= 2 || specialsAct.length)) { shk.classList.remove('cascade'); void shk.offsetWidth; shk.classList.add('cascade'); }
     await wait(190); if (M3.runId !== runId) return;
     // 제거
     for (const i of clearArr) M3.grid[i] = null;
@@ -343,7 +555,8 @@ async function trySwap(a, b){
   const aNow = M3.grid[a], bNow = M3.grid[b];
   const rainbowSwap = (aNow && aNow.sp === 'rainbow') || (bNow && bNow.sp === 'rainbow');
   const bothSpecial = aHadSp && bHadSp;
-  if (!comps.length && !rainbowSwap && !bothSpecial) {
+  const hasSquare = comps.length ? false : findSquares(M3.grid, [a, b]).length > 0;
+  if (!comps.length && !rainbowSwap && !bothSpecial && !hasSquare) {
     // 되돌리기 + 흔들림
     swapCells(M3.grid, a, b); M3.lastSwap = null; renderBoard({ shake: [a, b] });
     try { Sfx().m3Bad && Sfx().m3Bad(); } catch (e) {}
@@ -363,25 +576,58 @@ async function trySwap(a, b){
         if (other.sp !== 'rainbow' && cell.t !== other.t) return;
         initial.add(i);
         if (!cell.sp && other.sp && other.sp !== 'rainbow') {
-          horizontal = !horizontal;
-          cell.sp = other.sp === 'bomb' ? 'bomb' : horizontal ? 'row' : 'col';
+          /* v57: 무지개 + 로켓/폭탄/프로펠러 — 그 색 전체를 해당 특수로 바꿔 즉시 발동 */
+          if (other.sp === 'bomb') cell.sp = 'bomb';
+          else if (other.sp === 'prop') cell.sp = 'prop';
+          else { horizontal = !horizontal; cell.sp = horizontal ? 'row' : 'col'; }
         }
       });
       // 선택한 색만 지우고 기본 무지개 자동 발동은 건너뛴다.
       for (const cell of [aNow, bNow]) if (cell.sp === 'rainbow') cell.sp = 0;
-      fxZap('#ff8ad0'); fxZap('#63d97a'); fxBanner('RAINBOW!', 'rainbow');
+      fxZap('#FF5C9E', true); fxZap('#FFE033'); fxZap('#3DE0FF', true); fxBanner('RAINBOW!', 'rainbow');
+      try { fxQuake('md'); } catch (e) {}
     } else {
-      const bombs = Number(aNow.sp === 'bomb') + Number(bNow.sp === 'bomb');
-      aNow.sp = bNow.sp = 0;
-      for (let i = 0; i < N * N; i++) {
-        const dy = Math.abs(Math.floor(i / N) - br), dx = Math.abs(i % N - bc);
-        if (bombs === 2 ? Math.max(dx, dy) <= 2 : Math.min(dx, dy) <= bombs) initial.add(i);
+      /* v57: 두 특수 블록 스와이프 합체 — Royal Match 공식 조합 (로켓+로켓 교차 · 로켓+폭탄 3행3열 · 폭탄+폭탄 5×5 · 프로펠러 유도 조합) */
+      const sa = aNow.sp, sb = bNow.sp;
+      aNow.sp = 0; bNow.sp = 0;
+      const propCnt = (sa === 'prop' ? 1 : 0) + (sb === 'prop' ? 1 : 0);
+      const bombCnt = (sa === 'bomb' ? 1 : 0) + (sb === 'bomb' ? 1 : 0);
+      const add3x3 = (center) => { const cr = (center / N) | 0, cc = center % N; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = cr + dr, c2 = cc + dc; if (rr >= 0 && rr < N && c2 >= 0 && c2 < N) initial.add(rr * N + c2); } };
+      const addBombAt = (center) => { add3x3(center); const cr = (center / N) | 0, cc = center % N; for (const d of [[-2, 0], [2, 0], [0, -2], [0, 2]]) { const rr = cr + d[0], c2 = cc + d[1]; if (rr >= 0 && rr < N && c2 >= 0 && c2 < N) initial.add(rr * N + c2); } };
+      const addCrossAt = (center) => { const cr = (center / N) | 0, cc = center % N; for (let x = 0; x < N; x++) initial.add(cr * N + x); for (let y = 0; y < N; y++) initial.add(y * N + cc); };
+      if (propCnt === 2) {
+        initial.add(b);
+        const usedTg = new Set();
+        for (let k = 0; k < 3; k++) {
+          const tg = pickPropTarget(b, usedTg); if (tg < 0) break;
+          usedTg.add(tg); add3x3(tg);
+          try { fxPropArc(b, tg); } catch (e) {}
+        }
+        M3.propTriggers = (M3.propTriggers || 0) + 3;
+        try { fxBanner('PROPELLER ×3!', 'rainbow'); } catch (e) {}
+      } else if (propCnt === 1) {
+        const otherSp = sa === 'prop' ? sb : sa;
+        const tg = pickPropTarget(b);
+        initial.add(b);
+        if (tg >= 0) {
+          try { fxPropArc(b, tg); } catch (e) {}
+          if (otherSp === 'bomb') addBombAt(tg); else { addCrossAt(tg); add3x3(tg); }
+          add3x3(tg);
+        } else add3x3(b);
+        M3.propTriggers = (M3.propTriggers || 0) + 1;
+        try { fxBanner('유도 폭발!', 'rainbow'); } catch (e) {}
+      } else {
+        for (let i = 0; i < N * N; i++) {
+          const dy = Math.abs(Math.floor(i / N) - br), dx = Math.abs(i % N - bc);
+          if (bombCnt === 2 ? Math.max(dx, dy) <= 2 : Math.min(dx, dy) <= bombCnt) initial.add(i);
+        }
+        if (bombCnt < 2) for (let d = -bombCnt; d <= bombCnt; d++) {
+          if (br + d >= 0 && br + d < N) { fxBeam(b + d * N, 'h', '#5fd0ff'); fxBeam(b + d * N, 'h', '#ffffff'); }
+          if (bc + d >= 0 && bc + d < N) { fxBeam(b + d, 'v', '#ffb24a'); fxBeam(b + d, 'v', '#ffffff'); }
+        }
+        fxShock(b, '#ffb24a', 2.4); fxShock(b, '#ffe033', 3.2);
       }
-      if (bombs < 2) for (let d = -bombs; d <= bombs; d++) {
-        if (br + d >= 0 && br + d < N) fxBeam(b + d * N, 'h', '#5fd0ff');
-        if (bc + d >= 0 && bc + d < N) fxBeam(b + d, 'v', '#ffb24a');
-      }
-      fxShock(b, '#ffb24a');
+      try { fxQuake('md'); } catch (e) {}
     }
     renderBoard();
     await wait(95);
@@ -403,10 +649,10 @@ async function trySwap(a, b){
   return true;
 }
 function floatCenter(text){
-  const layer = $('#m3Float'); const board = $('#m3Board'); if (!layer || !board) return;
-  const b = board.getBoundingClientRect(); const el = document.createElement('span'); el.className = 'm3-fl big'; el.textContent = text;
-  el.style.left = (b.left + b.width / 2) + 'px'; el.style.top = (b.top + b.height * 0.42) + 'px'; layer.appendChild(el);
-  setTimeout(() => { try { el.remove(); } catch (e) {} }, 900);
+  const layer = $('#m3Float'); const board = $('#m3Board'); const wrap = $('.m3-wrap'); if (!layer || !board || !wrap) return;
+  const b = board.getBoundingClientRect(), wr = wrap.getBoundingClientRect(); const el = document.createElement('span'); el.className = 'm3-fl big'; el.textContent = text;
+  el.style.left = (b.left - wr.left + b.width / 2) + 'px'; el.style.top = (b.top - wr.top + b.height * 0.42) + 'px'; layer.appendChild(el);
+  setTimeout(() => { try { el.remove(); } catch (e) {} }, 900 * (M3._slow || 1));
 }
 function shuffleBoard(){
   const cells = cloneGrid(M3.grid);
@@ -427,14 +673,14 @@ async function sugarCrush(runId){
   const free = []; for (let i = 0; i < N * N; i++) if (M3.grid[i]) free.push(i);
   for (let k = 0; k < free.length; k++) { const j = k + Math.floor(Math.random() * (free.length - k)); const t = free[k]; free[k] = free[j]; free[j] = t; }
   const n = Math.min(moves, free.length, 9); if (!n) return 0;
-  const kinds = ['row', 'col', 'bomb', 'rainbow']; const made = [];
-  for (let k = 0; k < n; k++) { const c = M3.grid[free[k]]; if (!c) continue; c.sp = kinds[k % 4]; if (c.sp === 'rainbow') c.rainbowT = null; made.push(free[k]); M3.specialsMade++; }
+  const kinds = ['row', 'col', 'bomb', 'rainbow', 'prop']; const made = [];
+  for (let k = 0; k < n; k++) { const c = M3.grid[free[k]]; if (!c) continue; c.sp = kinds[k % kinds.length]; if (c.sp === 'rainbow') c.rainbowT = null; made.push(free[k]); M3.specialsMade++; }
   fxBanner('SUGAR CRUSH!', 'fever');
   try { Sfx().m3Special && Sfx().m3Special(); Sfx().m3Combo && Sfx().m3Combo(8); } catch (e) {}
   renderBoard({ born: made });
   await wait(220); if (M3.runId !== runId) return 0;
   const clearSet = new Set(made);
-  for (const i of made) { const c = M3.grid[i]; if (!c) continue; if (c.sp === 'row') fxBeam(i, 'h', '#5fd0ff'); else if (c.sp === 'col') fxBeam(i, 'v', '#5fd0ff'); else if (c.sp === 'bomb') fxShock(i, '#ffb24a'); else if (c.sp === 'rainbow') { fxZap('#ff8ad0'); fxZap('#63d97a'); } }
+  for (const i of made) { const c = M3.grid[i]; if (!c) continue; if (c.sp === 'row') { fxBeam(i, 'h', '#5fd0ff'); fxBeam(i, 'h', '#ffffff'); } else if (c.sp === 'col') { fxBeam(i, 'v', '#5fd0ff'); fxBeam(i, 'v', '#ffffff'); } else if (c.sp === 'bomb') { fxShock(i, '#ffb24a', 2.3); setTimeout(() => { try { fxShock(i, '#FFE033', 3.1); } catch (e) {} }, 80); } else if (c.sp === 'rainbow') { fxZap('#FF5C9E', true); fxZap('#FFE033'); fxZap('#3DE0FF', true); fxZap('#8CE690'); fxBanner('RAINBOW!', 'rainbow'); } else if (c.sp === 'prop') { fxShock(i, '#FFD45E', 1.9); } }
   expandSpecials(clearSet);
   const arr = Array.from(clearSet).filter(i => M3.grid[i]); let gain = 0;
   for (const i of arr) { const c = M3.grid[i]; if (!c) continue; const gi = M3.goals.findIndex(g => g.t === c.t); if (gi >= 0) M3.goals[gi].got++; gain += 60; M3.cleared++; fxBurst(i, TART[c.t % TART.length].c); }
@@ -492,18 +738,34 @@ UI.match3Tap = onTap;
 W.match3Tap = onTap;
 W.match3FindMove = function(){ return findAnyMove(cloneGrid(M3.grid)); };
 
-W.updateMatch3 = function(dt){ if (!M3.active) return; M3.time += dt; if (M3.feverT > 0 && !M3.busy) { M3.feverT = Math.max(0, M3.feverT - dt); if (M3.feverT === 0) updateHud(); } };
+W.updateMatch3 = function(dt){
+  if (!M3.active) return; M3.time += dt;
+  if (M3.feverT > 0 && !M3.busy) {
+    M3.feverT = Math.max(0, M3.feverT - dt);
+    const tick = Math.ceil(M3.feverT * 10);
+    if (tick !== M3._feverTick || M3.feverT === 0) { M3._feverTick = tick; updateHud(); }
+  }
+};
 
 W.match3Hud = function(){
   if (!M3.active && !M3.stageCfg) return null;
-  return { stage: M3.stage, moves: M3.moves, score: M3.score, goals: M3.goals.map(g => ({ t: g.t, need: g.need, got: g.got })), over: M3.over, won: M3.won, busy: M3.busy, chain: M3.chain, combo: M3.combo, fever: Math.round(M3.fever || 0), feverT: +(M3.feverT || 0).toFixed(1) };
+  return { stage: M3.stage, chapter: M3.chapter || 0, moves: M3.moves, score: M3.score, goals: M3.goals.map(g => ({ t: g.t, need: g.need, got: g.got })), over: M3.over, won: M3.won, busy: M3.busy, chain: M3.chain, combo: M3.combo, fever: Math.round(M3.fever || 0), feverT: +(M3.feverT || 0).toFixed(1), feverMax: FEVER_DUR };
 };
 W.match3State = function(){
-  return { active: M3.active, stage: M3.stage, lastStage: M3.stage, N: N, colors: M3.colors || 6, moves: M3.moves, score: M3.score, chain: M3.chain, combo: M3.combo, maxChain: M3.maxChain, cascades: M3.cascades,
+  return { active: M3.active, stage: M3.stage, lastStage: M3.stage, N: N, colors: M3.colors || 6, chapter: M3.chapter || 0, moves: M3.moves, score: M3.score, chain: M3.chain, combo: M3.combo, maxChain: M3.maxChain, cascades: M3.cascades,
     goals: (M3.goals || []).map(g => ({ t: g.t, need: g.need, got: g.got })), goalsDone: M3.goals ? goalsDone() : false, goalsRemain: M3.goals ? goalsRemain() : 0,
-    over: !!M3.over, won: !!M3.won, busy: !!M3.busy, sel: M3.sel, cleared: M3.cleared || 0, specialsMade: M3.specialsMade || 0, fever: Math.round(M3.fever || 0), feverT: +(M3.feverT || 0).toFixed(1), feverCount: M3.feverCount || 0,
+    over: !!M3.over, won: !!M3.won, busy: !!M3.busy, sel: M3.sel, cleared: M3.cleared || 0, specialsMade: M3.specialsMade || 0, propTriggers: M3.propTriggers || 0, fever: Math.round(M3.fever || 0), feverT: +(M3.feverT || 0).toFixed(1), feverCount: M3.feverCount || 0, feverMax: FEVER_DUR,
     grid: (M3.grid || []).map(c => c ? { t: c.t, sp: c.sp || 0 } : null), result: M3.result || null, time: +(M3.time || 0).toFixed(1),
-    star2: M3.stageCfg ? M3.stageCfg.star2 : 0, star3: M3.stageCfg ? M3.stageCfg.star3 : 0, movesLeftWarn: M3.moves <= 3 };
+    star2: M3.stageCfg ? M3.stageCfg.star2 : 0, star3: M3.stageCfg ? M3.stageCfg.star3 : 0, movesLeftWarn: M3.moves <= 5 };
+};
+/* v57: QA·검증용 디버그 (실게임 동작에는 영향 없음) */
+W.match3Debug = {
+  fxBeam: fxBeam, fxShock: fxShock, fxZap: fxZap, fxPropArc: fxPropArc, fxBanner: fxBanner, fxQuake: fxQuake, fxBurst: fxBurst,
+  feverCharge: feverCharge, startFever: startFever, pickPropTarget: pickPropTarget,
+  setSlow: function(f){ M3._slow = f || 1; },
+  setCell: function(idx, t, sp){ const c = M3.grid[idx]; if (!c) return; c.t = t; c.sp = sp === undefined ? (c.sp || 0) : sp; if (c.sp === 'rainbow') c.rainbowT = null; },
+  render: function(){ renderBoard(); updateHud(); },
+  findSquares: function(must){ return findSquares(M3.grid, must); }
 };
 
 /* ---------------- 초기 바인딩 ---------------- */

@@ -351,7 +351,7 @@ html body #arcadePlay[data-game="match3"] {
   background-color: #ffdcd2 !important;
   background-image:
     linear-gradient(180deg, rgba(255, 250, 242, 0.14) 0%, rgba(255, 232, 224, 0.08) 48%, rgba(255, 216, 232, 0.20) 100%),
-    url('assets/artpack/backgrounds/match3.webp?v=56') !important;
+    url('assets/artpack/backgrounds/match3.webp?v=57') !important;
   background-size: cover, cover !important;
   background-position: center center, center center !important;
   background-repeat: no-repeat, no-repeat !important;
@@ -1369,14 +1369,14 @@ html body #arcadeResult .res-card.survival .svu-shop-btn { height: 30px !importa
 html body #arcadeResult .res-card.survival .svu-next { font-size: 10px !important; }
 html body #arcadeResult .res-card.survival .res-btns { gap: 6px !important; margin-top: 1px !important; }
 html body #arcadeResult .res-card.survival .res-btns button { min-height: 38px !important; padding: 6px 10px !important; font-size: 13px !important; line-height: 1.1 !important; }
-html body #arcadeResult .res-card.survival .res-btns.plain .v101-res-rm::before { content: ''; display: inline-block; width: 20px; height: 20px; margin-right: 4px; vertical-align: -5px; background: url('assets/ui/menu-map.png?v=56') center / contain no-repeat; }
+html body #arcadeResult .res-card.survival .res-btns.plain .v101-res-rm::before { content: ''; display: inline-block; width: 20px; height: 20px; margin-right: 4px; vertical-align: -5px; background: url('assets/ui/menu-map.png?v=57') center / contain no-repeat; }
 
 /* v53: 레벨업 드래프트·상자 모달이 열려 있을 땐 적 HP 바/배너를 가려 모달 가독성 보장 */
 html body:has(#svDraft.sv-draft.on) #v96HpBars,
 html body:has(#svChest.sv-chest.on) #v96HpBars { display: none !important; }
 /* v53 (#50606): 결과창 통합 보상 칩의 EXP 별 — 단색 라인 SVG → 3D 컬러 별 */
 html body #arcadeResult .res-card.survival .vu-chip.exp > i svg { display: none !important; }
-html body #arcadeResult .res-card.survival .vu-chip.exp > i::before { content: ''; display: block; width: 22px; height: 22px; background: url('assets/artpack/suika/star.webp?v=56') center / contain no-repeat; }
+html body #arcadeResult .res-card.survival .vu-chip.exp > i::before { content: ''; display: block; width: 22px; height: 22px; background: url('assets/artpack/suika/star.webp?v=57') center / contain no-repeat; }
 html body #arcadeResult .res-card.survival .vu-chip.exp > i { background: transparent !important; }
 html body #arcadeResult .res-card.survival .vu-chip > i { width: 24px !important; height: 24px !important; }
 html body #arcadeResult .res-card.survival .v96-unified { gap: 5px !important; }
@@ -1470,11 +1470,130 @@ html body #arcadeResult .res-card.rush .res-chips .ico,
 html body #arcadeResult .res-card.rush .res-grants .ico,
 html body #arcadeResult .res-card.rush .res-btns .ico { display: none !important; }
 html body #arcadeResult .res-card.rush .res-btns button::before { content: ''; display: inline-block; width: 21px; height: 21px; margin-right: 4px; vertical-align: -5px; background: center / contain no-repeat; }
-html body #arcadeResult .res-card.rush .res-btns [data-res-again]::before { background-image: url('assets/artpack/boosters-b/reverse.webp?v=56'); }
-html body #arcadeResult .res-card.rush .res-btns [data-res-next]::before { background-image: url('assets/artpack/milestones/exploration_flag.webp?v=56'); }
-html body #arcadeResult .res-card.rush .res-btns .v101-res-rm::before { background-image: url('assets/ui/menu-map.png?v=56'); width: 22px; height: 22px; }
-html body #arcadeResult .res-card.rush .res-btns [data-res-hub]::before { background-image: url('assets/ui/unified/u-arcade-cabinet.webp?v=56'); }
-html body #arcadeResult .res-card.rush .res-btns [data-res-home]::before { background-image: url('assets/artpack/milestones/portal.webp?v=56'); }
+html body #arcadeResult .res-card.rush .res-btns [data-res-again]::before { background-image: url('assets/artpack/boosters-b/reverse.webp?v=57'); }
+html body #arcadeResult .res-card.rush .res-btns [data-res-next]::before { background-image: url('assets/artpack/milestones/exploration_flag.webp?v=57'); }
+html body #arcadeResult .res-card.rush .res-btns .v101-res-rm::before { background-image: url('assets/ui/menu-map.png?v=57'); width: 22px; height: 22px; }
+html body #arcadeResult .res-card.rush .res-btns [data-res-hub]::before { background-image: url('assets/ui/unified/u-arcade-cabinet.webp?v=57'); }
+html body #arcadeResult .res-card.rush .res-btns [data-res-home]::before { background-image: url('assets/artpack/milestones/portal.webp?v=57'); }
 html body #arcadeResult .res-card.rush .vu-chip.exp > i svg { display: none !important; }
-html body #arcadeResult .res-card.rush .vu-chip.exp > i::before { content: ''; display: block; width: 22px; height: 22px; background: url('assets/artpack/suika/star.webp?v=56') center / contain no-repeat; }
+html body #arcadeResult .res-card.rush .vu-chip.exp > i::before { content: ''; display: block; width: 22px; height: 22px; background: url('assets/artpack/suika/star.webp?v=57') center / contain no-repeat; }
 html body #arcadeResult .res-card.rush .vu-chip.exp > i { background: transparent !important; }
+
+/* ================================================================ v57 (?v=57) — 매치-3 플래그십 마감 (기준표 §15 · #49574·43278·49653·43287) */
+/* ① 6챕터 베이커리 월드 배경 — 5스테이지 단위 팔레트 로테이션 (1~5 · 6~10 · 11~15 · 16~20 · 21~25 · 26~30) */
+html body #arcadePlay[data-game="match3"] {
+  background: #ffdcd2 !important; background-image: none !important;
+  --m3-hue: 0deg; --m3-sat: 1; --m3-bri: 1; --m3-sep: 0;
+  --m3-tint-top: rgba(255, 250, 242, 0.14); --m3-tint-mid: rgba(255, 232, 224, 0.08); --m3-tint-bot: rgba(255, 216, 232, 0.20);
+}
+html body #arcadePlay[data-game="match3"]::before {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background-image: linear-gradient(180deg, var(--m3-tint-top) 0%, var(--m3-tint-mid) 48%, var(--m3-tint-bot) 100%), url('assets/artpack/backgrounds/match3.webp?v=57');
+  background-size: cover, cover; background-position: center center, center center; background-repeat: no-repeat, no-repeat;
+  filter: hue-rotate(var(--m3-hue)) saturate(var(--m3-sat)) brightness(var(--m3-bri)) sepia(var(--m3-sep));
+}
+html body #arcadePlay[data-game="match3"] #match3Hud.on { z-index: 1; }
+html body #arcadePlay[data-game="match3"][data-m3ch="1"] { background: #ffe2ee !important; --m3-hue: -24deg; --m3-sat: 1.14; --m3-bri: 1.02; --m3-tint-top: rgba(255, 226, 240, 0.20); --m3-tint-bot: rgba(255, 150, 190, 0.28); }
+html body #arcadePlay[data-game="match3"][data-m3ch="2"] { background: #dff7f0 !important; --m3-hue: 126deg; --m3-sat: 0.95; --m3-bri: 1.04; --m3-tint-top: rgba(214, 250, 240, 0.24); --m3-tint-bot: rgba(120, 225, 205, 0.26); }
+html body #arcadePlay[data-game="match3"][data-m3ch="3"] { background: #f3e2cf !important; --m3-hue: -8deg; --m3-sat: 0.82; --m3-bri: 0.94; --m3-sep: 0.34; --m3-tint-top: rgba(255, 232, 200, 0.20); --m3-tint-bot: rgba(140, 84, 40, 0.26); }
+html body #arcadePlay[data-game="match3"][data-m3ch="4"] { background: #efe0ff !important; --m3-hue: 48deg; --m3-sat: 1.28; --m3-bri: 1.01; --m3-tint-top: rgba(240, 220, 255, 0.22); --m3-tint-bot: rgba(170, 120, 245, 0.26); }
+html body #arcadePlay[data-game="match3"][data-m3ch="5"] { background: #ffebc8 !important; --m3-hue: -34deg; --m3-sat: 1.22; --m3-bri: 1.07; --m3-sep: 0.16; --m3-tint-top: rgba(255, 236, 170, 0.26); --m3-tint-bot: rgba(255, 150, 60, 0.28); }
+
+/* ② 하단 규칙 문구 — 1~2줄 자연 줄바꿈 · 말줄임/잘림 0 + 안드로이드 3버튼 바 위 56px 안전영역 */
+html body #arcadePlay[data-game="match3"] #match3Hud.on {
+  padding-bottom: max(56px, calc(env(safe-area-inset-bottom, 0px) + 44px)) !important;
+}
+html body #arcadePlay[data-game="match3"] #match3Hud #m3Hint {
+  display: block !important; flex: 0 0 auto !important;
+  width: auto !important; max-width: min(94vw, 372px) !important; box-sizing: border-box !important;
+  padding: 6px 14px !important; border-radius: 18px !important; margin-top: 0 !important;
+  font-family: 'Jalnan', 'yg-jalnan', sans-serif !important; font-size: 12px !important; line-height: 1.45 !important; font-weight: 700 !important;
+  color: #4A3321 !important; text-align: center !important;
+  white-space: normal !important; word-break: keep-all !important; overflow-wrap: normal !important;
+  overflow: visible !important; text-overflow: clip !important; max-height: none !important;
+  background: rgba(255, 255, 255, 0.88) !important; box-shadow: 0 2px 8px rgba(120, 68, 60, 0.14) !important;
+}
+/* ③ 글씨 잘난체(Jalnan) 100% — 매치-3 HUD·플로팅·배너 */
+html body #arcadePlay[data-game="match3"] :is(.m3-stage,.m3-moves,.m3-goal b,.m3-goal small,.m3-scorebar b,.m3-scorebar span,.m3-combo,.m3-hint,.m3-fever span,.m3-fever em,.m3-fl,.m3-banner,.m3-rescue) {
+  font-family: 'Jalnan', 'yg-jalnan', sans-serif !important;
+}
+/* ④ 콤보 팝(COMBO ×N) · FEVER · RAINBOW 배너 — 단계마다 커지고 뜨거워지는 Jalnan 팝 */
+html body #arcadePlay[data-game="match3"] .m3-banner {
+  font-weight: 900 !important; letter-spacing: .5px !important;
+  -webkit-text-stroke: 2.4px #2a1e12; paint-order: stroke fill;
+  text-shadow: 0 3px 0 #2a1e12, 0 0 16px rgba(255, 255, 255, .6);
+}
+html body #arcadePlay[data-game="match3"] .m3-banner.combo.c2 { font-size: 30px !important; color: #FFE033 !important; }
+html body #arcadePlay[data-game="match3"] .m3-banner.combo.c3 { font-size: 35px !important; color: #FFB23A !important; }
+html body #arcadePlay[data-game="match3"] .m3-banner.combo.c4 { font-size: 39px !important; color: #FF7A2F !important; }
+html body #arcadePlay[data-game="match3"] .m3-banner.combo.c5 { font-size: 43px !important; color: #FF5C9E !important; }
+html body #arcadePlay[data-game="match3"] .m3-banner.combo.c6 { font-size: 47px !important; color: #FFE033 !important; text-shadow: 0 3px 0 #2a1e12, 0 0 18px #FF5C9E, 0 0 28px #3DE0FF !important; }
+html body #arcadePlay[data-game="match3"] .m3-banner.fever { font-size: 44px !important; color: #FFF27A !important; text-shadow: 0 4px 0 #7A1E4A, 0 0 22px #FF8AD0, 0 0 40px #FFE87A !important; }
+html body #arcadePlay[data-game="match3"] .m3-banner.rainbow { color: #FFC2F0 !important; text-shadow: 0 3px 0 #2a1e12, 0 0 18px #3DE0FF, 0 0 26px #FF5C9E !important; }
+html body #arcadePlay[data-game="match3"] .m3-fl.sp { color: #9FE4FF !important; }
+html body #arcadePlay[data-game="match3"] .m3-fl.combo { color: #FFE033 !important; }
+
+/* ⑤ FEVER 게이지 — 그라데이션 채움 · 도달 시 보드 글라우 테두리 펄스 */
+html body #match3Hud .m3-fever .m3-fevertrack i {
+  background: linear-gradient(90deg, #FFD45E 0%, #FF7A2F 42%, #FF3D9C 78%, #B06BFF 100%) !important;
+  border-radius: 999px !important; transition: width .18s ease !important;
+}
+html body #match3Hud .m3-fever.hot { background: linear-gradient(90deg, #FF8000, #FF3D9C, #9C3DE8) !important; border-color: #4A3321 !important; }
+html body #match3Hud .m3-fever.hot span, html body #match3Hud .m3-fever.hot em { color: #FFF8EC !important; text-shadow: 0 1px 0 rgba(58,42,26,.7); }
+html body #match3Hud .m3-fever.hot .m3-fevertrack i { background: linear-gradient(90deg, #FFF7C2, #FFE033) !important; }
+html body #match3Hud .m3-fever.ready { box-shadow: 0 0 0 2px #FFE033, 0 0 16px rgba(255, 224, 51, .85) !important; }
+html body #match3Hud .m3-fever.gain { animation: m3FeverBump .22s ease-out; }
+@keyframes m3FeverBump { 0% { transform: scale(1); } 45% { transform: scale(1.05); } 100% { transform: scale(1); } }
+html body #match3Hud.fever-on .m3-wrap {
+  border-color: #FFE87A !important;
+  animation: m3FeverGlow .55s ease-in-out infinite alternate !important;
+}
+@keyframes m3FeverGlow {
+  from { box-shadow: 0 0 0 3px rgba(255, 232, 122, .9), 0 0 16px 4px rgba(255, 120, 200, .55), 0 10px 26px rgba(122, 66, 54, .22); }
+  to { box-shadow: 0 0 0 4px rgba(255, 255, 255, .95), 0 0 38px 12px rgba(255, 150, 90, .95), 0 10px 26px rgba(122, 66, 54, .22); }
+}
+html body #match3Hud.fever-on #m3Board { border-color: rgba(255, 240, 160, .95) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 0 18px rgba(255, 224, 100, .55) !important; }
+html body #match3Hud #m3Board.fever-pop { animation: m3FeverBoardPop .5s cubic-bezier(.2, 1.5, .4, 1); }
+@keyframes m3FeverBoardPop { 0% { transform: scale(.96); } 55% { transform: scale(1.03); } 100% { transform: scale(1); } }
+
+/* ⑥ 남은 이동 ≤ 5 긴급 펄스 (1수 남으면 더 빠르게) */
+html body #arcadePlay[data-game="match3"] #match3Hud #m3Moves.low {
+  background: #C71F4A !important; color: #FFF !important; font-weight: 900 !important;
+  box-shadow: 0 0 0 2px rgba(255, 224, 110, .95), 0 0 14px rgba(232, 69, 69, .8) !important;
+  animation: m3MovesPulse .52s ease-in-out infinite alternate !important;
+}
+html body #arcadePlay[data-game="match3"] #match3Hud #m3Moves.last { animation-duration: .28s !important; box-shadow: 0 0 0 2px #FFE033, 0 0 18px rgba(232, 69, 69, .95) !important; }
+@keyframes m3MovesPulse { from { transform: scale(1); } to { transform: scale(1.09); } }
+
+/* ⑦ 특수 블록 폭발 연출 — 빔 글로우 · 프로펠러 유도 궤적 · 착지 충격파 */
+html body #arcadePlay[data-game="match3"] .m3-beam { box-shadow: 0 0 22px 8px var(--bc, #5fd0ff), 0 0 8px 2px #fff !important; filter: saturate(1.25); }
+html body #arcadePlay[data-game="match3"] .m3-shock { border-width: 6px !important; filter: drop-shadow(0 0 8px currentColor); }
+html body #arcadePlay[data-game="match3"] .m3-arc { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; z-index: 7; filter: drop-shadow(0 0 6px #FFE87A); animation: m3ArcFade .54s ease-out forwards; }
+@keyframes m3ArcFade { 0% { opacity: 1; } 70% { opacity: .9; } 100% { opacity: 0; } }
+html body #arcadePlay[data-game="match3"] .m3-fly { position: absolute; pointer-events: none; z-index: 8; object-fit: contain; will-change: transform; filter: drop-shadow(0 0 8px #FFE87A) drop-shadow(0 2px 2px rgba(60, 30, 0, .4)); }
+html body #arcadePlay[data-game="match3"] .m3-tile.sp-prop:not(.pop) { filter: drop-shadow(0 0 6px rgba(255, 220, 90, .95)) drop-shadow(0 2.5px 0 rgba(42, 30, 18, .28)); animation: m3PropSpin 1.6s ease-in-out infinite; }
+@keyframes m3PropSpin { 0%, 100% { transform: rotate(-8deg) scale(1); } 50% { transform: rotate(8deg) scale(1.06); } }
+html body #arcadePlay[data-game="match3"] .m3-tile.sp-prop .m3-candy-img { animation: m3PropPulse .8s ease-in-out infinite alternate; }
+@keyframes m3PropPulse { from { filter: drop-shadow(0 0 2px #FFE87A); } to { filter: drop-shadow(0 0 8px #FFD45E); } }
+
+/* ⑧ 결과 모달(매치-3) — v56 펫 러시와 동일 등급 3D 글래스 아이콘 + 390×844 안에 잘림 0 */
+html body #arcadeResult .res-card.m3 { width: min(94vw, 392px) !important; padding: 12px 14px 12px !important; gap: 5px !important; max-height: calc(100dvh - 16px) !important; }
+html body #arcadeResult .res-card.m3 .res-emblem { width: 64px !important; height: 64px !important; margin: 0 auto !important; }
+html body #arcadeResult .res-card.m3 .res-emblem-img { width: 62px !important; height: 62px !important; object-fit: contain !important; position: relative !important; z-index: 2 !important; filter: drop-shadow(0 3px 4px rgba(40,30,0,.28)) !important; }
+html body #arcadeResult .res-card.m3 .res-title { font-size: 32px !important; line-height: 1.04 !important; margin: 0 !important; }
+html body #arcadeResult .res-card.m3 .res-chips .ico,
+html body #arcadeResult .res-card.m3 .res-grants .ico,
+html body #arcadeResult .res-card.m3 .res-btns .ico { display: none !important; }
+html body #arcadeResult .res-card.m3 .res-btns button::before { content: ''; display: inline-block; width: 21px; height: 21px; margin-right: 4px; vertical-align: -5px; background: center / contain no-repeat; }
+html body #arcadeResult .res-card.m3 .res-btns [data-res-again]::before { background-image: url('assets/artpack/boosters-b/reverse.webp?v=57'); }
+html body #arcadeResult .res-card.m3 .res-btns [data-res-next]::before { background-image: url('assets/artpack/milestones/exploration_flag.webp?v=57'); }
+html body #arcadeResult .res-card.m3 .res-btns .v101-res-rm::before { background-image: url('assets/ui/menu-map.png?v=57'); width: 22px; height: 22px; }
+html body #arcadeResult .res-card.m3 .res-btns [data-res-hub]::before { background-image: url('assets/ui/unified/u-arcade-cabinet.webp?v=57'); }
+html body #arcadeResult .res-card.m3 .res-btns [data-res-home]::before { background-image: url('assets/artpack/milestones/portal.webp?v=57'); }
+html body #arcadeResult .res-card.m3 .vu-chip.exp > i svg { display: none !important; }
+html body #arcadeResult .res-card.m3 .vu-chip.exp > i::before { content: ''; display: block; width: 22px; height: 22px; background: url('assets/artpack/suika/star.webp?v=57') center / contain no-repeat; }
+html body #arcadeResult .res-card.m3 .vu-chip.exp > i { background: transparent !important; }
+html body #arcadeResult .res-card.m3 .res-grants .grant-chip { font-size: 11.5px !important; }
+html body #arcadeResult .res-card.m3 .res-btns { gap: 7px !important; margin-top: 2px !important; }
+html body #arcadeResult .res-card.m3 .res-btns button { min-height: 42px !important; }
+html body #arcadePlay[data-game="match3"] #m3Float .m3-fl { position: absolute !important; }
