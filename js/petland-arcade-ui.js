@@ -494,34 +494,37 @@ AUI.showResult = function(res, gameId){
   const gid = res.gameId || gameId; const def = D.ARCADE_GAMES[gid] || { ko: '오락실' };
   const win = !!res.win; const stars = res.stars || 0;
   const petKey = res.pet || null;
-  const grantChips = (res.grants || []).map(gr => '<span class="grant-chip">' + UI.icon((def.pityRewards.find(r => r.id === gr.id) || {}).icon || 'crown') + esc(gr.label) + '</span>').join('');
-  const pity = res.pity || null;
-  const pityHtml = pity ? '<div class="pity-gauge small"><div class="pg-top"><span>누적 천장 <b>' + pity.value + '</b>' + (pity.next ? ' / 다음 ' + pity.next + def.counterKo : ' · 완료!') + '</span><span>' + (pity.next ? esc(pity.rewards[pity.rewards.findIndex((_, i) => def.pityRewards[i] && !pity.claimed[def.pityRewards[i].id])] || '') : '모든 보상 획득') + '</span></div><div class="pg-bar"><i style="width:' + (pity.next ? Math.min(100, Math.round(pity.value / pity.next * 100)) : 100) + '%"></i></div><div class="pity-steps">' + def.pity.map((th, i) => { const rw = def.pityRewards[i]; const done = !!pity.claimed[rw.id]; return '<div class="pity-step ' + (done ? 'done' : '') + '"><span class="ps-th">' + th + def.counterKo + '</span>' + UI.icon(rw.icon) + '<span class="ps-label">' + esc(rw.label) + '</span>' + (done ? '<i class="ps-ok">' + IC.check + '</i>' : '') + '</div>'; }).join('') + '</div></div>' : '';
-  el.innerHTML = '<div class="res-card ' + (win ? 'win' : 'lose') + '">' +
+  const grantChips = (res.grants || []).map(gr => {
+    const label = typeof gr === 'string' ? gr : gr.label;
+    const reward = def.pityRewards?.find(r => r.id === gr.id);
+    return '<span class="grant-chip">' + UI.icon(reward?.icon || 'crown') + esc(label) + '</span>';
+  }).join('');
+  const advance = win && res.stage < 30;
+  const points = Number.isFinite(res.score) && res.score > 0 ? Math.round(res.score).toLocaleString('ko-KR') : '';
+  el.innerHTML = '<div role="dialog" aria-labelledby="arcadeOutcome" class="res-card ' + (win ? 'win' : 'lose') + '">' +
     '<div class="res-emblem"><i class="res-halo"></i>' + UI.icon(win ? 'trophy' : 'spark') + '</div>' +
     '<span class="res-kicker">' + def.ko + ' · STAGE ' + res.stage + (res.hotMult > 1 ? ' · <em>핫타임 ×2</em>' : '') + '</span>' +
-    '<h3 class="res-title">' + (win ? (stars >= 3 ? '완벽 클리어!' : '클리어!') : '아쉬워요!') + '</h3>' +
+    '<h3 id="arcadeOutcome" class="res-title">' + (win ? (stars >= 3 ? '완벽 클리어!' : '클리어!') : '아쉬워요!') + '</h3>' +
     '<div class="res-stars">' + starStr(stars, 3) + '</div>' +
+    (points ? '<div class="res-score">점수 <strong>' + points + '</strong></div>' : '') +
     '<div class="res-chips">' +
       '<span class="chip coin">' + UI.icon('coin') + '+' + res.coins + '</span>' +
-      (res.treats ? '<span class="chip candy">' + UI.icon('candy') + '진화 사탕 +' + res.treats + '</span>' : '') +
       (res.bonus ? '<span class="chip">' + UI.icon('spark') + esc(res.bonus) + '</span>' : '') +
-      (res.buffTickets ? '<span class="chip">' + UI.icon('wave') + '버프 티켓 ' + res.buffTickets + '</span>' : '') +
+      (res.buffTickets ? '<span class="chip">' + UI.icon('wave') + '버프 티켓 보유 ' + res.buffTickets + '</span>' : '') +
       '<span class="chip xp">' + UI.icon('star') + '마스터 +' + res.xp + ' XP</span>' +
     '</div>' +
     (petKey ? '<div class="res-pet"><img src="' + W.portrait(petKey) + '" alt=""><b>' + esc(D.PETS[petKey] ? D.PETS[petKey].ko : petKey) + '</b><small>새 친구 합류!</small></div>' : '') +
     (grantChips ? '<div class="res-grants">' + grantChips + '</div>' : '') +
     (res.master && res.master.ups ? '<div class="res-master-up">' + UI.icon('trophy') + '오락실 마스터 Lv.' + res.master.lv + ' 달성! (코인 +' + Math.round((D.arcadeMasterBonus() - 1) * 100) + '%)</div>' : '') +
-    pityHtml +
-    (function(){ try { return AUI.sagaRoadmapHtml(gid, res); } catch (e) { return ''; } })() +
     '<div class="res-btns">' +
-      '<button type="button" class="v9-btn solid" data-res-again="1">' + UI.icon('replay') + '한 번 더</button>' +
-      (win && res.stage < 30 ? '<button type="button" class="v9-btn solid alt" data-res-next="1">' + UI.icon('next') + '<span>다음 단계</span></button>' : '') +
+      '<button type="button" class="v9-btn' + (advance ? '' : ' solid') + '" data-res-again="1">' + UI.icon('replay') + '한 번 더</button>' +
+      (advance ? '<button type="button" class="v9-btn solid alt" data-res-next="1">' + UI.icon('next') + '<span>다음 단계</span></button>' : '') +
       '<button type="button" class="v9-btn" data-res-hub="1">' + UI.icon('gamepad') + '오락실로</button>' +
       '<button type="button" class="v9-btn" data-res-home="1">' + UI.icon('home') + '광장으로</button>' +
     '</div></div>';
   el.classList.add('show'); el.setAttribute('aria-hidden', 'false');
   AUI._lastResult = { res, gid };
+  el.scrollTop = 0;
   try { if (win) Sfx().jingleWin && Sfx().jingleWin(); } catch (e) {}
 };
 /* v9.9 (#41958): Candy Crush / Anipang 풍 컴팩트 스테이지 사가 로드맵 (SVG) + 클리어한 스테이지 → 다음 스테이지로 펫 마커가 폴짝 이동 */

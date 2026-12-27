@@ -260,12 +260,20 @@ UI.updateHeroStatus = function(){
   const xf = $('#heroXpFill'); if (xf) { const w = Math.round(clamp(xp / need, 0, 1) * 100) + '%'; if (xf.style.width !== w) xf.style.width = w; }
   const hh = $('#heroHud'); if (hh) hh.setAttribute('data-cls', cls);
   updateCombatArt(cls,cd);
-  // 필드 스킬 쿨다운 링
+  const dungeon = D.app?.mode === 'dungeon';
+  const combat = dungeon ? W.dungeon : W.field;
+  const dodge = $('#btnDodge');
+  if (dodge) {
+    const left = combat?.dodgeCd || 0;
+    const value = Math.round(clamp(left / (dungeon ? 1 : 1.1), 0, 1) * 100) + '%';
+    if (dodge.style.getPropertyValue('--gds-cd') !== value) dodge.style.setProperty('--gds-cd', value);
+    dodge.classList.toggle('cooling', left > 0);
+  }
   const sf = $('#skillFill'); const sb = $('#btnSkill');
   if (sf && sb) {
-    const cd0 = W.field ? (W.field.skillCd || 0) : 0; const pct = Math.round(clamp(1 - cd0 / (W.FIELD_SKILL_CD || 6), 0, 1) * 100);
+    const cd0 = combat?.skillCd || 0; const pct = Math.round(clamp(1 - cd0 / (dungeon ? 6 : W.FIELD_SKILL_CD || 6), 0, 1) * 100);
     const w = pct + '%'; if (sf.style.width !== w) sf.style.width = w;
-    const ready = cd0 <= 0.01; if (sb.classList.contains('ready') !== ready) sb.classList.toggle('ready', ready);
+    const ready = cd0 <= 0; if (sb.classList.contains('ready') !== ready) sb.classList.toggle('ready', ready);
     sb.style.setProperty('--gds-cd',(100-pct)+'%');
     const cdTxt = ready ? '' : Math.ceil(cd0).toString(); _setTxt($('#skillCdTxt'), cdTxt);
   }
@@ -967,7 +975,7 @@ window.__CPL_V92_API = {
   petName(uid){ const e = D.petByUid(+uid) || D.leader(); return e ? D.petName(e) : null; },
   fieldActions(){ const Fd = W.field; return { combo: Fd.combo || 0, comboT: +(Fd.comboT || 0).toFixed(2), atkCount: Fd.atkCount || 0, skillCd: +(Fd.skillCd || 0).toFixed(2), skillName: Fd.skillName || null, dodgeCd: +(Fd.dodgeCd || 0).toFixed(2), dodgeT: +(Fd.dodgeT || 0).toFixed(2), hitstop: +(Fd.hitstop || 0).toFixed(3), slashes: (Fd._slashes || []).length, heroCur: Fd.hero ? Fd.hero.cur : null, heroScale: Fd.hero ? [Fd.hero.group.scale.x, Fd.hero.group.scale.y] : null, heroPos: Fd.hero ? [+Fd.hero.group.position.x.toFixed(2), +Fd.hero.group.position.z.toFixed(2)] : null, floats: UI._floats.length, guide: W.guideInfo ? W.guideInfo() : null, guidePulse: Fd.guidePulseT != null, heroLv: (D.game.hero || {}).lvl || 1, heroXp: (D.game.hero || {}).xp || 0, emoteCount: (UI._emotes || []).length, player: { x: +Fd.player.x.toFixed(2), z: +Fd.player.z.toFixed(2), y: +Fd.player.y.toFixed(2), jumping: !!Fd.player.jumping } }; },
   heroRigInfo(){ const Fd = W.field; if (!Fd || !Fd.hero) return null; const h = Fd.hero; let visibleWeaponNodes = []; try { h.model.traverse(o => { if (o.name && /(1h_|2h_|offhand|knife|sword|axe|dagger|crossbow|bow|staff|wand|shield|mug|arrow|quiver|blade|club|weapon|hammer)/i.test(o.name) && o.visible && o.name !== 'handslot.r' && o.name !== 'handslot.l') visibleWeaponNodes.push(o.name); }); } catch (e) {} return { cls: h.cls, hasBoneR: !!h.boneR, hasBoneL: !!h.boneL, propParent: h.prop && h.prop.parent ? (h.prop.parent.name || h.prop.parent.type) : null, propGrandParent: h.prop && h.prop.parent && h.prop.parent.parent ? (h.prop.parent.parent.name || '') : '', shieldParent: h.shieldProp && h.shieldProp.parent ? (h.shieldProp.parent.name || h.shieldProp.parent.type) : null, visibleBuiltinWeapons: visibleWeaponNodes, groupChildren: h.group.children.length }; },
-  dungeonActions(){ return { skillCd: +(W.dungeon ? 0 : 0), state: W.dungeonState ? W.dungeonState().state : null }; }
+  dungeonActions(){ return { skillCd: W.dungeon?.skillCd || 0, dodgeCd: W.dungeon?.dodgeCd || 0, state: W.dungeonState ? W.dungeonState().state : null }; }
 };
 
 })(window.CPL);

@@ -233,9 +233,10 @@
 .gds-combat-art,.gds-combat-count { display:none; }
 body.mode-field #actionCluster .v9-act[data-art] { --gds-action-frame:url("assets/ui/unified/portrait-ring.png"); }
 body.mode-field #actionCluster .v9-act[data-art] > .gds-combat-art { display:block;position:absolute;width:76%;height:76%;object-fit:contain;inset:12%;pointer-events:none;filter:drop-shadow(0 2px 1px #15241990); }
-body.mode-field #actionCluster #btnSkill[data-art] .act-fill { display:none; }
-body.mode-field #actionCluster #btnSkill[data-art]:not(.ready)::after { content:"";position:absolute;inset:8%;border-radius:50%;background:conic-gradient(#17281bc9 var(--gds-cd,0%),transparent 0);pointer-events:none; }
-body.mode-field #actionCluster #btnSkill[data-art] .gds-combat-count:not(:empty) { display:grid;place-items:center;position:absolute;inset:0;z-index:2;color:#fffaf0;font:400 18px/1 var(--gds-display);text-shadow:0 2px 3px #132719;pointer-events:none; }
+body:is(.mode-field,.mode-dungeon) #actionCluster #btnSkill[data-art] .act-fill { display:none; }
+body:is(.mode-field,.mode-dungeon) #actionCluster #btnDodge.cooling::after,
+body:is(.mode-field,.mode-dungeon) #actionCluster #btnSkill:not(.ready)::after { content:"";position:absolute;inset:8%;border-radius:50%;background:conic-gradient(#17281bc9 var(--gds-cd,0%),transparent 0);pointer-events:none; }
+body:is(.mode-field,.mode-dungeon) #actionCluster #btnSkill .gds-combat-count:not(:empty) { display:grid;place-items:center;position:absolute;inset:0;z-index:2;color:#fffaf0;font:400 18px/1 var(--gds-display);text-shadow:0 2px 3px #132719;pointer-events:none; }
 body.mode-field #actionCluster .act-tag { z-index:3;white-space:nowrap; }
 /* Reserve the two tool columns and the minimap before sizing the status rail. */
 @media (orientation: portrait) {
@@ -266,3 +267,101 @@ body:is(.mode-field,.mode-dungeon) #heroHud :is(#heroLv,#heroHpNum) {
   white-space:nowrap;
 }
 body.mode-field #heroHud { --gds-hp-fill:#b85446; --gds-xp-fill:#5aa7d0; }
+
+/* ============================================================================
+   v49(?v=49) GPT(Codex) 6-커밋 스택 통합 — 기능(HUD 쿨다운 동기화 · 다이얼로그 헤더 통일 · 결과 카드 정리)만 반영.
+   공용 패널 색·테두리(어두운 초록 --panel-fill / --panel-gold 덩어리)는 넣지 않는다:
+   표면·테두리·글자색은 마지막에 로드되는 style-v109-clean.css 플로팅 글라스 0.75(radius 28 · blur 18 · rgba(252,250,247,.75))가 우선.
+   ========================================================================== */
+
+/* (1) 다이얼로그 헤더 10종 통일 — 글라스 톤 유지(투명 헤더 · 옅은 구분선 · 44px 뒤로가기 · 2줄 타이틀)
+   style-v109-clean.css 의 html body 규칙보다 우선하도록 #id 선택자 + !important 를 쓴다. */
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal) > .v9-sheet > .sheet-head{
+  padding:8px 12px !important;
+  align-items:center !important;
+  gap:12px !important;
+  flex-wrap:nowrap !important;
+  background:transparent !important;
+  background-image:none !important;
+  border-bottom:1px solid rgba(35,43,46,.08) !important;
+}
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal) > .v9-sheet > .sheet-head > .v9-back{
+  flex:none !important;
+  min-height:44px !important;
+  min-width:44px !important;
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  font-size:12.5px !important;
+  touch-action:manipulation;
+}
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal) > .v9-sheet > .sheet-head > .v9-back:focus-visible{
+  outline:2px solid var(--cln-teal,#109386);
+  outline-offset:2px;
+}
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal) > .v9-sheet > .sheet-head > .sheet-title{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:2px;
+  line-height:1.25;
+  word-break:keep-all;
+  min-width:0;
+}
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal) > .v9-sheet > .sheet-head > .sheet-title b{
+  font-size:clamp(16px,4.5vw,19px) !important;
+  letter-spacing:0 !important;
+}
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal) > .v9-sheet > .sheet-head > .sheet-title span{
+  font-size:12px !important;
+  opacity:1 !important;
+  overflow-wrap:anywhere;
+}
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal) > .v9-sheet > .sheet-head > .sheet-title span:empty,
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal) > .v9-sheet > .sheet-head > .sheet-band:empty{
+  display:none !important;
+}
+@media (max-width:390px), (max-height:420px){
+  html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal) > .v9-sheet > .sheet-head{
+    padding:5px 8px !important;
+    gap:8px !important;
+  }
+  html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal) > .v9-sheet > .sheet-head > .sheet-band{
+    display:none !important;
+  }
+}
+
+/* (2) 오락실 결과 모달 — 글라스 톤 유지한 레이아웃 정리 (점수 · 2열 버튼 · 2열 보상 칩 · 가로 화면) */
+body #arcadeResult .res-card{ max-height:100%; gap:8px !important; overscroll-behavior:contain; }
+body #arcadeResult .res-card > *{ flex-shrink:0; max-width:100%; }
+body #arcadeResult .res-score{ font:700 13px var(--gds-font); color:var(--cln-gray,#6E787C); }
+body #arcadeResult .res-score strong{ font-size:19px; margin-left:6px; color:var(--cln-char,#232B2E); font-weight:900; }
+body #arcadeResult .res-master-up{ display:flex !important; align-items:center; justify-content:center; gap:5px; }
+body #arcadeResult .res-master-up svg{ width:16px; height:16px; }
+body #arcadeResult .v96-unified{ width:100%; margin:0; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+body #arcadeResult .vu-chip{
+  display:grid; grid-template-columns:22px minmax(0,1fr); gap:1px 6px; padding:7px 9px; text-align:left; min-width:0;
+  background:rgba(255,255,255,.56) !important; border:1px solid rgba(255,255,255,.62) !important;
+  border-radius:14px !important; box-shadow:none !important; color:var(--cln-char,#232B2E) !important; flex-wrap:nowrap !important;
+}
+body #arcadeResult .vu-chip > i{
+  grid-row:span 2; display:grid; place-items:center; width:22px; height:22px; border-radius:0;
+  background:transparent !important; color:var(--cln-teal-d,#0D7A70) !important;
+}
+body #arcadeResult .vu-chip > i svg{ width:17px; height:17px; }
+body #arcadeResult .vu-chip > i img{ width:22px; height:22px; object-fit:contain; display:block; }
+body #arcadeResult .vu-chip b{ font:800 11.5px/1.35 var(--cln-font) !important; color:var(--cln-char,#232B2E) !important; }
+body #arcadeResult .vu-chip span{
+  display:block; margin:0 !important; font-size:10px !important; font-weight:700 !important;
+  color:var(--cln-gray,#6E787C) !important; opacity:1 !important; white-space:normal !important;
+}
+body #arcadeResult .res-btns{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
+body #arcadeResult .res-btns .v9-btn{ min-height:44px; min-width:0; box-shadow:none !important; }
+body #arcadeResult .res-btns .solid{ order:-1; }
+body #arcadeResult .res-btns :is(.solid:first-child:nth-last-child(odd),[data-res-next]:nth-last-child(even)){ grid-column:1/-1; }
+@media (max-height:500px){
+  body #arcadeResult .res-card{ display:grid; grid-template-columns:minmax(0,1fr) minmax(190px,.85fr); align-items:center; }
+  body #arcadeResult .res-card > *{ grid-column:1; justify-self:center; }
+  body #arcadeResult .res-card .res-emblem{ display:none; }
+  body #arcadeResult .res-btns{ grid-column:2; grid-row:1/8; position:sticky; top:0; align-self:start; }
+}

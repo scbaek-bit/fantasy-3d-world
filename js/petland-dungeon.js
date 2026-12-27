@@ -343,7 +343,26 @@ W.buildDungeonScene = function(){
   const bossGate = new THREE.Mesh(new THREE.BoxGeometry(16, 17, 2.0), new THREE.MeshStandardMaterial({ color: 0x20163a, roughness: 0.8, emissive: 0x5a1a7a, emissiveIntensity: 0.5 })); bossGate.position.set(bossRoom.x, 8.5, bossRoom.z - bossRoom.r + 1.0); sc.add(bossGate);
   const bossRune = new THREE.Mesh(new THREE.RingGeometry(5.0, 6.2, 40), new THREE.MeshBasicMaterial({ color: 0xff6a5a, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); bossRune.rotation.x = -Math.PI / 2; bossRune.position.set(bossRoom.x, 0.07, bossRoom.z - 4); sc.add(bossRune); G.bossRune = bossRune;
   /* 텔레그래프 링 (보스 내려찍기) */
-  const ring = new THREE.Mesh(new THREE.RingGeometry(1.5, 2.0, 36), new THREE.MeshBasicMaterial({ color: 0xff4a3a, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.07; ring.visible = false; sc.add(ring); G.teleRing = ring;
+  // Both attacks share a fixed outer boundary. Allocate the cues once per scene.
+  const ring = G.teleRing = new THREE.Group();
+  ring.visible = false;
+  ring.renderOrder = 20;
+  sc.add(ring);
+  function cue(inner, outer, color, opacity, y) {
+    const mesh = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 80),
+      new THREE.MeshBasicMaterial({color:new THREE.Color(color).convertSRGBToLinear(), toneMapped:false, transparent:true, opacity, depthWrite:false}));
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.y = y;
+    ring.add(mesh);
+    return mesh;
+  }
+  G.warning = {
+    edge: cue(.965, 1, 0xff603d, .98, .02),
+    disk: cue(0, 1, 0xff422e, .2, 0),
+    wave: cue(.375, 1, 0xff422e, .2, 0),
+    safe: cue(.35, .375, 0x75ffdb, 1, .02),
+    timer: cue(.976, 1, 0xffedab, 1, .04)
+  };
 
   // 플레이어 모험가 모델 (클래스별)
   if (G.hero) { try { G.hero.dispose?.(); sc.remove(G.hero.group); } catch (e) {} G.hero = null; }
@@ -423,10 +442,24 @@ function spawnMobsForRun(){
 function makeBoss(){
   const room = G.rooms[11];
   let group = new THREE.Group(), model = null, mats = [];
-  const gl = W.ASSETS.skeleton;
+  // skeleton_axe.glb contains the weapon only.
+  const gl = W.ASSETS.skeletons?.warrior || W.ASSETS.skeletons?.minion;
+  let mixer = null;
+  const actions = {};
   if (gl) {
-    const o = W.cloneGltf(gl, { h: 7.2, center: true, shadow: false }); model = o.model; group.add(model);
-    model.traverse(m => { if (m.isMesh) { mats.push(m.material); } });
+    const o = W.cloneGltf(gl, { h: 5.3, center: true, shadow: false }); model = o.model; group.add(model);
+    const hand = model.getObjectByName('handslotr') || model.getObjectByName('handslot.r');
+    if (hand && W.ASSETS.skeleton) {
+      const axe = W.cloneGltf(W.ASSETS.skeleton, {shadow:false}).model;
+      axe.position.set(0,0,0);
+      hand.add(axe);
+    }
+    model.traverse(m => { if (m.isMesh) mats.push(m.material); });
+    mixer = new THREE.AnimationMixer(model);
+    for (const name of ['Idle','Running_A','1H_Melee_Attack_Chop','Hit_A']) {
+      const clip = gl.animations.find(c => c.name === name);
+      if (clip) actions[name] = mixer.clipAction(clip);
+    }
   } else {
     const m = new THREE.Mesh(new THREE.BoxGeometry(2.6, 5.0, 2.0), new THREE.MeshStandardMaterial({ color: 0xe8e4d8, roughness: 0.8 })); m.position.y = 2.5; group.add(m); model = m;
   }
@@ -435,7 +468,7 @@ function makeBoss(){
   G.scene.add(group);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.vfxTex ? W.vfxTex('glow') : (W.ASSETS.vfx.light_01 || null), color: 0xff5a3a, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.set(0, 4.2, 0); glow.scale.setScalar(7.5); glow.material.opacity = 0.32; group.add(glow);
   const bhp = dgBossHpFor();
-  return { group, model, x: bx, z: bz, homeX: bx, homeZ: bz, hp: bhp, maxHp: bhp, state: 'sleep', t: 0, tele: null, flashT: 0, alive: true, hitCd: 0, mats, range: 3.4, spd: 3.0, glow };
+  return { group, model, mixer, actions, x: bx, z: bz, homeX: bx, homeZ: bz, hp: bhp, maxHp: bhp, state: 'sleep', t: 0, tele: null, flashT: 0, alive: true, hitCd: 0, mats, range: 3.4, spd: 3.0, glow };
 }
 
 W.enterDungeon = function(){
@@ -447,11 +480,17 @@ W.enterDungeon = function(){
   G.roomNow = 0; G.rooms.forEach(r => { r.visited = r.id === 0; r.cleared = false; });
   G.chests.forEach(c => { c.opened = false; if (c.mesh) c.mesh.visible = true; });
   spawnMobsForRun();
-  if (G.boss && G.boss.group) { try { G.scene.remove(G.boss.group); } catch (e) {} }
+  if (G.boss) {
+    G.scene.remove(G.boss.group);
+    G.boss.mixer?.stopAllAction();
+    G.boss.mats.forEach(material => material.dispose());
+    G.boss.glow.material.dispose();
+  }
+  G.teleRing.visible = false;
   G.boss = makeBoss();
   W.dungeonResetCam(); if (G.player.maxHp < 180) { G.player.maxHp = 180; } G.player.hp = G.player.maxHp;
   { const _pd0 = window.innerWidth / window.innerHeight < 0.85 ? 17.2 : 15.2; G.camDist = _pd0; const _pp = Math.sin(0.96); G.cam.position.set(entry.x, 1.35 + _pp * _pd0, entry.z + Math.cos(0.96) * _pd0); }
-  G.strike = { combo: 0 }; G.lastStrike = ''; G.skillCd = 0; G.dodgeCd = 0; G.heroReactT = 0; G.heroSquash = 0;
+  G.strike = { combo: 0 }; G.lastStrike = ''; G.skillCd = 0; G.dodgeCd = 0; G.dodgeT = 0; G._inX = G._inZ = 0; G.heroReactT = 0; G.heroSquash = 0;
   if (G.hero) { try { G.hero.dispose?.(); G.scene.remove(G.hero.group); } catch (e) {} }
   G.hero = W.makeClassHero ? W.makeClassHero((D.game.hero || {}).cls || 'knight', {}) : null;
   if (G.hero) { G.scene.add(G.hero.group); G.hero.group.position.set(G.player.x, 0, G.player.z); }
@@ -470,12 +509,19 @@ W.dungeonHitBoss = function(dmg){
   const B = G.boss; if (!B || !B.alive) return null;
   /* v44(?v=44): 보스 타격 → Sticky Target Lock (#47938) */
   try { if (W.lockTarget) { const _cur = W.getLockedTarget ? W.getLockedTarget('dungeon') : null; if (!_cur || _cur === B) W.lockTarget('dungeon', B); } } catch (e) {}
+  /* v49: 반격 창(기절 직후 첫 타격)에 1회 +25% — 던전 수호자 카운터 */
+  if (B.state === 'stun' && !B.counterUsed && dmg > 0) {
+    B.counterUsed = true;
+    dmg = Math.round(dmg * 1.25);
+    D.UI?.toast?.('반격! 피해 +25%', 'good');
+  }
   B.hp = Math.max(0, B.hp - dmg); B.flashT = 0.16; try { if (D.UI && D.UI.say) { if (B.hp <= 0) D.UI.say('boss:die', '크아악… 성역이…!', B.x, 9.4, B.z, G.cam, 2.2); else if (B.hp / B.maxHp < 0.25) D.UI.say('boss:low', '말도 안 돼…!', B.x, 9.4, B.z, G.cam, 1.8); } } catch (e) {}
   B.mats.forEach(mm => { if (mm && mm.emissive) { mm.emissive.setHex(0xffffff); mm.emissiveIntensity = 1; } });
   addFloatD('-' + dmg, B.x, 5.6, B.z, '#ffe033', true);
   if (G.fx) G.fx.burst(B.x, 3.0, B.z, { color: 0xffd45e, count: 16, speed: 4.2, up: 3.2, size: 0.4, life: 0.6, tex: 'star' });
   try { window.GameAudio && window.GameAudio.clash && window.GameAudio.clash({ heavy: true, vol: 0.85 }); } catch (e) {}
   if (B.hp <= 0) {
+    G.teleRing.visible = false; B.tele = null;
     B.alive = false; B.state = 'dead'; B.t = 0; G.state = 'clear';
     const res = D.dungeonBossReward(); G.bossResult = res;
     if (G.fx) { for (let i = 0; i < 7; i++) G.fx.burst(B.x + rand2(-3, 3), 2.0 + Math.random() * 2, B.z + rand2(-3, 3), { color: [0xffd45e, 0xb08cff, 0x8fd3ff][i % 3], count: 22, speed: 4.6, up: 4.2, size: 0.46, life: 1.1, tex: 'star' }); G.fx.ring(B.x, B.z, { color: 0xffd45e, r0: 1, r1: 14, life: 0.9 }); G.fx.ring(B.x, B.z, { color: 0xb08cff, r0: 0.6, r1: 9, life: 0.7 }); }
@@ -546,6 +592,7 @@ function hitMobsInRange(px, pz, range, arc, dmg){
 W.dungeonForceAttack = function(){
   const G2 = G; if (!G2 || G2.state !== 'play') return { ok: false };
   const p = G2.player; const B = G2.boss; const g = W.heroGear ? W.heroGear() : { atk: 12, range: 2.6 };
+  if (p.atkCd > 0) return { ok: false, reason: 'cd', cd: p.atkCd };
   const range = (g.range || 2.6) + 0.6; const dmg = Math.max(6, Math.round((g.atk || 12) * 1.05));
   /* v10.8(#41579): 소프트 오토에임 — 5.5m 내 가장 가까운 적(잡몹/보스) 방향으로 스윙 전에 자동 회전 */
   const _aim = W.faceNearestEnemy ? W.faceNearestEnemy(5.5) : null;
@@ -556,7 +603,7 @@ W.dungeonForceAttack = function(){
     if (st2) { p.atkCd = st2.cd; G2.lastStrike = st2.text || ''; W.dungeonHitBoss(st2.dmg); hitBoss = true; }
   }
   if (G2.hero && G2.hero.attack) G2.hero.attack({ dur: 0.34, alt: Math.random() < 0.5, combo: ((G2.strike && G2.strike.combo) || 0) + 1 });
-  p.atkCd = Math.max(p.atkCd, 0.3); G2.atkFxT = 0.2; G2.heroSquash = 0.5; G2.heroReactT = 0.3;
+  p.atkCd = Math.max(p.atkCd, g.cd || 0.3); G2.atkFxT = 0.2; G2.heroSquash = 0.5; G2.heroReactT = 0.3;
   if (mobHits || hitBoss) { try { window.GameAudio && window.GameAudio.whoosh && window.GameAudio.whoosh(1); } catch (e) {} try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(14); } catch (e) {} }
   const xp = hitBoss || mobHits ? (D.addHeroXp ? D.addHeroXp(2) : null) : null; if (xp && xp.ups && D.UI && D.UI.toast) D.UI.toast('모험가 레벨 업! Lv.' + xp.lvl, 'good');
   return { ok: true, hit: mobHits > 0 || hitBoss, mobs: mobHits, boss: hitBoss, dmg, aim: _aim || null };
@@ -592,7 +639,7 @@ W.dungeonDodge = function(){
   const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
   const nx = p.x + dx * 3.6, nz = p.z + dz * 3.6;
   if (G2.canWalk(nx, p.z)) p.x = nx; if (G2.canWalk(p.x, nz)) p.z = nz;
-  G2.dodgeCd = 1.0; G2.heroSquash = 0.6; G2.heroReactT = 0.25; if (G2.hero && G2.hero.dash) G2.hero.dash();
+  G2.dodgeCd = 1.0; G2.dodgeT = 0.2; G2.heroSquash = 0.6; G2.heroReactT = 0.25; if (G2.hero && G2.hero.dash) G2.hero.dash();
   if (G2.fx) G2.fx.burst(p.x, 0.25, p.z, { color: 0xf2e7cf, count: 10, speed: 1.8, up: 1.0, size: 0.34, life: 0.45, tex: 'smoke' });
   try { window.GameAudio && window.GameAudio.roll && window.GameAudio.roll(); } catch (e) {}
   try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(12); } catch (e) {}
@@ -686,16 +733,50 @@ function dgWallFade(){
   }
 }
 /* ---------------- 업데이트 ---------------- */
+function beginSlam(boss, player) {
+  const wave = boss.hp <= boss.maxHp / 2 && !boss.lastWave;
+  boss.lastWave = wave;
+  boss.t = 0;
+  const duration = wave ? 1.4 : 1.15;
+  boss.tele = { x: wave ? boss.x : player.x, z: wave ? boss.z : player.z,
+    r: wave ? 8 : 4.6, inner: wave ? 3 : 0, duration, t: duration };
+  D.UI?.toast?.(wave ? '충격파! 안쪽 민트색 원이나 바깥으로!' : '강타! 붉은 원을 벗어나세요', 'warn');
+}
+function drawSlam(area) {
+  const {edge, disk, wave, safe, timer} = G.warning;
+  const progress = clamp(1 - area.t / (area.duration || 1.15), 0, 1);
+  G.teleRing.visible = true;
+  G.teleRing.position.set(area.x, .07, area.z);
+  G.teleRing.scale.setScalar(area.r);
+  wave.visible = safe.visible = !!area.inner;
+  disk.visible = !wave.visible;
+  (wave.visible ? wave : disk).material.opacity = .30 + .25 * progress;
+  const start = (area.inner || 0) / area.r;
+  timer.scale.setScalar(start + (1 - start) * progress);
+  edge.material.color.setHex(progress > .8 ? 0xffef94 : 0xff603d).convertSRGBToLinear();
+}
+function resetGuardian(boss) {
+  if (!boss?.alive) return;
+  G.teleRing.visible = false;
+  boss.tele = null;
+  boss.lastWave = false;
+  boss.x = boss.homeX;
+  boss.z = boss.homeZ;
+  boss.state = 'sleep';
+  boss.t = 0;
+}
+
 W.updateDungeon = function(dt, input){
   const G2 = G; if (!G2.scene || G2.state === 'idle') return;
   G2.t += dt; const t = G2.t; const p = G2.player;
+  G2.dodgeT = Math.max(0, (G2.dodgeT || 0) - dt);
   G2.skillCd = Math.max(0, (G2.skillCd || 0) - dt); G2.dodgeCd = Math.max(0, (G2.dodgeCd || 0) - dt);
   G2.heroReactT = Math.max(0, (G2.heroReactT || 0) - dt); G2.heroSquash = Math.max(0, (G2.heroSquash || 0) - dt * 2.8);
-  G2._inX = input.x; G2._inZ = input.z;
   // 이동 (고정 탑다운 카메라: UP = -z 화면 안쪽 · RIGHT = +x)
   let ix = input.x, iz = input.z; const mag = Math.hypot(ix, iz); if (mag > 1) { ix /= mag; iz /= mag; }
   { const _cya = Math.cos(G2.camYaw || 0), _sya = Math.sin(G2.camYaw || 0); const _wx = ix * _cya + iz * _sya, _wz = -ix * _sya + iz * _cya; ix = _wx; iz = _wz; } /* v10.5: 카메라 기준 이동 */
-  const SPD = 8.0; const tvx = ix * SPD, tvz = iz * SPD;
+  G2._inX = ix; G2._inZ = iz;
+  const SPD = (p.moveSpeed ?? 7.4) * (8 / 7.4); const tvx = ix * SPD, tvz = iz * SPD;
   p.vx += (tvx - p.vx) * Math.min(1, dt * 20); p.vz += (tvz - p.vz) * Math.min(1, dt * 20);
   /* v44(?v=44): Sticky Target Lock 상태 — 피격·넉백·이동이 시선을 덮어쓰지 못한다 (#47938) */
   G2.facingLockT = Math.max(0, (G2.facingLockT || 0) - dt);
@@ -772,8 +853,8 @@ W.updateDungeon = function(dt, input){
           if (m.swingT <= 0.14) {
             m.swingHit = true;
             const d2 = Math.hypot(p.x - m.x, p.z - m.z);
-            if (d2 <= Math.max(2.0, (m.RT.teleR || 2.0) + 0.35)) {
-              let dd = m.RT.dmg; const hc = (D.game.hero || {}).cls; if (hc === 'knight') dd = Math.round(dd * 0.75); else if (hc === 'barbarian') dd = Math.round(dd * 1.15);
+            if (!G2.dodgeT && d2 <= Math.max(2.0, (m.RT.teleR || 2.0) + 0.35)) {
+              const dd = W.heroDamageTaken(p, m.RT.dmg);
               p.hp = Math.max(0, p.hp - dd); G2.hitFx = 0.35; G2.hurtFxT = 0.3;
               G2.facingLockT = Math.max(G2.facingLockT || 0, 0.9); /* v44(#47938): 피격이 시선을 뒤집지 못하게 */
               try { window.GameAudio && window.GameAudio.hurt && window.GameAudio.hurt(); } catch (e) {}
@@ -781,6 +862,7 @@ W.updateDungeon = function(dt, input){
               if (D.UI && D.UI.toast && Math.random() < 0.3) D.UI.toast('해골의 공격! HP -' + dd, 'warn');
               if (p.hp <= 0) {
                 p.hp = p.maxHp; const en = G2.rooms[0]; p.x = en.x; p.z = en.z - 2; p.vx = 0; p.vz = 0; G2.roomNow = 0;
+                resetGuardian(G2.boss);
                 for (const q of G2.mobs) { if (q.alive) { q.aggro = false; q.x = q.homeX; q.z = q.homeZ; q.atkCd = 1.2; q.windup = 0; q.swingT = 0; setMobTele(q, false, 0); } }
                 if (D.UI && D.UI.toast) D.UI.toast('기절! 입구에서 다시 일어났어요.', 'warn');
               }
@@ -818,7 +900,7 @@ W.updateDungeon = function(dt, input){
   }
   // 자동 공격 (가까운 잡몹 또는 보스)
   if (G2.state === 'play') {
-    p.atkCd -= dt;
+    p.atkCd = Math.max(0, p.atkCd - dt);
     /* v44(#47938): 락된 적이 있으면 가장 가까운 다른 적이 아니라 락된 적을 계속 공격 */
     const _lk = (W.getLockedTarget ? W.getLockedTarget('dungeon') : null);
     const _autoT = _lk || nearestMob; const _autoD = _autoT ? Math.hypot(_autoT.x - p.x, _autoT.z - p.z) : 1e9;
@@ -830,31 +912,54 @@ W.updateDungeon = function(dt, input){
     const d = Math.hypot(p.x - B.x, p.z - B.z);
     if (B.state === 'sleep' && d < 15 && G2.state === 'play') { B.state = 'idle'; if (D.UI && D.UI.toast) D.UI.toast('던전 수호자가 깨어났다!', 'warn'); try { window.GameAudio && window.GameAudio.roar && window.GameAudio.roar(); } catch (e) {} }
     if (B.state === 'idle' && G2.state === 'play') {
-      if (d > 4.2) { B.x += (p.x - B.x) / d * B.spd * dt; B.z += (p.z - B.z) / d * B.spd * dt; }
+      if (!B.tele && d > 4.2) { B.x += (p.x - B.x) / d * B.spd * dt; B.z += (p.z - B.z) / d * B.spd * dt; }
       B.group.rotation.y = Math.atan2(p.x - B.x, p.z - B.z);
-      B.t += dt; if (B.t > 4.2) { B.t = 0; B.tele = { x: p.x, z: p.z, r: 4.6, t: 1.15 }; G2.teleRing.visible = true; if (D.UI && D.UI.say) D.UI.say('boss:tele', '으르렁… 받아라!', B.x, 9.4, B.z, G2.cam, 1.5); }
-      p.atkCd -= dt;
+      if (!B.tele) {
+        B.t += dt;
+        if (B.t > 4.2) beginSlam(B, p);
+      }
       if (p.atkCd <= 0 && d < (W.heroGear ? W.heroGear().range : 2.6) + 3.0 && W.heroDungeonStrike) {
         const st2 = W.heroDungeonStrike(p.x, p.z, B.x, B.z, G2.strike || (G2.strike = { combo: 0 }));
         if (st2) { p.atkCd = st2.cd; G2.atkFxT = 0.2; G2.lastStrike = st2.text || ''; if (G2.hero && G2.hero.attack) G2.hero.attack({ dur: 0.4 }); W.dungeonHitBoss(st2.dmg); }
       }
     }
     if (B.tele) {
-      B.tele.t -= dt; G2.teleRing.position.set(B.tele.x, 0.07, B.tele.z); const u = clamp(1 - B.tele.t / 1.15, 0, 1); G2.teleRing.scale.setScalar(0.4 + 0.6 * u * 2.4); G2.teleRing.material.opacity = 0.35 + 0.5 * u;
+      B.tele.t -= dt;
+      drawSlam(B.tele);
       if (B.tele.t <= 0) {
         G2.teleRing.visible = false;
-        if (G2.fx) { G2.fx.ring(B.tele.x, B.tele.z, { color: 0xff4a3a, r0: 0.8, r1: 9.0, life: 0.55 }); G2.fx.burst(B.tele.x, 0.6, B.tele.z, { color: 0xff8a6a, count: 22, speed: 4.2, up: 2.8, size: 0.4, life: 0.7, tex: 'smoke' }); }
-        if (Math.hypot(p.x - B.tele.x, p.z - B.tele.z) < B.tele.r) { let dd = 22; const hc = (D.game.hero || {}).cls; if (hc === 'knight') dd = Math.round(dd * 0.75); else if (hc === 'barbarian') dd = Math.round(dd * 1.15); else if (hc === 'rogue') dd = Math.round(dd * 1.05); p.hp = Math.max(0, p.hp - dd); G2.hitFx = 0.35; G2.facingLockT = Math.max(G2.facingLockT || 0, 0.9); try { window.GameAudio && window.GameAudio.hurt && window.GameAudio.hurt(); } catch (e) {} }
+        if (G2.fx) { G2.fx.ring(B.tele.x, B.tele.z, { color: 0xff4a3a, r0: B.tele.inner || 0.8, r1: B.tele.r, life: 0.55 }); if (!B.tele.inner) G2.fx.burst(B.tele.x, 0.6, B.tele.z, { color: 0xff8a6a, count: 22, speed: 4.2, up: 2.8, size: 0.4, life: 0.7, tex: 'smoke' }); }
+        const distance = Math.hypot(p.x - B.tele.x, p.z - B.tele.z);
+        const exposed = distance >= (B.tele.inner || 0) && distance < B.tele.r;
+        if (!G2.dodgeT && exposed) { const dd = W.heroDamageTaken(p, 22, true); p.hp = Math.max(0, p.hp - dd); G2.hitFx = 0.35; G2.facingLockT = Math.max(G2.facingLockT || 0, 0.9); try { window.GameAudio && window.GameAudio.hurt && window.GameAudio.hurt(); } catch (e) {} }
         try { window.GameAudio && window.GameAudio.thud && window.GameAudio.thud(); } catch (e) {}
+        B.counterUsed = exposed && !G2.dodgeT;
+        if (!B.counterUsed) {
+          G2.fx?.ring(B.x, B.z, {color:0x75ffdb, r0:2.5, r1:.6, life:.85});
+          D.UI?.say?.('boss:counter', '지금 반격!', B.x, 6, B.z, G2.cam, .9);
+        }
         B.tele = null; B.state = 'stun'; B.t = 0;
         if (p.hp <= 0) {
           p.hp = p.maxHp; const en = G2.rooms[0]; p.x = en.x; p.z = en.z - 2; if (D.UI && D.UI.toast) D.UI.toast('기절! 입구에서 다시 일어났어요. 보스 체력이 조금 회복됐어요.', 'warn');
-          B.hp = Math.min(B.maxHp, B.hp + 12); B.x = B.homeX; B.z = B.homeZ; B.state = 'sleep'; B.t = 0;
+          B.hp = Math.min(B.maxHp, B.hp + 12); resetGuardian(B); p.vx = p.vz = 0; G2.roomNow = 0;
         }
       }
     } else if (B.state === 'stun') { B.t += dt; if (B.t > 0.9) { B.state = 'idle'; B.t = 2.2; } }
     if (B.flashT > 0) { B.flashT -= dt; if (B.flashT <= 0) B.mats.forEach(mm => { if (mm && mm.emissive) { mm.emissive.setHex(0x000000); mm.emissiveIntensity = 0; } }); }
-    B.group.position.set(B.x, Math.abs(Math.sin(t * 2.6)) * 0.14, B.z);
+    const motion = B.tele ? '1H_Melee_Attack_Chop' : B.state === 'stun' ? 'Hit_A'
+      : B.state === 'idle' && d > 4.2 ? 'Running_A' : 'Idle';
+    const action = B.actions[motion] || B.actions.Idle;
+    if (action && B.action !== action) {
+      B.action?.fadeOut(.1);
+      const once = !!B.tele || B.state === 'stun';
+      action.reset().setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
+      action.clampWhenFinished = once;
+      action.setDuration(B.tele ? (B.tele.duration || 1.15) * 1.7 : B.state === 'stun' ? .9 : action.getClip().duration);
+      action.fadeIn(.1).play();
+      B.action = action;
+    }
+    B.mixer?.update(dt);
+    B.group.position.set(B.x, 0, B.z);
     if (B.glow) B.glow.material.opacity = 0.45 + 0.2 * Math.sin(t * 5);
   } else if (B && B.state === 'dead') {
     B.t += dt; const u = clamp(B.t / 1.1, 0, 1); B.group.scale.setScalar(Math.max(0.001, 1 - u)); B.group.rotation.z = u * 1.2; if (u >= 1) B.group.visible = false;
@@ -910,7 +1015,7 @@ W.dungeonState = function(){
     reachable: seen.size, roomCount: G2.rooms.length, span: { x: Math.round(maxX - minX), z: Math.round(maxZ - minZ), minX, maxX, minZ, maxZ }, corridorWidth: CORR_HALF * 2,
     mobs: { total: G2.mobs ? G2.mobs.length : 0, alive: aliveMobs, killed: G2.runRewards ? (G2.runRewards.mobs || 0) : 0 },
     player: { x: +p.x.toFixed(2), z: +p.z.toFixed(2), hp: p.hp, maxHp: p.maxHp, facing: +p.facing.toFixed(2) },
-    boss: B ? { alive: B.alive, hp: B.hp, maxHp: B.maxHp, state: B.state, x: +B.x.toFixed(1), z: +B.z.toFixed(1), tele: B.tele ? { x: +B.tele.x.toFixed(1), z: +B.tele.z.toFixed(1), t: +B.tele.t.toFixed(2) } : null } : null,
+    boss: B ? { alive: B.alive, hp: B.hp, maxHp: B.maxHp, state: B.state, x: +B.x.toFixed(1), z: +B.z.toFixed(1), tele: B.tele ? { r: B.tele.r, inner: B.tele.inner || 0, x: +B.tele.x.toFixed(1), z: +B.tele.z.toFixed(1), t: +B.tele.t.toFixed(2) } : null } : null,
     bossDefeated: !!D.game.dungeon.bossDefeated, rareUnlocked: !!D.game.dungeon.rareUnlocked, cleared: D.game.dungeon.cleared || 0,
     chests: G2.chests.map(c => ({ x: +c.x.toFixed(1), z: +c.z.toFixed(1), opened: !!c.opened })), runRewards: G2.runRewards, bossResult: G2.bossResult,
     instWalls: G2.walls ? G2.walls.count : 0, instPillars: G2.pillars ? G2.pillars.count : 0, torches: G2.torches.length, renderCalls: W.renderer ? W.renderer.info.render.calls : 0,

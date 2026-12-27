@@ -190,7 +190,12 @@ function updateWild(dt){
   if (D.app.mode !== 'field') return;
   if (!WILD._ecoBuilt) { W.initWildV93(); if (!WILD._ecoBuilt) return; }
   const P = Fd.player; const g = D.game; const t = (WILD.t += dt);
-  if (P.hp == null) { P.maxHp = 100 + ((g.hero || {}).lvl - 1) * 12 + 4; P.hp = P.maxHp; }
+  const level = g.hero?.lvl || 1, gearLevel = g.hero?.gearLv || 1;
+  if (P.hp == null || P.hpLevel !== level || P.hpGearLevel !== gearLevel) {
+    P.hpLevel = level;
+    P.hpGearLevel = gearLevel;
+    W.syncHeroHealth();
+  }
   const pSafe = Math.hypot(P.x, P.z) < WILD.safeR;
   // 몬스터
   for (const M of WILD.pool) {
@@ -261,7 +266,7 @@ function updateWild(dt){
     A.mesh.position.set(ax, ay, az);
     if (A.mesh.userData.glow) A.mesh.userData.glow.material.opacity = 0.75 + 0.25 * Math.sin(t * 30 + ax);
     if (Fd.fx && Math.random() < 0.4) Fd.fx.burst(ax, ay, az, { color: 0xc58bff, count: 1, speed: 0.5, up: 0.3, size: 0.17, life: 0.24, tex: 'magic_01' });
-    if (u >= 1) { A.alive = false; A.mesh.visible = false; if (Fd.fx) Fd.fx.burst(A.tx, 1.1, A.tz, { color: 0xc58bff, count: 7, speed: 1.7, up: 1.2, size: 0.22, life: 0.32, tex: 'magic_01' }); hurtHero(A.dmg, null); }
+    if (u >= 1) { A.alive = false; A.mesh.visible = false; if (Fd.fx) Fd.fx.burst(A.tx, 1.1, A.tz, { color: 0xc58bff, count: 7, speed: 1.7, up: 1.2, size: 0.22, life: 0.32, tex: 'magic_01' }); if (Math.hypot(P.x - A.tx, P.z - A.tz) <= 0.85) hurtHero(A.dmg, null); }
   }
   // 보물 상자 열기 (가까이 가면)
   for (const C of WILD.chests) {
@@ -280,7 +285,8 @@ function updateWild(dt){
 }
 function hurtHero(dmg, M){
   const Fd = W.field; const P = Fd.player; if (P.hp == null) return;
-  const g = D.game; if (g.flags && g.flags.god) return;
+  const g = D.game; if (Fd.dodgeT > 0 || g.flags?.god) return;
+  dmg = W.heroDamageTaken(P, dmg);
   P.hp = Math.max(0, P.hp - dmg); WILD.lastHurtT = WILD.t;
   /* v44(?v=44): 피격·넉백이 시선을 뒤집지 못하게 잠금 — Sticky Target Lock 유지 (#47938) */
   Fd.facingLockT = Math.max(Fd.facingLockT || 0, 0.9);

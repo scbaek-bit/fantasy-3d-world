@@ -1597,7 +1597,7 @@ W.updateField = function(dt, input){
   /* v10.8(#45181): 달빛 연못 물놀이 — 연못 안(나무다리 제외)은 ×0.72 첨벙첨벙 + 흰 물결 파문 + 물 튀김 */
   const _pd0 = Fd.POND; const inPond = Math.hypot(p.x - _pd0.x, p.z - _pd0.z) < _pd0.r - 0.15 && distSeg(p.x, p.z, Fd.DOCK.x1, Fd.DOCK.z1, Fd.DOCK.x2, Fd.DOCK.z2) > 0.72;
   Fd.pondWade = inPond; if (inPond) Fd.pondWadeT = (Fd.pondWadeT || 0) + dt; else Fd.pondWadeT = 0;
-  const SPD = 7.4 * (inPond ? 0.72 : 1); const moving = mag > 0.08;
+  const SPD = (p.moveSpeed ?? 7.4) * (inPond ? 0.72 : 1); const moving = mag > 0.08;
   /* v44(#47938): Sticky Target Lock 상태 — 피격·넉백·이동이 시선을 덮어쓰지 못한다 */
   Fd.facingLockT = Math.max(0, (Fd.facingLockT || 0) - rawDt);
   const _lockTgt = (W.getLockedTarget ? W.getLockedTarget('field') : null);

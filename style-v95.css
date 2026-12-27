@@ -185,10 +185,12 @@ body.hand-swap .v9-acts{ left:max(10px, env(safe-area-inset-left,0px)) !importan
 
 /* ================================================================ 5) 가방 — 장비 탭 */
 .bag-tabs{ display:flex; gap:6px; margin-bottom:8px; }
-.bag-tab{ flex:1 1 0; height:40px; border-radius:12px; border:2px solid #3a2a1a; background:#fff7e6; color:#3a2a1a; font-family:'Jua',sans-serif; font-size:13.5px; font-weight:700; box-shadow:0 3px 0 #3a2a1a; display:inline-flex; align-items:center; justify-content:center; gap:5px; }
+.bag-tab{ flex:1 1 0; height:44px; border-radius:12px; border:2px solid #3a2a1a; background:#fff7e6; color:#3a2a1a; font-family:'Jua',sans-serif; font-size:13.5px; font-weight:700; box-shadow:0 3px 0 #3a2a1a; display:inline-flex; align-items:center; justify-content:center; gap:5px; }
 .bag-tab.on{ background:#ffe033; }
 .bag-tab .ico{ width:16px; height:16px; }
-.eq-head{ display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.eq-head{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.eq-head .v9-btn{ min-height:44px; }
+.eq-head .eq-hero{ grid-column:1/-1; }
 .eq-head .eq-hero{ flex:1; min-width:0; display:flex; align-items:center; gap:8px; }
 .eq-head .eq-hero img{ width:44px; height:44px; border-radius:12px; border:2.5px solid #3a2a1a; background:#fff6e0; object-fit:cover; flex:none; }
 .eq-head .eq-hero b{ display:block; font-family:'Jua',sans-serif; font-size:15px; }
@@ -200,23 +202,34 @@ body.hand-swap .v9-acts{ left:max(10px, env(safe-area-inset-left,0px)) !importan
 .eq-stat.atk b{ color:#e05a2a; } .eq-stat.def b{ color:#2f7fd0; } .eq-stat.hp b{ color:#2f9e78; } .eq-stat.spd b{ color:#8a5bd6; }
 .eq-section{ margin-bottom:10px; }
 .eq-section h5{ display:flex; align-items:center; gap:6px; margin:0 0 6px; font-family:'Jua',sans-serif; font-size:12.5px; color:#3a2a1a; }
-.eq-section h5 em{ font-style:normal; font-size:10.5px; opacity:.65; font-weight:400; }
-.eq-grid{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:7px; }
-.eq-card{ position:relative; display:flex; gap:7px; align-items:center; padding:7px; border-radius:14px; border:2.5px solid #3a2a1a; background:#fff7e6; box-shadow:0 3px 0 rgba(58,42,26,.55); text-align:left; min-width:0; }
-.eq-card.locked{ opacity:.55; filter:saturate(.6); }
+.eq-section h5 em{ font-style:normal; font-size:11px; opacity:1; font-weight:400; }
+.eq-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr)); gap:8px; }
+.eq-card .eq-thumb,.eq-card .eq-info{ grid-row:1/-1; }
+.eq-card .eq-thumb{ grid-column:1; }
+.eq-card .eq-info{ grid-column:2; }
+.eq-card .eq-act,.eq-card .eq-up{ grid-column:3; min-height:44px; font:400 12px/1.25 var(--gds-font); }
+.eq-card .eq-act:only-of-type{ grid-row:1/-1; }
+.eq-card .eq-act .ico{ width:16px; height:16px; vertical-align:middle; }
+.eq-card .eq-up:disabled{ opacity:.7; }
+.eq-card{ display:grid; grid-template-columns:48px minmax(0,1fr) 76px; grid-template-rows:auto auto; gap:6px 9px; align-items:center; padding:7px; border-radius:14px; border:2.5px solid #3a2a1a; background:#fff7e6; box-shadow:0 3px 0 rgba(58,42,26,.55); text-align:left; min-width:0; }
+.eq-card.locked .eq-thumb{ filter:saturate(.65); }
 .eq-card.equipped{ background:#fff3c4; box-shadow:0 0 0 2px #ffe033, 0 3px 0 rgba(58,42,26,.55); }
 .eq-card.r-common{ border-color:#5a4a3a; } .eq-card.r-rare{ border-color:#2f7fd0; box-shadow:0 3px 0 rgba(47,127,208,.6), 0 0 8px rgba(99,200,255,.45); } .eq-card.r-epic{ border-color:#8a5bd6; box-shadow:0 3px 0 rgba(138,91,214,.6), 0 0 10px rgba(176,140,255,.5); } .eq-card.r-legend{ border-color:#d99a1e; box-shadow:0 3px 0 rgba(217,154,30,.7), 0 0 12px rgba(255,224,51,.65); }
-.eq-thumb{ width:48px; height:48px; flex:none; border-radius:10px; background:radial-gradient(circle at 50% 40%, #fffaf0, #ffe6b8); border:2px solid rgba(58,42,26,.55); display:grid; place-items:center; overflow:hidden; }
+.eq-thumb{ width:48px; height:48px; flex:none; border-radius:10px; background:radial-gradient(circle at 50% 40%, #435e50, #19382e); border:1px solid var(--v105-line); display:grid; place-items:center; overflow:hidden; }
+.eq-thumb .ico{ width:25px; height:25px; color:var(--gds-accent); }
 .eq-thumb img{ width:100%; height:100%; object-fit:contain; display:block; }
 .eq-info{ min-width:0; flex:1; }
-.eq-info b{ display:block; font-family:'Jua',sans-serif; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.eq-info b{ display:block; font-family:'Jua',sans-serif; font-size:13px; word-break:keep-all; overflow-wrap:anywhere; }
 .eq-info .eq-rar{ display:inline-block; font-size:9.5px; font-family:'Jua',sans-serif; padding:0 6px; border-radius:999px; border:1.5px solid currentColor; margin:1px 0; }
-.eq-rar.r-common{ color:#6b5a48; } .eq-rar.r-rare{ color:#2f7fd0; } .eq-rar.r-epic{ color:#8a5bd6; } .eq-rar.r-legend{ color:#c9860e; }
-.eq-info small{ display:block; font-size:10px; line-height:1.3; opacity:.82; }
-.eq-info .eq-delta{ color:#2f9e78; font-weight:700; }
-.eq-card .eq-act{ position:absolute; right:5px; top:5px; height:22px; padding:0 7px; border-radius:999px; border:1.5px solid #3a2a1a; background:#ffe033; color:#3a2a1a; font-family:'Jua',sans-serif; font-size:10px; font-weight:700; box-shadow:0 2px 0 #3a2a1a; }
+.eq-rar.r-common{ color:#e5dbc6; }
+.eq-rar.r-rare{ color:#8bcbff; }
+.eq-rar.r-epic{ color:#d7b5ff; }
+.eq-rar.r-legend{ color:#ffd373; }
+.eq-info small{ display:block; font-size:11px; line-height:1.45; word-break:keep-all; }
+.eq-info .eq-delta{ color:#a9e6c4; font-weight:700; }
+.eq-card .eq-act{ padding:0 7px; border-radius:999px; border:1.5px solid #3a2a1a; background:#ffe033; color:#3a2a1a; box-shadow:0 2px 0 #3a2a1a; }
 .eq-card .eq-act.off{ background:#fff; } .eq-card .eq-act.dis{ opacity:.45; }
-.eq-card .eq-up{ position:absolute; right:5px; bottom:5px; height:20px; padding:0 6px; border-radius:999px; border:1.5px solid #3a2a1a; background:#fff; color:#3a2a1a; font-family:'Jua',sans-serif; font-size:9.5px; font-weight:700; box-shadow:0 2px 0 #3a2a1a; }
+.eq-card .eq-up{ padding:0 6px; border-radius:999px; border:1.5px solid #3a2a1a; background:#fff; color:#3a2a1a; font-family:'Jua',sans-serif; font-size:9.5px; font-weight:700; box-shadow:0 2px 0 #3a2a1a; }
 .eq-card .eq-up.can{ background:#8ce690; }
 .eq-foot{ display:flex; gap:6px; margin-top:4px; }
 .eq-foot .v9-btn{ flex:1 1 0; }
