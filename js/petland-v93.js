@@ -32,9 +32,10 @@ UI.renderMenu = function(){
       '<div class="op-main"><span class="op-kicker">프로필 · ' + esc(c.ko) + ' Lv.' + ((D.game.hero || {}).lvl || 1) + '</span>' +
         '<label for="optNameInput">모험가 이름</label>' +
         '<div class="op-row"><input id="optNameInput" type="text" maxlength="' + D.PLAYER_NAME_MAX + '" value="' + esc(nm) + '" placeholder="' + esc(D.DEFAULT_PLAYER_NAME) + '" autocomplete="off" enterkeyhint="done"><button type="button" id="optNameSave" class="mbtn">저장</button></div>' +
-      '</div></div>' +
+      '</div></div>';
+  const fallback = body.querySelector('#optHero') ? '' :
     '<div class="opt-row"><span>캐릭터</span><button type="button" id="optHero" class="mbtn">캐릭터 변경 · ' + esc(c.ko) + '</button></div>';
-  body.innerHTML = html + body.innerHTML;
+  body.insertAdjacentHTML('afterbegin', html + fallback);
 };
 function saveNameFrom(input, silent){
   const r = D.setPlayerName(input ? input.value : '');

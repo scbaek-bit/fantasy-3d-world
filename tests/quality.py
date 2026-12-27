@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-checks = ['bag.cjs', 'hud-joy.cjs', 'sheets.py', 'hud.py', 'bag-layout.py']
+checks = ['bag.cjs', 'hud-joy.cjs', 'sheets.py', 'results.py', 'hud.py', 'bag-layout.py']
 if '--game' in sys.argv:
     checks.append('combat.py')
 

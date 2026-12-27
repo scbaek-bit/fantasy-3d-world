@@ -310,3 +310,108 @@ body.mode-dungeon #actionCluster #btnSkill .act-fill { display:none !important; 
     & .sheet-band { display: none; }
   }
 }
+
+/* Shared adventure panels. Keep item art, rarity and destructive actions independent. */
+:is(#bagModal,#codexModal,#menuModal,#shopModal,#heroModal,#gachaModal,#petStatusModal,#mpModal,#worldMapModal,#arcadeHubModal,#arcadeResult) {
+  --panel-fill: linear-gradient(160deg,#305345,#1a342c);
+  --panel-rim: 1px solid #99bfa554;
+  --panel-depth: inset 0 1px #ffffff0e,0 3px 6px #081a132e;
+  --panel-gold: linear-gradient(#f8dfab,#e4bf7b);
+  font-variant-numeric: tabular-nums;
+  & button:focus-visible, & input:focus-visible { outline: 2px solid #ffdf9d; outline-offset: 2px; }
+  & :is(.bag-tab,.shop-tab,.v96-cxtab,.sort-pill,.seg,.mbtn.toggle) {
+    min-height:44px; min-width:0; border-radius:12px !important;
+    background:#142f27 !important; color:var(--gds-muted) !important;
+    border:var(--panel-rim) !important; box-shadow:none !important;
+    font:400 13px/1.25 var(--gds-font); touch-action:manipulation;
+    &.on { background:var(--panel-gold) !important; border-color:#ffebc0 !important;
+      color:var(--gds-ink) !important; box-shadow:inset 0 -2px #8b61292b !important; transform:none; }
+    & :is(span,b) {color:inherit !important}
+    &:active { filter:brightness(.9); }
+  }
+  & :is(.shop-tabs,.bag-tabs,.seg-btns) { gap:5px; flex-wrap:wrap; }
+  & .v96-cxtabs { grid-template-columns:1fr 1.45fr 1fr 1fr; gap:4px; flex:none; }
+  & .v96-cxtab {justify-content:center; padding:5px 1px; font-size:clamp(11px,3vw,13px)}
+  & :is(.shop-card,.bag-item,.hero-card,.v96-charcard,.v96-gearcard,.v96-furncard,.mp-code,.mp-count,.vu-chip) {
+    background:var(--panel-fill) !important; color:var(--gds-white) !important;
+    border:var(--panel-rim) !important; box-shadow:var(--panel-depth) !important;
+    border-radius:14px !important; min-width:0; word-break:keep-all;
+    & :is(b,.sc-main,.hc-main) {color:var(--gds-white) !important}
+    & :is(small,.sc-desc,.hc-main em,.hc-gear) {color:var(--gds-muted) !important;opacity:1}
+    &.on {border-color:var(--gds-accent) !important; background:linear-gradient(130deg,#48583c,#243f31) !important}
+  }
+  & :is(.sc-price b,.bag-item>span,.mp-code b,.hc-stats b,.bag-sec h4) {color:var(--gds-accent) !important}
+  & .opt-row {border-bottom:1px solid #aacbb92b; color:var(--gds-white); gap:6px; flex-wrap:wrap; padding:7px 0}
+  & .seg-btns {margin-left:auto}
+  & .slider input {accent-color:var(--gds-accent);height:36px}
+  & :is(.opt-row button,.sc-btns button,.mp-row button) {min-height:44px}
+  & .mp-row input {min-width:0;min-height:44px;font-size:16px}
+  & .gacha-card {background-color:#19362c;color:var(--gds-white)}
+  & .shop-card {flex-wrap:wrap}
+  & .sc-main {min-width:120px;flex:1}
+  & .sc-btns {margin-left:auto}
+}
+body #arcadeResult {
+  padding:max(8px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom));
+  & .res-card {
+    max-height:100%; gap:8px !important; overscroll-behavior:contain;
+    border-radius:22px !important; color:var(--gds-white) !important;
+    background:radial-gradient(ellipse at top,#365944,#18332a 55%,#132920) !important;
+    box-shadow:0 12px 48px #071d19aa,inset 0 1px #f5d89a66 !important;
+    & > * {flex-shrink:0;max-width:100%}
+  }
+  & .res-kicker em {color:var(--gds-accent) !important}
+  & .res-score {font:13px var(--gds-font);color:var(--gds-muted)}
+  & .res-score strong {font-size:19px;margin-left:6px;color:var(--gds-white)}
+  & .res-stars .st:not(.on) {color:#ffffff52 !important}
+  & .res-master-up {display:flex !important;align-items:center;color:#ffe2a7;background:#ffdc8a14;border:1px solid #ffdc8a54}
+  & .res-master-up svg {width:16px;height:16px}
+  & .v96-unified {width:100%;margin:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+  & .vu-chip {display:grid;grid-template-columns:22px 1fr;gap:2px 5px;padding:8px;text-align:left}
+  & .vu-chip i {grid-row:span 2;display:grid;place-items:center}
+  & .vu-chip span {white-space:normal;margin:0;color:var(--gds-muted)}
+  & .vu-chip b {font:11px/1.4 var(--gds-font)}
+  & .res-btns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  & .res-btns .v9-btn {min-height:44px;min-width:0;font-family:var(--gds-font) !important;box-shadow:none !important}
+  & .res-btns .solid {order:-1; background:var(--panel-gold) !important;color:var(--gds-ink) !important}
+  & .res-btns :is(.solid:first-child:nth-last-child(odd),[data-res-next]:nth-last-child(even)) {grid-column:1/-1}
+  @media (max-height:500px) {
+    & .res-card {width:min(96vw,660px) !important;display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,.85fr);align-items:center}
+    & .res-card > * {grid-column:1;justify-self:center}
+    & .res-card .res-emblem {display:none}
+    & .res-btns {grid-column:2;grid-row:1/8;position:sticky;top:0;align-self:start}
+  }
+}
+
+/* Keep the paper collection pages inside a dark frame. */
+body :is(#bagModal,#codexModal,#menuModal,#shopModal,#heroModal,#gachaModal,#petStatusModal,#mpModal,#worldMapModal,#arcadeHubModal) > .v9-sheet.glass {
+  border:1px solid #e1c58a88 !important;
+  box-shadow:0 14px 36px #081a1399 !important;
+  & > .sheet-head {
+    background:linear-gradient(110deg,#305344,#1a352e) !important;
+    border-bottom:1px solid #e8cd8f61 !important;
+    & .sheet-title b {color:var(--gds-accent) !important}
+    & .sheet-title span {color:var(--gds-muted) !important}
+    & .v9-back {background:#142d25 !important;color:var(--gds-white) !important;box-shadow:none !important}
+    & .v9-back:active {background:#365749 !important}
+  }
+}
+#codexModal .v96-cxtabs {background:#19372d;padding:8px}
+#codexModal .codex-grid .cx-cell {
+  border:1px solid #c5ae81 !important;box-shadow:0 2px 2px #563d211a;
+  &.sel {outline:2px solid #277659;outline-offset:1px}
+  & .cx-pips {gap:2px;max-width:100%}
+  & .cx-pip {width:clamp(5px,1.9vw,9px);height:auto;aspect-ratio:1}
+  & .cx-pic, & .cx-pic img {max-width:100%;object-fit:contain}
+  &.locked .cx-pic {opacity:.68}
+}
+#shopModal .shop-card .fluct {color:#c9dacd !important;background:#112b23}
+#shopModal .shop-card .fluct.up {color:#ffb79e !important}
+#shopModal .shop-card .fluct.down {color:#9de1bf !important}
+#shopModal .shop-card .sc-btns .cp-btn:not(.ghost),
+#menuModal .opt-row #optHero, #menuModal .opt-profile .op-ava, #menuModal .opt-row .mbtn.hero-switch {
+  background:var(--panel-gold) !important;color:var(--gds-ink) !important;
+  border:1px solid #ffebb7 !important;box-shadow:none !important;border-radius:11px;
+}
+#bagModal .bag-trophy {color:var(--gds-muted);opacity:.8}
+body #arcadeResult .res-card .res-btns .v9-btn.solid {background:var(--panel-gold) !important;color:var(--gds-ink) !important}
