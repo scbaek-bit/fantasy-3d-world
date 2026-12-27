@@ -290,12 +290,14 @@ function nativeRigHero(cls,opt,g,gear){
   // Native combat VFX: charge -> release -> flight -> preview termination.
   // Field damage remains owned by the combat system, not the cosmetic projectile.
   const shots=[],effects=[];let shotEvent=null,charge=null,disposed=false,bladeTrail=null;
+  /* v44 최적화: facing/tickBladeTrail 프레임당 THREE 임시객체(Quaternion·Vector3) 할당 제거용 스크래치 */
+  const _fQ1=new THREE.Quaternion(),_fQ2=new THREE.Quaternion(),_btA=new THREE.Vector3(),_btB=new THREE.Vector3(),_btF=new THREE.Vector3();
   const magic=cfg.kind==='magic',fxColor=magic?0x9862ff:0xffd283,fxLight=magic?0xe5ceff:0xfff1b6;
   const mat=(color,opacity=1,add=false)=>new THREE.MeshBasicMaterial({color,transparent:opacity<1||add,opacity,depthWrite:!add,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,toneMapped:false,side:THREE.DoubleSide});
   function mesh(parent,geometry,color,opacity=1,add=false){const o=new THREE.Mesh(geometry,mat(color,opacity,add));parent.add(o);return o;}
   function destroy(obj){obj.removeFromParent();obj.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});}
   function tipPosition(){group.updateMatrixWorld(true);const tip=new THREE.Vector3(0,magic?.64:0,cfg.kind==='bolt'?.82:0);prop.localToWorld(tip);return group.parent.worldToLocal(tip);}
-  function facing(){return forward.clone().applyQuaternion(group.getWorldQuaternion(new THREE.Quaternion())).applyQuaternion(group.parent.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize();}
+  function facing(){return forward.clone().applyQuaternion(group.getWorldQuaternion(_fQ1)).applyQuaternion(group.parent.getWorldQuaternion(_fQ2).invert()).normalize();}
   function makeCharge(){
     if(!group.parent||!magic)return;
     charge=new THREE.Group();group.parent.add(charge);
@@ -341,12 +343,13 @@ function nativeRigHero(cls,opt,g,gear){
     tr.points=tr.points.filter(p=>now-p.t<=.16);
     if(phase>=.21&&phase<=.72&&now-tr.lastSample>=.012&&group.parent){
       group.updateMatrixWorld(true);
-      const a=group.parent.worldToLocal(prop.localToWorld(new THREE.Vector3(0,tr.y0,0)));
-      const b=group.parent.worldToLocal(prop.localToWorld(new THREE.Vector3(0,tr.y1,0)));
-      const front=facing(),center=group.position;
-      const d=b.clone().sub(center).dot(front);
+      /* v44 최적화: 매 샘플 new Vector3×2 + facing()×3 + clone → 스크래치 재사용 + 숫자 평면객체 (THREE 할당 0) */
+      const a=group.parent.worldToLocal(prop.localToWorld(_btA.set(0,tr.y0,0)));
+      const b=group.parent.worldToLocal(prop.localToWorld(_btB.set(0,tr.y1,0)));
+      const front=_btF.copy(forward).applyQuaternion(group.getWorldQuaternion(_fQ1)).applyQuaternion(group.parent.getWorldQuaternion(_fQ2).invert()).normalize(),center=group.position;
+      const d=(b.x-center.x)*front.x+(b.y-center.y)*front.y+(b.z-center.z)*front.z;
       // Suppress the wind-up/recovery behind the back; show the actual front swing only.
-      if(d>=-.035){tr.points.push({a,b,t:now});tr.lastSample=now;tr.until=now+.16;}
+      if(d>=-.035){tr.points.push({a:{x:a.x,y:a.y,z:a.z},b:{x:b.x,y:b.y,z:b.z},t:now});tr.lastSample=now;tr.until=now+.16;}
       else if(tr.points.length){tr.points=[];}
     }
     while(tr.points.length>tr.max)tr.points.shift();
@@ -789,21 +792,24 @@ W.showComboBadge = function(hitN, finisher){
   return true;
 };
 W.faceNearestEnemy = function(maxDist){
-  const md = maxDist || 5.5; let best = null, bd = md;
-  /* v10.8.1(?v=39): 전방 ±70° 콘 필터 — 현재 바라보는 방향(p.facing) 밖(등 뒤·옆)의 적은 시선을 뺏지 못한다. 1.1m 이내 초근접만 전방 반구(dot>=0) 허용 */
-  const COS_CONE = Math.cos(70 * Math.PI / 180); /* ≈0.342 */
-  const inCone = (p, dx, dz, d) => (dx * Math.sin(p.facing) + dz * Math.cos(p.facing)) / d >= (d < 1.1 ? 0 : COS_CONE);
+  const md = maxDist || 5.5; let best = null, bd = 1e9;
+  /* v44(?v=44): 필드 공격 방향 완치 — 예전 ±70° 콘은 적이 조금만 옆/뒤에 있어도 null 을 돌려줘 '허공/엉뚱한 방향'을 때렸다.
+     새 룰: 근거리 3.5m 이내는 360° 전방위(가장 가까운 살아있는 적) · 3.5~5.5m 원거리는 전방 ±110° 부채꼴만.
+     (등 뒤 멀리 있는 적에게 180° 급회전하지 않으면서, 옆·뒤 근접 적은 정확히 바라보고 때린다) */
+  const NEAR_R = 3.5;
+  const COS_FAR = Math.cos(110 * Math.PI / 180); /* ≈ -0.342 */
+  const inReach = (p, dx, dz, d) => (d <= NEAR_R) || ((dx * Math.sin(p.facing) + dz * Math.cos(p.facing)) / d >= COS_FAR);
   try {
     const mode = (D.app && D.app.mode) || '';
     if (mode === 'field' && W.field && W.field.player) {
       const p = W.field.player; const pool = (W.wildV93 && W.wildV93.pool) || [];
-      for (const M of pool) { if (!M || !M.active || M.dying || !M.m || !M.m.group || M.m.group.visible === false || (M.hp != null && M.hp <= 0)) continue; const dx = M.x - p.x, dz = M.z - p.z; const d = Math.hypot(dx, dz); if (!(d > 0.05) || d > bd || !inCone(p, dx, dz, d)) continue; bd = d; best = { x: M.x, z: M.z, d: d, kind: 'mob' }; }
-      if (best) { const a = Math.atan2(best.x - p.x, best.z - p.z); p.facing = a; if (W.field.hero && W.field.hero.group) W.field.hero.group.rotation.y = a; best.angle = +a.toFixed(3); W.field.autoAim = { angle: best.angle, d: +best.d.toFixed(2), at: performance.now() }; return best; }
+      for (const M of pool) { if (!M || !M.active || M.dying || !M.m || !M.m.group || M.m.group.visible === false || (M.hp != null && M.hp <= 0)) continue; const dx = M.x - p.x, dz = M.z - p.z; const d = Math.hypot(dx, dz); if (!(d > 0.05) || d > md || d >= bd || !inReach(p, dx, dz, d)) continue; bd = d; best = { x: M.x, z: M.z, d: d, kind: 'mob' }; }
+      if (best) { const a = Math.atan2(best.x - p.x, best.z - p.z); p.facing = a; if (W.field.hero && W.field.hero.group) W.field.hero.group.rotation.y = a; best.angle = +a.toFixed(3); W.field.autoAim = { angle: best.angle, d: +best.d.toFixed(2), near: best.d <= NEAR_R, mode: best.d <= NEAR_R ? '360' : 'cone110', at: performance.now() }; return best; }
     } else if (mode === 'dungeon' && W.dungeon && W.dungeon.player) {
       const G = W.dungeon; const p = G.player;
-      for (const m of (G.mobs || [])) { if (!m.alive || (m.hp != null && m.hp <= 0) || (m.group && m.group.visible === false)) continue; const dx = m.x - p.x, dz = m.z - p.z; const d = Math.hypot(dx, dz); if (!(d > 0.05) || d > bd || !inCone(p, dx, dz, d)) continue; bd = d; best = { x: m.x, z: m.z, d: d, kind: 'mob' }; }
-      const B = G.boss; if (B && B.alive && B.state !== 'sleep' && !(B.group && B.group.visible === false)) { const dx = B.x - p.x, dz = B.z - p.z; const d = Math.hypot(dx, dz); if (d > 0.05 && d <= bd && inCone(p, dx, dz, d)) { bd = d; best = { x: B.x, z: B.z, d: d, kind: 'boss' }; } }
-      if (best) { const a = Math.atan2(best.x - p.x, best.z - p.z); p.facing = a; if (G.hero && G.hero.group) G.hero.group.rotation.y = a; best.angle = +a.toFixed(3); W.dungeon.autoAim = { angle: best.angle, d: +best.d.toFixed(2), at: performance.now() }; return best; }
+      for (const m of (G.mobs || [])) { if (!m.alive || (m.hp != null && m.hp <= 0) || (m.group && m.group.visible === false)) continue; const dx = m.x - p.x, dz = m.z - p.z; const d = Math.hypot(dx, dz); if (!(d > 0.05) || d > md || d >= bd || !inReach(p, dx, dz, d)) continue; bd = d; best = { x: m.x, z: m.z, d: d, kind: 'mob' }; }
+      const B = G.boss; if (B && B.alive && B.state !== 'sleep' && !(B.group && B.group.visible === false)) { const dx = B.x - p.x, dz = B.z - p.z; const d = Math.hypot(dx, dz); if (d > 0.05 && d <= md && d < bd && inReach(p, dx, dz, d)) { bd = d; best = { x: B.x, z: B.z, d: d, kind: 'boss' }; } }
+      if (best) { const a = Math.atan2(best.x - p.x, best.z - p.z); p.facing = a; if (G.hero && G.hero.group) G.hero.group.rotation.y = a; best.angle = +a.toFixed(3); W.dungeon.autoAim = { angle: best.angle, d: +best.d.toFixed(2), near: best.d <= NEAR_R, mode: best.d <= NEAR_R ? '360' : 'cone110', at: performance.now() }; return best; }
     }
   } catch (e) {}
   return null;

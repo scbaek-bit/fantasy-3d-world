@@ -1518,7 +1518,7 @@ W.updateField = function(dt, input){
   }
 
   // 히어로 이동 — 빠르고 경쾌한 속도 7.4 + 카메라 기준 방향 + 민첩한 가감속
-  let ix = input.x, iz = input.z; const mag = Math.hypot(ix, iz);
+  let ix = input.x, iz = input.z; const mag = Math.hypot(ix, iz); Fd.lastInput = { x: ix, z: iz, mag: mag, at: performance.now() };
   if (mag > 1) { ix /= mag; iz /= mag; }
   const yaw = Fd.camYaw;
   // v9.5 (#39760): 카메라 기준 이동 보정 — UP(iz<0) = 카메라 전방(-sinYaw,-cosYaw), RIGHT(ix>0) = fwd×UP(cosYaw,-sinYaw)
@@ -1575,7 +1575,9 @@ W.updateField = function(dt, input){
     Fd.hero.group.position.set(p.x, p.y, p.z);
     let want = p.facing; let d = want - Fd.hero.group.rotation.y;
     while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
-    Fd.hero.group.rotation.y += d * Math.min(1, dt * 14);
+    /* v44: 공격 모션 중에는 회전을 p.facing 에 정확히 고정 — 자동조준(faceNearestEnemy)이 정한 적 방향을 lerp 지연/다른 값이 덮어쓰지 못한다 */
+    if ((Fd.hero._atkT || 0) > 0 || (Fd._atkQueue && Fd._atkQueue.length)) Fd.hero.group.rotation.y = want;
+    else Fd.hero.group.rotation.y += d * Math.min(1, dt * 14);
     // v9.2 스쿼시&스트레치 · 회피 구르기 · 점프 · 반응 바운스
     if (Fd.heroSquash > 0) Fd.heroSquash = Math.max(0, Fd.heroSquash - rawDt * 2.8);
     const sq = Fd.heroSquash || 0; const sg = Fd.heroSquashDir || 1;
