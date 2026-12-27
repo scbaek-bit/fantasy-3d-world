@@ -19,4 +19,5 @@ with sync_playwright() as p:
  if t.locator('#poke.on').count(): t.locator('#pokeNext').evaluate('e=>e.click()')
  print(t.evaluate(open('tests/combat.js').read()))
  print(t.evaluate(open('tests/combat-classes.js').read()))
+ print(t.evaluate(open('tests/boss.js').read()))
  b.close()
