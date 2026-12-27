@@ -5,7 +5,7 @@ window.CPL = window.CPL || {};
 const THREE = window.THREE; const W = D.W;
 
 D.HERO_CLASSES = {
-  knight:    { cls: 'knight',    ko: '전사',     role: '근접 · 방패 막기',      file: 'assets/heroes/knight.glb',       weapon: '낡은 철검',   atk: 12, spd: 7.4, range: 2.6,  cd: 0.46, hits: 3, color: '#c9d6e8', skill: '방패 강타', skillDesc: '전방으로 방패 돌진 강타! 넉백 + 기절', desc: '3연속 참격! 방패로 받는 피해 -25%. 어떤 상황도 안정적인 올라운더.', atkClip: '1H_Melee_Attack_Slice_Horizontal', atkClip2: '1H_Melee_Attack_Slice_Diagonal', atkClip3: '2H_Melee_Attack_Spin', skillClip: '1H_Melee_Attack_Chop', icon: 'sword' },
+  knight:    { cls: 'knight',    ko: '전사',     role: '근접 · 방패 막기',      file: 'assets/heroes/knight.glb',       weapon: '낡은 철검',   atk: 12, spd: 7.4, range: 2.6,  cd: 0.46, hits: 3, color: '#c9d6e8', skill: '방패 강타', skillDesc: '전방으로 방패 돌진 강타! 넉백 + 기절', desc: '3연속 참격! 방패로 받는 피해 -25%. 어떤 상황도 안정적인 올라운더.', atkClip: '1H_Melee_Attack_Slice_Horizontal', atkClip2: '1H_Melee_Attack_Slice_Diagonal', atkClip3: '1H_Melee_Attack_Chop', skillClip: '1H_Melee_Attack_Chop', icon: 'sword' },
   barbarian: { cls: 'barbarian', ko: '버서커',   role: '광역 회전 · 강한 넉백',  file: 'assets/heroes/barbarian.glb',    weapon: '견습생 도끼',   atk: 22, spd: 6.9, range: 3.2,  cd: 0.95, hits: 1, color: '#ff9a7a', skill: '회전 베기', skillDesc: '주변 360° 광역 회전 참격 + 거대한 밀치기', desc: '느리지만 넓고 묵직한 회전 베기! 큰 피해와 강한 밀치기.', atkClip: '2H_Melee_Attack_Spin', atkClip2: '2H_Melee_Attack_Slice', atkClip3: '2H_Melee_Attack_Chop', skillClip: '2H_Melee_Attack_Spin', icon: 'axe' },
   mage:      { cls: 'mage',      ko: '마법사',   role: '원거리 마법 · 범위 폭발', file: 'assets/heroes/mage.glb',         weapon: '낡은 마법봉',   atk: 9,  spd: 7.0, range: 9.5,  cd: 0.80, hits: 1, color: '#b08cff', skill: '유성 낙하', skillDesc: '전방에 유성 3연 폭발 — 넓은 범위 마법 피해', desc: '원거리 마법탄을 발사해 폭발 범위 피해! 안전한 거리에서 싸워요.', atkClip: 'Spellcast_Shoot', atkClip2: 'Spellcast_Raise', atkClip3: 'Spellcasting', skillClip: 'Throw', icon: 'staff' },
   rogue:     { cls: 'rogue',     ko: '로그',     role: '초고속 연격 · 대시 강타', file: 'assets/heroes/rogue_hooded.glb', weapon: '낡은 쌍단검', atk: 5,  spd: 8.3, range: 2.1,  cd: 0.24, hits: 1, color: '#8ce690', skill: '그림자 돌진', skillDesc: '그림자 속으로 순간 돌진 — 지나간 자리를 연격!', desc: '엄청나게 빠른 연격! 4타마다 적에게 대시해 강타를 날려요.', atkClip: '1H_Melee_Attack_Stab', atkClip2: '1H_Melee_Attack_Slice_Diagonal', atkClip3: '1H_Melee_Attack_Chop', skillClip: '1H_Melee_Attack_Spin', icon: 'dagger' },
@@ -276,7 +276,8 @@ function nativeRigHero(cls,opt,g,gear){
   take('Spellcast_Shoot','Spellcast_Shoot');take('Spellcast_Raise','Spellcast_Raise');take('Spellcasting','Spellcasting');
   /* v10.8: 3연타 다중 모션 — 1타 → 2타 → 3타 피니셔(1.6×) + 스킬 (절대 같은 동작 반복 금지!) */
   if(cfg.kind==='melee'){
-    take('Attack','1H_Melee_Attack_Slice_Horizontal');take('Attack2','1H_Melee_Attack_Slice_Diagonal');take('Attack3','2H_Melee_Attack_Spin');
+    /* v10.8.1(?v=39): 3타 피니셔를 2H_Melee_Attack_Spin(root 360° 회전 → 등 돌림)에서 1H_Melee_Attack_Chop(정면 참격)으로 교체 */
+    take('Attack','1H_Melee_Attack_Slice_Horizontal');take('Attack2','1H_Melee_Attack_Slice_Diagonal');take('Attack3','1H_Melee_Attack_Chop');
     take('Attack4','1H_Melee_Attack_Chop');take('Attack5','1H_Melee_Attack_Stab');take('Skill','1H_Melee_Attack_Chop');
   } else if(cfg.kind==='magic'){
     take('Attack','Spellcast_Shoot');take('Attack2','Spellcast_Raise');take('Attack3','Spellcasting');take('Skill','Throw');
@@ -515,7 +516,7 @@ W.makeClassHero = function(cls, opt){
   const take = (k, names) => { for (const n of names) if (byName[n]) { acts[k] = mixer.clipAction(byName[n]); return; } };
   take('Idle', ['Idle']); take('Running_A', ['Running_A', 'Running_B']); take('Walking_A', ['Walking_A']);
   take('Attack', [def.atkClip, '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Chop']); take('Attack2', [def.atkClip2, '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Chop', '1H_Melee_Attack_Stab']);
-  take('Attack3', [def.atkClip3, '2H_Melee_Attack_Spin', '1H_Melee_Attack_Chop', '1H_Melee_Attack_Stab']); take('Skill', [def.skillClip, 'Throw', 'Spellcast_Raise']);
+  take('Attack3', [def.atkClip3, '1H_Melee_Attack_Chop', '1H_Melee_Attack_Stab', '2H_Melee_Attack_Spin']); take('Skill', [def.skillClip, 'Throw', 'Spellcast_Raise']);
   take('Block', ['Block', 'Blocking']); take('Blocking', ['Blocking']);
   take('Dodge', ['Dodge_Forward', 'Dodge_Backward']); take('Dodge2', ['Dodge_Backward', 'Dodge_Forward']); take('Cheer', ['Cheer']); take('Hit', ['Hit_A']); take('Spell', ['Spellcast_Shoot', 'Spellcast_Raise']); take('Spellcast_Shoot', ['Spellcast_Shoot']); take('Spellcast_Raise', ['Spellcast_Raise']); take('Spellcasting', ['Spellcasting']); take('Throw', ['Throw']); take('Jump', ['Jump_Full_Short', 'Jump_Idle', 'Jump_Land']); take('Walk', ['Walking_A']); take('Run', ['Running_A', 'Running_B']); take('PickUp', ['PickUp']); take('Use_Item', ['Use_Item']); take('Interact', ['Interact']);
   /* v10.8: 내장 30개 클립 전부 이름으로 해제 */
@@ -789,17 +790,19 @@ W.showComboBadge = function(hitN, finisher){
 };
 W.faceNearestEnemy = function(maxDist){
   const md = maxDist || 5.5; let best = null, bd = md;
+  /* v10.8.1(?v=39): 전방 ±70° 콘 필터 — 현재 바라보는 방향(p.facing) 밖(등 뒤·옆)의 적은 시선을 뺏지 못한다. 1.1m 이내 초근접만 전방 반구(dot>=0) 허용 */
+  const COS_CONE = Math.cos(70 * Math.PI / 180); /* ≈0.342 */
+  const inCone = (p, dx, dz, d) => (dx * Math.sin(p.facing) + dz * Math.cos(p.facing)) / d >= (d < 1.1 ? 0 : COS_CONE);
   try {
     const mode = (D.app && D.app.mode) || '';
     if (mode === 'field' && W.field && W.field.player) {
       const p = W.field.player; const pool = (W.wildV93 && W.wildV93.pool) || [];
-      for (const M of pool) { if (!M || !M.active || M.dying) continue; const d = Math.hypot(M.x - p.x, M.z - p.z); if (d > 0.05 && d <= bd) { bd = d; best = { x: M.x, z: M.z, d: d, kind: 'mob' }; } }
-      const toss = W.field.arenaFighters; /* not used in field */
+      for (const M of pool) { if (!M || !M.active || M.dying || !M.m || !M.m.group || M.m.group.visible === false || (M.hp != null && M.hp <= 0)) continue; const dx = M.x - p.x, dz = M.z - p.z; const d = Math.hypot(dx, dz); if (!(d > 0.05) || d > bd || !inCone(p, dx, dz, d)) continue; bd = d; best = { x: M.x, z: M.z, d: d, kind: 'mob' }; }
       if (best) { const a = Math.atan2(best.x - p.x, best.z - p.z); p.facing = a; if (W.field.hero && W.field.hero.group) W.field.hero.group.rotation.y = a; best.angle = +a.toFixed(3); W.field.autoAim = { angle: best.angle, d: +best.d.toFixed(2), at: performance.now() }; return best; }
     } else if (mode === 'dungeon' && W.dungeon && W.dungeon.player) {
       const G = W.dungeon; const p = G.player;
-      for (const m of (G.mobs || [])) { if (!m.alive) continue; const d = Math.hypot(m.x - p.x, m.z - p.z); if (d > 0.05 && d <= bd) { bd = d; best = { x: m.x, z: m.z, d: d, kind: 'mob' }; } }
-      const B = G.boss; if (B && B.alive && B.state !== 'sleep') { const d = Math.hypot(B.x - p.x, B.z - p.z); if (d > 0.05 && d <= bd) { bd = d; best = { x: B.x, z: B.z, d: d, kind: 'boss' }; } }
+      for (const m of (G.mobs || [])) { if (!m.alive || (m.hp != null && m.hp <= 0) || (m.group && m.group.visible === false)) continue; const dx = m.x - p.x, dz = m.z - p.z; const d = Math.hypot(dx, dz); if (!(d > 0.05) || d > bd || !inCone(p, dx, dz, d)) continue; bd = d; best = { x: m.x, z: m.z, d: d, kind: 'mob' }; }
+      const B = G.boss; if (B && B.alive && B.state !== 'sleep' && !(B.group && B.group.visible === false)) { const dx = B.x - p.x, dz = B.z - p.z; const d = Math.hypot(dx, dz); if (d > 0.05 && d <= bd && inCone(p, dx, dz, d)) { bd = d; best = { x: B.x, z: B.z, d: d, kind: 'boss' }; } }
       if (best) { const a = Math.atan2(best.x - p.x, best.z - p.z); p.facing = a; if (G.hero && G.hero.group) G.hero.group.rotation.y = a; best.angle = +a.toFixed(3); W.dungeon.autoAim = { angle: best.angle, d: +best.d.toFixed(2), at: performance.now() }; return best; }
     }
   } catch (e) {}
@@ -881,6 +884,10 @@ function starterFieldAction(Fd,h,g,skill){
   /* v10.8(#41579): 소프트 오토에임 — 5.5m 내 가장 가까운 적 방향으로 스윙 전에 자동 회전 */
   const _aim = W.faceNearestEnemy ? W.faceNearestEnemy(5.5) : null;
   const chain=Fd.comboT>0&&now-(Fd.lastAtkAt||0)<950?((Fd.combo||0)%Math.max(3,g.hits)+1):1;
+  /* v10.8.1(?v=39): 시각 스윙 단계(_swingStep)는 적중 여부와 무관하게 1→2→3 순환 — 허공·빗나감에도 3연타 모션 재생. 실제 콤보(Fd.combo)·피니셔 1.6×·배지·XP 는 기존처럼 적중 때만 */
+  const _swMax=Math.max(3,g.hits||3);
+  const swing=(Fd._swingStep&&(now-(Fd._swingStepAt||0)<1200))?((Fd._swingStep%_swMax)+1):1;
+  if(!skill){Fd._swingStep=swing;Fd._swingStepAt=now;}
   const fin=!skill&&chain>=Math.max(3,g.hits);
   scope.dmg=Math.round(g.atk*(skill?3.84:fin?1.6:1));
   let credited=false;
@@ -907,9 +914,9 @@ function starterFieldAction(Fd,h,g,skill){
   };
   const onStep=(a,b)=>impact({kind:'segment',a,b,radius:g.cls==='mage'?.58:.32,splash:g.cls==='mage'?1.25:0});
   const onLand=v=>impact({kind:'area',x:v.x,z:v.z,range:2.0});
-  const action=h.attack({dur:skill?.65:Math.max(g.cd,.40),shield:skill&&g.cls==='knight',volley:skill&&g.cls==='ranger',meteor:skill&&g.cls==='mage',combo:chain,skill:skill,onRelease,onStep,onLand});
+  const action=h.attack({dur:skill?.65:Math.max(g.cd,.40),shield:skill&&g.cls==='knight',volley:skill&&g.cls==='ranger',meteor:skill&&g.cls==='mage',combo:skill?chain:swing,skill:skill,onRelease,onStep,onLand});
   if(skill){Fd.skillCd=W.FIELD_SKILL_CD;Fd.skillName=g.skill;_heroFloat(g.skill+'!','#ffe033');}
-  return {ok:true,pending:true,cls:g.cls,skill:skill?g.skill:null,commitMs:Math.round(action.release*1000),combo:chain,finisher:fin,cd:skill?W.FIELD_SKILL_CD:g.cd,aim:_aim||null,motion:action.motion||null};
+  return {ok:true,pending:true,cls:g.cls,skill:skill?g.skill:null,commitMs:Math.round(action.release*1000),combo:chain,finisher:fin,swing:skill?null:swing,cd:skill?W.FIELD_SKILL_CD:g.cd,aim:_aim||null,motion:action.motion||null};
 }
 
 W.heroFieldAttack = function(){

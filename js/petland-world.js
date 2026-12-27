@@ -1549,7 +1549,7 @@ W.updateField = function(dt, input){
       if (W.canWalk(nx, p.z)) p.x = nx; else p.vx = 0;
       if (W.canWalk(p.x, nz)) p.z = nz; else p.vz = 0;
       if (W.pushOutSolid) { const po = W.pushOutSolid(p.x, p.z, 0.42); p.x = po[0]; p.z = po[1]; }
-      p.facing = Math.atan2(p.vx, p.vz);
+      if (!(Fd.hero && Fd.hero._atkT > 0)) p.facing = Math.atan2(p.vx, p.vz); /* v10.8.1(?v=39): 공격 중에는 이동 잔상·피격 넉백이 시선을 뒤집지 못하게 잠금 */
     }
   }
   // 달리기 먼지 퍼프
