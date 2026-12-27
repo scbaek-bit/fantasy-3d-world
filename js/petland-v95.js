@@ -107,11 +107,11 @@ W.equipState = function(){
   const h = D.game.hero || {}; const cls = h.cls || 'knight'; const eq = Object.assign(D.defaultEquip(cls), h.equip || {});
   const bareHand = !!(h.equip && Object.prototype.hasOwnProperty.call(h.equip, 'weapon') && h.equip.weapon === null);
   if (bareHand) eq.weapon = null;
-  else if (D.EQUIPS_BY_ID[eq.weapon] == null || D.EQUIPS_BY_ID[eq.weapon].cls !== cls) eq.weapon = cls + '_w0';
+  else if (D.EQUIPS_BY_ID[eq.weapon] == null || D.EQUIPS_BY_ID[eq.weapon].cls !== cls || D.EQUIPS_BY_ID[eq.weapon].slot !== 'weapon') eq.weapon = cls + '_w0';
   /* v10.8(#45189): 방패 해제 = eq.shield = null (왼손 진짜 비움) — 기본 방패로 되돌리는 버그 수정 */
   const bareShield = !!(h.equip && Object.prototype.hasOwnProperty.call(h.equip, 'shield') && h.equip.shield === null);
   if (bareShield) eq.shield = null;
-  else if (D.EQUIPS_BY_ID[eq.shield] == null || D.EQUIPS_BY_ID[eq.shield].cls !== cls) eq.shield = cls + '_s0';
+  else if (D.EQUIPS_BY_ID[eq.shield] == null || D.EQUIPS_BY_ID[eq.shield].cls !== cls || D.EQUIPS_BY_ID[eq.shield].slot !== 'shield') eq.shield = cls + '_s0';
   h.equip = eq;
   const armorOn = h.armorOn !== false;
   const w = eq.weapon ? D.equipBonus(eq.weapon) : { atk: 0, def: 0, hp: 0, spd: 0 };
@@ -129,7 +129,7 @@ W.equipState = function(){
     cls, ko: (D.HERO_CLASSES[cls] || {}).ko || cls, equip: eq,
     weapon: wDef || null, shield: sDef || null,
     weaponOn: !!eq.weapon, shieldOn: !!eq.shield, bareShield, armorOn, bareHand,
-    stats: { atk: baseAtk + w.atk + s.atk + ar.atk, def: 6 + bonus.def, hp: 100 + bonus.hp + (gearLv - 1) * 8, spd: +((D.HERO_CLASSES[cls] || {}).spd || 7.4 + bonus.spd).toFixed(1) },
+    stats: { atk: baseAtk + w.atk + s.atk + ar.atk, def: 6 + bonus.def, hp: 100 + bonus.hp + (gearLv - 1) * 8, spd: +((base.spd ?? D.HERO_CLASSES[cls]?.spd ?? 7.4) + bonus.spd).toFixed(2) },
     bonus, gearLv, glow: Math.min(1, (gearLv - 1) * 0.28 + (wDef && wDef.rarity === 'legend' ? 0.45 : 0)),
     owned(id){ const e = D.EQUIPS_BY_ID[id]; if (!e) return false; if (e.cost === 0) return true; return !!(D.game.hero && D.game.hero.owned && D.game.hero.owned[id]); }
   };
@@ -151,6 +151,7 @@ W.equipItem = function(id){
   return { ok: true, slot: e.slot, id, stats: W.equipState().stats };
 };
 W.unequipItem = function(slot){
+  if (!['weapon','shield','armor'].includes(slot)) return {ok:false, reason:'slot'};
   const h = D.game.hero = D.game.hero || { cls: 'knight', gearLv: 1 }; const cls = h.cls || 'knight'; const eq = Object.assign(D.defaultEquip(cls), h.equip || {});
   if (slot === 'weapon') { eq.weapon = null; }
   else if (slot === 'armor') { h.armorOn = false; }
@@ -164,7 +165,9 @@ W.unequipAll = function(){ const h = D.game.hero = D.game.hero || { cls: 'knight
 W.setArmorOn = function(on){ const h = D.game.hero = D.game.hero || { cls: 'knight', gearLv: 1 }; h.armorOn = !!on; D.save(); refreshHeroNow(); return { ok: true, armorOn: h.armorOn, stats: W.equipState().stats }; };
 W.setWeaponOn = function(on){ const h = D.game.hero = D.game.hero || { cls: 'knight', gearLv: 1 }; const cls = h.cls || 'knight'; const eq = Object.assign(D.defaultEquip(cls), h.equip || {}); if (!on) eq.weapon = null; else if (!eq.weapon) eq.weapon = cls + '_w0'; h.equip = eq; D.save(); refreshHeroNow(); return { ok: true, weaponOn: eq.weapon !== null, stats: W.equipState().stats }; };
 W.buyEquip = function(id){
-  const e = D.EQUIPS_BY_ID[id]; if (!e) return { ok: false };
+  const e = D.EQUIPS_BY_ID[id];
+  if (!e || e.id !== id) return { ok: false };
+  if (e.cls !== (D.game.hero?.cls || 'knight')) return {ok:false, reason:'class'};
   const h = D.game.hero = D.game.hero || { cls: 'knight', gearLv: 1 }; h.owned = h.owned || {};
   if (h.owned[id] || e.cost === 0) return { ok: true, already: true };
   if ((D.game.coins || 0) < e.cost) return { ok: false, reason: 'coins', cost: e.cost };
@@ -236,7 +239,7 @@ W.heroGear = function(){
   const g = _heroGearBase.apply(this, arguments);
   try {
     const st = W.equipState();
-    g.atk = st.stats.atk; g.def = st.stats.def; g.hpMax = st.stats.hp; g.spd = +(g.spd + st.bonus.spd).toFixed(2);
+    g.atk = st.stats.atk; g.def = st.stats.def; g.hpMax = st.stats.hp; g.spd = st.stats.spd;
     g.weapon = st.weapon ? (st.weapon.ko + (st.weapon.rarity !== 'common' ? ' (+' + D.equipLv(st.weapon.id) * 2 + ')' : '')) : '맨손';
     g.equipStyle = st.weapon ? st.weapon.style : 'A'; g.shieldStyle = st.shield ? st.shield.style : 'A'; g.equipWeapon = st.weapon ? st.weapon.id : null; g.equipShield = st.shield ? st.shield.id : null;
     g.weaponOn = st.weaponOn; g.armorOn = st.armorOn; g.shieldOn = st.shieldOn;
@@ -275,30 +278,34 @@ function equipHtml(){
     const eq = st.equip[e.slot] === e.id; const owned = st.owned(e.id); const lv = D.equipLv(e.id); const R = EQ_RARY[e.rarity] || EQ_RARY.common;
     const thumb = (W.assetThumb && W.assetThumb('eq:' + e.id)) || '';
     const b = D.equipBonus(e.id);
-    const deltas = []; if (e.atk) deltas.push('공격 +' + e.atk); if (e.def) deltas.push('방어 +' + e.def); if (e.hp) deltas.push('체력 +' + e.hp); if (e.spd) deltas.push('속도 +' + e.spd);
+    const deltas = [];
+    if (b.atk) deltas.push('공격 +' + b.atk);
+    if (b.def) deltas.push('방어 +' + b.def);
+    if (b.hp) deltas.push('체력 +' + b.hp);
+    if (b.spd) deltas.push('속도 +' + Number(b.spd.toFixed(2)));
     return '<div class="eq-card ' + R.cls + (eq ? ' equipped' : '') + (owned ? '' : ' locked') + '" data-eq-card="' + e.id + '">' +
       '<span class="eq-thumb">' + (thumb ? '<img src="' + thumb + '" alt="">' : (UI.icon ? UI.icon(e.slot === 'weapon' ? 'sword' : 'passive') : '')) + '</span>' +
       '<div class="eq-info"><b>' + esc(e.ko) + (lv > 0 ? ' +' + lv : '') + '</b><span class="eq-rar ' + R.cls + '">' + R.ko + '</span>' +
       '<small>' + (deltas.length ? '<span class="eq-delta">' + deltas.join(' · ') + '</span>' : esc(e.desc)) + '</small>' +
-      (lv > 0 ? '<small>강화 보너스 +' + (lv * 2) + ' 공격 / +' + lv + ' 방어</small>' : '') + '</div>' +
+      '</div>' +
       (owned ? '<button type="button" class="eq-act' + (eq ? ' off' : '') + '" data-eq-toggle="' + e.id + '">' + (eq ? '해제' : '장착') + '</button>'
              : '<button type="button" class="eq-act" data-eq-buy="' + e.id + '">' + (UI.icon ? UI.icon('coin') : '') + e.cost + '</button>') +
       (owned ? '<button type="button" class="eq-up' + ((lv < 5 && (g.coins || 0) >= D.upgradeCost(e.id)) ? ' can' : '') + '" data-eq-up="' + e.id + '"' + (lv >= 5 ? ' disabled' : '') + '>' + (lv >= 5 ? 'MAX' : '강화 ' + D.upgradeCost(e.id)) + '</button>' : '') +
       '</div>';
   };
   return '<div class="eq-head">' +
-      '<div class="eq-hero"><img src="' + (W.assetThumb ? W.assetThumb('gear:' + cls) : '') + '" alt=""><div><b>' + st.ko + ' 모험가 <em>Lv.' + (Math.max(1, (g.hero || {}).lvl || 1)) + '</em></b><small>' + esc(D.HERO_CLASSES[cls].role) + ' · 장비 강화 Lv.' + st.gearLv + ' · ' + (st.weaponOn ? '무기 착용' : '맨손') + ' / ' + (st.shieldOn ? '방패 착용' : '방패 해제') + ' / ' + (st.armorOn ? '갑옷 착용' : '기본 옷') + '</small></div></div>' +
+      '<div class="eq-hero"><img src="' + (W.assetThumb ? W.assetThumb('gear:' + cls) : '') + '" alt=""><div><b>' + st.ko + ' 모험가 <em>Lv.' + (Math.max(1, (g.hero || {}).lvl || 1)) + '</em></b><small>' + esc(D.HERO_CLASSES[cls].role) + ' · 장비 강화 Lv.' + st.gearLv + ' · ' + (st.weaponOn ? '무기 착용' : '맨손') + ' / ' + (st.shieldOn ? '보조 장비 착용' : '보조 장비 없음') + ' / ' + (st.armorOn ? '갑옷 착용' : '기본 옷') + '</small></div></div>' +
       '<button type="button" class="v9-btn small" id="eqAllOffBtn" data-eq-alloff="1">전체 해제</button>' +
       '<button type="button" class="v9-btn small solid" id="eqClassBtn" data-eq-class="1">'+ (UI.icon ? UI.icon('swap') : '') + '직업 변경</button>' +
     '</div>' +
     '<div class="eq-stats">' +
       '<div class="eq-stat atk"><small>공격 ATK</small><b>' + st.stats.atk + '</b></div>' +
       '<div class="eq-stat def"><small>방어 DEF</small><b>' + st.stats.def + '</b></div>' +
-      '<div class="eq-stat hp"><small>체력 HP</small><b>' + st.stats.hp + '</b></div>' +
+      '<div class="eq-stat hp"><small>장비 체력</small><b>' + st.stats.hp + '</b></div>' +
       '<div class="eq-stat spd"><small>속도 SPD</small><b>' + st.stats.spd + '</b></div>' +
     '</div>' +
     '<div class="eq-section"><h5>' + (UI.icon ? UI.icon('passive') : '') + '갑옷 <em>벗으면 가벼운 기본 옷 차림으로 바뀌어요</em></h5><div class="eq-grid">' + armorCard() + '</div></div>' +
-    '<div class="eq-section"><h5>' + (UI.icon ? UI.icon('sword') : '') + '무기 <em>장착하면 3D 손모델이 바로 바뀌어요 · 해제하면 맨손!</em></h5><div class="eq-grid">' + items.filter(e => e.slot === 'weapon').map(card).join('') + '</div></div>' +
+    '<div class="eq-section"><h5>' + (UI.icon ? UI.icon('sword') : '') + '무기 <em>해제하면 기본 공격력의 40%로 싸워요</em></h5><div class="eq-grid">' + items.filter(e => e.slot === 'weapon').map(card).join('') + '</div></div>' +
     '<div class="eq-section"><h5>' + (UI.icon ? UI.icon('passive') : '') + '보조 장비 · 방패 <em>방어와 체력을 올려요</em></h5><div class="eq-grid">' + items.filter(e => e.slot === 'shield').map(card).join('') + '</div></div>' +
     '<div class="eq-foot"><span class="eq-stat" style="flex:1;display:flex;justify-content:center;gap:6px;align-items:center">' + (UI.icon ? UI.icon('coin') : '') + '보유 코인 <b>' + (g.coins || 0) + '</b></span></div>';
 }
@@ -306,7 +313,7 @@ document.addEventListener('click', (e) => {
   const t = e.target; if (!t || !t.closest) return;
   const tab = t.closest('[data-bag-tab]'); if (tab) { UI._bagTab = tab.getAttribute('data-bag-tab') === 'equip' ? 'equip' : 'items'; try { Sfx().uiSelect && Sfx().uiSelect(); } catch (er) {} UI.renderBag(); return; }
   if (t.closest('#eqClassBtn')) { try { UI.closeBag(); } catch (er) {} if (UI.openCreator) UI.openCreator({ mode: 'switch' }); return; }
-  if (t.closest('[data-eq-alloff]')) { const r = W.unequipAll(); if (r && r.ok) UI.toast('장비 전체 해제! 무기·방패·갑옷 모두 벗었어요 (ATK ' + r.stats.atk + ' · DEF ' + r.stats.def + ')', 'good'); UI.renderBag(); UI.refreshHud && UI.refreshHud(); return; }
+  if (t.closest('[data-eq-alloff]')) { const r = W.unequipAll(); if (r && r.ok) UI.toast('장비 전체 해제! 무기·보조 장비·갑옷을 벗었어요 (ATK ' + r.stats.atk + ' · DEF ' + r.stats.def + ')', 'good'); UI.renderBag(); UI.refreshHud && UI.refreshHud(); return; }
   const tg = t.closest('[data-eq-toggle]'); if (tg) {
     const id = tg.getAttribute('data-eq-toggle'); const st = W.equipState(); const e = D.EQUIPS_BY_ID[id];
     if (e.slot === 'armor') { const on = !st.armorOn; const r = W.setArmorOn(on); if (r && r.ok) UI.toast(on ? '여행자 튜닉 착용! 방어 ' + r.stats.def : '갑옷 해제 · 가벼운 기본 옷 차림 (방어 ' + r.stats.def + ')', 'good'); UI.renderBag(); UI.refreshHud && UI.refreshHud(); return; }
