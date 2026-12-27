@@ -47,14 +47,48 @@ const nav = UI.nav = {
   _onPop(state){
     if (UI._creatorOpenedAt && performance.now() - UI._creatorOpenedAt < CREATOR_GUARD_MS && this.isTop('creator')) { try { history.pushState({ cplNav: 'creator', cplDepth: this.stack.length }, '', location.href); } catch (e) {} return; }
     if (this._expectPop) { this._expectPop = false; clearTimeout(this._expectTimer); if (!this.stack.length) this.trap(); return; }
+    /* v10.9(?v=40, #46355): 내비 스택 밖의 모달/드로어(출전 모험가 선택·강화 상점·펫 상태·뽑기·일일 정산·아쿠아 방·스토리)도
+       뒤로가기로 최상단 하나만 깔끔히 닫고, 현재 스택 깊이를 히스토리에 다시 무장한다. */
+    if (UI.navCloseOverlay && UI.navCloseOverlay()) {
+      if (this.stack.length) { const t = this.top(); try { history.pushState({ cplNav: t.id, cplDepth: this.stack.length }, '', location.href); } catch (e) {} }
+      else this.trap();
+      return;
+    }
     const depth = (state && state.cplNav) ? (state.cplDepth || 0) : 0;
+    const hadStack = this.stack.length;
     this._popTo(depth);
-    if (!this.stack.length) this.trap();   // 홈/타이틀: 이탈하지 않고 안전하게 머무름 (팝업 반복 없음)
+    if (!this.stack.length) {
+      this.trap();   // 홈/타이틀: 이탈하지 않고 안전하게 머무름 (팝업 반복 없음)
+      /* 이미 첫 화면(필드·타이틀) — 더 뒤로 가지 않고 제자리 유지. 짧은 안내 토스트만 (연타 스팸 방지 2.5초 스로틀) */
+      if (!hadStack && D.app && (D.app.mode === 'field' || D.app.mode === 'cafe')) {
+        const nowT = performance.now();
+        if (!this._rootToastAt || nowT - this._rootToastAt > 2500) { this._rootToastAt = nowT; try { UI.toast && UI.toast('여기가 첫 화면이에요!', 'info'); } catch (e) {} }
+      }
+    }
   },
   _popTo(depth){
     while (this.stack.length > depth) { const e = this.stack.pop(); try { e.closeFn(); } catch (err) {} }
   },
   state(){ return { depth: this.stack.length, top: this.top() ? this.top().id : null, ids: this.stack.map(x => x.id) }; }
+};
+
+/* v10.9(?v=40, #46355): nav 스택에 등록되지 않은 팝업/드로어를 뒤로가기로 닫는다 (열린 것 중 화면 최상단 1개) */
+UI.navCloseOverlay = function(){
+  try {
+    /* nav 스택에 등록된 모달(codex·bag·menu·resetConfirm·worldMap·heroPicker·mp·chat·arcadeHub·shop)은 제외 — 스택이 닫는다 */
+    const sels = ['#v96StoryModal', '#dayReceipt', '#aquaRoomModal', '#svShopModal', '#svPrepModal', '#petStatusModal', '#gachaModal'];
+    let target = null;
+    for (const s of sels) { const m = document.querySelector(s); if (m && m.classList.contains('open')) { target = m; break; } }
+    if (!target) return false;
+    const btn = target.querySelector('#dayReceiptOk, .v9-back, [data-aqr-close], [id$="Close"], [data-close]');
+    if (btn) { try { btn.click(); } catch (e) {} }
+    if (target.classList.contains('open')) { /* 버튼이 없는 모달은 표준 닫기 처리로 폴백 */
+      target.classList.remove('open'); target.setAttribute('aria-hidden', 'true');
+      if (target.id === 'dayReceipt') { try { D.game.daily.receiptPending = false; D.save(); } catch (e) {} }
+    }
+    try { Sfx().click && Sfx().click(); } catch (e) {}
+    return true;
+  } catch (e) { return false; }
 };
 
 /* ====================================================================== 2) 월드 플로팅 텍스트 · 말풍선 (DOM, z-index 낮음) */

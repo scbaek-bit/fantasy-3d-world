@@ -753,7 +753,7 @@ W.buildFieldScene = function(){
   /* ---- KayKit 소품 ---- */
   const K = W.ASSETS.kk;
   const put = (name, x, z, opt) => { try { if (!K[name]) return null; const o = W.cloneGltf(K[name], opt || {}); o.model.position.x = x; o.model.position.z = z; sc.add(o.model);
-    /* v10.8(#41579): 카메라-히어로 시야를 가리는 나무·건물·소품 → 반투명(opacity 0.25) 페이드 대상 등록 */
+    /* v10.8(#41579): 카메라-히어로 시야를 가리는 나무·건물·소품 → 반투명(opacity 0.50) 페이드 대상 등록 */
     try { if (o.height >= 1.2 && !/^hills/.test(name)) { const mats = []; o.model.traverse(mm => { if ((mm.isMesh || mm.isSkinnedMesh) && mm.material) { (Array.isArray(mm.material) ? mm.material : [mm.material]).forEach(m => { if (m && !m.userData._occReg) { m.userData._occReg = true; mats.push({ m: m, tr: !!m.transparent, op: m.opacity, dw: m.depthWrite !== false }); } }); } }); if (mats.length) { const hw = Math.max(0.6, Math.min(2.2, (o.size ? Math.max(o.size.x, o.size.z) : 2) * 0.42)); Fd.occluders.push({ kind: 'obj', x: x, z: z, r: hw, cur: 1, _last: 1, _hit: false, _flag: false, mats: mats, name: name }); } } } catch (e) {}
     return o.model; } catch (e) { return null; } };
   // 카페 건물
@@ -1736,14 +1736,14 @@ W.updateField = function(dt, input){
   Fd.cam.lookAt(p.x, 1.25, p.z);
   if (Fd.kick > 0) { Fd.kick = Math.max(0, Fd.kick - rawDt * 3.2); Fd.cam.position.x += (Fd.kickX || 0) * Fd.kick * 2.4; Fd.cam.position.z += (Fd.kickZ || 0) * Fd.kick * 2.4; }
   try { if (W.updateRocks) W.updateRocks(rawDt || dt); } catch (e) {}
-  /* v10.8(#41579): 매 프레임(저비용) 카메라→히어로 시야를 가리는 오브젝트를 부드럽게 0.25 반투명 페이드 */
+  /* v10.8(#41579): 매 프레임(저비용) 카메라→히어로 시야를 가리는 오브젝트를 부드럽게 0.50 반투명 페이드 */
   try { _updateFieldOcclusion(Fd, dt); } catch (e) {}
   W.tickShadow(Fd.sun, dt);
   try { if (W.updateBoothBadges) W.updateBoothBadges(dt); } catch (e) {}
   if (Fd.fx) Fd.fx.update(dt);
 };
 
-/* ================================================================ v10.8(#41579): 필드 카메라-히어로 시야 가림 페이드 (나무·바위·건물 → opacity 0.25) ============ */
+/* ================================================================ v10.8(#41579): 필드 카메라-히어로 시야 가림 페이드 (나무·바위·건물 → opacity 0.50) ============ */
 function _mkInstFade(mesh, count){
   const arr = new Float32Array(count); arr.fill(1);
   const attr = new THREE.InstancedBufferAttribute(arr, 1); attr.setUsage(THREE.DynamicDrawUsage);
@@ -1776,7 +1776,7 @@ function _updateFieldOcclusion(Fd, dt){
     const t = ((o.x - ax) * dx + (o.z - az) * dz) / L2;
     let hit = false;
     if (t > 0.03 && t < 0.93) { const qx = ax + dx * t, qz = az + dz * t; if (Math.hypot(o.x - qx, o.z - qz) < o.r) hit = true; }
-    const target = hit ? 0.25 : 1;
+    const target = hit ? 0.50 : 1;
     o.cur += (target - o.cur) * Math.min(1, (dt || 0.016) * 14);
     if (Math.abs(o.cur - target) < 0.002) o.cur = target;
     if (Math.abs(o.cur - o._last) > 0.0025) { o._last = o.cur; _applyOccluder(o, o.cur); }

@@ -112,7 +112,8 @@ function evoStrip(){
   const list = W.SV_EVO_LIST || []; if (!list.length) return '';
   /* v10.5 (#36595): 긴 6줄 진화표 → 뱀서식 2열 초슬림 아이콘 조합식 [무기]+[패시브]=[진화] + 더보기 상세 스크롤 */
   const chips = list.map(e => '<button type="button" class="svf-chip" data-evo-wid="' + e.wid + '" aria-label="' + esc(e.name) + ' 조합식 더보기">' + svImg(e.wid, 'svf-ic') + '<i>+</i>' + svImg(e.pid, 'svf-ic') + '<i>=</i>' + svImg(e.wid, 'svf-ic ev', true) + '</button>').join('');
-  const rows = list.map(e => '<div class="svf-row" data-evo-row="' + e.wid + '">' + svImg(e.wid, 'svf-ic') + '<i>+</i>' + svImg(e.pid, 'svf-ic') + '<i>=</i>' + svImg(e.wid, 'svf-ic ev', true) + '<b>' + esc(e.ko) + ' + ' + esc(e.pko) + ' = <em>' + esc(e.name) + '</em></b><small>' + esc(e.desc) + '</small></div>').join('');
+  /* v10.9(?v=40, #46469): 조합식 행 구조 통일 — [아이콘 3개 묶음] + [이름/설명 텍스트 블록] (flex, 넘침은 말줄임) */
+  const rows = list.map(e => '<div class="svf-row" data-evo-row="' + e.wid + '"><span class="svf-icons">' + svImg(e.wid, 'svf-ic') + '<i>+</i>' + svImg(e.pid, 'svf-ic') + '<i>=</i>' + svImg(e.wid, 'svf-ic ev', true) + '</span><span class="svf-txt"><b>' + esc(e.ko) + ' + ' + esc(e.pko) + ' = <em>' + esc(e.name) + '</em></b><small>' + esc(e.desc) + '</small></span></div>').join('');
   return '<div class="svf-head"><span>진화 조합식</span><em>무기 Lv.3 + 짝꿍 Lv.2</em><button type="button" class="svf-more" aria-expanded="false">더보기 ▾</button></div><div class="svf-grid">' + chips + '</div><div class="svf-detail" hidden>' + rows + '</div>';
 }
 AUI.bindEvoStrip = function(){
@@ -156,15 +157,18 @@ AUI.openSurvivalPrep = function(stage, opts){
   AUI.svPrep = { stage: stage || 1, opts: opts };
   const body = $('#svPrepBody'); if (!body) return;
   const S = W.SV_STARTERS || {}; const cur = D.game.survivalCls || (D.game.hero || {}).cls || 'knight';
-  const ico = { knight: 'sword', barbarian: 'boom', mage: 'bolt', rogue: 'dash', ranger: 'target' };
-  body.innerHTML = '<div class="svp-head"><b>STAGE ' + (stage || 1) + ' · 출전 모험가 선택</b><span>클래스마다 시작 무기와 패시브가 달라요!</span></div><div class="svp-grid">' +
+  /* v10.9(?v=40, #46438): 동그란 선 아이콘 → 실제 일러스트 PNG(용사 스타터 아트 · survival-aqua 무기 아트), 3열 컴팩트 그리드 */
+  const SVP_ART = { knight: 'assets/brand/starter-knight.webp', mage: 'assets/brand/starter-mage.webp', ranger: 'assets/brand/starter-ranger.webp', barbarian: 'assets/artpack/survival-aqua/typhoon_axes.webp', rogue: 'assets/artpack/survival-aqua/dagger.webp', paladin: 'assets/artpack/survival-aqua/celestial_sword.webp', ninja: 'assets/artpack/survival-aqua/thousand_daggers.webp', witch: 'assets/artpack/survival-aqua/hellfire_meteor.webp', blackknight: 'assets/artpack/survival-aqua/sword.webp', vampire: 'assets/artpack/survival-aqua/gauntlet.webp', druid: 'assets/artpack/survival-aqua/starlight_bow.webp', cleric: 'assets/artpack/survival-aqua/sanctuary_barrier.webp' };
+  const SVP_SHORT = { knight: '전방 부채꼴 성검 베기', barbarian: '되돌아오는 쌍도끼', mage: '폭발하는 화염구', rogue: '초고속 연속 단검', ranger: '관통 일제 화살', paladin: '성스러운 망치 강타', ninja: '그림자 수리검 난사', witch: '별빛 연쇄 폭발', blackknight: '심연 회전 대검', vampire: '흡혈 연속 발톱', druid: '자연의 가시 관통', cleric: '축복의 빛 부채꼴' };
+  body.innerHTML = '<div class="svp-head"><b>STAGE ' + (stage || 1) + ' · 출전 모험가 선택</b><span>클래스를 누르면 바로 출전!</span></div><div class="svp-grid">' +
     Object.keys(S).map(k => { const st = S[k]; const c = D.HERO_CLASSES[k] || {}; const on = k === cur;
+      const art = SVP_ART[k] ? '<img class="svp-img" src="' + SVP_ART[k] + '?v=37" alt="" draggable="false" onerror="this.style.display=\'none\'">' : svImg(st.weapon, 'svp-img');
       return '<button type="button" class="svp-card' + (on ? ' on' : '') + '" data-sv-pick="' + k + '" style="--hc:' + (c.color || '#ffd45e') + '">' +
-        '<i class="svp-ico">' + UI.icon(ico[k] || 'spark') + '</i>' +
+        '<span class="svp-art" style="--hc:' + (c.color || '#ffd45e') + '">' + art + '</span>' +
         '<b>' + esc(st.ko) + '</b>' +
-        '<span class="svp-weapon">' + UI.icon(ico[k] || 'spark') + esc(st.wname) + '</span>' +
-        '<small>' + esc(st.wdesc) + '</small>' +
-        '<em>' + esc(st.bonus) + '</em>' +
+        '<span class="svp-weapon">' + esc(st.wname) + '</span>' +
+        '<small>' + esc(SVP_SHORT[k] || st.wdesc) + '</small>' +
+        '<em title="' + esc(st.bonus) + '">' + esc(st.bonus) + '</em>' +
         '</button>'; }).join('') + '</div>';
   const m = $('#svPrepModal'); if (m) { m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); }
   try { Sfx().open && Sfx().open(); } catch (e) {}

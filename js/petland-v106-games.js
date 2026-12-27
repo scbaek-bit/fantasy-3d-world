@@ -126,6 +126,9 @@ function aqFrenzyAt(t){
   const cyc = t % AQ_CYCLE; const active = cyc >= (AQ_CYCLE - AQ_FZ_DUR);
   return { active: active, remain: active ? (AQ_CYCLE - cyc) : 0, nextIn: active ? 0 : (AQ_CYCLE - AQ_FZ_DUR) - cyc, cyc: cyc };
 }
+/* v10.9(?v=40): 3D 물고기 실제 크기 1:1 충돌 반경 — 2D 아트 박스(3r) × 표준 cute 어류 높이비(≈0.66)의 평균 몸 반지름 */
+const AQ_HIT_K = 3 * 0.98 * 0.415; /* ≈ 1.22 × size(px) */
+function aqHitRadius(pxSize){ return pxSize * AQ_HIT_K; }
 
 D.aquaStage = function(n){
   n = clamp(Math.round(n || 1), 1, 30);
@@ -220,6 +223,7 @@ function aqStart(stage, opts){
     frenzy: false, wasFrenzy: false, fzRemain: 0, fzNext: AQ_CYCLE - AQ_FZ_DUR,
     spawnT: 0, goldT: 9, bubbleT: 0, banner: null, shake: 0, flash: 0,
     dragging: false, dragId: null, dragX: 0, dragY: 0, tx: px, ty: py, steer: false, pinch0: 0, pinchZ0: 1,
+    dragOX: 0, dragOY: 0, steerX: 0, steerY: 0, _curtainOff: false, _curtainEl: null,
     ambient: [], frames: 0, draws: 0, lastUi: ''
   };
   /* 초기 먹이 26마리 + 라이벌 8마리 */
@@ -243,6 +247,13 @@ function aqStart(stage, opts){
   aqFit(cv); setTimeout(() => { try { aqFit(cv); } catch (e) {} }, 60);
   V96.visibleHud && V96.visibleHud('aquaHud');
   aqBanner(G, '아쿠아 먹방 시작!', '목표 Lv.' + cfg.goalLv + ' · TOP 5에 들어라!', '#7FF3FF', 1.8);
+  /* v10.9(?v=40): 로딩 커튼 — 3D 수족관 첫 프레임이 나올 때까지 옛 2D 화면을 청록 물결 커튼으로 가린다 (2D 번쩍임 0) */
+  try {
+    let ctn = document.getElementById('aquaCurtain'); if (ctn) ctn.remove();
+    ctn = document.createElement('div'); ctn.id = 'aquaCurtain'; ctn.setAttribute('role', 'status'); ctn.setAttribute('aria-label', '바다 준비 중');
+    ctn.innerHTML = '<b>바다 속으로 잠수 중…</b><span>반짝이는 수족관을 준비하고 있어요</span><div class="aqc-dots"><i></i><i></i><i></i></div>';
+    document.body.appendChild(ctn); G._curtainEl = ctn;
+  } catch (e) {}
   /* v10.8: 3D 바다 레이어(Three.js, cute_fish_pack + reef) — 준비되면 자동으로 3D로 전환, 실패 시 2D 유지 */
   G.aqLayout = { w: AQW, h: AQH };
   try { if (V106.aqua3D) G.a3d = V106.aqua3D.start(G, root); } catch (e) { G.a3d = null; }
@@ -262,9 +273,10 @@ function aqEnsureBind(cv){
     if (ptrs.size === 1) {
       if (G.over) return;
       if (aqHitBoost(G, p.x, p.y)) { aqBoost(G); G.dragId = null; return; }
-      G.dragId = e.pointerId; G.dragX = p.x; G.dragY = p.y; G.dragging = true; aqSetTarget(G, p.x, p.y);
+      /* v10.9(?v=40, #46342): 조이스틱 그래픽 없음 — 화면 빈 곳 아무 데나 터치한 지점이 임시 드래그 원점 (x0,y0) */
+      G.dragId = e.pointerId; G.dragOX = p.x; G.dragOY = p.y; G.dragX = p.x; G.dragY = p.y; G.dragging = true; G.steerX = 0; G.steerY = 0;
     } else if (ptrs.size === 2) {
-      const a = Array.from(ptrs.values()); G.pinch0 = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); G.pinchZ0 = G.zoomMul; G.dragging = false; G.dragId = null;
+      const a = Array.from(ptrs.values()); G.pinch0 = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); G.pinchZ0 = G.zoomMul; G.dragging = false; G.dragId = null; G.steerX = 0; G.steerY = 0;
     }
   });
   cv.addEventListener('pointermove', (e) => {
@@ -273,13 +285,21 @@ function aqEnsureBind(cv){
     if (ptrs.size >= 2) {
       const a = Array.from(ptrs.values()); const d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
       if (G.pinch0 > 10 && d > 10) G.zoomMul = clamp(G.pinchZ0 * (d / G.pinch0), AQ_ZOOM_MIN, AQ_ZOOM_MAX);
-    } else if (G.dragging && e.pointerId === G.dragId) { G.dragX = p.x; G.dragY = p.y; aqSetTarget(G, p.x, p.y); }
+    } else if (G.dragging && e.pointerId === G.dragId) {
+      let dx = p.x - G.dragOX, dy = p.y - G.dragOY; let len = Math.hypot(dx, dy);
+      /* 플로팅 원점: 손가락이 최대 반경을 크게 넘으면 원점이 따라가 반대 방향 전환도 즉시 가능 */
+      const RMAX = 78;
+      if (len > RMAX * 1.6) { const k = (len - RMAX) / len; G.dragOX += dx * k; G.dragOY += dy * k; dx = p.x - G.dragOX; dy = p.y - G.dragOY; len = Math.hypot(dx, dy); }
+      const DZ = 12; /* 데드존: 살짝 눌러도 그 자리에서 출렁이지 않게 */
+      if (len > DZ) { const k = Math.min(1, (len - DZ) / 56); G.steerX = dx / len * k; G.steerY = dy / len * k; } else { G.steerX = 0; G.steerY = 0; }
+      G.dragX = p.x; G.dragY = p.y;
+    }
   });
   const end = (e) => {
     const G = AQ.G; const had = ptrs.delete(e.pointerId);
     if (!G) return;
     if (ptrs.size < 2) G.pinch0 = 0;
-    if (e.pointerId === G.dragId) { G.dragging = false; G.dragId = null; }
+    if (e.pointerId === G.dragId) { G.dragging = false; G.dragId = null; G.steerX = 0; G.steerY = 0; }
   };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   cv.addEventListener('wheel', (e) => { const G = AQ.G; if (!G || !G.active) return; e.preventDefault(); G.zoomMul = clamp(G.zoomMul * (e.deltaY > 0 ? 0.9 : 1.1), AQ_ZOOM_MIN, AQ_ZOOM_MAX); }, { passive: false });
@@ -351,12 +371,12 @@ function aqStep(dt){
   const boostMul = G.boostT > 0 ? 1.9 : 1, feverMul = G.feverT > 0 ? 1.14 : 1;
   const maxSpd = 244 * boostMul * feverMul;
   let dvx = 0, dvy = 0;
-  if (kx || ky) { const l = Math.hypot(kx, ky); dvx = kx / l * maxSpd; dvy = ky / l * maxSpd; G.steer = false; }
-  else if (G.dragging || G.steer) {
-    const dx = G.tx - p.x, dy = G.ty - p.y; const d = Math.hypot(dx, dy);
-    if (d > 6) { const k = Math.min(1, d / 90); dvx = dx / d * maxSpd * k; dvy = dy / d * maxSpd * k; } else G.steer = false;
+  if (kx || ky) { const l = Math.hypot(kx, ky); dvx = kx / l * maxSpd; dvy = ky / l * maxSpd; G.steer = false; G.steerX = 0; G.steerY = 0; }
+  else if (G.dragging && (G.steerX || G.steerY)) {
+    /* v10.9(?v=40): 터치 원점에서 끈 방향·세기로 헤엄 (부드러운 관성 + 데드존) */
+    dvx = G.steerX * maxSpd; dvy = G.steerY * maxSpd;
   }
-  const acc = Math.min(1, dt * (G.boostT > 0 ? 10 : 5.5));
+  const acc = Math.min(1, dt * (G.boostT > 0 ? 10 : (G.dragging ? 6.2 : 4.2))); /* 손 떼면 dvx=0 으로 부드럽게 미끄러지듯 정지 */
   p.vx += (dvx - p.vx) * acc; p.vy += (dvy - p.vy) * acc;
   p.x = clamp(p.x + p.vx * dt, G.size + 8, AWW - G.size - 8);
   p.y = clamp(p.y + p.vy * dt, G.size + 8, AWH - G.size - 8);
@@ -400,7 +420,7 @@ function aqStep(dt){
       /* 피버 먹방: 주변 물고기를 빨아들인다 */
       const pull = 560 * dt; f.x += dxp / dp * Math.min(pull, dp); f.y += dyp / dp * Math.min(pull, dp);
       f.vx = dxp / dp * 120; f.vy = dyp / dp * 120;
-      if (dp < G.size * 0.9 + f.r) { aqPlayerEat(G, f); continue; }
+      if (dp < aqHitRadius(G.size) + aqHitRadius(f.r)) { aqPlayerEat(G, f); continue; }
     } else {
       f.dirT -= dt;
       if (f.dirT <= 0) { f.dirT = rnd(1.1, 2.4); const a = Math.random() * TAU; f.dx = Math.cos(a); f.dy = Math.sin(a); }
@@ -410,8 +430,8 @@ function aqStep(dt){
       f.vx += (f.dx * sp - f.vx) * fk; f.vy += (f.dy * sp - f.vy) * fk;
       f.x = clamp(f.x + f.vx * dt, f.r + 10, AWW - f.r - 10); f.y = clamp(f.y + f.vy * dt, f.r + 10, AWH - f.r - 10);
     }
-    /* 플레이어 한입 */
-    const eatR = (G.size + f.r) * 0.78;
+    /* 플레이어 한입 — v10.9(?v=40): 물고기 실제 표시 크기(3D 스케일)에서 나온 몸 반지름 1:1 합으로 판정 */
+    const eatR = aqHitRadius(G.size) + aqHitRadius(f.r);
     if (dp < eatR) {
       if (canP || G.feverT > 0) { aqPlayerEat(G, f); continue; }
       else if (f.r * 1.12 > G.size && p.bumpT <= 0) {
@@ -462,11 +482,10 @@ function aqStep(dt){
     r.vx += (ddx / dd * sp - r.vx) * rk; r.vy += (ddy / dd * sp - r.vy) * rk;
     r.x = clamp(r.x + r.vx * dt, r.size + 10, AWW - r.size - 10); r.y = clamp(r.y + r.vy * dt, r.size + 10, AWH - r.size - 10);
     /* 라이벌 먹이 먹기 */
-    const rr = r.size * 0.78;
     for (let k = G.foods.length - 1; k >= 0; k--) {
       const f = G.foods[k]; if (f.dead) continue;
       const d = Math.hypot(f.x - r.x, f.y - r.y);
-      if (d < rr + f.r * 0.78 && r.size >= f.r * 1.12) {
+      if (d < aqHitRadius(r.size) + aqHitRadius(f.r) && r.size >= f.r * 1.12) {
         f.dead = true; r.xp += f.xp; r.squash = 1;
         for (let q = 0; q < 3; q++) G.bubbles.push({ x: f.x + rnd(-6, 6), y: f.y + rnd(-6, 6), r: rnd(3, 7), t: 0, dur: 0.5, vx: rnd(-16, 16), vy: rnd(-30, -8) });
         while (r.xp >= aqRivalNeed(r.lv) && r.lv < 14) { r.xp -= aqRivalNeed(r.lv); r.lv++; r.size = r.base * (1 + 0.16 * (r.lv - 1)); }
@@ -474,7 +493,7 @@ function aqStep(dt){
     }
     /* 플레이어 ↔ 라이벌 */
     const dpr = Math.hypot(p.x - r.x, p.y - r.y);
-    const touch = (G.size + r.size) * 0.72;
+    const touch = aqHitRadius(G.size) + aqHitRadius(r.size); /* v10.9: 1:1 실제 몸 반지름 합 */
     if (dpr < touch) {
       if (G.size >= r.size * 1.22 && p.bumpT <= 0) {
         /* 라이벌 냠냠! */
@@ -511,6 +530,10 @@ function aqStep(dt){
   /* ---- v10.8: 3D 바다 프레임 ---- */
   G.aqLayout = { w: AQW, h: AQH };
   try { if (G.a3d && G.a3d.ok && V106.aqua3D) V106.aqua3D.frame(dt); } catch (e) {}
+  /* v10.9(?v=40): 3D 첫 프레임이 실제로 그려진 뒤(또는 3D 실패 폴백)에만 커튼을 부드럽게 걷는다 */
+  if (!G._curtainOff && G.a3d && ((G.a3d.ok && V106.aqua3D && V106.aqua3D.frames > 0) || G.a3d.failed)) {
+    G._curtainOff = true; try { const c = document.getElementById('aquaCurtain'); if (c) c.classList.add('off'); } catch (e) {}
+  }
   /* ---- v96 헤더 스코어박스 ---- */
   const rk = aqRanking(G);
   G.rank = rk.rank;
@@ -594,6 +617,7 @@ W.stopV96_aqua = function(){
   try { if (AQ_KEY) window.removeEventListener('keydown', AQ_KEY); } catch (e) {}
   AQ_KEY = null;
   try { const md = document.getElementById('aquaRoomModal'); if (md) { md.classList.remove('open'); md.setAttribute('aria-hidden', 'true'); } } catch (e) {}
+  try { const ctn = document.getElementById('aquaCurtain'); if (ctn) ctn.remove(); } catch (e) {}
 };
 
 /* ================================================================ 4) 렌더 */
@@ -873,9 +897,9 @@ function aqDrawHud(x, G){
     V96.rr(x, fx2 + 10, fy2 + 19, Math.max(3, (fw2 - 20) * G.feverT / 5), 4, 2); x.fillStyle = '#FFD75E'; x.fill();
   }
   /* 조작 힌트 (좌하단) */
-  x.save(); V96.rr(x, 10, AQH - 34, 138, 22, 11); x.fillStyle = 'rgba(6,28,48,0.55)'; x.fill(); x.lineWidth = 1; x.strokeStyle = 'rgba(150,240,255,0.35)'; x.stroke();
+  x.save(); V96.rr(x, 10, AQH - 34, 180, 22, 11); x.fillStyle = 'rgba(6,28,48,0.55)'; x.fill(); x.lineWidth = 1; x.strokeStyle = 'rgba(150,240,255,0.35)'; x.stroke();
   x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = "700 9.5px 'Jalnan', sans-serif"; x.fillStyle = 'rgba(230,250,255,0.9)';
-  x.fillText('드래그 → 그쪽으로 헤엄', 20, AQH - 22.5); x.restore();
+  x.fillText('화면을 드래그 → 그 방향으로 헤엄', 20, AQH - 22.5); x.restore();
 }
 
 /* ================================================================ 4-b) 친구 대전 방 (PeerJS · 기존 W.multiplayer 방 코드 재사용 · 2~6인 크기 동기화) */
@@ -994,6 +1018,9 @@ W.aquaState = function(){
     imgsOk: AQ_ART_NAMES.filter(n => { const im = AQ_IMG[n]; return !!(im && im.complete && im.naturalWidth > 0); }).length,
     bgOk: !!(AQ_BG && AQ_BG.complete && AQ_BG.naturalWidth > 0),
     drawing: G.draws, frames: G.frames, boostCircle: aqBoostCircle(), canvas: { w: AQW, h: AQH },
+    drag: { dragging: !!G.dragging, steerX: +G.steerX.toFixed(2), steerY: +G.steerY.toFixed(2), ox: Math.round(G.dragOX), oy: Math.round(G.dragOY) },
+    hit: { factor: +AQ_HIT_K.toFixed(3), playerR: +aqHitRadius(G.size).toFixed(1) },
+    curtain: { off: !!G._curtainOff, el: !!document.getElementById('aquaCurtain') },
     aqua3d: (V106.aqua3D && V106.aqua3D.status ? V106.aqua3D.status() : null)
   };
 };

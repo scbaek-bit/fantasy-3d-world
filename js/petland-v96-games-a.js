@@ -113,7 +113,7 @@ function v96ActiveCanvas(){
 function inRect(px, py, x, y, w, h){ return px >= x && px <= x + w && py >= y && py <= y + h; }
 
 /* ================================================================ 1) 펫 붕어빵 타이쿤 — 원조 『붕어빵 타이쿤2+』 풀 리메이크 (v9.8) */
-const BF = { G: null, bg: null };
+const BF = { G: null };
 const BF_FILL = [
   { id: 'bean',    ko: '팥',      color: '#b23a2a', light: '#e8735c' },
   { id: 'custard', ko: '커스터드', color: '#ffc83d', light: '#fff0a8' },
@@ -202,14 +202,14 @@ function bfNewFace(G, slot){
   const choices = pool.length ? pool : bfAvailableFaces();
   return choices[Math.floor(Math.random() * choices.length)] || 'a';
 }
-const BF_PRELOAD = ['bungeo-gold','bungeo-bag','bungeo-kettle','bungeo-bean',
+/* v10.8-dev/pickle-bungeo-tech: 그리지 않는 스프라이트(bungeo-gold · bungeo-bg.jpg JS Image) 프리로드 제거 —
+   배경은 .v96-stage CSS url(bungeo-bg.jpg), 금빛 붕어빵은 MG_NAMES 의 bungeo-golden 만 그린다. */
+const BF_PRELOAD = ['bungeo-bag','bungeo-kettle','bungeo-bean',
   ...BF_FACES.flatMap(id=>BF_EXPRESSIONS.map(e=>'v101-bungeo-cust/cust-'+id+'-'+e)),
   ...[0,45,90,135,180].map(a=>'v112-motion/flip-'+a)];
-function bfBgImg(){
-  if (!BF.bg) { const im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = V96.mgUrl('bungeo-bg', '.jpg'); BF.bg = im; }
-  return BF.bg;
-}
-try { bfBgImg(); } catch (e) {}
+/* v10.8-dev/pickle-bungeo-tech: 캔버스 CSS 크기 재맞춤(회전·리사이즈) — 리스너는 1회만 등록해 재입장마다 쌓이지 않게 */
+let _bfResizeBound = false;
+function bfFitOnResize(){ const G = BF.G; if (!G || !G.active || !G.cv) return; try { V96.fitCanvas(G.cv, G.W, G.H); } catch (e) {} }
 D.bungeoStage = function(n){
   n = clamp(Math.round(n || 1), 1, 30);
   const molds = n === 1 ? 4 : n === 2 ? 6 : n === 3 ? 9 : 12;
@@ -268,13 +268,18 @@ function bfNewCustomer(G, slot, instant){
   };
 }
 function bungeoStart(stage){
-  if (BF.G) { BF.G.active = false; if (BF.G._raf) { try { cancelAnimationFrame(BF.G._raf); } catch (e) {} BF.G._raf = null; } }
+  if (BF.G) {
+    BF.G.active = false;
+    if (BF.G._raf) { try { cancelAnimationFrame(BF.G._raf); } catch (e) {} BF.G._raf = null; }
+    if (BF.G._fitT) { try { clearTimeout(BF.G._fitT); } catch (e) {} BF.G._fitT = null; }
+    BF.G._el = null;
+  }
   const cfg = D.bungeoStage(stage);
   const root = V96.mkHud('bungeoHud', '펫 붕어빵 타이쿤', '반죽 → 뒤집기 → 반짝일 때 꺼내기', '');
   root.classList.remove('v96-fever');
   const W_ = BF_LAY.W, H_ = BF_LAY.H;
   const cv = V96.mountCanvas(root, W_, H_);
-  bfBgImg(); try { BF_PRELOAD.forEach(n => V96.mgImg(n)); } catch (e) {}
+  try { BF_PRELOAD.forEach(n => V96.mgImg(n)); } catch (e) {}
   try { BF_RIG_PRE.forEach(n => bfRigImg(n)); bfAnimPreload(); } catch (e) {}
   const G = BF.G = {
     id: 'bungeo', active: true, t: 0, stage, cfg, root, cv, W: W_, H: H_, over: false, won: false,
@@ -308,9 +313,13 @@ function bungeoStart(stage){
     '<div class="v96-vip" style="--fc:#FFC83D"><b>콤보</b><span><em id="bfCombo">×0</em></span></div>';
   sub.querySelectorAll('[data-fill]').forEach(b => b.addEventListener('click', () => { G.fillIdx = +b.getAttribute('data-fill'); sub.querySelectorAll('[data-fill]').forEach(q => q.classList.toggle('on', q === b)); V96.sfx('select'); }));
   root.querySelector('.v96-foot').innerHTML = '<span>① 틀 탭 = 반죽 → ② 노란 링에서 탭 = 뒤집기 → ③ 반짝일 때 탭 = 황금 붕어빵! · 펌프질로 화력 유지 · 불꽃 칸은 25% 빠름 · 남는 빵은 덤 1개</span>';
+  /* v10.8-dev/pickle-bungeo-tech: 프레임마다 하던 querySelector 3회 제거 — HUD 요소 참조를 시작 때 캐시 */
+  G._el = { score: root.querySelector('.v96-score'), tag: root.querySelector('.v96-tag'), combo: root.querySelector('#bfCombo') };
   RT.active = 'bungeo'; RT.onDown = (x, y) => bungeoTap(x, y); RT.onMove = null; RT.onUp = null;
   V96.bindTap(cv, W_, H_, () => {});
-  V96.fitCanvas(cv, W_, H_); setTimeout(() => V96.fitCanvas(cv, W_, H_), 60);
+  if (!_bfResizeBound) { _bfResizeBound = true; try { window.addEventListener('resize', bfFitOnResize); window.addEventListener('orientationchange', bfFitOnResize); } catch (e) {} }
+  V96.fitCanvas(cv, W_, H_);
+  G._fitT = setTimeout(() => { G._fitT = null; if (G.active && BF.G === G) V96.fitCanvas(cv, W_, H_); }, 60);
   V96.startLoop('bungeo', G, (dt) => bungeoStep(dt));
 }
 function bungeoTap(x, y){
@@ -499,6 +508,7 @@ function bfFinish(G){
 }
 function bungeoStep(dt){
   const G = BF.G; if (!G || !G.active) return;
+  if (!(dt > 0)) dt = 0; else if (dt > 0.05) dt = 0.05; /* startLoop 클램프(0.05s)와 별개로 직접 호출·NaN 도 방어 */
   if (!G.over) {
     G.time -= dt;
     if (G.time <= 0) { G.time = 0; bfFinish(G); }
@@ -564,11 +574,11 @@ function bungeoStep(dt){
   bungeoDraw(); bungeoSync();
 }
 function bungeoSync(){
-  const G = BF.G; if (!G) return; const root = G.root;
-  const sc = root.querySelector('.v96-score'); if (sc.textContent !== String(G.score)) sc.textContent = G.score;
-  const tag = root.querySelector('.v96-tag'); const txt = Math.ceil(G.time) + '초' + (G.feverT > 0 ? ' · FEVER ×2 ' + G.feverT.toFixed(1) + '초' : '') + (G.combo >= 2 ? ' · 콤보 ×' + G.combo : '');
-  if (tag.textContent !== txt) tag.textContent = txt;
-  const cb = root.querySelector('#bfCombo'); if (cb) { const t2 = '×' + G.combo; if (cb.textContent !== t2) cb.textContent = t2; }
+  const G = BF.G; if (!G) return;
+  const el = G._el || (G._el = { score: G.root.querySelector('.v96-score'), tag: G.root.querySelector('.v96-tag'), combo: G.root.querySelector('#bfCombo') });
+  const sc = el.score; if (sc && sc.textContent !== String(G.score)) sc.textContent = G.score;
+  const tag = el.tag; if (tag) { const txt = Math.ceil(G.time) + '초' + (G.feverT > 0 ? ' · FEVER ×2 ' + G.feverT.toFixed(1) + '초' : '') + (G.combo >= 2 ? ' · 콤보 ×' + G.combo : ''); if (tag.textContent !== txt) tag.textContent = txt; }
+  const cb = el.combo; if (cb) { const t2 = '×' + G.combo; if (cb.textContent !== t2) cb.textContent = t2; }
 }
 /* -------- 붕어빵 캔버스 드로잉 헬퍼 -------- */
 function bfStar(x, cx, cy, r, c){
@@ -639,7 +649,8 @@ function bungeoDrawCustomer(x, G, k){
   const b = Math.sin(clamp(c.bounce, 0, 1) * Math.PI);
   const stormU = angry ? clamp(c.t / 0.78, 0, 1) : 0;
   /* v10.8(#45680): 화내고 퇴장 드리프트를 캔버스 안으로 클램프 — 우측 3번째 카드가 화면 밖으로 삐져나오지 않음 */
-  const _dMax = (c.dirX || 1) > 0 ? Math.max(0, Math.min(26, L.W - 8 - (x0 + w))) : Math.max(0, Math.min(26, x0 - 8));
+  /* v10.8-dev/pickle-bungeo-tech: L.W(BF_LAY.cust 엔 없음)=undefined → NaN 이라 우측 카드 드리프트가 통째로 무시되던 것 수정 — 캔버스 폭 G.W 사용 */
+  const _dMax = (c.dirX || 1) > 0 ? Math.max(0, Math.min(26, G.W - 8 - (x0 + w))) : Math.max(0, Math.min(26, x0 - 8));
   const drift = angry ? (c.dirX || 1) * _dMax * stormU * stormU : 0; /* 화내고 휙 돌아서 가 버림(화면 안에서) */
   const _angFade = angry ? 1 - 0.30 * stormU : 1;
   const T = G.t;
@@ -1168,7 +1179,17 @@ W.bungeoState = function(){
     vip: null
   };
 };
-W.stopV96_bungeo = function(){ if (BF.G) { BF.G.active = false; BF.G._raf && cancelAnimationFrame(BF.G._raf); } };
+W.stopV96_bungeo = function(){
+  if (BF.G) {
+    BF.G.active = false;
+    if (BF.G._raf) { try { cancelAnimationFrame(BF.G._raf); } catch (e) {} BF.G._raf = null; }
+    if (BF.G._fitT) { try { clearTimeout(BF.G._fitT); } catch (e) {} BF.G._fitT = null; }
+    try { BF.G.root && BF.G.root.classList.remove('v96-fever'); } catch (e) {}
+    BF.G._el = null;
+  }
+  /* v10.8-dev/pickle-bungeo-tech: 이탈 후 RT 에 남던 활성 게임·탭 핸들러 정리 (재입장 때 다시 설정됨) */
+  if (RT.active === 'bungeo') { RT.active = null; RT.G = null; RT.onDown = null; RT.onMove = null; RT.onUp = null; }
+};
 /* v10.7 검수용: 리깅 손님(G/H/I) 얼굴·표정 상태·틀 탭·리그 이미지 로드 상태 */
 V96.bungeoDebug = {
   setFaces(list){ const G = BF.G; if (!G) return null; (list || ['rig-g', 'rig-h', 'rig-i']).forEach((f, k) => { const c = G.cust[k]; if (c) { c.face = f; c.enter = 0; c.state = 'wait'; c.t = 0; c.patience = 0.9; } }); return G.cust.map(c => c.face); },

@@ -96,7 +96,7 @@ function startRush(stage){
   R.cfg = cfg; R.stage = stage; R.t = 0; R.over = false; R.won = false; R.result = null;
   R.squadN = cfg.startSquad; R.squadX = 0; R.targetX = 0; R.traveled = 0; R.score = 0; R.kills = 0; R.hp = 3;
   if (!R.gates) R.gates = []; if (!R.enemies) R.enemies = []; R.gates.forEach(g => disposeGate(g)); R.gates = []; R.enemies.forEach(e => e.alive = false); R.enemies = [];
-  R.bullets = []; R.floaters = []; R.fireCd = 0; R.spawnT = 0.4; R.gateT = 0.3; R.boss = null; R.bossSpawned = false; R.bossDead = false; R.dragging = 0; R.combo = 0; R.comboT = 0; R.bestCombo = 0; R.weapon = null; R.weaponName = null;
+  R.bullets = []; R.floaters = []; R.fireCd = 0; R.spawnT = 0.4; R.gateT = 0.3; R.boss = null; R.bossSpawned = false; R.bossDead = false; R.dragging = 0; R.combo = 0; R.comboT = 0; R.bestCombo = 0; R.weapon = null; R.weaponName = null; R.bulletStreams = 0; R.shotN = 0;
   R.bestSquad = cfg.startSquad;
   // 리더 펫 모델
   if (R.leader) { try { R.scene.remove(R.leader.group); R.leader.dispose(); } catch (e) {} R.leader = null; }
@@ -118,6 +118,17 @@ const RUSH_WEAPONS = {
   aura:   { ko: '달빛 오라',     icon: 'sv-w-aura',    col: 0x8fd3ff }
 };
 const RUSH_WKEYS = Object.keys(RUSH_WEAPONS);
+/* v10.9(?v=40, #46424): 무기별 부대 투사체 비주얼 — 모양(kind) · 색 · 크기 · 속도 · 궤적 · 연사 배수가 모두 다르다 */
+const RUSH_BVIS = {
+  _default: { kind: 'orb',      col: 0xffab12, spd: 40, trail: 0.12, cdMul: 1.0  }, /* 기본: 호박색 볼트 */
+  axe:      { kind: 'axe',      col: 0x62e2ff, spd: 37, trail: 0.16, cdMul: 1.0,  weave: 0.5 }, /* 청록 회전 쌍도끼 부메랑(좌우 궤적) */
+  sword:    { kind: 'crescent', col: 0xffc21a, spd: 40, trail: 0.15, cdMul: 1.15, wave: true },  /* 넓은 황금 초승달 파동 */
+  fire:     { kind: 'rocket',   col: 0xff6a2a, spd: 33, trail: 0.4,  cdMul: 1.1  },               /* 주황 로켓 화염구(짙은 불꽃 꼬리) */
+  dagger:   { kind: 'needle',   col: 0x8ce690, spd: 52, trail: 0.1,  cdMul: 0.85 },               /* 초록 고속 단검 바늘 난사 */
+  arrow:    { kind: 'arrow',    col: 0x9ff0d0, spd: 54, trail: 0.12, cdMul: 0.95 },               /* 민트 별빛 화살 */
+  aura:     { kind: 'star',     col: 0x6fb8ff, spd: 36, trail: 0.18, cdMul: 1.0  }                /* 달빛 별 오브 */
+};
+const RUSH_BULLET_KINDS = ['orb', 'axe', 'crescent', 'rocket', 'needle', 'arrow', 'star'];
 function gateTex(kind, val, wid){
   const c = document.createElement('canvas'); c.width = 160; c.height = 184; const x = c.getContext('2d');
   if (kind === 'weapon') {
@@ -287,9 +298,29 @@ function buildRushScene(){
       R.epool.push({ role, group, model, mixer, mats, acts: { run: act('Running_A'), walk: act('Walking_A'), atk: act('1H_Melee_Attack_Chop', false), cast: act('Spellcast_Shoot', false), die: act('Death_A', false) }, active: false, dying: false, dieT: 0, flashT: 0, cur: null, enemyRef: null });
     }
   } catch (e) {}
-  // 탄환 (InstancedMesh) — v9.4: 발광 에너지 탄 (인스턴스별 알록달록 색)
+  // 탄환 (InstancedMesh) — v10.9(?v=40): 무기별 모양·크기가 다른 전용 메시 7종 (지오메트리 7종 공유 + 머티리얼 1개, NormalBlending 으로 또렷한 원색)
   R.bulletCap = 80;
-  R.bulletMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.26, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.98, depthWrite: false, blending: THREE.AdditiveBlending }), R.bulletCap); R.bulletMesh.frustumCulled = false; sc.add(R.bulletMesh);
+  const _bGeo = {
+    orb: new THREE.SphereGeometry(0.28, 10, 8),
+    axe: new THREE.TorusGeometry(0.36, 0.085, 6, 14, Math.PI * 1.3),
+    crescent: new THREE.TorusGeometry(0.5, 0.14, 6, 18, Math.PI * 1.05),
+    rocket: (function(){ const g = new THREE.ConeGeometry(0.24, 0.95, 8); g.rotateX(-Math.PI / 2); return g; })(),
+    needle: (function(){ const g = new THREE.ConeGeometry(0.1, 1.15, 6); g.rotateX(-Math.PI / 2); return g; })(),
+    arrow: (function(){ const g = new THREE.ConeGeometry(0.17, 1.35, 4); g.rotateX(-Math.PI / 2); return g; })(),
+    star: new THREE.IcosahedronGeometry(0.32, 0)
+  };
+  const _bMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+  R.bulletMeshes = {}; R._bCounts = {}; R._bPrev = {};
+  try {
+    const hideM = new THREE.Matrix4().makeTranslation(0, -50, 0); const wcol = new THREE.Color(0xffffff);
+    RUSH_BULLET_KINDS.forEach((k) => {
+      const mesh = new THREE.InstancedMesh(_bGeo[k], _bMat, R.bulletCap); mesh.frustumCulled = false;
+      for (let i = 0; i < R.bulletCap; i++) { mesh.setMatrixAt(i, hideM); mesh.setColorAt(i, wcol); }
+      mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      sc.add(mesh); R.bulletMeshes[k] = mesh; R._bCounts[k] = 0; R._bPrev[k] = 0;
+    });
+  } catch (e) {}
+  R.bulletMesh = R.bulletMeshes.orb || null; /* 호환용 참조(기본 orb) */
   // v9.4: 게이트 대성공 별 폭발 ×3
   R.starPool = [];
   for (let i = 0; i < 3; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.star_01 || W.ASSETS.vfx.light_01 || null, color: 0xffe066, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); sp.scale.setScalar(0.01); sp.position.set(0, -60, 0); sc.add(sp); R.starPool.push({ sp, t: 0 }); }
@@ -332,23 +363,33 @@ function updateRushInstances(dt){
     if (p.flashT > 0) { p.flashT -= dt; if (p.flashT <= 0) for (const mm of p.mats) if (mm.emissive) { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 1; } }
     if (e.hitT > 0) { e.hitT -= dt; if (e.hitT <= 0 && !p.dying) svPlay(p, 'run', 1.1); }
   }
-  // 탄환
+  // 탄환 — v10.9(?v=40): 무기별 7종 InstancedMesh (kind 별 전용 모양·회전·원색)
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3(1, 1, 1), col4 = new THREE.Color(), e4 = new THREE.Euler();
-  for (let i = 0; i < R.bulletCap; i++) {
-    const b = R.bullets[i];
-    if (!b || !b.alive) { p4.set(0, -50, 0); q4.identity(); s4.set(1, 1, 1); m4.compose(p4, q4, s4); R.bulletMesh.setMatrixAt(i, m4); continue; }
-    p4.set(b.x, 1.08, b.z);
-    if (b.wid === 'axe') { e4.set(0, t * 14 + i, 0); q4.setFromEuler(e4); s4.set(2.1, 1.1, 1.1); }
-    else if (b.wid === 'sword') { q4.identity(); s4.set(1.5, 0.5, 2.8); }
-    else if (b.wid === 'fire') { q4.identity(); s4.set(1.7, 1.7, 1.7); }
-    else if (b.wid === 'dagger') { q4.identity(); s4.set(0.55, 0.45, 2.9); }
-    else if (b.wid === 'arrow') { q4.identity(); s4.set(0.5, 0.5, 3.8); }
-    else if (b.wid === 'aura') { e4.set(0, t * 6 + i, 0); q4.setFromEuler(e4); s4.set(1.9, 1.9, 0.7); }
-    else { q4.identity(); s4.set(1.05, 0.8, 3.2); }
-    m4.compose(p4, q4, s4); R.bulletMesh.setMatrixAt(i, m4);
-    col4.setHex(b.col || 0xffe45e); try { R.bulletMesh.setColorAt(i, col4); } catch (er) {}
+  if (R.bulletMeshes) {
+    for (let k = 0; k < RUSH_BULLET_KINDS.length; k++) R._bCounts[RUSH_BULLET_KINDS[k]] = 0;
+    for (let i = 0; i < R.bullets.length; i++) {
+      const b = R.bullets[i]; if (!b || !b.alive) continue;
+      const kind = b.kind || 'orb'; const mesh = R.bulletMeshes[kind]; if (!mesh) continue;
+      const idx = R._bCounts[kind]++; if (idx >= R.bulletCap) continue;
+      p4.set(b.x, 1.02, b.z);
+      if (kind === 'axe') { e4.set(0.25, t * 16 + i * 1.7, 0); q4.setFromEuler(e4); s4.set(1.25, 1.25, 1.25); }
+      else if (kind === 'crescent') { e4.set(0, 0, Math.sin(t * 6 + i) * 0.25); q4.setFromEuler(e4); const wv = 1 + 0.12 * Math.sin(t * 12 + i); s4.set(wv, wv, 1.35); }
+      else if (kind === 'rocket') { e4.set(0, 0, Math.sin(t * 22 + i) * 0.06); q4.setFromEuler(e4); s4.set(1.3, 1.3, 1.4); }
+      else if (kind === 'needle') { q4.identity(); s4.set(1.2, 1.2, 1.25); }
+      else if (kind === 'arrow') { q4.identity(); s4.set(1.25, 1.25, 1.3); }
+      else if (kind === 'star') { e4.set(t * 4 + i, t * 5 + i, 0); q4.setFromEuler(e4); s4.set(1.2, 1.2, 1.2); }
+      else { e4.set(0, t * 9 + i, 0); q4.setFromEuler(e4); s4.set(0.68, 0.68, 1.4); }
+      m4.compose(p4, q4, s4); mesh.setMatrixAt(idx, m4);
+      col4.setHex(b.col != null ? b.col : 0xffab12); try { mesh.setColorAt(idx, col4); } catch (er) {}
+    }
+    for (let k = 0; k < RUSH_BULLET_KINDS.length; k++) {
+      const kk = RUSH_BULLET_KINDS[k]; const mesh = R.bulletMeshes[kk]; if (!mesh) continue;
+      const cnt = R._bCounts[kk], prev = R._bPrev[kk] || 0;
+      if (cnt < prev) { p4.set(0, -50, 0); q4.identity(); s4.set(1, 1, 1); m4.compose(p4, q4, s4); for (let j = cnt; j < prev; j++) mesh.setMatrixAt(j, m4); }
+      if (cnt !== prev || cnt > 0) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }
+      R._bPrev[kk] = cnt;
+    }
   }
-  R.bulletMesh.instanceMatrix.needsUpdate = true; if (R.bulletMesh.instanceColor) R.bulletMesh.instanceColor.needsUpdate = true;
   // v9.4: 깃발 흔날림 · 게이트 별 폭발
   if (R.flags) for (const f of R.flags) { f.g.rotation.y = f.base + Math.sin(t * 3.4 + f.ph) * 0.26; f.g.rotation.z = Math.sin(t * 2.2 + f.ph) * 0.07; }
   if (R.starPool) for (const s of R.starPool) { if (s.t > 0) { s.t -= dt; const u = Math.max(0, s.t / 0.46); s.sp.scale.setScalar(1 + (1 - u) * 6.5); s.sp.material.opacity = u; s.sp.material.rotation += dt * 3; } else if (s.sp.material.opacity !== 0) { s.sp.material.opacity = 0; s.sp.scale.setScalar(0.01); } }
@@ -432,18 +473,34 @@ function updateRush(dt, input){
     }
     if (g.z > 7) { disposeGate(g); R.gates.splice(i, 1); }
   }
-  // 자동 사격 — v9.4: 알록달록 발광 에너지 탄
+  // 자동 사격 — v10.9(?v=40, #46410·#46424): 분대 실제 X 위치에서 최대 7줄기 분산 사격 + 무기별 탄 모양/색/속도/궤적!
   R.fireCd -= dt;
   if (R.fireCd <= 0) {
-    R.fireCd = 0.15;
-    const shots = Math.min(5, 2 + Math.floor(R.squadN / 12));
-    for (let k = 0; k < shots; k++) {
-      const b = R.bullets.find(q => !q.alive) || (R.bullets.length < R.bulletCap ? (R.bullets.push({ alive: true, x: 0, z: 0 }) && R.bullets[R.bullets.length - 1]) : null);
-      if (b) { b.alive = true; b.x = R.squadX + (k - (shots - 1) / 2) * 0.42 + rnd(-0.1, 0.1); b.z = -0.4; b.wid = R.weapon || null; b.col = R.weapon && RUSH_WEAPONS[R.weapon] ? RUSH_WEAPONS[R.weapon].col : RUSH_BULLET_COLS[(R.shotN = (R.shotN || 0) + 1) % RUSH_BULLET_COLS.length]; }
+    const vis = RUSH_BVIS[R.weapon] || RUSH_BVIS._default;
+    const nSq = Math.max(1, Math.min(R.squadN, (R.squadPool && R.squadPool.length) || 40));
+    const cols = Math.max(1, Math.min(8, Math.ceil(Math.sqrt(nSq * 1.9)))); /* updateRushInstances 의 분대 배치와 동일 공식 */
+    const streams = Math.max(1, Math.min(7, nSq, cols));
+    R.bulletStreams = streams;
+    /* 줄기 수만큼 나눠 쏘되 연사 간격을 함께 늘려 총 DPS 가 분대 9× 로 폭증하지 않게 (기존 13~27발/초 수준 유지) */
+    R.fireCd = (0.15 * Math.max(1, streams / 3.2)) / (vis.cdMul || 1);
+    for (let s = 0; s < streams; s++) {
+      const colI = streams === 1 ? 0 : Math.round(s * (Math.min(cols, nSq) - 1) / (streams - 1));
+      const ox = R.squadX + (colI - (cols - 1) / 2) * 0.8; /* 앞줄 펫의 실제 X */
+      const b = R.bullets.find(q => !q.alive) || (R.bullets.length < R.bulletCap ? (R.bullets.push({ alive: false, x: 0, z: 0 }) && R.bullets[R.bullets.length - 1]) : null);
+      if (!b) continue;
+      b.alive = true; b.ox = ox; b.x = ox + rnd(-0.07, 0.07); b.z = -0.55 + rnd(-0.08, 0.08);
+      b.wid = R.weapon || null; b.kind = vis.kind; b.col = vis.col; b.spd = vis.spd; b.ph = rnd(0, TAU); b.trail = vis.trail || 0.12; b.weave = vis.weave || 0; b.wave = !!vis.wave;
     }
     try { Sfx().rushShoot && Sfx().rushShoot(); } catch (e) {}
   }
-  for (const b of R.bullets) { if (!b.alive) continue; b.z -= 40 * dt; if (b.z < -88) b.alive = false; if (R.fx && Math.random() < 0.12) R.fx.burst(b.x, 1.05, b.z, { color: b.col || 0xffe45e, count: 1, speed: 0.25, up: 0.15, size: 0.17, life: 0.18, tex: 'star_01' }); }
+  for (const b of R.bullets) {
+    if (!b.alive) continue;
+    b.z -= (b.spd || 40) * dt;
+    if (b.weave) b.x = b.ox + Math.sin(b.z * 0.22 + b.ph) * b.weave;      /* 쌍도끼 부메랑: 좌우로 활처럼 휘어 날아간다 */
+    else if (b.wave) b.x = b.ox + Math.sin(b.z * 0.16 + b.ph) * 0.18;     /* 성검: 넓은 황금 물결 */
+    if (b.z < -88) b.alive = false;
+    if (R.fx && Math.random() < (b.trail || 0.12)) R.fx.burst(b.x, 1.02, b.z, { color: b.col || 0xffe45e, count: 1, speed: 0.25, up: 0.15, size: b.kind === 'rocket' ? 0.28 : 0.17, life: 0.18, tex: b.kind === 'rocket' ? 'flame_02' : 'star_01' });
+  }
   // 적 스폰 — v9.4: 화면 안쪽에 무리로 등장
   R.spawnT -= dt;
   if (R.spawnT <= 0 && R.traveled < cfg.length - 4) {
@@ -463,7 +520,7 @@ function updateRush(dt, input){
         R.shake = Math.max(R.shake || 0, 0.07);
         try { Sfx().hit && Sfx().hit(false); } catch (er) {}
         try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(6); } catch (er) {}
-        if (R.fx) { R.fx.burst(e.x, 0.85, e.z, { color: 0xfff0d8, count: 5, speed: 2.0, up: 1.8, size: 0.22, life: 0.28, tex: 'star_01' }); R.fx.burst(e.x, 0.8, e.z, { color: b.col || 0xffe45e, count: 4, speed: 2.4, up: 1.4, size: 0.2, life: 0.26, tex: 'smoke_03' }); }
+        if (R.fx) { R.fx.burst(e.x, 0.85, e.z, { color: 0xfff0d8, count: 5, speed: 2.0, up: 1.8, size: 0.22, life: 0.28, tex: 'star_01' }); R.fx.burst(e.x, 0.8, e.z, { color: b.col || 0xffe45e, count: 4, speed: 2.4, up: 1.4, size: 0.2, life: 0.26, tex: 'smoke_03' }); if (b.kind === 'rocket') R.fx.ring(e.x, e.z, { color: 0xff8a4c, r0: 0.2, r1: 1.5, life: 0.28, opacity: 0.9 }); }
         if (e.hp <= 0) {
           e.alive = false; R.kills++; R.combo = (R.combo || 0) + 1; R.comboT = 2.4; R.bestCombo = Math.max(R.bestCombo || 0, R.combo);
           const crit = e.elite || Math.random() < 0.1; const pts = (e.elite ? 35 : e.armored ? 18 : 10) + Math.min(20, R.combo); R.score += pts;
@@ -917,6 +974,23 @@ function buildSurvivalScene(){
   /* v9.9 (#41889): 거대한 육각형 헤일로가 화면을 덮던 문제 → 작은 부드러운 원형 글로우(구체)로 축소·저불투명 */
   S.gemGlowMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.3, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false }), S.gemCap);
   S.gemGlowMesh.frustumCulled = false; sc.add(S.gemGlowMesh);
+  /* v10.9(?v=40, #46452): 동전 전용 InstancedMesh — 납작한 금화 원판(지름 0.48m)을 세워 빙글빙글 돌린다. 보석(8면체)과 완전히 다른 실루엣·금속 재질 */
+  S.coinCap = S.gemCap;
+  const coinGeo = new THREE.CylinderGeometry(0.27, 0.27, 0.085, 18); coinGeo.rotateZ(Math.PI / 2); /* 원판 축을 X로 세움 → Y회전으로 앞면↔옆면 스핀 */
+  /* 금화 앞면 텍스처 — 테두리 링 + 반짝 별 문양 (보석과 한눈에 구분되는 동전 실루엣) */
+  let coinFace = null;
+  try {
+    const cc = document.createElement('canvas'); cc.width = cc.height = 64; const cx2 = cc.getContext('2d');
+    const cg = cx2.createRadialGradient(26, 24, 4, 32, 32, 34); cg.addColorStop(0, '#fff3a6'); cg.addColorStop(0.55, '#ffd23a'); cg.addColorStop(1, '#e09a12');
+    cx2.fillStyle = cg; cx2.fillRect(0, 0, 64, 64);
+    cx2.strokeStyle = '#a86a00'; cx2.lineWidth = 6; cx2.beginPath(); cx2.arc(32, 32, 27, 0, 6.29); cx2.stroke();
+    cx2.strokeStyle = '#fff6c2'; cx2.lineWidth = 2.5; cx2.beginPath(); cx2.arc(32, 32, 20, 0, 6.29); cx2.stroke();
+    cx2.fillStyle = '#fff8d0'; cx2.beginPath(); for (let k = 0; k < 10; k++) { const rr2 = k % 2 ? 5 : 12; const a2 = -Math.PI / 2 + k * Math.PI / 5; const px2 = 32 + Math.cos(a2) * rr2, py2 = 32 + Math.sin(a2) * rr2; if (k === 0) cx2.moveTo(px2, py2); else cx2.lineTo(px2, py2); } cx2.closePath(); cx2.fill();
+    coinFace = new THREE.CanvasTexture(cc); coinFace.encoding = THREE.sRGBEncoding; coinFace.needsUpdate = true;
+  } catch (e) {}
+  S.coinMesh = new THREE.InstancedMesh(coinGeo, new THREE.MeshStandardMaterial({ map: coinFace || null, color: coinFace ? 0xffffff : 0xffd23a, roughness: 0.34, metalness: 0.42, emissive: 0x503000, emissiveIntensity: 0.5, toneMapped: false }), S.coinCap);
+  S.coinMesh.frustumCulled = false; sc.add(S.coinMesh);
+  try { const cm0 = new THREE.Matrix4().makeTranslation(0, -60, 0); for (let ci2 = 0; ci2 < S.coinCap; ci2++) S.coinMesh.setMatrixAt(ci2, cm0); S.coinMesh.instanceMatrix.needsUpdate = true; } catch (e) {}
   S.GEM_COLS = [0x2fd2ff, 0x3cf06e, 0xff58b8, 0xffc21a, 0xffd23a, 0xb98cff]; /* v10.1: [4]=황금 코인 · [5]=보랏빛 보석 */
   try { const gc0 = new THREE.Color(S.GEM_COLS[0]); for (let gi = 0; gi < S.gemCap; gi++) { S.gemMesh.setColorAt(gi, gc0); S.gemGlowMesh.setColorAt(gi, gc0); const gm = new THREE.Matrix4().makeTranslation(0, -60, 0); S.gemMesh.setMatrixAt(gi, gm); S.gemGlowMesh.setMatrixAt(gi, gm); } S.gemMesh.instanceMatrix.needsUpdate = true; S.gemGlowMesh.instanceMatrix.needsUpdate = true; if (S.gemMesh.instanceColor) S.gemMesh.instanceColor.needsUpdate = true; if (S.gemGlowMesh.instanceColor) S.gemGlowMesh.instanceColor.needsUpdate = true; } catch (e) {}
   // 아군 무기 비주얼
@@ -1482,20 +1556,30 @@ function updateSurvivalInstances(){
   if (S.fireflies) for (let i = 0; i < S.fireflies.length; i++) { const ff = S.fireflies[i]; const u = ff.userData; ff.position.x = u.bx + Math.sin(t * 0.5 + u.ph) * 1.4; ff.position.z = u.bz + Math.cos(t * 0.4 + u.ph * 1.3) * 1.4; ff.position.y = 1.4 + Math.sin(t * 0.9 + u.ph) * 0.5; ff.material.opacity = 0.32 + 0.3 * Math.sin(t * 2.1 + u.ph); }
   if (S.lanterns) for (let i = 0; i < S.lanterns.length; i++) S.lanterns[i].material.opacity = 0.5 + 0.16 * Math.sin(t * 4 + i * 1.3);
   const _sc = svScratch(); const m4 = _sc.m4, q4 = _sc.q4, p4 = _sc.p4, s4 = _sc.s4, e4 = _sc.e4, col = _sc.col; s4.set(1, 1, 1);
-  let colDirty = false;
+  let colDirty = false; let coinsShown = 0;
   for (let i = 0; i < S.gemCap; i++) {
     const g = S.gems[i];
-    if (!g || !g.alive) { p4.set(0, -60, 0); q4.identity(); s4.set(1, 1, 1); m4.compose(p4, q4, s4); S.gemMesh.setMatrixAt(i, m4); if (S.gemGlowMesh) S.gemGlowMesh.setMatrixAt(i, m4); continue; }
-    /* v10.1: 통통 튀며 빙글빙글 도는 큼직한 황금 코인 & 보석 */
-    /* v10.5 (#36593): 거대 색종이 → 아담한 0.28~0.38m 8면체 다이아 / 입체 코인 (기본 0.38 × 0.74~1.02) */
-    const gv = g.v || 1; const gsc = gv >= 5 ? 1.02 : gv >= 3 ? 0.9 : g.coin ? 0.84 : 0.74;
+    if (!g || !g.alive) { p4.set(0, -60, 0); q4.identity(); s4.set(1, 1, 1); m4.compose(p4, q4, s4); S.gemMesh.setMatrixAt(i, m4); if (S.gemGlowMesh) S.gemGlowMesh.setMatrixAt(i, m4); if (S.coinMesh) S.coinMesh.setMatrixAt(i, m4); continue; }
+    const gv = g.v || 1; const gsc = gv >= 5 ? 1.02 : gv >= 3 ? 0.9 : 0.74;
     const gy = 0.3 + Math.abs(Math.sin(t * 4.8 + i * 1.7)) * (g.coin ? 0.26 : 0.18);
-    p4.set(g.x, gy, g.z); e4.set(g.coin ? 0.05 : 0.15, t * (g.coin ? 5.4 : 3.1) + i, g.coin ? 0 : 0.3); q4.setFromEuler(e4); s4.set(g.coin ? gsc * 1.05 : gsc, gsc * (g.coin ? 0.55 : 1), gsc); m4.compose(p4, q4, s4); S.gemMesh.setMatrixAt(i, m4);
-    if (S.gemGlowMesh) { const gs = gsc * (0.52 + 0.05 * Math.sin(t * 4 + i)); q4.identity(); s4.set(gs, gs * 0.7, gs); m4.compose(p4, q4, s4); S.gemGlowMesh.setMatrixAt(i, m4); }
-    { const gc = S.GEM_COLS || [0x2fd2ff]; const ci = (g.ci != null ? g.ci : 0) % gc.length; if (g._col !== ci) { g._col = ci; col.setHex(gc[ci]); try { S.gemMesh.setColorAt(i, col); if (S.gemGlowMesh) S.gemGlowMesh.setColorAt(i, col); } catch (er) {} colDirty = true; } } // v10.8: 색 인덱스가 바뀔 때만 setColorAt
+    if (g.coin) {
+      /* v10.9(?v=40, #46452): 동전은 전용 금화 메시로 — 세워진 원판이 Y축으로 빙글빙글(앞면↔옆면), 보석(8면체)과 완전히 다른 실루엣 */
+      coinsShown++;
+      p4.set(0, -60, 0); q4.identity(); s4.set(1, 1, 1); m4.compose(p4, q4, s4); S.gemMesh.setMatrixAt(i, m4);
+      const csc = (gv >= 5 ? 1.5 : gv >= 3 ? 1.35 : 1.15) * (0.97 + 0.05 * Math.sin(t * 10 + i));
+      e4.set(0.12, t * 5.2 + i * 0.7, 0); q4.setFromEuler(e4); s4.set(csc, csc, csc); p4.set(g.x, gy + 0.02, g.z); m4.compose(p4, q4, s4); if (S.coinMesh) S.coinMesh.setMatrixAt(i, m4);
+      if (S.gemGlowMesh) { const gs = 0.62 + 0.06 * Math.sin(t * 4 + i); q4.identity(); s4.set(gs, gs * 0.8, gs); m4.compose(p4, q4, s4); S.gemGlowMesh.setMatrixAt(i, m4); }
+    } else {
+      if (S.coinMesh) { p4.set(0, -60, 0); q4.identity(); s4.set(1, 1, 1); m4.compose(p4, q4, s4); S.coinMesh.setMatrixAt(i, m4); }
+      p4.set(g.x, gy, g.z); e4.set(0.15, t * 3.1 + i, 0.3); q4.setFromEuler(e4); s4.set(gsc, gsc, gsc); m4.compose(p4, q4, s4); S.gemMesh.setMatrixAt(i, m4);
+      if (S.gemGlowMesh) { const gs = gsc * (0.52 + 0.05 * Math.sin(t * 4 + i)); q4.identity(); s4.set(gs, gs * 0.7, gs); m4.compose(p4, q4, s4); S.gemGlowMesh.setMatrixAt(i, m4); }
+    }
+    { const gc = S.GEM_COLS || [0x2fd2ff]; const ci = (g.ci != null ? g.ci : 0) % gc.length; if (g._col !== ci) { g._col = ci; col.setHex(gc[ci]); try { if (!g.coin) S.gemMesh.setColorAt(i, col); if (S.gemGlowMesh) S.gemGlowMesh.setColorAt(i, col); } catch (er) {} colDirty = true; } } // v10.8: 색 인덱스가 바뀔 때만 setColorAt
   }
   S.gemMesh.instanceMatrix.needsUpdate = true; if (colDirty && S.gemMesh.instanceColor) S.gemMesh.instanceColor.needsUpdate = true;
   if (S.gemGlowMesh) { S.gemGlowMesh.instanceMatrix.needsUpdate = true; if (colDirty && S.gemGlowMesh.instanceColor) S.gemGlowMesh.instanceColor.needsUpdate = true; }
+  if (S.coinMesh) S.coinMesh.instanceMatrix.needsUpdate = true;
+  S.coinsShown = coinsShown;
   // v9.4: 무기 비주얼 — 폭발 화염구(운석) · 쌍도끼 부메랑(회전) · 달빛 오라 궤도 구슬
   if (S.boltPool) {
     let bi = 0;
@@ -1557,9 +1641,9 @@ W.arcadeState = function(){
   return {
     active: AR.active, stage: AR.stage, mode: AR.mode, t: +AR.t.toFixed(2), paused: AR.paused, lastResult: AR.lastResult,
     hot: D.arcadeHotInfo(), master: { lv: D.game.arcade.master.lv, xp: D.game.arcade.master.xp, need: D.arcadeMasterNeed(D.game.arcade.master.lv), bonus: +D.arcadeMasterBonus().toFixed(2) },
-    hud: W.arcadeHud(), rush: AR.active === 'rush' && AR.rush.cfg ? { squadN: AR.rush.squadN, bestSquad: AR.rush.bestSquad, traveled: AR.rush.traveled, length: AR.rush.cfg.length, gates: AR.rush.gates.map(g => ({ z: +g.z.toFixed(1), a: g.a, b: g.b, x1: g.x1, x2: g.x2, passed: g.passed })), bulletsAlive: AR.rush.bullets.filter(b => b.alive).length, enemiesAlive: AR.rush.enemies.filter(e => e.alive).length, over: AR.rush.over, won: AR.rush.won, result: AR.rush.result, cam: AR.rush.cam.position.toArray().map(v => +v.toFixed(2)), instanced: { squad: (AR.rush.squadPool || []).filter(q => q.pet.group.visible).length, enemies: (AR.rush.epool || []).filter(q => q.active).length, bullets: AR.rush.bulletMesh ? AR.rush.bulletMesh.count : 0 }, boss: AR.rush.boss ? { hp: AR.rush.boss.hp, maxHp: AR.rush.boss.maxHp, phase: AR.rush.boss.phase || 1 } : null } : null,
+    hud: W.arcadeHud(), rush: AR.active === 'rush' && AR.rush.cfg ? { squadN: AR.rush.squadN, bestSquad: AR.rush.bestSquad, traveled: AR.rush.traveled, length: AR.rush.cfg.length, gates: AR.rush.gates.map(g => ({ z: +g.z.toFixed(1), a: g.a, b: g.b, x1: g.x1, x2: g.x2, passed: g.passed })), bulletsAlive: AR.rush.bullets.filter(b => b.alive).length, weapon: AR.rush.weapon || null, bulletStreams: AR.rush.bulletStreams || 0, bulletOx: (function(){ const seen = {}; AR.rush.bullets.forEach(b => { if (b.alive) seen[(+b.ox).toFixed(2)] = 1; }); return Object.keys(seen).map(Number); })(), bulletKinds: (function(){ const m = {}; AR.rush.bullets.forEach(b => { if (b.alive) { const k = b.kind || 'orb'; m[k] = (m[k] || 0) + 1; } }); return m; })(), enemiesAlive: AR.rush.enemies.filter(e => e.alive).length, over: AR.rush.over, won: AR.rush.won, result: AR.rush.result, cam: AR.rush.cam.position.toArray().map(v => +v.toFixed(2)), instanced: { squad: (AR.rush.squadPool || []).filter(q => q.pet.group.visible).length, enemies: (AR.rush.epool || []).filter(q => q.active).length, bullets: AR.rush.bulletMesh ? AR.rush.bulletMesh.count : 0 }, boss: AR.rush.boss ? { hp: AR.rush.boss.hp, maxHp: AR.rush.boss.maxHp, phase: AR.rush.boss.phase || 1 } : null } : null,
     petdoku: AR.pd ? { stage: AR.pd.stage, n: AR.pd.n, grid: AR.pd.grid.slice(), solution: AR.pd.solution, regions: AR.pd.regions, mistakes: AR.pd.mistakes, hints: AR.pd.hints, done: AR.pd.done, won: AR.pd.won, stars: AR.pd.stars, result: AR.pd.result } : null,
-    survival: AR.sv.cfg ? { gold: AR.sv.gold || 0, goldTotal: D.game.arcade.survivalGold || 0, upgrades: Object.assign({}, D.game.arcade.svUpgrades || {}), extraProj: AR.sv.extraProj || 0, heroCls: AR.sv.heroCls, sidekick: AR.sv.petKey, classMod: AR.sv.classMod ? AR.sv.classMod.label : '', hasHero: !!AR.sv.hero, sidekickCd: AR.sv.petCd != null ? +AR.sv.petCd.toFixed(2) : null, stage: AR.sv.stage, mode: AR.sv.mode, limit: AR.sv.limit, t: +AR.sv.t.toFixed(1), paused: AR.sv.paused, lvl: AR.sv.player.lvl, hp: Math.round(AR.sv.player.hp), weapons: AR.sv.weapons.map(w => ({ id: w.id, lvl: w.lvl, evolved: !!w.evolved })), passives: Object.assign({}, AR.sv.passives), kills: AR.sv.kills, gems: AR.sv.gemsGot, levelups: AR.sv.levelups, draft: AR.sv.draft ? AR.sv.draft.cards : null, chest: AR.sv.chest, lastChest: AR.sv.lastChest || null, offer: AR.sv.offer, boss: AR.sv.boss ? { hp: AR.sv.boss.hp, maxHp: AR.sv.boss.maxHp } : null, bossKills: AR.sv.bossKills, over: AR.sv.over, won: AR.sv.won, result: AR.sv.result, instances: { enemies: AR.sv._aliveCount || 0, gems: AR.sv.gemMesh ? AR.sv.gemMesh.count : 0, pool: (AR.sv.pool || []).filter(p => p.active).length }, cls: AR.sv.cls, starter: AR.sv.starter ? AR.sv.starter.wname : null, crits: AR.sv.crits || 0 } : null,
+    survival: AR.sv.cfg ? { gold: AR.sv.gold || 0, goldTotal: D.game.arcade.survivalGold || 0, upgrades: Object.assign({}, D.game.arcade.svUpgrades || {}), extraProj: AR.sv.extraProj || 0, heroCls: AR.sv.heroCls, sidekick: AR.sv.petKey, classMod: AR.sv.classMod ? AR.sv.classMod.label : '', hasHero: !!AR.sv.hero, sidekickCd: AR.sv.petCd != null ? +AR.sv.petCd.toFixed(2) : null, stage: AR.sv.stage, mode: AR.sv.mode, limit: AR.sv.limit, t: +AR.sv.t.toFixed(1), paused: AR.sv.paused, lvl: AR.sv.player.lvl, hp: Math.round(AR.sv.player.hp), weapons: AR.sv.weapons.map(w => ({ id: w.id, lvl: w.lvl, evolved: !!w.evolved })), passives: Object.assign({}, AR.sv.passives), kills: AR.sv.kills, gems: AR.sv.gemsGot, levelups: AR.sv.levelups, draft: AR.sv.draft ? AR.sv.draft.cards : null, chest: AR.sv.chest, lastChest: AR.sv.lastChest || null, offer: AR.sv.offer, boss: AR.sv.boss ? { hp: AR.sv.boss.hp, maxHp: AR.sv.boss.maxHp } : null, bossKills: AR.sv.bossKills, over: AR.sv.over, won: AR.sv.won, result: AR.sv.result, instances: { enemies: AR.sv._aliveCount || 0, gems: AR.sv.gemMesh ? AR.sv.gemMesh.count : 0, coins: AR.sv.coinsShown || 0, coinMesh: !!AR.sv.coinMesh, pool: (AR.sv.pool || []).filter(p => p.active).length }, cls: AR.sv.cls, starter: AR.sv.starter ? AR.sv.starter.wname : null, crits: AR.sv.crits || 0 } : null,
     match3: AR.active === 'match3' && W.match3State ? W.match3State() : null,
     suika: W.suikaState ? W.suikaState() : null,
     mole: W.moleState ? W.moleState() : null

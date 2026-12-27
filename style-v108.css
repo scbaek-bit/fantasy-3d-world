@@ -57,3 +57,58 @@ body #arcadePlay #tileHud .v96-tkbtn.raise.on {
 }
 body #arcadePlay #tileHud .v96-tkbtn.raise .tk-raise-lbl { font-weight: 800; }
 body #arcadePlay #tidyHud .v96-helper.off { opacity: .45; }
+
+/* ================================================================ 4) 3D 아쿠아 로딩 커튼 (#41603 — 2D 번쩍임 0) */
+#aquaCurtain {
+  position: fixed; inset: 0; z-index: 70; pointer-events: auto; overflow: hidden; /* v96-hud(z60)보다 위 — 로딩 중 옛 2D·HUD 완전히 가림 */
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  background: linear-gradient(180deg, #b6fbff 0%, #5fe0f5 24%, #22b3dd 52%, #0e82b3 78%, #07567f 100%);
+  color: #fff; font-family: 'Jalnan', 'Jua', sans-serif; text-align: center;
+  opacity: 1; visibility: visible; transition: opacity .5s ease, visibility .5s ease;
+}
+#aquaCurtain::before {
+  content: ''; position: absolute; inset: -25% -10%;
+  background: repeating-linear-gradient(105deg, rgba(255,255,255,.16) 0 12px, rgba(255,255,255,0) 12px 52px);
+  animation: aquaCurtainRays 3.4s ease-in-out infinite alternate; pointer-events: none;
+}
+#aquaCurtain::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 34%;
+  background: radial-gradient(120% 80% at 50% 100%, rgba(4,54,86,.55) 0%, rgba(4,54,86,0) 70%); pointer-events: none;
+}
+#aquaCurtain b { position: relative; font-size: 22px; letter-spacing: -.01em; text-shadow: 0 2px 0 rgba(5,56,86,.55); }
+#aquaCurtain span { position: relative; font-size: 12px; opacity: .92; text-shadow: 0 1px 0 rgba(5,56,86,.4); }
+#aquaCurtain .aqc-dots { position: relative; display: flex; gap: 8px; margin-top: 6px; }
+#aquaCurtain .aqc-dots i { width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,.9); box-shadow: inset -2px -2px 0 rgba(40,150,190,.42); animation: aquaCurtainBub 1.1s ease-in-out infinite; }
+#aquaCurtain .aqc-dots i:nth-child(2) { animation-delay: .18s; }
+#aquaCurtain .aqc-dots i:nth-child(3) { animation-delay: .36s; }
+@keyframes aquaCurtainRays { from { transform: translateX(-5%); } to { transform: translateX(5%); } }
+@keyframes aquaCurtainBub { 0%, 100% { transform: translateY(0); opacity: .55; } 50% { transform: translateY(-9px); opacity: 1; } }
+#aquaCurtain.off { opacity: 0; visibility: hidden; pointer-events: none; }
+
+/* ================================================================ 5) 펫 서바이벌 출전 모험가 선택 — 컴팩트 3열 + 실제 일러스트 (#46438) */
+#svPrepModal .v9-sheet.svp-sheet { width: min(96vw, 430px) !important; max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
+#svPrepModal .sheet-head { flex-wrap: nowrap !important; gap: 5px !important; padding: 7px 8px !important; min-height: 0 !important; }
+#svPrepModal .sheet-head .v9-back { flex: 0 0 auto !important; white-space: nowrap !important; height: 30px !important; width: auto !important; min-width: 0 !important; padding: 0 9px !important; font-size: 11.5px !important; line-height: 1 !important; }
+#svPrepModal .sheet-title { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; justify-content: center; gap: 6px; white-space: nowrap; overflow: hidden; }
+#svPrepModal .sheet-title b { white-space: nowrap !important; font-family: 'Jalnan', sans-serif !important; font-size: 16px !important; line-height: 1.1; flex: 0 0 auto; }
+#svPrepModal .sheet-title span { white-space: nowrap !important; font-size: 10.5px !important; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#svPrepModal .sheet-head .sheet-band { display: none !important; }
+#svPrepModal .svp-body { padding: 5px 7px 8px; gap: 4px; overflow-y: auto; }
+#svPrepModal .svp-head { display: flex; flex-direction: column; align-items: center; gap: 0; line-height: 1.18; }
+#svPrepModal .svp-head b { font-family: 'Jalnan', sans-serif !important; font-size: 14px !important; white-space: nowrap; letter-spacing: -.01em; }
+#svPrepModal .svp-head span { font-size: 10px; white-space: nowrap; opacity: .85; }
+#svPrepModal .svp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; width: 100%; }
+#svPrepModal .svp-card { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; padding: 4px 3px 5px; border-radius: 12px; border: 2px solid rgba(255,248,236,.22); background: rgba(255,248,236,.07); min-width: 0; min-height: 0; box-shadow: none; overflow: hidden; }
+#svPrepModal .svp-card.on { border-color: var(--hc, #ffe033); box-shadow: 0 0 0 1.5px var(--hc, #ffe033); background: rgba(255,248,236,.13); }
+#svPrepModal .svp-card:active { transform: translateY(1px); }
+#svPrepModal .svp-art { width: 40px; height: 40px; flex: 0 0 40px; display: grid; place-items: center; background: transparent; border: 0; border-radius: 0; }
+#svPrepModal .svp-art .svp-img { width: 40px; height: 40px; object-fit: contain; display: block; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
+#svPrepModal .svp-card > b { font-family: 'Jalnan', sans-serif !important; font-size: 12.5px !important; font-weight: 400; line-height: 1.15; white-space: nowrap; }
+#svPrepModal .svp-weapon { display: block; max-width: 100%; font-size: 9px !important; line-height: 1.3; background: #181c28; color: #ffe033; border-radius: 999px; padding: 1px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#svPrepModal .svp-weapon .ico { display: none; }
+#svPrepModal .svp-card small { font-size: 8.5px !important; opacity: .82; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+#svPrepModal .svp-card em { font-style: normal; font-size: 8px; color: #8fd3ff; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+@media (max-height: 640px) {
+  #svPrepModal .svp-card small { display: none; }
+  #svPrepModal .svp-art, #svPrepModal .svp-art .svp-img { width: 32px; height: 32px; flex-basis: 32px; }
+}
