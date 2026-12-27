@@ -6,11 +6,22 @@
 #arcadeBody .v98-more .ico { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; flex: 0 0 15px; }
 #arcadeHubModal .v98-badge.b-aqua { color: #EAFBFF; background: linear-gradient(180deg, #35C8F0 0%, #1488D8 55%, #0A4F96 100%); border: 3px solid #05305E; border-radius: 14px; box-shadow: 0 3px 0 #05305E, inset 0 2px 0 rgba(255, 255, 255, .5); text-shadow: 0 2px 0 #05305E; }
 
-/* ================================================================ 2) 필드·던전 상황 버튼(던전 입장! 등) — 액션 클러스터 위 중앙 안전 구역(≥30px 여백) */
+/* ================================================================ 2) 필드·던전 상황 버튼(던전 입장! 등) — 액션 버튼 위에 44px 터치 영역 확보 */
 body.mode-field .v9-act.ctx, body.mode-dungeon .v9-act.ctx {
-  left: 50% !important; right: auto !important; top: -70px !important;
+  min-height: 44px;
+  left: var(--context-x, 50%) !important; right: auto !important; top: var(--context-top, -70px) !important;
   transform: translateX(-50%) translateY(6px) scale(.94);
   white-space: nowrap !important;
+}
+/* 가로 화면에서는 상단 메뉴와 회피 버튼 사이에 배치한다. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #actionCluster { --context-top: -34px; }
+}
+/* 낮은 가로 화면에서 왼손 조작 시 체력 패널 아래 공간이 부족하다. */
+@media (orientation: landscape) and (max-height: 385px) {
+  body.hand-swap #actionCluster {
+    --context-x: calc(50vw - max(10px, env(safe-area-inset-left, 0px)));
+  }
 }
 body.mode-field .v9-act.ctx.show, body.mode-dungeon .v9-act.ctx.show {
   transform: translateX(-50%) translateY(0) scale(1);

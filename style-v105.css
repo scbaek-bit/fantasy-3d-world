@@ -27,18 +27,18 @@ body.mode-field .v9-infochip, body.mode-dungeon .v9-infochip {
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   font-family: var(--gds-font) !important;
 }
-body.mode-field #zoneChip, body.mode-dungeon #zoneChip {  color: var(--gds-white) !important; font-size: 11.5px !important; height: 28px !important; padding: 0 12px !important; letter-spacing: .01em; display: inline-flex; align-items: center; gap: 6px; }
+body.mode-field #zoneChip, body.mode-dungeon #zoneChip {  color: var(--gds-white) !important; font-size: 11.5px !important; height: 28px !important; padding: 0 clamp(4px, 20vw - 60px, 12px) !important; letter-spacing: .01em; display: inline-flex; align-items: center; gap: 4px; }
 body.mode-field #zoneChip::before, body.mode-dungeon #zoneChip::before {  content:""; width:6px; height:6px; border-radius:50%; background: var(--gds-accent); box-shadow: 0 0 6px var(--gds-accent); }
 body.mode-field #chipsToggle, body.mode-dungeon #chipsToggle {  background: var(--v105-glass) !important; border:1px solid var(--v105-line) !important; border-radius: 9px !important; color: var(--gds-white) !important; width: 28px !important; height: 28px !important; }
 body.mode-field #chipsToggle svg, body.mode-dungeon #chipsToggle svg {  color: var(--gds-accent) !important; width:16px !important; height:16px !important; }
 body.mode-field #questLine, body.mode-dungeon #questLine {  color: var(--gds-white) !important; font-size: 11.5px !important; height: 28px !important; padding: 0 12px !important; }
 body.mode-field #questLine i, body.mode-dungeon #questLine i {  background: var(--gds-accent) !important; box-shadow: 0 0 6px var(--gds-accent) !important; }
 body.mode-field #questLine span, body.mode-dungeon #questLine span {  color: var(--gds-white) !important; }
-body.mode-field #heroHud, body.mode-dungeon #heroHud {  color: var(--gds-white) !important; }
-body.mode-field #heroHud .hh-name, body.mode-dungeon #heroHud .hh-name {  color: var(--gds-white) !important; font-family: var(--gds-font) !important; }
+body.mode-field #heroHud, body.mode-dungeon #heroHud { padding: 6px 8px !important; filter: none; color: var(--gds-white) !important; }
+body.mode-field #heroHud .hh-name, body.mode-dungeon #heroHud .hh-name { background: transparent; padding: 0; -webkit-text-stroke: 0; font-size: 12px; color: var(--gds-white) !important; font-family: var(--gds-font) !important; }
 body.mode-field #heroHud #heroLv, body.mode-dungeon #heroHud #heroLv {  background: var(--gds-accent) !important; color: var(--gds-ink) !important; border-radius: 6px !important; padding: 0 6px !important; font-family: var(--gds-font) !important; }
 body.mode-field #heroHud #heroClsName, body.mode-dungeon #heroHud #heroClsName {  color: var(--gds-muted) !important; }
-body.mode-field #heroHud #heroHpNum, body.mode-dungeon #heroHud #heroHpNum {  color: var(--gds-white) !important; font-variant-numeric: tabular-nums; }
+body.mode-field #heroHud #heroHpNum, body.mode-dungeon #heroHud #heroHpNum { font-size: 11px; color: var(--gds-white) !important; font-variant-numeric: tabular-nums; }
 body.mode-field #heroHud .hh-bars .hh-hp, body.mode-dungeon #heroHud .hh-bars .hh-hp {  background: #0f211a99 !important; border-radius: 99px !important; }
 body.mode-field #heroHud .hh-bars .hh-hp em, body.mode-dungeon #heroHud .hh-bars .hh-hp em {  background: linear-gradient(90deg, #e9846f, #f2a45e) !important; }
 body.mode-field #heroHud .hh-bars .hh-xp, body.mode-dungeon #heroHud .hh-bars .hh-xp {  background: #0f211a99 !important; border-radius: 99px !important; }
@@ -74,23 +74,98 @@ body.mode-field .v9-iconbtn span, body.mode-dungeon .v9-iconbtn span {  color: v
 body.mode-field .v9-iconbtn.arcade, body.mode-dungeon .v9-iconbtn.arcade {  background: linear-gradient(180deg, #f3ddb0, #edd095) !important; border-color: #fff3c6 !important; }
 body.mode-field .v9-iconbtn.arcade svg, body.mode-field .v9-iconbtn.arcade span, body.mode-dungeon .v9-iconbtn.arcade svg, body.mode-dungeon .v9-iconbtn.arcade span {  color: var(--gds-ink) !important; }
 body.mode-field .v9-iconbtn .hot-badge, body.mode-dungeon .v9-iconbtn .hot-badge {  background: #e8703d !important; color: #fffaf0 !important; border: 1px solid #7a2f14 !important; border-radius: 6px !important; font-family: var(--gds-font) !important; }
-/* 전체 메뉴(더보기) 버튼은 접어서 설정 메뉴 안으로 — HUD 한 줄 정리 */
+/* 전체화면 버튼 포함 7개. 낮은 가로 화면에서는 두 줄로 배치한다. */
 body.mode-field #btnHudMenu, body.mode-dungeon #btnHudMenu {  display: flex !important; }
-body.mode-field #hudTR .v9-tr-tools, body.mode-dungeon #hudTR .v9-tr-tools {  grid-template-columns: repeat(2, 44px) !important; }
+body.mode-field #hudTR .v9-tr-tools, body.mode-dungeon #hudTR .v9-tr-tools {  grid-template-columns: repeat(var(--tool-columns, 2), 44px) !important; }
+@media (orientation: landscape) and (min-width: 600px) and (max-height: 500px) {
+  #hudTR { --tool-columns: 4; }
+}
+
+/* Keep the collapse control reachable when live story and event chips are inserted. */
+body.mode-field:not(.chips-collapsed):not(.hud-edit) #hudTL .v9-tl-col {
+  max-height: calc(100dvh - var(--hud-reserve, 235px) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  touch-action: pan-y;
+  scrollbar-width: none;
+  scroll-padding-top: 34px;
+}
+body.mode-field #hudTL .v9-tl-col > * { flex-shrink: 0; }
+body.mode-field #hudTL #heroHud { order: -1; }
+body.mode-field #hudTL .v9-chiprow { order: -3; position: sticky; top: 0; z-index: 2; }
+body.mode-field #hudTL #questLine { order: -2; }
+body.mode-field #hudTL :is(.v96-ftueskip,.v96-ftueresume,.v96-storychip) {
+  background: var(--v105-glass-2);
+  border: 1px solid var(--v105-line);
+  color: var(--gds-white);
+  box-shadow: none;
+  font-family: var(--gds-font);
+}
+@media (orientation: portrait) {
+  body.mode-field:has(#poke.on) #hudTL { --hud-reserve: 360px; }
+}
+@media (orientation: portrait) and (min-height: 661px) {
+  body.mode-field:has(#poke.on):has(#btnContext.show) #hudTL { --hud-reserve: 440px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  body.mode-field #hudTL { --hud-reserve: 165px; }
+}
+
+/* 세로 화면은 대표 펫과 7개 메뉴를 같은 크기의 두 열로 배치한다. */
+@media (orientation: portrait) {
+  body.mode-field #hudTR {
+    display: grid;
+    grid-template-columns: repeat(2, 44px);
+    gap: 6px;
+  }
+  body.mode-field #hudTR .v9-tr-tools { display: contents; }
+  body.mode-field #hudTR #petRing {
+    width: 44px !important;
+    height: 44px !important;
+    grid-column: 2;
+    grid-row: 1;
+  }
+  body.mode-field #hudTR #petRing img {
+    inset: 2px !important;
+    width: 36px !important;
+    height: 36px !important;
+  }
+
+}
+
+/* When both prompts are visible, use the free space above the joystick. */
+@media (orientation: portrait) and (max-height: 660px) {
+  body.mode-field:has(#poke.on) #actionCluster {
+    --context-x: calc(306px - 100vw);
+    --context-top: 12px;
+  }
+  body.mode-field.hand-swap:has(#poke.on) #actionCluster { --context-x: calc(100vw - 82px); }
+  body.mode-field:has(#poke.on) #btnContext { max-width: 136px; }
+}
 
 /* 대표 펫 링 */
 body #petRing{ background: var(--v105-glass-2) !important; background-image: none !important; border: 2px solid var(--gds-accent) !important; border-radius: 50% !important; box-shadow: var(--v105-shadow) !important; }
 body #petRing img{ border: 2px solid var(--v105-line-strong) !important; background: #f6efdf !important; }
 body #petRing .pr-lv{ background: var(--gds-accent) !important; color: var(--gds-ink) !important; border: 1px solid #fff3c6 !important; border-radius: 7px !important; font-family: var(--gds-font) !important; }
-body #petRing .pr-hpbar{ background: #0f211a !important; border: 1px solid var(--v105-line) !important; border-radius: 99px !important; overflow: hidden; }
+body #petRing .pr-hpbar{ left: 50% !important; right: auto !important; background: #0f211a !important; border: 1px solid var(--v105-line) !important; border-radius: 99px !important; overflow: hidden; }
 body #petRing .pr-hpbar em{ background: linear-gradient(90deg, #e9846f, #f2a45e) !important; }
 body #petRing .pr-ring .pr-bg{ stroke: #0f211a !important; }
 body #petRing .pr-ring .pr-hp{ stroke: #edd095 !important; }
 
-/* 액션 클러스터 (스킬·회피·점프·공격) — 소프트 글라스 원형, 점프↔공격 겹침 0 */
-body.mode-field #actionCluster, body.mode-dungeon #actionCluster {  width: 224px !important; height: 204px !important; }
+/* 좌우 전환은 버튼 위치만 반전한다. 좁은 화면에서 스킬은 조이스틱 바깥에 둔다. */
+body:is(.mode-field,.mode-dungeon) #actionCluster {
+  width: 224px !important; height: 204px !important;
+}
+body:is(.mode-field,.mode-dungeon) #actionCluster :is(.main,.sub).v9-act {
+  left: var(--action-x) !important;
+  width: var(--action-size) !important; height: var(--action-size) !important;
+}
+body.hand-swap:is(.mode-field,.mode-dungeon) #actionCluster :is(.main,.sub).v9-act {
+  left: calc(100% - var(--action-x) - var(--action-size)) !important;
+}
 body.mode-field .v9-act.main, body.mode-dungeon .v9-act.main {
-  left: 128px !important; top: 104px !important; width: 90px !important; height: 90px !important;
+  --action-x: 128px; --action-size: 90px; top: 104px !important;
   background: radial-gradient(circle at 34% 28%, #fff6de 0%, #f3ddb0 38%, #edd095 62%, #cfae6e 100%) !important;
   border: 2px solid #fff3c6 !important; border-radius: 50% !important;
   box-shadow: 0 6px 16px #08150f66, inset 0 -4px 0 #b08a4e88, inset 0 2px 0 #fffdf2aa !important;
@@ -103,9 +178,9 @@ body.mode-field .v9-act.sub, body.mode-dungeon .v9-act.sub {
   border: 1.5px solid var(--v105-line-strong) !important; border-radius: 50% !important;
   box-shadow: var(--v105-shadow) !important; filter: none !important;
 }
-body.mode-field .v9-act.sub.skill, body.mode-dungeon .v9-act.sub.skill {  left: 20px !important; top: 76px !important; width: 62px !important; height: 62px !important; }
-body.mode-field .v9-act.sub.dodge, body.mode-dungeon .v9-act.sub.dodge {  left: 84px !important; top: 18px !important; width: 62px !important; height: 62px !important; }
-body.mode-field .v9-act.sub.jump, body.mode-dungeon .v9-act.sub.jump {  left: 152px !important; top: 22px !important; width: 58px !important; height: 58px !important; }
+body.mode-field .v9-act.sub.skill, body.mode-dungeon .v9-act.sub.skill {  --action-x: clamp(20px, 368px - 100vw, 48px); --action-size: 62px; top: 94px !important; }
+body.mode-field .v9-act.sub.dodge, body.mode-dungeon .v9-act.sub.dodge {  --action-x: 84px; --action-size: 62px; top: 18px !important; }
+body.mode-field .v9-act.sub.jump, body.mode-dungeon .v9-act.sub.jump {  --action-x: 152px; --action-size: 58px; top: 22px !important; }
 body.mode-field .v9-act.sub > svg, body.mode-dungeon .v9-act.sub > svg {  opacity: 0 !important; }
 body.mode-field .v9-act.sub .gds-combat-art, body.mode-dungeon .v9-act.sub .gds-combat-art {  display: block !important; width: 70% !important; height: 70% !important; inset: 15% !important; filter: drop-shadow(0 2px 1px #08150f88) !important; }
 body.mode-field .v9-act.sub .act-fill, body.mode-dungeon .v9-act.sub .act-fill {  display: none !important; }
@@ -129,6 +204,7 @@ body .v9-joybase i, body #joyKnob{ background: radial-gradient(circle at 36% 30%
 
 /* 온보딩 코치 카드 */
 #poke.v9-poke{ background: var(--v105-glass-2) !important; border: 1px solid var(--v105-line-strong) !important; border-radius: 16px !important; box-shadow: var(--v105-shadow) !important; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+#poke #pokeImg{ border-color: var(--gds-accent); }
 #poke .poke-bubble b{ color: var(--gds-accent) !important; font-family: var(--gds-font) !important; }
 #poke .poke-bubble p{ color: var(--gds-white) !important; }
 #poke .poke-name{ background: var(--gds-accent) !important; color: var(--gds-ink) !important; border: 1px solid #fff3c6 !important; font-family: var(--gds-font) !important; }
@@ -361,6 +437,7 @@ body .v9-hudmenu .hm-item svg{ color: var(--gds-accent) !important; }
 
 /* ---------------- 5) 말풍선 (필드 펫·NPC) : 동시 1개 · HUD 아래 z-index · 12%~88% 클램프 ---------------- */
 #emoteLayer, #emoteLayer.bubble-layer{ z-index: 30 !important; pointer-events: none !important; }
+body.mode-field:has(#poke.on) #emoteLayer .bubble3d { visibility: hidden; }
 #hud .bubble3d, #emoteLayer .bubble3d, .bubble3d{
   z-index: 30 !important; max-width: min(64vw, 250px) !important; white-space: normal !important;
   background: #fffaf0 !important; color: var(--gds-ink) !important;
