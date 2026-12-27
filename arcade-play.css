@@ -206,3 +206,62 @@ html body #arcadePlay #aquaHud .v96-head .v96-exit,html body #arcadePlay #aquaHu
     grid-column:1/-1; width:100%!important; min-width:0!important; box-sizing:border-box; justify-content:center!important;
   }
 }
+
+/* Touch-safe pause and exit. */
+#arcadePause {
+  box-sizing:border-box; margin:auto; width:min(350px,90vw); padding:26px 22px 20px;
+  border-radius:28px; border:1px solid #fff; color:#1c343e; background:#fffcf7;
+  text-align:center; box-shadow:0 16px 48px #10304e42; word-break:keep-all;
+}
+#arcadePause::backdrop { background:rgba(9,30,49,.42); backdrop-filter:blur(6px) }
+#arcadePause small { font-size:14px; color:#006e65; font-weight:800 }
+#arcadePause h2 { margin:8px 0; font-size:24px; text-shadow:none; -webkit-text-stroke:0; color:#1c343e }
+#arcadePause p { margin:12px 0 20px; font-size:15px; color:#435961; line-height:1.6 }
+#arcadePause button {
+  width:100%; min-height:48px; border:none; border-radius:16px; background:#00766c;
+  color:#fff; font:inherit; font-weight:800; cursor:pointer;
+}
+#arcadePause button.leave { background:#ebefef; color:#324c56; margin-top:10px }
+#arcadePause button:focus-visible { outline:3px solid #f5ac40; outline-offset:3px }
+#arcadePause button:active { transform:translateY(1px) }
+
+/* Two touch rows per game, with the image spanning both. */
+@media(orientation:portrait) and (max-width:740px) {
+  html body #arcadeHubModal #arcadeBody .arc-card.v98-row {
+    display:grid!important; grid-template-columns:clamp(58px,18vw,82px) minmax(0,1fr) clamp(80px,23vw,110px)!important;
+    grid-template-rows:auto auto; gap:5px 8px!important; align-items:center;
+    padding:9px!important;
+  }
+  html body #arcadeHubModal #arcadeBody .arc-card.v98-row :is(.v98-main,.v98-act) { display:contents!important }
+  html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-thumb {
+    grid-column:1; grid-row:1/3; width:100%!important; height:auto!important;
+    min-width:0!important; aspect-ratio:1; align-self:center;
+  }
+  html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-info { grid-column:2; grid-row:1; min-width:0 }
+  html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-act button {
+    width:100%!important; min-width:0!important; font-size:12px!important;
+    border-radius:14px!important; padding:0 3px!important;
+  }
+  #arcadeHubModal #arcadeBody .v98-play { grid-column:3; grid-row:1 }
+  #arcadeHubModal #arcadeBody .v101-rm-btn { grid-column:2; grid-row:2 }
+  #arcadeHubModal #arcadeBody .v98-more { grid-column:3; grid-row:2 }
+  #arcadeHubModal #arcadeBody .v98-detail { grid-column:1/-1; grid-row:3; min-width:0 }
+  html body #arcadeHubModal #arcadeBody .arc-mode-row .arc-mode { min-height:42px!important }
+  html body #arcadeHubModal #arcadeBody .v98-list { gap:7px!important }
+}
+@media(max-width:359px) {
+  html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-badge > span { font-size:13px!important; white-space:normal; word-break:keep-all }
+  html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-qtag { font-size:10px!important; padding:2px 4px!important }
+  html body #arcadeHubModal #arcadeBody .arc-mode-row { flex-wrap:wrap; justify-content:center }
+}
+@media(orientation:portrait) and (max-width:389px) {
+  html body #arcadeHubModal .sheet-title b { white-space:nowrap!important }
+  html body #arcadeHubModal .sheet-title span,
+  html body #arcadeHubModal #arcadeBody .arc-mode-row > span:first-child { display:none!important }
+  html body #arcadeHubModal #arcadeBody .arc-mode-row {
+    display:grid!important; grid-template-columns:1fr 1fr; gap:6px!important;
+  }
+  html body #arcadeHubModal #arcadeBody .arc-mode-row .arc-mode {
+    width:100%!important; min-width:0!important; padding-inline:2px!important; font-size:12px!important;
+  }
+}

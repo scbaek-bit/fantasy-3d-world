@@ -66,6 +66,7 @@ V96.startLoop = function(id, G, step){
   const frame = (ts) => {
     if (!G.active || W.arcade.active !== id) { G._raf = null; return; }
     let dt = (ts - last) / 1000; last = ts; if (!(dt > 0)) dt = 0.016; if (dt > 0.05) dt = 0.05;
+    if (W.arcade.paused) { G._raf = requestAnimationFrame(frame); return; }
     G.t += dt;
     try { if (G._forceEnd && !G.over) { const a = G._forceEnd; G._forceEnd = null; V96.end(id, G, Object.assign({ win: true, stage: G.stage || 1, stars: 3, coins: 120, xp: 24, score: 999, maxCombo: 5 }, a)); } else step(dt); } catch (e) { console.error('[v96 ' + id + ']', e); }
     G._raf = requestAnimationFrame(frame);

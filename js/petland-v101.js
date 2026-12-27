@@ -21,16 +21,84 @@ V101.VERSION = '10.8.0';
 try { D.VERSION = '10.8.0'; } catch (e) {}
 
 /* ================================================================ 1) ← 나가기 → 오락실 허브 라우팅 통일 */
-(function fixExitRouting(){
-  const toHub = (e) => {
-    const t = e.target && e.target.closest ? e.target.closest('#arcadeQuitBtn, #rushExit, #pdExit, #svExit, #m3Exit, #suikaExit, #moleExit') : null;
-    if (!t) return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    try { if (window.GameAudio && GameAudio.click) GameAudio.click(); } catch (er) {}
-    try { AUI.exitGameToHub(); } catch (er) {}
+/* One pause menu for the five hub games. Preserve the aquarium's settlement handler. */
+(function arcadeMenu(){
+  const tips = {
+    match3:'두 간식의 위치를 바꿔 목표를 채우세요. 특수 간식끼리 바꾸면 함께 터져요.',
+    tileking:'트레이에 같은 타일 3개를 나란히 모으세요. 올리기로 최대 5개를 잠시 보관할 수 있어요.',
+    rush:'좌우로 움직여 파란 게이트를 통과하세요. 보스의 돌진 예고가 보이면 보스 앞에 화력을 모으세요.',
+    survival:'드래그로 이동하고 공격은 자동으로 맡기세요. 바닥의 젬을 모으면 새 능력을 고를 수 있어요.',
+    aqua:'작은 물고기를 먹고 성장하세요. 순위를 누르면 상위 5명이 보여요. 나가면 지금까지의 기록을 정산해요.'
   };
-  document.addEventListener('pointerdown', toHub, true);
-  document.addEventListener('click', toHub, true);
+  const menu = document.createElement('dialog');
+  menu.id = 'arcadePause';
+  menu.setAttribute('aria-labelledby','pauseTitle');
+  menu.innerHTML = '<small></small><h2 id="pauseTitle">잠시 쉬는 중</h2><p></p>' +
+    '<button type="button" autofocus>계속하기</button><button type="button" class="leave">오락실로 나가기</button>';
+  document.body.appendChild(menu);
+  const selector = '#arcadeQuitBtn,#rushExit,#svExit,#m3Exit,#aquaHud [data-v96-exit],#tileHud [data-v96-exit]';
+  const play = $('#arcadePlay');
+  let pending = null;
+  function promptExit(button){
+    const ar = W.arcade, id = ar.active;
+    if (!tips[id] || !play.classList.contains('show') || menu.open || ar.lastResult || $('#arcadeResult.show')) return;
+    if (id === 'aqua' && $('#aquaRoomBtn.on')) return;
+    if (id === 'survival' && ar.sv.paused) return;
+    if (id === 'match3' && ar.m3.busy) {
+      if (!ar.m3.over) pending = button;
+      return;
+    }
+    pending = null;
+    ar.paused = true;
+    menu.querySelector('small').textContent = D.ARCADE_GAMES[id].ko;
+    menu.querySelector('p').textContent = tips[id];
+    menu.querySelector('.leave').textContent = id === 'aqua' ? '기록 정산하기' : '이번 판 종료하기';
+    menu.showModal();
+  }
+  function resume(){
+    pending = null;
+    if (!menu.open) return;
+    W.arcade.paused = false;
+    menu.close();
+  }
+  AUI.resumeArcade = resume;
+  AUI.checkPendingPause = () => {
+    if (pending) promptExit(pending);
+  };
+  menu.querySelector('button').onclick = resume;
+  menu.oncancel = e => { e.preventDefault(); resume(); };
+  menu.querySelector('.leave').onclick = () => {
+    const aqua = W.arcade.active === 'aqua';
+    resume();
+    if (aqua) {
+      const button = $('#aquaHud [data-v96-exit]');
+      settling = true;
+      try { button.click(); } finally { settling = false; }
+    } else AUI.exitGameToHub();
+  };
+  let settling = false;
+  const route = e => {
+    const button = e.target.closest?.(selector + ',#pdExit,#suikaExit,#moleExit');
+    if (!button || settling) return;
+    const id = W.arcade.active;
+    if (id === 'aqua' && $('#aquaRoomBtn.on')) return;
+    e.stopImmediatePropagation();
+    if (e.type !== 'click') return;
+    e.preventDefault();
+    if (tips[id]) promptExit(button);
+    else AUI.exitGameToHub();
+  };
+  document.addEventListener('pointerdown', route, true);
+  document.addEventListener('click', route, true);
+  document.addEventListener('keydown', e => {
+    if (e.code !== 'Escape' || !play.classList.contains('show') || !tips[W.arcade.active]) return;
+    if (!menu.open && ($('#arcadeResult.show') || $('#aquaRoomModal[aria-hidden="false"]') || $('#aquaRoomBtn.on'))) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!e.repeat) menu.open ? resume() : promptExit(play);
+  }, true);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) promptExit(play);
+  });
 })();
 
 /* ================================================================ 2) 월드맵 핀 (동화풍 pin-parchment / pin-gold / pin-flag) */

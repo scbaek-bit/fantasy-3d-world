@@ -342,7 +342,7 @@ async function trySwap(a, b){
     try { Sfx().m3Bad && Sfx().m3Bad(); } catch (e) {}
     if (navigator.vibrate && D.game.settings.vibration !== false) { try { navigator.vibrate(8); } catch (e) {} }
     await wait(170); if (M3.runId !== runId) return false;
-    M3.busy = false; updateHud(); return false;
+    M3.busy = false; updateHud(); UI.arcade?.checkPendingPause?.(); return false;
   }
   // 유효한 수: 이동 소모
   M3.moves = Math.max(0, M3.moves - 1);
@@ -392,7 +392,7 @@ async function trySwap(a, b){
   // 남은 수 체크 + 막힌 보드 섞기
   const mv = findAnyMove(cloneGrid(M3.grid)); M3._hintMove = mv;
   if (!mv) { shuffleBoard(); renderBoard(); updateHud(); floatCenter('이동할 수 있는 수가 없어 섞었어요!'); await wait(260); if (M3.runId !== runId) return true; }
-  M3.busy = false; M3.lastSwap = null; updateHud();
+  M3.busy = false; M3.lastSwap = null; updateHud(); UI.arcade?.checkPendingPause?.();
   return true;
 }
 function floatCenter(text){

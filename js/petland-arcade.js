@@ -46,6 +46,7 @@ function arcadeFloat(text, color, big){ AR.floats.push({ text: String(text), col
 AR.floats = [];
 
 function startGame(gameId, stage, opts){
+  D.UI.arcade?.resumeArcade?.();
   opts = opts || {};
   const def = D.ARCADE_GAMES[gameId]; if (!def) return { ok: false };
   stage = clamp(Math.round(stage || 1), 1, 30);
@@ -77,6 +78,7 @@ W.arcadeQuit = function(){
     } catch (e) {}
   }
   AR._touch = false; AR.input = { x: 0, z: 0 };
+  D.UI.arcade?.resumeArcade?.();
   AR.active = null; AR.paused = false; AR.lastResult = null; AR.floats = [];
   try { const S = Sfx(); if (S.stopAllBgm) S.stopAllBgm(120); if (S.setMood) S.setMood('day'); } catch (e) {}
   return true;
@@ -2533,7 +2535,7 @@ function updateSurvivalInstances(){
 
 /* ================================================================ 디스패치 · 상태 */
 W.updateArcade = function(dt, input){
-  if (!AR.active) return;
+  if (!AR.active || AR.paused) return;
   if (AR.active === 'rush') updateRush(dt, input || { x: 0, z: 0 });
   else if (AR.active === 'petdoku') updatePetdoku(dt);
   else if (AR.active === 'survival') updateSurvival(dt, input || { x: 0, z: 0 });

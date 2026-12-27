@@ -155,7 +155,7 @@ V98.rowHtml = function(gid, a, g){
       '</div>' +
     '</div>' +
     '<div class="v98-act">' +
-      '<button type="button" class="arc-play-btn v98-play" data-arc-start="' + gid + '" data-stage="' + stage + '">PLAY!</button>' +
+      '<button type="button" class="arc-play-btn v98-play" data-arc-start="' + gid + '" data-stage="' + stage + '">' + (gid === 'aqua' ? '헤엄치기' : gid === 'survival' ? '준비하기' : stage + '단계 시작') + '</button>' +
       '<button type="button" class="arc-toggle-stages v98-more" aria-expanded="false">' + UI.icon('next') + '<span class="v98-more-lbl">탐험 지도</span></button>' +
     '</div>' +
     '<div class="v98-detail">' +
@@ -189,7 +189,7 @@ function renderListHub(body){
       '<div id="arcHotChip" class="arc-hot ' + (hotOn ? 'on' : '') + '">' + (hotOn ? UI.icon('flame') + '<b>핫타임 ×2 진행 중!</b><span>' + fmtTime(h.endsIn) + ' 남음</span>' : UI.icon('moon') + '<b>상시 모드</b><span>다음 핫타임 ' + fmtTime(h.nextIn) + '</span>') + '</div>' +
     '</div>' +
     '<div class="arc-mode-row v98-mode-row"><span>플레이 모드</span><button type="button" class="arc-mode ' + (!AUI.hubMode.hotMode ? 'on' : '') + '" data-arc-mode="normal">' + UI.icon('gamepad') + '상시 플레이</button><button type="button" class="arc-mode ' + (AUI.hubMode.hotMode ? 'on' : '') + '" data-arc-mode="hot">' + UI.icon('flame') + '핫타임 ×2' + (hotOn ? ' <em>ON</em>' : ' <em>꺼짐</em>') + '</button></div>' +
-    '<div class="v98-listhead"><span class="v98-count"><b>' + order.length + '종</b> 미니게임</span><span class="v98-lhint">썸네일을 누르면 바로 PLAY!</span></div>' +
+    '<div class="v98-listhead"><span class="v98-count"><b>' + order.length + '종</b> 미니게임</span><span class="v98-lhint">그림을 눌러 시작하세요</span></div>' +
     '<div class="v98-list">' + order.map(gid => V98.rowHtml(gid, a, g)).join('') + '</div>';
 }
 
