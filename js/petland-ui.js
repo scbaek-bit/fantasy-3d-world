@@ -95,7 +95,7 @@ UI.updateContextLabel = function(){
   const ctx = W.findContext();
   if (!ctx) { btn.classList.remove('show'); btn._ctxKey = null; return; }
   let txt = '', ico = 'door', type = ctx.type;
-  if (ctx.type === 'wild') { txt = '간식 주기'; ico = 'snack'; }
+  if (ctx.type === 'wild') { txt = (ctx.name ? (ctx.name + ' · 간식') : '간식 주기'); ico = 'snack'; }
   else if (ctx.type === 'cafe') { txt = '들어가기'; ico = 'door'; }
   else if (ctx.type === 'arena') { txt = '도전!'; ico = 'sword'; }
   else if (ctx.type === 'arcade') { txt = '오락실 입장!'; ico = 'gamepad'; }

@@ -169,12 +169,16 @@ function renderListHub(body){
   const g = D.game; const a = g && g.arcade; if (!a) return; const m = a.master; const h = D.arcadeHotInfo();
   /* v10.5 (#43799 승철님 "헬릭스 점프 그냥 빼자"): 허브 카드 목록에서만 헬릭스 숨김 — 내부 데이터·진행도·직접 실행(arcadeStart('helix'))은 그대로 보존 */
   /* v10.10(?v=41 승철님 "수박 게임은 빼자"): 허브 목록에서만 수박게임(suika) 제거 — 데이터·파일·직접 실행 경로는 보존 */
-  const HIDDEN_HUB_GAMES = (V98.HIDDEN_HUB_GAMES || (V98.HIDDEN_HUB_GAMES = ['helix', 'suika']));
-  if (HIDDEN_HUB_GAMES.indexOf('suika') < 0) HIDDEN_HUB_GAMES.push('suika');
+  /* v10.12(?v=43 사람 확정 — 오락실 허브 5종 집중): 타일 킹 · 아쿠아 먹방 · 펫 러시 · 펫 서바이벌 · 펫 간식 매치-3 만 노출.
+     나머지 10종은 허브 노출만 숨김 — 파일·코드·데이터·직접 실행 경로(arcadeStart)는 절대 삭제하지 않는다. */
+  const HIDDEN_HUB_GAMES = (V98.HIDDEN_HUB_GAMES || (V98.HIDDEN_HUB_GAMES = ['helix', 'suika', 'petdoku', 'mole', 'bungeo', 'blockblast', 'arrow', 'potionsort', 'tidy', 'tetris']));
+  ['helix', 'suika', 'petdoku', 'mole', 'bungeo', 'blockblast', 'arrow', 'potionsort', 'tidy', 'tetris'].forEach(id => { if (HIDDEN_HUB_GAMES.indexOf(id) < 0) HIDDEN_HUB_GAMES.push(id); });
+  const HUB_FIVE = ['tileking', 'aqua', 'rush', 'survival', 'match3'];
   /* v10.6: P1-14 14게임 캠페인 데이터(D.ARCADE_GAME_ORDER)를 건드리지 않고 독립 슬롯 게임을 허브 목록 끝에 추가 */
   const EXTRA_HUB = (V98.EXTRA_HUB_GAMES || []).filter(id => D.ARCADE_GAME_ORDER.indexOf(id) < 0 && HIDDEN_HUB_GAMES.indexOf(id) < 0);
-  const order = D.ARCADE_GAME_ORDER.filter(id => HIDDEN_HUB_GAMES.indexOf(id) < 0).concat(EXTRA_HUB);
-  const totalStars = D.ARCADE_GAME_ORDER.reduce((n, gid) => n + Object.values(a.games[gid].stars || {}).reduce((x, y) => x + y, 0), 0);
+  const order = D.ARCADE_GAME_ORDER.filter(id => HIDDEN_HUB_GAMES.indexOf(id) < 0).concat(EXTRA_HUB)
+    .sort((x, y) => { const ix = HUB_FIVE.indexOf(x), iy = HUB_FIVE.indexOf(y); return (ix < 0 ? 99 : ix) - (iy < 0 ? 99 : iy); });
+  const totalStars = order.reduce((n, gid) => n + Object.values(a.games[gid].stars || {}).reduce((x, y) => x + y, 0), 0);
   const hotOn = h.active;
   body.innerHTML =
     '<div class="arc-top v98-top">' +
