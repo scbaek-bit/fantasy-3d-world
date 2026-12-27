@@ -25,7 +25,9 @@ const AWW = 2600, AWH = 1600;
 const FOCUS_Y = 0.62;                /* (구) 탑다운 시절 기준 수영 높이 — 사이드뷰에서는 logical y → world Y 로 직접 매핑 */
 /* v10.9(?v=40): 3/4 옆 수족관(수중 단면) — logical x→world X, logical y→world Y(높이), z=0 수영 평면 */
 const BED_Y = -8.2;                  /* 해저 모래 바닥 */
-const SURF_Y = 10.5;                 /* v55(#43309): 수면 천장을 3.15 world 높여 카메라 줌아웃 여유 확보 (TANK_TOP 10.2 = SURF_Y-0.30) */
+const SURF_Y = 15.5;                 /* v60(#51274): 수면 천장 10.5 → 15.5 (+5.0 world) — 성장 연동 확장 줌아웃 여유 (viewH 18.25 → 23.25 world, +27%) */
+const VIEW_H_BASE = 18.25;           /* v106 AQ_VIEW_MAX_HLOG(1825 logical px) = 기존 최대 줌아웃 시야 (world) */
+const GROW_ZOOM_START = 77, GROW_ZOOM_END = 136.5;  /* G.size(px): Lv.7 복어 → Lv.14 범고래 최종 크기까지 부드럽게 확장 */
 const CAM_PITCH = 0.22;              /* 수평선 아래 약 12.6° 내려다보는 3/4 옆뷰 (12~20° 범위) */
 /* v55(#43309): 6챕터 바이옴 — 5스테이지마다 물빛·안개·조명·햇빛 기둥·코스틱 팔레트 로테이션 */
 const BIOMES = [
@@ -40,19 +42,27 @@ function biomeFor(stage){ const i = Math.max(0, Math.min(5, Math.floor((Math.max
 const W2X = (x) => (x - AWW / 2) * S;
 const W2Y = (y) => (AWH / 2 - y) * S; /* v10.9: 2D 화면 위(logical y 작음)=수면 쪽(높은 world Y), 아래=해저 */
 
-/* 게임 아트키 → cute_fish_pack 파일 (전부 cute/*.glb — 구형 fish_pack 사용 0) */
+/* v60(#51274): 아트키 ↔ 모델 1:1 — 인덱스·스테이지(seed)에 따라 다른 종으로 바뀌던 대체 목록 제거.
+   jelly → golly_reef/jellyfish · turtle → golly_reef/sea_turtle (cute_fish 팩에 같은 종이 없어 golly_reef GLB 를
+   물고기 템플릿으로도 함께 로드) · shark → cute/shark · orca → cute/goblin_shark (저장소에 범고래/고래 GLB 없음 →
+   가장 큰 심해 포식자 GLB 1:1 고정) */
 const FISH_MAP = {
-  shrimp:  ['tetra', 'cardinal_fish'],
-  clown:   ['clownfish', 'zebra_clown_fish'],
-  blue_tang: ['blue_tang', 'yellow_tang', 'tang'],
-  jelly:   ['butterfly_fish', 'mandarin_fish'],
-  turtle:  ['parrot_fish', 'humphead'],
-  puffer:  ['puffer', 'cowfish'],
-  angler:  ['anglerfish', 'black_lion_fish', 'lionfish'],
-  shark:   ['shark', 'tuna', 'red_snapper'],
-  orca:    ['goblin_shark', 'sunfish', 'humphead'],
-  gold:    ['goldfish', 'blue_goldfish']
+  shrimp:    ['tetra'],            /* cute_fish 팩에 새우 GLB 없음 — 가장 작은 무리 물고기(tetra)가 새우 먹이 역할 */
+  clown:     ['clownfish'],
+  blue_tang: ['blue_tang'],
+  jelly:     ['jellyfish'],        /* golly_reef/jellyfish.glb — 해파리 (butterfly_fish 대체 제거) */
+  turtle:    ['sea_turtle'],       /* golly_reef/sea_turtle.glb — 바다거북 (parrot_fish 대체 제거) */
+  puffer:    ['puffer'],
+  angler:    ['anglerfish'],
+  shark:     ['shark'],            /* cute/shark.glb — 진짜 상어 (tuna·red_snapper 대체 제거) */
+  orca:      ['goblin_shark'],     /* 범고래/고래 GLB 없음 → 심해 최대 포식자 cute/goblin_shark.glb 1:1 고정 */
+  gold:      ['goldfish']
 };
+/* v60(#51274): golly_reef GLB 를 물고기 템플릿(fishSrc)으로도 쓰는 해양 생물 */
+const REEF_CREATURES = ['jellyfish', 'sea_turtle'];
+/* v60(#51292): 대형 포식자 비주얼 스케일 부스트 — 범고래왕(orca→goblin_shark)·상어형님(shark)이 아기 물고기 옆에서 압도적으로 보이게.
+   visK 에 녹여 넣어 v106 의 포식·이름표 판정(aqVisKof)과 3D 표시 크기가 1:1 로 일치한다 */
+const VIS_BOOST = { shark: 1.18, goblin_shark: 1.34 };
 const CORE_FISH = ['tetra', 'cardinal_fish', 'clownfish', 'zebra_clown_fish', 'blue_tang', 'yellow_tang', 'tang', 'butterfly_fish', 'mandarin_fish', 'parrot_fish', 'humphead', 'puffer', 'cowfish', 'anglerfish', 'black_lion_fish', 'lionfish', 'shark', 'tuna', 'red_snapper', 'goblin_shark', 'sunfish', 'goldfish', 'blue_goldfish'];
 /* 35종 전체 (백그라운드 로드) */
 const ALL_FISH = CORE_FISH.concat(['armored_catfish', 'betta', 'blobfish', 'coral_grouper', 'flatfish', 'flower_horn', 'koi', 'moorish_idol', 'piranha', 'royal_gramma', 'swordfish', 'turbot', 'yellow_tang', 'cardinal_fish', 'red_snapper'].filter(n => CORE_FISH.indexOf(n) < 0));
@@ -162,7 +172,8 @@ function prepFishTemplate(gltf, key){
   /* v50(#48535): 눈에 보이는 크기 = 판정 크기 1:1 — 종별 부피(몸집)를 흰동가리 기준으로 정규화.
      날씬한 종(만다린·나비 등)은 같은 길이여도 작아 보여 '작은데 크다고' 오판되던 문제 완치 → 부피 하한 보정 */
   const _refVol = 0.84 * 0.58 * 1.0, _vol = Math.max(0.05, _dims.x * _dims.y * _dims.z);
-  const _visK = Math.max(0.82, Math.min(1.5, Math.pow(_refVol / _vol, 1 / 3)));
+  const _visBase = Math.max(0.82, Math.min(1.5, Math.pow(_refVol / _vol, 1 / 3)));
+  const _visK = Math.min(1.55, _visBase * (VIS_BOOST[key] || 1));  /* v60(#51292): 대형 포식자(상어·범고래) 부스트 반영 */
   scene.position.sub(ctr); scene.updateMatrixWorld(true);
   scene.traverse((o) => {
     if (!o.isMesh && !o.isSkinnedMesh) return;
@@ -397,7 +408,14 @@ function startLoad(){
   });
   missingReef.forEach((k) => {
     loadGLB(loader, REEF_BASE + k + '.glb' + Q).then((gltf) => {
-      if (gltf) { try { A3.reefSrc[k] = prepReefTemplate(gltf, k); A3.reefReady++; if (REEF_CORE.indexOf(k) >= 0) A3.coreReefReady++; if (A3.scene) flushPendingReef(k); } catch (e) {} }
+      if (gltf) {
+        try {
+          A3.reefSrc[k] = prepReefTemplate(gltf, k); A3.reefReady++; if (REEF_CORE.indexOf(k) >= 0) A3.coreReefReady++;
+          /* v60(#51274): 해파리·바다거북은 먹이·라이벌·플레이어의 3D 템플릿으로도 사용 — 병합 지오메트리를 먼저 만든 뒤 변환 */
+          if (REEF_CREATURES.indexOf(k) >= 0) A3.fishSrc[k] = prepFishTemplate(gltf, k);
+          if (A3.scene) flushPendingReef(k);
+        } catch (e) {}
+      }
       if (REEF_CORE.indexOf(k) >= 0) doneCore();
       oneDone();
     });
@@ -570,7 +588,9 @@ function buildScene(G){
   }));
   for (const x of [-13,-8,-3.6,-1.4,4,9,11.5]) {
     const ray = new THREE.Mesh(beamGeo,beamMat);
-    ray.position.set(x,1,-3.2); ray.scale.set(2.6 + Math.cos(x),19,1);
+    /* v60(#51274): 수면(SURF_Y 15.5)·해저(BED_Y) 사이 전체에 빛줄기가 닿도록 높이 연동 */
+    const _bt = SURF_Y - 0.3, _bb = BED_Y + 0.6;
+    ray.position.set(x,(_bt + _bb) / 2,-3.2); ray.scale.set(2.6 + Math.cos(x), _bt - _bb, 1);
     ray.rotation.z = -0.32; scene.add(ray);
   }
   A3.beamMat = beamMat;
@@ -771,25 +791,47 @@ function frame(dt){
 
   /* --- v10.9(?v=40): 3/4 옆 수족관 카메라 — logical (x,y) → world (X,Y), z=0 수영 평면을 수평선 아래 ~15° 내려다본다 --- */
   const aw = (G.aqLayout && G.aqLayout.w) || 440, ah = (G.aqLayout && G.aqLayout.h) || 720;
-  const scale = G.scale || (aw / 600);
-  /* v50(#48547): 고레벨(200cm+)에서도 시야가 수면 위 하늘·해저 밖 남색을 절대 비추지 못하게 강제 클램프 */
+  let scale = G.scale || (aw / 600);
+  /* v60(#51274): 성장 연동 확장 줌아웃 — 플레이어가 커질수록(G.size 77 → 136.5) 수조 천장(SURF_Y 15.5)을 함께 활용해
+     viewH 상한을 18.25 → 23.25 world(+27%) 로 넓힌다. 2D 이름표(aqScreen)와 1:1 정합을 위해 확장 배율은 G.scale 에
+     되반영하고, 카메라는 수면 천장(SURF_Y-0.30)·해저 바닥(BED_Y+0.15) 클램프 안에서만 움직인다(수면 위로 절대 안 올라감). */
+  const _gzP = Math.max(0, Math.min(1, ((G.size || 0) - GROW_ZOOM_START) / (GROW_ZOOM_END - GROW_ZOOM_START)));
+  const _gzEase = _gzP * _gzP * (3 - 2 * _gzP);
   const TANK_TOP = SURF_Y - 0.30, TANK_BOT = BED_Y + 0.15, TANK_H = TANK_TOP - TANK_BOT;
+  const growZoom = 1 + (TANK_H / VIEW_H_BASE - 1) * _gzEase;   /* 1 → 1.274 */
+  const growOn = growZoom > 1.0005;
+  if (growOn) {
+    scale = scale / growZoom;
+    try { if (Math.abs((G.scale || 0) - scale) > 0.0002) G.scale = scale; } catch (e) {}
+  }
+  /* v50(#48547): 고레벨(200cm+)에서도 시야가 수면 위 하늘·해저 밖 남색을 절대 비추지 못하게 강제 클램프 */
   let viewHpx = ah / Math.max(0.05, scale);
   let viewH = viewHpx * S;
-  const maxViewH = TANK_H;   /* v55(#43309): 수조 천장~바닥 전체(18.25 world) — 성장 줌아웃 상한, 수면 위/해저 밖 0 */
+  const maxViewH = TANK_H;   /* v60(#51274): 확장 수조 천장~바닥 전체(23.25 world) — 성장 줌아웃 상한, 수면 위/해저 밖 0 */
   if (viewH > maxViewH) { viewH = maxViewH; viewHpx = viewH / S; }
   const fovRad = 38 * Math.PI / 180;
   const H = (viewH * Math.cos(CAM_PITCH)) / (2 * Math.tan(fovRad / 2));   /* z=0 평면까지의 거리 */
   const camYOff = Math.min(H * Math.sin(CAM_PITCH), 5.4);                /* 카메라가 수면(SURF_Y) 위로 올라가지 않게 캡 */
-  const cx = (G.camX - AWW / 2) * S; let cy = (AWH / 2 - G.camY) * S;
-  { const half = viewH / 2; const loY = TANK_BOT + half, hiY = TANK_TOP - half; cy = loY > hiY ? (TANK_TOP + TANK_BOT) / 2 : Math.max(loY, Math.min(hiY, cy)); }
+  let cx = (G.camX - AWW / 2) * S; let cy = (AWH / 2 - G.camY) * S;
+  {
+    const half = viewH / 2; const loY = TANK_BOT + half, hiY = TANK_TOP - half;
+    const ncy = loY > hiY ? (TANK_TOP + TANK_BOT) / 2 : Math.max(loY, Math.min(hiY, cy));
+    if (growOn) {
+      /* 확장 시야: 천장/바닥 클램프된 중심을 2D 레이어(G.camY)에도 되돌려 이름표·화면 좌표를 1:1 유지 */
+      if (Math.abs(ncy - cy) > 0.0005) { try { G.camY = AWH / 2 - ncy / S; } catch (e) {} }
+      const halfW = (aw / Math.max(0.05, scale)) * S * 0.5, wx0 = AWW * S * 0.5;
+      const ncx = halfW >= wx0 ? 0 : Math.max(-wx0 + halfW, Math.min(wx0 - halfW, cx));
+      if (Math.abs(ncx - cx) > 0.0005) { try { G.camX = ncx / S + AWW / 2; } catch (e) {} }
+      cy = ncy; cx = ncx;
+    } else cy = ncy;
+  }
   const shx = G.shake > 0 ? Math.sin(t * 90) * 0.12 * G.shake : 0, shy = G.shake > 0 ? Math.cos(t * 80) * 0.1 * G.shake : 0;
   const camZ = H * Math.cos(CAM_PITCH);
   cam.position.set(cx + shx, cy + camYOff + shy, camZ);
   cam.lookAt(cx + shx, cy + shy, 0);
   cam.fov = 38; cam.near = 0.1; cam.far = Math.max(90, H * 3.2); cam.updateProjectionMatrix();
   const pitchDeg = Math.atan2(camYOff, camZ) * 180 / Math.PI;
-  A3.camInfo = { H: +H.toFixed(2), cx: +cx.toFixed(2), cy: +cy.toFixed(2), cz: +cy.toFixed(2), viewHpx: Math.round(viewHpx), viewH: +viewH.toFixed(2), pitchDeg: +pitchDeg.toFixed(1), tank: { top: TANK_TOP, bot: TANK_BOT } };
+  A3.camInfo = { H: +H.toFixed(2), cx: +cx.toFixed(2), cy: +cy.toFixed(2), cz: +cy.toFixed(2), viewHpx: Math.round(viewHpx), viewH: +viewH.toFixed(2), pitchDeg: +pitchDeg.toFixed(1), growZoom: +growZoom.toFixed(3), tank: { top: TANK_TOP, bot: TANK_BOT } };
   /* 화면 밖 컬링 범위 (월드 단위) */
   const vwU = (aw / Math.max(0.05, scale)) * S, vhU = viewH;
   const hx = vwU * 0.5 + 1.2, hy = vhU * 0.5 + 1.6;
