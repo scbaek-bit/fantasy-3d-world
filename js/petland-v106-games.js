@@ -229,10 +229,11 @@ function aqRankGeom(G){
   return { tx: tx, ty: ty, tw: tw, th: th, headH: headH, rowH: rowH, viewH: viewH, maxScroll: maxScroll, rk: rk };
 }
 function aqHitRankPanel(G, lx, ly){
+  if (D.V59 && D.V59.slim) return false; /* v59: 초슬림 DOM HUD 가 상단을 대체 — 옛 캔버스 순위표 히트영역 비활성 */
   if (!aqRanksExpanded(G)) { const tw = 142, tx = AQW - tw - 8; return lx >= tx && lx <= AQW - 8 && ly >= 6 && ly <= 6 + 48; }
   const g = aqRankGeom(G); return lx >= g.tx && lx <= g.tx + g.tw && ly >= g.ty && ly <= g.ty + g.th;
 }
-function aqHitBoost(G, lx, ly){ const b = aqBoostCircle(); return Math.hypot(lx - b.x, ly - b.y) <= b.r + 8; }
+function aqHitBoost(G, lx, ly){ if (D.V59 && D.V59.slim) return false; const b = aqBoostCircle(); return Math.hypot(lx - b.x, ly - b.y) <= b.r + 8; }
 /* v52(#14): 시각적 크기(3D 모델 종별 몸집 보정 visK 포함)와 포식 판정 1:1 일치 */
 function aqVisKof(art, seed){ try { const a3 = V106.aqua3D; if (a3 && a3.visKFor) return a3.visKFor(art, seed) || 1; } catch (e) {} return 1; }
 function aqPlayerVisK(G){ try { const a3 = V106.aqua3D; if (a3 && a3.playerVisKFor) return a3.playerVisKFor(G.lv) || 1; } catch (e) {} return 1; }
@@ -963,6 +964,7 @@ function aqGrantStat(G, key){
 }
 function aqStatCost(lv){ return 8 + (lv || 0) * 6; }
 function aqHitChip(G, lx, ly){
+  if (D.V59 && D.V59.slim) return false;
   const rects = G.chipRects; if (!rects || !rects.length) return false;
   for (let i = 0; i < rects.length; i++) { const r = rects[i]; if (lx >= r.x && lx <= r.x + r.w && ly >= r.y && ly <= r.y + r.h) { aqBuyStat(G, r.key); return true; } }
   return false;
@@ -1371,6 +1373,8 @@ function aqDrawSpecial(x, G, f){
   x.restore();
 }
 function aqDrawHud(x, G){
+  /* v59 #2 초슬림 HUD: 캔버스 상단 HUD(레벨·순위표·폭주 바·퀵 칩·부스트 원)를 DOM 초슬림 HUD(v59)가 대체 — 캔버스에는 월드·팝·배너만 */
+  if (D.V59 && D.V59.slim) { G.chipRects = []; return; }
   /* ---- 10-1) 내 크기/레벨 게이지 (좌상단) ---- */
   /* v50(#48722): ← 나가기 버튼이 좌상단 고정으로 통일되며 생긴 겹침 — 상단 좌측 패널을 버튼 아래(y=72)로 내린다 */
   const pw = 278, ph = 48, px = 8, py = 72;
@@ -1718,6 +1722,13 @@ W.aquaState = function(){
     curtain: { off: !!G._curtainOff, el: !!document.getElementById('aquaCurtain') },
     aqua3d: (V106.aqua3D && V106.aqua3D.status ? V106.aqua3D.status() : null)
   };
+};
+/* v59: 초슬림 DOM HUD(v59) 연동 API — 부스트 버튼 · 성장 강화 구매 */
+V106.aquaSlim = {
+  boost(){ return aqBoost(AQ.G); },
+  buyStat(k){ return aqBuyStat(AQ.G, k); },
+  statCost(lv){ return aqStatCost(lv); },
+  boostInfo(){ const G = AQ.G; if (!G) return null; return { t: +G.boostT.toFixed(2), cd: +G.boostCd.toFixed(2), tMax: AQ_BOOST_T, cdMax: AQ_BOOST_CD }; }
 };
 V106.aquaDebug = {
   state(){ return W.aquaState(); },

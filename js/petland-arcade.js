@@ -1380,19 +1380,20 @@ function updatePetdoku(dt){ const p = AR.pd; if (!p || p.done) return; p.time +=
 
 /* ================================================================ 3) 펫 서바이벌 (뱀서 5기둥) */
 const SV_WEAPONS = {
-  /* v44: 스타터 '성스러운 베기' — 플레이어가 바라보는 전방 부채꼴만 베는 기본 공격 (초반 360° 무지성 학살 제거) */
-  slash:     { ko: '성스러운 베기', ic: 'sword',  cd: [0.70, 0.60, 0.50], dmg: [11, 15, 20],  r: [3.0, 3.5, 4.0],   col: 0xffe066, evo: { passive: 'might', name: '천상의 검기', desc: '전방을 가르는 거대 황금 검기' } },
+  /* v44: 스타터 '성스러운 베기' — 플레이어가 바라보는 전방 부채꼴만 베는 기본 공격 (초반 360° 무지성 학살 제거)
+     v59(#51131 "처음부터 강해"): Lv.1 약하게(8피해·0.86s·2.4m·좁은 부채꼴) → Lv.2/3·진화에서 폭발적으로 성장(뱀서 파워 커브) */
+  slash:     { ko: '성스러운 베기', ic: 'sword',  cd: [0.86, 0.64, 0.48], dmg: [8, 15, 23],  r: [2.4, 3.2, 4.0],   col: 0xffe066, evo: { passive: 'might', name: '천상의 검기', desc: '전방을 가르는 거대 황금 검기' } },
   /* v44: 회전 성검 — 뱀서 King Bible 정석: 비진화는 '켜짐(active) ↔ 꺼짐(rest)' 사이클, 진화(천상의 대검)는 상시 풀가동 */
-  holy:      { ko: '회전 성검',     ic: 'sword',  cd: [0.50, 0.42, 0.34], dmg: [10, 14, 19], r: [3.4, 4.0, 4.6], active: [1.1, 1.4, 1.7], rest: [1.9, 1.4, 0.9], col: 0xffe066, evo: { passive: 'might', name: '천상의 대검', desc: '거대한 황금빛 광역 회전 베기 — 상시 풀가동' } },
-  boom:      { ko: '쌍도끼 부메랑', ic: 'boom',   cd: [0.96, 0.84, 0.72], dmg: [13, 18, 24], r: [8.4, 9.8, 11.2], col: 0xb08cff, evo: { passive: 'wind',  name: '태풍의 쌍도끼', desc: '거대한 소용돌이 쌍도끼 폭풍' } },
-  bolt:      { ko: '폭발 화염구',   ic: 'bolt',   cd: [0.70, 0.58, 0.46], dmg: [14, 19, 25], r: [10.5, 12.5, 14.5], col: 0xff8a4c, evo: { passive: 'blast', name: '지옥불 유성우', desc: '화면을 가로지르는 연쇄 유성 폭발' } },
-  daggerfan: { ko: '고속 단검 난사', ic: 'dash',  cd: [0.44, 0.36, 0.28], dmg: [9, 12, 16],  r: [8.8, 9.8, 11.2], col: 0x8ce690, evo: { passive: 'swift', name: '천개 검기', desc: '사방팔방 관통 검기 세례' } },
-  arrow:     { ko: '관통 화살 비',  ic: 'target', cd: [0.64, 0.54, 0.44], dmg: [15, 20, 26], r: [11.5, 13, 14.5], col: 0x7fe0c0, evo: { passive: 'hawk',  name: '별빛 유성궁', desc: '유도를 품은 별빛 관통 화살' } },
-  aura:      { ko: '달빛 오라',     ic: 'aura',   cd: [0.78, 0.58, 0.46], dmg: [5, 10, 16],  r: [1.5, 2.45, 3.4],  col: 0x8fd3ff, evo: { passive: 'life',  name: '성역 결계', desc: '황금-보랏빛 성역 + 초당 체력 회복' } },
-  whip:      { ko: '달빛 채찍',     ic: 'whip',   cd: [0.95, 0.82, 0.7],  dmg: [12, 16, 21], r: [4.4, 5.0, 5.6], col: 0xffc27a },
-  lightning: { ko: '번개 사슬',     ic: 'bolt',   cd: [1.5, 1.3, 1.1],    dmg: [14, 19, 25], r: [8, 9, 10],      col: 0xfff07a },
-  ice:       { ko: '서리 얼음창',   ic: 'target', cd: [1.2, 1.05, 0.9],   dmg: [15, 20, 26], r: [11, 12.5, 14],  col: 0x9fe0ff },
-  boomerang: { ko: '초승달 부메랑', ic: 'boom',   cd: [1.0, 0.88, 0.76],  dmg: [10, 14, 19], r: [8, 9.5, 11],    col: 0x7fe0c8 }
+  holy:      { ko: '회전 성검',     ic: 'sword',  cd: [0.52, 0.42, 0.32], dmg: [9, 14, 21],  r: [3.2, 4.0, 4.8], active: [1.0, 1.4, 1.8], rest: [2.1, 1.4, 0.8], col: 0xffe066, evo: { passive: 'might', name: '천상의 대검', desc: '거대한 황금빛 광역 회전 베기 — 상시 풀가동' } },
+  boom:      { ko: '쌍도끼 부메랑', ic: 'boom',   cd: [1.00, 0.82, 0.64], dmg: [8, 17, 26],  r: [7.6, 9.4, 11.4], col: 0xb08cff, evo: { passive: 'wind',  name: '태풍의 쌍도끼', desc: '거대한 소용돌이 쌍도끼 폭풍' } },
+  bolt:      { ko: '폭발 화염구',   ic: 'bolt',   cd: [0.78, 0.62, 0.46], dmg: [8, 13, 21],  r: [9.5, 11.5, 13.8], col: 0xff8a4c, evo: { passive: 'blast', name: '지옥불 유성우', desc: '화면을 가로지르는 연쇄 유성 폭발' } },
+  daggerfan: { ko: '고속 단검 난사', ic: 'dash',  cd: [0.56, 0.42, 0.30], dmg: [5, 10, 17],  r: [8.2, 9.4, 11.0], col: 0x8ce690, evo: { passive: 'swift', name: '천개 검기', desc: '사방팔방 관통 검기 세례' } },
+  arrow:     { ko: '관통 화살 비',  ic: 'target', cd: [0.72, 0.58, 0.44], dmg: [9, 17, 27], r: [11.0, 12.5, 14.0], col: 0x7fe0c0, evo: { passive: 'hawk',  name: '별빛 유성궁', desc: '유도를 품은 별빛 관통 화살' } },
+  aura:      { ko: '달빛 오라',     ic: 'aura',   cd: [0.80, 0.58, 0.44], dmg: [4, 10, 18],  r: [1.5, 2.45, 3.4],  col: 0x8fd3ff, evo: { passive: 'life',  name: '성역 결계', desc: '황금-보랏빛 성역 + 초당 체력 회복' } },
+  whip:      { ko: '달빛 채찍',     ic: 'whip',   cd: [0.98, 0.82, 0.68], dmg: [10, 15, 22], r: [4.4, 5.0, 5.6], col: 0xffc27a },
+  lightning: { ko: '번개 사슬',     ic: 'bolt',   cd: [1.5, 1.3, 1.1],    dmg: [12, 18, 26], r: [8, 9, 10],      col: 0xfff07a },
+  ice:       { ko: '서리 얼음창',   ic: 'target', cd: [1.2, 1.05, 0.9],   dmg: [13, 19, 27], r: [11, 12.5, 14],  col: 0x9fe0ff },
+  boomerang: { ko: '초승달 부메랑', ic: 'boom',   cd: [1.0, 0.88, 0.76],  dmg: [9, 14, 21], r: [8, 9.5, 11],    col: 0x7fe0c8 }
 };
 const SV_PASSIVES = {
   might: { ko: '힘의 문장', desc: '모든 피해 +16%' }, wind: { ko: '바람의 장화', desc: '이동 속도 +8%' },
@@ -1532,7 +1533,7 @@ function startSurvival(stage, mode, opts){
   if (S.pet) { svDisposePet(S.pet); S.pet = null; }
   const cls = _pcls;
   const hero = W.makeClassHero ? W.makeClassHero(cls, { height: 1.84 }) : null;
-  if (hero) { S.scene.add(hero.group); S.hero = hero; hero.play('Idle', 1); }
+  if (hero) { S.scene.add(hero.group); S.hero = hero; hero.play('Idle', 1); svPrewarmHeroLayer(hero); try { hero.cur = '__warm__'; hero.play('Idle', 1); } catch (e) {} S.atkMove = false; S.heroLayEnters = 0; S.heroUpperSwaps = 0; }
   S.heroCls = cls;
   const lead = D.leader(); const key = lead && D.PETS[lead.key] ? lead.key : 'dog';
   const pet = W.makePet(key, { height: 0.62 }); if (pet) { S.scene.add(pet.group); S.pet = pet; S.petKey = key; S.petPos = { x: 0.9, z: 0.7 }; S.petCd = 1.0; }
@@ -2878,11 +2879,11 @@ function svEstimateDps(S){
       else if (w.id === 'lightning') dps += dmg / cd * (1 + (2 + lv) * 0.8);
       else if (w.id === 'ice') dps += dmg / cd * lv * 1.55 * (1 + (areaMul - 1) * 0.5);
       else if (w.id === 'boomerang') dps += dmg / cd * (2 + (lv - 1)) * 1.4;
-      else if (w.id === 'daggerfan') dps += dmg / cd * ((ev ? 8 + lv : 2 + lv)) * (ev ? 1.45 : 1.1);
-      else if (w.id === 'arrow') dps += dmg / cd * (1 + Math.floor(lv / 2) + (ev ? 4 : 0)) * (ev ? 1.9 : 1.5);
+      else if (w.id === 'daggerfan') dps += dmg / cd * ((ev ? 8 + lv : 1 + lv)) * (ev ? 1.45 : 1.1);
+      else if (w.id === 'arrow') dps += dmg / cd * ((lv <= 1 ? 1 : lv) + (ev ? 4 : 0)) * (ev ? 1.9 : 1.5);
       else dps += dmg / cd * lv;
     }
-    const sdmg = 5 + P.lvl * 2.2 + S.stage * 0.8; const scd = Math.max(0.55, 1.35 - P.lvl * 0.05);
+    const sdmg = 2.5 + P.lvl * 2.2 + S.stage * 0.8; const scd = Math.max(0.55, 1.35 - P.lvl * 0.05);
     dps += sdmg / scd * 0.75;
     const crit = 0.12 + ((S.classMod && S.classMod.crit) || 0) + (S.passives.hawk || 0) * 0.07 + (S.passives.clover || 0) * 0.06;
     dps *= 1 + Math.min(0.6, crit) * 0.8;
@@ -3042,7 +3043,8 @@ function svBreak(b){
   const dropGem = (v, ox, oz) => { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { g.alive = true; g.x = b.x + ox; g.z = b.z + oz; g.v = v; g.pulled = false; g.pullSt = 0; g.pvx = 0; g.pvz = 0; g.pspd = 0; g.coin = false; g.ci = (v >= 5 ? 2 : v >= 3 ? 1 : 0); } };
   dropGem(6, 0, 0);   // 큰 경험치 젬(빨강)
   const r = Math.random();
-  if (r < 0.36) { const n = 5 + Math.floor(Math.random() * 5); D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + n; S.gold = (S.gold || 0) + n; arcadeFloat('생존 골드 +' + n, '#ffd45e'); }
+  /* v59: 0:45 생존 골드 30~50 밴드 유지 — 부서지는 상자·양초 골드 잭팟 확률·량 소폭 축소 (5~9→4~7, 36%→32%) */
+  if (r < 0.32) { const n = 4 + Math.floor(Math.random() * 4); D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + n; S.gold = (S.gold || 0) + n; arcadeFloat('생존 골드 +' + n, '#ffd45e'); }
   else if (r < 0.62) { S.player.hp = Math.min(S.player.maxHp, S.player.hp + 14); arcadeFloat('회복 +14', '#8ce690'); }
   else if (r < 0.82) { let _mn = 0; for (const g of S.gems) if (g.alive && !g.pulled) { svPullGem(g, S.player); _mn++; } dropGem(2, 0.5, 0.3); if (_mn >= 5) svMagnetCleanup(S, _mn); else arcadeFloat('자석! 전체 흡입 ×' + _mn, '#8fd3ff'); }
   else { S.buffT = Math.max(S.buffT || 0, 6); S.buffMul = 1.3; arcadeFloat('공격력 +30%!', '#ff9a7a'); }
@@ -3074,6 +3076,60 @@ function svAdaptQuality(dt, S){
       if (Math.abs(mul - (S._qMul || 1)) > 0.01) { S._qMul = mul; W.renderer.setPixelRatio(S._basePr * mul); }
     }
   } catch (e) {}
+}
+/* v59(?v=59): 달리며 자동 공격 무끊김 — 이동 중에는 하체 Running_A 를 계속 달리게 두고 상체만 Attack 클립으로 교체한다.
+   (기존: 매 무기 발동마다 전신 Attack 으로 바뀌어 달리다가 다리가 멈칫/Idle 로 남는 현상 → petland-hero 의 _layer 상·하체 분할을 서바이벌에서 직접 구동.) */
+function svPrewarmHeroLayer(hero){
+  try {
+    const lay = hero && hero._layer; if (!lay || !lay.enter) return;
+    const acts = hero.acts || {};
+    ['Running_A', 'Idle', 'Attack', 'Attack2', 'Attack3', 'Attack4'].forEach(n => { if (acts[n]) { try { lay.enter(n, 1, 5); } catch (e) {} } });
+    try { lay.off(); } catch (e) {}
+  } catch (e) {}
+}
+function svHeroMotionFor(H, com){
+  const acts = (H && H.acts) || {};
+  if (com >= 4 && acts.Attack4) return 'Attack4';
+  if (com === 3 && acts.Attack3) return 'Attack3';
+  if (com === 2 && acts.Attack2) return 'Attack2';
+  return 'Attack';
+}
+function svHeroRunUpper(S){
+  const H = S.hero, lay = H && H._layer; if (!lay || !lay.on) return;
+  const ua = lay.upper && lay.upper.Running_A; if (!ua) return;
+  if (lay.up === ua && ua.isRunning && ua.isRunning()) { try { ua.setEffectiveTimeScale(1); } catch (e) {} H.cur = 'Running_A'; return; }
+  if (lay.up && lay.up !== ua) { try { lay.up.fadeOut(0.06); } catch (e) {} }
+  try {
+    ua.reset(); ua.enabled = true; ua.setEffectiveWeight(1); ua.setEffectiveTimeScale(1); ua.setLoop(THREE.LoopRepeat, Infinity); ua.clampWhenFinished = false;
+    if (lay.low) { const d0 = ua.getClip ? ua.getClip().duration : 0; if (d0 > 0) ua.time = lay.low.time % d0; }
+    ua.fadeIn(0.06).play();
+  } catch (e) {}
+  lay.up = ua; H.cur = 'Running_A';
+}
+function svHeroLayeredAttack(S, com, dur){
+  const H = S.hero, P = S.player, lay = H && H._layer, acts = H && H.acts;
+  if (!lay || !lay.enter || !acts) return false;
+  const motion = svHeroMotionFor(H, com);
+  const clip = acts[motion] && acts[motion].getClip ? acts[motion].getClip() : null;
+  const ts = Math.max(1.1, Math.min(3.8, (clip ? clip.duration : 0.8) / dur));
+  if (!lay.on) {
+    const prevT = acts.Running_A ? (acts.Running_A.time || 0) : 0;
+    if (!lay.enter(motion, ts, P.speed)) return false;
+    S.heroLayEnters = (S.heroLayEnters || 0) + 1;
+    if (lay.low) { try { const d0 = lay.low.getClip().duration; if (d0 > 0) lay.low.time = prevT % d0; } catch (e) {} }
+  } else {
+    const ua = lay.upper && lay.upper[motion];
+    if (!ua) { if (!lay.enter(motion, ts, P.speed)) return false; S.heroLayEnters = (S.heroLayEnters || 0) + 1; }
+    else {
+      if (lay.up && lay.up !== ua) { try { lay.up.fadeOut(0.05); } catch (e) {} }
+      try { ua.reset(); ua.enabled = true; ua.setEffectiveWeight(1); ua.setEffectiveTimeScale(ts); ua.setLoop(THREE.LoopOnce, 1); ua.clampWhenFinished = true; ua.fadeIn(0.04).play(); } catch (e) {}
+      lay.up = ua;
+    }
+  }
+  try { lay.setMove && lay.setMove(true, P.speed); } catch (e) {}
+  H.cur = motion; H._atkT = 0; H._atkName = motion; H._motion = motion; H._layered = true;
+  S.heroUpperSwaps = (S.heroUpperSwaps || 0) + 1; S.atkMove = true;
+  return true;
 }
 function updateSurvival(dt, input){
   const S = AR.sv; if (!S || !S.cfg || !S.player) return;
@@ -3136,17 +3192,19 @@ function updateSurvival(dt, input){
     if (w.id === 'slash') {
       /* v44: 스타터 전방 베기 — 바라보는 방향 부채꼴만 타격 (evolved: 더 넓고 강한 천상의 검기) */
       w.cdT = def.cd[w.lvl - 1] * cdMul * (ev ? 0.85 : 1);
-      const arcHalf = ev ? 1.25 : 0.85;
+      /* v59(#51131): Lv.1은 좁은 부채꼴(±0.66rad≈76°) → Lv.2/3로 갈수록 사거리·각도가 넓어진다 */
+      const arcHalf = ev ? 1.30 : [0.66, 0.84, 1.00][Math.max(0, Math.min(2, (w.lvl | 0) - 1))];
       for (const e of S.enemies) {
         if (!e.alive) continue; const dx = e.x - P.x, dz = e.z - P.z; const d = Math.hypot(dx, dz); if (d > rng + (e.boss ? 0.7 : 0.3)) continue;
         if (d > 0.9) { const aa = Math.atan2(dx, dz); const da = Math.abs(Math.atan2(Math.sin(aa - P.face), Math.cos(aa - P.face))); if (da > arcHalf) continue; }
         svDamageEnemy(e, lvlDmg, def.col);
       }
-      /* v51(기준표 §2): 단조 흰 부채꼴 RingGeometry 트라페조이드 제거 → Sakuga HD 검기 플립북 (일반=가로 베기, 진화=X자+올려치기) */
+      /* v51(기준표 §2): 단조 흰 부채꼴 RingGeometry 트라페조이드 제거 → Sakuga HD 검기 플립북 (일반=가로 베기, 진화=X자+올려치기)
+         v59(#51128): 이펙트 방향을 실제 타격 방향(P.face)에 1:1로 투영 정렬 (dir+cam → Sakuga가 화면 각도로 회전) */
       if (D.Sakuga && S.scene) {
         const _dx = Math.sin(P.face), _dz = Math.cos(P.face); const _pal = ev ? 'impact_amber' : (S.cls === 'knight' ? 'azure_steel' : D.Sakuga.palForClass(S.cls));
-        D.Sakuga.play(S.scene, ev ? 'slash_cross' : 'slash_horizontal', { x: P.x + _dx * rng * 0.40, y: 1.12, z: P.z + _dz * rng * 0.40, pal: _pal, size: rng * (ev ? 1.66 : 1.40), flip: _dx < -0.08, rot: _dx >= 0 ? 0.06 : -0.06, add: true });
-        if (ev) D.Sakuga.play(S.scene, 'slash_rising', { x: P.x + _dx * rng * 0.30, y: 1.25, z: P.z + _dz * rng * 0.30, pal: 'impact_amber', size: rng * 1.34, flip: _dx < -0.08, spin: 0.9, add: true });
+        D.Sakuga.play(S.scene, ev ? 'slash_cross' : 'slash_horizontal', { x: P.x + _dx * rng * 0.42, y: 1.12, z: P.z + _dz * rng * 0.42, pal: _pal, size: rng * (ev ? 1.66 : 1.40), dir: P.face, cam: S.cam, add: true });
+        if (ev) D.Sakuga.play(S.scene, 'slash_rising', { x: P.x + _dx * rng * 0.32, y: 1.25, z: P.z + _dz * rng * 0.32, pal: 'impact_amber', size: rng * 1.34, dir: P.face, cam: S.cam, add: true });
       }
       if (S.fx) {
         const fx0 = P.x + Math.sin(P.face) * rng * 0.55, fz0 = P.z + Math.cos(P.face) * rng * 0.55;
@@ -3199,9 +3257,9 @@ function updateSurvival(dt, input){
           svDamageEnemy(e, lvlDmg, def.col); _wHits++;
         }
         /* 초승달 슬래시 메시 (0.22s 페이드) — 흰 테두리 + 금/하늘 안쪽 2겹 */
-        /* v51(기준표 §2): 흰 초승달 링 → Sakuga 검기 플립북 */
+        /* v51(기준표 §2): 흰 초승달 링 → Sakuga 검기 플립북 (v59 #51128: 뻗는 축 baseA 에 1:1 정렬) */
         if (D.Sakuga && S.scene) {
-          D.Sakuga.play(S.scene, 'slash_horizontal', { x: P.x + ux * _len * 0.52, y: 0.96, z: P.z + uz * _len * 0.52, pal: ev ? 'impact_amber' : 'azure_steel', size: _len * 1.12, flip: sgn < 0, rot: sgn * 0.16, add: true });
+          D.Sakuga.play(S.scene, 'slash_horizontal', { x: P.x + ux * _len * 0.52, y: 0.96, z: P.z + uz * _len * 0.52, pal: ev ? 'impact_amber' : 'azure_steel', size: _len * 1.12, dir: baseA, cam: S.cam, add: true });
         }
         /* 적중 스파크 — 초승달 중앙을 따라 튀는 별빛 */
         if (S.fx) {
@@ -3217,7 +3275,7 @@ function updateSurvival(dt, input){
         const chain = [first]; const maxN = 2 + w.lvl + (S.extraProj || 0);
         while (chain.length < maxN) { let best = null, bd = 4.6; for (const e of S.enemies) { if (!e.alive || chain.indexOf(e) >= 0) continue; let d2 = 1e9; for (const c of chain) { const dd = Math.hypot(c.x - e.x, c.z - e.z); if (dd < d2) d2 = dd; } if (d2 < bd) { bd = d2; best = e; } } if (!best) break; chain.push(best); }
         let dmg2 = lvlDmg; for (const e of chain) { svDamageEnemy(e, dmg2, def.col); dmg2 = Math.round(dmg2 * 0.86); S.zaps.push({ x: e.x, z: e.z, t: 0.24 }); if (S.fx) S.fx.ring(e.x, e.z, { color: def.col, r0: 0.2, r1: 1.9, life: 0.24, opacity: 0.9 }); }
-        if (D.Sakuga && S.scene) D.Sakuga.play(S.scene, 'thrust_pierce', { x: chain[0].x, y: 1.1, z: chain[0].z, pal: 'impact_amber', size: 4.2, add: true });
+        if (D.Sakuga && S.scene) D.Sakuga.play(S.scene, 'thrust_pierce', { x: chain[0].x, y: 1.1, z: chain[0].z, pal: 'impact_amber', size: 4.2, dir: Math.atan2(chain[0].x - P.x, chain[0].z - P.z), cam: S.cam, add: true });
       } else if (S.fx) { /* 대상 없음 */ }
     } else if (w.id === 'ice') {
       w.cdT = def.cd[w.lvl - 1] * cdMul;
@@ -3245,22 +3303,32 @@ function updateSurvival(dt, input){
       w.cdT = def.cd[w.lvl - 1] * cdMul;
       const near = svNearestEnemy(P.x, P.z, 60);
       const base = near ? Math.atan2(near.x - P.x, near.z - P.z) : P.face;
-      const n = (ev ? 8 + w.lvl : 2 + w.lvl) + (S.extraProj || 0);
+      const n = (ev ? 8 + w.lvl : 1 + w.lvl) + (S.extraProj || 0);
       for (let k = 0; k < n; k++) { const a = ev ? (k / n) * TAU + S.t : base + (k - (n - 1) / 2) * 0.16; S.projectiles.push({ kind: 'straight', sub: 'dagger', x: P.x, z: P.z, vx: Math.sin(a) * 22, vz: Math.cos(a) * 22, dmg: lvlDmg, col: def.col, life: ev ? 0.9 : 0.72, hitSet: [], pierce: ev ? 3 : 1, size: 0.55 }); }
-      if (D.Sakuga && S.scene) D.Sakuga.play(S.scene, ev ? 'slash_spin' : 'thrust_pierce', { x: P.x + Math.sin(base) * 0.9, y: 1.0, z: P.z + Math.cos(base) * 0.9, pal: 'impact_amber', size: ev ? 4.0 : 3.0, add: true });
+      if (D.Sakuga && S.scene) D.Sakuga.play(S.scene, ev ? 'slash_spin' : 'thrust_pierce', { x: P.x + Math.sin(base) * 0.9, y: 1.0, z: P.z + Math.cos(base) * 0.9, pal: 'impact_amber', size: ev ? 4.0 : 3.0, dir: base, cam: S.cam, add: true });
       if (S.fx) S.fx.burst(P.x + Math.sin(base) * 0.6, 0.9, P.z + Math.cos(base) * 0.6, { color: def.col, count: 4, speed: 2.2, up: 1.0, size: 0.22, life: 0.25, tex: 'star_08' });
     } else if (w.id === 'arrow') {
       w.cdT = def.cd[w.lvl - 1] * cdMul;
       const near = svNearestEnemy(P.x, P.z, 60);
       const base = near ? Math.atan2(near.x - P.x, near.z - P.z) : P.face;
-      const n = 1 + Math.floor(w.lvl / 2) + (ev ? 4 : 0) + (S.extraProj || 0);
+      const n = (w.lvl <= 1 ? 1 : w.lvl) + (ev ? 4 : 0) + (S.extraProj || 0);
       for (let k = 0; k < n; k++) { const a = base + (k - (n - 1) / 2) * 0.13; S.projectiles.push({ kind: 'straight', sub: 'arrow', x: P.x, z: P.z, vx: Math.sin(a) * 27, vz: Math.cos(a) * 27, dmg: lvlDmg, col: ev ? 0xffe9a8 : def.col, life: ev ? 0.95 : 0.62, hitSet: [], pierce: ev ? 9 : 3, size: 0.9, homing: ev, splash: ev ? 1.6 : 0 }); }
-      if (D.Sakuga && S.scene) D.Sakuga.play(S.scene, ev ? 'slash_spin' : 'thrust_pierce', { x: P.x + Math.sin(base) * 0.9, y: 1.05, z: P.z + Math.cos(base) * 0.9, pal: ev ? 'impact_amber' : 'azure_steel', size: ev ? 4.4 : 3.2, add: true });
+      if (D.Sakuga && S.scene) D.Sakuga.play(S.scene, ev ? 'slash_spin' : 'thrust_pierce', { x: P.x + Math.sin(base) * 0.9, y: 1.05, z: P.z + Math.cos(base) * 0.9, pal: ev ? 'impact_amber' : 'azure_steel', size: ev ? 4.4 : 3.2, dir: base, cam: S.cam, add: true });
       if (S.fx) S.fx.burst(P.x + Math.sin(base) * 0.5, 0.95, P.z + Math.cos(base) * 0.5, { color: def.col, count: 4, speed: 1.8, up: 1.0, size: 0.22, life: 0.25, tex: 'star_06' });
     }
   }
-  // v9.5 (#36222): 무기를 쏠 때마다 영웅이 진짜 KayKit 공격 모션 (1H Slice / 2H Spin / Spellcast) — 멈춰 서서 흰 막대만 쏘지 않게!
-  if (svCast && S.hero && S.hero.attack) { if ((S.atkAnimT || 0) <= 0.08) { /* v50(#48830): 기사는 4연타(가로→대각→찍기→찌르기) 순환, 타 클래스는 3연타 */ const _hn = S.heroCls === 'knight' ? 4 : 3; S.heroCombo = ((S.heroCombo || 0) % _hn) + 1; S.hero.attack({ dur: 0.36, combo: S.heroCombo, alt: S.heroCombo === 2 }); } S.atkAnimT = 0.34; }
+  // v9.5 (#36222): 무기를 쏠 때마다 영웅이 진짜 KayKit 공격 모션 — v59(?v=59): 이동 중이면 '달리며 공격' 레이어(하체 Running_A 유지 + 상체 Attack)로 무끊김
+  if (svCast && S.hero && S.hero.attack) {
+    if ((S.atkAnimT || 0) <= 0.08) { /* v50(#48830): 기사는 4연타(가로→대각→찍기→찌르기) 순환, 타 클래스는 3연타 */
+      const _hn = S.heroCls === 'knight' ? 4 : 3;
+      S.heroCombo = ((S.heroCombo || 0) % _hn) + 1;
+      const _com = S.heroCombo, _alt = _com === 2, _dur = 0.36;
+      if (P.moving && S.hero._layer && S.hero._layer.enter) {
+        if (!svHeroLayeredAttack(S, _com, _dur)) { S.atkMove = false; S.hero.attack({ dur: _dur, combo: _com, alt: _alt }); }
+      } else { S.atkMove = false; S.hero.attack({ dur: _dur, combo: _com, alt: _alt }); }
+    }
+    S.atkAnimT = 0.34;
+  }
   if (S.atkAnimT > 0) S.atkAnimT -= dt;
   // 지속 장판
   for (let i = S.fxZones.length - 1; i >= 0; i--) {
@@ -3431,7 +3499,26 @@ function updateSurvival(dt, input){
   // 플레이어 히어로(선택한 클래스) · 리드 펫 사이드킥 · 카메라 · FX
   if (S.hero) {
     const HG = S.hero.group; HG.position.set(P.x, 0, P.z); HG.rotation.y = P.face;
-    if ((S.atkAnimT || 0) <= 0) { if (P.moving) S.hero.play('Running_A', 1.05); else S.hero.play('Idle', 1); }
+    const H = S.hero, lay = H._layer; const _atkT = S.atkAnimT || 0;
+    if (_atkT > 0) {
+      if (S.atkMove && lay && lay.on) {
+        /* 달리는 중 레이어 공격: 하체는 계속 Running_A (이동/정지 전환 시 하체만 동기) */
+        try { lay.setMove(P.moving, P.speed); } catch (e) {}
+      } else if (!S.atkMove && P.moving && lay && lay.enter) {
+        /* v59: 서서 공격하던 중 이동하기 시작 → 즉시 달리며 공격 레이어로 전환 (발이 멈추지 않게) */
+        if (!svHeroLayeredAttack(S, S.heroCombo || 1, 0.36)) S.atkMove = false;
+        S.atkAnimT = Math.max(_atkT, 0.2);
+      } else if (!S.atkMove && P.moving) { H.play('Running_A', 1.05); }
+    } else {
+      if (P.moving) {
+        if (lay && lay.on) svHeroRunUpper(S);
+        else H.play('Running_A', 1.05);
+      } else {
+        H.play('Idle', 1);
+      }
+      S.atkMove = false;
+      if (H._atkT) H._atkT = 0;
+    }
     S.hero.update(dt);
   }
   if (S.pet) {
@@ -3448,7 +3535,7 @@ function updateSurvival(dt, input){
     if (S.petCd <= 0) {
       let near = null, _nbd = 8.5 * 8.5; for (const e of S.enemies) { if (!e.alive) continue; const dx = e.x - P.x, dz = e.z - P.z; if (dx * dx + dz * dz >= 8.5 * 8.5) continue; const ex = e.x - S.petPos.x, ez = e.z - S.petPos.z; const d2 = ex * ex + ez * ez; if (d2 < _nbd) { _nbd = d2; near = e; } }
       if (near) {
-        S.petCd = Math.max(0.55, 1.35 - S.player.lvl * 0.05); const sdmg = 5 + S.player.lvl * 2.2 + S.stage * 0.8;
+        S.petCd = Math.max(0.55, 1.35 - S.player.lvl * 0.05); const sdmg = 2.5 + S.player.lvl * 2.2 + S.stage * 0.8;
         S.projectiles.push({ kind: 'bolt', x: S.petPos.x, z: S.petPos.z, tx: near.x, tz: near.z, target: near, spd: 15, dmg: sdmg, life: 1.4, col: (ELEM_COL[D.PETS[S.petKey || 'dog'].elem] || 0xffd45e), splash: 0 });
         S.pet.setState('attack', { restart: true }); if (S.fx) S.fx.burst(S.petPos.x, 0.7, S.petPos.z, { color: ELEM_COL[D.PETS[S.petKey || 'dog'].elem] || 0xffd45e, count: 4, speed: 1.4, up: 1.2, size: 0.18, life: 0.3 });
       } else S.petCd = 0.35;
@@ -3701,6 +3788,7 @@ W.arcadeDebug = {
   svSpawnChest(){ const S = AR.sv; if (!S || S.over) return null; spawnChestAt(S.player.x + 0.4, S.player.z + 0.4, true); return { x: S.chest.x, z: S.chest.z, jackpot: S.chest.jackpot }; },
   svSetT(t){ const S = AR.sv; if (S) S.t = t; return S.t; },
   svForceEvent(kind){ const S = AR.sv; if (!S) return null; const ev = (S.events || []).find(q => q.kind === kind) || { t: 0, kind: kind, text: kind === 'rush' ? '돌진 웨이브!' : '포위 웨이브!', sub: '테스트' }; ev.done = true; svStartEvent(ev, S); return { banner: S.banner, alive: S.enemies.filter(e => e.alive).length }; },
+  svSpawnAt(role, dx, dz, opt){ const S = AR.sv; if (!S || S.over) return null; const o = Object.assign({ role: role || 'minion' }, opt || {}); const e = svSpawnEnemy(S.player.x + (dx || 0), S.player.z + (dz || 0), o); return e ? { role: e.role, hp: e.hp, maxHp: e.maxHp, x: +e.x.toFixed(2), z: +e.z.toFixed(2) } : null; },
   svXpTable(n){ const out = []; let acc = 0; for (let L = 1; L <= (n || 16); L++) { const need = svXpNeed(L); acc += need; out.push({ lvl: L, need: need, cum: acc }); } return out; },
   svMagnetTest(n){ const S = AR.sv; if (!S) return null; const want = n || 8; for (let i = 0; i < want; i++) { let g = S.gems.find(q => !q.alive); if (!g) { if (S.gems.length < (S.gemCap || 180)) { g = { alive: false }; S.gems.push(g); } else break; } g.alive = true; g.x = S.player.x + 2.5 + i * 0.25; g.z = S.player.z + 0.5; g.v = 1; g.coin = false; g.ci = 0; g.pulled = false; g.pullSt = 0; g.pvx = 0; g.pvz = 0; g.pspd = 0; } let c = 0; for (const g of S.gems) if (g.alive && !g.pulled) { svPullGem(g, S.player); c++; } svMagnetCleanup(S, c); return { swept: c, fxT: S.magnetFxT }; },
   svGod(on){ const S = AR.sv; if (S) S.player.god = !!on; return !!on; },

@@ -9,7 +9,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=57'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=59'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -1070,6 +1070,370 @@ AUI.bind = function(){
   // 채팅 앰비언트
   setInterval(() => { const d = $('#chatDrawer'); if (d && d.classList.contains('open') && Math.random() < 0.6) chatAdd('', AMBIENT[(Math.random() * AMBIENT.length) | 0], true); }, 6500);
 };
+/* ================================================================ v59 (?v=59) — ② 탕탕특공대 초슬림 HUD + 펼침 상세 메뉴 (5종 공통)
+   · 상단 6px 그린→골드 진행/EXP 바 · 좌측 골드 Lv/S pill · 중앙 대형 Jalnan 타이머/점수/이동
+   · 우측 반투명 다크 칩 2개 · 좌측 원형 ← (일시정지 · 펼침 메뉴) · 컴팩트 슬롯 줄 + ▾
+   · 하단 HP 바(#E84545, 안드로이드 3버튼 바 위) · 펼침 상세 메뉴(무기/패시브/강화/목표/요약 + 소리·계속·재도전·나가기) */
+D.V59 = D.V59 || {}; D.V59.slim = true;
+const V59 = AUI.v59 = AUI.v59 || {};
+const V59_CLK = (t) => { t = Math.max(0, Math.floor(t || 0)); const m = Math.floor(t / 60), s = t % 60; return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'); };
+const V59_TIPS = {
+  match3: '두 간식의 위치를 바꿔 목표를 채우세요. 특수 간식끼리 바꾸면 함께 터져요.',
+  tileking: '트레이에 같은 타일 3개를 나란히 모으세요. 올리기로 최대 5개를 잠시 보관할 수 있어요.',
+  rush: '좌우로 움직여 파란 게이트를 통과하세요. 보스의 돌진 예고가 보이면 보스 앞에 화력을 모으세요.',
+  survival: '드래그로 이동하고 공격은 자동으로 맡기세요. 바닥의 젬을 모으면 새 능력을 고를 수 있어요.',
+  aqua: '작은 물고기를 먹고 성장하세요. 초록 이름=먹이 · 빨강 이름=천적! 나가면 지금까지의 기록을 정산해요.'
+};
+const V59_ICONS = {
+  resume: 'assets/artpack/mechanics/arrow_right.webp',
+  retry: 'assets/artpack/boosters-b/reverse.webp',
+  exit: 'assets/ui/unified/u-arcade-cabinet.webp',
+  mute: 'assets/artpack/suika/bell.webp',
+  coin: 'assets/artpack/boosters-a/bonus_coins.webp'
+};
+const V59_RUSH_ART = { shotgun: 'assets/artpack/survival-aqua/arrow.webp', fire: 'assets/artpack/survival-aqua/fireball.webp', holy: 'assets/artpack/survival-aqua/sword.webp', axe: 'assets/artpack/survival-aqua/axe.webp', laser: 'assets/artpack/boosters-a/lightning_orb.webp' };
+const V59_TK_ICONS = { undo: 'assets/ui/tileking-tools/tk-undo.webp', wand: 'assets/ui/tileking-tools/tk-wand.webp', shuffle: 'assets/ui/tileking-tools/tk-shuffle.webp', raise: 'assets/ui/tileking-tools/tk-raise.webp' };
+const V59_TK_NAMES = { undo: '되돌리기', wand: '마법봉', shuffle: '섞기', raise: '올리기' };
+const V59_TK_TQ = '?v=54';
+
+function v59MoreHtml(){ return '<button type="button" class="v59-more" aria-label="상세 메뉴 펼치기"><i>▾</i></button>'; }
+function v59ChipsHtml(chips){ return (chips || []).map(c => '<span class="v59-chip"><em>' + esc(c[0]) + '</em><b>' + esc(c[1]) + '</b></span>').join(''); }
+function v59SvArt(id, evolved){ return (evolved && SV_ART_EVO[id]) ? SV_ART_EVO[id] : SV_ART[id]; }
+function v59SvWeapons(sv){
+  return (sv.weapons || []).slice(0, 6).map(w => {
+    const art = v59SvArt(w.id, !!w.evolved); const def = (W.SV_WEAPONS || {})[w.id] || {};
+    const evoPv = def.evo ? ((sv.passives || {})[def.evo.passive] || 0) : 0;
+    const ready = !!(def.evo && w.lvl >= 3 && !w.evolved && evoPv >= 2);
+    const lv = w.evolved ? '★' : String(Math.max(1, Math.min(3, w.lvl | 0)));
+    const img = art ? '<img src="' + SV_ART_BASE + art + '.webp' + AV + '" alt="" draggable="false">' : '';
+    return '<span class="v59-slot w' + (w.evolved ? ' evo' : '') + (ready ? ' ready' : '') + '" title="' + esc(w.ko || def.ko || w.id) + '">' + img + '<b class="v59-slot-lv">' + lv + '</b></span>';
+  }).join('');
+}
+function v59SurvivalMenu(sv){
+  const wrow = (sv.weapons || []).map(w => {
+    const art = v59SvArt(w.id, !!w.evolved); const def = (W.SV_WEAPONS || {})[w.id] || {};
+    return '<div class="v59m-item' + (w.evolved ? ' evo' : '') + '">' + (art ? '<img src="' + SV_ART_BASE + art + '.webp' + AV + '" alt="" draggable="false">' : '') + '<b>' + esc(w.ko || def.ko || w.id) + '</b><i>' + (w.evolved ? '★ 진화' : 'Lv.' + w.lvl) + '</i></div>';
+  }).join('');
+  const prow = Object.keys(sv.passives || {}).map(id => {
+    const def = (W.SV_PASSIVES || {})[id] || {}; const art = SV_ART[id];
+    return '<div class="v59m-item p">' + (art ? '<img src="' + SV_ART_BASE + art + '.webp' + AV + '" alt="" draggable="false">' : '') + '<b>' + esc(def.ko || id) + '</b><i>Lv.' + sv.passives[id] + '</i></div>';
+  }).join('');
+  const nW = (sv.weapons || []).length, nP = Object.keys(sv.passives || {}).length;
+  return {
+    title: (sv.mapName || '속삭임 숲') + ' · STAGE ' + sv.stage,
+    stats: [['생명', Math.max(0, Math.round(sv.hp)) + '/' + Math.round(sv.maxHp)], ['레벨', 'Lv.' + sv.lvl], ['처치', sv.kills], ['생존 골드', sv.gold || 0], ['젬', sv.gems || 0], ['경과', V59_CLK(sv.t) + ' / ' + (sv.mode === 'infinite' ? '∞' : V59_CLK(sv.limit))]],
+    sec: '<div class="v59m-sec-t"><span>보유 무기</span><em>' + nW + ' / 6</em></div>' + (wrow ? '<div class="v59m-grid">' + wrow + '</div>' : '<div class="v59m-empty">아직 무기가 없어요</div>') +
+         '<div class="v59m-sec-t"><span>패시브</span><em>' + nP + ' / 6</em></div>' + (prow ? '<div class="v59m-grid">' + prow + '</div>' : '<div class="v59m-empty">아직 패시브가 없어요</div>')
+  };
+}
+function v59AquaMenu(a, slim){
+  const coins = a.coins || 0;
+  const defs = [['growth', '성장', '성장 +10%'], ['speed', '속도', '이동 +7%'], ['xpMul', 'XP 배율', 'XP +15%']];
+  const rows = defs.map(d => {
+    const lv = (a.statLv || {})[d[0]] || 0; const cost = (slim && slim.statCost) ? slim.statCost(lv) : (8 + lv * 6); const can = coins >= cost;
+    return '<div class="v59m-row"><span class="v59m-row-lb"><b>' + d[1] + '</b><em>Lv.' + lv + ' · ' + d[2] + ' / Lv</em></span><button type="button" class="v59m-buy' + (can ? ' can' : '') + '" data-v59m="buy" data-k="' + d[0] + '"' + (can ? '' : ' disabled') + '><img src="' + V59_ICONS.coin + AV + '" alt="" draggable="false">' + cost + '</button></div>';
+  }).join('');
+  const eb = a.eggBuf || {}; const ebn = { speed: '질풍', growth: '성장', xp: 'XP×2' };
+  const buffs = ['speed', 'growth', 'xp'].filter(k => eb[k] > 0).map(k => '<span class="v59m-tag">' + ebn[k] + ' ' + eb[k].toFixed(1) + 's</span>').join('');
+  const total = (a.allRanks && a.allRanks.length) || 0;
+  const fr = a.frenzy || {};
+  return {
+    title: (a.biome.idx + 1) + '장 ' + a.biome.name + ' · Lv.' + a.lv,
+    stats: [['크기', a.cm + 'cm'], ['랭킹', a.rank + '위' + (total ? ' / ' + total + '명' : '')], ['점수', a.score], ['콤보', '×' + (a.combo || 0)], ['먹은 수', a.eats || 0], ['생존', V59_CLK(a.t)]],
+    sec: '<div class="v59m-sec-t"><span>성장 강화</span><em>코인 ' + coins + '</em></div>' + rows + (buffs ? '<div class="v59m-tags">' + buffs + '</div>' : '') +
+         '<div class="v59m-sec-t"><span>바다 정보</span><em>목표 Lv.' + (a.goalLv || 30) + '</em></div><div class="v59m-note">' +
+         (fr.active ? '먹이 폭주 중! ×2 XP (' + (fr.remain || 0).toFixed(1) + '초 남음)' : '다음 먹이 폭주까지 ' + V59_CLK(Math.max(0, fr.nextIn || 0))) +
+         ' · 부스트 ' + (a.boostT > 0 ? '대시 중' : (a.boostCd <= 0 ? '준비됨' : a.boostCd.toFixed(1) + '초')) + '</div>'
+  };
+}
+function v59Match3Menu(m, goals, gp){
+  const imgs = Array.from(document.querySelectorAll('#m3Goals .m3-goal-ico img')).map(im => im.outerHTML);
+  const rows = (goals || []).map((g, i) => { const done = (g.got || 0) >= g.need; const pct = clamp((g.got || 0) / Math.max(1, g.need), 0, 1) * 100; return '<div class="v59m-row goal' + (done ? ' done' : '') + '"><span class="v59m-goal-ic">' + (imgs[i] || '') + '</span><span class="v59m-row-lb"><b>목표 간식 ' + (i + 1) + '</b><em>' + Math.min(g.got || 0, g.need) + ' / ' + g.need + '</em></span><span class="v59m-mini"><i style="width:' + pct.toFixed(0) + '%"></i></span></div>'; }).join('');
+  const feverOn = (m.feverT || 0) > 0;
+  const doneN = (goals || []).filter(g => (g.got || 0) >= g.need).length;
+  return {
+    title: 'STAGE ' + m.stage + ' · 베이커리',
+    stats: [['점수', m.score], ['남은 이동', m.moves + '수'], ['콤보', '×' + (m.combo || 0)], ['FEVER', feverOn ? '×2 진행' : Math.round(m.fever || 0) + '%'], ['목표 진행', Math.round(gp) + '%'], ['스테이지', m.stage]],
+    sec: '<div class="v59m-sec-t"><span>스테이지 목표</span><em>' + ((goals || []).length ? doneN + ' / ' + goals.length + ' 완료' : '') + '</em></div>' + (rows || '<div class="v59m-empty">목표 없음</div>') +
+         '<div class="v59m-sec-t"><span>특수 간식 규칙</span><em></em></div><div class="v59m-note">4개 일렬 = 로켓 · L/T 모양 = 폭탄 · 5개 일렬 = 무지개 간식 · 2×2 = 프로펠러. 콤보를 쌓으면 FEVER 타임 ×2!</div>'
+  };
+}
+function v59TileMenu(tk, remain){
+  const it = tk.items || {};
+  const items = ['undo', 'wand', 'shuffle', 'raise'].map(k => '<div class="v59m-item t"><img src="' + V59_TK_ICONS[k] + AV + '" alt="" draggable="false"><b>' + V59_TK_NAMES[k] + '</b><i>' + (it[k] != null ? it[k] : 0) + '개</i></div>').join('');
+  const free = 7 - (tk.tray || []).length;
+  return {
+    title: tk.stage + '단계 · ' + (tk.seq ? '연속 매치' : '자유 매치'),
+    stats: [['점수', tk.score], ['남은 시간', V59_CLK(tk.time)], ['남은 타일', remain], ['트레이 빈칸', free + ' / 7'], ['스테이지', tk.stage], ['모드', tk.seq ? '연속 매치' : '자유 매치']],
+    sec: '<div class="v59m-sec-t"><span>보유 도구</span><em></em></div><div class="v59m-grid">' + items + '</div>' +
+         '<div class="v59m-sec-t"><span>스테이지 규칙</span><em></em></div><div class="v59m-note">같은 타일 3개를 나란히 모으면 팝! 트레이는 7칸이고, 빈칸이 부족하면 실패예요. 되돌리기·마법봉·섞기·올리기로 위기를 넘기세요.' + (tk.blindMode ? ' 위를 비우면 ? 타일이 열려요.' : '') + '</div>'
+  };
+}
+
+V59.model = function(gid){
+  const hud = (W.arcadeHud && W.arcadeHud()) || {};
+  if (gid === 'survival' && hud.survival) {
+    const sv = hud.survival;
+    const hpP = clamp(sv.hp / Math.max(1, sv.maxHp), 0, 1) * 100;
+    return {
+      game: 'survival', alert: false,
+      bar: clamp(sv.xp / Math.max(1, sv.xpNeed), 0, 1) * 100,
+      lv: 'Lv.' + sv.lvl, big: V59_CLK(sv.t), sub: sv.mapName || '속삭임 숲',
+      chips: [['처치', sv.kills], ['골드', sv.gold || 0]],
+      slots: v59SvWeapons(sv) + v59MoreHtml(),
+      hp: { p: hpP, txt: Math.max(0, Math.round(sv.hp)) + '/' + Math.round(sv.maxHp), low: sv.hp <= sv.maxHp * 0.25 },
+      boost: null, menu: v59SurvivalMenu(sv)
+    };
+  }
+  if (gid === 'aqua') {
+    const a = W.aquaState ? W.aquaState() : null; if (!a) return null;
+    const slim = D.V106 && D.V106.aquaSlim;
+    const bi = (slim && slim.boostInfo) ? slim.boostInfo() : null;
+    const cd = bi ? bi.cd : (a.boostCd || 0), bt = bi ? bi.t : (a.boostT || 0);
+    const ready = cd <= 0;
+    const bp = bt > 0 ? (bt / ((bi && bi.tMax) || 1)) * 100 : (ready ? 100 : (1 - cd / ((bi && bi.cdMax) || 4.5)) * 100);
+    const goalPct = a.lv >= (a.goalLv || 999) ? 100 : clamp(a.xp / Math.max(1, a.xpNeed), 0, 1) * 100;
+    const buffs = [['growth', '성장'], ['speed', '속도'], ['xpMul', 'XP×']].map(k => { const lv = (a.statLv || {})[k[0]] || 0; return '<span class="v59-slot buff"><b>' + k[1] + '</b><i>Lv.' + lv + '</i></span>'; }).join('');
+    return {
+      game: 'aqua', alert: false,
+      bar: goalPct, lv: 'Lv.' + a.lv, big: V59_CLK(a.t),
+      sub: (a.biome.idx + 1) + '장 ' + (a.biome.short || a.biome.name),
+      chips: [['랭킹', a.rank + '위'], ['크기', a.cm + 'cm']],
+      slots: buffs + v59MoreHtml(),
+      hp: null,
+      boost: { txt: bt > 0 ? '대시!' : (ready ? 'READY' : cd.toFixed(1) + 's'), p: clamp(bp, 0, 100), on: bt > 0, ready: ready },
+      menu: v59AquaMenu(a, slim)
+    };
+  }
+  if (gid === 'rush' && hud.rush) {
+    const r = hud.rush; const wp = r.weapon || null; const wname = r.weaponName || '기본 연사';
+    const wart = wp ? (V59_RUSH_ART[wp] || '') : '';
+    const wpill = '<span class="v59-slot wpill">' + (wart ? '<img src="' + wart + AV + '" alt="" draggable="false">' : '') + '<b>' + esc(wname) + '</b></span>';
+    const bossHp = r.boss ? Math.max(0, Math.round(r.boss.hp)) + ' / ' + Math.round(r.boss.maxHp) : (r.bossSpawned ? '격파!' : '대기 중');
+    return {
+      game: 'rush', alert: false,
+      bar: clamp(r.progress || 0, 0, 1) * 100,
+      lv: 'S.' + r.stage, big: Math.round((r.progress || 0) * 100) + '%', sub: (r.biomeKo || '속삭임 숲'),
+      chips: [['처치', r.kills], ['분대', '×' + r.squad]],
+      slots: wpill + v59MoreHtml(),
+      hp: { p: clamp((r.squad || 0) / Math.max(1, r.bestSquad || r.squad || 1), 0, 1) * 100, txt: '×' + (r.squad || 0), low: (r.squad || 0) <= 2 },
+      boost: null,
+      menu: {
+        title: (r.biomeKo || '속삭임 숲') + ' · STAGE ' + r.stage,
+        stats: [['진행', Math.round((r.progress || 0) * 100) + '%'], ['처치', r.kills], ['점수', r.score], ['분대', '×' + r.squad + ' (최고 ×' + (r.bestSquad || r.squad) + ')'], ['보스', bossHp], ['스테이지', r.stage]],
+        sec: '<div class="v59m-sec-t"><span>보유 무기</span><em>게이트로 교체</em></div><div class="v59m-grid"><div class="v59m-item"><img src="' + (wart || V59_RUSH_ART.shotgun) + AV + '" alt="" draggable="false"><b>' + esc(wname) + '</b><i>' + (wp ? '전용 무기' : '기본') + '</i></div></div>' +
+             '<div class="v59m-sec-t"><span>스테이지 규칙</span><em></em></div><div class="v59m-note">좌우 드래그로 분대를 움직여 파란 게이트(+·×)를 통과하세요. 무기 게이트로 산탄·화염·성검·쌍도끼·레이저를 얻고, 보스 돌진 예고가 뜨면 화력을 집중하세요.</div>'
+      }
+    };
+  }
+  if (gid === 'match3') {
+    const m = (W.match3Hud && W.match3Hud()) || hud.match3; if (!m) return null;
+    const goals = m.goals || [];
+    const gp = goals.length ? goals.reduce((s, g) => s + clamp((g.got || 0) / Math.max(1, g.need), 0, 1), 0) / goals.length * 100 : 0;
+    const gEl = document.getElementById('m3Goals');
+    const gHtml = gEl ? gEl.innerHTML : '';
+    const mv = Math.max(0, m.moves | 0); const feverOn = (m.feverT || 0) > 0;
+    return {
+      game: 'match3', alert: mv <= 5 && !m.over,
+      bar: gp, lv: 'S.' + m.stage, big: '이동 ' + mv,
+      sub: 'STAGE ' + m.stage + ((m.combo || 0) >= 2 ? ' · 콤보 ×' + m.combo : ''),
+      chips: [['점수', m.score], ['피버', feverOn ? '×2' : Math.round(m.fever || 0) + '%']],
+      slots: gHtml + v59MoreHtml(),
+      hp: null, boost: null, menu: v59Match3Menu(m, goals, gp)
+    };
+  }
+  if (gid === 'tileking') {
+    const tk = W.tileState ? W.tileState() : null; if (!tk) return null;
+    const total = (tk.tiles || []).length; const gone = (tk.tiles || []).filter(t => t.gone).length; const remain = total - gone;
+    return {
+      game: 'tileking', alert: tk.time <= 10,
+      bar: total ? gone / total * 100 : 0, lv: 'S.' + tk.stage, big: V59_CLK(tk.time),
+      sub: tk.stage + '단계 · ' + (tk.seq ? '연속 매치' : '자유 매치'),
+      chips: [['점수', tk.score], ['타일', remain]],
+      slots: v59MoreHtml(), hp: null, boost: null, menu: v59TileMenu(tk, remain)
+    };
+  }
+  return null;
+};
+
+V59.ensure = function(){
+  if (V59.hud) return;
+  const play = $('#arcadePlay'); if (!play) return;
+  const hud = document.createElement('div');
+  hud.id = 'v59Hud'; hud.className = 'v59-hud'; hud.setAttribute('aria-hidden', 'true');
+  hud.innerHTML =
+    '<i class="v59-bar"><b id="v59BarFill"></b></i>' +
+    '<span class="v59-lv" id="v59Lv">Lv.1</span>' +
+    '<div class="v59-chips" id="v59Chips"></div>' +
+    '<div class="v59-center"><b id="v59Big"></b><span id="v59Sub"></span></div>' +
+    '<button type="button" class="v59-back" id="v59Back" aria-label="일시정지 · 상세 메뉴">←</button>' +
+    '<div class="v59-slots" id="v59Slots"></div>' +
+    '<div class="v59-hp" id="v59Hp" hidden><span class="v59-hp-track"><i id="v59HpFill"></i></span><b id="v59HpTxt"></b></div>' +
+    '<button type="button" class="v59-boost" id="v59Boost" hidden><span>부스트</span><b id="v59BoostTxt">READY</b></button>';
+  play.appendChild(hud);
+  V59.hud = hud;
+  V59.el = {
+    bar: $('#v59BarFill'), lv: $('#v59Lv'), chips: $('#v59Chips'), big: $('#v59Big'), sub: $('#v59Sub'),
+    back: $('#v59Back'), slots: $('#v59Slots'), hp: $('#v59Hp'), hpFill: $('#v59HpFill'), hpTxt: $('#v59HpTxt'),
+    boost: $('#v59Boost'), boostTxt: $('#v59BoostTxt')
+  };
+  hud.addEventListener('click', (e) => {
+    const t = e.target;
+    if (t.closest('#v59Back') || t.closest('.v59-more')) { e.preventDefault(); V59.openMenu(); return; }
+    if (t.closest('#v59Boost')) { e.preventDefault(); V59.aquaBoost(); return; }
+  });
+  V59.prepareMenu(document.getElementById('arcadePause'));
+};
+
+V59.apply = function(m){
+  const hud = V59.hud, e = V59.el; if (!hud || !e) return;
+  if (!m) { V59.hide(); return; }
+  if (hud.getAttribute('data-game') !== m.game) { hud.setAttribute('data-game', m.game); V59._ch = null; V59._sl = null; }
+  const bw = (Math.max(0, Math.min(100, m.bar || 0))).toFixed(1) + '%';
+  if (e.bar.style.width !== bw) e.bar.style.width = bw;
+  if (e.lv.textContent !== m.lv) e.lv.textContent = m.lv;
+  if (e.big.textContent !== m.big) e.big.textContent = m.big;
+  e.big.classList.toggle('low', !!m.alert);
+  const subT = m.sub || ''; if (e.sub.textContent !== subT) e.sub.textContent = subT;
+  const ch = v59ChipsHtml(m.chips); if (V59._ch !== ch) { V59._ch = ch; e.chips.innerHTML = ch; }
+  const sl = m.slots || ''; if (V59._sl !== sl) { V59._sl = sl; e.slots.innerHTML = sl; }
+  if (m.hp) {
+    if (e.hp.hidden) e.hp.hidden = false;
+    const w = m.hp.p.toFixed(1) + '%'; if (e.hpFill.style.width !== w) e.hpFill.style.width = w;
+    if (e.hpTxt.textContent !== m.hp.txt) e.hpTxt.textContent = m.hp.txt;
+    e.hp.classList.toggle('low', !!m.hp.low);
+  } else if (!e.hp.hidden) e.hp.hidden = true;
+  if (m.boost) {
+    if (e.boost.hidden) e.boost.hidden = false;
+    if (e.boostTxt.textContent !== m.boost.txt) e.boostTxt.textContent = m.boost.txt;
+    e.boost.style.setProperty('--v59bp', String(Math.round(m.boost.p)));
+    e.boost.classList.toggle('on', !!m.boost.on);
+    e.boost.classList.toggle('ready', !!m.boost.ready);
+  } else if (!e.boost.hidden) e.boost.hidden = true;
+  V59._model = m;
+};
+
+V59.show = function(gid){
+  V59.ensure(); if (!V59.hud) return;
+  const play = $('#arcadePlay'); if (play) play.classList.add('v59');
+  if (V59.hud.getAttribute('data-game') !== gid) { V59.hud.setAttribute('data-game', gid); V59._ch = null; V59._sl = null; V59._lastG = gid; }
+  V59.hud.classList.add('on');
+  V59.acc = 1;
+  V59.tick(0, true);
+};
+V59.hide = function(){
+  if (V59.hud) V59.hud.classList.remove('on');
+  const p = $('#arcadePlay'); if (p) p.classList.remove('v59');
+  V59.game = null; V59._ch = null; V59._sl = null;
+};
+V59.tick = function(dt, force){
+  const play = $('#arcadePlay'); const ar = W.arcade;
+  if (!play || !ar || !ar.active || !play.classList.contains('show')) { if (V59.hud && V59.hud.classList.contains('on')) V59.hide(); return; }
+  if (!V59.hud) V59.ensure(); if (!V59.hud) return;
+  if (!V59.hud.classList.contains('on') || V59._lastG !== ar.active) { V59._lastG = ar.active; if (!V59.hud.classList.contains('on')) V59.hud.classList.add('on'); play.classList.add('v59'); V59._ch = null; V59._sl = null; force = true; }
+  V59.acc = (V59.acc || 0) + (dt || 0);
+  if (!force && V59.acc < 0.08) return; V59.acc = 0;
+  if (ar.lastResult || ($('#arcadeResult') && $('#arcadeResult').classList.contains('show'))) return;
+  let m = null; try { m = V59.model(ar.active); } catch (e) { m = null; }
+  V59.apply(m);
+};
+
+V59.aquaBoost = function(){
+  try { const slim = D.V106 && D.V106.aquaSlim; if (slim && slim.boost) { slim.boost(); V59.acc = 1; } } catch (e) {}
+};
+
+/* ---------------- 펼침 상세 메뉴 (기존 #arcadePause 를 다크 프로스트 상세 메뉴로 확장) ---------------- */
+V59.prepareMenu = function(dlg){
+  if (!dlg || dlg._v59m) return;
+  dlg._v59m = true; dlg.classList.add('v59m');
+  const body = document.createElement('div'); body.id = 'v59mBody'; body.className = 'v59m-body';
+  const btns = Array.from(dlg.querySelectorAll(':scope > button'));
+  const firstBtn = btns[0] || null;
+  if (firstBtn) dlg.insertBefore(body, firstBtn); else dlg.appendChild(body);
+  if (firstBtn) firstBtn.classList.add('v59m-go');
+  const leave = dlg.querySelector('.leave'); if (leave) leave.classList.add('v59m-leave');
+  dlg.addEventListener('click', (e) => {
+    const b = e.target.closest ? e.target.closest('[data-v59m]') : null; if (!b) return;
+    const act = b.getAttribute('data-v59m');
+    if (act === 'mute') { e.preventDefault(); e.stopPropagation(); V59.toggleMute(); }
+    else if (act === 'retry') { e.preventDefault(); e.stopPropagation(); V59.retry(); }
+    else if (act === 'buy') { e.preventDefault(); e.stopPropagation(); V59.buyStat(b.getAttribute('data-k')); }
+  });
+  dlg.addEventListener('toggle', () => { if (dlg.open) { try { V59.fillMenu(); } catch (e) {} } });
+};
+
+V59.fillMenu = function(){
+  const dlg = document.getElementById('arcadePause'); if (!dlg) return;
+  const body = document.getElementById('v59mBody'); if (!body) return;
+  const id = W.arcade && W.arcade.active; if (!id) { body.innerHTML = ''; return; }
+  let m = null; try { m = V59.model(id); } catch (e) {}
+  const menu = m && m.menu; if (!menu) { body.innerHTML = ''; return; }
+  const h2 = dlg.querySelector('#pauseTitle'); if (h2) h2.textContent = menu.title;
+  const muted = !!(D.game.settings && D.game.settings.muted);
+  const stats = (menu.stats || []).map(s => '<div class="v59m-stat"><em>' + esc(s[0]) + '</em><b>' + esc(s[1]) + '</b></div>').join('');
+  const extras = '<div class="v59m-acts">' +
+      '<button type="button" class="v59m-act mute' + (muted ? ' on' : '') + '" data-v59m="mute"><img src="' + V59_ICONS.mute + AV + '" alt="" draggable="false"><span>' + (muted ? '소리 켜기' : '소리 끄기') + '</span></button>' +
+      '<button type="button" class="v59m-act retry" data-v59m="retry"><img src="' + V59_ICONS.retry + AV + '" alt="" draggable="false"><span>다시 도전</span></button>' +
+    '</div>';
+  body.innerHTML = '<div class="v59m-stats">' + stats + '</div><div class="v59m-sec">' + (menu.sec || '') + '</div>' + extras;
+};
+
+V59.openMenu = function(){
+  const play = $('#arcadePlay'); const ar = W.arcade; const id = ar && ar.active;
+  if (!id || !play || !play.classList.contains('show') || ar.lastResult || ($('#arcadeResult') && $('#arcadeResult').classList.contains('show'))) return;
+  const dlg = document.getElementById('arcadePause'); if (!dlg) return;
+  if (dlg.open) return;
+  if (id === 'survival' && ar.sv && ar.sv.paused) return;          /* 레벨업 · 상자 · 이어가기 중에는 열지 않음 */
+  if (id === 'aqua' && $('#aquaRoomBtn') && $('#aquaRoomBtn').classList.contains('on')) return;
+  if (id === 'match3' && ar.m3 && ar.m3.busy && !ar.m3.over) return;
+  V59.prepareMenu(dlg);
+  ar.paused = true;
+  const def = D.ARCADE_GAMES[id] || { ko: '' };
+  const sm = dlg.querySelector('small'); if (sm) sm.textContent = def.ko;
+  const pt = dlg.querySelector('p'); if (pt) pt.textContent = V59_TIPS[id] || '';
+  const lv = dlg.querySelector('.leave'); if (lv) lv.textContent = id === 'aqua' ? '정산하고 나가기' : '나가기 · 오락실';
+  V59.fillMenu();
+  try { Sfx().open && Sfx().open(); } catch (e) {}
+  try { dlg.showModal(); } catch (e) { try { dlg.setAttribute('open', ''); } catch (er) {} }
+};
+
+V59.toggleMute = function(){
+  try {
+    const s = D.game.settings; s.muted = !s.muted; D.save(); applyAudio();
+    const S = Sfx(); if (!s.muted && S.click) S.click();
+  } catch (e) {}
+  V59.fillMenu();
+};
+V59.buyStat = function(k){
+  try {
+    const slim = D.V106 && D.V106.aquaSlim;
+    if (slim && slim.buyStat) { const r = slim.buyStat(k); if (r) { try { Sfx().coin && Sfx().coin(); } catch (e) {} } }
+  } catch (e) {}
+  V59.fillMenu();
+};
+V59.retry = function(){
+  const ar = W.arcade; const id = ar && ar.active; if (!id) return;
+  let stage = 1; try { stage = (W.arcadeState().stage) || ar.stage || 1; } catch (e) { stage = ar.stage || 1; }
+  const opts = {};
+  if (id === 'survival') { opts.mode = (ar.sv && ar.sv.mode) || 'quick'; opts.cls = ar.sv && ar.sv.cls; }
+  if (ar.hotMode) opts.hot = true;
+  try { if (AUI.resumeArcade) AUI.resumeArcade(); } catch (e) {}
+  ar.paused = false;
+  try { AUI.exitGameToField(); } catch (e) {}
+  setTimeout(() => { try { if (D.app && D.app.enterArcade) D.app.enterArcade(id, stage, opts); else W.arcadeStart(id, stage, opts); } catch (e) {} }, 90);
+};
+
+/* 기존 훅에 연결 */
+const _v59ShowGameUI = AUI.showGameUI;
+AUI.showGameUI = function(gameId){ const r = _v59ShowGameUI.apply(this, arguments); try { V59.show(gameId); } catch (e) {} return r; };
+const _v59UpdateArcadeUI = AUI.updateArcadeUI;
+AUI.updateArcadeUI = function(dt){ _v59UpdateArcadeUI.apply(this, arguments); try { V59.tick(dt); } catch (e) {} };
+const _v59ExitField = AUI.exitGameToField;
+AUI.exitGameToField = function(){ try { V59.hide(); } catch (e) {} return _v59ExitField.apply(this, arguments); };
+const _v59ExitHub = AUI.exitGameToHub;
+AUI.exitGameToHub = function(){ try { V59.hide(); } catch (e) {} return _v59ExitHub.apply(this, arguments); };
+AUI.v59 = V59;
+
 function applyAudio(){ try { const s = D.game.settings; Sfx().setVolumes && Sfx().setVolumes({ bgm: s.bgm, sfx: s.sfx, voice: s.voice }); Sfx().setMuted && Sfx().setMuted(!!s.muted); } catch (e) {} }
 
 })(window.CPL);
