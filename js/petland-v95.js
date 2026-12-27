@@ -109,11 +109,23 @@ function heroMaxHp(mode, hero, equipmentHp){
   const base = mode === 'dungeon' ? 180 : 104 + (level - 1) * 12;
   return base + equipmentHp + (Math.max(1, hero.gearLv || 1) - 1) * 8;
 }
+// DEF 16 is the starter loadout. Keep that damage baseline and round once.
+W.heroDamageTaken = function(player, raw, boss = false){
+  if (!(raw > 0)) return 0;
+  const cls = D.game.hero?.cls;
+  const factor = player.block ? 0.75 : cls === 'barbarian' ? 1.15 : boss && cls === 'rogue' ? 1.05 : 1;
+  return Math.max(1, Math.round(raw * factor * 56 / (40 + (player.defense ?? 16))));
+};
 W.syncHeroHealth = function(){
   const hero = D.game.hero || {};
-  const bonus = W.equipState().bonus.hp;
+  const gear = W.equipState();
+  const bonus = gear.bonus.hp;
   function sync(player, mode){
     if (!player) return;
+    // Refresh even on swaps that leave maximum HP unchanged.
+    player.moveSpeed = gear.stats.spd;
+    player.defense = gear.stats.def;
+    player.block = gear.cls === 'knight' && gear.shieldOn;
     const next = heroMaxHp(mode, hero, bonus);
     if (player.maxHp === next && player.hp != null) return;
     // Keep fractional HP: rounding here would allow healing by swapping gear.

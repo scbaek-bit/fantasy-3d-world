@@ -450,7 +450,7 @@ W.enterDungeon = function(){
   G.boss = makeBoss();
   W.dungeonResetCam(); if (G.player.maxHp < 180) { G.player.maxHp = 180; } G.player.hp = G.player.maxHp;
   { const _pd0 = window.innerWidth / window.innerHeight < 0.85 ? 17.2 : 15.2; G.camDist = _pd0; const _pp = Math.sin(0.96); G.cam.position.set(entry.x, 1.35 + _pp * _pd0, entry.z + Math.cos(0.96) * _pd0); }
-  G.strike = { combo: 0 }; G.lastStrike = ''; G.skillCd = 0; G.dodgeCd = 0; G.heroReactT = 0; G.heroSquash = 0;
+  G.strike = { combo: 0 }; G.lastStrike = ''; G.skillCd = 0; G.dodgeCd = 0; G.dodgeT = 0; G._inX = G._inZ = 0; G.heroReactT = 0; G.heroSquash = 0;
   if (G.hero) { try { G.hero.dispose?.(); G.scene.remove(G.hero.group); } catch (e) {} }
   G.hero = W.makeClassHero ? W.makeClassHero((D.game.hero || {}).cls || 'knight', {}) : null;
   if (G.hero) { G.scene.add(G.hero.group); G.hero.group.position.set(G.player.x, 0, G.player.z); }
@@ -541,6 +541,7 @@ function hitMobsInRange(px, pz, range, arc, dmg){
 W.dungeonForceAttack = function(){
   const G2 = G; if (!G2 || G2.state !== 'play') return { ok: false };
   const p = G2.player; const B = G2.boss; const g = W.heroGear ? W.heroGear() : { atk: 12, range: 2.6 };
+  if (p.atkCd > 0) return { ok: false, reason: 'cd', cd: p.atkCd };
   const range = (g.range || 2.6) + 0.6; const dmg = Math.max(6, Math.round((g.atk || 12) * 1.05));
   /* v10.8(#41579): 소프트 오토에임 — 5.5m 내 가장 가까운 적(잡몹/보스) 방향으로 스윙 전에 자동 회전 */
   const _aim = W.faceNearestEnemy ? W.faceNearestEnemy(5.5) : null;
@@ -551,7 +552,7 @@ W.dungeonForceAttack = function(){
     if (st2) { p.atkCd = st2.cd; G2.lastStrike = st2.text || ''; W.dungeonHitBoss(st2.dmg); hitBoss = true; }
   }
   if (G2.hero && G2.hero.attack) G2.hero.attack({ dur: 0.34, alt: Math.random() < 0.5, combo: ((G2.strike && G2.strike.combo) || 0) + 1 });
-  p.atkCd = Math.max(p.atkCd, 0.3); G2.atkFxT = 0.2; G2.heroSquash = 0.5; G2.heroReactT = 0.3;
+  p.atkCd = Math.max(p.atkCd, g.cd || 0.3); G2.atkFxT = 0.2; G2.heroSquash = 0.5; G2.heroReactT = 0.3;
   if (mobHits || hitBoss) { try { window.GameAudio && window.GameAudio.whoosh && window.GameAudio.whoosh(1); } catch (e) {} try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(14); } catch (e) {} }
   const xp = hitBoss || mobHits ? (D.addHeroXp ? D.addHeroXp(2) : null) : null; if (xp && xp.ups && D.UI && D.UI.toast) D.UI.toast('모험가 레벨 업! Lv.' + xp.lvl, 'good');
   return { ok: true, hit: mobHits > 0 || hitBoss, mobs: mobHits, boss: hitBoss, dmg, aim: _aim || null };
@@ -587,7 +588,7 @@ W.dungeonDodge = function(){
   const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
   const nx = p.x + dx * 3.6, nz = p.z + dz * 3.6;
   if (G2.canWalk(nx, p.z)) p.x = nx; if (G2.canWalk(p.x, nz)) p.z = nz;
-  G2.dodgeCd = 1.0; G2.heroSquash = 0.6; G2.heroReactT = 0.25; if (G2.hero && G2.hero.dash) G2.hero.dash();
+  G2.dodgeCd = 1.0; G2.dodgeT = 0.2; G2.heroSquash = 0.6; G2.heroReactT = 0.25; if (G2.hero && G2.hero.dash) G2.hero.dash();
   if (G2.fx) G2.fx.burst(p.x, 0.25, p.z, { color: 0xf2e7cf, count: 10, speed: 1.8, up: 1.0, size: 0.34, life: 0.45, tex: 'smoke' });
   try { window.GameAudio && window.GameAudio.roll && window.GameAudio.roll(); } catch (e) {}
   try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(12); } catch (e) {}
@@ -684,13 +685,14 @@ function dgWallFade(){
 W.updateDungeon = function(dt, input){
   const G2 = G; if (!G2.scene || G2.state === 'idle') return;
   G2.t += dt; const t = G2.t; const p = G2.player;
+  G2.dodgeT = Math.max(0, (G2.dodgeT || 0) - dt);
   G2.skillCd = Math.max(0, (G2.skillCd || 0) - dt); G2.dodgeCd = Math.max(0, (G2.dodgeCd || 0) - dt);
   G2.heroReactT = Math.max(0, (G2.heroReactT || 0) - dt); G2.heroSquash = Math.max(0, (G2.heroSquash || 0) - dt * 2.8);
-  G2._inX = input.x; G2._inZ = input.z;
   // 이동 (고정 탑다운 카메라: UP = -z 화면 안쪽 · RIGHT = +x)
   let ix = input.x, iz = input.z; const mag = Math.hypot(ix, iz); if (mag > 1) { ix /= mag; iz /= mag; }
   { const _cya = Math.cos(G2.camYaw || 0), _sya = Math.sin(G2.camYaw || 0); const _wx = ix * _cya + iz * _sya, _wz = -ix * _sya + iz * _cya; ix = _wx; iz = _wz; } /* v10.5: 카메라 기준 이동 */
-  const SPD = 8.0; const tvx = ix * SPD, tvz = iz * SPD;
+  G2._inX = ix; G2._inZ = iz;
+  const SPD = (p.moveSpeed ?? 7.4) * (8 / 7.4); const tvx = ix * SPD, tvz = iz * SPD;
   p.vx += (tvx - p.vx) * Math.min(1, dt * 20); p.vz += (tvz - p.vz) * Math.min(1, dt * 20);
   if (G2.state === 'play') {
     const nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
@@ -758,8 +760,8 @@ W.updateDungeon = function(dt, input){
           if (m.swingT <= 0.14) {
             m.swingHit = true;
             const d2 = Math.hypot(p.x - m.x, p.z - m.z);
-            if (d2 <= Math.max(2.0, (m.RT.teleR || 2.0) + 0.35)) {
-              let dd = m.RT.dmg; const hc = (D.game.hero || {}).cls; if (hc === 'knight') dd = Math.round(dd * 0.75); else if (hc === 'barbarian') dd = Math.round(dd * 1.15);
+            if (!G2.dodgeT && d2 <= Math.max(2.0, (m.RT.teleR || 2.0) + 0.35)) {
+              const dd = W.heroDamageTaken(p, m.RT.dmg);
               p.hp = Math.max(0, p.hp - dd); G2.hitFx = 0.35; G2.hurtFxT = 0.3;
               try { window.GameAudio && window.GameAudio.hurt && window.GameAudio.hurt(); } catch (e) {}
               if (G2.fx) G2.fx.burst(p.x, 1.25, p.z, { color: 0xffb0a0, count: 12, speed: 3.0, up: 2.0, size: 0.3, life: 0.4, tex: 'star_08' });
@@ -803,7 +805,7 @@ W.updateDungeon = function(dt, input){
   }
   // 자동 공격 (가까운 잡몹 또는 보스)
   if (G2.state === 'play') {
-    p.atkCd -= dt;
+    p.atkCd = Math.max(0, p.atkCd - dt);
     if (p.atkCd <= 0 && nearestMob && nearestD < 3.2) { p.facing = Math.atan2(nearestMob.x - p.x, nearestMob.z - p.z); W.dungeonForceAttack(); }
   }
   // 보스 AI
@@ -815,7 +817,6 @@ W.updateDungeon = function(dt, input){
       if (d > 4.2) { B.x += (p.x - B.x) / d * B.spd * dt; B.z += (p.z - B.z) / d * B.spd * dt; }
       B.group.rotation.y = Math.atan2(p.x - B.x, p.z - B.z);
       B.t += dt; if (B.t > 4.2) { B.t = 0; B.tele = { x: p.x, z: p.z, r: 4.6, t: 1.15 }; G2.teleRing.visible = true; if (D.UI && D.UI.say) D.UI.say('boss:tele', '으르렁… 받아라!', B.x, 9.4, B.z, G2.cam, 1.5); }
-      p.atkCd -= dt;
       if (p.atkCd <= 0 && d < (W.heroGear ? W.heroGear().range : 2.6) + 3.0 && W.heroDungeonStrike) {
         const st2 = W.heroDungeonStrike(p.x, p.z, B.x, B.z, G2.strike || (G2.strike = { combo: 0 }));
         if (st2) { p.atkCd = st2.cd; G2.atkFxT = 0.2; G2.lastStrike = st2.text || ''; if (G2.hero && G2.hero.attack) G2.hero.attack({ dur: 0.4 }); W.dungeonHitBoss(st2.dmg); }
@@ -826,7 +827,7 @@ W.updateDungeon = function(dt, input){
       if (B.tele.t <= 0) {
         G2.teleRing.visible = false;
         if (G2.fx) { G2.fx.ring(B.tele.x, B.tele.z, { color: 0xff4a3a, r0: 0.8, r1: 9.0, life: 0.55 }); G2.fx.burst(B.tele.x, 0.6, B.tele.z, { color: 0xff8a6a, count: 22, speed: 4.2, up: 2.8, size: 0.4, life: 0.7, tex: 'smoke' }); }
-        if (Math.hypot(p.x - B.tele.x, p.z - B.tele.z) < B.tele.r) { let dd = 22; const hc = (D.game.hero || {}).cls; if (hc === 'knight') dd = Math.round(dd * 0.75); else if (hc === 'barbarian') dd = Math.round(dd * 1.15); else if (hc === 'rogue') dd = Math.round(dd * 1.05); p.hp = Math.max(0, p.hp - dd); G2.hitFx = 0.35; try { window.GameAudio && window.GameAudio.hurt && window.GameAudio.hurt(); } catch (e) {} }
+        if (!G2.dodgeT && Math.hypot(p.x - B.tele.x, p.z - B.tele.z) < B.tele.r) { const dd = W.heroDamageTaken(p, 22, true); p.hp = Math.max(0, p.hp - dd); G2.hitFx = 0.35; try { window.GameAudio && window.GameAudio.hurt && window.GameAudio.hurt(); } catch (e) {} }
         try { window.GameAudio && window.GameAudio.thud && window.GameAudio.thud(); } catch (e) {}
         B.tele = null; B.state = 'stun'; B.t = 0;
         if (p.hp <= 0) {

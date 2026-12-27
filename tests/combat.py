@@ -1,0 +1,22 @@
+# Run from repo root with a local static server on port 3000. Uses a fresh browser profile.
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--enable-unsafe-swiftshader'])
+ t=b.new_page(viewport={'width':360,'height':740},is_mobile=True,has_touch=True)
+ t.set_default_timeout(150000)
+ t.on('pageerror',lambda e: print(str(e)[:110]))
+ t.goto('http://127.0.0.1:3000/?v=40',wait_until='domcontentloaded')
+ print(t.title(),t.locator("body").inner_text()[:60])
+ t.locator('#titleStartLabel').tap()
+ t.locator('input:visible').first.fill('조작검수')
+ t.get_by_text('이름 확인',exact=True).first.tap()
+ t.wait_for_timeout(700)
+ t.get_by_text('모험 시작',exact=True).last.tap()
+ t.wait_for_timeout(2000)
+ if t.locator('body.cutting').count(): t.touchscreen.tap(57,95)
+ t.locator('body.mode-field #btnAttack').wait_for()
+ print('FIELD')
+ if t.locator('#poke.on').count(): t.locator('#pokeNext').evaluate('e=>e.click()')
+ print(t.evaluate(open('tests/combat.js').read()))
+ print(t.evaluate(open('tests/combat-classes.js').read()))
+ b.close()
