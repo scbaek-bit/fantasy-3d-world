@@ -17,7 +17,7 @@ const V108 = D.V108 = D.V108 || {};
 const THREE = window.THREE;
 
 /* ================================================================ 0) 에셋 목록 */
-const Q = '?v=54';
+const Q = '?v=55';
 const CUTE_BASE = 'assets/models/fish/cute/';
 const REEF_BASE = 'assets/models/golly_reef/';
 const S = 0.01;                      /* 1px = 0.01 unit (바다 26 x 16 unit) */
@@ -25,8 +25,18 @@ const AWW = 2600, AWH = 1600;
 const FOCUS_Y = 0.62;                /* (구) 탑다운 시절 기준 수영 높이 — 사이드뷰에서는 logical y → world Y 로 직접 매핑 */
 /* v10.9(?v=40): 3/4 옆 수족관(수중 단면) — logical x→world X, logical y→world Y(높이), z=0 수영 평면 */
 const BED_Y = -8.2;                  /* 해저 모래 바닥 */
-const SURF_Y = 7.35;                 /* 반짝이는 수면 천장 (플레이 최고 높이 7.6 부근 — 위로 헤엄치면 올려다보이는 물수면) */
+const SURF_Y = 10.5;                 /* v55(#43309): 수면 천장을 3.15 world 높여 카메라 줌아웃 여유 확보 (TANK_TOP 10.2 = SURF_Y-0.30) */
 const CAM_PITCH = 0.22;              /* 수평선 아래 약 12.6° 내려다보는 3/4 옆뷰 (12~20° 범위) */
+/* v55(#43309): 6챕터 바이옴 — 5스테이지마다 물빛·안개·조명·햇빛 기둥·코스틱 팔레트 로테이션 */
+const BIOMES = [
+  { name: '산호초 맑은 바다',  bg: 0x0d7fa6, fog: 0x209acc, fogD: 0.022, hemiSky: 0xfff6ed, hemiGround: 0x82b4ef, hemiInt: 0.64, sun: 0xfff3d6, sunInt: 0.87, skirt: 0x118ab4, surface: 0xffffff, ray: 0xffffff, caustic: 0xfffbe0, vignette: 0xffffff, backdrop: 0xffffff, sand: 0xffffff },
+  { name: '에메랄드 해초 숲',  bg: 0x0c7a63, fog: 0x1fc79b, fogD: 0.022, hemiSky: 0xeaffd9, hemiGround: 0x6fd0a0, hemiInt: 0.66, sun: 0xf4ffe0, sunInt: 0.86, skirt: 0x0f8f72, surface: 0xd8fff0, ray: 0xeaffd0, caustic: 0xe8ffe0, vignette: 0xd8fff0, backdrop: 0xd6ffe6, sand: 0xf2ffe0 },
+  { name: '황금 노을 만',      bg: 0x8a4a1f, fog: 0xf2a24c, fogD: 0.020, hemiSky: 0xffe0b8, hemiGround: 0xff9f6a, hemiInt: 0.66, sun: 0xffd27a, sunInt: 0.95, skirt: 0xb8632c, surface: 0xffd9a0, ray: 0xffd27a, caustic: 0xffe2a8, vignette: 0xffd9a8, backdrop: 0xffd9b0, sand: 0xffe6c4 },
+  { name: '깊은 남색 심해',    bg: 0x081440, fog: 0x12307a, fogD: 0.028, hemiSky: 0xa9c4ff, hemiGround: 0x16255c, hemiInt: 0.74, sun: 0x8fb4ff, sunInt: 0.72, skirt: 0x0b1f5c, surface: 0x9fc0ff, ray: 0x9fc8ff, caustic: 0xbcd4ff, vignette: 0x9fb8ff, backdrop: 0x9fb8ff, sand: 0xc8d4f0 },
+  { name: '빙하 북극해',        bg: 0x2f7fa8, fog: 0xc9efff, fogD: 0.020, hemiSky: 0xf4fcff, hemiGround: 0xa6dcf0, hemiInt: 0.72, sun: 0xe9f9ff, sunInt: 0.9,  skirt: 0x5fa8cc, surface: 0xe6f8ff, ray: 0xffffff, caustic: 0xf0fbff, vignette: 0xe0f4ff, backdrop: 0xe8f6ff, sand: 0xf0f8ff },
+  { name: '신비한 발광 해구',  bg: 0x170a38, fog: 0x3a1c7c, fogD: 0.032, hemiSky: 0xd2a6ff, hemiGround: 0x341a66, hemiInt: 0.78, sun: 0x9d7bff, sunInt: 0.8,  skirt: 0x24105a, surface: 0x9f7bff, ray: 0x7ff3ff, caustic: 0x7ff3ff, vignette: 0xa070ff, backdrop: 0xc89fff, sand: 0xb8a8e8 }
+];
+function biomeFor(stage){ const i = Math.max(0, Math.min(5, Math.floor((Math.max(1, Math.min(30, Math.round(stage || 1))) - 1) / 5))); return BIOMES[i]; }
 const W2X = (x) => (x - AWW / 2) * S;
 const W2Y = (y) => (AWH / 2 - y) * S; /* v10.9: 2D 화면 위(logical y 작음)=수면 쪽(높은 world Y), 아래=해저 */
 
@@ -524,8 +534,8 @@ function buildScene(G){
   scene.fog = new THREE.FogExp2(0x209acc, 0.022);
   /* 광량 합 ~1.0 — 과노출로 원색이 파스텔로 뜨지 않게 (팝 캔디 산호초 색 살리기) */
   /* ① 툰 명암 전용 조명 — 외곽선/림라이트 없음. 하늘광 + 위쪽 태양광만 (3단계 셀 명암이 또렷하게) */
-  const hemi = new THREE.HemisphereLight(0xfff6ed, 0x82b4ef, 0.64); scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff3d6, 0.87); sun.position.set(4.5, 16, 10); scene.add(sun);
+  const hemi = new THREE.HemisphereLight(0xfff6ed, 0x82b4ef, 0.64); scene.add(hemi); A3.hemi = hemi;
+  const sun = new THREE.DirectionalLight(0xfff3d6, 0.87); sun.position.set(4.5, 16, 10); scene.add(sun); A3.sun = sun;
   const cam = new THREE.PerspectiveCamera(38, Wp / Hp, 0.1, 140); A3.cam = cam; scene.add(cam);
 
   const track = (t2) => { A3.sessionTex.push(t2); return t2; };
@@ -563,6 +573,7 @@ function buildScene(G){
     ray.position.set(x,1,-3.2); ray.scale.set(2.6 + Math.cos(x),19,1);
     ray.rotation.z = -0.32; scene.add(ray);
   }
+  A3.beamMat = beamMat;
   /* ---- 4) 해저 모래 바닥 (① 툰 명암 + 파스텔 피치빛 모래결) + 흔들리는 코스틱 물빛 ---- */
   const sandTex = track(mkSandTex()); sandTex.repeat.set(24, 18);
   const floorMat = trackMat(new THREE.MeshToonMaterial({ map: sandTex, color: 0xffffff, gradientMap: toonGrad() }));
@@ -698,6 +709,22 @@ function buildScene(G){
   } catch (e) {}
 
   A3.ready = true; A3.builds++;
+  /* v55(#43309): 챕터 바이옴 팔레트 적용 — 물빛·안개·조명·스커트·수면·햇빛 기둥·코스틱·비네트 */
+  try {
+    const bm = biomeFor(G && G.stage); A3.biome = bm;
+    scene.background.setHex(bm.bg);
+    if (scene.fog) { scene.fog.color.setHex(bm.fog); scene.fog.density = bm.fogD; }
+    hemi.color.setHex(bm.hemiSky); hemi.groundColor.setHex(bm.hemiGround); hemi.intensity = bm.hemiInt;
+    sun.color.setHex(bm.sun); sun.intensity = bm.sunInt;
+    if (A3.skirt) A3.skirt.material.color.setHex(bm.skirt);
+    if (A3.surface) A3.surface.material.color.setHex(bm.surface);
+    if (A3.backdrop) A3.backdrop.material.color.setHex(bm.backdrop);
+    if (A3.floor && A3.floor.material && A3.floor.material.color) A3.floor.material.color.setHex(bm.sand);
+    if (A3.beamMat) A3.beamMat.color.setHex(bm.ray);
+    if (A3.rayMat && A3.rayMat.color) A3.rayMat.color.setHex(bm.ray);
+    for (let i = 0; i < A3.caustics.length; i++) { try { A3.caustics[i].m.material.color.setHex(bm.caustic); } catch (e) {} }
+    if (A3.vignette && A3.vignette.material && A3.vignette.material.color) A3.vignette.material.color.setHex(bm.vignette);
+  } catch (e) {}
   return true;
 }
 
@@ -749,7 +776,7 @@ function frame(dt){
   const TANK_TOP = SURF_Y - 0.30, TANK_BOT = BED_Y + 0.15, TANK_H = TANK_TOP - TANK_BOT;
   let viewHpx = ah / Math.max(0.05, scale);
   let viewH = viewHpx * S;
-  const maxViewH = TANK_H * 0.92;   /* ≈ 14.0 world units */
+  const maxViewH = TANK_H;   /* v55(#43309): 수조 천장~바닥 전체(18.25 world) — 성장 줌아웃 상한, 수면 위/해저 밖 0 */
   if (viewH > maxViewH) { viewH = maxViewH; viewHpx = viewH / S; }
   const fovRad = 38 * Math.PI / 180;
   const H = (viewH * Math.cos(CAM_PITCH)) / (2 * Math.tan(fovRad / 2));   /* z=0 평면까지의 거리 */
@@ -1126,12 +1153,14 @@ function status(){
     eyeTex: [],
     expression: 'normal', skin: (A3.G && A3.G.aquaSkin) || null, rare: (A3.G && A3.G.rareN) || 0,
     render: A3.renderInfo || null, dprMul: +(A3.perf ? A3.perf.dprMul : 1).toFixed(2), webglDead: !!A3.webglDead,
+    biome: A3.biome ? { name: A3.biome.name, bg: '#' + A3.biome.bg.toString(16).padStart(6, '0'), fog: '#' + A3.biome.fog.toString(16).padStart(6, '0'), fogD: A3.biome.fogD } : null,
     reefDraws: Object.keys(A3.reefSrc).reduce((n, k) => n + (A3.reefSrc[k] && A3.reefSrc[k].draws || 0), 0)
   };
 }
 V108.aqua3D.start = start; V108.aqua3D.stop = stop; V108.aqua3D.frame = frame; V108.aqua3D.status = status; V108.aqua3D.faceStatus = V108.aqua3D.status;
 /* v52(#14): 종별 몸집 보정 visK 조회 (v106 포식 판정에서 사용) */
 V108.aqua3D.visKFor = function(art, seed){ try { const k = fishFileFor(art || 'clown', seed || 0); return (k && A3.fishSrc[k] && A3.fishSrc[k].visK) || 1; } catch (e) { return 1; } };
+V108.aqua3D.biomeFor = biomeFor; V108.aqua3D.BIOMES = BIOMES;
 V108.aqua3D.playerVisKFor = function(lv){ try { const art = playerArtFor(lv || 1); const k = fishFileFor(art, 0); return (k && A3.fishSrc[k] && A3.fishSrc[k].visK) || 1; } catch (e) { return 1; } };
 if (V106) { V106.aqua3D = V108.aqua3D; }
 /* 테스트 편의: 표정 강제 + 프로브 */

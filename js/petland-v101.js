@@ -14,7 +14,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
 const TAU = Math.PI * 2;
-const Q = '?v=54';
+const Q = '?v=55';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const V101 = D.V101 = D.V101 || {};
 V101.VERSION = '10.8.0';
@@ -28,7 +28,7 @@ try { D.VERSION = '10.8.0'; } catch (e) {}
     tileking:'트레이에 같은 타일 3개를 나란히 모으세요. 올리기로 최대 5개를 잠시 보관할 수 있어요.',
     rush:'좌우로 움직여 파란 게이트를 통과하세요. 보스의 돌진 예고가 보이면 보스 앞에 화력을 모으세요.',
     survival:'드래그로 이동하고 공격은 자동으로 맡기세요. 바닥의 젬을 모으면 새 능력을 고를 수 있어요.',
-    aqua:'작은 물고기를 먹고 성장하세요. 순위를 누르면 상위 5명이 보여요. 나가면 지금까지의 기록을 정산해요.'
+    aqua:'작은 물고기를 먹고 성장하세요. 초록 이름=먹이 · 빨강 이름=천적! 나가면 지금까지의 기록을 정산해요.'
   };
   const menu = document.createElement('dialog');
   menu.id = 'arcadePause';
@@ -52,7 +52,7 @@ try { D.VERSION = '10.8.0'; } catch (e) {}
     ar.paused = true;
     menu.querySelector('small').textContent = D.ARCADE_GAMES[id].ko;
     menu.querySelector('p').textContent = tips[id];
-    menu.querySelector('.leave').textContent = id === 'aqua' ? '기록 정산하기' : '이번 판 종료하기';
+    menu.querySelector('.leave').textContent = id === 'aqua' ? '정산하고 나가기' : '이번 판 종료하기';
     menu.showModal();
   }
   function resume(){
@@ -154,7 +154,7 @@ try {
       });
       const card = el.querySelector('.res-card'); if (card) card.classList.add('v101-res');
       const btns = el.querySelector('.res-btns');
-      if (btns && !btns.querySelector('[data-v101-res-roadmap]')) {
+      if (btns && gid !== 'aqua' && !btns.querySelector('[data-v101-res-roadmap]')) {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'v9-btn v101-res-rm'; b.setAttribute('data-v101-res-roadmap', gid); b.innerHTML = UI.icon('map') + '로드맵';
         const hub = btns.querySelector('[data-res-hub]'); if (hub) btns.insertBefore(b, hub); else btns.appendChild(b);
       }
@@ -240,7 +240,7 @@ function roadmapHtml(gid){
     const cx = p.x, cy = p.y - 52;
     svg += '<g class="v101-rm-chest' + (done ? ' done' : '') + '" data-th="' + ch.th + '" transform="translate(' + cx + ',' + cy + ')">' +
       (done ? '<circle r="24" fill="url(#v101RmGlow)"/>' : '') +
-      '<image href="' + (done ? ch.icon : LOCK_ICON) + '?v=54" x="-17" y="-23" width="34" height="34" preserveAspectRatio="xMidYMid meet"' + (done ? '' : ' opacity=".70"') + ' style="filter:drop-shadow(0 2px 2px rgba(25,45,45,.24))"/>' +
+      '<image href="' + (done ? ch.icon : LOCK_ICON) + '?v=55" x="-17" y="-23" width="34" height="34" preserveAspectRatio="xMidYMid meet"' + (done ? '' : ' opacity=".70"') + ' style="filter:drop-shadow(0 2px 2px rgba(25,45,45,.24))"/>' +
       '<rect x="-24" y="11" width="48" height="14.5" rx="7.25" fill="rgba(255,255,255,.84)" stroke="rgba(255,255,255,.95)" stroke-width="1"/>' +
       '<text y="21.6" text-anchor="middle" font-size="9.2" font-weight="800" fill="' + (done ? '#0D7A70' : '#6E787C') + '" font-family="var(--cln-font)">' + ch.th + ' 클리어</text></g>';
   });
