@@ -158,7 +158,7 @@ function starterClothTexture(cls,map,tint){
     tex.needsUpdate=true;return tex;
   }catch(e){return null;}
 }
-/* ================================================================ v52(?v=52): 달리며 공격 — 상체 공격 + 하체 달리기 레이어 블렌딩
+/* ================================================================ v52(?v=53): 달리며 공격 — 상체 공격 + 하체 달리기 레이어 블렌딩
    전신 1클립만 재생하면 달리다 공격할 때 다리가 멈춘다 → KayKit 리그 트랙을 부위별로 나눠
    하체(다리·골반·루트)는 Running_A/Idle, 상체(척추·팔·머리)는 Attack 클립을 동시에 재생한다. */
 function _partClip(srcClip, part){
@@ -963,7 +963,7 @@ W._applyAim = function(mode, p, ref, d, extra){
   if (holder) holder.autoAim = Object.assign({ angle: best.angle, d: +d.toFixed(2), near: d <= 3.5, mode: d <= 3.5 ? '360' : 'cone110', locked: best.locked, at: performance.now() }, extra || {});
   return best;
 };
-/* v52(?v=52): 조이스틱 방향 우선 조준 — 이동 입력이 있으면(at>0.15) 그 방향이 최우선(오토에임·록온 무시) */
+/* v52(?v=53): 조이스틱 방향 우선 조준 — 이동 입력이 있으면(at>0.15) 그 방향이 최우선(오토에임·록온 무시) */
 W.joyAim = function(mode){
   try {
     if (mode === 'field') {
@@ -1243,7 +1243,7 @@ W.heroFieldSkill = function(){
   return { ok: true, skill: g.skill, cls: g.cls, cd: W.FIELD_SKILL_CD };
 };
 
-/* ================================================================ v52(?v=52): 대시 잔상(고스트) — 깜빡임(visible/opacity 토글) 완전 제거 후 반투명 잔상으로 무적/회피 표현 */
+/* ================================================================ v52(?v=53): 대시 잔상(고스트) — 깜빡임(visible/opacity 토글) 완전 제거 후 반투명 잔상으로 무적/회피 표현 */
 W._dashGhosts = W._dashGhosts || [];
 W.spawnDashGhost = function(mode, n){
   try {

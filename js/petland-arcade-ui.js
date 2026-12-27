@@ -9,7 +9,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=42'; /* v10.10(?v=41): 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=53'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -99,9 +99,9 @@ AUI.renderHub = function(){
       const stars = Object.values(ag.stars || {}).reduce((x, y) => x + y, 0); const cleared = Object.keys(ag.stars || {}).length;
       const best = ag.best || 0; const unlockedMax = Math.min(30, 1 + Object.keys(ag.stars || {}).filter(k => (ag.stars[k] || 0) > 0).reduce((mx, k) => Math.max(mx, +k), 0));
       const stagesHtml = Array.from({ length: 30 }, (_, i) => { const n = i + 1; const st = ag.stars[n] || 0; const unlocked = n <= unlockedMax; return '<button type="button" class="arc-stage ' + (st ? 'done' : '') + '" data-arc-start="' + gid + '" data-stage="' + n + '"' + (unlocked ? '' : ' disabled') + '><b>' + n + '</b>' + (unlocked ? starStr(st) : '<i class="st-lock">' + IC.lock + '</i>') + '</button>'; }).join('');
-      const curMap = (D.game.survivalMap && W.SV_THEMES && W.SV_THEMES[D.game.survivalMap]) ? D.game.survivalMap : 'forest';
-      const mapChips = (W.SV_THEME_ORDER || ['forest', 'desert', 'ruins']).map(k => { const th = (W.SV_THEMES && W.SV_THEMES[k]) || { ko: k, col: '#7FF3BF' }; return '<button type="button" class="arc-sv-map' + (k === curMap ? ' on' : '') + '" data-sv-map="' + k + '" style="--mc:' + th.col + '" title="' + esc(th.sub || th.ko) + '">' + esc(th.ko) + '</button>'; }).join('');
-      const modeBtns = gid === 'survival' ? '<div class="arc-sv-modes"><span>모드</span><button type="button" data-sv-mode="quick" class="on">3분</button><button type="button" data-sv-mode="regular">10분</button><button type="button" data-sv-mode="infinite">무한</button></div>' + '<div class="arc-sv-modes arc-sv-maps"><span>맵</span>' + mapChips + '</div>' + svShopEntry() : '';
+      /* v53: 맵 3종 → 5판 단위 6챕터 바이옴 스트립 (준비 화면에서 챕터 확인·이번 판 선택) */
+      const mapChips = (W.SV_THEMES && W.SV_CHAPTERS ? W.SV_CHAPTERS : []).map((ch, ci) => { const th = (W.SV_THEMES && W.SV_THEMES[ch.theme]) || { col: '#7FF3BF' }; return '<span class="arc-sv-map' + (ci === 0 ? ' on' : '') + '" style="--mc:' + th.col + '" title="' + esc(ch.ko + ' · ' + (th.sub || '') + ' · 스테이지 ' + ch.tag) + '">' + esc(th.short || ch.ko) + '</span>'; }).join('');
+      const modeBtns = gid === 'survival' ? '<div class="arc-sv-modes"><span>모드</span><button type="button" data-sv-mode="quick" class="on">3분</button><button type="button" data-sv-mode="regular">10분</button><button type="button" data-sv-mode="infinite">무한</button></div>' + '<div class="arc-sv-modes arc-sv-maps"><span>6챕터</span>' + mapChips + '</div>' + svShopEntry() : '';
       return '<section class="arc-card arc-' + gid + '" data-game="' + gid + '">' +
         '<div class="ac-head"><div class="ac-ico">' + UI.icon(gid === 'rush' ? 'bolt' : gid === 'petdoku' ? 'choco' : gid === 'match3' ? 'candy' : gid === 'mole' ? 'mallet' : 'flame') + '</div><div class="ac-title"><b>' + def.ko + '</b><span>' + def.en + ' · ' + def.desc + '</span></div><div class="ac-stars"><b>★ ' + stars + '</b><span>' + cleared + '/30 스테이지</span></div></div>' +
         '<div class="ac-meta"><span class="ac-chip">' + UI.icon('trophy') + '최고 스테이지 ' + best + '</span><span class="ac-chip">' + UI.icon('coin') + def.counterKo + ' ' + D.arcadeCounter(gid) + '</span>' + (gid === 'petdoku' ? '<span class="ac-chip">' + UI.icon('ticket') + '뽑기권 ' + a.tickets + '</span>' : '') + (gid === 'rush' ? '<span class="ac-chip">' + UI.icon('wave') + '버프 티켓 ' + a.buffTickets + '</span>' : '') + (gid === 'survival' ? '<span class="ac-chip">' + UI.icon('aura') + '오라 조각 ' + a.shards + '</span>' : '') + ((gid === 'match3' || gid === 'mole') ? '<span class="ac-chip">' + UI.icon('candy') + '진화 사탕 ' + g.treats + '</span>' : '') + (gid === 'mole' ? '<span class="ac-chip">' + UI.icon('spark') + '최고 점수 ' + (ag.bestScore || 0) + '</span>' : '') + '</div>' +
@@ -124,6 +124,31 @@ AUI.bindEvoStrip = function(){
   const more = de.querySelector('.svf-more'), detail = de.querySelector('.svf-detail');
   if (more && detail && !more._bound) { more._bound = true; more.addEventListener('click', () => { const willOpen = detail.hasAttribute('hidden'); if (willOpen) detail.removeAttribute('hidden'); else detail.setAttribute('hidden', ''); more.setAttribute('aria-expanded', willOpen ? 'true' : 'false'); more.textContent = willOpen ? '접기 ▴' : '더보기 ▾'; }); }
   de.querySelectorAll('.svf-chip').forEach(ch => { if (ch._bound) return; ch._bound = true; ch.addEventListener('click', () => { if (!detail) return; detail.removeAttribute('hidden'); if (more) { more.setAttribute('aria-expanded', 'true'); more.textContent = '접기 ▴'; } const row = detail.querySelector('[data-evo-row="' + ch.getAttribute('data-evo-wid') + '"]'); if (row && row.scrollIntoView) { try { row.scrollIntoView({ block: 'nearest' }); } catch (e) {} } row && (row.classList.add('hot'), setTimeout(() => row.classList.remove('hot'), 900)); }); });
+};
+/* v53: 영구 강화 메타 패널 — 준비 화면·결과창 공용 (생존 골드 · 보유 강화 · 다음 추천 · 강화 상점 버튼) */
+const SV_UP_ART = { atk: 'survival-aqua/power', hp: 'survival-aqua/heart', regen: 'boosters-a/healing_potion', spd: 'survival-aqua/boots', magnet: 'survival-aqua/magnet', cd: 'survival-aqua/gauntlet', proj: 'survival-aqua/orb', xp: 'survival-aqua/eye' };
+const SV_UP_SHORT = { atk: '공격', hp: '체력', regen: '회복', spd: '이속', magnet: '자석', cd: '쿨감', proj: '투사체', xp: '경험치' };
+function svNextUpInfo(){
+  const a = D.game.arcade || {}; const up = a.svUpgrades || {}; const sg = a.survivalGold || 0; const list = W.SV_UPGRADES || [];
+  let next = null, aff = null;
+  list.forEach(u => { const lv = up[u.id] || 0; if (lv >= u.max) return; const cost = u.cost(lv); const item = { id: u.id, ko: u.ko, lv: lv, cost: cost, can: sg >= cost };
+    if (!next || cost < next.cost) next = item; if (sg >= cost && (!aff || cost > aff.cost)) aff = item; });
+  return { next: next, aff: aff, gold: sg };
+}
+function svUpPanelHtml(mode){
+  const a = D.game.arcade || {}; const up = a.svUpgrades || {}; const sg = a.survivalGold || 0; const list = W.SV_UPGRADES || []; const info = svNextUpInfo();
+  const chips = list.map(u => { const lv = up[u.id] || 0; const src = 'assets/artpack/' + (SV_UP_ART[u.id] || 'survival-aqua/orb') + '.webp' + AV;
+    return '<span class="svu-chip' + (lv > 0 ? ' on' : '') + '" data-up="' + u.id + '" title="' + esc(u.ko + ' Lv.' + lv + ' / ' + u.max + ' · ' + u.desc) + '"><img class="svu-ic" src="' + src + '" alt="" draggable="false"><b>' + esc(SV_UP_SHORT[u.id] || u.ko) + '</b><em>Lv.' + lv + '</em></span>'; }).join('');
+  const nx = info.aff || info.next;
+  const nextTxt = nx ? (info.aff ? '지금 살 수 있어요 · ' + nx.ko + ' Lv.' + (nx.lv + 1) + ' (' + nx.cost + '골드)' : '다음 강화 · ' + nx.ko + ' Lv.' + (nx.lv + 1) + ' (' + nx.cost + '골드 · ' + (nx.cost - sg) + ' 부족)') : '모든 영구 강화 완료!';
+  return '<div class="svu-row"><span class="svu-gold"><img src="assets/artpack/boosters-a/bonus_coins.webp' + AV + '" alt="" draggable="false">생존 골드 <b>' + sg + '</b></span><button type="button" class="svu-shop-btn" data-' + (mode || 'sv') + '-shop="1"><img src="assets/artpack/boosters-a/gold_hammer.webp' + AV + '" alt="" draggable="false">강화 상점</button></div>' +
+    '<div class="svu-chips">' + chips + '</div>' +
+    '<div class="svu-next' + (info.aff ? ' can' : '') + '">' + esc(nextTxt) + '</div>';
+}
+AUI.svNextUpInfo = svNextUpInfo;
+AUI.refreshSvUpPanels = function(){
+  try { const p = document.getElementById('svpUpPanel'); if (p && document.querySelector('#svPrepModal.open')) p.innerHTML = svUpPanelHtml('svprep');
+    const r = document.getElementById('resSvPanel'); if (r) r.innerHTML = svUpPanelHtml('res'); } catch (e) {}
 };
 function svShopEntry(){
   const a = D.game.arcade; const sg = a.survivalGold || 0;
@@ -148,10 +173,10 @@ AUI.renderSvShop = function(){
 };
 AUI.openSvShop = function(){
   AUI.renderSvShop();
-  const m = $('#svShopModal'); if (m) { m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); }
+  const m = $('#svShopModal'); if (m) { m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); const b = $('#svShopBody'); if (b) b.scrollTop = 0; }
   try { Sfx().open && Sfx().open(); } catch (e) {}
 };
-AUI.closeSvShop = function(){ const m = $('#svShopModal'); if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); } };
+AUI.closeSvShop = function(){ const m = $('#svShopModal'); if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); } if (AUI.refreshSvUpPanels) AUI.refreshSvUpPanels(); };
 
 /* ---------------- v9.3: 생존 시작 전 5클래스 선택 (고유 시작 무기 + 고유 패시브) ---------------- */
 AUI.svPrep = { stage: 1, opts: {} };
@@ -163,15 +188,19 @@ AUI.openSurvivalPrep = function(stage, opts){
   /* v10.9(?v=40, #46438): 동그란 선 아이콘 → 실제 일러스트 PNG(용사 스타터 아트 · survival-aqua 무기 아트), 3열 컴팩트 그리드 */
   const SVP_ART = { knight: 'assets/brand/starter-knight.webp', mage: 'assets/brand/starter-mage.webp', ranger: 'assets/brand/starter-ranger.webp', barbarian: 'assets/artpack/survival-aqua/typhoon_axes.webp', rogue: 'assets/artpack/survival-aqua/dagger.webp', paladin: 'assets/artpack/survival-aqua/celestial_sword.webp', ninja: 'assets/artpack/survival-aqua/thousand_daggers.webp', witch: 'assets/artpack/survival-aqua/hellfire_meteor.webp', blackknight: 'assets/artpack/survival-aqua/sword.webp', vampire: 'assets/artpack/survival-aqua/gauntlet.webp', druid: 'assets/artpack/survival-aqua/starlight_bow.webp', cleric: 'assets/artpack/survival-aqua/sanctuary_barrier.webp' };
   const SVP_SHORT = { knight: '전방 부채꼴 성검 베기', barbarian: '되돌아오는 쌍도끼', mage: '폭발하는 화염구', rogue: '초고속 연속 단검', ranger: '관통 일제 화살', paladin: '성스러운 망치 강타', ninja: '그림자 수리검 난사', witch: '별빛 연쇄 폭발', blackknight: '심연 회전 대검', vampire: '흡혈 연속 발톱', druid: '자연의 가시 관통', cleric: '축복의 빛 부채꼴' };
-  const _curMap = (opts.map && W.SV_THEMES && W.SV_THEMES[opts.map]) ? opts.map : ((D.game.survivalMap && W.SV_THEMES && W.SV_THEMES[D.game.survivalMap]) ? D.game.survivalMap : 'forest');
-  const _mapChips = (W.SV_THEME_ORDER || ['forest', 'desert', 'ruins']).map(k => { const th = (W.SV_THEMES && W.SV_THEMES[k]) || { ko: k, col: '#7FF3BF' }; return '<button type="button" class="arc-sv-map' + (k === _curMap ? ' on' : '') + '" data-sv-map="' + k + '" style="--mc:' + th.col + '">' + esc(th.ko) + '</button>'; }).join('');
+  /* v53: 5판 단위 6챕터 바이옴 — 기본은 스테이지 챕터, 칩을 누르면 이번 판만 다른 바이옴으로 출전 */
+  const _chap = (W.svChapterFor ? W.svChapterFor(stage || 1) : { theme: 'forest', ko: '', tag: '' });
+  const _curMap = (opts.map && W.SV_THEMES && W.SV_THEMES[opts.map]) ? opts.map : _chap.theme;
+  const _mapChips = (W.SV_THEME_ORDER || ['forest', 'desert', 'ruins']).map(k => { const th = (W.SV_THEMES && W.SV_THEMES[k]) || { ko: k, col: '#7FF3BF' }; return '<button type="button" class="arc-sv-map' + (k === _curMap ? ' on' : '') + '" data-sv-map="' + k + '" style="--mc:' + th.col + '" title="' + esc(th.ko) + '">' + esc(th.short || th.ko) + '</button>'; }).join('');
+  const _mapSubTxt = (_chap.ko ? _chap.ko + ' · ' : '') + (((W.SV_THEMES && W.SV_THEMES[_curMap]) || {}).sub || '') + (opts.map ? ' · 이번 판 선택' : '');
   /* v51(기준표 §8): 준비 화면에서 3분 · 10분 · 무한 모드를 바로 노출 */
   const _curMode = (opts.mode === 'regular' || opts.mode === 'infinite') ? opts.mode : 'quick';
   const _modeChips = [['quick', '3분'], ['regular', '10분'], ['infinite', '무한']].map(q => '<button type="button" class="arc-sv-map svp-mode' + (q[0] === _curMode ? ' on' : '') + '" data-svp-mode="' + q[0] + '">' + q[1] + '</button>').join('');
   const _modeSub = _curMode === 'quick' ? '2:30에 이어서 계속하기 팝업!' : _curMode === 'regular' ? '10분 정규 도전' : '무한 생존';
   body.innerHTML = '<div class="svp-head"><b>STAGE ' + (stage || 1) + ' · 출전 모험가 선택</b><span>클래스를 누르면 바로 출전!</span></div>' +
     '<div class="arc-sv-modes svp-modes"><span>모드</span>' + _modeChips + '<em class="svp-map-sub" id="svpModeSub">' + esc(_modeSub) + '</em></div>' +
-    '<div class="arc-sv-modes arc-sv-maps svp-maps"><span>맵</span>' + _mapChips + '<em class="svp-map-sub" id="svpMapSub">' + esc(((W.SV_THEMES && W.SV_THEMES[_curMap]) || {}).sub || '') + '</em></div>' +
+    '<div class="arc-sv-modes arc-sv-maps svp-maps"><span>바이옴</span>' + _mapChips + '<em class="svp-map-sub" id="svpMapSub">' + esc(_mapSubTxt) + '</em></div>' +
+    '<div class="svp-up" id="svpUpPanel">' + svUpPanelHtml('svprep') + '</div>' +
     '<div class="svp-grid">' +
     Object.keys(S).map(k => { const st = S[k]; const c = D.HERO_CLASSES[k] || {}; const on = k === cur;
       const art = SVP_ART[k] ? '<img class="svp-img" src="' + SVP_ART[k] + AV + '" alt="" draggable="false" onerror="this.style.display=\'none\'">' : svImg(st.weapon, 'svp-img');
@@ -373,9 +402,9 @@ const SV_ICONS = { aura: 'aura', holy: 'sword', bolt: 'bolt', boom: 'boom', dagg
 const SV_PICONS = { might: 'bolt', wind: 'dash', blast: 'target', swift: 'spin', hawk: 'target', life: 'heart' };
 /* v10.5: MASTER-ARTPACK-08(survival-aqua) 3D 클레이 WebP 아이콘 24종 (기본 12 + 진화 6 + 신규 4무기·2패시브)
    구 v105-sv-icons/·sv-w-*.png 자산은 삭제하지 않고 보존(fallback). */
-const SV_ART = { holy: 'sword', boom: 'axe', bolt: 'fireball', daggerfan: 'dagger', arrow: 'arrow', aura: 'aura', whip: 'whip', lightning: 'lightning', ice: 'ice_lance', boomerang: 'boomerang', might: 'power', wind: 'boots', blast: 'orb', swift: 'gauntlet', hawk: 'eye', life: 'heart', magnet: 'magnet', clover: 'clover' };
-const SV_ART_EVO = { holy: 'celestial_sword', boom: 'typhoon_axes', bolt: 'hellfire_meteor', daggerfan: 'thousand_daggers', arrow: 'starlight_bow', aura: 'sanctuary_barrier' };
-const SV_PNG = { holy: 'sv-w-sword', boom: 'sv-w-axe', bolt: 'sv-w-fireball', daggerfan: 'sv-w-dagger', arrow: 'sv-w-arrow', aura: 'sv-w-aura', might: 'sv-p-power', wind: 'sv-p-boots', blast: 'sv-p-orb', swift: 'sv-p-gauntlet', hawk: 'sv-p-eye', life: 'sv-p-heart' };
+const SV_ART = { slash: 'holy_slash', holy: 'sword', boom: 'axe', bolt: 'fireball', daggerfan: 'dagger', arrow: 'arrow', aura: 'aura', whip: 'whip', lightning: 'lightning', ice: 'ice_lance', boomerang: 'boomerang', might: 'power', wind: 'boots', blast: 'orb', swift: 'gauntlet', hawk: 'eye', life: 'heart', magnet: 'magnet', clover: 'clover' };
+const SV_ART_EVO = { slash: 'celestial_slash', holy: 'celestial_sword', boom: 'typhoon_axes', bolt: 'hellfire_meteor', daggerfan: 'thousand_daggers', arrow: 'starlight_bow', aura: 'sanctuary_barrier' };
+const SV_PNG = { slash: 'sv-w-sword', holy: 'sv-w-sword', boom: 'sv-w-axe', bolt: 'sv-w-fireball', daggerfan: 'sv-w-dagger', arrow: 'sv-w-arrow', aura: 'sv-w-aura', might: 'sv-p-power', wind: 'sv-p-boots', blast: 'sv-p-orb', swift: 'sv-p-gauntlet', hawk: 'sv-p-eye', life: 'sv-p-heart' };
 const SV_ART_BASE = 'assets/artpack/survival-aqua/';
 function svImg(id, cls, evolved){
   const art = evolved && SV_ART_EVO[id] ? SV_ART_EVO[id] : SV_ART[id];
@@ -413,11 +442,11 @@ AUI.renderSurvivalHud = function(sv){
   const wh = $('#svWeapons');
   if (wh) {
     /* v50(#48698): 27px 칸에 겹치지 않는 레벨 배지(1/2/3) — 진화는 골드 ★ */
-    const pip = (lv, evo) => evo ? '<b class="sv-lv">★</b>' : '<b class="sv-lv">' + Math.max(1, Math.min(3, lv | 0)) + '</b>';
+    const pip = (lv, evo, kind) => evo ? '<b class="sv-lv ' + kind + '-lv evo-lv">★</b>' : '<b class="sv-lv ' + kind + '-lv">' + Math.max(1, Math.min(3, lv | 0)) + '</b>';
     let html = '';
-    for (let i = 0; i < 6; i++) { const w = sv.weapons[i]; if (w) { const def = W.SV_WEAPONS[w.id] || {}; const pv = def.evo ? (sv.passives[def.evo.passive] || 0) : 0; const ready = !!(def.evo && w.lvl >= 3 && !w.evolved && pv >= 2); html += '<span class="sv-sq w' + (w.evolved ? ' evo' : '') + (ready ? ' ready' : '') + '" data-wid="' + w.id + '" title="' + esc(w.ko) + '">' + svImg(w.id, 'sv-ic-w', !!w.evolved) + pip(w.lvl, !!w.evolved) + (ready ? '<em class="sv-star">★</em>' : '') + (w.evolved ? '<em class="sv-evo-tag">EVO</em>' : '') + '</span>'; } else html += '<span class="sv-sq empty"></span>'; }
+    for (let i = 0; i < 6; i++) { const w = sv.weapons[i]; if (w) { const def = W.SV_WEAPONS[w.id] || {}; const pv = def.evo ? (sv.passives[def.evo.passive] || 0) : 0; const ready = !!(def.evo && w.lvl >= 3 && !w.evolved && pv >= 2); html += '<span class="sv-sq w' + (w.evolved ? ' evo' : '') + (ready ? ' ready' : '') + '" data-wid="' + w.id + '" title="' + esc(w.ko) + '">' + svImg(w.id, 'sv-ic-w', !!w.evolved) + pip(w.lvl, !!w.evolved, 'w') + (ready ? '<em class="sv-star">★</em>' : '') + (w.evolved ? '<em class="sv-evo-tag">EVO</em>' : '') + '</span>'; } else html += '<span class="sv-sq empty"></span>'; }
     const pids = Object.keys(sv.passives || {});
-    for (let i = 0; i < 6; i++) { const id = pids[i]; if (id) { html += '<span class="sv-sq p" data-pid="' + id + '" title="' + esc((W.SV_PASSIVES[id] || {}).ko || id) + '">' + svImg(id, 'sv-ic-p') + pip(sv.passives[id]) + '</span>'; } else html += '<span class="sv-sq empty p"></span>'; }
+    for (let i = 0; i < 6; i++) { const id = pids[i]; if (id) { html += '<span class="sv-sq p" data-pid="' + id + '" title="' + esc((W.SV_PASSIVES[id] || {}).ko || id) + '">' + svImg(id, 'sv-ic-p') + pip(sv.passives[id], false, 'p') + '</span>'; } else html += '<span class="sv-sq empty p"></span>'; }
     html = '<div class="sv-slotgrid">' + html + '</div>';
     if (wh.innerHTML !== html) wh.innerHTML = html;
   }
@@ -456,6 +485,12 @@ AUI.renderSurvivalHud = function(sv){
     AUI._reelTimer && clearInterval(AUI._reelTimer); AUI._reelTimer = null;
     if (AUI._chestAutoTimer) { clearTimeout(AUI._chestAutoTimer); AUI._chestAutoTimer = null; }
   }
+  // v53: 스크립트 미니 웨이브 경고 배너 · 진화 완성 축하 배너
+  const _bnHide = sv.paused === 'draft' || sv.paused === 'chest' || sv.paused === 'offer';
+  const bn = $('#svBanner'); if (bn) { const b = _bnHide ? null : sv.banner; if (b) { bn.className = 'sv-banner on ' + (b.kind || ''); const b1 = bn.querySelector('b'), b2 = bn.querySelector('span'); if (b1 && b1.textContent !== b.text) b1.textContent = b.text; if (b2 && b2.textContent !== b.sub) b2.textContent = b.sub; } else bn.className = 'sv-banner'; }
+  const eb = $('#svEvoBanner'); if (eb) { const b = _bnHide ? null : sv.evoBanner; if (b) { eb.className = 'sv-evobanner on'; const b1 = eb.querySelector('b'), b2 = eb.querySelector('span'); if (b1 && b1.textContent !== b.text) b1.textContent = b.text; if (b2 && b2.textContent !== b.name) b2.textContent = b.name; } else eb.className = 'sv-evobanner'; }
+  // v53: LEVEL UP 더보기 펼침 시 하단 페이드 + 스크롤 힌트
+  { const dEl = $('#svDraft'); const hint = $('#svDraftMore'); if (dEl) { const more = dEl.classList.contains('on') && dEl.scrollHeight > dEl.clientHeight + 6 && (dEl.scrollTop + dEl.clientHeight < dEl.scrollHeight - 8); dEl.classList.toggle('has-more', !!more); if (hint) hint.classList.toggle('on', !!more); if (!dEl._sbBound) { dEl._sbBound = true; dEl.addEventListener('scroll', () => { const m2 = dEl.scrollHeight > dEl.clientHeight + 6 && (dEl.scrollTop + dEl.clientHeight < dEl.scrollHeight - 8); dEl.classList.toggle('has-more', m2); if (hint) hint.classList.toggle('on', m2); }, { passive: true }); } } }
   // 3분 클리어 이어가기 제안
   const offer = $('#svOffer');
   if (sv.paused === 'offer' && sv.offer) { offer.classList.add('on'); } else offer.classList.remove('on');
@@ -512,35 +547,39 @@ AUI.showResult = function(res, gameId){
   const gid = res.gameId || gameId; const def = D.ARCADE_GAMES[gid] || { ko: '오락실' };
   const win = !!res.win; const stars = res.stars || 0;
   const petKey = res.pet || null;
+  const _svr = gid === 'survival';
   const grantChips = (res.grants || []).map(gr => {
     const label = typeof gr === 'string' ? gr : gr.label;
     const reward = def.pityRewards?.find(r => r.id === gr.id);
+    if (_svr) return '<span class="grant-chip">' + (/EXP|경험/i.test(label) ? '<img class="grant-3d" src="assets/artpack/suika/star.webp' + AV + '" alt="" draggable="false">' : '') + esc(label) + '</span>';
     return '<span class="grant-chip">' + UI.icon(reward?.icon || 'crown') + esc(label) + '</span>';
   }).join('');
   const advance = win && res.stage < 30;
   const points = Number.isFinite(res.score) && res.score > 0 ? Math.round(res.score).toLocaleString('ko-KR') : '';
-  el.innerHTML = '<div role="dialog" aria-labelledby="arcadeOutcome" class="res-card ' + (win ? 'win' : 'lose') + '">' +
-    '<div class="res-emblem"><i class="res-halo"></i>' + UI.icon(win ? 'trophy' : 'spark') + '</div>' +
+  el.innerHTML = '<div role="dialog" aria-labelledby="arcadeOutcome" class="res-card ' + (win ? 'win' : 'lose') + (_svr ? ' survival' : '') + '">' +
+    '<div class="res-emblem" id="resEmblem"><i class="res-halo"></i>' + (_svr ? '<img class="res-emblem-img" src="assets/artpack/' + (win ? 'milestones/grand_trophy' : 'boosters-a/revival_feather') + '.webp' + AV + '" alt="" draggable="false">' : UI.icon(win ? 'trophy' : 'spark')) + '</div>' +
     '<span class="res-kicker">' + def.ko + ' · STAGE ' + res.stage + (res.hotMult > 1 ? ' · <em>핫타임 ×2</em>' : '') + '</span>' +
     '<h3 id="arcadeOutcome" class="res-title">' + (win ? (stars >= 3 ? '완벽 클리어!' : '클리어!') : '아쉬워요!') + '</h3>' +
     '<div class="res-stars">' + starStr(stars, 3) + '</div>' +
     (points ? '<div class="res-score">점수 <strong>' + points + '</strong></div>' : '') +
     '<div class="res-chips">' +
       '<span class="chip coin">' + UI.icon('coin') + '+' + res.coins + '</span>' +
-      (res.bonus ? '<span class="chip">' + UI.icon('spark') + esc(res.bonus) + '</span>' : '') +
+      (res.bonus ? '<span class="chip">' + (gid === 'survival' ? '<img class="chip-ic-img" src="assets/artpack/boosters-a/bonus_coins.webp' + AV + '" alt="">' : UI.icon('spark')) + esc(res.bonus) + '</span>' : '') +
       (res.buffTickets ? '<span class="chip">' + UI.icon('wave') + '버프 티켓 보유 ' + res.buffTickets + '</span>' : '') +
       '<span class="chip xp">' + UI.icon('star') + '마스터 +' + res.xp + ' XP</span>' +
     '</div>' +
     (petKey ? '<div class="res-pet"><img src="' + W.portrait(petKey) + '" alt=""><b>' + esc(D.PETS[petKey] ? D.PETS[petKey].ko : petKey) + '</b><small>새 친구 합류!</small></div>' : '') +
     (grantChips ? '<div class="res-grants">' + grantChips + '</div>' : '') +
     (res.master && res.master.ups ? '<div class="res-master-up">' + UI.icon('trophy') + '오락실 마스터 Lv.' + res.master.lv + ' 달성! (코인 +' + Math.round((D.arcadeMasterBonus() - 1) * 100) + '%)</div>' : '') +
-    '<div class="res-btns">' +
-      '<button type="button" class="v9-btn' + (advance ? '' : ' solid') + '" data-res-again="1">' + UI.icon('replay') + '한 번 더</button>' +
-      (advance ? '<button type="button" class="v9-btn solid alt" data-res-next="1">' + UI.icon('next') + '<span>다음 단계</span></button>' : '') +
-      '<button type="button" class="v9-btn" data-res-hub="1">' + UI.icon('gamepad') + '오락실로</button>' +
-      '<button type="button" class="v9-btn" data-res-home="1">' + UI.icon('home') + '광장으로</button>' +
+    (gid === 'survival' ? '<div id="resSvPanel" class="svu-panel res">' + svUpPanelHtml('res') + '</div>' : '') +
+    '<div class="res-btns' + (gid === 'survival' ? ' plain' : '') + '">' +
+      '<button type="button" class="v9-btn' + (advance ? '' : ' solid') + '" data-res-again="1">' + (gid === 'survival' ? '' : UI.icon('replay')) + '한 번 더</button>' +
+      (advance ? '<button type="button" class="v9-btn solid alt" data-res-next="1">' + (gid === 'survival' ? '' : UI.icon('next')) + '<span>다음 단계</span></button>' : '') +
+      '<button type="button" class="v9-btn" data-res-hub="1">' + (gid === 'survival' ? '' : UI.icon('gamepad')) + '오락실로</button>' +
+      '<button type="button" class="v9-btn" data-res-home="1">' + (gid === 'survival' ? '' : UI.icon('home')) + '광장으로</button>' +
     '</div></div>';
   el.classList.add('show'); el.setAttribute('aria-hidden', 'false');
+  if (_svr) { el.querySelectorAll('.res-emblem .ico').forEach(n => { try { n.remove(); } catch (e) {} }); }
   AUI._lastResult = { res, gid };
   el.scrollTop = 0;
   try { if (win) Sfx().jingleWin && Sfx().jingleWin(); } catch (e) {}
@@ -956,13 +995,13 @@ AUI.bind = function(){
     if (t.closest('[data-arc-mode]')) { AUI.hubMode.hotMode = t.closest('[data-arc-mode]').getAttribute('data-arc-mode') === 'hot'; AUI.renderHub(); return; }
     if (t.closest('.arc-toggle-stages')) { const card = t.closest('.arc-card'); if (card) { const open=card.classList.toggle('open'); t.closest('.arc-toggle-stages').setAttribute('aria-expanded',String(open)); if(open){ const sc=card.querySelector('.route-scroll'), current=card.querySelector('.route-next')||Array.from(card.querySelectorAll('.route-node.done')).pop(); if(sc&&current) requestAnimationFrame(()=>{const sr=sc.getBoundingClientRect(), cr=current.getBoundingClientRect();sc.scrollTop=Math.max(0,sc.scrollTop+cr.top-sr.top-sc.clientHeight/2+cr.height/2);}); } } return; }
     const st = t.closest('[data-arc-start]'); if (st) { const gid = st.getAttribute('data-arc-start'); const stage = +st.getAttribute('data-stage') || 1; const card = t.closest('.arc-card'); let mode = 'quick'; if (gid === 'survival' && card) { const mb = card.querySelector('[data-sv-mode].on'); mode = mb ? mb.getAttribute('data-sv-mode') : 'quick'; } if (gid === 'survival') { AUI.openSurvivalPrep(stage, { mode, hot: AUI.hubMode.hotMode }); return; } AUI.startFromHub(gid, stage, { mode, hot: AUI.hubMode.hotMode }); return; }
-    if (t.closest('#svShopOpen')) { AUI.openSvShop(); return; }
+    if (t.closest('#svShopOpen') || t.closest('[data-svprep-shop]') || t.closest('[data-res-shop]')) { AUI.openSvShop(); return; }
     if (t.closest('#svShopClose') || t.closest('[data-sv-shop-close]')) { AUI.closeSvShop(); return; }
-    const buy = t.closest('[data-sv-buy]'); if (buy) { const r = W.arcadeBuyUpgrade && W.arcadeBuyUpgrade(buy.getAttribute('data-sv-buy')); if (r && r.ok) { UI.toast('영구 강화 완료! Lv.' + r.lv + ' (생존 골드 -' + r.cost + ')', 'good'); AUI.renderSvShop(); AUI.renderHub(); UI.refreshHud(); } else if (r) UI.toast(r.reason === 'coins' ? '생존 골드가 부족해요! 서바이벌에서 모아 보세요.' : '이미 최대 레벨이에요!', 'warn'); return; }
+    const buy = t.closest('[data-sv-buy]'); if (buy) { const r = W.arcadeBuyUpgrade && W.arcadeBuyUpgrade(buy.getAttribute('data-sv-buy')); if (r && r.ok) { UI.toast('영구 강화 완료! Lv.' + r.lv + ' (생존 골드 -' + r.cost + ')', 'good'); AUI.renderSvShop(); if (AUI.refreshSvUpPanels) AUI.refreshSvUpPanels(); AUI.renderHub(); UI.refreshHud(); } else if (r) UI.toast(r.reason === 'coins' ? '생존 골드가 부족해요! 서바이벌에서 모아 보세요.' : '이미 최대 레벨이에요!', 'warn'); return; }
     if (t.closest('#svPrepClose')) { AUI.closeSurvivalPrep(); return; }
     const spm = t.closest('[data-svp-mode]'); if (spm) { const k = spm.getAttribute('data-svp-mode'); if (AUI.svPrep && AUI.svPrep.opts) AUI.svPrep.opts.mode = k; spm.parentNode.querySelectorAll('[data-svp-mode]').forEach(x => x.classList.toggle('on', x === spm)); const sub = document.getElementById('svpModeSub'); if (sub) sub.textContent = k === 'quick' ? '2:30에 이어서 계속하기 팝업!' : k === 'regular' ? '10분 정규 도전' : '무한 생존'; try { Sfx().select && Sfx().select(); } catch (er) {} return; }
-    const mpb = t.closest('[data-sv-map]'); if (mpb) { const k = mpb.getAttribute('data-sv-map'); if (W.SV_THEMES && W.SV_THEMES[k]) { D.game.survivalMap = k; D.save(); const box = mpb.parentNode; if (box) box.querySelectorAll('[data-sv-map]').forEach(x => x.classList.toggle('on', x === mpb)); const sub = document.getElementById('svpMapSub'); if (sub) sub.textContent = W.SV_THEMES[k].sub || ''; try { if (AUI.svPrep && AUI.svPrep.opts) AUI.svPrep.opts.map = k; } catch (e) {} try { UI.toast(W.SV_THEMES[k].ko + ' 맵 선택!', 'good'); } catch (e) {} } return; }
-    const svp = t.closest('[data-sv-pick]'); if (svp) { const k = svp.getAttribute('data-sv-pick'); D.game.survivalCls = k; D.save(); AUI.closeSurvivalPrep(); const po = AUI.svPrep; AUI.startFromHub('survival', po.stage, Object.assign({}, po.opts, { cls: k, map: D.game.survivalMap || 'forest' })); return; }
+    const mpb = t.closest('[data-sv-map]'); if (mpb) { const k = mpb.getAttribute('data-sv-map'); if (W.SV_THEMES && W.SV_THEMES[k]) { const box = mpb.parentNode; if (box) box.querySelectorAll('[data-sv-map]').forEach(x => x.classList.toggle('on', x === mpb)); const po = AUI.svPrep || {}; const ch = (W.svChapterFor ? W.svChapterFor(po.stage || 1) : { theme: 'forest', ko: '' }); if (po.opts) { if (k === ch.theme) delete po.opts.map; else po.opts.map = k; } const sub = document.getElementById('svpMapSub'); if (sub) sub.textContent = (ch.ko ? ch.ko + ' · ' : '') + (W.SV_THEMES[k].sub || '') + (k === ch.theme ? '' : ' · 이번 판 선택'); try { UI.toast(W.SV_THEMES[k].ko + ' 바이옴' + (k === ch.theme ? ' (챕터 기본)' : '으로 이번 판 출전!'), 'good'); } catch (e) {} } return; }
+    const svp = t.closest('[data-sv-pick]'); if (svp) { const k = svp.getAttribute('data-sv-pick'); D.game.survivalCls = k; D.save(); AUI.closeSurvivalPrep(); const po = AUI.svPrep; const _o = Object.assign({}, po.opts, { cls: k }); if (!_o.map) delete _o.map; AUI.startFromHub('survival', po.stage, _o); return; }
     if (t.closest('[data-sv-mode]')) { const card = t.closest('.arc-card'); if (card) { card.querySelectorAll('[data-sv-mode]').forEach(b => b.classList.toggle('on', b === t.closest('[data-sv-mode]'))); } return; }
     const upb = t.closest('[data-sv-up]'); if (upb) { const r = W.arcadeBuyUpgrade && W.arcadeBuyUpgrade(upb.getAttribute('data-sv-up')); if (r && r.ok) { UI.toast('영구 강화 완료! Lv.' + r.lv + ' (생존 골드 -' + r.cost + ')', 'good'); AUI.renderHub(); UI.refreshHud(); } else if (r) { UI.toast(r.reason === 'coins' ? '코인이 부족해요!' : '이미 최대 레벨이에요!', 'warn'); } return; }
     // 인게임 컨트롤

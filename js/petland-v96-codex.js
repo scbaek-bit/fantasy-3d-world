@@ -87,30 +87,41 @@ function petDetail(k){
     '<button type="button" class="cd-btn" id="cdTreat"' + (g.treats <= 0 ? ' disabled' : '') + '>' + UI.icon('candy') + '진화 사탕 · ' + g.treats + '</button>' +
     ((g.evoGold || 0) > 0 ? '<button type="button" class="cd-btn gold" id="cdGoldTreat">' + UI.icon('crown') + '황금 진화 사탕 · ' + g.evoGold + '</button>' : '') + '</div>';
 }
+/* v52(?v=53): 도감 3탭 아이콘 — 단색 선 SVG 금지 → 실제 게임 3D 컬러 썸네일(영웅·장비·가구) 사용 */
+const _V52_CLS_ART = { knight: 'assets/brand/starter-knight.webp', mage: 'assets/brand/starter-mage.webp', ranger: 'assets/brand/starter-ranger.webp', barbarian: 'assets/artpack/survival-aqua/typhoon_axes.webp', rogue: 'assets/artpack/survival-aqua/dagger.webp', paladin: 'assets/artpack/survival-aqua/celestial_sword.webp', ninja: 'assets/artpack/survival-aqua/thousand_daggers.webp', witch: 'assets/artpack/survival-aqua/hellfire_meteor.webp', blackknight: 'assets/artpack/survival-aqua/sword.webp', vampire: 'assets/artpack/survival-aqua/gauntlet.webp', druid: 'assets/artpack/survival-aqua/starlight_bow.webp', cleric: 'assets/artpack/survival-aqua/sanctuary_barrier.webp' };
+/* 기본 5클래스만 3D 영웅 썸네일이 정확히 구워져 있음 — v96 추가 7클래스는 기사 썸네일로 폴백되므로 컬러 아트 사용 */
+const _V52_3D_OK = { knight: 1, barbarian: 1, mage: 1, rogue: 1, ranger: 1 };
+function _v52ClsImg(k){ if (_V52_3D_OK[k]) { try { const t = W.assetThumb ? W.assetThumb('gear:' + k) : ''; if (t) return t; } catch (e) {} } return _V52_CLS_ART[k] || ''; }
+function _v52EqImg(e){ try { const t = W.assetThumb ? W.assetThumb('eq:' + e.id) : ''; if (t) return t; } catch (er) {} return ''; }
+function _v52FurnImg(f){ try { const t = W.assetThumb ? W.assetThumb('furn:' + f.id) : ''; if (t) return t; } catch (er) {} return ''; }
 function charsTab(){
   const g = D.game; const used = (g.hero && g.hero.used) || {}; const cur = (g.hero || {}).cls || 'knight';
   const usedTints = (g.hero && g.hero.tintsUsed) || {};
   const clsCount = D.HERO_ORDER.filter(k => used[k]).length;
   const skinCount = D.HERO_ORDER.reduce((n, k) => n + (used[k] ? D.HERO_TINTS.filter((_, i) => usedTints[i]).length : 0), 0) || Object.keys(usedTints).length;
-  return '<div class="v96-cxgrid chars">' + D.HERO_ORDER.map(k => {
+  const _charBanner = '<div class="v96-cxprogress"><b>캐릭터 ' + clsCount + '/' + D.HERO_ORDER.length + ' · 스킨 ' + Math.min(D.HERO_ORDER.length * D.HERO_TINTS.length, skinCount) + '/' + (D.HERO_ORDER.length * D.HERO_TINTS.length) + '</b><span>캐릭터 선택에서 클래스와 의상 색(스킨)을 바꿔 보세요!</span></div>';
+  return _charBanner + '<div class="v96-cxgrid chars">' + D.HERO_ORDER.map(k => {
     const c = D.HERO_CLASSES[k]; const isCur = k === cur; const has = !!used[k];
-    return '<div class="v96-charcard' + (isCur ? ' on' : '') + (has ? ' has' : '') + '"><span class="vc-ico" style="color:' + c.color + '">' + UI.icon(c.icon) + '</span><b>' + esc(c.ko) + '</b><small>' + esc(c.role.split(' · ')[0]) + '</small><span class="vc-pips">' + D.HERO_TINTS.map((t, i) => '<i class="' + (has && usedTints[i] ? 'on' : '') + '" style="background:' + (t.hex != null ? '#' + t.hex.toString(16).padStart(6, '0') : '#fff') + '"></i>').join('') + '</span>' + (isCur ? '<em>사용 중</em>' : has ? '<em>경험함</em>' : '') + '</div>';
-  }).join('') + '</div>' +
-    '<div class="v96-cxprogress"><b>캐릭터 ' + clsCount + '/' + D.HERO_ORDER.length + ' · 스킨 ' + Math.min(D.HERO_ORDER.length * D.HERO_TINTS.length, skinCount) + '/' + (D.HERO_ORDER.length * D.HERO_TINTS.length) + '</b><span>캐릭터 선택에서 클래스와 의상 색(스킨)을 바꿔 보세요!</span></div>';
+    const _ci = _v52ClsImg(k); const _skN = has ? D.HERO_TINTS.filter((_, i) => usedTints[i]).length : 0;
+    return '<div class="v96-charcard' + (isCur ? ' on' : '') + (has ? ' has' : '') + '"><span class="vc-ico"><img src="' + _ci + '" alt="' + esc(c.ko) + '"></span><b>' + esc(c.ko) + '</b><small>' + esc(c.role.split(' · ')[0]) + '</small><span class="vc-pips" aria-label="스킨 ' + _skN + '/' + D.HERO_TINTS.length + '">' + D.HERO_TINTS.map((t, i) => '<i class="' + (has && usedTints[i] ? 'on' : '') + '" style="background:' + (t.hex != null ? '#' + t.hex.toString(16).padStart(6, '0') : '#fff') + '"></i>').join('') + '</span>' + (isCur ? '<em>사용 중</em>' : has ? '<em>경험함</em>' : '') + '</div>';
+  }).join('') + '</div>';
 }
+function rarKo(r){ return ({ common: '커먼', rare: '레어', epic: '에픽', legend: '전설' })[r] || String(r || '').toUpperCase(); }
 function gearTab(){
   const g = D.game; const cls = (g.hero || {}).cls || 'knight'; const eq = (g.hero && g.hero.equip) || {};
   const list = D.EQUIPS || []; const ownedN = list.filter(e => e.cost === 0 || (g.hero.owned && g.hero.owned[e.id])).length;
   return '<div class="v96-cxprogress"><b>장비 ' + ownedN + '/' + list.length + '</b><span>전설 장비는 경품 교환소에서도 교환할 수 있어요!</span></div><div class="v96-cxgrid gear">' + list.map(e => {
     const own = e.cost === 0 || (g.hero.owned && g.hero.owned[e.id]); const cur = cls === e.cls; const on = eq[e.slot] === e.id;
-    return '<div class="v96-gearcard r-' + e.rarity + (own ? ' has' : '') + (cur ? ' curclass' : '') + (on ? ' on' : '') + '"><span class="vg-ico">' + UI.icon(e.slot === 'shield' ? 'passive' : 'sword') + '</span><b>' + esc(e.ko) + '</b><small>' + esc((D.HERO_CLASSES[e.cls] || {}).ko || e.cls) + ' · ' + e.rarity.toUpperCase() + '</small>' + (on ? '<em>장착 중</em>' : own ? '<em>보유</em>' : '<em>미보유</em>') + '</div>';
+    const _gi = _v52EqImg(e);
+    return '<div class="v96-gearcard r-' + e.rarity + (own ? ' has' : '') + (cur ? ' curclass' : '') + (on ? ' on' : '') + '"><span class="vg-ico">' + (_gi ? '<img src="' + _gi + '" alt="' + esc(e.ko) + '">' : '<span class="vg-eq">' + (e.slot === 'shield' ? '🛡️' : '⚔️') + '</span>') + '</span><b>' + esc(e.ko) + '</b><small>' + esc((D.HERO_CLASSES[e.cls] || {}).ko || e.cls) + ' · ' + esc(rarKo(e.rarity)) + '</small>' + (on ? '<em>장착 중</em>' : own ? '<em>보유</em>' : '<em>미보유</em>') + '</div>';
   }).join('') + '</div>';
 }
 function furnTab(){
   const g = D.game; const list = D.FURNITURE || []; const ownedN = list.filter(f => g.furniture && g.furniture[f.id] && g.furniture[f.id].n > 0).length;
   return '<div class="v96-cxprogress"><b>가구 ' + ownedN + '/' + list.length + '</b><span>카페에 놓으면 매력도가 올라가요!</span></div><div class="v96-cxgrid furn">' + list.map(f => {
     const own = g.furniture && g.furniture[f.id] && g.furniture[f.id].n > 0; const placed = Object.values(g.furnSlots || {}).includes(f.id);
-    return '<div class="v96-furncard' + (own ? ' has' : '') + (placed ? ' on' : '') + '"><span class="vf-ico">' + UI.icon('home') + '</span><b>' + esc(f.ko) + '</b><small>매력 +' + f.charm + (f.limited ? ' · 한정' : '') + '</small>' + (placed ? '<em>배치됨</em>' : own ? '<em>보유</em>' : '<em>미보유</em>') + '</div>';
+    const _fi = _v52FurnImg(f);
+    return '<div class="v96-furncard' + (own ? ' has' : '') + (placed ? ' on' : '') + '"><span class="vf-ico">' + (_fi ? '<img src="' + _fi + '" alt="' + esc(f.ko) + '">' : '<span class="vf-eq">🪑</span>') + '</span><b>' + esc(f.ko) + '</b><small>매력 +' + f.charm + (f.limited ? ' · 한정' : '') + '</small>' + (placed ? '<em>배치됨</em>' : own ? '<em>보유</em>' : '<em>미보유</em>') + '</div>';
   }).join('') + '</div>';
 }
 
@@ -168,7 +179,7 @@ UI.openCodex = function(sel){ if (sel) UI.codexTab = 'pets'; return _openCodex.a
 
 V96.api = V96.api || {};
 Object.assign(V96.api, {
-  codexState(){ return { open: !!($('#codexModal') && $('#codexModal').classList.contains('open')), tab: UI.codexTab, tabs: $$('#codexTabs .v96-cxtab').map(x => x.textContent), cells: $$('#codexGrid .cx-cell').length, pips: $$('#codexGrid .cx-pip').length, pipsOn: $$('#codexGrid .cx-pip.on').length, wide: !!$('#codexGrid.v96-wide'), sub: ($('#codexSub') || {}).textContent || '', detail: ($('#codexDetail') || {}).textContent ? ($('#codexDetail').textContent.slice(0, 400)) : '', varChips: $$('#codexDetail .cd-var').length, chars: $$('.v96-charcard').length, gears: $$('.v96-gearcard').length, furn: $$('.v96-furncard').length }; },
+  codexState(){ return { open: !!($('#codexModal') && $('#codexModal').classList.contains('open')), tab: UI.codexTab, tabs: $$('#codexTabs .v96-cxtab').map(x => x.textContent), cells: $$('#codexGrid .cx-cell').length, pips: $$('#codexGrid .cx-pip').length, pipsOn: $$('#codexGrid .cx-pip.on').length, wide: !!$('#codexGrid.v96-wide'), sub: ($('#codexSub') || {}).textContent || '', detail: ($('#codexDetail') || {}).textContent ? ($('#codexDetail').textContent.slice(0, 400)) : '', varChips: $$('#codexDetail .cd-var').length, chars: $$('.v96-charcard').length, gears: $$('.v96-gearcard').length, furn: $$('.v96-furncard').length, cardImgs: $$('#codexGrid .v96-charcard img, #codexGrid .v96-gearcard img, #codexGrid .v96-furncard img').length, cardImgsOk: $$('#codexGrid .v96-charcard img, #codexGrid .v96-gearcard img, #codexGrid .v96-furncard img').filter(im => im.complete && im.naturalWidth > 0).length, svgLeft: $$('#codexGrid .v96-charcard svg, #codexGrid .v96-gearcard svg, #codexGrid .v96-furncard svg').length }; },
   codexTab(t){ UI.codexTab = t || 'pets'; UI.renderCodex(); return V96.api.codexState(); },
   codexDetail(key, uid){ if (key) UI.codexSel = key; if (uid) UI.codexVar = uid; UI.renderCodex(); return V96.api.codexState(); }
 });

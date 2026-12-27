@@ -351,7 +351,7 @@ html body #arcadePlay[data-game="match3"] {
   background-color: #ffdcd2 !important;
   background-image:
     linear-gradient(180deg, rgba(255, 250, 242, 0.14) 0%, rgba(255, 232, 224, 0.08) 48%, rgba(255, 216, 232, 0.20) 100%),
-    url('assets/artpack/backgrounds/match3.webp?v=52') !important;
+    url('assets/artpack/backgrounds/match3.webp?v=53') !important;
   background-size: cover, cover !important;
   background-position: center center, center center !important;
   background-repeat: no-repeat, no-repeat !important;
@@ -957,7 +957,7 @@ html body #arcadePlay[data-game="match3"] #match3Hud.on .m3-top { padding-left: 
 html body.mode-dungeon #dungeonUI #dungeonMinimap { top: calc(max(12px, env(safe-area-inset-top, 0px)) + 96px) !important; }
 
 /* ============================================================================
-   v52 (?v=52) — 실기기 완치: 이동공격·대시잔상·버튼 아이콘·던전 상단/지도·붉은 HP·4연타콤보
+   v52 (?v=53) — 실기기 완치: 이동공격·대시잔상·버튼 아이콘·던전 상단/지도·붉은 HP·4연타콤보
    · 도감 3탭 그리드/유리 배너/컬러 아이콘 · 채팅·상단 안내 가독성 · 타일킹 도구 아이콘
    · 매치3 나가기 비겹침 · 아쿠아 알까기 줄바꿈
    ========================================================================== */
@@ -1176,3 +1176,206 @@ html body #comboHud{ z-index:40!important; background:rgba(12,34,42,.58)!importa
 html body #comboHud.hot{ background:rgba(120,62,10,.62)!important; border-color:rgba(255,224,122,.95)!important; }
 html body.mode-field #comboHud{ top:calc(max(86px, env(safe-area-inset-top,0px) + 84px))!important; }
 html body.mode-dungeon #comboHud{ top:calc(max(80px, env(safe-area-inset-top,0px) + 78px))!important; }
+
+/* ================================================================ v53 (?v=53) — 펫 서바이벌 플래그십 패스 : 배지·폰트·상단 간격·배너·강화 메타·드래프트 스크롤 */
+/* 1) 상단 ← 나가기 ↔ 타이머 알약 간격(16px) + 수직 중앙 정렬 + 타이머 알약 색 분리 */
+html body #arcadePlay[data-game="survival"] #survivalHud .sv-top {
+  left: 112px !important; right: 8px !important; top: max(14px, env(safe-area-inset-top, 0px)) !important;
+  height: 42px !important; padding: 0 8px !important; gap: 10px !important; align-items: center !important;
+  border-radius: 999px !important;
+}
+html body #arcadePlay[data-game="survival"] #survivalHud .sv-top .sv-timer,
+html body #arcadePlay[data-game="survival"] #survivalHud .sv-top #svTimer {
+  flex: none !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  height: 30px !important; padding: 0 10px !important; border-radius: 999px !important;
+  background: #0D7A70 !important; color: #fff !important; font: 900 13px/1 'Jalnan', sans-serif !important;
+  letter-spacing: 0 !important; white-space: nowrap !important; box-shadow: inset 0 -2px 0 rgba(0,50,44,.28) !important;
+}
+html body #arcadePlay[data-game="survival"] #survivalHud .sv-top .sv-tbar { flex: 1 1 auto !important; height: 12px !important; min-width: 18px !important; }
+html body #arcadePlay[data-game="survival"] #survivalHud .sv-top .sv-tbar i { background: linear-gradient(90deg, #FFB23A, #FF7A2F) !important; border-radius: 999px !important; }
+html body #arcadePlay[data-game="survival"] #survivalHud #svZone {
+  height: 30px !important; display: inline-flex !important; align-items: center !important;
+  background: #E4F6F2 !important; color: #0D7A70 !important; border-radius: 999px !important;
+  padding: 0 10px !important; font: 900 11.5px/1 'Jalnan', sans-serif !important;
+}
+html body #arcadePlay[data-game="survival"] #survivalHud #svZone.low { background: #b61e42 !important; color: #fff !important; }
+
+/* 2) 상단 무기/패시브 레벨 배지 대비 — 무기 오렌지(#FF7A2F) · 패시브 딥 바이올렛(#6B3FD4) · 진화 황금 글로우 */
+html body #arcadePlay #svWeapons .sv-slotgrid { overflow: visible !important; }
+html body #arcadePlay #svWeapons .sv-sq { overflow: visible !important; }
+html body #arcadePlay #svWeapons .sv-sq .sv-lv {
+  position: absolute !important; right: -4px !important; bottom: -4px !important; top: auto !important; left: auto !important;
+  z-index: 3 !important; min-width: 17px !important; height: 17px !important; padding: 0 4px !important; border-radius: 999px !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  font: 900 10px/1 'Jalnan', sans-serif !important; letter-spacing: 0 !important; color: #fff !important;
+  border: 2px solid #fff !important; box-shadow: 0 1px 4px rgba(0, 0, 0, .5) !important; box-sizing: border-box !important; pointer-events: none !important;
+  background: #FF7A2F !important;
+}
+html body #arcadePlay #svWeapons .sv-sq .sv-lv.w-lv { background: #FF7A2F !important; }
+html body #arcadePlay #svWeapons .sv-sq .sv-lv.p-lv { background: #6B3FD4 !important; }
+html body #arcadePlay #svWeapons .sv-sq .sv-lv.evo-lv {
+  background: linear-gradient(180deg, #FFE88A, #F5A623) !important; color: #3A2500 !important;
+  font-size: 11px !important; min-width: 18px !important; height: 18px !important;
+  box-shadow: 0 0 8px 2px rgba(255, 212, 94, .95), 0 1px 4px rgba(0, 0, 0, .4) !important;
+}
+html body #arcadePlay #svWeapons .sv-sq.w.evo,
+html body #arcadePlay #svWeapons .sv-sq.evo {
+  border: 2px solid #FFD45E !important;
+  box-shadow: 0 0 0 2px rgba(255, 212, 94, .9), 0 0 14px 4px rgba(255, 212, 94, .78) !important;
+  background: linear-gradient(180deg, #FFF6D0, #FFE08A) !important;
+}
+html body #arcadePlay #svWeapons .sv-sq.p { border-color: rgba(107, 63, 212, .65) !important; }
+
+/* 3) 전역 폰트 Jalnan 100% — 서바이벌 HUD·모달·플로팅 피해/콤보 숫자까지 */
+html body #arcadePlay[data-game="survival"] #survivalHud,
+html body #arcadePlay[data-game="survival"] #survivalHud *,
+html body :is(#svPrepModal, #svShopModal, #svOffer) *,
+html body #arcadeResult .res-card,
+html body #arcadeResult .res-card *,
+html body #emoteLayer .float3d,
+html body #arcadeFloatLayer span {
+  font-family: 'Jalnan', 'yg-jalnan', sans-serif !important;
+}
+html body #emoteLayer .float3d { font-weight: 900 !important; letter-spacing: 0 !important; }
+html body #arcadePlay[data-game="survival"] ~ #arcadeFloatLayer span,
+html body #arcadeFloatLayer span { font-weight: 900 !important; letter-spacing: 0 !important; }
+
+/* 4) LEVEL UP! 더보기 펼침 — 네이티브 터치 스크롤 + 보이는 얇은 스크롤바 + 하단 페이드·스크롤 힌트 */
+html body #svDraft.sv-draft.on {
+  overflow-y: auto !important; -webkit-overflow-scrolling: touch !important; touch-action: pan-y !important;
+  overscroll-behavior: contain !important; scrollbar-width: thin !important; scrollbar-color: rgba(13, 122, 112, .55) transparent !important;
+}
+html body #svDraft.sv-draft.on::-webkit-scrollbar { width: 6px !important; }
+html body #svDraft.sv-draft.on::-webkit-scrollbar-thumb { background: rgba(13, 122, 112, .55) !important; border-radius: 99px !important; }
+html body #svDraft.sv-draft.on::-webkit-scrollbar-track { background: transparent !important; }
+html body #svDraft.sv-draft.on.has-more { -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 46px), rgba(0, 0, 0, .25) 100%); mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 46px), rgba(0, 0, 0, .25) 100%); }
+html body #svDraft .svd-more {
+  position: sticky !important; bottom: 8px !important; align-self: center !important; flex: 0 0 auto !important;
+  display: none !important; align-items: center !important; justify-content: center !important;
+  height: 28px !important; padding: 0 14px !important; border-radius: 999px !important;
+  background: rgba(13, 122, 112, .94) !important; color: #fff !important; font: 800 11px/1 'Jalnan', sans-serif !important;
+  box-shadow: 0 4px 12px rgba(6, 40, 36, .34) !important; z-index: 5 !important; pointer-events: none !important;
+}
+html body #svDraft .svd-more.on { display: inline-flex !important; }
+
+/* 5) 미니 웨이브 경고 배너 · 진화 완성 축하 배너 */
+html body #arcadePlay .sv-banner {
+  position: fixed !important; left: 50% !important; top: 25% !important; z-index: 140 !important; transform: translate(-50%, -50%) scale(.72) !important;
+  opacity: 0 !important; pointer-events: none !important;
+  display: flex !important; flex-direction: column !important; align-items: center !important; gap: 2px !important;
+  padding: 10px 22px 9px !important; border-radius: 20px !important; white-space: nowrap !important;
+  background: linear-gradient(180deg, #FF6A3C, #C9224C) !important; border: 2.5px solid #fff !important;
+  box-shadow: 0 6px 0 rgba(70, 10, 16, .42), 0 0 28px rgba(255, 96, 48, .8) !important;
+  transition: opacity .16s ease, transform .24s cubic-bezier(.2, 1.6, .4, 1) !important;
+}
+html body #arcadePlay .sv-banner.on { opacity: 1 !important; transform: translate(-50%, -50%) scale(1) !important; animation: svBannerPulse .48s ease-in-out infinite alternate !important; }
+html body #arcadePlay .sv-banner b { margin: 0 !important; font: 900 24px/1.05 'Jalnan', sans-serif !important; color: #fff !important; text-shadow: 0 2px 0 rgba(80, 10, 10, .62) !important; letter-spacing: .4px !important; }
+html body #arcadePlay .sv-banner span { font: 800 11.5px/1.2 'Jalnan', sans-serif !important; color: #FFEBD8 !important; }
+html body #arcadePlay .sv-banner.rush { background: linear-gradient(180deg, #FF8A2E, #D2451E) !important; }
+html body #arcadePlay .sv-banner.final { background: linear-gradient(180deg, #A81B57, #5B1268) !important; box-shadow: 0 6px 0 rgba(40, 6, 50, .5), 0 0 30px rgba(220, 60, 180, .7) !important; }
+@keyframes svBannerPulse { from { filter: brightness(1); } to { filter: brightness(1.16); } }
+
+html body #arcadePlay .sv-evobanner {
+  position: fixed !important; left: 50% !important; top: 36% !important; z-index: 141 !important; transform: translate(-50%, -50%) scale(.68) !important;
+  opacity: 0 !important; pointer-events: none !important;
+  display: flex !important; flex-direction: column !important; align-items: center !important; gap: 2px !important;
+  padding: 12px 26px 11px !important; border-radius: 22px !important; white-space: nowrap !important;
+  background: linear-gradient(180deg, #FFF1A8, #FFB52E 55%, #E8890C) !important; border: 3px solid #fff !important;
+  box-shadow: 0 7px 0 rgba(96, 54, 0, .45), 0 0 36px rgba(255, 214, 90, .95) !important;
+  transition: opacity .16s ease, transform .26s cubic-bezier(.2, 1.7, .4, 1) !important;
+}
+html body #arcadePlay .sv-evobanner.on { opacity: 1 !important; transform: translate(-50%, -50%) scale(1) !important; }
+html body #arcadePlay .sv-evobanner b { font: 900 24px/1.05 'Jalnan', sans-serif !important; color: #6A3A00 !important; letter-spacing: .4px !important; }
+html body #arcadePlay .sv-evobanner span { font: 900 16px/1.15 'Jalnan', sans-serif !important; color: #3A2200 !important; }
+
+/* 6) 영구 강화 메타 패널 (준비 화면 · 결과창 공용) */
+html body .svu-panel { display: flex !important; flex-direction: column !important; gap: 6px !important; padding: 8px 10px !important; border-radius: 16px !important; background: rgba(255, 255, 255, .72) !important; border: 1px solid rgba(255, 255, 255, .92) !important; box-shadow: 0 2px 8px rgba(24, 44, 42, .08) !important; box-sizing: border-box !important; }
+html body .svu-row { display: flex !important; align-items: center !important; gap: 8px !important; }
+html body .svu-gold { display: inline-flex !important; align-items: center !important; gap: 4px !important; font: 800 11.5px/1 'Jalnan', sans-serif !important; color: #5A4A12 !important; white-space: nowrap !important; }
+html body .svu-gold img { width: 20px !important; height: 20px !important; object-fit: contain !important; }
+html body .svu-gold b { font: 900 15px/1 'Jalnan', sans-serif !important; color: #B4520A !important; font-variant-numeric: tabular-nums !important; }
+html body .svu-shop-btn { margin-left: auto !important; display: inline-flex !important; align-items: center !important; gap: 4px !important; height: 34px !important; padding: 0 12px !important; border-radius: 999px !important; border: 0 !important; background: #0D7A70 !important; color: #fff !important; font: 800 12px/1 'Jalnan', sans-serif !important; box-shadow: 0 2px 6px rgba(13, 90, 80, .32), inset 0 1px 0 rgba(255, 255, 255, .28) !important; white-space: nowrap !important; }
+html body .svu-shop-btn:active { transform: scale(.96) !important; }
+html body .svu-shop-btn img { width: 18px !important; height: 18px !important; object-fit: contain !important; }
+html body .svu-chips { display: flex !important; flex-wrap: wrap !important; gap: 4px !important; }
+html body .svu-chip { display: inline-flex !important; align-items: center !important; gap: 2px !important; height: 27px !important; padding: 0 7px 0 3px !important; border-radius: 999px !important; background: rgba(255, 255, 255, .82) !important; color: #4A5560 !important; font: 700 10px/1 'Jalnan', sans-serif !important; white-space: nowrap !important; }
+html body .svu-chip.on { background: #E4F6F2 !important; color: #0D7A70 !important; box-shadow: inset 0 0 0 1.2px #0D7A70 !important; }
+html body .svu-chip .svu-ic { width: 21px !important; height: 21px !important; object-fit: contain !important; }
+html body .svu-chip em { font-style: normal !important; font-weight: 900 !important; color: #B4520A !important; }
+html body .svu-next { font: 700 10.5px/1.25 'Jalnan', sans-serif !important; color: #6A655C !important; word-break: keep-all !important; }
+html body .svu-next.can { color: #B4520A !important; }
+html body #svPrepModal .svp-body { overflow-y: auto !important; -webkit-overflow-scrolling: touch !important; }
+html body #arcadeResult .svu-panel { margin: 2px 0 4px !important; background: #FFF7E6 !important; border: 1px solid rgba(230, 200, 140, .6) !important; }
+html body #arcadeResult .res-btns.plain .v9-btn { font: 900 13px/1 'Jalnan', sans-serif !important; min-height: 42px !important; }
+html body #arcadeResult .res-chips .chip-ic-img { width: 18px !important; height: 18px !important; object-fit: contain !important; vertical-align: -4px !important; margin-right: 2px !important; }
+
+html body #arcadePlay:not([data-game="survival"]) .sv-banner,
+html body #arcadePlay:not([data-game="survival"]) .sv-evobanner { display: none !important; }
+
+/* v53: 화면 밖으로 삐져나오는 적 미니 HP 바(붉은 점) 클리핑 */
+html body .v96-hpbars { overflow: hidden !important; }
+
+/* v53 (#50388): LEVEL UP! 제목·부제 가독성 (어두운 숲 블러 위에서도 또렷) + 카드 타입 알약 색 = HUD 배지 1:1 */
+html body #svDraft.sv-draft.on .svd-head b {
+  color: #FFF6CC !important; -webkit-text-stroke: 3px #4A2A08 !important; paint-order: stroke fill !important;
+  text-shadow: 0 3px 0 #4A2A08, 0 0 4px rgba(255, 214, 110, .95), 0 0 20px rgba(255, 190, 60, .85) !important;
+  font-weight: 900 !important; letter-spacing: .6px !important;
+}
+html body #svDraft.sv-draft.on .svd-head span {
+  color: rgba(255, 255, 255, .96) !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, .8), 0 0 10px rgba(0, 0, 0, .65) !important;
+}
+html body #svDraftCards .sv-card em { background: #FF7A2F !important; color: #fff !important; box-shadow: 0 1px 3px rgba(120, 40, 0, .35) !important; }
+html body #svDraftCards .sv-card.k-pup em { background: #7C4DFF !important; color: #fff !important; box-shadow: 0 1px 3px rgba(40, 20, 110, .35) !important; }
+html body #svDraftCards .sv-card.k-evo em { background: linear-gradient(180deg, #FFE88A, #F5A623) !important; color: #3A2500 !important; }
+html body #svDraftCards .sv-card.k-evo { box-shadow: inset 0 0 0 2px #FFD45E, 0 0 14px rgba(255, 212, 94, .7) !important; }
+
+/* v53: 결과창(서바이벌) — 플레인 텍스트 버튼(선 SVG 아이콘 숨김) + 스크롤 보장 */
+html body #arcadeResult .res-btns.plain .ico { display: none !important; }
+html body #arcadeResult { overflow-y: auto !important; -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
+html body #arcadeResult .res-card { margin: auto !important; }
+
+/* v53 (#50606): 펫 서바이벌 결과 모달 — 빈 별 소켓 또렷 · 3D 컬러 아이콘 · 390×844 한 화면에 버튼까지 수납 */
+html body #arcadeResult .res-card.survival { padding: 12px 14px 12px !important; gap: 5px !important; width: min(95vw, 430px) !important; max-height: none !important; }
+html body #arcadeResult .res-card.survival .res-emblem { width: 62px !important; height: 62px !important; margin: 0 auto !important; }
+html body #arcadeResult .res-card.survival .res-emblem-img { width: 60px !important; height: 60px !important; object-fit: contain !important; position: relative !important; z-index: 2 !important; filter: drop-shadow(0 3px 4px rgba(40, 30, 0, .28)) !important; }
+html body #arcadeResult .res-card.survival .res-kicker { font-size: 12px !important; margin: 0 !important; }
+html body #arcadeResult .res-card.survival .res-title { font-size: 34px !important; line-height: 1.02 !important; margin: 0 !important; }
+html body #arcadeResult .res-card.survival .res-stars { gap: 7px !important; margin: 0 !important; }
+html body #arcadeResult .res-card.survival .res-stars .st { width: 26px !important; height: 26px !important; color: rgba(70, 80, 92, .55) !important; opacity: 1 !important; filter: none !important; }
+html body #arcadeResult .res-card.survival .res-stars .st svg { fill: rgba(70, 80, 92, .32) !important; stroke: rgba(70, 80, 92, .58) !important; stroke-width: 1.6px !important; }
+html body #arcadeResult .res-card.survival .res-stars .st svg path { fill: rgba(70, 80, 92, .32) !important; stroke: rgba(70, 80, 92, .58) !important; stroke-width: 1.6px !important; paint-order: stroke fill !important; }
+html body #arcadeResult .res-card.survival .res-stars .st.on { color: #FFB01F !important; }
+html body #arcadeResult .res-card.survival .res-stars .st.on svg, html body #arcadeResult .res-card.survival .res-stars .st.on svg path { fill: #FFC83D !important; stroke: #8A5200 !important; stroke-width: 1.4px !important; }
+html body #arcadeResult .res-card.survival .res-score { font-size: 13.5px !important; margin: 0 !important; }
+html body #arcadeResult .res-card.survival .res-chips { gap: 5px !important; margin: 0 !important; }
+html body #arcadeResult .res-card.survival .res-chips .chip { padding: 4px 9px !important; font-size: 12px !important; gap: 4px !important; }
+html body #arcadeResult .res-card.survival .res-pet { padding: 3px 10px !important; gap: 8px !important; margin: 0 !important; }
+html body #arcadeResult .res-card.survival .res-pet img { width: 42px !important; height: 42px !important; }
+html body #arcadeResult .res-card.survival .res-pet b { font-size: 14px !important; }
+html body #arcadeResult .res-card.survival .res-grants { gap: 5px !important; margin: 0 !important; }
+html body #arcadeResult .res-card.survival .grant-chip { padding: 4px 9px !important; font-size: 11.5px !important; }
+html body #arcadeResult .res-card.survival .grant-3d, html body #arcadeResult .res-card.survival .v101-chip-ico { width: 20px !important; height: 20px !important; object-fit: contain !important; vertical-align: -5px !important; margin-right: 2px !important; }
+html body #arcadeResult .res-card.survival .svu-panel { padding: 6px 8px !important; gap: 4px !important; margin: 0 !important; }
+html body #arcadeResult .res-card.survival .svu-chips { gap: 3px !important; }
+html body #arcadeResult .res-card.survival .svu-chip { height: 23px !important; font-size: 9.5px !important; padding: 0 5px 0 2px !important; }
+html body #arcadeResult .res-card.survival .svu-chip .svu-ic { width: 18px !important; height: 18px !important; }
+html body #arcadeResult .res-card.survival .svu-gold { font-size: 11px !important; }
+html body #arcadeResult .res-card.survival .svu-gold img { width: 18px !important; height: 18px !important; }
+html body #arcadeResult .res-card.survival .svu-shop-btn { height: 30px !important; font-size: 11.5px !important; padding: 0 10px !important; }
+html body #arcadeResult .res-card.survival .svu-next { font-size: 10px !important; }
+html body #arcadeResult .res-card.survival .res-btns { gap: 6px !important; margin-top: 1px !important; }
+html body #arcadeResult .res-card.survival .res-btns button { min-height: 38px !important; padding: 6px 10px !important; font-size: 13px !important; line-height: 1.1 !important; }
+html body #arcadeResult .res-card.survival .res-btns.plain .v101-res-rm::before { content: ''; display: inline-block; width: 20px; height: 20px; margin-right: 4px; vertical-align: -5px; background: url('assets/ui/menu-map.png?v=53') center / contain no-repeat; }
+
+/* v53: 레벨업 드래프트·상자 모달이 열려 있을 땐 적 HP 바/배너를 가려 모달 가독성 보장 */
+html body:has(#svDraft.sv-draft.on) #v96HpBars,
+html body:has(#svChest.sv-chest.on) #v96HpBars { display: none !important; }
+/* v53 (#50606): 결과창 통합 보상 칩의 EXP 별 — 단색 라인 SVG → 3D 컬러 별 */
+html body #arcadeResult .res-card.survival .vu-chip.exp > i svg { display: none !important; }
+html body #arcadeResult .res-card.survival .vu-chip.exp > i::before { content: ''; display: block; width: 22px; height: 22px; background: url('assets/artpack/suika/star.webp?v=53') center / contain no-repeat; }
+html body #arcadeResult .res-card.survival .vu-chip.exp > i { background: transparent !important; }
+html body #arcadeResult .res-card.survival .vu-chip > i { width: 24px !important; height: 24px !important; }
+html body #arcadeResult .res-card.survival .v96-unified { gap: 5px !important; }
+html body #arcadeResult .res-card.survival .vu-chip { padding: 4px 8px !important; }
+html body #arcadeResult .res-card.survival .vu-chip b { font-size: 11px !important; }

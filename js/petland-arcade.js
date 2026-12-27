@@ -1361,17 +1361,60 @@ function svDisposePet(pet){
   try { if (pet.mats) for (const mm of pet.mats) { try { mm.dispose(); } catch (e) {} } } catch (e) {}
   try { if (typeof pet.dispose === 'function') pet.dispose(); } catch (e) {}
 }
+/* ================================================================ v53: 밸런스 커브 + 스크립트 이벤트 + 자석 청소 · 진화 축하 연출 */
+/* XP 곡선: VS 선형 램프를 3분 압축한 A×L^1.45 계열 — Lv.4 0:45 · Lv.12~14 3:00 (기준표 §7-B·§12) */
+function svXpNeed(lvl){ return Math.round(6.5 * Math.pow(Math.max(1, lvl | 0), 1.42)); }
+W.svXpNeed = svXpNeed;
+function svStartEvent(ev, S){
+  const P = S.player;
+  S.banner = { text: ev.text, sub: ev.sub, kind: ev.kind, t: 0, dur: 2.4 };
+  S.shake = Math.max(S.shake || 0, 0.28);
+  try { const Sf = Sfx(); if (Sf.roar) Sf.roar(); else if (Sf.bell) Sf.bell(); } catch (e) {}
+  if (ev.kind === 'rush') {
+    /* 한쪽 방향에서 4열 종대로 밀려오는 돌진 웨이브 */
+    const baseA = Math.random() * TAU; const dx = Math.sin(baseA), dz = Math.cos(baseA); const px = -dz, pz = dx;
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++) {
+      const dist = 17 + r * 2.3, off = (c - 1.5) * 1.7 + (r % 2 ? 0.6 : 0);
+      const role = (c + r) % 4 === 0 ? 'rogue' : (r === 0 && c === 1) ? 'warrior' : 'minion';
+      const e = svSpawnEnemy(P.x + dx * dist + px * off, P.z + dz * dist + pz * off, { role: role, elite: r === 0 && c === 1 });
+      if (e) e.spd *= 1.12;
+    }
+  } else {
+    /* 플레이어를 둘러싸는 포위 링 (안쪽 1겹 + 바깥 1겹) */
+    const n1 = ev.kind === 'final' ? 14 : 10, n2 = ev.kind === 'final' ? 10 : 6, a0 = Math.random() * TAU;
+    for (let k = 0; k < n1; k++) { const a = a0 + k / n1 * TAU; svSpawnEnemy(P.x + Math.cos(a) * 13.5, P.z + Math.sin(a) * 13.5, { role: k % 3 === 0 ? 'warrior' : (k % 3 === 1 ? 'rogue' : 'minion') }); }
+    for (let k = 0; k < n2; k++) { const a = a0 + (k + 0.5) / n2 * TAU; svSpawnEnemy(P.x + Math.cos(a) * 17.5, P.z + Math.sin(a) * 17.5, { role: k % 2 ? 'bomber' : 'mage', elite: ev.kind === 'final' && k === 0 }); }
+  }
+}
+function svMagnetCleanup(S, n){
+  if (!n) return; const P = S.player;
+  S.magnetFxT = 1.1;
+  arcadeFloat('자석 대청소! ×' + n, '#ffd45e', true);
+  if (S.fx) { S.fx.ring(P.x, P.z, { color: 0xffe066, r0: 0.4, r1: 5.0, life: 0.5, opacity: 0.9 }); S.fx.ring(P.x, P.z, { color: 0xfff6c8, r0: 0.2, r1: 2.6, life: 0.34, opacity: 0.9 }); S.fx.burst(P.x, 1.0, P.z, { color: 0xfff2a8, count: 18, speed: 3.2, up: 2.4, size: 0.28, life: 0.55, tex: 'star_08' }); }
+  if (D.Sakuga && S.scene) { D.Sakuga.play(S.scene, 'charge_aura', { x: P.x, y: 1.0, z: P.z, pal: 'impact_amber', size: 4.4, dur: 0.9, loop: false, fade: true, add: true }); D.Sakuga.play(S.scene, 'slash_cross', { x: P.x, y: 1.0, z: P.z, pal: 'impact_amber', size: 4.6, add: true }); }
+  try { const Sf = Sfx(); for (let i = 0; i < 5; i++) setTimeout(() => { try { Sf.gemChime && Sf.gemChime(4 + i); } catch (e) {} }, i * 70); } catch (e) {}
+}
+function svEvoCelebrate(S, wid, opt){
+  const wdef = SV_WEAPONS[wid]; if (!wdef) return; const P = S.player; const name = wdef.evo ? wdef.evo.name : wdef.ko;
+  if (!(opt && opt.noBanner)) S.evoBanner = { text: '진화 완성!', name: name, t: 0, dur: 2.6, wid: wid };
+  S.shake = Math.max(S.shake || 0, 0.75); S.evoFxT = 1.6;
+  if (S.fx) { for (let i = 0; i < 3; i++) S.fx.ring(P.x, P.z, { color: i === 1 ? 0xc58bff : 0xffe066, r0: 0.4, r1: 6.8 + i * 1.7, life: 0.55 + i * 0.12, opacity: 0.92 }); S.fx.burst(P.x, 1.2, P.z, { color: 0xfff2a8, count: 26, speed: 4.2, up: 2.8, size: 0.34, life: 0.65, tex: 'star_08' }); }
+  if (D.Sakuga && S.scene) { D.Sakuga.play(S.scene, 'ground_slam', { x: P.x, y: 0.6, z: P.z, pal: 'impact_amber', size: 11, add: true }); D.Sakuga.play(S.scene, 'slash_cross', { x: P.x, y: 1.1, z: P.z, pal: 'impact_amber', size: 7.2, add: true }); D.Sakuga.play(S.scene, 'ko_finisher', { x: P.x, y: 2.0, z: P.z, pal: 'impact_amber', size: 6.8 }); }
+  try { const Sf = Sfx(); if (Sf.jingleJackpot) Sf.jingleJackpot(); setTimeout(() => { try { Sf.jingleWin && Sf.jingleWin(); } catch (e) {} }, 260); } catch (e) {}
+}
 function startSurvival(stage, mode, opts){
   opts = opts || {};
   buildSurvivalScene();
   const S = AR.sv; const cfg = D.survivalStage(stage);
-  /* v46(#47333): 맵 테마 결정 — opts.map > 저장된 D.game.survivalMap > 속삭임 숲 */
-  const _mapKey = (opts.map && W.SV_THEMES[opts.map]) ? opts.map : ((D.game.survivalMap && W.SV_THEMES[D.game.survivalMap]) ? D.game.survivalMap : 'forest');
+  /* v53: 5판마다 6챕터 바이옴 자동 배정 (1~5 숲 · 6~10 사막 · 11~15 설원 · 16~20 늪 · 21~25 화산 · 26~30 하늘섬) — opts.map 이 있으면 이번 판만 수동 선택 */
+  const _chap = svChapterFor(stage);
+  const _mapKey = (opts.map && W.SV_THEMES[opts.map]) ? opts.map : _chap.theme;
+  S.chapter = _chap; S.chapterIdx = _chap.idx; S.chapterName = _chap.ko; S.manualMap = !!(opts.map && W.SV_THEMES[opts.map]);
   try { svApplyTheme(_mapKey); } catch (e) {}
   S.cfg = cfg; S.stage = stage; S.mode = mode || 'quick'; S.limit = S.mode === 'quick' ? 180 : S.mode === 'regular' ? 600 : 99999; /* v51(기준표 §8): 3분 · 10분 · 무한 */
   S.bossAuraSp = null; try { if (D.Sakuga && S.scene) D.Sakuga.stopAll(S.scene); } catch (e) {}
   S.t = 0; S.over = false; S.won = false; S.result = null; S.paused = null; S.pendingOffer = false; S.revived = false;
-  S.player = { x: 0, z: 0, hp: 130, maxHp: 130, speed: 5.2, lvl: 1, xp: 0, xpNeed: 8, iframe: 0, face: 0, moving: false };
+  S.player = { x: 0, z: 0, hp: 130, maxHp: 130, speed: 5.2, lvl: 1, xp: 0, xpNeed: svXpNeed(1), iframe: 0, face: 0, moving: false };
   const _pcls = SV_STARTERS[opts.cls] ? opts.cls : (SV_STARTERS[D.game.survivalCls] ? D.game.survivalCls : ((D.game.hero || {}).cls || 'knight'));
   const _starter = SV_STARTERS[_pcls] || SV_STARTERS.knight;
   S.starter = _starter; S.cls = _pcls;
@@ -1382,7 +1425,10 @@ function startSurvival(stage, mode, opts){
   if (S.eshots) S.eshots.forEach(q => { q.alive = false; q.mesh.visible = false; });
   if (S.slashes) svDisposeSlashes(S);
   S.enemies.forEach(e => e.alive = false); S.enemies = []; S.gems = []; S.projectiles = []; S.fxZones = []; S.pending = []; S.slashes = []; S.eshots = S.eshots || [];
-  S.spawnT = 0.2; S.bossT = S.mode === 'quick' ? 90 : 240; S.bossN = 0; S.boss = null; S.bossFinal = false; S.foods = []; S.zaps = []; S.buffT = 0; S.buffMul = 1; S.buffCd = 1; S.buffKind = null; S.buffName = null; S.healRegen = 0; S.buffHealT = 0; S.chestT = 38; S.nextChestJackpot = true; S.draft = null; S.chest = null; S.offer = null; S.damageFlash = 0; S.chestReel = null; S.coinsGot = 0; S.holyPulse = 0; S.holyPhase = 0;
+  S.spawnT = 0.2; S.bossT = S.mode === 'quick' ? 90 : 240; S.bossN = 0; S.boss = null; S.bossFinal = false; S.foods = []; S.zaps = []; S.buffT = 0; S.buffMul = 1; S.buffCd = 1; S.buffKind = null; S.buffName = null; S.healRegen = 0; S.buffHealT = 0; S.chestT = 38; S.nextChestJackpot = true; S.draft = null; S.chest = null; S.offer = null; S.damageFlash = 0;
+  /* v53: 스크립트 미니 웨이브 3회 (0:60 포위 · 1:30 돌진 · 2:30 최종 포위) + 배너 상태 */
+  S.events = [{ t: 60, kind: 'siege', done: false, text: '포위 웨이브!', sub: '사방에서 해골이 몰려옵니다' }, { t: 90, kind: 'rush', done: false, text: '돌진 웨이브!', sub: '한쪽에서 적의 무리가 밀려옵니다' }, { t: 150, kind: 'final', done: false, text: '최종 포위!', sub: '마지막까지 버텨라!' }];
+  S.banner = null; S.evoBanner = null; S.magnetFxT = 0; S.chestReel = null; S.coinsGot = 0; S.holyPulse = 0; S.holyPhase = 0;
   S.zoom = S.zoomTarget = S.zoomCur = window.innerWidth > window.innerHeight ? 0.93 : 1.01; S.bossCam = 0; svBindZoom();
   S.killCombo = 0; S.evoFxT = 0; S.atkAnimT = 0; S.weaponAlt = false; S._lastBoomT = 0; S._v96rage = false; S._projHad = true;
   S._dmgNumT = 0; S._qMul = 1; S._qAcc = 0; S._qN = 0; S._qLast = 0; try { W.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, W.quality === 'low' ? 1 : W.quality === 'high' ? 2.0 : 1.5)); S._basePr = W.renderer.getPixelRatio(); } catch (e) {}
@@ -1618,10 +1664,39 @@ const SV_THEMES = {
   ruins: { key: 'ruins', ko: '달빛 유적', sub: '남보라 석재 · 고대 기둥과 발광 결정 · 달빛', col: '#B7A4FF',
     bg: 0x0f0c2a, fog: 0x1c1842, hemi: [0xb8b0ff, 0x241c44, 0.44], dir: 0xcfc8ff, dirI: 0.68, dirPos: [10, 24, -6], fill: 0x6a5cff, fillI: 0.22, amb: 0x2a2455, ambI: 0.16,
     floorCol: 0xffffff, plazaCol: 0x6c62a8, rimCol: 0x4a427e, pathCol: 0x3e3868,
-    pilCol: 0x7a72b8, capCol: 0x9a90d8, rockCol: 0x5d5894, graveCol: 0x655e9e, lanternPostCol: 0x3a3468, lanternCol: 0xa898ff, ringCol: 0xb7a4ff, moonCol: 0xc9c2ff }
+    pilCol: 0x7a72b8, capCol: 0x9a90d8, rockCol: 0x5d5894, graveCol: 0x655e9e, lanternPostCol: 0x3a3468, lanternCol: 0xa898ff, ringCol: 0xb7a4ff, moonCol: 0xc9c2ff },
+  /* v53: 5판마다 바뀌는 6챕터 바이옴 (1~5 숲 · 6~10 사막 · 11~15 설원 · 16~20 늪 · 21~25 화산 · 26~30 하늘섬) */
+  snow: { key: 'snow', ko: '서리 설원', short: '설원', sub: '눈과 얼음 · 눈 덮인 소나무와 빙결 수정 · 차가운 햇살', col: '#BFE8FF', sparkCol: 0xdff4ff,
+    bg: 0x8fc4ee, fog: 0xcfeeff, hemi: [0xffffff, 0x9fc6ea, 0.80], dir: 0xfff8e8, dirI: 1.05, dirPos: [-14, 26, 10], fill: 0x9fd4ff, fillI: 0.32, amb: 0x7a9cc8, ambI: 0.30,
+    floorCol: 0xffffff, plazaCol: 0xbcd9f2, rimCol: 0x8fb8e0, pathCol: 0xcfe6f8,
+    pilCol: 0xcfe6fa, capCol: 0xf6fbff, rockCol: 0xb8d2ec, graveCol: 0xd6e8f8, lanternPostCol: 0x6a8ab0, lanternCol: 0xaee4ff, ringCol: 0x9fe0ff, moonCol: 0xffffff },
+  swamp: { key: 'swamp', ko: '수정 늪', short: '늪', sub: '짙은 이끼늪과 발광 버섯 · 초록 포자 안개 · 형광 연두', col: '#9DFF7A', sparkCol: 0xc8ff7a,
+    bg: 0x0c2014, fog: 0x1e3e26, hemi: [0x9fe0a0, 0x162a12, 0.48], dir: 0xa8ffb0, dirI: 0.66, dirPos: [8, 20, -10], fill: 0x4cd07a, fillI: 0.26, amb: 0x21402a, ambI: 0.22,
+    floorCol: 0xffffff, plazaCol: 0x54764a, rimCol: 0x34522e, pathCol: 0x3c341e,
+    pilCol: 0x5f7a52, capCol: 0x7f9a6a, rockCol: 0x44583c, graveCol: 0x4b6646, lanternPostCol: 0x3a4a2a, lanternCol: 0x9dff6a, ringCol: 0x8dff7a, moonCol: 0xc8ff9f },
+  volcano: { key: 'volcano', ko: '불꽃 화산', short: '화산', sub: '검은 현무암과 용암 균열 · 화산재 안개 · 타오르는 주황', col: '#FF9A4A', sparkCol: 0xffa24a,
+    bg: 0x2a0e0c, fog: 0x5a1f14, hemi: [0xffb48a, 0x3a0e08, 0.42], dir: 0xff9a5a, dirI: 0.92, dirPos: [-10, 18, -12], fill: 0xff4a2a, fillI: 0.32, amb: 0x42160e, ambI: 0.22,
+    floorCol: 0xffffff, plazaCol: 0x5a2a22, rimCol: 0x3a1a14, pathCol: 0x3a1a12,
+    pilCol: 0x5a3a34, capCol: 0x7a4a40, rockCol: 0x3a2622, graveCol: 0x4a2e28, lanternPostCol: 0x3a2018, lanternCol: 0xff7a2e, ringCol: 0xff8a3c, moonCol: 0xffa050 },
+  sky: { key: 'sky', ko: '하늘섬', short: '하늘', sub: '구름 바다와 무지개 수정 · 옅은 하늘 안개 · 백색 햇살', col: '#FFE9A8', sparkCol: 0xfff6c8,
+    bg: 0x8fd0ff, fog: 0xe6f5ff, hemi: [0xffffff, 0xbfe2ff, 0.92], dir: 0xffffff, dirI: 1.12, dirPos: [-10, 28, 12], fill: 0xffe6ff, fillI: 0.36, amb: 0xa8c8ff, ambI: 0.34,
+    floorCol: 0xffffff, plazaCol: 0xdcecff, rimCol: 0xa8d0f8, pathCol: 0xf0f8ff,
+    pilCol: 0xe8f2ff, capCol: 0xffffff, rockCol: 0xcfe6ff, graveCol: 0xe0f0ff, lanternPostCol: 0x9fc0e8, lanternCol: 0xfff2c0, ringCol: 0xffffff, moonCol: 0xffffff }
 };
 W.SV_THEMES = SV_THEMES;
-W.SV_THEME_ORDER = ['forest', 'desert', 'ruins'];
+/* v53: 5판 단위 6챕터 — 스테이지 → 바이옴 자동 배정 */
+const SV_CHAPTERS = [
+  { from: 1,  to: 5,  theme: 'forest',  ko: '1챕터 · 속삭임 숲',  tag: '1~5' },
+  { from: 6,  to: 10, theme: 'desert',  ko: '2챕터 · 황금 사막',  tag: '6~10' },
+  { from: 11, to: 15, theme: 'snow',    ko: '3챕터 · 서리 설원',  tag: '11~15' },
+  { from: 16, to: 20, theme: 'swamp',   ko: '4챕터 · 수정 늪',    tag: '16~20' },
+  { from: 21, to: 25, theme: 'volcano', ko: '5챕터 · 불꽃 화산',  tag: '21~25' },
+  { from: 26, to: 30, theme: 'sky',     ko: '6챕터 · 하늘섬',     tag: '26~30' }
+];
+W.SV_CHAPTERS = SV_CHAPTERS;
+W.SV_THEME_ORDER = ['forest', 'desert', 'snow', 'swamp', 'volcano', 'sky'];
+function svChapterFor(stage){ const i = clamp(Math.floor((Math.max(1, stage | 0) - 1) / 5), 0, 5); return Object.assign({ idx: i }, SV_CHAPTERS[i]); }
+W.svChapterFor = svChapterFor;
 W.svTheme = function(k){ return SV_THEMES[k] || SV_THEMES.forest; };
 
 /* 지오메트리 병합(비인덱스) — 선인장·발광 결정 인스턴스 1 드로우콜용 */
@@ -1824,8 +1899,111 @@ function svMakeRuinFloorTex(){
   }
   return svCanvasTex(c, 28, 28);
 }
+/* ================================================================ v53: 6챕터 바이옴 바닥 텍스처 4종 (설원·수정 늪·불꽃 화산·하늘섬) */
+function svMakeSnowFloorTex(){
+  const S = 1024; const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  const rng = D._rng(53011); const wrap = svWrapFn(x, S);
+  x.fillStyle = '#eef6ff'; x.fillRect(0, 0, S, S);
+  for (let i = 0; i < 48; i++) { const px = rng() * S, py = rng() * S, r0 = 80 + rng() * 150; const col3 = i % 3 === 0 ? '196,224,255,' : i % 3 === 1 ? '255,255,255,' : '168,206,246,'; const a0 = 0.34 + rng() * 0.22;
+    wrap(px, py, r0, () => { const g = x.createRadialGradient(px, py, 0, px, py, r0); g.addColorStop(0, 'rgba(' + col3 + a0 + ')'); g.addColorStop(0.55, 'rgba(' + col3 + (a0 * 0.5) + ')'); g.addColorStop(1, 'rgba(' + col3 + '0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, r0, 0, TAU); x.fill(); }); }
+  /* 눈결 사구 물결 */
+  for (let i = 0; i < 26; i++) { const y0 = rng() * S, amp = 8 + rng() * 14, ph = rng() * 6, fr2 = 0.008 + rng() * 0.01, w = 6 + rng() * 10, light = i % 2 === 0;
+    const pts = []; for (let px = -20; px <= S + 20; px += 16) pts.push([px, y0 + Math.sin(px * fr2 + ph) * amp + Math.sin(px * fr2 * 2.2 + ph) * amp * 0.3]);
+    for (const oy of [0, -S, S]) { x.save(); x.translate(0, oy); x.strokeStyle = light ? 'rgba(255,255,255,.62)' : 'rgba(150,190,236,.36)'; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); pts.forEach((p2, k2) => k2 ? x.lineTo(p2[0], p2[1]) : x.moveTo(p2[0], p2[1])); x.stroke(); x.restore(); } }
+  /* 얼음 패치 (하늘빛 반투명 + 광택선) */
+  for (let i = 0; i < 26; i++) { const px = rng() * S, py = rng() * S, r0 = 26 + rng() * 46, rot = rng() * TAU, pts = svStonePts(r0, 6, 0.22, rng, rot);
+    wrap(px, py, r0 * 1.3, () => { x.save(); x.translate(px, py); x.beginPath(); pts.forEach((p2, k2) => k2 ? x.lineTo(p2[0], p2[1]) : x.moveTo(p2[0], p2[1])); x.closePath(); x.fillStyle = 'rgba(150,214,255,.34)'; x.fill(); x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 2.4; x.stroke(); x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 2; x.beginPath(); x.moveTo(-r0 * 0.4, -r0 * 0.2); x.lineTo(r0 * 0.2, -r0 * 0.42); x.stroke(); x.restore(); }); }
+  /* 눈 반짝이 + 발자국 점 */
+  for (let i = 0; i < 420; i++) { const px = rng() * S, py = rng() * S, sr = 1.4 + rng() * 2.6; const col = i % 4 === 0 ? 'rgba(255,255,255,.95)' : i % 4 === 1 ? 'rgba(184,226,255,.85)' : 'rgba(214,238,255,.8)';
+    wrap(px, py, 8, () => { if (i % 3 === 0) { x.fillStyle = col; x.beginPath(); x.moveTo(px, py - sr * 1.6); x.lineTo(px + sr * 0.5, py); x.lineTo(px, py + sr * 1.6); x.lineTo(px - sr * 0.5, py); x.closePath(); x.fill(); } else { x.fillStyle = col; x.beginPath(); x.arc(px, py, sr * 0.5, 0, TAU); x.fill(); } }); }
+  for (let i = 0; i < 90; i++) { const px = rng() * S, py = rng() * S, pr = 3 + rng() * 5; wrap(px, py, 10, () => { x.fillStyle = 'rgba(150,186,224,.34)'; x.beginPath(); x.ellipse(px, py, pr, pr * 0.6, 0.4, 0, TAU); x.fill(); }); }
+  return svCanvasTex(c, 44, 44);
+}
+function svMakeSwampFloorTex(){
+  const S = 1024; const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  const rng = D._rng(53012); const wrap = svWrapFn(x, S);
+  x.fillStyle = '#1f3a26'; x.fillRect(0, 0, S, S);
+  for (let i = 0; i < 44; i++) { const px = rng() * S, py = rng() * S, r0 = 90 + rng() * 140; const col3 = i % 3 === 0 ? '54,110,64,' : i % 3 === 1 ? '16,34,26,' : '74,140,78,'; const a0 = 0.3 + rng() * 0.2;
+    wrap(px, py, r0, () => { const g = x.createRadialGradient(px, py, 0, px, py, r0); g.addColorStop(0, 'rgba(' + col3 + a0 + ')'); g.addColorStop(0.55, 'rgba(' + col3 + (a0 * 0.5) + ')'); g.addColorStop(1, 'rgba(' + col3 + '0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, r0, 0, TAU); x.fill(); }); }
+  /* 늪 물웅덩이 (짙은 청록 + 이끼 테두리 + 반사 하이라이트) */
+  for (let i = 0; i < 22; i++) { const px = rng() * S, py = rng() * S, r0 = 34 + rng() * 62, rot = rng() * TAU, pts = svStonePts(r0, 7, 0.24, rng, rot);
+    wrap(px, py, r0 * 1.4, () => { x.save(); x.translate(px, py); x.beginPath(); pts.forEach((p2, k2) => k2 ? x.lineTo(p2[0], p2[1]) : x.moveTo(p2[0], p2[1])); x.closePath(); x.fillStyle = 'rgba(20,58,58,.82)'; x.fill(); x.strokeStyle = 'rgba(96,170,104,.75)'; x.lineWidth = 5; x.stroke(); x.strokeStyle = 'rgba(170,230,190,.5)'; x.lineWidth = 2; x.beginPath(); x.ellipse(-r0 * 0.18, -r0 * 0.16, r0 * 0.42, r0 * 0.16, -0.3, 0, TAU); x.stroke(); x.restore(); }); }
+  /* 수련잎 */
+  for (let i = 0; i < 30; i++) { const px = rng() * S, py = rng() * S, r0 = 8 + rng() * 12, rot = rng() * TAU; wrap(px, py, 24, () => { x.save(); x.translate(px, py); x.rotate(rot); x.fillStyle = 'rgba(72,168,96,.92)'; x.beginPath(); x.arc(0, 0, r0, 0.3, TAU - 0.3); x.lineTo(0, 0); x.closePath(); x.fill(); x.strokeStyle = 'rgba(20,70,40,.7)'; x.lineWidth = 1.6; x.stroke(); x.fillStyle = 'rgba(190,255,190,.4)'; x.beginPath(); x.arc(-r0 * 0.3, -r0 * 0.3, r0 * 0.22, 0, TAU); x.fill(); x.restore(); }); }
+  /* 이끼 풀 + 갈대 + 발광 포자 */
+  for (let i = 0; i < 2600; i++) { const px = rng() * S, py = rng() * S, ln = 5 + rng() * 8, a2 = -Math.PI / 2 + (rng() - 0.5) * 1.0; x.strokeStyle = rng() < 0.4 ? 'rgba(40,96,58,.7)' : rng() < 0.7 ? 'rgba(88,160,92,.6)' : 'rgba(150,214,120,.46)'; x.lineWidth = 1 + rng() * 1.2; wrap(px, py, 12, () => { x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a2) * ln, py + Math.sin(a2) * ln); x.stroke(); }); }
+  for (let i = 0; i < 190; i++) { const px = rng() * S, py = rng() * S, pr = 1.6 + rng() * 2.6; wrap(px, py, 10, () => { const g = x.createRadialGradient(px, py, 0, px, py, pr * 3.2); g.addColorStop(0, 'rgba(214,255,140,.95)'); g.addColorStop(0.4, 'rgba(150,255,120,.5)'); g.addColorStop(1, 'rgba(120,255,110,0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, pr * 3.2, 0, TAU); x.fill(); x.fillStyle = 'rgba(240,255,190,.95)'; x.beginPath(); x.arc(px, py, pr * 0.55, 0, TAU); x.fill(); }); }
+  return svCanvasTex(c, 44, 44);
+}
+function svMakeVolcanoFloorTex(){
+  const S = 1024; const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  const rng = D._rng(53013); const wrap = svWrapFn(x, S);
+  x.fillStyle = '#1e1513'; x.fillRect(0, 0, S, S);
+  /* 현무암 판 (어둡고 불규칙한 육각 조각) */
+  for (let i = 0; i < 90; i++) { const px = rng() * S, py = rng() * S, r0 = 34 + rng() * 54, rot = rng() * TAU, pts = svStonePts(r0, 5 + ((rng() * 2) | 0), 0.2, rng, rot);
+    const col = ['#2c2220', '#352724', '#261c1a', '#3a2a26', '#2a1f1d'][(rng() * 5) | 0];
+    wrap(px, py, r0 * 1.4, () => { x.save(); x.translate(px, py); x.beginPath(); pts.forEach((p2, k2) => k2 ? x.lineTo(p2[0], p2[1]) : x.moveTo(p2[0], p2[1])); x.closePath(); x.fillStyle = col; x.fill(); x.strokeStyle = 'rgba(8,4,4,.75)'; x.lineWidth = 4; x.stroke(); x.strokeStyle = 'rgba(255,140,70,.22)'; x.lineWidth = 1.6; x.stroke(); x.restore(); }); }
+  /* 용암 균열 (밝은 주황·노랑 글로우) */
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  for (let i = 0; i < 46; i++) { let px = rng() * S, py = rng() * S; const pts = [[px, py]]; let a = rng() * TAU; for (let q = 0; q < 5; q++) { a += (rng() - 0.5) * 1.3; px += Math.cos(a) * (26 + rng() * 34); py += Math.sin(a) * (26 + rng() * 34); pts.push([px, py]); }
+    wrap(pts[0][0], pts[0][1], 140, () => { for (let pass = 0; pass < 3; pass++) { x.strokeStyle = pass === 0 ? 'rgba(255,90,20,.32)' : pass === 1 ? 'rgba(255,140,40,.9)' : 'rgba(255,236,170,.95)'; x.lineWidth = pass === 0 ? 16 : pass === 1 ? 7 : 2.6; x.beginPath(); pts.forEach((p2, k2) => k2 ? x.lineTo(p2[0], p2[1]) : x.moveTo(p2[0], p2[1])); x.stroke(); } }); }
+  /* 불티 · 재 */
+  for (let i = 0; i < 260; i++) { const px = rng() * S, py = rng() * S, pr = 1.2 + rng() * 2.4; wrap(px, py, 8, () => { x.fillStyle = i % 3 === 0 ? 'rgba(255,180,90,.85)' : 'rgba(255,110,50,.7)'; x.beginPath(); x.arc(px, py, pr, 0, TAU); x.fill(); }); }
+  for (let i = 0; i < 70; i++) { const px = rng() * S, py = rng() * S, r0 = 30 + rng() * 50; wrap(px, py, r0, () => { const g = x.createRadialGradient(px, py, 0, px, py, r0); g.addColorStop(0, 'rgba(190,180,176,.16)'); g.addColorStop(1, 'rgba(190,180,176,0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, r0, 0, TAU); x.fill(); }); }
+  return svCanvasTex(c, 44, 44);
+}
+function svMakeSkyFloorTex(){
+  const S = 1024; const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  const rng = D._rng(53014); const wrap = svWrapFn(x, S);
+  x.fillStyle = '#86c0fa'; x.fillRect(0, 0, S, S);
+  /* 구름 바다 — 부드러운 흰 구름 뭉치 + 하늘빛 그림자 */
+  for (let i = 0; i < 90; i++) { const px = rng() * S, py = rng() * S, r0 = 60 + rng() * 130; wrap(px, py, r0 * 1.2, () => { const g = x.createRadialGradient(px, py, 0, px, py, r0); const light = i % 3 !== 0; g.addColorStop(0, light ? 'rgba(255,255,255,.86)' : 'rgba(150,200,246,.42)'); g.addColorStop(0.55, light ? 'rgba(255,255,255,.46)' : 'rgba(150,200,246,.2)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, r0, 0, TAU); x.fill(); }); }
+  for (let i = 0; i < 60; i++) { const px = rng() * S, py = rng() * S, r0 = 26 + rng() * 48; wrap(px, py, r0 * 2, () => { x.fillStyle = 'rgba(255,255,255,.72)'; for (let q = 0; q < 5; q++) { x.beginPath(); x.ellipse(px + (rng() - 0.5) * r0 * 1.8, py + (rng() - 0.5) * r0 * 0.9, r0 * (0.4 + rng() * 0.4), r0 * (0.28 + rng() * 0.3), 0, 0, TAU); x.fill(); } x.fillStyle = 'rgba(186,220,250,.28)'; x.beginPath(); x.ellipse(px + r0 * 0.2, py + r0 * 0.34, r0 * 0.7, r0 * 0.24, 0, 0, TAU); x.fill(); }); }
+  /* 무지개 빛 입자 + 별빛 */
+  for (let i = 0; i < 240; i++) { const px = rng() * S, py = rng() * S, sr = 1.6 + rng() * 3; const cols = ['rgba(255,244,190,.95)', 'rgba(190,236,255,.92)', 'rgba(255,206,238,.9)', 'rgba(210,255,220,.9)']; wrap(px, py, 10, () => { x.fillStyle = cols[i % 4]; if (i % 4 === 0) { x.beginPath(); x.moveTo(px, py - sr * 1.8); x.lineTo(px + sr * 0.52, py); x.lineTo(px, py + sr * 1.8); x.lineTo(px - sr * 0.52, py); x.closePath(); x.fill(); } else { x.beginPath(); x.arc(px, py, sr * 0.5, 0, TAU); x.fill(); } }); }
+  return svCanvasTex(c, 44, 44);
+}
+/* 6챕터 공용 광장·길 — 테마 팔레트 모자이크 + 바이옴 디테일 */
+const SV_BIOME_PAL = {
+  snow:    { base: '#cfe4f6', pal: ['#c2dbf2', '#d6ebfa', '#b3d0ec', '#e8f5ff', '#bdd8f0'], accent: '#ffffff', motif: 'snow' },
+  swamp:   { base: '#2a4a2a', pal: ['#3e5a3c', '#344f34', '#486844', '#2f4830', '#425e40'], accent: '#9dff6a', motif: 'swamp' },
+  volcano: { base: '#2a1c1a', pal: ['#3a2a26', '#2e2220', '#44302a', '#261c1a', '#3c2a26'], accent: '#ff8a3c', motif: 'lava' },
+  sky:     { base: '#8ec6ff', pal: ['#7fbcf5', '#9ad0ff', '#6fb0f0', '#b4dcff', '#86c4f8'], accent: '#fff6c8', motif: 'sky' }
+};
+function svMakeBiomePlazaTex(key){
+  const B = SV_BIOME_PAL[key] || SV_BIOME_PAL.snow; const S = 1024, C0 = 512, R = 430;
+  const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'); const rng = D._rng(key.length * 977 + 53);
+  x.fillStyle = B.base; x.fillRect(0, 0, S, S);
+  const edgeR = (a) => R + 26 * Math.sin(a * 3 + 0.7) + 14 * Math.sin(a * 7 + 2.1);
+  const G = 12, cell = 860 / G;
+  for (let gy = 0; gy < G; gy++) for (let gx = 0; gx < G; gx++) {
+    const px = C0 - 430 + (gx + 0.5 + (rng() - 0.5) * 0.22) * cell, py = C0 - 430 + (gy + 0.5 + (rng() - 0.5) * 0.22) * cell;
+    const d = Math.hypot(px - C0, py - C0), t = d / edgeR(Math.atan2(py - C0, px - C0)); if (t > 1.0) continue; if (t > 0.86 && rng() < (t - 0.86) / 0.14) continue;
+    const r = cell * (0.5 + rng() * 0.14), pts = svStonePts(r, 5 + ((rng() * 3) | 0), 0.24, rng, rng() * TAU);
+    svDrawStone(x, pts.map(p2 => [p2[0] + px, p2[1] + py]), B.pal[(rng() * B.pal.length) | 0]);
+  }
+  if (B.motif === 'snow') { for (let i = 0; i < 140; i++) { const a = rng() * TAU, rr = Math.sqrt(rng()) * 470, px = C0 + Math.cos(a) * rr, py = C0 + Math.sin(a) * rr; x.fillStyle = 'rgba(255,255,255,.75)'; x.beginPath(); x.arc(px, py, 2 + rng() * 3, 0, TAU); x.fill(); } }
+  else if (B.motif === 'swamp') { for (let i = 0; i < 46; i++) { const a = rng() * TAU, rr = Math.sqrt(rng()) * 440, px = C0 + Math.cos(a) * rr, py = C0 + Math.sin(a) * rr, r0 = 14 + rng() * 22; x.fillStyle = 'rgba(18,52,52,.78)'; x.beginPath(); x.ellipse(px, py, r0, r0 * 0.6, rng() * 3, 0, TAU); x.fill(); x.strokeStyle = 'rgba(140,220,150,.5)'; x.lineWidth = 2.4; x.stroke(); } for (let i = 0; i < 70; i++) { const px = rng() * S, py = rng() * S; x.fillStyle = 'rgba(210,255,140,.85)'; x.beginPath(); x.arc(px, py, 1.6 + rng() * 2.4, 0, TAU); x.fill(); } }
+  else if (B.motif === 'lava') { x.lineCap = 'round'; for (let i = 0; i < 30; i++) { let px = C0 + (rng() - 0.5) * 760, py = C0 + (rng() - 0.5) * 760, a = rng() * TAU; x.strokeStyle = 'rgba(255,120,36,.85)'; x.lineWidth = 4; x.beginPath(); x.moveTo(px, py); for (let q = 0; q < 4; q++) { a += (rng() - 0.5) * 1.2; px += Math.cos(a) * 30; py += Math.sin(a) * 30; x.lineTo(px, py); } x.stroke(); x.strokeStyle = 'rgba(255,232,160,.9)'; x.lineWidth = 1.6; x.stroke(); } }
+  else { for (let i = 0; i < 60; i++) { const px = rng() * S, py = rng() * S, r0 = 22 + rng() * 46; x.fillStyle = 'rgba(255,255,255,.72)'; for (let q = 0; q < 4; q++) { x.beginPath(); x.ellipse(px + (rng() - 0.5) * r0 * 1.5, py + (rng() - 0.5) * r0 * 0.8, r0 * (0.4 + rng() * 0.4), r0 * (0.28 + rng() * 0.3), 0, 0, TAU); x.fill(); } } for (let i = 0; i < 90; i++) { const px = rng() * S, py = rng() * S; x.fillStyle = ['rgba(255,244,190,.9)', 'rgba(190,236,255,.9)', 'rgba(255,206,238,.9)'][i % 3]; x.beginPath(); x.arc(px, py, 1.8 + rng() * 2.6, 0, TAU); x.fill(); } }
+  return svCanvasTex(c, 1, 1);
+}
+function svMakeBiomePathTex(key){
+  const B = SV_BIOME_PAL[key] || SV_BIOME_PAL.snow; const W0 = 192, H0 = 1024;
+  const c = document.createElement('canvas'); c.width = W0; c.height = H0; const x = c.getContext('2d'); const rng = D._rng(key.length * 613 + 57);
+  const N = 80, L = [], R = [], topY = 14 + rng() * 10, botY = H0 - 16 - rng() * 12;
+  for (let i = 0; i <= N; i++) { const v = i / N; L.push(W0 * (0.07 + 0.08 * (0.5 + 0.5 * Math.sin(v * 27 + 1.2 + Math.sin(v * 9) * 1.6)) + 0.025 * Math.sin(v * 61))); R.push(W0 * (0.93 - 0.08 * (0.5 + 0.5 * Math.sin(v * 23 + 4.3 + Math.sin(v * 7) * 1.5)) - 0.025 * Math.sin(v * 53 + 1))); }
+  const K2 = 14, topPts = [], botPts = [];
+  for (let q = 0; q <= K2; q++) { const u = q / K2, env = Math.sin(u * Math.PI); topPts.push([L[0] + (R[0] - L[0]) * u, topY + (9 * Math.sin(u * 17 + 1.3) + 7 * Math.sin(u * 37 + 0.4)) * env]); botPts.push([R[N] + (L[N] - R[N]) * u, botY + (10 * Math.sin(u * 15 + 3.1) + 8 * Math.sin(u * 33 + 2.2)) * env]); }
+  x.beginPath(); x.moveTo(topPts[0][0], topPts[0][1]); for (let q = 1; q <= K2; q++) x.lineTo(topPts[q][0], topPts[q][1]); for (let i = 0; i <= N; i++) x.lineTo(R[i], topY + (botY - topY) * (1 - i / N)); for (let q = 1; q <= K2; q++) x.lineTo(botPts[q][0], botPts[q][1]); for (let i = N; i >= 0; i--) x.lineTo(L[i], topY + (botY - topY) * (i / N)); x.closePath();
+  x.fillStyle = B.pal[2]; x.fill(); x.save(); x.clip();
+  for (let i = 0; i < 900; i++) { const px = rng() * W0, py = rng() * H0, pr = 1 + rng() * 2.6; x.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,.34)' : i % 3 === 1 ? 'rgba(0,0,0,.22)' : B.accent + '55'; x.beginPath(); x.arc(px, py, pr, 0, TAU); x.fill(); }
+  if (B.motif === 'lava') { for (let i = 0; i < 26; i++) { const py = rng() * H0, px = 20 + rng() * (W0 - 40); x.strokeStyle = 'rgba(255,130,40,.85)'; x.lineWidth = 3; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (rng() - 0.5) * 40, py + 40 + rng() * 60); x.stroke(); } }
+  x.restore(); return svCanvasTex(c, 1, 1);
+}
 /* v48: 중앙 광장 — 테마별 1024 비반복 텍스처: 바닥 텍스처 위에 불규칙 모자이크를 깔고 외곽을 풀·모래·잔해로 부드럽게 침식 */
 function svMakePlazaTex(key){
+  if (SV_BIOME_PAL[key]) return svMakeBiomePlazaTex(key);
   const S = 1024, C0 = 512;
   const k = key === 'desert' ? 'desert' : key === 'ruins' ? 'ruins' : 'forest';
   const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
@@ -1960,6 +2138,7 @@ function svMakePlazaTex(key){
 }
 /* v48: 광장으로 이어지는 흙길 — 울퉁불퉁한 가장자리(알파 컷아웃) + 테마별 길 노면 디테일 (192×1024) */
 function svMakePathTex(key){
+  if (SV_BIOME_PAL[key]) return svMakeBiomePathTex(key);
   const W0 = 192, H0 = 1024;
   const k = key === 'desert' ? 'desert' : key === 'ruins' ? 'ruins' : 'forest';
   const c = document.createElement('canvas'); c.width = W0; c.height = H0; const x = c.getContext('2d');
@@ -2096,14 +2275,106 @@ function svBuildThemeDecor(sc){
     /* 중앙 제단 위 달빛 결정 글로우 */
     if (W.ASSETS.vfx && W.ASSETS.vfx.light_01) { const ml = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01, color: 0x9f8cff, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); ml.position.set(0, 6.5, -6); ml.scale.setScalar(16); gR.add(ml); }
   } catch (e) {}
+  /* ---------------- v53: 6챕터 바이옴 전용 장식 (설원 · 수정 늪 · 불꽃 화산 · 하늘섬) ---------------- */
+  const glowSprite = (grp, gx, gy, gz, color, scale, op) => { if (!(W.ASSETS.vfx && W.ASSETS.vfx.light_01)) return null; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01, color: color, transparent: true, opacity: op == null ? 0.7 : op, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); sp.position.set(gx, gy, gz); sp.scale.setScalar(scale); grp.add(sp); return sp; };
+  try {
+    /* ---- 설원: 눈 덮인 소나무 + 빙결 수정 ---- */
+    const gS = new THREE.Group(); gS.visible = false; sc.add(gS); S.themeSnow = gS;
+    const snowGeo = svMergeGeos([
+      [new THREE.CylinderGeometry(0.16, 0.24, 1.4, 7), 0, 0.7, 0, 0, 0x6a4a2c],
+      [new THREE.ConeGeometry(1.18, 1.5, 8), 0, 1.68, 0, 0, 0x2e6cae],
+      [new THREE.ConeGeometry(0.92, 1.35, 8), 0, 2.52, 0, 0, 0xa8d8ff],
+      [new THREE.ConeGeometry(0.64, 1.25, 8), 0, 3.24, 0, 0, 0xffffff]
+    ]);
+    const nT = spots.trees.length;
+    const snowTrees = new THREE.InstancedMesh(snowGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.78, emissive: 0x3a78c0, emissiveIntensity: 0.28 }), Math.max(1, nT));
+    snowTrees.frustumCulled = false;
+    for (let i = 0; i < nT; i++) { const sp = spots.trees[i]; const sc0 = sp[2] * 0.94; p4.set(sp[0], 0, sp[1]); e4.set(0, (i * 1.7) % 6.28, 0); q4.setFromEuler(e4); s4.set(sc0, sc0 * (0.9 + (i % 3) * 0.08), sc0); m4.compose(p4, q4, s4); snowTrees.setMatrixAt(i, m4); snowTrees.setColorAt(i, new THREE.Color().setHSL(0.58, 0.1 + (i % 4) * 0.06, 0.96 - (i % 3) * 0.04)); }
+    snowTrees.count = nT; snowTrees.instanceMatrix.needsUpdate = true; if (snowTrees.instanceColor) snowTrees.instanceColor.needsUpdate = true; gS.add(snowTrees); S.themeSnowTrees = snowTrees;
+    const nP = spots.pils.length;
+    const c1 = new THREE.OctahedronGeometry(0.42, 0); c1.scale(1, 2.8, 1); c1.translate(0, 1.2, 0);
+    const c2 = new THREE.OctahedronGeometry(0.22, 0); c2.scale(1, 2.4, 1); c2.applyMatrix4(new THREE.Matrix4().makeRotationZ(0.45).setPosition(0.5, 0.55, 0.05));
+    const iceGeo = svMergeGeos([[c1], [c2]]);
+    const ice = new THREE.InstancedMesh(iceGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x58b8ff, emissiveIntensity: 0.9, roughness: 0.16, metalness: 0.2 }), Math.max(1, Math.min(nP, 60)));
+    ice.frustumCulled = false; let ic = 0;
+    for (let i = 0; i < nP && ic < 60; i += 2) { const sp = spots.pils[i]; const sc0 = 0.8 + (i % 3) * 0.25; p4.set(sp[0], 0, sp[1]); e4.set(0, (i * 1.9) % 6.28, (i % 3) * 0.06 - 0.06); q4.setFromEuler(e4); s4.set(sc0 * 0.9, sc0, sc0 * 0.9); m4.compose(p4, q4, s4); ice.setMatrixAt(ic, m4); ice.setColorAt(ic, new THREE.Color().setHSL(0.55 + (i % 3) * 0.02, 0.55, 0.78)); ic++; if (i % 4 === 0) glowSprite(gS, sp[0], 2.0 * sc0, sp[1], i % 8 === 0 ? 0xbfe8ff : 0x8fd8ff, 3.6 * sc0, 0.6); }
+    ice.count = ic; ice.instanceMatrix.needsUpdate = true; if (ice.instanceColor) ice.instanceColor.needsUpdate = true; gS.add(ice); S.themeIce = ice;
+    glowSprite(gS, 0, 9, -14, 0xffffff, 26, 0.55);
+  } catch (e) {}
+  try {
+    /* ---- 수정 늪: 발광 버섯 + 늪 안개 ---- */
+    const gW = new THREE.Group(); gW.visible = false; sc.add(gW); S.themeSwamp = gW;
+    const shroomGeo = svMergeGeos([
+      [new THREE.CylinderGeometry(0.2, 0.32, 1.7, 8), 0, 0.85, 0, 0, 0xdce8c4],
+      [new THREE.SphereGeometry(1.05, 10, 6, 0, TAU, 0, Math.PI / 2), 0, 1.62, 0, 0, 0x35c46a],
+      [new THREE.CylinderGeometry(1.05, 1.05, 0.12, 10), 0, 1.62, 0, 0, 0xc8ffd0],
+      [new THREE.SphereGeometry(0.3, 6, 4), 0.38, 2.34, 0.2, 0, 0xd8ff9a],
+      [new THREE.SphereGeometry(0.24, 6, 4), -0.36, 2.42, -0.15, 0, 0xd8ff9a],
+      [new THREE.SphereGeometry(0.2, 6, 4), 0.05, 2.5, -0.3, 0, 0xd8ff9a]
+    ]);
+    const nT2 = spots.trees.length;
+    const shrooms = new THREE.InstancedMesh(shroomGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.55, emissive: 0x2a8a44, emissiveIntensity: 0.55 }), Math.max(1, nT2));
+    shrooms.frustumCulled = false;
+    for (let i = 0; i < nT2; i++) { const sp = spots.trees[i]; const sc0 = sp[2] * 0.92; p4.set(sp[0], 0, sp[1]); e4.set((i % 3 - 1) * 0.08, (i * 2.3) % 6.28, 0); q4.setFromEuler(e4); s4.set(sc0 * (0.9 + (i % 4) * 0.1), sc0 * (0.85 + (i % 3) * 0.16), sc0 * (0.9 + (i % 4) * 0.1)); m4.compose(p4, q4, s4); shrooms.setMatrixAt(i, m4); shrooms.setColorAt(i, new THREE.Color().setHSL(0.34 + (i % 5) * 0.02, 0.5, 0.82 - (i % 3) * 0.08)); }
+    shrooms.count = nT2; shrooms.instanceMatrix.needsUpdate = true; if (shrooms.instanceColor) shrooms.instanceColor.needsUpdate = true; gW.add(shrooms); S.themeShrooms = shrooms;
+    S.themeSwampGlows = [];
+    for (let i = 0; i < nT2; i += 5) { const sp = spots.trees[i]; const g2 = glowSprite(gW, sp[0], 1.6, sp[1], i % 10 === 0 ? 0x8dff6a : 0x4be07a, 4.6 * sp[2], 0.5); if (g2) S.themeSwampGlows.push(g2); }
+    const ms = glowSprite(gW, 0, 2.2, 0, 0x5cff6a, 40, 0.16); if (ms) S.themeSwampMist = ms;
+  } catch (e) {}
+  try {
+    /* ---- 불꽃 화산: 현무암 첨탑 + 용암 수정 ---- */
+    const gV = new THREE.Group(); gV.visible = false; sc.add(gV); S.themeVolcano = gV;
+    const rockGeo = svMergeGeos([
+      [new THREE.ConeGeometry(0.78, 3.3, 6), 0, 1.65, 0, 0, 0x2a1e1c],
+      [new THREE.ConeGeometry(0.46, 2.3, 5), 0.6, 1.15, 0.2, 0.28, 0x3a2622],
+      [new THREE.ConeGeometry(0.4, 2.0, 5), -0.52, 1.0, -0.22, -0.3, 0x33201c]
+    ]);
+    const coreGeo = svMergeGeos([
+      [new THREE.OctahedronGeometry(0.3, 0), 0, 3.0, 0, 0, 0xff8a2e],
+      [new THREE.OctahedronGeometry(0.2, 0), 0.62, 2.0, 0.2, 0, 0xffc24a],
+      [new THREE.OctahedronGeometry(0.18, 0), -0.52, 1.8, -0.22, 0, 0xff6a1e]
+    ]);
+    const nT3 = spots.trees.length;
+    const lavaRock = new THREE.InstancedMesh(rockGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.92, emissive: 0x3a0e06, emissiveIntensity: 0.3 }), Math.max(1, nT3));
+    const lavaCore = new THREE.InstancedMesh(coreGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.3, emissive: 0xff5a1a, emissiveIntensity: 1.25 }), Math.max(1, nT3));
+    lavaRock.frustumCulled = false; lavaCore.frustumCulled = false;
+    for (let i = 0; i < nT3; i++) { const sp = spots.trees[i]; const sc0 = sp[2] * 0.95; p4.set(sp[0], 0, sp[1]); e4.set(0, (i * 1.3) % 6.28, 0); q4.setFromEuler(e4); s4.set(sc0, sc0 * (0.85 + (i % 4) * 0.12), sc0); m4.compose(p4, q4, s4); lavaRock.setMatrixAt(i, m4); lavaCore.setMatrixAt(i, m4); lavaRock.setColorAt(i, new THREE.Color().setHSL(0.03, 0.25, 0.78 + (i % 3) * 0.08)); }
+    lavaRock.count = nT3; lavaCore.count = nT3; lavaRock.instanceMatrix.needsUpdate = true; lavaCore.instanceMatrix.needsUpdate = true; if (lavaRock.instanceColor) lavaRock.instanceColor.needsUpdate = true;
+    gV.add(lavaRock); gV.add(lavaCore); S.themeLavaRock = lavaRock; S.themeLavaCore = lavaCore;
+    S.themeVolcanoGlows = [];
+    for (let i = 0; i < nT3; i += 4) { const sp = spots.trees[i]; const g2 = glowSprite(gV, sp[0], 3.0 * sp[2], sp[1], i % 8 === 0 ? 0xff8a2e : 0xff5a1a, 4.4 * sp[2], 0.62); if (g2) S.themeVolcanoGlows.push(g2); }
+    glowSprite(gV, 0, 1.5, 0, 0xff4a1a, 46, 0.14);
+  } catch (e) {}
+  try {
+    /* ---- 하늘섬: 무지개 수정 + 구름 ---- */
+    const gK = new THREE.Group(); gK.visible = false; sc.add(gK); S.themeSky = gK;
+    const cry1 = new THREE.OctahedronGeometry(0.44, 0); cry1.scale(1, 2.6, 1); cry1.translate(0, 1.15, 0);
+    const cry2 = new THREE.OctahedronGeometry(0.26, 0); cry2.scale(1, 2.5, 1); cry2.applyMatrix4(new THREE.Matrix4().makeRotationZ(0.42).setPosition(0.55, 0.55, 0.05));
+    const cry3 = new THREE.OctahedronGeometry(0.22, 0); cry3.scale(1, 2.4, 1); cry3.applyMatrix4(new THREE.Matrix4().makeRotationZ(-0.5).setPosition(-0.5, 0.5, -0.06));
+    const skyCryGeo = svMergeGeos([[cry1], [cry2], [cry3]]);
+    const nT4 = spots.trees.length;
+    const skyCry = new THREE.InstancedMesh(skyCryGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff0c0, emissiveIntensity: 0.85, roughness: 0.2, metalness: 0.1 }), Math.max(1, nT4));
+    skyCry.frustumCulled = false;
+    const skyCols = [[0.90, 0.72, 0.80], [0.56, 0.72, 0.80], [0.12, 0.72, 0.80], [0.75, 0.68, 0.82], [0.32, 0.70, 0.80]];
+    for (let i = 0; i < nT4; i++) { const sp = spots.trees[i]; const sc0 = sp[2] * (0.85 + (i % 4) * 0.12); p4.set(sp[0], 0, sp[1]); e4.set(0, (i * 2.11) % 6.28, (i % 3) * 0.08 - 0.08); q4.setFromEuler(e4); s4.set(sc0, sc0 * (0.9 + (i % 3) * 0.14), sc0); m4.compose(p4, q4, s4); skyCry.setMatrixAt(i, m4); const hc = skyCols[i % skyCols.length]; skyCry.setColorAt(i, new THREE.Color().setHSL(hc[0], hc[1], hc[2])); }
+    skyCry.count = nT4; skyCry.instanceMatrix.needsUpdate = true; if (skyCry.instanceColor) skyCry.instanceColor.needsUpdate = true; gK.add(skyCry); S.themeSkyCry = skyCry;
+    for (let i = 0; i < nT4; i += 3) { const sp = spots.trees[i]; glowSprite(gK, sp[0] + (i % 2 ? 1.4 : -1.2), 1.1, sp[1] + (i % 3 ? -1 : 1.2), 0xffffff, 3.2 * sp[2], 0.5); }
+    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.3, rr = 30 + (i % 3) * 14; glowSprite(gK, Math.cos(a) * rr, 2.2 + (i % 2) * 1.4, Math.sin(a) * rr, i % 2 ? 0xffffff : 0xffe8f8, 18 + (i % 3) * 5, 0.65); }
+    glowSprite(gK, 0, 12, -20, 0xffffff, 34, 0.6);
+  } catch (e) {}
 }
 /* 테마 적용 — 색·조명·안개·바닥 텍스처·장식 표시 전환 (충돌체·성검·젬·상자는 손대지 않음) */
 function svApplyTheme(key){
   const S = AR.sv, sc = S.scene; if (!sc) return null;
   const th = W.svTheme(key); S.map = th.key; S.mapName = th.ko; S.mapCol = th.col;
   try {
-    if (!W.tex.svSandV46) W.tex.svSandV46 = svMakeSandFloorTex();
-    if (!W.tex.svRuinV46) W.tex.svRuinV46 = svMakeRuinFloorTex();
+    /* v53: 바이옴 바닥 텍스처는 해당 테마를 실제로 열 때만 생성 (모바일 메모리 절약) */
+    if (th.key === 'desert' && !W.tex.svSandV46) W.tex.svSandV46 = svMakeSandFloorTex();
+    if (th.key === 'ruins' && !W.tex.svRuinV46) W.tex.svRuinV46 = svMakeRuinFloorTex();
+    if (th.key === 'snow' && !W.tex.svSnowV53) W.tex.svSnowV53 = svMakeSnowFloorTex();
+    if (th.key === 'swamp' && !W.tex.svSwampV53) W.tex.svSwampV53 = svMakeSwampFloorTex();
+    if (th.key === 'volcano' && !W.tex.svVolcanoV53) W.tex.svVolcanoV53 = svMakeVolcanoFloorTex();
+    if (th.key === 'sky' && !W.tex.svSkyV53) W.tex.svSkyV53 = svMakeSkyFloorTex();
   } catch (e) {}
   try { sc.background = new THREE.Color(th.bg); if (sc.fog) { sc.fog.color.setHex(th.fog); sc.fog.near = 30; sc.fog.far = 112; } } catch (e) {}
   const L = S.themeLights;
@@ -2111,7 +2382,12 @@ function svApplyTheme(key){
   const F = S.themeForest; if (F) { const v = th.key === 'forest'; Object.keys(F).forEach(k => { if (F[k]) F[k].visible = v; }); }
   if (S.themeDesert) S.themeDesert.visible = th.key === 'desert';
   if (S.themeRuins) S.themeRuins.visible = th.key === 'ruins';
-  if (S.themeFloor) { try { S.themeFloor.material.map = th.key === 'desert' ? W.tex.svSandV46 : th.key === 'ruins' ? W.tex.svRuinV46 : W.tex.svMossV94; S.themeFloor.material.color.setHex(th.floorCol); S.themeFloor.material.needsUpdate = true; } catch (e) {} }
+  if (S.themeSnow) S.themeSnow.visible = th.key === 'snow';
+  if (S.themeSwamp) S.themeSwamp.visible = th.key === 'swamp';
+  if (S.themeVolcano) S.themeVolcano.visible = th.key === 'volcano';
+  if (S.themeSky) S.themeSky.visible = th.key === 'sky';
+  if (S.fireflies) S.fireflies.forEach(f => { try { f.material.color.setHex(th.sparkCol || 0xfff2a0); } catch (e) {} });
+  if (S.themeFloor) { try { S.themeFloor.material.map = th.key === 'desert' ? W.tex.svSandV46 : th.key === 'ruins' ? W.tex.svRuinV46 : th.key === 'snow' ? W.tex.svSnowV53 : th.key === 'swamp' ? W.tex.svSwampV53 : th.key === 'volcano' ? W.tex.svVolcanoV53 : th.key === 'sky' ? W.tex.svSkyV53 : W.tex.svMossV94; S.themeFloor.material.color.setHex(th.floorCol); S.themeFloor.material.needsUpdate = true; } catch (e) {} }
   try {
     if (S.themePlaza) { try { S.themePlaza.material.map = svGetPlazaTex(th.key); S.themePlaza.material.color.setHex(0xffffff); S.themePlaza.material.needsUpdate = true; } catch (e) {} }
     if (S.themePlazaRim) S.themePlazaRim.material.color.setHex(th.rimCol);
@@ -2276,7 +2552,7 @@ function buildSurvivalScene(){
     const g2 = new THREE.Group();
     const core = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff0b8 })); g2.add(core);
     const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(0.30, 0), new THREE.MeshBasicMaterial({ color: 0xff8a2e, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending })); g2.add(shell);
-    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xff9a3c, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); gl.scale.setScalar(1.45); g2.add(gl);
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffb04a, transparent: true, opacity: 1.0, depthWrite: false, blending: THREE.AdditiveBlending })); gl.scale.setScalar(2.1); g2.add(gl);
     g2.visible = false; sc.add(g2); S.boltPool.push({ g: g2, core, shell });
   }
   S.axePool = [];
@@ -2285,7 +2561,7 @@ function buildSurvivalScene(){
     const handle = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.76), new THREE.MeshBasicMaterial({ color: 0xe8d4ff })); g2.add(handle);
     const blade = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.055, 0.28), new THREE.MeshBasicMaterial({ color: 0xd7b8ff, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending })); blade.position.set(0.21, 0, 0.27); g2.add(blade);
     const blade2 = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.055, 0.28), new THREE.MeshBasicMaterial({ color: 0xa97bff, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); blade2.position.set(-0.21, 0, -0.27); g2.add(blade2);
-    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xb08cff, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })); gl.scale.setScalar(1.35); g2.add(gl);
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xc4a2ff, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending })); gl.scale.setScalar(1.95); g2.add(gl);
     g2.visible = false; sc.add(g2); S.axePool.push(g2);
   }
   /* v10.10(?v=41, v40-sv-coin.png): 위에서 내려다보는 카메라에서 노란·초록 색종이 네모(8면체)·뭉개진 놋쇠 고리(원통)로 보이던 젬·금화 전면 교체
@@ -2413,7 +2689,8 @@ function svSpawnEnemy(x, z, opt){
   if (!e) return null;
   const pool = svPoolTake(role); if (!pool) return null;
   e.alive = true; e.x = x; e.z = z; e.elite = !!opt.elite && role !== 'boss'; e.boss = role === 'boss'; e.role = role; e.kind = role; e.pool = pool; pool.enemyRef = e;
-  e.maxHp = Math.round((opt.hp != null ? opt.hp : (RT.hp * 3 + S.stage * 0.55 + S.t * 0.02)) * S.cfg.hpMul * (e.elite ? 2.2 : 1));
+  /* v53 밸런스: Lv.1 스타터(11피해) 기준 잡몹 2타·전사 3타 — minion 15~20 HP */
+  e.maxHp = Math.round((opt.hp != null ? opt.hp : (RT.hp * 10 + 8 + S.stage * 1.2 + S.t * 0.28)) * S.cfg.hpMul * (e.elite ? 2.2 : 1));
   e.hp = e.maxHp; e.spd = (opt.spd != null ? opt.spd : rnd(RT.spd[0], RT.spd[1]) + S.stage * 0.014) * S.cfg.spdMul * (e.elite ? 1.08 : 1);
   e.dmg = RT.dmg; e.ph = rnd(0, 6); e.orb = rnd(0, 6); e.touchCd = 0; e.kx = 0; e.kz = 0; e.hitT = 0; e.atkT = 0; e.shotCd = rnd(1.2, 2.6);
   svCollide(e, e.boss ? 2.3 : 0.42); /* v10.10(?v=41): 스폰 지점이 돌·기둥과 겹치면 바깥으로 밀어냄(갇힘 방지) */ e.x = clamp(e.x, -199, 199); e.z = clamp(e.z, -198, 198);
@@ -2434,22 +2711,22 @@ function svDamageEnemy(e, dmg, col){
   const crit = Math.random() < (0.12 + ((S.classMod && S.classMod.crit) || 0) + (S.passives && S.passives.hawk || 0) * 0.07 + (S.passives && S.passives.clover || 0) * 0.06); if (crit) { dmg = Math.round(dmg * 1.8); S.crits = (S.crits || 0) + 1; }
   e.hp -= dmg; S.dmgDealt = (S.dmgDealt || 0) + dmg;
   // v9.3 타격감: 흰색 히트 플래시 + 넉백 + 숫자 플로팅
-  if (e.pool) { e.pool.flashT = 0.09; for (const mm of e.pool.mats) { if (mm.emissive) { mm.emissive.setHex(0xffffff); mm.emissiveIntensity = 1.3; } } }
-  { const P = S.player; const dx = e.x - P.x, dz = e.z - P.z; const dd = Math.hypot(dx, dz) || 1; const kb = e.boss ? 0.06 : e.elite ? 0.12 : 0.22; e.kx = (e.kx || 0) + dx / dd * kb * 14; e.kz = (e.kz || 0) + dz / dd * kb * 14; }
+  if (e.pool) { e.pool.flashT = 0.14; for (const mm of e.pool.mats) { if (mm.emissive) { mm.emissive.setHex(0xffffff); mm.emissiveIntensity = 1.9; } } }
+  { const P = S.player; const dx = e.x - P.x, dz = e.z - P.z; const dd = Math.hypot(dx, dz) || 1; const kb = e.boss ? 0.10 : e.elite ? 0.17 : 0.30; e.kx = (e.kx || 0) + dx / dd * kb * 14; e.kz = (e.kz || 0) + dz / dd * kb * 14; }
   if (e.pool && e.alive) { e.atkT = Math.max(e.atkT || 0, 0.12); }
   /* v44 최적화: 데미지 숫자 DOM 생성 스로틀 — 치명타만 즉시, 일반 숫자는 90ms 간격(초당 ~11개)으로 제한 */
   const _nowP = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
   if (crit || _nowP - (S._dmgNumT || 0) >= 90) {
     S._dmgNumT = _nowP;
-    try { if (D.UI && D.UI.floatTextWorld && S.cam) D.UI.floatTextWorld((crit ? '★' : '') + Math.round(dmg), e.x + rnd(-0.2, 0.2), (e.boss ? 6.4 : 1.35) + (e.elite ? 0.2 : 0), e.z, crit ? '#ffe033' : '#ffffff', S.cam, { dur: crit ? 0.7 : 0.5, big: crit }); } catch (er) {}
+    try { if (D.UI && D.UI.floatTextWorld && S.cam) D.UI.floatTextWorld((crit ? '★' : '') + Math.round(dmg), e.x + rnd(-0.2, 0.2), (e.boss ? 6.4 : 1.35) + (e.elite ? 0.2 : 0), e.z, crit ? '#ffd23a' : '#ffffff', S.cam, { dur: crit ? 0.9 : 0.55, big: crit }); } catch (er) {}
   }
   if (S.fx && Math.random() < 0.5) S.fx.burst(e.x, 0.7, e.z, { color: col || 0xffffff, count: crit ? 5 : 2, speed: crit ? 2.4 : 1.5, up: 1.4, size: crit ? 0.26 : 0.2, life: 0.3 });
   /* v51(기준표 §2): Sakuga HD 애니 셀 히트 스파크 — 약/강/크리티컬 1:1 매핑 (65ms 스로틀) */
   if (D.Sakuga && S.scene) {
     const _pal = D.Sakuga.palForHex ? D.Sakuga.palForHex(col || 0xffe066) : 'impact_amber';
     const _hy = e.boss ? 3.2 : 1.0;
-    if (crit) { D.Sakuga.hit(S.scene, e.x, _hy, e.z, { crit: true, pal: _pal, size: e.boss ? 4.6 : 2.6 }); S._sakHitT = _nowP; }
-    else if (_nowP - (S._sakHitT || 0) >= 65) { S._sakHitT = _nowP; D.Sakuga.hit(S.scene, e.x + rnd(-0.25, 0.25), _hy, e.z + rnd(-0.25, 0.25), { heavy: e.boss || e.elite, pal: _pal, size: e.boss ? 3.8 : e.elite ? 2.2 : 1.15 }); }
+    if (crit) { D.Sakuga.play(S.scene, 'critical_hit', { x: e.x, y: _hy, z: e.z, pal: _pal, size: e.boss ? 5.8 : 3.7, add: true }); S._sakHitT = _nowP; }
+    else if (_nowP - (S._sakHitT || 0) >= 65) { S._sakHitT = _nowP; D.Sakuga.play(S.scene, (e.boss || e.elite) ? 'hit_spark_heavy' : 'hit_spark_light', { x: e.x + rnd(-0.25, 0.25), y: _hy, z: e.z + rnd(-0.25, 0.25), pal: _pal, size: e.boss ? 5.0 : e.elite ? 3.0 : 1.7, add: true }); }
   }
   if (e.hp <= 0) {
     e.alive = false; S.kills++;
@@ -2458,12 +2735,12 @@ function svDamageEnemy(e, dmg, col){
     // 뼈다귀 파편 퍼프
     if (S.fx) S.fx.burst(e.x, 0.8, e.z, { color: 0xf2ead8, count: e.boss ? 22 : 6, speed: e.boss ? 3.4 : 2.2, up: 2.0, size: e.boss ? 0.34 : 0.24, life: 0.45, tex: 'smoke_03' });
     /* v51(기준표 §2): Sakuga KO 피니시(보스·정예) / 임팩트 스플래시(잡몹) */
-    if (D.Sakuga && S.scene) { if (e.boss || e.elite) D.Sakuga.play(S.scene, 'ko_finisher', { x: e.x, y: e.boss ? 4.2 : 1.6, z: e.z, pal: e.boss ? 'crimson_fury' : 'impact_amber', size: e.boss ? 11 : 3.6 }); else D.Sakuga.play(S.scene, 'impact_splash', { x: e.x, y: 0.95, z: e.z, pal: D.Sakuga.palForHex ? D.Sakuga.palForHex(col || 0xffe066) : 'impact_amber', size: 1.9 }); }
+    if (D.Sakuga && S.scene) { if (e.boss || e.elite) D.Sakuga.play(S.scene, 'ko_finisher', { x: e.x, y: e.boss ? 4.2 : 1.6, z: e.z, pal: e.boss ? 'crimson_fury' : 'impact_amber', size: e.boss ? 13.5 : 4.8, add: true }); else D.Sakuga.play(S.scene, 'impact_splash', { x: e.x, y: 0.95, z: e.z, pal: D.Sakuga.palForHex ? D.Sakuga.palForHex(col || 0xffe066) : 'impact_amber', size: 2.8, add: true }); }
     /* v9.9 (#41889): 또렷한 처치 팝 SFX + 상승 피치 차임 + 마이크로 버스트 링 + 짧은 진동 */
     try { const Sf = Sfx(); S.killCombo = (S.killCombo || 0) + 1; if (Sf.clash) Sf.clash(); else if (Sf.boom) Sf.boom(); if (Sf.gemChime) Sf.gemChime(2 + (S.killCombo % 5)); if (Sf.moleBonk && !e.boss) Sf.moleBonk(false, S.killCombo); } catch (er) {}
     try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(12); } catch (er) {}
     if (S.fx) { S.fx.ring(e.x, e.z, { color: col || 0xffe9a8, r0: 0.2, r1: e.boss ? 3.4 : 1.15, life: 0.26, opacity: 0.85 }); S.fx.burst(e.x, 0.85, e.z, { color: 0xfff2c4, count: e.boss ? 18 : 6, speed: e.boss ? 3.2 : 2.6, up: 1.8, size: 0.24, life: 0.32, tex: 'star_08' }); }
-    { let gd = e.boss ? 25 : e.elite ? 5 : 1 + Math.floor(S.stage / 6); if ((S.passives.clover || 0) > 0 && Math.random() < (S.passives.clover || 0) * 0.18) gd = Math.round(gd * 1.5); S.gold = (S.gold || 0) + gd; D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + gd; if (e.boss) D.save(); }
+    { let gd = e.boss ? 10 + S.stage : e.elite ? 3 + Math.floor(S.stage / 6) : 0; if (gd > 0 && (S.passives.clover || 0) > 0 && Math.random() < (S.passives.clover || 0) * 0.18) gd = Math.round(gd * 1.5); if (gd > 0) { S.gold = (S.gold || 0) + gd; D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + gd; if (e.boss) D.save(); } }
     // v10.1: 처치 순간 FX.boom() 별 폭발 (과부하 방지 스로틀 85ms)
     /* v44 최적화: 처치 FX.boomAt(전역 파티클 alloc)은 140ms 스로틀 + 적이 많을 땐 보스·정예만 */
     try { const nowT = performance.now(); const _boomGap = 140; if (S.cam && (!S._lastBoomT || nowT - S._lastBoomT > _boomGap) && (e.boss || e.elite || (S._aliveCount || 0) <= 36)) { S._lastBoomT = nowT; const fxb = D.FX || window.FX; if (fxb && fxb.boomAt) fxb.boomAt({ x: e.x, y: e.boss ? 2.0 : 0.8, z: e.z }, S.cam, { intensity: e.boss ? 1.9 : e.elite ? 1.15 : 0.9, color: '#FFE9A8', kind: 'star', sound: false, haptic: false, shake: false, spread: 0.78 }); } } catch (er) {}
@@ -2471,7 +2748,7 @@ function svDamageEnemy(e, dmg, col){
     S.shake = Math.max(S.shake || 0, e.boss ? 0.75 : e.elite ? 0.28 : 0.1);
     if (S.fx) { S.fx.burst(e.x, 0.7, e.z, { color: col || 0xffe9a8, count: e.boss ? 26 : 7, speed: e.boss ? 3.6 : 2.4, up: 2.2, size: e.boss ? 0.36 : 0.26, life: 0.45 }); if (e.boss || e.elite) S.fx.ring(e.x, e.z, { color: col || 0xffe9a8, r0: 0.3, r1: e.boss ? 4.2 : 2.0, life: 0.38, opacity: 0.8 }); }
     for (const o of S.enemies) { if (o.alive && o !== e) { const dx = o.x - e.x, dz = o.z - e.z, dd = Math.hypot(dx, dz); if (dd < 1.9 && dd > 0.01) { const psh = (1 - dd / 1.9) * 0.9; o.x += dx / dd * psh; o.z += dz / dd * psh; } } }
-    if (e.boss) { S.bossKills++; S.boss = null; S.bossFinal = false; S.bossGroup.visible = false; if (D.Sakuga && S.bossAuraSp) { try { D.Sakuga.remove(S.bossAuraSp); } catch (er) {} S.bossAuraSp = null; } spawnChestAt(e.x, e.z, true); arcadeFloat('보스 격파! 보물 상자!', '#ffe033', true); let sweep = 0; for (const gg of S.gems) if (gg.alive && !gg.pulled) { svPullGem(gg, S.player); sweep++; } if (sweep) arcadeFloat('자석 대청소! ×' + sweep, '#8fd3ff', true); svDropFood(e.x, e.z, true); }
+    if (e.boss) { S.bossKills++; S.boss = null; S.bossFinal = false; S.bossGroup.visible = false; if (D.Sakuga && S.bossAuraSp) { try { D.Sakuga.remove(S.bossAuraSp); } catch (er) {} S.bossAuraSp = null; } spawnChestAt(e.x, e.z, true); arcadeFloat('보스 격파! 보물 상자!', '#ffe033', true); let sweep = 0; for (const gg of S.gems) if (gg.alive && !gg.pulled) { svPullGem(gg, S.player); sweep++; } if (sweep >= 5) svMagnetCleanup(S, sweep); else if (sweep) arcadeFloat('자석 대청소! ×' + sweep, '#8fd3ff', true); svDropFood(e.x, e.z, true); }
     else if (e.elite && Math.random() < 0.3 + (S.passives.clover || 0) * 0.18) svDropFood(e.x, e.z, false);
     // v9.4: 폭탄 해골 자폭 — 주변 적에게 연쇄 폭발 피해
     if (e.role === 'bomber') {
@@ -2483,9 +2760,9 @@ function svDamageEnemy(e, dmg, col){
       for (const o of S.enemies) { if (o !== e && o.alive && Math.hypot(o.x - e.x, o.z - e.z) < 3.0) svDamageEnemy(o, bd, 0xff8a4c); }
       if (Math.hypot(S.player.x - e.x, S.player.z - e.z) < 2.3) svDamagePlayer(6);
     }
-    // 젬 드랍 (v9.4: 분수처럼 더 많이·넓게)
-    const n = e.boss ? 20 : e.elite ? 4 : e.role === 'bomber' ? 3 : 2;
-    for (let i = 0; i < n; i++) { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { g.alive = true; const a2 = Math.random() * TAU, rr2 = rnd(0.2, e.boss ? 1.5 : 0.75); g.x = e.x + Math.cos(a2) * rr2; g.z = e.z + Math.sin(a2) * rr2; g.v = e.boss ? 5 : e.elite ? 3 : 1; g.pulled = false; g.pullSt = 0; g.pvx = 0; g.pvz = 0; g.pspd = 0; g.coin = Math.random() < 0.55; g.ci = g.coin ? -1 : (g.v >= 5 ? 2 : g.v >= 3 ? 1 : 0); } }
+    // 젬 드랍 (v53 밸런스: 잡몹 1개 = 1 XP · 동전 30% 확률 — 0:45 골드 30~70 목표)
+    const n = e.boss ? 12 : e.elite ? 3 : e.role === 'bomber' ? 2 : 1;
+    for (let i = 0; i < n; i++) { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { g.alive = true; const a2 = Math.random() * TAU, rr2 = rnd(0.15, e.boss ? 1.5 : 0.7); g.x = e.x + Math.cos(a2) * rr2; g.z = e.z + Math.sin(a2) * rr2; g.v = e.boss ? 5 : e.elite ? 3 : 1; g.pulled = false; g.pullSt = 0; g.pvx = 0; g.pvz = 0; g.pspd = 0; g.coin = Math.random() < (e.boss ? 1 : e.elite ? 0.70 : 0.38); g.ci = g.coin ? -1 : (g.v >= 5 ? 2 : g.v >= 3 ? 1 : 0); } }
   }
 }
 /* v51(기준표 §3·§7-B): 현재 빌드의 예상 초당 피해 — 보스 HP = 기본HP × 레벨 스케일의 근거 (무기·패시브·클래스·펫 사이드킥 반영) */
@@ -2585,10 +2862,10 @@ function svDraftCards(){
 }
 function svApplyCard(c){
   const S = AR.sv; if (!c) return;
-  if (c.kind === 'evo') { const w = S.weapons.find(q => q.id === c.wid); if (w) { w.evolved = true; w.cdT = 0; S.shake = Math.max(S.shake || 0, 0.6); S.evos = (S.evos || 0) + 1; arcadeFloat('EVOLVED! ' + (SV_WEAPONS[w.id].evo ? SV_WEAPONS[w.id].evo.name : SV_WEAPONS[w.id].ko), '#ffe033', true); if (S.fx) S.fx.ring(S.player.x, S.player.z, { color: 0xffe033, r0: 0.4, r1: 5.2, life: 0.5, opacity: 0.9 }); try { Sfx().jingleLevel && Sfx().jingleLevel(); } catch (e) {} } updateSurvivalAura(); }
+  if (c.kind === 'evo') { const w = S.weapons.find(q => q.id === c.wid); if (w) { w.evolved = true; w.cdT = 0; S.evos = (S.evos || 0) + 1; svEvoCelebrate(S, w.id); } updateSurvivalAura(); }
   else if (c.kind === 'wup') { const w = S.weapons.find(q => q.id === c.wid); if (w) w.lvl = Math.min(3, w.lvl + 1); updateSurvivalAura(); }
   else if (c.kind === 'wnew') { if (S.weapons.length < S.weaponSlots) S.weapons.push({ id: c.wid, lvl: 1, evolved: false, cdT: 0.2 }); updateSurvivalAura(); }
-  else if (c.kind === 'pup') { S.passives[c.pid] = Math.min(3, (S.passives[c.pid] || 0) + 1); if (c.pid === 'life') { S.player.maxHp += 15; S.player.hp = Math.min(S.player.maxHp, S.player.hp + 15); } if (c.pid === 'hawk' || c.pid === 'magnet') S.player.magnet = true; if (c.pid === 'magnet') { let n = 0; for (const gg of S.gems) if (gg.alive && !gg.pulled) { svPullGem(gg, S.player); n++; } if (n) arcadeFloat('자석 대청소! ×' + n, '#8fd3ff', true); } }
+  else if (c.kind === 'pup') { S.passives[c.pid] = Math.min(3, (S.passives[c.pid] || 0) + 1); if (c.pid === 'life') { S.player.maxHp += 15; S.player.hp = Math.min(S.player.maxHp, S.player.hp + 15); } if (c.pid === 'hawk' || c.pid === 'magnet') S.player.magnet = true; if (c.pid === 'magnet') { let n = 0; for (const gg of S.gems) if (gg.alive && !gg.pulled) { svPullGem(gg, S.player); n++; } if (n >= 5) svMagnetCleanup(S, n); else if (n) arcadeFloat('자석 대청소! ×' + n, '#8fd3ff', true); } }
   if (c.kind === 'evo') { S.evoFxT = 1.0; }
   S.levelups++;
   try { Sfx().cardPick && Sfx().cardPick(); } catch (e) {}
@@ -2614,13 +2891,13 @@ W.arcadeChestSpin = function(){
   const rewards = []; const pool = ['coins', 'heal', 'buff', 'magnet', 'upgrade'];
   // v9.3: 진화 조건(무기 Lv.3 + 짝꿍 패시브 Lv.2)을 갖췄고 보스 잭팟 상자면 진화 확정!
   let evoWid = null; if (c.jackpot || Math.random() < 0.25) { const w = S.weapons.find(q => SV_WEAPONS[q.id].evo && q.lvl >= 3 && !q.evolved && (S.passives[SV_WEAPONS[q.id].evo.passive] || 0) >= 2); if (w) evoWid = w.id; }
-  if (evoWid) { const w = S.weapons.find(q => q.id === evoWid); w.evolved = true; w.cdT = 0; S.evos = (S.evos || 0) + 1; S.shake = Math.max(S.shake || 0, 0.7); S.evoFxT = 1.4; updateSurvivalAura(); rewards.push({ kind: 'evo', label: 'EVOLVED! ' + SV_WEAPONS[evoWid].evo.name, wid: evoWid }); arcadeFloat('EVOLVED! ' + SV_WEAPONS[evoWid].evo.name, '#ffe033', true); if (S.fx) { S.fx.ring(S.player.x, S.player.z, { color: 0xffe033, r0: 0.4, r1: 6.5, life: 0.7, opacity: 0.95 }); S.fx.ring(S.player.x, S.player.z, { color: 0xc58bff, r0: 0.3, r1: 4.2, life: 0.8, opacity: 0.8 }); } try { Sfx().jingleJackpot && Sfx().jingleJackpot(); } catch (e) {} }
+  if (evoWid) { const w = S.weapons.find(q => q.id === evoWid); w.evolved = true; w.cdT = 0; S.evos = (S.evos || 0) + 1; updateSurvivalAura(); rewards.push({ kind: 'evo', label: 'EVOLVED! ' + SV_WEAPONS[evoWid].evo.name, wid: evoWid }); svEvoCelebrate(S, evoWid, { noBanner: true }); }
   for (let i = 0; i < spins; i++) {
     const k = pool[(Math.random() * pool.length) | 0]; let label = '';
-    if (k === 'coins') { const n = 40 + S.stage * 8 + Math.floor(Math.random() * 30); D.game.coins += n; D.trackDaily('coinsEarned', n); D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + 12; S.gold = (S.gold || 0) + 12; label = '코인 +' + n + ' · 생존 골드 +12'; }
+    if (k === 'coins') { const n = 40 + S.stage * 8 + Math.floor(Math.random() * 30); D.game.coins += n; D.trackDaily('coinsEarned', n); D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + 8; S.gold = (S.gold || 0) + 8; label = '코인 +' + n + ' · 생존 골드 +8'; }
     else if (k === 'heal') { S.player.hp = Math.min(S.player.maxHp, S.player.hp + 45); label = '체력 +45'; }
     else if (k === 'buff') { S.buffT = 12; S.buffMul = 1.25; label = '공격력 +25% (12초)'; }
-    else if (k === 'magnet') { for (const g of S.gems) if (g.alive && !g.pulled) svPullGem(g, S.player); label = '전체 젬 흡입!'; }
+    else if (k === 'magnet') { let _mn = 0; for (const g of S.gems) if (g.alive && !g.pulled) { svPullGem(g, S.player); _mn++; } if (_mn >= 5) svMagnetCleanup(S, _mn); label = _mn ? ('전체 젬 흡입! ×' + _mn) : '전체 젬 흡입!'; }
     else if (k === 'upgrade') { const w = S.weapons.filter(q => q.lvl < 3)[0]; if (w) { w.lvl++; label = SV_WEAPONS[w.id].ko + ' Lv.' + w.lvl; } else { D.game.coins += 60; label = '코인 +60'; } }
     rewards.push({ kind: k, label });
   }
@@ -2674,9 +2951,9 @@ function svBreak(b){
   const dropGem = (v, ox, oz) => { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { g.alive = true; g.x = b.x + ox; g.z = b.z + oz; g.v = v; g.pulled = false; g.pullSt = 0; g.pvx = 0; g.pvz = 0; g.pspd = 0; g.coin = false; g.ci = (v >= 5 ? 2 : v >= 3 ? 1 : 0); } };
   dropGem(6, 0, 0);   // 큰 경험치 젬(빨강)
   const r = Math.random();
-  if (r < 0.42) { const n = 8 + Math.floor(Math.random() * 8); D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + n; S.gold = (S.gold || 0) + n; arcadeFloat('생존 골드 +' + n, '#ffd45e'); }
-  else if (r < 0.66) { S.player.hp = Math.min(S.player.maxHp, S.player.hp + 14); arcadeFloat('회복 +14', '#8ce690'); }
-  else if (r < 0.82) { for (const g of S.gems) if (g.alive && !g.pulled) svPullGem(g, S.player); dropGem(2, 0.5, 0.3); arcadeFloat('자석! 전체 흡입', '#8fd3ff'); }
+  if (r < 0.36) { const n = 5 + Math.floor(Math.random() * 5); D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + n; S.gold = (S.gold || 0) + n; arcadeFloat('생존 골드 +' + n, '#ffd45e'); }
+  else if (r < 0.62) { S.player.hp = Math.min(S.player.maxHp, S.player.hp + 14); arcadeFloat('회복 +14', '#8ce690'); }
+  else if (r < 0.82) { let _mn = 0; for (const g of S.gems) if (g.alive && !g.pulled) { svPullGem(g, S.player); _mn++; } dropGem(2, 0.5, 0.3); if (_mn >= 5) svMagnetCleanup(S, _mn); else arcadeFloat('자석! 전체 흡입 ×' + _mn, '#8fd3ff'); }
   else { S.buffT = Math.max(S.buffT || 0, 6); S.buffMul = 1.3; arcadeFloat('공격력 +30%!', '#ff9a7a'); }
 }
 
@@ -2717,6 +2994,11 @@ function updateSurvival(dt, input){
   if (S.over) { if (S.pool) svUpdateModels(dt); updateSurvivalInstances(); if (S.fx) S.fx.update(dt); return; }
   if (S.paused) { if (S.fx) S.fx.update(dt * 0.2); updateSurvivalInstances(); updateSurvivalCamera(dt); return; }
   S.t += dt; AR.t += dt;
+  /* v53: 스크립트 미니 웨이브 + 배너 타이머 */
+  if (S.events) for (const ev of S.events) { if (!ev.done && S.t >= ev.t) { ev.done = true; svStartEvent(ev, S); } }
+  if (S.banner) { S.banner.t += dt; if (S.banner.t >= S.banner.dur) S.banner = null; }
+  if (S.evoBanner) { S.evoBanner.t += dt; if (S.evoBanner.t >= S.evoBanner.dur) S.evoBanner = null; }
+  if (S.magnetFxT > 0) S.magnetFxT -= dt;
   // 시간 제한 / 이벤트 제안 — v51(기준표 §8): 3분 종료 30초 전(2:30) '이어서 계속하기' 팝업 보장
   const _offerAt = S.mode === 'quick' ? Math.max(1, S.limit - 30) : S.limit;
   if (S.t >= _offerAt && !S.pendingOffer) {
@@ -2772,8 +3054,8 @@ function updateSurvival(dt, input){
       /* v51(기준표 §2): 단조 흰 부채꼴 RingGeometry 트라페조이드 제거 → Sakuga HD 검기 플립북 (일반=가로 베기, 진화=X자+올려치기) */
       if (D.Sakuga && S.scene) {
         const _dx = Math.sin(P.face), _dz = Math.cos(P.face); const _pal = ev ? 'impact_amber' : (S.cls === 'knight' ? 'azure_steel' : D.Sakuga.palForClass(S.cls));
-        D.Sakuga.play(S.scene, ev ? 'slash_cross' : 'slash_horizontal', { x: P.x + _dx * rng * 0.40, y: 1.12, z: P.z + _dz * rng * 0.40, pal: _pal, size: rng * (ev ? 1.0 : 0.92), flip: _dx < -0.08, rot: _dx >= 0 ? 0.06 : -0.06 });
-        if (ev) D.Sakuga.play(S.scene, 'slash_rising', { x: P.x + _dx * rng * 0.30, y: 1.25, z: P.z + _dz * rng * 0.30, pal: 'impact_amber', size: rng * 0.86, flip: _dx < -0.08, spin: 0.9 });
+        D.Sakuga.play(S.scene, ev ? 'slash_cross' : 'slash_horizontal', { x: P.x + _dx * rng * 0.40, y: 1.12, z: P.z + _dz * rng * 0.40, pal: _pal, size: rng * (ev ? 1.66 : 1.40), flip: _dx < -0.08, rot: _dx >= 0 ? 0.06 : -0.06, add: true });
+        if (ev) D.Sakuga.play(S.scene, 'slash_rising', { x: P.x + _dx * rng * 0.30, y: 1.25, z: P.z + _dz * rng * 0.30, pal: 'impact_amber', size: rng * 1.34, flip: _dx < -0.08, spin: 0.9, add: true });
       }
       if (S.fx) {
         const fx0 = P.x + Math.sin(P.face) * rng * 0.55, fz0 = P.z + Math.cos(P.face) * rng * 0.55;
@@ -2828,7 +3110,7 @@ function updateSurvival(dt, input){
         /* 초승달 슬래시 메시 (0.22s 페이드) — 흰 테두리 + 금/하늘 안쪽 2겹 */
         /* v51(기준표 §2): 흰 초승달 링 → Sakuga 검기 플립북 */
         if (D.Sakuga && S.scene) {
-          D.Sakuga.play(S.scene, 'slash_horizontal', { x: P.x + ux * _len * 0.52, y: 0.96, z: P.z + uz * _len * 0.52, pal: ev ? 'impact_amber' : 'azure_steel', size: _len * 0.72, flip: sgn < 0, rot: sgn * 0.16 });
+          D.Sakuga.play(S.scene, 'slash_horizontal', { x: P.x + ux * _len * 0.52, y: 0.96, z: P.z + uz * _len * 0.52, pal: ev ? 'impact_amber' : 'azure_steel', size: _len * 1.12, flip: sgn < 0, rot: sgn * 0.16, add: true });
         }
         /* 적중 스파크 — 초승달 중앙을 따라 튀는 별빛 */
         if (S.fx) {
@@ -2843,7 +3125,8 @@ function updateSurvival(dt, input){
       if (first) {
         const chain = [first]; const maxN = 2 + w.lvl + (S.extraProj || 0);
         while (chain.length < maxN) { let best = null, bd = 4.6; for (const e of S.enemies) { if (!e.alive || chain.indexOf(e) >= 0) continue; let d2 = 1e9; for (const c of chain) { const dd = Math.hypot(c.x - e.x, c.z - e.z); if (dd < d2) d2 = dd; } if (d2 < bd) { bd = d2; best = e; } } if (!best) break; chain.push(best); }
-        let dmg2 = lvlDmg; for (const e of chain) { svDamageEnemy(e, dmg2, def.col); dmg2 = Math.round(dmg2 * 0.86); S.zaps.push({ x: e.x, z: e.z, t: 0.24 }); if (S.fx) S.fx.ring(e.x, e.z, { color: def.col, r0: 0.2, r1: 1.35, life: 0.22, opacity: 0.8 }); }
+        let dmg2 = lvlDmg; for (const e of chain) { svDamageEnemy(e, dmg2, def.col); dmg2 = Math.round(dmg2 * 0.86); S.zaps.push({ x: e.x, z: e.z, t: 0.24 }); if (S.fx) S.fx.ring(e.x, e.z, { color: def.col, r0: 0.2, r1: 1.9, life: 0.24, opacity: 0.9 }); }
+        if (D.Sakuga && S.scene) D.Sakuga.play(S.scene, 'thrust_pierce', { x: chain[0].x, y: 1.1, z: chain[0].z, pal: 'impact_amber', size: 4.2, add: true });
       } else if (S.fx) { /* 대상 없음 */ }
     } else if (w.id === 'ice') {
       w.cdT = def.cd[w.lvl - 1] * cdMul;
@@ -2864,6 +3147,7 @@ function updateSurvival(dt, input){
       const hm = svHolyMetrics(w, S); const range = hm.range + (S.passives.blast || 0) * 0.08;
       for (const e of S.enemies) { if (!e.alive) continue; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d <= range) svDamageEnemy(e, lvlDmg, def.col); }
       S.holyPulse = 0.26; S.weaponAlt = !S.weaponAlt;
+      if (D.Sakuga && S.scene) D.Sakuga.play(S.scene, 'slash_spin', { x: P.x, y: 1.05, z: P.z, pal: ev ? 'impact_amber' : 'azure_steel', size: hm.orbitR * (ev ? 2.7 : 2.25), add: true, spin: ev ? 1.5 : -1.3 });
       const _oR = hm.orbitR;
       if (S.fx) { if (!S.weaponAlt) S.fx.ring(P.x, P.z, { color: def.col, r0: _oR - 0.22, r1: _oR + 0.22, life: 0.2, opacity: 0.5 }); S.fx.burst(P.x + Math.cos(S.t * 2.2) * _oR, 0.95, P.z + Math.sin(S.t * 2.2) * _oR, { color: def.col, count: ev ? 8 : 4, speed: 1.8, up: 1.2, size: 0.2, life: 0.3, tex: 'star_08' }); }
     } else if (w.id === 'daggerfan') {
@@ -2872,6 +3156,7 @@ function updateSurvival(dt, input){
       const base = near ? Math.atan2(near.x - P.x, near.z - P.z) : P.face;
       const n = (ev ? 8 + w.lvl : 2 + w.lvl) + (S.extraProj || 0);
       for (let k = 0; k < n; k++) { const a = ev ? (k / n) * TAU + S.t : base + (k - (n - 1) / 2) * 0.16; S.projectiles.push({ kind: 'straight', sub: 'dagger', x: P.x, z: P.z, vx: Math.sin(a) * 22, vz: Math.cos(a) * 22, dmg: lvlDmg, col: def.col, life: ev ? 0.9 : 0.72, hitSet: [], pierce: ev ? 3 : 1, size: 0.55 }); }
+      if (D.Sakuga && S.scene) D.Sakuga.play(S.scene, ev ? 'slash_spin' : 'thrust_pierce', { x: P.x + Math.sin(base) * 0.9, y: 1.0, z: P.z + Math.cos(base) * 0.9, pal: 'impact_amber', size: ev ? 4.0 : 3.0, add: true });
       if (S.fx) S.fx.burst(P.x + Math.sin(base) * 0.6, 0.9, P.z + Math.cos(base) * 0.6, { color: def.col, count: 4, speed: 2.2, up: 1.0, size: 0.22, life: 0.25, tex: 'star_08' });
     } else if (w.id === 'arrow') {
       w.cdT = def.cd[w.lvl - 1] * cdMul;
@@ -2879,6 +3164,7 @@ function updateSurvival(dt, input){
       const base = near ? Math.atan2(near.x - P.x, near.z - P.z) : P.face;
       const n = 1 + Math.floor(w.lvl / 2) + (ev ? 4 : 0) + (S.extraProj || 0);
       for (let k = 0; k < n; k++) { const a = base + (k - (n - 1) / 2) * 0.13; S.projectiles.push({ kind: 'straight', sub: 'arrow', x: P.x, z: P.z, vx: Math.sin(a) * 27, vz: Math.cos(a) * 27, dmg: lvlDmg, col: ev ? 0xffe9a8 : def.col, life: ev ? 0.95 : 0.62, hitSet: [], pierce: ev ? 9 : 3, size: 0.9, homing: ev, splash: ev ? 1.6 : 0 }); }
+      if (D.Sakuga && S.scene) D.Sakuga.play(S.scene, ev ? 'slash_spin' : 'thrust_pierce', { x: P.x + Math.sin(base) * 0.9, y: 1.05, z: P.z + Math.cos(base) * 0.9, pal: ev ? 'impact_amber' : 'azure_steel', size: ev ? 4.4 : 3.2, add: true });
       if (S.fx) S.fx.burst(P.x + Math.sin(base) * 0.5, 0.95, P.z + Math.cos(base) * 0.5, { color: def.col, count: 4, speed: 1.8, up: 1.0, size: 0.22, life: 0.25, tex: 'star_06' });
     }
   }
@@ -2898,7 +3184,7 @@ function updateSurvival(dt, input){
       if (p.target && p.target.alive) { p.tx = p.target.x; p.tz = p.target.z; }
       const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz) || 1; const step = p.spd * dt;
       if (d <= step + 0.3) {
-        if (p.splash > 0) { for (const e of S.enemies) if (e.alive && Math.hypot(e.x - p.tx, e.z - p.tz) < p.splash) svDamageEnemy(e, p.dmg, p.col); if (S.fx) { S.fx.ring(p.tx, p.tz, { color: p.col, r0: 0.3, r1: p.splash + 0.55, life: 0.24, opacity: 0.95 }); S.fx.ring(p.tx, p.tz, { color: 0xfff0b8, r0: 0.15, r1: p.splash * 0.6, life: 0.16, opacity: 0.9 }); } }
+        if (p.splash > 0) { for (const e of S.enemies) if (e.alive && Math.hypot(e.x - p.tx, e.z - p.tz) < p.splash) svDamageEnemy(e, p.dmg, p.col); if (S.fx) { S.fx.ring(p.tx, p.tz, { color: p.col, r0: 0.3, r1: p.splash + 0.55, life: 0.24, opacity: 0.95 }); S.fx.ring(p.tx, p.tz, { color: 0xfff0b8, r0: 0.15, r1: p.splash * 0.6, life: 0.16, opacity: 0.9 }); } if (D.Sakuga && S.scene) D.Sakuga.play(S.scene, 'ground_slam', { x: p.tx, y: 0.5, z: p.tz, pal: 'impact_amber', size: Math.max(3.0, p.splash * 2.7), add: true }); }
         else if (p.target && p.target.alive) svDamageEnemy(p.target, p.dmg, p.col);
         if (S.fx) S.fx.burst(p.tx, 0.7, p.tz, { color: p.col, count: 4, speed: 1.8, up: 1.4, size: 0.2, life: 0.28, tex: 'star_01' });
         S.projectiles.splice(i, 1); continue;
@@ -2921,9 +3207,9 @@ function updateSurvival(dt, input){
   // 적 스폰 (v9.3: 뱀서식 밀도 상승 + 주기적 웨이브)
   S.spawnT -= dt;
   if (S.spawnT <= 0) {
-    /* v50(#48662): 초반 0.3초마다 2마리 → 0.55초마다 1마리로 완화 후 서서히 밀도 상승 */
-    S.spawnT = Math.max(0.07, 0.55 / (S.cfg.spawnMul * (1 + S.t / 60)));
-    const cnt = 1 + Math.floor(Math.min(3, S.t / 24));
+    /* v53 밸런스: 0:00~0:30 잔잔한 trickle → 0:45 이후 2마리씩, 3D 풀 상한(≈56) 안에서만 차오름 */
+    S.spawnT = Math.max(0.12, 0.62 / (S.cfg.spawnMul * (1 + S.t / 75)));
+    const cnt = 1 + Math.floor(Math.min(2, S.t / 30));
     for (let k = 0; k < cnt; k++) {
       const a = Math.random() * TAU, rr = rnd(15, 19.5);
       const e = svSpawnEnemy(P.x + Math.cos(a) * rr, P.z + Math.sin(a) * rr, { elite: S.cfg.gimmick === 'elite' && S.t > 25 && Math.random() < 0.07 });
@@ -2933,7 +3219,7 @@ function updateSurvival(dt, input){
   S.waveT -= dt;
   if (S.waveT <= 0 && S.t > 12) {
     S.waveN++; S.waveT = Math.max(10, 19 - S.waveN * 0.7);
-    const n = 6 + S.waveN * 2 + Math.floor(S.stage / 3); const a0 = Math.random() * TAU;
+    const n = Math.min(16, 5 + Math.floor(S.waveN * 1.5) + Math.floor(S.stage / 4)); const a0 = Math.random() * TAU;
     for (let k = 0; k < n; k++) { const a = a0 + k * 0.42; const rr = 15.5 + (k % 3) * 0.8; const e = svSpawnEnemy(P.x + Math.cos(a) * rr, P.z + Math.sin(a) * rr, { elite: S.cfg.gimmick !== 'none' && Math.random() < 0.16 }); if (e) { e.x = clamp(e.x, -199, 199); e.z = clamp(e.z, -199, 199); } } // v10.8: z ±15.5 스테일 경계 → 월드 경계
     arcadeFloat('적 웨이브 ' + S.waveN + '!', '#ff9a7a', true); S.shake = Math.max(S.shake || 0, 0.2);
   }
@@ -3048,7 +3334,7 @@ function updateSurvival(dt, input){
       /* v50(#48686): 마그넷으로 젬·코인 수십 개가 한꺼번에 빨려올 때 효과음 폭주로 끊기던 문제 — 90ms 간격 스로틀 */
       { const _nw = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); if (!S._chimeT || _nw - S._chimeT >= 90) { S._chimeT = _nw; try { Sfx().gemChime && Sfx().gemChime(Math.min(14, S.gemStreak)); } catch (e) {} } }
       // 레벨업
-      while (S.player.xp >= S.player.xpNeed) { S.player.xp -= S.player.xpNeed; S.player.lvl++; S.player.xpNeed = 8 + S.player.lvl * 5; S.player.maxHp += 10; S.player.hp = Math.min(S.player.maxHp, S.player.hp + 12); S.draft = { cards: svDraftCards() }; S.paused = 'draft'; try { Sfx().levelup && Sfx().levelup(); } catch (e) {} break; }
+      while (S.player.xp >= S.player.xpNeed) { S.player.xp -= S.player.xpNeed; S.player.lvl++; S.player.xpNeed = svXpNeed(S.player.lvl); S.player.maxHp += 10; S.player.hp = Math.min(S.player.maxHp, S.player.hp + 12); S.draft = { cards: svDraftCards() }; S.paused = 'draft'; try { Sfx().levelup && Sfx().levelup(); } catch (e) {} break; }
     }
   }
   // 플레이어 히어로(선택한 클래스) · 리드 펫 사이드킥 · 카메라 · FX
@@ -3284,7 +3570,7 @@ W.arcadeHud = function(){
     const p = AR.pd; out.petdoku = { stage: p.stage, n: p.n, grid: p.grid.slice(), regions: p.regions, mistakes: p.mistakes, hints: p.hints, time: +p.time.toFixed(1), done: p.done, won: p.won, stars: p.stars, par: p.par, solution: p.solution, lastReason: p.lastReason, cell: p.cell };
   } else if (AR.active === 'survival' && AR.sv.cfg) {
     const S = AR.sv; const P = S.player;
-    out.survival = { map: S.map || 'forest', mapName: S.mapName || '속삭임 숲', t: +S.t.toFixed(1), limit: S.limit, mode: S.mode, stage: S.stage, hp: Math.max(0, Math.round(P.hp)), maxHp: Math.round(P.maxHp), lvl: P.lvl, xp: P.xp, xpNeed: P.xpNeed, kills: S.kills, levelups: S.levelups, gems: S.gemsGot, gemStreak: S.gemStreak, gold: S.gold || 0, goldTotal: D.game.arcade.survivalGold || 0, coinsGot: S.coinsGot || 0, chestReel: !!(S.paused === 'chest' && !S.chest), holy: S.holyInfo || null, gemsShown: S.gemsShown || null, colHit: S.colHit || 0, flat: true,
+    out.survival = { map: S.map || 'forest', mapName: S.mapName || '속삭임 숲', chapter: S.chapter || null, chapterName: S.chapterName || null, banner: S.banner ? { text: S.banner.text, sub: S.banner.sub, kind: S.banner.kind, t: +S.banner.t.toFixed(2), dur: S.banner.dur } : null, events: (S.events || []).map(ev => ({ t: ev.t, kind: ev.kind, done: !!ev.done })), magnetFxT: +(S.magnetFxT || 0).toFixed(2), evoBanner: S.evoBanner ? { text: S.evoBanner.text, name: S.evoBanner.name, t: +S.evoBanner.t.toFixed(2) } : null, t: +S.t.toFixed(1), limit: S.limit, mode: S.mode, stage: S.stage, hp: Math.max(0, Math.round(P.hp)), maxHp: Math.round(P.maxHp), lvl: P.lvl, xp: P.xp, xpNeed: P.xpNeed, kills: S.kills, levelups: S.levelups, gems: S.gemsGot, gemStreak: S.gemStreak, gold: S.gold || 0, goldTotal: D.game.arcade.survivalGold || 0, coinsGot: S.coinsGot || 0, chestReel: !!(S.paused === 'chest' && !S.chest), holy: S.holyInfo || null, gemsShown: S.gemsShown || null, colHit: S.colHit || 0, flat: true,
       weapons: S.weapons.map(w => ({ id: w.id, lvl: w.lvl, evolved: !!w.evolved, ko: w.evolved ? SV_WEAPONS[w.id].evo.name : SV_WEAPONS[w.id].ko })), passives: Object.assign({}, S.passives),
       paused: S.paused, draft: S.draft ? S.draft.cards : null, chest: S.chest ? { x: +S.chest.x.toFixed(1), z: +S.chest.z.toFixed(1), t: +S.chest.t.toFixed(1), jackpot: S.chest.jackpot } : null, lastChest: S.lastChest || null,
       offer: S.offer, boss: S.boss ? { hp: Math.max(0, Math.round(S.boss.hp)), maxHp: Math.round(S.boss.maxHp), final: !!S.boss.bossFinal, name: S.bossName || null } : null, bossFinal: !!S.bossFinal, bossCam: +(S.bossCam || 0).toFixed(2), bossDps: S.bossDps || null, bossSecs: S.bossSecs || null, bossBase: S.bossBase || null, bossLvl: S.bossLvl || null, sakuga: D.Sakuga ? D.Sakuga.effect.length : 0, foods: (S.foods || []).map(f => ({ kind: f.kind, x: +f.x.toFixed(1), z: +f.z.toFixed(1) })), buff: S.buffT > 0 ? { kind: S.buffKind, name: S.buffName, t: +S.buffT.toFixed(1) } : null, bossKills: S.bossKills, revived: S.revived, over: S.over, won: S.won, damageFlash: +S.damageFlash.toFixed(2),
@@ -3304,7 +3590,7 @@ W.arcadeState = function(){
     hot: D.arcadeHotInfo(), master: { lv: D.game.arcade.master.lv, xp: D.game.arcade.master.xp, need: D.arcadeMasterNeed(D.game.arcade.master.lv), bonus: +D.arcadeMasterBonus().toFixed(2) },
     hud: W.arcadeHud(), rush: AR.active === 'rush' && AR.rush.cfg ? { squadN: AR.rush.squadN, bestSquad: AR.rush.bestSquad, traveled: AR.rush.traveled, length: AR.rush.cfg.length, speedMul: +(AR.rush.speedMul || 0).toFixed(3), progress: +(AR.rush.progress || 0).toFixed(3), scrollSpeed: +(AR.rush.scrollSpeed || 0).toFixed(2), kills: AR.rush.kills, score: AR.rush.score, weaponName: AR.rush.weaponName || null, hitstop: +(AR.rush.hitstop || 0).toFixed(3), bossWarnT: +(AR.rush.bossWarnT || 0).toFixed(2), barriersBroken: AR.rush.barriersBroken || 0, barrelsExploded: AR.rush.barrelsExploded || 0, planIdx: AR.rush.planIdx || 0, planTotal: (AR.rush.plan || []).length, gateTotal: AR.rush.gateTotal || 0, hazardTotal: AR.rush.hazardTotal || 0, hazards: (AR.rush.hazards || []).map(h => ({ kind: h.kind, x: +h.x.toFixed(2), z: +h.z.toFixed(1), halfW: +h.halfW.toFixed(2), hp: h.hp, maxHp: h.maxHp, alive: h.alive, passed: h.passed })), enemies: (function(){ var m = {}; var arr = []; AR.rush.enemies.forEach(e => { if (!e.alive) return; m[e.role] = (m[e.role] || 0) + 1; arr.push({ role: e.role, x: +e.x.toFixed(2), z: +e.z.toFixed(1), hp: e.hp, maxHp: e.maxHp, spd: +e.spd.toFixed(2), elite: !!e.elite, chargeT: +(e.chargeT || 0).toFixed(2), kb: +(e.kb || 0).toFixed(2) }); }); return arr; })(), enemyRoles: (function(){ var m = {}; AR.rush.enemies.forEach(e => { if (e.alive) m[e.role] = (m[e.role] || 0) + 1; }); return m; })(), gates: AR.rush.gates.map(g => ({ z: +g.z.toFixed(1), a: g.a, b: g.b, x1: g.x1, x2: g.x2, passed: g.passed, moving: !!g.moving, mx: +(g.mx || 0).toFixed(2), tag: g.tag || null })), bulletsAlive: AR.rush.bullets.filter(b => b.alive).length, weapon: AR.rush.weapon || null, bulletStreams: AR.rush.bulletStreams || 0, bulletOx: (function(){ const seen = {}; AR.rush.bullets.forEach(b => { if (b.alive) seen[(+b.ox).toFixed(2)] = 1; }); return Object.keys(seen).map(Number); })(), bulletKinds: (function(){ const m = {}; AR.rush.bullets.forEach(b => { if (b.alive) { const k = b.kind || 'orb'; m[k] = (m[k] || 0) + 1; } }); return m; })(), enemiesAlive: AR.rush.enemies.filter(e => e.alive).length, over: AR.rush.over, won: AR.rush.won, result: AR.rush.result, cam: AR.rush.cam.position.toArray().map(v => +v.toFixed(2)), instanced: { squad: (AR.rush.squadPool || []).filter(q => q.pet.group.visible).length, enemies: (AR.rush.epool || []).filter(q => q.active).length, bullets: AR.rush.bulletMesh ? AR.rush.bulletMesh.count : 0 }, boss: AR.rush.boss ? { hp: AR.rush.boss.hp, maxHp: AR.rush.boss.maxHp, phase: AR.rush.boss.phase || 1 } : null, biome: AR.rush.biome ? AR.rush.biome.key : null, biomeKo: AR.rush.biome ? AR.rush.biome.ko : null, bossCam: +(AR.rush.bossCam || 0).toFixed(2), bossDps: AR.rush.bossDps || null, bossSecs: AR.rush.bossSecs || null, leaderWeapon: (AR.rush.leader && AR.rush.leader._rushWKey) || null, shotPool: (AR.rush.shotPool || []).filter(m => m.visible).length, enemiesByRole: (function(){ const m = {}; AR.rush.enemies.forEach(e => { if (e.alive) m[e.role] = (m[e.role] || 0) + 1; }); return m; })() } : null,
     petdoku: AR.pd ? { stage: AR.pd.stage, n: AR.pd.n, grid: AR.pd.grid.slice(), solution: AR.pd.solution, regions: AR.pd.regions, mistakes: AR.pd.mistakes, hints: AR.pd.hints, done: AR.pd.done, won: AR.pd.won, stars: AR.pd.stars, result: AR.pd.result } : null,
-    survival: AR.sv.cfg ? { map: AR.sv.map || 'forest', mapName: AR.sv.mapName || '속삭임 숲', gold: AR.sv.gold || 0, goldTotal: D.game.arcade.survivalGold || 0, upgrades: Object.assign({}, D.game.arcade.svUpgrades || {}), extraProj: AR.sv.extraProj || 0, heroCls: AR.sv.heroCls, sidekick: AR.sv.petKey, classMod: AR.sv.classMod ? AR.sv.classMod.label : '', hasHero: !!AR.sv.hero, sidekickCd: AR.sv.petCd != null ? +AR.sv.petCd.toFixed(2) : null, stage: AR.sv.stage, mode: AR.sv.mode, limit: AR.sv.limit, t: +AR.sv.t.toFixed(1), paused: AR.sv.paused, lvl: AR.sv.player.lvl, hp: Math.round(AR.sv.player.hp), weapons: AR.sv.weapons.map(w => ({ id: w.id, lvl: w.lvl, evolved: !!w.evolved })), passives: Object.assign({}, AR.sv.passives), kills: AR.sv.kills, gems: AR.sv.gemsGot, levelups: AR.sv.levelups, draft: AR.sv.draft ? AR.sv.draft.cards : null, chest: AR.sv.chest, lastChest: AR.sv.lastChest || null, offer: AR.sv.offer, boss: AR.sv.boss ? { hp: Math.round(AR.sv.boss.hp), maxHp: Math.round(AR.sv.boss.maxHp) } : null, bossKills: AR.sv.bossKills, over: AR.sv.over, won: AR.sv.won, result: AR.sv.result, instances: { enemies: AR.sv._aliveCount || 0, gems: (AR.sv.gemsShown ? AR.sv.gemsShown.blue + AR.sv.gemsShown.green + AR.sv.gemsShown.red : 0), coins: AR.sv.coinsShown || 0, coinMesh: !!(AR.sv.coinMesh && AR.sv.coinMesh.isInstancedMesh), gemsShown: AR.sv.gemsShown || null, gemTiers: (AR.sv.gemTierMeshes || []).length, pool: (AR.sv.pool || []).filter(p => p.active).length }, cls: AR.sv.cls, starter: AR.sv.starter ? AR.sv.starter.wname : null, crits: AR.sv.crits || 0, gold: AR.sv.gold || 0, coinsGot: AR.sv.coinsGot || 0, chestReel: !!(AR.sv.paused === 'chest' && !AR.sv.chest), holy: AR.sv.holyInfo || null, gemsShown: AR.sv.gemsShown || null, colHit: AR.sv.colHit || 0, colliders: (function(){ const k = {}; (AR.sv.cols || []).forEach(c => { k[c.kind] = (k[c.kind] || 0) + 1; }); return { total: (AR.sv.cols || []).length, kinds: k }; })() } : null,
+    survival: AR.sv.cfg ? { chapter: AR.sv.chapter || null, chapterName: AR.sv.chapterName || null, map: AR.sv.map || 'forest', mapName: AR.sv.mapName || '속삭임 숲', gold: AR.sv.gold || 0, goldTotal: D.game.arcade.survivalGold || 0, upgrades: Object.assign({}, D.game.arcade.svUpgrades || {}), extraProj: AR.sv.extraProj || 0, heroCls: AR.sv.heroCls, sidekick: AR.sv.petKey, classMod: AR.sv.classMod ? AR.sv.classMod.label : '', hasHero: !!AR.sv.hero, sidekickCd: AR.sv.petCd != null ? +AR.sv.petCd.toFixed(2) : null, stage: AR.sv.stage, mode: AR.sv.mode, limit: AR.sv.limit, t: +AR.sv.t.toFixed(1), paused: AR.sv.paused, lvl: AR.sv.player.lvl, hp: Math.round(AR.sv.player.hp), weapons: AR.sv.weapons.map(w => ({ id: w.id, lvl: w.lvl, evolved: !!w.evolved })), passives: Object.assign({}, AR.sv.passives), kills: AR.sv.kills, gems: AR.sv.gemsGot, levelups: AR.sv.levelups, draft: AR.sv.draft ? AR.sv.draft.cards : null, chest: AR.sv.chest, lastChest: AR.sv.lastChest || null, offer: AR.sv.offer, boss: AR.sv.boss ? { hp: Math.round(AR.sv.boss.hp), maxHp: Math.round(AR.sv.boss.maxHp) } : null, bossKills: AR.sv.bossKills, over: AR.sv.over, won: AR.sv.won, result: AR.sv.result, instances: { enemies: AR.sv._aliveCount || 0, gems: (AR.sv.gemsShown ? AR.sv.gemsShown.blue + AR.sv.gemsShown.green + AR.sv.gemsShown.red : 0), coins: AR.sv.coinsShown || 0, coinMesh: !!(AR.sv.coinMesh && AR.sv.coinMesh.isInstancedMesh), gemsShown: AR.sv.gemsShown || null, gemTiers: (AR.sv.gemTierMeshes || []).length, pool: (AR.sv.pool || []).filter(p => p.active).length }, cls: AR.sv.cls, starter: AR.sv.starter ? AR.sv.starter.wname : null, crits: AR.sv.crits || 0, gold: AR.sv.gold || 0, coinsGot: AR.sv.coinsGot || 0, chestReel: !!(AR.sv.paused === 'chest' && !AR.sv.chest), holy: AR.sv.holyInfo || null, gemsShown: AR.sv.gemsShown || null, colHit: AR.sv.colHit || 0, colliders: (function(){ const k = {}; (AR.sv.cols || []).forEach(c => { k[c.kind] = (k[c.kind] || 0) + 1; }); return { total: (AR.sv.cols || []).length, kinds: k }; })() } : null,
     match3: AR.active === 'match3' && W.match3State ? W.match3State() : null,
     suika: W.suikaState ? W.suikaState() : null,
     mole: W.moleState ? W.moleState() : null
@@ -3314,7 +3600,7 @@ W.arcadeState = function(){
 
 /* 테스트/검증용 디버그 훅 */
 W.arcadeDebug = {
-  svLevelUp(){ const S = AR.sv; if (!S || S.paused || S.over) return null; S.player.lvl++; S.player.xpNeed = 8 + S.player.lvl * 5; S.draft = { cards: svDraftCards() }; S.paused = 'draft'; return { lvl: S.player.lvl, cards: S.draft.cards }; },
+  svLevelUp(){ const S = AR.sv; if (!S || S.paused || S.over) return null; S.player.lvl++; S.player.xpNeed = svXpNeed(S.player.lvl); S.draft = { cards: svDraftCards() }; S.paused = 'draft'; return { lvl: S.player.lvl, cards: S.draft.cards }; },
   svGrantWeapon(id){ const S = AR.sv; if (!S || !SV_WEAPONS[id]) return null; const w = S.weapons.find(q => q.id === id); if (w) { if (w.lvl < 3) w.lvl++; } else if (S.weapons.length < S.weaponSlots) S.weapons.push({ id, lvl: 1, evolved: false, cdT: 0.1 }); updateSurvivalAura(); return S.weapons.map(q => ({ id: q.id, lvl: q.lvl, evolved: q.evolved })); },
   svGrantPassive(id){ const S = AR.sv; if (!S || !SV_PASSIVES[id]) return null; S.passives[id] = Math.min(3, (S.passives[id] || 0) + 1); if (id === 'hawk' || id === 'magnet') S.player.magnet = true; if (id === 'magnet') { for (const gg of S.gems) if (gg.alive && !gg.pulled) svPullGem(gg, S.player); } return Object.assign({}, S.passives); },
   svForceBoss(which){ const S = AR.sv; if (!S) return null; S.bossT = 0.05; S.bossN = which === 'final' ? 1 : 0; return true; },
@@ -3323,6 +3609,9 @@ W.arcadeDebug = {
   svAddXp(n){ const S = AR.sv; if (!S) return null; S.player.xp += n; return S.player.xp; },
   svSpawnChest(){ const S = AR.sv; if (!S || S.over) return null; spawnChestAt(S.player.x + 0.4, S.player.z + 0.4, true); return { x: S.chest.x, z: S.chest.z, jackpot: S.chest.jackpot }; },
   svSetT(t){ const S = AR.sv; if (S) S.t = t; return S.t; },
+  svForceEvent(kind){ const S = AR.sv; if (!S) return null; const ev = (S.events || []).find(q => q.kind === kind) || { t: 0, kind: kind, text: kind === 'rush' ? '돌진 웨이브!' : '포위 웨이브!', sub: '테스트' }; ev.done = true; svStartEvent(ev, S); return { banner: S.banner, alive: S.enemies.filter(e => e.alive).length }; },
+  svXpTable(n){ const out = []; let acc = 0; for (let L = 1; L <= (n || 16); L++) { const need = svXpNeed(L); acc += need; out.push({ lvl: L, need: need, cum: acc }); } return out; },
+  svMagnetTest(n){ const S = AR.sv; if (!S) return null; const want = n || 8; for (let i = 0; i < want; i++) { let g = S.gems.find(q => !q.alive); if (!g) { if (S.gems.length < (S.gemCap || 180)) { g = { alive: false }; S.gems.push(g); } else break; } g.alive = true; g.x = S.player.x + 2.5 + i * 0.25; g.z = S.player.z + 0.5; g.v = 1; g.coin = false; g.ci = 0; g.pulled = false; g.pullSt = 0; g.pvx = 0; g.pvz = 0; g.pspd = 0; } let c = 0; for (const g of S.gems) if (g.alive && !g.pulled) { svPullGem(g, S.player); c++; } svMagnetCleanup(S, c); return { swept: c, fxT: S.magnetFxT }; },
   svGod(on){ const S = AR.sv; if (S) S.player.god = !!on; return !!on; },
   /* v51: 보스 교전 시간 실측용 — 레벨업 드래프트 자동 선택하며 updateSurvival 직접 스텝 */
   svBossSim(maxSec){ const S = AR.sv; if (!S || !S.boss) return null; const dt = 0.016; let t = 0, picked = 0; const b0 = { hp: Math.round(S.boss.hp), maxHp: Math.round(S.boss.maxHp) };

@@ -10,7 +10,7 @@ const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 const Q = '?v=37';
 const MG = (p) => 'assets/minigames/' + p + (/[.](png|jpg|jpeg|webp)$/i.test(p) ? '' : '.png') + Q;
-const SRC_OF = (p) => /^assets\//.test(p) ? p + (p.indexOf('?') >= 0 ? '' : '?v=52') : MG(p);
+const SRC_OF = (p) => /^assets\//.test(p) ? p + (p.indexOf('?') >= 0 ? '' : '?v=53') : MG(p);
 
 /* ---------------- ① 캔버스 폰트: 여기어때 잘난체 단일 ---------------- */
 try {

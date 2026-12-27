@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v10.20(?v=52) — Sakuga HD 애니 셀 전투 VFX 71종 (Anime Combat VFX — Sakuga Hit & Slash Kit v1.0)
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v10.20(?v=53) — Sakuga HD 애니 셀 전투 VFX 71종 (Anime Combat VFX — Sakuga Hit & Slash Kit v1.0)
    17 효과 × 4~5 색 = 71개 스프라이트 시트(24fps 플립북) · 경량 빌보드 재생기
    API: CPL.Sakuga.play(scene, effect, { x,y,z, pal, size, flip, rot, speed, opacity })
         CPL.Sakuga.hit(scene, x, y, z, { crit, heavy, pal })  · slash(scene, kind, x, y, z, face, { pal, size })

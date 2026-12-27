@@ -1536,7 +1536,9 @@ W.fieldBasis = function(){ const Fd = F; const y = Fd.camYaw || 0; const cy = Ma
 W.updateField = function(dt, input){
   const Fd = F; const rawDt = dt; Fd.t += dt; let t = Fd.t;
   // v9.2: 히트스톱(짧은 정지) + 액션 쿨다운/콤보 타이머
-  if (Fd.hitstop > 0) { Fd.hitstop = Math.max(0, Fd.hitstop - rawDt); dt = rawDt * 0.12; }
+  // v52: 달리며 공격할 때 발이 멈추지 않게 — 이동 입력 중이면 히트스톱 감속을 완화(72%)한다
+  const _mvIn0 = Math.hypot((input && input.x) || 0, (input && input.z) || 0) > 0.08;
+  if (Fd.hitstop > 0) { Fd.hitstop = Math.max(0, Fd.hitstop - rawDt); dt = rawDt * (_mvIn0 ? 0.72 : 0.12); }
   /* v9.8-C: 필드 공격 예비 스윙(0.12s) 후 커밋 — 아크·전진·적중을 같은 프레임에 */
   if (Fd._atkQueue && Fd._atkQueue.length) { for (const _q of Fd._atkQueue) _q.t -= rawDt; while (Fd._atkQueue.length && Fd._atkQueue[0].t <= 0) { const _q = Fd._atkQueue.shift(); try { _q.run(); } catch (e) { try { window.__v98err = 'atk:' + (e && e.stack || e); } catch (er) {} } } }
   Fd.skillCd = Math.max(0, (Fd.skillCd || 0) - rawDt); Fd.dodgeCd = Math.max(0, (Fd.dodgeCd || 0) - rawDt);
@@ -1603,12 +1605,13 @@ W.updateField = function(dt, input){
   const _lockTgt = (W.getLockedTarget ? W.getLockedTarget('field') : null);
   if (moving) { Fd.dodgeInX = wx; Fd.dodgeInZ = wz; }
   if (Fd.dodgeT > 0) {
-    // v9.2 회피/돌진 대시 (무적 프레임)
+    // v9.2 회피/돌진 대시 (무적 프레임) — v52: 깜빡임 대신 반투명 잔상 고스트
     Fd.dodgeT -= rawDt; const ddx = Fd.dodgeVX || 0, ddz = Fd.dodgeVZ || 0;
     const nx = p.x + ddx * rawDt, nz = p.z + ddz * rawDt;
     if (W.canWalk(nx, p.z)) p.x = nx; if (W.canWalk(p.x, nz)) p.z = nz;
     if (W.pushOutSolid) { const po = W.pushOutSolid(p.x, p.z, 0.42); p.x = po[0]; p.z = po[1]; }
     p.vx = 0; p.vz = 0; p.speed = Math.hypot(ddx, ddz) * 0.6;
+    Fd._ghostTick = (Fd._ghostTick == null ? 0.09 : Fd._ghostTick) - rawDt; if (Fd._ghostTick <= 0) { Fd._ghostTick = 0.085; try { W.spawnDashGhost('field', 1); } catch (e) {} }
     if (!_lockTgt && !(Fd.facingLockT > 0) && !(Fd.hero && Fd.hero._atkT > 0)) p.facing = Math.atan2(ddx, ddz);
     if (Fd.dodgeT <= 0) { Fd.dodgeVX = 0; Fd.dodgeVZ = 0; }
   } else {
@@ -1626,10 +1629,14 @@ W.updateField = function(dt, input){
     }
   }
   /* v44(#47938): Sticky Target Lock — 락된 적이 살아 있고 6.5m 안에 있으면 계속 그 적을 바라본다 (공격 중 즉시 고정 · 평소 부드럽게 추적) */
+  /* v52: 단, 조이스틱(이동 입력)을 밀고 있으면 조이스틱 방향이 최우선 — 공격 중에도 그 방향으로 베고 나간다 */
   if (_lockTgt) {
     const _la = Math.atan2(_lockTgt.x - p.x, _lockTgt.z - p.z);
-    if ((Fd.hero && (Fd.hero._atkT || 0) > 0) || (Fd._atkQueue && Fd._atkQueue.length)) p.facing = _la;
+    if (moving && mag > 0.15) p.facing = Math.atan2(wx, wz);
+    else if ((Fd.hero && (Fd.hero._atkT || 0) > 0) || (Fd._atkQueue && Fd._atkQueue.length)) p.facing = _la;
     else { let _ld = _la - p.facing; while (_ld > Math.PI) _ld -= TAU; while (_ld < -Math.PI) _ld += TAU; p.facing += _ld * Math.min(1, dt * 12); }
+  } else if (moving && mag > 0.15 && ((Fd.hero && (Fd.hero._atkT || 0) > 0) || (Fd._atkQueue && Fd._atkQueue.length))) {
+    p.facing = Math.atan2(wx, wz);
   }
   // 달리기 먼지 퍼프
   Fd.dustT -= dt;
@@ -1662,7 +1669,8 @@ W.updateField = function(dt, input){
     const sq = Fd.heroSquash || 0; const sg = Fd.heroSquashDir || 1;
     let sx2 = 1 + sq * 0.2 * sg, sy2 = 1 - sq * 0.16 * sg;
     if (p.jumping) { const jt = clamp(p.y / 0.9, 0, 1); sy2 *= 1 + 0.1 * Math.sin(jt * Math.PI); sx2 *= 1 - 0.06 * Math.sin(jt * Math.PI); }
-    let tiltX = 0; if (Fd.heroRollT > 0) { Fd.heroRollT = Math.max(0, Fd.heroRollT - rawDt); tiltX = Math.sin((1 - Fd.heroRollT / 0.26) * Math.PI) * TAU; }
+    /* v52: 회피 시 360° 공중제비 회전(깜빡/뒤집힘 원인) 제거 — 대신 잔상 고스트 + Dodge 클립 1회 재생 */
+    let tiltX = 0; if (Fd.heroRollT > 0) { Fd.heroRollT = Math.max(0, Fd.heroRollT - rawDt); }
     if (Fd.heroReactT > 0) Fd.heroReactT = Math.max(0, Fd.heroReactT - rawDt);
     const bounce = Fd.heroReactT > 0 ? Math.abs(Math.sin(Fd.heroReactT * 16)) * 0.16 : 0;
     Fd.hero.group.scale.set(Fd.hero.nativeRig?1:sx2, Fd.hero.nativeRig?1:sy2, Fd.hero.nativeRig?1:sx2); Fd.hero.group.rotation.x = tiltX; Fd.hero.group.position.y = p.y + bounce - (inPond ? 0.16 + Math.sin(t * 9) * 0.03 : 0);
@@ -1670,9 +1678,10 @@ W.updateField = function(dt, input){
     if (!p.jumping && Fd.heroRollT <= 0 && !_oneShot) {
       if (p.speed > 0.8) { Fd.hero.play('Running_A', clamp(p.speed / 6.4, 0.55, 1.35)); Fd.hero.group.rotation.z = Math.sin(t * 11) * 0.045; }
       else { Fd.hero.play('Idle', 1); Fd.hero.group.rotation.z = Math.sin(t * 1.8) * 0.015; }
-    } else if (Fd.heroRollT > 0) { Fd.hero.play('Dodge', 1.5, true); }
+    }
     Fd.hero.update(dt);
   }
+  try { if (W.updateDashGhosts) W.updateDashGhosts(rawDt); } catch (e) {}
   // 무기 스윙 아크 메시 (0.22초 페이드)
   if (Fd._slashes && Fd._slashes.length) {
     for (let i = Fd._slashes.length - 1; i >= 0; i--) {
