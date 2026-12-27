@@ -351,7 +351,7 @@ html body #arcadePlay[data-game="match3"] {
   background-color: #ffdcd2 !important;
   background-image:
     linear-gradient(180deg, rgba(255, 250, 242, 0.14) 0%, rgba(255, 232, 224, 0.08) 48%, rgba(255, 216, 232, 0.20) 100%),
-    url('assets/artpack/backgrounds/match3.webp?v=55') !important;
+    url('assets/artpack/backgrounds/match3.webp?v=56') !important;
   background-size: cover, cover !important;
   background-position: center center, center center !important;
   background-repeat: no-repeat, no-repeat !important;
@@ -1369,14 +1369,14 @@ html body #arcadeResult .res-card.survival .svu-shop-btn { height: 30px !importa
 html body #arcadeResult .res-card.survival .svu-next { font-size: 10px !important; }
 html body #arcadeResult .res-card.survival .res-btns { gap: 6px !important; margin-top: 1px !important; }
 html body #arcadeResult .res-card.survival .res-btns button { min-height: 38px !important; padding: 6px 10px !important; font-size: 13px !important; line-height: 1.1 !important; }
-html body #arcadeResult .res-card.survival .res-btns.plain .v101-res-rm::before { content: ''; display: inline-block; width: 20px; height: 20px; margin-right: 4px; vertical-align: -5px; background: url('assets/ui/menu-map.png?v=55') center / contain no-repeat; }
+html body #arcadeResult .res-card.survival .res-btns.plain .v101-res-rm::before { content: ''; display: inline-block; width: 20px; height: 20px; margin-right: 4px; vertical-align: -5px; background: url('assets/ui/menu-map.png?v=56') center / contain no-repeat; }
 
 /* v53: 레벨업 드래프트·상자 모달이 열려 있을 땐 적 HP 바/배너를 가려 모달 가독성 보장 */
 html body:has(#svDraft.sv-draft.on) #v96HpBars,
 html body:has(#svChest.sv-chest.on) #v96HpBars { display: none !important; }
 /* v53 (#50606): 결과창 통합 보상 칩의 EXP 별 — 단색 라인 SVG → 3D 컬러 별 */
 html body #arcadeResult .res-card.survival .vu-chip.exp > i svg { display: none !important; }
-html body #arcadeResult .res-card.survival .vu-chip.exp > i::before { content: ''; display: block; width: 22px; height: 22px; background: url('assets/artpack/suika/star.webp?v=55') center / contain no-repeat; }
+html body #arcadeResult .res-card.survival .vu-chip.exp > i::before { content: ''; display: block; width: 22px; height: 22px; background: url('assets/artpack/suika/star.webp?v=56') center / contain no-repeat; }
 html body #arcadeResult .res-card.survival .vu-chip.exp > i { background: transparent !important; }
 html body #arcadeResult .res-card.survival .vu-chip > i { width: 24px !important; height: 24px !important; }
 html body #arcadeResult .res-card.survival .v96-unified { gap: 5px !important; }
@@ -1414,3 +1414,67 @@ html body #arcadeResult .res-card.aqua .res-btns { gap: 7px !important; margin-t
 html body #arcadeResult .res-card.aqua .res-btns button { min-height: 46px !important; font-size: 14.5px !important; font-weight: 900 !important; }
 html body #arcadeResult .res-card.aqua .res-btns [data-res-hub],
 html body #arcadeResult .res-card.aqua .res-btns [data-res-home] { min-height: 48px !important; }
+
+/* ================================================================ v56 (#49534·43266·49539) — 펫 러시 플래그십 마감 (기준표 §14) */
+/* ① 상단 HUD 정렬: ← 나가기(12,14,42px) ↔ STAGE 진행 바 같은 높이·세로 중앙 + 8px 간격 */
+html body #arcadePlay[data-game="rush"] #arcadeQuitBtn {
+  top: max(14px, env(safe-area-inset-top, 0px)) !important; left: 12px !important;
+  height: 42px !important; min-height: 42px !important; box-sizing: border-box !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 4px !important;
+  line-height: 1 !important; padding: 0 13px !important; white-space: nowrap !important;
+}
+html body #arcadePlay[data-game="rush"] #rushHud .rush-top {
+  top: max(14px, env(safe-area-inset-top, 0px)) !important; left: 104px !important; right: 8px !important;
+  height: 42px !important; box-sizing: border-box !important; padding: 0 10px !important;
+  display: flex !important; align-items: center !important; gap: 8px !important;
+}
+html body #arcadePlay[data-game="rush"] #rushHud .rush-top .rush-stage,
+html body #arcadePlay[data-game="rush"] #rushHud .rush-top .rush-kills {
+  display: inline-flex !important; align-items: center !important; line-height: 1 !important; height: 22px !important; box-sizing: border-box !important;
+}
+html body #arcadePlay[data-game="rush"] #rushHud .rush-top .rush-prog { height: 8px !important; align-self: center !important; margin: 0 !important; }
+html body #arcadePlay[data-game="rush"] #rushHud .rush-squad { top: calc(max(14px, env(safe-area-inset-top, 0px)) + 50px) !important; }
+html body #arcadePlay[data-game="rush"] #rushHud #rushBoss { top: calc(max(14px, env(safe-area-inset-top, 0px)) + 92px) !important; }
+
+/* ② 피격 레드 비네트 플래시 */
+html body #rushDamageFlash {
+  position: fixed !important; inset: 0 !important; pointer-events: none !important; z-index: 92 !important;
+  opacity: 0; transition: opacity .07s linear;
+  background: radial-gradient(ellipse at 50% 46%, rgba(232,69,69,0) 46%, rgba(232,69,69,.42) 72%, rgba(196,24,40,.88) 100%);
+}
+html body #arcadePlay[data-game="rush"] #rushDamageFlash { display: block !important; }
+html body #arcadePlay:not([data-game="rush"]) #rushDamageFlash { display: none !important; }
+
+/* ③ 펫 러시 전용 적·보스 머리 위 슬림 HP 바 — 두꺼운 검정 판 금지 · #E84545 단색 · Jalnan (다른 모드 HP 바 불변) */
+html body .v96-hpbars.rush-hp { z-index: 91 !important; }
+html body .v96-hpbars.rush-hp .v96-hpbar { gap: 1px !important; }
+html body .v96-hpbars.rush-hp .v96-hpbar .hb-track {
+  width: 34px !important; height: 5px !important; background: rgba(20, 26, 34, .5) !important;
+  border: 0 !important; border-radius: 999px !important; box-shadow: 0 1px 2px rgba(0,0,0,.35) !important; overflow: hidden !important;
+}
+html body .v96-hpbars.rush-hp .v96-hpbar .hb-track i { background: #E84545 !important; border-radius: 999px !important; }
+html body .v96-hpbars.rush-hp .v96-hpbar.elite .hb-track { width: 46px !important; height: 6px !important; }
+html body .v96-hpbars.rush-hp .v96-hpbar.elite .hb-track i { background: #E84545 !important; }
+html body .v96-hpbars.rush-hp .v96-hpbar.boss .hb-track { width: 96px !important; height: 8px !important; box-shadow: 0 1px 3px rgba(0,0,0,.45), 0 0 8px rgba(232,69,69,.45) !important; }
+html body .v96-hpbars.rush-hp .v96-hpbar.boss .hb-track i { background: #E84545 !important; }
+html body .v96-hpbars.rush-hp .v96-hpbar .hb-name { font-family: 'Jalnan', 'yg-jalnan', sans-serif !important; font-weight: 400 !important; font-size: 11px !important; color: #FFF6CC !important; -webkit-text-stroke: 3px #2a1a14 !important; paint-order: stroke fill !important; letter-spacing: 0 !important; }
+html body .v96-hpbars.rush-hp .v96-hpbar.boss .hb-name { font-size: 13px !important; -webkit-text-stroke: 3.5px #2a1a14 !important; }
+
+/* ④ 펫 러시 결과 모달 — 390×844 안에 오락실로·광장으로 선명하게 */
+html body #arcadeResult .res-card:not(.survival):not(.aqua) .res-btns { gap: 8px !important; }
+
+/* ⑤ 펫 러시 결과 모달 — 3D 글래스 아이콘(기준표 §11) + 390×844 안에 오락실로·광장으로 */
+html body #arcadeResult .res-card.rush .res-emblem { width: 64px !important; height: 64px !important; margin: 0 auto !important; }
+html body #arcadeResult .res-card.rush .res-emblem-img { width: 62px !important; height: 62px !important; object-fit: contain !important; position: relative !important; z-index: 2 !important; filter: drop-shadow(0 3px 4px rgba(40,30,0,.28)) !important; }
+html body #arcadeResult .res-card.rush .res-chips .ico,
+html body #arcadeResult .res-card.rush .res-grants .ico,
+html body #arcadeResult .res-card.rush .res-btns .ico { display: none !important; }
+html body #arcadeResult .res-card.rush .res-btns button::before { content: ''; display: inline-block; width: 21px; height: 21px; margin-right: 4px; vertical-align: -5px; background: center / contain no-repeat; }
+html body #arcadeResult .res-card.rush .res-btns [data-res-again]::before { background-image: url('assets/artpack/boosters-b/reverse.webp?v=56'); }
+html body #arcadeResult .res-card.rush .res-btns [data-res-next]::before { background-image: url('assets/artpack/milestones/exploration_flag.webp?v=56'); }
+html body #arcadeResult .res-card.rush .res-btns .v101-res-rm::before { background-image: url('assets/ui/menu-map.png?v=56'); width: 22px; height: 22px; }
+html body #arcadeResult .res-card.rush .res-btns [data-res-hub]::before { background-image: url('assets/ui/unified/u-arcade-cabinet.webp?v=56'); }
+html body #arcadeResult .res-card.rush .res-btns [data-res-home]::before { background-image: url('assets/artpack/milestones/portal.webp?v=56'); }
+html body #arcadeResult .res-card.rush .vu-chip.exp > i svg { display: none !important; }
+html body #arcadeResult .res-card.rush .vu-chip.exp > i::before { content: ''; display: block; width: 22px; height: 22px; background: url('assets/artpack/suika/star.webp?v=56') center / contain no-repeat; }
+html body #arcadeResult .res-card.rush .vu-chip.exp > i { background: transparent !important; }

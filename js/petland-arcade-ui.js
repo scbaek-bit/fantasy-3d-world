@@ -9,7 +9,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=55'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=56'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -256,7 +256,7 @@ AUI.exitGameToHub = function(){
   AUI.openHub();
 };
 /* --- 러시 HUD --- */
-AUI.rushInit = function(){ AUI._rushStage = 0; };
+AUI.rushInit = function(){ AUI._rushStage = 0; const df = $('#rushDamageFlash'); if (df) df.style.opacity = '0'; };
 AUI.renderRushHud = function(hud){
   const r = hud.rush; if (!r) return;
   const set = (id, v) => { const e = $(id); if (e && e.textContent !== String(v)) e.textContent = v; };
@@ -548,16 +548,19 @@ AUI.showResult = function(res, gameId){
   const win = !!res.win; const stars = res.stars || 0;
   const petKey = res.pet || null;
   const _svr = gid === 'survival';
+  const _rsh = gid === 'rush';
   const grantChips = (res.grants || []).map(gr => {
     const label = typeof gr === 'string' ? gr : gr.label;
     const reward = def.pityRewards?.find(r => r.id === gr.id);
     if (_svr) return '<span class="grant-chip">' + (/EXP|경험/i.test(label) ? '<img class="grant-3d" src="assets/artpack/suika/star.webp' + AV + '" alt="" draggable="false">' : '') + esc(label) + '</span>';
+    /* v56(기준표 §11): 펫 러시 결과 칩 — 단색 선 아이콘 대신 3D 글로시 이미지 */
+    if (_rsh) return '<span class="grant-chip">' + (/EXP|경험/i.test(label) ? '<img class="v101-chip-ico" src="assets/artpack/suika/star.webp' + AV + '" alt="" draggable="false">' : '') + esc(label) + '</span>';
     return '<span class="grant-chip">' + UI.icon(reward?.icon || 'crown') + esc(label) + '</span>';
   }).join('');
   const advance = win && res.stage < 30;
   const points = Number.isFinite(res.score) && res.score > 0 ? Math.round(res.score).toLocaleString('ko-KR') : '';
-  el.innerHTML = '<div role="dialog" aria-labelledby="arcadeOutcome" class="res-card ' + (win ? 'win' : 'lose') + (_svr ? ' survival' : '') + '">' +
-    '<div class="res-emblem" id="resEmblem"><i class="res-halo"></i>' + (_svr ? '<img class="res-emblem-img" src="assets/artpack/' + (win ? 'milestones/grand_trophy' : 'boosters-a/revival_feather') + '.webp' + AV + '" alt="" draggable="false">' : UI.icon(win ? 'trophy' : 'spark')) + '</div>' +
+  el.innerHTML = '<div role="dialog" aria-labelledby="arcadeOutcome" class="res-card ' + (win ? 'win' : 'lose') + (_svr ? ' survival' : '') + (_rsh ? ' rush' : '') + '">' +
+    '<div class="res-emblem" id="resEmblem"><i class="res-halo"></i>' + (_svr ? '<img class="res-emblem-img" src="assets/artpack/' + (win ? 'milestones/grand_trophy' : 'boosters-a/revival_feather') + '.webp' + AV + '" alt="" draggable="false">' : _rsh ? '<img class="res-emblem-img" src="assets/artpack/' + (win ? 'milestones/grand_trophy' : 'boosters-a/revival_feather') + '.webp' + AV + '" alt="" draggable="false">' : UI.icon(win ? 'trophy' : 'spark')) + '</div>' +
     '<span class="res-kicker">' + def.ko + ' · STAGE ' + res.stage + (res.hotMult > 1 ? ' · <em>핫타임 ×2</em>' : '') + '</span>' +
     '<h3 id="arcadeOutcome" class="res-title">' + (win ? (stars >= 3 ? '완벽 클리어!' : '클리어!') : '아쉬워요!') + '</h3>' +
     '<div class="res-stars">' + starStr(stars, 3) + '</div>' +
@@ -572,11 +575,11 @@ AUI.showResult = function(res, gameId){
     (grantChips ? '<div class="res-grants">' + grantChips + '</div>' : '') +
     (res.master && res.master.ups ? '<div class="res-master-up">' + UI.icon('trophy') + '오락실 마스터 Lv.' + res.master.lv + ' 달성! (코인 +' + Math.round((D.arcadeMasterBonus() - 1) * 100) + '%)</div>' : '') +
     (gid === 'survival' ? '<div id="resSvPanel" class="svu-panel res">' + svUpPanelHtml('res') + '</div>' : '') +
-    '<div class="res-btns' + (gid === 'survival' ? ' plain' : '') + '">' +
-      '<button type="button" class="v9-btn' + (advance ? '' : ' solid') + '" data-res-again="1">' + (gid === 'survival' ? '' : UI.icon('replay')) + '한 번 더</button>' +
-      (advance ? '<button type="button" class="v9-btn solid alt" data-res-next="1">' + (gid === 'survival' ? '' : UI.icon('next')) + '<span>다음 단계</span></button>' : '') +
-      '<button type="button" class="v9-btn" data-res-hub="1">' + (gid === 'survival' ? '' : UI.icon('gamepad')) + '오락실로</button>' +
-      '<button type="button" class="v9-btn" data-res-home="1">' + (gid === 'survival' ? '' : UI.icon('home')) + '광장으로</button>' +
+    '<div class="res-btns' + (_svr ? ' plain' : '') + '">' +
+      '<button type="button" class="v9-btn' + (advance ? '' : ' solid') + '" data-res-again="1">' + (_svr || _rsh ? '' : UI.icon('replay')) + '한 번 더</button>' +
+      (advance ? '<button type="button" class="v9-btn solid alt" data-res-next="1">' + (_svr || _rsh ? '' : UI.icon('next')) + '<span>다음 단계</span></button>' : '') +
+      '<button type="button" class="v9-btn" data-res-hub="1">' + (_svr || _rsh ? '' : UI.icon('gamepad')) + '오락실로</button>' +
+      '<button type="button" class="v9-btn" data-res-home="1">' + (_svr || _rsh ? '' : UI.icon('home')) + '광장으로</button>' +
     '</div></div>';
   el.classList.add('show'); el.setAttribute('aria-hidden', 'false');
   if (_svr) { el.querySelectorAll('.res-emblem .ico').forEach(n => { try { n.remove(); } catch (e) {} }); }
@@ -978,6 +981,11 @@ AUI.updateArcadeUI = function(dt){
   // 플로팅 텍스트 (매 프레임 가벼운 DOM)
   const fl = $('#arcadeFloatLayer');
   if (fl) { fl.innerHTML = hud.floats.slice(-3).map((f, i) => '<span class="af-' + (f.big ? 'big' : 'sm') + '" style="color:' + f.color + ';opacity:' + Math.max(0, 1 - f.t / 1.8).toFixed(2) + ';margin-left:' + ((i % 2 ? 1 : -1) * (18 + i * 12)) + 'px;transform:translateY(' + (-f.t * 26).toFixed(0) + 'px)">' + esc(f.text) + '</span>').join(''); }
+  /* v56(기준표 §14-3): 펫 러시 피격 레드 비네트 플래시 — 감쇠가 빠르므로 10Hz 스로틀 밖에서 매 프레임 반영 */
+  if (gid === 'rush') {
+    const df = $('#rushDamageFlash'); const R = W.arcade.rush;
+    if (df) df.style.opacity = Math.min(0.95, ((R && R.redFlash) || 0) * 1.5).toFixed(2);
+  }
   // 쿨다운성 HUD는 ~10Hz 스로틀
   AUI._lastHudT = (AUI._lastHudT || 0) + dt;
   if (AUI._lastHudT < 0.1) return;

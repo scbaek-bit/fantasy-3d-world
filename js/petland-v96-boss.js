@@ -42,9 +42,12 @@ function rushPattern(R){
   const rage = B.phase >= 2;
   const age = R.t - B.spawnTime;
   const pattern = (R.stage - 1) % 3;
-  const cycle = age % (5.6 - pattern * 0.45 - R.stage * 0.025);
-  const warn = cycle >= 2 && cycle < 2.9;
-  const dash = cycle >= 2.9 && cycle < 3.55;
+  /* v56(기준표 §14-5): 돌진 예고 1.1초(윈드업) → 0.7초 돌진 — 지면 레인 스트립 + 예고 링으로 회피 창을 명확히 */
+  const cycleLen = 6.25 - pattern * 0.45 - R.stage * 0.025;
+  const cycle = age % cycleLen;
+  const warnAt = 2.0, warnDur = 1.1, dashDur = 0.7;
+  const warn = cycle >= warnAt && cycle < warnAt + warnDur;
+  const dash = cycle >= warnAt + warnDur && cycle < warnAt + warnDur + dashDur;
   if (!warn && !dash) {
     const sweep = Math.sin(age * (1 + pattern * 0.35));
     B.x = (pattern === 2 ? sweep * sweep * sweep : sweep) * (rage ? 2.1 : 1.35);
@@ -52,9 +55,26 @@ function rushPattern(R){
   }
   B.spd = B.baseSpeed * (rage ? 1.55 : 1) * (warn ? 0.15 : dash ? 3.6 : 1);
   if (rage) B.waveT = Math.min(B.waveT, 4.5 - R.stage * 0.05);
-  if (warn && !B.warning && R.fx) {
-    R.fx.ring(B.x, B.z, {color:0xff532b, r0:3.4, r1:0.4, life:0.9, opacity:1});
+  if (warn && !B.warning) {
+    if (R.fx) { R.fx.ring(B.x, B.z, { color: 0xff532b, r0: 4.2, r1: 0.6, life: 0.95, opacity: 1 }); R.fx.ring(B.x, B.z + 4, { color: 0xff2d3a, r0: 1.0, r1: 4.4, life: 0.55, opacity: 0.85 }); }
+    try { if (navigator.vibrate && D.game && D.game.settings && D.game.settings.vibration !== false) navigator.vibrate(25); } catch (e) {}
   }
+  /* 지면 돌진 레인 스트립 — 보스 위치에서 분대 앞까지 붉은 띠로 돌진 범위를 미리 보여 준다 */
+  try {
+    if (!R.bossTele && R.scene && window.THREE) {
+      const g = new window.THREE.PlaneGeometry(2.9, 10); g.rotateX(-Math.PI / 2);
+      const m = new window.THREE.MeshBasicMaterial({ color: 0xE01E32, transparent: true, opacity: 0.3, depthWrite: false, side: window.THREE.DoubleSide });
+      const mesh = new window.THREE.Mesh(g, m); mesh.visible = false; mesh.renderOrder = 1; R.scene.add(mesh); R.bossTele = mesh;
+    }
+    if (R.bossTele) {
+      R.bossTele.visible = warn || dash;
+      if (warn || dash) {
+        const z0 = B.z, z1 = 0.8; const len = Math.max(1.2, z1 - z0);
+        R.bossTele.position.set(B.x, 0.085, (z0 + z1) / 2); R.bossTele.scale.set(1, 1, len / 10);
+        R.bossTele.material.opacity = warn ? (0.24 + 0.14 * Math.abs(Math.sin(age * 9))) : 0.46;
+      }
+    }
+  } catch (e) {}
   B.warning = warn;
   const size = (rage ? 1.12 : 1) * 1.7;
   R.bossGroup.scale.set(size * (1.08 + B.flashT), size * (warn ? 0.9 : 1), size);
@@ -130,6 +150,8 @@ function tickBars(){
   } catch (e) {}
   // DOM 반영 — v10.11(?v=42): out 길이만큼 HP 바 풀을 실제로 생성(그동안 barFor 미호출로 아무 바도 안 떴음)
   try { while (out.length > pool.length) barFor(pool.length); } catch (e) {}
+  /* v56(기준표 §14-4): 슬림 HP 바 스타일은 펫 러시에서만 — 다른 모드 HP 바는 그대로 */
+  try { if (W.arcade && W.arcade.active === 'rush') ensureLayer().classList.add('rush-hp'); else if (layer) layer.classList.remove('rush-hp'); } catch (e) {}
   if (layer) {
     for (let i = 0; i < pool.length; i++) {
       const el = pool[i]; const b = out[i];
