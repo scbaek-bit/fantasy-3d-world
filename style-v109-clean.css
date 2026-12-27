@@ -2210,3 +2210,35 @@ html body .v101-rm-play{ border-radius:16px!important; display:flex!important; a
 /* R-10) 오락실 허브 티켓/보석 칩 아이콘 — 이중 타일 원 제거 + 틸 아이콘 */
 html body #arcadeHubModal #arcadeBody #v96HubBar .v96-meta-chips span.ico{ background:transparent!important; border:0!important; border-radius:0!important; box-shadow:none!important; padding:0!important; color:var(--cln-teal-d)!important; }
 html body #arcadeHubModal #arcadeBody #v96HubBar .v96-meta-chips span.ico svg{ color:var(--cln-teal-d)!important; width:15px!important; height:15px!important; }
+
+/* ============================================================================
+   R-11) v46(?v=46) — ?v=45 발견 미세 2건 완치
+   · 월드 맵 시트: 내용 높이에 맞춘 타이트 중앙 플로팅 글라스 (하단 빈 유리 여백 제거 · 톤 유지)
+   · 스테이지 로드맵 상단 요약 알약: 빈 흰 점(선 svg) → 실제 보유 3D 컬러 아이콘(별·트로피·사탕)
+   ========================================================================== */
+html body #worldMapModal{ align-items:center!important; }
+html body #worldMapModal .v9-sheet{
+  height:auto!important; max-height:calc(100dvh - 74px)!important;
+  margin:0!important; top:auto!important; transform:none!important;
+  display:flex!important; flex-direction:column!important; overflow:hidden!important;
+}
+html body #worldMapModal .v9-sheet .sheet-head{ flex:0 0 auto!important; }
+html body #worldMapModal .v9-sheet .wm-body{ flex:0 1 auto!important; min-height:0!important; overflow-y:auto!important; padding:10px 16px 16px!important; gap:6px!important; }
+html body #worldMapModal .v9-sheet .wm-wrap{ max-height:min(62vh, calc(100dvh - 220px))!important; }
+
+html body .v101-rm-stats span{ display:inline-flex!important; align-items:center!important; }
+html body .v101-rm-stats span.ico.rm-ic{ background:transparent!important; border:0!important; padding:0!important; border-radius:0!important; box-shadow:none!important; display:inline-flex!important; width:15px!important; height:15px!important; align-items:center!important; justify-content:center!important; flex:0 0 auto!important; }
+html body .v101-rm-stats .ico.rm-ic img{ width:15px!important; height:15px!important; object-fit:contain!important; display:block!important; filter:drop-shadow(0 1px 1px rgba(20,40,40,.28)); }
+html body .v101-rm-stats .ico.rm-ic svg{ display:none!important; }
+html body .v101-rm-stats .rm-ic-trophy img{ width:16px!important; height:16px!important; }
+
+/* R-12) v46(#47333): 펫 서바이벌 맵 3종 글라스 칩 (오락실 허브 카드 · 출전 모험가 선택) */
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-sv-modes.arc-sv-maps button{ display:inline-flex!important; align-items:center!important; gap:5px!important; }
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-sv-maps button::before{ content:''; width:8px; height:8px; border-radius:50%; background:var(--mc,#7FF3BF); box-shadow:0 0 0 1.5px rgba(255,255,255,.85); flex:0 0 auto; }
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-sv-maps button.on::before{ box-shadow:0 0 0 1.5px rgba(255,255,255,1), 0 0 6px var(--mc,#7FF3BF); }
+html body #svPrepModal .svp-maps{ display:flex!important; flex-wrap:wrap!important; align-items:center!important; justify-content:center!important; gap:6px!important; padding:2px 2px 2px!important; }
+html body #svPrepModal .svp-maps > span{ color:var(--cln-gray)!important; font-weight:800!important; font-size:11px!important; }
+html body #svPrepModal .svp-maps .arc-sv-map{ display:inline-flex!important; align-items:center!important; gap:5px!important; padding:6px 11px!important; border-radius:999px!important; background:var(--cln-tile)!important; color:var(--cln-char)!important; border:1px solid rgba(255,255,255,.62)!important; font-family:var(--cln-font)!important; font-weight:800!important; font-size:11.5px!important; box-shadow:none!important; }
+html body #svPrepModal .svp-maps .arc-sv-map::before{ content:''; width:9px; height:9px; border-radius:50%; background:var(--mc,#7FF3BF); box-shadow:0 0 0 1.5px rgba(255,255,255,.85); }
+html body #svPrepModal .svp-maps .arc-sv-map.on{ background:var(--cln-tile-sel)!important; color:var(--cln-teal-d)!important; box-shadow:inset 0 0 0 1.5px var(--cln-teal)!important; }
+html body #svPrepModal .svp-maps .svp-map-sub{ color:var(--cln-gray)!important; font-style:normal!important; font-weight:600!important; font-size:10.5px!important; flex:1 0 100%!important; text-align:center!important; }

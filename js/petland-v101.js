@@ -14,7 +14,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
 const TAU = Math.PI * 2;
-const Q = '?v=37';
+const Q = '?v=46';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const V101 = D.V101 = D.V101 || {};
 V101.VERSION = '10.8.0';
@@ -172,7 +172,7 @@ function roadmapHtml(gid){
     const cx = p.x, cy = p.y - 52;
     svg += '<g class="v101-rm-chest' + (done ? ' done' : '') + '" data-th="' + ch.th + '" transform="translate(' + cx + ',' + cy + ')">' +
       (done ? '<circle r="24" fill="url(#v101RmGlow)"/>' : '') +
-      '<image href="' + (done ? ch.icon : LOCK_ICON) + '?v=45" x="-17" y="-23" width="34" height="34" preserveAspectRatio="xMidYMid meet"' + (done ? '' : ' opacity=".70"') + ' style="filter:drop-shadow(0 2px 2px rgba(25,45,45,.24))"/>' +
+      '<image href="' + (done ? ch.icon : LOCK_ICON) + '?v=46" x="-17" y="-23" width="34" height="34" preserveAspectRatio="xMidYMid meet"' + (done ? '' : ' opacity=".70"') + ' style="filter:drop-shadow(0 2px 2px rgba(25,45,45,.24))"/>' +
       '<rect x="-24" y="11" width="48" height="14.5" rx="7.25" fill="rgba(255,255,255,.84)" stroke="rgba(255,255,255,.95)" stroke-width="1"/>' +
       '<text y="21.6" text-anchor="middle" font-size="9.2" font-weight="800" fill="' + (done ? '#0D7A70' : '#6E787C') + '" font-family="var(--cln-font)">' + ch.th + ' 클리어</text></g>';
   });
@@ -196,9 +196,12 @@ function roadmapHtml(gid){
     (purl ? '<image href="' + purl + '" x="-15" y="-15" width="30" height="30" clip-path="url(#v101RmPetClip)" preserveAspectRatio="xMidYMid slice"/>' : '<text y="5" text-anchor="middle" font-size="15" fill="#232B2E">★</text>') +
     '<path d="M-6 -15 L-8.5 -23 L-2.5 -19 L0 -25 L2.5 -19 L8.5 -23 L6 -15 Z" fill="#FFD75E" stroke="#0D7A70" stroke-width="2" stroke-linejoin="round"/></g></g>';
   svg += '</svg>';
+  /* v46(?v=46): 상단 요약 알약 — 빈 흰 점(선 svg) → 실제 보유 3D 컬러 아이콘 (별·트로피·사탕) */
+  const RM_ICO = { star: 'assets/artpack/suika/star.webp', trophy: 'assets/artpack/milestones/grand_trophy.webp', candy: 'assets/artpack/mechanics/candy.webp' };
+  const rico = (k) => '<span class="ico rm-ic rm-ic-' + k + '" aria-hidden="true"><img src="' + RM_ICO[k] + Q + '" alt="" draggable="false"></span>';
   const body = '<div class="v101-rm-top">' +
     '<div class="v101-rm-badge"><b>' + esc(meta.short || def.ko) + '</b><span>스테이지 ' + curStage + ' 도전 중</span></div>' +
-    '<div class="v101-rm-stats"><span>' + UI.icon('star') + ' <b>' + starTotal + '</b>/90</span><span>' + UI.icon('trophy') + ' 최고 <b>' + best + '</b>단계</span><span>' + UI.icon('candy') + ' ' + esc(def.counterKo || '클리어') + ' <b>' + totalClears + '</b></span></div></div>' +
+    '<div class="v101-rm-stats"><span>' + rico('star') + ' <b>' + starTotal + '</b>/90</span><span>' + rico('trophy') + ' 최고 <b>' + best + '</b>단계</span><span>' + rico('candy') + ' ' + esc(def.counterKo || '클리어') + ' <b>' + totalClears + '</b></span></div></div>' +
     '<div class="v101-rm-map">' + svg + '</div>' +
     '<div class="v101-rm-foot"><button type="button" class="v101-rm-play" data-rm-go="' + nextStage + '" data-rm-stage="' + nextStage + '">' + UI.icon('gamepad') + ' 스테이지 ' + nextStage + ' 플레이!</button></div>';
   return { html: body, next: nextStage, petFrom: petStart, petTo: p0 };
@@ -268,7 +271,7 @@ function v101Tex(name){
   try {
     if (!v101Tex._t) v101Tex._t = {};
     if (!v101Tex._t[name]) {
-      const L = new THREE.TextureLoader(); const t = L.load(rel + '?v=37'); t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; v101Tex._t[name] = t;
+      const L = new THREE.TextureLoader(); const t = L.load(rel + Q); t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; v101Tex._t[name] = t;
     }
     return v101Tex._t[name];
   } catch (e) { return null; }

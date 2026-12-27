@@ -203,7 +203,7 @@ function nativeRigHero(cls,opt,g,gear){
   }
   model.traverse(o=>{if(!o.isMesh&&!o.isSkinnedMesh)return;
     o.frustumCulled=false;o.castShadow=true;
-    const copy=m=>{const c=m.clone();owned.add(c);
+    const copy=m=>{let c=m.clone();if(W.toonifyMat)c=W.toonifyMat(c);owned.add(c);
       if(c.color && kept.has(o)){
         c.color.lerp(new THREE.Color(gear.equipStyle==='C'?0xd4aa58:gear.equipStyle==='B'?0xb3c5c9:0x967b5c),gear.equipStyle==='C'?.30:.24);
         if(c.emissive){c.emissive.setHex(0x000000);c.emissiveIntensity=0;}
@@ -485,7 +485,7 @@ W.makeClassHero = function(cls, opt){
         if (tintHex != null && mm.color) { mm.color.lerp(new THREE.Color(tintHex), mm.map ? 0.62 : 0.5); }
         if (W.heroEmissiveFix === undefined) W.heroEmissiveFix = 1;
         if (gear.glow > 0 && mm.emissive) { mm.emissive.setHex(0x334466); mm.emissiveIntensity = gear.glow * 0.25; }
-        o.material = mm;
+        o.material = (W.toonifyMat ? W.toonifyMat(mm) : mm);   /* v46(#47515): 히어로 ① 툰 명암만 */
       }
     }
   });

@@ -204,10 +204,11 @@ W.makePet = function(key, opt){
     if (o.isMesh || o.isSkinnedMesh) {
       o.castShadow = opt.shadow !== false; o.receiveShadow = false; o.frustumCulled = false;
       if (o.material) {
-        const mm = o.material.clone();
+        let mm = o.material.clone();
         mm.userData = mm.userData || {};
         if (mm.roughness != null) mm.roughness = Math.max(0.42, Math.min(0.85, mm.roughness));
         if (mm.envMapIntensity != null) mm.envMapIntensity = 0.68;
+        if (W.toonifyMat) mm = W.toonifyMat(mm);   /* v46(#47515): 펫도 ① 툰 명암만 */
         o.material = mm; mats.push(mm);
       }
     }
@@ -287,6 +288,72 @@ W.shadowTex = (function(){
 W._geoCache = W._geoCache || {}; W._matCache = W._matCache || {};
 function sharedGeo(k, fn){ return W._geoCache[k] || (W._geoCache[k] = fn()); }
 function sharedMat(k, fn){ return W._matCache[k] || (W._matCache[k] = fn()); }
+
+/* ================================================================== v46(?v=46, #47515) ① 툰 명암만 — MeshToonMaterial + 3단계 gradientMap (외곽선 ❌ · 림라이트 ❌)
+   · 아쿠아에서 검증한 3단계 셀 명암(22 / 96 / 196)을 필드·캐릭터에도 가볍게 통일.
+   · 안전 변환: 반투명(0.50 나무 페이드 등)·Basic·Sprite·Points·Shader·커스텀 onBeforeCompile 재질은 그대로 둔다.
+   · 색/텍스처/버텍스컬러/발광/알파컷/면 처리/투명도 플래그는 원본 그대로 승계. */
+W.toonGrad = function(){
+  if (W._toonGrad) return W._toonGrad;
+  try {
+    const data = new Uint8Array([22, 22, 22, 255, 96, 96, 96, 255, 196, 196, 196, 255]);
+    const t = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
+    t.minFilter = THREE.NearestFilter; t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
+    W._toonGrad = t; return t;
+  } catch (e) { return null; }
+};
+W.toonifyMat = function(m, opt){
+  try {
+    if (!m || m.isMeshToonMaterial) return m;
+    if (m.isMeshBasicMaterial || m.isSpriteMaterial || m.isShaderMaterial || m.isPointsMaterial || m.isLineBasicMaterial || m.isRawShaderMaterial) return m;
+    if (m.userData && (m.userData._noToon || m.userData._toon)) return m;
+    if (m.transparent && m.opacity < 0.99) return m;         /* 0.50 나무 투명 페이드 등 반투명 재질 절대 보존 */
+    if (m.onBeforeCompile && THREE.Material && m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) return m;
+    if (opt && opt.skip && opt.skip.indexOf(m.name || '') >= 0) return m;
+    const tm = new THREE.MeshToonMaterial({
+      color: m.color ? m.color.clone() : new THREE.Color(0xffffff),
+      map: m.map || null,
+      gradientMap: W.toonGrad(),
+      emissive: m.emissive ? m.emissive.clone() : new THREE.Color(0x000000),
+      emissiveIntensity: m.emissiveIntensity != null ? Math.min(0.6, m.emissiveIntensity) : 0,
+      vertexColors: !!m.vertexColors,
+      side: m.side,
+      transparent: !!m.transparent,
+      opacity: m.opacity != null ? m.opacity : 1,
+      alphaTest: m.alphaTest || 0,
+      depthWrite: m.depthWrite !== false,
+      depthTest: m.depthTest !== false,
+      flatShading: !!m.flatShading,
+      fog: m.fog !== false
+    });
+    if (m.alphaMap) tm.alphaMap = m.alphaMap;
+    if (m.normalMap) tm.normalMap = m.normalMap;
+    if (m.emissiveMap && m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.02) tm.emissiveMap = m.emissiveMap;
+    tm.name = m.name || '';
+    tm.blending = m.blending;
+    tm.userData = Object.assign({}, m.userData || {}); tm.userData._toon = 1;
+    if (m.skinning !== undefined) tm.skinning = m.skinning;
+    return tm;
+  } catch (e) { return m; }
+};
+W.toonifyScene = function(root){
+  try {
+    if (!root || !root.traverse) return 0;
+    const cache = new Map(); let n = 0;
+    const conv = (mm) => {
+      if (!mm) return mm;
+      if (cache.has(mm)) return cache.get(mm);
+      const t = W.toonifyMat(mm); cache.set(mm, t); if (t !== mm) n++;
+      return t;
+    };
+    root.traverse(o => {
+      if (!(o.isMesh || o.isSkinnedMesh || o.isInstancedMesh)) return;
+      const m = o.material; if (!m) return;
+      o.material = Array.isArray(m) ? m.map(conv) : conv(m);
+    });
+    return n;
+  } catch (e) { return 0; }
+};
 W.addContactShadow = function(pet, radius, opacity){
   if (!W.shadowTex) return null;
   const r = radius || Math.max(0.32, pet.height * 0.46);
@@ -399,7 +466,7 @@ W.cloneGltf = function(gltf, opt){
   m.position.y = -(box2.min.y);
   if (opt.center) { m.position.x = -(box2.min.x + box2.max.x) / 2; m.position.z = -(box2.min.z + box2.max.z) / 2; }
   if (opt.ry) m.rotation.y = opt.ry;
-  m.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.castShadow = opt.shadow !== false; o.receiveShadow = opt.receive !== false; o.frustumCulled = false; if (o.material) { const mm = o.material.clone(); mm.userData = mm.userData || {}; if (mm.envMapIntensity != null) mm.envMapIntensity = 0.42; o.material = mm; } } });
+  m.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.castShadow = opt.shadow !== false; o.receiveShadow = opt.receive !== false; o.frustumCulled = false; if (o.material) { let mm = o.material.clone(); mm.userData = mm.userData || {}; if (mm.envMapIntensity != null) mm.envMapIntensity = 0.42; if (W.toonifyMat && opt.toon !== false) mm = W.toonifyMat(mm); o.material = mm; } } });
   return { model: m, height: sz.y * s, size: sz.clone().multiplyScalar(s) };
 };
 
@@ -1359,6 +1426,8 @@ W.buildFieldScene = function(){
   const chGeo = new THREE.ShapeGeometry(chShape); chGeo.rotateX(-Math.PI / 2);
   const mkArrow = (op, sc2) => { const m = new THREE.Mesh(chGeo, new THREE.MeshBasicMaterial({ color: 0xfff2c0, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide })); m.scale.setScalar(sc2); m.visible = false; sc.add(m); return m; };
   Fd.guideArrow = [mkArrow(0.62, 1.0), mkArrow(0.34, 0.7)];
+  /* v46(#47515): 필드 전체 ① 툰 명암만 — 남은 MeshStandard 재질(바닥·건물·바위 등) 안전 변환 (반투명·하늘 셰이더 제외) */
+  try { Fd.toonCount = W.toonifyScene(sc); } catch (e) {}
   return sc;
 };
 
@@ -1369,7 +1438,7 @@ W.makeHero = function(){
   model.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(model); const rawH = Math.max(0.01, box.max.y - box.min.y);
   const s = 1.42 / rawH; model.scale.setScalar(s); model.position.y = -box.min.y * s;
-  model.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; if (o.material) { const mm = o.material.clone(); mm.userData = mm.userData || {}; if (mm.envMapIntensity != null) mm.envMapIntensity = 0.75; o.material = mm; } } });
+  model.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; if (o.material) { let mm = o.material.clone(); mm.userData = mm.userData || {}; if (mm.envMapIntensity != null) mm.envMapIntensity = 0.75; if (W.toonifyMat) mm = W.toonifyMat(mm); o.material = mm; } } });
   const mixer = new THREE.AnimationMixer(model);
   const acts = {}; const byName = {}; (g.animations || []).forEach(c => byName[c.name] = c);
   ['Idle', 'Walking_A', 'Running_A', 'Jump_Full_Short', 'Cheer', 'Interact'].forEach(n => { if (byName[n]) acts[n] = mixer.clipAction(byName[n]); });

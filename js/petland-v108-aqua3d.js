@@ -3,8 +3,8 @@
    · 100% cute_fish_pack 35종 (assets/models/fish/cute/*.glb) — whale.glb 404 제거(로드된 cute 템플릿으로 원경 실루엣) · v10.9 3/4 옆 수족관(수면 천장·햇빛 기둥·코스틱·기포·패럴랙스 산호초)
    · v45(?v=45): GollyGames LowPolyCoralReef 30종 (assets/models/golly_reef/*.glb) 전면 교체 — 아치·가라앉은 기둥·보물상자·대합·산호 6종·다시마·해초·해파리·만타·거북·물고기 떼 + light_rays 햇빛 기둥 + bubble_stream 기포 (재질별 버텍스 컬러 병합 = 1 드로우콜/인스턴스)
    · ① 툰 명암만(MeshToonMaterial + 3단계 gradientMap) — 외곽선 ❌ · 림라이트 ❌
-   · 물고기 눈: 사파이어→스카이블루 그라데이션 + 흰 하이라이트 2점 + 발그레 볼터치 (모델 눈 크기에 맞춤)
-   · 팝 캔디 HSL 색톤 + 3D 눈알 구(Sphere) 그라데이션 CanvasTexture + 표정 5종 + 깜빡임 + Attack 먹방(입 오물오물)
+   · v46(?v=46, #48246): 덧붙인 커스텀 눈알(구체·홍채 텍스처·볼터치·표정 오버레이) 전부 삭제 → cute_fish_pack GLB 원본 내장 눈 메시·원본 머티리얼 그대로 표시
+   · 팝 캔디 HSL 색톤 + Attack 먹방(입 오물오물)
    · 햇빛 기둥(God rays) · 수면 물결 · 깊이 안개(FogExp2) · 기포 파티클 · 군집 물고기 떼(boids) · 포식자 붉은 경계 오라
    · WebGL/GLB 실패 시 안전 폴백: G.a3d.ok=false → 기존 2D 캔버스가 그대로 그림
    · v10.8 tech pass: 렌더러 DOM 캔버스 연결, 템플릿 재질 병합 드로우콜 최적화, 화면 밖 스키닝 컬링, 적응형 해상도(dprMul),
@@ -17,7 +17,7 @@ const V108 = D.V108 = D.V108 || {};
 const THREE = window.THREE;
 
 /* ================================================================ 0) 에셋 목록 */
-const Q = '?v=45';
+const Q = '?v=46';
 const CUTE_BASE = 'assets/models/fish/cute/';
 const REEF_BASE = 'assets/models/golly_reef/';
 const S = 0.01;                      /* 1px = 0.01 unit (바다 26 x 16 unit) */
@@ -63,87 +63,9 @@ const A3 = V108.aqua3D = {
   frameNo: 0, frames: 0, lastT: 0, t: 0, timeScale: 1,
   lastEats: 0, chewT: 0, scared: 0, predators: 0, hidden: false, playerExpr: 'normal', heartbeatT: 0,
   audioCtx: null, lastTilt: 0,
-  sessionTex: [], sessionGeo: [], eyeGeo: null, playerEnt: null, playerArt: null,
+  sessionTex: [], sessionGeo: [], playerEnt: null, playerArt: null,
   perf: { acc: 0, n: 0, ms: 16.7, dprMul: 1 }, renderInfo: null, _w: 0, _h: 0, _dpr: 0, _toT: null
 };
-
-/* ================================================================ 2) 눈알 CanvasTexture (표정 5종) — 구면(equirect) 투영
-   v45: 기존 "단색 파란 구슬" 폐기 → 사파이어→스카이블루 그라데이션 홍채 + 선명한 흰 하이라이트 2점 + 발그레 볼터치.
-   구의 +X(캔버스 중심)가 홍채 정면, 캔버스 위 = 구의 +Y(위쪽). 2:1 캔버스라 각도↔픽셀이 가로세로 등방. */
-let _eyeTex = null;
-function eyeTexture(kind){
-  try {
-    if (_eyeTex) return _eyeTex[kind];
-    _eyeTex = {};
-    const W = 512, H = 256, CX = W / 2, CY = H / 2, PPR = W / (Math.PI * 2); /* 1rad = 81.5px */
-    const mk = (draw) => {
-      const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-      /* 뒤쪽 구면(안구) — 옅은 하늘빛 */
-      const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#eefaff'); bg.addColorStop(1, '#a8d8ee');
-      x.fillStyle = bg; x.fillRect(0, 0, W, H);
-      /* 흰자위 캡 (각반경 0.92rad ≈ 53°) + 짙은 림 */
-      const sr = 0.92 * PPR;
-      const g = x.createRadialGradient(CX - sr * 0.16, CY - sr * 0.2, sr * 0.12, CX, CY, sr);
-      g.addColorStop(0, '#ffffff'); g.addColorStop(0.66, '#f4fbff'); g.addColorStop(1, '#c6e6f8');
-      x.fillStyle = g; x.beginPath(); x.arc(CX, CY, sr, 0, Math.PI * 2); x.fill();
-      x.lineWidth = sr * 0.06; x.strokeStyle = 'rgba(11,32,72,.85)'; x.beginPath(); x.arc(CX, CY, sr, 0, Math.PI * 2); x.stroke();
-      /* 발그레 볼터치 (눈 아래 구면) */
-      try {
-        const bx = CX, by = CY + 1.12 * PPR;
-        const bl = x.createRadialGradient(bx, by, 2, bx, by, 0.42 * PPR);
-        bl.addColorStop(0, 'rgba(255,118,148,.5)'); bl.addColorStop(1, 'rgba(255,118,148,0)');
-        x.fillStyle = bl; x.beginPath(); x.ellipse(bx, by, 0.46 * PPR, 0.24 * PPR, 0, 0, Math.PI * 2); x.fill();
-      } catch (e) {}
-      draw(x);
-      const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.needsUpdate = true; return t;
-    };
-    const iris = (x, ang, pup, hi) => {
-      const r = ang * PPR;
-      /* 스카이블루(가운데) → 사파이어(가장자리) 그라데이션 */
-      const g = x.createRadialGradient(CX, CY + r * 0.08, r * 0.05, CX, CY, r);
-      g.addColorStop(0.00, '#e8fdff'); g.addColorStop(0.26, '#8fe0ff'); g.addColorStop(0.52, '#38a4f4');
-      g.addColorStop(0.78, '#1c5fd6'); g.addColorStop(1.00, '#0a1f6e');
-      x.fillStyle = g; x.beginPath(); x.arc(CX, CY, r, 0, Math.PI * 2); x.fill();
-      x.lineWidth = r * 0.10; x.strokeStyle = '#07173f'; x.beginPath(); x.arc(CX, CY, r, 0, Math.PI * 2); x.stroke();
-      if (pup > 0) { const pp = pup * PPR; const pg = x.createRadialGradient(CX, CY - pp * 0.2, pp * 0.12, CX, CY, pp); pg.addColorStop(0, '#0c2148'); pg.addColorStop(1, '#030a1e'); x.fillStyle = pg; x.beginPath(); x.arc(CX, CY, pp, 0, Math.PI * 2); x.fill(); }
-      if (hi) {
-        /* 선명한 흰 하이라이트 2점 */
-        x.fillStyle = 'rgba(255,255,255,.98)'; x.beginPath(); x.arc(CX - r * 0.36, CY - r * 0.42, r * 0.30, 0, Math.PI * 2); x.fill();
-        x.fillStyle = 'rgba(255,255,255,.90)'; x.beginPath(); x.arc(CX + r * 0.33, CY + r * 0.32, r * 0.14, 0, Math.PI * 2); x.fill();
-      }
-    };
-    _eyeTex.normal = mk((x) => { iris(x, 0.42, 0.18, true); });
-    _eyeTex.blink = mk((x) => {
-      x.lineWidth = 0.085 * PPR; x.strokeStyle = '#0d2650'; x.lineCap = 'round';
-      x.beginPath(); x.moveTo(CX - 0.44 * PPR, CY + 0.02 * PPR); x.quadraticCurveTo(CX, CY + 0.26 * PPR, CX + 0.44 * PPR, CY + 0.02 * PPR); x.stroke();
-      x.lineWidth = 0.028 * PPR; x.strokeStyle = 'rgba(255,255,255,.7)';
-      x.beginPath(); x.moveTo(CX - 0.28 * PPR, CY + 0.09 * PPR); x.quadraticCurveTo(CX, CY + 0.21 * PPR, CX + 0.28 * PPR, CY + 0.09 * PPR); x.stroke();
-    });
-    _eyeTex.happy = mk((x) => {
-      /* 신남 — 위로 굽은 웃는 눈 (∩) */
-      x.lineWidth = 0.095 * PPR; x.strokeStyle = '#0d2650'; x.lineCap = 'round';
-      x.beginPath(); x.moveTo(CX - 0.40 * PPR, CY + 0.16 * PPR); x.quadraticCurveTo(CX, CY - 0.34 * PPR, CX + 0.40 * PPR, CY + 0.16 * PPR); x.stroke();
-      x.fillStyle = 'rgba(255,255,255,.95)'; x.beginPath(); x.arc(CX - 0.32 * PPR, CY + 0.22 * PPR, 0.06 * PPR, 0, Math.PI * 2); x.fill();
-    });
-    _eyeTex.scared = mk((x) => {
-      iris(x, 0.25, 0.095, true);
-      x.lineWidth = 0.06 * PPR; x.strokeStyle = '#0d2650'; x.lineCap = 'round';
-      x.beginPath(); x.moveTo(CX - 0.36 * PPR, CY - 0.36 * PPR); x.lineTo(CX - 0.20 * PPR, CY - 0.30 * PPR); x.stroke();
-      x.beginPath(); x.moveTo(CX + 0.36 * PPR, CY - 0.36 * PPR); x.lineTo(CX + 0.20 * PPR, CY - 0.30 * PPR); x.stroke();
-      x.fillStyle = '#9fe6ff'; x.strokeStyle = '#1b5b9a'; x.lineWidth = 0.028 * PPR;
-      x.beginPath(); x.moveTo(CX + 0.50 * PPR, CY - 0.06 * PPR); x.quadraticCurveTo(CX + 0.58 * PPR, CY + 0.14 * PPR, CX + 0.50 * PPR, CY + 0.22 * PPR); x.quadraticCurveTo(CX + 0.42 * PPR, CY + 0.14 * PPR, CX + 0.50 * PPR, CY - 0.06 * PPR); x.closePath(); x.fill(); x.stroke();
-    });
-    _eyeTex.angry = mk((x) => {
-      iris(x, 0.40, 0.17, false);
-      /* 치켜 올라간 눈매 (짙은 눈꺼풀) */
-      x.fillStyle = '#0d2650';
-      x.beginPath(); x.moveTo(CX - 0.50 * PPR, CY - 0.50 * PPR); x.lineTo(CX + 0.50 * PPR, CY - 0.30 * PPR); x.lineTo(CX + 0.50 * PPR, CY - 0.72 * PPR); x.lineTo(CX - 0.50 * PPR, CY - 0.72 * PPR); x.closePath(); x.fill();
-      x.lineWidth = 0.075 * PPR; x.strokeStyle = '#0d2650'; x.lineCap = 'round';
-      x.beginPath(); x.moveTo(CX - 0.44 * PPR, CY - 0.44 * PPR); x.lineTo(CX + 0.30 * PPR, CY - 0.30 * PPR); x.stroke();
-    });
-    return _eyeTex[kind];
-  } catch (e) { return null; }
-}
 
 /* ================================================================ 3) 팝 캔디 색톤 + 눈알 구 추출 + 산호초 템플릿 병합 */
 function popCandy(mat){
@@ -175,42 +97,14 @@ function prepFishTemplate(gltf, key){
   const box2 = new THREE.Box3().setFromObject(scene); const ctr = new THREE.Vector3(); box2.getCenter(ctr);
   const _dims = new THREE.Vector3(); box2.getSize(_dims);
   scene.position.sub(ctr); scene.updateMatrixWorld(true);
-  const eyeInfos = [];
-  const rootInv = new THREE.Matrix4().copy(scene.matrixWorld).invert();
   scene.traverse((o) => {
     if (!o.isMesh && !o.isSkinnedMesh) return;
     o.frustumCulled = false;
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     const isEye = mats.some(m => m && (_eyeRe.test(m.name || '') || _eyeRe.test(o.name || '')));
     if (isEye) {
-      /* 눈 메시에서 좌/우 클러스터 중심·반지름 추출 (템플릿 루트 정규화 공간 기준) */
-      try {
-        const pa = o.geometry && o.geometry.attributes && o.geometry.attributes.position;
-        if (pa) {
-          let sx = 0; for (let i = 0; i < pa.count; i++) sx += pa.getX(i); sx = sx / Math.max(1, pa.count) || 0;
-          const clusters = {};
-          for (let i = 0; i < pa.count; i++) {
-            const gx = pa.getX(i), gy = pa.getY(i), gz = pa.getZ(i);
-            const side = gx >= sx ? 'R' : 'L';
-            const c = clusters[side] || (clusters[side] = { n: 0, x: 0, y: 0, z: 0, minx: 1e9, maxx: -1e9, miny: 1e9, maxy: -1e9, minz: 1e9, maxz: -1e9 });
-            c.n++; c.x += gx; c.y += gy; c.z += gz;
-            if (gx < c.minx) c.minx = gx; if (gx > c.maxx) c.maxx = gx;
-            if (gy < c.miny) c.miny = gy; if (gy > c.maxy) c.maxy = gy;
-            if (gz < c.minz) c.minz = gz; if (gz > c.maxz) c.maxz = gz;
-          }
-          const l2r = new THREE.Matrix4().multiplyMatrices(rootInv, o.matrixWorld);
-          const sc = l2r.getMaxScaleOnAxis();
-          const keys = Object.keys(clusters);
-          keys.forEach((k) => {
-            const c = clusters[k]; if (c.n < 3) return;
-            const v = new THREE.Vector3(c.x / c.n, c.y / c.n, c.z / c.n).applyMatrix4(l2r);
-            const rx = (c.maxx - c.minx) / 2, ry = (c.maxy - c.miny) / 2, rz = (c.maxz - c.minz) / 2;
-            const rad = Math.max(rx, ry, rz, 0.0004) * sc * 1.04;
-            eyeInfos.push({ pos: [v.x, v.y, v.z], r: rad, side: k, meshName: o.name || '' });
-          });
-        }
-      } catch (e) {}
-      o.visible = false; o.userData._isEye = true;
+      /* v46(?v=46, #48246): GLB 원본 내장 눈 메시 — 숨기지 않고 원본 머티리얼/색상 그대로 표시 (커스텀 눈알 덧씌움 0) */
+      o.visible = true;
       return;
     }
     /* ① 툰 명암만 — MeshToonMaterial + 3단계 gradientMap (외곽선 ❌ · 림라이트 ❌) */
@@ -224,7 +118,7 @@ function prepFishTemplate(gltf, key){
     if (Array.isArray(o.material)) { o.material = o.material.map(toToon); }
     else if (o.material) { o.material = toToon(o.material); }
   });
-  return { scene: scene, animations: gltf.animations || [], eyeInfos: eyeInfos, dims: [_dims.x, _dims.y, _dims.z], key: key };
+  return { scene: scene, animations: gltf.animations || [], eyeInfos: [], dims: [_dims.x, _dims.y, _dims.z], key: key };
 }
 
 /* ================================================================ 3-b) GollyGames LowPolyCoralReef 30종
@@ -342,32 +236,7 @@ function buildFishEntity(tpl, opts){
   bank.add(model);
   const acts = {}; const mixer = new THREE.AnimationMixer(model);
   (tpl.animations || []).forEach(c => { const nm = (c.name || '').split('|').pop(); if (nm) acts[nm] = mixer.clipAction(c); });
-  const ent = { root: root, bank: bank, model: model, mixer: mixer, acts: acts, cur: null, oneShot: 0, eyes: [], eyeMat: null, expr: null, blinkT: 1 + Math.random() * 4, blinkT2: 0, size: 1, yaw: Math.PI / 2, pitch: 0, bankRoll: 0, tpl: tpl, phase: Math.random() * 6.28, glowY: 0.62, vis: true };
-  /* 3D 눈알 구 — 템플릿 정규화 공간의 눈 클러스터 중심에 밀착. 지오메트리는 공유(단위 구 × scale), 재질은 개체당 1개(좌우 눈 공유) */
-  try {
-    if (tpl.eyeInfos && tpl.eyeInfos.length && !(opts && opts.noEyes)) {
-      if (!A3.eyeGeo) A3.eyeGeo = new THREE.SphereGeometry(1, 14, 10);
-      const eyeMat = new THREE.MeshStandardMaterial({ map: eyeTexture('normal'), roughness: 0.22, metalness: 0.0, emissive: 0xffffff, emissiveMap: eyeTexture('normal'), emissiveIntensity: 0.12 });
-      ent.eyeMat = eyeMat;
-      tpl.eyeInfos.forEach((ei) => {
-        const sp = new THREE.Mesh(A3.eyeGeo, eyeMat);
-        const sgn0 = (ei.side === 'L') ? -1 : 1;
-        /* v45: 툭 튀어나온 1.32배 구슬 폐기 — 모델 눈 크기에 딱 맞추고(1.0r) 안쪽으로 살짝 정돈 */
-        sp.position.set(ei.pos[0] - sgn0 * ei.r * 0.11, ei.pos[1] - ei.r * 0.02, ei.pos[2]);
-        sp.scale.setScalar(ei.r);
-        /* 홍채(텍스처 중심 = 구의 +X)가 옆(±X) 바깥+정면을 향해 옆뷰 카메라에서 초롱초롱 보이도록 기저 직접 구성 */
-        try {
-          const sgn = (ei.side === 'L') ? -1 : 1;
-          const fwd = new THREE.Vector3(sgn * 0.84, 0.30, 0.46).normalize();
-          const up = new THREE.Vector3(0, 1, 0).addScaledVector(fwd, -fwd.y).normalize();
-          const zAx = new THREE.Vector3().crossVectors(fwd, up).normalize();
-          sp.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(fwd, up, zAx));
-        } catch (e) {}
-        sp.frustumCulled = false;
-        model.add(sp); ent.eyes.push({ mesh: sp, mat: eyeMat });
-      });
-    }
-  } catch (e) {}
+  const ent = { root: root, bank: bank, model: model, mixer: mixer, acts: acts, cur: null, oneShot: 0, size: 1, yaw: Math.PI / 2, pitch: 0, bankRoll: 0, tpl: tpl, phase: Math.random() * 6.28, glowY: 0.62, vis: true };
   /* 기본 헤엄 클립 */
   try {
     const sn = acts['Swimming_Normal'] || acts['Swimming_Fast'] || Object.values(acts)[0];
@@ -378,7 +247,6 @@ function buildFishEntity(tpl, opts){
 function disposeEnt(ent){
   if (!ent) return;
   try { if (ent.mixer) ent.mixer.stopAllAction(); } catch (e) {}
-  try { if (ent.eyeMat) ent.eyeMat.dispose(); } catch (e) {}
   try { if (ent.root && ent.root.parent) ent.root.parent.remove(ent.root); } catch (e) {}
 }
 function setFishClip(ent, name, once, fade){
@@ -393,13 +261,6 @@ function setFishClip(ent, name, once, fade){
     a.play(); ent.cur = name; return true;
   } catch (e) { return false; }
 }
-function setFishExpr(ent, expr){
-  if (!ent || ent.expr === expr) return;
-  ent.expr = expr;
-  const tx = eyeTexture(expr) || eyeTexture('normal');
-  ent.eyes.forEach((e) => { try { e.mat.map = tx; e.mat.emissiveMap = tx; e.mat.needsUpdate = true; } catch (er) {} });
-}
-
 /* ================================================================ 4) WebAudio 미니 사운드 (중독 사운드: 도→레→미→솔→높은 도 / 두근두근 / 쉬이익) */
 function actx(){ try { if (!A3.audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; A3.audioCtx = new AC(); } return A3.audioCtx; } catch (e) { return null; } }
 function aTone(freq, to, type, dur, vol, delay){
@@ -509,6 +370,16 @@ function mkAuraTex(){
   const g = x.createRadialGradient(64, 64, 6, 64, 64, 62); g.addColorStop(0, 'rgba(255,90,70,.0)'); g.addColorStop(0.45, 'rgba(255,80,60,.55)'); g.addColorStop(0.75, 'rgba(255,60,40,.35)'); g.addColorStop(1, 'rgba(255,40,20,0)');
   x.fillStyle = g; x.beginPath(); x.arc(64, 64, 62, 0, Math.PI * 2); x.fill();
   const t = new THREE.CanvasTexture(c); t.needsUpdate = true; return t;
+}
+/* v46(#47234): 무지개 변종 전용 무지개 고리 텍스처 (additive 홍채용) */
+function mkRainbowTex(){
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); const cx = 128, cy = 128;
+  for (let i = 0; i < 72; i++) { const a0 = i / 72 * Math.PI * 2, a1 = (i + 2.2) / 72 * Math.PI * 2; x.strokeStyle = 'hsla(' + ((i / 72) * 360) + ',96%,62%,0.95)'; x.lineWidth = 22; x.lineCap = 'round'; x.beginPath(); x.arc(cx, cy, 76, a0, a1); x.stroke(); }
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; x.strokeStyle = 'hsla(' + ((i / 16) * 360) + ',100%,74%,0.55)'; x.lineWidth = 4; x.beginPath(); x.moveTo(cx + Math.cos(a) * 92, cy + Math.sin(a) * 92); x.lineTo(cx + Math.cos(a) * 116, cy + Math.sin(a) * 116); x.stroke(); }
+  const g = x.createRadialGradient(cx, cy, 14, cx, cy, 110); g.addColorStop(0, 'rgba(255,255,255,0.26)'); g.addColorStop(0.6, 'rgba(255,255,255,0.05)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, 110, 0, 6.29); x.fill();
+  const m = x.createRadialGradient(cx, cy, 40, cx, cy, 127); m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(0.72, 'rgba(0,0,0,1)'); m.addColorStop(1, 'rgba(0,0,0,0)');
+  x.globalCompositeOperation = 'destination-in'; x.fillStyle = m; x.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.needsUpdate = true; return t;
 }
 /* 깊은 물빛 가장자리 비네트 — 가운데는 투명, 화면 끝이 청록 물색으로 잠김 */
 function mkVignetteTex(){
@@ -826,7 +697,7 @@ function frame(dt){
   const p = G.p;
   const wantArt = playerArtFor(G.lv); A3.playerWantArt = wantArt;
   if (!A3.playerEnt || A3.playerArt !== wantArt) {
-    if (A3.playerEnt) { const old = A3.playerEnt; try { A3.playerEnt = null; old.mixer && old.mixer.stopAllAction(); old.eyeMat && old.eyeMat.dispose(); A3.scene.remove(old.root); } catch (e) {} }
+    if (A3.playerEnt) { const old = A3.playerEnt; try { A3.playerEnt = null; old.mixer && old.mixer.stopAllAction(); A3.scene.remove(old.root); } catch (e) {} }
     A3.playerArt = null;
     const k = fishFileFor(wantArt, 0); const tpl = A3.fishSrc[k];
     if (tpl) { const ne = buildFishEntity(tpl, {}); if (ne) { ne.yaw = Math.PI / 2; ne.pitch = 0; ne.bankRoll = 0; A3.scene.add(ne.root); A3.playerEnt = ne; A3.playerArt = wantArt; } }
@@ -858,24 +729,24 @@ function frame(dt){
     if (A3.chewT > 0) { A3.chewT -= dt; if (A3.chewT <= 0) setFishClip(pe, 'Swimming_Normal', false, 0.15); }
     else if (G.boostT > 0) setFishClip(pe, 'Swimming_Fast', false, 0.1);
     else setFishClip(pe, 'Swimming_Normal', false, 0.2);
-    /* 표정: 포식자 접근(놀람/도망) · 먹방/피버(신남) · 평소 */
+    /* 포식자 접근(심장 소리) · 숨기: 다시마 숲 · 암석 아치 — v46(#48246): 표정 눈 오버레이 삭제 */
     const scareR = 3.3; let pred = 0, predNear = 0;
     for (const r of G.rivals) { if (!r.alive) continue; if (r.size >= G.size * 1.22) { const d = Math.hypot(r.x - p.x, r.y - p.y) * S; if (d < scareR + r.size * S * 2) { pred++; if (d < scareR) predNear++; } } }
     A3.predators = pred; A3.scared = predNear;
-    /* 숨기: 다시마 숲 · 암석 아치 */
     let hid = false; for (const hs of A3.hideSpots) { if (Math.hypot(p.x - hs.x, p.y - hs.y) < hs.r) { hid = true; break; } }
     A3.hidden = hid;
-    let expr = 'normal';
-    if (hid) expr = 'normal';
-    else if (predNear > 0) expr = 'scared';
-    else if (G.feverT > 0 || A3.chewT > 0) expr = 'happy';
-    pe.blinkT -= dt;
-    if (pe.blinkT <= 0) { pe.blinkT = 3 + Math.random() * 2; pe.blinkT2 = 0.15; pe._blinking = true; }
-    if (pe.blinkT2 > 0) { pe.blinkT2 -= dt; if (pe.blinkT2 <= 0) pe._blinking = false; }
-    const showExpr = (pe._blinking && expr === 'normal') ? 'blink' : expr;
-    setFishExpr(pe, showExpr); A3.playerExpr = showExpr; A3.playerMood = expr;
     if (predNear > 0 && !hid) { A3.heartbeatT -= dt; if (A3.heartbeatT <= 0) { A3.heartbeatT = 0.85; A3Sfx.heartbeat(); } } else A3.heartbeatT = 0;
     if (pe.mixer) pe.mixer.update(dt);
+    /* v46(#47234): 알 부화로 해금한 희귀 스킨(황금/무지개) — 플레이어 주변 오라 */
+    { const skin = G.aquaSkin || null;
+      if (skin) {
+        if (!A3.skinSprite) { const rtex = skin === 'rainbow' ? (A3.rainbowTex || (A3.rainbowTex = mkRainbowTex())) : (A3.auraTex || null); const sm = new THREE.SpriteMaterial({ map: rtex, color: skin === 'gold' ? 0xffd84a : 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); A3.sessionMats.push(sm); A3.skinSprite = new THREE.Sprite(sm); A3.skinSprite.renderOrder = 5; A3.scene.add(A3.skinSprite); A3.skinKey = skin; }
+        if (A3.skinKey !== skin) { A3.skinKey = skin; A3.skinSprite.material.map = skin === 'rainbow' ? (A3.rainbowTex || (A3.rainbowTex = mkRainbowTex())) : (A3.auraTex || null); A3.skinSprite.material.color.setHex(skin === 'gold' ? 0xffd84a : 0xffffff); A3.skinSprite.material.needsUpdate = true; }
+        A3.skinSprite.visible = true; A3.skinSprite.position.set(wx, wy + Math.sin(t * 2.4) * 0.05, -0.04);
+        A3.skinSprite.scale.setScalar(Math.max(1.1, len * 2.7)); A3.skinSprite.material.rotation = t * (skin === 'rainbow' ? 1.2 : 1.7);
+        A3.skinSprite.material.opacity = 0.62 + 0.22 * Math.sin(t * 4.2);
+      } else if (A3.skinSprite) { A3.skinSprite.visible = false; }
+    }
   }
 
   /* --- 먹이 물고기 --- */
@@ -919,7 +790,7 @@ function frame(dt){
       ent = buildFishEntity(tpl, {}); if (!ent) continue;
       ent.file = file; ent.sizePx = f.r; ent.yaw = Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2; ent.pitch = 0; ent.bankRoll = 0;
       ent.root.scale.setScalar(f.r * 3 * S * 0.95); scene.add(ent.root);
-      if (f.gold) { try { const gs = new THREE.Sprite(new THREE.SpriteMaterial({ map: A3.auraTex || null, color: 0xffd84a, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending })); gs.scale.setScalar(1.7); gs.position.y = 0; ent.root.add(gs); ent.goldAura = gs; } catch (e) {} }
+      if (f.gold) { try { const rtex = f.rainbow ? (A3.rainbowTex || (A3.rainbowTex = mkRainbowTex())) : (A3.auraTex || null); const gs = new THREE.Sprite(new THREE.SpriteMaterial({ map: rtex, color: f.rainbow ? 0xffffff : 0xffd84a, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); gs.scale.setScalar(f.rainbow ? 2.5 : 1.95); gs.position.y = 0; ent.root.add(gs); ent.goldAura = gs; } catch (e) {} }
       A3.foodEnts.set(f, ent);
     }
     if (ent.vis !== vis) { ent.vis = vis; ent.root.visible = vis; }
@@ -934,12 +805,12 @@ function frame(dt){
     }
     ent.root.rotation.order = 'YXZ'; ent.root.rotation.set(ent.pitch || 0, ent.yaw, ent.bankRoll || 0);
     ent.bank.rotation.z = 0; ent.bank.rotation.x = 0;
-    ent.blinkT -= dt; if (ent.blinkT <= 0) { ent.blinkT = 3 + Math.random() * 2; ent.blinkT2 = 0.15; ent._blinking = true; }
-    if (ent.blinkT2 > 0) { ent.blinkT2 -= dt; if (ent.blinkT2 <= 0) ent._blinking = false; }
-    const flee = (G.size >= f.r * 1.12) && Math.hypot(p.x - f.x, p.y - f.y) < 105;
-    setFishExpr(ent, (ent._blinking && !flee) ? 'blink' : (flee ? 'scared' : 'normal'));
     if (spd > f.def.spd * 1.05) setFishClip(ent, 'Swimming_Fast'); else setFishClip(ent, 'Swimming_Normal');
-    if (ent.goldAura) { ent.goldAura.material.opacity = 0.6 + 0.3 * Math.sin(t * 6); ent.goldAura.material.rotation = t * 2; if (f.rainbow) { ent.goldAura.material.color.setHSL((t * 0.6) % 1, 0.9, 0.7); ent.goldAura.scale.setScalar(2.3); } }
+    if (ent.goldAura) {
+      /* v46(#47234): 황금 변종 = 금빛 오라 펄스 · 무지개 변종 = 회전하는 무지개 고리(눈에 확 띄게) */
+      if (f.rainbow) { ent.goldAura.material.color.setHex(0xffffff); ent.goldAura.material.rotation = t * 1.5; ent.goldAura.material.opacity = 0.8 + 0.2 * Math.sin(t * 5); ent.goldAura.scale.setScalar(2.55 + 0.22 * Math.sin(t * 5)); }
+      else { ent.goldAura.material.color.setHex(0xffd84a); ent.goldAura.material.rotation = t * 2; ent.goldAura.material.opacity = 0.64 + 0.3 * Math.sin(t * 6); ent.goldAura.scale.setScalar(2.0 + 0.14 * Math.sin(t * 6)); }
+    }
     ent.mixer && ent.mixer.update(dt);
   }
   for (let k = spi; k < splAll.length; k++) if (splAll[k].g.visible) splAll[k].g.visible = false;
@@ -981,14 +852,6 @@ function frame(dt){
     ent.bank.rotation.z = 0; ent.bank.rotation.x = 0;
     const bigger = r.size >= G.size * 1.22; const smaller = G.size >= r.size * 1.22;
     const nearP = Math.hypot(r.x - p.x, r.y - p.y);
-    ent.blinkT -= dt; if (ent.blinkT <= 0) { ent.blinkT = 3 + Math.random() * 2.5; ent.blinkT2 = 0.15; ent._blinking = true; }
-    if (ent.blinkT2 > 0) { ent.blinkT2 -= dt; if (ent.blinkT2 <= 0) ent._blinking = false; }
-    let rexpr = 'normal';
-    if (bigger && nearP < 520) rexpr = 'angry';
-    else if (smaller && nearP < 260) rexpr = 'scared';
-    else if (r.squash > 0.05) rexpr = 'happy';
-    if (ent._blinking && rexpr === 'normal') rexpr = 'blink';
-    setFishExpr(ent, rexpr);
     rec.aura.material.opacity = (bigger && nearP < 560) ? (0.42 + 0.18 * Math.sin(t * 7 + i)) : 0;
     rec.aura.scale.setScalar(bigger ? 2.6 : 1.8);
     if (r.squash > 0.05) setFishClip(ent, 'Attack', true, 0.05); else if (spd > r.spd * 1.02) setFishClip(ent, 'Swimming_Fast'); else setFishClip(ent, 'Swimming_Normal');
@@ -1021,7 +884,7 @@ function frame(dt){
       ent.root.rotation.order = 'YXZ'; ent.root.rotation.set(0, ent.yaw, 0);
       ent.root.scale.setScalar((fr.size || 26) * 3 * S * 0.98);
       if (fe.ring) { fe.ring.position.set(wx, wy, 0.3); fe.ring.scale.setScalar((fr.size || 26) * 3 * S * 0.98 * 1.7); }
-      setFishExpr(ent, 'happy'); ent.mixer && ent.mixer.update(dt);
+      ent.mixer && ent.mixer.update(dt);
     }
     A3.friendEnts.forEach((fe, fr) => { if (!aliveFeed.has(fr)) { try { if (fe.ring) { scene.remove(fe.ring); if (fe.ring.material) fe.ring.material.dispose(); } } catch (e) {} if (fe.ent) disposeEnt(fe.ent); A3.friendEnts.delete(fr); } });
   } catch (e) {}
@@ -1048,7 +911,6 @@ function frame(dt){
     e.yaw += dy * Math.min(1, dt * 6);
     const pitch = Math.max(-0.5, Math.min(0.5, -(vy / Math.max(20, Math.hypot(vx, vy))) * 0.55));
     e.root.rotation.order = 'YXZ'; e.root.rotation.set(pitch, e.yaw, 0);
-    if (pd < 1.6) setFishExpr(e, 'scared'); else { e.blinkT -= dt; if (e.blinkT <= 0) { e.blinkT = 3 + Math.random() * 2; e.blinkT2 = 0.14; e._blinking = true; } if (e.blinkT2 > 0) { e.blinkT2 -= dt; if (e.blinkT2 <= 0) e._blinking = false; } setFishExpr(e, e._blinking ? 'blink' : 'normal'); }
     setFishClip(e, (pd < 1.6) ? 'Swimming_Fast' : 'Swimming_Normal');
     e.mixer && e.mixer.update(dt);
   }
@@ -1132,6 +994,7 @@ function stop(){
   A3.playerEnt = null; A3.playerArt = null; A3.foodEnts = new Map(); A3.rivalEnts = []; A3.friendEnts = new Map(); A3.school = []; A3.deco = [];
   A3.rays = []; A3.caustics = []; A3.kelps = []; A3.bubblePool = []; A3.occluders = []; A3.hideSpots = []; A3.boat = null; A3.whale = null; A3.surface = null; A3.surfaceBase = null; A3.backdrop = null; A3.floor = null;
   A3.creatures = []; A3.bubbleCols = []; A3.pendingReef = {}; A3.rayMat = null;
+  A3.skinSprite = null; A3.skinKey = null;
   A3.G = null; A3.root = null; A3._w = 0; A3._h = 0; A3._dpr = 0; A3.lastT = 0; A3.renderInfo = null; A3.vignette = null;
 }
 function status(){
@@ -1144,10 +1007,10 @@ function status(){
     frames: A3.frames, cam: A3.camInfo || null,
     ents: { player: !!pe, foods: A3.foodEnts ? A3.foodEnts.size : 0, specials: (A3.specialPool || []).filter(s => s.g && s.g.visible).length, rivals: (A3.rivalEnts || []).filter(r => r && r.ent && r.ent.root.visible).length, friends: A3.friendEnts ? A3.friendEnts.size : 0, school: (A3.school || []).length },
     school: (A3.school || []).length, godRays: A3.rays ? A3.rays.length : 0, caustics: A3.caustics ? A3.caustics.length : 0, kelps: A3.kelps ? A3.kelps.length : 0, reefObjects: A3.occluders ? A3.occluders.length : 0, hideSpots: A3.hideSpots ? A3.hideSpots.length : 0,
-    player: pe ? { expr: A3.playerExpr, mood: A3.playerMood, clip: pe.cur, yaw: +pe.yaw.toFixed(2), bank: +pe.bankRoll.toFixed(2), eyes: pe.eyes.length, scale: +pe.root.scale.x.toFixed(3), art: A3.playerArt, file: pe.tpl ? pe.tpl.key : null } : null,
+    player: pe ? { expr: 'normal', mood: 'normal', clip: pe.cur, yaw: +pe.yaw.toFixed(2), bank: +pe.bankRoll.toFixed(2), eyes: 'glb-original', scale: +pe.root.scale.x.toFixed(3), art: A3.playerArt, file: pe.tpl ? pe.tpl.key : null } : null,
     scared: A3.scared || 0, predators: A3.predators || 0, hidden: !!A3.hidden, waterSurface: !!A3.surface, boat: !!A3.boat, whale: !!A3.whale,
-    eyeTex: _eyeTex ? Object.keys(_eyeTex) : [],
-    expression: A3.playerExpr || 'normal',
+    eyeTex: [],
+    expression: 'normal', skin: (A3.G && A3.G.aquaSkin) || null, rare: (A3.G && A3.G.rareN) || 0,
     render: A3.renderInfo || null, dprMul: +(A3.perf ? A3.perf.dprMul : 1).toFixed(2), webglDead: !!A3.webglDead,
     reefDraws: Object.keys(A3.reefSrc).reduce((n, k) => n + (A3.reefSrc[k] && A3.reefSrc[k].draws || 0), 0)
   };
@@ -1157,11 +1020,13 @@ if (V106) { V106.aqua3D = V108.aqua3D; }
 /* 테스트 편의: 표정 강제 + 프로브 */
 V108.aquaDebug = {
   status(){ return status(); },
-  forceExpr(k){ const pe = A3.playerEnt; if (pe) { setFishExpr(pe, k); A3.playerExpr = k; } return A3.playerExpr; },
+  forceExpr(k){ return 'normal'; /* v46(#48246): 표정 눈 오버레이 삭제 — GLB 원본 눈 그대로 */ },
   setZoom(m){ const G = A3.G; if (G) G.zoomMul = Math.max(0.72, Math.min(1.5, +m || 1)); return G ? G.zoomMul : null; },
   info(){ return { ok: A3.ok, cam: A3.camInfo, frames: A3.frames, fish: A3.fishReady, reef: A3.reefReady, reason: A3.reason, render: A3.renderInfo, lastStop: A3.lastStop, builds: A3.builds, stops: A3.stops, gen: A3.gen, note: 'golly_reef 30 + cute_fish 35 + toon 3-band' }; },
   perf(){ return { render: A3.renderInfo, dprMul: A3.perf.dprMul, lastStop: A3.lastStop }; },
   playerArtFor: playerArtFor, wantArt(){ return A3.playerWantArt; },
+  /* v46(#48246): GLB 원본 눈 메시 복원 검증 — 플레이어 모델에서 eye/pupil 메시 개수·표시·재질 */
+  eyes(){ const pe = A3.playerEnt; if (!pe || !pe.model) return null; const out = []; pe.model.traverse(o => { if (!(o.isMesh || o.isSkinnedMesh)) return; const mats = Array.isArray(o.material) ? o.material : [o.material]; const isEye = mats.some(m => m && (_eyeRe.test(m.name || '') || _eyeRe.test(o.name || ''))); if (isEye) out.push({ name: o.name || '', matName: (mats[0] && mats[0].name) || '', matType: mats[0] ? mats[0].type : '', visible: o.visible !== false, col: mats[0] && mats[0].color ? '#' + mats[0].color.getHexString() : null, map: !!(mats[0] && mats[0].map) }); }); let added = 0; pe.model.traverse(o => { if (o.isMesh && !o.userData._isEye && /eye|pupil/i.test(o.name || '')) added++; }); return { count: out.length, eyes: out, eyeMat: pe.eyeMat ? true : false, eyeGeo: A3.eyeGeo ? true : false, extraEyeSpheres: !!pe.eyes && pe.eyes.length ? pe.eyes.length : 0 }; },
   lastCtxLost(){ try { return !!(A3._lastCtx && A3._lastCtx.isContextLost && A3._lastCtx.isContextLost()); } catch (e) { return null; } }
 };
 })(window.CPL);

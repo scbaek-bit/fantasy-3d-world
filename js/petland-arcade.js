@@ -1096,9 +1096,12 @@ function svDisposePet(pet){
   try { if (typeof pet.dispose === 'function') pet.dispose(); } catch (e) {}
 }
 function startSurvival(stage, mode, opts){
-  buildSurvivalScene();
   opts = opts || {};
+  buildSurvivalScene();
   const S = AR.sv; const cfg = D.survivalStage(stage);
+  /* v46(#47333): 맵 테마 결정 — opts.map > 저장된 D.game.survivalMap > 속삭임 숲 */
+  const _mapKey = (opts.map && W.SV_THEMES[opts.map]) ? opts.map : ((D.game.survivalMap && W.SV_THEMES[D.game.survivalMap]) ? D.game.survivalMap : 'forest');
+  try { svApplyTheme(_mapKey); } catch (e) {}
   S.cfg = cfg; S.stage = stage; S.mode = mode || 'quick'; S.limit = S.mode === 'quick' ? 180 : S.mode === 'regular' ? 900 : 99999;
   S.t = 0; S.over = false; S.won = false; S.result = null; S.paused = null; S.pendingOffer = false; S.revived = false;
   S.player = { x: 0, z: 0, hp: 130, maxHp: 130, speed: 5.2, lvl: 1, xp: 0, xpNeed: 8, iframe: 0, face: 0, moving: false };
@@ -1317,6 +1320,137 @@ function svMakeAuraTexture(evolved){
   }
   const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
+/* ================================================================ v46(?v=46, #47333) 펫 서바이벌 맵 3종 테마
+   속삭임 숲(기존 청록 초원) · 황금 사막(모래 바닥 + 사암 기둥/선인장 + 석양) · 달빛 유적(남보라 석재 + 고대 기둥/발광 결정 + 달빛)
+   충돌체(S.cols 582개)·3D 성검·젬/금화·보물상자 로직은 100% 그대로 — 시각 테마만 교체한다. */
+const SV_THEMES = {
+  forest: { key: 'forest', ko: '속삭임 숲', sub: '청록 초원 · 바위와 나무', col: '#7FF3BF',
+    bg: 0x0b1830, fog: 0x0f2038, hemi: [0x9fc0ff, 0x143a2c, 0.36], dir: 0xbcd8ff, dirI: 0.55, dirPos: [-12, 22, 8], fill: 0x6f8cff, fillI: 0.16, amb: 0x223355, ambI: 0.14,
+    floorCol: 0xd6f0de, plazaCol: 0x54678f, rimCol: 0x3f4f70, pathCol: 0x3e2e1e,
+    pilCol: 0x7d8bb0, capCol: 0xa4b2d0, rockCol: 0x4c5a72, graveCol: 0x5a6880, lanternPostCol: 0x4a3626, lanternCol: 0xffc56a, ringCol: 0x8fd3ff, moonCol: 0x9fd4ff },
+  desert: { key: 'desert', ko: '황금 사막', sub: '따뜻한 모래 · 사암 기둥과 선인장 · 석양', col: '#FFD27A',
+    bg: 0x3a1d2b, fog: 0x8a4a2c, hemi: [0xffdca4, 0x7a4220, 0.50], dir: 0xffa24a, dirI: 0.95, dirPos: [-24, 12, -8], fill: 0xff6f5c, fillI: 0.20, amb: 0x4a2418, ambI: 0.16,
+    floorCol: 0xffffff, plazaCol: 0xd9a45c, rimCol: 0xb98346, pathCol: 0xc9925a,
+    pilCol: 0xdaa15c, capCol: 0xe9bd7c, rockCol: 0xc8915a, graveCol: 0xe0b070, lanternPostCol: 0x6a4526, lanternCol: 0xffb056, ringCol: 0xffd27a, moonCol: 0xffc46a },
+  ruins: { key: 'ruins', ko: '달빛 유적', sub: '남보라 석재 · 고대 기둥과 발광 결정 · 달빛', col: '#B7A4FF',
+    bg: 0x0f0c2a, fog: 0x1c1842, hemi: [0xb8b0ff, 0x241c44, 0.44], dir: 0xcfc8ff, dirI: 0.68, dirPos: [10, 24, -6], fill: 0x6a5cff, fillI: 0.22, amb: 0x2a2455, ambI: 0.16,
+    floorCol: 0xffffff, plazaCol: 0x6c62a8, rimCol: 0x4a427e, pathCol: 0x3e3868,
+    pilCol: 0x7a72b8, capCol: 0x9a90d8, rockCol: 0x5d5894, graveCol: 0x655e9e, lanternPostCol: 0x3a3468, lanternCol: 0xa898ff, ringCol: 0xb7a4ff, moonCol: 0xc9c2ff }
+};
+W.SV_THEMES = SV_THEMES;
+W.SV_THEME_ORDER = ['forest', 'desert', 'ruins'];
+W.svTheme = function(k){ return SV_THEMES[k] || SV_THEMES.forest; };
+
+/* 지오메트리 병합(비인덱스) — 선인장·발광 결정 인스턴스 1 드로우콜용 */
+function svMergeGeos(parts){
+  const pos = [], nor = [];
+  parts.forEach((part) => {
+    const g = part[0]; const c = g.index ? g.toNonIndexed() : g.clone();
+    const tx = part[1] || 0, ty = part[2] || 0, tz = part[3] || 0, rz = part[4] || 0;
+    if (tx || ty || tz || rz) { const m = new THREE.Matrix4().makeRotationZ(rz); m.setPosition(tx, ty, tz); c.applyMatrix4(m); }
+    const pa = c.attributes.position, na = c.attributes.normal;
+    for (let i = 0; i < pa.count; i++) { pos.push(pa.getX(i), pa.getY(i), pa.getZ(i)); nor.push(na.getX(i), na.getY(i), na.getZ(i)); }
+    try { c.dispose(); } catch (e) {}
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.computeBoundingSphere(); geo.computeBoundingBox();
+  return geo;
+}
+/* 사막 모래 바닥 텍스처 (seamless 512) */
+function svMakeSandFloorTex(){
+  const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
+  x.fillStyle = '#e8bb7c'; x.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 70; i++) { const px = (i * 89 + 31) % 512, py = (i * 137 + 53) % 512, rx = 30 + (i % 5) * 14, ry = 14 + (i % 4) * 8; x.fillStyle = ['rgba(247,214,154,.55)', 'rgba(214,158,96,.42)', 'rgba(252,228,174,.38)', 'rgba(198,140,82,.34)'][i % 4]; x.beginPath(); x.ellipse(px, py, rx, ry, (i % 3) * 0.6, 0, 6.29); x.fill(); }
+  for (let i = 0; i < 14; i++) { x.strokeStyle = i % 2 ? 'rgba(255,241,206,.42)' : 'rgba(172,112,52,.24)'; x.lineWidth = 2 + (i % 3); x.beginPath(); for (let px = 0; px <= 512; px += 8) { const py = i * 37 + 12 + Math.sin(px * 0.024 + i * 1.3) * 7; if (px === 0) x.moveTo(px, py); else x.lineTo(px, py); } x.stroke(); }
+  for (let i = 0; i < 1500; i++) { const a = (Math.sin(i * 12.9898) * 43758.5453) % 1, b = (Math.sin(i * 78.233) * 12543.123) % 1; x.fillStyle = i % 2 ? 'rgba(255,246,220,.52)' : 'rgba(150,96,46,.26)'; x.beginPath(); x.arc(Math.abs(a) * 512, Math.abs(b) * 512, 0.8 + (i % 3) * 0.7, 0, 6.29); x.fill(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(28, 28); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+/* 달빛 유적 남보라 석재 타일 바닥 텍스처 (seamless 512 · 4×4 슬라브) */
+function svMakeRuinFloorTex(){
+  const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
+  x.fillStyle = '#1a1740'; x.fillRect(0, 0, 512, 512);
+  const cols = ['#3a3570', '#332e66', '#413b7c', '#2d2861', '#3d3776', '#353066'];
+  for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) {
+    const px = k * 128, py = r * 128; const col = cols[(r * 4 + k * 3) % cols.length];
+    x.fillStyle = col; x.fillRect(px + 4, py + 4, 120, 120);
+    x.strokeStyle = 'rgba(176,164,255,.26)'; x.lineWidth = 3; x.beginPath(); x.moveTo(px + 5, py + 123); x.lineTo(px + 5, py + 5); x.lineTo(px + 123, py + 5); x.stroke();
+    x.strokeStyle = 'rgba(6,4,22,.55)'; x.lineWidth = 3; x.beginPath(); x.moveTo(px + 123, py + 6); x.lineTo(px + 123, py + 123); x.lineTo(px + 6, py + 123); x.stroke();
+    if ((r + k) % 3 === 0) { x.strokeStyle = 'rgba(10,8,30,.6)'; x.lineWidth = 2; x.beginPath(); x.moveTo(px + 24 + (k * 17) % 40, py + 18); x.lineTo(px + 48 + (k * 11) % 30, py + 58); x.lineTo(px + 38 + (r * 13) % 30, py + 96); x.stroke(); }
+  }
+  x.strokeStyle = '#141132'; x.lineWidth = 7;
+  for (let i = 0; i <= 4; i++) { x.beginPath(); x.moveTo(i * 128, 0); x.lineTo(i * 128, 512); x.stroke(); x.beginPath(); x.moveTo(0, i * 128); x.lineTo(512, i * 128); x.stroke(); }
+  for (let i = 0; i < 90; i++) { const px = (i * 97 + 13) % 512, py = (i * 151 + 29) % 512; x.fillStyle = i % 2 ? 'rgba(150,225,255,.62)' : 'rgba(196,164,255,.66)'; x.beginPath(); x.arc(px, py, 1 + (i % 3) * 0.8, 0, 6.29); x.fill(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(20, 20); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+/* 테마 전용 장식 (사막 선인장·석양 / 유적 발광 결정·글로우) — 숲과 같은 충돌체 위치에 배치, 테마 선택 시 표시 */
+function svBuildThemeDecor(sc){
+  const S = AR.sv; const spots = S.themeSpots || { trees: [], pils: [], rocks: [], graves: [], lanterns: [] };
+  const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3(), e4 = new THREE.Euler();
+  /* ---- 황금 사막 ---- */
+  try {
+    const gD = new THREE.Group(); gD.visible = false; sc.add(gD); S.themeDesert = gD;
+    const cbody = new THREE.CylinderGeometry(0.26, 0.34, 2.5, 8);
+    const cactusGeo = svMergeGeos([[cbody], [new THREE.CylinderGeometry(0.15, 0.17, 1.0, 7), 0.46, 1.5, 0, -0.72], [new THREE.CylinderGeometry(0.15, 0.17, 0.8, 7), -0.42, 1.05, 0, 0.72], [new THREE.SphereGeometry(0.27, 8, 6), 0, 2.5, 0, 0]]);
+    const nT = spots.trees.length; const cact = new THREE.InstancedMesh(cactusGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, emissive: 0x0c2c16, emissiveIntensity: 0.3 }), Math.max(1, nT));
+    cact.frustumCulled = false;
+    for (let i = 0; i < nT; i++) { const sp = spots.trees[i]; const sc0 = sp[2] * 0.96; p4.set(sp[0], 0, sp[1]); e4.set(0, (i * 1.37) % 6.28, 0); q4.setFromEuler(e4); s4.set(sc0, sc0 * (0.9 + (i % 3) * 0.08), sc0); m4.compose(p4, q4, s4); cact.setMatrixAt(i, m4); cact.setColorAt(i, new THREE.Color().setHSL(0.32 + (i % 5) * 0.012, 0.55, 0.38 + (i % 3) * 0.055)); }
+    cact.count = nT; cact.instanceMatrix.needsUpdate = true; if (cact.instanceColor) cact.instanceColor.needsUpdate = true; gD.add(cact); S.themeCactus = cact;
+    /* 황금 사막의 석양 — 수평선 낮게 붉은 태양 글로우 */
+    if (W.ASSETS.vfx && W.ASSETS.vfx.light_01) { const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01, color: 0xff9a3c, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); sun.position.set(-34, 15, -78); sun.scale.setScalar(34); gD.add(sun); const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01, color: 0xfff0b0, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); core.position.set(-34, 15, -77); core.scale.setScalar(13); gD.add(core); S.themeDesertSun = sun; }
+  } catch (e) {}
+  /* ---- 달빛 유적 ---- */
+  try {
+    const gR = new THREE.Group(); gR.visible = false; sc.add(gR); S.themeRuins = gR;
+    const c1 = new THREE.OctahedronGeometry(0.42, 0); c1.scale(1, 2.5, 1); c1.translate(0, 1.05, 0);
+    const c2 = new THREE.OctahedronGeometry(0.24, 0); c2.scale(1, 2.4, 1); c2.applyMatrix4(new THREE.Matrix4().makeRotationZ(0.42).setPosition(0.5, 0.45, 0.05));
+    const c3 = new THREE.OctahedronGeometry(0.2, 0); c3.scale(1, 2.4, 1); c3.applyMatrix4(new THREE.Matrix4().makeRotationZ(-0.5).setPosition(-0.46, 0.42, -0.06));
+    const cryGeo = svMergeGeos([[c1], [c2], [c3]]);
+    const nT = spots.trees.length; const cry = new THREE.InstancedMesh(cryGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x6a4cff, emissiveIntensity: 0.85, roughness: 0.26, metalness: 0.15 }), Math.max(1, nT));
+    cry.frustumCulled = false;
+    const cryCols = [[0.5, 0.72, 0.68], [0.72, 0.66, 0.72], [0.86, 0.72, 0.68], [0.58, 0.7, 0.62]];
+    S.themeRuinGlows = [];
+    for (let i = 0; i < nT; i++) {
+      const sp = spots.trees[i]; const sc0 = sp[2] * (0.85 + (i % 4) * 0.12); p4.set(sp[0], 0, sp[1]); e4.set(0, (i * 2.11) % 6.28, (i % 3) * 0.08 - 0.08); q4.setFromEuler(e4); s4.set(sc0, sc0 * (0.9 + (i % 3) * 0.14), sc0); m4.compose(p4, q4, s4); cry.setMatrixAt(i, m4);
+      const hc = cryCols[i % cryCols.length]; cry.setColorAt(i, new THREE.Color().setHSL(hc[0], hc[1], hc[2]));
+      if (i % 4 === 0 && W.ASSETS.vfx && W.ASSETS.vfx.light_01) { const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01, color: i % 8 === 0 ? 0x7fe0ff : 0xb08cff, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); gl.position.set(sp[0], 1.5 * sc0, sp[1]); gl.scale.setScalar(3.4 * sc0); gR.add(gl); S.themeRuinGlows.push(gl); }
+    }
+    cry.count = nT; cry.instanceMatrix.needsUpdate = true; if (cry.instanceColor) cry.instanceColor.needsUpdate = true; gR.add(cry); S.themeCrystal = cry;
+    /* 중앙 제단 위 달빛 결정 글로우 */
+    if (W.ASSETS.vfx && W.ASSETS.vfx.light_01) { const ml = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01, color: 0x9f8cff, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); ml.position.set(0, 6.5, -6); ml.scale.setScalar(16); gR.add(ml); }
+  } catch (e) {}
+}
+/* 테마 적용 — 색·조명·안개·바닥 텍스처·장식 표시 전환 (충돌체·성검·젬·상자는 손대지 않음) */
+function svApplyTheme(key){
+  const S = AR.sv, sc = S.scene; if (!sc) return null;
+  const th = W.svTheme(key); S.map = th.key; S.mapName = th.ko; S.mapCol = th.col;
+  try {
+    if (!W.tex.svSandV46) W.tex.svSandV46 = svMakeSandFloorTex();
+    if (!W.tex.svRuinV46) W.tex.svRuinV46 = svMakeRuinFloorTex();
+  } catch (e) {}
+  try { sc.background = new THREE.Color(th.bg); if (sc.fog) { sc.fog.color.setHex(th.fog); sc.fog.near = 30; sc.fog.far = 112; } } catch (e) {}
+  const L = S.themeLights;
+  if (L) { try { L.hemi.color.setHex(th.hemi[0]); L.hemi.groundColor.setHex(th.hemi[1]); L.hemi.intensity = th.hemi[2]; L.dir.color.setHex(th.dir); L.dir.intensity = th.dirI; L.dir.position.set(th.dirPos[0], th.dirPos[1], th.dirPos[2]); L.fill.color.setHex(th.fill); L.fill.intensity = th.fillI; L.amb.color.setHex(th.amb); L.amb.intensity = th.ambI; } catch (e) {} }
+  const F = S.themeForest; if (F) { const v = th.key === 'forest'; Object.keys(F).forEach(k => { if (F[k]) F[k].visible = v; }); }
+  if (S.themeDesert) S.themeDesert.visible = th.key === 'desert';
+  if (S.themeRuins) S.themeRuins.visible = th.key === 'ruins';
+  if (S.themeFloor) { try { S.themeFloor.material.map = th.key === 'desert' ? W.tex.svSandV46 : th.key === 'ruins' ? W.tex.svRuinV46 : W.tex.svMossV94; S.themeFloor.material.color.setHex(th.floorCol); S.themeFloor.material.needsUpdate = true; } catch (e) {} }
+  try {
+    if (S.themePlaza) S.themePlaza.material.color.setHex(th.plazaCol);
+    if (S.themePlazaRim) S.themePlazaRim.material.color.setHex(th.rimCol);
+    if (S.themePathMat) S.themePathMat.color.setHex(th.pathCol);
+    if (S.themePilMat) S.themePilMat.color.setHex(th.pilCol);
+    if (S.themeRockMat) S.themeRockMat.color.setHex(th.rockCol);
+    if (S.themeGraveMat) S.themeGraveMat.color.setHex(th.graveCol);
+    if (S.themeLanternMat) S.themeLanternMat.color.setHex(th.lanternPostCol);
+    if (S.themeCenter) { S.themeCenter.pMat.color.setHex(th.pilCol); S.themeCenter.capMat.color.setHex(th.capCol); S.themeCenter.runes.forEach(r => { try { r.material.color.setHex(th.ringCol); } catch (e) {} }); }
+    if (S.boundRing) S.boundRing.material.color.setHex(th.ringCol);
+    if (S.themeMoonGlow) S.themeMoonGlow.material.color.setHex(th.moonCol);
+    if (S.themeLantern) { S.themeLantern.glows.forEach(g2 => { try { g2.material.color.setHex(th.lanternCol); } catch (e) {} }); S.themeLantern.pools.forEach(p2 => { try { p2.material.color.setHex(th.lanternCol); } catch (e) {} }); }
+  } catch (e) {}
+  return S.map;
+}
 function buildSurvivalScene(){
   const S = AR.sv; if (S.scene) return S.scene;
   const sc = new THREE.Scene(); S.scene = sc;
@@ -1325,10 +1459,11 @@ function buildSurvivalScene(){
   sc.fog = new THREE.Fog(0x0f2038, 30, 112); // v9.5 (#40223): 240×240m 확장 — 먼 안개 경계
   if (W.envTex) sc.environment = W.envTex;
   // v9.4: 뱀서식 무드 — 깊은 달빛 인디고/에메랄드 대비. 밝은 무기·젬·스켈레톤이 화면에서 확 튀도록 조명을 누르고 웜 브레이지로 포인트를 준다
-  sc.add(new THREE.HemisphereLight(0x9fc0ff, 0x143a2c, 0.36));
+  const svHemi = new THREE.HemisphereLight(0x9fc0ff, 0x143a2c, 0.36); sc.add(svHemi);
   const dir = new THREE.DirectionalLight(0xbcd8ff, 0.55); dir.position.set(-12, 22, 8); sc.add(dir);
   const svFill = new THREE.DirectionalLight(0x6f8cff, 0.16); svFill.position.set(12, 10, -10); sc.add(svFill);
-  sc.add(new THREE.AmbientLight(0x223355, 0.14));
+  const svAmb = new THREE.AmbientLight(0x223355, 0.14); sc.add(svAmb);
+  S.themeLights = { hemi: svHemi, dir: dir, fill: svFill, amb: svAmb };
   const cam = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 280); S.cam = cam;
   // 들판 바닥: 깊은 에메랄드 이끼 잔디 + 어두운 고대 사원 돌바닥 + 흙길 (512 절차 텍스처 · 달빛 숲)
   if (!W.tex.svMossV94) W.tex.svMossV94 = (function(){
@@ -1343,7 +1478,7 @@ function buildSurvivalScene(){
   })();
   // v9.5 (#40223): 240×240m — 반복 타일 잔디+사원 바닥이 지평선까지 이어지는 뱀서식 광활한 무대
   W.tex.svMossV94.wrapS = W.tex.svMossV94.wrapT = THREE.RepeatWrapping; W.tex.svMossV94.repeat.set(44, 44); W.tex.svMossV94.needsUpdate = true;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(460, 460), new THREE.MeshStandardMaterial({ map: W.tex.svMossV94, color: 0xd6f0de, roughness: 0.9, envMapIntensity: 0.08 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sc.add(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(460, 460), new THREE.MeshStandardMaterial({ map: W.tex.svMossV94, color: 0xd6f0de, roughness: 0.9, envMapIntensity: 0.08 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sc.add(floor); S.themeFloor = floor;
   // 어두운 고대 사원 돌바닥(중앙 r 8.4) + 흙길 4방향 + 달빛 링
   try {
     const svStone = W.tex.cobble.clone(); svStone.needsUpdate = true; svStone.wrapS = svStone.wrapT = THREE.RepeatWrapping; svStone.repeat.set(4, 4);
@@ -1352,15 +1487,18 @@ function buildSurvivalScene(){
     const dirtMat = new THREE.MeshStandardMaterial({ color: 0x3e2e1e, roughness: 1, envMapIntensity: 0.08 });
     for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; const path = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 12), dirtMat); path.rotation.x = -Math.PI / 2; path.rotation.z = -a; path.position.set(Math.sin(a) * 14.2, 0.012, Math.cos(a) * 14.2); sc.add(path); }
     const moonGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0x9fd4ff, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending })); moonGlow.position.set(-9, 12, -14); moonGlow.scale.setScalar(11); sc.add(moonGlow);
+    S.themePlaza = plaza; S.themePlazaRim = plazaRim; S.themePathMat = dirtMat; S.themeMoonGlow = moonGlow;
   } catch (e) {}
   const ring = new THREE.Mesh(new THREE.RingGeometry(199.2, 200.1, 160), new THREE.MeshBasicMaterial({ color: 0x8fd3ff, transparent: true, opacity: 0.6, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; sc.add(ring); S.boundRing = ring;
   // 달빛 사원 기둥 6개 (플레이 반경 바깥 · 발광 룬)
   try {
     const pGeo = new THREE.CylinderGeometry(0.42, 0.5, 3.4, 10); const pMat = new THREE.MeshStandardMaterial({ color: 0x7d8bb0, roughness: 0.82 });
     const capGeo = new THREE.BoxGeometry(1.2, 0.32, 1.2); const capMat = new THREE.MeshStandardMaterial({ color: 0xa4b2d0, roughness: 0.78 });
-    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6; const x = Math.cos(a) * 10.2, z = Math.sin(a) * 10.2; S.cols.push({ x: x, z: z, r: 0.62, kind: 'pillar' }); const col = new THREE.Mesh(pGeo, pMat); col.position.set(x, 1.7, z); sc.add(col); const cap = new THREE.Mesh(capGeo, capMat); cap.position.set(x, 3.55, z); cap.rotation.y = -a; sc.add(cap); const rune = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0x8fd3ff, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })); rune.position.set(x, 2.3, z); rune.scale.setScalar(1.5); sc.add(rune); }
+    S.themeCenter = { pMat: pMat, capMat: capMat, runes: [] };
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6; const x = Math.cos(a) * 10.2, z = Math.sin(a) * 10.2; S.cols.push({ x: x, z: z, r: 0.62, kind: 'pillar' }); const col = new THREE.Mesh(pGeo, pMat); col.position.set(x, 1.7, z); sc.add(col); const cap = new THREE.Mesh(capGeo, capMat); cap.position.set(x, 3.55, z); cap.rotation.y = -a; sc.add(cap); const rune = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0x8fd3ff, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })); rune.position.set(x, 2.3, z); rune.scale.setScalar(1.5); sc.add(rune); S.themeCenter.runes.push(rune); }
   } catch (e) {}
   // v9.2: 생존 들판 환경 — 소나무 숲 · 바위 · 묘비 · 등불 (플레이 반경 r 15 밖)
+  S.themeSpots = { trees: [], pils: [], rocks: [], graves: [], lanterns: [] }; S.themeLantern = { glows: [], pools: [] }; S.themeForest = {};
   try {
     const er = D._rng(4242); const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3(), e4 = new THREE.Euler();
     const mkInst = (geo, mat, n) => { const im = new THREE.InstancedMesh(geo, mat, n); im.frustumCulled = false; sc.add(im); return im; };
@@ -1372,9 +1510,10 @@ function buildSurvivalScene(){
     const canopyA = mkInst(new THREE.IcosahedronGeometry(1.15, 1), new THREE.MeshStandardMaterial({ color: 0x2c8f55, roughness: 0.9, flatShading: true, envMapIntensity: 0.22 }), NT);
     const canopyB = mkInst(new THREE.IcosahedronGeometry(0.86, 1), new THREE.MeshStandardMaterial({ color: 0x49b86a, roughness: 0.9, flatShading: true, envMapIntensity: 0.22, emissive: 0x0c2f1c, emissiveIntensity: 0.3 }), NT);
     const bushG = mkInst(new THREE.IcosahedronGeometry(0.62, 0), new THREE.MeshStandardMaterial({ color: 0x23794a, roughness: 0.95, flatShading: true, envMapIntensity: 0.18 }), 90);
+    S.themeForest = { trunks: trunks, leafLow: leafLow, leafMid: leafMid, leafTop: leafTop, canopyA: canopyA, canopyB: canopyB, bushG: bushG };
     let lowN = 0, midN = 0, topN = 0, canA = 0, canB = 0, bushN = 0;
     for (let i = 0; i < NT; i++) { const a = i / NT * Math.PI * 2 + er() * 0.3; const r = 13 + er() * 184; const sc0 = 0.75 + er() * 0.7; const x = Math.cos(a) * r, z = Math.sin(a) * r;
-      S.cols.push({ x: x, z: z, r: 0.30 + 0.20 * sc0, kind: 'tree' });
+      S.cols.push({ x: x, z: z, r: 0.30 + 0.20 * sc0, kind: 'tree' }); if (i % 2 === 0) S.themeSpots.trees.push([x, z, sc0]);
       p4.set(x, 0.75 * sc0, z); e4.set(0, er() * 6.28, 0); q4.setFromEuler(e4); s4.set(sc0, sc0, sc0); m4.compose(p4, q4, s4); trunks.setMatrixAt(i, m4);
       if (i % 4 === 3) {
         // 둥근 활엽수 (2겹 폴리 캐노피)
@@ -1393,27 +1532,29 @@ function buildSurvivalScene(){
     trunks.count = NT; leafLow.count = lowN; leafMid.count = midN; leafTop.count = topN; canopyA.count = canA; canopyB.count = canB; bushG.count = bushN;
     trunks.instanceMatrix.needsUpdate = leafLow.instanceMatrix.needsUpdate = leafMid.instanceMatrix.needsUpdate = leafTop.instanceMatrix.needsUpdate = canopyA.instanceMatrix.needsUpdate = canopyB.instanceMatrix.needsUpdate = bushG.instanceMatrix.needsUpdate = true;
     // v9.5 (#40223): 고대 석주 64개 — 광활한 사원 폐허 지형 (InstancedMesh)
-    const NPIL = 96; const pilMat = new THREE.MeshStandardMaterial({ color: 0x7d8bb0, roughness: 0.86, envMapIntensity: 0.25 }); const pils = mkInst(new THREE.CylinderGeometry(0.62, 0.82, 6.2, 10), pilMat, NPIL);
-    for (let i = 0; i < NPIL; i++) { const a = er() * 6.28, r = 20 + er() * 95; const h0 = 0.5 + er() * 0.8; const px1 = Math.cos(a) * r, pz1 = Math.sin(a) * r; S.cols.push({ x: px1, z: pz1, r: 0.92, kind: 'pillar' }); p4.set(px1, 3.1 * h0, pz1); e4.set((er() - 0.5) * 0.12, er() * 6, (er() - 0.5) * 0.12); q4.setFromEuler(e4); s4.set(1, h0, 1); m4.compose(p4, q4, s4); pils.setMatrixAt(i, m4); }
+    const NPIL = 96; const pilMat = new THREE.MeshStandardMaterial({ color: 0x7d8bb0, roughness: 0.86, envMapIntensity: 0.25 }); const pils = mkInst(new THREE.CylinderGeometry(0.62, 0.82, 6.2, 10), pilMat, NPIL); S.themePilMat = pilMat;
+    for (let i = 0; i < NPIL; i++) { const a = er() * 6.28, r = 20 + er() * 95; const h0 = 0.5 + er() * 0.8; const px1 = Math.cos(a) * r, pz1 = Math.sin(a) * r; S.cols.push({ x: px1, z: pz1, r: 0.92, kind: 'pillar' }); S.themeSpots.pils.push([px1, pz1, h0]); p4.set(px1, 3.1 * h0, pz1); e4.set((er() - 0.5) * 0.12, er() * 6, (er() - 0.5) * 0.12); q4.setFromEuler(e4); s4.set(1, h0, 1); m4.compose(p4, q4, s4); pils.setMatrixAt(i, m4); }
     pils.instanceMatrix.needsUpdate = true;
-    const NR = 120; const rocks = mkInst(new THREE.DodecahedronGeometry(0.6, 0), new THREE.MeshStandardMaterial({ color: 0x4c5a72, roughness: 0.95, envMapIntensity: 0.2 }), NR);
+    const NR = 120; const rocks = mkInst(new THREE.DodecahedronGeometry(0.6, 0), new THREE.MeshStandardMaterial({ color: 0x4c5a72, roughness: 0.95, envMapIntensity: 0.2 }), NR); S.themeRockMat = rocks.material;
     for (let i = 0; i < NR; i++) { const a = er() * 6.28, r = 12 + er() * 104; const s0 = 0.55 + er() * 1.1; const rx1 = Math.cos(a) * r, rz1 = Math.sin(a) * r; S.cols.push({ x: rx1, z: rz1, r: 0.62 * s0 + 0.14, kind: 'rock' }); p4.set(rx1, 0.25 * s0, rz1); e4.set(er() * 3, er() * 6, er() * 3); q4.setFromEuler(e4); s4.set(s0, s0 * 0.75, s0); m4.compose(p4, q4, s4); rocks.setMatrixAt(i, m4); }
     rocks.instanceMatrix.needsUpdate = true;
-    const NG = 96; const graves = mkInst(new THREE.BoxGeometry(0.62, 0.9, 0.24), new THREE.MeshStandardMaterial({ color: 0x5a6880, roughness: 0.95, envMapIntensity: 0.2 }), NG);
+    const NG = 96; const graves = mkInst(new THREE.BoxGeometry(0.62, 0.9, 0.24), new THREE.MeshStandardMaterial({ color: 0x5a6880, roughness: 0.95, envMapIntensity: 0.2 }), NG); S.themeGraveMat = graves.material;
     for (let i = 0; i < NG; i++) { const a = i / NG * Math.PI * 2 + 0.4 + er() * 0.2; const r = 12.5 + er() * 183; const gx1 = Math.cos(a) * r, gz1 = Math.sin(a) * r; S.cols.push({ x: gx1, z: gz1, r: 0.38, kind: 'grave' }); p4.set(gx1, 0.4, gz1); e4.set((er() - 0.5) * 0.3, -a + Math.PI / 2 + (er() - 0.5) * 0.4, (er() - 0.5) * 0.3); q4.setFromEuler(e4); s4.set(1, 0.8 + er() * 0.45, 1); m4.compose(p4, q4, s4); graves.setMatrixAt(i, m4); }
     graves.instanceMatrix.needsUpdate = true;
     // 등불 기둥 + 빛무리 + 바닥 골든 풀 (따뜻한 브레이지 대비)
-    const postGeo = new THREE.CylinderGeometry(0.09, 0.12, 2.1, 6); const postMat = new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 0.95, envMapIntensity: 0.25 });
+    const postGeo = new THREE.CylinderGeometry(0.09, 0.12, 2.1, 6); const postMat = new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 0.95, envMapIntensity: 0.25 }); S.themeLanternMat = postMat;
     S.lanterns = [];
     for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2 + 0.15 + er() * 0.2; const r = 12 + er() * 184; const x = Math.cos(a) * r, z = Math.sin(a) * r; S.cols.push({ x: x, z: z, r: 0.30, kind: 'lantern' }); const pp = new THREE.Mesh(postGeo, postMat); pp.position.set(x, 1.05, z); sc.add(pp);
       const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffc56a, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending })); gl.position.set(x, 2.25, z); gl.scale.setScalar(3.1); sc.add(gl); S.lanterns.push(gl);
-      const pool = new THREE.Mesh(new THREE.CircleGeometry(2.6, 20), new THREE.MeshBasicMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffa64d, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); pool.rotation.x = -Math.PI / 2; pool.position.set(x * 0.92, 0.07, z * 0.92); sc.add(pool);
+      const pool = new THREE.Mesh(new THREE.CircleGeometry(2.6, 20), new THREE.MeshBasicMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffa64d, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); pool.rotation.x = -Math.PI / 2; pool.position.set(x * 0.92, 0.07, z * 0.92); sc.add(pool); S.themeLantern.glows.push(gl); S.themeLantern.pools.push(pool);
       if (i % 8 === 0) { const pl = new THREE.PointLight(0xffb45e, 1.35, 9, 1.8); pl.position.set(x, 2.2, z); sc.add(pl); }
     }
     // 반딧불이
     S.fireflies = [];
     for (let i = 0; i < 56; i++) { const ff = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.vfxTex ? W.vfxTex('glow') : (W.ASSETS.vfx.light_01 || null), color: 0xfff2a0, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })); const a = er() * 6.28, r = 3 + er() * 16; ff.position.set(Math.cos(a) * r, 1.2 + er() * 2.6, Math.sin(a) * r); ff.scale.setScalar(0.5 + er() * 0.55); ff.userData = { bx: ff.position.x, bz: ff.position.z, ph: er() * 6.28 }; sc.add(ff); S.fireflies.push(ff); }
   } catch (e) {}
+  /* v46(#47333): 테마 전용 장식(사막 선인장·석양 / 유적 발광 결정) 미리 생성 — svApplyTheme 이 표시 전환 */
+  try { svBuildThemeDecor(sc); } catch (e) {}
   // v9.3: 부서지는 등촛대 양초 · 나무 상자 (뱀서식: 부수면 젬/코인/회복/자석 드랍)
   try {
     S.breakGroup = new THREE.Group(); sc.add(S.breakGroup);
@@ -2411,7 +2552,7 @@ W.arcadeHud = function(){
     const p = AR.pd; out.petdoku = { stage: p.stage, n: p.n, grid: p.grid.slice(), regions: p.regions, mistakes: p.mistakes, hints: p.hints, time: +p.time.toFixed(1), done: p.done, won: p.won, stars: p.stars, par: p.par, solution: p.solution, lastReason: p.lastReason, cell: p.cell };
   } else if (AR.active === 'survival' && AR.sv.cfg) {
     const S = AR.sv; const P = S.player;
-    out.survival = { t: +S.t.toFixed(1), limit: S.limit, mode: S.mode, stage: S.stage, hp: Math.max(0, Math.round(P.hp)), maxHp: Math.round(P.maxHp), lvl: P.lvl, xp: P.xp, xpNeed: P.xpNeed, kills: S.kills, levelups: S.levelups, gems: S.gemsGot, gemStreak: S.gemStreak, gold: S.gold || 0, goldTotal: D.game.arcade.survivalGold || 0, coinsGot: S.coinsGot || 0, chestReel: !!(S.paused === 'chest' && !S.chest), holy: S.holyInfo || null, gemsShown: S.gemsShown || null, colHit: S.colHit || 0, flat: true,
+    out.survival = { map: S.map || 'forest', mapName: S.mapName || '속삭임 숲', t: +S.t.toFixed(1), limit: S.limit, mode: S.mode, stage: S.stage, hp: Math.max(0, Math.round(P.hp)), maxHp: Math.round(P.maxHp), lvl: P.lvl, xp: P.xp, xpNeed: P.xpNeed, kills: S.kills, levelups: S.levelups, gems: S.gemsGot, gemStreak: S.gemStreak, gold: S.gold || 0, goldTotal: D.game.arcade.survivalGold || 0, coinsGot: S.coinsGot || 0, chestReel: !!(S.paused === 'chest' && !S.chest), holy: S.holyInfo || null, gemsShown: S.gemsShown || null, colHit: S.colHit || 0, flat: true,
       weapons: S.weapons.map(w => ({ id: w.id, lvl: w.lvl, evolved: !!w.evolved, ko: w.evolved ? SV_WEAPONS[w.id].evo.name : SV_WEAPONS[w.id].ko })), passives: Object.assign({}, S.passives),
       paused: S.paused, draft: S.draft ? S.draft.cards : null, chest: S.chest ? { x: +S.chest.x.toFixed(1), z: +S.chest.z.toFixed(1), t: +S.chest.t.toFixed(1), jackpot: S.chest.jackpot } : null, lastChest: S.lastChest || null,
       offer: S.offer, boss: S.boss ? { hp: S.boss.hp, maxHp: S.boss.maxHp, final: !!S.boss.bossFinal, name: S.bossName || null } : null, bossFinal: !!S.bossFinal, foods: (S.foods || []).map(f => ({ kind: f.kind, x: +f.x.toFixed(1), z: +f.z.toFixed(1) })), buff: S.buffT > 0 ? { kind: S.buffKind, name: S.buffName, t: +S.buffT.toFixed(1) } : null, bossKills: S.bossKills, revived: S.revived, over: S.over, won: S.won, damageFlash: +S.damageFlash.toFixed(2),
@@ -2431,7 +2572,7 @@ W.arcadeState = function(){
     hot: D.arcadeHotInfo(), master: { lv: D.game.arcade.master.lv, xp: D.game.arcade.master.xp, need: D.arcadeMasterNeed(D.game.arcade.master.lv), bonus: +D.arcadeMasterBonus().toFixed(2) },
     hud: W.arcadeHud(), rush: AR.active === 'rush' && AR.rush.cfg ? { squadN: AR.rush.squadN, bestSquad: AR.rush.bestSquad, traveled: AR.rush.traveled, length: AR.rush.cfg.length, speedMul: +(AR.rush.speedMul || 0).toFixed(3), progress: +(AR.rush.progress || 0).toFixed(3), scrollSpeed: +(AR.rush.scrollSpeed || 0).toFixed(2), kills: AR.rush.kills, score: AR.rush.score, weaponName: AR.rush.weaponName || null, hitstop: +(AR.rush.hitstop || 0).toFixed(3), bossWarnT: +(AR.rush.bossWarnT || 0).toFixed(2), barriersBroken: AR.rush.barriersBroken || 0, barrelsExploded: AR.rush.barrelsExploded || 0, planIdx: AR.rush.planIdx || 0, planTotal: (AR.rush.plan || []).length, gateTotal: AR.rush.gateTotal || 0, hazardTotal: AR.rush.hazardTotal || 0, hazards: (AR.rush.hazards || []).map(h => ({ kind: h.kind, x: +h.x.toFixed(2), z: +h.z.toFixed(1), halfW: +h.halfW.toFixed(2), hp: h.hp, maxHp: h.maxHp, alive: h.alive, passed: h.passed })), enemies: (function(){ var m = {}; var arr = []; AR.rush.enemies.forEach(e => { if (!e.alive) return; m[e.role] = (m[e.role] || 0) + 1; arr.push({ role: e.role, x: +e.x.toFixed(2), z: +e.z.toFixed(1), hp: e.hp, maxHp: e.maxHp, spd: +e.spd.toFixed(2), elite: !!e.elite, chargeT: +(e.chargeT || 0).toFixed(2), kb: +(e.kb || 0).toFixed(2) }); }); return arr; })(), enemyRoles: (function(){ var m = {}; AR.rush.enemies.forEach(e => { if (e.alive) m[e.role] = (m[e.role] || 0) + 1; }); return m; })(), gates: AR.rush.gates.map(g => ({ z: +g.z.toFixed(1), a: g.a, b: g.b, x1: g.x1, x2: g.x2, passed: g.passed, moving: !!g.moving, mx: +(g.mx || 0).toFixed(2), tag: g.tag || null })), bulletsAlive: AR.rush.bullets.filter(b => b.alive).length, weapon: AR.rush.weapon || null, bulletStreams: AR.rush.bulletStreams || 0, bulletOx: (function(){ const seen = {}; AR.rush.bullets.forEach(b => { if (b.alive) seen[(+b.ox).toFixed(2)] = 1; }); return Object.keys(seen).map(Number); })(), bulletKinds: (function(){ const m = {}; AR.rush.bullets.forEach(b => { if (b.alive) { const k = b.kind || 'orb'; m[k] = (m[k] || 0) + 1; } }); return m; })(), enemiesAlive: AR.rush.enemies.filter(e => e.alive).length, over: AR.rush.over, won: AR.rush.won, result: AR.rush.result, cam: AR.rush.cam.position.toArray().map(v => +v.toFixed(2)), instanced: { squad: (AR.rush.squadPool || []).filter(q => q.pet.group.visible).length, enemies: (AR.rush.epool || []).filter(q => q.active).length, bullets: AR.rush.bulletMesh ? AR.rush.bulletMesh.count : 0 }, boss: AR.rush.boss ? { hp: AR.rush.boss.hp, maxHp: AR.rush.boss.maxHp, phase: AR.rush.boss.phase || 1 } : null } : null,
     petdoku: AR.pd ? { stage: AR.pd.stage, n: AR.pd.n, grid: AR.pd.grid.slice(), solution: AR.pd.solution, regions: AR.pd.regions, mistakes: AR.pd.mistakes, hints: AR.pd.hints, done: AR.pd.done, won: AR.pd.won, stars: AR.pd.stars, result: AR.pd.result } : null,
-    survival: AR.sv.cfg ? { gold: AR.sv.gold || 0, goldTotal: D.game.arcade.survivalGold || 0, upgrades: Object.assign({}, D.game.arcade.svUpgrades || {}), extraProj: AR.sv.extraProj || 0, heroCls: AR.sv.heroCls, sidekick: AR.sv.petKey, classMod: AR.sv.classMod ? AR.sv.classMod.label : '', hasHero: !!AR.sv.hero, sidekickCd: AR.sv.petCd != null ? +AR.sv.petCd.toFixed(2) : null, stage: AR.sv.stage, mode: AR.sv.mode, limit: AR.sv.limit, t: +AR.sv.t.toFixed(1), paused: AR.sv.paused, lvl: AR.sv.player.lvl, hp: Math.round(AR.sv.player.hp), weapons: AR.sv.weapons.map(w => ({ id: w.id, lvl: w.lvl, evolved: !!w.evolved })), passives: Object.assign({}, AR.sv.passives), kills: AR.sv.kills, gems: AR.sv.gemsGot, levelups: AR.sv.levelups, draft: AR.sv.draft ? AR.sv.draft.cards : null, chest: AR.sv.chest, lastChest: AR.sv.lastChest || null, offer: AR.sv.offer, boss: AR.sv.boss ? { hp: AR.sv.boss.hp, maxHp: AR.sv.boss.maxHp } : null, bossKills: AR.sv.bossKills, over: AR.sv.over, won: AR.sv.won, result: AR.sv.result, instances: { enemies: AR.sv._aliveCount || 0, gems: (AR.sv.gemsShown ? AR.sv.gemsShown.blue + AR.sv.gemsShown.green + AR.sv.gemsShown.red : 0), coins: AR.sv.coinsShown || 0, coinMesh: !!(AR.sv.coinMesh && AR.sv.coinMesh.isInstancedMesh), gemsShown: AR.sv.gemsShown || null, gemTiers: (AR.sv.gemTierMeshes || []).length, pool: (AR.sv.pool || []).filter(p => p.active).length }, cls: AR.sv.cls, starter: AR.sv.starter ? AR.sv.starter.wname : null, crits: AR.sv.crits || 0, gold: AR.sv.gold || 0, coinsGot: AR.sv.coinsGot || 0, chestReel: !!(AR.sv.paused === 'chest' && !AR.sv.chest), holy: AR.sv.holyInfo || null, gemsShown: AR.sv.gemsShown || null, colHit: AR.sv.colHit || 0, colliders: (function(){ const k = {}; (AR.sv.cols || []).forEach(c => { k[c.kind] = (k[c.kind] || 0) + 1; }); return { total: (AR.sv.cols || []).length, kinds: k }; })() } : null,
+    survival: AR.sv.cfg ? { map: AR.sv.map || 'forest', mapName: AR.sv.mapName || '속삭임 숲', gold: AR.sv.gold || 0, goldTotal: D.game.arcade.survivalGold || 0, upgrades: Object.assign({}, D.game.arcade.svUpgrades || {}), extraProj: AR.sv.extraProj || 0, heroCls: AR.sv.heroCls, sidekick: AR.sv.petKey, classMod: AR.sv.classMod ? AR.sv.classMod.label : '', hasHero: !!AR.sv.hero, sidekickCd: AR.sv.petCd != null ? +AR.sv.petCd.toFixed(2) : null, stage: AR.sv.stage, mode: AR.sv.mode, limit: AR.sv.limit, t: +AR.sv.t.toFixed(1), paused: AR.sv.paused, lvl: AR.sv.player.lvl, hp: Math.round(AR.sv.player.hp), weapons: AR.sv.weapons.map(w => ({ id: w.id, lvl: w.lvl, evolved: !!w.evolved })), passives: Object.assign({}, AR.sv.passives), kills: AR.sv.kills, gems: AR.sv.gemsGot, levelups: AR.sv.levelups, draft: AR.sv.draft ? AR.sv.draft.cards : null, chest: AR.sv.chest, lastChest: AR.sv.lastChest || null, offer: AR.sv.offer, boss: AR.sv.boss ? { hp: AR.sv.boss.hp, maxHp: AR.sv.boss.maxHp } : null, bossKills: AR.sv.bossKills, over: AR.sv.over, won: AR.sv.won, result: AR.sv.result, instances: { enemies: AR.sv._aliveCount || 0, gems: (AR.sv.gemsShown ? AR.sv.gemsShown.blue + AR.sv.gemsShown.green + AR.sv.gemsShown.red : 0), coins: AR.sv.coinsShown || 0, coinMesh: !!(AR.sv.coinMesh && AR.sv.coinMesh.isInstancedMesh), gemsShown: AR.sv.gemsShown || null, gemTiers: (AR.sv.gemTierMeshes || []).length, pool: (AR.sv.pool || []).filter(p => p.active).length }, cls: AR.sv.cls, starter: AR.sv.starter ? AR.sv.starter.wname : null, crits: AR.sv.crits || 0, gold: AR.sv.gold || 0, coinsGot: AR.sv.coinsGot || 0, chestReel: !!(AR.sv.paused === 'chest' && !AR.sv.chest), holy: AR.sv.holyInfo || null, gemsShown: AR.sv.gemsShown || null, colHit: AR.sv.colHit || 0, colliders: (function(){ const k = {}; (AR.sv.cols || []).forEach(c => { k[c.kind] = (k[c.kind] || 0) + 1; }); return { total: (AR.sv.cols || []).length, kinds: k }; })() } : null,
     match3: AR.active === 'match3' && W.match3State ? W.match3State() : null,
     suika: W.suikaState ? W.suikaState() : null,
     mole: W.moleState ? W.moleState() : null
@@ -2458,6 +2599,8 @@ W.arcadeDebug = {
   /* v10.10(?v=41): 파랑(v1)·초록(v3)·빨강(v5) 보석 + 황금 코인(v1/v3/v5)을 골고루 흩뿌림 */
   svAddGems(n){ const S = AR.sv; if (!S) return 0; const mix = [['coin', 1], ['coin', 3], ['gem', 1], ['gem', 3], ['gem', 5], ['coin', 5]]; for (let i = 0; i < n; i++) { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { const mx = mix[i % mix.length]; g.alive = true; g.x = S.player.x + ((i % 6) - 2.5) * 0.95 + rnd(-0.18, 0.18); g.z = S.player.z - 3.0 - Math.floor(i / 6) * 0.78 + rnd(-0.12, 0.12); g.v = mx[1]; g.coin = mx[0] === 'coin'; g.ci = g.coin ? -1 : (g.v >= 5 ? 2 : g.v >= 3 ? 1 : 0); g.pulled = false; g.pullSt = 0; g.pvx = 0; g.pvz = 0; g.pspd = 0; } } return S.gems.length; },
   /* v10.10(?v=41): 지형 충돌 검증 훅 — 충돌체 목록 · 가장 가까운 충돌체 · 충돌 보정 프로브 · 순간이동 */
+  svSetMap(key){ const S = AR.sv; if (!S || !S.scene) return null; const r = svApplyTheme(key); return { map: r, mapName: S.mapName }; },
+  svMapInfo(){ const S = AR.sv; if (!S || !S.scene) return null; return { map: S.map || null, mapName: S.mapName || null, forestVisible: !!(S.themeForest && S.themeForest.trunks && S.themeForest.trunks.visible), desertVisible: !!(S.themeDesert && S.themeDesert.visible), ruinsVisible: !!(S.themeRuins && S.themeRuins.visible), fog: S.scene.fog ? '#' + S.scene.fog.color.getHexString() : null, bg: S.scene.background ? '#' + S.scene.background.getHexString() : null, floorMap: (S.themeFloor && S.themeFloor.material.map) ? (S.themeFloor.material.map === W.tex.svSandV46 ? 'sand' : S.themeFloor.material.map === W.tex.svRuinV46 ? 'ruin' : 'moss') : null, dirColor: S.themeLights ? '#' + S.themeLights.dir.color.getHexString() : null }; },
   svColliders(){ const S = AR.sv; if (!S || !S.cols) return null; const kinds = {}; S.cols.forEach(c => { kinds[c.kind] = (kinds[c.kind] || 0) + 1; }); return { total: S.cols.length, kinds: kinds, cell: S.colCell || 0 }; },
   svNearestCollider(kind){ const S = AR.sv; if (!S || !S.cols) return null; const P = S.player; let best = null, bd = 1e9; S.cols.forEach((c, i) => { if (kind && c.kind !== kind) return; const d = Math.hypot(c.x - P.x, c.z - P.z); if (d < bd) { bd = d; best = { i: i, x: +c.x.toFixed(2), z: +c.z.toFixed(2), r: +c.r.toFixed(2), kind: c.kind, dist: +d.toFixed(2) }; } }); return best; },
   svColliderAt(kind, idx){ const S = AR.sv; if (!S || !S.cols) return null; let n = 0; let pick = null; for (let i = 0; i < S.cols.length; i++) { const c = S.cols[i]; if (kind && c.kind !== kind) continue; if (n === (idx || 0)) { pick = c; break; } n++; } if (!pick) return null; return { x: +pick.x.toFixed(2), z: +pick.z.toFixed(2), r: +pick.r.toFixed(2), kind: pick.kind }; },
