@@ -125,10 +125,18 @@ D.RESERVED_ACTORS = Object.freeze({
   witch:'숲의 마녀',blackknight:'흑기사 군주',vampire:'혈월 귀족',druid:'숲의 관리인',cleric:'성역의 사제'
 });
 // Atlas cells are specific to the three existing KayKit textures (8 columns x 4 rows).
-// Textile and knight armor palette cells are recolored; skin, leather, weapons and shield remain identical.
+// STARTER_CLOTH_CELLS = 색상 틴트(염색)로 바뀌는 옷 셀.
+// STARTER_ARMOR_OFF_CELLS = v58: 갑옷 해제(armorOn=false) 때 가벼운 린넨 튜닉(TUNIC_TINT)으로 바뀌는 옷·갑옷 셀.
+//   피부 (0,0) · 머리칼 (1,0) · 눈 (2,0) · 무기/장신구 금속(3,0) 은 절대 건드리지 않는다.
+//   knight  : 붉은 망토(0,1)·리본(2,2) + 강철 갑옷(3,0·4,0·7,0·2,1·7,1) + 가죽 허리띠/패드(6,0)
+//   ranger  : 초록/청록 튜닉(0,1·1,1) + 가죽 어깨·팔(5,0)·장갑(5,2)·끈(6,0)·바지(7,1)·부츠(3,2)  ← rogue.glb
+//   mage    : 보라 로브(0,1) + 자락/바지(7,1) + 장식(2,2) + 소매 커프스(4,0) + 허리띠(5,0) + 부츠(3,2)
 D.STARTER_CLOTH_CELLS=Object.freeze({knight:[[0,1],[2,2],[3,0],[4,0],[7,0],[1,1],[2,1],[7,1]],ranger:[[0,1],[1,1],[1,2],[2,2]],mage:[[0,1],[1,1],[2,1],[7,1],[1,2],[2,2]]});
-function recolorStarterCloth(cls,rgba,w,h,tint){
-  const cells=D.STARTER_CLOTH_CELLS[cls];if(!cells||tint==null)return 0;
+D.STARTER_ARMOR_OFF_CELLS=Object.freeze({knight:[[0,1],[2,2],[3,0],[4,0],[7,0],[1,1],[2,1],[7,1],[6,0]],ranger:[[0,1],[1,1],[5,0],[5,2],[6,0],[7,1],[3,2]],mage:[[0,1],[7,1],[2,2],[1,1],[2,1],[1,2],[4,0],[5,0],[3,2]]});
+D.STARTER_ARMOR_OFF_HIDE=Object.freeze({knight:['Knight_Helmet','Knight_Cape'],ranger:['Rogue_Cape'],mage:['Mage_Hat','Mage_Cape']});
+function recolorStarterCloth(cls,rgba,w,h,tint,armorOff){
+  const cells=armorOff?(D.STARTER_ARMOR_OFF_CELLS[cls]||D.STARTER_CLOTH_CELLS[cls]):D.STARTER_CLOTH_CELLS[cls];
+  if(!cells||tint==null)return 0;
   const target=[(tint>>16)&255,(tint>>8)&255,tint&255];let count=0;
   for(const [cx,cy] of cells){
     for(let y=Math.floor(cy*h/4);y<Math.floor((cy+1)*h/4);y++)for(let x=Math.floor(cx*w/8);x<Math.floor((cx+1)*w/8);x++){
@@ -136,7 +144,8 @@ function recolorStarterCloth(cls,rgba,w,h,tint){
       const r=rgba[i],g=rgba[i+1],b=rgba[i+2],high=Math.max(r,g,b),low=Math.min(r,g,b);
       // The knight uses neutral steel cells for helmet, torso, arms and legs.
       const armor=cls==='knight'&&!((cx===0&&cy===1)||(cx===2&&cy===2));
-      if(!armor&&high-low<18)continue;
+      /* v58: 갑옷 해제 때는 회색 금속(커프스 등)도 린넨으로 염색 · 색 틴트 때는 기존처럼 회색 셀 제외 */
+      if(!armor&&high-low<(armorOff?12:18))continue;
       const shade=.32+.84*(high/255),white=Math.max(0,(high-205)/50)*.12;
       for(let k=0;k<3;k++){const recolored=target[k]*shade+255*white;rgba[i+k]=Math.round(Math.min(255,armor?recolored*.76+[r,g,b][k]*.24:recolored));}
       count++;
@@ -144,13 +153,13 @@ function recolorStarterCloth(cls,rgba,w,h,tint){
   }return count;
 }
 D.recolorStarterCloth=recolorStarterCloth;
-function starterClothTexture(cls,map,tint){
+function starterClothTexture(cls,map,tint,armorOff){
   if(tint==null||!map?.image||typeof document==='undefined')return null;
   try{
     const im=map.image,w=im.width,h=im.height;if(!w||!h)return null;
     const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
     const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0,w,h);
-    const p=ctx.getImageData(0,0,w,h);if(!recolorStarterCloth(cls,p.data,w,h,tint))return null;
+    const p=ctx.getImageData(0,0,w,h);if(!recolorStarterCloth(cls,p.data,w,h,tint,armorOff))return null;
     ctx.putImageData(p,0,0);const tex=map.clone();
     // r149 clone shares Source with its parent. Assign a completely independent Source.
     // Setting tex.image directly would overwrite the GLB atlas and make default impossible to restore.
@@ -256,7 +265,7 @@ function nativeRigHero(cls,opt,g,gear){
     const source = material.map;
     if(source){
       if(!clothMaps.has(source)){
-        const tex = starterClothTexture(cls, source, hex);
+        const tex = starterClothTexture(cls, source, hex, !armorOn);
         clothMaps.set(source, tex);
         if(tex) ownedTextures.add(tex);
       }
@@ -276,8 +285,8 @@ function nativeRigHero(cls,opt,g,gear){
     }
   }
   model.traverse(o=>{if(!o.isMesh&&!o.isSkinnedMesh)return;
-    o.frustumCulled=false;o.castShadow=true;
-    const copy=m=>{let c=m.clone();if(W.toonifyMat)c=W.toonifyMat(c);owned.add(c);
+    o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;
+    const copy=m=>{let c=m.clone();if(c.map&&W._aniso)c.map=W._aniso(c.map,4);if(c.envMapIntensity!=null)c.envMapIntensity=0.45;if(W.toonifyMat)c=W.toonifyMat(c);owned.add(c);
       if(c.color && kept.has(o)){
         c.color.lerp(new THREE.Color(gear.equipStyle==='C'?0xd4aa58:gear.equipStyle==='B'?0xb3c5c9:0x967b5c),gear.equipStyle==='C'?.30:.24);
         if(c.emissive){c.emissive.setHex(0x000000);c.emissiveIntensity=0;}
@@ -290,7 +299,7 @@ function nativeRigHero(cls,opt,g,gear){
     if(o.material)o.material=Array.isArray(o.material)?o.material.map(copy):copy(o.material);
   });
   if(!armorOn){
-    const hideParts={knight:['Knight_Helmet','Knight_Cape'],ranger:['Rogue_Cape'],mage:['Mage_Hat','Mage_Cape']}[cls]||[];
+    const hideParts=D.STARTER_ARMOR_OFF_HIDE[cls]||[];
     model.traverse(o=>{if(o.name&&hideParts.includes(o.name))o.visible=false;});
     model.traverse(o=>{if((o.isMesh||o.isSkinnedMesh)&&o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(mm=>{if(mm){mm.roughness=Math.max(.88,mm.roughness||.88);mm.metalness=.02;if(mm.emissive){mm.emissive.setHex(0x000000);mm.emissiveIntensity=0;}}});}});
   }
@@ -558,9 +567,10 @@ W.makeClassHero = function(cls, opt){
   model.traverse(o => { if (o.name && BUILTIN_WEAPON_RE.test(o.name) && o.name !== 'handslot.r' && o.name !== 'handslot.l') { o.visible = false; if (o.isMesh || o.isSkinnedMesh) { try { o.frustumCulled = false; } catch (e) {} } } });
   model.traverse(o => {
     if (o.isMesh || o.isSkinnedMesh) {
-      o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false;
+      o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
       if (o.material) {
         const mm = o.material.clone(); mm.userData = mm.userData || {};
+        if (mm.map && W._aniso) mm.map = W._aniso(mm.map, 4);
         if (mm.envMapIntensity != null) mm.envMapIntensity = 0.78;
         if (def.tint && mm.color) mm.color.lerp(new THREE.Color(def.tint), 0.42);
         if (tintHex != null && mm.color) { mm.color.lerp(new THREE.Color(tintHex), mm.map ? 0.62 : 0.5); }
@@ -782,6 +792,7 @@ W.refreshFieldHero = function(){
   if (Fd.hero && Fd.hero.group) { try { Fd.hero.dispose?.(); Fd.scene.remove(Fd.hero.group); Fd._atkQueue=[]; } catch (e) {} }
   Fd.hero = W.makeClassHero((D.game.hero || {}).cls || 'knight');
   if (Fd.hero) { Fd.hero.group.position.set(Fd.player.x, Fd.player.y, Fd.player.z); Fd.scene.add(Fd.hero.group); }
+  Fd.heroRollT = 0; Fd._atkQueue = [];
   if (typeof W.onHeroChanged === 'function') { try { W.onHeroChanged(); } catch (e) {} }
 };
 W.heroGearUp = function(n){
