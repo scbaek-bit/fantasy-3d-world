@@ -2044,3 +2044,92 @@ html body #arcadePause.v59m .v59m-tag {
   line-height: 1 !important;
   -webkit-text-box-trim: trim-both; text-box-trim: trim-both; -webkit-text-box-edge: cap alphabetic; text-box-edge: cap alphabetic;
 }
+
+/* ================================================================ v61b (?v=61) — ▾ 전용 상세 정보 드로어 (#51995, ← 일시정지 메뉴와 분리) */
+html body #v59InfoDrawer {
+  position: fixed; inset: 0; z-index: 120; display: none; align-items: flex-end; justify-content: center;
+  pointer-events: auto; touch-action: manipulation;
+  background: rgba(4, 8, 14, .58); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+}
+html body #v59InfoDrawer.on { display: flex; }
+html body #v59InfoDrawer .v59-info-sheet {
+  width: min(100vw, 430px); max-height: 88dvh; margin: 0 auto env(safe-area-inset-bottom, 0px);
+  display: flex; flex-direction: column; box-sizing: border-box;
+  border-radius: 26px 26px 0 0; border: 1px solid rgba(255, 255, 255, .14); border-bottom: 0;
+  background: linear-gradient(180deg, rgba(24, 30, 42, .97) 0%, rgba(10, 14, 20, .98) 100%);
+  box-shadow: 0 -18px 54px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .1);
+  color: #fff; font-family: 'Jalnan', 'yg-jalnan', sans-serif; word-break: keep-all;
+  animation: v59InfoUp .22s ease-out;
+}
+@keyframes v59InfoUp { from { transform: translateY(26px); opacity: .4; } to { transform: none; opacity: 1; } }
+html body #v59InfoDrawer .v59-info-head {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 16px 14px 10px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, .09);
+}
+html body #v59InfoDrawer .v59-info-ttl { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+html body #v59InfoDrawer .v59-info-ttl small { font: 800 11px/1 'Jalnan', sans-serif; color: #FFE27A; letter-spacing: .3px; }
+html body #v59InfoDrawer .v59-info-ttl h3 { margin: 0; font: 900 20px/1.2 'Jalnan', 'yg-jalnan', sans-serif; color: #fff; }
+html body #v59InfoDrawer .v59-info-close {
+  flex: 0 0 auto; width: 40px; height: 40px; padding: 0; border-radius: 50%; line-height: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .22); color: #FFE27A;
+}
+html body #v59InfoDrawer .v59-info-close svg { width: 28px; height: 28px; display: block; transform: rotate(180deg); }
+html body #v59InfoDrawer .v59-info-body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+  padding: 4px 14px 10px; display: flex; flex-direction: column; -webkit-overflow-scrolling: touch;
+}
+html body #v59InfoDrawer .v59-info-foot { flex: 0 0 auto; padding: 10px 14px 14px; border-top: 1px solid rgba(255, 255, 255, .08); }
+html body #v59InfoDrawer .v59-info-resume {
+  width: 100%; height: 46px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .28);
+  background: linear-gradient(180deg, #25D08A, #0FA06A); color: #fff; font: 900 15px/1 'Jalnan', sans-serif;
+  box-shadow: 0 4px 0 rgba(6, 60, 40, .66), 0 8px 18px rgba(0, 0, 0, .35);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+html body #v59InfoDrawer .v59-info-resume:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(6, 60, 40, .66); }
+html body #v59InfoDrawer .v59m-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+html body #v59InfoDrawer .v59m-stat {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0;
+  padding: 9px 4px; border-radius: 14px; background: rgba(255, 255, 255, .075); border: 1px solid rgba(255, 255, 255, .09);
+}
+html body #v59InfoDrawer .v59m-stat em { font: 700 10.5px/1.1 'Jalnan', sans-serif; font-style: normal; color: rgba(255, 255, 255, .65); white-space: nowrap; }
+html body #v59InfoDrawer .v59m-stat b { font: 900 14.5px/1.15 'Jalnan', sans-serif; color: #FFE27A; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+html body #v59InfoDrawer .v59m-sec { margin-top: 2px; }
+html body #v59InfoDrawer .v59m-sec-t { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 7px; font: 900 13.5px/1 'Jalnan', sans-serif; color: #fff; }
+html body #v59InfoDrawer .v59m-sec-t em { font-style: normal; font-weight: 700; font-size: 11px; color: rgba(255, 255, 255, .58); }
+html body #v59InfoDrawer .v59m-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+html body #v59InfoDrawer .v59m-item {
+  display: flex; align-items: center; gap: 8px; min-width: 0; padding: 7px 9px 7px 6px; border-radius: 14px;
+  background: rgba(255, 255, 255, .075); border: 1px solid rgba(255, 255, 255, .1);
+}
+html body #v59InfoDrawer .v59m-item img { width: 34px; height: 34px; object-fit: contain; flex: 0 0 auto; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)); }
+html body #v59InfoDrawer .v59m-item b { font: 800 12.5px/1.2 'Jalnan', sans-serif; color: #fff; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body #v59InfoDrawer .v59m-item i { font-style: normal; font: 900 11.5px/1 'Jalnan', sans-serif; color: #FFB44A; flex: 0 0 auto; }
+html body #v59InfoDrawer .v59m-item.evo { border-color: rgba(255, 212, 94, .7); background: rgba(60, 42, 10, .5); }
+html body #v59InfoDrawer .v59m-item.evo i { color: #FFD45E; }
+html body #v59InfoDrawer .v59m-item.p i { color: #BFA8FF; }
+html body #v59InfoDrawer .v59m-empty { font: 700 11.5px/1.4 'Jalnan', sans-serif; color: rgba(255, 255, 255, .45); padding: 4px 2px 6px; }
+html body #v59InfoDrawer .v59m-row {
+  display: flex; align-items: center; gap: 9px; padding: 8px 10px; margin-bottom: 6px; border-radius: 14px;
+  background: rgba(255, 255, 255, .075); border: 1px solid rgba(255, 255, 255, .1);
+}
+html body #v59InfoDrawer .v59m-row.evo.ready { border-color: rgba(255, 212, 94, .85); background: rgba(64, 46, 10, .5); }
+html body #v59InfoDrawer .v59m-row.evo.done { border-color: rgba(255, 212, 94, .9); background: rgba(52, 42, 18, .55); }
+html body #v59InfoDrawer .v59m-row-lb { display: flex; flex-direction: column; gap: 3px; flex: 1 1 auto; min-width: 0; }
+html body #v59InfoDrawer .v59m-row-lb b { font: 800 12.5px/1.2 'Jalnan', sans-serif; color: #fff; }
+html body #v59InfoDrawer .v59m-row-lb em { font-style: normal; font: 700 11px/1.25 'Jalnan', sans-serif; color: rgba(255, 255, 255, .68); }
+html body #v59InfoDrawer .v59m-goal-ic { width: 34px; height: 34px; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; }
+html body #v59InfoDrawer .v59m-goal-ic img { width: 32px; height: 32px; object-fit: contain; }
+html body #v59InfoDrawer .v59m-mini { width: 54px; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, .14); overflow: hidden; flex: 0 0 auto; }
+html body #v59InfoDrawer .v59m-mini i { display: block; height: 100%; background: linear-gradient(90deg, #37E07A, #FFD24A); border-radius: 999px; }
+html body #v59InfoDrawer .v59m-buy {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 36px; padding: 0 12px 0 7px;
+  border-radius: 999px; border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .09);
+  color: rgba(255, 255, 255, .55); font: 900 12.5px/1 'Jalnan', sans-serif;
+}
+html body #v59InfoDrawer .v59m-buy img { width: 20px; height: 20px; object-fit: contain; }
+html body #v59InfoDrawer .v59m-buy.can { background: linear-gradient(180deg, #FFE167, #FFB21F); color: #3B2500; border-color: rgba(255, 255, 255, .5); }
+html body #v59InfoDrawer .v59m-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+html body #v59InfoDrawer .v59m-tag { font: 800 11px/1 'Jalnan', sans-serif; padding: 5px 9px; border-radius: 999px; background: rgba(127, 243, 255, .16); color: #9FE9FF; border: 1px solid rgba(127, 243, 255, .35); }
+html body #v59InfoDrawer .v59m-note { font: 700 12px/1.55 'Jalnan', sans-serif; color: rgba(255, 255, 255, .8); padding: 8px 11px; border-radius: 13px; background: rgba(255, 255, 255, .055); }
+html body #v59InfoDrawer .v59m-note.goal { color: #EAFBFF; background: rgba(127, 243, 255, .1); border: 1px solid rgba(127, 243, 255, .24); }

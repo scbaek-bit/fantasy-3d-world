@@ -1759,9 +1759,9 @@ const SV_THEMES = {
     pilCol: 0x7a72b8, capCol: 0x9a90d8, rockCol: 0x5d5894, graveCol: 0x655e9e, lanternPostCol: 0x3a3468, lanternCol: 0xa898ff, ringCol: 0xb7a4ff, moonCol: 0xc9c2ff },
   /* v53: 5판마다 바뀌는 6챕터 바이옴 (1~5 숲 · 6~10 사막 · 11~15 설원 · 16~20 늪 · 21~25 화산 · 26~30 하늘섬) */
   snow: { key: 'snow', ko: '서리 설원', short: '설원', sub: '눈과 얼음 · 눈 덮인 소나무와 빙결 수정 · 차가운 햇살', col: '#BFE8FF', sparkCol: 0xdff4ff,
-    bg: 0x8fc4ee, fog: 0xcfeeff, hemi: [0xffffff, 0x9fc6ea, 0.80], dir: 0xfff8e8, dirI: 1.05, dirPos: [-14, 26, 10], fill: 0x9fd4ff, fillI: 0.32, amb: 0x7a9cc8, ambI: 0.30,
-    floorCol: 0xffffff, plazaCol: 0xbcd9f2, rimCol: 0x8fb8e0, pathCol: 0xcfe6f8,
-    pilCol: 0xcfe6fa, capCol: 0xf6fbff, rockCol: 0xb8d2ec, graveCol: 0xd6e8f8, lanternPostCol: 0x6a8ab0, lanternCol: 0xaee4ff, ringCol: 0x9fe0ff, moonCol: 0xffffff },
+    bg: 0x7496bd, fog: 0x8ea9c9, hemi: [0xbfd8f2, 0x3c587c, 0.52], dir: 0xdfeaff, dirI: 0.74, dirPos: [-14, 26, 10], fill: 0x7fa8d8, fillI: 0.22, amb: 0x3f5d84, ambI: 0.24,
+    floorCol: 0x4f76a4, plazaCol: 0x7f9fc4, rimCol: 0x5f80a8, pathCol: 0x7f9fc4,
+    pilCol: 0x93b1d0, capCol: 0xcfe0f2, rockCol: 0x7b9ab8, graveCol: 0x93b0cc, lanternPostCol: 0x4f6e90, lanternCol: 0xaee4ff, ringCol: 0x9fe0ff, moonCol: 0xbcd4ec },
   swamp: { key: 'swamp', ko: '수정 늪', short: '늪', sub: '짙은 이끼늪과 발광 버섯 · 초록 포자 안개 · 형광 연두', col: '#9DFF7A', sparkCol: 0xc8ff7a,
     bg: 0x0c2014, fog: 0x1e3e26, hemi: [0x9fe0a0, 0x162a12, 0.48], dir: 0xa8ffb0, dirI: 0.66, dirPos: [8, 20, -10], fill: 0x4cd07a, fillI: 0.26, amb: 0x21402a, ambI: 0.22,
     floorCol: 0xffffff, plazaCol: 0x54764a, rimCol: 0x34522e, pathCol: 0x3c341e,
@@ -2057,7 +2057,7 @@ function svMakeSkyFloorTex(){
 }
 /* 6챕터 공용 광장·길 — 테마 팔레트 모자이크 + 바이옴 디테일 */
 const SV_BIOME_PAL = {
-  snow:    { base: '#cfe4f6', pal: ['#c2dbf2', '#d6ebfa', '#b3d0ec', '#e8f5ff', '#bdd8f0'], accent: '#ffffff', motif: 'snow' },
+  snow:    { base: '#648aba', pal: ['#6a90bd', '#7397c2', '#5d82b2', '#7b9ec8', '#6388b6'], accent: '#bcd6ee', motif: 'snow' },
   swamp:   { base: '#2a4a2a', pal: ['#3e5a3c', '#344f34', '#486844', '#2f4830', '#425e40'], accent: '#9dff6a', motif: 'swamp' },
   volcano: { base: '#2a1c1a', pal: ['#3a2a26', '#2e2220', '#44302a', '#261c1a', '#3c2a26'], accent: '#ff8a3c', motif: 'lava' },
   sky:     { base: '#8ec6ff', pal: ['#7fbcf5', '#9ad0ff', '#6fb0f0', '#b4dcff', '#86c4f8'], accent: '#fff6c8', motif: 'sky' }
@@ -2391,7 +2391,7 @@ function svBuildThemeDecor(sc){
     ice.frustumCulled = false; let ic = 0;
     for (let i = 0; i < nP && ic < 60; i += 2) { const sp = spots.pils[i]; const sc0 = 0.8 + (i % 3) * 0.25; p4.set(sp[0], 0, sp[1]); e4.set(0, (i * 1.9) % 6.28, (i % 3) * 0.06 - 0.06); q4.setFromEuler(e4); s4.set(sc0 * 0.9, sc0, sc0 * 0.9); m4.compose(p4, q4, s4); ice.setMatrixAt(ic, m4); ice.setColorAt(ic, new THREE.Color().setHSL(0.55 + (i % 3) * 0.02, 0.55, 0.78)); ic++; if (i % 4 === 0) glowSprite(gS, sp[0], 2.0 * sc0, sp[1], i % 8 === 0 ? 0xbfe8ff : 0x8fd8ff, 3.6 * sc0, 0.6); }
     ice.count = ic; ice.instanceMatrix.needsUpdate = true; if (ice.instanceColor) ice.instanceColor.needsUpdate = true; gS.add(ice); S.themeIce = ice;
-    glowSprite(gS, 0, 9, -14, 0xffffff, 26, 0.55);
+    glowSprite(gS, 0, 10, -14, 0x9fc8f0, 18, 0.10);
   } catch (e) {}
   try {
     /* ---- 수정 늪: 발광 버섯 + 늪 안개 ---- */
