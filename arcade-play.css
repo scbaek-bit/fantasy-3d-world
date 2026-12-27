@@ -1684,6 +1684,10 @@ html body #arcadePlay.v59 #v59Hud .v59-back {
   text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
 }
 html body #arcadePlay.v59 #v59Hud .v59-back:active { transform: scale(.94); }
+html body #arcadePlay.v59 #v59Hud .v59-back svg {
+  width: 30px; height: 30px; display: block; overflow: visible; pointer-events: none;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .45));
+}
 
 /* ⑥ 컴팩트 슬롯 줄 (무기/버프/목표) + ▾ 상세 메뉴 칩 */
 html body #arcadePlay.v59 #v59Hud .v59-slots {
@@ -1721,13 +1725,17 @@ html body #arcadePlay.v59 #v59Hud .v59-slot.wpill { width: auto; height: 30px; p
 html body #arcadePlay.v59 #v59Hud .v59-slot.wpill img { width: 22px; height: 22px; }
 html body #arcadePlay.v59 #v59Hud .v59-slot.wpill b { font: 900 11px/1 'Jalnan', sans-serif; color: #fff; white-space: nowrap; }
 html body #arcadePlay.v59 #v59Hud .v59-more {
-  width: 32px; height: 28px; margin-left: 2px; padding: 0; border-radius: 999px; flex: 0 0 auto;
+  width: 34px; height: 34px; margin-left: 2px; padding: 0; border-radius: 50%; flex: 0 0 auto;
   display: inline-flex; align-items: center; justify-content: center;
   background: rgba(10, 16, 24, .52); border: 1px solid rgba(255, 255, 255, .2);
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   color: #FFE27A; font: 900 13px/1 'Jalnan', sans-serif; box-shadow: 0 2px 8px rgba(0, 0, 0, .28);
 }
 html body #arcadePlay.v59 #v59Hud .v59-more i { font-style: normal; line-height: 1; transform: translateY(-1px); }
+html body #arcadePlay.v59 #v59Hud .v59-more svg {
+  width: 27px; height: 27px; display: block; overflow: visible; pointer-events: none;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .4));
+}
 html body #arcadePlay.v59 #v59Hud .v59-more:active { transform: scale(.92); }
 
 /* 매치-3 목표 슬롯 (#m3Goals 내부를 슬롯 줄에 그대로 미러링) */
@@ -1988,3 +1996,51 @@ html body #arcadePause.v59m > button.v59m-leave::before { content: ''; width: 22
 html body #arcadePause.v59m > button:active { transform: translateY(1px); }
 
 html body #arcadePause.v59m button:focus-visible { outline: 2px solid rgba(255, 226, 122, .9) !important; outline-offset: 2px !important; }
+
+/* ================================================================ v61 (?v=61) — ① ←·▾ 원형 버튼 광학 비율(#51953·43360) ② 알약·버튼 라벨 100% 광학 중앙 정렬(#50277·43319) */
+/* ① ←·▾ SVG 아이콘 — 지름의 53~55% 스팬, 정확한 50/50 광학 중앙 (arcade-play.css 상단 규칙의 svg 판) */
+html body #arcadePlay.v59 #v59Hud .v59-back,
+html body #arcadePlay.v59 #v59Hud .v59-more { line-height: 0; box-sizing: border-box; }
+/* ② 5종 HUD 알약·칩·배지·슬롯·버튼 라벨 — 여기어때 잘난체 글리프 상하 광학 보정(캡 트림)으로 박스 정중앙 */
+html body #arcadePlay.v59 #v59Hud :is(.v59-lv, .v59-chip, .v59-slot.wpill, .v59-slot.buff, .v59-slot-lv, .v59-hp b, .v59-boost span, .v59-boost b) {
+  -webkit-text-box-trim: trim-both; text-box-trim: trim-both; -webkit-text-box-edge: cap alphabetic; text-box-edge: cap alphabetic;
+}
+html body #arcadePlay.v59 #v59Hud .v59-lv,
+html body #arcadePlay.v59 #v59Hud .v59-chip em,
+html body #arcadePlay.v59 #v59Hud .v59-chip b,
+html body #arcadePlay.v59 #v59Hud .v59-slot.wpill b,
+html body #arcadePlay.v59 #v59Hud .v59-slot.buff b,
+html body #arcadePlay.v59 #v59Hud .v59-slot.buff i,
+html body #arcadePlay.v59 #v59Hud .v59-boost span,
+html body #arcadePlay.v59 #v59Hud .v59-boost b {
+  display: inline-flex; align-items: center; justify-content: center; line-height: 1; padding-top: 0; padding-bottom: 0;
+}
+html body #arcadePlay.v59 #v59Hud .v59-slot-lv {
+  display: inline-flex; align-items: center; justify-content: center; line-height: 1 !important; padding: 0 3px;
+}
+html body #arcadePlay.v59 #v59Hud .v59-hp b { display: inline-flex; align-items: center; line-height: 1; }
+html body #arcadePlay.v59 #v59Hud .v59-slots .m3-goal { box-sizing: border-box; }
+html body #arcadePlay.v59 #v59Hud .v59-slots .m3-goal b,
+html body #arcadePlay.v59 #v59Hud .v59-slots .m3-goal small { display: inline-flex; align-items: center; line-height: 1; }
+/* 펫 타일 킹 — 하단 4종 도구 버튼 + 안내 줄 + 칸 배지 라벨 광학 정중앙 */
+html body #arcadePlay #tileHud .v96-tkbtn .tk-lbl,
+html body #arcadePlay #tileHud .v96-tkbtn .tk-raise-lbl {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  line-height: 1 !important; height: auto !important; padding-top: 0 !important; padding-bottom: 0 !important; text-align: center !important;
+  -webkit-text-box-trim: trim-both !important; text-box-trim: trim-both !important; -webkit-text-box-edge: cap alphabetic !important; text-box-edge: cap alphabetic !important;
+}
+html body #arcadePlay #tileHud .v96-tkbtn i {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; line-height: 1 !important; padding: 0 4px !important;
+}
+html body #arcadePlay.v59 #tileHud .v96-foot .tk-footline > span,
+html body #arcadePlay.v59 #tileHud .v96-foot .tk-footline > b {
+  display: inline-flex !important; align-items: center !important; line-height: 1 !important; min-height: 0 !important;
+  -webkit-text-box-trim: trim-both !important; text-box-trim: trim-both !important; -webkit-text-box-edge: cap alphabetic !important; text-box-edge: cap alphabetic !important;
+}
+html body #arcadePlay.v59 #tileHud .v96-foot .tk-footline > b { justify-content: center !important; }
+html body #arcadePause.v59m .v59m-act,
+html body #arcadePause.v59m .v59m-buy,
+html body #arcadePause.v59m .v59m-tag {
+  line-height: 1 !important;
+  -webkit-text-box-trim: trim-both; text-box-trim: trim-both; -webkit-text-box-edge: cap alphabetic; text-box-edge: cap alphabetic;
+}

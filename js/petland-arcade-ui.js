@@ -9,7 +9,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=60'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=61'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -1091,12 +1091,15 @@ const V59_ICONS = {
   mute: 'assets/artpack/suika/bell.webp',
   coin: 'assets/artpack/boosters-a/bonus_coins.webp'
 };
-const V59_RUSH_ART = { shotgun: 'assets/artpack/survival-aqua/arrow.webp', fire: 'assets/artpack/survival-aqua/fireball.webp', holy: 'assets/artpack/survival-aqua/sword.webp', axe: 'assets/artpack/survival-aqua/axe.webp', laser: 'assets/artpack/boosters-a/lightning_orb.webp' };
+const V59_RUSH_ART = { basic: 'assets/artpack/survival-aqua/orb.webp', shotgun: 'assets/artpack/survival-aqua/arrow.webp', fire: 'assets/artpack/survival-aqua/fireball.webp', holy: 'assets/artpack/survival-aqua/sword.webp', axe: 'assets/artpack/survival-aqua/axe.webp', laser: 'assets/artpack/boosters-a/lightning_orb.webp' };
+/* v61(#51953·43360): 원형 ←·▾ 버튼 광학 비율 — 굵고 둥근 SVG 스트로크(2.9)가 원 지름의 53~55%를 채우고 정중앙 */
+const V59_SVG_BACK = '<svg class="v59-ico v59-ico-back" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11.4 5.6 5 12l6.4 6.4" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const V59_SVG_MORE = '<svg class="v59-ico v59-ico-more" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.2 8.7 12 15.5l6.8-6.8" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const V59_TK_ICONS = { undo: 'assets/ui/tileking-tools/tk-undo.webp', wand: 'assets/ui/tileking-tools/tk-wand.webp', shuffle: 'assets/ui/tileking-tools/tk-shuffle.webp', raise: 'assets/ui/tileking-tools/tk-raise.webp' };
 const V59_TK_NAMES = { undo: '되돌리기', wand: '마법봉', shuffle: '섞기', raise: '올리기' };
 const V59_TK_TQ = '?v=54';
 
-function v59MoreHtml(){ return '<button type="button" class="v59-more" aria-label="상세 메뉴 펼치기"><i>▾</i></button>'; }
+function v59MoreHtml(){ return '<button type="button" class="v59-more" aria-label="상세 메뉴 펼치기">' + V59_SVG_MORE + '</button>'; }
 function v59ChipsHtml(chips){ return (chips || []).map(c => '<span class="v59-chip"><em>' + esc(c[0]) + '</em><b>' + esc(c[1]) + '</b></span>').join(''); }
 function v59SvArt(id, evolved){ return (evolved && SV_ART_EVO[id]) ? SV_ART_EVO[id] : SV_ART[id]; }
 function v59SvWeapons(sv){
@@ -1207,7 +1210,7 @@ V59.model = function(gid){
   }
   if (gid === 'rush' && hud.rush) {
     const r = hud.rush; const wp = r.weapon || null; const wname = r.weaponName || '기본 연사';
-    const wart = wp ? (V59_RUSH_ART[wp] || '') : '';
+    const wart = wp ? (V59_RUSH_ART[wp] || V59_RUSH_ART.basic) : V59_RUSH_ART.basic;
     const wpill = '<span class="v59-slot wpill">' + (wart ? '<img src="' + wart + AV + '" alt="" draggable="false">' : '') + '<b>' + esc(wname) + '</b></span>';
     const bossHp = r.boss ? Math.max(0, Math.round(r.boss.hp)) + ' / ' + Math.round(r.boss.maxHp) : (r.bossSpawned ? '격파!' : '대기 중');
     return {
@@ -1266,7 +1269,7 @@ V59.ensure = function(){
     '<span class="v59-lv" id="v59Lv">Lv.1</span>' +
     '<div class="v59-chips" id="v59Chips"></div>' +
     '<div class="v59-center"><b id="v59Big"></b><span id="v59Sub"></span></div>' +
-    '<button type="button" class="v59-back" id="v59Back" aria-label="일시정지 · 상세 메뉴">←</button>' +
+    '<button type="button" class="v59-back" id="v59Back" aria-label="일시정지 · 상세 메뉴">' + V59_SVG_BACK + '</button>' +
     '<div class="v59-slots" id="v59Slots"></div>' +
     '<div class="v59-hp" id="v59Hp" hidden><span class="v59-hp-track"><i id="v59HpFill"></i></span><b id="v59HpTxt"></b></div>' +
     '<button type="button" class="v59-boost" id="v59Boost" hidden><span>부스트</span><b id="v59BoostTxt">READY</b></button>';

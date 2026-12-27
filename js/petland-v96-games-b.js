@@ -796,7 +796,7 @@ function tkFace(x, cx, cy, r, ty){
   // v9.7: 6종 글로시 일러스트 타일 페이스 스프라이트
   if (_nm && V96.mgDraw(x, _nm, cx, cy, r * 2.06, r * 2.06, 1)) return;
   const T = _T24;
-  V96.rr(x, cx - r, cy - r, r * 2, r * 2, r * 0.42); x.fillStyle = T.c; x.fill(); x.lineWidth = 3; x.strokeStyle = P.ink; x.stroke();
+  V96.rr(x, cx - r, cy - r, r * 2, r * 2, r * 0.42); x.fillStyle = T.c; x.fill(); x.lineWidth = 1.6; x.strokeStyle = 'rgba(60,52,110,.3)'; x.stroke();
   V96.rr(x, cx - r * 0.78, cy - r * 0.8, r * 1.56, r * 0.42, r * 0.24); x.fillStyle = 'rgba(255,255,255,.55)'; x.fill();
   x.fillStyle = P.ink;
   x.beginPath(); x.arc(cx - r * 0.36, cy - r * 0.08, r * 0.13, 0, TAU); x.fill(); x.beginPath(); x.arc(cx + r * 0.36, cy - r * 0.08, r * 0.13, 0, TAU); x.fill();
@@ -822,18 +822,23 @@ function tileDraw(){
     let flipX = 1;
     if (t.revealT > 0) { const u = 1 - t.revealT / 0.34; flipX = Math.abs(Math.cos(u * Math.PI)); if (flipX < 0.12) flipX = 0.12; x.translate(r.x + 23, r.y + 23); x.scale(flipX, 1 + Math.sin(u * Math.PI) * 0.14); x.translate(-(r.x + 23), -(r.y + 23)); }
     if (t.blind) {
-      /* 뒤집힌 ? 블라인드 타일 (아직 가려져 있음) */
-      V96.rr(x, r.x, r.y + 5, r.w, r.h, 12); x.fillStyle = 'rgba(10,6,40,.55)'; x.fill();
-      V96.rr(x, r.x, r.y, r.w, r.h, 12); x.fillStyle = dim ? '#3f3a78' : '#5560d8'; x.fill(); x.lineWidth = 3.5; x.strokeStyle = P.ink; x.stroke();
-      V96.rr(x, r.x + 4, r.y + 4, r.w - 8, r.h * 0.30, 8); x.fillStyle = 'rgba(255,255,255,.22)'; x.fill();
+      /* 뒤집힌 ? 블라인드 타일 (v61(#50232): 두꺼운 검정 테두리 → 얇은 글로시 림 + 부드러운 그림자) */
+      x.save(); x.shadowColor = 'rgba(14,8,42,.42)'; x.shadowBlur = 7; x.shadowOffsetY = 3;
+      V96.rr(x, r.x, r.y, r.w, r.h, 12); x.fillStyle = dim ? '#3f3a78' : '#5560d8'; x.fill(); x.restore();
+      V96.rr(x, r.x, r.y, r.w, r.h, 12); x.lineWidth = 1.4; x.strokeStyle = dim ? 'rgba(28,20,74,.34)' : 'rgba(36,26,96,.42)'; x.stroke();
+      V96.rr(x, r.x + 4, r.y + 4, r.w - 8, r.h * 0.30, 8); x.fillStyle = dim ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.28)'; x.fill();
       x.save(); x.fillStyle = '#FFE887'; x.font = "800 24px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.lineWidth = 5; x.strokeStyle = 'rgba(30,16,60,.9)'; x.strokeText('?', r.x + 23, r.y + 26); x.fillText('?', r.x + 23, r.y + 26); x.restore();
+      x.lineWidth = 4; x.strokeStyle = 'rgba(30,16,60,.72)'; x.strokeText('?', r.x + 23, r.y + 24); x.fillText('?', r.x + 23, r.y + 24); x.restore();
     } else {
-      // 흰 젤리 타일 베벨
-      V96.rr(x, r.x, r.y + 5, r.w, r.h, 12); x.fillStyle = 'rgba(10,6,40,.55)'; x.fill();
-      V96.rr(x, r.x, r.y, r.w, r.h, 12); x.fillStyle = dim ? '#b9b4cc' : '#ffffff'; x.fill(); x.lineWidth = 3.5; x.strokeStyle = P.ink; x.stroke();
-      V96.rr(x, r.x + 4, r.y + 4, r.w - 8, r.h * 0.32, 8); x.fillStyle = dim ? 'rgba(255,255,255,.25)' : 'rgba(255,255,255,.85)'; x.fill();
-      x.globalAlpha = dim ? 0.55 : 1; tkFace(x, r.x + 23, r.y + 25, 18, t.type);
+      // 흰 젤리 타일 베벨 (v61: 3.5px 검정 아웃라인 제거 → 부드러운 드롭섀도 + 1.4px 글로시 림)
+      x.save(); x.shadowColor = dim ? 'rgba(14,8,42,.30)' : 'rgba(18,10,48,.36)'; x.shadowBlur = 8; x.shadowOffsetY = 3;
+      V96.rr(x, r.x, r.y, r.w, r.h, 12); x.fillStyle = dim ? '#bcb7cf' : '#ffffff'; x.fill(); x.restore();
+      V96.rr(x, r.x, r.y, r.w, r.h, 12); x.lineWidth = 1.4; x.strokeStyle = dim ? 'rgba(44,36,86,.24)' : 'rgba(70,62,120,.26)'; x.stroke();
+      V96.rr(x, r.x + 4, r.y + 4, r.w - 8, r.h * 0.34, 8); x.fillStyle = dim ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.82)'; x.fill();
+      /* v61: 상단 1px 흰 하이라이트 림으로 상용 매치 타일의 말랑한 젤리 입체감 */
+      x.save(); x.lineWidth = 1; x.strokeStyle = dim ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.9)';
+      x.beginPath(); x.moveTo(r.x + 12, r.y + 2.2); x.lineTo(r.x + r.w - 12, r.y + 2.2); x.stroke(); x.restore();
+      x.globalAlpha = dim ? 0.58 : 1; tkFace(x, r.x + 23, r.y + 24.5, 18.5, t.type);
     }
     x.restore();
   }
@@ -848,7 +853,7 @@ function tileDraw(){
   /* v10.8: 트레이 위 임시 보관 3칸 (위로 올리기) */
   { const rs = tkRaiseRects(); for (let i = 0; i < rs.length; i++) { const r = rs[i]; x.save(); V96.rr(x, r.x, r.y, r.w, r.h, 11); x.fillStyle = i < G.raiseSlots.length ? 'rgba(255,255,255,.94)' : 'rgba(42,26,110,.42)'; x.fill(); x.setLineDash([5, 4]); x.lineWidth = 2.6; x.strokeStyle = i < G.raiseSlots.length ? '#ffc83d' : 'rgba(255,200,61,.62)'; x.stroke(); x.restore(); if (i < G.raiseSlots.length) tkFace(x, r.x + 23, r.y + 23, 16, G.raiseSlots[i]); else if (i === 2 && !G.raiseSlots.length) { x.save(); x.fillStyle = 'rgba(255,240,190,.85)'; x.font = "700 9px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('임시 5칸', r.x + r.w / 2, r.y + r.h / 2 + 1); x.restore(); } } }
   // 날아가는 타일
-  for (const f of G.fly) { const _du = f.dur || 0.28; const u = clamp(f.t / _du, 0, 1); const _fi = (f.tok != null && G.trayTok) ? G.trayTok.indexOf(f.tok) : -1; let _tx = f.x1; if (_fi >= 0) { const _rr2 = tr[_fi]; if (_rr2) _tx = _rr2.x + 24; } const ux = 1 - Math.pow(1 - u, 1.5); const px = f.x0 + (_tx - f.x0) * ux, py = f.y0 + (f.y1 - f.y0) * u - Math.sin(u * Math.PI) * 70; x.save(); x.globalAlpha = 1 - u * 0.08; const fs = 1 + 0.1 * Math.sin(u * Math.PI); x.translate(px, py); x.scale(fs, fs); V96.rr(x, -23, -23, 46, 46, 12); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 3; x.strokeStyle = P.ink; x.stroke(); tkFace(x, 0, 0, 20, f.type); x.restore(); }
+  for (const f of G.fly) { const _du = f.dur || 0.28; const u = clamp(f.t / _du, 0, 1); const _fi = (f.tok != null && G.trayTok) ? G.trayTok.indexOf(f.tok) : -1; let _tx = f.x1; if (_fi >= 0) { const _rr2 = tr[_fi]; if (_rr2) _tx = _rr2.x + 24; } const ux = 1 - Math.pow(1 - u, 1.5); const px = f.x0 + (_tx - f.x0) * ux, py = f.y0 + (f.y1 - f.y0) * u - Math.sin(u * Math.PI) * 70; x.save(); x.globalAlpha = 1 - u * 0.08; const fs = 1 + 0.1 * Math.sin(u * Math.PI); x.translate(px, py); x.scale(fs, fs); V96.rr(x, -23, -23, 46, 46, 12); x.save(); x.shadowColor = 'rgba(18,10,48,.34)'; x.shadowBlur = 6; x.shadowOffsetY = 2; x.fillStyle = '#fff'; x.fill(); x.restore(); V96.rr(x, -23, -23, 46, 46, 12); x.lineWidth = 1.4; x.strokeStyle = 'rgba(70,62,120,.26)'; x.stroke(); tkFace(x, 0, 0, 20, f.type); x.restore(); }
   for (const p of G.parts) { x.globalAlpha = clamp(p.life / p.max, 0, 1); x.fillStyle = p.c; x.beginPath(); x.arc(p.x, p.y, p.r, 0, TAU); x.fill(); } x.globalAlpha = 1;
   for (const q of G.pops) { const u = q.t / q.dur; x.save(); x.globalAlpha = clamp(1 - u * u, 0, 1); x.font = "800 24px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.lineWidth = 6; x.strokeStyle = 'rgba(30,16,60,.9)'; x.strokeText(q.text, q.x, q.y - u * 26); x.fillStyle = q.c || '#FFF7E6'; x.fillText(q.text, q.x, q.y - u * 26); x.restore(); }
 }
