@@ -175,6 +175,32 @@ function nativeRigHero(cls,opt,g,gear){
   const TUNIC_TINT=0xdcc9a4;
   const tint=armorOn?(opt.tint!==undefined?opt.tint:gear.tint):TUNIC_TINT;
   const owned=new Set(),ownedTextures=new Set(),clothMaps=new Map();
+  // Keep the original palette for the selected preview rig, never the previous tint.
+  const previewCloth = opt.preview && armorOn ? new Map() : null;
+  function tintCloth(material, hex){
+    if(hex == null) return;
+    const source = material.map;
+    if(source){
+      if(!clothMaps.has(source)){
+        const tex = starterClothTexture(cls, source, hex);
+        clothMaps.set(source, tex);
+        if(tex) ownedTextures.add(tex);
+      }
+      const tex = clothMaps.get(source);
+      if(tex) material.map = tex;
+      else material.color.lerp(new THREE.Color(hex), .55);
+    }else material.color.lerp(new THREE.Color(hex), .65);
+  }
+  function setPreviewTint(hex){
+    for(const tex of ownedTextures) tex.dispose();
+    ownedTextures.clear();
+    clothMaps.clear();
+    for(const [material, original] of previewCloth){
+      material.map = original.map;
+      material.color.copy(original.color);
+      tintCloth(material, hex);
+    }
+  }
   model.traverse(o=>{if(!o.isMesh&&!o.isSkinnedMesh)return;
     o.frustumCulled=false;o.castShadow=true;
     const copy=m=>{const c=m.clone();owned.add(c);
@@ -182,10 +208,9 @@ function nativeRigHero(cls,opt,g,gear){
         c.color.lerp(new THREE.Color(gear.equipStyle==='C'?0xd4aa58:gear.equipStyle==='B'?0xb3c5c9:0x967b5c),gear.equipStyle==='C'?.30:.24);
         if(c.emissive){c.emissive.setHex(0x000000);c.emissiveIntensity=0;}
         c.roughness=.83;c.metalness=.03;
-      }else if(c.color&&tint!=null){
-        if(c.map){if(!clothMaps.has(c.map)){const tex=starterClothTexture(cls,c.map,tint);clothMaps.set(c.map,tex);if(tex)ownedTextures.add(tex);}
-          const tex=clothMaps.get(c.map);if(tex)c.map=tex;else c.color.lerp(new THREE.Color(tint),.55);
-        }else c.color.lerp(new THREE.Color(tint),.65);
+      }else if(c.color){
+        if(previewCloth) previewCloth.set(c, {map:c.map, color:c.color.clone()});
+        tintCloth(c, tint);
       }
       return c;};
     if(o.material)o.material=Array.isArray(o.material)?o.material.map(copy):copy(o.material);
@@ -419,7 +444,9 @@ function nativeRigHero(cls,opt,g,gear){
       if(this._atkT>0){this._atkT-=dt;if(this._atkT<=0){this._atkT=0;shotEvent=null;/* v10.8(#45207): 공격 끝나고 이동 중이면 Idle 로 떠다니지 않고 즉시 Running_A 로 자연 연결 */const _sp=(W.field&&W.field.player&&W.field.player.speed)||0;this.play(_sp>0.8?'Running_A':'Idle');}}},
     dispose(){disposed=true;if(bladeTrail){destroy(bladeTrail.mesh);bladeTrail=null;}if(charge){destroy(charge);charge=null;}for(const x of shots)clearShot(x);shots.length=0;for(const e of effects)destroy(e.root);effects.length=0;mixer.stopAllAction();mixer.uncacheRoot(model);for(const m of owned)m.dispose();for(const t of ownedTextures)t.dispose();},
     inspect(){return {weapon:prop.name,offhand:shieldProp?.name||null,shot:!!shotEvent,bodyHeight:rawH*fit.scale.y,fitScale:fit.scale.y,visibleEquipment:[...boneR.children,...boneL.children].filter(x=>x.visible).map(x=>x.name),projectiles:shots.length,effects:effects.length,bladeTrailPoints:bladeTrail?.points.length||0,charging:!!charge,clothTextures:ownedTextures.size,attack:acts.Attack.getClip().name,attack2:acts.Attack2?acts.Attack2.getClip().name:null,attack3:acts.Attack3?acts.Attack3.getClip().name:null,skill:acts.Skill?acts.Skill.getClip().name:null,motions:Object.keys(acts),motionCount:Object.keys(acts).length,lastMotion:this._motion||null,weaponOn,armorOn,shieldOn,propVisible:prop.visible,shieldVisible:shieldProp?shieldProp.visible:null,hiddenArmorParts:(()=>{const out=[];model.traverse(o=>{if(o.name&&!o.visible&&/Helmet|Cape|Hat/.test(o.name))out.push(o.name);});return out;})()};}
-  };return api;
+  };
+  if(previewCloth) api.setPreviewTint = setPreviewTint;
+  return api;
 }
 
 /* 클래스 히어로 모델 (KayKit 4종 + 레인저는 로그 모델 초록 틴트) */
@@ -971,6 +998,36 @@ W.heroFieldDodge = function(){
 W.createCreatorPreview = function(canvas){
   let renderer = null, scene = null, cam = null, hero = null, curCls = null, curTint = 0, t = 0, alive = true;
   let yaw = -.24, yawVel = 0, holdT = 0, spinPaused = true;
+  let frameId = null;
+  const stageMeshes = [];
+  function releaseHero(){
+    if (!hero) return;
+    scene.remove(hero.group);
+    // SkeletonUtils clones skeletons, but their geometry and GLB maps are shared.
+    const skeletons = new Set();
+    hero.model?.traverse(node => {
+      if (node.isSkinnedMesh && node.skeleton) skeletons.add(node.skeleton);
+    });
+    for (const skeleton of skeletons) skeleton.dispose();
+    hero.dispose?.();
+    hero = null;
+  }
+  function dispose(){
+    if (!alive) return;
+    alive = false;
+    if (frameId !== null) cancelAnimationFrame(frameId);
+    try {
+      releaseHero();
+    } finally {
+      for (const mesh of stageMeshes) {
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+      }
+      stageMeshes.length = 0;
+      renderer?.dispose();
+      renderer = scene = cam = null;
+    }
+  }
   try {
     renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
@@ -982,10 +1039,10 @@ W.createCreatorPreview = function(canvas){
     cam = new THREE.PerspectiveCamera(34, 1, 0.05, 40); cam.position.set(0, 1.32, 3.85); cam.lookAt(0, .69, 0);
     // 받침대
     const pad = new THREE.Mesh(new THREE.CylinderGeometry(.67,.73,.12,32), new THREE.MeshStandardMaterial({color:0x6d6449,roughness:.91,metalness:.06}));
-    pad.position.y = -0.06; scene.add(pad);
+    pad.position.y = -0.06; scene.add(pad); stageMeshes.push(pad);
     const halo = new THREE.Mesh(new THREE.RingGeometry(.61,.65,48), new THREE.MeshBasicMaterial({ color: 0xc7aa6d, transparent: true, opacity: .70, side: THREE.DoubleSide }));
-    halo.rotation.x = -Math.PI / 2; halo.position.y = .003; scene.add(halo);
-  } catch (e) { renderer = null; }
+    halo.rotation.x = -Math.PI / 2; halo.position.y = .003; scene.add(halo); stageMeshes.push(halo);
+  } catch (e) { dispose(); }
   function resize(){
     if (!renderer) return;
     const b = canvas.getBoundingClientRect(); const w = Math.max(80, Math.round(b.width || canvas.clientWidth || 260)), h = Math.max(80, Math.round(b.height || canvas.clientHeight || 260));
@@ -1004,11 +1061,20 @@ W.createCreatorPreview = function(canvas){
   }
   function flushFrames(n){ for (let i = 0; i < (n || 3); i++) { t += 0.016; try { drawFrame(0.016); } catch (e) {} } return { lost: !!(renderer && renderer.getContext && renderer.getContext().isContextLost()) }; }
   function setChar(cls, tintIdx){
-    const same=curCls===cls;curCls = cls; curTint = tintIdx | 0;
     if (!renderer) return;
-    if (hero && hero.group) { try { scene.remove(hero.group); hero.dispose?.(); } catch (e) {} }
+    const same = curCls === cls;
+    const next = tintIdx | 0;
+    const tint = (D.HERO_TINTS[next] || D.HERO_TINTS[0]).hex;
+    if (same && hero?.setPreviewTint) {
+      if (curTint !== next) hero.setPreviewTint(tint);
+      curTint = next;
+      return;
+    }
+    curCls = cls;
+    curTint = next;
+    releaseHero();
     if(!same)yaw=-.24;spinPaused=true;holdT=0;yawVel=0;
-    try { hero = W.makeClassHero(cls, { height: 1.42, preview:true, tint: (D.HERO_TINTS[curTint] || D.HERO_TINTS[0]).hex }); } catch (e) { hero = null; }
+    try { hero = W.makeClassHero(cls, { height: 1.42, preview:true, tint }); } catch (e) { hero = null; }
     if (hero) { hero.group.position.y = 0; hero.group.rotation.y = yaw; scene.add(hero.group); }
     flushFrames(4); // v9.9 워밍업 프레임 — 첫 프레임 하얀 캔버스 방지
   }
@@ -1044,11 +1110,12 @@ W.createCreatorPreview = function(canvas){
     spin(){ holdT = 0; spinPaused = false; return true; },
     dragBy(dx){ yaw += dx; holdT = 1.8; spinPaused = true; yawVel = dx / 0.016 * 0.35; return yaw; },
     release(vel){ holdT = 1.8; yawVel = Math.max(-14, Math.min(14, vel || yawVel || 0)); return yawVel; },
-    dispose(){ alive = false; try { if (hero && hero.group && scene) {scene.remove(hero.group);hero.dispose?.();} } catch (e) {} try { if (renderer) { renderer.dispose(); } } catch (e) {} renderer = null; hero = null; }
+    dispose
   };
   let last = performance.now();
   (function loop(){
-    if (!alive) return; requestAnimationFrame(loop);
+    if (!alive) return;
+    frameId = requestAnimationFrame(loop);
     const now = performance.now(); const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
     if (!renderer || !hero) return;
     if (holdT > 0) holdT -= dt;
