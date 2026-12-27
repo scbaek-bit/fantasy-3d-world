@@ -74,14 +74,16 @@ W.tex.cobble = canvasTex(256, 256, (x, w, h) => {
   x.fillStyle = '#a8916a'; x.fillRect(0, 0, w, h);
   const cols = 4, rows = 4, cw = w / cols, ch = h / rows;
   const pal = ['#d8c293', '#cdb582', '#c4aa76', '#dcc89b', '#bda16c'];
+  /* v58(#51478): 가장자리 타일이 잘려 반복 경계(광장 중앙)에 굽은 줄무늬가 생기던 문제 — ±w/±h 복사본까지 그려 이음매 없이 타일링 */
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const ox = (r % 2 ? cw * 0.5 : 0), jx = (Math.random() - 0.5) * 4, jy = (Math.random() - 0.5) * 4;
     x.fillStyle = pal[(Math.random() * pal.length) | 0];
-    x.beginPath();
-    const px = ((c * cw + ox + jx) % (w + cw)) - 2, py = r * ch + jy + 2, rw = cw - 5, rh = ch - 5, rr = 8;
-    x.roundRect(px, py, rw, rh, rr); x.fill();
-    x.strokeStyle = 'rgba(120,96,60,.5)'; x.lineWidth = 2.5; x.stroke();
-    if (px + rw > w) { x.beginPath(); x.roundRect(px - w, py, rw, rh, rr); x.fill(); }
+    const px = c * cw + ox + jx, py = r * ch + jy, rw = cw - 5, rh = ch - 5, rr = 8;
+    for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) {
+      if (px + dx > w || px + dx + rw < 0 || py + dy > h || py + dy + rh < 0) continue;
+      x.beginPath(); x.roundRect(px + dx, py + dy, rw, rh, rr); x.fill();
+      x.strokeStyle = 'rgba(120,96,60,.5)'; x.lineWidth = 2.5; x.stroke();
+    }
   }
 }, [6, 6]);
 W.tex.plank = canvasTex(256, 256, (x, w, h) => {
@@ -171,7 +173,7 @@ W.loadAll = function(onProgress){
   W.ASSETS.skeletons = {};
   ['minion', 'warrior', 'rogue', 'mage'].forEach(n => jobs.push({ label: 'skel ' + n, run: () => loadGLB(loader, 'assets/skeletons/' + n + '.glb').then(g => { W.ASSETS.skeletons[n] = g; }) }));
   // KayKit 소품 (kk-pack.js base64) — 무대 소품만
-  const KK_NEED = ['building_tavern_green', 'building_windmill_green', 'tree_single_a', 'hills_a_trees', 'column', 'pillar', 'banner_red', 'barrel_large', 'crate_a_big', 'torch_lit', 'torch_mounted', 'flag_green', 'sack', 'chest_gold', 'bush', /* v9.9 던전 소품 */ 'crates_stacked', 'pillar_decorated', 'rubble_large', 'candle_lit', 'weaponrack'];
+  const KK_NEED = ['building_tavern_green', 'building_windmill_green', 'tree_single_a', 'hills_a_trees', 'column', 'pillar', 'banner_red', 'barrel_large', 'crate_a_big', 'torch_lit', 'torch_mounted', 'flag_green', 'sack', 'chest_gold', 'bush', /* v9.9 던전 소품 */ 'crates_stacked', 'pillar_decorated', 'rubble_large', 'candle_lit', 'weaponrack', /* v58(#43338 · #43340): 풍경 소품 — 수레·천막·우물·제재소·상자 */ 'wheelbarrow', 'tent', 'building_well_green', 'building_lumbermill_green', 'chest'];
   KK_NEED.forEach(n => {
     if (window.GLB_DATA && window.GLB_DATA['kk/' + n]) jobs.push({ label: 'kk ' + n, run: () => parseGLB(loader, window.GLB_DATA['kk/' + n]).then(g => { W.ASSETS.kk[n] = g; }) });
   });
@@ -202,13 +204,14 @@ W.makePet = function(key, opt){
   const mats = [];
   model.traverse(o => {
     if (o.isMesh || o.isSkinnedMesh) {
-      o.castShadow = opt.shadow !== false; o.receiveShadow = false; o.frustumCulled = false;
+      o.castShadow = opt.shadow !== false; o.receiveShadow = true; o.frustumCulled = false;
       if (o.material) {
         let mm = o.material.clone();
         mm.userData = mm.userData || {};
         if (mm.roughness != null) mm.roughness = Math.max(0.42, Math.min(0.85, mm.roughness));
         if (mm.envMapIntensity != null) mm.envMapIntensity = 0.68;
-        if (W.toonifyMat) mm = W.toonifyMat(mm);   /* v46(#47515): 펫도 ① 툰 명암만 */
+        if (mm.map) mm.map = W._aniso(mm.map, 4);
+        if (W.toonifyMat) mm = W.toonifyMat(mm);   /* v58: 원본 PBR(툰 OFF) */
         o.material = mm; mats.push(mm);
       }
     }
@@ -289,10 +292,9 @@ W._geoCache = W._geoCache || {}; W._matCache = W._matCache || {};
 function sharedGeo(k, fn){ return W._geoCache[k] || (W._geoCache[k] = fn()); }
 function sharedMat(k, fn){ return W._matCache[k] || (W._matCache[k] = fn()); }
 
-/* ================================================================== v46(?v=46, #47515) ① 툰 명암만 — MeshToonMaterial + 3단계 gradientMap (외곽선 ❌ · 림라이트 ❌)
-   · 아쿠아에서 검증한 3단계 셀 명암(22 / 96 / 196)을 필드·캐릭터에도 가볍게 통일.
-   · 안전 변환: 반투명(0.50 나무 페이드 등)·Basic·Sprite·Points·Shader·커스텀 onBeforeCompile 재질은 그대로 둔다.
-   · 색/텍스처/버텍스컬러/발광/알파컷/면 처리/투명도 플래그는 원본 그대로 승계. */
+/* ================================================================== v58(#43338 · #43340): KayKit 원본 MeshStandardMaterial(PBR) 사용
+   — v46 의 3단계 MeshToonMaterial 덮어쓰기를 메인 필드·히어로·소품·펫 전부에서 끈다. bumpMap 등 절차 노이즈 없음. */
+W.PBR_RESTORED = true;
 W.toonGrad = function(){
   if (W._toonGrad) return W._toonGrad;
   try {
@@ -303,56 +305,16 @@ W.toonGrad = function(){
   } catch (e) { return null; }
 };
 W.toonifyMat = function(m, opt){
-  try {
-    if (!m || m.isMeshToonMaterial) return m;
-    if (m.isMeshBasicMaterial || m.isSpriteMaterial || m.isShaderMaterial || m.isPointsMaterial || m.isLineBasicMaterial || m.isRawShaderMaterial) return m;
-    if (m.userData && (m.userData._noToon || m.userData._toon)) return m;
-    if (m.transparent && m.opacity < 0.99) return m;         /* 0.50 나무 투명 페이드 등 반투명 재질 절대 보존 */
-    if (m.onBeforeCompile && THREE.Material && m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) return m;
-    if (opt && opt.skip && opt.skip.indexOf(m.name || '') >= 0) return m;
-    const tm = new THREE.MeshToonMaterial({
-      color: m.color ? m.color.clone() : new THREE.Color(0xffffff),
-      map: m.map || null,
-      gradientMap: W.toonGrad(),
-      emissive: m.emissive ? m.emissive.clone() : new THREE.Color(0x000000),
-      emissiveIntensity: m.emissiveIntensity != null ? Math.min(0.6, m.emissiveIntensity) : 0,
-      vertexColors: !!m.vertexColors,
-      side: m.side,
-      transparent: !!m.transparent,
-      opacity: m.opacity != null ? m.opacity : 1,
-      alphaTest: m.alphaTest || 0,
-      depthWrite: m.depthWrite !== false,
-      depthTest: m.depthTest !== false,
-      flatShading: !!m.flatShading,
-      fog: m.fog !== false
-    });
-    if (m.alphaMap) tm.alphaMap = m.alphaMap;
-    if (m.normalMap) tm.normalMap = m.normalMap;
-    if (m.emissiveMap && m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.02) tm.emissiveMap = m.emissiveMap;
-    tm.name = m.name || '';
-    tm.blending = m.blending;
-    tm.userData = Object.assign({}, m.userData || {}); tm.userData._toon = 1;
-    if (m.skinning !== undefined) tm.skinning = m.skinning;
-    return tm;
-  } catch (e) { return m; }
+  /* v58: 툰 변환 OFF — 원본 PBR 재질을 그대로 사용한다 */
+  return m;
 };
 W.toonifyScene = function(root){
-  try {
-    if (!root || !root.traverse) return 0;
-    const cache = new Map(); let n = 0;
-    const conv = (mm) => {
-      if (!mm) return mm;
-      if (cache.has(mm)) return cache.get(mm);
-      const t = W.toonifyMat(mm); cache.set(mm, t); if (t !== mm) n++;
-      return t;
-    };
-    root.traverse(o => {
-      if (!(o.isMesh || o.isSkinnedMesh || o.isInstancedMesh)) return;
-      const m = o.material; if (!m) return;
-      o.material = Array.isArray(m) ? m.map(conv) : conv(m);
-    });
-    return n;
-  } catch (e) { return 0; }
+  /* v58: 툰 일괄 변환 OFF */
+  return 0;
+};
+W._aniso = function(map, n){
+  try { if (map && map.isTexture) { const mx = renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4; map.anisotropy = Math.min(n || 4, mx || 4); } } catch (e) {}
+  return map;
 };
 W.addContactShadow = function(pet, radius, opacity){
   if (!W.shadowTex) return null;
@@ -466,7 +428,7 @@ W.cloneGltf = function(gltf, opt){
   m.position.y = -(box2.min.y);
   if (opt.center) { m.position.x = -(box2.min.x + box2.max.x) / 2; m.position.z = -(box2.min.z + box2.max.z) / 2; }
   if (opt.ry) m.rotation.y = opt.ry;
-  m.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.castShadow = opt.shadow !== false; o.receiveShadow = opt.receive !== false; o.frustumCulled = false; if (o.material) { let mm = o.material.clone(); mm.userData = mm.userData || {}; if (mm.envMapIntensity != null) mm.envMapIntensity = 0.42; if (W.toonifyMat && opt.toon !== false) mm = W.toonifyMat(mm); o.material = mm; } } });
+  m.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.castShadow = opt.shadow !== false; o.receiveShadow = opt.receive !== false; o.frustumCulled = false; if (o.material) { let mm = o.material.clone(); mm.userData = mm.userData || {}; if (mm.envMapIntensity != null) mm.envMapIntensity = 0.5; if (mm.map) mm.map = W._aniso(mm.map, 4); if (W.toonifyMat && opt.toon !== false) mm = W.toonifyMat(mm); o.material = mm; } } });
   return { model: m, height: sz.y * s, size: sz.clone().multiplyScalar(s) };
 };
 
@@ -733,6 +695,7 @@ const F = W.field = {
   ctx: null, labels: [],
   camYaw: 0, camPitch: 0.46, camDist: null, camTouched: 0,
   guide: null, guideIdx: 0, guideOrb: null, guideArrow: null, guideT: 0, guideToastT: 0,
+  heroRollT: 0, heroSquash: 0, heroReactT: 0,
   dustT: 0, lastTime: 0.30, beacons: [], instTrees: [], instGrass: null, clouds: [],
   POND: { x: -30, z: 24, r: 6.2 }, CAFE: { x: -16, z: -6.5, doorX: -13.1, doorZ: -5.3 },
   ARENA: { x: 15.6, z: 5.0, dx: 14.2, dz: 4.6 },
@@ -751,11 +714,14 @@ W.buildFieldScene = function(){
   Fd.sky = sc.children[sc.children.length - 1];
   addClouds(sc, 7, 20, 38, 80);
   Fd.farClouds = addCloudLayer(sc, 10, 34, 68, 150, 7);
-  Fd.hemi = new THREE.HemisphereLight(0xdff2ff, 0x8cc47a, 0.36); sc.add(Fd.hemi);
-  Fd.amb = new THREE.AmbientLight(0xffffff, 0.07); sc.add(Fd.amb);
-  const sun = new THREE.DirectionalLight(0xfff0cf, 0.86); sun.position.set(-20, 34, 16); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048); const sc2 = 34; sun.shadow.camera.left = -sc2; sun.shadow.camera.right = sc2; sun.shadow.camera.top = sc2; sun.shadow.camera.bottom = -sc2; sun.shadow.camera.near = 1; sun.shadow.camera.far = 90; sun.shadow.bias = -0.0012; sun.shadow.normalBias = 0.04;
-  try { sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true; } catch (e) {}
+  /* v58: 풍경 소품(우물·천막·제재소·수레·상자) 자리 — 랜덤 수목·바위·풀이 겹치지 않게 먼저 예약 */
+  Fd.v58Props = [[-15.8, 10.6, 2.4], [33.4, -20.2, 2.2], [38.2, -30.2, 5.0], [22.5, -21.0, 1.6], [36.3, -26.3, 1.6], [30.6, -18.8, 1.3]];
+  Fd.hemi = new THREE.HemisphereLight(0xfff4e2, 0x86b86a, 0.24); sc.add(Fd.hemi);
+  Fd.amb = new THREE.AmbientLight(0xfff6e8, 0.02); sc.add(Fd.amb);
+  /* v58(#43338 · #43340): 실시간 방향광 그림자 — 저녁 전 태양 고도 45°로 길고 선명한 그림자, 태양이 히어로를 따라다닌다 (좌우 ±20m · 2048) */
+  const sun = new THREE.DirectionalLight(0xfff0cc, 1.22); sun.position.set(-22, 26, 14); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048); const sc2 = 20; sun.shadow.camera.left = -sc2; sun.shadow.camera.right = sc2; sun.shadow.camera.top = sc2; sun.shadow.camera.bottom = -sc2; sun.shadow.camera.near = 1; sun.shadow.camera.far = 100; sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03;
+  try { sun.shadow.autoUpdate = true; sun.shadow.needsUpdate = true; } catch (e) {}
   sc.add(sun); sc.add(sun.target); Fd.sun = sun;
   const cam = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 560);
   Fd.cam = cam;
@@ -1286,6 +1252,7 @@ W.buildFieldScene = function(){
     if (Math.hypot(x - Fd.RUINS.x, z - Fd.RUINS.z) < 7.8 + b) return true;
     if (Math.hypot(x - Fd.ARCADE.x, z - Fd.ARCADE.z) < 3.8 + b) return true;
     if (Math.hypot(x - 26.5, z + 24.0) < 5.8 + b) return true;
+    for (const q of Fd.v58Props) if (Math.hypot(x - q[0], z - q[1]) < q[2] + b) return true;
     for (const k in D.PETS) { const ac = D.PETS[k].acquire; if (ac.type === 'wild' && Math.hypot(x - ac.x, z - ac.z) < 2.8 + b) return true; }
     if (distSeg(x, z, -13.1, -5.3, -1, 3) < 2.4 + b) return true;
     if (distSeg(x, z, -28.8, 23.0, -1.5, 4.5) < 2.0 + b) return true;
@@ -1337,7 +1304,7 @@ W.buildFieldScene = function(){
   treeSpots.forEach(([x, z], i) => {
     const sc4 = 0.8 + rng() * 0.95; q4.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rng() * TAU); p4.set(x, 0, z); s4.set(sc4, sc4 * (0.9 + rng() * 0.55), sc4);
     m4.compose(p4, q4, s4); trunks.setMatrixAt(i, m4); leaves.setMatrixAt(i, m4);
-    col4.setHSL(0.285 + rng() * 0.07, 0.44 + rng() * 0.18, 0.30 + rng() * 0.13); leaves.setColorAt(i, col4);
+    col4.setHSL(0.285 + rng() * 0.07, 0.56 + rng() * 0.14, 0.24 + rng() * 0.10); leaves.setColorAt(i, col4);
     if (sc4 >= 1.05) Fd.treeCols.push({ x, z, r: 0.3 * sc4 + 0.3 });
   });
   trunks.castShadow = true; leaves.castShadow = true; trunks.instanceMatrix.needsUpdate = true; leaves.instanceMatrix.needsUpdate = true; if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
@@ -1369,13 +1336,13 @@ W.buildFieldScene = function(){
       sh.vertexShader = 'uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n float wpx = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.29;\n float wsw = sin(uWind * 1.9 + wpx) * 0.6 + sin(uWind * 3.3 + wpx * 1.7) * 0.3;\n transformed.x += wsw * 0.32 * max(transformed.y, 0.0);\n transformed.z += wsw * 0.18 * max(transformed.y, 0.0);\n#endif');
     };
   } catch (e) {}
-  const grassI = new THREE.InstancedMesh(bladeGeo, windMat, 380);
-  for (let i = 0; i < 380; i++) {
+  const grassI = new THREE.InstancedMesh(bladeGeo, windMat, 720);
+  for (let i = 0; i < 720; i++) {
     let x, z, g3 = 0;
     do { if (i < 120) { const a = rng() * TAU, r = 4 + rng() * 18; x = Fd.MEADOW.x + Math.cos(a) * r; z = Fd.MEADOW.z + Math.sin(a) * r * 0.85; } else { x = (rng() * 2 - 1) * 58; z = (rng() * 2 - 1) * 58; } } while (blocked(x, z, -0.6) && g3++ < 10);
     const sc4 = 0.7 + rng() * 1.2; p4.set(x, 0, z); q4.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rng() * TAU); s4.set(sc4, sc4 * (0.8 + rng() * 0.7), sc4); m4.compose(p4, q4, s4); grassI.setMatrixAt(i, m4);
   }
-  grassI.instanceMatrix.needsUpdate = true; sc.add(grassI); Fd.instGrass = grassI;
+  grassI.castShadow = true; grassI.receiveShadow = true; grassI.instanceMatrix.needsUpdate = true; sc.add(grassI); Fd.instGrass = grassI;
   // 꽃 170개
   const flowerI = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 7, 5), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, envMapIntensity: 0.3 }), 170);
   const flPal = [0xff7fa8, 0xffe066, 0x8fd3ff, 0xffa25c, 0xffffff, 0xc8a2ff];
@@ -1385,7 +1352,159 @@ W.buildFieldScene = function(){
     p4.set(x, 0.3, z); s4.setScalar(0.7 + rng() * 0.8); q4.identity(); m4.compose(p4, q4, s4); flowerI.setMatrixAt(i, m4);
     col4.setHex(flPal[(i * 7) % flPal.length]); flowerI.setColorAt(i, col4);
   }
-  flowerI.instanceMatrix.needsUpdate = true; if (flowerI.instanceColor) flowerI.instanceColor.needsUpdate = true; sc.add(flowerI);
+  flowerI.castShadow = true; flowerI.instanceMatrix.needsUpdate = true; if (flowerI.instanceColor) flowerI.instanceColor.needsUpdate = true; sc.add(flowerI);
+
+  /* ================================================================ v58(#43338 · #43340): 풍경 다양화 —
+     둥근 활엽수 · 열매 나무 · 관목 · 나무 울타리 · 우물/천막/제재소/수레 + 가로등 — 전부 저비용 인스턴싱/기존 팩 */
+  const _spotFree = (x, z, pad, minTree) => {
+    const pd = pad || 0;
+    if (blocked(x, z, pd)) return true;
+    for (const q of treeSpots) if (Math.hypot(q[0] - x, q[1] - z) < (minTree || 2.4) + pd) return true;
+    for (const q of Fd.treeCols) if (Math.hypot(q.x - x, q.z - z) < 1.6 + pd) return true;
+    for (const q of Fd.rocks) if (Math.hypot(q.x - x, q.z - z) < 1.5 + pd) return true;
+    return false;
+  };
+  const _instFadeReg = (meshes, spots, radius) => {
+    try {
+      const attrs = meshes.map(mm => { const f = _mkInstFade(mm, spots.length); return [f]; });
+      spots.forEach(([x, z], i) => { Fd.occluders.push({ kind: 'inst', x: x, z: z, r: radius || 1.15, cur: 1, _last: 1, _hit: false, _flag: false, attrs: attrs.map(a => [a[0], i]), mesh: meshes[meshes.length - 1] }); });
+    } catch (e) {}
+  };
+  const mkColors = (mesh, spots, fn) => {
+    for (let i = 0; i < spots.length; i++) { fn(i); mesh.setColorAt(i, col4); }
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  };
+  const tmpV = new THREE.Vector3();
+
+  // ① 둥근 활엽수 54그루 — 갈색 줄기 + 울퉁불퉁한 둥근 잎덩어리 2겹
+  const broadSpots = []; let bg = 0;
+  while (broadSpots.length < 54 && bg++ < 6000) {
+    let x, z; const r0 = rng();
+    if (broadSpots.length < 24) { const a = rng() * TAU, r = 5 + rng() * 26; x = Fd.FOREST.x + Math.cos(a) * r; z = Fd.FOREST.z + Math.sin(a) * r; }
+    else if (broadSpots.length < 42) { const a = rng() * TAU, r = 7 + rng() * 17; x = Fd.MEADOW.x + Math.cos(a) * r; z = Fd.MEADOW.z + Math.sin(a) * r * 0.8; }
+    else { x = (r0 * 2 - 1) * 56; z = (rng() * 2 - 1) * 56; }
+    if (Math.abs(x) > 57 || Math.abs(z) > 57 || Math.abs(x) < 13.5 && Math.abs(z) < 13.5) continue;
+    if (_spotFree(x, z, 0.4)) continue;
+    if (Math.abs(x) < 11.5 && z < -13 && z > -92) continue;
+    if (broadSpots.some(q => Math.hypot(q[0] - x, q[1] - z) < 3.0)) continue;
+    broadSpots.push([x, z, 0.78 + rng() * 0.55]);
+  }
+  const bTrunkGeo = new THREE.CylinderGeometry(0.2, 0.33, 2.1, 7); bTrunkGeo.translate(0, 1.05, 0);
+  const bCanGeo = new THREE.IcosahedronGeometry(1.5, 1); bCanGeo.scale(1, 0.92, 1); bCanGeo.translate(0, 3.15, 0);
+  const bCan2Geo = new THREE.IcosahedronGeometry(0.95, 1); bCan2Geo.translate(0.82, 2.55, 0.32);
+  const bTrunks = new THREE.InstancedMesh(bTrunkGeo, new THREE.MeshStandardMaterial({ color: 0x8b5e3c, roughness: 0.92 }), broadSpots.length);
+  const bCanopy = new THREE.InstancedMesh(bCanGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, envMapIntensity: 0.22, flatShading: true }), broadSpots.length);
+  const bCanopy2 = new THREE.InstancedMesh(bCan2Geo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, envMapIntensity: 0.22, flatShading: true }), broadSpots.length);
+  broadSpots.forEach(([x, z, s], i) => {
+    q4.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rng() * TAU); p4.set(x, 0, z); s4.set(s, s * (0.92 + rng() * 0.36), s); m4.compose(p4, q4, s4);
+    bTrunks.setMatrixAt(i, m4); bCanopy.setMatrixAt(i, m4); bCanopy2.setMatrixAt(i, m4);
+    col4.setHSL(0.325 + rng() * 0.07, 0.50 + rng() * 0.14, 0.20 + rng() * 0.09); bCanopy.setColorAt(i, col4);
+    col4.setHSL(0.31 + rng() * 0.07, 0.52 + rng() * 0.14, 0.24 + rng() * 0.09); bCanopy2.setColorAt(i, col4);
+    Fd.treeCols.push({ x, z, r: 0.34 * s + 0.3 });
+  });
+  [bTrunks, bCanopy, bCanopy2].forEach(mm => { mm.castShadow = true; mm.receiveShadow = true; mm.instanceMatrix.needsUpdate = true; if (mm.instanceColor) mm.instanceColor.needsUpdate = true; sc.add(mm); });
+  _instFadeReg([bTrunks, bCanopy, bCanopy2], broadSpots, 1.25);
+
+  // ② 열매 나무 26그루 — 밝은 초록 캐노피 + 빨간/주황 열매(인스턴스)
+  const fruitSpots = []; let fg = 0;
+  while (fruitSpots.length < 26 && fg++ < 4000) {
+    let x, z; const r0 = rng();
+    if (fruitSpots.length < 12) { const a = rng() * TAU, r = 6 + rng() * 15; x = Fd.MEADOW.x + Math.cos(a) * r * 0.9; z = Fd.MEADOW.z + Math.sin(a) * r * 0.8; }
+    else { x = (r0 * 2 - 1) * 50; z = (rng() * 2 - 1) * 50; }
+    if (Math.abs(x) > 52 || Math.abs(z) > 52) continue;
+    if (_spotFree(x, z, 0.4, 2.6)) continue;
+    if (Math.abs(x) < 11.5 && z < -13 && z > -92) continue;
+    if (fruitSpots.some(q => Math.hypot(q[0] - x, q[1] - z) < 2.8)) continue;
+    fruitSpots.push([x, z, 0.85 + rng() * 0.4]);
+  }
+  const fTrunkGeo = new THREE.CylinderGeometry(0.18, 0.3, 1.75, 7); fTrunkGeo.translate(0, 0.875, 0);
+  const fCanGeo = new THREE.IcosahedronGeometry(1.22, 1); fCanGeo.scale(1.05, 0.95, 1.05); fCanGeo.translate(0, 2.52, 0);
+  const fTrunks = new THREE.InstancedMesh(fTrunkGeo, new THREE.MeshStandardMaterial({ color: 0x8b5e3c, roughness: 0.92 }), fruitSpots.length);
+  const fCanopy = new THREE.InstancedMesh(fCanGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, envMapIntensity: 0.22, flatShading: true }), fruitSpots.length);
+  const fFruit = new THREE.InstancedMesh(new THREE.SphereGeometry(0.125, 6, 5), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, envMapIntensity: 0.3, emissive: 0x330a00, emissiveIntensity: 0.25 }), fruitSpots.length * 7);
+  const _frPal = [0xff4e3a, 0xff7a3a, 0xffd23c, 0xff5b6e];
+  fruitSpots.forEach(([x, z, s], i) => {
+    q4.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rng() * TAU); p4.set(x, 0, z); s4.set(s, s * (0.9 + rng() * 0.3), s); m4.compose(p4, q4, s4);
+    fTrunks.setMatrixAt(i, m4); fCanopy.setMatrixAt(i, m4);
+    col4.setHSL(0.29 + rng() * 0.065, 0.56 + rng() * 0.12, 0.27 + rng() * 0.08); fCanopy.setColorAt(i, col4);
+    for (let k = 0; k < 7; k++) {
+      const a = k * 0.897 + i * 0.6, yy = 1.95 + ((k * 37) % 9) * 0.105, rr = 1.06 * Math.sqrt(Math.max(0.05, 1 - Math.pow((yy - 2.52) / 1.22, 2)));
+      tmpV.set(Math.cos(a) * rr, yy, Math.sin(a) * rr); tmpV.multiplyScalar(s); tmpV.x += x; tmpV.z += z;
+      p4.set(tmpV.x, tmpV.y, tmpV.z); q4.identity(); s4.setScalar(0.85 + ((k * 13) % 5) * 0.07); m4.compose(p4, q4, s4); fFruit.setMatrixAt(i * 7 + k, m4);
+      col4.setHex(_frPal[(k + i) % _frPal.length]); fFruit.setColorAt(i * 7 + k, col4);
+    }
+    Fd.treeCols.push({ x, z, r: 0.32 * s + 0.28 });
+  });
+  [fTrunks, fCanopy, fFruit].forEach(mm => { mm.castShadow = true; mm.receiveShadow = true; mm.instanceMatrix.needsUpdate = true; if (mm.instanceColor) mm.instanceColor.needsUpdate = true; sc.add(mm); });
+  _instFadeReg([fTrunks, fCanopy], fruitSpots, 1.1);
+
+  // ③ 둥굴 관목 96개 — 숲 가장자리·길가·광장 바깥 잔디
+  const shrubSpots = []; let sg = 0;
+  while (shrubSpots.length < 96 && sg++ < 5000) {
+    const x = (rng() * 2 - 1) * 56, z = (rng() * 2 - 1) * 56;
+    if (Math.hypot(x, z) < 12.8) continue;
+    if (blocked(x, z, -0.45)) continue;
+    if (Math.hypot(x - Fd.POND.x, z - Fd.POND.z) < Fd.POND.r + 1.2) continue;
+    if (Fd.treeCols.some(q => Math.hypot(q.x - x, q.z - z) < 0.9)) continue;
+    shrubSpots.push([x, z, 0.65 + rng() * 0.85]);
+  }
+  const shrubGeo = new THREE.IcosahedronGeometry(0.55, 0); shrubGeo.scale(1.35, 0.82, 1.2); shrubGeo.translate(0, 0.3, 0);
+  const shrubI = new THREE.InstancedMesh(shrubGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, envMapIntensity: 0.2, flatShading: true }), shrubSpots.length);
+  shrubSpots.forEach(([x, z, s], i) => {
+    q4.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rng() * TAU); p4.set(x, 0, z); s4.set(s, s * (0.8 + rng() * 0.35), s); m4.compose(p4, q4, s4); shrubI.setMatrixAt(i, m4);
+    col4.setHSL(0.30 + rng() * 0.09, 0.46 + rng() * 0.18, 0.19 + rng() * 0.10); shrubI.setColorAt(i, col4);
+  });
+  shrubI.castShadow = true; shrubI.receiveShadow = true; shrubI.instanceMatrix.needsUpdate = true; if (shrubI.instanceColor) shrubI.instanceColor.needsUpdate = true; sc.add(shrubI);
+
+  // ④ 나무 울타리 — 초원 천막 앞 + 바람개비 뒤 목책 (기둥·가로대 인스턴스)
+  const fenceLines = [
+    [[29.6, -16.9], [32.7, -16.5], [35.6, -17.2], [37.3, -19.4]],
+    [[19.2, -28.4], [23.2, -30.2], [27.8, -31.0], [32.6, -30.2], [35.0, -28.6]]
+  ];
+  const fPosts = [], fRails = [];
+  const _fenceBlocked = (x, z) => Fd.treeCols.some(q => Math.hypot(q.x - x, q.z - z) < 0.62) || Fd.rocks.some(rk => Math.hypot(rk.x - x, rk.z - z) < rk.r + 0.4) || Fd.v58Props.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] * 0.75);
+  fenceLines.forEach(line => {
+    let prev = null;
+    for (let sIdx = 0; sIdx < line.length - 1; sIdx++) {
+      const [ax, az] = line[sIdx], [bx, bz] = line[sIdx + 1]; const segL = Math.hypot(bx - ax, bz - az); const n = Math.max(1, Math.round(segL / 0.92));
+      for (let k = (sIdx === 0 ? 0 : 1); k <= n; k++) {
+        const u = k / n; const px = ax + (bx - ax) * u, pz = az + (bz - az) * u;
+        if (_fenceBlocked(px, pz)) { prev = null; continue; }
+        fPosts.push([px, pz]);
+        if (prev) {
+          const mx = (px + prev[0]) / 2, mz = (pz + prev[1]) / 2, len = Math.hypot(px - prev[0], pz - prev[1]), ang = Math.atan2(px - prev[0], pz - prev[1]);
+          fRails.push([mx, mz, ang, len]);
+        }
+        prev = [px, pz];
+      }
+    }
+  });
+  const postGeo = new THREE.BoxGeometry(0.13, 0.92, 0.13); postGeo.translate(0, 0.46, 0);
+  const railGeoF = new THREE.BoxGeometry(0.065, 0.1, 1); railGeoF.translate(0, 0, 0.5);
+  const fenceMat = new THREE.MeshStandardMaterial({ color: 0xa9743f, roughness: 0.9, envMapIntensity: 0.18 });
+  const postI = new THREE.InstancedMesh(postGeo, fenceMat, Math.max(1, fPosts.length));
+  const railI = new THREE.InstancedMesh(railGeoF, fenceMat, Math.max(1, fRails.length * 2));
+  fPosts.forEach(([x, z], i) => { p4.set(x, 0, z); q4.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rng() * 0.3); s4.set(1, 0.94 + rng() * 0.14, 1); m4.compose(p4, q4, s4); postI.setMatrixAt(i, m4); });
+  fRails.forEach(([x, z, ang, len], i) => {
+    q4.setFromAxisAngle(new THREE.Vector3(0, 1, 0), ang);
+    p4.set(x, 0.70, z); s4.set(1, 1, len); m4.compose(p4, q4, s4); railI.setMatrixAt(i, m4);
+    p4.set(x, 0.38, z); s4.set(1, 1, len); m4.compose(p4, q4, s4); railI.setMatrixAt(fRails.length + i, m4);
+  });
+  [postI, railI].forEach(mm => { mm.castShadow = true; mm.receiveShadow = true; mm.instanceMatrix.needsUpdate = true; sc.add(mm); });
+  Fd.v58Fence = { posts: fPosts.length, rails: fRails.length };
+
+  // ⑤ 그라운디드 KK 소품 — 우물 · 천막 · 제재소 · 수레 · 보물상자 (put 은 위에서 정의된 공용 헬퍼)
+  put('building_well_green', -15.8, 10.6, { h: 2.4, ry: 0.5, center: true });
+  put('tent', 33.4, -20.2, { h: 2.1, ry: 0.35, center: true });
+  put('building_lumbermill_green', 38.2, -30.2, { h: 4.4, ry: 2.3, center: true });
+  put('wheelbarrow', 36.3, -26.3, { h: 0.9, ry: 2.1, center: true });
+  put('chest', 30.6, -18.8, { h: 0.7, ry: 0.7, center: true });
+
+  // ⑥ 가로등 추가 — 길목·초원·숲 입구 (같은 디자인, 그림자 켬)
+  [[-11.2, 13.6], [8.2, -9.4], [19.8, -13.6], [-20.2, 21.0], [30.8, -22.6], [-4.2, -11.8], [14.6, 14.2], [-14.8, -16.2]].forEach(([x, z], i) => {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.095, 2.6, 8), new THREE.MeshStandardMaterial({ color: 0x4a5260, roughness: 0.45, metalness: 0.55 })); pole.position.set(x, 1.3, z); pole.castShadow = true; pole.receiveShadow = true; sc.add(pole);
+    const lampGlow = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), new THREE.MeshStandardMaterial({ color: 0xfff2c8, emissive: 0xffd88a, emissiveIntensity: 0.75, roughness: 0.35 })); lampGlow.position.set(x, 2.72, z); lampGlow.castShadow = true; sc.add(lampGlow);
+  });
   // 꽃잎 · 바람 Points
   const petalN = 140; const petalPos = new Float32Array(petalN * 3); Fd.petalData = [];
   for (let i = 0; i < petalN; i++) { const x = rand(-30, 30), z = rand(-30, 30), y = rand(0.4, 3.4); petalPos[i * 3] = x; petalPos[i * 3 + 1] = y; petalPos[i * 3 + 2] = z; Fd.petalData.push({ x, y, z, ph: Math.random() * 6, sp: 0.7 + Math.random() * 0.8 }); }
@@ -1426,8 +1545,8 @@ W.buildFieldScene = function(){
   const chGeo = new THREE.ShapeGeometry(chShape); chGeo.rotateX(-Math.PI / 2);
   const mkArrow = (op, sc2) => { const m = new THREE.Mesh(chGeo, new THREE.MeshBasicMaterial({ color: 0xfff2c0, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide })); m.scale.setScalar(sc2); m.visible = false; sc.add(m); return m; };
   Fd.guideArrow = [mkArrow(0.62, 1.0), mkArrow(0.34, 0.7)];
-  /* v46(#47515): 필드 전체 ① 툰 명암만 — 남은 MeshStandard 재질(바닥·건물·바위 등) 안전 변환 (반투명·하늘 셰이더 제외) */
-  try { Fd.toonCount = W.toonifyScene(sc); } catch (e) {}
+  /* v58: 필드 전체 PBR — 남은 MeshStandard 재질의 환경맵 세기를 0.28 로 낮춰 과노출을 막는다 (반투명 물·유리·커스텀 셰이더는 보존) */
+  try { let envFixed = 0; sc.traverse(o => { if (!(o.isMesh || o.isSkinnedMesh || o.isInstancedMesh)) return; const mm = o.material; const arr = Array.isArray(mm) ? mm : [mm]; arr.forEach(m => { if (m && m.isMeshStandardMaterial && !m.transparent && !m.userData._envKeep && (m.envMapIntensity == null || m.envMapIntensity > 0.25)) { m.envMapIntensity = 0.2; envFixed++; } }); }); Fd.toonCount = 0; Fd.pbrEnvFixed = envFixed; } catch (e) {}
   return sc;
 };
 
@@ -1438,7 +1557,7 @@ W.makeHero = function(){
   model.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(model); const rawH = Math.max(0.01, box.max.y - box.min.y);
   const s = 1.42 / rawH; model.scale.setScalar(s); model.position.y = -box.min.y * s;
-  model.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; if (o.material) { let mm = o.material.clone(); mm.userData = mm.userData || {}; if (mm.envMapIntensity != null) mm.envMapIntensity = 0.75; if (W.toonifyMat) mm = W.toonifyMat(mm); o.material = mm; } } });
+  model.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; if (o.material) { let mm = o.material.clone(); mm.userData = mm.userData || {}; if (mm.envMapIntensity != null) mm.envMapIntensity = 0.75; if (mm.map) mm.map = W._aniso(mm.map, 4); if (W.toonifyMat) mm = W.toonifyMat(mm); o.material = mm; } } });
   const mixer = new THREE.AnimationMixer(model);
   const acts = {}; const byName = {}; (g.animations || []).forEach(c => byName[c.name] = c);
   ['Idle', 'Walking_A', 'Running_A', 'Jump_Full_Short', 'Cheer', 'Interact'].forEach(n => { if (byName[n]) acts[n] = mixer.clipAction(byName[n]); });
@@ -1558,11 +1677,13 @@ W.updateField = function(dt, input){
   else if (nt >= 0.08 && nt < 0.2) nightAmt = 1 - (nt - 0.08) / 0.12;
   Fd.nightAmt = clamp(nightAmt, 0, 1); Fd.night = Fd.nightAmt > 0.55;
   const na = Fd.nightAmt;
-  Fd.sun.intensity = lerp(0.86, 0.28, na); Fd.sun.color.setHex(na > 0.5 ? 0x9db8ff : 0xfff0cf);
-  Fd.hemi.intensity = lerp(0.36, 0.25, na); Fd.amb.intensity = lerp(0.07, 0.06, na);
+  Fd.sun.intensity = lerp(1.22, 0.30, na); Fd.sun.color.setHex(na > 0.5 ? 0x9db8ff : 0xfff0cc);
+  Fd.hemi.intensity = lerp(0.24, 0.20, na); Fd.amb.intensity = lerp(0.02, 0.04, na);
   Fd.scene.fog.color.setRGB(lerp(0.84, 0.12, na), lerp(0.93, 0.17, na), lerp(1.0, 0.32, na));
   Fd.scene.fog.near = lerp(54, 36, na); Fd.scene.fog.far = lerp(172, 122, na);
-  renderer.toneMappingExposure = lerp(0.88, 0.84, na);
+  renderer.toneMappingExposure = lerp(0.94, 0.90, na);
+  /* v58: 실시간 그림자 — 태양·그림자 카메라가 히어로를 따라다닌다 (필드 어디서나 선명한 그림자) */
+  if (Fd.sun && Fd.sun.shadow) { Fd.sun.position.set(p.x - 22, 26, p.z + 14); Fd.sun.target.position.set(p.x, 0, p.z); Fd.sun.target.updateMatrixWorld(); }
   if (Fd.fireflies) Fd.fireflies.material.opacity = na * (0.65 + 0.3 * Math.sin(t * 3));
   if (Fd.farClouds) Fd.farClouds.rotation.y = t * 0.004;
   if (Fd.portalGlow) { Fd.portalGlow.material.opacity = 0.6 + 0.25 * Math.sin(t * 2.6); Fd.portalGlow.material.rotation = t * 0.5; }
@@ -1677,8 +1798,9 @@ W.updateField = function(dt, input){
     const bounce = Fd.heroReactT > 0 ? Math.abs(Math.sin(Fd.heroReactT * 16)) * 0.16 : 0;
     Fd.hero.group.scale.set(Fd.hero.nativeRig?1:sx2, Fd.hero.nativeRig?1:sy2, Fd.hero.nativeRig?1:sx2); Fd.hero.group.rotation.x = tiltX; Fd.hero.group.position.y = p.y + bounce - (inPond ? 0.16 + Math.sin(t * 9) * 0.03 : 0);
     const _oneShot = (Fd.hero._atkT || 0) > 0 && Fd.hero.cur !== 'Idle' && Fd.hero.cur !== 'Running_A' && Fd.hero.cur !== 'Walking_A';
-    if (!p.jumping && Fd.heroRollT <= 0 && !_oneShot) {
-      if (p.speed > 0.8) { Fd.hero.play('Running_A', clamp(p.speed / 6.4, 0.55, 1.35)); Fd.hero.group.rotation.z = Math.sin(t * 11) * 0.045; }
+    /* v58(#50902): heroRollT 가 undefined 이면 `undefined <= 0` 이 false 라 달리기 전환이 영영 막혔다(다리 정지 원인) → 명시 초기화 + 안전 조건 */
+    if (!p.jumping && !(Fd.heroRollT > 0) && !_oneShot) {
+      if (p.speed > 0.8) { const _ts = clamp(p.speed / 6.4, 0.55, 1.35); Fd.hero.play('Running_A', _ts); if (Fd.hero.cur === 'Running_A') { try { Fd.hero.acts.Running_A.enabled = true; Fd.hero.acts.Running_A.setEffectiveTimeScale(_ts); } catch (e) {} } Fd.hero.group.rotation.z = Math.sin(t * 11) * 0.045; }
       else { Fd.hero.play('Idle', 1); Fd.hero.group.rotation.z = Math.sin(t * 1.8) * 0.015; }
     }
     Fd.hero.update(dt);
