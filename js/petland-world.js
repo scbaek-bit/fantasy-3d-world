@@ -1535,6 +1535,8 @@ W.fieldBasis = function(){ const Fd = F; const y = Fd.camYaw || 0; const cy = Ma
 /* ---- 필드 업데이트 ---- */
 W.updateField = function(dt, input){
   const Fd = F; const rawDt = dt; Fd.t += dt; let t = Fd.t;
+  /* v54(#50115): 대시 잔상 페이드아웃(0.24s) — 필드 루프에서도 갱신·제거 */
+  try { if (W.updateDashGhosts) W.updateDashGhosts(rawDt); } catch (e) {}
   // v9.2: 히트스톱(짧은 정지) + 액션 쿨다운/콤보 타이머
   // v52: 달리며 공격할 때 발이 멈추지 않게 — 이동 입력 중이면 히트스톱 감속을 완화(72%)한다
   const _mvIn0 = Math.hypot((input && input.x) || 0, (input && input.z) || 0) > 0.08;

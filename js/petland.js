@@ -16,6 +16,7 @@ app.enterDungeon = enterDungeon; app.exitDungeon = exitDungeon;
 
 function setMode(m){
   const prev = app.mode; app.mode = m;
+  if (prev !== m) { try { if ((prev === 'field' || prev === 'dungeon') && W.clearDashGhosts) W.clearDashGhosts(); } catch (er) {} }
   if (prev !== m) { try { (UI._emotes || []).forEach(e => { try { e.img.remove(); } catch (er) {} }); UI._emotes.length = 0; (UI._bubbles || []).forEach(q => { try { q.el.remove(); } catch (er) {} }); UI._bubbles = []; (UI._floats || []).forEach(q => { try { q.el.remove(); } catch (er) {} }); UI._floats = []; } catch (er) {} }
   document.body.classList.toggle('mode-title', m === 'title');
   document.body.classList.toggle('mode-field', m === 'field');

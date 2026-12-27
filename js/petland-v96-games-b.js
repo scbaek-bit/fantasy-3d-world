@@ -590,10 +590,10 @@ function tileStart(stage){
   root.querySelector('.v96-subhead').innerHTML = '';
   /* v52(#11): 단색 선 SVG → 3D 글로시 컬러 게임 그래픽 아이콘 4종 (하늘 U턴 · 보라/황금 마법봉 · 주황/노랑 셔플 · 민트 위로 화살표) */
   const _tkIco = {
-    undo: '<img class="tk-img" src="assets/ui/tileking-tools/tk-undo.webp?v=53" alt="" draggable="false">',
-    wand: '<img class="tk-img" src="assets/ui/tileking-tools/tk-wand.webp?v=53" alt="" draggable="false">',
-    shuffle: '<img class="tk-img" src="assets/ui/tileking-tools/tk-shuffle.webp?v=53" alt="" draggable="false">',
-    raise: '<img class="tk-img" src="assets/ui/tileking-tools/tk-raise.webp?v=53" alt="" draggable="false">'
+    undo: '<img class="tk-img" src="assets/ui/tileking-tools/tk-undo.webp?v=54" alt="" draggable="false">',
+    wand: '<img class="tk-img" src="assets/ui/tileking-tools/tk-wand.webp?v=54" alt="" draggable="false">',
+    shuffle: '<img class="tk-img" src="assets/ui/tileking-tools/tk-shuffle.webp?v=54" alt="" draggable="false">',
+    raise: '<img class="tk-img" src="assets/ui/tileking-tools/tk-raise.webp?v=54" alt="" draggable="false">'
   };
   root.querySelector('.v96-foot').innerHTML =
     '<div class="v96-tkitems">' +

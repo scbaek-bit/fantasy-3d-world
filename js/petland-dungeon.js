@@ -676,7 +676,7 @@ function getMapCanvas(){
   if (!c) { const ui = document.getElementById('dungeonUI'); if (ui) { c = document.createElement('canvas'); c.id = 'dungeonMinimap'; ui.appendChild(c); } }
   return c;
 }
-/* ================================================================ v52(?v=53): 던전 지도 — 문서/도표 탈피, 진짜 게임 던전 맵 UI
+/* ================================================================ v52(?v=54): 던전 지도 — 문서/도표 탈피, 진짜 게임 던전 맵 UI
    따뜻한 석판 타일 방(실제 방 크기·복도 폭·문 연결감) + 현재/탐험/미탐험/보스/보물 색 구분
    + 영웅 화살표 · 보스 해골 아이콘 · 보물 상자 아이콘 · 클리어 체크 배지 */
 const DG_MAP_IMG = {};
@@ -941,7 +941,7 @@ W.updateDungeon = function(dt, input){
       if (G2.fx) { G2.fx.burst(c.x, 1.6, c.z, { color: 0xffd45e, count: 20, speed: 3.4, up: 3.2, size: 0.4, life: 0.8, tex: 'star' }); G2.fx.ring(c.x, c.z, { color: 0xffd45e, r0: 0.4, r1: 3.0, life: 0.5 }); }
       /* v51(#48885·#48895): 황금 빛줄기 + 컬러 아이콘 바운스 팝 + 수량 + 상승 효과음 */
       if (D.Sakuga) { D.Sakuga.play(G2.scene, 'impact_splash', { x: c.x, y: 1.4, z: c.z, pal: 'impact_amber', size: 4.0 }); D.Sakuga.play(G2.scene, 'critical_hit', { x: c.x, y: 2.0, z: c.z, pal: 'impact_amber', size: 3.4 }); }
-      try { if (D.UI && D.UI.bubbleAt && G2.cam) { const el = document.createElement('div'); el.className = 'dg-chest-pop'; el.innerHTML = '<i class="dg-cp-beam"></i><i class="dg-cp-halo"></i><img src="assets/minigames/v100-extra/item-coin-bag.png?v=53" alt=""><b>코인 <em>+' + gain + '</em></b>'; const layer = document.getElementById('emoteLayer'); if (layer) { layer.appendChild(el); const v = new THREE.Vector3(c.x, 2.2, c.z).project(G2.cam); const sx = (v.x * 0.5 + 0.5) * window.innerWidth, sy = (-v.y * 0.5 + 0.5) * window.innerHeight; el.style.left = Math.max(60, Math.min(window.innerWidth - 60, sx)) + 'px'; el.style.top = Math.max(120, Math.min(window.innerHeight - 140, sy)) + 'px'; setTimeout(() => { try { el.remove(); } catch (er) {} }, 1600); } } } catch (er) {}
+      try { if (D.UI && D.UI.bubbleAt && G2.cam) { const el = document.createElement('div'); el.className = 'dg-chest-pop'; el.innerHTML = '<i class="dg-cp-beam"></i><i class="dg-cp-halo"></i><img src="assets/minigames/v100-extra/item-coin-bag.png?v=54" alt=""><b>코인 <em>+' + gain + '</em></b>'; const layer = document.getElementById('emoteLayer'); if (layer) { layer.appendChild(el); const v = new THREE.Vector3(c.x, 2.2, c.z).project(G2.cam); const sx = (v.x * 0.5 + 0.5) * window.innerWidth, sy = (-v.y * 0.5 + 0.5) * window.innerHeight; el.style.left = Math.max(60, Math.min(window.innerWidth - 60, sx)) + 'px'; el.style.top = Math.max(120, Math.min(window.innerHeight - 140, sy)) + 'px'; setTimeout(() => { try { el.remove(); } catch (er) {} }, 1600); } } } catch (er) {}
       try { window.GameAudio && window.GameAudio.coin && window.GameAudio.coin(); window.GameAudio && window.GameAudio.jingleLevel && window.GameAudio.jingleLevel(); } catch (e) {}
       if (Math.random() < 0.6 && W.heroGearUp) { const gh = W.heroGearUp(1); if (gh) { G2.runRewards.gear = gh.gearLv; if (D.UI && D.UI.toast) D.UI.toast('무기 강화! 「' + gh.weapon + '」 → ATK ' + gh.atk, 'good'); } }
       if (D.UI && D.UI.refreshHud) D.UI.refreshHud();
