@@ -121,56 +121,84 @@ function roadmapHtml(gid){
   const def = D.ARCADE_GAMES[gid] || { ko: '오락실', counterKo: '클리어' };
   const meta = (D.V98 && D.V98.META && D.V98.META[gid]) || { short: def.ko, tag: '미니게임' };
   const ag = (D.game.arcade.games[gid] || { stars: {} }); const stars = ag.stars || {};
-  const clearedN = Object.keys(stars).filter(k => (stars[k] || 0) > 0).length;
+  const starVals = Object.keys(stars).map(k => (+stars[k] || 0));
+  const starTotal = starVals.reduce((a, b) => a + b, 0);
+  const clearedStages = Object.keys(stars).filter(k => (stars[k] || 0) > 0).map(k => +k);
+  const clearedN = clearedStages.length;
   const totalClears = D.arcadeCounter ? D.arcadeCounter(gid) : clearedN;
   const best = clamp(ag.best || 0, 0, 30);
-  const unlockedMax = Math.min(30, 1 + Object.keys(stars).filter(k => (stars[k] || 0) > 0).reduce((mx, k) => Math.max(mx, +k), 0));
+  const maxCleared = clearedN ? Math.max.apply(null, clearedStages) : 0;
+  const unlockedMax = Math.min(30, Math.max(1, maxCleared + 1));
   const curStage = Math.max(1, Math.min(30, best || 1));
   const nextStage = best >= 30 ? 30 : Math.min(unlockedMax, best + 1);
   const COLS = 5, ROWS = 6, VW = 360, VH = 664;
   const pos = (n) => { const i = n - 1; const row = Math.floor(i / COLS), col = i % COLS; const cc = row % 2 === 0 ? col : COLS - 1 - col; return { x: 42 + cc * 69, y: 54 + row * 104 }; };
   const pts = []; for (let n = 1; n <= 30; n++) pts.push(Object.assign({ n }, pos(n)));
-  let d = 'M' + pts[0].x + ' ' + pts[0].y;
-  for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; const mx = (a.x + b.x) / 2; const sameRow = Math.abs(a.y - b.y) < 1; d += sameRow ? ' L' + b.x + ' ' + b.y : ' C' + a.x + ' ' + ((a.y + b.y) / 2) + ' ' + b.x + ' ' + ((a.y + b.y) / 2) + ' ' + b.x + ' ' + b.y; }
-  /* 길 밑판 */
+  const pathTo = (count) => {
+    let dd = 'M' + pts[0].x + ' ' + pts[0].y;
+    for (let i = 1; i < count; i++) {
+      const a = pts[i - 1], b = pts[i]; const sameRow = Math.abs(a.y - b.y) < 1;
+      dd += sameRow ? ' L' + b.x + ' ' + b.y : ' C' + a.x + ' ' + ((a.y + b.y) / 2) + ' ' + b.x + ' ' + ((a.y + b.y) / 2) + ' ' + b.x + ' ' + b.y;
+    }
+    return dd;
+  };
+  const d = pathTo(pts.length);
+  /* v45(41708): 갈색 단순 원/네모 → 투명 글라스 노드 + 보유 3D 컬러 아이콘(보물상자) · "클리어" 겹침 0 · 타이틀 한 줄 */
   let svg = '<svg class="v101-rm-svg" viewBox="0 0 ' + VW + ' ' + VH + '" role="img" aria-label="스테이지 로드맵 30단계">';
-  svg += '<defs><radialGradient id="v101RmGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#FFE9A0" stop-opacity=".9"/><stop offset="100%" stop-color="#FFE9A0" stop-opacity="0"/></radialGradient><clipPath id="v101RmPetClip"><circle r="15"/></clipPath></defs>';
-  svg += '<path d="' + d + '" fill="none" stroke="#8C6A46" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>';
-  svg += '<path d="' + d + '" fill="none" stroke="#F7E3B8" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>';
-  svg += '<path d="' + d + '" fill="none" stroke="#FFC94D" stroke-width="4" stroke-dasharray="1 13" stroke-linecap="round" stroke-linejoin="round"/>';
-  /* 보물상자 (10 / 30 / 50 클리어 마일스톤) — 10·20·30번 노드 옆에 배치 */
-  const chests = [{ n: 10, th: 10 }, { n: 20, th: 30 }, { n: 30, th: 50 }];
+  svg += '<defs>' +
+    '<radialGradient id="v101RmGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#7FE3D6" stop-opacity=".62"/><stop offset="100%" stop-color="#7FE3D6" stop-opacity="0"/></radialGradient>' +
+    '<filter id="v101RmSoft" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="2.4" stdDeviation="2.4" flood-color="#1d3a3a" flood-opacity=".20"/></filter>' +
+    '<clipPath id="v101RmPetClip"><circle r="15.5"/></clipPath></defs>';
+  /* 은은한 물방울 장식 */
+  for (let i = 0; i < 14; i++) {
+    const bx = ((i * 97 + 31) % 318) + 18, by = ((i * 137 + 41) % 604) + 26, br = 3.5 + (i % 4) * 2.6;
+    svg += '<circle cx="' + bx + '" cy="' + by + '" r="' + br + '" fill="rgba(255,255,255,.34)" stroke="rgba(16,147,134,.16)" stroke-width="1.5"/>';
+  }
+  /* 길 — 유리 트랙 + 틸 점선 (클리어 진행 구간은 실선 틸) */
+  svg += '<path d="' + d + '" fill="none" stroke="rgba(16,147,134,.30)" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>';
+  svg += '<path d="' + d + '" fill="none" stroke="rgba(255,255,255,.95)" stroke-width="18.5" stroke-linecap="round" stroke-linejoin="round"/>';
+  svg += '<path d="' + d + '" fill="none" stroke="rgba(16,147,134,.26)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>';
+  svg += '<path d="' + d + '" fill="none" stroke="rgba(13,122,112,.82)" stroke-width="3.6" stroke-dasharray="0.6 12" stroke-linecap="round" stroke-linejoin="round"/>';
+  if (maxCleared >= 2) svg += '<path d="' + pathTo(maxCleared) + '" fill="none" stroke="#109386" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" opacity=".88"/>';
+  /* 보물상자 (10 / 30 / 50회 클리어 마일스톤) — 실제 3D 컬러 아이콘 + 유리 라벨 칩 (노드 위 행간 중앙 · 겹침 0) */
+  const chests = [
+    { n: 10, th: 10, icon: 'assets/artpack/milestones/forest_chest.webp' },
+    { n: 20, th: 30, icon: 'assets/artpack/milestones/desert_chest.webp' },
+    { n: 30, th: 50, icon: 'assets/artpack/milestones/sky_chest.webp' }
+  ];
+  const LOCK_ICON = 'assets/items/p1/wooden-chest.webp';
   chests.forEach(ch => {
-    const p = pos(ch.n); const done = totalClears >= ch.th; const cx = p.x + (pos(ch.n).x > 180 ? -28 : 28), cy = p.y - 32;
+    const p = pos(ch.n); const done = totalClears >= ch.th;
+    const cx = p.x, cy = p.y - 52;
     svg += '<g class="v101-rm-chest' + (done ? ' done' : '') + '" data-th="' + ch.th + '" transform="translate(' + cx + ',' + cy + ')">' +
-      (done ? '<circle r="21" fill="url(#v101RmGlow)"/>' : '') +
-      '<rect x="-16" y="-4" width="32" height="20" rx="4" fill="' + (done ? '#C9852F' : '#B9A48A') + '" stroke="#4A3321" stroke-width="3"/>' +
-      '<path d="M-16 -3 C-16 -18 16 -18 16 -3 Z" fill="' + (done ? '#F3B24A' : '#CDBBA0') + '" stroke="#4A3321" stroke-width="3" stroke-linejoin="round"/>' +
-      '<rect x="-4" y="1" width="8" height="9" rx="2" fill="#FFE9A0" stroke="#4A3321" stroke-width="2.4"/>' +
-      '<text y="31" text-anchor="middle" font-size="10" font-weight="700" fill="#4A3321" font-family="Jalnan, sans-serif">' + ch.th + '클리어</text></g>';
+      (done ? '<circle r="24" fill="url(#v101RmGlow)"/>' : '') +
+      '<image href="' + (done ? ch.icon : LOCK_ICON) + '?v=45" x="-17" y="-23" width="34" height="34" preserveAspectRatio="xMidYMid meet"' + (done ? '' : ' opacity=".70"') + ' style="filter:drop-shadow(0 2px 2px rgba(25,45,45,.24))"/>' +
+      '<rect x="-24" y="11" width="48" height="14.5" rx="7.25" fill="rgba(255,255,255,.84)" stroke="rgba(255,255,255,.95)" stroke-width="1"/>' +
+      '<text y="21.6" text-anchor="middle" font-size="9.2" font-weight="800" fill="' + (done ? '#0D7A70' : '#6E787C') + '" font-family="var(--cln-font)">' + ch.th + ' 클리어</text></g>';
   });
-  /* 노드 */
+  /* 노드 — 투명 글라스 원 */
   pts.forEach(p => {
     const st = Math.min(3, stars[p.n] || 0); const done = st > 0; const lock = p.n > unlockedMax; const cur = p.n === curStage && !lock;
-    const fill = done ? '#FFD75E' : lock ? '#D9C9AE' : cur ? '#8FE0FF' : '#FFF7E6';
-    const r = cur ? 21 : 18;
+    const r = cur ? 20 : 17.5;
     svg += '<g class="v101-rm-node' + (done ? ' done' : '') + (lock ? ' lock' : '') + (cur ? ' cur' : '') + '" data-rm-stage="' + p.n + '" transform="translate(' + p.x + ',' + p.y + ')" role="button" aria-label="스테이지 ' + p.n + '">';
-    if (cur) svg += '<circle r="30" fill="url(#v101RmGlow)"/><circle r="26" fill="none" stroke="#FFB938" stroke-width="3" stroke-dasharray="5 5"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="7s" repeatCount="indefinite"/></circle>';
-    svg += '<circle r="' + r + '" fill="' + fill + '" stroke="#4A3321" stroke-width="3.6"/>';
-    svg += '<text y="5.5" text-anchor="middle" font-size="' + (cur ? 15 : 13.5) + '" font-weight="700" fill="#4A3321" font-family="Jalnan, sans-serif">' + p.n + '</text>';
-    if (done) { for (let k = 0; k < 3; k++) svg += '<path d="M0 -5.4 L1.6 -1.6 L5.7 -1.6 L2.4 0.9 L3.6 4.7 L0 2.4 L-3.6 4.7 L-2.4 0.9 L-5.7 -1.6 L-1.6 -1.6 Z" transform="translate(' + (p.x + (k - 1) * 12 - p.x) + ',' + 27 + ') scale(.72)" fill="' + (k < st ? '#FFB938' : '#CDB79A') + '" stroke="#4A3321" stroke-width="2"/>'; }
+    if (cur) svg += '<circle r="26" fill="url(#v101RmGlow)"/><circle r="23.5" fill="none" stroke="#109386" stroke-width="2.4" stroke-dasharray="4.5 4.5" opacity=".92"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="8s" repeatCount="indefinite"/></circle>';
+    if (done) svg += '<circle r="' + (r + 4) + '" fill="none" stroke="rgba(16,147,134,.34)" stroke-width="2"/>';
+    svg += '<circle r="' + r + '" fill="' + (done ? 'rgba(255,255,255,.96)' : lock ? 'rgba(255,255,255,.68)' : 'rgba(255,255,255,.92)') + '" stroke="' + (cur ? '#0D7A70' : done ? 'rgba(13,122,112,.80)' : lock ? 'rgba(16,147,134,.34)' : 'rgba(16,147,134,.60)') + '" stroke-width="' + (cur ? 2.8 : 1.8) + '" filter="url(#v101RmSoft)"/>';
+    svg += '<text y="5.2" text-anchor="middle" font-size="' + (cur ? 15 : 13.2) + '" font-weight="800" fill="' + (lock ? '#647277' : '#232B2E') + '" font-family="var(--cln-font)">' + p.n + '</text>';
+    if (done) { for (let k = 0; k < 3; k++) svg += '<path d="M0 -5 L1.5 -1.5 L5.3 -1.5 L2.2 0.9 L3.3 4.4 L0 2.2 L-3.3 4.4 L-2.2 0.9 L-5.3 -1.5 L-1.5 -1.5 Z" transform="translate(' + ((k - 1) * 11.5) + ',' + (r + 11.5) + ') scale(.68)" fill="' + (k < st ? '#FFB938' : '#D5CFC5') + '" stroke="rgba(255,255,255,.92)" stroke-width="1.6" stroke-linejoin="round"/>'; }
     svg += '</g>';
   });
   /* 점프하는 펫 아바타 */
   let purl = ''; try { const lk = D.leader ? D.leader() : null; purl = (lk && W.portrait) ? W.portrait(lk.key) : ''; } catch (e) {}
   const p0 = pos(nextStage); const petStart = pos(Math.max(1, nextStage - 1));
   svg += '<g class="v101-rm-pet" id="v101RmPet" style="transform:translate(' + petStart.x + 'px,' + (petStart.y - 26) + 'px)" data-tx="' + p0.x + '" data-ty="' + (p0.y - 26) + '">' +
-    '<g class="v101-rm-pet-in"><circle r="18" fill="#FFF7E6" stroke="#4A3321" stroke-width="3.4"/>' + (purl ? '<image href="' + purl + '" x="-15" y="-15" width="30" height="30" clip-path="url(#v101RmPetClip)" preserveAspectRatio="xMidYMid slice"/>' : '<text y="5" text-anchor="middle" font-size="16">★</text>') +
-    '<path d="M-6 -15 L-8.5 -23 L-2.5 -19 L0 -25 L2.5 -19 L8.5 -23 L6 -15 Z" fill="#FFD75E" stroke="#4A3321" stroke-width="3" stroke-linejoin="round"/></g></g>';
+    '<g class="v101-rm-pet-in"><circle r="18" fill="rgba(255,255,255,.94)" stroke="#0D7A70" stroke-width="2.4" filter="url(#v101RmSoft)"/>' +
+    (purl ? '<image href="' + purl + '" x="-15" y="-15" width="30" height="30" clip-path="url(#v101RmPetClip)" preserveAspectRatio="xMidYMid slice"/>' : '<text y="5" text-anchor="middle" font-size="15" fill="#232B2E">★</text>') +
+    '<path d="M-6 -15 L-8.5 -23 L-2.5 -19 L0 -25 L2.5 -19 L8.5 -23 L6 -15 Z" fill="#FFD75E" stroke="#0D7A70" stroke-width="2" stroke-linejoin="round"/></g></g>';
   svg += '</svg>';
-  const cleared = Object.keys(stars).length;
-  const body = '<div class="v101-rm-top"><div class="v101-rm-badge"><b>' + esc(meta.short) + '</b><span>' + esc(def.en || '') + ' · ' + esc(meta.tag || '') + '</span></div>' +
-    '<div class="v101-rm-stats"><span>' + UI.icon('star') + ' <b>' + stars === null ? '' : Object.values(stars).reduce((x, y) => x + y, 0) + '</b>/90</span><span>' + UI.icon('trophy') + ' 최고 <b>' + best + '</b>단계</span><span>' + UI.icon('candy') + ' ' + esc(def.counterKo) + ' <b>' + totalClears + '</b></span></div></div>' +
+  const body = '<div class="v101-rm-top">' +
+    '<div class="v101-rm-badge"><b>' + esc(meta.short || def.ko) + '</b><span>스테이지 ' + curStage + ' 도전 중</span></div>' +
+    '<div class="v101-rm-stats"><span>' + UI.icon('star') + ' <b>' + starTotal + '</b>/90</span><span>' + UI.icon('trophy') + ' 최고 <b>' + best + '</b>단계</span><span>' + UI.icon('candy') + ' ' + esc(def.counterKo || '클리어') + ' <b>' + totalClears + '</b></span></div></div>' +
     '<div class="v101-rm-map">' + svg + '</div>' +
     '<div class="v101-rm-foot"><button type="button" class="v101-rm-play" data-rm-go="' + nextStage + '" data-rm-stage="' + nextStage + '">' + UI.icon('gamepad') + ' 스테이지 ' + nextStage + ' 플레이!</button></div>';
   return { html: body, next: nextStage, petFrom: petStart, petTo: p0 };

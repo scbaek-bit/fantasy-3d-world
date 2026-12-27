@@ -1981,3 +1981,232 @@ html body #worldMapPins.v101-wm .wm-pin > span:not(.ico){
   box-shadow:0 2px 8px rgba(6,28,36,.18)!important; text-shadow:none!important;
   -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
 }
+
+
+/* ============================================================================
+   R) v45(?v=45) 플로팅 반투명 글라스 시트 0.75 — 전 시트 통일 (#48100 사용자 확정)
+   · 미리보기(tmp/glass-sheets-3way.png · glass.html) 스펙 그대로
+     좌우 14px · 상단 48px · 하단 26px 여백 / border-radius 28px 플로팅 라운드 박스
+     표면 rgba(252,250,247,.75) + blur(18px) saturate(1.18)
+     + 1px solid rgba(255,255,255,.68) + inset 0 1px 0 rgba(255,255,255,.85) + 0 18px 42px rgba(35,43,46,.16)
+     딤 rgba(30,40,46,.12) + blur(6px)  /  내부 타일 rgba(255,255,255,.56) + 1px solid rgba(255,255,255,.62)
+   · 대상: 가방 · 오락실 허브 · 펫 도감 · 월드 맵 · 설정 · 상점 · 뽑기 · 레벨업 · 보물상자 ·
+           스테이지 로드맵 · 결과 모달 · 결투장 시트 등 모든 시트
+   ========================================================================== */
+:root{
+  --cln-tile:rgba(255,255,255,.56);
+  --cln-tile-sel:rgba(228,245,242,.82);
+}
+
+/* R-1) 딤 — 무겁고 검은 딤 금지: 옅은 rgba(30,40,46,.12) + blur(6px) */
+html body .v9-modal:not(:has(.v9-sheet.tiny)),
+html body .v9-modal:has(.v9-sheet.tiny),
+html body .v101-rm-modal,
+html body #arcadeHubModal,
+html body #arcadeResult,
+html body .arena-result,
+html body #svOffer{
+  background:rgba(30,40,46,.12)!important;
+  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+}
+html body .v9-modal:not(:has(.v9-sheet.tiny)){
+  padding:max(48px, calc(env(safe-area-inset-top, 0px) + 20px)) 14px calc(26px + env(safe-area-inset-bottom, 0px)) 14px!important;
+  align-items:stretch!important; justify-content:center!important;
+  box-sizing:border-box!important;
+}
+html body .v9-modal:has(.v9-sheet.tiny){
+  padding:max(48px, calc(env(safe-area-inset-top, 0px) + 20px)) 14px calc(26px + env(safe-area-inset-bottom, 0px)) 14px!important;
+  align-items:center!important; justify-content:center!important;
+  box-sizing:border-box!important;
+}
+html body .v9-modal#dayReceipt{ align-items:center!important; }
+html body .v101-rm-modal{
+  padding:max(48px, calc(env(safe-area-inset-top, 0px) + 20px)) 14px calc(26px + env(safe-area-inset-bottom, 0px)) 14px!important;
+  align-items:stretch!important; justify-content:center!important;
+  box-sizing:border-box!important;
+}
+
+/* R-2) 플로팅 라운드 글라스 시트 표면 (가방 · 허브 · 도감 · 월드맵 · 설정 · 상점 · 뽑기 · 로드맵 …) */
+html body .v9-modal .v9-sheet,
+html body .v9-modal .v96-sheet,
+html body #bagModal .v9-sheet, html body #menuModal .v9-sheet, html body #codexModal .v9-sheet,
+html body #gachaModal .v9-sheet, html body #worldMapModal .v9-sheet, html body #shopModal .v9-sheet,
+html body #arcadeHubModal .v9-sheet, html body #svPrepModal .v9-sheet, html body #svShopModal .v9-sheet,
+html body #petStatusModal .v9-sheet, html body #heroModal .v9-sheet, html body #aquaRoomModal .v9-sheet,
+html body #mpModal .v9-sheet,
+html body #v101Roadmap .v101-rm-sheet, html body .v101-rm-modal .v101-rm-sheet,
+html body.mode-field #hud .v9-modal .v9-sheet, html body.mode-dungeon #hud .v9-modal .v9-sheet,
+html body.mode-field #hud .v9-sheet.glass, html body.mode-dungeon #hud .v9-sheet.glass,
+html body #hud .v9-modal .v9-sheet.glass, html body #hud .v96-sheet.glass{
+  background:rgba(252,250,247,.75)!important; background-image:none!important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.18)!important; backdrop-filter:blur(18px) saturate(1.18)!important;
+  border:1px solid rgba(255,255,255,.68)!important;
+  box-shadow:0 18px 42px rgba(35,43,46,.16), inset 0 1px 0 rgba(255,255,255,.85)!important;
+  border-radius:28px!important;
+  width:100%!important; max-width:none!important; height:100%!important; max-height:none!important;
+  margin:0!important; padding-bottom:0!important; color:var(--cln-char)!important;
+  overflow:hidden!important;
+}
+html body .v9-modal .v9-sheet.tiny,
+html body.mode-field #hud .v9-modal .v9-sheet.tiny,
+html body.mode-dungeon #hud .v9-modal .v9-sheet.tiny{
+  width:min(88vw,340px)!important; max-width:340px!important; height:auto!important; max-height:100%!important;
+  padding:24px 20px!important;
+}
+/* 헤더 구분선 — 유리 위에선 옅은 라인 */
+html body .v9-sheet .sheet-head, html body .v96-sheet .sheet-head{
+  border-bottom:1px solid rgba(35,43,46,.08)!important;
+  border-radius:28px 28px 0 0!important;
+  background:transparent!important;
+}
+
+/* R-3) 내부 타일 — rgba(255,255,255,.56) + 1px solid rgba(255,255,255,.62) */
+html body .v9-sheet :is(.bag-hero,.bag-item,.bag-pet,.bag-trophy,.bh-ico,.eq-hero,.eq-stat,.eq-card,.eq-up,.eq-thumb,.cx-cell,.codex-detail,.cd-var,.cd-hint,.cd-btn,.v96-charcard,.v96-gearcard,.v96-furncard,.gacha-stage,.gacha-card,.shop-card,.shop-thumb,.sort-pill,.flea-item,.flea-sell,.flea-note,.svp-card,.svp-art,.svp-weapon,.ps-hero,.ps-face,.v96-exitem,.v96-gcard,.v96-lcard,.v96-pcard,.mbtn,.info-grid div,.seg,.ms-item,.v9-sheet input[type="text"],.v9-sheet textarea,.v9-sheet select,.v9-btn:not(.solid):not(.danger),.cp-btn:not(.big):not(.solid),.v9-back,.arc-top,.arc-card,.arc-master,.arc-hot,.v96-hbtn,.vm-ticket,.vm-gem,.arc-mode,.v98-count,.pity-step,.v9-sheet .cp-btn.small){
+  border:1px solid rgba(255,255,255,.62)!important;
+}
+html body .v9-sheet :is(.bag-item,.bag-pet,.eq-card,.cx-cell,.shop-card,.gacha-card,.selected,.on) { box-shadow:inset 0 1px 0 rgba(255,255,255,.85), 0 2px 8px rgba(35,43,46,.06)!important; }
+html body .v9-sheet :is(.bag-item.sel,.bag-pet.on,.eq-card.equipped,.cx-cell.sel,.cd-var.on,.cd-btn.on,.tileking .on,.svp-card.on){
+  background:var(--cln-tile-sel)!important;
+  box-shadow:inset 0 0 0 2px var(--cln-teal)!important;
+}
+html body .v9-modal .v9-sheet .bag-item.sel,
+html body .v9-modal .v9-sheet .cx-cell.sel{ box-shadow:inset 0 0 0 2px var(--cln-teal), inset 0 1px 0 rgba(255,255,255,.85), 0 2px 8px rgba(35,43,46,.06)!important; }
+
+/* 오락실 허브 내부 미세 보정 */
+html body #arcadeHubModal #arcadeBody .v98-top .arc-master{ background:rgba(255,255,255,.42)!important; border:1px solid rgba(255,255,255,.55)!important; }
+html body #arcadeHubModal #arcadeBody .v98-top .arc-hot{ background:rgba(228,245,242,.78)!important; }
+html body #arcadeHubModal #arcadeBody .v98-top .arc-hot:not(.on){ background:rgba(255,255,255,.56)!important; }
+
+/* R-4) 스테이지 로드맵 — 플로팅 글라스 시트 */
+html body #v101Roadmap.v101-rm-modal .v101-rm-sheet,
+html body .v101-rm-modal .v101-rm-sheet{
+  background:rgba(252,250,247,.75)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.18)!important; backdrop-filter:blur(18px) saturate(1.18)!important;
+  border:1px solid rgba(255,255,255,.68)!important;
+  box-shadow:0 18px 42px rgba(35,43,46,.16), inset 0 1px 0 rgba(255,255,255,.85)!important;
+  border-radius:28px!important;
+  width:100%!important; max-width:none!important; height:100%!important; max-height:none!important;
+  margin:0!important;
+}
+
+/* R-5) 결과 모달 (#arcadeResult · #dayReceipt · 결투장 결과) — 플로팅 글라스 카드 */
+html body #arcadeResult, html body .arena-result{ align-items:center!important; justify-content:center!important; box-sizing:border-box!important;
+  padding:max(48px, calc(env(safe-area-inset-top, 0px) + 20px)) 14px calc(26px + env(safe-area-inset-bottom, 0px)) 14px!important; }
+html body #arcadeResult .res-card, html body #arcadeResult .res-card.v96-fever-card,
+html body #dayReceipt .res-card, html body #dayReceipt .res-card.v96-fever-card,
+html body .arena-result .ar-card, html body #arenaUI .ar-card{
+  background:rgba(252,250,247,.75)!important; background-image:none!important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.18)!important; backdrop-filter:blur(18px) saturate(1.18)!important;
+  border:1px solid rgba(255,255,255,.68)!important;
+  box-shadow:0 18px 42px rgba(35,43,46,.16), inset 0 1px 0 rgba(255,255,255,.85)!important;
+  border-radius:28px!important;
+  width:100%!important; max-width:none!important; max-height:100%!important;
+  color:var(--cln-char)!important;
+}
+html body #arcadeResult .res-chips .chip, html body #dayReceipt .res-chips .chip,
+html body #arcadeResult .res-grants .grant-chip, html body #arcadeResult .res-pet,
+html body #arcadeResult .res-emblem, html body #arcadeResult .res-btns .v9-btn:not(.solid){
+  border:1px solid rgba(255,255,255,.62)!important;
+}
+html body #arcadeResult .res-btns .v9-btn.solid, html body #dayReceipt .res-btns .v9-btn.solid{ border:1px solid rgba(255,255,255,.45)!important; }
+
+/* 결투장 시트(arenaLadder) — 플로팅 글라스 */
+html body #arenaUI .arena-ladder, html body #arenaLadder{
+  background:rgba(252,250,247,.75)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.18)!important; backdrop-filter:blur(18px) saturate(1.18)!important;
+  border:1px solid rgba(255,255,255,.68)!important;
+  box-shadow:0 18px 42px rgba(35,43,46,.16), inset 0 1px 0 rgba(255,255,255,.85)!important;
+  border-radius:28px!important;
+}
+
+/* R-6) 펫 서바이벌 레벨업(#svDraft) — 플로팅 글라스 시트 */
+html body #svDraft.sv-draft.on{
+  background:rgba(30,40,46,.12)!important; background-image:none!important;
+  -webkit-backdrop-filter:blur(6px)!important; backdrop-filter:blur(6px)!important;
+  padding:max(48px, calc(env(safe-area-inset-top, 0px) + 20px)) 14px calc(26px + env(safe-area-inset-bottom, 0px)) 14px!important;
+  gap:8px!important; position:fixed!important; inset:0!important;
+}
+html body #svDraft.on > *{ position:relative!important; z-index:1!important; }
+html body #svDraft .svd-head{ padding:8px 16px 2px!important; }
+html body #svDraft .svd-head b{ color:var(--cln-char)!important; text-shadow:none!important; -webkit-text-stroke:0!important; }
+html body #svDraft .svd-head span{ color:var(--cln-gray)!important; }
+html body #svDraftEvo{
+  background:rgba(252,250,247,.75)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.18)!important; backdrop-filter:blur(18px) saturate(1.18)!important;
+  border:1px solid rgba(255,255,255,.68)!important; border-bottom:0!important;
+  box-shadow:0 18px 42px rgba(35,43,46,.16), inset 0 1px 0 rgba(255,255,255,.85)!important;
+  border-radius:28px 28px 0 0!important;
+  width:100%!important; max-width:none!important; padding:10px 14px 6px!important;
+  flex:0 0 auto!important;
+}
+html body #svDraftCards{
+  background:rgba(252,250,247,.75)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.18)!important; backdrop-filter:blur(18px) saturate(1.18)!important;
+  border:1px solid rgba(255,255,255,.68)!important; border-top:0!important;
+  box-shadow:0 18px 42px rgba(35,43,46,.16)!important;
+  border-radius:0 0 28px 28px!important;
+  width:100%!important; max-width:none!important; padding:8px 14px 14px!important;
+  margin-bottom:0!important; flex:0 0 auto!important;
+}
+html body #svDraftCards .sv-card{ border:1px solid rgba(255,255,255,.62)!important; }
+html body #svDraftEvo .svf-chip, html body #svDraftEvo .svf-detail, html body #svDraftEvo .svf-row{
+  border:1px solid rgba(255,255,255,.62)!important;
+}
+html body #svDraftEvo .svf-row{ background:rgba(255,255,255,.56)!important; }
+
+/* R-7) 펫 서바이벌 보물상자(#svChest) — 플로팅 글라스 시트 */
+html body #svChest.sv-chest.on{
+  background:rgba(30,40,46,.12)!important; background-image:none!important;
+  -webkit-backdrop-filter:blur(6px)!important; backdrop-filter:blur(6px)!important;
+  padding:max(48px, calc(env(safe-area-inset-top, 0px) + 20px)) 14px calc(26px + env(safe-area-inset-bottom, 0px)) 14px!important;
+  position:fixed!important; inset:0!important; justify-content:center!important;
+}
+html body #svChest.on::before{
+  content:''!important; position:absolute!important; left:14px!important; right:14px!important;
+  top:max(48px, calc(env(safe-area-inset-top, 0px) + 20px))!important; bottom:calc(26px + env(safe-area-inset-bottom, 0px))!important;
+  border-radius:28px!important; background:rgba(252,250,247,.75)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.18)!important; backdrop-filter:blur(18px) saturate(1.18)!important;
+  border:1px solid rgba(255,255,255,.68)!important;
+  box-shadow:0 18px 42px rgba(35,43,46,.16), inset 0 1px 0 rgba(255,255,255,.85)!important;
+  pointer-events:none!important; z-index:0!important;
+}
+html body #svChest.on > *{ position:relative!important; z-index:1!important; }
+html body #svChest .svc-title{ color:var(--cln-char)!important; text-shadow:none!important; }
+html body #svChest .sv-jackpot{ color:var(--cln-char)!important; }
+html body #svChest .sv-evolved{ color:var(--cln-teal-d)!important; }
+html body #svChest .sv-reels .reel, html body #svChest .sv-reels .reel.won{
+  background:rgba(255,255,255,.56)!important; border:1px solid rgba(255,255,255,.62)!important;
+  box-shadow:0 2px 8px rgba(35,43,46,.06)!important;
+}
+html body #svChest .sv-rw{ background:rgba(255,255,255,.62)!important; border:1px solid rgba(255,255,255,.62)!important; }
+
+/* R-8) 서바이벌 이어하기(#svOffer) — 플로팅 글라스 카드 */
+html body #svOffer .svo-card{
+  background:rgba(252,250,247,.75)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.18)!important; backdrop-filter:blur(18px) saturate(1.18)!important;
+  border:1px solid rgba(255,255,255,.68)!important;
+  box-shadow:0 18px 42px rgba(35,43,46,.16), inset 0 1px 0 rgba(255,255,255,.85)!important;
+  border-radius:28px!important;
+}
+
+/* R-9) 스테이지 로드맵 리뉴얼 (41708) — 한 줄 타이틀 · 글라스 노드 · 3D 보물상자 · "클리어" 겹침 0 */
+html body .v101-rm-head{ padding:12px 14px 10px!important; gap:9px!important; align-items:center!important; }
+html body .v101-rm-head .sheet-title{ flex-direction:column!important; align-items:flex-start!important; justify-content:center!important; gap:1px!important; line-height:1.12!important; min-width:0!important; display:flex!important; }
+html body .v101-rm-head .sheet-title b{ white-space:nowrap!important; font-size:19px!important; line-height:1.12!important; letter-spacing:-.4px!important; }
+html body .v101-rm-head .sheet-title span{ white-space:nowrap!important; overflow:hidden!important; text-overflow:ellipsis!important; max-width:100%!important; font-size:10.5px!important; font-weight:700!important; }
+html body .v101-rm-body{ padding:8px 12px 12px!important; gap:7px!important; }
+html body .v101-rm-top{ display:flex!important; align-items:center!important; justify-content:space-between!important; gap:6px!important; padding:0 2px!important; flex-wrap:nowrap!important; }
+html body .v101-rm-badge{ display:flex!important; flex-direction:column!important; gap:1px!important; min-width:0!important; flex:0 1 auto!important; }
+html body .v101-rm-badge b{ font-size:15px!important; line-height:1.15!important; white-space:nowrap!important; }
+html body .v101-rm-badge span{ font-size:10px!important; line-height:1.2!important; white-space:nowrap!important; }
+html body .v101-rm-stats{ flex-wrap:nowrap!important; gap:4px!important; justify-content:flex-end!important; flex:0 0 auto!important; }
+html body .v101-rm-stats span{ font-size:10px!important; padding:3px 7px!important; white-space:nowrap!important; background:rgba(255,255,255,.56)!important; border:1px solid rgba(255,255,255,.62)!important; border-radius:999px!important; gap:2px!important; }
+html body .v101-rm-stats .ico svg{ width:12px!important; height:12px!important; }
+html body .v101-rm-map{ background:rgba(255,255,255,.30)!important; border:1px solid rgba(255,255,255,.55)!important; border-radius:20px!important; box-shadow:inset 0 1px 0 rgba(255,255,255,.6)!important; }
+html body .v101-rm-chest text{ font-family:var(--cln-font)!important; }
+html body .v101-rm-node text{ pointer-events:none; }
+html body .v101-rm-play{ border-radius:16px!important; display:flex!important; align-items:center!important; justify-content:center!important; gap:6px!important; }
+
+/* R-10) 오락실 허브 티켓/보석 칩 아이콘 — 이중 타일 원 제거 + 틸 아이콘 */
+html body #arcadeHubModal #arcadeBody #v96HubBar .v96-meta-chips span.ico{ background:transparent!important; border:0!important; border-radius:0!important; box-shadow:none!important; padding:0!important; color:var(--cln-teal-d)!important; }
+html body #arcadeHubModal #arcadeBody #v96HubBar .v96-meta-chips span.ico svg{ color:var(--cln-teal-d)!important; width:15px!important; height:15px!important; }
