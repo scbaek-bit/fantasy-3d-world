@@ -269,3 +269,44 @@ body:is(.mode-field,.mode-dungeon) #heroHud :is(#heroLv,#heroHpNum) {
 body.mode-field #heroHud { --gds-hp-fill:#b85446; --gds-xp-fill:#5aa7d0; }
 
 body.mode-dungeon #actionCluster #btnSkill .act-fill { display:none !important; }
+
+/* Shared dialog navigation. Keep the custom survival screens independent. */
+:is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,
+    #gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal) > .v9-sheet > .sheet-head {
+  padding: 8px 12px;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: nowrap;
+  background: linear-gradient(105deg,rgba(255,234,163,.065),transparent 75%) !important;
+  & .v9-back {
+    flex: none;
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    touch-action: manipulation;
+    border-color: rgba(244,225,169,.32) !important;
+  }
+  & .v9-back:focus-visible {
+    outline: 2px solid var(--gds-accent);
+    outline-offset: 2px;
+  }
+  & .sheet-title {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    line-height: 1.25;
+    word-break: keep-all;
+  }
+  & .sheet-title b { font-size: clamp(16px,4.5vw,19px); letter-spacing: 0; }
+  & .sheet-title span { font-size: 12px; opacity: 1; overflow-wrap: anywhere; }
+  & .sheet-title span:empty, & .sheet-band:empty { display: none; }
+  @media (max-width: 390px), (max-height: 420px) {
+    padding: 5px 8px;
+    gap: 8px;
+    & .sheet-band { display: none; }
+  }
+}
