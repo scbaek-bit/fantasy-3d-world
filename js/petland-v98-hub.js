@@ -18,7 +18,7 @@ const V98 = D.V98 = D.V98 || {};
 V98.VERSION = '9.8.0';
 V98.THUMB_BASE = 'assets/hub-thumbs/';
 V98.THUMB = {
-  rush: 'rush.png', petdoku: 'petdoku.png', survival: 'survival.png', match3: 'match3.png', suika: 'suika.png', mole: 'mole.png',
+  rush: 'rush.png', petdoku: 'petdoku.png', survival: 'survival.png', match3: 'match3.png', mole: 'mole.png',
   bungeo: 'bungeo.png', blockblast: 'blockblast.png', arrow: 'arrow.png', potionsort: 'potionsort.png', helix: 'helix.png', tidy: 'tidy.png', tileking: 'tileking.png'
 };
 /* 게임별 개성 타이틀 배지 + 빠른 태그 + 대표 아이콘 */
@@ -27,7 +27,6 @@ V98.META = {
   petdoku:    { short: '펫도쿠',            tag: '숫자 퍼즐',   icon: 'choco' },
   survival:   { short: '펫 서바이벌',       tag: '무한 생존',   icon: 'aura' },
   match3:     { short: '매치-3',            tag: '캔디 퍼즐',   icon: 'candy' },
-  suika:      { short: '수박게임',          tag: '머지 퍼즐',   icon: 'melon' },
   mole:       { short: '두더지 팡!',        tag: '순발력',      icon: 'mallet' },
   bungeo:     { short: '붕어빵 타이쿤',     tag: '요리 타이쿤', icon: 'flame' },
   blockblast: { short: '블럭 블라스트',     tag: '보석 블록',   icon: 'box' },
@@ -94,8 +93,8 @@ function extraChips(gid, a, g, ag, def){
   if (gid === 'petdoku') s += '<span class="ac-chip">' + UI.icon('ticket') + '뽑기권 ' + a.tickets + '</span>';
   if (gid === 'rush') s += '<span class="ac-chip">' + UI.icon('wave') + '버프 티켓 ' + a.buffTickets + '</span>';
   if (gid === 'survival') s += '<span class="ac-chip">' + UI.icon('aura') + '오라 조각 ' + a.shards + '</span>';
-  if (gid === 'match3' || gid === 'suika' || gid === 'mole') s += '<span class="ac-chip">' + UI.icon('candy') + '진화 사탕 ' + g.treats + '</span>';
-  if (gid === 'suika' || gid === 'mole') s += '<span class="ac-chip">' + UI.icon('spark') + '최고 점수 ' + (ag.bestScore || 0) + '</span>';
+  if (gid === 'match3' || gid === 'mole') s += '<span class="ac-chip">' + UI.icon('candy') + '진화 사탕 ' + g.treats + '</span>';
+  if (gid === 'mole') s += '<span class="ac-chip">' + UI.icon('spark') + '최고 점수 ' + (ag.bestScore || 0) + '</span>';
   return s;
 }
 
@@ -169,7 +168,9 @@ function renderListHub(body){
   if (!body) return;
   const g = D.game; const a = g && g.arcade; if (!a) return; const m = a.master; const h = D.arcadeHotInfo();
   /* v10.5 (#43799 승철님 "헬릭스 점프 그냥 빼자"): 허브 카드 목록에서만 헬릭스 숨김 — 내부 데이터·진행도·직접 실행(arcadeStart('helix'))은 그대로 보존 */
-  const HIDDEN_HUB_GAMES = (V98.HIDDEN_HUB_GAMES || (V98.HIDDEN_HUB_GAMES = ['helix']));
+  /* v10.10(?v=41 승철님 "수박 게임은 빼자"): 허브 목록에서만 수박게임(suika) 제거 — 데이터·파일·직접 실행 경로는 보존 */
+  const HIDDEN_HUB_GAMES = (V98.HIDDEN_HUB_GAMES || (V98.HIDDEN_HUB_GAMES = ['helix', 'suika']));
+  if (HIDDEN_HUB_GAMES.indexOf('suika') < 0) HIDDEN_HUB_GAMES.push('suika');
   /* v10.6: P1-14 14게임 캠페인 데이터(D.ARCADE_GAME_ORDER)를 건드리지 않고 독립 슬롯 게임을 허브 목록 끝에 추가 */
   const EXTRA_HUB = (V98.EXTRA_HUB_GAMES || []).filter(id => D.ARCADE_GAME_ORDER.indexOf(id) < 0 && HIDDEN_HUB_GAMES.indexOf(id) < 0);
   const order = D.ARCADE_GAME_ORDER.filter(id => HIDDEN_HUB_GAMES.indexOf(id) < 0).concat(EXTRA_HUB);

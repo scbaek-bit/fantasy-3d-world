@@ -9,6 +9,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
+const AV = '?v=41'; /* v10.10(?v=41): 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -100,8 +101,8 @@ AUI.renderHub = function(){
       const stagesHtml = Array.from({ length: 30 }, (_, i) => { const n = i + 1; const st = ag.stars[n] || 0; const unlocked = n <= unlockedMax; return '<button type="button" class="arc-stage ' + (st ? 'done' : '') + '" data-arc-start="' + gid + '" data-stage="' + n + '"' + (unlocked ? '' : ' disabled') + '><b>' + n + '</b>' + (unlocked ? starStr(st) : '<i class="st-lock">' + IC.lock + '</i>') + '</button>'; }).join('');
       const modeBtns = gid === 'survival' ? '<div class="arc-sv-modes"><span>모드</span><button type="button" data-sv-mode="quick" class="on">3분 빠른 판</button><button type="button" data-sv-mode="regular">15분 정규 끝판</button><button type="button" data-sv-mode="infinite">무한 모드</button></div>' + svShopEntry() : '';
       return '<section class="arc-card arc-' + gid + '" data-game="' + gid + '">' +
-        '<div class="ac-head"><div class="ac-ico">' + UI.icon(gid === 'rush' ? 'bolt' : gid === 'petdoku' ? 'choco' : gid === 'match3' ? 'candy' : gid === 'suika' ? 'melon' : gid === 'mole' ? 'mallet' : 'flame') + '</div><div class="ac-title"><b>' + def.ko + '</b><span>' + def.en + ' · ' + def.desc + '</span></div><div class="ac-stars"><b>★ ' + stars + '</b><span>' + cleared + '/30 스테이지</span></div></div>' +
-        '<div class="ac-meta"><span class="ac-chip">' + UI.icon('trophy') + '최고 스테이지 ' + best + '</span><span class="ac-chip">' + UI.icon('coin') + def.counterKo + ' ' + D.arcadeCounter(gid) + '</span>' + (gid === 'petdoku' ? '<span class="ac-chip">' + UI.icon('ticket') + '뽑기권 ' + a.tickets + '</span>' : '') + (gid === 'rush' ? '<span class="ac-chip">' + UI.icon('wave') + '버프 티켓 ' + a.buffTickets + '</span>' : '') + (gid === 'survival' ? '<span class="ac-chip">' + UI.icon('aura') + '오라 조각 ' + a.shards + '</span>' : '') + ((gid === 'match3' || gid === 'suika' || gid === 'mole') ? '<span class="ac-chip">' + UI.icon('candy') + '진화 사탕 ' + g.treats + '</span>' : '') + ((gid === 'suika' || gid === 'mole') ? '<span class="ac-chip">' + UI.icon('spark') + '최고 점수 ' + (ag.bestScore || 0) + '</span>' : '') + '</div>' +
+        '<div class="ac-head"><div class="ac-ico">' + UI.icon(gid === 'rush' ? 'bolt' : gid === 'petdoku' ? 'choco' : gid === 'match3' ? 'candy' : gid === 'mole' ? 'mallet' : 'flame') + '</div><div class="ac-title"><b>' + def.ko + '</b><span>' + def.en + ' · ' + def.desc + '</span></div><div class="ac-stars"><b>★ ' + stars + '</b><span>' + cleared + '/30 스테이지</span></div></div>' +
+        '<div class="ac-meta"><span class="ac-chip">' + UI.icon('trophy') + '최고 스테이지 ' + best + '</span><span class="ac-chip">' + UI.icon('coin') + def.counterKo + ' ' + D.arcadeCounter(gid) + '</span>' + (gid === 'petdoku' ? '<span class="ac-chip">' + UI.icon('ticket') + '뽑기권 ' + a.tickets + '</span>' : '') + (gid === 'rush' ? '<span class="ac-chip">' + UI.icon('wave') + '버프 티켓 ' + a.buffTickets + '</span>' : '') + (gid === 'survival' ? '<span class="ac-chip">' + UI.icon('aura') + '오라 조각 ' + a.shards + '</span>' : '') + ((gid === 'match3' || gid === 'mole') ? '<span class="ac-chip">' + UI.icon('candy') + '진화 사탕 ' + g.treats + '</span>' : '') + (gid === 'mole' ? '<span class="ac-chip">' + UI.icon('spark') + '최고 점수 ' + (ag.bestScore || 0) + '</span>' : '') + '</div>' +
         pityBlock(gid) + modeBtns +
         '<div class="ac-play"><button type="button" class="arc-play-btn" data-arc-start="' + gid + '" data-stage="' + Math.max(1, Math.min(30, best || 1)) + '">' + UI.icon('gamepad') + '스테이지 ' + Math.max(1, Math.min(30, best || 1)) + ' 도전!</button><button type="button" class="arc-toggle-stages">' + UI.icon('next') + '스테이지 선택</button></div>' +
         '<div class="arc-stages">' + stagesHtml + '</div>' +
@@ -162,7 +163,7 @@ AUI.openSurvivalPrep = function(stage, opts){
   const SVP_SHORT = { knight: '전방 부채꼴 성검 베기', barbarian: '되돌아오는 쌍도끼', mage: '폭발하는 화염구', rogue: '초고속 연속 단검', ranger: '관통 일제 화살', paladin: '성스러운 망치 강타', ninja: '그림자 수리검 난사', witch: '별빛 연쇄 폭발', blackknight: '심연 회전 대검', vampire: '흡혈 연속 발톱', druid: '자연의 가시 관통', cleric: '축복의 빛 부채꼴' };
   body.innerHTML = '<div class="svp-head"><b>STAGE ' + (stage || 1) + ' · 출전 모험가 선택</b><span>클래스를 누르면 바로 출전!</span></div><div class="svp-grid">' +
     Object.keys(S).map(k => { const st = S[k]; const c = D.HERO_CLASSES[k] || {}; const on = k === cur;
-      const art = SVP_ART[k] ? '<img class="svp-img" src="' + SVP_ART[k] + '?v=37" alt="" draggable="false" onerror="this.style.display=\'none\'">' : svImg(st.weapon, 'svp-img');
+      const art = SVP_ART[k] ? '<img class="svp-img" src="' + SVP_ART[k] + AV + '" alt="" draggable="false" onerror="this.style.display=\'none\'">' : svImg(st.weapon, 'svp-img');
       return '<button type="button" class="svp-card' + (on ? ' on' : '') + '" data-sv-pick="' + k + '" style="--hc:' + (c.color || '#ffd45e') + '">' +
         '<span class="svp-art" style="--hc:' + (c.color || '#ffd45e') + '">' + art + '</span>' +
         '<b>' + esc(st.ko) + '</b>' +
@@ -187,12 +188,11 @@ AUI.currentGame = null;
 AUI.showGameUI = function(gameId){
   AUI.currentGame = gameId;
   const p = $('#arcadePlay'); if (p) { p.classList.add('show'); p.setAttribute('data-game', gameId); p.setAttribute('aria-hidden', 'false'); }
-  ['rushHud', 'petdokuHud', 'survivalHud', 'match3Hud', 'suikaHud', 'moleHud'].forEach(id => { const el = $('#' + id); if (el) el.classList.toggle('on', id === gameId + 'Hud'); });
+  ['rushHud', 'petdokuHud', 'survivalHud', 'match3Hud', 'moleHud'].forEach(id => { const el = $('#' + id); if (el) el.classList.toggle('on', id === gameId + 'Hud'); });
   if (gameId === 'petdoku') AUI.renderPetdoku();
   if (gameId === 'match3') { try { if (W.match3State) { const st = W.match3State(); if (!st.active && W.startMatch3) W.startMatch3(W.arcade.stage || 1); } } catch (e) {} }
-  if (gameId === 'suika') { try { if (W.suikaUiSync) W.suikaUiSync(); } catch (e) {} }
   if (gameId === 'mole') { try { if (W.moleUiSync) W.moleUiSync(); } catch (e) {} }
-  if (gameId === 'survival') { AUI.svChestShown = null; AUI.svDraftKey = null; AUI.svOfferShown = false; }
+  if (gameId === 'survival') { AUI.svChestShown = null; AUI.svDraftKey = null; AUI.svOfferShown = false; AUI.svChestKey = null; AUI.svChestState = null; if (AUI._reelTimer) { clearInterval(AUI._reelTimer); AUI._reelTimer = null; } if (AUI._chestAutoTimer) { clearTimeout(AUI._chestAutoTimer); AUI._chestAutoTimer = null; } }
   if (gameId === 'rush') AUI.rushInit();
   AUI._lastHudT = 0;
 };
@@ -354,9 +354,18 @@ const SV_ART_BASE = 'assets/artpack/survival-aqua/';
 function svImg(id, cls, evolved){
   const art = evolved && SV_ART_EVO[id] ? SV_ART_EVO[id] : SV_ART[id];
   if (!art) return UI.icon(SV_ICONS[id] || SV_PICONS[id] || 'star');
-  return '<img class="sv-ic ' + (cls || '') + (evolved ? ' evo-ic' : '') + '" src="' + SV_ART_BASE + art + '.webp?v=37" alt="" draggable="false" onerror="this.onerror=null;this.src=\'assets/minigames/' + (SV_PNG[id] || 'sv-w-sword') + '.png?v=37\'">';
+  return '<img class="sv-ic ' + (cls || '') + (evolved ? ' evo-ic' : '') + '" src="' + SV_ART_BASE + art + '.webp' + AV + '" alt="" draggable="false" onerror="this.onerror=null;this.src=\'assets/minigames/' + (SV_PNG[id] || 'sv-w-sword') + '.png' + AV + '\'">';
 }
 W.SV_PNG = SV_PNG; W.SV_ART = SV_ART; W.SV_ART_EVO = SV_ART_EVO;
+/* v10.10(?v=41): 보물 상자 릴 — 글자만 찍던 릴에 실제 아이템/무기 아이콘 이미지(boosters-a WebP · 진화 survival-aqua WebP)를 함께 표시 */
+const SV_REEL_KINDS = ['coins', 'heal', 'buff', 'magnet', 'upgrade', 'evo'];
+const SV_REEL_META = { coins: ['boosters-a', 'bonus_coins', '코인'], heal: ['boosters-a', 'healing_potion', '체력 +45'], buff: ['boosters-a', 'double_point', '공격 +25%'], magnet: ['boosters-a', 'coin_magnet', '젬 흡입'], upgrade: ['boosters-a', 'gold_hammer', '무기 강화'] };
+function svReelPic(rw){
+  if (rw && rw.kind === 'evo') { const art = (rw.wid && SV_ART_EVO[rw.wid]) || 'celestial_sword'; return SV_ART_BASE + art + '.webp' + AV; }
+  const m = SV_REEL_META[rw && rw.kind] || SV_REEL_META.coins; return 'assets/artpack/' + m[0] + '/' + m[1] + '.webp' + AV;
+}
+function svReelLabel(rw){ if (!rw) return '★'; if (rw.kind === 'evo') return '진화!'; const m = SV_REEL_META[rw.kind]; return m ? m[2] : (rw.label || ''); }
+function svReelHtml(rw){ return '<img class="reel-ic" src="' + svReelPic(rw) + '" alt="" draggable="false"><b class="reel-lb">' + esc(svReelLabel(rw)) + '</b>'; }
 AUI.renderSurvivalHud = function(sv){
   if (!sv) return;
   const set = (id, v, prop) => { const e = $(id); if (!e) return; if (prop) { if (e.style[prop] !== v) e.style[prop] = v; } else if (e.textContent !== String(v)) e.textContent = v; };
@@ -390,9 +399,26 @@ AUI.renderSurvivalHud = function(sv){
   } else if (draft) { draft.classList.remove('on'); AUI.svDraftKey = null; }
   // 보물 상자 룰렛
   const chest = $('#svChest');
-  if (sv.paused === 'chest' && sv.chest) {
-    if (AUI.svChestKey !== sv.t) { AUI.svChestKey = sv.t; chest.classList.add('on'); AUI.svChestState = 'rolling'; AUI.svChestPick = null; chest.querySelector('#svChestResult').innerHTML = ''; chest.querySelector('#svChestSpin').textContent = '돌리기!'; chest.querySelector('#svChestReels').classList.add('rolling'); AUI._reelTimer && clearInterval(AUI._reelTimer); const labels = ['코인', '체력', '공격 +25%', '젬 흡입', '무기 강화', '잭팟!', '진화 사탕']; let k = 0; AUI._reelTimer = setInterval(() => { k++; const reels = chest.querySelectorAll('.reel'); reels.forEach((r2, i) => { r2.textContent = labels[(k + i * 2) % labels.length]; }); }, 70); }
-  } else if (chest) { chest.classList.remove('on'); AUI.svChestKey = null; AUI._reelTimer && clearInterval(AUI._reelTimer); AUI._reelTimer = null; }
+  if (sv.paused === 'chest') {
+    /* v10.10(?v=41): 스핀 후 sv.chest=null 이 되어도 결과 오버레이를 유지 — '닫기' 또는 자동닫기에서 svChestClose() 가 S.paused=null 보장(영구 정지 소프트락 완치) */
+    if (sv.chest) {
+      if (AUI.svChestKey !== sv.t) {
+        AUI.svChestKey = sv.t; chest.classList.add('on'); AUI.svChestState = 'rolling'; AUI.svChestPick = null;
+        chest.querySelector('#svChestResult').innerHTML = ''; chest.querySelector('#svChestSpin').textContent = '돌리기!';
+        const reels0 = chest.querySelectorAll('.reel'); reels0.forEach((r2, i) => { r2.classList.remove('won'); r2.innerHTML = svReelHtml({ kind: SV_REEL_KINDS[i % SV_REEL_KINDS.length] }); });
+        chest.querySelector('#svChestReels').classList.add('rolling');
+        AUI._reelTimer && clearInterval(AUI._reelTimer); AUI._reelTimer = null;
+        if (AUI._chestAutoTimer) { clearTimeout(AUI._chestAutoTimer); AUI._chestAutoTimer = null; }
+        let k = 0;
+        AUI._reelTimer = setInterval(() => { k++; const reels = chest.querySelectorAll('.reel'); reels.forEach((r2, i) => { r2.innerHTML = svReelHtml({ kind: SV_REEL_KINDS[(k + i * 2) % SV_REEL_KINDS.length] }); }); }, 85);
+      }
+    } else if (AUI.svChestState === 'done') { chest.classList.add('on'); }
+    else { chest.classList.remove('on'); }
+  } else if (chest) {
+    chest.classList.remove('on'); AUI.svChestKey = null; AUI.svChestState = null; AUI.svChestShown = null;
+    AUI._reelTimer && clearInterval(AUI._reelTimer); AUI._reelTimer = null;
+    if (AUI._chestAutoTimer) { clearTimeout(AUI._chestAutoTimer); AUI._chestAutoTimer = null; }
+  }
   // 3분 클리어 이어가기 제안
   const offer = $('#svOffer');
   if (sv.paused === 'offer' && sv.offer) { offer.classList.add('on'); } else offer.classList.remove('on');
@@ -400,20 +426,35 @@ AUI.renderSurvivalHud = function(sv){
 AUI.svChestSpin = function(){
   const res = W.arcadeChestSpin(); const chest = $('#svChest'); if (!res || !chest) return;
   AUI._reelTimer && clearInterval(AUI._reelTimer); AUI._reelTimer = null;
-  const reels = chest.querySelectorAll('.reel'); reels.forEach((r2, i) => { const rw = res.rewards[i % res.rewards.length]; r2.textContent = rw ? rw.label : '★'; r2.classList.add('won'); });
+  const reels = chest.querySelectorAll('.reel');
+  reels.forEach((r2, i) => { const rw = res.rewards[i % res.rewards.length]; r2.innerHTML = svReelHtml(rw || null); r2.classList.toggle('won', !!rw); });
   chest.querySelector('#svChestReels').classList.remove('rolling');
   /* v10.5: 보물 상자 보상 아이콘 → ARTPACK-09 boosters-a WebP (코인·회복·공격·자석·강화·진화) */
   /* v10.8(#45248): boosters-a/b 60종 아이콘 풀 확대 매칭 */
   const boostIc = { coins: 'bonus_coins', heal: 'healing_potion', buff: 'double_point', magnet: 'coin_magnet', upgrade: 'gold_hammer', evo: 'star_ticket', shield: 'shield_bubble', freeze: 'freeze_clock', revive: 'revival_feather', lightning: 'lightning_orb', rocket: 'row_rocket', points: 'double_point', ticket: 'star_ticket', bomb: 'cross_bomb' };
   const boostIcB = { ticket: 'festival_ticket', extra_move: 'extra_move', block: 'block_hammer', tidy: 'tidy_box', tile: 'tile_shuffle', potion: 'potion_flask', helix: 'helix_shield', reserve: 'block_reserve', drop: 'falling_drop' };
-  const bIco = rw => { const k = rw && rw.kind; if (boostIcB[k]) return '<img class="sv-boost-ic" src="assets/artpack/boosters-b/' + boostIcB[k] + '.webp?v=37" alt="" draggable="false">'; const f = boostIc[k] || 'wild_cube'; return '<img class="sv-boost-ic" src="assets/artpack/boosters-a/' + f + '.webp?v=37" alt="" draggable="false">'; };
+  const bIco = rw => {
+    const k = rw && rw.kind;
+    if (k === 'evo' && rw.wid && SV_ART_EVO[rw.wid]) return '<img class="sv-boost-ic" src="' + SV_ART_BASE + SV_ART_EVO[rw.wid] + '.webp' + AV + '" alt="" draggable="false">';
+    if (boostIcB[k]) return '<img class="sv-boost-ic" src="assets/artpack/boosters-b/' + boostIcB[k] + '.webp' + AV + '" alt="" draggable="false">';
+    const f = boostIc[k] || 'wild_cube'; return '<img class="sv-boost-ic" src="assets/artpack/boosters-a/' + f + '.webp' + AV + '" alt="" draggable="false">';
+  };
   chest.querySelector('#svChestResult').innerHTML = (res.evolved ? '<span class="sv-evolved">EVOLVED!</span>' : '') + '<span class="sv-jackpot ' + (res.jackpot || res.evolved ? 'hot' : '') + '">' + (res.evolved ? '진화 성공! 무기가 초월했어요!' : res.jackpot ? 'JACKPOT! ×' + res.spins + ' 연속 보상!' : '보상 획득!') + '</span>' + res.rewards.map(rw => '<span class="sv-rw">' + bIco(rw) + esc(rw.label) + '</span>').join('');
   if (res.evolved) { const cf = $('#svChest'); if (cf) { cf.classList.remove('evolved-flash'); void cf.offsetWidth; cf.classList.add('evolved-flash'); } }
   chest.querySelector('#svChestSpin').textContent = '닫기';
   AUI.svChestState = 'done';
+  /* v10.10(?v=41): 자동 닫기 — 버튼을 누르지 않아도 4.5초 뒤 닫히며 S.paused 해제(영구 일시정지 소프트락 방지) */
+  if (AUI._chestAutoTimer) clearTimeout(AUI._chestAutoTimer);
+  AUI._chestAutoTimer = setTimeout(() => { AUI._chestAutoTimer = null; if (AUI.svChestState === 'done') AUI.svChestClose(); }, 4500);
 };
 AUI.svChestClose = function(){
-  const S = W.arcade.sv; if (S && S.paused === 'chest') S.paused = null; const chest = $('#svChest'); if (chest) chest.classList.remove('on');
+  if (AUI._chestAutoTimer) { clearTimeout(AUI._chestAutoTimer); AUI._chestAutoTimer = null; }
+  if (AUI._reelTimer) { clearInterval(AUI._reelTimer); AUI._reelTimer = null; }
+  const S = W.arcade.sv; let resumed = false;
+  if (S) { if (W.arcadeChestClose) resumed = !!W.arcadeChestClose(); if (S.paused === 'chest') { S.paused = null; resumed = true; } }
+  const chest = $('#svChest'); if (chest) chest.classList.remove('on');
+  AUI.svChestKey = null; AUI.svChestState = null; AUI.svChestShown = null;
+  return resumed;
 };
 
 /* ---------------- 결과 카드 (아이콘 퍼스트) ---------------- */

@@ -112,3 +112,19 @@ body #arcadePlay #tidyHud .v96-helper.off { opacity: .45; }
   #svPrepModal .svp-card small { display: none; }
   #svPrepModal .svp-art, #svPrepModal .svp-art .svp-img { width: 32px; height: 32px; flex-basis: 32px; }
 }
+
+/* ================================================================ 6) 펫 서바이벌 보물상자 릴 — 실제 아이템 아이콘 이미지 (#v41) */
+#svChest .sv-reels .reel {
+  display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-width: 84px; min-height: 74px; padding: 8px 6px !important;
+}
+#svChest .sv-reels .reel .reel-ic {
+  width: 38px; height: 38px; object-fit: contain; display: block; pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45));
+}
+#svChest .sv-reels .reel .reel-lb {
+  font-family: 'Jalnan', 'Jua', sans-serif !important; font-size: 11px !important; font-weight: 700; line-height: 1.15; white-space: nowrap;
+  color: #F4FFF8;
+}
+#svChest .sv-reels .reel.won { box-shadow: 0 0 0 2px #FFE033, 0 0 14px rgba(255, 224, 51, .55); }
+#svChest .sv-reels .reel.won .reel-lb { color: #FFE033; }

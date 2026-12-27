@@ -72,7 +72,7 @@ W.arcadeQuit = function(){
     try { const Sv = AR.sv; if (Sv) { if (Sv.gold > 0 && D.save) D.save(); svDisposeSlashes(Sv); Sv.paused = null; Sv.draft = null; Sv.offer = null; } } catch (e) {}
     try {
       const AUI = D.UI && D.UI.arcade;
-      if (AUI) { if (AUI._reelTimer) { clearInterval(AUI._reelTimer); AUI._reelTimer = null; } AUI.svChestKey = null; AUI.svChestState = null; AUI.svChestShown = null; AUI.svDraftKey = null; AUI.svOfferShown = false; }
+      if (AUI) { if (AUI._reelTimer) { clearInterval(AUI._reelTimer); AUI._reelTimer = null; } if (AUI._chestAutoTimer) { clearTimeout(AUI._chestAutoTimer); AUI._chestAutoTimer = null; } AUI.svChestKey = null; AUI.svChestState = null; AUI.svChestShown = null; AUI.svDraftKey = null; AUI.svOfferShown = false; }
       ['svChest', 'svDraft', 'svOffer'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('on'); });
     } catch (e) {}
   }
@@ -141,7 +141,7 @@ function gateTex(kind, val, wid){
     x.fillStyle = '#4A3321'; x.font = "700 21px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('무기!', 80, 36);
     const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
     try {
-      const im = new Image(); im.onload = () => { try { x.drawImage(im, 26, 46, 108, 108); t.needsUpdate = true; } catch (e) {} }; im.src = 'assets/minigames/' + wp.icon + '.png?v=37';
+      const im = new Image(); im.onload = () => { try { x.drawImage(im, 26, 46, 108, 108); t.needsUpdate = true; } catch (e) {} }; im.src = 'assets/minigames/' + wp.icon + '.png?v=41';
     } catch (e) {}
     return t;
   }
@@ -777,7 +777,7 @@ function startSurvival(stage, mode, opts){
   if (S.eshots) S.eshots.forEach(q => { q.alive = false; q.mesh.visible = false; });
   if (S.slashes) svDisposeSlashes(S);
   S.enemies.forEach(e => e.alive = false); S.enemies = []; S.gems = []; S.projectiles = []; S.fxZones = []; S.pending = []; S.slashes = []; S.eshots = S.eshots || [];
-  S.spawnT = 0.2; S.bossT = S.mode === 'quick' ? 90 : 240; S.bossN = 0; S.boss = null; S.bossFinal = false; S.foods = []; S.zaps = []; S.buffT = 0; S.buffMul = 1; S.buffCd = 1; S.buffKind = null; S.buffName = null; S.healRegen = 0; S.buffHealT = 0; S.chestT = 38; S.nextChestJackpot = true; S.draft = null; S.chest = null; S.offer = null; S.damageFlash = 0;
+  S.spawnT = 0.2; S.bossT = S.mode === 'quick' ? 90 : 240; S.bossN = 0; S.boss = null; S.bossFinal = false; S.foods = []; S.zaps = []; S.buffT = 0; S.buffMul = 1; S.buffCd = 1; S.buffKind = null; S.buffName = null; S.healRegen = 0; S.buffHealT = 0; S.chestT = 38; S.nextChestJackpot = true; S.draft = null; S.chest = null; S.offer = null; S.damageFlash = 0; S.chestReel = null; S.coinsGot = 0; S.holyPulse = 0; S.holyPhase = 0;
   S.killCombo = 0; S.evoFxT = 0; S.atkAnimT = 0; S.weaponAlt = false; S._lastBoomT = 0; S._v96rage = false; S._projHad = true;
   S.waveT = 7; S.waveN = 0; S.breaks = 0;
   if (S.breakables) S.breakables.forEach(b => { b.alive = true; b.grp.visible = true; b.grp.scale.setScalar(1); });
@@ -796,7 +796,7 @@ function startSurvival(stage, mode, opts){
   const cm = Object.assign({ aura: 1, xp: 1, label: _starter.ko + ' · ' + _starter.bonus }, _starter.mod || {});
   const up = D.game.arcade.svUpgrades || {};
   const cm2 = { dmg: cm.dmg * (1 + 0.08 * (up.atk || 0)), hp: cm.hp + 14 * (up.hp || 0), regen: 0.5 * (up.regen || 0), speed: cm.speed * (1 + 0.04 * (up.spd || 0)), aura: cm.aura, xp: (cm.xp || 1) * (1 + 0.08 * (up.xp || 0)), cd: 1 - 0.04 * (up.cd || 0), magnet: 0.35 * (up.magnet || 0), proj: up.proj || 0, label: cm.label };
-  S.classMod = cm2; S.extraProj = cm2.proj || 0; S.shake = 0; S.gold = 0; S.gold = 0; S.startT = 0; S.dmgDealt = 0; S.crits = 0; S.rangedCd = {};
+  S.classMod = cm2; S.extraProj = cm2.proj || 0; S.shake = 0; S.gold = 0; S.coinsGot = 0; S.startT = 0; S.dmgDealt = 0; S.crits = 0; S.rangedCd = {};
   S.player.maxHp += cm2.hp; S.player.hp = S.player.maxHp; S.player.speed *= cm2.speed;
   // 파티 동료 2마리 자동 포탑 비주얼
   S.orbiters = [];
@@ -805,9 +805,114 @@ function startSurvival(stage, mode, opts){
   updateSurvivalAura();
   try { Sfx().annStart && Sfx().annStart(); } catch (e) {}
 }
+/* ================================================================ v10.10(?v=41) 펫 서바이벌 스프라이트 텍스처 · 3D 성검 · 지형 충돌 */
+/* 캔버스에 직접 그린 크리스털 보석 텍스처 (외곽 어두운 림 + 세로로 길쭉한 마름모 파셋 + 밝은 하이라이트) */
+function svSparkPath(x, cx, cy, r){
+  x.beginPath();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; const rr = i % 2 ? r * 0.34 : r; const px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr; if (i === 0) x.moveTo(px, py); else x.lineTo(px, py); }
+  x.closePath();
+}
+function svStarPath(x, cx, cy, R, r){
+  x.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5; const rr = i % 2 ? r : R; const px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr; if (i === 0) x.moveTo(px, py); else x.lineTo(px, py); }
+  x.closePath();
+}
+function svMakeGemTexture(cfg){
+  const W0 = 128, H0 = 160, k = 2;
+  const cv = document.createElement('canvas'); cv.width = W0 * k; cv.height = H0 * k;
+  const x = cv.getContext('2d'); x.scale(k, k); x.lineJoin = 'round'; x.lineCap = 'round';
+  const poly = [[64, 9], [113, 56], [98, 115], [64, 152], [30, 115], [15, 56]];
+  const trace = () => { x.beginPath(); poly.forEach((p, i) => { if (i === 0) x.moveTo(p[0], p[1]); else x.lineTo(p[0], p[1]); }); x.closePath(); };
+  /* 두꺼운 어두운 외곽 림 (뒤에 먼저 그려 테두리가 도드라지게) */
+  trace(); x.strokeStyle = cfg.rim; x.lineWidth = 17; x.stroke();
+  trace(); x.fillStyle = cfg.rim; x.fill();
+  /* 본체 그라데이션 */
+  const g = x.createLinearGradient(20, 14, 108, 146); g.addColorStop(0, cfg.light); g.addColorStop(0.42, cfg.base); g.addColorStop(1, cfg.deep);
+  trace(); x.fillStyle = g; x.fill();
+  /* 파셋 컷 */
+  x.save(); trace(); x.clip();
+  x.beginPath(); x.moveTo(64, 18); x.lineTo(34, 56); x.lineTo(94, 56); x.closePath(); x.fillStyle = 'rgba(255,255,255,0.44)'; x.fill();               /* 상단 테이블면 */
+  x.beginPath(); x.moveTo(34, 56); x.lineTo(64, 56); x.lineTo(64, 138); x.lineTo(31, 113); x.closePath(); x.fillStyle = 'rgba(255,255,255,0.25)'; x.fill(); /* 왼쪽 밝은 면 */
+  x.beginPath(); x.moveTo(94, 56); x.lineTo(64, 56); x.lineTo(64, 138); x.lineTo(97, 113); x.closePath(); x.fillStyle = 'rgba(4,10,30,0.28)'; x.fill();    /* 오른쪽 어두운 면 */
+  x.beginPath(); x.moveTo(64, 20); x.lineTo(64, 140); x.strokeStyle = 'rgba(255,255,255,0.6)'; x.lineWidth = 2.6; x.stroke();                              /* 세로 능선 */
+  x.beginPath(); x.moveTo(15, 56); x.lineTo(113, 56); x.strokeStyle = 'rgba(255,255,255,0.24)'; x.lineWidth = 2; x.stroke();                                /* 테이블 경계 */
+  x.beginPath(); x.moveTo(36, 62); x.lineTo(49, 43); x.lineTo(57, 46); x.lineTo(43, 68); x.closePath(); x.fillStyle = 'rgba(255,255,255,0.8)'; x.fill();    /* 광택 스트릭 */
+  x.fillStyle = '#ffffff'; svSparkPath(x, 43, 34, 10); x.fill();                                                                                           /* 반짝 별 */
+  x.restore();
+  /* 또렷한 어두운 림 */
+  trace(); x.strokeStyle = cfg.rim; x.lineWidth = 7; x.stroke();
+  const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+/* 캔버스에 직접 그린 매끈한 황금 코인 텍스처 — 다크골드 외곽선 + 밝은 황금 면 + 별 엠보 + 상단 광택 */
+function svMakeCoinTexture(){
+  const S0 = 128, k = 2;
+  const cv = document.createElement('canvas'); cv.width = S0 * k; cv.height = S0 * k;
+  const x = cv.getContext('2d'); x.scale(k, k); x.lineJoin = 'round'; x.lineCap = 'round';
+  const cx = 64, cy = 64, R = 52;
+  x.beginPath(); x.arc(cx, cy, R, 0, 6.2832); x.fillStyle = '#5a3200'; x.fill(); x.lineWidth = 12; x.strokeStyle = '#5a3200'; x.stroke(); /* 어두운 브라운 외곽선 */
+  const g = x.createRadialGradient(46, 42, 6, 64, 64, R); g.addColorStop(0, '#fff6b0'); g.addColorStop(0.45, '#ffd42a'); g.addColorStop(1, '#e8950a');
+  x.beginPath(); x.arc(cx, cy, R - 4, 0, 6.2832); x.fillStyle = g; x.fill();
+  x.beginPath(); x.arc(cx, cy, R - 14, 0, 6.2832); x.strokeStyle = '#b06a00'; x.lineWidth = 4.5; x.stroke();                 /* 안쪽 홈 */
+  x.beginPath(); x.arc(cx, cy, R - 17, 0, 6.2832); x.strokeStyle = 'rgba(255,246,190,0.85)'; x.lineWidth = 2; x.stroke();
+  svStarPath(x, cx + 1.6, cy + 2.2, 20, 8.8); x.fillStyle = '#a85f00'; x.fill();                                           /* 별 엠보(그림자) */
+  svStarPath(x, cx - 1, cy - 1.6, 20, 8.8); x.fillStyle = '#ffe880'; x.fill();                                             /* 별 엠보(하이라이트) */
+  svStarPath(x, cx - 1, cy - 1.6, 20, 8.8); x.strokeStyle = 'rgba(255,250,210,0.9)'; x.lineWidth = 1.6; x.stroke();
+  x.beginPath(); x.ellipse(46, 35, 21, 9.5, -0.62, 0, 6.2832); x.fillStyle = 'rgba(255,255,255,0.6)'; x.fill();              /* 상단 광택 */
+  x.fillStyle = '#ffffff'; svSparkPath(x, 99, 25, 12); x.fill(); x.fillStyle = 'rgba(255,255,255,0.85)'; svSparkPath(x, 28, 92, 6); x.fill(); /* 반짝임 */
+  const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+/* 실제 공전 3D 성검 — 칼날(능선 발광) + 뾰족한 끝 + 가드 + 손잡이 + 폼멜 + 은은한 발광 */
+function svMakeSword(gold){
+  const G = new THREE.Group();
+  const bladeMat = new THREE.MeshStandardMaterial({ color: gold ? 0xffbe1e : 0xbfe4ff, emissive: gold ? 0xc25a00 : 0x1f6fd8, emissiveIntensity: gold ? 0.36 : 0.34, metalness: 0.35, roughness: 0.42 });
+  const edgeMat = new THREE.MeshBasicMaterial({ color: gold ? 0xffe066 : 0xcfeaff, transparent: true, opacity: gold ? 0.5 : 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const guardMat = new THREE.MeshStandardMaterial({ color: gold ? 0xffb81e : 0xffd45e, emissive: gold ? 0x6a3800 : 0x4a3200, emissiveIntensity: 0.45, metalness: 0.7, roughness: 0.32 });
+  const gripMat = new THREE.MeshStandardMaterial({ color: gold ? 0x9a3d12 : 0x35507a, roughness: 0.8, metalness: 0.2 });
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.055, 1.5), bladeMat); blade.position.z = 0.12; G.add(blade);
+  const tipGeo = new THREE.ConeGeometry(0.18, 0.44, 4); tipGeo.rotateY(Math.PI / 4); tipGeo.rotateX(Math.PI / 2);
+  const tip = new THREE.Mesh(tipGeo, bladeMat); tip.position.z = 1.09; G.add(tip);
+  const edge = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.07, 1.42), edgeMat); edge.position.z = 0.1; G.add(edge);
+  const guard = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.09, 0.15), guardMat); guard.position.z = -0.69; G.add(guard);
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.44, 6), gripMat); grip.rotation.x = Math.PI / 2; grip.position.z = -0.96; G.add(grip);
+  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), guardMat); pom.position.z = -1.22; G.add(pom);
+  G.visible = false;
+  return { group: G };
+}
+/* 지형 충돌 그리드 — 8m 셀 해시로 주변 충돌체만 조회 (400×400m 맵에서도 O(1)) */
+const _svColBuf = [];
+function svBuildColGrid(){
+  const S = AR.sv; const cs = S.colCell = 8; const G = S.colGrid = {};
+  (S.cols || []).forEach((c, i) => { const k = Math.floor(c.x / cs) + '_' + Math.floor(c.z / cs); (G[k] || (G[k] = [])).push(i); });
+  S.colCount = (S.cols || []).length;
+}
+function svNearCols(x, z, out){
+  const S = AR.sv; const G = S.colGrid; if (!G) return out; const cs = S.colCell;
+  const cx = Math.floor(x / cs), cz = Math.floor(z / cs); out.length = 0;
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const b = G[(cx + i) + '_' + (cz + j)]; if (b) for (let k = 0; k < b.length; k++) out.push(b[k]); }
+  return out;
+}
+/* 원형 충돌 슬라이딩 — 돌·기둥·비석·나무·등불을 통과하지 못하고 표면을 따라 미끄러짐 */
+function svCollide(ent, rad){
+  const S = AR.sv; const cols = S.cols; if (!cols || !cols.length || !S.colGrid) return false;
+  let hit = false;
+  for (let iter = 0; iter < 3; iter++) {
+    const near = svNearCols(ent.x, ent.z, _svColBuf); let moved = false;
+    for (let n = 0; n < near.length; n++) {
+      const c = cols[near[n]]; const dx = ent.x - c.x, dz = ent.z - c.z; const minD = c.r + rad; const d2 = dx * dx + dz * dz;
+      if (d2 < minD * minD) {
+        const d = Math.sqrt(d2);
+        const nx = d > 0.0001 ? dx / d : 1, nz = d > 0.0001 ? dz / d : 0;
+        ent.x = c.x + nx * minD; ent.z = c.z + nz * minD; moved = true; hit = true;
+      }
+    }
+    if (!moved) break;
+  }
+  return hit;
+}
 function buildSurvivalScene(){
   const S = AR.sv; if (S.scene) return S.scene;
   const sc = new THREE.Scene(); S.scene = sc;
+  S.cols = []; S.colGrid = null; /* v10.10(?v=41): 지형 충돌 리스트 */
   sc.background = new THREE.Color(0x0b1830);
   sc.fog = new THREE.Fog(0x0f2038, 30, 112); // v9.5 (#40223): 240×240m 확장 — 먼 안개 경계
   if (W.envTex) sc.environment = W.envTex;
@@ -845,7 +950,7 @@ function buildSurvivalScene(){
   try {
     const pGeo = new THREE.CylinderGeometry(0.42, 0.5, 3.4, 10); const pMat = new THREE.MeshStandardMaterial({ color: 0x7d8bb0, roughness: 0.82 });
     const capGeo = new THREE.BoxGeometry(1.2, 0.32, 1.2); const capMat = new THREE.MeshStandardMaterial({ color: 0xa4b2d0, roughness: 0.78 });
-    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6; const x = Math.cos(a) * 10.2, z = Math.sin(a) * 10.2; const col = new THREE.Mesh(pGeo, pMat); col.position.set(x, 1.7, z); sc.add(col); const cap = new THREE.Mesh(capGeo, capMat); cap.position.set(x, 3.55, z); cap.rotation.y = -a; sc.add(cap); const rune = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0x8fd3ff, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })); rune.position.set(x, 2.3, z); rune.scale.setScalar(1.5); sc.add(rune); }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6; const x = Math.cos(a) * 10.2, z = Math.sin(a) * 10.2; S.cols.push({ x: x, z: z, r: 0.62, kind: 'pillar' }); const col = new THREE.Mesh(pGeo, pMat); col.position.set(x, 1.7, z); sc.add(col); const cap = new THREE.Mesh(capGeo, capMat); cap.position.set(x, 3.55, z); cap.rotation.y = -a; sc.add(cap); const rune = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0x8fd3ff, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })); rune.position.set(x, 2.3, z); rune.scale.setScalar(1.5); sc.add(rune); }
   } catch (e) {}
   // v9.2: 생존 들판 환경 — 소나무 숲 · 바위 · 묘비 · 등불 (플레이 반경 r 15 밖)
   try {
@@ -861,6 +966,7 @@ function buildSurvivalScene(){
     const bushG = mkInst(new THREE.IcosahedronGeometry(0.62, 0), new THREE.MeshStandardMaterial({ color: 0x23794a, roughness: 0.95, flatShading: true, envMapIntensity: 0.18 }), 90);
     let lowN = 0, midN = 0, topN = 0, canA = 0, canB = 0, bushN = 0;
     for (let i = 0; i < NT; i++) { const a = i / NT * Math.PI * 2 + er() * 0.3; const r = 13 + er() * 184; const sc0 = 0.75 + er() * 0.7; const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      S.cols.push({ x: x, z: z, r: 0.30 + 0.20 * sc0, kind: 'tree' });
       p4.set(x, 0.75 * sc0, z); e4.set(0, er() * 6.28, 0); q4.setFromEuler(e4); s4.set(sc0, sc0, sc0); m4.compose(p4, q4, s4); trunks.setMatrixAt(i, m4);
       if (i % 4 === 3) {
         // 둥근 활엽수 (2겹 폴리 캐노피)
@@ -880,18 +986,18 @@ function buildSurvivalScene(){
     trunks.instanceMatrix.needsUpdate = leafLow.instanceMatrix.needsUpdate = leafMid.instanceMatrix.needsUpdate = leafTop.instanceMatrix.needsUpdate = canopyA.instanceMatrix.needsUpdate = canopyB.instanceMatrix.needsUpdate = bushG.instanceMatrix.needsUpdate = true;
     // v9.5 (#40223): 고대 석주 64개 — 광활한 사원 폐허 지형 (InstancedMesh)
     const NPIL = 96; const pilMat = new THREE.MeshStandardMaterial({ color: 0x7d8bb0, roughness: 0.86, envMapIntensity: 0.25 }); const pils = mkInst(new THREE.CylinderGeometry(0.62, 0.82, 6.2, 10), pilMat, NPIL);
-    for (let i = 0; i < NPIL; i++) { const a = er() * 6.28, r = 20 + er() * 95; const h0 = 0.5 + er() * 0.8; p4.set(Math.cos(a) * r, 3.1 * h0, Math.sin(a) * r); e4.set((er() - 0.5) * 0.12, er() * 6, (er() - 0.5) * 0.12); q4.setFromEuler(e4); s4.set(1, h0, 1); m4.compose(p4, q4, s4); pils.setMatrixAt(i, m4); }
+    for (let i = 0; i < NPIL; i++) { const a = er() * 6.28, r = 20 + er() * 95; const h0 = 0.5 + er() * 0.8; const px1 = Math.cos(a) * r, pz1 = Math.sin(a) * r; S.cols.push({ x: px1, z: pz1, r: 0.92, kind: 'pillar' }); p4.set(px1, 3.1 * h0, pz1); e4.set((er() - 0.5) * 0.12, er() * 6, (er() - 0.5) * 0.12); q4.setFromEuler(e4); s4.set(1, h0, 1); m4.compose(p4, q4, s4); pils.setMatrixAt(i, m4); }
     pils.instanceMatrix.needsUpdate = true;
     const NR = 120; const rocks = mkInst(new THREE.DodecahedronGeometry(0.6, 0), new THREE.MeshStandardMaterial({ color: 0x4c5a72, roughness: 0.95, envMapIntensity: 0.2 }), NR);
-    for (let i = 0; i < NR; i++) { const a = er() * 6.28, r = 12 + er() * 104; const s0 = 0.55 + er() * 1.1; p4.set(Math.cos(a) * r, 0.25 * s0, Math.sin(a) * r); e4.set(er() * 3, er() * 6, er() * 3); q4.setFromEuler(e4); s4.set(s0, s0 * 0.75, s0); m4.compose(p4, q4, s4); rocks.setMatrixAt(i, m4); }
+    for (let i = 0; i < NR; i++) { const a = er() * 6.28, r = 12 + er() * 104; const s0 = 0.55 + er() * 1.1; const rx1 = Math.cos(a) * r, rz1 = Math.sin(a) * r; S.cols.push({ x: rx1, z: rz1, r: 0.62 * s0 + 0.14, kind: 'rock' }); p4.set(rx1, 0.25 * s0, rz1); e4.set(er() * 3, er() * 6, er() * 3); q4.setFromEuler(e4); s4.set(s0, s0 * 0.75, s0); m4.compose(p4, q4, s4); rocks.setMatrixAt(i, m4); }
     rocks.instanceMatrix.needsUpdate = true;
     const NG = 96; const graves = mkInst(new THREE.BoxGeometry(0.62, 0.9, 0.24), new THREE.MeshStandardMaterial({ color: 0x5a6880, roughness: 0.95, envMapIntensity: 0.2 }), NG);
-    for (let i = 0; i < NG; i++) { const a = i / NG * Math.PI * 2 + 0.4 + er() * 0.2; const r = 12.5 + er() * 183; p4.set(Math.cos(a) * r, 0.4, Math.sin(a) * r); e4.set((er() - 0.5) * 0.3, -a + Math.PI / 2 + (er() - 0.5) * 0.4, (er() - 0.5) * 0.3); q4.setFromEuler(e4); s4.set(1, 0.8 + er() * 0.45, 1); m4.compose(p4, q4, s4); graves.setMatrixAt(i, m4); }
+    for (let i = 0; i < NG; i++) { const a = i / NG * Math.PI * 2 + 0.4 + er() * 0.2; const r = 12.5 + er() * 183; const gx1 = Math.cos(a) * r, gz1 = Math.sin(a) * r; S.cols.push({ x: gx1, z: gz1, r: 0.38, kind: 'grave' }); p4.set(gx1, 0.4, gz1); e4.set((er() - 0.5) * 0.3, -a + Math.PI / 2 + (er() - 0.5) * 0.4, (er() - 0.5) * 0.3); q4.setFromEuler(e4); s4.set(1, 0.8 + er() * 0.45, 1); m4.compose(p4, q4, s4); graves.setMatrixAt(i, m4); }
     graves.instanceMatrix.needsUpdate = true;
     // 등불 기둥 + 빛무리 + 바닥 골든 풀 (따뜻한 브레이지 대비)
     const postGeo = new THREE.CylinderGeometry(0.09, 0.12, 2.1, 6); const postMat = new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 0.95, envMapIntensity: 0.25 });
     S.lanterns = [];
-    for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2 + 0.15 + er() * 0.2; const r = 12 + er() * 184; const x = Math.cos(a) * r, z = Math.sin(a) * r; const pp = new THREE.Mesh(postGeo, postMat); pp.position.set(x, 1.05, z); sc.add(pp);
+    for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2 + 0.15 + er() * 0.2; const r = 12 + er() * 184; const x = Math.cos(a) * r, z = Math.sin(a) * r; S.cols.push({ x: x, z: z, r: 0.30, kind: 'lantern' }); const pp = new THREE.Mesh(postGeo, postMat); pp.position.set(x, 1.05, z); sc.add(pp);
       const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffc56a, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending })); gl.position.set(x, 2.25, z); gl.scale.setScalar(3.1); sc.add(gl); S.lanterns.push(gl);
       const pool = new THREE.Mesh(new THREE.CircleGeometry(2.6, 20), new THREE.MeshBasicMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffa64d, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); pool.rotation.x = -Math.PI / 2; pool.position.set(x * 0.92, 0.07, z * 0.92); sc.add(pool);
       if (i % 8 === 0) { const pl = new THREE.PointLight(0xffb45e, 1.35, 9, 1.8); pl.position.set(x, 2.2, z); sc.add(pl); }
@@ -933,6 +1039,7 @@ function buildSurvivalScene(){
       });
     });
   } catch (e) {}
+  svBuildColGrid(); // v10.10(?v=41): 돌·기둥·비석·나무·등불 원형 충돌 그리드
   // 보물 상자 (단일 메시, 활성 시에만 표시)
   S.chestMesh = new THREE.Group();
   let cm = null; try { if (W.ASSETS.kk.chest_gold) { const o = W.cloneGltf(W.ASSETS.kk.chest_gold, { h: 0.95, center: true }); cm = o.model; S.chestMesh.add(cm); } } catch (e) {}
@@ -966,37 +1073,38 @@ function buildSurvivalScene(){
     const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xb08cff, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending })); gl.scale.setScalar(1.9); g2.add(gl);
     g2.visible = false; sc.add(g2); S.axePool.push(g2);
   }
-  // 젬 (InstancedMesh 180) — v9.8-C: 흰 사각형 금지 → 또렷한 색 보석(다이아 컷) + 은은한 발광 헤일로
+  /* v10.10(?v=41, v40-sv-coin.png): 위에서 내려다보는 카메라에서 노란·초록 색종이 네모(8면체)·뭉개진 놋쇠 고리(원통)로 보이던 젬·금화 전면 교체
+     → 캔버스에 직접 그린 고해상도 크리스털 보석(파랑·초록·빨강) · 매끈한 황금 코인 빌보드 스프라이트 (카메라 정면 고정 · 또렷한 외곽 림) */
   S.gemCap = 180;
-  const gemGeo = new THREE.OctahedronGeometry(0.38, 0); gemGeo.scale(0.86, 1.32, 0.86);
-  S.gemMesh = new THREE.InstancedMesh(gemGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), S.gemCap);
-  S.gemMesh.frustumCulled = false; sc.add(S.gemMesh);
-  /* v9.9 (#41889): 거대한 육각형 헤일로가 화면을 덮던 문제 → 작은 부드러운 원형 글로우(구체)로 축소·저불투명 */
-  S.gemGlowMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.3, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false }), S.gemCap);
-  S.gemGlowMesh.frustumCulled = false; sc.add(S.gemGlowMesh);
-  /* v10.9(?v=40, #46452): 동전 전용 InstancedMesh — 납작한 금화 원판(지름 0.48m)을 세워 빙글빙글 돌린다. 보석(8면체)과 완전히 다른 실루엣·금속 재질 */
+  const billGeo = new THREE.PlaneGeometry(1, 1);
+  const billMat = (tex) => new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.32, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+  S.GEM_TIERS = [
+    { key: 'blue',  w: 0.36, h: 0.45,  light: '#b8e8ff', base: '#2f9bff', deep: '#0b3f9e', rim: '#061a4a' }, /* 일반 · 파랑 */
+    { key: 'green', w: 0.42, h: 0.525, light: '#c4ffc0', base: '#22d66a', deep: '#0a7a3a', rim: '#053b1f' }, /* 중형 · 초록 */
+    { key: 'red',   w: 0.48, h: 0.60,  light: '#ffc4b8', base: '#ff3d4f', deep: '#a3102a', rim: '#47060f' }  /* 대형/보스 · 빨강 */
+  ];
+  S.gemTiers = []; S.gemTierMeshes = [];
+  for (let tt = 0; tt < 3; tt++) {
+    const gm = new THREE.InstancedMesh(billGeo, billMat(svMakeGemTexture(S.GEM_TIERS[tt])), S.gemCap);
+    gm.frustumCulled = false; gm.renderOrder = 4 + tt; sc.add(gm);
+    S.gemTiers.push({ key: S.GEM_TIERS[tt].key, w: S.GEM_TIERS[tt].w, h: S.GEM_TIERS[tt].h, mesh: gm, raw: gm.count }); S.gemTierMeshes.push(gm);
+  }
+  /* 황금 코인 빌보드 — 선명한 원형 + 다크골드 외곽선 + 별 엠보 + 상단 광택 (보석과 모양·색·크기 100% 분리) */
   S.coinCap = S.gemCap;
-  const coinGeo = new THREE.CylinderGeometry(0.27, 0.27, 0.085, 18); coinGeo.rotateZ(Math.PI / 2); /* 원판 축을 X로 세움 → Y회전으로 앞면↔옆면 스핀 */
-  /* 금화 앞면 텍스처 — 테두리 링 + 반짝 별 문양 (보석과 한눈에 구분되는 동전 실루엣) */
-  let coinFace = null;
-  try {
-    const cc = document.createElement('canvas'); cc.width = cc.height = 64; const cx2 = cc.getContext('2d');
-    const cg = cx2.createRadialGradient(26, 24, 4, 32, 32, 34); cg.addColorStop(0, '#fff3a6'); cg.addColorStop(0.55, '#ffd23a'); cg.addColorStop(1, '#e09a12');
-    cx2.fillStyle = cg; cx2.fillRect(0, 0, 64, 64);
-    cx2.strokeStyle = '#a86a00'; cx2.lineWidth = 6; cx2.beginPath(); cx2.arc(32, 32, 27, 0, 6.29); cx2.stroke();
-    cx2.strokeStyle = '#fff6c2'; cx2.lineWidth = 2.5; cx2.beginPath(); cx2.arc(32, 32, 20, 0, 6.29); cx2.stroke();
-    cx2.fillStyle = '#fff8d0'; cx2.beginPath(); for (let k = 0; k < 10; k++) { const rr2 = k % 2 ? 5 : 12; const a2 = -Math.PI / 2 + k * Math.PI / 5; const px2 = 32 + Math.cos(a2) * rr2, py2 = 32 + Math.sin(a2) * rr2; if (k === 0) cx2.moveTo(px2, py2); else cx2.lineTo(px2, py2); } cx2.closePath(); cx2.fill();
-    coinFace = new THREE.CanvasTexture(cc); coinFace.encoding = THREE.sRGBEncoding; coinFace.needsUpdate = true;
-  } catch (e) {}
-  S.coinMesh = new THREE.InstancedMesh(coinGeo, new THREE.MeshStandardMaterial({ map: coinFace || null, color: coinFace ? 0xffffff : 0xffd23a, roughness: 0.34, metalness: 0.42, emissive: 0x503000, emissiveIntensity: 0.5, toneMapped: false }), S.coinCap);
-  S.coinMesh.frustumCulled = false; sc.add(S.coinMesh);
-  try { const cm0 = new THREE.Matrix4().makeTranslation(0, -60, 0); for (let ci2 = 0; ci2 < S.coinCap; ci2++) S.coinMesh.setMatrixAt(ci2, cm0); S.coinMesh.instanceMatrix.needsUpdate = true; } catch (e) {}
-  S.GEM_COLS = [0x2fd2ff, 0x3cf06e, 0xff58b8, 0xffc21a, 0xffd23a, 0xb98cff]; /* v10.1: [4]=황금 코인 · [5]=보랏빛 보석 */
-  try { const gc0 = new THREE.Color(S.GEM_COLS[0]); for (let gi = 0; gi < S.gemCap; gi++) { S.gemMesh.setColorAt(gi, gc0); S.gemGlowMesh.setColorAt(gi, gc0); const gm = new THREE.Matrix4().makeTranslation(0, -60, 0); S.gemMesh.setMatrixAt(gi, gm); S.gemGlowMesh.setMatrixAt(gi, gm); } S.gemMesh.instanceMatrix.needsUpdate = true; S.gemGlowMesh.instanceMatrix.needsUpdate = true; if (S.gemMesh.instanceColor) S.gemMesh.instanceColor.needsUpdate = true; if (S.gemGlowMesh.instanceColor) S.gemGlowMesh.instanceColor.needsUpdate = true; } catch (e) {}
+  S.coinMesh = new THREE.InstancedMesh(billGeo, billMat(svMakeCoinTexture()), S.coinCap);
+  S.coinMesh.frustumCulled = false; S.coinMesh.renderOrder = 8; sc.add(S.coinMesh);
+  S.gemGlowMesh = null; S.gemMesh = null; S.coinsShown = 0; S.gemsShown = { blue: 0, green: 0, red: 0, coins: 0 }; S._shownArr = [0, 0, 0, 0];
+  try { const off0 = new THREE.Matrix4().makeTranslation(0, -60, 0); for (let gi = 0; gi < S.gemCap; gi++) { S.gemTierMeshes.forEach(m => m.setMatrixAt(gi, off0)); S.coinMesh.setMatrixAt(gi, off0); } S.gemTierMeshes.forEach(m => { m.instanceMatrix.needsUpdate = true; }); S.coinMesh.instanceMatrix.needsUpdate = true; } catch (e) {}
+  S.GEM_COLS = [0x2f9bff, 0x22d66a, 0xff3d4f]; /* v10.10(?v=41): 파랑(일반) · 초록(중형) · 빨강(대형/보스) — 젬에 노란색 금지(금화와 혼동 방지) */
   // 아군 무기 비주얼
   S.auraMesh = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40), new THREE.MeshBasicMaterial({ color: 0x8fd3ff, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); S.auraMesh.rotation.x = -Math.PI / 2; S.auraMesh.position.y = 0.08; sc.add(S.auraMesh);
   S.spinOrbs = [];
   for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 0), new THREE.MeshBasicMaterial({ color: 0xffd45e })); m.visible = false; sc.add(m); S.spinOrbs.push(m); }
+  /* v10.10(?v=41): 회전 성검 — 플레이어 주위를 실제로 공전하는 3D 성검 메시(칼날+가드+손잡이) + 은은한 궤적 링 */
+  S.holyCap = 8; S.holySteel = []; S.holyGold = [];
+  for (let hi = 0; hi < S.holyCap; hi++) { const sw = svMakeSword(false); sc.add(sw.group); S.holySteel.push(sw); }
+  for (let hi = 0; hi < S.holyCap; hi++) { const sw = svMakeSword(true); sc.add(sw.group); S.holyGold.push(sw); }
+  S.holyRing = new THREE.Mesh(new THREE.RingGeometry(0.955, 1.0, 96), new THREE.MeshBasicMaterial({ color: 0x9fdcff, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); S.holyRing.rotation.x = -Math.PI / 2; S.holyRing.position.y = 0.06; S.holyRing.visible = false; sc.add(S.holyRing);
   S.bossGroup = new THREE.Group(); S.bossGroup.visible = false; sc.add(S.bossGroup);
   if (W.ASSETS.skeleton) { const bm = W.cloneGltf(W.ASSETS.skeleton, { h: 2.6, center: true, shadow: false }).model; bm.traverse(o => { if (o.material && o.material.emissive) { o.material.emissive.setHex(0x661111); o.material.emissiveIntensity = 0.6; } }); S.bossGroup.add(bm); }
   S.fx = W.createFX(sc);
@@ -1067,7 +1175,8 @@ function svSpawnEnemy(x, z, opt){
   e.maxHp = Math.round((opt.hp != null ? opt.hp : (RT.hp * 3 + S.stage * 0.55 + S.t * 0.02)) * S.cfg.hpMul * (e.elite ? 2.2 : 1));
   e.hp = e.maxHp; e.spd = (opt.spd != null ? opt.spd : rnd(RT.spd[0], RT.spd[1]) + S.stage * 0.014) * S.cfg.spdMul * (e.elite ? 1.08 : 1);
   e.dmg = RT.dmg; e.ph = rnd(0, 6); e.orb = rnd(0, 6); e.touchCd = 0; e.kx = 0; e.kz = 0; e.hitT = 0; e.atkT = 0; e.shotCd = rnd(1.2, 2.6);
-  svPlay(pool, 'run', 0.9 + Math.min(0.6, e.spd * 0.12), true); pool.group.position.set(x, 0, z);
+  svCollide(e, e.boss ? 0.85 : 0.42); /* v10.10(?v=41): 스폰 지점이 돌·기둥과 겹치면 바깥으로 밀어냄(갇힘 방지) */ e.x = clamp(e.x, -199, 199); e.z = clamp(e.z, -198, 198);
+  svPlay(pool, 'run', 0.9 + Math.min(0.6, e.spd * 0.12), true); pool.group.position.set(e.x, 0, e.z);
   return e;
 }
 /* v10.5: 버프 음식 드랍 (황금 붕어빵=공격 +30%/18초 · 매운 구이=공격속도 +32%/14초 · 달빛 수프=치유 35%+재생) */
@@ -1120,7 +1229,7 @@ function svDamageEnemy(e, dmg, col){
     }
     // 젬 드랍 (v9.4: 분수처럼 더 많이·넓게)
     const n = e.boss ? 20 : e.elite ? 4 : e.role === 'bomber' ? 3 : 2;
-    for (let i = 0; i < n; i++) { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { g.alive = true; const a2 = Math.random() * TAU, rr2 = rnd(0.2, e.boss ? 1.5 : 0.75); g.x = e.x + Math.cos(a2) * rr2; g.z = e.z + Math.sin(a2) * rr2; g.v = e.boss ? 5 : e.elite ? 3 : 1; g.pulled = false; g.coin = Math.random() < 0.55; g.ci = g.coin ? 4 : ((Math.random() * 4) | 0); } }
+    for (let i = 0; i < n; i++) { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { g.alive = true; const a2 = Math.random() * TAU, rr2 = rnd(0.2, e.boss ? 1.5 : 0.75); g.x = e.x + Math.cos(a2) * rr2; g.z = e.z + Math.sin(a2) * rr2; g.v = e.boss ? 5 : e.elite ? 3 : 1; g.pulled = false; g.coin = Math.random() < 0.55; g.ci = g.coin ? -1 : (g.v >= 5 ? 2 : g.v >= 3 ? 1 : 0); } }
   }
 }
 function updateSurvivalAura(){ const S = AR.sv; const w = S.weapons.find(q => q.id === 'aura'); if (!w) { if (S.auraMesh) S.auraMesh.visible = false; return; } const D2 = SV_WEAPONS.aura; const r = D2.r[w.lvl - 1] * (w.evolved ? 1.6 : 1) * (1 + (S.passives.blast || 0) * 0.12) * ((S.classMod && S.classMod.aura) || 1); if (S.auraMesh) { S.auraMesh.visible = true; S.auraMesh.scale.setScalar(r); S.auraMesh.material.color.setHex(w.evolved ? 0xfff0b0 : D2.col); } }
@@ -1157,13 +1266,14 @@ W.arcadeDraftPick = function(i){
 };
 function spawnChestAt(x, z, jackpot){
   const S = AR.sv; if (S.chest) return;
+  { const cp = { x: x, z: z }; svCollide(cp, 0.8); x = clamp(cp.x, -196, 196); z = clamp(cp.z, -196, 196); } /* v10.10(?v=41): 돌 속에 상자가 끼지 않게 */
   S.chest = { x, z, t: 14, jackpot: !!jackpot || S.nextChestJackpot, spins: 0, tim: 0 };
   S.chestMesh.visible = true; S.chestMesh.position.set(x, 0, z);
   if (S.nextChestJackpot) S.nextChestJackpot = false;
   arcadeFloat('보물 상자 등장!', '#ffe033', true);
 }
 W.arcadeChestSpin = function(){
-  const S = AR.sv; if (!S || !S.chest) return null;
+  const S = AR.sv; if (!S || !S.chest || S.over || S.paused !== 'chest') return null;
   const c = S.chest;
   const spins = c.jackpot ? 3 : (Math.random() < 0.12 ? 5 : 1);
   const rewards = []; const pool = ['coins', 'heal', 'buff', 'magnet', 'upgrade'];
@@ -1180,10 +1290,15 @@ W.arcadeChestSpin = function(){
     rewards.push({ kind: k, label });
   }
   S.chests++; S.chest = null; S.chestMesh.visible = false;
+  /* v10.10(?v=41): 릴 결과 오버레이가 닫힐 때까지 paused='chest' 유지 — 닫기/자동닫기에서 S.paused=null 보장(영구 일시정지 소프트락 완치) */
   D.save();
   try { Sfx().casinoWin && Sfx().casinoWin(spins); } catch (e) {}
   S.lastChest = { spins, rewards, evolved: !!evoWid };
   return { ok: true, spins, rewards, jackpot: spins >= 3, evolved: !!evoWid };
+};
+/* v10.10(?v=41): 보물상자 결과 오버레이 닫기 → S.paused 해제 보장 (소프트락 완치) */
+W.arcadeChestClose = function(){
+  const S = AR.sv; if (!S) return false; if (S.paused !== 'chest') return false; S.paused = null; return true;
 };
 W.arcadeSurvivalContinue = function(choice){
   const S = AR.sv; if (!S || S.over || S.paused !== 'offer') return null;
@@ -1197,6 +1312,7 @@ function finishSurvival(win){
   const stars = win ? (S.mode === 'quick' ? (1 + (S.bossKills > 0 ? 1 : 0) + (S.player.lvl >= 5 ? 1 : 0)) : 3) : (S.player.lvl >= 4 ? 1 : 0);
   const coins = win ? Math.round(32 + S.stage * 8 + S.kills * 0.35) : Math.round(10 + S.stage * 2 + S.kills * 0.25);
   const res = D.arcadeResult('survival', { win: !!win, stage: S.stage, stars: clamp(stars, 0, 3), coins, xp: 20 + S.stage * 3, score: S.kills, maxCombo: S.levelups });
+  if (res) res.bonus = '생존 골드 +' + (S.gold || 0); /* v10.10(?v=41): 결과창에 이번 판 생존 골드 표시(메인/허브 골드와 동기화) */
   S.result = res; AR.lastResult = res;
   try { if (win) Sfx().jingleWin && Sfx().jingleWin(); else Sfx().koCall && Sfx().koCall(); } catch (e) {}
   if (typeof W.onArcadeEnd === 'function') { try { W.onArcadeEnd('survival', res); } catch (e) {} }
@@ -1219,7 +1335,7 @@ function svBreak(b){
   const S = AR.sv; if (!b || !b.alive) return;
   b.alive = false; b.grp.visible = false; S.breaks = (S.breaks || 0) + 1; S.breaksLeft = Math.max(0, (S.breaksLeft != null ? S.breaksLeft : 1) - 1); S.shake = Math.max(S.shake || 0, 0.15);
   if (S.fx) { S.fx.burst(b.x, 0.7, b.z, { color: b.kind === 'candle' ? 0xffc56a : 0xd8a458, count: 12, speed: 2.6, up: 1.8, size: 0.28, life: 0.45, tex: 'star_01' }); S.fx.ring(b.x, b.z, { color: 0xffe08a, r0: 0.2, r1: 1.5, life: 0.3 }); }
-  const dropGem = (v, ox, oz) => { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { g.alive = true; g.x = b.x + ox; g.z = b.z + oz; g.v = v; g.pulled = false; g.coin = false; g.ci = (Math.random() * 4) | 0; } };
+  const dropGem = (v, ox, oz) => { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { g.alive = true; g.x = b.x + ox; g.z = b.z + oz; g.v = v; g.pulled = false; g.coin = false; g.ci = (v >= 5 ? 2 : v >= 3 ? 1 : 0); } };
   dropGem(6, 0, 0);   // 큰 경험치 젬(빨강)
   const r = Math.random();
   if (r < 0.42) { const n = 8 + Math.floor(Math.random() * 8); D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + n; S.gold = (S.gold || 0) + n; arcadeFloat('생존 골드 +' + n, '#ffd45e'); }
@@ -1247,6 +1363,8 @@ function updateSurvival(dt, input){
   const spd = P.speed * (1 + 0.08 * (S.passives.wind || 0));
   P.moving = mag > 0.08;
   if (P.moving) { P.x += ix * spd * dt; P.z += iz * spd * dt; P.face = Math.atan2(ix, iz); P.x = clamp(P.x, -198, 198); P.z = clamp(P.z, -198, 198); } // v9.5 (#40223/#40234): ±198m = 400×400m 뱀서식 무한 지평선
+  /* v10.10(?v=41): 돌·기둥·비석·나무 원형 충돌 슬라이딩 — 통과 불가 */
+  if (svCollide(P, 0.42)) { P.x = clamp(P.x, -198, 198); P.z = clamp(P.z, -198, 198); S.colHit = (S.colHit || 0) + 1; }
   if (P.iframe > 0) P.iframe -= dt;
   { const regen = (S.classMod && S.classMod.regen || 0) + (S.passives.life || 0) * 0.5; if (regen) P.hp = Math.min(P.maxHp, P.hp + regen * dt); if (S.evoFxT > 0) S.evoFxT -= dt; }
   // 젬 스트릭
@@ -1311,14 +1429,13 @@ function updateSurvival(dt, input){
       for (let k = 0; k < n; k++) S.projectiles.push({ kind: 'boom', sub: 'boomerang', x: P.x, z: P.z, ang: base + k * (TAU / n), dist: 0, maxD: rng * 0.9, dmg: lvlDmg, col: def.col, life: 2.6, hitSet: [] });
     }
     else if (w.id === 'holy') {
+      /* v10.10(?v=41): 바닥 반원 링 플래시만 나오던 회전 성검 → 플레이어 주위를 실제로 공전하는 3D 성검(칼날+가드+손잡이)이 360° 회전 베기 */
       w.cdT = def.cd[w.lvl - 1] * cdMul * (ev ? 0.8 : 1);
-      const arc = ev ? 1.55 : 1.05; const range = rng * (ev ? 1.18 : 1);
-      for (const e of svAliveEnemies()) { const dx = e.x - P.x, dz = e.z - P.z; const d = Math.hypot(dx, dz); if (d > range + 0.5) continue; const a = Math.atan2(dx, dz); const da = Math.abs(Math.atan2(Math.sin(a - P.face), Math.cos(a - P.face))); if (da < arc) svDamageEnemy(e, lvlDmg, def.col); }
-      const sl = new THREE.Mesh(new THREE.RingGeometry(range * 0.4, range, 30, 1, 0, Math.PI * (arc * 0.95)), new THREE.MeshBasicMaterial({ color: def.col, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
-      sl.rotation.x = -Math.PI / 2; sl.rotation.z = P.face - Math.PI / 2 - Math.PI * (arc * 0.95) * 0.5; sl.position.set(P.x + Math.sin(P.face) * 0.3, 0.14, P.z + Math.cos(P.face) * 0.3); S.scene.add(sl);
-      (S.slashes = S.slashes || []).push({ m: sl, t: 0, max: 0.24, spin: (S.weaponAlt = !S.weaponAlt) ? 1 : -1 });
-      if (w.evolved) { const sl2 = sl.clone(); sl2.material = sl.material.clone(); sl2.material.color.setHex(0xfff2b0); sl2.rotation.x = -Math.PI / 2; sl2.rotation.z = P.face - Math.PI / 2 - Math.PI * (arc * 0.95) * 0.5 + Math.PI; sl2.position.set(P.x, 0.18, P.z); S.scene.add(sl2); (S.slashes = S.slashes || []).push({ m: sl2, t: 0, max: 0.24, spin: -(S.slashes[S.slashes.length - 1].spin) }); }
-      if (S.fx) S.fx.burst(P.x + Math.sin(P.face) * range * 0.55, 0.9, P.z + Math.cos(P.face) * range * 0.55, { color: def.col, count: ev ? 14 : 8, speed: 2.8, up: 1.6, size: 0.28, life: 0.4, tex: 'star_08' });
+      const range = rng * (ev ? 1.18 : 1);
+      for (const e of svAliveEnemies()) { const d = Math.hypot(e.x - P.x, e.z - P.z); if (d <= range + 0.5) svDamageEnemy(e, lvlDmg, def.col); }
+      S.holyPulse = 0.26; S.weaponAlt = !S.weaponAlt;
+      const _oR = rng * 0.70; /* 궤도 반경 — 바닥 슬래시 링은 검 궤도에만 짧게 */
+      if (S.fx) { if (!S.weaponAlt) S.fx.ring(P.x, P.z, { color: def.col, r0: _oR * 0.82, r1: _oR * 1.05, life: 0.22 }); S.fx.burst(P.x + Math.cos(S.t * 2.2) * _oR, 0.95, P.z + Math.sin(S.t * 2.2) * _oR, { color: def.col, count: ev ? 8 : 4, speed: 1.8, up: 1.2, size: 0.22, life: 0.3, tex: 'star_08' }); }
     } else if (w.id === 'daggerfan') {
       w.cdT = def.cd[w.lvl - 1] * cdMul;
       const near = svAliveEnemies().sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0];
@@ -1429,6 +1546,7 @@ function updateSurvival(dt, input){
       e.x += mx * e.spd * dt; e.z += mz * e.spd * dt;
     }
     e.x = clamp(e.x, -199, 199); e.z = clamp(e.z, -198, 198); // v10.8: z ±119 스테일 경계 → 플레이어 이동 한계 ±198 과 동일
+    svCollide(e, e.boss ? 0.85 : 0.42); /* v10.10(?v=41): 적도 돌·기둥·비석을 통과하지 못함 */
     if (e.touchCd > 0) e.touchCd -= dt;
     if (d < (e.boss ? 1.7 : 0.72) && e.touchCd <= 0 && !ranged) { e.touchCd = 0.7; svDamagePlayer(e.dmg || (e.boss ? 18 : 8)); if (e.boss) { e.x -= mx * 1.0; e.z -= mz * 1.0; } if (e.pool) { e.atkT = 0.4; svPlay(e.pool, 'atk', 1.6, true); } }
     if (e.atkT > 0) { e.atkT -= dt; if (e.atkT <= 0 && e.pool && !e.pool.dying) svPlay(e.pool, 'run', 0.9 + Math.min(0.6, e.spd * 0.12)); }
@@ -1470,6 +1588,9 @@ function updateSurvival(dt, input){
     if (g.pulled) { const sp = Math.min(16, 5 + 14 / Math.max(0.4, d)); g.x += dx / d * sp * dt; g.z += dz / d * sp * dt; }
     if (d < 0.55) {
       g.alive = false; const gain = Math.ceil(g.v * (1 + 0.15 * (S.passives.growth || 0)) * ((S.classMod && S.classMod.xp) || 1)); S.player.xp += gain; S.gemsGot++; S.gemStreak++; S.gemStreakT = 1.1;
+      /* v10.10(?v=41): 금화 픽업 → 생존 골드 누산(+1/+2/+5) · 팝 스파클 */
+      if (g.coin) { const cgd = g.v >= 5 ? 5 : g.v >= 3 ? 2 : 1; S.gold = (S.gold || 0) + cgd; D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + cgd; S.coinsGot = (S.coinsGot || 0) + 1; }
+      if (S.fx && (g.coin || g.v >= 3)) S.fx.burst(g.x, 0.5, g.z, { color: g.coin ? 0xffd84a : (g.v >= 5 ? 0xff5a6a : 0x4dffa0), count: g.v >= 5 ? 6 : 3, speed: 1.5, up: 1.5, size: 0.2, life: 0.26, tex: 'star_08' });
       try { Sfx().gemChime && Sfx().gemChime(Math.min(14, S.gemStreak)); } catch (e) {}
       // 레벨업
       while (S.player.xp >= S.player.xpNeed) { S.player.xp -= S.player.xpNeed; S.player.lvl++; S.player.xpNeed = 8 + S.player.lvl * 5; S.player.maxHp += 10; S.player.hp = Math.min(S.player.maxHp, S.player.hp + 12); S.draft = { cards: svDraftCards() }; S.paused = 'draft'; try { Sfx().levelup && Sfx().levelup(); } catch (e) {} break; }
@@ -1541,7 +1662,47 @@ function svUpdateModels(dt){
   }
 }
 let _svScr = null;
-function svScratch(){ if (!_svScr) _svScr = { m4: new THREE.Matrix4(), q4: new THREE.Quaternion(), p4: new THREE.Vector3(), s4: new THREE.Vector3(), e4: new THREE.Euler(), col: new THREE.Color() }; return _svScr; } // v10.8: 프레임마다 new THREE.Vector3/Matrix4/Color 6개씩 생성하던 GC 쓰레기 제거 (모듈 스크래치 재사용)
+function svScratch(){ if (!_svScr) _svScr = { m4: new THREE.Matrix4(), q4: new THREE.Quaternion(), q4b: new THREE.Quaternion(), p4: new THREE.Vector3(), s4: new THREE.Vector3(), e4: new THREE.Euler(), col: new THREE.Color() }; return _svScr; } // v10.8: 프레임마다 new THREE.Vector3/Matrix4/Color 6개씩 생성하던 GC 쓰레기 제거 (모듈 스크래치 재사용)
+/* v10.10(?v=41): 회전 성검 3D 메시 — 플레이어 주위를 실제로 공전(칼날+가드+손잡이) · 레벨업 시 개수/크기/회전속도 증가 · 진화 시 황금 대형 성검 */
+function svUpdateHoly(){
+  const S = AR.sv; if (!S || !S.holySteel) return;
+  const w = (S.weapons || []).find(q => q.id === 'holy'); const P = S.player;
+  if (!w || !P || S.over) {
+    for (let i = 0; i < S.holySteel.length; i++) if (S.holySteel[i].group.visible) S.holySteel[i].group.visible = false;
+    for (let i = 0; i < S.holyGold.length; i++) if (S.holyGold[i].group.visible) S.holyGold[i].group.visible = false;
+    if (S.holyRing) S.holyRing.visible = false;
+    if (!w || S.over) S.holyInfo = null;
+    return;
+  }
+  const def = SV_WEAPONS.holy; const ev = !!w.evolved;
+  const areaMul = 1 + (S.passives.blast || 0) * 0.12;
+  const rng = def.r[w.lvl - 1] * (ev ? 1.35 : 1) * areaMul;
+  const orbitR = rng * 0.70;
+  const n = Math.min(S.holyCap, w.lvl + (ev ? 2 : 0) + (S.extraProj || 0));
+  if (S.holyPulse > 0) S.holyPulse = Math.max(0, S.holyPulse - 0.016);
+  const pulse = 1 + (S.holyPulse || 0) * 0.35;
+  const scale = (0.92 + 0.11 * (w.lvl - 1)) * (ev ? 1.62 : 1) * pulse * (1 + 0.04 * Math.sin(S.t * 6));
+  const spd = (3.1 + w.lvl * 0.55) * (ev ? 1.55 : 1);
+  const baseA = S.t * spd + (S.holyPhase || 0);
+  const pool = ev ? S.holyGold : S.holySteel; const hide = ev ? S.holySteel : S.holyGold;
+  for (let i = 0; i < hide.length; i++) if (hide[i].group.visible) hide[i].group.visible = false;
+  for (let i = 0; i < pool.length; i++) {
+    const q = pool[i];
+    if (i >= n) { if (q.group.visible) q.group.visible = false; continue; }
+    const a = baseA + i * (TAU / n);
+    const R = orbitR * (1 + 0.04 * Math.sin(S.t * 3 + i));
+    const g = q.group; g.visible = true;
+    g.position.set(P.x + Math.cos(a) * R, 0.86 + Math.sin(S.t * 5 + i * 1.4) * 0.06, P.z + Math.sin(a) * R);
+    g.rotation.set(0.10, -a, Math.sin(S.t * 4 + i) * 0.08);
+    g.scale.setScalar(scale);
+  }
+  if (S.holyRing) {
+    S.holyRing.visible = true; S.holyRing.position.set(P.x, 0.06, P.z); S.holyRing.scale.setScalar(orbitR);
+    S.holyRing.material.color.setHex(ev ? 0xffd45e : 0x9fdcff); S.holyRing.material.opacity = (ev ? 0.2 : 0.12) + 0.035 * Math.sin(S.t * 7);
+  }
+  S.holyInfo = { count: n, orbitR: +orbitR.toFixed(2), scale: +scale.toFixed(2), spin: +spd.toFixed(2), evolved: ev, gold: ev, x: +S.holySteel[0].group.position.x.toFixed(2) };
+}
+
 function updateSurvivalCamera(){
   const S = AR.sv; const P = S.player; if (!P) return; const asp = (window.innerWidth / window.innerHeight) || 1; const portrait = asp < 0.85;
   const fov = portrait ? 56 : 48; if (S.cam.fov !== fov || S.cam.aspect !== asp) { S.cam.fov = fov; S.cam.aspect = asp; S.cam.updateProjectionMatrix(); } // v10.8: 해상도·회전 변경 시에만 투영행렬 갱신
@@ -1552,34 +1713,46 @@ function updateSurvivalCamera(){
   S.cam.lookAt(P.x + sx * 0.4, 0, P.z);
 }
 function updateSurvivalInstances(){
-  const S = AR.sv; if (!S.gemMesh) return; const t = S.t;
+  const S = AR.sv; if (!S.coinMesh || !S.gemTiers) return; const t = S.t;
   if (S.fireflies) for (let i = 0; i < S.fireflies.length; i++) { const ff = S.fireflies[i]; const u = ff.userData; ff.position.x = u.bx + Math.sin(t * 0.5 + u.ph) * 1.4; ff.position.z = u.bz + Math.cos(t * 0.4 + u.ph * 1.3) * 1.4; ff.position.y = 1.4 + Math.sin(t * 0.9 + u.ph) * 0.5; ff.material.opacity = 0.32 + 0.3 * Math.sin(t * 2.1 + u.ph); }
   if (S.lanterns) for (let i = 0; i < S.lanterns.length; i++) S.lanterns[i].material.opacity = 0.5 + 0.16 * Math.sin(t * 4 + i * 1.3);
   const _sc = svScratch(); const m4 = _sc.m4, q4 = _sc.q4, p4 = _sc.p4, s4 = _sc.s4, e4 = _sc.e4, col = _sc.col; s4.set(1, 1, 1);
-  let colDirty = false; let coinsShown = 0;
-  for (let i = 0; i < S.gemCap; i++) {
-    const g = S.gems[i];
-    if (!g || !g.alive) { p4.set(0, -60, 0); q4.identity(); s4.set(1, 1, 1); m4.compose(p4, q4, s4); S.gemMesh.setMatrixAt(i, m4); if (S.gemGlowMesh) S.gemGlowMesh.setMatrixAt(i, m4); if (S.coinMesh) S.coinMesh.setMatrixAt(i, m4); continue; }
-    const gv = g.v || 1; const gsc = gv >= 5 ? 1.02 : gv >= 3 ? 0.9 : 0.74;
-    const gy = 0.3 + Math.abs(Math.sin(t * 4.8 + i * 1.7)) * (g.coin ? 0.26 : 0.18);
-    if (g.coin) {
-      /* v10.9(?v=40, #46452): 동전은 전용 금화 메시로 — 세워진 원판이 Y축으로 빙글빙글(앞면↔옆면), 보석(8면체)과 완전히 다른 실루엣 */
-      coinsShown++;
-      p4.set(0, -60, 0); q4.identity(); s4.set(1, 1, 1); m4.compose(p4, q4, s4); S.gemMesh.setMatrixAt(i, m4);
-      const csc = (gv >= 5 ? 1.5 : gv >= 3 ? 1.35 : 1.15) * (0.97 + 0.05 * Math.sin(t * 10 + i));
-      e4.set(0.12, t * 5.2 + i * 0.7, 0); q4.setFromEuler(e4); s4.set(csc, csc, csc); p4.set(g.x, gy + 0.02, g.z); m4.compose(p4, q4, s4); if (S.coinMesh) S.coinMesh.setMatrixAt(i, m4);
-      if (S.gemGlowMesh) { const gs = 0.62 + 0.06 * Math.sin(t * 4 + i); q4.identity(); s4.set(gs, gs * 0.8, gs); m4.compose(p4, q4, s4); S.gemGlowMesh.setMatrixAt(i, m4); }
-    } else {
-      if (S.coinMesh) { p4.set(0, -60, 0); q4.identity(); s4.set(1, 1, 1); m4.compose(p4, q4, s4); S.coinMesh.setMatrixAt(i, m4); }
-      p4.set(g.x, gy, g.z); e4.set(0.15, t * 3.1 + i, 0.3); q4.setFromEuler(e4); s4.set(gsc, gsc, gsc); m4.compose(p4, q4, s4); S.gemMesh.setMatrixAt(i, m4);
-      if (S.gemGlowMesh) { const gs = gsc * (0.52 + 0.05 * Math.sin(t * 4 + i)); q4.identity(); s4.set(gs, gs * 0.7, gs); m4.compose(p4, q4, s4); S.gemGlowMesh.setMatrixAt(i, m4); }
+  /* v10.10(?v=41): 젬·금화는 카메라 정면 빌보드 스프라이트(파랑/초록/빨강 보석 3종 + 황금 코인) — 색·모양·크기 100% 분리 */
+  const camQ = (S.cam && S.cam.quaternion) || null;
+  const q4b = _sc.q4b || (_sc.q4b = new THREE.Quaternion());
+  const offM4 = _sc.off4 || (_sc.off4 = new THREE.Matrix4().makeTranslation(0, -60, 0));
+  const cnt = [0, 0, 0]; let coinsShown = 0;
+  if (camQ) {
+    for (let i = 0; i < S.gemCap; i++) {
+      const g = S.gems[i]; if (!g || !g.alive) continue;
+      const gv = g.v || 1; const bob = Math.abs(Math.sin(t * 4.6 + i * 1.7));
+      if (g.coin) {
+        /* 황금 코인 — 동그란 원형이 살짝 바운스·반짝이며 기울며 떠 있음 (보석은 길쭉한 마름모) */
+        const csz = gv >= 5 ? 0.52 : gv >= 3 ? 0.46 : 0.40;
+        e4.set(0, 0, Math.sin(t * 2.6 + i * 0.9) * 0.16); q4b.setFromEuler(e4); q4.copy(camQ).multiply(q4b);
+        const cs = csz * (0.97 + 0.06 * Math.sin(t * 9 + i * 1.3));
+        p4.set(g.x, 0.30 + bob * 0.24, g.z); s4.set(cs, cs, 1); m4.compose(p4, q4, s4);
+        S.coinMesh.setMatrixAt(coinsShown++, m4);
+        continue;
+      }
+      const tier = gv >= 5 ? 2 : gv >= 3 ? 1 : 0; const T = S.gemTiers[tier];
+      e4.set(0, 0, Math.sin(t * 2.1 + i) * 0.10); q4b.setFromEuler(e4); q4.copy(camQ).multiply(q4b);
+      const gs = 1 + 0.05 * Math.sin(t * 5.2 + i * 1.1);
+      p4.set(g.x, 0.32 + bob * 0.16, g.z); s4.set(T.w * gs, T.h * gs, 1); m4.compose(p4, q4, s4);
+      T.mesh.setMatrixAt(cnt[tier]++, m4);
     }
-    { const gc = S.GEM_COLS || [0x2fd2ff]; const ci = (g.ci != null ? g.ci : 0) % gc.length; if (g._col !== ci) { g._col = ci; col.setHex(gc[ci]); try { if (!g.coin) S.gemMesh.setColorAt(i, col); if (S.gemGlowMesh) S.gemGlowMesh.setColorAt(i, col); } catch (er) {} colDirty = true; } } // v10.8: 색 인덱스가 바뀔 때만 setColorAt
   }
-  S.gemMesh.instanceMatrix.needsUpdate = true; if (colDirty && S.gemMesh.instanceColor) S.gemMesh.instanceColor.needsUpdate = true;
-  if (S.gemGlowMesh) { S.gemGlowMesh.instanceMatrix.needsUpdate = true; if (colDirty && S.gemGlowMesh.instanceColor) S.gemGlowMesh.instanceColor.needsUpdate = true; }
-  if (S.coinMesh) S.coinMesh.instanceMatrix.needsUpdate = true;
+  const prevArr = S._shownArr || (S._shownArr = [0, 0, 0, 0]);
+  for (let tt = 0; tt < 3; tt++) {
+    const m = S.gemTiers[tt].mesh; const n = cnt[tt]; const pv = prevArr[tt] || 0;
+    for (let k = n; k < pv; k++) m.setMatrixAt(k, offM4);
+    if (n !== pv) { m.instanceMatrix.needsUpdate = true; prevArr[tt] = n; }
+    S.gemTiers[tt].shown = n;
+  }
+  for (let k = coinsShown; k < (prevArr[3] || 0); k++) S.coinMesh.setMatrixAt(k, offM4);
+  if (coinsShown !== prevArr[3]) { S.coinMesh.instanceMatrix.needsUpdate = true; prevArr[3] = coinsShown; }
   S.coinsShown = coinsShown;
+  S.gemsShown = { blue: cnt[0], green: cnt[1], red: cnt[2], coins: coinsShown };
   // v9.4: 무기 비주얼 — 폭발 화염구(운석) · 쌍도끼 부메랑(회전) · 달빛 오라 궤도 구슬
   if (S.boltPool) {
     let bi = 0;
@@ -1598,6 +1771,7 @@ function updateSurvivalInstances(){
       for (let i = 0; i < S.spinOrbs.length; i++) { const orb = S.spinOrbs[i]; const show = i < 3 + (aw.evolved ? 2 : 0); orb.visible = show; if (!show) continue; const a = t * 1.9 + i * (TAU / 5); orb.position.set(P.x + Math.cos(a) * ar, 0.72 + Math.sin(t * 4 + i) * 0.14, P.z + Math.sin(a) * ar); orb.rotation.y = t * 3 + i; orb.scale.setScalar(aw.evolved ? 1.35 : 1); orb.material.color.setHex(aw.evolved ? 0xfff0b0 : 0x9fdcff); }
     } else for (const orb of S.spinOrbs) orb.visible = false;
   }
+  svUpdateHoly(); /* v10.10(?v=41): 공전 3D 성검 위치·회전·진화 색상 */
   // 가호: enemyCap 상태용 alive 카운트
   S._aliveCount = 0; for (const e of S.enemies) if (e.alive) S._aliveCount++;
 }
@@ -1623,7 +1797,7 @@ W.arcadeHud = function(){
     const p = AR.pd; out.petdoku = { stage: p.stage, n: p.n, grid: p.grid.slice(), regions: p.regions, mistakes: p.mistakes, hints: p.hints, time: +p.time.toFixed(1), done: p.done, won: p.won, stars: p.stars, par: p.par, solution: p.solution, lastReason: p.lastReason, cell: p.cell };
   } else if (AR.active === 'survival' && AR.sv.cfg) {
     const S = AR.sv; const P = S.player;
-    out.survival = { t: +S.t.toFixed(1), limit: S.limit, mode: S.mode, stage: S.stage, hp: Math.max(0, Math.round(P.hp)), maxHp: Math.round(P.maxHp), lvl: P.lvl, xp: P.xp, xpNeed: P.xpNeed, kills: S.kills, levelups: S.levelups, gems: S.gemsGot, gemStreak: S.gemStreak, flat: true,
+    out.survival = { t: +S.t.toFixed(1), limit: S.limit, mode: S.mode, stage: S.stage, hp: Math.max(0, Math.round(P.hp)), maxHp: Math.round(P.maxHp), lvl: P.lvl, xp: P.xp, xpNeed: P.xpNeed, kills: S.kills, levelups: S.levelups, gems: S.gemsGot, gemStreak: S.gemStreak, gold: S.gold || 0, goldTotal: D.game.arcade.survivalGold || 0, coinsGot: S.coinsGot || 0, chestReel: !!(S.paused === 'chest' && !S.chest), holy: S.holyInfo || null, gemsShown: S.gemsShown || null, colHit: S.colHit || 0, flat: true,
       weapons: S.weapons.map(w => ({ id: w.id, lvl: w.lvl, evolved: !!w.evolved, ko: w.evolved ? SV_WEAPONS[w.id].evo.name : SV_WEAPONS[w.id].ko })), passives: Object.assign({}, S.passives),
       paused: S.paused, draft: S.draft ? S.draft.cards : null, chest: S.chest ? { x: +S.chest.x.toFixed(1), z: +S.chest.z.toFixed(1), t: +S.chest.t.toFixed(1), jackpot: S.chest.jackpot } : null, lastChest: S.lastChest || null,
       offer: S.offer, boss: S.boss ? { hp: S.boss.hp, maxHp: S.boss.maxHp, final: !!S.boss.bossFinal, name: S.bossName || null } : null, bossFinal: !!S.bossFinal, foods: (S.foods || []).map(f => ({ kind: f.kind, x: +f.x.toFixed(1), z: +f.z.toFixed(1) })), buff: S.buffT > 0 ? { kind: S.buffKind, name: S.buffName, t: +S.buffT.toFixed(1) } : null, bossKills: S.bossKills, revived: S.revived, over: S.over, won: S.won, damageFlash: +S.damageFlash.toFixed(2),
@@ -1643,7 +1817,7 @@ W.arcadeState = function(){
     hot: D.arcadeHotInfo(), master: { lv: D.game.arcade.master.lv, xp: D.game.arcade.master.xp, need: D.arcadeMasterNeed(D.game.arcade.master.lv), bonus: +D.arcadeMasterBonus().toFixed(2) },
     hud: W.arcadeHud(), rush: AR.active === 'rush' && AR.rush.cfg ? { squadN: AR.rush.squadN, bestSquad: AR.rush.bestSquad, traveled: AR.rush.traveled, length: AR.rush.cfg.length, gates: AR.rush.gates.map(g => ({ z: +g.z.toFixed(1), a: g.a, b: g.b, x1: g.x1, x2: g.x2, passed: g.passed })), bulletsAlive: AR.rush.bullets.filter(b => b.alive).length, weapon: AR.rush.weapon || null, bulletStreams: AR.rush.bulletStreams || 0, bulletOx: (function(){ const seen = {}; AR.rush.bullets.forEach(b => { if (b.alive) seen[(+b.ox).toFixed(2)] = 1; }); return Object.keys(seen).map(Number); })(), bulletKinds: (function(){ const m = {}; AR.rush.bullets.forEach(b => { if (b.alive) { const k = b.kind || 'orb'; m[k] = (m[k] || 0) + 1; } }); return m; })(), enemiesAlive: AR.rush.enemies.filter(e => e.alive).length, over: AR.rush.over, won: AR.rush.won, result: AR.rush.result, cam: AR.rush.cam.position.toArray().map(v => +v.toFixed(2)), instanced: { squad: (AR.rush.squadPool || []).filter(q => q.pet.group.visible).length, enemies: (AR.rush.epool || []).filter(q => q.active).length, bullets: AR.rush.bulletMesh ? AR.rush.bulletMesh.count : 0 }, boss: AR.rush.boss ? { hp: AR.rush.boss.hp, maxHp: AR.rush.boss.maxHp, phase: AR.rush.boss.phase || 1 } : null } : null,
     petdoku: AR.pd ? { stage: AR.pd.stage, n: AR.pd.n, grid: AR.pd.grid.slice(), solution: AR.pd.solution, regions: AR.pd.regions, mistakes: AR.pd.mistakes, hints: AR.pd.hints, done: AR.pd.done, won: AR.pd.won, stars: AR.pd.stars, result: AR.pd.result } : null,
-    survival: AR.sv.cfg ? { gold: AR.sv.gold || 0, goldTotal: D.game.arcade.survivalGold || 0, upgrades: Object.assign({}, D.game.arcade.svUpgrades || {}), extraProj: AR.sv.extraProj || 0, heroCls: AR.sv.heroCls, sidekick: AR.sv.petKey, classMod: AR.sv.classMod ? AR.sv.classMod.label : '', hasHero: !!AR.sv.hero, sidekickCd: AR.sv.petCd != null ? +AR.sv.petCd.toFixed(2) : null, stage: AR.sv.stage, mode: AR.sv.mode, limit: AR.sv.limit, t: +AR.sv.t.toFixed(1), paused: AR.sv.paused, lvl: AR.sv.player.lvl, hp: Math.round(AR.sv.player.hp), weapons: AR.sv.weapons.map(w => ({ id: w.id, lvl: w.lvl, evolved: !!w.evolved })), passives: Object.assign({}, AR.sv.passives), kills: AR.sv.kills, gems: AR.sv.gemsGot, levelups: AR.sv.levelups, draft: AR.sv.draft ? AR.sv.draft.cards : null, chest: AR.sv.chest, lastChest: AR.sv.lastChest || null, offer: AR.sv.offer, boss: AR.sv.boss ? { hp: AR.sv.boss.hp, maxHp: AR.sv.boss.maxHp } : null, bossKills: AR.sv.bossKills, over: AR.sv.over, won: AR.sv.won, result: AR.sv.result, instances: { enemies: AR.sv._aliveCount || 0, gems: AR.sv.gemMesh ? AR.sv.gemMesh.count : 0, coins: AR.sv.coinsShown || 0, coinMesh: !!AR.sv.coinMesh, pool: (AR.sv.pool || []).filter(p => p.active).length }, cls: AR.sv.cls, starter: AR.sv.starter ? AR.sv.starter.wname : null, crits: AR.sv.crits || 0 } : null,
+    survival: AR.sv.cfg ? { gold: AR.sv.gold || 0, goldTotal: D.game.arcade.survivalGold || 0, upgrades: Object.assign({}, D.game.arcade.svUpgrades || {}), extraProj: AR.sv.extraProj || 0, heroCls: AR.sv.heroCls, sidekick: AR.sv.petKey, classMod: AR.sv.classMod ? AR.sv.classMod.label : '', hasHero: !!AR.sv.hero, sidekickCd: AR.sv.petCd != null ? +AR.sv.petCd.toFixed(2) : null, stage: AR.sv.stage, mode: AR.sv.mode, limit: AR.sv.limit, t: +AR.sv.t.toFixed(1), paused: AR.sv.paused, lvl: AR.sv.player.lvl, hp: Math.round(AR.sv.player.hp), weapons: AR.sv.weapons.map(w => ({ id: w.id, lvl: w.lvl, evolved: !!w.evolved })), passives: Object.assign({}, AR.sv.passives), kills: AR.sv.kills, gems: AR.sv.gemsGot, levelups: AR.sv.levelups, draft: AR.sv.draft ? AR.sv.draft.cards : null, chest: AR.sv.chest, lastChest: AR.sv.lastChest || null, offer: AR.sv.offer, boss: AR.sv.boss ? { hp: AR.sv.boss.hp, maxHp: AR.sv.boss.maxHp } : null, bossKills: AR.sv.bossKills, over: AR.sv.over, won: AR.sv.won, result: AR.sv.result, instances: { enemies: AR.sv._aliveCount || 0, gems: (AR.sv.gemsShown ? AR.sv.gemsShown.blue + AR.sv.gemsShown.green + AR.sv.gemsShown.red : 0), coins: AR.sv.coinsShown || 0, coinMesh: !!(AR.sv.coinMesh && AR.sv.coinMesh.isInstancedMesh), gemsShown: AR.sv.gemsShown || null, gemTiers: (AR.sv.gemTierMeshes || []).length, pool: (AR.sv.pool || []).filter(p => p.active).length }, cls: AR.sv.cls, starter: AR.sv.starter ? AR.sv.starter.wname : null, crits: AR.sv.crits || 0, gold: AR.sv.gold || 0, coinsGot: AR.sv.coinsGot || 0, chestReel: !!(AR.sv.paused === 'chest' && !AR.sv.chest), holy: AR.sv.holyInfo || null, gemsShown: AR.sv.gemsShown || null, colHit: AR.sv.colHit || 0, colliders: (function(){ const k = {}; (AR.sv.cols || []).forEach(c => { k[c.kind] = (k[c.kind] || 0) + 1; }); return { total: (AR.sv.cols || []).length, kinds: k }; })() } : null,
     match3: AR.active === 'match3' && W.match3State ? W.match3State() : null,
     suika: W.suikaState ? W.suikaState() : null,
     mole: W.moleState ? W.moleState() : null
@@ -1664,7 +1838,15 @@ W.arcadeDebug = {
   svSetT(t){ const S = AR.sv; if (S) S.t = t; return S.t; },
   svGod(on){ const S = AR.sv; if (S) S.player.god = !!on; return !!on; },
   svKills(){ const S = AR.sv; if (!S) return 0; let n = 0; for (const e of S.enemies) if (e.alive) { svDamageEnemy(e, 99999, 0xffffff); n++; } return n; },
-  svAddGems(n){ const S = AR.sv; if (!S) return 0; for (let i = 0; i < n; i++) { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { g.alive = true; g.x = S.player.x + rnd(-1.5, 1.5); g.z = S.player.z + rnd(-1.5, 1.5); g.v = 1; g.pulled = false; g.coin = Math.random() < 0.55; g.ci = g.coin ? 4 : ((Math.random() * 4) | 0); } } return S.gems.length; },
+  /* v10.10(?v=41): 파랑(v1)·초록(v3)·빨강(v5) 보석 + 황금 코인(v1/v3/v5)을 골고루 흩뿌림 */
+  svAddGems(n){ const S = AR.sv; if (!S) return 0; const mix = [['coin', 1], ['coin', 3], ['gem', 1], ['gem', 3], ['gem', 5], ['coin', 5]]; for (let i = 0; i < n; i++) { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { const mx = mix[i % mix.length]; g.alive = true; g.x = S.player.x + ((i % 6) - 2.5) * 0.95 + rnd(-0.18, 0.18); g.z = S.player.z - 3.0 - Math.floor(i / 6) * 0.78 + rnd(-0.12, 0.12); g.v = mx[1]; g.coin = mx[0] === 'coin'; g.ci = g.coin ? -1 : (g.v >= 5 ? 2 : g.v >= 3 ? 1 : 0); g.pulled = false; } } return S.gems.length; },
+  /* v10.10(?v=41): 지형 충돌 검증 훅 — 충돌체 목록 · 가장 가까운 충돌체 · 충돌 보정 프로브 · 순간이동 */
+  svColliders(){ const S = AR.sv; if (!S || !S.cols) return null; const kinds = {}; S.cols.forEach(c => { kinds[c.kind] = (kinds[c.kind] || 0) + 1; }); return { total: S.cols.length, kinds: kinds, cell: S.colCell || 0 }; },
+  svNearestCollider(kind){ const S = AR.sv; if (!S || !S.cols) return null; const P = S.player; let best = null, bd = 1e9; S.cols.forEach((c, i) => { if (kind && c.kind !== kind) return; const d = Math.hypot(c.x - P.x, c.z - P.z); if (d < bd) { bd = d; best = { i: i, x: +c.x.toFixed(2), z: +c.z.toFixed(2), r: +c.r.toFixed(2), kind: c.kind, dist: +d.toFixed(2) }; } }); return best; },
+  svColliderAt(kind, idx){ const S = AR.sv; if (!S || !S.cols) return null; let n = 0; let pick = null; for (let i = 0; i < S.cols.length; i++) { const c = S.cols[i]; if (kind && c.kind !== kind) continue; if (n === (idx || 0)) { pick = c; break; } n++; } if (!pick) return null; return { x: +pick.x.toFixed(2), z: +pick.z.toFixed(2), r: +pick.r.toFixed(2), kind: pick.kind }; },
+  svTeleport(x, z){ const S = AR.sv; if (!S || !S.player) return null; S.player.x = x; S.player.z = z; S.player.moving = false; return { x: S.player.x, z: S.player.z }; },
+  svCollideProbe(x, z, rad){ const S = AR.sv; if (!S) return null; const e = { x: x, z: z }; const hit = svCollide(e, rad == null ? 0.42 : rad); return { x: +e.x.toFixed(3), z: +e.z.toFixed(3), hit: hit }; },
+  svInstantEvolve(id){ const S = AR.sv; if (!S) return null; const w = S.weapons.find(q => q.id === (id || 'holy')); if (!w || !SV_WEAPONS[w.id].evo) return null; w.lvl = 3; w.evolved = true; S.evoFxT = 1.0; updateSurvivalAura(); return { id: w.id, lvl: w.lvl, evolved: w.evolved }; },
   rushGod(on){ const R = AR.rush; if (R) R.god = !!on; return !!on; },
   rushTravel(frac){ const R = AR.rush; if (!R || !R.cfg) return 0; R.traveled = R.cfg.length * frac; return R.traveled; }
 };

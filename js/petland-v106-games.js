@@ -116,6 +116,8 @@ const AQ_RIVAL_COL = ['#ffb15c', '#6cc8ff', '#ffe066', '#d6a8ff', '#8fdc8a', '#b
 const AQ_TIER_ART = ['clown', 'clown', 'blue_tang', 'blue_tang', 'puffer', 'puffer', 'angler', 'angler', 'shark', 'shark', 'shark', 'orca', 'orca', 'orca'];
 const AQ_TIER_NAME = ['아기 흰동가리', '흰동가리', '파랑돔', '파랑돔', '복어', '복어', '아귀', '아귀', '상어', '상어', '상어', '범고래', '범고래', '범고래'];
 
+/* v10.10(?v=41): 받침 판별 조사 — '파랑돔로' → '파랑돔으로' (ㅁ 받침은 '으로') */
+function aqJosa(word, withB, without){ const t = String(word == null ? '' : word).trim(); const c = t ? t.charCodeAt(t.length - 1) : 0; if (c < 0xAC00 || c > 0xD7A3) return without; return ((c - 0xAC00) % 28) ? withB : without; }
 function aqPlayerArt(lv){ return AQ_TIER_ART[clamp((lv | 0) - 1, 0, AQ_TIER_ART.length - 1)]; }
 function aqPlayerName(lv){ return AQ_TIER_NAME[clamp((lv | 0) - 1, 0, AQ_TIER_NAME.length - 1)]; }
 function aqSizeFor(lv){ return 26 + (lv - 1) * 8.5; }
@@ -592,9 +594,10 @@ function aqLevelCheck(G){
   while (G.xp >= aqNeed(G.lv) && G.lv < 20) {
     G.xp -= aqNeed(G.lv); G.lv++; G.levelUps++;
     const art = aqPlayerArt(G.lv);
-    aqBanner(G, 'LEVEL UP! Lv.' + G.lv, aqPlayerName(G.lv) + '로 성장! 목표 Lv.' + G.cfg.goalLv, '#FFE066', 1.5);
+    const _grName = aqPlayerName(G.lv);
+    aqBanner(G, 'LEVEL UP! Lv.' + G.lv, _grName + aqJosa(_grName, '으로', '로') + ' 성장! 목표 Lv.' + G.cfg.goalLv, '#FFE066', 1.5);
     try { V96.sfx('jingle'); V96.haptic && V96.haptic([12, 20, 12]); } catch (e) {}
-    aqBoom(G, AQW / 2, AQH * 0.42, { intensity: 1.4, text: 'Lv.' + G.lv, color: '#7FF3FF', sound: false, spread: 1.2 });
+    aqBoom(G, AQW / 2, AQH * 0.54, { intensity: 1.4, text: 'Lv.' + G.lv, color: '#7FF3FF', sound: false, spread: 1.2 }); /* v10.10(?v=41): 배너(0.24)와 분리 — 0.42→0.54 */
     if (G.lv >= G.cfg.goalLv) { aqWin(G); return; }
   }
 }
@@ -767,11 +770,11 @@ function aqDraw(G){
     const bn = G.banner; const u = bn.t / bn.dur;
     const a = u > 0.78 ? clamp((1 - u) / 0.22, 0, 1) : Math.min(1, u / 0.12);
     const sc = u < 0.14 ? 0.7 + (u / 0.14) * 0.38 : 1.08 - Math.min(0.08, (u - 0.14) * 0.4);
-    x.save(); x.globalAlpha = a; x.translate(AQW / 2, AQH * 0.30); x.scale(sc, sc);
+    x.save(); x.globalAlpha = a; x.translate(AQW / 2, AQH * 0.24); x.scale(sc, sc); /* v10.10(?v=41): 배너 y 0.30→0.24 + 부제 y 28→38 — 제목/부제/레벨업 팝업 3중 겹침 제거 */
     x.font = "800 30px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.lineWidth = 8; x.strokeStyle = '#08223a'; x.lineJoin = 'round'; x.strokeText(bn.text, 0, 0);
     x.fillStyle = bn.color; x.fillText(bn.text, 0, 0);
-    if (bn.sub) { x.font = "700 13px 'Jalnan', sans-serif"; x.lineWidth = 5; x.strokeText(bn.sub, 0, 28); x.fillStyle = '#EAFBFF'; x.fillText(bn.sub, 0, 28); }
+    if (bn.sub) { x.font = "700 13px 'Jalnan', sans-serif"; x.lineWidth = 5; x.strokeText(bn.sub, 0, 38); x.fillStyle = '#EAFBFF'; x.fillText(bn.sub, 0, 38); } /* v10.10(?v=41): 제목(30px)과 부제 겹침 제거 — y 28→38 */
     x.restore();
   }
   x.restore();
@@ -1011,7 +1014,7 @@ W.aquaState = function(){
     top5: rk.top5.map((e, i) => ({ rank: i + 1, name: e.name, isPlayer: !!e.isPlayer, cm: e.cm, lv: e.lv })),
     allRanks: rk.list.map((e, i) => ({ rank: i + 1, name: e.name, isPlayer: !!e.isPlayer, cm: e.cm })), rank: rk.rank,
     frenzy: { active: G.frenzy, remain: +G.fzRemain.toFixed(1), nextIn: +G.fzNext.toFixed(1) },
-    banner: G.banner ? G.banner.text : null, goalLv: G.cfg.goalLv, meName: G.meName,
+    banner: G.banner ? G.banner.text : null, bannerSub: G.banner ? (G.banner.sub || null) : null, bannerT: G.banner ? +G.banner.t.toFixed(2) : null, goalLv: G.cfg.goalLv, meName: G.meName,
     layout: { w: AQW, h: AQH, vw: window.innerWidth || 0, vh: window.innerHeight || 0 },
     room: (function(){ const s = V106.aquaRoom.status(); return { status: s.status, code: s.code, n: s.n, peers: V106.aquaRoom.list().map(p => ({ name: p.name, lv: p.lv, cm: p.cm, size: +(+p.size).toFixed(1) })) }; })(),
     imgs: AQ_ART_NAMES.map(n => { const im = AQ_IMG[n]; return { n: n, ok: !!(im && im.complete && im.naturalWidth > 0) }; }),
