@@ -193,6 +193,12 @@ AUI.startFromHub = function(gameId, stage, opts){
 AUI.currentGame = null;
 AUI.showGameUI = function(gameId){
   AUI.currentGame = gameId;
+  const hint = $('#rushHud .rush-hint');
+  if (gameId === 'rush' && hint) {
+    hint.classList.remove('warning');
+    hint.textContent = '좌우로 움직여 파란 게이트를 통과하세요';
+    hint.hidden = false;
+  }
   const p = $('#arcadePlay'); if (p) { p.classList.add('show'); p.setAttribute('data-game', gameId); p.setAttribute('aria-hidden', 'false'); }
   ['rushHud', 'petdokuHud', 'survivalHud', 'match3Hud', 'moleHud'].forEach(id => { const el = $('#' + id); if (el) el.classList.toggle('on', id === gameId + 'Hud'); });
   if (gameId === 'petdoku') AUI.renderPetdoku();
@@ -220,6 +226,15 @@ AUI.rushInit = function(){ AUI._rushStage = 0; };
 AUI.renderRushHud = function(hud){
   const r = hud.rush; if (!r) return;
   const set = (id, v) => { const e = $(id); if (e && e.textContent !== String(v)) e.textContent = v; };
+  const hint = $('#rushHud .rush-hint');
+  if (hint) {
+    const rush = W.arcade.rush;
+    const warning = rush.boss?.alive && rush.boss.warning;
+    hint.hidden = !warning && rush.t > 5;
+    hint.classList.toggle('warning', !!warning);
+    const message = warning ? '돌진 직전! 보스를 집중 공격하세요' : '좌우로 움직여 파란 게이트를 통과하세요';
+    if (hint.textContent !== message) hint.textContent = message;
+  }
   set('#rushStage', 'STAGE ' + r.stage); set('#rushSquad', '×' + r.squad); set('#rushKills', r.kills + '킬');
   const pf = $('#rushProgressFill'); if (pf) pf.style.width = Math.round(r.progress * 100) + '%';
   const boss = $('#rushBoss'); if (boss) { boss.classList.toggle('on', !!r.boss); if (r.boss) { const bf = $('#rushBossFill'); if (bf) bf.style.width = Math.max(0, Math.round(r.boss.hp / r.boss.maxHp * 100)) + '%'; set('#rushBossTxt', r.boss.hp + ' / ' + r.boss.maxHp); const ph = r.boss.phase || 1; boss.classList.toggle('p2', ph >= 2); set('#rushBossPhase', ph >= 2 ? '2페이즈 · 격노' : '1페이즈'); } }
@@ -375,6 +390,16 @@ function svReelHtml(rw){ return '<img class="reel-ic" src="' + svReelPic(rw) + '
 AUI.renderSurvivalHud = function(sv){
   if (!sv) return;
   const set = (id, v, prop) => { const e = $(id); if (!e) return; if (prop) { if (e.style[prop] !== v) e.style[prop] = v; } else if (e.textContent !== String(v)) e.textContent = v; };
+  const low = sv.hp > 0 && sv.hp <= sv.maxHp * 0.25;
+  const stats = $('#survivalHud .sv-stats');
+  if (stats) stats.classList.toggle('low', low);
+  if (!$('#svZone')) {
+    const zone = document.createElement('span');
+    zone.id = 'svZone';
+    $('#survivalHud .sv-top').insertBefore(zone, $('#svExit'));
+  }
+  set('#svZone', low ? '체력 주의' : sv.mapName || '');
+  $('#svZone').classList.toggle('low', low);
   set('#svTimer', fmtTime(sv.t) + ' / ' + (sv.mode === 'infinite' ? '∞' : fmtTime(sv.limit)));
   const tf = $('#svTimerFill'); if (tf) tf.style.width = (sv.mode === 'infinite' ? 100 : Math.min(100, sv.t / sv.limit * 100)) + '%';
   set('#svHp', Math.max(0, sv.hp) + '/' + sv.maxHp); const hf = $('#svHpFill'); if (hf) hf.style.width = Math.max(0, Math.min(100, sv.hp / sv.maxHp * 100)) + '%';

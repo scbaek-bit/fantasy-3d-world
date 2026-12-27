@@ -87,6 +87,59 @@ function popCandy(mat){
   return mat;
 }
 const _eyeRe = /eye|pupil/i;
+// Use the skinned eye surfaces themselves. The cute fish GLBs use local
+// -Y for the snout and +Z for up, with both eyes in one primitive.
+let irisMaterial;
+function polishEyes(mesh) {
+  const geo = mesh.geometry, pos = geo.attributes.position;
+  geo.computeBoundingBox();
+  const box = geo.boundingBox, span = box.getSize(new THREE.Vector3());
+  if (box.min.x >= 0 || box.max.x <= 0 || !span.y || !span.z) return;
+  const center = box.getCenter(new THREE.Vector3());
+  const uv = new THREE.BufferAttribute(new Float32Array(pos.count * 2), 2);
+  for (let i = 0; i < pos.count; i++) {
+    const u = (pos.getY(i) - center.y) / span.y;
+    const v = (pos.getZ(i) - center.z) / span.z;
+    uv.setXY(i, u + 0.5, v + 0.5);
+    pos.setY(i, center.y + u * span.y * 1.16);
+    pos.setZ(i, center.z + v * span.z * 1.13);
+  }
+  pos.needsUpdate = true;
+  geo.setAttribute('uv', uv);
+  if (!irisMaterial) {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const ctx = c.getContext('2d');
+    const iris = ctx.createLinearGradient(0, 0, 0, 128);
+    iris.addColorStop(0, '#191331'); iris.addColorStop(0.55, '#192957');
+    iris.addColorStop(0.84, '#30a9ca'); iris.addColorStop(1, '#112247');
+    ctx.fillStyle = iris; ctx.fillRect(0, 0, 128, 128);
+    for (const [x, y, r, color] of [[61,53,44,'#121530'],[43,37,18,'#fff'],[83,76,8,'#dcffff']]) {
+      ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    const map = new THREE.CanvasTexture(c); map.encoding = THREE.sRGBEncoding;
+    irisMaterial = new THREE.MeshBasicMaterial({name:'Eyes', map, side:THREE.DoubleSide});
+  }
+  mesh.material = irisMaterial;
+}
+// Paint on the clownfish's moving skin, so the smile follows its jaw.
+function clownFace(geo) {
+  const p = geo.attributes.position;
+  const uv = new THREE.BufferAttribute(new Float32Array(p.count * 2), 2);
+  for (let i=0; i<p.count; i++) {
+    uv.setXY(i, (p.getY(i) + 0.020) / 0.016, (p.getZ(i) + 0.008) / 0.016);
+  }
+  geo.setAttribute('uv', uv);
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0,0,256,256);
+  const blush = x.createRadialGradient(157,166,4,157,166,48);
+  blush.addColorStop(0,'#ff5797'); blush.addColorStop(1,'#fff');
+  x.fillStyle = blush; x.fillRect(0,0,256,256);
+  x.strokeStyle = '#481336'; x.lineWidth = 15; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(31,177); x.quadraticCurveTo(51,207,80,178); x.stroke();
+  const map = new THREE.CanvasTexture(c); map.encoding = THREE.sRGBEncoding;
+  return map;
+}
 function prepFishTemplate(gltf, key){
   const scene = gltf.scene;
   scene.updateMatrixWorld(true);
@@ -103,8 +156,7 @@ function prepFishTemplate(gltf, key){
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     const isEye = mats.some(m => m && (_eyeRe.test(m.name || '') || _eyeRe.test(o.name || '')));
     if (isEye) {
-      /* v46(?v=46, #48246): GLB 원본 내장 눈 메시 — 숨기지 않고 원본 머티리얼/색상 그대로 표시 (커스텀 눈알 덧씌움 0) */
-      o.visible = true;
+      if (!Array.isArray(o.material)) polishEyes(o);
       return;
     }
     /* ① 툰 명암만 — MeshToonMaterial + 3단계 gradientMap (외곽선 ❌ · 림라이트 ❌) */
@@ -112,6 +164,7 @@ function prepFishTemplate(gltf, key){
       const sp = popCandy(m.clone());
       const tm = new THREE.MeshToonMaterial({ color: sp.color.clone(), gradientMap: toonGrad(), emissive: sp.emissive ? sp.emissive.clone() : new THREE.Color(0x000000), emissiveIntensity: 0.10, side: sp.side, transparent: sp.transparent, opacity: sp.opacity, map: sp.map || null });
       tm.name = (m && m.name) || '';
+      if (key === 'clownfish' && tm.name === 'Clownfish_Main') tm.map = clownFace(o.geometry);
       try { sp.dispose && sp.dispose(); } catch (e) {}
       return tm;
     };
@@ -207,6 +260,7 @@ function reefSpawn(a){
     o.position.set(x, y, z); o.rotation.y = opts.ry != null ? opts.ry : 0;
     const sc = scale || 1;
     if (opts.sx != null || opts.sy != null) o.scale.set(sc * (opts.sx || 1), sc * (opts.sy || 1), sc * (opts.sx || 1)); else o.scale.setScalar(sc);
+    if (name === 'kelp' && z < -3) o.scale.y *= 0.42 + 0.18 * Math.cos(x * 2);
     o.name = name;
     A3.scene.add(o); A3.occluders.push(o);
     if (opts.sway) A3.kelps.push({ o: o, ph: opts.ph != null ? opts.ph : (A3.occluders.length * 0.37) % 6.28, amp: opts.sway });
@@ -234,6 +288,7 @@ function buildFishEntity(tpl, opts){
   let model;
   try { model = THREE.SkeletonUtils.clone(tpl.scene); } catch (e) { model = tpl.scene.clone(true); }
   bank.add(model);
+  if (!opts?.noEyes) bank.scale.set(1.12, 1.15, 1);
   const acts = {}; const mixer = new THREE.AnimationMixer(model);
   (tpl.animations || []).forEach(c => { const nm = (c.name || '').split('|').pop(); if (nm) acts[nm] = mixer.clipAction(c); });
   const ent = { root: root, bank: bank, model: model, mixer: mixer, acts: acts, cur: null, oneShot: 0, size: 1, yaw: Math.PI / 2, pitch: 0, bankRoll: 0, tpl: tpl, phase: Math.random() * 6.28, glowY: 0.62, vis: true };
@@ -391,14 +446,21 @@ function mkVignetteTex(){
 }
 
 function mkBackdropTex(){
-  /* v10.9(?v=40): 열대 청록 → 깊은 청록 수중 그라데이션 배경 */
-  const c = document.createElement('canvas'); c.width = 64; c.height = 512; const x = c.getContext('2d');
-  const g = x.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0.00, '#c2fcff'); g.addColorStop(0.09, '#74e9fb'); g.addColorStop(0.28, '#2fc6ea');
-  g.addColorStop(0.50, '#17a3d3'); g.addColorStop(0.72, '#0c79ab'); g.addColorStop(0.89, '#075c86'); g.addColorStop(1.00, '#05405f');
-  x.fillStyle = g; x.fillRect(0, 0, 64, 512);
-  const rg = x.createRadialGradient(32, 24, 2, 32, 24, 160); rg.addColorStop(0, 'rgba(255,255,236,.6)'); rg.addColorStop(1, 'rgba(255,255,236,0)'); x.fillStyle = rg; x.fillRect(0, 0, 64, 300);
-  for (let i = 0; i < 14; i++) { x.fillStyle = 'rgba(255,255,255,' + (0.02 + (i % 3) * 0.012) + ')'; x.fillRect(0, 36 + i * 34, 64, 12 + (i % 2) * 10); }
+  // The camera sees the central band of this distant plane.
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+  const x = c.getContext('2d');
+  const water = x.createLinearGradient(0, 130, 0, 390);
+  ['#bffff5','#52e1e3','#169cc9','#1354a1','#182e73'].forEach((color,i) => water.addColorStop(i/4,color));
+  x.fillStyle = water; x.fillRect(0,0,1024,512);
+  const pool = x.createRadialGradient(484,168,6,484,168,137);
+  pool.addColorStop(0,'rgba(255,255,225,.72)'); pool.addColorStop(1,'rgba(113,255,224,0)');
+  x.fillStyle = pool; x.fillRect(0,0,1024,512);
+  // Broken wave crests and distant suspended plankton, baked once.
+  for (let i = 0; i < 480; i++) {
+    const px = (i * 137.51) % 1024, py = 146 + (i * 71.33) % 204;
+    x.fillStyle = 'rgba(228,255,254,' + (0.09 + (i % 6) * 0.038) + ')';
+    x.beginPath(); x.ellipse(px, py, py < 184 ? 9 : 0.42, 0.55, 0, 0, Math.PI*2); x.fill();
+  }
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.needsUpdate = true; return t;
 }
 function mkSandTex(){
@@ -453,11 +515,11 @@ function buildScene(G){
   const scene = new THREE.Scene(); A3.scene = scene;
   /* v10.9(?v=40): 맑은 열대 바닷속 — 청록 수중 안개(깊이감) + 청록 배경 */
   scene.background = new THREE.Color(0x0d7fa6);
-  scene.fog = new THREE.FogExp2(0x1aa1cc, 0.0185);
+  scene.fog = new THREE.FogExp2(0x209acc, 0.022);
   /* 광량 합 ~1.0 — 과노출로 원색이 파스텔로 뜨지 않게 (팝 캔디 산호초 색 살리기) */
   /* ① 툰 명암 전용 조명 — 외곽선/림라이트 없음. 하늘광 + 위쪽 태양광만 (3단계 셀 명암이 또렷하게) */
-  const hemi = new THREE.HemisphereLight(0xdafaff, 0x2f7f98, 0.50); scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff6de, 0.82); sun.position.set(4.5, 16, 10); scene.add(sun);
+  const hemi = new THREE.HemisphereLight(0xfff6ed, 0x82b4ef, 0.64); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff3d6, 0.87); sun.position.set(4.5, 16, 10); scene.add(sun);
   const cam = new THREE.PerspectiveCamera(38, Wp / Hp, 0.1, 140); A3.cam = cam; scene.add(cam);
 
   const track = (t2) => { A3.sessionTex.push(t2); return t2; };
@@ -479,10 +541,30 @@ function buildScene(G){
   /* ---- 3) 햇빛 기둥 — GollyGames light_rays.glb (수면에서 내려꽂히는 사선 빛줄기 · additive) ---- */
   /* (아래 5) 배치에서 ray 옵션으로 생성) */
 
+  const shaft = track(mkRayTex());
+  const beamGeo = trackGeo(new THREE.PlaneGeometry(1, 1));
+  const beamMat = trackMat(new THREE.MeshBasicMaterial({
+    map:shaft, transparent:true, depthWrite:false, opacity:0.26, blending:THREE.AdditiveBlending
+  }));
+  for (const x of [-13,-8,-3.6,-1.4,4,9,11.5]) {
+    const ray = new THREE.Mesh(beamGeo,beamMat);
+    ray.position.set(x,1,-3.2); ray.scale.set(2.6 + Math.cos(x),19,1);
+    ray.rotation.z = -0.32; scene.add(ray);
+  }
   /* ---- 4) 해저 모래 바닥 (① 툰 명암 + 파스텔 피치빛 모래결) + 흔들리는 코스틱 물빛 ---- */
   const sandTex = track(mkSandTex()); sandTex.repeat.set(8, 6);
   const floorMat = trackMat(new THREE.MeshToonMaterial({ map: sandTex, color: 0xffffff, gradientMap: toonGrad() }));
-  const floor = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(64, 44)), floorMat);
+  // Fade the far edge into open water instead of a straight horizon.
+  const sandGeo = trackGeo(new THREE.PlaneGeometry(64, 44, 1, 28));
+  const points = sandGeo.attributes.position;
+  const tint = new THREE.BufferAttribute(new Float32Array(points.count * 4), 4);
+  for (let i=0; i<points.count; i++) {
+    const fade = THREE.MathUtils.smoothstep(points.getY(i), 3, 14);
+    tint.setXYZW(i, 1 - fade * 0.9, 1 - fade * 0.45, 1, 1 - fade);
+  }
+  sandGeo.setAttribute('color', tint);
+  floorMat.vertexColors = true; floorMat.transparent = true; floorMat.depthWrite = false;
+  const floor = new THREE.Mesh(sandGeo, floorMat);
   floor.rotation.x = -Math.PI / 2; floor.position.set(0, BED_Y - 0.02, 0); scene.add(floor); A3.floor = floor;
   const causTex = track(mkCausticTex());
   for (let i = 0; i < 9; i++) {
@@ -526,6 +608,14 @@ function buildScene(G){
   for (let i = 0; i < 30; i++) { const nm = midMix[i % midMix.length]; const x = -12.6 + (i % 15) * 1.8 + (rng() - 0.5) * 1.1; const z = -4.9 + rng() * 2.0; addReef(nm, x, GY, z, 1.45 + rng() * 0.6, { ry: rng() * 6.28 }); }
   for (let i = 0; i < 8; i++) { const x = -12 + i * 3.4 + (rng() - 0.5) * 1.2; addReef('kelp', x, GY, -4.7 + rng() * 1.4, 1.95 + rng() * 0.55, { sway: 0.045, ph: i * 1.1, ry: rng() * 6.28 }); }
 
+  // Leave a channel between two coral gardens near the spawn point.
+  for (const side of [-1, 1]) {
+    const cx = side * 2.65;
+    addReef('reef_rock',cx,GY,-2.5,1.55,{ry:side});
+    addReef('coral_fan',cx,GY+1.25,-2.55,2.25,{ry:side*0.28});
+    addReef('coral_branch',cx-side*0.48,GY+0.7,-2.15,1.6,{ry:side});
+    addReef('coral_tube',cx-side*0.92,GY,-1.85,1.45,{ry:side});
+  }
   /* 5-C. 플레이 평면 바로 뒤 (z -1.35) — 숨기 스팟 4곳 (아치 1 + 다시마 숲 3) + 작은 산호들 */
   addReef('reef_arch', -9.4, GY, -1.35, 0.72, { ry: 0.1 });
   A3.hideSpots.push({ x: -9.4 * 100 + 1300, y: AWH / 2 - (-6.4) * 100, r: 150 });
@@ -634,7 +724,7 @@ function frame(dt){
   /* --- 화면 크기/논리해상도 동기화 --- */
   const Wp = Math.max(200, window.innerWidth || 390), Hp = Math.max(300, window.innerHeight || 844);
   const baseDpr = Math.min(2, window.devicePixelRatio || 1, 1700 / Math.max(Wp, Hp));
-  const dpr = Math.max(0.4, baseDpr * P.dprMul);
+  const dpr = Math.max(Math.min(0.9, baseDpr), baseDpr * P.dprMul);
   if (A3._w !== Wp || A3._h !== Hp || Math.abs((A3._dpr || 0) - dpr) > 0.012) {
     A3._w = Wp; A3._h = Hp; A3._dpr = dpr;
     renderer.setPixelRatio(dpr); renderer.setSize(Wp, Hp, false); cam.aspect = Wp / Hp; cam.updateProjectionMatrix();
@@ -662,7 +752,7 @@ function frame(dt){
   const inView = (wx, wy) => (wx > cx - hx && wx < cx + hx && wy > cy - hy && wy < cy + hy);
 
   /* --- 환경 애니메이션 (① 툰 명암 수조) --- */
-  if (A3.rayMat) A3.rayMat.opacity = 0.085 + 0.03 * Math.sin(t * 0.9);
+  if (A3.rayMat) A3.rayMat.opacity = 0.026 + 0.009 * Math.sin(t * 0.9);
   for (let i = 0; i < A3.rays.length; i++) { const r = A3.rays[i]; r.rotation.z = Math.sin(t * 0.35 + i * 1.1) * 0.035 + (r.userData && r.userData.rz || 0); }
   for (let i = 0; i < A3.kelps.length; i++) { const k = A3.kelps[i]; k.o.rotation.z = Math.sin(t * 1.05 + k.ph) * k.amp; k.o.rotation.x = Math.cos(t * 0.8 + k.ph) * k.amp * 0.55; }
   for (let i = 0; i < (A3.creatures || []).length; i++) {
@@ -696,7 +786,7 @@ function frame(dt){
   /* --- 플레이어 (레벨에 따라 모델 성장: 흰동가리 → 파랑돔 → 복어 → 아귀 → 상어 → 범고래) --- */
   const p = G.p;
   const wantArt = playerArtFor(G.lv); A3.playerWantArt = wantArt;
-  if (!A3.playerEnt || A3.playerArt !== wantArt) {
+  if (!A3.playerEnt || A3.playerArt !== wantArt || (A3.playerEnt.tpl.key !== FISH_MAP[wantArt][0] && A3.fishSrc[FISH_MAP[wantArt][0]])) {
     if (A3.playerEnt) { const old = A3.playerEnt; try { A3.playerEnt = null; old.mixer && old.mixer.stopAllAction(); A3.scene.remove(old.root); } catch (e) {} }
     A3.playerArt = null;
     const k = fishFileFor(wantArt, 0); const tpl = A3.fishSrc[k];
@@ -705,8 +795,9 @@ function frame(dt){
   const pe = A3.playerEnt;
   const pSizePx = G.size;
   if (pe) {
-    const len = pSizePx * 3 * S * 0.98; /* 2D 아트 박스(3r)와 동일한 길이 */
-    pe.root.scale.setScalar(len);
+    const len = pSizePx * 3 * S * (0.98 + 0.16 / G.lv); /* 2D 아트 박스(3r)와 동일한 길이 */
+    const puff = Math.sin(Math.PI * Math.min(1, Math.max(0, (A3.chewT || 0) / 0.42)));
+    pe.root.scale.set(len, len * (1 + puff * 0.11), len * (1 - puff * 0.06));
     const wx = W2X(p.x), wy = W2Y(p.y);
     pe.root.position.set(wx, wy + Math.sin(t * 2.4) * 0.05, 0);
     const spd = Math.hypot(p.vx, p.vy);
@@ -718,6 +809,9 @@ function frame(dt){
       pe.pitch += (tpitch - pe.pitch) * Math.min(1, dt * 8);
       pe.bankRoll += (Math.max(-0.5, Math.min(0.5, -turn * 0.7)) - pe.bankRoll) * Math.min(1, dt * 8);
     } else {
+      // Turn slightly toward the viewer at rest without changing swim direction.
+      const restingYaw = Math.sin(pe.yaw) >= 0 ? 1.18 : -1.18;
+      pe.yaw += Math.atan2(Math.sin(restingYaw - pe.yaw), Math.cos(restingYaw - pe.yaw)) * Math.min(1, dt * 3);
       pe.pitch += (0 - pe.pitch) * Math.min(1, dt * 5);
       pe.bankRoll += (0 - pe.bankRoll) * Math.min(1, dt * 6);
     }
@@ -1007,7 +1101,7 @@ function status(){
     frames: A3.frames, cam: A3.camInfo || null,
     ents: { player: !!pe, foods: A3.foodEnts ? A3.foodEnts.size : 0, specials: (A3.specialPool || []).filter(s => s.g && s.g.visible).length, rivals: (A3.rivalEnts || []).filter(r => r && r.ent && r.ent.root.visible).length, friends: A3.friendEnts ? A3.friendEnts.size : 0, school: (A3.school || []).length },
     school: (A3.school || []).length, godRays: A3.rays ? A3.rays.length : 0, caustics: A3.caustics ? A3.caustics.length : 0, kelps: A3.kelps ? A3.kelps.length : 0, reefObjects: A3.occluders ? A3.occluders.length : 0, hideSpots: A3.hideSpots ? A3.hideSpots.length : 0,
-    player: pe ? { expr: 'normal', mood: 'normal', clip: pe.cur, yaw: +pe.yaw.toFixed(2), bank: +pe.bankRoll.toFixed(2), eyes: 'glb-original', scale: +pe.root.scale.x.toFixed(3), art: A3.playerArt, file: pe.tpl ? pe.tpl.key : null } : null,
+    player: pe ? { expr: A3.chewT > 0 ? 'chew' : 'normal', mood: 'normal', clip: pe.cur, yaw: +pe.yaw.toFixed(2), bank: +pe.bankRoll.toFixed(2), eyes: 'glb-iris', scale: +pe.root.scale.x.toFixed(3), art: A3.playerArt, file: pe.tpl ? pe.tpl.key : null } : null,
     scared: A3.scared || 0, predators: A3.predators || 0, hidden: !!A3.hidden, waterSurface: !!A3.surface, boat: !!A3.boat, whale: !!A3.whale,
     eyeTex: [],
     expression: 'normal', skin: (A3.G && A3.G.aquaSkin) || null, rare: (A3.G && A3.G.rareN) || 0,

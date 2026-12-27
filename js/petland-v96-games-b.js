@@ -22,7 +22,7 @@ D.helixStage = function(n){
 function helixStart(stage){
   const cfg = D.helixStage(stage);
   const root = V96.mkHud('helixHud', '펫 헬릭스 점프', '좌우로 드래그해 타워를 돌리고 틈새로 쿵—!', '');
-  const W_ = 420, H_ = 560;
+  const W_ = 420, H_ = 518;
   const cv = V96.mountCanvas(root, W_, H_);
   const G = HX.G = { id: 'helix', active: true, t: 0, stage, cfg, root, cv, W: W_, H: H_, over: false, won: false, score: 0, time: cfg.time, rot: 0, rotV: 0, floorPx: 70, floors: [], depth: 0, passed: 0, chain: 0, bestChain: 0, slam: 0, feverT: 0, dragging: false, lastX: 0, ball: { off: 0, vy: 0, fall: 0 }, parts: [], pops: [], shards: [], res: null };
   for (let i = 0; i < cfg.layers; i++) G.floors.push({ gap: Math.random() * TAU, y: 120 + i * G.floorPx, passed: false, hue: i % 5, hit: 0 });
@@ -219,7 +219,7 @@ function tidyStart(stage){
   const cfg = D.tidyStage(stage);
   try { V96.bgImg('tidy-bg'); } catch (e) {}
   const root = V96.mkHud('tidyHud', '펫 정리 하우스', '똑같은 물건 3개를 트레이에 모아 팡!', '');
-  const W_ = 420, H_ = 560;
+  const W_ = 420, H_ = 518;
   const cv = V96.mountCanvas(root, W_, H_);
   /* v10.1(43322): 100% 풀림 보장 — K개 서로 다른 소품을 뽑아 각각 "정확히 3개"씩만 생성 */
   const allSpr = [].concat.apply([], TD_POOL);
@@ -507,7 +507,7 @@ D.tileKingStage = function(n){
 function tkTileSize(){ return 46; }
 function tkLayout(G, tile){
   // 레이어별 오프셋 — 위층일수록 비스듬히 겹침
-  return { x: 34 + tile.c * 56 + tile.l * 22, y: 44 + tile.r * 56 + tile.l * 22, w: 46, h: 46 };
+  return { x: (G.cfg.layers === 4 ? 42 : 53) + tile.c * 56 + tile.l * 22, y: 32 + tile.r * 56 + tile.l * 22, w: 46, h: 46 };
 }
 function tkOverlap(a, b){ return !(a.x + a.w <= b.x + 2 || b.x + b.w <= a.x + 2 || a.y + a.h <= b.y + 2 || b.y + b.h <= a.y + 2); }
 function tkRecompute(G){
@@ -573,17 +573,25 @@ function tileStart(stage){
   const cfg = D.tileKingStage(stage);
   try { V96.bgImg('tileking-bg'); } catch (e) {}
   const root = V96.mkHud('tileHud', '펫 타일 킹', '겹겹이 쌓인 젤리 타일 — 3개 모아 매치!', '');
-  const W_ = 420, H_ = 560;
+  const W_ = 420, H_ = 518;
   const cv = V96.mountCanvas(root, W_, H_);
   const G = TK.G = { id: 'tileking', active: true, t: 0, stage, cfg, root, cv, W: W_, H: H_, over: false, won: false, score: 0, time: cfg.time, tiles: [], tray: [], items: { undo: 3, wand: 1, shuffle: 1, raise: 1 }, history: [], combo: 0, bestCombo: 0, fly: [], pops: [], parts: [], res: null, seq: !!cfg.seq, raiseSlots: [], raiseFree: 1, raiseCost: 20, raiseUsed: 0, raiseT: 0 };
   tkBuild(G);
-  root.querySelector('.v96-goal').textContent = '/ ' + G.tiles.length;
+  if (TK.observer) TK.observer.disconnect();
+  TK.observer = new ResizeObserver(() => {
+    if (G.active) V96.fitCanvas(cv, W_, H_);
+  });
+  TK.observer.observe(cv.parentElement);
+  root.querySelector('.v96-goal').textContent = '점';
+  root.querySelector('.v96-title span').textContent = stage + '단계 · ' + (G.seq ? '연속 매치' : '자유 매치');
   root.querySelector('.v96-subhead').innerHTML = '<div class="v96-tkitems">' +
     '<button type="button" class="v96-tkbtn undo" data-tk-item="undo">↩ 되돌리기<i>3</i></button>' +
     '<button type="button" class="v96-tkbtn wand" data-tk-item="wand">✦ 마법봉<i>1</i></button>' +
     '<button type="button" class="v96-tkbtn shuffle" data-tk-item="shuffle">⇄ 섞기<i>1</i></button>' +
     '<button type="button" class="v96-tkbtn raise" data-tk-item="raise"><span class="tk-raise-lbl">⬆ 올리기</span><i>1</i></button></div>';
-  root.querySelector('.v96-foot').innerHTML = '<span>' + '연속 순서 매치! 트레이에 [같은 타일][같은 타일][같은 타일] 나란히 붙어야 팡! · 올리기로 막는 타일 5장을 잠시 위로!' + (G.cfg.blind ? ' · 가려진 ? 타일은 위가 비면 짠! 하고 뒤집혀요!' : '') + ' · 7칸이 가득 차면 실패' + '</span>';
+  root.querySelector('.v96-foot').innerHTML = '<span></span><b role="status"></b>';
+  G.tip = G.seq ? '같은 타일 3개를 나란히 모으세요' : '순서와 상관없이 같은 타일 3개를 모으세요';
+  if (G.cfg.blind) G.tip += ' · 위를 비우면 ?가 열려요';
   root.querySelectorAll('[data-tk-item]').forEach(b => b.addEventListener('click', () => tkItem(b.getAttribute('data-tk-item'))));
   RT.active = 'tileking'; RT.onDown = (x, y) => tileTap(x, y); RT.onMove = null; RT.onUp = null;
   V96.bindTap(cv, W_, H_, () => {});
@@ -615,18 +623,30 @@ function tkRaiseToggle(){
 }
 function tkSync(G){
   const root = G.root; const cleared = G.tiles.filter(t => t.gone).length;
+  const free = 7 - G.tray.length;
+  const foot = root.querySelector('.v96-foot');
+  const tip = free <= 2 ? '빈칸이 부족해요! 같은 그림을 모아 보세요' : G.tip;
+  if (foot.firstChild.textContent !== tip) foot.firstChild.textContent = tip;
+  const slots = '빈칸 ' + free;
+  if (foot.lastChild.textContent !== slots) foot.lastChild.textContent = slots;
+  foot.classList.toggle('tight', free <= 2);
+  root.classList.toggle('urgent', G.time <= 10);
   const sc = root.querySelector('.v96-score'); if (sc.textContent !== String(G.score)) sc.textContent = G.score;
   const tag = root.querySelector('.v96-tag'); const tt = Math.ceil(G.time) + '초 · 남은 타일 ' + (G.tiles.length - cleared); if (tag.textContent !== tt) tag.textContent = tt;
   root.querySelectorAll('[data-tk-item]').forEach(b => {
     const k = b.getAttribute('data-tk-item'); const iEl = b.querySelector('i'); if (!iEl) return;
     if (k === 'raise') {
-      const lbl = b.querySelector('.tk-raise-lbl'); if (lbl) lbl.textContent = G.raiseSlots.length ? '⬇ 내리기' : '⬆ 올리기';
+      const lbl = b.querySelector('.tk-raise-lbl'); if (lbl) lbl.textContent = G.raiseSlots.length ? '⬇ 내리기' : G.items.raise ? '⬆ 올리기' : '올리기 ' + G.raiseCost + '코인';
       iEl.textContent = G.raiseSlots.length ? String(G.raiseSlots.length) : String(G.items.raise);
       b.classList.toggle('on', G.raiseSlots.length > 0);
-      b.classList.toggle('off', !G.raiseSlots.length && (G.items.raise <= 0 ? (D.game.coins || 0) < G.raiseCost : !G.tray.length));
+      iEl.hidden = !G.raiseSlots.length && !G.items.raise;
+      b.disabled = !G.raiseSlots.length && (!G.tray.length || (!G.items.raise && (D.game.coins || 0) < G.raiseCost));
+      b.classList.toggle('off', b.disabled);
       return;
     }
-    iEl.textContent = G.items[k]; b.classList.toggle('off', G.items[k] <= 0);
+    iEl.textContent = G.items[k];
+    b.disabled = !G.items[k] || (k === 'undo' && !G.history.length) || (k === 'wand' && !G.tray.length);
+    b.classList.toggle('off', b.disabled);
   });
 }
 function tkItem(kind){
@@ -721,7 +741,7 @@ function tileStep(dt){
   if (G.raiseT > 0) G.raiseT = Math.max(0, G.raiseT - dt);
   for (const q of G.pops) q.t += dt; G.pops = G.pops.filter(q => q.t < q.dur);
   tileDraw();
-  const sc = G.root.querySelector('.v96-score'); if (sc.textContent !== String(G.score)) sc.textContent = G.score;
+  if (G.displaySecond !== Math.ceil(G.time)) { G.displaySecond = Math.ceil(G.time); tkSync(G); }
 }
 /* v10.0: 24종 타일 — 기존 12 + v100-extra 12 (cherry/shell/key/crown/mushroom/acorn/feather/compass/potion/gem/clover/snowflake) */
 const TK_SPR = ['tile-cake', 'tile-cat', 'tile-bell', 'tile-fish', 'tile-star', 'tile-donut', 'tile-teacup', 'tile-macaron', 'tile-butterfly', 'tile-lantern', 'tile-moonflower', 'tile-ribbon',
@@ -775,7 +795,7 @@ function tileDraw(){
       V96.rr(x, r.x, r.y + 5, r.w, r.h, 12); x.fillStyle = 'rgba(10,6,40,.55)'; x.fill();
       V96.rr(x, r.x, r.y, r.w, r.h, 12); x.fillStyle = dim ? '#b9b4cc' : '#ffffff'; x.fill(); x.lineWidth = 3.5; x.strokeStyle = P.ink; x.stroke();
       V96.rr(x, r.x + 4, r.y + 4, r.w - 8, r.h * 0.32, 8); x.fillStyle = dim ? 'rgba(255,255,255,.25)' : 'rgba(255,255,255,.85)'; x.fill();
-      x.globalAlpha = dim ? 0.55 : 1; tkFace(x, r.x + 23, r.y + 25, 16, t.type);
+      x.globalAlpha = dim ? 0.55 : 1; tkFace(x, r.x + 23, r.y + 25, 18, t.type);
     }
     x.restore();
   }
@@ -794,7 +814,7 @@ let _tkAC = null;
 function bjTok(){ try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; if (!_tkAC) _tkAC = new AC(); const t0 = _tkAC.currentTime; const o = _tkAC.createOscillator(), g = _tkAC.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(180, t0); o.frequency.exponentialRampToValueAtTime(90, t0 + 0.09); g.gain.setValueAtTime(0.12, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12); o.connect(g); g.connect(_tkAC.destination); o.start(t0); o.stop(t0 + 0.14); } catch (e) {} }
 W.startV96_tileking = tileStart;
 W.tileState = function(){ const G = TK.G; if (!G) return null; return { active: !!G.active, stage: G.stage, score: G.score, time: +G.time.toFixed(1), over: G.over, won: G.won, tray: G.tray.slice(), items: Object.assign({}, G.items), seq: !!G.seq, layers: G.cfg.layers || 3, blindMode: !!G.cfg.blind, raiseMax: TK_RAISE_MAX, raiseSlots: G.raiseSlots.slice(), raiseFree: G.raiseFree, raiseCost: G.raiseCost, raiseUsed: G.raiseUsed || 0, raiseRects: tkRaiseRects(), trayRects: tkTrayRects(), blindTotal: G.tiles.filter(t => t.blind || (t.blindSeen)).length, blindHidden: G.tiles.filter(t => t.blind).length, tiles: G.tiles.map(t => ({ l: t.l, r: t.r, c: t.c, gone: t.gone, free: t.free, type: t.type, blind: !!t.blind })), tileRects: G.tiles.filter(t => !t.gone && t.free).map(t => { const r = tkLayout(G, t); return { x: Math.round(r.x + 23), y: Math.round(r.y + 23), type: t.type, l: t.l }; }) }; };
-W.stopV96_tileking = function(){ if (TK.G) { TK.G.active = false; TK.G._raf && cancelAnimationFrame(TK.G._raf); } };
+W.stopV96_tileking = function(){ TK.observer?.disconnect(); if (TK.G) { TK.G.active = false; TK.G._raf && cancelAnimationFrame(TK.G._raf); } };
 
 W.v96StopB = function(){ ['helix', 'tidy', 'tileking'].forEach(id => { const f = W['stopV96_' + id]; if (f) try { f(); } catch (e) {} }); };
 V96.stoppers = (V96.stoppers || []).concat(['helix', 'tidy', 'tileking']);

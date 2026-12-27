@@ -325,7 +325,7 @@ function aqStart(stage, opts){
   window.addEventListener('keydown', AQ_KEY);
   aqFit(cv); setTimeout(() => { try { aqFit(cv); } catch (e) {} }, 60);
   V96.visibleHud && V96.visibleHud('aquaHud');
-  aqBanner(G, '아쿠아 먹방 무한 시작!', 'Lv.' + cfg.goalLv + ' 돌파 후에도 계속 — 삼켜지면 끝!', '#7FF3FF', 1.9);
+  aqBanner(G, '작은 물고기를 먹어요', '큰 물고기는 부스트로 피해요', '#E6FFFF', 1.8);
   /* v10.9(?v=40): 로딩 커튼 — 3D 수족관 첫 프레임이 나올 때까지 옛 2D 화면을 청록 물결 커튼으로 가린다 (2D 번쩍임 0) */
   try {
     let ctn = document.getElementById('aquaCurtain'); if (ctn) ctn.remove();
@@ -351,6 +351,9 @@ function aqEnsureBind(cv){
     const p = toLocal(e); ptrs.set(e.pointerId, { x: p.x, y: p.y });
     if (ptrs.size === 1) {
       if (G.over) return;
+      if (p.x >= AQW - 150 && p.y <= 58) {
+        G.showRanks = !(G.showRanks ?? (AQW > 680)); G.dragId = null; return;
+      }
       if (aqHitChip(G, p.x, p.y)) { G.dragId = null; return; }
       if (aqHitBoost(G, p.x, p.y)) { aqBoost(G); G.dragId = null; return; }
       /* v10.9(?v=40, #46342): 조이스틱 그래픽 없음 — 화면 빈 곳 아무 데나 터치한 지점이 임시 드래그 원점 (x0,y0) */
@@ -1035,7 +1038,7 @@ function aqDraw(G){
     const bn = G.banner; const u = bn.t / bn.dur;
     const a = u > 0.78 ? clamp((1 - u) / 0.22, 0, 1) : Math.min(1, u / 0.12);
     const sc = u < 0.14 ? 0.7 + (u / 0.14) * 0.38 : 1.08 - Math.min(0.08, (u - 0.14) * 0.4);
-    x.save(); x.globalAlpha = a; x.translate(AQW / 2, AQH * 0.24); x.scale(sc, sc); /* v10.10(?v=41): 배너 y 0.30→0.24 + 부제 y 28→38 — 제목/부제/레벨업 팝업 3중 겹침 제거 */
+    x.save(); x.globalAlpha = a; x.translate(AQW / 2, Math.max(211, AQH * 0.24)); x.scale(sc * 0.78, sc * 0.78); /* v10.10(?v=41): 배너 y 0.30→0.24 + 부제 y 28→38 — 제목/부제/레벨업 팝업 3중 겹침 제거 */
     x.font = "800 30px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.lineWidth = 8; x.strokeStyle = '#08223a'; x.lineJoin = 'round'; x.strokeText(bn.text, 0, 0);
     x.fillStyle = bn.color; x.fillText(bn.text, 0, 0);
@@ -1176,30 +1179,34 @@ function aqDrawSpecial(x, G, f){
 }
 function aqDrawHud(x, G){
   /* ---- 10-1) 내 크기/레벨 게이지 (좌상단) ---- */
-  const pw = 212, ph = 48, px = 8, py = 6;
+  const pw = 278, ph = 48, px = 8, py = 6;
   aqGlass(x, px, py, pw, ph, 14, 'rgba(6,28,48,0.66)', 'rgba(150,240,255,0.55)');
   const pim = aqImg(aqPlayerArt(G.lv));
   x.save(); x.beginPath(); x.arc(px + 25, py + ph / 2, 17, 0, TAU); x.clip(); x.fillStyle = 'rgba(80,220,255,0.22)'; x.fillRect(px + 4, py + 4, 42, 42);
   if (pim.complete && pim.naturalWidth > 0) x.drawImage(pim, px + 25 - 17, py + ph / 2 - 17, 34, 34); x.restore();
   x.beginPath(); x.arc(px + 25, py + ph / 2, 17, 0, TAU); x.lineWidth = 1.4; x.strokeStyle = 'rgba(150,240,255,0.6)'; x.stroke();
   x.textAlign = 'left'; x.textBaseline = 'alphabetic';
-  x.fillStyle = '#EAFBFF'; x.font = "800 12.5px 'Jalnan', sans-serif"; x.fillText('Lv.' + G.lv + ' ' + aqPlayerName(G.lv), px + 48, py + 19);
+  x.fillStyle = '#EAFBFF'; x.font = "800 15px 'Jalnan', sans-serif"; x.fillText('Lv.' + G.lv + ' ' + aqPlayerName(G.lv), px + 48, py + 19);
   x.textAlign = 'right'; x.fillStyle = '#FFE887'; x.font = "800 12px 'Jalnan', sans-serif"; x.fillText(G.cm + 'cm', px + pw - 10, py + 19);
   const bx = px + 48, by = py + 26, bw = pw - 58, bh = 13;
   V96.rr(x, bx, by, bw, bh, 6.5); x.fillStyle = 'rgba(255,255,255,0.16)'; x.fill();
   const pct = clamp(G.lv >= G.cfg.goalLv ? 1 : G.xp / aqNeed(G.lv), 0, 1);
   const gr = x.createLinearGradient(bx, 0, bx + bw, 0); gr.addColorStop(0, '#4fe3ff'); gr.addColorStop(1, '#ffe066');
   V96.rr(x, bx, by, Math.max(7, bw * pct), bh, 6.5); x.fillStyle = gr; x.fill();
-  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#062338'; x.font = "800 9px 'Jalnan', sans-serif";
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.font = "800 11px 'Jalnan', sans-serif";
+  x.lineWidth = 2.5; x.strokeStyle = '#073553';
+  x.strokeText('XP ' + G.xp + ' / ' + aqNeed(G.lv), bx + bw / 2, by + bh / 2 + 0.5);
   x.fillText('XP ' + G.xp + ' / ' + aqNeed(G.lv), bx + bw / 2, by + bh / 2 + 0.5);
 
   /* ---- 10-2) 실시간 TOP 5 순위표 (우상단) ---- */
   const rk = aqRanking(G);
-  const tw = 142, th = 24 + 5 * 21 + 6, tx = AQW - tw - 8, ty = 6;
+  const expanded = G.showRanks ?? (AQW > 680);
+  const tw = 142, th = expanded ? (rk.rank > 5 ? 155 : 136) : 48, tx = AQW - tw - 8, ty = 6;
   aqGlass(x, tx, ty, tw, th, 14, 'rgba(6,28,48,0.68)', 'rgba(150,240,255,0.5)');
-  x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = '#FFE066'; x.font = "800 11.5px 'Jalnan', sans-serif"; x.fillText('TOP 5', tx + 10, ty + 17);
-  x.textAlign = 'right'; x.fillStyle = rk.rank <= 5 ? '#9FE6FF' : '#FFB4A8'; x.font = "700 9.5px 'Jalnan', sans-serif";
-  x.fillText(rk.rank <= 5 ? ('내 순위 ' + rk.rank + '위') : (rk.rank + '위 · TOP5 밖!'), tx + tw - 8, ty + 17);
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#FFE887';
+  x.font = "800 14px 'Jalnan', sans-serif";
+  x.fillText('내 순위  ' + rk.rank + '위 ' + (expanded ? '▴' : '▾'), tx+71, ty+(expanded ? 14 : 24));
+  if (expanded) {
   for (let i = 0; i < rk.top5.length; i++) {
     const e = rk.top5[i]; const ry = ty + 27 + i * 21;
     if (e.isPlayer) { V96.rr(x, tx + 4, ry - 2, tw - 8, 20, 7); x.fillStyle = 'rgba(255,215,80,0.24)'; x.fill(); x.lineWidth = 1.2; x.strokeStyle = 'rgba(255,224,102,0.95)'; x.stroke(); }
@@ -1214,8 +1221,9 @@ function aqDrawHud(x, G){
     x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#FFE887'; x.font = "800 9.5px 'Jalnan', sans-serif"; x.fillText(rk.rank + '위 ' + (G.meName || '나') + ' · ' + G.cm + 'cm', tx + tw / 2, ry + 10, tw - 18);
   }
 
+  }
   /* ---- 10-3) 먹이 폭주 이벤트 타이머 (게이지 아래) ---- */
-  const fx = 8, fy = 58, fw = 272, fh = 25;
+  const fx = 8, fy = 58, fw = 278, fh = 25;
   aqGlass(x, fx, fy, fw, fh, 12.5, G.frenzy ? 'rgba(122,70,0,0.80)' : 'rgba(6,28,48,0.62)', G.frenzy ? 'rgba(255,224,102,0.95)' : 'rgba(150,240,255,0.45)');
   x.textAlign = 'left'; x.textBaseline = 'middle';
   x.font = "800 11px 'Jalnan', sans-serif";
@@ -1256,7 +1264,7 @@ function aqDrawHud(x, G){
   G.chipRects = [];
   { const keys = [['growth', '성장', '#7FF3FF'], ['speed', '속도', '#8CE690'], ['xpMul', 'XP×', '#FFD45E']];
     /* v44: 하단은 ← 나가기·친구 방 DOM 버튼과 겹치므로 폭주 바 바로 아래(좌상단)로 이동 */
-    const cy2 = 88, cw = 90, ch2 = 44;
+    const cy2 = 88, cw = 89, ch2 = 50;
     V96.rr(x, 8, cy2 + ch2 + 6, 110, 22, 11); x.fillStyle = 'rgba(6,28,48,0.78)'; x.fill(); x.lineWidth = 1; x.strokeStyle = 'rgba(255,215,94,0.65)'; x.stroke();
     x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#FFE887'; x.font = "800 11px 'Jalnan', sans-serif"; x.fillText('코인 ' + (G.coins || 0), 8 + 55, cy2 + ch2 + 17.5);
     for (let i = 0; i < 3; i++) {
@@ -1272,7 +1280,7 @@ function aqDrawHud(x, G){
     } }
   /* ---- 10-6) v46(#47234): 알 부화 버프 활성 칩 · 착용 희귀 스킨 ---- */
   { const eb = G.eggBuf || {}; const names = { speed: '질풍', growth: '성장', xp: 'XP×2' }; const cols = { speed: '#7FF3FF', growth: '#8CE690', xp: '#FFD45E' };
-    let bx2 = 8; const by2 = 88 + 44 + 34;
+    let bx2 = 8; const by2 = 88 + 50 + 34;
     for (const k of ['speed', 'growth', 'xp']) {
       if (!(eb[k] > 0)) continue;
       const label = names[k] + ' ' + eb[k].toFixed(1) + 's'; x.font = "800 10.5px 'Jalnan', sans-serif";
@@ -1291,7 +1299,7 @@ function aqDrawHud(x, G){
   /* 조작 힌트 (좌하단) */
   x.save(); V96.rr(x, 10, AQH - 30, 180, 22, 11); x.fillStyle = 'rgba(6,28,48,0.55)'; x.fill(); x.lineWidth = 1; x.strokeStyle = 'rgba(150,240,255,0.35)'; x.stroke();
   x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = "700 9.5px 'Jalnan', sans-serif"; x.fillStyle = 'rgba(230,250,255,0.9)';
-  x.fillText('드래그 이동 · 아래 칩으로 성장 강화', 20, AQH - 18.5); x.restore();
+  x.fillText('드래그로 이동 · 위 버튼으로 강화', 20, AQH - 18.5); x.restore();
 }
 
 /* ================================================================ 4-b) 친구 대전 방 (PeerJS · 기존 W.multiplayer 방 코드 재사용 · 2~6인 크기 동기화) */

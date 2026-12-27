@@ -299,7 +299,7 @@ function startRush(stage){
   // 리더 펫 모델
   if (R.leader) { try { R.scene.remove(R.leader.group); R.leader.dispose(); } catch (e) {} R.leader = null; }
   const lead = D.leader(); const key = lead && D.PETS[lead.key] ? lead.key : 'dog';
-  const pet = W.makePet(key, { height: 0.86 });
+  const pet = W.makePet(key, { height: 1.10 });
   if (pet) { R.scene.add(pet.group); R.leader = pet; R.leaderKey = key; R.squadColor = new THREE.Color(ELEM_COL[D.PETS[key].elem] || 0xffd45e); }
   if (R.bossGroup) R.bossGroup.visible = false;
   R.cam.position.set(0, 8.8, 13.4); R.cam.lookAt(0, 1.0, -6.5);
@@ -392,7 +392,7 @@ function buildRushScene(){
   try {
     const pk = ['dog', 'cat', 'bunny', 'fox', 'panda', 'penguin', 'pig', 'tiger', 'cow', 'deer', 'chick', 'koala'].filter(k => D.PETS[k]);
     const nPool = 40;
-    for (let i = 0; i < nPool; i++) { const key = pk[i % pk.length]; const pet = W.makePet(key, { height: 0.42, shadow: false, rarityScale: 1 }); if (!pet) continue; pet.group.visible = false; sc.add(pet.group); R.squadPool.push({ key, pet, ph: i * 0.9, popT: 0 }); }
+    for (let i = 0; i < nPool; i++) { const key = pk[i % pk.length]; const pet = W.makePet(key, { height: 0.53, shadow: false, rarityScale: 1 }); if (!pet) continue; pet.group.visible = false; sc.add(pet.group); R.squadPool.push({ key, pet, ph: i * 0.9, popT: 0 }); }
   } catch (e) {}
   // v10.11(?v=42): 3계열 스켈레톤 풀 — 일반 졸개(청록·파랑) · 방패/돌진 중형(주황+방패+뿔) · 거대 보스(bossGroup)
   rushBuildEnemyPool(sc);
@@ -870,7 +870,7 @@ function updateRush(dt, input){
     R.bossSpawned = true; R.bossWarnT = 1.5;
     R.boss = { alive: true, hp: Math.round(cfg.bossHp), maxHp: Math.round(cfg.bossHp), x: 0, z: -30, spd: 0.95 + R.stage * 0.02, phase: 1, waveT: 4.5, flashT: 0, chargeT: 0 };
     R.bossGroup.visible = true; R.bossGroup.position.set(0, 0, -30); R.bossGroup.scale.setScalar(1.7);
-    arcadeFloat('⚠ BOSS!!', '#ff4a3a', true); setTimeout(() => { try { arcadeFloat('거대 해골 수호자 등장!', '#ffe033', true); } catch (e) {} }, 300);
+    arcadeFloat('해골 수호자 등장!', '#ffe033', true);
     R.shake = Math.max(R.shake || 0, 0.6);
     if (R.fx) { R.fx.ring(0, -30, { color: 0xff5a4a, r0: 1, r1: 9, life: 0.9, opacity: 1 }); R.fx.burst(0, 1.5, -30, { color: 0xff5a4a, count: 30, speed: 5, up: 4, size: 0.4, life: 0.8, tex: 'flare_01' }); }
     try { Sfx().roar && Sfx().roar(); } catch (e) {}
@@ -904,7 +904,7 @@ function updateRush(dt, input){
   R.cam.position.x = lerp(R.cam.position.x, R.squadX * 0.48, Math.min(1, dt * 5)) + (Math.random() - 0.5) * rsh * 1.4;
   R.cam.lookAt(R.squadX * 0.4, 1.0 + (Math.random() - 0.5) * rsh * 0.6, -6.8 - 1.2 * prog);
   const asp = window.innerWidth / window.innerHeight;
-  const baseFov = asp < 0.85 ? 64 : 56; const tfov = baseFov + 11 * Math.max(0, R.speedMul - 0.9) / 0.95;
+  const baseFov = asp < 0.85 ? 63 : 49; const tfov = baseFov + 8 * Math.max(0, R.speedMul - 0.9) / 0.95;
   R.cam.fov = lerp(R.cam.fov, tfov, Math.min(1, dt * 3)); R.cam.aspect = asp; R.cam.updateProjectionMatrix();
   if (R.fx) R.fx.update(dt);
   updateRushInstances(dt);
@@ -1116,7 +1116,7 @@ function startSurvival(stage, mode, opts){
   if (S.slashes) svDisposeSlashes(S);
   S.enemies.forEach(e => e.alive = false); S.enemies = []; S.gems = []; S.projectiles = []; S.fxZones = []; S.pending = []; S.slashes = []; S.eshots = S.eshots || [];
   S.spawnT = 0.2; S.bossT = S.mode === 'quick' ? 90 : 240; S.bossN = 0; S.boss = null; S.bossFinal = false; S.foods = []; S.zaps = []; S.buffT = 0; S.buffMul = 1; S.buffCd = 1; S.buffKind = null; S.buffName = null; S.healRegen = 0; S.buffHealT = 0; S.chestT = 38; S.nextChestJackpot = true; S.draft = null; S.chest = null; S.offer = null; S.damageFlash = 0; S.chestReel = null; S.coinsGot = 0; S.holyPulse = 0; S.holyPhase = 0;
-  S.zoom = 1.08; S.zoomTarget = 1.08; S.zoomCur = 1.08; svBindZoom();
+  S.zoom = S.zoomTarget = S.zoomCur = window.innerWidth > window.innerHeight ? 0.93 : 1.01; svBindZoom();
   S.killCombo = 0; S.evoFxT = 0; S.atkAnimT = 0; S.weaponAlt = false; S._lastBoomT = 0; S._v96rage = false; S._projHad = true;
   S._dmgNumT = 0; S._qMul = 1; S._qAcc = 0; S._qN = 0; S._qLast = 0; try { W.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, W.quality === 'low' ? 1 : W.quality === 'high' ? 2.0 : 1.5)); S._basePr = W.renderer.getPixelRatio(); } catch (e) {}
   S.waveT = 7; S.waveN = 0; S.breaks = 0;
@@ -1127,7 +1127,7 @@ function startSurvival(stage, mode, opts){
   if (S.hero) { svDisposeHero(S.hero); S.hero = null; }
   if (S.pet) { svDisposePet(S.pet); S.pet = null; }
   const cls = _pcls;
-  const hero = W.makeClassHero ? W.makeClassHero(cls, { height: 1.52 }) : null;
+  const hero = W.makeClassHero ? W.makeClassHero(cls, { height: 1.84 }) : null;
   if (hero) { S.scene.add(hero.group); S.hero = hero; hero.play('Idle', 1); }
   S.heroCls = cls;
   const lead = D.leader(); const key = lead && D.PETS[lead.key] ? lead.key : 'dog';

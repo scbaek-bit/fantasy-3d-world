@@ -5,12 +5,10 @@ const opening = {
  id:'opening', duration:15,
  shots:[{at:0,end:5},{at:5,end:10},{at:10,end:15}],
  captions:[
-  {at:0,end:2.6,speaker:'광장',text:'오늘도 간식 축제가 한창이다.'},
-  {at:2.6,end:5,speaker:'펫 친구',text:'멍! 저 바구니 내 거지?'},
-  {at:5,end:7.5,speaker:'해골 도적',text:'간식은 내가 접수한다!'},
-  {at:7.5,end:10,speaker:'펫 친구',text:'멍?! 내 간식!'},
-  {at:10,end:12.5,speaker:'모험가',text:'친구들을 데리러 가자!'},
-  {at:12.5,end:15,speaker:'펫 친구',text:'멍! 간식도 잊지 마!'}
+  {at:0.45,end:3.6,speaker:'축제가 끝난 광장',text:'다들 돌아간 줄 알았는데…'},
+  {at:4.1,end:6.5,speaker:'모험가',text:'어? 거기 누가 있네.'},
+  {at:7.1,end:9.8,speaker:'모험가',text:'그거, 네 몫으로 남겨 둔 거야.'},
+  {at:11.5,end:14.7,speaker:'모험가',text:'천천히 와. 여기서 기다릴게.'}
  ]
 };
 const activeAt=(items,t)=>items.findIndex(x=>t>=x.at&&t<x.end);

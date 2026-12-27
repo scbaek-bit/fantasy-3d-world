@@ -1,0 +1,208 @@
+/* Five featured games. Keep layout overrides local to the arcade. */
+:is(#arcadePlay,#arcadeHubModal,#arcadeResult) button:focus-visible {
+  outline:3px solid #124982!important; outline-offset:2px;
+}
+#arcadePlay button, #arcadeHubModal button { touch-action:manipulation }
+#arcadePlay { --safe:max(8px,env(safe-area-inset-top)); font-variant-numeric:tabular-nums }
+#arcadePlay :is(#svExit,#m3Exit,#arcadeQuitBtn,.v96-exit), #arcadeResult .res-btns button {
+  min-height:42px!important; min-width:72px; white-space:nowrap;
+}
+#arcadeResult .res-btns { gap:8px!important; flex-wrap:wrap }
+#arcadeResult .res-btns button { flex:1 1 42%; min-width:0 }
+#arcadeResult .res-btns:has([data-res-next]) [data-res-again] { background:#e4f3ef!important; color:#135e54!important }
+
+/* Prioritize game selection above the rewards toolbar. */
+html body #arcadeHubModal #arcadeBody { display:flex!important; flex-direction:column; gap:10px!important; padding-bottom:18px!important }
+#arcadeHubModal #arcadeBody > * { flex-shrink:0 }
+#arcadeHubModal #arcadeBody :is(.v98-top,#v96HubBar) { order:2 }
+#arcadeHubModal #arcadeBody .v98-mode-row { order:-2 }
+#arcadeHubModal #arcadeBody .v98-listhead { order:-1 }
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row {
+  --accent:#08796e; --tint:#dcfaf0;
+  background:linear-gradient(112deg,var(--tint),rgba(255,255,255,.92) 70%)!important;
+  box-shadow:inset 0 1px 0 white,0 3px 9px #15345410!important;
+}
+#arcadeHubModal #arcadeBody .v98-row.g-tileking { --accent:#6253aa!important; --tint:#ebe6ff!important }
+#arcadeHubModal #arcadeBody .v98-row.g-aqua { --accent:#056e9e!important; --tint:#d4f5ff!important }
+#arcadeHubModal #arcadeBody .v98-row.g-rush { --accent:#aa4923!important; --tint:#ffe8ca!important }
+#arcadeHubModal #arcadeBody .v98-row.g-match3 { --accent:#a03268!important; --tint:#ffe1ee!important }
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-act button {
+  min-height:42px!important; padding-inline:8px!important; white-space:nowrap;
+}
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-act .v98-play {
+  background:var(--accent)!important; box-shadow:0 3px 0 #10233740!important;
+}
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-qtag { font-size:12px!important; color:var(--accent)!important }
+@media(min-width:900px) {
+  html body #arcadeHubModal #arcadeBody .v98-list { display:grid!important; grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr)); align-items:start }
+  #arcadeHubModal #arcadeBody .v98-row.open { grid-column:1/-1 }
+}
+
+/* Candy board and controls stay together on tall phones. */
+html body #arcadePlay[data-game=match3] {
+  background:radial-gradient(ellipse at 50% 38%,#fff6cb 0%,#ffd4cf 43%,#f5a7c2 67%,#9578bf 100%)!important;
+}
+#arcadePlay #match3Hud.on {
+  justify-content:center!important; gap:clamp(5px,1.3vh,13px)!important;
+  padding:calc(var(--safe) + 63px) 6px max(8px,env(safe-area-inset-bottom))!important;
+}
+#arcadePlay #match3Hud .m3-top { max-width:550px; margin:auto; padding:4px 8px!important }
+#arcadePlay #match3Hud .m3-wrap { padding:6px!important; box-shadow:0 6px 0 #79375245,0 15px 32px #74356930 }
+#arcadePlay #match3Hud #m3Board {
+  width:min(94vw,510px,calc(100dvh - 310px))!important; height:auto!important;
+  background:rgba(85,49,90,.69)!important; border:1px solid #683755!important;
+}
+#arcadePlay #match3Hud #m3Board .m3-cell { background:#fff8eced!important; box-shadow:inset 0 -3px #c798952f!important }
+#arcadePlay #match3Hud #m3Board .m3-cell:is(.sel,.suggested) {
+  outline:3px solid #037e82!important; outline-offset:-2px; background:#adfff0!important;
+}
+#arcadePlay #match3Hud #m3Moves:is(.low,.last) { background:#a72148!important; color:white!important }
+#arcadePlay #match3Hud #m3Hint { max-width:94%; font-size:12px!important; line-height:1.5; white-space:normal!important; text-align:center; word-break:keep-all }
+#arcadePlay #match3Hud #m3HintBtn {
+  background:#663c91; color:white; border:1px solid #fff7; border-radius:24px;
+  box-shadow:0 4px #422461; padding:0 24px; min-height:44px; font:inherit; font-weight:800; font-size:14px; pointer-events:auto;
+}
+#arcadePlay #match3Hud #m3HintBtn:active { transform:translateY(2px); box-shadow:0 2px #422461 }
+#arcadePlay #match3Hud #m3Rescue { flex-direction:row; align-items:center; width:min(90vw,390px); padding:4px 10px; margin:0 }
+#m3Rescue .mr-lava { flex:1 }
+#m3Rescue .mr-tip { display:none }
+@media(max-height:720px) {
+  #arcadePlay #match3Hud.on { gap:4px!important }
+  #arcadePlay #match3Hud #m3Board { width:min(93vw,calc(100dvh - 278px))!important }
+}
+@media(orientation:landscape) and (max-height:660px) {
+  #arcadePlay #match3Hud.on {
+    display:grid!important; grid-template-columns:minmax(210px,310px) auto; grid-auto-rows:max-content;
+    align-content:center; justify-items:center; padding:8px!important; gap:5px 14px!important;
+  }
+  #arcadePlay #match3Hud.on > * { grid-column:1; max-width:100%; margin:0!important }
+  #arcadePlay #match3Hud.on .m3-top { position:static!important; width:100%; gap:4px; flex-wrap:wrap }
+  #arcadePlay #match3Hud.on .m3-wrap { grid-column:2; grid-row:1/7 }
+  #arcadePlay #match3Hud.on #m3Board { width:min(88dvh,calc(100vw - 260px),500px)!important }
+  #arcadePlay #match3Hud.on #v101M3Row { width:100%!important; flex-wrap:wrap }
+  #arcadePlay #match3Hud.on #m3FeverBar { width:100%!important }
+  #arcadePlay #match3Hud.on #m3Hint { padding:3px 6px; font-size:11px!important }
+}
+
+/* Distinguish tools from counters and signal time/tray pressure. */
+html body #arcadePlay #tileHud .v96-subhead .v96-tkbtn {
+  min-height:44px!important; flex:1 1 0; min-width:0; padding:2px!important;
+  font-size:clamp(10px,3vw,14px)!important; border-radius:13px!important; color:#433774!important;
+}
+#arcadePlay #tileHud .v96-title span { white-space:normal; word-break:keep-all }
+#arcadePlay #tileHud .v96-foot > b { flex:none; background:#574990; color:white; padding:7px 12px; border-radius:20px; white-space:nowrap }
+#arcadePlay #tileHud .v96-foot.tight > b, #arcadePlay #tileHud.urgent .v96-scorebox { background:#ae2146!important; color:white!important }
+#arcadePlay #tileHud .v96-foot > span { word-break:keep-all; font-size:12px; line-height:1.45 }
+@media(orientation:landscape) and (max-height:520px) {
+  #arcadePlay #tileHud .v96-screen { display:grid!important; grid-template-columns:minmax(210px,36%) 1fr!important; grid-template-rows:auto auto auto!important; grid-template-areas:"head stage" "sub stage" "foot stage"!important }
+  #arcadePlay #tileHud .v96-tkitems { display:grid; grid-template-columns:1fr 1fr; row-gap:12px!important }
+}
+
+/* Reserve the middle of the viewport for action. */
+html body #arcadePlay[data-game=rush] #arcadeQuitBtn { top:var(--safe)!important; left:8px!important; padding-inline:10px!important }
+html body #arcadePlay #rushHud .rush-top { top:var(--safe)!important; left:94px!important; right:8px!important; height:42px!important; padding:0 10px!important }
+#arcadePlay #rushHud .rush-squad { top:calc(var(--safe) + 50px)!important }
+#arcadePlay #rushHud #rushBoss { top:calc(var(--safe) + 94px)!important; width:min(94vw,390px)!important }
+#arcadePlay #rushHud .rush-hint[hidden] { display:none!important }
+#arcadePlay #rushHud .rush-hint.warning { display:block!important; background:#932342!important; color:white!important }
+#arcadePlay #survivalHud .sv-top { top:var(--safe)!important; height:48px; padding:3px 8px!important }
+#arcadePlay #survivalHud .sv-stats { top:calc(var(--safe) + 54px)!important }
+#arcadePlay #survivalHud #svWeapons { top:calc(var(--safe) + 119px)!important; max-width:calc(100vw - 24px)!important }
+#arcadePlay #survivalHud #svWeapons .sv-slotgrid { height:auto!important; max-height:none!important; padding:4px!important; flex-wrap:wrap!important; border-radius:15px!important }
+#arcadePlay #survivalHud #svWeapons .sv-sq.empty { display:none!important }
+#arcadePlay #survivalHud #svWeapons .sv-sq:not(.empty) { width:27px!important; height:27px!important }
+@media(orientation:landscape) and (max-height:520px) {
+  #arcadePlay #survivalHud .sv-top { width:36%; right:auto!important }
+  #arcadePlay #survivalHud .sv-stats { left:auto!important; width:59%; top:var(--safe)!important }
+  #arcadePlay #survivalHud #svWeapons { top:calc(var(--safe) + 58px)!important; max-width:46vw!important }
+  #arcadePlay #rushHud #rushBoss { top:calc(var(--safe) + 52px)!important; left:auto!important; right:10px; transform:none!important; width:54vw!important }
+  #arcadePlay #rushHud .rush-squad { left:12px!important; transform:none!important }
+}
+html body #arcadePlay #aquaHud .v96-head .v96-exit,html body #arcadePlay #aquaHud #aquaRoomBtn {
+  height:44px!important; min-width:78px; background:rgba(9,49,81,.88)!important; color:#fff!important;
+  box-shadow:0 3px 10px #072e5080,inset 0 1px 0 #ffffff60!important;
+}
+#arcadePlay #aquaHud #aquaRoomBar { left:96px!important }
+#arcadePlay #aquaHud .aqr-card { max-height:85dvh; overflow-y:auto; overscroll-behavior:contain }
+#arcadePlay #survivalHud #svZone {
+  font-size:12px; color:#125d58; padding:4px 8px; font-weight:800;
+  background:#d9f5ec; border-radius:14px; white-space:nowrap;
+}
+#arcadePlay #survivalHud #svZone.low, #arcadePlay #survivalHud .sv-stats.low #svHpFill { background:#b61e42!important; color:white }
+#arcadePlay #survivalHud .sv-stats.low #svHp { color:#b61e42!important }
+#arcadePlay #survivalHud .sv-tbar { min-width:0!important; flex:1 }
+#arcadePlay #tileHud .v96-tkbtn i[hidden] { display:none!important }
+@media(max-width:355px),(orientation:landscape) and (max-width:800px) and (max-height:520px) {
+  #arcadePlay #survivalHud #svZone:not(.low) { display:none }
+  #arcadePlay #survivalHud .sv-top:has(#svZone.low) .sv-tbar { display:none }
+}
+@media(min-width:740px) and (min-height:521px) {
+  #arcadePlay #tileHud :is(.v96-head,.v96-subhead,.v96-foot) {
+    width:min(94vw,680px)!important; justify-self:center;
+  }
+  #arcadePlay #survivalHud :is(.sv-top,.sv-stats), #arcadePlay #rushHud .rush-top {
+    max-width:660px; margin-inline:auto!important;
+  }
+  #arcadePlay #survivalHud #svWeapons { left:max(10px,calc(50vw - 330px))!important }
+}
+@media(max-width:360px) {
+  #arcadePlay #match3Hud #m3Goals { gap:3px!important }
+  #arcadePlay #match3Hud #m3Goals .m3-goal { padding:2px 5px!important; gap:2px!important }
+  #arcadePlay #match3Hud #m3Goals .m3-goal-ico { width:21px; height:21px }
+  #arcadePlay #match3Hud #m3Board { gap:2px!important }
+  #arcadePlay #tileHud .v96-head { gap:3px!important; padding-inline:4px!important }
+}
+#v96Cutscene .cut-caption {
+  max-width:min(540px,92vw); width:max-content; padding:13px 22px;
+  border:1px solid #ffffff38; border-radius:20px; background:#11223ad9;
+  backdrop-filter:blur(10px); word-break:keep-all; text-align:center;
+}
+#v96Cutscene .cut-caption[hidden] { display:none }
+#v96Cutscene #v96CutSpeaker { color:#ffdc99; font-size:13px; letter-spacing:0.04em }
+#v96Cutscene #v96CutCap { font-size:clamp(16px,4vw,21px); line-height:1.5; text-shadow:none }
+#v96Cutscene .cut-topbar button { min-height:44px; top:max(14px,env(safe-area-inset-top)); border-radius:24px; padding-inline:16px }
+#v96Cutscene::after { content:""; position:absolute; inset:0; background:#11223a; pointer-events:none; opacity:var(--fade,0); z-index:10 }
+#v96Cutscene .cut-topbar button { position:static!important; font-size:13px; border:0; box-shadow:0 3px 8px #09183138 }
+#v96Cutscene .cut-topbar { top:max(10px,env(safe-area-inset-top)) }
+#v96Cutscene .cut-vignette { box-shadow:inset 0 0 90px 12px #17153170 }
+#v96Cutscene .cut-letterbox { height:7vh }
+#v96Cutscene .cut-caption { bottom:calc(10vh + env(safe-area-inset-bottom)); box-sizing:border-box }
+@media(min-height:661px) {
+  #arcadePlay #match3Hud.on { padding-block:var(--safe) max(12px,env(safe-area-inset-bottom))!important }
+  #arcadePlay #match3Hud.on .m3-top { position:static!important; width:min(95vw,515px); margin:0!important }
+}
+@media(min-width:850px) and (min-height:661px) {
+  #arcadePlay #match3Hud.on {
+    display:grid!important; grid-template-columns:300px auto; grid-auto-rows:max-content;
+    align-content:center; justify-items:center; gap:16px 26px!important;
+  }
+  #arcadePlay #match3Hud.on > * { grid-column:1; max-width:100%; margin:0!important; box-sizing:border-box }
+  #arcadePlay #match3Hud.on .m3-wrap { grid-column:2; grid-row:1/7 }
+  #arcadePlay #match3Hud.on #m3Board { width:min(82dvh,calc(100vw - 380px),670px)!important }
+  #arcadePlay #match3Hud.on #v101M3Row { flex-direction:column }
+  #arcadePlay #match3Hud.on :is(#m3Hint,#m3FeverBar,#m3Rescue) { width:100%!important; padding:12px!important }
+  #arcadePlay #match3Hud.on #m3HintBtn { width:75% }
+  #arcadePlay #tileHud .v96-screen {
+    grid-template-columns:290px minmax(0,min(65vw,760px))!important;
+    grid-template-rows:1fr auto 1fr!important;
+    grid-template-areas:"head stage" "sub stage" "foot stage"!important;
+    justify-content:center; gap:18px!important;
+  }
+  #arcadePlay #tileHud .v96-screen :is(.v96-head,.v96-subhead,.v96-foot) { width:100%!important }
+  #arcadePlay #tileHud .v96-head { grid-area:head; align-self:end; flex-wrap:wrap }
+  #arcadePlay #tileHud .v96-head .v96-scorebox { flex-basis:100% }
+  #arcadePlay #tileHud .v96-subhead { grid-area:sub }
+  #arcadePlay #tileHud .v96-tkitems { display:grid; grid-template-columns:1fr 1fr; row-gap:14px!important }
+  #arcadePlay #tileHud .v96-stage { grid-area:stage }
+  #arcadePlay #tileHud .v96-foot { grid-area:foot; align-self:start }
+}
+#v96Cutscene .cut-progress { bottom:max(3vh,env(safe-area-inset-bottom))!important; height:5px; border:0 }
+@media(min-width:850px) and (min-height:661px) {
+  html body #arcadePlay #tileHud .v96-screen .v96-head {
+    display:grid!important; grid-template-columns:auto 1fr; height:auto!important; max-height:none!important;
+    gap:10px!important; padding:12px!important;
+  }
+  html body #arcadePlay #tileHud .v96-head .v96-scorebox {
+    grid-column:1/-1; width:100%!important; min-width:0!important; box-sizing:border-box; justify-content:center!important;
+  }
+}
