@@ -1243,21 +1243,41 @@ W.heroFieldSkill = function(){
   return { ok: true, skill: g.skill, cls: g.cls, cd: W.FIELD_SKILL_CD };
 };
 
-/* ================================================================ v52(?v=52): 대시 잔상(고스트) — 깜빡임(visible/opacity 토글) 완전 제거 후 반투명 잔상으로 무적/회피 표현 */
+/* ================================================================ v52(?v=52): 대시 잔상(고스트) — 깜빡임(visible/opacity 토글) 완전 제거 후 반투명 잔상으로 무적/회피 표현
+   v54(#50115): AdditiveBlending + emissive 흰 실루엣(#FFFFFF) → NormalBlending 반투명 하늘색(0x3ec8ff · 0.34) · 0.24s 페이드 · 씬 전환 시 잔상 확실히 정리 */
 W._dashGhosts = W._dashGhosts || [];
+W._dashGhostOpacity = 0.34; W._dashGhostDur = 0.24;
+function _disposeDashGhost(x){
+  try { if (x.g && x.g.parent) x.g.parent.remove(x.g); } catch (e) {}
+  for (const m of (x.mats || [])) { try { m.dispose(); } catch (e) {} }
+  try { x.clone && x.clone.traverse(o => { if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose && o.skeleton.dispose(); }); } catch (e) {}
+}
+W.clearDashGhosts = function(scene){
+  const arr = W._dashGhosts; if (!arr || !arr.length) return 0;
+  let n = 0;
+  for (let i = arr.length - 1; i >= 0; i--) {
+    const x = arr[i];
+    if (scene && x.g && x.g.parent && x.g.parent !== scene) continue;
+    _disposeDashGhost(x); arr.splice(i, 1); n++;
+  }
+  return n;
+};
 W.spawnDashGhost = function(mode, n){
   try {
     const holder = mode === 'dungeon' ? W.dungeon : W.field; const h = holder && holder.hero; const p = holder && holder.player;
     if (!h || !p || !h.model || !h.group || !THREE.SkeletonUtils) return 0;
     const scene = holder.scene; if (!scene) return 0;
+    const arr = W._dashGhosts || (W._dashGhosts = []);
+    /* 이전 씬(필드↔던전 등)에 남아 있던 잔상은 새 잔상 만들기 전에 확실히 제거 */
+    for (let i = arr.length - 1; i >= 0; i--) { const x = arr[i]; if (!x.g || !x.g.parent || x.g.parent !== scene) { _disposeDashGhost(x); arr.splice(i, 1); } }
     const cnt = Math.max(1, n || 1);
     for (let k = 0; k < cnt; k++) {
       const clone = THREE.SkeletonUtils.clone(h.model);
       clone.position.copy(h.model.position); clone.rotation.copy(h.model.rotation); clone.scale.copy(h.model.scale);
       const mats = [];
-      clone.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; const src = o.material; let mm = null; try { mm = (src && src.clone) ? src.clone() : new THREE.MeshBasicMaterial(); } catch (e) { mm = new THREE.MeshBasicMaterial(); } mm.transparent = true; mm.opacity = 0.46; mm.depthWrite = false; mm.blending = THREE.AdditiveBlending; if (mm.color) mm.color.setHex(0x8fe8ff); if (mm.emissive) { mm.emissive.setHex(0x35b8ff); mm.emissiveIntensity = 1.0; } if (mm.map) { mm.map = null; mm.needsUpdate = true; } o.material = mm; mats.push(mm); } });
+      clone.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; const mm = new THREE.MeshBasicMaterial({ color: 0x3ec8ff, transparent: true, opacity: W._dashGhostOpacity, depthWrite: false, blending: THREE.NormalBlending }); o.material = mm; mats.push(mm); } });
       const g = new THREE.Group(); g.add(clone); g.position.set(p.x, p.y || 0, p.z); g.rotation.y = h.group.rotation.y; scene.add(g);
-      W._dashGhosts.push({ g: g, clone: clone, mats: mats, t: 0, dur: 0.26 });
+      arr.push({ g: g, clone: clone, mats: mats, t: 0, dur: W._dashGhostDur });
     }
     return cnt;
   } catch (e) { return 0; }
@@ -1267,13 +1287,8 @@ W.updateDashGhosts = function(dt){
   dt = dt || 0.016;
   for (let i = arr.length - 1; i >= 0; i--) {
     const x = arr[i]; x.t += dt; const u = x.t / x.dur;
-    if (u >= 1) {
-      try { if (x.g.parent) x.g.parent.remove(x.g); } catch (e) {}
-      for (const m of x.mats) { try { m.dispose(); } catch (e) {} }
-      try { x.clone.traverse(o => { if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose && o.skeleton.dispose(); }); } catch (e) {}
-      arr.splice(i, 1); continue;
-    }
-    for (const m of x.mats) m.opacity = 0.46 * (1 - u * u);
+    if (u >= 1) { _disposeDashGhost(x); arr.splice(i, 1); continue; }
+    for (const m of x.mats) m.opacity = W._dashGhostOpacity * (1 - u);
   }
 };
 

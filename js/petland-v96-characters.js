@@ -58,6 +58,9 @@ else { whenReady(); setTimeout(whenReady, 2500); }
 Object.assign(V96.api, {
   heroes(){ return D.HERO_ORDER.map(k => { const c = D.HERO_CLASSES[k]; return { cls: k, ko: c.ko, role: c.role, color: c.color, loaded: !!(W.ASSETS && W.ASSETS.heroes && W.ASSETS.heroes[k]), new: !!NEW_CLASSES[k] }; }); },
   heroCount(){ return { classes: D.HERO_ORDER.length, tints: D.HERO_TINTS.length, skins: D.HERO_ORDER.length * D.HERO_TINTS.length }; },
+  /* v54(#49984): 캐릭터 선택창이 열리면 미로딩 클래스 GLB 전부 즉시 로드 트리거 (완료 콜백이 미리보기 갱신) */
+  preloadHeroes(){ loadNewHeroes(); return Object.keys(NEW_CLASSES).filter(k => !(W.ASSETS && W.ASSETS.heroes && W.ASSETS.heroes[k])); },
+  heroLoading(){ return Object.keys(NEW_CLASSES).filter(k => !(W.ASSETS && W.ASSETS.heroes && W.ASSETS.heroes[k])); },
   setHeroClass(cls){ const ok = W.setHeroClass ? W.setHeroClass(cls) : false; if (ok) { try { if (W.refreshFieldHero) W.refreshFieldHero(); } catch (e) {} UI.refreshHud && UI.refreshHud(); } return ok; }
 });
 setTimeout(() => { try { if (window.FANTASY && window.FANTASY.api) Object.assign(window.FANTASY.api, V96.api); } catch (e) {} }, 0);

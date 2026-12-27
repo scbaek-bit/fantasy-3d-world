@@ -72,13 +72,15 @@ function ensureLoop(){
       /* v50(#48547): 팝업 글씨가 화면 좌우 48px 밖으로 잘리지 않게 클램프 + 크기 상한 */
       const _fs = Math.max(12, Math.min(40, tx.size || 30));
       ctx.save(); ctx.globalAlpha = clamp((1 - u) * 1.8, 0, 1);
-      ctx.font = '800 ' + _fs + 'px Jalnan, "Lilita One", Jua, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '400 ' + _fs + 'px \'Jalnan\', \'yg-jalnan\', \'Jua\', sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const _tw = Math.min(window.innerWidth - 96, ctx.measureText(tx.text).width * pop);
       const _px = Math.max(48 + _tw / 2, Math.min(window.innerWidth - 48 - _tw / 2, tx.x));
       const _py = Math.max(44, tx.y - u * 46);
       ctx.translate(_px, _py); ctx.scale(pop, pop); ctx.rotate(tx.rot || 0);
-      ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(4, _fs * 0.22); ctx.strokeStyle = '#1A1C20'; ctx.strokeText(tx.text, 0, 0);
+      ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(5, _fs * 0.26); ctx.strokeStyle = '#241407'; ctx.strokeText(tx.text, 0, 0);
+      ctx.shadowColor = 'rgba(10,12,8,.42)'; ctx.shadowBlur = Math.max(3, _fs * 0.16); ctx.shadowOffsetY = Math.max(2, _fs * 0.09);
       ctx.fillStyle = tx.color || '#FFC83D'; ctx.fillText(tx.text, 0, 0);
+      ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
       ctx.restore();
     }
     FX.parts = alive.filter(q => q.t < q.dur && (q.kind === 'sprite' || q.kind === 'confetti')); FX.rings = alive.filter(q => q.kind === 'ring'); FX.texts = alive.filter(q => q.kind === 'text');

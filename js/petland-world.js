@@ -1535,6 +1535,8 @@ W.fieldBasis = function(){ const Fd = F; const y = Fd.camYaw || 0; const cy = Ma
 /* ---- 필드 업데이트 ---- */
 W.updateField = function(dt, input){
   const Fd = F; const rawDt = dt; Fd.t += dt; let t = Fd.t;
+  /* v54(#50115): 대시 잔상 페이드아웃(0.24s) — 필드 루프에서도 갱신·제거 */
+  try { if (W.updateDashGhosts) W.updateDashGhosts(rawDt); } catch (e) {}
   // v9.2: 히트스톱(짧은 정지) + 액션 쿨다운/콤보 타이머
   if (Fd.hitstop > 0) { Fd.hitstop = Math.max(0, Fd.hitstop - rawDt); dt = rawDt * 0.12; }
   /* v9.8-C: 필드 공격 예비 스윙(0.12s) 후 커밋 — 아크·전진·적중을 같은 프레임에 */

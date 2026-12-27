@@ -715,13 +715,55 @@ function creatorCheckName(raw){
 }
 function creatorShowNameCheck(result){
   creatorNameResult=result;
-  $('#crNameInput')?.setAttribute('aria-invalid', String(result?.scope === 'invalid' || result?.scope === 'duplicate'));
+  const invalid = result?.scope === 'invalid' || result?.scope === 'duplicate';
+  $('#crNameInput')?.setAttribute('aria-invalid', String(invalid));
+  const nameBox = $('#creatorScr .cr-name'); if (nameBox) nameBox.classList.toggle('invalid', invalid);
   const status=$('#crNameStatus');if(status){status.textContent=result?.message||'';status.dataset.state=result?.scope||'';}
+}
+/* v54(#49992): 모험가 선택 스크롤 — 섹션(.cr-classes/#crMore/.cr-colors/.cr-name) 시작선에 맞춰 올려
+   스탯 라벨 같은 글자 줄이 시트 상단 경계에 반쯤 잘리지 않게 한다 */
+function creatorReveal(el){
+  try {
+    const panel = $('#creatorScr .cr-options'); if (!panel || !el) return;
+    const pr = panel.getBoundingClientRect(), er = el.getBoundingClientRect();
+    const pad = 14;
+    if (er.top >= pr.top + pad - 1 && er.bottom <= pr.bottom - 4) return;
+    const sec = el.closest('.cr-classes, #crMore, .cr-colors, .cr-name') || el;
+    const sr = sec.getBoundingClientRect();
+    let target = panel.scrollTop + (sr.top - pr.top) - pad;
+    if (sr.height > panel.clientHeight - pad - 8) target = panel.scrollTop + (er.top - pr.top) - pad;
+    target = Math.max(0, Math.min(panel.scrollHeight - panel.clientHeight, Math.round(target)));
+    panel.scrollTop = target;
+  } catch (e) {}
+}
+/* v54(#50028): 모험가 선택 화면 전용 토스트 — #hud 는 타이틀/선택 중 hidden 이라 별도 표시 */
+let _crToastEl = null, _crToastT = null;
+function creatorToast(msg){
+  try {
+    const host = $('#creatorScr'); if (!host) return;
+    if (!_crToastEl || !host.contains(_crToastEl)) { _crToastEl = document.createElement('div'); _crToastEl.id = 'crToast'; _crToastEl.className = 'cr-toast'; _crToastEl.setAttribute('role', 'alert'); host.appendChild(_crToastEl); }
+    _crToastEl.textContent = msg; _crToastEl.classList.remove('on'); void _crToastEl.offsetWidth; _crToastEl.classList.add('on');
+    clearTimeout(_crToastT); _crToastT = setTimeout(() => { try { _crToastEl.classList.remove('on'); } catch (e) {} }, 2400);
+  } catch (e) {}
+}
+/* v54(#50028): 이름이 비었거나 금칙어일 때 — 입력창 흔들림 + 붉은 링 + 토스트 */
+function creatorNameFailFx(result){
+  try {
+    const box = $('#creatorScr .cr-name'), input = $('#crNameInput');
+    if (box) { box.classList.add('invalid'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); }
+    try { input?.focus({ preventScroll: true }); } catch (e) { input?.focus(); }
+    try { window.GameAudio && window.GameAudio.err && window.GameAudio.err(); } catch (e) {}
+    const msg = (result && result.message) || '이름을 다시 확인해 주세요.';
+    creatorToast(msg);
+    try { UI.toast && UI.toast(msg, 'warn'); } catch (e) {}
+    try { setTimeout(() => { box && box.classList.remove('shake'); }, 520); } catch (e) {}
+    creatorReveal($('#crNameStatus') || box);
+  } catch (e) {}
 }
 function creatorRunNameCheck(){
   const result = creatorCheckName($('#crNameInput')?.value);
   creatorShowNameCheck(result);
-  $('#crNameStatus')?.scrollIntoView({block:'nearest'});
+  if (!result.ok) creatorNameFailFx(result); else creatorReveal($('#crNameStatus'));
   return result;
 }
 const CREATOR_GUARD_MS = 450; let creatorOpenedAt = 0; UI._creatorOpenedAt = 0;
@@ -733,7 +775,20 @@ const CR_WEAPON_ICONS = {
  mage:'<path d="M7 31L25 11M22 8l5-5 5 5-5 5-5-5ZM11 9v6m-3-3h6M27 21v6m-3-3h6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'
 };
 const crWeaponIcon=c=>CR_WEAPON_ICONS[c.cls]?'<svg viewBox="0 0 36 36" aria-hidden="true">'+CR_WEAPON_ICONS[c.cls]+'</svg>':(UI.icon?UI.icon(c.icon||'sword'):'');
-function creatorChoices(){const base=[...D.STARTER_CLASSES];const cur=D.game?.hero?.cls;if(D.game?.creatorDone&&cur&&!base.includes(cur)&&D.HERO_CLASSES[cur])base.push(cur);return base;}
+/* v54(#49984): 12클래스 전부 3D 컬러 메달리온 아트 (기존 스타터 3 + 신규 9) — 단색 선 SVG 금지 */
+const CR_CLASS_ART = Object.assign({}, D.STARTER_PORTRAITS || {}, {
+  barbarian:'assets/artpack/survival-aqua/typhoon_axes.webp',
+  rogue:'assets/artpack/survival-aqua/dagger.webp',
+  paladin:'assets/artpack/survival-aqua/celestial_sword.webp',
+  ninja:'assets/artpack/survival-aqua/thousand_daggers.webp',
+  witch:'assets/artpack/survival-aqua/hellfire_meteor.webp',
+  blackknight:'assets/artpack/survival-aqua/sword.webp',
+  vampire:'assets/artpack/survival-aqua/gauntlet.webp',
+  druid:'assets/artpack/survival-aqua/starlight_bow.webp',
+  cleric:'assets/artpack/survival-aqua/sanctuary_barrier.webp'
+});
+/* v54(#49984): 첫 생성(New Game)부터 12클래스 전부 선택 가능 — 변경권 규칙은 기존 그대로 */
+function creatorChoices(){const all=(D.HERO_ORDER&&D.HERO_ORDER.length?D.HERO_ORDER:[...D.STARTER_CLASSES]).filter(k=>D.HERO_CLASSES[k]);return all.length?all:[...D.STARTER_CLASSES];}
 UI.creatorState = function(){ return { open: !!($('#creatorScr') && $('#creatorScr').classList.contains('open')), cls: creatorCls, tint: creatorTint, name: ($('#crNameInput') || {}).value || '', openedAgo: UI._creatorOpenedAt ? Math.round(performance.now() - UI._creatorOpenedAt) : -1, mode: creatorOpts ? creatorOpts.mode : null, nickname:creatorNameResult, hasPreview: !!creatorPreview, cards: $$('#crClasses .cr-card').map(e => ({ cls: e.getAttribute('data-cr-cls'), on: e.classList.contains('on'), text: e.textContent.replace(/\s+/g, ' ').trim().slice(0, 60) })), colors: $$('#crColors .cr-color').length, startText: ($('#crStart') || {}).textContent || '' }; };
 // Read-only draft. Commit remains the only point that changes saves or consumes tickets.
 function creatorDraft(){
@@ -770,13 +825,13 @@ function creatorRender(){
   if (!creatorOpts) return;
   const c = D.HERO_CLASSES[creatorCls] || D.HERO_CLASSES.knight;
   const set = (id, value) => { const el = $('#'+id); if (el && el.textContent !== String(value)) el.textContent = value; };
-  set('crClsName',c.ko); set('crClsRole',c.role); set('crClassDesc',c.desc); set('crAttack',creatorCls==='mage'?'마법 시전':creatorCls==='ranger'?'석궁 발사':'검 휘두르기');
+  set('crClsName',c.ko); set('crClsRole',c.role); set('crClassDesc',c.desc); set('crAttack',(['mage','witch','druid','cleric'].includes(creatorCls))?'마법 시전':creatorCls==='ranger'?'석궁 발사':'검 휘두르기');
   set('crWeaponBadge','시작 장비 · '+c.weapon); set('crSkillBadge',c.skill); set('crSkillDesc',c.skillDesc);
   set('crStatAtk',c.atk); set('crStatCd',c.cd+'초'); set('crStatRange',c.range+'m');
   set('crTintName',D.HERO_TINTS[creatorTint].ko);
-  const ico = $('#crClsIco'); if (ico && ico.dataset.cls !== creatorCls) { ico.innerHTML = crWeaponIcon(c); ico.dataset.cls=creatorCls; }
+  const ico = $('#crClsIco'); if (ico && ico.dataset.cls !== creatorCls) { ico.innerHTML = CR_CLASS_ART[creatorCls] ? '<img src="' + CR_CLASS_ART[creatorCls] + '" alt="" draggable="false">' : crWeaponIcon(c); ico.dataset.cls=creatorCls; }
   const cls = $('#crClasses');
-  const choices=creatorChoices(); if (cls && cls.dataset.roster !== choices.join(',')) { cls.dataset.roster=choices.join(','); cls.innerHTML = choices.map(k => { const d = D.HERO_CLASSES[k]; return '<button type="button" class="cr-card" data-cr-cls="' + k + '" style="--hc:' + d.color + '">' + '<span class="cr-medallion">' + (D.STARTER_PORTRAITS?.[k] ? '<img class="cr-portrait" src="'+D.STARTER_PORTRAITS[k]+'" alt="">' : '<i class="cr-card-ico" aria-hidden="true">' + crWeaponIcon(d) + '</i>') + '</span><b>' + d.ko + '</b><small>' + d.role.split(' · ')[0] + '</small></button>'; }).join(''); }
+  const choices=creatorChoices(); if (cls && cls.dataset.roster !== choices.join(',')) { cls.dataset.roster=choices.join(','); cls.innerHTML = choices.map(k => { const d = D.HERO_CLASSES[k]; const art = CR_CLASS_ART[k] || D.STARTER_PORTRAITS?.[k]; return '<button type="button" class="cr-card" data-cr-cls="' + k + '" style="--hc:' + d.color + '">' + '<span class="cr-medallion">' + (art ? '<img class="cr-portrait" src="'+art+'" alt="" draggable="false">' : '<i class="cr-card-ico" aria-hidden="true">' + crWeaponIcon(d) + '</i>') + '</span><b>' + d.ko + '</b><small>' + d.role.split(' · ')[0] + '</small></button>'; }).join(''); }
   const cols = $('#crColors');
   if (cols && cols.children.length !== D.HERO_TINTS.length) cols.innerHTML = D.HERO_TINTS.map((t, i) => '<button type="button" class="cr-color" data-cr-tint="' + i + '" aria-label="' + t.ko + '" title="'+t.ko+'"' + (t.hex == null ? '' : ' style="background:#' + t.hex.toString(16).padStart(6, '0') + '"') + '><span>' + (t.hex == null ? '기본' : '') + '</span></button>').join('');
   for (const button of $$('#crClasses .cr-card, #crColors .cr-color')) {
@@ -843,6 +898,8 @@ UI.openCreator = function(opts){
   const _ni0 = $('#crNameInput'); if (_ni0) _ni0._touched = false;
   UI._creatorOpenedAt = performance.now(); creatorOpenedAt = UI._creatorOpenedAt;
   creatorPreviewKey=null; const cv = $('#creatorCanvas'); if (cv && !creatorPreview && W.createCreatorPreview) { try { creatorPreview = W.createCreatorPreview(cv); } catch (e) { creatorPreview = null; } }
+  /* v54(#49984): 선택창이 열리면 미로딩 클래스 GLB 전부 즉시 로드 시작 → 완료 콜백이 미리보기 갱신 */
+  try { if (D.V96 && D.V96.api && D.V96.api.preloadHeroes) D.V96.api.preloadHeroes(); } catch (e) {}
   creatorRender();
   for (const panel of m.querySelectorAll('.cr-body, .cr-options')) panel.scrollTop = 0;
   $('#crClose')?.focus({preventScroll:true});
@@ -883,15 +940,15 @@ $('#crStart') && $('#crStart').addEventListener('click', () => {
   const isNew = draft.isNew, _clsCh = draft.clsChanged, _nameCh = draft.nameChanged;
   const ni0=$('#crNameInput');
   if (isNew || _nameCh || (ni0 && ni0.value.trim()!==draft.nextName)) {
-    const checked=creatorNameResult;const current=creatorCheckName(ni0?.value);
-    if (!current.ok || !checked?.ok || checked.name !== current.name) {
-      creatorShowNameCheck(current.ok
-        ? {...current, ok:false, scope:'pending', message:'이름 확인을 눌러 주세요.'}
-        : current);
-      (current.ok ? $('#crNameCheck') : ni0)?.focus();
-      $('#crNameStatus')?.scrollIntoView({block:'nearest'});
+    const current=creatorCheckName(ni0?.value);
+    /* v54(#50003~#50018 · #50028): 이름이 유효하면 `이름 확인`을 누르지 않아도 자동 통과 — 빈 칸·금칙어만 막고 토스트+흔들림 */
+    if (!current.ok) {
+      creatorShowNameCheck(current);
+      creatorNameFailFx(current);
       return;
     }
+    const checked=creatorNameResult;
+    if (!(checked?.ok && checked.name === current.name)) creatorShowNameCheck(current);
   }
   if(!isNew && !_clsCh && !_nameCh){ UI.closeCreator(); return; }
   /* v9.8-C Rule #17: 첫 생성 on New Game 무료 · 시작 후에는 변경권 소모 */
@@ -905,6 +962,13 @@ $('#crStart') && $('#crStart').addEventListener('click', () => {
     }
     if (_clsCh) g.shop.clsChange = (g.shop.clsChange || 0) - 1;
     if (_nameCh) g.shop.nameChange = (g.shop.nameChange || 0) - 1;
+  }
+  /* v54(#49984): 선택한 클래스 3D 모델이 아직 없으면 knight로 폴백 저장하지 않고 로딩을 기다린다 */
+  if (!(W.ASSETS && W.ASSETS.heroes && W.ASSETS.heroes[creatorCls])) {
+    try { if (D.V96 && D.V96.api && D.V96.api.preloadHeroes) D.V96.api.preloadHeroes(); } catch (e) {}
+    try { creatorPreviewRender(); } catch (e) {}
+    creatorToast((D.HERO_CLASSES[creatorCls] ? D.HERO_CLASSES[creatorCls].ko : '모험가') + ' 모델을 불러오는 중이에요! 잠시 후 다시 눌러 주세요.');
+    return;
   }
   g.hero = g.hero || {cls:'knight',gearLv:1};
   g.hero.cls = creatorCls; g.hero.tint = creatorTint | 0;
@@ -999,5 +1063,16 @@ window.__CPL_V92_API = {
   heroRigInfo(){ const Fd = W.field; if (!Fd || !Fd.hero) return null; const h = Fd.hero; let visibleWeaponNodes = []; try { h.model.traverse(o => { if (o.name && /(1h_|2h_|offhand|knife|sword|axe|dagger|crossbow|bow|staff|wand|shield|mug|arrow|quiver|blade|club|weapon|hammer)/i.test(o.name) && o.visible && o.name !== 'handslot.r' && o.name !== 'handslot.l') visibleWeaponNodes.push(o.name); }); } catch (e) {} return { cls: h.cls, hasBoneR: !!h.boneR, hasBoneL: !!h.boneL, propParent: h.prop && h.prop.parent ? (h.prop.parent.name || h.prop.parent.type) : null, propGrandParent: h.prop && h.prop.parent && h.prop.parent.parent ? (h.prop.parent.parent.name || '') : '', shieldParent: h.shieldProp && h.shieldProp.parent ? (h.shieldProp.parent.name || h.shieldProp.parent.type) : null, visibleBuiltinWeapons: visibleWeaponNodes, groupChildren: h.group.children.length }; },
   dungeonActions(){ return { skillCd: W.dungeon?.skillCd || 0, dodgeCd: W.dungeon?.dodgeCd || 0, state: W.dungeonState ? W.dungeonState().state : null }; }
 };
+
+/* v54(#49867·43289): 여기어때 잘난체(Jalnan) 워밍업 — document.fonts.ready 보장 (플로팅·#comboHud·캔버스 텍스트 공통) */
+(function warmJalnan(){
+  try {
+    if (!document.fonts || !document.fonts.load) return;
+    const ping = () => { try { document.fonts.load("400 16px 'Jalnan'"); document.fonts.load("800 16px 'Jalnan'"); } catch (e) {} };
+    ping();
+    if (document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(() => { document.documentElement.classList.add('jalnan-ready'); ping(); });
+    window.addEventListener('load', ping);
+  } catch (e) {}
+})();
 
 })(window.CPL);
