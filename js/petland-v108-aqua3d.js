@@ -17,7 +17,7 @@ const V108 = D.V108 = D.V108 || {};
 const THREE = window.THREE;
 
 /* ================================================================ 0) 에셋 목록 */
-const Q = '?v=47';
+const Q = '?v=48';
 const CUTE_BASE = 'assets/models/fish/cute/';
 const REEF_BASE = 'assets/models/golly_reef/';
 const S = 0.01;                      /* 1px = 0.01 unit (바다 26 x 16 unit) */

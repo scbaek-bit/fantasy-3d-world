@@ -315,13 +315,13 @@ function buildRushScene(){
   sc.background = new THREE.Color(0x7ec4ff);
   sc.fog = new THREE.Fog(0x9fd4f8, 70, 200);
   if (W.envTex) sc.environment = W.envTex;
-  sc.add(new THREE.HemisphereLight(0xfff4e0, 0x8a7452, 0.82));
+  sc.add(new THREE.HemisphereLight(0xfff4e0, 0x7b8ba2, 0.82)); /* v48: 시원한 스톤 노면에 맞춰 바닥 반사광을 중성 쿨톤으로 */
   const dir = new THREE.DirectionalLight(0xfff0cc, 1.0); dir.position.set(-8, 18, 12); sc.add(dir);
   const rfill = new THREE.DirectionalLight(0xa8d4ff, 0.36); rfill.position.set(8, 10, -6); sc.add(rfill);
   const cam = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 240); R.cam = cam;
-  // v9.4: 따뜻한 성벽 돌결 텍스처 (절차 256px) — 밋밋한 흰 다리 탈피
-  if (!W.tex.rushStone) W.tex.rushStone = (function(){ const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#cfa668'; x.fillRect(0, 0, 256, 256); const rr = D._rng(7712); for (let r = 0; r < 4; r++) for (let c2 = 0; c2 < 4; c2++) { const px = c2 * 64 + (r % 2 ? 32 : 0) - 16, py = r * 64 + (rr() - 0.5) * 5; x.fillStyle = ['#d7b174', '#c69c5c', '#dcb87e', '#bf9452'][((rr() * 4) | 0)]; x.fillRect(px + 2, py + 2, 60, 60); x.fillStyle = 'rgba(255,240,210,.35)'; x.fillRect(px + 4, py + 4, 56, 5); x.fillStyle = 'rgba(70,40,10,.3)'; x.fillRect(px + 4, py + 53, 56, 7); } for (let i = 0; i < 500; i++) { x.fillStyle = rr() < 0.5 ? 'rgba(80,50,20,.14)' : 'rgba(255,245,220,.12)'; x.beginPath(); x.arc(rr() * 256, rr() * 256, 1 + rr() * 2.2, 0, 6.29); x.fill(); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; })();
-  // 다리 바닥 (InstancedMesh 타일 5×70) — 따뜻한 모래석 + 중앙 왕도 붉은 러너
+  // v48: 차분한 연회청·크림 그레이 석재 벽돌 텍스처 (절차 256px) — 주황 큐브 펫·분대·보스가 한눈에 확 튀는 쿨톤 노면
+  if (!W.tex.rushStone) W.tex.rushStone = (function(){ const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#b3c1d1'; x.fillRect(0, 0, 256, 256); const rr = D._rng(7712); for (let r = 0; r < 4; r++) for (let c2 = 0; c2 < 4; c2++) { const px = c2 * 64 + (r % 2 ? 32 : 0) - 16, py = r * 64 + (rr() - 0.5) * 5; x.fillStyle = ['#c6d3e0', '#b5c4d4', '#bfccda', '#aab9ca'][((rr() * 4) | 0)]; x.fillRect(px + 2, py + 2, 60, 60); x.fillStyle = 'rgba(244,250,255,.42)'; x.fillRect(px + 4, py + 4, 56, 5); x.fillStyle = 'rgba(40,58,82,.28)'; x.fillRect(px + 4, py + 53, 56, 7); } for (let i = 0; i < 520; i++) { x.fillStyle = rr() < 0.5 ? 'rgba(36,52,74,.12)' : 'rgba(242,249,255,.15)'; x.beginPath(); x.arc(rr() * 256, rr() * 256, 1 + rr() * 2.2, 0, 6.29); x.fill(); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; })();
+  // 다리 바닥 (InstancedMesh 타일 5×70) — 연회청·크림 그레이 슬레이트 벽돌 + 부드러운 연회청 중앙 레인
   const deckGeo = new THREE.BoxGeometry(2.28, 0.3, 2.28);
   const deckMat = new THREE.MeshStandardMaterial({ map: W.tex.rushStone, color: 0xffffff, roughness: 0.86, envMapIntensity: 0.35 }); deckMat.map.repeat.set(1, 1);
   const deck = new THREE.InstancedMesh(deckGeo, deckMat, 5 * 70);
@@ -329,24 +329,24 @@ function buildRushScene(){
   let di = 0;
   for (let r = 0; r < 70; r++) for (let c = 0; c < 5; c++) {
     p4.set((c - 2) * 2.3, -0.15, 12 - r * 2.28); q4.identity(); m4.compose(p4, q4, s4); deck.setMatrixAt(di, m4);
-    col.setHex(c === 2 ? ((r % 2) ? 0xe07a62 : 0xd0684f) : ((r + c) % 2 ? 0xffe2ae : 0xf2cf98)); deck.setColorAt(di, col); di++;
+    col.setHex(c === 2 ? ((r % 2) ? 0x8fa6c4 : 0x7f97b6) : ((r + c) % 2 ? 0xe9f1f8 : 0xd5e0ec)); deck.setColorAt(di, col); di++;
   }
   deck.instanceMatrix.needsUpdate = true; if (deck.instanceColor) deck.instanceColor.needsUpdate = true; sc.add(deck);
-  // 좌우 성벽 + 총안 (InstancedMesh) — 돌결 텍스처 + 따뜻한 사암 톤
+  // 좌우 성벽 + 총안 (InstancedMesh) — 돌결 텍스처 + 차분한 쿨 그레이 석재 톤
   const wallGeo = new THREE.BoxGeometry(0.8, 1.5, 2.28); const wallCount = 2 * 70;
-  const wallMat2 = new THREE.MeshStandardMaterial({ map: W.tex.rushStone, color: 0xe6cfa0, roughness: 0.86, envMapIntensity: 0.3 });
+  const wallMat2 = new THREE.MeshStandardMaterial({ map: W.tex.rushStone, color: 0xdde5ee, roughness: 0.86, envMapIntensity: 0.3 });
   const walls = new THREE.InstancedMesh(wallGeo, wallMat2, wallCount);
   let wi = 0;
-  for (let r = 0; r < 70; r++) for (const s of [-1, 1]) { p4.set(s * 6.05, 0.75, 12 - r * 2.28); q4.identity(); m4.compose(p4, q4, s4); walls.setMatrixAt(wi, m4); col.setHex(r % 2 ? 0xffe8bd : 0xf0d2a0); walls.setColorAt(wi, col); wi++; }
+  for (let r = 0; r < 70; r++) for (const s of [-1, 1]) { p4.set(s * 6.05, 0.75, 12 - r * 2.28); q4.identity(); m4.compose(p4, q4, s4); walls.setMatrixAt(wi, m4); col.setHex(r % 2 ? 0xf2f6fb : 0xdce4ee); walls.setColorAt(wi, col); wi++; }
   walls.instanceMatrix.needsUpdate = true; if (walls.instanceColor) walls.instanceColor.needsUpdate = true; sc.add(walls);
   const crenGeo = new THREE.BoxGeometry(0.85, 0.55, 1.05);
-  const crens = new THREE.InstancedMesh(crenGeo, new THREE.MeshStandardMaterial({ color: 0xfff1d6, roughness: 0.82 }), 140);
+  const crens = new THREE.InstancedMesh(crenGeo, new THREE.MeshStandardMaterial({ color: 0xeef3f8, roughness: 0.82 }), 140);
   let ci = 0; for (let r = 0; r < 70; r++) for (const s of [-1, 1]) { p4.set(s * 6.05, 1.75, 12 - r * 2.28); q4.identity(); m4.compose(p4, q4, s4); crens.setMatrixAt(ci++, m4); }
   crens.instanceMatrix.needsUpdate = true; sc.add(crens);
   // 성탑 · 횃불 · 원경 성
-  const towerMat = new THREE.MeshStandardMaterial({ color: 0xc9b898, roughness: 0.9 });
+  const towerMat = new THREE.MeshStandardMaterial({ color: 0xb8c5d5, roughness: 0.9 });
   for (let i = 0; i < 6; i++) { const z = 6 - i * 22; for (const s of [-1, 1]) { const tw = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, 9 + (i % 2) * 2, 8), towerMat); tw.position.set(s * 11.5, 4.2, z); sc.add(tw); const rf = new THREE.Mesh(new THREE.ConeGeometry(2.9, 3.2, 8), new THREE.MeshStandardMaterial({ color: 0xd2603c, roughness: 0.8 })); rf.position.set(s * 11.5, 10.4, z); sc.add(rf); } }
-  const gateArch = new THREE.Mesh(new THREE.BoxGeometry(9, 8, 1.6), new THREE.MeshStandardMaterial({ color: 0xb9a98c, roughness: 0.85 })); gateArch.position.set(0, 4, -148); sc.add(gateArch);
+  const gateArch = new THREE.Mesh(new THREE.BoxGeometry(9, 8, 1.6), new THREE.MeshStandardMaterial({ color: 0xa9b7c9, roughness: 0.85 })); gateArch.position.set(0, 4, -148); sc.add(gateArch);
   const fl = W.ASSETS.vfx.flame_02;
   for (let i = 0; i < 8; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: fl || null, color: 0xffb060, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); sp.position.set(i % 2 ? 5.6 : -5.6, 2.5, 4 - (i >> 1) * 18); sp.scale.setScalar(1.6); sc.add(sp); }
   // v9.3: 맑은 낮 하늘 구름 + 성벽 깃발 배너 (화사한 대낮 원정길)
@@ -383,7 +383,7 @@ function buildRushScene(){
     } }
     // 다리 안쪽 발광 마법 기둥 (5m 간격, 좌우 교대)
     for (let i = 0; i < 14; i++) { const sd = i % 2 ? 1 : -1; const z = -4 - i * 10;
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 1.5, 8), new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.8 })); col.position.set(sd * 4.55, 0.75, z); sc.add(col);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 1.5, 8), new THREE.MeshStandardMaterial({ color: 0xdde6f0, roughness: 0.8 })); col.position.set(sd * 4.55, 0.75, z); sc.add(col);
       const orb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: sd > 0 ? 0x63d8ff : 0xffc531 })); orb.position.set(sd * 4.55, 1.72, z); sc.add(orb);
       const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: sd > 0 ? 0x63d8ff : 0xffc531, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending })); gl.position.set(sd * 4.55, 1.72, z); gl.scale.setScalar(1.7); sc.add(gl);
     }
@@ -1345,46 +1345,414 @@ W.svTheme = function(k){ return SV_THEMES[k] || SV_THEMES.forest; };
 
 /* 지오메트리 병합(비인덱스) — 선인장·발광 결정 인스턴스 1 드로우콜용 */
 function svMergeGeos(parts){
-  const pos = [], nor = [];
+  const pos = [], nor = [], col = [];
+  const tc = new THREE.Color();
   parts.forEach((part) => {
     const g = part[0]; const c = g.index ? g.toNonIndexed() : g.clone();
     const tx = part[1] || 0, ty = part[2] || 0, tz = part[3] || 0, rz = part[4] || 0;
     if (tx || ty || tz || rz) { const m = new THREE.Matrix4().makeRotationZ(rz); m.setPosition(tx, ty, tz); c.applyMatrix4(m); }
-    const pa = c.attributes.position, na = c.attributes.normal;
-    for (let i = 0; i < pa.count; i++) { pos.push(pa.getX(i), pa.getY(i), pa.getZ(i)); nor.push(na.getX(i), na.getY(i), na.getZ(i)); }
+    const pa = c.attributes.position, na = c.attributes.normal; const hasCol = part[5] != null; if (hasCol) tc.set(part[5]);
+    for (let i = 0; i < pa.count; i++) { pos.push(pa.getX(i), pa.getY(i), pa.getZ(i)); nor.push(na.getX(i), na.getY(i), na.getZ(i)); if (hasCol) col.push(tc.r, tc.g, tc.b); }
     try { c.dispose(); } catch (e) {}
   });
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  if (col.length) geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.computeBoundingSphere(); geo.computeBoundingBox();
   return geo;
 }
-/* 사막 모래 바닥 텍스처 (seamless 512) */
-function svMakeSandFloorTex(){
-  const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
-  x.fillStyle = '#e8bb7c'; x.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 70; i++) { const px = (i * 89 + 31) % 512, py = (i * 137 + 53) % 512, rx = 30 + (i % 5) * 14, ry = 14 + (i % 4) * 8; x.fillStyle = ['rgba(247,214,154,.55)', 'rgba(214,158,96,.42)', 'rgba(252,228,174,.38)', 'rgba(198,140,82,.34)'][i % 4]; x.beginPath(); x.ellipse(px, py, rx, ry, (i % 3) * 0.6, 0, 6.29); x.fill(); }
-  for (let i = 0; i < 14; i++) { x.strokeStyle = i % 2 ? 'rgba(255,241,206,.42)' : 'rgba(172,112,52,.24)'; x.lineWidth = 2 + (i % 3); x.beginPath(); for (let px = 0; px <= 512; px += 8) { const py = i * 37 + 12 + Math.sin(px * 0.024 + i * 1.3) * 7; if (px === 0) x.moveTo(px, py); else x.lineTo(px, py); } x.stroke(); }
-  for (let i = 0; i < 1500; i++) { const a = (Math.sin(i * 12.9898) * 43758.5453) % 1, b = (Math.sin(i * 78.233) * 12543.123) % 1; x.fillStyle = i % 2 ? 'rgba(255,246,220,.52)' : 'rgba(150,96,46,.26)'; x.beginPath(); x.arc(Math.abs(a) * 512, Math.abs(b) * 512, 0.8 + (i % 3) * 0.7, 0, 6.29); x.fill(); }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(28, 28); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.needsUpdate = true; return t;
+/* ==== v48(?v=48): 펫 서바이벌 3맵 바닥·중앙 광장·흙길 절차 텍스처 (불규칙 모자이크 + 풍화/침식 블렌딩 + 잔돌/꽃 디테일 · ① 톤 명암만 유지) ==== */
+/* 공용: 캔버스 → sRGB 타일 텍스처 */
+function svCanvasTex(c, rx, ry){
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (rx) t.repeat.set(rx, ry || rx);
+  t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
-/* 달빛 유적 남보라 석재 타일 바닥 텍스처 (seamless 512 · 4×4 슬라브) */
-function svMakeRuinFloorTex(){
-  const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
-  x.fillStyle = '#1a1740'; x.fillRect(0, 0, 512, 512);
-  const cols = ['#3a3570', '#332e66', '#413b7c', '#2d2861', '#3d3776', '#353066'];
-  for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) {
-    const px = k * 128, py = r * 128; const col = cols[(r * 4 + k * 3) % cols.length];
-    x.fillStyle = col; x.fillRect(px + 4, py + 4, 120, 120);
-    x.strokeStyle = 'rgba(176,164,255,.26)'; x.lineWidth = 3; x.beginPath(); x.moveTo(px + 5, py + 123); x.lineTo(px + 5, py + 5); x.lineTo(px + 123, py + 5); x.stroke();
-    x.strokeStyle = 'rgba(6,4,22,.55)'; x.lineWidth = 3; x.beginPath(); x.moveTo(px + 123, py + 6); x.lineTo(px + 123, py + 123); x.lineTo(px + 6, py + 123); x.stroke();
-    if ((r + k) % 3 === 0) { x.strokeStyle = 'rgba(10,8,30,.6)'; x.lineWidth = 2; x.beginPath(); x.moveTo(px + 24 + (k * 17) % 40, py + 18); x.lineTo(px + 48 + (k * 11) % 30, py + 58); x.lineTo(px + 38 + (r * 13) % 30, py + 96); x.stroke(); }
+/* 공용: 불규칙 다각형 돌 꼭짓점 (로컬 좌표 · 중심 0,0) */
+function svStonePts(r, n, jit, rng, rot){
+  const pts = [];
+  for (let k = 0; k < n; k++) {
+    const a = (rot || 0) + (k / n) * TAU + (rng() - 0.5) * (TAU / n) * 0.42;
+    const rr = r * (1 - jit + rng() * jit * 2);
+    pts.push([Math.cos(a) * rr, Math.sin(a) * rr]);
   }
-  x.strokeStyle = '#141132'; x.lineWidth = 7;
-  for (let i = 0; i <= 4; i++) { x.beginPath(); x.moveTo(i * 128, 0); x.lineTo(i * 128, 512); x.stroke(); x.beginPath(); x.moveTo(0, i * 128); x.lineTo(512, i * 128); x.stroke(); }
-  for (let i = 0; i < 90; i++) { const px = (i * 97 + 13) % 512, py = (i * 151 + 29) % 512; x.fillStyle = i % 2 ? 'rgba(150,225,255,.62)' : 'rgba(196,164,255,.66)'; x.beginPath(); x.arc(px, py, 1 + (i % 3) * 0.8, 0, 6.29); x.fill(); }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(20, 20); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.needsUpdate = true; return t;
+  return pts;
+}
+/* 공용: 돌 하나 — 채움 + 안쪽 베벨 그라데이션(윗면 밝게·아래 어둡게) + 둥근 외곽선 */
+function svDrawStone(x, pts, fill){
+  let minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9;
+  x.beginPath();
+  for (let i = 0; i < pts.length; i++) { const p = pts[i]; if (p[0] < minx) minx = p[0]; if (p[0] > maxx) maxx = p[0]; if (p[1] < miny) miny = p[1]; if (p[1] > maxy) maxy = p[1]; if (i === 0) x.moveTo(p[0], p[1]); else x.lineTo(p[0], p[1]); }
+  x.closePath();
+  x.fillStyle = fill; x.fill();
+  x.save(); x.clip();
+  const g = x.createLinearGradient(minx, miny, maxx, maxy);
+  g.addColorStop(0, 'rgba(255,255,255,.22)'); g.addColorStop(0.42, 'rgba(255,255,255,0)'); g.addColorStop(0.70, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.26)');
+  x.fillStyle = g; x.fillRect(minx - 3, miny - 3, maxx - minx + 6, maxy - miny + 6);
+  x.fillStyle = 'rgba(255,255,255,.10)';
+  x.beginPath(); x.arc(minx + (maxx - minx) * 0.3, miny + (maxy - miny) * 0.32, 1.6, 0, TAU); x.fill();
+  x.beginPath(); x.arc(minx + (maxx - minx) * 0.62, miny + (maxy - miny) * 0.6, 1.1, 0, TAU); x.fill();
+  x.restore();
+  x.lineJoin = 'round'; x.strokeStyle = 'rgba(8,12,26,.42)'; x.lineWidth = 3; x.stroke();
+}
+function svWrapFn(x, S){
+  return (px, py, pad, fn) => { const xs = [0], ys = [0]; if (px < pad) xs.push(S); if (px > S - pad) xs.push(-S); if (py < pad) ys.push(S); if (py > S - pad) ys.push(-S); for (const ox of xs) for (const oy of ys) { x.save(); x.translate(ox, oy); fn(); x.restore(); } };
+}
+/* v48: 속삭임 숲 바닥 — 이음매 없는 이끼 잔디 1024 (부드러운 큰 얼룩 + 이끼 뭉치 + 풀잎 + 토끼풀·들꽃·잔돌·마른가지) */
+function svMakeForestFloorV48(){
+  const S = 1024; const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  const rng = D._rng(48011); const wrap = svWrapFn(x, S);
+  x.fillStyle = '#1d4a35'; x.fillRect(0, 0, S, S);
+  /* 1) 넓고 부드러운 명도·색조 얼룩 (하드한 타원 반복 제거) */
+  for (let i = 0; i < 46; i++) {
+    const px = rng() * S, py = rng() * S, r0 = 80 + rng() * 130;
+    const hue = i % 3 === 0 ? '58,128,84,' : i % 3 === 1 ? '16,54,40,' : '12,46,34,';
+    const a0 = 0.30 + rng() * 0.22;
+    wrap(px, py, r0, () => { const g = x.createRadialGradient(px, py, 0, px, py, r0); g.addColorStop(0, 'rgba(' + hue + a0 + ')'); g.addColorStop(0.55, 'rgba(' + hue + (a0 * 0.5) + ')'); g.addColorStop(1, 'rgba(' + hue + '0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, r0, 0, TAU); x.fill(); });
+  }
+  /* 2) 중간 크기 이끼 뭉치 — 불규칙한 여러 원을 겹쳐 자연스럽게 */
+  for (let i = 0; i < 110; i++) {
+    const px = rng() * S, py = rng() * S, r0 = 12 + rng() * 26;
+    const col2 = ['rgba(24,74,50,.5)', 'rgba(40,100,66,.44)', 'rgba(52,118,78,.36)', 'rgba(18,60,44,.5)'][(rng() * 4) | 0];
+    const bl = []; for (let q = 0; q < 4; q++) bl.push([(rng() - 0.5) * r0 * 1.5, (rng() - 0.5) * r0 * 1.5, r0 * (0.5 + rng() * 0.5), r0 * (0.34 + rng() * 0.34), rng() * 3]);
+    wrap(px, py, r0 * 2, () => { x.fillStyle = col2; for (let q = 0; q < 4; q++) { const b = bl[q]; x.beginPath(); x.ellipse(px + b[0], py + b[1], b[2], b[3], b[4], 0, TAU); x.fill(); } });
+  }
+  /* 3) 흙 내음 나는 어두운 흙바닥 얼룩 + 마른가지 */
+  for (let i = 0; i < 16; i++) {
+    const px = rng() * S, py = rng() * S, r0 = 26 + rng() * 40;
+    wrap(px, py, r0, () => { const g = x.createRadialGradient(px, py, 0, px, py, r0); g.addColorStop(0, 'rgba(48,42,26,.42)'); g.addColorStop(0.6, 'rgba(48,42,26,.2)'); g.addColorStop(1, 'rgba(48,42,26,0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, r0, 0, TAU); x.fill(); });
+  }
+  for (let i = 0; i < 26; i++) {
+    const px = rng() * S, py = rng() * S, ln = 10 + rng() * 16, a2 = rng() * TAU, w0 = 1.4 + rng() * 1.4;
+    x.strokeStyle = 'rgba(120,94,54,.5)'; x.lineWidth = w0;
+    wrap(px, py, 26, () => { x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a2) * ln, py + Math.sin(a2) * ln); x.stroke(); });
+  }
+  /* 4) 잔디 풀잎 — 1024px(≈10.45m) 기준 4~9cm 길이 */
+  for (let i = 0; i < 5200; i++) {
+    const r = rng(); const px = rng() * S, py = rng() * S, ln = 4 + rng() * 6, a2 = -Math.PI / 2 + (rng() - 0.5) * 1.0, w = 1 + rng() * 1.3;
+    x.strokeStyle = r < 0.38 ? 'rgba(26,80,52,.72)' : r < 0.72 ? 'rgba(78,150,96,.62)' : 'rgba(132,200,124,.48)'; x.lineWidth = w;
+    wrap(px, py, 12, () => { x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a2) * ln, py + Math.sin(a2) * ln); x.stroke(); });
+  }
+  /* 5) 토끼풀 뭉치 */
+  for (let i = 0; i < 34; i++) {
+    const px = rng() * S, py = rng() * S, r0 = 2.4 + rng() * 1.8, rot = rng() * TAU; const cc = i % 2 ? 'rgba(98,178,108,.8)' : 'rgba(66,146,92,.82)';
+    wrap(px, py, 12, () => { x.fillStyle = cc; for (let q = 0; q < 3; q++) { const a2 = rot + q * TAU / 3; x.beginPath(); x.arc(px + Math.cos(a2) * r0, py + Math.sin(a2) * r0, r0, 0, TAU); x.fill(); } });
+  }
+  /* 6) 들꽃 — 흰·노랑·연하늘·분홍 */
+  const fl = ['rgba(255,252,235,.92)', 'rgba(255,236,140,.95)', 'rgba(186,224,255,.88)', 'rgba(255,178,212,.9)'];
+  for (let i = 0; i < 150; i++) {
+    const px = rng() * S, py = rng() * S, fr = 1.6 + rng() * 1.8, cc = fl[(rng() * fl.length) | 0], rot = rng() * TAU;
+    wrap(px, py, 10, () => { x.fillStyle = cc; for (let q = 0; q < 5; q++) { const a2 = rot + q * TAU / 5; x.beginPath(); x.arc(px + Math.cos(a2) * fr, py + Math.sin(a2) * fr, fr * 0.62, 0, TAU); x.fill(); } x.fillStyle = 'rgba(255,190,60,.95)'; x.beginPath(); x.arc(px, py, fr * 0.5, 0, TAU); x.fill(); });
+  }
+  /* 7) 잔돌 */
+  for (let i = 0; i < 60; i++) {
+    const px = rng() * S, py = rng() * S, pr = 2 + rng() * 3.6, rot = rng() * 3; const cc = ['#6f7f9c', '#8a98b0', '#5f6f8c', '#7c8aa4'][(rng() * 4) | 0];
+    wrap(px, py, 10, () => { x.fillStyle = 'rgba(8,16,22,.4)'; x.beginPath(); x.ellipse(px + 1, py + 1.4, pr, pr * 0.7, rot, 0, TAU); x.fill(); x.fillStyle = cc; x.beginPath(); x.ellipse(px, py, pr, pr * 0.7, rot, 0, TAU); x.fill(); x.fillStyle = 'rgba(255,255,255,.3)'; x.beginPath(); x.arc(px - pr * 0.25, py - pr * 0.25, pr * 0.32, 0, TAU); x.fill(); });
+  }
+  return svCanvasTex(c, 44, 44);
+}
+/* v48: 황금 사막 바닥 — 이음매 없는 모래 1024 (소프트 사구 빛 얼룩 + 바람결 + 고운 모래 알갱이 + 잔돌·마른가지) */
+function svMakeSandFloorTex(){
+  const S = 1024; const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  const rng = D._rng(48012); const wrap = svWrapFn(x, S);
+  x.fillStyle = '#e8bb7c'; x.fillRect(0, 0, S, S);
+  /* 1) 큰 모래빛 얼룩 — 부드러운 원형 그라데이션 (하드한 타원 ❌) */
+  for (let i = 0; i < 44; i++) {
+    const px = rng() * S, py = rng() * S, r0 = 90 + rng() * 150;
+    const col3 = i % 2 === 0 ? '250,222,168,' : '204,146,86,'; const a0 = 0.26 + rng() * 0.22;
+    wrap(px, py, r0, () => { const g = x.createRadialGradient(px, py, 0, px, py, r0); g.addColorStop(0, 'rgba(' + col3 + a0 + ')'); g.addColorStop(0.55, 'rgba(' + col3 + (a0 * 0.5) + ')'); g.addColorStop(1, 'rgba(' + col3 + '0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, r0, 0, TAU); x.fill(); });
+  }
+  /* 2) 사구 바람결 — 길게 흐르는 완만한 곡선 (굵은 빛 띠 + 가는 그림자 선) */
+  for (let i = 0; i < 20; i++) {
+    const y0 = rng() * S, amp = 8 + rng() * 16, ph = rng() * 6, fr2 = 0.008 + rng() * 0.01, w = 5 + rng() * 11, light = i % 2 === 0;
+    const pts = []; for (let px = -20; px <= S + 20; px += 16) pts.push([px, y0 + Math.sin(px * fr2 + ph) * amp + Math.sin(px * fr2 * 2.3 + ph * 1.7) * amp * 0.32]);
+    const col3 = light ? 'rgba(252,228,178,.30)' : 'rgba(178,120,62,.20)';
+    for (const oy of [0, -S, S]) { x.save(); x.translate(0, oy); x.strokeStyle = col3; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); pts.forEach((p, k2) => k2 ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke(); x.restore(); }
+  }
+  for (let i = 0; i < 30; i++) {
+    const y0 = rng() * S, amp = 4 + rng() * 9, ph = rng() * 6, fr2 = 0.013 + rng() * 0.012, w = 1.4 + rng() * 1.8, light = i % 2 === 0;
+    const pts = []; for (let px = -20; px <= S + 20; px += 14) pts.push([px, y0 + Math.sin(px * fr2 + ph) * amp]);
+    const col3 = light ? 'rgba(255,242,208,.38)' : 'rgba(166,108,52,.24)';
+    for (const oy of [0, -S, S]) { x.save(); x.translate(0, oy); x.strokeStyle = col3; x.lineWidth = w; x.beginPath(); pts.forEach((p, k2) => k2 ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke(); x.restore(); }
+  }
+  /* 3) 고운 모래 알갱이 */
+  for (let i = 0; i < 9000; i++) {
+    const px = rng() * S, py = rng() * S, pr = 0.7 + rng() * 1.0; x.fillStyle = i % 2 ? 'rgba(255,246,220,.5)' : 'rgba(150,96,46,.25)';
+    x.beginPath(); x.arc(px, py, pr, 0, TAU); x.fill();
+  }
+  /* 4) 잔돌·자갈 — 살짝 그림자 + 하이라이트 */
+  for (let i = 0; i < 90; i++) {
+    const px = rng() * S, py = rng() * S, pr = 2 + rng() * 3.6, rot = rng() * 3; const cc = ['#9d7448', '#b58a56', '#8a6a46', '#a3825c', '#8f8064'][(rng() * 5) | 0];
+    wrap(px, py, 12, () => { x.fillStyle = 'rgba(110,70,30,.3)'; x.beginPath(); x.ellipse(px + 1, py + 1.6, pr, pr * 0.7, rot, 0, TAU); x.fill(); x.fillStyle = cc; x.beginPath(); x.ellipse(px, py, pr, pr * 0.7, rot, 0, TAU); x.fill(); x.fillStyle = 'rgba(255,236,200,.36)'; x.beginPath(); x.arc(px - pr * 0.24, py - pr * 0.24, pr * 0.34, 0, TAU); x.fill(); });
+  }
+  /* 5) 마른 가지 · 작은 갈라진 틈 */
+  for (let i = 0; i < 26; i++) {
+    const px = rng() * S, py = rng() * S, ln = 9 + rng() * 10, a2 = rng() * TAU;
+    x.strokeStyle = 'rgba(146,108,52,.45)'; x.lineWidth = 1.4;
+    wrap(px, py, 24, () => { x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a2) * ln, py + Math.sin(a2) * ln); x.lineTo(px + Math.cos(a2 + 0.5) * ln * 0.6, py + Math.sin(a2 + 0.5) * ln * 0.6); x.stroke(); });
+  }
+  return svCanvasTex(c, 28, 28);
+}
+/* v48: 달빛 유적 바닥 — 이음매 없는 남보라 불규칙 깃발 돌 모자이크 1024 (빠진 돌·균열·달빛 얼룩·발광 가루) */
+function svMakeRuinFloorTex(){
+  const S = 1024; const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  const rng = D._rng(48013); const wrap = svWrapFn(x, S);
+  x.fillStyle = '#141132'; x.fillRect(0, 0, S, S);
+  /* 1) 달빛·오로라 얼룩 (부드러운 빛 번짐) */
+  for (let i = 0; i < 26; i++) {
+    const px = rng() * S, py = rng() * S, r0 = 90 + rng() * 150;
+    const col3 = i % 3 === 0 ? '128,116,255,' : i % 3 === 1 ? '86,176,224,' : '72,62,168,'; const a0 = 0.16 + rng() * 0.14;
+    const g = x.createRadialGradient(px, py, 0, px, py, r0); g.addColorStop(0, 'rgba(' + col3 + a0 + ')'); g.addColorStop(0.55, 'rgba(' + col3 + (a0 * 0.5) + ')'); g.addColorStop(1, 'rgba(' + col3 + '0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, r0, 0, TAU); x.fill();
+  }
+  /* 2) 불규칙 깃발 돌 모자이크 — 줄마다 반 칸 엇갈린 8×8 지터 그리드, 일부 빠진 돌 */
+  const G = 8, cell = S / G;
+  const pal = ['#3a3570', '#332e66', '#413b7c', '#2d2861', '#3d3776', '#353066', '#3f397a', '#2f2a63'];
+  const stones = [];
+  for (let gy = 0; gy < G; gy++) for (let gx = 0; gx < G; gx++) {
+    const off = (gy % 2) ? cell * 0.5 : 0;
+    const cx = ((gx * cell + off + cell * 0.5 + (rng() - 0.5) * cell * 0.34) % S + S) % S;
+    const cy = gy * cell + cell * 0.5 + (rng() - 0.5) * cell * 0.34;
+    if (rng() < 0.085) continue;
+    const r = cell * (0.46 + rng() * 0.10);
+    const n = 5 + ((rng() * 3) | 0);
+    const pts = svStonePts(r, n, 0.16, rng, rng() * TAU);
+    stones.push({ cx: cx, cy: cy, r: r, pts: pts, col: pal[(rng() * pal.length) | 0] });
+  }
+  const offsFor = (cx, cy, pad) => { const xs = [0], ys = [0]; if (cx < pad) xs.push(S); if (cx > S - pad) xs.push(-S); if (cy < pad) ys.push(S); if (cy > S - pad) ys.push(-S); return [xs, ys]; };
+  /* 그림자 → 돌 윗면 */
+  stones.forEach(s => { const o = offsFor(s.cx, s.cy, s.r + 8); for (const ox of o[0]) for (const oy of o[1]) { x.save(); x.translate(s.cx + ox + 2.5, s.cy + oy + 3.5); x.fillStyle = 'rgba(4,3,18,.55)'; x.beginPath(); s.pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.fill(); x.restore(); } });
+  stones.forEach(s => { const o = offsFor(s.cx, s.cy, s.r + 8); for (const ox of o[0]) for (const oy of o[1]) svDrawStone(x, s.pts.map(p => [p[0] + s.cx + ox, p[1] + s.cy + oy]), s.col); });
+  /* 3) 균열 — 돌 위를 가르는 가는 금 */
+  x.lineCap = 'round';
+  for (let i = 0; i < 90; i++) {
+    const s = stones[(rng() * stones.length) | 0]; if (!s) continue;
+    let px = (rng() - 0.5) * s.r * 1.4, py = (rng() - 0.5) * s.r * 1.4; const seg = []; for (let q = 0; q < 3; q++) { px += (rng() - 0.5) * s.r * 0.9; py += (rng() - 0.5) * s.r * 0.9; seg.push([px, py]); }
+    const w0 = 1.2 + rng() * 1.6; const o = offsFor(s.cx, s.cy, s.r + 8);
+    for (const ox of o[0]) for (const oy of o[1]) { x.strokeStyle = 'rgba(10,8,30,.62)'; x.lineWidth = w0; x.beginPath(); x.moveTo(s.cx + ox + seg[0][0] * 0.3, s.cy + oy + seg[0][1] * 0.3); seg.forEach(p => x.lineTo(s.cx + ox + p[0], s.cy + oy + p[1])); x.stroke(); }
+  }
+  /* 4) 부서진 틈 — 어둠 + 잔돌 파편 */
+  for (let i = 0; i < 26; i++) {
+    const px = rng() * S, py = rng() * S, ur = 10 + rng() * 22, ryf = 0.62 + rng() * 0.3, rot = rng() * 3;
+    const frag = []; for (let q = 0; q < 5; q++) frag.push([(rng() - 0.5) * ur * 1.8, (rng() - 0.5) * ur * 1.8, 2.5 + rng() * 4, rng() * 3, pal[(rng() * pal.length) | 0]]);
+    wrap(px, py, ur * 2.4, () => { x.fillStyle = 'rgba(12,10,34,.55)'; x.beginPath(); x.ellipse(px, py, ur, ur * ryf, rot, 0, TAU); x.fill(); frag.forEach(f => { x.fillStyle = f[4]; x.beginPath(); x.ellipse(px + f[0], py + f[1], f[2], f[2] * 0.7, f[3], 0, TAU); x.fill(); }); });
+  }
+  /* 5) 달빛 룬 가루 · 결정 파편 (연하늘/연보라) */
+  for (let i = 0; i < 190; i++) {
+    const px = rng() * S, py = rng() * S, pr = 1.1 + rng() * 1.9; const cc = i % 2 ? 'rgba(150,225,255,' : 'rgba(196,164,255,'; const aa = 0.42 + rng() * 0.5; const star = rng() < 0.28; const sr = 2.6 + rng() * 3.4;
+    wrap(px, py, 10, () => { x.fillStyle = cc + aa + ')'; if (star) { x.beginPath(); x.moveTo(px, py - sr); x.lineTo(px + sr * 0.58, py); x.lineTo(px, py + sr); x.lineTo(px - sr * 0.58, py); x.closePath(); x.fill(); } else { x.beginPath(); x.arc(px, py, pr, 0, TAU); x.fill(); } });
+  }
+  return svCanvasTex(c, 28, 28);
+}
+/* v48: 중앙 광장 — 테마별 1024 비반복 텍스처: 바닥 텍스처 위에 불규칙 모자이크를 깔고 외곽을 풀·모래·잔해로 부드럽게 침식 */
+function svMakePlazaTex(key){
+  const S = 1024, C0 = 512;
+  const k = key === 'desert' ? 'desert' : key === 'ruins' ? 'ruins' : 'forest';
+  const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  const rng = D._rng(k === 'desert' ? 48101 : k === 'ruins' ? 48102 : 48103);
+  /* 0) 바탕: 테마 바닥 텍스처를 실제 타일 크기 비율로 깔아 경계가 바닥으로 녹아든다 */
+  const fTex = k === 'desert' ? W.tex.svSandV46 : k === 'ruins' ? W.tex.svRuinV46 : W.tex.svMossV94;
+  const fImg = fTex && fTex.image;
+  x.fillStyle = k === 'desert' ? '#e8bb7c' : k === 'ruins' ? '#141132' : '#1d4a35'; x.fillRect(0, 0, S, S);
+  if (fImg) {
+    const n = k === 'forest' ? 2 : 1;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { try { x.drawImage(fImg, 0, 0, fImg.width, fImg.height, i * S / n, j * S / n, S / n, S / n); } catch (e) {} }
+  }
+  if (k === 'forest') { x.save(); x.globalCompositeOperation = 'multiply'; x.fillStyle = '#d6f0de'; x.fillRect(0, 0, S, S); x.restore(); }   /* 들판 바닥 틴트(0xd6f0de)와 동일하게 */
+  /* 1) 물결치는 침식 경계 반지름 */
+  const edgeR = (a) => 420 + 28 * Math.sin(a * 3 + 0.7) + 16 * Math.sin(a * 7 + 2.1) + 10 * Math.sin(a * 11 + 4.2);
+  /* 2) 불규칙 모자이크 — 지터 그리드 + 확률 탈락(풍화) + 외곽으로 흩어짐 */
+  const pal = k === 'desert'
+    ? ['#d9a45c', '#d29a50', '#e2b06a', '#c88f47', '#ddab64', '#d6a259', '#e6b672']
+    : k === 'ruins'
+      ? ['#5d5497', '#554d8f', '#675ea3', '#4d4684', '#61599c', '#595193', '#4a437e']
+      : ['#454c5d', '#4d5465', '#3f4657', '#52596a', '#42495a', '#4a5162', '#474e5f'];
+  const G = 12, cell = 880 / G;
+  const stones = [];
+  for (let gy = 0; gy < G; gy++) for (let gx = 0; gx < G; gx++) {
+    const px = C0 - 440 + (gx + 0.5 + (rng() - 0.5) * 0.22) * cell;
+    const py = C0 - 440 + (gy + 0.5 + (rng() - 0.5) * 0.22) * cell;
+    const dx = px - C0, dy = py - C0, d = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
+    const t = d / edgeR(ang);
+    if (t > 1.01) continue;
+    let keep = 1; if (t > 0.88) keep = Math.max(0.04, 1 - (t - 0.88) / 0.13 * 0.96);
+    if (rng() > keep) continue;
+    if (rng() < (k === 'ruins' ? 0.09 : 0.045)) continue;
+    const r = cell * (0.52 + rng() * 0.15) * (t > 0.94 ? 0.86 : 1);
+    const n = 5 + ((rng() * 3) | 0);
+    stones.push({ cx: px, cy: py, r: r, t: t, ang: ang, col: pal[(rng() * pal.length) | 0], pts: svStonePts(r, n, 0.25, rng, rng() * TAU) });
+  }
+  /* 돌 그림자 → 돌 윗면 */
+  stones.forEach(s => { x.save(); x.translate(s.cx + 3, s.cy + 4); x.fillStyle = 'rgba(6,10,24,.32)'; x.beginPath(); s.pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.fill(); x.restore(); });
+  stones.forEach(s => svDrawStone(x, s.pts.map(p => [p[0] + s.cx, p[1] + s.cy]), s.col));
+  /* 3) 테마별 풍화·침식 블렌딩 + 잔돌·꽃 디테일 */
+  if (k === 'forest') {
+    for (let i = 0; i < 170; i++) {
+      const a = rng() * TAU, rr = Math.sqrt(rng()) * 480;
+      const px = C0 + Math.cos(a) * rr, py = C0 + Math.sin(a) * rr, tt = rr / edgeR(a);
+      if (tt < 0.74 && rng() < 0.86) continue;
+      const gr = 5 + rng() * (tt > 0.9 ? 28 : 9);
+      const col2 = ['rgba(30,92,58,.55)', 'rgba(46,118,74,.5)', 'rgba(22,72,48,.55)', 'rgba(66,142,88,.44)'][(rng() * 4) | 0];
+      const bl = []; for (let q = 0; q < 4; q++) bl.push([(rng() - 0.5) * gr * 1.3, (rng() - 0.5) * gr * 1.3, gr * (0.45 + rng() * 0.5), gr * (0.32 + rng() * 0.38), rng() * 3]);
+      x.fillStyle = col2; for (let q = 0; q < 4; q++) { const b = bl[q]; x.beginPath(); x.ellipse(px + b[0], py + b[1], b[2], b[3], b[4], 0, TAU); x.fill(); }
+    }
+    for (let i = 0; i < 1100; i++) {
+      const a = rng() * TAU, rr = Math.sqrt(rng()) * 500;
+      const px = C0 + Math.cos(a) * rr, py = C0 + Math.sin(a) * rr, tt = rr / edgeR(a); if (tt < 0.78 && rng() < 0.72) continue;
+      const r0 = rng(); x.strokeStyle = r0 < 0.4 ? 'rgba(58,132,86,.9)' : r0 < 0.75 ? 'rgba(96,176,116,.85)' : 'rgba(146,214,140,.78)';
+      x.lineWidth = 1.4 + rng() * 1.4; const ln = 5 + rng() * 8, a2 = -Math.PI / 2 + (rng() - 0.5) * 1.1;
+      x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a2) * ln, py + Math.sin(a2) * ln); x.stroke();
+    }
+    const fl = ['rgba(255,252,235,.95)', 'rgba(255,236,140,.95)', 'rgba(186,224,255,.9)', 'rgba(255,178,212,.92)'];
+    for (let i = 0; i < 78; i++) {
+      const a = rng() * TAU, rr = 70 + Math.sqrt(rng()) * 420;
+      const px = C0 + Math.cos(a) * rr, py = C0 + Math.sin(a) * rr, tt = rr / edgeR(a); if (tt < 0.78 && rng() < 0.5) continue;
+      const cc = fl[(rng() * fl.length) | 0], fr = 2.8 + rng() * 2.4, rot = rng() * TAU;
+      x.fillStyle = cc; for (let p2 = 0; p2 < 5; p2++) { const fa = rot + p2 / 5 * TAU; x.beginPath(); x.arc(px + Math.cos(fa) * fr * 0.8, py + Math.sin(fa) * fr * 0.8, fr * 0.56, 0, TAU); x.fill(); }
+      x.fillStyle = 'rgba(255,196,60,.95)'; x.beginPath(); x.arc(px, py, fr * 0.42, 0, TAU); x.fill();
+    }
+    for (let i = 0; i < 56; i++) {
+      const a = rng() * TAU, rr = Math.sqrt(rng()) * 490;
+      const px = C0 + Math.cos(a) * rr, py = C0 + Math.sin(a) * rr, pr = 2.4 + rng() * 4.2, rot = rng() * 3; const cc = ['#6f7f9c', '#8a98b0', '#5f6f8c'][(rng() * 3) | 0];
+      x.fillStyle = 'rgba(8,16,26,.4)'; x.beginPath(); x.ellipse(px + 1.2, py + 1.6, pr, pr * 0.7, rot, 0, TAU); x.fill();
+      x.fillStyle = cc; x.beginPath(); x.ellipse(px, py, pr, pr * 0.7, rot, 0, TAU); x.fill();
+      x.fillStyle = 'rgba(255,255,255,.3)'; x.beginPath(); x.arc(px - pr * 0.25, py - pr * 0.25, pr * 0.34, 0, TAU); x.fill();
+    }
+  } else if (k === 'desert') {
+    for (let i = 0; i < 150; i++) {
+      const a = rng() * TAU, rr = 90 + Math.sqrt(rng()) * 390;
+      const px = C0 + Math.cos(a) * rr, py = C0 + Math.sin(a) * rr, tt = rr / edgeR(a);
+      if (tt < 0.74 && rng() < 0.66) continue;
+      const r0 = 12 + rng() * (tt > 0.86 ? 56 : 26), al = 0.42 + rng() * 0.42;
+      const g = x.createRadialGradient(px, py, 0, px, py, r0); g.addColorStop(0, 'rgba(232,187,124,' + al + ')'); g.addColorStop(0.6, 'rgba(232,187,124,' + (al * 0.72) + ')'); g.addColorStop(1, 'rgba(232,187,124,0)');
+      x.fillStyle = g; x.beginPath(); x.arc(px, py, r0, 0, TAU); x.fill();
+    }
+    for (let i = 0; i < 30; i++) {
+      const y0 = C0 - 460 + rng() * 920, amp = 4 + rng() * 9, ph = rng() * 6, fr2 = 0.012 + rng() * 0.012, w = 1.5 + rng() * 2.2, light = rng() < 0.5;
+      x.strokeStyle = light ? 'rgba(255,240,200,.34)' : 'rgba(176,116,56,.24)'; x.lineWidth = w;
+      x.beginPath(); for (let px = C0 - 470; px <= C0 + 470; px += 12) { const py = y0 + Math.sin(px * fr2 + ph) * amp; if (px === C0 - 470) x.moveTo(px, py); else x.lineTo(px, py); } x.stroke();
+    }
+    for (let i = 0; i < 90; i++) {
+      const a = rng() * TAU, rr = Math.sqrt(rng()) * 485;
+      const px = C0 + Math.cos(a) * rr, py = C0 + Math.sin(a) * rr, pr = 2.6 + rng() * 4.6, rot = rng() * 3; const cc = ['#9d7448', '#b58a56', '#8a6a46', '#a3825c'][(rng() * 4) | 0];
+      x.fillStyle = 'rgba(110,70,30,.3)'; x.beginPath(); x.ellipse(px + 1.2, py + 1.7, pr, pr * 0.68, rot, 0, TAU); x.fill();
+      x.fillStyle = cc; x.beginPath(); x.ellipse(px, py, pr, pr * 0.68, rot, 0, TAU); x.fill();
+      x.fillStyle = 'rgba(255,236,200,.34)'; x.beginPath(); x.arc(px - pr * 0.22, py - pr * 0.22, pr * 0.34, 0, TAU); x.fill();
+    }
+    for (let i = 0; i < 30; i++) {
+      const a = rng() * TAU, rr = 140 + rng() * 360;
+      const px = C0 + Math.cos(a) * rr, py = C0 + Math.sin(a) * rr, tt = rr / edgeR(a);
+      if (tt < 0.9 && rng() < 0.7) continue;
+      x.strokeStyle = 'rgba(146,110,54,.72)'; x.lineWidth = 1.6;
+      for (let q = 0; q < 6; q++) { const a2 = -Math.PI / 2 + (q - 2.5) * 0.32 + (rng() - 0.5) * 0.2, ln = 7 + rng() * 8; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a2) * ln, py + Math.sin(a2) * ln); x.stroke(); }
+    }
+  } else {
+    x.lineCap = 'round';
+    for (let i = 0; i < 70; i++) {
+      const s = stones[(rng() * stones.length) | 0]; if (!s) continue;
+      let px = s.cx + (rng() - 0.5) * s.r, py = s.cy + (rng() - 0.5) * s.r; const w0 = 1.4 + rng() * 1.8;
+      x.strokeStyle = 'rgba(10,8,30,.58)'; x.lineWidth = w0; x.beginPath(); x.moveTo(px, py);
+      for (let q = 0; q < 3; q++) { px += (rng() - 0.5) * s.r * 0.9; py += (rng() - 0.5) * s.r * 0.9; x.lineTo(px, py); } x.stroke();
+    }
+    for (let i = 0; i < 24; i++) {
+      const a = rng() * TAU, rr = Math.sqrt(rng()) * 445;
+      const px = C0 + Math.cos(a) * rr, py = C0 + Math.sin(a) * rr, tt = rr / edgeR(a); if (tt < 0.58) continue;
+      const ur = 12 + rng() * 26, ryf = 0.6 + rng() * 0.4, rot = rng() * 3;
+      const frag = []; for (let q = 0; q < 5; q++) frag.push([(rng() - 0.5) * ur * 1.6, (rng() - 0.5) * ur * 1.6, 3 + rng() * 4.4, rng() * 3, ['#5a5094', '#6c62a8', '#463f80'][(rng() * 3) | 0]]);
+      x.fillStyle = 'rgba(12,10,34,.68)'; x.beginPath(); x.ellipse(px, py, ur, ur * ryf, rot, 0, TAU); x.fill();
+      frag.forEach(f => { x.fillStyle = f[4]; x.beginPath(); x.ellipse(px + f[0], py + f[1], f[2], f[2] * 0.7, f[3], 0, TAU); x.fill(); });
+    }
+    for (let i = 0; i < 170; i++) {
+      const a = rng() * TAU, rr = Math.sqrt(rng()) * 485;
+      const px = C0 + Math.cos(a) * rr, py = C0 + Math.sin(a) * rr;
+      const cc = rng() < 0.5 ? 'rgba(150,225,255,' : 'rgba(196,164,255,'; const al = 0.4 + rng() * 0.5, star = rng() < 0.3, sr = 3 + rng() * 4, pr = 1.2 + rng() * 2;
+      x.fillStyle = cc + al + ')';
+      if (star) { x.beginPath(); x.moveTo(px, py - sr); x.lineTo(px + sr * 0.58, py); x.lineTo(px, py + sr); x.lineTo(px - sr * 0.58, py); x.closePath(); x.fill(); }
+      else { x.beginPath(); x.arc(px, py, pr, 0, TAU); x.fill(); }
+    }
+    for (let i = 0; i < 70; i++) {
+      const a = rng() * TAU, er = edgeR(a), rr = er * (0.86 + rng() * 0.22);
+      const px = C0 + Math.cos(a) * rr, py = C0 + Math.sin(a) * rr, pr = 2.6 + rng() * 5, rot = rng() * 3;
+      x.fillStyle = ['#5a5094', '#4a427e', '#6c62a8'][(rng() * 3) | 0]; x.beginPath(); x.ellipse(px, py, pr, pr * 0.7, rot, 0, TAU); x.fill();
+    }
+  }
+  return svCanvasTex(c, 1, 1);
+}
+/* v48: 광장으로 이어지는 흙길 — 울퉁불퉁한 가장자리(알파 컷아웃) + 테마별 길 노면 디테일 (192×1024) */
+function svMakePathTex(key){
+  const W0 = 192, H0 = 1024;
+  const k = key === 'desert' ? 'desert' : key === 'ruins' ? 'ruins' : 'forest';
+  const c = document.createElement('canvas'); c.width = W0; c.height = H0; const x = c.getContext('2d');
+  const rng = D._rng(k === 'desert' ? 48201 : k === 'ruins' ? 48202 : 48203);
+  /* 가장자리 곡선 (위→아래) + 양 끝단도 울퉁불퉁하게 잘려 직선 컷이 보이지 않는다 */
+  const N = 80; const L = [], R = [];
+  const topY = 14 + rng() * 10, botY = H0 - 16 - rng() * 12;
+  for (let i = 0; i <= N; i++) {
+    const v = i / N;
+    L.push(W0 * (0.07 + 0.08 * (0.5 + 0.5 * Math.sin(v * 27 + 1.2 + Math.sin(v * 9) * 1.6)) + 0.025 * Math.sin(v * 61)));
+    R.push(W0 * (0.93 - 0.08 * (0.5 + 0.5 * Math.sin(v * 23 + 4.3 + Math.sin(v * 7) * 1.5)) - 0.025 * Math.sin(v * 53 + 1)));
+  }
+  const K2 = 14, topPts = [], botPts = [];
+  for (let q = 0; q <= K2; q++) { const u = q / K2, env = Math.sin(u * Math.PI); topPts.push([L[0] + (R[0] - L[0]) * u, topY + (9 * Math.sin(u * 17 + 1.3) + 7 * Math.sin(u * 37 + 0.4)) * env]); botPts.push([R[N] + (L[N] - R[N]) * u, botY + (10 * Math.sin(u * 15 + 3.1) + 8 * Math.sin(u * 33 + 2.2)) * env]); }
+  x.beginPath(); x.moveTo(topPts[0][0], topPts[0][1]);
+  for (let q = 1; q <= K2; q++) x.lineTo(topPts[q][0], topPts[q][1]);
+  for (let i = 0; i <= N; i++) x.lineTo(R[i], topY + (botY - topY) * (1 - i / N));
+  for (let q = 1; q <= K2; q++) x.lineTo(botPts[q][0], botPts[q][1]);
+  for (let i = N; i >= 0; i--) x.lineTo(L[i], topY + (botY - topY) * (i / N));
+  x.closePath();
+  x.fillStyle = k === 'forest' ? '#46352a' : k === 'desert' ? '#d7a260' : '#4d4786'; x.fill();
+  x.save(); x.clip();
+  if (k === 'forest') {
+    for (let i = 0; i < 900; i++) { const px = rng() * W0, py = rng() * H0, pr = 1 + rng() * 2.4; x.fillStyle = i % 2 ? 'rgba(30,22,14,.35)' : 'rgba(126,100,66,.32)'; x.beginPath(); x.arc(px, py, pr, 0, TAU); x.fill(); }
+    for (let i = 0; i < 22; i++) { const px = rng() * W0, py = rng() * H0, r0 = 16 + rng() * 30; const g = x.createRadialGradient(px, py, 0, px, py, r0); const c3 = i % 2 ? '26,18,10,' : '112,88,56,'; g.addColorStop(0, 'rgba(' + c3 + '0.34)'); g.addColorStop(1, 'rgba(' + c3 + '0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, r0, 0, TAU); x.fill(); }
+    /* 디딤돌 — 길 가운데 듬성듬성 깔린 납작한 돌 */
+    for (let i = 0; i < 24; i++) {
+      const py = (i + 0.5) / 24 * H0 + (rng() - 0.5) * 22, px = W0 * 0.5 + (rng() - 0.5) * 44, pr = 9 + rng() * 10;
+      const pts = svStonePts(pr, 6, 0.22, rng, rng() * TAU).map(p => [p[0] + px, p[1] + py * 1.0]);
+      svDrawStone(x, pts, ['#6a7894', '#7c88a2', '#5c6a86', '#8793a8'][(rng() * 4) | 0]);
+    }
+    for (let i = 0; i < 70; i++) { const px = rng() * W0, py = rng() * H0, pr = 1.6 + rng() * 2.6; x.fillStyle = ['#5f6c84', '#76829a', '#4f5c74'][(rng() * 3) | 0]; x.beginPath(); x.ellipse(px, py, pr, pr * 0.7, rng() * 3, 0, TAU); x.fill(); }
+  } else if (k === 'desert') {
+    for (let i = 0; i < 46; i++) { const x0 = 20 + rng() * (W0 - 40), amp = 3 + rng() * 6, ph = rng() * 6, fr2 = 0.02 + rng() * 0.02, w = 1.4 + rng() * 3.4, light = i % 2 === 0; x.strokeStyle = light ? 'rgba(250,224,174,.42)' : 'rgba(170,112,54,.3)'; x.lineWidth = w; x.beginPath(); for (let py = 0; py <= H0; py += 16) { const px = x0 + Math.sin(py * fr2 + ph) * amp; if (py === 0) x.moveTo(px, py); else x.lineTo(px, py); } x.stroke(); }
+    /* 발자국 — 살짝 어두운 오벌 */
+    for (let i = 0; i < 16; i++) { const py = (i + 0.5) / 16 * H0 + (rng() - 0.5) * 20, px = W0 * 0.5 + (i % 2 ? 16 : -16) + (rng() - 0.5) * 10; x.fillStyle = 'rgba(160,106,52,.32)'; x.beginPath(); x.ellipse(px, py, 7, 12 + rng() * 3, 0.10, 0, TAU); x.fill(); }
+    for (let i = 0; i < 110; i++) { const px = rng() * W0, py = rng() * H0, pr = 2 + rng() * 3.6, rot = rng() * 3; x.fillStyle = 'rgba(110,70,30,.28)'; x.beginPath(); x.ellipse(px + 1, py + 1.5, pr, pr * 0.68, rot, 0, TAU); x.fill(); x.fillStyle = ['#9d7448', '#b58a56', '#8a6a46', '#a3825c'][(rng() * 4) | 0]; x.beginPath(); x.ellipse(px, py, pr, pr * 0.68, rot, 0, TAU); x.fill(); x.fillStyle = 'rgba(255,236,200,.34)'; x.beginPath(); x.arc(px - pr * 0.22, py - pr * 0.22, pr * 0.34, 0, TAU); x.fill(); }
+    /* 모래가 가장자리를 덮으며 번짐 */
+    for (let i = 0; i < 26; i++) { const left = i % 2 === 0; const v = rng(); const py = v * H0; const px = left ? 34 + rng() * 26 : W0 - 34 - rng() * 26; const r0 = 26 + rng() * 30; const g = x.createRadialGradient(px, py, 0, px, py, r0); g.addColorStop(0, 'rgba(232,187,124,.8)'); g.addColorStop(1, 'rgba(232,187,124,0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, r0, 0, TAU); x.fill(); }
+  } else {
+    /* 달빛 유적 — 부서진 판석 보도 */
+    const slabs = [];
+    for (let i = 0; i < 34; i++) { const py = (i + 0.5) / 34 * H0 + (rng() - 0.5) * 16, px = W0 * 0.5 + (rng() - 0.5) * 40, rw = 24 + rng() * 18, rh = 20 + rng() * 12; const pts = svStonePts(1, 6, 0.14, rng, rng() * TAU).map(p => [p[0] * rw + px, p[1] * rh + py]); slabs.push({ pts: pts, col: ['#5f569c', '#6860a6', '#564e92', '#655ca0'][(rng() * 4) | 0] }); }
+    slabs.forEach(sl => { x.save(); x.translate(2.5, 3.5); x.fillStyle = 'rgba(6,4,22,.55)'; x.beginPath(); sl.pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.fill(); x.restore(); });
+    slabs.forEach(sl => svDrawStone(x, sl.pts, sl.col));
+    for (let i = 0; i < 26; i++) { const sl = slabs[(rng() * slabs.length) | 0]; let px = W0 * 0.5 + (rng() - 0.5) * 50, py = rng() * H0; x.strokeStyle = 'rgba(10,8,30,.55)'; x.lineWidth = 1.4 + rng() * 1.4; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (rng() - 0.5) * 26, py + (rng() - 0.5) * 26); x.lineTo(px + (rng() - 0.5) * 26, py + (rng() - 0.5) * 26); x.stroke(); }
+    for (let i = 0; i < 80; i++) { const px = rng() * W0, py = rng() * H0, pr = 1.2 + rng() * 2; x.fillStyle = rng() < 0.5 ? 'rgba(150,225,255,' + (0.4 + rng() * 0.5) + ')' : 'rgba(196,164,255,' + (0.4 + rng() * 0.5) + ')'; x.beginPath(); x.arc(px, py, pr, 0, TAU); x.fill(); }
+  }
+  x.restore();
+  /* 가장자리 너머로 번지는 프린지 — 풀잎(숲) / 모래(사막) / 잔해(유적) */
+  for (let i = 0; i < 260; i++) {
+    const left = i % 2 === 0; const idx = 1 + ((rng() * (N - 2)) | 0); const py = idx / N * H0 + (rng() - 0.5) * 12;
+    const ex = left ? L[idx] : R[idx];
+    if (k === 'forest') {
+      x.strokeStyle = rng() < 0.5 ? 'rgba(46,110,72,.96)' : 'rgba(84,158,98,.94)'; x.lineWidth = 1.4 + rng() * 1.4;
+      const a2 = (left ? 0 : Math.PI) + (rng() - 0.5) * 1.4, ln = 5 + rng() * 9;
+      x.beginPath(); x.moveTo(ex, py); x.lineTo(ex + Math.cos(a2) * ln, py + Math.sin(a2) * ln); x.stroke();
+    } else if (k === 'desert') {
+      x.fillStyle = i % 3 ? 'rgba(232,187,124,.94)' : 'rgba(214,162,96,.9)'; x.beginPath(); x.arc(ex + (rng() - 0.5) * 12, py + (rng() - 0.5) * 12, 1.6 + rng() * 3.0, 0, TAU); x.fill();
+    } else {
+      x.fillStyle = ['#5a5094', '#4a427e', '#6c62a8'][(rng() * 3) | 0]; const pr = 2 + rng() * 3.4; x.beginPath(); x.ellipse(ex + (rng() - 0.5) * 14, py + (rng() - 0.5) * 12, pr, pr * 0.7, rng() * 3, 0, TAU); x.fill();
+    }
+  }
+  return svCanvasTex(c, 1, 1);
+}
+function svGetPlazaTex(key){
+  W.tex.svPlazaV48 = W.tex.svPlazaV48 || {};
+  if (!W.tex.svPlazaV48[key]) W.tex.svPlazaV48[key] = svMakePlazaTex(key);
+  return W.tex.svPlazaV48[key];
+}
+function svGetPathTex(key){
+  W.tex.svPathV48 = W.tex.svPathV48 || {};
+  if (!W.tex.svPathV48[key]) W.tex.svPathV48[key] = svMakePathTex(key);
+  return W.tex.svPathV48[key];
 }
 /* 테마 전용 장식 (사막 선인장·석양 / 유적 발광 결정·글로우) — 숲과 같은 충돌체 위치에 배치, 테마 선택 시 표시 */
 function svBuildThemeDecor(sc){
@@ -1393,11 +1761,36 @@ function svBuildThemeDecor(sc){
   /* ---- 황금 사막 ---- */
   try {
     const gD = new THREE.Group(); gD.visible = false; sc.add(gD); S.themeDesert = gD;
-    const cbody = new THREE.CylinderGeometry(0.26, 0.34, 2.5, 8);
-    const cactusGeo = svMergeGeos([[cbody], [new THREE.CylinderGeometry(0.15, 0.17, 1.0, 7), 0.46, 1.5, 0, -0.72], [new THREE.CylinderGeometry(0.15, 0.17, 0.8, 7), -0.42, 1.05, 0, 0.72], [new THREE.SphereGeometry(0.27, 8, 6), 0, 2.5, 0, 0]]);
-    const nT = spots.trees.length; const cact = new THREE.InstancedMesh(cactusGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, emissive: 0x0c2c16, emissiveIntensity: 0.3 }), Math.max(1, nT));
+    /* v48: 로우폴리 사구아로 선인장 — 세로 줄기 + 높이 비대칭 좌/우 꺾인 팔 + 짙은/연녹색 톤 차이 + 꼭대기 분홍·노랑 꽃 봉오리 (파트별 vertex color · 단일 지오메트리 InstancedMesh 1 드로우 유지) */
+    const CC = { trunk: 0x0f5729, trunkTop: 0x1b6f3b, armL: 0x146231, armLHi: 0x237f46, armR: 0x125d2e, armRHi: 0x207a42, budP: 0xff2a80, budY: 0xffad00, budC: 0xfff0a0 };
+    const domeG = (r) => new THREE.SphereGeometry(r, 8, 3, 0, TAU, 0, Math.PI / 2);
+    const cactusGeo = svMergeGeos([
+      /* 줄기(아래 굵게·위로 살짝 가늘게) + 둥근 꼭대기 */
+      [new THREE.CylinderGeometry(0.25, 0.35, 2.25, 8), 0, 1.125, 0, 0, CC.trunk],
+      [domeG(0.25), 0, 2.25, 0, 0, CC.trunkTop],
+      /* 왼팔 — 높게 꺾인 팔 (엘보 → 위로) */
+      [new THREE.CylinderGeometry(0.13, 0.145, 0.5, 7), -0.38, 1.46, 0, Math.PI / 2, CC.armL],
+      [new THREE.SphereGeometry(0.145, 6, 4), -0.63, 1.46, 0, 0, CC.armL],
+      [new THREE.CylinderGeometry(0.14, 0.155, 0.95, 7), -0.63, 1.935, 0, 0, CC.armLHi],
+      [domeG(0.14), -0.63, 2.41, 0, 0, CC.armLHi],
+      /* 왼팔 꼭대기 노랑 꽃 봉오리 */
+      [new THREE.SphereGeometry(0.105, 6, 4), -0.63, 2.53, 0, 0, CC.budY],
+      [new THREE.SphereGeometry(0.05, 5, 3), -0.63, 2.62, 0, 0, CC.budC],
+      /* 오른팔 — 낮게 꺾인 팔 (왼팔과 비대칭) */
+      [new THREE.CylinderGeometry(0.12, 0.135, 0.46, 7), 0.36, 1.0, 0, -Math.PI / 2, CC.armR],
+      [new THREE.SphereGeometry(0.135, 6, 4), 0.59, 1.0, 0, 0, CC.armR],
+      [new THREE.CylinderGeometry(0.13, 0.145, 0.64, 7), 0.59, 1.32, 0, 0, CC.armRHi],
+      [domeG(0.13), 0.59, 1.64, 0, 0, CC.armRHi],
+      /* 오른팔 꼭대기 분홍 꽃 봉오리 */
+      [new THREE.SphereGeometry(0.095, 6, 4), 0.59, 1.76, 0, 0, CC.budP],
+      [new THREE.SphereGeometry(0.045, 5, 3), 0.59, 1.845, 0, 0, CC.budC],
+      /* 줄기 꼭대기 분홍 꽃 봉오리 */
+      [new THREE.SphereGeometry(0.115, 6, 4), 0, 2.49, 0, 0, CC.budP],
+      [new THREE.SphereGeometry(0.055, 5, 3), 0, 2.585, 0, 0, CC.budC]
+    ]);
+    const nT = spots.trees.length; const cact = new THREE.InstancedMesh(cactusGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.86, emissive: 0x0c2c16, emissiveIntensity: 0.3 }), Math.max(1, nT));
     cact.frustumCulled = false;
-    for (let i = 0; i < nT; i++) { const sp = spots.trees[i]; const sc0 = sp[2] * 0.96; p4.set(sp[0], 0, sp[1]); e4.set(0, (i * 1.37) % 6.28, 0); q4.setFromEuler(e4); s4.set(sc0, sc0 * (0.9 + (i % 3) * 0.08), sc0); m4.compose(p4, q4, s4); cact.setMatrixAt(i, m4); cact.setColorAt(i, new THREE.Color().setHSL(0.32 + (i % 5) * 0.012, 0.55, 0.38 + (i % 3) * 0.055)); }
+    for (let i = 0; i < nT; i++) { const sp = spots.trees[i]; const sc0 = sp[2] * 0.96; p4.set(sp[0], 0, sp[1]); e4.set(0, (i * 1.37) % 6.28, 0); q4.setFromEuler(e4); s4.set(sc0, sc0 * (0.9 + (i % 3) * 0.08), sc0); m4.compose(p4, q4, s4); cact.setMatrixAt(i, m4); cact.setColorAt(i, new THREE.Color().setHSL(0.30 + (i % 5) * 0.014, 0.20, 0.94 - (i % 3) * 0.055)); }
     cact.count = nT; cact.instanceMatrix.needsUpdate = true; if (cact.instanceColor) cact.instanceColor.needsUpdate = true; gD.add(cact); S.themeCactus = cact;
     /* 황금 사막의 석양 — 수평선 낮게 붉은 태양 글로우 */
     if (W.ASSETS.vfx && W.ASSETS.vfx.light_01) { const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01, color: 0xff9a3c, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); sun.position.set(-34, 15, -78); sun.scale.setScalar(34); gD.add(sun); const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01, color: 0xfff0b0, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); core.position.set(-34, 15, -77); core.scale.setScalar(13); gD.add(core); S.themeDesertSun = sun; }
@@ -1439,9 +1832,9 @@ function svApplyTheme(key){
   if (S.themeRuins) S.themeRuins.visible = th.key === 'ruins';
   if (S.themeFloor) { try { S.themeFloor.material.map = th.key === 'desert' ? W.tex.svSandV46 : th.key === 'ruins' ? W.tex.svRuinV46 : W.tex.svMossV94; S.themeFloor.material.color.setHex(th.floorCol); S.themeFloor.material.needsUpdate = true; } catch (e) {} }
   try {
-    if (S.themePlaza) S.themePlaza.material.color.setHex(th.plazaCol);
+    if (S.themePlaza) { try { S.themePlaza.material.map = svGetPlazaTex(th.key); S.themePlaza.material.color.setHex(0xffffff); S.themePlaza.material.needsUpdate = true; } catch (e) {} }
     if (S.themePlazaRim) S.themePlazaRim.material.color.setHex(th.rimCol);
-    if (S.themePathMat) S.themePathMat.color.setHex(th.pathCol);
+    if (S.themePathMat) { try { S.themePathMat.map = svGetPathTex(th.key); S.themePathMat.color.setHex(0xffffff); S.themePathMat.needsUpdate = true; } catch (e) {} }
     if (S.themePilMat) S.themePilMat.color.setHex(th.pilCol);
     if (S.themeRockMat) S.themeRockMat.color.setHex(th.rockCol);
     if (S.themeGraveMat) S.themeGraveMat.color.setHex(th.graveCol);
@@ -1467,26 +1860,16 @@ function buildSurvivalScene(){
   const svAmb = new THREE.AmbientLight(0x223355, 0.14); sc.add(svAmb);
   S.themeLights = { hemi: svHemi, dir: dir, fill: svFill, amb: svAmb };
   const cam = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 280); S.cam = cam;
-  // 들판 바닥: 깊은 에메랄드 이끼 잔디 + 어두운 고대 사원 돌바닥 + 흙길 (512 절차 텍스처 · 달빛 숲)
-  if (!W.tex.svMossV94) W.tex.svMossV94 = (function(){
-    /* v9.8-C: 이음매 없는 타일(seamless) 잔디 — 가장자리 패턴을 반대편에도 그려 하늘/지평선의 거친 이음줄 제거 */
-    const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
-    x.fillStyle = '#1d4a35'; x.fillRect(0, 0, 512, 512);
-    const wrap = (px, py, pad, fn) => { const xs = [0], ys = [0]; if (px < pad) xs.push(512); if (px > 512 - pad) xs.push(-512); if (py < pad) ys.push(512); if (py > 512 - pad) ys.push(-512); for (const ox of xs) for (const oy of ys) { x.save(); x.translate(ox, oy); fn(); x.restore(); } };
-    for (let i = 0; i < 110; i++) { const px = Math.random() * 512, py = Math.random() * 512, rx = 18 + Math.random() * 46, ry = 12 + Math.random() * 30, rot = Math.random() * 3; x.fillStyle = ['rgba(22,70,48,.6)', 'rgba(38,96,62,.5)', 'rgba(16,54,40,.55)', 'rgba(52,118,74,.35)'][i % 4]; wrap(px, py, 80, () => { x.beginPath(); x.ellipse(px, py, rx, ry, rot, 0, 6.29); x.fill(); }); }
-    for (let i = 0; i < 2600; i++) { const r = Math.random(); x.strokeStyle = r < 0.4 ? 'rgba(26,80,52,.7)' : r < 0.75 ? 'rgba(78,150,96,.6)' : 'rgba(132,200,124,.45)'; x.lineWidth = 1 + Math.random() * 1.6; const px = Math.random() * 512, py = Math.random() * 512, ln = 4 + Math.random() * 7, a2 = -Math.PI / 2 + (Math.random() - 0.5) * 0.9; wrap(px, py, 16, () => { x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a2) * ln, py + Math.sin(a2) * ln); x.stroke(); }); }
-    for (let i = 0; i < 140; i++) { const px = Math.random() * 512, py = Math.random() * 512, rr = 1 + Math.random() * 1.8; x.fillStyle = i % 3 ? 'rgba(180,220,255,.45)' : 'rgba(255,240,150,.5)'; wrap(px, py, 6, () => { x.beginPath(); x.arc(px, py, rr, 0, 6.29); x.fill(); }); }
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
-  })();
+  // v48: 들판 바닥 — 이음매 없는 이끼 잔디 1024(부드러운 얼룩·풀잎·들꽃·잔돌) + 어두운 고대 사원 광장 + 흙길
+  if (!W.tex.svMossV94) W.tex.svMossV94 = svMakeForestFloorV48();
   // v9.5 (#40223): 240×240m — 반복 타일 잔디+사원 바닥이 지평선까지 이어지는 뱀서식 광활한 무대
   W.tex.svMossV94.wrapS = W.tex.svMossV94.wrapT = THREE.RepeatWrapping; W.tex.svMossV94.repeat.set(44, 44); W.tex.svMossV94.needsUpdate = true;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(460, 460), new THREE.MeshStandardMaterial({ map: W.tex.svMossV94, color: 0xd6f0de, roughness: 0.9, envMapIntensity: 0.08 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sc.add(floor); S.themeFloor = floor;
-  // 어두운 고대 사원 돌바닥(중앙 r 8.4) + 흙길 4방향 + 달빛 링
+  // v48: 중앙 광장 — 테마별 불규칙 모자이크·침식 블렌딩 CanvasTexture (r 9.3, 외곽은 바닥 텍스처로 자연스럽게 녹아듦) + 테마별 흙길(알파 컷아웃 가장자리) + 달빛 링
   try {
-    const svStone = W.tex.cobble.clone(); svStone.needsUpdate = true; svStone.wrapS = svStone.wrapT = THREE.RepeatWrapping; svStone.repeat.set(4, 4);
-    const plaza = new THREE.Mesh(new THREE.CircleGeometry(8.4, 40), new THREE.MeshStandardMaterial({ map: svStone, color: 0x54678f, roughness: 0.82, envMapIntensity: 0.1 })); plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.015; sc.add(plaza);
-    const plazaRim = new THREE.Mesh(new THREE.RingGeometry(8.4, 8.9, 48), new THREE.MeshStandardMaterial({ color: 0x3f4f70, roughness: 0.8 })); plazaRim.rotation.x = -Math.PI / 2; plazaRim.position.y = 0.02; sc.add(plazaRim);
-    const dirtMat = new THREE.MeshStandardMaterial({ color: 0x3e2e1e, roughness: 1, envMapIntensity: 0.08 });
+    const plaza = new THREE.Mesh(new THREE.CircleGeometry(9.3, 56), new THREE.MeshStandardMaterial({ map: svGetPlazaTex('forest'), color: 0xffffff, roughness: 0.82, envMapIntensity: 0.1 })); plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.015; sc.add(plaza);
+    const plazaRim = new THREE.Mesh(new THREE.RingGeometry(8.14, 8.33, 64), new THREE.MeshStandardMaterial({ color: 0x3f4f70, roughness: 0.8, transparent: true, opacity: 0.24 })); plazaRim.rotation.x = -Math.PI / 2; plazaRim.position.y = 0.02; sc.add(plazaRim);
+    const dirtMat = new THREE.MeshStandardMaterial({ map: svGetPathTex('forest'), color: 0xffffff, alphaTest: 0.5, roughness: 1, envMapIntensity: 0.08 });
     for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; const path = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 12), dirtMat); path.rotation.x = -Math.PI / 2; path.rotation.z = -a; path.position.set(Math.sin(a) * 14.2, 0.012, Math.cos(a) * 14.2); sc.add(path); }
     const moonGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0x9fd4ff, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending })); moonGlow.position.set(-9, 12, -14); moonGlow.scale.setScalar(11); sc.add(moonGlow);
     S.themePlaza = plaza; S.themePlazaRim = plazaRim; S.themePathMat = dirtMat; S.themeMoonGlow = moonGlow;
@@ -2602,7 +2985,7 @@ W.arcadeDebug = {
   svAddGems(n){ const S = AR.sv; if (!S) return 0; const mix = [['coin', 1], ['coin', 3], ['gem', 1], ['gem', 3], ['gem', 5], ['coin', 5]]; for (let i = 0; i < n; i++) { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { const mx = mix[i % mix.length]; g.alive = true; g.x = S.player.x + ((i % 6) - 2.5) * 0.95 + rnd(-0.18, 0.18); g.z = S.player.z - 3.0 - Math.floor(i / 6) * 0.78 + rnd(-0.12, 0.12); g.v = mx[1]; g.coin = mx[0] === 'coin'; g.ci = g.coin ? -1 : (g.v >= 5 ? 2 : g.v >= 3 ? 1 : 0); g.pulled = false; g.pullSt = 0; g.pvx = 0; g.pvz = 0; g.pspd = 0; } } return S.gems.length; },
   /* v10.10(?v=41): 지형 충돌 검증 훅 — 충돌체 목록 · 가장 가까운 충돌체 · 충돌 보정 프로브 · 순간이동 */
   svSetMap(key){ const S = AR.sv; if (!S || !S.scene) return null; const r = svApplyTheme(key); return { map: r, mapName: S.mapName }; },
-  svMapInfo(){ const S = AR.sv; if (!S || !S.scene) return null; return { map: S.map || null, mapName: S.mapName || null, forestVisible: !!(S.themeForest && S.themeForest.trunks && S.themeForest.trunks.visible), desertVisible: !!(S.themeDesert && S.themeDesert.visible), ruinsVisible: !!(S.themeRuins && S.themeRuins.visible), fog: S.scene.fog ? '#' + S.scene.fog.color.getHexString() : null, bg: S.scene.background ? '#' + S.scene.background.getHexString() : null, floorMap: (S.themeFloor && S.themeFloor.material.map) ? (S.themeFloor.material.map === W.tex.svSandV46 ? 'sand' : S.themeFloor.material.map === W.tex.svRuinV46 ? 'ruin' : 'moss') : null, dirColor: S.themeLights ? '#' + S.themeLights.dir.color.getHexString() : null }; },
+  svMapInfo(){ const S = AR.sv; if (!S || !S.scene) return null; return { map: S.map || null, mapName: S.mapName || null, forestVisible: !!(S.themeForest && S.themeForest.trunks && S.themeForest.trunks.visible), desertVisible: !!(S.themeDesert && S.themeDesert.visible), ruinsVisible: !!(S.themeRuins && S.themeRuins.visible), fog: S.scene.fog ? '#' + S.scene.fog.color.getHexString() : null, bg: S.scene.background ? '#' + S.scene.background.getHexString() : null, floorMap: (S.themeFloor && S.themeFloor.material.map) ? (S.themeFloor.material.map === W.tex.svSandV46 ? 'sand' : S.themeFloor.material.map === W.tex.svRuinV46 ? 'ruin' : 'moss') : null, plazaMap: (S.themePlaza && S.themePlaza.material.map && W.tex.svPlazaV48) ? (S.themePlaza.material.map === W.tex.svPlazaV48.desert ? 'desert' : S.themePlaza.material.map === W.tex.svPlazaV48.ruins ? 'ruins' : S.themePlaza.material.map === W.tex.svPlazaV48.forest ? 'forest' : 'other') : null, pathMap: (S.themePathMat && S.themePathMat.map && W.tex.svPathV48) ? (S.themePathMat.map === W.tex.svPathV48.desert ? 'desert' : S.themePathMat.map === W.tex.svPathV48.ruins ? 'ruins' : S.themePathMat.map === W.tex.svPathV48.forest ? 'forest' : 'other') : null, cactusGeo: (S.themeCactus && S.themeCactus.geometry) ? { verts: S.themeCactus.geometry.attributes.position.count, hasColor: !!S.themeCactus.geometry.attributes.color, inst: S.themeCactus.count } : null, dirColor: S.themeLights ? '#' + S.themeLights.dir.color.getHexString() : null }; },
   svColliders(){ const S = AR.sv; if (!S || !S.cols) return null; const kinds = {}; S.cols.forEach(c => { kinds[c.kind] = (kinds[c.kind] || 0) + 1; }); return { total: S.cols.length, kinds: kinds, cell: S.colCell || 0 }; },
   svNearestCollider(kind){ const S = AR.sv; if (!S || !S.cols) return null; const P = S.player; let best = null, bd = 1e9; S.cols.forEach((c, i) => { if (kind && c.kind !== kind) return; const d = Math.hypot(c.x - P.x, c.z - P.z); if (d < bd) { bd = d; best = { i: i, x: +c.x.toFixed(2), z: +c.z.toFixed(2), r: +c.r.toFixed(2), kind: c.kind, dist: +d.toFixed(2) }; } }); return best; },
   svColliderAt(kind, idx){ const S = AR.sv; if (!S || !S.cols) return null; let n = 0; let pick = null; for (let i = 0; i < S.cols.length; i++) { const c = S.cols[i]; if (kind && c.kind !== kind) continue; if (n === (idx || 0)) { pick = c; break; } n++; } if (!pick) return null; return { x: +pick.x.toFixed(2), z: +pick.z.toFixed(2), r: +pick.r.toFixed(2), kind: pick.kind }; },
