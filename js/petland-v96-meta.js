@@ -432,10 +432,21 @@ V96.loginInfo = function(){
   const claimedToday = S.loginDate === today;
   return { day: S.loginDay || 0, claimedToday, claimable: !claimedToday && (S.loginDay || 0) < 7, today };
 };
+/* v50(#48770·#48782): 7일 출석 — 검정 테두리 박스 → 반투명 화이트 유리 카드 + 보유 3D 컬러 아이콘(DAY1~6 3×2, DAY7 와이드) */
+const _LG_IMG = { 1: 'assets/minigames/v100-extra/item-coin-bag.png', 2: 'assets/minigames/v100-extra/item-evo-candy.png', 3: 'assets/artpack/boosters-a/star_ticket.webp', 4: 'assets/minigames/v100-extra/item-arcade-ticket.png', 5: 'assets/minigames/v100-extra/item-gem-pack.png', 6: 'assets/artpack/extras/crown.webp', 7: 'assets/minigames/v100-extra/item-pet-egg.png' };
 V96.openLogin = function(){
   const S = D.game.shop; const li = V96.loginInfo();
   const body = '<div class="v96-login-top"><b>7일 연속 출석 보상</b><span>매일 1회 · 하루 1칸씩 열려요</span>' + (li.claimedToday ? '<em>오늘 보상 완료! 내일 또 오세요</em>' : '') + '</div>' +
-    '<div class="v96-logingrid">' + D.LOGIN_REWARDS.map(r => { const done = r.day <= li.day; const isNext = r.day === li.day + 1 && li.claimable; return '<div class="v96-loginday' + (done ? ' done' : isNext ? ' next' : '') + '"><i>' + UI.icon(r.icon) + '</i><b>DAY ' + r.day + '</b><span>' + r.ko + '</span>' + (done ? '<em>✓</em>' : isNext ? '<button type="button" data-v96-claim-login="1">받기!</button>' : '<em>잠김</em>') + '</div>'; }).join('') + '</div>';
+    '<div class="v96-logingrid">' + D.LOGIN_REWARDS.map(r => {
+      const done = r.day <= li.day; const isNext = r.day === li.day + 1 && li.claimable; const img = _LG_IMG[r.day] || '';
+      const ico = '<i class="vld-ico">' + (img ? '<img src="' + img + '" alt="" loading="lazy">' : UI.icon(r.icon)) + '</i>';
+      if (r.day === 7) {
+        return '<div class="v96-loginday day7' + (done ? ' done' : isNext ? ' next' : '') + '">' + ico +
+          '<div class="vld-txt"><b>DAY 7 · 신화 알!</b><span>' + r.ko + '</span>' + (done ? '<em>✓ 받음</em>' : isNext ? '<em>오늘 받을 수 있어요!</em>' : '<em>잠김</em>') + '</div>' +
+          (isNext ? '<button type="button" data-v96-claim-login="1">받기!</button>' : (done ? '<em>✓</em>' : '')) + '</div>';
+      }
+      return '<div class="v96-loginday' + (done ? ' done' : isNext ? ' next' : '') + '">' + ico + '<b>DAY ' + r.day + '</b><span>' + r.ko + '</span>' + (done ? '<em>✓ 받음</em>' : isNext ? '<button type="button" data-v96-claim-login="1">받기!</button>' : '<em>잠김</em>') + '</div>';
+    }).join('') + '</div>';
   const m = modal('v96LoginModal', '7일 출석', '매일 접속하고 보상을 받아요!', body); openModal(m, 'login');
 };
 V96.claimLogin = function(){
@@ -448,8 +459,16 @@ V96.claimLogin = function(){
 /* ================================================================ 9) 스타터 번들 (가상 보석 전용 · 1회) */
 V96.openStarter = function(){
   const S = D.game.shop;
-  const body = '<div class="v96-starter"><div class="vs-art"><i>' + UI.icon('box') + '</i><b>스타터 번들</b><span>초보 모험가 한정 1회!</span></div>' +
-    '<div class="vs-list"><span>' + UI.icon('coin') + '코인 800</span><span>' + UI.icon('candy') + '진화 사탕 5</span><span>' + UI.icon('ticket') + '뽑기권 3</span><span>' + UI.icon('ticket') + '오락실 티켓 15</span><span>' + UI.icon('egg') + '골드 색 변종 알 1</span></div>' +
+  /* v50(#48794): 문서형 UI → 밝은 유리 히어로 배너 + 3D 보물상자 + 2×2+1 유리 칩(3D 컬러 아이콘) */
+  const items = [
+    ['assets/minigames/v100-extra/item-coin-bag.png', '코인 800', ''],
+    ['assets/minigames/v100-extra/item-evo-candy.png', '진화 사탕 5', ''],
+    ['assets/artpack/boosters-a/star_ticket.webp', '뽑기권 3', ''],
+    ['assets/minigames/v100-extra/item-arcade-ticket.png', '오락실 티켓 15', ''],
+    ['assets/minigames/v100-extra/item-pet-egg.png', '골드 색 변종 알 1', 'wide']
+  ];
+  const body = '<div class="v96-starter"><div class="vs-art"><i><img src="assets/artpack/milestones/forest_chest.webp" alt=""></i><b>스타터 번들</b><span>초보 모험가 한정 1회!</span></div>' +
+    '<div class="vs-list">' + items.map(it => '<span class="' + it[2] + '"><img class="vs-ico" src="' + it[0] + '" alt="" loading="lazy">' + it[1] + '</span>').join('') + '</div>' +
     (S.starter ? '<em class="vs-done">구매 완료! 보상이 지급되었어요</em>' : '<button type="button" class="v96-buy starter" data-v96-buy-starter="1">' + UI.icon('gem') + ' 99 보석으로 구매 (가상)</button>') +
     '<small class="vs-note">가상 보석만 사용 · 실제 결제 없음</small></div>';
   const m = modal('v96StarterModal', '스타터 번들', '가상 재화 전용 상점 UI', body); openModal(m, 'starter');

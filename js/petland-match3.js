@@ -203,6 +203,8 @@ W.startMatch3 = function(stage){
   try { if (W.m3RescueInit) W.m3RescueInit(M3, st); else M3.rescue = null; } catch (e) { M3.rescue = null; }
   M3.runId = runId;
   M3._hintMove = findAnyMove(cloneGrid(M3.grid));
+  /* v50(#48746): 시작 보드에 가능한 매치가 0개면 즉시 재배치(소프트락 0) */
+  if (!M3._hintMove) { shuffleBoard(); M3._hintMove = findAnyMove(cloneGrid(M3.grid)); }
   const board = $('#m3Board'); if (board) { board.classList.remove('win-pulse'); board.setAttribute('data-n', N); board.style.setProperty('--n', N); }
   const fl = $('#m3Float'); if (fl) fl.innerHTML = '';
   renderBoard(); updateHud();
@@ -219,7 +221,12 @@ function expandSpecials(clearSet){
     const i = q.pop(); const c = M3.grid[i]; if (!c || !c.sp) continue; const r = (i / N) | 0, cc = i % N; const sp = c.sp;
     if (sp === 'row') { for (let x = 0; x < N; x++) add(r * N + x); }
     else if (sp === 'col') { for (let y = 0; y < N; y++) add(y * N + cc); }
-    else if (sp === 'bomb') { for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = r + dr, c2 = cc + dc; if (rr >= 0 && rr < N && c2 >= 0 && c2 < N) add(rr * N + c2); } }
+    else if (sp === 'bomb') {
+      /* v50(#48746): L/T 폭탄 3×3 + 2차 폭발(상하좌우 2칸 추가) — 캔디크러쉬 폭탄의 강한 연출 */
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = r + dr, c2 = cc + dc; if (rr >= 0 && rr < N && c2 >= 0 && c2 < N) add(rr * N + c2); }
+      for (const d of [[-2, 0], [2, 0], [0, -2], [0, 2]]) { const rr = r + d[0], c2 = cc + d[1]; if (rr >= 0 && rr < N && c2 >= 0 && c2 < N) add(rr * N + c2); }
+      try { setTimeout(() => { try { fxShock(i, '#ffd45e'); } catch (e) {} }, 120); } catch (e) {}
+    }
     else if (sp === 'rainbow') { let tt = c.rainbowT; if (tt == null) { const cnt = {}; for (const x of M3.grid) if (x) cnt[x.t] = (cnt[x.t] || 0) + 1; tt = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; tt = tt != null ? +tt : 0; } for (let j = 0; j < N * N; j++) if (M3.grid[j] && M3.grid[j].t === tt) add(j); }
   }
   return added;
@@ -391,7 +398,7 @@ async function trySwap(a, b){
   if (M3.moves <= 0) { await match3Lose(runId); return true; }
   // 남은 수 체크 + 막힌 보드 섞기
   const mv = findAnyMove(cloneGrid(M3.grid)); M3._hintMove = mv;
-  if (!mv) { shuffleBoard(); renderBoard(); updateHud(); floatCenter('이동할 수 있는 수가 없어 섞었어요!'); await wait(260); if (M3.runId !== runId) return true; }
+  if (!mv) { shuffleBoard(); renderBoard(); updateHud(); fxBanner('셔플!', 'good'); floatCenter('이동할 수 있는 수가 없어 섞었어요!'); M3._hintMove = findAnyMove(cloneGrid(M3.grid)); await wait(260); if (M3.runId !== runId) return true; }
   M3.busy = false; M3.lastSwap = null; updateHud(); UI.arcade?.checkPendingPause?.();
   return true;
 }
@@ -414,8 +421,35 @@ function shuffleBoard(){
   const board = D.match3Board(M3.stage);
   M3.grid = board.grid.map((t, i) => ({ t, sp: cells[i].sp }));
 }
+/* v50(#48746): 캔디크러쉬 사가 'Sugar Crush' — 클리어 시 남은 이동 수만큼 보드를 특수 간식으로 바꿔 연쇄 폭발 */
+async function sugarCrush(runId){
+  const moves = M3.moves; if (moves <= 0) return 0;
+  const free = []; for (let i = 0; i < N * N; i++) if (M3.grid[i]) free.push(i);
+  for (let k = 0; k < free.length; k++) { const j = k + Math.floor(Math.random() * (free.length - k)); const t = free[k]; free[k] = free[j]; free[j] = t; }
+  const n = Math.min(moves, free.length, 9); if (!n) return 0;
+  const kinds = ['row', 'col', 'bomb', 'rainbow']; const made = [];
+  for (let k = 0; k < n; k++) { const c = M3.grid[free[k]]; if (!c) continue; c.sp = kinds[k % 4]; if (c.sp === 'rainbow') c.rainbowT = null; made.push(free[k]); M3.specialsMade++; }
+  fxBanner('SUGAR CRUSH!', 'fever');
+  try { Sfx().m3Special && Sfx().m3Special(); Sfx().m3Combo && Sfx().m3Combo(8); } catch (e) {}
+  renderBoard({ born: made });
+  await wait(220); if (M3.runId !== runId) return 0;
+  const clearSet = new Set(made);
+  for (const i of made) { const c = M3.grid[i]; if (!c) continue; if (c.sp === 'row') fxBeam(i, 'h', '#5fd0ff'); else if (c.sp === 'col') fxBeam(i, 'v', '#5fd0ff'); else if (c.sp === 'bomb') fxShock(i, '#ffb24a'); else if (c.sp === 'rainbow') { fxZap('#ff8ad0'); fxZap('#63d97a'); } }
+  expandSpecials(clearSet);
+  const arr = Array.from(clearSet).filter(i => M3.grid[i]); let gain = 0;
+  for (const i of arr) { const c = M3.grid[i]; if (!c) continue; const gi = M3.goals.findIndex(g => g.t === c.t); if (gi >= 0) M3.goals[gi].got++; gain += 60; M3.cleared++; fxBurst(i, TART[c.t % TART.length].c); }
+  M3.score += gain; M3.chain = Math.max(M3.chain, 1); M3.maxChain = Math.max(M3.maxChain, M3.chain);
+  renderBoard({ pop: arr }); try { Sfx().m3Pop && Sfx().m3Pop(3, 6); } catch (e) {} updateHud();
+  await wait(280); if (M3.runId !== runId) return 0;
+  for (const i of arr) M3.grid[i] = null;
+  renderBoard(); updateHud();
+  return gain;
+}
 async function match3Win(runId){
   M3.busy = true; M3.over = true; M3.won = true;
+  // v50(#48746): Sugar Crush — 남은 이동 수를 특수 블록으로 변환해 연쇄 보너스 폭발
+  let scBonus = 0;
+  if (M3.moves > 0) { try { scBonus = await sugarCrush(runId); } catch (e) {} if (M3.runId !== runId) return; if (scBonus > 0) { M3.moves = 0; floatCenter('슈가 크러시! +' + scBonus + '!'); await wait(300); if (M3.runId !== runId) return; } }
   // 남은 이동 보너스: 남은 수 × 90점 + 무지개 간식으로 마무리 폭발
   const bonus = M3.moves * 90; M3.score += bonus;
   if (M3.rescue) { const rb = 500 + M3.rescue.need * 250; M3.score += rb; floatCenter('구출 보너스 +' + rb + '!'); try { if (W.m3RescueWin) W.m3RescueWin(M3); } catch (e) {} }

@@ -407,9 +407,10 @@ AUI.renderSurvivalHud = function(sv){
   set('#svKills', sv.kills + ' 처치'); set('#svGems', sv.gems + ' 젬'); const sgEl = $('#svGold'); if (sgEl) { const gtxt = '생존 골드 ' + (sv.gold || 0); if (sgEl.textContent !== gtxt) sgEl.textContent = gtxt; }
   const wh = $('#svWeapons');
   if (wh) {
-    const pip = (lv) => '<span class="sv-pips">' + [0, 1, 2].map(i => '<i class="' + (i < lv ? 'on' : '') + '"></i>').join('') + '</span>';
+    /* v50(#48698): 27px 칸에 겹치지 않는 레벨 배지(1/2/3) — 진화는 골드 ★ */
+    const pip = (lv, evo) => evo ? '<b class="sv-lv">★</b>' : '<b class="sv-lv">' + Math.max(1, Math.min(3, lv | 0)) + '</b>';
     let html = '';
-    for (let i = 0; i < 6; i++) { const w = sv.weapons[i]; if (w) { const def = W.SV_WEAPONS[w.id] || {}; const pv = def.evo ? (sv.passives[def.evo.passive] || 0) : 0; const ready = !!(def.evo && w.lvl >= 3 && !w.evolved && pv >= 2); html += '<span class="sv-sq w' + (w.evolved ? ' evo' : '') + (ready ? ' ready' : '') + '" data-wid="' + w.id + '" title="' + esc(w.ko) + '">' + svImg(w.id, 'sv-ic-w', !!w.evolved) + pip(w.lvl) + (ready ? '<em class="sv-star">★</em>' : '') + (w.evolved ? '<em class="sv-evo-tag">EVO</em>' : '') + '</span>'; } else html += '<span class="sv-sq empty"></span>'; }
+    for (let i = 0; i < 6; i++) { const w = sv.weapons[i]; if (w) { const def = W.SV_WEAPONS[w.id] || {}; const pv = def.evo ? (sv.passives[def.evo.passive] || 0) : 0; const ready = !!(def.evo && w.lvl >= 3 && !w.evolved && pv >= 2); html += '<span class="sv-sq w' + (w.evolved ? ' evo' : '') + (ready ? ' ready' : '') + '" data-wid="' + w.id + '" title="' + esc(w.ko) + '">' + svImg(w.id, 'sv-ic-w', !!w.evolved) + pip(w.lvl, !!w.evolved) + (ready ? '<em class="sv-star">★</em>' : '') + (w.evolved ? '<em class="sv-evo-tag">EVO</em>' : '') + '</span>'; } else html += '<span class="sv-sq empty"></span>'; }
     const pids = Object.keys(sv.passives || {});
     for (let i = 0; i < 6; i++) { const id = pids[i]; if (id) { html += '<span class="sv-sq p" data-pid="' + id + '" title="' + esc((W.SV_PASSIVES[id] || {}).ko || id) + '">' + svImg(id, 'sv-ic-p') + pip(sv.passives[id]) + '</span>'; } else html += '<span class="sv-sq empty p"></span>'; }
     html = '<div class="sv-slotgrid">' + html + '</div>';

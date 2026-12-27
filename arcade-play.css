@@ -265,3 +265,476 @@ html body #arcadePlay #aquaHud .v96-head .v96-exit,html body #arcadePlay #aquaHu
     width:100%!important; min-width:0!important; padding-inline:2px!important; font-size:12px!important;
   }
 }
+
+/* ================================================================
+   v50 (?v=50) — 실기기 피드백 일괄 완치
+   ① 오락실 허브 버튼 내부 정렬 · 광학 수직 중앙
+   ② 매치-3 풀블리드 베이커리 배경 + 꽉 찬 보드
+   ③ 결과 모달 부제 알약 대비
+   ④ 타일 킹 도구 줄 하단 이동 · 배지 잘림 0
+   ⑤ 5종 ← 나가기 좌상단 동일 좌표
+   ⑥ HP 바 공통 붉은색
+   ⑦ 서바이벌 무기 레벨 배지 · 상단 여백
+   ⑧ 공통 다이얼로그 헤더 세로 배치 · 경품/출석/스타터 유리 UI · 뒤로가기 36px 원형
+   ⑨ 탐험 지도 펼침 카드 풀폭 · 천장 게이지 민트 트랙
+   ================================================================ */
+
+/* ---------- ① 오락실 허브 정렬 (41750 · 41766 · 41774) ---------- */
+html body #arcadeHubModal #arcadeBody .v98-mode-row { gap: 6px !important; }
+html body #arcadeHubModal #arcadeBody .v98-mode-row .arc-mode {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  gap: 6px !important; padding: 0 16px !important; min-height: 40px !important;
+  line-height: 1 !important; text-align: center !important; box-sizing: border-box !important;
+}
+html body #arcadeHubModal #arcadeBody .v98-mode-row .arc-mode > .ico {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  flex: 0 0 auto !important; margin: 0 !important; padding: 0 !important; line-height: 1 !important;
+}
+html body #arcadeHubModal #arcadeBody .v98-mode-row .arc-mode em { line-height: 1 !important; display: inline-block; padding-top: 1px; }
+@media (orientation: portrait) and (max-width: 389px) {
+  html body #arcadeHubModal #arcadeBody .v98-mode-row .arc-mode { padding: 0 8px !important; font-size: 12px !important; gap: 5px !important; }
+}
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-act button,
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-act .v101-rm-btn {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  gap: 5px !important; line-height: 1 !important; text-align: center !important;
+  padding: 0 8px !important; box-sizing: border-box !important;
+}
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-act button > .ico,
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-act .v101-rm-btn > .ico {
+  flex: 0 0 auto !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; margin: 0 !important;
+}
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-act button > span:not(.ico),
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-act .v101-rm-btn > span:not(.ico) {
+  display: inline-block !important; line-height: 1 !important; padding-top: 1px;
+}
+/* 잘난체 광학 보정 — 모든 허브 버튼·배지 글씨를 시각적 정중앙으로 */
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-act button,
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-act .v101-rm-btn,
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-qtag,
+html body #arcadeHubModal .v98-count,
+html body #arcadeHubModal .sheet-title b,
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-badge > span {
+  -webkit-text-box-trim: trim-both; text-box-trim: trim-both;
+  -webkit-text-box-edge: cap alphabetic; text-box-edge: cap alphabetic;
+}
+/* 오락실 허브 리스트 하단 여유 — 매치-3 카드가 스크롤 끝에서 시원하게 */
+html body #arcadeHubModal #arcadeBody { padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px)) !important; }
+html body #arcadeHubModal #arcadeBody .v98-list { padding-bottom: 8px !important; }
+
+/* 펼침 카드(탐험 지도 · 로드맵) — 1글자 세로 찌그러짐 완치: 풀폭 가로 카드 */
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-stages {
+  grid-column: 1 / -1 !important; grid-row: auto !important; min-width: 0 !important; width: 100% !important;
+}
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .route-heading {
+  display: flex !important; align-items: center !important; justify-content: space-between !important;
+  gap: 10px !important; width: 100% !important; min-width: 0 !important; box-sizing: border-box !important; padding: 8px 12px !important;
+}
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .route-heading > div {
+  flex: 1 1 auto !important; min-width: 0 !important; width: auto !important;
+}
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .route-heading img {
+  flex: 0 0 54px !important; width: 54px !important; height: 54px !important; border-radius: 12px !important;
+}
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .route-heading b { white-space: normal !important; word-break: keep-all !important; line-height: 1.2 !important; }
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .route-heading small { white-space: normal !important; line-height: 1.3 !important; }
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .route-heading .route-story { white-space: normal !important; word-break: keep-all !important; line-height: 1.45 !important; margin-top: 3px !important; }
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .route-scroll { width: 100% !important; min-width: 0 !important; }
+/* 누적 천장 게이지 — 검정 막대 → 민트/그레이 유리 트랙 + 틸 채움 (41776) */
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .pg-bar {
+  background: rgba(13, 122, 112, 0.12) !important; border: 0 !important; height: 9px !important; border-radius: 999px !important; overflow: hidden !important;
+}
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .pg-bar i { background: #0D7A70 !important; border-radius: 999px !important; }
+
+/* ---------- ② 매치-3 풀블리드 베이커리 배경 (41752 · 41764) ---------- */
+html body #arcadePlay[data-game="match3"] {
+  background-color: #ffdcd2 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 250, 242, 0.14) 0%, rgba(255, 232, 224, 0.08) 48%, rgba(255, 216, 232, 0.20) 100%),
+    url('assets/artpack/backgrounds/match3.webp?v=50') !important;
+  background-size: cover, cover !important;
+  background-position: center center, center center !important;
+  background-repeat: no-repeat, no-repeat !important;
+}
+html body #arcadePlay[data-game="match3"] #match3Hud.on {
+  padding: max(14px, env(safe-area-inset-top, 0px)) 2px max(10px, env(safe-area-inset-bottom, 0px)) !important;
+  justify-content: flex-start !important; gap: clamp(5px, 1.1vh, 10px) !important;
+}
+html body #arcadePlay[data-game="match3"] #match3Hud.on .m3-top {
+  top: max(14px, env(safe-area-inset-top, 0px)) !important; left: 98px !important; right: 8px !important;
+  padding-left: 96px !important; min-height: 46px !important; height: 46px !important; box-sizing: border-box !important;
+}
+html body #arcadePlay[data-game="match3"] #match3Hud .m3-wrap { margin-top: auto !important; }
+html body #arcadePlay[data-game="match3"] #match3Hud.on .m3-top { max-width: 560px; margin: 0 auto; }
+html body #arcadePlay[data-game="match3"] #match3Hud .m3-wrap,
+html body #arcadePlay[data-game="match3"] #match3Hud.on .m3-wrap {
+  background: rgba(255, 250, 244, 0.34) !important; background-image: none !important;
+  border: 2px solid rgba(255, 255, 255, 0.78) !important; border-radius: 26px !important;
+  box-shadow: 0 10px 26px rgba(122, 66, 54, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.72) !important;
+  -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
+  padding: 5px !important; box-sizing: border-box !important; width: 100% !important; max-width: 446px !important; margin: 0 auto !important;
+}
+html body #arcadePlay #match3Hud.on #m3Board {
+  width: min(calc(100vw - 18px), 440px) !important; max-width: 100% !important; height: auto !important;
+  background: rgba(255, 249, 240, 0.38) !important; border: 1px solid rgba(255, 255, 255, 0.72) !important;
+  border-radius: 18px !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 6px 16px rgba(120, 62, 60, 0.18) !important;
+  padding: 8px !important; gap: 4px !important;
+}
+html body #arcadePlay[data-game="match3"] #match3Hud #m3Board .m3-cell {
+  background: rgba(255, 253, 248, 0.80) !important; border: 1px solid rgba(255, 255, 255, 0.9) !important;
+  border-radius: 13px !important; box-shadow: inset 0 -2px 0 rgba(150, 100, 86, 0.16), 0 1px 2px rgba(110, 60, 50, 0.10) !important;
+}
+html body #arcadePlay[data-game="match3"] #match3Hud #m3Board .m3-cell:nth-child(16n + 1),
+html body #arcadePlay[data-game="match3"] #match3Hud #m3Board .m3-cell:nth-child(16n + 3),
+html body #arcadePlay[data-game="match3"] #match3Hud #m3Board .m3-cell:nth-child(16n + 5),
+html body #arcadePlay[data-game="match3"] #match3Hud #m3Board .m3-cell:nth-child(16n + 7),
+html body #arcadePlay[data-game="match3"] #match3Hud #m3Board .m3-cell:nth-child(16n + 10),
+html body #arcadePlay[data-game="match3"] #match3Hud #m3Board .m3-cell:nth-child(16n + 12),
+html body #arcadePlay[data-game="match3"] #match3Hud #m3Board .m3-cell:nth-child(16n + 14),
+html body #arcadePlay[data-game="match3"] #match3Hud #m3Board .m3-cell:nth-child(16n + 16) {
+  background: rgba(255, 244, 224, 0.82) !important;
+}
+html body #arcadePlay[data-game="match3"] #match3Hud #m3Board .m3-cell.empty { background: rgba(255, 255, 255, 0.16) !important; box-shadow: none !important; border-color: transparent !important; }
+html body #arcadePlay[data-game="match3"] #match3Hud #m3Board .m3-cell.sel { background: #fff3b0 !important; outline: 3px solid #0D9C8E !important; outline-offset: -2px; box-shadow: none !important; }
+html body #arcadePlay[data-game="match3"] #match3Hud #m3Hint {
+  background: rgba(255, 255, 255, 0.84) !important; border-radius: 999px !important; max-width: 94% !important;
+  padding: 5px 12px !important; box-shadow: 0 2px 8px rgba(120, 68, 60, 0.14) !important; margin-top: auto !important;
+}
+html body #arcadePlay[data-game="match3"] #match3Hud #m3HintBtn {
+  background: #0D7A70 !important; color: #fff !important; border: 0 !important; border-radius: 999px !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  padding: 0 26px !important; min-height: 46px !important; font-weight: 900 !important; font-size: 14px !important; line-height: 1 !important;
+  box-shadow: 0 4px 0 #085a52 !important; margin-bottom: max(2px, env(safe-area-inset-bottom, 0px)) !important;
+}
+html body #arcadePlay[data-game="match3"] #match3Hud #m3HintBtn:active { transform: translateY(2px); box-shadow: 0 2px 0 #085a52 !important; }
+html body #arcadePlay[data-game="match3"] #match3Hud #v101M3Row { margin-top: 2px !important; }
+@media (orientation: landscape) and (max-height: 660px) {
+  html body #arcadePlay[data-game="match3"] #match3Hud.on { justify-content: center !important; padding: 6px !important; }
+  html body #arcadePlay[data-game="match3"] #match3Hud.on .m3-top { position: static !important; left: auto !important; right: auto !important; }
+  html body #arcadePlay #match3Hud.on #m3Board { width: min(88dvh, calc(100vw - 260px), 500px) !important; }
+  html body #arcadePlay[data-game="match3"] #match3Hud #m3Hint { margin-top: 0 !important; }
+}
+@media (min-width: 850px) and (min-height: 661px) {
+  html body #arcadePlay #match3Hud.on #m3Board { width: min(82dvh, calc(100vw - 380px), 670px) !important; }
+  html body #arcadePlay[data-game="match3"] #match3Hud #m3Hint { margin-top: 0 !important; }
+}
+
+/* ---------- ③ 결과 모달 부제 알약 대비 (41758 · 41768 보강) ---------- */
+html body #arcadeResult .res-card .res-kicker,
+html body #dayReceipt .res-card .res-kicker {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  align-self: center !important; max-width: 100% !important; box-sizing: border-box !important;
+  background: rgba(255, 255, 255, 0.78) !important;
+  border: 1px solid rgba(255, 255, 255, 0.9) !important;
+  border-radius: 999px !important;
+  padding: 5px 14px !important; line-height: 1.2 !important;
+  color: #0D7A70 !important; font-weight: 900 !important; font-size: 12px !important; letter-spacing: 0 !important;
+  box-shadow: 0 2px 8px rgba(24, 44, 42, 0.10) !important;
+  white-space: normal !important; word-break: keep-all !important; text-align: center !important; gap: 3px;
+}
+html body #arcadeResult .res-card .res-kicker em { color: #232B2E !important; font-style: normal !important; font-weight: 900 !important; }
+
+/* ---------- ④ 타일 킹 도구 줄 하단 이동 (41760) ---------- */
+html body #arcadePlay #tileHud .v96-subhead { display: none !important; }
+/* 서브헤드(도구 줄)를 하단으로 옮겼으니 3행 그리드: 헤더 · 보드(가변) · 하단 도구+힌트 */
+html body #arcadePlay #tileHud .v96-screen { grid-template-rows: auto minmax(0, 1fr) auto !important; }
+html body #arcadePlay #tileHud .v96-head { height: auto !important; min-height: 46px !important; max-height: 54px !important; padding-top: 2px !important; padding-bottom: 2px !important; }
+html body #arcadePlay #tileHud .v96-stage { min-height: 0 !important; overflow: hidden; }
+html body #arcadePlay #tileHud .v96-foot {
+  display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 6px !important;
+  background: transparent !important; background-image: none !important; border: 0 !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding: 0 !important; width: 100% !important;
+  border-radius: 0 !important;
+}
+html body #arcadePlay #tileHud .v96-foot .v96-tkitems { display: flex !important; gap: 6px !important; width: 100% !important; padding: 4px 2px 0 !important; box-sizing: border-box !important; }
+html body #arcadePlay #tileHud .v96-tkbtn {
+  flex: 1 1 0 !important; min-width: 0 !important; min-height: 46px !important; height: 46px !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 4px !important;
+  padding: 0 2px !important; border-radius: 15px !important; position: relative !important;
+  font-family: 'Jalnan', sans-serif !important; font-weight: 900 !important; font-size: clamp(10.5px, 3vw, 13px) !important;
+  line-height: 1 !important; color: #2A2350 !important; box-shadow: 0 2px 0 rgba(42, 35, 80, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+  white-space: nowrap !important; overflow: visible !important;
+}
+html body #arcadePlay #tileHud .v96-tkbtn.undo { background: linear-gradient(180deg, #e9f8ff, #bfeaff) !important; }
+html body #arcadePlay #tileHud .v96-tkbtn.wand { background: linear-gradient(180deg, #f3eaff, #d9c2ff) !important; }
+html body #arcadePlay #tileHud .v96-tkbtn.shuffle { background: linear-gradient(180deg, #fff6d8, #ffe09a) !important; }
+html body #arcadePlay #tileHud .v96-tkbtn.raise { background: linear-gradient(180deg, #e6fbef, #b9f0d2) !important; }
+html body #arcadePlay #tileHud .v96-tkbtn.off { filter: grayscale(.55); opacity: .55 !important; }
+html body #arcadePlay #tileHud .v96-tkbtn .tk-ico {
+  flex: 0 0 auto !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  width: 20px !important; height: 20px !important;
+}
+html body #arcadePlay #tileHud .v96-tkbtn .tk-ico svg { width: 20px !important; height: 20px !important; min-width: 20px !important; display: block !important; }
+html body #arcadePlay #tileHud .v96-tkbtn .tk-lbl, html body #arcadePlay #tileHud .v96-tkbtn .tk-raise-lbl {
+  display: inline-block !important; line-height: 1 !important; padding-top: 1px; overflow: hidden; text-overflow: ellipsis;
+}
+html body #arcadePlay #tileHud .v96-tkbtn i {
+  position: absolute !important; top: -5px !important; right: -3px !important;
+  min-width: 19px !important; height: 19px !important; line-height: 15px !important; padding: 0 4px !important;
+  border-radius: 999px !important; background: #E84545 !important; color: #fff !important; border: 2px solid #fff !important;
+  font-style: normal !important; font-family: 'Jalnan', sans-serif !important; font-weight: 900 !important; font-size: 11px !important;
+  text-align: center !important; box-sizing: border-box !important; box-shadow: 0 1px 3px rgba(60, 20, 20, 0.35) !important;
+}
+html body #arcadePlay #tileHud .v96-foot .tk-footline {
+  display: flex !important; align-items: center !important; gap: 8px !important; width: 100% !important; box-sizing: border-box !important;
+  background: rgba(255, 255, 255, 0.84) !important; border-radius: 999px !important; padding: 5px 8px 5px 14px !important;
+  box-shadow: 0 2px 8px rgba(24, 44, 42, 0.12) !important; min-height: 34px !important;
+}
+html body #arcadePlay #tileHud .v96-foot .tk-footline > span { flex: 1 1 auto !important; min-width: 0 !important; color: #232B2E !important; font-weight: 700 !important; font-size: 11.5px !important; line-height: 1.3 !important; word-break: keep-all !important; }
+html body #arcadePlay #tileHud .v96-foot .tk-footline > b { flex: none !important; background: #574990 !important; color: #fff !important; padding: 5px 11px !important; border-radius: 999px !important; white-space: nowrap !important; font-size: 11.5px !important; line-height: 1.1 !important; }
+html body #arcadePlay #tileHud .v96-foot.tight .tk-footline > b, html body #arcadePlay #tileHud.urgent .v96-scorebox { background: #ae2146 !important; color: #fff !important; }
+
+/* ---------- ⑤ ← 나가기 5종 좌상단 동일 좌표 (#48722) ---------- */
+html body #arcadePlay :is(#arcadeQuitBtn, #svExit, #m3Exit, #tileHud .v96-exit, #aquaHud .v96-exit) {
+  position: fixed !important;
+  left: 12px !important; top: max(14px, env(safe-area-inset-top, 0px)) !important;
+  height: 42px !important; min-height: 42px !important; min-width: 84px !important; width: auto !important;
+  padding: 0 14px !important; margin: 0 !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 4px !important;
+  line-height: 1 !important; font-size: 13px !important; font-weight: 900 !important; white-space: nowrap !important;
+  border-radius: 999px !important; z-index: 96 !important;
+  background: rgba(255, 255, 255, 0.9) !important; color: #232B2E !important; border: 0 !important;
+  box-shadow: 0 3px 10px rgba(14, 40, 36, 0.18) !important;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  font-family: 'Jalnan', sans-serif !important; box-sizing: border-box !important;
+  -webkit-text-box-trim: trim-both; text-box-trim: trim-both; -webkit-text-box-edge: cap alphabetic; text-box-edge: cap alphabetic;
+}
+/* 상단 바들의 backdrop-filter가 fixed 자식의 기준을 가로채(버튼이 이상한 좌표로 밀림) → blur 제거로 5종 모두 뷰포트 (12, 14) 고정 */
+html body #arcadePlay #match3Hud .m3-top,
+html body #arcadePlay #tileHud .v96-head,
+html body #arcadePlay #survivalHud .sv-top,
+html body #arcadePlay #aquaHud .v96-head,
+html body #arcadePlay[data-game="match3"] #match3Hud.on .m3-top {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+/* 서바이벌 · 러시 · 매치3 · 타일킹 상단 요소가 ← 나가기와 겹치지 않게 왼쪽 여백 확보 */
+html body #arcadePlay[data-game="survival"] #survivalHud .sv-top {
+  left: 102px !important; right: 8px !important; top: max(14px, env(safe-area-inset-top, 0px)) !important; height: 42px !important;
+}
+html body #arcadePlay[data-game="survival"] #survivalHud .sv-stats { top: calc(max(14px, env(safe-area-inset-top, 0px)) + 48px) !important; }
+html body #arcadePlay[data-game="survival"] #survivalHud #svWeapons { top: calc(max(14px, env(safe-area-inset-top, 0px)) + 112px) !important; }
+html body #arcadePlay[data-game="rush"] #arcadeQuitBtn { top: max(14px, env(safe-area-inset-top, 0px)) !important; left: 12px !important; }
+html body #arcadePlay[data-game="rush"] .rush-top { top: max(14px, env(safe-area-inset-top, 0px)) !important; left: 102px !important; height: 42px !important; }
+html body #arcadePlay[data-game="rush"] .rush-squad { top: calc(max(14px, env(safe-area-inset-top, 0px)) + 48px) !important; }
+html body #arcadePlay[data-game="rush"] #rushBoss { top: calc(max(14px, env(safe-area-inset-top, 0px)) + 92px) !important; }
+html body #arcadePlay[data-game="tileHud"] .v96-head, html body #arcadePlay #tileHud .v96-head { padding-left: 102px !important; }
+html body #arcadePlay #aquaHud .v96-head {
+  position: fixed !important; left: 12px !important; right: auto !important;
+  top: max(14px, env(safe-area-inset-top, 0px)) !important; bottom: auto !important;
+  display: block !important; padding: 0 !important; margin: 0 !important; z-index: 96 !important;
+  background: none !important; border: 0 !important; box-shadow: none !important; width: auto !important; height: auto !important;
+}
+html body #arcadePlay #aquaHud #aquaRoomBar { left: 12px !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 44px) !important; }
+
+
+/* ---------- ⑥ HP 바 공통 붉은색 (#48710) ---------- */
+html body.mode-field #heroHud, html body.mode-dungeon #heroHud { --gds-hp-fill: #E84545; --gds-xp-fill: #0D7A70; }
+html body #hudTL #heroHud .hh-bars .hh-hp em, html body #hudTL #heroHud .hh-hp em,
+html body.mode-field #hudTL #heroHud .hh-bars .hh-hp em, html body.mode-dungeon #hudTL #heroHud .hh-bars .hh-hp em {
+  background: linear-gradient(180deg, #F05858, #E84545) !important; border-radius: 5px !important;
+}
+body.mode-field #heroHud .hh-hp em, body.mode-dungeon #heroHud .hh-hp em { background: linear-gradient(180deg, #F05858, #E84545) !important; }
+html body #arenaUI .af-hp-fill { background: #E84545 !important; }
+html body #arenaUI .arena-team.e .af-hp-fill { background: #C92A2A !important; }
+html body #arcadePlay[data-game="survival"] .sv-hp .bar i { background: linear-gradient(180deg, #F05858, #E84545) !important; }
+html body #arcadePlay[data-game="survival"] .sv-xp .bar i { background: linear-gradient(90deg, #2FB5A6, #0D7A70) !important; }
+html body #arcadePlay[data-game="survival"] .sv-boss .bar i,
+html body #arcadePlay[data-game="survival"] .sv-boss.final .bar i { background: linear-gradient(90deg, #C92A2A, #E84545 55%, #FF7A6E) !important; }
+html body #arcadePlay[data-game="rush"] .rush-boss .bar i { background: linear-gradient(90deg, #C92A2A, #E84545 55%, #FF7A6E) !important; }
+html body #svHud .sv-hp .bar i { background: linear-gradient(180deg, #F05858, #E84545) !important; }
+html body #svHud .sv-xp .bar i { background: linear-gradient(90deg, #2FB5A6, #0D7A70) !important; }
+html body #svHud .sv-boss .bar i { background: linear-gradient(90deg, #C92A2A, #E84545 55%, #FF7A6E) !important; }
+html body #petStatusModal .ps-bar.hp i { background: #E84545 !important; }
+html body .v96-hpbar .hb-track i { background: linear-gradient(90deg, #E84545, #FF7A6E) !important; }
+html body .v96-hpbar.elite .hb-track i { background: linear-gradient(90deg, #C92A2A, #E84545) !important; }
+html body .v96-hpbar.boss .hb-track i { background: linear-gradient(90deg, #C92A2A, #E84545 55%, #FF8A7E) !important; }
+
+/* ---------- ⑦ 서바이벌 상단 무기 슬롯 레벨 배지 (#48698) ---------- */
+html body #arcadePlay #svWeapons .sv-sq { position: relative !important; overflow: visible !important; }
+html body #arcadePlay #svWeapons .sv-sq .sv-lv {
+  position: absolute !important; right: -3px !important; bottom: -3px !important; z-index: 2;
+  min-width: 15px; height: 15px; padding: 0 3px; border-radius: 999px;
+  display: inline-flex !important; align-items: center; justify-content: center !important;
+  background: #0D7A70; color: #fff; font: 900 9.5px/1 'Jalnan', sans-serif; letter-spacing: 0;
+  border: 1.5px solid #fff; box-shadow: 0 1px 3px rgba(10, 40, 36, 0.35); box-sizing: border-box; pointer-events: none;
+}
+html body #arcadePlay #svWeapons .sv-sq.evo .sv-lv { background: linear-gradient(180deg, #FFD75E, #F0A22A); color: #3A2500; }
+
+/* ---------- ⑧ 공통 다이얼로그 헤더 · 뒤로가기 · 유리 UI (41768 · 41770 · 41772 · 41776) ---------- */
+html body .v9-sheet .sheet-head { flex-wrap: nowrap !important; }
+html body .v9-modal .v9-sheet .sheet-head > .v9-back,
+html body .v9-sheet .sheet-head > .v9-back.v9-back,
+html body .v101-rm-head > .v9-back,
+html body .v101-rm-head .v9-back.v9-back,
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal,#svPrepModal,#arenaLadder,#v101Roadmap) > .v9-sheet > .sheet-head > .v9-back,
+html body :is(#v101Roadmap,#arcadeHubModal,#svPrepModal) .v101-rm-head > .v9-back {
+  flex: 0 0 36px !important; width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important;
+  padding: 0 !important; border-radius: 50% !important; font-size: 0 !important; line-height: 1 !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  background: rgba(255, 255, 255, 0.62) !important; border: 1px solid rgba(255, 255, 255, 0.9) !important;
+  color: var(--cln-char, #232B2E) !important; box-shadow: 0 2px 6px rgba(24, 44, 42, 0.10) !important;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+html body .v9-modal .v9-sheet .sheet-head > .v9-back::before,
+html body .v9-sheet .sheet-head > .v9-back.v9-back::before,
+html body .v101-rm-head > .v9-back::before,
+html body .v101-rm-head .v9-back.v9-back::before,
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal,#svPrepModal,#arenaLadder,#v101Roadmap) > .v9-sheet > .sheet-head > .v9-back::before,
+html body :is(#v101Roadmap,#arcadeHubModal,#svPrepModal) .v101-rm-head > .v9-back::before { content: '←'; font-size: 17px !important; font-weight: 900; line-height: 1; display: block; color: var(--cln-char, #232B2E); }
+html body .v9-sheet .sheet-head .sheet-title {
+  display: flex !important; flex-direction: column !important; align-items: flex-start !important; justify-content: center !important;
+  gap: 2px !important; min-width: 0 !important; flex: 1 1 auto !important; line-height: 1.15 !important; word-break: keep-all;
+}
+html body .v9-sheet .sheet-head .sheet-title b { white-space: nowrap !important; }
+html body .v9-sheet .sheet-head .sheet-title span { white-space: normal !important; }
+/* 경품 교환소 상단 배너 — 검정 박스 → 밝은 유리 배너 */
+html body .v96-shop-top, html body .v96-pass-top, html body .v96-login-top {
+  background: rgba(255, 255, 255, 0.68) !important; border: 1px solid rgba(255, 255, 255, 0.88) !important;
+  color: #0D7A70 !important; border-radius: 16px !important; box-shadow: 0 2px 10px rgba(24, 44, 42, 0.08) !important;
+  padding: 8px 12px !important; font-weight: 800 !important;
+}
+html body .v96-shop-top .vs-ticket {
+  display: inline-flex !important; align-items: center !important; gap: 4px !important;
+  background: rgba(13, 122, 112, 0.10) !important; color: #0D7A70 !important; border: 0 !important; border-radius: 999px !important;
+  padding: 3px 10px !important; font-weight: 900 !important;
+}
+html body .v96-shop-top .vs-ticket b { color: #232B2E !important; }
+html body .v96-shop-top > span:not(.vs-ticket) { color: #232B2E !important; font-weight: 700 !important; }
+
+/* 7일 출석 — 유리 카드 3×2 + DAY 7 와이드 */
+html body .v96-login-top b { color: #232B2E !important; font-weight: 900 !important; }
+html body .v96-login-top span { color: #0D7A70 !important; }
+html body .v96-login-top em { font-style: normal; background: rgba(13, 122, 112, 0.12); color: #0D7A70 !important; border-radius: 999px; padding: 3px 10px; font-weight: 800; font-size: 11px; }
+html body .v96-logingrid {
+  display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important;
+}
+html body .v96-loginday {
+  display: flex !important; flex-direction: column !important; align-items: center !important; gap: 4px !important;
+  background: rgba(255, 255, 255, 0.62) !important; border: 1px solid rgba(255, 255, 255, 0.8) !important;
+  border-radius: 18px !important; box-shadow: 0 2px 8px rgba(24, 44, 42, 0.08) !important;
+  padding: 10px 6px 9px !important; position: relative !important; box-sizing: border-box !important; min-width: 0 !important;
+}
+html body .v96-loginday .vld-ico {
+  width: 44px !important; height: 44px !important; display: grid !important; place-items: center !important;
+  border-radius: 14px !important; background: rgba(255, 255, 255, 0.72) !important; border: 1px solid rgba(255, 255, 255, 0.9) !important;
+}
+html body .v96-loginday .vld-ico img { width: 36px !important; height: 36px !important; object-fit: contain !important; display: block !important; }
+html body .v96-loginday > b {
+  font-family: 'Jalnan', sans-serif !important; font-size: 11.5px !important; color: #0D7A70 !important;
+  background: rgba(13, 122, 112, 0.10) !important; border-radius: 999px !important; padding: 2px 8px !important; line-height: 1.2 !important;
+}
+html body .v96-loginday > span { font-size: 10.5px !important; font-weight: 800 !important; color: #232B2E !important; line-height: 1.25 !important; text-align: center; word-break: keep-all; }
+html body .v96-loginday > em { font-style: normal !important; font-size: 10.5px !important; font-weight: 800 !important; color: #0D9C8E !important; line-height: 1.1 !important; }
+html body .v96-loginday.done { background: rgba(228, 247, 241, 0.82) !important; }
+html body .v96-loginday.done::after {
+  content: ''; position: absolute; inset: 0; border-radius: 18px; background: rgba(255, 255, 255, 0.28); pointer-events: none;
+}
+html body .v96-loginday.next {
+  background: rgba(232, 250, 244, 0.92) !important; border: 1.5px solid #0D9C8E !important;
+  box-shadow: 0 0 0 3px rgba(13, 156, 142, 0.18), 0 6px 16px rgba(13, 122, 112, 0.20) !important; animation: none !important;
+}
+html body .v96-loginday.next button {
+  border: 0 !important; border-radius: 999px !important; background: #0D7A70 !important; color: #fff !important;
+  font-family: 'Jalnan', sans-serif !important; font-weight: 900 !important; font-size: 11.5px !important;
+  padding: 5px 14px !important; line-height: 1.1 !important; cursor: pointer; box-shadow: 0 2px 0 #085a52 !important;
+}
+html body .v96-loginday.day7 {
+  grid-column: 1 / -1 !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important;
+  gap: 12px !important; padding: 12px 14px !important; text-align: left !important;
+  background: linear-gradient(120deg, rgba(255, 246, 214, 0.9), rgba(255, 228, 240, 0.86)) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.95) !important; box-shadow: 0 4px 14px rgba(160, 90, 40, 0.14) !important;
+}
+html body .v96-loginday.day7 .vld-ico { width: 52px !important; height: 52px !important; flex: 0 0 52px !important; background: rgba(255, 255, 255, 0.85) !important; }
+html body .v96-loginday.day7 .vld-ico img { width: 42px !important; height: 42px !important; }
+html body .v96-loginday.day7 .vld-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; flex: 1 1 auto; }
+html body .v96-loginday.day7 .vld-txt b { font-family: 'Jalnan', sans-serif; font-size: 12px; color: #A2480C; background: rgba(255, 255, 255, 0.7); border-radius: 999px; padding: 2px 9px; line-height: 1.2; }
+html body .v96-loginday.day7 .vld-txt span { font-size: 12.5px; font-weight: 900; color: #232B2E; line-height: 1.25; }
+html body .v96-loginday.day7 .vld-txt em { font-style: normal; font-size: 10.5px; font-weight: 800; color: #0D7A70; line-height: 1.2; }
+html body .v96-loginday.day7 button {
+  flex: 0 0 auto; border: 0 !important; border-radius: 999px !important; background: #0D7A70 !important; color: #fff !important;
+  font-family: 'Jalnan', sans-serif !important; font-weight: 900 !important; font-size: 12px !important; padding: 8px 16px !important; line-height: 1.1 !important;
+  box-shadow: 0 2px 0 #085a52 !important; cursor: pointer;
+}
+html body .v96-loginday.day7 > em { color: #0D9C8E !important; font-size: 12px !important; }
+
+/* 스타터 번들 — 유리 히어로 배너 + 3D 보물상자 + 2×2+1 유리 칩 */
+html body .v96-starter { display: flex !important; flex-direction: column !important; gap: 10px !important; }
+html body .v96-starter .vs-art {
+  display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 4px !important;
+  background: linear-gradient(140deg, rgba(230, 250, 245, 0.92), rgba(238, 234, 255, 0.88)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.92) !important; border-radius: 20px !important;
+  padding: 14px 12px 12px !important; box-shadow: 0 4px 14px rgba(40, 70, 100, 0.12) !important; position: relative !important;
+  background-image: linear-gradient(140deg, rgba(230, 250, 245, 0.92), rgba(238, 234, 255, 0.88)) !important;
+}
+html body .v96-starter .vs-art i {
+  width: 64px !important; height: 64px !important; display: grid !important; place-items: center !important;
+  background: rgba(255, 255, 255, 0.82) !important; border-radius: 18px !important; border: 1px solid rgba(255, 255, 255, 0.95) !important;
+  box-shadow: 0 3px 10px rgba(40, 70, 100, 0.14) !important;
+}
+html body .v96-starter .vs-art i svg { display: none !important; }
+html body .v96-starter .vs-art i img { width: 54px !important; height: 54px !important; object-fit: contain !important; display: block !important; }
+html body .v96-starter .vs-art b { font-family: 'Jalnan', sans-serif !important; font-size: 19px !important; color: #232B2E !important; font-weight: 900 !important; line-height: 1.15 !important; }
+html body .v96-starter .vs-art span { font-size: 11.5px !important; color: #0D7A70 !important; font-weight: 800 !important; }
+html body .v96-starter .vs-list { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 7px !important; }
+html body .v96-starter .vs-list > span {
+  display: flex !important; align-items: center !important; gap: 7px !important; min-width: 0 !important;
+  background: rgba(255, 255, 255, 0.62) !important; border: 1px solid rgba(255, 255, 255, 0.86) !important;
+  border-radius: 14px !important; padding: 7px 9px !important; box-shadow: 0 2px 6px rgba(24, 44, 42, 0.07) !important;
+  font-size: 12px !important; font-weight: 800 !important; color: #232B2E !important; line-height: 1.25 !important; word-break: keep-all;
+}
+html body .v96-starter .vs-list > span > .ico { display: none !important; }
+html body .v96-starter .vs-list > span > img.vs-ico { width: 30px !important; height: 30px !important; flex: 0 0 30px !important; object-fit: contain !important; display: block !important; }
+html body .v96-starter .vs-list > span.wide { grid-column: 1 / -1 !important; }
+html body .v96-starter .v96-buy.starter {
+  width: 100% !important; min-height: 48px !important; border: 0 !important; border-radius: 16px !important;
+  background: #0D7A70 !important; color: #fff !important; font-family: 'Jalnan', sans-serif !important; font-weight: 900 !important; font-size: 14.5px !important;
+  box-shadow: 0 4px 0 #085a52 !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 6px !important;
+  line-height: 1 !important;
+}
+html body .v96-starter .vs-done { font-style: normal; text-align: center; font-weight: 800; color: #0D7A70; font-size: 12.5px; }
+html body .v96-starter .vs-note { text-align: center; font-size: 11px; color: #6B7A78; font-weight: 700; }
+
+/* 교환소 아이템 — 유리 카드 + 3D 아이콘 */
+html body .v96-sheet .v96-exgrid { gap: 8px !important; }
+
+/* ---------- ⑩ 스킬·공격 버튼 1:1 컬러 아이콘 (#48842 · #48845) — CSS ::before 고정 번개 → 클래스별 아이콘 ---------- */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill[data-art="knight"]::before { background-image: url('assets/ui/combat/shield-bash.webp') !important; width: 34px !important; height: 34px !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill[data-art="barbarian"]::before { background-image: url('assets/ui/tt-dusk/icons/battle-axe.svg') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill[data-art="mage"]::before { background-image: url('assets/ui/combat/meteor.webp') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill[data-art="rogue"]::before { background-image: url('assets/artpack/survival-aqua/dagger.webp') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill[data-art="ranger"]::before { background-image: url('assets/ui/combat/bolt-volley.webp') !important; width: 34px !important; height: 34px !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill[data-art="paladin"]::before { background-image: url('assets/ui/tt-dusk/icons/round-shield.svg') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill[data-art="ninja"]::before { background-image: url('assets/artpack/survival-aqua/thousand_daggers.webp') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill[data-art="witch"]::before { background-image: url('assets/ui/tt-dusk/icons/skill-nova-blue.svg') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill[data-art="blackknight"]::before { background-image: url('assets/minigames/sv-w-axe.png') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill[data-art="vampire"]::before { background-image: url('assets/minigames/sv-w-dagger.png') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill[data-art="druid"]::before { background-image: url('assets/artpack/extras/clover.webp') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill[data-art="cleric"]::before { background-image: url('assets/ui/tt-dusk/icons/skill-heal.svg') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack[data-art="knight"]::before { background-image: url('assets/items/p1/starter-iron-sword.webp') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack[data-art="barbarian"]::before { background-image: url('assets/minigames/sv-w-axe.png') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack[data-art="mage"]::before { background-image: url('assets/items/p1/starter-wand.webp') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack[data-art="rogue"]::before { background-image: url('assets/minigames/sv-w-dagger.png') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack[data-art="ranger"]::before { background-image: url('assets/items/p1/starter-crossbow.webp') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack[data-art="paladin"]::before { background-image: url('assets/artpack/survival-aqua/axe.webp') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack[data-art="ninja"]::before { background-image: url('assets/minigames/sv-w-dagger.png') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack[data-art="witch"]::before { background-image: url('assets/items/p1/starter-wand.webp') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack[data-art="blackknight"]::before { background-image: url('assets/artpack/survival-aqua/axe.webp') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack[data-art="vampire"]::before { background-image: url('assets/artpack/survival-aqua/dagger.webp') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack[data-art="druid"]::before { background-image: url('assets/items/p1/starter-wand.webp') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack[data-art="cleric"]::before { background-image: url('assets/items/p1/starter-wand.webp') !important; }
+
+/* ---------- ⑪ 던전 내부 필드 전용 컨텍스트 버튼 잔존·찌그러짐 (#48856 · 41778) ---------- */
+html body.mode-dungeon #hud #actionCluster #btnContext,
+html body.mode-dungeon #hud #actionCluster #btnContext.show { display: none !important; }
+html body #hud #actionCluster #btnContext {
+  border-radius: 999px !important; padding: 0 18px 0 14px !important; min-height: 40px !important; height: auto !important;
+  min-width: 0 !important; width: auto !important; max-width: none !important; aspect-ratio: auto !important; line-height: 1 !important;
+}
+
+html body #arcadePlay #aquaHud .v96-head .v96-exit { height: 42px !important; min-height: 42px !important; }
+/* v50: 통합 규칙이 display를 덮어 survival/match3/tileking에 전역 ← 나가기(arcadeQuitBtn)까지 보이던 문제 — 러시에서만 표시 */
+html body #arcadePlay:not([data-game="rush"]) > #arcadeQuitBtn { display: none !important; }
+
+/* v50(#48595): 타일 킹 3매치 순간 안내 문구가 한 줄을 넘어 하단 바 높이가 변하며 보드가 위로 튀던 문제 — 높이 고정 + 한 줄 말줄임 */
+html body #arcadePlay #tileHud .v96-foot .tk-footline { height: 36px !important; min-height: 36px !important; max-height: 36px !important; padding: 0 6px 0 14px !important; }
+html body #arcadePlay #tileHud .v96-foot .tk-footline > span { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; min-width: 0 !important; }

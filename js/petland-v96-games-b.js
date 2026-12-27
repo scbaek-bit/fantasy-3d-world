@@ -584,12 +584,22 @@ function tileStart(stage){
   TK.observer.observe(cv.parentElement);
   root.querySelector('.v96-goal').textContent = '점';
   root.querySelector('.v96-title span').textContent = stage + '단계 · ' + (G.seq ? '연속 매치' : '자유 매치');
-  root.querySelector('.v96-subhead').innerHTML = '<div class="v96-tkitems">' +
-    '<button type="button" class="v96-tkbtn undo" data-tk-item="undo">↩ 되돌리기<i>3</i></button>' +
-    '<button type="button" class="v96-tkbtn wand" data-tk-item="wand">✦ 마법봉<i>1</i></button>' +
-    '<button type="button" class="v96-tkbtn shuffle" data-tk-item="shuffle">⇄ 섞기<i>1</i></button>' +
-    '<button type="button" class="v96-tkbtn raise" data-tk-item="raise"><span class="tk-raise-lbl">⬆ 올리기</span><i>1</i></button></div>';
-  root.querySelector('.v96-foot').innerHTML = '<span></span><b role="status"></b>';
+  /* v50(#48580·41760): 도구 4종을 상단(헤더와 겹침·배지 잘림)에서 7칸 트레이 바로 아래(엄지 닿는 하단)로 이동 + 선명한 컬러 SVG 아이콘 */
+  root.querySelector('.v96-subhead').innerHTML = '';
+  const _tkIco = {
+    undo: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#D9F1FF" stroke="#1D9BD4" stroke-width="1.8"/><path d="M8.4 9.4a4.9 4.9 0 1 1 1.1 5.9" fill="none" stroke="#0E7FB8" stroke-width="2.6" stroke-linecap="round"/><path d="M8.4 5.2v4.4h4.4" fill="none" stroke="#0E7FB8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    wand: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#EFE3FF" stroke="#8A3DE0" stroke-width="1.8"/><path d="M6.4 17.6L15.2 8.8" stroke="#7A2BD6" stroke-width="3" stroke-linecap="round"/><path d="M15.6 3.8l1.1 2.6 2.6 1.1-2.6 1.1-1.1 2.6-1.1-2.6-2.6-1.1 2.6-1.1z" fill="#FFC83D" stroke="#C8870C" stroke-width="1"/><circle cx="7.4" cy="7.6" r="1.5" fill="#FF6AB8"/><circle cx="18.6" cy="14.8" r="1.3" fill="#28C8F0"/></svg>',
+    shuffle: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#FFF1C9" stroke="#D98A0B" stroke-width="1.8"/><path d="M5.4 8.4h4.3c3.5 0 4.5 7.2 7.9 7.2h1.3" fill="none" stroke="#C9720A" stroke-width="2.4" stroke-linecap="round"/><path d="M5.4 15.6h4.3c1.4 0 2.3-1.1 3.1-2.4" fill="none" stroke="#C9720A" stroke-width="2.4" stroke-linecap="round"/><path d="M17 5.6l2.3 2.8-2.3 2.8" fill="none" stroke="#C9720A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 12.8l2.3 2.8-2.3 2.8" fill="none" stroke="#C9720A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    raise: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#DDF8E8" stroke="#1C9A62" stroke-width="1.8"/><path d="M12 17.4V7" stroke="#148A56" stroke-width="2.8" stroke-linecap="round"/><path d="M7.6 10.6L12 5.8l4.4 4.8" fill="none" stroke="#148A56" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+  root.querySelector('.v96-foot').innerHTML =
+    '<div class="v96-tkitems">' +
+      '<button type="button" class="v96-tkbtn undo" data-tk-item="undo"><span class="tk-ico" aria-hidden="true">' + _tkIco.undo + '</span><span class="tk-lbl">되돌리기</span><i>3</i></button>' +
+      '<button type="button" class="v96-tkbtn wand" data-tk-item="wand"><span class="tk-ico" aria-hidden="true">' + _tkIco.wand + '</span><span class="tk-lbl">마법봉</span><i>1</i></button>' +
+      '<button type="button" class="v96-tkbtn shuffle" data-tk-item="shuffle"><span class="tk-ico" aria-hidden="true">' + _tkIco.shuffle + '</span><span class="tk-lbl">섞기</span><i>1</i></button>' +
+      '<button type="button" class="v96-tkbtn raise" data-tk-item="raise"><span class="tk-ico" aria-hidden="true">' + _tkIco.raise + '</span><span class="tk-lbl tk-raise-lbl">올리기</span><i>1</i></button>' +
+    '</div>' +
+    '<div class="tk-footline"><span class="tk-tip"></span><b class="tk-slots" role="status"></b></div>';
   G.tip = G.seq ? '같은 타일 3개를 나란히 모으세요' : '순서와 상관없이 같은 타일 3개를 모으세요';
   if (G.cfg.blind) G.tip += ' · 위를 비우면 ?가 열려요';
   root.querySelectorAll('[data-tk-item]').forEach(b => b.addEventListener('click', () => tkItem(b.getAttribute('data-tk-item'))));
@@ -625,10 +635,12 @@ function tkSync(G){
   const root = G.root; const cleared = G.tiles.filter(t => t.gone).length;
   const free = 7 - G.tray.length;
   const foot = root.querySelector('.v96-foot');
+  const tipEl = foot.querySelector('.tk-tip'), slotEl = foot.querySelector('.tk-slots');
   const tip = free <= 2 ? '빈칸이 부족해요! 같은 그림을 모아 보세요' : G.tip;
-  if (foot.firstChild.textContent !== tip) foot.firstChild.textContent = tip;
+  /* v50(#48595): 텍스트 줄바꿈으로 하단 바 높이가 변해 보드가 위로 튀던 문제 — 한 줄 고정(textContent 변경만) */
+  if (tipEl && tipEl.textContent !== tip) tipEl.textContent = tip;
   const slots = '빈칸 ' + free;
-  if (foot.lastChild.textContent !== slots) foot.lastChild.textContent = slots;
+  if (slotEl && slotEl.textContent !== slots) slotEl.textContent = slots;
   foot.classList.toggle('tight', free <= 2);
   root.classList.toggle('urgent', G.time <= 10);
   const sc = root.querySelector('.v96-score'); if (sc.textContent !== String(G.score)) sc.textContent = G.score;
@@ -636,7 +648,7 @@ function tkSync(G){
   root.querySelectorAll('[data-tk-item]').forEach(b => {
     const k = b.getAttribute('data-tk-item'); const iEl = b.querySelector('i'); if (!iEl) return;
     if (k === 'raise') {
-      const lbl = b.querySelector('.tk-raise-lbl'); if (lbl) lbl.textContent = G.raiseSlots.length ? '⬇ 내리기' : G.items.raise ? '⬆ 올리기' : '올리기 ' + G.raiseCost + '코인';
+      const lbl = b.querySelector('.tk-raise-lbl'); if (lbl) lbl.textContent = G.raiseSlots.length ? '내리기' : G.items.raise ? '올리기' : G.raiseCost + '코인';
       iEl.textContent = G.raiseSlots.length ? String(G.raiseSlots.length) : String(G.items.raise);
       b.classList.toggle('on', G.raiseSlots.length > 0);
       iEl.hidden = !G.raiseSlots.length && !G.items.raise;

@@ -15,9 +15,21 @@ const sfxClick = () => { try { Sfx().unlock && Sfx().unlock(); Sfx().click && Sf
 const nav = UI.nav = {
   stack: [], _expectPop: false, _expectTimer: null,
   init(){
-    try { history.replaceState({ cplHome: true, cplDepth: 0 }, '', location.href); } catch (e) {}
+    try { history.replaceState({ cplHome: true, cplDepth: 0, cplBuf: 2 }, '', location.href); } catch (e) {}
     this.trap();
+    /* v50(#48638): 외부 사이트에서 게임으로 넘어온 경우에도 뒤로가기 1~2회는 내부 히스토리 버퍼에서 흡수 — 외부 페이지로 이탈 0 */
+    try { history.pushState({ cplHome: true, cplDepth: 0, cplBuf: 1 }, '', location.href); } catch (e) {}
     window.addEventListener('popstate', (e) => this._onPop(e.state));
+  },
+  /* v50(#48638): 현재 히스토리 엔트리가 '우리 내부 스택(cplDepth>0)'일 때만 history.back() 허용.
+     depth 0(=홈 트랩, 그 뒤는 외부 페이지)이면 절대 back() 하지 않고 제자리에서 트랩만 다시 무장한다. */
+  safeBack(){
+    try {
+      const st = history.state;
+      if (st && (st.cplDepth | 0) > 0) { this._expectPop = true; clearTimeout(this._expectTimer); this._expectTimer = setTimeout(() => { this._expectPop = false; }, 500); history.back(); return true; }
+    } catch (e) {}
+    try { if (this.stack.length) history.replaceState({ cplNav: this.top().id, cplDepth: this.stack.length }, '', location.href); else history.replaceState({ cplHome: true, cplDepth: 0 }, '', location.href); } catch (e) {}
+    return false;
   },
   trap(){ try { history.pushState({ cplHome: true, cplDepth: 0 }, '', location.href); } catch (e) {} },
   top(){ return this.stack.length ? this.stack[this.stack.length - 1] : null; },
@@ -34,19 +46,18 @@ const nav = UI.nav = {
     try { history.replaceState({ cplNav: id, cplDepth: this.stack.length }, '', location.href); } catch (e) {}
   },
   drop(id){ for (let i = this.stack.length - 1; i >= 0; i--) if (this.stack[i].id === id) { this.stack.splice(i, 1); return; } },
-  programmaticBack(){ this._expectPop = true; clearTimeout(this._expectTimer); this._expectTimer = setTimeout(() => { this._expectPop = false; }, 500); try { history.back(); } catch (e) {} },
+  programmaticBack(){ return this.safeBack(); },
   // 닫기 버튼: 스택 맨 위면 history.back() + 즉시 닫기
   requestClose(id){
     const t = this.top(); if (!t || t.id !== id) return false;
     this.stack.pop();
-    this._expectPop = true; clearTimeout(this._expectTimer); this._expectTimer = setTimeout(() => { this._expectPop = false; }, 500);
-    try { history.back(); } catch (e) {}
+    this.safeBack();
     try { t.closeFn(); } catch (e) {}
     return true;
   },
   _onPop(state){
     if (UI._creatorOpenedAt && performance.now() - UI._creatorOpenedAt < CREATOR_GUARD_MS && this.isTop('creator')) { try { history.pushState({ cplNav: 'creator', cplDepth: this.stack.length }, '', location.href); } catch (e) {} return; }
-    if (this._expectPop) { this._expectPop = false; clearTimeout(this._expectTimer); if (!this.stack.length) this.trap(); return; }
+    if (this._expectPop) { this._expectPop = false; clearTimeout(this._expectTimer); if (!this.stack.length) { this.trap(); try { history.pushState({ cplHome: true, cplDepth: 0, cplBuf: 1 }, '', location.href); } catch (e) {} } return; }
     /* v10.9(?v=40, #46355): 내비 스택 밖의 모달/드로어(출전 모험가 선택·강화 상점·펫 상태·뽑기·일일 정산·아쿠아 방·스토리)도
        뒤로가기로 최상단 하나만 깔끔히 닫고, 현재 스택 깊이를 히스토리에 다시 무장한다. */
     if (UI.navCloseOverlay && UI.navCloseOverlay()) {
@@ -59,6 +70,7 @@ const nav = UI.nav = {
     this._popTo(depth);
     if (!this.stack.length) {
       this.trap();   // 홈/타이틀: 이탈하지 않고 안전하게 머무름 (팝업 반복 없음)
+      try { history.pushState({ cplHome: true, cplDepth: 0, cplBuf: 1 }, '', location.href); } catch (e) {}
       /* 이미 첫 화면(필드·타이틀) — 더 뒤로 가지 않고 제자리 유지. 짧은 안내 토스트만 (연타 스팸 방지 2.5초 스로틀) */
       if (!hadStack && D.app && (D.app.mode === 'field' || D.app.mode === 'cafe')) {
         const nowT = performance.now();
@@ -232,10 +244,20 @@ $('#eventChip') && $('#eventChip').addEventListener('click', () => { sfxClick();
 
 /* ====================================================================== 6) 모험가 HP/XP · 스킬 쿨다운 · 펫 링 HP (변경분만 갱신) */
 const _setTxt = (el, v) => { if (el && el.textContent !== v) el.textContent = v; };
+/* v50(#48842·#48845): 12클래스 전부 스킬 의미에 1:1 맞는 보유 컬러 아이콘 — 기사 '방패 강타' = 방패 아이콘(shield-bash) */
 D.COMBAT_ART=Object.freeze({
   knight:{attack:'assets/items/p1/starter-iron-sword.webp',skill:'assets/ui/combat/shield-bash.webp'},
   ranger:{attack:'assets/items/p1/starter-crossbow.webp',skill:'assets/ui/combat/bolt-volley.webp'},
-  mage:{attack:'assets/items/p1/starter-wand.webp',skill:'assets/ui/combat/meteor.webp'}
+  mage:{attack:'assets/items/p1/starter-wand.webp',skill:'assets/ui/combat/meteor.webp'},
+  barbarian:{attack:'assets/minigames/sv-w-axe.png',skill:'assets/ui/tt-dusk/icons/battle-axe.svg'},
+  rogue:{attack:'assets/minigames/sv-w-dagger.png',skill:'assets/artpack/survival-aqua/dagger.webp'},
+  paladin:{attack:'assets/artpack/survival-aqua/axe.webp',skill:'assets/ui/tt-dusk/icons/round-shield.svg'},
+  ninja:{attack:'assets/minigames/sv-w-dagger.png',skill:'assets/artpack/survival-aqua/thousand_daggers.webp'},
+  witch:{attack:'assets/items/p1/starter-wand.webp',skill:'assets/ui/tt-dusk/icons/skill-nova-blue.svg'},
+  blackknight:{attack:'assets/artpack/survival-aqua/axe.webp',skill:'assets/minigames/sv-w-axe.png'},
+  vampire:{attack:'assets/artpack/survival-aqua/dagger.webp',skill:'assets/minigames/sv-w-dagger.png'},
+  druid:{attack:'assets/items/p1/starter-wand.webp',skill:'assets/artpack/extras/clover.webp'},
+  cleric:{attack:'assets/items/p1/starter-wand.webp',skill:'assets/ui/tt-dusk/icons/skill-heal.svg'}
 });
 function updateCombatArt(cls,def){
   const art=D.COMBAT_ART[cls],atk=$('#btnAttack'),sk=$('#btnSkill');
@@ -629,7 +651,7 @@ UI.closeForfeit = function(silent){ if (!silent && nav.requestClose('arenaForfei
 UI.forfeitArena = function(){
   // 확인 모달 닫고 기권 처리
   UI._rawCloseForfeit(); nav.drop('arenaForfeit');
-  try { history.back(); } catch (e) {}
+  nav.safeBack();
   const r = W.arenaForfeit ? W.arenaForfeit() : { ok: false };
   if (!r || !r.ok) { UI.exitArena && D.app.exitArena && D.app.exitArena(); return r; }
   UI.arenaDefeatFx(r.result);
@@ -893,7 +915,7 @@ $('#crStart') && $('#crStart').addEventListener('click', () => {
   else if (W.refreshFieldHero) { try { W.refreshFieldHero(); } catch (e) {} }
   const c = D.HERO_CLASSES[creatorCls];
   const o = creatorRawClose();
-  nav.drop('creator'); try { history.back(); } catch (e) {}
+  nav.drop('creator'); nav.safeBack();
   UI.toast(c.ko + ' 모험가 확정! 무기 · ' + c.weapon + ' / 스킬 · ' + c.skill + (!isNew && (_clsCh || _nameCh) ? ((_clsCh ? ' · 클래스 변경권 -1' : '') + (_nameCh ? ' · 닉네임 변경권 -1' : '')) : ''), 'good');
   try { Sfx().uiConfirm && Sfx().uiConfirm(); Sfx().confirm && Sfx().confirm(); } catch (e) {}
   if (o && typeof o.onDone === 'function') { try { o.onDone(creatorCls, creatorTint); } catch (e) {} }
@@ -946,7 +968,7 @@ UI.initV92 = function(){
 
 window.__CPL_V92_API = {
   navState(){ return UI.nav.state(); },
-  historyBack(){ try { history.back(); } catch (e) {} return UI.nav.state(); },
+  historyBack(){ return (UI.nav.safeBack && UI.nav.safeBack()) ? UI.nav.state() : UI.nav.state(); },
   pushTrap(){ UI.nav.trap(); return UI.nav.state(); },
   hudMenuState(){ const m = $('#hudMenu'); return { open: !!(m && m.classList.contains('open')), items: $$('#hudMenu .hm-item').map(e => e.textContent.replace(/\s+/g, ' ').trim()) }; },
   openHudMenu(){ UI.openHudMenu(); return true; }, closeHudMenu(){ UI.closeHudMenu(); return true; },
