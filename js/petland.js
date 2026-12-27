@@ -209,6 +209,7 @@ function enterDungeon(){
   if (app.mode !== 'field') return { ok: false };
   const r = W.enterDungeon(); app.dungeonActive = true;
   setMode('dungeon');
+  W.syncHeroHealth?.();
   const hud = $('#hud'); if (hud) hud.classList.remove('hidden');
   const du = $('#dungeonUI'); if (du) du.classList.add('show');
   const cl = $('#dungeonClear'); if (cl) { cl.classList.remove('on'); cl.innerHTML = ''; }

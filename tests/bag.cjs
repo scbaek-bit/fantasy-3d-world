@@ -55,3 +55,42 @@ if (process.argv.includes('--html')) {
   D.game.hero={cls:'knight',gearLv:1,equipLv:{knight_w0:5}};
   process.stdout.write(W.html());
 }
+
+// Equipment swaps preserve the fraction of HP in each independent game mode.
+for (const cls of ['knight','mage','ranger']) {
+  D.game = {hero:{cls,lvl:1,gearLv:1},coins:1000};
+  D.app = {mode:'field'};
+  const field = {}, dungeon = {hp:180,maxHp:180};
+  W.field = {player:field};
+  W.dungeon = {player:dungeon,state:'idle'};
+  W.refreshFieldHero = W.syncHeroHealth;
+  W.syncHeroHealth();
+  assert.equal(field.hp,134);
+  assert.equal(dungeon.maxHp,180);
+  field.hp=47;
+  D.app.mode='dungeon';
+  W.dungeon.state='play';
+  W.syncHeroHealth();
+  assert.equal(dungeon.hp,210);
+  dungeon.hp=0;
+  for (let i=0;i<100;i++){
+    W.setArmorOn(false);
+    assert.equal(field.maxHp,114);
+    assert.equal(dungeon.maxHp,190);
+    W.setArmorOn(true);
+  }
+  assert.ok(Math.abs(field.hp-47)<1e-8);
+  assert.equal(dungeon.hp,0);
+  W.unequipAll();
+  assert.equal(field.maxHp,104);
+  assert.equal(dungeon.maxHp,180);
+  D.game.hero.gearLv=2;
+  D.game.hero.lvl=3;
+  W.syncHeroHealth();
+  assert.equal(field.maxHp,136);
+  assert.equal(dungeon.maxHp,188);
+  assert.equal(W.heroGear().hpMax,188);
+  D.app.mode='field';
+  assert.equal(W.heroGear().hpMax,136);
+  assert.ok(Math.abs(field.hp/field.maxHp-47/134)<1e-8);
+}

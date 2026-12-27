@@ -103,6 +103,27 @@ D.upgradeCost = function(id){ const lv = D.equipLv(id); return 40 + lv * 35; };
    D.EQUIPS(60종) 레지스트리는 그대로 두고(회귀 테스트 보존) 갑옷은 hero.armorOn 플래그로 소유·토글한다. */
 W.BARE_HAND_ATK_MUL = 0.4;
 D.BARE_HAND_ATK_MUL = 0.4;
+// Preserve the field level curve and dungeon base. Gear HP applies once in either mode.
+function heroMaxHp(mode, hero, equipmentHp){
+  const level = Math.max(1, hero.lvl || 1);
+  const base = mode === 'dungeon' ? 180 : 104 + (level - 1) * 12;
+  return base + equipmentHp + (Math.max(1, hero.gearLv || 1) - 1) * 8;
+}
+W.syncHeroHealth = function(){
+  const hero = D.game.hero || {};
+  const bonus = W.equipState().bonus.hp;
+  function sync(player, mode){
+    if (!player) return;
+    const next = heroMaxHp(mode, hero, bonus);
+    if (player.maxHp === next && player.hp != null) return;
+    // Keep fractional HP: rounding here would allow healing by swapping gear.
+    const ratio = player.hp == null || !(player.maxHp > 0) ? 1 : player.hp / player.maxHp;
+    player.maxHp = next;
+    player.hp = Math.min(1, Math.max(0, ratio)) * next;
+  }
+  sync(W.field?.player, 'field');
+  if (W.dungeon?.state === 'play') sync(W.dungeon.player, 'dungeon');
+};
 W.equipState = function(){
   const h = D.game.hero || {}; const cls = h.cls || 'knight'; const eq = Object.assign(D.defaultEquip(cls), h.equip || {});
   const bareHand = !!(h.equip && Object.prototype.hasOwnProperty.call(h.equip, 'weapon') && h.equip.weapon === null);
@@ -129,7 +150,7 @@ W.equipState = function(){
     cls, ko: (D.HERO_CLASSES[cls] || {}).ko || cls, equip: eq,
     weapon: wDef || null, shield: sDef || null,
     weaponOn: !!eq.weapon, shieldOn: !!eq.shield, bareShield, armorOn, bareHand,
-    stats: { atk: baseAtk + w.atk + s.atk + ar.atk, def: 6 + bonus.def, hp: 100 + bonus.hp + (gearLv - 1) * 8, spd: +((base.spd ?? D.HERO_CLASSES[cls]?.spd ?? 7.4) + bonus.spd).toFixed(2) },
+    stats: { atk: baseAtk + w.atk + s.atk + ar.atk, def: 6 + bonus.def, hp: heroMaxHp(D.app?.mode, h, bonus.hp), spd: +((base.spd ?? D.HERO_CLASSES[cls]?.spd ?? 7.4) + bonus.spd).toFixed(2) },
     bonus, gearLv, glow: Math.min(1, (gearLv - 1) * 0.28 + (wDef && wDef.rarity === 'legend' ? 0.45 : 0)),
     owned(id){ const e = D.EQUIPS_BY_ID[id]; if (!e) return false; if (e.cost === 0) return true; return !!(D.game.hero && D.game.hero.owned && D.game.hero.owned[id]); }
   };
@@ -301,7 +322,7 @@ function equipHtml(){
     '<div class="eq-stats">' +
       '<div class="eq-stat atk"><small>공격 ATK</small><b>' + st.stats.atk + '</b></div>' +
       '<div class="eq-stat def"><small>방어 DEF</small><b>' + st.stats.def + '</b></div>' +
-      '<div class="eq-stat hp"><small>장비 체력</small><b>' + st.stats.hp + '</b></div>' +
+      '<div class="eq-stat hp"><small>최대 체력</small><b>' + st.stats.hp + '</b></div>' +
       '<div class="eq-stat spd"><small>속도 SPD</small><b>' + st.stats.spd + '</b></div>' +
     '</div>' +
     '<div class="eq-section"><h5>' + (UI.icon ? UI.icon('passive') : '') + '갑옷 <em>벗으면 가벼운 기본 옷 차림으로 바뀌어요</em></h5><div class="eq-grid">' + armorCard() + '</div></div>' +

@@ -190,7 +190,12 @@ function updateWild(dt){
   if (D.app.mode !== 'field') return;
   if (!WILD._ecoBuilt) { W.initWildV93(); if (!WILD._ecoBuilt) return; }
   const P = Fd.player; const g = D.game; const t = (WILD.t += dt);
-  if (P.hp == null) { P.maxHp = 100 + ((g.hero || {}).lvl - 1) * 12 + 4; P.hp = P.maxHp; }
+  const level = g.hero?.lvl || 1, gearLevel = g.hero?.gearLv || 1;
+  if (P.hp == null || P.hpLevel !== level || P.hpGearLevel !== gearLevel) {
+    P.hpLevel = level;
+    P.hpGearLevel = gearLevel;
+    W.syncHeroHealth();
+  }
   const pSafe = Math.hypot(P.x, P.z) < WILD.safeR;
   // 몬스터
   for (const M of WILD.pool) {

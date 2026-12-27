@@ -680,6 +680,7 @@ W.setHeroClass = function(cls){
   return true;
 };
 W.refreshFieldHero = function(){
+  W.syncHeroHealth?.();
   const Fd = W.field; if (!Fd || !Fd.scene) return;
   if (Fd.hero && Fd.hero.group) { try { Fd.hero.dispose?.(); Fd.scene.remove(Fd.hero.group); Fd._atkQueue=[]; } catch (e) {} }
   Fd.hero = W.makeClassHero((D.game.hero || {}).cls || 'knight');
