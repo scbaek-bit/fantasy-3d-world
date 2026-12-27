@@ -118,22 +118,22 @@ const AQ_RIVAL_DEF = [
   { name: '복어형',     art: 'puffer',    spd: 118 },
   { name: '해파리짱',   art: 'jelly',     spd: 104 },
   { name: '거북할배',   art: 'turtle',    spd: 98  },
-  { name: '아귀선장',   art: 'angler',    spd: 128 },
-  { name: '상어형님',   art: 'shark',     spd: 134 },
-  { name: '범고래왕',   art: 'orca',      spd: 126 },
-  { name: '표범상어',   art: 'shark',     spd: 140 },
-  { name: '혹등고래',   art: 'orca',      spd: 116 },
-  { name: '아귀할멈',   art: 'angler',    spd: 132 },
+  { name: '아귀선장',   art: 'angler',    spd: 136 },
+  { name: '상어형님',   art: 'shark',     spd: 142 },
+  { name: '범고래왕',   art: 'orca',      spd: 134 },
+  { name: '표범상어',   art: 'shark',     spd: 148 },
+  { name: '혹등고래',   art: 'orca',      spd: 123 },
+  { name: '아귀할멈',   art: 'angler',    spd: 140 },
   { name: '쏨뱅이박사', art: 'puffer',    spd: 122 }
 ];
 /* v44: 주기적 강적 AI 난입 풀 — 상어·범고래·심해 아귀 */
 const AQ_INTRUDERS = [
-  { name: '상어형님',     art: 'shark',  spd: 140 },
-  { name: '범고래왕',     art: 'orca',   spd: 128 },
-  { name: '아귀선장',     art: 'angler', spd: 144 },
-  { name: '심해 대왕상어', art: 'shark',  spd: 154 },
-  { name: '거대 범고래',   art: 'orca',   spd: 140 },
-  { name: '심해 아귀',     art: 'angler', spd: 150 }
+  { name: '상어형님',     art: 'shark',  spd: 148 },
+  { name: '범고래왕',     art: 'orca',   spd: 136 },
+  { name: '아귀선장',     art: 'angler', spd: 153 },
+  { name: '심해 대왕상어', art: 'shark',  spd: 163 },
+  { name: '거대 범고래',   art: 'orca',   spd: 148 },
+  { name: '심해 아귀',     art: 'angler', spd: 159 }
 ];
 /* v44: 먹이 펠릿 · 진주알(알) · 보물상자 — 로블록스 Fish Eat Fish 식 수집 아이템 */
 const AQ_SPECIAL = {
@@ -374,7 +374,7 @@ function aqStart(stage, opts){
     frenzy: false, wasFrenzy: false, fzRemain: 0, fzNext: AQ_CYCLE - AQ_FZ_DUR,
     spawnT: 0, goldT: 5, bubbleT: 0, banner: null, shake: 0, flash: 0,
     /* v50: 스폰 보호 2.5초 · 경고 팝 쿨다운 0.9초 · 위험 배너 쿨다운 · 순위표 스크롤 */
-    protectT: 2.5, warnCd: 0, dangerCd: 0, rankScroll: 0, rankVel: 0, rankDrag: null, showRanks: undefined, _pvk: 1,
+    protectT: 2.0, warnCd: 0, dangerCd: 0, rankScroll: 0, rankVel: 0, rankDrag: null, showRanks: undefined, _pvk: 1,
     dragging: false, dragId: null, dragX: 0, dragY: 0, tx: px, ty: py, steer: false, pinch0: 0, pinchZ0: 1,
     dragOX: 0, dragOY: 0, steerX: 0, steerY: 0, _curtainOff: false, _curtainEl: null,
     ambient: [], frames: 0, draws: 0, lastUi: ''
@@ -684,7 +684,7 @@ function aqStep(dt){
     if (dp < eatR) {
       if (canP || G.feverT > 0) { aqPlayerEat(G, f); continue; }
       else if (!f.sp && f.r * 1.12 > G.size && p.bumpT <= 0) {
-        p.bumpT = 0.55; const kb = 260; p.vx = -dxp / dp * kb; p.vy = -dyp / dp * kb; G.shake = 0.18;
+        p.bumpT = 0.42; const kb = 260; p.vx = -dxp / dp * kb; p.vy = -dyp / dp * kb; G.shake = 0.18;
         /* v50(#48535): 같은 경고 팝이 연달아 도배되지 않게 0.9초 쿨다운 · 화면 밖 잘림 방지 클램프 */
         if (!(G.warnCd > 0)) { G.warnCd = 0.9; const scw = aqScreen(G, f.x, f.y); G.pops.push({ x: clamp(scw[0], 48, AQW - 48), y: Math.max(70, scw[1] - 12), text: '헉! 너무 커!', c: '#FFB4A8', t: 0, dur: 0.8, size: 13 }); try { V96.sfx('err'); } catch (e) {} }
       }
@@ -761,7 +761,7 @@ function aqStep(dt){
       else { tx = r.tx != null ? r.tx : r.x + r.dx * 200; ty = r.ty != null ? r.ty : r.y + r.dy * 200; }
     }
     const ddx = tx - r.x, ddy = ty - r.y; const dd = Math.hypot(ddx, ddy) || 1;
-    const sp = r.spd * rSpdMul * (r.chase > 0 ? 1.12 : 0.85);
+    const sp = r.spd * rSpdMul * (r.chase > 0 ? 1.16 : 0.85);
     const rk = Math.min(1, dt * 3.6);
     r.vx += (ddx / dd * sp - r.vx) * rk; r.vy += (ddy / dd * sp - r.vy) * rk;
     r.x = clamp(r.x + r.vx * dt, r.size + 10, AWW - r.size - 10); r.y = clamp(r.y + r.vy * dt, r.size + 10, AWH - r.size - 10);
@@ -810,7 +810,7 @@ function aqStep(dt){
       } else if (rivalCanEatPlayer && p.bumpT <= 0 && !G.over) {
         if (G.protectT > 0) {
           /* v50(#48535): 시작 직후 2.5초만 스폰 보호 — 큰 포식자에게도 잠깐 튕겨나갈 뿐, 이후엔 실제로 잡아먹힌다 */
-          p.bumpT = 0.6; const kb = 320; p.vx = -(p.x - r.x) / (dpr || 1) * kb; p.vy = -(p.y - r.y) / (dpr || 1) * kb; G.shake = 0.22;
+          p.bumpT = 0.45; const kb = 320; p.vx = -(p.x - r.x) / (dpr || 1) * kb; p.vy = -(p.y - r.y) / (dpr || 1) * kb; G.shake = 0.22;
           if (!(G.warnCd > 0)) { G.warnCd = 0.9; const scw2 = aqScreen(G, p.x, p.y); G.pops.push({ x: clamp(scw2[0], 48, AQW - 48), y: Math.max(70, scw2[1] - 26), text: '헉! 너무 커!', c: '#FFB4A8', t: 0, dur: 0.8, size: 13 }); try { V96.sfx('err'); } catch (e) {} }
         } else {
           /* v50(#48535): 실제 포식 — 1.22배 이상 큰 라이벌/강적에게 닿으면 삼켜짐 → 게임오버(순위 정산) */
