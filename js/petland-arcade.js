@@ -1025,12 +1025,15 @@ function updatePetdoku(dt){ const p = AR.pd; if (!p || p.done) return; p.time +=
 
 /* ================================================================ 3) 펫 서바이벌 (뱀서 5기둥) */
 const SV_WEAPONS = {
-  holy:      { ko: '회전 성검',     ic: 'sword',  cd: [0.62, 0.52, 0.42], dmg: [13, 17, 23], r: [3.4, 4.0, 4.6],   col: 0xffe066, evo: { passive: 'might', name: '천상의 대검', desc: '거대한 황금빛 광역 회전 베기' } },
+  /* v44: 스타터 '성스러운 베기' — 플레이어가 바라보는 전방 부채꼴만 베는 기본 공격 (초반 360° 무지성 학살 제거) */
+  slash:     { ko: '성스러운 베기', ic: 'sword',  cd: [0.80, 0.70, 0.60], dmg: [7, 10, 14],   r: [2.8, 3.3, 3.8],   col: 0xffe066, evo: { passive: 'might', name: '천상의 검기', desc: '전방을 가르는 거대 황금 검기' } },
+  /* v44: 회전 성검 — 뱀서 King Bible 정석: 비진화는 '켜짐(active) ↔ 꺼짐(rest)' 사이클, 진화(천상의 대검)는 상시 풀가동 */
+  holy:      { ko: '회전 성검',     ic: 'sword',  cd: [0.50, 0.42, 0.34], dmg: [10, 14, 19], r: [3.4, 4.0, 4.6], active: [1.1, 1.4, 1.7], rest: [1.9, 1.4, 0.9], col: 0xffe066, evo: { passive: 'might', name: '천상의 대검', desc: '거대한 황금빛 광역 회전 베기 — 상시 풀가동' } },
   boom:      { ko: '쌍도끼 부메랑', ic: 'boom',   cd: [1.1, 0.95, 0.8],   dmg: [9, 13, 18],  r: [8, 9.5, 11],     col: 0xb08cff, evo: { passive: 'wind',  name: '태풍의 쌍도끼', desc: '거대한 소용돌이 쌍도끼 폭풍' } },
   bolt:      { ko: '폭발 화염구',   ic: 'bolt',   cd: [0.75, 0.62, 0.5],  dmg: [10, 14, 19], r: [10, 12, 14],     col: 0xff8a4c, evo: { passive: 'blast', name: '지옥불 유성우', desc: '화면을 가로지르는 연쇄 유성 폭발' } },
   daggerfan: { ko: '고속 단검 난사', ic: 'dash',  cd: [0.5, 0.42, 0.34],  dmg: [6, 8, 11],   r: [8.5, 9.5, 11],   col: 0x8ce690, evo: { passive: 'swift', name: '천개 검기', desc: '사방팔방 관통 검기 세례' } },
   arrow:     { ko: '관통 화살 비',  ic: 'target', cd: [0.7, 0.6, 0.5],   dmg: [11, 15, 20], r: [11, 12.5, 14],   col: 0x7fe0c0, evo: { passive: 'hawk',  name: '별빛 유성궁', desc: '유도를 품은 별빛 관통 화살' } },
-  aura:      { ko: '달빛 오라',     ic: 'aura',   cd: [0.62, 0.45, 0.36], dmg: [4, 10, 16],  r: [1.55, 2.9, 4.1], col: 0x8fd3ff, evo: { passive: 'life',  name: '성역 결계', desc: '황금-보랏빛 성역 + 초당 체력 회복' } },
+  aura:      { ko: '달빛 오라',     ic: 'aura',   cd: [0.85, 0.62, 0.50], dmg: [3, 8, 13],   r: [1.35, 2.35, 3.35], col: 0x8fd3ff, evo: { passive: 'life',  name: '성역 결계', desc: '황금-보랏빛 성역 + 초당 체력 회복' } },
   whip:      { ko: '달빛 채찍',     ic: 'whip',   cd: [0.95, 0.82, 0.7],  dmg: [12, 16, 21], r: [4.4, 5.0, 5.6], col: 0xffc27a },
   lightning: { ko: '번개 사슬',     ic: 'bolt',   cd: [1.5, 1.3, 1.1],    dmg: [14, 19, 25], r: [8, 9, 10],      col: 0xfff07a },
   ice:       { ko: '서리 얼음창',   ic: 'target', cd: [1.2, 1.05, 0.9],   dmg: [15, 20, 26], r: [11, 12.5, 14],  col: 0x9fe0ff },
@@ -1044,7 +1047,7 @@ const SV_PASSIVES = {
 };
 /* v9.3: 생존 시작 전 5클래스 선택 — 클래스마다 고유 시작 무기 + 고유 패시브 */
 const SV_STARTERS = {
-  knight:    { cls: 'knight',    ko: '기사',   weapon: 'holy',      wname: '성스러운 대검', wdesc: '전방 넓은 부채꼴 성스러운 베기', bonus: '최대 HP +24 · 방패 수호', mod: { dmg: 1.0, hp: 24, speed: 1.0 } },
+  knight:    { cls: 'knight',    ko: '기사',   weapon: 'slash',     wname: '성스러운 베기', wdesc: '바라보는 전방 부채꼴 성스러운 베기', bonus: '최대 HP +24 · 방패 수호', mod: { dmg: 1.0, hp: 24, speed: 1.0 } },
   barbarian: { cls: 'barbarian', ko: '버서커', weapon: 'boom',      wname: '부메랑 쌍도끼', wdesc: '적을 향해 던졌다 돌아오는 쌍도끼', bonus: '피해 +18% · 분노의 일격', mod: { dmg: 1.18, hp: 0, speed: 0.96 } },
   mage:      { cls: 'mage',      ko: '마법사', weapon: 'bolt',      wname: '폭발 화염구', wdesc: '적에게 날아가 폭발하는 유성', bonus: '오라 범위 +22% · 마법 공명', mod: { dmg: 1.06, hp: 0, speed: 1.0, aura: 1.22 } },
   rogue:     { cls: 'rogue',     ko: '로그',   weapon: 'daggerfan', wname: '연속 단검 부채', wdesc: '부채꼴로 쏟아지는 초고속 단검', bonus: '이동 +14% · 그림자 질주', mod: { dmg: 0.95, hp: 0, speed: 1.14 } },
@@ -1110,7 +1113,9 @@ function startSurvival(stage, mode, opts){
   if (S.slashes) svDisposeSlashes(S);
   S.enemies.forEach(e => e.alive = false); S.enemies = []; S.gems = []; S.projectiles = []; S.fxZones = []; S.pending = []; S.slashes = []; S.eshots = S.eshots || [];
   S.spawnT = 0.2; S.bossT = S.mode === 'quick' ? 90 : 240; S.bossN = 0; S.boss = null; S.bossFinal = false; S.foods = []; S.zaps = []; S.buffT = 0; S.buffMul = 1; S.buffCd = 1; S.buffKind = null; S.buffName = null; S.healRegen = 0; S.buffHealT = 0; S.chestT = 38; S.nextChestJackpot = true; S.draft = null; S.chest = null; S.offer = null; S.damageFlash = 0; S.chestReel = null; S.coinsGot = 0; S.holyPulse = 0; S.holyPhase = 0;
+  S.zoom = 1.08; S.zoomTarget = 1.08; S.zoomCur = 1.08; svBindZoom();
   S.killCombo = 0; S.evoFxT = 0; S.atkAnimT = 0; S.weaponAlt = false; S._lastBoomT = 0; S._v96rage = false; S._projHad = true;
+  S._dmgNumT = 0; S._qMul = 1; S._qAcc = 0; S._qN = 0; S._qLast = 0; try { W.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, W.quality === 'low' ? 1 : W.quality === 'high' ? 2.0 : 1.5)); S._basePr = W.renderer.getPixelRatio(); } catch (e) {}
   S.waveT = 7; S.waveN = 0; S.breaks = 0;
   if (S.breakables) S.breakables.forEach(b => { b.alive = true; b.grp.visible = true; b.grp.scale.setScalar(1); });
   S.breaksLeft = (S.breakables || []).length;
@@ -1277,6 +1282,40 @@ function svCollide(ent, rad){
     if (!moved) break;
   }
   return hit;
+}
+/* v44(?v=44): 달빛 오로라 텍스처 — 캔버스 방사형 그라데이션(내부 거의 투명 · 가장자리로 갈수록 은은한 달빛 림) + 흐르는 오로라 물결 + 별빛/룬 알갱이 */
+function svMakeAuraTexture(evolved){
+  const SZ = 512, cv = document.createElement('canvas'); cv.width = cv.height = SZ; const x = cv.getContext('2d'); const c = SZ / 2;
+  /* 1) 안쪽→바깥 방사형 그라데이션: 중심은 투명, 바깥 8%에서만 달빛이 번짐 */
+  const g = x.createRadialGradient(c, c, SZ * 0.30, c, c, c);
+  if (evolved) { g.addColorStop(0, 'rgba(255,214,120,0)'); g.addColorStop(0.72, 'rgba(255,224,150,0.015)'); g.addColorStop(0.88, 'rgba(255,196,110,0.06)'); g.addColorStop(0.95, 'rgba(210,150,255,0.16)'); g.addColorStop(0.98, 'rgba(255,220,150,0.5)'); g.addColorStop(0.995, 'rgba(255,244,210,0.3)'); g.addColorStop(1, 'rgba(255,230,160,0)'); }
+  else { g.addColorStop(0, 'rgba(140,220,255,0)'); g.addColorStop(0.70, 'rgba(140,220,255,0.02)'); g.addColorStop(0.86, 'rgba(120,200,255,0.09)'); g.addColorStop(0.94, 'rgba(140,170,255,0.22)'); g.addColorStop(0.98, 'rgba(170,225,255,0.55)'); g.addColorStop(0.995, 'rgba(225,245,255,0.32)'); g.addColorStop(1, 'rgba(160,220,255,0)'); }
+  x.fillStyle = g; x.beginPath(); x.arc(c, c, c, 0, Math.PI * 2); x.fill();
+  /* 2) 잔잔한 오로라 물결 — 반투명 호(arc) 3겹이 서로 다른 속도로 흐른다 */
+  x.save(); x.globalCompositeOperation = 'lighter'; x.lineCap = 'round';
+  for (let band = 0; band < 4; band++) {
+    const rr = SZ * (0.865 + band * 0.026), w = SZ * (0.022 - band * 0.004);
+    const col = evolved ? (band % 2 ? 'rgba(255,214,130,' : 'rgba(190,150,255,') : (band % 2 ? 'rgba(170,230,255,' : 'rgba(190,170,255,');
+    for (let k = 0; k < 5; k++) {
+      const a0 = band * 1.3 + k * 1.2566, a1 = a0 + 0.55 + band * 0.08;
+      x.beginPath(); x.arc(c, c, rr, a0, a1); x.lineWidth = w * 2.6; x.strokeStyle = col + (0.2 + 0.11 * ((band + k) % 3)) + ')'; x.stroke();
+    }
+  }
+  x.restore();
+  /* 3) 별빛 · 룬 알갱이 — 링 근처에 작은 빛 점과 반짝 별을 흩뿌린다 */
+  let seed = evolved ? 977 : 431;
+  const rnd2 = () => { seed = (seed * 16807) % 2147483647; return (seed & 0xffff) / 0xffff; };
+  for (let i = 0; i < 72; i++) {
+    const a = rnd2() * Math.PI * 2, rr = SZ * (0.58 + rnd2() * 0.37), px = c + Math.cos(a) * rr, py = c + Math.sin(a) * rr, sz = 1.6 + rnd2() * 3.4;
+    x.fillStyle = evolved ? 'rgba(255,240,190,' + (0.5 + rnd2() * 0.45) + ')' : 'rgba(220,242,255,' + (0.5 + rnd2() * 0.45) + ')';
+    x.beginPath(); x.arc(px, py, sz * 1.35, 0, Math.PI * 2); x.fill();
+    if (i % 7 === 0) { /* 4각 반짝 별 */
+      x.save(); x.translate(px, py); x.rotate(a); x.fillStyle = evolved ? 'rgba(255,236,170,0.9)' : 'rgba(235,248,255,0.92)';
+      for (let k = 0; k < 4; k++) { x.rotate(Math.PI / 4); x.beginPath(); x.moveTo(0, -sz * 2.6); x.lineTo(sz * 0.55, 0); x.lineTo(0, sz * 2.6); x.lineTo(-sz * 0.55, 0); x.closePath(); x.fill(); }
+      x.restore();
+    }
+  }
+  const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 function buildSurvivalScene(){
   const S = AR.sv; if (S.scene) return S.scene;
@@ -1465,8 +1504,17 @@ function buildSurvivalScene(){
   S.gemGlowMesh = null; S.gemMesh = null; S.coinsShown = 0; S.gemsShown = { blue: 0, green: 0, red: 0, coins: 0 }; S._shownArr = [0, 0, 0, 0];
   try { const off0 = new THREE.Matrix4().makeTranslation(0, -60, 0); for (let gi = 0; gi < S.gemCap; gi++) { S.gemTierMeshes.forEach(m => m.setMatrixAt(gi, off0)); S.coinMesh.setMatrixAt(gi, off0); } S.gemTierMeshes.forEach(m => { m.instanceMatrix.needsUpdate = true; }); S.coinMesh.instanceMatrix.needsUpdate = true; } catch (e) {}
   S.GEM_COLS = [0x2f9bff, 0x22d66a, 0xff3d4f]; /* v10.10(?v=41): 파랑(일반) · 초록(중형) · 빨강(대형/보스) — 젬에 노란색 금지(금화와 혼동 방지) */
-  // 아군 무기 비주얼
-  S.auraMesh = new THREE.Mesh(new THREE.RingGeometry(0.935, 1, 56), new THREE.MeshBasicMaterial({ color: 0x8fd3ff, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); S.auraMesh.rotation.x = -Math.PI / 2; S.auraMesh.position.y = 0.08; sc.add(S.auraMesh);
+  /* v44(?v=44): 달빛 오로라 전면 리디자인 — 납작한 단색 원형 띠 폐기. 캔버스 그라데이션 디스크 + 얇은 달빛 림 + 회전 별빛/룬 입자 + 주기 투명 파동 펄스 (내부 거의 투명) */
+  if (!W.tex.auraSvg44) W.tex.auraSvg44 = svMakeAuraTexture(false);
+  if (!W.tex.auraEvo44) W.tex.auraEvo44 = svMakeAuraTexture(true);
+  S.auraDiscMat = new THREE.MeshBasicMaterial({ map: W.tex.auraSvg44, color: 0xbfe4ff, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide });
+  S.auraMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), S.auraDiscMat); S.auraMesh.rotation.x = -Math.PI / 2; S.auraMesh.position.y = 0.07; S.auraMesh.renderOrder = 2; sc.add(S.auraMesh);
+  S.auraRim = new THREE.Mesh(new THREE.RingGeometry(0.989, 1.0, 96), new THREE.MeshBasicMaterial({ color: 0x7fd4ff, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); S.auraRim.rotation.x = -Math.PI / 2; S.auraRim.position.y = 0.082; S.auraRim.visible = false; sc.add(S.auraRim);
+  S.auraPulseRing = new THREE.Mesh(new THREE.RingGeometry(0.985, 1.0, 80), new THREE.MeshBasicMaterial({ color: 0xc9a4ff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); S.auraPulseRing.rotation.x = -Math.PI / 2; S.auraPulseRing.position.y = 0.085; S.auraPulseRing.visible = false; sc.add(S.auraPulseRing);
+  S.auraSparks = [];
+  { const stex = (W.ASSETS && W.ASSETS.vfx && (W.ASSETS.vfx.star_08 || W.ASSETS.vfx.star_06 || W.ASSETS.vfx.light_01)) || null;
+    for (let i = 0; i < 12; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: stex, color: 0xe6f6ff, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); sp.visible = false; sc.add(sp); S.auraSparks.push(sp); } }
+  S.auraR = 0; S.auraEvo = false;
   S.spinOrbs = [];
   for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 0), new THREE.MeshBasicMaterial({ color: 0xffd45e })); m.visible = false; sc.add(m); S.spinOrbs.push(m); }
   /* v10.10(?v=41): 회전 성검 — 플레이어 주위를 실제로 공전하는 3D 성검 메시(칼날+가드+손잡이) + 은은한 궤적 링 */
@@ -1537,6 +1585,10 @@ function svPickRole(){
   return 'minion';
 }
 function svAliveEnemies(){ const S = AR.sv; const out = []; for (const e of S.enemies) if (e.alive) out.push(e); return out; }
+/* v44 최적화: 프레임마다 배열 생성/정렬(Math.hypot 비교자)을 제거한 무할당 최근접 적 탐색 */
+function svNearestEnemy(x, z, maxD){ const S = AR.sv; let best = null, bd = maxD ? maxD * maxD : 1e18; for (const e of S.enemies) { if (!e.alive) continue; const dx = e.x - x, dz = e.z - z, d2 = dx * dx + dz * dz; if (d2 < bd) { bd = d2; best = e; } } return best; }
+const _svCand = [];
+function svNearestN(x, z, maxD, n){ const S = AR.sv; _svCand.length = 0; const md2 = maxD * maxD; for (const e of S.enemies) { if (!e.alive) continue; const dx = e.x - x, dz = e.z - z, d2 = dx * dx + dz * dz; if (d2 <= md2) { e._d2 = d2; _svCand.push(e); } } _svCand.sort((a, b) => a._d2 - b._d2); if (_svCand.length > n) _svCand.length = n; return _svCand; }
 function svSpawnEnemy(x, z, opt){
   const S = AR.sv; opt = opt || {};
   const role = opt.boss ? 'boss' : (opt.role || svPickRole());
@@ -1569,7 +1621,12 @@ function svDamageEnemy(e, dmg, col){
   if (e.pool) { e.pool.flashT = 0.09; for (const mm of e.pool.mats) { if (mm.emissive) { mm.emissive.setHex(0xffffff); mm.emissiveIntensity = 1.3; } } }
   { const P = S.player; const dx = e.x - P.x, dz = e.z - P.z; const dd = Math.hypot(dx, dz) || 1; const kb = e.boss ? 0.06 : e.elite ? 0.12 : 0.22; e.kx = (e.kx || 0) + dx / dd * kb * 14; e.kz = (e.kz || 0) + dz / dd * kb * 14; }
   if (e.pool && e.alive) { e.atkT = Math.max(e.atkT || 0, 0.12); }
-  try { if (D.UI && D.UI.floatTextWorld && S.cam) D.UI.floatTextWorld((crit ? '★' : '') + Math.round(dmg), e.x + rnd(-0.2, 0.2), (e.boss ? 2.7 : 1.35) + (e.elite ? 0.2 : 0), e.z, crit ? '#ffe033' : '#ffffff', S.cam, { dur: crit ? 0.7 : 0.5, big: crit }); } catch (er) {}
+  /* v44 최적화: 데미지 숫자 DOM 생성 스로틀 — 치명타만 즉시, 일반 숫자는 90ms 간격(초당 ~11개)으로 제한 */
+  const _nowP = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
+  if (crit || _nowP - (S._dmgNumT || 0) >= 90) {
+    S._dmgNumT = _nowP;
+    try { if (D.UI && D.UI.floatTextWorld && S.cam) D.UI.floatTextWorld((crit ? '★' : '') + Math.round(dmg), e.x + rnd(-0.2, 0.2), (e.boss ? 2.7 : 1.35) + (e.elite ? 0.2 : 0), e.z, crit ? '#ffe033' : '#ffffff', S.cam, { dur: crit ? 0.7 : 0.5, big: crit }); } catch (er) {}
+  }
   if (S.fx && Math.random() < 0.5) S.fx.burst(e.x, 0.7, e.z, { color: col || 0xffffff, count: crit ? 5 : 2, speed: crit ? 2.4 : 1.5, up: 1.4, size: crit ? 0.26 : 0.2, life: 0.3 });
   if (e.hp <= 0) {
     e.alive = false; S.kills++;
@@ -1583,12 +1640,13 @@ function svDamageEnemy(e, dmg, col){
     if (S.fx) { S.fx.ring(e.x, e.z, { color: col || 0xffe9a8, r0: 0.2, r1: e.boss ? 3.4 : 1.15, life: 0.26, opacity: 0.85 }); S.fx.burst(e.x, 0.85, e.z, { color: 0xfff2c4, count: e.boss ? 18 : 6, speed: e.boss ? 3.2 : 2.6, up: 1.8, size: 0.24, life: 0.32, tex: 'star_08' }); }
     { let gd = e.boss ? 25 : e.elite ? 5 : 1 + Math.floor(S.stage / 6); if ((S.passives.clover || 0) > 0 && Math.random() < (S.passives.clover || 0) * 0.18) gd = Math.round(gd * 1.5); S.gold = (S.gold || 0) + gd; D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + gd; if (e.boss) D.save(); }
     // v10.1: 처치 순간 FX.boom() 별 폭발 (과부하 방지 스로틀 85ms)
-    try { const nowT = performance.now(); if (S.cam && (!S._lastBoomT || nowT - S._lastBoomT > 85)) { S._lastBoomT = nowT; const fxb = D.FX || window.FX; if (fxb && fxb.boomAt) fxb.boomAt({ x: e.x, y: e.boss ? 2.0 : 0.8, z: e.z }, S.cam, { intensity: e.boss ? 1.9 : e.elite ? 1.15 : 0.9, color: '#FFE9A8', kind: 'star', sound: false, haptic: false, shake: false, spread: 0.78 }); } } catch (er) {}
+    /* v44 최적화: 처치 FX.boomAt(전역 파티클 alloc)은 140ms 스로틀 + 적이 많을 땐 보스·정예만 */
+    try { const nowT = performance.now(); const _boomGap = 140; if (S.cam && (!S._lastBoomT || nowT - S._lastBoomT > _boomGap) && (e.boss || e.elite || (S._aliveCount || 0) <= 36)) { S._lastBoomT = nowT; const fxb = D.FX || window.FX; if (fxb && fxb.boomAt) fxb.boomAt({ x: e.x, y: e.boss ? 2.0 : 0.8, z: e.z }, S.cam, { intensity: e.boss ? 1.9 : e.elite ? 1.15 : 0.9, color: '#FFE9A8', kind: 'star', sound: false, haptic: false, shake: false, spread: 0.78 }); } } catch (er) {}
     // 타격감: 죽음 폭발 버스트 + 주변 연쇄 넉백/팝 + 마이크로 화면 흔들림
     S.shake = Math.max(S.shake || 0, e.boss ? 0.75 : e.elite ? 0.28 : 0.1);
     if (S.fx) { S.fx.burst(e.x, 0.7, e.z, { color: col || 0xffe9a8, count: e.boss ? 26 : 7, speed: e.boss ? 3.6 : 2.4, up: 2.2, size: e.boss ? 0.36 : 0.26, life: 0.45 }); if (e.boss || e.elite) S.fx.ring(e.x, e.z, { color: col || 0xffe9a8, r0: 0.3, r1: e.boss ? 4.2 : 2.0, life: 0.38, opacity: 0.8 }); }
     for (const o of S.enemies) { if (o.alive && o !== e) { const dx = o.x - e.x, dz = o.z - e.z, dd = Math.hypot(dx, dz); if (dd < 1.9 && dd > 0.01) { const psh = (1 - dd / 1.9) * 0.9; o.x += dx / dd * psh; o.z += dz / dd * psh; } } }
-    if (e.boss) { S.bossKills++; S.boss = null; S.bossFinal = false; S.bossGroup.visible = false; spawnChestAt(e.x, e.z, true); arcadeFloat('보스 격파! 보물 상자!', '#ffe033', true); let sweep = 0; for (const gg of S.gems) if (gg.alive && !gg.pulled) { gg.pulled = true; sweep++; } if (sweep) arcadeFloat('자석 대청소! ×' + sweep, '#8fd3ff', true); svDropFood(e.x, e.z, true); }
+    if (e.boss) { S.bossKills++; S.boss = null; S.bossFinal = false; S.bossGroup.visible = false; spawnChestAt(e.x, e.z, true); arcadeFloat('보스 격파! 보물 상자!', '#ffe033', true); let sweep = 0; for (const gg of S.gems) if (gg.alive && !gg.pulled) { svPullGem(gg, S.player); sweep++; } if (sweep) arcadeFloat('자석 대청소! ×' + sweep, '#8fd3ff', true); svDropFood(e.x, e.z, true); }
     else if (e.elite && Math.random() < 0.3 + (S.passives.clover || 0) * 0.18) svDropFood(e.x, e.z, false);
     // v9.4: 폭탄 해골 자폭 — 주변 적에게 연쇄 폭발 피해
     if (e.role === 'bomber') {
@@ -1597,15 +1655,52 @@ function svDamageEnemy(e, dmg, col){
       if (S.fx) { S.fx.ring(e.x, e.z, { color: 0xff7a2e, r0: 0.3, r1: 3.0, life: 0.36, opacity: 0.9 }); S.fx.ring(e.x, e.z, { color: 0xffd25e, r0: 0.2, r1: 2.0, life: 0.28, opacity: 0.8 }); S.fx.burst(e.x, 0.8, e.z, { color: 0xff8a3c, count: 18, speed: 3.4, up: 2.2, size: 0.32, life: 0.5, tex: 'flame_02' }); }
       S.shake = Math.max(S.shake || 0, 0.34);
       try { Sfx().boom && Sfx().boom(); } catch (er) {}
-      for (const o of svAliveEnemies()) { if (o !== e && o.alive && Math.hypot(o.x - e.x, o.z - e.z) < 3.0) svDamageEnemy(o, bd, 0xff8a4c); }
+      for (const o of S.enemies) { if (o !== e && o.alive && Math.hypot(o.x - e.x, o.z - e.z) < 3.0) svDamageEnemy(o, bd, 0xff8a4c); }
       if (Math.hypot(S.player.x - e.x, S.player.z - e.z) < 2.3) svDamagePlayer(6);
     }
     // 젬 드랍 (v9.4: 분수처럼 더 많이·넓게)
     const n = e.boss ? 20 : e.elite ? 4 : e.role === 'bomber' ? 3 : 2;
-    for (let i = 0; i < n; i++) { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { g.alive = true; const a2 = Math.random() * TAU, rr2 = rnd(0.2, e.boss ? 1.5 : 0.75); g.x = e.x + Math.cos(a2) * rr2; g.z = e.z + Math.sin(a2) * rr2; g.v = e.boss ? 5 : e.elite ? 3 : 1; g.pulled = false; g.coin = Math.random() < 0.55; g.ci = g.coin ? -1 : (g.v >= 5 ? 2 : g.v >= 3 ? 1 : 0); } }
+    for (let i = 0; i < n; i++) { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { g.alive = true; const a2 = Math.random() * TAU, rr2 = rnd(0.2, e.boss ? 1.5 : 0.75); g.x = e.x + Math.cos(a2) * rr2; g.z = e.z + Math.sin(a2) * rr2; g.v = e.boss ? 5 : e.elite ? 3 : 1; g.pulled = false; g.pullSt = 0; g.pvx = 0; g.pvz = 0; g.pspd = 0; g.coin = Math.random() < 0.55; g.ci = g.coin ? -1 : (g.v >= 5 ? 2 : g.v >= 3 ? 1 : 0); } }
   }
 }
-function updateSurvivalAura(){ const S = AR.sv; const w = S.weapons.find(q => q.id === 'aura'); if (!w) { if (S.auraMesh) S.auraMesh.visible = false; return; } const D2 = SV_WEAPONS.aura; const r = D2.r[w.lvl - 1] * (w.evolved ? 1.6 : 1) * (1 + (S.passives.blast || 0) * 0.12) * ((S.classMod && S.classMod.aura) || 1); if (S.auraMesh) { S.auraMesh.visible = true; S.auraMesh.scale.setScalar(r); S.auraMesh.material.color.setHex(w.evolved ? 0xfff0b0 : D2.col); } }
+function updateSurvivalAura(){
+  const S = AR.sv; const w = S.weapons.find(q => q.id === 'aura');
+  const _hideAura = () => { if (S.auraMesh) S.auraMesh.visible = false; if (S.auraRim) S.auraRim.visible = false; if (S.auraPulseRing) S.auraPulseRing.visible = false; if (S.auraSparks) for (const sp of S.auraSparks) sp.visible = false; };
+  if (!w) { _hideAura(); return; }
+  const D2 = SV_WEAPONS.aura; const r = D2.r[w.lvl - 1] * (w.evolved ? 1.6 : 1) * (1 + (S.passives.blast || 0) * 0.12) * ((S.classMod && S.classMod.aura) || 1);
+  const ev = !!w.evolved;
+  S.auraR = r; S.auraEvo = ev;
+  if (S.auraMesh) {
+    S.auraMesh.visible = true;
+    S.auraDiscMat.map = ev ? (W.tex.auraEvo44 || W.tex.auraSvg44) : W.tex.auraSvg44; S.auraDiscMat.color.setHex(ev ? 0xffe9b8 : 0xbfe4ff); S.auraDiscMat.needsUpdate = true;
+    if (S.auraRim) { S.auraRim.visible = true; S.auraRim.material.color.setHex(ev ? 0xffd45e : 0x7fd4ff); }
+    if (S.auraPulseRing) { S.auraPulseRing.visible = true; S.auraPulseRing.material.color.setHex(ev ? 0xd9a6ff : 0xc9a4ff); }
+    if (S.auraSparks) for (let i = 0; i < S.auraSparks.length; i++) S.auraSparks[i].visible = true;
+  }
+}
+/* v44: 달빛 오로라 프레임 애니메이션 — 디스크·림·별빛 천천히 회전, 펄스 링은 1.9초 주기로 바깥으로 퍼지며 투명하게 사라짐 */
+function svUpdateAuraVisual(){
+  const S = AR.sv; if (!S || !S.auraMesh || !S.auraMesh.visible) return;
+  const P = S.player; const r = S.auraR || 1.5; const t = S.t; const ev = S.auraEvo;
+  S.auraMesh.position.set(P.x, 0.07, P.z); S.auraMesh.scale.setScalar(r * 1.02);
+  S.auraMesh.rotation.z = -t * (ev ? 0.34 : 0.24);
+  S.auraDiscMat.opacity = (ev ? 1.0 : 0.96) + 0.04 * Math.sin(t * 2.2);
+  if (S.auraRim) { S.auraRim.position.set(P.x, 0.082, P.z); S.auraRim.scale.setScalar(r); S.auraRim.material.opacity = 0.3 + 0.14 * Math.sin(t * 3.1); }
+  if (S.auraPulseRing) {
+    const per = 1.9; const u = (t % per) / per;
+    const sc = r * (0.72 + u * 0.46); S.auraPulseRing.position.set(P.x, 0.085, P.z); S.auraPulseRing.scale.setScalar(sc);
+    S.auraPulseRing.material.opacity = Math.sin(Math.min(1, u * 1.15) * Math.PI) * (ev ? 0.24 : 0.17);
+  }
+  if (S.auraSparks) {
+    for (let i = 0; i < S.auraSparks.length; i++) {
+      const sp = S.auraSparks[i]; const dir = i % 2 ? 1 : -1; const spd = (0.55 + (i % 4) * 0.16) * dir;
+      const a = t * spd + i * (TAU / S.auraSparks.length); const fr = 0.58 + 0.36 * (0.5 + 0.5 * Math.sin(t * (1.1 + (i % 3) * 0.35) + i * 1.7));
+      const rr = r * fr; sp.position.set(P.x + Math.cos(a) * rr, 0.30 + 0.26 * Math.sin(t * 2.4 + i * 1.3), P.z + Math.sin(a) * rr);
+      const sz = (ev ? 0.24 : 0.17) * (0.65 + 0.45 * Math.sin(t * 5.2 + i * 2.1)); sp.scale.setScalar(Math.max(0.05, sz));
+      sp.material.opacity = 0.45 + 0.4 * Math.sin(t * 3.7 + i * 1.9); sp.material.color.setHex(ev ? (i % 3 ? 0xffe08a : 0xc9a4ff) : (i % 3 ? 0xe8f8ff : 0xb8c8ff));
+    }
+  }
+}
 function svDraftCards(){
   const S = AR.sv; const opts = [];
   // 진화 가능 옵션 (무기 Lv.3 + 짝꿍 패시브 Lv.2)
@@ -1626,7 +1721,7 @@ function svApplyCard(c){
   if (c.kind === 'evo') { const w = S.weapons.find(q => q.id === c.wid); if (w) { w.evolved = true; w.cdT = 0; S.shake = Math.max(S.shake || 0, 0.6); S.evos = (S.evos || 0) + 1; arcadeFloat('EVOLVED! ' + (SV_WEAPONS[w.id].evo ? SV_WEAPONS[w.id].evo.name : SV_WEAPONS[w.id].ko), '#ffe033', true); if (S.fx) S.fx.ring(S.player.x, S.player.z, { color: 0xffe033, r0: 0.4, r1: 5.2, life: 0.5, opacity: 0.9 }); try { Sfx().jingleLevel && Sfx().jingleLevel(); } catch (e) {} } updateSurvivalAura(); }
   else if (c.kind === 'wup') { const w = S.weapons.find(q => q.id === c.wid); if (w) w.lvl = Math.min(3, w.lvl + 1); updateSurvivalAura(); }
   else if (c.kind === 'wnew') { if (S.weapons.length < S.weaponSlots) S.weapons.push({ id: c.wid, lvl: 1, evolved: false, cdT: 0.2 }); updateSurvivalAura(); }
-  else if (c.kind === 'pup') { S.passives[c.pid] = Math.min(3, (S.passives[c.pid] || 0) + 1); if (c.pid === 'life') { S.player.maxHp += 15; S.player.hp = Math.min(S.player.maxHp, S.player.hp + 15); } if (c.pid === 'hawk' || c.pid === 'magnet') S.player.magnet = true; if (c.pid === 'magnet') { let n = 0; for (const gg of S.gems) if (gg.alive && !gg.pulled) { gg.pulled = true; n++; } if (n) arcadeFloat('자석 대청소! ×' + n, '#8fd3ff', true); } }
+  else if (c.kind === 'pup') { S.passives[c.pid] = Math.min(3, (S.passives[c.pid] || 0) + 1); if (c.pid === 'life') { S.player.maxHp += 15; S.player.hp = Math.min(S.player.maxHp, S.player.hp + 15); } if (c.pid === 'hawk' || c.pid === 'magnet') S.player.magnet = true; if (c.pid === 'magnet') { let n = 0; for (const gg of S.gems) if (gg.alive && !gg.pulled) { svPullGem(gg, S.player); n++; } if (n) arcadeFloat('자석 대청소! ×' + n, '#8fd3ff', true); } }
   if (c.kind === 'evo') { S.evoFxT = 1.0; }
   S.levelups++;
   try { Sfx().cardPick && Sfx().cardPick(); } catch (e) {}
@@ -1658,7 +1753,7 @@ W.arcadeChestSpin = function(){
     if (k === 'coins') { const n = 40 + S.stage * 8 + Math.floor(Math.random() * 30); D.game.coins += n; D.trackDaily('coinsEarned', n); D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + 12; S.gold = (S.gold || 0) + 12; label = '코인 +' + n + ' · 생존 골드 +12'; }
     else if (k === 'heal') { S.player.hp = Math.min(S.player.maxHp, S.player.hp + 45); label = '체력 +45'; }
     else if (k === 'buff') { S.buffT = 12; S.buffMul = 1.25; label = '공격력 +25% (12초)'; }
-    else if (k === 'magnet') { for (const g of S.gems) if (g.alive) g.pulled = true; label = '전체 젬 흡입!'; }
+    else if (k === 'magnet') { for (const g of S.gems) if (g.alive && !g.pulled) svPullGem(g, S.player); label = '전체 젬 흡입!'; }
     else if (k === 'upgrade') { const w = S.weapons.filter(q => q.lvl < 3)[0]; if (w) { w.lvl++; label = SV_WEAPONS[w.id].ko + ' Lv.' + w.lvl; } else { D.game.coins += 60; label = '코인 +60'; } }
     rewards.push({ kind: k, label });
   }
@@ -1681,7 +1776,7 @@ W.arcadeSurvivalContinue = function(choice){
   return null;
 };
 function finishSurvival(win){
-  const S = AR.sv; if (S.over) return; S.over = true; S.won = !!win; S.paused = null; S.offer = null; svDisposeSlashes(S); D.save();
+  const S = AR.sv; if (S.over) return; S.over = true; S.won = !!win; S.paused = null; S.offer = null; svDisposeSlashes(S); try { if (S._basePr) W.renderer.setPixelRatio(S._basePr); } catch (e) {} D.save();
   const stars = win ? (S.mode === 'quick' ? (1 + (S.bossKills > 0 ? 1 : 0) + (S.player.lvl >= 5 ? 1 : 0)) : 3) : (S.player.lvl >= 4 ? 1 : 0);
   const coins = win ? Math.round(32 + S.stage * 8 + S.kills * 0.35) : Math.round(10 + S.stage * 2 + S.kills * 0.25);
   const res = D.arcadeResult('survival', { win: !!win, stage: S.stage, stars: clamp(stars, 0, 3), coins, xp: 20 + S.stage * 3, score: S.kills, maxCombo: S.levelups });
@@ -1708,23 +1803,51 @@ function svBreak(b){
   const S = AR.sv; if (!b || !b.alive) return;
   b.alive = false; b.grp.visible = false; S.breaks = (S.breaks || 0) + 1; S.breaksLeft = Math.max(0, (S.breaksLeft != null ? S.breaksLeft : 1) - 1); S.shake = Math.max(S.shake || 0, 0.15);
   if (S.fx) { S.fx.burst(b.x, 0.7, b.z, { color: b.kind === 'candle' ? 0xffc56a : 0xd8a458, count: 12, speed: 2.6, up: 1.8, size: 0.28, life: 0.45, tex: 'star_01' }); S.fx.ring(b.x, b.z, { color: 0xffe08a, r0: 0.2, r1: 1.5, life: 0.3 }); }
-  const dropGem = (v, ox, oz) => { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { g.alive = true; g.x = b.x + ox; g.z = b.z + oz; g.v = v; g.pulled = false; g.coin = false; g.ci = (v >= 5 ? 2 : v >= 3 ? 1 : 0); } };
+  const dropGem = (v, ox, oz) => { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { g.alive = true; g.x = b.x + ox; g.z = b.z + oz; g.v = v; g.pulled = false; g.pullSt = 0; g.pvx = 0; g.pvz = 0; g.pspd = 0; g.coin = false; g.ci = (v >= 5 ? 2 : v >= 3 ? 1 : 0); } };
   dropGem(6, 0, 0);   // 큰 경험치 젬(빨강)
   const r = Math.random();
   if (r < 0.42) { const n = 8 + Math.floor(Math.random() * 8); D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + n; S.gold = (S.gold || 0) + n; arcadeFloat('생존 골드 +' + n, '#ffd45e'); }
   else if (r < 0.66) { S.player.hp = Math.min(S.player.maxHp, S.player.hp + 14); arcadeFloat('회복 +14', '#8ce690'); }
-  else if (r < 0.82) { for (const g of S.gems) if (g.alive) g.pulled = true; dropGem(2, 0.5, 0.3); arcadeFloat('자석! 전체 흡입', '#8fd3ff'); }
+  else if (r < 0.82) { for (const g of S.gems) if (g.alive && !g.pulled) svPullGem(g, S.player); dropGem(2, 0.5, 0.3); arcadeFloat('자석! 전체 흡입', '#8fd3ff'); }
   else { S.buffT = Math.max(S.buffT || 0, 6); S.buffMul = 1.3; arcadeFloat('공격력 +30%!', '#ff9a7a'); }
 }
 
+/* v44: 보석 자석 시작 — 0.12초 예비 뒤로 튀기(pull-back) 상태로 전환 */
+function svPullGem(g, P){
+  if (!g || !g.alive || g.pulled) return;
+  g.pulled = true; g.pullSt = 1; g.pullT = 0.12; g.pspd = 0;
+  const dx = g.x - P.x, dz = g.z - P.z; const dd = Math.hypot(dx, dz) || 1;
+  const bx = dx / dd, bz = dz / dd; /* 플레이어 반대 방향 */
+  const side = ((g.x * 0.37 + g.z * 0.11) % 1) > 0.5 ? 1 : -1;
+  const back = 2.4 + ((Math.abs(g.x * 7.3 + g.z * 3.1) % 1) * 1.0);
+  g.pvx = bx * back + (-bz) * 0.85 * side; g.pvz = bz * back + bx * 0.85 * side;
+}
+/* v44 최적화: 적 수·실측 프레임 시간에 따른 적응형 렌더 해상도(DPR) — 히스테리시스로 한 단계씩만 조정 */
+function svAdaptQuality(dt, S){
+  try {
+    if (!S._basePr || dt <= 0) return;
+    const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
+    if (S._qLast) { S._qAcc += Math.min(200, now - S._qLast); S._qN++; }
+    S._qLast = now;
+    if (S._qN >= 36 || (S._qN >= 8 && S._qAcc / S._qN > 46)) {
+      const avg = S._qAcc / S._qN; S._qAcc = 0; S._qN = 0;
+      const alive = (S._aliveCount || 0);
+      let mul = S._qMul || 1;
+      if ((avg > 30 || alive > 46) && mul > 0.5) mul = Math.max(0.5, mul * 0.86);
+      else if (avg < 19 && alive < 28 && mul < 1) mul = Math.min(1, mul * 1.08);
+      if (Math.abs(mul - (S._qMul || 1)) > 0.01) { S._qMul = mul; W.renderer.setPixelRatio(S._basePr * mul); }
+    }
+  } catch (e) {}
+}
 function updateSurvival(dt, input){
   const S = AR.sv; if (!S || !S.cfg || !S.player) return;
   /* v10.8 dev/pickle-survival-perf: 백그라운드 탭 복귀·긴 프레임 정지 시 큰 dt 로 순간이동/즉사하지 않게 50ms 상한 (음수·NaN 가드 포함) */
   if (!(dt > 0)) dt = 0; else if (dt > 0.05) dt = 0.05;
   const P = S.player;
+  svAdaptQuality(dt, S);
   S.damageFlash = Math.max(0, S.damageFlash - dt);
   if (S.over) { if (S.pool) svUpdateModels(dt); updateSurvivalInstances(); if (S.fx) S.fx.update(dt); return; }
-  if (S.paused) { if (S.fx) S.fx.update(dt * 0.2); updateSurvivalInstances(); updateSurvivalCamera(); return; }
+  if (S.paused) { if (S.fx) S.fx.update(dt * 0.2); updateSurvivalInstances(); updateSurvivalCamera(dt); return; }
   S.t += dt; AR.t += dt;
   // 시간 제한 / 이벤트 제안
   if (S.t >= S.limit && !S.pendingOffer) {
@@ -1749,49 +1872,124 @@ function updateSurvival(dt, input){
   // 무기 발동
   let svCast = false;
   for (const w of S.weapons) {
-    const def = SV_WEAPONS[w.id]; w.cdT -= dt; if (w.cdT > 0) continue;
+    const def = SV_WEAPONS[w.id];
+    /* v44: 회전 성검 — King Bible 사이클: 비진화는 켜짐(onT) ↔ 꺼짐(restT), 진화(천상의 대검)는 상시 풀가동 */
+    if (w.id === 'holy') {
+      if (!w.evolved) {
+        const _lv = Math.max(1, Math.min(3, w.lvl | 0));
+        if (w.onT > 0) {
+          w.onT -= dt;
+          if (w.onT <= 0) { w.onT = 0; w.restT = def.rest[_lv - 1] * cdMul; w.cdT = 0; if (S.fx) S.fx.ring(P.x, P.z, { color: 0x9fdcff, r0: 2.0, r1: 0.6, life: 0.24, opacity: 0.32 }); continue; }
+        } else {
+          w.restT = (w.restT != null ? w.restT : 0) - dt;
+          if (w.restT > 0) continue;
+          w.onT = def.active[_lv - 1]; S.holyPulse = 0.36; svCast = true;
+          if (S.fx) S.fx.ring(P.x, P.z, { color: def.col, r0: 0.25, r1: 2.4, life: 0.28, opacity: 0.75 });
+        }
+      } else { w.onT = 1; w.restT = 0; }
+    }
+    w.cdT -= dt; if (w.cdT > 0) continue;
     svCast = true;
     const ev = w.evolved; const lvlDmg = def.dmg[w.lvl - 1] * dmgMul * (ev ? 1.65 : 1); const rng = def.r[w.lvl - 1] * (ev ? 1.35 : 1) * areaMul * ((w.id === 'aura' && S.classMod && S.classMod.aura) || 1);
-    if (w.id === 'aura') {
+    if (w.id === 'slash') {
+      /* v44: 스타터 전방 베기 — 바라보는 방향 부채꼴만 타격 (evolved: 더 넓고 강한 천상의 검기) */
+      w.cdT = def.cd[w.lvl - 1] * cdMul * (ev ? 0.85 : 1);
+      const arcHalf = ev ? 1.25 : 0.85;
+      for (const e of S.enemies) {
+        if (!e.alive) continue; const dx = e.x - P.x, dz = e.z - P.z; const d = Math.hypot(dx, dz); if (d > rng + (e.boss ? 0.7 : 0.3)) continue;
+        if (d > 0.9) { const aa = Math.atan2(dx, dz); const da = Math.abs(Math.atan2(Math.sin(aa - P.face), Math.cos(aa - P.face))); if (da > arcHalf) continue; }
+        svDamageEnemy(e, lvlDmg, def.col);
+      }
+      if (S.slashes && S.slashes.length < 8) {
+        try {
+          const arcMesh = new THREE.Mesh(new THREE.RingGeometry(rng * 0.66, rng, 24, 1, 0, arcHalf * 2), new THREE.MeshBasicMaterial({ color: ev ? 0xfff3c0 : 0xffe98a, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+          arcMesh.rotation.x = -Math.PI / 2; arcMesh.rotation.z = P.face - Math.PI / 2 - arcHalf; arcMesh.position.set(P.x, 0.14, P.z); S.scene.add(arcMesh);
+          S.slashes.push({ m: arcMesh, t: 0, max: 0.2, spin: 0, fin: ev });
+        } catch (e) {}
+      }
+      if (S.fx) {
+        const fx0 = P.x + Math.sin(P.face) * rng * 0.55, fz0 = P.z + Math.cos(P.face) * rng * 0.55;
+        S.fx.burst(fx0, 1.0, fz0, { color: ev ? 0xfff0b0 : def.col, count: ev ? 10 : 5, speed: 2.2, up: 1.2, size: 0.22, life: 0.28, tex: 'star_08' });
+        if (ev) S.fx.ring(P.x + Math.sin(P.face) * rng * 0.5, P.z + Math.cos(P.face) * rng * 0.5, { color: 0xffe9a8, r0: 0.3, r1: rng * 0.9, life: 0.26, opacity: 0.7 });
+      }
+    } else if (w.id === 'aura') {
       w.cdT = def.cd[w.lvl - 1] * cdMul * (ev ? 0.8 : 1);
-      for (const e of svAliveEnemies()) if (Math.hypot(e.x - P.x, e.z - P.z) < rng + 0.3) svDamageEnemy(e, lvlDmg, def.col);
-      if (ev) { P.hp = Math.min(P.maxHp, P.hp + 1.6); if (S.fx) { S.fx.ring(P.x, P.z, { color: 0xffd45e, r0: rng * 0.2, r1: rng, life: 0.34, opacity: 0.7 }); S.fx.ring(P.x, P.z, { color: 0xc58bff, r0: rng * 0.5, r1: rng * 1.04, life: 0.34, opacity: 0.5 }); } }
-      else if (S.fx) S.fx.ring(P.x, P.z, { color: def.col, r0: rng * 0.4, r1: rng, life: 0.3, opacity: 0.6 });
+      for (const e of S.enemies) if (e.alive && Math.hypot(e.x - P.x, e.z - P.z) < rng + 0.3) svDamageEnemy(e, lvlDmg, def.col);
+      /* v44: 예전 납작한 단색 원형 띠(fx.ring) 제거 — 달빛 오로라는 svUpdateAuraVisual 의 디스크·림·펄스·별빛이 담당. 진화(성역)만 은은한 금·보라 파동 */
+      if (ev) { P.hp = Math.min(P.maxHp, P.hp + 1.6); if (S.fx) { S.fx.ring(P.x, P.z, { color: 0xc58bff, r0: rng * 0.86, r1: rng * 1.02, life: 0.38, opacity: 0.3 }); } }
     } else if (w.id === 'spin') {
       w.cdT = def.cd[w.lvl - 1] * cdMul; const n = w.lvl + (ev ? 2 : 0) + (S.extraProj || 0); const rr = rng * 0.55;
-      for (const e of svAliveEnemies()) { const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < rr + 0.5 && d > rr - 0.9) svDamageEnemy(e, lvlDmg, def.col); }
+      for (const e of S.enemies) { if (!e.alive) continue; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < rr + 0.5 && d > rr - 0.9) svDamageEnemy(e, lvlDmg, def.col); }
     } else if (w.id === 'bolt') {
       w.cdT = def.cd[w.lvl - 1] * cdMul;
-      const list = svAliveEnemies().filter(e => Math.hypot(e.x - P.x, e.z - P.z) < rng + 4).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z)).slice(0, w.lvl + (ev ? 4 : 0) + (S.extraProj || 0));
-      for (const e of list) { S.projectiles.push({ kind: 'bolt', x: P.x, z: P.z, tx: e.x, tz: e.z, target: e, spd: 17, dmg: lvlDmg, life: 1.4, col: def.col, splash: ev ? 3.2 : (w.lvl >= 3 ? 1.6 : 0), homing: ev }); }
+      const list = svNearestN(P.x, P.z, rng + 4, w.lvl + (ev ? 4 : 0) + (S.extraProj || 0)).slice(); // v44: 사본(풀 재사용 버퍼 보호)
+      if (S.projectiles.length < 260) for (const e of list) { if (S.projectiles.length >= 260) break; S.projectiles.push({ kind: 'bolt', x: P.x, z: P.z, tx: e.x, tz: e.z, target: e, spd: 17, dmg: lvlDmg, life: 1.4, col: def.col, splash: ev ? 3.2 : (w.lvl >= 3 ? 1.6 : 0), homing: ev }); }
     } else if (w.id === 'flame') {
       w.cdT = def.cd[w.lvl - 1] * cdMul;
-      const near = svAliveEnemies().sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0];
+      const near = svNearestEnemy(P.x, P.z, 60);
       const fx2 = near ? near.x : P.x, fz2 = near ? near.z : P.z;
       S.fxZones.push({ x: fx2, z: fz2, r: rng * (ev ? 1.3 : 1), dps: lvlDmg * 1.6, life: 2.4, col: def.col, tick: 0 });
       if (S.fx) S.fx.burst(fx2, 0.4, fz2, { color: def.col, count: 8, speed: 1.6, up: 1.2, size: 0.26, life: 0.4, tex: 'flame_02' });
     } else if (w.id === 'boom') {
       w.cdT = def.cd[w.lvl - 1] * cdMul;
-      const n = 1 + (w.lvl - 1) + (ev ? 2 : 0) + (S.extraProj || 0); const dirE = svAliveEnemies().sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0];
+      const n = 1 + (w.lvl - 1) + (ev ? 2 : 0) + (S.extraProj || 0); const dirE = svNearestEnemy(P.x, P.z, 60);
       const baseA = dirE ? Math.atan2(dirE.x - P.x, dirE.z - P.z) : P.face;
       for (let k = 0; k < n; k++) S.projectiles.push({ kind: 'boom', x: P.x, z: P.z, ang: baseA + (k - (n - 1) / 2) * (ev ? 0.5 : 0.5), dist: 0, maxD: rng * (ev ? 1.25 : 1), dmg: lvlDmg, col: def.col, life: 2.6, hitSet: [] });
       if (ev && S.fx) S.fx.ring(P.x, P.z, { color: 0xd8c4ff, r0: 0.5, r1: rng * 1.15, life: 0.4, opacity: 0.6 });
     } else if (w.id === 'whip') {
+      /* v44: 뱀서 정석 채찍 — 바라보는 방향의 좌/우로 길게 뻗는 가로 초승달 슬래시 아크(흰+금/하늘 테두리, 0.22s 페이드).
+         Lv.1 한쪽(번갈아) → Lv.2+ 양방향(좌+우) → Lv.3 길이·두께 증가. 적중 시 스파크. */
       w.cdT = def.cd[w.lvl - 1] * cdMul;
-      const list = svAliveEnemies().filter(e => { const dx = e.x - P.x, dz = e.z - P.z; const d = Math.hypot(dx, dz); if (d > rng) return false; const a = Math.atan2(dx, dz); let da = Math.abs(Math.atan2(Math.sin(a - P.face), Math.cos(a - P.face))); return da < 1.1; });
-      for (const e of list) svDamageEnemy(e, lvlDmg, def.col);
-      if (S.fx && list.length) { const tx = P.x + Math.sin(P.face) * rng * 0.6, tz = P.z + Math.cos(P.face) * rng * 0.6; S.fx.ring(tx, tz, { color: def.col, r0: 0.3, r1: rng * 0.8, life: 0.28, opacity: 0.7 }); }
+      const _lv = Math.max(1, Math.min(3, w.lvl | 0));
+      const _len = rng * (ev ? 1.25 : 1);                 /* 뻗는 길이 */
+      const _half = _lv >= 3 ? 0.36 : _lv === 2 ? 0.32 : 0.28;   /* 아크 각반폭(rad) — 길게 뻗는 얇은 초승달 */
+      const _band = 0.95 + (_lv - 1) * 0.12;              /* 판정 띠 두께(수직 오프셋, m) */
+      w._sideFlip = !w._sideFlip;
+      const sides = _lv >= 2 ? [1, -1] : [w._sideFlip ? 1 : -1];
+      let _wHits = 0; const _cols = ev ? [0xfff3b0, 0xffd45e] : [0xf4fbff, 0x7fe6ff];
+      for (let si = 0; si < sides.length; si++) {
+        const sgn = sides[si]; const baseA = P.face + sgn * Math.PI / 2; /* 바라보는 방향 기준 좌/우 수평축 */
+        const ux = Math.sin(baseA), uz = Math.cos(baseA);     /* 채찍이 뻗는 축 */
+        const fx1 = Math.cos(baseA), fz1 = -Math.sin(baseA);  /* 수직(띠 두께) 축 — 전후 오프셋 */
+        for (const e of S.enemies) {
+          if (!e.alive) continue; const dx = e.x - P.x, dz = e.z - P.z;
+          const along = dx * ux + dz * uz; if (along < 0.2 || along > _len + (e.boss ? 0.7 : 0.35)) continue;
+          const off = Math.abs(dx * fx1 + dz * fz1); if (off > _band + (e.boss ? 0.5 : 0.25) + along * 0.08) continue;
+          svDamageEnemy(e, lvlDmg, def.col); _wHits++;
+        }
+        /* 초승달 슬래시 메시 (0.22s 페이드) — 흰 테두리 + 금/하늘 안쪽 2겹 */
+        if (S.slashes && S.slashes.length < 10) {
+          try {
+            const a0 = baseA - Math.PI / 2 - _half, aLen = _half * 2;
+            /* 얇은 가로 초승달 두 겹 — 바깥 흰 테두리(0.86~1.0) + 안쪽 금/하늘 글로우(0.74~0.9) */
+            const gOuter = new THREE.RingGeometry(_len * 0.92, _len, 30, 1, a0, aLen);
+            const gInner = new THREE.RingGeometry(_len * 0.81, _len * 0.935, 26, 1, a0 + _half * 0.28, aLen * 0.72);
+            const mOuter = new THREE.Mesh(gOuter, new THREE.MeshBasicMaterial({ color: _cols[0], transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+            const mInner = new THREE.Mesh(gInner, new THREE.MeshBasicMaterial({ color: _cols[1], transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+            mOuter.rotation.x = -Math.PI / 2; mInner.rotation.x = -Math.PI / 2;
+            mOuter.position.set(P.x, 0.92, P.z); mInner.position.set(P.x, 0.90, P.z);
+            S.scene.add(mInner); S.scene.add(mOuter);
+            S.slashes.push({ m: mOuter, m2: mInner, t: 0, max: 0.22, spin: 0, fin: ev, whip: true });
+          } catch (e) {}
+        }
+        /* 적중 스파크 — 초승달 중앙을 따라 튀는 별빛 */
+        if (S.fx) {
+          const mx = P.x + ux * _len * 0.62, mz = P.z + uz * _len * 0.62;
+          S.fx.burst(mx, 0.95, mz, { color: _cols[1], count: _wHits ? 9 : 4, speed: 2.6, up: 1.4, size: 0.24, life: 0.3, tex: 'star_08' });
+          S.fx.burst(P.x + ux * _len * 0.35, 0.95, P.z + uz * _len * 0.35, { color: _cols[0], count: 3, speed: 1.8, up: 1.0, size: 0.2, life: 0.24, tex: 'star_06' });
+        }
+      }
     } else if (w.id === 'lightning') {
       w.cdT = def.cd[w.lvl - 1] * cdMul;
-      const first = svAliveEnemies().filter(e => Math.hypot(e.x - P.x, e.z - P.z) < rng).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0];
+      const first = svNearestEnemy(P.x, P.z, rng);
       if (first) {
         const chain = [first]; const maxN = 2 + w.lvl + (S.extraProj || 0);
-        while (chain.length < maxN) { let best = null, bd = 4.6; for (const e of svAliveEnemies()) { if (chain.includes(e)) continue; let d2 = 1e9; for (const c of chain) { const dd = Math.hypot(c.x - e.x, c.z - e.z); if (dd < d2) d2 = dd; } if (d2 < bd) { bd = d2; best = e; } } if (!best) break; chain.push(best); }
+        while (chain.length < maxN) { let best = null, bd = 4.6; for (const e of S.enemies) { if (!e.alive || chain.indexOf(e) >= 0) continue; let d2 = 1e9; for (const c of chain) { const dd = Math.hypot(c.x - e.x, c.z - e.z); if (dd < d2) d2 = dd; } if (d2 < bd) { bd = d2; best = e; } } if (!best) break; chain.push(best); }
         let dmg2 = lvlDmg; for (const e of chain) { svDamageEnemy(e, dmg2, def.col); dmg2 = Math.round(dmg2 * 0.86); S.zaps.push({ x: e.x, z: e.z, t: 0.24 }); if (S.fx) S.fx.ring(e.x, e.z, { color: def.col, r0: 0.2, r1: 1.35, life: 0.22, opacity: 0.8 }); }
       } else if (S.fx) { /* 대상 없음 */ }
     } else if (w.id === 'ice') {
       w.cdT = def.cd[w.lvl - 1] * cdMul;
-      const near = svAliveEnemies().sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0];
+      const near = svNearestEnemy(P.x, P.z, 60);
       const base = near ? Math.atan2(near.x - P.x, near.z - P.z) : P.face;
       const n = w.lvl + (S.extraProj || 0);
       for (let k = 0; k < n; k++) { const a = base + (k - (n - 1) / 2) * 0.18; S.projectiles.push({ kind: 'straight', sub: 'ice', x: P.x, z: P.z, vx: Math.sin(a) * 24, vz: Math.cos(a) * 24, dmg: lvlDmg, col: def.col, life: 0.66, hitSet: [], pierce: 1 + w.lvl, size: 1.2 }); }
@@ -1806,20 +2004,20 @@ function updateSurvival(dt, input){
       w.cdT = def.cd[w.lvl - 1] * cdMul * (ev ? 0.8 : 1);
       /* v10.11(?v=42): 피해 판정 = 검 궤도 반지름 + 슬림 검 길이 절반 + 여유(시각과 1:1) */
       const hm = svHolyMetrics(w, S); const range = hm.range + (S.passives.blast || 0) * 0.08;
-      for (const e of svAliveEnemies()) { const d = Math.hypot(e.x - P.x, e.z - P.z); if (d <= range) svDamageEnemy(e, lvlDmg, def.col); }
+      for (const e of S.enemies) { if (!e.alive) continue; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d <= range) svDamageEnemy(e, lvlDmg, def.col); }
       S.holyPulse = 0.26; S.weaponAlt = !S.weaponAlt;
       const _oR = hm.orbitR;
       if (S.fx) { if (!S.weaponAlt) S.fx.ring(P.x, P.z, { color: def.col, r0: _oR - 0.22, r1: _oR + 0.22, life: 0.2, opacity: 0.5 }); S.fx.burst(P.x + Math.cos(S.t * 2.2) * _oR, 0.95, P.z + Math.sin(S.t * 2.2) * _oR, { color: def.col, count: ev ? 8 : 4, speed: 1.8, up: 1.2, size: 0.2, life: 0.3, tex: 'star_08' }); }
     } else if (w.id === 'daggerfan') {
       w.cdT = def.cd[w.lvl - 1] * cdMul;
-      const near = svAliveEnemies().sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0];
+      const near = svNearestEnemy(P.x, P.z, 60);
       const base = near ? Math.atan2(near.x - P.x, near.z - P.z) : P.face;
       const n = (ev ? 8 + w.lvl : 2 + w.lvl) + (S.extraProj || 0);
       for (let k = 0; k < n; k++) { const a = ev ? (k / n) * TAU + S.t : base + (k - (n - 1) / 2) * 0.16; S.projectiles.push({ kind: 'straight', sub: 'dagger', x: P.x, z: P.z, vx: Math.sin(a) * 22, vz: Math.cos(a) * 22, dmg: lvlDmg, col: def.col, life: ev ? 0.9 : 0.72, hitSet: [], pierce: ev ? 3 : 1, size: 0.55 }); }
       if (S.fx) S.fx.burst(P.x + Math.sin(base) * 0.6, 0.9, P.z + Math.cos(base) * 0.6, { color: def.col, count: 4, speed: 2.2, up: 1.0, size: 0.22, life: 0.25, tex: 'star_08' });
     } else if (w.id === 'arrow') {
       w.cdT = def.cd[w.lvl - 1] * cdMul;
-      const near = svAliveEnemies().sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0];
+      const near = svNearestEnemy(P.x, P.z, 60);
       const base = near ? Math.atan2(near.x - P.x, near.z - P.z) : P.face;
       const n = 1 + Math.floor(w.lvl / 2) + (ev ? 4 : 0) + (S.extraProj || 0);
       for (let k = 0; k < n; k++) { const a = base + (k - (n - 1) / 2) * 0.13; S.projectiles.push({ kind: 'straight', sub: 'arrow', x: P.x, z: P.z, vx: Math.sin(a) * 27, vz: Math.cos(a) * 27, dmg: lvlDmg, col: ev ? 0xffe9a8 : def.col, life: ev ? 0.95 : 0.62, hitSet: [], pierce: ev ? 9 : 3, size: 0.9, homing: ev, splash: ev ? 1.6 : 0 }); }
@@ -1832,7 +2030,7 @@ function updateSurvival(dt, input){
   // 지속 장판
   for (let i = S.fxZones.length - 1; i >= 0; i--) {
     const z = S.fxZones[i]; z.life -= dt; z.tick -= dt;
-    if (z.tick <= 0) { z.tick = 0.5; for (const e of svAliveEnemies()) if (Math.hypot(e.x - z.x, e.z - z.z) < z.r + 0.3) svDamageEnemy(e, z.dps, z.col); if (S.fx) S.fx.ring(z.x, z.z, { color: z.col, r0: z.r * 0.4, r1: z.r, life: 0.45, opacity: 0.5 }); }
+    if (z.tick <= 0) { z.tick = 0.5; for (const e of S.enemies) if (e.alive && Math.hypot(e.x - z.x, e.z - z.z) < z.r + 0.3) svDamageEnemy(e, z.dps, z.col); if (S.fx) S.fx.ring(z.x, z.z, { color: z.col, r0: z.r * 0.4, r1: z.r, life: 0.45, opacity: 0.5 }); }
     if (z.life <= 0) S.fxZones.splice(i, 1);
   }
   // 투사체
@@ -1842,7 +2040,7 @@ function updateSurvival(dt, input){
       if (p.target && p.target.alive) { p.tx = p.target.x; p.tz = p.target.z; }
       const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz) || 1; const step = p.spd * dt;
       if (d <= step + 0.3) {
-        if (p.splash > 0) { for (const e of svAliveEnemies()) if (Math.hypot(e.x - p.tx, e.z - p.tz) < p.splash) svDamageEnemy(e, p.dmg, p.col); if (S.fx) { S.fx.ring(p.tx, p.tz, { color: p.col, r0: 0.3, r1: p.splash + 0.55, life: 0.24, opacity: 0.95 }); S.fx.ring(p.tx, p.tz, { color: 0xfff0b8, r0: 0.15, r1: p.splash * 0.6, life: 0.16, opacity: 0.9 }); } }
+        if (p.splash > 0) { for (const e of S.enemies) if (e.alive && Math.hypot(e.x - p.tx, e.z - p.tz) < p.splash) svDamageEnemy(e, p.dmg, p.col); if (S.fx) { S.fx.ring(p.tx, p.tz, { color: p.col, r0: 0.3, r1: p.splash + 0.55, life: 0.24, opacity: 0.95 }); S.fx.ring(p.tx, p.tz, { color: 0xfff0b8, r0: 0.15, r1: p.splash * 0.6, life: 0.16, opacity: 0.9 }); } }
         else if (p.target && p.target.alive) svDamageEnemy(p.target, p.dmg, p.col);
         if (S.fx) S.fx.burst(p.tx, 0.7, p.tz, { color: p.col, count: 4, speed: 1.8, up: 1.4, size: 0.2, life: 0.28, tex: 'star_01' });
         S.projectiles.splice(i, 1); continue;
@@ -1954,17 +2152,33 @@ function updateSurvival(dt, input){
   }
   if (S.zaps && S.zaps.length) for (let i = S.zaps.length - 1; i >= 0; i--) { S.zaps[i].t -= dt; if (S.zaps[i].t <= 0) S.zaps.splice(i, 1); }
   if (S.buffHealT > 0) { S.buffHealT -= dt; P.hp = Math.min(P.maxHp, P.hp + (S.healRegen || 0) * dt); if (S.buffHealT <= 0) S.healRegen = 0; }
-  // 젬 마그넷
+  // 젬 마그넷 (v44: 뱀서 자석 곡선 — 0.12s 뒤로 튀는 예비동작 → dt 기반 가속 곡선으로 미끄러지듯 수렴)
   const mr = 2.3 + (S.passives.hawk || 0) * 0.75 + (S.passives.magnet || 0) * 1.3 + (S.classMod && S.classMod.magnet ? S.classMod.magnet : 0);
   for (const g of S.gems) {
     if (!g.alive) continue; const dx = P.x - g.x, dz = P.z - g.z, d = Math.hypot(dx, dz) || 1;
-    if (!g.pulled && d < mr) g.pulled = true;
-    if (g.pulled) { const sp = Math.min(16, 5 + 14 / Math.max(0.4, d)); g.x += dx / d * sp * dt; g.z += dz / d * sp * dt; }
+    if (!g.pulled && d < mr) svPullGem(g, P);
+    if (g.pulled) {
+      if (!g.pullSt) svPullGem(g, P);
+      if (g.pullSt === 1) {
+        /* ① 예비 동작: 0.12초 동안 플레이어 반대 방향으로 살짝 뒤로 튄다 */
+        g.pullT -= dt; g.x += g.pvx * dt; g.z += g.pvz * dt;
+        const dec = Math.max(0, 1 - dt * 7.5); g.pvx *= dec; g.pvz *= dec;
+        if (g.pullT <= 0) { g.pullSt = 2; g.pspd = Math.min(2.6, Math.hypot(g.pvx, g.pvz) * 0.35); }
+      } else {
+        /* ② 가속 곡선: speed += accel * dt 로 매 프레임 가속하며 플레이어 중심으로 수렴 */
+        const ux = dx / d, uz = dz / d;
+        g.pspd = Math.min(20, (g.pspd || 0) + (24 + Math.min(12, d * 3.5)) * dt);
+        const step = g.pspd * dt;
+        if (step >= d) { g.x = P.x; g.z = P.z; } else { g.x += ux * step; g.z += uz * step; }
+      }
+    }
     if (d < 0.55) {
       g.alive = false; const gain = Math.ceil(g.v * (1 + 0.15 * (S.passives.growth || 0)) * ((S.classMod && S.classMod.xp) || 1)); S.player.xp += gain; S.gemsGot++; S.gemStreak++; S.gemStreakT = 1.1;
       /* v10.10(?v=41): 금화 픽업 → 생존 골드 누산(+1/+2/+5) · 팝 스파클 */
       if (g.coin) { const cgd = g.v >= 5 ? 5 : g.v >= 3 ? 2 : 1; S.gold = (S.gold || 0) + cgd; D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + cgd; S.coinsGot = (S.coinsGot || 0) + 1; }
-      if (S.fx && (g.coin || g.v >= 3)) S.fx.burst(g.x, 0.5, g.z, { color: g.coin ? 0xffd84a : (g.v >= 5 ? 0xff5a6a : 0x4dffa0), count: g.v >= 5 ? 6 : 3, speed: 1.5, up: 1.5, size: 0.2, life: 0.26, tex: 'star_08' });
+      /* v44: 흡입 완료 — 반짝 팝 스파클 (작은 보석도 잔광이 보이게) */
+      if (S.fx) { S.fx.burst(P.x + rnd(-0.15, 0.15), 0.55, P.z + rnd(-0.15, 0.15), { color: g.coin ? 0xffd84a : (g.v >= 5 ? 0xff5a6a : g.v >= 3 ? 0x4dffa0 : 0x7fd8ff), count: g.coin || g.v >= 3 ? 6 : 2, speed: 1.5, up: 1.5, size: 0.2, life: 0.26, tex: 'star_08' }); }
+      g.pullSt = 0; g.pulled = false;
       try { Sfx().gemChime && Sfx().gemChime(Math.min(14, S.gemStreak)); } catch (e) {}
       // 레벨업
       while (S.player.xp >= S.player.xpNeed) { S.player.xp -= S.player.xpNeed; S.player.lvl++; S.player.xpNeed = 8 + S.player.lvl * 5; S.player.maxHp += 10; S.player.hp = Math.min(S.player.maxHp, S.player.hp + 12); S.draft = { cards: svDraftCards() }; S.paused = 'draft'; try { Sfx().levelup && Sfx().levelup(); } catch (e) {} break; }
@@ -1988,7 +2202,7 @@ function updateSurvival(dt, input){
     // 사이드킥 지원 공격: 가까운 적에게 작은 마법탄
     S.petCd = (S.petCd == null ? 1.0 : S.petCd) - dt;
     if (S.petCd <= 0) {
-      const near = svAliveEnemies().filter(e => Math.hypot(e.x - P.x, e.z - P.z) < 8.5).sort((a, b) => Math.hypot(a.x - S.petPos.x, a.z - S.petPos.z) - Math.hypot(b.x - S.petPos.x, b.z - S.petPos.z))[0];
+      let near = null, _nbd = 8.5 * 8.5; for (const e of S.enemies) { if (!e.alive) continue; const dx = e.x - P.x, dz = e.z - P.z; if (dx * dx + dz * dz >= 8.5 * 8.5) continue; const ex = e.x - S.petPos.x, ez = e.z - S.petPos.z; const d2 = ex * ex + ez * ez; if (d2 < _nbd) { _nbd = d2; near = e; } }
       if (near) {
         S.petCd = Math.max(0.55, 1.35 - S.player.lvl * 0.05); const sdmg = 5 + S.player.lvl * 2.2 + S.stage * 0.8;
         S.projectiles.push({ kind: 'bolt', x: S.petPos.x, z: S.petPos.z, tx: near.x, tz: near.z, target: near, spd: 15, dmg: sdmg, life: 1.4, col: (ELEM_COL[D.PETS[S.petKey || 'dog'].elem] || 0xffd45e), splash: 0 });
@@ -1996,15 +2210,17 @@ function updateSurvival(dt, input){
       } else S.petCd = 0.35;
     }
   }
-  if (S.auraMesh) S.auraMesh.position.set(P.x, 0.08, P.z);
+  svUpdateAuraVisual();
   // 검기 슬래시 메시 수명 (성스러운 베기)
   if (S.slashes && S.slashes.length) {
     for (let i = S.slashes.length - 1; i >= 0; i--) {
-      const q = S.slashes[i]; q.t += dt; const u = q.t / q.max; if (u >= 1) { try { S.scene.remove(q.m); q.m.geometry.dispose(); q.m.material.dispose(); } catch (e) {} S.slashes.splice(i, 1); continue; }
-      q.m.material.opacity = 0.9 * (1 - u * u); q.m.rotation.z += q.spin * dt * 5; q.m.scale.setScalar(0.82 + u * 0.3);
+      const q = S.slashes[i]; q.t += dt; const u = q.t / q.max;
+      if (u >= 1) { try { S.scene.remove(q.m); q.m.geometry.dispose(); q.m.material.dispose(); if (q.m2) { S.scene.remove(q.m2); q.m2.geometry.dispose(); q.m2.material.dispose(); } } catch (e) {} S.slashes.splice(i, 1); continue; }
+      if (q.whip) { const fade = Math.max(0, 1 - u) * (1 - u * 0.35); q.m.material.opacity = 0.72 * fade; if (q.m2) q.m2.material.opacity = 0.42 * fade; q.m.scale.setScalar(0.9 + u * 0.16); if (q.m2) q.m2.scale.setScalar(0.9 + u * 0.16); }
+      else { q.m.material.opacity = 0.9 * (1 - u * u); q.m.rotation.z += q.spin * dt * 5; q.m.scale.setScalar(0.82 + u * 0.3); }
     }
   }
-  updateSurvivalCamera();
+  updateSurvivalCamera(dt);
   if (S.fx) S.fx.update(dt);
   svUpdateModels(dt);
   updateSurvivalInstances();
@@ -2015,13 +2231,17 @@ function svUpdateModels(dt){
     if (!p.active) { if (p.group.visible) p.group.visible = false; continue; }
     if (p.dying) { p.dieT -= dt; if (p.dieT > 0) { p.group.position.y = Math.max(0, p.group.position.y - dt * 0.6); p.mixer.update(dt); } else { p.dying = false; p.active = false; p.group.visible = false; p.group.position.y = 0; if (p.enemyRef) p.enemyRef.pool = null; } continue; }
     const e = p.enemyRef; if (!e || !e.alive) { p.active = false; p.group.visible = false; continue; }
+    /* v44 최적화: 화면 밖(>30m) 스켈레톤은 그리기/애니메이션 스킵 + 적이 많으면 애니메이션 30Hz 격프레임 갱신 */
+    const _edx = e.x - P.x, _edz = e.z - P.z; const _far = (_edx * _edx + _edz * _edz) > 900;
+    if (p.group.visible === _far) p.group.visible = !_far;
+    if (_far) { p._mdAcc = 0; continue; }
     const sc = e.elite ? 1.28 : 1;
     p.group.position.set(e.x, 0, e.z);
     const scNow = e.role === 'bomber' ? sc * (1 + 0.09 * Math.sin(t * 13 + (e.ph || 0))) : (e.role === 'boss' ? sc * (1 + 0.03 * Math.sin(t * 4)) : sc);
     if (Math.abs(p.group.scale.x - scNow) > 0.002) p.group.scale.setScalar(scNow);
     if (p.glowSp && (e.role === 'bomber' || e.role === 'boss' || e.role === 'mage')) p.glowSp.material.opacity = (e.role === 'boss' ? 0.6 : 0.45) + 0.3 * Math.sin(t * (e.role === 'bomber' ? 13 : 5) + (e.ph || 0));
     const face = Math.atan2(P.x - e.x, P.z - e.z); p.group.rotation.y = face;
-    p.mixer.update(dt);
+    if ((S._aliveCount || 0) > 26) { p._mdAcc = (p._mdAcc || 0) + dt; if (p._mdAcc >= 0.033) { p.mixer.update(p._mdAcc); p._mdAcc = 0; } } else { p.mixer.update(dt); }
     if (p.flashT > 0) { p.flashT -= dt; if (p.flashT <= 0) for (const mm of p.mats) if (mm.emissive) { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 1; } }
   }
   // 직선 투사체(단검·화살) 비주얼
@@ -2042,12 +2262,14 @@ function svScratch(){ if (!_svScr) _svScr = { m4: new THREE.Matrix4(), q4: new T
 function svUpdateHoly(){
   const S = AR.sv; if (!S || !S.holySteel) return;
   const w = (S.weapons || []).find(q => q.id === 'holy'); const P = S.player;
-  if (!w || !P || S.over) {
+  /* v44: 비진화 회전 성검은 King Bible 처럼 켜짐(onT)일 때만 궤도에 보인다 (꺼짐=rest 동안 숨김). 진화(천상의 대검)=상시 */
+  const _holyOn = !!(w && (w.evolved || w.onT > 0));
+  if (!w || !P || S.over || !_holyOn) {
     for (let i = 0; i < S.holySteel.length; i++) if (S.holySteel[i].group.visible) S.holySteel[i].group.visible = false;
     for (let i = 0; i < S.holyGold.length; i++) if (S.holyGold[i].group.visible) S.holyGold[i].group.visible = false;
     if (S.holyTrails) for (let i = 0; i < S.holyTrails.length; i++) if (S.holyTrails[i].visible) S.holyTrails[i].visible = false;
     if (S.holyRing) S.holyRing.visible = false;
-    if (!w || S.over) S.holyInfo = null;
+    S.holyInfo = (w && !S.over) ? { count: 0, active: false, onT: +(w.onT || 0).toFixed(2), restT: +(w.restT || 0).toFixed(2), evolved: !!w.evolved } : null;
     return;
   }
   const def = SV_WEAPONS.holy;
@@ -2080,13 +2302,25 @@ function svUpdateHoly(){
     S.holyRing.visible = true; S.holyRing.position.set(P.x, 0.06, P.z); S.holyRing.scale.setScalar(orbitR);
     S.holyRing.material.color.setHex(ev ? 0xffd45e : 0x9fdcff); S.holyRing.material.opacity = (ev ? 0.16 : 0.09) + 0.03 * Math.sin(S.t * 7);
   }
-  S.holyInfo = { count: n, orbitR: +orbitR.toFixed(2), scale: +scale.toFixed(3), baseScale: +hm.scale.toFixed(3), len: +hm.len.toFixed(2), ratio: +(hm.len / SV_BODY_H).toFixed(2), range: +hm.range.toFixed(2), spin: +spd.toFixed(2), evolved: ev, gold: ev, trail: ev ? 'gold' : 'steel', trailVis: (S.holyTrails || []).filter(q => q.visible).length, x: +S.holySteel[0].group.position.x.toFixed(2) };
+  S.holyInfo = { count: n, active: true, onT: +(w.onT || 0).toFixed(2), restT: +(w.restT || 0).toFixed(2), orbitR: +orbitR.toFixed(2), scale: +scale.toFixed(3), baseScale: +hm.scale.toFixed(3), len: +hm.len.toFixed(2), ratio: +(hm.len / SV_BODY_H).toFixed(2), range: +hm.range.toFixed(2), spin: +spd.toFixed(2), evolved: ev, gold: ev, trail: ev ? 'gold' : 'steel', trailVis: (S.holyTrails || []).filter(q => q.visible).length, x: +S.holySteel[0].group.position.x.toFixed(2) };
 }
 
-function updateSurvivalCamera(){
+/* v44: 펫 서바이벌 핀치(두 손가락)·마우스 휠 줌 — 0.78×~1.35× (기본 1.08× 살짝 멀리), 부드러운 댐핑 */
+function svBindZoom(){
+  const el = W.renderer && W.renderer.domElement; if (!el || el.__svZoom44) return; el.__svZoom44 = true;
+  const ptrs = new Map(); let pinch0 = 0, z0 = 1.08;
+  el.addEventListener('pointerdown', (e) => { if (AR.active !== 'survival') return; if (e.pointerType === 'mouse') return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptrs.size === 2) { const a = Array.from(ptrs.values()); pinch0 = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); z0 = (AR.sv && AR.sv.zoomTarget) || 1.08; } }, { passive: true });
+  el.addEventListener('pointermove', (e) => { if (AR.active !== 'survival' || !ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptrs.size >= 2 && pinch0 > 10) { const a = Array.from(ptrs.values()); const d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); const S = AR.sv; if (S) { S.zoomTarget = clamp(z0 * (pinch0 / Math.max(10, d)), 0.78, 1.35); S.zoom = S.zoomTarget; } } }, { passive: true });
+  const up = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = 0; };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
+  el.addEventListener('wheel', (e) => { if (AR.active !== 'survival') return; e.preventDefault(); const S = AR.sv; if (!S) return; const f = e.deltaY > 0 ? 1.08 : 1 / 1.08; S.zoomTarget = clamp((S.zoomTarget || 1.08) * f, 0.78, 1.35); S.zoom = S.zoomTarget; }, { passive: false });
+}
+function updateSurvivalCamera(dt){
   const S = AR.sv; const P = S.player; if (!P) return; const asp = (window.innerWidth / window.innerHeight) || 1; const portrait = asp < 0.85;
   const fov = portrait ? 56 : 48; if (S.cam.fov !== fov || S.cam.aspect !== asp) { S.cam.fov = fov; S.cam.aspect = asp; S.cam.updateProjectionMatrix(); } // v10.8: 해상도·회전 변경 시에만 투영행렬 갱신
-  const dist = portrait ? 21 : 17.5;
+  /* v44: 줌 — S.zoomCur(부드러운 댐핑) × 기본 거리, 0.78~1.35 클램프 */
+  S.zoomCur = (S.zoomCur || 1.08) + ((S.zoomTarget || 1.08) - (S.zoomCur || 1.08)) * Math.min(1, (dt || 0.016) * 7.5);
+  const dist = (portrait ? 21 : 17.5) * clamp(S.zoomCur || 1.08, 0.78, 1.35);
   if (S.shake > 0) S.shake = Math.max(0, S.shake - 0.04);
   const shk = S.shake || 0; const sx = (Math.random() - 0.5) * shk * 1.4, sy = (Math.random() - 0.5) * shk * 1.0;
   S.cam.position.x = lerp(S.cam.position.x, P.x, 0.12) + sx; S.cam.position.y = dist + sy; S.cam.position.z = lerp(S.cam.position.z, P.z + dist * 0.46, 0.12) + sx * 0.5;
@@ -2147,7 +2381,7 @@ function updateSurvivalInstances(){
   if (S.spinOrbs) {
     const aw = (S.weapons || []).find(q => q.id === 'aura');
     if (aw) {
-      const ar = (SV_WEAPONS.aura.r[aw.lvl - 1] * (aw.evolved ? 1.6 : 1) * ((S.classMod && S.classMod.aura) || 1)) * 0.62; const P = S.player;
+      const ar = (S.auraR || (SV_WEAPONS.aura.r[aw.lvl - 1] * (aw.evolved ? 1.6 : 1) * ((S.classMod && S.classMod.aura) || 1))) * 0.62; const P = S.player;
       for (let i = 0; i < S.spinOrbs.length; i++) { const orb = S.spinOrbs[i]; const show = i < 3 + (aw.evolved ? 2 : 0); orb.visible = show; if (!show) continue; const a = t * 1.9 + i * (TAU / 5); orb.position.set(P.x + Math.cos(a) * ar, 0.72 + Math.sin(t * 4 + i) * 0.14, P.z + Math.sin(a) * ar); orb.rotation.y = t * 3 + i; orb.scale.setScalar(aw.evolved ? 1.35 : 1); orb.material.color.setHex(aw.evolved ? 0xfff0b0 : 0x9fdcff); }
     } else for (const orb of S.spinOrbs) orb.visible = false;
   }
@@ -2209,7 +2443,7 @@ W.arcadeState = function(){
 W.arcadeDebug = {
   svLevelUp(){ const S = AR.sv; if (!S || S.paused || S.over) return null; S.player.lvl++; S.player.xpNeed = 8 + S.player.lvl * 5; S.draft = { cards: svDraftCards() }; S.paused = 'draft'; return { lvl: S.player.lvl, cards: S.draft.cards }; },
   svGrantWeapon(id){ const S = AR.sv; if (!S || !SV_WEAPONS[id]) return null; const w = S.weapons.find(q => q.id === id); if (w) { if (w.lvl < 3) w.lvl++; } else if (S.weapons.length < S.weaponSlots) S.weapons.push({ id, lvl: 1, evolved: false, cdT: 0.1 }); updateSurvivalAura(); return S.weapons.map(q => ({ id: q.id, lvl: q.lvl, evolved: q.evolved })); },
-  svGrantPassive(id){ const S = AR.sv; if (!S || !SV_PASSIVES[id]) return null; S.passives[id] = Math.min(3, (S.passives[id] || 0) + 1); if (id === 'hawk' || id === 'magnet') S.player.magnet = true; if (id === 'magnet') { for (const gg of S.gems) if (gg.alive) gg.pulled = true; } return Object.assign({}, S.passives); },
+  svGrantPassive(id){ const S = AR.sv; if (!S || !SV_PASSIVES[id]) return null; S.passives[id] = Math.min(3, (S.passives[id] || 0) + 1); if (id === 'hawk' || id === 'magnet') S.player.magnet = true; if (id === 'magnet') { for (const gg of S.gems) if (gg.alive && !gg.pulled) svPullGem(gg, S.player); } return Object.assign({}, S.passives); },
   svForceBoss(which){ const S = AR.sv; if (!S) return null; S.bossT = 0.05; S.bossN = which === 'final' ? 1 : 0; return true; },
   svDropFood(kind){ const S = AR.sv; if (!S) return null; S.foods = S.foods || []; S.foods.push({ kind: kind || 'golden', x: S.player.x + 1.2, z: S.player.z, t: 0 }); return S.foods.length; },
   svSetTime(t){ const S = AR.sv; if (!S) return null; S.t = t; return S.t; },
@@ -2217,10 +2451,12 @@ W.arcadeDebug = {
   svSpawnChest(){ const S = AR.sv; if (!S || S.over) return null; spawnChestAt(S.player.x + 0.4, S.player.z + 0.4, true); return { x: S.chest.x, z: S.chest.z, jackpot: S.chest.jackpot }; },
   svSetT(t){ const S = AR.sv; if (S) S.t = t; return S.t; },
   svGod(on){ const S = AR.sv; if (S) S.player.god = !!on; return !!on; },
+  svZoom(z){ const S = AR.sv; if (!S) return null; if (z != null) { S.zoomTarget = clamp(z, 0.78, 1.35); S.zoom = S.zoomTarget; } return { zoom: +S.zoom.toFixed(3), target: +S.zoomTarget.toFixed(3), cur: +S.zoomCur.toFixed(3), dist: +(S.cam.position.y).toFixed(2) }; },
+  svZoomInfo(){ const S = AR.sv; if (!S) return null; return { zoom: +(S.zoom || 1.08).toFixed(3), target: +(S.zoomTarget || 1.08).toFixed(3), cur: +(S.zoomCur || 1.08).toFixed(3), camY: +S.cam.position.y.toFixed(2), camDistBase: (window.innerWidth / window.innerHeight) < 0.85 ? 21 : 17.5 }; },
   svStep(n, dt, ix, iz){ const S = AR.sv; if (!S || !S.cfg) return null; dt = dt || 0.016; for (var i = 0; i < (n || 1); i++) { if (S.paused || S.over) break; updateSurvival(dt, { x: ix || 0, z: iz || 0 }); } return { t: +S.t.toFixed(2), lvl: S.player.lvl, kills: S.kills, paused: S.paused }; },
   svKills(){ const S = AR.sv; if (!S) return 0; let n = 0; for (const e of S.enemies) if (e.alive) { svDamageEnemy(e, 99999, 0xffffff); n++; } return n; },
   /* v10.10(?v=41): 파랑(v1)·초록(v3)·빨강(v5) 보석 + 황금 코인(v1/v3/v5)을 골고루 흩뿌림 */
-  svAddGems(n){ const S = AR.sv; if (!S) return 0; const mix = [['coin', 1], ['coin', 3], ['gem', 1], ['gem', 3], ['gem', 5], ['coin', 5]]; for (let i = 0; i < n; i++) { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { const mx = mix[i % mix.length]; g.alive = true; g.x = S.player.x + ((i % 6) - 2.5) * 0.95 + rnd(-0.18, 0.18); g.z = S.player.z - 3.0 - Math.floor(i / 6) * 0.78 + rnd(-0.12, 0.12); g.v = mx[1]; g.coin = mx[0] === 'coin'; g.ci = g.coin ? -1 : (g.v >= 5 ? 2 : g.v >= 3 ? 1 : 0); g.pulled = false; } } return S.gems.length; },
+  svAddGems(n){ const S = AR.sv; if (!S) return 0; const mix = [['coin', 1], ['coin', 3], ['gem', 1], ['gem', 3], ['gem', 5], ['coin', 5]]; for (let i = 0; i < n; i++) { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { const mx = mix[i % mix.length]; g.alive = true; g.x = S.player.x + ((i % 6) - 2.5) * 0.95 + rnd(-0.18, 0.18); g.z = S.player.z - 3.0 - Math.floor(i / 6) * 0.78 + rnd(-0.12, 0.12); g.v = mx[1]; g.coin = mx[0] === 'coin'; g.ci = g.coin ? -1 : (g.v >= 5 ? 2 : g.v >= 3 ? 1 : 0); g.pulled = false; g.pullSt = 0; g.pvx = 0; g.pvz = 0; g.pspd = 0; } } return S.gems.length; },
   /* v10.10(?v=41): 지형 충돌 검증 훅 — 충돌체 목록 · 가장 가까운 충돌체 · 충돌 보정 프로브 · 순간이동 */
   svColliders(){ const S = AR.sv; if (!S || !S.cols) return null; const kinds = {}; S.cols.forEach(c => { kinds[c.kind] = (kinds[c.kind] || 0) + 1; }); return { total: S.cols.length, kinds: kinds, cell: S.colCell || 0 }; },
   svNearestCollider(kind){ const S = AR.sv; if (!S || !S.cols) return null; const P = S.player; let best = null, bd = 1e9; S.cols.forEach((c, i) => { if (kind && c.kind !== kind) return; const d = Math.hypot(c.x - P.x, c.z - P.z); if (d < bd) { bd = d; best = { i: i, x: +c.x.toFixed(2), z: +c.z.toFixed(2), r: +c.r.toFixed(2), kind: c.kind, dist: +d.toFixed(2) }; } }); return best; },

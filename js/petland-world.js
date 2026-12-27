@@ -1518,7 +1518,7 @@ W.updateField = function(dt, input){
   }
 
   // 히어로 이동 — 빠르고 경쾌한 속도 7.4 + 카메라 기준 방향 + 민첩한 가감속
-  let ix = input.x, iz = input.z; const mag = Math.hypot(ix, iz);
+  let ix = input.x, iz = input.z; const mag = Math.hypot(ix, iz); Fd.lastInput = { x: ix, z: iz, mag: mag, at: performance.now() };
   if (mag > 1) { ix /= mag; iz /= mag; }
   const yaw = Fd.camYaw;
   // v9.5 (#39760): 카메라 기준 이동 보정 — UP(iz<0) = 카메라 전방(-sinYaw,-cosYaw), RIGHT(ix>0) = fwd×UP(cosYaw,-sinYaw)
@@ -1529,6 +1529,9 @@ W.updateField = function(dt, input){
   const _pd0 = Fd.POND; const inPond = Math.hypot(p.x - _pd0.x, p.z - _pd0.z) < _pd0.r - 0.15 && distSeg(p.x, p.z, Fd.DOCK.x1, Fd.DOCK.z1, Fd.DOCK.x2, Fd.DOCK.z2) > 0.72;
   Fd.pondWade = inPond; if (inPond) Fd.pondWadeT = (Fd.pondWadeT || 0) + dt; else Fd.pondWadeT = 0;
   const SPD = 7.4 * (inPond ? 0.72 : 1); const moving = mag > 0.08;
+  /* v44(#47938): Sticky Target Lock 상태 — 피격·넉백·이동이 시선을 덮어쓰지 못한다 */
+  Fd.facingLockT = Math.max(0, (Fd.facingLockT || 0) - rawDt);
+  const _lockTgt = (W.getLockedTarget ? W.getLockedTarget('field') : null);
   if (moving) { Fd.dodgeInX = wx; Fd.dodgeInZ = wz; }
   if (Fd.dodgeT > 0) {
     // v9.2 회피/돌진 대시 (무적 프레임)
@@ -1536,7 +1539,8 @@ W.updateField = function(dt, input){
     const nx = p.x + ddx * rawDt, nz = p.z + ddz * rawDt;
     if (W.canWalk(nx, p.z)) p.x = nx; if (W.canWalk(p.x, nz)) p.z = nz;
     if (W.pushOutSolid) { const po = W.pushOutSolid(p.x, p.z, 0.42); p.x = po[0]; p.z = po[1]; }
-    p.vx = 0; p.vz = 0; p.speed = Math.hypot(ddx, ddz) * 0.6; p.facing = Math.atan2(ddx, ddz);
+    p.vx = 0; p.vz = 0; p.speed = Math.hypot(ddx, ddz) * 0.6;
+    if (!_lockTgt && !(Fd.facingLockT > 0) && !(Fd.hero && Fd.hero._atkT > 0)) p.facing = Math.atan2(ddx, ddz);
     if (Fd.dodgeT <= 0) { Fd.dodgeVX = 0; Fd.dodgeVZ = 0; }
   } else {
     const tvx = moving ? wx * SPD * Math.min(1, mag) : 0, tvz = moving ? wz * SPD * Math.min(1, mag) : 0;
@@ -1549,8 +1553,14 @@ W.updateField = function(dt, input){
       if (W.canWalk(nx, p.z)) p.x = nx; else p.vx = 0;
       if (W.canWalk(p.x, nz)) p.z = nz; else p.vz = 0;
       if (W.pushOutSolid) { const po = W.pushOutSolid(p.x, p.z, 0.42); p.x = po[0]; p.z = po[1]; }
-      if (!(Fd.hero && Fd.hero._atkT > 0)) p.facing = Math.atan2(p.vx, p.vz); /* v10.8.1(?v=39): 공격 중에는 이동 잔상·피격 넉백이 시선을 뒤집지 못하게 잠금 */
+      if (!(Fd.hero && Fd.hero._atkT > 0) && !_lockTgt && !(Fd.facingLockT > 0)) p.facing = Math.atan2(p.vx, p.vz); /* v10.8.1(?v=39): 공격 중에는 이동 잔상·피격 넉백이 시선을 뒤집지 못하게 잠금 · v44: 락/피격 중에도 유지 (#47938) */
     }
+  }
+  /* v44(#47938): Sticky Target Lock — 락된 적이 살아 있고 6.5m 안에 있으면 계속 그 적을 바라본다 (공격 중 즉시 고정 · 평소 부드럽게 추적) */
+  if (_lockTgt) {
+    const _la = Math.atan2(_lockTgt.x - p.x, _lockTgt.z - p.z);
+    if ((Fd.hero && (Fd.hero._atkT || 0) > 0) || (Fd._atkQueue && Fd._atkQueue.length)) p.facing = _la;
+    else { let _ld = _la - p.facing; while (_ld > Math.PI) _ld -= TAU; while (_ld < -Math.PI) _ld += TAU; p.facing += _ld * Math.min(1, dt * 12); }
   }
   // 달리기 먼지 퍼프
   Fd.dustT -= dt;
@@ -1575,7 +1585,9 @@ W.updateField = function(dt, input){
     Fd.hero.group.position.set(p.x, p.y, p.z);
     let want = p.facing; let d = want - Fd.hero.group.rotation.y;
     while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
-    Fd.hero.group.rotation.y += d * Math.min(1, dt * 14);
+    /* v44: 공격 모션 중에는 회전을 p.facing 에 정확히 고정 — 자동조준(faceNearestEnemy)이 정한 적 방향을 lerp 지연/다른 값이 덮어쓰지 못한다 */
+    if ((Fd.hero._atkT || 0) > 0 || (Fd._atkQueue && Fd._atkQueue.length)) Fd.hero.group.rotation.y = want;
+    else Fd.hero.group.rotation.y += d * Math.min(1, dt * 14);
     // v9.2 스쿼시&스트레치 · 회피 구르기 · 점프 · 반응 바운스
     if (Fd.heroSquash > 0) Fd.heroSquash = Math.max(0, Fd.heroSquash - rawDt * 2.8);
     const sq = Fd.heroSquash || 0; const sg = Fd.heroSquashDir || 1;

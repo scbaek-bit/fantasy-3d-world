@@ -635,7 +635,8 @@ AUI.openWorldMap = function(){
   const m = $('#worldMapModal'); if (!m) return;
   const c = $('#worldMapCanvas'); if (c) { const ctx = c.getContext('2d'); W.drawMinimap(ctx, c.width); }
   /* v9.9 (#42408): 스토리북 일러스트 월드맵(world-map-bg.jpg) 위에 랜드마크 핀을 정확히 배치 */
-  const _WMV99 = { forest: [16, 24], dungeon: [85, 13], meadow: [61, 27], plaza: [41, 46], arcade: [64, 46], arena: [52, 66], cafe: [26, 62], pond: [17, 82], ruins: [84, 78] };
+  /* v44(?v=44): 고대 던전 [85,13] → [83,17] — 화이트-글라스 원형 핀(46px)이 지도 상단 테두리에 잘리지 않게 안쪽으로 (#41702) */
+  const _WMV99 = { forest: [16, 24], dungeon: [83, 17], meadow: [61, 27], plaza: [41, 46], arcade: [64, 46], arena: [52, 66], cafe: [26, 62], pond: [17, 82], ruins: [84, 78] };
   const pins = $('#worldMapPins'); if (pins) { pins.classList.add('v99-map'); pins.innerHTML = MAP_POIS.map(p => { const v = _WMV99[p.id]; const left = v ? v[0] : (50 + p.x / 126 * 100), top = v ? v[1] : (50 + p.z / 126 * 100); return '<button type="button" class="wm-pin wm-' + p.id + (v ? ' wm-key' : ' wm-extra') + '" data-wm-go="' + p.id + '" style="left:' + left.toFixed(1) + '%;top:' + top.toFixed(1) + '%">' + UI.icon(p.icon) + '<span>' + p.ko + '</span></button>'; }).join(''); }
   m.classList.add('open'); m.setAttribute('aria-hidden', 'false');
   try { Sfx().open && Sfx().open(); } catch (e) {}

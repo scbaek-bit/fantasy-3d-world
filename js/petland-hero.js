@@ -290,12 +290,14 @@ function nativeRigHero(cls,opt,g,gear){
   // Native combat VFX: charge -> release -> flight -> preview termination.
   // Field damage remains owned by the combat system, not the cosmetic projectile.
   const shots=[],effects=[];let shotEvent=null,charge=null,disposed=false,bladeTrail=null;
+  /* v44 최적화: facing/tickBladeTrail 프레임당 THREE 임시객체(Quaternion·Vector3) 할당 제거용 스크래치 */
+  const _fQ1=new THREE.Quaternion(),_fQ2=new THREE.Quaternion(),_btA=new THREE.Vector3(),_btB=new THREE.Vector3(),_btF=new THREE.Vector3();
   const magic=cfg.kind==='magic',fxColor=magic?0x9862ff:0xffd283,fxLight=magic?0xe5ceff:0xfff1b6;
   const mat=(color,opacity=1,add=false)=>new THREE.MeshBasicMaterial({color,transparent:opacity<1||add,opacity,depthWrite:!add,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,toneMapped:false,side:THREE.DoubleSide});
   function mesh(parent,geometry,color,opacity=1,add=false){const o=new THREE.Mesh(geometry,mat(color,opacity,add));parent.add(o);return o;}
   function destroy(obj){obj.removeFromParent();obj.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});}
   function tipPosition(){group.updateMatrixWorld(true);const tip=new THREE.Vector3(0,magic?.64:0,cfg.kind==='bolt'?.82:0);prop.localToWorld(tip);return group.parent.worldToLocal(tip);}
-  function facing(){return forward.clone().applyQuaternion(group.getWorldQuaternion(new THREE.Quaternion())).applyQuaternion(group.parent.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize();}
+  function facing(){return forward.clone().applyQuaternion(group.getWorldQuaternion(_fQ1)).applyQuaternion(group.parent.getWorldQuaternion(_fQ2).invert()).normalize();}
   function makeCharge(){
     if(!group.parent||!magic)return;
     charge=new THREE.Group();group.parent.add(charge);
@@ -341,12 +343,13 @@ function nativeRigHero(cls,opt,g,gear){
     tr.points=tr.points.filter(p=>now-p.t<=.16);
     if(phase>=.21&&phase<=.72&&now-tr.lastSample>=.012&&group.parent){
       group.updateMatrixWorld(true);
-      const a=group.parent.worldToLocal(prop.localToWorld(new THREE.Vector3(0,tr.y0,0)));
-      const b=group.parent.worldToLocal(prop.localToWorld(new THREE.Vector3(0,tr.y1,0)));
-      const front=facing(),center=group.position;
-      const d=b.clone().sub(center).dot(front);
+      /* v44 최적화: 매 샘플 new Vector3×2 + facing()×3 + clone → 스크래치 재사용 + 숫자 평면객체 (THREE 할당 0) */
+      const a=group.parent.worldToLocal(prop.localToWorld(_btA.set(0,tr.y0,0)));
+      const b=group.parent.worldToLocal(prop.localToWorld(_btB.set(0,tr.y1,0)));
+      const front=_btF.copy(forward).applyQuaternion(group.getWorldQuaternion(_fQ1)).applyQuaternion(group.parent.getWorldQuaternion(_fQ2).invert()).normalize(),center=group.position;
+      const d=(b.x-center.x)*front.x+(b.y-center.y)*front.y+(b.z-center.z)*front.z;
       // Suppress the wind-up/recovery behind the back; show the actual front swing only.
-      if(d>=-.035){tr.points.push({a,b,t:now});tr.lastSample=now;tr.until=now+.16;}
+      if(d>=-.035){tr.points.push({a:{x:a.x,y:a.y,z:a.z},b:{x:b.x,y:b.y,z:b.z},t:now});tr.lastSample=now;tr.until=now+.16;}
       else if(tr.points.length){tr.points=[];}
     }
     while(tr.points.length>tr.max)tr.points.shift();
@@ -788,22 +791,107 @@ W.showComboBadge = function(hitN, finisher){
   window._v108LastComboBadge = { hit: n, finisher: !!finisher, text: el.textContent, at: Date.now() };
   return true;
 };
+/* ================================================================ v44(?v=44): Sticky Target Lock (#47938)
+   한 번 공격·타격한 적은 ① 죽거나 ② 사거리 6.5m 밖으로 벗어나거나 ③ 사용자가 조이스틱을 다른 방향으로
+   강하게 밀어 그 방향의 적을 직접 공격하기 전까지 시선·타깃을 절대 빼앗기지 않는다.
+   피격·넉백·원거리 마법 피격은 p.facing 을 덮어쓰지 못한다. */
+W.TARGET_LOCK_RANGE = 6.5;
+W.TARGET_SWITCH_PUSH = 0.72;   /* 조이스틱을 이 세기 이상 밀고 그 방향 4.5m 안에 다른 적이 있을 때만 갈아탄다 */
+W._lockHolder = function(mode){ return mode === 'field' ? (W.field || null) : mode === 'dungeon' ? (W.dungeon || null) : null; };
+W._lockValid = function(mode, ref, p){
+  if (!ref || !p) return false;
+  const d = Math.hypot(ref.x - p.x, ref.z - p.z);
+  if (!(d <= (W.TARGET_LOCK_RANGE || 6.5))) return false;
+  if (mode === 'field') return !!(ref.active && !ref.dying && !(ref.hp <= 0) && ref.m && ref.m.group && ref.m.group.visible !== false);
+  if (mode === 'dungeon') {
+    if (!ref.alive || (ref.hp != null && ref.hp <= 0)) return false;
+    if (ref.group && ref.group.visible === false) return false;
+    const G = W.dungeon; if (G && ref === G.boss) return ref.state !== 'sleep';
+    return true;
+  }
+  return false;
+};
+W.lockTarget = function(mode, ref){
+  if (!ref) return null;
+  const holder = W._lockHolder(mode); if (!holder) return null;
+  const rec = { ref: ref, at: performance.now(), kind: mode === 'dungeon' && ref === holder.boss ? 'boss' : 'mob' };
+  holder.lockedTarget = rec; return rec;
+};
+W.clearTargetLock = function(mode){ const holder = W._lockHolder(mode); if (holder) holder.lockedTarget = null; };
+W.getLockedTarget = function(mode){
+  const holder = W._lockHolder(mode); const p = holder && holder.player; const rec = holder && holder.lockedTarget;
+  if (!rec || !rec.ref) return null;
+  if (!W._lockValid(mode, rec.ref, p)) { holder.lockedTarget = null; return null; }
+  return rec.ref;
+};
+/* 조이스틱을 강하게 민 방향(월드 기준)에 다른 적이 있으면 그 적에게 갈아탄다 — 직접 공격 의사 표시 */
+W._lockSwitchCandidate = function(mode, p, locked, ix, iz, mag, yaw){
+  if (!(mag > (W.TARGET_SWITCH_PUSH || 0.72))) return null;
+  const cy = Math.cos(yaw || 0), sy = Math.sin(yaw || 0);
+  const hx = ix * cy + iz * sy, hz = -ix * sy + iz * cy; const hl = Math.hypot(hx, hz) || 1; const nx = hx / hl, nz = hz / hl;
+  let best = null, bd = 1e9;
+  const consider = (o) => {
+    if (!o || o === locked) return;
+    const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz);
+    if (!(d > 0.05) || d > 4.5) return;
+    if ((dx * nx + dz * nz) / d < 0.5) return;
+    if (d < bd) { bd = d; best = o; }
+  };
+  if (mode === 'field') {
+    const pool = (W.wildV93 && W.wildV93.pool) || [];
+    for (const M of pool) { if (!M || !M.active || M.dying || !M.m || !M.m.group || M.m.group.visible === false || (M.hp != null && M.hp <= 0)) continue; consider(M); }
+  } else if (mode === 'dungeon' && W.dungeon) {
+    const G = W.dungeon;
+    for (const m of (G.mobs || [])) { if (!m.alive || (m.hp != null && m.hp <= 0) || (m.group && m.group.visible === false)) continue; consider(m); }
+    const B = G.boss; if (B && B.alive && B.state !== 'sleep' && !(B.group && B.group.visible === false)) consider(B);
+  }
+  return best;
+};
+W._applyAim = function(mode, p, ref, d, extra){
+  const a = Math.atan2(ref.x - p.x, ref.z - p.z);
+  p.facing = a;
+  const holder = W._lockHolder(mode);
+  if (holder && holder.hero && holder.hero.group) holder.hero.group.rotation.y = a;
+  const best = Object.assign({ x: ref.x, z: ref.z, d: d, kind: 'mob', angle: +a.toFixed(3), locked: !!(extra && extra.locked), target: ref }, extra || {});
+  if (holder) holder.autoAim = Object.assign({ angle: best.angle, d: +d.toFixed(2), near: d <= 3.5, mode: d <= 3.5 ? '360' : 'cone110', locked: best.locked, at: performance.now() }, extra || {});
+  return best;
+};
 W.faceNearestEnemy = function(maxDist){
-  const md = maxDist || 5.5; let best = null, bd = md;
-  /* v10.8.1(?v=39): 전방 ±70° 콘 필터 — 현재 바라보는 방향(p.facing) 밖(등 뒤·옆)의 적은 시선을 뺏지 못한다. 1.1m 이내 초근접만 전방 반구(dot>=0) 허용 */
-  const COS_CONE = Math.cos(70 * Math.PI / 180); /* ≈0.342 */
-  const inCone = (p, dx, dz, d) => (dx * Math.sin(p.facing) + dz * Math.cos(p.facing)) / d >= (d < 1.1 ? 0 : COS_CONE);
+  const md = maxDist || 5.5; let best = null, bd = 1e9;
+  /* v44(?v=44): 필드 공격 방향 완치 — 예전 ±70° 콘은 적이 조금만 옆/뒤에 있어도 null 을 돌려줘 '허공/엉뚱한 방향'을 때렸다.
+     새 룰: 근거리 3.5m 이내는 360° 전방위(가장 가까운 살아있는 적) · 3.5~5.5m 원거리는 전방 ±110° 부채꼴만.
+     (등 뒤 멀리 있는 적에게 180° 급회전하지 않으면서, 옆·뒤 근접 적은 정확히 바라보고 때린다)
+     + v44 Sticky Target Lock: 락된 적이 살아 있고 6.5m 안에 있으면 무조건 그 적을 바라본다 (#47938) */
+  const NEAR_R = 3.5;
+  const COS_FAR = Math.cos(110 * Math.PI / 180); /* ≈ -0.342 */
+  const inReach = (p, dx, dz, d) => (d <= NEAR_R) || ((dx * Math.sin(p.facing) + dz * Math.cos(p.facing)) / d >= COS_FAR);
   try {
     const mode = (D.app && D.app.mode) || '';
     if (mode === 'field' && W.field && W.field.player) {
-      const p = W.field.player; const pool = (W.wildV93 && W.wildV93.pool) || [];
-      for (const M of pool) { if (!M || !M.active || M.dying || !M.m || !M.m.group || M.m.group.visible === false || (M.hp != null && M.hp <= 0)) continue; const dx = M.x - p.x, dz = M.z - p.z; const d = Math.hypot(dx, dz); if (!(d > 0.05) || d > bd || !inCone(p, dx, dz, d)) continue; bd = d; best = { x: M.x, z: M.z, d: d, kind: 'mob' }; }
-      if (best) { const a = Math.atan2(best.x - p.x, best.z - p.z); p.facing = a; if (W.field.hero && W.field.hero.group) W.field.hero.group.rotation.y = a; best.angle = +a.toFixed(3); W.field.autoAim = { angle: best.angle, d: +best.d.toFixed(2), at: performance.now() }; return best; }
+      const Fd = W.field; const p = Fd.player; const pool = (W.wildV93 && W.wildV93.pool) || [];
+      const locked = W.getLockedTarget('field');
+      if (locked) {
+        const li = Fd.lastInput || { x: 0, z: 0, mag: 0 };
+        const sw = W._lockSwitchCandidate('field', p, locked, li.x || 0, li.z || 0, li.mag || Math.hypot(li.x || 0, li.z || 0), Fd.camYaw || 0);
+        const tgt = sw || locked;
+        if (sw) W.lockTarget('field', sw);
+        return W._applyAim('field', p, tgt, Math.hypot(tgt.x - p.x, tgt.z - p.z), { locked: true, switched: !!sw });
+      }
+      for (const M of pool) { if (!M || !M.active || M.dying || !M.m || !M.m.group || M.m.group.visible === false || (M.hp != null && M.hp <= 0)) continue; const dx = M.x - p.x, dz = M.z - p.z; const d = Math.hypot(dx, dz); if (!(d > 0.05) || d > md || d >= bd || !inReach(p, dx, dz, d)) continue; bd = d; best = M; }
+      if (best) { W.lockTarget('field', best); return W._applyAim('field', p, best, bd, { locked: false, newlyLocked: true }); }
     } else if (mode === 'dungeon' && W.dungeon && W.dungeon.player) {
       const G = W.dungeon; const p = G.player;
-      for (const m of (G.mobs || [])) { if (!m.alive || (m.hp != null && m.hp <= 0) || (m.group && m.group.visible === false)) continue; const dx = m.x - p.x, dz = m.z - p.z; const d = Math.hypot(dx, dz); if (!(d > 0.05) || d > bd || !inCone(p, dx, dz, d)) continue; bd = d; best = { x: m.x, z: m.z, d: d, kind: 'mob' }; }
-      const B = G.boss; if (B && B.alive && B.state !== 'sleep' && !(B.group && B.group.visible === false)) { const dx = B.x - p.x, dz = B.z - p.z; const d = Math.hypot(dx, dz); if (d > 0.05 && d <= bd && inCone(p, dx, dz, d)) { bd = d; best = { x: B.x, z: B.z, d: d, kind: 'boss' }; } }
-      if (best) { const a = Math.atan2(best.x - p.x, best.z - p.z); p.facing = a; if (G.hero && G.hero.group) G.hero.group.rotation.y = a; best.angle = +a.toFixed(3); W.dungeon.autoAim = { angle: best.angle, d: +best.d.toFixed(2), at: performance.now() }; return best; }
+      const locked = W.getLockedTarget('dungeon');
+      if (locked) {
+        const ix = G._inX || 0, iz = G._inZ || 0;
+        const sw = W._lockSwitchCandidate('dungeon', p, locked, ix, iz, Math.hypot(ix, iz), G.camYaw || 0);
+        const tgt = sw || locked;
+        if (sw) W.lockTarget('dungeon', sw);
+        return W._applyAim('dungeon', p, tgt, Math.hypot(tgt.x - p.x, tgt.z - p.z), { locked: true, switched: !!sw });
+      }
+      for (const m of (G.mobs || [])) { if (!m.alive || (m.hp != null && m.hp <= 0) || (m.group && m.group.visible === false)) continue; const dx = m.x - p.x, dz = m.z - p.z; const d = Math.hypot(dx, dz); if (!(d > 0.05) || d > md || d >= bd || !inReach(p, dx, dz, d)) continue; bd = d; best = m; }
+      const B = G.boss; if (B && B.alive && B.state !== 'sleep' && !(B.group && B.group.visible === false)) { const dx = B.x - p.x, dz = B.z - p.z; const d = Math.hypot(dx, dz); if (d > 0.05 && d <= md && d < bd && inReach(p, dx, dz, d)) { bd = d; best = B; } }
+      if (best) { W.lockTarget('dungeon', best); return W._applyAim('dungeon', p, best, bd, { locked: false, newlyLocked: true }); }
     }
   } catch (e) {}
   return null;

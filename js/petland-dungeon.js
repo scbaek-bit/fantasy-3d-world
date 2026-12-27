@@ -442,6 +442,7 @@ W.enterDungeon = function(){
   W.buildDungeonScene();
   const entry = G.rooms[0];
   G.state = 'play'; G.t = 0; G.runRewards = { coins: 0, chests: 0, mobs: 0 }; G.bossResult = null; G.hitFx = 0;
+  G.lockedTarget = null; G.facingLockT = 0; /* v44(#47938): 던전 입장 시 타깃 락 초기화 */
   G.player.x = entry.x; G.player.z = entry.z - 2.0; G.player.hp = G.player.maxHp; G.player.facing = Math.PI; G.player.vx = 0; G.player.vz = 0; G.player.atkCd = 0;
   G.roomNow = 0; G.rooms.forEach(r => { r.visited = r.id === 0; r.cleared = false; });
   G.chests.forEach(c => { c.opened = false; if (c.mesh) c.mesh.visible = true; });
@@ -467,6 +468,8 @@ W.exitDungeon = function(){
 /* ---------------- 보스 피해 / 던전 액션 ---------------- */
 W.dungeonHitBoss = function(dmg){
   const B = G.boss; if (!B || !B.alive) return null;
+  /* v44(?v=44): 보스 타격 → Sticky Target Lock (#47938) */
+  try { if (W.lockTarget) { const _cur = W.getLockedTarget ? W.getLockedTarget('dungeon') : null; if (!_cur || _cur === B) W.lockTarget('dungeon', B); } } catch (e) {}
   B.hp = Math.max(0, B.hp - dmg); B.flashT = 0.16; try { if (D.UI && D.UI.say) { if (B.hp <= 0) D.UI.say('boss:die', '크아악… 성역이…!', B.x, 9.4, B.z, G.cam, 2.2); else if (B.hp / B.maxHp < 0.25) D.UI.say('boss:low', '말도 안 돼…!', B.x, 9.4, B.z, G.cam, 1.8); } } catch (e) {}
   B.mats.forEach(mm => { if (mm && mm.emissive) { mm.emissive.setHex(0xffffff); mm.emissiveIntensity = 1; } });
   addFloatD('-' + dmg, B.x, 5.6, B.z, '#ffe033', true);
@@ -509,6 +512,8 @@ function setMobTele(m, on, u){
 }
 function damageMob(m, dmg, col){
   if (!m || !m.alive) return false;
+  /* v44(?v=44): 타격한 적을 Sticky Target Lock 으로 고정 (#47938) */
+  try { if (W.lockTarget) { const _cur = W.getLockedTarget ? W.getLockedTarget('dungeon') : null; if (!_cur || _cur === m) W.lockTarget('dungeon', m); } } catch (e) {}
   m.hp = Math.max(0, m.hp - dmg); m.flashT = 0.14; m.aggro = true; if (m.hp <= 0) dgSay(m, 'die'); else if (m.hp / m.maxHp < 0.25) dgSay(m, 'low'); else if (Math.random() < 0.35) dgSay(m, 'hit');
   m.mats.forEach(mm => { if (mm && mm.emissive) { mm.emissive.setHex(0xffffff); mm.emissiveIntensity = 1; } });
   if (G.fx) G.fx.burst(m.x, m.RT.h * 0.7, m.z, { color: col || 0xffe08a, count: 8, speed: 3.0, up: 2.0, size: 0.28, life: 0.35, tex: 'star' });
@@ -692,13 +697,22 @@ W.updateDungeon = function(dt, input){
   { const _cya = Math.cos(G2.camYaw || 0), _sya = Math.sin(G2.camYaw || 0); const _wx = ix * _cya + iz * _sya, _wz = -ix * _sya + iz * _cya; ix = _wx; iz = _wz; } /* v10.5: 카메라 기준 이동 */
   const SPD = 8.0; const tvx = ix * SPD, tvz = iz * SPD;
   p.vx += (tvx - p.vx) * Math.min(1, dt * 20); p.vz += (tvz - p.vz) * Math.min(1, dt * 20);
+  /* v44(?v=44): Sticky Target Lock 상태 — 피격·넉백·이동이 시선을 덮어쓰지 못한다 (#47938) */
+  G2.facingLockT = Math.max(0, (G2.facingLockT || 0) - dt);
+  const _lockTgt = (W.getLockedTarget ? W.getLockedTarget('dungeon') : null);
   if (G2.state === 'play') {
     const nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
     if (G2.canWalk(nx, p.z)) p.x = nx; else p.vx = 0;
     if (G2.canWalk(p.x, nz)) p.z = nz; else p.vz = 0;
-    if (Math.hypot(p.vx, p.vz) > 0.3) p.facing = Math.atan2(p.vx, p.vz);
+    if (Math.hypot(p.vx, p.vz) > 0.3 && !_lockTgt && !(G2.facingLockT > 0) && !(G2.hero && G2.hero._atkT > 0)) p.facing = Math.atan2(p.vx, p.vz);
   }
   p.speed = Math.hypot(p.vx, p.vz);
+  /* v44(#47938): 락된 적이 살아 있고 6.5m 안에 있으면 계속 그 적을 바라본다 */
+  if (_lockTgt) {
+    const _la = Math.atan2(_lockTgt.x - p.x, _lockTgt.z - p.z);
+    if ((G2.hero && (G2.hero._atkT || 0) > 0)) p.facing = _la;
+    else { let _ld = _la - p.facing; while (_ld > Math.PI) _ld -= TAU; while (_ld < -Math.PI) _ld += TAU; p.facing += _ld * Math.min(1, dt * 12); }
+  }
   try { dgWallFade(); } catch (e) {}
   // 현재 방 판정
   const rm = G2.roomAt(p.x, p.z);
@@ -761,6 +775,7 @@ W.updateDungeon = function(dt, input){
             if (d2 <= Math.max(2.0, (m.RT.teleR || 2.0) + 0.35)) {
               let dd = m.RT.dmg; const hc = (D.game.hero || {}).cls; if (hc === 'knight') dd = Math.round(dd * 0.75); else if (hc === 'barbarian') dd = Math.round(dd * 1.15);
               p.hp = Math.max(0, p.hp - dd); G2.hitFx = 0.35; G2.hurtFxT = 0.3;
+              G2.facingLockT = Math.max(G2.facingLockT || 0, 0.9); /* v44(#47938): 피격이 시선을 뒤집지 못하게 */
               try { window.GameAudio && window.GameAudio.hurt && window.GameAudio.hurt(); } catch (e) {}
               if (G2.fx) G2.fx.burst(p.x, 1.25, p.z, { color: 0xffb0a0, count: 12, speed: 3.0, up: 2.0, size: 0.3, life: 0.4, tex: 'star_08' });
               if (D.UI && D.UI.toast && Math.random() < 0.3) D.UI.toast('해골의 공격! HP -' + dd, 'warn');
@@ -804,7 +819,10 @@ W.updateDungeon = function(dt, input){
   // 자동 공격 (가까운 잡몹 또는 보스)
   if (G2.state === 'play') {
     p.atkCd -= dt;
-    if (p.atkCd <= 0 && nearestMob && nearestD < 3.2) { p.facing = Math.atan2(nearestMob.x - p.x, nearestMob.z - p.z); W.dungeonForceAttack(); }
+    /* v44(#47938): 락된 적이 있으면 가장 가까운 다른 적이 아니라 락된 적을 계속 공격 */
+    const _lk = (W.getLockedTarget ? W.getLockedTarget('dungeon') : null);
+    const _autoT = _lk || nearestMob; const _autoD = _autoT ? Math.hypot(_autoT.x - p.x, _autoT.z - p.z) : 1e9;
+    if (p.atkCd <= 0 && _autoT && _autoD < 3.2) { p.facing = Math.atan2(_autoT.x - p.x, _autoT.z - p.z); W.dungeonForceAttack(); }
   }
   // 보스 AI
   const B = G2.boss;
@@ -826,7 +844,7 @@ W.updateDungeon = function(dt, input){
       if (B.tele.t <= 0) {
         G2.teleRing.visible = false;
         if (G2.fx) { G2.fx.ring(B.tele.x, B.tele.z, { color: 0xff4a3a, r0: 0.8, r1: 9.0, life: 0.55 }); G2.fx.burst(B.tele.x, 0.6, B.tele.z, { color: 0xff8a6a, count: 22, speed: 4.2, up: 2.8, size: 0.4, life: 0.7, tex: 'smoke' }); }
-        if (Math.hypot(p.x - B.tele.x, p.z - B.tele.z) < B.tele.r) { let dd = 22; const hc = (D.game.hero || {}).cls; if (hc === 'knight') dd = Math.round(dd * 0.75); else if (hc === 'barbarian') dd = Math.round(dd * 1.15); else if (hc === 'rogue') dd = Math.round(dd * 1.05); p.hp = Math.max(0, p.hp - dd); G2.hitFx = 0.35; try { window.GameAudio && window.GameAudio.hurt && window.GameAudio.hurt(); } catch (e) {} }
+        if (Math.hypot(p.x - B.tele.x, p.z - B.tele.z) < B.tele.r) { let dd = 22; const hc = (D.game.hero || {}).cls; if (hc === 'knight') dd = Math.round(dd * 0.75); else if (hc === 'barbarian') dd = Math.round(dd * 1.15); else if (hc === 'rogue') dd = Math.round(dd * 1.05); p.hp = Math.max(0, p.hp - dd); G2.hitFx = 0.35; G2.facingLockT = Math.max(G2.facingLockT || 0, 0.9); try { window.GameAudio && window.GameAudio.hurt && window.GameAudio.hurt(); } catch (e) {} }
         try { window.GameAudio && window.GameAudio.thud && window.GameAudio.thud(); } catch (e) {}
         B.tele = null; B.state = 'stun'; B.t = 0;
         if (p.hp <= 0) {

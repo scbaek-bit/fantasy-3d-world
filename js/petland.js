@@ -55,6 +55,7 @@ function beginField(){
   const hud = $('#hud'); if (hud) hud.classList.remove('hidden');
   setMode('field');
   W.field.player.x = 0; W.field.player.z = 5.6; W.field.player.y = 0; W.field.player.vy = 0; W.field.player.facing = Math.PI; W.field.player.vx = 0; W.field.player.vz = 0;
+  try { if (W.clearTargetLock) { W.clearTargetLock('field'); W.clearTargetLock('dungeon'); } W.field.lockedTarget = null; W.field.facingLockT = 0; } catch (e) {} /* v44(#47938): 새 진입 시 타깃 락 초기화 */
   // v9.5 (#39771/#39793): 첫 진입부터 지도 순간이동과 똑같은 카메라·이동 기준으로 초기화
   if (W.resetFieldCameraAndBasis) W.resetFieldCameraAndBasis(); else if (W.resetCam) W.resetCam();
   try { const _F = W.field; if (_F) { _F.combo = 0; _F.comboT = 0; _F.atkCount = 0; _F.lastAtkAt = 0; _F.heroReactT = 0; } if (W.dungeon) { W.dungeon.strike = { combo: 0 }; } } catch (e) {} // v9.5 (#40234): 모드 진입 때 콤보 초기화

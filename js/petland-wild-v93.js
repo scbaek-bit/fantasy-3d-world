@@ -282,6 +282,8 @@ function hurtHero(dmg, M){
   const Fd = W.field; const P = Fd.player; if (P.hp == null) return;
   const g = D.game; if (g.flags && g.flags.god) return;
   P.hp = Math.max(0, P.hp - dmg); WILD.lastHurtT = WILD.t;
+  /* v44(?v=44): 피격·넉백이 시선을 뒤집지 못하게 잠금 — Sticky Target Lock 유지 (#47938) */
+  Fd.facingLockT = Math.max(Fd.facingLockT || 0, 0.9);
   floatAt('-' + dmg, P.x, 2.0, P.z, '#ff8a7a');
   try { Sfx().hurt && Sfx().hurt(); } catch (e) {}
   if (navigator.vibrate && g.settings.vibration !== false) { try { navigator.vibrate(18); } catch (e) {} }
@@ -297,6 +299,8 @@ function hitMob(M, dmg, opt){
   const Fd = W.field; const P = Fd.player; opt = opt || {};
   dmg = Math.max(1, Math.round(dmg || 1)); /* v10.0: 0 데미지 팝업 금지 */
   const crit = Math.random() < 0.15; if (crit) dmg = Math.max(1, Math.round(dmg * 1.7));
+  /* v44(?v=44): 타격한 적을 Sticky Target Lock 으로 고정 — 기존 락이 없거나 이 적이 락 대상일 때만 (다른 적 공격으로 시선 뺏김 방지) */
+  try { if (W.lockTarget) { const _cur = W.getLockedTarget ? W.getLockedTarget('field') : null; if (!_cur || _cur === M) W.lockTarget('field', M); } } catch (e) {}
   M.hp -= dmg; flash(M.m, 0.1); M.state = 'chase';
   const dx = M.x - P.x, dz = M.z - P.z; const dd = Math.hypot(dx, dz) || 1; const kb = opt.kb != null ? opt.kb : 1.0; M.x += dx / dd * kb; M.z += dz / dd * kb;
   floatAt((crit ? '★' : '') + dmg, M.x, 1.75, M.z, crit ? '#ffe033' : '#ffffff', crit);

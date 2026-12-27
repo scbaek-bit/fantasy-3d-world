@@ -798,8 +798,35 @@ function frame(dt){
 
   /* --- 먹이 물고기 --- */
   const seenFoods = new Set();
+  const splAll = A3.specialPool || (A3.specialPool = []); let spi = 0;
   for (let i = 0; i < G.foods.length; i++) {
-    const f = G.foods[i]; if (f.dead) continue; seenFoods.add(f);
+    const f = G.foods[i]; if (f.dead) continue;
+    if (f.sp) {
+      /* v44: 수집 아이템(먹이 펠릿·진주알·보물상자) — 풀링된 발광 3D 메시로 표시 */
+      const swx = W2X(f.x), swy = W2Y(f.y);
+      if (!inView(swx, swy)) { seenFoods.add(f); continue; }
+      seenFoods.add(f);
+      let sm = splAll[spi];
+      if (!sm) {
+        const g = new THREE.Group();
+        const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffe9a8 }));
+        const egg = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 12), new THREE.MeshStandardMaterial({ color: 0xffe4f6, emissive: 0xff7ac8, emissiveIntensity: 0.55, roughness: 0.3, metalness: 0.1 })); egg.scale.set(0.86, 1.16, 0.86);
+        const box = new THREE.Mesh(new THREE.BoxGeometry(1, 0.72, 0.72), new THREE.MeshStandardMaterial({ color: 0xffc83a, emissive: 0x8a4a00, emissiveIntensity: 0.5, roughness: 0.35, metalness: 0.4 }));
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: A3.auraTex || null, color: 0xffe2a0, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending }));
+        g.add(sphere); g.add(egg); g.add(box); g.add(halo); g.visible = false; scene.add(g);
+        try { A3.sessionGeo.push(sphere.geometry, egg.geometry, box.geometry); A3.sessionMats.push(sphere.material, egg.material, box.material, halo.material); } catch (e) {}
+        sm = { g: g, sphere: sphere, egg: egg, box: box, halo: halo }; splAll.push(sm);
+      }
+      spi++;
+      sm.g.visible = true;
+      const kind = f.sp; let ssc = 0.26;
+      if (kind === 'pellet') { ssc = 0.2 * (1 + 0.18 * Math.sin(t * 6 + f.phase)); sm.sphere.visible = true; sm.egg.visible = false; sm.box.visible = false; sm.sphere.material.color.setHex(0xffe9a8); sm.halo.material.color.setHex(0xffd884); sm.halo.material.opacity = 0.5 + 0.25 * Math.sin(t * 5 + f.phase); sm.halo.scale.setScalar(1.0); }
+      else if (kind === 'egg') { ssc = 0.42; sm.sphere.visible = false; sm.egg.visible = true; sm.box.visible = false; sm.halo.material.color.setHex(0xff9ad8); sm.halo.material.opacity = 0.6 + 0.25 * Math.sin(t * 4 + f.phase); sm.halo.scale.setScalar(1.8); sm.egg.rotation.y = t * 1.4; }
+      else { ssc = 0.52; sm.sphere.visible = false; sm.egg.visible = false; sm.box.visible = true; sm.halo.material.color.setHex(0xffc83a); sm.halo.material.opacity = 0.6 + 0.25 * Math.sin(t * 4 + f.phase); sm.halo.scale.setScalar(2.2); sm.box.rotation.y = Math.sin(t * 1.6 + f.phase) * 0.45; sm.box.rotation.z = Math.sin(t * 2.1) * 0.08; }
+      sm.g.position.set(swx, swy + Math.sin(t * 3 + f.phase) * 0.07, 0); sm.g.scale.setScalar(ssc);
+      continue;
+    }
+    seenFoods.add(f);
     const wx = W2X(f.x), wy = W2Y(f.y);
     const vis = inView(wx, wy);
     let ent = A3.foodEnts.get(f);
@@ -830,9 +857,10 @@ function frame(dt){
     const flee = (G.size >= f.r * 1.12) && Math.hypot(p.x - f.x, p.y - f.y) < 105;
     setFishExpr(ent, (ent._blinking && !flee) ? 'blink' : (flee ? 'scared' : 'normal'));
     if (spd > f.def.spd * 1.05) setFishClip(ent, 'Swimming_Fast'); else setFishClip(ent, 'Swimming_Normal');
-    if (ent.goldAura) { ent.goldAura.material.opacity = 0.6 + 0.3 * Math.sin(t * 6); ent.goldAura.material.rotation = t * 2; }
+    if (ent.goldAura) { ent.goldAura.material.opacity = 0.6 + 0.3 * Math.sin(t * 6); ent.goldAura.material.rotation = t * 2; if (f.rainbow) { ent.goldAura.material.color.setHSL((t * 0.6) % 1, 0.9, 0.7); ent.goldAura.scale.setScalar(2.3); } }
     ent.mixer && ent.mixer.update(dt);
   }
+  for (let k = spi; k < splAll.length; k++) if (splAll[k].g.visible) splAll[k].g.visible = false;
   A3.foodEnts.forEach((ent, f) => {
     if (f.dead || !seenFoods.has(f)) {
       try { if (ent.goldAura && ent.goldAura.material) ent.goldAura.material.dispose(); } catch (e) {}
@@ -997,6 +1025,8 @@ function stop(){
   try { (A3.foodEnts || new Map()).forEach((ent) => { try { if (ent.goldAura && ent.goldAura.material) ent.goldAura.material.dispose(); } catch (e) {} disposeEnt(ent); }); } catch (e) {}
   try { (A3.friendEnts || new Map()).forEach((fe) => { if (fe && fe.ring) { try { if (fe.ring.parent) fe.ring.parent.remove(fe.ring); if (fe.ring.material) fe.ring.material.dispose(); } catch (e) {} } disposeEnt(fe && fe.ent ? fe.ent : fe); }); } catch (e) {}
   try { (A3.rivalEnts || []).forEach((rec) => { if (rec) { try { if (rec.aura) rec.aura.material.dispose(); } catch (e) {} disposeEnt(rec.ent); } }); } catch (e) {}
+  try { (A3.specialPool || []).forEach((sm) => { try { if (sm.g && sm.g.parent) sm.g.parent.remove(sm.g); } catch (e) {} [sm.sphere, sm.egg, sm.box].forEach(o => { if (o) { try { o.geometry && o.geometry.dispose && o.geometry.dispose(); } catch (e) {} try { o.material && o.material.dispose && o.material.dispose(); } catch (e) {} } }); try { sm.halo && sm.halo.material && sm.halo.material.dispose && sm.halo.material.dispose(); } catch (e) {} }); } catch (e) {}
+  A3.specialPool = [];
   try { (A3.school || []).forEach((ent) => disposeEnt(ent)); } catch (e) {}
   try { (A3.bubblePool || []).forEach((sp) => { try { if (sp.material) sp.material.dispose(); } catch (e) {} }); } catch (e) {}
   try { (A3.rays || []).forEach((r) => { try { r.m && r.m.material && r.m.material.dispose(); } catch (e) {} }); } catch (e) {}
@@ -1029,7 +1059,7 @@ function status(){
     coreFishReady: A3.coreFishReady, coreReefReady: A3.coreReefReady, coreDone: !!A3.coreDone, gen: A3.gen, builds: A3.builds, stops: A3.stops,
     fishFiles: Object.keys(A3.fishSrc), reefFiles: Object.keys(A3.reefSrc),
     frames: A3.frames, cam: A3.camInfo || null,
-    ents: { player: !!pe, foods: A3.foodEnts ? A3.foodEnts.size : 0, rivals: (A3.rivalEnts || []).filter(r => r && r.ent && r.ent.root.visible).length, friends: A3.friendEnts ? A3.friendEnts.size : 0, school: (A3.school || []).length },
+    ents: { player: !!pe, foods: A3.foodEnts ? A3.foodEnts.size : 0, specials: (A3.specialPool || []).filter(s => s.g && s.g.visible).length, rivals: (A3.rivalEnts || []).filter(r => r && r.ent && r.ent.root.visible).length, friends: A3.friendEnts ? A3.friendEnts.size : 0, school: (A3.school || []).length },
     school: (A3.school || []).length, godRays: A3.rays ? A3.rays.length : 0, caustics: A3.caustics ? A3.caustics.length : 0, kelps: A3.kelps ? A3.kelps.length : 0, reefObjects: A3.occluders ? A3.occluders.length : 0, hideSpots: A3.hideSpots ? A3.hideSpots.length : 0,
     player: pe ? { expr: A3.playerExpr, mood: A3.playerMood, clip: pe.cur, yaw: +pe.yaw.toFixed(2), bank: +pe.bankRoll.toFixed(2), eyes: pe.eyes.length, scale: +pe.root.scale.x.toFixed(3), art: A3.playerArt, file: pe.tpl ? pe.tpl.key : null } : null,
     scared: A3.scared || 0, predators: A3.predators || 0, hidden: !!A3.hidden, waterSurface: !!A3.surface, boat: !!A3.boat, whale: !!A3.whale,
