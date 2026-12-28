@@ -1,0 +1,750 @@
+# 🗺️ CUBE PET LAND — 전수 코드 지도 (CODEBASE-AUDIT-MAP)
+
+> **기준**: `scbaek-bit/fantasy-3d-world` `main` @ `eb58b08c8e686b7aa133dbc17dc850d44434d342` (`?v=83`, 2026-12-28 19:33Z 커밋) · 작성 2026-12-29 KST · **단 1회 전수 정적 분석** (Playwright·스크린샷 0회, 앱 코드 무변경, 커밋은 이 문서 1개만)
+> **용도**: 승철님 영구 지시(`#54464` "조사는 한번에 싹해! 매번 조사하지 말고 기준 정하고 지도 1장으로 바로 코드 수정") — 이후 모든 판(`?v=84`~)에서 **재탐색 0분**으로 바로 `파일:줄`을 찍어 수정한다.
+> **읽는 법**: 줄 번호는 전부 `eb58b08` 기준. 파일 `sha1` 앞 10자 = 지문(지문이 다르면 그 파일이 바뀐 것이니 이 표의 줄보다 ±줄을 감안할 것). `grep`으로 다시 찾지 말고 여기서 출발한다.
+> **경고**: `index.html` 로드 순서 = 패치 순서. 같은 이름을 뒤 파일이 `const _prev = W.xxx; W.xxx = function(){…}` 로 감싸 덮어쓴다(§1·§7-0). CSS도 마지막 로드 파일이 이긴다(§1).
+> **추가 스캔(`#54497`)**: "던전 보스 깨면 더 이상 진행이 안 되고, 게임들 미니게임 포함 계속 이어서 되게" → §7-7 · §8-1에 원인 `파일:줄`을 박았다.
+
+---
+
+## 0. 30초 요약
+
+- **진입점**: `index.html` 717줄(56,280B) — CSS 19개(`?v=83`) + JS 43개(`?v=83`) + lib 4개 + `assets/kk-pack.js`.
+- **공유 전역**: 모든 모듈이 `window.CPL = D` 하나를 공유. `D.W`=월드/전투 API, `D.UI`=DOM, `D.AUI = UI.arcade`(오락실 UI), `D.V96`=v9.6 미니게임 툴킷, `D.FX`·`D.Sakuga`=VFX, `window.GameAudio`=오디오.
+- **덮어쓰기 체인(핵심 6개)**
+  - `W.arcadeStart` → `petland-v96-meta.js:32-39` (신규 게임 디스패치, stage 1~30 clamp)
+  - `D.arcadeResult` → `petland-v96-meta.js:64-124` (4기둥 통합 보상·희귀/신화 드랍·패스 XP)
+  - `AUI.showResult` → `petland-v96-meta.js:130-148` → `petland-v101.js:141-164` → `petland-v106-games.js:1998-2034`(아쿠아 전용)
+  - `AUI.renderHub` → `petland-v98-hub.js:197-245` (목록형 5종 집중 허브)
+  - `UI.renderCodex` → `petland-v96-codex.js:200-245`
+  - `W.updateArcade` → `petland-v96-boss.js:190-199` (HP바 훅)
+- **세이브**: `D.SAVE_KEY = 'cube-pet-land-v37-save'`, `D.SAVE_VERSION = 37` (`petland-v96-core.js:15-16`) — `petland-data.js:7-8`(v24)을 덮는다. **무접촉**(§5).
+- **지금 눈에 띄는 두 결함 (#54497)**: ① 던전 보스 격파 → `G.state='clear'`인데 이동·공격이 전부 `state==='play'` 가드라 **"계속 탐험" 눌러도 캐릭터가 얼어붙는다** (§8-1). ② 미니게임 5종은 **30단계/`win && stage<30`**에서 "다음 단계"가 사라진다 (§7-7).
+
+---
+
+## 1. 로드 파이프라인 (index.html)
+
+### CSS (index.html L10–L25, L29–L31 — 19개, 전부 `?v=83`)
+
+| 순 | 줄 | 파일 | 비고 |
+|---|---|---|---|
+| 1 | 10 | style.css | v9.0 베이스 |
+| 2 | 11 | style-arcade.css | v9.1 |
+| 3 | 12 | style-v92.css | v9.2 |
+| 4 | 13 | style-v93.css | v9.3 |
+| 5 | 14 | style-v94.css | v9.4 |
+| 6 | 15 | style-v95.css | v9.5 |
+| 7 | 16 | style-v96.css | **@font-face Jalnan (L5)** |
+| 8 | 17 | style-v98-hub.css | v9.8 |
+| 9 | 18 | style-v100.css | v10.0 (Jalnan 토큰) |
+| 10 | 19 | style-v101-ds.css | v10.1 동화 DS |
+| 11 | 20 | style-gds.css | P1 GDS |
+| 12 | 21 | style-v105.css | v10.5 GDS 통일 |
+| 13 | 22 | style-v106.css | v10.6 |
+| 14 | 23 | style-v107.css | v10.7 |
+| 15 | 24 | style-v108.css | v10.8 |
+| 16 | 25 | **style-v109-clean.css** | v10.12 Clean UI 단일 중앙 오버라이드 — `--cln-font`=Noto Sans KR (L16), 전역 !important (L28) |
+| — | 26–28 | (외부) Google Fonts: Luckiest Guy·Jua·Fredoka·Noto Sans KR | Jalnan 은 style-v96.css L5 jsdelivr `@font-face` |
+| 17 | 29 | **arcade-play.css** | 미니게임 5종 오버라이드, v83 최신 블록 L2618–2749 — **v109-clean 뒤에 로드 → 같은 특이도에서 이 파일이 승** |
+| 18 | 30 | style-v54.css | v54 타이틀 |
+| 19 | 31 | style-v63-maps.css | v63 지도/월드맵 — **최종** |
+
+### JS (index.html L668–L715)
+
+| 블록 | 줄 | 내용 |
+|---|---|---|
+| lib | 668–671 | `lib/three.min.js`, `lib/GLTFLoader.js`, `lib/SkeletonUtils.js`, `lib/peerjs.min.js` (버전 쿼리 없음) |
+| 에셋 | 672 | `assets/kk-pack.js` |
+| 코어 | 673–675 | `audio.js`, `petland-sakuga-vfx.js`, `petland-data.js` |
+| 프론트/월드 | 676–681 | `petland-fullscreen.js`, `petland-frontend.js`, `petland-world.js`, `petland-hero.js`, `petland-dungeon.js`, `petland-arcade.js` |
+| UI | 682–685 | `petland-ui.js`, `petland-arcade-ui.js`, `petland-life.js`, `petland-v92.js` |
+| 미니게임 | 686–693 | `petland-match3.js`, `petland-suika.js`, `petland-mole.js`, `petland-wild-v93.js`, `petland-v93.js`, `petland-v94.js`, `petland-v95.js`, `petland.js` |
+| v9.6 | 694–705 | `petland-v96-core.js`, `petland-v96-fx.js`, `petland-minigame-motion.js`, `petland-v96-games-a.js`, `petland-v96-games-b.js`, `petland-match3-rescue.js`, `petland-v96-meta.js`, `petland-v96-codex.js`, `petland-v96-boss.js`, `petland-story-ai.js`, `petland-v96-characters.js`, `petland-cinematic.js` |
+| v9.6b~v10.12 | 706–715 | `petland-v96-onboarding.js`, `petland-v96-title.js`, `petland-v98-hub.js`, `petland-v100.js`, `petland-v101-games.js`, `petland-v101.js`, `petland-content.js`, `petland-campaign.js`, `petland-v106-games.js`, `petland-v108-aqua3d.js` — **최종** |
+
+> 인라인 `<script>` 0개. 로드되지 않는 JS 11개(§3-3 orphan)는 절대 수정 대상 아님.
+
+---
+
+## 2. index.html 섹션 지도 (717줄)
+
+| 줄 | id / 섹션 | 내용 |
+|---|---|---|
+| 1–8 | head | title "큐브 펫 랜드 · CUBE PET LAND", theme-color `#FCFAF7` |
+| 10–25,29–31 | CSS 19 | 위 §1 |
+| 34–41 | `#v109Rotate` | 세로 전용 안내 오버레이 (`<svg>` L36 — 선 아이콘 잔여) |
+| 42–57 | `#loading` | 로딩 (%·progress L52, Fullscreen L45) |
+| 59–82 | `#titleScr` | 타이틀 3D 씬·모험 시작 메뉴, `#titleVersion` L80 |
+| 84–91 | `#titleResetConfirm` | "처음부터 시작" 확인 모달 |
+| 92–125 | `#creatorScr` | 12클래스 캐릭터 선택(직업·색상·`#crStart` L123) |
+| 127 | `#fullscreenNotice` | |
+| 129–229 | `#hud` | 미니맵 `#mapBtn/#minimap` L139 · 채팅 `#chatBtn` L140 · 도감 `#codexChip` L141 · `#chipsToggle` L146 · `#vipChip/#eventChip` L150–151 · `#infoRail` .v9-railbtn L154–156 · `#heroHud` L158 · `#coinChip` L162–165 · `#petRing` L169–177 · `.v9-tr-tools` L178–184(오락실·결투장·카페·가방·설정·더보기) · `#hudMenu` L186–197 · `#joyZone/#joyBase` L199–200 · `#actionCluster` L203–208(공격 L207·스킬 L204·회피 L205·점프 L206·상황 L203) · `#hudSnapGuides` L211 · `#hudEditBar` L212–221 · `#evoFlash` L222 · `#poke` L225–228 |
+| 230–245 | `#codexModal` | 도감 (`#codexGrid` L240, `#codexDetail` L241) |
+| 246–257 | `#bagModal` | 가방 (`#bagBody` L254) |
+| 258–276 | `#menuModal`·`#resetConfirm` | 설정 (`#menuBody` L266) |
+| 277–323 | `#arenaUI` | 결투장 — 사다리 L285, 전투 L298, 액션 `.abtn` L311–316, 결과 `#arenaResult` L321 |
+| 324–367 | `#cafeUI` | 내 카페 — 도구 `.cp-btn` L335–337, 음식 트레이 L341–349, 꾸미기 트레이 `#cafeTray` L351–358, `#cafeEditBar` L360 |
+| 368–379 | `#dungeonUI` | 던전 — `#dungeonRoom` L372, `#dungeonBoss` L376, `#dungeonClear` L377 |
+| 380–414 | `#arcadeHubModal` | 오락실 허브(`#arcadeBody` L388) · `#svPrepModal` L393 · `#svShopModal` L404 |
+| 415–555 | `#arcadePlay` | 미니게임 인게임 — `#rushHud` L423, `#petdokuHud` L434, `#survivalHud` L458, `#suikaHud` L504, `#moleHud` L527, `#arcadeFloatLayer` L417 |
+| 555 | `#arcadeResult` | 모든 미니게임 공통 결과 모달 |
+| 557–566 | `#arenaForfeit` | 기권 확인 |
+| 567–577 | `#petStatusModal` | 펫 상태·이름 |
+| 578–594 | `#gachaModal` | 보물 뽑기 |
+| 595–596 | `#dayReceipt` | 하루 정산 |
+| 597–615 | `#worldMapModal` | 월드맵 (`#worldMapPins` L608, `#worldMapList` L611) |
+| 616–627 | `#heroModal` | 모험가 클래스 변경 |
+| 628–640 | `#shopModal` | 상점·플리마켓 (`#shopBody` L636) |
+| 641–647 | `#chatDrawer` | 채팅 드로어 |
+| 648–666 | `#mpModal` | 멀티 방(PeerJS) |
+| 668–715 | script | 위 §1 |
+
+---
+
+## 3. 파일 인벤토리 & 역할표
+
+### 3-1 루트·문서·라이브러리
+
+| 경로 | 줄 | 바이트 | 역할 |
+|---|---:|---:|---|
+| `index.html` | 717 | 56,280 | 앱 셸(§2) — CSS/JS 로드 순서의 단일 소유자 |
+| `AGENTS.md` | — | 593 | 공동 작업 규칙(최신 main·Issue #1 확인, 저장키/ID 보존, preview는 과거 작업본) |
+| `.nojekyll` | 0 | 0 | GitHub Pages |
+| `docs/GAME-REFERENCE-STANDARDS.md` | 357 | 29,932 | 실측 레퍼런스 수치 기준표 §1~§16 (**폰트 잘난체 100%** 요구는 L143·207·236·247·285·299 등) |
+| `docs/astra-ux/mobile.jpg`·`pause.png` | — | — | Codex(아스트라) UX 참고 이미지 |
+| `lib/three.min.js` | 6 | 608,081 | Three.js r149 |
+| `lib/GLTFLoader.js` | 4,264 | 101,160 | GLB 로더 |
+| `lib/SkeletonUtils.js` | 576 | 11,483 | 스켈레톤 복제 |
+| `lib/peerjs.min.js` | 8 | 92,865 | P2P 멀티 |
+| `assets/` | — | — | 아트팩·미니게임·사운드·히어로 GLB 등 1,806파일(본 지도에서는 무시) |
+| `preview/` | — | — | **과거 작업본 1,186파일 — 무접촉(§5)** |
+| `tests/` | 5파일 | — | `creator-lifecycle.js`(62)·`creator-tints.js`(59)·`creator.py`(49)·`hud-joy.cjs`(68)·`hud.py`(102)·`browser/arcade-portrait.cjs`(68) — 3D 생성/크리에이터 회귀 검사 |
+| `tools-fantasy3d/` | 2파일 | — | `test_survival_perf.py`(243)·`test_v108.py`(248) — 서바이벌 성능/아쿠아 검증 |
+
+### 3-2 CSS 19종 (로드순, `?v=83`)
+
+| # | 파일 | 줄 | 바이트 | sha1 | 역할 |
+|---|---|---:|---:|---|---|
+| #1 `style.css` | 423 | 35,666 | `6a89c29231` | v9.0 베이스: slate/ivory 글래스 스킨, 기본 버튼/모달/그리드 |
+| #2 `style-arcade.css` | 501 | 56,922 | `b426fa9cc8` | v9.1 comic-pop: 오락실·던전·상점·카페 AI·100dvh 모달 |
+| #3 `style-v92.css` | 362 | 37,681 | `a68a563a95` | v9.2 엄지존 HUD·상태/접이식 칩·캐릭터 선택·펫 상태/뽑기·아레나·타이틀 팝 |
+| #4 `style-v93.css` | 222 | 20,906 | `0a3af9ad98` | v9.3 닉네임·매치-3·서바이벌 HUD/상점/출전선택·펫도쿠·러시 |
+| #5 `style-v94.css` | 83 | 10,657 | `e93999f7bb` | v9.4 미니게임 비주얼·전투 폴리시·카페 꾸미기 트레이 |
+| #6 `style-v95.css` | 359 | 37,592 | `c3450fa4b4` | v9.5 수박/두더지/펫도쿠 정리·우측 액션 아크·장비 탭·던전 미니맵 |
+| #7 `style-v96.css` | 641 | 71,652 | `ce11e36179` | v9.6 MEGA PACK: 원색 팝·굵은 잉크 외곽선. **@font-face Jalnan L5** (jsdelivr noonfonts) |
+| #8 `style-v98-hub.css` | 542 | 54,299 | `65f2d00552` | v9.8 타이틀 로고·허브·가방·도감·아레나·모달 글라스 |
+| #9 `style-v100.css` | 197 | 20,168 | `6a38449dea` | v10.0 전역 폰트 Jalnan 단일 + 아이콘 PNG(지금은 v109-clean이 대부분 덮음) |
+| #10 `style-v101-ds.css` | 809 | 71,024 | `8893563114` | v10.1 동화풍 디자인 시스템(크림 #FFF7E6·코코아·금박) — 로드맵/결과카드 (지금은 Clean UI가 덮음) |
+| #11 `style-gds.css` | 367 | 30,648 | `4c7c78d24e` | P1 GDS 프론트(타이틀/로딩/크리에이터) 토큰·레이아웃 |
+| #12 `style-v105.css` | 499 | 46,317 | `ca801cd7f4` | v10.5 GDS 통일 레이어(필드 HUD 글라스·Rule #25) |
+| #13 `style-v106.css` | 62 | 5,083 | `509a4c183f` | v10.6 허브 지도 1줄 고정·아쿠아 먹방 조정 |
+| #14 `style-v107.css` | 205 | 15,519 | `58783afa17` | v10.7 아쿠아 풀블리드·친구 대전 방 글라스 |
+| #15 `style-v108.css` | 135 | 10,454 | `0841463e95` | v10.8 3D 아쿠아 캔버스 레이어(2D는 HUD 전용)·두더지 굴 클립 |
+| #16 `style-v109-clean.css` | 2,281 | 228,864 | `20ebfb3bb3` | v10.12 **Clean UI 단일 중앙 오버라이드**(오프화이트 #FCFAF7·틸 #109386/#0D7A70·차콜 #232B2E). `--cln-font`=Noto Sans KR (L16) → 전역 폰트 !important (L28) |
+| #17 `arcade-play.css` | 2,749 | 244,956 | `2c796ec9c8` | 미니게임 5종(서바이벌·아쿠아·러시·매치-3·타일킹) 전용 오버라이드 + v83 최신 블록(L2618-2749). style-v109-clean **뒤에** 로드 → 같은 특이도에서 이 파일이 승 |
+| #18 `style-v54.css` | 221 | 19,098 | `b699730079` | v54 타이틀 '모험 시작' 슬림 버튼 등 폴리시 |
+| #19 `style-v63-maps.css` | 100 | 6,335 | `813ee6d319` | v63 미니게임 단계 지도·월드맵 핀/구역 카드 |
+
+
+### 3-3 JS 43종 (index.html 로드순)
+
+| # | 파일 | 줄 | 바이트 | sha1 | 역할 — 핵심 함수/전역 시작 줄 |
+|---|---|---:|---:|---|---|
+| #1 `js/audio.js` | 984 | 87,824 | `f73bb06d1c` | 사운드 엔진 window.GameAudio(L2): SFX 풀 POOLS, BGM·미니게임 13곡 절차 생성 — GameAudio L2, POOLS L5, MOOD_ALIAS L62, BGM_SONGS L221, bgmMakeBus L427, bgmSwitch L436, bgmTick L511, playBuf L546, tone L723, chime L760, unlock L767 |
+| #2 `js/petland-sakuga-vfx.js` | 220 | 26,202 | `f96f856add` | Sakuga HD 애니 셀 VFX 71종 (window CPL.Sakuga) — SAK L94, META L12, PAL_ALIAS L85, SAK.play L139, SAK.hit L204, SAK.slash L212, SAK.palForClass L201 |
+| #3 `js/petland-data.js` | 1,009 | 65,841 | `151c2f89d7` | 데이터/세이브/경제 기초 (D) — 스테이지 함수 6종, D.save/load/reset, D.arcadeResult, 던전 보상 — SAVE_KEY L7, SAVE_VERSION L8, ARCADE_STAGES L147, ARCADE_GAME_ORDER L210, ARCADE_MASTER_MAX L211, rushStage L214, petdokuStage L223, survivalStage L229, match3Stage L245, suikaStage L263, moleStage L269, match3Board L285, petdokuPuzzle L308, defaultGame L371, D.save L431, D.load L441, D.reset L526, D.grantPet L581, D.arcadeResult L887, D.dungeonBossReward L997 |
+| #4 `js/petland-fullscreen.js` | 39 | 1,837 | `b3ffef233f` | 전체화면 토글 — toggle L21, sync L7 |
+| #5 `js/petland-frontend.js` | 63 | 3,861 | `82c5ca80d4` | 로딩·타이틀 프론트 전환 — state L5, ready L27, hideLoading L42, start L43, toggleScene L45, replay L51 |
+| #6 `js/petland-world.js` | 3,758 | 307,415 | `d7aa7eb6da` | 3D 월드 전체(타이틀·광장·필드·카페·아레나 씬 + 충돌 + 미니맵) — W.setQuality L34, W.loadAll L164, W.makePet L196, W.createFX L460, W.buildTitleScene L569, W.buildFieldScene L748, W.makeHero L1590, W.spawnWildPets L1628, W.spawnPartyPets L1646, guideTargets L1662, W.fairySay L1702, W.updateField L1822, _updateFieldOcclusion L2197, W.canWalk L2240, W.pushOutSolid L2262, W.boothEnter L2285, W.updateEnemyHpBars L2362, W.hitRock L2402, W.updateRocks L2427, W.startCapture L2448, W.findContext L2459, W.drawMinimap L2480, W.buildCafeScene L2543, W.rebuildCafeFurniture L2651, W.cafePushOut L2688, W.spawnCafePets L2697, W.cafeFeed L2730, W.cafeVipSpawn L2751, W.updateCafe L2768, W.buildArenaScene L2870, W.arenaAttack L3064, W.arenaSkill L3097, W.arenaStart L3185, finishArena L3404, W.updateArena L3449, W.arenaClear L3729 |
+| #7 `js/petland-hero.js` | 1,807 | 147,751 | `03b2cb390f` | 12클래스 영웅 리그·장비·전투 모션·타깃락·대시 — WEAPON_MOTIONS L36, V96_NEW_CLASSES L54, buildWeaponProp L73, recolorStarterCloth L161, starterClothTexture L180, nativeRigHero L268, _V83_CASUAL L718, _v83BakeKnightHead L723, _v83ApplyMysteryCasual L752, W.makeClassHero L860, W.setHeroClass L1107, W.heroGearUp L1127, W.heroFieldAttack L1135, W.heroDungeonStrike L1154, W.lockTarget L1262, W.faceNearestEnemy L1328, W.heroFieldSkill L1560, W.heroFieldDodge L1653, W.createCreatorPreview L1676 |
+| #8 `js/petland-dungeon.js` | 1,194 | 102,687 | `9e654e0de7` | 던전 12방(170×210m)·보스 수호자·미니맵·탐험 루프 — ROOM_DEFS L15, generateDungeon L33, G.roomAt L48, G.canWalk L54, W.buildDungeonScene L67, dgBossHpFor L399, spawnMobsForRun L455, makeBoss L471, W.enterDungeon L503, W.exitDungeon L530, W.dungeonHitBoss L537, damageMob L590, hitMobsInRange L612, W.dungeonForceAttack L625, W.dungeonForceSkill L653, W.dungeonDodge L678, drawDungeonMap L725, resetGuardian L891, W.updateDungeon L902, W.dungeonState L1167, W.dungeonTeleport L1191 |
+| #9 `js/petland-arcade.js` | 4,046 | 397,709 | `8d7fa1f2e6` | 미니게임 코어(펫 러시·펫도쿠·펫 서바이벌): startGame, 러시·서바이벌 밸런스/전투/카메라 — startGame L48, SV_UPGRADES L10, RUSH_WEAPONS L98, RUSH_BIOMES L108, startRush L456, buildRushScene L493, updateRush L1006, killRushBoss L1367, finishRush L1378, startPetdoku L1390, SV_WEAPONS L1479, SV_PASSIVES L1495, SV_STARTERS L1502, SV_ROLES L1512, startSurvival L1601, svXpNeed L1555, svBuildColGrid L1772, svCollide L1784, SV_THEMES L1854, SV_CHAPTERS L1894, svChapterFor L1929, buildSurvivalScene L2659, svBuildEnemyPool L2884, svPickRole L2926, svSpawnEnemy L2941, svDamageEnemy L2984, svEstimateDps L3044, svDraftCards L3123, spawnChestAt L3160, W.arcadeChestSpin L3168, W.arcadeSurvivalContinue L3196, finishSurvival L3203, svDamagePlayer L3214, updateSurvival L3323, svUpdateHoly L3797, updateSurvivalCamera L3853, updateSurvivalInstances L3870, W.updateArcade L3935, W.arcadeState L3969 |
+| #10 `js/petland-ui.js` | 548 | 47,881 | `dc67f4e7d9` | HUD·도감·가방·설정·결투장 UI·카페 UI 코어 (UI) — ICON L10, UI.toast L33, UI.refreshHud L59, UI.openCodex L162, UI.renderCodex L169, UI.openBag L232, UI.renderBag L234, UI.openMenu L263, UI.renderMenu L265, UI.openLadder L278, UI.showArenaBattle L300, UI.showArenaResult L339, UI.enterCafeUI L387, UI.renderFurnBar L416, UI.cafeClickFurn L433, UI.feedClick L451 |
+| #11 `js/petland-arcade-ui.js` | 1,569 | 152,816 | `dabde6f919` | 오락실 허브·결과 모달·월드맵·채팅·멀티·모험가 선택·V59 초슬림 HUD — AV L12, UI.icon L58, AUI.openHub L62, AUI.renderHub L88, AUI.startFromHub L221, AUI.showGameUI L230, AUI.exitGameToField L247, AUI.exitGameToHub L254, AUI.renderSvShop L159, AUI.openSurvivalPrep L185, AUI.renderPetdoku L286, AUI.renderSurvivalHud L427, AUI.showResult L551, AUI.hideResult L656, AUI.bindResult L657, AUI.openWorldMap L745, W.fastTravel L766, chatAdd L794, AUI.openChat L806, AUI.openMP L881, AUI.openHeroPicker L895, AUI.updateArcadeUI L1005, AUI.bind L1034, V59 L1114, V59_TK_TQ L1136, V59.model L1229 |
+| #12 `js/petland-life.js` | 695 | 66,232 | `f557c0dfd9` | 상점·플리마켓·카페 AI(손님/배치)·카페 입력 — MARKET L80, SHOP L186, W.openShop L262, W.renderShop L281, W.bindShop L311, TRAITS L329, AI L350, W.cafeAIInit L378, W.updateCafeAI L398, W.cafeInteract L510, W.cafeEditEnter L528, cafePickAt L551, bindCafeInput L571, ensurePreview L619, W.bindLife L674 |
+| #13 `js/petland-v92.js` | 1,085 | 89,600 | `7838ea1995` | v9.2 HUD·메뉴·정보칩·펫 상태·뽑기(GACHA)·네비 스택 — nav L15, UI.navCloseOverlay L88, UI.floatTextWorld L108, UI.bubbleAt L117, UI.updateEmotes L126, UI.openHudMenu L182, UI.chipsCollapsed L196, UI.refreshInfoChips L213, UI.updateHeroStatus L278, UI.openPetStatus L317, GACHA L367, gachaRoll L368, UI.openGacha L398, UI.runGacha L406, UI.skipGacha L431, UI.toggleHandSwap L460 |
+| #14 `js/petland-match3.js` | 892 | 67,595 | `986e171432` | 매치-3 엔진(8×8, 특수블록, FEVER, 자동 힌트) — N L12, M3 L13, M3Q L26, tileImg L27, tileSvg L37, findRuns L67, findSquares L87, findAnyMove L102, renderBoard L122, updateHud L150, FEVER_DUR L303, startFever L315, goalsDone L335, baseStage L340, W.startMatch3 L351, W.stopMatch3 L382, resolveCascades L428, trySwap L581, shuffleBoard L699, sugarCrush L713, match3Win L736, match3Lose L757, onTap L771, W.match3FindMove L782, showAutoHint L788, W.updateMatch3 L800, W.match3State L818 |
+| #15 `js/petland-suika.js` | 750 | 43,916 | `4e19fc711d` | 수박게임(허브 숨김 — 코드 보존) — TIERS L27, MAX_TIER L40, W.startSuika L131, W.stopSuika L148 |
+| #16 `js/petland-mole.js` | 374 | 24,767 | `a864f64fac` | 펫 두더지 팡!(허브 숨김 — 코드 보존) — FEVER_FULL L11, HEARTS L13, BASE_PTS L14, buildBoard L54, W.startMole L154, W.stopMole L173, W.moleTap L182, finish L247, W.updateMole L309, W.moleState L364 |
+| #17 `js/petland-wild-v93.js` | 572 | 52,066 | `00c40b0bda` | 야생 펫·필드 몬스터·보물상자·새장·랜드마크 — WILD L10, CAMP_DEFS L11, REGION_ROSTER L24, buildLandmarks L108, buildEcosystem L203, spawnMob L239, updateWild L286, hurtHero L393, hitMob L415, killMob L428, openChest L457, freeCage L466, strike L480, W.resolveStarterImpact L515, W.initWildV93 L545, W.wildState L558 |
+| #18 `js/petland-v93.js` | 101 | 6,429 | `75cf5d9c7e` | 닉네임·크리에이터 이름 저장 — UI.applyPlayerName L12, saveNameFrom L40, bindCreatorName L54, UI.initV93 L68 |
+| #19 `js/petland-v94.js` | 121 | 7,947 | `7e290280f7` | 카페 꾸미기 트레이(보유 가구 배치) — UI.cafeTrayRender L25, UI.cafeTrayOpen L59, UI.cafeTrayClose L65, UI.cafeTrayPlaceOwned L69, UI.initV94 L110 |
+| #20 `js/petland-v95.js` | 558 | 43,229 | `b4c1bf6f74` | 장비/가방 시스템(장착·해제·강화·자동장착)·존 무드·VFX 에셋 패치 — W.zoneMoodFor L12, W.vfxTex L29, patchVfxAssets L63, D.registerClassEquipment L90, D.defaultEquip L98, W.equipState L147, W.equipItem L184, W.unequipItem L194, W.setShieldOn L203, W.unequipAll L205, W.setArmorOn L206, W.setWeaponOn L207, W.buyEquip L208, W.upgradeEquip L218, W.autoEquipBest L229, bakeEquips L251, W.heroGear L299, UI.renderBag L320, armorCard L330, equipHtml L339, fsIcon L453 |
+| #21 `js/petland.js` | 847 | 69,275 | `30cdf7ef54` | 앱 부트·모드 전환·메인 루프(frame)·조이스틱·bindUI·던전 클리어 UI — app L10, setMode L17, applySettings L29, beginField L50, startGame L73, tameWild L82, doContext L107, enterCafe L118, enterArena L139, enterArcade L179, exitArcade L194, W.onArcadeEnd L208, enterDungeon L211, exitDungeon L226, W.onDungeonClear L240, initJoy L255, updateComboHud L326, jumpPlayer L342, initCanvasTouch L367, bindUI L410, frame L530, boot L628 |
+| #22 `js/petland-v96-core.js` | 392 | 28,783 | `a1c926e5b4` | 세이브 v37 키·펫 등급/색/진화·기본게임·신규 7게임 정의·V96 유틸(MG_BASE) — D.SAVE_KEY L15, D.SAVE_VERSION L16, D.LEGACY_SAVE_KEYS L17, D.v96DefaultShop L77, D.defaultGame L88, D.ensureV96 L98, D.load L117, D.reset L119, D.grantPet L128, W.applyPetLook L145, W.spawnPartyPets L192, W.spawnCafePets L198, V96 L284, V96.mgUrl L289, D.NEW_GAME_DEFS L233, D.NEW_GAME_ORDER L277 |
+| #23 `js/petland-v96-fx.js` | 172 | 12,976 | `0978b10b5a` | FX 붐/파티클/화면 흔들림 + V96.end(결과 종료 공통) — FX L31, FX.boom L101, FX.boomAt L128, FX.clearTag L139, V96.end L153 |
+| #24 `js/petland-minigame-motion.js` | 22 | 1,236 | `7956748191` | 미니게임 모션 헬퍼 — flip L8, pour L12, size L20 |
+| #25 `js/petland-v96-games-a.js` | 1,803 | 135,167 | `ba010958a0` | 미니게임 v96 A: 붕어빵·블럭블라스트·화살표·포션소트 — V96.mkHud L16, V96.mountCanvas L34, V96.startLoop L62, V96.end L76, D.bungeoStage L214, bungeoStart L271, bungeoStep L510, D.blockStage L1224, blockStart L1231, D.arrowStage L1422, arrowStart L1451, D.potionStage L1543, potionStart L1563, W.v96StopA L1800 |
+| #26 `js/petland-v96-games-b.js` | 1,042 | 92,153 | `9128584296` | 미니게임 v96 B: 헬릭스·정리하우스·펫 타일 킹(5종 중 1) — helixStart L22, helixStep L40, tidyStart L218, tidyStep L379, TK L495, TK_TYPES L496, D.tileKingStage L502, tkLayout L587, tkBuild L605, tkChapterOf L683, tileStart L684, tkRaiseToggle L754, tkSync L773, tileTap L838, tkLoseCheck L834, tkResolveTray L875, tileStep L915, tileDraw L958, W.tileState L1036, W.stopV96_tileking L1037 |
+| #27 `js/petland-match3-rescue.js` | 128 | 7,941 | `4d701ddeff` | 매치-3 구출(새장) 모드 — D.match3Stage L12, ensureCages L32, m3RescueInit L60, m3RescueClear L72, m3RescueHit L78, m3RescueMove L104, m3RescueWin L112, W.match3State L120, W.match3Hud L126 |
+| #28 `js/petland-v96-meta.js` | 545 | 48,546 | `3cfd279e53` | 통합 보상 4기둥·경품 교환소·10연 뽑기·패스·7일 출석·스타터 — V96.openExchange L213, V96.buyExchange L222, gachaRoll96 L254, V96.openGacha L314, V96.gachaPull L336, D.PASS_REWARDS L380, V96.openPass L392, V96.claimPass L405, V96.buyPremiumPass L413, V96.loginInfo L430, V96.openLogin L437, V96.claimLogin L452, V96.openStarter L460, V96.buyStarter L476, V96.open L522 |
+| #29 `js/petland-v96-codex.js` | 328 | 29,391 | `c445c81c0a` | 도감(펫·캐릭터·장비·가구) v96 — CXMS_STEPS L16, ensureCodexUi L52, petCard L74, petDetail L98, charsTab L168, gearTab L182, furnTab L191, UI.renderCodex L200, cxSwapFb L255, cxSweep L271 |
+| #30 `js/petland-v96-boss.js` | 215 | 13,700 | `018c116db9` | 서바이벌/러시 스테이지 보정, 러시 패턴, 머리 위 HP바, updateArcade 훅 — D.survivalStage L14, D.rushStage L21, rushPattern L30, barFor L95, pushBar L106, tickBars L110, markLeader L169, weaponScale L206 |
+| #31 `js/petland-story-ai.js` | 308 | 25,246 | `522c38d806` | 스토리·퀘스트·AI 티키타카·NPC 대사 — SAI L12, SAI.tierOf L22, SAI.quip L23, CHAINS L34, SAI.tikitaka L49, SAI.buff L71, SAI.retort L72, SAI.npcLine L154, QUESTS L189, SAI.quest L198, SAI.progress L218, SAI.renderQuest L230, SAI.openDirector L241, SAI.init L297 |
+| #32 `js/petland-v96-characters.js` | 69 | 9,327 | `20105d3939` | 신규 7클래스 GLB 로더 — NEW_CLASSES L10, loadNewHeroes L37, whenReady L53 |
+| #33 `js/petland-cinematic.js` | 31 | 1,987 | `5a9d7fe354` | 오프닝 컷신 — opening L4, activeAt L14, create L15 |
+| #34 `js/petland-v96-onboarding.js` | 248 | 18,801 | `1dd808f4e6` | FTUE·컷신·스토리 진행 — D.advanceStory L17, D.currentStory L32, D.skipStory L33, D.resumeStory L34, V96.refreshFtue L36, cutStep L133, finishCutscene L187, V96.openCutscene L197 |
+| #35 `js/petland-v96-title.js` | 111 | 7,403 | `b2d79f0b33` | 타이틀 말풍선·표정·배치 — BANTER L7, liveBubbles L15, applyFormation L27, W.titleBubble L58, W.titleEmote L63, W.updateTitle L72, V96.api.titleInfo L107 |
+| #36 `js/petland-v98-hub.js` | 288 | 69,687 | `e390392c20` | 오락실 목록형 허브(5종 집중 노출)·타이틀 로고 SVG — V98 L16, V98.LOGO_SVG L41, V98.installTitleLogo L43, extraChips L91, V98.rowHtml L101, renderListHub L170, titleLive L254 |
+| #37 `js/petland-v100.js` | 146 | 11,596 | `f9baf4496c` | 아이콘 PNG 장식·카페 메뉴 — Q L11, SRC_OF L13, decorateItems L93, CAFE_MENU L129 |
+| #38 `js/petland-v101-games.js` | 730 | 56,105 | `b51b3c9117` | 버스잼·테트리스(허브 숨김 — 코드 보존) — BJ L51, D.busjamStage L59, bjGen L98, busjamStart L153, bjCheckWin L205, bjStep L213, D.tetrisStage L394, tetrisStart L430, ttAfterClear L521, ttLose L531, ttStep L551 |
+| #39 `js/petland-v101.js` | 661 | 47,992 | `5411e7dd6f` | 30단계 S자 로드맵 지도·결과카드 패치(로드맵 버튼)·아트팩 — Q L17, V101 L19, ensureRoadmap L168, roadmapHtml L188, openRoadmap L338, V101_ARTPACK L392 |
+| #40 `js/petland-content.js` | 68 | 4,314 | `79037b24c3` | 콘텐츠 스냅샷·검증 — snapshot L21, stage L36, validate L41 |
+| #41 `js/petland-campaign.js` | 45 | 6,630 | `30c1678a11` | 14게임 캠페인 지역·페이지 — regions L5, games L17, info L33, page L42, profile L43 |
+| #42 `js/petland-v106-games.js` | 2,060 | 162,058 | `cd80a59c8a` | 3D 아쿠아 먹방(독립 슬롯 aqua): 먹이/경쟁자/강적/알까기/결과 — AQ_ZOOM_MIN L74, AQ_BOOST_CD L75, AQ_FOOD L105, AQ_GOLD L116, AQ_RIVAL_DEF L117, AQ_INTRUDERS L134, AQ_SPECIAL L173, AQ_HATCH_BUFFS L180, AQ_EGG_TIERS L197, aqBaseStats L214, aqNeed L255, aqRivalNeed L256, aqRivalGrow L257, aqFrenzyAt L260, aqHitRadius L267, D.aquaStage L269, AQ L278, aqBoost L603, aqStep L634, aqRanking L988, aqPlayerEat L1001, aqHatchEgg L1068, aqLevelCheck L1118, aqEndRun L1147, aqWin L1169, aqLose L1170, aqDraw L1198, aqDrawHud L1549, aqRoomBuild L1755, aqEggBuild L1802, W.aquaState L1910 |
+| #43 `js/petland-v108-aqua3d.js` | 1,282 | 103,886 | `b97b9418dc` | 아쿠아 3D 수족관(Three.js): 물고기/산호/배경/카메라/로딩 — Q L20, CUTE_BASE L21, REEF_BASE L22, S L23, AWW L24, FOCUS_Y L25, BED_Y L27, SURF_Y L28, VIEW_H_BASE L29, GROW_ZOOM_START L30, CAM_PITCH L31, BIOMES L33, FISH_MAP L49, REEF_CREATURES L62, VIS_BOOST L65, CORE_FISH L66, ALL_FISH L68, TIER_ART L73, playerArtFor L74, A3 L77, prepFishTemplate L163, prepReefTemplate L243, reefSpawn L281, buildFishEntity L312, A3Sfx L369, buildScene L532, onCoreLoaded L773, frame L816, start L1177, stop L1197, status L1236 |
+
+#### 미로드(orphan) JS 11종 — `index.html`에 없음, 수정·삭제 금지(참조만)
+
+| 파일 | 줄 | 바이트 | sha1 | 상태 |
+|---|---:|---:|---|---|
+| `js/admin.js` | 120 | 10,441 | `a1b79733d8` | 구 v6 관리자 (index 미로드) |
+| `js/cobaltskills.js` | 3 | 245,900 | `4d4e7e5723` | 구 v8 스킬 데이터 3줄 245KB (index 미로드) |
+| `js/game.js` | 12,602 | 1,104,386 | `6242006999` | 구 v8 『보물 쿡!』/몽글 RPG 레거시 12,602줄 — index 미로드, 참조 전용·수정 금지 |
+| `js/gicons.js` | 238 | 176,158 | `17bb65d52f` | 구 선 SVG 아이콘 세트 GIcons (index 미로드) |
+| `js/icons.js` | 201 | 22,264 | `d44427d7e6` | 구 V7Icons (index 미로드) |
+| `js/life.js` | 201 | 20,126 | `fda6f88c58` | 구 V6Life (index 미로드) |
+| `js/net.js` | 61 | 3,617 | `73bb587841` | 구 V6Net (index 미로드) |
+| `js/seasons.js` | 73 | 4,651 | `7fa5c4e8bd` | 구 V6Seasons (index 미로드) |
+| `js/speech.js` | 136 | 7,377 | `b23660e253` | 구 Animalese (index 미로드) |
+| `js/story.js` | 134 | 9,685 | `e2e00bc2ba` | 구 V6Story (index 미로드) |
+| `js/tticons.js` | 93 | 248,409 | `34e8f5c5ff` | 구 TTIcons — `<svg>` 80개 (index 미로드) |
+
+---
+
+## 4. 캐시버스터/버전 일괄 갱신 위치
+
+### 4-1 `?v=N` → `?v=N+1` 올릴 때 **반드시 함께** 바꾸는 곳 (이것이 전부)
+
+| # | 위치 | 현재 값 | 개수 | 비고 |
+|---|---|---|---:|---|
+| 1 | `index.html` L10–25, L29–31 (CSS 링크 19개) + L673–715 (JS 스크립트 43개) | `?v=83` | **62** | `index.html`의 `?v=83` 문자열은 총 63개(L34 주석 1개 포함). 일괄 치환하면 주석까지 바뀜 |
+| 2 | `js/petland-arcade-ui.js:12` | `const AV = '?v=83'` | 1 | 오락실 UI의 모든 3D 아이콘 URL에 `+ AV` 로 붙음(이 파일 안 `AV` 사용 33곳) |
+| 3 | `js/petland-v106-games.js:2010` | `'.webp?v=83'` | 1 | 아쿠아 결과 엠블럼(삼항식 안 리터럴) |
+| 4 | `arcade-play.css` L2572·2574·2576·2578·2580·2586·2613 | `?v=83` | 7 | 아쿠아 결과 카드 버튼/칩 아이콘 URL. 같은 파일의 10개 `?v=83` 중 나머지 3개(L2618·2669·2678)는 주석 |
+
+**함께 올려야 할 스테일 상수(현재 `?v=83` 아님 — 아래 옛 쿼리를 그대로 쓰면 구버전 캐시가 남는다)**
+
+| 위치 | 값 | 용도 |
+|---|---|---|
+| `js/petland-v96-core.js:287` | `V96.MG_BASE = 'assets/minigames/?v=37'` | 미니게임 19종 스프라이트 프리로드 기준. `match3.js:26`·`mole.js:26`이 여기서 쿼리를 잘라 씀 |
+| `js/petland-v106-games.js:88` | `const AQ_Q = '?v=37'` | 아쿠아 아트·배경(q L93·q L98) |
+| `js/petland-v106-games.js:194` | `'?v=55'` (aqEggIcon 기본값) | 알 아이콘 |
+| `js/petland-v106-games.js` L1814·1816·1866 | `?v=55` | 알까기 모달 아이콘·탭 이미지 |
+| `js/petland-v101.js:17` | `const Q = '?v=55'` | v101 결과카드 칩/로드맵 아이콘 |
+| `js/petland-v108-aqua3d.js:20` | `const Q = '?v=55'` | 3D 수족관 텍스처 |
+| `js/petland-v100.js:11` | `const Q = '?v=37'` | v100 아이콘 PNG 장식 |
+| `js/petland-arcade-ui.js:1136` | `const V59_TK_TQ = '?v=54'` | 타일킹 HUD 도구 4종 |
+| `js/petland-v96-games-a.js` L163·L179 | `'?v=37'` | 붕어빵 리그 이미지/애니 |
+| `js/petland-v96-games-b.js` L654–657 | `?v=54` (8회) | 타일킹 도구 4종 src/fb |
+| `js/petland-v98-hub.js:133` | `?v=37` | 탐험 지도 랜드마크 6장 |
+| `js/petland-dungeon.js:966` | `?v=54` | 던전 상자 코인 픽 |
+| `js/petland-v101.js:271` | `?v=63` | 로드맵 아이콘 |
+| CSS 스테일: `style-v101-ds.css`(33회 `?v=37`), `style-v98-hub.css`(12회 `?v=37`), `style-v100.css`(3회), `style-v106.css:60`, `style-v63-maps.css:27`(`?v=63`), `arcade-play.css`(20회 — 16×`?v=57`, 2×`?v=59`, 2×`?v=37`, L354·1380·1387·1481–1487·1499·1596–1602·2003·2005·2495·2500) | | |
+
+### 4-2 파일별 `?v=` URL 캐시버스터 통계 (URL 형태 `*.ext?v=NN`만 집계 — 주석의 `(?v=NN)` 제외)
+
+| 파일 | URL 총수 | `?v=83` | 스테일 | 스테일 분포 |
+|---|---:|---:|---:|---|
+| `index.html` | 62 | 62 | 0 | — |
+| `js/petland-dungeon.js` | 1 | 0 | 1 | ?v=54×1 |
+| `js/petland-v101.js` | 1 | 0 | 1 | ?v=63×1 |
+| `js/petland-v106-games.js` | 3 | 0 | 3 | ?v=55×3 |
+| `js/petland-v96-games-b.js` | 8 | 0 | 8 | ?v=54×8 |
+| `js/petland-v98-hub.js` | 1 | 0 | 1 | ?v=37×1 |
+| `arcade-play.css` | 27 | 7 | 20 | ?v=57×16, ?v=59×2, ?v=37×2 |
+| `style-v100.css` | 3 | 0 | 3 | ?v=37×3 |
+| `style-v101-ds.css` | 33 | 0 | 33 | ?v=37×33 |
+| `style-v106.css` | 1 | 0 | 1 | ?v=37×1 |
+| `style-v63-maps.css` | 1 | 0 | 1 | ?v=63×1 |
+| `style-v98-hub.css` | 12 | 0 | 12 | ?v=37×12 |
+| **합계** | **153** | **69** | **84** | |
+
+### 4-3 갱신 검증 (판 시작·종료 때 그대로 복붙)
+
+```bash
+# index.html 에 ?v=83 이 63개(URL 62 + 주석 1)인지
+grep -o '?v=83' index.html | wc -l
+# 다음 버전 전환 후, 현재 버전 아닌 URL 캐시버스터 잔여 확인(허용 목록 외 0이어야 함)
+grep -rnoE "\.[a-z0-9]+\?v=[0-9]+" index.html js/*.js *.css | grep -v '?v=84' | wc -l
+```
+> 참고: 스테일 `?v`는 지금 **버그가 아니라 "캐시 무효화가 옛 버전처럼 동작"하는 것** — 파일 내용이 바뀌었는데 쿼리가 그대로면(예: 타일킹 도구 이미지를 교체했는데 `?v=54`) 기기에 옛 이미지가 남는다. ?v=84에서 상수 통일(`AV`/`Q`/`AQ_Q`/`MG_BASE`/`V59_TK_TQ`)을 함께 정리하면 좋다(§9 TOP 10 #10).
+
+---
+
+## 5. 무접촉(절대 변경 금지) 영역
+
+| 대상 | 위치 | 값/범위 | 규칙 |
+|---|---|---|---|
+| **SAVE_KEY** | `js/petland-v96-core.js:15` (최종값) · `js/petland-data.js:7` (v24, 덮임) | `'cube-pet-land-v37-save'` | 변경 금지. 새 버전 리셋은 `D.reset`·`LEGACY_SAVE_KEYS`(v96-core:17)로만 |
+| **SAVE_VERSION** | `js/petland-v96-core.js:16` · `js/petland-data.js:8` | `37` | 변경 금지(올리면 구 세이브 로드 실패 — 규칙 13번: 매 업데이트 리셋은 키/버전이 아니라 `reset` 경로로) |
+| `D.LEGACY_SAVE_KEYS` | `js/petland-v96-core.js:17` | v34~v19 키 배열 | 변경 금지 |
+| `D.ARCADE_STAGES` | `js/petland-data.js:147` | `30` | 스테이지 상한 계약(§7-7에서 다룸 — 상한을 늘리려면 이 값을 함께) |
+| `D.ARCADE_MASTER_MAX` | `js/petland-data.js:211` | `20` | 오락실 마스터 레벨 상한 |
+| **`/preview/`** | 저장소 루트 `preview/` (1,186파일) | 과거 작업본·Codex 공간 | 코드에서 참조 0곳(앱 코드 grep `preview`는 `cr-preview-status`·`arena-team-preview`·`AI.preview` 등 **다른 의미뿐**). 절대 수정·삭제·diff 대상 아님. 커밋은 바뀐 파일만 Contents API로 올려 preview가 tree diff에 끼지 않게 함 |
+| 미로드 JS 11종 | `js/admin.js`·`cobaltskills.js`·`game.js`·`gicons.js`·`icons.js`·`life.js`·`net.js`·`seasons.js`·`speech.js`·`story.js`·`tticons.js` | index.html 미참조 | 삭제·수정 금지(레거시 보존) |
+| 허브 숨김 10종 | `petland-v98-hub.js:177` `HIDDEN_HUB_GAMES` | helix·suika·petdoku·mole·bungeo·blockblast·arrow·potionsort·tidy·tetris | 허브 노출만 숨김. 파일·데이터·`arcadeStart` 직접 실행 경로는 보존 |
+
+---
+
+## 6. 잔여 결함·개선 후보 전수 스캔 (exact `파일:줄`)
+
+### 6-1 단색 선 SVG 잔여 (`←`·`×` 제외)
+
+**A. 실행 중 화면에 그려지는 정적 `<svg>` (index.html) — 41개 `<svg>` 중 CSS로 숨긴 13개를 뺀 나머지**
+
+| 줄 | id/class | 아이콘 성격 | CSS 처리 |
+|---|---|---|---|
+| 36 | `#v109Rotate .r-ico` | 세로 회전 안내 아이콘 | 표시 (`style-v109-clean.css:1402`) |
+| 146 | `#chipsToggle` | 정보 칩 접기 쉐브론 | **표시** (v109-clean:252, 1597) — 선 SVG |
+| 150 | `#vipChip` | VIP 주문 | **표시** (v109-clean:269, 1605) — 선 SVG |
+| 151 | `#eventChip` | 이벤트 | **표시** — 선 SVG |
+| 154–156 | `.v9-railbtn` ×3 | 목표/VIP/이벤트 레일 버튼 | **표시** (v109-clean:274) — 선 SVG |
+| 163–164 | `#coinChip .vc.coin` / `.vc.snack` | 코인·간식 | **표시** (v109-clean:304–305, 1912) — 선 SVG |
+| 189–194 | `#hudMenu .hm-item` ×6 | 월드맵·뽑기·멀티·모험가·HUD편집·초기화 | **표시** (v109-clean:338) — 선 SVG |
+| 236, 289, 386 | `.v9-sheet .sheet-band` ×3 | 시트 헤더 아이콘(도감/가방/오락실) | **표시** (v109-clean:59, 781) — 선 SVG |
+| 311–316 | `#arenaUI .abtn` ×6 | 결투장 공격·스킬·회피·간식·교체·돌진 | **표시** (v109-clean:716–721) — 선 SVG |
+| 335–337 | `#cafeUI .cp-btn` ×3 | 카페 상점·편집·음식 | **표시** (v109-clean:1291) — 선 SVG |
+| 140·141·178–183·204–207·480 | chatBtn·codexChip·v9-iconbtn×6·v9-act×4·resEmblem `.ico` | — | 숨김/치환됨: v109-clean:1466(채팅/도감), :1472(hudTR 6버튼 → 3D webp), :1751–1754(액션 → 3D ::before). L480은 아쿠아 카드에서만 숨김(`.res-card.aqua .res-emblem .ico`) |
+
+> L173 `#petRing svg.pr-ring` 은 아이콘이 아니라 HP 링 그래픽 — 제외.
+
+**B. CSS `background-image` 가 `.svg` 선화인 곳 (2계열 4곳 × 2 = 8줄)**
+- `js/petland-v92.js:257` `barbarian.skill = 'assets/ui/tt-dusk/icons/battle-axe.svg'`
+- `js/petland-v92.js:259` `paladin.skill = 'assets/ui/tt-dusk/icons/round-shield.svg'`
+- `js/petland-v92.js:261` `witch.skill = 'assets/ui/tt-dusk/icons/skill-nova-blue.svg'`
+- `js/petland-v92.js:265` `cleric.skill = 'assets/ui/tt-dusk/icons/skill-heal.svg'`
+- `arcade-play.css:702` (barbarian) · `:706` (paladin) · `:708` (witch) · `:712` (cleric) — `#btnSkill[data-art=…]::before` 가 위 SVG를 그림 → **전투 스킬 버튼 4클래스가 단색 선 SVG** (3D/컬러 아이콘으로 교체 대상, §9 #4)
+
+**C. JS가 동적으로 그리는 선 SVG (상시 표시)**
+- `js/petland-arcade-ui.js:573` — 결과 모달 엠블럼: `_svr·_rsh·_m3·_aq` 4종만 3D webp, **나머지 게임(타일킹 포함)은 `UI.icon('trophy'/'spark')` 선 SVG**
+- `js/petland-arcade-ui.js:580–588` — 결과 카드 버튼/칩: 4종만 이미지, 나머지는 `UI.icon('coin'|'spark'|'wave'|'star'|'replay'|'next'|'gamepad'|'home')` 선 SVG
+- `js/petland-v106-games.js:32` (`UI.ICON.fish`) · `js/petland-v101-games.js:42` (`UI.ICON.bus`) · `js/petland-v96-meta.js:16–28` (13종: fish·block·arrow·flask·helix·house·tile·gift·gem·pass·calendar·egg·scroll) · `js/petland-arcade-ui.js:17–56` (40종) · `js/petland-ui.js:11–27` (17종) — **`UI.ICON` 선 SVG 사전 70종**. 허브(#arcadeHubModal)는 `arcade-play.css:2725` 로 전부 3D ::before 로 치환되지만, 다른 화면(모달 헤더·가방·메뉴·결과 등)은 여전히 `UI.icon()` 경유 선 SVG
+- `js/petland-match3.js:37–50` `tileSvg()` (타일 그림자/문양 SVG — 45–50), `js/petland-mole.js:31,40,50,51` `SVG_SKEL/SVG_BOMB/SVG_MALLET/SVG_STAR` (두더지·망치 — 허브 숨김 게임이지만 화면은 선 SVG)
+- `js/petland-v92.js:784` `crWeaponIcon` — 캐릭터 선택 무기 `<svg>` (36×36)
+- `js/petland-v95.js:453` `fsIcon()` — 전체화면 아이콘 선 SVG
+- `js/petland-v106-games.js:1759` — 아쿠아 방 버튼 `UI.ICON.users` 재사용 선 SVG (버튼)
+- `js/petland-v101.js:317` `v101-rm-svg`(로드맵 지도 — 선 아이콘이 아닌 일러스트 지도, 제외 가능)
+- `js/petland-v98-hub.js:41` `V98.LOGO_SVG` — 타이틀 워드마크(제외)
+
+**D. 미로드 orphan의 `<svg>`** — `js/tticons.js`(80개) · `js/gicons.js:235` · `js/life.js:61` · `js/game.js`(16) · `js/icons.js` — 화면과 무관(무접촉).
+
+**E. CSS의 `svg` 스타일 수** (참고): style-v109-clean 77 · style-v98-hub 26 · arcade-play 23 · style-v92 21 · style-v96 18 · style-v101-ds 16 · style-arcade 12 · style-v95 9 · style.css 11.
+
+### 6-2 `여기어때 잘난체(Jalnan)` 미적용 폰트 잔여 위치
+
+**A. 가장 큰 문제 — 전역 폰트가 Noto Sans KR로 덮여 있다**
+- `style-v109-clean.css:16` `--cln-font:'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;`
+- `style-v109-clean.css:18` `--gds-font:var(--cln-font)!important; --gds-display:var(--cln-font)!important;`
+- `style-v109-clean.css:24` `--font-display:var(--cln-font)!important; --font-num:…; --font-body:…;`
+- `style-v109-clean.css:28` `html body, html body *:not(svg):not(svg *){ font-family:var(--cln-font)!important; }`
+- 결과: `GAME-REFERENCE-STANDARDS.md:143`(HUD·카드·모달·결과창 `getComputedStyle().fontFamily` 가 `Jalnan` 으로 시작)·`:207`("폰트는 전부 잘난체 — canvas 포함") **위반**. v109-clean 이후에 로드되는 `arcade-play.css` 의 Jalnan 규칙 중 **특이도가 더 높은 것만** Jalnan으로 승리(예: `arcade-play.css:1237–1245` 전역 Jalnan 블록은 `html body …` 특이도에 따라 부분 적용).
+- Jalnan 원본 `@font-face` 는 `style-v96.css:5` 에만 존재(jsdelivr noonfonts_four JalnanOTF00.woff). `style-v100.css:14` 의 Jalnan 토큰도 v109-clean:24 가 덮음.
+
+**B. `!important` 로 남아 있는 비-Jalnan CSS 규칙 4곳 (v109-clean 전에 로드되지만 클래스 특이도가 더 높음)**
+| 위치 | 폰트 | 대상 |
+|---|---|---|
+| `style-v94.css:9` | `'Luckiest Guy','Jua',sans-serif !important` | `.float3d` (필드·던전 플로팅 데미지 숫자) |
+| `style-v95.css:322` | `'Fredoka','Jua','Luckiest Guy',sans-serif !important` | `#arcadeFloatLayer span` (오락실 플로팅) |
+| `style-v95.css:341` | `'Jua',sans-serif` (아래 `#petdokuHud … .pd-x` 는 `'Fredoka','Jua'`) | 펫도쿠 HUD 규칙 카드 |
+| `style-v96.css:484` | `'Lilita One','Fredoka','Jua',sans-serif !important` | `#arcadeFloatLayer span` (v95를 다시 덮음 — **최종 승자 Lilita One**) |
+
+**C. 캔버스 `ctx.font` 비-Jalnan — 21줄** (전체 캔버스 폰트 지정 100줄 중 Jalnan 79줄)
+| 파일 | 줄 | 폰트 |
+|---|---|---|
+| `js/petland-arcade.js` | 299 | `'bold …px Fredoka, Arial, sans-serif'` (러시 멀티 배지) |
+| `js/petland-arcade.js` | 316 | `'bold 28px Arial, sans-serif'` |
+| `js/petland-suika.js` | 618, 673, 701 | `Jua, Fredoka` / `"Luckiest Guy", Jua, Fredoka` |
+| `js/petland-v96-games-a.js` | 744, 749, 926, 951, 961, 1029, 1052, 1063, 1065, 1133, 1157, 1526, 1530 | `Jua` / `Fredoka, Jua` / `Fredoka` |
+| `js/petland-v96-games-b.js` | 488 | `Jua, sans-serif` |
+| `js/petland-world.js` | 1142 (`"bold 17px Jua, sans-serif"` PLAY), 2533 (`'bold 9px sans-serif'` 미니맵 N) | Jua / sans-serif |
+
+**D. CSS `font-family`/`font:` 선언 총수** (참고): arcade-play 38 · style-v101-ds 64 · style-v96 84 · style-arcade 61 · style.css 54 · style-v105 55 · style-v98-hub 36 · style-v95 33 · style-v92 26 · style-v93 18 · style-v107 15 · style-v109-clean 7 · style-v108 5 · style-v100 6 · style-gds 4 · style-v54 3 · style-v63-maps 3 · style-v106 1. (대부분 `--font-*`/`--gds-font` 변수 경유 → v109-clean 이 Noto 로 치환)
+
+### 6-3 `border-radius` / 버튼 높이 불일치 · 과밀 간격 의심 구간
+
+| # | 위치 | 값 | 문제 |
+|---|---|---|---|
+| 1 | `arcade-play.css:284–286` vs `arcade-play.css:2719` | `.v98-mode-row .arc-mode` min-height **40px** (특이도: ID2+클래스2) vs `.arc-mode` height **42px** (ID2+클래스1) | 허브 '플레이 모드' 버튼만 40px, 다른 모드 버튼 42px — 특이도 때문에 v83 통일 규칙(2719)이 패배 |
+| 2 | `arcade-play.css:2720` vs `style-v109-clean.css:1971` | `#worldMapModal .wm-pin` 44px·radius **12px** vs `#worldMapPins.v101-wm .wm-pin` 46px·radius **50%** | v83 월드맵 핀 통일(44·12px)이 특이도(ID1+클래스1 < ID1+클래스2)에서 패배 → 실제 46px 원형 유지 |
+| 3 | `arcade-play.css:2596` / `1606` / `2599` / `v109-clean.css:1271` | 결과 버튼 min-height 생존 **36px** · 매치3 **42px** · 아쿠아 **44px** · 기본 **44px** (+ `arcade-play.css:1317` plain 42px, `:1379` survival 38px) | 결과 카드 게임별 버튼 높이 36·38·42·44 혼재 |
+| 4 | `arcade-play.css:88` vs `:450` vs `:1882` | 타일킹 도구 `.v96-tkbtn` radius **13px**·h 44px / radius **15px**·h 46px / radius **14px**·h 48px | 같은 버튼 3중 정의(반지름 13/14/15) |
+| 5 | `arcade-play.css` vs `v109-clean` `.v98-play` | v109-clean:870 `height:38px; border-radius:999px` vs arcade-play:2705–2707 `40px; 12px` | 같은 특이도 → 뒤 로드인 arcade-play 승(최종 40px·12px). v109-clean 쪽 값이 죽은 규칙으로 남음 |
+| 6 | `arcade-play.css` `.v98-more` | v109-clean:876 38px vs arcade-play:2710 40px·12px (`:247` 42px) | 3중 정의 |
+| 7 | `arcade-play.css` `.v9-btn` | `style-v105.css:236–237` 10px/12px · `v109-clean.css:73` 14px · `v101-ds.css:254` 42px · `v109-clean.css:1271` 44px · `v109-clean:83–85` .small 34px | 레이어 누적(현재 최종은 v109-clean·arcade-play) |
+| 8 | `style-arcade.css:194–202` vs `v98-hub.css:160–161` vs `v101-ds.css:219` vs `v105.css:262–264` vs `v109-clean.css:904` vs `arcade-play.css:2713–2716` | `.arc-stage` 10px→12px→14px 혼재, 최종 arcade-play 12px·48px | 값 6중 정의(누적 땜질 흔적) |
+| 9 | 과밀 간격 (`gap ≤ 6px`) | arcade-play: 4px×26, 5px×24, 6px×24, 3px×20, 2px×12, 1px×3 · v109-clean: 6px×24, 5px×20, 4px×9, 3px×5, 2px×3, 1px×3 | v83 규칙은 `10px` 통일(arcade-play:2703·2712·2717·2722)인데 다른 규칙에 1~5px 다수 잔존 → 실화면 겹침·과밀 의심 구간 |
+| 10 | `border-radius` 분포 | arcade-play 179개: 999px 84 · 50% 18 · 14px 15 · 12px 11 · 18px 9 · 16px 7 · 20px 5 · 26px 5 · 13px 4 · 99px 3 · 15px 2 · 28px 1 · 24px 4. v109-clean 312개: 999px 71 · 14px 42 · 18px 30 · 5px 29 · 16px 28 · 50% 22 · 28px 28 28 0 0 ×19 · 28px 17 · 12px 15 · 4px 9 · 0 8 · 20px 6 · 99px 4 | 14/16/18px·12/13/15px·24/26/28px 가 섞여 있음 — "radius 12·14·18" 3단 규칙으로 정리 후보 |
+
+### 6-4 v96 나머지 5클래스 (`닌자·마녀·뱀파이어·드루이드·사제`) `armorOn=false` 상태 처리 여부
+
+**결론: 미처리(= 갑옷 벗기기 무효). 5클래스는 `armorOn=false` 해도 아무 변화 없음.**
+
+| 근거 | 위치 | 내용 |
+|---|---|---|
+| 캐주얼 처리 표 | `js/petland-hero.js:718–721` | `const _V83_CASUAL = { paladin: {hide:/^Paladin_/, helm:/^Paladin_Helmet/, …}, blackknight: {hide:/^BlackKnight_/, helm:/^BlackKnight_Head/, …} }` — **paladin·blackknight 2개만** |
+| 적용 조건 | `js/petland-hero.js:1040` | `if (gear.armorOn === false && _V83_CASUAL[cls]) { … _v83ApplyMysteryCasual(cls, model, opt) }` → ninja·witch·vampire·druid·cleric 는 `_V83_CASUAL[cls]` undefined → **분기 자체를 안 탐** |
+| 적용 함수 | `js/petland-hero.js:752–758` | `_v83ApplyMysteryCasual` 첫 줄 `const spec = _V83_CASUAL[cls]; if (!spec …) return null;` |
+| 스타터 3클래스 전용 표 | `js/petland-hero.js:160–162` | `D.STARTER_ARMOR_OFF_CELLS` / `STARTER_ARMOR_OFF_HIDE` 는 knight·ranger·mage 만 (nativeRigHero 경로 L463–470에서만 사용) |
+| 토글 진입점 | `js/petland-v95.js:206` `W.setArmorOn(on)` · `:205` `W.unequipAll()` | `h.armorOn=false` 저장 → `makeClassHero`(hero.js:860) 경유 → 위 1040 조건에서 5클래스 누락 |
+| 신규 7클래스 목록 | `js/petland-hero.js:54` `V96_NEW_CLASSES = { paladin, ninja, witch, blackknight, vampire, druid, cleric }` | 7 - 2(paladin·blackknight) = **5클래스** |
+| 보유 GLB | `assets/heroes/{ninja,witch,vampire,druid,cleric}.glb` | 메시 이름 접두어 조사 후 `_V83_CASUAL`에 5항목 추가 + 투구 = 머리 메시인지 확인 (`_v83BakeKnightHead` L723 재사용 여부) 필요 |
+
+### 6-5 (참고) 12px 미만 글자 — "절대 금지" 규칙 대비 잔여
+
+`arcade-play.css`: 66개 (`8`×2, `9.5`×4, `10`×10, `10.5`×14, `11`×17, `11.5`×19) — 예: L84·254·475·483–484·607·623·626–627·638·652·677·695·748·806·843·864·887–888·897–911·919·963·998·1047…
+`style-v109-clean.css`: 84개 (`8`×2, `8.5`×1, `9`×9, `9.5`×5, `10`×12, `10.5`×14, `11`×24, `11.5`×17) — 예: L172·234·257·266·285·288–290·300·311·325·375–378·423·434–435·439·444·454·462·465·472·492·502·517·522·535·540–541…
+(기준표 §15-5 "12px 미만 글자 0"과 충돌 — 정리 후보)
+
+---
+
+## 7. 미니게임 5종 핵심 지도
+
+### 7-0 공통 구조 (허브 → 진입 → 결과 → 보상 → 다음 단계)
+
+```
+허브 카드(V98.rowHtml petland-v98-hub.js:101) 
+  → [data-arc-start] 클릭 → AUI.bind(arcade-ui.js:1034) 위임 클릭
+  → (survival 이면 AUI.openSurvivalPrep arcade-ui.js:185 → data-sv-pick)
+  → AUI.startFromHub(arcade-ui.js:221) → D.app.enterArcade(gameId, stage, opts)(petland.js:179)
+  → setMode('arcade') → W.arcadeStart = startGame(petland-arcade.js:48) 
+       stage = clamp(round(stage||1),1,30)  ← 1차 상한 (L52)
+       → startRush L456 / startSurvival L1601 / W.startMatch3 L351 / tileking→
+         W.arcadeStart 래퍼(petland-v96-meta.js:33-39) → W['startV96_tileking'](stage 1~30 clamp L36)
+       → aqua: W.startV96_aqua(v106-games.js:1171) → aqStart(v106:437 clamp 1~30)
+  → 종료: 게임별 finish → D.arcadeResult(gameId, res)(data.js:887; v96-meta.js:65 래퍼가 4기둥 보상)
+  → W.onArcadeEnd(gameId, res)(petland.js:208 → v96-meta 보상 → story-ai.js:271 → onboarding.js:65)
+  → AUI.showResult(res, gameId)(arcade-ui.js:551; v96-meta.js:130 → v101.js:141 → v106:1998 래퍼)
+       advance = win && res.stage < 30       ← 2차 상한 (arcade-ui.js:570)
+       [data-res-next] → enterArcade(gid, Math.min(30, res.stage + 1)) ← 3차 상한 (arcade-ui.js:662)
+```
+
+| 공통 요소 | 위치 |
+|---|---|
+| 결과 데이터 기록·보상 1차 | `js/petland-data.js:887–960` `D.arcadeResult` — L890 `stage = clamp(res.stage|1, 1, 30)`; L901–902 `ag.best`, `ag.stars[stage]`; L934 survival 추가 보상 |
+| 통합 보상 2차(4기둥: 모험가 EXP·진화 사탕·오락실 티켓·카페 조각, 희귀/신화 드랍, 패스 XP) | `js/petland-v96-meta.js:64–124` (WIN 시 L75–85, 드랍 L99–121) |
+| 결과 모달 마크업 | `js/petland-arcade-ui.js:551–599` `AUI.showResult` (advance L570; 버튼 L589–592) |
+| 결과 버튼 바인딩 | `js/petland-arcade-ui.js:657–667` `AUI.bindResult` (again L661, next L662, hub L663, home L664) |
+| 30단계 S자 로드맵 지도 | `js/petland-v101.js:168–390` (`roadmapHtml` L188, `nextStage` L200, `openRoadmap` L338) — 결과 카드 로드맵 버튼 주입은 `:141–164` |
+| 로드맵 CSS | `style-v63-maps.css`(100줄) · `style-v101-ds.css:786–808` |
+| 결과 카드 `다음 단계` 상한 로직 | `arcade-ui.js:570` (`const advance = win && res.stage < 30;`) · `:590`(버튼 렌더) · `:662`(클릭 시 `Math.min(30, res.stage + 1)`) |
+| 허브 스테이지 잠금 | `petland-arcade-ui.js:102` `unlockedMax = Math.min(30, 1 + max(클리어 스테이지))`, `:104` 그리드 30칸, `:111` 도전 버튼 `Math.min(30, best||1)` / `petland-v98-hub.js:106–108`(허브 5종 목록, `best=clamp(ag.best,0,30)`, `unlockedMax=Math.min(30, …)`, 30칸) / `petland-v101.js:198–200` |
+| 스테이지 수 계약 | `petland-data.js:147` `D.ARCADE_STAGES = 30` |
+
+### 7-1 펫 서바이벌 (`petland-arcade.js` + `petland-v96-boss.js`)
+
+| 종류 | 이름 — 줄 |
+|---|---|
+| 업그레이드/무기/패시브/스타터/역할 | `SV_UPGRADES` L10 · `SV_WEAPONS` L1479 · `SV_PASSIVES` L1495 · `SV_STARTERS` L1502 · `SV_ROLES` L1512 |
+| 스테이지/챕터/바이옴 | `D.survivalStage` data.js:229–235 → **override v96-boss.js:14–20**(hpMul·spawnMul·spdMul 재조정) · `SV_THEMES` L1854 · `SV_CHAPTERS` L1894(5판 단위 6챕터) · `svChapterFor` L1929 · `SV_SAKU_BOOST` L1905 · `SV_BIOME_PAL` L2198 |
+| 시작/모드 | `startSurvival` L1601 (L1609 `S.mode`/`S.limit`: quick 180 · regular 600 · infinite 99999; L1612 `S.player` hp 130 · speed 5.2 · lvl 1) · `svXpNeed` L1555 |
+| 성장/전투 핵심 | `svSpawnEnemy` L2941 · `svPickRole` L2926 · `svDamageEnemy` L2984 · `svEstimateDps` L3044 · `svDraftCards` L3123 · `svApplyCard` L3138 · `svChestSpin` L3168 · `arcadeSurvivalContinue` L3196 · `finishSurvival` L3203 · `svDamagePlayer` L3214 · `svBreak` L3228 · `svPullGem` L3243 · `svAdaptQuality` L3253 |
+| 메인 루프 | `updateSurvival` L3323 (시간 컷: L3351 `_offerAt` → quick 은 2:30에 `S.paused='offer'`, regular 은 L3354 `finishSurvival(true)`) · `updateSurvivalCamera` L3853 · `updateSurvivalInstances` L3870 |
+| 3D 성검/오라/맵 생성 | `SV_SWORD_MODEL_LEN` L1719 · `SV_HOLY_LEN`~`SV_BODY_H` L1754–1758 · `svBuildColGrid` L1772 · `svNearCols` L1777 · `svCollide` L1784 · `buildSurvivalScene` L2659 · `svBuildEnemyPool` L2884 |
+| 보스 HP바/패턴 | v96-boss.js `tickBars` L110 · `barFor` L95 · `markLeader` L169 |
+| 결과 | `finishSurvival(win)` L3203–3213 (`D.arcadeResult('survival', {win, stage:S.stage, …})` L3207) — 여기서 결과는 `res.stage` 그대로 |
+
+### 7-2 3D 아쿠아 먹방 (`petland-v106-games.js` + `petland-v108-aqua3d.js`)
+
+| 종류 | 이름 — 줄 |
+|---|---|
+| 밸런스/데이터 | `AQ_ZOOM_MIN` L74 · `AQ_BOOST_CD` L75 · `AQ_TANK_TOP_W` L77 · `AQ_VIEW_MAX_HLOG` L78 · `AQ_CM_K` L83 · `AQ_CYCLE` L87 · `AQ_FOOD` L105–115 · `AQ_GOLD` L116 · `AQ_RIVAL_DEF` L117–133 · `AQ_INTRUDERS` L134–143 · `AQ_SPECIAL` L173 · `AQ_HATCH_BUFFS` L180 · `AQ_RARE_SKINS` L186 · `AQ_EGG_TIERS` L197 · `AQ_STAT_KEYS` L205 · `AQ_TIER_ART` L246 |
+| 스테이지 | `D.aquaStage` L269–275 (goalLv = min(14, 5+⌊(n-1)/3⌋), dur 90(무한), rivalSpd) · `aqBiomeIdx` L86 (5스테이지 단위 6바이옴) |
+| 성장/힘 공식 | `aqBaseStats` L214 · `aqApplyEggStats` L218 · `aqNeed` L255 · `aqRivalNeed` L256 · `aqRivalGrow` L257 · `aqFrenzyAt` L260 · `AQ_HIT_K` L266 · `aqHitRadius` L267 · `aqEffOf` L319 · `aqPlayerEff` L342 · `aqRivalCap` L345 |
+| 스폰 | `aqPickType` L351 · `aqSpawnFood` L364 · `aqSpawnSpecial` L394 · `aqSpawnSchoolFromEdge` L402 · `aqSpawnRival` L407 · `aqSpawnIntruder` L423 |
+| 시작/루프 | `aqStart` L436 (L437 clamp 1~30) · `aqEnsureBind` L524 · `aqBoost` L603 · `aqStep` L634 · `aqPlayerEat` L1001 · `aqHatchEgg` L1068 · `aqLevelCheck` L1118 (목표 달성 L1132 `goalReached=true`) |
+| 종료/결과 | `aqEndRun` L1147–1168 (outcome: eaten / clear / settle — L1151–1154; stars L1157–1158; `V96.end('aqua', …)` L1167) · `aqWin` L1169 · `aqLose` L1170 · 종료 트리거: 삼켜짐 L946 → `aqLose`, 「정산하고 나가기」 `:455` → `aqEndRun(g,true,'exit')` |
+| 렌더 | `aqDraw` L1198 · `aqDrawLabels` L1354 · `aqDrawHud` L1549 · `aqRoomBuild` L1755 · `aqEggBuild` L1802 · `aqEggDoHatch` L1870 · `W.aquaState` L1910 |
+| 결과 카드 전용 패치 | `petland-v106-games.js:1998–2034` (L2019 `oc !== 'clear'`면 `[data-res-next]`·로드맵 버튼 제거) |
+| 3D 수족관 | `petland-v108-aqua3d.js`: `AWW` L24 · `FOCUS_Y` L25 · `BED_Y` L27 · `SURF_Y` L28 · `VIEW_H_BASE` L29 · `GROW_ZOOM_START` L30 · `BIOMES` L33 · `FISH_MAP` L49 · `REEF_CREATURES` L62 · `VIS_BOOST` L65 · `CORE_FISH` L66 · `ALL_FISH` L68 · `TIER_ART` L73 · `prepFishTemplate` L163 · `prepReefTemplate` L243 · `reefSpawn` L281 · `buildFishEntity` L312 · `A3Sfx` L369 · `startLoad` L383 · `buildScene` L532 · `frame` L816 · `start` L1177 · `stop` L1197 |
+
+### 7-3 펫 러시 (`petland-arcade.js` + `petland-v96-boss.js`)
+
+| 종류 | 이름 — 줄 |
+|---|---|
+| 밸런스/데이터 | `RUSH_SPAWN_Z` L96 · `RUSH_WEAPONS` L98–104 · `RUSH_WKEYS` L105 · `RUSH_BIOMES` L108–115 · `rushBiomeFor` L116 · `RUSH_BVIS` L249 · `RUSH_BULLET_KINDS` L250 · `RUSH_BULLET_COLS` L926 · `rushWeaponProp` L153 · `rushApplyWeaponLook` L219 · `rushSquadDps` L229 |
+| 스테이지 | `D.rushStage` data.js:214–221 → **override v96-boss.js:21–29** (enemyHp·enemyRate·speed; speed += (n-8)*0.6% L27) |
+| 게이트/장애물 | `rushGateDraw` L251 · `rushBuildPlan` L329 · `spawnGateRow` L346 · `spawnHazardRow` L428 · `rushMakeBarrier` L399 · `rushMakeBarrel` L413 · `spawnHazardRow` L428 · `rushSpawnDue` L449 |
+| 시작/루프 | `startRush` L456 (`cfg.boss=true; cfg.bossHp=…` L459–460) · `buildRushScene` L493 · `rushApplyBiome` L732 · `updateRushInstances` L765 · `rushBuildEnemyPool` L848 · `rushSpawnEnemy` L896 · `rushHitEnemy` L927 · `rushKillEnemy` L945 · `rushHitBoss` L964 · `rushHurtPlayer` L972 · `breakBarrier` L988 · `explodeBarrel` L994 · `updateRush` L1006 |
+| 보스/결과 | `killRushBoss` L1367 · `finishRush` L1378–1387 — 종료 조건: `updateRush` L1364–1365 `traveled>=cfg.length && (!cfg.boss||bossDead)` → `finishRush(true)`; 분대 0 L985·L1082 → `finishRush(false)` |
+| 보스 패턴/HP바 | v96-boss.js `rushPattern` L30–88 · `tickBars` L110 (rush-hp) |
+
+### 7-4 매치-3 (`petland-match3.js` + `petland-match3-rescue.js`)
+
+| 종류 | 이름 — 줄 |
+|---|---|
+| 보드/규칙 | `N` L12(8×8) · `M3` L13 · `TART` L16 · `M3_TYPES` data.js:237–244 · `D.match3Stage` data.js:245–261 → **override match3.js:341–350**(moves = 36−⌊n/6⌋; 목표 2~3종) → **다시 override match3-rescue.js:12–18** |
+| 타일 | `M3Q` L26 · `tileImg` L27 · `tileSvg` L37–50 · `spBadge` L52 · `findRuns` L67 · `findComplexes` L73 · `findSquares` L87 · `findAnyMove` L102 |
+| 연출 | `renderBoard` L122 · `updateHud` L150 · `floatAt` L183 · `fxBurst` L198 · `fxBeam` L209 · `fxShock` L219 · `fxSpark` L226 · `fxGhost` L237 · `fxZap` L243 · `fxQuake` L261 · `fxPropArc` L275 · `FEVER_DUR` L303 · `feverCharge` L305 · `startFever` L315 · `fxBanner` L333 |
+| 시작/루프 | `goalsDone` L335 · `goalsRemain` L336 · `W.startMatch3` L351 · `W.stopMatch3` L382 · `goalNeededTypes` L385 · `pickPropTarget` L387 · `expandSpecials` L401 · `resolveCascades` L428 · `trySwap` L581 · `shuffleBoard` L699 · `sugarCrush` L713 |
+| 결과 | `match3Win` L736–756 (`D.arcadeResult('match3',{win:true, stage:M3.stage…})` L751) · `match3Lose` L757–769 (L763) |
+| 입력/힌트 | `onTap` L771 · `W.match3FindMove` L782 · `clearAutoHint` L785 · `showAutoHint` L788 · `W.updateMatch3` L800 · `W.match3State` L818 · `bind` L837 |
+| 구출(새장) 모드 | `petland-match3-rescue.js`: `ensureCages` L32 · `m3RescueInit` L60 · `m3RescueClear` L72 · `m3RescueHit` L78 · `m3RescueMove` L104 · `m3RescueWin` L112 · `match3State` L120 |
+
+### 7-5 펫 타일 킹 (`petland-v96-games-b.js`)
+
+| 종류 | 이름 — 줄 |
+|---|---|
+| 밸런스/데이터 | `TK` L495 · `TK_TYPES` L496–500(8종) · **`D.tileKingStage` L502–508** (types 5/7/9/12, groups 14~22 → tiles=groups*3, time 70+max(0,20−n), layers 3/4, blind n≥5, seq) · `TK_K`~`TK_CV_TOP` L516–528 · `TK_FLY_DUR` L522 · `TK_RAISE_MAX` L733 · `TK_TOOL_STYLE` L736 |
+| 레이아웃 | `tkTileSize` L509 · `tkCanvasH` L529 · `tkMeasure` L534 · `tkXf` L546 · `tkTrayCy` L578 · `tkRelayout` L580 · `tkLayout` L587 · `tkOverlap` L592 · `tkRecompute` L593 · `tkTrayRects` L731 · `tkRaiseRects` L734 |
+| 빌드/시작 | `tkBuild` L605 · `TK_TOOL_ART` L653 · `tkToolIconHtml` L659 · `tkGuardToolIcons` L664 · `TK_CHAPTER_NAMES` L682 · `tkChapterOf` L683 · `tileStart` L684–730 |
+| 도구/진행 | `tkToolJuice` L742 · `tkRaiseToggle` L754 · `tkSync` L773 · `tkItem` L803 · `tkLoseCheck` L834 · `tileTap` L838 · `tkFlyLand` L870 · `tkResolveTray` L875 (3매치 L876–906; **클리어 판정 L907–910** `left===0` → `V96.end('tileking',{win:true, stage:G.stage…})` L908) · `tileStep` L915 (타임아웃 패배 L917) · `tkFace` L943 · `tileDraw` L958 · `W.tileState` L1036 · `W.stopV96_tileking` L1037 |
+
+### 7-6 허브 숨김 10종 (코드 보존, 허브 목록에서만 제외)
+
+| 게임 | 파일·핵심 줄 | 스테이지 함수 |
+|---|---|---|
+| 붕어빵 `bungeo` | `petland-v96-games-a.js` `bungeoStart` L271 · `bungeoStep` L510 | `D.bungeoStage` L214 |
+| 블럭블라스트 `blockblast` | `blockStart` L1231 · `blockStep` L1347 · `blockDraw` L1358 | `D.blockStage` L1224 |
+| 애로우 `arrow` | `arrowStart` L1451 · `arrowStep` L1486 | `D.arrowStage` L1422 |
+| 포션소트 `potionsort` | `potionStart` L1563 · `potionStep` L1631 | `D.potionStage` L1543 |
+| 헬릭스 `helix` | `helixStart` L22 · `helixStep` L40 · `helixDraw` L90 | `D.helixStage` L17 |
+| 정리하우스 `tidy` | `tidyStart` L218 · `tidyStep` L379 · `tidyDraw` L421 | `D.tidyStage` L211 |
+| 펫도쿠 `petdoku` | `petland-arcade.js` `startPetdoku` L1390 · `updatePetdoku` L1476 | `D.petdokuStage` data.js:223 (`D.petdokuPuzzle` L308) |
+| 수박게임 `suika` | `petland-suika.js` `W.startSuika` L131 · `finish` 결과 L382/L397 | `D.suikaStage` data.js:263 (`MAX_TIER` suika:40) |
+| 두더지 팡 `mole` | `petland-mole.js` `W.startMole` L154 · `finish` L247 · `W.updateMole` L309 | `D.moleStage` data.js:269 |
+| 테트리스 `tetris` | `petland-v101-games.js` `tetrisStart` L430 · `ttStep` L551 · `ttLose` L531 | `D.tetrisStage` L394 |
+
+### 7-7 [추가 스캔 `#54497`] 미니게임 5종 클리어 후 `다음 단계` **상한/막힘 위치** (exact `파일:줄`)
+
+**공통: "다음 단계"는 3겹으로 30에서 막힌다. 30단계 클리어 시 `advance=false` → 버튼 자체가 안 뜬다(끝).**
+
+| # | 위치 | 코드 | 효과 |
+|---|---|---|---|
+| 1 | **`js/petland-arcade-ui.js:570`** | `const advance = win && res.stage < 30;` | **30단계에서 "다음 단계" 버튼 미생성** (버튼 렌더 조건 L590) |
+| 2 | **`js/petland-arcade-ui.js:662`** | `D.app.enterArcade(gid, Math.min(30, res.stage + 1), …)` | 클릭해도 30으로 clamp |
+| 3 | `js/petland-data.js:890` | `const stage = D.clamp(res.stage || 1, 1, 30);` | 보상·`ag.best`·별 기록을 30으로 clamp (L901) |
+| 4 | `js/petland-arcade.js:52` | `stage = clamp(Math.round(stage || 1), 1, 30);` (startGame) | 진입 stage clamp |
+| 5 | `js/petland-v96-meta.js:36` | `W['startV96_' + gameId](clamp(Math.round(stage||1),1,30), …)` | 타일킹 진입 clamp |
+| 6 | `js/petland-v106-games.js:437` | `stage = clamp(Math.round(stage||1),1,30)` (aqStart) · `:86` `aqBiomeIdx` 도 1~30 clamp | 아쿠아 진입 clamp |
+| 7 | `js/petland-data.js:147` | `D.ARCADE_STAGES = 30` | 전 게임 스테이지 계약값 |
+| 8 | 허브 잠금 상한 | `js/petland-arcade-ui.js:102`·`104`(30칸)·`111` / `js/petland-v98-hub.js:106`(`clamp(ag.best,0,30)`)·`107`(`unlockedMax=Math.min(30,…)`)·`108` / `js/petland-v101.js:199–200`(`best>=30 ? 30 : min(unlockedMax, best+1)`) | 30 이후 스테이지 선택 불가 |
+| 9 | 스테이지별 파라미터 clamp | `data.js:214–221` rushStage(`clamp(…,1,30)`) · `data.js:229–235` survivalStage · `data.js:245–261` match3Stage · `data.js:263–268` suikaStage · `data.js:269–283` moleStage · `data.js:223–228` petdokuStage · `v96-boss.js:15` survivalStage override(`clamp(…,1,30)` L15) · `:22` rushStage override · `match3.js:342` match3Stage override(내부 n을 baseStage의 clamp 30에 의존) · `match3-rescue.js:13` · `v96-games-b.js:503` tileKingStage(`clamp(…,1,30)`) · `v106-games.js:270` aquaStage(`clamp(…,1,30)`) · `v96-games-a.js` stage fns · `v101-games.js:59,394` | **30을 넘기면 30 값으로 고정** — 상한 확장 시 전부 함께 고쳐야 함 |
+| 10 | 게임별 결과 `stage` | 서바이벌 `arcade.js:3207` `stage:S.stage` · 러시 `arcade.js:1382` `stage` · 매치3 `match3.js:751`/`763` `stage:M3.stage` · 타일킹 `v96-games-b.js:835`(패배)·`908`(승리) `stage:G.stage` · 아쿠아 `v106-games.js:1167` `stage:G.stage` | 그대로 `res.stage`로 반환 |
+| 11 | **아쿠아만 추가 차단** | `js/petland-v106-games.js:2019` — `if (oc !== 'clear') el.querySelectorAll('[data-res-next],[data-v101-res-roadmap]').forEach(b=>b.remove())`; outcome 판정 `:1151–1154` (`eaten`/`goalMet→'clear'`/`'settle'`) | 목표 미달 정산·삼켜짐 카드에서 다음 단계 제거(의도). **`clear` 는 `win=true && stage<30` 이어야 다음 단계 표시** |
+| 12 | 서바이벌 승리 조건 | `arcade.js:3351–3354`: quick 은 `limit-30`(2:30)에 `S.paused='offer'` → `arcadeSurvivalContinue` L3196 (`settle` → `finishSurvival(true)` L3198 / `regular` → L3354 `finishSurvival(true)`), infinite 는 사망까지 무한 | 3분 빠른 판은 '정산'해야 win=true — 정산 후에도 위 1~3번에서 30 상한 |
+| 13 | 타일킹 승리 조건 | `v96-games-b.js:907–910` `left===0` → `V96.end('tileking',{win:true…})`; 패배 `:835`(트레이 7칸)·`:913`·`:917`(시간 0) | 승리 시 stage 그대로 → 위 1~3번 상한 |
+| 14 | 매치3/러시 승리 조건 | `match3.js:736`(goalsDone → match3Win L751) · `arcade.js:1364–1365`(러시 length+보스 격파 → finishRush(true)) | 동일 |
+
+**→ ?v=84 "계속 이어서" 구현 시 손대는 최소 세트**: `arcade-ui.js:570,662` · `data.js:147,890` · `arcade.js:52` · `v96-meta.js:36` · `v106-games.js:437` · 스테이지 함수들의 `1,30` clamp 6곳(`data.js:214,229,245,263,269,223` + `v96-boss.js:15,22` + `match3.js:341` + `v96-games-b.js:503` + `v106-games.js:270`) + 허브 30칸/잠금(`arcade-ui.js:102–111`, `v98-hub.js:106–108`, `v101.js:199–200`). 30 이후는 스케일 함수가 `Math.round(n)` 그대로 계산하도록 상한만 풀고, 허브 그리드는 30칸을 유지하되 30 클리어 후엔 "무한/다음 챕터"로 이어가게.
+
+---
+
+## 8. 본게임 핵심 지도
+
+### 8-1 [추가 스캔 `#54497`] 던전 보스 격파 후 **진행 불가(소프트락)** — 원인 `파일:줄`
+
+**증상**: 던전 수호자 격파 → 보상 카드("전설의 문이 열렸다!") → 「계속 탐험」 눌러도 이동·공격·스킬·회피가 전부 죽어 조작 불가. 새 층/포털/재입장 루프 없음.
+
+| 단계 | 위치 | 코드/내용 |
+|---|---|---|
+| 보스 HP 0 → 상태 전환 | **`js/petland-dungeon.js:555`** | `B.alive=false; B.state='dead'; B.t=0; G.state='clear';` ← **`state='clear'`로 바뀌는 유일한 곳** |
+| 보상 계산(cleared++) | `js/petland-dungeon.js:556` → `js/petland-data.js:997–1005` `D.dungeonBossReward()` | `d.cleared=(d.cleared||0)+1; d.bossDefeated=true; d.rareUnlocked=true;` 첫 격파 400코인·황금진화2·간식3·rare펫, 반복 120코인·1·1. **층수/난이도 스케일 없음(`cleared`는 카운터로만 씀)** |
+| 클리어 카드 | `js/petland-dungeon.js:561` → `js/petland.js:240–252` `W.onDungeonClear` | 버튼 2개: `#dgClearStay`「계속 탐험」 L248 · `#dgClearExit`「광장으로」 L248 |
+| **「계속 탐험」 핸들러** | **`js/petland.js:250`** | `st.addEventListener('click', () => { cl.classList.remove('on'); });` — **오버레이만 닫고 `G.state='clear'`를 되돌리지 않음** ← 버그의 직접 원인 |
+| 이동 가드 | `js/petland-dungeon.js:930` | `if (G2.state === 'play') { … canWalk 이동 … }` → clear면 **이동 정지** |
+| 자동 공격 가드 | `js/petland-dungeon.js:1056` | `if (G2.state === 'play') { … W.dungeonForceAttack(); }` |
+| 공격/스킬/회피 가드 | `js/petland-dungeon.js:626` (`dungeonForceAttack` → `if (… state !== 'play') return {ok:false}`) · `:654` (`dungeonForceSkill`) · `:679` (`dungeonDodge`) | clear면 전부 `{ok:false}` |
+| 보스 부활/재등장 없음 | `js/petland-dungeon.js:471` `makeBoss()` (enterDungeon L503–528에서만 재생성), `:1120–1122` `B.state==='dead'` 소멸 연출만 | clear 후 `spawnMobsForRun`·`makeBoss` 재호출 없음 |
+| 「광장으로」 핸들러 | `js/petland.js:251` → `exitDungeon()` `petland.js:226–238` → `W.exitDungeon()` `petland-dungeon.js:530–533` | `exitDungeon` 은 `'play' || 'clear'` 를 받아 `state='idle'` (grep로 확인: **'clear'를 처리하는 곳은 여기 L531 vs L503 enterDungeon 뿐**) |
+| 재입장 | `petland.js:211–224` `enterDungeon()` → `W.enterDungeon()` `petland-dungeon.js:503–528` | `G.state='play'`로 리셋·몹/보스 재생성. **같은 맵·같은 HP(고정 180)·스케일 없음** (cleared 무시). 필드 컨텍스트 L113 `ctx.type==='dungeon'` → enterDungeon |
+| 던전 나가기 버튼 | `js/petland.js:522` `#dungeonExit` → exitDungeon() | clear 중에도 동작 |
+| **다음 층·포털·루프 코드 존재 여부** | grep `portal|nextFloor|다음 층|floor` 결과: `teleRing`(보스 텔레그래프 링 L347·881)과 바닥 텍스처뿐 — **다음 층/포털/반복 루프 구현 0** | `floorTex` L91 등 |
+
+**→ ?v=84 수정 최소안**
+1. `petland.js:250` 에서 오버레이를 닫을 때 `const g=W.dungeon; if(g && g.state==='clear') g.state='play';` (계속 탐험 = 다시 조작 가능) — 단 보스는 dead 상태라 `makeBoss` 없음; 몹도 다 잡았으면 탐험만 가능.
+2. 반복 진행을 원하면 `petland.js:250` 또는 `onDungeonClear` 의 계속 탐험 핸들러에서 `W.enterDungeon()` 재호출 + `cleared` 배율(예: `hp = 180*(1+cleared*0.25)`, `dgMobHpFor` L398·`dgBossHpFor` L399에 `D.game.dungeon.cleared` 곱) 로 **다음 층** 구현, 보상은 `D.dungeonBossReward` (data.js:997)의 `first` 분기로 이미 반복 보상 처리.
+3. 또는 `petland-dungeon.js:555` 근처에서 `G.state='clear'` 대신 클리어 카드 표시용 플래그(`G.clearCard=true`)로 분리하고 이동 가드(:930)는 그대로 두면 「계속 탐험」과 충돌 없음.
+
+### 8-2 광장·필드 (`petland-world.js`, `petland-wild-v93.js`, `petland.js`)
+
+| 시스템 | 위치 |
+|---|---|
+| 필드 씬/업데이트 | `W.buildFieldScene` world.js:748 · `W.updateField` :1822 · `W.fieldBasis` :1819 · 카메라 `W.setCam` :1803 / `W.orbitCam` :1804 / `W.zoomCam` :1805 / `W.resetCam` :1806 |
+| 충돌/통행 | `W.canWalk` :2240 · `W.pushOutSolid` :2262 · `W.hitRock` :2402 · `W.updateRocks` :2427 · 나무 가림 페이드 `_updateFieldOcclusion` :2197 (`_mkInstFade` :2172) |
+| 상호작용/컨텍스트 | `W.findContext` :2459 · `W.boothEnter` :2285 · `W.updateBoothBadges` :2297 · `W.startCapture` :2448 · `W.updateEnemyHpBars` :2362 · `W.drawMinimap` :2480 · `W.guideTargets` :1662(천사 길잡이) · `W.fairySay` :1702 |
+| 야생 펫/몬스터 | `petland-wild-v93.js`: `WILD` L10 · `CAMP_DEFS` L11 · `REGION_ROSTER` L24 · `buildEcosystem` L203 · `spawnMob` L239 · `updateWild` L286 · `hurtHero` L393 · `hitMob` L415 · `killMob` L428 · `openChest` L457 · `freeCage` L466 · `strike` L480 · `W.resolveStarterImpact` L515 · `W.initWildV93` L545 |
+| 스폰/파티 | `W.spawnWildPets` world.js:1628 · `W.spawnPartyPets` :1646 (v96-core:192 재정의) |
+| 모드/루프 | `petland.js`: `setMode` :17 · `beginField` :50 · `frame` :530(루프) · `initCanvasTouch` :367 · `initJoy` :255 · `doContext` :107 · `jumpPlayer` :342 |
+
+### 8-3 던전·보스 (`petland-dungeon.js`, `petland-v96-boss.js`, `petland-sakuga-vfx.js`)
+
+| 시스템 | 위치 |
+|---|---|
+| 레이아웃 | `CORR_HALF` :14 · `ROOM_DEFS` :15–28 (12방, 170×210m) · `ROOM_EDGES` :29 · `generateDungeon` :33 · `G.roomAt` :48 · `G.canWalk` :54 · `G` 객체 :39 |
+| 씬/방 | `W.buildDungeonScene` :67 · `W.enterDungeon` :503 · `W.exitDungeon` :530 |
+| 몹/보스 스탯 | `dgHitDmg` :397 · `dgMobHpFor` :398 · `dgBossHpFor` :399 · `mobPlan` :400 · `spawnMobsForRun` :455 · `makeBoss` :471 · `MOB_ROLES` :379 · `ROOM_SRC` :388 |
+| 전투 | `W.dungeonHitBoss` :537 (L539–544 반격 +25%, L555 clear) · `damageMob` :590 · `hitMobsInRange` :612 · `W.dungeonForceAttack` :625 · `W.dungeonForceSkill` :653 · `W.dungeonDodge` :678 · `dgWallFade` :820 · `beginSlam` :868 |
+| 보스 AI | `updateDungeon` :902–1165 (보스 상태 L1067–1122; patrol/tele/stun; `B.state='dead'` L1120) · `resetGuardian` :891 |
+| 맵/텔레포트 | `drawDungeonMap` :725 · `W.dungeonToggleMap` :812 · `W.dungeonState` :1167 · `W.dungeonTeleport` :1191 |
+| 보스 격파 연출/보상 | `W.dungeonHitBoss:557–561` → `D.dungeonBossReward` data.js:997 → `W.onDungeonClear` petland.js:240 |
+| 히어로 던전 모션 | hero.js `W.heroDungeonStrike` :1154 · `lockTarget` :1262 · `clearTargetLock` :1268 |
+| VFX | sakuga-vfx.js `SAK.play` :139 · `SAK.hit` :204 · `SAK.slash` :212 · v96-fx.js `FX.boom` :101 · `V96.end` :153 |
+
+### 8-4 카페 (`petland-world.js`, `petland-life.js`, `petland-v94.js`, `petland-ui.js`)
+
+| 시스템 | 위치 |
+|---|---|
+| 카페 씬 | `W.buildCafeScene` world.js:2543 · `W.rebuildCafeFurniture` :2651 · `W.cafePushOut` :2688(충돌) · `W.spawnCafePets` :2697 · `W.cafeFeed` :2730 · `W.cafeVipSpawn` :2751 · `W.cafeVipClear` :2765 · `W.updateCafe` :2768 |
+| AI/손님 | life.js `AI` :350 · `W.cafeAIInit` :378 · `W.updateCafeAI` :398 · `W.cafeInteract` :510 · `W.cafeEditEnter` :528 · `W.cafeEditExit` :529 · `cafePickAt` :551 · `bindCafeInput` :571 · `W.cafeCameraState` :623 |
+| 꾸미기 트레이 | v94.js `UI.cafeTrayRender` :25 · `UI.cafeTrayOpen` :59 · `UI.cafeTrayClose` :65 · `UI.cafeTrayPlaceOwned` :69 · `UI.initV94` :110 |
+| 카페 UI | ui.js `UI.enterCafeUI` :387 · `UI.exitCafeUI` :392 · `UI.updateCafeHud` :393 · `UI.renderFurnBar` :416 · `UI.cafeClickFurn` :433 · `UI.feedClick` :451 · `UI.cafeCycleTarget` :475 |
+| 가구/경제 데이터 | data.js `D.furnCharm` :678 · `D.placeFurniture` :714 · `D.furnCostNow` :690 · `D.furnOwnedCount` :688 · `D.charm` :683 |
+
+### 8-5 가방·장비 (`petland-ui.js`, `petland-v95.js`)
+
+| 시스템 | 위치 |
+|---|---|
+| 가방 열기/렌더 | ui.js `UI.openBag` :232 · `UI.renderBag` :234 → v95.js `UI.renderBag` :320 · `equipHtml` :339 · `armorCard` :330 · `bagToast` :379 |
+| 장비 상태/장착 | v95.js `D.registerClassEquipment` :90 · `D.defaultEquip` :98 · `D.equipOwned` :101 · `D.equipLv` :107 · `D.equipBonus` :108 · `D.upgradeCost` :109 · `W.equipState` :147 · `W.equipItem` :184 · `W.unequipItem` :194 · `W.buyEquip` :208 · `W.upgradeEquip` :218 · `W.autoEquipBest` :229 |
+| 갑옷/무기/방패 토글 | `W.setShieldOn` :203 · `W.unequipAll` :205 · `W.setArmorOn` :206 · `W.setWeaponOn` :207 |
+| 스탯/체력 반영 | `heroMaxHp` :115 · `W.heroDamageTaken` :121 · `W.syncHeroHealth` :127 · `refreshHeroNow` :178 |
+| 영웅 장비 시각(빌드) | v95.js `bakeEquips` :251 · `W.heroGear` :299 → hero.js `W.heroGear` :57 · `W.makeClassHero` :860 |
+
+### 8-6 도감 (`petland-ui.js`, `petland-v96-codex.js`)
+
+| 시스템 | 위치 |
+|---|---|
+| 도감 열기/닫기 | ui.js `UI.openCodex` :162 · `UI.closeCodex` :168 · `UI.codexClick` :229 |
+| 도감 렌더(v96 최종) | v96-codex.js `UI.renderCodex` :200 · `ensureCodexUi` :52 · `petCard` :74 · `petDetail` :98 · `charsTab` :168 · `gearTab` :182 · `furnTab` :191 · `CXMS_STEPS` :16 · `CXMS_REWARD` :17 · `cxSweep` :271 |
+| 도감 진행/보상 | data.js `D.codexCount` :578 · v96-codex.js `cxmsClaimed` :18 · `cxmsGrant` :19 |
+
+### 8-7 상점·경제 (`petland-life.js`, `petland-v96-meta.js`, `petland-data.js`)
+
+| 시스템 | 위치 |
+|---|---|
+| 상점·플리마켓 | life.js `MARKET` :80 · `SHOP` :186 · `shopItems` :264 · `W.openShop` :262 · `W.renderShop` :281 · `W.bindShop` :311 |
+| 경품 교환소/패스/출석/스타터/뽑기 | v96-meta.js `V96.openExchange` :213 · `V96.buyExchange` :222 · `gachaRoll96` :254 · `V96.openGacha` :314 · `V96.gachaPull` :336 · `D.PASS_REWARDS` :380 · `V96.openPass` :392 · `V96.claimPass` :405 · `V96.buyPremiumPass` :413 · `V96.loginInfo` :430 · `V96.openLogin` :437 · `V96.claimLogin` :452 · `V96.openStarter` :460 · `V96.buyStarter` :476 · `V96.open` :522 |
+| 뽑기(v92) | v92.js `GACHA` :367 · `gachaRoll` :368 · `UI.openGacha` :398 · `UI.runGacha` :406 · `UI.skipGacha` :431 |
+| 재화/일일 | data.js `D.arcadeResult` :887 · `D.grantPet` :581 · `D.grantXp` :599 · `D.feedDish` :609 · `D.useTreat` :627 · `D.checkCharmGrants` :732 |
+
+### 8-8 월드맵 (`petland-arcade-ui.js`, `petland-v101.js`, `petland-dungeon.js`)
+
+| 시스템 | 위치 |
+|---|---|
+| 월드맵 열기/닫기/핀/순간이동 | arcade-ui.js `MAP_POIS` :731 · `AUI.openWorldMap` :745 · `AUI.closeWorldMap` :765 · `W.fastTravel` :766 · `AUI.bindWorldMap` :782 · `AUI.zoneInfo` :995 · `AUI.updateZoneChip` :1002 |
+| 미니게임 단계 로드맵(v101) | v101.js `ensureRoadmap` :168 · `roadmapHtml` :188 · `openRoadmap` :338 |
+| 던전 미니맵 | dungeon.js `drawDungeonMap` :725 · `getMapCanvas` :696 |
+| 월드맵 CSS | `style-v63-maps.css`(100줄) · `style-v109-clean.css:1971–2011`(핀 12구역) · `arcade-play.css:2720` |
+
+### 8-9 오락실 허브 (`petland-arcade-ui.js`, `petland-v98-hub.js`, `petland-v101.js`)
+
+| 시스템 | 위치 |
+|---|---|
+| 허브 열기/닫기/목록 | arcade-ui.js `AUI.openHub` :62 · `AUI.closeHub` :70 · `AUI.updateHubLive` :71 · `AUI.renderHub` :88 → **v98-hub.js `AUI.renderHub` :198** · `V98.rowHtml` :101 · `renderListHub` :170 · `HUB_FIVE` :179 · `HIDDEN_HUB_GAMES` :177 |
+| 허브 상단(마스터/핫타임/모드) | v98-hub.js :185–200 (모드 버튼 `data-arc-mode`, 핫타임) · arcade-ui.js `fmtTime` :75 · `D.arcadeHotInfo` data.js |
+| 게임 시작 | `AUI.startFromHub` :221 · `AUI.openSurvivalPrep` :185 · `AUI.showGameUI` :230 · `AUI.exitGameToField` :247 · `AUI.exitGameToHub` :254 |
+| 결과 | `AUI.showResult` :551 · `AUI.hideResult` :656 · `AUI.bindResult` :657 |
+| 서바이벌 영구강화 상점 | `AUI.renderSvShop` :159 · `AUI.openSvShop` :176 · `W.arcadeBuyUpgrade` arcade.js:20 · `W.arcadeUpgradeSpent` :29 · `W.arcadeRefundUpgrades` :30 |
+| V59 초슬림 HUD(5종 공통) | arcade-ui.js `V59` :1114 · `V59_CLK` :1115 · `V59_TIPS` :1116 · `V59_ICONS` :1123 · `V59_RUSH_ART` :1130 · `V59_SVG_BACK/MORE` :1131–1132 · `V59_TK_ICONS` :1133 · `V59_TK_TQ` :1136 · `V59.model` :1229 · `V59.ensure` :1315 · `V59.apply` :1345 · `V59.show` :1381 · `V59.tick` :1387 · `V59.openMenu` :1507 · `V59.toggleMute` :1527 · `V59.retry` :1543 |
+| 채팅/멀티/모험가 | arcade-ui.js `chatAdd` :794 · `AUI.openChat` :806 · `AUI.openMP` :881 · `AUI.openHeroPicker` :895 · `MP` :815 |
+
+### 8-10 아레나(결투장) (`petland-world.js`, `petland-ui.js`, `petland.js`)
+
+| 시스템 | 위치 |
+|---|---|
+| 씬/시작 | world.js `W.buildArenaScene` :2870 · `W.updateArenaCrowd` :3007 · `W.arenaStart` :3185 · `W.arenaClear` :3729 · `W.arenaState` :3737 · `W.arenaForfeit` :3145 |
+| 전투 | `W.arenaAttack` :3064 · `W.arenaSkill` :3097 · `W.arenaRush` :3297 · `W.arenaDash` :3328 · `W.arenaHeal` :3345 · `W.arenaSwap` :3357 · `makeFighter` :3155 · `doHit` :3242 · `damagePlayer` :3265 · `killFighter` :3287 · `finishArena` :3404 · `W.onArenaEnd` :3446 |
+| UI | ui.js `UI.openLadder` :278 · `UI.showArenaBattle` :300 · `UI.renderArenaBattle` :309 · `UI.showArenaResult` :339 · petland.js `enterArena` :139 · `exitArena` :155 · `onArenaWin` :166 · `onArenaLose` :171 |
+| 아레나 FX | arcade-ui.js `AUI.updateArenaFx` :969 |
+
+### 8-11 타이틀·온보딩·스토리 (`petland-v96-title.js`, `petland-v96-onboarding.js`, `petland-cinematic.js`, `petland-story-ai.js`, `petland-frontend.js`)
+
+| 시스템 | 위치 |
+|---|---|
+| 타이틀 | v96-title.js `BANTER` :7 · `liveBubbles` :15 · `applyFormation` :27 · `W.titleBubble` :58 · `W.titleEmote` :63 · `W.updateTitle` :72 · v98-hub.js `V98.LOGO_SVG` :41 · `V98.installTitleLogo` :43 · `titleLive` :254 |
+| 온보딩/컷신 | v96-onboarding.js `D.advanceStory` :17 · `D.currentStory` :32 · `D.skipStory` :33 · `D.resumeStory` :34 · `V96.refreshFtue` :36 · `cutStep` :133 · `finishCutscene` :187 · `V96.openCutscene` :197 · cinematic.js `create` :15 |
+| 스토리/퀘스트 | story-ai.js `SAI.tikitaka` :49 · `SAI.retort` :72 · `SAI.npcLine` :154 · `QUESTS` :189 · `SAI.quest` :198 · `SAI.renderQuest` :230 · `SAI.openDirector` :241 · `W.onArcadeEnd` 훅 :271 · `SAI.init` :297 |
+| 프론트 | frontend.js `state` :5 · `ready` :27 · `hideLoading` :42 · `start` :43 · `toggleScene` :45 · `replay` :51 · fullscreen.js `toggle` :21 |
+
+### 8-12 오디오·사운드 (`js/audio.js` — `window.GameAudio`)
+
+| 시스템 | 위치 |
+|---|---|
+| 엔진 | `window.GameAudio` :2 · `POOLS` :5–50(효과음 풀) · `MOOD_ALIAS` :62 · `BGM_SONGS` :221–320(plaza 222·cafe 232·night 242·arena 252·arcade 265·forest 279·dungeon 309) · `MG_THEMES` :322–415 → `mg_*` 13곡 등록 L416 |
+| BGM | `ensureBgm` :200 · `fadeBgm` :210 · `bgmMakeBus` :427 · `bgmSwitch` :436 · `bgmTick` :511 |
+| 합성/효과 | `playBuf` :546 · `tone` :723 · `noise` :741 · `chime` :760 · `unlock` :767 · API 반환 :822 |
+| 공개 API | `setVolumes` :829 · `setMood` :831 · `minigameMood` :834 · `status` :835 · `victory` :925 · `pdWin` :950 · `jingleWin` :954 · `bgmInfo` :981 |
+| 게임별 호출점 | 러시/매치3 결과 `Sfx().jingleWin` arcade.js:1385 · `W.dungeonHitBoss` victory dungeon.js:560 · `enterDungeon` setMood('dungeon') :525 · 미니게임 진입 `startGame` L57 `minigameMood(gameId)` · $v=53 VFX/사운드 `petland-v96-fx.js` |
+
+### 8-13 VFX (`petland-sakuga-vfx.js`, `petland-v96-fx.js`, `petland-v106-games.js`)
+
+| 시스템 | 위치 |
+|---|---|
+| Sakuga 셀 VFX | sakuga-vfx.js `SAK` :94 · `SAK.play` :139 · `SAK.remove` :198 · `SAK.stopAll` :199 · `SAK.palForClass` :201 · `SAK.palForHex` :202 · `SAK.hit` :204 · `SAK.slash` :212 |
+| FX 붐/파티클 | v96-fx.js `FX` :31 · `FX.boom` :101 · `FX.boomAt` :128 · `FX.clearTag` :139 · `V96.end` :153 · `microShake` :93 |
+| 아쿠아 폭발 | v106-games.js `aqBoom` :621 · `aqBanner` :618 |
+| 기준 | `docs/GAME-REFERENCE-STANDARDS.md` §16 VFX & 게임 쥬스 (L302–357) |
+
+### 8-14 충돌체 일람
+
+| 영역 | 함수 | 위치 |
+|---|---|---|
+| 필드 | `W.canWalk` · `W.pushOutSolid` · `W.hitRock` · `W.updateRocks` | world.js:2240 · 2262 · 2402 · 2427 |
+| 카페 | `W.cafePushOut` | world.js:2688 |
+| 던전 | `G.canWalk`(방 원+회랑 선분) · `mob` 추격/공격은 거리 판정 | dungeon.js:54 (방/회랑 `distSeg` :10) |
+| 서바이벌 | `svBuildColGrid` · `svNearCols` · `svCollide` (원형 슬라이딩) | arcade.js:1772 · 1777 · 1784 |
+| 아쿠아 | `aqHitRadius`(effPx×1.38) · `AQ_HIT_K` | v106-games.js:267 · 266 |
+| 타일킹/매치3 | 격자 인덱스(`tkOverlap`·`findRuns`) | games-b.js:592 · match3.js:67 |
+| 필드 야생 | `hitMob` · `killMob` · `hurtHero` · `strike` · `W.resolveStarterImpact` | wild-v93.js:415 · 428 · 393 · 480 · 515 |
+
+---
+
+## 9. 다음 판(`?v=84`)에 바로 넣을 수 있는 우선순위 TOP 10 (`파일:줄`)
+
+| 순 | 항목 | 원인/현재 위치 (`파일:줄`) | 수정 지점 |
+|---:|---|---|---|
+| **1** | **[#54497] 던전 보스 격파 후 이동·공격 정지(소프트락)** | `petland-dungeon.js:555` `G.state='clear'` → `:930` 이동 가드·`:1056` 자동공격·`:626/:654/:679` 액션 `{ok:false}`. `petland.js:250` 「계속 탐험」은 오버레이만 닫음 | `petland.js:250` 에서 `g.state='play'` 복구(+ 원하면 `W.enterDungeon()` 재호출로 다음 층/`cleared` 스케일 — `data.js:997` 반복 보상). `petland-dungeon.js:555`는 `clear` 대신 `clearCard` 플래그 분리도 가능 |
+| **2** | **[#54497] 미니게임 5종 클리어 후 `다음 단계` 30 상한/막힘** | `petland-arcade-ui.js:570` `advance = win && res.stage < 30`, `:662` `Math.min(30, res.stage+1)`, `petland-data.js:890`·`147`, `petland-arcade.js:52`, `petland-v96-meta.js:36`, `petland-v106-games.js:437`, `data.js:214/229/245/263/269/223`, `v96-boss.js:15/22`, `match3.js:342`, `v96-games-b.js:503`, `v106-games.js:270`, 허브 `arcade-ui.js:102–111`·`v98-hub.js:106–108`·`v101.js:199–200` | 상한 상수(`ARCADE_STAGES` 30) 제거·확장 + `advance` 조건을 `win`만으로 + 스테이지 함수 clamp를 `Math.round(n)` 무제한 스케일로 + 30 이후 허브 노출("다음 챕터"). `v106-games.js:2019` 의 `oc !== 'clear'` 제거는 하지 말 것(settle/eaten 은 의도) |
+| **3** | **여기어때 잘난체 미적용 (전역 Noto Sans KR)** | `style-v109-clean.css:16` `--cln-font:'Noto Sans KR'…`, `:18`·`:24` 토큰 덮음, `:28` `html body *:not(svg){font-family:var(--cln-font)!important}`. `style-v96.css:5` Jalnan `@font-face` 는 살아 있음 | `style-v109-clean.css:16` 의 `--cln-font` 첫 항을 `'Jalnan'`(폴백 Noto)으로 — 또는 L28 규칙을 제거하고 `style-v100.css:14` Jalnan 토큰 복원. 기준표 `GAME-REFERENCE-STANDARDS.md:143·207` |
+| **4** | **전투 스킬 버튼 4클래스 단색 선 `.svg`** | `petland-v92.js:257`(barbarian battle-axe.svg)·`:259`(paladin round-shield.svg)·`:261`(witch skill-nova-blue.svg)·`:265`(cleric skill-heal.svg) → CSS `arcade-play.css:702·706·708·712` `#btnSkill[data-art=…]::before` | 3D/컬러 아이콘(`assets/artpack/survival-aqua/*.webp`·`assets/ui/combat/*.webp` 등)로 교체, CSS 4줄 URL 교체 |
+| **5** | **HUD·메뉴·로비 잔여 단색 선 SVG (index 정적 27개 + 결과 카드)** | `index.html:36,146,150,151,154–156,163–164,189–194,236,289,386,311–316,335–337`; `petland-arcade-ui.js:573`(타일킹 등 결과 엠블럼 `UI.icon('trophy')`)·`:580–588`; `petland-mole.js:31,40,50,51`; `petland-v92.js:784`; `petland-v95.js:453`; `petland-v106-games.js:1759` | CSS `::before` 3D 이미지(허브 `arcade-play.css:2725–2748` 방식)로 순차 치환. 결과 엠블럼은 4종처럼 `res-emblem-img` webp 분기 추가 |
+| **6** | **캔버스 비-Jalnan 폰트 21줄** | `petland-arcade.js:299,316` · `petland-suika.js:618,673,701` · `petland-v96-games-a.js:744,749,926,951,961,1029,1052,1063,1065,1133,1157,1526,1530` · `petland-v96-games-b.js:488` · `petland-world.js:1142,2533` | 문자열의 `Jua`/`Fredoka`/`Arial`/`sans-serif` → `Jalnan` (캔버스 Jalnan 79줄과 동일 패턴) |
+| **7** | **v96 나머지 5클래스 `armorOn=false` 미처리** | `petland-hero.js:718–721` `_V83_CASUAL` 에 paladin·blackknight 만; `:1040` 조건이 `_V83_CASUAL[cls]` 필수; `:160–162` 스타터 표는 knight/ranger/mage 만 | `_V83_CASUAL` 에 ninja·witch·vampire·druid·cleric 5태그 추가(메시 접두사 확인 필요: `assets/heroes/{ninja,witch,vampire,druid,cleric}.glb`), 투구=머리 메시면 `_v83BakeKnightHead`(:723) 재사용 |
+| **8** | **버튼 높이·radius 불일치 4건** | `arcade-play.css:284`(arc-mode 40px vs `:2719` 42px) · `arcade-play.css:2720`(wm-pin 44/12 vs `style-v109-clean.css:1971` 46/50%, 특이도 패배) · 결과 버튼 `arcade-play.css:2596`(36)/`:1606`(42)/`:2599`(44)/`v109-clean:1271`(44) · 타일킹 `.v96-tkbtn` `arcade-play.css:88`(13px/44)·`:450`(15px/46)·`:1882`(14px/48) | 값 하나로 통일: mode 42px·12px / wm-pin 44px·12px(v109-clean:1971에 `!important` 덮기) / 결과 버튼 44px / tkbtn 14px·46px |
+| **9** | **캐시버스터 스테일 상수·URL 100+곳** | §4-1 표: `petland-v96-core.js:287`(`?v=37`) · `petland-v106-games.js:88`(`?v=37`)·`:194`·`:1814`·`:1816`·`:1866`(`?v=55`) · `petland-v101.js:17`·`petland-v108-aqua3d.js:20`(`?v=55`) · `petland-v100.js:11`(`?v=37`) · `petland-arcade-ui.js:1136`(`?v=54`) · `petland-v96-games-b.js:654–657`(`?v=54`) · `petland-v98-hub.js:133`(`?v=37`) · `petland-dungeon.js:966`(`?v=54`) · `petland-v101.js:271`(`?v=63`) + CSS `style-v101-ds.css` 33곳·`style-v98-hub.css` 12곳·`arcade-play.css` 20곳(§4-2) | 상수(`AV`/`Q`/`AQ_Q`/`MG_BASE`/`V59_TK_TQ`)를 현재 버전으로 일괄 치환 + CSS url 쿼리 일괄 치환(스크립트 1회) |
+| **10** | **12px 미만 글자 150개 · 과밀 gap ≤6px 120+개** | §6-5: `arcade-play.css` 66곳(예: L84,254,475,483–484,607,623,626–627,638,652,677,695,748,806,864,887–911,919,963,998,1047) · `style-v109-clean.css` 84곳(예: L172,234,257,266,285,288–290,300,311,325,375–378,423,434–435,444,462,492,502,517,522,535,540–541) · gap 분포(§6-3 #9) | 기준표 §15-5·§6 "12px 미만 0"·v83 "간격 10px"에 맞춰 11.5px 이하 → 12px 상향, gap 1~4px → 6~10px (겹침 확인은 다음 실기기 검수에서) |
+
+---
+
+## 10. 재탐색 0분 치트시트
+
+```bash
+# ▼ 기준 커밋 확인 (로컬 폴더에는 git 없음 — GitHub API로 확인)
+curl -s -H "Authorization: Bearer $NEW_GITHUB_TOKEN" \
+  https://api.github.com/repos/scbaek-bit/fantasy-3d-world/branches/main | grep -m1 '"sha"'
+
+# ▼ 전체 파일 인벤토리 (줄/바이트)
+wc -l -c index.html *.css js/*.js
+
+# ▼ 세이브 무접촉 확인 (v37 유지)
+grep -rn "SAVE_KEY\|SAVE_VERSION" js/petland-v96-core.js js/petland-data.js
+
+# ▼ 미니게임 상한 30 위치 전수
+grep -n "Math.min(30\|, 1, 30)\|stage < 30\|ARCADE_STAGES" js/*.js
+
+# ▼ 던전 clear 상태 전수
+grep -n "state === 'play'\|state !== 'play'\|state = 'clear'" js/petland-dungeon.js
+
+# ▼ 잔여 선 SVG (index 정적 + JS 동적)
+grep -n "<svg" index.html js/petland-arcade-ui.js js/petland-ui.js js/petland-v96-meta.js
+
+# ▼ 폰트 잘난체 미적용 위치
+grep -rn "font-family" style-v109-clean.css | head -20
+grep -n "\.font =" js/*.js | grep -v Jalnan
+
+# ▼ armorOn=false 5클래스
+grep -n "_V83_CASUAL\|armorOn === false" js/petland-hero.js
+
+# ▼ 푸시 전 원격-로컬 SHA 대조 (부분 업로드 누락 방지 — ?v=52 사고 재발 방지)
+#   GitHub Contents API GET/PUT 에서 sha 를 반드시 비교하고, 변경 파일만 올린다.
+```
+
+---
+
+### 부록 A. 이 문서를 만든 방법 (재현)
+- `scbaek-bit/fantasy-3d-world` tarball(`eb58b08`)을 GitHub API(`Authorization: Bearer $NEW_GITHUB_TOKEN`)로 받아 `/workspace/tmp-audit/repo` 에 풀고(assets·preview 제외) 정적 분석만 수행.
+- 줄 수·바이트·sha1 은 원본 파일에서 직접 계산. 심볼 줄 번호는 정규식 추출 후 `grep -n`으로 교차 확인. Playwright·헤드리스 스크린샷 0회.
+- 앱 코드 변경 0 — 이 커밋에는 `docs/CODEBASE-AUDIT-MAP.md` 1개 파일만 추가된다. `?v=83` 값·캐시버스터는 일절 건드리지 않았다.
