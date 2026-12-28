@@ -2980,6 +2980,12 @@ W.arcadeDraftPick = function(i){
   const S = AR.sv; if (!S || S.over || !S.paused || !S.draft) return null;
   const c = S.draft.cards[i]; if (!c) return null;
   svApplyCard(c); S.draft = null; S.paused = null;
+  /* v79: 다음 LEVEL UP! "더보기" 패널이 이전 스크롤 위치(하단)에서 열리지 않도록 맨 위로 초기화 */
+  try {
+    const dEl = document.getElementById('svDraft');
+    if (dEl) { dEl.scrollTop = 0; dEl.classList.remove('has-more'); }
+    const mEl = document.getElementById('svDraftMore'); if (mEl) mEl.classList.remove('on');
+  } catch (e) {}
   return { ok: true, picked: c.kind, wid: c.wid || null, pid: c.pid || null };
 };
 function spawnChestAt(x, z, jackpot){

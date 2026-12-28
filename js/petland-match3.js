@@ -159,7 +159,12 @@ function updateHud(){
     const html = M3.goals.map((g, i) => { const a = TART[g.t]; const done = g.got >= g.need; return '<span class="m3-goal' + (done ? ' done' : '') + '" data-gi="' + i + '"><i class="m3-goal-ico t' + g.t + '">' + tileImg(g.t, 0) + '</i><b>' + Math.min(g.got, g.need) + '<small>/' + g.need + '</small></b></span>'; }).join('');
     if (goals.getAttribute('data-h') !== html) { goals.innerHTML = html; goals.setAttribute('data-h', html); }
   }
-  const cb = $('#m3Combo'); if (cb) { const on = M3.combo >= 2; cb.classList.toggle('on', on); const txt = on ? ('COMBO ×' + M3.combo) : ''; if (cb.textContent !== txt) cb.textContent = txt; }
+  const cb = $('#m3Combo'); if (cb) { const on = M3.combo >= 2; cb.classList.toggle('on', on); const txt = on ? ('COMBO ×' + M3.combo) : ''; if (cb.textContent !== txt) { cb.textContent = txt; if (on) { cb.classList.remove('pop'); void cb.offsetWidth; cb.classList.add('pop'); } } }
+  /* v79: v59 초슬림 HUD의 콤보 표시도 연쇄가 오를 때마다 짧게 팝 */
+  if (M3.combo >= 2 && M3._comboFx !== M3.combo) {
+    M3._comboFx = M3.combo;
+    try { const vsub = document.querySelector('#v59Hud[data-game="match3"] .v59-center span'); if (vsub) { vsub.classList.remove('combo-pop'); void vsub.offsetWidth; vsub.classList.add('combo-pop'); } } catch (e) {}
+  } else if (M3.combo < 2) M3._comboFx = 0;
   // v57: FEVER 미터 — 매 매치·특수·콤보로 실시간 충전, 100% → FEVER TIME! ×2 점수
   const feverOn = (M3.feverT || 0) > 0;
   const hudEl = $('#match3Hud'); if (hudEl) hudEl.classList.toggle('fever-on', feverOn);
@@ -296,11 +301,14 @@ function startFever(){
     const bd = $('#m3Board'); if (bd) { bd.classList.remove('fever-pop'); void bd.offsetWidth; bd.classList.add('fever-pop'); }
     fxShock(27, '#FF8AD0', 3.0); fxShock(27, '#FFE033', 4.2);
     for (const ci of [19, 27, 28, 36]) fxBurst(ci, '#FFE033', 8, 1.2);
+    /* v79: FEVER 시작 — 보드 미세 쉐이크 + 상승 피치 팡파르 강화 */
+    try { fxQuake('md'); } catch (e) {}
+    try { const vsub = document.querySelector('#v59Hud[data-game="match3"] .v59-center span'); if (vsub) { vsub.classList.remove('combo-pop'); void vsub.offsetWidth; vsub.classList.add('combo-pop'); } } catch (e) {}
     try { if (D.V96 && D.V96.confetti) D.V96.confetti(document.body, 46); } catch (e) {}
     try { if (D.V96 && D.V96.haptic) D.V96.haptic([16, 30, 18]); } catch (e) {}
     try { Sfx().moleFever && Sfx().moleFever(); Sfx().m3Combo && Sfx().m3Combo(6); } catch (e) {}
     setTimeout(() => { try { Sfx().gemChime && Sfx().gemChime(12); } catch (e) {} }, 130);
-    setTimeout(() => { try { Sfx().m3Combo && Sfx().m3Combo(8); } catch (e) {} }, 280);
+    setTimeout(() => { try { Sfx().m3Combo && Sfx().m3Combo(8); Sfx().gemChime && Sfx().gemChime(14); } catch (e) {} }, 280);
   } catch (e) {}
   updateHud();
 }
@@ -337,7 +345,7 @@ W.startMatch3 = function(stage){
   M3.moves = st.moves; M3.score = 0; M3.combo = 0; M3.maxChain = 0; M3.chain = 0; M3.sel = null;
   M3.over = false; M3.won = false; M3.busy = false; M3.result = null; M3.time = 0; M3.cleared = 0; M3.specialsMade = 0; M3.cascades = 0; M3.propTriggers = 0;
   // v9.5 (#39927/#39914): 캔디 베이커리 FEVER 미터 — 콤보 캐스케이드로 채우면 8초 ×2 점수!
-  M3.fever = 0; M3.feverT = 0; M3.feverCount = 0; M3.lastGain = 0;
+  M3.fever = 0; M3.feverT = 0; M3.feverCount = 0; M3.lastGain = 0; M3._comboFx = 0;
   M3.goals = st.targets.map(t => ({ t: t.t, need: t.need, got: 0 }));
   try { if (W.m3RescueInit) W.m3RescueInit(M3, st); else M3.rescue = null; } catch (e) { M3.rescue = null; }
   M3.runId = runId;
@@ -483,7 +491,11 @@ async function resolveCascades(runId, initial){
       }
       if (specialsAct.length && quake) fxQuake(quake >= 2 ? 'md' : 'sm');
       clearArr.forEach((i, k) => { if (k % 2 === 0 || clearArr.length < 6) fxBurst(i, TART[M3.grid[i].t % TART.length].c, clearArr.length > 12 ? 5 : 7); });
-      if (M3.chain >= 2) fxBanner('COMBO ×' + M3.chain, 'combo c' + Math.min(6, M3.chain) + (M3.chain >= 5 ? ' hot' : ''));
+      if (M3.chain >= 2) {
+        fxBanner('COMBO ×' + M3.chain, 'combo c' + Math.min(6, M3.chain) + (M3.chain >= 5 ? ' hot' : ''));
+        /* v79: 연쇄 타격감 — COMBO 배너 팝에 맞춘 짧은 보드 미세 쉐이크 */
+        fxQuake(M3.chain >= 4 ? 'md' : 'sm');
+      }
     } catch (e) {}
     // 점수 · 목표 · 연출
     let gain = 0; const popArr = [];
@@ -513,7 +525,12 @@ async function resolveCascades(runId, initial){
       await wait(155); if (M3.runId !== runId) return;
     }
     renderBoard({ pop: popArr, born: creates.map(c => c.idx), specialFx: clearArr.filter(i => M3.grid[i] && M3.grid[i].sp) });
-    try { Sfx().m3Pop && Sfx().m3Pop(M3.chain, Math.min(6, clearArr.length)); if (clearArr.length >= 5 || creates.length || specialsAct.length) Sfx().m3Special && Sfx().m3Special(); if (M3.chain >= 2) Sfx().m3Combo && Sfx().m3Combo(M3.chain); } catch (e) {}
+    try {
+      Sfx().m3Pop && Sfx().m3Pop(M3.chain, Math.min(6, clearArr.length));
+      if (clearArr.length >= 5 || creates.length || specialsAct.length) Sfx().m3Special && Sfx().m3Special();
+      /* v79: 연쇄가 오를수록 반음계로 더 높게 — 콤보 화음 + 계단식 젬 차임 */
+      if (M3.chain >= 2) { Sfx().m3Combo && Sfx().m3Combo(M3.chain); Sfx().gemChime && Sfx().gemChime(Math.min(12, 2 + M3.chain * 2)); }
+    } catch (e) {}
     updateHud();
     const shk = $('#m3Board'); if (shk && (M3.chain >= 2 || specialsAct.length)) { shk.classList.remove('cascade'); void shk.offsetWidth; shk.classList.add('cascade'); }
     await wait(190); if (M3.runId !== runId) return;
