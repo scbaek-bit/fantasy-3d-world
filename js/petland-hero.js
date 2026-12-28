@@ -58,11 +58,14 @@ W.heroGear = function(){
   const h = D.game.hero || (D.game.hero = { cls: 'knight', gearLv: 1 });
   if (!D.HERO_CLASSES[h.cls]) h.cls = 'knight';
   const c = D.HERO_CLASSES[h.cls]; const g = Math.max(1, h.gearLv || 1);
+  /* v69(#50299): 무기 해제(맨손) — 모든 클래스가 근접 주먹 사거리로 전환 */
+  const bareHand = !!(h.equip && Object.prototype.hasOwnProperty.call(h.equip, 'weapon') && h.equip.weapon === null);
+  const reach = bareHand ? Math.min(c.range, 2.2) : c.range;
   const atk = Math.round(c.atk + (g - 1) * Math.max(1.5, c.atk * 0.24));
   const cd = +(c.cd * (1 - Math.min(0.3, (g - 1) * 0.035))).toFixed(3);
   const weapon = (g <= 1 ? c.weapon : g <= 3 ? c.weapon.replace(/^.*?(석궁|검|도끼|봉|단검|활)$/, '강화 $1') : '전설의 ' + c.weapon.replace(/^.*?(석궁|검|도끼|봉|단검|활)$/, '$1'));
   const tint = D.HERO_TINTS[(h.tint | 0) % D.HERO_TINTS.length] || D.HERO_TINTS[0];
-  return { cls: h.cls, ko: c.ko, role: c.role, weapon, gearLv: g, atk, spd: c.spd, range: c.range, cd, hits: c.hits, desc: c.desc, skill: c.skill, skillDesc: c.skillDesc, color: c.color, icon: c.icon, glow: Math.min(1, (g - 1) * 0.28), tint: tint.hex, tintIdx: (h.tint | 0) % D.HERO_TINTS.length, lvl: Math.max(1, h.lvl || 1), xp: Math.max(0, h.xp || 0) };
+  return { cls: h.cls, ko: c.ko, role: c.role, weapon, gearLv: g, atk, spd: c.spd, range: reach, bareHand, cd, hits: c.hits, desc: c.desc, skill: c.skill, skillDesc: c.skillDesc, color: c.color, icon: c.icon, glow: Math.min(1, (g - 1) * 0.28), tint: tint.hex, tintIdx: (h.tint | 0) % D.HERO_TINTS.length, lvl: Math.max(1, h.lvl || 1), xp: Math.max(0, h.xp || 0) };
 };
 W.heroAttackStats = function(){ return W.heroGear(); };
 
@@ -272,6 +275,8 @@ function nativeRigHero(cls,opt,g,gear){
   const kept=new Set([prop,shieldProp].filter(Boolean));
   /* v10.5 (#44707): 무기 해제 = 맨손(prop 숨김), 갑옷 해제 = 헬멧·망토·모자 숨김 + 강철 아틀라스 셀을 린넨 천옷으로 재염색 */
   const weaponOn=gear.weaponOn!==false, armorOn=gear.armorOn!==false, shieldOn=gear.shieldOn!==false;
+  /* v69(#50299): 맨손(무기 해제) = 전 클래스 근접 주먹/타격으로 전환 — 궁수·마법사도 활 시위/지팡이 시전 대신 주먹 모션·근접 판정 */
+  const unarmed=!weaponOn, atkKind=unarmed?'melee':cfg.kind;
   for(const bone of [boneR,boneL])for(const ch of bone.children)ch.visible=kept.has(ch);
   if(!weaponOn)prop.visible=false;
   if(!shieldOn&&shieldProp)shieldProp.visible=false;
@@ -481,7 +486,7 @@ function nativeRigHero(cls,opt,g,gear){
   fit.scale.setScalar(height/rawH);fit.position.y=-bounds.min.y*(height/rawH);
   const upper=find('upperarmr','upperarm.r'),lower=find('lowerarmr','lowerarm.r'),hand=find('handr','hand.r');
   const forward=new THREE.Vector3(0,0,1),up=new THREE.Vector3(0,1,0);
-  if(cfg.kind!=='melee'){
+  if(atkKind!=='melee'){
     if(!upper||!lower||!hand)return null;
     // Author ranged poses directly on this rig. No melee/Throw/borrowed Spellcast fallback.
     const nodes=[];model.traverse(o=>{if(o.isBone)nodes.push(o);});
@@ -493,7 +498,7 @@ function nativeRigHero(cls,opt,g,gear){
     model.updateMatrixWorld(true);
     const pq=prop.getWorldQuaternion(new THREE.Quaternion()),hq=hand.getWorldQuaternion(new THREE.Quaternion());
     let target;
-    if(cfg.kind==='bolt'){target=new THREE.Quaternion();} // native crossbow mesh barrel local +Z; keep it level
+    if(atkKind==='bolt'){target=new THREE.Quaternion();} // native crossbow mesh barrel local +Z; keep it level
     else {target=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI/2);}
     hand.quaternion.copy(localWorldQ(hand,target.multiply(pq.invert()).multiply(hq)));
     model.updateMatrixWorld(true);
@@ -518,18 +523,18 @@ function nativeRigHero(cls,opt,g,gear){
   take('PickUp','PickUp');take('Use_Item','Use_Item');take('Interact','Interact');take('Throw','Throw');
   take('Spellcast_Shoot','Spellcast_Shoot');take('Spellcast_Raise','Spellcast_Raise');take('Spellcasting','Spellcasting');
   /* v10.8: 3연타 다중 모션 — 1타 → 2타 → 3타 피니셔(1.6×) + 스킬 (절대 같은 동작 반복 금지!) */
-  if(cfg.kind==='melee'){
+  if(atkKind==='melee'){
     /* v10.8.1(?v=39): 3타 피니셔를 2H_Melee_Attack_Spin(root 360° 회전 → 등 돌림)에서 1H_Melee_Attack_Chop(정면 참격)으로 교체 */
     take('Attack','1H_Melee_Attack_Slice_Horizontal');take('Attack2','1H_Melee_Attack_Slice_Diagonal');take('Attack3','1H_Melee_Attack_Chop');
     /* v50(#48830): 기사 정면 4연타 클립 — 1 가로 → 2 대각 → 3 내려찍기 → 4 찌르기 (2H_Melee_Attack_Spin 은 뒤로 도므로 제외) */
     take('Attack4','1H_Melee_Attack_Stab');take('Attack5','1H_Melee_Attack_Chop');take('Skill','1H_Melee_Attack_Chop');
-  } else if(cfg.kind==='magic'){
+  } else if(atkKind==='magic'){
     take('Attack','Spellcast_Shoot');take('Attack2','Spellcast_Raise');take('Attack3','Spellcasting');take('Skill','Throw');
   } else {
     take('Attack',cfg.attack);take('Attack2',cfg.attack);take('Attack3',cfg.attack);take('Skill',cfg.attack);
   }
   /* v65(#52151): 맨손(무기 해제)이면 근접 클래스도 검 휘두르기 대신 주먹/찌르기 모션 */
-  if(cfg.kind==='melee' && weaponOn===false){ take('Attack','1H_Melee_Attack_Stab'); take('Attack2','1H_Melee_Attack_Chop'); take('Attack3','1H_Melee_Attack_Stab'); take('Attack4','1H_Melee_Attack_Chop'); take('Attack5','1H_Melee_Attack_Stab'); take('Skill','1H_Melee_Attack_Chop'); }
+  if(atkKind==='melee' && unarmed){ take('Attack','1H_Melee_Attack_Stab'); take('Attack2','1H_Melee_Attack_Chop'); take('Attack3','1H_Melee_Attack_Stab'); take('Attack4','1H_Melee_Attack_Chop'); take('Attack5','1H_Melee_Attack_Stab'); take('Skill','1H_Melee_Attack_Chop'); }
   take('Attack1', (acts.Attack&&acts.Attack.getClip().name)||cfg.attack);
   acts.Spell=acts.Attack;acts.Walk=acts.Walking_A;acts.Run=acts.Running_A;
   if(!acts.Attack)return null;
@@ -538,11 +543,11 @@ function nativeRigHero(cls,opt,g,gear){
   const shots=[],effects=[];let shotEvent=null,charge=null,disposed=false,bladeTrail=null;
   /* v44 최적화: facing/tickBladeTrail 프레임당 THREE 임시객체(Quaternion·Vector3) 할당 제거용 스크래치 */
   const _fQ1=new THREE.Quaternion(),_fQ2=new THREE.Quaternion(),_btA=new THREE.Vector3(),_btB=new THREE.Vector3(),_btF=new THREE.Vector3();
-  const magic=cfg.kind==='magic',fxColor=magic?0x9862ff:0xffd283,fxLight=magic?0xe5ceff:0xfff1b6;
+  const magic=atkKind==='magic',fxColor=magic?0x9862ff:0xffd283,fxLight=magic?0xe5ceff:0xfff1b6;
   const mat=(color,opacity=1,add=false)=>new THREE.MeshBasicMaterial({color,transparent:opacity<1||add,opacity,depthWrite:!add,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,toneMapped:false,side:THREE.DoubleSide});
   function mesh(parent,geometry,color,opacity=1,add=false){const o=new THREE.Mesh(geometry,mat(color,opacity,add));parent.add(o);return o;}
   function destroy(obj){obj.removeFromParent();obj.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});}
-  function tipPosition(){group.updateMatrixWorld(true);const tip=new THREE.Vector3(0,magic?.64:0,cfg.kind==='bolt'?.82:0);prop.localToWorld(tip);return group.parent.worldToLocal(tip);}
+  function tipPosition(){group.updateMatrixWorld(true);const tip=new THREE.Vector3(0,magic?.64:0,atkKind==='bolt'?.82:0);prop.localToWorld(tip);return group.parent.worldToLocal(tip);}
   function facing(){return forward.clone().applyQuaternion(group.getWorldQuaternion(_fQ1)).applyQuaternion(group.parent.getWorldQuaternion(_fQ2).invert()).normalize();}
   function makeCharge(){
     if(!group.parent||!magic)return;
@@ -570,7 +575,7 @@ function nativeRigHero(cls,opt,g,gear){
   // Track the real sword blade, never an unrelated ring orbiting the character.
   // Samples are stored in the parent/world frame so moving or turning cannot drag the old trail.
   function beginBladeTrail(){
-    if(cfg.kind!=='melee'||!group.parent||!prop.geometry||!prop.visible)return;
+    if(atkKind!=='melee'||!group.parent||!prop.geometry||!prop.visible)return;
     if(bladeTrail){destroy(bladeTrail.mesh);bladeTrail=null;}
     prop.geometry.computeBoundingBox();const bb=prop.geometry.boundingBox;
     const y0=bb.min.y+(bb.max.y-bb.min.y)*.57,y1=bb.max.y;
@@ -631,10 +636,10 @@ function nativeRigHero(cls,opt,g,gear){
   }
   function spawnProjectile(event,angle){
     if(!group.parent)return;
-    if(opt.preview){try{const a=window.GameAudio;if(magic)a?.spell?.();else a?.whoosh?.(cfg.kind==='bolt'?1:0);}catch(e){}}
+    if(opt.preview){try{const a=window.GameAudio;if(magic)a?.spell?.();else a?.whoosh?.(atkKind==='bolt'?1:0);}catch(e){}}
     const scene=group.parent,dir=facing().applyAxisAngle(up,angle);
     if(charge){destroy(charge);charge=null;}
-    if(cfg.kind==='melee')return;
+    if(atkKind==='melee')return;
     const tip=tipPosition(),shot=new THREE.Group();
     if(!magic){
       const shaft=mesh(shot,new THREE.CylinderGeometry(.014,.014,.34,7),0xb89360);shaft.rotation.x=Math.PI/2;
@@ -669,10 +674,10 @@ function nativeRigHero(cls,opt,g,gear){
     }
   }
   if(W.addContactShadow)W.addContactShadow({group,height},.45,.5);
-  const api={cls,group,model,mixer,acts,cur:'Idle',animSrc:'native:'+cfg.attack,height,prop,shieldProp,boneR,boneL,clipCount:Object.keys(byName).length,kind:cfg.kind,gearLv:gear.gearLv,nativeRig:true,fit,weaponOn,armorOn,
+  const api={cls,group,model,mixer,acts,cur:'Idle',animSrc:'native:'+cfg.attack,height,prop,shieldProp,boneR,boneL,clipCount:Object.keys(byName).length,kind:atkKind,gearLv:gear.gearLv,nativeRig:true,fit,weaponOn,armorOn,unarmed,
     play(n,ts=1,once=false){if(this._layer&&this._layer.on)this._layer.off();const a=acts[n]||acts.Idle,p=acts[this.cur];if(p===a&&this.cur===n&&!once){a.timeScale=ts;return;}
       if(p&&p!==a)p.fadeOut(.06);a.reset();a.enabled=true;a.setEffectiveWeight(1);a.setEffectiveTimeScale(ts);a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);a.clampWhenFinished=once;a.fadeIn(.06).play();this.cur=n;},
-    attack(o={}){const dur=Math.max(cfg.kind==='melee'?.30:.40,o.dur||D.HERO_CLASSES[cls].cd);
+    attack(o={}){const dur=Math.max(atkKind==='melee'?.30:.40,o.dur||D.HERO_CLASSES[cls].cd);const _rel=unarmed?.40:cfg.release;
       /* v10.8: 콤보 단계별 다른 내장 모션 — 1타/2타/3타 피니셔/스킬 */
       let motion='Attack';
       if(o.skill && o.shield && acts.Block) motion='Block';
@@ -685,7 +690,7 @@ function nativeRigHero(cls,opt,g,gear){
       /* v52: 달리며 공격 — 이동 중이면 하체 Running + 상체 Attack 레이어 동시 재생 (발이 멈추지 않는다) */
       const _spd=_curPlayerSpeed(); const _lay=(!opt.preview)&&_spd>0.8&&(!o.shield)&&this._layer&&this._layer.enter(motion,_ts,_spd);
       if(_lay){this.cur=motion;}else{this.play(motion,_ts,true);}
-      this._atkT=dur;thisAttackDuration=dur;this._motion=motion;this._atkName=motion;if(cfg.kind==='melee'&&!o.shield)beginBladeTrail();if(charge){destroy(charge);charge=null;}shotEvent={...o,left:dur*cfg.release,initial:dur*cfg.release,fired:false};if(magic)makeCharge();return {duration:dur,release:dur*cfg.release,motion:motion,layered:!!_lay};}, 
+      this._atkT=dur;thisAttackDuration=dur;this._motion=motion;this._atkName=motion;if(atkKind==='melee'&&!o.shield)beginBladeTrail();if(charge){destroy(charge);charge=null;}shotEvent={...o,left:dur*_rel,initial:dur*_rel,fired:false};if(magic)makeCharge();return {duration:dur,release:dur*_rel,motion:motion,layered:!!_lay};}, 
     block(){if(charge){destroy(charge);charge=null;}shotEvent=null;this.play('Block',1.5,true);this._atkT=.4;},
     dash(){if(charge){destroy(charge);charge=null;}shotEvent=null;this.play('Dodge',1.6,true);this._atkT=.32;},
     dodgeBack(){if(charge){destroy(charge);charge=null;}shotEvent=null;this.play('Dodge2',1.6,true);this._atkT=.32;},
@@ -996,10 +1001,11 @@ W.heroFieldAttack = function(){
 W.heroDungeonStrike = function(px, pz, bx, bz, state){
   const g = W.heroGear(); const d = Math.hypot(bx - px, bz - pz); const G = W.dungeon; if (!G) return null;
   state.gear = g; state.combo = (state.combo || 0) + 1;
+  const _bare = g.weaponOn === false; /* v69(#50299): 맨손이면 던전도 주먹 근접 연출 */
   const fx = G.fx; /* v52: 조이스틱 입력 중이면 슬래시 방향도 조이스틱 방향 우선 */
   const _jaS = W.joyAim ? W.joyAim('dungeon') : null; const ang = _jaS ? _jaS.angle : Math.atan2(bx - px, bz - pz);
   /* v51(기준표 §2): 던전 무기 스윙 Sakuga 검기 + 히트 스파크 · v52: 4연타 단계별 다른 시트·색·스케일 */
-  try { if (D.Sakuga && G.scene) {
+  if (_bare) { try { if (D.Sakuga && G.scene) { const _stpB = ((Math.max(1, state.combo || 1)) - 1) % 4; D.Sakuga.hit(G.scene, bx + (Math.random() - 0.5) * 0.5, 1.35, bz + (Math.random() - 0.5) * 0.5, { crit: _stpB === 3, pal: 'impact_amber', size: _stpB === 3 ? 3.0 : 2.2 }); } } catch (e) {} } else try { if (D.Sakuga && G.scene) {
     const _pal = D.Sakuga.palForClass(g.cls); const _dx = Math.sin(ang), _dz = Math.cos(ang);
     const _stp = ((Math.max(1, state.combo || 1)) - 1) % 4;
     const _k = g.cls === 'barbarian' ? (state.combo % 4 === 0 ? 'slash_spin' : 'slash_overhead') : g.cls === 'mage' ? ['slash_rising', 'slash_spin', 'slash_cross', 'ground_slam'][_stp] : g.cls === 'rogue' ? ['slash_cross', 'slash_horizontal', 'slash_rising', 'thrust_pierce'][_stp] : g.cls === 'ranger' ? 'thrust_pierce' : ['slash_horizontal', 'slash_overhead', 'slash_rising', 'thrust_pierce'][_stp];
@@ -1014,7 +1020,7 @@ W.heroDungeonStrike = function(px, pz, bx, bz, state){
     const B = G.boss; if (B) { const push = 0.9; const pushL = Math.hypot(B.x - px, B.z - pz) || 1; const nx = Math.min(Math.hypot(B.x, B.z), Math.hypot(B.x, B.z) + push) / Math.hypot(B.x, B.z); B.x = B.x + (B.x - px) / pushL * push; B.z = B.z + (B.z - pz) / pushL * push; }
     return { dmg: g.atk, cd: g.cd, text: '회전 베기!' };
   }
-  if (g.cls === 'mage') {
+  if (g.cls === 'mage' && !_bare) {
     if (d > g.range) return null;
     if (fx) { fx.burst(bx, 1.5, bz, { color: 0xb08cff, count: 14, speed: 2.8, up: 2.2, size: 0.32, life: 0.5, tex: 'star_06' }); fx.ring(bx, bz, { color: 0xb08cff, r0: 0.3, r1: 2.4, life: 0.35 }); }
     for (let i = 0; i < 6; i++) { const t = i / 6; fx && fx.burst(px + (bx - px) * t, 1.1, pz + (bz - pz) * t, { color: 0xd0b8ff, count: 2, speed: 0.4, up: 0.3, size: 0.24, life: 0.4, tex: 'magic_01' }); }
@@ -1027,7 +1033,7 @@ W.heroDungeonStrike = function(px, pz, bx, bz, state){
     if (fx && !heavy) fx.burst(bx, 1.3, bz, { color: 0x8ce690, count: 6, speed: 2.2, up: 1.6, size: 0.24, life: 0.32, tex: 'star_08' });
     return { dmg: heavy ? Math.round(g.atk * 2.4) : g.atk, cd: g.cd, text: heavy ? '대시 강타!' : '' };
   }
-  if (g.cls === 'ranger') {
+  if (g.cls === 'ranger' && !_bare) {
     if (d > g.range) return null;
     for (let i = 0; i < 5; i++) { const t = i / 5; fx && fx.burst(px + (bx - px) * t, 1.15, pz + (bz - pz) * t, { color: 0x7fe0c0, count: 1, speed: 0.3, up: 0.2, size: 0.24, life: 0.35, tex: 'star_06' }); }
     fx && fx.burst(bx, 1.4, bz, { color: 0x7fe0c0, count: 8, speed: 2.2, up: 1.6, size: 0.26, life: 0.36 });
@@ -1225,10 +1231,12 @@ W.faceNearestEnemy = function(maxDist){
 /* 필드 공격: 클래스별 3~4타 콤보 체인 + 무기 스윙 아크 + 히트스톱 + 넉백/불꽃 + 데미지 숫자 + 감정표현 */
 function _heroFieldCommit(Fd, h, g, p){
   const now = performance.now(); const fx = Fd.fx;
+  /* v69(#50299): 무기 해제(맨손) — 원거리 클래스도 근접 주먹 타격 */
+  const unarmed = g.weaponOn === false; const reach = unarmed ? Math.min(g.range || 2.2, 2.2) : (g.range || 2.6);
   const inCombo = (Fd.comboT > 0) && (now - (Fd.lastAtkAt || 0) < 950);
   // v9.5 (#40234): 유령 콤보 버그 수정 — 사거리 안에 '실제로 살아있는 몬스터'가 있을 때만 콤보·데미지 팝·히트스톱!
   const _pool = (W.wildV93 && W.wildV93.pool) || []; let _hitAny = null;
-  for (const M of _pool) { if (!M.active || M.dying || !M.m) continue; const _dx = M.x - p.x, _dz = M.z - p.z, _d = Math.hypot(_dx, _dz); const _reach = (g.range || 2.6) + 1.2 + (M.boss ? 1.2 : 0); if (_d > _reach) continue; if (_d > 0.9) { const _dot = (_dx * Math.sin(p.facing) + _dz * Math.cos(p.facing)) / _d; if (_dot < 0.15) continue; } _hitAny = M; break; }
+  for (const M of _pool) { if (!M.active || M.dying || !M.m) continue; const _dx = M.x - p.x, _dz = M.z - p.z, _d = Math.hypot(_dx, _dz); const _reach = reach + 1.2 + (M.boss ? 1.2 : 0); if (_d > _reach) continue; if (_d > 0.9) { const _dot = (_dx * Math.sin(p.facing) + _dz * Math.cos(p.facing)) / _d; if (_dot < 0.15) continue; } _hitAny = M; break; }
   const _prevCombo = Fd.combo || 0, _prevComboT = Fd.comboT || 0, _prevAtkAt = Fd.lastAtkAt || 0;
   Fd.combo = inCombo ? ((Fd.combo || 0) % Math.max(3, g.hits) + 1) : 1;
   Fd.comboT = 1.05; Fd.lastAtkAt = now; Fd.atkCount = (Fd.atkCount || 0) + 1;
@@ -1237,10 +1245,12 @@ function _heroFieldCommit(Fd, h, g, p){
   const chainMax = g.cls === 'knight' ? 4 : Math.max(3, g.hits || 3);
   const finisher = Fd.combo >= chainMax;
   const fx0 = p.x + Math.sin(p.facing) * 1.15, fz0 = p.z + Math.cos(p.facing) * 1.15;
-  const isRanged = g.cls === 'mage' || g.cls === 'ranger';
+  const isRanged = !unarmed && (g.cls === 'mage' || g.cls === 'ranger');
   const col = g.cls === 'mage' ? 0xb08cff : g.cls === 'ranger' ? 0x7fe0c0 : g.cls === 'barbarian' ? 0xff9a7a : g.cls === 'rogue' ? 0x8ce690 : 0xbfe0ff;
-  /* v51(기준표 §2): Sakuga HD 애니 셀 검기 — 필드 근접 연타 1:1 매핑 (가로→대각/내려→올려→찌르기, 피니셔 X자) */
-  try { if (D.Sakuga && Fd.scene) {
+  /* v69(#50299): 맨손 — 검기/마법진 대신 주먹 임팩트만 */
+  if (unarmed) {
+    try { if (D.Sakuga && Fd.scene) { const _dx = Math.sin(p.facing), _dz = Math.cos(p.facing); const _hx = _hitAny ? _hitAny.x : p.x + _dx * Math.min(1.4, reach * 0.72), _hz = _hitAny ? _hitAny.z : p.z + _dz * Math.min(1.4, reach * 0.72); D.Sakuga.hit(Fd.scene, _hx, 1.18, _hz, { crit: finisher, pal: 'impact_amber', size: finisher ? 2.4 : 1.25 }); if (fx) { fx.ring(_hx, _hz, { color: 0xfff1c8, r0: 0.16, r1: finisher ? 1.9 : 1.15, life: 0.24 }); fx.burst(_hx, 1.2, _hz, { color: 0xffe4a0, count: finisher ? 14 : 8, speed: 2.4, up: 1.6, size: 0.21, life: 0.3, tex: 'star_08' }); } } } catch (e) {}
+  } else try { if (D.Sakuga && Fd.scene) {
     const _pal = D.Sakuga.palForClass(g.cls); const _dx = Math.sin(p.facing), _dz = Math.cos(p.facing);
     const _kind = isRanged ? (g.cls === 'mage' ? 'slash_rising' : 'thrust_pierce') : (g.cls === 'knight' ? ['slash_horizontal', 'slash_overhead', 'slash_rising', 'thrust_pierce'][(Math.max(1, Fd.combo) - 1) % 4] : g.cls === 'barbarian' ? (finisher ? 'slash_spin' : 'slash_overhead') : g.cls === 'rogue' ? ['slash_cross', 'slash_horizontal', 'slash_rising', 'thrust_pierce'][(Math.max(1, Fd.combo) - 1) % 4] : 'slash_horizontal');
     const _stp = (Math.max(1, Fd.combo) - 1) % 4; const _stpPal = g.cls === 'knight' ? ['azure_steel', 'impact_amber', 'void_violet', 'crimson_fury'][_stp] : _pal;
@@ -1248,7 +1258,7 @@ function _heroFieldCommit(Fd, h, g, p){
     if (finisher) D.Sakuga.play(Fd.scene, 'slash_cross', { x: fx0, y: 1.25, z: fz0, pal: 'impact_amber', size: (g.range || 2.6) * 1.02, flip: _dx < -0.08 });
     if (_hitAny) D.Sakuga.hit(Fd.scene, _hitAny.x, 1.05, _hitAny.z, { crit: finisher, heavy: !finisher && finisher === false ? false : false, pal: _pal, size: finisher ? 2.6 : 1.25 });
   } } catch (e) {}
-  if (fx) {
+  if (fx && !unarmed) {
     if (isRanged && h.nativeRig) {
       // Native projectile already draws the travel path. Only add impact feedback for a confirmed target.
       if(_hitAny){fx.burst(_hitAny.x,1.0,_hitAny.z,{color:g.cls==='mage'?0xc0a0ff:0xffe8a4,count:finisher?14:8,speed:2.3,up:1.6,size:.19,life:.32,tex:'star_08'});}
@@ -1274,7 +1284,7 @@ function _heroFieldCommit(Fd, h, g, p){
   /* v9.9: 부술 수 있는 바위도 공격 대상 — 사거리 + 바라보는 부채꼴 안이면 타격 (hp 3) */
   let _rockRes = null;
   if (Fd.rocks && Fd.rocks.length && W.hitRock) {
-    let _rock = null; const _rr = (g.range || 2.6) + 1.0;
+    let _rock = null; const _rr = reach + 1.0;
     for (const rk of Fd.rocks) { if (!rk.alive) continue; const ddx = rk.x - p.x, ddz = rk.z - p.z; const dd = Math.hypot(ddx, ddz); if (dd > _rr + rk.r) continue; if (dd > 0.9) { const dot = (ddx * Math.sin(p.facing) + ddz * Math.cos(p.facing)) / dd; if (dot < 0.3) continue; } _rock = rk; break; }
     if (_rock) { try { _rockRes = W.hitRock(_rock, dmg); } catch (e) { _rockRes = null; } }
   }
@@ -1311,6 +1321,9 @@ function starterFieldAction(Fd,h,g,skill){
   const _cstep = skill ? chain : (chain > 1 ? chain : swing);
   scope.dmg=Math.round(g.atk*(skill?3.84:fin?1.6:1));
   let credited=false;
+  /* v69(#50299): 맨손 — 궁수·마법사도 활/지팡이 시전 없이 근접 주먹 사거리 판정 */
+  const unarmed = g.weaponOn === false;
+  const reach = unarmed ? Math.min(g.range || 2.2, 2.2) : (g.range || 2.6);
   const active=()=>D.app?.mode==='field'&&W.field===Fd&&Fd.hero===h;
   function impact(shape){
     if(!active())return null;
@@ -1318,7 +1331,13 @@ function starterFieldAction(Fd,h,g,skill){
     if(!credited){credited=true;Fd.combo=skill?Fd.combo:chain;Fd.comboT=1.05;Fd.lastAtkAt=performance.now();
       try{W.showComboBadge(skill?0:chain,fin);}catch(e){} if(fin)_heroFloat('콤보 ' + chain + '!', '#ffe033');
       const xp=D.addHeroXp(skill?6:fin?3:1);if(xp.ups>0)D.UI?.toast?.('모험가 레벨 업! Lv.'+xp.lvl,'good');}
-    try { if (D.Sakuga && Fd.scene) {
+    if (unarmed) {
+      /* v69(#50299): 맨손 — 검기/마법진 없이 주먹 임팩트 링·스파크만 */
+      try { const _cp = hit.contact || {}; const _hx0 = _cp.x != null ? _cp.x : p.x + Math.sin(p.facing) * Math.min(1.4, reach * 0.72), _hz0 = _cp.z != null ? _cp.z : p.z + Math.cos(p.facing) * Math.min(1.4, reach * 0.72);
+        if (D.Sakuga && Fd.scene) D.Sakuga.hit(Fd.scene, _hx0, 1.18, _hz0, { crit: skill || fin, pal: 'impact_amber', size: skill ? 3.2 : fin ? 2.6 : 1.25 });
+        if (Fd.fx) { Fd.fx.ring(_hx0, _hz0, { color: 0xfff1c8, r0: 0.16, r1: skill ? 2.6 : fin ? 1.7 : 1.15, life: 0.24 }); Fd.fx.burst(_hx0, 1.2, _hz0, { color: 0xffe4a0, count: skill ? 16 : fin ? 12 : 8, speed: 2.4, up: 1.6, size: 0.21, life: 0.3, tex: 'star_08' }); }
+      } catch (e) {}
+    } else try { if (D.Sakuga && Fd.scene) {
       const _pal = D.Sakuga.palForClass(g.cls); const _dx = Math.sin(p.facing), _dz = Math.cos(p.facing);
       const _melee = g.cls === 'knight' || g.cls === 'barbarian' || g.cls === 'rogue';
       if (_melee) {
@@ -1340,16 +1359,17 @@ function starterFieldAction(Fd,h,g,skill){
   }
   const onRelease=()=>{
     if(!active())return;
-    try{if(g.cls==='mage')window.GameAudio?.spell?.();else window.GameAudio?.whoosh?.(skill?2:0,h.kind);}catch(e){}
-    if(g.cls==='knight'){
+    try{if(g.cls==='mage'&&!unarmed)window.GameAudio?.spell?.();else window.GameAudio?.whoosh?.(skill?2:0,h.kind);}catch(e){}
+    if(g.cls==='knight'||unarmed){
+      /* v69(#50299): 맨손이면 궁수·마법사도 근접 주먹 섹터 타격 */
       const a=h.group.rotation.y,dx=Math.sin(a),dz=Math.cos(a);
-      if(skill){Fd.dodgeT=.20;Fd.dodgeVX=dx*8;Fd.dodgeVZ=dz*8;Fd.fx?.ring(p.x+dx*1.5,p.z+dz*1.5,{color:0xffdf9a,r0:.35,r1:2.5,life:.35});}
-      impact({kind:'sector',x:p.x,z:p.z,angle:a,range:skill?4.0:g.range,arc:skill?1.05:1.0});
+      if(skill&&g.cls==='knight'){Fd.dodgeT=.20;Fd.dodgeVX=dx*8;Fd.dodgeVZ=dz*8;Fd.fx?.ring(p.x+dx*1.5,p.z+dz*1.5,{color:0xffdf9a,r0:.35,r1:2.5,life:.35});}
+      impact({kind:'sector',x:p.x,z:p.z,angle:a,range: unarmed ? (skill?3.4:reach) : (skill?4.0:reach), arc: (skill&&unarmed&&g.cls!=='knight') ? 1.3 : skill?1.05:1.0});
     }
   };
   const onStep=(a,b)=>impact({kind:'segment',a,b,radius:g.cls==='mage'?.58:.32,splash:g.cls==='mage'?1.25:0});
   const onLand=v=>impact({kind:'area',x:v.x,z:v.z,range:2.0});
-  const action=h.attack({dur:skill?.65:Math.max(g.cd,.40),shield:skill&&g.cls==='knight',volley:skill&&g.cls==='ranger',meteor:skill&&g.cls==='mage',combo:skill?chain:_cstep,skill:skill,onRelease,onStep,onLand});
+  const action=h.attack({dur:skill?.65:Math.max(g.cd,.40),shield:skill&&g.cls==='knight',volley:skill&&g.cls==='ranger'&&!unarmed,meteor:skill&&g.cls==='mage'&&!unarmed,combo:skill?chain:_cstep,skill:skill,onRelease,onStep,onLand});
   if(skill){Fd.skillCd=W.FIELD_SKILL_CD;Fd.skillName=g.skill;_heroFloat(g.skill+'!','#ffe033');}
   return {ok:true,pending:true,cls:g.cls,skill:skill?g.skill:null,commitMs:Math.round(action.release*1000),combo:chain,finisher:fin,swing:skill?null:swing,cd:skill?W.FIELD_SKILL_CD:g.cd,aim:_aim||null,motion:action.motion||null};
 }
@@ -1391,7 +1411,7 @@ W.heroFieldSkill = function(){
   /* v10.8(#41579): 스킬도 소프트 오토에임 */
   try { W.faceNearestEnemy && W.faceNearestEnemy(5.5); } catch (e) {}
   /* v51(기준표 §2): 필드 스킬 Sakuga — 회전 베기/X자/그라운드 슬램/차지 오라 */
-  try { if (D.Sakuga && Fd.scene) {
+  if (g.weaponOn !== false) try { if (D.Sakuga && Fd.scene) {
     const _pal = g.cls === 'ranger' ? 'azure_steel' : D.Sakuga.palForClass(g.cls); const _dx = Math.sin(p.facing), _dz = Math.cos(p.facing);
     if (g.cls === 'knight') { D.Sakuga.play(Fd.scene, 'slash_spin', { x: p.x + _dx * 1.6, y: 1.2, z: p.z + _dz * 1.6, pal: 'azure_steel', size: 5.2 }); D.Sakuga.play(Fd.scene, 'slash_cross', { x: p.x + _dx * 2.0, y: 1.3, z: p.z + _dz * 2.0, pal: 'impact_amber', size: 4.4, flip: _dx < -0.08 }); }
     else if (g.cls === 'barbarian') { D.Sakuga.play(Fd.scene, 'ground_slam', { x: p.x + _dx * 1.6, y: 1.0, z: p.z + _dz * 1.6, pal: 'crimson_fury', size: 6.0 }); D.Sakuga.play(Fd.scene, 'slash_spin', { x: p.x + _dx * 1.2, y: 1.25, z: p.z + _dz * 1.2, pal: 'crimson_fury', size: 4.8 }); }

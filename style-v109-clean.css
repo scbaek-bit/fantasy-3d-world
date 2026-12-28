@@ -419,7 +419,7 @@ html body #bagModal .bag-item{
   height:113px!important; padding:8px 6px 9px!important; border-radius:18px!important; background:var(--cln-tile)!important;
   color:var(--cln-char)!important; font-size:12.5px!important; gap:5px!important; min-width:0!important;
 }
-html body #bagModal .bag-item > b{ order:3!important; flex:none!important; font-size:12.5px!important; font-weight:900!important; letter-spacing:-.3px!important; line-height:1.05!important; text-align:center!important; white-space:nowrap!important; max-width:100%!important; overflow:hidden!important; text-overflow:ellipsis!important; color:var(--cln-char)!important; }
+html body #bagModal .bag-item > b{ order:3!important; flex:none!important; font-size:11px!important; font-weight:900!important; letter-spacing:-.45px!important; line-height:1.05!important; text-align:center!important; white-space:nowrap!important; max-width:100%!important; overflow:hidden!important; text-overflow:ellipsis!important; color:var(--cln-char)!important; }
 html body #bagModal .bag-item > span{ position:absolute!important; top:9px!important; right:11px!important; font-size:15px!important; font-weight:900!important; color:var(--cln-char)!important; line-height:1!important; }
 html body #bagModal .bag-item > svg, html body #bagModal .bag-item > .ico{ order:1!important; width:56px!important; height:56px!important; color:var(--cln-teal-d)!important; opacity:1!important; margin-bottom:4px!important; }
 html body #bagModal .bag-item > svg{ width:44px!important; height:44px!important; margin-bottom:10px!important; }
@@ -443,6 +443,14 @@ html body #bagModal .bag-trophy.on{ opacity:1!important; background:var(--cln-ti
 html body #bagModal .bag-trophy b{ font-weight:900!important; font-size:11px!important; color:var(--cln-char)!important; }
 html body #bagModal .bag-trophy small{ color:var(--cln-gray)!important; }
 html body #bagModal .bag-trophy i{ color:var(--cln-teal-d)!important; }
+/* v69(#50163·43301): 결투장 트로피 — 커피컵 단색 라인 SVG → 3D 트로피 아트팩(컵별 메탈릭 컬러) */
+html body #bagModal .bag-trophy i.bag-trophy-ico{ display:flex!important; align-items:center!important; justify-content:center!important; width:54px!important; height:54px!important; margin:1px 0 3px!important; color:inherit!important; }
+html body #bagModal .bag-trophy i.bag-trophy-ico img{ display:block!important; width:54px!important; height:54px!important; object-fit:contain!important; }
+html body #bagModal .bag-trophy.cup-bronze i.bag-trophy-ico img{ filter:hue-rotate(-18deg) saturate(1.05) brightness(.86) sepia(.18) drop-shadow(0 4px 5px rgba(60,50,30,.22)); }
+html body #bagModal .bag-trophy.cup-silver i.bag-trophy-ico img{ filter:grayscale(.92) brightness(1.12) contrast(1.05) drop-shadow(0 4px 5px rgba(60,50,30,.22)); }
+html body #bagModal .bag-trophy.cup-gold i.bag-trophy-ico img{ filter:saturate(1.1) brightness(1.04) drop-shadow(0 4px 5px rgba(60,50,30,.22)); }
+html body #bagModal .bag-trophy.cup-master i.bag-trophy-ico img{ filter:hue-rotate(255deg) saturate(1.35) brightness(1.06) drop-shadow(0 3px 8px rgba(240,138,208,.55)); }
+html body #bagModal .bag-trophy small{ font-size:9.5px!important; }
 
 /* 장비 탭 */
 html body #bagModal .eq-head{ flex-wrap:wrap!important; gap:8px!important; margin-bottom:10px!important; }

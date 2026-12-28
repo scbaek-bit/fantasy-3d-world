@@ -1061,9 +1061,7 @@ W.buildFieldScene = function(){
     // 지붕 캐노피 (줄무늬)
     for (let i = 0; i < 7; i++) { const awn = new THREE.Mesh(new THREE.BoxGeometry(3.4 / 7, 0.09, 1.9), new THREE.MeshStandardMaterial({ color: i % 2 ? 0x63c7f5 : 0xfff8ec, roughness: 0.75 })); awn.position.set(-1.5 + (i + 0.5) * (3.4 / 7), 2.35, 0.1); awn.rotation.x = 0.14; awn.castShadow = true; g.add(awn); }
     [[-1.55, -0.62], [1.55, -0.62], [-1.55, 0.62], [1.55, 0.62]].forEach(([px, pz]) => { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.2, 6), wood); pole.position.set(px, 1.1, pz); g.add(pole); });
-    // 간판
-    const signTex = canvasTex(256, 64, (x, w, h) => { x.fillStyle = '#26314f'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffe9a8'; x.font = 'bold 34px Jua, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('오락실 ARCADE', w / 2, h / 2 + 2); });
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.62), new THREE.MeshBasicMaterial({ map: signTex })); sign.position.set(0, 2.72, 0.92); sign.rotation.x = -0.12; g.add(sign);
+    /* v69(#50288): 중복 '오락실' 표지판 제거 — 광장 북쪽 '오락실 게임기 줄' 부스 간판 1개만 남긴다 */
     sc.add(g); Fd.arcadeBooth = g;
   })();
 
@@ -2165,10 +2163,12 @@ W.updateBoothBadges = function(dt){
   if (!active) { for (const b of Fd.booths) { if (b.badge && b.badge.classList.contains('on')) { b.badge.classList.remove('on'); b.badge.setAttribute('aria-hidden', 'true'); } b.near = false; } return; }
   const v = Fd._bv || (Fd._bv = new THREE.Vector3());
   const Wd = window.innerWidth, Hd = window.innerHeight;
+  /* v69(#50277): 가장 가까운 시설 1개의 [입장] 말풍선만 표시 — 인접 부스 말풍선 겹침 0 */
+  let bestB = null, bestD = 1e9;
+  for (const b of Fd.booths) { const d = Math.hypot(b.x - p.x, b.z - p.z); if (d < (b.nearR || 4.8) && d < bestD) { bestD = d; bestB = b; } }
   for (const b of Fd.booths) {
     const el = b.badge; if (!el) continue;
-    const d = Math.hypot(b.x - p.x, b.z - p.z);
-    const near = d < (b.nearR || 4.8);
+    const near = b === bestB;
     if (!!b.near !== near) { b.near = near; el.classList.toggle('on', near); el.setAttribute('aria-hidden', near ? 'false' : 'true'); }
     if (!near) continue;
     v.set(b.top.x, b.top.y, b.top.z).project(Fd.cam);

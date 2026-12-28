@@ -1091,11 +1091,11 @@ html body.mode-field #hudTL #questLine, html body.mode-dungeon #hudTL #questLine
   border:1px solid rgba(255,255,255,.40)!important; border-radius:999px!important;
   box-shadow:0 2px 8px rgba(6,28,36,.24), inset 0 1px 0 rgba(255,255,255,.22)!important;
   -webkit-backdrop-filter:blur(8px)!important; backdrop-filter:blur(8px)!important;
-  padding:0 11px!important; height:28px!important; color:#fff!important;
+  padding:0 14px!important; height:28px!important; color:#fff!important;
   text-shadow:0 1px 2px rgba(4,14,20,.65)!important; box-sizing:border-box!important; max-width:100%!important;
 }
 html body.mode-field #hudTL .v9-chiprow, html body.mode-dungeon #hudTL .v9-chiprow{ display:flex!important; align-items:center!important; gap:6px!important; }
-html body.mode-field #hudTL #zoneChip, html body.mode-dungeon #hudTL #zoneChip{ flex:1 1 auto!important; min-width:0!important; overflow:hidden!important; text-overflow:ellipsis!important; white-space:nowrap!important; }
+html body.mode-field #hudTL #zoneChip, html body.mode-dungeon #hudTL #zoneChip{ flex:1 1 auto!important; min-width:0!important; overflow:hidden!important; text-overflow:ellipsis!important; white-space:nowrap!important; justify-content:center!important; text-align:center!important; }
 html body.mode-field #hudTL #chipsToggle, html body.mode-dungeon #hudTL #chipsToggle{ flex:0 0 auto!important; }
 html body.mode-field #hudTL #questLine, html body.mode-dungeon #hudTL #questLine{ min-width:0!important; overflow:hidden!important; }
 html body.mode-field #hudTL #questLine span, html body.mode-dungeon #hudTL #questLine span{ color:#fff!important; text-shadow:0 1px 2px rgba(4,14,20,.65)!important; }

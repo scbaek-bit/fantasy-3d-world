@@ -5,10 +5,10 @@ const opening = {
  id:'opening', duration:15,
  shots:[{at:0,end:5},{at:5,end:10},{at:10,end:15}],
  captions:[
-  {at:0.45,end:3.6,speaker:'축제가 끝난 광장',text:'다들 돌아간 줄 알았는데…'},
-  {at:4.1,end:6.5,speaker:'모험가',text:'어? 거기 누가 있네.'},
-  {at:7.1,end:9.8,speaker:'모험가',text:'그거, 네 몫으로 남겨 둔 거야.'},
-  {at:11.5,end:14.7,speaker:'모험가',text:'천천히 와. 여기서 기다릴게.'}
+  /* v69(#50143): 15초 3비트 오프닝 스토리 — ① 평화로운 마을 → ② 어둠의 폭풍 → ③ 목표 부여 */
+  {at:0.45,end:4.7,speaker:'평화로운 큐브 펫 마을',text:'평화롭던 큐브 펫 마을에 어느 날 밤...'},
+  {at:5.3,end:9.6,speaker:'어둠의 폭풍',text:'어둠의 폭풍이 불어 친구들이 흩어졌어!'},
+  {at:10.4,end:14.7,speaker:'모험가',text:'흩어진 펫 친구들을 찾아 마을을 구해 줘!'}
  ]
 };
 const activeAt=(items,t)=>items.findIndex(x=>t>=x.at&&t<x.end);

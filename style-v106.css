@@ -32,8 +32,8 @@ body.mode-field .v9-act.ctx.show, body.mode-dungeon .v9-act.ctx.show {
 body:not(.mode-field) #boothLayer { display: none !important; }
 .booth-badge {
   position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer;
-  display: none; align-items: center; gap: 6px;
-  padding: 5px 11px 5px 10px; border-radius: 999px;
+  display: none; align-items: center; justify-content: center; gap: 7px;
+  height: 34px; box-sizing: border-box; padding: 0 14px; border-radius: 999px;
   background: rgba(24, 48, 40, .88); color: #F4FFF9;
   border: 1px solid rgba(255, 255, 255, .36);
   box-shadow: 0 6px 16px rgba(8, 21, 15, .42), inset 0 1px 0 rgba(255, 255, 255, .18);
@@ -44,8 +44,8 @@ body:not(.mode-field) #boothLayer { display: none !important; }
 }
 .booth-badge.on { display: inline-flex; opacity: 1; }
 .booth-badge .bb-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gds-accent, #edd095); box-shadow: 0 0 6px var(--gds-accent, #edd095); flex: 0 0 7px; }
-.booth-badge .bb-name { font-size: 11px; color: #DDF6EE; font-weight: 700; letter-spacing: -.01em; }
-.booth-badge .bb-go { background: var(--gds-accent, #edd095); color: var(--gds-ink, #122019); border-radius: 999px; padding: 2px 9px 3px; font-size: 11.5px; font-weight: 800; line-height: 1.15; }
+.booth-badge .bb-name { display: inline-block; font-size: 11px; line-height: 1; color: #DDF6EE; font-weight: 700; letter-spacing: -.01em; transform: translateY(-.5px); }
+.booth-badge .bb-go { display: inline-flex; align-items: center; justify-content: center; height: 22px; box-sizing: border-box; background: var(--gds-accent, #edd095); color: var(--gds-ink, #122019); border-radius: 999px; padding: 0 10px; font-size: 11px; font-weight: 800; line-height: 1; transform: translateY(-.5px); }
 .booth-badge::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 9px; height: 9px; background: rgba(24, 48, 40, .88); border-right: 1px solid rgba(255, 255, 255, .36); border-bottom: 1px solid rgba(255, 255, 255, .36); transform: translateX(-50%) rotate(45deg); }
 .booth-badge:active { filter: brightness(1.16); }
 
