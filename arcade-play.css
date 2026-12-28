@@ -1868,12 +1868,13 @@ html body #arcadePlay.v59 #match3Hud #m3HintBtn:active { transform: translateX(-
 /* ---------- 타일 킹: 보드 영역 + 하단 3D 도구 4종 다크 프로스트 ---------- */
 html body #arcadePlay.v59 #tileHud .v96-screen {
   /* v74(?v=74): 하단 4줄 간격 확보(#53330) — 안드로이드 바 위 남는 여백 7px을 도구·안내 줄 호흡으로 이동 */
+  /* v79(#54063·#54080·43453): 임시 5칸 ↔ 7칸 트레이 ↔ 도구/배지 ↔ 안내 바 — 테두리 획 바깥 순수 여백 12~14px (캔버스 아래 여백 3.5 + 트레이 4.9 + gap 5 = 13.4px) */
   padding: calc(var(--v59-top) + 8px) 10px calc(var(--v59-bot) - 7px) !important;
-  grid-template-rows: minmax(0, 1fr) auto !important; gap: 6px !important;
+  grid-template-rows: minmax(0, 1fr) auto !important; gap: 5px !important;
 }
 html body #arcadePlay.v59 #tileHud .v96-stage { min-height: 0 !important; }
-html body #arcadePlay.v59 #tileHud .v96-foot { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 11px !important; background: transparent !important; background-image: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
-html body #arcadePlay.v59 #tileHud .v96-foot .v96-tkitems { display: flex !important; gap: 6px !important; width: 100% !important; padding: 1px 0 0 !important; box-sizing: border-box !important; }
+html body #arcadePlay.v59 #tileHud .v96-foot { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 13px !important; background: transparent !important; background-image: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+html body #arcadePlay.v59 #tileHud .v96-foot .v96-tkitems { display: flex !important; gap: 6px !important; width: 100% !important; padding: 0 !important; box-sizing: border-box !important; }
 html body #arcadePlay.v59 #tileHud .v96-tkbtn,
 html body #arcadePlay.v59 #tileHud .v96-tkbtn.undo,
 html body #arcadePlay.v59 #tileHud .v96-tkbtn.wand,
@@ -1891,7 +1892,7 @@ html body #arcadePlay.v59 #tileHud .v96-tkbtn.wand { background: rgba(40, 26, 58
 html body #arcadePlay.v59 #tileHud .v96-tkbtn.shuffle { background: rgba(52, 40, 14, .62) !important; }
 html body #arcadePlay.v59 #tileHud .v96-tkbtn.raise { background: rgba(14, 44, 32, .62) !important; }
 html body #arcadePlay.v59 #tileHud .v96-tkbtn i {
-  top: -5px !important; right: -3px !important; background: #FF8A2E !important; border-color: rgba(255, 255, 255, .92) !important;
+  top: -1px !important; right: -3px !important; background: #FF8A2E !important; border-color: rgba(255, 255, 255, .92) !important;
   color: #fff !important; font-size: 10.5px !important; min-width: 18px !important; height: 18px !important; line-height: 14px !important;
 }
 html body #arcadePlay.v59 #tileHud .v96-tkbtn.off { opacity: .5 !important; filter: grayscale(.4) !important; }
@@ -2370,3 +2371,135 @@ html body #boothLayer .booth-badge .bb-go{ display:inline-flex!important; align-
 
 /* v78: zoneChip 내부 텍스트 span — 긴 지역명도 오른쪽 말줄임으로 안전하게 */
 html body #zoneChip #zoneChipTx{ display:block!important; min-width:0!important; max-width:100%!important; flex:0 1 auto!important; overflow:hidden!important; text-overflow:ellipsis!important; white-space:nowrap!important; line-height:1!important; }
+
+/* ================================================================ v79 (?v=79) — 미니게임 3종 경량 마감 (펫 서바이벌 · 매치-3 · 펫 타일 킹) */
+
+/* ① 펫 서바이벌 — LEVEL UP! "더보기" 펼침 패널: 부드러운 터치 스크롤 + 또렷한 얇은 스크롤바 */
+html body #svDraft.sv-draft.on {
+  -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; touch-action: pan-y !important;
+  scrollbar-width: thin !important; scrollbar-color: #0B6E65 rgba(13, 122, 112, .14) !important;
+}
+html body #svDraft.sv-draft.on::-webkit-scrollbar { width: 7px !important; height: 7px !important; }
+html body #svDraft.sv-draft.on::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #14958A, #0B6E65) !important; border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, .65) !important;
+}
+html body #svDraft.sv-draft.on::-webkit-scrollbar-track { background: rgba(13, 122, 112, .16) !important; border-radius: 999px !important; }
+html body #svDraft .svf-detail {
+  -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; touch-action: pan-y !important;
+  scrollbar-width: thin !important; scrollbar-color: #0B6E65 rgba(13, 122, 112, .14) !important;
+}
+html body #svDraft .svf-detail::-webkit-scrollbar { width: 6px !important; height: 6px !important; }
+html body #svDraft .svf-detail::-webkit-scrollbar-thumb { background: #0B6E65 !important; border-radius: 999px !important; }
+html body #svDraft .svf-detail::-webkit-scrollbar-track { background: rgba(13, 122, 112, .14) !important; border-radius: 999px !important; }
+
+/* ② 펫 서바이벌 — LEVEL UP! 제목 대비(밝은 노랑 + 짙은 웜브라운 외곽선) · 카드 배지 무기=오렌지(#FF7A2F) / 패시브=퍼플(#7C4DFF) 1:1 통일 */
+html body #svDraft.sv-draft.on .svd-head b {
+  color: #FFF8D6 !important; -webkit-text-stroke: 3.5px #3A1F05 !important; paint-order: stroke fill !important;
+  text-shadow: 0 3px 0 #3A1F05, 0 0 5px rgba(255, 214, 110, .95), 0 0 22px rgba(255, 190, 60, .9) !important;
+  font-weight: 900 !important; letter-spacing: .6px !important;
+}
+html body #svDraft.sv-draft.on .svd-head span {
+  color: #FFFFFF !important; font-weight: 800 !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, .92), 0 0 10px rgba(0, 0, 0, .8) !important;
+}
+html body #svDraftCards .sv-card em {
+  background: #FF7A2F !important; color: #FFFFFF !important; font-weight: 900 !important;
+  border: 1.5px solid rgba(255, 255, 255, .92) !important; text-shadow: 0 1px 0 rgba(96, 34, 0, .7) !important;
+  box-shadow: 0 1px 3px rgba(120, 40, 0, .4) !important;
+}
+html body #svDraftCards .sv-card.k-pup em {
+  background: #7C4DFF !important; color: #FFFFFF !important; font-weight: 900 !important;
+  border: 1.5px solid rgba(255, 255, 255, .92) !important; text-shadow: 0 1px 0 rgba(26, 10, 92, .75) !important;
+  box-shadow: 0 1px 3px rgba(40, 20, 110, .45) !important;
+}
+html body #svDraftCards .sv-card.k-evo em { background: linear-gradient(180deg, #FFE88A, #F5A623) !important; color: #3A2500 !important; border-color: #FFF7D6 !important; text-shadow: none !important; }
+html body #arcadePlay #svWeapons .sv-sq .sv-lv,
+html body #arcadePlay #svWeapons .sv-sq .sv-lv.w-lv { background: #FF7A2F !important; }
+html body #arcadePlay #svWeapons .sv-sq .sv-lv.p-lv { background: #7C4DFF !important; }
+html body #arcadePlay #svWeapons .sv-sq.p { border-color: rgba(124, 77, 255, .68) !important; }
+html body #arcadePlay.v59 #v59Hud .v59-slot .v59-slot-lv { background: #FF7A2F !important; }
+html body #arcadePlay.v59 #v59Hud .v59-slot.p .v59-slot-lv { background: #7C4DFF !important; }
+
+/* ③ 매치-3 — COMBO ×N / FEVER 짧은 스케일 팝 + 상승 텐션 (미세 쉐이크는 petland-match3.js fxQuake) */
+@keyframes m3ComboBanner {
+  0% { transform: translate(-50%, -50%) scale(.34) rotate(-7deg); opacity: 0; }
+  18% { transform: translate(-50%, -50%) scale(1.28) rotate(3deg); opacity: 1; }
+  32% { transform: translate(-50%, -50%) scale(.94) rotate(-1deg); }
+  46% { transform: translate(-50%, -50%) scale(1.09) rotate(1deg); }
+  60% { transform: translate(-50%, -50%) scale(1) rotate(0); opacity: 1; }
+  100% { transform: translate(-50%, -130%) scale(1); opacity: 0; }
+}
+@keyframes m3FeverBanner {
+  0% { transform: translate(-50%, -50%) scale(.28) rotate(-10deg); opacity: 0; }
+  16% { transform: translate(-50%, -50%) scale(1.42) rotate(4deg); opacity: 1; }
+  30% { transform: translate(-50%, -50%) scale(.94) rotate(-2deg); }
+  45% { transform: translate(-50%, -50%) scale(1.15) rotate(1deg); }
+  62% { transform: translate(-50%, -50%) scale(1) rotate(0); opacity: 1; }
+  100% { transform: translate(-50%, -134%) scale(1.04); opacity: 0; }
+}
+html body #arcadePlay[data-game="match3"] .m3-banner.combo { animation: m3ComboBanner .66s cubic-bezier(.2, 1.6, .4, 1) forwards !important; will-change: transform; }
+html body #arcadePlay[data-game="match3"] .m3-banner.fever { animation: m3FeverBanner .84s cubic-bezier(.2, 1.65, .4, 1) forwards !important; will-change: transform; }
+html body #arcadePlay #match3Hud .m3-combo.on { display: inline-block !important; transform-origin: 50% 60%; }
+html body #arcadePlay[data-game="match3"] #m3Combo.pop { animation: m3ComboPop .22s cubic-bezier(.2, 1.8, .4, 1) !important; }
+@keyframes m3ComboPop { 0% { transform: scale(.72); } 55% { transform: scale(1.34); } 100% { transform: scale(1); } }
+html body #arcadePlay.v59 #v59Hud[data-game="match3"] .v59-center span.combo-pop { display: inline-block !important; transform-origin: 50% 60%; animation: m3SubPop .24s cubic-bezier(.2, 1.8, .4, 1) !important; }
+@keyframes m3SubPop { 0% { transform: scale(.82); color: #FFE033; } 55% { transform: scale(1.24); color: #FFE033; } 100% { transform: scale(1); } }
+
+/* ④ 매치-3 — 하단 규칙 안내 문구 잘림 0 (v59 초슬림 HUD에서도 하단에 또렷하게 표시) · 버튼 간격 10px 일관성 */
+html body #arcadePlay[data-game="match3"] #match3Hud #m3Hint {
+  overflow: visible !important; text-overflow: clip !important; max-height: none !important;
+  white-space: normal !important; word-break: keep-all !important; overflow-wrap: anywhere !important;
+  line-height: 1.45 !important; font-size: 12px !important;
+}
+html body #arcadePlay.v59[data-game="match3"] #match3Hud #m3Hint {
+  display: block !important; position: absolute !important;
+  left: 50% !important; bottom: calc(var(--v59-bot) + 48px) !important; transform: translateX(-50%) !important;
+  width: max-content !important; max-width: min(92vw, 372px) !important; box-sizing: border-box !important;
+  margin: 0 !important; padding: 6px 14px !important; border-radius: 18px !important;
+  font-family: 'Jalnan', 'yg-jalnan', sans-serif !important; font-weight: 800 !important; font-size: 11.5px !important;
+  line-height: 1.4 !important; color: #3E2A14 !important; text-align: center !important;
+  background: rgba(255, 250, 240, .94) !important; box-shadow: 0 2px 10px rgba(60, 30, 20, .22) !important;
+  white-space: normal !important; word-break: keep-all !important; overflow-wrap: anywhere !important;
+  overflow: visible !important; text-overflow: clip !important; max-height: none !important;
+  z-index: 94 !important; pointer-events: none !important;
+}
+html body #arcadeResult .res-btns { gap: 10px !important; }
+html body #arcadeResult .res-card.survival .res-btns,
+html body #arcadeResult .res-card.aqua .res-btns,
+html body #arcadeResult .res-card.rush .res-btns,
+html body #arcadeResult .res-card.m3 .res-btns,
+html body #arcadeResult .res-card:not(.survival):not(.aqua) .res-btns { gap: 10px !important; }
+html body #arcadePause.v59m .v59m-acts { gap: 10px !important; }
+html body #arcadePlay.v59 #match3Hud.on { gap: 10px !important; }
+
+/* ⑤ 펫 타일 킹 — 하단 도구 4종: 빈 칸 방어 최종 폴백(색 배지, 이모지·빈 사각형 0) */
+html body #arcadePlay #tileHud .v96-tkbtn .tk-ico.tk-ico-fallback {
+  display: inline-block !important; width: 26px !important; height: 26px !important; border-radius: 50% !important;
+  background: radial-gradient(circle at 34% 28%, #FFFFFF 0%, #C9D8FF 28%, #6C8CFF 100%) !important;
+  box-shadow: inset 0 -2px 0 rgba(20, 20, 70, .22), inset 0 2px 0 rgba(255, 255, 255, .65), 0 2px 2px rgba(40, 30, 60, .22) !important;
+}
+html body #arcadePlay #tileHud .v96-tkbtn.wand .tk-ico.tk-ico-fallback { background: radial-gradient(circle at 34% 28%, #FFF6FF 0%, #D8B4FF 30%, #7C4DFF 100%) !important; }
+html body #arcadePlay #tileHud .v96-tkbtn.shuffle .tk-ico.tk-ico-fallback { background: radial-gradient(circle at 34% 28%, #FFF9DC 0%, #FFD45E 32%, #FF8A2E 100%) !important; }
+html body #arcadePlay #tileHud .v96-tkbtn.raise .tk-ico.tk-ico-fallback { background: radial-gradient(circle at 34% 28%, #F2FFF8 0%, #8BE8BC 32%, #16A878 100%) !important; }
+
+/* ⑥ 펫 타일 킹 — 5판 단위 챕터(1~5 · 6~10 · 11~15 · 16~20 · 21~25 · 26~30) 배경/조명 톤 로테이션 */
+html body #arcadePlay[data-game="tileking"] { --tk-tint-a: rgba(124, 92, 255, .18); --tk-tint-b: rgba(20, 12, 62, .30); --tk-glow: rgba(84, 44, 200, .28); }
+html body #arcadePlay[data-game="tileking"][data-tkch="0"] { --tk-tint-a: rgba(124, 92, 255, .18); --tk-tint-b: rgba(20, 12, 62, .30); --tk-glow: rgba(84, 44, 200, .28); }
+html body #arcadePlay[data-game="tileking"][data-tkch="1"] { --tk-tint-a: rgba(255, 128, 178, .24); --tk-tint-b: rgba(120, 30, 90, .26); --tk-glow: rgba(255, 96, 150, .26); }
+html body #arcadePlay[data-game="tileking"][data-tkch="2"] { --tk-tint-a: rgba(110, 240, 205, .22); --tk-tint-b: rgba(16, 90, 84, .24); --tk-glow: rgba(40, 200, 170, .24); }
+html body #arcadePlay[data-game="tileking"][data-tkch="3"] { --tk-tint-a: rgba(255, 196, 92, .26); --tk-tint-b: rgba(120, 60, 10, .24); --tk-glow: rgba(255, 170, 60, .26); }
+html body #arcadePlay[data-game="tileking"][data-tkch="4"] { --tk-tint-a: rgba(70, 110, 255, .26); --tk-tint-b: rgba(8, 12, 50, .36); --tk-glow: rgba(50, 90, 230, .30); }
+html body #arcadePlay[data-game="tileking"][data-tkch="5"] { --tk-tint-a: rgba(255, 96, 120, .26); --tk-tint-b: rgba(70, 10, 40, .30); --tk-glow: rgba(230, 60, 90, .28); }
+html body #arcadePlay[data-game="tileking"] #tileHud .v96-screen {
+  background-image: linear-gradient(180deg, var(--tk-tint-a, rgba(124, 92, 255, .18)) 0%, var(--tk-tint-b, rgba(20, 12, 62, .30)) 100%), url('assets/minigames/tileking-bg.jpg?v=37') !important;
+  background-size: cover, cover !important; background-position: center center, center center !important; background-repeat: no-repeat, no-repeat !important;
+  background-blend-mode: soft-light, normal !important;
+}
+html body #arcadePlay[data-game="tileking"] #tileHud .v96-stage {
+  background-image: linear-gradient(180deg, var(--tk-tint-a, rgba(124, 92, 255, .18)) 0%, var(--tk-tint-b, rgba(20, 12, 62, .30)) 100%), url('assets/minigames/tileking-bg.jpg?v=37') !important;
+  background-size: cover, cover !important; background-position: center center, center center !important; background-repeat: no-repeat, no-repeat !important;
+  background-blend-mode: soft-light, normal !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), inset 0 0 38px var(--tk-glow, rgba(84, 44, 200, .28)) !important;
+}
+

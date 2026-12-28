@@ -849,7 +849,7 @@ function rushSpawnEnemy(role, z, x, opt){
     e.spd = rnd(3.35, 4.15) + R.stage * 0.03; e.steal = 1;
   } else if (role === 'caster') {
     e.maxHp = Math.max(2, Math.round(Math.min(28, (2.4 + R.stage * 0.18) * hpScale)));
-    e.spd = rnd(1.05, 1.35); e.steal = 2; e.shotCd = rnd(1.05, 2.1);
+    e.spd = rnd(1.05, 1.35); e.steal = 2; e.shotCd = R.stage <= 1 ? rnd(2.0, 3.2) : R.stage === 2 ? rnd(1.5, 2.6) : rnd(1.05, 2.1); /* v79(#54052·43451): S.1 초반 첫 발사 완화 */
   } else {
     e.maxHp = Math.max(1, Math.round(Math.min(30, (1.7 + R.stage * 0.15) * hpScale)));
     e.spd = rnd(2.05, 2.85) + R.stage * 0.02; e.steal = 1;
@@ -1129,7 +1129,7 @@ function updateRush(dt, input){
   R.spawnT -= dt;
   if (R.spawnT <= 0 && R.traveled < cfg.length - 4) {
     R.spawnT = Math.max(0.2, 0.72 / ((cfg.enemyRate || 1) * (0.9 + 0.65 * prog)));
-    const bruteP = Math.min(0.34, 0.08 + R.stage * 0.012 + prog * 0.14), scoutP = 0.24, casterP = R.stage >= 2 ? 0.16 : 0.08;
+    const bruteP = Math.min(0.34, 0.08 + R.stage * 0.012 + prog * 0.14), scoutP = 0.24, casterP = R.stage >= 2 ? 0.16 : 0.05; /* v79: S.1 저격수 출현 0.08 → 0.05 */
     const roll = Math.random();
     if (roll < bruteP) {
       const bx = rnd(-3.4, 3.4); const giant = Math.random() < Math.min(0.22, 0.06 + R.stage * 0.01); rushSpawnEnemy('brute', -30 - rnd(0, 4), bx, giant ? { elite: true } : null);
@@ -1166,10 +1166,10 @@ function updateRush(dt, input){
       if (e.z < -15) e.z += (e.spd + scroll * 0.55) * dt;
       e.shotCd -= dt;
       if (e.shotCd <= 0 && e.z > -34) {
-        e.shotCd = Math.max(1.2, 2.25 - R.stage * 0.03);
+        e.shotCd = Math.max(1.2, 2.25 + (R.stage <= 1 ? 0.95 : R.stage === 2 ? 0.45 : 0) - R.stage * 0.03); /* v79: S.1 3.17s · S.2 2.64s · S.3+ 2.16s~ (발사 빈도 완화) */
         let sh = (R.shots || (R.shots = [])).find(q => !q.alive);
         if (!sh) { sh = { alive: false, x: 0, z: 0, tx: 0, tz: 0, t: 0, steal: e.steal || 2, col: 0xb06cff }; R.shots.push(sh); }
-        sh.alive = true; sh.t = 0; sh.x = e.x; sh.z = e.z; sh.tx = clamp(R.squadX + rnd(-1.0, 1.0), -4.4, 4.4); sh.tz = 0.3; sh.steal = e.steal || 2; sh.from = e;
+        sh.alive = true; sh.t = 0; sh.x = e.x; sh.z = e.z; sh.tx = clamp(R.squadX + rnd(-1.0, 1.0), -4.4, 4.4); sh.tz = 0.3; sh.steal = e.steal || 2; sh.hitR = 0.7; sh.from = e;
         if (R.fx) { R.fx.ring(e.x, e.z, { color: 0xFF2D5A, r0: 0.25, r1: 1.9, life: 0.3, opacity: 0.95 }); R.fx.burst(e.x, 1.15, e.z, { color: 0xFF2D6F, count: 6, speed: 1.6, up: 1.2, size: 0.22, life: 0.22, tex: 'star_01' }); }
         if (e.ep) svPlay(e.ep, 'cast', 1.5, true);
       }
@@ -1188,13 +1188,21 @@ function updateRush(dt, input){
   if (R.shots && R.shots.length) {
     for (const sh of R.shots) {
       if (!sh.alive) continue; sh.t += dt;
-      const spd = 8.2; const dx = sh.tx - sh.x, dz = sh.tz - sh.z; const dd = Math.hypot(dx, dz) || 1;
+      const spd = 8.2 * (R.stage <= 1 ? 0.78 : R.stage === 2 ? 0.9 : 1); /* v79(#54052·43451): S.1 탄속 완화 8.2 → 6.4 */
+      const dx = sh.tx - sh.x, dz = sh.tz - sh.z; const dd = Math.hypot(dx, dz) || 1;
       const ux = dx / dd, uz = dz / dd; sh.dirX = ux; sh.dirZ = uz;
       if (dd <= spd * dt + 0.4) {
         sh.alive = false;
-        if (R.fx) { R.fx.ring(sh.tx, 0.3, { color: 0xFF2D6F, r0: 0.3, r1: 2.1, life: 0.32, opacity: 0.95 }); R.fx.burst(sh.tx, 1.0, 0.3, { color: 0xFF3B6E, count: 16, speed: 3.4, up: 2.6, size: 0.3, life: 0.42, tex: 'star_01' }); R.fx.burst(sh.tx, 1.0, 0.3, { color: 0xFFFFFF, count: 6, speed: 2.0, up: 1.8, size: 0.22, life: 0.26, tex: 'glow' }); }
-        rushHurtPlayer(sh.steal || 2, '마력탄 피격!', { shake: 0.45 });
-        if (R.squadN <= 0) return;
+        /* v79(#54052·43451): 피격 판정 반경 hitR 0.7× 타이트화 — 착탄 지점과 '현재 분대 중심' 거리가 0.7 이내일 때만 피격(피하면 빗나감) */
+        const _hitR = sh.hitR != null ? sh.hitR : 0.7;
+        if (Math.abs((R.squadX || 0) - sh.tx) <= _hitR) {
+          if (R.fx) { R.fx.ring(sh.tx, 0.3, { color: 0xFF2D6F, r0: 0.3, r1: 2.1, life: 0.32, opacity: 0.95 }); R.fx.burst(sh.tx, 1.0, 0.3, { color: 0xFF3B6E, count: 16, speed: 3.4, up: 2.6, size: 0.3, life: 0.42, tex: 'star_01' }); R.fx.burst(sh.tx, 1.0, 0.3, { color: 0xFFFFFF, count: 6, speed: 2.0, up: 1.8, size: 0.22, life: 0.26, tex: 'glow' }); }
+          rushHurtPlayer(sh.steal || 2, '마력탄 피격!', { shake: 0.45 });
+          if (R.squadN <= 0) return;
+        } else {
+          if (R.fx) { R.fx.ring(sh.tx, 0.25, { color: 0xFF7BA8, r0: 0.12, r1: 0.95, life: 0.22, opacity: 0.7 }); R.fx.burst(sh.tx, 0.95, 0.3, { color: 0xFF9EC4, count: 6, speed: 1.8, up: 1.4, size: 0.2, life: 0.26, tex: 'star_01' }); }
+          arcadeFloat('빗나감!', '#BFE9FF', false);
+        }
         continue;
       }
       sh.x += ux * spd * dt; sh.z += uz * spd * dt;
@@ -1208,8 +1216,9 @@ function updateRush(dt, input){
         const ux = sh.dirX || 0, uz = sh.dirZ != null ? sh.dirZ : -1;
         q.grp.visible = true; q.grp.position.set(sh.x, 1.14 + Math.sin(sh.t * 16) * 0.06, sh.z);
         q.grp.rotation.y = Math.atan2(ux, uz);
-        const sc = 1 + 0.12 * Math.sin(sh.t * 22); q.grp.scale.set(sc, sc, sc);
-        if (q.shadow) { q.shadow.visible = true; q.shadow.position.set(sh.x, 0.075, sh.z); const near = clamp(1 - Math.max(0, sh.z) / 40, 0.55, 1); q.shadow.scale.set(near, near * 1.35, 1); }
+        /* v79(#54052·43451): 진홍/마젠타 혜성 시각 0.55× 슬림화(그림자 동반) — 캐릭터 머리보다 거대하던 외형 축소 */
+        const sc = 0.55 * (1 + 0.12 * Math.sin(sh.t * 22)); q.grp.scale.set(sc, sc, sc);
+        if (q.shadow) { q.shadow.visible = true; q.shadow.position.set(sh.x, 0.075, sh.z); const near = clamp(1 - Math.max(0, sh.z) / 40, 0.55, 1) * 0.55; q.shadow.scale.set(near, near * 1.35, 1); }
       }
       for (let k = si; k < R.shotPool.length; k++) { const q = R.shotPool[k]; if (q.grp.visible) q.grp.visible = false; if (q.shadow && q.shadow.visible) q.shadow.visible = false; }
       R.shotsShown = si;
@@ -2980,6 +2989,12 @@ W.arcadeDraftPick = function(i){
   const S = AR.sv; if (!S || S.over || !S.paused || !S.draft) return null;
   const c = S.draft.cards[i]; if (!c) return null;
   svApplyCard(c); S.draft = null; S.paused = null;
+  /* v79: 다음 LEVEL UP! "더보기" 패널이 이전 스크롤 위치(하단)에서 열리지 않도록 맨 위로 초기화 */
+  try {
+    const dEl = document.getElementById('svDraft');
+    if (dEl) { dEl.scrollTop = 0; dEl.classList.remove('has-more'); }
+    const mEl = document.getElementById('svDraftMore'); if (mEl) mEl.classList.remove('on');
+  } catch (e) {}
   return { ok: true, picked: c.kind, wid: c.wid || null, pid: c.pid || null };
 };
 function spawnChestAt(x, z, jackpot){
@@ -3841,7 +3856,7 @@ W.arcadeDebug = {
   rushStep(n, dt, ix){ const R = AR.rush; if (!R || !R.cfg) return null; dt = dt || 0.016; var inp = { x: ix || 0, z: 0 }; for (var i = 0; i < (n || 1); i++) { if (R.over) break; updateRush(dt, inp); } return { t: +R.t.toFixed(2), traveled: +R.traveled.toFixed(1), squadN: R.squadN, enemies: R.enemies.filter(e => e.alive).length, kills: R.kills, over: R.over, won: R.won }; },
   rushSetTravel(d){ const R = AR.rush; if (!R) return 0; R.traveled = d; return R.traveled; },
   rushSetWeapon(wid){ const R = AR.rush; if (!R) return null; R.weapon = wid || null; R.weaponName = wid && RUSH_WEAPONS[wid] ? RUSH_WEAPONS[wid].ko : null; try { rushApplyWeaponLook(); } catch (e) {} return R.weapon; },
-  rushCastShot(px, pz){ const R = AR.rush; if (!R) return null; const arr = R.shots || (R.shots = []); let sh = arr.find(q => !q.alive); if (!sh) { sh = { alive: false, x: 0, z: 0, tx: 0, tz: 0, t: 0, steal: 2 }; arr.push(sh); } sh.alive = true; sh.t = 0; sh.x = px != null ? px : R.squadX; sh.z = pz != null ? pz : -8; sh.tx = R.squadX; sh.tz = 0.3; sh.steal = 2; sh.dirX = 0; sh.dirZ = 1; return { x: sh.x, z: sh.z, tx: sh.tx }; },
+  rushCastShot(px, pz){ const R = AR.rush; if (!R) return null; const arr = R.shots || (R.shots = []); let sh = arr.find(q => !q.alive); if (!sh) { sh = { alive: false, x: 0, z: 0, tx: 0, tz: 0, t: 0, steal: 2 }; arr.push(sh); } sh.alive = true; sh.t = 0; sh.x = px != null ? px : R.squadX; sh.z = pz != null ? pz : -8; sh.tx = R.squadX; sh.tz = 0.3; sh.steal = 2; sh.hitR = 0.7; sh.dirX = 0; sh.dirZ = 1; return { x: sh.x, z: sh.z, tx: sh.tx }; },
   rushBossSim(maxSec){ const R = AR.rush; if (!R || !R.boss) return null; const dt = 0.016; let t = 0; const b0 = { hp: Math.round(R.boss.hp), maxHp: Math.round(R.boss.maxHp) }; while (R.boss && R.boss.alive && !R.over && t < (maxSec || 60)) { R.squadN = Math.max(R.squadN, 12); updateRush(dt, { x: 0, z: 0 }); t += dt; } return { secs: +t.toFixed(2), dead: !(R.boss && R.boss.alive), b0: b0 }; },
   rushSetX(x){ const R = AR.rush; if (!R) return null; R.targetX = x; R.squadX = x; return R.squadX; },
   rushSpawnGate(kind, moving){ const R = AR.rush; if (!R || !R.cfg) return null; spawnGateRow({ s: R.traveled, type: 'gate', kind: kind || 'classic', moving: !!moving }); var g = R.gates[R.gates.length - 1]; g.z = -22; g.group.position.z = -22; return { tag: g.tag, a: g.a, b: g.b, moving: g.moving }; },
