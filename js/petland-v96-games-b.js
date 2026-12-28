@@ -545,23 +545,31 @@ function tkXf(){
   const G = TK.G; const H = (G && G.H) || 788; const L = (G && G.cfg && G.cfg.layers >= 4) ? 4 : 3;
   const m = G && G.cv ? tkMeasure(G, H) : { sc: 0.866, cvTop: TK_CV_TOP, btnBot: TK_BTN_BOT };
   if (G && G._geom && G._geom.H === H && G._geom.L === L && Math.abs(G._geom.m.sc - m.sc) < 1e-4 && Math.abs(G._geom.m.cvTop - m.cvTop) < 0.6 && Math.abs(G._geom.m.btnBot - m.btnBot) < 0.6) return G._geom;
-  const Kx = L === 4 ? TK_K4 : TK_K, Ky0 = L === 4 ? TK_KY4 : TK_KY, Kt = TK_KT;
-  const ox = (420 - 420 * Kx) / 2;
+  const Kx0 = L === 4 ? TK_K4 : TK_K, Ky0 = L === 4 ? TK_KY4 : TK_KY, Kt = TK_KT;
   const ty = (H - TK_TRAY_BOT) - Kt * 502, tx = (420 - 420 * Kt) / 2;
   const raiseTop = ty + Kt * 400;
   const sc = m.sc, cvTop = m.cvTop, btnBot = m.btnBot;
   const Lpad = (L - 3) * 22;                                         /* 4층은 층 오프셋이 22 더 길다 */
   const topSafe = Math.max(70, (btnBot + TK_SAFE_TOP - cvTop) / sc); /* 논리 y: 보드 최상단(타일 윗변) */
-  const botSafe = Math.max(topSafe + 120, raiseTop - (TK_SAFE_BOT + 2) / sc - TK_GLOW_PAD * Ky0); /* 논리 y: 타일 아랫변 */
-  const avail = botSafe - topSafe;                                   /* 논리: 보드가 쓸 수 있는 세로 창 */
-  let Ky = Ky0;
-  let rowStep = (avail / Ky - 90 - Lpad) / 4;                        /* 설계 높이 90+4·rs+Lpad */
+  const botLoose = Math.max(topSafe + 120, raiseTop - (TK_SAFE_BOT + 2) / sc - TK_GLOW_PAD * Ky0); /* 논리 y: 타일 아랫변(1차) */
+  const avail1 = botLoose - topSafe;
+  /* v72(#53066): 세로 여유가 줄어도(삼성 인터넷 주소창·상태바) 가로·세로 같은 K 하나로 — 타일 1:1 정사각 고정.
+     예전엔 Kx(1.25)와 Ky(축소)를 따로 써서 세로가 줄면 타일이 가로로 납작하게 찌그러졌다. */
+  let K = Math.min(Kx0, Ky0);
+  let rowStep = (avail1 / K - 90 - Lpad) / 4;                        /* 설계 높이 90+4·rs+Lpad */
   if (rowStep > 80) rowStep = 80;
-  if (rowStep < 56) { rowStep = 56; const fitK = avail / (90 + 4 * 56 + Lpad); if (fitK < Ky) Ky = Math.max(0.8, fitK); }
-  const boardH = Ky * (90 + 4 * rowStep + Lpad);
+  if (rowStep < 56) { rowStep = 56; const fitK = avail1 / (90 + 4 * 56 + Lpad); if (fitK < K) K = Math.max(0.8, fitK); }
+  /* v72: 실제 균일 K 기준으로 글로우 여백을 다시 계산(2차 보정) → ←/▾ 아래 20px · 임시 5칸 위 16px 유지 */
+  const avail = Math.max(topSafe + 120, raiseTop - (TK_SAFE_BOT + 2) / sc - TK_GLOW_PAD * K) - topSafe;
+  let rs = (avail / K - 90 - Lpad) / 4;
+  if (rs > 80) rs = 80;
+  if (rs < 56) { rs = 56; const fitK2 = avail / (90 + 4 * 56 + Lpad); if (fitK2 < K) K = Math.max(0.8, fitK2); }
+  rowStep = rs;
+  const ox = (420 - 420 * K) / 2;
+  const boardH = K * (90 + 4 * rowStep + Lpad);
   const boardTop = topSafe + Math.max(0, (avail - boardH) / 2);     /* 안전창 안 세로 가운데 정렬 */
-  const oy = boardTop - Ky * 32;
-  const o = { H: H, L: L, K: Kx, Kx: Kx, Ky: Ky, Kt: Kt, ox: ox, oy: oy, tx: tx, ty: ty, rowStep: rowStep, trayBottom: H - TK_TRAY_BOT, boardTop: boardTop, boardBottom: boardTop + boardH, m: { sc: sc, cvTop: cvTop, btnBot: btnBot } };
+  const oy = boardTop - K * 32;
+  const o = { H: H, L: L, K: K, Kx: K, Ky: K, Kt: Kt, ox: ox, oy: oy, tx: tx, ty: ty, rowStep: rowStep, trayBottom: H - TK_TRAY_BOT, boardTop: boardTop, boardBottom: boardTop + boardH, m: { sc: sc, cvTop: cvTop, btnBot: btnBot } };
   if (G) G._geom = o;
   return o;
 }
@@ -880,7 +888,7 @@ function tkFace(x, cx, cy, r, ty){
 }
 function tileDraw(){
   const G = TK.G; if (!G) return; const x = V96.ctxOf(G.cv, G.W, G.H); x.clearRect(0, 0, G.W, G.H); /* v10.2: 투명 캔버스 — 매 프레임 지움(잔상 0) */
-  /* v66(#52272·43375): 보드 Kx·Ky(세로 살짝 더 길게) · 하단 트레이 블록은 별도 균일 Kt 변환 — 히트 판정도 같은 변환 */
+  /* v72(#53066): 보드 Kx=Ky=K 균일 1:1 · 하단 트레이 블록은 별도 균일 Kt 변환 — 히트 판정도 같은 변환 */
   const xf = tkXf(); const _fc = xf.Kx / xf.Ky;
   x.save(); x.translate(xf.ox, xf.oy); x.scale(xf.Kx, xf.Ky);
   /* v10.1: 두꺼운 노란 울타리 박스 제거 — 타일이 달빛 등나무 돌마당 위에 자유롭게 떠 보이게 */

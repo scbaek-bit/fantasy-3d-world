@@ -2256,3 +2256,83 @@ html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-chips { right: 8px !imp
 html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-chip { padding: 0 6px !important; gap: 3px !important; height: 25px !important; }
 html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-chip em { font-size: 9.5px !important; }
 html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-chip b { font-size: 11.5px !important; }
+
+/* ================================================================ v72 (?v=72) — 6건 묶음 (타일킹 1:1 · 요정 방향/말풍선 · 광장 오락실 · 처음부터 시작 · 도감 가로 바) */
+
+/* ① 타이틀 '처음부터 시작' 보조 흰 라인 버튼 (#53125) — 저장 기록이 있을 때만 */
+html body #titleScr #btnTitleReset{
+  pointer-events:auto!important; display:flex!important; align-items:center!important; justify-content:center!important; gap:6px!important;
+  width:100%!important; min-height:46px!important; padding:10px 16px!important; margin:0!important;
+  border:1.5px solid rgba(255,255,255,.78)!important; border-radius:16px!important;
+  background:rgba(18,40,34,.20)!important; background-image:none!important;
+  color:#fff!important; font-weight:800!important; font-size:14px!important; letter-spacing:-.2px!important; line-height:1.2!important;
+  text-shadow:0 1px 4px rgba(8,28,24,.42)!important; box-shadow:none!important;
+  cursor:pointer!important; -webkit-tap-highlight-color:transparent!important;
+  transition:background .15s ease, transform .15s ease!important;
+}
+html body #titleScr #btnTitleReset[hidden]{ display:none!important; }
+html body #titleScr #btnTitleReset:active{ transform:translateY(1px)!important; background:rgba(255,255,255,.16)!important; }
+html body #titleScr #btnTitleReset:focus-visible{ outline:3px solid #fff!important; outline-offset:3px!important; }
+
+/* ① 타이틀 확인 모달 — 타이틀(z140) 위 */
+html body #titleResetConfirm.v9-modal{ z-index:160!important; }
+html body #titleResetConfirm .v9-sheet h3{ color:var(--cln-char,#232B2E)!important; font-weight:900!important; font-size:18px!important; margin:0 0 8px!important; letter-spacing:-.4px!important; }
+html body #titleResetConfirm .v9-sheet p{ color:var(--cln-gray,#6E787C)!important; opacity:1!important; font-weight:600!important; font-size:13px!important; line-height:1.45!important; margin:0 0 16px!important; }
+html body #titleResetConfirm .v9-btn{ border:0!important; border-radius:14px!important; background:var(--cln-tile,#F3EFE8)!important; color:var(--cln-char,#232B2E)!important; box-shadow:none!important; font-weight:800!important; min-height:42px!important; padding:10px 16px!important; }
+html body #titleResetConfirm .v9-btn.danger{ background:#E4584B!important; color:#fff!important; box-shadow:0 3px 0 #A33A30!important; }
+html body #titleResetConfirm .confirm-btns{ gap:8px!important; }
+
+/* ② 요정 짧은 말풍선 (#53088) — 깔끔한 텍스트 칩, 전투·시야 방해 0 (emoteLayer pointer-events:none) */
+html body #emoteLayer .fairy-say{
+  position:absolute!important; left:0!important; top:0!important; display:inline-flex!important; align-items:center!important; gap:4px!important;
+  max-width:200px!important; padding:5px 10px 5px 8px!important; border-radius:999px!important;
+  background:rgba(255,253,248,.96)!important; color:#1F3A36!important;
+  font-family:var(--cln-font,'Noto Sans KR',sans-serif)!important; font-weight:900!important; font-size:11.5px!important; line-height:1.25!important; letter-spacing:-.2px!important;
+  white-space:nowrap!important; overflow:hidden!important; text-overflow:ellipsis!important;
+  box-shadow:0 3px 10px rgba(16,44,40,.22), inset 0 0 0 1.5px rgba(13,122,112,.22)!important;
+  pointer-events:none!important; will-change:transform,opacity!important; opacity:0!important; z-index:2!important;
+}
+html body #emoteLayer .fairy-say.on{ opacity:1!important; }
+html body #emoteLayer .fairy-say .fs-spark{ font-style:normal!important; font-size:10px!important; line-height:1!important; color:#109386!important; flex:0 0 auto!important; }
+html body #emoteLayer .fairy-say .fs-tx{ overflow:hidden!important; text-overflow:ellipsis!important; }
+html body #emoteLayer .fairy-say::after{ content:''!important; position:absolute!important; left:50%!important; bottom:-4.5px!important; width:9px!important; height:9px!important; border-radius:2px!important; background:rgba(255,253,248,.96)!important; transform:translateX(-50%) rotate(45deg)!important; box-shadow:2px 2px 0 rgba(13,122,112,.14)!important; }
+
+/* ③ 광장 오락실 배지 — 기계 이름(게임 이름 1:1)이 길어도 한 줄 */
+html body #boothLayer .booth-badge .bb-name{ max-width:130px!important; overflow:hidden!important; text-overflow:ellipsis!important; white-space:nowrap!important; }
+html body #boothLayer .booth-badge .bb-go{ white-space:nowrap!important; }
+
+/* ④ 펫 도감 — 세로 보상 알약 7줄 제거 → 가로 1줄 프로그레스 바 + 🌈 ×N 컴팩트 칩 (#53136) */
+html body #codexModal #codexMilestones.cxms-one{
+  display:block!important; flex:none!important; padding:8px 16px 4px!important; margin:0!important;
+  background:transparent!important; border:0!important; overflow:visible!important; white-space:normal!important; flex-wrap:nowrap!important;
+}
+html body #codexModal #codexMilestones.cxms-one .cxms-bar{ display:flex!important; align-items:center!important; gap:8px!important; width:100%!important; min-height:34px!important; }
+html body #codexModal #codexMilestones.cxms-one .cxms-track{ position:relative!important; flex:1 1 auto!important; min-width:0!important; height:32px!important; padding:0 13px!important; box-sizing:border-box!important; }
+html body #codexModal #codexMilestones.cxms-one .cxms-rail{ position:relative!important; width:100%!important; height:32px!important; }
+html body #codexModal #codexMilestones.cxms-one .cxms-rail::before{ content:''!important; position:absolute!important; left:0!important; right:0!important; top:50%!important; height:5px!important; margin-top:-2.5px!important; border-radius:99px!important; background:var(--cln-track,#E7E2D8)!important; }
+html body #codexModal #codexMilestones.cxms-one .cxms-fill{ position:absolute!important; left:0!important; top:50%!important; height:5px!important; margin-top:-2.5px!important; border-radius:99px!important; background:var(--cln-teal,#109386)!important; max-width:100%!important; }
+html body #codexModal #codexMilestones.cxms-one .cxms-node.ms-item{
+  position:absolute!important; top:50%!important; transform:translate(-50%,-50%)!important;
+  width:26px!important; height:26px!important; min-width:26px!important; max-width:26px!important; padding:0!important; margin:0!important;
+  display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:0!important;
+  border-radius:50%!important; border:0!important; background:var(--cln-sheet,#FCFAF7)!important;
+  color:var(--cln-gray,#6E787C)!important; font-size:8px!important; font-weight:900!important; line-height:1!important; letter-spacing:-.4px!important;
+  white-space:nowrap!important; cursor:pointer!important; -webkit-tap-highlight-color:transparent!important; pointer-events:auto!important;
+  box-shadow:inset 0 0 0 2px var(--cln-track,#E7E2D8)!important; opacity:1!important;
+}
+html body #codexModal #codexMilestones.cxms-one .cxms-node.ms-item.on{ background:var(--cln-teal,#109386)!important; color:#fff!important; box-shadow:0 2px 0 var(--cln-rim,#095C55)!important; }
+html body #codexModal #codexMilestones.cxms-one .cxms-node.ms-item.next{ background:var(--cln-sheet,#FCFAF7)!important; color:var(--cln-teal-d,#0D7A70)!important; box-shadow:inset 0 0 0 2px var(--cln-teal,#109386)!important; }
+html body #codexModal #codexMilestones.cxms-one .cxms-node.ms-item.got{ background:var(--cln-tile-sel,#E6F5F3)!important; color:var(--cln-teal-d,#0D7A70)!important; box-shadow:inset 0 0 0 2px var(--cln-teal,#109386)!important; }
+html body #codexModal #codexMilestones.cxms-one .cxms-node.ms-item.got::after{
+  content:'✓'!important; position:absolute!important; top:-5px!important; right:-4px!important;
+  width:12px!important; height:12px!important; border-radius:50%!important; background:var(--cln-teal,#109386)!important;
+  color:#fff!important; font-size:8px!important; font-weight:900!important; line-height:12px!important; text-align:center!important;
+}
+html body #codexModal #codexMilestones.cxms-one .cxms-rainbow{
+  flex:0 0 auto!important; display:inline-flex!important; align-items:center!important; justify-content:center!important;
+  height:28px!important; padding:0 9px!important; border:0!important; border-radius:999px!important;
+  background:var(--cln-tile,#F3EFE8)!important; color:var(--cln-char,#232B2E)!important;
+  font-weight:900!important; font-size:11px!important; line-height:1!important; white-space:nowrap!important; cursor:pointer!important; -webkit-tap-highlight-color:transparent!important;
+}
+html body #codexModal #codexMilestones.cxms-one .cxms-rainbow.on{ background:var(--cln-tile-sel,#E6F5F3)!important; box-shadow:inset 0 0 0 1.5px var(--cln-teal,#109386)!important; }
+html body:not(.mode-field) #emoteLayer .fairy-say{ display:none!important; opacity:0!important; }

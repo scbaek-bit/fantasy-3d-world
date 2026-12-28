@@ -35,6 +35,8 @@ function ready(){
   const replay=$('titleReplay');if(replay)replay.hidden=!(returning&&g.flags&&g.flags.cutsceneSeen&&D.V96&&typeof D.V96.openCutscene==='function');
   const version=$('titleVersion');if(version)version.textContent='v'+D.VERSION;
   const start=$('btnStart'); if(start)start.disabled=false;
+  /* v72(#53125): 저장 기록이 있을 때만 타이틀 아래 '처음부터 시작' 보조 버튼 노출 */
+  const tReset=$('btnTitleReset'); if(tReset)tReset.hidden=!returning;
   titleHidden(false);return true;
 }
 function hideLoading(){ const l=$('loading');if(l && state==='title'){l.classList.add('done');l.setAttribute('aria-hidden','true');l.inert=true;} }

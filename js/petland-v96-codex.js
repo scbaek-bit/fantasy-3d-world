@@ -12,6 +12,39 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 UI.codexTab = UI.codexTab || 'pets';
 UI.codexVar = UI.codexVar || null;
 
+/* v72(#53136): 색 변종 마일스톤 보상 — 가로 1줄 프로그레스 바 6개 원형 노드 + 🌈 ×N 컴팩트 칩 */
+const CXMS_STEPS = [24, 48, 72, 96, 120, 144];
+const CXMS_REWARD = { 24: '진화 사탕 ×3', 48: '오락실 티켓 ×10', 72: '진화 사탕 ×8', 96: '오락실 티켓 ×20', 120: '보석 ×15', 144: '진화 사탕 ×30 + 보석 ×30' };
+function cxmsClaimed(){ const g = D.game; return ((g && g.flags && g.flags.variantMsClaimed) || {}); }
+function cxmsGrant(v){
+  const g = D.game; let got = '';
+  if (v === 24) { g.treats = (g.treats || 0) + 3; got = CXMS_REWARD[24]; }
+  else if (v === 48) { g.arcade.tickets = (g.arcade.tickets || 0) + 10; got = CXMS_REWARD[48]; }
+  else if (v === 72) { g.treats = (g.treats || 0) + 8; got = CXMS_REWARD[72]; }
+  else if (v === 96) { g.arcade.tickets = (g.arcade.tickets || 0) + 20; got = CXMS_REWARD[96]; }
+  else if (v === 120) { g.shop = g.shop || {}; g.shop.gems = (g.shop.gems || 0) + 15; got = CXMS_REWARD[120]; }
+  else if (v === 144) { g.treats = (g.treats || 0) + 30; g.shop = g.shop || {}; g.shop.gems = (g.shop.gems || 0) + 30; got = CXMS_REWARD[144]; }
+  return got;
+}
+function cxmsClick(e){
+  const node = e.target && e.target.closest ? e.target.closest('[data-cx-ms]') : null;
+  if (node) {
+    const v = +node.getAttribute('data-cx-ms'); const vc = D.variantCount(); const rw = CXMS_REWARD[v] || '보상';
+    if (!(vc >= v)) { try { V96.sfx('select'); } catch (er) {} UI.toast('변종 ' + v + '/144 달성 보상 · ' + rw + ' (현재 ' + vc + '/144)', 'good'); return; }
+    const g = D.game; g.flags = g.flags || {}; g.flags.variantMsClaimed = g.flags.variantMsClaimed || {};
+    if (g.flags.variantMsClaimed[v]) { UI.toast('변종 ' + v + ' 보상은 이미 받았어요 · ' + rw, 'good'); return; }
+    const got = cxmsGrant(v); g.flags.variantMsClaimed[v] = true; D.save();
+    try { V96.sfx('fever'); V96.confetti && V96.confetti(document.body, 20); } catch (er) {}
+    try { UI.refreshHud && UI.refreshHud(); } catch (er) {}
+    UI.toast('변종 ' + v + ' 보상 수령! ' + got, 'good'); UI.renderCodex(); return;
+  }
+  if (e.target && e.target.closest && e.target.closest('#cxmsRainbow')) {
+    const rm = D.rainbowMasterCount();
+    try { V96.sfx('select'); } catch (er) {}
+    UI.toast('🌈 레인보우 마스터 ×' + rm + ' · 한 펫의 6색 변종을 모두 모으면 완성!', 'good'); return;
+  }
+}
+
 /* 사용 클래스/스킨 기록 (캐릭터/스킨 도감 진행) */
 const _setHeroClass = W.setHeroClass;
 if (_setHeroClass) W.setHeroClass = function(cls){ const r = _setHeroClass.apply(this, arguments); try { const g = D.game; g.hero.used = g.hero.used || {}; g.hero.used[cls] = 1; g.hero.tintsUsed = g.hero.tintsUsed || {}; g.hero.tintsUsed[(g.hero.tint | 0) % D.HERO_TINTS.length] = 1; D.save(); } catch (e) {} return r; };
@@ -25,6 +58,8 @@ function ensureCodexUi(){
     const ms = $('#codexMilestones'); if (ms && ms.parentNode) ms.parentNode.insertBefore(tabs, ms); else sheet.appendChild(tabs);
     tabs.addEventListener('click', (e) => { const b = e.target.closest('[data-cx-tab]'); if (!b) return; UI.codexTab = b.getAttribute('data-cx-tab'); try { V96.sfx('select'); } catch (er) {} UI.renderCodex(); });
   }
+  const msEl = $('#codexMilestones');
+  if (msEl && !msEl._cxmsBound) { msEl._cxmsBound = true; msEl.addEventListener('click', cxmsClick); }
   let vsel = $('#codexVarRow');
   return tabs;
 }
@@ -141,11 +176,20 @@ UI.renderCodex = function(){
   if (sub) sub.textContent = tab === 'pets' ? ('색 변종 ' + D.variantCount() + ' / ' + D.PET_VARIANT_TOTAL + ' · 기본 도감 ' + D.codexCount() + '/24') : tab === 'chars' ? ('클래스 ' + clsN + '/' + D.HERO_ORDER.length + ' · 스킨 ' + (D.HERO_ORDER.length * D.HERO_TINTS.length) + '종') : tab === 'gear' ? ('장비 ' + gradN) : ('가구 ' + furnN);
   const ms = $('#codexMilestones');
   if (ms) {
+    /* v72(#53136): 세로 7줄 보상 알약 제거 → 가로 1줄 프로그레스 바(6개 원형 노드 24·48·72·96·120·144) + 우측 🌈 ×N 컴팩트 칩 */
+    ms.className = 'codex-milestones' + (tab === 'pets' ? ' cxms-one' : '');
     if (tab === 'pets') {
-      const vc = D.variantCount(); const RM = D.rainbowMasterCount();
-      const steps = [24, 48, 72, 96, 120, 144];
-      ms.innerHTML = '<div class="ms-item ' + (RM >= 1 ? 'on' : '') + '"><span class="ms-at">🌈 레인보우 마스터</span><span class="ms-arrow">→</span><b>한 펫의 6색 완성 ×' + RM + '</b><i class="ms-mark">' + (RM >= 1 ? UI.ICON.check : UI.ICON.lock) + '</i></div>' +
-        steps.map(v => '<div class="ms-item ' + (vc >= v ? 'on' : (!steps.some(s => vc < s && s === v) ? '' : 'next')) + '"><span class="ms-at">변종 ' + v + '/144</span><span class="ms-arrow">→</span><b>' + (v === 144 ? '그랜드 컬렉터 완성!' : '색 변종 보상') + '</b><i class="ms-mark">' + (vc >= v ? UI.ICON.check : UI.ICON.lock) + '</i></div>').join('');
+      const vc = D.variantCount(); const RM = D.rainbowMasterCount(); const claimed = cxmsClaimed();
+      const pct = Math.max(0, Math.min(100, vc / 144 * 100));
+      const nextStep = CXMS_STEPS.find(s => vc < s);
+      ms.innerHTML = '<div class="cxms-bar">' +
+        '<div class="cxms-track" role="group" aria-label="색 변종 마일스톤"><div class="cxms-rail">' +
+        '<i class="cxms-fill" style="width:' + pct.toFixed(1) + '%"></i>' +
+        CXMS_STEPS.map(function(v){ var on = vc >= v; var next = v === nextStep; var got = !!claimed[v];
+          return '<button type="button" class="ms-item cxms-node' + (on ? ' on' : '') + (next ? ' next' : '') + (got ? ' got' : '') + '" data-cx-ms="' + v + '" style="left:' + (v / 144 * 100).toFixed(2) + '%" aria-label="변종 ' + v + ' 보상 ' + (got ? '수령 완료' : on ? '수령 가능' : '잠금') + '">' + v + '</button>'; }).join('') +
+        '</div></div>' +
+        '<button type="button" class="cxms-rainbow' + (RM >= 1 ? ' on' : '') + '" id="cxmsRainbow" aria-label="레인보우 마스터 ' + RM + '">🌈 ×' + RM + '</button>' +
+        '</div>';
     } else ms.innerHTML = '';
   }
   const grid = $('#codexGrid'); const det = $('#codexDetail');

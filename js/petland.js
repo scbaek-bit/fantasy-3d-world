@@ -92,6 +92,7 @@ function tameWild(key){
 W.onCaptureDone = function(key, x, z){
   const g = D.game;
   const ent = D.grantPet(key); g.tamed = (g.tamed || 0) + 1; D.save();
+  try { if (W.fairySay) W.fairySay('잘했어! 💛', true); } catch (e) {}
   UI.toast('팡! 「' + D.PETS[key].ko + '」 친구가 되었어요! (' + D.codexCount() + '/' + D.PET_TOTAL + ')', 'good');
   W.spawnWildPets(); W.spawnPartyPets();
   UI.refreshHud();
@@ -316,7 +317,7 @@ function initJoy(){
     if (e.code === 'KeyF') { if (app.mode === 'field') W.heroFieldAttack && W.heroFieldAttack(); else if (app.mode === 'dungeon') W.dungeonForceAttack && W.dungeonForceAttack(); else if (app.mode === 'arena') W.arenaAttack && W.arenaAttack(); }
     if (e.code === 'KeyR') { if (app.mode === 'field') W.heroFieldSkill && W.heroFieldSkill(); else if (app.mode === 'dungeon') W.dungeonForceSkill && W.dungeonForceSkill(); else if (app.mode === 'arena') W.arenaSkill && W.arenaSkill(); }
     if ((e.code === 'ShiftLeft' || e.code === 'KeyQ')) { if (app.mode === 'field') W.heroFieldDodge && W.heroFieldDodge(); else if (app.mode === 'dungeon') W.dungeonDodge && W.dungeonDodge(); else if (app.mode === 'arena') W.arenaDash && W.arenaDash(); }
-    if (e.code === 'Escape') { if (UI.hudEdit.active) UI.exitHudEdit(); UI.confirmResetClose(); UI.closeCodex(); UI.closeBag(); UI.closeMenu(); UI.closePoke(); if (UI.closeHudMenu) UI.closeHudMenu(); if (UI.closePetStatus) UI.closePetStatus(); if (UI.closeGacha) UI.closeGacha(); }
+    if (e.code === 'Escape') { if (UI.hudEdit.active) UI.exitHudEdit(); UI.confirmResetClose(); const trm = document.getElementById('titleResetConfirm'); if (trm) { trm.classList.remove('open'); trm.setAttribute('aria-hidden', 'true'); } UI.closeCodex(); UI.closeBag(); UI.closeMenu(); UI.closePoke(); if (UI.closeHudMenu) UI.closeHudMenu(); if (UI.closePetStatus) UI.closePetStatus(); if (UI.closeGacha) UI.closeGacha(); }
   });
   window.addEventListener('keyup', (e) => { app.keys[e.code] = false; });
 }
@@ -408,6 +409,30 @@ function initCanvasTouch(){
 /* ------------------------------------------------------------------ 이벤트 바인딩 */
 function bindUI(){
   $('#btnStart').addEventListener('click', (e) => { e.preventDefault(); sfxClick(); startGame(); });
+  /* v72(#53125): 타이틀 '처음부터 시작' — 1회 인게임 확인 모달 → 저장 초기화 → 캐릭터 선택 진입 */
+  (function bindTitleReset(){
+    const openM = () => { const m = document.getElementById('titleResetConfirm'); if (!m) return; m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); };
+    const closeM = () => { const m = document.getElementById('titleResetConfirm'); if (!m) return; m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); };
+    const trBtn = document.getElementById('btnTitleReset');
+    if (trBtn) trBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); sfxClick(); openM(); });
+    const trNo = document.getElementById('titleResetNo'); if (trNo) trNo.addEventListener('click', (e) => { e.preventDefault(); sfxClick(); closeM(); });
+    const trYes = document.getElementById('titleResetYes');
+    if (trYes) trYes.addEventListener('click', (e) => {
+      e.preventDefault(); e.stopPropagation(); sfxClick(); closeM();
+      try { D.reset(); } catch (er) {}
+      try { document.getElementById('titleStartLabel').textContent = '모험 시작'; } catch (er) {}
+      const tp = document.getElementById('titleProfile'); if (tp) tp.hidden = true;
+      const rp = document.getElementById('titleReplay'); if (rp) rp.hidden = true;
+      if (trBtn) trBtn.hidden = true;
+      app._startLast = 0;
+      if (UI.openCreator) {
+        try { Sfx && Sfx.unlock && Sfx.unlock(); } catch (er) {}
+        UI.openCreator({ mode: 'new', onDone: () => beginField() });
+      } else { location.reload(); }
+    });
+    const m = document.getElementById('titleResetConfirm');
+    if (m) m.addEventListener('pointerdown', (e) => { if (e.target === m) closeM(); });
+  })();
   $('#titleMusic').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleMute(); });
 
   $('#codexChip').addEventListener('click', () => { sfxClick(); UI.openCodex(); });
