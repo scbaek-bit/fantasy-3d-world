@@ -1549,7 +1549,7 @@ W.buildFieldScene = function(){
   const fPink = new THREE.MeshStandardMaterial({ color: 0xffb3c8, roughness: 0.8, emissive: 0xff86a8, emissiveIntensity: 0.22 });
   const fDark = new THREE.MeshBasicMaterial({ color: 0x2b2236 });
   const fWhite = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const fWing = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, emissive: 0xfff1c4, emissiveIntensity: 0.5, transparent: true, opacity: 0.96, side: THREE.DoubleSide });
+  const fWing = new THREE.MeshStandardMaterial({ color: 0xfffdf5, roughness: 0.40, metalness: 0.0, emissive: 0xfff1cc, emissiveIntensity: 0.36, side: THREE.DoubleSide });
   const fAdd = (geo, mat, x, y, z, sx, sy, sz, rz) => { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); if (sx != null) m.scale.set(sx, sy == null ? sx : sy, sz == null ? sx : sz); if (rz) m.rotation.z = rz; m.castShadow = false; return m; };
   const sph = (r, w, h) => new THREE.SphereGeometry(r, w || 16, h || 12);
   // 복슬복슬 몸통 · 배 · 발 · 앞발
@@ -1573,14 +1573,29 @@ W.buildFieldScene = function(){
     fairy.add(fAdd(sph(0.028, 10, 8), fPink, s * 0.103, -0.012, 0.115, 1.0, 0.62, 0.35));
   }
   fairy.add(fAdd(sph(0.014, 8, 6), fPink, 0, -0.012, 0.158, 1.15, 0.85, 0.7));
-  // 천사 날개 2장 (나비·곤충 아님 — 복슬 깃털 3겹)
+  /* v68(#52490): 복슬 3겹(time 6덩어리) → 깔끔한 새날개 2장 (정확히 2장·날개당 1장).
+     곡선 깃털 실루엣(THREE.Shape)을 얇게 압출한 진짜 새(천사) 날개 · 진주빛 흰 재질 · 어깨(날갯죽지) 피벗에서 선명하게 퍼덕임. */
   const fairyWings = [];
+  const wingShape = new THREE.Shape();
+  wingShape.moveTo(0.0, 0.0);
+  wingShape.bezierCurveTo(0.03, 0.10, 0.11, 0.155, 0.20, 0.16);      // 위 앞선 — 어깨에서 위로 솟는 곡선
+  wingShape.bezierCurveTo(0.26, 0.162, 0.30, 0.13, 0.325, 0.085);    // 날개 끝
+  wingShape.quadraticCurveTo(0.315, 0.02, 0.265, -0.035);            // 첫째 긴 깃
+  wingShape.quadraticCurveTo(0.245, -0.05, 0.235, -0.012);
+  wingShape.quadraticCurveTo(0.225, -0.075, 0.165, -0.085);          // 둘째 깃
+  wingShape.quadraticCurveTo(0.15, -0.085, 0.148, -0.03);
+  wingShape.quadraticCurveTo(0.135, -0.082, 0.075, -0.085);          // 셋째 깃
+  wingShape.quadraticCurveTo(0.062, -0.08, 0.066, -0.028);
+  wingShape.quadraticCurveTo(0.05, -0.068, 0.0, -0.06);              // 맨 안쪽 짧은 깃
+  wingShape.lineTo(0.0, 0.0);
+  const wingGeo = new THREE.ExtrudeGeometry(wingShape, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.011, bevelSegments: 2, curveSegments: 12 });
+  wingGeo.translate(0, 0, -0.015);
   for (const s of [-1, 1]) {
-    const wg = new THREE.Group(); wg.position.set(s * 0.085, -0.02, -0.085);
-    wg.add(fAdd(sph(0.085, 12, 8), fWing, s * 0.095, 0.055, 0, 1.55, 0.7, 0.22));
-    wg.add(fAdd(sph(0.07, 12, 8), fWing, s * 0.075, -0.02, -0.01, 1.5, 0.62, 0.2, s * -0.28));
-    wg.add(fAdd(sph(0.055, 10, 8), fWing, s * 0.05, -0.085, -0.02, 1.45, 0.56, 0.18, s * -0.5));
-    wg.rotation.z = s * 0.45; fairy.add(wg); fairyWings.push(wg);
+    const wg = new THREE.Group(); wg.position.set(s * 0.06, 0.02, -0.085);   // 어깨(날갯죽지) 피벗
+    const wm = new THREE.Mesh(wingGeo, fWing);
+    wm.scale.x = s; wm.castShadow = false; wm.receiveShadow = false; wm.frustumCulled = false;
+    wg.add(wm); wg.rotation.set(0, s * 0.22, s * 0.28);
+    fairy.add(wg); fairyWings.push(wg);
   }
   const fGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || W.ASSETS.vfx.circle_03, color: 0xffe9a8, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending }));
   fGlow.scale.setScalar(0.72); fGlow.position.set(0, 0.02, -0.06); fairy.add(fGlow);
@@ -1985,7 +2000,7 @@ W.updateField = function(dt, input){
       Fd.guideOrb.position.set(p.x + rxv * 0.56 - nx * 0.22 + Math.sin(t * 1.9) * 0.04, 1.34 + bob, p.z + rzv * 0.56 - nz * 0.22 + Math.cos(t * 1.7) * 0.04);
       Fd.guideOrb.rotation.y = Math.atan2(nx, nz) + Math.sin(t * 1.3) * 0.18;
       Fd.guideOrb.rotation.z = Math.sin(t * 2.2) * 0.07;
-      if (Fd.guideWings) { Fd.guideWings[0].rotation.z = -(0.42 + 0.46 * flap); Fd.guideWings[1].rotation.z = (0.42 + 0.46 * flap); }
+      if (Fd.guideWings) { Fd.guideWings[0].rotation.z = -(0.28 + 0.42 * flap); Fd.guideWings[1].rotation.z = (0.28 + 0.42 * flap); }
       /* 흐르는 황금빛 점선 — 히어로 발밑에서 목표 쪽으로 */
       const dn = Fd.guideDots ? Fd.guideDots.length : 0; const span = Math.min(dl - 0.4, 8.2); const flow = (t * 2.6) % 1;
       for (let i = 0; i < dn; i++) {

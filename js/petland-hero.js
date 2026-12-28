@@ -314,6 +314,109 @@ function nativeRigHero(cls,opt,g,gear){
       mats.forEach(m=>{if(!m)return;m.vertexColors=true;m.map=null;m.color.setRGB(1,1,1);m.roughness=0.9;m.metalness=0.0;if(m.emissive){m.emissive.setHex(0);m.emissiveIntensity=0;}m.needsUpdate=true;});
     });
   }
+  /* v68(#52501): 갑옷 해제 = 갑옷 3D 요철(어깨 견갑·흉갑·허리띠 버클)이 그대로 보이던 문제 —
+     갑옷 몸통(메시 Body·ArmLeft/Right·LegLeft/Right)을 숨기고, 매끈하게 조형한 캐주얼 몸통 프록시를 뼈에 붙인다.
+     흰 반팔티(둥근 캡슐 몸통 + 반팔 소매) · 파란 반바지(골반 + 허벅지 커프) · 맨살 팔·다리 · 흰 운동화.
+     부위별로 chest/hips/upperarm/lowerarm/hand/upperleg/lowerleg/foot 뼈에 attach() 해서 모션을 그대로 따라간다. */
+  function buildCasualProxy(){
+    if(!THREE.CapsuleGeometry) return false;
+    /* 1) 갑옷 몸통 메시 전부 숨김 (머리는 유지 → 얼굴·머리카락은 원본) */
+    let bodyHidden=0;
+    model.traverse(o=>{
+      if(!(o.isMesh||o.isSkinnedMesh)||!o.geometry) return;
+      const nm=(o.name||'');
+      if(/_(Body|ArmLeft|ArmRight|LegLeft|LegRight)$/.test(nm)){ o.visible=false; bodyHidden++; }
+    });
+    if(!bodyHidden) return false;
+    model.updateMatrixWorld(true);
+    const invModel=new THREE.Matrix4().copy(model.matrixWorld).invert();
+    const bonePos=n=>{ const b=model.getObjectByName(n); if(!b) return null; const p=new THREE.Vector3(); b.getWorldPosition(p); return p.applyMatrix4(invModel); };
+    const bp={
+      hips:bonePos('hips'), spine:bonePos('spine'), chest:bonePos('chest'),
+      uaL:bonePos('upperarml'), laL:bonePos('lowerarml'), wrL:bonePos('wristl'), haL:bonePos('handl'), hsL:bonePos('handslotl'),
+      uaR:bonePos('upperarmr'), laR:bonePos('lowerarmr'), wrR:bonePos('wristr'), haR:bonePos('handr'), hsR:bonePos('handslotr'),
+      ulL:bonePos('upperlegl'), llL:bonePos('lowerlegl'), ftL:bonePos('footl'), toL:bonePos('toesl'),
+      ulR:bonePos('upperlegr'), llR:bonePos('lowerlegr'), ftR:bonePos('footr'), toR:bonePos('toesr')
+    };
+    if(!bp.hips||!bp.chest||!bp.uaL||!bp.laL||!bp.uaR||!bp.laR||!bp.ulL||!bp.llL||!bp.ftL||!bp.ulR||!bp.llR||!bp.ftR) return false;
+    const mkMat=(hex,r)=>{ const m=new THREE.MeshStandardMaterial({ color:hex, roughness:r, metalness:0.02, envMapIntensity:0.45 }); owned.add(m); return m; };
+    const M={ shirt:mkMat(0xf7f6f1,0.90), shorts:mkMat(0x3d72c7,0.86), skin:mkMat(0xf3b990,0.82), shoe:mkMat(0xf2f4f7,0.72), sole:mkMat(0xc3c9d4,0.82) };
+    const proxyRoot=new THREE.Group(); proxyRoot.name='CasualProxy'; proxyRoot.userData.casualProxy=true;
+    const add=(o,mat)=>{ if(mat&&o.material!==mat) o.material=mat; o.userData.casualProxy=true; o.castShadow=true; o.receiveShadow=true; o.frustumCulled=false; proxyRoot.add(o); if(o.geometry&&ownedGeos) ownedGeos.add(o.geometry); return o; };
+    const UP=new THREE.Vector3(0,1,0);
+    const attachList=[];
+    const put=(o,boneName)=>{ attachList.push([boneName,o]); return o; };
+    /* 관절 a→b 를 잇는 매끈한 둥근 캡슐 (모델 좌표 기준 · extend 만큼 양끝 연장) */
+    function capsuleBetween(a,b,radius,extend,mat){
+      const d=new THREE.Vector3().subVectors(b,a); const len=d.length(); const dir=d.clone().normalize();
+      const total=Math.max(2*radius+0.004,len+(extend||0)); const midLen=Math.max(0.004,total-2*radius);
+      const m=new THREE.Mesh(new THREE.CapsuleGeometry(radius,midLen,8,18),mat);
+      m.position.addVectors(a,b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(UP,dir);
+      return add(m);
+    }
+    const shY=(bp.uaL.y+bp.uaR.y)*0.5, hipY=bp.hips.y, cx=bp.hips.x;
+    /* 2) 흰 반팔티 몸통 — 매끈한 둥근 캡슐(어깨선 ~ 허리선). 가슴뼈(chest)에 부착 */
+    const torsoTop=shY+0.13, torsoBot=hipY+0.11, torsoH=Math.max(0.4,torsoTop-torsoBot), torsoR=0.265;
+    const torso=new THREE.Mesh(new THREE.CapsuleGeometry(torsoR,Math.max(0.02,torsoH-2*torsoR),10,26),M.shirt);
+    torso.scale.set(1.0,1.0,0.78); torso.position.set(cx,(torsoTop+torsoBot)*0.5,bp.hips.z||0);
+    add(torso); put(torso,'chest');
+    /* 3) 파란 반바지 골반 — 매끈한 타원체. 엉덩이뼈(hips)에 부착 */
+    const pelvis=new THREE.Mesh(new THREE.SphereGeometry(0.17,24,16),M.shorts);
+    pelvis.scale.set(1.64,0.88,1.12); pelvis.position.set(cx,hipY+0.152,bp.hips.z||0);
+    add(pelvis); put(pelvis,'hips');
+    /* 4) 좌·우 팔·다리 */
+    for(const side of [1,-1]){
+      const L=side>0;
+      const ua=L?bp.uaL:bp.uaR, la=L?bp.laL:bp.laR, wr=L?bp.wrL:bp.wrR, ha=L?bp.haL:bp.haR, hs=L?bp.hsL:bp.hsR;
+      const ul=L?bp.ulL:bp.ulR, ll=L?bp.llL:bp.llR, ft=L?bp.ftL:bp.ftR, to=L?bp.toL:bp.toR;
+      const sfx=L?'l':'r';
+      /* 맨살 위팔 (어깨→팔꿈치) · upperarm 뼈 */
+      const upperArm=capsuleBetween(ua,la,0.078,0.10,M.skin); put(upperArm,'upperarm'+sfx);
+      /* 흰 반팔 소매 — 위팔 위쪽 ~58% 덮는 둥근 캡슐 · upperarm 뼈 */
+      if(la){
+        const ad=new THREE.Vector3().subVectors(la,ua); const aDir=ad.clone().normalize();
+        const sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(0.104,0.040,8,18),M.shirt);
+        sleeve.position.copy(ua).addScaledVector(aDir,0.050); sleeve.quaternion.setFromUnitVectors(UP,aDir);
+        add(sleeve); put(sleeve,'upperarm'+sfx);
+      }
+      /* 맨살 아래팔 (팔꿈치→손목) · lowerarm 뼈 */
+      if(wr){ const fore=capsuleBetween(la,wr,0.070,0.10,M.skin); put(fore,'lowerarm'+sfx); }
+      /* 맨손 — 손뼈·무기 그립 사이 둥근 손 · hand 뼈 (무기는 handslot 자식으로 그대로 보임) */
+      if(ha&&hs){
+        const hand=new THREE.Mesh(new THREE.SphereGeometry(0.078,16,12),M.skin);
+        hand.scale.set(1.0,1.12,1.05); hand.position.addVectors(ha,hs).multiplyScalar(0.5);
+        add(hand); put(hand,'hand'+sfx);
+      }
+      /* 맨살 허벅지 (고관절→무릎) · upperleg 뼈 */
+      const thigh=capsuleBetween(ul,ll,0.090,0.10,M.skin); put(thigh,'upperleg'+sfx);
+      /* 파란 반바지 허벅지 커프 — 고관절에서 허벅지 ~57%까지 · upperleg 뼈 */
+      if(ll){
+        const ld=new THREE.Vector3().subVectors(ll,ul); const lDir=ld.clone().normalize();
+        const cuff=new THREE.Mesh(new THREE.CapsuleGeometry(0.118,0.030,8,18),M.shorts);
+        cuff.position.copy(ul).addScaledVector(lDir,0.020); cuff.quaternion.setFromUnitVectors(UP,lDir);
+        add(cuff); put(cuff,'upperleg'+sfx);
+      }
+      /* 맨살 종아리 (무릎→발목) · lowerleg 뼈 */
+      if(ft){ const calf=capsuleBetween(ll,ft,0.080,0.10,M.skin); put(calf,'lowerleg'+sfx); }
+      /* 흰 운동화 + 옅은 회색 밑창 — 발끝 방향으로 살짝 벌어진 매끈한 타원체 · foot 뼈 */
+      if(ft&&to){
+        const fd=new THREE.Vector3().subVectors(to,ft); fd.y=0; const yaw=Math.atan2(fd.x,fd.z);
+        const fwd=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+        const shoe=new THREE.Mesh(new THREE.SphereGeometry(0.10,20,14),M.shoe);
+        shoe.scale.set(1.14,0.78,1.95); shoe.position.copy(ft).addScaledVector(fwd,0.058); shoe.position.y=0.078;
+        shoe.quaternion.setFromAxisAngle(UP,yaw); add(shoe); put(shoe,'foot'+sfx);
+        const sole=new THREE.Mesh(new THREE.SphereGeometry(0.10,20,10),M.sole);
+        sole.scale.set(1.20,0.26,2.02); sole.position.copy(shoe.position); sole.position.y=0.038;
+        sole.quaternion.copy(shoe.quaternion); add(sole); put(sole,'foot'+sfx);
+      }
+    }
+    model.add(proxyRoot); model.updateMatrixWorld(true);
+    let attached=0;
+    for(const [bn,o] of attachList){ const b=model.getObjectByName(bn); if(b){ b.attach(o); attached++; } }
+    /* 프록시 루트 정리(자식은 뼈로 이동) */
+    try{ model.remove(proxyRoot); }catch(e){}
+    return attached>=10;
+  }
   function tintCloth(material, hex){
     if(hex == null) return;
     const source = material.map;
@@ -355,8 +458,10 @@ function nativeRigHero(cls,opt,g,gear){
   if(!armorOn){
     const hideParts=D.STARTER_ARMOR_OFF_HIDE[cls]||[];
     model.traverse(o=>{if(o.name&&hideParts.includes(o.name))o.visible=false;});
-    try{ paintCasualOutfit(); }catch(e){}
-    model.traverse(o=>{if((o.isMesh||o.isSkinnedMesh)&&o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(mm=>{if(mm){mm.roughness=Math.max(.88,mm.roughness||.88);mm.metalness=.02;if(mm.emissive){mm.emissive.setHex(0x000000);mm.emissiveIntensity=0;}}});}});
+    /* v68(#52501): 갑옷 요철 제거 — 갑옷 몸통 숨김 + 매끈한 민무늬 반팔티·반바지 프록시 부착 (실패 시에만 기존 재염색 폴백) */
+    let proxyOk=false; try{ proxyOk=buildCasualProxy(); }catch(e){ proxyOk=false; }
+    if(!proxyOk){ try{ paintCasualOutfit(); }catch(e){} }
+    model.traverse(o=>{if((o.isMesh||o.isSkinnedMesh)&&o.material&&!(o.userData&&o.userData.casualProxy)){(Array.isArray(o.material)?o.material:[o.material]).forEach(mm=>{if(mm){mm.roughness=Math.max(.88,mm.roughness||.88);mm.metalness=.02;if(mm.emissive){mm.emissive.setHex(0x000000);mm.emissiveIntensity=0;}}});}});
   }
   const byName=Object.fromEntries((g.animations||[]).map(a=>[a.name,a]));
   if(!byName.Idle)return null;
@@ -593,7 +698,7 @@ function nativeRigHero(cls,opt,g,gear){
       tickEffects(dt);tickBladeTrail(dt);
       if(this._atkT>0){if(this._layer&&this._layer.on)this._layer.setMove(_curPlayerMoving(),_curPlayerSpeed());this._atkT-=dt;if(this._atkT<=0){this._atkT=0;shotEvent=null;if(this._layer&&this._layer.on)this._layer.off();/* v10.8(#45207): 공격 끝나고 이동 중이면 Idle 로 떠다니지 않고 즉시 Running_A 로 자연 연결 */const _sp=_curPlayerSpeed();this.play(_sp>0.8?'Running_A':'Idle');}}},
     dispose(){disposed=true;if(bladeTrail){destroy(bladeTrail.mesh);bladeTrail=null;}if(charge){destroy(charge);charge=null;}for(const x of shots)clearShot(x);shots.length=0;for(const e of effects)destroy(e.root);effects.length=0;mixer.stopAllAction();mixer.uncacheRoot(model);for(const m of owned)m.dispose();for(const t of ownedTextures)t.dispose();for(const gg of ownedGeos)gg.dispose();},
-    inspect(){return {weapon:prop.name,offhand:shieldProp?.name||null,shot:!!shotEvent,bodyHeight:rawH*fit.scale.y,fitScale:fit.scale.y,visibleEquipment:[...boneR.children,...boneL.children].filter(x=>x.visible).map(x=>x.name),projectiles:shots.length,effects:effects.length,bladeTrailPoints:bladeTrail?.points.length||0,charging:!!charge,clothTextures:ownedTextures.size,attack:acts.Attack.getClip().name,attack2:acts.Attack2?acts.Attack2.getClip().name:null,attack3:acts.Attack3?acts.Attack3.getClip().name:null,skill:acts.Skill?acts.Skill.getClip().name:null,motions:Object.keys(acts),motionCount:Object.keys(acts).length,lastMotion:this._motion||null,weaponOn,armorOn,shieldOn,propVisible:prop.visible,shieldVisible:shieldProp?shieldProp.visible:null,hiddenArmorParts:(()=>{const out=[];model.traverse(o=>{if(o.name&&!o.visible&&/Helmet|Cape|Hat/.test(o.name))out.push(o.name);});return out;})()};}
+    inspect(){return {weapon:prop.name,offhand:shieldProp?.name||null,shot:!!shotEvent,bodyHeight:rawH*fit.scale.y,fitScale:fit.scale.y,visibleEquipment:[...boneR.children,...boneL.children].filter(x=>x.visible).map(x=>x.name),projectiles:shots.length,effects:effects.length,bladeTrailPoints:bladeTrail?.points.length||0,charging:!!charge,clothTextures:ownedTextures.size,attack:acts.Attack.getClip().name,attack2:acts.Attack2?acts.Attack2.getClip().name:null,attack3:acts.Attack3?acts.Attack3.getClip().name:null,skill:acts.Skill?acts.Skill.getClip().name:null,motions:Object.keys(acts),motionCount:Object.keys(acts).length,lastMotion:this._motion||null,weaponOn,armorOn,shieldOn,propVisible:prop.visible,shieldVisible:shieldProp?shieldProp.visible:null,hiddenArmorParts:(()=>{const out=[];model.traverse(o=>{if(o.name&&!o.visible&&/Helmet|Cape|Hat/.test(o.name))out.push(o.name);});return out;})(),casualPieces:(()=>{let n=0;model.traverse(o=>{if(o.userData&&o.userData.casualProxy&&(o.isMesh||o.isSkinnedMesh))n++;});return n;})(),hiddenBodyParts:(()=>{const out=[];model.traverse(o=>{if(o.name&&!o.visible&&/_(Body|ArmLeft|ArmRight|LegLeft|LegRight)$/.test(o.name))out.push(o.name);});return out;})()};}
   };
   _makeHeroLayer(api, mixer, acts);
   if(previewCloth) api.setPreviewTint = setPreviewTint;
