@@ -9,7 +9,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=83'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=84'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -108,7 +108,7 @@ AUI.renderHub = function(){
         '<div class="ac-head"><div class="ac-ico">' + UI.icon(gid === 'rush' ? 'bolt' : gid === 'petdoku' ? 'choco' : gid === 'match3' ? 'candy' : gid === 'mole' ? 'mallet' : 'flame') + '</div><div class="ac-title"><b>' + def.ko + '</b><span>' + def.en + ' · ' + def.desc + '</span></div><div class="ac-stars"><b>★ ' + stars + '</b><span>' + cleared + '/30 스테이지</span></div></div>' +
         '<div class="ac-meta"><span class="ac-chip">' + UI.icon('trophy') + '최고 스테이지 ' + best + '</span><span class="ac-chip">' + UI.icon('coin') + def.counterKo + ' ' + D.arcadeCounter(gid) + '</span>' + (gid === 'petdoku' ? '<span class="ac-chip">' + UI.icon('ticket') + '뽑기권 ' + a.tickets + '</span>' : '') + (gid === 'rush' ? '<span class="ac-chip">' + UI.icon('wave') + '버프 티켓 ' + a.buffTickets + '</span>' : '') + (gid === 'survival' ? '<span class="ac-chip">' + UI.icon('aura') + '오라 조각 ' + a.shards + '</span>' : '') + ((gid === 'match3' || gid === 'mole') ? '<span class="ac-chip">' + UI.icon('candy') + '진화 사탕 ' + g.treats + '</span>' : '') + (gid === 'mole' ? '<span class="ac-chip">' + UI.icon('spark') + '최고 점수 ' + (ag.bestScore || 0) + '</span>' : '') + '</div>' +
         pityBlock(gid) + modeBtns +
-        '<div class="ac-play"><button type="button" class="arc-play-btn" data-arc-start="' + gid + '" data-stage="' + Math.max(1, Math.min(30, best || 1)) + '">' + UI.icon('gamepad') + '스테이지 ' + Math.max(1, Math.min(30, best || 1)) + ' 도전!</button><button type="button" class="arc-toggle-stages">' + UI.icon('next') + '스테이지 선택</button></div>' +
+        '<div class="ac-play"><button type="button" class="arc-play-btn" data-arc-start="' + gid + '" data-stage="' + (best >= 30 ? best + 1 : Math.max(1, Math.min(30, best || 1))) + '">' + UI.icon('gamepad') + (best >= 30 ? (best + 1) + '단계 계속!' : '스테이지 ' + Math.max(1, Math.min(30, best || 1)) + ' 도전!') + '</button><button type="button" class="arc-toggle-stages">' + UI.icon('next') + '스테이지 선택</button></div>' +
         '<div class="arc-stages">' + stagesHtml + '</div>' +
       '</section>';
     }).join('');
@@ -272,8 +272,9 @@ AUI.renderRushHud = function(hud){
     if (hint.textContent !== message) hint.textContent = message;
   }
   set('#rushStage', 'STAGE ' + r.stage); set('#rushSquad', '×' + r.squad); set('#rushKills', r.kills + '킬');
+  { const lvEl = $('#rushLv'); const rr = W.arcade.rush || {}; if (lvEl) { const lt = 'Lv.' + (rr.lv || 1) + ' · ' + (rr.weaponName || '기본 블래스터') + ((rr.wLv || 0) > 1 ? ' ×' + rr.wLv : ''); if (lvEl.textContent !== lt) lvEl.textContent = lt; } } /* v84: 성장 배지 */
   const pf = $('#rushProgressFill'); if (pf) pf.style.width = Math.round(r.progress * 100) + '%';
-  const boss = $('#rushBoss'); if (boss) { boss.classList.toggle('on', !!r.boss); if (r.boss) { const bf = $('#rushBossFill'); if (bf) bf.style.width = Math.max(0, Math.round(r.boss.hp / r.boss.maxHp * 100)) + '%'; set('#rushBossTxt', r.boss.hp + ' / ' + r.boss.maxHp); const ph = r.boss.phase || 1; boss.classList.toggle('p2', ph >= 2); set('#rushBossPhase', ph >= 2 ? '2페이즈 · 격노' : '1페이즈'); } }
+  const boss = $('#rushBoss'); if (boss) { boss.classList.toggle('on', !!r.boss); if (r.boss) { const bf = $('#rushBossFill'); if (bf) bf.style.width = Math.max(0, Math.round(r.boss.hp / r.boss.maxHp * 100)) + '%'; set('#rushBossTxt', Math.round(r.boss.hp) + ' / ' + Math.round(r.boss.maxHp)); const ph = r.boss.phase || 1; boss.classList.toggle('p2', ph >= 2); set('#rushBossPhase', ph >= 2 ? '2페이즈 · 격노' : '1페이즈'); } }
 };
 /* --- 펫도쿠 DOM 보드 --- */
 const PD_COLORS = ['#7FF0C4', '#7FCBFF', '#FFE45C', '#FFB27A', '#C8A8FF', '#FF9DBE', '#7FF2E6', '#FFCE7A'];
@@ -567,7 +568,7 @@ AUI.showResult = function(res, gameId){
     if (_rsh || _m3) return '<span class="grant-chip">' + (/EXP|경험/i.test(label) ? '<img class="v101-chip-ico" src="assets/artpack/suika/star.webp' + AV + '" alt="" draggable="false">' : '') + esc(label) + '</span>';
     return '<span class="grant-chip">' + UI.icon(reward?.icon || 'crown') + esc(label) + '</span>';
   }).join('');
-  const advance = win && res.stage < 30;
+  const advance = !!win; /* v84: 30 상한 해제 — 승리하면 31+ 단계로 무한 연속 */
   const points = Number.isFinite(res.score) && res.score > 0 ? Math.round(res.score).toLocaleString('ko-KR') : '';
   el.innerHTML = '<div role="dialog" aria-labelledby="arcadeOutcome" class="res-card ' + (win ? 'win' : 'lose') + (_svr ? ' survival' : '') + (_rsh ? ' rush' : '') + (_m3 ? ' m3' : '') + '">' +
     '<div class="res-emblem" id="resEmblem"><i class="res-halo"></i>' + (_svr ? '<img class="res-emblem-img" src="assets/artpack/' + (win ? 'milestones/grand_trophy' : 'boosters-a/revival_feather') + '.webp' + AV + '" alt="" draggable="false">' : _rsh ? '<img class="res-emblem-img" src="assets/artpack/' + (win ? 'milestones/grand_trophy' : 'boosters-a/revival_feather') + '.webp' + AV + '" alt="" draggable="false">' : _m3 ? '<img class="res-emblem-img" src="assets/artpack/' + (win ? 'milestones/grand_trophy' : 'boosters-a/revival_feather') + '.webp' + AV + '" alt="" draggable="false">' : _aq ? '<img class="res-emblem-img" src="assets/artpack/' + _aqEmblem + '.webp' + AV + '" alt="" draggable="false">' : UI.icon(win ? 'trophy' : 'spark')) + '</div>' +
@@ -659,7 +660,7 @@ AUI.bindResult = function(){
   el.addEventListener('click', (e) => {
     const lr = AUI._lastResult; if (!lr) return; const { res, gid } = lr;
     if (e.target.closest('[data-res-again]')) { AUI.hideResult(); if (D.app && D.app.enterArcade) D.app.enterArcade(gid, res.stage, { mode: W.arcade.mode, hot: AUI.hubMode.hotMode }); }
-    else if (e.target.closest('[data-res-next]')) { AUI.hideResult(); if (D.app && D.app.enterArcade) D.app.enterArcade(gid, Math.min(30, res.stage + 1), { mode: W.arcade.mode, hot: AUI.hubMode.hotMode }); }
+    else if (e.target.closest('[data-res-next]')) { AUI.hideResult(); if (D.app && D.app.enterArcade) D.app.enterArcade(gid, res.stage + 1, { mode: W.arcade.mode, hot: AUI.hubMode.hotMode }); }
     else if (e.target.closest('[data-res-hub]')) { AUI.hideResult(); AUI.exitGameToHub(); }
     else if (e.target.closest('[data-res-home]')) { AUI.hideResult(); AUI.exitGameToField(); }
   });

@@ -38,7 +38,7 @@ const BIOMES = [
   { name: '빙하 북극해',        bg: 0x2f7fa8, fog: 0xc9efff, fogD: 0.020, hemiSky: 0xf4fcff, hemiGround: 0xa6dcf0, hemiInt: 0.72, sun: 0xe9f9ff, sunInt: 0.9,  skirt: 0x5fa8cc, surface: 0xe6f8ff, ray: 0xffffff, caustic: 0xf0fbff, vignette: 0xe0f4ff, backdrop: 0xe8f6ff, sand: 0xf0f8ff },
   { name: '신비한 발광 해구',  bg: 0x170a38, fog: 0x3a1c7c, fogD: 0.032, hemiSky: 0xd2a6ff, hemiGround: 0x341a66, hemiInt: 0.78, sun: 0x9d7bff, sunInt: 0.8,  skirt: 0x24105a, surface: 0x9f7bff, ray: 0x7ff3ff, caustic: 0x7ff3ff, vignette: 0xa070ff, backdrop: 0xc89fff, sand: 0xb8a8e8 }
 ];
-function biomeFor(stage){ const i = Math.max(0, Math.min(5, Math.floor((Math.max(1, Math.min(30, Math.round(stage || 1))) - 1) / 5))); return BIOMES[i]; }
+function biomeFor(stage){ const i = ((Math.floor((Math.max(1, Math.round(stage || 1)) - 1) / 5) % 6) + 6) % 6; return BIOMES[i]; } /* v84: 31+ 도 5판 단위 6바이옴 무한 순환 */
 const W2X = (x) => (x - AWW / 2) * S;
 const W2Y = (y) => (AWH / 2 - y) * S; /* v10.9: 2D 화면 위(logical y 작음)=수면 쪽(높은 world Y), 아래=해저 */
 

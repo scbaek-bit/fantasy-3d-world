@@ -212,22 +212,23 @@ D.ARCADE_MASTER_MAX = 20;
 
 /* 30단계 결정적 난이도 파라미터 */
 D.rushStage = function(n){
-  n = D.clamp(Math.round(n || 1), 1, 30);
+  n = Math.max(1, Math.round(n || 1)); /* v84: 30 상한 해제 (31+ 무한) */
+  const _n30 = Math.min(n, 30); /* v84: 30 초월분은 길이 완만(+4m/층) */
   return {
-    n, length: 150 + (n - 1) * 12, speed: 10.5 + n * 0.55, gateEvery: Math.max(24, 42 - n * 0.4),
+    n, length: 150 + (_n30 - 1) * 12 + Math.max(0, n - 30) * 4, speed: 10.5 + _n30 * 0.55, gateEvery: Math.max(24, 42 - _n30 * 0.4),
     gateGood: Math.max(0.5, 0.78 - n * 0.006), trapFrom: 5, trapChance: n >= 5 ? Math.min(0.42, 0.12 + (n - 5) * 0.012) : 0,
     movingFrom: 9, enemyRate: 0.9 + n * 0.055, enemyHp: 1 + n * 0.07, boss: n % 5 === 0, bossHp: 18 + n * 3.2,
     startSquad: 3, seed: 1000 + n * 37
   };
 };
 D.petdokuStage = function(n){
-  n = D.clamp(Math.round(n || 1), 1, 30);
+  n = Math.max(1, Math.round(n || 1)); /* v84 */
   const size = n <= 4 ? 4 : n <= 9 ? 5 : n <= 16 ? 6 : n <= 23 ? 7 : 8;
   const par = Math.round(size * 7 + (n % 4) * 3);
   return { n, size, seed: 5000 + n * 131, par, star3: par, star2: Math.round(par * 1.35), star1: Math.round(par * 1.8), maxMistakes: 6 };
 };
 D.survivalStage = function(n){
-  n = D.clamp(Math.round(n || 1), 1, 30);
+  n = Math.max(1, Math.round(n || 1)); /* v84 */
   return {
     n, hpMul: 1 + n * 0.065, spdMul: 1 + n * 0.012, spawnMul: 1 + n * 0.032,
     gimmick: n >= 8 ? 'meteor' : n >= 4 ? 'elite' : 'none', seed: 9000 + n * 53
@@ -243,7 +244,7 @@ D.M3_TYPES = [
   { id: 'macaron', ko: '마카롱',  hex: '#5fd67a', dark: '#238b3e', icon: 'leaf' }
 ];
 D.match3Stage = function(n){
-  n = D.clamp(Math.round(n || 1), 1, 30);
+  n = Math.max(1, Math.round(n || 1)); /* v84 */
   const colors = n <= 3 ? 5 : 6;
   const moves = Math.max(16, 28 - Math.floor((n - 1) * 0.34));
   const targets = [];
@@ -261,13 +262,13 @@ D.match3Stage = function(n){
 };
 /* v9.5 큐브 펫 수박게임: 30단계 결정적 목표 점수 (별 컷 · 드롭 가능 최대 등급) */
 D.suikaStage = function(n){
-  n = D.clamp(Math.round(n || 1), 1, 30);
+  n = Math.max(1, Math.round(n || 1)); /* v84 */
   const target = 60 + (n - 1) * 18;
   return { n, target, star2: Math.round(target * 1.25), star3: Math.round(target * 1.5), spawnMax: n <= 1 ? 2 : n <= 3 ? 3 : n <= 8 ? 4 : 5, seed: 15000 + n * 61 };
 };
 /* v9.5 펫 두더지 팡!: 30단계 결정적 두더지 리듬 (굴 수 · 목표 · 템포) */
 D.moleStage = function(n){
-  n = D.clamp(Math.round(n || 1), 1, 30);
+  n = Math.max(1, Math.round(n || 1)); /* v84 */
   const holes = n >= 9 ? 12 : 9;
   const target = 100 + (n - 1) * 20;
   return {
@@ -420,7 +421,7 @@ D.defaultGame = function(){
       survivalGold: 0,
       svUpgrades: { atk: 0, spd: 0, hp: 0, regen: 0, magnet: 0, cd: 0, proj: 0, xp: 0 }
     },
-    dungeon: { cleared: 0, bossDefeated: false, rareUnlocked: false, bestTime: 0 },
+    dungeon: { cleared: 0, bossDefeated: false, rareUnlocked: false, bestTime: 0, floor: 1 }, /* v84: 던전 층(무한) */
     vip: { active: null, served: 0, lastResult: null, lastDay: -1 },
     daily: { day: 1, coinsEarned: 0, petsNew: 0, arcadeWins: 0, arcadePlays: 0, tipsEarned: 0, receiptPending: false, lastReceipt: null, pendingSummary: null }
   };
@@ -887,11 +888,11 @@ D.grantPity = function(gameId, idx, reward){
 D.arcadeResult = function(gameId, res){
   res = res || {};
   const g = D.game; const a = g.arcade; const def = D.ARCADE_GAMES[gameId]; const ag = a.games[gameId]; if (!def || !ag) return null;
-  const stage = D.clamp(res.stage || 1, 1, 30); const stars = D.clamp(res.stars || (res.win ? 1 : 0), 0, 3);
+  const stage = Math.max(1, Math.round(res.stage || 1)); /* v84: 30 상한 해제 — 31+ 무한 연속 */ const rwStage = stage <= 30 ? stage : 30 + Math.floor((stage - 30) * 0.5); /* v84: 30 이후 보상은 완만 스케일 */ const stars = D.clamp(res.stars || (res.win ? 1 : 0), 0, 3);
   const hot = D.arcadeHotInfo(); const hotMult = hot.mult;
   const masterMult = D.arcadeMasterBonus();
-  let coins = Math.round((res.coins != null ? res.coins : (20 + stage * 6)) * hotMult * masterMult);
-  const xp = Math.round((res.xp != null ? res.xp : (16 + stage * 3)) * (res.win ? 1 : 0.5));
+  let coins = Math.round((res.coins != null ? res.coins : (20 + rwStage * 6)) * hotMult * masterMult);
+  const xp = Math.round((res.xp != null ? res.xp : (16 + rwStage * 3)) * (res.win ? 1 : 0.5));
   let grants = []; let pity = null; let pet = null;
   ag.plays = (ag.plays || 0) + 1; a.totalPlayed = (a.totalPlayed || 0) + 1; D.trackDaily('arcadePlays', 1);
   const counterInc = (gameId === 'survival') ? 1 : (res.win ? 1 : 0);
@@ -931,7 +932,7 @@ D.arcadeResult = function(gameId, res){
     }
     if (gameId === 'rush' && stars >= 3) a.buffTickets += 1;
     // 게임별 인터록 보상
-    if (gameId === 'survival') { coins += 20 + stage * 5; const rr = D._grantNotOwned(['rare'], 'treats'); if (rr.pet) pet = rr.pet; else if (rr.extra === 'treats') grants.push('진화 사탕 +3'); }
+    if (gameId === 'survival') { coins += 20 + rwStage * 5; const rr = D._grantNotOwned(['rare'], 'treats'); if (rr.pet) pet = rr.pet; else if (rr.extra === 'treats') grants.push('진화 사탕 +3'); }
   }
   if (counterInc) {
     ag.pity = (ag.pity || 0) + 1;
@@ -994,15 +995,16 @@ D.vipServe = function(dishId){
 };
 
 /* 던전 보스 격파 보상 */
-D.dungeonBossReward = function(){
+D.dungeonBossReward = function(floor){ /* v84: 층(floor) 스케일 보상 — 다음 층으로 무한 연속 */
   const g = D.game; const d = g.dungeon; const first = !d.bossDefeated;
-  d.cleared = (d.cleared || 0) + 1; d.bossDefeated = true; d.rareUnlocked = true;
-  const coins = first ? 400 : 120; g.coins += coins; D.trackDaily('coinsEarned', coins);
-  const gold = first ? 2 : 1; g.evoGold += gold; g.treats += first ? 3 : 1;
+  const fl = Math.max(1, Math.round(floor || d.floor || 1));
+  d.cleared = (d.cleared || 0) + 1; d.bossDefeated = true; d.rareUnlocked = true; d.floor = Math.max(d.floor || 1, fl);
+  const coins = (first ? 400 : 120) + (fl - 1) * 40; g.coins += coins; D.trackDaily('coinsEarned', coins);
+  const gold = (first ? 2 : 1) + Math.floor((fl - 1) / 2); g.evoGold += gold; const treats = (first ? 3 : 1) + (fl - 1); g.treats += treats;
   let pet = null;
   if (first) { const r = D._grantNotOwned(['rare'], 'gold'); if (r.pet) pet = r.pet; }
   D.save();
-  return { first, coins, evoGold: gold, treats: first ? 3 : 1, pet, rareUnlocked: true };
+  return { first, floor: fl, nextFloor: fl + 1, coins, evoGold: gold, treats, pet, rareUnlocked: true };
 };
 D.dungeonWilds = function(){ return D.game.dungeon.rareUnlocked ? D.DUNGEON_WILDS.slice() : []; };
 

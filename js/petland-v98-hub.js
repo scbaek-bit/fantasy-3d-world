@@ -103,9 +103,10 @@ V98.rowHtml = function(gid, a, g){
   if (!def || !ag) return '';
   const meta = V98.META[gid] || { short: def.ko, tag: '미니게임', icon: 'gamepad' };
   const stars = Object.values(ag.stars || {}).reduce((x, y) => x + y, 0);
-  const best = clamp(ag.best || 0, 0, 30);
+  const bestReal = ag.best || 0; /* v84: 30 초과 최고 도달 기록 */
+  const best = clamp(bestReal, 0, 30);
   const unlockedMax = Math.min(30, 1 + Object.keys(ag.stars || {}).filter(k => (ag.stars[k] || 0) > 0).reduce((mx, k) => Math.max(mx, +k), 0));
-  const stage = Math.max(1, unlockedMax);
+  const stage = bestReal >= 30 ? bestReal + 1 : Math.max(1, unlockedMax); /* v84: 30 클리어 후엔 31단계 계속 */
   const campaign = D.Campaign && D.Campaign.page(gid, 1, ag);
   const stages = campaign && campaign.length ? campaign : Array.from({length:30},(_,i)=>({stage:i+1,stars:ag.stars[i+1]||0,available:i+1<=unlockedMax}));
   const stageBtn = n => '<button type="button" class="arc-stage route-node '+(n.stars?'done':n.available?'route-next':'')+'" data-arc-start="'+gid+'" data-stage="'+n.stage+'" aria-label="스테이지 '+n.stage+(n.available?'':' 잠김')+'"'+(n.available?'':' disabled')+'><b>'+n.stage+'</b>'+(n.available?starStr(n.stars):'<i class="st-lock">'+IC.lock+'</i>')+'</button>';
@@ -148,14 +149,14 @@ V98.rowHtml = function(gid, a, g){
         '<div class="v98-titlerow"><span class="v98-badge b-' + gid + '"><span>' + esc(meta.short) + '</span></span></div>' +
         '<div class="v98-sub"><em class="v98-qtag">' + esc(meta.tag) + '</em><span class="v98-en">' + esc(def.en) + '</span></div>' +
         '<div class="v98-chips">' +
-          '<span class="ac-chip v98-chip ch-best">' + UI.icon('trophy') + (best > 0 ? '최고 ' + best + '단계' : '첫 도전!') + '</span>' +
+          '<span class="ac-chip v98-chip ch-best">' + UI.icon('trophy') + (bestReal > 0 ? '최고 ' + bestReal + '단계' : '첫 도전!') + '</span>' +
           '<span class="ac-chip v98-chip ch-star">' + UI.icon('star') + stars + '/90</span>' +
           '<span class="ac-chip v98-chip ch-cnt">' + UI.icon(meta.icon) + esc(def.counterKo) + ' ' + D.arcadeCounter(gid) + '</span>' +
         '</div>' +
       '</div>' +
     '</div>' +
     '<div class="v98-act">' +
-      '<button type="button" class="arc-play-btn v98-play" data-arc-start="' + gid + '" data-stage="' + stage + '">' + (gid === 'aqua' ? '헤엄치기' : gid === 'survival' ? '준비하기' : stage + '단계 시작') + '</button>' +
+      '<button type="button" class="arc-play-btn v98-play" data-arc-start="' + gid + '" data-stage="' + stage + '">' + (gid === 'aqua' ? '헤엄치기' : gid === 'survival' ? '준비하기' : bestReal >= 30 ? stage + '단계 계속' : stage + '단계 시작') + '</button>' +
       '<button type="button" class="arc-toggle-stages v98-more" aria-expanded="false">' + UI.icon('next') + '<span class="v98-more-lbl">단계 펼치기</span></button>' +
     '</div>' +
     '<div class="v98-detail">' +

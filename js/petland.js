@@ -223,6 +223,18 @@ function enterDungeon(){
   UI.updateHeroStatus && UI.updateHeroStatus();
   return r;
 }
+/* v84: 다음 층(N+1)으로 즉시 하강 — 테마 전환 + 층 스케일 HP/보상으로 재입장 */
+function descendFloor(n){
+  const cl = $('#dungeonClear'); if (cl) { cl.classList.remove('on'); cl.innerHTML = ''; }
+  const r = W.enterDungeon(n); app.dungeonActive = true;
+  if (UI.nav && !UI.nav.has('dungeon')) UI.nav.push('dungeon', () => exitDungeon(true));
+  W.syncHeroHealth?.();
+  const du = $('#dungeonUI'); if (du) du.classList.add('show');
+  const hud = $('#hud'); if (hud) hud.classList.remove('hidden');
+  app._dgRoom = -1; UI.refreshHud(); UI.updateHeroStatus && UI.updateHeroStatus();
+  try { const th = W.dungeonThemeFor ? W.dungeonThemeFor(n) : null; D.UI.toast && D.UI.toast('▼ ' + n + '층' + (th ? ' 「' + th.ko + '」' : '') + ' 진입!', 'good'); } catch (e) {}
+  return r;
+}
 function exitDungeon(fromNav){
   if (app.mode !== 'dungeon') return;
   W.exitDungeon(); app.dungeonActive = false;
@@ -240,14 +252,18 @@ function exitDungeon(fromNav){
 W.onDungeonClear = function(res){
   const cl = $('#dungeonClear'); if (!cl) return;
   const ic = UI.icon || (() => '');
+  const fl = Math.max(1, (res && res.floor) || (W.dungeon && W.dungeon.floor) || 1); const nf = fl + 1;
+  const th = W.dungeonThemeFor ? W.dungeonThemeFor(fl) : null; const nth = W.dungeonThemeFor ? W.dungeonThemeFor(nf) : null;
   cl.innerHTML = '<div class="res-card win"><div class="res-emblem"><i class="res-halo"></i>' + ic('trophy') + '</div>' +
-    '<span class="res-kicker">던전 수호자 격파!</span><h3 class="res-title">전설의 문이 열렸다!</h3>' +
-    '<div class="res-chips"><span class="chip coin">' + ic('coin') + '+' + res.coins + '</span><span class="chip">' + ic('crown') + '황금 진화 사탕 +' + res.evoGold + '</span><span class="chip candy">' + ic('candy') + '+' + res.treats + '</span><span class="chip">' + ic('paw') + '희귀·신화 야생 스폰 해금!</span></div>' +
+    '<span class="res-kicker">' + (th ? th.ko + ' · ' : '') + fl + '층 수호자 격파!</span><h3 class="res-title">전설의 문이 열렸다!</h3>' +
+    '<div class="res-chips"><span class="chip coin">' + ic('coin') + '+' + res.coins + '</span><span class="chip">' + ic('crown') + '황금 진화 사탕 +' + res.evoGold + '</span><span class="chip candy">' + ic('candy') + '+' + res.treats + '</span><span class="chip">' + ic('paw') + (res.first === false && fl > 1 ? (fl > 1 ? '층 보상 ×' + fl : '') : '희귀·신화 야생 스폰 해금!') + '</span></div>' +
     (res.pet ? '<div class="res-pet"><img src="' + W.portrait(res.pet) + '" alt=""><b>' + D.PETS[res.pet].ko + '</b><small>새 친구 합류!</small></div>' : '') +
-    '<p class="res-sub">광장 밖 고대 유적 초원에 희귀·신화 큐브 펫이 나타났어요! (미니맵 분홍 점)</p>' +
-    '<div class="res-btns"><button type="button" class="v9-btn solid" id="dgClearStay">계속 탐험</button><button type="button" class="v9-btn" id="dgClearExit">' + ic('home') + '광장으로</button></div></div>';
+    '<p class="res-sub">' + (nth ? '다음 ' + nf + '층은 「' + nth.ko + '」 — 더 강한 수호자가 기다려요!' : '') + (res.first !== false ? ' 광장 밖 고대 유적 초원에 희귀·신화 큐브 펫이 나타났어요! (미니맵 분홍 점)' : '') + '</p>' +
+    '<div class="res-btns"><button type="button" class="v9-btn solid alt" id="dgClearNext">다음 층 (' + nf + '층) ▼</button><button type="button" class="v9-btn" id="dgClearStay">계속 탐험</button><button type="button" class="v9-btn" id="dgClearExit">' + ic('home') + '광장으로</button></div></div>';
   cl.classList.add('on');
-  const st = $('#dgClearStay'); if (st) st.addEventListener('click', () => { cl.classList.remove('on'); });
+  const nx = $('#dgClearNext'); if (nx) nx.addEventListener('click', () => { descendFloor(nf); });
+  /* v84(#54497·#54510): '계속 탐험' 소프트락 완치 — 오버레이만 닫던 버그, state='play' 즉시 복구 */
+  const st = $('#dgClearStay'); if (st) st.addEventListener('click', () => { const g = W.dungeon; if (g && g.state === 'clear') g.state = 'play'; cl.classList.remove('on'); });
   const ex = $('#dgClearExit'); if (ex) ex.addEventListener('click', () => { cl.classList.remove('on'); exitDungeon(); });
 };
 
@@ -590,7 +606,7 @@ function frame(ts){
     app._dgT = (app._dgT || 0) - dt;
     if (app._dgT <= 0) {
       app._dgT = 0.12; const ds = W.dungeonState();
-      const rm = document.getElementById('dungeonRoom'); if (rm && ds.roomType) { const _rr = (ds.rooms || []).find(r => r.id === ds.roomNow) || {}; const _bi = D.DUNGEON.biomes[ds.roomType] || {}; const _rtxt = (_rr.ko || _bi.ko || '던전') + ' (' + (ds.roomNow + 1) + '/' + ds.roomCount + ')';
+      const rm = document.getElementById('dungeonRoom'); if (rm && ds.roomType) { const _rr = (ds.rooms || []).find(r => r.id === ds.roomNow) || {}; const _bi = D.DUNGEON.biomes[ds.roomType] || {}; const _dth = W.dungeonThemeFor ? W.dungeonThemeFor(ds.floor || 1) : null; const _rtxt = (ds.floor ? ds.floor + '층 ' : '') + (_dth ? _dth.ko + ' · ' : '') + (_rr.ko || _bi.ko || '던전') + ' (' + (ds.roomNow + 1) + '/' + ds.roomCount + ')'; /* v84: 층·바이옴 배지 */
         /* v52: 방 이름이 길면 잘림 대신 가로 스와이프 + 부드러운 마퀴로 전체를 읽을 수 있게 */
         if (rm.dataset.txt !== _rtxt) { rm.dataset.txt = _rtxt; rm.innerHTML = '<span></span>'; const _sp = rm.firstElementChild; if (_sp) _sp.textContent = _rtxt; rm.scrollLeft = 0; rm.classList.remove('mq'); requestAnimationFrame(() => { try { const sp2 = rm.firstElementChild; const ov = sp2 ? (sp2.scrollWidth - rm.clientWidth) : 0; if (ov > 2) { rm.style.setProperty('--dg-shift', (ov + 4) + 'px'); rm.classList.add('mq'); } } catch (e) {} }); }
       } // v9.5: miniboss/boss 방 이름 안전 표시
@@ -699,7 +715,7 @@ window.FANTASY = {
   api: {
     start(){ const b = $('.title-start'); if (b) b.click(); return app.started; },
     startDirect(){ startGame(); return app.started; },
-    enterCafe, exitCafe, enterArena, exitArena, enterArcade, exitArcade, enterDungeon, exitDungeon,
+    enterCafe, exitCafe, enterArena, exitArena, enterArcade, exitArcade, enterDungeon, exitDungeon, descendFloor,
     startCup(cupId){ return enterArena(cupId); },
     doContext, tame(key){ return tameWild(key); },
     setPos(x, z){ W.field.player.x = x; W.field.player.z = z; W.field.cam.position.set(x, 5.8, z + 9.5); return true; },

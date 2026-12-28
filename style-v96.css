@@ -481,7 +481,7 @@ body.mode-arcade #arcadePlay { background:#1F4FA8; }
 
 /* ================================================================ 펫 러시 콤보 전용 배지 · 팝 텍스트 외곽선 크리스프 */
 #arcadeFloatLayer span, .afx-float, .m3-fl, .cpl-fl, .m3-banner, .v96-banner, .v96-fever-banner b, .res-title, .cut-caption p { paint-order: stroke fill; -webkit-text-stroke-color: #181c28; text-rendering: geometricPrecision; }
-#arcadeFloatLayer span { font-family: 'Lilita One','Fredoka','Jua',sans-serif !important; font-weight: 400 !important; }
+#arcadeFloatLayer span { font-family: 'Jalnan','Lilita One','Fredoka',sans-serif !important; font-weight: 400 !important; }
 .v96-rushcombo { position:absolute; right:12px; top:calc(max(10px, env(safe-area-inset-top,0px)) + 120px); z-index:97; display:none; flex-direction:column; align-items:center; background:linear-gradient(180deg,#FFE06A,#FFC83D 60%,#F29B00); border:4px solid var(--cp-ink); box-shadow:0 5px 0 var(--cp-ink), 0 0 0 4px var(--cp-pink); border-radius:18px; padding:4px 12px; pointer-events:none; animation:v96ComboBounce .28s ease-in-out infinite alternate; }
 .v96-rushcombo.on { display:flex; }
 .v96-rushcombo b { font-family:'Lilita One','Jalnan',sans-serif; font-size:28px; line-height:1; color:var(--cp-ink); }

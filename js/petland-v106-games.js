@@ -83,7 +83,7 @@ const AQ_BOOST_SAFE_CSS = 66, AQ_BOOST_SAFE_MIN_CSS = 80; /* v82: +부스트 —
 const AQ_CM_K = 1.25, AQ_REL_EAT = 0.8929, AQ_REL_DANGER = 1.08;
 const AQ_BIOME_NAMES = ['산호초 맑은 바다', '에메랄드 해초 숲', '황금 노을 만', '깊은 남색 심해', '빙하 북극해', '신비한 발광 해구'];
 const AQ_BIOME_SHORT = ['산호초 바다', '해초 숲', '노을 만', '깊은 심해', '북극 빙하', '발광 해구'];
-function aqBiomeIdx(stage){ return clamp(Math.floor((clamp(Math.round(stage || 1), 1, 30) - 1) / 5), 0, 5); }
+function aqBiomeIdx(stage){ return ((Math.floor((Math.max(1, Math.round(stage || 1)) - 1) / 5) % 6) + 6) % 6; } /* v84: 31+ 도 5판 단위 6바이옴 무한 순환 */
 const AQ_CYCLE = 60, AQ_FZ_DUR = 15;           // 60초마다 15초 먹이 폭주
 const AQ_Q = '?v=37';
 const AQ_BASE = 'assets/artpack/survival-aqua/';
@@ -267,10 +267,10 @@ const AQ_HIT_K = 3 * 0.98 * 0.47; /* ≈ 1.38 × eff(px) */
 function aqHitRadius(effPx){ return effPx * AQ_HIT_K; }
 
 D.aquaStage = function(n){
-  n = clamp(Math.round(n || 1), 1, 30);
-  const goalLv = Math.min(14, 5 + Math.floor((n - 1) / 3));
+  n = Math.max(1, Math.round(n || 1)); /* v84: 무한 단계 */
+  const goalLv = Math.min(22, 5 + Math.floor((n - 1) / 3)); /* v84: 14→22 상한, 30+ 에서도 완만히 상승 */
   const dur = 90;
-  const rivalSpd = 1 + Math.min(0.45, (n - 1) * 0.02);
+  const rivalSpd = 1 + Math.min(0.95, (n - 1) * 0.02); /* v84: 1.45→1.95 상한 */
   return { n: n, goalLv: goalLv, dur: dur, rivalSpd: rivalSpd, seed: 20600 + n * 41 };
 };
 
@@ -434,7 +434,7 @@ function aqSpawnIntruder(G){
 }
 
 function aqStart(stage, opts){
-  stage = clamp(Math.round(stage || 1), 1, 30);
+  stage = Math.max(1, Math.round(stage || 1)); /* v84: 무한 단계 */
   AQ._lastEnd = null;
   try { aqEggClose(); } catch (e) {}
   const cfg = D.aquaStage(stage);
@@ -2007,7 +2007,7 @@ try {
         const meta = (AQ._lastEnd && (AQ._lastEnd.outcome === 'settle' || AQ._lastEnd.outcome === 'clear' || AQ._lastEnd.outcome === 'eaten')) ? AQ._lastEnd : { outcome: (res.outcome === 'settle' || res.outcome === 'clear' || res.outcome === 'eaten') ? res.outcome : (res.win ? 'clear' : 'eaten'), lv: 0, cm: 0, rank: 0, total: 0, survival: 0, goalLv: 0, eatenBy: '', goalMet: !!res.win };
         const oc = meta.outcome;
         /* v81: 엠블럼도 결과와 1:1 — 클리어=3D 트로피 · 기록 정산=3D 기록판 · 삼켜짐=3D 깃털 */
-        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=83'; }
+        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=84'; }
         card.classList.add('aqua');
         card.classList.toggle('win', oc === 'clear'); card.classList.toggle('lose', oc !== 'clear');
         card.classList.toggle('settle', oc === 'settle'); card.classList.toggle('eaten', oc === 'eaten');

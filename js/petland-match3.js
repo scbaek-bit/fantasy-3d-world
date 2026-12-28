@@ -340,9 +340,10 @@ function goalsRemain(){ return M3.goals.reduce((n, g) => n + Math.max(0, g.need 
 const baseStage = D.match3Stage;
 D.match3Stage = function(stage){
   const st = baseStage(stage), n = st.n;
-  st.moves = 36 - Math.floor(n / 6);
+  st.moves = Math.max(18, 36 - Math.floor(Math.min(n, 108) / 6)); /* v84: 음수 방지 + 무한 단계 */
   const count = n <= 3 ? 2 : 3;
-  const total = 45 + Math.floor(n * 0.75);
+  const nn = n <= 30 ? n : 30 + (n - 30) * 0.5; /* v84: 30 이후 목표 완만 스케일 */
+  const total = 45 + Math.floor(nn * 0.75);
   st.targets = Array.from({ length: count }, (_, i) => ({
     t: (2 * n + i) % st.colors, need: Math.floor((total + i) / count)
   }));
@@ -356,7 +357,7 @@ W.startMatch3 = function(stage){
   M3.runId++; const runId = M3.runId;
   M3.active = true; M3.stage = st.n; M3.stageCfg = st; M3.colors = st.colors;
   /* v57: 5스테이지 단위 6챕터 베이커리 월드 배경 (1~5 · 6~10 · 11~15 · 16~20 · 21~25 · 26~30) */
-  M3.chapter = Math.min(5, Math.floor((st.n - 1) / 5));
+  M3.chapter = ((Math.floor((st.n - 1) / 5) % 6) + 6) % 6; /* v84: 31+ 도 5판 단위 6바이옴 무한 순환 */
   { const apEl = $('#arcadePlay'); if (apEl) apEl.setAttribute('data-m3ch', String(M3.chapter)); }
   { const hudEl = $('#match3Hud'); if (hudEl) hudEl.classList.remove('fever-on'); }
   M3.grid = bd.grid.map((t, i) => newCell(t));

@@ -500,11 +500,12 @@ const TK_TYPES = [
   { ko: '토끼', c: '#ff9ed0', l: '#ffd8ec', d: '#a83a78', face: 'bunny' }, { ko: '곰', c: '#c98a4b', l: '#f0cfa0', d: '#7a4a1a', face: 'bear' }
 ];
 D.tileKingStage = function(n){
-  n = clamp(Math.round(n || 1), 1, 30);
-  const types = n <= 4 ? 5 : n <= 10 ? 7 : n <= 20 ? 9 : 12; const groups = 8 + Math.min(8, Math.floor(n / 4)) + 6; // v10.0: 24종 풀에서 스테이지별 종류 확대
+  n = Math.max(1, Math.round(n || 1)); /* v84: 무한 단계 */
+  const over = Math.max(0, n - 30); /* v84: 31+ 완만 스케일 */
+  const types = n <= 4 ? 5 : n <= 10 ? 7 : n <= 20 ? 9 : 12; const groups = 8 + Math.min(8, Math.floor(Math.min(n, 32) / 4)) + 6 + Math.min(6, Math.floor(over / 5)); // v10.0: 24종 풀에서 스테이지별 종류 확대
   /* v10.9(?v=40): 1스테이지부터 연속 순서 매치 — 트레이 안에 [A][A][A] 나란히 붙어야만 터짐 (#46331) */
   const hard = n >= 5; /* v10.9: 5스테이지부터 4층 스택 + 가려진 ? 블라인드 타일 */
-  return { n, types, tiles: groups * 3, time: 70 + Math.max(0, 20 - n), seed: 13100 + n * 97, seq: true, layers: hard ? 4 : 3, blind: hard };
+  return { n, types, tiles: groups * 3, time: Math.max(50, 70 + Math.max(0, 20 - n) - Math.floor(over / 4)), seed: 13100 + n * 97, seq: true, layers: hard ? 4 : 3, blind: hard };
 };
 function tkTileSize(){ return 46; }
 /* v66(#52272·43375): 타일 킹 화면 꽉 채우기 — ① 상단 보드 확대 + 좌우 꽉 차게
@@ -680,7 +681,7 @@ function tkGuardToolIcons(root){
 }
 /* v79: 5판 단위 챕터(1~5 · 6~10 · 11~15 · 16~20 · 21~25 · 26~30) — 배경/조명 톤 로테이션 */
 const TK_CHAPTER_NAMES = ['보랏빛 정원', '노을 산책로', '민트 숲길', '황금 성채', '별빛 계단', '홍련 신전'];
-function tkChapterOf(stage){ return Math.min(5, Math.floor((Math.max(1, Math.round(stage || 1)) - 1) / 5)); }
+function tkChapterOf(stage){ return ((Math.floor((Math.max(1, Math.round(stage || 1)) - 1) / 5) % 6) + 6) % 6; } /* v84: 31+ 도 5판 단위 6바이옴 무한 순환 */
 function tileStart(stage){
   const cfg = D.tileKingStage(stage);
   const tkCh = tkChapterOf(stage);

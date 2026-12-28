@@ -6,7 +6,7 @@
 .v9-petring img{ inset:5px !important; }
 
 /* ================================================================ 2) 필드·숲 전투 플로팅 데미지 숫자 — 밝고 굵은 코믹 잉크 외곽선 */
-.float3d{ font-family:'Luckiest Guy','Jua',sans-serif !important; font-weight:900 !important; font-size:24px !important; letter-spacing:.6px; color:#fffdf2;
+.float3d{ font-family:'Jalnan','Lilita One','Jua',sans-serif !important; font-weight:900 !important; font-size:24px !important; letter-spacing:.6px; color:#fffdf2;
   -webkit-text-stroke:5px #241407 !important; paint-order:stroke fill; text-shadow:0 4px 0 #241407, 0 0 10px rgba(0,0,0,.35) !important; }
 .float3d.big{ font-size:30px !important; -webkit-text-stroke:5.5px #241407 !important; text-shadow:0 5px 0 #241407, 0 0 12px rgba(0,0,0,.4) !important; }
 

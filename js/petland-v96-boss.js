@@ -12,17 +12,19 @@ D.DUNGEON.bossHp = 150; D.DUNGEON.bossAtk = 9;
 /* 2) 난이도 커브: 첫 1~2스테이지·첫 1분은 부드럽게, 이후 뚜렷하게 상승 */
 const _survivalStage = D.survivalStage;
 D.survivalStage = function(n){
-  const s = _survivalStage(n); n = clamp(Math.round(n || 1), 1, 30);
-  if (n <= 2) { s.hpMul = 0.80 + n * 0.12; s.spawnMul = 0.78 + n * 0.10; s.spdMul = 0.97 + n * 0.01; }
-  else { s.hpMul = 1.04 + (n - 2) * 0.10; s.spawnMul = 0.98 + (n - 2) * 0.045; s.spdMul = 0.99 + (n - 2) * 0.014; }
+  const s = _survivalStage(n); n = Math.max(1, Math.round(n || 1)); /* v84: 무한 단계 */
+  const nn = n <= 30 ? n : 30 + (n - 30) * 0.55; /* v84: 30 이후 완만 스케일 */
+  if (nn <= 2) { s.hpMul = 0.80 + nn * 0.12; s.spawnMul = 0.78 + nn * 0.10; s.spdMul = 0.97 + nn * 0.01; }
+  else { s.hpMul = 1.04 + (nn - 2) * 0.10; s.spawnMul = 0.98 + (nn - 2) * 0.045; s.spdMul = 0.99 + (nn - 2) * 0.014; }
   return s;
 };
 const _rushStage = D.rushStage;
 D.rushStage = function(n){
-  const s = _rushStage(n); n = clamp(Math.round(n || 1), 1, 30);
-  if (n <= 2) { s.enemyHp = 0.75 + n * 0.12; s.enemyRate = 0.7 + n * 0.08; s.speed = 9.4 + n * 0.4; }
-  else { s.enemyHp = 1.0 + (n - 2) * 0.085; s.enemyRate = 0.86 + (n - 2) * 0.07; s.speed = 10.2 + (n - 2) * 0.6; }
-  s.speed *= 1 + Math.max(0, n - 8) * 0.006;
+  const s = _rushStage(n); n = Math.max(1, Math.round(n || 1)); /* v84: 무한 단계 */
+  const nn = n <= 30 ? n : 30 + (n - 30) * 0.55; /* v84: 30 이후 완만 스케일 */
+  if (nn <= 2) { s.enemyHp = 0.75 + nn * 0.12; s.enemyRate = 0.7 + nn * 0.08; s.speed = 9.4 + nn * 0.4; }
+  else { s.enemyHp = 1.0 + (nn - 2) * 0.085; s.enemyRate = 0.86 + (nn - 2) * 0.07; s.speed = 10.2 + (nn - 2) * 0.6; }
+  s.speed *= 1 + Math.max(0, nn - 8) * 0.006;
   return s;
 };
 
@@ -75,8 +77,26 @@ function rushPattern(R){
       }
     }
   } catch (e) {}
+  /* v84: 공격·돌진 예고 링 — 보스 발밑에서 조여드는 붉은 링 → 돌진 순간 황금 링 */
+  try {
+    if (!R.bossTeleRing && R.scene && window.THREE) {
+      const rg = new window.THREE.RingGeometry(0.78, 1, 56); rg.rotateX(-Math.PI / 2);
+      const rm = new window.THREE.MeshBasicMaterial({ color: 0xff3a2a, transparent: true, opacity: 0.85, depthWrite: false, side: window.THREE.DoubleSide, blending: window.THREE.AdditiveBlending, toneMapped: false });
+      const rmesh = new window.THREE.Mesh(rg, rm); rmesh.visible = false; rmesh.renderOrder = 2; R.scene.add(rmesh); R.bossTeleRing = rmesh;
+    }
+    if (R.bossTeleRing) {
+      R.bossTeleRing.visible = warn || dash;
+      if (warn || dash) {
+        const u = clamp((cycle - warnAt) / warnDur, 0, 1);
+        const rad = dash ? 2.6 : (2.6 * (1 - u * 0.6) + 0.25);
+        R.bossTeleRing.position.set(B.x, 0.1, B.z); R.bossTeleRing.scale.setScalar(rad);
+        R.bossTeleRing.material.color.setHex(dash ? 0xffe066 : 0xff2d1e);
+        R.bossTeleRing.material.opacity = dash ? 0.95 : 0.55 + 0.4 * Math.abs(Math.sin(age * 14));
+      }
+    }
+  } catch (e) {}
   B.warning = warn;
-  const size = (rage ? 1.12 : 1) * 1.7;
+  const size = (rage ? 1.12 : 1) * 2.35; /* v84(#54521): 거대 보스 스케일 1.7→2.35 */
   R.bossGroup.scale.set(size * (1.08 + B.flashT), size * (warn ? 0.9 : 1), size);
   if (R.bossAura) {
     const mat = R.bossAura.material;

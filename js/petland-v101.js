@@ -194,10 +194,11 @@ function roadmapHtml(gid){
   const clearedStages = Object.keys(stars).filter(k => (stars[k] || 0) > 0).map(k => +k);
   const clearedN = clearedStages.length;
   const totalClears = D.arcadeCounter ? D.arcadeCounter(gid) : clearedN;
-  const best = clamp(ag.best || 0, 0, 30);
+  const bestReal = ag.best || 0; /* v84: 30 초과 최고 도달 */
+  const best = clamp(bestReal, 0, 30);
   const maxCleared = clearedN ? Math.max.apply(null, clearedStages) : 0;
   const unlockedMax = Math.min(30, Math.max(1, maxCleared + 1));
-  const nextStage = best >= 30 ? 30 : Math.min(unlockedMax, best + 1);
+  const nextStage = bestReal >= 30 ? 30 : Math.min(unlockedMax, best + 1);
   const curStage = nextStage;
   const COLS = 5, VW = 360, HB = 132, STEP = 138, PAD = 6, VH = PAD + 6 * STEP - (STEP - HB) + PAD;
   /* v63(?v=63): 6개 바이옴 챕터(1~5 숲 · 6~10 사막 · 11~15 설원 · 16~20 늪 · 21~25 화산 · 26~30 하늘섬)

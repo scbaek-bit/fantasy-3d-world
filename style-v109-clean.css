@@ -7,13 +7,15 @@
    어두운 초록 박스를 이 파일 하나로 전면 대체한다 (예외 없음).
    ========================================================================== */
 
+@font-face { font-family: 'YGJalnan'; src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_four@1.2/JalnanOTF00.woff') format('woff'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: '여기어때 잘난체'; src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_four@1.2/JalnanOTF00.woff') format('woff'); font-weight: 400 900; font-display: swap; }
 :root{
   --cln-sheet:#FCFAF7; --cln-tile:#F3EFE8; --cln-tile-sel:#E6F5F3; --cln-teal:#109386; --cln-teal-d:#0D7A70; --cln-rim:#095C55;
   --cln-char:#232B2E; --cln-gray:#6E787C; --cln-line:#ECE7DF; --cln-track:#E7E2D8; --cln-soft:#E7E1D8;
   --cln-glass:rgba(255,255,255,.88); --cln-glass2:rgba(255,255,255,.94);
   --cln-sh:0 4px 14px rgba(24,44,42,.14); --cln-btnsh:0 4px 0 var(--cln-rim); --cln-btnsh3:0 3px 0 var(--cln-rim);
   --cln-r:18px;
-  --cln-font:'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  --cln-font:'YGJalnan','여기어때 잘난체','Jalnan','Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
   /* 레거시 토큰 → 클린 토큰 일괄 치환 (v105 GDS 레이어 포함) */
   --gds-font:var(--cln-font)!important; --gds-display:var(--cln-font)!important;
   --gds-white:#232B2E!important; --gds-muted:#6E787C!important; --gds-accent:#0D7A70!important; --gds-accent-active:#095C55!important;

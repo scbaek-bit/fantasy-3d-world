@@ -33,7 +33,7 @@ const _arcadeStart = W.arcadeStart;
 W.arcadeStart = function(gameId, stage, opts){
   const r = _arcadeStart ? _arcadeStart.apply(this, arguments) : { ok: false };
   if (r && r.ok && D.NEW_GAME_DEFS[gameId] && typeof W['startV96_' + gameId] === 'function') {
-    try { W['startV96_' + gameId](clamp(Math.round(stage || 1), 1, 30), opts || {}); } catch (e) { console.error('[v96 start ' + gameId + ']', e); }
+    try { W['startV96_' + gameId](Math.max(1, Math.round(stage || 1)), opts || {}); /* v84: 무한 단계 */ } catch (e) { console.error('[v96 start ' + gameId + ']', e); }
   }
   return r;
 };
