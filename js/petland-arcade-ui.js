@@ -9,7 +9,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=81'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=82'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -435,7 +435,10 @@ AUI.renderSurvivalHud = function(sv){
     zone.id = 'svZone';
     $('#survivalHud .sv-top').insertBefore(zone, $('#svExit'));
   }
-  set('#svZone', low ? '체력 주의' : sv.mapName || '');
+  /* v82: 챕터 배지 — 5판 단위 6바이옴 전환을 HUD 알약에도 표시 (예: 2챕터 · 황금 사막) */
+  const _zoneTxt = low ? '체력 주의' : ((sv.chapterIdx != null ? (sv.chapterIdx + 1) + '챕터 · ' : '') + (sv.mapName || ''));
+  set('#svZone', _zoneTxt);
+  if (sv.chapterIdx != null && $('#svZone').getAttribute('data-ch') !== String(sv.chapterIdx)) $('#svZone').setAttribute('data-ch', String(sv.chapterIdx));
   $('#svZone').classList.toggle('low', low);
   set('#svTimer', fmtTime(sv.t) + ' / ' + (sv.mode === 'infinite' ? '∞' : fmtTime(sv.limit)));
   const tf = $('#svTimerFill'); if (tf) tf.style.width = (sv.mode === 'infinite' ? 100 : Math.min(100, sv.t / sv.limit * 100)) + '%';
@@ -490,7 +493,7 @@ AUI.renderSurvivalHud = function(sv){
   }
   // v53: 스크립트 미니 웨이브 경고 배너 · 진화 완성 축하 배너
   const _bnHide = sv.paused === 'draft' || sv.paused === 'chest' || sv.paused === 'offer';
-  const bn = $('#svBanner'); if (bn) { const b = _bnHide ? null : sv.banner; if (b) { bn.className = 'sv-banner on ' + (b.kind || ''); const b1 = bn.querySelector('b'), b2 = bn.querySelector('span'); if (b1 && b1.textContent !== b.text) b1.textContent = b.text; if (b2 && b2.textContent !== b.sub) b2.textContent = b.sub; } else bn.className = 'sv-banner'; }
+  const bn = $('#svBanner'); if (bn) { const b = _bnHide ? null : sv.banner; if (b) { bn.className = 'sv-banner on ' + (b.kind || ''); const b1 = bn.querySelector('b'), b2 = bn.querySelector('span'); if (b1 && b1.textContent !== b.text) b1.textContent = b.text; if (b2 && b2.textContent !== b.sub) b2.textContent = b.sub; if (b.kind === 'chapter') { try { bn.setAttribute('data-ch', String(b.idx != null ? b.idx : (sv.chapterIdx != null ? sv.chapterIdx : ''))); } catch (e) {} } } else bn.className = 'sv-banner'; }
   const eb = $('#svEvoBanner'); if (eb) { const b = _bnHide ? null : sv.evoBanner; if (b) { eb.className = 'sv-evobanner on'; const b1 = eb.querySelector('b'), b2 = eb.querySelector('span'); if (b1 && b1.textContent !== b.text) b1.textContent = b.text; if (b2 && b2.textContent !== b.name) b2.textContent = b.name; } else eb.className = 'sv-evobanner'; }
   // v53: LEVEL UP 더보기 펼침 시 하단 페이드 + 스크롤 힌트
   { const dEl = $('#svDraft'); const hint = $('#svDraftMore'); if (dEl) { const more = dEl.classList.contains('on') && dEl.scrollHeight > dEl.clientHeight + 6 && (dEl.scrollTop + dEl.clientHeight < dEl.scrollHeight - 8); dEl.classList.toggle('has-more', !!more); if (hint) hint.classList.toggle('on', !!more); if (!dEl._sbBound) { dEl._sbBound = true; dEl.addEventListener('scroll', () => { const m2 = dEl.scrollHeight > dEl.clientHeight + 6 && (dEl.scrollTop + dEl.clientHeight < dEl.scrollHeight - 8); dEl.classList.toggle('has-more', m2); if (hint) hint.classList.toggle('on', m2); }, { passive: true }); } } }
@@ -1231,7 +1234,7 @@ V59.model = function(gid){
     return {
       game: 'survival', alert: false,
       bar: clamp(sv.xp / Math.max(1, sv.xpNeed), 0, 1) * 100,
-      lv: 'Lv.' + sv.lvl, big: V59_CLK(sv.t), sub: sv.mapName || '속삭임 숲',
+      lv: 'Lv.' + sv.lvl, big: V59_CLK(sv.t), sub: ((sv.chapterIdx != null ? (sv.chapterIdx + 1) + '챕터 · ' : '') + (sv.mapName || '속삭임 숲')),
       chips: [['처치', sv.kills], ['골드', sv.gold || 0]],
       slots: v59SvWeapons(sv) + v59MoreHtml(),
       hp: { p: hpP, txt: Math.max(0, Math.round(sv.hp)) + '/' + Math.round(sv.maxHp), low: sv.hp <= sv.maxHp * 0.25 },

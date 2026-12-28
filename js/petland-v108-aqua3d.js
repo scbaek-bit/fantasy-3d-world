@@ -784,6 +784,32 @@ function fishFileFor(art, seed){
   for (let i = 0; i < arr.length; i++) if (A3.fishSrc[arr[i]]) return arr[i];
   return A3.fishSrc.tetra ? 'tetra' : (Object.keys(A3.fishSrc)[0] || null);
 }
+/* v82: 물고기 유영 기울기 자연화 — 프레임률 독립 · 몸집 비례 선회 속도 · 회전 각속도에 비례한 롤(몸 기울기) · atan2 피치 · 전 물고기 미세 반동 */
+function swimTilt(ent, vx, vy, dt, opt){
+  opt = opt || {}; if (!(dt > 0)) dt = 0.016;
+  const k = opt.k != null ? opt.k : 1, sizeK = opt.sizeK != null ? opt.sizeK : 1;
+  const spd = Math.hypot(vx || 0, vy || 0);
+  const boot = opt.boost ? 1.15 : 1;
+  if (spd > (opt.moveTh || 6)) {
+    const tyaw = (vx || 0) >= 0 ? Math.PI / 2 : -Math.PI / 2;
+    let dy = tyaw - ent.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
+    /* 초당 최대 회전각(rad/s) 제한 — 큰 물고기일수록 선회가 완만하고, FPS와 무관하게 같은 속도 */
+    const maxTurn = (8.4 / (1 + Math.max(0, sizeK - 1) * 0.35)) * k;
+    const step = Math.max(-maxTurn * dt, Math.min(maxTurn * dt, dy * Math.min(1, dt * 12)));
+    ent.yaw += step;
+    const angVel = step / dt; /* 실제 회전 각속도(rad/s) */
+    const tRoll = Math.max(-0.44, Math.min(0.44, -angVel * 0.078 * boot)); /* 선회 중 몸을 안쪽으로 기울임 — 직진하면 0으로 복원 */
+    ent.bankRoll += (tRoll - ent.bankRoll) * Math.min(1, dt * 8);
+    const tPitch = Math.max(-0.42, Math.min(0.42, Math.atan2(vy || 0, Math.abs(vx || 0) + 26) * 0.95 * boot));
+    ent.pitch += (tPitch - ent.pitch) * Math.min(1, dt * 7);
+  } else {
+    ent.pitch += (0 - ent.pitch) * Math.min(1, dt * 4.5);
+    ent.bankRoll += (0 - ent.bankRoll) * Math.min(1, dt * 5);
+  }
+  if (ent.bank) { const sw = 0.035 + (opt.boost ? 0.03 : 0); const t0 = opt.t != null ? opt.t : 0, ph = ent.phase || 0; ent.bank.rotation.z = Math.sin(t0 * (opt.boost ? 5.2 : 1.9) + ph) * sw; ent.bank.rotation.x = Math.sin(t0 * 1.35 + ph * 1.7) * 0.02; }
+  return spd;
+}
+const _swimTmp = { yaw: 0, pitch: 0, bankRoll: 0, bank: null, phase: 0 };
 function frame(dt){
   const G = A3.G; if (!G || !A3.active) return;
   if (!A3.ok) { updateLoadHint(); return; }
@@ -909,21 +935,15 @@ function frame(dt){
     pe.root.position.set(wx, wy + Math.sin(t * 2.4) * 0.05, 0);
     const spd = Math.hypot(p.vx, p.vy);
     if (spd > 8) {
-      const tyaw = p.vx >= 0 ? Math.PI / 2 : -Math.PI / 2;
-      let dy = tyaw - pe.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
-      const turn = dy * Math.min(1, dt * 9); pe.yaw += turn;
-      const tpitch = Math.max(-0.62, Math.min(0.62, -(p.vy / Math.max(40, spd)) * 0.65));
-      pe.pitch += (tpitch - pe.pitch) * Math.min(1, dt * 8);
-      pe.bankRoll += (Math.max(-0.5, Math.min(0.5, -turn * 0.7)) - pe.bankRoll) * Math.min(1, dt * 8);
+      /* v82: 선회 각속도에 비례한 롤 + atan2 피치 + 몸집 비례 선회 속도 (부스트 중엔 더 날렵하게 기울임) */
+      swimTilt(pe, p.vx, p.vy, dt, { t: t, k: 1.08, sizeK: Math.max(1, (pe.tpl && pe.tpl.visK) || 1), boost: G.boostT > 0 });
     } else {
       // Turn slightly toward the viewer at rest without changing swim direction.
       const restingYaw = Math.sin(pe.yaw) >= 0 ? 1.18 : -1.18;
-      pe.yaw += Math.atan2(Math.sin(restingYaw - pe.yaw), Math.cos(restingYaw - pe.yaw)) * Math.min(1, dt * 3);
-      pe.pitch += (0 - pe.pitch) * Math.min(1, dt * 5);
-      pe.bankRoll += (0 - pe.bankRoll) * Math.min(1, dt * 6);
+      pe.yaw += Math.atan2(Math.sin(restingYaw - pe.yaw), Math.cos(restingYaw - pe.yaw)) * Math.min(1, dt * 2.4);
+      swimTilt(pe, 0, 0, dt, { t: t, k: 1, sizeK: 1 });
     }
     pe.root.rotation.order = 'YXZ'; pe.root.rotation.set(pe.pitch, pe.yaw, pe.bankRoll);
-    pe.bank.rotation.z = Math.sin(t * 1.6) * 0.03; pe.bank.rotation.x = 0;
     pe.root.visible = true;
     /* v75(#53507): 플레이어 주변 골드 발광 링(A3.playerRing) 완전 제거 — 링을 만들지도 표시하지도 않는다 (골드 '나 · XXcm' 배지는 v106 2D 라벨로 그대로 유지) */
     A3.playerRing = null;
@@ -1002,14 +1022,8 @@ function frame(dt){
     if (!vis) continue;
     ent.root.position.set(wx, wy + Math.sin(t * 3 + f.phase) * 0.09, 0);
     const spd = Math.hypot(f.vx || 0, f.vy || 0);
-    if (spd > 4) {
-      const tyaw = (f.vx || 0) >= 0 ? Math.PI / 2 : -Math.PI / 2; let dy = tyaw - ent.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
-      const turn = dy * Math.min(1, dt * 7); ent.yaw += turn;
-      const tp = Math.max(-0.55, Math.min(0.55, -((f.vy || 0) / Math.max(30, spd)) * 0.6)); ent.pitch += (tp - ent.pitch) * Math.min(1, dt * 7);
-      ent.bankRoll += (Math.max(-0.4, Math.min(0.4, -turn * 0.5)) - ent.bankRoll) * Math.min(1, dt * 7);
-    }
+    swimTilt(ent, f.vx || 0, f.vy || 0, dt, { t: t + (f.phase || 0) * 0.3, k: 0.95, sizeK: 0.9, moveTh: 4 });
     ent.root.rotation.order = 'YXZ'; ent.root.rotation.set(ent.pitch || 0, ent.yaw, ent.bankRoll || 0);
-    ent.bank.rotation.z = 0; ent.bank.rotation.x = 0;
     if (spd > f.def.spd * 1.05) setFishClip(ent, 'Swimming_Fast'); else setFishClip(ent, 'Swimming_Normal');
     if (ent.goldAura) {
       /* v46(#47234): 황금 변종 = 금빛 오라 펄스 · 무지개 변종 = 회전하는 무지개 고리(눈에 확 띄게) */
@@ -1047,14 +1061,11 @@ function frame(dt){
     ent.root.scale.setScalar(r.size * 3 * S * ((ent.tpl && ent.tpl.visK) || 1));
     ent.root.position.set(wx, wy + Math.sin(t * 2.2 + i) * 0.06, 0);
     const spd = Math.hypot(r.vx || 0, r.vy || 0);
-    if (spd > 4) {
-      const tyaw = (r.vx || 0) >= 0 ? Math.PI / 2 : -Math.PI / 2; let dy = tyaw - rec.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
-      const turn = dy * Math.min(1, dt * 6); rec.yaw += turn;
-      const tp = Math.max(-0.55, Math.min(0.55, -((r.vy || 0) / Math.max(30, spd)) * 0.6)); rec.pitch += (tp - rec.pitch) * Math.min(1, dt * 6);
-      rec.bank += (Math.max(-0.45, Math.min(0.45, -turn * 0.55)) - rec.bank) * Math.min(1, dt * 7);
-    }
+    /* v82: 라이벌 — 몸집(크기)이 클수록 선회·기울임이 완만 */
+    _swimTmp.yaw = rec.yaw; _swimTmp.pitch = rec.pitch; _swimTmp.bankRoll = rec.bank; _swimTmp.bank = ent.bank; _swimTmp.phase = ent.phase || 0;
+    swimTilt(_swimTmp, r.vx || 0, r.vy || 0, dt, { t: t + i * 0.4, k: 0.98, sizeK: Math.max(1, (r.size || 32) / 34), moveTh: 4 });
+    rec.yaw = _swimTmp.yaw; rec.pitch = _swimTmp.pitch; rec.bank = _swimTmp.bankRoll;
     ent.root.rotation.order = 'YXZ'; ent.root.rotation.set(rec.pitch || 0, rec.yaw, rec.bank || 0);
-    ent.bank.rotation.z = 0; ent.bank.rotation.x = 0;
     /* v71(#52766): 붉은 오라 경고도 표시 cm 규칙과 1:1 — rivalCm ≥ playerCm × 1.08 이면 천적 */
     const _pvk8 = (pe && pe.tpl && pe.tpl.visK) || 1, _rvk8 = (ent.tpl && ent.tpl.visK) || 1;
     const _pCm8 = Math.max(1, Math.round(G.size * _pvk8 * 1.25)), _rCm8 = Math.max(1, Math.round(r.size * _rvk8 * 1.25)); const bigger = _rCm8 >= _pCm8 * 1.08;

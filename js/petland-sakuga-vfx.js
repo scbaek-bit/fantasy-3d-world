@@ -116,18 +116,20 @@ function step(ts){
   for (let i = arr.length - 1; i >= 0; i--) {
     const e = arr[i]; e.t += dt;
     const fr = Math.floor(e.t * e.fps * e.speed);
-    if (e.loop && e.t < e.dur) { e.map.offset.x = frameOffset(e, fr % e.frames); if (e.follow) { e.sprite.position.set(e.follow.x, e.y, e.follow.z); } alive++; continue; }
+    if (e.loop && e.t < e.dur) { e.map.offset.x = frameOffset(e, fr % e.frames); if (e.glowMap) e.glowMap.offset.x = e.map.offset.x; if (e.follow) { e.sprite.position.set(e.follow.x, e.y, e.follow.z); if (e.glowSp) e.glowSp.position.copy(e.sprite.position); } alive++; continue; }
     if (fr >= e.frames || e.t >= e.dur) {
       try { if (e.scene) e.scene.remove(e.sprite); e.mat.dispose(); e.map.dispose(); } catch (er) {}
+      try { if (e.glowSp && e.scene) e.scene.remove(e.glowSp); if (e.glowMat) e.glowMat.dispose(); if (e.glowMap) e.glowMap.dispose(); } catch (er) {}
       arr.splice(i, 1); continue;
     }
     alive++;
     e.map.offset.x = frameOffset(e, fr);
     const u = e.t / e.dur;
-    if (e.fade && u > 0.6) e.mat.opacity = e.opacity * Math.max(0, 1 - (u - 0.6) / 0.4);
-    if (e.rise) { e.sprite.position.y = e.y + e.rise * u; }
-    if (e.rot) { e.mat.rotation = e.rot0 + e.rot * u; }
-    if (e.grow) { const s = e.size * (1 + e.grow * u); e.sprite.scale.set(s * e.aspect, s, 1); }
+    if (e.fade && u > 0.6) { const fo = Math.max(0, 1 - (u - 0.6) / 0.4); e.mat.opacity = e.opacity * fo; if (e.glowMat) e.glowMat.opacity = e.glowOp * fo; }
+    if (e.rise) { e.sprite.position.y = e.y + e.rise * u; if (e.glowSp) e.glowSp.position.y = e.sprite.position.y; }
+    if (e.rot) { e.mat.rotation = e.rot0 + e.rot * u; if (e.glowMat) e.glowMat.rotation = e.mat.rotation; }
+    if (e.grow) { const s = e.size * (1 + e.grow * u); e.sprite.scale.set(s * e.aspect, s, 1); if (e.glowSp) e.glowSp.scale.set(s * e.aspect * 1.18, s * 1.18, 1); }
+    if (e.glowMap) e.glowMap.offset.x = e.map.offset.x;
   }
   if (alive > 0) _raf = requestAnimationFrame(step); else _raf = null;
 }
@@ -143,6 +145,7 @@ SAK.play = function(scene, effect, o){
     const m = hit.m; const [, , , fw, fh, frames, fps, loop, sheet] = m;
     while (SAK.effect.length >= SAK.cap) {
       const q = SAK.effect.shift(); try { if (q.scene) q.scene.remove(q.sprite); q.mat.dispose(); q.map.dispose(); } catch (er) {}
+      try { if (q.glowSp && q.scene) q.scene.remove(q.glowSp); if (q.glowMat) q.glowMat.dispose(); if (q.glowMap) q.glowMap.dispose(); } catch (er) {}
     }
     const bt = baseTex(sheet); if (!bt._sakHooked) { bt._sakHooked = true; bt.onUpdate = function(){ SAK.loadedSheets = 0; for (const k in _tex) { const tt = _tex[k]; if (tt.image && tt.image.width) SAK.loadedSheets++; } }; }
     /* v59: dir(월드 yaw = atan2(dx,dz)) + cam 이 오면 공격 방향을 화면 각도로 투영해 스프라이트를 1:1 회전.
@@ -156,6 +159,9 @@ SAK.play = function(scene, effect, o){
     const _spanU = 1 / frames, _insetU = Math.min(0.25 * _spanU, 0.5 / (Math.max(1, fw) * frames)), _stepU = _spanU - 2 * _insetU;
     const map = bt.clone(); map.needsUpdate = true; map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping; map.repeat.set(_mirror ? -_stepU : _stepU, 1); map.offset.set(_mirror ? _spanU - _insetU : _insetU, 0);
     const mat = new THREE.SpriteMaterial({ map: map, transparent: true, opacity: o.opacity != null ? o.opacity : 1, depthWrite: false, depthTest: o.depthTest !== false, toneMapped: false, blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending });
+    /* v82: 명도 부스트(o.bright) — toneMapped:false 라 1을 넘는 색이 그대로 더 밝게 더해진다 (어두운 바닥 보정) */
+    const _bright = o.bright != null ? Math.max(0.5, Math.min(2.4, +o.bright || 1)) : 1;
+    if (_bright !== 1) mat.color.setRGB(_bright, _bright, _bright);
     const sp = new THREE.Sprite(mat);
     const size = o.size || 2.4; const aspect = fw / Math.max(1, fh);
     sp.scale.set(size * aspect, size, 1);
@@ -165,14 +171,21 @@ SAK.play = function(scene, effect, o){
     sp.renderOrder = o.renderOrder != null ? o.renderOrder : 5;
     mat.rotation = _rot0;
     scene.add(sp);
+    /* v82: 광휘(o.glow) — 같은 프레임을 1.18배 Additive로 한 겹 더 깔아 어두운 바닥·모래 위에서도 실루엣이 산다 */
+    let _glowSp = null, _glowMat = null, _glowMap = null; const _glowOp = o.glow != null ? Math.max(0, Math.min(1, +o.glow || 0)) : 0;
+    if (_glowOp > 0) {
+      _glowMap = bt.clone(); _glowMap.needsUpdate = true; _glowMap.wrapS = _glowMap.wrapT = THREE.ClampToEdgeWrapping; _glowMap.repeat.copy(map.repeat); _glowMap.offset.copy(map.offset);
+      _glowMat = new THREE.SpriteMaterial({ map: _glowMap, color: o.glowColor != null ? o.glowColor : ((_bright > 1 ? 1.0 : _bright)), transparent: true, opacity: _glowOp * (o.opacity != null ? o.opacity : 1), depthWrite: false, depthTest: o.depthTest !== false, toneMapped: false, blending: THREE.AdditiveBlending });
+      _glowSp = new THREE.Sprite(_glowMat); _glowSp.scale.set(size * aspect * 1.18, size * 1.18, 1); _glowSp.position.copy(sp.position); _glowSp.renderOrder = sp.renderOrder - 0.5; _glowMat.rotation = _rot0; scene.add(_glowSp);
+    }
     const dur = o.dur || (loop ? 1.0 : Math.max(0.08, (frames / Math.max(1, fps)) / (o.speed || 1)));
-    SAK.effect.push({ scene: scene, sprite: sp, mat: mat, map: map, t: 0, fps: fps || 24, speed: o.speed || 1, frames: frames, dur: dur, loop: !!loop && o.loop !== false, opacity: mat.opacity, fade: o.fade !== false, rise: o.rise || 0, rot: o.spin || 0, rot0: _rot0, grow: o.grow || 0, size: size, aspect: aspect, flip: _mirror, mirror: _mirror, spanU: _spanU, insetU: _insetU, dirAngle: _phi, dirWorld: _wdir, aim: _aim, effect: effect, pal: normPal(pal), id: hit.id, x: o.x || 0, y: _y, z: o.z || 0, follow: o.follow || null });
+    SAK.effect.push({ scene: scene, sprite: sp, mat: mat, map: map, glowSp: _glowSp, glowMat: _glowMat, glowMap: _glowMap, glowOp: _glowOp, t: 0, fps: fps || 24, speed: o.speed || 1, frames: frames, dur: dur, loop: !!loop && o.loop !== false, opacity: mat.opacity, fade: o.fade !== false, rise: o.rise || 0, rot: o.spin || 0, rot0: _rot0, grow: o.grow || 0, size: size, aspect: aspect, flip: _mirror, mirror: _mirror, spanU: _spanU, insetU: _insetU, dirAngle: _phi, dirWorld: _wdir, aim: _aim, effect: effect, pal: normPal(pal), id: hit.id, x: o.x || 0, y: _y, z: o.z || 0, follow: o.follow || null });
     SAK.plays++; kick();
     return sp;
   } catch (e) { return null; }
 };
-SAK.remove = function(sprite){ if (!sprite) return false; for (let i = SAK.effect.length - 1; i >= 0; i--) { const e = SAK.effect[i]; if (e.sprite === sprite) { try { e.scene.remove(e.sprite); e.mat.dispose(); e.map.dispose(); } catch (er) {} SAK.effect.splice(i, 1); return true; } } try { if (sprite.parent) sprite.parent.remove(sprite); } catch (er) {} return false; };
-SAK.stopAll = function(scene){ for (let i = SAK.effect.length - 1; i >= 0; i--) { const e = SAK.effect[i]; if (!scene || e.scene === scene) { try { e.scene.remove(e.sprite); e.mat.dispose(); e.map.dispose(); } catch (er) {} SAK.effect.splice(i, 1); } } };
+SAK.remove = function(sprite){ if (!sprite) return false; for (let i = SAK.effect.length - 1; i >= 0; i--) { const e = SAK.effect[i]; if (e.sprite === sprite) { try { e.scene.remove(e.sprite); e.mat.dispose(); e.map.dispose(); } catch (er) {} try { if (e.glowSp && e.scene) e.scene.remove(e.glowSp); if (e.glowMat) e.glowMat.dispose(); if (e.glowMap) e.glowMap.dispose(); } catch (er) {} SAK.effect.splice(i, 1); return true; } } try { if (sprite.parent) sprite.parent.remove(sprite); } catch (er) {} return false; };
+SAK.stopAll = function(scene){ for (let i = SAK.effect.length - 1; i >= 0; i--) { const e = SAK.effect[i]; if (!scene || e.scene === scene) { try { e.scene.remove(e.sprite); e.mat.dispose(); e.map.dispose(); } catch (er) {} try { if (e.glowSp && e.scene) e.scene.remove(e.glowSp); if (e.glowMat) e.glowMat.dispose(); if (e.glowMap) e.glowMap.dispose(); } catch (er) {} SAK.effect.splice(i, 1); } } };
 /* 팔레트 매핑: 클래스·요소별 색 */
 SAK.palForClass = function(cls){ return cls === 'barbarian' ? 'crimson_fury' : cls === 'mage' || cls === 'witch' ? 'void_violet' : cls === 'rogue' || cls === 'ninja' ? 'impact_amber' : cls === 'ranger' ? 'azure_steel' : cls === 'paladin' || cls === 'cleric' ? 'impact_amber' : cls === 'blackknight' || cls === 'vampire' ? 'void_violet' : 'azure_steel'; };
 SAK.palForHex = function(hex){ try { const h = typeof hex === 'number' ? hex : parseInt(String(hex).replace('#',''), 16); const r = (h >> 16) & 255, g = (h >> 8) & 255, b = h & 255; if (r > 200 && g > 150 && b < 140) return 'impact_amber'; if (r > 170 && g < 140) return 'crimson_fury'; if (b > 170 && r > 120 && g < 160) return 'void_violet'; if (b > 160) return 'azure_steel'; return 'impact_amber'; } catch (e) { return 'impact_amber'; } };
@@ -182,7 +195,7 @@ SAK.hit = function(scene, x, y, z, o){
   const pal = o.pal || 'impact_amber';
   const eff = o.crit ? 'critical_hit' : o.heavy ? 'hit_spark_heavy' : 'hit_spark_light';
   const size = o.crit ? (o.size || 2.6) : o.heavy ? (o.size || 2.0) : (o.size || 1.15);
-  return SAK.play(scene, eff, { x: x, y: y != null ? y : 1.0, z: z, pal: pal, size: size, rot: (Math.random() - 0.5) * 0.5, flip: Math.random() < 0.5 });
+  return SAK.play(scene, eff, { x: x, y: y != null ? y : 1.0, z: z, pal: pal, size: size, rot: (Math.random() - 0.5) * 0.5, flip: Math.random() < 0.5, bright: o.bright, glow: o.glow });
 };
 /* 검기 헬퍼: 방향(face)에 맞춰 빌보드 크기·좌우 반전 */
 SAK.slash = function(scene, kind, x, y, z, face, o){
@@ -190,7 +203,7 @@ SAK.slash = function(scene, kind, x, y, z, face, o){
   const right = Math.cos(face || 0) >= 0;
   const eff = kind || 'slash_horizontal';
   const size = o.size || 2.6;
-  return SAK.play(scene, eff, { x: x, y: y != null ? y : 1.05, z: z, pal: o.pal || 'azure_steel', size: size, flip: o.flip != null ? o.flip : !right, rot: o.rot || (eff === 'slash_horizontal' || eff === 'thrust_pierce' ? 0 : (right ? 0.12 : -0.12)), opacity: o.opacity, speed: o.speed, spin: o.spin });
+  return SAK.play(scene, eff, { x: x, y: y != null ? y : 1.05, z: z, pal: o.pal || 'azure_steel', size: size, flip: o.flip != null ? o.flip : !right, rot: o.rot || (eff === 'slash_horizontal' || eff === 'thrust_pierce' ? 0 : (right ? 0.12 : -0.12)), opacity: o.opacity, speed: o.speed, spin: o.spin, bright: o.bright, glow: o.glow });
 };
 D.FANTASY = D.FANTASY || {}; try { if (window.FANTASY && window.FANTASY.api) window.FANTASY.api.sakugaState = function(){ return { active: SAK.effect.length, plays: SAK.plays, loadedSheets: SAK.loadedSheets, total: SAK.total, ids: SAK.effect.map(function(e){ return e.id; }) }; }; } catch (e) {}
 })(window.CPL);

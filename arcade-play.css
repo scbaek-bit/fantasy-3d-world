@@ -2569,21 +2569,21 @@ html body #arcadeResult .res-card.aqua .res-btns .ico { display: none !important
 html body #arcadeResult .res-card.survival .res-btns button::before,
 html body #arcadeResult .res-card.aqua .res-btns button::before { content: ''; display: inline-block; width: 21px; height: 21px; margin-right: 4px; vertical-align: -5px; background: center / contain no-repeat; }
 html body #arcadeResult .res-card.survival .res-btns [data-res-again]::before,
-html body #arcadeResult .res-card.aqua .res-btns [data-res-again]::before { background-image: url('assets/artpack/boosters-b/reverse.webp?v=81'); }
+html body #arcadeResult .res-card.aqua .res-btns [data-res-again]::before { background-image: url('assets/artpack/boosters-b/reverse.webp?v=82'); }
 html body #arcadeResult .res-card.survival .res-btns [data-res-next]::before,
-html body #arcadeResult .res-card.aqua .res-btns [data-res-next]::before { background-image: url('assets/artpack/milestones/exploration_flag.webp?v=81'); }
+html body #arcadeResult .res-card.aqua .res-btns [data-res-next]::before { background-image: url('assets/artpack/milestones/exploration_flag.webp?v=82'); }
 html body #arcadeResult .res-card.survival .res-btns .v101-res-rm::before,
-html body #arcadeResult .res-card.aqua .res-btns .v101-res-rm::before { background-image: url('assets/artpack/milestones/compass.webp?v=81'); width: 22px; height: 22px; }
+html body #arcadeResult .res-card.aqua .res-btns .v101-res-rm::before { background-image: url('assets/artpack/milestones/compass.webp?v=82'); width: 22px; height: 22px; }
 html body #arcadeResult .res-card.survival .res-btns [data-res-hub]::before,
-html body #arcadeResult .res-card.aqua .res-btns [data-res-hub]::before { background-image: url('assets/ui/unified/u-arcade-cabinet.webp?v=81'); }
+html body #arcadeResult .res-card.aqua .res-btns [data-res-hub]::before { background-image: url('assets/ui/unified/u-arcade-cabinet.webp?v=82'); }
 html body #arcadeResult .res-card.survival .res-btns [data-res-home]::before,
-html body #arcadeResult .res-card.aqua .res-btns [data-res-home]::before { background-image: url('assets/artpack/milestones/portal.webp?v=81'); }
+html body #arcadeResult .res-card.aqua .res-btns [data-res-home]::before { background-image: url('assets/artpack/milestones/portal.webp?v=82'); }
 /* 아쿠아 결과 — 3D 엠블럼(트로피 · 기록판 · 깃털) · EXP 3D 별 */
 html body #arcadeResult .res-card.aqua .res-emblem { width: 62px !important; height: 62px !important; margin: 0 auto !important; }
 html body #arcadeResult .res-card.aqua .res-emblem-img { width: 60px !important; height: 60px !important; object-fit: contain !important; position: relative !important; z-index: 2 !important; filter: drop-shadow(0 3px 4px rgba(40, 30, 0, .28)) !important; }
 html body #arcadeResult .res-card.aqua .res-emblem .ico,
 html body #arcadeResult .res-card.aqua .vu-chip.exp > i svg { display: none !important; }
-html body #arcadeResult .res-card.aqua .vu-chip.exp > i::before { content: ''; display: block; width: 22px; height: 22px; background: url('assets/artpack/suika/star.webp?v=81') center / contain no-repeat; }
+html body #arcadeResult .res-card.aqua .vu-chip.exp > i::before { content: ''; display: block; width: 22px; height: 22px; background: url('assets/artpack/suika/star.webp?v=82') center / contain no-repeat; }
 html body #arcadeResult .res-card.aqua .vu-chip.exp > i { background: transparent !important; }
 html body #arcadeResult .res-card.aqua .vu-chip > i { width: 24px !important; height: 24px !important; }
 html body #arcadeResult .res-card.aqua .v96-unified { gap: 5px !important; }
@@ -2610,7 +2610,58 @@ html body #arcadePause.v59m .v59m-leave[data-aqua="1"]::after { content: ' · �
 /* v81: 서바이벌 결과 '미니게임 단계' 로드맵 아이콘 — 구 평면 menu-map.png 규칙보다 우선(3D 나침반) */
 html body #arcadeResult .res-card.survival .res-btns.plain .v101-res-rm::before,
 html body #arcadeResult .res-card.aqua .res-btns.plain .v101-res-rm::before {
-  background-image: url('assets/artpack/milestones/compass.webp?v=81') !important;
+  background-image: url('assets/artpack/milestones/compass.webp?v=82') !important;
   background-size: contain !important; background-position: center !important; background-repeat: no-repeat !important;
   width: 22px !important; height: 22px !important;
 }
+
+/* ================================================================ v82 (?v=82) — 나무 가림 페이드 보정 · 서바이벌 챕터/사쿠가 · 펫 러시 HP바/하늘/게이트 · 아쿠아 부스트 safe-area/버스트 z · 타일킹 도구 쥬스/콤보 피버 */
+
+/* ① 펫 러시 몹·보스 HP 바 — 초슬림 + #E84545 통일 (헤드룸 HUD 바 포함) */
+html body .v96-hpbars.rush-hp .v96-hpbar .hb-track { width: 30px !important; height: 4px !important; background: rgba(20, 26, 34, .46) !important; border: 0 !important; border-radius: 999px !important; box-shadow: 0 1px 2px rgba(0, 0, 0, .3) !important; overflow: hidden !important; }
+html body .v96-hpbars.rush-hp .v96-hpbar.elite .hb-track { width: 42px !important; height: 5px !important; }
+html body .v96-hpbars.rush-hp .v96-hpbar.boss .hb-track { width: 92px !important; height: 6px !important; box-shadow: 0 1px 3px rgba(0, 0, 0, .4), 0 0 8px rgba(232, 69, 69, .42) !important; }
+html body .v96-hpbars.rush-hp .v96-hpbar .hb-track i,
+html body .v96-hpbars.rush-hp .v96-hpbar.elite .hb-track i,
+html body .v96-hpbars.rush-hp .v96-hpbar.boss .hb-track i { background: #E84545 !important; border-radius: 999px !important; }
+html body #arcadePlay #rushHud #rushBoss .bar { height: 5px !important; background: rgba(255, 255, 255, .18) !important; border-radius: 999px !important; overflow: hidden !important; }
+html body #arcadePlay #rushHud #rushBoss .bar i { background: #E84545 !important; border-radius: 999px !important; }
+
+/* ② 펫 서바이벌 — 새 챕터 배지 배너 + HUD 챕터 알약 색 (6바이옴) */
+html body #arcadePlay .sv-banner.chapter {
+  background: linear-gradient(180deg, #2FA79B 0%, #0D7A70 56%, #085A52 100%) !important;
+  border: 2.5px solid #fff !important;
+  box-shadow: 0 6px 0 rgba(4, 44, 40, .45), 0 0 30px rgba(110, 232, 210, .85), inset 0 2px 0 rgba(255, 255, 255, .35) !important;
+  padding: 13px 24px 11px !important;
+}
+html body #arcadePlay .sv-banner.chapter::before {
+  content: 'NEW CHAPTER'; display: block; margin-bottom: 1px;
+  font: 900 10px/1 'Jalnan', 'yg-jalnan', sans-serif; letter-spacing: 1.6px; color: #FFE87A;
+  text-shadow: 0 1.5px 0 rgba(4, 40, 34, .7);
+}
+html body #arcadePlay .sv-banner.chapter b { color: #FFFBE6 !important; font-size: 25px !important; text-shadow: 0 2px 0 rgba(4, 40, 34, .72), 0 0 14px rgba(140, 255, 230, .6) !important; }
+html body #arcadePlay .sv-banner.chapter span { color: #D6FBF2 !important; font-size: 12px !important; white-space: normal !important; max-width: 86vw !important; text-align: center !important; word-break: keep-all !important; }
+html body #arcadePlay[data-game="survival"] #survivalHud #svZone[data-ch="0"] { background: #DDF6E8 !important; color: #0B6B4A !important; }
+html body #arcadePlay[data-game="survival"] #survivalHud #svZone[data-ch="1"] { background: #FFF0CC !important; color: #8A5A00 !important; }
+html body #arcadePlay[data-game="survival"] #survivalHud #svZone[data-ch="2"] { background: #E1F3FF !important; color: #1D5F94 !important; }
+html body #arcadePlay[data-game="survival"] #survivalHud #svZone[data-ch="3"] { background: #E3F8DA !important; color: #2C6B1E !important; }
+html body #arcadePlay[data-game="survival"] #survivalHud #svZone[data-ch="4"] { background: #FFE2D4 !important; color: #9A2F14 !important; }
+html body #arcadePlay[data-game="survival"] #survivalHud #svZone[data-ch="5"] { background: #F1E8FF !important; color: #5B3BB5 !important; }
+
+/* ③ 3D 아쿠아 +부스트 버튼 — Android 하단 내비 바 safe-area 여유 (bottom: calc(... + env(safe-area-inset-bottom))) */
+html body #arcadePlay.v59 { --v59-bot: max(68px, calc(env(safe-area-inset-bottom, 0px) + 60px)); }
+html body #arcadePlay.v59 #v59Hud .v59-boost {
+  bottom: calc(max(68px, 60px + env(safe-area-inset-bottom, 0px))) !important;
+  right: max(12px, env(safe-area-inset-right, 0px)) !important;
+}
+/* 아쿠아 레벨업 버스트(Lv.N)가 결과 모달 위에 겹치지 않게 — 모달 열림 동안 FX 레이어를 모달 아래(97 < 98)로 */
+html body.fx-under-modal #fxBoomLayer { z-index: 97 !important; }
+html body:has(#arcadeResult.show) #fxBoomLayer { z-index: 97 !important; }
+
+/* ④ 펫 타일 킹 — 도구 4종 발동 토스트(전용 색) + 콤보/피버 배너 가독성 */
+html body #tileHud .v96-banner.tk-tool { top: 30% !important; font-size: 32px !important; padding: 4px 14px; }
+html body #tileHud .v96-banner.tk-tool.tk-undo { color: #8FE8FF !important; -webkit-text-stroke: 8px #0B2C44 !important; text-shadow: 0 4px 0 #0B2C44, 0 0 18px rgba(127, 224, 255, .9) !important; }
+html body #tileHud .v96-banner.tk-tool.tk-wand { color: #FFE14A !important; -webkit-text-stroke: 8px #3E1A5C !important; text-shadow: 0 4px 0 #3E1A5C, 0 0 22px rgba(255, 210, 90, .95) !important; }
+html body #tileHud .v96-banner.tk-tool.tk-shuffle { color: #FFC24D !important; -webkit-text-stroke: 8px #3A2200 !important; text-shadow: 0 4px 0 #3A2200, 0 0 20px rgba(255, 170, 60, .9) !important; }
+html body #tileHud .v96-banner.tk-tool.tk-raise { color: #8BE8BC !important; -webkit-text-stroke: 8px #0A3A28 !important; text-shadow: 0 4px 0 #0A3A28, 0 0 18px rgba(90, 232, 150, .9) !important; }
+html body #tileHud .v96-fever-banner { top: 22% !important; }

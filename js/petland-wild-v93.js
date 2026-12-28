@@ -155,6 +155,7 @@ function buildLandmarks(){
     const lv = new THREE.InstancedMesh(new THREE.ConeGeometry(1.5, 3.6, 7), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, flatShading: true }), NP);
     const bl = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.72, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, flatShading: true }), NB);
     const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3(), e4 = new THREE.Euler(); const cc = new THREE.Color();
+    const outerSpots = []; /* v82: 깊은 숲 외곽 나무도 카메라-플레이어 가림 페이드 대상으로 등록 */
     for (let i = 0; i < N; i++) {
       const a = er() * 6.28, r = 16 + er() * 26; const x = clamp(-72 + Math.cos(a) * r, -99, 99), z = clamp(-62 + Math.sin(a) * r, -99, 99);
       const sc0 = 0.8 + er() * 0.9; e4.set(0, er() * 6.28, 0); q4.setFromEuler(e4);
@@ -162,11 +163,22 @@ function buildLandmarks(){
       if (i < NP) { p4.set(x, 3.25 * sc0, z); m4.compose(p4, q4, s4); lv.setMatrixAt(i, m4); cc.setHSL(0.33 + er() * 0.05, 0.52 + er() * 0.14, 0.25 + er() * 0.09); lv.setColorAt(i, cc); }
       else { p4.set(x, 2.95 * sc0, z); s4.set(sc0 * 1.08, sc0 * 0.98, sc0 * 1.04); m4.compose(p4, q4, s4); bl.setMatrixAt(i - NP, m4); cc.setHSL(0.285 + er() * 0.07, 0.5 + er() * 0.16, 0.26 + er() * 0.1); bl.setColorAt(i - NP, cc); }
       if (Fd.solids) Fd.solids.push({ x: x, z: z, r: 0.38, kind: 'tree' });
+      outerSpots.push([x, z, (i < NP ? 1.5 : 1.72 * 1.08) * sc0 + 0.15]);
     }
     tr.instanceMatrix.needsUpdate = lv.instanceMatrix.needsUpdate = bl.instanceMatrix.needsUpdate = true;
     if (lv.instanceColor) lv.instanceColor.needsUpdate = true; if (bl.instanceColor) bl.instanceColor.needsUpdate = true;
     tr.castShadow = true; lv.castShadow = true; bl.castShadow = true; lv.receiveShadow = true; bl.receiveShadow = true;
     sc.add(tr); sc.add(lv); sc.add(bl); WILD.outerTrees = N; WILD.outerPines = NP; WILD.outerBroad = NB;
+    try {
+      if (W._mkInstFade && Fd.occluders) {
+        const trF = W._mkInstFade(tr, N), lvF = W._mkInstFade(lv, NP), blF = W._mkInstFade(bl, NB);
+        for (let oi = 0; oi < N; oi++) {
+          const attrs = oi < NP ? [[trF, oi], [lvF, oi]] : [[trF, oi], [blF, oi - NP]];
+          Fd.occluders.push({ kind: 'inst', x: outerSpots[oi][0], z: outerSpots[oi][1], r: outerSpots[oi][2], cur: 1, _last: 1, _hit: false, _flag: false, attrs: attrs, mesh: oi < NP ? lv : bl });
+        }
+        WILD.outerOccluders = N;
+      }
+    } catch (e) {}
   } catch (e) {}
   // 5) 외곽 흙길 (평면 스트립)
   try {

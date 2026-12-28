@@ -747,6 +747,7 @@ const F = W.field = {
 
 W.buildFieldScene = function(){
   const Fd = F;
+  Fd.occluders = []; /* v82: 카메라 가림 페이드 목록을 put() 소품 등록 전에 먼저 준비 — 그동안 put 나무·기둥·건물은 push 예외로 누락됐다 */
   const sc = new THREE.Scene(); Fd.scene = sc;
   sc.fog = new THREE.Fog(0xd6ecff, 54, 172);
   if (W.envTex) sc.environment = W.envTex;
@@ -828,7 +829,7 @@ W.buildFieldScene = function(){
   const K = W.ASSETS.kk;
   const put = (name, x, z, opt) => { try { if (!K[name]) return null; const o = W.cloneGltf(K[name], opt || {}); o.model.position.x = x; o.model.position.z = z; sc.add(o.model);
     /* v10.8(#41579): 카메라-히어로 시야를 가리는 나무·건물·소품 → 반투명(opacity 0.50) 페이드 대상 등록 */
-    try { if (o.height >= 1.2 && !/^hills/.test(name)) { const mats = []; o.model.traverse(mm => { if ((mm.isMesh || mm.isSkinnedMesh) && mm.material) { (Array.isArray(mm.material) ? mm.material : [mm.material]).forEach(m => { if (m && !m.userData._occReg) { m.userData._occReg = true; mats.push({ m: m, tr: !!m.transparent, op: m.opacity, dw: m.depthWrite !== false }); } }); } }); if (mats.length) { const hw = Math.max(0.6, Math.min(2.2, (o.size ? Math.max(o.size.x, o.size.z) : 2) * 0.42)); Fd.occluders.push({ kind: 'obj', x: x, z: z, r: hw, cur: 1, _last: 1, _hit: false, _flag: false, mats: mats, name: name }); } } } catch (e) {}
+    try { if (o.height >= 1.2 && !/^hills/.test(name)) { const mats = []; o.model.traverse(mm => { if ((mm.isMesh || mm.isSkinnedMesh) && mm.material) { (Array.isArray(mm.material) ? mm.material : [mm.material]).forEach(m => { if (m && !m.userData._occReg) { m.userData._occReg = true; mats.push({ m: m, tr: !!m.transparent, op: m.opacity, dw: m.depthWrite !== false }); } }); } }); if (mats.length && Fd.occluders) { const hw = Math.max(0.6, Math.min(2.6, (o.size ? Math.max(o.size.x, o.size.z) : 2) * 0.46)); Fd.occluders.push({ kind: 'obj', x: x, z: z, r: hw, cur: 1, _last: 1, _hit: false, _flag: false, mats: mats, name: name }); } } } catch (e) {}
     return o.model; } catch (e) { return null; } };
   /* v67(#52163·#52176·#49599): 광장·마을 소품 전수 원형 충돌체 — 화분·분수·벤치·가로등·바위·노점·우물·건물 등 캐릭터가 절대 통과하지 못한다 */
   Fd.solids = [];
@@ -1261,9 +1262,10 @@ W.buildFieldScene = function(){
   const leaves = new THREE.InstancedMesh(leafGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, envMapIntensity: 0.3 }), treeSpots.length);
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), s4 = new THREE.Vector3(), p4 = new THREE.Vector3(), col4 = new THREE.Color();
   Fd.treeCols = []; // v9.9: 큰 나무 줄기 원형 충돌 (안으로 합체 방지)
+  const treeRad = []; /* v82: 나무별 실제 캐노피 반지름(1.25 × 스케일) — 가림 판정 반경을 나무 크기에 1:1 */
   treeSpots.forEach(([x, z], i) => {
     const sc4 = 0.8 + rng() * 0.95; q4.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rng() * TAU); p4.set(x, 0, z); s4.set(sc4, sc4 * (0.9 + rng() * 0.55), sc4);
-    m4.compose(p4, q4, s4); trunks.setMatrixAt(i, m4); leaves.setMatrixAt(i, m4);
+    m4.compose(p4, q4, s4); trunks.setMatrixAt(i, m4); leaves.setMatrixAt(i, m4); treeRad.push(1.25 * sc4);
     col4.setHSL(0.285 + rng() * 0.07, 0.56 + rng() * 0.14, 0.24 + rng() * 0.10); leaves.setColorAt(i, col4);
     if (sc4 >= 1.05) Fd.treeCols.push({ x, z, r: 0.3 * sc4 + 0.3 });
   });
@@ -1273,7 +1275,7 @@ W.buildFieldScene = function(){
   Fd.occluders = Fd.occluders || [];
   try {
     const _trF = _mkInstFade(trunks, treeSpots.length), _lfF = _mkInstFade(leaves, treeSpots.length);
-    treeSpots.forEach(([x, z], i) => { Fd.occluders.push({ kind: 'inst', x: x, z: z, r: 1.05, cur: 1, _last: 1, _hit: false, _flag: false, attrs: [[_trF, i], [_lfF, i]], mesh: leaves }); });
+    treeSpots.forEach(([x, z], i) => { Fd.occluders.push({ kind: 'inst', x: x, z: z, r: (treeRad[i] || 1.05) + 0.15, cur: 1, _last: 1, _hit: false, _flag: false, attrs: [[_trF, i], [_lfF, i]], mesh: leaves }); });
   } catch (e) {}
   // 바위 40개
   const rockSpots = []; let rg = 0;
@@ -1327,7 +1329,9 @@ W.buildFieldScene = function(){
   const _instFadeReg = (meshes, spots, radius) => {
     try {
       const attrs = meshes.map(mm => { const f = _mkInstFade(mm, spots.length); return [f]; });
-      spots.forEach(([x, z], i) => { Fd.occluders.push({ kind: 'inst', x: x, z: z, r: radius || 1.15, cur: 1, _last: 1, _hit: false, _flag: false, attrs: attrs.map(a => [a[0], i]), mesh: meshes[meshes.length - 1] }); });
+      /* v82: 반경을 나무 크기(스케일)에 맞춰 계산 — 작은 나무만 페이드되고 큰 활엽수 캐노피엔 걸리던 빈틈 제거 */
+      const rOf = typeof radius === 'function' ? radius : () => (radius || 1.15);
+      spots.forEach((sp, i) => { const x = sp[0], z = sp[1]; Fd.occluders.push({ kind: 'inst', x: x, z: z, r: rOf(sp, i), cur: 1, _last: 1, _hit: false, _flag: false, attrs: attrs.map(a => [a[0], i]), mesh: meshes[meshes.length - 1] }); });
     } catch (e) {}
   };
   const mkColors = (mesh, spots, fn) => {
@@ -1363,7 +1367,7 @@ W.buildFieldScene = function(){
     Fd.treeCols.push({ x, z, r: 0.34 * s + 0.3 });
   });
   [bTrunks, bCanopy, bCanopy2].forEach(mm => { mm.castShadow = true; mm.receiveShadow = true; mm.instanceMatrix.needsUpdate = true; if (mm.instanceColor) mm.instanceColor.needsUpdate = true; sc.add(mm); });
-  _instFadeReg([bTrunks, bCanopy, bCanopy2], broadSpots, 1.25);
+  _instFadeReg([bTrunks, bCanopy, bCanopy2], broadSpots, (sp) => 1.5 * sp[2] + 0.15);
 
   // ② 열매 나무 26그루 — 밝은 초록 캐노피 + 빨간/주황 열매(인스턴스)
   const fruitSpots = []; let fg = 0;
@@ -1396,7 +1400,7 @@ W.buildFieldScene = function(){
     Fd.treeCols.push({ x, z, r: 0.32 * s + 0.28 });
   });
   [fTrunks, fCanopy, fFruit].forEach(mm => { mm.castShadow = true; mm.receiveShadow = true; mm.instanceMatrix.needsUpdate = true; if (mm.instanceColor) mm.instanceColor.needsUpdate = true; sc.add(mm); });
-  _instFadeReg([fTrunks, fCanopy], fruitSpots, 1.1);
+  _instFadeReg([fTrunks, fCanopy], fruitSpots, (sp) => 1.22 * sp[2] + 0.15);
 
   // ③ 둥굴 관목 96개 — 숲 가장자리·길가·광장 바깥 잔디
   const shrubSpots = []; let sg = 0;
@@ -2153,6 +2157,7 @@ W.updateField = function(dt, input){
 };
 
 /* ================================================================ v10.8(#41579): 필드 카메라-히어로 시야 가림 페이드 (나무·바위·건물 → opacity 0.50) ============ */
+W._mkInstFade = function(mesh, count){ return _mkInstFade(mesh, count); }; /* v82: 외곽 숲(petland-wild-v93)도 같은 aFade 인스턴스 페이드 공유 */
 function _mkInstFade(mesh, count){
   const arr = new Float32Array(count); arr.fill(1);
   const attr = new THREE.InstancedBufferAttribute(arr, 1); attr.setUsage(THREE.DynamicDrawUsage);
@@ -2174,24 +2179,40 @@ function _applyOccluder(o, a){
     for (const rec of o.mats) { const m = rec.m; if (a < 0.999) { m.transparent = true; m.opacity = a; m.depthWrite = false; } else { m.transparent = rec.tr; m.opacity = rec.op; m.depthWrite = rec.dw; } }
   }
 }
+/* v82: 가림 페이드 마감 — ① 불투명도 0.50 → 0.35 ② 플레이어 바로 앞/뒤로 걸친 나무(t 0.02~1.06)까지 포함
+   ③ 시선 판정은 6프레임 간격 + 0.25m 이동 시에만(부드러운 보간은 매 프레임) ④ 근접 거리 필터로 먼 오브젝트 생략 */
+const _OCC_OPACITY = 0.35, _OCC_FRAME_SKIP = 6, _OCC_T_MAX = 1.06;
+let _occTick = 0, _occKey = '';
 function _updateFieldOcclusion(Fd, dt){
   if (!Fd || !Fd.occluders || !Fd.occluders.length || !Fd.cam || !Fd.player) return;
   const cam = Fd.cam.position, p = Fd.player;
   const ax = cam.x, az = cam.z, bx = p.x, bz = p.z;
-  const dx = bx - ax, dz = bz - az; const L2 = dx * dx + dz * dz || 1;
-  let fadedN = 0;
+  const dx = bx - ax, dz = bz - az; const L2 = dx * dx + dz * dz || 1; const segLen = Math.sqrt(L2);
+  _occTick++;
+  const key = Math.round(bx * 4) + ',' + Math.round(bz * 4) + ',' + Math.round(ax * 4) + ',' + Math.round(az * 4);
+  const doTest = _occTick >= _OCC_FRAME_SKIP || key !== _occKey;
+  if (doTest) { _occTick = 0; _occKey = key; }
+  const kk = Math.min(1, (dt || 0.016) * 14);
+  let fadedN = 0, hitN = 0;
   for (let i = 0; i < Fd.occluders.length; i++) {
     const o = Fd.occluders[i];
-    const t = ((o.x - ax) * dx + (o.z - az) * dz) / L2;
-    let hit = false;
-    if (t > 0.03 && t < 0.93) { const qx = ax + dx * t, qz = az + dz * t; if (Math.hypot(o.x - qx, o.z - qz) < o.r) hit = true; }
-    const target = hit ? 0.50 : 1;
-    o.cur += (target - o.cur) * Math.min(1, (dt || 0.016) * 14);
+    if (doTest) {
+      let hit = false;
+      /* 근접 거리 필터: 카메라 거리 밖(플레이어 뒤쪽)에 있는 오브젝트는 시선 판정 자체를 생략 */
+      if (Math.hypot(o.x - bx, o.z - bz) < segLen + o.r + 0.5) {
+        const t = ((o.x - ax) * dx + (o.z - az) * dz) / L2;
+        if (t > 0.02 && t < _OCC_T_MAX) { const qx = ax + dx * t, qz = az + dz * t; if (Math.hypot(o.x - qx, o.z - qz) < o.r) hit = true; }
+      }
+      o._hit = hit;
+    }
+    const target = o._hit ? _OCC_OPACITY : 1;
+    o.cur += (target - o.cur) * kk;
     if (Math.abs(o.cur - target) < 0.002) o.cur = target;
     if (Math.abs(o.cur - o._last) > 0.0025) { o._last = o.cur; _applyOccluder(o, o.cur); }
-    if (hit || o.cur < 0.999) fadedN++;
+    if (o._hit) hitN++;
+    if (o._hit || o.cur < 0.999) fadedN++;
   }
-  Fd.occlusion = { count: Fd.occluders.length, faded: fadedN, camDist: +Math.sqrt(L2).toFixed(2) };
+  Fd.occlusion = { count: Fd.occluders.length, faded: fadedN, hit: hitN, camDist: +segLen.toFixed(2), opacity: _OCC_OPACITY, frameSkip: _OCC_FRAME_SKIP };
 }
 W.wadeState = function(){
   const Fd = F; const p = Fd && Fd.player; if (!Fd || !Fd.POND) return null;

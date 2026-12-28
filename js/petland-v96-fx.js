@@ -106,16 +106,17 @@ FX.boom = function(o){
     const inten = clamp(o.intensity || 1, 0.5, 3);
     const col = o.color || PALETTE[(Math.random() * PALETTE.length) | 0];
     const n = Math.round(12 + 10 * inten);
-    // 충격파 링 2겹
-    FX.rings.push({ kind: 'ring', x, y, r0: 8, r1: (52 + 40 * inten), w: 7 * inten, dur: 0.42, t: 0, color: col });
-    FX.rings.push({ kind: 'ring', x, y, r0: 4, r1: (30 + 22 * inten), w: 4 * inten, dur: 0.3, t: 0, color: '#FFFFFF' });
+    // 충격파 링 2겹 (v82: o.tag — 아쿠아 레벨업 버스트처럼 결과 모달과 겹치면 안 되는 효과를 골라서 자동 정리)
+    const _tag = o.tag || null;
+    FX.rings.push({ kind: 'ring', x, y, r0: 8, r1: (52 + 40 * inten), w: 7 * inten, dur: 0.42, t: 0, color: col, tag: _tag });
+    FX.rings.push({ kind: 'ring', x, y, r0: 4, r1: (30 + 22 * inten), w: 4 * inten, dur: 0.3, t: 0, color: '#FFFFFF', tag: _tag });
     const sprites = o.kind === 'star' ? ['star_01', 'star_03', 'star_05', 'star_06'] : o.kind === 'flare' ? ['flare_01', 'light_01', 'spark_01', 'spark_02'] : ['star_01', 'star_03', 'spark_01', 'spark_02', 'spark_04', 'magic_01'];
     for (let i = 0; i < n; i++) {
       const a = (i / n) * TAU + Math.random() * 0.5; const sp = (120 + Math.random() * 240) * inten * (o.spread || 1);
-      FX.parts.push({ kind: 'sprite', sprite: sprites[i % sprites.length], x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, grav: 260, drag: 1.6, size: (16 + Math.random() * 22) * (0.7 + inten * 0.35), rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 9, dur: 0.5 + Math.random() * 0.35, t: 0, color: i % 3 === 0 ? col : PALETTE[i % PALETTE.length], pop: true, tint: i % 3 === 0 });
+      FX.parts.push({ kind: 'sprite', sprite: sprites[i % sprites.length], x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, grav: 260, drag: 1.6, size: (16 + Math.random() * 22) * (0.7 + inten * 0.35), rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 9, dur: 0.5 + Math.random() * 0.35, t: 0, color: i % 3 === 0 ? col : PALETTE[i % PALETTE.length], pop: true, tint: i % 3 === 0, tag: _tag });
     }
-    for (let i = 0; i < Math.round(8 * inten); i++) { const a = Math.random() * TAU; const sp = (60 + Math.random() * 160) * inten; FX.parts.push({ kind: 'confetti', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120, grav: 420, drag: 1.2, size: 8 + Math.random() * 8, rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 14, dur: 0.75 + Math.random() * 0.3, t: 0, color: PALETTE[i % 6] }); }
-    if (o.text) FX.texts.push({ kind: 'text', text: String(o.text), x, y: y - 26, size: o.size || Math.round(30 * Math.min(1.5, 0.9 + inten * 0.22)), color: o.textColor || col, rot: (Math.random() - 0.5) * 0.16, dur: 0.85, t: 0 });
+    for (let i = 0; i < Math.round(8 * inten); i++) { const a = Math.random() * TAU; const sp = (60 + Math.random() * 160) * inten; FX.parts.push({ kind: 'confetti', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120, grav: 420, drag: 1.2, size: 8 + Math.random() * 8, rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 14, dur: 0.75 + Math.random() * 0.3, t: 0, color: PALETTE[i % 6], tag: _tag }); }
+    if (o.text) FX.texts.push({ kind: 'text', text: String(o.text), x, y: y - 26, size: o.size || Math.round(30 * Math.min(1.5, 0.9 + inten * 0.22)), color: o.textColor || col, rot: (Math.random() - 0.5) * 0.16, dur: 0.85, t: 0, tag: _tag });
     ensureLoop();
     if (o.sound !== false) { try { V96.sfx(o.sound || 'pop', Math.min(4, Math.round(inten))); } catch (e) {} }
     if (o.haptic !== false) { try { V96.haptic(Math.round(10 + inten * 8)); } catch (e) {} }
@@ -134,6 +135,18 @@ FX.boomAt = function(vec3, cam, o){
   } catch (e) {}
 };
 V96.fxBoom = FX.boom;
+/* v82: 태그가 붙은 FX만 즉시 정리 — 아쿠아 'Lv.N' 레벨업 버스트가 결과 모달·HUD 위에 남지 않게 */
+FX.clearTag = function(tag){
+  if (!tag) return 0; let n = 0;
+  try {
+    const k = (q) => !!(q && q.tag === tag);
+    const n0 = FX.rings.length + FX.parts.length + FX.texts.length;
+    FX.rings = FX.rings.filter(q => !k(q)); FX.parts = FX.parts.filter(q => !k(q)); FX.texts = FX.texts.filter(q => !k(q));
+    n = n0 - (FX.rings.length + FX.parts.length + FX.texts.length);
+    if (!FX.rings.length && !FX.parts.length && !FX.texts.length) { try { if (ctx) ctx.clearRect(0, 0, window.innerWidth, window.innerHeight); } catch (e) {} }
+  } catch (e) {}
+  return n;
+};
 
 /* 승리 순간 자동 폭발 (모든 미니게임 결과) */
 const _end = V96.end;

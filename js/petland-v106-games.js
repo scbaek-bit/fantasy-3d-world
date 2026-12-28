@@ -76,7 +76,7 @@ const AQ_BOOST_CD = 4.5, AQ_BOOST_T = 1.0;
 /* v55(#50210·43309): 수조 경계(월드 Y) — petland-v108-aqua3d.js 의 SURF_Y(10.5)-0.30 / BED_Y(-8.2)+0.15 와 1:1 */
 const AQ_TANK_TOP_W = 10.2, AQ_TANK_BOT_W = -8.05;
 const AQ_VIEW_MAX_HLOG = 1825;      /* TANK_H(18.25 world) = 1825 logical px — 성장 줌아웃 상한(수조 밖 금지) */
-const AQ_BOOST_SAFE_CSS = 56, AQ_BOOST_SAFE_MIN_CSS = 68; /* +부스트: Android 3버튼 내비 바 위 안전영역 */
+const AQ_BOOST_SAFE_CSS = 66, AQ_BOOST_SAFE_MIN_CSS = 80; /* v82: +부스트 — Android 3버튼 내비 바 위 여유(기존 56/68 → 66/80) */
 /* v71(#52766): 표시 cm · 이름표 색 · 실제 먹기/먹힘 판정이 모두 '실제 크기 eff(px) = size × visK' 하나에서 나온다.
    · 표시 cm = round(eff × 1.25) — 3D 표시 길이(3 × eff px)와 1:1
    · 초록(먹이) = rivalCm < playerCm (표시 cm만 보고도 100% 판별) · 빨강(천적) = rivalCm ≥ playerCm × 1.08 · 노랑 = 비슷(충돌 시 튕김) */
@@ -618,11 +618,13 @@ function aqBanner(G, text, sub, color, dur){
 }
 function aqBoom(G, lx, ly, o){
   try {
+    if (!G || G.over) return; /* v82: 판이 끝난 뒤(결과 모달)에는 버스트를 더 띄우지 않는다 */
     const rect = G.cv.getBoundingClientRect(); if (rect.width < 10) return;
     const vw = window.innerWidth || 390, vh = window.innerHeight || 844;
     /* v50(#48547): FX 글씨·파티클이 화면 좌우 밖으로 잘리지 않게 48px 안쪽으로 클램프 */
     const cx = clamp(rect.left + lx / AQW * rect.width, 48, vw - 48), cy = clamp(rect.top + ly / AQH * rect.height, 48, vh - 48);
-    if (D.FX && D.FX.boom) D.FX.boom(Object.assign({ x: cx, y: cy }, o || {}));
+    /* v82: 아쿠아 효과는 tag:'aqua' — 결과 모달이 열리면 자동 정리(FX.clearTag) */
+    if (D.FX && D.FX.boom) D.FX.boom(Object.assign({ x: cx, y: cy, tag: 'aqua' }, o || {}));
   } catch (e) {}
 }
 
@@ -1157,6 +1159,8 @@ function aqEndRun(G, won, why){
   const best = aqSaveBest(G);
   AQ._lastEnd = { outcome: outcome, reason: reason, lv: G.lv, cm: G.cm, rank: rank, total: rk.total, survival: +sec.toFixed(1), goalMet: goalMet, goalLv: G.cfg.goalLv, eatenBy: eaten ? reason.replace(/^eaten:/, '') : '', stage: G.stage };
   G.outcome = outcome;
+  /* v82: 레벨업 버스트(Lv.N) 잔상이 결과 모달 위에 겹치지 않게 — 아쿠아 태그 FX를 곧바로 정리 + 모달 표시 중엔 레이어를 모달 아래로 */
+  try { if (D.FX && D.FX.clearTag) D.FX.clearTag('aqua'); } catch (e) {}
   /* v81(#54235): 결과 판정을 res.outcome 으로 1:1 고정 — 중도 정산(exit·목표 미달)=settle(기록 정산) · 목표 달성 후 나가기=clear · 삼켜짐=eaten */
   return V96.end('aqua', G, { win: win, outcome: outcome, stage: G.stage, stars: stars, coins: coins, xp: xp, score: G.score, maxCombo: G.bestCombo, survival: +sec.toFixed(1), lv: G.lv, best: best });
 }
@@ -1994,12 +1998,14 @@ try {
       try {
         const gid = (res && res.gameId) || gameId;
         if (gid !== 'aqua' || !res) return r;
+        /* v82: 결과 모달이 뜨는 순간 아쿠아 태그 FX(Lv.N 버스트) 정리 + 본문 클래스로 FX 레이어를 모달 아래로 내린다 */
+        try { if (D.FX && D.FX.clearTag) D.FX.clearTag('aqua'); document.body.classList.add('fx-under-modal'); } catch (e) {}
         const el = document.getElementById('arcadeResult'); const card = el && el.querySelector('.res-card');
         if (!card) return r;
         const meta = (AQ._lastEnd && (AQ._lastEnd.outcome === 'settle' || AQ._lastEnd.outcome === 'clear' || AQ._lastEnd.outcome === 'eaten')) ? AQ._lastEnd : { outcome: (res.outcome === 'settle' || res.outcome === 'clear' || res.outcome === 'eaten') ? res.outcome : (res.win ? 'clear' : 'eaten'), lv: 0, cm: 0, rank: 0, total: 0, survival: 0, goalLv: 0, eatenBy: '', goalMet: !!res.win };
         const oc = meta.outcome;
         /* v81: 엠블럼도 결과와 1:1 — 클리어=3D 트로피 · 기록 정산=3D 기록판 · 삼켜짐=3D 깃털 */
-        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=81'; }
+        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=82'; }
         card.classList.add('aqua');
         card.classList.toggle('win', oc === 'clear'); card.classList.toggle('lose', oc !== 'clear');
         card.classList.toggle('settle', oc === 'settle'); card.classList.toggle('eaten', oc === 'eaten');
@@ -2024,6 +2030,15 @@ try {
       } catch (e) {}
       return r;
     };
+  }
+} catch (e) {}
+
+/* v82: 아쿠아 결과 모달이 닫히면 FX 레이어 z-index 원복 */
+try {
+  const AUI2 = UI && UI.arcade;
+  if (AUI2 && AUI2.hideResult) {
+    const _hideResult = AUI2.hideResult;
+    AUI2.hideResult = function(){ try { document.body.classList.remove('fx-under-modal'); } catch (e) {} return _hideResult.apply(this, arguments); };
   }
 } catch (e) {}
 
