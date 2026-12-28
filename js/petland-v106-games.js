@@ -116,28 +116,59 @@ const AQ_FOOD = {
 const AQ_GOLD = { r: 22, xp: 44, spd: 168, name: '황금 금붕어', col: '#ffd84a' };
 const AQ_RIVAL_DEF = [
   /* v44: AI 경쟁자 12마리 (구 8) — 서로 작은 물고기를 삼키고 실시간 성장 */
-  { name: '복돌이',     art: 'clown',     spd: 136 },
-  { name: '파랑이',     art: 'blue_tang', spd: 146 },
-  { name: '복어형',     art: 'puffer',    spd: 118 },
-  { name: '해파리짱',   art: 'jelly',     spd: 104 },
-  { name: '거북할배',   art: 'turtle',    spd: 98  },
-  { name: '아귀선장',   art: 'angler',    spd: 136 },
-  { name: '상어형님',   art: 'shark',     spd: 142 },
-  { name: '대왕상어',   art: 'orca',      spd: 134 },
-  { name: '표범상어',   art: 'shark',     spd: 148 },
-  { name: '대왕상어 대장', art: 'orca',   spd: 123 },
-  { name: '아귀할멈',   art: 'angler',    spd: 140 },
-  { name: '복어박사',   art: 'puffer',    spd: 122 }
+  /* v75(#53490): 한글 종 이름 제거 — 모든 라이벌은 스폰 때 .io 스타일 랜덤 영문 닉네임을 중복 없이 배정받는다 */
+  { art: 'clown',     spd: 136 },
+  { art: 'blue_tang', spd: 146 },
+  { art: 'puffer',    spd: 118 },
+  { art: 'jelly',     spd: 104 },
+  { art: 'turtle',    spd: 98  },
+  { art: 'angler',    spd: 136 },
+  { art: 'shark',     spd: 142 },
+  { art: 'orca',      spd: 134 },
+  { art: 'shark',     spd: 148 },
+  { art: 'orca',      spd: 123 },
+  { art: 'angler',    spd: 140 },
+  { art: 'puffer',    spd: 122 }
 ];
-/* v44: 주기적 강적 AI 난입 풀 — 상어·대왕상어·심해 아귀 */
+/* v44: 주기적 강적 AI 난입 풀 — 상어·고블린상어(대왕)·아귀 */
 const AQ_INTRUDERS = [
-  { name: '상어형님',     art: 'shark',  spd: 148 },
-  { name: '대왕상어',     art: 'orca',   spd: 136 },
-  { name: '아귀선장',     art: 'angler', spd: 153 },
-  { name: '심해 대왕상어', art: 'shark',  spd: 163 },
-  { name: '거대 대왕상어', art: 'orca',   spd: 148 },
-  { name: '심해 아귀',     art: 'angler', spd: 159 }
+  /* v75(#53490): 난입 물고기도 스폰 때마다 랜덤 영문 닉네임 (현재 살아있는 이름·이번 판 사용 이름과 중복 0) */
+  { art: 'shark',  spd: 148 },
+  { art: 'orca',   spd: 136 },
+  { art: 'angler', spd: 153 },
+  { art: 'shark',  spd: 163 },
+  { art: 'orca',   spd: 148 },
+  { art: 'angler', spd: 159 }
 ];
+/* v75(#53490): .io 게임 스타일 랜덤 영문 닉네임 풀 (48종) — 라이벌 12 + 난입 6 전원, 스폰/새 판 시작 때 중복 없이 랜덤 배정 */
+const AQ_NICK_POOL = [
+  'Finny', 'Coral', 'Bloop', 'Mochi', 'Splash', 'Bubbles', 'Pebble', 'Tide', 'Ziggy', 'Koi', 'Sunny', 'Ripple',
+  'Nori', 'Pip', 'Drift', 'Shell', 'Kelp', 'Foam', 'Glimmer', 'Reef', 'Wave', 'Pearl', 'Salty', 'Blue', 'Spark',
+  'Lumo', 'Dori', 'Flip', 'Fizz', 'Bubbly', 'Sandy', 'Minty', 'Coco', 'Jelly', 'Tango', 'Pogo', 'Dewy', 'Lucky',
+  'Rusty', 'Mango', 'Kiwi', 'Bingo', 'Dash', 'Mimi', 'Noodle', 'Tofu', 'Echo', 'Comet'
+];
+function aqNickShuffle(a){
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+/* v75(#53490): 닉네임 배정 — 한 바퀴(48종) 소진 전에는 같은 이름이 다시 나오지 않고, 현재 살아있는/리스폰 대기 중인 물고기와 절대 겹치지 않는다 */
+function aqTakeNick(G){
+  const alive = Object.create(null);
+  for (let i = 0; i < G.rivals.length; i++) { const r = G.rivals[i]; if (r.alive || (r.respawnT || 0) > 0) alive[r.name] = 1; }
+  if (!G.nickUsed) G.nickUsed = Object.create(null);
+  if (!G.nickBag || !G.nickBag.length) {
+    let avail = AQ_NICK_POOL.filter(n => !G.nickUsed[n] && !alive[n]);
+    if (!avail.length) { G.nickUsed = Object.create(null); avail = AQ_NICK_POOL.filter(n => !alive[n]); }
+    if (!avail.length) avail = AQ_NICK_POOL.slice();
+    G.nickBag = aqNickShuffle(avail);
+  }
+  let nm = G.nickBag.pop();
+  while (nm && alive[nm] && G.nickBag.length) nm = G.nickBag.pop();
+  if (!nm || alive[nm]) { const relax = AQ_NICK_POOL.filter(n => !alive[n]); nm = relax.length ? relax[Math.floor(Math.random() * relax.length)] : AQ_NICK_POOL[Math.floor(Math.random() * AQ_NICK_POOL.length)]; }
+  G.nickUsed[nm] = (G.nickUsed[nm] || 0) + 1;
+  return nm;
+}
 /* v44: 먹이 펠릿 · 진주알(알) · 보물상자 — 로블록스 Fish Eat Fish 식 수집 아이템 */
 const AQ_SPECIAL = {
   pellet: { r: 6,  xp: 1,  spd: 22, name: '먹이 알갱이', col: '#ffe2a0' },
@@ -373,7 +404,7 @@ function aqSpawnSchoolFromEdge(G, type){
   const x = clamp(G.p.x + Math.cos(a) * rad, 30, AWW - 30), y = clamp(G.p.y + Math.sin(a) * rad, 30, AWH - 30);
   return aqSpawnFood(G, type, x, y, { edge: true });
 }
-function aqSpawnRival(G, i){
+function aqSpawnRival(G, i, keepName){
   const def = AQ_RIVAL_DEF[i]; const base = AQ_FOOD[def.art].r;
   let x, y, tries = 0;
   do { x = rnd(base * 2 + 40, AWW - base * 2 - 40); y = rnd(base * 2 + 40, AWH - base * 2 - 40); tries++; }
@@ -382,21 +413,22 @@ function aqSpawnRival(G, i){
   /* v55(#50210): 대형 종(상어 58 · 대왕상어 80)도 본래 크기(AQ_FOOD[art].r) 그대로 스폰 — 22px 균일 축소 버그 제거 */
   const startSize = base;
   return {
-    i: i, name: def.name, art: def.art, base: startSize, startSize: startSize, spd: def.spd, col: AQ_RIVAL_COL[i % AQ_RIVAL_COL.length],
+    i: i, name: keepName || aqTakeNick(G), art: def.art, base: startSize, startSize: startSize, spd: def.spd, col: AQ_RIVAL_COL[i % AQ_RIVAL_COL.length],
     lv: 1, xp: 0, size: startSize, x: x, y: y, vx: Math.cos(a) * 40, vy: Math.sin(a) * 40,
     dx: Math.cos(a), dy: Math.sin(a), think: rnd(0.1, 0.6), dirT: rnd(0.8, 2.2), phase: Math.random() * TAU,
     alive: true, respawnT: 0, squash: 0, wigSpd: 1, gold: false, intruder: false, coinT: 0
   };
 }
-/* v44: 주기적 강적 AI 난입 — 플레이어보다 1.3~1.8배 큰 상어·대왕상어·심해 아귀가 화면 밖에서 등장 */
+/* v44: 주기적 강적 AI 난입 — 플레이어보다 1.3~1.8배 큰 상어·고블린상어(대왕)·아귀가 화면 밖에서 등장 (v75: 랜덤 영문 닉네임) */
 function aqSpawnIntruder(G){
   const def = AQ_INTRUDERS[G.introN % AQ_INTRUDERS.length]; const base = AQ_FOOD[def.art].r;
   const a = Math.random() * TAU; const rad = rnd(640, 800);
   const x = clamp(G.p.x + Math.cos(a) * rad, 70, AWW - 70), y = clamp(G.p.y + Math.sin(a) * rad, 70, AWH - 70);
   const size = Math.max(base * 0.8, G.size * (1.26 + Math.min(0.55, G.introN * 0.05)) * (aqPlayerVisK(G) || 1) / (aqVisKof(def.art, G.rivals.length + (G.stage | 0)) || 1));
-  const r = { i: 100 + G.introN, name: def.name, art: def.art, base: size, startSize: size, spd: def.spd, col: '#ff7a5a', lv: 1, xp: 0, size: size, x: x, y: y, vx: Math.cos(a + Math.PI) * 60, vy: Math.sin(a + Math.PI) * 60, dx: Math.cos(a + Math.PI), dy: Math.sin(a + Math.PI), think: 0.15, dirT: 1.5, phase: Math.random() * TAU, alive: true, respawnT: 0, squash: 0, wigSpd: 1, gold: false, intruder: true, bornT: G.t, coinT: 0 };
-  G.rivals.push(r); G.intruders = (G.intruders || 0) + 1; G.lastIntruder = { name: def.name, size: +size.toFixed(1), t: +G.t.toFixed(1), fair: +(size / Math.max(1, G.size)).toFixed(2) };
-  aqBanner(G, def.name + ' 난입!', '강적 AI가 추격해요 — 도망치거나 역으로 삼켜라!', '#ff7a5a', 2.0);
+  const nm = aqTakeNick(G); /* v75(#53490): 난입 물고기마다 랜덤 영문 닉네임 (중복 0) */
+  const r = { i: 100 + G.introN, name: nm, art: def.art, base: size, startSize: size, spd: def.spd, col: '#ff7a5a', lv: 1, xp: 0, size: size, x: x, y: y, vx: Math.cos(a + Math.PI) * 60, vy: Math.sin(a + Math.PI) * 60, dx: Math.cos(a + Math.PI), dy: Math.sin(a + Math.PI), think: 0.15, dirT: 1.5, phase: Math.random() * TAU, alive: true, respawnT: 0, squash: 0, wigSpd: 1, gold: false, intruder: true, bornT: G.t, coinT: 0 };
+  G.rivals.push(r); G.intruders = (G.intruders || 0) + 1; G.lastIntruder = { name: nm, size: +size.toFixed(1), t: +G.t.toFixed(1), fair: +(size / Math.max(1, G.size)).toFixed(2) };
+  aqBanner(G, nm + ' 난입!', '강적 AI가 추격해요 — 도망치거나 역으로 삼켜라!', '#ff7a5a', 2.0);
   try { V96.sfx('fever'); V96.haptic && V96.haptic([14, 26, 14]); } catch (e) {}
   return r;
 }
@@ -439,6 +471,8 @@ function aqStart(stage, opts){
     p: { x: px, y: py, vx: 0, vy: 0, phase: 0, squash: 0, squashDir: 1, bumpT: 0 },
     camX: px, camY: py, autoView: 600, zoomMul: 1, scale: AQW / 600,
     foods: [], rivals: [], bubbles: [], parts: [], pops: [], trails: [],
+    /* v75(#53490): 랜덤 영문 닉네임 — 시작 시 섞은 풀(nickBag)에서 중복 없이 뽑고, 사용 기록(nickUsed)으로 한 판 내 재등장을 막는다 */
+    nickBag: aqNickShuffle(AQ_NICK_POOL), nickUsed: Object.create(null),
     combo: 0, comboT: 0, bestCombo: 0, eats: 0, goldEats: 0, rivalEats: 0, levelUps: 0,
     feverT: 0, boostT: 0, boostCd: 0,
     frenzy: false, wasFrenzy: false, fzRemain: 0, fzNext: AQ_CYCLE - AQ_FZ_DUR,
@@ -776,7 +810,7 @@ function aqStep(dt){
       r.respawnT -= dt;
       if (r.respawnT <= 0) {
         if (r.intruder) { G.rivals.splice(i, 1); i--; continue; }
-        const fresh = aqSpawnRival(G, r.i); fresh.lv = Math.max(1, r.lv - 1); fresh.xp = 0; fresh.size = Math.min(aqRivalGrow(fresh.base, fresh.lv), aqRivalCap(G, fresh, i));
+        const fresh = aqSpawnRival(G, r.i, r.name); fresh.lv = Math.max(1, r.lv - 1); fresh.xp = 0; fresh.size = Math.min(aqRivalGrow(fresh.base, fresh.lv), aqRivalCap(G, fresh, i)); /* v75(#53490): 리스폰은 같은 영문 닉네임 유지 */
         G.rivals[i] = fresh;
       }
       continue;
@@ -1899,7 +1933,7 @@ V106.aquaDebug = {
   eggEquip(sk){ return aqEggEquip(sk); },
   eggStats(){ const G = AQ.G; if (!G) return null; const eb = aqEggBufInit(G); return { pct: Object.assign({}, eb.pct), tierN: Object.assign({}, eb.tierN), stats: Object.assign({}, G.stats), base: aqBaseStats(G) }; },
   /* v73(#53201): 표시명 ↔ 3D GLB 1:1 검증 — 먹이종 이름/모델, 라이벌 이름/아트/모델, 레벨별 플레이어 이름/모델 */
-  names(){ const a3 = V106.aqua3D; const mf = (a3 && a3.modelFor) ? a3.modelFor : function(){ return null; }; const foods = {}; Object.keys(AQ_FOOD).forEach(k => { foods[k] = { name: AQ_FOOD[k].name, model: mf(k, 0) }; }); foods.gold = { name: AQ_GOLD.name, model: mf('gold', 0) }; return { foods: foods, rivals: AQ_RIVAL_DEF.map(x => ({ name: x.name, art: x.art, model: mf(x.art, 0) })), intruders: AQ_INTRUDERS.map(x => ({ name: x.name, art: x.art, model: mf(x.art, 0) })), tiers: AQ_TIER_NAME.map((nm, i) => ({ lv: i + 1, name: nm, art: AQ_TIER_ART[i], model: mf(AQ_TIER_ART[i], 0) })), fishMap: a3 && a3.fishMap ? a3.fishMap() : null }; },
+  names(){ const a3 = V106.aqua3D; const mf = (a3 && a3.modelFor) ? a3.modelFor : function(){ return null; }; const foods = {}; Object.keys(AQ_FOOD).forEach(k => { foods[k] = { name: AQ_FOOD[k].name, model: mf(k, 0) }; }); foods.gold = { name: AQ_GOLD.name, model: mf('gold', 0) }; /* v75(#53490): 라이벌·난입 표시명은 스폰 때 랜덤 영문 닉네임 — 종 아트/모델 1:1 검증은 art/model, 닉네임 풀은 nickPool */ return { foods: foods, rivals: AQ_RIVAL_DEF.map(x => ({ name: null, art: x.art, spd: x.spd, model: mf(x.art, 0) })), intruders: AQ_INTRUDERS.map(x => ({ name: null, art: x.art, spd: x.spd, model: mf(x.art, 0) })), nickPool: AQ_NICK_POOL.slice(), tiers: AQ_TIER_NAME.map((nm, i) => ({ lv: i + 1, name: nm, art: AQ_TIER_ART[i], model: mf(AQ_TIER_ART[i], 0) })), fishMap: a3 && a3.fishMap ? a3.fishMap() : null }; },
   setRival(i, x, y, size){ const G = AQ.G; const r = G && G.rivals[i]; if (!r) return null; r.x = x; r.y = y; if (size) { r.size = size; r.base = size; } r.vx = 0; r.vy = 0; r.think = 0; return { name: r.name, size: +r.size.toFixed(1), x: r.x, y: r.y }; },
   setPlayerSize(size){ const G = AQ.G; if (!G) return null; G.size = size; return G.size; },
   forceTime(sec){ const G = AQ.G; if (!G) return null; G.t = sec; return G.t; },

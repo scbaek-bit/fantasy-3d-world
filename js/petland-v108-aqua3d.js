@@ -908,11 +908,8 @@ function frame(dt){
     pe.root.rotation.order = 'YXZ'; pe.root.rotation.set(pe.pitch, pe.yaw, pe.bankRoll);
     pe.bank.rotation.z = Math.sin(t * 1.6) * 0.03; pe.bank.rotation.x = 0;
     pe.root.visible = true;
-    /* v71(#52766): 내 물고기 표시 — 은은한 골드-화이트 글로우 링 (플레이어를 0.2초에 찾는다) */
-    if (!A3.playerRing) {
-      try { const prg = new THREE.RingGeometry(0.60, 0.68, 44); const prm = new THREE.MeshBasicMaterial({ color: 0xFFE9A6, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); A3.playerRing = new THREE.Mesh(prg, prm); A3.playerRing.renderOrder = 4; A3.playerRing.frustumCulled = false; A3.scene.add(A3.playerRing); A3.sessionGeo.push(prg); A3.sessionMats.push(prm); } catch (e) { A3.playerRing = null; }
-    }
-    if (A3.playerRing) { const prk = len * 0.95 * (1 + 0.035 * Math.sin(t * 4.2)); A3.playerRing.position.set(wx, wy + Math.sin(t * 2.4) * 0.05, 0.34); A3.playerRing.scale.setScalar(prk); A3.playerRing.material.opacity = 0.42 + 0.16 * Math.sin(t * 4.6); A3.playerRing.visible = true; }
+    /* v75(#53507): 플레이어 주변 골드 발광 링(A3.playerRing) 완전 제거 — 링을 만들지도 표시하지도 않는다 (골드 '나 · XXcm' 배지는 v106 2D 라벨로 그대로 유지) */
+    A3.playerRing = null;
     /* 클립: 먹방(Attack) > 부스트/빠름(Fast) > 기본(Normal) */
     if (G.eats !== A3.lastEats) { A3.lastEats = G.eats; A3.chewT = 0.42; A3Sfx.eat(G.combo || 1); setFishClip(pe, 'Attack', true, 0.04); }
     if (A3.chewT > 0) { A3.chewT -= dt; if (A3.chewT <= 0) setFishClip(pe, 'Swimming_Normal', false, 0.15); }
@@ -1201,7 +1198,7 @@ function status(){
     ents: { player: !!pe, foods: A3.foodEnts ? A3.foodEnts.size : 0, specials: (A3.specialPool || []).filter(s => s.g && s.g.visible).length, rivals: (A3.rivalEnts || []).filter(r => r && r.ent && r.ent.root.visible).length, friends: A3.friendEnts ? A3.friendEnts.size : 0, school: (A3.school || []).length },
     school: (A3.school || []).length, godRays: A3.rays ? A3.rays.length : 0, caustics: A3.caustics ? A3.caustics.length : 0, kelps: A3.kelps ? A3.kelps.length : 0, reefObjects: A3.occluders ? A3.occluders.length : 0, hideSpots: A3.hideSpots ? A3.hideSpots.length : 0,
     player: pe ? { expr: A3.chewT > 0 ? 'chew' : 'normal', mood: 'normal', clip: pe.cur, yaw: +pe.yaw.toFixed(2), bank: +pe.bankRoll.toFixed(2), eyes: 'glb-iris', scale: +pe.root.scale.x.toFixed(3), art: A3.playerArt, file: pe.tpl ? pe.tpl.key : null } : null,
-    scared: A3.scared || 0, predators: A3.predators || 0, hidden: !!A3.hidden, playerRing: !!A3.playerRing, waterSurface: !!A3.surface, boat: !!A3.boat, whale: !!A3.whale,
+    scared: A3.scared || 0, predators: A3.predators || 0, hidden: !!A3.hidden, playerRing: false /* v75(#53507): 발광 링 제거 */, waterSurface: !!A3.surface, boat: !!A3.boat, whale: !!A3.whale,
     eyeTex: [],
     expression: 'normal', skin: (A3.G && A3.G.aquaSkin) || null, rare: (A3.G && A3.G.rareN) || 0,
     render: A3.renderInfo || null, dprMul: +(A3.perf ? A3.perf.dprMul : 1).toFixed(2), webglDead: !!A3.webglDead,
