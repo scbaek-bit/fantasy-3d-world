@@ -350,10 +350,19 @@ function pick(a){ return a[(Math.random() * a.length) | 0]; }
 const AI = W.cafeAI = { pets: [], skeleton: null, skeletonT: 0, selected: null, edit: false, editSel: null, preview: null, dragged: null, cam: { yaw: 0, pitch: 0.19, dist: 11.6, tx: 0, tz: 0 }, chatterT: 9 };
 W.cafeSelect = function(uid){ AI.selected = uid; W.renderCafePetCard(); return true; };
 W.cafeDeselect = function(){ AI.selected = null; W.renderCafePetCard(); return true; };
+/* v78(#41782): 일반 모드에서 가구를 탭하면 톡 튀며 이름·레벨 안내 (살아있는 공간 인터랙션) */
+W.cafeTapFurn = function(slot){
+  const Cf = W.cafe; const fm = Cf && Cf.furnMeshes && Cf.furnMeshes.find(f => f.slot === slot); if (!fm) return null;
+  fm.bounce = 0.85;
+  if (Cf.fx) Cf.fx.ring(fm.wrap.position.x, fm.wrap.position.z, { color: 0xffe08a, r0: 0.25, r1: 1.25, life: 0.4 });
+  const def = D.FURN_BY_ID[fm.id]; if (def && UI.toast) UI.toast(def.ko + ' · Lv.' + (fm.lv || 1), 'good');
+  try { Sfx().click && Sfx().click(); } catch (e) {}
+  return fm.slot;
+};
 function needDeficit(n){ return Math.pow((100 - clamp(n, 0, 100)) / 100, 1.6); }
 function cafeAdj(){ // 가구 광고(advertisement) 목록
   const out = []; const Cf = W.cafe; if (!Cf || !Cf.furnMeshes) return out;
-  Cf.furnMeshes.forEach(fm => { const f = D.FURN_BY_ID[fm.id]; if (f && f.adv) out.push({ x: fm.pos.x, z: fm.pos.z, adv: f.adv, id: fm.id, lv: fm.lv || 1 }); });
+  Cf.furnMeshes.forEach(fm => { const f = D.FURN_BY_ID[fm.id]; if (f && f.adv) out.push({ x: fm.wrap && fm.wrap.position ? fm.wrap.position.x : fm.pos.x, z: fm.wrap && fm.wrap.position ? fm.wrap.position.z : fm.pos.z, adv: f.adv, id: fm.id, lv: fm.lv || 1 }); });
   return out;
 }
 function scoreOption(p, opt, ads, curTarget){
@@ -428,8 +437,9 @@ W.updateCafeAI = function(dt){
       if (top.length) {
         const pickO = top[Math.min(top.length - 1, (Math.random() * Math.min(2, top.length)) | 0)];
         p.cur = pickO.key; p.target = pickO; cp._decT = 0.3;
-        if (pickO.kind === 'wander') { cp.tx = clamp(pickO.x, -5.0, 5.0); cp.tz = clamp(pickO.z, -3.0, 3.2); }
-        else { cp.tx = clamp(pickO.x + (Math.random() - 0.5) * 0.7, -5.0, 5.0); cp.tz = clamp(pickO.z + (Math.random() - 0.5) * 0.7, -3.0, 3.2); }
+        /* v78(#41782): 목표 지점이 가구 안이면 블로커 밖으로 밀어내 펫이 가구 앞에 자연스럽게 선다 */
+        if (pickO.kind === 'wander') { const poW = W.cafePushOut ? W.cafePushOut(clamp(pickO.x, -5.0, 5.0), clamp(pickO.z, -3.0, 3.2), 0.34) : [clamp(pickO.x, -5.0, 5.0), clamp(pickO.z, -3.0, 3.2)]; cp.tx = poW[0]; cp.tz = poW[1]; }
+        else { const poN = W.cafePushOut ? W.cafePushOut(clamp(pickO.x + (Math.random() - 0.5) * 0.7, -5.0, 5.0), clamp(pickO.z + (Math.random() - 0.5) * 0.7, -3.0, 3.2), 0.34) : [clamp(pickO.x + (Math.random() - 0.5) * 0.7, -5.0, 5.0), clamp(pickO.z + (Math.random() - 0.5) * 0.7, -3.0, 3.2)]; cp.tx = poN[0]; cp.tz = poN[1]; }
       } else { p.target = null; cp.tx = cp.x; cp.tz = cp.z; cp._decT = 0.5; }
     }
     const nearT = p.target && Math.hypot(cp.x - cp.tx, cp.z - cp.tz) < 0.4;
@@ -599,6 +609,8 @@ function bindCafeInput(){
     const pet = cafePickAt(e.clientX, e.clientY, 'pet');
     if (pet) { W.cafeSelect(pet.uid); return; }
     if (AI.selected != null) { W.cafeDeselect(); }
+    const furHit = cafePickAt(e.clientX, e.clientY, 'furn');
+    if (furHit && furHit.slot) { W.cafeTapFurn(furHit.slot); return; }
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); AI._pinch = null; });
   cv.addEventListener('wheel', (e) => { if (D.app.mode !== 'cafe') return; e.preventDefault(); AI.cam.dist = clamp(AI.cam.dist * (1 + Math.sign(e.deltaY) * 0.1), 2.6, 16); }, { passive: false });

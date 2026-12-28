@@ -239,10 +239,11 @@ html body #zoneChip, html body.mode-field #zoneChip, html body.mode-dungeon #zon
   background:var(--cln-glass)!important; background-image:none!important; border:0!important;
   box-shadow:var(--cln-sh)!important; color:var(--cln-char)!important;
   font-weight:800!important; font-size:12px!important; letter-spacing:-.2px!important;
-  display:inline-flex!important; align-items:center!important; gap:6px!important;
+  display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:6px!important;
+  line-height:1!important; box-sizing:border-box!important; white-space:nowrap!important;
   -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
 }
-html body #zoneChip::before, html body.mode-field #zoneChip::before{ background:var(--cln-teal)!important; box-shadow:none!important; width:7px!important; height:7px!important; flex:none; }
+html body #zoneChip::before, html body.mode-field #zoneChip::before{ background:var(--cln-teal)!important; box-shadow:none!important; width:7px!important; height:7px!important; flex:none; align-self:center!important; margin:0!important; }
 html body #chipsToggle, html body.mode-field #chipsToggle, html body.mode-dungeon #chipsToggle{
   width:34px!important; height:34px!important; border-radius:50%!important;
   background:var(--cln-glass)!important; background-image:none!important; border:0!important;
@@ -1567,7 +1568,8 @@ html body.mode-field #hudTL #zoneChip, html body.mode-dungeon #hudTL #zoneChip{
   background:transparent!important; background-image:none!important; border:0!important; box-shadow:none!important;
   -webkit-backdrop-filter:none!important; backdrop-filter:none!important;
   color:#fff!important; text-shadow:0 1px 4px rgba(6,30,38,.72)!important;
-  font-weight:800!important; font-size:13px!important; height:26px!important; padding:0 2px!important; gap:7px!important;
+  font-weight:800!important; font-size:13px!important; height:28px!important; padding:0 12px 0 8px!important; gap:7px!important;
+  line-height:1!important; align-items:center!important; box-sizing:border-box!important;
 }
 html body.mode-field #hudTL #zoneChip::before{
   content:''!important; width:7px!important; height:7px!important; flex:none!important; border-radius:1.5px!important;

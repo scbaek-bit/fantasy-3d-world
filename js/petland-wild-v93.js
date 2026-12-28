@@ -20,17 +20,54 @@ const CAMP_DEFS = [
 const CHEST_DEFS = [[-88, -66], [-90, -34], [70, -56], [0, -70], [-56, -86], [86, -34]];
 const CAGE_DEFS = [[-88, -56], [-84, -48], [-60, 50], [62, -40], [20, -72], [-34, 44]];
 const LANDMARKS = { citadel: { x: 0, z: -84, r: 14 }, lake: { x: -66, z: 56, r: 13 }, deepforest: { x: -72, z: -62, r: 22 }, hill: { x: 74, z: -56, r: 18 } };
+/* v78: 지역별 몬스터 로스터 — 보유 3D 몬스터 팩(해골 4종 · 미스터리 7클래스 · 모래 해안 해양 생물 6종)을 캠프 지역 테마에 맞춰 섞는다 (역할·밸런스·드롭은 기존 그대로) */
+const REGION_ROSTER = {
+  citadel: { warrior: 'warrior', rogue: 'rogue', archer: 'mage', boss: 'warrior' },
+  patrol:  { warrior: 'blackknight', rogue: 'ninja', archer: 'witch', boss: 'blackknight' },
+  forest:  { warrior: 'druid', rogue: 'ninja', archer: 'witch', boss: 'vampire' },
+  meadow:  { warrior: 'paladin', rogue: 'rogue', archer: 'cleric', boss: 'paladin' },
+  wraith:  { warrior: 'vampire', rogue: 'rogue', archer: 'witch', boss: 'druid' },
+  shore:   { warrior: 'octopus', rogue: 'fish_striped', archer: 'jellyfish', boss: 'reef_shark' },
+  tide:    { warrior: 'sea_turtle', rogue: 'reef_shark', archer: 'manta_ray', boss: 'octopus' }
+};
+const CAMP_REGION = ['citadel', 'patrol', 'forest', 'meadow', 'wraith', 'patrol', 'wraith', 'forest', 'wraith', 'shore', 'tide', 'citadel', 'citadel', 'patrol'];
+const FOE_HOVER = { jellyfish: 0.8, manta_ray: 0.95, fish_striped: 0.12 };
 
 function makeSkel(srcKey, h){
-  const bank = W.ASSETS.skeletons || {}; const g = bank[srcKey] || bank.minion || bank.warrior; if (!g || !g.scene) return null;
-  const model = THREE.SkeletonUtils.clone(g.scene); model.updateMatrixWorld(true);
+  const sk = W.ASSETS.skeletons || {}, foes = W.ASSETS.foes || {};
+  const g = foes[srcKey] || sk[srcKey]; if (!g || !g.scene) return null;
+  const isHero = !!(foes[srcKey] && !(g.animations && g.animations.length));
+  const model = THREE.SkeletonUtils.clone(g.scene);
+  try { if (model.rotation && Math.abs(model.rotation.x) > 3.0) model.rotation.x = 0; } catch (e) {}
+  model.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(model); const rawH = Math.max(0.01, box.max.y - box.min.y); const sc = h / rawH;
   model.scale.setScalar(sc); model.position.y = -box.min.y * sc;
-  const mats = []; model.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = false; if (o.material) { let mm = o.material.clone(); mm.userData = mm.userData || {}; mm.userData.baseEmissive = mm.emissive ? mm.emissive.getHex() : 0; mm.userData.baseEmissiveI = mm.emissiveIntensity != null ? mm.emissiveIntensity : 1; if (srcKey === 'mage' && mm.emissive) { mm.emissive.setHex(0x2a1455); mm.emissiveIntensity = 0.5; mm.userData.baseEmissive = 0x2a1455; mm.userData.baseEmissiveI = 0.5; } if (W.toonifyMat) mm = W.toonifyMat(mm); o.material = mm; mats.push(mm); } } });
-  const mixer = new THREE.AnimationMixer(model); const byName = {}; (g.animations || []).forEach(c => byName[c.name] = c);
-  const act = (n, loop) => { const c = byName[n]; if (!c) return null; const a = mixer.clipAction(c); if (loop === false) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } else a.setLoop(THREE.LoopRepeat, Infinity); return a; };
+  const mats = []; model.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = false; if (o.material) { let mm = o.material.clone(); mm.userData = mm.userData || {}; mm.userData.baseEmissive = mm.emissive ? mm.emissive.getHex() : 0; mm.userData.baseEmissiveI = mm.emissiveIntensity != null ? mm.emissiveIntensity : 1; if ((srcKey === 'mage' || srcKey === 'witch' || srcKey === 'cleric') && mm.emissive) { mm.emissive.setHex(0x2a1455); mm.emissiveIntensity = 0.5; mm.userData.baseEmissive = 0x2a1455; mm.userData.baseEmissiveI = 0.5; } if (W.toonifyMat) mm = W.toonifyMat(mm); o.material = mm; mats.push(mm); } } });
+  const byName = {};
+  if (g.animations && g.animations.length) (g.animations || []).forEach(c => byName[c.name] = c);
+  else { const shared = W.foeSharedClips ? W.foeSharedClips(model, sk.warrior || sk.minion) : {}; Object.keys(shared).forEach(k => { byName[k] = shared[k]; }); }
+  const mixer = new THREE.AnimationMixer(model);
+  const pickClip = (names) => { for (const n of names) if (byName[n]) return byName[n]; return null; };
+  const firstAny = (g.animations && g.animations[0]) || null;
+  const mk = (clip, once) => { if (!clip) return null; const a = mixer.clipAction(clip); if (once) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } else a.setLoop(THREE.LoopRepeat, Infinity); return a; };
+  const cIdle = pickClip(['Idle', 'idle']) || firstAny;
+  const cRun = pickClip(['Running_A', 'Swimming_Fast', 'run']) || cIdle;
+  const cWalk = pickClip(['Walking_A', 'walk']) || cRun;
+  const cAtk = pickClip(['1H_Melee_Attack_Chop', 'Attack', '1H_Melee_Attack_Slice_Diagonal']);
+  const cCast = pickClip(['Spellcast_Shoot', 'Spellcast_Raise']);
+  const cDie = pickClip(['Death_A', 'Death']);
+  const acts = { idle: mk(cIdle), run: mk(cRun), walk: mk(cWalk), atk: mk(cAtk, true), cast: mk(cCast, true), die: mk(cDie, true) };
   const group = new THREE.Group(); group.add(model);
-  return { group, model, mixer, mats, acts: { idle: act('Idle'), run: act('Running_A'), walk: act('Walking_A'), atk: act('1H_Melee_Attack_Chop', false), cast: act('Spellcast_Shoot', false), die: act('Death_A', false) }, cur: null, flashT: 0 };
+  /* v78: 클립 없는 미스터리 7클래스는 공유 리그 클립을 Idle 포즈로 샘플링해 스킨 키를 정확히 h 로 맞춘다 (T포즈·짜부 방지) */
+  if (isHero && acts.idle) {
+    try {
+      acts.idle.play(); const _v = new THREE.Vector3(); let yMin = 1e9, yMax = -1e9, cnt = 0;
+      for (let k6 = 0; k6 < 6; k6++) { mixer.update(0.12); model.updateMatrixWorld(true); model.traverse(o => { if ((o.isSkinnedMesh || o.isMesh) && o.geometry && o.visible !== false) { const pa = o.geometry.attributes && o.geometry.attributes.position; if (!pa) return; const step = Math.max(1, Math.floor(pa.count / 140)); for (let i = 0; i < pa.count; i += step) { _v.fromBufferAttribute(pa, i); try { if (o.isSkinnedMesh && o.boneTransform) o.boneTransform(i, _v); else if (o.isSkinnedMesh && o.applyBoneTransform) o.applyBoneTransform(i, _v); } catch (e) {} _v.applyMatrix4(o.matrixWorld); if (!isFinite(_v.y)) continue; if (_v.y < yMin) yMin = _v.y; if (_v.y > yMax) yMax = _v.y; cnt++; } } }); }
+      const hNow = yMax - yMin; if (cnt > 8 && isFinite(hNow) && hNow > 0.05) { const kk2 = h / hNow; if (Math.abs(kk2 - 1) > 0.02) { const p0 = model.position.y; model.scale.multiplyScalar(kk2); model.position.y = kk2 * (p0 - yMin); model.updateMatrixWorld(true); } }
+      acts.idle.stop(); try { mixer.setTime(0); } catch (e) {}
+    } catch (e) {}
+  }
+  return { group, model, mixer, mats, acts, cur: null, flashT: 0 };
 }
 function play(m, name, ts, force){
   const a = m && m.acts && m.acts[name]; if (!a) return;
@@ -81,6 +118,10 @@ function buildLandmarks(){
     const portalGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xff5e4d, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending })); portalGlow.position.set(0, 11.4, GZ + 0.9); portalGlow.scale.setScalar(28); sc.add(portalGlow); WILD.portalGlow = portalGlow;
     for (let i = 0; i < 8; i++) { const sx = i % 2 ? 1 : -1; const z = GZ + 12 + Math.floor(i / 2) * 2.5; const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 3.2, 5), new THREE.MeshStandardMaterial({ color: 0xd8d0bc, roughness: 0.8 })); sp.position.set(sx * 6.8, 1.6, z); sc.add(sp); }
     for (let i = 0; i < 6; i++) { put('column', -9.4 + i * 3.76, GZ + 12 - (i % 2) * 1.2, { h: 4.2, center: true }); }
+    /* v78: 해골 성채 타워·성벽·기둥도 충돌체 등록 — 캐릭터가 성벽을 뚫고 지나가지 않게 */
+    if (Fd.solids) { const addC = (cx, cz, cr, ck) => { if (!Fd.solids.some(q => Math.abs(q.x - cx) < 0.05 && Math.abs(q.z - cz) < 0.05)) Fd.solids.push({ x: cx, z: cz, r: cr, kind: ck || 'ruin' }); };
+      addC(11.6, GZ, 4.35, 'tower'); addC(-11.6, GZ, 4.35, 'tower'); addC(6.4, GZ, 2.45, 'wall'); addC(-6.4, GZ, 2.45, 'wall');
+      for (let i = 0; i < 6; i++) addC(-9.4 + i * 3.76, GZ + 12 - (i % 2) * 1.2, 0.56, 'column'); }
   } catch (e) {}
   // 2) 달빛 호수 + 아치 나무다리 (남서 -66,56)
   try {
@@ -92,6 +133,7 @@ function buildLandmarks(){
     const n = 26; for (let i = 0; i < n; i++) { const u = i / (n - 1); const z = L.z - L.r - 1.2 + u * (L.r * 2 + 2.4); const y = 0.35 + Math.sin(u * Math.PI) * 1.6; const plank = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.16, 1.05), wood); plank.position.set(L.x, y, z); plank.rotation.x = Math.cos(u * Math.PI) * 0.32; sc.add(plank); if (i % 4 === 0) for (const sx of [-1.25, 1.25]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.1, 0.14), woodD); post.position.set(L.x + sx, y + 0.5, z); sc.add(post); const rail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 4.4), woodD); rail.position.set(L.x + sx, y + 0.95, z + 1.9); rail.rotation.x = Math.cos(u * Math.PI) * 0.3; sc.add(rail); } }
     put('post_lantern', L.x - 4.8, L.z - 12.6, { h: 2.0, center: true }); put('post_lantern', L.x + 4.8, L.z + 12.6, { h: 2.0, center: true });
     put('tree_single_a', L.x - 15, L.z + 4, { h: 4.4, ry: 0.4, center: true }); put('tree_single_a', L.x + 15, L.z - 6, { h: 4.0, ry: 1.7, center: true });
+    if (Fd.solids) { [[L.x - 4.8, L.z - 12.6, 0.34, 'lamp'], [L.x + 4.8, L.z + 12.6, 0.34, 'lamp'], [L.x - 15, L.z + 4, 0.56, 'tree'], [L.x + 15, L.z - 6, 0.52, 'tree']].forEach(([cx, cz, cr, ck]) => { if (!Fd.solids.some(q => Math.abs(q.x - cx) < 0.05 && Math.abs(q.z - cz) < 0.05)) Fd.solids.push({ x: cx, z: cz, r: cr, kind: ck }); }); }
     WILD.lakeWater = water;
   } catch (e) {}
   // 3) 바람 언덕 · 모래 해안 (북동 74,-56)
@@ -101,13 +143,17 @@ function buildLandmarks(){
     put('building_windmill_green', H.x + 4, H.z - 6, { h: 6.4, ry: 0.8, center: true });
     put('flag_green', H.x - 8, H.z + 6, { h: 1.8, center: true }); put('flag_green', H.x + 10, H.z + 8, { h: 1.8, center: true });
     for (let i = 0; i < 5; i++) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.9 + (i % 3) * 0.4, 0), new THREE.MeshStandardMaterial({ color: 0xb9a98c, roughness: 0.9 })); r.position.set(H.x - 12 + i * 6, 0.5, H.z + 12 - (i % 2) * 3); sc.add(r); }
+    /* v78: 바람 언덕 풍차·모래 바위 충돌체 */
+    if (Fd.solids) { const addH = (cx, cz, cr, ck) => { if (!Fd.solids.some(q => Math.abs(q.x - cx) < 0.05 && Math.abs(q.z - cz) < 0.05)) Fd.solids.push({ x: cx, z: cz, r: cr, kind: ck || 'rock' }); };
+      addH(H.x + 4, H.z - 6, 2.0, 'building');
+      for (let i = 0; i < 5; i++) addH(H.x - 12 + i * 6, H.z + 12 - (i % 2) * 3, (0.9 + (i % 3) * 0.4) * 0.95, 'rock'); }
   } catch (e) {}
   // 4) 깊은 숲 외곽 소나무 숲 (InstancedMesh 90) — (-72,-62) 중심
   try {
     const er = D._rng(9313); const N = 90; const tr = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.32, 2.2, 6), new THREE.MeshStandardMaterial({ color: 0x5a3a1c, roughness: 0.95 }), N);
     const lv = new THREE.InstancedMesh(new THREE.ConeGeometry(1.5, 3.6, 7), new THREE.MeshStandardMaterial({ color: 0x2a7f46, roughness: 0.95 }), N);
     const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3(), e4 = new THREE.Euler();
-    for (let i = 0; i < N; i++) { const a = er() * 6.28, r = 16 + er() * 26; const x = clamp(-72 + Math.cos(a) * r, -99, 99), z = clamp(-62 + Math.sin(a) * r, -99, 99); if (Math.hypot(x - 0, z) < 26 || Math.hypot(x, z + 68) < 8) { const k = Math.max(0, 1); } const sc0 = 0.8 + er() * 0.9; e4.set(0, er() * 6.28, 0); q4.setFromEuler(e4); s4.set(sc0, sc0, sc0); p4.set(x, 1.1 * sc0, z); m4.compose(p4, q4, s4); tr.setMatrixAt(i, m4); p4.set(x, 3.2 * sc0, z); m4.compose(p4, q4, s4); lv.setMatrixAt(i, m4); }
+    for (let i = 0; i < N; i++) { const a = er() * 6.28, r = 16 + er() * 26; const x = clamp(-72 + Math.cos(a) * r, -99, 99), z = clamp(-62 + Math.sin(a) * r, -99, 99); if (Math.hypot(x - 0, z) < 26 || Math.hypot(x, z + 68) < 8) { const k = Math.max(0, 1); } const sc0 = 0.8 + er() * 0.9; e4.set(0, er() * 6.28, 0); q4.setFromEuler(e4); s4.set(sc0, sc0, sc0); p4.set(x, 1.1 * sc0, z); m4.compose(p4, q4, s4); tr.setMatrixAt(i, m4); p4.set(x, 3.2 * sc0, z); m4.compose(p4, q4, s4); lv.setMatrixAt(i, m4); if (Fd.solids) Fd.solids.push({ x: x, z: z, r: 0.38, kind: 'tree' }); }
     tr.instanceMatrix.needsUpdate = lv.instanceMatrix.needsUpdate = true; tr.castShadow = false; lv.castShadow = false; sc.add(tr); sc.add(lv); WILD.outerTrees = N;
   } catch (e) {}
   // 5) 외곽 흙길 (평면 스트립)
@@ -122,15 +168,18 @@ function buildLandmarks(){
 /* ---------------- 몬스터 · 상자 · 우리 초기화 ---------------- */
 function buildEcosystem(){
   const Fd = W.field; const sc = Fd.scene; if (!sc || WILD._ecoBuilt || !W.ASSETS.skeletons || !W.ASSETS.skeletons.minion) return; WILD._ecoBuilt = true;
-  const specs = [['minion', 16, 1.05, 'archer'], ['warrior', 17, 1.25, 'warrior'], ['rogue', 13, 1.08, 'rogue'], ['warrior', 4, 1.9, 'boss']];
-  for (const [src, n, h, role] of specs) for (let i = 0; i < n; i++) { const m = makeSkel(src, h); if (!m) continue; m.group.visible = false; sc.add(m.group); WILD.pool.push({ m, role, src, active: false, dying: false, dieT: 0 }); }
-  // 캠프별 해골 배치
+  // v78: 캠프별 지역 테마 로스터로 몬스터 풀 생성 — 같은 역할(근접·도적·원거리·보스)이라도 지역마다 다른 3D 모델이 나온다
+  const ROLE_H = { warrior: 1.25, rogue: 1.08, archer: 1.05, boss: 1.9 };
   CAMP_DEFS.forEach((cd, ci) => {
-    const camp = { x: cd.x, z: cd.z, boss: cd.boss, mobs: [] };
+    const reg = REGION_ROSTER[CAMP_REGION[ci] || 'citadel'] || REGION_ROSTER.citadel;
     const comp = cd.boss ? ['boss', 'warrior', 'rogue', 'archer'] : ['warrior', 'rogue', 'archer'];
+    const camp = { x: cd.x, z: cd.z, boss: cd.boss, region: CAMP_REGION[ci] || 'citadel', mobs: [] };
     comp.forEach((role, k) => {
+      const src = reg[role] || role; const m = makeSkel(src, ROLE_H[role]) || makeSkel('minion', ROLE_H[role]); if (!m) return;
+      m.group.visible = false; sc.add(m.group);
+      WILD.pool.push({ m, role, src: m && m.src ? m.src : src, hover: FOE_HOVER[src] || 0, active: false, dying: false, dieT: 0 });
       const a = k / comp.length * 6.28 + ci * 0.7; const r = 1.6 + (k % 2) * 1.4;
-      const ent = spawnMob(role, cd.x + Math.cos(a) * r, cd.z + Math.sin(a) * r, cd.x, cd.z);
+      const ent = spawnMob(role, cd.x + Math.cos(a) * r, cd.z + Math.sin(a) * r, cd.x, cd.z, src);
       if (ent) camp.mobs.push(ent);
     });
     WILD.camps.push(camp);
@@ -153,9 +202,9 @@ function buildEcosystem(){
     WILD.cages.push({ x, z, grp, pet, key, freed: false, t: i });
   });
 }
-function spawnMob(role, x, z, hx, hz){
-  const P = WILD.pool.find(q => q.role === role && !q.active && !q.dying); if (!P) return null;
-  P.active = true; P.dying = false; P.dieT = 0; P.m.group.visible = true; if (P.m._flashTo) clearTimeout(P.m._flashTo); unflash(P.m); P.m.flashT = 0; P.x = x; P.z = z; P.hx = hx; P.hz = hz; P.ang = Math.random() * 6.28; P.state = 'idle';
+function spawnMob(role, x, z, hx, hz, src){
+  const P = WILD.pool.find(q => q.role === role && (!src || q.src === src) && !q.active && !q.dying); if (!P) return null;
+  P.active = true; P.dying = false; P.dieT = 0; P.m.group.visible = true; if (P.m._flashTo) clearTimeout(P.m._flashTo); unflash(P.m); P.m.flashT = 0; P.x = x; P.z = z; P.hx = hx; P.hz = hz; P.ang = Math.random() * 6.28; P.ph = Math.random() * 6.28; P.state = 'idle';
   /* v10.0: 모험가 공격력 기준 3~4타(미니언)·6~8타(정예)·15~25타(보스) 밸런스 */
   { const _hatk = Math.max(6, (W.heroGear ? W.heroGear().atk : 12)); P.maxHp = role === 'boss' ? Math.round(_hatk * 18) : role === 'warrior' ? Math.round(_hatk * 6.5) : _hatk * 3; P.hp = P.maxHp; }
   P.spd = role === 'boss' ? 2.6 : role === 'rogue' ? 4.6 : 3.0 + (role === 'warrior' ? 0.2 : 0.7); P.dmg = role === 'boss' ? 16 : role === 'warrior' ? 10 : 7;
@@ -256,7 +305,7 @@ function updateWild(dt){
       if (W.pushOutSolid) { const po = W.pushOutSolid(M.x, M.z, 0.4); M.x = po[0]; M.z = po[1]; }
       M.hp = Math.min(M.maxHp, M.hp + dt * 3);
     }
-    M.group.position.set(M.x, 0, M.z); M.m.mixer.update(dt);
+    M.group.position.set(M.x, M.hover ? M.hover + Math.sin(t * 2.4 + (M.ph || 0)) * 0.12 : 0, M.z); M.m.mixer.update(dt);
   }
   // v9.4: 궁수 발광 화살 비행 · 명중
   for (const A of WILD.arrows) {
@@ -437,14 +486,14 @@ W.initWildV93 = function(){
 W.wildState = function(){
   const P = W.field ? W.field.player : null; const mobs = WILD.pool.filter(M => M.active && !M.dying);
   return { inited: WILD.inited, eco: !!WILD._ecoBuilt, land: !!WILD._landBuilt, bound: D.WORLD_BOUND, safeR: WILD.safeR,
-    pool: WILD.pool.length, mobs: mobs.length, mobsDetail: mobs.slice(0, 12).map(M => ({ role: M.role, x: +M.x.toFixed(1), z: +M.z.toFixed(1), hp: M.hp, state: M.state })),
+    pool: WILD.pool.length, mobs: mobs.length, mobsDetail: mobs.slice(0, 14).map(M => ({ role: M.role, src: M.src, x: +M.x.toFixed(1), z: +M.z.toFixed(1), hp: M.hp, state: M.state })),
     camps: WILD.camps.length, chests: WILD.chests.length, chestsOpened: WILD.opened, cages: WILD.cages.length, rescues: WILD.rescues, kills: WILD.kills,
     heroHp: P && P.hp != null ? Math.round(P.hp) : null, heroMaxHp: P ? Math.round(P.maxHp || 0) : null, campsDetail: WILD.camps.map(c => ({ x: c.x, z: c.z, mobs: c.mobs.length, boss: c.boss })),
     outerTrees: WILD.outerTrees || 0, landmarks: LANDMARKS };
 };
-W.wildForceRespawn = function(){ // 테스트/복구: 캠프 몬스터 재소환
+W.wildForceRespawn = function(){ // 테스트/복구: 캠프 몬스터 재소환 (지역 로스터 유지)
   WILD.pool.forEach(M => { if (!M.dying) { M.active = false; M.m.group.visible = false; } });
-  WILD.camps.forEach((c, ci) => { c.mobs = []; const comp = c.boss ? ['boss', 'warrior', 'rogue', 'archer'] : ['warrior', 'rogue', 'archer']; comp.forEach((role, k) => { const a = k / comp.length * 6.28 + ci * 0.7; const r = 1.6 + (k % 2) * 1.4; const ent = spawnMob(role, c.x + Math.cos(a) * r, c.z + Math.sin(a) * r, c.x, c.z); if (ent) c.mobs.push(ent); }); });
+  WILD.camps.forEach((c, ci) => { c.mobs = []; const reg = REGION_ROSTER[CAMP_REGION[ci] || 'citadel'] || REGION_ROSTER.citadel; const comp = c.boss ? ['boss', 'warrior', 'rogue', 'archer'] : ['warrior', 'rogue', 'archer']; comp.forEach((role, k) => { const a = k / comp.length * 6.28 + ci * 0.7; const r = 1.6 + (k % 2) * 1.4; const ent = spawnMob(role, c.x + Math.cos(a) * r, c.z + Math.sin(a) * r, c.x, c.z, reg[role] || role); if (ent) c.mobs.push(ent); }); });
   return WILD.pool.filter(M => M.active).length;
 };
 })(window.CPL);

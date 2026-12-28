@@ -384,6 +384,15 @@ const MOB_ROLES = {
   elite: { src: 'warrior', ko: '붉은눈 정예 해골', hp: 96, spd: 2.4, dmg: 13, h: 2.1, elite: true, teleT: 0.72, teleCol: 0xff2a1a, teleR: 2.45 },
   bomber: { src: 'minion', ko: '자폭 해골', hp: 26, spd: 3.4, dmg: 8, h: 1.28, teleT: 0.4, teleCol: 0xff8a2a, teleR: 1.7 }
 };
+/* v78: 방 종류별 몬스터 모델 로스터 — 같은 역할(근접·도적·원거리·폭탄·정예)의 능력치는 그대로 두고 보유 3D 몬스터 팩(미스터리 7클래스)으로 겉모습만 방 테마에 맞게 교체 */
+const ROOM_SRC = {
+  entry:    { },
+  hall:     { warrior: 'druid', rogue: 'ninja', mage: 'witch' },
+  treasure: { warrior: 'paladin' },
+  shrine:   { rogue: 'ninja', mage: 'cleric' },
+  miniboss: { elite: 'blackknight' },
+  boss:     { warrior: 'vampire', rogue: 'ninja', mage: 'witch' }
+};
 /* v10.4: 던전 밸런스 — 일반 몹 3~4타 / 엘리트 6~8타 / 보스 15~25타 (현재 모험가 ATK 기준, 장비 강화로 한방 컷 되는 것 방지) */
 function dgHitDmg(){ try { const g = W.heroGear ? W.heroGear() : null; return Math.max(6, Math.round(((g && g.atk) || 12) * 1.05)); } catch (e) { return 13; } }
 function dgMobHpFor(role, base){ const d = dgHitDmg(); const hits = role === 'elite' ? 7 : role === 'warrior' ? 4 : role === 'rogue' ? 4 : role === 'mage' ? 3 : 3; return Math.max(base, d * hits); }
@@ -392,14 +401,15 @@ function mobPlan(){
   const plan = [];
   G.rooms.forEach(r => {
     /* v51(#48905): 몹 수 상향 — 방마다 4~6마리 → 7~12마리, 역할 혼합 (한 방에 6~10초 교전 유지) */
-    if (r.type === 'entry') { for (let k = 0; k < 4; k++) plan.push({ room: r.id, role: k % 2 ? 'rogue' : 'minion' }); return; } /* 시작 회랑 경비병 4명 */
+    const RS = ROOM_SRC[r.type] || {};
+    if (r.type === 'entry') { for (let k = 0; k < 4; k++) { const rl = k % 2 ? 'rogue' : 'minion'; plan.push({ room: r.id, role: rl, src: RS[rl] || null }); } return; } /* 시작 회랑 경비병 4명 */
     let n = 8, roles = ['minion', 'minion', 'warrior', 'rogue', 'minion', 'bomber', 'rogue', 'minion'];
     if (r.type === 'hall') { n = 11; roles = ['minion', 'minion', 'warrior', 'rogue', 'mage', 'minion', 'warrior', 'bomber', 'rogue', 'minion', 'mage']; }
     else if (r.type === 'treasure') { n = 7; roles = ['rogue', 'minion', 'minion', 'warrior', 'bomber', 'rogue', 'minion']; }
     else if (r.type === 'shrine') { n = 9; roles = ['mage', 'mage', 'minion', 'warrior', 'rogue', 'bomber', 'mage', 'minion', 'warrior']; }
     else if (r.type === 'miniboss') { n = 10; roles = ['elite', 'warrior', 'warrior', 'rogue', 'minion', 'mage', 'bomber', 'warrior', 'rogue', 'mage']; }
     else if (r.type === 'boss') { n = 7; roles = ['warrior', 'warrior', 'mage', 'rogue', 'minion', 'bomber', 'mage']; }
-    for (let k = 0; k < n; k++) plan.push({ room: r.id, role: roles[k % roles.length] });
+    for (let k = 0; k < n; k++) { const rl = roles[k % roles.length]; plan.push({ room: r.id, role: rl, src: RS[rl] || null }); }
   });
   return plan;
 }
@@ -408,14 +418,17 @@ function svBuildMobs(sc){
   const bank = W.ASSETS.skeletons || {};
   const plan = mobPlan();
   plan.forEach((spec, idx) => {
-    const RT = MOB_ROLES[spec.role]; const gltf = bank[RT.src] || bank.minion; if (!gltf) return;
+    const RT = MOB_ROLES[spec.role]; const fSrc = spec.src || RT.src; const gltf = (W.resolveFoeGltf ? W.resolveFoeGltf(fSrc) : null) || bank[RT.src] || bank.minion; if (!gltf) return;
     const group = new THREE.Group();
     let model, mixer, acts = {}, mats = [];
     try {
       model = window.THREE.SkeletonUtils.clone(gltf.scene); model.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(model); const rawH = Math.max(0.01, box.max.y - box.min.y); const s = RT.h / rawH; model.scale.setScalar(s); model.position.y = -box.min.y * s;
       model.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = false; if (o.material) { const mm = o.material.clone(); mm.userData = mm.userData || {}; if (RT.elite && mm.color) mm.color.lerp(new THREE.Color(0xff6a5a), 0.4); if (RT.elite && mm.emissive) { mm.emissive.setHex(0xaa1a1a); mm.emissiveIntensity = 0.8; } if (spec.role === 'mage' && mm.emissive) { mm.emissive.setHex(0x6a2aff); mm.emissiveIntensity = 0.7; } if (mm.envMapIntensity != null) mm.envMapIntensity = 0.6; o.material = mm; mats.push(mm); } } });
-      mixer = new THREE.AnimationMixer(model); const by = {}; (gltf.animations || []).forEach(c => by[c.name] = c);
+      mixer = new THREE.AnimationMixer(model); const by = {};
+      if (gltf.animations && gltf.animations.length) (gltf.animations || []).forEach(c => by[c.name] = c);
+      else { /* v78: 클립 없는 미스터리 7클래스 — 해골 리그 클립을 같은 뼈 이름으로 바인딩 (회전 트랙만 · root/hips 제외) */
+        const shared = W.foeSharedClips ? W.foeSharedClips(model, bank.warrior || bank.minion) : {}; Object.keys(shared).forEach(k => { if (!by[k]) by[k] = shared[k]; }); }
       /* v51(#48935): GLB 모션 다양화 — 역할별 공격 클립 3~4종 + 피격/구르기/이동 변주 */
       const takeN = (names, once) => { for (const k of names) if (by[k]) { const a = mixer.clipAction(by[k]); if (once) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } else a.setLoop(THREE.LoopRepeat, Infinity); return a; } return null; };
       acts.idle = takeN(['Idle', 'Walking_A']); acts.walk = takeN(['Walking_A', 'Running_A']); acts.run = takeN(['Running_A', 'Running_B', 'Walking_A']);
@@ -423,11 +436,20 @@ function svBuildMobs(sc){
       acts.atks = _atkPool.map(n => takeN([n], true)).filter(Boolean); if (!acts.atks.length) { const a = takeN(['1H_Melee_Attack_Chop', 'Spellcast_Shoot', 'Walking_A'], true); if (a) acts.atks = [a]; }
       acts.atk = acts.atks[0] || acts.idle;
       acts.hit = takeN(['Hit_A', 'Hit_B'], true); acts.dodge = takeN(['Dodge_Forward', 'Dodge_Backward'], true); acts.die = takeN(['Death_A'], true);
+      /* v78: 공유 클립 리그는 Idle 포즈 샘플링으로 스킨 키를 RT.h 에 정확히 맞춘다 (짜부·공중부양 방지) */
+      if (!(gltf.animations && gltf.animations.length) && acts.idle) {
+        try {
+          acts.idle.play(); const _v = new THREE.Vector3(); let yMin = 1e9, yMax = -1e9, cnt = 0;
+          for (let k6 = 0; k6 < 6; k6++) { mixer.update(0.12); model.updateMatrixWorld(true); model.traverse(o => { if ((o.isSkinnedMesh || o.isMesh) && o.geometry && o.visible !== false) { const pa = o.geometry.attributes && o.geometry.attributes.position; if (!pa) return; const step = Math.max(1, Math.floor(pa.count / 120)); for (let i = 0; i < pa.count; i += step) { _v.fromBufferAttribute(pa, i); try { if (o.isSkinnedMesh && o.boneTransform) o.boneTransform(i, _v); else if (o.isSkinnedMesh && o.applyBoneTransform) o.applyBoneTransform(i, _v); } catch (e) {} _v.applyMatrix4(o.matrixWorld); if (!isFinite(_v.y)) continue; if (_v.y < yMin) yMin = _v.y; if (_v.y > yMax) yMax = _v.y; cnt++; } } }); }
+          const hNow = yMax - yMin; if (cnt > 8 && isFinite(hNow) && hNow > 0.05) { const kk2 = RT.h / hNow; if (Math.abs(kk2 - 1) > 0.02) { const p0 = model.position.y; model.scale.multiplyScalar(kk2); model.position.y = kk2 * (p0 - yMin); model.updateMatrixWorld(true); } }
+          acts.idle.stop(); try { mixer.setTime(0); } catch (e) {}
+        } catch (e) {}
+      }
       if (acts.idle) acts.idle.play();
       group.add(model);
     } catch (e) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.8, RT.h, 0.6), new THREE.MeshStandardMaterial({ color: 0xe8e4d8 })); m.position.y = RT.h / 2; group.add(m); model = m; }
     group.visible = false; sc.add(group);
-    G.mobPool.push({ idx, spec, role: spec.role, RT, group, model, mixer, acts, mats, cur: 'idle', active: false, dying: false, dieT: 0, flashT: 0, hp: RT.hp, maxHp: RT.hp, x: 0, z: 0, homeX: 0, homeZ: 0, room: spec.room, atkCd: 0, atkT: 0, aggro: false, ph: idx * 1.7, state: 'idle', alive: false });
+    G.mobPool.push({ idx, spec, src: fSrc, role: spec.role, RT, group, model, mixer, acts, mats, cur: 'idle', active: false, dying: false, dieT: 0, flashT: 0, hp: RT.hp, maxHp: RT.hp, x: 0, z: 0, homeX: 0, homeZ: 0, room: spec.room, atkCd: 0, atkT: 0, aggro: false, ph: idx * 1.7, state: 'idle', alive: false });
   });
 }
 function spawnMobsForRun(){
@@ -1156,7 +1178,7 @@ W.dungeonState = function(){
     edges: G2.edges.map(e => ({ a: e.a, b: e.b })), mstCount: G2.layoutMeta ? G2.layoutMeta.mstCount : 0, loopCount: G2.layoutMeta ? G2.layoutMeta.loopCount : 0,
     reachable: seen.size, roomCount: G2.rooms.length, span: { x: Math.round(maxX - minX), z: Math.round(maxZ - minZ), minX, maxX, minZ, maxZ }, corridorWidth: CORR_HALF * 2,
     mobs: { total: G2.mobs ? G2.mobs.length : 0, alive: aliveMobs, killed: G2.runRewards ? (G2.runRewards.mobs || 0) : 0 },
-    combo: G2.combo || 0, comboT: +(G2.comboT || 0).toFixed(2), bestCombo: G2.bestCombo || 0, bossCam: +(G2.bossCam || 0).toFixed(2), mapBig: !!G2.mapBig, mapDrawn: G2._mapDrawn || null, mobTypes: (function(){ const k = {}; (G2.mobs || []).forEach(m => { if (m.alive) k[m.role] = (k[m.role] || 0) + 1; }); return k; })(),
+    combo: G2.combo || 0, comboT: +(G2.comboT || 0).toFixed(2), bestCombo: G2.bestCombo || 0, bossCam: +(G2.bossCam || 0).toFixed(2), mapBig: !!G2.mapBig, mapDrawn: G2._mapDrawn || null, mobTypes: (function(){ const k = {}; (G2.mobs || []).forEach(m => { if (m.alive) k[m.role] = (k[m.role] || 0) + 1; }); return k; })(), mobKinds: (function(){ const k = {}; (G2.mobs || []).forEach(m => { if (m.alive) { const kk = (m.src || (m.RT && m.RT.src) || '?') + ':' + m.role; k[kk] = (k[kk] || 0) + 1; } }); return k; })(),
     player: { x: +p.x.toFixed(2), z: +p.z.toFixed(2), hp: Math.round(p.hp), maxHp: Math.round(p.maxHp), rawHp: p.hp, facing: +p.facing.toFixed(2), jumpY: +(p.jumpY || 0).toFixed(2) },
     boss: B ? { alive: B.alive, hp: Math.round(B.hp), maxHp: Math.round(B.maxHp), scaleH: (B.model && B.maxHp > 0 ? 5.3 : 5.3), state: B.state, x: +B.x.toFixed(1), z: +B.z.toFixed(1), tele: B.tele ? { r: B.tele.r, inner: B.tele.inner || 0, x: +B.tele.x.toFixed(1), z: +B.tele.z.toFixed(1), t: +B.tele.t.toFixed(2) } : null } : null,
     bossDefeated: !!D.game.dungeon.bossDefeated, rareUnlocked: !!D.game.dungeon.rareUnlocked, cleared: D.game.dungeon.cleared || 0,

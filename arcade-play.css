@@ -2347,3 +2347,26 @@ html body #codexModal #codexMilestones.cxms-one .cxms-rainbow{
 }
 html body #codexModal #codexMilestones.cxms-one .cxms-rainbow.on{ background:var(--cln-tile-sel,#E6F5F3)!important; box-shadow:inset 0 0 0 1.5px var(--cln-teal,#109386)!important; }
 html body:not(.mode-field) #emoteLayer .fairy-say{ display:none!important; opacity:0!important; }
+
+/* ================================================================ v78(#50277, 43319): 상단 상태 알약 · 시설 [입장] 알약 광학 수직·수평 중앙 정렬 + 좌우 여유 패딩 */
+html body.mode-field #hudTL #zoneChip, html body.mode-dungeon #hudTL #zoneChip{
+  display:inline-flex!important; align-items:center!important; justify-content:flex-start!important;
+  height:28px!important; line-height:1!important; padding:.5px 12px 0 8px!important; gap:7px!important;
+  box-sizing:border-box!important; white-space:nowrap!important; overflow:hidden!important; text-overflow:ellipsis!important; letter-spacing:-.1px!important;
+}
+html body.mode-field #hudTL #zoneChip.zc-long, html body.mode-dungeon #hudTL #zoneChip.zc-long{
+  font-size:12px!important; letter-spacing:-.25px!important; gap:5px!important; padding:.5px 10px 0 8px!important;
+}
+html body.mode-field #hudTL #zoneChip::before, html body.mode-dungeon #hudTL #zoneChip::before{ align-self:center!important; margin:0!important; transform:rotate(45deg) translate(-.5px,-.5px)!important; }
+html body:not(.mode-field):not(.mode-dungeon) #zoneChip{
+  display:inline-flex!important; align-items:center!important; justify-content:center!important;
+  padding:1px 14px 0 14px!important; line-height:1!important; box-sizing:border-box!important; white-space:nowrap!important;
+}
+html body #boothLayer .booth-badge{ align-items:center!important; justify-content:center!important; gap:8px!important; height:34px!important; padding:0 12px 0 14px!important; line-height:1!important; box-sizing:border-box!important; }
+html body #boothLayer .booth-badge.on{ display:inline-flex!important; }
+html body #boothLayer .booth-badge .bb-dot{ align-self:center!important; margin:0!important; flex:0 0 7px!important; }
+html body #boothLayer .booth-badge .bb-name{ display:inline-flex!important; align-items:center!important; height:24px!important; line-height:24px!important; padding:1px 1px 0 1px!important; box-sizing:border-box!important; transform:none!important; }
+html body #boothLayer .booth-badge .bb-go{ display:inline-flex!important; align-items:center!important; justify-content:center!important; height:24px!important; min-width:46px!important; padding:0 12px!important; line-height:1!important; box-sizing:border-box!important; transform:none!important; }
+
+/* v78: zoneChip 내부 텍스트 span — 긴 지역명도 오른쪽 말줄임으로 안전하게 */
+html body #zoneChip #zoneChipTx{ display:block!important; min-width:0!important; max-width:100%!important; flex:0 1 auto!important; overflow:hidden!important; text-overflow:ellipsis!important; white-space:nowrap!important; line-height:1!important; }

@@ -9,7 +9,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=77'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=78'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -985,12 +985,12 @@ AUI.updateArenaFx = function(){
 };
 AUI.zoneInfo = function(){
   const g = D.game; const Fd = W.field; const p = Fd.player;
-  const zones = [{ id: 'citadel', ko: '해골 성채 관문', x: 0, z: -84, r: 15 }, { id: 'lake', ko: '달빛 호수', x: -66, z: 56, r: 15 }, { id: 'deepforest', ko: '깊은 숲', x: -72, z: -62, r: 26 }, { id: 'hill', ko: '바람 언덕 · 모래해안', x: 74, z: -56, r: 19 }, { id: 'plaza', ko: '광장', x: 0, z: 0, r: 13.5 }, { id: 'cafe', ko: '내 카페', x: Fd.CAFE.x, z: Fd.CAFE.z, r: 8 }, { id: 'arena', ko: '결투장', x: 22.5, z: 7.8, r: 9.5 }, { id: 'arcade', ko: '오락실', x: Fd.ARCADE.x, z: Fd.ARCADE.z, r: 5 }, { id: 'pond', ko: '달빛 연못', x: Fd.POND.x, z: Fd.POND.z, r: 11 }, { id: 'forest', ko: '속삭임 숲', x: Fd.FOREST.x, z: Fd.FOREST.z, r: 20 }, { id: 'meadow', ko: '햇살 들판', x: Fd.MEADOW.x, z: Fd.MEADOW.z, r: 14 }, { id: 'ruins', ko: '고대 유적', x: Fd.RUINS.x, z: Fd.RUINS.z, r: 10 }, { id: 'dungeon', ko: '고대 던전', x: Fd.DUNGEON.x, z: Fd.DUNGEON.z, r: 8 }];
+  const zones = [{ id: 'citadel', ko: '해골 성채 관문', x: 0, z: -84, r: 15 }, { id: 'lake', ko: '달빛 호수', x: -66, z: 56, r: 15 }, { id: 'deepforest', ko: '깊은 숲', x: -72, z: -62, r: 26 }, { id: 'hill', ko: '바람 언덕 · 모래해안', short: '바람 언덕', x: 74, z: -56, r: 19 }, { id: 'plaza', ko: '광장', x: 0, z: 0, r: 13.5 }, { id: 'cafe', ko: '내 카페', x: Fd.CAFE.x, z: Fd.CAFE.z, r: 8 }, { id: 'arena', ko: '결투장', x: 22.5, z: 7.8, r: 9.5 }, { id: 'arcade', ko: '오락실', x: Fd.ARCADE.x, z: Fd.ARCADE.z, r: 5 }, { id: 'pond', ko: '달빛 연못', x: Fd.POND.x, z: Fd.POND.z, r: 11 }, { id: 'forest', ko: '속삭임 숲', x: Fd.FOREST.x, z: Fd.FOREST.z, r: 20 }, { id: 'meadow', ko: '햇살 들판', x: Fd.MEADOW.x, z: Fd.MEADOW.z, r: 14 }, { id: 'ruins', ko: '고대 유적', x: Fd.RUINS.x, z: Fd.RUINS.z, r: 10 }, { id: 'dungeon', ko: '고대 던전', x: Fd.DUNGEON.x, z: Fd.DUNGEON.z, r: 8 }];
   let cur = null, bd = 1e9; zones.forEach(zz => { const d2 = Math.hypot(p.x - zz.x, p.z - zz.z) / zz.r; if (d2 < 1 && d2 < bd) { bd = d2; cur = zz; } });
   const t = g.time; const phase = (t >= 0.62 && t < 0.88) ? '저녁' : (t >= 0.88 || t < 0.08) ? '밤' : (t < 0.2) ? '새벽' : '낮';
-  return { zone: cur ? cur.ko : '들판', id: cur ? cur.id : 'field', day: g.daily.day || 1, phase, text: (cur ? cur.ko : '들판') + ' · ' + (g.daily.day || 1) + '일차 · ' + phase };
+  return { zone: cur ? cur.ko : '들판', id: cur ? cur.id : 'field', day: g.daily.day || 1, phase, text: (cur ? (cur.short || cur.ko) : '들판') + ' · ' + (g.daily.day || 1) + '일차 · ' + phase };
 };
-AUI.updateZoneChip = function(){ const el = $('#zoneChip'); if (!el) return; const zi = AUI.zoneInfo(); if (el.textContent !== zi.text) el.textContent = zi.text; };
+AUI.updateZoneChip = function(){ const el = $('#zoneChip'); if (!el) return; const zi = AUI.zoneInfo(); const tx = el.querySelector('#zoneChipTx') || el; if (tx.textContent !== zi.text) tx.textContent = zi.text; try { el.classList.toggle('zc-long', zi.text.length >= 14); } catch (e) {} };
 
 /* ---------------- 초기화 · 바인딩 ---------------- */
 AUI.updateArcadeUI = function(dt){
