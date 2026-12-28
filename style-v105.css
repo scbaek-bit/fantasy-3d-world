@@ -27,18 +27,18 @@ body.mode-field .v9-infochip, body.mode-dungeon .v9-infochip {
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   font-family: var(--gds-font) !important;
 }
-body.mode-field #zoneChip, body.mode-dungeon #zoneChip {  color: var(--gds-white) !important; font-size: 11.5px !important; height: 28px !important; padding: 0 clamp(4px, 20vw - 60px, 12px) !important; letter-spacing: .01em; display: inline-flex; align-items: center; gap: 4px; }
+body.mode-field #zoneChip, body.mode-dungeon #zoneChip {  color: var(--gds-white) !important; font-size: 12px !important; height: 28px !important; padding: 0 clamp(4px, 20vw - 60px, 12px) !important; letter-spacing: .01em; display: inline-flex; align-items: center; gap: 4px; }
 body.mode-field #zoneChip::before, body.mode-dungeon #zoneChip::before {  content:""; width:6px; height:6px; border-radius:50%; background: var(--gds-accent); box-shadow: 0 0 6px var(--gds-accent); }
 body.mode-field #chipsToggle, body.mode-dungeon #chipsToggle {  background: var(--v105-glass) !important; border:1px solid var(--v105-line) !important; border-radius: 9px !important; color: var(--gds-white) !important; width: 28px !important; height: 28px !important; }
 body.mode-field #chipsToggle svg, body.mode-dungeon #chipsToggle svg {  color: var(--gds-accent) !important; width:16px !important; height:16px !important; }
-body.mode-field #questLine, body.mode-dungeon #questLine {  color: var(--gds-white) !important; font-size: 11.5px !important; height: 28px !important; padding: 0 12px !important; }
+body.mode-field #questLine, body.mode-dungeon #questLine {  color: var(--gds-white) !important; font-size: 12px !important; height: 28px !important; padding: 0 12px !important; }
 body.mode-field #questLine i, body.mode-dungeon #questLine i {  background: var(--gds-accent) !important; box-shadow: 0 0 6px var(--gds-accent) !important; }
 body.mode-field #questLine span, body.mode-dungeon #questLine span {  color: var(--gds-white) !important; }
 body.mode-field #heroHud, body.mode-dungeon #heroHud { padding: 6px 8px !important; filter: none; color: var(--gds-white) !important; }
 body.mode-field #heroHud .hh-name, body.mode-dungeon #heroHud .hh-name { background: transparent; padding: 0; -webkit-text-stroke: 0; font-size: 12px; color: var(--gds-white) !important; font-family: var(--gds-font) !important; }
 body.mode-field #heroHud #heroLv, body.mode-dungeon #heroHud #heroLv {  background: var(--gds-accent) !important; color: var(--gds-ink) !important; border-radius: 6px !important; padding: 0 6px !important; font-family: var(--gds-font) !important; }
 body.mode-field #heroHud #heroClsName, body.mode-dungeon #heroHud #heroClsName {  color: var(--gds-muted) !important; }
-body.mode-field #heroHud #heroHpNum, body.mode-dungeon #heroHud #heroHpNum { font-size: 11px; color: var(--gds-white) !important; font-variant-numeric: tabular-nums; }
+body.mode-field #heroHud #heroHpNum, body.mode-dungeon #heroHud #heroHpNum { font-size: 12px; color: var(--gds-white) !important; font-variant-numeric: tabular-nums; }
 body.mode-field #heroHud .hh-bars .hh-hp, body.mode-dungeon #heroHud .hh-bars .hh-hp {  background: #0f211a99 !important; border-radius: 99px !important; }
 body.mode-field #heroHud .hh-bars .hh-hp em, body.mode-dungeon #heroHud .hh-bars .hh-hp em {  background: linear-gradient(90deg, #e9846f, #f2a45e) !important; }
 body.mode-field #heroHud .hh-bars .hh-xp, body.mode-dungeon #heroHud .hh-bars .hh-xp {  background: #0f211a99 !important; border-radius: 99px !important; }
@@ -56,7 +56,7 @@ body.mode-field #mapBtn.v9-minimap, body.mode-dungeon #mapBtn.v9-minimap {  back
 body.mode-field #mapBtn.v9-minimap canvas, body.mode-dungeon #mapBtn.v9-minimap canvas {  border-radius: 50% !important; }
 body.mode-field .v9-roundbtn, body.mode-dungeon .v9-roundbtn {  background: var(--v105-glass) !important; background-image: none !important; border: 1px solid var(--v105-line) !important; border-radius: 12px !important; box-shadow: var(--v105-shadow) !important; color: var(--gds-white) !important; width: 46px !important; height: 46px !important; }
 body.mode-field .v9-roundbtn svg, body.mode-dungeon .v9-roundbtn svg {  color: var(--gds-accent) !important; width: 19px !important; height: 19px !important; }
-body.mode-field .v9-roundbtn span, body.mode-dungeon .v9-roundbtn span {  color: var(--gds-white) !important; font-family: var(--gds-font) !important; font-size: 9px !important; }
+body.mode-field .v9-roundbtn span, body.mode-dungeon .v9-roundbtn span {  color: var(--gds-white) !important; font-family: var(--gds-font) !important; font-size: 12px !important; }
 
 /* 우측 시스템 버튼 (오락실·결투장·카페·가방·설정·더보기) */
 body.mode-field .v9-tr-tools, body.mode-dungeon .v9-tr-tools {  gap: 6px !important; }
@@ -70,7 +70,7 @@ body.mode-field #optFullscreenTop, body.mode-dungeon #optFullscreenTop {
   width: 44px !important; height: 44px !important; min-width: 44px;
 }
 body.mode-field .v9-iconbtn svg, body.mode-dungeon .v9-iconbtn svg {  color: var(--gds-accent) !important; width: 19px !important; height: 19px !important; }
-body.mode-field .v9-iconbtn span, body.mode-dungeon .v9-iconbtn span {  color: var(--gds-white) !important; font-family: var(--gds-font) !important; font-size: 9px !important; font-weight: 400 !important; }
+body.mode-field .v9-iconbtn span, body.mode-dungeon .v9-iconbtn span {  color: var(--gds-white) !important; font-family: var(--gds-font) !important; font-size: 12px !important; font-weight: 400 !important; }
 body.mode-field .v9-iconbtn.arcade, body.mode-dungeon .v9-iconbtn.arcade {  background: linear-gradient(180deg, #f3ddb0, #edd095) !important; border-color: #fff3c6 !important; }
 body.mode-field .v9-iconbtn.arcade svg, body.mode-field .v9-iconbtn.arcade span, body.mode-dungeon .v9-iconbtn.arcade svg, body.mode-dungeon .v9-iconbtn.arcade span {  color: var(--gds-ink) !important; }
 body.mode-field .v9-iconbtn .hot-badge, body.mode-dungeon .v9-iconbtn .hot-badge {  background: #e8703d !important; color: #fffaf0 !important; border: 1px solid #7a2f14 !important; border-radius: 6px !important; font-family: var(--gds-font) !important; }
@@ -185,12 +185,12 @@ body.mode-field .v9-act.sub > svg, body.mode-dungeon .v9-act.sub > svg {  opacit
 body.mode-field .v9-act.sub .gds-combat-art, body.mode-dungeon .v9-act.sub .gds-combat-art {  display: block !important; width: 70% !important; height: 70% !important; inset: 15% !important; filter: drop-shadow(0 2px 1px #08150f88) !important; }
 body.mode-field .v9-act.sub .act-fill, body.mode-dungeon .v9-act.sub .act-fill {  display: none !important; }
 body.mode-field .v9-act .act-tag, body.mode-dungeon .v9-act .act-tag {
-  font-family: var(--gds-font) !important; font-size: 10px !important; line-height: 1 !important;
+  font-family: var(--gds-font) !important; font-size: 12px !important; line-height: 1 !important;
   padding: 3px 8px !important; border-radius: 99px !important;
   background: #182e25eb !important; color: var(--gds-white) !important; border: 1px solid var(--v105-line) !important;
   box-shadow: none !important; bottom: -8px !important; text-shadow: none !important;
 }
-body.mode-field .v9-act.main .act-tag, body.mode-dungeon .v9-act.main .act-tag {  background: var(--gds-ink) !important; color: var(--gds-accent) !important; border-color: var(--gds-accent) !important; font-size: 11px !important; }
+body.mode-field .v9-act.main .act-tag, body.mode-dungeon .v9-act.main .act-tag {  background: var(--gds-ink) !important; color: var(--gds-accent) !important; border-color: var(--gds-accent) !important; font-size: 12px !important; }
 body.mode-field .v9-act.ctx, body.mode-dungeon .v9-act.ctx {  background: var(--gds-accent) !important; color: var(--gds-ink) !important; border: 1px solid #fff3c6 !important; border-radius: 99px !important; box-shadow: var(--v105-shadow) !important; font-family: var(--gds-font) !important; }
 body.mode-field .v9-act.sub.ready, body.mode-dungeon .v9-act.sub.ready {  box-shadow: 0 0 0 2px var(--gds-accent), var(--v105-shadow) !important; }
 body.mode-field .v9-act.sub.ready .act-tag, body.mode-dungeon .v9-act.sub.ready .act-tag {  background: var(--gds-accent) !important; color: var(--gds-ink) !important; border-color: #fff3c6 !important; }
@@ -288,13 +288,13 @@ body .v9-hudmenu .hm-item svg{ color: var(--gds-accent) !important; }
   box-shadow: var(--v105-shadow) !important; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   color: var(--gds-white) !important; font-family: var(--gds-font) !important;
 }
-#dungeonUI #dungeonExit.v9-back{ flex: 0 0 auto; white-space: nowrap; height: 32px; min-height: 32px; padding: 0 9px !important; font-size: 11.5px !important; border-radius: 9px !important; background: var(--gds-accent) !important; color: var(--gds-ink) !important; border: 1px solid #fff3c6 !important; }
+#dungeonUI #dungeonExit.v9-back{ flex: 0 0 auto; white-space: nowrap; height: 32px; min-height: 32px; padding: 0 9px !important; font-size: 12px !important; border-radius: 9px !important; background: var(--gds-accent) !important; color: var(--gds-ink) !important; border: 1px solid #fff3c6 !important; }
 #dungeonUI .dg-room{ flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; word-break: keep-all; text-align: center; color: var(--gds-white) !important; font-family: var(--gds-font) !important; font-size: 12.5px !important; letter-spacing: -.01em; text-shadow: 0 1px 2px #08150f; }
-#dungeonUI .dg-hp{ flex: 0 0 auto; display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--gds-muted) !important; white-space: nowrap; }
-#dungeonUI .dg-hp small{ color: var(--gds-accent) !important; font-family: var(--gds-font) !important; font-size: 10px !important; letter-spacing: .02em; }
+#dungeonUI .dg-hp{ flex: 0 0 auto; display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--gds-muted) !important; white-space: nowrap; }
+#dungeonUI .dg-hp small{ color: var(--gds-accent) !important; font-family: var(--gds-font) !important; font-size: 12px !important; letter-spacing: .02em; }
 #dungeonUI .dg-hp .bar{ width: 62px !important; height: 8px !important; border-radius: 99px !important; background: #0f211a99 !important; border: 1px solid var(--v105-line) !important; overflow: hidden; }
 #dungeonUI .dg-hp .bar i{ background: linear-gradient(90deg, #e9846f, #f2a45e) !important; border-radius: 99px; }
-#dungeonUI .dg-hp b{ color: var(--gds-white) !important; font-family: var(--gds-font) !important; font-size: 11px !important; font-weight: 400 !important; font-variant-numeric: tabular-nums; }
+#dungeonUI .dg-hp b{ color: var(--gds-white) !important; font-family: var(--gds-font) !important; font-size: 12px !important; font-weight: 400 !important; font-variant-numeric: tabular-nums; }
 #dungeonUI .dg-boss{ background: var(--v105-glass) !important; border: 1px solid var(--v105-line-strong) !important; border-radius: 12px !important; box-shadow: var(--v105-shadow) !important; color: var(--gds-white) !important; font-family: var(--gds-font) !important; }
 #dungeonUI .dg-boss b{ color: var(--gds-accent) !important; font-family: var(--gds-font) !important; }
 #dungeonUI .dg-boss .bar{ background: #0f211a99 !important; border-radius: 99px !important; overflow: hidden; }
@@ -306,7 +306,7 @@ body .v9-hudmenu .hm-item svg{ color: var(--gds-accent) !important; }
   position: absolute; right: max(8px, env(safe-area-inset-right, 0px)); top: calc(max(8px, env(safe-area-inset-top, 0px)) + 50px);
   pointer-events: auto; height: 30px; padding: 0 10px; border-radius: 10px;
   background: var(--v105-glass) !important; border: 1px solid var(--v105-line-strong) !important; color: var(--gds-accent) !important;
-  font-family: var(--gds-font); font-size: 11px; box-shadow: var(--v105-shadow); z-index: 6;
+  font-family: var(--gds-font); font-size: 12px; box-shadow: var(--v105-shadow); z-index: 6;
 }
 #dungeonUI #dungeonMinimap{
   width: 94px !important; height: 106px !important;
@@ -317,7 +317,7 @@ body .v9-hudmenu .hm-item svg{ color: var(--gds-accent) !important; }
 }
 #dungeonUI.map-collapsed #dungeonMinimap{ display: none !important; }
 #dungeonUI .dg-clear{ color: var(--gds-white) !important; font-family: var(--gds-font) !important; }
-@media (max-width: 360px){ #dungeonUI .dg-room{ font-size: 11.5px !important; } #dungeonUI .dg-hp .bar{ width: 48px !important; } }
+@media (max-width: 360px){ #dungeonUI .dg-room{ font-size: 12px !important; } #dungeonUI .dg-hp .bar{ width: 48px !important; } }
 
 /* ---------------- 4) 펫 서바이벌 HUD · LEVEL UP (Rule #25 + #36593/#36595) ---------------- */
 #arcadePlay .arc-hud, #svHud{ font-family: var(--gds-font) !important; }
@@ -367,16 +367,16 @@ body .v9-hudmenu .hm-item svg{ color: var(--gds-accent) !important; }
 }
 #svDraft .svd-head{ display: flex; flex-direction: column; align-items: center; gap: 1px; flex: 0 0 auto; }
 #svDraft .svd-head b{ color: var(--gds-accent) !important; -webkit-text-stroke: 0 !important; text-shadow: 0 2px 0 #08150f !important; font-family: var(--gds-font) !important; font-size: 26px !important; line-height: 1.05 !important; letter-spacing: .02em; display: block; }
-#svDraft .svd-head span{ color: var(--gds-muted) !important; font-family: var(--gds-font) !important; font-size: 11px !important; }
+#svDraft .svd-head span{ color: var(--gds-muted) !important; font-family: var(--gds-font) !important; font-size: 12px !important; }
 #svDraftEvo{ width: 100%; max-width: 440px; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 /* 초슬림 2열 아이콘 조합식 [⚔]+[🛡]=[✨] */
-.svf-head{ display: flex; align-items: center; gap: 6px; width: 100%; justify-content: center; font-size: 11px; color: var(--gds-white); }
+.svf-head{ display: flex; align-items: center; gap: 6px; width: 100%; justify-content: center; font-size: 12px; color: var(--gds-white); }
 .svf-head span{ color: var(--gds-accent); font-family: var(--gds-font); font-weight: 400; }
-.svf-head em{ font-style: normal; color: var(--gds-muted); font-size: 10px; }
-.svf-more{ margin-left: 4px; min-height: 26px; padding: 0 10px; border-radius: 99px; background: #183329d9; color: var(--gds-accent); border: 1px solid var(--v105-line-strong); font-family: var(--gds-font); font-size: 10.5px; }
+.svf-head em{ font-style: normal; color: var(--gds-muted); font-size: 12px; }
+.svf-more{ margin-left: 4px; min-height: 26px; padding: 0 10px; border-radius: 99px; background: #183329d9; color: var(--gds-accent); border: 1px solid var(--v105-line-strong); font-family: var(--gds-font); font-size: 12px; }
 .svf-grid{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px; width: 100%; max-width: 380px; }
 .svf-chip{ display: flex; align-items: center; justify-content: center; gap: 2px; height: 30px; padding: 0 4px; border-radius: 10px; background: #183329d9; border: 1px solid var(--v105-line); box-shadow: none; }
-.svf-chip i{ font-style: normal; color: var(--gds-muted); font-size: 11px; font-family: var(--gds-font); }
+.svf-chip i{ font-style: normal; color: var(--gds-muted); font-size: 12px; font-family: var(--gds-font); }
 .svf-chip img{ width: 22px; height: 22px; object-fit: contain; }
 .svf-chip img.ev{ filter: drop-shadow(0 0 4px #edd095cc); }
 /* v10.9(?v=40, #46469): 조합식 상세 — 균일한 한 줄 flex 행(아이콘 묶음 + 텍스트 블록), 줄바꿈으로 아이콘과 글자가 분리되지 않게 */
@@ -386,11 +386,11 @@ body .v9-hudmenu .hm-item svg{ color: var(--gds-accent) !important; }
 .svf-row.hot{ background: #edd09533; }
 .svf-icons{ display: flex; align-items: center; gap: 3px; flex: 0 0 auto; }
 .svf-row img{ width: 22px; height: 22px; flex: 0 0 22px; object-fit: contain; }
-.svf-row i{ font-style: normal; color: var(--gds-muted); font-size: 11px; line-height: 1; }
+.svf-row i{ font-style: normal; color: var(--gds-muted); font-size: 12px; line-height: 1; }
 .svf-txt{ display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; gap: 1px; }
-.svf-row b{ font-family: var(--gds-font); font-weight: 400; font-size: 10.5px; color: var(--gds-white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.svf-row b{ font-family: var(--gds-font); font-weight: 400; font-size: 12px; color: var(--gds-white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .svf-row b em{ font-style: normal; color: var(--gds-accent); }
-.svf-row small{ color: var(--gds-muted); font-size: 9.5px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.svf-row small{ color: var(--gds-muted); font-size: 12px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
 #svDraftCards{ gap: 6px !important; max-width: 440px !important; width: 100%; flex: 0 1 auto; min-height: 0; }
 #svDraftCards .sv-card{
@@ -406,16 +406,16 @@ body .v9-hudmenu .hm-item svg{ color: var(--gds-accent) !important; }
 #svDraftCards .sv-card .svc-ico{ width: 46px !important; height: 46px !important; display: grid; place-items: center; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
 #svDraftCards .sv-card .svc-ico img{ width: 44px !important; height: 44px !important; object-fit: contain; }
 #svDraftCards .sv-card b{ font-family: var(--gds-font) !important; font-size: 12.5px !important; font-weight: 400 !important; color: var(--gds-white) !important; line-height: 1.2; }
-#svDraftCards .sv-card span{ color: var(--gds-muted) !important; opacity: 1 !important; font-size: 10px !important; line-height: 1.25; }
-#svDraftCards .sv-card em{ background: var(--gds-accent) !important; color: var(--gds-ink) !important; font-family: var(--gds-font) !important; border-radius: 6px; padding: 1px 6px; font-size: 9px; font-style: normal; }
+#svDraftCards .sv-card span{ color: var(--gds-muted) !important; opacity: 1 !important; font-size: 12px !important; line-height: 1.25; }
+#svDraftCards .sv-card em{ background: var(--gds-accent) !important; color: var(--gds-ink) !important; font-family: var(--gds-font) !important; border-radius: 6px; padding: 1px 6px; font-size: 12px; font-style: normal; }
 #svDraftCards .sv-card .sv-pair{ background: #e8703d !important; color: #fffaf0 !important; }
 @media (max-height: 700px){
   #svDraft .svd-head b{ font-size: 22px !important; }
   #svDraftCards .sv-card{ padding: 6px 4px !important; }
   #svDraftCards .sv-card .svc-ico{ width: 36px !important; height: 36px !important; }
   #svDraftCards .sv-card .svc-ico img{ width: 34px !important; height: 34px !important; }
-  #svDraftCards .sv-card b{ font-size: 11px !important; }
-  #svDraftCards .sv-card span{ font-size: 9px !important; }
+  #svDraftCards .sv-card b{ font-size: 12px !important; }
+  #svDraftCards .sv-card span{ font-size: 12px !important; }
   .svf-chip{ height: 26px; }
   .svf-chip img{ width: 19px; height: 19px; }
 }
@@ -446,13 +446,13 @@ body.mode-field:has(#poke.on) #emoteLayer .bubble3d { visibility: hidden; }
   z-index: 30 !important; max-width: min(64vw, 250px) !important; white-space: normal !important;
   background: #fffaf0 !important; color: var(--gds-ink) !important;
   border: 1.5px solid #4a3321 !important; border-radius: 12px !important;
-  box-shadow: 0 4px 10px #08150f66 !important; font-family: var(--gds-font) !important; font-size: 11px !important; line-height: 1.25 !important;
+  box-shadow: 0 4px 10px #08150f66 !important; font-family: var(--gds-font) !important; font-size: 12px !important; line-height: 1.25 !important;
   padding: 4px 8px !important;
 }
 #hud .wild-label, .wild-label, .poi-label{ font-family: var(--gds-font) !important; }
-.wild-label{ background: #20382fdf !important; color: var(--gds-white) !important; border: 1px solid var(--v105-line-strong) !important; border-radius: 99px !important; padding: 1px 8px !important; font-size: 10px !important; text-shadow: none !important; box-shadow: var(--v105-shadow) !important; }
+.wild-label{ background: #20382fdf !important; color: var(--gds-white) !important; border: 1px solid var(--v105-line-strong) !important; border-radius: 99px !important; padding: 1px 8px !important; font-size: 12px !important; text-shadow: none !important; box-shadow: var(--v105-shadow) !important; }
 .wild-label.near{ background: var(--gds-accent) !important; color: var(--gds-ink) !important; border-color: #fff3c6 !important; }
-.poi-label{ background: #20382fdf !important; color: var(--gds-white) !important; border: 1px solid var(--v105-line) !important; border-radius: 99px !important; padding: 1px 8px !important; font-size: 10px !important; text-shadow: none !important; }
+.poi-label{ background: #20382fdf !important; color: var(--gds-white) !important; border: 1px solid var(--v105-line) !important; border-radius: 99px !important; padding: 1px 8px !important; font-size: 12px !important; text-shadow: none !important; }
 
 /* ---------------- 6) 가방 · 장비 탭 (갑옷/무기 해제) ---------------- */
 .eq-card{ background: #183329cc !important; border: 1px solid var(--v105-line) !important; border-radius: 12px !important; box-shadow: none !important; }

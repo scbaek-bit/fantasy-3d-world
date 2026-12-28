@@ -347,7 +347,9 @@ UI.showArenaResult = function(res, st, _now){
     return;
   }
   const ic = UI.icon || (() => '');
-  const chip = (name, txt) => '<span class="chip">' + ic(name) + esc(txt) + '</span>';
+  /* v87: 결투장 결과 모달 — 선 SVG 아이콘 → 3D 글로시 WebP/PNG 일관 통일 */
+  const I3 = { coin: 'assets/minigames/v100-extra/item-coin-bag.png', candy: 'assets/minigames/v100-extra/item-evo-candy.png', bolt: 'assets/artpack/boosters-a/lightning_orb.webp', target: 'assets/artpack/milestones/compass.webp', spark: 'assets/artpack/suika/star.webp', sword: 'assets/items/p1/starter-iron-sword.webp', trophy: 'assets/artpack/milestones/grand_trophy.webp', replay: 'assets/artpack/boosters-b/reverse.webp', home: 'assets/artpack/milestones/portal.webp' };
+  const chip = (name, txt) => '<span class="chip ' + name + '"><img class="chip-ic-img" src="' + (I3[name] || I3.spark) + '?v=87" alt="" draggable="false">' + esc(txt) + '</span>';
   const fighters = (res.fighters || (st && st.fighters) || []);
   const hpRows = fighters.filter(f => f.side === 'p').map(f => '<div class="res-hp"><img src="' + W.portrait(f.key) + '" alt=""><div class="rh-bar"><i style="width:' + Math.max(0, Math.round(f.hp / f.maxHp * 100)) + '%"></i></div><small>' + Math.round(f.hp) + '/' + f.maxHp + '</small></div>').join('');
   let inner = '';
@@ -355,20 +357,20 @@ UI.showArenaResult = function(res, st, _now){
     const petKey = res.petKey || (cup && cup.reward.pet);
     const petHtml = petKey ? '<div class="res-pet"><img src="' + W.portrait(petKey) + '" alt=""><b>' + D.PETS[petKey].ko + '</b><small>' + (res.dupPet ? '이미 도감에 있음 · 사탕 +1' : (res.first ? '새 친구 합류!' : '다시 만난 친구')) + '</small></div>' : '';
     const bonusHtml = res.bonusPet ? '<div class="res-pet bonus"><img src="' + W.portrait(res.bonusPet) + '" alt=""><b>' + D.PETS[res.bonusPet].ko + '</b><small>연승 희귀 보너스!</small></div>' : '';
-    inner = '<div class="res-emblem"><i class="res-halo"></i>' + ic('trophy') + '</div>' +
-      '<span class="res-kicker">' + cup.ko + ' 우승!' + (res.streakMult > 1 ? ' · <em>연승 ×' + res.streakMult + '</em>' : '') + '</span>' +
+    inner = '<div class="res-emblem"><i class="res-halo"></i><img class="res-emblem-img" src="' + I3.trophy + '?v=87" alt="" draggable="false"></div>' +
+      '<span class="res-kicker">' + cup.ko + ' 우승!' + (res.streakMult > 1 ? ' · <em>연승 ×' + res.streakMult + '</em>' : '') + (res.cup === 'master' ? ' · <em>보스 격파!</em>' : '') + '</span>' +
       '<h3 class="res-title">' + (res.first ? '트로피 획득!' : '재도전 승리!') + '</h3>' +
       '<div class="res-chips">' + chip('coin', '+' + res.coins) + chip('candy', '+' + res.treats) + (res.perfectCount ? chip('bolt', 'PERFECT ×' + res.perfectCount) : '') + chip('target', '희귀 ' + Math.round((res.rareOdds || 0.1) * 100) + '% · 다음 ×' + Math.min(3, (res.streak || 1) + 1)) + '</div>' +
       (petHtml || bonusHtml ? '<div class="res-pets">' + petHtml + bonusHtml + '</div>' : '') +
       (hpRows ? '<div class="res-hps">' + hpRows + '</div>' : '') +
-      '<div class="res-btns"><button type="button" class="v9-btn solid" id="arenaAgain">' + ic('replay') + '한 번 더</button><button type="button" class="v9-btn" id="arenaBack">' + ic('home') + '광장으로</button></div>';
+      '<div class="res-btns"><button type="button" class="v9-btn solid" id="arenaAgain">한 번 더</button><button type="button" class="v9-btn" id="arenaBack">광장으로</button></div>';
   } else {
-    inner = '<div class="res-emblem lose"><i class="res-halo"></i>' + ic('sword') + '</div>' +
+    inner = '<div class="res-emblem lose"><i class="res-halo"></i><img class="res-emblem-img" src="assets/artpack/boosters-a/revival_feather.webp?v=87" alt="" draggable="false"></div>' +
       '<span class="res-kicker">' + cup.ko + '</span><h3 class="res-title">아쉬워요!</h3>' +
       '<div class="res-chips">' + (res.streakBroken ? chip('spark', '연승 ' + res.hadStreak + ' 끊김') : '') + (res.perfectCount ? chip('bolt', 'PERFECT ×' + res.perfectCount) : '') + chip('target', '회피 ' + (res.dashCount || 0) + '회') + '</div>' +
       (hpRows ? '<div class="res-hps">' + hpRows + '</div>' : '') +
       '<p class="res-sub">요리를 먹여 레벨을 올리고, 텔레그래프에 응원 돌진으로 완벽 반격해 보세요!</p>' +
-      '<div class="res-btns"><button type="button" class="v9-btn solid" id="arenaAgain">' + ic('replay') + '다시 도전</button><button type="button" class="v9-btn" id="arenaBack">' + ic('home') + '광장으로</button></div>';
+      '<div class="res-btns"><button type="button" class="v9-btn solid" id="arenaAgain">다시 도전</button><button type="button" class="v9-btn" id="arenaBack">광장으로</button></div>';
   }
   el.innerHTML = '<div class="res-card ' + (res.win ? 'win' : 'lose') + '">' + inner + '</div>';
   el.classList.add('show'); el.setAttribute('aria-hidden', 'false');

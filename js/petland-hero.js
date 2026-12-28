@@ -717,7 +717,7 @@ function nativeRigHero(cls,opt,g,gear){
      ③ 같은 KayKit 리그의 기본 머리(Knight_Head, GLB 2D 텍스처의 짙은 갈색 타원 + 흰 반짝이 43333 눈)를 정적 메시로 구워 head 뼈에 부착. */
 const _V83_CASUAL = {
   paladin:    { hide: /^Paladin_/,    helm: /^Paladin_Helmet/,    hr: 1.00, ar: 1.00, lr: 1.00, headFit: 0.86 },
-  blackknight:{ hide: /^BlackKnight_/, helm: /^BlackKnight_Head/, hr: 1.17, ar: 1.35, lr: 1.11, headFit: 0.84 },
+  blackknight:{ hide: /^BlackKnight_/, helm: /^BlackKnight_Head/, hr: 1.17, ar: 1.35, lr: 1.11, headFit: 0.84, headMul: 1.18 }, /* v87: 넓은 어깨 대비 작아 보이던 투구 해제 머리 1.18× */
   /* v85: v96 나머지 5클래스 — GLB 메시 이름 실측(assets/heroes/*.glb) 후 얼굴(Head)은 그대로 두고 몸통·팔·다리·모자/장식만 숨겨 캐주얼 프록시로 교체 */
   ninja:      { hide: /^Ninja_(ArmLeft|ArmRight|Chest|LegLeft|LegRight|Headband|Mask)$/, helm: /^Ninja_Head$/, hr: 1.00, ar: 1.00, lr: 1.00, headFit: 1.0, nativeHead: true },
   witch:      { hide: /^Witch_(ArmLeft|ArmRight|Body|LegLeft|LegRight|Hat)$/, helm: /^Witch_Head$/, hr: 1.00, ar: 1.00, lr: 1.00, headFit: 1.0, nativeHead: true }, /* v86: Witch_Glasses_* 는 얼굴 파츠라 유지(실렌더 확인) */
@@ -852,8 +852,10 @@ function _v83ApplyMysteryCasual(cls, model, opt){
         const headMesh = new THREE.Mesh(geo, fm); headMesh.name = 'v83CasualHead'; headMesh.castShadow = true; headMesh.receiveShadow = true; headMesh.frustumCulled = false;
         const hcx = (helBox.min.x + helBox.max.x) * 0.5, hcz = (helBox.min.z + helBox.max.z) * 0.5;
         const headBottom = helBox.min.y + targetH * 0.05;
-        headMesh.scale.setScalar(sc);
-        headMesh.position.set(hcx - gc.x * sc, headBottom - bb.min.y * sc, hcz - gc.z * sc + 0.02 * k);
+        /* v87: 클래스별 headMul(흑기사 1.18×) — 목 기준점(하단 중앙) 고정으로 비율만 키운다 */
+        const hs = sc * (spec.headMul || 1);
+        headMesh.scale.setScalar(hs);
+        headMesh.position.set(hcx - gc.x * hs, headBottom - bb.min.y * hs, hcz - gc.z * hs + 0.02 * k);
         headMesh.updateMatrixWorld(true);
         hb.attach(headMesh); headOk = true;
       }

@@ -44,8 +44,8 @@ body:not(.mode-field) #boothLayer { display: none !important; }
 }
 .booth-badge.on { display: inline-flex; opacity: 1; }
 .booth-badge .bb-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gds-accent, #edd095); box-shadow: 0 0 6px var(--gds-accent, #edd095); flex: 0 0 7px; }
-.booth-badge .bb-name { display: inline-block; font-size: 11px; line-height: 1; color: #DDF6EE; font-weight: 700; letter-spacing: -.01em; transform: translateY(-.5px); }
-.booth-badge .bb-go { display: inline-flex; align-items: center; justify-content: center; height: 22px; box-sizing: border-box; background: var(--gds-accent, #edd095); color: var(--gds-ink, #122019); border-radius: 999px; padding: 0 10px; font-size: 11px; font-weight: 800; line-height: 1; transform: translateY(-.5px); }
+.booth-badge .bb-name { display: inline-block; font-size: 12px; line-height: 1; color: #DDF6EE; font-weight: 700; letter-spacing: -.01em; transform: translateY(-.5px); }
+.booth-badge .bb-go { display: inline-flex; align-items: center; justify-content: center; height: 22px; box-sizing: border-box; background: var(--gds-accent, #edd095); color: var(--gds-ink, #122019); border-radius: 999px; padding: 0 10px; font-size: 12px; font-weight: 800; line-height: 1; transform: translateY(-.5px); }
 .booth-badge::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 9px; height: 9px; background: rgba(24, 48, 40, .88); border-right: 1px solid rgba(255, 255, 255, .36); border-bottom: 1px solid rgba(255, 255, 255, .36); transform: translateX(-50%) rotate(45deg); }
 .booth-badge:active { filter: brightness(1.16); }
 /* v70: 숨긴 부스(붕어빵 · 펫 버스) — [입장] 대신 '준비 중' 정적 안내 배지 (누를 수 없음) */

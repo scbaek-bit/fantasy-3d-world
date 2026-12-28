@@ -2540,6 +2540,113 @@ const C = W.cafe = {
   tipTimers: {}, coins: [], fedT: 0, bounce: [],
   W: 14.6, D: 10.4
 };
+
+/* v87(?v=87): 내 카페 상호작용 · 시각 활력 — 주문 대기 배지/말풍선 · 탭 서빙 · +코인 팝 & 가벼운 팡파르 */
+const CAFE_ORDERS = [
+  { ko: '라떼',      img: 'assets/minigames/v100/cafe-latte.png',      pay: 10 },
+  { ko: '케이크',    img: 'assets/minigames/v100/cafe-cake.png',       pay: 12 },
+  { ko: '와플',      img: 'assets/minigames/v100/cafe-waffle.png',     pay: 12 },
+  { ko: '파르페',    img: 'assets/minigames/v100/cafe-parfait.png',    pay: 14 },
+  { ko: '티',        img: 'assets/minigames/v100/cafe-tea.png',        pay: 10 },
+  { ko: '크루아상',  img: 'assets/minigames/v100/cafe-croissant.png',  pay: 11 },
+  { ko: '마키아또',  img: 'assets/minigames/v100-extra/cafe-macchiato.png', pay: 13 },
+  { ko: '아이스크림', img: 'assets/minigames/v100-extra/cafe-icecream.png', pay: 11 },
+  { ko: '머핀',      img: 'assets/minigames/v100-extra/cafe-muffin.png',    pay: 11 },
+  { ko: '버블티',    img: 'assets/minigames/v100-extra/cafe-boba.png',      pay: 13 },
+  { ko: '푸딩',      img: 'assets/minigames/v100-extra/cafe-pudding.png',   pay: 12 },
+  { ko: '샌드위치',  img: 'assets/minigames/v100-extra/cafe-sandwich.png',  pay: 14 }
+];
+let _cafeTipSndT = 0;
+const _cafeV3 = new THREE.Vector3();
+function cafePickOrder(){ return CAFE_ORDERS[(Math.random() * CAFE_ORDERS.length) | 0]; }
+function cafeOrderLayer(){
+  let layer = document.getElementById('cafeOrderLayer');
+  if (!layer) { layer = document.createElement('div'); layer.id = 'cafeOrderLayer'; layer.setAttribute('aria-hidden', 'true'); document.body.appendChild(layer); }
+  return layer;
+}
+function cafeResetOrderLayer(){ const layer = document.getElementById('cafeOrderLayer'); if (layer) { while (layer.firstChild) layer.removeChild(layer.firstChild); } }
+function cafeHideOrderBadge(v){ if (v && v._badge) v._badge.style.display = 'none'; }
+function cafeShowOrderBadge(v){
+  if (!v || !v.order) return;
+  const layer = cafeOrderLayer();
+  if (!v._badge) {
+    const el = document.createElement('div'); el.className = 'co-badge'; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<img alt="" draggable="false"><b></b><em>주문!</em><i class="co-bar"><u></u></i>';
+    layer.appendChild(el); v._badge = el;
+  }
+  const th = v._badge.querySelector('img'); if (th) { const src = v.order.img + '?v=87'; if (th.getAttribute('src') !== src) th.setAttribute('src', src); }
+  const nb = v._badge.querySelector('b'); if (nb) nb.textContent = v.order.ko;
+  v._badge.style.display = '';
+  try { v._badge.classList.remove('fresh'); void v._badge.offsetWidth; v._badge.classList.add('fresh'); } catch (e) {}
+}
+function cafePlaceOrderBadge(v, hop, cam){
+  if (!v._badge || v._badge.style.display === 'none' || !v.order || !cam) return;
+  const Wd = window.innerWidth, Hd = window.innerHeight;
+  _cafeV3.set(v.x, 1.95 + (hop || 0), v.z).project(cam); /* v87: 말풍선 위로 배지 부양(겹침 0) */
+  if (_cafeV3.z > 1 || _cafeV3.z < -1) { v._badge.style.display = 'none'; return; }
+  let sx = (_cafeV3.x * 0.5 + 0.5) * Wd, sy = (-_cafeV3.y * 0.5 + 0.5) * Hd;
+  const bw = v._badge.offsetWidth || 108, bh = v._badge.offsetHeight || 34;
+  sx = Math.max(bw * 0.5 + 6, Math.min(Wd - bw * 0.5 - 6, sx));
+  sy = Math.max(Hd * 0.34, Math.min(Hd - bh - 186, sy));
+  v._badge.style.transform = 'translate(-50%,-100%) translate(' + sx.toFixed(0) + 'px,' + sy.toFixed(0) + 'px)';
+  const bar = v._badge.querySelector('.co-bar u'); if (bar) bar.style.width = Math.max(0, Math.min(100, (v.order.t / (v.order.max || 1)) * 100)).toFixed(0) + '%';
+}
+/* 수익 수집 피드백(+코인 팝 + 가벼운 팡파르) — 팁·주문 서빙 공용 */
+W.cafeTipPop = function(amt, x, z, opt){
+  opt = opt || {}; const Cf = C; if (!Cf) return 0;
+  const g = D.game; const n = Math.max(1, Math.round(amt || 0));
+  g.coins += n; g.totalTips += n; g.tipsCollected += 1;
+  try { if (D.trackDaily) D.trackDaily('coinsEarned', n); } catch (e) {}
+  try { if (D.UI && D.UI.floatTextWorld && Cf.cam) D.UI.floatTextWorld('+' + n + ' 코인', x, (opt.y == null ? 1.42 : opt.y), z, '#FFD45E', Cf.cam, { dur: opt.big ? 1.25 : 1.0 }); } catch (e) {}
+  const now = performance.now();
+  if (now - _cafeTipSndT > 650) {
+    _cafeTipSndT = now;
+    try { const S = window.GameAudio || {}; if (S.capturePop) S.capturePop(); else if (S.coin) S.coin(); setTimeout(() => { try { S.coin && S.coin(); } catch (e) {} }, 110); } catch (e) {}
+  }
+  try { if (typeof W.onTip === 'function') W.onTip(n, x, z); } catch (e) {}
+  return n;
+};
+/* 손님 탭 서빙: 주문 대기 중인 손님에게 음식을 내면 매력도 보너스 팁 + 팡파르 */
+W.cafeServeVisitor = function(idx, opt){
+  const Cf = C; const vs = Cf.visitors || []; const v = vs[idx];
+  if (!v) return { ok: false, reason: 'nobody' };
+  if (!v.order) { if (W.cafeBubble) W.cafeBubble(v, '아직 주문 전이에요~'); if (W.cafeEmote) W.cafeEmote(v, 'question'); return { ok: false, reason: 'noorder' }; }
+  const ord = v.order; const charm = D.charm();
+  const pay = ord.pay + Math.floor(charm / 20) + (Math.random() < 0.25 ? 2 : 0);
+  v.order = null; v.orderT = rand(6.0, 10.0); v.wait = 2.2; v.tx = v.x; v.tz = v.z;
+  v.cheerT = 0.85; v.serveT = 1.0; cafeHideOrderBadge(v);
+  try { v.pet.setState('cheer', { restart: true }); } catch (e) {}
+  if (W.cafeEmote) W.cafeEmote(v, 'heart');
+  const lines = ['고마워요, 주인님!', '따뜻해~ 최고예요!', '이 맛이야! 또 올게요!'];
+  if (W.cafeBubble) W.cafeBubble(v, lines[(Math.random() * lines.length) | 0]);
+  if (Cf.fx) {
+    Cf.fx.burst(v.x, 1.0, v.z, { color: 0xffd45e, count: 16, speed: 2.2, up: 2.8, size: 0.3, life: 0.7, tex: 'star_06' });
+    Cf.fx.ring(v.x, v.z, { color: 0xffd45e, r0: 0.3, r1: 2.0, life: 0.55 });
+  }
+  W.cafeTipPop(pay, v.x, v.z, { y: 2.05, big: true }); /* v87: 말풍선/이모트 위로 +코인 팝 */
+  return { ok: true, pay, ko: ord.ko };
+};
+/* 메뉴 보드(12종) 서빙 — 대기 주문과 맞으면 그 손님에게, 없으면 손님 테이블에 바로 서빙 */
+W.cafeServeDish = function(ko){
+  const Cf = C; const vs = Cf.visitors || [];
+  const hit = vs.find(v => v.order && v.order.ko === ko);
+  if (hit) { const r = W.cafeServeVisitor(vs.indexOf(hit)); if (r && r.ok) return r; }
+  const pay = 5 + Math.floor(Math.random() * 6) + Math.floor(D.charm() / 25);
+  const v0 = vs[0];
+  if (v0) {
+    v0.cheerT = 0.85; try { v0.pet.setState('cheer', { restart: true }); } catch (e) {}
+    if (W.cafeBubble) W.cafeBubble(v0, ko + ' 맛있어요!');
+    if (W.cafeEmote) W.cafeEmote(v0, 'heart');
+    if (Cf.fx) Cf.fx.burst(v0.x, 1.0, v0.z, { color: 0xffd45e, count: 12, speed: 2.0, up: 2.6, size: 0.28, life: 0.6, tex: 'star_06' });
+    W.cafeTipPop(pay, v0.x, v0.z, { y: 2.05, big: true });
+  } else {
+    W.cafeTipPop(pay, 0, -0.6, { y: 1.6 });
+  }
+  return { ok: true, pay, ko, generic: true };
+};
+W.cafeOrderState = function(){
+  const Cf = C; return (Cf.visitors || []).map((v, i) => ({ i, ko: v.order ? v.order.ko : null, t: v.order ? +v.order.t.toFixed(1) : null, max: v.order ? v.order.max : null, x: +v.x.toFixed(2), z: +v.z.toFixed(2), badge: !!(v._badge && v._badge.style.display !== 'none') }));
+};
 W.buildCafeScene = function(){
   const Cf = C; const sc = new THREE.Scene(); Cf.scene = sc;
   sc.background = new THREE.Color(0xe6cfa8);
@@ -2699,6 +2806,7 @@ W.spawnCafePets = function(){
   while (Cf.petsGroup.children.length) { const ch = Cf.petsGroup.children.pop(); Cf.petsGroup.remove(ch); }
   Cf.pets.forEach(p => { try { p.pet.dispose(); } catch (e) {} });
   Cf.pets = []; Cf.visitors = [];
+  try { cafeResetOrderLayer(); } catch (e) {}
   const g = D.game;
   const list = (g.party || []).map(D.petByUid).filter(Boolean);
   g.captured.forEach(c => { if (list.length < 6 && !list.includes(c)) list.push(c); });
@@ -2722,7 +2830,7 @@ W.spawnCafePets = function(){
     const px = rand(-5.2, 5.2), pz = rand(-3.0, 3.4);
     pet.group.position.set(px, 0, pz);
     Cf.petsGroup.add(pet.group);
-    Cf.visitors.push({ pet, x: px, z: pz, tx: px, tz: pz, wait: rand(0.5, 2), ph: i * 2.1 });
+    Cf.visitors.push({ uid: 'vis' + i, key, pet, x: px, z: pz, tx: px, tz: pz, wait: rand(0.5, 2), ph: i * 2.1, order: null, orderT: rand(3.6, 5.6) + i * 2.2, cheerT: 0, serveT: 0, _badge: null });
   }
 };
 
@@ -2812,19 +2920,40 @@ W.updateCafe = function(dt){
     if (Cf.tipTimers[p.uid] <= 0) {
       Cf.tipTimers[p.uid] = tipBase * rand(0.8, 1.25);
       const amt = tipVal + Math.floor(Math.random() * 2);
-      g.coins += amt; g.totalTips += amt; g.tipsCollected += 1;
       if (Cf.fx) { Cf.fx.burst(p.x, 0.9 + hop, p.z, { color: 0xffd45e, count: 8, speed: 1.4, up: 2.2, size: 0.24, life: 0.55, tex: 'circle_03' }); Cf.fx.ring(p.x, p.z, { color: 0xffd45e, r0: 0.2, r1: 1.2, life: 0.4 }); }
-      if (typeof W.onTip === 'function') W.onTip(amt, p.x, p.z);
+      W.cafeTipPop(amt, p.x, p.z, { y: 1.25 + hop });
     }
   }
-  // 손님 펫
+  // 손님 펫 — v87: 주문 대기 배지·말풍선 · 탭 서빙 · +코인 팝 피드백
   for (let i = 0; i < Cf.visitors.length; i++) {
     const v = Cf.visitors[i]; v.wait -= dt;
+    if (v.cheerT > 0) v.cheerT = Math.max(0, v.cheerT - dt);
+    if (v.serveT > 0) v.serveT = Math.max(0, v.serveT - dt);
+    if (v.order) {
+      v.order.t -= dt;
+      if (v.order.t <= 0) { v.order = null; v.orderT = rand(3.2, 6.0); cafeHideOrderBadge(v); }
+    } else {
+      v.orderT = (v.orderT == null ? rand(2.0, 4.0) : v.orderT) - dt;
+      if (v.orderT <= 0) {
+        const pending = Cf.visitors.reduce((n, q) => n + (q.order ? 1 : 0), 0);
+        if (pending >= 2) { v.orderT = 1.4; }
+        else {
+        const ord = cafePickOrder();
+        v.order = { ko: ord.ko, img: ord.img, pay: ord.pay, t: 16 + Math.random() * 6 }; v.order.max = v.order.t;
+        cafeShowOrderBadge(v);
+        if (W.cafeBubble) W.cafeBubble(v, ord.ko + ' 한 잔 주세요!');
+        if (W.cafeEmote) W.cafeEmote(v, 'exclamation');
+        v.wait = Math.max(v.wait, 3.4); v.tx = v.x; v.tz = v.z;
+        }
+      }
+    }
     if (v.wait <= 0) { v.tx = rand(-5.2, 5.0); v.tz = rand(-3.0, 3.4); { const po2 = W.cafePushOut(v.tx, v.tz, 0.3); v.tx = po2[0]; v.tz = po2[1]; } v.wait = rand(2, 4.5); }
     const dx = v.tx - v.x, dz = v.tz - v.z, dist = Math.hypot(dx, dz); let moving = false;
-    if (dist > 0.15) { const k = Math.min(dist, 1.2 * dt); v.x += dx / dist * k; v.z += dz / dist * k; { const po3 = W.cafePushOut(v.x, v.z, 0.24); v.x = po3[0]; v.z = po3[1]; } moving = true; let dd = Math.atan2(dx, dz) - v.pet.group.rotation.y; while (dd > Math.PI) dd -= TAU; while (dd < -Math.PI) dd += TAU; v.pet.group.rotation.y += dd * Math.min(1, dt * 7); }
-    v.pet.group.position.set(v.x, Math.abs(Math.sin(t * 4.6 + v.ph)) * (moving ? 0.13 : 0.04), v.z);
-    v.pet.play(moving ? 'walk' : 'idle'); v.pet.update(dt); W.spinPetDecor(v.pet, t + i * 2);
+    if (v.cheerT <= 0 && dist > 0.15) { const k = Math.min(dist, 1.2 * dt); v.x += dx / dist * k; v.z += dz / dist * k; { const po3 = W.cafePushOut(v.x, v.z, 0.24); v.x = po3[0]; v.z = po3[1]; } moving = true; let dd = Math.atan2(dx, dz) - v.pet.group.rotation.y; while (dd > Math.PI) dd -= TAU; while (dd < -Math.PI) dd += TAU; v.pet.group.rotation.y += dd * Math.min(1, dt * 7); }
+    const vhop = Math.abs(Math.sin(t * 4.6 + v.ph)) * (moving ? 0.13 : 0.04) + (v.cheerT > 0 ? Math.abs(Math.sin(v.cheerT * Math.PI / 0.85)) * 0.18 : 0);
+    v.pet.group.position.set(v.x, vhop, v.z);
+    if (v.cheerT > 0) v.pet.update(dt); else { v.pet.play(moving ? 'walk' : 'idle'); v.pet.update(dt); } W.spinPetDecor(v.pet, t + i * 2);
+    cafePlaceOrderBadge(v, vhop, Cf.cam);
   }
   /* v78(#41782): 살아있는 공간 연출 — 떠다니는 먼지·벽등 호흡·벽시계 초침·행복 반짝이 */
   if (Cf.dust && Cf.dustData) { const pa = Cf.dust.geometry.attributes.position; for (let i = 0; i < Cf.dustData.length; i++) { const d = Cf.dustData[i]; pa.array[i * 3] = d.x + Math.sin(t * 0.32 + d.ph) * 0.45; pa.array[i * 3 + 1] = d.y + Math.sin(t * 0.5 + d.ph * 1.7) * 0.22; pa.array[i * 3 + 2] = d.z + Math.cos(t * 0.27 + d.ph) * 0.3; } pa.needsUpdate = true; Cf.dust.material.opacity = 0.38 + 0.10 * Math.sin(t * 0.9); }
@@ -3429,6 +3558,12 @@ function finishArena(win, opt){
     if (first && cup.id === 'bronze') D.advanceStory('battle');
     D.save();
     Ar.result = { win: true, cup: cup.id, first, coins, baseCoins, treats, streakMult, streak: g.streak, rareOdds: +rareOdds.toFixed(2), petKey: pet && !pet.dup ? cup.reward.pet : null, dupPet: !!(pet && pet.dup), bonusPet, storyAdvanced: first && cup.id === 'bronze', trainer: cup.trainer ? cup.trainer.name : '', perfectCount: Ar.perfectCount, dashCount: Ar.dashCount, maxCombo: Ar.maxCombo, fighters: Ar.fighters.map(f => ({ side: f.side, key: f.key, name: f.name, hp: f.hp, maxHp: f.maxHp, ko: f.ko })) };
+    /* v87: 보상 코인 팝 · 연승 배지 플로팅 (승리 순간 +코인 → 연승 ×N) */
+    try {
+      const pf = Ar.playerFighter; const fx0 = pf ? pf.x : 0, fz0 = pf ? pf.z : 0;
+      addFloat('+' + coins + ' 코인!', fx0, 2.7, fz0, '#FFD45E', true, 1.35);
+      if (g.streak >= 2) setTimeout(() => { try { addFloat('연승 ×' + g.streak + '!', fx0, 3.2, fz0, '#3DE0FF', false, 1.15); } catch (e) {} }, 240);
+    } catch (e) {}
     if (WIN_HOOK) { try { WIN_HOOK(Ar.result); } catch (e) {} }
   } else {
     const had = g.streak || 0; g.streak = 0; D.save();

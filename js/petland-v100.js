@@ -67,14 +67,14 @@ try {
 try {
   const st = document.createElement('style'); st.id = 'v100-inline';
   st.textContent = "@media (orientation:landscape) and (max-height:500px){ #v100Curtain .v100-cd-logo{ font-size:20px; } }\n" +
-    ".wild-label{ background:rgba(255,248,236,.94) !important; color:#181c28 !important; border:2px solid #4a3321 !important; box-shadow:0 2px 0 rgba(74,51,33,.55); font-family:'Jalnan',sans-serif !important; font-weight:400 !important; font-size:10.5px !important; padding:1px 8px 2px !important; }\n" +
+    ".wild-label{ background:rgba(255,248,236,.94) !important; color:#181c28 !important; border:2px solid #4a3321 !important; box-shadow:0 2px 0 rgba(74,51,33,.55); font-family:'Jalnan',sans-serif !important; font-weight:400 !important; font-size:12px !important; padding:1px 8px 2px !important; }\n" +
     ".wild-label.near{ background:#FFE08A !important; color:#181c28 !important; border-color:#181c28 !important; }\n" +
     ".poi-label{ font-family:'Jalnan',sans-serif !important; }\n" +
     "#cafeMenuBoard{ position:absolute; left:12px; right:12px; top:calc(env(safe-area-inset-top,0px) + 176px); z-index:70; display:flex; gap:6px; overflow-x:auto; padding:6px 8px; background:rgba(255,248,236,.94); border:2.5px solid #4a3321; border-radius:16px; box-shadow:0 4px 0 rgba(74,51,33,.5); pointer-events:auto; scrollbar-width:none; }\n" +
     "#cafeMenuBoard::-webkit-scrollbar{ display:none; }\n" +
     "#cafeMenuBoard .cm-item{ flex:none; width:58px; display:flex; flex-direction:column; align-items:center; gap:2px; background:transparent; border:0; padding:0; color:#181c28; font-family:'Jalnan',sans-serif; }\n" +
     "#cafeMenuBoard .cm-item img{ width:50px; height:50px; object-fit:contain; display:block; filter:drop-shadow(0 2px 0 rgba(74,51,33,.25)); }\n" +
-    "#cafeMenuBoard .cm-item b{ font-size:8.5px; font-weight:400; white-space:nowrap; }\n" +
+    "#cafeMenuBoard .cm-item b{ font-size:12px; font-weight:400; white-space:nowrap; }\n" +
     "body:not(.mode-cafe) #cafeMenuBoard{ display:none !important; }\n" +
     ".v100-item-ico{ width:36px; height:36px !important; display:inline-grid !important; place-items:center; }\n" +
     ".v100-item-ico img{ width:36px; height:36px; object-fit:contain; display:block; }\n" +
@@ -138,8 +138,13 @@ const CAFE_MENU = [
   b.addEventListener('click', (e) => {
     const it = e.target.closest('[data-cafe-menu]'); if (!it) return;
     try { window.GameAudio && GameAudio.click && GameAudio.click(); } catch (er) {}
-    const g = D.game; const tip = 5 + ((Math.random() * 10) | 0); g.coins = (g.coins || 0) + tip; try { D.save(); UI.refreshHud && UI.refreshHud(); } catch (er) {}
-    UI.toast(it.getAttribute('data-cafe-menu') + ' 한 잔 서빙! 손님이 팁 +' + tip + ' 코인을 남겼어요', 'good');
+    const ko = it.getAttribute('data-cafe-menu');
+    /* v87: 메뉴 보드 서빙도 카페 주문/수익 피드백(+코인 팝·가벼운 팡파르)과 연결 — 대기 주문과 맞으면 그 손님에게 서빙 */
+    let tip = 0;
+    try { if (W.cafeServeDish) { const r = W.cafeServeDish(ko); tip = (r && r.pay) || 0; } } catch (er) {}
+    if (!tip) { tip = 5 + ((Math.random() * 10) | 0); const g = D.game; g.coins = (g.coins || 0) + tip; try { D.save(); UI.refreshHud && UI.refreshHud(); } catch (er) {} }
+    try { D.save(); } catch (er) {}
+    UI.toast(ko + ' 한 잔 서빙! 손님이 팁 +' + tip + ' 코인을 남겼어요', 'good');
   });
 })();
 

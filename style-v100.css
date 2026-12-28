@@ -44,11 +44,11 @@ body.mode-field #poke { --guide-clearance: 220px; }
 #poke.v9-poke.on, .v9-poke.on { transform:translate(-50%, 0); }
 #poke .poke-portrait, .v9-poke .poke-portrait { position:relative; flex:none; width:58px; height:58px; border:none; background:transparent; box-shadow:none; border-radius:50%; display:grid; place-items:center; }
 #poke .poke-portrait img, #pokeImg, .v9-poke .poke-portrait img { width:56px !important; height:56px !important; min-width:56px; border-radius:50%; border:3px solid #181c28; background:#fff; object-fit:cover; }
-#poke .poke-name, .v9-poke .poke-name { position:absolute; left:50%; bottom:-8px; transform:translateX(-50%); background:#181c28; color:#FFE033; border:none; border-radius:999px; font-family:'Jalnan',sans-serif !important; font-size:9px; padding:1px 7px; white-space:nowrap; }
+#poke .poke-name, .v9-poke .poke-name { position:absolute; left:50%; bottom:-8px; transform:translateX(-50%); background:#181c28; color:#FFE033; border:none; border-radius:999px; font-family:'Jalnan',sans-serif !important; font-size:12px; padding:1px 7px; white-space:nowrap; }
 #poke .poke-bubble, .v9-poke .poke-bubble { flex:1; min-width:0; display:grid; grid-template-columns:1fr auto; grid-template-areas:"t b" "p b"; column-gap:8px; align-items:center; background:transparent; border:none; box-shadow:none; padding:0; color:#181c28; }
 #poke .poke-bubble b { grid-area:t; display:block; color:#d9480f; font-family:'Jalnan',sans-serif !important; font-size:12.5px; font-weight:400; margin:0; }
 #poke .poke-bubble p { grid-area:p; color:#3a2f24; font-size:12px; margin:0; line-height:1.42; word-break:keep-all; }
-#poke #pokeNext { min-height:44px; grid-area:b; align-self:center; justify-self:end; background:#FFC83D; color:#181c28; border:2.5px solid #181c28; border-radius:999px; padding:5px 12px; font-family:'Jalnan',sans-serif !important; font-size:11.5px; box-shadow:0 3px 0 #181c28; white-space:nowrap; }
+#poke #pokeNext { min-height:44px; grid-area:b; align-self:center; justify-self:end; background:#FFC83D; color:#181c28; border:2.5px solid #181c28; border-radius:999px; padding:5px 12px; font-family:'Jalnan',sans-serif !important; font-size:12px; box-shadow:0 3px 0 #181c28; white-space:nowrap; }
 @media (orientation:landscape) and (max-height:500px) {
   #poke.v9-poke, .v9-poke { bottom:calc(env(safe-area-inset-bottom,0px) + 8px) !important; width:min(48vw, 340px, max(260px, 100vw - 440px)) !important; padding:6px 8px 6px 6px; }
   #poke .poke-portrait, .v9-poke .poke-portrait { width:46px; height:46px; }
@@ -100,7 +100,7 @@ body .v9-modal .v9-sheet .v9-back { color:#181c28 !important; }
 #codexModal .codex-grid, #codexGrid { gap:8px !important; }
 
 /* ---------- ⑦ 월드맵 퍼치먼트 핀 ---------- */
-#worldMapPins.v99-map .wm-pin { transform:translate(-50%, -100%); display:inline-flex; flex-direction:row; align-items:center; gap:4px; background:linear-gradient(180deg,#FFFDF4 0%,#F7E3B8 100%) !important; color:#3a2a1c !important; border:2.5px solid #6b4a2a !important; border-radius:12px 12px 12px 12px !important; padding:3px 9px 3px 7px !important; font-family:'Jalnan',sans-serif !important; font-size:10.5px !important; box-shadow:0 3px 0 rgba(74,51,33,.55), inset 0 1px 0 rgba(255,255,255,.8) !important; white-space:nowrap; letter-spacing:-.01em; }
+#worldMapPins.v99-map .wm-pin { transform:translate(-50%, -100%); display:inline-flex; flex-direction:row; align-items:center; gap:4px; background:linear-gradient(180deg,#FFFDF4 0%,#F7E3B8 100%) !important; color:#3a2a1c !important; border:2.5px solid #6b4a2a !important; border-radius:12px 12px 12px 12px !important; padding:3px 9px 3px 7px !important; font-family:'Jalnan',sans-serif !important; font-size:12px !important; box-shadow:0 3px 0 rgba(74,51,33,.55), inset 0 1px 0 rgba(255,255,255,.8) !important; white-space:nowrap; letter-spacing:-.01em; }
 #worldMapPins.v99-map .wm-pin::after { content:''; position:absolute; left:50%; bottom:-9px; width:12px; height:12px; transform:translateX(-50%) rotate(45deg); background:#F7E3B8; border-right:2.5px solid #6b4a2a; border-bottom:2.5px solid #6b4a2a; border-radius:0 0 3px 0; z-index:-1; }
 #worldMapPins.v99-map .wm-pin .ico { width:12px; height:12px; color:#B5561A; }
 #worldMapPins.v99-map .wm-pin.wm-key::before { display:none !important; content:none !important; }
@@ -150,7 +150,7 @@ body .v9-modal .v9-sheet .v9-back { color:#181c28 !important; }
 /* ---------- v10.0: 펫 상태 모달 크림 내부 대비 ---------- */
 #petStatusModal .sheet-title { flex-direction:column; align-items:flex-start; gap:0; line-height:1.15; }
 #petStatusModal .sheet-title b { white-space:nowrap; font-size:17px; }
-#petStatusModal .sheet-title span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; font-size:11px; color:#4a3321 !important; opacity:1; }
+#petStatusModal .sheet-title span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; font-size:12px; color:#4a3321 !important; opacity:1; }
 #petStatusModal .ps-rename label { color:#4a3321 !important; opacity:1; }
 #petStatusModal .ps-rename input { background:#fff !important; color:#181c28 !important; border:2.5px solid #181c28 !important; border-radius:12px; }
 #petStatusModal .ps-rename input::placeholder { color:#8a7a66 !important; }

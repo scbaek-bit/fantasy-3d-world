@@ -20,7 +20,7 @@
 #arcadeHubModal #arcadeBody .v98-top .arc-master > .ico { color: var(--cp-yellow); }
 #arcadeHubModal #arcadeBody .v98-top .arc-master b,
 #arcadeHubModal #arcadeBody .v98-top .arc-master span { color: #fff !important; }
-#arcadeHubModal #arcadeBody .v98-top .arc-master span { opacity: .92; font-weight: 800; font-size: 11px; }
+#arcadeHubModal #arcadeBody .v98-top .arc-master span { opacity: .92; font-weight: 800; font-size: 12px; }
 #arcadeHubModal #arcadeBody .v98-top .arc-xp { background: rgba(8, 16, 48, .62); border: 2px solid rgba(255, 255, 255, .28); height: 10px; margin-top: 5px; }
 #arcadeHubModal #arcadeBody .v98-top .arc-xp i { background: linear-gradient(90deg, #FFE033, #FF9E10); border-radius: 999px; }
 #arcadeHubModal #arcadeBody .v98-top .arc-hot { background: rgba(255, 255, 255, .16); border: 2px solid rgba(255, 255, 255, .34); border-radius: 14px; color: #fff; padding: 7px 10px; }
@@ -31,11 +31,11 @@
 /* ---- v9.6 상단 액션 바(교환소·패스·출석·스타터)는 그대로 유지 ---- */
 #arcadeHubModal #arcadeBody .v96-hubbar { margin: 0; gap: 7px; }
 #arcadeHubModal #arcadeBody .v96-hubbtns { gap: 6px; }
-#arcadeHubModal #arcadeBody .v96-hbtn { min-height: 52px; padding: 7px 3px; font-size: 11px; }
+#arcadeHubModal #arcadeBody .v96-hbtn { min-height: 52px; padding: 7px 3px; font-size: 12px; }
 
 /* ---- 플레이 모드 ---- */
 #arcadeHubModal #arcadeBody .v98-mode-row { gap: 6px; align-items: center; }
-#arcadeHubModal #arcadeBody .v98-mode-row > span { color: #FFE9A8; font-weight: 800; font-size: 11.5px; }
+#arcadeHubModal #arcadeBody .v98-mode-row > span { color: #FFE9A8; font-weight: 800; font-size: 12px; }
 #arcadeHubModal #arcadeBody .v98-mode-row .arc-mode { background: #FFFFFF; color: var(--cp-ink); border: 2.5px solid var(--cp-ink) !important; border-radius: 999px !important; box-shadow: 0 3px 0 var(--cp-ink); font-family: var(--font-display); font-size: 12.5px; min-height: 36px; padding: 0 12px; }
 #arcadeHubModal #arcadeBody .v98-mode-row .arc-mode.on { background: linear-gradient(180deg, #FFE86A, #FFC83D) !important; color: var(--cp-ink) !important; border-color: var(--cp-ink) !important; box-shadow: 0 3px 0 var(--cp-ink) !important; }
 
@@ -43,7 +43,7 @@
 #arcadeHubModal .v98-listhead { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
 #arcadeHubModal .v98-count { display: inline-flex; align-items: baseline; gap: 4px; background: var(--cp-yellow); color: var(--cp-ink); border: 2.5px solid var(--cp-ink); border-radius: 999px; padding: 2px 11px 3px; font-family: var(--font-display); font-size: 12px; box-shadow: 0 2px 0 var(--cp-ink); white-space: nowrap; }
 #arcadeHubModal .v98-count b { font-family: var(--font-num); font-size: 16px; }
-#arcadeHubModal .v98-lhint { flex: 1 1 auto; min-width: 0; color: #DCE8FF; font-size: 11.5px; font-weight: 800; opacity: .95; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#arcadeHubModal .v98-lhint { flex: 1 1 auto; min-width: 0; color: #DCE8FF; font-size: 12px; font-weight: 800; opacity: .95; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---- 목록 ---- */
 #arcadeHubModal #arcadeBody .v98-list { display: flex; flex-direction: column; gap: 8px; }
@@ -78,7 +78,7 @@
 #arcadeHubModal .v98-thumb { position: relative; width: 86px; height: 86px; padding: 0; flex: none; border-radius: 16px; border: 3px solid var(--cp-ink); box-shadow: 0 3px 0 var(--cp-ink); background: var(--gc); overflow: hidden; cursor: pointer; }
 #arcadeHubModal .v98-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 #arcadeHubModal .v98-thumb:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--cp-ink); }
-#arcadeHubModal .v98-thumb-stars { position: absolute; top: 3px; right: 3px; background: var(--cp-ink); color: var(--cp-yellow); font-family: var(--font-num); font-size: 11.5px; line-height: 1; padding: 3px 6px 2px; border-radius: 999px; border: 2px solid #fff; }
+#arcadeHubModal .v98-thumb-stars { position: absolute; top: 3px; right: 3px; background: var(--cp-ink); color: var(--cp-yellow); font-family: var(--font-num); font-size: 12px; line-height: 1; padding: 3px 6px 2px; border-radius: 999px; border: 2px solid #fff; }
 #arcadeHubModal .v98-thumb-play { position: absolute; left: 4px; bottom: 4px; width: 25px; height: 25px; display: grid; place-items: center; background: var(--gc); color: #fff; border: 2px solid var(--cp-ink); border-radius: 50%; box-shadow: 0 2px 0 rgba(0, 0, 0, .3); }
 #arcadeHubModal .v98-thumb-play svg { width: 14px; height: 14px; min-width: 14px; min-height: 14px; }
 
@@ -86,11 +86,11 @@
 #arcadeHubModal .v98-info { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 #arcadeHubModal .v98-titlerow { display: flex; align-items: center; gap: 6px; min-width: 0; }
 #arcadeHubModal .v98-sub { display: flex; align-items: center; gap: 6px; min-width: 0; }
-#arcadeHubModal .v98-qtag { flex: none; font-style: normal; font-family: var(--font-display); font-size: 10.5px; line-height: 1.35; background: var(--gc); color: #fff; border: 2px solid var(--cp-ink); border-radius: 999px; padding: 1px 8px; text-shadow: 0 1px 0 rgba(0, 0, 0, .3); }
-#arcadeHubModal .v98-en { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-num); font-size: 11px; letter-spacing: .03em; color: #6A6053; }
+#arcadeHubModal .v98-qtag { flex: none; font-style: normal; font-family: var(--font-display); font-size: 12px; line-height: 1.35; background: var(--gc); color: #fff; border: 2px solid var(--cp-ink); border-radius: 999px; padding: 1px 8px; text-shadow: 0 1px 0 rgba(0, 0, 0, .3); }
+#arcadeHubModal .v98-en { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-num); font-size: 12px; letter-spacing: .03em; color: #6A6053; }
 
 #arcadeHubModal .v98-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-#arcadeHubModal .v98-chips .v98-chip { display: inline-flex; align-items: center; gap: 3px; border: 2px solid var(--cp-ink); border-radius: 999px; padding: 1px 7px 2px; font-size: 10.5px; font-weight: 800; line-height: 1.4; white-space: nowrap; }
+#arcadeHubModal .v98-chips .v98-chip { display: inline-flex; align-items: center; gap: 3px; border: 2px solid var(--cp-ink); border-radius: 999px; padding: 1px 7px 2px; font-size: 12px; font-weight: 800; line-height: 1.4; white-space: nowrap; }
 #arcadeHubModal .v98-chips .v98-chip svg { width: 11px; height: 11px; min-width: 11px; min-height: 11px; }
 #arcadeHubModal .v98-chips .ch-best { background: linear-gradient(180deg, #FFE86A, #FFC83D); color: var(--cp-ink); box-shadow: 0 2px 0 var(--cp-ink); }
 #arcadeHubModal .v98-chips .ch-best svg { color: #A85E00; }
@@ -145,14 +145,14 @@
 /* ---- 펼침 상세 ---- */
 #arcadeHubModal .v98-detail { display: none; flex-direction: column; gap: 7px; padding-top: 8px; border-top: 2px dashed rgba(26, 28, 32, .22); }
 #arcadeHubModal .arc-card.open .v98-detail { display: flex; }
-#arcadeHubModal .v98-desc { margin: 0; font-size: 11.5px; line-height: 1.45; font-weight: 700; color: #4C4438; word-break: keep-all; }
+#arcadeHubModal .v98-desc { margin: 0; font-size: 12px; line-height: 1.45; font-weight: 700; color: #4C4438; word-break: keep-all; }
 #arcadeHubModal .v98-detail .ac-meta { gap: 5px; }
 #arcadeHubModal .v98-detail .pity-gauge { margin-top: 2px; }
 
 /* ---- 생존 모드 버튼 · 강화 상점 (크림 카드 위 가독성) ---- */
 #arcadeHubModal .v98-detail .arc-sv-modes { gap: 5px; }
-#arcadeHubModal .v98-detail .arc-sv-modes > span { color: var(--cp-ink); font-weight: 800; font-size: 11.5px; }
-#arcadeHubModal .v98-detail .arc-sv-modes button { background: #FFFFFF; color: var(--cp-ink); border: 2.5px solid var(--cp-ink); border-radius: 999px; box-shadow: 0 2px 0 var(--cp-ink); font-family: var(--font-display); font-size: 11.5px; min-height: 36px; padding: 0 11px; }
+#arcadeHubModal .v98-detail .arc-sv-modes > span { color: var(--cp-ink); font-weight: 800; font-size: 12px; }
+#arcadeHubModal .v98-detail .arc-sv-modes button { background: #FFFFFF; color: var(--cp-ink); border: 2.5px solid var(--cp-ink); border-radius: 999px; box-shadow: 0 2px 0 var(--cp-ink); font-family: var(--font-display); font-size: 12px; min-height: 36px; padding: 0 11px; }
 #arcadeHubModal .v98-detail .arc-sv-modes button.on { background: linear-gradient(180deg, #8FE9FF, #3DE0FF) !important; color: var(--cp-ink); border-color: var(--cp-ink); box-shadow: 0 2px 0 var(--cp-ink); }
 #arcadeHubModal .v98-detail .sv-shop-note { color: #6A6053; opacity: 1; font-weight: 800; }
 
@@ -177,7 +177,7 @@
   #arcadeHubModal #arcadeBody .v98-top { padding: 6px 8px; }
   #arcadeHubModal #arcadeBody .v98-top .arc-master { padding: 5px 8px; }
   #arcadeHubModal #arcadeBody .v96-hubbar { gap: 5px; }
-  #arcadeHubModal #arcadeBody .v96-hbtn { min-height: 44px; padding: 4px 2px; font-size: 10px; }
+  #arcadeHubModal #arcadeBody .v96-hbtn { min-height: 44px; padding: 4px 2px; font-size: 12px; }
   #arcadeHubModal .v98-listhead { margin-top: 0; }
   #arcadeHubModal #arcadeBody .arc-card.v98-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 0; align-items: center; padding: 7px 10px 7px 13px !important; }
   #arcadeHubModal .v98-main { grid-template-columns: 66px minmax(0, 1fr); gap: 9px; }
@@ -186,7 +186,7 @@
   #arcadeHubModal .v98-sub { display: none; }
   #arcadeHubModal .v98-act { flex-direction: column; gap: 4px; }
   #arcadeHubModal #arcadeBody .arc-card .v98-play { min-height: 44px; height: 44px !important; font-size: 15px !important; flex: none; padding: 0 16px; }
-  #arcadeHubModal #arcadeBody .arc-card .v98-more { min-height: 32px; height: 32px; font-size: 11.5px !important; }
+  #arcadeHubModal #arcadeBody .arc-card .v98-more { min-height: 32px; height: 32px; font-size: 12px !important; }
   #arcadeHubModal .v98-detail, #arcadeHubModal #arcadeBody .arc-card .arc-stages { grid-column: 1 / -1; }
 }
 
@@ -251,7 +251,7 @@ body.chips-collapsed .v9-chips { display: none !important; }
 body.mode-field .v9-quest { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: min(58vw, 236px); min-height: 0; padding: 4px 8px !important; }
 body.mode-field .v9-quest span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body.mode-field .v9-herohud { padding: 3px 7px 4px !important; gap: 2px !important; }
-body.mode-field .v9-herohud .hh-top { font-size: 10px; line-height: 1.05; }
+body.mode-field .v9-herohud .hh-top { font-size: 12px; line-height: 1.05; }
 body.mode-field .v9-herohud .hh-bars i { height: 6px; }
 body.mode-field .v9-herohud .hh-bars i.hh-xp { height: 3px; }
 body.mode-field .v9-coins { padding: 3px 7px !important; }
@@ -280,7 +280,7 @@ body.mode-field .v9-coins { padding: 3px 7px !important; }
 @keyframes pdIntro3 { 0% { opacity: 0; transform: translate(-50%, -40%) scale(.85); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 82% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -60%) scale(.96); } }
 
 /* ---- 11) 상점 변경권 카드 ---- */
-.shop-card .sc-ticket-badge { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-display); font-size: 11px; background: #FFE033; color: var(--cp-ink); border: 2px solid var(--cp-ink); border-radius: 999px; padding: 1px 8px; margin-left: 4px; }
+.shop-card .sc-ticket-badge { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-display); font-size: 12px; background: #FFE033; color: var(--cp-ink); border: 2px solid var(--cp-ink); border-radius: 999px; padding: 1px 8px; margin-left: 4px; }
 
 /* ---- 12) 두더지 팡! — 굵은 잘난체 콤보/점수 팝업 (paint-order: stroke fill) ---- */
 .mk-pop, .mk-banner, .mk-combo { font-family: var(--font-display) !important; font-weight: 400 !important; paint-order: stroke fill; }
@@ -350,7 +350,7 @@ body.chips-collapsed #infoRail, body.chips-collapsed #v96FtueSkip, body.chips-co
 body.chips-collapsed .v96-storychip, body.chips-collapsed #coinChip { display: none !important; }
 
 /* 5) 상인 말풍선(중앙 박스) → 하단 가장자리의 슬림 토스트 (#41850) */
-.v96-npc { left: 50%; bottom: calc(env(safe-area-inset-bottom,0px) + 8px) !important; top: auto !important; transform: translate(-50%, 6px); padding: 3px 12px !important; font-size: 11px !important; max-width: 76vw; border-width: 2px !important; box-shadow: 0 2px 0 var(--cp-ink) !important; border-radius: 999px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v96-npc { left: 50%; bottom: calc(env(safe-area-inset-bottom,0px) + 8px) !important; top: auto !important; transform: translate(-50%, 6px); padding: 3px 12px !important; font-size: 12px !important; max-width: 76vw; border-width: 2px !important; box-shadow: 0 2px 0 var(--cp-ink) !important; border-radius: 999px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .v96-npc.on { transform: translate(-50%, 0); }
 @media (orientation: landscape) and (max-height: 500px) { .v96-npc { bottom: calc(env(safe-area-inset-bottom,0px) + 4px) !important; } }
 
@@ -388,21 +388,21 @@ body.cutting #emoteLayer { display: none !important; }
 .v96-unified .vu-chip > i { flex: none; width: 26px; height: 26px; border-radius: 8px; background: #1A1C20; color: #FFC83D; display: grid; place-items: center; font-style: normal; }
 .v96-unified .vu-chip > i svg { width: 18px; height: 18px; }
 .v96-unified .vu-chip b { font-family: var(--font-display); font-size: 12px; line-height: 1.15; }
-.v96-unified .vu-chip > span { display: block; font-size: 10.5px; font-weight: 700; opacity: .75; white-space: nowrap; }
+.v96-unified .vu-chip > span { display: block; font-size: 12px; font-weight: 700; opacity: .75; white-space: nowrap; }
 .v96-unified .vu-chip:first-child > span { display: inline; }
 .v96-unified .vu-chip { flex-wrap: wrap; }
 .saga-map { width: 100%; margin: 4px 0 2px; padding: 7px 8px 4px; border-radius: 16px; background: rgba(10,16,30,.55); border: 2px solid rgba(255,255,255,.18); box-sizing: border-box; }
 .saga-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 2px; }
 .saga-head b { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-display); font-size: 12.5px; color: #FFE033; }
 .saga-head b .ico svg { width: 15px; height: 15px; }
-.saga-head span { font-family: var(--font-display); font-size: 10.5px; color: #C9D2E6; }
+.saga-head span { font-family: var(--font-display); font-size: 12px; color: #C9D2E6; }
 .saga-map svg { display: block; width: 100%; height: auto; overflow: visible; }
 .saga-pet { transition: transform .85s cubic-bezier(.3,1.55,.5,1); }
 .saga-pet.hop .saga-pet-in { animation: sagaHop .55s ease-in-out 2; transform-origin: 0 0; }
 @keyframes sagaHop { 0%,100% { transform: translateY(0) scale(1); } 45% { transform: translateY(-5px) scale(1.08); } }
 
 /* 8) 붕어빵/블럭/타일/정리 헤더 부제 줄바꿈 (… 잘림 제거) + 점수박스 */
-.v96-title span { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.18; font-size: 10px; }
+.v96-title span { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.18; font-size: 12px; }
 .v96-scorebox { padding: 2px 11px; overflow: visible; }
 .v96-scorebox small { white-space: nowrap; }
 
@@ -414,7 +414,7 @@ body.mode-arcade #arcadePlay { background: #0c1222; }
 .v96-hud .v96-title b { color: #fff; font-size: 14.5px; }
 .v96-hud .v96-title span { color: #DDE4F2; opacity: .92; }
 .v96-hud .v96-scorebox { background: rgba(10,14,24,.82); border: 2px solid #fff; border-radius: 999px; padding: 1px 12px 2px; flex-direction: row; align-items: baseline; gap: 3px; flex-wrap: wrap; justify-content: flex-end; }
-.v96-hud .v96-scorebox .v96-tag { flex-basis: 100%; text-align: right; font-size: 9.5px; }
+.v96-hud .v96-scorebox .v96-tag { flex-basis: 100%; text-align: right; font-size: 12px; }
 .v96-hud .v96-subhead { min-height: 0 !important; }
 .v96-hud .v96-stage { position: relative; z-index: 1; }
 .v96-hud .v96-cv { border: 0 !important; border-radius: 16px !important; box-shadow: 0 6px 18px rgba(0,0,0,.35) !important; background: transparent !important; }
@@ -424,10 +424,10 @@ body.mode-arcade #arcadePlay { background: #0c1222; }
 #blockHud .v96-stage { background-image: url('assets/minigames/blockblast-bg.jpg?v=37'); }
 #bungeoHud .v96-stage { background: url('assets/minigames/bungeo-bg.jpg?v=37') center/cover no-repeat; border-radius: 18px; margin: 0 2px; }
 #bungeoHud .v96-cv { opacity: 1; } /* v10.3: 구 v9.8의 0.001 숨김 규칙 제거 — v10.0에서 캔버스 가시성 복구, v10.3에서 근본 정리(캔버스가 잘못 숨으면 전면 백지가 된다) */
-.v96-hud .v96-foot { background: rgba(14,18,28,.62) !important; color: #fff !important; border: 0 !important; box-shadow: none !important; border-radius: 999px; padding: 4px 12px !important; font-size: 10px !important; line-height: 1.25; margin: 0 auto; max-width: 94%; opacity: .92; animation: v99HintFade .8s ease 7s forwards; }
+.v96-hud .v96-foot { background: rgba(14,18,28,.62) !important; color: #fff !important; border: 0 !important; box-shadow: none !important; border-radius: 999px; padding: 4px 12px !important; font-size: 12px !important; line-height: 1.25; margin: 0 auto; max-width: 94%; opacity: .92; animation: v99HintFade .8s ease 7s forwards; }
 .v96-hud .v96-foot .v96-helper { background: linear-gradient(180deg,#FFA3D6,#FF3D9C) !important; color: #fff !important; border: 2px solid #1A1C20 !important; box-shadow: 0 2px 0 #1A1C20 !important; padding: 3px 10px !important; font-size: 12px; }
 @keyframes v99HintFade { to { opacity: .45; } }
-.v96-hud .v96-hintbar { background: rgba(14,18,28,.72) !important; border: 2px solid rgba(255,255,255,.26) !important; padding: 3px 10px; font-size: 11px; }
+.v96-hud .v96-hintbar { background: rgba(14,18,28,.72) !important; border: 2px solid rgba(255,255,255,.26) !important; padding: 3px 10px; font-size: 12px; }
 .v96-hud .v96-tbox { box-shadow: 0 2px 0 var(--cp-ink); padding: 3px 8px; }
 
 /* 10) 아케이드 진행도 칩/플로팅 텍스트 불투명 유지 (#41889) */
@@ -436,8 +436,8 @@ body.mode-arcade #arcadePlay { background: #0c1222; }
 
 /* 12) 받아치기 바 = 카페 전용 작은 코너 칩 (#42175) · 코인 칩 잉크색 대비 (#42187) */
 #v96Retort.v96-retort { left: auto !important; right: 10px; bottom: calc(env(safe-area-inset-bottom,0px) + 14px) !important; transform: none !important; padding: 3px 8px; gap: 4px; background: rgba(20,24,34,.78); border-radius: 999px; max-width: 92vw; }
-#v96Retort .vr-lbl { font-size: 10px; }
-#v96Retort button { padding: 2px 8px !important; font-size: 11px !important; border-width: 2px !important; }
+#v96Retort .vr-lbl { font-size: 12px; }
+#v96Retort button { padding: 2px 8px !important; font-size: 12px !important; border-width: 2px !important; }
 #v96Retort .vr-buff { display: none; }
 .v9-coins .vc, .v9-coins .vc b, .v9-coins .vc svg { color: #181c28 !important; -webkit-text-stroke: 0 !important; }
 #coinChip { background: #FFF8E8 !important; }
@@ -460,8 +460,8 @@ body.chips-collapsed .v9-infrail { display: none !important; }
 #hudMenu .hm-item svg { width: 20px; height: 20px; padding: 5px; box-sizing: content-box; border-radius: 12px; background: #FFC83D; color: var(--cp-ink); border: 2px solid var(--cp-ink); }
 #hudMenu .hm-item:nth-child(2) svg { background: #FFA3D6; } #hudMenu .hm-item:nth-child(3) svg { background: #9FE3FF; }
 #hudMenu .hm-item:nth-child(4) svg { background: #B8F0A8; } #hudMenu .hm-item:nth-child(5) svg { background: #C9B6FF; } #hudMenu .hm-item:nth-child(6) svg { background: #FFD9A8; }
-#hudMenu .hm-item b, .v9-hudmenu .hm-item b, .hm-item#hmClassSwitch b { color: var(--cp-ink) !important; font-size: 11.5px; }
-#hudMenu .hm-item small { color: #4A5568 !important; opacity: 1; font-size: 9px; font-weight: 700; }
+#hudMenu .hm-item b, .v9-hudmenu .hm-item b, .hm-item#hmClassSwitch b { color: var(--cp-ink) !important; font-size: 12px; }
+#hudMenu .hm-item small { color: #4A5568 !important; opacity: 1; font-size: 12px; font-weight: 700; }
 #arcadePlay .v9-back, .v9-modal .v9-back { color: var(--cp-ink) !important; }
 
 /* 15) 모달 시트 상단 잘림 방지 (#42225/#42294) */
@@ -475,12 +475,12 @@ body.chips-collapsed .v9-infrail { display: none !important; }
 #hudEditBar.v9-editbar { left: 50%; right: auto; transform: translateX(-50%) translateY(12px); bottom: calc(env(safe-area-inset-bottom,0px) + 8px); top: auto !important; display: flex; flex-direction: column; gap: 5px; padding: 6px 8px; border-radius: 18px; background: rgba(18,22,32,.94); border: 2.5px solid #FFE033; max-width: 96vw; z-index: 80; }
 #hudEditBar.on { display: flex !important; transform: translateX(-50%) translateY(0); }
 #hudEditBar .eb-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
-#hudEditBar .eb-txt { font-family: var(--font-display); font-size: 10.5px; color: #FFE033; white-space: nowrap; }
+#hudEditBar .eb-txt { font-family: var(--font-display); font-size: 12px; color: #FFE033; white-space: nowrap; }
 #hudEditBar .eb-pad { display: flex; flex-direction: column; align-items: center; gap: 3px; }
 #hudEditBar .eb-pad-mid { display: flex; gap: 3px; align-items: center; }
 #hudEditBar .eb-arrow, #hudEditBar .eb-size { width: 34px; height: 30px; border-radius: 9px; border: 2px solid #181c28; background: #FFF8E8; color: #181c28; font-weight: 900; font-size: 15px; font-family: var(--font-display); line-height: 1; padding: 0; box-shadow: 0 2px 0 #181c28; }
 #hudEditBar .eb-size { background: #9FE3FF; }
-#hudEditBar .eb-presets button, #hudEditBar #hudEditReset, #hudEditBar #hudEditSwap, #hudEditBar #hudEditDone { border: 2.5px solid #181c28; border-radius: 999px; padding: 4px 11px; background: #FFF8E8; color: #181c28; font-family: var(--font-display); font-size: 11.5px; font-weight: 800; box-shadow: 0 2px 0 #181c28; }
+#hudEditBar .eb-presets button, #hudEditBar #hudEditReset, #hudEditBar #hudEditSwap, #hudEditBar #hudEditDone { border: 2.5px solid #181c28; border-radius: 999px; padding: 4px 11px; background: #FFF8E8; color: #181c28; font-family: var(--font-display); font-size: 12px; font-weight: 800; box-shadow: 0 2px 0 #181c28; }
 #hudEditBar #hudEditDone { background: #FFC83D; }
 #hudEditBar #hudEditSwap.on { background: #FFA3D6; }
 body.hud-edit .hud-drag.sel { outline: 3px solid #FFE033 !important; outline-offset: 4px; background: rgba(255,224,51,.22) !important; }
@@ -514,7 +514,7 @@ body.hud-edit .hud-drag.sel { outline: 3px solid #FFE033 !important; outline-off
 #worldMapModal #worldMapCanvas { opacity: 0.001; }
 #worldMapPins.v99-map { position: absolute; inset: 0; overflow: hidden; border-radius: 18px; }
 #worldMapPins.v99-map .wm-extra { display: none !important; }
-#worldMapPins.v99-map .wm-pin { transform: translate(-50%, -50%); background: rgba(24,28,40,.82) !important; color: #fff !important; border: 2px solid #fff; border-radius: 999px; padding: 3px 8px; font-family: var(--font-display); font-size: 11px; box-shadow: 0 3px 0 rgba(0,0,0,.45); white-space: nowrap; }
+#worldMapPins.v99-map .wm-pin { transform: translate(-50%, -50%); background: rgba(24,28,40,.82) !important; color: #fff !important; border: 2px solid #fff; border-radius: 999px; padding: 3px 8px; font-family: var(--font-display); font-size: 12px; box-shadow: 0 3px 0 rgba(0,0,0,.45); white-space: nowrap; }
 #worldMapPins.v99-map .wm-pin.wm-key::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #FFC83D; margin-right: 4px; vertical-align: middle; box-shadow: 0 0 0 2px #181c28; }
 #worldMapModal .wm-close { color: #181c28 !important; background: #FFF8E8 !important; border: 2.5px solid #181c28; border-radius: 999px; font-weight: 800; }
 
@@ -528,7 +528,7 @@ body.hud-edit .hud-drag.sel { outline: 3px solid #FFE033 !important; outline-off
 .v9-act.sub.jump { background: url('assets/ui/ctl-btn-jump.png?v=37') center/contain no-repeat !important; border: 0 !important; box-shadow: none !important; opacity: .82; }
 .v9-act.main > svg, .v9-act.sub > svg { opacity: 0; }
 .v9-act:active { transform: scale(.92) !important; opacity: 1 !important; }
-.v9-act > .act-tag { position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); background: rgba(24,28,40,.72); color: #fff; border-radius: 999px; padding: 0 6px; font-size: 9.5px; white-space: nowrap; }
+.v9-act > .act-tag { position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); background: rgba(24,28,40,.72); color: #fff; border-radius: 999px; padding: 0 6px; font-size: 12px; white-space: nowrap; }
 .v9-act.main > .act-tag { bottom: -2px; }
 
 /* 22) 전체 메뉴 PNG 아이콘 2×3 (#42395) */

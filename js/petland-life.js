@@ -381,7 +381,7 @@ W.cafeAIInit = function(){
     const keys = Object.keys(TRAITS);
     return { uid: cp.uid, key: cp.ent.key, trait: keys[(i * 5 + Math.floor(rng() * 6)) % keys.length], needs: { hunger: 35 + rng() * 45, fun: 35 + rng() * 45, social: 35 + rng() * 45, energy: 35 + rng() * 45 }, mood: 60 + Math.floor(rng() * 25), target: null, cur: null, action: 'idle', actionT: 0, inside: true, line: '' };
   });
-  AI.skeleton = null; AI.chatterT = 8; AI.selected = null; W.renderCafePetCard();
+  AI.skeleton = null; AI.chatterT = 8; AI.selected = null; AI.greetT = 0.55; W.renderCafePetCard();
   if (Cf.visitors) Cf.visitors.forEach(() => {});
 };
 W.cafeSpawnSkeleton = function(){
@@ -398,6 +398,15 @@ W.cafeClearSkeleton = function(){ const Cf = W.cafe; if (AI.skeleton) { try { Cf
 W.updateCafeAI = function(dt){
   const Cf = W.cafe; if (!Cf || !Cf.pets) return;
   const t = Cf.t || 0; const ads = cafeAdj();
+  /* v87: 카페 입장 인사 — 주인 펫·손님 말풍선/이모트를 1회 선명하게 띄운다 */
+  if (AI.greetT > 0) {
+    AI.greetT -= dt;
+    if (AI.greetT <= 0) {
+      const GL = ['어서 오세요, 주인님!', '오늘 카페 영업 시작!'];
+      (Cf.pets || []).slice(0, 1).forEach((cp, i) => { setTimeout(() => { try { if (D.app && D.app.mode === 'cafe') { W.cafeBubble(cp, GL[0]); W.cafeEmote(cp, 'heart'); try { cp.pet.setState('cheer', { restart: true }); cp.cheerT = 0.7; } catch (e) {} } } catch (e) {} }, 0); });
+      (Cf.visitors || []).slice(0, 1).forEach((v, i) => { setTimeout(() => { try { if (D.app && D.app.mode === 'cafe') { W.cafeBubble(v, '어서 와요! 좋은 냄새~'); W.cafeEmote(v, 'music'); } } catch (e) {} }, 2600); });
+    }
+  }
   // 스켈레톤 손님 행동
   if (AI.skeleton) {
     const sk = AI.skeleton; sk.wait -= dt;
@@ -485,7 +494,18 @@ W._aiDebug = { scoreOption, cafeAdj, needDeficit };
 W.cafeEmote = function(cp, kind){ if (!cp || !W.cafe.cam) return; const hy = (cp.pet && cp.pet.height ? cp.pet.height : 0.72) + 0.35; if (UI.emoteAt) UI.emoteAt(kind, cp.x, hy, cp.z, W.cafe.cam, 1.5); };
 const _bubbleT = {};
 W.applyVisibilityPrefs = function(){ const sh = D.game.settings.showRemotePets !== false; const Cf = W.cafe; if (Cf && Cf.visitors) Cf.visitors.forEach(v => { if (v.pet) v.pet.group.visible = sh; }); if (W.multiplayer && W.multiplayer.peers) Object.values(W.multiplayer.peers).forEach(p => { if (p.model) p.model.group.visible = sh; }); };
-W.cafeBubble = function(cp, text){ if (!D.game.settings.showBubbles === false) {} if (D.game.settings.showBubbles === false) return; if (!cp || !text) return; const now = performance.now(); if (_bubbleT[cp.uid] && now - _bubbleT[cp.uid] < 2600) return; _bubbleT[cp.uid] = now; cp.bubble = { text, t: 2.4 }; const el = document.createElement('div'); el.className = 'cafe-bubble'; el.textContent = text; const layer = document.getElementById('cafeBubbleLayer'); if (layer) { layer.appendChild(el); setTimeout(() => { try { el.remove(); } catch (e) {} }, 2500); } if (AI.selected === cp.uid) W.renderCafePetCard(); };
+/* v87: 카페 말풍선 — 존재하지 않던 #cafeBubbleLayer 대신 3D 머리 위로 따라다니는 UI.bubbleAt 으로 렌더(펫·손님 공용) */
+W.cafeBubble = function(cp, text){
+  if (D.game.settings.showBubbles === false) return; if (!cp || !text) return;
+  const now = performance.now(); if (_bubbleT[cp.uid] && now - _bubbleT[cp.uid] < 2400) return; _bubbleT[cp.uid] = now;
+  cp.bubble = { text, t: 2.4 };
+  const Cf = W.cafe; const hy = ((cp.pet && cp.pet.height) ? cp.pet.height : 0.78) + 0.38;
+  try {
+    if (D.UI && D.UI.bubbleAt && Cf && Cf.cam) D.UI.bubbleAt(String(text), cp.x, hy, cp.z, Cf.cam, 2.4);
+    else { const layer = document.getElementById('cafeBubbleLayer'); if (layer) { const el = document.createElement('div'); el.className = 'cafe-bubble'; el.textContent = text; layer.appendChild(el); setTimeout(() => { try { el.remove(); } catch (e) {} }, 2500); } }
+  } catch (e) {}
+  if (AI.selected === cp.uid) W.renderCafePetCard();
+};
 
 /* ---------------- 탭한 펫 카드 & 직접 상호작용 ---------------- */
 W.renderCafePetCard = function(){
@@ -553,9 +573,10 @@ function cafePickAt(clientX, clientY, mode){
   _ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
   _ray.setFromCamera(_ndc, Cf.cam);
   if (mode === 'pet') {
-    const targets = []; Cf.pets.forEach(cp => { cp.pet.group.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.userData._petUid = cp.uid; targets.push(o); } }); });
+    const targets = []; Cf.pets.forEach(cp => { cp.pet.group.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.userData._petUid = cp.uid; o.userData._visIdx = null; targets.push(o); } }); });
+    (Cf.visitors || []).forEach((v, vi) => { v.pet.group.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.userData._petUid = null; o.userData._visIdx = vi; targets.push(o); } }); });
     const hits = _ray.intersectObjects(targets, false);
-    if (hits.length) { let o = hits[0].object; while (o && o.userData._petUid == null) o = o.parent; return o && o.userData._petUid != null ? { uid: o.userData._petUid } : null; }
+    if (hits.length) { let o = hits[0].object; while (o && o.userData._petUid == null && o.userData._visIdx == null) o = o.parent; if (o && o.userData._petUid != null) return { uid: o.userData._petUid }; if (o && o.userData._visIdx != null) return { vis: o.userData._visIdx }; }
     return null;
   }
   if (mode === 'furn') {
@@ -607,7 +628,8 @@ function bindCafeInput(){
       return;
     }
     const pet = cafePickAt(e.clientX, e.clientY, 'pet');
-    if (pet) { W.cafeSelect(pet.uid); return; }
+    if (pet && pet.uid != null) { W.cafeSelect(pet.uid); return; }
+    if (pet && pet.vis != null) { try { W.cafeServeVisitor(pet.vis); } catch (er) {} return; }
     if (AI.selected != null) { W.cafeDeselect(); }
     const furHit = cafePickAt(e.clientX, e.clientY, 'furn');
     if (furHit && furHit.slot) { W.cafeTapFurn(furHit.slot); return; }
@@ -624,7 +646,7 @@ W.cafeCameraState = function(){ return { yaw: +AI.cam.yaw.toFixed(2), pitch: +AI
 W.cafeAIState = function(){
   const Cf = W.cafe;
   return { pets: AI.pets.map(p => { const cp = Cf && Cf.pets.find(q => q.uid === p.uid); return { uid: p.uid, key: p.key, trait: p.trait, traitKo: TRAITS[p.trait].ko, needs: { hunger: Math.round(p.needs.hunger), fun: Math.round(p.needs.fun), social: Math.round(p.needs.social), energy: Math.round(p.needs.energy) }, mood: p.mood, action: p.action, target: p.cur, x: cp ? +cp.x.toFixed(2) : 0, z: cp ? +cp.z.toFixed(2) : 0, line: p.line }; }),
-    selected: AI.selected, edit: AI.edit, editSel: AI.editSel ? AI.editSel.slot : null, skeleton: !!AI.skeleton, cam: W.cafeCameraState(), chatterLines: Object.values(CHATTER).reduce((n, a) => n + a.length, 0), furnAds: cafeAdj().length };
+    selected: AI.selected, edit: AI.edit, editSel: AI.editSel ? AI.editSel.slot : null, skeleton: !!AI.skeleton, cam: W.cafeCameraState(), chatterLines: Object.values(CHATTER).reduce((n, a) => n + a.length, 0), furnAds: cafeAdj().length, orders: W.cafeOrderState ? W.cafeOrderState() : [] };
 };
 
 /* ================================================================ 4) 설정 · 정보 패널 (오버라이드) */

@@ -50,7 +50,7 @@ body #aquaHud.on #aquaRoomBar { display: block; }
   display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 11px 0 8px;
   border-radius: 999px; border: 1px solid rgba(150, 240, 255, .45);
   background: rgba(6, 28, 48, .58); color: #EAFBFF;
-  font-family: 'Jalnan', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: -.01em;
+  font-family: 'Jalnan', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: -.01em;
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   box-shadow: 0 3px 10px rgba(3, 16, 30, .3), inset 0 1px 0 rgba(255, 255, 255, .16);
   cursor: pointer; -webkit-tap-highlight-color: transparent;
@@ -74,9 +74,9 @@ body #aquaHud.on #aquaRoomBar { display: block; }
 .aqr-head b { font-size: 15px; letter-spacing: -.01em; }
 .aqr-x {
   height: 28px; padding: 0 11px; border-radius: 999px; border: 1px solid rgba(74, 51, 33, .18);
-  background: rgba(255, 255, 255, .72); color: #4A3321; font-family: 'Jalnan', sans-serif; font-size: 11.5px; cursor: pointer;
+  background: rgba(255, 255, 255, .72); color: #4A3321; font-family: 'Jalnan', sans-serif; font-size: 12px; cursor: pointer;
 }
-.aqr-tip { margin: 0 0 10px; font-size: 11px; line-height: 1.45; color: #7A6248; word-break: keep-all; }
+.aqr-tip { margin: 0 0 10px; font-size: 12px; line-height: 1.45; color: #7A6248; word-break: keep-all; }
 .aqr-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .aqr-btn {
   flex: 0 0 auto; height: 38px; padding: 0 14px; border-radius: 12px;
@@ -96,7 +96,7 @@ body #aquaHud.on #aquaRoomBar { display: block; }
   color: #4A3321; font-family: 'Jalnan', sans-serif; font-size: 14px; text-transform: uppercase; letter-spacing: .08em; outline: none;
 }
 #aqrInput:focus { border-color: #E0A63A; box-shadow: 0 0 0 3px rgba(243, 194, 90, .35); }
-.aqr-status { font-size: 11px; line-height: 1.4; color: #6B5540; margin: 2px 0 8px; word-break: keep-all; }
+.aqr-status { font-size: 12px; line-height: 1.4; color: #6B5540; margin: 2px 0 8px; word-break: keep-all; }
 .aqr-leave {
   width: 100%; height: 38px; border-radius: 12px; border: 1px solid rgba(172, 74, 50, .22);
   background: rgba(255, 240, 234, .86); color: #9A3A24; font-family: 'Jalnan', sans-serif; font-size: 12.5px; cursor: pointer;
@@ -143,7 +143,7 @@ body #suikaHud .sk-chain {
   box-shadow: var(--v107-shadow); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
 body #suikaHud .sk-hint {
-  color: var(--v107-ink) !important; font-family: 'Jalnan', sans-serif !important; font-size: 10.5px !important; line-height: 1.35;
+  color: var(--v107-ink) !important; font-family: 'Jalnan', sans-serif !important; font-size: 12px !important; line-height: 1.35;
   background: var(--v107-glass); border: 1px solid var(--v107-line); border-radius: 14px;
   box-shadow: var(--v107-shadow); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
   padding: 5px 11px; max-width: 100%; box-sizing: border-box;

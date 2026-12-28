@@ -6,7 +6,7 @@
 .opt-profile .op-ava{ width:46px; height:46px; border-radius:14px; flex:none; display:grid; place-items:center; background:#ffe033; color:var(--ink); border:2px solid var(--ink); }
 .opt-profile .op-ava .ico{ width:26px; height:26px; }
 .opt-profile .op-main{ flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
-.opt-profile .op-kicker{ font-size:10px; opacity:.7; }
+.opt-profile .op-kicker{ font-size:12px; opacity:.7; }
 .opt-profile label{ font-family:'Jua',sans-serif; font-size:12px; color:#ffe033; }
 .opt-profile .op-row{ display:flex; gap:6px; align-items:center; }
 #optNameInput{ flex:1; min-width:0; min-height:34px; border-radius:10px; border:1.5px solid rgba(255,248,236,.35); background:rgba(10,16,28,.5); color:var(--ivory); font-family:'Jua',sans-serif; font-size:15px; padding:3px 10px; outline:none; }
@@ -39,12 +39,12 @@
 .sv-sq .sv-pips i{ width:5px; height:3px; border-radius:1px; background:rgba(255,255,255,.25); }
 .sv-sq .sv-pips i.on{ background:#ffe033; }
 .sv-sq.w.evo .sv-pips i.on{ background:#3a1c00; }
-.sv-star{ position:absolute; right:-4px; top:-6px; font-style:normal; font-size:11px; color:#ffe033; text-shadow:0 1px 0 #181c28; animation: svReady .5s ease-in-out infinite alternate; }
-.sv-evo-tag{ position:absolute; left:-3px; top:-7px; font-style:normal; font-size:7px; font-weight:700; background:#181c28; color:#ffe033; border-radius:4px; padding:0 3px; }
+.sv-star{ position:absolute; right:-4px; top:-6px; font-style:normal; font-size:12px; color:#ffe033; text-shadow:0 1px 0 #181c28; animation: svReady .5s ease-in-out infinite alternate; }
+.sv-evo-tag{ position:absolute; left:-3px; top:-7px; font-style:normal; font-size:12px; font-weight:700; background:#181c28; color:#ffe033; border-radius:4px; padding:0 3px; }
 .sv-boss{ top:auto !important; bottom:calc(env(safe-area-inset-bottom,0px) + 16px) !important; z-index:92; }
 .sv-draft{ z-index:97; } .sv-chest{ z-index:98; } .sv-offer{ z-index:97; }
 .sv-card.pair{ background:#fff3c4; box-shadow:0 0 0 3px #ff9a2e, 0 5px 0 #181c28; }
-.sv-pair{ position:absolute; margin-top:-22px; font-style:normal; font-size:9px; font-weight:700; background:#ff9a2e; color:#181c28; border-radius:999px; padding:1px 7px; border:1.5px solid #181c28; }
+.sv-pair{ position:absolute; margin-top:-22px; font-style:normal; font-size:12px; font-weight:700; background:#ff9a2e; color:#181c28; border-radius:999px; padding:1px 7px; border:1.5px solid #181c28; }
 .sv-card{ position:relative; }
 .sv-evolved{ display:block; font-family:'Luckiest Guy','Jua',sans-serif; font-size:34px; color:#ffe033; -webkit-text-stroke:2px #181c28; text-shadow:0 4px 0 #181c28; letter-spacing:1px; animation: svEvoPop .5s cubic-bezier(.2,1.6,.4,1) both; }
 @keyframes svEvoPop{ 0%{ transform:scale(.4) rotate(-6deg); opacity:0; } 100%{ transform:scale(1) rotate(0); opacity:1; } }
@@ -56,8 +56,8 @@
   .sv-slotgrid{ grid-template-columns:repeat(6, 27px); grid-auto-rows:27px; gap:3px; }
   .sv-sq{ width:27px; height:27px; border-radius:7px; } .sv-sq .ico{ width:15px; height:15px; }
   .sv-top{ top:max(6px, env(safe-area-inset-top,0px)); padding:4px 8px; }
-  .sv-top .v9-back{ padding:4px 8px; font-size:11px; }
-  .sv-timer{ font-size:12px; } .sv-hp,.sv-xp{ font-size:10px; } .sv-hp .bar,.sv-xp .bar{ height:7px; }
+  .sv-top .v9-back{ padding:4px 8px; font-size:12px; }
+  .sv-timer{ font-size:12px; } .sv-hp,.sv-xp{ font-size:12px; } .sv-hp .bar,.sv-xp .bar{ height:7px; }
 }
 
 /* ================================================================ 6) 서바이벌 강화 상점 (허브 접힘 버튼 + 모달 그리드) */
@@ -65,14 +65,14 @@
 .arc-shop-btn{ display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:999px; border:2px solid #181c28; background:#ffe033; color:#181c28; font-family:'Jua',sans-serif; font-size:13px; font-weight:700; box-shadow:0 4px 0 #181c28; }
 .arc-shop-btn:active{ transform:translateY(3px); box-shadow:0 1px 0 #181c28; }
 .arc-shop-btn .ico{ width:16px; height:16px; }
-.sv-shop-gold{ display:inline-flex; align-items:center; gap:3px; font-size:11px; background:#181c28; color:#ffe033; border-radius:999px; padding:2px 8px; }
+.sv-shop-gold{ display:inline-flex; align-items:center; gap:3px; font-size:12px; background:#181c28; color:#ffe033; border-radius:999px; padding:2px 8px; }
 .sv-shop-gold b{ font-size:13px; }
-.sv-shop-note{ font-size:10px; opacity:.65; }
+.sv-shop-note{ font-size:12px; opacity:.65; }
 .svs-body{ padding:10px 12px 14px; overflow-y:auto; flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:8px; }
 .svs-top{ display:flex; align-items:center; gap:8px; }
 .svs-gold{ display:inline-flex; align-items:center; gap:4px; font-family:'Jua',sans-serif; font-size:12px; color:#ffe033; background:rgba(24,28,40,.5); border-radius:999px; padding:3px 10px; }
 .svs-gold b{ font-size:15px; } .svs-gold .ico{ width:14px; height:14px; }
-.svs-hint{ font-size:10px; opacity:.62; }
+.svs-hint{ font-size:12px; opacity:.62; }
 .svs-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(132px, 1fr)); gap:8px; }
 .svs-tile{ display:flex; flex-direction:column; align-items:center; gap:4px; padding:9px 6px 8px; border-radius:16px; background:rgba(255,248,236,.08); border:2px solid rgba(255,248,236,.22); position:relative; text-align:center; }
 .svs-tile.can{ border-color:#ffe033; }
@@ -83,8 +83,8 @@
 .svs-pips{ display:flex; gap:3px; }
 .svs-pip{ width:9px; height:9px; border-radius:3px; background:rgba(255,248,236,.2); border:1px solid rgba(255,248,236,.3); }
 .svs-pip.on{ background:#ffe033; border-color:#ffe033; }
-.svs-desc{ font-size:10px; opacity:.8; line-height:1.25; word-break:keep-all; }
-.svs-next{ font-size:9.5px; color:#8fd3ff; font-weight:700; }
+.svs-desc{ font-size:12px; opacity:.8; line-height:1.25; word-break:keep-all; }
+.svs-next{ font-size:12px; color:#8fd3ff; font-weight:700; }
 .svs-buy{ margin-top:2px; display:inline-flex; align-items:center; justify-content:center; gap:4px; min-width:74px; min-height:30px; padding:3px 10px; border-radius:999px; border:2px solid #181c28; background:#ffe033; color:#181c28; font-family:'Jua',sans-serif; font-size:12.5px; font-weight:700; box-shadow:0 3px 0 #181c28; }
 .svs-buy .ico{ width:13px; height:13px; }
 .svs-buy:active:not([disabled]){ transform:translateY(2px); box-shadow:0 1px 0 #181c28; }
@@ -100,7 +100,7 @@
 .svp-body{ padding:10px 12px 14px; overflow-y:auto; flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:8px; }
 .svp-head{ text-align:center; }
 .svp-head b{ display:block; font-family:'Jua',sans-serif; font-size:15px; color:#ffe033; }
-.svp-head span{ font-size:11px; opacity:.8; }
+.svp-head span{ font-size:12px; opacity:.8; }
 .svp-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:8px; }
 .svp-card{ display:flex; flex-direction:column; align-items:center; gap:4px; padding:10px 8px; border-radius:16px; border:2.5px solid rgba(255,248,236,.25); background:rgba(255,248,236,.07); color:#fff7e6; font-family:'Jua',sans-serif; text-align:center; }
 .svp-card.on{ border-color:var(--hc,#ffe033); box-shadow:0 0 0 2px var(--hc,#ffe033); }
@@ -108,10 +108,10 @@
 .svp-ico{ width:42px; height:42px; border-radius:50%; display:grid; place-items:center; background:var(--hc,#ffe033); color:#181c28; border:2px solid #181c28; }
 .svp-ico .ico{ width:24px; height:24px; }
 .svp-card > b{ font-size:14px; font-weight:400; }
-.svp-weapon{ display:inline-flex; align-items:center; gap:4px; font-size:11px; background:#181c28; color:#ffe033; border-radius:999px; padding:2px 8px; }
+.svp-weapon{ display:inline-flex; align-items:center; gap:4px; font-size:12px; background:#181c28; color:#ffe033; border-radius:999px; padding:2px 8px; }
 .svp-weapon .ico{ width:12px; height:12px; }
-.svp-card small{ font-size:10px; opacity:.82; line-height:1.25; word-break:keep-all; }
-.svp-card em{ font-style:normal; font-size:9.5px; color:#8fd3ff; }
+.svp-card small{ font-size:12px; opacity:.82; line-height:1.25; word-break:keep-all; }
+.svp-card em{ font-style:normal; font-size:12px; color:#8fd3ff; }
 @media (orientation:landscape) and (max-height:500px){
   .svp-grid{ grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; }
   .svp-card{ padding:6px 4px; } .svp-card small{ display:none; } .svp-ico{ width:32px; height:32px; }
@@ -134,11 +134,11 @@
 .m3-goal-ico{ width:28px; height:28px; display:grid; place-items:center; }
 .m3-goal-ico svg{ width:100%; height:100%; }
 .m3-goal b{ font-family:'Jua',sans-serif; font-size:14px; color:#2a1e12; }
-.m3-goal small{ font-size:10px; opacity:.7; margin-left:1px; }
+.m3-goal small{ font-size:12px; opacity:.7; margin-left:1px; }
 .m3-goal.done b{ color:#1c7a52; }
 .m3-scorebar{ display:inline-flex; align-items:center; gap:5px; padding:3px 14px; border-radius:999px; }
 .m3-scorebar b{ font-family:'Luckiest Guy','Jua',sans-serif; font-size:20px; color:#ffe033; -webkit-text-stroke:.8px #181c28; }
-.m3-scorebar > span{ font-size:11px; opacity:.8; }
+.m3-scorebar > span{ font-size:12px; opacity:.8; }
 .m3-combo{ display:none; margin-left:6px; font-family:'Luckiest Guy','Jua',sans-serif; font-size:14px; color:#ff9a2e; -webkit-text-stroke:.6px #181c28; }
 .m3-combo.on{ display:inline; animation: m3Pulse .4s ease-in-out infinite alternate; }
 .m3-wrap{ position:relative; display:flex; align-items:center; justify-content:center; }
@@ -175,7 +175,7 @@
 .m3-fl.sp{ color:#8fd3ff; font-size:20px; }
 .m3-fl.big{ color:#ffe033; font-size:25px; }
 @keyframes m3fl{ 0%{ opacity:0; transform:translate(-50%,-30%) scale(.6); } 22%{ opacity:1; transform:translate(-50%,-70%) scale(1.15); } 100%{ opacity:0; transform:translate(-50%,-190%) scale(1); } }
-.m3-hint{ margin-top:2px; padding:5px 12px; border-radius:999px; font-family:'Jua',sans-serif; font-size:11px; color:#fff7e6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:94vw; }
+.m3-hint{ margin-top:2px; padding:5px 12px; border-radius:999px; font-family:'Jua',sans-serif; font-size:12px; color:#fff7e6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:94vw; }
 @media (min-height:501px){ #match3Hud.on{ justify-content:center; padding-top:calc(env(safe-area-inset-top,0px) + 24px); } }
 @media (orientation:landscape) and (max-height:500px){
   #match3Hud.on{ padding-top:calc(env(safe-area-inset-top,0px) + 60px); gap:3px; }
@@ -184,7 +184,7 @@
   .m3-goalrow{ gap:5px; } .m3-goal{ padding:0 8px 0 3px; } .m3-goal-ico{ width:20px; height:20px; } .m3-goal b{ font-size:12px; }
   .m3-scorebar{ padding:1px 10px; } .m3-scorebar b{ font-size:15px; }
   .m3-board{ width:min(62vh, 340px); gap:2px; padding:5px; }
-  .m3-hint{ font-size:10px; padding:3px 10px; }
+  .m3-hint{ font-size:12px; padding:3px 10px; }
 }
 
 /* ================================================================ 9) 펫도쿠: 밝고 포근한 파스텔 보드 */
@@ -202,7 +202,7 @@
 .pd-modes{ display:inline-flex; background:rgba(60,40,20,.82); border-radius:999px; padding:3px; gap:2px; }
 .pd-modes button{ border:none; border-radius:999px; padding:5px 11px; font-family:'Jua',sans-serif; font-size:12px; color:#fff7e6; background:transparent; white-space:nowrap; }
 .pd-modes button.on{ background:#ffe033; color:#181c28; box-shadow:0 2px 0 rgba(24,28,40,.5); }
-.pd-auto{ border-radius:999px; padding:6px 10px; font-family:'Jua',sans-serif; font-size:11px; border:2px solid #3a2a1a; background:#fff7e6; color:#3a2a1a; box-shadow:0 3px 0 #3a2a1a; white-space:nowrap; }
+.pd-auto{ border-radius:999px; padding:6px 10px; font-family:'Jua',sans-serif; font-size:12px; border:2px solid #3a2a1a; background:#fff7e6; color:#3a2a1a; box-shadow:0 3px 0 #3a2a1a; white-space:nowrap; }
 .pd-auto.on{ background:#8ce690; }
 .pd-bottom{ bottom:calc(env(safe-area-inset-bottom,0px) + 12px) !important; }
 #pdHintBtn[disabled]{ opacity:.5; }
@@ -210,12 +210,12 @@
 @media (orientation:landscape) and (max-height:500px){
   .pd-tools{ bottom:calc(env(safe-area-inset-bottom,0px) + 46px); }
   .pd-bottom{ bottom:calc(env(safe-area-inset-bottom,0px) + 4px) !important; }
-  .pd-modes button{ padding:3px 10px; font-size:11px; } .pd-auto{ padding:4px 10px; font-size:10.5px; }
+  .pd-modes button{ padding:3px 10px; font-size:12px; } .pd-auto{ padding:4px 10px; font-size:12px; }
 }
 
 /* v9.3: 펫도쿠 가로모드 — 보드·모드바·하단 버튼 간격 */
 @media (orientation:landscape) and (max-height:500px){
-  .pd-rule{ top:calc(max(6px, env(safe-area-inset-top,0px)) + 42px); padding:3px 10px; font-size:10px; }
+  .pd-rule{ top:calc(max(6px, env(safe-area-inset-top,0px)) + 42px); padding:3px 10px; font-size:12px; }
   .pd-wrap{ width:min(58vh, 62vw, 300px) !important; top:50% !important; }
   .pd-tools{ bottom:calc(env(safe-area-inset-bottom,0px) + 44px); }
   .pd-bottom{ bottom:calc(env(safe-area-inset-bottom,0px) + 4px) !important; }

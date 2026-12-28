@@ -202,7 +202,7 @@ html body #bagModal .bag-tab .bag-tab-ico{
   html body:is(.mode-field,.mode-dungeon) #hudTR .v9-iconbtn.arcade,
   html body:is(.mode-field,.mode-dungeon) #hudTR #petRing{ width:51px !important; height:51px !important; min-width:51px !important; }
   html body:is(.mode-field,.mode-dungeon) #hudTR #petRing img{ width:36px !important; height:36px !important; }
-  html body:is(.mode-field,.mode-dungeon) #hudTR #petRing .pr-lv{ font-size:10px !important; bottom:-7px !important; }
+  html body:is(.mode-field,.mode-dungeon) #hudTR #petRing .pr-lv{ font-size:12px !important; bottom:-7px !important; }
   html body:is(.mode-field,.mode-dungeon) :is(#hudTR #btnArcade, #hudTR #btnArena, #hudTR #btnCafe, #hudTR #btnBag, #hudTR #optFullscreenTop, #hudTR #btnMenu, #hudTR #btnHudMenu)::before{
     width:54px !important; height:54px !important;
   }

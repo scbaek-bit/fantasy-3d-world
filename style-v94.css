@@ -50,7 +50,7 @@
 .pd-cell .pd-rcheck{ position:absolute; right:-2px; top:-3px; width:44%; height:44%; max-width:18px; max-height:18px; border-radius:50%; background:#2f9e78; color:#fff; font-style:normal; font-size:clamp(9px,2.6vw,13px); font-weight:800; display:grid; place-items:center; border:1.5px solid #fff7e6; box-shadow:0 1.5px 0 rgba(58,42,26,.4); animation:pdChkPop .4s cubic-bezier(.2,1.7,.4,1); }
 @keyframes pdChkPop{ 0%{ transform:scale(0) rotate(-30deg); } 100%{ transform:scale(1) rotate(0); } }
 .pd-cell.x.muted{ opacity:.92; }
-.pd-prog{ display:inline-block; margin-left:4px; padding:1px 8px; border-radius:999px; background:#ffe033; color:#181c28 !important; font-weight:800; opacity:1 !important; font-size:10.5px !important; }
+.pd-prog{ display:inline-block; margin-left:4px; padding:1px 8px; border-radius:999px; background:#ffe033; color:#181c28 !important; font-weight:800; opacity:1 !important; font-size:12px !important; }
 
 /* ================================================================ 5) 카페 꾸미기 — 가구 트레이 (보유 가구 3D 썸네일 · 회전 · 보관 · 상점) */
 .cafe-tray{ display:none; position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 10px); transform:translateX(-50%); width:min(96vw, 560px); z-index:96; border-radius:20px; padding:10px; flex-direction:column; gap:8px; pointer-events:auto; background:rgba(20,16,12,.86) !important; border:2px solid rgba(255,240,210,.4) !important; box-shadow:0 8px 0 rgba(20,12,6,.55) !important; }
@@ -58,7 +58,7 @@
 .cafe-editing .cafe-bottom, .cafe-editing .cafe-tools, .cafe-editing .cafe-pet-card, .cafe-editing .cafe-editbar{ display:none !important; }
 .ct-head{ display:flex; align-items:center; gap:8px; }
 .ct-head b{ font-family:'Jua',sans-serif; font-size:15px; color:#ffe033; white-space:nowrap; }
-.ct-head span{ flex:1; min-width:0; font-size:11px; color:#fff7e6; opacity:.85; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ct-head span{ flex:1; min-width:0; font-size:12px; color:#fff7e6; opacity:.85; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .ct-shop{ border:2px solid #2a1e12; background:#ffd45e; color:#2a1e12; font-family:'Jua',sans-serif; font-size:12px; padding:5px 10px; border-radius:999px; box-shadow:0 3px 0 #2a1e12; white-space:nowrap; }
 .ct-list{ display:flex; gap:8px; overflow-x:auto; padding:2px 2px 6px; scrollbar-width:none; }
 .ct-list::-webkit-scrollbar{ display:none; }
@@ -66,10 +66,10 @@
 .ct-card:active{ transform:translateY(3px); box-shadow:0 1px 0 #2a1e12; }
 .ct-card img{ width:52px; height:52px; object-fit:contain; filter:drop-shadow(0 2px 0 rgba(58,42,26,.3)); }
 .ct-card .ct-ph{ width:52px; height:52px; display:grid; place-items:center; color:#8a6a44; }
-.ct-card b{ font-family:'Jua',sans-serif; font-size:11px; line-height:1.15; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:74px; }
-.ct-card small{ font-size:10px; color:#7a5a34; font-weight:700; }
+.ct-card b{ font-family:'Jua',sans-serif; font-size:12px; line-height:1.15; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:74px; }
+.ct-card small{ font-size:12px; color:#7a5a34; font-weight:700; }
 .ct-card.full{ opacity:.55; }
-.ct-card .ct-badge{ position:absolute; right:-4px; top:-6px; background:#2f9e78; color:#fff; font-size:9px; font-weight:800; padding:0 5px; border-radius:999px; border:1.5px solid #fff7e6; }
+.ct-card .ct-badge{ position:absolute; right:-4px; top:-6px; background:#2f9e78; color:#fff; font-size:12px; font-weight:800; padding:0 5px; border-radius:999px; border:1.5px solid #fff7e6; }
 .ct-empty{ display:flex; align-items:center; gap:8px; padding:10px 4px; color:#fff7e6; font-size:12px; }
 .ct-empty button{ border:2px solid #2a1e12; background:#ffd45e; color:#2a1e12; font-family:'Jua',sans-serif; font-size:12px; padding:6px 12px; border-radius:999px; box-shadow:0 3px 0 #2a1e12; white-space:nowrap; }
 .ct-actions{ display:flex; gap:6px; justify-content:center; }

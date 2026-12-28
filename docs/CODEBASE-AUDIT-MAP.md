@@ -1,5 +1,14 @@
 # 🗺️ CUBE PET LAND — 전수 코드 지도 (CODEBASE-AUDIT-MAP)
 
+> **?v=87 패치 완료 요약 (2026-12-29, `main` `?v=87`, 이전 기준 `?v=86` `9f951b51`)** — 본게임 & UX 최종 마감 5건
+> 1. 3D 아쿠아 결과 카드 `다음 단계` 버튼 글자 `14.5px` → `13px` (`arcade-play.css` 원 위치 값) — 나머지 4종과 100% 일치.
+> 2. 흑기사 투구 해제(`armorOn=false`) 머리 스케일 `1.18×` (`petland-hero.js` `_V83_CASUAL.blackknight.headMul:1.18`, 목 기준 하단 중앙 고정).
+> 3. §6-5 12px 미만 글자 — `style.css` 54 · `style-v93.css` 23 · `style-v96.css` 56 포함 로드 CSS 17개 전수 453선언(`font-size` 451 + `font` shorthand 2) + `petland-v100.js` 인라인 2곳(`cafeMenuBoard .cm-item b` 8.5px·`.wild-label` 10.5px) 전부 `12px` 상향(잔여 0 · 실측 필드/카페 12px 미만 0).
+> 4. 내 카페 (`petland-world.js`·`petland-life.js`) — 말풍선을 `UI.bubbleAt` 3D 머리 위 추적으로 복구(기존 `#cafeBubbleLayer` 부재로 미표시) · 카페 입장 인사 말풍선/이모트 · 손님 주문 대기 배지(주문 음식 3D 썸네일 + 남은 시간 바) · 손님 탭 서빙 · `+코인` 팝 + 가벼운 팡파르(`cafeTipPop`) · 메뉴 보드 12종도 `cafeServeDish`로 연결.
+> 5. 결투장 (`petland-world.js`·`petland-ui.js`) — 연승 배지 3D 번개 아이콘 + 핫 펄스 · 승리 순간 보상 코인 팝/연승 플로팅 · 승패 결과 모달 클린 글라스 + 3D 엠블럼/칩/버튼 아이콘 + 버튼 `44px / 14px / 13px` · 마스터 컵 `보스 격파!` 표기.
+> 6. 캐시버스터 4곳 `?v=86`→`?v=87` (`index.html` 90 · `petland-arcade-ui.js` AV · `petland-v106-games.js` 2 · `arcade-play.css` 17 + v87 블록 4) · `SAVE_KEY`/`SAVE_VERSION`/`/preview/` 무접촉.
+> 7. 검증 — Playwright 390×844 `v87-cafe-arena-bk.png` (흑기사 1.18× + 카페 주문/말풍선 + 결투장 결과 모달) · V8 `new Function`·CSS brace OK · 라이브 HTTP 200·MD5 100% 일치.
+
 > **?v=86 패치 완료 요약 (2026-12-29, `main` `?v=86`, 이전 기준 `?v=85` `7be6e0ac`)** — 마무리 완성도 5대 영역
 > 1. 전체 메뉴(`#hudMenu`) 닫기 — 검정 알약 `닫기` → 전역 시트 규칙과 같은 플랫 `×` 36×36·radius 12·우상단 여백 12px (`arcade-play.css` 말미 v86 블록) + `hm-head` 42px 정렬.
 > 2. 전체 메뉴 보조 문구(`클래스 변경권 필요` 등) `hm-item small` 12px·`--cln-gray`·opacity 1, 항목명 `b` 13.5px.
