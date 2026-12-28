@@ -107,6 +107,13 @@ W.tex.sand = canvasTex(128, 128, (x, w, h) => {
   x.fillStyle = '#e4cd9c'; x.fillRect(0, 0, w, h);
   for (let i = 0; i < 400; i++) { x.fillStyle = Math.random() < 0.5 ? 'rgba(210,186,134,.5)' : 'rgba(255,248,224,.55)'; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
 }, [8, 8]);
+/* v89: 서리 설원 눈 바닥 텍스처 — 밝은 눈 + 반짝이 결정 */
+W.tex.snow = canvasTex(256, 256, (x, w, h) => {
+  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#f8fdff'); g.addColorStop(0.55, '#ecf7ff'); g.addColorStop(1, '#d8ecfb');
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 220; i++) { const px = Math.random() * w, py = Math.random() * h, r = 1 + Math.random() * 3.4; const gr = x.createRadialGradient(px, py, 0.2, px, py, r * 2.2); gr.addColorStop(0, 'rgba(255,255,255,.92)'); gr.addColorStop(1, 'rgba(206,232,252,0)'); x.fillStyle = gr; x.beginPath(); x.arc(px, py, r * 2.2, 0, TAU); x.fill(); }
+  for (let i = 0; i < 34; i++) { const px = Math.random() * w, py = Math.random() * h, r = 10 + Math.random() * 22; const gr = x.createRadialGradient(px, py, 1, px, py, r); gr.addColorStop(0, 'rgba(178,220,250,.42)'); gr.addColorStop(1, 'rgba(178,220,250,0)'); x.fillStyle = gr; x.beginPath(); x.arc(px, py, r, 0, TAU); x.fill(); }
+}, [4, 4]);
 W.tex.sky = canvasTex(64, 256, (x, w, h) => {
   const g = x.createLinearGradient(0, 0, 0, h);
   g.addColorStop(0, '#5fb6f2'); g.addColorStop(0.45, '#9ad8ff'); g.addColorStop(0.72, '#d9f1ff'); g.addColorStop(1, '#fff2d6');
@@ -741,7 +748,7 @@ const F = W.field = {
   dustT: 0, lastTime: 0.30, beacons: [], instTrees: [], instGrass: null, clouds: [],
   POND: { x: -30, z: 24, r: 6.2 }, CAFE: { x: -16, z: -6.5, doorX: -13.1, doorZ: -5.3 },
   ARENA: { x: 15.6, z: 5.0, dx: 14.2, dz: 4.6 },
-  FOREST: { x: -36, z: -34 }, MEADOW: { x: 30, z: -26 }, RUINS: { x: 34, z: 32 },
+  FOREST: { x: -36, z: -34 }, MEADOW: { x: 30, z: -26 }, RUINS: { x: 34, z: 32 }, SNOW: { x: 46, z: -74, r: 18 },
   DUNGEON: { x: 44, z: -22, dx: 43.0, dz: -20.8 }, ARCADE: { x: 0, z: -10.9, dx: -1.1, dz: -9.7 },
   FOUNTAIN: { x: 0, z: -2.5, r: 2.25 },
   DOCK: { x1: -23.4, z1: 25.8, x2: -29.3, z2: 25.0 }
@@ -1214,6 +1221,7 @@ W.buildFieldScene = function(){
     if (Math.hypot(x - 22.5, z - 7.8) < 8.8 + b) return true;
     if (Math.hypot(x - Fd.DUNGEON.x, z - Fd.DUNGEON.z) < 6.8 + b) return true;
     if (Math.hypot(x - Fd.RUINS.x, z - Fd.RUINS.z) < 7.8 + b) return true;
+    if (Math.hypot(x - Fd.SNOW.x, z - Fd.SNOW.z) < Fd.SNOW.r + 1.2 + b) return true; /* v89: 서리 설원 자리 예약 */
     if (Math.hypot(x - Fd.ARCADE.x, z - Fd.ARCADE.z) < 3.8 + b) return true;
     if (Math.hypot(x - 26.5, z + 24.0) < 5.8 + b) return true;
     for (const q of Fd.v58Props) if (Math.hypot(x - q[0], z - q[1]) < q[2] + b) return true;
@@ -1499,6 +1507,8 @@ W.buildFieldScene = function(){
     const leafTex = canvasTex(32, 32, (x2) => { x2.clearRect(0, 0, 32, 32); x2.fillStyle = '#a6e36a'; x2.beginPath(); x2.ellipse(16, 16, 6, 12, 0.7, 0, TAU); x2.fill(); x2.fillStyle = '#e8ffb8'; x2.beginPath(); x2.ellipse(16, 16, 2, 6.5, 0.7, 0, TAU); x2.fill(); });
     const seedTex = canvasTex(32, 32, (x2) => { x2.clearRect(0, 0, 32, 32); x2.fillStyle = 'rgba(255,255,255,.95)'; x2.beginPath(); x2.arc(16, 16, 4, 0, TAU); x2.fill(); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; x2.strokeStyle = 'rgba(255,255,255,.85)'; x2.lineWidth = 1.2; x2.beginPath(); x2.moveTo(16, 16); x2.lineTo(16 + Math.cos(a) * 12, 16 + Math.sin(a) * 12); x2.stroke(); } });
     const softTex = W.vfxTex ? W.vfxTex('glow') : (W.ASSETS.vfx.spark_01 || null);
+    /* v89: 눈송이 결정 텍스처 (6갈래) */
+    const snowTex = canvasTex(32, 32, (x2) => { x2.clearRect(0, 0, 32, 32); x2.fillStyle = 'rgba(255,255,255,.98)'; x2.beginPath(); x2.arc(16, 16, 4.6, 0, TAU); x2.fill(); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; x2.strokeStyle = 'rgba(255,255,255,.95)'; x2.lineWidth = 2.2; x2.lineCap = 'round'; x2.beginPath(); x2.moveTo(16 + Math.cos(a) * 5, 16 + Math.sin(a) * 5); x2.lineTo(16 + Math.cos(a) * 14, 16 + Math.sin(a) * 14); x2.stroke(); x2.beginPath(); x2.moveTo(16 + Math.cos(a) * 9.5, 16 + Math.sin(a) * 9.5); x2.lineTo(16 + Math.cos(a + 0.65) * 12.4, 16 + Math.sin(a + 0.65) * 12.4); x2.stroke(); } });
     const defs = [
       { key: 'forest', cx: -36, cz: -34, R: 22, n: 44, kind: 'leaf', color: 0xbfe88a, size: 0.34, map: leafTex, op: 0.92, add: false },
       { key: 'deepforest', cx: -72, cz: -62, R: 26, n: 40, kind: 'spore', color: 0xd8ffb0, size: 0.24, map: softTex, op: 0.72, add: true },
@@ -1507,7 +1517,8 @@ W.buildFieldScene = function(){
       { key: 'pond', cx: -30, cz: 24, R: 13, n: 32, kind: 'water', color: 0xbfefff, size: 0.26, map: softTex, op: 0.78, add: true },
       { key: 'lake', cx: -66, cz: 56, R: 19, n: 36, kind: 'water', color: 0xbfefff, size: 0.28, map: softTex, op: 0.78, add: true },
       { key: 'ruins', cx: 34, cz: 32, R: 15, n: 34, kind: 'ember', color: 0xffc06a, size: 0.24, map: softTex, op: 0.82, add: true },
-      { key: 'meadow', cx: 30, cz: -26, R: 18, n: 36, kind: 'pollen', color: 0xfff2a8, size: 0.22, map: softTex, op: 0.62, add: true }
+      { key: 'meadow', cx: 30, cz: -26, R: 18, n: 36, kind: 'pollen', color: 0xfff2a8, size: 0.22, map: softTex, op: 0.62, add: true },
+      { key: 'snowfield', cx: 46, cz: -74, R: 20, n: 44, kind: 'snow', color: 0xffffff, size: 0.32, map: snowTex, op: 0.96, add: false }   /* v89: 서리 설원 눈송이 44개 */
     ];
     defs.forEach((d) => {
       const pos = new Float32Array(d.n * 3); const data = [];
@@ -1708,6 +1719,7 @@ W.guideTargets = function(){
   list.push({ id: 'forest', ko: '속삭임 숲', x: Fd.FOREST.x, z: Fd.FOREST.z, kind: 'zone' });
   list.push({ id: 'ruins', ko: '고대 유적', x: Fd.RUINS.x, z: Fd.RUINS.z, kind: 'zone' });
   list.push({ id: 'meadow', ko: '햇살 들판', x: Fd.MEADOW.x, z: Fd.MEADOW.z, kind: 'zone' });
+  list.push({ id: 'snowfield', ko: '서리 설원', x: Fd.SNOW.x, z: Fd.SNOW.z, kind: 'zone' }); /* v89 */
   const seen = {}; return list.filter(t => seen[t.id] ? false : (seen[t.id] = true));
 };
 W.currentGuide = function(){ const list = W.guideTargets(); if (!list.length) { F.guide = null; return null; } const i = ((F.guideIdx % list.length) + list.length) % list.length; const t = list[i]; F.guide = t; return t; };
@@ -2163,6 +2175,7 @@ W.updateField = function(dt, input){
       else if (kind === 'dandelion') { q.x += (1.9 + 0.7 * Math.sin(zt * 0.9 + q.ph)) * dt * q.sp; q.z += 0.5 * Math.cos(zt * 0.6 + q.ph) * dt; q.y += 0.2 * Math.sin(zt * 1.6 + q.ph) * dt; if (q.y < 0.3) q.y = 2.6; }
       else if (kind === 'sand') { q.x += (1.1 + 0.5 * Math.sin(zt * 1.2 + q.ph)) * dt * q.sp; q.y = 0.18 + Math.abs(Math.sin(zt * 2.2 + q.ph)) * 0.32; }
       else if (kind === 'water') { q.x += 0.25 * Math.cos(zt * 0.7 + q.ph) * dt; q.z += 0.25 * Math.sin(zt * 0.6 + q.ph) * dt; q.y = 0.25 + 0.12 * Math.sin(zt * 2.4 + q.ph); }
+      else if (kind === 'snow') { /* v89: 눈송이 — 좌우로 흔들리며 천천히 내리고, 바닥에 닿으면 위로 순환 */ q.x += (0.42 + 0.36 * Math.sin(zt * 0.8 + q.ph)) * dt * q.sp; q.y -= (0.58 + 0.26 * Math.sin(zt * 1.5 + q.ph)) * dt; q.z += (0.3 + 0.3 * Math.cos(zt * 0.6 + q.ph)) * dt; if (q.y < 0.12) { q.y = 4.1; } }
       else if (kind === 'ember') { q.x += 0.3 * Math.sin(zt * 1.4 + q.ph) * dt; q.y += (0.55 + 0.2 * Math.sin(zt * 2 + q.ph)) * dt * q.sp; q.z += 0.25 * Math.cos(zt * 1.1 + q.ph) * dt; if (q.y > 3.9) q.y = 0.25; }
       else { q.x += 0.3 * Math.sin(zt * 0.8 + q.ph) * dt; q.y += (0.16 + 0.08 * Math.sin(zt * 1.3 + q.ph)) * dt; q.z += 0.25 * Math.cos(zt * 0.7 + q.ph) * dt; if (q.y > 3.6) q.y = 0.3; }
       if (q.x > 12) q.x -= 24; else if (q.x < -12) q.x += 24; if (q.z > 12) q.z -= 24; else if (q.z < -12) q.z += 24;
@@ -2571,6 +2584,8 @@ W.drawMinimap = function(ctx, size){
   ctx.fillStyle = Fd.night ? '#24443a' : '#5faa4f'; ctx.beginPath(); ctx.arc(m(Fd.FOREST.x), m(Fd.FOREST.z), 20 * s, 0, TAU); ctx.fill();
   ctx.fillStyle = Fd.night ? '#3a5037' : '#c8e474'; ctx.beginPath(); ctx.arc(m(Fd.MEADOW.x), m(Fd.MEADOW.z), 12 * s, 0, TAU); ctx.fill();
   ctx.fillStyle = Fd.night ? '#4a4a44' : '#cfd6b8'; ctx.beginPath(); ctx.arc(m(Fd.RUINS.x), m(Fd.RUINS.z), 8 * s, 0, TAU); ctx.fill();
+  /* v89: 서리 설원 (외곽 북동) */
+  try { ctx.fillStyle = Fd.night ? '#8fb6d8' : '#eaf7ff'; ctx.beginPath(); ctx.arc(m(Fd.SNOW.x), m(Fd.SNOW.z), Fd.SNOW.r * s, 0, TAU); ctx.fill(); } catch (e) {}
   // 길 (굵은 흐린 선)
   ctx.strokeStyle = Fd.night ? 'rgba(190,170,120,.35)' : 'rgba(240,222,176,.75)'; ctx.lineWidth = Math.max(1.5, 2.2 * s); ctx.lineCap = 'round';
   [[[0, 3], [-13.1, -5.3]], [[2, 3], [14.2, 4.6]], [[-1.5, 4.5], [-28.8, 23]], [[-2.5, 0.5], [-27.5, -26.5]], [[3.5, 0.5], [29, -25]], [[6.5, 3.5], [32.4, 31.6]], [[7.8, -4.6], [41.2, -20.5]]].forEach(pr => { ctx.beginPath(); ctx.moveTo(m(pr[0][0]), m(pr[0][1])); ctx.lineTo(m(pr[1][0]), m(pr[1][1])); ctx.stroke(); });

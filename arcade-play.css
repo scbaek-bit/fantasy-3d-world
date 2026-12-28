@@ -2569,21 +2569,21 @@ html body #arcadeResult .res-card.aqua .res-btns .ico { display: none !important
 html body #arcadeResult .res-card.survival .res-btns button::before,
 html body #arcadeResult .res-card.aqua .res-btns button::before { content: ''; display: inline-block; width: 21px; height: 21px; margin-right: 4px; vertical-align: -5px; background: center / contain no-repeat; }
 html body #arcadeResult .res-card.survival .res-btns [data-res-again]::before,
-html body #arcadeResult .res-card.aqua .res-btns [data-res-again]::before { background-image: url('assets/artpack/boosters-b/reverse.webp?v=88'); }
+html body #arcadeResult .res-card.aqua .res-btns [data-res-again]::before { background-image: url('assets/artpack/boosters-b/reverse.webp?v=89'); }
 html body #arcadeResult .res-card.survival .res-btns [data-res-next]::before,
-html body #arcadeResult .res-card.aqua .res-btns [data-res-next]::before { background-image: url('assets/artpack/milestones/exploration_flag.webp?v=88'); }
+html body #arcadeResult .res-card.aqua .res-btns [data-res-next]::before { background-image: url('assets/artpack/milestones/exploration_flag.webp?v=89'); }
 html body #arcadeResult .res-card.survival .res-btns .v101-res-rm::before,
-html body #arcadeResult .res-card.aqua .res-btns .v101-res-rm::before { background-image: url('assets/artpack/milestones/compass.webp?v=88'); width: 22px; height: 22px; }
+html body #arcadeResult .res-card.aqua .res-btns .v101-res-rm::before { background-image: url('assets/artpack/milestones/compass.webp?v=89'); width: 22px; height: 22px; }
 html body #arcadeResult .res-card.survival .res-btns [data-res-hub]::before,
-html body #arcadeResult .res-card.aqua .res-btns [data-res-hub]::before { background-image: url('assets/ui/unified/u-arcade-cabinet.webp?v=88'); }
+html body #arcadeResult .res-card.aqua .res-btns [data-res-hub]::before { background-image: url('assets/ui/unified/u-arcade-cabinet.webp?v=89'); }
 html body #arcadeResult .res-card.survival .res-btns [data-res-home]::before,
-html body #arcadeResult .res-card.aqua .res-btns [data-res-home]::before { background-image: url('assets/artpack/milestones/portal.webp?v=88'); }
+html body #arcadeResult .res-card.aqua .res-btns [data-res-home]::before { background-image: url('assets/artpack/milestones/portal.webp?v=89'); }
 /* 아쿠아 결과 — 3D 엠블럼(트로피 · 기록판 · 깃털) · EXP 3D 별 */
 html body #arcadeResult .res-card.aqua .res-emblem { width: 62px !important; height: 62px !important; margin: 0 auto !important; }
 html body #arcadeResult .res-card.aqua .res-emblem-img { width: 60px !important; height: 60px !important; object-fit: contain !important; position: relative !important; z-index: 2 !important; filter: drop-shadow(0 3px 4px rgba(40, 30, 0, .28)) !important; }
 html body #arcadeResult .res-card.aqua .res-emblem .ico,
 html body #arcadeResult .res-card.aqua .vu-chip.exp > i svg { display: none !important; }
-html body #arcadeResult .res-card.aqua .vu-chip.exp > i::before { content: ''; display: block; width: 22px; height: 22px; background: url('assets/artpack/suika/star.webp?v=88') center / contain no-repeat; }
+html body #arcadeResult .res-card.aqua .vu-chip.exp > i::before { content: ''; display: block; width: 22px; height: 22px; background: url('assets/artpack/suika/star.webp?v=89') center / contain no-repeat; }
 html body #arcadeResult .res-card.aqua .vu-chip.exp > i { background: transparent !important; }
 html body #arcadeResult .res-card.aqua .vu-chip > i { width: 24px !important; height: 24px !important; }
 html body #arcadeResult .res-card.aqua .v96-unified { gap: 5px !important; }
@@ -2610,12 +2610,12 @@ html body #arcadePause.v59m .v59m-leave[data-aqua="1"]::after { content: ' · �
 /* v81: 서바이벌 결과 '미니게임 단계' 로드맵 아이콘 — 구 평면 menu-map.png 규칙보다 우선(3D 나침반) */
 html body #arcadeResult .res-card.survival .res-btns.plain .v101-res-rm::before,
 html body #arcadeResult .res-card.aqua .res-btns.plain .v101-res-rm::before {
-  background-image: url('assets/artpack/milestones/compass.webp?v=88') !important;
+  background-image: url('assets/artpack/milestones/compass.webp?v=89') !important;
   background-size: contain !important; background-position: center !important; background-repeat: no-repeat !important;
   width: 22px !important; height: 22px !important;
 }
 
-/* ================================================================ v82 (?v=88) — 나무 가림 페이드 보정 · 서바이벌 챕터/사쿠가 · 펫 러시 HP바/하늘/게이트 · 아쿠아 부스트 safe-area/버스트 z · 타일킹 도구 쥬스/콤보 피버 */
+/* ================================================================ v82 (?v=89) — 나무 가림 페이드 보정 · 서바이벌 챕터/사쿠가 · 펫 러시 HP바/하늘/게이트 · 아쿠아 부스트 safe-area/버스트 z · 타일킹 도구 쥬스/콤보 피버 */
 
 /* ① 펫 러시 몹·보스 HP 바 — 초슬림 + #E84545 통일 (헤드룸 HUD 바 포함) */
 html body .v96-hpbars.rush-hp .v96-hpbar .hb-track { width: 30px !important; height: 4px !important; background: rgba(20, 26, 34, .46) !important; border: 0 !important; border-radius: 999px !important; box-shadow: 0 1px 2px rgba(0, 0, 0, .3) !important; overflow: hidden !important; }
@@ -2666,7 +2666,7 @@ html body #tileHud .v96-banner.tk-tool.tk-shuffle { color: #FFC24D !important; -
 html body #tileHud .v96-banner.tk-tool.tk-raise { color: #8BE8BC !important; -webkit-text-stroke: 8px #0A3A28 !important; text-shadow: 0 4px 0 #0A3A28, 0 0 18px rgba(90, 232, 150, .9) !important; }
 html body #tileHud .v96-fever-banner { top: 22% !important; }
 
-/* ================================================================ v83 (?v=88) — 본게임 피격 비네트 · 말풍선 컴팩트 · 매치3 자동 힌트 */
+/* ================================================================ v83 (?v=89) — 본게임 피격 비네트 · 말풍선 컴팩트 · 매치3 자동 힌트 */
 /* ① 본게임 필드 피격 붉은 테두리 비네트 플래시 (은은하게 · opacity 는 JS 가 hurtFlashT 로 구동) */
 html body #fieldHurtVig{
   position:fixed!important; inset:0!important; pointer-events:none!important; z-index:92!important; opacity:0;
@@ -2675,7 +2675,7 @@ html body #fieldHurtVig{
 }
 html body:not(.mode-field) #fieldHurtVig{ display:none!important; }
 
-/* ================================================================ v83 (?v=88) — 말풍선 컴팩트 · 매치3 자동 힌트 · 오락실 단계/월드맵 버튼 통일 + 3D 아이콘 */
+/* ================================================================ v83 (?v=89) — 말풍선 컴팩트 · 매치3 자동 힌트 · 오락실 단계/월드맵 버튼 통일 + 3D 아이콘 */
 /* A) 본게임 펫·NPC 말풍선 컴팩트 — 시야·액션 버튼 방해 0 (패딩·글자·최대 너비 축소 + 빈 초상화 칩 제거) */
 html body #emoteLayer .bubble3d, html body #hud .bubble3d{
   font-size:12px!important; line-height:1.2!important; padding:2px 9px!important;
@@ -2758,7 +2758,7 @@ html body #arcadePlay #rushHud .rush-lv{
 }
 html body #arcadePlay.v59 #rushHud .rush-lv{ display:none!important; }
 
-/* ================================================================ v85 (?v=88) — 잔여 선 SVG 전수 3D WebP · 결과 카드 3D 통일 · 버튼 규격 통일 · 던전 토스트 */
+/* ================================================================ v85 (?v=89) — 잔여 선 SVG 전수 3D WebP · 결과 카드 3D 통일 · 버튼 규격 통일 · 던전 토스트 */
 /* A) index.html 정적 잔여 선 SVG → 3D WebP (←·× 제외) */
 html body img.i3d{ display:inline-block!important; object-fit:contain!important; vertical-align:middle!important; flex:none!important; pointer-events:none!important; }
 html body #v109Rotate .r-ico img.i3d{ width:56px!important; height:56px!important; display:block!important; margin:0 auto!important; }
@@ -2784,11 +2784,11 @@ html body #arcadeResult .res-grants .chip-ic-img,
 html body #arcadeResult .res-grants .v101-chip-ico{ width:18px!important; height:18px!important; object-fit:contain!important; vertical-align:-4px!important; margin-right:2px!important; }
 html body #arcadeResult .res-master-up .res-master-ic{ width:20px!important; height:20px!important; object-fit:contain!important; vertical-align:-4px!important; margin-right:4px!important; }
 html body #arcadeResult .res-btns button::before{ content:''; display:inline-block; width:21px; height:21px; margin-right:4px; vertical-align:-5px; background:center / contain no-repeat; }
-html body #arcadeResult .res-btns [data-res-again]::before{ background-image:url('assets/artpack/boosters-b/reverse.webp?v=88'); }
-html body #arcadeResult .res-btns [data-res-next]::before{ background-image:url('assets/artpack/milestones/exploration_flag.webp?v=88'); }
-html body #arcadeResult .res-btns [data-res-hub]::before{ background-image:url('assets/ui/unified/u-arcade-cabinet.webp?v=88'); }
-html body #arcadeResult .res-btns [data-res-home]::before{ background-image:url('assets/artpack/milestones/portal.webp?v=88'); }
-html body #arcadeResult .res-btns .v101-res-rm::before{ background-image:url('assets/ui/menu-map.png?v=88'); width:22px; height:22px; }
+html body #arcadeResult .res-btns [data-res-again]::before{ background-image:url('assets/artpack/boosters-b/reverse.webp?v=89'); }
+html body #arcadeResult .res-btns [data-res-next]::before{ background-image:url('assets/artpack/milestones/exploration_flag.webp?v=89'); }
+html body #arcadeResult .res-btns [data-res-hub]::before{ background-image:url('assets/ui/unified/u-arcade-cabinet.webp?v=89'); }
+html body #arcadeResult .res-btns [data-res-home]::before{ background-image:url('assets/artpack/milestones/portal.webp?v=89'); }
+html body #arcadeResult .res-btns .v101-res-rm::before{ background-image:url('assets/ui/menu-map.png?v=89'); width:22px; height:22px; }
 
 /* C) 버튼 높이 · border-radius · 간격 최종 통일 (결과 44px/14px · 월드맵 핀 44px/12px · 모드 42px/12px · 타일킹 도구 46px/14px) */
 html body #arcadeResult .res-btns button,
@@ -2810,7 +2810,7 @@ html body #arcadePlay #tileHud .v96-subhead .v96-tkbtn{ height:46px!important; m
 html body.mode-dungeon #toastLayer{ top:calc(env(safe-area-inset-top,0px) + 96px)!important; }
 
 
-/* ================================================================ v86 (?v=88 · #52198 · #52283) — 전체 메뉴 닫기 플랫 × 통일 + 12px 가독성 */
+/* ================================================================ v86 (?v=89 · #52198 · #52283) — 전체 메뉴 닫기 플랫 × 통일 + 12px 가독성 */
 /* ① 전체 메뉴(hudMenu) 우상단: 무거운 검정 알약 '닫기' → 전역 시트 규칙과 같은 플랫 × (우상단 여백 12px) */
 html body #hudMenu.v9-hudmenu .hm-head{
   position: static !important;
@@ -2868,7 +2868,7 @@ html body #codexModal .cd-rar, html body #codexModal .cd-elem, html body #codexM
 html body .poi-label{ font-size: 12px !important; }
 html body .wild-label{ font-size: 12px !important; }
 
-/* ================================================================ v87 (?v=88) — 아쿠아 결과 버튼 13px · 카페 주문/수익 피드백 · 결투장 연승/결과 3D 통일 */
+/* ================================================================ v87 (?v=89) — 아쿠아 결과 버튼 13px · 카페 주문/수익 피드백 · 결투장 연승/결과 3D 통일 */
 /* ① 3D 아쿠아 결과 카드 '다음 단계' 버튼 글자 14.5px → 13px (위 원 위치 값 수정 — 나머지 4종과 100% 일치) */
 
 /* ② 내 카페 — 주문 대기 배지 레이어 (+코인 팝·말풍선은 #emoteLayer 공용) */
@@ -2888,7 +2888,7 @@ html body #cafeOrderLayer .co-badge.co-served{ background:#E6F5F3; border-color:
 html body #arenaUI .arena-streak, html body #arenaLadder .arena-ladder-streak{ display:inline-flex!important; align-items:center; gap:5px; }
 html body #arenaUI .arena-streak::before, html body #arenaLadder .arena-ladder-streak::before{
   content:''; display:inline-block; width:18px; height:18px; flex:none;
-  background:url('assets/artpack/boosters-a/lightning_orb.webp?v=88') center / contain no-repeat;
+  background:url('assets/artpack/boosters-a/lightning_orb.webp?v=89') center / contain no-repeat;
   filter:drop-shadow(0 1px 2px rgba(0,0,0,.18));
 }
 html body #arenaUI .arena-streak.hot{ animation:arenaStreakHot 1.15s ease-in-out infinite alternate; }
@@ -2928,12 +2928,12 @@ html body #arenaUI #arenaResult .res-btns .v9-btn{ flex:1 1 0!important; min-hei
 html body #arenaUI #arenaResult .res-btns .v9-btn.solid{ background:var(--cln-teal-d,#0D7A70)!important; color:#fff!important; box-shadow:0 3px 0 var(--cln-rim,#095C55)!important; }
 html body #arenaUI #arenaResult .res-btns .v9-btn .ico{ display:none!important; }
 html body #arenaUI #arenaResult .res-btns .v9-btn::before{ content:''; display:inline-block; width:21px; height:21px; margin-right:4px; vertical-align:-5px; background:center / contain no-repeat; }
-html body #arenaUI #arenaResult .res-btns #arenaAgain::before{ background-image:url('assets/artpack/boosters-b/reverse.webp?v=88'); }
-html body #arenaUI #arenaResult .res-btns #arenaBack::before{ background-image:url('assets/artpack/milestones/portal.webp?v=88'); }
+html body #arenaUI #arenaResult .res-btns #arenaAgain::before{ background-image:url('assets/artpack/boosters-b/reverse.webp?v=89'); }
+html body #arenaUI #arenaResult .res-btns #arenaBack::before{ background-image:url('assets/artpack/milestones/portal.webp?v=89'); }
 html body #arenaUI #arenaResult .res-chips .chip.coin{ animation:arenaCoinPop .5s cubic-bezier(.2,1.7,.4,1) both; }
 @keyframes arenaCoinPop{ 0%{ transform:scale(.4); opacity:0; } 60%{ transform:scale(1.18); opacity:1; } 100%{ transform:scale(1); opacity:1; } }
 
-/* ================================================================ v88 (?v=88) — FEVER/OVERDRIVE 게이지 · 돌발 레이드 배너 · 던전 보스 배너 · 퀘스트 보상 팝업 · 결과 칩 강조 */
+/* ================================================================ v88 (?v=89) — FEVER/OVERDRIVE 게이지 · 돌발 레이드 배너 · 던전 보스 배너 · 퀘스트 보상 팝업 · 결과 칩 강조 */
 /* 1) V59 HUD FEVER / OVERDRIVE 게이지 (HP 바 바로 위) */
 html body #arcadePlay.v59 #v59Hud .v59-fever {
   left: 14px; right: 14px; bottom: calc(var(--v59-bot) + 22px); height: 24px; display: flex; align-items: center; gap: 6px; pointer-events: none;
@@ -3008,3 +3008,60 @@ html body #questRewardPop .qrp-next { font: 800 12px/1.2 'Jalnan', 'yg-jalnan', 
 html body #arcadeResult .res-card.rush .res-chips .chip.rush-hot { background: linear-gradient(180deg, #FFF3B0, #FFD45E) !important; color: #4A2A00 !important; box-shadow: 0 0 0 2px rgba(255, 210, 90, .85), 0 2px 10px rgba(255, 170, 30, .5) !important; animation: resChipGlow .7s ease-in-out infinite alternate !important; font-weight: 900 !important; }
 html body #arcadeResult .res-card.rush .res-chips .chip.rush-od { background: linear-gradient(180deg, #FFE9A0, #FFB21F) !important; color: #3E2200 !important; box-shadow: 0 0 0 2px #fff !important; font-weight: 900 !important; }
 @keyframes resChipGlow { from { filter: brightness(1); transform: scale(1); } to { filter: brightness(1.12); transform: scale(1.04); } }
+
+/* ================================================================ v89 (?v=89) — 아쿠아 FRENZY · 매치-3 합체 · 타일킹 황금 · 아레나 버튼 */
+/* 1) 아쿠아 FRENZY 게이지/배너 바 — 초슬림 HUD 상단 슬롯 줄 아래(top +134px) · 골드 펄스 */
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-fever {
+  top: calc(var(--v59-top) + 134px); bottom: auto; left: 12px; right: 12px; height: 26px;
+  background: rgba(10, 16, 24, .58); border: 1px solid rgba(255, 226, 122, .5);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .32);
+}
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-fever em { color: #FFE27A; }
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-fever.on {
+  background: linear-gradient(90deg, rgba(122, 70, 0, .92), rgba(255, 176, 32, .85) 60%, rgba(255, 224, 102, .95));
+  border-color: #FFF6C8;
+  box-shadow: 0 0 18px rgba(255, 210, 70, .95), inset 0 1px 0 rgba(255, 255, 255, .5);
+  animation: v59FeverPulse .42s ease-in-out infinite alternate;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-fever.on em { color: #3A1E00; text-shadow: none; }
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-fever.on b { color: #3A1E00; text-shadow: none; }
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-fever.on .v59-fever-track { background: rgba(60, 30, 0, .45); }
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-fever.on .v59-fever-track i { background: linear-gradient(90deg, #FFFFFF, #FFE066); }
+
+/* 2) 매치-3 특수 합체 빅 배너 · 화면 컬러 섬광 */
+html body #arcadePlay[data-game="match3"] .m3-banner.fusion {
+  font-size: 27px !important; letter-spacing: 0 !important;
+  color: #FFF27A !important; -webkit-text-stroke: 2.6px #2a1e12;
+  text-shadow: 0 4px 0 #2a1e12, 0 0 20px #FFB23A, 0 0 34px rgba(255, 224, 102, .85) !important;
+  animation: m3FusionBanner .92s cubic-bezier(.2, 1.65, .4, 1) forwards !important; will-change: transform;
+}
+html body #arcadePlay[data-game="match3"] .m3-banner.fusion.rainbow { color: #FFE3FF !important; text-shadow: 0 4px 0 #2a1e12, 0 0 20px #3DE0FF, 0 0 34px #FF5C9E !important; }
+@keyframes m3FusionBanner {
+  0% { transform: translate(-50%, -50%) scale(.24) rotate(-10deg); opacity: 0; }
+  14% { transform: translate(-50%, -50%) scale(1.45) rotate(4deg); opacity: 1; }
+  28% { transform: translate(-50%, -50%) scale(.92) rotate(-2deg); }
+  44% { transform: translate(-50%, -50%) scale(1.14) rotate(1deg); }
+  62% { transform: translate(-50%, -50%) scale(1) rotate(0); opacity: 1; }
+  100% { transform: translate(-50%, -138%) scale(1.06); opacity: 0; }
+}
+html body #arcadePlay[data-game="match3"] .m3-flash {
+  position: absolute; inset: 0; z-index: 5; pointer-events: none; border-radius: 18px;
+  background: radial-gradient(circle at 50% 46%, rgba(255, 255, 255, .95) 0%, var(--fc, #FFE87A) 42%, rgba(255, 255, 255, 0) 78%);
+  mix-blend-mode: screen; animation: m3FlashFade .44s ease-out forwards;
+}
+@keyframes m3FlashFade { 0% { opacity: 0; } 16% { opacity: .82; } 100% { opacity: 0; } }
+
+/* 3) 결투장 원형 버튼 라벨 1줄 고정 — '유리!' · '돌진!' 잘림/3줄 꺾임 0 */
+html body #arenaUI .arena-acts .abtn small { white-space: nowrap !important; }
+html body #arenaUI .arena-acts .abtn.rush b { font-size: 11.5px !important; letter-spacing: -.3px; }
+html body #arenaUI .arena-acts .abtn.swap small { min-width: 0; padding: 0 6px !important; }
+/* 4) 아쿠아 FRENZY 황금 수조 빛 — 3D 캔버스 위 screen 오버레이 (v89) */
+html body .a3-fz-glow {
+  position: absolute; inset: 0; pointer-events: none; z-index: 4; opacity: 0;
+  background:
+    radial-gradient(78% 60% at 50% 40%, rgba(255, 232, 110, .82) 0%, rgba(255, 190, 45, .52) 46%, rgba(255, 168, 20, 0) 80%),
+    linear-gradient(180deg, rgba(255, 206, 60, .52) 0%, rgba(255, 186, 36, .18) 48%, rgba(255, 206, 60, .46) 100%);
+  mix-blend-mode: screen; transition: opacity .12s linear;
+  animation: a3FzPulse .9s ease-in-out infinite alternate;
+}
+@keyframes a3FzPulse { from { filter: brightness(.96); } to { filter: brightness(1.12); } }

@@ -271,6 +271,70 @@ function fxQuake(power){
     ], { duration: power === 'sm' ? 170 : 240, easing: 'ease-out' });
   } catch (e) {}
 }
+/* v89: 특수 합체 전용 — 화면 전체 컬러 섬광(보드 위 짧은 플래시) */
+function fxFlashScreen(color){
+  const fx = fxLayer(); if (!fx) return;
+  const el = document.createElement('i'); el.className = 'm3-flash'; el.style.setProperty('--fc', color || '#FFE87A'); fx.appendChild(el);
+  setTimeout(() => { try { el.remove(); } catch (e) {} }, 460 * (M3._slow || 1));
+}
+/* v89: 특수 블록 2개 합체 전용 빅 연출 — 전용 배너 + 화면 쉐이크(강) + 컬러 빔/스파크 버스트 */
+function fxFusion(kind, a, b){
+  const ra = (a / N) | 0, ca = a % N, rb = (b / N) | 0, cb = b % N;
+  try { M3.fusions = (M3.fusions || 0) + 1; M3.lastFusion = kind; } catch (e) {}
+  try { fxFlashScreen(kind === 'bombbomb' ? '#FFB24A' : (kind === 'rainbow' || kind === 'rainbow2') ? '#FF8AD0' : kind === 'rocketbomb' ? '#FFD45E' : '#9FE4FF'); } catch (e) {}
+  try { fxQuake('lg'); } catch (e) {}
+  try {
+    if (kind === 'rocketrocket') {
+      fxBanner('더블 로켓! 십자 대폭발!', 'fusion big');
+      fxBeam(a, 'h', '#5FD0FF'); fxBeam(a, 'h', '#FFFFFF'); fxBeam(a, 'v', '#5FD0FF'); fxBeam(a, 'v', '#FFFFFF');
+      fxBeam(b, 'h', '#3DE0FF'); fxBeam(b, 'v', '#3DE0FF');
+      fxShock(a, '#5FD0FF', 3.4); fxShock(b, '#FFFFFF', 3.0);
+      fxSpark(a, '#BFF0FF', 26); fxSpark(b, '#FFE033', 20);
+      for (let x = 0; x < N; x += 2) fxBurst(ra * N + x, '#5FD0FF', 5, 1.0);
+      for (let y = 0; y < N; y += 2) fxBurst(y * N + ca, '#FFFFFF', 5, 1.0);
+    } else if (kind === 'rocketbomb') {
+      fxBanner('로켓+폭탄! 3줄 대폭발!', 'fusion big');
+      for (let d = -1; d <= 1; d++) {
+        if (rb + d >= 0 && rb + d < N) { fxBeam(b + d * N, 'h', '#FFB24A'); fxBeam(b + d * N, 'h', '#FFFFFF'); }
+        if (cb + d >= 0 && cb + d < N) { fxBeam(b + d, 'v', '#5FD0FF'); fxBeam(b + d, 'v', '#FFFFFF'); }
+      }
+      fxShock(b, '#FFB24A', 3.8); fxShock(b, '#FFE033', 4.6); fxShock(a, '#FFFFFF', 2.6);
+      fxSpark(b, '#FFE033', 32); fxSpark(a, '#BFF0FF', 18);
+      for (let d = -1; d <= 1; d++) { for (let x = 0; x < N; x += 3) if (rb + d >= 0 && rb + d < N) fxBurst((rb + d) * N + x, '#FFD45E', 5, 1.0); }
+    } else if (kind === 'bombbomb') {
+      fxBanner('더블 폭탄! 5×5 초대형 폭발!', 'fusion big');
+      fxShock(b, '#FFB24A', 4.2); fxShock(b, '#FFE033', 5.4);
+      setTimeout(() => { try { fxShock(b, '#FFFFFF', 6.4); } catch (e) {} }, 70 * (M3._slow || 1));
+      fxSpark(b, '#FFE033', 36);
+      for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) { const rr = rb + dr, c2 = cb + dc; if (rr >= 0 && rr < N && c2 >= 0 && c2 < N) fxBurst(rr * N + c2, (dr === 0 && dc === 0) ? '#FFF3A0' : (Math.abs(dr) === 2 || Math.abs(dc) === 2 ? '#FFB24A' : '#FFE033'), 5, 1.05); }
+    } else if (kind === 'prop2') {
+      fxBanner('프로펠러×2! 3연 유도 폭발!', 'fusion big');
+      fxShock(b, '#FFD45E', 3.6); fxShock(b, '#FFE033', 4.4); fxSpark(b, '#FFE87A', 26);
+    } else if (kind === 'propbomb') {
+      fxBanner('프로펠러+폭탄! 유도 대폭발!', 'fusion big');
+      fxShock(b, '#FFB24A', 3.4); fxSpark(b, '#FFE033', 22);
+    } else if (kind === 'propb') {
+      fxBanner('프로펠러 합체! 유도 폭발!', 'fusion big');
+      fxShock(b, '#FFD45E', 3.0); fxSpark(b, '#FFE87A', 18);
+    } else if (kind === 'rainbow') {
+      fxBanner('무지개 합체! 전면 폭발!', 'fusion big rainbow');
+      fxZap('#FF5C9E', true); fxZap('#FFE033'); fxZap('#3DE0FF', true); fxZap('#8CE690');
+      fxShock(a, '#FF8AD0', 4.2); fxShock(b, '#FFE033', 5.0);
+      fxSpark(b, '#FFE033', 34); fxSpark(a, '#3DE0FF', 22);
+      for (let k = 0; k < 8; k++) fxBurst((Math.random() * N * N) | 0, ['#FF5C9E', '#FFE033', '#3DE0FF', '#8CE690'][k % 4], 6, 1.15);
+      try { if (D.V96 && D.V96.confetti) D.V96.confetti(document.body, 44); } catch (e) {}
+    } else if (kind === 'rainbow2') {
+      fxBanner('무지개×2! 보드 전체 대폭발!', 'fusion big rainbow');
+      fxZap('#FF5C9E', true); fxZap('#FFE033'); fxZap('#3DE0FF', true); fxZap('#8CE690');
+      fxShock(a, '#FF8AD0', 4.6); fxShock(b, '#FFE033', 5.6);
+      fxSpark(b, '#FFE033', 40); fxSpark(a, '#FF8AD0', 26);
+      for (let k = 0; k < 10; k++) fxBurst((Math.random() * N * N) | 0, ['#FF5C9E', '#FFE033', '#3DE0FF', '#8CE690'][k % 4], 6, 1.3);
+      try { if (D.V96 && D.V96.confetti) D.V96.confetti(document.body, 64); } catch (e) {}
+    }
+  } catch (e) {}
+  try { if (D.V96 && D.V96.haptic) D.V96.haptic([18, 30, 18]); } catch (e) {}
+  try { Sfx().m3Combo && Sfx().m3Combo(8); } catch (e) {}
+}
 /* v57: 프로펠러 유도 비행 — 출발 칸 → 목표 칸 곡선 궤적 + 회전하는 3D 프로펠러 + 착지 충격파 */
 function fxPropArc(fromIdx, toIdx){
   const fx = fxLayer(); const wrap = $('.m3-wrap'); const a = cellCenter(fromIdx), b = cellCenter(toIdx); if (!fx || !wrap || !a || !b) return;
@@ -362,7 +426,7 @@ W.startMatch3 = function(stage){
   { const hudEl = $('#match3Hud'); if (hudEl) hudEl.classList.remove('fever-on'); }
   M3.grid = bd.grid.map((t, i) => newCell(t));
   M3.moves = st.moves; M3.score = 0; M3.combo = 0; M3.maxChain = 0; M3.chain = 0; M3.sel = null;
-  M3.over = false; M3.won = false; M3.busy = false; M3.result = null; M3.time = 0; M3.cleared = 0; M3.specialsMade = 0; M3.cascades = 0; M3.propTriggers = 0;
+  M3.over = false; M3.won = false; M3.busy = false; M3.result = null; M3.time = 0; M3.cleared = 0; M3.specialsMade = 0; M3.cascades = 0; M3.propTriggers = 0; M3.fusions = 0; M3.lastFusion = null;
   // v9.5 (#39927/#39914): 캔디 베이커리 FEVER 미터 — 콤보 캐스케이드로 채우면 8초 ×2 점수!
   M3.fever = 0; M3.feverT = 0; M3.feverCount = 0; M3.lastGain = 0; M3._comboFx = 0;
   M3._idleT = 0; M3._autoHintPair = null; M3._autoHintN = 0; M3._hintT = 0;
@@ -614,6 +678,8 @@ async function trySwap(a, b){
     initial = new Set([a, b]);
     if (rainbowSwap) {
       const other = aNow.sp === 'rainbow' ? bNow : aNow;
+      const bothRainbow = (aNow.sp === 'rainbow' && bNow.sp === 'rainbow');
+      const otherSp = other.sp;
       let horizontal = false;
       M3.grid.forEach((cell, i) => {
         if (other.sp !== 'rainbow' && cell.t !== other.t) return;
@@ -627,8 +693,8 @@ async function trySwap(a, b){
       });
       // 선택한 색만 지우고 기본 무지개 자동 발동은 건너뛴다.
       for (const cell of [aNow, bNow]) if (cell.sp === 'rainbow') cell.sp = 0;
-      fxZap('#FF5C9E', true); fxZap('#FFE033'); fxZap('#3DE0FF', true); fxBanner('RAINBOW!', 'rainbow');
-      try { fxQuake('md'); } catch (e) {}
+      /* v89: 무지개 + 특수(로켓·폭탄·프로펠러) / 무지개×2 — 합체 전용 빅 배너 + 강한 쉐이크 + 컬러 빔 */
+      fxFusion(bothRainbow ? 'rainbow2' : 'rainbow', a, b);
     } else {
       /* v57: 두 특수 블록 스와이프 합체 — Royal Match 공식 조합 (로켓+로켓 교차 · 로켓+폭탄 3행3열 · 폭탄+폭탄 5×5 · 프로펠러 유도 조합) */
       const sa = aNow.sp, sb = bNow.sp;
@@ -647,7 +713,7 @@ async function trySwap(a, b){
           try { fxPropArc(b, tg); } catch (e) {}
         }
         M3.propTriggers = (M3.propTriggers || 0) + 3;
-        try { fxBanner('PROPELLER ×3!', 'rainbow'); } catch (e) {}
+        fxFusion('prop2', a, b);
       } else if (propCnt === 1) {
         const otherSp = sa === 'prop' ? sb : sa;
         const tg = pickPropTarget(b);
@@ -658,19 +724,15 @@ async function trySwap(a, b){
           add3x3(tg);
         } else add3x3(b);
         M3.propTriggers = (M3.propTriggers || 0) + 1;
-        try { fxBanner('유도 폭발!', 'rainbow'); } catch (e) {}
+        fxFusion(otherSp === 'bomb' ? 'propbomb' : 'propb', a, b);
       } else {
         for (let i = 0; i < N * N; i++) {
           const dy = Math.abs(Math.floor(i / N) - br), dx = Math.abs(i % N - bc);
           if (bombCnt === 2 ? Math.max(dx, dy) <= 2 : Math.min(dx, dy) <= bombCnt) initial.add(i);
         }
-        if (bombCnt < 2) for (let d = -bombCnt; d <= bombCnt; d++) {
-          if (br + d >= 0 && br + d < N) { fxBeam(b + d * N, 'h', '#5fd0ff'); fxBeam(b + d * N, 'h', '#ffffff'); }
-          if (bc + d >= 0 && bc + d < N) { fxBeam(b + d, 'v', '#ffb24a'); fxBeam(b + d, 'v', '#ffffff'); }
-        }
-        fxShock(b, '#ffb24a', 2.4); fxShock(b, '#ffe033', 3.2);
+        /* v89: 로켓+로켓(십자) · 로켓+폭탄(3줄 십자) · 폭탄+폭탄(5×5) — 전용 빅 배너 + 강한 쉐이크 + 컬러 빔/스파크 */
+        fxFusion(bombCnt === 2 ? 'bombbomb' : (bombCnt === 1 ? 'rocketbomb' : 'rocketrocket'), a, b);
       }
-      try { fxQuake('md'); } catch (e) {}
     }
     renderBoard();
     await wait(95);
@@ -819,13 +881,13 @@ W.match3Hud = function(){
 W.match3State = function(){
   return { active: M3.active, stage: M3.stage, lastStage: M3.stage, N: N, colors: M3.colors || 6, chapter: M3.chapter || 0, moves: M3.moves, score: M3.score, chain: M3.chain, combo: M3.combo, maxChain: M3.maxChain, cascades: M3.cascades,
     goals: (M3.goals || []).map(g => ({ t: g.t, need: g.need, got: g.got })), goalsDone: M3.goals ? goalsDone() : false, goalsRemain: M3.goals ? goalsRemain() : 0,
-    over: !!M3.over, won: !!M3.won, busy: !!M3.busy, sel: M3.sel, cleared: M3.cleared || 0, specialsMade: M3.specialsMade || 0, propTriggers: M3.propTriggers || 0, fever: Math.round(M3.fever || 0), feverT: +(M3.feverT || 0).toFixed(1), feverCount: M3.feverCount || 0, feverMax: FEVER_DUR,
+    over: !!M3.over, won: !!M3.won, busy: !!M3.busy, sel: M3.sel, cleared: M3.cleared || 0, specialsMade: M3.specialsMade || 0, propTriggers: M3.propTriggers || 0, fusions: M3.fusions || 0, lastFusion: M3.lastFusion || null, fever: Math.round(M3.fever || 0), feverT: +(M3.feverT || 0).toFixed(1), feverCount: M3.feverCount || 0, feverMax: FEVER_DUR,
     grid: (M3.grid || []).map(c => c ? { t: c.t, sp: c.sp || 0 } : null), result: M3.result || null, time: +(M3.time || 0).toFixed(1),
     star2: M3.stageCfg ? M3.stageCfg.star2 : 0, star3: M3.stageCfg ? M3.stageCfg.star3 : 0, movesLeftWarn: M3.moves <= 5 };
 };
 /* v57: QA·검증용 디버그 (실게임 동작에는 영향 없음) */
 W.match3Debug = {
-  fxBeam: fxBeam, fxShock: fxShock, fxZap: fxZap, fxPropArc: fxPropArc, fxBanner: fxBanner, fxQuake: fxQuake, fxBurst: fxBurst,
+  fxBeam: fxBeam, fxShock: fxShock, fxZap: fxZap, fxPropArc: fxPropArc, fxBanner: fxBanner, fxQuake: fxQuake, fxBurst: fxBurst, fxFusion: fxFusion, fxFlashScreen: fxFlashScreen, swapPair: function(a, b){ return trySwap(a, b); },
   feverCharge: feverCharge, startFever: startFever, pickPropTarget: pickPropTarget,
   setSlow: function(f){ M3._slow = f || 1; },
   setCell: function(idx, t, sp){ const c = M3.grid[idx]; if (!c) return; c.t = t; c.sp = sp === undefined ? (c.sp || 0) : sp; if (c.sp === 'rainbow') c.rainbowT = null; },

@@ -21,7 +21,7 @@ const CAMP_DEFS = [
 ];
 const CHEST_DEFS = [[-88, -66], [-90, -34], [70, -56], [0, -70], [-56, -86], [86, -34]];
 const CAGE_DEFS = [[-88, -56], [-84, -48], [-60, 50], [62, -40], [20, -72], [-34, 44]];
-const LANDMARKS = { citadel: { x: 0, z: -84, r: 14 }, lake: { x: -66, z: 56, r: 13 }, deepforest: { x: -72, z: -62, r: 22 }, hill: { x: 74, z: -56, r: 18 } };
+const LANDMARKS = { citadel: { x: 0, z: -84, r: 14 }, lake: { x: -66, z: 56, r: 13 }, deepforest: { x: -72, z: -62, r: 22 }, hill: { x: 74, z: -56, r: 18 }, snowfield: { x: 46, z: -74, r: 18 } };
 /* v78: 지역별 몬스터 로스터 — 보유 3D 몬스터 팩(해골 4종 · 미스터리 7클래스 · 모래 해안 해양 생물 6종)을 캠프 지역 테마에 맞춰 섞는다 (역할·밸런스·드롭은 기존 그대로) */
 const REGION_ROSTER = {
   citadel: { warrior: 'warrior', rogue: 'rogue', archer: 'mage', boss: 'warrior' },
@@ -192,6 +192,84 @@ function buildLandmarks(){
       }
     } catch (e) {}
   } catch (e) {}
+  // 6) v89: 서리 설원 (외곽 북동 46,-74 · r 18) — 설원 바닥 · 눈 덮인 소나무 · 얼음 수정 · 눈사람 · 눈길
+  try {
+    const SN = LANDMARKS.snowfield; const sr = D._rng(9389);
+    const addSolid = (cx, cz, cr, ck) => { if (Fd.solids && !Fd.solids.some(q => Math.abs(q.x - cx) < 0.05 && Math.abs(q.z - cz) < 0.05)) Fd.solids.push({ x: cx, z: cz, r: cr, kind: ck || 'prop' }); };
+    /* ① 설원 바닥 — 눈 텍스처 원형 18.6m + 하얀 눈턱 링 */
+    const snowTex = (W.tex.snow || W.tex.sand).clone(); snowTex.needsUpdate = true; snowTex.wrapS = snowTex.wrapT = THREE.RepeatWrapping; snowTex.repeat.set(4, 4);
+    const snowFloor = new THREE.Mesh(new THREE.CircleGeometry(SN.r + 0.6, 56), new THREE.MeshStandardMaterial({ map: snowTex, color: 0xe6f1ff, roughness: 0.84, envMapIntensity: 0.45 }));
+    snowFloor.rotation.x = -Math.PI / 2; snowFloor.position.set(SN.x, 0.045, SN.z); snowFloor.receiveShadow = true; sc.add(snowFloor);
+    const rim2 = new THREE.Mesh(new THREE.RingGeometry(SN.r + 0.3, SN.r + 1.0, 56), new THREE.MeshStandardMaterial({ color: 0xeef8ff, roughness: 0.9, transparent: true, opacity: 0.85 }));
+    rim2.rotation.x = -Math.PI / 2; rim2.position.set(SN.x, 0.052, SN.z); sc.add(rim2);
+    /* ② 눈 덮인 소나무 22그루 (인스턴싱) — 가장자리 링 위주, 남서 입구(광장 쪽)는 비워 둔다 */
+    const N_SN = 22; const snSpots = []; let snTry = 0;
+    while (snSpots.length < N_SN && snTry++ < 900) {
+      const a = sr() * Math.PI * 2; const rr = snSpots.length < 16 ? 10.5 + sr() * 6.6 : 5.4 + sr() * 4.2;
+      const x = SN.x + Math.cos(a) * rr, z = SN.z + Math.sin(a) * rr * 0.94;
+      /* 입구(남서쪽 = 광장 방향) 통로 비움 */
+      const ang = Math.atan2(z - SN.z, x - SN.x);
+      if (ang > 2.42 && ang < 3.12 && rr < 13.5) continue;
+      if (Math.hypot(x - (SN.x + 1.2), z - (SN.z + 4.6)) < 2.2) continue;   /* 눈사람 자리 */
+      if (snSpots.some(q => Math.hypot(q[0] - x, q[1] - z) < 1.85)) continue;
+      snSpots.push([x, z, 0.82 + sr() * 0.72]);
+    }
+    const snTrunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.17, 0.25, 1.3, 6), new THREE.MeshStandardMaterial({ color: 0x6a4a2c, roughness: 0.95 }), N_SN);
+    const snLow = new THREE.InstancedMesh(new THREE.ConeGeometry(1.14, 1.5, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, flatShading: true }), N_SN);
+    const snMid = new THREE.InstancedMesh(new THREE.ConeGeometry(0.88, 1.32, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, flatShading: true }), N_SN);
+    const snCap = new THREE.InstancedMesh(new THREE.ConeGeometry(0.6, 1.12, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78, flatShading: true }), N_SN);
+    const mm = new THREE.Matrix4(), qq = new THREE.Quaternion(), pp = new THREE.Vector3(), ss = new THREE.Vector3(), ee = new THREE.Euler(), cl = new THREE.Color();
+    snSpots.forEach((sp, i) => {
+      const x = sp[0], z = sp[1], k = sp[2]; ee.set(0, sr() * 6.28, 0); qq.setFromEuler(ee);
+      ss.set(k, k, k); pp.set(x, 0, z); mm.compose(pp, qq, ss); snTrunk.setMatrixAt(i, mm);
+      pp.set(x, 0.72 * k, z); mm.compose(pp, qq, ss); snLow.setMatrixAt(i, mm); cl.setHSL(0.57 + sr() * 0.03, 0.5 + sr() * 0.12, 0.32 + sr() * 0.08); snLow.setColorAt(i, cl);
+      pp.set(x, 1.46 * k, z); mm.compose(pp, qq, ss); snMid.setMatrixAt(i, mm); cl.setHSL(0.57, 0.28 + sr() * 0.12, 0.68 + sr() * 0.08); snMid.setColorAt(i, cl);
+      pp.set(x, 1.98 * k, z); mm.compose(pp, qq, ss); snCap.setMatrixAt(i, mm); cl.set(0xffffff); snCap.setColorAt(i, cl);
+      addSolid(x, z, 0.42, 'tree');
+    });
+    [snTrunk, snLow, snMid, snCap].forEach(m => { m.count = snSpots.length; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; m.castShadow = true; m.receiveShadow = true; sc.add(m); });
+    /* ③ 얼음 수정 7개 — 꺠끗한 하늘빛 발광 결정 + 글로우 스프라이트 */
+    const snCryGeo = new THREE.OctahedronGeometry(0.36, 0); snCryGeo.scale(1, 2.7, 1);
+    const snCryMat = new THREE.MeshStandardMaterial({ color: 0x8fe2ff, emissive: 0x2f9fff, emissiveIntensity: 0.72, roughness: 0.16, metalness: 0.25, transparent: true, opacity: 0.95 });
+    const snCry = new THREE.InstancedMesh(snCryGeo, snCryMat, 7);
+    const crySpots = [[-6.5, -5.5, 1.0], [7.2, -6.2, 0.85], [10.8, 3.6, 1.05], [-9.6, 4.4, 0.9], [2.6, -10.6, 1.15], [-3.2, 9.8, 0.8], [6.4, 8.8, 0.92]];
+    crySpots.forEach((c, i) => {
+      const x = SN.x + c[0], z = SN.z + c[1], k = c[2]; ee.set((i % 3 - 1) * 0.14, i * 1.1, (i % 2 ? 1 : -1) * 0.16); qq.setFromEuler(ee);
+      ss.set(k, k, k); pp.set(x, 0.92 * k, z); mm.compose(pp, qq, ss); snCry.setMatrixAt(i, mm);
+      addSolid(x, z, 0.36 * k + 0.1, 'crystal');
+      if (W.ASSETS && W.ASSETS.vfx && W.ASSETS.vfx.light_01) { const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01, color: 0x6fc8ff, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); gl.position.set(x, 1.25 * k, z); gl.scale.setScalar(1.5 * k); sc.add(gl); }
+    });
+    snCry.instanceMatrix.needsUpdate = true; snCry.castShadow = true; sc.add(snCry);
+    /* ④ 눈사람 — 눈덩이 3단 + 당근 코 + 숯 눈·단추 + 모자 + 나뭇가지 팔 */
+    {
+      const g = new THREE.Group(); g.position.set(SN.x + 1.2, 0, SN.z + 4.6); g.rotation.y = Math.PI * 0.92;
+      const msnow = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, envMapIntensity: 0.35 });
+      const s1 = new THREE.Mesh(new THREE.SphereGeometry(0.78, 18, 14), msnow); s1.position.y = 0.72; g.add(s1);
+      const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.56, 16, 12), msnow); s2.position.y = 1.62; g.add(s2);
+      const s3 = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), msnow); s3.position.y = 2.36; g.add(s3);
+      const mcoal = new THREE.MeshStandardMaterial({ color: 0x24222c, roughness: 0.6 });
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.058, 8, 6), mcoal); eyeL.position.set(-0.15, 2.46, 0.37); g.add(eyeL);
+      const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.058, 8, 6), mcoal); eyeR.position.set(0.15, 2.46, 0.37); g.add(eyeR);
+      for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 6), mcoal); b.position.set(0, 1.84 - k * 0.24, 0.505 - k * 0.045); g.add(b); }
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.36, 10), new THREE.MeshStandardMaterial({ color: 0xff8a2e, roughness: 0.55 })); nose.rotation.x = Math.PI / 2; nose.position.set(0, 2.36, 0.62); g.add(nose);
+      const hatMat = new THREE.MeshStandardMaterial({ color: 0x2e2c44, roughness: 0.7 });
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.06, 16), hatMat); brim.position.y = 2.72; g.add(brim);
+      const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.3, 0.36, 16), hatMat); hat.position.y = 2.92; g.add(hat);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.305, 0.31, 0.09, 16), new THREE.MeshStandardMaterial({ color: 0xe84545, roughness: 0.6 })); band.position.y = 2.79; g.add(band);
+      const armMat = new THREE.MeshStandardMaterial({ color: 0x7a4f28, roughness: 0.9 });
+      const aL = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.95, 6), armMat); aL.position.set(-0.72, 1.82, 0.05); aL.rotation.z = 1.02; g.add(aL);
+      const aR = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.95, 6), armMat); aR.position.set(0.72, 1.86, 0.05); aR.rotation.z = -0.94; g.add(aR);
+      g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      sc.add(g); WILD.snowman = g; addSolid(SN.x + 1.2, SN.z + 4.6, 0.78, 'snowman');
+    }
+    /* ⑤ 눈길 — 기존 북동 북쪽 길 끝(18,-80) → 설원 입구(36,-74) · 입구 → 중앙(42,-72.5) */
+    {
+      const pathMat = new THREE.MeshStandardMaterial({ map: W.tex.snow, color: 0xf2fbff, roughness: 0.86, polygonOffset: true, polygonOffsetFactor: -1 });
+      const strip2 = (x1, z1, x2, z2, w) => { const dx = x2 - x1, dz = z2 - z1; const len = Math.hypot(dx, dz); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, len), pathMat); m.rotation.x = -Math.PI / 2; m.rotation.z = -Math.atan2(dx, dz); m.position.set((x1 + x2) / 2, 0.04, (z1 + z2) / 2); m.receiveShadow = true; sc.add(m); };
+      strip2(18, -80, 31.5, -75.5, 2.6); strip2(31.5, -75.5, 40, -73.5, 3.4);
+    }
+    WILD.snowInfo = { x: SN.x, z: SN.z, r: SN.r, trees: snSpots.length, crystals: crySpots.length, snowman: true, floor: !!snowFloor, flakes: 44 };
+  } catch (e) { WILD.snowErr = String(e && e.stack || e); }
   // 5) 외곽 흙길 (평면 스트립)
   try {
     const sandTex = W.tex.sand.clone(); sandTex.needsUpdate = true; sandTex.wrapS = sandTex.wrapT = THREE.RepeatWrapping; sandTex.repeat.set(2, 10);
@@ -774,7 +852,7 @@ function R2(v){ return +(v || 0).toFixed(1); }
 W.raidSpawn = raidSpawn; W.raidKill = raidKill; W.raidHit = raidHit;
 W.wildState = function(){
   const P = W.field ? W.field.player : null; const mobs = WILD.pool.filter(M => M.active && !M.dying);
-  return { inited: WILD.inited, eco: !!WILD._ecoBuilt, land: !!WILD._landBuilt, bound: D.WORLD_BOUND, safeR: WILD.safeR,
+  return { inited: WILD.inited, eco: !!WILD._ecoBuilt, land: !!WILD._landBuilt, bound: D.WORLD_BOUND, safeR: WILD.safeR, snowfield: WILD.snowInfo || null, snowErr: WILD.snowErr || null,
     pool: WILD.pool.length, mobs: mobs.length, mobsDetail: mobs.slice(0, 14).map(M => ({ role: M.role, src: M.src, x: +M.x.toFixed(1), z: +M.z.toFixed(1), hp: M.hp, state: M.state })),
     camps: WILD.camps.length, chests: WILD.chests.length, chestsOpened: WILD.opened, cages: WILD.cages.length, rescues: WILD.rescues, kills: WILD.kills,
     heroHp: P && P.hp != null ? Math.round(P.hp) : null, heroMaxHp: P ? Math.round(P.maxHp || 0) : null, campsDetail: WILD.camps.map(c => ({ x: c.x, z: c.z, mobs: c.mobs.length, boss: c.boss })),

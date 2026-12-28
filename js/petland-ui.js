@@ -334,7 +334,7 @@ UI.renderArenaBattle = function(full){
   const sb = $('#arenaSwapCnt'); if (sb) sb.textContent = Ar.bench.length ? Ar.bench.length + ' 대기' : (Ar.mode === 3 ? '없음' : '없음');
   const bR = $('#arenaRush'); if (bR) { bR.disabled = Ar.rushCd > 0 || Ar.state !== 'fight'; bR.classList.toggle('ready', Ar.rushCd <= 0 && Ar.state === 'fight'); }
   const bH = $('#arenaHeal'); if (bH) { bH.disabled = Ar.heals <= 0 || Ar.state !== 'fight'; }
-  const bS = $('#arenaSwap'); if (bS) { bS.disabled = Ar.swapCd > 0 || Ar.state !== 'fight' || !Ar.bench.length; const hint = $('#arenaSwapHint'); if (hint) { let adv = false; if (Ar.bench.length && Ar.fighters.some(f => f.side === 'e' && !f.ko)) { const foes = Ar.fighters.filter(f => f.side === 'e' && !f.ko); adv = Ar.bench.map(D.petByUid).filter(Boolean).some(e => foes.some(fo => D.elemVs(D.PETS[e.key].elem, D.PETS[fo.key].elem) > 1.05)); } hint.textContent = adv ? '유리한 친구 대기!' : (Ar.bench.length ? Ar.bench.length + ' 대기' : '없음'); hint.classList.toggle('adv', adv); } }
+  const bS = $('#arenaSwap'); if (bS) { bS.disabled = Ar.swapCd > 0 || Ar.state !== 'fight' || !Ar.bench.length; const hint = $('#arenaSwapHint'); if (hint) { let adv = false; if (Ar.bench.length && Ar.fighters.some(f => f.side === 'e' && !f.ko)) { const foes = Ar.fighters.filter(f => f.side === 'e' && !f.ko); adv = Ar.bench.map(D.petByUid).filter(Boolean).some(e => foes.some(fo => D.elemVs(D.PETS[e.key].elem, D.PETS[fo.key].elem) > 1.05)); } hint.textContent = adv ? '유리!' : (Ar.bench.length ? Ar.bench.length + ' 대기' : '없음'); /* v89: 54px 원형 버튼 안 3줄 꺾임('유리한/친구 대/기!') → 1줄 짧은 라벨 */ hint.classList.toggle('adv', adv); } }
 };
 UI.showArenaResult = function(res, st, _now){
   const Ar = W.arena; const cup = D.CUP_BY_ID[res.cup];

@@ -954,6 +954,7 @@ D.arcadeResult = function(gameId, res){
   return {
     gameId, win: !!res.win, stage, stars, coins, hotMult, masterMult, xp, master: mx,
     maxCombo: res.maxCombo || 0, score: res.score || 0, pet, grants, pity, treats: g.treats,
+    bonus: res.bonus || null, bonusStage: !!res.bonusStage, bonusCoins: res.bonusCoins || 0, /* v89: 타일킹 5의 배수 보너스 판 배지 */
     tickets: a.tickets, buffTickets: a.buffTickets, evoGold: g.evoGold
   };
 };

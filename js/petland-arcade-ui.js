@@ -9,7 +9,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=88'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=89'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -743,6 +743,7 @@ const MAP_POIS = [
   { id: 'forest', ko: '속삭임 숲', x: -36, z: -34, icon: 'leaf', key: 1, art: 'assets/artpack/map-props/forest_tree.webp', tint: '#2E9E5B', sub: '북서 숲' },
   { id: 'meadow', ko: '햇살 들판', x: 30, z: -26, icon: 'flame', key: 1, art: 'assets/artpack/extras/clover.webp', tint: '#8CC63F', sub: '북동 들판' },
   { id: 'ruins', ko: '고대 유적', x: 34, z: 32, icon: 'target', key: 1, art: 'assets/artpack/map-props/swamp_ruins.webp', tint: '#A08A5E', sub: '남동 유적' },
+  { id: 'snowfield', ko: '서리 설원', x: 46, z: -74, icon: 'leaf', key: 1, art: 'assets/artpack/milestones/snow_badge.webp', tint: '#58B8E8', sub: '북동 설원' },
   { id: 'dungeon', ko: '고대 던전', x: 44, z: -22, icon: 'bolt', key: 1, art: 'assets/artpack/challenges/portal.webp', tint: '#6C4BD8', sub: '북동 던전' },
   { id: 'citadel', ko: '해골 성채 관문', x: 0, z: -84, icon: 'sword' }, { id: 'lake', ko: '달빛 호수', x: -66, z: 56, icon: 'moon' },
   { id: 'deepforest', ko: '깊은 숲', x: -72, z: -62, icon: 'leaf' }, { id: 'hill', ko: '바람 언덕', x: 74, z: -56, icon: 'flame' }
@@ -752,7 +753,7 @@ AUI.openWorldMap = function(){
   const m = $('#worldMapModal'); if (!m) return;
   const c = $('#worldMapCanvas'); if (c) { const ctx = c.getContext('2d'); W.drawMinimap(ctx, c.width); }
   /* v63(?v=63): 월드 맵 — 세계 일러스트(world-map-bg.jpg) + 3D 입체 핀 9곳 + 구역 카드 그리드 */
-  const _WMV99 = { forest: [16, 24], dungeon: [82, 17], meadow: [60, 27], plaza: [41, 46], arcade: [63, 46], arena: [51, 67], cafe: [26, 62], pond: [17, 82], ruins: [83, 78] };
+  const _WMV99 = { forest: [16, 24], dungeon: [82, 17], meadow: [60, 27], plaza: [41, 46], arcade: [63, 46], arena: [51, 67], cafe: [26, 62], pond: [17, 82], ruins: [83, 78], snowfield: [37, 12] };
   const keys = MAP_POIS.filter(p => p.key);
   const pins = $('#worldMapPins');
   if (pins) {
@@ -771,7 +772,7 @@ AUI.openWorldMap = function(){
 AUI.closeWorldMap = function(){ const m = $('#worldMapModal'); if (m) m.classList.remove('open'); if (m) m.setAttribute('aria-hidden', 'true'); };
 W.fastTravel = function(id){
   const p = MAP_POIS.find(q => q.id === id); if (!p) return false;
-  const pts = { plaza: [0, 6.5], cafe: [-13.1, -5.3], arena: [14.2, 4.6], arcade: [6.4, -4.6], pond: [-22.6, 25.6], forest: [-25.5, -23.5], meadow: [24, -20.5], ruins: [30.2, 30.2], dungeon: [42.4, -20.2], citadel: [0, -72], lake: [-66, 42.5], deepforest: [-58, -52], hill: [64, -48] };
+  const pts = { plaza: [0, 6.5], cafe: [-13.1, -5.3], arena: [14.2, 4.6], arcade: [6.4, -4.6], pond: [-22.6, 25.6], forest: [-25.5, -23.5], meadow: [24, -20.5], ruins: [30.2, 30.2], dungeon: [42.4, -20.2], citadel: [0, -72], lake: [-66, 42.5], deepforest: [-58, -52], hill: [64, -48], snowfield: [41, -70] };
   const pt = pts[id] || [p.x, p.z]; const Fd = W.field;
   Fd.player.x = pt[0]; Fd.player.z = pt[1]; Fd.player.vx = 0; Fd.player.vz = 0; Fd.player.y = 0;
   Fd.cam.position.set(pt[0], Fd.cam.position.y, pt[1] + 10);
@@ -1000,7 +1001,7 @@ AUI.updateArenaFx = function(){
 };
 AUI.zoneInfo = function(){
   const g = D.game; const Fd = W.field; const p = Fd.player;
-  const zones = [{ id: 'citadel', ko: '해골 성채 관문', x: 0, z: -84, r: 15 }, { id: 'lake', ko: '달빛 호수', x: -66, z: 56, r: 15 }, { id: 'deepforest', ko: '깊은 숲', x: -72, z: -62, r: 26 }, { id: 'hill', ko: '바람 언덕 · 모래해안', short: '바람 언덕', x: 74, z: -56, r: 19 }, { id: 'plaza', ko: '광장', x: 0, z: 0, r: 13.5 }, { id: 'cafe', ko: '내 카페', x: Fd.CAFE.x, z: Fd.CAFE.z, r: 8 }, { id: 'arena', ko: '결투장', x: 22.5, z: 7.8, r: 9.5 }, { id: 'arcade', ko: '오락실', x: Fd.ARCADE.x, z: Fd.ARCADE.z, r: 5 }, { id: 'pond', ko: '달빛 연못', x: Fd.POND.x, z: Fd.POND.z, r: 11 }, { id: 'forest', ko: '속삭임 숲', x: Fd.FOREST.x, z: Fd.FOREST.z, r: 20 }, { id: 'meadow', ko: '햇살 들판', x: Fd.MEADOW.x, z: Fd.MEADOW.z, r: 14 }, { id: 'ruins', ko: '고대 유적', x: Fd.RUINS.x, z: Fd.RUINS.z, r: 10 }, { id: 'dungeon', ko: '고대 던전', x: Fd.DUNGEON.x, z: Fd.DUNGEON.z, r: 8 }];
+  const zones = [{ id: 'citadel', ko: '해골 성채 관문', x: 0, z: -84, r: 15 }, { id: 'lake', ko: '달빛 호수', x: -66, z: 56, r: 15 }, { id: 'deepforest', ko: '깊은 숲', x: -72, z: -62, r: 26 }, { id: 'hill', ko: '바람 언덕 · 모래해안', short: '바람 언덕', x: 74, z: -56, r: 19 }, { id: 'snowfield', ko: '서리 설원', short: '서리 설원', x: 46, z: -74, r: 18 }, { id: 'plaza', ko: '광장', x: 0, z: 0, r: 13.5 }, { id: 'cafe', ko: '내 카페', x: Fd.CAFE.x, z: Fd.CAFE.z, r: 8 }, { id: 'arena', ko: '결투장', x: 22.5, z: 7.8, r: 9.5 }, { id: 'arcade', ko: '오락실', x: Fd.ARCADE.x, z: Fd.ARCADE.z, r: 5 }, { id: 'pond', ko: '달빛 연못', x: Fd.POND.x, z: Fd.POND.z, r: 11 }, { id: 'forest', ko: '속삭임 숲', x: Fd.FOREST.x, z: Fd.FOREST.z, r: 20 }, { id: 'meadow', ko: '햇살 들판', x: Fd.MEADOW.x, z: Fd.MEADOW.z, r: 14 }, { id: 'ruins', ko: '고대 유적', x: Fd.RUINS.x, z: Fd.RUINS.z, r: 10 }, { id: 'dungeon', ko: '고대 던전', x: Fd.DUNGEON.x, z: Fd.DUNGEON.z, r: 8 }];
   let cur = null, bd = 1e9; zones.forEach(zz => { const d2 = Math.hypot(p.x - zz.x, p.z - zz.z) / zz.r; if (d2 < 1 && d2 < bd) { bd = d2; cur = zz; } });
   const t = g.time; const phase = (t >= 0.62 && t < 0.88) ? '저녁' : (t >= 0.88 || t < 0.08) ? '밤' : (t < 0.2) ? '새벽' : '낮';
   return { zone: cur ? cur.ko : '들판', id: cur ? cur.id : 'field', day: g.daily.day || 1, phase, text: (cur ? (cur.short || cur.ko) : '들판') + ' · ' + (g.daily.day || 1) + '일차 · ' + phase };
@@ -1204,7 +1205,7 @@ function v59AquaMenu(a, slim){
     stats: [['크기', a.cm + 'cm'], ['랭킹', a.rank + '위' + (total ? ' / ' + total + '명' : '')], ['점수', a.score], ['콤보', '×' + (a.combo || 0)], ['먹은 수', a.eats || 0], ['생존', V59_CLK(a.t)]],
     sec: '<div class="v59m-sec-t"><span>성장 강화</span><em>코인 ' + coins + '</em></div>' + rows + (buffs ? '<div class="v59m-tags">' + buffs + '</div>' : '') +
          '<div class="v59m-sec-t"><span>바다 정보</span><em>목표 Lv.' + (a.goalLv || 30) + '</em></div><div class="v59m-note">' +
-         (fr.active ? '먹이 폭주 중! ×2 XP (' + (fr.remain || 0).toFixed(1) + '초 남음)' : '다음 먹이 폭주까지 ' + V59_CLK(Math.max(0, fr.nextIn || 0))) +
+         (fr.active ? 'FRENZY 광란 중! 성장·XP ×2 (' + (fr.remain || 0).toFixed(1) + '초 남음)' : 'FRENZY 게이지 ' + (fr.gauge || 0) + '% — 연속 포식 콤보로 충전!') +
          ' · 부스트 ' + (a.boostT > 0 ? '대시 중' : (a.boostCd <= 0 ? '준비됨' : a.boostCd.toFixed(1) + '초')) + '</div>'
   };
 }
@@ -1262,6 +1263,7 @@ V59.model = function(gid){
       bar: goalPct, lv: 'Lv.' + a.lv, big: V59_CLK(a.t),
       sub: (a.biome.idx + 1) + '장 ' + (a.biome.short || a.biome.name),
       chips: [['랭킹', a.rank + '위'], ['크기', a.cm + 'cm']],
+      fever: (a.frenzy ? { label: a.frenzy.active ? 'FRENZY!' : 'FRENZY', p: a.frenzy.active ? Math.min(100, ((a.frenzy.t || 0) / (a.frenzy.dur || 6)) * 100) : (a.frenzy.gauge || 0), txt: a.frenzy.active ? (a.frenzy.t || 0).toFixed(1) + 's' : (a.frenzy.gauge || 0) + '%', on: !!a.frenzy.active } : null),
       slots: buffs + v59MoreHtml(),
       hp: null,
       boost: { txt: bt > 0 ? '대시!' : (ready ? 'READY' : cd.toFixed(1) + 's'), p: clamp(bp, 0, 100), on: bt > 0, ready: ready },
