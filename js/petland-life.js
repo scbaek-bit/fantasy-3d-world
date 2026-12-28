@@ -184,7 +184,81 @@ setInterval(() => { try { if (D.game && D.game.market) MARKET.npcTick(); } catch
 
 /* ---------------- 상점 UI ---------------- */
 const SHOP = W.shopUI = { open: false, tab: 'all', sort: 'pop' };
-function thumbHtml(kind, id){ const u = W.assetThumb(kind + ':' + id); return u ? '<img class="shop-thumb" src="' + u + '" alt="">' : '<span class="shop-thumb ph">' + (UI.icon ? UI.icon(kind === 'furn' ? 'home' : kind === 'dish' ? 'cup' : 'sword') : '') + '</span>'; }
+/* v77: 상점 · 플리마켓 3D 아이콘 — 무기(클래스)별 선명한 정적 3D 아이콘 + 가구·음식·변경권 정적 3D 폴백 (v76 도감 매핑과 동일 톤) */
+const SHOP_ART = 'assets/artpack/';
+const SHOP_GEAR_ART = {
+  knight: 'assets/items/p1/starter-iron-sword.webp', barbarian: SHOP_ART + 'survival-aqua/axe.webp', mage: 'assets/items/p1/starter-wand.webp', rogue: SHOP_ART + 'survival-aqua/dagger.webp',
+  ranger: 'assets/items/p1/starter-crossbow.webp', paladin: SHOP_ART + 'boosters-a/gold_hammer.webp', ninja: SHOP_ART + 'survival-aqua/thousand_daggers.webp', witch: 'assets/items/p1/star-broom.webp',
+  blackknight: 'assets/items/p1-tiers/epic-sword.webp', vampire: SHOP_ART + 'survival-aqua/gauntlet.webp', druid: 'assets/items/p1-tiers/uncommon-wand.webp', cleric: 'assets/items/p1-tiers/legendary-wand.webp'
+};
+const SHOP_TICKET_ART = { clsChange: 'assets/minigames/v100-extra/item-ticket-class.png', nameChange: 'assets/minigames/v100-extra/item-ticket-name.png' };
+const SHOP_FURN_FB = {
+  rug: SHOP_ART + 'extras/pillow.webp', chair: SHOP_ART + 'map-props/forest_stall.webp', table: SHOP_ART + 'extras/tea.webp', plant: SHOP_ART + 'map-props/desert_cactus.webp',
+  lamp: SHOP_ART + 'map-props/swamp_lantern.webp', burger: SHOP_ART + 'extras/sandwich.webp', shelf: SHOP_ART + 'map-props/forest_stall.webp', counter: SHOP_ART + 'map-props/volcano_smith.webp',
+  sofa: SHOP_ART + 'suika/slipper.webp', bed: SHOP_ART + 'map-props/snow_cabin.webp', books: SHOP_ART + 'suika/book.webp', ptable: SHOP_ART + 'extras/latte.webp',
+  cushion: SHOP_ART + 'extras/pillow.webp', stove: SHOP_ART + 'extras/croissant.webp', armchair: SHOP_ART + 'map-props/forest_cottage.webp', gtable: SHOP_ART + 'suika/cake.webp',
+  sweet: SHOP_ART + 'suika/teacup.webp', treatstand: SHOP_ART + 'mechanics/cupcake.webp', melonpot: SHOP_ART + 'suika/watermelon_king.webp', molehill: SHOP_ART + 'map-props/swamp_hut.webp'
+};
+const SHOP_DISH_FB = { golden: SHOP_ART + 'extras/sandwich.webp', spicy: SHOP_ART + 'rig/bean_bowl.webp', moon: SHOP_ART + 'rig/cream_bowl.webp' };
+const SHOP_FB = { furn: SHOP_ART + 'extras/pillow.webp', dish: SHOP_ART + 'extras/sandwich.webp', gear: SHOP_ART + 'survival-aqua/sword.webp', ticket: 'assets/minigames/v100-extra/item-ticket-class.png' };
+function shopFb(kind, id){ return kind === 'gear' ? (SHOP_GEAR_ART[id] || SHOP_FB.gear) : kind === 'ticket' ? (SHOP_TICKET_ART[id] || SHOP_FB.ticket) : kind === 'furn' ? (SHOP_FURN_FB[id] || SHOP_FB.furn) : kind === 'dish' ? (SHOP_DISH_FB[id] || SHOP_FB.dish) : SHOP_FB.gear; }
+function thumbHtml(kind, id){
+  const fb = shopFb(kind, id);
+  /* 무기·변경권은 정적 3D 아이콘 고정(런타임 bake 의존 0) — 가구·음식은 실제 3D 썸네일 우선 + 정적 3D 폴백 */
+  if (kind === 'gear' || kind === 'ticket') return '<img class="shop-thumb shop-3d" src="' + fb + '" alt="" data-shop-fb="' + fb + '" draggable="false">';
+  const u = (W.assetThumb && W.assetThumb(kind + ':' + id)) || '';
+  return '<img class="shop-thumb shop-3d" src="' + (u || fb) + '" alt="" data-shop-fb="' + fb + '" data-shop-k="' + kind + '" data-shop-id="' + id + '"' + (u ? ' data-shop-bake="1"' : '') + ' draggable="false">';
+}
+let _shopProbeCv = null, _shopRaf = 0, _shopLate1 = 0, _shopLate2 = 0;
+function shopBadBake(im){
+  try {
+    if (!im || !im.complete || !(im.naturalWidth > 0)) return false;
+    if ((im.getAttribute('src') || '').indexOf('data:') !== 0) return false;
+    if (!_shopProbeCv) { _shopProbeCv = document.createElement('canvas'); _shopProbeCv.width = _shopProbeCv.height = 20; }
+    const x = _shopProbeCv.getContext('2d', { willReadFrequently: true }); if (!x) return false;
+    x.clearRect(0, 0, 20, 20); x.drawImage(im, 0, 0, 20, 20);
+    const d = x.getImageData(0, 0, 20, 20).data; let solid = 0, colored = 0;
+    for (let i = 0; i < d.length; i += 4) { const a = d[i + 3]; if (a > 24) { solid++; if (a > 40 && (d[i] < 236 || d[i + 1] < 236 || d[i + 2] < 236)) colored++; } }
+    return solid < 6 || colored < 6;
+  } catch (e) { return false; }
+}
+function shopSwapFb(im){
+  try { const fb = im && im.getAttribute ? im.getAttribute('data-shop-fb') : ''; if (fb && im.getAttribute('src') !== fb) { im.setAttribute('src', fb); im.classList.add('shop-fb'); im.setAttribute('data-shop-nobake', '1'); im.removeAttribute('data-shop-bake'); return true; } } catch (e) {}
+  return false;
+}
+function shopSweep(){
+  try {
+    const ims = document.querySelectorAll('#shopBody img.shop-3d[data-shop-fb]');
+    for (let i = 0; i < ims.length; i++) {
+      const im = ims[i];
+      if (!im._shWatch) {
+        im._shWatch = true;
+        im.addEventListener('error', function () { shopSwapFb(this); });
+        im.addEventListener('load', function () { try { if (this.getAttribute('data-shop-bake') && shopBadBake(this)) shopSwapFb(this); } catch (e) {} });
+      }
+      if (im.complete && im.naturalWidth > 0 && im.getAttribute('data-shop-bake') && shopBadBake(im)) shopSwapFb(im);
+    }
+  } catch (e) {}
+}
+/* 늦게 구워진 3D 썸네일이 준비되면 정적 폴백 → 실제 3D 썸네일로 교체 (렌더/스크롤 유지) */
+function shopUpgradeThumbs(){
+  try {
+    const ims = document.querySelectorAll('#shopBody img.shop-3d[data-shop-k]');
+    for (let i = 0; i < ims.length; i++) {
+      const im = ims[i]; if (im.getAttribute('data-shop-bake') || im.getAttribute('data-shop-nobake')) continue;
+      const k = im.getAttribute('data-shop-k'), id = im.getAttribute('data-shop-id'); if (!k || !id) continue;
+      const u = W.assetThumb ? W.assetThumb(k + ':' + id) : '';
+      if (u && u.indexOf('data:') === 0 && u !== im.getAttribute('src')) { im.setAttribute('src', u); im.setAttribute('data-shop-bake', '1'); im.classList.remove('shop-fb'); }
+    }
+    shopSweep();
+  } catch (e) {}
+}
+function shopSchedule(){
+  try { cancelAnimationFrame(_shopRaf); } catch (e) {}
+  try { clearTimeout(_shopLate1); clearTimeout(_shopLate2); } catch (e) {}
+  _shopRaf = requestAnimationFrame(function () { shopUpgradeThumbs(); _shopLate1 = setTimeout(function () { shopUpgradeThumbs(); _shopLate2 = setTimeout(shopUpgradeThumbs, 1100); }, 360); });
+}
+document.addEventListener('error', function (e) { const t = e && e.target; if (!t || t.tagName !== 'IMG' || !t.closest || !t.closest('#shopBody')) return; shopSwapFb(t); }, true);
 W.openShop = function(tab, sort){ SHOP.open = true; if (tab) SHOP.tab = tab; if (sort) SHOP.sort = sort; W.renderShop(); const m = $('#shopModal'); if (m) { m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); } try { Sfx().open && Sfx().open(); } catch (e) {} };
 W.closeShop = function(){ SHOP.open = false; const m = $('#shopModal'); if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); } };
 function shopItems(){
@@ -195,9 +269,8 @@ function shopItems(){
   /* v9.8-C Rule #17: 클래스 변경권 · 닉네임 변경권 (상점에서 코인으로 구매 → 캐릭터 선택/이름 변경 시 1장 소모) */
   if (SHOP.tab === 'all' || SHOP.tab === 'ticket') {
     const tk = g.shop || {};
-    const cardImg = (ic) => '<span class="shop-thumb ph">' + (UI.icon ? UI.icon(ic) : '') + '</span>';
-    out.push({ kind: 'ticket', id: 'clsChange', ko: '클래스 변경권', desc: '캐릭터(클래스·의상 색)를 한 번 바꿀 수 있어요', img: cardImg('swap'), price: 400, inf: { base: 400, dir: '·', pct: 0 }, charm: 0, need: 'gear', owned: tk.clsChange || 0 });
-    out.push({ kind: 'ticket', id: 'nameChange', ko: '닉네임 변경권', desc: '모험가 이름을 한 번 바꿀 수 있어요', img: cardImg('chat'), price: 250, inf: { base: 250, dir: '·', pct: 0 }, charm: 0, need: 'gear', owned: tk.nameChange || 0 });
+    out.push({ kind: 'ticket', id: 'clsChange', ko: '클래스 변경권', desc: '캐릭터(클래스·의상 색)를 한 번 바꿀 수 있어요', img: thumbHtml('ticket', 'clsChange'), price: 400, inf: { base: 400, dir: '·', pct: 0 }, charm: 0, need: 'gear', owned: tk.clsChange || 0 });
+    out.push({ kind: 'ticket', id: 'nameChange', ko: '닉네임 변경권', desc: '모험가 이름을 한 번 바꿀 수 있어요', img: thumbHtml('ticket', 'nameChange'), price: 250, inf: { base: 250, dir: '·', pct: 0 }, charm: 0, need: 'gear', owned: tk.nameChange || 0 });
   }
   // NPC 재판매 랙
   if (SHOP.tab === 'all' || SHOP.tab === 'furn' || SHOP.tab === 'dish') g.market.resaleRack.forEach((r, i) => { out.push({ kind: r.kind, id: r.id, ko: MARKET.name(r.kind, r.id), desc: 'NPC 재판매 · 100% 시세', img: thumbHtml(r.kind, r.id), price: r.price, inf: MARKET.info(r.kind, r.id), resaleIdx: i, need: 'resale', owned: 0 }); });
@@ -233,7 +306,7 @@ W.renderShop = function(){
     html += '<select id="fleaItemSel">' + opts.map(o => { const inf = MARKET.info(o.kind, o.id); return '<option value="' + o.kind + ':' + o.id + '" data-price="' + inf.price + '">' + esc(o.label) + ' · 시세 ' + inf.price + '</option>'; }).join('') + '</select>';
     html += '<input id="fleaPrice" type="number" min="1" placeholder="등록가"><button type="button" class="cp-btn small" id="fleaListBtn">등록</button></div></div>';
   }
-  body.innerHTML = html; try { Sfx().click && Sfx().click(); } catch (e) {}
+  body.innerHTML = html; try { shopSweep(); shopSchedule(); } catch (e) {} try { Sfx().click && Sfx().click(); } catch (e) {}
 };
 W.bindShop = function(){
   const m = $('#shopModal'); if (!m) return;
@@ -577,7 +650,7 @@ UI.renderMenu = function(){
     '</div>' +
     '<div class="opt-sec info"><h4>' + (UI.icon ? UI.icon('map') : '') + '정보 · 상태</h4><div class="info-grid">' +
       '<div><small>현재 지역</small><b>' + esc(zi.zone) + ' · ' + zi.day + '일차 ' + zi.phase + '</b></div>' +
-      '<div><small>펫 도감</small><b>' + D.codexCount() + ' / ' + D.PET_TOTAL + '</b></div>' +
+      '<div><small>도감</small><b>' + D.codexCount() + ' / ' + D.PET_TOTAL + '</b></div>' +
       '<div><small>오락실 마스터</small><b>Lv.' + (a.master ? a.master.lv : 1) + (hot.active ? ' · 핫타임 ×2' : '') + '</b></div>' +
       '<div><small>결투장 트로피</small><b>' + trophies + ' / 4</b></div>' +
       '<div><small>오늘 기록</small><b>코인 +' + (g.daily.coinsEarned || 0) + ' · 새 펫 ' + (g.daily.petsNew || 0) + '</b></div>' +

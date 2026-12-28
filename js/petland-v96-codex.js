@@ -181,9 +181,9 @@ function charsTab(){
 function rarKo(r){ const k = String(r == null ? '' : r).toLowerCase(); return ({ common: '일반', uncommon: '고급', rare: '희귀', epic: '영웅', legend: '전설', legendary: '전설', mythic: '신화' })[k] || '일반'; }
 function gearTab(){
   const g = D.game; const cls = (g.hero || {}).cls || 'knight'; const eq = (g.hero && g.hero.equip) || {};
-  const list = D.EQUIPS || []; const ownedN = list.filter(e => e.cost === 0 || (g.hero.owned && g.hero.owned[e.id])).length;
+  const list = D.EQUIPS || []; const equipOwned = (e) => (D.equipOwned ? D.equipOwned(e.id) : (e.cost === 0 || !!(g.hero.owned && g.hero.owned[e.id]))); const ownedN = list.filter(equipOwned).length;
   return '<div class="v96-cxprogress"><b>장비 ' + ownedN + '/' + list.length + '</b><span>전설 장비는 경품 교환소에서도 교환할 수 있어요!</span></div><div class="v96-cxgrid gear">' + list.map(e => {
-    const own = e.cost === 0 || (g.hero.owned && g.hero.owned[e.id]); const cur = cls === e.cls; const on = eq[e.slot] === e.id;
+    const own = D.equipOwned ? D.equipOwned(e.id) : (e.cost === 0 || (g.hero.owned && g.hero.owned[e.id])); const cur = cls === e.cls; const on = eq[e.slot] === e.id;
     const _gi = _v52EqImg(e);
     return '<div class="v96-gearcard r-' + e.rarity + (own ? ' has' : '') + (cur ? ' curclass' : '') + (on ? ' on' : '') + '"><span class="vg-ico">' + _cxImg(_gi, cxGearArt(e) || CX_FB.gear, e.ko) + '</span><b>' + esc(e.ko) + '</b><small>' + esc((D.HERO_CLASSES[e.cls] || {}).ko || e.cls) + ' · ' + esc(rarKo(e.rarity)) + '</small>' + (on ? '<em>장착 중</em>' : own ? '<em>보유</em>' : '<em>미보유</em>') + '</div>';
   }).join('') + '</div>';
@@ -245,7 +245,7 @@ UI.renderCodex = function(){
   try { cxSchedule(tab); } catch (e) {}
 };
 function listLen(tab){
-  if (tab === 'gear') { const g = D.game; return (D.EQUIPS || []).filter(e => e.cost === 0 || (g.hero.owned && g.hero.owned[e.id])).length + '/' + (D.EQUIPS || []).length; }
+  if (tab === 'gear') { const g = D.game; return (D.EQUIPS || []).filter(e => (D.equipOwned ? D.equipOwned(e.id) : (e.cost === 0 || (g.hero.owned && g.hero.owned[e.id])))).length + '/' + (D.EQUIPS || []).length; }
   if (tab === 'furn') { const g = D.game; const l = D.FURNITURE || []; return l.filter(f => g.furniture && g.furniture[f.id] && g.furniture[f.id].n > 0).length + '/' + l.length; }
   return '';
 }

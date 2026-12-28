@@ -958,7 +958,11 @@ D.creatorCameraDistance=function(aspect,action=false){const v=Math.tan(34*Math.P
 W.setHeroClass = function(cls){
   if (!D.HERO_CLASSES[cls]) return false;
   D.game.hero = D.game.hero || { cls: 'knight', gearLv: 1 };
-  D.game.hero.cls = cls; D.save();
+  const h = D.game.hero; const prev = h.cls || 'knight';
+  h.cls = cls;
+  /* v77(#53937): 선택/해금한 클래스의 기본 무기 + 방패만 보유로 기록 (새 게임 2/60 · 다른 클래스 기본 장비는 그 클래스를 고를 때 획득) */
+  try { h.owned = h.owned || {}; h.owned[cls + '_w0'] = true; h.owned[cls + '_s0'] = true; if (prev !== cls && D.defaultEquip) h.equip = D.defaultEquip(cls); } catch (e) {}
+  D.save();
   W.refreshFieldHero();
   return true;
 };

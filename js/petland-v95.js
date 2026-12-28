@@ -96,6 +96,14 @@ D.registerClassEquipment = function(cls){
 };
 D.HERO_ORDER.forEach(D.registerClassEquipment);
 D.defaultEquip = function(cls){ return { weapon: cls + '_w0', shield: cls + '_s0' }; };
+/* v77(#53937): 기본 장비(cost 0) 보유는 '현재 클래스 것'만 — 새 게임/초기화 시 선택한 클래스의 무기 1 + 방패 1(2/60)만 보유/장착.
+   다른 클래스 기본 장비는 해당 클래스를 선택/해금할 때(hero.owned) 또는 구매·드롭으로 획득한다. 기존 세이브 호환(SAVE_KEY·SAVE_VERSION 무변경). */
+D.equipOwned = function(id){
+  const e = D.EQUIPS_BY_ID[id]; if (!e) return false;
+  const h = (D.game && D.game.hero) || {}; const cls = h.cls || 'knight';
+  if (e.cost === 0) return e.cls === cls || !!(h.owned && h.owned[id]);
+  return !!(h.owned && h.owned[id]);
+};
 D.equipLv = function(id){ const g = D.game.hero || {}; return Math.max(0, ((g.equipLv || {})[id]) || 0); };
 D.equipBonus = function(id){ const e = D.EQUIPS_BY_ID[id]; if (!e) return { atk: 0, def: 0, hp: 0, spd: 0 }; const lv = D.equipLv(id); return { atk: e.atk + lv * 2, def: e.def + lv * 1, hp: e.hp + lv * 4, spd: e.spd + (lv > 0 ? 0.3 * lv : 0) }; };
 D.upgradeCost = function(id){ const lv = D.equipLv(id); return 40 + lv * 35; };
@@ -164,7 +172,7 @@ W.equipState = function(){
     weaponOn: !!eq.weapon, shieldOn: !!eq.shield, bareShield, armorOn, bareHand,
     stats: { atk: baseAtk + w.atk + s.atk + ar.atk, def: 6 + bonus.def, hp: heroMaxHp(D.app?.mode, h, bonus.hp), spd: +((base.spd ?? D.HERO_CLASSES[cls]?.spd ?? 7.4) + bonus.spd).toFixed(2) },
     bonus, gearLv, glow: Math.min(1, (gearLv - 1) * 0.28 + (wDef && wDef.rarity === 'legend' ? 0.45 : 0)),
-    owned(id){ const e = D.EQUIPS_BY_ID[id]; if (!e) return false; if (e.cost === 0) return true; return !!(D.game.hero && D.game.hero.owned && D.game.hero.owned[id]); }
+    owned(id){ const e = D.EQUIPS_BY_ID[id]; if (!e) return false; return D.equipOwned(id); }
   };
 };
 function refreshHeroNow(){
@@ -178,7 +186,7 @@ W.equipItem = function(id){
   const h = D.game.hero = D.game.hero || { cls: 'knight', gearLv: 1 };
   if (e.cls !== (h.cls || 'knight')) return { ok: false, reason: 'class' };
   const eq = Object.assign(D.defaultEquip(h.cls || 'knight'), h.equip || {});
-  if (!(e.cost === 0 || (h.owned && h.owned[id]))) return { ok: false, reason: 'locked', cost: e.cost };
+  if (!D.equipOwned(id)) return { ok: false, reason: 'locked', cost: e.cost };
   eq[e.slot] = id; h.equip = eq; D.save(); refreshHeroNow();
   try { Sfx().uiConfirm && Sfx().uiConfirm(); } catch (er) {}
   return { ok: true, slot: e.slot, id, stats: W.equipState().stats };
@@ -202,7 +210,7 @@ W.buyEquip = function(id){
   if (!e || e.id !== id) return { ok: false };
   if (e.cls !== (D.game.hero?.cls || 'knight')) return {ok:false, reason:'class'};
   const h = D.game.hero = D.game.hero || { cls: 'knight', gearLv: 1 }; h.owned = h.owned || {};
-  if (h.owned[id] || e.cost === 0) return { ok: true, already: true };
+  if (h.owned[id] || D.equipOwned(id)) return { ok: true, already: true };
   if ((D.game.coins || 0) < e.cost) return { ok: false, reason: 'coins', cost: e.cost };
   D.game.coins -= e.cost; h.owned[id] = true; D.save();
   return W.equipItem(id);
@@ -210,7 +218,7 @@ W.buyEquip = function(id){
 W.upgradeEquip = function(id){
   const e = D.EQUIPS_BY_ID[id]; if (!e) return { ok: false };
   const h = D.game.hero = D.game.hero || { cls: 'knight', gearLv: 1 }; h.owned = h.owned || {};
-  if (!(e.cost === 0 || h.owned[id])) return { ok: false, reason: 'locked' };
+  if (!D.equipOwned(id)) return { ok: false, reason: 'locked' };
   const lv = D.equipLv(id); if (lv >= 5) return { ok: false, reason: 'max' };
   const cost = D.upgradeCost(id); if ((D.game.coins || 0) < cost) return { ok: false, reason: 'coins', cost };
   D.game.coins -= cost; h.equipLv = h.equipLv || {}; h.equipLv[id] = lv + 1; D.save(); refreshHeroNow();
