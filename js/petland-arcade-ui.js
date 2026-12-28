@@ -9,7 +9,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=80'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=81'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -74,6 +74,8 @@ AUI.updateHubLive = function(){
 };
 function fmtTime(sec){ sec = Math.max(0, Math.round(sec)); const mm = Math.floor(sec / 60), ss = sec % 60; return mm + ':' + String(ss).padStart(2, '0'); }
 function starStr(n, max){ let s = ''; for (let i = 0; i < (max || 3); i++) s += '<i class="st ' + (i < n ? 'on' : '') + '">' + IC.star + '</i>'; return '<span class="stars">' + s + '</span>'; }
+/* v81(#50606): 결과창 별 — 단색 라인 SVG 대신 3D 황금 별(켜짐) · 3D 홈 소켓(꺼짐) */
+function starStr3D(n, max){ let s = ''; for (let i = 0; i < (max || 3); i++) { const on = i < n; s += '<i class="st st3d' + (on ? ' on' : '') + '"><img src="assets/artpack/survival-aqua/' + (on ? 'star_gold' : 'star_socket') + '.webp' + AV + '" alt="" draggable="false"></i>'; } return '<span class="stars">' + s + '</span>'; }
 function pityBlock(gameId){
   const def = D.ARCADE_GAMES[gameId]; const ag = D.arcadeGame(gameId); const cnt = D.arcadeCounter(gameId); const pity = ag.pity || 0;
   const rows = def.pity.map((th, i) => { const rw = def.pityRewards[i]; const done = !!ag.claimed[rw.id]; const ready = !done && pity >= th; return '<div class="pity-step ' + (done ? 'done' : ready ? 'ready' : '') + '"><span class="ps-th">' + th + def.counterKo + '</span>' + UI.icon(rw.icon) + '<span class="ps-label">' + esc(rw.label) + '</span>' + (done ? '<i class="ps-ok">' + IC.check + '</i>' : '') + '</div>'; }).join('');
@@ -398,7 +400,7 @@ AUI.pdConfetti = function(){
   AUI._pdConfettiT = setTimeout(() => { layer.classList.remove('on'); layer.innerHTML = ''; AUI._pdConfettiT = null; }, 3200);
 };
 /* --- 서바이벌 HUD --- */
-const SV_ICONS = { aura: 'aura', holy: 'sword', bolt: 'bolt', boom: 'boom', daggerfan: 'dash', arrow: 'target' };
+const SV_ICONS = { slash: 'sword', aura: 'aura', holy: 'sword', bolt: 'bolt', boom: 'boom', daggerfan: 'dash', arrow: 'target' };
 const SV_PICONS = { might: 'bolt', wind: 'dash', blast: 'target', swift: 'spin', hawk: 'target', life: 'heart' };
 /* v10.5: MASTER-ARTPACK-08(survival-aqua) 3D 클레이 WebP 아이콘 24종 (기본 12 + 진화 6 + 신규 4무기·2패시브)
    구 v105-sv-icons/·sv-w-*.png 자산은 삭제하지 않고 보존(fallback). */
@@ -408,7 +410,8 @@ const SV_PNG = { slash: 'sv-w-sword', holy: 'sv-w-sword', boom: 'sv-w-axe', bolt
 const SV_ART_BASE = 'assets/artpack/survival-aqua/';
 function svImg(id, cls, evolved){
   const art = evolved && SV_ART_EVO[id] ? SV_ART_EVO[id] : SV_ART[id];
-  if (!art) return UI.icon(SV_ICONS[id] || SV_PICONS[id] || 'star');
+  /* v81: 매핑 누락 시에도 단색 선 SVG 금지 — 보유 3D survival-aqua 아이콘으로 폴백 */
+  if (!art) { const fb3 = id === 'slash' ? 'holy_slash' : (SV_ART.holy || 'sword'); return '<img class="sv-ic ' + (cls || '') + (evolved ? ' evo-ic' : '') + '" src="' + SV_ART_BASE + fb3 + '.webp' + AV + '" alt="" draggable="false">'; }
   return '<img class="sv-ic ' + (cls || '') + (evolved ? ' evo-ic' : '') + '" src="' + SV_ART_BASE + art + '.webp' + AV + '" alt="" draggable="false" onerror="this.onerror=null;this.src=\'assets/minigames/' + (SV_PNG[id] || 'sv-w-sword') + '.png' + AV + '\'">';
 }
 W.SV_PNG = SV_PNG; W.SV_ART = SV_ART; W.SV_ART_EVO = SV_ART_EVO;
@@ -550,6 +553,9 @@ AUI.showResult = function(res, gameId){
   const _svr = gid === 'survival';
   const _rsh = gid === 'rush';
   const _m3 = gid === 'match3'; /* v57(기준표 §15-7): 매치-3 결과 모달도 3D 아이콘 카드로 */
+  const _aq = gid === 'aqua'; /* v81: 3D 아쿠아 결과 카드 3D 그래픽 통일 */
+  const _aqOc = _aq ? (res.outcome || (res.win ? 'clear' : 'eaten')) : '';
+  const _aqEmblem = _aq ? (_aqOc === 'clear' ? 'milestones/grand_trophy' : _aqOc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') : '';
   const grantChips = (res.grants || []).map(gr => {
     const label = typeof gr === 'string' ? gr : gr.label;
     const reward = def.pityRewards?.find(r => r.id === gr.id);
@@ -561,29 +567,29 @@ AUI.showResult = function(res, gameId){
   const advance = win && res.stage < 30;
   const points = Number.isFinite(res.score) && res.score > 0 ? Math.round(res.score).toLocaleString('ko-KR') : '';
   el.innerHTML = '<div role="dialog" aria-labelledby="arcadeOutcome" class="res-card ' + (win ? 'win' : 'lose') + (_svr ? ' survival' : '') + (_rsh ? ' rush' : '') + (_m3 ? ' m3' : '') + '">' +
-    '<div class="res-emblem" id="resEmblem"><i class="res-halo"></i>' + (_svr ? '<img class="res-emblem-img" src="assets/artpack/' + (win ? 'milestones/grand_trophy' : 'boosters-a/revival_feather') + '.webp' + AV + '" alt="" draggable="false">' : _rsh ? '<img class="res-emblem-img" src="assets/artpack/' + (win ? 'milestones/grand_trophy' : 'boosters-a/revival_feather') + '.webp' + AV + '" alt="" draggable="false">' : _m3 ? '<img class="res-emblem-img" src="assets/artpack/' + (win ? 'milestones/grand_trophy' : 'boosters-a/revival_feather') + '.webp' + AV + '" alt="" draggable="false">' : UI.icon(win ? 'trophy' : 'spark')) + '</div>' +
+    '<div class="res-emblem" id="resEmblem"><i class="res-halo"></i>' + (_svr ? '<img class="res-emblem-img" src="assets/artpack/' + (win ? 'milestones/grand_trophy' : 'boosters-a/revival_feather') + '.webp' + AV + '" alt="" draggable="false">' : _rsh ? '<img class="res-emblem-img" src="assets/artpack/' + (win ? 'milestones/grand_trophy' : 'boosters-a/revival_feather') + '.webp' + AV + '" alt="" draggable="false">' : _m3 ? '<img class="res-emblem-img" src="assets/artpack/' + (win ? 'milestones/grand_trophy' : 'boosters-a/revival_feather') + '.webp' + AV + '" alt="" draggable="false">' : _aq ? '<img class="res-emblem-img" src="assets/artpack/' + _aqEmblem + '.webp' + AV + '" alt="" draggable="false">' : UI.icon(win ? 'trophy' : 'spark')) + '</div>' +
     '<span class="res-kicker">' + def.ko + ' · STAGE ' + res.stage + (res.hotMult > 1 ? ' · <em>핫타임 ×2</em>' : '') + '</span>' +
     '<h3 id="arcadeOutcome" class="res-title">' + (win ? (stars >= 3 ? '완벽 클리어!' : '클리어!') : '아쉬워요!') + '</h3>' +
-    '<div class="res-stars">' + starStr(stars, 3) + '</div>' +
+    '<div class="res-stars">' + ((_svr || _aq) ? starStr3D(stars, 3) : starStr(stars, 3)) + '</div>' +
     (points ? '<div class="res-score">점수 <strong>' + points + '</strong></div>' : '') +
     '<div class="res-chips">' +
       '<span class="chip coin">' + UI.icon('coin') + '+' + res.coins + '</span>' +
       (res.bonus ? '<span class="chip">' + (gid === 'survival' ? '<img class="chip-ic-img" src="assets/artpack/boosters-a/bonus_coins.webp' + AV + '" alt="">' : UI.icon('spark')) + esc(res.bonus) + '</span>' : '') +
       (res.buffTickets ? '<span class="chip">' + UI.icon('wave') + '버프 티켓 보유 ' + res.buffTickets + '</span>' : '') +
-      '<span class="chip xp">' + UI.icon('star') + '마스터 +' + res.xp + ' XP</span>' +
+      '<span class="chip xp">' + ((_svr || _aq || _rsh || _m3) ? '<img class="chip-ic-img" src="assets/artpack/suika/star.webp' + AV + '" alt="">' : UI.icon('star')) + '마스터 +' + res.xp + ' XP</span>' +
     '</div>' +
     (petKey ? '<div class="res-pet"><img src="' + W.portrait(petKey) + '" alt=""><b>' + esc(D.PETS[petKey] ? D.PETS[petKey].ko : petKey) + '</b><small>새 친구 합류!</small></div>' : '') +
     (grantChips ? '<div class="res-grants">' + grantChips + '</div>' : '') +
     (res.master && res.master.ups ? '<div class="res-master-up">' + UI.icon('trophy') + '오락실 마스터 Lv.' + res.master.lv + ' 달성! (코인 +' + Math.round((D.arcadeMasterBonus() - 1) * 100) + '%)</div>' : '') +
     (gid === 'survival' ? '<div id="resSvPanel" class="svu-panel res">' + svUpPanelHtml('res') + '</div>' : '') +
-    '<div class="res-btns' + (_svr ? ' plain' : '') + '">' +
-      '<button type="button" class="v9-btn' + (advance ? '' : ' solid') + '" data-res-again="1">' + (_svr || _rsh || _m3 ? '' : UI.icon('replay')) + '한 번 더</button>' +
-      (advance ? '<button type="button" class="v9-btn solid alt" data-res-next="1">' + (_svr || _rsh || _m3 ? '' : UI.icon('next')) + '<span>다음 단계</span></button>' : '') +
-      '<button type="button" class="v9-btn" data-res-hub="1">' + (_svr || _rsh || _m3 ? '' : UI.icon('gamepad')) + '오락실로</button>' +
-      '<button type="button" class="v9-btn" data-res-home="1">' + (_svr || _rsh || _m3 ? '' : UI.icon('home')) + '광장으로</button>' +
+    '<div class="res-btns' + ((_svr || _aq) ? ' plain' : '') + '">' +
+      '<button type="button" class="v9-btn' + (advance ? '' : ' solid') + '" data-res-again="1">' + (_svr || _rsh || _m3 || _aq ? '' : UI.icon('replay')) + '한 번 더</button>' +
+      (advance ? '<button type="button" class="v9-btn solid alt" data-res-next="1">' + (_svr || _rsh || _m3 || _aq ? '' : UI.icon('next')) + '<span>다음 단계</span></button>' : '') +
+      '<button type="button" class="v9-btn" data-res-hub="1">' + (_svr || _rsh || _m3 || _aq ? '' : UI.icon('gamepad')) + '오락실로</button>' +
+      '<button type="button" class="v9-btn" data-res-home="1">' + (_svr || _rsh || _m3 || _aq ? '' : UI.icon('home')) + '광장으로</button>' +
     '</div></div>';
   el.classList.add('show'); el.setAttribute('aria-hidden', 'false');
-  if (_svr) { el.querySelectorAll('.res-emblem .ico').forEach(n => { try { n.remove(); } catch (e) {} }); }
+  if (_svr || _aq || _rsh || _m3) { el.querySelectorAll('.res-emblem .ico').forEach(n => { try { n.remove(); } catch (e) {} }); }
   AUI._lastResult = { res, gid };
   el.scrollTop = 0;
   try { if (win) Sfx().jingleWin && Sfx().jingleWin(); } catch (e) {}
@@ -1109,7 +1115,7 @@ const V59_TIPS = {
   tileking: '트레이에 같은 타일 3개를 나란히 모으세요. 올리기로 최대 5개를 잠시 보관할 수 있어요.',
   rush: '좌우로 움직여 파란 게이트를 통과하세요. 보스의 돌진 예고가 보이면 보스 앞에 화력을 모으세요.',
   survival: '드래그로 이동하고 공격은 자동으로 맡기세요. 바닥의 젬을 모으면 새 능력을 고를 수 있어요.',
-  aqua: '작은 물고기를 먹고 성장하세요. 초록 이름=먹이 · 빨강 이름=천적! 나가면 지금까지의 기록을 정산해요.'
+  aqua: '작은 물고기를 먹고 성장하세요. 초록 이름=먹이 · 빨강 이름=천적! 「정산하고 나가기」를 누르면 지금까지의 기록을 정산해 결과를 보여드려요.'
 };
 const V59_ICONS = {
   resume: 'assets/artpack/mechanics/arrow_right.webp',
@@ -1509,7 +1515,7 @@ V59.openMenu = function(){
   const def = D.ARCADE_GAMES[id] || { ko: '' };
   const sm = dlg.querySelector('small'); if (sm) sm.textContent = def.ko;
   const pt = dlg.querySelector('p'); if (pt) pt.textContent = V59_TIPS[id] || '';
-  const lv = dlg.querySelector('.leave'); if (lv) lv.textContent = id === 'aqua' ? '정산하고 나가기' : '나가기 · 오락실';
+  const lv = dlg.querySelector('.leave'); if (lv) { lv.textContent = id === 'aqua' ? '정산하고 나가기' : '나가기 · 오락실'; lv.setAttribute('data-aqua', id === 'aqua' ? '1' : '0'); lv.setAttribute('aria-label', id === 'aqua' ? '정산하고 나가기 — 지금까지의 기록을 정산하고 결과를 보여줍니다' : lv.textContent); }
   V59.fillMenu();
   try { Sfx().open && Sfx().open(); } catch (e) {}
   try { dlg.showModal(); } catch (e) { try { dlg.setAttribute('open', ''); } catch (er) {} }

@@ -2531,3 +2531,86 @@ html body #arcadePlay[data-game="match3"] .m3-ghost {
   0% { transform: translate(-50%, -50%) scale(.92); opacity: .62; }
   100% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
 }
+
+/* ================================================================ v81 (?v=81) — 펫 서바이벌 마감 + 3D 아쿠아 결과/알까기 정리 (#54235) */
+
+/* ① 펫 서바이벌 LEVEL UP! — 카드 타입 배지 카드 상단 고정(무기=오렌지 #FF7A2F · 패시브=퍼플 #7C4DFF) · 한글 단위 줄바꿈 */
+html body #svDraftCards .sv-card em {
+  order: -1 !important; background: #FF7A2F !important; color: #FFFFFF !important; font-weight: 900 !important;
+  border: 1.5px solid rgba(255, 255, 255, .92) !important; text-shadow: 0 1px 0 rgba(96, 34, 0, .7) !important;
+  box-shadow: 0 1px 3px rgba(120, 40, 0, .4) !important;
+}
+html body #svDraftCards .sv-card.k-pup em {
+  background: #7C4DFF !important; color: #FFFFFF !important; text-shadow: 0 1px 0 rgba(26, 10, 92, .75) !important;
+  box-shadow: 0 1px 3px rgba(40, 20, 110, .45) !important;
+}
+html body #svDraftCards .sv-card.k-evo em { background: linear-gradient(180deg, #FFE88A, #F5A623) !important; color: #3A2500 !important; text-shadow: none !important; }
+html body #svDraftCards .sv-card b { word-break: keep-all !important; overflow-wrap: normal !important; }
+html body #svDraftCards .sv-card span { word-break: keep-all !important; }
+html body #svDraft.sv-draft.on .svd-head b {
+  color: #FFF8D6 !important; -webkit-text-stroke: 3.5px #3A1F05 !important; paint-order: stroke fill !important;
+  text-shadow: 0 3px 0 #3A1F05, 0 0 5px rgba(255, 214, 110, .95), 0 0 22px rgba(255, 190, 60, .9) !important;
+  font-weight: 900 !important; letter-spacing: .6px !important;
+}
+html body #svDraft.sv-draft.on .svd-head span {
+  color: #FFFFFF !important; font-weight: 800 !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, .92), 0 0 10px rgba(0, 0, 0, .8) !important;
+}
+
+/* ② 결과 모달 — 3D 황금 별 + 3D 홈 소켓 · 3D 컬러 버튼 아이콘 · 390×844 한 화면 압축 */
+html body #arcadeResult .res-stars .st.st3d { width: 32px !important; height: 32px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; filter: none !important; opacity: 1 !important; }
+html body #arcadeResult .res-stars .st.st3d img { width: 100% !important; height: 100% !important; object-fit: contain !important; display: block !important; filter: drop-shadow(0 2px 2px rgba(40, 30, 0, .28)) !important; }
+html body #arcadeResult .res-stars .st.st3d:not(.on) img { filter: drop-shadow(0 1px 1px rgba(20, 30, 40, .22)) brightness(.98) !important; }
+html body #arcadeResult .res-card.survival .res-stars .st.st3d { width: 30px !important; height: 30px !important; }
+html body #arcadeResult .res-card.aqua .res-stars .st.st3d { width: 30px !important; height: 30px !important; }
+/* survival · aqua 결과 버튼: 단색 선 SVG(.ico) 숨김 → 3D 컬러 아트팩 아이콘 */
+html body #arcadeResult .res-card.survival .res-btns .ico,
+html body #arcadeResult .res-card.aqua .res-btns .ico { display: none !important; }
+html body #arcadeResult .res-card.survival .res-btns button::before,
+html body #arcadeResult .res-card.aqua .res-btns button::before { content: ''; display: inline-block; width: 21px; height: 21px; margin-right: 4px; vertical-align: -5px; background: center / contain no-repeat; }
+html body #arcadeResult .res-card.survival .res-btns [data-res-again]::before,
+html body #arcadeResult .res-card.aqua .res-btns [data-res-again]::before { background-image: url('assets/artpack/boosters-b/reverse.webp?v=81'); }
+html body #arcadeResult .res-card.survival .res-btns [data-res-next]::before,
+html body #arcadeResult .res-card.aqua .res-btns [data-res-next]::before { background-image: url('assets/artpack/milestones/exploration_flag.webp?v=81'); }
+html body #arcadeResult .res-card.survival .res-btns .v101-res-rm::before,
+html body #arcadeResult .res-card.aqua .res-btns .v101-res-rm::before { background-image: url('assets/artpack/milestones/compass.webp?v=81'); width: 22px; height: 22px; }
+html body #arcadeResult .res-card.survival .res-btns [data-res-hub]::before,
+html body #arcadeResult .res-card.aqua .res-btns [data-res-hub]::before { background-image: url('assets/ui/unified/u-arcade-cabinet.webp?v=81'); }
+html body #arcadeResult .res-card.survival .res-btns [data-res-home]::before,
+html body #arcadeResult .res-card.aqua .res-btns [data-res-home]::before { background-image: url('assets/artpack/milestones/portal.webp?v=81'); }
+/* 아쿠아 결과 — 3D 엠블럼(트로피 · 기록판 · 깃털) · EXP 3D 별 */
+html body #arcadeResult .res-card.aqua .res-emblem { width: 62px !important; height: 62px !important; margin: 0 auto !important; }
+html body #arcadeResult .res-card.aqua .res-emblem-img { width: 60px !important; height: 60px !important; object-fit: contain !important; position: relative !important; z-index: 2 !important; filter: drop-shadow(0 3px 4px rgba(40, 30, 0, .28)) !important; }
+html body #arcadeResult .res-card.aqua .res-emblem .ico,
+html body #arcadeResult .res-card.aqua .vu-chip.exp > i svg { display: none !important; }
+html body #arcadeResult .res-card.aqua .vu-chip.exp > i::before { content: ''; display: block; width: 22px; height: 22px; background: url('assets/artpack/suika/star.webp?v=81') center / contain no-repeat; }
+html body #arcadeResult .res-card.aqua .vu-chip.exp > i { background: transparent !important; }
+html body #arcadeResult .res-card.aqua .vu-chip > i { width: 24px !important; height: 24px !important; }
+html body #arcadeResult .res-card.aqua .v96-unified { gap: 5px !important; }
+html body #arcadeResult .res-card.aqua .vu-chip { padding: 4px 8px !important; }
+html body #arcadeResult .res-card.aqua .vu-chip b { font-size: 11px !important; }
+/* 압축 — 두 카드 모두 390×844 한 화면, 넘치면 카드 안에서만 스크롤 */
+html body #arcadeResult .res-card.survival { padding: 10px 14px 10px !important; gap: 4px !important; max-height: calc(100dvh - 16px) !important; overflow: hidden auto !important; }
+html body #arcadeResult .res-card.survival .res-title { font-size: 33px !important; }
+html body #arcadeResult .res-card.survival .res-btns { gap: 8px !important; margin-top: 0 !important; }
+html body #arcadeResult .res-card.survival .res-btns button { min-height: 36px !important; padding: 5px 10px !important; }
+html body #arcadeResult .res-card.aqua { max-height: calc(100dvh - 16px) !important; overflow: hidden auto !important; }
+html body #arcadeResult .res-card.aqua .res-btns { gap: 8px !important; }
+html body #arcadeResult .res-card.aqua .res-btns button { min-height: 44px !important; }
+html body #arcadeResult .res-card.aqua .res-chips { gap: 5px !important; }
+html body #arcadeResult .res-card.aqua .res-chips .chip { padding: 4px 9px !important; font-size: 12px !important; }
+
+/* ③ 일시정지 '정산하고 나가기' 강조 + 알까기 '버/프' 글자 중간 줄바꿈 0 */
+html body #arcadePause.v59m .v59m-leave[data-aqua="1"] { background: #FFF3D6 !important; color: #7A4A00 !important; box-shadow: inset 0 0 0 1.5px #EBC77A !important; font-weight: 900 !important; }
+html body #arcadePause.v59m .v59m-leave[data-aqua="1"]::after { content: ' · 기록 저장'; font-weight: 800; font-size: .86em; opacity: .82; }
+#aquaEggModal .aeg-tier small { display: flex !important; flex-wrap: wrap !important; justify-content: center !important; gap: 0 3px !important; word-break: keep-all !important; overflow-wrap: normal !important; }
+#aquaEggModal .aeg-tier small .aeg-odd { white-space: nowrap !important; word-break: keep-all !important; overflow-wrap: normal !important; }
+#aquaEggModal .aeg-result, #aquaEggModal .aeg-result * { word-break: keep-all !important; overflow-wrap: normal !important; }
+#aquaEggModal .aeg-tip { word-break: keep-all !important; overflow-wrap: normal !important; }
+/* v81: 서바이벌 결과 '미니게임 단계' 로드맵 아이콘 — 구 평면 menu-map.png 규칙보다 우선(3D 나침반) */
+html body #arcadeResult .res-card.survival .res-btns.plain .v101-res-rm::before,
+html body #arcadeResult .res-card.aqua .res-btns.plain .v101-res-rm::before {
+  background-image: url('assets/artpack/milestones/compass.webp?v=81') !important;
+  background-size: contain !important; background-position: center !important; background-repeat: no-repeat !important;
+  width: 22px !important; height: 22px !important;
+}

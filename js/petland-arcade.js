@@ -1477,7 +1477,14 @@ function svDisposePet(pet){
 }
 /* ================================================================ v53: 밸런스 커브 + 스크립트 이벤트 + 자석 청소 · 진화 축하 연출 */
 /* XP 곡선: VS 선형 램프를 3분 압축한 A×L^1.45 계열 — Lv.4 0:45 · Lv.12~14 3:00 (기준표 §7-B·§12) */
-function svXpNeed(lvl){ return Math.round(6.5 * Math.pow(Math.max(1, lvl | 0), 1.42)); }
+function svXpNeed(lvl){
+  /* v81(#54235): '0:43 Lv.7' 과다 성장 → 쫄깃한 곡선. 초반 완만(64+7L) · Lv.10 이후 가속(6(L-10)^2).
+     목표: 능숙한 플레이 0:43 Lv.4 · 3:00 Lv.13~14 / 캐주얼 0:43 Lv.2~3 · 3:00 Lv.5~6 */
+  const L = Math.max(1, lvl | 0);
+  const base = 64 + 7 * L;
+  const late = L > 10 ? 6 * (L - 10) * (L - 10) : 0;
+  return Math.round(base + late);
+}
 W.svXpNeed = svXpNeed;
 function svStartEvent(ev, S){
   const P = S.player;
@@ -2876,7 +2883,7 @@ function svDamageEnemy(e, dmg, col){
     try { const Sf = Sfx(); S.killCombo = (S.killCombo || 0) + 1; if (Sf.clash) Sf.clash(); else if (Sf.boom) Sf.boom(); if (Sf.gemChime) Sf.gemChime(2 + (S.killCombo % 5)); if (Sf.moleBonk && !e.boss) Sf.moleBonk(false, S.killCombo); } catch (er) {}
     try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(12); } catch (er) {}
     if (S.fx) { S.fx.ring(e.x, e.z, { color: col || 0xffe9a8, r0: 0.2, r1: e.boss ? 3.4 : 1.15, life: 0.26, opacity: 0.85 }); S.fx.burst(e.x, 0.85, e.z, { color: 0xfff2c4, count: e.boss ? 18 : 6, speed: e.boss ? 3.2 : 2.6, up: 1.8, size: 0.24, life: 0.32, tex: 'star_08' }); }
-    { let gd = e.boss ? 10 + S.stage : e.elite ? 3 + Math.floor(S.stage / 6) : 0; if (gd > 0 && (S.passives.clover || 0) > 0 && Math.random() < (S.passives.clover || 0) * 0.18) gd = Math.round(gd * 1.5); if (gd > 0) { S.gold = (S.gold || 0) + gd; D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + gd; if (e.boss) D.save(); /* v80: 처치 코인 분수 — 골드 별 파티클이 위로 솟았다가 낙하 */ if (S.fx) S.fx.burst(e.x, 0.9, e.z, { color: 0xffd84a, count: e.boss ? 18 : 7, speed: 2.2, up: 4.2, size: 0.26, life: 0.65, tex: 'star_01', grav: 9 }); } }
+    { let gd = e.boss ? 8 + Math.floor(S.stage * 0.8) : e.elite ? 2 + Math.floor(S.stage / 8) : 0; /* v81(#54235): 보스·정예 처치 골드 소폭 축소 */ if (gd > 0 && (S.passives.clover || 0) > 0 && Math.random() < (S.passives.clover || 0) * 0.18) gd = Math.round(gd * 1.5); if (gd > 0) { S.gold = (S.gold || 0) + gd; D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + gd; if (e.boss) D.save(); /* v80: 처치 코인 분수 — 골드 별 파티클이 위로 솟았다가 낙하 */ if (S.fx) S.fx.burst(e.x, 0.9, e.z, { color: 0xffd84a, count: e.boss ? 18 : 7, speed: 2.2, up: 4.2, size: 0.26, life: 0.65, tex: 'star_01', grav: 9 }); } }
     // v10.1: 처치 순간 FX.boom() 별 폭발 (과부하 방지 스로틀 85ms)
     /* v44 최적화: 처치 FX.boomAt(전역 파티클 alloc)은 140ms 스로틀 + 적이 많을 땐 보스·정예만 */
     try { const nowT = performance.now(); const _boomGap = 140; if (S.cam && (!S._lastBoomT || nowT - S._lastBoomT > _boomGap) && (e.boss || e.elite || (S._aliveCount || 0) <= 36)) { S._lastBoomT = nowT; const fxb = D.FX || window.FX; if (fxb && fxb.boomAt) fxb.boomAt({ x: e.x, y: e.boss ? 2.0 : 0.8, z: e.z }, S.cam, { intensity: e.boss ? 1.9 : e.elite ? 1.15 : 0.9, color: '#FFE9A8', kind: 'star', sound: false, haptic: false, shake: false, spread: 0.78 }); } } catch (er) {}
@@ -2898,7 +2905,7 @@ function svDamageEnemy(e, dmg, col){
     }
     // 젬 드랍 (v53 밸런스: 잡몹 1개 = 1 XP · 동전 30% 확률 — 0:45 골드 30~70 목표)
     const n = e.boss ? 12 : e.elite ? 3 : e.role === 'bomber' ? 2 : 1;
-    for (let i = 0; i < n; i++) { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { g.alive = true; const a2 = Math.random() * TAU, rr2 = rnd(0.15, e.boss ? 1.5 : 0.7); g.x = e.x + Math.cos(a2) * rr2; g.z = e.z + Math.sin(a2) * rr2; g.v = e.boss ? 5 : e.elite ? 3 : 1; g.pulled = false; g.pullSt = 0; g.pvx = 0; g.pvz = 0; g.pspd = 0; g.coin = Math.random() < (e.boss ? 1 : e.elite ? 0.70 : 0.38); g.ci = g.coin ? -1 : (g.v >= 5 ? 2 : g.v >= 3 ? 1 : 0); } }
+    for (let i = 0; i < n; i++) { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { g.alive = true; const a2 = Math.random() * TAU, rr2 = rnd(0.15, e.boss ? 1.5 : 0.7); g.x = e.x + Math.cos(a2) * rr2; g.z = e.z + Math.sin(a2) * rr2; g.v = e.boss ? 5 : e.elite ? 3 : 1; g.pulled = false; g.pullSt = 0; g.pvx = 0; g.pvz = 0; g.pspd = 0; g.coin = Math.random() < ((e.boss ? 1 : e.elite ? 0.40 : 0.18) * (1 + (S.passives.clover || 0) * 0.18)); /* v81(#54235): 영구 골드 획득 정돈 — 동전 젬 드랍 38%→18% · 정예 70%→40% · 클로버 반영 */ g.ci = g.coin ? -1 : (g.v >= 5 ? 2 : g.v >= 3 ? 1 : 0); } }
   }
 }
 /* v51(기준표 §3·§7-B): 현재 빌드의 예상 초당 피해 — 보스 HP = 기본HP × 레벨 스케일의 근거 (무기·패시브·클래스·펫 사이드킥 반영) */
@@ -3036,7 +3043,7 @@ W.arcadeChestSpin = function(){
   if (evoWid) { const w = S.weapons.find(q => q.id === evoWid); w.evolved = true; w.cdT = 0; S.evos = (S.evos || 0) + 1; updateSurvivalAura(); rewards.push({ kind: 'evo', label: 'EVOLVED! ' + SV_WEAPONS[evoWid].evo.name, wid: evoWid }); svEvoCelebrate(S, evoWid, { noBanner: true }); }
   for (let i = 0; i < spins; i++) {
     const k = pool[(Math.random() * pool.length) | 0]; let label = '';
-    if (k === 'coins') { const n = 40 + S.stage * 8 + Math.floor(Math.random() * 30); D.game.coins += n; D.trackDaily('coinsEarned', n); D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + 8; S.gold = (S.gold || 0) + 8; label = '코인 +' + n + ' · 생존 골드 +8'; }
+    if (k === 'coins') { const n = 40 + S.stage * 8 + Math.floor(Math.random() * 30); D.game.coins += n; D.trackDaily('coinsEarned', n); D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + 6; S.gold = (S.gold || 0) + 6; label = '코인 +' + n + ' · 생존 골드 +6'; }
     else if (k === 'heal') { S.player.hp = Math.min(S.player.maxHp, S.player.hp + 45); label = '체력 +45'; }
     else if (k === 'buff') { S.buffT = 12; S.buffMul = 1.25; label = '공격력 +25% (12초)'; }
     else if (k === 'magnet') { let _mn = 0; for (const g of S.gems) if (g.alive && !g.pulled) { svPullGem(g, S.player); _mn++; } if (_mn >= 5) svMagnetCleanup(S, _mn); label = _mn ? ('전체 젬 흡입! ×' + _mn) : '전체 젬 흡입!'; }
@@ -3093,10 +3100,10 @@ function svBreak(b){
   const dropGem = (v, ox, oz) => { const g = S.gems.find(q => !q.alive) || (S.gems.length < S.gemCap ? (S.gems.push({ alive: false }) && S.gems[S.gems.length - 1]) : null); if (g) { g.alive = true; g.x = b.x + ox; g.z = b.z + oz; g.v = v; g.pulled = false; g.pullSt = 0; g.pvx = 0; g.pvz = 0; g.pspd = 0; g.coin = false; g.ci = (v >= 5 ? 2 : v >= 3 ? 1 : 0); } };
   dropGem(6, 0, 0);   // 큰 경험치 젬(빨강)
   const r = Math.random();
-  /* v59: 0:45 생존 골드 30~50 밴드 유지 — 부서지는 상자·양초 골드 잭팟 확률·량 소폭 축소 (5~9→4~7, 36%→32%) */
-  if (r < 0.32) { const n = 4 + Math.floor(Math.random() * 4); D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + n; S.gold = (S.gold || 0) + n; arcadeFloat('생존 골드 +' + n, '#ffd45e'); }
-  else if (r < 0.62) { S.player.hp = Math.min(S.player.maxHp, S.player.hp + 11); arcadeFloat('회복 +11', '#8ce690'); }
-  else if (r < 0.82) { let _mn = 0; for (const g of S.gems) if (g.alive && !g.pulled) { svPullGem(g, S.player); _mn++; } dropGem(2, 0.5, 0.3); if (_mn >= 5) svMagnetCleanup(S, _mn); else arcadeFloat('자석! 전체 흡입 ×' + _mn, '#8fd3ff'); }
+  /* v81(#54235): 0:45 생존 골드 30~70 밴드 — 부서지는 상자 골드 잭팟 축소 (4~7 · 32% → 2~4 · 20%) */
+  if (r < 0.20) { const n = 2 + Math.floor(Math.random() * 3); D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + n; S.gold = (S.gold || 0) + n; arcadeFloat('생존 골드 +' + n, '#ffd45e'); }
+  else if (r < 0.52) { S.player.hp = Math.min(S.player.maxHp, S.player.hp + 11); arcadeFloat('회복 +11', '#8ce690'); }
+  else if (r < 0.76) { let _mn = 0; for (const g of S.gems) if (g.alive && !g.pulled) { svPullGem(g, S.player); _mn++; } dropGem(2, 0.5, 0.3); if (_mn >= 5) svMagnetCleanup(S, _mn); else arcadeFloat('자석! 전체 흡입 ×' + _mn, '#8fd3ff'); }
   else { S.buffT = Math.max(S.buffT || 0, 6); S.buffMul = 1.3; arcadeFloat('공격력 +30%!', '#ff9a7a'); }
 }
 

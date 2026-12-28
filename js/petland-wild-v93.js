@@ -148,13 +148,25 @@ function buildLandmarks(){
       addH(H.x + 4, H.z - 6, 2.0, 'building');
       for (let i = 0; i < 5; i++) addH(H.x - 12 + i * 6, H.z + 12 - (i % 2) * 3, (0.9 + (i % 3) * 0.4) * 0.95, 'rock'); }
   } catch (e) {}
-  // 4) 깊은 숲 외곽 소나무 숲 (InstancedMesh 90) — (-72,-62) 중심
+  // 4) 깊은 숲 외곽 혼합 숲 (v81: 소나무 62 + 둥근 활엽수 34 = 96그루 · 크기/회전 변주 · 실시간 그림자) — (-72,-62) 중심
   try {
-    const er = D._rng(9313); const N = 90; const tr = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.32, 2.2, 6), new THREE.MeshStandardMaterial({ color: 0x5a3a1c, roughness: 0.95 }), N);
-    const lv = new THREE.InstancedMesh(new THREE.ConeGeometry(1.5, 3.6, 7), new THREE.MeshStandardMaterial({ color: 0x2a7f46, roughness: 0.95 }), N);
-    const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3(), e4 = new THREE.Euler();
-    for (let i = 0; i < N; i++) { const a = er() * 6.28, r = 16 + er() * 26; const x = clamp(-72 + Math.cos(a) * r, -99, 99), z = clamp(-62 + Math.sin(a) * r, -99, 99); if (Math.hypot(x - 0, z) < 26 || Math.hypot(x, z + 68) < 8) { const k = Math.max(0, 1); } const sc0 = 0.8 + er() * 0.9; e4.set(0, er() * 6.28, 0); q4.setFromEuler(e4); s4.set(sc0, sc0, sc0); p4.set(x, 1.1 * sc0, z); m4.compose(p4, q4, s4); tr.setMatrixAt(i, m4); p4.set(x, 3.2 * sc0, z); m4.compose(p4, q4, s4); lv.setMatrixAt(i, m4); if (Fd.solids) Fd.solids.push({ x: x, z: z, r: 0.38, kind: 'tree' }); }
-    tr.instanceMatrix.needsUpdate = lv.instanceMatrix.needsUpdate = true; tr.castShadow = false; lv.castShadow = false; sc.add(tr); sc.add(lv); WILD.outerTrees = N;
+    const er = D._rng(9313); const N = 96, NP = 62, NB = N - NP;
+    const tr = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.32, 2.2, 6), new THREE.MeshStandardMaterial({ color: 0x5a3a1c, roughness: 0.95 }), N);
+    const lv = new THREE.InstancedMesh(new THREE.ConeGeometry(1.5, 3.6, 7), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, flatShading: true }), NP);
+    const bl = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.72, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, flatShading: true }), NB);
+    const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3(), e4 = new THREE.Euler(); const cc = new THREE.Color();
+    for (let i = 0; i < N; i++) {
+      const a = er() * 6.28, r = 16 + er() * 26; const x = clamp(-72 + Math.cos(a) * r, -99, 99), z = clamp(-62 + Math.sin(a) * r, -99, 99);
+      const sc0 = 0.8 + er() * 0.9; e4.set(0, er() * 6.28, 0); q4.setFromEuler(e4);
+      s4.set(sc0, sc0 * (0.9 + er() * 0.25), sc0); p4.set(x, 1.1 * sc0, z); m4.compose(p4, q4, s4); tr.setMatrixAt(i, m4);
+      if (i < NP) { p4.set(x, 3.25 * sc0, z); m4.compose(p4, q4, s4); lv.setMatrixAt(i, m4); cc.setHSL(0.33 + er() * 0.05, 0.52 + er() * 0.14, 0.25 + er() * 0.09); lv.setColorAt(i, cc); }
+      else { p4.set(x, 2.95 * sc0, z); s4.set(sc0 * 1.08, sc0 * 0.98, sc0 * 1.04); m4.compose(p4, q4, s4); bl.setMatrixAt(i - NP, m4); cc.setHSL(0.285 + er() * 0.07, 0.5 + er() * 0.16, 0.26 + er() * 0.1); bl.setColorAt(i - NP, cc); }
+      if (Fd.solids) Fd.solids.push({ x: x, z: z, r: 0.38, kind: 'tree' });
+    }
+    tr.instanceMatrix.needsUpdate = lv.instanceMatrix.needsUpdate = bl.instanceMatrix.needsUpdate = true;
+    if (lv.instanceColor) lv.instanceColor.needsUpdate = true; if (bl.instanceColor) bl.instanceColor.needsUpdate = true;
+    tr.castShadow = true; lv.castShadow = true; bl.castShadow = true; lv.receiveShadow = true; bl.receiveShadow = true;
+    sc.add(tr); sc.add(lv); sc.add(bl); WILD.outerTrees = N; WILD.outerPines = NP; WILD.outerBroad = NB;
   } catch (e) {}
   // 5) 외곽 흙길 (평면 스트립)
   try {
@@ -233,10 +245,27 @@ function spawnArrow(M){
   if (Fd.fx) Fd.fx.burst(M.x, 1.2, M.z, { color: 0xc58bff, count: 8, speed: 1.8, up: 1.2, size: 0.24, life: 0.4, tex: 'magic_01' });
 }
 
+/* ---------------- v81(#54235): 필드 위에 시트·시트·미니게임 오버레이가 열려 있으면 몬스터 AI 정지 + 플레이어 무적 ---------------- */
+function wildUiPaused(){
+  try {
+    if (D.app && D.app.mode !== 'field') return true;
+    if (W.arcade && (W.arcade.active || W.arcade.paused)) return true;
+    if (document.querySelector('.v9-modal.open')) return true;            /* 가방·도감·상점·오락실 허브·월드맵·설정·출석 등 모든 시트 */
+    if (document.querySelector('#arcadePlay.show, #arcadeResult.show')) return true;
+    if (document.body && (document.body.classList.contains('aeg-open') || document.body.classList.contains('creator-open'))) return true;
+    const egg = document.getElementById('aquaEggModal'); if (egg && egg.classList.contains('open')) return true;
+    const rm = document.getElementById('v101Roadmap'); if (rm && rm.classList.contains('open')) return true;
+    const aux = document.getElementById('arcadePause'); if (aux && aux.open) return true;
+    return false;
+  } catch (e) { return false; }
+}
+W.wildUiPaused = wildUiPaused;
 /* ---------------- 매 프레임: 몬스터 AI · 상자 · 우리 ---------------- */
 function updateWild(dt){
   const Fd = W.field; if (!Fd || !Fd.scene) return;
   if (D.app.mode !== 'field') return;
+  /* v81(#54235): 오버레이 열림 = 필드 몬스터 완전 일시정지(이동·공격·화살·상자·회복 타이머 모두 정지) */
+  const _uiP = wildUiPaused(); WILD._uiPaused = _uiP; if (_uiP) return;
   if (!WILD._ecoBuilt) { W.initWildV93(); if (!WILD._ecoBuilt) return; }
   const P = Fd.player; const g = D.game; const t = (WILD.t += dt);
   const level = g.hero?.lvl || 1, gearLevel = g.hero?.gearLv || 1;
@@ -338,6 +367,8 @@ function updateWild(dt){
 }
 function hurtHero(dmg, M){
   const Fd = W.field; const P = Fd.player; if (P.hp == null) return;
+  /* v81(#54235): 시트·미니게임 오버레이가 열려 있는 동안 무적 */
+  if (WILD._uiPaused || wildUiPaused()) return;
   const g = D.game; if (Fd.dodgeT > 0 || g.flags?.god) return;
   dmg = W.heroDamageTaken(P, dmg);
   P.hp = Math.max(0, P.hp - dmg); WILD.lastHurtT = WILD.t;

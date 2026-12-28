@@ -43,7 +43,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.88;
+renderer.toneMappingExposure = 1.00; /* v81(#43338): +15% 화사하게 — ACESFilmic 톤 유지 */
 W.renderer = renderer;
 
 /* ------------------------------------------------------------------ 절차적 텍스처 */
@@ -756,10 +756,10 @@ W.buildFieldScene = function(){
   Fd.farClouds = addCloudLayer(sc, 10, 34, 68, 150, 7);
   /* v58: 풍경 소품(우물·천막·제재소·수레·상자) 자리 — 랜덤 수목·바위·풀이 겹치지 않게 먼저 예약 */
   Fd.v58Props = [[-15.8, 10.6, 2.4], [33.4, -20.2, 2.2], [38.2, -30.2, 5.0], [22.5, -21.0, 1.6], [36.3, -26.3, 1.6], [30.6, -18.8, 1.3]];
-  Fd.hemi = new THREE.HemisphereLight(0xfff4e2, 0x86b86a, 0.24); sc.add(Fd.hemi);
-  Fd.amb = new THREE.AmbientLight(0xfff6e8, 0.02); sc.add(Fd.amb);
+  Fd.hemi = new THREE.HemisphereLight(0xfff4e2, 0x86b86a, 0.22); sc.add(Fd.hemi);
+  Fd.amb = new THREE.AmbientLight(0xfff6e8, 0.015); sc.add(Fd.amb);
   /* v58(#43338 · #43340): 실시간 방향광 그림자 — 저녁 전 태양 고도 45°로 길고 선명한 그림자, 태양이 히어로를 따라다닌다 (좌우 ±20m · 2048) */
-  const sun = new THREE.DirectionalLight(0xfff0cc, 1.22); sun.position.set(-22, 26, 14); sun.castShadow = true;
+  const sun = new THREE.DirectionalLight(0xfff0cc, 1.38); sun.position.set(-22, 26, 14); sun.castShadow = true; /* v81: 주광 +13% · ambient 낮춤 = 명암 대비 ↑ */
   sun.shadow.mapSize.set(2048, 2048); const sc2 = 20; sun.shadow.camera.left = -sc2; sun.shadow.camera.right = sc2; sun.shadow.camera.top = sc2; sun.shadow.camera.bottom = -sc2; sun.shadow.camera.near = 1; sun.shadow.camera.far = 100; sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03;
   try { sun.shadow.autoUpdate = true; sun.shadow.needsUpdate = true; } catch (e) {}
   sc.add(sun); sc.add(sun.target); Fd.sun = sun;
@@ -1223,10 +1223,11 @@ W.buildFieldScene = function(){
   };
   // 나무 116그루
   const treeSpots = []; let tg = 0;
-  while (treeSpots.length < 116 && tg++ < 6000) {
+  /* v81(#43340): 침엽수 단일 반복 완화 — 소나무 96(숲 42·들판 20·전역) + 활엽수 76 + 열매 나무 34 + 관목 120 혼합 */
+  while (treeSpots.length < 96 && tg++ < 6000) {
     let x, z; const r0 = rng();
-    if (treeSpots.length < 54) { const a = rng() * TAU, r = 5 + rng() * 27; x = Fd.FOREST.x + Math.cos(a) * r; z = Fd.FOREST.z + Math.sin(a) * r; }
-    else if (treeSpots.length < 74) { const a = rng() * TAU, r = 8 + rng() * 18; x = Fd.MEADOW.x + Math.cos(a) * r; z = Fd.MEADOW.z + Math.sin(a) * r * 0.8; }
+    if (treeSpots.length < 42) { const a = rng() * TAU, r = 5 + rng() * 27; x = Fd.FOREST.x + Math.cos(a) * r; z = Fd.FOREST.z + Math.sin(a) * r; }
+    else if (treeSpots.length < 62) { const a = rng() * TAU, r = 8 + rng() * 18; x = Fd.MEADOW.x + Math.cos(a) * r; z = Fd.MEADOW.z + Math.sin(a) * r * 0.8; }
     else { x = (r0 * 2 - 1) * 59; z = (rng() * 2 - 1) * 59; }
     if (Math.abs(x) > 59 || Math.abs(z) > 59 || blocked(x, z, 0.4)) continue;
     // v9.4: 광장→해골 성채 관문 시야 회랑(x ±11, z -14..-90)의 중경 수목 제외
@@ -1337,10 +1338,10 @@ W.buildFieldScene = function(){
 
   // ① 둥근 활엽수 54그루 — 갈색 줄기 + 울퉁불퉁한 둥근 잎덩어리 2겹
   const broadSpots = []; let bg = 0;
-  while (broadSpots.length < 54 && bg++ < 6000) {
+  while (broadSpots.length < 76 && bg++ < 8000) {
     let x, z; const r0 = rng();
-    if (broadSpots.length < 24) { const a = rng() * TAU, r = 5 + rng() * 26; x = Fd.FOREST.x + Math.cos(a) * r; z = Fd.FOREST.z + Math.sin(a) * r; }
-    else if (broadSpots.length < 42) { const a = rng() * TAU, r = 7 + rng() * 17; x = Fd.MEADOW.x + Math.cos(a) * r; z = Fd.MEADOW.z + Math.sin(a) * r * 0.8; }
+    if (broadSpots.length < 36) { const a = rng() * TAU, r = 5 + rng() * 26; x = Fd.FOREST.x + Math.cos(a) * r; z = Fd.FOREST.z + Math.sin(a) * r; }
+    else if (broadSpots.length < 58) { const a = rng() * TAU, r = 7 + rng() * 17; x = Fd.MEADOW.x + Math.cos(a) * r; z = Fd.MEADOW.z + Math.sin(a) * r * 0.8; }
     else { x = (r0 * 2 - 1) * 56; z = (rng() * 2 - 1) * 56; }
     if (Math.abs(x) > 57 || Math.abs(z) > 57 || Math.abs(x) < 15.3 && Math.abs(z) < 15.3) continue;
     if (_spotFree(x, z, 0.4)) continue;
@@ -1366,9 +1367,9 @@ W.buildFieldScene = function(){
 
   // ② 열매 나무 26그루 — 밝은 초록 캐노피 + 빨간/주황 열매(인스턴스)
   const fruitSpots = []; let fg = 0;
-  while (fruitSpots.length < 26 && fg++ < 4000) {
+  while (fruitSpots.length < 34 && fg++ < 5000) {
     let x, z; const r0 = rng();
-    if (fruitSpots.length < 12) { const a = rng() * TAU, r = 6 + rng() * 15; x = Fd.MEADOW.x + Math.cos(a) * r * 0.9; z = Fd.MEADOW.z + Math.sin(a) * r * 0.8; }
+    if (fruitSpots.length < 16) { const a = rng() * TAU, r = 6 + rng() * 15; x = Fd.MEADOW.x + Math.cos(a) * r * 0.9; z = Fd.MEADOW.z + Math.sin(a) * r * 0.8; }
     else { x = (r0 * 2 - 1) * 50; z = (rng() * 2 - 1) * 50; }
     if (Math.abs(x) > 52 || Math.abs(z) > 52) continue;
     if (_spotFree(x, z, 0.4, 2.6)) continue;
@@ -1399,7 +1400,7 @@ W.buildFieldScene = function(){
 
   // ③ 둥굴 관목 96개 — 숲 가장자리·길가·광장 바깥 잔디
   const shrubSpots = []; let sg = 0;
-  while (shrubSpots.length < 96 && sg++ < 5000) {
+  while (shrubSpots.length < 120 && sg++ < 6000) {
     const x = (rng() * 2 - 1) * 56, z = (rng() * 2 - 1) * 56;
     if (Math.hypot(x, z) < 14.7) continue;
     if (blocked(x, z, -0.45)) continue;
@@ -1837,11 +1838,11 @@ W.updateField = function(dt, input){
   else if (nt >= 0.08 && nt < 0.2) nightAmt = 1 - (nt - 0.08) / 0.12;
   Fd.nightAmt = clamp(nightAmt, 0, 1); Fd.night = Fd.nightAmt > 0.55;
   const na = Fd.nightAmt;
-  Fd.sun.intensity = lerp(1.22, 0.30, na); Fd.sun.color.setHex(na > 0.5 ? 0x9db8ff : 0xfff0cc);
-  Fd.hemi.intensity = lerp(0.24, 0.20, na); Fd.amb.intensity = lerp(0.02, 0.04, na);
+  Fd.sun.intensity = lerp(1.38, 0.34, na); Fd.sun.color.setHex(na > 0.5 ? 0x9db8ff : 0xfff0cc);
+  Fd.hemi.intensity = lerp(0.22, 0.20, na); Fd.amb.intensity = lerp(0.015, 0.04, na);
   Fd.scene.fog.color.setRGB(lerp(0.84, 0.12, na), lerp(0.93, 0.17, na), lerp(1.0, 0.32, na));
   Fd.scene.fog.near = lerp(54, 36, na); Fd.scene.fog.far = lerp(172, 122, na);
-  renderer.toneMappingExposure = lerp(0.94, 0.90, na);
+  renderer.toneMappingExposure = lerp(1.06, 0.96, na); /* v81(#43338): 낮 +13% 화사 · 밤은 유지 */
   /* v58: 실시간 그림자 — 태양·그림자 카메라가 히어로를 따라다닌다 (필드 어디서나 선명한 그림자) */
   if (Fd.sun && Fd.sun.shadow) { Fd.sun.position.set(p.x - 22, 26, p.z + 14); Fd.sun.target.position.set(p.x, 0, p.z); Fd.sun.target.updateMatrixWorld(); }
   if (Fd.fireflies) Fd.fireflies.material.opacity = na * (0.65 + 0.3 * Math.sin(t * 3));

@@ -629,6 +629,8 @@ function aqBoom(G, lx, ly, o){
 /* ================================================================ 3) 게임 스텝 */
 function aqStep(dt){
   const G = AQ.G; if (!G || !G.active) return;
+  /* v81(#54235): 알까기 모달이 열려 있는 동안 타이머·포식자 이동·피격/먹힘 판정 완전 정지 (무적) */
+  if (G._eggPaused || aqEggIsOpen()) return;
   if (G.over) { if (!G._noDraw) aqDraw(G); return; }
   G.frames++; /* v44: G.t 는 V96.startLoop 이 이미 dt 만큼 더한다 — 이중 누적 제거(타이머 2배속 버그) */
   const p = G.p, cfg = G.cfg;
@@ -909,7 +911,7 @@ function aqStep(dt){
     const dpr = Math.hypot(p.x - r.x, p.y - r.y);
     const touch = aqHitRadius(rel.pEff) + aqHitRadius(rel.rEff); /* v71: eff(px) 1:1 실제 몸 반지름 합 */
     /* v50(#48535): 큰 포식자가 가까이 오면 명확한 경고(2.2초 쿨다운) → 붙으면 실제로 잡아먹힌다 */
-    if (!G.over && G.protectT <= 0 && rivalCanEatPlayer && dpr < touch + 95 && !(G.dangerCd > 0)) {
+    if (!G.over && !G._eggPaused && G.protectT <= 0 && rivalCanEatPlayer && dpr < touch + 95 && !(G.dangerCd > 0)) {
       G.dangerCd = 2.2;
       aqBanner(G, '위험! ' + r.name + aqJosa(r.name, '이', '가') + ' 다가와요!', '나보다 커요 — 부스트로 도망치거나 피하세요!', '#ff7a5a', 1.15);
       try { V96.sfx('err'); V96.haptic && V96.haptic([18, 30, 18]); } catch (e) {}
@@ -926,7 +928,7 @@ function aqStep(dt){
         aqBanner(G, r.name + ' 냠냠!', '라이벌 흡수 +' + gain + ' XP · 코인 +' + (4 + r.lv * 2), '#FFB15C', 1.3);
         aqBoom(G, clamp(sc[0], 60, AQW - 60), clamp(sc[1], 80, AQH - 80), { intensity: 1.3, text: '냠!', color: '#FFB15C', sound: 'pop', spread: 1.0 });
         aqLevelCheck(G);
-      } else if (rivalCanEatPlayer && p.bumpT <= 0 && !G.over) {
+      } else if (rivalCanEatPlayer && p.bumpT <= 0 && !G.over && !G._eggPaused && !aqEggIsOpen()) {
         if (G.protectT > 0) {
           /* v50(#48535): 시작 직후 2.5초만 스폰 보호 — 큰 포식자에게도 잠깐 튕겨나갈 뿐, 이후엔 실제로 잡아먹힌다 */
           p.bumpT = 0.45; const kb = 320; p.vx = -(p.x - r.x) / (dpr || 1) * kb; p.vy = -(p.y - r.y) / (dpr || 1) * kb; G.shake = 0.22;
@@ -1155,6 +1157,7 @@ function aqEndRun(G, won, why){
   const best = aqSaveBest(G);
   AQ._lastEnd = { outcome: outcome, reason: reason, lv: G.lv, cm: G.cm, rank: rank, total: rk.total, survival: +sec.toFixed(1), goalMet: goalMet, goalLv: G.cfg.goalLv, eatenBy: eaten ? reason.replace(/^eaten:/, '') : '', stage: G.stage };
   G.outcome = outcome;
+  /* v81(#54235): 결과 판정을 res.outcome 으로 1:1 고정 — 중도 정산(exit·목표 미달)=settle(기록 정산) · 목표 달성 후 나가기=clear · 삼켜짐=eaten */
   return V96.end('aqua', G, { win: win, outcome: outcome, stage: G.stage, stars: stars, coins: coins, xp: xp, score: G.score, maxCombo: G.bestCombo, survival: +sec.toFixed(1), lv: G.lv, best: best });
 }
 function aqWin(G){ return aqEndRun(G, true, 'goal'); }
@@ -1772,10 +1775,23 @@ function aqRoomBuild(root){
 
 /* ================================================================ 4-c) v51(#49231): 알까기(부화) 수동 UI — 플레이 코인으로 4등급 알 부화 → 스킨 획득·도감 등록·즉시 착용 */
 function _aegEsc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+/* v81(#54235): 알까기 모달이 열려 있으면 게임 루프 완전 일시정지 + 무적 — '알까기 할때 오락실 들어갔을때는 공격을 안받고 멈춰줘야지 ㅡㅡ' */
+function aqEggSetPause(on){
+  const G = AQ.G, ar = (W.arcade = W.arcade || {});
+  if (on) {
+    if (G) { if (!G._eggPaused) { G._eggPrevPaused = !!ar.paused; G._eggPaused = true; } }
+    ar.paused = true;
+    if (G) { G.protectT = Math.max(G.protectT || 0, 1.2); } /* 모달 닫은 직후 1.2초 스폰 보호 — 복귀 순간 즉사 방지 */
+  } else {
+    if (G && G._eggPaused) { G._eggPaused = false; const dlg = document.getElementById('arcadePause'); if (ar.paused && !G._eggPrevPaused && !(dlg && dlg.open)) ar.paused = false; G._eggPrevPaused = false; }
+  }
+}
+function aqEggIsOpen(){ try { const md = document.getElementById('aquaEggModal'); return !!(md && md.classList.contains('open')) || !!(document.body && document.body.classList.contains('aeg-open')); } catch (e) { return false; } }
 /* v71(#52766): 알까기 모달 닫기 + 열림 클래스(body.aeg-open) 정리 — HUD·버튼이 모달 위로 새지 않게 */
 function aqEggClose(){
   try { const md = document.getElementById('aquaEggModal'); if (md) { md.classList.remove('open'); md.setAttribute('aria-hidden', 'true'); } } catch (e) {}
   try { document.body.classList.remove('aeg-open'); } catch (e) {}
+  try { aqEggSetPause(false); } catch (e) {}
 }
 function aqEggBuild(root){
   if (!root) return;
@@ -1804,7 +1820,7 @@ function aqEggBuild(root){
         '</div>' +
       '</div>';
     root.appendChild(bar); root.appendChild(md);
-    bar.addEventListener('click', (e) => { if (e.target.closest('#aquaEggBtn')) { AQ_EGG.tab = 'hatch'; aqEggRender(); md.classList.add('open'); md.setAttribute('aria-hidden', 'false'); try { document.body.classList.add('aeg-open'); } catch (er) {} try { V96.sfx('select'); } catch (er) {} } });
+    bar.addEventListener('click', (e) => { if (e.target.closest('#aquaEggBtn')) { AQ_EGG.tab = 'hatch'; aqEggRender(); md.classList.add('open'); md.setAttribute('aria-hidden', 'false'); try { document.body.classList.add('aeg-open'); } catch (er) {} try { aqEggSetPause(true); } catch (er) {} try { V96.sfx('select'); } catch (er) {} } });
     md.addEventListener('click', (e) => {
       if (e.target === md || e.target.closest('[data-aeg-close]')) { aqEggClose(); return; }
       const tab = e.target.closest('[data-aeg-tab]'); if (tab) { AQ_EGG.tab = tab.getAttribute('data-aeg-tab') || 'hatch'; aqEggRender(); try { V96.sfx('select'); } catch (er) {} return; }
@@ -1980,13 +1996,17 @@ try {
         if (gid !== 'aqua' || !res) return r;
         const el = document.getElementById('arcadeResult'); const card = el && el.querySelector('.res-card');
         if (!card) return r;
-        const meta = (AQ._lastEnd && (AQ._lastEnd.outcome === 'settle' || AQ._lastEnd.outcome === 'clear' || AQ._lastEnd.outcome === 'eaten')) ? AQ._lastEnd : { outcome: res.win ? 'clear' : 'eaten', lv: 0, cm: 0, rank: 0, total: 0, survival: 0, goalLv: 0, eatenBy: '', goalMet: !!res.win };
+        const meta = (AQ._lastEnd && (AQ._lastEnd.outcome === 'settle' || AQ._lastEnd.outcome === 'clear' || AQ._lastEnd.outcome === 'eaten')) ? AQ._lastEnd : { outcome: (res.outcome === 'settle' || res.outcome === 'clear' || res.outcome === 'eaten') ? res.outcome : (res.win ? 'clear' : 'eaten'), lv: 0, cm: 0, rank: 0, total: 0, survival: 0, goalLv: 0, eatenBy: '', goalMet: !!res.win };
         const oc = meta.outcome;
+        /* v81: 엠블럼도 결과와 1:1 — 클리어=3D 트로피 · 기록 정산=3D 기록판 · 삼켜짐=3D 깃털 */
+        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=81'; }
         card.classList.add('aqua');
         card.classList.toggle('win', oc === 'clear'); card.classList.toggle('lose', oc !== 'clear');
         card.classList.toggle('settle', oc === 'settle'); card.classList.toggle('eaten', oc === 'eaten');
         const title = el.querySelector('#arcadeOutcome');
         if (title) title.textContent = oc === 'clear' ? ((res.stars >= 3) ? '완벽 클리어!' : '클리어!') : oc === 'settle' ? '기록 정산' : '아쉬워요!';
+        /* v81: 중도 정산(목표 미달)은 클리어와 완전히 다른 카드 — 스타·로드맵·다음 단계 없이 오락실로·광장으로가 가장 또렷하게 */
+        if (oc === 'settle') card.classList.remove('win', 'v96-fever-card');
         /* 정산·패배 카드에선 다음 단계/로드맵 제거 — 오락실로·광장으로가 가장 또렷하게 */
         if (oc !== 'clear') el.querySelectorAll('[data-res-next],[data-v101-res-roadmap]').forEach(b => { try { b.remove(); } catch (e) {} });
         const starsEl = el.querySelector('.res-stars'); if (starsEl) starsEl.style.display = oc === 'settle' ? 'none' : '';

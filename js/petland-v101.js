@@ -52,7 +52,7 @@ try { D.VERSION = '10.8.0'; } catch (e) {}
     ar.paused = true;
     menu.querySelector('small').textContent = D.ARCADE_GAMES[id].ko;
     menu.querySelector('p').textContent = tips[id];
-    menu.querySelector('.leave').textContent = id === 'aqua' ? '정산하고 나가기' : '이번 판 종료하기';
+    { const lvb = menu.querySelector('.leave'); lvb.textContent = id === 'aqua' ? '정산하고 나가기' : '이번 판 종료하기'; lvb.setAttribute('data-aqua', id === 'aqua' ? '1' : '0'); }
     menu.showModal();
   }
   function resume(){
