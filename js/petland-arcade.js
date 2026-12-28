@@ -1206,7 +1206,7 @@ function updateRush(dt, input){
           const sym = hit.kind === 'add' ? '+' + hit.val + '!' : hit.kind === 'mul' ? '×' + hit.val + '!' : hit.kind === 'sub' ? '-' + hit.val + '!' : hit.kind === 'div' ? '÷' + hit.val + '!' : (hit.flipped ? '+' : '-') + hit.val + '!';
           arcadeFloat(sym + '  ' + before + ' → ' + R.squadN, good ? '#ffe066' : '#ff8a7a', true);
           if (good && hit.kind === 'mul') setTimeout(() => { try { arcadeFloat('×' + hit.val + ' FEVER!', '#ffe033', true); } catch (e) {} }, 210);
-          try { Sfx()[(good ? 'gateGood' : 'gateBad')] && Sfx()[good ? 'gateGood' : 'gateBad'](); } catch (e) {}
+          try { const _S0 = Sfx(); if (good && hit.kind === 'mul' && _S0.gateMul) _S0.gateMul(hit.val); else if (_S0[(good ? 'gateGood' : 'gateBad')]) _S0[(good ? 'gateGood' : 'gateBad')](); } catch (e) {}
           try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(good ? 24 : [30, 30, 40]); } catch (e) {}
           if (good) {
             /* v82: 게이트 통과 손맛 — 컬러 플래시 + 분대원 순차 합류 팝(popDelay) + 별 폭발 + 합류 톡톡 효과음 쥬스 */
@@ -1222,7 +1222,7 @@ function updateRush(dt, input){
               R.fx.ring(vx, 0.2, { color: 0x63d8ff, r0: 0.3, r1: 2.8, life: 0.35, opacity: 0.8 });
               if (_joined > 0) { const _n = Math.min(8, 1 + Math.floor(_joined / 3)); for (let ji = 0; ji < _n; ji++) { R.fx.burst(R.squadX + rnd(-1.4, 1.4), 0.55, 0.25 + rnd(-0.4, 0.6), { color: ji % 2 ? 0x7fe0ff : 0xffe066, count: 5, speed: 1.8, up: 2.4, size: 0.24, life: 0.45, tex: 'star_01' }); } }
             }
-            try { const _st = Sfx(); const _pops = Math.min(5, Math.max(1, Math.ceil(_joined / 2))); for (let pi = 0; pi < _pops; pi++) setTimeout(function () { try { if (_st.capturePop) _st.capturePop(); else if (_st.eggPop) _st.eggPop(); } catch (e) {} }, 60 + pi * 70); if (_mul && _st.gemChime) setTimeout(function () { try { _st.gemChime(6); } catch (e) {} }, 130); } catch (e) {}
+            try { const _st = Sfx(); const _pops = Math.min(_mul ? 3 : 5, Math.max(1, Math.ceil(_joined / 2))); for (let pi = 0; pi < _pops; pi++) setTimeout(function () { try { if (_st.gateJoin) _st.gateJoin(pi); else if (_st.capturePop) _st.capturePop(); else if (_st.eggPop) _st.eggPop(); } catch (e) {} }, 60 + pi * 70); if (_mul && _st.gemChime) setTimeout(function () { try { _st.gemChime(6); } catch (e) {} }, 130); } catch (e) {}
           } else { R.shake = Math.max(R.shake || 0, 0.42); R.redFlash = 0.5; }
           if (R.fx) { R.fx.burst(vx, 1.1, 0.2, { color: good ? 0x63d8ff : 0xff5a4a, count: good ? 26 : 16, speed: 3.2, up: 2.8, size: good ? 0.36 : 0.3, life: 0.6, tex: good ? 'star_01' : 'smoke_03' }); R.fx.ring(vx, 0.2, { color: good ? 0xffe066 : 0xff5a4a, r0: 0.4, r1: good ? 3.4 : 2.2, life: 0.45, opacity: 0.9 }); }
           if (R.squadN <= 0) { finishRush(false); return; }

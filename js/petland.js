@@ -226,7 +226,8 @@ function enterDungeon(){
 /* v84: 다음 층(N+1)으로 즉시 하강 — 테마 전환 + 층 스케일 HP/보상으로 재입장 */
 function descendFloor(n){
   const cl = $('#dungeonClear'); if (cl) { cl.classList.remove('on'); cl.innerHTML = ''; }
-  const r = W.enterDungeon(n); app.dungeonActive = true;
+  const r = W.enterDungeon(n, { nextFloor: true }); app.dungeonActive = true;
+  try { Sfx && Sfx.floorUp && Sfx.floorUp(); } catch (e) {} /* v86: 다음 층(N+1층) 깔끔한 하강 큐 */
   if (UI.nav && !UI.nav.has('dungeon')) UI.nav.push('dungeon', () => exitDungeon(true));
   W.syncHeroHealth?.();
   const du = $('#dungeonUI'); if (du) du.classList.add('show');

@@ -720,10 +720,10 @@ const _V83_CASUAL = {
   blackknight:{ hide: /^BlackKnight_/, helm: /^BlackKnight_Head/, hr: 1.17, ar: 1.35, lr: 1.11, headFit: 0.84 },
   /* v85: v96 나머지 5클래스 — GLB 메시 이름 실측(assets/heroes/*.glb) 후 얼굴(Head)은 그대로 두고 몸통·팔·다리·모자/장식만 숨겨 캐주얼 프록시로 교체 */
   ninja:      { hide: /^Ninja_(ArmLeft|ArmRight|Chest|LegLeft|LegRight|Headband|Mask)$/, helm: /^Ninja_Head$/, hr: 1.00, ar: 1.00, lr: 1.00, headFit: 1.0, nativeHead: true },
-  witch:      { hide: /^Witch_(ArmLeft|ArmRight|Body|LegLeft|LegRight|Hat|Glasses)$/, helm: /^Witch_Head$/, hr: 1.00, ar: 1.00, lr: 1.00, headFit: 1.0, nativeHead: true },
+  witch:      { hide: /^Witch_(ArmLeft|ArmRight|Body|LegLeft|LegRight|Hat)$/, helm: /^Witch_Head$/, hr: 1.00, ar: 1.00, lr: 1.00, headFit: 1.0, nativeHead: true }, /* v86: Witch_Glasses_* 는 얼굴 파츠라 유지(실렌더 확인) */
   vampire:    { hide: /^Vampire_(ArmLeft|ArmRight|Body|LegLeft|LegRight|WingLeft|WingRight)$/, helm: /^Vampire_Head$/, hr: 1.00, ar: 1.00, lr: 1.00, headFit: 1.0, nativeHead: true },
   druid:      { hide: /^Druid_(ArmLeft|ArmRight|Body|LegLeft|LegRight|Backpack)$/, helm: /^Druid_Head$/, hr: 1.00, ar: 1.00, lr: 1.00, headFit: 1.0, nativeHead: true },
-  cleric:     { hide: /^Cleric_(ArmLeft|ArmRight|Body|LegLeft|LegRight|HolyWater)$/, helm: /^Cleric_Head$/, hr: 1.00, ar: 1.00, lr: 1.00, headFit: 1.0, nativeHead: true }
+  cleric:     { hide: /^Cleric_(ArmLeft|ArmRight|Body|LegLeft|LegRight|HolyWater(_\d+)?)$/, helm: /^Cleric_Head$/, hr: 1.00, ar: 1.00, lr: 1.00, headFit: 1.0, nativeHead: true } /* v86: GLTFLoader 가 다중 프리미티브를 Cleric_HolyWater_1/_2 로 분할 → 접미사 허용 */
 };
 let _v83HeadGeo = null, _v83HeadMat = null;
 function _v83BakeKnightHead(){

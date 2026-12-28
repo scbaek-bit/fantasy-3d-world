@@ -548,7 +548,7 @@ function makeBoss(){
   return { group, model, mixer, actions, x: bx, z: bz, homeX: bx, homeZ: bz, hp: bhp, maxHp: bhp, state: 'sleep', t: 0, tele: null, flashT: 0, alive: true, hitCd: 0, mats, range: 3.4, spd: 3.0, glow };
 }
 
-W.enterDungeon = function(floor){
+W.enterDungeon = function(floor, opt){
   W.buildDungeonScene();
   const _fl = Math.max(1, Math.round(floor || (D.game && D.game.dungeon && D.game.dungeon.floor) || 1)); /* v84: 다음 층 무한 */
   G.floor = _fl; try { D.game.dungeon.floor = _fl; D.save && D.save(); } catch (e) {}
@@ -574,7 +574,7 @@ W.enterDungeon = function(floor){
   if (G.hero) { try { G.hero.dispose?.(); G.scene.remove(G.hero.group); } catch (e) {} }
   G.hero = W.makeClassHero ? W.makeClassHero((D.game.hero || {}).cls || 'knight', {}) : null;
   if (G.hero) { G.scene.add(G.hero.group); G.hero.group.position.set(G.player.x, 0, G.player.z); }
-  try { window.GameAudio && window.GameAudio.setMood && window.GameAudio.setMood('dungeon'); window.GameAudio && window.GameAudio.door && window.GameAudio.door(); } catch (e) {}
+  try { window.GameAudio && window.GameAudio.setMood && window.GameAudio.setMood('dungeon'); if (!(opt && opt.nextFloor)) { window.GameAudio && window.GameAudio.door && window.GameAudio.door(); } } catch (e) {}
   G._mapInit = false; G.mapBig = false; G.bossCam = 0; { const ui = document.getElementById('dungeonUI'); if (ui) ui.classList.remove('map-open'); }
   return { ok: true, floor: _fl, theme: (G.theme && G.theme.ko) || '', rooms: G.rooms.length, entry: { x: entry.x, z: entry.z }, span: { x: 170, z: 210 }, mobs: G.mobs.length };
 };
@@ -607,7 +607,7 @@ W.dungeonHitBoss = function(dmg){
     const res = D.dungeonBossReward(G.floor); G.bossResult = res; /* v84: 층 스케일 보상 */
     try { if (D.Sakuga && G.scene) { D.Sakuga.play(G.scene, 'ko_finisher', { x: B.x, y: 3.4, z: B.z, pal: 'crimson_fury', size: 10.5 }); D.Sakuga.play(G.scene, 'ground_slam', { x: B.x, y: 1.2, z: B.z, pal: 'impact_amber', size: 12 }); } } catch (e) {}
     if (G.fx) { for (let i = 0; i < 7; i++) G.fx.burst(B.x + rand2(-3, 3), 2.0 + Math.random() * 2, B.z + rand2(-3, 3), { color: [0xffd45e, 0xb08cff, 0x8fd3ff][i % 3], count: 22, speed: 4.6, up: 4.2, size: 0.46, life: 1.1, tex: 'star' }); G.fx.ring(B.x, B.z, { color: 0xffd45e, r0: 1, r1: 14, life: 0.9 }); G.fx.ring(B.x, B.z, { color: 0xb08cff, r0: 0.6, r1: 9, life: 0.7 }); }
-    try { window.GameAudio && window.GameAudio.victory && window.GameAudio.victory(); } catch (e) {}
+    try { if (window.GameAudio) { if (window.GameAudio.bossFanfare) window.GameAudio.bossFanfare(); else if (window.GameAudio.victory) window.GameAudio.victory(); } } catch (e) {}
     try { W.spawnWildPets && W.spawnWildPets(); } catch (e) {}
     if (typeof W.onDungeonClear === 'function') { try { W.onDungeonClear(res); } catch (e) {} }
     return res;

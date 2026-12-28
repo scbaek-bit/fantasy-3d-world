@@ -1,5 +1,13 @@
 # 🗺️ CUBE PET LAND — 전수 코드 지도 (CODEBASE-AUDIT-MAP)
 
+> **?v=86 패치 완료 요약 (2026-12-29, `main` `?v=86`, 이전 기준 `?v=85` `7be6e0ac`)** — 마무리 완성도 5대 영역
+> 1. 전체 메뉴(`#hudMenu`) 닫기 — 검정 알약 `닫기` → 전역 시트 규칙과 같은 플랫 `×` 36×36·radius 12·우상단 여백 12px (`arcade-play.css` 말미 v86 블록) + `hm-head` 42px 정렬.
+> 2. 전체 메뉴 보조 문구(`클래스 변경권 필요` 등) `hm-item small` 12px·`--cln-gray`·opacity 1, 항목명 `b` 13.5px.
+> 3. §6-5 12px 미만 글자 — `arcade-play.css` 66 + font shorthand 40, `style-v109-clean.css` 84곳 전부 12px 상향(잔여 0).
+> 4. 오디오(`js/audio.js`) — `cpl-audio-pref-v1` localStorage 로 음소거·볼륨 영속(토글/볼륨 변경 시 저장, 부팅 시 프리로드) + `floorUp()`(던전 N+1층) · `bossFanfare()`(보스 처치) · `gateMul(val)`/`gateJoin(i)`(러시 ×2 합류) 신규 폴리시 SFX. 호출: `petland.js` descendFloor · `petland-dungeon.js` enterDungeon(opt.nextFloor면 door 생략)·dungeonHitBoss · `petland-arcade.js` 게이트 통과.
+> 5. 캐시버스터 4곳 `?v=85`→`?v=86` (`index.html` 90·`petland-arcade-ui.js` AV·`petland-v106-games.js` 2·`arcade-play.css` 16) · `SAVE_KEY`/`SAVE_VERSION`/`/preview/` 무접촉.
+> 6. 검증 — Playwright 390×844: `v86-5classes-casual.png`(닌자·마녀·뱀파이어·드루이드·사제 armorOn=false 실제 렌더 합본) · `v86-menu-and-endless.png`(전체 메뉴 플랫 × + 31+ 무한 스테이지 5종 배지·다음 단계 버튼).
+
 > **?v=85 패치 완료 요약 (2026-12-29, `main` `?v=85`, 이전 기준 `?v=84` `e7b87d19`)**
 > 1. TOP 4 — 전투 스킬 버튼 4클래스 선 SVG → 3D WebP: `petland-v92.js` `D.COMBAT_ART`(barbarian=`survival-aqua/axe.webp`, paladin=`items/p1/training-shield.webp`, witch=`survival-aqua/aura.webp`, cleric=`boosters-a/healing_potion.webp`) + `arcade-play.css` `#btnSkill[data-art]` 4줄 URL 동시 교체.
 > 2. TOP 5 — `index.html` 정적 `<svg>` 27곳(36·146·150–151·154–156·163–164·189–194·236·289·311–316·335–337·386)을 `img.i3d`/`img.hm-png` 3D WebP로 교체, 결과 엠블럼·칩·버튼(`petland-arcade-ui.js` showResult) 전 게임 3D 통일, `petland-v92.js` `crWeaponIcon`·`petland-v95.js` `fsIcon`·`petland-v106-games.js` 아쿠아 친구 방 버튼·`petland-v101.js` 로드맵 버튼 정리.

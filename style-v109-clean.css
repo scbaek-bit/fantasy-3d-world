@@ -171,7 +171,7 @@ html body #creatorScr .cr-card{
 html body #creatorScr .cr-card.on{ background:var(--cln-tile-sel)!important; box-shadow:inset 0 0 0 2px var(--cln-teal)!important; }
 html body #creatorScr .cr-card b{ color:var(--cln-char)!important; font-weight:900!important; text-shadow:none!important; font-size:13px!important; }
 html body #creatorScr .cr-card.on b{ color:var(--cln-teal-d)!important; }
-html body #creatorScr .cr-card small{ color:var(--cln-gray)!important; font-weight:700!important; font-size:9.5px!important; }
+html body #creatorScr .cr-card small{ color:var(--cln-gray)!important; font-weight:700!important; font-size:12px!important; }
 html body #creatorScr .cr-medallion::before{ display:none!important; content:none!important; }
 html body #creatorScr .cr-medallion::after{ background:var(--cln-soft)!important; }
 html body #creatorScr .cr-card.on .cr-medallion::after{ background:#CFEDE8!important; }
@@ -233,7 +233,7 @@ html body .v9-roundbtn, html body.mode-field .v9-roundbtn, html body.mode-dungeo
   -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
 }
 html body .v9-roundbtn svg, html body.mode-field .v9-roundbtn svg{ color:var(--cln-char)!important; width:18px!important; height:18px!important; }
-html body .v9-roundbtn span, html body.mode-field .v9-roundbtn span{ color:var(--cln-char)!important; font-weight:800!important; font-size:9px!important; }
+html body .v9-roundbtn span, html body.mode-field .v9-roundbtn span{ color:var(--cln-char)!important; font-weight:800!important; font-size:12px!important; }
 html body .v9-tl-col{ max-width:min(58vw,236px)!important; gap:6px!important; }
 html body .v9-chiprow{ gap:6px!important; }
 html body #zoneChip, html body.mode-field #zoneChip, html body.mode-dungeon #zoneChip{
@@ -256,7 +256,7 @@ html body #questLine, html body.mode-field #questLine, html body.mode-dungeon #q
   width:auto!important; height:34px!important; border-radius:999px!important; padding:0 14px 0 10px!important;
   background:var(--cln-glass)!important; background-image:none!important; border:0!important;
   box-shadow:var(--cln-sh)!important; color:var(--cln-char)!important;
-  font-weight:800!important; font-size:11.5px!important; display:inline-flex!important; align-items:center!important; gap:7px!important;
+  font-weight:800!important; font-size:12px!important; display:inline-flex!important; align-items:center!important; gap:7px!important;
   -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
 }
 html body #questLine i, html body.mode-field #questLine i{ width:9px!important; height:9px!important; border-radius:50%!important; background:var(--cln-teal)!important; margin:0 0 0 2px!important; flex:none; box-shadow:none!important; }
@@ -265,7 +265,7 @@ html body .v9-chips{ gap:5px!important; }
 html body .v9-infochip, html body.mode-field .v9-infochip, html body.mode-dungeon .v9-infochip{
   background:var(--cln-glass)!important; background-image:none!important; border:0!important;
   box-shadow:var(--cln-sh)!important; color:var(--cln-char)!important;
-  font-weight:700!important; font-size:10.5px!important; padding:5px 11px!important; border-radius:999px!important;
+  font-weight:700!important; font-size:12px!important; padding:5px 11px!important; border-radius:999px!important;
   -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
 }
 html body .v9-infochip svg, html body.mode-field .v9-infochip svg{ color:var(--cln-teal-d)!important; }
@@ -284,12 +284,12 @@ html body #heroHud.v9-herohud, html body.mode-field #heroHud, html body.mode-dun
 html body #heroHud .hh-top{
   display:grid!important; grid-template-columns:minmax(0,1fr) auto max-content!important;
   grid-template-areas:"name name level" "class hp hp"!important; gap:4px 6px!important; align-items:center!important;
-  font-size:11px!important; line-height:1.25!important;
+  font-size:12px!important; line-height:1.25!important;
 }
 html body #heroHud #heroName{ grid-area:name!important; color:var(--cln-char)!important; font-weight:900!important; font-size:15px!important; background:none!important; border:0!important; padding:0!important; -webkit-text-stroke:0!important; text-shadow:none!important; }
-html body #heroHud #heroClsName{ grid-area:class!important; justify-self:start!important; display:inline-flex!important; align-items:center!important; height:18px!important; padding:0 8px!important; border-radius:999px!important; background:var(--cln-tile-sel)!important; color:var(--cln-teal-d)!important; font-size:10px!important; font-weight:900!important; -webkit-text-stroke:0!important; border:0!important; }
-html body #heroHud #heroLv{ grid-area:level!important; justify-self:end!important; background:none!important; border:0!important; padding:0!important; color:var(--cln-gray)!important; font-size:10.5px!important; font-weight:900!important; }
-html body #heroHud #heroHpNum{ grid-area:hp!important; justify-self:end!important; color:var(--cln-gray)!important; font-size:10px!important; font-weight:800!important; -webkit-text-stroke:0!important; text-shadow:none!important; }
+html body #heroHud #heroClsName{ grid-area:class!important; justify-self:start!important; display:inline-flex!important; align-items:center!important; height:18px!important; padding:0 8px!important; border-radius:999px!important; background:var(--cln-tile-sel)!important; color:var(--cln-teal-d)!important; font-size:12px!important; font-weight:900!important; -webkit-text-stroke:0!important; border:0!important; }
+html body #heroHud #heroLv{ grid-area:level!important; justify-self:end!important; background:none!important; border:0!important; padding:0!important; color:var(--cln-gray)!important; font-size:12px!important; font-weight:900!important; }
+html body #heroHud #heroHpNum{ grid-area:hp!important; justify-self:end!important; color:var(--cln-gray)!important; font-size:12px!important; font-weight:800!important; -webkit-text-stroke:0!important; text-shadow:none!important; }
 html body #hudTL #heroHud .hh-bars{ gap:4px!important; background:transparent!important; border:0!important; height:auto!important; }
 html body #hudTL #heroHud .hh-bars i.hh-hp{ height:8px!important; border-radius:5px!important; background:var(--cln-track)!important; border:0!important; overflow:hidden!important; }
 html body #hudTL #heroHud .hh-bars i.hh-xp{ height:4px!important; border-radius:4px!important; background:var(--cln-track)!important; border:0!important; overflow:hidden!important; }
@@ -299,7 +299,7 @@ html body #hudTL #heroHud .hh-bars .hh-xp em, html body #hudTL #heroHud .hh-xp e
 html body #coinChip.v9-coins, html body.mode-field #coinChip, html body.mode-dungeon #coinChip{
   width:auto!important; padding:5px 12px!important; border-radius:999px!important;
   background:var(--cln-glass)!important; background-image:none!important; border:0!important;
-  box-shadow:var(--cln-sh)!important; color:var(--cln-char)!important; gap:10px!important; font-size:11.5px!important;
+  box-shadow:var(--cln-sh)!important; color:var(--cln-char)!important; gap:10px!important; font-size:12px!important;
   -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
 }
 html body #coinChip .vc{ color:var(--cln-char)!important; gap:4px!important; }
@@ -310,7 +310,7 @@ html body #coinChip .vc b{ color:var(--cln-char)!important; font-weight:900!impo
 html body .v9-tr{ right:max(12px, env(safe-area-inset-right,0px))!important; top:calc(env(safe-area-inset-top,0px) + 12px)!important; gap:6px!important; }
 html body #petRing.v9-petring{ width:46px!important; height:46px!important; background:var(--cln-glass)!important; background-image:none!important; border:0!important; box-shadow:var(--cln-sh)!important; filter:none!important; }
 html body #petRing img{ inset:5px!important; width:36px!important; height:36px!important; border:0!important; background:var(--cln-soft)!important; }
-html body #petRing .pr-lv{ bottom:-5px!important; background:var(--cln-teal-d)!important; color:#fff!important; border:0!important; font-size:8px!important; font-weight:900!important; padding:1px 5px!important; min-width:0!important; line-height:1.35!important; }
+html body #petRing .pr-lv{ bottom:-5px!important; background:var(--cln-teal-d)!important; color:#fff!important; border:0!important; font-size:12px!important; font-weight:900!important; padding:1px 5px!important; min-width:0!important; line-height:1.35!important; }
 html body #petRing .pr-hpbar{ display:none!important; }
 html body #petRing .pr-ring{ display:none!important; }
 html body .v9-tr-tools, html body.mode-field .v9-tr-tools, html body.mode-dungeon .v9-tr-tools{ grid-template-columns:repeat(2,44px)!important; gap:5px!important; }
@@ -324,7 +324,7 @@ html body #btnMenu, html body #btnHudMenu{
 html body .v9-iconbtn.arcade, html body.mode-field .v9-iconbtn.arcade{ background:var(--cln-glass2)!important; border:0!important; }
 html body .v9-iconbtn svg, html body.mode-field .v9-iconbtn svg{ color:var(--cln-char)!important; width:19px!important; height:19px!important; }
 html body .v9-iconbtn.arcade svg, html body.mode-field .v9-iconbtn.arcade svg{ color:var(--cln-teal-d)!important; }
-html body .v9-iconbtn span, html body.mode-field .v9-iconbtn span{ color:var(--cln-char)!important; font-weight:800!important; font-size:9px!important; }
+html body .v9-iconbtn span, html body.mode-field .v9-iconbtn span{ color:var(--cln-char)!important; font-weight:800!important; font-size:12px!important; }
 html body .v9-iconbtn .hot-badge{ background:#F0623F!important; color:#fff!important; border:2px solid #fff!important; border-radius:999px!important; font-weight:900!important; }
 html body .v9-iconbtn:active{ transform:translateY(1px) scale(.97)!important; }
 
@@ -374,10 +374,10 @@ html body #hud #actionCluster .v9-act.sub.skill > svg{ width:26px!important; hei
 html body #hud #actionCluster .v9-act.sub.dodge{ left:148px!important; top:78px!important; width:54px!important; height:54px!important; }
 html body #hud #actionCluster .v9-act.sub.jump{ left:32px!important; top:180px!important; width:54px!important; height:54px!important; }
 html body #hud #actionCluster .v9-act.sub.dodge > svg, html body #hud #actionCluster .v9-act.sub.jump > svg{ width:21px!important; height:21px!important; color:var(--cln-char)!important; opacity:1!important; }
-html body #hud #actionCluster .v9-act .act-tag{ background:transparent!important; color:var(--cln-teal-d)!important; border:0!important; box-shadow:none!important; font-weight:900!important; font-size:10px!important; bottom:11px!important; padding:0!important; line-height:1.1!important; text-shadow:none!important; }
-html body #hud #actionCluster .v9-act.sub .act-tag{ font-size:9px!important; bottom:7px!important; }
+html body #hud #actionCluster .v9-act .act-tag{ background:transparent!important; color:var(--cln-teal-d)!important; border:0!important; box-shadow:none!important; font-weight:900!important; font-size:12px!important; bottom:11px!important; padding:0!important; line-height:1.1!important; text-shadow:none!important; }
+html body #hud #actionCluster .v9-act.sub .act-tag{ font-size:12px!important; bottom:7px!important; }
 html body #hud #actionCluster .v9-act.sub.skill .act-tag{ color:#fff!important; }
-html body #hud #actionCluster .v9-act.main .act-tag{ bottom:14px!important; font-size:11px!important; color:var(--cln-teal-d)!important; background:transparent!important; }
+html body #hud #actionCluster .v9-act.main .act-tag{ bottom:14px!important; font-size:12px!important; color:var(--cln-teal-d)!important; background:transparent!important; }
 html body #hud #actionCluster .v9-act.skill .act-fill{ display:none!important; }
 html body #hud #actionCluster #btnSkill .gds-combat-count{ color:#fff!important; font-weight:900!important; }
 html body #hud #actionCluster .v9-act.ctx{ background:var(--cln-teal-d)!important; color:#fff!important; border:0!important; box-shadow:0 3px 0 var(--cln-rim)!important; font-weight:900!important; }
@@ -422,7 +422,7 @@ html body #bagModal .bag-item{
   height:113px!important; padding:8px 6px 9px!important; border-radius:18px!important; background:var(--cln-tile)!important;
   color:var(--cln-char)!important; font-size:12.5px!important; gap:5px!important; min-width:0!important;
 }
-html body #bagModal .bag-item > b{ order:3!important; flex:none!important; font-size:11px!important; font-weight:900!important; letter-spacing:-.45px!important; line-height:1.05!important; text-align:center!important; white-space:nowrap!important; max-width:100%!important; overflow:hidden!important; text-overflow:ellipsis!important; color:var(--cln-char)!important; }
+html body #bagModal .bag-item > b{ order:3!important; flex:none!important; font-size:12px!important; font-weight:900!important; letter-spacing:-.45px!important; line-height:1.05!important; text-align:center!important; white-space:nowrap!important; max-width:100%!important; overflow:hidden!important; text-overflow:ellipsis!important; color:var(--cln-char)!important; }
 html body #bagModal .bag-item > span{ position:absolute!important; top:9px!important; right:11px!important; font-size:15px!important; font-weight:900!important; color:var(--cln-char)!important; line-height:1!important; }
 html body #bagModal .bag-item > svg, html body #bagModal .bag-item > .ico{ order:1!important; width:56px!important; height:56px!important; color:var(--cln-teal-d)!important; opacity:1!important; margin-bottom:4px!important; }
 html body #bagModal .bag-item > svg{ width:44px!important; height:44px!important; margin-bottom:10px!important; }
@@ -433,17 +433,17 @@ html body #bagModal .bag-pet{ background:var(--cln-tile)!important; border:0!imp
 html body #bagModal .bag-pet.on{ background:var(--cln-tile-sel)!important; box-shadow:inset 0 0 0 2px var(--cln-teal)!important; }
 html body #bagModal .bag-pet img{ width:56px!important; height:56px!important; }
 html body #bagModal .bag-pet b{ font-size:12.5px!important; font-weight:900!important; color:var(--cln-char)!important; }
-html body #bagModal .bag-pet small{ font-size:10px!important; color:var(--cln-gray)!important; opacity:1!important; font-weight:700!important; }
-html body #bagModal .bag-empty{ color:var(--cln-gray)!important; font-size:11.5px!important; grid-column:1/-1; }
+html body #bagModal .bag-pet small{ font-size:12px!important; color:var(--cln-gray)!important; opacity:1!important; font-weight:700!important; }
+html body #bagModal .bag-empty{ color:var(--cln-gray)!important; font-size:12px!important; grid-column:1/-1; }
 html body #bagModal .bag-hero{ background:var(--cln-tile)!important; border:0!important; border-radius:18px!important; padding:10px 12px!important; color:var(--cln-char)!important; gap:10px!important; }
 html body #bagModal .bag-hero b{ font-size:14px!important; font-weight:900!important; color:var(--cln-char)!important; }
 html body #bagModal .bag-hero b em{ color:var(--cln-teal-d)!important; font-weight:900!important; font-style:normal!important; }
-html body #bagModal .bag-hero small{ color:var(--cln-gray)!important; font-weight:700!important; font-size:11px!important; }
+html body #bagModal .bag-hero small{ color:var(--cln-gray)!important; font-weight:700!important; font-size:12px!important; }
 html body #bagModal .bag-hero .bh-ico{ width:38px!important; height:38px!important; border-radius:12px!important; background:var(--cln-tile-sel)!important; color:var(--cln-teal-d)!important; }
 html body #bagModal .bag-trophies{ gap:8px!important; }
 html body #bagModal .bag-trophy{ background:var(--cln-tile)!important; border-radius:16px!important; opacity:.55!important; padding:9px 4px!important; color:var(--cln-char)!important; }
 html body #bagModal .bag-trophy.on{ opacity:1!important; background:var(--cln-tile-sel)!important; }
-html body #bagModal .bag-trophy b{ font-weight:900!important; font-size:11px!important; color:var(--cln-char)!important; }
+html body #bagModal .bag-trophy b{ font-weight:900!important; font-size:12px!important; color:var(--cln-char)!important; }
 html body #bagModal .bag-trophy small{ color:var(--cln-gray)!important; }
 html body #bagModal .bag-trophy i{ color:var(--cln-teal-d)!important; }
 /* v69(#50163·43301): 결투장 트로피 — 커피컵 단색 라인 SVG → 3D 트로피 아트팩(컵별 메탈릭 컬러) */
@@ -453,7 +453,7 @@ html body #bagModal .bag-trophy.cup-bronze i.bag-trophy-ico img{ filter:hue-rota
 html body #bagModal .bag-trophy.cup-silver i.bag-trophy-ico img{ filter:grayscale(.92) brightness(1.12) contrast(1.05) drop-shadow(0 4px 5px rgba(60,50,30,.22)); }
 html body #bagModal .bag-trophy.cup-gold i.bag-trophy-ico img{ filter:saturate(1.1) brightness(1.04) drop-shadow(0 4px 5px rgba(60,50,30,.22)); }
 html body #bagModal .bag-trophy.cup-master i.bag-trophy-ico img{ filter:hue-rotate(255deg) saturate(1.35) brightness(1.06) drop-shadow(0 3px 8px rgba(240,138,208,.55)); }
-html body #bagModal .bag-trophy small{ font-size:9.5px!important; }
+html body #bagModal .bag-trophy small{ font-size:12px!important; }
 
 /* 장비 탭 */
 html body #bagModal .eq-head{ flex-wrap:wrap!important; gap:8px!important; margin-bottom:10px!important; }
@@ -461,17 +461,17 @@ html body #bagModal .eq-head .eq-hero{ flex:1 1 100%!important; background:var(-
 html body #bagModal .eq-head .eq-hero img{ border:0!important; border-radius:14px!important; background:var(--cln-soft)!important; width:44px!important; height:44px!important; }
 html body #bagModal .eq-head .eq-hero b{ color:var(--cln-char)!important; font-weight:900!important; font-size:14px!important; }
 html body #bagModal .eq-head .eq-hero b em{ color:var(--cln-teal-d)!important; font-style:normal!important; font-weight:900!important; }
-html body #bagModal .eq-head .eq-hero small{ color:var(--cln-gray)!important; font-weight:700!important; font-size:10.5px!important; }
+html body #bagModal .eq-head .eq-hero small{ color:var(--cln-gray)!important; font-weight:700!important; font-size:12px!important; }
 html body #bagModal .eq-stats{ gap:8px!important; margin-bottom:10px!important; }
 html body #bagModal .eq-stats .eq-stat{ background:var(--cln-tile)!important; border:0!important; border-radius:16px!important; box-shadow:none!important; padding:8px 4px!important; }
-html body #bagModal .eq-stats .eq-stat small{ color:var(--cln-gray)!important; font-weight:800!important; font-size:10px!important; opacity:1!important; }
+html body #bagModal .eq-stats .eq-stat small{ color:var(--cln-gray)!important; font-weight:800!important; font-size:12px!important; opacity:1!important; }
 html body #bagModal .eq-stats .eq-stat b{ color:var(--cln-char)!important; font-weight:900!important; font-size:18px!important; }
 html body #bagModal .eq-stats .eq-stat.atk b{ color:#D9573D!important; }
 html body #bagModal .eq-stats .eq-stat.def b{ color:#2F79C9!important; }
 html body #bagModal .eq-stats .eq-stat.hp b{ color:var(--cln-teal-d)!important; }
 html body #bagModal .eq-stats .eq-stat.spd b{ color:#7A58C9!important; }
 html body #bagModal .eq-section h5{ color:var(--cln-char)!important; font-weight:900!important; font-size:12.5px!important; gap:6px!important; }
-html body #bagModal .eq-section h5 em{ color:var(--cln-gray)!important; font-weight:600!important; font-size:10.5px!important; }
+html body #bagModal .eq-section h5 em{ color:var(--cln-gray)!important; font-weight:600!important; font-size:12px!important; }
 html body #bagModal .eq-section h5 svg{ color:var(--cln-teal-d)!important; }
 html body #bagModal .eq-grid{ gap:8px!important; }
 html body #bagModal .eq-card{ background:var(--cln-tile)!important; border:0!important; border-radius:18px!important; box-shadow:none!important; padding:9px!important; color:var(--cln-char)!important; }
@@ -491,7 +491,7 @@ html body #bagModal .eq-foot .eq-stat{ background:var(--cln-tile)!important; bor
 /* ================================================================ D1-b) v70(#52749): 가방 상단 3D 무기 아이콘 + 원터치 최적 장착 버튼 */
 html body #bagModal .bag-hero{ flex-wrap:wrap!important; row-gap:8px!important; }
 html body #bagModal .bag-hero .bh-info{ flex:1 1 0!important; min-width:0!important; }
-html body #bagModal .bag-hero small b{ display:inline!important; font-size:11px!important; color:var(--cln-char)!important; }
+html body #bagModal .bag-hero small b{ display:inline!important; font-size:12px!important; color:var(--cln-char)!important; }
 html body #bagModal .bag-hero .bh-ico{ display:flex!important; align-items:center!important; justify-content:center!important; padding:3px!important; box-sizing:border-box!important; overflow:hidden!important; flex:0 0 38px!important; }
 html body #bagModal .bag-hero .bh-ico img{ display:block!important; width:32px!important; height:32px!important; object-fit:contain!important; filter:drop-shadow(0 2px 2px rgba(30,50,45,.22))!important; }
 html body #bagModal .bag-hero .bh-btns{ flex:1 1 100%!important; display:flex!important; gap:8px!important; min-width:0!important; }
@@ -501,7 +501,7 @@ html body #bagModal .bag-hero .bh-btns .v9-btn .ico{ display:inline-flex!importa
 html body #bagModal .bag-hero .bh-btns .v9-btn svg{ width:14px!important; height:14px!important; }
 /* 장비 탭 헤더: 전체 해제 · 최적 장착 · 직업 변경 3열 */
 html body #bagModal .eq-head{ grid-template-columns:repeat(3,minmax(0,1fr))!important; }
-html body #bagModal .eq-head .v9-btn.small{ display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:4px!important; padding:7px 6px!important; font-size:11.5px!important; white-space:nowrap!important; min-height:40px!important; }
+html body #bagModal .eq-head .v9-btn.small{ display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:4px!important; padding:7px 6px!important; font-size:12px!important; white-space:nowrap!important; min-height:40px!important; }
 html body #bagModal .eq-head .v9-btn.small .ico{ display:inline-flex!important; width:13px!important; height:13px!important; }
 html body #bagModal .eq-head .v9-btn.small svg{ width:13px!important; height:13px!important; }
 /* v70(#52749): 가방 모달 안 결과 토스트 (#toastLayer는 #hud(z30) 아래라 모달 z100 위에 보이지 않음 → #bagModal 내부 직접 표시) */
@@ -516,12 +516,12 @@ html body #codexModal .sheet-title span{ color:var(--cln-gray)!important; }
 html body #codexTabs.v96-cxtabs{ display:flex!important; gap:20px!important; padding:10px 18px 0!important; margin:0 16px!important; border-bottom:1.5px solid var(--cln-line)!important; background:transparent!important; }
 html body #codexTabs .v96-cxtab{ flex:0 0 auto!important; display:inline-flex!important; align-items:baseline!important; gap:5px!important; background:transparent!important; border:0!important; box-shadow:none!important; border-radius:0!important; padding:0 0 10px!important; min-height:36px!important; color:var(--cln-gray)!important; position:relative!important; transform:none!important; }
 html body #codexTabs .v96-cxtab b{ font-size:17px!important; font-weight:900!important; letter-spacing:-.4px!important; color:var(--cln-gray)!important; }
-html body #codexTabs .v96-cxtab span{ font-size:11px!important; font-weight:800!important; color:var(--cln-gray)!important; }
+html body #codexTabs .v96-cxtab span{ font-size:12px!important; font-weight:800!important; color:var(--cln-gray)!important; }
 html body #codexTabs .v96-cxtab.on{ background:transparent!important; color:var(--cln-char)!important; }
 html body #codexTabs .v96-cxtab.on b{ color:var(--cln-char)!important; }
 html body #codexTabs .v96-cxtab.on::after{ content:''!important; position:absolute!important; left:0!important; right:0!important; bottom:-1.5px!important; height:4px!important; border-radius:4px!important; background:var(--cln-teal)!important; }
 html body #codexModal .codex-milestones{ background:transparent!important; border-bottom:0!important; padding:8px 16px 2px!important; gap:6px!important; }
-html body #codexModal .codex-milestones .ms-item{ background:var(--cln-tile)!important; border:0!important; border-radius:999px!important; box-shadow:none!important; color:var(--cln-gray)!important; font-weight:700!important; font-size:10px!important; padding:4px 10px!important; opacity:1!important; }
+html body #codexModal .codex-milestones .ms-item{ background:var(--cln-tile)!important; border:0!important; border-radius:999px!important; box-shadow:none!important; color:var(--cln-gray)!important; font-weight:700!important; font-size:12px!important; padding:4px 10px!important; opacity:1!important; }
 html body #codexModal .codex-milestones .ms-item.on{ background:var(--cln-tile-sel)!important; color:var(--cln-teal-d)!important; }
 html body #codexModal .codex-milestones .ms-item.next{ background:var(--cln-tile)!important; box-shadow:inset 0 0 0 1.5px var(--cln-teal)!important; color:var(--cln-char)!important; }
 html body #codexModal .codex-milestones .ms-item b{ color:inherit!important; font-weight:800!important; }
@@ -534,16 +534,16 @@ html body #codexModal .cx-cell{
 }
 html body #codexModal .cx-cell.sel{ background:var(--cln-tile-sel)!important; box-shadow:inset 0 0 0 2px var(--cln-teal)!important; outline:none!important; }
 html body #codexModal .cx-cell:active{ background:var(--cln-tile-sel)!important; }
-html body #codexModal .cx-no{ position:absolute!important; left:10px!important; top:8px!important; right:auto!important; font-size:10px!important; font-weight:900!important; color:var(--cln-gray)!important; opacity:.9!important; }
+html body #codexModal .cx-no{ position:absolute!important; left:10px!important; top:8px!important; right:auto!important; font-size:12px!important; font-weight:900!important; color:var(--cln-gray)!important; opacity:.9!important; }
 html body #codexModal .cx-pic{ width:56px!important; height:56px!important; margin-top:3px!important; flex:none!important; }
 html body #codexModal .cx-pic img{ width:100%!important; height:100%!important; object-fit:contain!important; filter:drop-shadow(0 3px 3px rgba(50,50,40,.18))!important; }
 html body #codexModal .cx-pic img.sil{ filter:brightness(0) contrast(1.1) opacity(.72)!important; }
 html body #codexModal .cx-aura{ width:9px!important; height:9px!important; right:2px!important; bottom:2px!important; border:1.5px solid var(--cln-sheet)!important; }
-html body #codexModal .cx-rar{ position:absolute!important; top:8px!important; right:9px!important; font-size:9px!important; font-weight:900!important; line-height:1!important; }
-html body #codexModal .cx-name{ font-size:11.5px!important; font-weight:900!important; letter-spacing:-.3px!important; margin-top:4px!important; line-height:1.1!important; color:var(--cln-char)!important; white-space:nowrap!important; max-width:100%!important; overflow:hidden!important; text-overflow:ellipsis!important; }
+html body #codexModal .cx-rar{ position:absolute!important; top:8px!important; right:9px!important; font-size:12px!important; font-weight:900!important; line-height:1!important; }
+html body #codexModal .cx-name{ font-size:12px!important; font-weight:900!important; letter-spacing:-.3px!important; margin-top:4px!important; line-height:1.1!important; color:var(--cln-char)!important; white-space:nowrap!important; max-width:100%!important; overflow:hidden!important; text-overflow:ellipsis!important; }
 html body #codexModal .cx-cell .cx-meta, html body #codexModal .cx-cell .cx-meta.hint{ display:none!important; }
 html body #codexModal .cx-cell{ box-shadow:none!important; }
-html body #codexModal .cx-cell.locked .cx-name{ font-size:11.5px!important; letter-spacing:.5px!important; color:var(--cln-char)!important; }
+html body #codexModal .cx-cell.locked .cx-name{ font-size:12px!important; letter-spacing:.5px!important; color:var(--cln-char)!important; }
 html body #codexModal .cx-pips{ gap:3px!important; margin-top:5px!important; display:flex!important; }
 html body #codexModal .cx-pip{ width:6px!important; height:6px!important; border-radius:50%!important; border:0!important; background:var(--cln-soft)!important; opacity:1!important; box-shadow:none!important; }
 html body #codexModal .cx-pip.on{ background:var(--pc)!important; box-shadow:none!important; }
@@ -583,7 +583,7 @@ html body #codexModal .v96-cxprogress span{ color:var(--cln-gray)!important; }
 html body #menuModal .menu-body{ padding:6px 16px 22px!important; gap:0!important; color:var(--cln-char)!important; }
 html body #menuModal .opt-row{ border-bottom:1px solid var(--cln-line)!important; padding:12px 2px!important; color:var(--cln-char)!important; font-size:13px!important; }
 html body #menuModal .opt-row > span:first-child{ color:var(--cln-char)!important; font-weight:900!important; opacity:1!important; }
-html body #menuModal .opt-guide{ color:var(--cln-gray)!important; opacity:1!important; font-weight:600!important; font-size:11.5px!important; }
+html body #menuModal .opt-guide{ color:var(--cln-gray)!important; opacity:1!important; font-weight:600!important; font-size:12px!important; }
 html body #menuModal .opt-sub{ color:var(--cln-gray)!important; opacity:1!important; font-weight:600!important; }
 html body #menuModal .opt-sub code{ background:var(--cln-tile)!important; color:var(--cln-teal-d)!important; border-radius:6px!important; padding:1px 5px!important; }
 html body #menuModal .mbtn{ background:var(--cln-tile)!important; color:var(--cln-char)!important; border:0!important; border-radius:999px!important; box-shadow:none!important; font-weight:800!important; padding:8px 13px!important; }
@@ -659,7 +659,7 @@ html body #shopModal .sc-price .fluct.up{ color:#D9573D!important; }
 html body #shopModal .sc-price .fluct.down{ color:#2F79C9!important; }
 html body #shopModal .sc-price i{ color:var(--cln-teal-d)!important; font-style:normal!important; }
 html body #shopModal .sc-btns{ gap:10px!important; }
-html body #shopModal .sc-btns .cp-btn{ background:var(--cln-teal-d)!important; color:#fff!important; border:0!important; border-radius:12px!important; box-shadow:none!important; font-weight:800!important; font-size:11.5px!important; min-height:34px!important; }
+html body #shopModal .sc-btns .cp-btn{ background:var(--cln-teal-d)!important; color:#fff!important; border:0!important; border-radius:12px!important; box-shadow:none!important; font-weight:800!important; font-size:12px!important; min-height:34px!important; }
 html body #shopModal .sc-btns .cp-btn.ghost{ background:var(--cln-sheet)!important; color:var(--cln-char)!important; }
 html body #shopModal .flea-note, html body #shopModal .flea-item, html body #shopModal .flea-sell, html body #shopModal .flea-sell-row{ background:var(--cln-tile)!important; color:var(--cln-char)!important; border:0!important; border-radius:16px!important; box-shadow:none!important; }
 html body #shopModal .flea-item b, html body #shopModal .flea-sell b{ color:var(--cln-char)!important; }
@@ -745,11 +745,11 @@ html body #arenaForfeit .v9-btn.solid{ background:var(--cln-teal-d)!important; c
 html body #svPrepModal .v9-sheet{ background:var(--cln-sheet)!important; border:0!important; border-radius:28px 28px 0 0!important; box-shadow:0 -10px 40px rgba(14,44,40,.22)!important; }
 html body #svPrepModal .sheet-head{ background:transparent!important; border-bottom:1px solid var(--cln-line)!important; border-radius:28px 28px 0 0!important; padding:14px 16px 12px!important; gap:8px!important; }
 html body #svPrepModal .sheet-title b{ color:var(--cln-char)!important; font-size:19px!important; font-weight:900!important; }
-html body #svPrepModal .sheet-title span{ color:var(--cln-gray)!important; font-size:11.5px!important; font-weight:700!important; }
+html body #svPrepModal .sheet-title span{ color:var(--cln-gray)!important; font-size:12px!important; font-weight:700!important; }
 html body #svPrepModal .sheet-head .v9-back{ height:36px!important; padding:0 12px!important; font-size:12.5px!important; border-radius:14px!important; background:var(--cln-glass2)!important; color:var(--cln-char)!important; box-shadow:0 2px 8px rgba(24,44,42,.10)!important; }
 html body #svPrepModal .svp-body{ padding:10px 14px 18px!important; gap:8px!important; }
 html body #svPrepModal .svp-head b{ color:var(--cln-char)!important; font-weight:900!important; font-size:14px!important; }
-html body #svPrepModal .svp-head span{ color:var(--cln-gray)!important; font-weight:600!important; font-size:10.5px!important; }
+html body #svPrepModal .svp-head span{ color:var(--cln-gray)!important; font-weight:600!important; font-size:12px!important; }
 html body #svPrepModal .svp-grid{ gap:8px!important; }
 html body #svPrepModal .svp-card{ background:var(--cln-tile)!important; border:0!important; border-radius:18px!important; box-shadow:none!important; padding:8px 4px 8px!important; color:var(--cln-char)!important; gap:2px!important; }
 html body #svPrepModal .svp-card.on{ background:var(--cln-tile-sel)!important; box-shadow:inset 0 0 0 2px var(--cln-teal)!important; border:0!important; }
@@ -757,8 +757,8 @@ html body #svPrepModal .svp-card > b{ color:var(--cln-char)!important; font-weig
 html body #svPrepModal .svp-card.on > b{ color:var(--cln-teal-d)!important; }
 html body #svPrepModal .svp-art{ background:var(--cln-sheet)!important; border-radius:12px!important; width:44px!important; height:44px!important; flex:0 0 44px!important; }
 html body #svPrepModal .svp-art .svp-img{ width:42px!important; height:42px!important; filter:drop-shadow(0 2px 2px rgba(40,50,40,.18))!important; }
-html body #svPrepModal .svp-weapon{ background:var(--cln-sheet)!important; color:var(--cln-teal-d)!important; font-weight:800!important; font-size:9px!important; border-radius:999px!important; }
-html body #svPrepModal .svp-card small{ color:var(--cln-gray)!important; opacity:1!important; font-weight:600!important; font-size:9px!important; }
+html body #svPrepModal .svp-weapon{ background:var(--cln-sheet)!important; color:var(--cln-teal-d)!important; font-weight:800!important; font-size:12px!important; border-radius:999px!important; }
+html body #svPrepModal .svp-card small{ color:var(--cln-gray)!important; opacity:1!important; font-weight:600!important; font-size:12px!important; }
 html body #svPrepModal .svp-card em{ color:var(--cln-gray)!important; font-weight:700!important; }
 
 html body #v101Roadmap .v101-rm-sheet, html body .v101-rm-modal .v101-rm-sheet{ background:var(--cln-sheet)!important; border:0!important; border-radius:28px!important; box-shadow:0 14px 44px rgba(14,40,36,.28)!important; }
@@ -790,7 +790,7 @@ html body #arcadeHubModal #arcadeBody .v98-top.arc-top, html body #arcadeBody .a
 html body #arcadeHubModal #arcadeBody .v98-top .arc-master{ background:var(--cln-sheet)!important; border:0!important; border-radius:14px!important; gap:10px!important; padding:9px 10px!important; }
 html body #arcadeHubModal #arcadeBody .v98-top .arc-master > .ico{ color:var(--cln-teal-d)!important; }
 html body #arcadeHubModal #arcadeBody .v98-top .arc-master b{ color:var(--cln-char)!important; font-weight:900!important; font-size:14px!important; }
-html body #arcadeHubModal #arcadeBody .v98-top .arc-master span{ color:var(--cln-gray)!important; font-weight:700!important; font-size:11px!important; opacity:1!important; }
+html body #arcadeHubModal #arcadeBody .v98-top .arc-master span{ color:var(--cln-gray)!important; font-weight:700!important; font-size:12px!important; opacity:1!important; }
 html body #arcadeHubModal #arcadeBody .v98-top .arc-xp{ background:var(--cln-track)!important; border:0!important; height:6px!important; border-radius:5px!important; overflow:hidden!important; }
 html body #arcadeHubModal #arcadeBody .v98-top .arc-xp i{ background:var(--cln-teal)!important; border-radius:5px!important; }
 html body #arcadeHubModal #arcadeBody .v98-top .arc-hot{ background:var(--cln-sheet)!important; background-image:none!important; border:0!important; border-radius:14px!important; color:var(--cln-char)!important; box-shadow:none!important; padding:7px 10px!important; }
@@ -801,7 +801,7 @@ html body #arcadeHubModal #arcadeBody .v98-top .arc-hot.on{ background:var(--cln
 html body #arcadeHubModal #arcadeBody .v98-top .arc-hot.on b, html body #arcadeHubModal #arcadeBody .v98-top .arc-hot.on span{ color:var(--cln-teal-d)!important; }
 
 html body #arcadeHubModal #arcadeBody #v96HubBar .v96-meta-chips{ gap:8px!important; }
-html body #arcadeHubModal #arcadeBody #v96HubBar .v96-meta-chips span{ background:var(--cln-tile)!important; color:var(--cln-char)!important; border:0!important; border-radius:999px!important; box-shadow:none!important; font-weight:700!important; font-size:11px!important; padding:5px 11px!important; }
+html body #arcadeHubModal #arcadeBody #v96HubBar .v96-meta-chips span{ background:var(--cln-tile)!important; color:var(--cln-char)!important; border:0!important; border-radius:999px!important; box-shadow:none!important; font-weight:700!important; font-size:12px!important; padding:5px 11px!important; }
 html body #arcadeHubModal #arcadeBody #v96HubBar .v96-meta-chips span b{ color:var(--cln-teal-d)!important; font-weight:900!important; font-size:12px!important; }
 html body #arcadeHubModal #arcadeBody #v96HubBar .v96-meta-chips svg{ color:var(--cln-teal-d)!important; }
 html body #arcadeHubModal #arcadeBody #v96HubBar .v96-hubbtns{ gap:8px!important; }
@@ -811,17 +811,17 @@ html body #arcadeHubModal #arcadeBody #v96HubBar .v96-hbtn.pass,
 html body #arcadeHubModal #arcadeBody #v96HubBar .v96-hbtn.login,
 html body #arcadeHubModal #arcadeBody #v96HubBar .v96-hbtn.starter{
   background:var(--cln-tile)!important; background-image:none!important; color:var(--cln-char)!important;
-  border:0!important; border-radius:16px!important; box-shadow:none!important; font-weight:800!important; font-size:11px!important;
+  border:0!important; border-radius:16px!important; box-shadow:none!important; font-weight:800!important; font-size:12px!important;
   min-height:56px!important; padding:8px 3px!important; text-shadow:none!important;
 }
 html body #arcadeHubModal #arcadeBody #v96HubBar .v96-hbtn svg{ color:var(--cln-teal-d)!important; }
 html body #arcadeHubModal #arcadeBody #v96HubBar .v96-hbtn:active{ transform:scale(.97)!important; }
 
 html body #arcadeHubModal #arcadeBody .v98-mode-row{ gap:6px!important; margin-top:2px!important; }
-html body #arcadeHubModal #arcadeBody .v98-mode-row > span{ color:var(--cln-gray)!important; font-weight:800!important; font-size:11.5px!important; }
+html body #arcadeHubModal #arcadeBody .v98-mode-row > span{ color:var(--cln-gray)!important; font-weight:800!important; font-size:12px!important; }
 html body #arcadeHubModal #arcadeBody .v98-mode-row .arc-mode{
   background:var(--cln-tile)!important; background-image:none!important; color:var(--cln-char)!important;
-  border:0!important; border-radius:999px!important; box-shadow:none!important; font-weight:800!important; font-size:11.5px!important;
+  border:0!important; border-radius:999px!important; box-shadow:none!important; font-weight:800!important; font-size:12px!important;
   padding:6px 12px!important; min-height:34px!important; transform:none!important;
 }
 html body #arcadeHubModal #arcadeBody .v98-mode-row .arc-mode svg{ color:inherit!important; }
@@ -829,9 +829,9 @@ html body #arcadeHubModal #arcadeBody .v98-mode-row .arc-mode.on{
   background:var(--cln-tile-sel)!important; color:var(--cln-teal-d)!important; box-shadow:inset 0 0 0 2px var(--cln-teal)!important;
 }
 html body #arcadeHubModal .v98-listhead{ margin:4px 2px 0!important; gap:8px!important; }
-html body #arcadeHubModal .v98-count{ background:var(--cln-tile-sel)!important; color:var(--cln-teal-d)!important; border:0!important; border-radius:999px!important; box-shadow:none!important; font-weight:800!important; font-size:11px!important; padding:4px 10px!important; }
+html body #arcadeHubModal .v98-count{ background:var(--cln-tile-sel)!important; color:var(--cln-teal-d)!important; border:0!important; border-radius:999px!important; box-shadow:none!important; font-weight:800!important; font-size:12px!important; padding:4px 10px!important; }
 html body #arcadeHubModal .v98-count b{ color:var(--cln-teal-d)!important; font-size:12px!important; font-weight:900!important; }
-html body #arcadeHubModal .v98-lhint{ color:var(--cln-gray)!important; opacity:1!important; font-weight:700!important; font-size:11px!important; }
+html body #arcadeHubModal .v98-lhint{ color:var(--cln-gray)!important; opacity:1!important; font-weight:700!important; font-size:12px!important; }
 
 html body #arcadeHubModal #arcadeBody .v98-list{ gap:10px!important; }
 html body #arcadeHubModal #arcadeBody .arc-card.v98-row{
@@ -848,7 +848,7 @@ html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-thumb{
 html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-thumb img{ border-radius:16px!important; }
 html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-thumb-stars{
   top:4px!important; right:4px!important; background:rgba(35,43,46,.72)!important; color:#fff!important;
-  border:0!important; border-radius:999px!important; font-weight:800!important; font-size:10px!important; padding:2px 6px!important; line-height:1.2!important;
+  border:0!important; border-radius:999px!important; font-weight:800!important; font-size:12px!important; padding:2px 6px!important; line-height:1.2!important;
 }
 html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-thumb-play{ display:none!important; }
 html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-info{ gap:4px!important; }
@@ -864,7 +864,7 @@ html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-badge > span::after
 html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-sub{ gap:5px!important; }
 html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-qtag{
   background:var(--cln-sheet)!important; color:var(--cln-gray)!important; border:0!important; border-radius:999px!important;
-  font-weight:800!important; font-size:10px!important; padding:2px 8px!important; line-height:1.3!important;
+  font-weight:800!important; font-size:12px!important; padding:2px 8px!important; line-height:1.3!important;
 }
 html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-en{ display:none!important; }
 html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-chips{ display:none!important; }
@@ -880,19 +880,19 @@ html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v101-rm-btn{
   flex:0 0 auto!important; min-height:38px!important; height:38px!important; display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:4px!important;
   background:var(--cln-sheet)!important; background-image:none!important; color:var(--cln-teal-d)!important;
   border:0!important; box-shadow:none!important; border-radius:999px!important; padding:0 11px!important;
-  font-weight:800!important; font-size:11.5px!important; white-space:nowrap!important;
+  font-weight:800!important; font-size:12px!important; white-space:nowrap!important;
 }
 html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-more .ico svg,
 html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v101-rm-btn .ico svg,
 html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v101-rm-btn svg{ width:14px!important; height:14px!important; min-width:14px!important; color:var(--cln-teal-d)!important; }
 html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-detail{ border-top:1px solid var(--cln-line)!important; padding-top:9px!important; gap:7px!important; }
-html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-desc{ color:var(--cln-gray)!important; font-weight:600!important; font-size:11.5px!important; }
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-desc{ color:var(--cln-gray)!important; font-weight:600!important; font-size:12px!important; }
 html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-detail .ac-chip{ background:var(--cln-sheet)!important; border:0!important; color:var(--cln-char)!important; font-weight:700!important; }
 html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-sv-modes{ gap:5px!important; }
 html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-sv-modes > span{ color:var(--cln-gray)!important; font-weight:800!important; }
 html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-sv-modes button{
   background:var(--cln-sheet)!important; background-image:none!important; color:var(--cln-char)!important; border:0!important;
-  border-radius:999px!important; box-shadow:none!important; font-weight:800!important; font-size:11px!important;
+  border-radius:999px!important; box-shadow:none!important; font-weight:800!important; font-size:12px!important;
 }
 html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-sv-modes button.on{ background:var(--cln-tile-sel)!important; color:var(--cln-teal-d)!important; box-shadow:inset 0 0 0 1.5px var(--cln-teal)!important; }
 html body #arcadeHubModal #arcadeBody .arc-card.v98-row .sv-shop-entry .arc-shop-btn{
@@ -989,12 +989,12 @@ html body #arcadePlay[data-game="rush"] .rush-boss b{ color:var(--cln-char)!impo
 html body #arcadePlay[data-game="rush"] .rush-boss .rb-phase{ background:var(--cln-tile-sel)!important; color:var(--cln-teal-d)!important; border:0!important; border-radius:999px!important; font-weight:800!important; }
 html body #arcadePlay[data-game="rush"] .rush-boss .bar{ background:var(--cln-track)!important; border:0!important; height:10px!important; border-radius:5px!important; overflow:hidden!important; }
 html body #arcadePlay[data-game="rush"] .rush-boss .bar i{ background:#E8674F!important; border-radius:5px!important; }
-html body #arcadePlay[data-game="rush"] .rush-boss span#rushBossTxt{ color:var(--cln-gray)!important; font-weight:800!important; font-size:10.5px!important; }
+html body #arcadePlay[data-game="rush"] .rush-boss span#rushBossTxt{ color:var(--cln-gray)!important; font-weight:800!important; font-size:12px!important; }
 html body #arcadePlay[data-game="rush"] .rush-boss.p2{ box-shadow:0 0 0 2px #E8674F, var(--cln-sh)!important; animation:none!important; }
 html body #arcadePlay[data-game="rush"] .rush-boss.p2 .rb-phase{ background:#E8674F!important; color:#fff!important; }
 html body #arcadePlay[data-game="rush"] .rush-hint{
   background:rgba(255,255,255,.86)!important; background-image:none!important; color:var(--cln-char)!important; border:0!important;
-  box-shadow:0 2px 8px rgba(24,44,42,.12)!important; font-weight:700!important; font-size:11.5px!important; border-radius:999px!important; padding:7px 14px!important;
+  box-shadow:0 2px 8px rgba(24,44,42,.12)!important; font-weight:700!important; font-size:12px!important; border-radius:999px!important; padding:7px 14px!important;
   -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
 }
 html body #rushComboBadge.v96-rushcombo{ background:var(--cln-teal-d)!important; background-image:none!important; border:0!important; border-radius:16px!important; box-shadow:0 3px 0 var(--cln-rim)!important; color:#fff!important; }
@@ -1022,11 +1022,11 @@ html body #arcadePlay[data-game="survival"] .sv-stats{
 html body #arcadePlay[data-game="survival"] .sv-stats .sv-hp span{ background:var(--cln-tile-sel)!important; color:var(--cln-teal-d)!important; border:0!important; border-radius:999px!important; font-weight:900!important; }
 html body #arcadePlay[data-game="survival"] .sv-hp .bar{ background:var(--cln-track)!important; border:0!important; height:8px!important; border-radius:5px!important; overflow:hidden!important; }
 html body #arcadePlay[data-game="survival"] .sv-hp .bar i{ background:var(--cln-teal)!important; border-radius:5px!important; }
-html body #arcadePlay[data-game="survival"] .sv-hp b#svHp{ color:var(--cln-char)!important; font-weight:900!important; font-size:11px!important; }
-html body #arcadePlay[data-game="survival"] .sv-xp b#svLv{ background:var(--cln-teal-d)!important; color:#fff!important; border:0!important; border-radius:999px!important; padding:0 7px!important; font-weight:900!important; font-size:11px!important; }
+html body #arcadePlay[data-game="survival"] .sv-hp b#svHp{ color:var(--cln-char)!important; font-weight:900!important; font-size:12px!important; }
+html body #arcadePlay[data-game="survival"] .sv-xp b#svLv{ background:var(--cln-teal-d)!important; color:#fff!important; border:0!important; border-radius:999px!important; padding:0 7px!important; font-weight:900!important; font-size:12px!important; }
 html body #arcadePlay[data-game="survival"] .sv-xp .bar{ background:var(--cln-track)!important; border:0!important; height:6px!important; border-radius:4px!important; overflow:hidden!important; }
 html body #arcadePlay[data-game="survival"] .sv-xp .bar i{ background:#5FB3E0!important; border-radius:4px!important; }
-html body #arcadePlay[data-game="survival"] .sv-xp span{ color:var(--cln-gray)!important; opacity:1!important; font-weight:800!important; font-size:10px!important; }
+html body #arcadePlay[data-game="survival"] .sv-xp span{ color:var(--cln-gray)!important; opacity:1!important; font-weight:800!important; font-size:12px!important; }
 html body #arcadePlay[data-game="survival"] .sv-xp .sv-gold{ background:var(--cln-tile-sel)!important; color:var(--cln-teal-d)!important; border:0!important; border-radius:999px!important; padding:0 6px!important; }
 html body #arcadePlay[data-game="survival"] .sv-boss{
   background:var(--cln-glass)!important; background-image:none!important; border:0!important; color:var(--cln-char)!important;
@@ -1036,7 +1036,7 @@ html body #arcadePlay[data-game="survival"] .sv-boss{
 html body #arcadePlay[data-game="survival"] .sv-boss b{ color:var(--cln-char)!important; font-weight:900!important; font-size:12px!important; }
 html body #arcadePlay[data-game="survival"] .sv-boss .bar{ background:var(--cln-track)!important; border:0!important; height:10px!important; border-radius:5px!important; overflow:hidden!important; }
 html body #arcadePlay[data-game="survival"] .sv-boss .bar i{ background:#E8674F!important; border-radius:5px!important; }
-html body #arcadePlay[data-game="survival"] .sv-boss span{ color:var(--cln-gray)!important; font-weight:800!important; font-size:10.5px!important; }
+html body #arcadePlay[data-game="survival"] .sv-boss span{ color:var(--cln-gray)!important; font-weight:800!important; font-size:12px!important; }
 html body #svWeapons .sv-slotgrid{ background:var(--cln-glass)!important; border:0!important; box-shadow:var(--cln-sh)!important; }
 html body #svWeapons .sv-sq{ background:var(--cln-soft)!important; border:0!important; box-shadow:none!important; }
 html body #svWeapons .sv-sq.empty{ background:transparent!important; border:1px dashed #C9D4D2!important; }
@@ -1150,16 +1150,16 @@ html body #svDraftEvo{
 }
 html body #svDraftEvo .svf-head{ display:flex!important; align-items:center!important; justify-content:flex-start!important; gap:6px!important; width:100%!important; color:var(--cln-char)!important; }
 html body #svDraftEvo .svf-head span{ color:var(--cln-teal-d)!important; font-weight:900!important; font-size:17px!important; letter-spacing:-.4px!important; }
-html body #svDraftEvo .svf-head em{ color:var(--cln-gray)!important; font-size:11px!important; font-weight:700!important; font-style:normal!important; }
+html body #svDraftEvo .svf-head em{ color:var(--cln-gray)!important; font-size:12px!important; font-weight:700!important; font-style:normal!important; }
 html body #svDraftEvo .svf-more{
   margin-left:auto!important; min-height:30px!important; padding:0 12px!important; border-radius:999px!important;
   background:var(--cln-tile-sel)!important; color:var(--cln-teal-d)!important; border:0!important; box-shadow:none!important;
-  font-weight:800!important; font-size:11px!important; white-space:nowrap!important;
+  font-weight:800!important; font-size:12px!important; white-space:nowrap!important;
 }
 html body #svDraftEvo .svf-grid{ display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:5px 6px!important; width:100%!important; max-width:100%!important; }
 html body #svDraftEvo:has(.svf-detail:not([hidden])) .svf-grid{ display:none!important; }
 html body #svDraftEvo .svf-chip{ display:flex!important; align-items:center!important; justify-content:center!important; gap:3px!important; height:30px!important; padding:0 4px!important; border-radius:10px!important; background:var(--cln-tile)!important; border:0!important; box-shadow:none!important; }
-html body #svDraftEvo .svf-chip i{ color:var(--cln-gray)!important; font-size:11px!important; font-style:normal!important; }
+html body #svDraftEvo .svf-chip i{ color:var(--cln-gray)!important; font-size:12px!important; font-style:normal!important; }
 html body #svDraftEvo .svf-chip img{ width:22px!important; height:22px!important; object-fit:contain!important; }
 html body #svDraftEvo .svf-chip img.ev{ filter:none!important; }
 /* 펼침 목록 — 스크롤 가능 · 말줄임 0 · 주소창 뜬 화면에서도 끝까지 */
@@ -1181,15 +1181,15 @@ html body #svDraftEvo .svf-row{
 html body #svDraftEvo .svf-row.hot{ background:var(--cln-tile-sel)!important; }
 html body #svDraftEvo .svf-icons{ display:flex!important; align-items:center!important; gap:3px!important; flex:0 0 auto!important; padding-top:2px!important; }
 html body #svDraftEvo .svf-row img{ width:24px!important; height:24px!important; flex:0 0 24px!important; object-fit:contain!important; }
-html body #svDraftEvo .svf-row i{ color:var(--cln-gray)!important; font-size:11px!important; font-style:normal!important; line-height:1!important; }
+html body #svDraftEvo .svf-row i{ color:var(--cln-gray)!important; font-size:12px!important; font-style:normal!important; line-height:1!important; }
 html body #svDraftEvo .svf-txt{ display:flex!important; flex-direction:column!important; min-width:0!important; flex:1 1 auto!important; gap:2px!important; }
 html body #svDraftEvo .svf-row b{
-  font-weight:900!important; font-size:11.5px!important; color:var(--cln-char)!important; line-height:1.35!important;
+  font-weight:900!important; font-size:12px!important; color:var(--cln-char)!important; line-height:1.35!important;
   white-space:normal!important; text-overflow:clip!important; word-break:keep-all!important; overflow:visible!important; max-width:100%!important;
 }
 html body #svDraftEvo .svf-row b em{ color:var(--cln-teal-d)!important; font-style:normal!important; }
 html body #svDraftEvo .svf-row small{
-  color:var(--cln-gray)!important; font-size:10.5px!important; line-height:1.35!important; font-weight:600!important;
+  color:var(--cln-gray)!important; font-size:12px!important; line-height:1.35!important; font-weight:600!important;
   white-space:normal!important; text-overflow:clip!important; word-break:keep-all!important; overflow:visible!important; max-width:100%!important;
 }
 
@@ -1211,8 +1211,8 @@ html body #svDraftCards .sv-card.k-evo{ background:var(--cln-tile-sel)!important
 html body #svDraftCards .sv-card .svc-ico{ width:56px!important; height:56px!important; margin:2px 0 4px!important; display:grid!important; place-items:center!important; background:transparent!important; border:0!important; box-shadow:none!important; border-radius:0!important; }
 html body #svDraftCards .sv-card .svc-ico img{ width:54px!important; height:54px!important; object-fit:contain!important; filter:drop-shadow(0 4px 4px rgba(40,50,40,.18))!important; }
 html body #svDraftCards .sv-card b{ color:var(--cln-char)!important; font-weight:900!important; font-size:13px!important; line-height:1.2!important; letter-spacing:-.3px!important; }
-html body #svDraftCards .sv-card span{ color:var(--cln-gray)!important; opacity:1!important; font-size:10.5px!important; line-height:1.35!important; font-weight:600!important; word-break:keep-all!important; white-space:normal!important; text-overflow:clip!important; }
-html body #svDraftCards .sv-card em{ background:var(--cln-teal-d)!important; color:#fff!important; border-radius:999px!important; padding:1px 8px!important; font-size:9.5px!important; font-weight:800!important; font-style:normal!important; margin-top:auto!important; }
+html body #svDraftCards .sv-card span{ color:var(--cln-gray)!important; opacity:1!important; font-size:12px!important; line-height:1.35!important; font-weight:600!important; word-break:keep-all!important; white-space:normal!important; text-overflow:clip!important; }
+html body #svDraftCards .sv-card em{ background:var(--cln-teal-d)!important; color:#fff!important; border-radius:999px!important; padding:1px 8px!important; font-size:12px!important; font-weight:800!important; font-style:normal!important; margin-top:auto!important; }
 html body #svDraftCards .sv-card .sv-pair{ background:#E8674F!important; color:#fff!important; }
 html body #svDraftCards .sv-card:active{ transform:scale(.97)!important; }
 
@@ -1228,7 +1228,7 @@ html body #svChest .sv-reels .reel, html body #svChest .sv-reels .reel.won{
   background:var(--cln-sheet)!important; border:0!important; box-shadow:0 6px 18px rgba(10,40,36,.22)!important; color:var(--cln-char)!important;
 }
 html body #svChest .sv-reels .reel.won{ box-shadow:0 0 0 2px var(--cln-teal), 0 6px 18px rgba(10,40,36,.22)!important; }
-html body #svChest .sv-reels .reel .reel-lb{ color:var(--cln-char)!important; font-weight:900!important; font-size:11px!important; }
+html body #svChest .sv-reels .reel .reel-lb{ color:var(--cln-char)!important; font-weight:900!important; font-size:12px!important; }
 html body #svChest .sv-reels .reel.won .reel-lb{ color:var(--cln-teal-d)!important; }
 html body #svChest .sv-reels .reel .reel-ic{ filter:none!important; width:38px!important; height:38px!important; }
 html body #svChest .sv-jackpot, html body #svChest .sv-evolved{ color:#fff!important; font-weight:900!important; font-size:15px!important; text-shadow:none!important; }
@@ -1444,11 +1444,11 @@ html body #codexModal .codex-milestones{
 }
 html body #codexModal .codex-milestones .ms-item{
   flex:0 0 auto!important; max-width:100%!important; white-space:nowrap!important;
-  font-size:9.5px!important; padding:3px 9px!important; line-height:1.35!important;
+  font-size:12px!important; padding:3px 9px!important; line-height:1.35!important;
 }
-html body #codexModal .codex-milestones .ms-item b{ font-size:9.5px!important; font-weight:800!important; }
+html body #codexModal .codex-milestones .ms-item b{ font-size:12px!important; font-weight:800!important; }
 /* (4) 대표 펫 링 라벨 가독성 */
-html body #petRing .pr-lv{ font-size:8.5px!important; padding:1px 6px!important; line-height:1.4!important; min-height:0!important; bottom:-6px!important; }
+html body #petRing .pr-lv{ font-size:12px!important; padding:1px 6px!important; line-height:1.4!important; min-height:0!important; bottom:-6px!important; }
 
 /* ================================================================ M) 컬러 3D 아이콘 연결 · 상단 세이프 에어리어 · 간식 버튼 (v109.3) */
 /* (1) 상단 안전 여백 — 모바일 상태바 겹침 0 */
@@ -1521,13 +1521,13 @@ html body #codexModal .sheet-head .v9-back{
   font-weight:800!important; font-size:12.5px!important; padding:8px 12px!important;
 }
 /* 도감 마일스톤 칩 — 높이 절약 */
-html body #codexModal .codex-milestones .ms-item{ font-size:9px!important; padding:2px 7px!important; }
-html body #codexModal .codex-milestones .ms-item b{ font-size:9px!important; }
+html body #codexModal .codex-milestones .ms-item{ font-size:12px!important; padding:2px 7px!important; }
+html body #codexModal .codex-milestones .ms-item b{ font-size:12px!important; }
 /* 필드 말풍선 — 오프화이트 알약 + 펫 초상화 칩 정리 */
 html body #emoteLayer .bubble3d, html body #hud .bubble3d, html body .bubble3d.v101-say{
   background:var(--cln-glass2)!important; background-image:none!important; color:var(--cln-char)!important;
   border:0!important; border-radius:999px!important; box-shadow:0 4px 14px rgba(20,44,40,.20)!important;
-  font-family:var(--cln-font)!important; font-weight:800!important; font-size:11px!important; line-height:1.25!important;
+  font-family:var(--cln-font)!important; font-weight:800!important; font-size:12px!important; line-height:1.25!important;
   padding:3px 10px 3px 4px!important;
 }
 html body #emoteLayer .bubble3d::after{ border-top-color:var(--cln-glass2)!important; }
@@ -1582,7 +1582,7 @@ html body.mode-field #hudTL #questLine, html body.mode-dungeon #hudTL #questLine
   background:transparent!important; background-image:none!important; border:0!important; box-shadow:none!important;
   -webkit-backdrop-filter:none!important; backdrop-filter:none!important;
   color:#fff!important; text-shadow:0 1px 4px rgba(6,30,38,.72)!important;
-  height:24px!important; padding:0 2px!important; font-size:11.5px!important; font-weight:700!important; gap:6px!important;
+  height:24px!important; padding:0 2px!important; font-size:12px!important; font-weight:700!important; gap:6px!important;
 }
 html body.mode-field #hudTL #questLine i, html body.mode-dungeon #hudTL #questLine i{
   width:8px!important; height:8px!important; flex:none!important; margin:0 1px!important; border-radius:50%!important;
@@ -1600,7 +1600,7 @@ html body.mode-field #hudTL #chipsToggle svg, html body.mode-dungeon #hudTL #chi
 html body.mode-field #hudTL .v9-infochip, html body.mode-dungeon #hudTL .v9-infochip{
   background:rgba(255,255,255,.20)!important; border:1px solid rgba(255,255,255,.48)!important; border-radius:999px!important;
   box-shadow:0 2px 8px rgba(6,28,36,.18), inset 0 1px 0 rgba(255,255,255,.5)!important; color:#fff!important;
-  text-shadow:0 1px 3px rgba(6,30,38,.6)!important; font-weight:700!important; font-size:10.5px!important; padding:4px 10px!important;
+  text-shadow:0 1px 3px rgba(6,30,38,.6)!important; font-weight:700!important; font-size:12px!important; padding:4px 10px!important;
   -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
 }
 html body.mode-field #hudTL .v9-infochip span, html body.mode-dungeon #hudTL .v9-infochip span{ color:#fff!important; }
@@ -1629,7 +1629,7 @@ html body.mode-field #hudTR #petRing, html body.mode-dungeon #hudTR #petRing{
   -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
 }
 html body.mode-field #hudTR #petRing img{ inset:5px!important; width:30px!important; height:30px!important; border:0!important; }
-html body.mode-field #hudTR #petRing .pr-lv{ bottom:-6px!important; font-size:8px!important; padding:0 4px!important; border:1px solid rgba(255,255,255,.85)!important; box-shadow:0 1px 4px rgba(6,28,36,.25)!important; }
+html body.mode-field #hudTR #petRing .pr-lv{ bottom:-6px!important; font-size:12px!important; padding:0 4px!important; border:1px solid rgba(255,255,255,.85)!important; box-shadow:0 1px 4px rgba(6,28,36,.25)!important; }
 
 /* (O-3) 히어로 정보 → 하단 중앙 초슬림 HP 바 + 작은 레벨/수치 */
 html body.mode-field #hudTL #heroHud, html body.mode-dungeon #hudTL #heroHud{
@@ -1648,11 +1648,11 @@ html body.mode-field #hudTL #heroHud .hh-top, html body.mode-dungeon #hudTL #her
 html body.mode-field #hudTL #heroHud #heroName, html body.mode-field #hudTL #heroHud #heroClsName,
 html body.mode-dungeon #hudTL #heroHud #heroName, html body.mode-dungeon #hudTL #heroHud #heroClsName{ display:none!important; }
 html body.mode-field #hudTL #heroHud #heroLv, html body.mode-dungeon #hudTL #heroHud #heroLv{
-  color:#fff!important; font-size:11px!important; font-weight:800!important; letter-spacing:.1px!important;
+  color:#fff!important; font-size:12px!important; font-weight:800!important; letter-spacing:.1px!important;
   text-shadow:0 1px 3px rgba(6,30,38,.72)!important; background:transparent!important; padding:0!important;
 }
 html body.mode-field #hudTL #heroHud #heroHpNum, html body.mode-dungeon #hudTL #heroHud #heroHpNum{
-  color:#fff!important; font-size:10.5px!important; font-weight:700!important; text-shadow:0 1px 3px rgba(6,30,38,.72)!important;
+  color:#fff!important; font-size:12px!important; font-weight:700!important; text-shadow:0 1px 3px rgba(6,30,38,.72)!important;
 }
 html body.mode-field #hudTL #heroHud .hh-bars, html body.mode-dungeon #hudTL #heroHud .hh-bars{ gap:0!important; background:transparent!important; border:0!important; }
 html body.mode-field #hudTL #heroHud .hh-bars i.hh-hp, html body.mode-dungeon #hudTL #heroHud .hh-bars i.hh-hp{
@@ -1899,7 +1899,7 @@ html body:is(.mode-field,.mode-dungeon) #hudTL :is(.v96-ftueskip,.v96-ftueresume
   background:rgba(255,255,255,.20)!important; background-image:none!important;
   color:#fff!important; border:1px solid rgba(255,255,255,.45)!important;
   border-radius:999px!important; box-shadow:0 2px 8px rgba(6,28,36,.20)!important;
-  font-weight:700!important; font-size:11px!important; padding:5px 12px!important;
+  font-weight:700!important; font-size:12px!important; padding:5px 12px!important;
   text-shadow:0 1px 3px rgba(6,30,38,.6)!important;
   -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
 }
@@ -1942,7 +1942,7 @@ html body:is(.mode-field,.mode-dungeon) #hudTR .v9-iconbtn .hot-badge{
   top:auto!important; bottom:calc(100% + 3px)!important; right:-2px!important; left:auto!important;
   background:#F0623F!important; color:#fff!important;
   border:1px solid rgba(255,255,255,.45)!important; border-radius:999px!important;
-  font-size:9px!important; font-weight:900!important; line-height:1.35!important; padding:0 5px!important;
+  font-size:12px!important; font-weight:900!important; line-height:1.35!important; padding:0 5px!important;
   box-shadow:0 2px 6px rgba(6,28,36,.25)!important;
 }
 
@@ -2016,7 +2016,7 @@ html body #worldMapPins.v101-wm .wm-pin > span:not(.ico){
   background:rgba(255,255,255,.88)!important; background-image:none!important;
   border:1px solid rgba(255,255,255,.45)!important;
   color:var(--cln-char)!important;
-  font-family:var(--cln-font)!important; font-size:10.5px!important; font-weight:800!important; line-height:1.3!important; white-space:nowrap!important;
+  font-family:var(--cln-font)!important; font-size:12px!important; font-weight:800!important; line-height:1.3!important; white-space:nowrap!important;
   box-shadow:0 2px 8px rgba(6,28,36,.18)!important; text-shadow:none!important;
   -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
 }
@@ -2232,14 +2232,14 @@ html body #svOffer .svo-card{
 html body .v101-rm-head{ padding:12px 14px 10px!important; gap:9px!important; align-items:center!important; }
 html body .v101-rm-head .sheet-title{ flex-direction:column!important; align-items:flex-start!important; justify-content:center!important; gap:1px!important; line-height:1.12!important; min-width:0!important; display:flex!important; }
 html body .v101-rm-head .sheet-title b{ white-space:nowrap!important; font-size:19px!important; line-height:1.12!important; letter-spacing:-.4px!important; }
-html body .v101-rm-head .sheet-title span{ white-space:nowrap!important; overflow:hidden!important; text-overflow:ellipsis!important; max-width:100%!important; font-size:10.5px!important; font-weight:700!important; }
+html body .v101-rm-head .sheet-title span{ white-space:nowrap!important; overflow:hidden!important; text-overflow:ellipsis!important; max-width:100%!important; font-size:12px!important; font-weight:700!important; }
 html body .v101-rm-body{ padding:8px 12px 12px!important; gap:7px!important; }
 html body .v101-rm-top{ display:flex!important; align-items:center!important; justify-content:space-between!important; gap:6px!important; padding:0 2px!important; flex-wrap:nowrap!important; }
 html body .v101-rm-badge{ display:flex!important; flex-direction:column!important; gap:1px!important; min-width:0!important; flex:0 1 auto!important; }
 html body .v101-rm-badge b{ font-size:15px!important; line-height:1.15!important; white-space:nowrap!important; }
-html body .v101-rm-badge span{ font-size:10px!important; line-height:1.2!important; white-space:nowrap!important; }
+html body .v101-rm-badge span{ font-size:12px!important; line-height:1.2!important; white-space:nowrap!important; }
 html body .v101-rm-stats{ flex-wrap:nowrap!important; gap:4px!important; justify-content:flex-end!important; flex:0 0 auto!important; }
-html body .v101-rm-stats span{ font-size:10px!important; padding:3px 7px!important; white-space:nowrap!important; background:rgba(255,255,255,.56)!important; border:1px solid rgba(255,255,255,.62)!important; border-radius:999px!important; gap:2px!important; }
+html body .v101-rm-stats span{ font-size:12px!important; padding:3px 7px!important; white-space:nowrap!important; background:rgba(255,255,255,.56)!important; border:1px solid rgba(255,255,255,.62)!important; border-radius:999px!important; gap:2px!important; }
 html body .v101-rm-stats .ico svg{ width:12px!important; height:12px!important; }
 html body .v101-rm-map{ background:rgba(255,255,255,.30)!important; border:1px solid rgba(255,255,255,.55)!important; border-radius:20px!important; box-shadow:inset 0 1px 0 rgba(255,255,255,.6)!important; }
 html body .v101-rm-chest text{ font-family:var(--cln-font)!important; }
@@ -2276,8 +2276,8 @@ html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-sv-modes.arc-sv-map
 html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-sv-maps button::before{ content:''; width:8px; height:8px; border-radius:50%; background:var(--mc,#7FF3BF); box-shadow:0 0 0 1.5px rgba(255,255,255,.85); flex:0 0 auto; }
 html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-sv-maps button.on::before{ box-shadow:0 0 0 1.5px rgba(255,255,255,1), 0 0 6px var(--mc,#7FF3BF); }
 html body #svPrepModal .svp-maps{ display:flex!important; flex-wrap:wrap!important; align-items:center!important; justify-content:center!important; gap:6px!important; padding:2px 2px 2px!important; }
-html body #svPrepModal .svp-maps > span{ color:var(--cln-gray)!important; font-weight:800!important; font-size:11px!important; }
-html body #svPrepModal .svp-maps .arc-sv-map{ display:inline-flex!important; align-items:center!important; gap:5px!important; padding:6px 11px!important; border-radius:999px!important; background:var(--cln-tile)!important; color:var(--cln-char)!important; border:1px solid rgba(255,255,255,.62)!important; font-family:var(--cln-font)!important; font-weight:800!important; font-size:11.5px!important; box-shadow:none!important; }
+html body #svPrepModal .svp-maps > span{ color:var(--cln-gray)!important; font-weight:800!important; font-size:12px!important; }
+html body #svPrepModal .svp-maps .arc-sv-map{ display:inline-flex!important; align-items:center!important; gap:5px!important; padding:6px 11px!important; border-radius:999px!important; background:var(--cln-tile)!important; color:var(--cln-char)!important; border:1px solid rgba(255,255,255,.62)!important; font-family:var(--cln-font)!important; font-weight:800!important; font-size:12px!important; box-shadow:none!important; }
 html body #svPrepModal .svp-maps .arc-sv-map::before{ content:''; width:9px; height:9px; border-radius:50%; background:var(--mc,#7FF3BF); box-shadow:0 0 0 1.5px rgba(255,255,255,.85); }
 html body #svPrepModal .svp-maps .arc-sv-map.on{ background:var(--cln-tile-sel)!important; color:var(--cln-teal-d)!important; box-shadow:inset 0 0 0 1.5px var(--cln-teal)!important; }
-html body #svPrepModal .svp-maps .svp-map-sub{ color:var(--cln-gray)!important; font-style:normal!important; font-weight:600!important; font-size:10.5px!important; flex:1 0 100%!important; text-align:center!important; }
+html body #svPrepModal .svp-maps .svp-map-sub{ color:var(--cln-gray)!important; font-style:normal!important; font-weight:600!important; font-size:12px!important; flex:1 0 100%!important; text-align:center!important; }

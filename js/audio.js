@@ -55,6 +55,11 @@ window.GameAudio = (function(){
   /* v7.5: 개별 볼륨 (0~1) — BGM / 효과음 / 말소리 슬라이더와 연동 */
   const vol = { bgm: 0.62, sfx: 0.95, voice: 0.95 };
   let muted = false, unlocked = false, loading = false, loadedCount = 0, totalCount = 0;
+  /* v86(?v=86): 사운드 설정 영속 — 음소거·볼륨을 localStorage 에도 저장해 새로고침/재진입 직후에도 유지 */
+  const PREF_KEY = 'cpl-audio-pref-v1';
+  function readPref(){ try { const j = JSON.parse(localStorage.getItem(PREF_KEY) || 'null'); return (j && typeof j === 'object') ? j : null; } catch (e) { return null; } }
+  function writePref(){ try { localStorage.setItem(PREF_KEY, JSON.stringify({ muted: !!muted, bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice })); } catch (e) {} }
+  (function initPref(){ const p = readPref(); if (!p) return; try { if (typeof p.muted === 'boolean') muted = p.muted; if (typeof p.bgm === 'number') vol.bgm = Math.max(0, Math.min(1, p.bgm)); if (typeof p.sfx === 'number') vol.sfx = Math.max(0, Math.min(1, p.sfx)); if (typeof p.voice === 'number') vol.voice = Math.max(0, Math.min(1, p.voice)); } catch (e) {} })();
   const buffers = {}; // name -> [AudioBuffer]
   let bgmDay = null, bgmNight = null, bgmMood = 'day', bgmStarted = false;
   const bgmEls = {}; const BGM_FILES = { plaza: 'kn-bgm-plaza.ogg', cafe: 'kn-bgm-cafe.ogg', arena: 'kn-bgm-dungeon.ogg', arcade: 'kn-bgm-arcade.ogg', night: 'bgm-mystic.ogg' };
@@ -757,6 +762,7 @@ window.GameAudio = (function(){
       src.start(t); src.stop(t + dur + 0.04);
     } catch (e) {}
   }
+  const _v86snd = { floorUp: -9, bossFan: -9, gateMul: -9 }; /* v86: 같은 효과음 겹침 방지 타임스탬프 */
   function chime(freqs, vol, gap, dur){
     freqs.forEach((f, i) => {
       tone({ freq: f, type: 'triangle', cutoff: 2400, cutoffTo: 900, vol: vol || 0.07, delay: i * (gap || 0.07), dur: dur || 0.7, attack: 0.008, wet: 0.5 });
@@ -823,10 +829,10 @@ window.GameAudio = (function(){
     arcadeAction,
     arcadeActionIds: ()=>Object.keys(arcadeProfiles),
     unlock,
-    toggle(){ muted = !muted; if (master) master.gain.value = muted ? 0 : 0.92; fadeBgm(); return muted; },
-    setMuted(v){ muted = !!v; if (master) master.gain.value = muted ? 0 : 0.92; fadeBgm(); return muted; },
+    toggle(){ muted = !muted; if (master) master.gain.value = muted ? 0 : 0.92; fadeBgm(); writePref(); return muted; },
+    setMuted(v){ muted = !!v; if (master) master.gain.value = muted ? 0 : 0.92; fadeBgm(); writePref(); return muted; },
     isMuted(){ return muted; },
-    setVolumes(v){ v = v || {}; if (v.bgm != null) vol.bgm = Math.max(0, Math.min(1, +v.bgm || 0)); if (v.sfx != null) vol.sfx = Math.max(0, Math.min(1, +v.sfx || 0)); if (v.voice != null) vol.voice = Math.max(0, Math.min(1, +v.voice || 0)); if (sfxGain) sfxGain.gain.value = vol.sfx; if (musicGain) musicGain.gain.value = vol.bgm; fadeBgm(); return { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }; },
+    setVolumes(v){ v = v || {}; if (v.bgm != null) vol.bgm = Math.max(0, Math.min(1, +v.bgm || 0)); if (v.sfx != null) vol.sfx = Math.max(0, Math.min(1, +v.sfx || 0)); if (v.voice != null) vol.voice = Math.max(0, Math.min(1, +v.voice || 0)); if (sfxGain) sfxGain.gain.value = vol.sfx; if (musicGain) musicGain.gain.value = vol.bgm; fadeBgm(); writePref(); return { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }; },
     getVolumes(){ return { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }; },
     setMood(m){ bgmMood = MOOD_ALIAS[m] ? MOOD_ALIAS[m] : 'plaza'; ensureBgm(); if (!bgmStarted && unlocked) bgmStarted = true; fadeBgm(); try { bgmTick(); } catch (e) {} },
     getMood(){ return bgmMood; },
@@ -957,6 +963,27 @@ window.GameAudio = (function(){
     cardPick(){ playBuf('uiConfirm', { vol: 0.65, wet: 0.12 }); playBuf('digPower', { vol: 0.45, wet: 0.15 }); },
     rushShoot(){ playBuf('digLaser', { vol: 0.32, rate: 1.5 + Math.random() * 0.3, wet: 0.08 }); },
     gateGood(){ playBuf('digPhase', { vol: 0.6, wet: 0.15 }); playBuf('digPep', { vol: 0.5, wet: 0.12 }); chime([783.99, 1174.66], 0.07, 0.05, 0.45); },
+    /* ---- v86(?v=86): 던전 다음 층 · 보스 팡파르 · ×2 게이트 합류 — 볼륨/피치 겹침 없이 깔끔하게 ---- */
+    floorUp(){ if (!ctx || muted) return false; const now = ctx.currentTime; if (now - _v86snd.floorUp < 0.25) return false; _v86snd.floorUp = now;
+      noise({ type: 'bandpass', f0: 520, f1: 1800, q: 1.1, dur: 0.34, vol: 0.09, attack: 0.05, wet: 0.2 });
+      chime([392, 523.25, 659.25], 0.06, 0.085, 0.42);
+      tone({ freq: 130.81, type: 'sine', cutoff: 500, dur: 0.3, vol: 0.09, attack: 0.02, wet: 0.12 });
+      return true; },
+    bossFanfare(){ if (!ctx || muted) return false; const now = ctx.currentTime; if (now - _v86snd.bossFan < 0.6) return false; _v86snd.bossFan = now;
+      try { announce('annWinner', { vol: 0.8, rate: 0.98 }); } catch (e) {}
+      try { voice('cheer', { vol: 0.72, gap: 0, rate: 1.02 }); } catch (e) {}
+      chime([523.25, 659.25, 783.99, 1046.5], 0.075, 0.1, 0.55);
+      noise({ type: 'highpass', f0: 4200, f1: 6800, q: 0.8, dur: 0.26, vol: 0.05, attack: 0.02, wet: 0.18, delay: 0.3 });
+      return true; },
+    gateMul(val){ if (!ctx || muted) return false; const now = ctx.currentTime; if (now - _v86snd.gateMul < 0.12) return false; _v86snd.gateMul = now;
+      const k = Math.max(0, Math.min(7, Math.round(Math.log2(Math.max(1, Number(val) || 2)) * 2)));
+      const base = 587.33 * Math.pow(2, k / 12);
+      chime([base, base * 1.25, base * 1.5], 0.06, 0.06, 0.3);
+      if (!playBuf('digPep', { vol: 0.34, rate: 1.12, wet: 0.12 })) tone({ freq: base * 0.75, to: base * 1.5, type: 'triangle', cutoff: 3200, dur: 0.14, vol: 0.06, wet: 0.15 });
+      return true; },
+    gateJoin(i){ if (!ctx || muted) return false; const n = Math.min(5, Math.max(0, i | 0)); const f = 660 * Math.pow(2, n / 12);
+      tone({ freq: f, to: f * 1.26, type: 'triangle', cutoff: 3400, dur: 0.07, vol: 0.055, attack: 0.004, wet: 0.14 });
+      return true; },
     gateBad(){ playBuf('digZap', { vol: 0.55, wet: 0.1 }); tone({ freq: 330, to: 110, type: 'sawtooth', cutoff: 1400, dur: 0.2, vol: 0.12, wet: 0.1 }); },
     annStart(){ playBuf('digPower', { vol: 0.55, wet: 0.18 }); chime([523.25, 659.25, 783.99], 0.07, 0.05, 0.5); },
     gemChime(n){ const base = 880 * Math.pow(2, Math.min(14, n || 0) / 12); chime([base, base * 1.5], 0.055, 0.035, 0.26); if (n >= 5) chime([base * 1.25, base * 1.5, base * 2], 0.05, 0.03, 0.3); if (n >= 9) chime([base * 1.5, base * 2, base * 2.5, base * 3], 0.045, 0.028, 0.34); if (n >= 8) playBuf('gem', { vol: 0.35, rate: 1.3 + Math.min(4, (n - 8) * 0.1), wet: 0.25 }); },
