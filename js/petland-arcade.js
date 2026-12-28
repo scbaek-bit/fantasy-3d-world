@@ -446,7 +446,8 @@ function startRush(stage){
   if (R.bossTele) R.bossTele.visible = false;
   rushApplyWeaponLook();
   /* v50(#48619): 라스트 워 스타일 원거리 시야 — 카메라 뒤로·위로, 먼 지점(-14)을 내려다본다 */
-  R.cam.position.set(0, 10.4, 16.4); R.cam.lookAt(0, 0.8, -14);
+  /* v64(#52118·43365): 분대가 화면 72%에 떠서 아래 빈 돌길이 크던 구도 → 카메라를 더 가깝게(10.0, 12.0)·더 앞(-16)을 내려다보게 해 분대를 하단 HP 바 바로 위(82~85%)로 내리고 길·게이트·적이 화면을 꽉 채운다 */
+  R.cam.position.set(0, 10.0, 12.0); R.cam.lookAt(0, 0.0, -16.0);
   // 시작부터 다가오는 졸개 무리 — 첫 게이트(이동거리 60) 전까지 여유
   for (let k = 0; k < 4; k++) rushSpawnEnemy('grunt', -24 - k * 3.4 - (k % 2) * 0.8, -3.2 + (k % 4) * 2.1);
   try { Sfx().annStart && Sfx().annStart(); } catch (e) {}
@@ -1254,12 +1255,12 @@ function updateRush(dt, input){
   const _bkWant = (R.boss && R.boss.alive) ? 1 : 0;
   R.bossCam = (R.bossCam || 0) + (_bkWant - (R.bossCam || 0)) * Math.min(1, dt * 2.6);
   const _bk = R.bossCam || 0;
-  R.cam.position.y = lerp(R.cam.position.y, 10.5 + 0.8 * prog + 3.4 * _bk, Math.min(1, dt * 3));
-  R.cam.position.z = lerp(R.cam.position.z, 16.6 + 1.8 * prog + 5.6 * _bk, Math.min(1, dt * 3));
+  R.cam.position.y = lerp(R.cam.position.y, 10.0 + 0.8 * prog + 3.4 * _bk, Math.min(1, dt * 3));
+  R.cam.position.z = lerp(R.cam.position.z, 12.0 + 1.8 * prog + 5.6 * _bk, Math.min(1, dt * 3));
   R.cam.position.x = lerp(R.cam.position.x, R.squadX * 0.42 + (R.boss && R.boss.alive ? (R.boss.x - R.squadX) * 0.18 : 0) * _bk, Math.min(1, dt * 5)) + (Math.random() - 0.5) * rsh * 1.4;
-  R.cam.lookAt(R.squadX * 0.32 + (R.boss && R.boss.alive ? (R.boss.x - R.squadX) * 0.22 : 0) * _bk, 0.8 + 2.2 * _bk + (Math.random() - 0.5) * rsh * 0.6, -14.0 - 2.0 * prog - 6.5 * _bk);
+  R.cam.lookAt(R.squadX * 0.32 + (R.boss && R.boss.alive ? (R.boss.x - R.squadX) * 0.22 : 0) * _bk, 0.0 + 2.2 * _bk + (Math.random() - 0.5) * rsh * 0.6, -16.0 - 2.0 * prog - 6.5 * _bk);
   const asp = window.innerWidth / window.innerHeight;
-  const baseFov = asp < 0.85 ? 66 : 51; const tfov = baseFov + 9 * Math.max(0, R.speedMul - 0.9) / 0.95;
+  const baseFov = asp < 0.85 ? 60 : 51; const tfov = baseFov + 9 * Math.max(0, R.speedMul - 0.9) / 0.95;
   R.cam.fov = lerp(R.cam.fov, tfov, Math.min(1, dt * 3)); R.cam.aspect = asp; R.cam.updateProjectionMatrix();
   if (R.fx) R.fx.update(dt);
   updateRushInstances(dt);
