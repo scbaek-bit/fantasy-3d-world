@@ -2205,3 +2205,54 @@ html body .v9-modal > .v9-sheet > .sheet-head > .v9-back::before,
 html body .v9-sheet > .sheet-head > .v9-back::before {
   width: 17px !important; height: 17px !important; opacity: .82;
 }
+
+/* ================================================================ v71 (?v=71) — 3D 아쿠아 먹방 실기기 6건 완치 (#52766) */
+
+/* ① 알까기 모달 최상단 + 열림 동안 HUD·버튼 완전 차단 (bleed-through 0) */
+html body.aeg-open #arcadePlay #aquaHud { z-index: 140 !important; }
+html body.aeg-open #arcadePlay.v59 #v59Hud { display: none !important; }
+html body.aeg-open #arcadePlay #aquaHud #aquaEggBar,
+html body.aeg-open #arcadePlay #aquaHud #aquaRoomBar { display: none !important; }
+html body.aeg-open #arcadePlay #aquaHud #aquaEggModal { z-index: 200 !important; }
+
+/* ② 알까기 모달 상단 2탭 — 알까기 | 내 스킨(부화 도감) */
+#aquaEggModal .aeg-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 8px 0 4px; padding: 4px; border-radius: 999px; background: #E8F1EF; }
+#aquaEggModal .aeg-tab { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 36px; padding: 0 6px; border: 0; border-radius: 999px; background: transparent; color: #5C6B68; font-family: inherit; font-weight: 800; font-size: 12.5px; line-height: 1; cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+#aquaEggModal .aeg-tab img { width: 20px; height: 20px; object-fit: contain; display: block; flex: 0 0 auto; }
+#aquaEggModal .aeg-tab em { font-style: normal; font-weight: 900; font-size: 10.5px; color: #0D7A70; opacity: .9; }
+#aquaEggModal .aeg-tab.on { background: #0D7A70; color: #fff; box-shadow: 0 2px 0 #085A52; }
+#aquaEggModal .aeg-tab.on em { color: #FFE27A; opacity: 1; }
+#aquaEggModal .aeg-pane { display: block; }
+#aquaEggModal .aeg-pane[hidden] { display: none !important; }
+
+/* 내 스킨 탭 — 2×2 카드, 한 번 누르면 바로 착용/해제 (하단 버튼 뒤 숨은 스크롤 0) */
+#aquaEggModal .aeg-pane[data-aeg-pane="skins"] #aegSkins { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; align-items: stretch; }
+#aquaEggModal .aeg-pane[data-aeg-pane="skins"] .aeg-skincnt { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; padding: 0 2px; font-size: 11.5px; font-weight: 800; color: #5C6B68; }
+#aquaEggModal .aeg-pane[data-aeg-pane="skins"] .aeg-skincnt b { font-size: 12px; font-weight: 900; color: #0D7A70; }
+#aquaEggModal .aeg-pane[data-aeg-pane="skins"] .aeg-skin { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; min-height: 56px; padding: 8px 9px; border-radius: 16px; background: #F1F6F5; color: #5C6B68; border: 2px solid rgba(13, 122, 112, 0.12); box-shadow: none; font-family: inherit; text-align: left; cursor: pointer; box-sizing: border-box; }
+#aquaEggModal .aeg-pane[data-aeg-pane="skins"] .aeg-skin.own { background: #FFFDF8; border-color: var(--sc, #FFD45E); color: #232B2E; }
+#aquaEggModal .aeg-pane[data-aeg-pane="skins"] .aeg-skin.equipped { border-color: #0D7A70; background: #EFFFFB; box-shadow: 0 0 0 2px #0D7A70 inset; }
+#aquaEggModal .aeg-pane[data-aeg-pane="skins"] .aeg-skin:disabled { opacity: .55; cursor: default; }
+#aquaEggModal .aeg-pane[data-aeg-pane="skins"] .aeg-skin:not(:disabled):active { transform: translateY(1px); }
+#aquaEggModal .aeg-skin .aeg-skin-ic { flex: 0 0 auto; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(255, 255, 255, 0.78); }
+#aquaEggModal .aeg-skin .aeg-skin-ic img { width: 30px; height: 30px; object-fit: contain; display: block; }
+#aquaEggModal .aeg-skin .aeg-skin-tx { display: flex; flex-direction: column; gap: 3px; min-width: 0; text-align: left; }
+#aquaEggModal .aeg-skin .aeg-skin-tx b { font-size: 12px; font-weight: 900; color: inherit; line-height: 1.2; word-break: keep-all; overflow-wrap: normal; }
+#aquaEggModal .aeg-skin .aeg-skin-tx small { font-size: 10px; font-weight: 700; color: #5C6B68; line-height: 1.25; white-space: nowrap; }
+#aquaEggModal .aeg-pane[data-aeg-pane="skins"] .aeg-skin.none { grid-column: 1 / -1; min-height: 46px; }
+#aquaEggModal .aeg-pane[data-aeg-pane="skins"] .aeg-tip { margin-top: 10px; }
+
+/* ⑤ ▾ 펼치기 버튼 높이 통일 — 옆 스탯 칩(성장·속도·XP×)도 ←·▾ 와 같은 40px 높이 원/알약으로 */
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-slots { gap: 6px !important; align-items: center !important; }
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-slot.buff { height: 40px !important; padding: 0 11px !important; border-radius: 999px !important; gap: 5px !important; }
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-slot.buff b { font-size: 11px !important; }
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-slot.buff i { font-size: 12.5px !important; }
+
+/* ⑥ 상단 중앙 타이머 ↔ 우측 랭킹/크기 칩 — 390px 폭에서도 글자·그림자 겹침 0 */
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-center { max-width: 172px !important; }
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-center b { font-size: 27px !important; text-shadow: 0 1.5px 0 rgba(8, 12, 18, .84), 0 0 2px rgba(8, 12, 18, .95) !important; }
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-center span { font-size: 10px !important; max-width: 150px !important; }
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-chips { right: 8px !important; gap: 3px !important; }
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-chip { padding: 0 6px !important; gap: 3px !important; height: 25px !important; }
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-chip em { font-size: 9.5px !important; }
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-chip b { font-size: 11.5px !important; }

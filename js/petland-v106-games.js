@@ -77,7 +77,10 @@ const AQ_BOOST_CD = 4.5, AQ_BOOST_T = 1.0;
 const AQ_TANK_TOP_W = 10.2, AQ_TANK_BOT_W = -8.05;
 const AQ_VIEW_MAX_HLOG = 1825;      /* TANK_H(18.25 world) = 1825 logical px — 성장 줌아웃 상한(수조 밖 금지) */
 const AQ_BOOST_SAFE_CSS = 56, AQ_BOOST_SAFE_MIN_CSS = 68; /* +부스트: Android 3버튼 내비 바 위 안전영역 */
-const AQ_REL_EAT = 0.8929, AQ_REL_DANGER = 1.08; /* visK 비율 하나로 이름표 색 + 실제 포식 판정 */
+/* v71(#52766): 표시 cm · 이름표 색 · 실제 먹기/먹힘 판정이 모두 '실제 크기 eff(px) = size × visK' 하나에서 나온다.
+   · 표시 cm = round(eff × 1.25) — 3D 표시 길이(3 × eff px)와 1:1
+   · 초록(먹이) = rivalCm < playerCm (표시 cm만 보고도 100% 판별) · 빨강(천적) = rivalCm ≥ playerCm × 1.08 · 노랑 = 비슷(충돌 시 튕김) */
+const AQ_CM_K = 1.25, AQ_REL_EAT = 0.8929, AQ_REL_DANGER = 1.08;
 const AQ_BIOME_NAMES = ['산호초 맑은 바다', '에메랄드 해초 숲', '황금 노을 만', '깊은 남색 심해', '빙하 북극해', '신비한 발광 해구'];
 const AQ_BIOME_SHORT = ['산호초 바다', '해초 숲', '노을 만', '깊은 심해', '북극 빙하', '발광 해구'];
 function aqBiomeIdx(stage){ return clamp(Math.floor((clamp(Math.round(stage || 1), 1, 30) - 1) / 5), 0, 5); }
@@ -164,7 +167,7 @@ const AQ_EGG_TIERS = {
   gold:    { ko: '황금 알',   cost: 25, egg: 'u-aqua-egg-gold.webp',     desc: '황금 72% · 무지개 13% · 버프 15%', odds: { gold: 0.72, rainbow: 0.13, buff: 0.15 } },
   rainbow: { ko: '무지개 알', cost: 40, egg: 'u-aqua-egg-rainbow.webp', desc: '무지개 비늘 스킨 100%!',          odds: { rainbow: 1.0 } }
 };
-const AQ_EGG = { tier: 'normal', last: null };
+const AQ_EGG = { tier: 'normal', tab: 'hatch', last: null };
 
 const AQ_TIER_ART = ['clown', 'clown', 'blue_tang', 'blue_tang', 'puffer', 'puffer', 'angler', 'angler', 'shark', 'shark', 'shark', 'orca', 'orca', 'orca'];
 const AQ_TIER_NAME = ['아기 흰동가리', '흰동가리', '파랑돔', '파랑돔', '복어', '복어', '아귀', '아귀', '상어', '상어', '상어', '범고래', '범고래', '범고래'];
@@ -184,9 +187,10 @@ function aqFrenzyAt(t){
   const cyc = t % AQ_CYCLE; const active = cyc >= (AQ_CYCLE - AQ_FZ_DUR);
   return { active: active, remain: active ? (AQ_CYCLE - cyc) : 0, nextIn: active ? 0 : (AQ_CYCLE - AQ_FZ_DUR) - cyc, cyc: cyc };
 }
-/* v10.9(?v=40): 3D 물고기 실제 크기 1:1 충돌 반경 — 2D 아트 박스(3r) × 표준 cute 어류 높이비(≈0.66)의 평균 몸 반지름 */
-const AQ_HIT_K = 3 * 0.98 * 0.415; /* ≈ 1.22 × size(px) */
-function aqHitRadius(pxSize){ return pxSize * AQ_HIT_K; }
+/* v10.9(?v=40): 3D 물고기 실제 크기 1:1 충돌 반경 — 2D 아트 박스(3r) × 몸 반지름 비율
+   v71(#52766): eff(px) 기준 아가리 반경 1.22 → 1.38 (몸길이 3×eff 의 92%) — 시각적으로 입에 닿은 작은 물고기가 확실히 먹힌다 */
+const AQ_HIT_K = 3 * 0.98 * 0.47; /* ≈ 1.38 × eff(px) */
+function aqHitRadius(effPx){ return effPx * AQ_HIT_K; }
 
 D.aquaStage = function(n){
   n = clamp(Math.round(n || 1), 1, 30);
@@ -237,15 +241,32 @@ function aqHitBoost(G, lx, ly){ if (D.V59 && D.V59.slim) return false; const b =
 /* v52(#14): 시각적 크기(3D 모델 종별 몸집 보정 visK 포함)와 포식 판정 1:1 일치 */
 function aqVisKof(art, seed){ try { const a3 = V106.aqua3D; if (a3 && a3.visKFor) return a3.visKFor(art, seed) || 1; } catch (e) {} return 1; }
 function aqPlayerVisK(G){ try { const a3 = V106.aqua3D; if (a3 && a3.playerVisKFor) return a3.playerVisKFor(G.lv) || 1; } catch (e) {} return 1; }
-/* v55(#50210·43309): 시각 크기(3D 표시 크기 = size × visK) 비율 하나로 이름표 색과 실제 먹기/먹힘 판정을 1:1 통일 */
+/* v71(#52766): 하나의 크기 함수 — 3D 표시 길이 · 표시 cm · 이름표 색 · 먹기/먹힘 판정이 전부 이 값(eff)만 쓴다 */
+function aqEffOf(px, visK){ return px * (visK || 1); }
+function aqCmOf(effPx){ return Math.max(1, Math.round(effPx * AQ_CM_K)); }
+/* 두 eff 크기 비교 → 표시 cm 두 개 + 색/판정 플래그를 같은 자리에서 만든다 */
+function aqRelOf(ownerEff, otherEff){
+  const ownerCm = aqCmOf(ownerEff), otherCm = aqCmOf(otherEff);
+  return { ownerEff: ownerEff, otherEff: otherEff, ownerCm: ownerCm, otherCm: otherCm,
+    ratio: otherEff / Math.max(0.001, ownerEff),
+    canEat: otherCm < ownerCm,                 /* 초록 = 표시 cm 이 더 작다 = 실제로 먹힌다 */
+    dangerous: otherCm >= ownerCm * AQ_REL_DANGER /* 빨강 = 8% 이상 크다 = 실제로 나를 먹는다 */ };
+}
+/* 플레이어 vs 라이벌 — eff · cm · 색 · 판정을 한 번에 */
 function aqRelVis(G, r, i){
   const pvk = aqPlayerVisK(G) || 1;
   const seed = (i == null ? (r.i | 0) : i) + (G.stage | 0);
   const rvk = aqVisKof(r.art, seed) || 1;
-  const pVis = G.size * pvk, rVis = r.size * rvk;
-  const ratio = rVis / Math.max(0.001, pVis);
-  return { pvk: pvk, rvk: rvk, pVis: pVis, rVis: rVis, ratio: ratio, canEat: ratio <= AQ_REL_EAT, dangerous: ratio >= AQ_REL_DANGER };
+  const pEff = aqEffOf(G.size, pvk), rEff = aqEffOf(r.size, rvk);
+  const o = aqRelOf(pEff, rEff);
+  o.pvk = pvk; o.rvk = rvk; o.pEff = pEff; o.rEff = rEff; o.pVis = pEff; o.rVis = rEff; o.pCm = o.ownerCm; o.rCm = o.otherCm;
+  return o;
 }
+/* 먹이 물고기(수집 아이템 제외)도 같은 eff 함수 — 3D 모델 visK 포함 */
+function aqFoodVisK(f){ try { return aqVisKof(f.gold ? 'gold' : (f.art || f.type), 0) || 1; } catch (e) { return 1; } }
+function aqFoodEff(f){ return f.sp ? f.r : aqEffOf(f.r, aqFoodVisK(f)); }
+function aqPlayerEff(G){ return aqEffOf(G.size, G._pvk != null ? G._pvk : (aqPlayerVisK(G) || 1)); }
+function aqRivalCm(G, r, i){ const vk = r._vk || aqVisKof(r.art, (i == null ? (r.i | 0) : i) + (G.stage | 0)) || 1; return aqCmOf(aqEffOf(r.size, vk)); }
 /* v55(#50210): 라이벌 고무줄 상한 — 본래 크기(base)보다 작아지지 않으면서 플레이어 시각 크기의 1.55× 를 넘지 않게 */
 function aqRivalCap(G, r, i){
   const pvk = aqPlayerVisK(G) || 1;
@@ -340,13 +361,19 @@ function aqSpawnIntruder(G){
 function aqStart(stage, opts){
   stage = clamp(Math.round(stage || 1), 1, 30);
   AQ._lastEnd = null;
+  try { aqEggClose(); } catch (e) {}
   const cfg = D.aquaStage(stage);
   /* 에셋 프리로드 */
   AQ_ART_NAMES.forEach(n => { try { aqImg(n); } catch (e) {} });
   try { aqBgImg(); } catch (e) {}
   aqRecalcLogical();
+  /* v71(#52766): 다시 도전·재입장 버그 완치 — 3D 캔버스(.v108-aq3d)가 .v96-stage 첫 자식으로 들어와
+     V96.mountCanvas 가 2D 오버레이 대신 3D 캔버스를 잡으면, 2D 이름표·배너·팝이 그려지지 않고 이전 판의 잔상이 남는다.
+     → 이전 3D 레이어를 먼저 정리하고 .v96-cv(2D 오버레이)만 골라 재사용한다. */
+  try { if (V106.aqua3D && V106.aqua3D.stop) V106.aqua3D.stop(); } catch (e) {}
   const root = V96.mkHud('aquaHud', '펫 아쿠아 먹방', '냠냠 헤엄! TOP 5 먹방 배틀', '');
-  const cv = V96.mountCanvas(root, AQW, AQH);
+  let cv = root.querySelector('.v96-stage canvas.v96-cv');
+  if (!cv) cv = V96.mountCanvas(root, AQW, AQH);
   aqRoomBuild(root);
   try { aqEggBuild(root); } catch (e) {}
   /* v44: 무한 모드 — '← 나가기'는 지금까지의 성장/기록을 정산하고 결과 화면으로 (그냥 사라지지 않는다) */
@@ -355,7 +382,7 @@ function aqStart(stage, opts){
   const px = AWW / 2, py = AWH / 2;
   const G = AQ.G = {
     id: 'aqua', active: true, t: 0, stage: stage, cfg: cfg, dur: cfg.dur, root: root, cv: cv, meName: aqMeName(),
-    over: false, won: false, score: 0, lv: 1, xp: 0, size: aqSizeFor(1), cm: Math.round(aqSizeFor(1) * 1.25),
+    over: false, won: false, score: 0, lv: 1, prevLv: 1, xp: 0, size: aqSizeFor(1), cm: Math.round(aqSizeFor(1) * AQ_CM_K), _pEff: aqSizeFor(1),
     /* v44: 무한 모드 — 타이머 종료 없음 · 인게임 성장 스탯 3종 · 코인 · 강적 난입 · 최고 기록 */
     coins: 0, statLv: { growth: 0, speed: 0, xpMul: 0 }, stats: { growth: 1, speed: 1, xpMul: 1 },
     /* v46(#47234): 알 부화 버프(남은 초) · 부화 팝업 · 희귀 스킨(기존 세이브 game.arcade 필드 재사용, SAVE_KEY 불변) */
@@ -374,6 +401,7 @@ function aqStart(stage, opts){
     frenzy: false, wasFrenzy: false, fzRemain: 0, fzNext: AQ_CYCLE - AQ_FZ_DUR,
     spawnT: 0, goldT: 5, bubbleT: 0, banner: null, shake: 0, flash: 0,
     /* v50: 스폰 보호 2.5초 · 경고 팝 쿨다운 0.9초 · 위험 배너 쿨다운 · 순위표 스크롤 */
+    /* v71(#52766): prevLv 를 새 판마다 1 로 리셋 — 시작 직후 엉뚱한 LEVEL UP 배너 차단 */
     protectT: 2.0, warnCd: 0, dangerCd: 0, rankScroll: 0, rankVel: 0, rankDrag: null, showRanks: undefined, _pvk: 1,
     dragging: false, dragId: null, dragX: 0, dragY: 0, tx: px, ty: py, steer: false, pinch0: 0, pinchZ0: 1,
     dragOX: 0, dragOY: 0, steerX: 0, steerY: 0, _curtainOff: false, _curtainEl: null,
@@ -549,7 +577,8 @@ function aqStep(dt){
   const eggGrowthMul = eb.growth > 0 ? 1.25 : 1;
   const targetSize = aqSizeFor(G.lv) * G.stats.growth * eggGrowthMul;
   G.size += (targetSize - G.size) * Math.min(1, dt * 4.5);
-  G.cm = Math.round(G.size * 1.25);
+  /* v71(#52766): 표시 cm 도 eff(size × visK) 에서만 나온다 — 3D 표시 길이·이름표 색·먹기 판정과 1:1 */
+  G._pvk = aqPlayerVisK(G) || 1; G._pEff = aqEffOf(G.size, G._pvk); G.cm = aqCmOf(G._pEff);
   /* v55(#43309): 시작 시야 확대(autoView 700) + 성장에 따라 수조 한계(viewH 18.25 world)까지 부드럽게 줌아웃 */
   G.autoView = clamp(700 + (G.size - 26) * 2.6, 700, 1600);
   const _maxViewHlog = AQ_VIEW_MAX_HLOG;
@@ -655,12 +684,15 @@ function aqStep(dt){
     if (f.dead) { G.foods.splice(i, 1); continue; }
     f.age += dt; f.phase += dt;
     const dxp = p.x - f.x, dyp = p.y - f.y; const dp = Math.hypot(dxp, dyp) || 1;
-    const canP = G.size >= f.r * 1.12;
+    /* v71(#52766): 먹이도 같은 eff(px) — 표시 cm 이 내 cm 보다 작으면 먹이(초록과 동일 규칙) */
+    const pEff = G._pEff, pCm = G.cm;
+    const fEff = aqFoodEff(f), fCm = aqCmOf(fEff);
+    const canP = fCm < pCm;
     if (G.feverT > 0 && dp < feverR && !f.gold) {
-      /* 피버 먹방: 주변 물고기를 빨아들인다 */
+      /* 피버 먹방: 주변 물고기를 빨아들인다 (먹는 건 내 cm 보다 작은 물고기만 — 빨간 천적은 안 먹힌다) */
       const pull = 560 * dt; f.x += dxp / dp * Math.min(pull, dp); f.y += dyp / dp * Math.min(pull, dp);
       f.vx = dxp / dp * 120; f.vy = dyp / dp * 120;
-      if (dp < aqHitRadius(G.size) + aqHitRadius(f.r)) { aqPlayerEat(G, f); continue; }
+      if (canP && dp < aqHitRadius(pEff) + aqHitRadius(fEff)) { aqPlayerEat(G, f); continue; }
     } else {
       f.dirT -= dt;
       if (f.dirT <= 0) { f.dirT = rnd(1.1, 2.4); const a = Math.random() * TAU; f.dx = Math.cos(a); f.dy = Math.sin(a); }
@@ -679,11 +711,11 @@ function aqStep(dt){
       f.vx += (f.dx * sp - f.vx) * fk; f.vy += (f.dy * sp - f.vy) * fk;
       f.x = clamp(f.x + f.vx * dt, f.r + 10, AWW - f.r - 10); f.y = clamp(f.y + f.vy * dt, f.r + 10, AWH - f.r - 10);
     }
-    /* 플레이어 한입 — v10.9(?v=40): 물고기 실제 표시 크기(3D 스케일)에서 나온 몸 반지름 1:1 합으로 판정 */
-    const eatR = aqHitRadius(G.size) + aqHitRadius(f.r);
+    /* 플레이어 한입 — v71(#52766): eff(px) 몸 반지름 합 1:1 + 관대한 아가리 반경, 먹는 건 표시 cm 이 더 작은 물고기만 */
+    const eatR = aqHitRadius(pEff) + aqHitRadius(fEff);
     if (dp < eatR) {
-      if (canP || G.feverT > 0) { aqPlayerEat(G, f); continue; }
-      else if (!f.sp && f.r * 1.12 > G.size && p.bumpT <= 0) {
+      if (canP) { aqPlayerEat(G, f); continue; }
+      else if (!f.sp && fCm > pCm && p.bumpT <= 0) {
         p.bumpT = 0.42; const kb = 260; p.vx = -dxp / dp * kb; p.vy = -dyp / dp * kb; G.shake = 0.18;
         /* v50(#48535): 같은 경고 팝이 연달아 도배되지 않게 0.9초 쿨다운 · 화면 밖 잘림 방지 클램프 */
         if (!(G.warnCd > 0)) { G.warnCd = 0.9; const scw = aqScreen(G, f.x, f.y); G.pops.push({ x: clamp(scw[0], 48, AQW - 48), y: Math.max(70, scw[1] - 12), text: '헉! 너무 커!', c: '#FFB4A8', t: 0, dur: 0.8, size: 13 }); try { V96.sfx('err'); } catch (e) {} }
@@ -709,9 +741,9 @@ function aqStep(dt){
     r.phase += dt;
     if (r.squash > 0) r.squash = Math.max(0, r.squash - dt * 4.2);
     r.think -= dt;
-    /* v55(#50210·43309): 시각 크기(visK) 비율 하나로 포식 판정·이름표 색을 1:1 통일 */
+    /* v71(#52766): eff(px) 하나로 3D 표시 크기 · 표시 cm · 이름표 색 · 포식 판정 1:1 통일 */
     const rel = aqRelVis(G, r, i);
-    const _pvk = rel.pvk; G._pvk = _pvk; const _rvk = rel.rvk; r._vk = _rvk; r._rel = rel.ratio;
+    const _pvk = rel.pvk; G._pvk = _pvk; const _rvk = rel.rvk; r._vk = _rvk; r._rel = rel.ratio; r._cm = rel.rCm; r._pcm = rel.pCm; r._eff = rel.rEff;
     const pVis = rel.pVis, rVis = rel.rVis;
     const playerBigger = rel.canEat;
     const rivalCanEatPlayer = rel.dangerous;
@@ -729,8 +761,8 @@ function aqStep(dt){
     let fleeX = 0, fleeY = 0, fleeN = 0;
     if (playerBigger && dp < 190) { fleeX += -dxp / dp; fleeY += -dyp / dp; fleeN++; }
     for (let k2 = 0; k2 < G.rivals.length; k2++) {
-      const o = G.rivals[k2]; if (o === r || !o.alive) continue; const oVis = o.size * (o._vk || aqVisKof(o.art, k2 + (G.stage | 0)));
-      if (!(oVis >= rVis * 1.12)) continue;
+      const o = G.rivals[k2]; if (o === r || !o.alive) continue; const oEff = aqEffOf(o.size, o._vk || aqVisKof(o.art, k2 + (G.stage | 0)));
+      if (!(aqCmOf(oEff) > rel.rCm)) continue; /* v71: 표시 cm 이 더 큰 라이벌만 위협 → 도주 */
       const ox = o.x - r.x, oy = o.y - r.y; const od = Math.hypot(ox, oy) || 1;
       if (od < 210) { fleeX += -ox / od * 1.1; fleeY += -oy / od * 1.1; fleeN++; }
     }
@@ -742,14 +774,14 @@ function aqStep(dt){
       if (rivalCanEatPlayer && dp < 540) { best = p; bd = dp; bestKind = 'player'; }
       /* ③ 자기보다 작은 다른 라이벌 추격 (라이벌끼리도 잡아먹는다) */
       if (bestKind !== 'player') for (let k2 = 0; k2 < G.rivals.length; k2++) {
-        const o = G.rivals[k2]; if (o === r || !o.alive) continue; const oVis = o.size * (o._vk || aqVisKof(o.art, k2 + (G.stage | 0)));
-        if (!(rVis >= oVis * 1.12)) continue;
+        const o = G.rivals[k2]; if (o === r || !o.alive) continue; const oEff = aqEffOf(o.size, o._vk || aqVisKof(o.art, k2 + (G.stage | 0)));
+        if (!(rel.rCm > aqCmOf(oEff))) continue; /* v71: 표시 cm 이 더 작은 라이벌만 사냥 */
         const d2 = Math.hypot(o.x - r.x, o.y - r.y); if (d2 < bd) { bd = d2; best = o; bestKind = 'rival'; }
       }
       /* ④ 자기보다 작은 먹이 물고기 (펠릿·특수 아이템 제외) */
       for (let k = 0; k < G.foods.length; k++) {
         const f = G.foods[k]; if (f.dead || f.gold || f.sp) continue;
-        if (r.size < f.r * 1.12) continue;
+        if (!(rel.rCm > aqCmOf(aqFoodEff(f)))) continue;
         const d = Math.hypot(f.x - r.x, f.y - r.y);
         if (d < bd) { bd = d; best = f; bestKind = 'food'; }
       }
@@ -768,8 +800,8 @@ function aqStep(dt){
     /* 라이벌 먹이 먹기 (자기보다 작은 물고기) → 실제 XP·크기 성장 */
     for (let k = G.foods.length - 1; k >= 0; k--) {
       const f = G.foods[k]; if (f.dead || f.sp) continue;
-      const d = Math.hypot(f.x - r.x, f.y - r.y);
-      if (d < aqHitRadius(r.size) + aqHitRadius(f.r) && r.size >= f.r * 1.12) {
+      const d = Math.hypot(f.x - r.x, f.y - r.y); const fEffR = aqFoodEff(f);
+      if (d < aqHitRadius(rel.rEff) + aqHitRadius(fEffR) && rel.rCm > aqCmOf(fEffR)) {
         f.dead = true; r.xp += f.xp; r.squash = 1;
         for (let q = 0; q < 2; q++) G.bubbles.push({ x: f.x + rnd(-6, 6), y: f.y + rnd(-6, 6), r: rnd(3, 7), t: 0, dur: 0.5, vx: rnd(-16, 16), vy: rnd(-30, -8) });
         while (r.xp >= aqRivalNeed(r.lv) && r.lv < 30) { r.xp -= aqRivalNeed(r.lv); r.lv++; r.size = Math.min(aqRivalGrow(r.base, r.lv), aqRivalCap(G, r, i)); }
@@ -777,10 +809,10 @@ function aqStep(dt){
     }
     /* 라이벌 ↔ 라이벌: 자기보다 작은 라이벌을 삼킨다 */
     for (let k2 = 0; k2 < G.rivals.length; k2++) {
-      const o = G.rivals[k2]; if (o === r || !o.alive) continue; const oVis2 = o.size * (o._vk || aqVisKof(o.art, k2 + (G.stage | 0)));
-      if (!(rVis >= oVis2 * 1.12)) continue;
+      const o = G.rivals[k2]; if (o === r || !o.alive) continue; const oEff2 = aqEffOf(o.size, o._vk || aqVisKof(o.art, k2 + (G.stage | 0)));
+      if (!(rel.rCm > aqCmOf(oEff2))) continue;
       const ox = o.x - r.x, oy = o.y - r.y; const od = Math.hypot(ox, oy) || 1;
-      if (od < aqHitRadius(r.size) + aqHitRadius(o.size)) {
+      if (od < aqHitRadius(rel.rEff) + aqHitRadius(oEff2)) {
         o.alive = false; o.respawnT = 4.2; r.xp += 30 + o.lv * 16; r.squash = 1; r.lastEat = { name: o.name, t: +G.t.toFixed(1) };
         if (G.t - (r._lastRivalEatT || -9) > 0.5) { r._lastRivalEatT = G.t; const sc0 = aqScreen(G, o.x, o.y); G.pops.push({ x: sc0[0], y: sc0[1] - 10, text: r.name + ' → ' + o.name + ' 삼킴!', c: '#FFC27A', t: 0, dur: 0.9, size: 12 }); for (let q = 0; q < 5; q++) G.bubbles.push({ x: o.x + rnd(-8, 8), y: o.y + rnd(-8, 8), r: rnd(4, 9), t: 0, dur: 0.6, vx: rnd(-24, 24), vy: rnd(-36, -8) }); }
         while (r.xp >= aqRivalNeed(r.lv) && r.lv < 30) { r.xp -= aqRivalNeed(r.lv); r.lv++; r.size = Math.min(aqRivalGrow(r.base, r.lv), aqRivalCap(G, r, i)); }
@@ -788,7 +820,7 @@ function aqStep(dt){
     }
     /* 플레이어 ↔ 라이벌 */
     const dpr = Math.hypot(p.x - r.x, p.y - r.y);
-    const touch = aqHitRadius(G.size) + aqHitRadius(r.size); /* v10.9: 1:1 실제 몸 반지름 합 */
+    const touch = aqHitRadius(rel.pEff) + aqHitRadius(rel.rEff); /* v71: eff(px) 1:1 실제 몸 반지름 합 */
     /* v50(#48535): 큰 포식자가 가까이 오면 명확한 경고(2.2초 쿨다운) → 붙으면 실제로 잡아먹힌다 */
     if (!G.over && G.protectT <= 0 && rivalCanEatPlayer && dpr < touch + 95 && !(G.dangerCd > 0)) {
       G.dangerCd = 2.2;
@@ -860,12 +892,14 @@ function aqStep(dt){
 }
 
 function aqRanking(G){
-  const list = [{ name: G.meName || '나', isPlayer: true, size: G.size, lv: G.lv, art: aqPlayerArt(G.lv), cm: G.cm }];
-  for (let i = 0; i < G.rivals.length; i++) { const r = G.rivals[i]; if (r.alive) list.push({ name: r.name, isPlayer: false, size: r.size, lv: r.lv, art: r.art, cm: Math.round(r.size * 1.25) }); }
+  /* v71(#52766): 순위표 cm 도 같은 eff(표시 cm) — 3D 몸길이·이름표·상단 칩과 완전 동일 */
+  const pEff = aqPlayerEff(G);
+  const list = [{ name: G.meName || '나', isPlayer: true, size: G.size, eff: pEff, lv: G.lv, art: aqPlayerArt(G.lv), cm: G.cm }];
+  for (let i = 0; i < G.rivals.length; i++) { const r = G.rivals[i]; if (r.alive) { const vk = r._vk || aqVisKof(r.art, i + (G.stage | 0)) || 1; const eff = aqEffOf(r.size, vk); list.push({ name: r.name, isPlayer: false, size: r.size, eff: eff, lv: r.lv, art: r.art, cm: aqCmOf(eff) }); } }
   /* v10.7: 같은 방 친구 2~6명 (PeerJS 로 동기화된 크기) — 오프라인일 땐 비어 있다 */
   const frs = V106.aquaRoom ? V106.aquaRoom.list() : [];
-  for (let i = 0; i < frs.length; i++) { const p = frs[i]; list.push({ name: p.name || '친구', isPlayer: false, isFriend: true, size: p.size || 26, lv: p.lv || 1, art: p.art || 'clown', cm: p.cm || Math.round((p.size || 26) * 1.25) }); }
-  list.sort((a, b) => b.size - a.size);
+  for (let i = 0; i < frs.length; i++) { const p = frs[i]; const fEff = aqEffOf(p.size || 26, aqVisKof(p.art || 'clown', 1) || 1); list.push({ name: p.name || '친구', isPlayer: false, isFriend: true, size: p.size || 26, eff: fEff, lv: p.lv || 1, art: p.art || 'clown', cm: p.cm || aqCmOf(fEff) }); }
+  list.sort((a, b) => (b.cm - a.cm) || (b.eff - a.eff));
   const rank = list.findIndex(e => e.isPlayer) + 1;
   return { list: list, top5: list.slice(0, 5), rank: rank, total: list.length };
 }
@@ -982,8 +1016,12 @@ function aqBuyStat(G, key){
 /* v44: 무한 생존 — 레벨 상한 30, 목표 레벨 도달은 종료가 아니라 성장 마일스톤 */
 function aqLevelCheck(G){
   if (G.over) return;
-  while (G.xp >= aqNeed(G.lv) && G.lv < 30) {
-    G.xp -= aqNeed(G.lv); G.lv++; G.levelUps++;
+  let up = 0;
+  while (G.xp >= aqNeed(G.lv) && G.lv < 30) { G.xp -= aqNeed(G.lv); G.lv++; G.levelUps++; up++; }
+  /* v71(#52766): prevLv 를 새 판마다 1 로 리셋 — 실제로 레벨이 오를 때만 배너·연출 (시작 직후 Lv.6 오표시 차단) */
+  if (up <= 0 || G.lv <= (G.prevLv || 1)) return;
+  G.prevLv = G.lv;
+  {
     const _grName = aqPlayerName(G.lv);
     aqBanner(G, 'LEVEL UP! Lv.' + G.lv, _grName + aqJosa(_grName, '으로', '로') + ' 성장!', '#FFE066', 1.5);
     try { V96.sfx('jingle'); V96.haptic && V96.haptic([12, 20, 12]); } catch (e) {}
@@ -1007,6 +1045,7 @@ function aqSaveBest(G){
 /* v55(#50210·43309): 무한 모드 정산 종료 — 목표 달성 후 나가기 = 클리어! · 중도 정산 = 기록 정산 · 삼켜짐 = 아쉬워요! */
 function aqEndRun(G, won, why){
   if (!G || G.over) return;
+  try { aqEggClose(); } catch (e) {}
   const reason = String(why || G.endReason || 'exit');
   G.endReason = G.endReason || reason;
   const eaten = reason.indexOf('eaten') === 0;
@@ -1033,6 +1072,7 @@ W.stopV96_aqua = function(){
   AQ_KEY = null;
   try { const md = document.getElementById('aquaRoomModal'); if (md) { md.classList.remove('open'); md.setAttribute('aria-hidden', 'true'); } } catch (e) {}
   try { const ctn = document.getElementById('aquaCurtain'); if (ctn) ctn.remove(); } catch (e) {}
+  try { aqEggClose(); } catch (e) {}
 };
 
 /* ================================================================ 4) 렌더 */
@@ -1204,45 +1244,68 @@ function aqLabelBlocked(G, lx, rx, ty2, by2){
 function aqDrawLabels(x, G){
   const frs = V106.aquaRoom ? V106.aquaRoom.list() : [];
   const cand = [];
+  /* v71(#52766): 내 물고기 표시 — 골드 알약 '나 · XXcm' 배지 (항상 최우선, 다른 이름표가 이 배지를 피해 배치된다). 3D 골드 링은 petland-v108-aqua3d.js */
+  { const psc = aqScreen(G, G.p.x, G.p.y); const pnr = aqPlayerEff(G) * G.scale;
+    if (!(psc[0] < -pnr || psc[0] > AQW + pnr || psc[1] < -pnr || psc[1] > AQH + pnr))
+      cand.push({ x: psc[0], y: psc[1], nr: pnr, pri: -1, nm: '나 · ' + G.cm + 'cm', col: '#FFD84A', bgc: 'rgba(70,46,0,0.92)', isPlayer: true, friend: false }); }
   for (let i = 0; i < G.rivals.length; i++) {
     const r = G.rivals[i]; if (!r.alive) continue;
-    const sc = aqScreen(G, r.x, r.y); const nr = r.size * G.scale;
-    if (sc[0] < -nr || sc[0] > AQW + nr || sc[1] < -nr || sc[1] > AQH + nr) continue;
     const rel = aqRelVis(G, r, i);
-    cand.push({ x: sc[0], y: sc[1], nr: nr, pri: rel.dangerous ? 0 : (rel.canEat ? 2 : 1), nm: r.name + ' ' + Math.round(r.size * 1.25) + 'cm',
+    const sc = aqScreen(G, r.x, r.y); const nr = rel.rEff * G.scale;
+    if (sc[0] < -nr || sc[0] > AQW + nr || sc[1] < -nr || sc[1] > AQH + nr) continue;
+    cand.push({ x: sc[0], y: sc[1], nr: nr, pri: rel.dangerous ? 0 : (rel.canEat ? 2 : 1), nm: r.name + ' ' + rel.rCm + 'cm',
       col: rel.dangerous ? '#FF4D4F' : rel.canEat ? '#2CE574' : '#FFE169',
       bgc: rel.dangerous ? 'rgba(62,6,10,0.84)' : rel.canEat ? 'rgba(3,40,22,0.82)' : 'rgba(46,36,3,0.82)', friend: false });
   }
   for (let i = 0; i < frs.length; i++) {
-    const fr = frs[i]; const sc = aqScreen(G, fr.x, fr.y); const nr = (fr.size || 26) * G.scale;
+    const fr = frs[i]; const sc = aqScreen(G, fr.x, fr.y); const feff = aqEffOf(fr.size || 26, aqVisKof(fr.art || 'clown', 1) || 1); const nr = feff * G.scale;
     if (sc[0] < -nr || sc[0] > AQW + nr || sc[1] < -nr || sc[1] > AQH + nr) continue;
-    cand.push({ x: sc[0], y: sc[1], nr: nr, pri: 3, nm: (fr.name || '친구') + ' ' + Math.round((fr.size || 26) * 1.25) + 'cm', col: '#B8FFF0', bgc: 'rgba(6,46,64,0.82)', friend: true });
+    cand.push({ x: sc[0], y: sc[1], nr: nr, pri: 3, nm: (fr.name || '친구') + ' ' + (fr.cm || aqCmOf(feff)) + 'cm', col: '#B8FFF0', bgc: 'rgba(6,46,64,0.82)', friend: true });
   }
   cand.sort((a, b) => a.pri - b.pri);
   const placed = [];
+  const _lbl = [];
   const OFFS = [0, -24, 24, -48, 48, -72, 72];
   for (let k = 0; k < cand.length; k++) {
     const c = cand[k];
-    x.save(); x.font = "800 11.5px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
-    const tw = Math.min(AQW - 12, x.measureText(c.nm).width + 16);
+    x.save();
+    x.font = c.isPlayer ? "900 12.5px 'Jalnan', sans-serif" : "800 11.5px 'Jalnan', sans-serif";
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    const ph = c.isPlayer ? 22 : 20;
+    const tw = Math.min(AQW - 12, x.measureText(c.nm).width + (c.isPlayer ? 22 : 16));
     const tx2 = clamp(c.x, tw / 2 + 5, AQW - tw / 2 - 5);
-    const ty0 = Math.max(66, c.y - c.nr * 1.5 - 15);
+    const ty0 = Math.max(66, c.y - c.nr * 1.5 - 15 - (c.isPlayer ? 4 : 0));
     let ty2 = null;
     for (let o = 0; o < OFFS.length; o++) {
       const ty = ty0 + OFFS[o]; if (ty < 60 || ty > AQH - 14) continue;
-      if (aqLabelBlocked(G, tx2 - tw / 2, tx2 + tw / 2, ty - 10, ty + 10)) continue;
-      let hit = false; for (let q = 0; q < placed.length; q++) { const p = placed[q]; if (tx2 - tw / 2 < p.r + 3 && tx2 + tw / 2 > p.l - 3 && ty - 10 < p.b + 2 && ty + 10 > p.t - 2) { hit = true; break; } }
+      if (aqLabelBlocked(G, tx2 - tw / 2, tx2 + tw / 2, ty - ph / 2, ty + ph / 2)) continue;
+      let hit = false; for (let q = 0; q < placed.length; q++) { const p = placed[q]; if (tx2 - tw / 2 < p.r + 3 && tx2 + tw / 2 > p.l - 3 && ty - ph / 2 < p.b + 2 && ty + ph / 2 > p.t - 2) { hit = true; break; } }
       if (!hit) { ty2 = ty; break; }
     }
+    if (ty2 == null && c.isPlayer) ty2 = clamp(ty0, 60, AQH - 14); /* 내 배지는 HUD와 겹쳐도 항상 보여야 한다 */
     if (ty2 != null) {
-      placed.push({ l: tx2 - tw / 2, r: tx2 + tw / 2, t: ty2 - 10, b: ty2 + 10 });
-      V96.rr(x, tx2 - tw / 2, ty2 - 10, tw, 20, 10); x.fillStyle = c.bgc; x.fill();
-      x.lineWidth = 1.4; x.strokeStyle = c.col; x.stroke();
-      if (!c.friend) { x.lineWidth = 3.2; x.strokeStyle = 'rgba(4,14,26,0.95)'; x.lineJoin = 'round'; x.strokeText(c.nm, tx2, ty2 + 0.5, tw - 6); }
-      x.fillStyle = c.col; x.fillText(c.nm, tx2, ty2 + 0.5, tw - 6);
+      placed.push({ l: tx2 - tw / 2, r: tx2 + tw / 2, t: ty2 - ph / 2, b: ty2 + ph / 2 });
+      _lbl.push({ nm: c.nm, x: Math.round(tx2), y: Math.round(ty2), w: Math.round(tw), h: ph, col: c.col, player: !!c.isPlayer, friend: !!c.friend });
+      if (c.isPlayer) {
+        /* 골드 알약 배지 — 부드러운 그림자 + 골드 그라데이션 + 흰 하이라이트 + 짙은 갈색 글씨 */
+        x.shadowColor = 'rgba(0,0,0,0.5)'; x.shadowBlur = 6; x.shadowOffsetY = 1.5;
+        V96.rr(x, tx2 - tw / 2, ty2 - ph / 2, tw, ph, ph / 2); x.fillStyle = '#FFD338'; x.fill();
+        x.shadowColor = 'transparent'; x.shadowBlur = 0; x.shadowOffsetY = 0;
+        const gg = x.createLinearGradient(0, ty2 - ph / 2, 0, ty2 + ph / 2); gg.addColorStop(0, '#FFF3A8'); gg.addColorStop(0.55, '#FFD338'); gg.addColorStop(1, '#FFB21F');
+        V96.rr(x, tx2 - tw / 2, ty2 - ph / 2, tw, ph, ph / 2); x.fillStyle = gg; x.fill();
+        x.lineWidth = 1.6; x.strokeStyle = 'rgba(96,58,0,0.92)'; x.stroke();
+        x.lineWidth = 1; x.strokeStyle = 'rgba(255,255,255,0.6)'; V96.rr(x, tx2 - tw / 2 + 1.7, ty2 - ph / 2 + 1.7, tw - 3.4, ph - 3.4, ph / 2 - 1.7); x.stroke();
+        x.fillStyle = '#3B2100'; x.fillText(c.nm, tx2, ty2 + 0.5, tw - 8);
+      } else {
+        V96.rr(x, tx2 - tw / 2, ty2 - ph / 2, tw, ph, ph / 2); x.fillStyle = c.bgc; x.fill();
+        x.lineWidth = 1.4; x.strokeStyle = c.col; x.stroke();
+        if (!c.friend) { x.lineWidth = 3.2; x.strokeStyle = 'rgba(4,14,26,0.95)'; x.lineJoin = 'round'; x.strokeText(c.nm, tx2, ty2 + 0.5, tw - 6); }
+        x.fillStyle = c.col; x.fillText(c.nm, tx2, ty2 + 0.5, tw - 6);
+      }
     }
     x.restore();
   }
+  G._labels = _lbl;
 }
 
 /* v46(#47234): 알 부화 미니 팝업 — 알 껍질이 갈라지며 부화 → 버프/희귀 스킨 안내 (3초) */
@@ -1607,27 +1670,43 @@ function aqRoomBuild(root){
 
 /* ================================================================ 4-c) v51(#49231): 알까기(부화) 수동 UI — 플레이 코인으로 4등급 알 부화 → 스킨 획득·도감 등록·즉시 착용 */
 function _aegEsc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+/* v71(#52766): 알까기 모달 닫기 + 열림 클래스(body.aeg-open) 정리 — HUD·버튼이 모달 위로 새지 않게 */
+function aqEggClose(){
+  try { const md = document.getElementById('aquaEggModal'); if (md) { md.classList.remove('open'); md.setAttribute('aria-hidden', 'true'); } } catch (e) {}
+  try { document.body.classList.remove('aeg-open'); } catch (e) {}
+}
 function aqEggBuild(root){
   if (!root) return;
   if (!root.querySelector('#aquaEggBar')) {
     const bar = document.createElement('div'); bar.id = 'aquaEggBar';
     bar.innerHTML = '<button type="button" id="aquaEggBtn" aria-label="알까기 부화"><span class="egg-ico"><img src="' + aqEggIcon('normal') + '" alt="" draggable="false"></span><span>알까기</span><em id="aquaEggCount">코인 0</em></button>';
     const md = document.createElement('div'); md.id = 'aquaEggModal'; md.setAttribute('aria-hidden', 'true');
+    /* v71(#52766): 상단 2탭 — 알까기 | 내 스킨(부화 도감). 도감이 하단 버튼 뒤에 묻히지 않고 1탭으로 보인다 */
     md.innerHTML =
       '<div class="aeg-card" role="dialog" aria-label="알까기 · 물고기 부화">' +
         '<div class="aeg-head"><b><img class="aeg-egg-hd" src="' + aqEggIcon('normal') + '" alt="" draggable="false">알까기 · 물고기 부화</b><button type="button" class="aeg-x" data-aeg-close="1">닫기</button></div>' +
+        '<div class="aeg-tabs" role="tablist" aria-label="알까기 메뉴">' +
+          '<button type="button" class="aeg-tab on" role="tab" aria-selected="true" data-aeg-tab="hatch"><img src="' + aqEggIcon('normal') + '" alt="" draggable="false"><span>알까기</span></button>' +
+          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="skins"><img src="assets/artpack/survival-aqua/gold.webp?v=55" alt="" draggable="false"><span>내 스킨</span><em id="aegSkinTabN">0/4</em></button>' +
+        '</div>' +
         '<div class="aeg-coins"><img class="aeg-coin-ic" src="assets/minigames/v100-extra/item-coin-bag.png?v=55" alt="" draggable="false"> 플레이 코인 <b id="aegCoins">0</b><span>진주알을 먹거나 상대를 삼키면 쌓여요</span></div>' +
-        '<div class="aeg-grid">' + Object.keys(AQ_EGG_TIERS).map(k => { const t = AQ_EGG_TIERS[k]; const toks = String(t.desc).split(' · ').map((s, i2, a2) => '<span class="aeg-odd">' + _aegEsc(s) + (i2 < a2.length - 1 ? ' ·' : '') + '</span>').join(''); return '<button type="button" class="aeg-tier' + (k === AQ_EGG.tier ? ' on' : '') + '" data-aeg-tier="' + k + '"><span class="aeg-egg"><img src="' + aqEggIcon(k) + '" alt="" draggable="false"></span><b>' + t.ko + '</b><small>' + toks + '</small><em>코인 ' + t.cost + '</em></button>'; }).join('') + '</div>' +
-        '<button type="button" class="aeg-hatch" id="aegHatchBtn">알 까기!</button>' +
-        '<div class="aeg-result" id="aegResult"></div>' +
-        '<div class="aeg-skins" id="aegSkins"></div>' +
-        '<div class="aeg-tip">부화한 스킨은 즉시 착용되고 도감에 기록돼요. 같은 알에서 버프가 나오면 이번 판 12초 동안 적용!</div>' +
+        '<div class="aeg-pane" data-aeg-pane="hatch">' +
+          '<div class="aeg-grid">' + Object.keys(AQ_EGG_TIERS).map(k => { const t = AQ_EGG_TIERS[k]; const toks = String(t.desc).split(' · ').map((s, i2, a2) => '<span class="aeg-odd">' + _aegEsc(s) + (i2 < a2.length - 1 ? ' ·' : '') + '</span>').join(''); return '<button type="button" class="aeg-tier' + (k === AQ_EGG.tier ? ' on' : '') + '" data-aeg-tier="' + k + '"><span class="aeg-egg"><img src="' + aqEggIcon(k) + '" alt="" draggable="false"></span><b>' + t.ko + '</b><small>' + toks + '</small><em>코인 ' + t.cost + '</em></button>'; }).join('') + '</div>' +
+          '<button type="button" class="aeg-hatch" id="aegHatchBtn">알 까기!</button>' +
+          '<div class="aeg-result" id="aegResult"></div>' +
+          '<div class="aeg-tip">부화한 스킨은 즉시 착용되고 내 스킨(부화 도감)에 쌓여요. 버프가 나오면 이번 판 12초 동안 적용!</div>' +
+        '</div>' +
+        '<div class="aeg-pane" data-aeg-pane="skins" hidden>' +
+          '<div class="aeg-skins" id="aegSkins"></div>' +
+          '<div class="aeg-tip">보유한 스킨 카드를 누르면 바로 착용/해제돼요. 잠긴 스킨은 알을 까서 부화시키세요!</div>' +
+        '</div>' +
       '</div>';
     root.appendChild(bar); root.appendChild(md);
-    bar.addEventListener('click', (e) => { if (e.target.closest('#aquaEggBtn')) { aqEggRender(); md.classList.add('open'); md.setAttribute('aria-hidden', 'false'); try { V96.sfx('select'); } catch (er) {} } });
+    bar.addEventListener('click', (e) => { if (e.target.closest('#aquaEggBtn')) { AQ_EGG.tab = 'hatch'; aqEggRender(); md.classList.add('open'); md.setAttribute('aria-hidden', 'false'); try { document.body.classList.add('aeg-open'); } catch (er) {} try { V96.sfx('select'); } catch (er) {} } });
     md.addEventListener('click', (e) => {
-      if (e.target === md || e.target.closest('[data-aeg-close]')) { md.classList.remove('open'); md.setAttribute('aria-hidden', 'true'); return; }
-      const tb = e.target.closest('[data-aeg-tier]'); if (tb) { AQ_EGG.tier = tb.getAttribute('data-aeg-tier'); md.querySelectorAll('[data-aeg-tier]').forEach(b => b.classList.toggle('on', b === tb)); try { V96.sfx('select'); } catch (er) {} return; }
+      if (e.target === md || e.target.closest('[data-aeg-close]')) { aqEggClose(); return; }
+      const tab = e.target.closest('[data-aeg-tab]'); if (tab) { AQ_EGG.tab = tab.getAttribute('data-aeg-tab') || 'hatch'; aqEggRender(); try { V96.sfx('select'); } catch (er) {} return; }
+      const tb = e.target.closest('[data-aeg-tier]'); if (tb) { AQ_EGG.tier = tb.getAttribute('data-aeg-tier'); md.querySelectorAll('[data-aeg-tier]').forEach(b => b.classList.toggle('on', b === tb)); aqEggRender(); try { V96.sfx('select'); } catch (er) {} return; }
       if (e.target.closest('#aegHatchBtn')) { aqEggDoHatch(); return; }
       const sb = e.target.closest('[data-aeg-equip]'); if (sb) { aqEggEquip(sb.getAttribute('data-aeg-equip')); return; }
     });
@@ -1639,15 +1718,22 @@ function aqEggRender(){
   const setT = (id, v) => { const el = document.getElementById(id); if (el && el.textContent !== String(v)) el.textContent = String(v); };
   setT('aegCoins', G.coins || 0); setT('aquaEggCount', '코인 ' + (G.coins || 0));
   const md = document.getElementById('aquaEggModal'); if (!md) return;
+  const own = G.aquaSkins || []; const total = Object.keys(AQ_RARE_SKINS).length;
+  /* 탭 상태 반영 */
+  const tab = AQ_EGG.tab || 'hatch';
+  md.querySelectorAll('[data-aeg-tab]').forEach(b => { const on = (b.getAttribute('data-aeg-tab') || 'hatch') === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+  md.querySelectorAll('[data-aeg-pane]').forEach(pn => { const on = (pn.getAttribute('data-aeg-pane') || 'hatch') === tab; if (on) pn.removeAttribute('hidden'); else pn.setAttribute('hidden', ''); });
+  setT('aegSkinTabN', own.length + '/' + total);
   md.querySelectorAll('[data-aeg-tier]').forEach(b => { const k = b.getAttribute('data-aeg-tier'); const t = AQ_EGG_TIERS[k]; b.classList.toggle('on', k === AQ_EGG.tier); b.disabled = (G.coins || 0) < t.cost; });
   const hb = document.getElementById('aegHatchBtn'); if (hb) { const t = AQ_EGG_TIERS[AQ_EGG.tier]; hb.disabled = (G.coins || 0) < t.cost; hb.textContent = '알 까기! (코인 ' + t.cost + ')'; }
   const wrap = document.getElementById('aegSkins');
   if (wrap) {
-    const own = G.aquaSkins || [];
-    let h = '<span>부화 도감 ' + own.length + '/' + Object.keys(AQ_RARE_SKINS).length + '</span>';
+    let h = '<div class="aeg-skincnt"><span>부화 도감</span><b>' + own.length + ' / ' + total + '</b></div>';
     for (const k in AQ_RARE_SKINS) { const sd = AQ_RARE_SKINS[k]; const has = own.indexOf(k) >= 0; const eq = G.aquaSkin === k;
-      h += '<button type="button" class="aeg-skin' + (has ? ' own' : '') + (eq ? ' equipped' : '') + '" style="--sc:' + sd.col + '"' + (has ? ' data-aeg-equip="' + k + '"' : ' disabled') + '>' + (eq ? '✓ ' : '') + _aegEsc(sd.ko) + (has ? '' : ' · 잠김') + '</button>'; }
-    if (own.length) h += '<button type="button" class="aeg-skin" data-aeg-equip="none" style="--sc:#c4c9c9">스킨 해제</button>';
+      h += '<button type="button" class="aeg-skin' + (has ? ' own' : '') + (eq ? ' equipped' : '') + '" style="--sc:' + sd.col + '"' + (has ? ' data-aeg-equip="' + k + '"' : ' disabled') + '>' +
+        '<span class="aeg-skin-ic"><img src="' + aqEggIcon(sd.tier || k) + '" alt="" draggable="false"></span>' +
+        '<span class="aeg-skin-tx"><b>' + (eq ? '✓ ' : '') + _aegEsc(sd.ko) + '</b><small>' + (eq ? '지금 착용 중' : has ? '눌러서 착용' : '잠김 · 알에서 부화') + '</small></span></button>'; }
+    if (own.length) h += '<button type="button" class="aeg-skin none" data-aeg-equip="none" style="--sc:#c4c9c9"><span class="aeg-skin-ic"><img src="assets/artpack/survival-aqua/clown.webp?v=55" alt="" draggable="false"></span><span class="aeg-skin-tx"><b>스킨 해제</b><small>기본 물고기로</small></span></button>';
     if (wrap.innerHTML !== h) wrap.innerHTML = h;
   }
 }
@@ -1695,20 +1781,20 @@ W.aquaState = function(){
     coins: G.coins || 0, statLv: Object.assign({}, G.statLv), stats: Object.assign({}, G.stats), nextIntroT: +(G.nextIntroT || 0).toFixed(1), introN: G.introN || 0, intruders: G.intruders || 0, lastIntruder: G.lastIntruder || null, best: Object.assign({}, G.best || {}),
     schools: G.schools.map(s => ({ x: Math.round(s.x), y: Math.round(s.y) })), pellets: G.foods.filter(f => f.sp === 'pellet' && !f.dead).length, eggs: G.foods.filter(f => f.sp === 'egg' && !f.dead).length, chests: G.foods.filter(f => f.sp === 'chest' && !f.dead).length, smalls: G.foods.filter(f => f.small && !f.dead).length, rainbows: G.foods.filter(f => f.rainbow && !f.dead).length, chipRects: (G.chipRects || []).length,
     eggHatch: G.eggHatch ? { kind: G.eggHatch.kind, key: G.eggHatch.key, ko: G.eggHatch.ko, desc: G.eggHatch.desc, t: +G.eggHatch.t.toFixed(2), dur: G.eggHatch.dur } : null, eggBuf: Object.assign({}, G.eggBuf || {}), hatchN: G.hatchN || 0, rareN: G.rareN || 0,
-    aquaSkin: G.aquaSkin || null, aquaSkins: (G.aquaSkins || []).slice(), eggUi: { btn: !!document.getElementById('aquaEggBtn'), modalOpen: !!(document.getElementById('aquaEggModal') && document.getElementById('aquaEggModal').classList.contains('open')), tier: AQ_EGG.tier, last: AQ_EGG.last, hatched: (D.game && D.game.arcade && D.game.arcade.aquaHatched) || {}, tiers: Object.keys(AQ_EGG_TIERS).map(k => ({ k: k, ko: AQ_EGG_TIERS[k].ko, cost: AQ_EGG_TIERS[k].cost })) }, rares: G.foods.filter(f => f.gold && !f.dead).map(f => ({ x: Math.round(f.x), y: Math.round(f.y), rainbow: !!f.rainbow, xp: f.xp })),
-    lv: G.lv, xp: G.xp, xpNeed: aqNeed(G.lv), size: +G.size.toFixed(1), cm: G.cm, score: G.score,
+    aquaSkin: G.aquaSkin || null, aquaSkins: (G.aquaSkins || []).slice(), eggUi: { btn: !!document.getElementById('aquaEggBtn'), modalOpen: !!(document.getElementById('aquaEggModal') && document.getElementById('aquaEggModal').classList.contains('open')), tab: AQ_EGG.tab || 'hatch', bodyAegOpen: !!(document.body && document.body.classList.contains('aeg-open')), tier: AQ_EGG.tier, last: AQ_EGG.last, hatched: (D.game && D.game.arcade && D.game.arcade.aquaHatched) || {}, tiers: Object.keys(AQ_EGG_TIERS).map(k => ({ k: k, ko: AQ_EGG_TIERS[k].ko, cost: AQ_EGG_TIERS[k].cost })) }, rares: G.foods.filter(f => f.gold && !f.dead).map(f => ({ x: Math.round(f.x), y: Math.round(f.y), rainbow: !!f.rainbow, xp: f.xp })),
+    lv: G.lv, prevLv: G.prevLv || 1, xp: G.xp, xpNeed: aqNeed(G.lv), size: +G.size.toFixed(1), eff: +(G._pEff || aqPlayerEff(G)).toFixed(1), cm: G.cm, score: G.score,
     combo: G.combo, bestCombo: G.bestCombo, eats: G.eats, goldEats: G.goldEats, rivalEats: G.rivalEats, levelUps: G.levelUps,
     feverT: +G.feverT.toFixed(2), boostT: +G.boostT.toFixed(2), boostCd: +G.boostCd.toFixed(2),
     zoom: { autoView: +G.autoView.toFixed(0), manual: +G.zoomMul.toFixed(3), scale: +G.scale.toFixed(3), viewW: Math.round(AQW / G.scale), viewH: Math.round(AQH / G.scale) },
     cam: { x: +G.camX.toFixed(1), y: +G.camY.toFixed(1) },
     world: { w: AWW, h: AWH }, player: { x: +G.p.x.toFixed(1), y: +G.p.y.toFixed(1), vx: +G.p.vx.toFixed(1), vy: +G.p.vy.toFixed(1) },
     foods: G.foods.filter(f => !f.dead).length, golds: G.foods.filter(f => f.gold && !f.dead).length, foodsGoldT: +G.goldT.toFixed(1),
-    rivals: G.rivals.map(r => ({ name: r.name, art: r.art, lv: r.lv, xp: r.xp, size: +r.size.toFixed(1), alive: r.alive, x: +r.x.toFixed(0), y: +r.y.toFixed(0), intruder: !!r.intruder, kind: r.tKind || null, lastEat: r.lastEat || null, rel: r._rel != null ? +r._rel.toFixed(3) : null, danger: r._rel != null ? (r._rel >= AQ_REL_DANGER) : null, edible: r._rel != null ? (r._rel <= AQ_REL_EAT) : null, labelColor: r._rel == null ? null : (r._rel >= AQ_REL_DANGER ? '#FF4D4F' : r._rel <= AQ_REL_EAT ? '#2CE574' : '#FFE169') })),
+    rivals: G.rivals.map((r, i) => { const rel = aqRelVis(G, r, i); return { name: r.name, art: r.art, lv: r.lv, xp: r.xp, size: +r.size.toFixed(1), eff: +rel.rEff.toFixed(1), cm: rel.rCm, pCm: rel.pCm, alive: r.alive, x: +r.x.toFixed(0), y: +r.y.toFixed(0), intruder: !!r.intruder, kind: r.tKind || null, lastEat: r.lastEat || null, rel: +rel.ratio.toFixed(3), danger: rel.dangerous, edible: rel.canEat, labelColor: rel.dangerous ? '#FF4D4F' : rel.canEat ? '#2CE574' : '#FFE169' }; }),
     rivalsAlive: G.rivals.filter(r => r.alive).length,
     top5: rk.top5.map((e, i) => ({ rank: i + 1, name: e.name, isPlayer: !!e.isPlayer, cm: e.cm, lv: e.lv })),
     allRanks: rk.list.map((e, i) => ({ rank: i + 1, name: e.name, isPlayer: !!e.isPlayer, cm: e.cm })), rank: rk.rank,
     rankExpanded: aqRanksExpanded(G), rankScroll: Math.round(G.rankScroll || 0), rankMaxScroll: aqRankGeom(G).maxScroll, rankViewH: aqRankGeom(G).viewH + 0, rankCount: rk.list.length, rankDrag: !!G.rankDrag, rankVel: Math.round(G.rankVel || 0), pVisK: +(G._pvk || aqPlayerVisK(G)).toFixed(2), rVisK: G.rivals.map(function(r, i){ return +(r._vk || aqVisKof(r.art, i + (G.stage | 0))).toFixed(2); }),
-    protectT: +(G.protectT || 0).toFixed(2), warnCd: +(G.warnCd || 0).toFixed(2),
+    protectT: +(G.protectT || 0).toFixed(2), warnCd: +(G.warnCd || 0).toFixed(2), bumpT: +(G.p.bumpT || 0).toFixed(2),
     frenzy: { active: G.frenzy, remain: +G.fzRemain.toFixed(1), nextIn: +G.fzNext.toFixed(1) },
     banner: G.banner ? G.banner.text : null, bannerSub: G.banner ? (G.banner.sub || null) : null, bannerT: G.banner ? +G.banner.t.toFixed(2) : null, goalLv: G.cfg.goalLv, meName: G.meName,
     layout: { w: AQW, h: AQH, vw: window.innerWidth || 0, vh: window.innerHeight || 0 },
@@ -1717,8 +1803,10 @@ W.aquaState = function(){
     imgsOk: AQ_ART_NAMES.filter(n => { const im = AQ_IMG[n]; return !!(im && im.complete && im.naturalWidth > 0); }).length,
     bgOk: !!(AQ_BG && AQ_BG.complete && AQ_BG.naturalWidth > 0),
     drawing: G.draws, frames: G.frames, boostCircle: aqBoostCircle(), canvas: { w: AQW, h: AQH },
+    labels: (G._labels || []).map(q => Object.assign({}, q)),
+    dbg: { cv: G.cv ? (G.cv.className || 'cv') : 'no-cv', noDraw: !!G._noDraw, a3dOk: !!(G.a3d && G.a3d.ok), rootInDom: !!(G.root && G.root.isConnected) },
     drag: { dragging: !!G.dragging, steerX: +G.steerX.toFixed(2), steerY: +G.steerY.toFixed(2), ox: Math.round(G.dragOX), oy: Math.round(G.dragOY) },
-    hit: { factor: +AQ_HIT_K.toFixed(3), playerR: +aqHitRadius(G.size).toFixed(1) },
+    hit: { factor: +AQ_HIT_K.toFixed(3), playerR: +aqHitRadius(G._pEff || aqPlayerEff(G)).toFixed(1) },
     curtain: { off: !!G._curtainOff, el: !!document.getElementById('aquaCurtain') },
     aqua3d: (V106.aqua3D && V106.aqua3D.status ? V106.aqua3D.status() : null)
   };
@@ -1740,7 +1828,7 @@ V106.aquaDebug = {
   boost(){ return aqBoost(AQ.G); },
   moveRival(i, x, y){ const G = AQ.G; if (!G || !G.rivals[i]) return null; const r = G.rivals[i]; r.x = x; r.y = y; r.vx = 0; r.vy = 0; r.think = 99; r.tx = x; r.ty = y; r.chase = 0; return { x: r.x, y: r.y, name: r.name }; },
   movePlayer(x, y){ const G = AQ.G; if (!G) return null; G.p.x = x; G.p.y = y; G.camX = x; G.camY = y; return { x: G.p.x, y: G.p.y }; },
-  eatAll(){ const G = AQ.G; if (!G) return 0; let n = 0; G.foods.forEach(f => { if (!f.dead && G.size >= f.r * 1.12) { aqPlayerEat(G, f); n++; } }); return n; },
+  eatAll(){ const G = AQ.G; if (!G) return 0; let n = 0; G.foods.forEach(f => { if (!f.dead && aqCmOf(aqFoodEff(f)) < G.cm) { aqPlayerEat(G, f); n++; } }); return n; },
   addCoins(n){ const G = AQ.G; if (!G) return null; G.coins = (G.coins || 0) + (n || 0); return G.coins; },
   buyStat(k){ return aqBuyStat(AQ.G, k); },
   grantStat(k){ const G = AQ.G; if (!G) return null; return aqGrantStat(G, k); },
