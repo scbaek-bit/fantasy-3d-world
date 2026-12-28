@@ -9,7 +9,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=66'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=67'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;

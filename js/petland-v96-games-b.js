@@ -507,31 +507,61 @@ D.tileKingStage = function(n){
   return { n, types, tiles: groups * 3, time: 70 + Math.max(0, 20 - n), seed: 13100 + n * 97, seq: true, layers: hard ? 4 : 3, blind: hard };
 };
 function tkTileSize(){ return 46; }
-/* v66(#52272·43375): 타일 킹 화면 꽉 채우기 — ① 상단 보드 1.30×(4층 1.24×) 확대 + 좌우 꽉 차게, 세로는 살짝 더 길게(Ky 1.44/1.40)
+/* v66(#52272·43375): 타일 킹 화면 꽉 채우기 — ① 상단 보드 확대 + 좌우 꽉 차게
    ② 임시 5칸 + 7칸 트레이(1.16×)는 하단 도구 바 바로 위에 고정 — 보드/트레이 사이 빈 구멍 0
-   ③ 남는 세로 높이는 행 간격(rowStep)으로 분산(56~80 자동) — 히트 판정도 같은 변환으로 1:1 */
-const TK_K = 1.30;         /* 보드 가로 확대율(3층) */
-const TK_K4 = 1.24;        /* 보드 가로 확대율(4층 — 좌우 잘림 0) */
-const TK_KY = 1.44;        /* 보드 세로 확대율(3층) — 살짝 더 길게 */
-const TK_KY4 = 1.40;       /* 보드 세로 확대율(4층) */
+   ③ 남는 세로 높이는 행 간격(rowStep)으로 분산(56~80 자동) — 히트 판정도 같은 변환으로 1:1
+   v67(#52419): 보드가 ←/▾ 버튼과 임시 5칸에 너무 붙던 문제 — Kx·Ky를 살짝 줄이고
+   ←/▾ 아래 20px · 임시 5칸 위 16px(타일 아래로 비치는 노란 글로우 13·Ky 논리px 포함) 호흡 여백을
+   남긴 안전창 안에 보드를 세로 가운데 정렬. 안전창은 캔버스·버튼 실측(CSS)에서 역산 */
+const TK_K = 1.25;         /* 보드 가로 확대율(3층) */
+const TK_K4 = 1.20;        /* 보드 가로 확대율(4층 — 좌우 잘림 0) */
+const TK_KY = 1.29;        /* 보드 세로 확대율(3층) */
+const TK_KY4 = 1.27;       /* 보드 세로 확대율(4층) */
 const TK_KT = 1.16;        /* 하단 트레이(임시 5칸 + 7칸) 균일 확대율 */
-const TK_BOARD_TOP = 98;   /* 논리 좌표: 보드 상단 y (상단 HUD 아래) */
 const TK_TRAY_BOT = 8;     /* 캔버스 하단에서 트레이 바닥까지 여백 */
+const TK_SAFE_TOP = 20;    /* v67(#52419): ←/▾ 원형 버튼 아래 최소 호흡 여백(CSS px) */
+const TK_SAFE_BOT = 16;    /* v67(#52419): 타일 아래 글로우 끝 ↔ 임시 5칸 위 최소 호흡 여백(CSS px) */
+const TK_GLOW_PAD = 13;    /* v67: 자유 타일 글로우 타원(r.y+52, ry 7)이 타일 아래로 삐져나오는 설계 높이(46→59) */
+const TK_BTN_BOT = 88;     /* ←/▾ 버튼 하단 기본값(CSS px — 실측 불가 시 폴백) */
+const TK_CV_TOP = 11.5;    /* 캔버스 상단 기본값(CSS px — 실측 불가 시 폴백) */
 function tkCanvasH(){
   const st = document.querySelector('#tileHud .v96-stage'); if (!st) return 788;
   const sw = st.clientWidth - 6, sh = st.clientHeight - 6; if (sw < 10 || sh < 10) return 788;
   return Math.max(560, Math.round(420 * sh / sw));
 }
+function tkMeasure(G, H){
+  /* v67(#52419): 캔버스·←/▾ 버튼의 실제 CSS 위치 — 레이아웃이 바뀌면(첫 페인트·전환·리사이즈) tkXf 가 다시 계산하도록 서명으로 돌려준다 */
+  let sc = 0.866, cvTop = TK_CV_TOP, btnBot = TK_BTN_BOT;
+  try { const cr = G.cv.getBoundingClientRect(); if (cr.height > 20) { sc = cr.height / H; cvTop = cr.top; } } catch (e) {}
+  try {
+    const qm = document.querySelector('#v59Hud .v59-more'), qb = document.querySelector('#v59Hud .v59-back');
+    const rb = qb && qb.getBoundingClientRect(), rm = qm && qm.getBoundingClientRect();
+    if (rb && rb.height > 8) btnBot = Math.max(btnBot, rb.bottom);
+    if (rm && rm.height > 8) btnBot = Math.max(btnBot, rm.bottom);
+  } catch (e) {}
+  return { sc: sc, cvTop: cvTop, btnBot: btnBot };
+}
 function tkXf(){
   const G = TK.G; const H = (G && G.H) || 788; const L = (G && G.cfg && G.cfg.layers >= 4) ? 4 : 3;
-  if (G && G._geom && G._geom.H === H && G._geom.L === L) return G._geom;
-  const Kx = L === 4 ? TK_K4 : TK_K, Ky = L === 4 ? TK_KY4 : TK_KY, Kt = TK_KT;
-  const ox = (420 - 420 * Kx) / 2, oy = TK_BOARD_TOP - Ky * 32;
+  const m = G && G.cv ? tkMeasure(G, H) : { sc: 0.866, cvTop: TK_CV_TOP, btnBot: TK_BTN_BOT };
+  if (G && G._geom && G._geom.H === H && G._geom.L === L && Math.abs(G._geom.m.sc - m.sc) < 1e-4 && Math.abs(G._geom.m.cvTop - m.cvTop) < 0.6 && Math.abs(G._geom.m.btnBot - m.btnBot) < 0.6) return G._geom;
+  const Kx = L === 4 ? TK_K4 : TK_K, Ky0 = L === 4 ? TK_KY4 : TK_KY, Kt = TK_KT;
+  const ox = (420 - 420 * Kx) / 2;
   const ty = (H - TK_TRAY_BOT) - Kt * 502, tx = (420 - 420 * Kt) / 2;
   const raiseTop = ty + Kt * 400;
-  const budget = Math.max(120, (raiseTop - 14 - TK_BOARD_TOP) / Ky);     /* 보드 설계 높이 예산(트레이 위 14 여백) */
-  const rowStep = Math.max(56, Math.min(80, (budget - (L - 1) * 22 - 46) / 4));
-  const o = { H: H, L: L, K: Kx, Kx: Kx, Ky: Ky, Kt: Kt, ox: ox, oy: oy, tx: tx, ty: ty, rowStep: rowStep, trayBottom: H - TK_TRAY_BOT };
+  const sc = m.sc, cvTop = m.cvTop, btnBot = m.btnBot;
+  const Lpad = (L - 3) * 22;                                         /* 4층은 층 오프셋이 22 더 길다 */
+  const topSafe = Math.max(70, (btnBot + TK_SAFE_TOP - cvTop) / sc); /* 논리 y: 보드 최상단(타일 윗변) */
+  const botSafe = Math.max(topSafe + 120, raiseTop - (TK_SAFE_BOT + 2) / sc - TK_GLOW_PAD * Ky0); /* 논리 y: 타일 아랫변 */
+  const avail = botSafe - topSafe;                                   /* 논리: 보드가 쓸 수 있는 세로 창 */
+  let Ky = Ky0;
+  let rowStep = (avail / Ky - 90 - Lpad) / 4;                        /* 설계 높이 90+4·rs+Lpad */
+  if (rowStep > 80) rowStep = 80;
+  if (rowStep < 56) { rowStep = 56; const fitK = avail / (90 + 4 * 56 + Lpad); if (fitK < Ky) Ky = Math.max(0.8, fitK); }
+  const boardH = Ky * (90 + 4 * rowStep + Lpad);
+  const boardTop = topSafe + Math.max(0, (avail - boardH) / 2);     /* 안전창 안 세로 가운데 정렬 */
+  const oy = boardTop - Ky * 32;
+  const o = { H: H, L: L, K: Kx, Kx: Kx, Ky: Ky, Kt: Kt, ox: ox, oy: oy, tx: tx, ty: ty, rowStep: rowStep, trayBottom: H - TK_TRAY_BOT, boardTop: boardTop, boardBottom: boardTop + boardH, m: { sc: sc, cvTop: cvTop, btnBot: btnBot } };
   if (G) G._geom = o;
   return o;
 }
@@ -540,7 +570,8 @@ function tkRaisePopY(){ const g = tkXf(); return g.ty + g.Kt * 396; }    /* 논�
 function tkRelayout(G){
   if (!G || !G.cv) return;
   const nh = tkCanvasH();
-  if (nh !== G.H) { G.H = nh; G._geom = null; try { G.cv.style.aspectRatio = G.W + ' / ' + G.H; } catch (e) {} try { tkRecompute(G); } catch (e) {} }
+  G._geom = null; /* v67(#52419): 캔버스·버튼 실측 위치가 바뀌면(리사이즈·첫 페인트) 안전창도 다시 계산 */
+  if (nh !== G.H) { G.H = nh; try { G.cv.style.aspectRatio = G.W + ' / ' + G.H; } catch (e) {} try { tkRecompute(G); } catch (e) {} }
   V96.fitCanvas(G.cv, G.W, G.H);
 }
 function tkLayout(G, tile){

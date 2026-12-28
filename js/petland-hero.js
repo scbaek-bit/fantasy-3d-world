@@ -278,9 +278,42 @@ function nativeRigHero(cls,opt,g,gear){
   // Only native meshes in their original author-provided attachment transforms. No scaled duplicate holder.
   const TUNIC_TINT=0xdcc9a4;
   const tint=armorOn?(opt.tint!==undefined?opt.tint:gear.tint):TUNIC_TINT;
-  const owned=new Set(),ownedTextures=new Set(),clothMaps=new Map();
+  const owned=new Set(),ownedTextures=new Set(),clothMaps=new Map(),ownedGeos=new Set();
   // Keep the original palette for the selected preview rig, never the previous tint.
   const previewCloth = opt.preview && armorOn ? new Map() : null;
+  /* v67(#51551·#51567): 갑옷 해제(armorOn=false) 캐주얼 차림 — 부위별 정점 색으로 흰 반팔티(~상단 40% 소매) · 반바지 · 맨팔·맨다리 피부 · 운동화. */
+  function paintCasualOutfit(){
+    const mk=hex=>new THREE.Color(hex).convertSRGBToLinear();
+    const C_SHIRT=mk(0xf9f8f3),C_SHORTS=mk(0x3f74c9),C_SKIN=mk(0xf5bc98),C_SHOE=mk(0xe9ecf1),C_SOLE=mk(0xb8bfcc);
+    const partOf=o=>{
+      const nm=(o.name||'');
+      /* 1차: 메시 자체 이름 (Knight_ArmLeft · Rogue_LegRight · Mage_Body 등). 2차: 같은 리그의 부모 노드만 (뼈 이름 upperarml·lowerarmr 오탐 방지) */
+      const pick=n=>/Arm/i.test(n)?'arm':/Leg/i.test(n)?'leg':/(Body|Torso)/i.test(n)?'body':null;
+      const own=pick(nm);if(own)return own;
+      let cur=o.parent,d=0;while(cur&&cur!==model&&d++<4){const cn=cur.name||'';if(/^(Knight|Rogue|Mage)[_ ]/i.test(cn)){const pk=pick(cn);if(pk)return pk;}cur=cur.parent;}
+      return null;
+    };
+    model.traverse(o=>{
+      if(!(o.isMesh||o.isSkinnedMesh)||!o.geometry||!o.geometry.attributes||!o.geometry.attributes.position)return;
+      const part=partOf(o);if(!part)return;
+      let cur=o,hidden=false;while(cur&&cur!==model){if(cur.visible===false){hidden=true;break;}cur=cur.parent;}
+      if(hidden)return;
+      const g=o.geometry.clone();ownedGeos.add(g);o.geometry=g;
+      const pa=g.attributes.position,n=pa.count;let ymin=Infinity,ymax=-Infinity;
+      for(let i=0;i<n;i++){const y=pa.getY(i);if(y<ymin)ymin=y;if(y>ymax)ymax=y;}
+      const span=Math.max(1e-4,ymax-ymin);const col=new Float32Array(n*3);
+      for(let i=0;i<n;i++){
+        const f=(pa.getY(i)-ymin)/span;let c;
+        if(part==='arm')c=f>0.60?C_SHIRT:C_SKIN;                                  /* 반팔 소매 40% + 맨팔 피부 */
+        else if(part==='leg')c=f>0.46?C_SHORTS:(f>0.17?C_SKIN:(f>0.085?C_SHOE:C_SOLE)); /* 반바지 · 맨다리 · 운동화 */
+        else c=f>0.30?C_SHIRT:C_SHORTS;                                           /* 흰 반팔티 ↔ 반바지 허리선 */
+        col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;
+      }
+      g.setAttribute('color',new THREE.BufferAttribute(col,3));
+      const mats=Array.isArray(o.material)?o.material:[o.material];
+      mats.forEach(m=>{if(!m)return;m.vertexColors=true;m.map=null;m.color.setRGB(1,1,1);m.roughness=0.9;m.metalness=0.0;if(m.emissive){m.emissive.setHex(0);m.emissiveIntensity=0;}m.needsUpdate=true;});
+    });
+  }
   function tintCloth(material, hex){
     if(hex == null) return;
     const source = material.map;
@@ -314,7 +347,7 @@ function nativeRigHero(cls,opt,g,gear){
         c.roughness=.83;c.metalness=.03;
       }else if(c.color){
         if(previewCloth) previewCloth.set(c, {map:c.map, color:c.color.clone()});
-        tintCloth(c, tint);
+        if(armorOn) tintCloth(c, tint);
       }
       return c;};
     if(o.material)o.material=Array.isArray(o.material)?o.material.map(copy):copy(o.material);
@@ -322,6 +355,7 @@ function nativeRigHero(cls,opt,g,gear){
   if(!armorOn){
     const hideParts=D.STARTER_ARMOR_OFF_HIDE[cls]||[];
     model.traverse(o=>{if(o.name&&hideParts.includes(o.name))o.visible=false;});
+    try{ paintCasualOutfit(); }catch(e){}
     model.traverse(o=>{if((o.isMesh||o.isSkinnedMesh)&&o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(mm=>{if(mm){mm.roughness=Math.max(.88,mm.roughness||.88);mm.metalness=.02;if(mm.emissive){mm.emissive.setHex(0x000000);mm.emissiveIntensity=0;}}});}});
   }
   const byName=Object.fromEntries((g.animations||[]).map(a=>[a.name,a]));
@@ -558,7 +592,7 @@ function nativeRigHero(cls,opt,g,gear){
       for(let i=shots.length-1;i>=0;i--){const x=shots[i];x.t+=dt;const step=Math.min(dt,Math.max(0,x.life));x.life-=dt;const from=x.shot.position.clone();x.shot.position.addScaledVector(x.dir,x.speed*step);const contact=x.onStep?.(from,x.shot.position);if(contact){x.shot.position.set(contact.x,x.shot.position.y,contact.z);burst(x.shot.position,x.dir,magic?'magic':'bolt');clearShot(x);shots.splice(i,1);continue;}for(const r of x.shot.userData.rings||[]){r.rotation.z+=dt*9;r.rotation.y+=dt*4;}if(x.life<=0){if(x.land){x.onLand?.(x.land);burst(x.land,x.dir,'magic');}else if(opt.preview)burst(x.shot.position,x.dir,magic?'magic':'bolt');clearShot(x);shots.splice(i,1);}}
       tickEffects(dt);tickBladeTrail(dt);
       if(this._atkT>0){if(this._layer&&this._layer.on)this._layer.setMove(_curPlayerMoving(),_curPlayerSpeed());this._atkT-=dt;if(this._atkT<=0){this._atkT=0;shotEvent=null;if(this._layer&&this._layer.on)this._layer.off();/* v10.8(#45207): 공격 끝나고 이동 중이면 Idle 로 떠다니지 않고 즉시 Running_A 로 자연 연결 */const _sp=_curPlayerSpeed();this.play(_sp>0.8?'Running_A':'Idle');}}},
-    dispose(){disposed=true;if(bladeTrail){destroy(bladeTrail.mesh);bladeTrail=null;}if(charge){destroy(charge);charge=null;}for(const x of shots)clearShot(x);shots.length=0;for(const e of effects)destroy(e.root);effects.length=0;mixer.stopAllAction();mixer.uncacheRoot(model);for(const m of owned)m.dispose();for(const t of ownedTextures)t.dispose();},
+    dispose(){disposed=true;if(bladeTrail){destroy(bladeTrail.mesh);bladeTrail=null;}if(charge){destroy(charge);charge=null;}for(const x of shots)clearShot(x);shots.length=0;for(const e of effects)destroy(e.root);effects.length=0;mixer.stopAllAction();mixer.uncacheRoot(model);for(const m of owned)m.dispose();for(const t of ownedTextures)t.dispose();for(const gg of ownedGeos)gg.dispose();},
     inspect(){return {weapon:prop.name,offhand:shieldProp?.name||null,shot:!!shotEvent,bodyHeight:rawH*fit.scale.y,fitScale:fit.scale.y,visibleEquipment:[...boneR.children,...boneL.children].filter(x=>x.visible).map(x=>x.name),projectiles:shots.length,effects:effects.length,bladeTrailPoints:bladeTrail?.points.length||0,charging:!!charge,clothTextures:ownedTextures.size,attack:acts.Attack.getClip().name,attack2:acts.Attack2?acts.Attack2.getClip().name:null,attack3:acts.Attack3?acts.Attack3.getClip().name:null,skill:acts.Skill?acts.Skill.getClip().name:null,motions:Object.keys(acts),motionCount:Object.keys(acts).length,lastMotion:this._motion||null,weaponOn,armorOn,shieldOn,propVisible:prop.visible,shieldVisible:shieldProp?shieldProp.visible:null,hiddenArmorParts:(()=>{const out=[];model.traverse(o=>{if(o.name&&!o.visible&&/Helmet|Cape|Hat/.test(o.name))out.push(o.name);});return out;})()};}
   };
   _makeHeroLayer(api, mixer, acts);

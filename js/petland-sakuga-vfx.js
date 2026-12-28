@@ -107,6 +107,8 @@ function screenAngle(cam, x, y, z, dx, dz){
 }
 SAK.AIM = AIM; SAK.screenAngle = screenAngle;
 let _raf = null, _last = 0;
+/* v67(#52209): 프레임 UV 오프셋 — 반 텍셀 안쪽 블리드 가드(insetU) 포함 */
+function frameOffset(e, fr){ const base = fr * e.spanU; return e.mirror ? base + e.spanU - e.insetU : base + e.insetU; }
 function kick(){ if (_raf) return; _last = (typeof performance !== 'undefined' ? performance.now() : Date.now()); _raf = requestAnimationFrame(step); }
 function step(ts){
   const dt = Math.min(0.05, Math.max(0.001, (ts - _last) / 1000)); _last = ts;
@@ -114,13 +116,13 @@ function step(ts){
   for (let i = arr.length - 1; i >= 0; i--) {
     const e = arr[i]; e.t += dt;
     const fr = Math.floor(e.t * e.fps * e.speed);
-    if (e.loop && e.t < e.dur) { e.map.offset.x = e.mirror ? ((fr % e.frames) + 1) / e.frames : (fr % e.frames) / e.frames; if (e.follow) { e.sprite.position.set(e.follow.x, e.y, e.follow.z); } alive++; continue; }
+    if (e.loop && e.t < e.dur) { e.map.offset.x = frameOffset(e, fr % e.frames); if (e.follow) { e.sprite.position.set(e.follow.x, e.y, e.follow.z); } alive++; continue; }
     if (fr >= e.frames || e.t >= e.dur) {
       try { if (e.scene) e.scene.remove(e.sprite); e.mat.dispose(); e.map.dispose(); } catch (er) {}
       arr.splice(i, 1); continue;
     }
     alive++;
-    e.map.offset.x = e.mirror ? (fr + 1) / e.frames : fr / e.frames;
+    e.map.offset.x = frameOffset(e, fr);
     const u = e.t / e.dur;
     if (e.fade && u > 0.6) e.mat.opacity = e.opacity * Math.max(0, 1 - (u - 0.6) / 0.4);
     if (e.rise) { e.sprite.position.y = e.y + e.rise * u; }
@@ -151,17 +153,20 @@ SAK.play = function(scene, effect, o){
       const _p = screenAngle(o.cam, o.x || 0, _cy, o.z || 0, Math.sin(_cd), Math.cos(_cd));
       if (_p != null) { _aim = AIM[effect]; _phi = _p; _wdir = _cd; _mirror = o.flip != null ? !!o.flip : (Math.cos(_p) < 0); _rot0 = _mirror ? (_p - Math.PI + _aim) : (_p - _aim); }
     }
-    const map = bt.clone(); map.needsUpdate = true; map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping; map.repeat.set(_mirror ? -1 / frames : 1 / frames, 1); map.offset.set(_mirror ? 1 / frames : 0, 0);
+    const _spanU = 1 / frames, _insetU = Math.min(0.25 * _spanU, 0.5 / (Math.max(1, fw) * frames)), _stepU = _spanU - 2 * _insetU;
+    const map = bt.clone(); map.needsUpdate = true; map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping; map.repeat.set(_mirror ? -_stepU : _stepU, 1); map.offset.set(_mirror ? _spanU - _insetU : _insetU, 0);
     const mat = new THREE.SpriteMaterial({ map: map, transparent: true, opacity: o.opacity != null ? o.opacity : 1, depthWrite: false, depthTest: o.depthTest !== false, toneMapped: false, blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending });
     const sp = new THREE.Sprite(mat);
     const size = o.size || 2.4; const aspect = fw / Math.max(1, fh);
     sp.scale.set(size * aspect, size, 1);
-    sp.position.set(o.x || 0, o.y != null ? o.y : 1.0, o.z || 0);
+    /* v67(#52209): 바닥 파묻힘 가드 — 스프라이트 최하단이 지면(y=0) 아래로 내려가지 않게 최소 Y 보정 */
+    const _rawY = o.y != null ? o.y : 1.0; const _minY = size * 0.5 + 0.04; const _y = Math.max(_rawY, _minY);
+    sp.position.set(o.x || 0, _y, o.z || 0);
     sp.renderOrder = o.renderOrder != null ? o.renderOrder : 5;
     mat.rotation = _rot0;
     scene.add(sp);
     const dur = o.dur || (loop ? 1.0 : Math.max(0.08, (frames / Math.max(1, fps)) / (o.speed || 1)));
-    SAK.effect.push({ scene: scene, sprite: sp, mat: mat, map: map, t: 0, fps: fps || 24, speed: o.speed || 1, frames: frames, dur: dur, loop: !!loop && o.loop !== false, opacity: mat.opacity, fade: o.fade !== false, rise: o.rise || 0, rot: o.spin || 0, rot0: _rot0, grow: o.grow || 0, size: size, aspect: aspect, flip: _mirror, mirror: _mirror, dirAngle: _phi, dirWorld: _wdir, aim: _aim, effect: effect, pal: normPal(pal), id: hit.id, x: o.x || 0, y: o.y != null ? o.y : 1.0, z: o.z || 0, follow: o.follow || null });
+    SAK.effect.push({ scene: scene, sprite: sp, mat: mat, map: map, t: 0, fps: fps || 24, speed: o.speed || 1, frames: frames, dur: dur, loop: !!loop && o.loop !== false, opacity: mat.opacity, fade: o.fade !== false, rise: o.rise || 0, rot: o.spin || 0, rot0: _rot0, grow: o.grow || 0, size: size, aspect: aspect, flip: _mirror, mirror: _mirror, spanU: _spanU, insetU: _insetU, dirAngle: _phi, dirWorld: _wdir, aim: _aim, effect: effect, pal: normPal(pal), id: hit.id, x: o.x || 0, y: _y, z: o.z || 0, follow: o.follow || null });
     SAK.plays++; kick();
     return sp;
   } catch (e) { return null; }
