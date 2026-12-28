@@ -9,7 +9,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=62'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=63'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -720,19 +720,36 @@ UI.maybeStartVip = function(force){
 
 /* ---------------- 월드맵 ---------------- */
 const MAP_POIS = [
-  { id: 'plaza', ko: '광장', x: 0, z: 6, icon: 'home' }, { id: 'cafe', ko: '내 카페', x: -16, z: -6.5, icon: 'cup' }, { id: 'arena', ko: '결투장', x: 15.6, z: 5.0, icon: 'sword' },
-  { id: 'arcade', ko: '오락실', x: 7.4, z: -5.8, icon: 'gamepad' }, { id: 'pond', ko: '달빛 연못', x: -30, z: 24, icon: 'moon' }, { id: 'forest', ko: '속삭임 숲', x: -36, z: -34, icon: 'leaf' },
-  { id: 'meadow', ko: '햇살 들판', x: 30, z: -26, icon: 'flame' }, { id: 'ruins', ko: '고대 유적', x: 34, z: 32, icon: 'target' }, { id: 'dungeon', ko: '고대 던전', x: 44, z: -22, icon: 'bolt' },
-  { id: 'citadel', ko: '해골 성채 관문', x: 0, z: -84, icon: 'sword' }, { id: 'lake', ko: '달빛 호수', x: -66, z: 56, icon: 'moon' }, { id: 'deepforest', ko: '깊은 숲', x: -72, z: -62, icon: 'leaf' }, { id: 'hill', ko: '바람 언덕', x: 74, z: -56, icon: 'flame' }
+  { id: 'plaza', ko: '광장', x: 0, z: 6, icon: 'home', key: 1, art: 'assets/artpack/extras/crown.webp', tint: '#F5A91E', sub: '중앙 · 분수' },
+  { id: 'cafe', ko: '내 카페', x: -16, z: -6.5, icon: 'cup', key: 1, art: 'assets/artpack/extras/latte.webp', tint: '#E07B4F', sub: '서쪽 마을' },
+  { id: 'arena', ko: '결투장', x: 15.6, z: 5.0, icon: 'sword', key: 1, art: 'assets/artpack/milestones/grand_trophy.webp', tint: '#E4584B', sub: '남동 투기장' },
+  { id: 'arcade', ko: '오락실', x: 7.4, z: -5.8, icon: 'gamepad', key: 1, art: 'assets/artpack/milestones/puzzle_crown.webp', tint: '#7B5BF0', sub: '동쪽 상점가' },
+  { id: 'pond', ko: '달빛 연못', x: -30, z: 24, icon: 'moon', key: 1, art: 'assets/artpack/suika/moonflower.webp', tint: '#3D9BE9', sub: '남서 호수' },
+  { id: 'forest', ko: '속삭임 숲', x: -36, z: -34, icon: 'leaf', key: 1, art: 'assets/artpack/map-props/forest_tree.webp', tint: '#2E9E5B', sub: '북서 숲' },
+  { id: 'meadow', ko: '햇살 들판', x: 30, z: -26, icon: 'flame', key: 1, art: 'assets/artpack/extras/clover.webp', tint: '#8CC63F', sub: '북동 들판' },
+  { id: 'ruins', ko: '고대 유적', x: 34, z: 32, icon: 'target', key: 1, art: 'assets/artpack/map-props/swamp_ruins.webp', tint: '#A08A5E', sub: '남동 유적' },
+  { id: 'dungeon', ko: '고대 던전', x: 44, z: -22, icon: 'bolt', key: 1, art: 'assets/artpack/challenges/portal.webp', tint: '#6C4BD8', sub: '북동 던전' },
+  { id: 'citadel', ko: '해골 성채 관문', x: 0, z: -84, icon: 'sword' }, { id: 'lake', ko: '달빛 호수', x: -66, z: 56, icon: 'moon' },
+  { id: 'deepforest', ko: '깊은 숲', x: -72, z: -62, icon: 'leaf' }, { id: 'hill', ko: '바람 언덕', x: 74, z: -56, icon: 'flame' }
 ];
 UI.MAP_POIS = MAP_POIS;
 AUI.openWorldMap = function(){
   const m = $('#worldMapModal'); if (!m) return;
   const c = $('#worldMapCanvas'); if (c) { const ctx = c.getContext('2d'); W.drawMinimap(ctx, c.width); }
-  /* v9.9 (#42408): 스토리북 일러스트 월드맵(world-map-bg.jpg) 위에 랜드마크 핀을 정확히 배치 */
-  /* v44(?v=44): 고대 던전 [85,13] → [83,17] — 화이트-글라스 원형 핀(46px)이 지도 상단 테두리에 잘리지 않게 안쪽으로 (#41702) */
-  const _WMV99 = { forest: [16, 24], dungeon: [83, 17], meadow: [61, 27], plaza: [41, 46], arcade: [64, 46], arena: [52, 66], cafe: [26, 62], pond: [17, 82], ruins: [84, 78] };
-  const pins = $('#worldMapPins'); if (pins) { pins.classList.add('v99-map'); pins.innerHTML = MAP_POIS.map(p => { const v = _WMV99[p.id]; const left = v ? v[0] : (50 + p.x / 126 * 100), top = v ? v[1] : (50 + p.z / 126 * 100); return '<button type="button" class="wm-pin wm-' + p.id + (v ? ' wm-key' : ' wm-extra') + '" data-wm-go="' + p.id + '" style="left:' + left.toFixed(1) + '%;top:' + top.toFixed(1) + '%">' + UI.icon(p.icon) + '<span>' + p.ko + '</span></button>'; }).join(''); }
+  /* v63(?v=63): 월드 맵 — 세계 일러스트(world-map-bg.jpg) + 3D 입체 핀 9곳 + 구역 카드 그리드 */
+  const _WMV99 = { forest: [16, 24], dungeon: [82, 17], meadow: [60, 27], plaza: [41, 46], arcade: [63, 46], arena: [51, 67], cafe: [26, 62], pond: [17, 82], ruins: [83, 78] };
+  const keys = MAP_POIS.filter(p => p.key);
+  const pins = $('#worldMapPins');
+  if (pins) {
+    pins.className = 'wm-pins v63-wm-pins';
+    pins.innerHTML = keys.map(p => {
+      const v = _WMV99[p.id]; const left = v ? v[0] : (50 + p.x / 126 * 100), top = v ? v[1] : (50 + p.z / 126 * 100);
+      return '<button type="button" class="v63-pin' + (p.id === 'plaza' ? ' is-main' : '') + '" data-wm-go="' + p.id + '" style="left:' + left.toFixed(1) + '%;top:' + top.toFixed(1) + '%;--pin:' + (p.tint || '#FFFFFF') + '" aria-label="' + esc(p.ko) + ' 빠른 이동">' +
+        '<img class="v63-pin-art" src="' + p.art + AV + '" alt="" draggable="false"><span class="v63-pin-lbl">' + esc(p.ko) + '</span></button>';
+    }).join('');
+  }
+  const list = $('#worldMapList');
+  if (list) list.innerHTML = keys.map(p => '<button type="button" class="v63-wm-card" data-wm-go="' + p.id + '" style="--pin:' + (p.tint || '#CBD5DD') + '" aria-label="' + esc(p.ko) + ' 빠른 이동"><img src="' + p.art + AV + '" alt="" draggable="false"><span><b>' + esc(p.ko) + '</b><small>' + esc(p.sub || '') + '</small></span></button>').join('');
   m.classList.add('open'); m.setAttribute('aria-hidden', 'false');
   try { Sfx().open && Sfx().open(); } catch (e) {}
 };

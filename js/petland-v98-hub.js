@@ -156,7 +156,7 @@ V98.rowHtml = function(gid, a, g){
     '</div>' +
     '<div class="v98-act">' +
       '<button type="button" class="arc-play-btn v98-play" data-arc-start="' + gid + '" data-stage="' + stage + '">' + (gid === 'aqua' ? '헤엄치기' : gid === 'survival' ? '준비하기' : stage + '단계 시작') + '</button>' +
-      '<button type="button" class="arc-toggle-stages v98-more" aria-expanded="false">' + UI.icon('next') + '<span class="v98-more-lbl">탐험 지도</span></button>' +
+      '<button type="button" class="arc-toggle-stages v98-more" aria-expanded="false">' + UI.icon('next') + '<span class="v98-more-lbl">단계 펼치기</span></button>' +
     '</div>' +
     '<div class="v98-detail">' +
       '<p class="v98-desc">' + esc(def.desc) + '</p>' +
@@ -220,7 +220,7 @@ document.addEventListener('click', (e) => {
     setTimeout(() => {
       const open = !!(card && card.classList.contains('open'));
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      if (lbl) lbl.textContent = open ? '지도 접기 ▴' : '탐험 지도';
+      if (lbl) lbl.textContent = open ? '단계 접기 ▴' : '단계 펼치기';
     }, 0);
   } catch (er) {}
 });
@@ -272,7 +272,7 @@ function titleLive(){ return !!(D.app && D.app.mode === 'title') && !anyModalOpe
 /* v9.9 (#42395): 전체 메뉴 6타일 PNG 배지 (2×3) — 직업 변경 · 지도 · 뽑기 · 멀티 · 장비 · 배치 */
 (function(){
   try {
-    const MP = { hmClassSwitch: ['menu-class.png', '직업 변경', '클래스 변경권 필요'], hmMap: ['menu-map.png', '전체 지도', '빠른 이동'], hmGacha: ['menu-gacha.png', '보물 뽑기', '1× · 5× · 스킵'], hmMulti: ['menu-party.png', '멀티 · 방 초대', '친구와 함께'], hmHero: ['menu-equip.png', '캐릭터 · 장비', '클래스 · 스킬'], hmHudEdit: ['menu-layout.png', '배치', 'HUD 정렬 · 반전'] };
+    const MP = { hmClassSwitch: ['menu-class.png', '직업 변경', '클래스 변경권 필요'], hmMap: ['menu-map.png', '월드 맵', '빠른 이동'], hmGacha: ['menu-gacha.png', '보물 뽑기', '1× · 5× · 스킵'], hmMulti: ['menu-party.png', '멀티 · 방 초대', '친구와 함께'], hmHero: ['menu-equip.png', '캐릭터 · 장비', '클래스 · 스킬'], hmHudEdit: ['menu-layout.png', '배치', 'HUD 정렬 · 반전'] };
     function applyMenuIcons(){
       try {
         Object.keys(MP).forEach(id => { const b = document.getElementById(id); if (!b || b.getAttribute('data-png') === '1') return; const m = MP[id]; b.innerHTML = '<img class="hm-png" src="assets/ui/' + m[0] + '?v=37" alt="" draggable="false"><span class="hm-txt"><b>' + m[1] + '</b><small>' + m[2] + '</small></span>'; b.setAttribute('data-png', '1'); });
