@@ -68,7 +68,7 @@ function patchVfxAssets(){
 }
 
 /* ================================================================ 3) 장비 시스템 (#39837) */
-const EQ_RARY = { common: { ko: '커먼', cls: 'r-common' }, rare: { ko: '레어', cls: 'r-rare' }, epic: { ko: '에픽', cls: 'r-epic' }, legend: { ko: '전설', cls: 'r-legend' } };
+const EQ_RARY = { common: { ko: '일반', cls: 'r-common' }, rare: { ko: '희귀', cls: 'r-rare' }, epic: { ko: '영웅', cls: 'r-epic' }, legend: { ko: '전설', cls: 'r-legend' } };
 function mkWeapons(cls){
   const C = D.HERO_CLASSES[cls];
   return [

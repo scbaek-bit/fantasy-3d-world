@@ -14,11 +14,11 @@ D.WORLD_BOUND = 100;
 
 /* ---------------- 희귀도 · 속성 · 오라 ---------------- */
 D.RARITY = {
-  common:    { rank: 1, ko: '커먼',     en: 'Common',    color: '#cbd5e1', scale: 1.00 },
-  uncommon:  { rank: 2, ko: '언커먼',   en: 'Uncommon',  color: '#7fe08a', scale: 1.08 },
-  rare:      { rank: 3, ko: '레어',     en: 'Rare',      color: '#6fb0ff', scale: 1.18 },
-  legendary: { rank: 4, ko: '레전더리', en: 'Legendary', color: '#ffd45e', scale: 1.35 },
-  mythic:    { rank: 5, ko: '미식',     en: 'Mythic',    color: '#ff8ad0', scale: 1.55 }
+  common:    { rank: 1, ko: '일반',     en: 'Common',    color: '#cbd5e1', scale: 1.00 },
+  uncommon:  { rank: 2, ko: '고급',     en: 'Uncommon',  color: '#7fe08a', scale: 1.08 },
+  rare:      { rank: 3, ko: '희귀',     en: 'Rare',      color: '#6fb0ff', scale: 1.18 },
+  legendary: { rank: 4, ko: '전설',     en: 'Legendary', color: '#ffd45e', scale: 1.35 },
+  mythic:    { rank: 5, ko: '신화',     en: 'Mythic',    color: '#ff8ad0', scale: 1.55 }
 };
 D.RARITY_ORDER = ['common', 'uncommon', 'rare', 'legendary', 'mythic'];
 D.ELEM = {

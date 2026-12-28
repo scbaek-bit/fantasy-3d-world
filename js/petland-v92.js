@@ -376,6 +376,8 @@ function gachaRoll(){
   }
   g.evoGold = (g.evoGold || 0) + 2; return { kind: 'evoGold', rarity: 'legendary', label: '황금 진화 사탕 +2', amount: 2 };
 }
+/* v76(#50199): 뽑기 카드 등급 한글 통일 — LEGEND/RARE/UNCOMMON/COMMON 영문 라벨 노출 0 */
+function gachaRarKo(r){ return ({ legendary: '전설', epic: '영웅', rare: '희귀', uncommon: '고급', common: '일반' })[r] || '일반'; }
 function gachaRender(){
   const g = D.game; const tk = g.arcade.tickets || 0; const sub = $('#gachaTickets'); if (sub) sub.textContent = '뽑기권 ' + tk;
   const b1 = $('#gacha1'), b5 = $('#gacha5'), sk = $('#gachaSkip');
@@ -384,7 +386,7 @@ function gachaRender(){
   if (sk) { sk.disabled = !GACHA.busy || GACHA.skipped; sk.classList.toggle('ready', GACHA.busy && !GACHA.skipped); }
   const rv = $('#gachaReveal'); if (rv) {
     if (!GACHA.results.length) rv.innerHTML = '<div class="gacha-empty">보물 상자를 열어 뽑기권을 써 보세요!</div>';
-    else rv.innerHTML = GACHA.results.map((r, i) => '<div class="gacha-card r-' + r.rarity + (i < GACHA.revealed ? ' on' : '') + '" data-gi="' + i + '"><i class="gc-rar">' + (r.rarity === 'legendary' ? 'LEGEND' : r.rarity === 'rare' ? 'RARE' : r.rarity === 'uncommon' ? 'UNCOMMON' : 'COMMON') + '</i>' + (r.key ? '<img src="' + W.portrait(r.key) + '" alt="">' : '<span class="gc-ico">' + (r.kind === 'coin' ? '●' : r.kind === 'snack' ? '◆' : '★') + '</span>') + '<b>' + esc(r.label) + '</b></div>').join('') + '<div class="gacha-skip-hint">' + (GACHA.busy && !GACHA.skipped ? '스킵을 누르면 한 번에 공개!' : '') + '</div>';
+    else rv.innerHTML = GACHA.results.map((r, i) => '<div class="gacha-card r-' + r.rarity + (i < GACHA.revealed ? ' on' : '') + '" data-gi="' + i + '"><i class="gc-rar">' + gachaRarKo(r.rarity) + '</i>' + (r.key ? '<img src="' + W.portrait(r.key) + '" alt="">' : '<span class="gc-ico">' + (r.kind === 'coin' ? '●' : r.kind === 'snack' ? '◆' : '★') + '</span>') + '<b>' + esc(r.label) + '</b></div>').join('') + '<div class="gacha-skip-hint">' + (GACHA.busy && !GACHA.skipped ? '스킵을 누르면 한 번에 공개!' : '') + '</div>';
   }
   const chest = $('#gachaChest'); if (chest) chest.classList.toggle('opening', GACHA.busy);
 }

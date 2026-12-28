@@ -107,9 +107,9 @@ D.arcadeResult = function(gameId, res){
         S.legendDrops = (S.legendDrops || 0) + 1;
       } else if (roll < 0.07) {
         const r2 = Math.random();
-        if (r2 < 0.4) { g.treats += 3; drop = { tier: 'rare', kind: 'treat', label: '✨ 레어 드랍! 진화 사탕 +3' }; }
-        else if (r2 < 0.7) { S.tickets += 5; drop = { tier: 'rare', kind: 'ticket', label: '✨ 레어 드랍! 오락실 티켓 +5' }; }
-        else { g.evoGold = (g.evoGold || 0) + 1; drop = { tier: 'rare', kind: 'evoGold', label: '✨ 레어 드랍! 황금 진화 사탕 +1' }; }
+        if (r2 < 0.4) { g.treats += 3; drop = { tier: 'rare', kind: 'treat', label: '✨ 희귀 드랍! 진화 사탕 +3' }; }
+        else if (r2 < 0.7) { S.tickets += 5; drop = { tier: 'rare', kind: 'ticket', label: '✨ 희귀 드랍! 오락실 티켓 +5' }; }
+        else { g.evoGold = (g.evoGold || 0) + 1; drop = { tier: 'rare', kind: 'evoGold', label: '✨ 희귀 드랍! 황금 진화 사탕 +1' }; }
         S.rareDrops = (S.rareDrops || 0) + 1;
       }
     }
@@ -234,10 +234,10 @@ V96.buyExchange = function(id){
 
 /* ================================================================ 6) 10연 뽑기 (박스 흔들림 → 석회광선 → 카드 플립 → 천장 10/30/80) */
 D.GACHA_RATES = [
-  { tier: 'common',   ko: '커먼',  pct: 52.0, color: '#8fd0ff', reward: '코인 · 간식' },
-  { tier: 'uncommon', ko: '언커먼', pct: 30.0, color: '#7fe08a', reward: '진화 사탕 · 요리' },
-  { tier: 'rare',     ko: '레어',  pct: 12.0, color: '#3d8bff', reward: '황금 사탕 · 희귀 색 변종' },
-  { tier: 'epic',     ko: '에픽',  pct: 5.0,  color: '#9c3de8', reward: '에픽 색 변종 · 최고급 보상' },
+  { tier: 'common',   ko: '일반',  pct: 52.0, color: '#8fd0ff', reward: '코인 · 간식' },
+  { tier: 'uncommon', ko: '고급',  pct: 30.0, color: '#7fe08a', reward: '진화 사탕 · 요리' },
+  { tier: 'rare',     ko: '희귀',  pct: 12.0, color: '#3d8bff', reward: '황금 사탕 · 희귀 색 변종' },
+  { tier: 'epic',     ko: '영웅',  pct: 5.0,  color: '#9c3de8', reward: '영웅 색 변종 · 최고급 보상' },
   { tier: 'legend',   ko: '전설',  pct: 0.9,  color: '#ffc83d', reward: '전설/신화 펫 · 전설 색 변종' },
   { tier: 'mythic',   ko: '신화',  pct: 0.1,  color: '#ff3d9c', reward: '무지개 신화 펫! 확정' }
 ];
@@ -294,7 +294,7 @@ function gachaRender96(){
   const buy = (b, label, can) => { if (b) { if (!b._v96lbl) b._v96lbl = label; b.textContent = label; b.disabled = G96.busy || !can; } };
   buy(b1, '1× 뽑기', tk >= 1); buy(b5, '5× 뽑기', tk >= 5); buy(b10, '10× 뽑기', tk >= 10); buy(gemB, '보석 1× (30)', S.gems >= 30);
   if (sk) { sk.disabled = !G96.busy || G96.skipped; sk.classList.toggle('ready', G96.busy && !G96.skipped); }
-  const pv = $('#v96GachaPity'); if (pv) pv.innerHTML = '<span>천장 <b class="r">레어 ' + P.rare + '/10</b> · <b class="e">에픽 ' + P.epic + '/30</b> · <b class="l">전설 ' + P.legend + '/80</b></span>';
+  const pv = $('#v96GachaPity'); if (pv) pv.innerHTML = '<span>천장 <b class="r">희귀 ' + P.rare + '/10</b> · <b class="e">영웅 ' + P.epic + '/30</b> · <b class="l">전설 ' + P.legend + '/80</b></span>';
   const beam = $('#v96GachaBeam'); if (beam) beam.className = 'v96-beam' + (G96.beam ? ' on b-' + G96.beam : '');
   const rv = $('#gachaReveal');
   if (rv) {
@@ -329,7 +329,7 @@ V96.openGacha = function(){
     rates.innerHTML = '<b>투명 확률표</b><div class="vgr-grid">' + D.GACHA_RATES.map(r => '<span class="vgr t-' + r.tier + '" style="--tc:' + r.color + '"><i></i><b>' + r.ko + '</b><em>' + r.pct + '%</em><small>' + r.reward + '</small></span>').join('') + '</div>';
     body.appendChild(rates);
   }
-  const tip = m.querySelector('.gacha-tip'); if (tip) tip.innerHTML = '뽑기권은 오락실 클리어 · 경품 교환소에서, 보석은 7일 출석 · 패스 · 번들로 모아요! <b>10연마다 레어+ 확정!</b>';
+  const tip = m.querySelector('.gacha-tip'); if (tip) tip.innerHTML = '뽑기권은 오락실 클리어 · 경품 교환소에서, 보석은 7일 출석 · 패스 · 번들로 모아요! <b>10연마다 희귀+ 확정!</b>';
   gachaRender96(); m.classList.add('open'); m.setAttribute('aria-hidden', 'false');
   try { V96.sfx('select'); } catch (e) {}
 };

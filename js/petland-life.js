@@ -22,6 +22,17 @@ function thumbRig(){
   const dl = new THREE.DirectionalLight(0xfff2d8, 1.3); dl.position.set(2.5, 4, 3.5); _ts.add(dl);
   _tc = new THREE.PerspectiveCamera(30, 1, 0.05, 30);
 }
+function _thumbBlank(){
+  /* v76(#50174): 실기기 WebGL 지연/실패 시 투명·백지 PNG를 캐시하지 않는다 (빈 흰 칸 방지) */
+  try {
+    const gl = _tr && _tr.getContext ? _tr.getContext() : null; if (!gl) return false;
+    const w = _tr.domElement.width, h = _tr.domElement.height; if (!(w > 0 && h > 0)) return false;
+    const px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    let solid = 0, colored = 0;
+    for (let i = 0; i < px.length; i += 4) { const a = px[i + 3]; if (a > 24) { solid++; if (a > 40 && (px[i] < 236 || px[i + 1] < 236 || px[i + 2] < 236)) colored++; } }
+    return solid < 6 || colored < 6;
+  } catch (e) { return false; }
+}
 function bakeThumb(key, obj, opt){
   opt = opt || {};
   try {
@@ -32,7 +43,9 @@ function bakeThumb(key, obj, opt){
     const maxD = Math.max(sz.x, sz.y, sz.z) || 1; const dist = maxD * 1.75 + 0.4;
     const wrap = new THREE.Group(); obj.position.sub(ctr); wrap.add(obj); wrap.rotation.y = opt.ry != null ? opt.ry : 0.55; _ts.add(wrap);
     _tc.position.set(dist * 0.42, maxD * 0.55, dist * 0.9); _tc.lookAt(0, 0, 0);
-    _tr.render(_ts, _tc); const url = _tr.domElement.toDataURL('image/png');
+    _tr.render(_ts, _tc);
+    if (_thumbBlank()) { _ts.remove(wrap); return ''; }
+    const url = _tr.domElement.toDataURL('image/png');
     _ts.remove(wrap); W._thumbs[key] = url; return url;
   } catch (e) { return ''; }
 }

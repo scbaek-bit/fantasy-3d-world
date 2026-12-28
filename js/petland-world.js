@@ -401,6 +401,16 @@ W.renderPortrait = function(key){
   const h = 1.0;
   _prCam.position.set(0.25, h * 0.62, 2.35); _prCam.lookAt(0, h * 0.5, 0);
   _pr.render(_prScene, _prCam);
+  /* v76(#50174): 실기기 WebGL 지연/실패로 빈·백지 포트레이트가 캐시되지 않게 보장 */
+  try {
+    const _gl = _pr.getContext(); const _w = _pr.domElement.width, _h = _pr.domElement.height;
+    if (_gl && _w > 0 && _h > 0) {
+      const _px = new Uint8Array(_w * _h * 4); _gl.readPixels(0, 0, _w, _h, _gl.RGBA, _gl.UNSIGNED_BYTE, _px);
+      let _solid = 0, _col = 0;
+      for (let i = 0; i < _px.length; i += 4) { const a = _px[i + 3]; if (a > 24) { _solid++; if (a > 40 && (_px[i] < 236 || _px[i + 1] < 236 || _px[i + 2] < 236)) _col++; } }
+      if (_solid < 6 || _col < 6) { _prScene.remove(pet.group); pet.dispose(); return null; }
+    }
+  } catch (e) {}
   let url = null;
   try { url = _pr.domElement.toDataURL('image/png'); } catch (e) {}
   _prScene.remove(pet.group);

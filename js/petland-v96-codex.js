@@ -73,14 +73,14 @@ function pipsHtml(key){
 }
 function petCard(k, i){
   const g = D.game; const def = D.PETS[k]; const own = g.captured.filter(c => c.key === k);
-  const has = own.length > 0; const rar = D.RARITY[def.rarity]; const url = W.portrait(k);
+  const has = own.length > 0; const rar = D.RARITY[def.rarity]; const url = _cxPetSrc(k), pfb = _cxPetFb(k);
   const rarOwn = own.length; const best = own.slice().sort((a, b) => D.petTierIdx(b) - D.petTierIdx(a))[0];
   const tier = best ? D.petTier(best) : null; const col = best ? D.PET_COLOR_BY_ID[D.normColor(best.color)] : null;
   const rainbow = rarOwn >= D.PET_COLORS.length;
   if (has) {
     return '<button type="button" class="cx-cell has r-' + def.rarity + (UI.codexSel === k ? ' sel' : '') + (rainbow ? ' rainbow' : '') + '" data-key="' + k + '">' +
       '<span class="cx-no">' + String(i + 1).padStart(2, '0') + '</span>' +
-      '<span class="cx-pic"><img src="' + url + '" alt="' + esc(def.ko) + '" style="' + (col && col.tint != null ? 'filter:hue-rotate(0) saturate(1.25)' : '') + '"><i class="cx-aura" style="background:' + (col ? col.hex : rar.color) + '"></i></span>' +
+      '<span class="cx-pic">' + _cxImg(url, pfb, def.ko, '', (col && col.tint != null ? 'filter:hue-rotate(0) saturate(1.25)' : '')) + '<i class="cx-aura" style="background:' + (col ? col.hex : rar.color) + '"></i></span>' +
       '<span class="cx-rar" style="color:' + rar.color + '">' + rar.ko + '</span>' +
       '<span class="cx-name">' + esc(def.ko) + (rainbow ? ' 🌈' : '') + '</span>' +
       pipsHtml(k) +
@@ -89,17 +89,17 @@ function petCard(k, i){
   }
   return '<button type="button" class="cx-cell locked' + (UI.codexSel === k ? ' sel' : '') + '" data-key="' + k + '">' +
     '<span class="cx-no">' + String(i + 1).padStart(2, '0') + '</span>' +
-    '<span class="cx-pic"><img class="sil" src="' + url + '" alt="미발견 실루엣"></span>' +
+    '<span class="cx-pic">' + _cxImg(url, pfb, '미발견 실루엣', 'sil') + '</span>' +
     '<span class="cx-name">???</span>' + pipsHtml(k) +
     '<span class="cx-meta hint">' + esc(def.hint) + '</span>' +
     '<i class="cx-lock">' + UI.ICON.lock + '</i>' +
     '</button>';
 }
 function petDetail(k){
-  const g = D.game; const def = D.PETS[k]; const rar = D.RARITY[def.rarity]; const el = D.ELEM[def.elem]; const url = W.portrait(k);
+  const g = D.game; const def = D.PETS[k]; const rar = D.RARITY[def.rarity]; const el = D.ELEM[def.elem]; const url = _cxPetSrc(k), pfb = _cxPetFb(k);
   const own = g.captured.filter(c => c.key === k);
   if (!own.length) {
-    return '<div class="cd-hero locked"><img class="sil" src="' + url + '" alt="미발견 실루엣"><div class="cd-hero-info"><b>???</b><span class="cd-rar">아직 만나지 못한 친구</span><span class="cd-elem">' + def.role + ' · ' + el.ko + ' 속성</span></div></div>' +
+    return '<div class="cd-hero locked">' + _cxImg(url, pfb, '미발견 실루엣', 'sil') + '<div class="cd-hero-info"><b>???</b><span class="cd-rar">아직 만나지 못한 친구</span><span class="cd-elem">' + def.role + ' · ' + el.ko + ' 속성</span></div></div>' +
       '<div class="cd-hint big">' + UI.ICON.lock + ' 획득 힌트<br><b>' + esc(def.hint) + '</b></div>' +
       '<div class="cd-sub">색 변종 알 · 보물 뽑기 · 오락실 클리어로 이 친구의 6가지 색을 모두 모아 보세요!</div>';
   }
@@ -108,7 +108,7 @@ function petDetail(k){
   const need = D.xpNeed(ent.lvl); const isLeader = g.party[0] === ent.uid; const inParty = g.party.includes(ent.uid);
   const ownColors = ownedVariantColors(k);
   const varChips = D.PET_COLORS.map(c => { const has = ownColors.has(c.id); const e2 = own.find(x => D.normColor(x.color) === c.id); return '<button type="button" class="cd-var' + (has ? ' has' : '') + (has && e2 && e2.uid === ent.uid ? ' on' : '') + '" data-cd-var="' + (has && e2 ? e2.uid : '') + '" data-color="' + c.id + '" style="--vc:' + c.hex + '"' + (has ? '' : ' disabled') + '><i></i><span>' + c.ko + '</span></button>'; }).join('');
-  return '<div class="cd-hero"><img src="' + url + '" alt="' + esc(def.ko) + '"><div class="cd-hero-info"><b>' + esc(def.ko) + ' <em style="font-style:normal;font-size:12px;color:' + col.hex + '">· ' + col.ko + '</em></b><span class="cd-rar" style="color:' + rar.color + '">' + rar.ko + ' · ' + esc(def.role) + '</span><span class="cd-elem" style="color:' + el.hex + '">' + el.ko + ' 속성 · ' + tier.ko + ' ' + tier.scale.toFixed(2) + '×</span></div></div>' +
+  return '<div class="cd-hero">' + _cxImg(url, pfb, def.ko) + '<div class="cd-hero-info"><b>' + esc(def.ko) + ' <em style="font-style:normal;font-size:12px;color:' + col.hex + '">· ' + col.ko + '</em></b><span class="cd-rar" style="color:' + rar.color + '">' + rar.ko + ' · ' + esc(def.role) + '</span><span class="cd-elem" style="color:' + el.hex + '">' + el.ko + ' 속성 · ' + tier.ko + ' ' + tier.scale.toFixed(2) + '×</span></div></div>' +
     '<div class="cd-vars"><span class="cd-vtitle">색 변종 ' + ownColors.size + '/6' + (ownColors.size >= 6 ? ' · 🌈 레인보우 마스터!' : '') + '</span><div class="cd-vrow">' + varChips + '</div></div>' +
     '<div class="cd-row"><span>레벨</span><b>Lv.' + ent.lvl + '</b></div><div class="cd-xp"><i style="width:' + Math.min(100, Math.round(ent.xp / need * 100)) + '%"></i></div><div class="cd-sub">XP ' + ent.xp + ' / ' + need + '</div>' +
     '<div class="cd-row"><span>크기 티어</span><b style="color:' + tier.color + '">' + tier.ko + ' · ' + tier.scale + '×</b></div>' +
@@ -124,11 +124,47 @@ function petDetail(k){
 }
 /* v52(?v=54): 도감 3탭 아이콘 — 단색 선 SVG 금지 → 실제 게임 3D 컬러 썸네일(영웅·장비·가구) 사용 */
 const _V52_CLS_ART = { knight: 'assets/brand/starter-knight.webp', mage: 'assets/brand/starter-mage.webp', ranger: 'assets/brand/starter-ranger.webp', barbarian: 'assets/artpack/survival-aqua/typhoon_axes.webp', rogue: 'assets/artpack/survival-aqua/dagger.webp', paladin: 'assets/artpack/survival-aqua/celestial_sword.webp', ninja: 'assets/artpack/survival-aqua/thousand_daggers.webp', witch: 'assets/artpack/survival-aqua/hellfire_meteor.webp', blackknight: 'assets/artpack/survival-aqua/sword.webp', vampire: 'assets/artpack/survival-aqua/gauntlet.webp', druid: 'assets/artpack/survival-aqua/starlight_bow.webp', cleric: 'assets/artpack/survival-aqua/sanctuary_barrier.webp' };
-/* 기본 5클래스만 3D 영웅 썸네일이 정확히 구워져 있음 — v96 추가 7클래스는 기사 썸네일로 폴백되므로 컬러 아트 사용 */
-const _V52_3D_OK = { knight: 1, barbarian: 1, mage: 1, rogue: 1, ranger: 1 };
-function _v52ClsImg(k){ if (_V52_3D_OK[k]) { try { const t = W.assetThumb ? W.assetThumb('gear:' + k) : ''; if (t) return t; } catch (e) {} } return _V52_CLS_ART[k] || ''; }
-function _v52EqImg(e){ try { const t = W.assetThumb ? W.assetThumb('eq:' + e.id) : ''; if (t) return t; } catch (er) {} return ''; }
-function _v52FurnImg(f){ try { const t = W.assetThumb ? W.assetThumb('furn:' + f.id) : ''; if (t) return t; } catch (er) {} return ''; }
+/* v76(#50174): 정적 3D WebP 아이콘 우선 매핑 — 실기기에서 WebGL bakeThumb 지연/실패해도 빈 흰 칸이 남지 않게 보장 */
+const CX_ART = 'assets/artpack/';
+const CX_PET_ART = {
+  dog: CX_ART + 'customers/dog_happy.webp', cat: CX_ART + 'suika/strawberry_cat.webp', bunny: CX_ART + 'customers/rabbit_happy.webp', chick: CX_ART + 'customers/chick_happy.webp',
+  pig: CX_ART + 'customers/pig_happy.webp', cow: CX_ART + 'suika/milk.webp', fish: CX_ART + 'suika/fish.webp', crab: CX_ART + 'survival-aqua/shrimp.webp',
+  fox: CX_ART + 'suika/apple_fox.webp', deer: CX_ART + 'customers/sheep_happy.webp', penguin: CX_ART + 'suika/blueberry_penguin.webp', bee: CX_ART + 'suika/orange_bee.webp',
+  beaver: CX_ART + 'customers/raccoon_happy.webp', koala: CX_ART + 'customers/bear_happy.webp', hog: CX_ART + 'customers/pig_angry.webp', parrot: CX_ART + 'suika/butterfly.webp',
+  caterpillar: CX_ART + 'suika/kiwi_frog.webp', monkey: CX_ART + 'customers/bear_wait.webp', giraffe: CX_ART + 'suika/lemon_chick.webp', elephant: CX_ART + 'customers/penguin_happy.webp',
+  lion: CX_ART + 'customers/fox_happy.webp', panda: CX_ART + 'suika/pineapple_panda.webp', tiger: CX_ART + 'suika/melon_tiger.webp', polar: CX_ART + 'customers/bear_happy.webp'
+};
+const CX_GEAR_W = {
+  knight: ['sword', 'holy_slash', 'celestial_sword'], barbarian: ['axe', 'axe', 'typhoon_axes'], mage: ['orb', 'ice_lance', 'hellfire_meteor'], rogue: ['dagger', 'thousand_daggers', 'celestial_slash'],
+  ranger: ['arrow', 'boomerang', 'starlight_bow'], paladin: ['sword', 'holy_slash', 'celestial_sword'], ninja: ['dagger', 'thousand_daggers', 'celestial_slash'], witch: ['orb', 'fireball', 'hellfire_meteor'],
+  blackknight: ['sword', 'axe', 'holy_slash'], vampire: ['whip', 'gauntlet', 'hellfire_meteor'], druid: ['arrow', 'boomerang', 'starlight_bow'], cleric: ['orb', 'aura', 'sanctuary_barrier']
+};
+const CX_SHIELD_ART = [CX_ART + 'boosters-a/shield_bubble.webp', CX_ART + 'milestones/sky_badge.webp'];
+const CX_FURN_ART = {
+  rug: CX_ART + 'extras/pillow.webp', chair: CX_ART + 'map-props/forest_stall.webp', table: CX_ART + 'extras/tea.webp', plant: CX_ART + 'map-props/desert_cactus.webp',
+  lamp: CX_ART + 'map-props/swamp_lantern.webp', burger: CX_ART + 'extras/sandwich.webp', shelf: CX_ART + 'map-props/forest_stall.webp', counter: CX_ART + 'map-props/volcano_smith.webp',
+  sofa: CX_ART + 'suika/slipper.webp', bed: CX_ART + 'map-props/snow_cabin.webp', books: CX_ART + 'suika/book.webp', ptable: CX_ART + 'extras/latte.webp',
+  cushion: CX_ART + 'extras/pillow.webp', stove: CX_ART + 'extras/croissant.webp', armchair: CX_ART + 'map-props/forest_cottage.webp', gtable: CX_ART + 'suika/cake.webp',
+  sweet: CX_ART + 'suika/teacup.webp', treatstand: CX_ART + 'mechanics/cupcake.webp', melonpot: CX_ART + 'suika/watermelon_king.webp', molehill: CX_ART + 'map-props/swamp_hut.webp'
+};
+const CX_FB = { pet: CX_ART + 'customers/dog_happy.webp', cls: _V52_CLS_ART.knight, gear: CX_ART + 'survival-aqua/sword.webp', furn: CX_ART + 'extras/pillow.webp' };
+function cxGearArt(e){
+  if (!e) return CX_FB.gear;
+  if (e.slot === 'shield') return CX_SHIELD_ART[(e.style === 'B' || /_s1$/.test(e.id || '')) ? 1 : 0];
+  const arr = CX_GEAR_W[e.cls] || CX_GEAR_W.knight;
+  const i = (e.style === 'C' || /_w2$/.test(e.id || '')) ? 2 : (e.style === 'B' || /_w1$/.test(e.id || '')) ? 1 : 0;
+  return CX_ART + 'survival-aqua/' + (arr[i] || arr[0]) + '.webp';
+}
+function _cxImg(src, fb, alt, cls, style){
+  const s = src || fb || CX_FB.gear; const f = fb || CX_FB.gear; const isBake = String(s).indexOf('data:') === 0;
+  return '<img src="' + s + '" alt="' + esc(alt || '') + '"' + (cls ? ' class="' + cls + '"' : '') + (style ? ' style="' + style + '"' : '') + ' data-cx-fb="' + f + '"' + (isBake ? ' data-cx-bake="1"' : '') + ' draggable="false">';
+}
+function _cxPetSrc(k){ try { const t = W.portrait ? W.portrait(k) : ''; if (t) return t; } catch (e) {} return CX_PET_ART[k] || CX_FB.pet; }
+function _cxPetFb(k){ return CX_PET_ART[k] || CX_FB.pet; }
+function _v52ClsImg(k){ return _V52_CLS_ART[k] || (W.assetThumb ? W.assetThumb('gear:' + k) : '') || CX_FB.cls; }
+function _v52EqImg(e){ const st = cxGearArt(e); if (st) return st; try { const t = W.assetThumb ? W.assetThumb('eq:' + e.id) : ''; if (t) return t; } catch (er) {} return CX_FB.gear; }
+function _v52FurnImg(f){ try { const t = W.assetThumb ? W.assetThumb('furn:' + f.id) : ''; if (t) return t; } catch (er) {} return CX_FURN_ART[f.id] || CX_FB.furn; }
+function _v52FurnFb(f){ return CX_FURN_ART[f.id] || CX_FB.furn; }
 function charsTab(){
   const g = D.game; const used = (g.hero && g.hero.used) || {}; const cur = (g.hero || {}).cls || 'knight';
   const usedTints = (g.hero && g.hero.tintsUsed) || {};
@@ -138,17 +174,18 @@ function charsTab(){
   return _charBanner + '<div class="v96-cxgrid chars">' + D.HERO_ORDER.map(k => {
     const c = D.HERO_CLASSES[k]; const isCur = k === cur; const has = !!used[k];
     const _ci = _v52ClsImg(k); const _skN = has ? D.HERO_TINTS.filter((_, i) => usedTints[i]).length : 0;
-    return '<div class="v96-charcard' + (isCur ? ' on' : '') + (has ? ' has' : '') + '"><span class="vc-ico"><img src="' + _ci + '" alt="' + esc(c.ko) + '"></span><b>' + esc(c.ko) + '</b><small>' + esc(c.role.split(' · ')[0]) + '</small><span class="vc-pips" aria-label="스킨 ' + _skN + '/' + D.HERO_TINTS.length + '">' + D.HERO_TINTS.map((t, i) => '<i class="' + (has && usedTints[i] ? 'on' : '') + '" style="background:' + (t.hex != null ? '#' + t.hex.toString(16).padStart(6, '0') : '#fff') + '"></i>').join('') + '</span>' + (isCur ? '<em>사용 중</em>' : has ? '<em>경험함</em>' : '') + '</div>';
+    return '<div class="v96-charcard' + (isCur ? ' on' : '') + (has ? ' has' : '') + '"><span class="vc-ico">' + _cxImg(_ci, _V52_CLS_ART[k] || CX_FB.cls, c.ko) + '</span><b>' + esc(c.ko) + '</b><small>' + esc(c.role.split(' · ')[0]) + '</small><span class="vc-pips" aria-label="스킨 ' + _skN + '/' + D.HERO_TINTS.length + '">' + D.HERO_TINTS.map((t, i) => '<i class="' + (has && usedTints[i] ? 'on' : '') + '" style="background:' + (t.hex != null ? '#' + t.hex.toString(16).padStart(6, '0') : '#fff') + '"></i>').join('') + '</span>' + (isCur ? '<em>사용 중</em>' : has ? '<em>경험함</em>' : '') + '</div>';
   }).join('') + '</div>';
 }
-function rarKo(r){ return ({ common: '커먼', rare: '레어', epic: '에픽', legend: '전설' })[r] || String(r || '').toUpperCase(); }
+/* v76(#50199): 등급 한글 통일 — COMMON/RARE/EPIC/LEGEND 영문 라벨 노출 0 */
+function rarKo(r){ const k = String(r == null ? '' : r).toLowerCase(); return ({ common: '일반', uncommon: '고급', rare: '희귀', epic: '영웅', legend: '전설', legendary: '전설', mythic: '신화' })[k] || '일반'; }
 function gearTab(){
   const g = D.game; const cls = (g.hero || {}).cls || 'knight'; const eq = (g.hero && g.hero.equip) || {};
   const list = D.EQUIPS || []; const ownedN = list.filter(e => e.cost === 0 || (g.hero.owned && g.hero.owned[e.id])).length;
   return '<div class="v96-cxprogress"><b>장비 ' + ownedN + '/' + list.length + '</b><span>전설 장비는 경품 교환소에서도 교환할 수 있어요!</span></div><div class="v96-cxgrid gear">' + list.map(e => {
     const own = e.cost === 0 || (g.hero.owned && g.hero.owned[e.id]); const cur = cls === e.cls; const on = eq[e.slot] === e.id;
     const _gi = _v52EqImg(e);
-    return '<div class="v96-gearcard r-' + e.rarity + (own ? ' has' : '') + (cur ? ' curclass' : '') + (on ? ' on' : '') + '"><span class="vg-ico">' + (_gi ? '<img src="' + _gi + '" alt="' + esc(e.ko) + '">' : '<span class="vg-eq">' + (e.slot === 'shield' ? '🛡️' : '⚔️') + '</span>') + '</span><b>' + esc(e.ko) + '</b><small>' + esc((D.HERO_CLASSES[e.cls] || {}).ko || e.cls) + ' · ' + esc(rarKo(e.rarity)) + '</small>' + (on ? '<em>장착 중</em>' : own ? '<em>보유</em>' : '<em>미보유</em>') + '</div>';
+    return '<div class="v96-gearcard r-' + e.rarity + (own ? ' has' : '') + (cur ? ' curclass' : '') + (on ? ' on' : '') + '"><span class="vg-ico">' + _cxImg(_gi, cxGearArt(e) || CX_FB.gear, e.ko) + '</span><b>' + esc(e.ko) + '</b><small>' + esc((D.HERO_CLASSES[e.cls] || {}).ko || e.cls) + ' · ' + esc(rarKo(e.rarity)) + '</small>' + (on ? '<em>장착 중</em>' : own ? '<em>보유</em>' : '<em>미보유</em>') + '</div>';
   }).join('') + '</div>';
 }
 function furnTab(){
@@ -156,7 +193,7 @@ function furnTab(){
   return '<div class="v96-cxprogress"><b>가구 ' + ownedN + '/' + list.length + '</b><span>카페에 놓으면 매력도가 올라가요!</span></div><div class="v96-cxgrid furn">' + list.map(f => {
     const own = g.furniture && g.furniture[f.id] && g.furniture[f.id].n > 0; const placed = Object.values(g.furnSlots || {}).includes(f.id);
     const _fi = _v52FurnImg(f);
-    return '<div class="v96-furncard' + (own ? ' has' : '') + (placed ? ' on' : '') + '"><span class="vf-ico">' + (_fi ? '<img src="' + _fi + '" alt="' + esc(f.ko) + '">' : '<span class="vf-eq">🪑</span>') + '</span><b>' + esc(f.ko) + '</b><small>매력 +' + f.charm + (f.limited ? ' · 한정' : '') + '</small>' + (placed ? '<em>배치됨</em>' : own ? '<em>보유</em>' : '<em>미보유</em>') + '</div>';
+    return '<div class="v96-furncard' + (own ? ' has' : '') + (placed ? ' on' : '') + '"><span class="vf-ico">' + _cxImg(_fi, _v52FurnFb(f), f.ko) + '</span><b>' + esc(f.ko) + '</b><small>매력 +' + f.charm + (f.limited ? ' · 한정' : '') + '</small>' + (placed ? '<em>배치됨</em>' : own ? '<em>보유</em>' : '<em>미보유</em>') + '</div>';
   }).join('') + '</div>';
 }
 
@@ -205,12 +242,69 @@ UI.renderCodex = function(){
     grid.style.display = '';
     if (det) { det.style.display = 'none'; det.innerHTML = ''; }
   }
+  try { cxSchedule(tab); } catch (e) {}
 };
 function listLen(tab){
   if (tab === 'gear') { const g = D.game; return (D.EQUIPS || []).filter(e => e.cost === 0 || (g.hero.owned && g.hero.owned[e.id])).length + '/' + (D.EQUIPS || []).length; }
   if (tab === 'furn') { const g = D.game; const l = D.FURNITURE || []; return l.filter(f => g.furniture && g.furniture[f.id] && g.furniture[f.id].n > 0).length + '/' + l.length; }
   return '';
 }
+/* v76(#50174): 탭 오픈 즉시 재렌더 + rAF 지연 리프레시 — WebGL 썸네일 bake 지연/실패로 빈 흰 칸이 남지 않게 보장 */
+let _cxRafId = 0, _cxLateId = 0, _cxLate2Id = 0, _cxSigAtRender = '', _cxRerenderBusy = false, _cxProbeCv = null;
+function cxSig(){ try { return Object.keys(W._thumbs || {}).length + '/' + Object.keys(W.PORTRAITS || {}).length; } catch (e) { return ''; } }
+function cxSwapFb(im){
+  try { const fb = im && im.getAttribute ? im.getAttribute('data-cx-fb') : ''; if (fb && im.getAttribute('src') !== fb) { im.setAttribute('src', fb); im.classList.add('cx-fb'); return true; } } catch (e) {}
+  return false;
+}
+function cxBadBake(im){
+  try {
+    if (!im || !im.complete || !(im.naturalWidth > 0)) return false;
+    if ((im.getAttribute('src') || '').indexOf('data:') !== 0) return false;
+    if (!_cxProbeCv) { _cxProbeCv = document.createElement('canvas'); _cxProbeCv.width = _cxProbeCv.height = 20; }
+    const x = _cxProbeCv.getContext('2d', { willReadFrequently: true }); if (!x) return false;
+    x.clearRect(0, 0, 20, 20); x.drawImage(im, 0, 0, 20, 20);
+    const d = x.getImageData(0, 0, 20, 20).data; let solid = 0, colored = 0;
+    for (let i = 0; i < d.length; i += 4) { const a = d[i + 3]; if (a > 24) { solid++; if (a > 40 && (d[i] < 236 || d[i + 1] < 236 || d[i + 2] < 236)) colored++; } }
+    return solid < 6 || colored < 6;
+  } catch (e) { return false; }
+}
+function cxSweep(){
+  try {
+    const ims = $$('#codexModal img[data-cx-fb]');
+    for (let i = 0; i < ims.length; i++) {
+      const im = ims[i];
+      if (!im._cxWatch) {
+        im._cxWatch = true;
+        im.addEventListener('error', function () { cxSwapFb(this); });
+        im.addEventListener('load', function () { try { if ((this.getAttribute('src') || '').indexOf('data:') === 0 && cxBadBake(this)) cxSwapFb(this); } catch (e) {} });
+      }
+      if (im.complete && im.naturalWidth > 0 && (im.getAttribute('src') || '').indexOf('data:') === 0 && cxBadBake(im)) cxSwapFb(im);
+    }
+  } catch (e) {}
+}
+function cxCheckRefresh(tab){
+  cxSweep();
+  if (tab === 'furn') { try { if (W.bakeThumbs) W.bakeThumbs(); } catch (e) {} }
+  if (!_cxRerenderBusy && cxSig() !== _cxSigAtRender) { _cxRerenderBusy = true; try { UI.renderCodex(); } catch (e) {} _cxRerenderBusy = false; return true; }
+  return false;
+}
+function cxSchedule(tab){
+  _cxSigAtRender = cxSig();
+  try { cancelAnimationFrame(_cxRafId); } catch (e) {}
+  try { clearTimeout(_cxLateId); clearTimeout(_cxLate2Id); } catch (e) {}
+  _cxRafId = requestAnimationFrame(function () {
+    if (cxCheckRefresh(tab)) return;
+    _cxLateId = setTimeout(function () {
+      if (cxCheckRefresh(tab)) return;
+      _cxLate2Id = setTimeout(function () { cxCheckRefresh(tab); }, 1100);
+    }, 360);
+  });
+}
+document.addEventListener('error', function (e) {
+  const t = e && e.target; if (!t || t.tagName !== 'IMG') return;
+  if (!t.closest || !t.closest('#codexModal')) return;
+  cxSwapFb(t);
+}, true);
 /* 변종 선택 클릭 (캡처로 기존 핸들러보다 먼저) */
 document.addEventListener('click', (e) => {
   const v = e.target.closest && e.target.closest('[data-cd-var]'); if (!v) return;
@@ -223,7 +317,8 @@ UI.openCodex = function(sel){ if (sel) UI.codexTab = 'pets'; return _openCodex.a
 
 V96.api = V96.api || {};
 Object.assign(V96.api, {
-  codexState(){ return { open: !!($('#codexModal') && $('#codexModal').classList.contains('open')), tab: UI.codexTab, tabs: $$('#codexTabs .v96-cxtab').map(x => x.textContent), cells: $$('#codexGrid .cx-cell').length, pips: $$('#codexGrid .cx-pip').length, pipsOn: $$('#codexGrid .cx-pip.on').length, wide: !!$('#codexGrid.v96-wide'), sub: ($('#codexSub') || {}).textContent || '', detail: ($('#codexDetail') || {}).textContent ? ($('#codexDetail').textContent.slice(0, 400)) : '', varChips: $$('#codexDetail .cd-var').length, chars: $$('.v96-charcard').length, gears: $$('.v96-gearcard').length, furn: $$('.v96-furncard').length, cardImgs: $$('#codexGrid .v96-charcard img, #codexGrid .v96-gearcard img, #codexGrid .v96-furncard img').length, cardImgsOk: $$('#codexGrid .v96-charcard img, #codexGrid .v96-gearcard img, #codexGrid .v96-furncard img').filter(im => im.complete && im.naturalWidth > 0).length, svgLeft: $$('#codexGrid .v96-charcard svg, #codexGrid .v96-gearcard svg, #codexGrid .v96-furncard svg').length }; },
+  codexState(){ return { open: !!($('#codexModal') && $('#codexModal').classList.contains('open')), tab: UI.codexTab, tabs: $$('#codexTabs .v96-cxtab').map(x => x.textContent), cells: $$('#codexGrid .cx-cell').length, pips: $$('#codexGrid .cx-pip').length, pipsOn: $$('#codexGrid .cx-pip.on').length, wide: !!$('#codexGrid.v96-wide'), sub: ($('#codexSub') || {}).textContent || '', detail: ($('#codexDetail') || {}).textContent ? ($('#codexDetail').textContent.slice(0, 400)) : '', varChips: $$('#codexDetail .cd-var').length, chars: $$('.v96-charcard').length, gears: $$('.v96-gearcard').length, furn: $$('.v96-furncard').length, cardImgs: $$('#codexGrid .v96-charcard img, #codexGrid .v96-gearcard img, #codexGrid .v96-furncard img').length, cardImgsOk: $$('#codexGrid .v96-charcard img, #codexGrid .v96-gearcard img, #codexGrid .v96-furncard img').filter(im => im.complete && im.naturalWidth > 0).length, svgLeft: $$('#codexGrid .v96-charcard svg, #codexGrid .v96-gearcard svg, #codexGrid .v96-furncard svg').length,
+    allImgs: $$('#codexModal img').length, allImgsOk: $$('#codexModal img').filter(im => im.complete && im.naturalWidth > 0).length, brokenImgs: $$('#codexModal img').filter(im => im.complete && !(im.naturalWidth > 0)).length, bakeImgs: $$('#codexModal img[data-cx-bake]').length, fbSwapped: $$('#codexModal img.cx-fb').length, emojiLeft: $$('#codexModal .vg-eq, #codexModal .vf-eq').length, staticArt: $$('#codexModal img[src*="assets/artpack/"], #codexModal img[src*="assets/brand/"]').length, engGrades: ((($('#codexGrid') || {}).innerText || '').match(/\b(COMMON|UNCOMMON|RARE|EPIC|LEGEND|LEGENDARY|MYTHIC)\b/g) || []).length, sampleSrc: ($$('#codexGrid img')[0] || {}).getAttribute ? String(($$('#codexGrid img')[0] || {}).getAttribute('src') || '').slice(0, 80) : '' }; },
   codexTab(t){ UI.codexTab = t || 'pets'; UI.renderCodex(); return V96.api.codexState(); },
   codexDetail(key, uid){ if (key) UI.codexSel = key; if (uid) UI.codexVar = uid; UI.renderCodex(); return V96.api.codexState(); }
 });

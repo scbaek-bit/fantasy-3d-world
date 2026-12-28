@@ -3262,11 +3262,11 @@ function rewardPetBuff(){ pets.forEach(p => { p.betrayed = false; p.sulkT = 0; p
 
 /* ---------------- v7.6 Kenney Cube Pets 24종 + 희귀도 차별화 (Common 1.0× → Mythic 1.55×) ---------------- */
 const PET_RARITY = {
-  common:    { rank: 1, ko: '커먼',     scale: 1.00, color: '#cfd8e3' },
-  uncommon:  { rank: 2, ko: '언커먼',   scale: 1.08, color: '#7fe08a' },
-  rare:      { rank: 3, ko: '레어',     scale: 1.18, color: '#6fb0ff' },
-  legendary: { rank: 4, ko: '레전더리', scale: 1.35, color: '#ffd45e' },
-  mythic:    { rank: 5, ko: '미식',     scale: 1.55, color: '#ff8ad0' }
+  common:    { rank: 1, ko: '일반',     scale: 1.00, color: '#cfd8e3' },
+  uncommon:  { rank: 2, ko: '고급',     scale: 1.08, color: '#7fe08a' },
+  rare:      { rank: 3, ko: '희귀',     scale: 1.18, color: '#6fb0ff' },
+  legendary: { rank: 4, ko: '전설',     scale: 1.35, color: '#ffd45e' },
+  mythic:    { rank: 5, ko: '신화',     scale: 1.55, color: '#ff8ad0' }
 };
 const CUBE_PETS = {
   dog:         { ko: '강아지',   icon: '🐶', rarity: 'common',    elem: 'smoke',     role: 'ranged' },
@@ -7067,7 +7067,7 @@ const LOAD_CARDS = [
   { img: 'assets/ui/cards/card-cook.webp', tag: '보물 쿡 주방', tip: '팁 · 보물 쿡 주방에서 썰기 → 지글지글 → 뒤집기 → 서빙! PERFECT 타이밍으로 황금버거를 완성하세요.' },
   { img: 'assets/ui/cards/card-plaza.webp', tag: '보물 쿡 광장', tip: '팁 · 광장의 상점·대장간·내 집·보물 쿡 주방·고대 던전 문 앞에서 「들어가기」를 누르면 진짜 실내로 들어가요.' },
   { img: 'assets/ui/cards/card-dungeon.webp', tag: '해골 군주 던전', tip: '팁 · 던전과 황혼 묘지에서 황금 보물상자를 열면 희귀 재료와 큐브 펫을 얻어요!' },
-  { img: 'assets/ui/cards/card-pets.webp', tag: '큐브 펫 24종', tip: '팁 · 야생 큐브 펫에게 다가가 친구가 되면 파티에 합류해요! 레전더리·신화 큐브 펫은 몸집도 크고 오라가 번쩍여요!' }
+  { img: 'assets/ui/cards/card-pets.webp', tag: '큐브 펫 24종', tip: '팁 · 야생 큐브 펫에게 다가가 친구가 되면 파티에 합류해요! 전설·신화 큐브 펫은 몸집도 크고 오라가 번쩍여요!' }
 ];
 let loadCardI = 0, loadCardTimer = null, loadCardPreloaded = [];
 function setLoadCard(i){
@@ -8683,7 +8683,7 @@ function adminGiveGiantDragon(){
   GAME.party = [entry.id].concat((GAME.party || []).filter(x => x !== entry.id)).slice(0, 3);
   GAME.story.flags.dragonFriend = true;
   refreshPets(); updateHUD(); saveGame();
-  banner('🐾 미식(1.55×) 큐브 펫 「' + entry.name + '」 지급! [타기] 버튼으로 탑승 질주!', 'shiny');
+  banner('🐾 신화(1.55×) 큐브 펫 「' + entry.name + '」 지급! [타기] 버튼으로 탑승 질주!', 'shiny');
   Sfx.forgeSuccess(); Sfx.ult(); vibrate([20, 40, 30]);
   spawnBeam(player.pos.x + Math.sin(player.facing) * 2, player.pos.z + Math.cos(player.facing) * 2, 0xff7a2e, { dur: 2.0, r: 0.8 });
   return entry;
@@ -12389,7 +12389,7 @@ window.FANTASY = {
     buyCombo(){ return buyNextCombo(); },
     setComboUnlocked(i){ if (GAME.comboUnlocked) GAME.comboUnlocked[COMBO_UNLOCK_KEY[i]] = true; updateComboProgress(); return isComboUnlocked(i); },
     styleScore(){ return styleScore(); },
-    gachaInfo(){ const g = GAME.gacha; return { pulls: g.pulls, pityRare: g.pityRare, pityLegend: g.pityLegend, cost1: GACHA_COST1, cost5: GACHA_COST5, rates: GACHA_RATES.map(r => r.rarity + ':' + r.pct), open: !!($('#gachaModal') && $('#gachaModal').classList.contains('open')) }; },
+    gachaInfo(){ const g = GAME.gacha; return { pulls: g.pulls, pityRare: g.pityRare, pityLegend: g.pityLegend, cost1: GACHA_COST1, cost5: GACHA_COST5, rates: GACHA_RATES.map(r => r.ko + ':' + r.pct), open: !!($('#gachaModal') && $('#gachaModal').classList.contains('open')) }; },
     openGacha(){ openGacha(); return true; }, closeGacha(){ closeGacha(); return true; }, gachaPull(n){ return gachaPull(n); },
     gachaRevealInfo(){ const r = $('#gachaReveal'); return { on: !!(r && r.classList.contains('on')), cls: r ? r.className : '', card: $('#grCard') ? $('#grCard').textContent : '', banner: $('#grBanner') ? $('#grBanner').textContent : '' }; },
     hideGachaReveal(){ hideGachaReveal(); return true; },
