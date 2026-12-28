@@ -731,6 +731,8 @@ const F = W.field = {
   hero: null,
   party: [], wild: [], night: false, nightAmt: 0,
   sun: null, hemi: null, amb: null, fireflies: null, petals: null, farClouds: null,
+  /* v88: 낮밤/날씨 점프 — 가로등·등불 점등 재질, 구역별 파티클, 시간대 색상 캐시 */
+  lampMats: [], lampGlows: [], zoneFx: null, duskAmt: 0,
   ctx: null, labels: [],
   camYaw: 0, camPitch: 0.46, camDist: null, camTouched: 0,
   guide: null, guideIdx: 0, guideOrb: null, guideArrow: null, guideT: 0, guideToastT: 0, guideDots: null, guideBeam: null, guideWings: null, solids: [],
@@ -1190,6 +1192,8 @@ W.buildFieldScene = function(){
     solid(x, z, 0.26, 'lamp');
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 2.5, 8), new THREE.MeshStandardMaterial({ color: 0x4a5260, roughness: 0.5, metalness: 0.5 })); pole.position.set(x, 1.25, z); pole.castShadow = true; sc.add(pole);
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), new THREE.MeshStandardMaterial({ color: 0xfff2c8, emissive: 0xffd88a, emissiveIntensity: 0.6, roughness: 0.4 })); bulb.position.set(x, 2.62, z); sc.add(bulb);
+    if (Fd.lampMats) Fd.lampMats.push(bulb.material);
+    { const gs = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffcf7a, transparent: true, opacity: 0.06, depthWrite: false, blending: THREE.AdditiveBlending })); gs.position.set(x, 2.66, z); gs.scale.setScalar(1.9); sc.add(gs); if (Fd.lampGlows) Fd.lampGlows.push(gs); }
   });
   for (let i = 0; i < 22; i++) {
     const a = i / 22 * TAU + 0.14; if ((i % 5) === 0) continue;
@@ -1469,6 +1473,8 @@ W.buildFieldScene = function(){
     solid(x, z, 0.26, 'lamp');
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.095, 2.6, 8), new THREE.MeshStandardMaterial({ color: 0x4a5260, roughness: 0.45, metalness: 0.55 })); pole.position.set(x, 1.3, z); pole.castShadow = true; pole.receiveShadow = true; sc.add(pole);
     const lampGlow = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), new THREE.MeshStandardMaterial({ color: 0xfff2c8, emissive: 0xffd88a, emissiveIntensity: 0.75, roughness: 0.35 })); lampGlow.position.set(x, 2.72, z); lampGlow.castShadow = true; sc.add(lampGlow);
+    if (Fd.lampMats) Fd.lampMats.push(lampGlow.material);
+    { const gs = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffcf7a, transparent: true, opacity: 0.06, depthWrite: false, blending: THREE.AdditiveBlending })); gs.position.set(x, 2.76, z); gs.scale.setScalar(2.0); sc.add(gs); if (Fd.lampGlows) Fd.lampGlows.push(gs); }
   });
   // 꽃잎 · 바람 Points
   const petalN = 140; const petalPos = new Float32Array(petalN * 3); Fd.petalData = [];
@@ -1486,6 +1492,32 @@ W.buildFieldScene = function(){
   for (let i = 0; i < moteN; i++) { const ma = Math.random() * TAU, mr = Math.random() * 14; const mx = Math.cos(ma) * mr, mz = Math.sin(ma) * mr, my = 0.5 + Math.random() * 3.2; motePos[i * 3] = mx; motePos[i * 3 + 1] = my; motePos[i * 3 + 2] = mz; Fd.moteData.push({ x: mx, y: my, z: mz, ph: Math.random() * 6, sp: 0.35 + Math.random() * 0.55 }); }
   const moteGeo = new THREE.BufferGeometry(); moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
   const motes = new THREE.Points(moteGeo, new THREE.PointsMaterial({ map: W.vfxTex ? W.vfxTex('spark_01') : (W.ASSETS.vfx.spark_01 || null), color: 0xfff4cc, size: 0.17, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending })); motes.frustumCulled = false; sc.add(motes); Fd.motes = motes;
+  /* v88: 구역별 분위기 파티클 — 속삭임 숲(떠다니는 나뭇잎) · 깊은 숲(빛가루) · 바람 언덕(민들레 씨) · 모래 해안(모래 먼지) · 달빛 연못/호수(물빛) · 고대 유적(불티) · 햇살 들판(꽃가루)
+     Points 1드로우콜 × 8 (각 32~44개) · 플레이어가 구역 근처일 때만 갱신 → 성능 부담 0 */
+  Fd.zoneFx = [];
+  try {
+    const leafTex = canvasTex(32, 32, (x2) => { x2.clearRect(0, 0, 32, 32); x2.fillStyle = '#a6e36a'; x2.beginPath(); x2.ellipse(16, 16, 6, 12, 0.7, 0, TAU); x2.fill(); x2.fillStyle = '#e8ffb8'; x2.beginPath(); x2.ellipse(16, 16, 2, 6.5, 0.7, 0, TAU); x2.fill(); });
+    const seedTex = canvasTex(32, 32, (x2) => { x2.clearRect(0, 0, 32, 32); x2.fillStyle = 'rgba(255,255,255,.95)'; x2.beginPath(); x2.arc(16, 16, 4, 0, TAU); x2.fill(); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; x2.strokeStyle = 'rgba(255,255,255,.85)'; x2.lineWidth = 1.2; x2.beginPath(); x2.moveTo(16, 16); x2.lineTo(16 + Math.cos(a) * 12, 16 + Math.sin(a) * 12); x2.stroke(); } });
+    const softTex = W.vfxTex ? W.vfxTex('glow') : (W.ASSETS.vfx.spark_01 || null);
+    const defs = [
+      { key: 'forest', cx: -36, cz: -34, R: 22, n: 44, kind: 'leaf', color: 0xbfe88a, size: 0.34, map: leafTex, op: 0.92, add: false },
+      { key: 'deepforest', cx: -72, cz: -62, R: 26, n: 40, kind: 'spore', color: 0xd8ffb0, size: 0.24, map: softTex, op: 0.72, add: true },
+      { key: 'hill', cx: 74, cz: -56, R: 22, n: 42, kind: 'dandelion', color: 0xffffff, size: 0.3, map: seedTex, op: 0.85, add: false },
+      { key: 'shore', cx: 74, cz: -56, R: 22, n: 36, kind: 'sand', color: 0xffe9b8, size: 0.2, map: softTex, op: 0.55, add: true },
+      { key: 'pond', cx: -30, cz: 24, R: 13, n: 32, kind: 'water', color: 0xbfefff, size: 0.26, map: softTex, op: 0.78, add: true },
+      { key: 'lake', cx: -66, cz: 56, R: 19, n: 36, kind: 'water', color: 0xbfefff, size: 0.28, map: softTex, op: 0.78, add: true },
+      { key: 'ruins', cx: 34, cz: 32, R: 15, n: 34, kind: 'ember', color: 0xffc06a, size: 0.24, map: softTex, op: 0.82, add: true },
+      { key: 'meadow', cx: 30, cz: -26, R: 18, n: 36, kind: 'pollen', color: 0xfff2a8, size: 0.22, map: softTex, op: 0.62, add: true }
+    ];
+    defs.forEach((d) => {
+      const pos = new Float32Array(d.n * 3); const data = [];
+      for (let i = 0; i < d.n; i++) { const px = rand(-12, 12), py = (d.kind === 'sand' || d.kind === 'water') ? rand(0.15, 0.7) : rand(0.4, 3.6), pz = rand(-12, 12); pos[i * 3] = px; pos[i * 3 + 1] = py; pos[i * 3 + 2] = pz; data.push({ x: px, y: py, z: pz, ph: Math.random() * 6.28, sp: 0.6 + Math.random() * 0.8 }); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({ map: d.map || null, color: d.color, size: d.size, transparent: true, opacity: 0, depthWrite: false, alphaTest: d.add ? 0 : 0.04, blending: d.add ? THREE.AdditiveBlending : THREE.NormalBlending });
+      const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.visible = false; sc.add(pts);
+      Fd.zoneFx.push({ def: d, pts, data, op: 0 });
+    });
+  } catch (e) {}
 
   /* ---- 포털 비콘 (문 앞 부드러운 발광 링) ---- */
   const mkBeacon = (x, z, color) => {
@@ -1843,19 +1875,49 @@ W.updateField = function(dt, input){
   if (g.time < prevT) { try { D.onNewDay(); } catch (e) {} }
   Fd.lastTime = g.time;
   const nt = g.time; let nightAmt = 0;
-  if (nt > 0.62 && nt < 0.88) nightAmt = Math.sin((nt - 0.62) / 0.26 * Math.PI);
-  else if (nt >= 0.88 || nt < 0.08) nightAmt = 1;
-  else if (nt >= 0.08 && nt < 0.2) nightAmt = 1 - (nt - 0.08) / 0.12;
-  Fd.nightAmt = clamp(nightAmt, 0, 1); Fd.night = Fd.nightAmt > 0.55;
+  /* v88: 낮 → 저녁 → 밤을 부드럽게(smoothstep) — 0.88 경계 순간 점프 제거 */
+  if (nt >= 0.86 || nt < 0.08) nightAmt = 1;
+  else if (nt >= 0.58 && nt < 0.86) { const u = (nt - 0.58) / 0.28; nightAmt = u * u * (3 - 2 * u); }
+  else if (nt >= 0.08 && nt < 0.2) { const u = (nt - 0.08) / 0.12; nightAmt = 1 - u * u * (3 - 2 * u); }
+  const duskAmt = clamp(Math.max((nt >= 0.5 && nt < 0.86) ? Math.sin((nt - 0.5) / 0.36 * Math.PI) : 0, (nt >= 0.04 && nt < 0.26) ? 0.6 * Math.sin((nt - 0.04) / 0.22 * Math.PI) : 0), 0, 1);
+  Fd.nightAmt = clamp(nightAmt, 0, 1); Fd.night = Fd.nightAmt > 0.55; Fd.duskAmt = duskAmt;
   const na = Fd.nightAmt;
-  Fd.sun.intensity = lerp(1.38, 0.34, na); Fd.sun.color.setHex(na > 0.5 ? 0x9db8ff : 0xfff0cc);
-  Fd.hemi.intensity = lerp(0.22, 0.20, na); Fd.amb.intensity = lerp(0.015, 0.04, na);
-  Fd.scene.fog.color.setRGB(lerp(0.84, 0.12, na), lerp(0.93, 0.17, na), lerp(1.0, 0.32, na));
+  const TOD = Fd._tod || (Fd._tod = {
+    sunDay: new THREE.Color(0xfff0cc), sunDusk: new THREE.Color(0xffa25e), sunNight: new THREE.Color(0x9db8ff),
+    hemiSkyD: new THREE.Color(0xfff4e2), hemiSkyS: new THREE.Color(0xffc49a), hemiSkyN: new THREE.Color(0x5a70a8),
+    hemiGndD: new THREE.Color(0x86b86a), hemiGndS: new THREE.Color(0x6a5a4a), hemiGndN: new THREE.Color(0x2c3a44),
+    ambD: new THREE.Color(0xfff6e8), ambN: new THREE.Color(0x9ab0ff),
+    skyTopD: new THREE.Color(0x4aa8ee), skyMidD: new THREE.Color(0xa8e0ff), skyBotD: new THREE.Color(0xfff4dd),
+    skyTopK: new THREE.Color(0x0c1636), skyMidK: new THREE.Color(0x1e315f), skyBotK: new THREE.Color(0x283c62),
+    skyTopS: new THREE.Color(0x6a4a9c), skyMidS: new THREE.Color(0xff9666), skyBotS: new THREE.Color(0xffd49a),
+    c: new THREE.Color(), c2: new THREE.Color()
+  });
+  /* v88: 태양/달이 시간에 따라 하늘을 가로지른다 (아침 동쪽 → 정오 남중 → 저녁 서쪽 → 밤 달빛) */
+  const sa = (nt - 0.30) * Math.PI * 2; const sunOx = -22 * Math.cos(sa) + 14 * Math.sin(sa), sunOz = 22 * Math.sin(sa) + 14 * Math.cos(sa);
+  const sunOy = lerp(26, 19, na) * (0.82 + 0.18 * Math.max(0, Math.cos(sa)));
+  Fd.sun.intensity = lerp(lerp(1.38, 1.10, duskAmt), 0.34, na);
+  Fd.sun.color.copy(TOD.sunDay).lerp(TOD.sunDusk, duskAmt * 0.9).lerp(TOD.sunNight, na);
+  Fd.hemi.intensity = lerp(0.22, 0.21, na);
+  Fd.hemi.color.copy(TOD.hemiSkyD).lerp(TOD.hemiSkyS, duskAmt * 0.8).lerp(TOD.hemiSkyN, na);
+  Fd.hemi.groundColor.copy(TOD.hemiGndD).lerp(TOD.hemiGndS, duskAmt * 0.6).lerp(TOD.hemiGndN, na);
+  Fd.amb.intensity = lerp(0.015, 0.04, na); Fd.amb.color.copy(TOD.ambD).lerp(TOD.ambN, na);
+  /* 하늘 그라데이션: 낮(맑은 하늘) → 저녁(보랏빛 노을) → 밤(남청 별하늘) */
+  if (Fd.sky && Fd.sky.material && Fd.sky.material.uniforms) { const su = Fd.sky.material.uniforms;
+    su.top.value.copy(TOD.skyTopD).lerp(TOD.skyTopK, na).lerp(TOD.skyTopS, duskAmt * 0.8 * (1 - na * 0.55));
+    su.mid.value.copy(TOD.skyMidD).lerp(TOD.skyMidK, na).lerp(TOD.skyMidS, duskAmt * 0.85 * (1 - na * 0.5));
+    su.bot.value.copy(TOD.skyBotD).lerp(TOD.skyBotK, na).lerp(TOD.skyBotS, duskAmt * 0.9 * (1 - na * 0.45));
+  }
+  /* 안개 색온도: 낮 연하늘 → 저녁 복숭아 → 밤 남청 */
+  { const fr = lerp(lerp(0.84, 1.0, duskAmt * 0.8), 0.12, na), fg = lerp(lerp(0.93, 0.66, duskAmt * 0.85), 0.17, na), fb = lerp(lerp(1.0, 0.52, duskAmt * 0.85), 0.32, na); Fd.scene.fog.color.setRGB(fr, fg, fb); }
   Fd.scene.fog.near = lerp(54, 36, na); Fd.scene.fog.far = lerp(172, 122, na);
-  renderer.toneMappingExposure = lerp(1.06, 0.96, na); /* v81(#43338): 낮 +13% 화사 · 밤은 유지 */
-  /* v58: 실시간 그림자 — 태양·그림자 카메라가 히어로를 따라다닌다 (필드 어디서나 선명한 그림자) */
-  if (Fd.sun && Fd.sun.shadow) { Fd.sun.position.set(p.x - 22, 26, p.z + 14); Fd.sun.target.position.set(p.x, 0, p.z); Fd.sun.target.updateMatrixWorld(); }
+  renderer.toneMappingExposure = lerp(lerp(1.06, 1.03, duskAmt), 0.96, na);
+  /* v58: 실시간 그림자 — 태양·그림자 카메라가 히어로를 따라다니며 하루 동안 천천히 회전 */
+  if (Fd.sun && Fd.sun.shadow) { Fd.sun.position.set(p.x + sunOx, sunOy, p.z + sunOz); Fd.sun.target.position.set(p.x, 0, p.z); Fd.sun.target.updateMatrixWorld(); }
+  /* v88: 가로등·부두 등불 밤 점등 (낮엔 은은 → 밤엔 환하게 + 은은한 깜빡임) */
+  if (Fd.lampMats) for (let li = 0; li < Fd.lampMats.length; li++) { const lm = Fd.lampMats[li]; if (!lm) continue; lm.emissiveIntensity = lerp(0.55, 2.1, na) + 0.12 * Math.sin(t * 6.3 + li * 1.7) * na; try { lm.emissive.setHex(na > 0.4 ? 0xffb650 : 0xffd88a); } catch (e) {} }
+  if (Fd.lampGlows) for (let li = 0; li < Fd.lampGlows.length; li++) { const lg = Fd.lampGlows[li]; lg.material.opacity = lerp(0.05, 0.62, na) * (0.86 + 0.14 * Math.sin(t * 5.1 + li * 2.2)); }
   if (Fd.fireflies) Fd.fireflies.material.opacity = na * (0.65 + 0.3 * Math.sin(t * 3));
+  if (Fd.petals) Fd.petals.material.opacity = (0.9 - 0.45 * na) * (0.9 + 0.1 * Math.sin(t * 1.4));
   if (Fd.farClouds) Fd.farClouds.rotation.y = t * 0.004;
   if (Fd.portalGlow) { Fd.portalGlow.material.opacity = 0.6 + 0.25 * Math.sin(t * 2.6); Fd.portalGlow.material.rotation = t * 0.5; }
   if (Fd.altarOrb) { Fd.altarOrb.position.y = 1.45 + Math.sin(t * 1.8) * 0.12; Fd.altarOrb.rotation.y = t; }
@@ -2085,6 +2147,28 @@ W.updateField = function(dt, input){
       arr[i * 3] = d.x; arr[i * 3 + 1] = d.y; arr[i * 3 + 2] = d.z;
     }
     Fd.petals.geometry.attributes.position.needsUpdate = true;
+  }
+  /* v88: 구역별 분위기 파티클 — 플레이어가 해당 구역 근처일 때만 갱신·표시 (성능 부담 0) */
+  if (Fd.zoneFx) for (let zi = 0; zi < Fd.zoneFx.length; zi++) {
+    const Z = Fd.zoneFx[zi]; const zd = Z.def; const zdist = Math.hypot(p.x - zd.cx, p.z - zd.cz);
+    const opT = clamp(1 - (zdist - zd.R * 0.82) / 12, 0, 1) * (0.82 + 0.18 * Math.sin(t * 1.3 + zi));
+    Z.op += (opT - Z.op) * Math.min(1, dt * 3);
+    if (Z.op < 0.01) { if (Z.pts.visible) Z.pts.visible = false; continue; }
+    Z.pts.visible = true; Z.pts.material.opacity = zd.op * Z.op;
+    const zarr = Z.pts.geometry.attributes.position.array; const kind = zd.kind; const zt = t + zi * 1.7;
+    for (let i = 0; i < Z.data.length; i++) {
+      const q = Z.data[i]; q.ph += dt;
+      if (kind === 'leaf') { q.x += (0.9 + 0.5 * Math.sin(zt * 0.7 + q.ph * 0.3)) * dt * q.sp; q.y += (-0.28 + 0.12 * Math.sin(zt * 1.8 + q.ph)) * dt; q.z += (0.4 + 0.3 * Math.cos(zt * 0.6 + q.ph)) * dt; if (q.y < 0.25) q.y = 3.3; }
+      else if (kind === 'spore') { q.x += 0.35 * Math.sin(zt * 0.5 + q.ph) * dt; q.y += (0.14 + 0.08 * Math.sin(zt * 1.1 + q.ph)) * dt; q.z += 0.35 * Math.cos(zt * 0.4 + q.ph) * dt; if (q.y > 3.8) q.y = 0.3; }
+      else if (kind === 'dandelion') { q.x += (1.9 + 0.7 * Math.sin(zt * 0.9 + q.ph)) * dt * q.sp; q.z += 0.5 * Math.cos(zt * 0.6 + q.ph) * dt; q.y += 0.2 * Math.sin(zt * 1.6 + q.ph) * dt; if (q.y < 0.3) q.y = 2.6; }
+      else if (kind === 'sand') { q.x += (1.1 + 0.5 * Math.sin(zt * 1.2 + q.ph)) * dt * q.sp; q.y = 0.18 + Math.abs(Math.sin(zt * 2.2 + q.ph)) * 0.32; }
+      else if (kind === 'water') { q.x += 0.25 * Math.cos(zt * 0.7 + q.ph) * dt; q.z += 0.25 * Math.sin(zt * 0.6 + q.ph) * dt; q.y = 0.25 + 0.12 * Math.sin(zt * 2.4 + q.ph); }
+      else if (kind === 'ember') { q.x += 0.3 * Math.sin(zt * 1.4 + q.ph) * dt; q.y += (0.55 + 0.2 * Math.sin(zt * 2 + q.ph)) * dt * q.sp; q.z += 0.25 * Math.cos(zt * 1.1 + q.ph) * dt; if (q.y > 3.9) q.y = 0.25; }
+      else { q.x += 0.3 * Math.sin(zt * 0.8 + q.ph) * dt; q.y += (0.16 + 0.08 * Math.sin(zt * 1.3 + q.ph)) * dt; q.z += 0.25 * Math.cos(zt * 0.7 + q.ph) * dt; if (q.y > 3.6) q.y = 0.3; }
+      if (q.x > 12) q.x -= 24; else if (q.x < -12) q.x += 24; if (q.z > 12) q.z -= 24; else if (q.z < -12) q.z += 24;
+      zarr[i * 3] = p.x + q.x; zarr[i * 3 + 1] = q.y; zarr[i * 3 + 2] = p.z + q.z;
+    }
+    Z.pts.geometry.attributes.position.needsUpdate = true;
   }
   /* v80: 햇살 먼지 모트 — 천천히 상승·표류하며 플레이어 주변으로 랩, 낮엔 밝게 밤엔 약하게 */
   if (Fd.motes && Fd.moteData) {

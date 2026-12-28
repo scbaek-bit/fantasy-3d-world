@@ -9,7 +9,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=87'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=88'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -580,8 +580,9 @@ AUI.showResult = function(res, gameId){
     '<div class="res-stars">' + ((_svr || _aq) ? starStr3D(stars, 3) : starStr(stars, 3)) + '</div>' +
     (points ? '<div class="res-score">점수 <strong>' + points + '</strong></div>' : '') +
     '<div class="res-chips">' +
-      '<span class="chip coin"><img class="chip-ic-img v101-chip-ico" src="assets/minigames/v100-extra/item-coin-bag.png' + AV + '" alt="" draggable="false">+' + res.coins + '</span>' +
-      (res.bonus ? '<span class="chip"><img class="chip-ic-img v101-chip-ico" src="assets/artpack/boosters-a/bonus_coins.webp' + AV + '" alt="" draggable="false">' + esc(res.bonus) + '</span>' : '') +
+      '<span class="chip coin' + (_rsh ? ' rush-hot' : '') + '"><img class="chip-ic-img v101-chip-ico" src="assets/minigames/v100-extra/item-coin-bag.png' + AV + '" alt="" draggable="false">+' + res.coins + '</span>' +
+      (res.bonus ? '<span class="chip' + (_rsh ? ' rush-hot rush-bonus' : '') + '"><img class="chip-ic-img v101-chip-ico" src="assets/artpack/boosters-a/bonus_coins.webp' + AV + '" alt="" draggable="false">' + esc(res.bonus) + '</span>' : '') +
+      (_rsh && res.odCount ? '<span class="chip rush-od"><img class="chip-ic-img v101-chip-ico" src="assets/artpack/boosters-a/lightning_orb.webp' + AV + '" alt="" draggable="false">OVERDRIVE ×' + res.odCount + '</span>' : '') +
       (res.buffTickets ? '<span class="chip"><img class="chip-ic-img v101-chip-ico" src="assets/artpack/boosters-a/star_ticket.webp' + AV + '" alt="" draggable="false">버프 티켓 보유 ' + res.buffTickets + '</span>' : '') +
       '<span class="chip xp"><img class="chip-ic-img v101-chip-ico" src="assets/artpack/suika/star.webp' + AV + '" alt="" draggable="false">마스터 +' + res.xp + ' XP</span>' +
     '</div>' +
@@ -1241,6 +1242,7 @@ V59.model = function(gid){
       bar: clamp(sv.xp / Math.max(1, sv.xpNeed), 0, 1) * 100,
       lv: 'Lv.' + sv.lvl, big: V59_CLK(sv.t), sub: ((sv.chapterIdx != null ? (sv.chapterIdx + 1) + '챕터 · ' : '') + (sv.mapName || '속삭임 숲')),
       chips: [['처치', sv.kills], ['골드', sv.gold || 0]],
+      fever: (sv.fever ? { label: sv.fever.on ? 'FEVER RUSH!' : 'FEVER', p: sv.fever.on ? Math.min(100, (sv.fever.t / 6) * 100) : sv.fever.p, txt: sv.fever.on ? sv.fever.t.toFixed(1) + 's' : sv.fever.p + '%', on: !!sv.fever.on } : null),
       slots: v59SvWeapons(sv) + v59MoreHtml(),
       hp: { p: hpP, txt: Math.max(0, Math.round(sv.hp)) + '/' + Math.round(sv.maxHp), low: sv.hp <= sv.maxHp * 0.25 },
       boost: null, menu: v59SurvivalMenu(sv)
@@ -1276,6 +1278,7 @@ V59.model = function(gid){
       bar: clamp(r.progress || 0, 0, 1) * 100,
       lv: 'S.' + r.stage, big: Math.round((r.progress || 0) * 100) + '%', sub: (r.biomeKo || '속삭임 숲'),
       chips: [['처치', r.kills], ['분대', '×' + r.squad]],
+      fever: (r.od ? { label: r.od.on ? 'OVERDRIVE!' : 'OVERDRIVE', p: r.od.on ? Math.min(100, (r.od.t / 6) * 100) : r.od.p, txt: r.od.on ? r.od.t.toFixed(1) + 's' : r.od.p + '%', on: !!r.od.on } : null),
       slots: wpill + v59MoreHtml(),
       hp: { p: clamp((r.squad || 0) / Math.max(1, r.bestSquad || r.squad || 1), 0, 1) * 100, txt: '×' + (r.squad || 0), low: (r.squad || 0) <= 2 },
       boost: null,
@@ -1329,6 +1332,7 @@ V59.ensure = function(){
     '<div class="v59-center"><b id="v59Big"></b><span id="v59Sub"></span></div>' +
     '<button type="button" class="v59-back" id="v59Back" aria-label="일시정지 · 상세 메뉴">' + V59_SVG_BACK + '</button>' +
     '<div class="v59-slots" id="v59Slots"></div>' +
+    '<div class="v59-fever" id="v59Fever" hidden><em id="v59FeverLabel">FEVER</em><span class="v59-fever-track"><i id="v59FeverFill"></i></span><b id="v59FeverTxt">0%</b></div>' +
     '<div class="v59-hp" id="v59Hp" hidden><span class="v59-hp-track"><i id="v59HpFill"></i></span><b id="v59HpTxt"></b></div>' +
     '<button type="button" class="v59-boost" id="v59Boost" hidden><span>부스트</span><b id="v59BoostTxt">READY</b></button>';
   play.appendChild(hud);
@@ -1336,7 +1340,8 @@ V59.ensure = function(){
   V59.el = {
     bar: $('#v59BarFill'), lv: $('#v59Lv'), chips: $('#v59Chips'), big: $('#v59Big'), sub: $('#v59Sub'),
     back: $('#v59Back'), slots: $('#v59Slots'), hp: $('#v59Hp'), hpFill: $('#v59HpFill'), hpTxt: $('#v59HpTxt'),
-    boost: $('#v59Boost'), boostTxt: $('#v59BoostTxt')
+    boost: $('#v59Boost'), boostTxt: $('#v59BoostTxt'),
+    fever: $('#v59Fever'), feverLabel: $('#v59FeverLabel'), feverFill: $('#v59FeverFill'), feverTxt: $('#v59FeverTxt')
   };
   hud.addEventListener('click', (e) => {
     const t = e.target;
@@ -1365,6 +1370,13 @@ V59.apply = function(m){
     if (e.hpTxt.textContent !== m.hp.txt) e.hpTxt.textContent = m.hp.txt;
     e.hp.classList.toggle('low', !!m.hp.low);
   } else if (!e.hp.hidden) e.hp.hidden = true;
+  if (m.fever) {
+    if (e.fever.hidden) e.fever.hidden = false;
+    if (e.feverLabel.textContent !== m.fever.label) e.feverLabel.textContent = m.fever.label;
+    const fw = (Math.max(0, Math.min(100, m.fever.p || 0))).toFixed(1) + '%'; if (e.feverFill.style.width !== fw) e.feverFill.style.width = fw;
+    if (e.feverTxt.textContent !== m.fever.txt) e.feverTxt.textContent = m.fever.txt;
+    e.fever.classList.toggle('on', !!m.fever.on);
+  } else if (!e.fever.hidden) e.fever.hidden = true;
   if (m.boost) {
     if (e.boost.hidden) e.boost.hidden = false;
     if (e.boostTxt.textContent !== m.boost.txt) e.boostTxt.textContent = m.boost.txt;

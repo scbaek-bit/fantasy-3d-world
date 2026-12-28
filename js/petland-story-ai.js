@@ -187,16 +187,50 @@ setInterval(npcTick, 2500);
 
 /* ================================================================ 6) 다이내믹 스토리 디렉터 (직업 · 펫 성격/티어 · 활동 · 말투 분기) */
 const QUESTS = [
-  { id: 'q_arcade', ko: '오락실 신작에 도전!', desc: '신작 미니게임(붕어빵·블럭·애로우·포션·헬릭스·정리·타일) 중 1판 플레이', goal: 1, key: 'newgame', reward: { tickets: 3, coins: 80 } },
-  { id: 'q_match3', ko: '간식 매치-3 한 판!', desc: '펫 간식 매치-3 미니게임 1판 클리어', goal: 1, key: 'match3win', reward: { treats: 2, coins: 60 } },
-  { id: 'q_boom', ko: '콤보 폭발을 보여 줘!', desc: '미니게임에서 별 2개 이상 클리어 ×2', goal: 2, key: 'star2', reward: { tickets: 2, coins: 100 } },
-  { id: 'q_feed', ko: '펫 간식 타임', desc: '받아치기 [간식] 또는 요리 먹이기 2회', goal: 2, key: 'feed', reward: { treats: 2 } },
-  { id: 'q_tame', ko: '새로운 색 변종 친구!', desc: '야생 펫 포획 또는 색 변종 1마리 획득', goal: 1, key: 'tame', reward: { tickets: 3 } },
-  { id: 'q_battle', ko: '결투장 한 승!', desc: '결투장에서 1승 (아레나 전투)', goal: 1, key: 'arenawin', reward: { coins: 120, treats: 1 } }
+  /* v88: 퀘스트 보상 체감 상향 — 코인·사탕·티켓 + 모험가 XP, 클리어 팝업/3D 팡파르/다음 미션 즉시 연결 */
+  { id: 'q_arcade', ko: '오락실 신작에 도전!', desc: '신작 미니게임(붕어빵·블럭·애로우·포션·헬릭스·정리·타일) 중 1판 플레이', goal: 1, key: 'newgame', reward: { tickets: 4, coins: 150, xp: 12 } },
+  { id: 'q_match3', ko: '간식 매치-3 한 판!', desc: '펫 간식 매치-3 미니게임 1판 클리어', goal: 1, key: 'match3win', reward: { treats: 3, coins: 120, xp: 12 } },
+  { id: 'q_boom', ko: '콤보 폭발을 보여 줘!', desc: '미니게임에서 별 2개 이상 클리어 ×2', goal: 2, key: 'star2', reward: { tickets: 3, coins: 180, xp: 16 } },
+  { id: 'q_feed', ko: '펫 간식 타임', desc: '받아치기 [간식] 또는 요리 먹이기 2회', goal: 2, key: 'feed', reward: { treats: 3, coins: 60, xp: 8 } },
+  { id: 'q_tame', ko: '새로운 색 변종 친구!', desc: '야생 펫 포획 또는 색 변종 1마리 획득', goal: 1, key: 'tame', reward: { tickets: 4, coins: 100, xp: 12 } },
+  { id: 'q_battle', ko: '결투장 한 승!', desc: '결투장에서 1승 (아레나 전투)', goal: 1, key: 'arenawin', reward: { coins: 220, treats: 2, xp: 16 } }
 ];
+/* v88: 퀘스트 보상 팝업 카드 + 3D 팡파르 */
+SAI.questRewardPopup = function(q, r, nextQ){
+  try {
+    let el = document.getElementById('questRewardPop');
+    if (!el) { el = document.createElement('div'); el.id = 'questRewardPop'; el.className = 'quest-reward-pop'; el.setAttribute('aria-live', 'polite'); (document.getElementById('hud') || document.body).appendChild(el); }
+    const QV = '?v=88'; const chips = [];
+    if (r.tickets) chips.push('<span class="qrp-chip t"><img src="assets/minigames/v100-extra/item-arcade-ticket.png' + QV + '" alt="" draggable="false">티켓 +' + r.tickets + '</span>');
+    if (r.coins) chips.push('<span class="qrp-chip c"><img src="assets/minigames/v100-extra/item-coin-bag.png' + QV + '" alt="" draggable="false">코인 +' + r.coins + '</span>');
+    if (r.treats) chips.push('<span class="qrp-chip s"><img src="assets/minigames/v100-extra/item-evo-candy.png' + QV + '" alt="" draggable="false">진화 사탕 +' + r.treats + '</span>');
+    if (r.xp) chips.push('<span class="qrp-chip x"><img src="assets/artpack/suika/star.webp' + QV + '" alt="" draggable="false">모험가 XP +' + r.xp + '</span>');
+    el.innerHTML = '<div class="qrp-in"><div class="qrp-ico"><img src="assets/artpack/milestones/grand_trophy.webp' + QV + '" alt="" draggable="false"></div><div class="qrp-body"><span class="qrp-kicker">STORY QUEST CLEAR!</span><b class="qrp-title">' + esc(q.ko) + '</b><div class="qrp-chips">' + chips.join('') + '</div>' + (nextQ ? '<span class="qrp-next">다음 미션 자동 연결 ▶ ' + esc(nextQ.ko) + '</span>' : '') + '</div></div>';
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    clearTimeout(el._t); el._t = setTimeout(() => { try { el.classList.remove('on'); } catch (e) {} }, 3400);
+  } catch (e) {}
+};
+SAI.questFanfare = function(){
+  try {
+    const Fd = W.field; const P = Fd && Fd.player;
+    if (D.FX && D.FX.boomAt && Fd && P && Fd.cam) D.FX.boomAt({ x: P.x, y: 1.35, z: P.z }, Fd.cam, { intensity: 1.25, color: '#FFC83D', kind: 'star', sound: 'fever', spread: 0.85 });
+    else if (D.FX && D.FX.boom) D.FX.boom({ x: window.innerWidth / 2, y: window.innerHeight * 0.6, intensity: 1.25, color: '#FFC83D', kind: 'star', sound: 'fever', spread: 0.9 });
+  } catch (e) {}
+  try {
+    const Fd = W.field; const P = Fd && Fd.player;
+    if (Fd && Fd.scene && P && Fd.fx) {
+      Fd.fx.ring(P.x, P.z, { color: 0xffd23a, r0: 0.4, r1: 4.6, life: 0.6, opacity: 1 });
+      Fd.fx.ring(P.x, P.z, { color: 0xfff3c4, r0: 0.2, r1: 2.6, life: 0.45, opacity: 0.95 });
+      Fd.fx.burst(P.x, 1.3, P.z, { color: 0xffe066, count: 26, speed: 3.6, up: 4.2, size: 0.3, life: 0.8, tex: 'star_01', grav: 6 });
+      if (D.Sakuga && W.svSak) W.svSak(Fd.scene, 'ko_finisher', { x: P.x, y: 1.7, z: P.z, pal: 'impact_amber', size: 5.6, add: true });
+    }
+  } catch (e) {}
+  try { const S = Sfx(); if (S.bossFanfare) S.bossFanfare(); else if (S.victory) S.victory(); if (S.jingleWin) setTimeout(() => { try { Sfx().jingleWin(); } catch (e) {} }, 220); } catch (e) {}
+  try { if (navigator.vibrate && D.game.settings && D.game.settings.vibration !== false) navigator.vibrate([20, 30, 40]); } catch (e) {}
+};
 const TONE_LINE = { kind: '큐비: "함께라면 어디든 갈 수 있어!"', tease: '큐비: "이 정도는 식은 죽 먹기지!"', drama: '큐비: "……내 간식을 가로챈 대가, 치러야지."' };
 SAI.quest = function(){ const S = D.game.storyAI; return { cur: S.questId ? (QUESTS.find(q => q.id === S.questId) || null) : null, step: S.questStep || 0, tone: S.tone || 'kind', done: !!S.questDone }; };
-SAI.pickQuest = function(){
+SAI.pickQuest = function(silent){
   const S = D.game.storyAI; const g = D.game;
   const cls = (g.hero || {}).cls || 'knight';
   const lead = D.leader(); const tier = lead ? SAI.tierOf(lead) : 'baby';
@@ -205,14 +239,16 @@ SAI.pickQuest = function(){
   // 최근 활동 기반 가중: 오락실을 안 했으면 오락실 추천
   const recentArcade = (g.arcade && g.arcade.totalPlayed || 0);
   let q;
-  if (recentArcade < 2) q = pool.find(x => x.id === 'q_arcade');
+  if (recentArcade < 2 && pool.some(x => x.id === 'q_arcade')) q = pool.find(x => x.id === 'q_arcade');
+  else if (recentArcade < 2 && pool.length) q = pick(pool);
   else if (tier === 'baby') q = pool.find(x => x.id === 'q_tame') || pick(pool);
   else if (tier === 'awakened') q = pool.find(x => x.id === 'q_boom') || pick(pool);
   else if (cls === 'knight' || cls === 'barbarian') q = pool.find(x => x.id === 'q_battle') || pick(pool);
   else q = pick(pool);
+  if (!q) q = pick(pool) || QUESTS[0];
   S.questId = q.id; S.questStep = 0; S.questDone = false; S.questMeta = { cls, tier, personal, tone: S.tone || 'kind' };
   D.save(); SAI.renderQuest(true);
-  try { UI.toast('🎯 새 스토리 미션: ' + q.ko + ' — ' + q.desc, 'good'); } catch (e) {}
+  if (!silent) { try { UI.toast('새 스토리 미션: ' + q.ko + ' — ' + q.desc, 'good'); } catch (e) {} }
   return q;
 };
 SAI.progress = function(key, n){
@@ -222,8 +258,16 @@ SAI.progress = function(key, n){
   if (S.questStep >= q.goal) {
     S.questDone = true; const r = q.reward || {}; const g = D.game;
     if (r.tickets) g.shop.tickets += r.tickets; if (r.coins) g.coins += r.coins; if (r.treats) g.treats += r.treats;
-    D.save(); try { V96.sfx('win'); V96.confetti(document.body, 26); UI.toast('🎉 스토리 미션 완료! 「' + q.ko + '」 보상: ' + [r.tickets ? '오락실 티켓 +' + r.tickets : '', r.coins ? '코인 +' + r.coins : '', r.treats ? '진화 사탕 +' + r.treats : ''].filter(Boolean).join(' · '), 'good'); } catch (e) {}
-    setTimeout(() => { try { SAI.pickQuest(); } catch (e) {} }, 2200);
+    if (r.xp && D.addHeroXp) { try { const xp2 = D.addHeroXp(r.xp); if (xp2 && xp2.ups > 0) UI.toast('모험가 레벨 업! Lv.' + xp2.lvl, 'good'); } catch (e) {} }
+    D.save();
+    /* v88: 보상 팝업 + 3D 팡파르 + 다음 미션 즉시 자동 연결 */
+    let nextQ = null; try { nextQ = SAI.pickQuest(true); } catch (e) {}
+    S._lastReward = { id: q.id, ko: q.ko, reward: Object.assign({}, r), next: nextQ ? nextQ.id : null, at: Date.now() };
+    try { V96.sfx('win'); V96.confetti(document.body, 38); } catch (e) {}
+    try { SAI.questFanfare(); } catch (e) {}
+    try { SAI.questRewardPopup(q, r, nextQ); } catch (e) {}
+    try { SAI.renderQuest(true); } catch (e) {}
+    try { if (UI.refreshHud) UI.refreshHud(); } catch (e) {}
   } else { D.save(); SAI.renderQuest(true); }
   SAI.renderQuest();
 };
@@ -302,7 +346,7 @@ SAI.init = function(){
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(() => { try { SAI.init(); } catch (e) {} }, 800));
 else setTimeout(() => { try { SAI.init(); } catch (e) {} }, 800);
 Object.assign(V96.api, {
-  storyAI: { quip(kind){ return SAI.quip(D.leader(), kind); }, tier(){ return SAI.tierOf(D.leader()); }, retort(kind){ return SAI.retort(kind); }, buff(){ return SAI.buff(); }, tikitaka(kind){ _chainT = 0; return SAI.tikitaka(kind || 'fight'); }, npcLine(){ return SAI.npcLine(); }, chatReply(text){ return SAI.chatReply(text); }, quest(){ const q = SAI.quest(); return Object.assign({ questId: D.game.storyAI.questId, chip: ($('#v96StoryChip') || {}).textContent || '', tone: D.game.storyAI.tone, affinity: Object.assign({}, D.game.storyAI.affinity) }, { cur: q.cur ? { id: q.cur.id, ko: q.cur.ko, goal: q.cur.goal } : null, step: q.step, done: q.done }); }, pickQuest(){ const q = SAI.pickQuest(); return q ? q.id : null; }, progress(key, n){ SAI.progress(key, n); return SAI.quest(); }, openDirector(){ SAI.openDirector(); return true; }, closeDirector(){ const m = $('#v96StoryModal'); if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); } return true; }, retortBar(){ const b = $('#v96Retort'); return b ? { on: b.classList.contains('on'), buttons: Array.from(b.querySelectorAll('[data-retort]')).map(x => x.textContent) } : null; }, chatN(){ return (D.game.storyAI || {}).chatN || 0; } }
+  storyAI: { lastReward(){ return D.game.storyAI._lastReward || null; }, questRewardPopup(q, r, nq){ SAI.questRewardPopup(q || QUESTS[0], r || QUESTS[0].reward, nq || null); return true; }, quip(kind){ return SAI.quip(D.leader(), kind); }, tier(){ return SAI.tierOf(D.leader()); }, retort(kind){ return SAI.retort(kind); }, buff(){ return SAI.buff(); }, tikitaka(kind){ _chainT = 0; return SAI.tikitaka(kind || 'fight'); }, npcLine(){ return SAI.npcLine(); }, chatReply(text){ return SAI.chatReply(text); }, quest(){ const q = SAI.quest(); return Object.assign({ questId: D.game.storyAI.questId, chip: ($('#v96StoryChip') || {}).textContent || '', tone: D.game.storyAI.tone, affinity: Object.assign({}, D.game.storyAI.affinity) }, { cur: q.cur ? { id: q.cur.id, ko: q.cur.ko, goal: q.cur.goal } : null, step: q.step, done: q.done }); }, pickQuest(){ const q = SAI.pickQuest(); return q ? q.id : null; }, progress(key, n){ SAI.progress(key, n); return SAI.quest(); }, openDirector(){ SAI.openDirector(); return true; }, closeDirector(){ const m = $('#v96StoryModal'); if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); } return true; }, retortBar(){ const b = $('#v96Retort'); return b ? { on: b.classList.contains('on'), buttons: Array.from(b.querySelectorAll('[data-retort]')).map(x => x.textContent) } : null; }, chatN(){ return (D.game.storyAI || {}).chatN || 0; } }
 });
 
 })(window.CPL);
