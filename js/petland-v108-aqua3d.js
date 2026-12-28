@@ -184,10 +184,10 @@ function prepFishTemplate(gltf, key){
       if (!Array.isArray(o.material)) polishEyes(o);
       return;
     }
-    /* ① 툰 명암만 — MeshToonMaterial + 3단계 gradientMap (외곽선 ❌ · 림라이트 ❌) */
+    /* v66(#52295): 본게임 43338 PBR 무드 — ① 툰 → 원본 MeshStandardMaterial(매끈한 PBR) */
     const toToon = (m) => {
       const sp = popCandy(m.clone());
-      const tm = new THREE.MeshToonMaterial({ color: sp.color.clone(), gradientMap: toonGrad(), emissive: sp.emissive ? sp.emissive.clone() : new THREE.Color(0x000000), emissiveIntensity: 0.10, side: sp.side, transparent: sp.transparent, opacity: sp.opacity, map: sp.map || null });
+      const tm = new THREE.MeshStandardMaterial({ color: sp.color.clone(), roughness: 0.52, metalness: 0.04, emissive: sp.emissive ? sp.emissive.clone() : new THREE.Color(0x000000), emissiveIntensity: 0.14, side: sp.side, transparent: sp.transparent, opacity: sp.opacity, map: sp.map || null });
       tm.name = (m && m.name) || '';
       if (key === 'clownfish' && tm.name === 'Clownfish_Main') tm.map = clownFace(o.geometry);
       try { sp.dispose && sp.dispose(); } catch (e) {}
@@ -196,6 +196,7 @@ function prepFishTemplate(gltf, key){
     if (Array.isArray(o.material)) { o.material = o.material.map(toToon); }
     else if (o.material) { o.material = toToon(o.material); }
   });
+  scene.traverse((o) => { if ((o.isMesh || o.isSkinnedMesh) && !(o.material && o.material.name === 'Eyes')) o.castShadow = true; });
   return { scene: scene, animations: gltf.animations || [], eyeInfos: [], dims: [_dims.x, _dims.y, _dims.z], visK: _visK, key: key };
 }
 
@@ -271,7 +272,7 @@ function prepReefTemplate(gltf, key){
     /* 햇빛 기둥: 발광 빔 (additive) — 툰 명암 대상 아님 */
     mat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0.09, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
   } else {
-    mat = new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap: toonGrad() });
+    mat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.62, metalness: 0.05 });
   }
   mat.name = key + (key === 'light_rays' ? '_ray' : '_toon');
   return { geo: geo, mat: mat, draws: 1, tris: Math.round(tris), key: key };
@@ -283,6 +284,7 @@ function reefSpawn(a){
   try {
     const o = new THREE.Mesh(tpl.geo, tpl.mat);
     o.position.set(x, y, z); o.rotation.y = opts.ry != null ? opts.ry : 0;
+    o.castShadow = !(name === 'light_rays' || name === 'bubble_stream'); o.receiveShadow = true;
     const sc = scale || 1;
     if (opts.sx != null || opts.sy != null) o.scale.set(sc * (opts.sx || 1), sc * (opts.sy || 1), sc * (opts.sx || 1)); else o.scale.setScalar(sc);
     if (name === 'kelp' && z < -3) o.scale.y *= 0.42 + 0.18 * Math.cos(x * 2);
@@ -534,7 +536,7 @@ function buildScene(G){
   const dpr = Math.min(2, window.devicePixelRatio || 1, 1700 / Math.max(Wp, Hp));
   renderer.setPixelRatio(dpr); renderer.setSize(Wp, Hp, false);
   A3._w = Wp; A3._h = Hp; A3._dpr = dpr;
-  try { renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.NoToneMapping; renderer.toneMappingExposure = 1.0; } catch (e) {}
+  try { renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.06; /* v66(#52295): 본게임 43338 ACES + 그림자 */ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; } catch (e) {}
   A3.renderer = renderer; A3.canvas = cv;
   A3.perf.acc = 0; A3.perf.n = 0; A3.perf.ms = 16.7; A3.perf.dprMul = 1; A3.lastT = 0;
   const gen = A3.gen;
@@ -552,8 +554,10 @@ function buildScene(G){
   scene.fog = new THREE.FogExp2(0x209acc, 0.022);
   /* 광량 합 ~1.0 — 과노출로 원색이 파스텔로 뜨지 않게 (팝 캔디 산호초 색 살리기) */
   /* ① 툰 명암 전용 조명 — 외곽선/림라이트 없음. 하늘광 + 위쪽 태양광만 (3단계 셀 명암이 또렷하게) */
-  const hemi = new THREE.HemisphereLight(0xfff6ed, 0x82b4ef, 0.64); scene.add(hemi); A3.hemi = hemi;
-  const sun = new THREE.DirectionalLight(0xfff3d6, 0.87); sun.position.set(4.5, 16, 10); scene.add(sun); A3.sun = sun;
+  const hemi = new THREE.HemisphereLight(0xfff6ed, 0x82b4ef, 0.50); scene.add(hemi); A3.hemi = hemi;
+  const sun = new THREE.DirectionalLight(0xfff3d6, 1.30); sun.position.set(4.5, 16, 10); sun.castShadow = true;
+  try { sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.left = -16; sun.shadow.camera.right = 16; sun.shadow.camera.top = 12; sun.shadow.camera.bottom = -10; sun.shadow.camera.near = 1; sun.shadow.camera.far = 46; sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03; } catch (e) {}
+  scene.add(sun); scene.add(sun.target); sun.target.position.set(0, -2, 0); try { sun.target.updateMatrixWorld(); } catch (e) {} A3.sun = sun;
   const cam = new THREE.PerspectiveCamera(38, Wp / Hp, 0.1, 140); A3.cam = cam; scene.add(cam);
 
   const track = (t2) => { A3.sessionTex.push(t2); return t2; };
@@ -596,7 +600,7 @@ function buildScene(G){
   A3.beamMat = beamMat;
   /* ---- 4) 해저 모래 바닥 (① 툰 명암 + 파스텔 피치빛 모래결) + 흔들리는 코스틱 물빛 ---- */
   const sandTex = track(mkSandTex()); sandTex.repeat.set(24, 18);
-  const floorMat = trackMat(new THREE.MeshToonMaterial({ map: sandTex, color: 0xffffff, gradientMap: toonGrad() }));
+  const floorMat = trackMat(new THREE.MeshStandardMaterial({ map: sandTex, color: 0xffffff, roughness: 0.92, metalness: 0 }));
   // Fade the far edge into open water instead of a straight horizon.
   const sandGeo = trackGeo(new THREE.PlaneGeometry(240, 190, 1, 28));
   const points = sandGeo.attributes.position;
@@ -608,7 +612,7 @@ function buildScene(G){
   sandGeo.setAttribute('color', tint);
   floorMat.vertexColors = true; floorMat.transparent = true; floorMat.depthWrite = false;
   const floor = new THREE.Mesh(sandGeo, floorMat);
-  floor.rotation.x = -Math.PI / 2; floor.position.set(0, BED_Y - 0.02, 0); scene.add(floor); A3.floor = floor;
+  floor.rotation.x = -Math.PI / 2; floor.position.set(0, BED_Y - 0.02, 0); floor.receiveShadow = true; scene.add(floor); A3.floor = floor;
   const causTex = track(mkCausticTex());
   for (let i = 0; i < 9; i++) {
     const m = trackMat(new THREE.MeshBasicMaterial({ map: causTex, color: 0xfffbe0, transparent: true, opacity: 0.24, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -734,8 +738,8 @@ function buildScene(G){
     const bm = biomeFor(G && G.stage); A3.biome = bm;
     scene.background.setHex(bm.bg);
     if (scene.fog) { scene.fog.color.setHex(bm.fog); scene.fog.density = bm.fogD; }
-    hemi.color.setHex(bm.hemiSky); hemi.groundColor.setHex(bm.hemiGround); hemi.intensity = bm.hemiInt;
-    sun.color.setHex(bm.sun); sun.intensity = bm.sunInt;
+    hemi.color.setHex(bm.hemiSky); hemi.groundColor.setHex(bm.hemiGround); hemi.intensity = +(bm.hemiInt * 0.78).toFixed(3);
+    sun.color.setHex(bm.sun); sun.intensity = +(bm.sunInt * 1.50).toFixed(3);
     if (A3.skirt) A3.skirt.material.color.setHex(bm.skirt);
     if (A3.surface) A3.surface.material.color.setHex(bm.surface);
     if (A3.backdrop) A3.backdrop.material.color.setHex(bm.backdrop);

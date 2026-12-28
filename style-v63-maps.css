@@ -70,7 +70,7 @@ html body #worldMapPins .v63-pin.is-main .v63-pin-lbl{
 /* 구역 카드 그리드 (3열 × 3행) */
 html body #worldMapModal .wm-legend{
   font-size:10.5px!important; color:var(--cln-gray)!important; opacity:1!important;
-  font-weight:700!important; text-align:center; margin-top:0!important; line-height:1.35;
+  font-weight:700!important; text-align:center; margin:12px 0!important; line-height:1.35;
 }
 html body #worldMapModal .v63-wm-list{
   display:grid!important; grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:6px!important;

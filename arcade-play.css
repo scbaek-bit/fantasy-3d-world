@@ -2161,3 +2161,47 @@ html body .v9-sheet > .sheet-head > .v9-back::before {
 }
 html body .v9-sheet > .sheet-head > .sheet-band { order: -1 !important; margin: 0 !important; }
 html body .v9-sheet > .sheet-head > .sheet-band:empty { display: none !important; }
+
+/* ③ v66(#52283·43379·43382): 우상단 × — 과한 흰 원·드롭섀도우 제거 → 플랫 클린 × + 균형 여백 · 헤더 텍스트 정렬 */
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal,#svPrepModal,#svShopModal,#v101Roadmap) > .v9-sheet > .sheet-head,
+html body .v9-modal > .v9-sheet > .sheet-head,
+html body .v9-sheet > .sheet-head {
+  position: relative !important;
+  align-items: center !important;
+  padding: 15px 58px 13px 20px !important;
+  min-height: 58px !important;
+  box-sizing: border-box !important;
+  gap: 8px !important;
+}
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal,#svPrepModal,#svShopModal,#v101Roadmap) > .v9-sheet > .sheet-head > .sheet-title,
+html body .v9-modal > .v9-sheet > .sheet-head > .sheet-title,
+html body .v9-sheet > .sheet-head > .sheet-title {
+  display: flex !important; flex-direction: column !important; align-items: flex-start !important; justify-content: center !important;
+  gap: 3px !important; min-width: 0 !important; flex: 1 1 auto !important; line-height: 1.18 !important;
+  margin: 0 !important; padding: 0 !important; text-align: left !important; word-break: keep-all;
+}
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal,#svPrepModal,#svShopModal,#v101Roadmap) > .v9-sheet > .sheet-head > .v9-back,
+html body .v9-modal > .v9-sheet > .sheet-head > .v9-back,
+html body .v9-sheet .sheet-head > .v9-back.v9-back,
+html body .v9-sheet > .sheet-head > .v9-back {
+  position: absolute !important; left: auto !important; right: 14px !important; top: 50% !important;
+  transform: translateY(-50%) !important; margin: 0 !important; z-index: 2 !important;
+  flex: 0 0 36px !important; width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important;
+  padding: 0 !important; border-radius: 12px !important; font-size: 0 !important; line-height: 1 !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  background: rgba(35, 43, 46, 0.06) !important; background-image: none !important;
+  border: 0 !important; color: #232B2E !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal,#svPrepModal,#svShopModal,#v101Roadmap) > .v9-sheet > .sheet-head > .v9-back:active,
+html body .v9-modal > .v9-sheet > .sheet-head > .v9-back:active,
+html body .v9-sheet .sheet-head > .v9-back.v9-back:active,
+html body .v9-sheet > .sheet-head > .v9-back:active {
+  background: rgba(35, 43, 46, 0.13) !important; color: #0D7A70 !important;
+}
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal,#svPrepModal,#svShopModal,#v101Roadmap) > .v9-sheet > .sheet-head > .v9-back::before,
+html body .v9-modal > .v9-sheet > .sheet-head > .v9-back::before,
+html body .v9-sheet > .sheet-head > .v9-back::before {
+  width: 17px !important; height: 17px !important; opacity: .82;
+}
