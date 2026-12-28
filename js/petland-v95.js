@@ -282,6 +282,11 @@ W.heroGear = function(){
 };
 
 /* ---------------- 가방 UI: 장비 탭 ---------------- */
+/* v65(#52187): 가방 탭에 3D 아이콘 — 소지품=가방 토큰 · 장비=검 (장비 창은 가방 아이콘 안으로 통합) */
+const _bagTabIco = (kind) => kind === 'equip'
+  ? '<img class="bag-tab-ico" src="assets/items/p1/starter-iron-sword.webp" alt="" draggable="false">'
+  : '<img class="bag-tab-ico" src="assets/ui/hud-icons/hud-bag-128.webp" alt="" draggable="false">';
+const _bagTabsHtml = (active) => '<div class="bag-tabs"><button type="button" class="bag-tab' + (active !== 'equip' ? ' on' : '') + '" data-bag-tab="items">' + _bagTabIco('items') + '소지품</button><button type="button" class="bag-tab' + (active === 'equip' ? ' on' : '') + '" data-bag-tab="equip">' + _bagTabIco('equip') + '장비</button></div>';
 UI._bagTab = 'items';
 const _renderBag = UI.renderBag;
 UI.renderBag = function(){
@@ -289,11 +294,10 @@ UI.renderBag = function(){
   const tab = UI._bagTab || 'items';
   if (tab !== 'equip') {
     _renderBag.apply(this, arguments);
-    const tabs = '<div class="bag-tabs"><button type="button" class="bag-tab on" data-bag-tab="items">' + (UI.icon ? UI.icon('bag') : '') + '소지품</button><button type="button" class="bag-tab" data-bag-tab="equip">' + (UI.icon ? UI.icon('sword') : '') + '장비</button></div>';
-    body.innerHTML = tabs + body.innerHTML;
+    body.innerHTML = _bagTabsHtml('items') + body.innerHTML;
     return;
   }
-  body.innerHTML = '<div class="bag-tabs"><button type="button" class="bag-tab" data-bag-tab="items">' + (UI.icon ? UI.icon('bag') : '') + '소지품</button><button type="button" class="bag-tab on" data-bag-tab="equip">' + (UI.icon ? UI.icon('sword') : '') + '장비</button></div>' + equipHtml();
+  body.innerHTML = _bagTabsHtml('equip') + equipHtml();
 };
 function armorCard(){
   const st = W.equipState(); const on = st.armorOn;

@@ -179,3 +179,43 @@ html body #creatorScr .cr-toast{
   opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease; text-align:center; letter-spacing:-.01em;
 }
 html body #creatorScr .cr-toast.on{ opacity:1; transform:translate(-50%,0) scale(1); }
+
+/* ================================================================ ⑦ (v65) 가방 탭 3D 아이콘 + PC 데스크톱 메인 HUD 1.28× 확대 (#52187) */
+html body #bagModal .bag-tab .bag-tab-ico{
+  width:22px !important; height:22px !important; object-fit:contain !important;
+  display:block !important; flex:none !important; margin-right:1px;
+  filter:drop-shadow(0 1px 2px rgba(6,28,36,.22));
+}
+
+@media (min-width: 900px){
+  /* 하단 액션 클러스터(공격·스킬·회피·점프) 1.28× — 우하단 기준 확대, 좌/우 손 반전 시 좌하단 기준 */
+  html body:is(.mode-field,.mode-dungeon) #hud #actionCluster{
+    transform:scale(1.28) !important;
+    transform-origin:100% 100% !important;
+  }
+  html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster{
+    transform-origin:0% 100% !important;
+  }
+  /* 상단 우측 원형 메뉴 7종 + 대표 펫 링 40→51px */
+  html body:is(.mode-field,.mode-dungeon) #hudTR .v9-tr-tools{ grid-template-columns:repeat(2,51px) !important; gap:9px !important; }
+  html body:is(.mode-field,.mode-dungeon) #hudTR .v9-iconbtn,
+  html body:is(.mode-field,.mode-dungeon) #hudTR .v9-iconbtn.arcade,
+  html body:is(.mode-field,.mode-dungeon) #hudTR #petRing{ width:51px !important; height:51px !important; min-width:51px !important; }
+  html body:is(.mode-field,.mode-dungeon) #hudTR #petRing img{ width:36px !important; height:36px !important; }
+  html body:is(.mode-field,.mode-dungeon) #hudTR #petRing .pr-lv{ font-size:10px !important; bottom:-7px !important; }
+  html body:is(.mode-field,.mode-dungeon) :is(#hudTR #btnArcade, #hudTR #btnArena, #hudTR #btnCafe, #hudTR #btnBag, #hudTR #optFullscreenTop, #hudTR #btnMenu, #hudTR #btnHudMenu)::before{
+    width:54px !important; height:54px !important;
+  }
+  /* 상단 좌측 원형 버튼(채팅·도감) 42→54px · 미니맵 62→78px */
+  html body:is(.mode-field,.mode-dungeon) #hudTL #chatBtn,
+  html body:is(.mode-field,.mode-dungeon) #hudTL #codexChip{ width:54px !important; height:54px !important; }
+  html body:is(.mode-field,.mode-dungeon) :is(#hudTL #chatBtn, #hudTL #codexChip)::before{ width:54px !important; height:54px !important; }
+  html body:is(.mode-field,.mode-dungeon) #hudTL #mapBtn.v9-minimap{ width:78px !important; height:78px !important; }
+  html body:is(.mode-field,.mode-dungeon) #hudTL .v9-mini-col{ width:78px !important; }
+}
+@media (min-width: 900px) and (orientation:portrait){
+  /* 세로형 태블릿: 커진 상단 우측(111px)·미니맵(78px) 만큼 좌측 칩 영역을 줄여 겹침 0 */
+  html body:is(.mode-field,.mode-dungeon) #hudTL .v9-tl-col{
+    max-width:min(calc(100vw - 78px - 8px - 12px - 111px - 12px - 12px), 236px) !important;
+  }
+}

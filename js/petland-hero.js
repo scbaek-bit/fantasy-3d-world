@@ -32,6 +32,27 @@ D.HERO_TINTS = [
   { ko: '모래빛', hex: 0xd4b991 }
 ];
 
+/* v65(#52151): 장착 무기 종류별 공격 모션 매칭 — 맨손=주먹, 검/단검=베기 콤보, 망치·대검=양손 강타, 지팡이·홀=시전, 활=사격 */
+const WEAPON_MOTIONS = {
+  fist:   { atk: ['1H_Melee_Attack_Stab', '1H_Melee_Attack_Chop', '1H_Melee_Attack_Stab', '1H_Melee_Attack_Chop'], skill: '1H_Melee_Attack_Chop' },
+  sword:  { atk: ['1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Chop', '1H_Melee_Attack_Stab'], skill: '1H_Melee_Attack_Chop' },
+  dagger: { atk: ['1H_Melee_Attack_Stab', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Chop'], skill: '1H_Melee_Attack_Chop' },
+  heavy:  { atk: ['2H_Melee_Attack_Chop', '2H_Melee_Attack_Slice', '2H_Melee_Attack_Chop', '2H_Melee_Attack_Slice'], skill: '2H_Melee_Attack_Chop' },
+  staff:  { atk: ['Spellcast_Shoot', 'Spellcast_Raise', 'Spellcasting', 'Spellcast_Shoot'], skill: 'Spellcast_Raise' },
+  bow:    { atk: ['CPL_CrossbowShot'], skill: 'CPL_CrossbowShot' }
+};
+function weaponMotionKey(cls, gear){
+  if (gear && gear.weaponOn === false) return 'fist';
+  switch (cls) {
+    case 'paladin': case 'blackknight': case 'barbarian': return 'heavy';
+    case 'witch': case 'druid': case 'cleric': case 'mage': return 'staff';
+    case 'ranger': return 'bow';
+    case 'rogue': case 'ninja': case 'vampire': return 'dagger';
+    default: return 'sword';
+  }
+}
+const V96_NEW_CLASSES = { paladin: 1, ninja: 1, witch: 1, blackknight: 1, vampire: 1, druid: 1, cleric: 1 };
+
 /* 장비 성장: 시작 장비는 소박, 강화하면 ATK·공격속도·무기 광채 상승 */
 W.heroGear = function(){
   const h = D.game.hero || (D.game.hero = { cls: 'knight', gearLv: 1 });
@@ -368,6 +389,8 @@ function nativeRigHero(cls,opt,g,gear){
   } else {
     take('Attack',cfg.attack);take('Attack2',cfg.attack);take('Attack3',cfg.attack);take('Skill',cfg.attack);
   }
+  /* v65(#52151): 맨손(무기 해제)이면 근접 클래스도 검 휘두르기 대신 주먹/찌르기 모션 */
+  if(cfg.kind==='melee' && weaponOn===false){ take('Attack','1H_Melee_Attack_Stab'); take('Attack2','1H_Melee_Attack_Chop'); take('Attack3','1H_Melee_Attack_Stab'); take('Attack4','1H_Melee_Attack_Chop'); take('Attack5','1H_Melee_Attack_Stab'); take('Skill','1H_Melee_Attack_Chop'); }
   take('Attack1', (acts.Attack&&acts.Attack.getClip().name)||cfg.attack);
   acts.Spell=acts.Attack;acts.Walk=acts.Walking_A;acts.Run=acts.Running_A;
   if(!acts.Attack)return null;
@@ -597,7 +620,8 @@ W.makeClassHero = function(cls, opt){
       const _boneSet = new Set(); model.traverse(o => { if (o.name) _boneSet.add(o.name); });
       Object.keys(byName).forEach(k => {
         const c0 = byName[k]; if (!c0 || !c0.tracks) return;
-        const tr = c0.tracks.filter(t => { const n = t.name || ''; const node = n.substring(0, n.lastIndexOf('.')); return _boneSet.has(node) && !/^(root|hips)$/i.test(node); });
+        /* v65(#52151): 공유 클립의 position/scale 트랙은 KayKit Rig_Medium(전사) 기준 값이라 Rig_Large(흑기사) 본 간격을 덮어써 짜부라뜨렸다 → 뼈 '회전(quaternion)' 트랙만 남긴다 */
+      const tr = c0.tracks.filter(t => { const n = t.name || ''; const dot = n.lastIndexOf('.'); const node = n.substring(0, dot); const prop = dot >= 0 ? n.substring(dot + 1) : ''; return prop === 'quaternion' && _boneSet.has(node) && !/^(root|hips)$/i.test(node); });
         if (tr.length && tr.length !== c0.tracks.length) {
           let nc = null;
           try { nc = new THREE.AnimationClip(k, c0.duration, tr.map(t => t.clone())); } catch (e) { nc = null; }
@@ -609,11 +633,18 @@ W.makeClassHero = function(cls, opt){
   const acts = {};
   const take = (k, names) => { for (const n of names) if (byName[n]) { acts[k] = mixer.clipAction(byName[n]); return; } };
   take('Idle', ['Idle']); take('Running_A', ['Running_A', 'Running_B']); take('Walking_A', ['Walking_A']);
-  take('Attack', [def.atkClip, '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Chop']); take('Attack2', [def.atkClip2, '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Chop', '1H_Melee_Attack_Stab']);
-  take('Attack3', [def.atkClip3, '1H_Melee_Attack_Chop', '1H_Melee_Attack_Stab', '2H_Melee_Attack_Slice', '2H_Melee_Attack_Chop']);
+  /* v65(#52151): 장착 무기 종류별 공격 모션 — 맨손이면 모든 클래스 주먹/찌르기, 신규 7클래스는 무기 카테고리(망치·대검=양손 강타 · 지팡이·홀=시전 · 단검=찌르기 콤보) 클립 */
+  const _wmKey = weaponMotionKey(cls, gear), _wm = WEAPON_MOTIONS[_wmKey];
+  const _catFirst = (!!V96_NEW_CLASSES[cls]) || (_wmKey === 'fist' && !opt.preview);
+  const _a = _wm.atk;
+  const _cl = _catFirst ? [_a[0], _a[1] || _a[0], _a[2] || _a[0], _a[3] || _a[0]] : [def.atkClip || _a[0], def.atkClip2 || _a[1], def.atkClip3 || _a[2], def.atkClip4 || _a[3]];
+  take('Attack', [_cl[0], '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Chop']); take('Attack2', [_cl[1], '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Chop', '1H_Melee_Attack_Stab']);
+  take('Attack3', [_cl[2], '1H_Melee_Attack_Chop', '1H_Melee_Attack_Stab', '2H_Melee_Attack_Slice', '2H_Melee_Attack_Chop']);
   /* v50(#48830): 기사 4연타 — knight.glb 내장 정면 1H 클립 4종(가로→대각→내려찍기→찌르기). 뒤로 도는 2H_Melee_Attack_Spin 은 절대 제외 */
-  take('Attack4', [def.atkClip4, '1H_Melee_Attack_Stab', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Chop']);
-  take('Skill', [def.skillClip, 'Throw', 'Spellcast_Raise']);
+  take('Attack4', [_cl[3], '1H_Melee_Attack_Stab', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Chop']);
+  /* v65: 스킬 모션도 무기 카테고리 기준 — 기존 버서커(회전 베기)만 Spin 유지, 나머지 근접 스킬은 Throw 대신 무기 강타 */
+  const _skillWant = (cls === 'barbarian' && byName['2H_Melee_Attack_Spin']) ? '2H_Melee_Attack_Spin' : ((def.skillClip && byName[def.skillClip]) ? def.skillClip : _wm.skill);
+  take('Skill', [_skillWant, def.skillClip, '1H_Melee_Attack_Chop', 'Throw', 'Spellcast_Raise']);
   take('Block', ['Block', 'Blocking']); take('Blocking', ['Blocking']);
   take('Dodge', ['Dodge_Forward', 'Dodge_Backward']); take('Dodge2', ['Dodge_Backward', 'Dodge_Forward']); take('Cheer', ['Cheer']); take('Hit', ['Hit_A']); take('Spell', ['Spellcast_Shoot', 'Spellcast_Raise']); take('Spellcast_Shoot', ['Spellcast_Shoot']); take('Spellcast_Raise', ['Spellcast_Raise']); take('Spellcasting', ['Spellcasting']); take('Throw', ['Throw']); take('Jump', ['Jump_Full_Short', 'Jump_Idle', 'Jump_Land']); take('Walk', ['Walking_A']); take('Run', ['Running_A', 'Running_B']); take('PickUp', ['PickUp']); take('Use_Item', ['Use_Item']); take('Interact', ['Interact']);
   /* v10.8: 내장 30개 클립 전부 이름으로 해제 */
@@ -645,7 +676,7 @@ W.makeClassHero = function(cls, opt){
       const hNow = yMax - yMin;
       if (cnt > 8 && isFinite(hNow) && hNow > 0.05) {
         const k = (opt.height || 1.42) / hNow;
-        if (Math.abs(k - 1) > 0.02) { model.scale.multiplyScalar(k); _normScaleFix = model.scale.x; _normPosFix = -yMin * k; model.position.y = _normPosFix; model.updateMatrixWorld(true); }
+        if (Math.abs(k - 1) > 0.02) { const _p0 = model.position.y; model.scale.multiplyScalar(k); _normScaleFix = model.scale.x; _normPosFix = k * (_p0 - yMin); model.position.y = _normPosFix; model.updateMatrixWorld(true); }
         W._lastHeroNorm = { cls, k: +k.toFixed(3), hNow: +hNow.toFixed(2), yMin: +yMin.toFixed(2) };
       }
     } catch (e) {}
@@ -673,14 +704,15 @@ W.makeClassHero = function(cls, opt){
     return true;
   };
   // 손잡이(로컬 y=0 부근)가 손바닥 가운데에 오도록 미세 보정
-  /* v10.0: Mystery 7클래스는 손뼈 로컬 축이 반대라 무기가 아래로 꺾였다 → rx+π 로 바로 세움 */
+  /* v65(#52151): Mystery 7클래스 그립 재교정 — v10.0 의 rx+π(뒤집기)는 무기를 뒤/옆으로 꺾어 망치·대검이 허리·망토를 관통했다.
+     이 리그(Rig_Medium/Rig_Large)는 KayKit 과 같은 손뼈 축이므로 rx≈0 기준으로 앞·위를 향하게 세운다. */
   const _isMystery = ['paladin', 'blackknight', 'cleric', 'witch', 'ninja', 'vampire', 'druid'].indexOf(cls) >= 0;
-  const wr = _isMystery ? (cls === 'ninja' || cls === 'vampire' ? { rx: Math.PI, rz: -0.08, py: 0.01 } : { rx: Math.PI + 0.05, rz: -0.12, py: 0.02 }) : cls === 'ranger' ? { rx: 0.05, rz: 0.2, py: 0.0, ry: 0.15 } : cls === 'mage' ? { rx: 0.15, rz: 0.12, py: 0.02 } : cls === 'barbarian' ? { rx: -0.1, rz: -0.1, py: 0.02 } : cls === 'rogue' ? { rx: 0.0, rz: -0.08, py: 0.01 } : { rx: 0.05, rz: -0.12, py: 0.02 };
+  const wr = _isMystery ? (cls === 'ninja' || cls === 'vampire' ? { rx: 0.0, rz: -0.08, py: 0.01 } : { rx: -0.2, rz: 0.15, py: 0.02 }) : cls === 'ranger' ? { rx: 0.05, rz: 0.2, py: 0.0, ry: 0.15 } : cls === 'mage' ? { rx: 0.15, rz: 0.12, py: 0.02 } : cls === 'barbarian' ? { rx: -0.1, rz: -0.1, py: 0.02 } : cls === 'rogue' ? { rx: 0.0, rz: -0.08, py: 0.01 } : { rx: 0.05, rz: -0.12, py: 0.02 };
   attachToBone(boneR, prop, wr);
   /* v9.8-C: 쌍단검(로그·닌자·뱀파이어)은 왼손에도 같은 단검 1자루를 손뼈(handslotl)에 부착 */
   if (cls === 'rogue' || cls === 'ninja' || cls === 'vampire') {
     const propL = buildWeaponProp('rogue', gear.gearLv, gear.equipStyle || 'A');
-    attachToBone(boneL, propL, _isMystery ? { rx: Math.PI, rz: 0.08, py: 0.01, ry: -0.1 } : { rx: 0.0, rz: 0.08, py: 0.01, ry: -0.1 });
+    attachToBone(boneL, propL, { rx: 0.0, rz: 0.08, py: 0.01, ry: -0.1 });
   }
   let shieldProp = null;
   if (cls === 'knight') {
