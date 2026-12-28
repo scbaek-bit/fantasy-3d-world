@@ -615,7 +615,7 @@ function draw(){
   ctx.beginPath(); ctx.moveTo(IX0 + 6, DANGER_Y); ctx.lineTo(IX1 - 6, DANGER_Y); ctx.stroke();
   ctx.restore();
   if (isRed) {
-    ctx.save(); ctx.font = '700 17px Jua, Fredoka, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+    ctx.save(); ctx.font = '700 17px Jalnan, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
     ctx.lineWidth = 4; ctx.strokeStyle = '#fff3dc'; ctx.strokeText('위험!', IX1 - 10, DANGER_Y - 3); ctx.fillStyle = '#ff3b30'; ctx.fillText('위험!', IX1 - 10, DANGER_Y - 3);
     // 남은 시간 게이지
     const left = clamp(1 - dz / DANGER_LIMIT, 0, 1);
@@ -670,7 +670,7 @@ function draw(){
     ctx.restore();
     ctx.lineWidth = 3.4; ctx.strokeStyle = '#c48246'; ctx.beginPath(); ctx.arc(nx, ny, nr, 0, TAU); ctx.stroke();
     ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.arc(nx, ny, nr - 2.4, -2.4, -1.1); ctx.stroke();
-    ctx.save(); ctx.font = '700 14px Jua, Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.save(); ctx.font = '700 14px Jalnan, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 4; ctx.strokeStyle = '#fff3dc'; ctx.strokeText('다음', nx, 11); ctx.fillStyle = '#8a5222'; ctx.fillText('다음', nx, 11);
     ctx.restore();
   }
@@ -698,7 +698,7 @@ function draw(){
   ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const t of SK.texts) {
     const u = t.life / t.max; const a = Math.max(0, Math.min(1, u * 2.2)); const pop = 1 + 0.25 * Math.max(0, 1 - (1 - u) * 6);
-    ctx.globalAlpha = a; ctx.font = '800 ' + Math.round(t.size * pop) + 'px "Luckiest Guy", Jua, Fredoka, sans-serif';
+    ctx.globalAlpha = a; ctx.font = '800 ' + Math.round(t.size * pop) + 'px Jalnan, sans-serif';
     ctx.lineWidth = Math.max(4, t.size * 0.24); ctx.strokeStyle = '#3a1f0c'; ctx.lineJoin = 'round'; ctx.strokeText(t.text, t.x, t.y);
     ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y);
   }

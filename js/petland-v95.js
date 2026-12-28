@@ -450,7 +450,7 @@ const _renderMenu = UI.renderMenu; UI.renderMenu = function(){ _renderMenu.apply
 const _openMenu = UI.openMenu; UI.openMenu = function(){ _openMenu.apply(this, arguments); ensureMenuExtras(); };
 const _openHudMenu = UI.openHudMenu; if (_openHudMenu) UI.openHudMenu = function(){ _openHudMenu.apply(this, arguments); ensureMenuExtras(); };
 
-function fsIcon(){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'; }
+function fsIcon(){ return ''; } /* v85: 선 SVG 제거 — #hudTR #optFullscreenTop::before 3D 아이콘(assets/ui/menu-fullscreen.png)이 표시됨 */
 function fsSync(){D.Fullscreen?.sync();}
 UI.toggleFullscreen=function(){return D.Fullscreen?.toggle();};
 function placeFullscreenButtons(){

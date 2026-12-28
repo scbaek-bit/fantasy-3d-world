@@ -332,7 +332,7 @@ function rushGateDraw(x, W0, H0, kind, val, wid, opt){
   x.textAlign = 'center'; x.textBaseline = 'middle';
   x.font = "700 15px 'Jalnan', sans-serif"; x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = 'rgba(8,22,52,.82)'; x.fillStyle = isMul ? '#FFE87A' : (good ? '#E8F8FF' : '#FFE4D8');
   { const lb = kind === 'add' ? '분대 합류' : kind === 'mul' ? '분대 폭증!' : kind === 'sub' ? '분대 감소' : kind === 'div' ? '분대 반토막' : (flipped ? '뒤집기 성공!' : '모아서 뒤집기'); x.strokeText(lb, W0 / 2, 34); x.fillText(lb, W0 / 2, 34); }
-  x.fillStyle = '#ffffff'; x.font = 'bold ' + (isMul ? 84 : 78) + 'px Fredoka, Arial, sans-serif';
+  x.fillStyle = '#ffffff'; x.font = 'bold ' + (isMul ? 84 : 78) + 'px Jalnan, Fredoka, sans-serif';
   x.lineWidth = 15; x.strokeStyle = good ? 'rgba(8,30,86,.92)' : 'rgba(100,14,8,.92)';
   const txt = kind === 'add' ? '+' + val : kind === 'mul' ? '×' + val : kind === 'sub' ? '-' + val : kind === 'div' ? '÷' + val : (flipped ? '+' + val : '-' + val);
   const ty = grow ? H0 / 2 - 2 : H0 / 2 + 8;
@@ -349,7 +349,7 @@ function rushGateDraw(x, W0, H0, kind, val, wid, opt){
     const lb = flipped ? '뒤집힘!' : '쏴서 뒤집기';
     x.strokeText(lb, W0 / 2, 27); x.fillText(lb, W0 / 2, 27);
   }
-  if (opt.moving) { x.font = 'bold 28px Arial, sans-serif'; x.fillStyle = '#fff'; x.strokeStyle = 'rgba(10,20,40,.85)'; x.lineWidth = 6; x.textAlign = 'center'; x.strokeText('↔', W0 - 26, 30); x.fillText('↔', W0 - 26, 30); }
+  if (opt.moving) { x.font = 'bold 28px Jalnan, sans-serif'; x.fillStyle = '#fff'; x.strokeStyle = 'rgba(10,20,40,.85)'; x.lineWidth = 6; x.textAlign = 'center'; x.strokeText('↔', W0 - 26, 30); x.fillText('↔', W0 - 26, 30); }
 }
 function makeGatePainter(){
   const cb = document.createElement('canvas'); cb.width = 160; cb.height = 184; const x = cb.getContext('2d');
@@ -1079,7 +1079,7 @@ function rushHitEnemy(e, b){
     if (b && (b.kind === 'beam' || b.kind === 'crescent' || b.kind === 'rocket' || b.kind === 'axe')) R.fx.ring(e.x, e.z, { color: bcol, r0: 0.15, r1: b.kind === 'rocket' ? 1.5 : 1.1, life: 0.18, opacity: 0.9 });
   }
   try { Sfx().hit && Sfx().hit(false); } catch (er) {}
-  if ((R._popT || 0) <= 0) { R._popT = 0.07; try { if (D.UI && D.UI.floatTextWorld && R.cam) D.UI.floatTextWorld('-' + (Math.round(dmg * 10) / 10), e.x + rnd(-0.2, 0.2), isB ? 2.3 : 1.4, e.z, b.col ? '#' + ('000000' + b.col.toString(16)).slice(-6) : '#fff3c4', R.cam, { dur: 0.42 }); } catch (er) {} }
+  if ((R._popT || 0) <= 0) { R._popT = 0.07; try { if (D.UI && D.UI.floatTextWorld && R.cam) D.UI.floatTextWorld('-' + Math.round(dmg), e.x + rnd(-0.2, 0.2), isB ? 2.3 : 1.4, e.z, b.col ? '#' + ('000000' + b.col.toString(16)).slice(-6) : '#fff3c4', R.cam, { dur: 0.42 }); } catch (er) {} }
   if (e.hp <= 0) rushKillEnemy(e, 0, b.col);
 }
 function rushKillEnemy(e, pts, col){
@@ -1109,7 +1109,7 @@ function rushHitBoss(b){
   const _q = Math.ceil(B.hp / Math.max(1, B.maxHp) * 4);
   if (B.hp > 0 && _q < _prevQ) { B.lastQ = _q; R.hitstop = Math.max(R.hitstop || 0, 0.09); R.shake = Math.max(R.shake || 0, 0.45); if (R.fx) { R.fx.ring(B.x, B.z, { color: 0xfff3a8, r0: 0.5, r1: 5.5, life: 0.4, opacity: 0.95 }); R.fx.burst(B.x, 3.2, B.z, { color: 0xffe066, count: 24, speed: 4.6, up: 3.0, size: 0.42, life: 0.6, tex: 'star_01' }); } arcadeFloat('수호자 체력 ' + Math.round(B.hp / B.maxHp * 100) + '%!', '#ffb24a', true); try { Sfx().thud && Sfx().thud(); } catch (e) {} }
   if (R.fx) R.fx.burst(b.x != null ? b.x : B.x, 1.5, b.z != null ? b.z : B.z, { color: 0xffe9a8, count: 4, speed: 1.8, up: 1.8, size: 0.24, life: 0.3, tex: 'star_01' });
-  if ((R._popT || 0) <= 0) { R._popT = 0.07; try { if (D.UI && D.UI.floatTextWorld && R.cam) D.UI.floatTextWorld('-' + (Math.round((b.dmg || 1) * 10) / 10), B.x + rnd(-0.5, 0.5), 6.2, B.z, '#ffd45e', R.cam, { dur: 0.42 }); } catch (er) {} }
+  if ((R._popT || 0) <= 0) { R._popT = 0.07; try { if (D.UI && D.UI.floatTextWorld && R.cam) D.UI.floatTextWorld('-' + Math.round(b.dmg || 1), B.x + rnd(-0.5, 0.5), 6.2, B.z, '#ffd45e', R.cam, { dur: 0.42 }); } catch (er) {} }
   if (B.hp <= 0) killRushBoss();
 }
 /* v56(기준표 §14-3): 플레이어 피격 공통 처리 — 붉은 비네트 플래시 + 셰이크 + 진동 35ms + Jalnan −N 팝 + 0.85초 무적 깜빡임 */

@@ -741,12 +741,12 @@ function bungeoDrawCustomer(x, G, k){
   }
   // 주문: 맛 칩(자동 폭) + 남은 개수 · 진행 핍
   const ox = x0 + 72;
-  x.font = '800 10px Jua, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = '800 10px Jalnan, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
   const flW = clamp(x.measureText(F.ko).width + 12, 28, Math.min(54, w - 72 - 4));
   V96.rr(x, ox, y0 + 7, flW, 19, 9.5); x.fillStyle = F.color; x.fill(); x.lineWidth = 2; x.strokeStyle = P.ink; x.stroke();
   x.lineWidth = 3; x.strokeStyle = 'rgba(26,28,32,.9)'; x.strokeText(F.ko, ox + flW / 2, y0 + 17); x.fillStyle = '#fff'; x.fillText(F.ko, ox + flW / 2, y0 + 17);
   const _remain = Math.max(0, c.need - c.got); const _cntTxt = '×' + _remain;
-  x.font = '800 21px Fredoka, Jua, sans-serif'; x.textAlign = 'left';
+  x.font = '800 21px Jalnan, sans-serif'; x.textAlign = 'left';
   x.lineJoin = 'round'; x.lineWidth = 5; x.strokeStyle = '#FFFDF6'; x.strokeText(_cntTxt, ox, y0 + 44); x.fillStyle = P.ink; x.fillText(_cntTxt, ox, y0 + 44); x.lineJoin = 'miter';
   for (let i = 0; i < c.need; i++) {
     const px = x0 + w - 13 - i * 11.5, py = y0 + 65;
@@ -923,7 +923,7 @@ function bungeoDrawMold(x, G, i){
     }
     if (inWin) {
       x.strokeStyle = '#fff'; x.lineWidth = 4; x.beginPath(); x.arc(cx, cy, R + 6, -Math.PI / 2, Math.PI * 1.5); x.stroke();
-      x.font = '800 16px Jua, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 5; x.lineJoin = 'round'; x.strokeStyle = P.ink;
+      x.font = '800 16px Jalnan, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 5; x.lineJoin = 'round'; x.strokeStyle = P.ink;
       x.strokeText('뒤집기!', cx, cy + R * 0.96); x.fillStyle = '#ffe14a'; x.fillText('뒤집기!', cx, cy + R * 0.96);
     }
   } else if (m.st === 'flipped') {
@@ -948,7 +948,7 @@ function bungeoDrawMold(x, G, i){
         const ss = 4 + 3 * Math.abs(Math.sin(G.t * 12 + k * 1.7));
         bfStar(x, sx2, sy2, ss, k % 2 ? '#fff' : '#fff7b0');
       }
-      x.font = '800 16px Jua, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 5; x.lineJoin = 'round'; x.strokeStyle = P.ink;
+      x.font = '800 16px Jalnan, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 5; x.lineJoin = 'round'; x.strokeStyle = P.ink;
       x.strokeText('꺼내기!', cx, cy + R * 0.96); x.fillStyle = '#ffe14a'; x.fillText('꺼내기!', cx, cy + R * 0.96);
     }
   } else if (m.st === 'burnt') {
@@ -958,7 +958,7 @@ function bungeoDrawMold(x, G, i){
       x.beginPath(); x.arc(cx + (k - 1) * 14 + Math.sin(G.t * 3 + k) * 4, cy - ch * 0.2 - u * 32, 7 + u * 12, 0, TAU); x.fill();
     }
     x.globalAlpha = 1;
-    x.font = '800 13px Jua, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 4; x.lineJoin = 'round'; x.strokeStyle = P.ink;
+    x.font = '800 13px Jalnan, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 4; x.lineJoin = 'round'; x.strokeStyle = P.ink;
     x.strokeText('탭!', cx, cy + R * 0.9); x.fillStyle = '#ffd0c0'; x.fillText('탭!', cx, cy + R * 0.9);
   }
   /* v10.4: 타기 직전 경고 테두리 — 노랑 → 주황 → 붉은 + 빠른 틱 맥동 */
@@ -1026,7 +1026,7 @@ function bungeoDrawBottom(x, G){
   V96.rr(x, pm.x, pm.y, pm.w, pm.h, 18); x.fillStyle = pg; x.fill(); x.lineWidth = 3.5; x.strokeStyle = P.ink; x.stroke();
   if (low) { const pul = 0.5 + 0.5 * Math.sin(G.t * 10); V96.rr(x, pm.x - 3, pm.y - 3, pm.w + 6, pm.h + 6, 21); x.lineWidth = 4; x.strokeStyle = 'rgba(255,70,50,' + (0.35 + 0.55 * pul).toFixed(2) + ')'; x.stroke(); }
   bfFlame(x, pm.x + 24, pm.y + 27, 12, G.t);
-  x.font = '800 18px Jua, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 5; x.strokeStyle = P.ink;
+  x.font = '800 18px Jalnan, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 5; x.strokeStyle = P.ink;
   x.strokeText('펌프질!', pm.x + 42, pm.y + 26); x.fillStyle = '#fff'; x.fillText('펌프질!', pm.x + 42, pm.y + 26);
   const hb = { x: pm.x + 12, y: pm.y + 46, w: pm.w - 24, h: 11 };
   V96.rr(x, hb.x, hb.y, hb.w, hb.h, 5.5); x.fillStyle = 'rgba(20,14,10,.72)'; x.fill();
@@ -1049,7 +1049,7 @@ function bungeoDrawBottom(x, G){
   x.save(); x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 8; x.shadowOffsetY = 4; V96.mgDraw(x, 'bungeo-bag', 0, 0, bg.w, bg.h); x.restore();
   const nb = G.bag.length;
   x.beginPath(); x.arc(bg.w * 0.34, -bg.h * 0.34, 13, 0, TAU); x.fillStyle = nb ? '#ffc83d' : '#9aa0aa'; x.fill(); x.lineWidth = 2.5; x.strokeStyle = P.ink; x.stroke();
-  x.font = '800 14px Fredoka, Jua, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = P.ink; x.fillText(String(nb), bg.w * 0.34, -bg.h * 0.34 + 1);
+  x.font = '800 14px Jalnan, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = P.ink; x.fillText(String(nb), bg.w * 0.34, -bg.h * 0.34 + 1);
   if (nb > 0) { const shown = Math.min(nb, 4); for (let i2 = 0; i2 < shown; i2++) { x.beginPath(); x.arc(-bg.w * 0.3 + (i2 % 2) * 13, -bg.h * 0.24 + ((i2 / 2) | 0) * 13, 5, 0, TAU); x.fillStyle = BF_FILL[G.bag[i2].flavor].color; x.fill(); x.lineWidth = 1.5; x.strokeStyle = P.ink; x.stroke(); } }
   x.restore();
   // --- 덤 1개 버튼
@@ -1060,9 +1060,9 @@ function bungeoDrawBottom(x, G){
   V96.rr(x, bn.x, bn.y, bn.w, bn.h, 18); x.fillStyle = bgd; x.fill(); x.lineWidth = 3.5; x.strokeStyle = P.ink; x.stroke();
   if (ready) { const pul = 0.5 + 0.5 * Math.sin(G.t * 6); V96.rr(x, bn.x - 2, bn.y - 2, bn.w + 4, bn.h + 4, 20); x.lineWidth = 3; x.strokeStyle = 'rgba(255,225,74,' + (0.25 + 0.5 * pul).toFixed(2) + ')'; x.stroke(); }
   bfHeart(x, bn.x + 23, bn.y + 24, 9, ready ? '#fff' : '#d5d8de');
-  x.font = '800 17px Jua, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 5; x.strokeStyle = P.ink;
+  x.font = '800 17px Jalnan, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 5; x.strokeStyle = P.ink;
   x.strokeText('덤 1개', bn.x + 38, bn.y + 24); x.fillStyle = '#fff'; x.fillText('덤 1개', bn.x + 38, bn.y + 24);
-  x.font = '800 11px Jua, sans-serif'; x.textAlign = 'center';
+  x.font = '800 11px Jalnan, sans-serif'; x.textAlign = 'center';
   x.strokeText('+2.5초 · 콤보', bn.x + bn.w / 2, bn.y + 49); x.fillStyle = ready ? '#ffe14a' : '#c8ccd2'; x.fillText('+2.5초 · 콤보', bn.x + bn.w / 2, bn.y + 49);
   x.restore();
 }
@@ -1130,7 +1130,7 @@ function bungeoDraw(){
   for (const q of G.pops) {
     const a = clamp(1 - q.t / (q.life || 0.8), 0, 1); x.globalAlpha = a;
     const pfs = q.size || 18;
-    x.font = '800 ' + pfs + 'px Jua, Fredoka, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 5; x.strokeStyle = P.ink;
+    x.font = '800 ' + pfs + 'px Jalnan, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 5; x.strokeStyle = P.ink;
     const py = q.y - q.t * 26; x.strokeText(q.text, q.x, py); x.fillStyle = q.c; x.fillText(q.text, q.x, py);
   }
   x.globalAlpha = 1;
@@ -1154,7 +1154,7 @@ function bungeoDraw(){
   // 8) 화력 경고
   if (G.heat < 0.3 && !G.over) {
     const pul = 0.6 + 0.4 * Math.sin(G.t * 9);
-    x.save(); x.globalAlpha = pul; x.font = '800 14px Jua, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 5; x.strokeStyle = P.ink;
+    x.save(); x.globalAlpha = pul; x.font = '800 14px Jalnan, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 5; x.strokeStyle = P.ink;
     x.strokeText('불이 약해요! 펌프질!', 210, 460); x.fillStyle = '#ffd0c0'; x.fillText('불이 약해요! 펌프질!', 210, 460); x.restore();
   }
 }
@@ -1523,11 +1523,11 @@ function arrowDraw(){
     const dir = AW_DIRS[f.dir]; const dist = f.t * 620; const px = f.x + dir.dc * dist, py = f.y + dir.dr * dist; const a = clamp(1 - f.t / 0.5, 0, 1);
     x.globalAlpha = a; x.fillStyle = dir.c; x.beginPath(); x.arc(px, py, cell * 0.32, 0, TAU); x.fill();
     for (let k = 1; k <= 3; k++) { x.globalAlpha = a * (0.4 - k * 0.1); x.beginPath(); x.arc(px - dir.dc * k * 18, py - dir.dr * k * 18, cell * (0.28 - k * 0.05), 0, TAU); x.fill(); }
-    x.globalAlpha = a; x.font = '800 20px Fredoka, sans-serif'; x.textAlign = 'center'; x.lineWidth = 5; x.strokeStyle = P.ink; x.strokeText('+' + f.pts, px, py - 20); x.fillStyle = '#fff'; x.fillText('+' + f.pts, px, py - 20);
+    x.globalAlpha = a; x.font = '800 20px Jalnan, sans-serif'; x.textAlign = 'center'; x.lineWidth = 5; x.strokeStyle = P.ink; x.strokeText('+' + f.pts, px, py - 20); x.fillStyle = '#fff'; x.fillText('+' + f.pts, px, py - 20);
     x.globalAlpha = 1;
   }
   for (const p of G.parts) { x.globalAlpha = clamp(p.life / p.max, 0, 1); x.fillStyle = p.c; x.beginPath(); x.arc(p.x, p.y, p.r, 0, TAU); x.fill(); } x.globalAlpha = 1;
-  for (const q of G.pops) { x.globalAlpha = clamp(1 - q.t / 0.8, 0, 1); x.font = '800 22px Jua, sans-serif'; x.textAlign = 'center'; x.lineWidth = 6; x.strokeStyle = P.ink; x.strokeText(q.text, q.x, q.y - q.t * 30); x.fillStyle = q.c; x.fillText(q.text, q.x, q.y - q.t * 30); x.globalAlpha = 1; }
+  for (const q of G.pops) { x.globalAlpha = clamp(1 - q.t / 0.8, 0, 1); x.font = '800 22px Jalnan, sans-serif'; x.textAlign = 'center'; x.lineWidth = 6; x.strokeStyle = P.ink; x.strokeText(q.text, q.x, q.y - q.t * 30); x.fillStyle = q.c; x.fillText(q.text, q.x, q.y - q.t * 30); x.globalAlpha = 1; }
   x.restore();
 }
 W.startV96_arrow = arrowStart;

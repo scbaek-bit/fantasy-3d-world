@@ -717,7 +717,13 @@ function nativeRigHero(cls,opt,g,gear){
      ③ 같은 KayKit 리그의 기본 머리(Knight_Head, GLB 2D 텍스처의 짙은 갈색 타원 + 흰 반짝이 43333 눈)를 정적 메시로 구워 head 뼈에 부착. */
 const _V83_CASUAL = {
   paladin:    { hide: /^Paladin_/,    helm: /^Paladin_Helmet/,    hr: 1.00, ar: 1.00, lr: 1.00, headFit: 0.86 },
-  blackknight:{ hide: /^BlackKnight_/, helm: /^BlackKnight_Head/, hr: 1.17, ar: 1.35, lr: 1.11, headFit: 0.84 }
+  blackknight:{ hide: /^BlackKnight_/, helm: /^BlackKnight_Head/, hr: 1.17, ar: 1.35, lr: 1.11, headFit: 0.84 },
+  /* v85: v96 나머지 5클래스 — GLB 메시 이름 실측(assets/heroes/*.glb) 후 얼굴(Head)은 그대로 두고 몸통·팔·다리·모자/장식만 숨겨 캐주얼 프록시로 교체 */
+  ninja:      { hide: /^Ninja_(ArmLeft|ArmRight|Chest|LegLeft|LegRight|Headband|Mask)$/, helm: /^Ninja_Head$/, hr: 1.00, ar: 1.00, lr: 1.00, headFit: 1.0, nativeHead: true },
+  witch:      { hide: /^Witch_(ArmLeft|ArmRight|Body|LegLeft|LegRight|Hat|Glasses)$/, helm: /^Witch_Head$/, hr: 1.00, ar: 1.00, lr: 1.00, headFit: 1.0, nativeHead: true },
+  vampire:    { hide: /^Vampire_(ArmLeft|ArmRight|Body|LegLeft|LegRight|WingLeft|WingRight)$/, helm: /^Vampire_Head$/, hr: 1.00, ar: 1.00, lr: 1.00, headFit: 1.0, nativeHead: true },
+  druid:      { hide: /^Druid_(ArmLeft|ArmRight|Body|LegLeft|LegRight|Backpack)$/, helm: /^Druid_Head$/, hr: 1.00, ar: 1.00, lr: 1.00, headFit: 1.0, nativeHead: true },
+  cleric:     { hide: /^Cleric_(ArmLeft|ArmRight|Body|LegLeft|LegRight|HolyWater)$/, helm: /^Cleric_Head$/, hr: 1.00, ar: 1.00, lr: 1.00, headFit: 1.0, nativeHead: true }
 };
 let _v83HeadGeo = null, _v83HeadMat = null;
 function _v83BakeKnightHead(){
@@ -831,9 +837,9 @@ function _v83ApplyMysteryCasual(cls, model, opt){
   let attached = 0;
   for (const [boneName, o] of attachList) { const b = model.getObjectByName(boneName); if (b) { b.attach(o); attached++; } }
   /* ⑤ 얼굴(머리) — Knight_Head 를 정적 메시로 구워 head 뼈에 부착 */
-  let headOk = false;
+  let headOk = !!spec.nativeHead; /* v85: 신규 5클래스는 원래 Head 메시가 살아 있으므로 Knight_Head 베이크는 성기사·흑기사 전용 */
   try {
-    if (_v83BakeKnightHead()) {
+    if (!spec.nativeHead && _v83BakeKnightHead()) {
       const hb = model.getObjectByName('head');
       if (hb) {
         const geo = _v83HeadGeo; const bb = geo.boundingBox;
@@ -1035,7 +1041,7 @@ W.makeClassHero = function(cls, opt){
   const weaponOnC = gear.weaponOn !== false, shieldOnC = gear.shieldOn !== false;
   if (!weaponOnC) { try { prop.visible = false; } catch (e) {} const pl = (boneL && boneL.children.find(c => c.name === 'held_prop') || null); if (pl && (cls === 'rogue' || cls === 'ninja' || cls === 'vampire')) pl.visible = false; }
   if (!shieldOnC && shieldProp) { try { shieldProp.visible = false; } catch (e) {} }
-  /* v83(#54351): 성기사·흑기사 갑옷(투구) 해제 — 갑옷 숨김 + 캐주얼 프록시 + 43333 눈 얼굴 노출 */
+  /* v83(#54351): 성기사·흑기사 갑옷(투구) 해제 — 갑옷 숨김 + 캐주얼 프록시 + 43333 눈 얼굴 노출 · v85: v96 5클래스 확장 */
   let _v83Casual = null;
   if (gear.armorOn === false && _V83_CASUAL[cls]) { try { _v83Casual = _v83ApplyMysteryCasual(cls, model, opt); } catch (e) { _v83Casual = null; } }
   // 발밑 접지 그림자

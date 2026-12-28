@@ -1139,7 +1139,7 @@ W.buildFieldScene = function(){
       const slot = mSlots[i]; const g = new THREE.Group(); g.position.set(slot.x, 0, slot.z); g.rotation.y = Math.atan2(-slot.x, -slot.z);
       const pad = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.14, 0.96), padMat); pad.position.y = 0.07; pad.receiveShadow = true; pad.castShadow = true; g.add(pad);
       const cab = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.42, 0.72), new THREE.MeshStandardMaterial({ color: gm.color, roughness: 0.5, envMapIntensity: 0.6 })); cab.position.set(0, 0.86, 0); cab.castShadow = true; g.add(cab);
-      const scrTex = canvasTex(128, 96, (x, w, h) => { x.fillStyle = '#0b1030'; x.fillRect(0, 0, w, h); x.fillStyle = gm.neon; for (let k = 0; k < 5; k++) x.fillRect(14 + k * 20, 40 + (k % 2) * 12, 12, 9); x.fillStyle = '#ffffff'; x.font = "bold 17px Jua, sans-serif"; x.textAlign = 'center'; x.fillText('PLAY', w / 2, 25); x.fillStyle = gm.neon; x.fillRect(14, 72, 100, 7); });
+      const scrTex = canvasTex(128, 96, (x, w, h) => { x.fillStyle = '#0b1030'; x.fillRect(0, 0, w, h); x.fillStyle = gm.neon; for (let k = 0; k < 5; k++) x.fillRect(14 + k * 20, 40 + (k % 2) * 12, 12, 9); x.fillStyle = '#ffffff'; x.font = "bold 17px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.fillText('PLAY', w / 2, 25); x.fillStyle = gm.neon; x.fillRect(14, 72, 100, 7); });
       const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.48), new THREE.MeshBasicMaterial({ map: scrTex })); scr.position.set(0, 1.2, 0.365); g.add(scr); BA.screens.push({ m: scr });
       const deck = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.1, 0.28), new THREE.MeshStandardMaterial({ color: 0x1c2540, roughness: 0.5 })); deck.position.set(0, 0.98, 0.42); deck.rotation.x = 0.5; g.add(deck);
       const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.16, 6), new THREE.MeshStandardMaterial({ color: 0xdddddd, roughness: 0.4 })); stick.position.set(-0.22, 1.09, 0.46); g.add(stick);
@@ -2530,7 +2530,7 @@ W.drawMinimap = function(ctx, size){
   ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#1b2436'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(4.5, 5); ctx.lineTo(0, 2.5); ctx.lineTo(-4.5, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
-  ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('N', size / 2, 11);
+  ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = 'bold 9px Jalnan, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('N', size / 2, 11);
 };
 
 /* ================================================================== 내 카페 (실내) */

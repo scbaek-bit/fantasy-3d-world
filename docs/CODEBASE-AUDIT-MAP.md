@@ -1,5 +1,17 @@
 # 🗺️ CUBE PET LAND — 전수 코드 지도 (CODEBASE-AUDIT-MAP)
 
+> **?v=85 패치 완료 요약 (2026-12-29, `main` `?v=85`, 이전 기준 `?v=84` `e7b87d19`)**
+> 1. TOP 4 — 전투 스킬 버튼 4클래스 선 SVG → 3D WebP: `petland-v92.js` `D.COMBAT_ART`(barbarian=`survival-aqua/axe.webp`, paladin=`items/p1/training-shield.webp`, witch=`survival-aqua/aura.webp`, cleric=`boosters-a/healing_potion.webp`) + `arcade-play.css` `#btnSkill[data-art]` 4줄 URL 동시 교체.
+> 2. TOP 5 — `index.html` 정적 `<svg>` 27곳(36·146·150–151·154–156·163–164·189–194·236·289·311–316·335–337·386)을 `img.i3d`/`img.hm-png` 3D WebP로 교체, 결과 엠블럼·칩·버튼(`petland-arcade-ui.js` showResult) 전 게임 3D 통일, `petland-v92.js` `crWeaponIcon`·`petland-v95.js` `fsIcon`·`petland-v106-games.js` 아쿠아 친구 방 버튼·`petland-v101.js` 로드맵 버튼 정리.
+> 3. TOP 6 — 캔버스 비-Jalnan `ctx.font` 22줄(`petland-arcade.js`·`petland-suika.js`·`petland-v96-games-a.js`·`petland-v96-games-b.js`·`petland-world.js`) 전부 `Jalnan`으로 통일.
+> 4. TOP 8 — 버튼 규격 통일: 결과 버튼 44px/14px, 월드맵 핀 44px/12px, 허브 모드 42px/12px·gap 10px, 타일킹 `.v96-tkbtn` 46px/14px (`arcade-play.css` 말미 v85 블록 + 원 위치 값 정리).
+> 5. v84 폴리시① — 펫 러시 데미지 숫자 `Math.round()` 정수 표기(`petland-arcade.js` 일반·보스 팝업 2곳).
+> 6. v84 폴리시② — 던전 `▼ N층 「…」 진입!` 토스트를 `body.mode-dungeon #toastLayer{ top: … + 96px }`로 상단 HUD 바로 아래 이동(중앙 적 HP 바 비겹침).
+> 7. TOP 7 — v96 나머지 5클래스(`ninja·witch·vampire·druid·cleric`) `armorOn=false`: `petland-hero.js` `_V83_CASUAL`에 실측 GLB 메시 목록으로 추가(얼굴 Head 유지, 몸통·팔·다리·모자/장식 숨김 + 흰 반팔티·파란 반바지 프록시, `nativeHead:true`).
+> 8. 캐시버스터 4곳 `?v=84`→`?v=85`(`index.html` 63, `petland-arcade-ui.js` AV, `petland-v106-games.js:2010`, `arcade-play.css` 10) · `SAVE_KEY`/`SAVE_VERSION`/`/preview/` 무접촉.
+> 9. 검증 — Playwright 390×844 `v85-hud-icons-buttons.png` + `v85-rush-dungeon-polish.png` 확인 후 API 푸시 → Pages built → HTTP 200·MD5 일치.
+> 10. 아래 본문의 `파일:줄`은 `eb58b08`(`?v=83`) 기준 — v84·v85에서 줄이 밀린 파일은 `grep`으로 재확인할 것(특히 `petland-arcade.js`·`index.html`·`arcade-play.css`).
+
 > **기준**: `scbaek-bit/fantasy-3d-world` `main` @ `eb58b08c8e686b7aa133dbc17dc850d44434d342` (`?v=83`, 2026-12-28 19:33Z 커밋) · 작성 2026-12-29 KST · **단 1회 전수 정적 분석** (Playwright·스크린샷 0회, 앱 코드 무변경, 커밋은 이 문서 1개만)
 > **용도**: 승철님 영구 지시(`#54464` "조사는 한번에 싹해! 매번 조사하지 말고 기준 정하고 지도 1장으로 바로 코드 수정") — 이후 모든 판(`?v=84`~)에서 **재탐색 0분**으로 바로 `파일:줄`을 찍어 수정한다.
 > **읽는 법**: 줄 번호는 전부 `eb58b08` 기준. 파일 `sha1` 앞 10자 = 지문(지문이 다르면 그 파일이 바뀐 것이니 이 표의 줄보다 ±줄을 감안할 것). `grep`으로 다시 찾지 말고 여기서 출발한다.

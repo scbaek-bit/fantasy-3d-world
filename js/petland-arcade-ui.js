@@ -9,7 +9,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=84'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=85'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -566,31 +566,35 @@ AUI.showResult = function(res, gameId){
     if (_svr) return '<span class="grant-chip">' + (/EXP|경험/i.test(label) ? '<img class="grant-3d" src="assets/artpack/suika/star.webp' + AV + '" alt="" draggable="false">' : '') + esc(label) + '</span>';
     /* v56(기준표 §11): 펫 러시 · 매치-3 결과 칩 — 단색 선 아이콘 대신 3D 글로시 이미지 */
     if (_rsh || _m3) return '<span class="grant-chip">' + (/EXP|경험/i.test(label) ? '<img class="v101-chip-ico" src="assets/artpack/suika/star.webp' + AV + '" alt="" draggable="false">' : '') + esc(label) + '</span>';
-    return '<span class="grant-chip">' + UI.icon(reward?.icon || 'crown') + esc(label) + '</span>';
+    /* v85: 전 게임 보상 칩 — 선 SVG → 3D 컬러 아이콘 */
+    const _gl = String(label || ''); const _g3 = /진화 사탕|사탕/.test(_gl) ? 'assets/minigames/v100-extra/item-evo-candy.png' : /티켓/.test(_gl) ? 'assets/minigames/v100-extra/item-arcade-ticket.png' : /코인/.test(_gl) ? 'assets/minigames/v100-extra/item-coin-bag.png' : /보석/.test(_gl) ? 'assets/minigames/v100-extra/item-gem-pack.png' : 'assets/artpack/suika/star.webp';
+    return '<span class="grant-chip"><img class="v101-chip-ico" src="' + _g3 + AV + '" alt="" draggable="false">' + esc(label) + '</span>';
   }).join('');
   const advance = !!win; /* v84: 30 상한 해제 — 승리하면 31+ 단계로 무한 연속 */
   const points = Number.isFinite(res.score) && res.score > 0 ? Math.round(res.score).toLocaleString('ko-KR') : '';
   el.innerHTML = '<div role="dialog" aria-labelledby="arcadeOutcome" class="res-card ' + (win ? 'win' : 'lose') + (_svr ? ' survival' : '') + (_rsh ? ' rush' : '') + (_m3 ? ' m3' : '') + '">' +
-    '<div class="res-emblem" id="resEmblem"><i class="res-halo"></i>' + (_svr ? '<img class="res-emblem-img" src="assets/artpack/' + (win ? 'milestones/grand_trophy' : 'boosters-a/revival_feather') + '.webp' + AV + '" alt="" draggable="false">' : _rsh ? '<img class="res-emblem-img" src="assets/artpack/' + (win ? 'milestones/grand_trophy' : 'boosters-a/revival_feather') + '.webp' + AV + '" alt="" draggable="false">' : _m3 ? '<img class="res-emblem-img" src="assets/artpack/' + (win ? 'milestones/grand_trophy' : 'boosters-a/revival_feather') + '.webp' + AV + '" alt="" draggable="false">' : _aq ? '<img class="res-emblem-img" src="assets/artpack/' + _aqEmblem + '.webp' + AV + '" alt="" draggable="false">' : UI.icon(win ? 'trophy' : 'spark')) + '</div>' +
+    /* v85: 결과 엠블럼 — 타일킹 등 전 게임 3D 트로피/깃털 WebP (UI.icon('trophy') 선 SVG 제거) */
+    '<div class="res-emblem" id="resEmblem"><i class="res-halo"></i><img class="res-emblem-img" src="assets/artpack/' + (_aq ? _aqEmblem : (win ? 'milestones/grand_trophy' : 'boosters-a/revival_feather')) + '.webp' + AV + '" alt="" draggable="false"></div>' +
     '<span class="res-kicker">' + def.ko + ' · STAGE ' + res.stage + (res.hotMult > 1 ? ' · <em>핫타임 ×2</em>' : '') + '</span>' +
     '<h3 id="arcadeOutcome" class="res-title">' + (win ? (stars >= 3 ? '완벽 클리어!' : '클리어!') : '아쉬워요!') + '</h3>' +
     '<div class="res-stars">' + ((_svr || _aq) ? starStr3D(stars, 3) : starStr(stars, 3)) + '</div>' +
     (points ? '<div class="res-score">점수 <strong>' + points + '</strong></div>' : '') +
     '<div class="res-chips">' +
-      '<span class="chip coin">' + UI.icon('coin') + '+' + res.coins + '</span>' +
-      (res.bonus ? '<span class="chip">' + (gid === 'survival' ? '<img class="chip-ic-img" src="assets/artpack/boosters-a/bonus_coins.webp' + AV + '" alt="">' : UI.icon('spark')) + esc(res.bonus) + '</span>' : '') +
-      (res.buffTickets ? '<span class="chip">' + UI.icon('wave') + '버프 티켓 보유 ' + res.buffTickets + '</span>' : '') +
-      '<span class="chip xp">' + ((_svr || _aq || _rsh || _m3) ? '<img class="chip-ic-img" src="assets/artpack/suika/star.webp' + AV + '" alt="">' : UI.icon('star')) + '마스터 +' + res.xp + ' XP</span>' +
+      '<span class="chip coin"><img class="chip-ic-img v101-chip-ico" src="assets/minigames/v100-extra/item-coin-bag.png' + AV + '" alt="" draggable="false">+' + res.coins + '</span>' +
+      (res.bonus ? '<span class="chip"><img class="chip-ic-img v101-chip-ico" src="assets/artpack/boosters-a/bonus_coins.webp' + AV + '" alt="" draggable="false">' + esc(res.bonus) + '</span>' : '') +
+      (res.buffTickets ? '<span class="chip"><img class="chip-ic-img v101-chip-ico" src="assets/artpack/boosters-a/star_ticket.webp' + AV + '" alt="" draggable="false">버프 티켓 보유 ' + res.buffTickets + '</span>' : '') +
+      '<span class="chip xp"><img class="chip-ic-img v101-chip-ico" src="assets/artpack/suika/star.webp' + AV + '" alt="" draggable="false">마스터 +' + res.xp + ' XP</span>' +
     '</div>' +
     (petKey ? '<div class="res-pet"><img src="' + W.portrait(petKey) + '" alt=""><b>' + esc(D.PETS[petKey] ? D.PETS[petKey].ko : petKey) + '</b><small>새 친구 합류!</small></div>' : '') +
     (grantChips ? '<div class="res-grants">' + grantChips + '</div>' : '') +
-    (res.master && res.master.ups ? '<div class="res-master-up">' + UI.icon('trophy') + '오락실 마스터 Lv.' + res.master.lv + ' 달성! (코인 +' + Math.round((D.arcadeMasterBonus() - 1) * 100) + '%)</div>' : '') +
+    (res.master && res.master.ups ? '<div class="res-master-up"><img class="chip-ic-img v101-chip-ico res-master-ic" src="assets/artpack/milestones/grand_trophy.webp' + AV + '" alt="" draggable="false">오락실 마스터 Lv.' + res.master.lv + ' 달성! (코인 +' + Math.round((D.arcadeMasterBonus() - 1) * 100) + '%)</div>' : '') +
     (gid === 'survival' ? '<div id="resSvPanel" class="svu-panel res">' + svUpPanelHtml('res') + '</div>' : '') +
     '<div class="res-btns' + ((_svr || _aq) ? ' plain' : '') + '">' +
-      '<button type="button" class="v9-btn' + (advance ? '' : ' solid') + '" data-res-again="1">' + (_svr || _rsh || _m3 || _aq ? '' : UI.icon('replay')) + '한 번 더</button>' +
-      (advance ? '<button type="button" class="v9-btn solid alt" data-res-next="1">' + (_svr || _rsh || _m3 || _aq ? '' : UI.icon('next')) + '<span>다음 단계</span></button>' : '') +
-      '<button type="button" class="v9-btn" data-res-hub="1">' + (_svr || _rsh || _m3 || _aq ? '' : UI.icon('gamepad')) + '오락실로</button>' +
-      '<button type="button" class="v9-btn" data-res-home="1">' + (_svr || _rsh || _m3 || _aq ? '' : UI.icon('home')) + '광장으로</button>' +
+      /* v85: 결과 버튼 선 SVG 아이콘 제거 — CSS ::before 3D 아이콘으로 전 게임 통일 */
+      '<button type="button" class="v9-btn' + (advance ? '' : ' solid') + '" data-res-again="1">한 번 더</button>' +
+      (advance ? '<button type="button" class="v9-btn solid alt" data-res-next="1"><span>다음 단계</span></button>' : '') +
+      '<button type="button" class="v9-btn" data-res-hub="1">오락실로</button>' +
+      '<button type="button" class="v9-btn" data-res-home="1">광장으로</button>' +
     '</div></div>';
   el.classList.add('show'); el.setAttribute('aria-hidden', 'false');
   if (_svr || _aq || _rsh || _m3) { el.querySelectorAll('.res-emblem .ico').forEach(n => { try { n.remove(); } catch (e) {} }); }

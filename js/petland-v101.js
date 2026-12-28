@@ -155,7 +155,7 @@ try {
       const card = el.querySelector('.res-card'); if (card) card.classList.add('v101-res');
       const btns = el.querySelector('.res-btns');
       if (btns && gid !== 'aqua' && !btns.querySelector('[data-v101-res-roadmap]')) {
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'v9-btn v101-res-rm'; b.setAttribute('data-v101-res-roadmap', gid); b.innerHTML = UI.icon('map') + '미니게임 단계';
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'v9-btn v101-res-rm'; b.setAttribute('data-v101-res-roadmap', gid); b.innerHTML = '미니게임 단계'; /* v85: 선 SVG 제거 — 결과 버튼 ::before 3D 지도 아이콘 */
         const hub = btns.querySelector('[data-res-hub]'); if (hub) btns.insertBefore(b, hub); else btns.appendChild(b);
       }
     } catch (e) {}

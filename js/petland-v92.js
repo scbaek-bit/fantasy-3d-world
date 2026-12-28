@@ -254,15 +254,15 @@ D.COMBAT_ART=Object.freeze({
   knight:{attack:'assets/items/p1/starter-iron-sword.webp',skill:'assets/ui/combat/shield-bash.webp'},
   ranger:{attack:'assets/items/p1/starter-crossbow.webp',skill:'assets/ui/combat/bolt-volley.webp'},
   mage:{attack:'assets/items/p1/starter-wand.webp',skill:'assets/ui/combat/meteor.webp'},
-  barbarian:{attack:'assets/minigames/sv-w-axe.png',skill:'assets/ui/tt-dusk/icons/battle-axe.svg'},
+  barbarian:{attack:'assets/minigames/sv-w-axe.png',skill:'assets/artpack/survival-aqua/axe.webp'},
   rogue:{attack:'assets/minigames/sv-w-dagger.png',skill:'assets/artpack/survival-aqua/dagger.webp'},
-  paladin:{attack:'assets/artpack/survival-aqua/axe.webp',skill:'assets/ui/tt-dusk/icons/round-shield.svg'},
+  paladin:{attack:'assets/artpack/survival-aqua/axe.webp',skill:'assets/items/p1/training-shield.webp'},
   ninja:{attack:'assets/minigames/sv-w-dagger.png',skill:'assets/artpack/survival-aqua/thousand_daggers.webp'},
-  witch:{attack:'assets/items/p1/starter-wand.webp',skill:'assets/ui/tt-dusk/icons/skill-nova-blue.svg'},
+  witch:{attack:'assets/items/p1/starter-wand.webp',skill:'assets/artpack/survival-aqua/aura.webp'},
   blackknight:{attack:'assets/artpack/survival-aqua/axe.webp',skill:'assets/minigames/sv-w-axe.png'},
   vampire:{attack:'assets/artpack/survival-aqua/dagger.webp',skill:'assets/minigames/sv-w-dagger.png'},
   druid:{attack:'assets/items/p1/starter-wand.webp',skill:'assets/artpack/extras/clover.webp'},
-  cleric:{attack:'assets/items/p1/starter-wand.webp',skill:'assets/ui/tt-dusk/icons/skill-heal.svg'}
+  cleric:{attack:'assets/items/p1/starter-wand.webp',skill:'assets/artpack/boosters-a/healing_potion.webp'}
 });
 function updateCombatArt(cls,def){
   const art=D.COMBAT_ART[cls],atk=$('#btnAttack'),sk=$('#btnSkill');
@@ -775,13 +775,8 @@ function creatorRunNameCheck(){
 }
 const CREATOR_GUARD_MS = 450; let creatorOpenedAt = 0; UI._creatorOpenedAt = 0;
 const creatorGuard = () => performance.now() - UI._creatorOpenedAt < CREATOR_GUARD_MS;
-// Weapon silhouettes match the actual native starter equipment, not generic class glyphs.
-const CR_WEAPON_ICONS = {
- knight:'<path d="M6 28l4-4 3 3-4 4-3-3M9 21l7 7M14 24L29 6l3-2-1 5-15 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>',
- ranger:'<path d="M5 9q12 17 24 0M5 9l12 7L29 9M17 7v25M13 27h8M13 12l4-7 4 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
- mage:'<path d="M7 31L25 11M22 8l5-5 5 5-5 5-5-5ZM11 9v6m-3-3h6M27 21v6m-3-3h6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'
-};
-const crWeaponIcon=c=>CR_WEAPON_ICONS[c.cls]?'<svg viewBox="0 0 36 36" aria-hidden="true">'+CR_WEAPON_ICONS[c.cls]+'</svg>':(UI.icon?UI.icon(c.icon||'sword'):'');
+// v85: 캐릭터 선택 무기 아이콘 — 단색 선 SVG 제거, 12클래스 3D WebP 무기(D.COMBAT_ART.attack)로 통일
+const crWeaponIcon=c=>{const _wa=(D.COMBAT_ART&&D.COMBAT_ART[c.cls]&&D.COMBAT_ART[c.cls].attack);return _wa?'<img class="cr-wpn-3d" src="'+_wa+'?v=85" alt="" draggable="false">':(UI.icon?UI.icon(c.icon||'sword'):'');};
 /* v54(#49984): 12클래스 전부 3D 컬러 메달리온 아트 (기존 스타터 3 + 신규 9) — 단색 선 SVG 금지 */
 const CR_CLASS_ART = Object.assign({}, D.STARTER_PORTRAITS || {}, {
   barbarian:'assets/artpack/survival-aqua/typhoon_axes.webp',
