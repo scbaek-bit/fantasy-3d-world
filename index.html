@@ -7,31 +7,31 @@
 <link rel="icon" href="assets/kenney/ui/minimap_icon_star_yellow.png">
 <title>큐브 펫 랜드 · CUBE PET LAND</title>
 <meta name="description" content="큐브 펫 랜드 (CUBE PET LAND) v9.8 — 신작 미니게임 7종(펫 붕어빵 타이쿤·블럭 블라스트·애로우 이스케이프·포션 소트·헬릭스 점프·정리 하우스·타일 킹)과 매치-3 구출 스테이지, 24×6=144 색 변종 도감과 4단계 크기 티어, 12클래스 KayKit 모험가, 경품 교환소·10연 뽑기·큐브 펫 패스·7일 출석, 스토리 AI, 15초 3D 오프닝 시네마틱. 이전 설명: 오락실 6대장(펫 러시 게이트·펫도쿠·펫 서바이벌·펫 간식 매치-3·큐브 펫 수박게임·펫 두더지 팡!), 대성당급 거대 던전(12개 방·170×210m·해골 무리·보스 수호자·전체 방 미니맵), 200×200m 광활한 마을·숲·호수·성채 관문, 24종 큐브 펫 도감, 1:1·3:3 결투장, 내 카페 꾸미기, 가방 장비 탭, 5클래스 캐릭터, 존별 BGM, PeerJS 멀티플레이.">
-<link rel="stylesheet" href="style.css?v=73">
-<link rel="stylesheet" href="style-arcade.css?v=73">
-<link rel="stylesheet" href="style-v92.css?v=73">
-<link rel="stylesheet" href="style-v93.css?v=73">
-<link rel="stylesheet" href="style-v94.css?v=73">
-<link rel="stylesheet" href="style-v95.css?v=73">
-<link rel="stylesheet" href="style-v96.css?v=73">
-<link rel="stylesheet" href="style-v98-hub.css?v=73">
-<link rel="stylesheet" href="style-v100.css?v=73">
-<link rel="stylesheet" href="style-v101-ds.css?v=73">
-<link rel="stylesheet" href="style-gds.css?v=73">
-<link rel="stylesheet" href="style-v105.css?v=73">
-<link rel="stylesheet" href="style-v106.css?v=73">
-<link rel="stylesheet" href="style-v107.css?v=73">
-<link rel="stylesheet" href="style-v108.css?v=73">
-<link rel="stylesheet" href="style-v109-clean.css?v=73">
+<link rel="stylesheet" href="style.css?v=74">
+<link rel="stylesheet" href="style-arcade.css?v=74">
+<link rel="stylesheet" href="style-v92.css?v=74">
+<link rel="stylesheet" href="style-v93.css?v=74">
+<link rel="stylesheet" href="style-v94.css?v=74">
+<link rel="stylesheet" href="style-v95.css?v=74">
+<link rel="stylesheet" href="style-v96.css?v=74">
+<link rel="stylesheet" href="style-v98-hub.css?v=74">
+<link rel="stylesheet" href="style-v100.css?v=74">
+<link rel="stylesheet" href="style-v101-ds.css?v=74">
+<link rel="stylesheet" href="style-gds.css?v=74">
+<link rel="stylesheet" href="style-v105.css?v=74">
+<link rel="stylesheet" href="style-v106.css?v=74">
+<link rel="stylesheet" href="style-v107.css?v=74">
+<link rel="stylesheet" href="style-v108.css?v=74">
+<link rel="stylesheet" href="style-v109-clean.css?v=74">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Jua&family=Fredoka:wght@500;600;700;800&family=Noto+Sans+KR:wght@500;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="arcade-play.css?v=73">
-<link rel="stylesheet" href="style-v54.css?v=73">
-<link rel="stylesheet" href="style-v63-maps.css?v=73">
+<link rel="stylesheet" href="arcade-play.css?v=74">
+<link rel="stylesheet" href="style-v54.css?v=74">
+<link rel="stylesheet" href="style-v63-maps.css?v=74">
 </head>
 <body class="boot mode-title">
-<!-- v10.12 (?v=73) 세로형 전용 — 가로 회전 시 세로 안내 오버레이 -->
+<!-- v10.12 (?v=74) 세로형 전용 — 가로 회전 시 세로 안내 오버레이 -->
 <div id="v109Rotate" role="status" aria-label="세로 화면 안내">
   <span class="r-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/><path d="M5 7.5A9 9 0 0 1 12 4.2"/><path d="M5 7.5V4M5 7.5h3.5"/></svg></span>
   <b>세로 화면에서 더 재미있어요!</b>
@@ -669,48 +669,48 @@
 <script src="lib/SkeletonUtils.js"></script>
 <script src="lib/peerjs.min.js"></script>
 <script src="assets/kk-pack.js"></script>
-<script src="js/audio.js?v=73"></script>
-<script src="js/petland-sakuga-vfx.js?v=73"></script>
-<script src="js/petland-data.js?v=73"></script>
-<script src="js/petland-fullscreen.js?v=73"></script>
-<script src="js/petland-frontend.js?v=73"></script>
-<script src="js/petland-world.js?v=73"></script>
-<script src="js/petland-hero.js?v=73"></script>
-<script src="js/petland-dungeon.js?v=73"></script>
-<script src="js/petland-arcade.js?v=73"></script>
-<script src="js/petland-ui.js?v=73"></script>
-<script src="js/petland-arcade-ui.js?v=73"></script>
-<script src="js/petland-life.js?v=73"></script>
-<script src="js/petland-v92.js?v=73"></script>
-<script src="js/petland-match3.js?v=73"></script>
-<script src="js/petland-suika.js?v=73"></script>
-<script src="js/petland-mole.js?v=73"></script>
-<script src="js/petland-wild-v93.js?v=73"></script>
-<script src="js/petland-v93.js?v=73"></script>
-<script src="js/petland-v94.js?v=73"></script>
-<script src="js/petland-v95.js?v=73"></script>
-<script src="js/petland.js?v=73"></script>
-<script src="js/petland-v96-core.js?v=73"></script>
-<script src="js/petland-v96-fx.js?v=73"></script>
-<script src="js/petland-minigame-motion.js?v=73"></script>
-<script src="js/petland-v96-games-a.js?v=73"></script>
-<script src="js/petland-v96-games-b.js?v=73"></script>
-<script src="js/petland-match3-rescue.js?v=73"></script>
-<script src="js/petland-v96-meta.js?v=73"></script>
-<script src="js/petland-v96-codex.js?v=73"></script>
-<script src="js/petland-v96-boss.js?v=73"></script>
-<script src="js/petland-story-ai.js?v=73"></script>
-<script src="js/petland-v96-characters.js?v=73"></script>
-<script src="js/petland-cinematic.js?v=73"></script>
-<script src="js/petland-v96-onboarding.js?v=73"></script>
-<script src="js/petland-v96-title.js?v=73"></script>
-<script src="js/petland-v98-hub.js?v=73"></script>
-<script src="js/petland-v100.js?v=73"></script>
-<script src="js/petland-v101-games.js?v=73"></script>
-<script src="js/petland-v101.js?v=73"></script>
-<script src="js/petland-content.js?v=73"></script>
-<script src="js/petland-campaign.js?v=73"></script>
-<script src="js/petland-v106-games.js?v=73"></script>
-<script src="js/petland-v108-aqua3d.js?v=73"></script>
+<script src="js/audio.js?v=74"></script>
+<script src="js/petland-sakuga-vfx.js?v=74"></script>
+<script src="js/petland-data.js?v=74"></script>
+<script src="js/petland-fullscreen.js?v=74"></script>
+<script src="js/petland-frontend.js?v=74"></script>
+<script src="js/petland-world.js?v=74"></script>
+<script src="js/petland-hero.js?v=74"></script>
+<script src="js/petland-dungeon.js?v=74"></script>
+<script src="js/petland-arcade.js?v=74"></script>
+<script src="js/petland-ui.js?v=74"></script>
+<script src="js/petland-arcade-ui.js?v=74"></script>
+<script src="js/petland-life.js?v=74"></script>
+<script src="js/petland-v92.js?v=74"></script>
+<script src="js/petland-match3.js?v=74"></script>
+<script src="js/petland-suika.js?v=74"></script>
+<script src="js/petland-mole.js?v=74"></script>
+<script src="js/petland-wild-v93.js?v=74"></script>
+<script src="js/petland-v93.js?v=74"></script>
+<script src="js/petland-v94.js?v=74"></script>
+<script src="js/petland-v95.js?v=74"></script>
+<script src="js/petland.js?v=74"></script>
+<script src="js/petland-v96-core.js?v=74"></script>
+<script src="js/petland-v96-fx.js?v=74"></script>
+<script src="js/petland-minigame-motion.js?v=74"></script>
+<script src="js/petland-v96-games-a.js?v=74"></script>
+<script src="js/petland-v96-games-b.js?v=74"></script>
+<script src="js/petland-match3-rescue.js?v=74"></script>
+<script src="js/petland-v96-meta.js?v=74"></script>
+<script src="js/petland-v96-codex.js?v=74"></script>
+<script src="js/petland-v96-boss.js?v=74"></script>
+<script src="js/petland-story-ai.js?v=74"></script>
+<script src="js/petland-v96-characters.js?v=74"></script>
+<script src="js/petland-cinematic.js?v=74"></script>
+<script src="js/petland-v96-onboarding.js?v=74"></script>
+<script src="js/petland-v96-title.js?v=74"></script>
+<script src="js/petland-v98-hub.js?v=74"></script>
+<script src="js/petland-v100.js?v=74"></script>
+<script src="js/petland-v101-games.js?v=74"></script>
+<script src="js/petland-v101.js?v=74"></script>
+<script src="js/petland-content.js?v=74"></script>
+<script src="js/petland-campaign.js?v=74"></script>
+<script src="js/petland-v106-games.js?v=74"></script>
+<script src="js/petland-v108-aqua3d.js?v=74"></script>
 </body>
 </html>

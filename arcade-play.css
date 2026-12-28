@@ -1867,12 +1867,13 @@ html body #arcadePlay.v59 #match3Hud #m3HintBtn:active { transform: translateX(-
 
 /* ---------- 타일 킹: 보드 영역 + 하단 3D 도구 4종 다크 프로스트 ---------- */
 html body #arcadePlay.v59 #tileHud .v96-screen {
-  padding: calc(var(--v59-top) + 8px) 10px var(--v59-bot) !important;
+  /* v74(?v=74): 하단 4줄 간격 확보(#53330) — 안드로이드 바 위 남는 여백 7px을 도구·안내 줄 호흡으로 이동 */
+  padding: calc(var(--v59-top) + 8px) 10px calc(var(--v59-bot) - 7px) !important;
   grid-template-rows: minmax(0, 1fr) auto !important; gap: 6px !important;
 }
 html body #arcadePlay.v59 #tileHud .v96-stage { min-height: 0 !important; }
-html body #arcadePlay.v59 #tileHud .v96-foot { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 5px !important; background: transparent !important; background-image: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
-html body #arcadePlay.v59 #tileHud .v96-foot .v96-tkitems { display: flex !important; gap: 6px !important; width: 100% !important; padding: 0 !important; box-sizing: border-box !important; }
+html body #arcadePlay.v59 #tileHud .v96-foot { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 11px !important; background: transparent !important; background-image: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+html body #arcadePlay.v59 #tileHud .v96-foot .v96-tkitems { display: flex !important; gap: 6px !important; width: 100% !important; padding: 1px 0 0 !important; box-sizing: border-box !important; }
 html body #arcadePlay.v59 #tileHud .v96-tkbtn,
 html body #arcadePlay.v59 #tileHud .v96-tkbtn.undo,
 html body #arcadePlay.v59 #tileHud .v96-tkbtn.wand,
@@ -2268,18 +2269,20 @@ html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-chip b { font-size: 11.
 /* ================================================================ v72 (?v=73) — 6건 묶음 (타일킹 1:1 · 요정 방향/말풍선 · 광장 오락실 · 처음부터 시작 · 도감 가로 바) */
 
 /* ① 타이틀 '처음부터 시작' 보조 흰 라인 버튼 (#53125) — 저장 기록이 있을 때만 */
+/* v74(#53349·53362): 이어하기 → 와 알약 모양·높이·폭·두께 100% 통일 — 강/약은 채우기 농도로만 구분 */
 html body #titleScr #btnTitleReset{
-  pointer-events:auto!important; display:flex!important; align-items:center!important; justify-content:center!important; gap:6px!important;
-  width:100%!important; min-height:46px!important; padding:10px 16px!important; margin:0!important;
-  border:1.5px solid rgba(255,255,255,.78)!important; border-radius:16px!important;
-  background:rgba(18,40,34,.20)!important; background-image:none!important;
-  color:#fff!important; font-weight:800!important; font-size:14px!important; letter-spacing:-.2px!important; line-height:1.2!important;
-  text-shadow:0 1px 4px rgba(8,28,24,.42)!important; box-shadow:none!important;
+  pointer-events:auto!important; display:flex!important; align-items:center!important; justify-content:center!important; gap:10px!important;
+  width:100%!important; height:50px!important; min-height:50px!important; max-height:50px!important; padding:0 22px!important; margin:0!important; box-sizing:border-box!important;
+  border:1.5px solid rgba(255,255,255,.55)!important; border-radius:999px!important;
+  background:transparent!important; background-image:none!important;
+  color:#fff!important; font-weight:800!important; font-size:17px!important; letter-spacing:.01em!important; line-height:1!important;
+  text-shadow:0 1px 6px rgba(8,24,18,.55)!important; box-shadow:none!important;
+  -webkit-backdrop-filter:none!important; backdrop-filter:none!important;
   cursor:pointer!important; -webkit-tap-highlight-color:transparent!important;
-  transition:background .15s ease, transform .15s ease!important;
+  transition:background .15s ease, transform .15s ease, border-color .15s ease!important;
 }
 html body #titleScr #btnTitleReset[hidden]{ display:none!important; }
-html body #titleScr #btnTitleReset:active{ transform:translateY(1px)!important; background:rgba(255,255,255,.16)!important; }
+html body #titleScr #btnTitleReset:active{ transform:translateY(1px)!important; background:rgba(255,255,255,.14)!important; }
 html body #titleScr #btnTitleReset:focus-visible{ outline:3px solid #fff!important; outline-offset:3px!important; }
 
 /* ① 타이틀 확인 모달 — 타이틀(z140) 위 */

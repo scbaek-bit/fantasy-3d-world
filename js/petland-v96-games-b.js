@@ -519,6 +519,7 @@ const TK_KY = 1.29;        /* 보드 세로 확대율(3층) */
 const TK_KY4 = 1.27;       /* 보드 세로 확대율(4층) */
 const TK_KT = 1.16;        /* 하단 트레이(임시 5칸 + 7칸) 균일 확대율 */
 const TK_TRAY_BOT = 8;     /* 캔버스 하단에서 트레이 바닥까지 여백 */
+const TK_RAISE_Y = 397;    /* v74(#53330): 임시 5칸 상단(논리 y) — 바닥 443 ↔ 트레이 454 = 11px 호흡 */
 const TK_SAFE_TOP = 20;    /* v67(#52419): ←/▾ 원형 버튼 아래 최소 호흡 여백(CSS px) */
 const TK_SAFE_BOT = 16;    /* v67(#52419): 타일 아래 글로우 끝 ↔ 임시 5칸 위 최소 호흡 여백(CSS px) */
 const TK_GLOW_PAD = 13;    /* v67: 자유 타일 글로우 타원(r.y+52, ry 7)이 타일 아래로 삐져나오는 설계 높이(46→59) */
@@ -547,7 +548,7 @@ function tkXf(){
   if (G && G._geom && G._geom.H === H && G._geom.L === L && Math.abs(G._geom.m.sc - m.sc) < 1e-4 && Math.abs(G._geom.m.cvTop - m.cvTop) < 0.6 && Math.abs(G._geom.m.btnBot - m.btnBot) < 0.6) return G._geom;
   const Kx0 = L === 4 ? TK_K4 : TK_K, Ky0 = L === 4 ? TK_KY4 : TK_KY, Kt = TK_KT;
   const ty = (H - TK_TRAY_BOT) - Kt * 502, tx = (420 - 420 * Kt) / 2;
-  const raiseTop = ty + Kt * 400;
+  const raiseTop = ty + Kt * TK_RAISE_Y;                            /* v74(#53330): 임시 5칸 상단 397 — 트레이와 11px 간격 */
   const sc = m.sc, cvTop = m.cvTop, btnBot = m.btnBot;
   const Lpad = (L - 3) * 22;                                         /* 4층은 층 오프셋이 22 더 길다 */
   const topSafe = Math.max(70, (btnBot + TK_SAFE_TOP - cvTop) / sc); /* 논리 y: 보드 최상단(타일 윗변) */
@@ -574,7 +575,7 @@ function tkXf(){
   return o;
 }
 function tkTrayCy(){ const g = tkXf(); return g.ty + g.Kt * 478; }       /* 논리 y: 7칸 트레이 한가운데 */
-function tkRaisePopY(){ const g = tkXf(); return g.ty + g.Kt * 396; }    /* 논리 y: 임시 5칸 위쪽 */
+function tkRaisePopY(){ const g = tkXf(); return g.ty + g.Kt * (TK_RAISE_Y - 4); }    /* 논리 y: 임시 5칸 위쪽 */
 function tkRelayout(G){
   if (!G || !G.cv) return;
   const nh = tkCanvasH();
@@ -692,7 +693,7 @@ function tileStart(stage){
 function tkTrayRects(){ /* v66: 트레이 블록 설계 좌표(420폭 기준) — 그릴 때·히트 판정 모두 트레이 변환(균일 Kt)을 거친다 */ const w = 46, gap = 4; const x0 = (420 - (7 * w + 6 * gap)) / 2; return Array.from({ length: 7 }, (_, i) => ({ x: x0 + i * (w + gap), y: 454, w, h: 48 })); }
 /* v10.8(#45153): 트레이 위 임시 보관 — v10.9(?v=40): 3칸 → 5칸 확장 (420px 캔버스에 가지런히) */
 const TK_RAISE_MAX = 5;
-function tkRaiseRects(){ const w = 46, gap = 6; const x0 = (420 - (TK_RAISE_MAX * w + (TK_RAISE_MAX - 1) * gap)) / 2; return Array.from({ length: TK_RAISE_MAX }, (_, i) => ({ x: x0 + i * (w + gap), y: 400, w, h: 46 })); }
+function tkRaiseRects(){ const w = 46, gap = 6; const x0 = (420 - (TK_RAISE_MAX * w + (TK_RAISE_MAX - 1) * gap)) / 2; return Array.from({ length: TK_RAISE_MAX }, (_, i) => ({ x: x0 + i * (w + gap), y: TK_RAISE_Y, w, h: 46 })); }
 function tkRaiseToggle(){
   const G = TK.G; if (!G || !G.active || G.over) return;
   if (G.raiseSlots.length) {
