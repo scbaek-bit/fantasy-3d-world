@@ -1809,6 +1809,8 @@ W.resetCam = function(){ const Fd = F; Fd.camYaw = 0; Fd.camPitch = 0.46; Fd.cam
 W.resetFieldCameraAndBasis = function(){
   const Fd = F; Fd.camYaw = 0; Fd.camPitch = 0.46; Fd.camDist = null; Fd.camTouched = 0;
   Fd.dodgeT = 0; Fd.dodgeVX = 0; Fd.dodgeVZ = 0; Fd.hitstop = 0; Fd.kick = 0; Fd._atkQueue = [];
+  Fd.slowmoT = 0; Fd.invulnT = 0; Fd.hurtFlashT = 0;
+  try { if (F._v83BlinkCleared !== true && F.hero && F.hero.group) F.hero.group.visible = true; } catch (e) {}
   if (D.app && D.app.joy) { D.app.joy.x = 0; D.app.joy.z = 0; }
   if (Fd.cam && Fd.player) { const p = Fd.player; const asp = window.innerWidth / window.innerHeight; const dist = asp < 0.85 ? 13.6 : 12.6; Fd.cam.position.set(p.x, 1.25 + Math.sin(0.46) * dist, p.z + Math.cos(0.46) * dist); Fd.cam.lookAt(p.x, 1.25, p.z); }
   if (W.updateField && W.updateField._lastInput) { /* noop */ }
@@ -1825,10 +1827,14 @@ W.updateField = function(dt, input){
   // v52: 달리며 공격할 때 발이 멈추지 않게 — 이동 입력 중이면 히트스톱 감속을 완화(72%)한다
   const _mvIn0 = Math.hypot((input && input.x) || 0, (input && input.z) || 0) > 0.08;
   if (Fd.hitstop > 0) { Fd.hitstop = Math.max(0, Fd.hitstop - rawDt); dt = rawDt * (_mvIn0 ? 0.72 : 0.12); }
+  /* v83: 보스 격파 슬로모(~0.20s) — 필드 전체가 완만하게 감속 */
+  if ((Fd.slowmoT || 0) > 0) { Fd.slowmoT = Math.max(0, Fd.slowmoT - rawDt); dt *= 0.28; }
   /* v9.8-C: 필드 공격 예비 스윙(0.12s) 후 커밋 — 아크·전진·적중을 같은 프레임에 */
   if (Fd._atkQueue && Fd._atkQueue.length) { for (const _q of Fd._atkQueue) _q.t -= rawDt; while (Fd._atkQueue.length && Fd._atkQueue[0].t <= 0) { const _q = Fd._atkQueue.shift(); try { _q.run(); } catch (e) { try { window.__v98err = 'atk:' + (e && e.stack || e); } catch (er) {} } } }
   Fd.skillCd = Math.max(0, (Fd.skillCd || 0) - rawDt); Fd.dodgeCd = Math.max(0, (Fd.dodgeCd || 0) - rawDt);
   Fd.comboT = Math.max(0, (Fd.comboT || 0) - rawDt); Fd.flashI = Math.max(0, (Fd.flashI || 0) - rawDt * 2.8);
+  /* v83: 피격 직후 짧은 무적 시간 + 붉은 화면 테두리 비네트 플래시 타이머 */
+  Fd.invulnT = Math.max(0, (Fd.invulnT || 0) - rawDt); Fd.hurtFlashT = Math.max(0, (Fd.hurtFlashT || 0) - rawDt);
   W.windUniform.value = t;
   const p = Fd.player; const g = D.game;
   // 하루 시간 (720초 = 하루) + 자정 지나면 하루 정산 트리거
@@ -1969,7 +1975,12 @@ W.updateField = function(dt, input){
       else { Fd.hero.play('Idle', 1); Fd.hero.group.rotation.z = Math.sin(t * 1.8) * 0.015; }
     }
     Fd.hero.update(dt);
+    /* v83: 피격 무적 깜빡임 — 0.75s 동안 14Hz 점멸, 끝나면 즉시 원복 */
+    const _blink = (Fd.invulnT || 0) > 0 && Math.floor((Fd.invulnT || 0) * 14) % 2 === 0;
+    if (Fd.hero.group.visible === _blink) Fd.hero.group.visible = !_blink;
   }
+  /* v83: 피격 붉은 비네트 플래시 — hurtFlashT 에 비례해 opacity 구동(은은한 테두리) */
+  { const _hv = document.getElementById('fieldHurtVig'); if (_hv) { const _ho = Fd.hurtFlashT > 0 ? Math.min(1, Fd.hurtFlashT / 0.3) : 0; const _ps = _ho ? _ho.toFixed(2) : '0'; if (_hv.style.opacity !== _ps) _hv.style.opacity = _ps; } }
   try { if (W.updateDashGhosts) W.updateDashGhosts(rawDt); } catch (e) {}
   // 무기 스윙 아크 메시 (0.22초 페이드)
   if (Fd._slashes && Fd._slashes.length) {

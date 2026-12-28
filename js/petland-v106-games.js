@@ -486,6 +486,8 @@ function aqStart(stage, opts){
   };
   /* v44: 초기 먹이 46마리(작은 물고기 떼 포함) + 먹이 펠릿 18개 + 라이벌 12마리 */
   for (let i = 0; i < 40; i++) { const t = aqPickType(G); if (t !== 'gold') aqSpawnFood(G, t); }
+  /* v83: 0:01 첫 화면 주변 작은 먹이 떼 풍부화 — 플레이어 130~420px 링에 작은 물고기 16마리 추가 */
+  for (let i = 0; i < 16; i++) { const t = ['shrimp', 'clown', 'blue_tang', 'shrimp'][i % 4]; const a = (i / 16) * Math.PI * 2 + rnd(-0.28, 0.28); const rr = 135 + (i % 4) * 72 + rnd(-24, 24); const f = aqSpawnFood(G, t, clamp(px + Math.cos(a) * rr, 40, AWW - 40), clamp(py + Math.sin(a) * rr, 40, AWH - 40)); if (f) { f.sch = i % 3; f.sa = a; f.sr = rnd(18, 52); } }
   for (let i = 0; i < 12; i++) aqSpawnSpecial(G, 'pellet');
   for (let i = 0; i < AQ_RIVAL_DEF.length; i++) G.rivals.push(aqSpawnRival(G, i));
   for (let i = 0; i < 16; i++) G.ambient.push({ x: Math.random() * AQW, y: Math.random() * AQH, r: rnd(3, 9), sp: rnd(18, 46), ph: Math.random() * TAU });
@@ -2005,7 +2007,7 @@ try {
         const meta = (AQ._lastEnd && (AQ._lastEnd.outcome === 'settle' || AQ._lastEnd.outcome === 'clear' || AQ._lastEnd.outcome === 'eaten')) ? AQ._lastEnd : { outcome: (res.outcome === 'settle' || res.outcome === 'clear' || res.outcome === 'eaten') ? res.outcome : (res.win ? 'clear' : 'eaten'), lv: 0, cm: 0, rank: 0, total: 0, survival: 0, goalLv: 0, eatenBy: '', goalMet: !!res.win };
         const oc = meta.outcome;
         /* v81: 엠블럼도 결과와 1:1 — 클리어=3D 트로피 · 기록 정산=3D 기록판 · 삼켜짐=3D 깃털 */
-        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=82'; }
+        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=83'; }
         card.classList.add('aqua');
         card.classList.toggle('win', oc === 'clear'); card.classList.toggle('lose', oc !== 'clear');
         card.classList.toggle('settle', oc === 'settle'); card.classList.toggle('eaten', oc === 'eaten');

@@ -589,13 +589,17 @@ function buildRushScene(){
     sc.add(fg); R.flags.push({ g: fg, base: sd > 0 ? 0.12 : Math.PI - 0.12, ph: i * 0.7 + (sd > 0 ? 0 : 1.4) });
   }
   // 삼각 페넌트 가랜드 (다리 위를 가로지르는 알록달록 깃발 줄)
+  /* v83: 게이트 라벨(분대 폭증! / FEVER ×2!) 가림 완치 — 깃발 줄을 y 4.35 → 8.2 로 올려 게이트 판(상단 y 2.31) 위를 지나가게 배치 */
   try {
     const ropeMat = new THREE.MeshBasicMaterial({ color: 0x6a4a2a });
+    R.garlands = [];
     for (let i = 0; i < 8; i++) {
-      const z = 0 - i * 18; const rope = new THREE.Mesh(new THREE.BoxGeometry(11, 0.05, 0.05), ropeMat); rope.position.set(0, 4.35, z); sc.add(rope);
+      const z = 0 - i * 18; const gg = new THREE.Group(); gg.position.set(0, 0, z);
+      const rope = new THREE.Mesh(new THREE.BoxGeometry(11, 0.05, 0.05), ropeMat); rope.position.set(0, 8.2, 0); gg.add(rope);
       for (let k = 0; k < 11; k++) {
-        const tri = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.46, 3), new THREE.MeshBasicMaterial({ color: flagCols[(k + i) % flagCols.length], side: THREE.DoubleSide })); tri.rotation.x = Math.PI; tri.rotation.y = 0.6; tri.position.set(-5 + k * 1.0, 4.1, z); sc.add(tri);
+        const tri = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.46, 3), new THREE.MeshBasicMaterial({ color: flagCols[(k + i) % flagCols.length], side: THREE.DoubleSide })); tri.rotation.x = Math.PI; tri.rotation.y = 0.6; tri.position.set(-5 + k * 1.0, 7.95, 0); gg.add(tri);
       }
+      sc.add(gg); R.garlands.push({ g: gg, y: 8.2, z: z });
     }
   } catch (e) {}
   // 로드사이드 수목 · 덤불 · 발광 기둥 (성벽 밖 녹지)
@@ -822,6 +826,8 @@ function updateRushInstances(dt){
   }
   // v9.4: 깃발 흔날림 · 게이트 별 폭발
   if (R.flags) for (const f of R.flags) { f.g.rotation.y = f.base + Math.sin(t * 3.4 + f.ph) * 0.26; f.g.rotation.z = Math.sin(t * 2.2 + f.ph) * 0.07; }
+  /* v83: 가랜드 은은한 흔들림 */
+  if (R.garlands) for (const g of R.garlands) { g.g.rotation.z = Math.sin(t * 1.3 + g.z * 0.12) * 0.012; g.g.position.y = Math.sin(t * 1.7 + g.z * 0.2) * 0.05; }
   if (R.starPool) for (const s of R.starPool) { if (s.t > 0) { s.t -= dt; const u = Math.max(0, s.t / 0.46); s.sp.scale.setScalar(1 + (1 - u) * 6.5); s.sp.material.opacity = u; s.sp.material.rotation += dt * 3; } else if (s.sp.material.opacity !== 0) { s.sp.material.opacity = 0; s.sp.scale.setScalar(0.01); } }
   // v10.11(?v=42): 사이드 스피드 라인 — 속도가 오를수록 길어지고 밝아진다
   if (R.speedLines && R.scrollSpeed) {
@@ -1897,13 +1903,13 @@ W.SV_CHAPTERS = SV_CHAPTERS;
 W.SV_THEME_ORDER = ['forest', 'desert', 'snow', 'swamp', 'volcano', 'sky'];
 /* v82: 어두운 바닥(숲·사막·늪·화산)에서 Sakuga HD VFX가 묻히지 않도록 테마별 크기·명도·광휘 보정 — 밝은 설원·하늘섬은 기본값 */
 const SV_SAKU_BOOST = {
-  forest:  { size: 1.16, bright: 1.30, glow: 0.40 },  /* 달빛 남색 이끼숲 */
-  desert:  { size: 1.10, bright: 1.22, glow: 0.30 },  /* 주황 석양 모래 */
-  ruins:   { size: 1.12, bright: 1.24, glow: 0.34 },  /* 남보라 유적 */
-  snow:    { size: 1.02, bright: 1.04, glow: 0.08 },  /* 밝은 설원 — 기본 */
-  swamp:   { size: 1.18, bright: 1.34, glow: 0.42 },  /* 짙은 이끼 늪 */
-  volcano: { size: 1.20, bright: 1.40, glow: 0.46 },  /* 검은 현무암 — 가장 어둡다 */
-  sky:     { size: 1.00, bright: 1.00, glow: 0.00 }   /* 밝은 하늘섬 — 기본 */
+  forest:  { size: 1.16, bright: 1.30, glow: 0.40, rim: 0.00 },  /* 달빛 남색 이끼숲 */
+  desert:  { size: 1.04, bright: 0.92, glow: 0.00, rim: 0.72, rimColor: 0x123a66 },  /* v83: 밝은 모래 — 클리핑 제거 · 진한 테두리 */
+  ruins:   { size: 1.12, bright: 1.24, glow: 0.34, rim: 0.00 },  /* 남보라 유적 */
+  snow:    { size: 1.00, bright: 0.92, glow: 0.00, rim: 0.62, rimColor: 0x16406e },  /* v83: 밝은 설원 — 클리핑 제거 · 테두리 대비 */
+  swamp:   { size: 1.18, bright: 1.34, glow: 0.42, rim: 0.00 },  /* 짙은 이끼 늪 */
+  volcano: { size: 1.20, bright: 1.40, glow: 0.46, rim: 0.00 },  /* 검은 현무암 — 가장 어둡다 */
+  sky:     { size: 1.00, bright: 0.92, glow: 0.00, rim: 0.56, rimColor: 0x15456f }   /* v83: 밝은 하늘섬 — 클리핑 제거 · 테두리 대비 */
 };
 W.SV_SAKU_BOOST = SV_SAKU_BOOST;
 function svSakBoost(){ const S = AR.sv; const c = S && S.map ? SV_SAKU_BOOST[S.map] : null; return c || SV_SAKU_BOOST.forest; }
@@ -1913,8 +1919,11 @@ W.svSak = function(scene, effect, o){
   if (!D.Sakuga) return null;
   const b = svSakBoost(); const op = Object.assign({}, o || {});
   op.size = (op.size || 2.4) * b.size;
-  op.bright = Math.max(op.bright || 1, b.bright);
-  if (op.glow == null) op.glow = b.glow;
+  /* v83: 밝은 바이옴은 bright 를 낮추되(클리핑 방지) rim 외곽선으로 대비 */
+  const _isBright = b.bright < 1;
+  op.bright = _isBright ? Math.min(op.bright || 1, b.bright) : Math.max(op.bright || 1, b.bright);
+  if (op.glow == null || _isBright) op.glow = b.glow;
+  if (b.rim && op.rim == null) { op.rim = b.rim; op.rimColor = op.rimColor != null ? op.rimColor : b.rimColor; }
   return D.Sakuga.play(scene, effect, op);
 };
 function svChapterFor(stage){ const i = clamp(Math.floor((Math.max(1, stage | 0) - 1) / 5), 0, 5); return Object.assign({ idx: i }, SV_CHAPTERS[i]); }
@@ -3597,7 +3606,7 @@ function updateSurvival(dt, input){
     const bhp = Math.max(40, Math.round(_target / Math.max(0.2, S.cfg.hpMul)));
     const b = svSpawnEnemy(clamp(bx, -198, 198), clamp(bz, -198, 198), { hp: bhp, spd: isFinal ? 1.45 : 1.25, boss: true }); // v10.8: 13m 구형 아레나 클램프 → 400m 월드 경계 (먼 곳에서도 플레이어 옆에 등장)
     if (b) { b.bossFinal = isFinal; S.boss = b; S.bossName = isFinal ? '최종 보스 · 수호자 왕' : '중간 보스 · 해골 대장'; if (S.bossGroup) S.bossGroup.visible = false;
-      if (D.Sakuga && S.scene) { W.svSak(S.scene, 'ground_slam', { x: b.x, y: 1.6, z: b.z, pal: 'crimson_fury', size: 14 }); S.bossAuraSp = W.svSak(S.scene, 'charge_aura', { x: b.x, y: 3.5, z: b.z, pal: 'crimson_fury', size: 8.2, loop: true, dur: 600, fade: false, follow: b }); { const _sb = svSakBoost(); D.Sakuga.hit(S.scene, b.x, 3.4, b.z, { crit: true, pal: 'crimson_fury', size: 6.0 * _sb.size, bright: _sb.bright, glow: _sb.glow }); } }
+      if (D.Sakuga && S.scene) { W.svSak(S.scene, 'ground_slam', { x: b.x, y: 1.6, z: b.z, pal: 'crimson_fury', size: 14 }); S.bossAuraSp = W.svSak(S.scene, 'charge_aura', { x: b.x, y: 3.5, z: b.z, pal: 'crimson_fury', size: 8.2, loop: true, dur: 600, fade: false, follow: b }); { const _sb = svSakBoost(); D.Sakuga.hit(S.scene, b.x, 3.4, b.z, { crit: true, pal: 'crimson_fury', size: 6.0 * _sb.size, bright: _sb.bright, glow: _sb.glow, rim: _sb.rim, rimColor: _sb.rimColor }); } }
       arcadeFloat(isFinal ? '최종 보스 등장!' : (S.bossN > 1 ? '보스 ' + S.bossN + ' 등장!' : '중간 보스 등장!'), isFinal ? '#ff5a3a' : '#ff8a7a', true); try { Sfx().roar && Sfx().roar(); } catch (e) {} }
   }
   // 적 행동 (역할별: 미니언·전사·로그 추격 / 마법사 원거리 사격 / 보스 거대 추격)

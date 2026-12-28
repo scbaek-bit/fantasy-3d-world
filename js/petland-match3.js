@@ -126,7 +126,7 @@ function renderBoard(opt){
   for (let i = 0; i < N * N; i++) {
     const el = cellEl(i); const c = M3.grid[i];
     const key = c ? (c.t + ':' + (c.sp || 0)) : 'x';
-    el.classList.remove('suggested');
+    el.classList.remove('suggested'); el.classList.remove('m3-auto-hint');
     el.classList.toggle('sel', M3.sel === i);
     el.setAttribute('aria-pressed', String(M3.sel === i));
     el.classList.toggle('empty', !c);
@@ -364,6 +364,7 @@ W.startMatch3 = function(stage){
   M3.over = false; M3.won = false; M3.busy = false; M3.result = null; M3.time = 0; M3.cleared = 0; M3.specialsMade = 0; M3.cascades = 0; M3.propTriggers = 0;
   // v9.5 (#39927/#39914): 캔디 베이커리 FEVER 미터 — 콤보 캐스케이드로 채우면 8초 ×2 점수!
   M3.fever = 0; M3.feverT = 0; M3.feverCount = 0; M3.lastGain = 0; M3._comboFx = 0;
+  M3._idleT = 0; M3._autoHintPair = null; M3._autoHintN = 0; M3._hintT = 0;
   M3.goals = st.targets.map(t => ({ t: t.t, need: t.need, got: 0 }));
   try { if (W.m3RescueInit) W.m3RescueInit(M3, st); else M3.rescue = null; } catch (e) { M3.rescue = null; }
   M3.runId = runId;
@@ -378,7 +379,7 @@ W.startMatch3 = function(stage){
   try { Sfx().uiOpen && Sfx().uiOpen(); Sfx().annStart && Sfx().annStart(); } catch (e) {}
   return { ok: true, stage: M3.stage, moves: M3.moves, goals: M3.goals.map(g => ({ t: g.t, need: g.need })) };
 };
-W.stopMatch3 = function(){ M3.runId++; M3.active = false; M3.busy = false; M3.sel = null; M3._hintT = 0; try { if (W.m3RescueClear) W.m3RescueClear(); } catch (e) {} };
+W.stopMatch3 = function(){ M3.runId++; M3.active = false; M3.busy = false; M3.sel = null; M3._hintT = 0; M3._idleT = 0; try { clearAutoHint(); } catch (e) {} try { if (W.m3RescueClear) W.m3RescueClear(); } catch (e) {} };
 
 /* ---------------- 콤보 해소 (매치 → 특수 → 낙하 → 재매치) ---------------- */
 function goalNeededTypes(){ const need = {}; for (const g of (M3.goals || [])) { const r = g.need - g.got; if (r > 0) need[g.t] = (need[g.t] || 0) + r; } return need; }
@@ -579,6 +580,7 @@ async function resolveCascades(runId, initial){
 
 async function trySwap(a, b){
   if (M3.busy || M3.over) return false;
+  M3._idleT = 0; clearAutoHint();
   const runId = M3.runId; M3.busy = true; M3.sel = null;
   const board = $('#m3Board'); const sz = (board && board.clientWidth || 360) / N;
   const ar = (a / N) | 0, ac = a % N, br = (b / N) | 0, bc = b % N;
@@ -768,6 +770,7 @@ async function match3Lose(runId){
 /* ---------------- 입력 (탭-탭 + 스와이프) ---------------- */
 function onTap(idx){
   if (!M3.active || M3.over || M3.busy) return { ok: false };
+  M3._idleT = 0; clearAutoHint();
   if (M3.sel == null) { M3.sel = idx; renderBoard(); try { Sfx().uiSelect && Sfx().uiSelect(); } catch (e) {} return { ok: true, sel: idx }; }
   if (M3.sel === idx) { M3.sel = null; renderBoard(); return { ok: true, sel: null }; }
   const a = M3.sel; const ar = (a / N) | 0, ac = a % N, br = (idx / N) | 0, bc = idx % N;
@@ -778,8 +781,29 @@ UI.match3Tap = onTap;
 W.match3Tap = onTap;
 W.match3FindMove = function(){ return findAnyMove(cloneGrid(M3.grid)); };
 
+/* v83: 4.5초 무입력 시 매칭 가능한 쌍을 은은하게 흔들림·반짝임으로 자동 힌트 */
+function clearAutoHint(){
+  try { if (M3._autoHintPair) { for (const i of M3._autoHintPair) { const el = M3.cells[i]; if (el) el.classList.remove('m3-auto-hint'); } M3._autoHintPair = null; } } catch (e) {}
+}
+function showAutoHint(){
+  try {
+    const pair = findAnyMove(cloneGrid(M3.grid)); M3._hintMove = pair;
+    if (!pair || pair.length !== 2) return false;
+    if (M3._autoHintPair && M3._autoHintPair[0] === pair[0] && M3._autoHintPair[1] === pair[1]) { for (const i of pair) { const el = cellEl(i); el.classList.add('m3-auto-hint'); } return true; }
+    clearAutoHint(); M3._autoHintPair = pair.slice();
+    for (const i of pair) { const el = cellEl(i); el.classList.add('suggested', 'm3-auto-hint'); }
+    M3._autoHintN = (M3._autoHintN || 0) + 1;
+    const hint = $('#m3Hint'); if (hint) hint.textContent = '힌트: 반짝이는 두 간식을 바꿔 보세요!';
+    return true;
+  } catch (e) { return false; }
+}
 W.updateMatch3 = function(dt){
   if (!M3.active) return; M3.time += dt;
+  /* v83: 무입력 4.5초마다 자동 힌트 (busy·종료 상태 제외) */
+  if (!M3.over && !M3.busy) {
+    M3._idleT = (M3._idleT || 0) + dt;
+    if (M3._idleT >= 4.5) { M3._idleT = 0; showAutoHint(); }
+  } else if (M3.busy && M3._autoHintPair) clearAutoHint();
   if (M3.feverT > 0 && !M3.busy) {
     M3.feverT = Math.max(0, M3.feverT - dt);
     const tick = Math.ceil(M3.feverT * 10);
@@ -805,7 +829,8 @@ W.match3Debug = {
   setSlow: function(f){ M3._slow = f || 1; },
   setCell: function(idx, t, sp){ const c = M3.grid[idx]; if (!c) return; c.t = t; c.sp = sp === undefined ? (c.sp || 0) : sp; if (c.sp === 'rainbow') c.rainbowT = null; },
   render: function(){ renderBoard(); updateHud(); },
-  findSquares: function(must){ return findSquares(M3.grid, must); }
+  findSquares: function(must){ return findSquares(M3.grid, must); },
+  autoHint: showAutoHint, clearAutoHint: clearAutoHint, idle: function(){ return +(M3._idleT || 0).toFixed(2); }, hintPair: function(){ return M3._autoHintPair ? M3._autoHintPair.slice() : null; }, hintN: function(){ return M3._autoHintN || 0; }, showAutoHint: showAutoHint
 };
 
 /* ---------------- 초기 바인딩 ---------------- */
@@ -813,7 +838,7 @@ function bind(){
   const board = $('#m3Board');
   if (board && !board._m3Bound) {
     board._m3Bound = true; let downIdx = null, downT = 0, downX = 0, downY = 0, swiped = false;
-    board.addEventListener('pointerdown', (e) => { const c = e.target.closest('.m3-cell'); if (!c) return; downIdx = +c.getAttribute('data-idx'); downT = performance.now(); downX = e.clientX; downY = e.clientY; swiped = false; });
+    board.addEventListener('pointerdown', (e) => { const c = e.target.closest('.m3-cell'); if (!c) return; downIdx = +c.getAttribute('data-idx'); downT = performance.now(); downX = e.clientX; downY = e.clientY; swiped = false; M3._idleT = 0; clearAutoHint(); });
     // v9.5 (#39927): 스와이프 교환 — 18px 이상 끌면 그 방향 이웃 칸과 즉시 애니메이션 교환 (무효면 탄성 되돌림)
     board.addEventListener('pointermove', (e) => {
       if (downIdx == null || swiped || M3.busy || M3.over) return;
@@ -856,7 +881,7 @@ function bind(){
     hintBtn.addEventListener('click', () => {
       if (!M3.active || M3.busy || M3.over) return;
       const pair = W.match3FindMove(); if (!pair) return;
-      M3.sel = null; renderBoard();
+      M3.sel = null; M3._idleT = 0; clearAutoHint(); renderBoard();
       for (const i of pair) cellEl(i).classList.add('suggested');
       $('#m3Hint').textContent = '표시된 두 간식의 자리를 바꿔 보세요';
     });

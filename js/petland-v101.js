@@ -593,8 +593,8 @@ try {
         const layer = $('#emoteLayer'); const el = layer && layer.lastElementChild;
         if (el && el.classList.contains('bubble3d') && !el.querySelector('.v101-say-chip')) {
           let purl = ''; try { const lk = D.leader(); purl = lk && W.portrait ? W.portrait(lk.key) : ''; } catch (e) {}
-          el.insertAdjacentHTML('afterbegin', '<i class="v101-say-chip">' + (purl ? '<img src="' + purl + '" alt="">' : '') + '</i>');
-          el.classList.add('v101-say');
+          /* v83: 초상화 없는 빈 칩(24px 빈 원)이 말풍선을 부풀리던 문제 — 초상화가 있을 때만 칩 삽입 */
+          if (purl) { el.insertAdjacentHTML('afterbegin', '<i class="v101-say-chip"><img src="' + purl + '" alt=""></i>'); el.classList.add('v101-say', 'has-chip'); }
         }
       } catch (e) {}
       return r;

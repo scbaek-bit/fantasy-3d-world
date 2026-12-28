@@ -710,6 +710,152 @@ function nativeRigHero(cls,opt,g,gear){
   return api;
 }
 
+
+/* ================================================================ v83(#54351): 성기사·흑기사 갑옷(투구) 해제 — 얼굴(43333 눈) 노출
+   성기사(paladin)·흑기사(blackknight) GLB 는 투구가 머리 메시 자체라서 갑옷을 벗기면 머리가 아예 없었다.
+   → 갑옷 해제(armorOn=false) 시: ① 갑옷·투구 메시 전부 숨김 ② 스타터와 같은 흰 반팔티·파란 반바지·운동화 캐주얼 프록시
+     ③ 같은 KayKit 리그의 기본 머리(Knight_Head, GLB 2D 텍스처의 짙은 갈색 타원 + 흰 반짝이 43333 눈)를 정적 메시로 구워 head 뼈에 부착. */
+const _V83_CASUAL = {
+  paladin:    { hide: /^Paladin_/,    helm: /^Paladin_Helmet/,    hr: 1.00, ar: 1.00, lr: 1.00, headFit: 0.86 },
+  blackknight:{ hide: /^BlackKnight_/, helm: /^BlackKnight_Head/, hr: 1.17, ar: 1.35, lr: 1.11, headFit: 0.84 }
+};
+let _v83HeadGeo = null, _v83HeadMat = null;
+function _v83BakeKnightHead(){
+  if (_v83HeadGeo && _v83HeadMat) return true;
+  try {
+    const H = (W.ASSETS && W.ASSETS.heroes) || {};
+    const src = H.knight; if (!src || !src.scene) return false;
+    let hm = null; src.scene.traverse(o => { if (!hm && (o.isSkinnedMesh || o.isMesh) && /^Knight_Head$/.test(o.name || '')) hm = o; });
+    if (!hm || !hm.geometry || !hm.geometry.attributes || !hm.geometry.attributes.position) return false;
+    const hb = src.scene.getObjectByName('head'); if (!hb) return false;
+    src.scene.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(hb.matrixWorld).invert();
+    const g = hm.geometry; const pa = g.attributes.position, uva = g.attributes.uv;
+    const n = pa.count; const pos = new Float32Array(n * 3); const uv = new Float32Array(n * 2);
+    const v = new THREE.Vector3();
+    for (let i = 0; i < n; i++) {
+      v.fromBufferAttribute(pa, i);
+      try { if (hm.isSkinnedMesh && hm.boneTransform) hm.boneTransform(i, v); else if (hm.isSkinnedMesh && hm.applyBoneTransform) hm.applyBoneTransform(i, v); } catch (e) {}
+      v.applyMatrix4(hm.matrixWorld).applyMatrix4(inv);
+      pos[i * 3] = v.x; pos[i * 3 + 1] = v.y; pos[i * 3 + 2] = v.z;
+      if (uva) { uv[i * 2] = uva.getX(i); uv[i * 2 + 1] = uva.getY(i); }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    if (uva) geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    if (g.index) geo.setIndex(Array.from(g.index.array));
+    geo.computeVertexNormals(); geo.computeBoundingBox();
+    _v83HeadGeo = geo; _v83HeadMat = hm.material || null;
+    return !!(geo && _v83HeadMat);
+  } catch (e) { return false; }
+}
+function _v83ApplyMysteryCasual(cls, model, opt){
+  const spec = _V83_CASUAL[cls]; if (!spec || !THREE.CapsuleGeometry) return null;
+  const height = (opt && opt.height) || 1.42; const k = height / 1.42;
+  /* ① 투구·갑옷 전체 박스(머리 배치 기준) → 숨김 */
+  model.updateMatrixWorld(true);
+  const helBox = new THREE.Box3();
+  model.traverse(o => { if ((o.isMesh || o.isSkinnedMesh) && o.name && spec.helm.test(o.name)) helBox.expandByObject(o); });
+  let hidden = 0;
+  const hiddenNames = [];
+  model.traverse(o => { if ((o.isMesh || o.isSkinnedMesh) && o.name && spec.hide.test(o.name)) { o.visible = false; hidden++; hiddenNames.push(o.name); } });
+  if (!hidden || helBox.isEmpty()) return null;
+  model.updateMatrixWorld(true);
+  const ownedMats = [], ownedGeos = [];
+  const mkMat = (hex, r) => { const m = new THREE.MeshStandardMaterial({ color: hex, roughness: r, metalness: 0.02, envMapIntensity: 0.45 }); ownedMats.push(m); return m; };
+  const M = { shirt: mkMat(0xf7f6f1, 0.90), shorts: mkMat(0x3d72c7, 0.86), skin: mkMat(0xf3b990, 0.82), shoe: mkMat(0xf2f4f7, 0.72), sole: mkMat(0xc3c9d4, 0.82) };
+  const UP = new THREE.Vector3(0, 1, 0);
+  const attachList = [];
+  const put = (o, bn) => { attachList.push([bn, o]); return o; };
+  function capsuleBetween(a, b, radius, extend, mat) {
+    const d = new THREE.Vector3().subVectors(b, a); const len = d.length(); const dir = d.clone().normalize();
+    const total = Math.max(2 * radius + 0.004 * k, len + (extend || 0) * k); const midLen = Math.max(0.004 * k, total - 2 * radius);
+    const m = new THREE.Mesh(new THREE.CapsuleGeometry(radius, midLen, 8, 18), mat);
+    m.position.addVectors(a, b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(UP, dir);
+    m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.userData.casualProxy = true; ownedGeos.push(m.geometry);
+    return m;
+  }
+  function meshOf(geo, mat) { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.userData.casualProxy = true; ownedGeos.push(geo); return m; }
+  const bp = {};
+  const bn = { hips: 'hips', chest: 'chest', spine: 'spine',
+    uaL: 'upperarml', laL: 'lowerarml', wrL: 'wristl', haL: 'handl', hsL: 'handslotl',
+    uaR: 'upperarmr', laR: 'lowerarmr', wrR: 'wristr', haR: 'handr', hsR: 'handslotr',
+    ulL: 'upperlegl', llL: 'lowerlegl', ftL: 'footl', toL: 'toesl',
+    ulR: 'upperlegr', llR: 'lowerlegr', ftR: 'footr', toR: 'toesr' };
+  for (const key in bn) { const b = model.getObjectByName(bn[key]); bp[key] = b ? b.getWorldPosition(new THREE.Vector3()) : null; }
+  if (!bp.hips || !bp.chest || !bp.uaL || !bp.laL || !bp.uaR || !bp.laR || !bp.ulL || !bp.llL || !bp.ftL || !bp.ulR || !bp.llR || !bp.ftR) return null;
+  const hr = spec.hr, ar = spec.ar, lr = spec.lr;
+  const shY = (bp.uaL.y + bp.uaR.y) * 0.5, hipY = bp.hips.y, cx = bp.hips.x;
+  /* ② 흰 반팔티 몸통 (chest) */
+  const torsoTop = shY + 0.13 * k, torsoBot = hipY + 0.11 * k, torsoH = Math.max(0.4 * k, torsoTop - torsoBot), torsoR = 0.265 * k * hr;
+  const torso = meshOf(new THREE.CapsuleGeometry(torsoR, Math.max(0.02 * k, torsoH - 2 * torsoR), 10, 26), M.shirt);
+  torso.scale.set(1.0, 1.0, 0.78); torso.position.set(cx, (torsoTop + torsoBot) * 0.5, bp.hips.z || 0); put(torso, 'chest');
+  /* ③ 파란 반바지 골반 (hips) */
+  const pelvis = meshOf(new THREE.SphereGeometry(0.17 * k, 24, 16), M.shorts);
+  pelvis.scale.set(1.64 * hr, 0.88, 1.12 * hr); pelvis.position.set(cx, hipY + 0.152 * k, bp.hips.z || 0); put(pelvis, 'hips');
+  /* ④ 팔·다리 */
+  for (const side of [1, -1]) {
+    const L = side > 0;
+    const ua = L ? bp.uaL : bp.uaR, la = L ? bp.laL : bp.laR, wr = L ? bp.wrL : bp.wrR, ha = L ? bp.haL : bp.haR, hs = L ? bp.hsL : bp.hsR;
+    const ul = L ? bp.ulL : bp.ulR, ll = L ? bp.llL : bp.llR, ft = L ? bp.ftL : bp.ftR, to = L ? bp.toL : bp.toR;
+    const sfx = L ? 'l' : 'r';
+    put(capsuleBetween(ua, la, 0.078 * k * ar, 0.10, M.skin), 'upperarm' + sfx);
+    if (la) {
+      const ad = new THREE.Vector3().subVectors(la, ua); const aDir = ad.clone().normalize();
+      const sleeve = meshOf(new THREE.CapsuleGeometry(0.104 * k * ar, 0.040 * k, 8, 18), M.shirt);
+      sleeve.position.copy(ua).addScaledVector(aDir, 0.050 * k); sleeve.quaternion.setFromUnitVectors(UP, aDir); put(sleeve, 'upperarm' + sfx);
+    }
+    if (wr) put(capsuleBetween(la, wr, 0.070 * k * ar, 0.10, M.skin), 'lowerarm' + sfx);
+    if (ha && hs) {
+      const hand = meshOf(new THREE.SphereGeometry(0.078 * k * ar, 16, 12), M.skin);
+      hand.scale.set(1.0, 1.12, 1.05); hand.position.addVectors(ha, hs).multiplyScalar(0.5); put(hand, 'hand' + sfx);
+    }
+    put(capsuleBetween(ul, ll, 0.090 * k * lr, 0.10, M.skin), 'upperleg' + sfx);
+    if (ll) {
+      const ld = new THREE.Vector3().subVectors(ll, ul); const lDir = ld.clone().normalize();
+      const cuff = meshOf(new THREE.CapsuleGeometry(0.118 * k * lr, 0.030 * k, 8, 18), M.shorts);
+      cuff.position.copy(ul).addScaledVector(lDir, 0.020 * k); cuff.quaternion.setFromUnitVectors(UP, lDir); put(cuff, 'upperleg' + sfx);
+    }
+    if (ft) put(capsuleBetween(ll, ft, 0.080 * k * lr, 0.10, M.skin), 'lowerleg' + sfx);
+    if (ft && to) {
+      const fd = new THREE.Vector3().subVectors(to, ft); fd.y = 0; const yaw = Math.atan2(fd.x, fd.z);
+      const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+      const shoe = meshOf(new THREE.SphereGeometry(0.10 * k, 20, 14), M.shoe);
+      shoe.scale.set(1.14, 0.78, 1.95); shoe.position.copy(ft).addScaledVector(fwd, 0.058 * k); shoe.position.y = 0.078 * k;
+      shoe.quaternion.setFromAxisAngle(UP, yaw); put(shoe, 'foot' + sfx);
+      const sole = meshOf(new THREE.SphereGeometry(0.10 * k, 20, 10), M.sole);
+      sole.scale.set(1.20, 0.26, 2.02); sole.position.copy(shoe.position); sole.position.y = 0.038 * k;
+      sole.quaternion.copy(shoe.quaternion); put(sole, 'foot' + sfx);
+    }
+  }
+  let attached = 0;
+  for (const [boneName, o] of attachList) { const b = model.getObjectByName(boneName); if (b) { b.attach(o); attached++; } }
+  /* ⑤ 얼굴(머리) — Knight_Head 를 정적 메시로 구워 head 뼈에 부착 */
+  let headOk = false;
+  try {
+    if (_v83BakeKnightHead()) {
+      const hb = model.getObjectByName('head');
+      if (hb) {
+        const geo = _v83HeadGeo; const bb = geo.boundingBox;
+        const gs = new THREE.Vector3(); bb.getSize(gs); const gc = new THREE.Vector3(); bb.getCenter(gc);
+        const targetH = helBox.max.y - helBox.min.y; const targetW = helBox.max.x - helBox.min.x;
+        let sc = (targetH * spec.headFit) / Math.max(0.001, gs.y);
+        if (targetW > 0) sc = Math.min(sc, (targetW * 1.12) / Math.max(0.001, gs.x));
+        const mat = _v83HeadMat.clone(); if (mat.map && W._aniso) mat.map = W._aniso(mat.map, 4); if (mat.envMapIntensity != null) mat.envMapIntensity = 0.78;
+        const fm = (W.toonifyMat ? W.toonifyMat(mat) : mat); ownedMats.push(mat);
+        const headMesh = new THREE.Mesh(geo, fm); headMesh.name = 'v83CasualHead'; headMesh.castShadow = true; headMesh.receiveShadow = true; headMesh.frustumCulled = false;
+        const hcx = (helBox.min.x + helBox.max.x) * 0.5, hcz = (helBox.min.z + helBox.max.z) * 0.5;
+        const headBottom = helBox.min.y + targetH * 0.05;
+        headMesh.scale.setScalar(sc);
+        headMesh.position.set(hcx - gc.x * sc, headBottom - bb.min.y * sc, hcz - gc.z * sc + 0.02 * k);
+        headMesh.updateMatrixWorld(true);
+        hb.attach(headMesh); headOk = true;
+      }
+    }
+  } catch (e) { headOk = false; }
+  return { hidden, hiddenNames, attached, headOk, pieces: (model.traverse(o => {}), 0) };
+}
+
 /* 클래스 히어로 모델 (KayKit 4종 + 레인저는 로그 모델 초록 틴트) */
 W.makeClassHero = function(cls, opt){
   opt = opt || {};
@@ -889,10 +1035,13 @@ W.makeClassHero = function(cls, opt){
   const weaponOnC = gear.weaponOn !== false, shieldOnC = gear.shieldOn !== false;
   if (!weaponOnC) { try { prop.visible = false; } catch (e) {} const pl = (boneL && boneL.children.find(c => c.name === 'held_prop') || null); if (pl && (cls === 'rogue' || cls === 'ninja' || cls === 'vampire')) pl.visible = false; }
   if (!shieldOnC && shieldProp) { try { shieldProp.visible = false; } catch (e) {} }
+  /* v83(#54351): 성기사·흑기사 갑옷(투구) 해제 — 갑옷 숨김 + 캐주얼 프록시 + 43333 눈 얼굴 노출 */
+  let _v83Casual = null;
+  if (gear.armorOn === false && _V83_CASUAL[cls]) { try { _v83Casual = _v83ApplyMysteryCasual(cls, model, opt); } catch (e) { _v83Casual = null; } }
   // 발밑 접지 그림자
   try { W.addContactShadow && W.addContactShadow({ group, height: 1.42 }, 0.5, 0.55); } catch (e) {}
   const api = {
-    cls, group, model, mixer, acts, animSrc, clipCount: Object.keys(byName).length, cur: 'Idle', height: 1.42, prop, glowSp, gearLv: gear.gearLv, shieldProp,
+    cls, group, model, mixer, acts, animSrc, clipCount: Object.keys(byName).length, cur: 'Idle', height: 1.42, prop, glowSp, gearLv: gear.gearLv, shieldProp, casual: !!_v83Casual, casualInfo: _v83Casual,
     boneR, boneL, propL: (cls === 'rogue' || cls === 'ninja' || cls === 'vampire') ? (boneL && boneL.children.find(c => c.name === 'held_prop') || null) : null,
     play(n, ts, once){
       if (this._layer && this._layer.on) this._layer.off();

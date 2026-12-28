@@ -641,8 +641,8 @@ function buildScene(G){
     ['wreck_chest', 1.6, -7.6, 1.6, 0.5], ['giant_clam', -6.2, -7.8, 1.6, 0.2], ['giant_clam', 6.8, -8.0, 1.5, -0.4]
   ].forEach(([nm, x, z, sc2, ry]) => addReef(nm, x, GY, z, sc2, { ry: ry }));
   const farMix = ['coral_fan', 'coral_branch', 'coral_table', 'coral_brain', 'coral_tube', 'coral_soft', 'anemone', 'sponge_barrel', 'seagrass', 'urchins'];
-  for (let i = 0; i < 22; i++) { const nm = farMix[i % farMix.length]; const x = -12.6 + (i % 11) * 2.45 + (rng() - 0.5) * 1.2; const z = -8.9 + rng() * 1.9; addReef(nm, x, GY, z, 1.5 + rng() * 0.6, { ry: rng() * 6.28 }); }
-  for (let i = 0; i < 12; i++) { const x = -12.6 + i * 2.28 + (rng() - 0.5) * 0.8; const z = -9.3 + rng() * 1.6; const sc2 = 1.95 + rng() * 0.6; addReef('kelp', x, GY, z, sc2, { sway: 0.032, ry: rng() * 6.28, ph: i * 0.8 }); }
+  for (let i = 0; i < 30; i++) { const nm = farMix[i % farMix.length]; const x = -12.6 + (i % 11) * 2.45 + (rng() - 0.5) * 1.2; const z = -8.9 + rng() * 1.9; addReef(nm, x, GY, z, 1.5 + rng() * 0.6, { ry: rng() * 6.28 }); }
+  for (let i = 0; i < 16; i++) { const x = -12.6 + i * 1.7 + (rng() - 0.5) * 0.8; const z = -9.3 + rng() * 1.6; const sc2 = 1.95 + rng() * 0.6; addReef('kelp', x, GY, z, sc2, { sway: 0.032, ry: rng() * 6.28, ph: i * 0.8 }); }
 
   /* 5-B. 중간 산호초 정원 (z -4.8 ~ -2.7): 아치·기둥·대합·보물상자·암포라·산호 6종 다채 */
   [
@@ -659,8 +659,8 @@ function buildScene(G){
     ['seahorse', -3.8, 3.4, -2.6, 2.4, 0.0], ['seahorse', 6.6, 3.0, -2.8, 2.3, 0.4], ['seahorse', 11.0, 3.8, -3.6, 2.2, 0.2]
   ].forEach(([nm, x, yo, z, sc2, ry]) => addReef(nm, x, GY + (yo || 0), z, sc2, { ry: ry }));
   const midMix = ['coral_brain', 'coral_branch', 'coral_fan', 'coral_soft', 'coral_table', 'coral_tube', 'anemone', 'seagrass', 'urchins'];
-  for (let i = 0; i < 30; i++) { const nm = midMix[i % midMix.length]; const x = -12.6 + (i % 15) * 1.8 + (rng() - 0.5) * 1.1; const z = -4.9 + rng() * 2.0; addReef(nm, x, GY, z, 1.45 + rng() * 0.6, { ry: rng() * 6.28 }); }
-  for (let i = 0; i < 8; i++) { const x = -12 + i * 3.4 + (rng() - 0.5) * 1.2; addReef('kelp', x, GY, -4.7 + rng() * 1.4, 1.95 + rng() * 0.55, { sway: 0.045, ph: i * 1.1, ry: rng() * 6.28 }); }
+  for (let i = 0; i < 40; i++) { const nm = midMix[i % midMix.length]; const x = -12.6 + (i % 15) * 1.8 + (rng() - 0.5) * 1.1; const z = -4.9 + rng() * 2.0; addReef(nm, x, GY, z, 1.45 + rng() * 0.6, { ry: rng() * 6.28 }); }
+  for (let i = 0; i < 12; i++) { const x = -12 + i * 2.25 + (rng() - 0.5) * 1.2; addReef('kelp', x, GY, -4.7 + rng() * 1.4, 1.95 + rng() * 0.55, { sway: 0.045, ph: i * 1.1, ry: rng() * 6.28 }); }
 
   // Leave a channel between two coral gardens near the spawn point.
   for (const side of [-1, 1]) {
@@ -680,11 +680,13 @@ function buildScene(G){
     addReef('seagrass', hx + 0.1, GY, -1.3, 1.9, { ry: hs * 2 });
     A3.hideSpots.push({ x: hx * 100 + 1300, y: AWH / 2 - (-5.0) * 100, r: 160 });
   });
-  for (let i = 0; i < 10; i++) { const nm = ['anemone', 'coral_tube', 'coral_soft', 'seagrass', 'urchins'][i % 5]; addReef(nm, -12 + i * 2.65 + (rng() - 0.5) * 0.9, GY, -1.5 + rng() * 0.9, 1.25 + rng() * 0.4, { ry: rng() * 6.28 }); }
+  for (let i = 0; i < 18; i++) { const nm = ['anemone', 'coral_tube', 'coral_soft', 'seagrass', 'urchins', 'coral_brain', 'coral_fan'][i % 7]; addReef(nm, -12.4 + i * 1.5 + (rng() - 0.5) * 0.9, GY, -1.6 + rng() * 1.0, 1.2 + rng() * 0.45, { ry: rng() * 6.28 }); }
 
   /* 5-D. 포그라운드 프레이밍 — 화면 아래 가장자리만 살짝 (플레이 평면을 가리지 않는다) */
   [[-12.9, 1.9, 1.85], [12.9, 1.9, 1.85]].forEach(([fx, fz, sy], i) => { const o = addReef('kelp', fx, GY, fz, 0.95, { sway: 0.05, ry: i * 1.4 }); if (o) o.scale.set(0.95, sy, 0.95); });
-  [-10.4, -6.2, 6.8, 10.6].forEach((fx, i) => addReef(i % 2 ? 'seagrass' : 'coral_tube', fx, GY, 2.3, 1.55, { ry: i * 1.3 }));
+  [-10.4, -6.2, -2.4, 2.6, 6.8, 10.6].forEach((fx, i) => addReef(i % 2 ? 'seagrass' : 'coral_tube', fx, GY, 2.3, 1.55, { ry: i * 1.3 }));
+  /* v83: 해초·산호 밀도 보강 — 중경 계단식 해초 군락 */
+  for (let i = 0; i < 8; i++) { const x = -11.5 + i * 3.2 + (rng() - 0.5) * 0.9; addReef(i % 2 ? 'seagrass' : 'kelp', x, GY, -2.1 + rng() * 1.1, 1.55 + rng() * 0.5, { ry: rng() * 6.28, sway: i % 2 ? 0 : 0.04, ph: i * 0.7 }); }
 
   /* 5-E. 햇빛 기둥 (GollyGames light_rays.glb) — 수면(SURF_Y)에서 바닥 쪽으로 내려꽂히는 빛줄기 */
   [[-8.6, -5.2, 3.6, 0.06, 0.5], [-1.8, -3.2, 3.9, -0.05, 0.55], [5.2, -4.6, 3.7, 0.04, 0.5], [11.2, -3.0, 3.5, -0.05, 0.55]].forEach(([rx, rz, rsc, rrot, rsx], i) => {
@@ -693,7 +695,7 @@ function buildScene(G){
   });
 
   /* 5-F. 기포 기둥 (GollyGames bubble_stream.glb) — 해저에서 뽀글뽀글 */
-  [[-7.8, -3.4, 1.35], [-1.6, -1.9, 1.2], [4.6, -2.6, 1.3], [9.4, -4.6, 1.4], [-11.6, -5.8, 1.25], [0.9, -5.5, 1.25], [6.8, -6.4, 1.3]].forEach(([bx, bz, bs], i) => addReef('bubble_stream', bx, GY + 0.05, bz, bs, { ry: rng() * 6.28, bub: i * 1.3 }));
+  [[-7.8, -3.4, 1.35], [-1.6, -1.9, 1.2], [4.6, -2.6, 1.3], [9.4, -4.6, 1.4], [-11.6, -5.8, 1.25], [0.9, -5.5, 1.25], [6.8, -6.4, 1.3], [-4.8, -4.6, 1.28], [3.2, -1.7, 1.22], [12.0, -2.6, 1.22]].forEach(([bx, bz, bs], i) => addReef('bubble_stream', bx, GY + 0.05, bz, bs, { ry: rng() * 6.28, bub: i * 1.3 }));
 
   /* 5-G. 배경 생명감 — 만타레이 · 바다거북 · 해파리 · 물고기 떼 · 상어 · 엔젤/복어/줄무늬 물고기 */
   [
@@ -725,7 +727,8 @@ function buildScene(G){
   } catch (e) {}
   /* ---- 7) 기포 파티클 (스프라이트 풀 64) ---- */
   const bubTex = track(mkBubbleTex());
-  for (let i = 0; i < 76; i++) { const m = new THREE.SpriteMaterial({ map: bubTex, transparent: true, opacity: 0, depthWrite: false }); const sp = new THREE.Sprite(m); sp.scale.setScalar(0.12); sp.visible = false; scene.add(sp); A3.bubblePool.push(sp); }
+  /* v83: 기포 스프라이트 풀 76 → 124 + 상승 기포 밀도 보강 */
+  for (let i = 0; i < 124; i++) { const m = new THREE.SpriteMaterial({ map: bubTex, transparent: true, opacity: 0, depthWrite: false }); const sp = new THREE.Sprite(m); sp.scale.setScalar(0.12); sp.visible = false; scene.add(sp); A3.bubblePool.push(sp); }
   /* ---- 7-B) v80(§16): 워터 링 파동 풀 10 + 수면 갓레이/코스틱 반짝임 스프라이트 22 ---- */
   A3.wavePool = []; A3.surfSparkles = [];
   try {
@@ -737,8 +740,8 @@ function buildScene(G){
   /* ---- 8) 군집 물고기 떼 (boids 장식용 — 플레이 평면 뒤 z -2.4 ~ -0.9) ---- */
   const school = [];
   const sOpt = { noEyes: true };
-  for (let i = 0; i < 7; i++) { const e = buildFishEntity(A3.fishSrc.tetra || A3.fishSrc.cardinal_fish || A3.fishSrc.clownfish, sOpt); if (e) { e.root.scale.setScalar(0.26 + (i % 3) * 0.04); e.yaw = Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2; e.bx = (rng() * 2 - 1) * 8; e.by = (rng() * 2 - 1) * 4; e.z = -2.4 + rng() * 1.1; e.dir = Math.random() * 6.28; e.spd = 2.0 + rng() * 1.2; e.phase = i * 0.8; e.root.position.set(e.bx, e.by, e.z); scene.add(e.root); school.push(e); } }
-  for (let i = 0; i < 6; i++) { const e = buildFishEntity(A3.fishSrc.cardinal_fish || A3.fishSrc.tetra, sOpt); if (e) { e.root.scale.setScalar(0.24); e.yaw = Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2; e.bx = -4 + rng() * 3; e.by = 1 + rng() * 2.5; e.z = -2.2 + rng() * 0.9; e.dir = Math.random() * 6.28; e.spd = 1.9 + rng() * 1.1; e.school2 = true; e.phase = i * 1.1; e.root.position.set(e.bx, e.by, e.z); scene.add(e.root); school.push(e); } }
+  for (let i = 0; i < 10; i++) { const e = buildFishEntity(A3.fishSrc.tetra || A3.fishSrc.cardinal_fish || A3.fishSrc.clownfish, sOpt); if (e) { e.root.scale.setScalar(0.26 + (i % 3) * 0.04); e.yaw = Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2; e.bx = (rng() * 2 - 1) * 8; e.by = (rng() * 2 - 1) * 4; e.z = -2.4 + rng() * 1.1; e.dir = Math.random() * 6.28; e.spd = 2.0 + rng() * 1.2; e.phase = i * 0.8; e.root.position.set(e.bx, e.by, e.z); scene.add(e.root); school.push(e); } }
+  for (let i = 0; i < 8; i++) { const e = buildFishEntity(A3.fishSrc.cardinal_fish || A3.fishSrc.tetra, sOpt); if (e) { e.root.scale.setScalar(0.24); e.yaw = Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2; e.bx = -4 + rng() * 3; e.by = 1 + rng() * 2.5; e.z = -2.2 + rng() * 0.9; e.dir = Math.random() * 6.28; e.spd = 1.9 + rng() * 1.1; e.school2 = true; e.phase = i * 1.1; e.root.position.set(e.bx, e.by, e.z); scene.add(e.root); school.push(e); } }
   A3.school = school;
   A3.auraTex = track(mkAuraTex());
   /* ---- 9) 물빛 비네트 — 카메라에 붙은 화면 오버레이 평면 (드로우콜 1) ---- */
@@ -1141,10 +1144,10 @@ function frame(dt){
     useBubble(W2X(b.x), W2Y(b.y) + u * 1.2, 0.35, (b.r * S) * 5.5, al * 0.85);
   }
   /* 상승 기포 기둥 — 해저에서 수면까지 뽀글뽀글 */
-  for (let i = 0; i < 34; i++) {
-    const sp = 0.14 + (i % 5) * 0.032; const ph = (t * sp + i * 0.37) % 1;
+  for (let i = 0; i < 56; i++) {
+    const sp = 0.12 + (i % 5) * 0.03; const ph = (t * sp + i * 0.37) % 1;
     const bx = ((i * 73) % 25 - 12) + Math.sin(t * 1.4 + i) * 0.3, bz = -1.6 + ((i * 37) % 8) * 0.4;
-    useBubble(bx, -7.4 + ph * 14.8, bz, 0.11 + (i % 3) * 0.06 + ph * 0.02, Math.sin(ph * Math.PI) * 0.82);
+    useBubble(bx, -7.4 + ph * 14.8, bz, 0.1 + (i % 4) * 0.045 + ph * 0.02, Math.sin(ph * Math.PI) * 0.82);
   }
   for (let i = bi; i < pool.length; i++) if (pool[i].visible) pool[i].visible = false;
 

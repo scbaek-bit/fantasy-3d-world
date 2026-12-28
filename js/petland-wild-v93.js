@@ -82,14 +82,24 @@ function unflash(m){ if (!m) return; for (const mm of m.mats) { if (!mm) continu
 /* v9.9: 몬스터 공격 예고 연출 — 붉은 발광 틴트 + 붉은 바닥 링(사거리) + 전방 부채꼴 아크 */
 function mobTele(M, on, u){
   try {
+    const _big = M.role === 'boss' || M.elite;   /* v83: 보스·정예 전용 대형 예고 링 */
     if (!M.tele && on) {
       M.tele = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.0, 28), new THREE.MeshBasicMaterial({ color: 0xff4a3a, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
       M.tele.rotation.x = -Math.PI / 2; M.tele.position.y = 0.085; M.tele.visible = false; M.group.add(M.tele);
       M.teleArc = new THREE.Mesh(new THREE.RingGeometry(0.45, 1.0, 18, 1, -0.62, 1.24), new THREE.MeshBasicMaterial({ color: 0xff7a5a, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
       M.teleArc.rotation.x = -Math.PI / 2; M.teleArc.rotation.z = 0; M.teleArc.position.y = 0.09; M.teleArc.visible = false; M.group.add(M.teleArc);
+      if (_big) {
+        M.teleFill = new THREE.Mesh(new THREE.CircleGeometry(0.97, 32), new THREE.MeshBasicMaterial({ color: 0xff3a22, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }));
+        M.teleFill.rotation.x = -Math.PI / 2; M.teleFill.position.y = 0.075; M.teleFill.visible = false; M.group.add(M.teleFill);
+        M.teleWarn = new THREE.Mesh(new THREE.RingGeometry(0.972, 1.0, 40), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+        M.teleWarn.rotation.x = -Math.PI / 2; M.teleWarn.position.y = 0.095; M.teleWarn.visible = false; M.group.add(M.teleWarn);
+      }
     }
-    if (M.tele) { M.tele.visible = !!on; M.tele.scale.setScalar((M.role === 'archer' ? 2.4 : 2.2) * (0.55 + 0.45 * (u || 0))); M.tele.material.opacity = 0.25 + 0.55 * (u || 0); }
-    if (M.teleArc) { M.teleArc.visible = !!on && M.role !== 'archer'; M.teleArc.scale.setScalar(2.35 * (0.55 + 0.45 * (u || 0))); M.teleArc.material.opacity = 0.22 + 0.5 * (u || 0); }
+    const _ru = u || 0; const _ringMax = M.role === 'boss' ? 2.45 : (M.role === 'archer' ? 2.4 : 2.2);
+    if (M.tele) { M.tele.visible = !!on; M.tele.scale.setScalar(_ringMax * (0.55 + 0.45 * _ru)); M.tele.material.opacity = (_big ? 0.32 + 0.62 * _ru : 0.25 + 0.55 * _ru); }
+    if (M.teleArc) { M.teleArc.visible = !!on && M.role !== 'archer'; M.teleArc.scale.setScalar((M.role === 'boss' ? 2.62 : 2.35) * (0.55 + 0.45 * _ru)); M.teleArc.material.opacity = 0.22 + 0.5 * _ru; }
+    if (M.teleFill) { M.teleFill.visible = !!on; M.teleFill.scale.setScalar(_ringMax * (0.55 + 0.45 * _ru)); M.teleFill.material.opacity = 0.06 + 0.26 * _ru * _ru; }
+    if (M.teleWarn) { M.teleWarn.visible = !!on; M.teleWarn.scale.setScalar(_ringMax * (0.55 + 0.45 * _ru)); M.teleWarn.material.opacity = 0.35 + 0.55 * _ru; }
     if (M.m && M.m.mats) M.m.mats.forEach(mm => { if (mm.emissive) { if (on) { mm.emissive.setHex(0xff2a1a); mm.emissiveIntensity = 0.6 + 0.65 * (u || 0); } else { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 1; } } });
   } catch (e) {}
 }
@@ -279,6 +289,8 @@ function updateWild(dt){
   /* v81(#54235): 오버레이 열림 = 필드 몬스터 완전 일시정지(이동·공격·화살·상자·회복 타이머 모두 정지) */
   const _uiP = wildUiPaused(); WILD._uiPaused = _uiP; if (_uiP) return;
   if (!WILD._ecoBuilt) { W.initWildV93(); if (!WILD._ecoBuilt) return; }
+  /* v83: 보스 격파 슬로모 — 야생 몬스터·화살·상자도 같은 배율로 감속 */
+  if ((Fd.slowmoT || 0) > 0) dt *= 0.28;
   const P = Fd.player; const g = D.game; const t = (WILD.t += dt);
   const level = g.hero?.lvl || 1, gearLevel = g.hero?.gearLv || 1;
   if (P.hp == null || P.hpLevel !== level || P.hpGearLevel !== gearLevel) {
@@ -301,8 +313,9 @@ function updateWild(dt){
       const stopD = M.role === 'archer' ? 7.5 : 1.7;
       if (M.phase === 'windup') {
         /* v9.9: 0.45초 예고 — 붉은 틴트 + 붉은 바닥 링/부채꼴이 차오르고, 웅크리며 뒤로 당김 → 그 사이에 피하면 회피! */
+        /* v83: 보스는 0.72초 대형 예고 링(채움 원 + 경고 이중 링)으로 강화 */
         M.phaseT -= dt; M.group.rotation.y = Math.atan2(P.x - M.x, P.z - M.z);
-        const uu = clamp(1 - M.phaseT / 0.45, 0, 1); mobTele(M, true, uu);
+        const uu = clamp(1 - M.phaseT / (M.teleDur || 0.45), 0, 1); mobTele(M, true, uu);
         play(M.m, 'idle', 1);
         if (dP > (M.role === 'archer' ? 13 : 4.2)) { M.phase = ''; mobTele(M, false, 0); }
         else if (M.phaseT <= 0) {
@@ -331,11 +344,11 @@ function updateWild(dt){
       } else if (M.phase === 'cool') {
         M.phaseT -= dt;
         if (dP > stopD) { M.phase = ''; }
-        else { M.group.rotation.y = Math.atan2(P.x - M.x, P.z - M.z); play(M.m, 'idle', 1); if (M.phaseT <= 0) { M.phase = 'windup'; M.phaseT = 0.45; } }
+        else { M.group.rotation.y = Math.atan2(P.x - M.x, P.z - M.z); play(M.m, 'idle', 1); if (M.phaseT <= 0) { M.phase = 'windup'; M.teleDur = M.role === 'boss' ? 0.72 : 0.45; M.phaseT = M.teleDur; } }
       } else if (dP > stopD) {
         const dx = (P.x - M.x) / dP, dz = (P.z - M.z) / dP; const nx = M.x + dx * M.spd * dt, nz = M.z + dz * M.spd * dt; if (W.canWalk(nx, nz)) { M.x = nx; M.z = nz; } M.group.rotation.y = Math.atan2(dx, dz); play(M.m, M.role === 'archer' && dP < 9 ? 'idle' : 'run', 1.15 + Math.min(0.5, M.spd * 0.06));
       } else {
-        M.group.rotation.y = Math.atan2(P.x - M.x, P.z - M.z); play(M.m, 'idle', 1); M.phase = 'windup'; M.phaseT = 0.45; mobTele(M, false, 0);
+        M.group.rotation.y = Math.atan2(P.x - M.x, P.z - M.z); play(M.m, 'idle', 1); M.phase = 'windup'; M.teleDur = M.role === 'boss' ? 0.72 : 0.45; M.phaseT = M.teleDur; mobTele(M, false, 0);
       }
       if (W.pushOutSolid) { const po = W.pushOutSolid(M.x, M.z, 0.4); M.x = po[0]; M.z = po[1]; }
     } else {
@@ -382,6 +395,8 @@ function hurtHero(dmg, M){
   /* v81(#54235): 시트·미니게임 오버레이가 열려 있는 동안 무적 */
   if (WILD._uiPaused || wildUiPaused()) return;
   const g = D.game; if (Fd.dodgeT > 0 || g.flags?.god) return;
+  /* v83: 피격 직후 0.75s 짧은 무적(깜빡임) — 연속 피격 폭사 방지 */
+  if ((Fd.invulnT || 0) > 0) return;
   dmg = W.heroDamageTaken(P, dmg);
   P.hp = Math.max(0, P.hp - dmg); WILD.lastHurtT = WILD.t;
   /* v44(?v=44): 피격·넉백이 시선을 뒤집지 못하게 잠금 — Sticky Target Lock 유지 (#47938) */
@@ -392,7 +407,7 @@ function hurtHero(dmg, M){
   Fd.kick = 0.25; Fd.heroSquash = 0.4; Fd.heroSquashDir = -1;
   /* v9.9: 피격 리코일 — 맞은 반대 방향으로 넉백 + 붉은 충격 링 */
   if (M) { const ax = P.x - M.x, az = P.z - M.z; const al = Math.hypot(ax, az) || 1; P.vx = (P.vx || 0) + ax / al * 6.5; P.vz = (P.vz || 0) + az / al * 6.5; }
-  Fd.hurtFlashT = 0.25;
+  Fd.hurtFlashT = 0.3; Fd.invulnT = 0.75;
   if (Fd.fx) Fd.fx.ring(P.x, P.z, { color: 0xff6a5a, r0: 0.3, r1: 1.5, life: 0.26 });
   if (P.hp <= 0) { P.hp = P.maxHp; P.x = 0; P.z = 5.6; P.vx = 0; P.vz = 0; UI.toast('해골들에게 둘러싸였지만 광장에서 다시 일어났어요!', 'warn'); if (Fd.fx) Fd.fx.ring(0, 5.6, { color: 0xffe08a, r0: 0.3, r1: 3.0, life: 0.6 }); }
   UI.updateHeroStatus && UI.updateHeroStatus();
@@ -424,7 +439,17 @@ function killMob(M){
   if (boss) { D.addHeroXp(20); }
   if (drop) floatAt(drop.trim(), M.x, 3.3, M.z, '#8fd3ff', boss);
   if (Fd.fx) { Fd.fx.burst(M.x, 1.0, M.z, { color: 0xf2ead8, count: boss ? 24 : 10, speed: boss ? 3.6 : 2.4, up: 2.4, size: boss ? 0.34 : 0.26, life: 0.5, tex: 'smoke_03' }); Fd.fx.ring(M.x, M.z, { color: 0xffe9a8, r0: 0.25, r1: boss ? 3.2 : 1.6, life: 0.35 }); Fd.fx.burst(M.x, 0.9, M.z, { color: 0xffd84a, count: boss ? 18 : 6, speed: boss ? 3.4 : 2.2, up: 4.2, size: boss ? 0.3 : 0.24, life: 0.62, tex: 'star_01', grav: 9 }); if (boss) Fd.fx.ring(M.x, M.z, { color: 0xffd45e, r0: 0.4, r1: 4.6, life: 0.5, opacity: 1 }); }
-  Fd.kick = Math.max(Fd.kick || 0, boss ? 0.45 : 0.22);
+  Fd.kick = Math.max(Fd.kick || 0, boss ? 0.58 : 0.22);
+  /* v83: 보스 격파 — 짧은 히트스톱 0.20s + 슬로모 0.22s + 코인·파티클 버스트 */
+  if (boss) {
+    Fd.hitstop = Math.max(Fd.hitstop || 0, 0.20); Fd.slowmoT = Math.max(Fd.slowmoT || 0, 0.22);
+    if (Fd.fx) {
+      Fd.fx.burst(M.x, 1.3, M.z, { color: 0xffd84a, count: 40, speed: 5.4, up: 4.8, size: 0.3, life: 0.9, tex: 'star_01', grav: 9 });
+      Fd.fx.burst(M.x, 1.1, M.z, { color: 0xfff3b0, count: 26, speed: 3.9, up: 3.4, size: 0.24, life: 0.72, tex: 'circle_03', grav: 7 });
+      Fd.fx.ring(M.x, M.z, { color: 0xffe066, r0: 0.5, r1: 5.6, life: 0.62, opacity: 1 });
+    }
+    try { if (D.Sakuga && Fd.scene) D.Sakuga.play(Fd.scene, 'ko_finisher', { x: M.x, y: 2.2, z: M.z, pal: 'crimson_fury', size: 12 }); } catch (e) {}
+  }
   try { Sfx().monsterDie && Sfx().monsterDie(); } catch (e) {}
   if (navigator.vibrate && g.settings.vibration !== false) { try { navigator.vibrate(boss ? 30 : 10); } catch (e) {} }
   D.save(); UI.refreshHud && UI.refreshHud();
@@ -536,7 +561,8 @@ W.wildState = function(){
     pool: WILD.pool.length, mobs: mobs.length, mobsDetail: mobs.slice(0, 14).map(M => ({ role: M.role, src: M.src, x: +M.x.toFixed(1), z: +M.z.toFixed(1), hp: M.hp, state: M.state })),
     camps: WILD.camps.length, chests: WILD.chests.length, chestsOpened: WILD.opened, cages: WILD.cages.length, rescues: WILD.rescues, kills: WILD.kills,
     heroHp: P && P.hp != null ? Math.round(P.hp) : null, heroMaxHp: P ? Math.round(P.maxHp || 0) : null, campsDetail: WILD.camps.map(c => ({ x: c.x, z: c.z, mobs: c.mobs.length, boss: c.boss })),
-    outerTrees: WILD.outerTrees || 0, landmarks: LANDMARKS };
+    outerTrees: WILD.outerTrees || 0, landmarks: LANDMARKS,
+    heroInvulnT: +((W.field && W.field.invulnT) || 0).toFixed(2), slowmoT: +((W.field && W.field.slowmoT) || 0).toFixed(2), hurtFlashT: +((W.field && W.field.hurtFlashT) || 0).toFixed(2), hitstop: +((W.field && W.field.hitstop) || 0).toFixed(3) };
 };
 W.wildForceRespawn = function(){ // 테스트/복구: 캠프 몬스터 재소환 (지역 로스터 유지)
   WILD.pool.forEach(M => { if (!M.dying) { M.active = false; M.m.group.visible = false; } });
