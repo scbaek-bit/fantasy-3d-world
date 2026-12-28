@@ -1067,10 +1067,10 @@ W.buildFieldScene = function(){
 
   /* ---- v10.6: 로블록스식 광장 3D 게임 부스 거리 (광장 북쪽 산책로 · 분수/포탈 시야 방해 없이) ---- */
   const BOOTH_DEFS = (Fd.BOOTH_DEFS = [
-    { id: 'bungeo', name: '붕어빵 포장마차', go: '붕어빵', game: 'bungeo', x: -4.7, z: -11.35, colR: 1.5,  topY: 3.55, nearR: 4.0 },
+    { id: 'bungeo', name: '붕어빵 포장마차', go: '붕어빵', game: 'bungeo', soon: true, x: -4.7, z: -11.35, colR: 1.5,  topY: 3.55, nearR: 4.0 },
     { id: 'aqua',   name: '대형 아쿠아 수조', go: '아쿠아', game: 'aqua',   x: -0.8, z: -12.0,  colR: 1.85, topY: 4.0,  nearR: 4.2 },
     { id: 'arcade', name: '오락실 게임기 줄', go: '오락실', hub: true,      x: 3.1,  z: -11.6,  colR: 1.6,  topY: 3.65, nearR: 4.0 },
-    { id: 'bus',    name: '펫 버스 정류장',   go: '버스',   game: 'arrow',  x: 6.4,  z: -10.1,  colR: 1.6,  topY: 3.55, nearR: 4.0 }
+    { id: 'bus',    name: '펫 버스 정류장',   go: '버스',   game: 'arrow',  soon: true, x: 6.4,  z: -10.1,  colR: 1.6,  topY: 3.55, nearR: 4.0 }
   ]);
   Fd.booths = [];
   Fd.boothAnim = { steam: [], bubbles: [], tankFish: [], screens: [], lanterns: [], neon: [] };
@@ -1117,7 +1117,7 @@ W.buildFieldScene = function(){
         x.font = "800 30px 'Jalnan','Jua',sans-serif"; x.fillStyle = '#ffe066'; x.fillText('HOT', w - 70, h / 2 + 6);
       }, 2.05, 0.6, 3.1, 0.62, -0.1);
       for (let i = 0; i < 3; i++) { const sm = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xfff3e0, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending })); sm.position.set(-0.7 + i * 0.42, 1.55, 0.14); sm.scale.setScalar(0.5); g.add(sm); BA.steam.push({ sp: sm, t: i * 0.33, x0: -0.7 + i * 0.42 }); }
-      sc.add(g); Fd.booths.push({ id: bd.id, name: bd.name, go: bd.go, game: bd.game, hub: false, x: bd.x, z: bd.z, colR: bd.colR, nearR: bd.nearR, top: { x: bd.x, y: bd.topY, z: bd.z }, group: g, badge: null, near: false });
+      sc.add(g); Fd.booths.push({ id: bd.id, name: bd.name, go: bd.go, game: bd.game, hub: false, soon: !!bd.soon, x: bd.x, z: bd.z, colR: bd.colR, nearR: bd.nearR, top: { x: bd.x, y: bd.topY, z: bd.z }, group: g, badge: null, near: false });
     }
 
     /* 2) 대형 아쿠아 수조 — 투명 청록 유리 탱크 + 헤엄치는 미니 물고기 + 기포 */
@@ -1144,7 +1144,7 @@ W.buildFieldScene = function(){
         x.fillStyle = 'rgba(8,44,74,0.92)'; V96Round(x, 6, 6, w - 12, h - 12, 26); x.fill(); x.strokeStyle = '#7ff3ff'; x.lineWidth = 6; V96Round(x, 6, 6, w - 12, h - 12, 26); x.stroke();
         x.fillStyle = '#eafbff'; x.font = "800 54px 'Jalnan','Jua',sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('아쿠아 수조', w / 2, h / 2 + 3);
       }, 1.9, 0.56, 3.28, 0.2, -0.06);
-      sc.add(g); Fd.booths.push({ id: bd.id, name: bd.name, go: bd.go, game: bd.game, hub: false, x: bd.x, z: bd.z, colR: bd.colR, nearR: bd.nearR, top: { x: bd.x, y: bd.topY, z: bd.z }, group: g, badge: null, near: false });
+      sc.add(g); Fd.booths.push({ id: bd.id, name: bd.name, go: bd.go, game: bd.game, hub: false, soon: !!bd.soon, x: bd.x, z: bd.z, colR: bd.colR, nearR: bd.nearR, top: { x: bd.x, y: bd.topY, z: bd.z }, group: g, badge: null, near: false });
     }
 
     /* 3) 오락실 게임기 줄 — 레트로 미니 아케이드 캐비닛 2대 + 네온 스크린 */
@@ -1169,7 +1169,7 @@ W.buildFieldScene = function(){
         x.fillStyle = '#63f0ff'; x.font = "800 58px 'Jalnan','Jua',sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('오락실', w / 2, h / 2 + 3);
       }, 1.9, 0.56, 3.08, 0.62, -0.08);
       const ng = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff6ad5, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending })); ng.position.set(0, 3.05, 0.5); ng.scale.setScalar(2.6); g.add(ng); BA.neon.push({ m: ng, ph: 0.6 });
-      sc.add(g); Fd.booths.push({ id: bd.id, name: bd.name, go: bd.go, game: null, hub: true, x: bd.x, z: bd.z, colR: bd.colR, nearR: bd.nearR, top: { x: bd.x, y: bd.topY, z: bd.z }, group: g, badge: null, near: false });
+      sc.add(g); Fd.booths.push({ id: bd.id, name: bd.name, go: bd.go, game: null, hub: true, soon: !!bd.soon, x: bd.x, z: bd.z, colR: bd.colR, nearR: bd.nearR, top: { x: bd.x, y: bd.topY, z: bd.z }, group: g, badge: null, near: false });
     }
     function bDark2(){ return new THREE.MeshStandardMaterial({ color: 0x2a3350, roughness: 0.6 }); }
     function V96Round(x, px2, py2, w, h, r){ x.beginPath(); x.moveTo(px2 + r, py2); x.arcTo(px2 + w, py2, px2 + w, py2 + h, r); x.arcTo(px2 + w, py2 + h, px2, py2 + h, r); x.arcTo(px2, py2 + h, px2, py2, r); x.arcTo(px2, py2, px2 + w, py2, r); x.closePath(); }
@@ -1197,7 +1197,7 @@ W.buildFieldScene = function(){
       const board = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 0.32), new THREE.MeshBasicMaterial({ map: canvasTex(256, 64, (x, w, h) => { x.fillStyle = '#1a1c20'; V96Round(x, 2, 2, w - 4, h - 4, 14); x.fill(); x.fillStyle = '#ffd45e'; x.font = "800 36px 'Jalnan','Jua',sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('펫 버스 정류장', w / 2, h / 2 + 2); }), transparent: true })); board.position.set(0, 2.05, 0.5); g.add(board);
       // 신호등 3구 (작은 빨·노·초)
       [[0xff5c5c, -0.14], [0xffd45e, 0], [0x63e08a, 0.14]].forEach(([cc, dx2]) => { const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), new THREE.MeshStandardMaterial({ color: cc, emissive: cc, emissiveIntensity: 0.9, roughness: 0.4 })); bulb.position.set(-1.05 + dx2, 1.98, -0.04); g.add(bulb); });
-      sc.add(g); Fd.booths.push({ id: bd.id, name: bd.name, go: bd.go, game: bd.game, hub: false, x: bd.x, z: bd.z, colR: bd.colR, nearR: bd.nearR, top: { x: bd.x, y: bd.topY, z: bd.z }, group: g, badge: null, near: false });
+      sc.add(g); Fd.booths.push({ id: bd.id, name: bd.name, go: bd.go, game: bd.game, hub: false, soon: !!bd.soon, x: bd.x, z: bd.z, colR: bd.colR, nearR: bd.nearR, top: { x: bd.x, y: bd.topY, z: bd.z }, group: g, badge: null, near: false });
     }
   })();
 
@@ -2132,15 +2132,19 @@ W.ensureBoothBadges = function(){
   const layer = document.createElement('div'); layer.id = 'boothLayer';
   document.body.appendChild(layer); Fd.boothLayer = layer;
   (Fd.booths || []).forEach(b => {
-    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'booth-badge'; btn.setAttribute('data-booth', b.id); btn.setAttribute('aria-hidden', 'true');
-    btn.innerHTML = '<span class="bb-dot"></span><span class="bb-name">' + b.name + '</span><span class="bb-go">입장</span>';
-    btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); try { window.GameAudio && window.GameAudio.uiSelect && window.GameAudio.uiSelect(); } catch (er) {} try { W.boothEnter(b.id); } catch (er) {} });
+    /* v70: 숨긴 미니게임(붕어빵·펫 버스) 부스는 [입장] 대신 '준비 중' — 누를 수 없는 안내 배지 */
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'booth-badge' + (b.soon ? ' soon' : ''); btn.setAttribute('data-booth', b.id); btn.setAttribute('aria-hidden', 'true');
+    btn.innerHTML = '<span class="bb-dot"></span><span class="bb-name">' + b.name + '</span><span class="bb-go' + (b.soon ? ' soon' : '') + '">' + (b.soon ? '준비 중' : '입장') + '</span>';
+    if (b.soon) { btn.disabled = true; btn.setAttribute('aria-disabled', 'true'); }
+    btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (b.soon) return; try { window.GameAudio && window.GameAudio.uiSelect && window.GameAudio.uiSelect(); } catch (er) {} try { W.boothEnter(b.id); } catch (er) {} });
     layer.appendChild(btn); b.badge = btn;
   });
   return layer;
 };
 W.boothEnter = function(id){
   const Fd = F; const b = (Fd.booths || []).find(q => q.id === id); if (!b) return null;
+  /* v70: 숨긴 부스(붕어빵·펫 버스)는 준비 중 — 숨긴 미니게임으로 입장하지 않는다 */
+  if (b.soon) { try { D.UI && D.UI.toast && D.UI.toast(b.name + ' · 준비 중이에요!', 'warn'); } catch (e) {} return null; }
   if (D.app && D.app.mode && D.app.mode !== 'field') return null;
   try { if (D.UI && D.UI.arcade && D.UI.arcade.closeHub) D.UI.arcade.closeHub(true); } catch (e) {}
   try {
@@ -2251,7 +2255,7 @@ W.updateEnemyHpBars = function(dt){
 };
 W.boothsInfo = function(){
   const Fd = F; const p = Fd.player || { x: 0, z: 0 };
-  return (Fd.booths || []).map(b => { const r = b.badge && b.badge.classList.contains('on') ? b.badge.getBoundingClientRect() : null; return { id: b.id, name: b.name, game: b.game, hub: !!b.hub, x: b.x, z: b.z, dist: +Math.hypot(b.x - p.x, b.z - p.z).toFixed(2), near: !!b.near, badgeOn: !!(b.badge && b.badge.classList.contains('on')), badgeRect: r ? [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)] : null, meshes: b.group ? (function(){ let n = 0; b.group.traverse(o => { if (o.isMesh || o.isSprite) n++; }); return n; })() : 0, top: b.top }; });
+  return (Fd.booths || []).map(b => { const r = b.badge && b.badge.classList.contains('on') ? b.badge.getBoundingClientRect() : null; const go = b.badge && b.badge.querySelector('.bb-go') ? b.badge.querySelector('.bb-go').textContent : null; return { id: b.id, name: b.name, game: b.game, hub: !!b.hub, soon: !!b.soon, go: go, disabled: !!(b.badge && b.badge.disabled), x: b.x, z: b.z, dist: +Math.hypot(b.x - p.x, b.z - p.z).toFixed(2), near: !!b.near, badgeOn: !!(b.badge && b.badge.classList.contains('on')), badgeRect: r ? [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)] : null, meshes: b.group ? (function(){ let n = 0; b.group.traverse(o => { if (o.isMesh || o.isSprite) n++; }); return n; })() : 0, top: b.top }; });
 };
 /* v9.9: 바위 타격 — hp 3, 맞을 때마다 흔들림 + 돌가루, 3대째 부서질 때 파편 + 코인/강화석 드랍 + FX.boom(), 45초 뒤 리스폰 */
 W.hitRock = function(rock, dmg){

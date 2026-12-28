@@ -48,6 +48,12 @@ body:not(.mode-field) #boothLayer { display: none !important; }
 .booth-badge .bb-go { display: inline-flex; align-items: center; justify-content: center; height: 22px; box-sizing: border-box; background: var(--gds-accent, #edd095); color: var(--gds-ink, #122019); border-radius: 999px; padding: 0 10px; font-size: 11px; font-weight: 800; line-height: 1; transform: translateY(-.5px); }
 .booth-badge::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 9px; height: 9px; background: rgba(24, 48, 40, .88); border-right: 1px solid rgba(255, 255, 255, .36); border-bottom: 1px solid rgba(255, 255, 255, .36); transform: translateX(-50%) rotate(45deg); }
 .booth-badge:active { filter: brightness(1.16); }
+/* v70: 숨긴 부스(붕어빵 · 펫 버스) — [입장] 대신 '준비 중' 정적 안내 배지 (누를 수 없음) */
+.booth-badge.soon { pointer-events: none; cursor: default; background: rgba(30, 44, 42, .72); border-style: dashed; border-color: rgba(255, 255, 255, .34); }
+.booth-badge.soon .bb-dot { background: rgba(255, 255, 255, .55); box-shadow: none; }
+.booth-badge.soon .bb-name { color: #E4EFEA; }
+.booth-badge .bb-go.soon { background: rgba(255, 255, 255, .16); color: #EAF7F2; font-weight: 800; padding: 0 9px; }
+.booth-badge.soon:active { filter: none; }
 
 /* ================================================================ 4) 『큐브 펫 아쿠아 먹방』 HUD */
 #aquaHud.on { pointer-events: auto; }

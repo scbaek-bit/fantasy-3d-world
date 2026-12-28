@@ -217,6 +217,26 @@ W.upgradeEquip = function(id){
   try { Sfx().anvil && Sfx().anvil(); } catch (er) {}
   return { ok: true, id, lv: lv + 1, cost };
 };
+/* v70(#52749): 원터치 최적 장착 — 보유 장비(무기·보조·갑옷)를 총 스탯 점수(ATK·DEF·HP·SPD + 등급)로 비교해 슬롯별 최강을 자동 장착 */
+W.autoEquipBest = function(){
+  const h = D.game.hero = D.game.hero || { cls: 'knight', gearLv: 1 };
+  const cls = h.cls || 'knight';
+  const before = W.equipState(); const b0 = Object.assign({}, before.stats);
+  const st = before;
+  const RARW = { common: 0, rare: 1, epic: 2, legend: 3 };
+  const score = (id) => { const e = D.EQUIPS_BY_ID[id]; if (!e) return -1; const b = D.equipBonus(id); return b.atk * 3 + b.def * 2 + b.hp * 0.5 + b.spd * 2 + (RARW[e.rarity] || 0) * 0.01; };
+  /* 같은 클래스·같은 슬롯의 보유 아이템 중 최고 점수 (기본 장비 cost 0은 항상 보유) */
+  const bestOf = (slot) => { let best = null, bs = -1; D.EQUIPS.forEach(e => { if (e.cls !== cls || e.slot !== slot || !st.owned(e.id)) return; const s = score(e.id); if (s > bs) { bs = s; best = e; } }); return best; };
+  const eq = Object.assign(D.defaultEquip(cls), h.equip || {});
+  const changed = [];
+  const bw = bestOf('weapon'); if (bw && eq.weapon !== bw.id) { eq.weapon = bw.id; changed.push(bw.ko); }
+  const bs = bestOf('shield'); if (bs && eq.shield !== bs.id) { eq.shield = bs.id; changed.push(bs.ko); }
+  if (h.armorOn === false) { h.armorOn = true; changed.push('여행자 튜닉'); }
+  h.equip = eq;
+  if (changed.length) { D.save(); refreshHeroNow(); }
+  const after = W.equipState(); const a0 = Object.assign({}, after.stats);
+  return { ok: true, changed: changed.length > 0, changedItems: changed, before: b0, after: a0, dAtk: a0.atk - b0.atk, dDef: a0.def - b0.def, dHp: a0.hp - b0.hp };
+};
 
 /* 장비 3D 썸네일 베이킹 (실제 makeClassHero 소품/방패 그룹 렌더) */
 let _eqRig = null;
@@ -273,7 +293,7 @@ W.heroGear = function(){
   try {
     const st = W.equipState();
     g.atk = st.stats.atk; g.def = st.stats.def; g.hpMax = st.stats.hp; g.spd = st.stats.spd;
-    g.weapon = st.weapon ? (st.weapon.ko + (st.weapon.rarity !== 'common' ? ' (+' + D.equipLv(st.weapon.id) * 2 + ')' : '')) : '맨손';
+    g.weapon = st.weapon ? (st.weapon.ko + (st.weapon.rarity !== 'common' && D.equipLv(st.weapon.id) > 0 ? ' (+' + D.equipLv(st.weapon.id) * 2 + ')' : '')) : '맨손';
     g.equipStyle = st.weapon ? st.weapon.style : 'A'; g.shieldStyle = st.shield ? st.shield.style : 'A'; g.equipWeapon = st.weapon ? st.weapon.id : null; g.equipShield = st.shield ? st.shield.id : null;
     g.weaponOn = st.weaponOn; g.armorOn = st.armorOn; g.shieldOn = st.shieldOn;
     g.glow = Math.min(1, (g.gearLv - 1) * 0.28 + (st.weapon ? (st.weapon.rarity === 'legend' ? 0.4 : st.weapon.rarity === 'epic' ? 0.25 : st.weapon.rarity === 'rare' ? 0.15 : 0) : 0));
@@ -333,7 +353,8 @@ function equipHtml(){
   return '<div class="eq-head">' +
       '<div class="eq-hero"><img src="' + (W.assetThumb ? W.assetThumb('gear:' + cls) : '') + '" alt=""><div><b>' + st.ko + ' 모험가 <em>Lv.' + (Math.max(1, (g.hero || {}).lvl || 1)) + '</em></b><small>' + esc(D.HERO_CLASSES[cls].role) + ' · 장비 강화 Lv.' + st.gearLv + ' · ' + (st.weaponOn ? '무기 착용' : '맨손') + ' / ' + (st.shieldOn ? '보조 장비 착용' : '보조 장비 없음') + ' / ' + (st.armorOn ? '갑옷 착용' : '기본 옷') + '</small></div></div>' +
       '<button type="button" class="v9-btn small" id="eqAllOffBtn" data-eq-alloff="1">전체 해제</button>' +
-      '<button type="button" class="v9-btn small solid" id="eqClassBtn" data-eq-class="1">'+ (UI.icon ? UI.icon('swap') : '') + '직업 변경</button>' +
+      '<button type="button" class="v9-btn small solid" id="eqAutoBtn" data-eq-auto="1">'+ (UI.icon ? UI.icon('spark') : '') + '최적 장착</button>' +
+      '<button type="button" class="v9-btn small" id="eqClassBtn" data-eq-class="1">'+ (UI.icon ? UI.icon('swap') : '') + '직업 변경</button>' +
     '</div>' +
     '<div class="eq-stats">' +
       '<div class="eq-stat atk"><small>공격 ATK</small><b>' + st.stats.atk + '</b></div>' +
@@ -346,10 +367,29 @@ function equipHtml(){
     '<div class="eq-section"><h5>' + (UI.icon ? UI.icon('passive') : '') + '보조 장비 · 방패 <em>방어와 체력을 올려요</em></h5><div class="eq-grid">' + items.filter(e => e.slot === 'shield').map(card).join('') + '</div></div>' +
     '<div class="eq-foot"><span class="eq-stat" style="flex:1;display:flex;justify-content:center;gap:6px;align-items:center">' + (UI.icon ? UI.icon('coin') : '') + '보유 코인 <b>' + (g.coins || 0) + '</b></span></div>';
 }
+/* v70(#52749): 가방 모달 안에서 바로 보이는 결과 토스트 — 전역 토스트(#toastLayer)는 모달 열림 시 숨김·#hud 스택 아래라 모달 안에 직접 띄운다 */
+function bagToast(text){
+  try {
+    const m = document.getElementById('bagModal'); if (!m) return;
+    let el = m.querySelector('.bag-toast');
+    if (!el) { el = document.createElement('div'); el.className = 'bag-toast'; el.setAttribute('role', 'status'); m.appendChild(el); }
+    el.textContent = text; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    clearTimeout(el._t); el._t = setTimeout(() => { el.classList.remove('on'); }, 4000);
+  } catch (e) {}
+}
 document.addEventListener('click', (e) => {
   const t = e.target; if (!t || !t.closest) return;
   const tab = t.closest('[data-bag-tab]'); if (tab) { UI._bagTab = tab.getAttribute('data-bag-tab') === 'equip' ? 'equip' : 'items'; try { Sfx().uiSelect && Sfx().uiSelect(); } catch (er) {} UI.renderBag(); return; }
   if (t.closest('#eqClassBtn')) { try { UI.closeBag(); } catch (er) {} if (UI.openCreator) UI.openCreator({ mode: 'switch' }); return; }
+  /* v70(#52749): 원터치 최적 장착 — 가방 소지품 탭(#bagAutoEquipBtn) · 장비 탭(#eqAutoBtn) 공용 */
+  if (t.closest('#eqAutoBtn, #bagAutoEquipBtn, [data-eq-auto]')) {
+    const r = W.autoEquipBest ? W.autoEquipBest() : null;
+    if (r && r.ok) {
+      if (r.changed) { bagToast('최적 장착 완료! (공격력 +' + r.dAtk + ' / 방어력 +' + r.dDef + ')'); try { Sfx().uiConfirm && Sfx().uiConfirm(); } catch (er) {} }
+      else bagToast('이미 최고 장비 장착 중');
+    }
+    UI.renderBag(); UI.refreshHud && UI.refreshHud(); return;
+  }
   if (t.closest('[data-eq-alloff]')) { const r = W.unequipAll(); if (r && r.ok) UI.toast('장비 전체 해제! 무기·보조 장비·갑옷을 벗었어요 (ATK ' + r.stats.atk + ' · DEF ' + r.stats.def + ')', 'good'); UI.renderBag(); UI.refreshHud && UI.refreshHud(); return; }
   const tg = t.closest('[data-eq-toggle]'); if (tg) {
     const id = tg.getAttribute('data-eq-toggle'); const st = W.equipState(); const e = D.EQUIPS_BY_ID[id];
