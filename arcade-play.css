@@ -902,6 +902,14 @@ body #aquaHud.on #aquaEggBar { display: block !important; }
 #aquaEggModal .aeg-skin.equipped { box-shadow: 0 0 0 2px #0D7A70; }
 #aquaEggModal .aeg-tip { margin-top: 8px; font-size: 10.5px; color: #6A7A76; font-weight: 700; line-height: 1.35; }
 
+/* v73(#53175): 알 등급 능력치 요약(내 스킨 탭) · 부화 결과 수치 줄 */
+#aquaEggModal .aeg-pane[data-aeg-pane="skins"] .aeg-stat { grid-column: 1 / -1; margin-top: 6px; padding: 9px 11px; border-radius: 14px; background: #EFFFFB; border: 1.5px solid rgba(13, 122, 112, 0.30); }
+#aquaEggModal .aeg-stat-h { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+#aquaEggModal .aeg-stat-h span { font-size: 11px; font-weight: 900; color: #0D7A70; }
+#aquaEggModal .aeg-stat-h b { font-size: 12px; font-weight: 900; color: #B4520A; font-variant-numeric: tabular-nums; }
+#aquaEggModal .aeg-stat-t { margin-top: 3px; font-size: 10px; font-weight: 700; color: #5C6B68; line-height: 1.35; }
+#aquaEggModal .aeg-result .aeg-res-stat { display: block; margin-top: 3px; font-style: normal; font-size: 11.5px; font-weight: 900; color: #0D7A70; line-height: 1.35; }
+
 /* ⑥ 던전 몹 말풍선 복구(#48935) — style-arcade 가 #emoteLayer 를 숨기던 문제 */
 html body.mode-dungeon #emoteLayer { display: block !important; z-index: 26 !important; pointer-events: none !important; }
 html body.mode-dungeon #emoteLayer .bubble3d {
@@ -2257,7 +2265,7 @@ html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-chip { padding: 0 6px !
 html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-chip em { font-size: 9.5px !important; }
 html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-chip b { font-size: 11.5px !important; }
 
-/* ================================================================ v72 (?v=72) — 6건 묶음 (타일킹 1:1 · 요정 방향/말풍선 · 광장 오락실 · 처음부터 시작 · 도감 가로 바) */
+/* ================================================================ v72 (?v=73) — 6건 묶음 (타일킹 1:1 · 요정 방향/말풍선 · 광장 오락실 · 처음부터 시작 · 도감 가로 바) */
 
 /* ① 타이틀 '처음부터 시작' 보조 흰 라인 버튼 (#53125) — 저장 기록이 있을 때만 */
 html body #titleScr #btnTitleReset{

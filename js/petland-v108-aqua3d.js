@@ -27,7 +27,7 @@ const FOCUS_Y = 0.62;                /* (구) 탑다운 시절 기준 수영 높
 const BED_Y = -8.2;                  /* 해저 모래 바닥 */
 const SURF_Y = 15.5;                 /* v60(#51274): 수면 천장 10.5 → 15.5 (+5.0 world) — 성장 연동 확장 줌아웃 여유 (viewH 18.25 → 23.25 world, +27%) */
 const VIEW_H_BASE = 18.25;           /* v106 AQ_VIEW_MAX_HLOG(1825 logical px) = 기존 최대 줌아웃 시야 (world) */
-const GROW_ZOOM_START = 77, GROW_ZOOM_END = 136.5;  /* G.size(px): Lv.7 복어 → Lv.14 범고래 최종 크기까지 부드럽게 확장 */
+const GROW_ZOOM_START = 77, GROW_ZOOM_END = 136.5;  /* G.size(px): Lv.7 복어 → Lv.14 대왕상어 최종 크기까지 부드럽게 확장 */
 const CAM_PITCH = 0.22;              /* 수평선 아래 약 12.6° 내려다보는 3/4 옆뷰 (12~20° 범위) */
 /* v55(#43309): 6챕터 바이옴 — 5스테이지마다 물빛·안개·조명·햇빛 기둥·코스틱 팔레트 로테이션 */
 const BIOMES = [
@@ -44,10 +44,10 @@ const W2Y = (y) => (AWH / 2 - y) * S; /* v10.9: 2D 화면 위(logical y 작음)=
 
 /* v60(#51274): 아트키 ↔ 모델 1:1 — 인덱스·스테이지(seed)에 따라 다른 종으로 바뀌던 대체 목록 제거.
    jelly → golly_reef/jellyfish · turtle → golly_reef/sea_turtle (cute_fish 팩에 같은 종이 없어 golly_reef GLB 를
-   물고기 템플릿으로도 함께 로드) · shark → cute/shark · orca → cute/goblin_shark (저장소에 범고래/고래 GLB 없음 →
+   물고기 템플릿으로도 함께 로드) · shark → cute/shark · orca(대왕상어) → cute/goblin_shark (저장소에 대왕상어 GLB 없음 →
    가장 큰 심해 포식자 GLB 1:1 고정) */
 const FISH_MAP = {
-  shrimp:    ['tetra'],            /* cute_fish 팩에 새우 GLB 없음 — 가장 작은 무리 물고기(tetra)가 새우 먹이 역할 */
+  shrimp:    ['tetra'],            /* v73: cute/shrimp.glb 없음 → cute/tetra.glb 1:1 — 표시명 '테트라' (v106 AQ_FOOD) */
   clown:     ['clownfish'],
   blue_tang: ['blue_tang'],
   jelly:     ['jellyfish'],        /* golly_reef/jellyfish.glb — 해파리 (butterfly_fish 대체 제거) */
@@ -55,12 +55,12 @@ const FISH_MAP = {
   puffer:    ['puffer'],
   angler:    ['anglerfish'],
   shark:     ['shark'],            /* cute/shark.glb — 진짜 상어 (tuna·red_snapper 대체 제거) */
-  orca:      ['goblin_shark'],     /* 범고래/고래 GLB 없음 → 심해 최대 포식자 cute/goblin_shark.glb 1:1 고정 */
+  orca:      ['goblin_shark'],     /* v73: 대왕상어 — cute/goblin_shark.glb 1:1 고정 (표시명 '대왕상어') */
   gold:      ['goldfish']
 };
 /* v60(#51274): golly_reef GLB 를 물고기 템플릿(fishSrc)으로도 쓰는 해양 생물 */
 const REEF_CREATURES = ['jellyfish', 'sea_turtle'];
-/* v60(#51292): 대형 포식자 비주얼 스케일 부스트 — 범고래왕(orca→goblin_shark)·상어형님(shark)이 아기 물고기 옆에서 압도적으로 보이게.
+/* v60(#51292): 대형 포식자 비주얼 스케일 부스트 — 대왕상어(orca→goblin_shark)·상어형님(shark)이 아기 물고기 옆에서 압도적으로 보이게.
    visK 에 녹여 넣어 v106 의 포식·이름표 판정(aqVisKof)과 3D 표시 크기가 1:1 로 일치한다 */
 const VIS_BOOST = { shark: 1.18, goblin_shark: 1.34 };
 const CORE_FISH = ['tetra', 'cardinal_fish', 'clownfish', 'zebra_clown_fish', 'blue_tang', 'yellow_tang', 'tang', 'butterfly_fish', 'mandarin_fish', 'parrot_fish', 'humphead', 'puffer', 'cowfish', 'anglerfish', 'black_lion_fish', 'lionfish', 'shark', 'tuna', 'red_snapper', 'goblin_shark', 'sunfish', 'goldfish', 'blue_goldfish'];
@@ -173,7 +173,7 @@ function prepFishTemplate(gltf, key){
      날씬한 종(만다린·나비 등)은 같은 길이여도 작아 보여 '작은데 크다고' 오판되던 문제 완치 → 부피 하한 보정 */
   const _refVol = 0.84 * 0.58 * 1.0, _vol = Math.max(0.05, _dims.x * _dims.y * _dims.z);
   const _visBase = Math.max(0.82, Math.min(1.5, Math.pow(_refVol / _vol, 1 / 3)));
-  const _visK = Math.min(1.55, _visBase * (VIS_BOOST[key] || 1));  /* v60(#51292): 대형 포식자(상어·범고래) 부스트 반영 */
+  const _visK = Math.min(1.55, _visBase * (VIS_BOOST[key] || 1));  /* v60(#51292): 대형 포식자(상어·대왕상어) 부스트 반영 */
   scene.position.sub(ctr); scene.updateMatrixWorld(true);
   scene.traverse((o) => {
     if (!o.isMesh && !o.isSkinnedMesh) return;
@@ -873,7 +873,7 @@ function frame(dt){
   if (A3.boat) { A3.boat.position.y = SURF_Y + 0.12 + Math.sin(t * 1.3) * 0.1; A3.boat.rotation.z = Math.sin(t * 0.9) * 0.06; A3.boat.position.x = 6.5 + Math.sin(t * 0.2) * 0.6; }
   if (A3.whale) { A3.whale.position.x = -11 + Math.sin(t * 0.06) * 2.2; A3.whale.position.y = 3.6 + Math.sin(t * 0.3) * 0.4; }
 
-  /* --- 플레이어 (레벨에 따라 모델 성장: 흰동가리 → 파랑돔 → 복어 → 아귀 → 상어 → 범고래) --- */
+  /* --- 플레이어 (레벨에 따라 모델 성장: 흰동가리 → 파랑돔 → 복어 → 아귀 → 상어 → 대왕상어) --- */
   const p = G.p;
   const wantArt = playerArtFor(G.lv); A3.playerWantArt = wantArt;
   if (!A3.playerEnt || A3.playerArt !== wantArt || (A3.playerEnt.tpl.key !== FISH_MAP[wantArt][0] && A3.fishSrc[FISH_MAP[wantArt][0]])) {
@@ -1214,6 +1214,9 @@ V108.aqua3D.start = start; V108.aqua3D.stop = stop; V108.aqua3D.frame = frame; V
 V108.aqua3D.visKFor = function(art, seed){ try { const k = fishFileFor(art || 'clown', seed || 0); return (k && A3.fishSrc[k] && A3.fishSrc[k].visK) || 1; } catch (e) { return 1; } };
 V108.aqua3D.biomeFor = biomeFor; V108.aqua3D.BIOMES = BIOMES;
 V108.aqua3D.playerVisKFor = function(lv){ try { const art = playerArtFor(lv || 1); const k = fishFileFor(art, 0); return (k && A3.fishSrc[k] && A3.fishSrc[k].visK) || 1; } catch (e) { return 1; } };
+/* v73(#53201): 아트키 → 실제 3D GLB 키 1:1 조회 (이름·모델 일치 검증용) */
+V108.aqua3D.modelFor = function(art, seed){ try { return fishFileFor(art || 'clown', seed || 0); } catch (e) { return null; } };
+V108.aqua3D.fishMap = function(){ try { return JSON.parse(JSON.stringify(FISH_MAP)); } catch (e) { return null; } };
 if (V106) { V106.aqua3D = V108.aqua3D; }
 /* 테스트 편의: 표정 강제 + 프로브 */
 V108.aquaDebug = {
@@ -1221,6 +1224,8 @@ V108.aquaDebug = {
   /* v52(#14): 종별 몸집 보정 visK 노출 — 포식 판정을 시각 크기와 1:1 일치 */
   visKFor(art, seed){ try { const k = fishFileFor(art || 'clown', seed || 0); return (k && A3.fishSrc[k] && A3.fishSrc[k].visK) || 1; } catch (e) { return 1; } },
   playerVisKFor(lv){ try { const art = playerArtFor(lv || 1); const k = fishFileFor(art, 0); return (k && A3.fishSrc[k] && A3.fishSrc[k].visK) || 1; } catch (e) { return 1; } },
+  modelFor(art, seed){ try { return fishFileFor(art || 'clown', seed || 0); } catch (e) { return null; } },
+  fishMap(){ try { return JSON.parse(JSON.stringify(FISH_MAP)); } catch (e) { return null; } },
   visKs(){ const o = {}; try { Object.keys(A3.fishSrc).forEach(k => { o[k] = +(A3.fishSrc[k].visK || 1).toFixed(2); }); } catch (e) {} return o; },
   forceExpr(k){ return 'normal'; /* v46(#48246): 표정 눈 오버레이 삭제 — GLB 원본 눈 그대로 */ },
   setZoom(m){ const G = A3.G; if (G) G.zoomMul = Math.max(0.72, Math.min(1.5, +m || 1)); return G ? G.zoomMul : null; },

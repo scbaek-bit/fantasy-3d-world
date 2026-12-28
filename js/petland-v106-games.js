@@ -2,7 +2,7 @@
    ① 『큐브 펫 아쿠아 먹방』 (독립 슬롯 'aqua' — P1-14 14게임 캠페인 데이터·D.ARCADE_GAME_ORDER 는 건드리지 않는다)
       · 넓은 스크롤 바다(2600×1600) + 성장 자동 줌아웃 + 수동 핀치/휠 줌
       · S자 꼬리 흔들림 · 한입 스쿼시&스트레치 · 기포 트레일 · FX.boom() · 연쇄 상승음
-      · 황금 복붕어 5초 피버 먹방 · 60초마다 15초 먹이 폭주(XP ×2)
+      · 황금 금붕어 5초 피버 먹방 · 60초마다 15초 먹이 폭주(XP ×2)
       · 실시간 TOP 5 순위표(나 + 먹고 크는 AI 라이벌 8마리) · 내 크기/레벨 게이지 + +부스트(대시 쿨타임) */
 window.CPL = window.CPL || {};
 (function(D){
@@ -17,7 +17,7 @@ const V106 = D.V106 = D.V106 || {};
 /* ================================================================ 0) 등록 (독립 슬롯) */
 D.NEW_GAME_DEFS.aqua = {
   id: 'aqua', ko: '펫 아쿠아 먹방', en: 'PET AQUA MUKBANG', icon: 'fish', color: '#12A6D8', bg: 'ocean',
-  desc: '넓은 바다를 헤엄치며 작은 물고기를 냠냠! 먹을수록 몸집이 커지고 AI 라이벌 8마리와 TOP 5 경쟁! 60초마다 먹이 폭주(XP ×2), 황금 복붕어를 먹으면 5초 피버 먹방!',
+  desc: '넓은 바다를 헤엄치며 작은 물고기를 냠냠! 먹을수록 몸집이 커지고 AI 라이벌 8마리와 TOP 5 경쟁! 60초마다 먹이 폭주(XP ×2), 황금 금붕어를 먹으면 5초 피버 먹방!',
   counterKey: 'clears', counterKo: '클리어', rewardName: '진화 사탕',
   pity: [10, 30, 50], pityRewards: [
     { id: 'p1', label: '진화 사탕 ×5', icon: 'candy' },
@@ -40,7 +40,7 @@ try {
     V98.CUSTOM_ROUTE.aqua = {
       place: '산호초 바다', sub: '아쿠아 먹방 · 30단계', bg: 'assets/minigames/v106-aqua/aqua-bg.jpg',
       icon: 'assets/artpack/survival-aqua/gold.webp',
-      humor: '배고픈 복붕어가 라이벌 8마리를 제치고 바다 먹방 왕좌에 오른다.'
+      humor: '배고픈 금붕어가 라이벌 8마리를 제치고 바다 먹방 왕좌에 오른다.'
     };
   }
 } catch (e) {}
@@ -103,17 +103,17 @@ const AQ_ART_NAMES = ['shrimp', 'clown', 'blue_tang', 'puffer', 'jelly', 'turtle
 /* 먹이 물고기 — 3D 로우폴리 클레이 통일 화풍 (survival-aqua) */
 /* v50(#48547): 53초에 200cm 독주하던 과속 성장 완화 — 잡몹 XP·펠릿·황금 변종 하향 */
 const AQ_FOOD = {
-  shrimp:    { r: 11, xp: 3,   spd: 152, name: '새우',     col: '#ffcf9e' },
+  shrimp:    { r: 11, xp: 3,   spd: 152, name: '테트라',   col: '#ffcf9e' },
   clown:     { r: 16, xp: 5,   spd: 124, name: '흰동가리', col: '#ffab5a' },
   blue_tang: { r: 21, xp: 8,   spd: 142, name: '파랑돔',   col: '#69c8ff' },
   jelly:     { r: 23, xp: 9,   spd: 52,  name: '해파리',   col: '#d6a8ff' },
-  turtle:    { r: 31, xp: 14,  spd: 70,  name: '거북이',   col: '#8fdc8a' },
+  turtle:    { r: 31, xp: 14,  spd: 70,  name: '바다거북', col: '#8fdc8a' },
   puffer:    { r: 35, xp: 18,  spd: 78,  name: '복어',     col: '#ffd45e' },
   angler:    { r: 44, xp: 26,  spd: 92,  name: '아귀',     col: '#b48cff' },
   shark:     { r: 58, xp: 50,  spd: 112, name: '상어',     col: '#9fd0ff' },
-  orca:      { r: 80, xp: 80,  spd: 122, name: '범고래',   col: '#c8d8f0' }
+  orca:      { r: 80, xp: 80,  spd: 122, name: '대왕상어', col: '#c8d8f0' }
 };
-const AQ_GOLD = { r: 22, xp: 44, spd: 168, name: '황금 복붕어', col: '#ffd84a' };
+const AQ_GOLD = { r: 22, xp: 44, spd: 168, name: '황금 금붕어', col: '#ffd84a' };
 const AQ_RIVAL_DEF = [
   /* v44: AI 경쟁자 12마리 (구 8) — 서로 작은 물고기를 삼키고 실시간 성장 */
   { name: '복돌이',     art: 'clown',     spd: 136 },
@@ -123,19 +123,19 @@ const AQ_RIVAL_DEF = [
   { name: '거북할배',   art: 'turtle',    spd: 98  },
   { name: '아귀선장',   art: 'angler',    spd: 136 },
   { name: '상어형님',   art: 'shark',     spd: 142 },
-  { name: '범고래왕',   art: 'orca',      spd: 134 },
+  { name: '대왕상어',   art: 'orca',      spd: 134 },
   { name: '표범상어',   art: 'shark',     spd: 148 },
-  { name: '혹등고래',   art: 'orca',      spd: 123 },
+  { name: '대왕상어 대장', art: 'orca',   spd: 123 },
   { name: '아귀할멈',   art: 'angler',    spd: 140 },
-  { name: '쏨뱅이박사', art: 'puffer',    spd: 122 }
+  { name: '복어박사',   art: 'puffer',    spd: 122 }
 ];
-/* v44: 주기적 강적 AI 난입 풀 — 상어·범고래·심해 아귀 */
+/* v44: 주기적 강적 AI 난입 풀 — 상어·대왕상어·심해 아귀 */
 const AQ_INTRUDERS = [
   { name: '상어형님',     art: 'shark',  spd: 148 },
-  { name: '범고래왕',     art: 'orca',   spd: 136 },
+  { name: '대왕상어',     art: 'orca',   spd: 136 },
   { name: '아귀선장',     art: 'angler', spd: 153 },
   { name: '심해 대왕상어', art: 'shark',  spd: 163 },
-  { name: '거대 범고래',   art: 'orca',   spd: 148 },
+  { name: '거대 대왕상어', art: 'orca',   spd: 148 },
   { name: '심해 아귀',     art: 'angler', spd: 159 }
 ];
 /* v44: 먹이 펠릿 · 진주알(알) · 보물상자 — 로블록스 Fish Eat Fish 식 수집 아이템 */
@@ -161,16 +161,59 @@ const AQ_RARE_SKINS = {
 /* v55(#43309): 🥚 이모지 → 3D 광택 알 WebP (assets/ui/unified/, 256px) */
 const AQ_EGG_ICON_BASE = 'assets/ui/unified/';
 function aqEggIcon(tier, q){ const k = (AQ_EGG_TIERS[tier] && AQ_EGG_TIERS[tier].egg) || 'u-aqua-egg.webp'; return AQ_EGG_ICON_BASE + k + (q == null ? '?v=55' : q); }
+/* v73(#53175): 알 등급별 '실제 능력치' — 스킨/12초 버프에 더해 이번 판 내내 누적되는 성장·속도·XP% 보너스.
+   일반 알 1종 +5% < 희귀 알 1종 +12% < 황금 알 전체 +20% < 무지개 알 전체 +32% (G.eggBuf.pct → G.stats 즉시 반영) */
 const AQ_EGG_TIERS = {
-  normal:  { ko: '일반 알',   cost: 5,  egg: 'u-aqua-egg.webp',          desc: '일반 62% · 희귀 18% · 버프 20%', odds: { normal: 0.62, rare: 0.18, buff: 0.20 } },
-  rare:    { ko: '희귀 알',   cost: 12, egg: 'u-aqua-egg-rare.webp',     desc: '희귀 45% · 황금 22% · 버프 33%',  odds: { rare: 0.45, gold: 0.22, buff: 0.33 } },
-  gold:    { ko: '황금 알',   cost: 25, egg: 'u-aqua-egg-gold.webp',     desc: '황금 72% · 무지개 13% · 버프 15%', odds: { gold: 0.72, rainbow: 0.13, buff: 0.15 } },
-  rainbow: { ko: '무지개 알', cost: 40, egg: 'u-aqua-egg-rainbow.webp', desc: '무지개 비늘 스킨 100%!',          odds: { rainbow: 1.0 } }
+  normal:  { ko: '일반 알',   cost: 5,  egg: 'u-aqua-egg.webp',          desc: '능력치 1종 +5% · 일반 62% · 희귀 18% · 버프 20%',   stat: { pct: 5,  all: false, label: '1종 +5%' },   odds: { normal: 0.62, rare: 0.18, buff: 0.20 } },
+  rare:    { ko: '희귀 알',   cost: 12, egg: 'u-aqua-egg-rare.webp',     desc: '능력치 1종 +12% · 희귀 45% · 황금 22% · 버프 33%', stat: { pct: 12, all: false, label: '1종 +12%' },  odds: { rare: 0.45, gold: 0.22, buff: 0.33 } },
+  gold:    { ko: '황금 알',   cost: 25, egg: 'u-aqua-egg-gold.webp',     desc: '전체 +20% · 황금 72% · 무지개 13% · 버프 15%',      stat: { pct: 20, all: true,  label: '전체 +20%' }, odds: { gold: 0.72, rainbow: 0.13, buff: 0.15 } },
+  rainbow: { ko: '무지개 알', cost: 40, egg: 'u-aqua-egg-rainbow.webp',  desc: '전체 +32% · 무지개 비늘 스킨 100%!',                stat: { pct: 32, all: true,  label: '전체 +32%' }, odds: { rainbow: 1.0 } }
 };
 const AQ_EGG = { tier: 'normal', tab: 'hatch', last: null };
+/* v73(#53175): 알 등급 능력치 누적·적용 헬퍼 — G.eggBuf.pct(성장·속도·XP%) 에 쌓고 G.stats(기본 강화 × 알 보너스)에 즉시 반영 */
+const AQ_STAT_KEYS = ['growth', 'speed', 'xpMul'];
+const AQ_STAT_KO = { growth: '성장', speed: '속도', xpMul: 'XP' };
+function aqEggBufInit(G){
+  const eb = G.eggBuf || (G.eggBuf = { speed: 0, growth: 0, xp: 0 });
+  if (!eb.pct || typeof eb.pct !== 'object') eb.pct = { growth: 0, speed: 0, xpMul: 0 };
+  for (let i = 0; i < AQ_STAT_KEYS.length; i++) { const k = AQ_STAT_KEYS[i]; if (typeof eb.pct[k] !== 'number') eb.pct[k] = 0; }
+  if (!eb.tierN || typeof eb.tierN !== 'object') eb.tierN = { normal: 0, rare: 0, gold: 0, rainbow: 0 };
+  return eb;
+}
+function aqBaseStats(G){
+  const sl = (G && G.statLv) || { growth: 0, speed: 0, xpMul: 0 };
+  return { growth: 1 + 0.10 * (sl.growth || 0), speed: 1 + 0.07 * (sl.speed || 0), xpMul: 1 + 0.15 * (sl.xpMul || 0) };
+}
+function aqApplyEggStats(G){
+  if (!G) return null;
+  const base = aqBaseStats(G), eb = aqEggBufInit(G), pct = eb.pct;
+  if (!G.stats) G.stats = { growth: 1, speed: 1, xpMul: 1 };
+  G.stats.growth = +(base.growth * (1 + pct.growth / 100)).toFixed(4);
+  G.stats.speed  = +(base.speed  * (1 + pct.speed  / 100)).toFixed(4);
+  G.stats.xpMul  = +(base.xpMul  * (1 + pct.xpMul  / 100)).toFixed(4);
+  return G.stats;
+}
+function aqEggGrantTierStat(G, tier, rand){
+  const t = AQ_EGG_TIERS[tier] || AQ_EGG_TIERS.normal; const st = t.stat;
+  const eb = aqEggBufInit(G);
+  const keys = st.all ? AQ_STAT_KEYS.slice() : [AQ_STAT_KEYS[Math.floor((rand == null ? Math.random() : rand) * 3) % 3]];
+  for (let i = 0; i < keys.length; i++) eb.pct[keys[i]] = (eb.pct[keys[i]] || 0) + st.pct;
+  eb.tierN[tier] = (eb.tierN[tier] || 0) + 1;
+  aqApplyEggStats(G);
+  return { tier: tier, pct: st.pct, all: !!st.all, keys: keys, total: Object.assign({}, eb.pct), stats: Object.assign({}, G.stats) };
+}
+function aqEggStatLine(sg){
+  if (sg && sg.all) return '능력치 전체(성장·속도·XP) +' + sg.pct + '%';
+  const names = (sg && sg.keys ? sg.keys : []).map(k => AQ_STAT_KO[k] || k).join('·');
+  return '능력치 ' + names + ' +' + sg.pct + '%';
+}
+function aqEggTotalLine(G){
+  const pct = aqEggBufInit(G).pct;
+  return '누적 성장 +' + pct.growth + '% · 속도 +' + pct.speed + '% · XP +' + pct.xpMul + '%';
+}
 
 const AQ_TIER_ART = ['clown', 'clown', 'blue_tang', 'blue_tang', 'puffer', 'puffer', 'angler', 'angler', 'shark', 'shark', 'shark', 'orca', 'orca', 'orca'];
-const AQ_TIER_NAME = ['아기 흰동가리', '흰동가리', '파랑돔', '파랑돔', '복어', '복어', '아귀', '아귀', '상어', '상어', '상어', '범고래', '범고래', '범고래'];
+const AQ_TIER_NAME = ['아기 흰동가리', '흰동가리', '파랑돔', '파랑돔', '복어', '복어', '아귀', '아귀', '상어', '상어', '상어', '대왕상어', '대왕상어', '대왕상어'];
 
 /* v10.10(?v=41): 받침 판별 조사 — '파랑돔로' → '파랑돔으로' (ㅁ 받침은 '으로') */
 function aqJosa(word, withB, without){ const t = String(word == null ? '' : word).trim(); const c = t ? t.charCodeAt(t.length - 1) : 0; if (c < 0xAC00 || c > 0xD7A3) return without; return ((c - 0xAC00) % 28) ? withB : without; }
@@ -336,7 +379,7 @@ function aqSpawnRival(G, i){
   do { x = rnd(base * 2 + 40, AWW - base * 2 - 40); y = rnd(base * 2 + 40, AWH - base * 2 - 40); tries++; }
   while (tries < 30 && Math.hypot(x - G.p.x, y - G.p.y) < 300);
   const a = Math.random() * TAU;
-  /* v55(#50210): 대형 종(상어 58 · 범고래 80)도 본래 크기(AQ_FOOD[art].r) 그대로 스폰 — 22px 균일 축소 버그 제거 */
+  /* v55(#50210): 대형 종(상어 58 · 대왕상어 80)도 본래 크기(AQ_FOOD[art].r) 그대로 스폰 — 22px 균일 축소 버그 제거 */
   const startSize = base;
   return {
     i: i, name: def.name, art: def.art, base: startSize, startSize: startSize, spd: def.spd, col: AQ_RIVAL_COL[i % AQ_RIVAL_COL.length],
@@ -345,7 +388,7 @@ function aqSpawnRival(G, i){
     alive: true, respawnT: 0, squash: 0, wigSpd: 1, gold: false, intruder: false, coinT: 0
   };
 }
-/* v44: 주기적 강적 AI 난입 — 플레이어보다 1.3~1.8배 큰 상어·범고래·심해 아귀가 화면 밖에서 등장 */
+/* v44: 주기적 강적 AI 난입 — 플레이어보다 1.3~1.8배 큰 상어·대왕상어·심해 아귀가 화면 밖에서 등장 */
 function aqSpawnIntruder(G){
   const def = AQ_INTRUDERS[G.introN % AQ_INTRUDERS.length]; const base = AQ_FOOD[def.art].r;
   const a = Math.random() * TAU; const rad = rnd(640, 800);
@@ -386,7 +429,7 @@ function aqStart(stage, opts){
     /* v44: 무한 모드 — 타이머 종료 없음 · 인게임 성장 스탯 3종 · 코인 · 강적 난입 · 최고 기록 */
     coins: 0, statLv: { growth: 0, speed: 0, xpMul: 0 }, stats: { growth: 1, speed: 1, xpMul: 1 },
     /* v46(#47234): 알 부화 버프(남은 초) · 부화 팝업 · 희귀 스킨(기존 세이브 game.arcade 필드 재사용, SAVE_KEY 불변) */
-    eggBuf: { speed: 0, growth: 0, xp: 0 }, eggHatch: null, hatchN: 0, rareN: 0,
+    eggBuf: { speed: 0, growth: 0, xp: 0, pct: { growth: 0, speed: 0, xpMul: 0 }, tierN: { normal: 0, rare: 0, gold: 0, rainbow: 0 } }, eggHatch: null, hatchN: 0, rareN: 0,
     aquaSkins: (D.game && D.game.arcade && Array.isArray(D.game.arcade.aquaSkins)) ? D.game.arcade.aquaSkins.slice() : [],
     aquaSkin: (D.game && D.game.arcade && D.game.arcade.aquaSkin) || null,
     nextIntroT: 15, introN: 0, intruders: 0, lastIntruder: null, goalReached: false, endReason: null,
@@ -951,9 +994,9 @@ function aqPlayerEat(G, f){
     aqBoom(G, AQW / 2, AQH * 0.42, { intensity: 2.1, text: '무지개 변종!', color: '#A8F0FF', sound: false, spread: 1.5 });
   } else if (f.gold) {
     G.feverT = 5.0; G.flash = 0.9; G.coins = (G.coins || 0) + 6;
-    aqBanner(G, '황금 복붕어!', 'XP +' + gain + ' · 코인 +6 · 피버 먹방 5초!', '#FFE066', 2.0);
+    aqBanner(G, '황금 금붕어!', 'XP +' + gain + ' · 코인 +6 · 피버 먹방 5초!', '#FFE066', 2.0);
     try { V96.sfx('fever'); V96.haptic && V96.haptic([18, 30, 18]); } catch (e) {}
-    aqBoom(G, AQW / 2, AQH * 0.42, { intensity: 1.9, text: '황금 복붕어!', color: '#FFD75E', sound: false, spread: 1.4 });
+    aqBoom(G, AQW / 2, AQH * 0.42, { intensity: 1.9, text: '황금 금붕어!', color: '#FFD75E', sound: false, spread: 1.4 });
   } else if (G.combo > 0 && G.combo % 5 === 0) {
     /* v50(#48547): 콤보 배너 + 우하단 FX 글씨 중복 제거 — 배너 하나만(화면 안 중앙), FX 는 불꽃만 */
     aqBanner(G, G.combo + ' COMBO!', '연쇄 먹방 상승음!', '#7FF3FF', 1.0);
@@ -993,7 +1036,7 @@ function aqGrantStat(G, key){
   const keys = ['growth', 'speed', 'xpMul'];
   const pk = key && G.statLv[key] != null ? key : keys[(Math.random() * keys.length) | 0];
   G.statLv[pk] = Math.min(20, (G.statLv[pk] || 0) + 1);
-  G.stats.growth = 1 + 0.10 * G.statLv.growth; G.stats.speed = 1 + 0.07 * G.statLv.speed; G.stats.xpMul = 1 + 0.15 * G.statLv.xpMul;
+  aqApplyEggStats(G); /* v73(#53175): 기본 강화 스탯 × 알 등급 누적 능력치(% 보너스) */
   return { key: pk, name: pk === 'growth' ? '성장' : pk === 'speed' ? '속도' : 'XP 배율' };
 }
 function aqStatCost(lv){ return 8 + (lv || 0) * 6; }
@@ -1358,6 +1401,7 @@ function aqDrawHatch(x, G){
   x.fillStyle = col; x.font = "800 12.5px 'Jalnan', sans-serif"; x.fillText(h.kind === 'skin' ? '알 부화! · 희귀 스킨 해금' : '알 부화!', tx, -24);
   x.fillStyle = '#FFFFFF'; x.font = "800 19px 'Jalnan', sans-serif"; x.fillText(h.ko || '알 부화', tx, -1, CW - 100);
   x.fillStyle = 'rgba(226,248,255,0.92)'; x.font = "700 11px 'Jalnan', sans-serif"; x.fillText(h.desc || '', tx, 22, CW - 100);
+  if (h.statLine) { x.fillStyle = '#FFE887'; x.font = "800 11px 'Jalnan', sans-serif"; x.fillText(h.statLine, tx, 39, CW - 100); } /* v73(#53175): 등급 능력치 수치를 팝업에도 표시 */
   x.restore();
 }
 
@@ -1694,7 +1738,7 @@ function aqEggBuild(root){
           '<div class="aeg-grid">' + Object.keys(AQ_EGG_TIERS).map(k => { const t = AQ_EGG_TIERS[k]; const toks = String(t.desc).split(' · ').map((s, i2, a2) => '<span class="aeg-odd">' + _aegEsc(s) + (i2 < a2.length - 1 ? ' ·' : '') + '</span>').join(''); return '<button type="button" class="aeg-tier' + (k === AQ_EGG.tier ? ' on' : '') + '" data-aeg-tier="' + k + '"><span class="aeg-egg"><img src="' + aqEggIcon(k) + '" alt="" draggable="false"></span><b>' + t.ko + '</b><small>' + toks + '</small><em>코인 ' + t.cost + '</em></button>'; }).join('') + '</div>' +
           '<button type="button" class="aeg-hatch" id="aegHatchBtn">알 까기!</button>' +
           '<div class="aeg-result" id="aegResult"></div>' +
-          '<div class="aeg-tip">부화한 스킨은 즉시 착용되고 내 스킨(부화 도감)에 쌓여요. 버프가 나오면 이번 판 12초 동안 적용!</div>' +
+          '<div class="aeg-tip">알 등급마다 실제 능력치가 이번 판 누적돼요 — 일반 1종 +5% · 희귀 1종 +12% · 황금 전체 +20% · 무지개 전체 +32%! 스킨은 즉시 착용, 버프는 12초 적용.</div>' +
         '</div>' +
         '<div class="aeg-pane" data-aeg-pane="skins" hidden>' +
           '<div class="aeg-skins" id="aegSkins"></div>' +
@@ -1728,7 +1772,13 @@ function aqEggRender(){
   const hb = document.getElementById('aegHatchBtn'); if (hb) { const t = AQ_EGG_TIERS[AQ_EGG.tier]; hb.disabled = (G.coins || 0) < t.cost; hb.textContent = '알 까기! (코인 ' + t.cost + ')'; }
   const wrap = document.getElementById('aegSkins');
   if (wrap) {
-    let h = '<div class="aeg-skincnt"><span>부화 도감</span><b>' + own.length + ' / ' + total + '</b></div>';
+    /* v73(#53175): 보유 효과 요약 — 이번 판 누적 알 능력치 + 등급별 실제 수치 한눈에 */
+    const _ebS = aqEggBufInit(G), _pc = _ebS.pct, _tn = _ebS.tierN;
+    let h = '<div class="aeg-stat">' +
+      '<div class="aeg-stat-h"><span>알 능력치 (이번 판 누적)</span><b>성장 +' + _pc.growth + '% · 속도 +' + _pc.speed + '% · XP +' + _pc.xpMul + '%</b></div>' +
+      '<div class="aeg-stat-t">일반 알 1종 +5% · 희귀 알 1종 +12% · 황금 알 전체 +20% · 무지개 알 전체 +32%</div>' +
+      '<div class="aeg-stat-t">부화 횟수 — 일반 ' + (_tn.normal || 0) + ' · 희귀 ' + (_tn.rare || 0) + ' · 황금 ' + (_tn.gold || 0) + ' · 무지개 ' + (_tn.rainbow || 0) + '</div></div>' +
+      '<div class="aeg-skincnt"><span>부화 도감</span><b>' + own.length + ' / ' + total + '</b></div>';
     for (const k in AQ_RARE_SKINS) { const sd = AQ_RARE_SKINS[k]; const has = own.indexOf(k) >= 0; const eq = G.aquaSkin === k;
       h += '<button type="button" class="aeg-skin' + (has ? ' own' : '') + (eq ? ' equipped' : '') + '" style="--sc:' + sd.col + '"' + (has ? ' data-aeg-equip="' + k + '"' : ' disabled') + '>' +
         '<span class="aeg-skin-ic"><img src="' + aqEggIcon(sd.tier || k) + '" alt="" draggable="false"></span>' +
@@ -1742,6 +1792,8 @@ function aqEggDoHatch(){
   const tk = AQ_EGG.tier; const T = AQ_EGG_TIERS[tk]; const res = document.getElementById('aegResult');
   if ((G.coins || 0) < T.cost) { try { V96.sfx('err'); } catch (e) {} if (res) res.innerHTML = '<b>코인이 부족해요!</b><span>필요 코인 ' + T.cost + ' · 보유 ' + (G.coins || 0) + ' — 진주알을 먹거나 상대를 삼키면 코인이 쌓여요.</span>'; return null; }
   G.coins -= T.cost;
+  /* v73(#53175): 알을 까는 순간 해당 등급 실제 능력치 즉시 누적 — 일반 1종 +5% · 희귀 1종 +12% · 황금 전체 +20% · 무지개 전체 +32% */
+  const sg = aqEggGrantTierStat(G, tk);
   let roll = Math.random(), acc = 0, pick = 'buff'; for (const k in T.odds) { acc += T.odds[k]; if (roll <= acc) { pick = k; break; } }
   const skins = G.aquaSkins || (G.aquaSkins = []);
   let out;
@@ -1756,11 +1808,13 @@ function aqEggDoHatch(){
     try { const a = D.game.arcade; a.aquaSkins = skins.slice(); a.aquaSkin = pick; a.aquaHatched = a.aquaHatched || {}; a.aquaHatched[pick] = (a.aquaHatched[pick] || 0) + 1; a.aquaHatchTotal = (a.aquaHatchTotal || 0) + 1; if (D.save) D.save(); } catch (e) {}
     out = { kind: 'skin', key: pick, ko: def.ko, desc: isNew ? '새 스킨 도감 등록! 즉시 착용했어요' : '이미 보유한 스킨 — 다시 착용했어요', col: def.col, skin: pick, isNew: isNew };
   }
+  /* v73(#53175): 등급 능력치가 스킨·12초 버프에 '더해' 붙는다 — 결과 문구·팝업에 실제 수치 표시 */
+  out.tier = tk; out.tierKo = T.ko; out.stat = sg; out.statLine = aqEggStatLine(sg); out.totalLine = aqEggTotalLine(G);
   G.hatchN = (G.hatchN || 0) + 1;
   G.eggHatch = Object.assign({ t: 0, dur: 3.0, gain: 0, n: G.hatchN, manual: true, tier: tk }, out);
   G.flash = Math.max(G.flash || 0, 0.75);
   try { V96.sfx('fever'); V96.haptic && V96.haptic([14, 26, 14, 26]); } catch (e) {}
-  if (res) { const ic = out.kind === 'skin' ? aqEggIcon(out.skin || 'normal') : aqEggIcon(tk); res.innerHTML = '<b><img class="aeg-res-ic" src="' + ic + '" alt="" draggable="false">' + _aegEsc(out.ko) + '</b><span>' + _aegEsc(out.desc) + (out.kind === 'skin' ? ' · 도감 ' + (G.aquaSkins || []).length + '/' + Object.keys(AQ_RARE_SKINS).length : '') + '</span>'; }
+  if (res) { const ic = out.kind === 'skin' ? aqEggIcon(out.skin || 'normal') : aqEggIcon(tk); res.innerHTML = '<b><img class="aeg-res-ic" src="' + ic + '" alt="" draggable="false">' + _aegEsc(out.ko) + '</b><span>' + _aegEsc(out.desc) + (out.kind === 'skin' ? ' · 도감 ' + (G.aquaSkins || []).length + '/' + Object.keys(AQ_RARE_SKINS).length : '') + '<i class="aeg-res-stat">' + _aegEsc(out.statLine) + ' · ' + _aegEsc(out.totalLine) + '</i></span>'; }
   AQ_EGG.last = out; aqEggRender();
   return out;
 }
@@ -1780,8 +1834,8 @@ W.aquaState = function(){
     active: !!G.active, over: G.over, won: G.won, stage: G.stage, t: +G.t.toFixed(2), dur: G.dur, timeLeft: +Math.max(0, G.dur - G.t).toFixed(2), infinite: true, elapsed: +G.t.toFixed(2), endReason: G.endReason || null, goalReached: !!G.goalReached, outcome: G.outcome || null, lastEnd: AQ._lastEnd ? Object.assign({}, AQ._lastEnd) : null, biome: { idx: aqBiomeIdx(G.stage), name: AQ_BIOME_NAMES[aqBiomeIdx(G.stage)], short: AQ_BIOME_SHORT[aqBiomeIdx(G.stage)] },
     coins: G.coins || 0, statLv: Object.assign({}, G.statLv), stats: Object.assign({}, G.stats), nextIntroT: +(G.nextIntroT || 0).toFixed(1), introN: G.introN || 0, intruders: G.intruders || 0, lastIntruder: G.lastIntruder || null, best: Object.assign({}, G.best || {}),
     schools: G.schools.map(s => ({ x: Math.round(s.x), y: Math.round(s.y) })), pellets: G.foods.filter(f => f.sp === 'pellet' && !f.dead).length, eggs: G.foods.filter(f => f.sp === 'egg' && !f.dead).length, chests: G.foods.filter(f => f.sp === 'chest' && !f.dead).length, smalls: G.foods.filter(f => f.small && !f.dead).length, rainbows: G.foods.filter(f => f.rainbow && !f.dead).length, chipRects: (G.chipRects || []).length,
-    eggHatch: G.eggHatch ? { kind: G.eggHatch.kind, key: G.eggHatch.key, ko: G.eggHatch.ko, desc: G.eggHatch.desc, t: +G.eggHatch.t.toFixed(2), dur: G.eggHatch.dur } : null, eggBuf: Object.assign({}, G.eggBuf || {}), hatchN: G.hatchN || 0, rareN: G.rareN || 0,
-    aquaSkin: G.aquaSkin || null, aquaSkins: (G.aquaSkins || []).slice(), eggUi: { btn: !!document.getElementById('aquaEggBtn'), modalOpen: !!(document.getElementById('aquaEggModal') && document.getElementById('aquaEggModal').classList.contains('open')), tab: AQ_EGG.tab || 'hatch', bodyAegOpen: !!(document.body && document.body.classList.contains('aeg-open')), tier: AQ_EGG.tier, last: AQ_EGG.last, hatched: (D.game && D.game.arcade && D.game.arcade.aquaHatched) || {}, tiers: Object.keys(AQ_EGG_TIERS).map(k => ({ k: k, ko: AQ_EGG_TIERS[k].ko, cost: AQ_EGG_TIERS[k].cost })) }, rares: G.foods.filter(f => f.gold && !f.dead).map(f => ({ x: Math.round(f.x), y: Math.round(f.y), rainbow: !!f.rainbow, xp: f.xp })),
+    eggHatch: G.eggHatch ? { kind: G.eggHatch.kind, key: G.eggHatch.key, ko: G.eggHatch.ko, desc: G.eggHatch.desc, statLine: G.eggHatch.statLine || null, totalLine: G.eggHatch.totalLine || null, tier: G.eggHatch.tier || null, t: +G.eggHatch.t.toFixed(2), dur: G.eggHatch.dur } : null, eggBuf: Object.assign({}, G.eggBuf || {}), eggPct: Object.assign({}, (G.eggBuf && G.eggBuf.pct) || { growth: 0, speed: 0, xpMul: 0 }), eggTierN: Object.assign({}, (G.eggBuf && G.eggBuf.tierN) || { normal: 0, rare: 0, gold: 0, rainbow: 0 }), hatchN: G.hatchN || 0, rareN: G.rareN || 0,
+    aquaSkin: G.aquaSkin || null, aquaSkins: (G.aquaSkins || []).slice(), eggUi: { btn: !!document.getElementById('aquaEggBtn'), modalOpen: !!(document.getElementById('aquaEggModal') && document.getElementById('aquaEggModal').classList.contains('open')), tab: AQ_EGG.tab || 'hatch', bodyAegOpen: !!(document.body && document.body.classList.contains('aeg-open')), tier: AQ_EGG.tier, last: AQ_EGG.last, hatched: (D.game && D.game.arcade && D.game.arcade.aquaHatched) || {}, tiers: Object.keys(AQ_EGG_TIERS).map(k => ({ k: k, ko: AQ_EGG_TIERS[k].ko, cost: AQ_EGG_TIERS[k].cost, desc: AQ_EGG_TIERS[k].desc, stat: Object.assign({}, AQ_EGG_TIERS[k].stat) })) }, rares: G.foods.filter(f => f.gold && !f.dead).map(f => ({ x: Math.round(f.x), y: Math.round(f.y), rainbow: !!f.rainbow, xp: f.xp })),
     lv: G.lv, prevLv: G.prevLv || 1, xp: G.xp, xpNeed: aqNeed(G.lv), size: +G.size.toFixed(1), eff: +(G._pEff || aqPlayerEff(G)).toFixed(1), cm: G.cm, score: G.score,
     combo: G.combo, bestCombo: G.bestCombo, eats: G.eats, goldEats: G.goldEats, rivalEats: G.rivalEats, levelUps: G.levelUps,
     feverT: +G.feverT.toFixed(2), boostT: +G.boostT.toFixed(2), boostCd: +G.boostCd.toFixed(2),
@@ -1843,6 +1897,9 @@ V106.aquaDebug = {
   eggPick(tier){ if (AQ_EGG_TIERS[tier]) AQ_EGG.tier = tier; return AQ_EGG.tier; },
   eggHatch(tier){ if (AQ_EGG_TIERS[tier]) AQ_EGG.tier = tier; return aqEggDoHatch(); },
   eggEquip(sk){ return aqEggEquip(sk); },
+  eggStats(){ const G = AQ.G; if (!G) return null; const eb = aqEggBufInit(G); return { pct: Object.assign({}, eb.pct), tierN: Object.assign({}, eb.tierN), stats: Object.assign({}, G.stats), base: aqBaseStats(G) }; },
+  /* v73(#53201): 표시명 ↔ 3D GLB 1:1 검증 — 먹이종 이름/모델, 라이벌 이름/아트/모델, 레벨별 플레이어 이름/모델 */
+  names(){ const a3 = V106.aqua3D; const mf = (a3 && a3.modelFor) ? a3.modelFor : function(){ return null; }; const foods = {}; Object.keys(AQ_FOOD).forEach(k => { foods[k] = { name: AQ_FOOD[k].name, model: mf(k, 0) }; }); foods.gold = { name: AQ_GOLD.name, model: mf('gold', 0) }; return { foods: foods, rivals: AQ_RIVAL_DEF.map(x => ({ name: x.name, art: x.art, model: mf(x.art, 0) })), intruders: AQ_INTRUDERS.map(x => ({ name: x.name, art: x.art, model: mf(x.art, 0) })), tiers: AQ_TIER_NAME.map((nm, i) => ({ lv: i + 1, name: nm, art: AQ_TIER_ART[i], model: mf(AQ_TIER_ART[i], 0) })), fishMap: a3 && a3.fishMap ? a3.fishMap() : null }; },
   setRival(i, x, y, size){ const G = AQ.G; const r = G && G.rivals[i]; if (!r) return null; r.x = x; r.y = y; if (size) { r.size = size; r.base = size; } r.vx = 0; r.vy = 0; r.think = 0; return { name: r.name, size: +r.size.toFixed(1), x: r.x, y: r.y }; },
   setPlayerSize(size){ const G = AQ.G; if (!G) return null; G.size = size; return G.size; },
   forceTime(sec){ const G = AQ.G; if (!G) return null; G.t = sec; return G.t; },
