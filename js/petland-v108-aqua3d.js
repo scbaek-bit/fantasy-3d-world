@@ -440,6 +440,13 @@ function mkBubbleTex(){
   x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.ellipse(22, 18, 6, 4, -0.6, 0, Math.PI * 2); x.fill();
   const t = new THREE.CanvasTexture(c); t.needsUpdate = true; return t;
 }
+function mkSparkTex(){
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 1, 32, 32, 30); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.3, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 2; x.beginPath(); x.moveTo(32, 4); x.lineTo(32, 60); x.moveTo(4, 32); x.lineTo(60, 32); x.stroke();
+  const t = new THREE.CanvasTexture(c); t.needsUpdate = true; return t;
+}
 function mkRayTex(){
   const c = document.createElement('canvas'); c.width = 64; c.height = 256; const x = c.getContext('2d');
   const gl = x.createLinearGradient(0, 0, 0, 256); gl.addColorStop(0, 'rgba(255,250,225,.98)'); gl.addColorStop(0.28, 'rgba(225,252,240,.66)'); gl.addColorStop(0.68, 'rgba(170,246,232,.3)'); gl.addColorStop(1, 'rgba(120,230,220,0)');
@@ -719,6 +726,14 @@ function buildScene(G){
   /* ---- 7) 기포 파티클 (스프라이트 풀 64) ---- */
   const bubTex = track(mkBubbleTex());
   for (let i = 0; i < 76; i++) { const m = new THREE.SpriteMaterial({ map: bubTex, transparent: true, opacity: 0, depthWrite: false }); const sp = new THREE.Sprite(m); sp.scale.setScalar(0.12); sp.visible = false; scene.add(sp); A3.bubblePool.push(sp); }
+  /* ---- 7-B) v80(§16): 워터 링 파동 풀 10 + 수면 갓레이/코스틱 반짝임 스프라이트 22 ---- */
+  A3.wavePool = []; A3.surfSparkles = [];
+  try {
+    const ringGeo = trackGeo(new THREE.RingGeometry(0.78, 1, 36));
+    for (let i = 0; i < 10; i++) { const rm = trackMat(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false })); const mesh = new THREE.Mesh(ringGeo, rm); mesh.position.set(0, 0, 0.3); mesh.visible = false; mesh.renderOrder = 4; scene.add(mesh); A3.wavePool.push(mesh); }
+    const spkTex = track(mkSparkTex());
+    for (let i = 0; i < 22; i++) { const sm = trackMat(new THREE.SpriteMaterial({ map: spkTex, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); const sp = new THREE.Sprite(sm); const sx = (rng() * 2 - 1) * 13, sz = -2.5 + rng() * 5.5; sp.position.set(sx, SURF_Y - 0.25 - rng() * 0.5, sz); sp.scale.setScalar(0.12 + rng() * 0.22); sp.visible = false; sp.renderOrder = 3; scene.add(sp); A3.surfSparkles.push({ sp: sp, ph: rng() * 6.2831853, spd: 0.7 + rng() * 1.3, x0: sx }); }
+  } catch (e) { A3.vfxErr = String(e && e.stack || e); }
   /* ---- 8) 군집 물고기 떼 (boids 장식용 — 플레이 평면 뒤 z -2.4 ~ -0.9) ---- */
   const school = [];
   const sOpt = { noEyes: true };
@@ -842,7 +857,9 @@ function frame(dt){
   const inView = (wx, wy) => (wx > cx - hx && wx < cx + hx && wy > cy - hy && wy < cy + hy);
 
   /* --- 환경 애니메이션 (① 툰 명암 수조) --- */
-  if (A3.rayMat) A3.rayMat.opacity = 0.026 + 0.009 * Math.sin(t * 0.9);
+  if (A3.rayMat) A3.rayMat.opacity = 0.032 + 0.014 * Math.sin(t * 0.9) + 0.006 * Math.sin(t * 2.7); /* v80: 햇빛 기둥 미세 변조 */
+  /* v80(§16): 수면 갓레이/코스틱 반짝임 — 수면 부근 트윙클 스프라이트 */
+  if (A3.surfSparkles) for (let i = 0; i < A3.surfSparkles.length; i++) { const q = A3.surfSparkles[i]; const tw = Math.sin(t * q.spd * 2.2 + q.ph); const on = tw > 0.15; q.sp.visible = on; if (on) { q.sp.material.opacity = (tw - 0.15) * 0.85; q.sp.position.x = q.x0 + Math.sin(t * 0.4 + q.ph) * 0.6; } }
   for (let i = 0; i < A3.rays.length; i++) { const r = A3.rays[i]; r.rotation.z = Math.sin(t * 0.35 + i * 1.1) * 0.035 + (r.userData && r.userData.rz || 0); }
   for (let i = 0; i < A3.kelps.length; i++) { const k = A3.kelps[i]; k.o.rotation.z = Math.sin(t * 1.05 + k.ph) * k.amp; k.o.rotation.x = Math.cos(t * 0.8 + k.ph) * k.amp * 0.55; }
   for (let i = 0; i < (A3.creatures || []).length; i++) {
@@ -1120,6 +1137,20 @@ function frame(dt){
   }
   for (let i = bi; i < pool.length; i++) if (pool[i].visible) pool[i].visible = false;
 
+  /* v80(§16): 워터 링 파동 — 큰 물고기 먹방·부스트·특수 먹이 시 방사형 물결 (G.trails → A3.wavePool 10개 순환) */
+  if (A3.wavePool) {
+    let wi = 0; const tr = (G.trails || []);
+    for (let i = 0; i < tr.length && wi < A3.wavePool.length; i++) {
+      const q = tr[i]; if (!q || q.t < 0) continue;
+      const u = Math.min(1, q.t / q.dur), mesh = A3.wavePool[wi++];
+      mesh.visible = true; mesh.position.set(W2X(q.x), W2Y(q.y), 0.3 + (wi % 3) * 0.01);
+      mesh.scale.setScalar(Math.max(0.12, q.r * S * (1 - 0.12 * u)));
+      mesh.material.opacity = (1 - u) * (1 - u) * 0.92;
+      try { mesh.material.color.set(q.c || '#DFFAFF'); } catch (e) {}
+    }
+    for (let k = wi; k < A3.wavePool.length; k++) if (A3.wavePool[k].visible) A3.wavePool[k].visible = false;
+  }
+
   /* --- 렌더 --- */
   try {
     renderer.render(scene, cam);
@@ -1183,6 +1214,7 @@ function stop(){
   A3.renderer = null; A3.scene = null; A3.cam = null; A3.canvas = null; A3.ready = false;
   A3.playerEnt = null; A3.playerArt = null; A3.playerRing = null; A3.foodEnts = new Map(); A3.rivalEnts = []; A3.friendEnts = new Map(); A3.school = []; A3.deco = [];
   A3.rays = []; A3.caustics = []; A3.kelps = []; A3.bubblePool = []; A3.occluders = []; A3.hideSpots = []; A3.boat = null; A3.whale = null; A3.surface = null; A3.surfaceBase = null; A3.backdrop = null; A3.floor = null;
+  A3.wavePool = []; A3.surfSparkles = [];
   A3.creatures = []; A3.bubbleCols = []; A3.pendingReef = {}; A3.rayMat = null;
   A3.skinSprite = null; A3.skinKey = null; A3.skirt = null;
   A3.G = null; A3.root = null; A3._w = 0; A3._h = 0; A3._dpr = 0; A3.lastT = 0; A3.renderInfo = null; A3.vignette = null;

@@ -472,7 +472,7 @@ W.createFX = function(scene){
           const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
           scene.add(sp); p = { sp, active: false }; pool.push(p);
         }
-        p.active = true; p.sp.visible = true;
+        p.active = true; p.mode = 'burst'; p.sp.visible = true;
         p.sp.material.map = tex; p.sp.material.color.setHex(o.color != null ? o.color : 0xffe08a); p.sp.material.opacity = 1;
         p.sp.material.rotation = Math.random() * TAU;
         const a = Math.random() * TAU, sp2 = (o.speed || 2.6) * (0.4 + Math.random() * 0.8);
@@ -494,10 +494,34 @@ W.createFX = function(scene){
       r.m.material.color.setHex(o.color != null ? o.color : 0xffe08a); r.m.material.opacity = o.opacity != null ? o.opacity : 0.9;
       r.m.position.set(x, r.y, z);
     },
+    /* v80: 자석 스파클 라인 — 보석/코인에서 플레이어로 빨려가는 발광 스프라이트(같은 pool 재사용, 할당 0) */
+    lure(x, y, z, tx, ty, tz, o){
+      o = o || {};
+      const tex = W.vfxTex ? W.vfxTex(o.tex || 'spark_01') : (W.ASSETS.vfx[o.tex || 'spark_01'] || W.ASSETS.vfx.circle_03);
+      let p = pool.find(q => !q.active);
+      if (!p) {
+        if (pool.length >= 110) return;
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+        scene.add(sp); p = { sp, active: false }; pool.push(p);
+      }
+      p.active = true; p.mode = 'lure'; p.sp.visible = true;
+      p.sp.material.map = tex; p.sp.material.color.setHex(o.color != null ? o.color : 0xffe08a); p.sp.material.opacity = o.opacity != null ? o.opacity : 1;
+      p.sp.material.rotation = Math.random() * TAU;
+      p.life = 0; p.max = o.life || 0.2; p.sx = x; p.sy = y; p.sz = z; p.tx = tx; p.ty = ty != null ? ty : y; p.tz = tz; p.size = o.size || 0.24;
+      p.vx = 0; p.vy = 0; p.vz = 0; p.grav = 0;
+      p.sp.position.set(x, y, z); p.sp.scale.setScalar(p.size * 0.7);
+    },
     update(dt){
       for (let i = 0; i < pool.length; i++) {
         const p = pool[i]; if (!p.active) continue;
-        p.life += dt; if (p.life >= p.max) { p.active = false; p.sp.visible = false; continue; }
+        p.life += dt; if (p.life >= p.max) { p.active = false; p.mode = ''; p.sp.visible = false; continue; }
+        if (p.mode === 'lure') {
+          const ul = Math.min(1, p.life / p.max), eu = ul * ul * (3 - 2 * ul);
+          p.sp.position.set(p.sx + (p.tx - p.sx) * eu, p.sy + (p.ty - p.sy) * eu, p.sz + (p.tz - p.sz) * eu);
+          p.sp.material.opacity = Math.min(1, (1 - ul) * 1.7) * 0.95;
+          p.sp.scale.setScalar(p.size * (0.72 + 0.42 * Math.sin(ul * Math.PI)));
+          continue;
+        }
         p.vy -= p.grav * dt;
         p.sp.position.x += p.vx * dt; p.sp.position.y += p.vy * dt; p.sp.position.z += p.vz * dt;
         const u = p.life / p.max;
@@ -1452,6 +1476,11 @@ W.buildFieldScene = function(){
   for (let i = 0; i < ffN; i++) { ffPos[i * 3] = rand(-58, 58); ffPos[i * 3 + 1] = rand(0.4, 2.2); ffPos[i * 3 + 2] = rand(-58, 58); }
   ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3));
   const fireflies = new THREE.Points(ffGeo, new THREE.PointsMaterial({ map: W.ASSETS.vfx.spark_01 || null, color: 0xfff2a0, size: 0.34, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); fireflies.frustumCulled = false; sc.add(fireflies); Fd.fireflies = fireflies;
+  /* v80: 햇살 먼지(갓레이 모트) — 플레이어 주변 15m 안을 천천히 떠도는 작은 황금 반짝이 46개 (Points 1콜 · 밤에는 은은하게) */
+  const moteN = 46; const motePos = new Float32Array(moteN * 3); Fd.moteData = [];
+  for (let i = 0; i < moteN; i++) { const ma = Math.random() * TAU, mr = Math.random() * 14; const mx = Math.cos(ma) * mr, mz = Math.sin(ma) * mr, my = 0.5 + Math.random() * 3.2; motePos[i * 3] = mx; motePos[i * 3 + 1] = my; motePos[i * 3 + 2] = mz; Fd.moteData.push({ x: mx, y: my, z: mz, ph: Math.random() * 6, sp: 0.35 + Math.random() * 0.55 }); }
+  const moteGeo = new THREE.BufferGeometry(); moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+  const motes = new THREE.Points(moteGeo, new THREE.PointsMaterial({ map: W.vfxTex ? W.vfxTex('spark_01') : (W.ASSETS.vfx.spark_01 || null), color: 0xfff4cc, size: 0.17, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending })); motes.frustumCulled = false; sc.add(motes); Fd.motes = motes;
 
   /* ---- 포털 비콘 (문 앞 부드러운 발광 링) ---- */
   const mkBeacon = (x, z, color) => {
@@ -1865,9 +1894,9 @@ W.updateField = function(dt, input){
     if (W.canWalk(nx, p.z)) p.x = nx; if (W.canWalk(p.x, nz)) p.z = nz;
     if (W.pushOutSolid) { const po = W.pushOutSolid(p.x, p.z, 0.42); p.x = po[0]; p.z = po[1]; }
     p.vx = 0; p.vz = 0; p.speed = Math.hypot(ddx, ddz) * 0.6;
-    Fd._ghostTick = (Fd._ghostTick == null ? 0.09 : Fd._ghostTick) - rawDt; if (Fd._ghostTick <= 0) { Fd._ghostTick = 0.085; try { W.spawnDashGhost('field', 1); } catch (e) {} }
+    Fd._ghostTick = (Fd._ghostTick == null ? 0.09 : Fd._ghostTick) - rawDt; if (Fd._ghostTick <= 0) { Fd._ghostTick = 0.085; try { W.spawnDashGhost('field', 1); } catch (e) {} if (Fd.fx) { /* v80: 대시 먼지 퍼프 + 첫 프레임 흰 링 */ Fd.fx.burst(p.x, 0.12, p.z, { color: 0xf2e7cf, count: 3, speed: 1.1, up: 0.55, size: 0.26, life: 0.34, tex: 'smoke_03' }); if (!Fd._dashRing) { Fd._dashRing = true; Fd.fx.ring(p.x, p.z, { color: 0xe6fbff, r0: 0.3, r1: 1.7, life: 0.38, opacity: 0.8 }); } } }
     if (!_lockTgt && !(Fd.facingLockT > 0) && !(Fd.hero && Fd.hero._atkT > 0)) p.facing = Math.atan2(ddx, ddz);
-    if (Fd.dodgeT <= 0) { Fd.dodgeVX = 0; Fd.dodgeVZ = 0; }
+    if (Fd.dodgeT <= 0) { Fd.dodgeVX = 0; Fd.dodgeVZ = 0; Fd._dashRing = false; }
   } else {
     const tvx = moving ? wx * SPD * Math.min(1, mag) : 0, tvz = moving ? wz * SPD * Math.min(1, mag) : 0;
     const acc = moving ? 20 : 28;
@@ -1910,7 +1939,7 @@ W.updateField = function(dt, input){
     }
   }
   // 점프
-  if (p.jumping) { p.vy -= 22 * dt; p.y += p.vy * dt; if (p.y <= 0) { p.y = 0; p.vy = 0; p.jumping = false; } }
+  if (p.jumping) { p.vy -= 22 * dt; p.y += p.vy * dt; if (p.y <= 0) { p.y = 0; p.vy = 0; p.jumping = false; if (Fd.fx) { /* v80: 착지 접지 먼지 퍼프 + 링 */ Fd.fx.ring(p.x, p.z, { color: 0xf2e7cf, r0: 0.25, r1: 1.4, life: 0.34, opacity: 0.8 }); Fd.fx.burst(p.x, 0.12, p.z, { color: 0xf2e7cf, count: 8, speed: 1.7, up: 0.7, size: 0.3, life: 0.42, tex: 'smoke_03' }); } } }
   if (Fd.hero) {
     Fd.hero.group.position.set(p.x, p.y, p.z);
     let want = p.facing; let d = want - Fd.hero.group.rotation.y;
@@ -1962,6 +1991,9 @@ W.updateField = function(dt, input){
     if (q.pet.state === 'run') q.pet.play('run', { timeScale: 1 + Math.min(0.8, spd / 7) });
     q.pet.update(dt); W.spinPetDecor(q.pet, t + i);
   }
+  /* v80: 동반 펫 주변 부드러운 반짝이 — 0.55초마다 한 마리 곁에 1개 (글로우 스타) */
+  Fd.petSparkT = (Fd.petSparkT || 0) - dt;
+  if (Fd.petSparkT <= 0 && Fd.fx && Fd.party.length) { Fd.petSparkT = 0.55; const _pq = Fd.party[(Math.random() * Fd.party.length) | 0]; Fd.fx.burst(_pq.x + (Math.random() - 0.5) * 0.5, 0.55 + Math.random() * 0.5, _pq.z + (Math.random() - 0.5) * 0.5, { color: 0xfff2c4, count: 1, speed: 0.35, up: 0.9, size: 0.2, life: 0.55, tex: 'star_06' }); }
   // 야생 펫 — 도망·장난 돌진 + 3번 흔들기 포획 연출
   const cap = Fd.capture;
   for (let i = 0; i < Fd.wild.length; i++) {
@@ -2037,6 +2069,17 @@ W.updateField = function(dt, input){
       arr[i * 3] = d.x; arr[i * 3 + 1] = d.y; arr[i * 3 + 2] = d.z;
     }
     Fd.petals.geometry.attributes.position.needsUpdate = true;
+  }
+  /* v80: 햇살 먼지 모트 — 천천히 상승·표류하며 플레이어 주변으로 랩, 낮엔 밝게 밤엔 약하게 */
+  if (Fd.motes && Fd.moteData) {
+    const marr = Fd.motes.geometry.attributes.position.array;
+    for (let i = 0; i < Fd.moteData.length; i++) {
+      const d = Fd.moteData[i]; d.ph += dt; d.y += (0.08 + Math.sin(d.ph * 0.9) * 0.16) * dt; d.x += (0.45 + 0.3 * Math.sin(t * 0.6 + d.ph)) * d.sp * dt;
+      if (d.y > 4.3) d.y = 0.35; let rx = d.x - p.x, rz = d.z - p.z; if (rx > 15) d.x -= 30; else if (rx < -15) d.x += 30; if (rz > 15) d.z -= 30; else if (rz < -15) d.z += 30;
+      marr[i * 3] = d.x; marr[i * 3 + 1] = d.y; marr[i * 3 + 2] = d.z;
+    }
+    Fd.motes.geometry.attributes.position.needsUpdate = true;
+    Fd.motes.material.opacity = (0.42 + 0.16 * Math.sin(t * 1.7)) * (1 - na * 0.55);
   }
   // 안내 도깨비불 + 지면 화살표
   Fd.guideT -= dt;

@@ -2503,3 +2503,31 @@ html body #arcadePlay[data-game="tileking"] #tileHud .v96-stage {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), inset 0 0 38px var(--tk-glow, rgba(84, 44, 200, .28)) !important;
 }
 
+
+/* ================================================================ v80 (?v=80) — §16 VFX & 게임 쥬스 기준표
+   ① 플로팅 크리티컬 강조(잘난체 + 굵은 잉크 외곽선 + 골드/오렌지) ② 매치-3 특수 발동 스파크 버스트 · 색별 잔상 */
+html body #emoteLayer .float3d.crit {
+  font-size: 34px !important; color: #FFB020 !important;
+  -webkit-text-stroke: 6px #3A1600 !important; paint-order: stroke fill;
+  text-shadow: 0 4px 0 #3A1600, 0 0 14px rgba(255, 176, 32, .85) !important;
+}
+html body #arcadePlay[data-game="match3"] .m3-spark {
+  position: absolute; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none;
+  background: radial-gradient(circle, #fff 0%, #fff 32%, var(--sc, #FFE033) 58%, rgba(255, 255, 255, 0) 100%);
+  box-shadow: 0 0 10px 3px var(--sc, #FFE033);
+  animation: m3SparkFly .48s cubic-bezier(.15, .7, .25, 1) forwards;
+}
+@keyframes m3SparkFly {
+  0% { transform: translate(-50%, -50%) scale(.3); opacity: 1; }
+  65% { opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 0px))) scale(1.05); opacity: 0; }
+}
+html body #arcadePlay[data-game="match3"] .m3-ghost {
+  position: absolute; border-radius: 24%; transform: translate(-50%, -50%); pointer-events: none;
+  background: radial-gradient(circle, var(--gc, #FFE033) 0%, rgba(255, 255, 255, .18) 46%, rgba(255, 255, 255, 0) 72%);
+  opacity: .55; animation: m3Ghost .44s ease-out forwards;
+}
+@keyframes m3Ghost {
+  0% { transform: translate(-50%, -50%) scale(.92); opacity: .62; }
+  100% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
+}

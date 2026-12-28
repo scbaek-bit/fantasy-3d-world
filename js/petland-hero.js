@@ -1281,7 +1281,7 @@ function _heroFieldCommit(Fd, h, g, p){
   }
   // 앞으로 돌진(스쿼시&스트레치) + 히트스톱 + 카메라 킥 — commit 프레임에 한꺼번에
   if(!isRanged){p.vx += Math.sin(p.facing) * (finisher ? 2.6 : 1.5); p.vz += Math.cos(p.facing) * (finisher ? 2.6 : 1.5);}
-  if (_hitAny) Fd.hitstop = Math.max(Fd.hitstop || 0, finisher ? 0.06 : 0.035);
+  if (_hitAny) Fd.hitstop = Math.max(Fd.hitstop || 0, finisher ? 0.052 : 0.036);
   Fd.kick = Math.max(Fd.kick || 0, finisher ? 0.34 : 0.18); Fd.kickX = Math.sin(p.facing) * 0.14; Fd.kickZ = Math.cos(p.facing) * 0.14; Fd.kickDir = Fd.kickX >= 0 ? 1 : -1;
   Fd.heroSquash = h.nativeRig ? 0 : finisher ? 0.55 : 0.32; Fd.heroSquashDir = 1;
   const dmg = Math.round(g.atk * (finisher ? 1.6 : 1) * (0.9 + Math.random() * 0.2));
@@ -1356,7 +1356,9 @@ function starterFieldAction(Fd,h,g,skill){
       const _cp = hit.contact || {}; const _hx = _cp.x != null ? _cp.x : p.x + _dx * 1.2, _hz = _cp.z != null ? _cp.z : p.z + _dz * 1.2;
       D.Sakuga.hit(Fd.scene, _hx, 1.05, _hz, { crit: skill || fin, pal: _pal, size: skill ? 3.2 : fin ? 2.6 : 1.25 });
     } } catch (e) {}
-    Fd.hitstop=Math.max(Fd.hitstop||0,skill?.065:fin?.06:.035);
+    Fd.hitstop=Math.max(Fd.hitstop||0,skill?.055:fin?.05:.036);
+    /* v80: 강타·스킬 바닥 충격파 링(Expanding Ring Decal) + 접지 먼지 퍼프 — 타격점 바닥에 2겹 링 */
+    if (skill || fin) { try { const _rc = skill ? (g.cls === 'mage' ? 0xb08cff : g.cls === 'ranger' ? 0x7fe0c0 : g.cls === 'barbarian' ? 0xff9a7a : g.cls === 'rogue' ? 0x8ce690 : 0xbfe0ff) : 0xffe08a; if (Fd.fx) { const _rx = (hit.contact && hit.contact.x != null) ? hit.contact.x : p.x + Math.sin(p.facing) * 1.2, _rz = (hit.contact && hit.contact.z != null) ? hit.contact.z : p.z + Math.cos(p.facing) * 1.2; Fd.fx.ring(_rx, _rz, { color: _rc, r0: 0.45, r1: skill ? 3.4 : 2.2, life: skill ? 0.5 : 0.36, opacity: 0.95 }); Fd.fx.ring(_rx, _rz, { color: 0xffffff, r0: 0.25, r1: skill ? 2.4 : 1.5, life: skill ? 0.38 : 0.28, opacity: 0.7 }); Fd.fx.burst(_rx, 0.16, _rz, { color: 0xf2e7cf, count: skill ? 12 : 6, speed: 2.6, up: 1.2, size: 0.3, life: 0.45, tex: 'smoke_03' }); } } catch (e) {} }
     Fd.kick=Math.max(Fd.kick||0,skill?.40:fin?.30:.16);Fd.kickX=Math.sin(p.facing)*.14;Fd.kickZ=Math.cos(p.facing)*.14;
     try{window.GameAudio?.hit?.(skill||fin);}catch(e){}_haptic(skill?25:fin?20:10);
     return hit.contact;

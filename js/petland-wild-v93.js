@@ -204,7 +204,7 @@ function buildEcosystem(){
 }
 function spawnMob(role, x, z, hx, hz, src){
   const P = WILD.pool.find(q => q.role === role && (!src || q.src === src) && !q.active && !q.dying); if (!P) return null;
-  P.active = true; P.dying = false; P.dieT = 0; P.m.group.visible = true; if (P.m._flashTo) clearTimeout(P.m._flashTo); unflash(P.m); P.m.flashT = 0; P.x = x; P.z = z; P.hx = hx; P.hz = hz; P.ang = Math.random() * 6.28; P.ph = Math.random() * 6.28; P.state = 'idle';
+  P.active = true; P.dying = false; P.dieT = 0; P.sqT = 0; P.sqAmt = 0; P.group = P.m.group; P.m.group.scale.set(1, 1, 1); P.m.group.visible = true; if (P.m._flashTo) clearTimeout(P.m._flashTo); unflash(P.m); P.m.flashT = 0; P.x = x; P.z = z; P.hx = hx; P.hz = hz; P.ang = Math.random() * 6.28; P.ph = Math.random() * 6.28; P.state = 'idle';
   /* v10.0: 모험가 공격력 기준 3~4타(미니언)·6~8타(정예)·15~25타(보스) 밸런스 */
   { const _hatk = Math.max(6, (W.heroGear ? W.heroGear().atk : 12)); P.maxHp = role === 'boss' ? Math.round(_hatk * 18) : role === 'warrior' ? Math.round(_hatk * 6.5) : _hatk * 3; P.hp = P.maxHp; }
   P.spd = role === 'boss' ? 2.6 : role === 'rogue' ? 4.6 : 3.0 + (role === 'warrior' ? 0.2 : 0.7); P.dmg = role === 'boss' ? 16 : role === 'warrior' ? 10 : 7;
@@ -212,7 +212,7 @@ function spawnMob(role, x, z, hx, hz, src){
   try { P.m.mixer.stopAllAction(); } catch (e) {} play(P.m, 'idle', 1, true);
   return P;
 }
-function floatAt(text, x, y, z, color, big){ try { if (UI.floatTextWorld && W.field.cam) UI.floatTextWorld(text, x + (Math.random() - 0.5) * (big ? 0.5 : 1.7), y + (Math.random() - 0.5) * (big ? 0.5 : 0.9), z, color || '#fff3c4', W.field.cam, { dur: 0.8, big: !!big }); } catch (e) {} }
+function floatAt(text, x, y, z, color, big, crit){ try { if (UI.floatTextWorld && W.field.cam) UI.floatTextWorld(text, x + (Math.random() - 0.5) * (big ? 0.5 : 1.7), y + (Math.random() - 0.5) * (big ? 0.5 : 0.9), z, color || '#fff3c4', W.field.cam, { dur: crit ? 0.95 : 0.8, big: !!big, crit: !!crit }); } catch (e) {} }
 /* v9.4: 해골 궁수 발광 화살 — 실제로 날아가 명중하는 마법 화살 메시 */
 function makeArrowMesh(){
   const g = new THREE.Group();
@@ -305,6 +305,8 @@ function updateWild(dt){
       if (W.pushOutSolid) { const po = W.pushOutSolid(M.x, M.z, 0.4); M.x = po[0]; M.z = po[1]; }
       M.hp = Math.min(M.maxHp, M.hp + dt * 3);
     }
+    /* v80: 피격 스쿼시·스트레치 — 맞은 순간 세로로 눌리고 가로로 퍼졌다가 0.13초 만에 복원 */
+    if (M.sqT > 0) { M.sqT -= dt; const _sq = Math.max(0, M.sqT / 0.13); const _sv = Math.sin(_sq * Math.PI) * (M.sqAmt || 0.22); M.group.scale.set(1 + _sv * 0.55, 1 - _sv, 1 + _sv * 0.55); if (M.sqT <= 0) M.group.scale.set(1, 1, 1); }
     M.group.position.set(M.x, M.hover ? M.hover + Math.sin(t * 2.4 + (M.ph || 0)) * 0.12 : 0, M.z); M.m.mixer.update(dt);
   }
   // v9.4: 궁수 발광 화살 비행 · 명중
@@ -321,6 +323,8 @@ function updateWild(dt){
   for (const C of WILD.chests) {
     if (C.opened) { C.respawn -= dt; if (C.respawn <= 0) { C.opened = false; C.model.visible = true; } continue; }
     C.model.position.y = Math.sin(t * 2 + C.x) * 0.04;
+    /* v80: 보물상자 주변 부드러운 반짝이 — 8m 안일 때만, 0.9~1.7초 간격 2개 */
+    if (Fd.fx && Math.hypot(P.x - C.x, P.z - C.z) < 8) { C.sparkT = (C.sparkT || 0) - dt; if (C.sparkT <= 0) { C.sparkT = 0.9 + Math.random() * 0.8; Fd.fx.burst(C.x + (Math.random() - 0.5) * 0.7, 0.78 + Math.random() * 0.35, C.z + (Math.random() - 0.5) * 0.7, { color: 0xffe08a, count: 2, speed: 0.5, up: 1.1, size: 0.2, life: 0.6, tex: 'star_01' }); } }
     if (Math.hypot(P.x - C.x, P.z - C.z) < 1.7) openChest(C);
   }
   // 갇힌 펫 구출
@@ -356,16 +360,16 @@ function hitMob(M, dmg, opt){
   const crit = Math.random() < 0.15; if (crit) dmg = Math.max(1, Math.round(dmg * 1.7));
   /* v44(?v=44): 타격한 적을 Sticky Target Lock 으로 고정 — 기존 락이 없거나 이 적이 락 대상일 때만 (다른 적 공격으로 시선 뺏김 방지) */
   try { if (W.lockTarget) { const _cur = W.getLockedTarget ? W.getLockedTarget('field') : null; if (!_cur || _cur === M) W.lockTarget('field', M); } } catch (e) {}
-  M.hp -= dmg; flash(M.m, 0.1); M.state = 'chase';
+  M.hp -= dmg; flash(M.m, 0.09); M.sqT = 0.13; M.sqAmt = crit ? 0.36 : 0.22; M.state = 'chase';
   const dx = M.x - P.x, dz = M.z - P.z; const dd = Math.hypot(dx, dz) || 1; const kb = opt.kb != null ? opt.kb : 1.0; M.x += dx / dd * kb; M.z += dz / dd * kb;
-  floatAt((crit ? '★' : '') + dmg, M.x, 1.75, M.z, crit ? '#ffe033' : '#ffffff', crit);
+  floatAt((crit ? '★' : '') + dmg, M.x, 1.75, M.z, crit ? '#FFB020' : '#ffffff', crit, crit);
   if (Fd.fx && Math.random() < 0.6) Fd.fx.burst(M.x, 1.0, M.z, { color: 0xfff0d8, count: crit ? 6 : 3, speed: 2.0, up: 1.6, size: 0.22, life: 0.32, tex: 'smoke_03' });
   if (M.hp <= 0) killMob(M);
   return { dmg, crit };
 }
 function killMob(M){
   const Fd = W.field; const P = Fd.player; const g = D.game;
-  M.dying = true; M.dieT = 0.6; M.hp = 0; M.state = 'dead'; play(M.m, 'die', 1.7, true);
+  M.dying = true; M.dieT = 0.6; M.hp = 0; M.state = 'dead'; M.sqT = 0.17; M.sqAmt = 0.42; play(M.m, 'die', 1.7, true);
   WILD.kills++; g.flags = g.flags || {};
   const boss = M.role === 'boss';
   const coins = Math.round((boss ? 45 : 9) + Math.random() * (boss ? 25 : 8));
@@ -376,7 +380,7 @@ function killMob(M){
   if (Math.random() < (boss ? 1 : 0.12)) { const xp = D.addHeroXp(boss ? 20 : 6); if (xp && xp.ups > 0) UI.toast('모험가 레벨 업! Lv.' + xp.lvl, 'good'); drop += ' 강화 주문서'; }
   if (boss) { D.addHeroXp(20); }
   if (drop) floatAt(drop.trim(), M.x, 3.3, M.z, '#8fd3ff', boss);
-  if (Fd.fx) { Fd.fx.burst(M.x, 1.0, M.z, { color: 0xf2ead8, count: boss ? 24 : 10, speed: boss ? 3.6 : 2.4, up: 2.4, size: boss ? 0.34 : 0.26, life: 0.5, tex: 'smoke_03' }); Fd.fx.ring(M.x, M.z, { color: 0xffe9a8, r0: 0.25, r1: boss ? 3.2 : 1.6, life: 0.35 }); }
+  if (Fd.fx) { Fd.fx.burst(M.x, 1.0, M.z, { color: 0xf2ead8, count: boss ? 24 : 10, speed: boss ? 3.6 : 2.4, up: 2.4, size: boss ? 0.34 : 0.26, life: 0.5, tex: 'smoke_03' }); Fd.fx.ring(M.x, M.z, { color: 0xffe9a8, r0: 0.25, r1: boss ? 3.2 : 1.6, life: 0.35 }); Fd.fx.burst(M.x, 0.9, M.z, { color: 0xffd84a, count: boss ? 18 : 6, speed: boss ? 3.4 : 2.2, up: 4.2, size: boss ? 0.3 : 0.24, life: 0.62, tex: 'star_01', grav: 9 }); if (boss) Fd.fx.ring(M.x, M.z, { color: 0xffd45e, r0: 0.4, r1: 4.6, life: 0.5, opacity: 1 }); }
   Fd.kick = Math.max(Fd.kick || 0, boss ? 0.45 : 0.22);
   try { Sfx().monsterDie && Sfx().monsterDie(); } catch (e) {}
   if (navigator.vibrate && g.settings.vibration !== false) { try { navigator.vibrate(boss ? 30 : 10); } catch (e) {} }

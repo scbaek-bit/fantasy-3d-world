@@ -108,9 +108,10 @@ UI._floats = []; UI._bubbles = [];
 UI.floatTextWorld = function(text, x, y, z, color, cam, opt){
   opt = opt || {};
   const layer = $('#emoteLayer'); if (!layer || !cam) return;
-  const el = document.createElement('div'); el.className = 'float3d' + (opt.big ? ' big' : ''); el.textContent = text;
+  /* v80(§16): 크리티컬은 crit 클래스(골드/오렌지 강조) · 포물선 상승용 좌우 드리프트 dx 부여 */
+  const el = document.createElement('div'); el.className = 'float3d' + (opt.big ? ' big' : '') + (opt.crit ? ' crit' : ''); el.textContent = text;
   el.style.color = color || '#fff3c4'; layer.appendChild(el);
-  UI._floats.push({ el, x, y, z, cam, t: 0, dur: opt.dur || 0.85 });
+  UI._floats.push({ el, x, y, z, cam, t: 0, dur: opt.dur || 0.85, crit: !!opt.crit, dx: ((Math.random() * 2) - 1) * (opt.drift != null ? opt.drift : 1) });
   if (UI._floats.length > 24) { const f = UI._floats.shift(); try { f.el.remove(); } catch (e) {} }
 };
 UI.bubbleAt = function(text, x, y, z, cam, dur){
@@ -130,7 +131,11 @@ UI.updateEmotes = function(dt){
     const f = UI._floats[i]; f.t += dt; if (f.t >= f.dur) { try { f.el.remove(); } catch (e) {} UI._floats.splice(i, 1); continue; }
     v.set(f.x, f.y, f.z).project(f.cam); const u = f.t / f.dur;
     const sx = (v.x * 0.5 + 0.5) * Wd, sy = (-v.y * 0.5 + 0.5) * Hd;
-    f.el.style.transform = 'translate(-50%,-50%) translate(' + sx.toFixed(0) + 'px,' + (sy - u * 46).toFixed(0) + 'px) scale(' + (1 + 0.35 * Math.max(0, 1 - f.t * 6)).toFixed(2) + ')';
+    /* v80(§16): 스케일 팝 1.45×→1.0× (0.16s ease-out) · 포물선 상승(위로 솟았다가 살짝 가라앉음) · 좌우 드리프트 */
+    const _pu = Math.min(1, f.t / 0.16); const _ps = 1 + ((f.crit ? 0.55 : 0.45) * Math.pow(1 - _pu, 2));
+    const _ay = f.crit ? (70 * u - 36 * u * u) : (48 * u - 14 * u * u);
+    const _ax = (f.dx || 0) * 14 * Math.sin(u * Math.PI);
+    f.el.style.transform = 'translate(-50%,-50%) translate(' + (sx + _ax).toFixed(0) + 'px,' + (sy - _ay).toFixed(0) + 'px) scale(' + _ps.toFixed(2) + ')';
     f.el.style.opacity = (v.z < 1 ? Math.max(0, 1 - u * u) : 0).toFixed(2);
   }
   for (let i = UI._bubbles.length - 1; i >= 0; i--) {

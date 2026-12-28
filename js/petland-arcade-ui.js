@@ -9,7 +9,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=79'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=80'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -1002,7 +1002,17 @@ AUI.updateArcadeUI = function(dt){
   /* v56(기준표 §14-3): 펫 러시 피격 레드 비네트 플래시 — 감쇠가 빠르므로 10Hz 스로틀 밖에서 매 프레임 반영 */
   if (gid === 'rush') {
     const df = $('#rushDamageFlash'); const R = W.arcade.rush;
-    if (df) df.style.opacity = Math.min(0.95, ((R && R.redFlash) || 0) * 1.5).toFixed(2);
+    if (df) {
+      /* v80: 게이트 통과 컬러 플래시(골드/시안) — 피격 레드 비네트보다 우선, 끝나면 CSS 레드 비네트로 원복 */
+      const rf = (R && R.redFlash) || 0, gf = (R && R.gateFlash) || 0;
+      const useGate = gf > rf && !!(R && R.gateFlashCol);
+      df.style.opacity = Math.min(0.95, useGate ? gf * 0.9 : rf * 1.5).toFixed(2);
+      const key = useGate ? R.gateFlashCol : '';
+      if (df.dataset.flash !== key) {
+        df.dataset.flash = key;
+        df.style.background = useGate ? ('radial-gradient(ellipse at 50% 46%, rgba(255,255,255,0) 50%, ' + key + '66 76%, ' + key + 'b0 100%)') : '';
+      }
+    }
   }
   // 쿨다운성 HUD는 ~10Hz 스로틀
   AUI._lastHudT = (AUI._lastHudT || 0) + dt;

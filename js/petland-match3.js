@@ -222,6 +222,24 @@ function fxShock(idx, color, scale){
   const size = c.sz * (scale || 2.1); el.style.width = el.style.height = size + 'px'; el.style.borderColor = color; fx.appendChild(el);
   setTimeout(() => { try { el.remove(); } catch (e) {} }, 510 * (M3._slow || 1));
 }
+/* v80(§16): 특수 블록 발동 — 밝은 스파크 파티클 버스트(흰 코어 + 색 글로우) · 색별 잔상 */
+function fxSpark(idx, color, count){
+  const fx = fxLayer(); const c = cellCenter(idx); if (!fx || !c) return;
+  const n = count || 10;
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement('i'); d.className = 'm3-spark'; d.style.left = c.x + 'px'; d.style.top = c.y + 'px'; d.style.setProperty('--sc', color);
+    const ang = (Math.PI * 2 * i / n) + Math.random() * 0.9, dist = c.sz * (0.55 + Math.random() * 0.95);
+    d.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px'); d.style.setProperty('--dy', (Math.sin(ang) * dist).toFixed(1) + 'px');
+    const w = c.sz * (0.1 + Math.random() * 0.1); d.style.width = w.toFixed(1) + 'px'; d.style.height = w.toFixed(1) + 'px';
+    fx.appendChild(d); setTimeout(() => { try { d.remove(); } catch (e) {} }, 520 * (M3._slow || 1));
+  }
+}
+function fxGhost(idx, color){
+  const fx = fxLayer(); const c = cellCenter(idx); if (!fx || !c) return;
+  const el = document.createElement('i'); el.className = 'm3-ghost'; el.style.left = c.x + 'px'; el.style.top = c.y + 'px'; el.style.setProperty('--gc', color);
+  const size = c.sz * 1.05; el.style.width = size + 'px'; el.style.height = size + 'px';
+  fx.appendChild(el); setTimeout(() => { try { el.remove(); } catch (e) {} }, 480 * (M3._slow || 1));
+}
 function fxZap(color, fromAbove){
   const fx = fxLayer(); const m = boardMetrics(); if (!fx || !m) return;
   const x0 = m.x + 3, x1 = m.x + m.w - 3, y0 = m.y + 3, y1 = m.y + m.h - 3;
@@ -470,27 +488,32 @@ async function resolveCascades(runId, initial){
         if (sp === 'row') {
           fxBeam(i, 'h', '#5FD0FF'); fxBeam(i, 'h', '#FFFFFF');
           for (let x = 0; x < N; x += 3) fxBurst(rr * N + x, col, 5, 0.95);
+          fxSpark(i, '#BFF0FF', 12); fxGhost(i, '#5FD0FF');
           quake = Math.max(quake, 1);
         } else if (sp === 'col') {
           fxBeam(i, 'v', '#5FD0FF'); fxBeam(i, 'v', '#FFFFFF');
           for (let y = 0; y < N; y += 3) fxBurst(y * N + cc, col, 5, 0.95);
+          fxSpark(i, '#BFF0FF', 12); fxGhost(i, '#5FD0FF');
           quake = Math.max(quake, 1);
         } else if (sp === 'bomb') {
           fxShock(i, '#FFB24A', 2.3); setTimeout(() => { try { fxShock(i, '#FFE033', 3.2); } catch (e) {} }, 80);
           for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const r2 = rr + dr, c2 = cc + dc; if (r2 >= 0 && r2 < N && c2 >= 0 && c2 < N) fxBurst(r2 * N + c2, (dr === 0 && dc === 0) ? '#FFF3A0' : col, 5, 1.05); }
+          fxSpark(i, '#FFE033', 18); fxGhost(i, '#FFB24A');
           quake = Math.max(quake, 2);
         } else if (sp === 'rainbow') {
           fxZap('#FF5C9E', true); fxZap('#FFE033'); fxZap('#3DE0FF', true); fxZap('#8CE690');
           fxShock(i, '#FF8AD0', 3.2); fxQuake('md'); fxBanner('RAINBOW!', 'rainbow');
+          fxSpark(i, '#FFE033', 22); fxGhost(i, '#FF8AD0');
           try { if (D.V96 && D.V96.confetti) D.V96.confetti(document.body, 30); } catch (e) {}
           quake = Math.max(quake, 1);
         } else if (sp === 'prop') {
           fxShock(i, '#FFD45E', 1.9); fxBurst(i, '#FFE033', 9, 1.15);
+          fxSpark(i, '#FFE87A', 12); fxGhost(i, '#FFD45E');
           quake = Math.max(quake, 1);
         }
       }
       if (specialsAct.length && quake) fxQuake(quake >= 2 ? 'md' : 'sm');
-      clearArr.forEach((i, k) => { if (k % 2 === 0 || clearArr.length < 6) fxBurst(i, TART[M3.grid[i].t % TART.length].c, clearArr.length > 12 ? 5 : 7); });
+      clearArr.forEach((i, k) => { const _c = TART[M3.grid[i].t % TART.length].c; if (k % 2 === 0 || clearArr.length < 6) fxBurst(i, _c, clearArr.length > 12 ? 5 : 7); if (k % 2 === 0) fxGhost(i, _c); });
       if (M3.chain >= 2) {
         fxBanner('COMBO ×' + M3.chain, 'combo c' + Math.min(6, M3.chain) + (M3.chain >= 5 ? ' hot' : ''));
         /* v79: 연쇄 타격감 — COMBO 배너 팝에 맞춘 짧은 보드 미세 쉐이크 */
@@ -518,7 +541,7 @@ async function resolveCascades(runId, initial){
     if (creates.length) {
       try {
         for (const cr of creates) {
-          const ar2 = (cr.idx / N) | 0, ac2 = cr.idx % N; fxShock(cr.idx, TART[cr.t % TART.length].c, 2.2);
+          const ar2 = (cr.idx / N) | 0, ac2 = cr.idx % N; fxShock(cr.idx, TART[cr.t % TART.length].c, 2.2); fxSpark(cr.idx, TART[cr.t % TART.length].c, 14); fxGhost(cr.idx, TART[cr.t % TART.length].c);
           for (const i of clearArr) { if (i === cr.idx) continue; const r2 = (i / N) | 0, c2 = i % N; if (Math.abs(r2 - ar2) + Math.abs(c2 - ac2) > 2) continue; const tile = cellEl(i).querySelector('.m3-tile'); if (tile && tile.animate) { try { tile.animate([{ transform: 'translate(0,0) scale(1)', filter: 'brightness(1)' }, { transform: 'translate(' + ((ac2 - c2) * 105) + '%,' + ((ar2 - r2) * 105) + '%) scale(.42)', filter: 'brightness(2.2)' }], { duration: 150, easing: 'cubic-bezier(.55,0,.9,.45)', fill: 'forwards' }); } catch (e) {} } }
         }
       } catch (e) {}

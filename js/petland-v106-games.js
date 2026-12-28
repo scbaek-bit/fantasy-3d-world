@@ -604,6 +604,12 @@ function aqBoost(G){
   G.boostT = AQ_BOOST_T; G.boostCd = AQ_BOOST_CD;
   const p = G.p; const sp = Math.hypot(p.vx, p.vy) || 1; p.vx += p.vx / sp * 130; p.vy += p.vy / sp * 130;
   for (let i = 0; i < 8; i++) { const a = Math.random() * TAU; G.bubbles.push({ x: p.x, y: p.y + rnd(-10, 10), r: rnd(5, 12), t: 0, dur: rnd(0.5, 0.9), vx: Math.cos(a) * 30, vy: Math.sin(a) * 30 - 26 }); }
+  /* v80(§16): 부스트 물보라 — 방사형 워터 링 2겹 + 흰 물방울 파티클 + 버블 추가 */
+  G.trails = G.trails || [];
+  G.trails.push({ x: p.x, y: p.y, r: Math.max(18, G.size * 0.55), vr: 260, t: 0, dur: 0.42, c: '#BFF4FF', w: 4 });
+  G.trails.push({ x: p.x, y: p.y, r: Math.max(12, G.size * 0.32), vr: 170, t: 0.05, dur: 0.36, c: '#FFFFFF', w: 2.5 });
+  for (let i = 0; i < 14; i++) { const a = Math.random() * TAU, s2 = rnd(50, 150); G.parts.push({ x: p.x, y: p.y, vx: Math.cos(a) * s2 - p.vx * 0.12, vy: Math.sin(a) * s2 - p.vy * 0.12, r: rnd(2, 5), c: i % 3 ? '#CFF6FF' : '#FFFFFF', t: 0, dur: rnd(0.3, 0.6) }); }
+  for (let i = 0; i < 6; i++) { const a = Math.random() * TAU; G.bubbles.push({ x: p.x + Math.cos(a) * 8, y: p.y + Math.sin(a) * 8, r: rnd(4, 9), t: 0, dur: rnd(0.45, 0.8), vx: Math.cos(a) * 60 - p.vx * 0.1, vy: Math.sin(a) * 60 - p.vy * 0.1 - 20 }); }
   try { V96.sfx('select'); V96.haptic && V96.haptic(12); } catch (e) {}
   return true;
 }
@@ -696,11 +702,15 @@ function aqStep(dt){
   if (p.squash > 0) p.squash = Math.max(0, p.squash - dt * 4.2);
   const pSpd = Math.hypot(p.vx, p.vy), pDirX = p.vx / (pSpd || 1), pDirY = p.vy / (pSpd || 1);
 
-  /* 기포 트레일 */
+  /* 기포 트레일 — v80(§16): 부스트 중에는 더 촘촘한 버블 꼬리 + 흰 물보라 파티클 */
   G.bubbleT -= dt;
   if (pSpd > 130 && G.bubbleT <= 0) {
-    G.bubbleT = G.boostT > 0 ? 0.035 : 0.1;
+    G.bubbleT = G.boostT > 0 ? 0.026 : 0.1;
     G.bubbles.push({ x: p.x - pDirX * G.size * 0.85 + rnd(-7, 7), y: p.y - pDirY * G.size * 0.85 + rnd(-9, 9), r: rnd(4, 9) + (G.boostT > 0 ? 4 : 0), t: 0, dur: rnd(0.55, 1.0), vx: rnd(-12, 12), vy: rnd(-34, -12) });
+    if (G.boostT > 0) {
+      G.bubbles.push({ x: p.x - pDirX * G.size * 1.25 + rnd(-5, 5), y: p.y - pDirY * G.size * 1.25 + rnd(-6, 6), r: rnd(2.5, 5.5), t: 0, dur: rnd(0.35, 0.6), vx: rnd(-22, 22) - pDirX * 24, vy: rnd(-22, 6) - pDirY * 24 });
+      if (Math.random() < 0.5) G.parts.push({ x: p.x - pDirX * G.size * 0.9 + rnd(-6, 6), y: p.y - pDirY * G.size * 0.9 + rnd(-6, 6), vx: -pDirX * rnd(40, 110) + rnd(-25, 25), vy: -pDirY * rnd(40, 110) + rnd(-25, 25), r: rnd(1.5, 3.5), c: '#DFFAFF', t: 0, dur: rnd(0.22, 0.4) });
+    }
   }
 
   /* ---- 카메라 ---- */
@@ -937,6 +947,7 @@ function aqStep(dt){
   if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0; }
   for (let i = G.bubbles.length - 1; i >= 0; i--) { const b = G.bubbles[i]; b.t += dt; if (b.t >= b.dur) { G.bubbles.splice(i, 1); continue; } b.x += (b.vx || 0) * dt; b.y += (b.vy != null ? b.vy : -26) * dt; }
   for (let i = G.parts.length - 1; i >= 0; i--) { const q = G.parts[i]; q.t += dt; if (q.t >= q.dur) { G.parts.splice(i, 1); continue; } q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= (1 - 2.2 * dt); q.vy *= (1 - 2.2 * dt); }
+  if (G.trails && G.trails.length) for (let i = G.trails.length - 1; i >= 0; i--) { const q = G.trails[i]; q.t += dt; if (q.t < 0) continue; q.r += q.vr * dt; if (q.t >= q.dur) G.trails.splice(i, 1); }
   for (let i = G.pops.length - 1; i >= 0; i--) { const q = G.pops[i]; q.t += dt; if (q.t >= q.dur) G.pops.splice(i, 1); }
   if (G.banner) { G.banner.t += dt; if (G.banner.t >= G.banner.dur) G.banner = null; }
   if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 1.4);
@@ -1000,6 +1011,13 @@ function aqPlayerEat(G, f){
   G.pops.push({ x: sc[0], y: sc[1] - 16 - _pstack, text: '+' + gain, c: _col, t: 0, dur: 0.78, size: _psize });
   const _pn = f.sp === 'chest' ? 22 : f.sp === 'egg' ? 14 : f.rainbow ? 26 : f.gold ? 16 : f.sp === 'pellet' ? 2 : 6;
   for (let i = 0; i < _pn; i++) { const a = Math.random() * TAU; const sp = rnd(30, 110); G.parts.push({ x: f.x, y: f.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20, r: rnd(2.5, 6), c: f.rainbow ? ['#FF7AB8', '#FFE066', '#7FF3FF', '#B48CFF'][i % 4] : f.gold ? '#FFE066' : (f.def.col || '#B8FFF0'), t: 0, dur: rnd(0.35, 0.7) }); }
+  /* v80(§16): 큰 물고기 먹방 · 특수 먹이 → 방사형 워터 링 파동 (A3.wavePool 3D 링 + 2D 캔버스 공용 G.trails) */
+  if (f.sp !== 'pellet' || f.r >= 44) {
+    G.trails = G.trails || [];
+    const _rc = f.rainbow ? '#A8F0FF' : f.gold ? '#FFE066' : f.sp === 'chest' ? '#FFD45E' : f.sp === 'egg' ? '#FFD0EE' : '#DFFAFF';
+    const _rn = (f.rainbow || f.sp === 'chest') ? 3 : (f.sp === 'egg' || f.gold) ? 2 : 1;
+    for (let i = 0; i < _rn; i++) G.trails.push({ x: f.x, y: f.y, r: Math.max(14, f.r * 0.7), vr: 220 - i * 45, t: i * 0.06, dur: 0.5, c: _rc, w: f.sp === 'pellet' ? 3 : 4.5 });
+  }
   try { V96.sfx('pop', Math.min(12, G.combo)); if (G.combo >= 4) V96.haptic && V96.haptic(6); } catch (e) {}
 
   if (f.sp === 'pellet') { aqLevelCheck(G); return; }
@@ -1253,6 +1271,12 @@ function aqDraw(G){
     const al = Math.sin(Math.min(1, b.t / b.dur) * Math.PI);
     if (bim.complete && bim.naturalWidth > 0) { x.save(); x.globalAlpha = clamp(al * 0.85, 0, 1); x.drawImage(bim, sc[0] - rr2 * 1.4, sc[1] - rr2 * 1.4, rr2 * 2.8, rr2 * 2.8); x.restore(); }
     else { x.beginPath(); x.arc(sc[0], sc[1], rr2, 0, TAU); x.strokeStyle = 'rgba(255,255,255,' + (al * 0.6) + ')'; x.stroke(); }
+  }
+  /* 6-B) v80: 워터 링 파동 (2D 폴백 — 3D 에서는 A3.wavePool 이 그린다) */
+  if (G.trails && G.trails.length) for (let i = 0; i < G.trails.length; i++) {
+    const q = G.trails[i]; if (q.t < 0) continue; const u = Math.min(1, q.t / q.dur); const sc = aqScreen(G, q.x, q.y);
+    x.save(); x.globalAlpha = (1 - u) * (1 - u) * 0.85; x.strokeStyle = q.c || '#DFFAFF'; x.lineWidth = Math.max(1.5, (q.w || 3) * (1 - u * 0.4));
+    x.beginPath(); x.arc(sc[0], sc[1], Math.max(2, q.r * Math.max(0.35, G.scale)), 0, TAU); x.stroke(); x.restore();
   }
   /* 7) 파티클 */
   for (let i = 0; i < G.parts.length; i++) {
