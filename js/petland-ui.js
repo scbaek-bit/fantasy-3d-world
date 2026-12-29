@@ -274,7 +274,7 @@ UI.renderCodex = function(){
   } else {
     det.innerHTML = '<div class="cd-hero locked"><img class="sil" src="' + url + '" alt="미발견 실루엣"><div class="cd-hero-info"><b>???</b><span class="cd-rar">아직 만나지 못한 친구</span><span class="cd-elem">' + def.role + ' · ' + el.ko + ' 속성</span></div></div>' +
       '<div class="cd-hint big">' + ICON.lock + ' 획득 힌트<br><b>' + esc(def.hint) + '</b></div>' +
-      '<div class="cd-sub">' + (def.acquire.type === 'wild' ? '광장 밖을 걸어 다니며 찾아보세요! 간식을 주면 친구가 돼요.' : def.acquire.type === 'cup' ? '결투장에서 해당 컵을 우승하면 새 친구로 합류해요.' : '카페 매력도를 높이면 놀러 옵니다!') + '</div>';
+      '<div class="cd-sub">' + (def.acquire.type === 'wild' ? '광장 밖을 걸어 다니며 찾아보세요! 간식을 주면 친구가 돼요.' : def.acquire.type === 'cup' ? '결투장에서 해당 컵을 우승하면 새 친구로 합류해요.' : def.acquire.type === 'dino' ? '설원 수호자(서리 골렘) · 던전 보스 보상 · 신비한 펫 알 · 희귀 스폰으로 만나요!' : '카페 매력도를 높이면 놀러 옵니다!') + '</div>';
   }
 };
 UI.codexClick = function(key){ UI.codexSel = key; UI.renderCodex(); try { window.GameAudio && window.GameAudio.click && window.GameAudio.click(); } catch (e) {} };

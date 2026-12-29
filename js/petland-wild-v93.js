@@ -850,6 +850,22 @@ function killMob(M){
     drops.push({ kind: 'coin', n: bCoins }, { kind: 'treat', n: 4 });
     let eqTxt2 = ''; try { const cls = (g.hero || {}).cls || 'knight'; g.hero.owned = g.hero.owned || {}; const cand = [cls + '_w1', cls + '_s1']; const id0 = cand.find(id => D.EQUIPS_BY_ID && D.EQUIPS_BY_ID[id] && !g.hero.owned[id]); if (id0) { const ee = D.EQUIPS_BY_ID[id0]; eqTxt2 = (ee.rarity === 'legend' ? '전설' : ee.rarity === 'epic' ? '영웅' : '희귀') + ' 장비 「' + ee.ko + '」'; drops.push({ kind: 'gear', n: 1, rarity: ee.rarity === 'legend' ? 'legend' : ee.rarity === 'epic' ? 'epic' : 'rare', text: eqTxt2 + ' 획득!', fn: () => { g.hero.owned[id0] = true; try { UI.toast(eqTxt2 + ' 획득!', 'good'); } catch (er) {} } }); } else { drops.push({ kind: 'goldcandy', n: 1 }); } } catch (e) {}
     WILD.snowBossKills = (WILD.snowBossKills || 0) + 1;
+    /* v107: 서리 수호자(설원 보스) — 공룡 알 드랍! 미보유 공룡이 있으면 60%, 다 모았으면 30% 확률 */
+    try {
+      const _dn = (D.dinoCount ? D.dinoCount() : 0); const _dtot = (D.DINO_KEYS ? D.DINO_KEYS.length : 6);
+      if (D.dinoPick && Math.random() < (_dn < _dtot ? 0.6 : 0.3)) {
+        const dk = D.dinoPick(['rare', 'legendary']) || D.dinoPick(['rare', 'legendary']);
+        if (dk) {
+          drops.push({ kind: 'goldcandy', n: 1, rarity: 'legend', nm: '공룡 알', col: 0x7FE08A, text: '공룡 알 · ' + D.PETS[dk].ko, fn: () => {
+            try { D.grantPet(dk, { allowDup: true }); D.save && D.save(); } catch (er) {}
+            try { UI.toast('공룡 「' + D.PETS[dk].ko + '」 획득! (' + D.dinoCount() + '/' + D.DINO_KEYS.length + ')', 'good'); } catch (er) {}
+            try { W.spawnPartyPets && W.spawnPartyPets(); } catch (er) {}
+            try { if (UI.poke) UI.poke({ key: dk, title: '공룡 알 부화!', text: D.PETS[dk].ko + '가 도감 ' + D.codexCount() + '/' + D.PET_TOTAL + '에 등록되었어요!' }); } catch (er) {}
+            try { if (D.advanceStory) D.advanceStory('friend'); } catch (er) {}
+          } });
+        }
+      }
+    } catch (e) {}
     try { UI.toast('서리 수호자 격파! 떨어진 보물을 주워 보세요!', 'good'); } catch (e) {}
     try { Sfx().bossFanfare && Sfx().bossFanfare(); Sfx().jingleJackpot && Sfx().jingleJackpot(); } catch (e) {}
   }

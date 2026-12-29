@@ -234,12 +234,12 @@ function parseGLB(loader, b64){
 W.loadAll = function(onProgress){
   const loader = new THREE.GLTFLoader();
   const jobs = [];
-  D.PET_KEYS.forEach(k => jobs.push({ label: 'pet ' + k, run: () => loadGLB(loader, D.PETS[k].file).then(g => { W.ASSETS.pets[k] = g; }) }));
+  D.PET_KEYS.forEach(k => { if (D.PETS[k] && D.PETS[k].dino) return; jobs.push({ label: 'pet ' + k, run: () => loadGLB(loader, D.PETS[k].file).then(g => { W.ASSETS.pets[k] = g; }) }); }); /* v107: 공룡 펫은 아래 dinos 로드분을 공유(중복 로드 0) */
   /* v95(#55264·#55278·#55289): 가이드 요정 미니 드래곤 — Quaternius Animated Monsters 'Dragon' (CC0 1.0) 비압축 GLB, 0.48m · 별도 날개 합성 없음 */
   jobs.push({ label: 'pet dragon-guide', run: () => loadGLB(loader, 'assets/pets/dragon.glb').then(g => { W.ASSETS.pets.dragon = g; }) });
   /* v104: Quaternius Animated Dinosaur Pack (CC0 1.0) 6종 — 펫 러시 공룡 졸개·중형 탱커·T-Rex 보스 (원본 6클립) */
   W.ASSETS.dinos = {};
-  ['trex', 'triceratops', 'velociraptor', 'stegosaurus', 'apatosaurus', 'parasaurolophus'].forEach(n => jobs.push({ label: 'dino ' + n, run: () => loadGLB(loader, 'assets/pets/dinos/' + n + '.glb').then(g => { W.ASSETS.dinos[n] = g; }) }));
+  ['trex', 'triceratops', 'velociraptor', 'stegosaurus', 'apatosaurus', 'parasaurolophus'].forEach(n => jobs.push({ label: 'dino ' + n, run: () => loadGLB(loader, 'assets/pets/dinos/' + n + '.glb').then(g => { W.ASSETS.dinos[n] = g; if (D.PETS[n]) W.ASSETS.pets[n] = g; }) })); /* v107: ?v=104 로드분 그대로 공룡 펫 6종으로 재사용 */
   D.FURNITURE.forEach(f => jobs.push({ label: 'furn ' + f.id, run: () => loadGLB(loader, f.file).then(g => { W.ASSETS.furn[f.id] = g; }) }));
   W.ASSETS.heroes = {};
   [['knight', 'assets/heroes/knight.glb'], ['barbarian', 'assets/heroes/barbarian.glb'], ['mage', 'assets/heroes/mage.glb'], ['rogue', 'assets/heroes/rogue_hooded.glb'], ['ranger', 'assets/heroes/rogue.glb']].forEach(([cls, file]) => jobs.push({ label: 'hero ' + cls, run: () => loadGLB(loader, file).then(g => { W.ASSETS.heroes[cls] = g; if (cls === 'knight') W.ASSETS.hero = g; }) }));

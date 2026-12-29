@@ -483,7 +483,7 @@ function aqSpawnSchoolFromEdge(G, type){
   return aqSpawnFood(G, type, x, y, { edge: true });
 }
 function aqSpawnRival(G, i, keepName){
-  const def = AQ_RIVAL_DEF[i]; const base = AQ_FOOD[def.art].r;
+  const def = AQ_RIVAL_DEF[i % AQ_RIVAL_DEF.length]; const base = AQ_FOOD[def.art].r;
   let x, y, tries = 0;
   do { const a0 = Math.random() * TAU, d0 = rnd(520, 1500); x = clamp(G.p.x + Math.cos(a0) * d0, base * 2 + 40, AWW - base * 2 - 40); y = clamp(G.p.y + Math.sin(a0) * d0, base * 2 + 40, AWH - base * 2 - 40); tries++; }
   while (tries < 30 && Math.hypot(x - G.p.x, y - G.p.y) < 320); /* v93(#55048): 넓은 바다에서도 라이벌이 플레이어 주변 520~1500px 링에 등장 */
@@ -577,7 +577,8 @@ function aqStart(stage, opts){
   /* v83: 0:01 첫 화면 주변 작은 먹이 떼 풍부화 — 플레이어 130~420px 링에 작은 물고기 16마리 추가 (v106: 초반 20초 밀도 상향 24마리) */
   for (let i = 0; i < 24; i++) { const t = ['shrimp', 'clown', 'blue_tang', 'shrimp'][i % 4]; const a = (i / 24) * Math.PI * 2 + rnd(-0.28, 0.28); const rr = 135 + (i % 4) * 72 + rnd(-24, 24); const f = aqSpawnFood(G, t, clamp(px + Math.cos(a) * rr, 40, AWW - 40), clamp(py + Math.sin(a) * rr, 40, AWH - 40)); if (f) { f.sch = i % 3; f.sa = a; f.sr = rnd(18, 52); } }
   for (let i = 0; i < 12; i++) aqSpawnSpecial(G, 'pellet');
-  for (let i = 0; i < AQ_RIVAL_DEF.length; i++) G.rivals.push(aqSpawnRival(G, i));
+  /* v107: 봇은 빈자리 채우기 — 나(1) + 같은 방 친구 + 봇 = 10마리 유지 (혼자면 봇 9마리) */
+  { const botN = aqDesiredBots(G); G._botSeq = botN; for (let i = 0; i < botN; i++) G.rivals.push(aqSpawnRival(G, i)); }
   for (let i = 0; i < 16; i++) G.ambient.push({ x: Math.random() * AQW, y: Math.random() * AQH, r: rnd(3, 9), sp: rnd(18, 46), ph: Math.random() * TAU });
   /* v96 헤더/서브/풋 정보 (v10.7 풀블리드: 상단 헤더·하단 설명 바는 숨기고 '← 나가기' 만 플로팅 글라스로 남긴다) */
   const sb = root.querySelector('.v96-scorebox');
@@ -607,6 +608,8 @@ function aqStart(stage, opts){
   G.aqLayout = { w: AQW, h: AQH };
   try { if (V106.aqua3D) G.a3d = V106.aqua3D.start(G, root); } catch (e) { G.a3d = null; }
   V96.startLoop('aqua', G, (dt) => aqStep(dt));
+  /* v107: 3D 아쿠아 전용 실시간 8인 방(cpl-v1/aqua/N) 자동 입장 — 광장 로비와 완전 분리 */
+  try { if (V106.aquaRoom && V106.aquaRoom.autoJoin) V106.aquaRoom.autoJoin(); } catch (e) {}
 }
 
 function aqEnsureBind(cv){
@@ -1239,6 +1242,38 @@ function aqStep(dt){
     }
   }
 
+  /* ---- v107: 같은 아쿠아 방 친구 물고기 — 봇과 같은 cm 규칙! 초록(나보다 작음)=내가 먹기 · 빨강(큼)=위협 ---- */
+  if (!G.over) {
+    const frs2 = aqFriendsList();
+    for (let fi = 0; fi < frs2.length && !G.over; fi++) {
+      const fr = frs2[fi]; if (!fr || fr.dead) continue;
+      const fCm = aqFriendCm(fr); const fEff = aqFriendEff(fr);
+      const pEff2 = aqEffOf(G.size, G._pvk); const pCm2 = G.cm;
+      const fdx = fr.x - p.x, fdy = fr.y - p.y; const fd = Math.hypot(fdx, fdy) || 1;
+      const ftouch = aqHitRadius(pEff2) + aqHitRadius(fEff);
+      if (fCm > pCm2 && fd < ftouch + 84 && !(G.dangerCd > 0) && !G.frenzy && G.protectT <= 0) {
+        G.dangerCd = 2.2;
+        const fnm = fr.name || '친구';
+        aqBanner(G, '위험! ' + fnm + aqJosa(fnm, '이', '가') + ' 다가와요!', '나보다 큰 친구예요 — 부스트로 도망치거나 피하세요!', '#ff7a5a', 1.15);
+        try { V96.sfx('err'); V96.haptic && V96.haptic([18, 30, 18]); } catch (e) {}
+      }
+      /* 내가 더 크면 한입! (초록) */
+      if (pCm2 > fCm && fd < aqPlayerEatRadius(pEff2) + aqHitRadius(fEff) && p.bumpT <= 0) {
+        p.bumpT = 0.45; G.protectT = Math.max(G.protectT || 0, 0.4);
+        const fnm2 = fr.name || '친구'; const flv = fr.lv || 1;
+        const fg2 = Math.round((40 + flv * 26) * (G.frenzy ? 2 : 1));
+        G.xp += fg2; G.score += fg2; G.rivalEats++; G.coins = (G.coins || 0) + 5 + flv * 2; G.combo++; G.comboT = 1.7; G.bestCombo = Math.max(G.bestCombo, G.combo); aqChargeFrenzy(G, 14 + Math.min(12, flv)); aqComboCheck(G, fr.x, fr.y);
+        p.squash = 1;
+        const scf = aqScreen(G, fr.x, fr.y);
+        G.pops.push({ x: clamp(scf[0], 60, AQW - 60), y: Math.max(80, scf[1] - 20), text: '냠냠! ' + fnm2 + ' 흡수! +' + fg2 + ' XP', c: '#FFE887', t: 0, dur: 1.15, size: 15 });
+        aqBanner(G, fnm2 + ' 냠냠!', '친구 물고기 흡수 +' + fg2 + ' XP · 코인 +' + (5 + flv * 2), '#FFB15C', 1.3);
+        aqBoom(G, clamp(scf[0], 60, AQW - 60), clamp(scf[1], 80, AQH - 80), { intensity: 1.3, text: '냠!', color: '#FFB15C', sound: 'pop', spread: 1.0 });
+        try { V106.aquaRoom.reportEat(fr.id, fnm2, pCm2); } catch (e) {}
+        aqLevelCheck(G);
+      }
+    }
+  }
+
   /* ---- 콤보 타이머 · 기포/파티클/팝 ---- */
   if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0; }
   for (let i = G.bubbles.length - 1; i >= 0; i--) { const b = G.bubbles[i]; b.t += dt; if (b.t >= b.dur) { G.bubbles.splice(i, 1); continue; } b.x += (b.vx || 0) * dt; b.y += (b.vy != null ? b.vy : -26) * dt; }
@@ -1287,7 +1322,7 @@ function aqRanking(G){
   for (let i = 0; i < G.rivals.length; i++) { const r = G.rivals[i]; if (r.alive) { const vk = r._vk || aqVisKof(r.art, i + (G.stage | 0)) || 1; const eff = aqEffOf(r.size, vk); list.push({ name: r.name, isPlayer: false, size: r.size, eff: eff, lv: r.lv, art: r.art, cm: aqCmOf(eff), sp: AQ_ART_SP[r.art] || 'clownfish', fish: (AQ_FOOD[r.art] || AQ_GOLD).name || r.art }); } }
   /* v10.7: 같은 방 친구 2~6명 (PeerJS 로 동기화된 크기) — 오프라인일 땐 비어 있다 */
   const frs = V106.aquaRoom ? V106.aquaRoom.list() : [];
-  for (let i = 0; i < frs.length; i++) { const p = frs[i]; const fEff = aqEffOf(p.size || 26, aqVisKof(p.art || 'clown', 1) || 1); list.push({ name: p.name || '친구', isPlayer: false, isFriend: true, size: p.size || 26, eff: fEff, lv: p.lv || 1, art: p.art || 'clown', cm: aqCmOf(fEff), sp: AQ_ART_SP[p.art || 'clown'] || 'clownfish', fish: ((AQ_FOOD[p.art || 'clown'] || {}).name) || '친구 물고기' }); }
+  for (let i = 0; i < frs.length; i++) { const p = frs[i]; const fEff = aqFriendEff(p); list.push({ name: p.name || '친구', isPlayer: false, isFriend: true, size: p.size || 26, eff: fEff, lv: p.lv || 1, art: p.art || 'clown', cm: aqFriendCm(p), sp: AQ_ART_SP[p.art || 'clown'] || 'clownfish', fish: ((AQ_FOOD[p.art || 'clown'] || {}).name) || '친구 물고기' }); }
   list.sort((a, b) => (b.cm - a.cm) || (b.eff - a.eff));
   const rank = list.findIndex(e => e.isPlayer) + 1;
   return { list: list, top5: list.slice(0, 5), rank: rank, total: list.length };
@@ -1557,6 +1592,8 @@ function aqEndRun(G, won, why){
   const coins = (win ? 30 : outcome === 'settle' ? 16 : 8) + G.stage * 6 + Math.round(G.score / 22) + Math.floor(sec / 10) * 2;
   const xp = (win ? 16 : outcome === 'settle' ? 10 : 8) + G.stage * 3 + Math.floor(G.lv * 1.5);
   const best = aqSaveBest(G);
+  /* v107: 아쿠아 전용 방에서 퇴장 — 상대 화면에서 내 물고기가 즉시 사라진다 */
+  try { if (V106.aquaRoom && V106.aquaRoom.endRun) V106.aquaRoom.endRun(); } catch (e) {}
   AQ._lastEnd = { outcome: outcome, reason: reason, lv: G.lv, cm: G.cm, rank: rank, total: rk.total, survival: +sec.toFixed(1), goalMet: goalMet, goalLv: G.cfg.goalLv, eatenBy: eaten ? reason.replace(/^eaten:/, '') : '', stage: G.stage };
   G.outcome = outcome;
   /* v82: 레벨업 버스트(Lv.N) 잔상이 결과 모달 위에 겹치지 않게 — 아쿠아 태그 FX를 곧바로 정리 + 모달 표시 중엔 레이어를 모달 아래로 */
@@ -1575,6 +1612,8 @@ W.stopV96_aqua = function(){
   try { const md = document.getElementById('aquaRoomModal'); if (md) { md.classList.remove('open'); md.setAttribute('aria-hidden', 'true'); } } catch (e) {}
   try { const ctn = document.getElementById('aquaCurtain'); if (ctn) ctn.remove(); } catch (e) {}
   try { aqEggClose(); } catch (e) {}
+  /* v107: 아쿠아 화면을 완전히 나가면 전용 방을 떠나 광장 로비(cpl-v1/pub/N)로 복귀 */
+  try { if (V106.aquaRoom && V106.aquaRoom.leaveAuto) V106.aquaRoom.leaveAuto(); } catch (e) {}
 };
 
 /* ================================================================ 4) 렌더 */
@@ -1646,12 +1685,13 @@ function aqDraw(G){
     const r = G.rivals[i]; if (!r.alive) continue;
     aqDrawFish(x, G, { x: r.x, y: r.y, r: aqRelVis(G, r, i).rEff, art: r.art, vx: r.vx, vy: r.vy, phase: r.phase, gold: r.squash > 0.05 && r.squash > 0, glow: r.col, wigSpd: 1, squash: r.squash * (r.squash > 0 ? 1 : 0), tilt: 0 });
   }
-  /* 4-b) 친구 방(PeerJS) 동료 물고기 */
+  /* 4-b) 친구 방(WSS cpl-v1/aqua/N) 동료 물고기 — 나와의 cm 관계로 글로우 색도 1:1 (초록=먹이·노랑=대등·빨강=위협) */
   {
     const frs = V106.aquaRoom ? V106.aquaRoom.list() : [];
     for (let i = 0; i < frs.length; i++) {
-      const fr = frs[i]; const feff2 = aqEffOf(fr.size || 26, aqVisKof(fr.art || 'clown', 1) || 1);
-      aqDrawFish(x, G, { x: fr.x, y: fr.y, r: feff2, art: fr.art, vx: fr.vx || 0, vy: fr.vy || 0, phase: fr.phase || 0, glow: '#7FF3FF', wigSpd: 2, squash: 0, tilt: 0 });
+      const fr = frs[i]; const feff2 = aqFriendEff(fr);
+      const gl = fr.rel === 'danger' ? '#FF4D4F' : fr.rel === 'eat' ? '#2CE574' : '#FFE169';
+      aqDrawFish(x, G, { x: fr.x, y: fr.y, r: feff2, art: fr.art, vx: fr.vx || 0, vy: fr.vy || 0, phase: fr.phase || 0, glow: gl, wigSpd: 2, squash: 0, tilt: 0 });
     }
   }
   /* 5) 플레이어 */
@@ -1849,9 +1889,13 @@ function aqDrawLabels(x, G){
       bgc: rel.dangerous ? 'rgba(62,6,10,0.84)' : rel.canEat ? 'rgba(3,40,22,0.82)' : 'rgba(46,36,3,0.82)', friend: false });
   }
   for (let i = 0; i < frs.length; i++) {
-    const fr = frs[i]; const sc = aqScreen(G, fr.x, fr.y); const feff = aqEffOf(fr.size || 26, aqVisKof(fr.art || 'clown', 1) || 1); const nr = feff * G.scale;
+    const fr = frs[i]; const sc = aqScreen(G, fr.x, fr.y); const feff = aqFriendEff(fr); const nr = feff * G.scale;
     if (sc[0] < -nr || sc[0] > AQW + nr || sc[1] < -nr || sc[1] > AQH + nr) continue;
-    cand.push({ x: sc[0], y: sc[1], nr: nr, vr: nr * 0.60, pri: 3, nm: (fr.name || '친구') + ' ' + aqCmOf(feff) + 'cm', col: '#B8FFF0', bgc: 'rgba(6,46,64,0.82)', friend: true });
+    /* v107: 친구도 봇과 똑같은 cm 색 규칙 — 초록(나보다 작음)=먹기 · 노랑=대등 · 빨강(큼)=위협 */
+    const fcm = aqFriendCm(fr); const frel = fr.rel || (fcm < G.cm ? 'eat' : fcm > G.cm ? 'danger' : 'equal');
+    cand.push({ x: sc[0], y: sc[1], nr: nr, vr: nr * 0.60, pri: frel === 'danger' ? 0 : frel === 'eat' ? 2 : 1, nm: (fr.name || '친구') + ' ' + fcm + 'cm',
+      col: frel === 'danger' ? '#FF4D4F' : frel === 'eat' ? '#2CE574' : '#FFE169',
+      bgc: frel === 'danger' ? 'rgba(62,6,10,0.84)' : frel === 'eat' ? 'rgba(3,40,22,0.82)' : 'rgba(46,36,3,0.82)', friend: true });
   }
   cand.sort((a, b) => a.pri - b.pri);
   const placed = [];
@@ -1893,7 +1937,7 @@ function aqDrawLabels(x, G){
       } else {
         V96.rr(x, tx2 - tw / 2, ty2 - ph / 2, tw, ph, ph / 2); x.fillStyle = c.bgc; x.fill();
         x.lineWidth = 1.4; x.strokeStyle = c.col; x.stroke();
-        if (!c.friend) { x.lineWidth = clamp(fs * 0.28, 2.2, 3.2); x.strokeStyle = 'rgba(4,14,26,0.95)'; x.lineJoin = 'round'; x.strokeText(c.nm, tx2, ty2 + 0.5, tw - 6); }
+        { x.lineWidth = clamp(fs * 0.28, 2.2, 3.2); x.strokeStyle = 'rgba(4,14,26,0.95)'; x.lineJoin = 'round'; x.strokeText(c.nm, tx2, ty2 + 0.5, tw - 6); }
         x.fillStyle = c.col; x.fillText(c.nm, tx2, ty2 + 0.5, tw - 6);
       }
     }
@@ -2229,96 +2273,154 @@ function aqDrawHud(x, G){
   x.fillText('드래그로 이동 · 위 버튼으로 강화', 20, AQH - 19.5, 178); x.restore();
 }
 
-/* ================================================================ 4-b) 친구 대전 방 (PeerJS · 기존 W.multiplayer 방 코드 재사용 · 2~6인 크기 동기화) */
+/* ================================================================ 4-b) v107: 3D 아쿠아 전용 실시간 8인 방 (WSS · cpl-v1/aqua/N — 광장 로비 cpl-v1/pub/N 과 완전 분리!)
+   · 입장하면 공정하게 Lv.1 · 33cm 시작, 8명이 차면 aqua/2 · aqua/3 … 자동 생성
+   · 같은 방 실제 친구가 바다 안에 3D 물고기 + 실제 크기(cm) + 이름표로 함께 보인다
+   · 작은 친구는 초록(먹기) / 큰 친구는 빨강(위협) — 봇이 빈자리를 채워 10마리 유지, 친구 입장 시 봇 1마리 양보 */
 function aqMeName(){
   let n = ''; try { n = (D.playerName ? D.playerName() : '') || ''; } catch (e) {}
   return (n || '나').slice(0, 10);
 }
+function aqFriendEff(fr){ return aqEffOf((fr && fr.size) || 26, aqVisKof((fr && fr.art) || 'clown', 1) || 1); }
+function aqFriendCm(fr){ if (!fr) return 0; if (fr.cm > 0) return fr.cm | 0; return aqCmOf(aqFriendEff(fr)); }
+function aqFriendsList(){ try { return V106.aquaRoom ? V106.aquaRoom.list() : []; } catch (e) { return []; } }
 const AQR = V106.aquaRoom = {
-  peers: {}, err: '', _wrapped: false, _st: 0,
+  _wrapped: false, _auto: false, _st: 0, _uiT: 0, _idx: 1, _on: false, _prof: null,
+  api(){ try { return (window.CPL_WSS_MP && window.CPL_WSS_MP.aqua) ? window.CPL_WSS_MP.aqua : null; } catch (e) { return null; } },
   mp(){ return W.multiplayer || null; },
   _wrap(){
-    const MP = AQR.mp(); if (!MP || AQR._wrapped) return;
+    if (AQR._wrapped) return;
+    const A = AQR.api(); if (!A) return;
     AQR._wrapped = true;
-    const orig = MP._onData ? MP._onData.bind(MP) : null;
-    MP._onData = function(id, d){
-      if (d && d.t === 'aq') { AQR.onData(id, d); return; }
-      if (orig) return orig(id, d);
-    };
-    const origR = MP.refreshUI ? MP.refreshUI.bind(MP) : null;
-    if (origR) MP.refreshUI = function(){ origR(); try { AQR.syncUi(); } catch (e) {} };
+    try { A.onEaten((byId, byName, byCm) => { AQR.onEaten(byId, byName, byCm); }); } catch (e) {}
+    try { A.onMoved((idx) => { AQR._idx = idx; try { UI.toast('아쿠아 ' + idx + '번 방으로 자동 이동! (8명 정원)', 'good'); } catch (e) {} }); } catch (e) {}
   },
-  status(){
-    const MP = AQR.mp(); if (!MP) return { status: 'unavailable', code: '', n: 0 };
-    const n = (MP.conns || []).filter(c => c && c.open).length;
-    return { status: MP.status || 'solo', code: MP.code || '', n: n };
+  autoJoin(idx){
+    AQR._wrap();
+    AQR._idx = Math.max(1, Math.min(24, (idx | 0) || AQR._idx || 1));
+    /* 광장 로비(cpl-v1/pub/N)에서 이탈 → 3D 아쿠아 전용 방(cpl-v1/aqua/N)으로 완전 분리 */
+    const MP = AQR.mp(); if (MP && MP.reset) { try { MP.reset(); } catch (e) {} }
+    const A = AQR.api();
+    if (!A) { AQR._auto = false; AQR._on = false; AQR.syncUi(); return { ok: false, reason: 'unavailable' }; }
+    const r = A.join(AQR._idx) || {};
+    AQR._auto = true; AQR._on = true;
+    AQR.syncUi();
+    return r;
   },
-  host(){
-    AQR._wrap(); const MP = AQR.mp(); if (!MP) return { ok: false, reason: 'unavailable' };
-    const r = MP.host() || {}; AQR.err = r.ok ? '' : (MP.err || 'unavailable'); AQR.syncUi(); return r;
+  /* 게임 종료(먹힘·나가기 정산) — 방에서 빠지고 상대 화면에서 내 물고기가 즉시 사라진다 */
+  endRun(){
+    const A = AQR.api(); if (A && AQR._on) { try { A.leave(); } catch (e) {} }
+    AQR._on = false; AQR.syncUi();
   },
-  join(code){
-    AQR._wrap(); const MP = AQR.mp(); if (!MP) return { ok: false, reason: 'unavailable' };
-    const r = MP.join(code) || {}; AQR.err = r.ok ? '' : (r.reason || 'code'); AQR.syncUi(); return r;
+  /* 아쿠아 화면을 완전히 나갈 때 — 아쿠아 방을 떠나 광장 로비로 복귀 */
+  leaveAuto(){
+    const A = AQR.api(); if (A) { try { A.leave(); } catch (e) {} }
+    AQR._auto = false; AQR._on = false;
+    const MP = AQR.mp(); if (MP && MP.autoStart) { try { MP._autoHold = false; MP.autoStart(); } catch (e) {} }
+    AQR.syncUi();
   },
-  leave(){ const MP = AQR.mp(); if (MP) { try { MP.reset(); MP._autoHold = false; if (MP.auto && MP.auto.on && MP._autoRetry) MP._autoRetry(700, 1); } catch (e) {} } AQR.peers = {}; AQR.syncUi(); },
-  onData(id, d){
-    if (!d || typeof d !== 'object') return;
-    const prev = AQR.peers[id] || (AQR.peers[id] = { phase: Math.random() * TAU });
-    prev.name = String(d.nm || prev.name || '친구').slice(0, 10);
-    prev.lv = clamp(d.lv | 0, 1, 20); prev.size = clamp(+d.sz || 26, 10, 600); prev.cm = d.cm | 0;
-    prev.art = d.art || prev.art || 'clown'; prev.x = +d.x || AWW / 2; prev.y = +d.y || AWH / 2;
-    prev.vx = +d.vx || 0; prev.vy = +d.vy || 0; prev.last = performance.now();
-    const MP = AQR.mp();
-    if (MP && MP.hosting && MP.conns) MP.conns.forEach(c => { try { if (c.peer !== id) MP._sendTo(c, d); } catch (e) {} }); /* 호스트가 2~6인 전원에게 중계 */
+  /* 방 나가기(버튼) — 광장 로비로 돌아가지 않고 이 판을 혼자(봇 9마리) 즐긴다 */
+  leaveRoom(){
+    const A = AQR.api(); if (A) { try { A.leave(); } catch (e) {} }
+    AQR._auto = false; AQR._on = false; AQR.syncUi();
+  },
+  moveRoom(idx){ return AQR.autoJoin(idx || ((AQR._idx || 1) % 8 + 1)); },
+  reportEat(targetId, name, cm){ const A = AQR.api(); if (!A) return false; try { return A.eat(targetId, name, cm); } catch (e) { return false; } },
+  onEaten(byId, byName, byCm){
+    const G = AQ.G; if (!G || !G.active || G.over || G._eggPaused || aqEggIsOpen()) return;
+    if (G.protectT > 0) return;
+    if (byCm && G.cm >= byCm) return;                 /* 검증: 상대가 나보다 커야만 먹는다 */
+    G.endReason = 'eaten:' + (byName || '친구');
+    G.shake = 0.55; G.flash = 1.0; const p = G.p; p.bumpT = 0.9;
+    const scp = aqScreen(G, p.x, p.y);
+    G.pops.push({ x: clamp(scp[0], 60, AQW - 60), y: Math.max(70, scp[1] - 30), text: (byName || '친구') + '에게 삼켜졌다!', c: '#FFB4A8', t: 0, dur: 1.2, size: 16 });
+    aqBoom(G, AQW / 2, AQH * 0.5, { intensity: 2.0, text: '', color: '#FF7A5A', sound: 'err', spread: 1.3 });
+    try { V96.sfx('err'); V96.haptic && V96.haptic([24, 40, 24]); } catch (e) {}
+    aqLose(G);
   },
   tick(G, dt){
-    const MP = AQR.mp(); const now = performance.now();
-    for (const id in AQR.peers) { const p = AQR.peers[id]; p.phase = (p.phase || 0) + dt * 2; if (now - (p.last || 0) > 5000) delete AQR.peers[id]; }
-    if (!MP || !MP.conns || !MP.conns.length) return;
-    AQR._st += dt; if (AQR._st < 0.12) return; AQR._st = 0;
-    const msg = { t: 'aq', nm: G.meName || '나', lv: G.lv, sz: +G.size.toFixed(1), cm: G.cm, art: aqPlayerArtOf(G), x: Math.round(G.p.x), y: Math.round(G.p.y), vx: Math.round(G.p.vx), vy: Math.round(G.p.vy) };
-    MP.conns.forEach(c => { try { if (c && c.open) c.send(msg); } catch (e) {} });
+    if (!AQR._auto) return;
+    const A = AQR.api(); if (!A) return;
+    AQR._wrap();
+    /* 내 상태 프로필 — 어댑터가 10Hz 로 cpl-v1/aqua/N 에 발신 */
+    if (!AQR._prof) AQR._prof = () => { const g = AQ.G; if (!g) return null; return { name: g.meName || aqMeName(), lv: g.lv, sz: g.size, cm: g.cm, art: aqPlayerArtOf(g), x: g.p.x, y: g.p.y, vx: g.p.vx, vy: g.p.vy, dead: g.over ? 1 : 0 }; };
+    A.setProfile(AQR._prof);
+    AQR._st += dt;
+    if (AQR._st >= 0.5) { AQR._st = 0; try { aqSyncBots(G); } catch (e) {} AQR.syncUi(); }
   },
-  list(){ const out = []; for (const id in AQR.peers) { const p = AQR.peers[id]; if (p && p.last) out.push(p); } return out; },
+  list(){
+    if (!AQR._auto) return [];
+    const A = AQR.api(); if (!A) return [];
+    const G = AQ.G; const pCm = G ? G.cm : 0;
+    const out = []; const arr = A.list() || [];
+    for (let i = 0; i < arr.length; i++) {
+      const p = arr[i]; if (!p || p.dead) continue;
+      const size = +p.sz || 26; const art = p.art || 'clown';
+      const cm = (p.cm > 0) ? (p.cm | 0) : aqCmOf(aqEffOf(size, aqVisKof(art, 1) || 1));
+      out.push({ id: p.id, name: p.name || '친구', lv: p.lv || 1, size: size, cm: cm, art: art, x: +p.x || 0, y: +p.y || 0, vx: +p.vx || 0, vy: +p.vy || 0, last: 1, rel: cm < pCm ? 'eat' : (cm > pCm ? 'danger' : 'equal') });
+    }
+    return out;
+  },
+  status(){
+    const A = AQR.api();
+    if (!A) return { available: false, on: false, idx: AQR._idx || 1, topic: null, max: 8, count: 0, n: 0, code: 'AQUA' + (AQR._idx || 1), status: 'unavailable', peers: [] };
+    const s = A.status();
+    return { available: true, on: !!s.on, idx: s.idx || 1, topic: s.topic || null, max: 8, count: s.count || 0, n: Math.max(0, (s.count || 1) - 1), code: 'AQUA' + (s.idx || 1), status: s.on ? 'joined' : 'solo', peers: s.peers || [] };
+  },
   syncUi(){
     const btn = document.getElementById('aquaRoomBtn'); if (!btn) return;
-    const st = AQR.status(); const inRoom = st.status === 'hosting' || st.status === 'joined' || st.status === 'joining';
-    const MP = AQR.mp(); const pub = !!(st.code && String(st.code).indexOf('PUB') === 0); const pidx = pub ? (+String(st.code).slice(3) || 1) : 0;
-    const total = (st.n || 0) + 1; /* 방장 포함 인원 */
-    const lbl = btn.querySelector('span');
-    /* v103(#55971 · #56209): 코드 없는 자동 공용 방 — '공용 N번 · N명' */
-    if (lbl) lbl.textContent = inRoom ? (pub ? ('공용 ' + pidx + '번 · ' + (st.status === 'joining' ? '찾는 중' : total + '명')) : ((st.code || '····') + ' · ' + total + '명')) : '친구 방';
-    btn.classList.toggle('on', inRoom && !(st.status === 'joining' && pub));
-    const codeEl = document.getElementById('aqrCode'); if (codeEl) codeEl.textContent = inRoom && st.code ? st.code : '—';
+    const st = AQR.status(); const lbl = btn.querySelector('span');
+    let txt;
+    if (st.on) txt = '아쿠아 ' + st.idx + '번 · ' + st.count + '/8명';
+    else if (st.available) txt = '아쿠아 ' + st.idx + '번 · 연결 중…';
+    else txt = '아쿠아 · 혼자 놀이';
+    if (lbl && lbl.textContent !== txt) lbl.textContent = txt;
+    btn.classList.toggle('on', !!st.on);
+    const codeEl = document.getElementById('aqrCode'); if (codeEl) { const ct = st.on ? ('아쿠아 ' + st.idx + '번') : '—'; if (codeEl.textContent !== ct) codeEl.textContent = ct; }
     const se = document.getElementById('aqrStatus');
-    const why = (MP && ((MP.auto && MP.auto.errType) || MP.err)) || '알 수 없음';
-    if (se) se.textContent = st.status === 'hosting' ? ((pub ? (pidx + '번 공용 방 · 방장') : ('방 코드 ' + st.code)) + ' · 함께 ' + total + '명 (최대 6명)') : st.status === 'joined' ? ((pub ? (pidx + '번 공용 방 참가 중') : ('방 ' + st.code + ' 참가 중')) + ' · 함께 ' + total + '명') : st.status === 'joining' ? (pub ? ((MP && MP.auto ? MP.auto.idx : pidx) + '번 공용 방 자동 접속 중…') : '방 찾는 중…') : (st.status === 'offline' || st.status === 'unavailable') ? ('연결 실패: ' + why + ' — 혼자 플레이 (AI 라이벌 8마리)') : '혼자 플레이 중 · AI 라이벌 8마리';
-    const lv = document.getElementById('aqrLeave'); if (lv) lv.style.display = inRoom ? '' : 'none';
+    if (se) {
+      const t = !st.available ? 'WSS 연결 준비 중… 혼자여도 봇 9마리와 함께 즐겨요' : st.on
+        ? ('아쿠아 ' + st.idx + '번 방 · ' + st.count + '/8명 (봇 ' + Math.max(0, 9 - (st.count - 1)) + '마리) · 8명이 차면 다음 번호 방이 자동으로 열려요')
+        : '방 연결 중… 잠시만 기다려 주세요';
+      if (se.textContent !== t) se.textContent = t;
+    }
+    const lv = document.getElementById('aqrLeave'); if (lv) lv.style.display = st.on ? '' : 'none';
   }
 };
+/* v107: 방 친구 수에 맞춰 봇 수를 조정 — 나 + 친구 + 봇 = 10마리 (친구 입장 시 봇 1마리씩 양보) */
+function aqDesiredBots(G){ const frs = aqFriendsList(); return clamp(10 - 1 - frs.length, 1, 9); }
+function aqCountBots(G){ let n = 0; for (let i = 0; i < G.rivals.length; i++) { const r = G.rivals[i]; if (r && !r.intruder) n++; } return n; }
+function aqSyncBots(G){
+  if (!G || G.over) return;
+  const want = aqDesiredBots(G), have = aqCountBots(G); if (have === want) return;
+  const now = performance.now(); if (G._botSyncAt && now - G._botSyncAt < 900) return; G._botSyncAt = now;
+  if (have > want) {
+    for (let i = G.rivals.length - 1; i >= 0 && aqCountBots(G) > want; i--) { const r = G.rivals[i]; if (r && !r.intruder) G.rivals.splice(i, 1); }
+  } else if (have < want) {
+    G._botSeq = Math.max(G._botSeq || 0, G.rivals.length) + 1;
+    G.rivals.push(aqSpawnRival(G, G._botSeq));
+  }
+}
 function aqRoomBuild(root){
   if (!root) return;
   if (!root.querySelector('#aquaRoomBar')) {
     const bar = document.createElement('div'); bar.id = 'aquaRoomBar';
-    bar.innerHTML = '<button type="button" id="aquaRoomBtn" aria-label="친구 대전 방"><img class="aqr-3d" src="assets/ui/menu-party.png?v=106" alt="" draggable="false"><span>친구 방</span></button>';
+    bar.innerHTML = '<button type="button" id="aquaRoomBtn" aria-label="아쿠아 실시간 방"><img class="aqr-3d" src="assets/ui/menu-party.png?v=107" alt="" draggable="false"><span>아쿠아 1번 · 1/8명</span></button>';
     const md = document.createElement('div'); md.id = 'aquaRoomModal'; md.setAttribute('aria-hidden', 'true');
     md.innerHTML =
-      '<div class="aqr-card" role="dialog" aria-label="아쿠아 친구 대전">' +
-        '<div class="aqr-head"><b>친구 대전 · 아쿠아 방</b><button type="button" class="aqr-x" data-aqr-close="1">닫기</button></div>' +
-        '<p class="aqr-tip">방 코드로 친구 2~6명이 같은 바다에서 크기를 겨뤄요. AI 라이벌 8마리는 그대로!</p>' +
-        '<div class="aqr-row"><button type="button" class="aqr-btn" id="aqrHost">방 만들기</button><span class="aqr-code" id="aqrCode">—</span></div>' +
-        '<div class="aqr-row"><input type="text" id="aqrInput" maxlength="6" placeholder="방 코드 입력" autocomplete="off"><button type="button" class="aqr-btn" id="aqrJoin">참가</button></div>' +
-        '<div class="aqr-status" id="aqrStatus">혼자 플레이 중 · AI 라이벌 8마리</div>' +
+      '<div class="aqr-card" role="dialog" aria-label="3D 아쿠아 실시간 8인 방">' +
+        '<div class="aqr-head"><b>3D 아쿠아 · 실시간 8인 방</b><button type="button" class="aqr-x" data-aqr-close="1">닫기</button></div>' +
+        '<p class="aqr-tip">들어가면 누구나 공정하게 Lv.1 · 33cm부터! 같은 방 친구는 바다에 실제 크기(cm) 물고기와 이름표로 보여요 — 초록=먹이 / 빨강=위협. 8명이 차면 2번·3번 방이 자동으로 열려요!</p>' +
+        '<div class="aqr-row"><span class="aqr-code" id="aqrCode">—</span><button type="button" class="aqr-btn" id="aqrHost">다른 번호 방으로</button></div>' +
+        '<div class="aqr-status" id="aqrStatus">방 연결 중…</div>' +
         '<button type="button" class="aqr-leave" id="aqrLeave">방 나가기</button>' +
       '</div>';
     root.appendChild(bar); root.appendChild(md);
     bar.addEventListener('click', (e) => { if (e.target.closest('#aquaRoomBtn')) { md.classList.add('open'); md.setAttribute('aria-hidden', 'false'); AQR._wrap(); AQR.syncUi(); try { V96.sfx('select'); } catch (er) {} } });
     md.addEventListener('click', (e) => {
       if (e.target === md || e.target.closest('[data-aqr-close]')) { md.classList.remove('open'); md.setAttribute('aria-hidden', 'true'); return; }
-      if (e.target.closest('#aqrHost')) { const r = AQR.host(); if (!r.ok) { try { UI.toast('멀티 서버에 연결할 수 없어요. 혼자 플레이해요!', 'warn'); } catch (er) {} } return; }
-      if (e.target.closest('#aqrJoin')) { const inp = document.getElementById('aqrInput'); const r = AQR.join(inp ? inp.value : ''); if (!r.ok) { try { UI.toast(r.reason === 'code' ? '방 코드를 4~6자로 입력해 주세요.' : '멀티 서버에 연결할 수 없어요. 혼자 플레이해요!', 'warn'); } catch (er) {} } return; }
-      if (e.target.closest('#aqrLeave')) { AQR.leave(); try { UI.toast('아쿠아 방에서 나왔어요.', 'good'); } catch (er) {} return; }
+      if (e.target.closest('#aqrHost')) { const st = AQR.status(); AQR.autoJoin(st.idx >= 1 && st.idx < 8 ? st.idx + 1 : 1); try { UI.toast('아쿠아 ' + AQR._idx + '번 방으로 이동했어요!', 'good'); } catch (er) {} AQR.syncUi(); return; }
+      if (e.target.closest('#aqrLeave')) { AQR.leaveRoom(); try { UI.toast('아쿠아 방에서 나왔어요 — 이제 혼자 즐겨요.', 'good'); } catch (er) {} return; }
     });
   }
   AQR._wrap(); AQR.syncUi();
@@ -2381,8 +2483,8 @@ function aqEggBuild(root){
         '</div>' +
         '<div class="aeg-tabs" role="tablist" aria-label="알까기 메뉴">' +
           '<button type="button" class="aeg-tab on" role="tab" aria-selected="true" data-aeg-tab="hatch"><img src="' + aqEggIcon('normal') + '" alt="" draggable="false"><span>알까기</span></button>' +
-          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="fish"><img src="' + AQ_SPECIES_IMG_BASE + 'fish-clownfish.webp?v=106" alt="" draggable="false"><span>내 물고기</span><em id="aegSkinTabN">1/16</em></button>' +
-          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="rank"><img src="' + AQ_SPECIES_IMG_BASE + 'star_gold.webp?v=106" alt="" draggable="false"><span>랭킹</span></button>' +
+          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="fish"><img src="' + AQ_SPECIES_IMG_BASE + 'fish-clownfish.webp?v=107" alt="" draggable="false"><span>내 물고기</span><em id="aegSkinTabN">1/16</em></button>' +
+          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="rank"><img src="' + AQ_SPECIES_IMG_BASE + 'star_gold.webp?v=107" alt="" draggable="false"><span>랭킹</span></button>' +
         '</div>' +
         '<div class="aeg-pane" data-aeg-pane="hatch">' +
           '<div class="aeg-grid">' + Object.keys(AQ_EGG_TIERS).map(k => { const t = AQ_EGG_TIERS[k]; const toks = String(t.desc).split(' · ').map((s2, i2, a2) => '<span class="aeg-odd">' + _aegEsc(s2) + (i2 < a2.length - 1 ? ' ·' : '') + '</span>').join(''); return '<button type="button" class="aeg-tier' + (k === AQ_EGG.tier ? ' on' : '') + '" data-aeg-tier="' + k + '"><span class="aeg-egg">' + aqEggImg(k) + '</span><b>' + t.ko + '</b><small>' + toks + '</small><em>코인 ' + t.cost + '</em></button>'; }).join('') + '</div>' +
@@ -2430,7 +2532,7 @@ function aqEggBuild(root){
 function aqEggRankRow(e, rank){
   const sp = (e.sp && AQ_FISH_SPECIES[e.sp]) ? e.sp : 'clownfish';
   return '<div class="aeg-rank-row' + (e.isPlayer ? ' me' : '') + '"><em class="rk">' + rank + '</em>' +
-    '<img src="' + AQ_SPECIES_IMG_BASE + 'fish-' + sp + '.webp?v=106" alt="" draggable="false">' +
+    '<img src="' + AQ_SPECIES_IMG_BASE + 'fish-' + sp + '.webp?v=107" alt="" draggable="false">' +
     '<b class="nm">' + _aegEsc(e.name) + '</b><span class="fs">' + _aegEsc(e.fish || aqRankFishName(sp)) + '</span><small class="cm">' + e.cm + 'cm</small></div>';
 }
 function aqRankFishName(sp){ const d = AQ_FISH_SPECIES[sp]; return d ? d.ko : '물고기'; }
@@ -2468,7 +2570,7 @@ function aqEggRender(){
       const has = own.indexOf(k) >= 0; const eq = G.aquaSkin === k;
       const bonus = Object.keys(sp.bonus || {}).map(bk => (AQ_STAT_KO[bk] || bk) + ' +' + sp.bonus[bk] + '%').join(' · ');
       h += '<button type="button" class="aeg-fcard' + (has ? ' own' : ' locked') + (eq ? ' equipped' : '') + '"' + (has ? ' data-aeg-equip="' + k + '"' : ' disabled') + '>' +
-        '<img src="' + AQ_SPECIES_IMG_BASE + sp.img + '.webp?v=106" alt="" draggable="false">' +
+        '<img src="' + AQ_SPECIES_IMG_BASE + sp.img + '.webp?v=107" alt="" draggable="false">' +
         '<span class="tx"><b>' + (eq ? '✓ ' : '') + _aegEsc(sp.ko) + '</b>' +
         '<small class="gr" style="color:' + (g.col || '#1E5B52') + '">' + (g.ko || '') + (has ? '' : ' · 잠김') + '</small>' +
         '<small>' + _aegEsc(has ? bonus : '알에서 부화') + '</small></span></button>';
@@ -2550,7 +2652,7 @@ function aqEggReveal(){
     results.forEach(r => {
       const bn = Object.keys(r.bonus || {}).map(bk => (AQ_STAT_KO[bk] || bk) + ' +' + r.bonus[bk] + '%').join(' · ');
       h += '<div class="aeg-rc' + (r.isNew ? ' new' : '') + (single ? ' single' : '') + '">' +
-        '<img src="' + AQ_SPECIES_IMG_BASE + AQ_FISH_SPECIES[r.sp].img + '.webp?v=106" alt="" draggable="false">' +
+        '<img src="' + AQ_SPECIES_IMG_BASE + AQ_FISH_SPECIES[r.sp].img + '.webp?v=107" alt="" draggable="false">' +
         '<span class="tx"><b>' + _aegEsc(r.ko) + '</b>' +
         '<small style="color:' + r.col + '">' + _aegEsc(r.gradeKo) + ' · ' + _aegEsc(r.tierKo) + '</small>' +
         '<small>' + _aegEsc(bn) + '</small>' +
@@ -2614,7 +2716,7 @@ W.aquaState = function(){
     toasts: (G.toasts || []).map(q => ({ text: q.text, col: q.col, t: +q.t.toFixed(2), dur: q.dur })),
     banner: G.banner ? G.banner.text : null, bannerSub: G.banner ? (G.banner.sub || null) : null, bannerT: G.banner ? +G.banner.t.toFixed(2) : null, goalLv: G.cfg.goalLv, meName: G.meName,
     layout: { w: AQW, h: AQH, vw: window.innerWidth || 0, vh: window.innerHeight || 0 },
-    room: (function(){ const s = V106.aquaRoom.status(); return { status: s.status, code: s.code, n: s.n, peers: V106.aquaRoom.list().map(p => ({ name: p.name, lv: p.lv, cm: aqCmOf(aqEffOf(p.size || 26, aqVisKof(p.art || 'clown', 1) || 1)), size: +(+p.size).toFixed(1) })) }; })(),
+    room: (function(){ const s = V106.aquaRoom.status(); return { status: s.status, code: s.code, idx: s.idx, topic: s.topic, n: s.n, count: s.count, max: 8, on: !!s.on, available: !!s.available, peers: V106.aquaRoom.list().map(p => ({ id: p.id, name: p.name, lv: p.lv, cm: aqFriendCm(p), size: +(+p.size).toFixed(1), art: p.art, rel: p.rel })) }; })(),
     imgs: AQ_ART_NAMES.map(n => { const im = AQ_IMG[n]; return { n: n, ok: !!(im && im.complete && im.naturalWidth > 0) }; }),
     imgsOk: AQ_ART_NAMES.filter(n => { const im = AQ_IMG[n]; return !!(im && im.complete && im.naturalWidth > 0); }).length,
     bgOk: !!(AQ_BG && AQ_BG.complete && AQ_BG.naturalWidth > 0),
@@ -2710,7 +2812,7 @@ try {
         const meta = (AQ._lastEnd && (AQ._lastEnd.outcome === 'settle' || AQ._lastEnd.outcome === 'clear' || AQ._lastEnd.outcome === 'eaten')) ? AQ._lastEnd : { outcome: (res.outcome === 'settle' || res.outcome === 'clear' || res.outcome === 'eaten') ? res.outcome : (res.win ? 'clear' : 'eaten'), lv: 0, cm: 0, rank: 0, total: 0, survival: 0, goalLv: 0, eatenBy: '', goalMet: !!res.win };
         const oc = meta.outcome;
         /* v81: 엠블럼도 결과와 1:1 — 클리어=3D 트로피 · 기록 정산=3D 기록판 · 삼켜짐=3D 깃털 */
-        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=106'; }
+        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=107'; }
         card.classList.add('aqua');
         card.classList.toggle('win', oc === 'clear'); card.classList.toggle('lose', oc !== 'clear');
         card.classList.toggle('settle', oc === 'settle'); card.classList.toggle('eaten', oc === 'eaten');

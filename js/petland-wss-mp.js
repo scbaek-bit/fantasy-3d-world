@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v10.6 — ?v=106
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v10.6 — ?v=107
    petland-wss-mp.js — 전 기기(PC · 안드로이드 · 아이폰 Safari · 같은 Wi-Fi · 5G/LTE) 8인 실시간 멀티 중계 어댑터
    · 공개 WSS(MQTT 3.1.1 over WebSocket) 브로커로 바로 연결 — NAT/헤어피닝/TURN/호스트 폰 절전 끊김 0
    · 외부 CDN·라이브러리 0 : 브라우저 내장 WebSocket + 자체 MQTT 3.1.1 바이너리 코덱(CONNECT/SUBSCRIBE/PUBLISH/PING/DISCONNECT)
@@ -10,10 +10,10 @@
    · 하루 낮/밤(wt=D.game.time · dc=일차) 공유 — 활성 피어 중 가장 낮은 peerId 가 기준(결정적)
    · 채팅 {t:'c', id, name, text} → 기존 chatAdd + v105 3D 머리 위 말풍선 + 미니 피드
    · 12초 무응답 고스트 자동 정리 · 끊기면 즉시 재연결 · visibilitychange/online(아이폰 Safari 탭 복귀) 즉시 복구
-   · 브로커 순서(?v=106): Coreflux 443(primary) → Shiftr 443 → EMQX 8084 → HiveMQ 8884 — 전 기기가 같은 1순위 브로커에서 만난다
+   · 브로커 순서(?v=107): Coreflux 443(primary) → Shiftr 443 → EMQX 8084 → HiveMQ 8884 — 전 기기가 같은 1순위 브로커에서 만난다
    · 레인(LANES) 여러 개를 동시에 구독하는 확장도 지원 — 받은 메시지는 mid 로 중복 제거(de-dupe)
    · window.CPL_WSS_MP.status() 로 실시간 상태 노출, #mpStatus · #v103PubPill 배지 "공용 N번 · M/8명"
-   ※ index.html 한 줄 추가로 활성화 : <script src="js/petland-wss-mp.js?v=106"></script> (petland-v105.js 뒤)
+   ※ index.html 한 줄 추가로 활성화 : <script src="js/petland-wss-mp.js?v=107"></script> (petland-v105.js 뒤)
 */
 (function(){
 'use strict';
@@ -300,6 +300,8 @@ function laneConnect(lane, immediate){
       if (lane.everUp) lane.reconnects++; lane.everUp = true;
       var topic = currentTopic();
       if (topic) link.subscribe(topic);
+      if (AQUA.on && AQUA.topic) link.subscribe(AQUA.topic);      /* v107: 아쿠아 전용 방 */
+      if (SCORE.topic) link.subscribe(SCORE.topic);               /* v107: 오락실 점수 피드 */
       link.pingNow();
       onLaneUp(lane, link, Math.round(nowMs() - t0));
     }).catch(function(err){
@@ -315,6 +317,12 @@ function onLaneUp(lane, link, ms){
     try { publishState(true); } catch (e) {}
     try { _pub({ t: 'p', id: myId, a: Date.now() }, lane.id); } catch (e) {}
   }
+  /* v107: 다시 연결되면 아쿠아 방·점수 피드에도 즉시 hello */
+  if (AQUA.on && AQUA.topic) {
+    try { _pubTopic(AQUA.topic, { t: 'ah', id: myId, name: myName(), ts: Date.now() }); } catch (e) {}
+    try { aquaPublish(); } catch (e) {}
+  }
+  if (SCORE.topic) { try { scorePublish(SCORE.myScore, SCORE.myBest, true); } catch (e) {} }
   refreshUI();
 }
 function onLaneDown(lane, link, why){
@@ -458,7 +466,12 @@ function publishState(force){
 
 /* ================================================================ 5) 수신 — 레인 중복 제거 후 라우팅 */
 function onInbound(lane, topic, text){
-  if (topic !== currentTopic()) return;
+  /* v107: 아쿠아 전용 방(cpl-v1/aqua/N) · 오락실 점수 피드(cpl-v1/score/<game>) — 광장 로비와 완전히 분리된 토픽 */
+  if (topic !== currentTopic()) {
+    if (AQUA.on && AQUA.topic && topic === AQUA.topic) { onAquaInbound(lane, text); return; }
+    if (typeof topic === 'string' && topic.indexOf(CFG.PREFIX + '/score/') === 0) { onScoreInbound(lane, topic, text); return; }
+    return;
+  }
   lane.msgs++; lane.link && (lane.link.lastRx = nowMs());
   var d; try { d = JSON.parse(text); } catch (e) { return; }
   if (!d || typeof d !== 'object') return;
@@ -584,6 +597,7 @@ function syncTime(now){
 function tick(){
   var now = nowMs();
   if (!started) return;
+  try { tickChannels(now); } catch (e) {}   /* v107: 아쿠아 방·점수 피드 (광장 로비와 독립) */
   pruneGhosts(now);
   if (room.mode === 'none') { if (now - lastUiAt > 900) { lastUiAt = now; refreshUI(); } return; }
   publishState(false);
@@ -813,10 +827,179 @@ function forceReconnect(lane){
   try { if (MP._ice) { /* v105 TURN 래퍼는 그대로 둠(참조만 남음) */ } } catch (e) {}
 })();
 
+/* ================================================================ 12-b) v107: 전용 채널 — ① 3D 아쿠아 8인 방(cpl-v1/aqua/N) ② 오락실 점수 피드(cpl-v1/score/<game>) */
+var AQUA_MAX = 8;                       /* 한 방 최대 8명 — 9명째부터 aqua/2 · aqua/3 … 자동 생성 */
+var AQUA = { on: false, idx: 1, topic: null, peers: {}, seen: new Map(), profile: null, onEaten: null, onMoved: null, lastSendAt: 0, lastOverflowAt: 0 };
+var SCORE = { game: null, topic: null, peers: {}, seen: new Map(), lastSentAt: 0, myScore: 0, myBest: 0, events: [], seq: 0 };
+
+function _pubTopic(topic, obj){
+  if (!topic) return false;
+  if (!obj.mid) obj.mid = myId + '-c' + (++seq);
+  var text; try { text = JSON.stringify(obj); } catch (e) { return false; }
+  var ok = false;
+  for (var i = 0; i < lanes.length; i++) { var l = lanes[i]; if (l.state === 'online' && l.link) { try { if (l.link.publish(topic, text)) ok = true; } catch (e) {} } }
+  return ok;
+}
+
+/* ---- 아쿠아 전용 방 ---- */
+function aquaTopicOf(idx){ return CFG.PREFIX + '/aqua/' + idx; }
+function aquaPublish(extra){
+  if (!AQUA.on || !AQUA.topic) return false;
+  var p = null; try { p = AQUA.profile ? AQUA.profile() : null; } catch (e) {}
+  if (!p) return false;
+  var obj = { t: 'a', id: myId, name: p.name || myName(), lv: p.lv | 0, sz: Math.round((+p.sz || 26) * 10) / 10, cm: (p.cm | 0) || 0, art: String(p.art || 'clown').slice(0, 24), x: Math.round(+p.x || 0), y: Math.round(+p.y || 0), vx: Math.round(+p.vx || 0), vy: Math.round(+p.vy || 0), dead: p.dead ? 1 : 0, ts: Date.now() };
+  if (extra) for (var k in extra) obj[k] = extra[k];
+  return _pubTopic(AQUA.topic, obj);
+}
+function aquaJoin(idx){
+  idx = Math.max(1, Math.min(CFG.MAX_PUB, (idx | 0) || 1));
+  var old = AQUA.topic, next = aquaTopicOf(idx);
+  if (AQUA.on && old && old !== next) { try { _pubTopic(old, { t: 'abye', id: myId, name: myName(), ts: Date.now() }); } catch (e) {} }
+  AQUA.peers = {}; AQUA.seen.clear();
+  AQUA.idx = idx; AQUA.topic = next; AQUA.on = true; AQUA.lastSendAt = 0; AQUA.lastOverflowAt = nowMs();
+  for (var i = 0; i < lanes.length; i++) { var l = lanes[i], lk = l.link; if (lk && lk.ready) { if (old && old !== next) lk.unsubscribe(old); lk.subscribe(next); } }
+  _pubTopic(next, { t: 'ah', id: myId, name: myName(), ts: Date.now() });
+  aquaPublish();
+  return { ok: true, idx: idx, topic: next };
+}
+function aquaLeave(){
+  if (!AQUA.on) return false;
+  try { _pubTopic(AQUA.topic, { t: 'abye', id: myId, name: myName(), ts: Date.now() }); } catch (e) {}
+  for (var i = 0; i < lanes.length; i++) { var l = lanes[i], lk = l.link; if (lk && lk.ready && AQUA.topic) { try { lk.unsubscribe(AQUA.topic); } catch (e) {} } }
+  AQUA.on = false; AQUA.peers = {}; AQUA.seen.clear(); AQUA.profile = null;
+  return true;
+}
+function aquaList(){
+  var now = nowMs(), out = [];
+  for (var id in AQUA.peers) { var p = AQUA.peers[id]; if (!p) continue; if (now - (p.last || 0) > CFG.GHOST_MS) continue; out.push(p); }
+  return out;
+}
+function aquaPrune(now){ for (var id in AQUA.peers) { var p = AQUA.peers[id]; if (p && now - (p.last || 0) > CFG.GHOST_MS) delete AQUA.peers[id]; } }
+function aquaOverflow(now){
+  if (!AQUA.on || AQUA.idx >= CFG.MAX_PUB) return;
+  var ids = aquaList().map(function(p){ return p.id; });
+  if (ids.length < AQUA_MAX) return;               /* 다른 사람이 8명 이상 = 나 포함 9명 → 정원 초과 */
+  ids.push(myId); ids.sort();
+  if (ids[ids.length - 1] !== myId) return;          /* 결정적 이동: 9명 중 가장 큰 peerId 1명만 다음 방으로 */
+  var next = AQUA.idx + 1; aquaJoin(next);
+  try { if (AQUA.onMoved) AQUA.onMoved(next); } catch (e) {}
+}
+function aquaSendEat(targetId, name, cm){
+  if (!AQUA.on || !AQUA.topic || !targetId) return false;
+  var ok = _pubTopic(AQUA.topic, { t: 'aet', id: myId, name: myName(), target: String(targetId), cm: cm | 0, ts: Date.now() });
+  var p = AQUA.peers[targetId]; if (p) p.dead = 1;  /* 내 화면에서 즉시 사라짐 — 상대가 살아 있으면 다음 상태로 복귀 */
+  return ok;
+}
+function onAquaInbound(lane, text){
+  if (lane) lane.msgs = (lane.msgs || 0) + 1;
+  var d; try { d = JSON.parse(text); } catch (e) { return; }
+  if (!d || typeof d !== 'object') return;
+  var t = d.t; if (t !== 'a' && t !== 'ah' && t !== 'abye' && t !== 'aet') return;
+  var id = String(d.id == null ? '' : d.id).slice(0, 32);
+  if (!id || id === myId) return;
+  var mid = d.mid ? String(d.mid) : (t + ':' + id + ':' + (d.ts || ''));
+  if (AQUA.seen.has(mid)) return;
+  AQUA.seen.set(mid, Date.now());
+  if (AQUA.seen.size > 2000) { var n = 0; for (var k of AQUA.seen.keys()) { AQUA.seen.delete(k); if (++n > 1000) break; } }
+  var now = nowMs();
+  if (t === 'abye') { delete AQUA.peers[id]; return; }
+  if (t === 'aet') {
+    if (String(d.target || '') === myId) { try { if (AQUA.onEaten) AQUA.onEaten(id, cleanName(d.name), d.cm | 0, d); } catch (e) {} }
+    return;
+  }
+  var p = AQUA.peers[id];
+  if (!p) p = AQUA.peers[id] = { id: id, name: cleanName(d.name), lv: 1, sz: 26, cm: 0, art: 'clown', x: 0, y: 0, vx: 0, vy: 0, dead: 0, last: now, born: now };
+  if (d.name) p.name = cleanName(d.name);
+  if (typeof d.lv === 'number' && isFinite(d.lv)) p.lv = Math.max(1, Math.min(30, d.lv | 0));
+  if (typeof d.sz === 'number' && isFinite(d.sz)) p.sz = Math.round(Math.max(8, Math.min(900, d.sz)) * 10) / 10;
+  if (typeof d.cm === 'number' && isFinite(d.cm)) p.cm = Math.max(0, d.cm | 0);
+  if (d.art) p.art = String(d.art).slice(0, 24);
+  if (typeof d.x === 'number' && isFinite(d.x)) p.x = Math.round(d.x);
+  if (typeof d.y === 'number' && isFinite(d.y)) p.y = Math.round(d.y);
+  if (typeof d.vx === 'number' && isFinite(d.vx)) p.vx = Math.round(d.vx);
+  if (typeof d.vy === 'number' && isFinite(d.vy)) p.vy = Math.round(d.vy);
+  p.dead = d.dead ? 1 : 0; p.last = now;
+  if (t === 'ah') { try { aquaPublish(); } catch (e) {} }  /* 새 친구 hello → 내 위치 즉시 */
+}
+
+/* ---- 오락실 점수 피드 (cpl-v1/score/<game>) ---- */
+function scoreJoin(game){
+  game = String(game || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 16);
+  if (!game) return { ok: false };
+  var next = CFG.PREFIX + '/score/' + game;
+  if (SCORE.topic === next) { SCORE.game = game; return { ok: true, game: game, topic: next }; }
+  scoreLeave();
+  SCORE.game = game; SCORE.topic = next; SCORE.peers = {}; SCORE.seen.clear(); SCORE.lastSentAt = 0; SCORE.myScore = 0;
+  for (var i = 0; i < lanes.length; i++) { var l = lanes[i], lk = l.link; if (lk && lk.ready) lk.subscribe(next); }
+  scorePublish(SCORE.myScore, SCORE.myBest, true);
+  return { ok: true, game: game, topic: next };
+}
+function scoreLeave(){
+  if (SCORE.topic) { for (var i = 0; i < lanes.length; i++) { var l = lanes[i], lk = l.link; if (lk && lk.ready) { try { lk.unsubscribe(SCORE.topic); } catch (e) {} } } }
+  SCORE.game = null; SCORE.topic = null; SCORE.peers = {}; SCORE.seen.clear();
+}
+function scorePublish(score, best, force){
+  if (!SCORE.topic) return false;
+  var now = nowMs(); if (!force && now - SCORE.lastSentAt < 900) return false;
+  SCORE.lastSentAt = now;
+  return _pubTopic(SCORE.topic, { t: 'sc', id: myId, name: myName(), g: SCORE.game, s: Math.max(0, score | 0), b: Math.max(0, best | 0), ts: Date.now() });
+}
+function onScoreInbound(lane, topic, text){
+  if (lane) lane.msgs = (lane.msgs || 0) + 1;
+  var d; try { d = JSON.parse(text); } catch (e) { return; }
+  if (!d || d.t !== 'sc') return;
+  var id = String(d.id == null ? '' : d.id).slice(0, 32); if (!id || id === myId) return;
+  var mid = d.mid ? String(d.mid) : ('sc:' + id + ':' + (d.ts || ''));
+  if (SCORE.seen.has(mid)) return; SCORE.seen.set(mid, Date.now());
+  var now = nowMs();
+  var p = SCORE.peers[id]; if (!p) p = SCORE.peers[id] = { id: id, name: cleanName(d.name), g: String(d.g || ''), s: 0, b: 0, last: now, _bestSeen: 0 };
+  p.name = cleanName(d.name); p.s = Math.max(0, d.s | 0); p.b = Math.max(0, d.b | 0); p.last = now;
+  if (p.b > (p._bestSeen || 0) && p.b > 0) { p._bestSeen = p.b; SCORE.seq++; if (SCORE.events.length > 12) SCORE.events.shift(); SCORE.events.push({ seq: SCORE.seq, id: id, name: p.name, s: p.s, b: p.b, at: now }); }
+  else p._bestSeen = Math.max(p._bestSeen || 0, p.b);
+}
+function scorePrune(now){ for (var id in SCORE.peers) { if (now - ((SCORE.peers[id] || {}).last || 0) > CFG.GHOST_MS * 2.5) delete SCORE.peers[id]; } }
+function tickChannels(now){
+  if (AQUA.on) {
+    aquaPrune(now);
+    if (AQUA.profile && now - AQUA.lastSendAt >= CFG.STATE_EVERY_MS) { AQUA.lastSendAt = now; aquaPublish(); }
+    if (now - AQUA.lastOverflowAt >= 1000) { AQUA.lastOverflowAt = now; aquaOverflow(now); }
+  }
+  if (SCORE.topic) scorePrune(now);
+}
+
 /* ================================================================ 13) 상태 노출 — window.CPL_WSS_MP.status() */
 window.CPL_WSS_MP = {
-  version: '106.1',
+  version: '107.0',
   policy: CFG.PREFIX,
+  /* v107: 3D 아쿠아 전용 실시간 8인 방 (cpl-v1/aqua/N) — 광장 로비(cpl-v1/pub/N)와 완전히 분리 */
+  aqua: {
+    join: function(idx){ return aquaJoin(idx); },
+    leave: function(){ return aquaLeave(); },
+    push: function(){ return aquaPublish(); },
+    setProfile: function(fn){ AQUA.profile = (typeof fn === 'function') ? fn : null; },
+    onEaten: function(fn){ if (fn) AQUA.onEaten = fn; },
+    onMoved: function(fn){ if (fn) AQUA.onMoved = fn; },
+    eat: function(targetId, name, cm){ return aquaSendEat(targetId, name, cm); },
+    list: function(){ return aquaList().map(function(p){ return { id: p.id, name: p.name, lv: p.lv, sz: p.sz, cm: p.cm, art: p.art, x: p.x, y: p.y, vx: p.vx, vy: p.vy, dead: p.dead, ageMs: Math.round(nowMs() - p.last) }; }); },
+    status: function(){ var l = aquaList(); return { on: !!AQUA.on, idx: AQUA.idx, topic: AQUA.topic, max: AQUA_MAX, others: l.length, count: AQUA.on ? Math.min(AQUA_MAX, l.length + 1) : 0, rawCount: AQUA.on ? (l.length + 1) : 0, peers: l.map(function(p){ return { id: p.id, name: p.name, lv: p.lv, cm: p.cm, dead: p.dead }; }) }; },
+    _inject: function(text){ onAquaInbound({ msgs: 0, link: null }, String(text)); return Object.keys(AQUA.peers).length; },
+    _state: AQUA
+  },
+  /* v107: 오락실 4종(서바이벌·러시·매치-3·타일 킹) 실시간 점수 피드 (cpl-v1/score/<game>) */
+  score: {
+    join: function(game){ return scoreJoin(game); },
+    leave: function(){ scoreLeave(); return true; },
+    push: function(game, score, best, force){
+      if (game && SCORE.game !== game) scoreJoin(game);
+      SCORE.myScore = Math.max(0, score | 0); SCORE.myBest = Math.max(SCORE.myBest || 0, best | 0);
+      if (!SCORE.game || (game && SCORE.game !== game)) return false;
+      return scorePublish(SCORE.myScore, SCORE.myBest, !!force);
+    },
+    status: function(){ var out = []; for (var id in SCORE.peers) { var p = SCORE.peers[id]; if (p) out.push({ id: id, name: p.name, s: p.s, b: p.b, ageMs: Math.round(nowMs() - p.last) }); } return { game: SCORE.game, topic: SCORE.topic, count: out.length, peers: out }; },
+    events: function(since){ return (SCORE.events || []).filter(function(e){ return e.seq > (since || 0); }); },
+    seq: function(){ return SCORE.seq || 0; },
+    _inject: function(topic, text){ onScoreInbound({ msgs: 0, link: null }, String(topic), String(text)); return 1; }
+  },
   status: function(){
     var now = nowMs();
     var ids = activeIds(now);

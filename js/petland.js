@@ -262,6 +262,7 @@ W.onDungeonClear = function(res){
     '<span class="res-kicker">' + (th ? th.ko + ' · ' : '') + fl + '층 수호자 격파!</span><h3 class="res-title">전설의 문이 열렸다!</h3>' +
     '<div class="res-chips"><span class="chip coin">' + ic('coin') + '+' + res.coins + '</span><span class="chip">' + ic('crown') + '황금 진화 사탕 +' + res.evoGold + '</span><span class="chip candy">' + ic('candy') + '+' + res.treats + '</span><span class="chip">' + ic('paw') + (res.first === false && fl > 1 ? (fl > 1 ? '층 보상 ×' + fl : '') : '희귀·신화 야생 스폰 해금!') + '</span></div>' +
     (res.pet ? '<div class="res-pet"><img src="' + W.portrait(res.pet) + '" alt=""><b>' + D.PETS[res.pet].ko + '</b><small>새 친구 합류!</small></div>' : '') +
+    (res.dinoPet ? '<div class="res-pet"><img src="' + W.portrait(res.dinoPet) + '" alt=""><b>' + D.PETS[res.dinoPet].ko + '</b><small>공룡 보상 합류!</small></div>' : '') +
     '<p class="res-sub">' + (nth ? '다음 ' + nf + '층은 「' + nth.ko + '」 — 더 강한 수호자가 기다려요!' : '') + (res.first !== false ? ' 광장 밖 고대 유적 초원에 희귀·신화 큐브 펫이 나타났어요! (미니맵 분홍 점)' : '') + '</p>' +
     '<div class="res-btns"><button type="button" class="v9-btn solid alt" id="dgClearNext">다음 층 (' + nf + '층) ▼</button><button type="button" class="v9-btn" id="dgClearStay">계속 탐험</button><button type="button" class="v9-btn" id="dgClearExit">' + ic('home') + '광장으로</button></div></div>';
   cl.classList.add('on');

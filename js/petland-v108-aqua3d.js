@@ -1224,21 +1224,22 @@ function frame(dt){
     ent.mixer && ent.mixer.update(dt);
   }
 
-  /* --- 친구 방(PeerJS) 동료 물고기 --- */
+  /* --- v107: 같은 아쿠아 방 실제 친구 물고기 — 링 색 = 나와의 cm 관계(초록=먹이 · 노랑=대등 · 빨강=위협) --- */
   try {
     const frs = V106.aquaRoom ? V106.aquaRoom.list() : [];
     const aliveFeed = new Set();
     for (const fr of frs) {
-      aliveFeed.add(fr);
+      const fkey = fr.id || fr.name || ('f@' + fr.x + ',' + fr.y);
+      aliveFeed.add(fkey);
       const wx = W2X(fr.x), wy = W2Y(fr.y);
       const vis = inView(wx, wy);
-      let fe = A3.friendEnts.get(fr);
+      let fe = A3.friendEnts.get(fkey);
       if (!fe) {
         if (!vis) continue;
         const file = fishFileFor(fr.art || 'clown', 1); const tpl = A3.fishSrc[file]; if (!tpl) continue;
         const ent = buildFishEntity(tpl, {}); if (!ent) continue; ent.root.scale.setScalar((fr.size || 26) * 3 * S * ((tpl.visK) || 1)); ent.yaw = Math.PI / 2; ent.pitch = 0; scene.add(ent.root);
-        let ring = null; try { const ringGeo = new THREE.RingGeometry(0.62, 0.7, 28); A3.sessionGeo.push(ringGeo); ring = new THREE.Mesh(ringGeo, trackMat(new THREE.MeshBasicMaterial({ color: 0x7ff3ff, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false, fog: false }))); ring.position.set(wx, wy, 0.3); scene.add(ring); } catch (e) {}
-        fe = { ent: ent, ring: ring }; A3.friendEnts.set(fr, fe);
+        let ring = null; try { const ringGeo = new THREE.RingGeometry(0.62, 0.7, 28); A3.sessionGeo.push(ringGeo); ring = new THREE.Mesh(ringGeo, trackMat(new THREE.MeshBasicMaterial({ color: 0x2ce574, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, fog: false }))); ring.position.set(wx, wy, 0.3); scene.add(ring); } catch (e) {}
+        fe = { ent: ent, ring: ring }; A3.friendEnts.set(fkey, fe);
       }
       const ent = fe.ent;
       if (ent.root.visible !== vis) ent.root.visible = vis;
@@ -1249,7 +1250,8 @@ function frame(dt){
       if (spd > 4) { const tyaw = (fr.vx || 0) >= 0 ? Math.PI / 2 : -Math.PI / 2; let dy = tyaw - ent.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; ent.yaw += dy * Math.min(1, dt * 7); }
       ent.root.rotation.order = 'YXZ'; ent.root.rotation.set(0, ent.yaw, 0);
       ent.root.scale.setScalar((fr.size || 26) * 3 * S * ((ent.tpl && ent.tpl.visK) || 1));
-      if (fe.ring) { fe.ring.position.set(wx, wy, 0.3); fe.ring.scale.setScalar((fr.size || 26) * 3 * S * 0.98 * 1.7); }
+      const frel = fr.rel || 'equal'; const rcol = frel === 'danger' ? 0xff4d4f : frel === 'eat' ? 0x2ce574 : 0xffe169;
+      if (fe.ring) { try { fe.ring.material.color.setHex(rcol); fe.ring.material.opacity = frel === 'danger' ? (0.78 + 0.2 * Math.sin(t * 8)) : 0.85; } catch (e) {} fe.ring.position.set(wx, wy, 0.3); fe.ring.scale.setScalar((fr.size || 26) * 3 * S * 0.98 * 1.7); }
       ent.mixer && ent.mixer.update(dt);
     }
     A3.friendEnts.forEach((fe, fr) => { if (!aliveFeed.has(fr)) { try { if (fe.ring) { scene.remove(fe.ring); if (fe.ring.geometry) fe.ring.geometry.dispose(); if (fe.ring.material) fe.ring.material.dispose(); } } catch (e) {} if (fe.ent) disposeEnt(fe.ent); A3.friendEnts.delete(fr); } });
