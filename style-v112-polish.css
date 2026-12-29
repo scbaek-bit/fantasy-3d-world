@@ -1,0 +1,346 @@
+/* ============================================================================
+   🐾 큐브 펫 랜드 — style-v112-polish.css  (v112 · "Calm Chrome, Juicy Events")
+   마지막 로드 전용 오버레이. 기존 CSS · index.html · JS 파일은 건드리지 않는다.
+
+   통합(1줄) — index.html 의 style-v105-hud.css <link> 바로 다음 줄에 추가:
+   <link rel="stylesheet" href="style-v112-polish.css?v=112">
+
+   목차
+     0) 토큰 · 키프레임 (60-30-10 · radius 18/14/999 · 모션)
+     1) #57317 — 밝은 크림/흰 알약·카드·버튼의 탁한 text-shadow 전면 청소
+        · 시트·카드·대사창·결과카드·토스트 → text-shadow: none
+        · 타일 킹 크림 칩(.v59-chip) → none + #1A2B29 / #1E5B52
+        · .v9-zone(공용 방 알약) → none + #1A2B29
+        · 예외: 어두운 하늘/3D 위 흰 숫자 타이머(.v59-center b)만
+                미세 단일 그림자 0 1px 2px rgba(8,12,30,.50)
+     2) 터치 타깃 40~44px · 잘난체 광학 수직 중앙 · tabular-nums · 간격 리듬
+     3) 60-30-10 모션·촉각 피드백 — 모달 스케일/페이드 · 버튼 탭 scale(.96)
+        · border-radius 토큰 18/14/999 · border 0 · backdrop-filter none
+     4) prefers-reduced-motion: reduce 접근성 가드
+   ========================================================================== */
+
+/* ============================================================================
+   0) 토큰 · 키프레임
+   60% 웜 크림/화이트 크롬(#FAF8F4 · #FFFFFF) · 30% 뉴트럴 타일(#F1EDE6)
+   10% 딥 틸 포인트(#1E5B52) · 잉크 #1A2B29
+   ========================================================================== */
+:root{
+  --v112-paper: #FAF8F4;
+  --v112-white: #FFFFFF;
+  --v112-ink: #1A2B29;
+  --v112-teal: #1E5B52;
+
+  --v112-r-card: 18px;   /* 카드 · 타일 */
+  --v112-r-btn: 14px;    /* 버튼 · 입력 */
+  --v112-r-pill: 999px;  /* 알약 · 배지 · 칩 */
+
+  --v112-timer-sh: 0 1px 2px rgba(8, 12, 30, .50);  /* 어두운 하늘/3D 위 흰 숫자 타이머 전용 */
+
+  --v112-ease: cubic-bezier(.22, 1, .36, 1);
+  --v112-spring: cubic-bezier(.2, 1.4, .3, 1);
+  --v112-t-fast: 140ms;
+  --v112-t-mid: 240ms;
+  --v112-tap: .96;       /* 버튼 탭 탄성 — reduced-motion 에선 1 로 무력화 */
+  --v112-touch: 44px;
+}
+
+@keyframes v112SheetIn{
+  from{ opacity: 0; transform: translateY(22px) scale(.97); }
+  to  { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes v112TinyIn{
+  from{ opacity: 0; transform: translateY(8px) scale(.90); }
+  to  { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes v112PopIn{
+  from{ opacity: 0; transform: translateY(14px) scale(.95); }
+  to  { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes v112DrawerIn{
+  from{ opacity: 0; transform: translateY(40px); }
+  to  { opacity: 1; transform: translateY(0); }
+}
+@keyframes v112FadeIn{
+  from{ opacity: 0; }
+  to  { opacity: 1; }
+}
+
+/* ============================================================================
+   1) #57317 — 밝은 크림/흰 표면의 탁한 드롭섀도우 전면 청소
+   ========================================================================== */
+
+/* 1a) 크림/흰 시트 · 카드 · 대사창 · 결과 카드 · 토스트 · 말풍선
+       → 표면과 그 안쪽 글자(아이콘·3D 아트 제외) text-shadow 0 */
+html body :is(
+  .v9-sheet, .v96-sheet, .v101-rm-sheet, .v9-poke, .v9-hudmenu, .v9-editbar,
+  #arcadeResult, #dayReceipt, #arenaLadder, .arena-ladder,
+  #svOffer .svo-card, #svDraft, #svChest,
+  #v105SkillSheet .v105-ss-card, #arcadeHubModal .arc-card.v98-row,
+  .v9-toast, .v105-chatb
+),
+html body :is(
+  .v9-sheet, .v96-sheet, .v101-rm-sheet, .v9-poke, .v9-hudmenu, .v9-editbar,
+  #arcadeResult, #dayReceipt, #arenaLadder, .arena-ladder,
+  #svOffer .svo-card, #svDraft, #svChest,
+  #v105SkillSheet .v105-ss-card, #arcadeHubModal .arc-card.v98-row,
+  .v9-toast, .v105-chatb
+) :not(svg):not(svg *){ text-shadow: none !important; }
+
+html body :is(.v9-card, .gds-card, .cln-card){ text-shadow: none !important; }
+
+/* 1b) 밝은 크림/흰 버튼 · 배지 · 알약 — 탁한 글자 그림자 0 */
+html body :is(
+  .v9-btn, .cp-btn, .v9-back, .v96-tkbtn, .v96-exit, .v96-fill, .v96-tbox, .v96-helper,
+  .v96-hbtn, .v98-play, .v98-more, .v98-qtag, .sort-pill, .seg, .v96-cxtab, .shop-tab,
+  .v105-ss-item, .aeg-tab, .aeg-skip, .aqr-btn, .aqr-x, .aqr-leave, .arc-sv-map,
+  .v101-rm-play, .v101-rm-btn, .v101-rm-stats span,
+  .v9-zone, .v9-infochip, .v9-toast, .v105-chatb,
+  .chip, .grant-chip, .vu-chip, .svu-chip, .m3-goal
+){ text-shadow: none !important; }
+
+/* 1c) 미니게임 5종 HUD 알약·버튼 — 그림자 0 (어두운 HUD 여도 탁한 text-shadow 금지) */
+html body #arcadePlay.v59 #v59Hud :is(
+  .v59-chip, .v59-chip em, .v59-chip b, .v59-lv,
+  .v59-back, .v59-more, .v59-slot-lv, .v59-fever b,
+  .v59-slot.wpill, .v59-slot.buff, .v59-slots .m3-goal, .v59-slots .m3-goal b, .v59-slots .m3-goal small
+){ text-shadow: none !important; }
+
+/* 1d) 타일 킹 — 크림 #FCFAF7 알약: 그림자 0 + 선명한 다크 #1A2B29 / 딥틸 #1E5B52 */
+html body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-chip{ text-shadow: none !important; }
+html body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-chip em{ color: #1A2B29 !important; }
+html body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-chip b{ color: #1E5B52 !important; }
+
+/* 1e) .v9-zone — 공용 방 알약(#v103PubPill, 밝은 유리)은 선명한 잉크.
+       좌상단 지역 칩(#zoneChip)은 다크 60% 알약 규칙(특이도 2 ID)이 그대로 이긴다. */
+html body .v9-zone{ text-shadow: none !important; }
+html body #hudTL .v9-zone.glass{ color: #1A2B29 !important; }
+
+/* 1f) 예외 — 어두운 하늘·3D 위에 떠 있는 흰 숫자 타이머(+ 바로 아래 캡션)만
+       미세 단일 그림자 유지. 기존 3겹·4겹 그림자/외곽선은 전부 제거. */
+html body #arcadePlay.v59 #v59Hud .v59-center b,
+html body #arcadePlay.v59 #v59Hud[data-game="survival"] .v59-center b,
+html body #arcadePlay.v59 #v59Hud[data-game="rush"] .v59-center b,
+html body #arcadePlay.v59 #v59Hud[data-game="match3"] .v59-center b,
+html body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-center b,
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-center b,
+html body #arcadePlay.v59 #v59Hud .v59-center b.low,
+html body #arcadePlay.v59 #v59Hud[data-game="survival"] .v59-center b.low,
+html body #arcadePlay.v59 #v59Hud[data-game="rush"] .v59-center b.low,
+html body #arcadePlay.v59 #v59Hud[data-game="match3"] .v59-center b.low,
+html body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-center b.low,
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-center b.low,
+html body #arcadePlay.v59 #v59Hud .v59-center span,
+html body #arcadePlay.v59 #v59Hud[data-game="survival"] .v59-center span,
+html body #arcadePlay.v59 #v59Hud[data-game="rush"] .v59-center span,
+html body #arcadePlay.v59 #v59Hud[data-game="match3"] .v59-center span,
+html body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-center span,
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-center span{
+  text-shadow: var(--v112-timer-sh) !important;
+  -webkit-text-stroke: 0 !important;
+}
+
+/* ============================================================================
+   2) 터치 타깃 · 광학 정렬 · 숫자 정렬 · 간격 리듬
+   ========================================================================== */
+
+/* 2a) 최소 터치 영역 40~44px ------------------------------------------------ */
+html body .v9-btn, html body .cp-btn{ min-height: 44px !important; }
+html body .v9-btn.small, html body .cp-btn.small{ min-height: 40px !important; }
+html body .v9-back, html body .mbtn{ min-height: 40px !important; }
+html body .v9-roundbtn{ min-height: 40px !important; }
+
+/* 시트 상단 × (36 → 40) — arcade-play 의 ID 목록 규칙과 같은 특이도로 덮는다 */
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal,#svPrepModal,#svShopModal,#v101Roadmap) > .v9-sheet > .sheet-head > .v9-back,
+html body .v9-modal > .v9-sheet > .sheet-head > .v9-back,
+html body .v9-sheet .sheet-head > .v9-back.v9-back,
+html body .v9-sheet > .sheet-head > .v9-back,
+html body .v101-rm-head > .v9-back,
+html body .v101-rm-head .v9-back.v9-back,
+html body :is(#v101Roadmap,#arcadeHubModal,#svPrepModal) .v101-rm-head > .v9-back,
+html body #svPrepModal .sheet-head .v9-back{
+  flex: 0 0 40px !important;
+  width: 40px !important; height: 40px !important;
+  min-width: 40px !important; min-height: 40px !important;
+}
+html body #hudMenu.v9-hudmenu .hm-head > #hudMenuClose.v9-back{
+  flex: 0 0 40px !important;
+  width: 40px !important; height: 40px !important;
+  min-width: 40px !important; min-height: 40px !important;
+}
+
+/* 좌상단 ⬇ 칩 토글 (28 → 40) — 알약 줄은 flex 라 지역 칩이 남은 폭을 쓴다 */
+html body:is(.mode-field,.mode-dungeon) #hudTL #chipsToggle,
+html body #hudTL #chipsToggle{
+  width: 40px !important; height: 40px !important;
+  min-width: 40px !important; min-height: 40px !important;
+}
+html body #hudTL #chipsToggle svg{ width: 16px !important; height: 16px !important; }
+html body #hudTL #chipsToggle img.i3d{ width: 22px !important; height: 22px !important; }
+
+/* 시트 · 모달 안 컨트롤 */
+html body #bagModal .bag-hero .bh-btns .v9-btn{ min-height: 44px !important; }
+html body #shopModal .sc-btns .cp-btn{ min-height: 40px !important; }
+html body #codexTabs .v96-cxtab{ min-height: 40px !important; }
+html body #shopModal .shop-tab{ min-height: 40px !important; }
+html body #shopModal .sort-pill{ min-height: 40px !important; display: inline-flex !important; align-items: center !important; }
+html body #menuModal .seg-btns .seg, html body #menuModal .seg{ min-height: 40px !important; display: inline-flex !important; align-items: center !important; }
+html body #dungeonUI #dungeonExit.v9-back{ min-height: 40px !important; }
+html body #v105SkillSheet .v105-ss-head button{
+  width: 40px !important; height: 40px !important;
+  min-width: 40px !important; min-height: 40px !important;
+}
+html body #aquaEggModal .aeg-tab, html body #aquaEggModal .aeg-skip,
+html body #aquaRoomModal .aqr-btn, html body #aquaRoomModal .aqr-x{ min-height: 40px !important; }
+html body .aqr-btn, html body .aqr-x, html body .aqr-leave{ min-height: 40px !important; }
+html body .v96-cut .cut-skip, html body .v96-cut .cut-pause{ min-height: 40px !important; display: inline-flex !important; align-items: center !important; }
+html body #arcadePause.v59m .v59m-buy, html body #v59InfoDrawer .v59m-buy,
+html body #arcadePause.v59m .v59m-act, html body #v59InfoDrawer .v59m-act{ min-height: 40px !important; }
+html body #arcadePlay .v96-exit,
+html body #arcadePlay .v96-head .v96-exit,
+html body #arcadePlay #aquaHud .v96-exit,
+html body #arcadePlay #tidyHud .v96-head .v96-exit,
+html body #arcadePlay #tileHud .v96-head .v96-exit{ min-height: 40px !important; min-width: 40px !important; }
+html body .v101-rad-close{ width: 40px !important; height: 40px !important; min-width: 40px !important; min-height: 40px !important; }
+
+/* 2b) '여기어때 잘난체' 광학 수직 중앙 — 캡 트림 + line-height 1.1 + 대칭 패딩 */
+html body :is(
+  .v9-btn, .cp-btn, .v9-toast, .v98-play, .v98-more, .v96-tkbtn, .v96-exit,
+  .aeg-tab, .aeg-skip, .aqr-btn, .aqr-x, .v9-zone, .sort-pill, .seg,
+  .v96-cxtab, .shop-tab, .v105-ss-head button
+){
+  line-height: 1.1 !important;
+  -webkit-text-box-trim: trim-both; text-box-trim: trim-both;
+  -webkit-text-box-edge: cap alphabetic; text-box-edge: cap alphabetic;
+}
+html body :is(.v9-btn, .cp-btn, .v9-back, .v96-tkbtn, .v96-exit, .v98-play, .v98-more, .seg, .sort-pill){
+  align-items: center !important;
+}
+
+/* 2c) 공통 숫자 흔들림 방지 — tabular-nums 를 모든 시트·모달·HUD 로 확장 */
+html body #v59Hud, html body #v59Hud *,
+html body #hudTL, html body #hudTL *, html body #hudTR, html body #hudTR *,
+html body #hudBottom, html body #hudBottom *,
+html body #aquaHud, html body #aquaHud *, html body #tileHud, html body #tileHud *,
+html body #arcadePlay, html body #arcadePlay *,
+html body #arcadeResult, html body #arcadeResult *, html body #dayReceipt, html body #dayReceipt *,
+html body .v101-rm-modal, html body .v101-rm-modal *,
+html body .v9-sheet, html body .v9-sheet *, html body .v96-sheet, html body .v96-sheet *,
+html body #arcadePause, html body #arcadePause *, html body #v59InfoDrawer, html body #v59InfoDrawer *,
+html body #v105SkillSheet, html body #v105SkillSheet *, html body #toastLayer, html body #toastLayer *,
+html body #svDraft, html body #svDraft *, html body #svChest, html body #svChest *{
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* 2d) 간격 리듬 — 시트 안 버튼·탭 그룹의 아이콘↔라벨 간격을 6px 로 통일 */
+html body :is(.v9-sheet, .v96-sheet) :is(.v9-btn, .cp-btn, .seg, .sort-pill, .v96-cxtab, .shop-tab){ gap: 6px; }
+
+/* ============================================================================
+   3) 60-30-10 모션 · 촉각 피드백 · radius 토큰 · 무테두리 · blur 0
+   ========================================================================== */
+
+/* 3a) 모달 열기 — 부드러운 스케일 + 페이드 (바텀시트 ↑ / tiny 팝 / 결과카드 팝 / 드로어 ↑) */
+html body .v9-modal{ transition: opacity 180ms var(--v112-ease) !important; }
+html body .arcade-result.show{ animation: v112FadeIn 180ms var(--v112-ease) backwards; }
+html body .v9-modal.open > .v9-sheet{ animation: v112SheetIn var(--v112-t-mid) var(--v112-ease) backwards; }
+html body .v9-modal.open > .v9-sheet.tiny{ animation-name: v112TinyIn; }
+html body #arcadeResult.show .res-card:not(.v96-fever-card),
+html body .arcade-result.show .res-card:not(.v96-fever-card),
+html body #dayReceipt.open .res-card{ animation: v112PopIn var(--v112-t-mid) var(--v112-ease) backwards !important; }
+html body #v105SkillSheet.open .v105-ss-card{ animation: v112SheetIn var(--v112-t-mid) var(--v112-ease) backwards; }
+html body #v59InfoDrawer.on .v59-info-sheet{ animation: v112DrawerIn var(--v112-t-mid) var(--v112-ease) backwards; }
+html body #arcadePause.v59m[open]{ animation: v112TinyIn 220ms var(--v112-spring) backwards; }
+
+/* 3b) 버튼 탭 — transform: scale(.96) 탄성 (놓을 때 스프링 복귀) */
+html body :is(
+  .v9-btn, .cp-btn, .v9-back, .v9-iconbtn, .v9-roundbtn, .v96-tkbtn, .v96-exit, .v96-helper, .v96-hbtn,
+  .v98-play, .v98-more, .v105-ss-item, .aeg-tab, .aeg-skip, .aqr-btn, .aqr-x, .aqr-leave,
+  .seg, .sort-pill, .v96-cxtab, .shop-tab, .v101-rm-play, .v101-rm-btn, .v101-rm-close,
+  .gds-action, .gds-icon-button, .gds-full-btn, .cut-skip, .cut-pause,
+  .v59m-act, .v59m-buy, .v59m-go, .v59-back, .v59-more, .v59-boost,
+  .sv-card, .v98-thumb, .v105-qslot, .v105-ss-head button
+){
+  transition: transform 170ms var(--v112-spring), filter var(--v112-t-fast) ease,
+              background-color var(--v112-t-fast) ease, color var(--v112-t-fast) ease !important;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+html body #toastLayer .v9-toast{
+  transition: transform 170ms var(--v112-spring), filter var(--v112-t-fast) ease,
+              background-color var(--v112-t-fast) ease, color var(--v112-t-fast) ease !important;
+}
+html body :is(
+  .v9-btn, .cp-btn, .v9-back, .v9-iconbtn, .v9-roundbtn, .v96-tkbtn, .v96-exit, .v96-helper, .v96-hbtn,
+  .v98-play, .v98-more, .v105-ss-item, .aeg-tab, .aeg-skip, .aqr-btn, .aqr-x, .aqr-leave,
+  .seg, .sort-pill, .v96-cxtab, .shop-tab, .v101-rm-play, .v101-rm-btn, .v101-rm-close,
+  .gds-action, .gds-icon-button, .gds-full-btn, .cut-skip, .cut-pause,
+  .v59m-act, .v59m-buy, .v59m-go, .sv-card, .v98-thumb, .v105-qslot, .v105-ss-head button
+):active{ transform: scale(var(--v112-tap)) !important; transition-duration: 70ms !important; }
+
+/* 3b-2) 특이도가 높은 기존 :active 규칙과 같은 셀렉터로 덮어쓴다 */
+html body .v9-btn:active, html body .v9-btn.solid:active, html body .cp-btn:active,
+html body .cp-btn.big:active, html body .cp-btn.solid:active,
+html body .gds-action:active,
+html body .v9-iconbtn:active,
+html body.mode-field #hudTR .v9-iconbtn:active, html body.mode-dungeon #hudTR .v9-iconbtn:active,
+html body #arcadePlay.v59 #v59Hud .v59-back:active, html body #arcadePlay.v59 #v59Hud .v59-more:active,
+html body #arcadePlay.v59 #v59Hud .v59-boost:active,
+html body #arcadeResult .res-card .res-btns button:active,
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-play:active,
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-more:active,
+html body #arcadeHubModal #arcadeBody #v96HubBar .v96-hbtn:active,
+html body #arcadePause.v59m .v59m-act:active, html body #arcadePause.v59m > button:active,
+html body #v105SkillSheet .v105-ss-item:active, html body #v105SkillSheet .v105-ss-head button:active,
+html body #svDraftCards .sv-card:active,
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-act button:active,
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-act .v98-play:active,
+html body #bagModal .bag-hero .bh-btns #bagAutoEquipBtn.v9-btn:active{ transform: scale(var(--v112-tap)) !important; }
+
+/* 3c) border-radius 토큰 — 카드/타일 18 · 버튼/입력 14 · 알약/배지 999 */
+html body :is(.v9-sheet, .v96-sheet, #arcadeResult, #arcadeHubModal, #dayReceipt) :is(
+  .bag-item, .bag-pet, .bag-trophy, .eq-card, .cx-cell, .shop-card, .gacha-card, .v96-charcard,
+  .v96-gearcard, .v96-furncard, .svp-card, .arc-card, .v98-thumb, .v105-ss-item
+){ border-radius: var(--v112-r-card) !important; }
+
+html body :is(
+  .v9-btn, .cp-btn, .v9-back, .v96-tkbtn, .v96-exit, .v96-fill, .v96-tbox, .v96-helper,
+  .v101-rm-btn, .v101-rm-play, .v105-ss-item, .v9-sheet input[type="text"], .v9-sheet textarea, .v9-sheet select
+){ border-radius: var(--v112-r-btn) !important; }
+
+html body :is(
+  .v59-chip, .v59-lv, .v9-zone, .v9-infochip, .v9-toast, .v98-qtag, .sort-pill, .seg,
+  .res-chips .chip, .grant-chip, .vu-chip, .svu-chip
+){ border-radius: var(--v112-r-pill) !important; }
+
+/* 3d) 무테두리 · 블러 0 성능 원칙 재확인 (밝은 크롬 전면) */
+html body :is(
+  .v59-chip, .v9-zone, .v9-btn, .cp-btn, .v9-back, .v9-toast, .v96-tkbtn, .v96-exit,
+  .v98-play, .v98-more, .v105-ss-item, .sort-pill, .seg, .v96-cxtab, .shop-tab,
+  .aeg-tab, .aeg-skip, .aqr-btn, .aqr-x, .aqr-leave
+){ border: 0 !important; }
+
+html body, html body *::before, html body *::after{
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* ============================================================================
+   4) 접근성 가드 — prefers-reduced-motion: reduce
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce){
+  :root{ --v112-tap: 1; }
+
+  html body *, html body *::before, html body *::after{
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+  html body :is(
+    .v9-btn, .cp-btn, .v9-back, .v9-iconbtn, .v9-roundbtn, .v96-tkbtn, .v96-exit, .v96-helper, .v96-hbtn,
+    .v98-play, .v98-more, .v105-ss-item, .aeg-tab, .aeg-skip, .aqr-btn, .aqr-x, .aqr-leave,
+    .seg, .sort-pill, .v96-cxtab, .shop-tab, .v101-rm-play, .v101-rm-btn, .v101-rm-close,
+    .gds-action, .gds-icon-button, .gds-full-btn, .cut-skip, .cut-pause,
+    .v59m-act, .v59m-buy, .v59m-go, .v59-back, .v59-more, .v59-boost,
+    .sv-card, .v98-thumb, .v105-qslot, .v105-ss-head button
+  ):active{ transform: none !important; }
+}
