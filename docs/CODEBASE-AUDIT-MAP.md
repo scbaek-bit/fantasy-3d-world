@@ -1,5 +1,17 @@
 # 🗺️ CUBE PET LAND — 전수 코드 지도 (CODEBASE-AUDIT-MAP)
 
+## ?v=95 요약 (2026-12-29, `main` `?v=95`, 이전 기준 `?v=94` `7a01e3a7c2`)
+
+> **?v=95 완료 요약 (2026-12-29, `main` `?v=95`, 이전 기준 `?v=94` `7a01e3a7c2`)** — 3D 아쿠아 멀티터치 홀드 부스트 + 줌아웃 안개 완치 + 부화 결과 제목 + 미니 드래곤 가이드 요정
+> 1. **멀티터치 홀드 부스트 (#55264, `petland-v106-games.js`)** — 에너지 풀 `AQ_BOOST_MAX 2.4s` · 자동 충전 `AQ_BOOST_RECHARGE 2.6s` · 부스트 속도 ×2.05 · 부스트 손가락을 이동 손가락과 독립 pointerId 로 분리(`#v59Boost` pointerdown/up + `touch-action:none` · 캔버스 부스트 원 분리 · click 캡처 소비로 중복 0) · 누르고 유지하는 동안 실시간 소모(원형 게이지 감소), 떼거나 바닥나면 자동 충전 · 짧은 탭(0.24s 미만)은 기존 1.15s 버스트 호환 · 황금 보물 조개는 `aqBoostGift` 로 에너지 풀 충전 · `aquaState` 에 `boostEnergy/boostHold/boostHoldId/boostMax/boostRecharge`, `V106.aquaSlim.boostInfo` tMax 2.4 / cdMax 2.6.
+> 2. **줌아웃 안개 완치 (#55298, `petland-v108-aqua3d.js`)** — `FOG_REF_DIST 16.2` 기준 `FogExp2.density = biome.fogD × FOG_REF_DIST / H` → 수영 평면(z=0) 안개 광학 농도(density×H) 0.356 고정 (0.12× H=141.7 · fogD 0.00251, 이전 0.022면 density×H 3.12 = 99.99% 뿌옇 → 0.356 = 88.1% 선명 · 0.20× H=107.3 · fogD 0.00332) · 플레이어 물고기 전용 재질 클론 `material.fog=false`(4/4 메시) · `camInfo` 에 `fogD`·`zoomEff` 추가.
+> 3. **부화 결과 제목 (#55293, `petland-v106-games.js`)** — 알까기 결과 카드 상단에 `부화 결과! (N마리)` 1줄 제목(16px 900 `#1E5B52` + 마리 수 `#B4520A`, 인라인 스타일만 · `arcade-play.css` 무수정) · 5마리·1마리 모두 넘침 0.
+> 4. **미니 드래곤 가이드 요정 (#55264·#55278·#55289, `petland-world.js` + `assets/pets/dragon.glb`)** — Quaternius Animated Monsters 'Dragon'(CC0 1.0) 비압축 GLB 169,132B · 0.46m(rs 0.1316 = 0.46/3.495, 날개폭 ≈0.76m) · `DragonArmature|Dragon_Flying` 날갯짓 · 별도 날개 합성 없음(wings 0) · 히어로와 같은 방향(`fairyYaw = heroYaw`) · 로드 실패 시 `lion.glb 0.42m` + 기존 2장 새날개 폴백 유지 · `guideInfo` 에 `fairyKind`·`fairyClip`·`wings` 추가.
+> 5. **검증** — `node --check` 4파일 0에러 · Playwright 390×844 콘솔 에러 0·404 0 · `_fairyKind=mini-dragon` · `fairyClip=DragonArmature|Dragon_Flying` · `dmScale 0.1316` · `wings 0` · 말풍선 `sayOn` · 홀드 에너지 2.4→2.25→1.88→1.53(실시간 소모) · 멀티터치 `boostHold:true` + `dragging:true` 동시 · 떼면 자동 충전 1.53→1.79→2.38 · 0.20× `fogD 0.00332`(density×H 0.3563) · 0.12× `fogD 0.00251`(0.3557) · player `fog:false` 4/4 · `부화 결과! (5마리)` rect 322×19 · overflow false · 캐시버스터 `?v=94→?v=95`(index 89 · arcade-play.css 15 · arcade-ui AV 1 · v106 7) · `SAVE_KEY`/`SAVE_VERSION`/`/preview/`/`petland-data.js` 무접촉.
+> 6. **스크린샷** — `attachments/2026-12-29/v95-dragon-fairy.png` · `v95-aqua-zoom-crisp.png` · `v95-aqua-boost-hatch.png`(홀드 부스트 게이지 | 부화 결과 모달 나란히).
+> 7. **남은 것** — 실기기 터치감(멀티터치 홀드)·실기기 60fps 미검증(headless) · 짧은 탭(0.24s 미만) 버스트의 HUD 초 표시는 에너지 잔량 기준(동작은 1.15s 버스트 그대로, 표시만 미세 차이).
+
+
 ## ?v=94 요약 (2026-12-29, `main` `?v=94`, 이전 기준 `?v=93` `67b42a60c2`)
 
 > **?v=94 완료 요약 (2026-12-29, `main` `?v=94`, 이전 기준 `?v=93` `67b42a60c2`)** — 펫 타일 킹 60fps 이동·1톤 화면 정리 + 서바이벌 숲 뒷산/흰 기둥 정리 + 러시 S.8~10 화력 하한·필드 골드 교정

@@ -175,6 +175,8 @@ W.loadAll = function(onProgress){
   const loader = new THREE.GLTFLoader();
   const jobs = [];
   D.PET_KEYS.forEach(k => jobs.push({ label: 'pet ' + k, run: () => loadGLB(loader, D.PETS[k].file).then(g => { W.ASSETS.pets[k] = g; }) }));
+  /* v95(#55264·#55278·#55289): 가이드 요정 미니 드래곤 — Quaternius Animated Monsters 'Dragon' (CC0 1.0) 비압축 GLB, 0.48m · 별도 날개 합성 없음 */
+  jobs.push({ label: 'pet dragon-guide', run: () => loadGLB(loader, 'assets/pets/dragon.glb').then(g => { W.ASSETS.pets.dragon = g; }) });
   D.FURNITURE.forEach(f => jobs.push({ label: 'furn ' + f.id, run: () => loadGLB(loader, f.file).then(g => { W.ASSETS.furn[f.id] = g; }) }));
   W.ASSETS.heroes = {};
   [['knight', 'assets/heroes/knight.glb'], ['barbarian', 'assets/heroes/barbarian.glb'], ['mage', 'assets/heroes/mage.glb'], ['rogue', 'assets/heroes/rogue_hooded.glb'], ['ranger', 'assets/heroes/rogue.glb']].forEach(([cls, file]) => jobs.push({ label: 'hero ' + cls, run: () => loadGLB(loader, file).then(g => { W.ASSETS.heroes[cls] = g; if (cls === 'knight') W.ASSETS.hero = g; }) }));
@@ -1551,54 +1553,79 @@ W.buildFieldScene = function(){
   if (Fd.hero) { Fd.hero.group.position.set(Fd.player.x, 0, Fd.player.z); sc.add(Fd.hero.group); }
   Fd.fx = W.createFX(sc);
   Fd.labels = [];
-  /* v93(#55107): 이질적인 요정 → 우리 3D 큐브 동물 '여우'를 아담하게 축소 + ?v=68 깔끔한 2장 새날개(ExtrudeGeometry) */
+  /* v95(#55264·#55278·#55289): 가이드 요정 → 날개 달린 미니 드래곤(Quaternius Animated Monsters 'Dragon', CC0 1.0) 0.48m — 별도 날개 합성 없이 GLB 원본 그대로.
+     드래곤 GLB 로드 실패 시에만 지체 없이 미니 사자(lion.glb 0.42m) + 기존 2장 새날개(ExtrudeGeometry) 폴백. */
   const fairy = new THREE.Group();
   const fWing = new THREE.MeshStandardMaterial({ color: 0xfffdf5, roughness: 0.40, metalness: 0.0, emissive: 0xfff1cc, emissiveIntensity: 0.36, side: THREE.DoubleSide });
   const fairyWings = [];
-  let fairyPet = null;
+  let fairyPet = null, fairyKind = 'none';
   try {
-    const pg = W.ASSETS && W.ASSETS.pets && W.ASSETS.pets.fox;
-    if (pg) {
-      const pm = THREE.SkeletonUtils.clone(pg.scene);
-      pm.updateMatrixWorld(true);
-      const bb = new THREE.Box3().setFromObject(pm); const rh = Math.max(0.01, bb.max.y - bb.min.y);
-      const rs = 0.40 / rh; /* 미니 여우 높이 0.40m — 히어로(1.42m)의 약 0.28× 로 아담하게 */
-      pm.scale.setScalar(rs);
-      pm.position.y = -(bb.min.y + bb.max.y) / 2 * rs;
-      pm.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false; } });
-      fairy.add(pm); fairyPet = pm;
-      if (pg.animations && pg.animations.length) { try { const fmx = new THREE.AnimationMixer(pm); const c0 = pg.animations.find(an => /idle/i.test(an.name)) || pg.animations[0]; fmx.clipAction(c0).play(); Fd._fairyMixer = fmx; } catch (e) {} }
+    const dg = W.ASSETS && W.ASSETS.pets && W.ASSETS.pets.dragon;
+    if (dg) {
+      const dm = THREE.SkeletonUtils.clone(dg.scene);
+      dm.updateMatrixWorld(true);
+      /* v95: 이 GLB 는 스킨드 메시 노드에 scale 100 + 양자화(KHR_mesh_quantization)가 있어 Box3(setFromObject) 가 실제 크기를 못 읽는다
+         → 스킨 바인드 포즈 실측 바운딩 박스(높이 3.495 · 중심 x -0.0347 / y 1.855 / z -0.261) 로 정규화 — 미니 드래곤 높이 0.46m (날개폭 ≈ 0.76m) */
+      const rs = 0.46 / 3.495;
+      dm.scale.setScalar(rs);
+      dm.position.set(0.0347 * rs, -1.855 * rs, 0.261 * rs);
+      dm.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false; } });
+      fairy.add(dm); fairyPet = dm; fairyKind = 'mini-dragon';
+      if (dg.animations && dg.animations.length) {
+        try {
+          const dmx = new THREE.AnimationMixer(dm);
+          const c0 = dg.animations.find(an => /flying/i.test(an.name)) || dg.animations.find(an => /idle/i.test(an.name)) || dg.animations[0];
+          dmx.clipAction(c0).play(); Fd._fairyMixer = dmx; Fd._fairyClip = c0.name || '';
+        } catch (e) {}
+      }
     }
-  } catch (e) {}
-  if (!fairyPet) { /* 폴백: 여우 모델 미로드 시 작은 크림 구체 */ const fb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), new THREE.MeshStandardMaterial({ color: 0xfff8ec, roughness: 0.82 })); fairy.add(fb); }
-  { /* v68(#52490) 그대로: 깔끔한 새날개 2장(날개당 1장) — 곡선 깃털 실루엣 ExtrudeGeometry, 등 뒤 부착 */
-    const wingShape = new THREE.Shape();
-    wingShape.moveTo(0.0, 0.0);
-    wingShape.bezierCurveTo(0.03, 0.10, 0.11, 0.155, 0.20, 0.16);
-    wingShape.bezierCurveTo(0.26, 0.162, 0.30, 0.13, 0.325, 0.085);
-    wingShape.quadraticCurveTo(0.315, 0.02, 0.265, -0.035);
-    wingShape.quadraticCurveTo(0.245, -0.05, 0.235, -0.012);
-    wingShape.quadraticCurveTo(0.225, -0.075, 0.165, -0.085);
-    wingShape.quadraticCurveTo(0.15, -0.085, 0.148, -0.03);
-    wingShape.quadraticCurveTo(0.135, -0.082, 0.075, -0.085);
-    wingShape.quadraticCurveTo(0.062, -0.08, 0.066, -0.028);
-    wingShape.quadraticCurveTo(0.05, -0.068, 0.0, -0.06);
-    wingShape.lineTo(0.0, 0.0);
-    const wingGeo = new THREE.ExtrudeGeometry(wingShape, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.011, bevelSegments: 2, curveSegments: 12 });
-    wingGeo.translate(0, 0, -0.015);
-    for (const s of [-1, 1]) {
-      const wg = new THREE.Group(); wg.position.set(s * 0.085, 0.085, -0.105); wg.scale.setScalar(0.82); /* 여우 등 뒤 어깨 피벗 */
-      const wm = new THREE.Mesh(wingGeo, fWing);
-      wm.scale.x = s; wm.castShadow = false; wm.receiveShadow = false; wm.frustumCulled = false;
-      wg.add(wm); wg.rotation.set(0, s * 0.22, s * 0.28);
-      fairy.add(wg); fairyWings.push(wg);
+  } catch (e) { fairyPet = null; fairyKind = 'none'; }
+  if (!fairyPet) {
+    /* 폴백: 미니 사자(lion.glb) 0.42m */
+    try {
+      const pg = W.ASSETS && W.ASSETS.pets && W.ASSETS.pets.lion;
+      if (pg) {
+        const pm = THREE.SkeletonUtils.clone(pg.scene);
+        pm.updateMatrixWorld(true);
+        const bb = new THREE.Box3().setFromObject(pm); const rh = Math.max(0.01, bb.max.y - bb.min.y);
+        const rs = 0.42 / rh;
+        pm.scale.setScalar(rs);
+        pm.position.set(-(bb.min.x + bb.max.x) / 2 * rs, -(bb.min.y + bb.max.y) / 2 * rs, -(bb.min.z + bb.max.z) / 2 * rs);
+        pm.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false; } });
+        fairy.add(pm); fairyPet = pm; fairyKind = 'mini-lion';
+        if (pg.animations && pg.animations.length) { try { const fmx = new THREE.AnimationMixer(pm); const c0 = pg.animations.find(an => /idle/i.test(an.name)) || pg.animations[0]; fmx.clipAction(c0).play(); Fd._fairyMixer = fmx; Fd._fairyClip = c0.name || ''; } catch (e) {} }
+      }
+    } catch (e) {}
+    if (!fairyPet) { /* 폴백 2: 모델 미로드 시 작은 크림 구체 */ const fb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), new THREE.MeshStandardMaterial({ color: 0xfff8ec, roughness: 0.82 })); fairy.add(fb); fairyKind = 'orb'; }
+    { /* v68(#52490) 그대로: 깔끔한 새날개 2장(날개당 1장) — 곡선 깃털 실루엣 ExtrudeGeometry, 등 뒤 부착 (사자 폴백 전용) */
+      const wingShape = new THREE.Shape();
+      wingShape.moveTo(0.0, 0.0);
+      wingShape.bezierCurveTo(0.03, 0.10, 0.11, 0.155, 0.20, 0.16);
+      wingShape.bezierCurveTo(0.26, 0.162, 0.30, 0.13, 0.325, 0.085);
+      wingShape.quadraticCurveTo(0.315, 0.02, 0.265, -0.035);
+      wingShape.quadraticCurveTo(0.245, -0.05, 0.235, -0.012);
+      wingShape.quadraticCurveTo(0.225, -0.075, 0.165, -0.085);
+      wingShape.quadraticCurveTo(0.15, -0.085, 0.148, -0.03);
+      wingShape.quadraticCurveTo(0.135, -0.082, 0.075, -0.085);
+      wingShape.quadraticCurveTo(0.062, -0.08, 0.066, -0.028);
+      wingShape.quadraticCurveTo(0.05, -0.068, 0.0, -0.06);
+      wingShape.lineTo(0.0, 0.0);
+      const wingGeo = new THREE.ExtrudeGeometry(wingShape, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.011, bevelSegments: 2, curveSegments: 12 });
+      wingGeo.translate(0, 0, -0.015);
+      for (const s of [-1, 1]) {
+        const wg = new THREE.Group(); wg.position.set(s * 0.085, 0.085, -0.105); wg.scale.setScalar(0.82);
+        const wm = new THREE.Mesh(wingGeo, fWing);
+        wm.scale.x = s; wm.castShadow = false; wm.receiveShadow = false; wm.frustumCulled = false;
+        wg.add(wm); wg.rotation.set(0, s * 0.22, s * 0.28);
+        fairy.add(wg); fairyWings.push(wg);
+      }
     }
   }
   const fGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || W.ASSETS.vfx.circle_03, color: 0xffe9a8, transparent: true, opacity: 0.30, depthWrite: false, blending: THREE.AdditiveBlending }));
   fGlow.scale.setScalar(0.66); fGlow.position.set(0, 0.02, -0.06); fairy.add(fGlow);
   fairy.scale.setScalar(1.0);
   fairy.visible = false; sc.add(fairy); Fd.guideOrb = fairy; Fd.guideWings = fairyWings;
-  Fd._fairyKind = 'mini-fox';
+  Fd._fairyKind = fairyKind;
   // 흐르는 황금빛 점선 길잡이 (히어로 발밑 → 목표)
   const dotGeo = new THREE.CircleGeometry(0.19, 14);
   const guideDots = [];
@@ -1724,7 +1751,7 @@ W.cycleGuide = function(){
   try { if (W.fairySay) W.fairySay(W.fairyLine(), true); } catch (e) {}
   return t;
 };
-W.guideInfo = function(){ const t = F.guide; return t ? { id: t.id, ko: t.ko, x: +t.x.toFixed(1), z: +t.z.toFixed(1), kind: t.kind, orb: !!(F.guideOrb && F.guideOrb.visible), arrow: !!(F.guideDots && F.guideDots[0] && F.guideDots[0].visible), fairy: !!(F.guideOrb && F.guideOrb.visible), trail: !!(F.guideDots && F.guideDots[0] && F.guideDots[0].visible), beam: !!(F.guideBeam && F.guideBeam.visible), fairyYaw: F.guideOrb ? +F.guideOrb.rotation.y.toFixed(3) : null, heroYaw: (F.hero && F.hero.group) ? +F.hero.group.rotation.y.toFixed(3) : null, facing: F.player ? +(+F.player.facing).toFixed(3) : null, say: F.fairySayText || '', sayOn: !!(F.fairySayText && F.fairySayT < F.fairySayDur), sayT: +(F.fairySayT || 0).toFixed(2), sayDur: +((F.fairySayDur || 0)).toFixed(2), sayCd: +((F.fairySayCd || 0)).toFixed(2), saySx: Math.round(F._fairySx || 0), saySy: Math.round(F._fairySy || 0) } : null; };
+W.guideInfo = function(){ const t = F.guide; return t ? { id: t.id, ko: t.ko, x: +t.x.toFixed(1), z: +t.z.toFixed(1), kind: t.kind, orb: !!(F.guideOrb && F.guideOrb.visible), arrow: !!(F.guideDots && F.guideDots[0] && F.guideDots[0].visible), fairy: !!(F.guideOrb && F.guideOrb.visible), trail: !!(F.guideDots && F.guideDots[0] && F.guideDots[0].visible), beam: !!(F.guideBeam && F.guideBeam.visible), fairyYaw: F.guideOrb ? +F.guideOrb.rotation.y.toFixed(3) : null, fairyKind: F._fairyKind || null, fairyClip: F._fairyClip || null, wings: F.guideWings ? F.guideWings.length : 0, heroYaw: (F.hero && F.hero.group) ? +F.hero.group.rotation.y.toFixed(3) : null, facing: F.player ? +(+F.player.facing).toFixed(3) : null, say: F.fairySayText || '', sayOn: !!(F.fairySayText && F.fairySayT < F.fairySayDur), sayT: +(F.fairySayT || 0).toFixed(2), sayDur: +((F.fairySayDur || 0)).toFixed(2), sayCd: +((F.fairySayCd || 0)).toFixed(2), saySx: Math.round(F._fairySx || 0), saySy: Math.round(F._fairySy || 0) } : null; };
 
 /* ---- v72(#53088): 요정 짧은 말풍선 — 상황별 한 줄 · 8~12초 쿨다운 · 클릭/이벤트 트리거 (전투·시야 방해 0) ---- */
 const FAIRY_LINES = ['이쪽이야! ✨', '강아지가 기다려!', '오락실 가 볼까?', '앞에 적 조심!', '잘했어! 💛', '보물 상자다!'];
@@ -2215,8 +2242,8 @@ W.updateField = function(dt, input){
       while (_fd > Math.PI) _fd -= TAU; while (_fd < -Math.PI) _fd += TAU;
       Fd.guideOrb.rotation.y += _fd * Math.min(1, dt * 12);
       Fd.guideOrb.rotation.z = Math.sin(t * 2.2) * 0.07;
-      if (Fd.guideWings) { Fd.guideWings[0].rotation.z = -(0.28 + 0.42 * flap); Fd.guideWings[1].rotation.z = (0.28 + 0.42 * flap); }
-      if (Fd._fairyMixer) Fd._fairyMixer.update(dt); /* v93(#55107): 미니 큐브 여우 idle 모션 */
+      if (Fd.guideWings && Fd.guideWings.length >= 2) { Fd.guideWings[0].rotation.z = -(0.28 + 0.42 * flap); Fd.guideWings[1].rotation.z = (0.28 + 0.42 * flap); }
+      if (Fd._fairyMixer) Fd._fairyMixer.update(dt); /* v95: 미니 드래곤 Flying 날갯짓(폴백 사자 idle) */
       /* 흐르는 황금빛 점선 — 히어로 발밑에서 목표 쪽으로 */
       const dn = Fd.guideDots ? Fd.guideDots.length : 0; const span = Math.min(dl - 0.4, 8.2); const flow = (t * 2.6) % 1;
       for (let i = 0; i < dn; i++) {
