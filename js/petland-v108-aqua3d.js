@@ -29,6 +29,7 @@ const SURF_Y = AWH / 2 * S + 2.5;    /* v93(#55048): 수면 천장 = 26.5 (v106 
 const VIEW_H_BASE = 18.25;           /* v106 AQ_VIEW_MAX_HLOG(1825 logical px) = 기존 최대 줌아웃 시야 (world) */
 const GROW_ZOOM_START = 77, GROW_ZOOM_END = 136.5;  /* G.size(px): Lv.7 복어 → Lv.14 대왕상어 최종 크기까지 부드럽게 확장 */
 const CAM_PITCH = 0.22;              /* 수평선 아래 약 12.6° 내려다보는 3/4 옆뷰 (12~20° 범위) */
+const FOG_REF_DIST = 16.2;           /* v95(#55298): 기준 카메라 거리(기본 440×720·zoom 1×) — 안개 밀도를 camZ 에 반비례시켜 어느 줌에서도 z=0 수영 평면의 안개 농도가 같게 유지된다 */
 /* v55(#43309): 6챕터 바이옴 — 5스테이지마다 물빛·안개·조명·햇빛 기둥·코스틱 팔레트 로테이션 */
 const BIOMES = [
   { name: '산호초 맑은 바다',  bg: 0x0d7fa6, fog: 0x209acc, fogD: 0.022, hemiSky: 0xfff6ed, hemiGround: 0x82b4ef, hemiInt: 0.64, sun: 0xfff3d6, sunInt: 0.87, skirt: 0x118ab4, surface: 0xffffff, ray: 0xffffff, caustic: 0xfffbe0, vignette: 0xffffff, backdrop: 0xffffff, sand: 0xffffff },
@@ -891,10 +892,16 @@ function frame(dt){
   cam.position.set(cx + shx, cy + camYOff + shy, camZ);
   cam.lookAt(cx + shx, cy + shy, 0);
   cam.fov = 38; cam.near = 0.1; cam.far = Math.max(90, H * 3.2); cam.updateProjectionMatrix();
+  /* v95(#55298): 아쿠아 줌아웃 안개 완치 — 멀리 축소할수록 카메라 거리(H ≈ camZ)가 멀어져 FogExp2 가 '나'와 주변 물고기까지 뿌옇게 삼키던 버그.
+     FogExp2 밀도를 카메라 거리에 반비례(× FOG_REF_DIST / H)시켜 수영 평면(z=0)의 안개 광학 농도 density×H 를 항상 일정하게 맞춘다 → 0.12× 까지 줌아웃해도 나·주변은 쨍하게, 먼 산호초만 은은하게. */
+  if (scene.fog) {
+    const _bd = (A3.biome && A3.biome.fogD) || 0.022;
+    scene.fog.density = Math.max(0.0004, Math.min(0.09, _bd * (FOG_REF_DIST / Math.max(1, H))));
+  }
   /* v93(#55048): 넓은 바다 — 그림자 카메라(±16)가 플레이어를 따라가게 */
   if (A3.sun) { A3.sun.position.set(cx + 4.5, cy + 16, 10); A3.sun.target.position.set(cx, cy - 2, 0); try { A3.sun.target.updateMatrixWorld(); } catch (e) {} }
   const pitchDeg = Math.atan2(camYOff, camZ) * 180 / Math.PI;
-  A3.camInfo = { H: +H.toFixed(2), cx: +cx.toFixed(2), cy: +cy.toFixed(2), cz: +cy.toFixed(2), viewHpx: Math.round(viewHpx), viewH: +viewH.toFixed(2), pitchDeg: +pitchDeg.toFixed(1), growZoom: +growZoom.toFixed(3), tank: { top: TANK_TOP, bot: TANK_BOT } };
+  A3.camInfo = { H: +H.toFixed(2), cx: +cx.toFixed(2), cy: +cy.toFixed(2), cz: +cy.toFixed(2), viewHpx: Math.round(viewHpx), viewH: +viewH.toFixed(2), pitchDeg: +pitchDeg.toFixed(1), growZoom: +growZoom.toFixed(3), tank: { top: TANK_TOP, bot: TANK_BOT }, fogD: scene.fog ? +scene.fog.density.toFixed(5) : null, zoomEff: +(G.zoomEff || 1).toFixed(3) };
   /* 화면 밖 컬링 범위 (월드 단위) */
   const vwU = (aw / Math.max(0.05, scale)) * S, vhU = viewH;
   const hx = vwU * 0.5 + 1.2, hy = vhU * 0.5 + 1.6;
@@ -988,10 +995,26 @@ function frame(dt){
   const wantArt = _spG ? ('sp_' + _spG) : playerArtFor(G.lv); A3.playerWantArt = wantArt; A3.playerSpecies = _spG;
   const _wantFile = fishFileFor(wantArt, 0);
   if (!A3.playerEnt || A3.playerArt !== wantArt || (_wantFile && A3.fishSrc[_wantFile] && A3.playerEnt.tpl.key !== _wantFile)) {
-    if (A3.playerEnt) { const old = A3.playerEnt; try { A3.playerEnt = null; old.mixer && old.mixer.stopAllAction(); A3.scene.remove(old.root); } catch (e) {} }
+    if (A3.playerEnt) { const old = A3.playerEnt; try { A3.playerEnt = null; old.mixer && old.mixer.stopAllAction(); A3.scene.remove(old.root); if (old._fogMats) old._fogMats.forEach(m => { try { m.dispose(); } catch (e3) {} }); } catch (e) {} }
     A3.playerArt = null;
     const k = fishFileFor(wantArt, 0); const tpl = A3.fishSrc[k];
-    if (tpl) { const ne = buildFishEntity(tpl, {}); if (ne) { ne.yaw = Math.PI / 2; ne.pitch = 0; ne.bankRoll = 0; A3.scene.add(ne.root); A3.playerEnt = ne; A3.playerArt = wantArt; } }
+    if (tpl) {
+      const ne = buildFishEntity(tpl, {});
+      if (ne) {
+        ne.yaw = Math.PI / 2; ne.pitch = 0; ne.bankRoll = 0;
+        /* v95(#55298): 플레이어 물고기 전용 재질 클론 + material.fog = false — 어느 줌에서도 '나'는 안개에 뿌옇게 먹히지 않는다 */
+        try {
+          const fogMats = [];
+          ne.model.traverse(o => {
+            if (!(o.isMesh || o.isSkinnedMesh) || !o.material) return;
+            if (Array.isArray(o.material)) o.material = o.material.map(m => { const c = m.clone(); c.fog = false; c.needsUpdate = true; fogMats.push(c); return c; });
+            else { const c = o.material.clone(); c.fog = false; c.needsUpdate = true; o.material = c; fogMats.push(c); }
+          });
+          ne._fogMats = fogMats;
+        } catch (e2) {}
+        A3.scene.add(ne.root); A3.playerEnt = ne; A3.playerArt = wantArt;
+      }
+    }
   }
   const pe = A3.playerEnt;
   const pSizePx = G.size;
