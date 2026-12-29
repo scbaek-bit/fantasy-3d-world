@@ -1,0 +1,235 @@
+/* ================================================================ ?v=105
+   ① 전 게임 공통 상・하 여백 토큰 (아쿠아 최상단 바 ↔ 00:00 0px 붙음 완치 · v59 미니게임 5종 공통)
+   ② 전투 퀵슬롯 바 (회복 물약 · 펫 간식 · 수호 부적)
+   ③ 채팅 3D 머리 위 말풍선 + 좌측 미니 채팅 피드
+   ④ RPG 드랍 합산 팝
+   ⑤ 액티브 스킬 교체 시트
+   ================================================================ */
+:root{
+  --hud-top-gap: 10px;     /* 최상단 진행 바 ↔ 첫 줄 (Lv / 타이머 / 랭킹) */
+  --hud-sub-gap: 4px;      /* 타이머 ↔ 부제 (1장 산호초 바다) */
+  --hud-row-gap: 8px;      /* HUD 행 간격 */
+  --hud-bottom-gap: 12px;  /* 하단 safe-area 여백 */
+}
+
+/* ---------------------------------------------------------------- ①-1) v59 초슬림 HUD (서바이벌 · 러시 · 매치-3 · 타일킹 · 아쿠아) */
+html body #arcadePlay.v59{
+  --hud-cb: 33px;                                     /* 중앙 큰 숫자 한 줄 상자 높이 (32px × 1.04) */
+  --hud-r1: calc(var(--v59-top) + 6px + var(--hud-top-gap));           /* 6px 바 + 10px = safe+16 */
+  --hud-r2: calc(var(--hud-r1) + var(--hud-cb) + var(--hud-sub-gap) + 15px + var(--hud-row-gap));
+  --hud-r3: calc(var(--hud-r2) + 40px + var(--hud-row-gap));
+  --v59-bot: max(calc(56px + var(--hud-bottom-gap)), calc(env(safe-area-inset-bottom, 0px) + 48px + var(--hud-bottom-gap)));
+}
+/* 게임별 중앙 숫자 높이만 다르다 → 행 시작점(--hud-r2/--hud-r3)을 같은 토큰 식으로 다시 계산 */
+html body #arcadePlay.v59[data-game="match3"],
+html body #arcadePlay.v59 #v59Hud[data-game="match3"]{
+  --hud-cb: 27px;                                     /* 26px × 1.04 */
+  --hud-r2: calc(var(--hud-r1) + var(--hud-cb) + var(--hud-sub-gap) + 15px + var(--hud-row-gap));
+  --hud-r3: calc(var(--hud-r2) + 40px + var(--hud-row-gap));
+}
+html body #arcadePlay.v59[data-game="aqua"],
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"]{
+  --hud-cb: 23px;                                     /* 22px × 1.05 */
+  --hud-r2: calc(var(--hud-r1) + var(--hud-cb) + var(--hud-sub-gap) + 15px + var(--hud-row-gap));
+  --hud-r3: calc(var(--hud-r2) + 40px + var(--hud-row-gap));
+}
+
+/* 첫 줄: Lv · 타이머 · 랭킹 칩 — 최상단 바 아래 --hud-top-gap(10px) */
+html body #arcadePlay.v59 #v59Hud .v59-lv,
+html body #arcadePlay.v59 #v59Hud .v59-chips,
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-lv,
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-chips,
+html body #arcadePlay.v59 #v59Hud[data-game="match3"] .v59-lv,
+html body #arcadePlay.v59 #v59Hud[data-game="match3"] .v59-chips,
+html body #arcadePlay.v59 #v59Hud[data-game="survival"] .v59-lv,
+html body #arcadePlay.v59 #v59Hud[data-game="survival"] .v59-chips,
+html body #arcadePlay.v59 #v59Hud[data-game="rush"] .v59-lv,
+html body #arcadePlay.v59 #v59Hud[data-game="rush"] .v59-chips,
+html body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-lv,
+html body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-chips { top: var(--hud-r1) !important; }
+
+html body #arcadePlay.v59 #v59Hud .v59-center,
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-center,
+html body #arcadePlay.v59 #v59Hud[data-game="match3"] .v59-center,
+html body #arcadePlay.v59 #v59Hud[data-game="survival"] .v59-center,
+html body #arcadePlay.v59 #v59Hud[data-game="rush"] .v59-center,
+html body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-center { top: var(--hud-r1) !important; gap: var(--hud-sub-gap) !important; }
+html body #arcadePlay.v59 #v59Hud .v59-center b { line-height: 1.04 !important; }
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-center b { line-height: 1.05 !important; }
+html body #arcadePlay.v59 #v59Hud .v59-center span { line-height: 1.2 !important; }
+
+/* 둘째 줄: ← 뒤로가기 버튼 */
+html body #arcadePlay.v59 #v59Hud .v59-back { top: var(--hud-r2) !important; }
+/* 셋째 줄: 슬롯 칩 줄 (서바이벌 · 매치-3) */
+html body #arcadePlay.v59 #v59Hud .v59-slots,
+html body #arcadePlay.v59 #v59Hud[data-game="survival"] .v59-slots,
+html body #arcadePlay.v59 #v59Hud[data-game="match3"] .v59-slots { top: var(--hud-r3) !important; }
+/* 같은 행 배치 게임 (아쿠아 · 러시) — ← 바로 오른쪽 같은 행 */
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-slots,
+html body #arcadePlay.v59 #v59Hud[data-game="rush"] .v59-slots { top: var(--hud-r2) !important; }
+/* 타일 킹: pill 줄(26px) 아래 --hud-row-gap(8px) → ← 버튼 (타일 보드와 겹침 0 유지) */
+html body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-back,
+html body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-slots { top: calc(var(--hud-r1) + 26px + var(--hud-row-gap)) !important; }
+/* 아쿠아 FRENZY 바 — ←·슬롯 줄 아래 --hud-row-gap(8px) */
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-fever { top: var(--hud-r3) !important; }
+/* 매치-3 세로 흐름 — 슬롯 줄(40px) 아래 --hud-row-gap(8px) */
+@media (orientation: portrait){
+  /* petland-match3.js 가 나중에 주입하는 `html.v104m3 ... #match3Hud.on{padding:...144px}` 를 이기려고 #arcadePlay 를 겹쳐 특이도를 올린다 */
+  html body #arcadePlay.v59[data-game="match3"]#arcadePlay #match3Hud.on { padding-top: calc(var(--hud-r3) + 40px + var(--hud-row-gap)) !important; }
+}
+
+/* ---------------------------------------------------------------- ①-2) 본게임(field · dungeon) 상・하 여백 토큰 */
+html body:is(.mode-field,.mode-dungeon) .v9-tl,
+html body:is(.mode-field,.mode-dungeon) .v9-tr { padding-top: max(24px, calc(env(safe-area-inset-top, 0px) + var(--hud-top-gap))) !important; }
+html body.mode-field #hudTL #heroHud, html body.mode-dungeon #hudTL #heroHud { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--hud-bottom-gap)) !important; }
+html body.mode-field #hud #actionCluster, html body.mode-dungeon #hud #actionCluster { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--hud-bottom-gap)) !important; }
+
+/* ================================================================ ② 전투 퀵슬롯 바 (회복 물약 · 펫 간식 · 수호 부적) */
+#v105Quick{
+  position: fixed; right: 168px; bottom: calc(env(safe-area-inset-bottom, 0px) + 136px);
+  z-index: 46; display: none; align-items: center; gap: 6px; pointer-events: auto;
+  font-family: 'Jalnan', 'yg-jalnan', '여기어때 잘난체', sans-serif;
+}
+body:is(.mode-field,.mode-dungeon) #v105Quick { display: flex; }
+body.mode-field:has(#poke.on) #v105Quick,
+body:has(.v9-modal.open) #v105Quick { opacity: .0; pointer-events: none; }
+body.hand-swap #v105Quick { right: auto; left: 12px; }
+.v105-qslot{
+  position: relative; width: 42px; height: 42px; padding: 0; border-radius: 14px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,.20); border: 1.5px solid rgba(255,255,255,.62);
+  box-shadow: 0 2px 10px rgba(6,28,36,.22), inset 0 1px 0 rgba(255,255,255,.5);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+/* style-v109-clean 의 `html body :is(button,...){overflow:hidden!important}`(0,1,2) 보다 우선 — 수량 배지·라벨이 버튼 밖으로 나온다 */
+html body .v105-qslot { overflow: visible !important; }
+.v105-qslot:active { transform: scale(.93); }
+.v105-qslot img { width: 30px; height: 30px; object-fit: contain; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(6,28,36,.4)); }
+.v105-qslot .v105-qn{
+  position: absolute; right: -4px; bottom: -4px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center; border-radius: 999px;
+  background: #1E5B52; color: #fff; font-size: 11px; font-weight: 900; line-height: 1;
+  border: 1.5px solid rgba(255,255,255,.92); box-shadow: 0 1px 3px rgba(6,28,36,.35);
+}
+.v105-qslot .v105-ql{
+  position: absolute; left: 50%; top: -15px; transform: translateX(-50%);
+  font-size: 10px; font-weight: 800; color: #fff; white-space: nowrap; letter-spacing: 0;
+  text-shadow: 0 1px 2px rgba(6,30,38,.85); pointer-events: none;
+}
+.v105-qslot .v105-qcd{
+  position: absolute; inset: -1.5px; border-radius: 14px; pointer-events: none; opacity: 0;
+  background: conic-gradient(rgba(8,20,26,.62) calc(var(--p, 0) * 1%), transparent 0);
+}
+.v105-qslot.cool .v105-qcd { opacity: 1; }
+.v105-qslot.empty { filter: grayscale(.75); opacity: .62; }
+.v105-qslot.on-buff { box-shadow: 0 0 0 2px #FFE066, 0 2px 10px rgba(6,28,36,.22); }
+.v105-qslot .v105-qbuff{
+  position: absolute; left: 50%; top: -30px; transform: translateX(-50%); display: none;
+  padding: 1px 6px; border-radius: 999px; background: #FFE066; color: #4A2A00; font-size: 10px; font-weight: 900; white-space: nowrap;
+}
+.v105-qslot.on-buff .v105-qbuff { display: block; }
+.v105-qslot.pop { animation: v105QPop .24s cubic-bezier(.2,1.7,.4,1); }
+@keyframes v105QPop { 0% { transform: scale(1); } 45% { transform: scale(1.16); } 100% { transform: scale(1); } }
+
+/* ================================================================ ③ 채팅 3D 말풍선 + 미니 채팅 피드 */
+#v105ChatLayer{ position: fixed; inset: 0; pointer-events: none; z-index: 64; overflow: hidden; }
+body:not(.mode-field) #v105ChatLayer .v105-chatb { display: none; }
+.v105-chatb{
+  position: absolute; left: 0; top: 0; max-width: 196px; box-sizing: border-box;
+  padding: 6px 11px 7px; border-radius: 15px; background: #FAF8F4; border: 0;
+  box-shadow: 0 6px 16px rgba(14,36,32,.22);
+  font-family: 'Jalnan', 'yg-jalnan', '여기어때 잘난체', sans-serif; color: #1F2A28;
+  text-align: center; will-change: transform, opacity;
+}
+.v105-chatb .v105-cb-name{
+  display: block; font-size: 10.5px; font-weight: 900; color: #1E5B52; line-height: 1.1; margin-bottom: 2px;
+  max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.v105-chatb .v105-cb-text{
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 13px; font-weight: 800; line-height: 1.26; word-break: break-word; white-space: normal;
+}
+.v105-chatb::after{
+  content: ''; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%);
+  border: 7px solid transparent; border-top-color: #FAF8F4; border-bottom: 0;
+}
+
+#v105MiniFeed{
+  position: fixed; z-index: 45; display: flex; flex-direction: column; gap: 4px; pointer-events: none;
+  max-width: 58vw; font-family: 'Jalnan', 'yg-jalnan', '여기어때 잘난체', sans-serif;
+}
+#v105MiniFeed .v105-feed-row{
+  display: inline-flex; align-items: baseline; gap: 5px; max-width: 100%;
+  padding: 4px 9px; border-radius: 999px; background: rgba(16,36,32,.60); color: #fff;
+  font-size: 12px; font-weight: 800; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: 0 2px 8px rgba(6,28,36,.25); animation: v105FeedIn .18s ease-out both;
+}
+#v105MiniFeed .v105-feed-row b{ color: #8FF0DC; font-weight: 900; flex: 0 0 auto; }
+#v105MiniFeed .v105-feed-row span{ overflow: hidden; text-overflow: ellipsis; }
+#v105MiniFeed .v105-feed-row.me b{ color: #FFE27A; }
+#v105MiniFeed .v105-feed-row.out{ opacity: 0; transition: opacity .5s ease; }
+body:has(#chatDrawer.open) #v105MiniFeed { display: none; }
+@keyframes v105FeedIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+
+/* ================================================================ ④ 드랍 합산 팝 */
+#v105LootPopLayer{ position: fixed; inset: 0; pointer-events: none; z-index: 62; overflow: hidden; }
+.v105-lootpop{
+  position: absolute; left: 0; top: 0; transform: translate(-50%, -50%);
+  font-family: 'Jalnan', 'yg-jalnan', '여기어때 잘난체', sans-serif; font-weight: 900; white-space: nowrap;
+  line-height: 1; will-change: transform, opacity; text-align: center;
+}
+.v105-lootpop b{
+  display: inline-block; font-size: 20px; letter-spacing: 0; color: var(--lc, #FFD43B);
+  -webkit-text-stroke: 5px #FFFFFF; paint-order: stroke fill;
+  text-shadow: 0 2px 0 rgba(24,24,27,.9), 0 0 10px rgba(0,0,0,.35);
+  transition: transform .07s ease-out;
+}
+.v105-lootpop.bump b{ transform: scale(1.22); }
+.v105-lootpop small{ display: block; font-size: 12px; color: #fff; -webkit-text-stroke: 3px #18181b; paint-order: stroke fill; margin-top: 1px; }
+
+/* ================================================================ ⑤ 액티브 스킬 교체 시트 */
+#v105SkillSheet{ position: fixed; inset: 0; z-index: 120; display: none; align-items: flex-end; justify-content: center; background: rgba(8,22,20,.42); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+#v105SkillSheet.open{ display: flex; }
+#v105SkillSheet .v105-ss-card{
+  width: min(420px, 100vw); max-height: 78dvh; overflow-y: auto; box-sizing: border-box;
+  padding: 16px 14px calc(16px + env(safe-area-inset-bottom, 0px)); border-radius: 24px 24px 0 0;
+  background: #FCFAF7; color: #1F2A28; font-family: 'Jalnan', 'yg-jalnan', '여기어때 잘난체', sans-serif;
+  box-shadow: 0 -12px 40px rgba(8,22,20,.28);
+}
+#v105SkillSheet .v105-ss-head{ display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+#v105SkillSheet .v105-ss-head b{ font-size: 17px; font-weight: 900; color: #1E5B52; }
+#v105SkillSheet .v105-ss-head button{ width: 34px; height: 34px; border-radius: 50%; border: 0; background: #EAF2EF; color: #1E5B52; font-size: 15px; font-weight: 900; cursor: pointer; }
+#v105SkillSheet .v105-ss-sub{ font-size: 12px; color: #5E736F; margin: 0 0 10px; }
+#v105SkillSheet .v105-ss-item{
+  display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; text-align: left;
+  padding: 11px 12px; margin-bottom: 8px; border-radius: 16px; border: 1.5px solid #DCE8E4; background: #fff;
+  cursor: pointer; font-family: inherit; color: inherit;
+}
+#v105SkillSheet .v105-ss-item.on{ border-color: #1E5B52; background: #EAF6F2; }
+#v105SkillSheet .v105-ss-ico{ width: 42px; height: 42px; flex: 0 0 42px; border-radius: 13px; background: #EAF2EF; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+#v105SkillSheet .v105-ss-ico img{ width: 32px; height: 32px; object-fit: contain; }
+#v105SkillSheet .v105-ss-info{ flex: 1 1 auto; min-width: 0; }
+#v105SkillSheet .v105-ss-info b{ display: block; font-size: 14px; font-weight: 900; color: #16332E; }
+#v105SkillSheet .v105-ss-info small{ display: block; font-size: 11.5px; font-weight: 700; color: #5E736F; line-height: 1.3; margin-top: 2px; }
+#v105SkillSheet .v105-ss-tag{ flex: 0 0 auto; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 900; background: #EAF2EF; color: #1E5B52; }
+#v105SkillSheet .v105-ss-item.on .v105-ss-tag{ background: #1E5B52; color: #fff; }
+#v105RadialSwap{ background-image: none !important; }
+#v105RadialSwap .ico{ display: grid; place-items: center; }
+
+/* ================================================================ ⑥ 오프닝 시네마 UI — 무테두리 60% · 딥틸 #1E5B52 · 잘난체 통일 */
+html body .v96-cut .cut-letterbox { background: #12302B !important; }
+html body .v96-cut .cut-vignette { box-shadow: inset 0 0 150px 34px rgba(18,48,43,.5) !important; }
+html body .v96-cut .cut-caption {
+  background: rgba(30,91,82,.60) !important; border: 0 !important; border-radius: 20px !important;
+  padding: 13px 16px 14px !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body .v96-cut .cut-caption span { color: #CDEFE5 !important; font-family: 'Jalnan', 'yg-jalnan', '여기어때 잘난체', sans-serif !important; font-size: 12px !important; margin-bottom: 4px !important; letter-spacing: 0 !important; }
+html body .v96-cut .cut-caption p { font-family: 'Jalnan', 'yg-jalnan', '여기어때 잘난체', sans-serif !important; font-size: clamp(16px, 4.4vw, 21px) !important; color: #FAF8F4 !important; text-shadow: none !important; line-height: 1.42 !important; }
+html body .v96-cut .cut-skip, html body .v96-cut .cut-pause {
+  background: rgba(30,91,82,.60) !important; color: #FAF8F4 !important; border: 0 !important; border-radius: 999px !important;
+  font-family: 'Jalnan', 'yg-jalnan', '여기어때 잘난체', sans-serif !important; font-size: 13px !important; font-weight: 800 !important;
+  padding: 9px 16px !important; box-shadow: none !important; -webkit-appearance: none; appearance: none;
+}
+html body .v96-cut .cut-progress { background: rgba(30,91,82,.55) !important; border: 0 !important; height: 6px !important; border-radius: 999px !important; }
+html body .v96-cut .cut-progress i { background: #FAF8F4 !important; }

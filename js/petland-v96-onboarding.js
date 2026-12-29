@@ -88,6 +88,7 @@ function setupProps(){
     T.pets.forEach(({pet}) => { pet.group.visible = false; });
     T.pets = [];
     CS.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try { CS._hemi = T.scene.children.find(o => o.isHemisphereLight) || null; CS._prevExp = W.renderer ? W.renderer.toneMappingExposure : 1.0; } catch (e) { CS._hemi = null; CS._prevExp = 1.0; }
     const cls = (D.game.hero || {}).cls || 'knight';
     if (W.makeClassHero) { const h = W.makeClassHero(cls, { height: 1.45 }); if (h) { h.group.position.set(-1.1, 0, 2.9); h.group.rotation.y = 0.25; h.group.visible = false; T.scene.add(h.group); CS.hero = h; } }
     if (W.makePet) { const lead = D.leader?.(); const pt = W.makePet(lead?.key || 'dog', { height: 0.86 }); if (pt) { pt.group.position.set(0.35, 0, 2.95); pt.group.rotation.y = -0.2; pt.group.visible = false; T.scene.add(pt.group); CS.pet = pt; } }
@@ -124,6 +125,8 @@ function cleanupProps(){
   }
   try { const T = W.title; if (T && T.scene) { if (CS.hero) { if(CS.hero.dispose)CS.hero.dispose(); else {CS.hero.mixer?.stopAllAction();CS.hero.mixer?.uncacheRoot(CS.hero.model); CS.hero.model?.traverse(o=>{if(o.isMesh)o.material?.dispose();});} T.scene.remove(CS.hero.group); } if (CS.pet) { CS.pet.dispose?.(); CS.pet.mats?.forEach(m=>m.dispose()); T.scene.remove(CS.pet.group); } if (CS.basket) { T.scene.remove(CS.basket.g); const mats=new Set(); CS.basket.g.traverse(o=>{o.geometry?.dispose(); if(o.material)mats.add(o.material);}); mats.forEach(m=>m.dispose()); } } } catch (e) {}
   CS.hero = null; CS.pet = null; CS.basket = null;
+  /* v105: 시네마용 PBR 조명/노출 원복 */
+  try { if (W.title && W.title.sun) W.title.sun.intensity = 1.05; if (CS._hemi) CS._hemi.intensity = 0.46; if (W.renderer) W.renderer.toneMappingExposure = (CS._prevExp != null ? CS._prevExp : 1.0); } catch (e) {}
 }
 function setCutBeat(beat){
   CS.beat = beat;
@@ -137,9 +140,14 @@ function cutStep(dt){
   if (frame.done) return;
   const t = frame.t, delta = frame.paused || document.hidden ? 0 : Math.min(.1, dt);
   const ease = (a,b) => THREE.MathUtils.smoothstep(t,a,b);
-  const approach = ease(2.3,5.3), trot = ease(9.7,12.2);
+  const approach = ease(2.3,5.0), trot = ease(9.4,11.9);
+  /* v105: 간식 앞에서 멈춰 고개 숙여 냠냠(6.25~6.95) → 기쁘게 폴짝(7.0~8.3) → 영웅 옆으로 합류 */
+  const eatAmt = THREE.MathUtils.smoothstep(t, 6.25, 6.85), eatDone = t >= 6.95;
+  const hopT = Math.max(0, t - 7.0); const hop = (hopT > 0 && hopT < 1.35) ? Math.abs(Math.sin(hopT / 0.42 * Math.PI)) * Math.max(0, 1 - hopT / 1.5) : 0;
   const close = CS.reduced ? 0 : ease(0,6) - ease(10,14.8);
   const cam = W.title.cam;
+  /* v105: 본게임 PBR 색톤(sun 1.38 · exposure 1.06)으로 통일 */
+  try { if (W.title.sun) W.title.sun.intensity = 1.38; if (CS._hemi) CS._hemi.intensity = 0.26; if (W.renderer) W.renderer.toneMappingExposure = 1.06; } catch (e) {}
   // Keep the same eyeline and screen direction throughout the dolly.
   cam.fov = 40;
   const distance = Math.max(4.15, 4.42 / cam.aspect) - close * 0.38;
@@ -158,11 +166,22 @@ function cutStep(dt){
   if (CS.pet) {
     const p = CS.pet;
     p.group.visible = true;
-    p.group.position.set(1.95 - approach * 0.95 - trot * 0.56,0.035,1.1 + approach * 0.84 + trot * 0.47);
-    p.group.rotation.y = -0.7 - 0.48 * approach + 0.26 * ease(6,8) - 0.28 * trot;
-    p.setState?.((t>2.3 && t<5.3) || (t>9.7 && t<12.2) ? 'walk' : 'idle');
+    /* 간식 앞에서 멈추고(도착 0.95, 2.0) → 고개 숙여 냠냠 → 제자리 폴짝 → 영웅 옆(0.44, 2.41)으로 합류 — 어느 순간에도 간식을 밟지 않는다 */
+    let px = 1.95 - approach * 1.0 - trot * 0.51;
+    let pz = 1.1 + approach * 0.90 + trot * 0.41;
+    if (eatAmt > 0 && !eatDone) { px -= eatAmt * 0.16; pz += eatAmt * 0.12; }
+    p.group.position.set(px, 0.035 + hop * 0.17, pz);
+    p.group.rotation.y = -0.7 - 0.48 * approach + 0.26 * ease(6,8) - 0.28 * trot - (eatAmt > 0 && !eatDone ? 0.3 * eatAmt : 0);
+    p.group.rotation.x = (eatAmt > 0 && !eatDone ? 0.52 * eatAmt : 0) + hop * 0.10;
+    const _sq = 1 + hop * 0.12; p.group.scale.set(1 / Math.sqrt(_sq), _sq, 1 / Math.sqrt(_sq));
+    p.setState?.((t > 2.3 && t < 5.0) || (t > 9.4 && t < 11.9) ? 'walk' : (hopT > 0 && hopT < 1.35 ? 'cheer' : 'idle'));
     p.update?.(delta);
   }
+  /* 냠냠 하트/POP · 포식 폴짝 · 합류 POP — 시네마 중(body.cutting)에는 #emoteLayer 가 숨겨지므로 CPL_POP(이중 스티커)로 띄운다 */
+  const cutPop = (txt, sub, kind, wx, wy, wz) => { try { const cam = W.title.cam; const v = new THREE.Vector3(wx, wy, wz).project(cam); const sx = (v.x * 0.5 + 0.5) * window.innerWidth, sy = (-v.y * 0.5 + 0.5) * window.innerHeight; if (window.CPL_POP) window.CPL_POP.show(txt, sub, kind, sx, sy); } catch (e) {} };
+  if (!CS._ate && t >= 6.35) { CS._ate = true; cutPop('냠!', '냠냠', 'levelup', 0.62, 1.02, 2.32); }
+  if (!CS._joy && t >= 7.05) { CS._joy = true; cutPop('냠냠!', '배불러~', 'combo', 0.9, 1.25, 2.05); }
+  if (!CS._join && t >= 11.9) { CS._join = true; cutPop('함께!', '출발', 'dodge', 0.05, 1.5, 2.4); }
   if (CS.basket) {
     const B = CS.basket;
     B.g.visible = true;
@@ -171,14 +190,18 @@ function cutStep(dt){
     B.lid.rotation.x = -1.1 - 0.55 * ease(4.7,5.8);
     B.glow.visible = false;
     B.pl.intensity = 0.28;
-    // A biscuit tumbles over the rim, bounces once and rolls to a stop.
-    const crumb = B.snacks[0], roll = ease(5.5,7.3);
-    const fall = Math.min(1, Math.max(0,(t-5.5)/1.05));
-    const bounce = Math.min(1, Math.max(0,(t-6.55)/0.43));
-    crumb.position.set(0.23 + 0.42 * roll,
-      0.55 + 2.1 * fall - 2.53 * fall * fall + 0.54 * bounce * (1-bounce),
-      0.07 + 1.18 * roll);
+    /* 비스킷이 바구니 가장자리를 넘어 통통 튀어 간식 자리(월드 0.48, 2.28)에 안착 → 고개 숙인 펫이 냠냠(축소·소멸) */
+    const crumb = B.snacks[0], roll = ease(5.3,6.4);
+    const fall = Math.min(1, Math.max(0,(t-5.3)/0.62));
+    const bounce = Math.min(1, Math.max(0,(t-5.95)/0.30));
+    crumb.position.set(0.23 + 0.673 * roll,
+      0.55 + 2.0 * fall - 2.44 * fall * fall + 0.5 * bounce * (1-bounce),
+      0.07 + 1.43 * roll);
     crumb.rotation.x = roll * 6;
+    const _sc = eatDone ? 0 : Math.max(0.03, 1 - eatAmt * 0.97);
+    crumb.scale.setScalar(_sc);
+    crumb.visible = !eatDone;
+    crumb.rotation.z = eatAmt > 0 && !eatDone ? Math.sin(t * 38) * 0.35 : 0;
   }
   $('#v96CutBar').style.width = (100*t/CS.total) + '%';
   CS.el.style.setProperty('--fade', String(ease(14.62,15)));
@@ -206,6 +229,7 @@ V96.openCutscene = function(onDone){
     '<div class="cut-progress"><i id="v96CutBar"></i></div>';
   document.body.appendChild(m); document.body.classList.add('cutting');
   CS.active = true; CS.t = 0; CS.beat = -1; CS.el = m; CS.done = onDone || null; CS.total=D.Cinematic.opening.duration;
+  CS._ate = false; CS._joy = false; CS._join = false;
   setupProps();
   CS.timeline=D.Cinematic.create(D.Cinematic.opening,{
     shot:(b)=>{if(b>=0)setCutBeat(b);},

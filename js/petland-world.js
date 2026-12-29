@@ -2548,10 +2548,13 @@ W.hitRock = function(rock, dmg){
   if (fx) { fx.burst(rock.x, rock.baseY + 0.3, rock.z, { color: 0xb9c0cc, count: 26, speed: 4.6, up: 3.6, size: 0.36, life: 0.7, tex: 'smoke_03' }); fx.burst(rock.x, rock.baseY + 0.4, rock.z, { color: 0xe8ecf2, count: 14, speed: 4.0, up: 3.0, size: 0.3, life: 0.55, tex: 'star_08' }); fx.ring(rock.x, rock.z, { color: 0xd8e0ea, r0: 0.4, r1: 2.4 + rock.sc, life: 0.4 }); }
   try { const S = window.GameAudio || {}; if (S.clash) S.clash(); if (S.boom) S.boom(); } catch (e) {}
   try { const FXb = D.FX || window.FX; if (FXb && FXb.boomAt && Fd.cam) FXb.boomAt({ x: rock.x, y: 0.8, z: rock.z }, Fd.cam, { intensity: 0.85, text: '쾅!', color: '#d8e0ea', kind: 'flare', sound: false, shake: false }); } catch (e) {}
-  const g = D.game; const coins = 6 + Math.floor(Math.random() * 10); g.coins += coins; try { D.trackDaily && D.trackDaily('coinsEarned', coins); } catch (e) {}
-  let dropTxt = '+' + coins + ' 코인';
-  const stoneChance = 0.45; if (Math.random() < stoneChance) { g.treats = (g.treats || 0) + 1; dropTxt += ' · 강화석 +1'; }
-  try { if (D.UI && D.UI.floatTextWorld) D.UI.floatTextWorld(dropTxt, rock.x, 1.9, rock.z, '#ffe08a', Fd.cam); } catch (e) {}
+  const g = D.game; const coins = 6 + Math.floor(Math.random() * 10);
+  /* v105: 바위 드랍도 발밑에 코인·진화 사탕·물약(낮은 확률)으로 떨어진다 */
+  const rdrops = [{ kind: 'coin', n: coins }];
+  if (Math.random() < 0.45) rdrops.push({ kind: 'treat', n: 1 });
+  if (Math.random() < 0.16) rdrops.push({ kind: 'potion', n: 1 });
+  if (W.Loot && W.Loot.drop) W.Loot.drop('field', rdrops, rock.x, rock.z);
+  else { g.coins += coins; try { D.trackDaily && D.trackDaily('coinsEarned', coins); } catch (e) {} if (rdrops.length > 1) g.treats = (g.treats || 0) + 1; }
   try { D.save && D.save(); if (D.UI && D.UI.refreshHud) D.UI.refreshHud(); } catch (e) {}
   Fd.kick = Math.max(Fd.kick || 0, 0.22);
   Fd.lastRock = { hp: 0, maxHp: rock.maxHp, x: rock.x, z: rock.z, broke: true, coins, at: performance.now() };

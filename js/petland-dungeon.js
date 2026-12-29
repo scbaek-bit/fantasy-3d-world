@@ -714,7 +714,13 @@ function damageMob(m, dmg, col){
     m.alive = false; m.dying = true; m.dieT = 0.7; m.state = 'die';
     if (m.acts.die) { try { m.acts.die.reset(); m.acts.die.setLoop(THREE.LoopOnce, 1); m.acts.die.clampWhenFinished = true; m.acts.die.play(); m.cur = 'die'; } catch (e) {} }
     G.runRewards.mobs = (G.runRewards.mobs || 0) + 1;
-    const gold = 4 + Math.floor(Math.random() * 8) + Math.floor(G.rooms[m.room].id * 1.5); D.game.coins += gold; G.runRewards.coins += gold;
+    const gold = 4 + Math.floor(Math.random() * 8) + Math.floor(G.rooms[m.room].id * 1.5);
+    /* v105: 던전 몹 드랍 — 코인 + 확률로 진화 사탕/물약/부적 */
+    const dgDrops = [{ kind: 'coin', n: gold, on: (n) => { try { G.runRewards.coins += n; } catch (e) {} } }];
+    if (Math.random() < 0.22) dgDrops.push({ kind: 'treat', n: 1 });
+    if (Math.random() < 0.14) dgDrops.push({ kind: 'potion', n: 1 });
+    if (Math.random() < 0.06) dgDrops.push({ kind: 'charm', n: 1 });
+    if (W.Loot && W.Loot.drop) W.Loot.drop('dungeon', dgDrops, m.x, m.z); else { D.game.coins += gold; G.runRewards.coins += gold; }
     if (G.fx) G.fx.ring(m.x, m.z, { color: 0xffe08a, r0: 0.2, r1: 1.6, life: 0.35 });
     try { window.GameAudio && window.GameAudio.monsterDie && window.GameAudio.monsterDie(); } catch (e) {}
     const rm = G.rooms[m.room]; if (rm && rm.mobs.every(q => !q.alive)) { rm.cleared = true; if (D.UI && D.UI.toast) D.UI.toast('『' + rm.ko + '』 정리 완료!', 'good'); }

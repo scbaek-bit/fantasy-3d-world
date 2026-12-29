@@ -508,9 +508,10 @@ function raidKill(){
   R.parts.tele.visible = false; R.beam.visible = false; R.beam2.visible = false; R.ring.visible = false;
   /* 보상: 대량 코인 분수 + 확정 희귀~전설 장비/진화 사탕 */
   const coins = 140 + Math.floor(Math.random() * 90) + ((g.daily && g.daily.day) || 1) * 10; /* v94(?v=94 밸런스): 레이드 220+130 → 140+90 (평균 295→185, -37%) — 필드 분당 골드 과잉 교정 */
-  g.coins += coins; try { D.trackDaily && D.trackDaily('coinsEarned', coins); } catch (e) {}
-  const treats = 4 + Math.floor(Math.random() * 3); g.treats += treats;
+  const treats = 4 + Math.floor(Math.random() * 3);
   try { D.addHeroXp && D.addHeroXp(60); } catch (e) {}
+  /* v105: 레이드 보상도 전부 드랍 아이템으로 — 전설 황금 기둥 + 장비 등급 빔 */
+  const drops = [{ kind: 'coin', n: coins }, { kind: 'treat', n: treats }, { kind: 'goldcandy', n: 1 }];
   let eqTxt = ''; let eqId = null;
   try {
     const cls = (g.hero || {}).cls || 'knight'; g.hero.owned = g.hero.owned || {};
@@ -519,14 +520,16 @@ function raidKill(){
     if (pool.length) {
       let tot = 0; pool.forEach(id => tot += (wt[id] || 0.2)); let r = Math.random() * tot; eqId = pool[0];
       for (const id of pool) { r -= (wt[id] || 0.2); if (r <= 0) { eqId = id; break; } }
-      g.hero.owned[eqId] = true; const ee = D.EQUIPS_BY_ID[eqId];
+      const ee = D.EQUIPS_BY_ID[eqId];
       eqTxt = (ee.rarity === 'legend' ? '전설' : ee.rarity === 'epic' ? '영웅' : '희귀') + ' 장비 「' + ee.ko + '」';
+      const _rid = eqId; drops.push({ kind: 'gear', n: 1, rarity: ee.rarity === 'legend' ? 'legend' : ee.rarity === 'epic' ? 'epic' : 'rare', text: eqTxt + ' 획득!', fn: () => { g.hero.owned[_rid] = true; try { UI.toast(eqTxt + ' 획득!', 'good'); } catch (er) {} } });
     } else if (D.EQUIPS_BY_ID && D.EQUIPS_BY_ID[cls + '_w2']) {
       const id = cls + '_w2'; g.hero.equipLv = g.hero.equipLv || {}; const lv = g.hero.equipLv[id] || 0;
       if (lv < 5) { g.hero.equipLv[id] = lv + 1; eqTxt = '전설 장비 「' + D.EQUIPS_BY_ID[id].ko + '」 +' + (lv + 1); }
+      drops.push({ kind: 'gear', n: 1, rarity: 'legend', text: eqTxt + ' 강화!', fn: () => { try { UI.toast(eqTxt + ' 강화!', 'good'); } catch (er) {} } });
     }
   } catch (e) {}
-  if (!eqTxt) { g.treats += 3; eqTxt = '진화 사탕 +3'; }
+  if (!eqTxt) { drops.push({ kind: 'treat', n: 3 }); eqTxt = '진화 사탕 +3'; }
   if (Fd.fx) {
     for (let i = 0; i < 7; i++) setTimeout(() => { try { if (Fd.fx) Fd.fx.burst(E.x + (Math.random() - 0.5) * 2.6, 2.2 + Math.random() * 1.6, E.z + (Math.random() - 0.5) * 2.6, { color: 0xffd84a, count: 22, speed: 4.6, up: 8.6, size: 0.36, life: 1.15, tex: 'star_01', grav: 12 }); } catch (e) {} }, 120 + i * 90);
     Fd.fx.ring(E.x, E.z, { color: 0xffd45e, r0: 0.6, r1: 6.8, life: 0.7, opacity: 1 });
@@ -535,9 +538,9 @@ function raidKill(){
   }
   try { if (D.Sakuga && W.svSak && Fd.scene) W.svSak(Fd.scene, 'ko_finisher', { x: E.x, y: 2.4, z: E.z, pal: 'impact_amber', size: 11, add: true }); } catch (e) {}
   Fd.hitstop = Math.max(Fd.hitstop || 0, 0.18); Fd.slowmoT = Math.max(Fd.slowmoT || 0, 0.2); Fd.kick = Math.max(Fd.kick || 0, 0.6);
-  floatAt('+' + coins + ' 코인!', E.x, 4.3, E.z, '#ffe033', true);
-  floatAt(eqTxt, E.x, 5.1, E.z, '#8fd3ff', true);
-  try { UI.toast('황금 보물 슬라임 격파! 코인 +' + coins + ' · 진화 사탕 +' + treats + ' · ' + eqTxt, 'good'); } catch (e) {}
+  if (W.Loot && W.Loot.drop) W.Loot.drop('field', drops, E.x, E.z, { boss: true });
+  else { g.coins += coins; g.treats = (g.treats || 0) + treats; }
+  try { UI.toast('황금 보물 슬라임 격파! 떨어진 황금 보물을 주워 보세요!', 'good'); } catch (e) {}
   R.bannerT = 3.4; raidBannerSet('on kill', '<span class="frb-kicker">레이드 격파!</span><b>+' + coins + ' 코인</b><em>' + eqTxt + '</em>');
   try { const S = window.GameAudio || {}; if (S.bossFanfare) S.bossFanfare(); else if (S.victory) S.victory(); if (S.jingleJackpot) S.jingleJackpot(); } catch (e) {}
   try { if (navigator.vibrate && g.settings.vibration !== false) navigator.vibrate([40, 30, 80]); } catch (e) {}
@@ -833,23 +836,25 @@ function killMob(M){
   WILD.kills++; g.flags = g.flags || {};
   const boss = M.role === 'boss';
   const snowB = !!M.snowBoss;
+  /* v105: RPG 정석 드랍 — 코인·진화 사탕·물약·부적을 발밑에 실제 아이템으로 떨어뜨린다 (2회 바운스 → 등급별 빛기둥 → 자석 흡입 → 합산 팝) */
   const coins = Math.round((boss ? 45 : 9) + Math.random() * (boss ? 25 : 8));
-  g.coins += coins; D.trackDaily && D.trackDaily('coinsEarned', coins);
-  floatAt('+' + coins + ' 코인', M.x, 2.55, M.z, '#ffe033', boss);
-  let drop = '';
-  if (Math.random() < (boss ? 1 : 0.24)) { const tr = boss ? 3 : 1; g.treats += tr; drop += ' 진화 사탕 +' + tr; }
-  if (Math.random() < (boss ? 1 : 0.12)) { const xp = D.addHeroXp(boss ? 20 : 6); if (xp && xp.ups > 0) UI.toast('모험가 레벨 업! Lv.' + xp.lvl, 'good'); drop += ' 강화 주문서'; }
+  const drops = [{ kind: 'coin', n: coins }];
+  if (Math.random() < (boss ? 1 : 0.24)) drops.push({ kind: 'treat', n: boss ? 3 : 1 });
+  if (Math.random() < (boss ? 1 : 0.12)) drops.push({ kind: 'scroll', n: 1 });
+  if (Math.random() < (boss ? 0.55 : 0.12)) drops.push({ kind: 'potion', n: 1 });
+  if (Math.random() < (boss ? 0.4 : 0.07)) drops.push({ kind: 'charm', n: 1 });
   if (boss) { D.addHeroXp(20); }
   if (snowB) {
-    /* v90: 서리 수호자 격파 보상 — 대량 코인 + 진화 사탕 + 희귀 장비 */
-    const bCoins = 140 + Math.floor(Math.random() * 60); g.coins += bCoins; g.treats = (g.treats || 0) + 4; try { D.addHeroXp(40); } catch (e) {}
-    let eqTxt2 = ''; try { const cls = (g.hero || {}).cls || 'knight'; g.hero.owned = g.hero.owned || {}; const cand = [cls + '_w1', cls + '_s1']; const id0 = cand.find(id => D.EQUIPS_BY_ID && D.EQUIPS_BY_ID[id] && !g.hero.owned[id]); if (id0) { g.hero.owned[id0] = true; const ee = D.EQUIPS_BY_ID[id0]; eqTxt2 = (ee.rarity === 'legend' ? '전설' : ee.rarity === 'epic' ? '영웅' : '희귀') + ' 장비 「' + ee.ko + '」'; } else { g.evoGold = (g.evoGold || 0) + 1; eqTxt2 = '황금 진화 사탕 +1'; } } catch (e) {}
+    /* v105: 서리 수호자 격파 보상 — 코인·사탕·희귀 장비도 드랍으로 */
+    const bCoins = 140 + Math.floor(Math.random() * 60); try { D.addHeroXp(40); } catch (e) {}
+    drops.push({ kind: 'coin', n: bCoins }, { kind: 'treat', n: 4 });
+    let eqTxt2 = ''; try { const cls = (g.hero || {}).cls || 'knight'; g.hero.owned = g.hero.owned || {}; const cand = [cls + '_w1', cls + '_s1']; const id0 = cand.find(id => D.EQUIPS_BY_ID && D.EQUIPS_BY_ID[id] && !g.hero.owned[id]); if (id0) { const ee = D.EQUIPS_BY_ID[id0]; eqTxt2 = (ee.rarity === 'legend' ? '전설' : ee.rarity === 'epic' ? '영웅' : '희귀') + ' 장비 「' + ee.ko + '」'; drops.push({ kind: 'gear', n: 1, rarity: ee.rarity === 'legend' ? 'legend' : ee.rarity === 'epic' ? 'epic' : 'rare', text: eqTxt2 + ' 획득!', fn: () => { g.hero.owned[id0] = true; try { UI.toast(eqTxt2 + ' 획득!', 'good'); } catch (er) {} } }); } else { drops.push({ kind: 'goldcandy', n: 1 }); } } catch (e) {}
     WILD.snowBossKills = (WILD.snowBossKills || 0) + 1;
-    floatAt('+' + bCoins + ' 코인', M.x, 4.2, M.z, '#ffe033', true); floatAt('사탕 +4', M.x, 4.65, M.z, '#8fe6ff', true); floatAt(eqTxt2, M.x, 5.1, M.z, '#ffd84a', true);
-    try { UI.toast('서리 수호자 격파! 코인 +' + bCoins + ' · 진화 사탕 +4 · ' + eqTxt2, 'good'); } catch (e) {}
+    try { UI.toast('서리 수호자 격파! 떨어진 보물을 주워 보세요!', 'good'); } catch (e) {}
     try { Sfx().bossFanfare && Sfx().bossFanfare(); Sfx().jingleJackpot && Sfx().jingleJackpot(); } catch (e) {}
   }
-  if (drop) floatAt(drop.trim(), M.x, 3.3, M.z, '#8fd3ff', boss);
+  if (W.Loot && W.Loot.drop) W.Loot.drop('field', drops, M.x, M.z, { boss: !!boss || snowB });
+  else { drops.forEach(d => { if (d.kind === 'coin') { g.coins += d.n; D.trackDaily && D.trackDaily('coinsEarned', d.n); } else if (d.kind === 'treat') g.treats = (g.treats || 0) + d.n; else if (d.kind === 'potion') g.potions = (g.potions || 0) + d.n; else if (d.kind === 'charm') g.charms = (g.charms || 0) + d.n; else if (d.kind === 'goldcandy') g.evoGold = (g.evoGold || 0) + d.n; else if (d.kind === 'scroll') D.addHeroXp(6 * d.n); }); }
   if (Fd.fx) { Fd.fx.burst(M.x, 1.0, M.z, { color: 0xf2ead8, count: boss ? 24 : 10, speed: boss ? 3.6 : 2.4, up: 2.4, size: boss ? 0.34 : 0.26, life: 0.5, tex: 'smoke_03' }); Fd.fx.ring(M.x, M.z, { color: 0xffe9a8, r0: 0.25, r1: boss ? 3.2 : 1.6, life: 0.35 }); Fd.fx.burst(M.x, 0.9, M.z, { color: 0xffd84a, count: boss ? 18 : 6, speed: boss ? 3.4 : 2.2, up: 4.2, size: boss ? 0.3 : 0.24, life: 0.62, tex: 'star_01', grav: 9 }); if (boss) Fd.fx.ring(M.x, M.z, { color: 0xffd45e, r0: 0.4, r1: 4.6, life: 0.5, opacity: 1 }); }
   Fd.kick = Math.max(Fd.kick || 0, boss ? 0.58 : 0.22);
   /* v83: 보스 격파 — 짧은 히트스톱 0.20s + 슬로모 0.22s + 코인·파티클 버스트 */
@@ -869,9 +874,15 @@ function killMob(M){
 function openChest(C){
   const g = D.game; C.opened = true; C.respawn = 150; if (C.model) C.model.visible = false; WILD.opened++;
   /* v89+: 설원 보물상자(snow)는 코인 90~149 + 진화 사탕 +2 + XP 16 */
-  const coins = C.snow ? 60 + Math.floor(Math.random() * 40) : 28 + Math.floor(Math.random() * 36); g.coins += coins; D.trackDaily && D.trackDaily('coinsEarned', coins); /* v94(?v=94 밸런스): 상자 40~89→28~63(평균 65→46) · 설원 90~149→60~99(평균 120→80) */
-  const tr = C.snow ? (2 + (Math.random() < 0.5 ? 1 : 0)) : (1 + (Math.random() < 0.4 ? 1 : 0)); g.treats = (g.treats || 0) + tr; D.addHeroXp(C.snow ? 16 : 10);
-  floatAt('+' + coins + ' 코인', C.x, 2.2, C.z, C.snow ? '#8fe6ff' : '#ffe033', true); floatAt('사탕 +' + tr, C.x, 2.65, C.z, '#8fe6ff', true); /* v91: 분리 */
+  const coins = C.snow ? 60 + Math.floor(Math.random() * 40) : 28 + Math.floor(Math.random() * 36); /* v94(?v=94 밸런스): 상자 40~89→28~63(평균 65→46) · 설원 90~149→60~99(평균 120→80) */
+  const tr = C.snow ? (2 + (Math.random() < 0.5 ? 1 : 0)) : (1 + (Math.random() < 0.4 ? 1 : 0)); D.addHeroXp(C.snow ? 16 : 10);
+  /* v105: 상자 보상도 드랍으로 — 코인·사탕 + 물약/부적/황금 사탕 */
+  const drops = [{ kind: 'coin', n: coins }, { kind: 'treat', n: tr }];
+  if (Math.random() < (C.snow ? 0.5 : 0.32)) drops.push({ kind: 'potion', n: 1 });
+  if (Math.random() < (C.snow ? 0.35 : 0.15)) drops.push({ kind: 'charm', n: 1 });
+  if (C.snow && Math.random() < 0.5) drops.push({ kind: 'goldcandy', n: 1 });
+  if (W.Loot && W.Loot.drop) W.Loot.drop('field', drops, C.x, C.z, { boss: !!C.snow });
+  else { g.coins += coins; g.treats = (g.treats || 0) + tr; }
   try { Sfx().jingleJackpot && Sfx().jingleJackpot(); } catch (e) {}
   const Fd = W.field; if (Fd.fx) { Fd.fx.burst(C.x, 1.0, C.z, { color: 0xffe08a, count: 22, speed: 3.0, up: 2.6, size: 0.32, life: 0.7, tex: 'star_01' }); Fd.fx.ring(C.x, C.z, { color: 0xffe08a, r0: 0.3, r1: 2.6, life: 0.5 }); }
   try { Sfx().jingleWin && Sfx().jingleWin(); } catch (e) {}
@@ -881,11 +892,11 @@ function freeCage(Cg){
   const g = D.game; Cg.freed = true; WILD.rescues++;
   const Fd = W.field;
   Cg.grp.children.filter(o => o.geometry && o.geometry.type === 'CylinderGeometry' || (o.geometry && o.geometry.type === 'TorusGeometry')).forEach(o => { o.visible = false; });
-  const coins = 20 + Math.floor(Math.random() * 20); g.coins += coins; g.treats += 1;
+  const coins = 20 + Math.floor(Math.random() * 20);
+  if (W.Loot && W.Loot.drop) W.Loot.drop('field', [{ kind: 'coin', n: coins }, { kind: 'treat', n: 1 }], Cg.x, Cg.z); else { g.coins += coins; g.treats += 1; }
   let petName = '';
   if (Math.random() < 0.35) { const pool = D.PET_KEYS.filter(k => !D.hasPet(k)); if (pool.length) { const key = pool[(Math.random() * pool.length) | 0]; D.grantPet(key); petName = D.PETS[key].ko; UI.toast('갇혔던 「' + petName + '」를 구출했어요!', 'good'); } }
   /* v91: 긴 한 줄 → 짧은 단어로 분리(+코인 / 사탕 +1 / 새 친구는 토스트) */
-  floatAt('+' + coins + ' 코인', Cg.x, 2.2, Cg.z, '#8ce690', true); floatAt('사탕 +1', Cg.x, 2.65, Cg.z, '#8fe6ff', true);
   if (petName) setTimeout(function(){ try { floatAt(petName + ' 구출!', Cg.x, 3.1, Cg.z, '#ffe033', true); } catch (e) {} }, 220);
   if (Fd.fx) { Fd.fx.burst(Cg.x, 1.0, Cg.z, { color: 0x8ce690, count: 20, speed: 2.8, up: 2.6, size: 0.3, life: 0.7, tex: 'star_06' }); Fd.fx.ring(Cg.x, Cg.z, { color: 0x8ce690, r0: 0.3, r1: 2.4, life: 0.5 }); }
   try { Sfx().capturePop && Sfx().capturePop(); } catch (e) {}
