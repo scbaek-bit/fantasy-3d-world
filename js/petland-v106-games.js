@@ -213,9 +213,11 @@ const AQ_HATCH_BUFFS = {
   growth: { ko: '통통 성장 가속', desc: '몸집 성장 +25% · 12초', col: '#8CE690' },
   xp:     { ko: '황금 아가미',   desc: 'XP 획득 ×2 · 12초',      col: '#FFD45E' }
 };
-/* v93(#55037): 내 물고기 16종 — 보유 3D GLB 물고기를 실제 플레이어 물고기로 연결 (재색칠 스킨 ❌)
-   grade: 일반/희귀/영웅/전설 한글 통일 · bonus: 장착하면 이번 판 능력치(성장·속도·XP%)에 영구 적용
-   img: assets/artpack/survival-aqua/fish-<key>.webp (같은 GLB 를 3D 렌더한 128px 아이콘) */
+/* v93(#55037): 내 물고기 — 보유 3D GLB 물고기를 실제 플레이어 물고기로 연결 (재색칠 스킨 ❌)
+   v114(#57778·#57789): assets/models/fish/cute 35종 + assets/models/golly_reef 수생 10종 = 45종 전부를 AQ_FISH_SPECIES 에 연결.
+   grade: 일반/희귀/영웅/전설(종 등급) 한글 통일 · bonus: 장착하면 이번 판 능력치(성장·속도·XP%)에 영구 적용
+   img: assets/artpack/survival-aqua/fish-<img>.webp — 17종은 실제 3D 렌더 썸네일, 나머지는 fb:1 + 기존 썸네일(img) + fx(CSS hue 필터) +
+        그라데이션 배경 폴백 → 누락 썸네일 404·깨진 아이콘 0건. cfx: 2D 캔버스 폴백용 필터, glb: 3D GLB 파일 키(AQ_SPECIES_GLB) */
 const AQ_SPECIES_GRADE = {
   common:    { ko: '일반', col: '#5C6B68', ring: '#8FA29D', order: 0 },
   rare:      { ko: '희귀', col: '#1E78B8', ring: '#4FA8E6', order: 1 },
@@ -223,7 +225,10 @@ const AQ_SPECIES_GRADE = {
   legendary: { ko: '전설', col: '#B4520A', ring: '#F4B63F', order: 3 }
 };
 const AQ_SPECIES_IMG_BASE = 'assets/artpack/survival-aqua/';
+/* v114: 신규 29종 중 만타가오리(실제 fish-manta 썸네일 有) 외 28종은 기존 3D 썸네일 + CSS 필터로 색 구분 (파일 404 0건) */
+function _aqFb(ko, grade, img, fx, bonus, desc){ return { ko: ko, grade: grade, img: img, fb: 1, fx: fx, cfx: fx, bonus: bonus, desc: desc }; }
 const AQ_FISH_SPECIES = {
+  /* ---- v93 기존 16종 (썸네일 = 실제 3D 렌더 fish-*.webp) ---- */
   clownfish:   { ko: '흰동가리',     grade: 'common',    img: 'fish-clownfish',   bonus: { speed: 4 },                      desc: '빠른 지느러미' },
   tetra:       { ko: '네온테트라',   grade: 'common',    img: 'fish-tetra',       bonus: { xpMul: 4 },                      desc: '작고 날랜 무리 물고기' },
   blue_tang:   { ko: '블루탱',       grade: 'common',    img: 'fish-blue_tang',   bonus: { growth: 4 },                     desc: '탱글탱글 몸집' },
@@ -233,19 +238,101 @@ const AQ_FISH_SPECIES = {
   cowfish:     { ko: '카우피시',     grade: 'rare',      img: 'fish-cowfish',     bonus: { growth: 8 },                     desc: '뿔 달린 튼튼한 몸' },
   jelly:       { ko: '해파리',       grade: 'rare',      img: 'fish-jelly',       bonus: { xpMul: 8 },                      desc: '몽글몽글 XP 흡수' },
   angler:      { ko: '아귀',         grade: 'epic',      img: 'fish-angler',      bonus: { xpMul: 12, growth: 4 },          desc: '심해의 유혹' },
-  koi:         { ko: '비단잉어',     grade: 'epic',      img: 'fish-koi',         bonus: { speed: 12 },                     desc: '물결처럼 유영하는 잉어' }, /* v93: 만타가오리는 옆뷰에서 날개가 정면으로 보여 납작 → 같은 영웅 등급 비단잉어로 교체 */
+  koi:         { ko: '비단잉어',     grade: 'epic',      img: 'fish-koi',         bonus: { speed: 12 },                     desc: '물결처럼 유영하는 잉어' },
   turtle:      { ko: '바다거북',     grade: 'epic',      img: 'fish-turtle',      bonus: { growth: 12 },                    desc: '은은한 거북의 성장' },
   parrot:      { ko: '앵무고기',     grade: 'epic',      img: 'fish-parrot',      bonus: { growth: 6, speed: 6, xpMul: 6 }, desc: '화려한 비늘' },
   shark:       { ko: '상어',         grade: 'legendary', img: 'fish-shark',       bonus: { speed: 14, xpMul: 6 },           desc: '바다의 사냥꾼' },
   humphead:    { ko: '쥐돔',         grade: 'legendary', img: 'fish-humphead',    bonus: { growth: 16 },                    desc: '거대한 이마' },
   swordfish:   { ko: '황새치',       grade: 'legendary', img: 'fish-swordfish',   bonus: { speed: 18 },                     desc: '바다를 가르는 창' },
-  goblin_shark:{ ko: '대왕상어',     grade: 'legendary', img: 'fish-goblin_shark',bonus: { growth: 10, speed: 10, xpMul: 8 }, desc: '심해의 제왕' }
+  goblin_shark:{ ko: '대왕상어',     grade: 'legendary', img: 'fish-goblin_shark',bonus: { growth: 10, speed: 10, xpMul: 8 }, desc: '심해의 제왕' },
+  /* ---- v114(#57778): cute_fish_pack 나머지 19종 ---- */
+  cardinal_fish:    _aqFb('카디널피시',   'common', 'fish-tetra',        'hue-rotate(325deg) saturate(1.7) brightness(1.02)', { speed: 4 },  '붉은 무리 물고기'),
+  zebra_clown_fish: _aqFb('얼룩 흰동가리', 'common', 'fish-clownfish',    'hue-rotate(18deg) saturate(.85) brightness(1.04)', { growth: 4 }, '흰 줄무늬 흰동가리'),
+  tang:             _aqFb('탱',           'common', 'fish-blue_tang',    'hue-rotate(28deg) saturate(1.25)',                  { speed: 4 },  '푸른 탱'),
+  goldfish:         _aqFb('금붕어',       'common', 'fish-koi',          'hue-rotate(-12deg) saturate(1.5) brightness(1.08)', { growth: 5 }, '동그란 금붕어'),
+  red_snapper:      _aqFb('붉돔',         'common', 'fish-clownfish',    'hue-rotate(-26deg) saturate(1.6)',                  { speed: 5 },  '붉은 도미'),
+  flatfish:         _aqFb('가자미',       'common', 'fish-yellow_tang',  'hue-rotate(52deg) saturate(.9) brightness(.95)',    { growth: 5 }, '바닥에 엎드린 가자미'),
+  turbot:           _aqFb('광어',         'common', 'fish-turtle',       'hue-rotate(22deg) saturate(.85)',                   { growth: 6 }, '넓적한 광어'),
+  fish_school:      _aqFb('물고기 떼',    'common', 'fish-tetra',        'hue-rotate(32deg) saturate(1.3)',                   { xpMul: 5 },  '떼 지어 헤엄치는 무리'),
+  fish_striped:     _aqFb('줄무늬 물고기', 'common', 'fish-tetra',        'hue-rotate(168deg) saturate(.75) brightness(1.05)', { speed: 4 },  '고운 줄무늬 물고기'),
+  blue_goldfish:    _aqFb('푸른 금붕어',  'rare',   'fish-koi',          'hue-rotate(152deg) saturate(1.7) brightness(1.04)', { xpMul: 5 },  '사파이어 금붕어'),
+  moorish_idol:     _aqFb('무어리시 돌',  'rare',   'fish-yellow_tang',  'hue-rotate(192deg) contrast(1.12) saturate(.9)',    { speed: 6 },  '검노랑 나비고기'),
+  royal_gramma:     _aqFb('로얄 그라마',  'rare',   'fish-yellow_tang',  'hue-rotate(248deg) saturate(1.6)',                  { xpMul: 7 },  '보라 왕관 물고기'),
+  mandarin_fish:    _aqFb('만다린피시',   'rare',   'fish-butterfly',    'hue-rotate(40deg) saturate(1.55)',                  { speed: 8 },  '화려한 만다린'),
+  blobfish:         _aqFb('블롭피쉬',     'rare',   'fish-cowfish',      'hue-rotate(310deg) saturate(.55) brightness(1.06)', { growth: 8 }, '몽글몽글 블롭피쉬'),
+  flower_horn:      _aqFb('꽃뿔고기',     'rare',   'fish-cowfish',      'hue-rotate(92deg) saturate(1.3)',                   { growth: 7 }, '이마에 꽃뿔이 난 고기'),
+  piranha:          _aqFb('피라냐',       'rare',   'fish-tetra',        'hue-rotate(-16deg) saturate(1.9) contrast(1.18) brightness(.94)', { speed: 7, xpMul: 4 }, '날카로운 이빨의 피라냐'),
+  betta:            _aqFb('베타',         'rare',   'fish-butterfly',    'hue-rotate(288deg) saturate(1.6) brightness(1.03)', { speed: 9 },  '흐드러진 지느러미 베타'),
+  fish_angel:       _aqFb('엔젤피시',     'rare',   'fish-butterfly',    'hue-rotate(165deg) saturate(1.35)',                 { xpMul: 6 },  '천사 날개의 엔젤피시'),
+  fish_puffer:      _aqFb('산호 복어',    'rare',   'fish-puffer',       'hue-rotate(36deg) saturate(1.35)',                  { growth: 6 }, '산호초의 동글 복어'),
+  seahorse:         _aqFb('해마',         'rare',   'fish-butterfly',    'hue-rotate(318deg) saturate(1.45) brightness(1.04)', { xpMul: 6 }, '꼬리를 감은 해마'),
+  lionfish:         _aqFb('사자고기',     'epic',   'fish-angler',       'hue-rotate(62deg) saturate(1.5) brightness(1.05)',  { xpMul: 9, speed: 4 }, '독가시 사자고기'),
+  black_lion_fish:  _aqFb('검은 사자고기', 'epic',   'fish-angler',       'hue-rotate(205deg) saturate(1.2) brightness(.92)',  { xpMul: 10 }, '검붉은 사자고기'),
+  coral_grouper:    _aqFb('산호 바리',    'epic',   'fish-humphead',     'hue-rotate(-34deg) saturate(1.45)',                 { growth: 10 }, '산호초의 큰 바리'),
+  tuna:             _aqFb('참치',         'epic',   'fish-swordfish',    'hue-rotate(26deg) saturate(1.25)',                  { speed: 11 }, '빠른 바다 참치'),
+  sunfish:          _aqFb('개복치',       'epic',   'fish-humphead',     'hue-rotate(52deg) saturate(.8) brightness(1.14)',   { growth: 12 }, '둥글둥글 개복치'),
+  armored_catfish:  _aqFb('장갑 메기',    'epic',   'fish-humphead',     'hue-rotate(172deg) saturate(.85) contrast(1.08)',   { growth: 9, speed: 5 }, '단단한 장갑 메기'),
+  octopus:          _aqFb('문어',         'epic',   'fish-jelly',        'hue-rotate(245deg) saturate(1.5) brightness(.95)',  { growth: 8, xpMul: 5 }, '여덟 팔 똑똑 문어'),
+  reef_shark:       _aqFb('암초 상어',    'epic',   'fish-shark',        'hue-rotate(46deg) saturate(1.15) brightness(1.02)', { speed: 10, growth: 6 }, '산호초의 사냥꾼'),
+  /* ---- v114(#57778): golly_reef 수생 10종 (해파리·바다거북은 기존 jelly·turtle) ---- */
+  manta_ray:        { ko: '만타가오리',   grade: 'legendary', img: 'fish-manta',   bonus: { growth: 12, speed: 8, xpMul: 6 }, desc: '넓은 날개로 미끄러지는 만타가오리' }
+};
+/* 3D GLB 파일 키 1:1 (petland-v108-aqua3d.js SP_GLB 와 동일) */
+const AQ_SPECIES_GLB = {
+  clownfish: 'clownfish', tetra: 'tetra', blue_tang: 'blue_tang', yellow_tang: 'yellow_tang', puffer: 'puffer', butterfly: 'butterfly_fish', cowfish: 'cowfish', jelly: 'jellyfish', angler: 'anglerfish', koi: 'koi', turtle: 'sea_turtle', parrot: 'parrot_fish', shark: 'shark', humphead: 'humphead', swordfish: 'swordfish', goblin_shark: 'goblin_shark',
+  cardinal_fish: 'cardinal_fish', zebra_clown_fish: 'zebra_clown_fish', tang: 'tang', goldfish: 'goldfish', blue_goldfish: 'blue_goldfish', moorish_idol: 'moorish_idol', royal_gramma: 'royal_gramma', mandarin_fish: 'mandarin_fish', flatfish: 'flatfish', turbot: 'turbot', blobfish: 'blobfish', flower_horn: 'flower_horn', red_snapper: 'red_snapper', piranha: 'piranha', betta: 'betta', lionfish: 'lionfish', black_lion_fish: 'black_lion_fish', coral_grouper: 'coral_grouper', tuna: 'tuna', sunfish: 'sunfish', armored_catfish: 'armored_catfish', fish_angel: 'fish_angel', fish_puffer: 'fish_puffer', fish_school: 'fish_school', fish_striped: 'fish_striped', manta_ray: 'manta_ray', seahorse: 'seahorse', octopus: 'octopus', reef_shark: 'reef_shark'
 };
 const AQ_SPECIES_ORDER = Object.keys(AQ_FISH_SPECIES);
-const AQ_SPECIES_TOTAL = AQ_SPECIES_ORDER.length; /* 16 */
-function aqSpeciesOwned(G){ const a = (G && G.aquaSkins) || []; return AQ_SPECIES_ORDER.filter(k => a.indexOf(k) >= 0).length; }
-function aqPlayerSp(G){ const k = G && G.aquaSkin; return (k && AQ_FISH_SPECIES[k]) ? k : null; }
-function aqPlayerSpName(G){ const k = aqPlayerSp(G); return k ? AQ_FISH_SPECIES[k].ko : aqPlayerName(G ? G.lv : 1); }
+const AQ_SPECIES_TOTAL = AQ_SPECIES_ORDER.length; /* 45 */
+/* ================================================================ 1-b) v114(#57745·#57748): 4등급 색 변종 — fishId × variant = 45×4 = 180종 컬렉션 */
+const AQ_VARIANTS = {
+  common:    { ko: '일반', prefix: '',      order: 0, col: '#5C6B68', ring: '#8FA29D', accent: '#B8FFF0', speedPct: 0,  xpPct: 0,  thumbFx: '', desc: '기본 원색' },
+  rare:      { ko: '희귀', prefix: '실버 ', order: 1, col: '#1E78B8', ring: '#7FD0FF', accent: '#9FE6FF', speedPct: 5,  xpPct: 10, thumbFx: 'saturate(1.15) brightness(1.06)', desc: '실버·진주 사파이어 광택' },
+  legendary: { ko: '전설', prefix: '황금 ', order: 2, col: '#B4520A', ring: '#FFD14D', accent: '#FFD14D', speedPct: 10, xpPct: 25, thumbFx: 'sepia(.45) saturate(1.7) brightness(1.08)', desc: '메탈릭 금색 + 골드 스파클' },
+  mythic:    { ko: '신화', prefix: '무지개 ', order: 3, col: '#7A2FC6', ring: '#C9A6FF', accent: '#C9A6FF', speedPct: 15, xpPct: 40, thumbFx: 'saturate(1.7) contrast(1.08) brightness(1.04)', desc: '무지개 홀로그램 프리즘' }
+};
+const AQ_VARIANT_ORDER = ['common', 'rare', 'legendary', 'mythic'];
+const AQ_VARIANT_MULT = { common: { speed: 1.00, xpMul: 1.00 }, rare: { speed: 1.05, xpMul: 1.10 }, legendary: { speed: 1.10, xpMul: 1.25 }, mythic: { speed: 1.15, xpMul: 1.40 } };
+const AQ_COLLECTION_TOTAL = AQ_SPECIES_TOTAL * AQ_VARIANT_ORDER.length; /* 180 */
+function aqVarKey(fishId, variant){ return fishId + '_' + (AQ_VARIANTS[variant] ? variant : 'common'); }
+function aqCollParse(key){
+  const s = String(key == null ? '' : key); if (!s) return null;
+  const i = s.lastIndexOf('_');
+  if (i > 0) { const v = s.slice(i + 1); const f = s.slice(0, i); if (AQ_VARIANTS[v] && AQ_FISH_SPECIES[f]) return { fishId: f, variant: v, key: f + '_' + v }; }
+  if (AQ_FISH_SPECIES[s]) return { fishId: s, variant: 'common', key: s + '_common' };
+  return null;
+}
+function aqCollNorm(key){ const p = aqCollParse(key); return p ? p.key : null; }
+function aqCollBase(key){ const p = aqCollParse(key); return p ? p.fishId : null; }
+function aqCollVar(key){ const p = aqCollParse(key); return p ? p.variant : 'common'; }
+function aqCollAll(){ const out = []; for (let i = 0; i < AQ_SPECIES_ORDER.length; i++) { const f = AQ_SPECIES_ORDER[i]; for (let j = 0; j < AQ_VARIANT_ORDER.length; j++) out.push(f + '_' + AQ_VARIANT_ORDER[j]); } return out; }
+function aqCollLabel(key){ const p = aqCollParse(key); if (!p) return '물고기'; const sp = AQ_FISH_SPECIES[p.fishId], vd = AQ_VARIANTS[p.variant]; return vd.prefix + sp.ko; }
+/* 종 보너스 + 변종 보너스 합산(%) — 카드·결과 표시와 aqApplyEggStats 가 같은 숫자를 쓴다 */
+function aqCollBonusTotals(key){
+  const p = aqCollParse(key); if (!p) return { growth: 0, speed: 0, xpMul: 0 };
+  const b = AQ_FISH_SPECIES[p.fishId].bonus || {}, vd = AQ_VARIANTS[p.variant];
+  return { growth: (b.growth || 0), speed: (b.speed || 0) + vd.speedPct, xpMul: (b.xpMul || 0) + vd.xpPct };
+}
+function aqBonusShort(b){ const a = []; if (b.speed) a.push('속도+' + b.speed + '%'); if (b.growth) a.push('성장+' + b.growth + '%'); if (b.xpMul) a.push('XP+' + b.xpMul + '%'); return a.join(' ') || '기본 능력치'; }
+function aqSpThumbHtml(spId, opt){
+  opt = opt || {};
+  const d = AQ_FISH_SPECIES[spId] || AQ_FISH_SPECIES.clownfish;
+  const vd = (opt.variant && AQ_VARIANTS[opt.variant]) || null;
+  const fx = []; if (d.fx) fx.push(d.fx);
+  if (vd && vd.thumbFx) fx.push(vd.thumbFx);
+  if (opt.locked) fx.push('grayscale(1) opacity(.35)');
+  const st = [];
+  if (d.fb) st.push('background:radial-gradient(circle at 32% 28%, #FFFFFF 0%, #EAF7FF 52%, #CFE9F5 100%)');
+  if (fx.length) st.push('filter:' + fx.join(' '));
+  if (vd && opt.variant !== 'common' && !opt.locked && opt.ring) st.push('box-shadow:0 0 0 2px ' + vd.ring);
+  return '<img src="' + AQ_SPECIES_IMG_BASE + d.img + '.webp?v=112" alt="" draggable="false"' + (st.length ? ' style="' + st.join(';') + '"' : '') + '>';
+}
+function aqSpeciesOwned(G){ const a = (G && G.aquaSkins) || []; const seen = {}; let n = 0; for (let i = 0; i < a.length; i++) { const k = aqCollNorm(a[i]); if (k && !seen[k]) { seen[k] = 1; n++; } } return n; }
+/* 장착 키(컬렉션 키) → 종 id / 변종 / 표시명 */
+function aqPlayerCollKey(G){ const k = G && G.aquaSkin; return aqCollNorm(k); }
+function aqPlayerSp(G){ const k = aqPlayerCollKey(G); return k ? aqCollBase(k) : null; }
+function aqPlayerVar(G){ const k = aqPlayerCollKey(G); return k ? aqCollVar(k) : 'common'; }
+function aqPlayerSpName(G){ const k = aqPlayerCollKey(G); if (!k) return aqPlayerName(G ? G.lv : 1); const p = aqCollParse(k); const sp = AQ_FISH_SPECIES[p.fishId]; return sp ? (AQ_VARIANTS[p.variant].prefix + sp.ko) : aqPlayerName(G ? G.lv : 1); }
 function aqPlayerArtOf(G){ const k = aqPlayerSp(G); return k ? ('sp_' + k) : aqPlayerArt(G ? G.lv : 1); }
 /* v55(#43309): 🥚 이모지 → 3D 광택 알 WebP (assets/ui/unified/, 256px) */
 const AQ_EGG_ICON_BASE = 'assets/ui/unified/';
@@ -256,18 +343,20 @@ function aqEggFilter(tier){ const t = AQ_EGG_TIERS[tier]; return (t && t.tint) ?
 function aqEggImg(tier, extra){ const f = aqEggFilter(tier); return '<img src="' + aqEggIcon(tier) + '" alt="" draggable="false"' + (f ? ' style="filter:' + f + ' drop-shadow(0 2px 3px rgba(40,30,0,.22))"' : '') + (extra || '') + '>'; }
 /* v103(#55892): 알 8종 — 등급 확률을 현실화(전설 희귀화) + 등급별 능력치 보너스 단조 상향.
    일반(1종 +3%) < 산호(1종 +6%) < 진주(1종 +9%) < 심해(전체 +12%) < 화산(전체 +16%) < 빙하(전체 +21%) < 황금(전체 +27%) < 무지개 신화(전체 +35%) */
+/* v114(#57745): 알 등급별 변종(vodds) 확률 — 일반/희귀/전설/신화. 종 등급 확률(odds)은 그대로 유지하고 변종은 따로 추첨한다.
+   desc 는 카드에 크게 보이는 변종 확률로 교체(45종×4변종=180종 컬렉션). */
 const AQ_EGG_TIERS = {
-  normal:  { ko: '일반 알',      cost: 5,   egg: 'u-aqua-egg.webp',         tint: '',                                                        desc: '1종 +3% · 일반 78% · 희귀 20% · 영웅 2% · 전설 0%',                stat: { pct: 3,  all: false, label: '1종 +3%' },  odds: { common: 0.78, rare: 0.20, epic: 0.02 } },
-  coral:   { ko: '산호 알',      cost: 12,  egg: 'u-aqua-egg.webp',         tint: 'hue-rotate(-28deg) saturate(2.4) brightness(1.04)',       desc: '1종 +6% · 일반 55% · 희귀 36% · 영웅 8.5% · 전설 0.5%',            stat: { pct: 6,  all: false, label: '1종 +6%' },  odds: { common: 0.55, rare: 0.36, epic: 0.085, legendary: 0.005 } },
-  pearl:   { ko: '진주 알',      cost: 22,  egg: 'u-aqua-egg-rare.webp',    tint: 'brightness(1.08) saturate(.75)',                          desc: '1종 +9% · 일반 35% · 희귀 46% · 영웅 18% · 전설 1%',               stat: { pct: 9,  all: false, label: '1종 +9%' },  odds: { common: 0.35, rare: 0.46, epic: 0.18, legendary: 0.01 } },
-  deep:    { ko: '심해 알',      cost: 35,  egg: 'u-aqua-egg-rare.webp',    tint: 'hue-rotate(-32deg) saturate(2.6) brightness(.72)',        desc: '전체 +12% · 일반 20% · 희귀 48% · 영웅 30% · 전설 2%',             stat: { pct: 12, all: true,  label: '전체 +12%' }, odds: { common: 0.20, rare: 0.48, epic: 0.30, legendary: 0.02 } },
-  volcano: { ko: '화산 알',      cost: 55,  egg: 'u-aqua-egg-gold.webp',    tint: 'hue-rotate(-42deg) saturate(2.6) brightness(.94)',        desc: '전체 +16% · 희귀 52% · 영웅 44.5% · 전설 3.5%',                   stat: { pct: 16, all: true,  label: '전체 +16%' }, odds: { rare: 0.52, epic: 0.445, legendary: 0.035 } },
-  glacier: { ko: '빙하 알',      cost: 80,  egg: 'u-aqua-egg-rare.webp',    tint: 'hue-rotate(48deg) saturate(2.1) brightness(1.08)',        desc: '전체 +21% · 희귀 38% · 영웅 57% · 전설 5%',                       stat: { pct: 21, all: true,  label: '전체 +21%' }, odds: { rare: 0.38, epic: 0.57, legendary: 0.05 } },
-  gold:    { ko: '황금 알',      cost: 120, egg: 'u-aqua-egg-gold.webp',    tint: '',                                                        desc: '전체 +27% · 희귀 22% · 영웅 70% · 전설 8%',                       stat: { pct: 27, all: true,  label: '전체 +27%' }, odds: { rare: 0.22, epic: 0.70, legendary: 0.08 } },
-  rainbow: { ko: '무지개 신화 알', cost: 200, egg: 'u-aqua-egg-rainbow.webp', tint: '',                                                        desc: '전체 +35% · 영웅 85% · 전설 15%',                                stat: { pct: 35, all: true,  label: '전체 +35%' }, odds: { epic: 0.85, legendary: 0.15 } }
+  normal:  { ko: '일반 알',      cost: 5,   egg: 'u-aqua-egg.webp',         tint: '',                                                        desc: '1종 +3% · 변종 희귀 25% · 전설 4.5% · 신화 0.5%',                stat: { pct: 3,  all: false, label: '1종 +3%' },  odds: { common: 0.78, rare: 0.20, epic: 0.02 },                    vodds: { common: 0.70, rare: 0.25, legendary: 0.045, mythic: 0.005 } },
+  coral:   { ko: '산호 알',      cost: 12,  egg: 'u-aqua-egg.webp',         tint: 'hue-rotate(-28deg) saturate(2.4) brightness(1.04)',       desc: '1종 +6% · 변종 희귀 30% · 전설 10% · 신화 2%',                     stat: { pct: 6,  all: false, label: '1종 +6%' },  odds: { common: 0.55, rare: 0.36, epic: 0.085, legendary: 0.005 }, vodds: { common: 0.58, rare: 0.30, legendary: 0.10, mythic: 0.02 } },
+  pearl:   { ko: '진주 알',      cost: 22,  egg: 'u-aqua-egg-rare.webp',    tint: 'brightness(1.08) saturate(.75)',                          desc: '1종 +9% · 변종 희귀 33% · 전설 16% · 신화 5%',                     stat: { pct: 9,  all: false, label: '1종 +9%' },  odds: { common: 0.35, rare: 0.46, epic: 0.18, legendary: 0.01 },   vodds: { common: 0.46, rare: 0.33, legendary: 0.16, mythic: 0.05 } },
+  deep:    { ko: '심해 알',      cost: 35,  egg: 'u-aqua-egg-rare.webp',    tint: 'hue-rotate(-32deg) saturate(2.6) brightness(.72)',        desc: '전체 +12% · 변종 희귀 34% · 전설 22% · 신화 10%',                   stat: { pct: 12, all: true,  label: '전체 +12%' }, odds: { common: 0.20, rare: 0.48, epic: 0.30, legendary: 0.02 },   vodds: { common: 0.34, rare: 0.34, legendary: 0.22, mythic: 0.10 } },
+  volcano: { ko: '화산 알',      cost: 55,  egg: 'u-aqua-egg-gold.webp',    tint: 'hue-rotate(-42deg) saturate(2.6) brightness(.94)',        desc: '전체 +16% · 변종 희귀 33% · 전설 28% · 신화 15%',                   stat: { pct: 16, all: true,  label: '전체 +16%' }, odds: { rare: 0.52, epic: 0.445, legendary: 0.035 },              vodds: { common: 0.24, rare: 0.33, legendary: 0.28, mythic: 0.15 } },
+  glacier: { ko: '빙하 알',      cost: 80,  egg: 'u-aqua-egg-rare.webp',    tint: 'hue-rotate(48deg) saturate(2.1) brightness(1.08)',        desc: '전체 +21% · 변종 희귀 30% · 전설 34% · 신화 20%',                   stat: { pct: 21, all: true,  label: '전체 +21%' }, odds: { rare: 0.38, epic: 0.57, legendary: 0.05 },               vodds: { common: 0.16, rare: 0.30, legendary: 0.34, mythic: 0.20 } },
+  gold:    { ko: '황금 알',      cost: 120, egg: 'u-aqua-egg-gold.webp',    tint: '',                                                        desc: '전체 +27% · 변종 희귀 24% · 전설 40% · 신화 28%',                   stat: { pct: 27, all: true,  label: '전체 +27%' }, odds: { rare: 0.22, epic: 0.70, legendary: 0.08 },               vodds: { common: 0.08, rare: 0.24, legendary: 0.40, mythic: 0.28 } },
+  rainbow: { ko: '무지개 신화 알', cost: 200, egg: 'u-aqua-egg-rainbow.webp', tint: '',                                                        desc: '전체 +35% · 변종 희귀 12% · 전설 48% · 신화 40%',                   stat: { pct: 35, all: true,  label: '전체 +35%' }, odds: { epic: 0.85, legendary: 0.15 },                          vodds: { common: 0.00, rare: 0.12, legendary: 0.48, mythic: 0.40 } }
 };
 const AQ_EGG_KEYS = ['normal', 'coral', 'pearl', 'deep', 'volcano', 'glacier', 'gold', 'rainbow'];
-const AQ_EGG = { tier: 'normal', tab: 'hatch', amt: '1', last: null };
+const AQ_EGG = { tier: 'normal', tab: 'hatch', amt: '1', vfilter: 'all', last: null };
 /* v73(#53175): 알 등급 능력치 누적·적용 헬퍼 — G.eggBuf.pct(성장·속도·XP%) 에 쌓고 G.stats(기본 강화 × 알 보너스)에 즉시 반영 */
 const AQ_STAT_KEYS = ['growth', 'speed', 'xpMul'];
 const AQ_STAT_KO = { growth: '성장', speed: '속도', xpMul: 'XP' };
@@ -286,8 +375,12 @@ function aqBaseStats(G){
 function aqApplyEggStats(G){
   if (!G) return null;
   const base = aqBaseStats(G), eb = aqEggBufInit(G), pct = eb.pct;
-  const sp = (G.aquaSkin && AQ_FISH_SPECIES[G.aquaSkin]) ? AQ_FISH_SPECIES[G.aquaSkin].bonus : null; /* v93(#55037): 장착 물고기 능력치 보너스 */
-  const sb = { growth: (sp && sp.growth) || 0, speed: (sp && sp.speed) || 0, xpMul: (sp && sp.xpMul) || 0 };
+  /* v114(#57745·#57748): 장착 컬렉션 키(fishId_variant) → 종 보너스 + 변종 보너스(희귀 +5% 속도·+10% XP / 전설 +10%·+25% / 신화 +15%·+40%) */
+  const _ck = aqPlayerCollKey(G); const _cp = _ck ? aqCollParse(_ck) : null;
+  const sp = _cp ? (AQ_FISH_SPECIES[_cp.fishId].bonus || null) : null;
+  const vd = _cp ? AQ_VARIANTS[_cp.variant] : null;
+  const sb = { growth: (sp && sp.growth) || 0, speed: ((sp && sp.speed) || 0) + (vd ? vd.speedPct : 0), xpMul: ((sp && sp.xpMul) || 0) + (vd ? vd.xpPct : 0) };
+  G.variantInfo = _cp ? { key: _cp.key, fishId: _cp.fishId, variant: _cp.variant, ko: vd.ko, label: aqCollLabel(_cp.key), speedPct: vd.speedPct, xpPct: vd.xpPct, speedMul: AQ_VARIANT_MULT[_cp.variant].speed, xpMul: AQ_VARIANT_MULT[_cp.variant].xpMul, bonusPct: Object.assign({}, sb) } : null;
   if (!G.stats) G.stats = { growth: 1, speed: 1, xpMul: 1 };
   /* v111(#57337): 성장·속도·XP 배수 소프트 캡 — 누적 강화가 무한 곱연산으로 폭주하지 않고 상한(성장 ×1.85·속도 ×1.55·XP ×2.0)에 점근 */
   const soft = function(m, span){ const e = Math.max(0, (m || 1) - 1); return 1 + span * e / (e + span); };
@@ -297,10 +390,11 @@ function aqApplyEggStats(G){
   return G.stats;
 }
 /* v111(#57348): 스킨 교체 — eff(px)=size×visK 를 그대로 유지하도록 size 를 새 visK 로 리베이스한다.
-   부화·장착 순간 표시 cm 와 3D 크기가 1px 도 튀지 않는다(종마다 visK 가 달라도 출렁임 0) */
+   부화·장착 순간 표시 cm 와 3D 크기가 1px 도 튀지 않는다(종마다 visK 가 달라도 출렁임 0)
+   v114: sk 는 컬렉션 키(fishId_variant) — 구 평키(clownfish 등)는 _common 으로 정규화 */
 function aqSkinSet(G, sk){
   if (!G) return null;
-  G.aquaSkin = sk; aqApplyEggStats(G);
+  G.aquaSkin = aqCollNorm(sk) || 'clownfish_common'; aqApplyEggStats(G);
   const nv = aqPlayerVisK(G) || 1;
   if (G.eff > 0) G.size = G.eff / nv;
   G._pvk = nv; G._pEff = G.eff; G.cm = aqCmOf(G._pEff);
@@ -335,6 +429,11 @@ function aqPlayerName(lv){ return AQ_TIER_NAME[clamp((lv | 0) - 1, 0, AQ_TIER_NA
 /* v111(#57337): 몸집 성장 감쇠 곡선 — 한 레벨당 cm 증가폭이 8.5 → 2.8px 로 줄며 Lv.30 에서 완만히 상한(기본 193px) */
 const AQ_SIZE_LV = (function(){ const a = [26]; let s = 26; for (let lv = 2; lv <= 30; lv++) { const d = Math.max(2.4, Math.min(8.5, 8.5 - (lv - 3) * 0.21)); s += d; a.push(s); } return a; })();
 function aqSizeFor(lv){ return AQ_SIZE_LV[clamp((lv | 0) - 1, 0, AQ_SIZE_LV.length - 1)]; }
+/* v114(#57726): 크기 연동 속도 커브 — 작은 물고기(Lv.1)는 경쾌·민첩(+22% 속도·회전), 커질수록 묵직하게 완만 감속(하한 ×0.78).
+   부스트는 항상 짜릿하게: 부스트 중에는 이 커브를 바닥 ×1.0 으로 올리고 가속 보간은 부스트 배율 그대로 */
+function aqSpeedScale(lv){ return Math.max(0.78, Math.min(1.22, 1.22 - ((lv | 0) - 1) * 0.015)); }
+/* v114(#57815): 수조 바닥 논리 Y — v108 TANK_BOT(-50.05 world) = AWH/2 - (-50.05×100) = 10005 */
+const AQ_BOTTOM_LOG = AWH / 2 - AQ_TANK_BOT_W * 100;
 /* v111(#57337): 레벨당 필요 XP — 저레벨은 가볍게, 고레벨은 가파르게(1→30 누적 22,156 XP = 기존 45,704 의 0.48배 · Lv.30 1레벨 2,124) */
 function aqNeed(lv){ const k = Math.max(0, (lv | 0) - 1); return Math.round(36 + k * 14 + k * k * 2.0); }
 function aqRivalNeed(lv){ return 40 + (lv - 1) * 26; }
@@ -597,9 +696,10 @@ function aqStart(stage, opts){
     dragOX: 0, dragOY: 0, steerX: 0, steerY: 0, _curtainOff: false, _curtainEl: null,
     ambient: [], frames: 0, draws: 0, lastUi: ''
   };
-  /* v93(#55037): 보유 물고기 — 새 저장은 흰동가리 기본 보유, 구 세이브 스킨 키(normal 등)는 무시하고 흰동가리로 */
-  G.aquaSkins = (G.aquaSkins || []).filter(k => AQ_FISH_SPECIES[k]); if (G.aquaSkins.indexOf('clownfish') < 0) G.aquaSkins.unshift('clownfish');
-  if (!AQ_FISH_SPECIES[G.aquaSkin]) G.aquaSkin = 'clownfish';
+  /* v114: 보유 물고기 — 구 평키(clownfish 등)는 fishId_common 으로 정규화, 새 저장은 흰동가리(일반) 기본 보유 */
+  { const _raw = G.aquaSkins || []; const _norm = []; for (let i = 0; i < _raw.length; i++) { const nk = aqCollNorm(_raw[i]); if (nk && _norm.indexOf(nk) < 0) _norm.push(nk); }
+    G.aquaSkins = _norm; if (G.aquaSkins.indexOf('clownfish_common') < 0) G.aquaSkins.unshift('clownfish_common');
+    G.aquaSkin = aqCollNorm(G.aquaSkin) || 'clownfish_common'; }
   aqApplyEggStats(G);
   /* v101(#55767): 시작 표시 cm 부터 단일 기준으로 — 스킨·레벨의 visK 반영 */
   G._pvk = aqPlayerVisK(G) || 1; G._pEff = aqEffOf(G.size, G._pvk); G.cm = aqCmOf(G._pEff);
@@ -963,17 +1063,30 @@ function aqStep(dt){
   const eggSpdMul = eb.speed > 0 ? 1.25 : 1;
   /* v103(#55892): 10콤보 체인 보상 — 3초간 이동 속도 +35% */
   const comboSpdMul = G.comboBoostT > 0 ? 1.35 : 1;
-  const maxSpd = 244 * boostMul * feverMul * G.stats.speed * eggSpdMul * comboSpdMul;
+  /* v114(#57726): 크기 연동 속도 커브 — Lv.1 ×1.22(경쾌) → Lv.30 ×0.785(묵직). 기본 속도·턴(가속 보간)에 함께 적용,
+     부스트 중에는 커브 하한 ×1.0 + 부스트 가속 22 그대로 → 부스트는 항상 짜릿하다 */
+  const speedScale = aqSpeedScale(G.lv);
+  const spdCurve = G.boostT > 0 ? Math.max(1, speedScale) : speedScale;
+  const turnK = Math.max(0.78, Math.min(1.22, spdCurve));
+  G.speedScale = speedScale; G.spdCurve = spdCurve;
+  const maxSpd = 244 * spdCurve * boostMul * feverMul * G.stats.speed * eggSpdMul * comboSpdMul;
+  G.maxSpd = maxSpd;
   let dvx = 0, dvy = 0;
   if (kx || ky) { const l = Math.hypot(kx, ky); dvx = kx / l * maxSpd; dvy = ky / l * maxSpd; G.steer = false; G.steerX = 0; G.steerY = 0; }
   else if (G.dragging && (G.steerX || G.steerY)) {
     /* v10.9(?v=40): 터치 원점에서 끈 방향·세기로 헤엄 (부드러운 관성 + 데드존) */
     dvx = G.steerX * maxSpd; dvy = G.steerY * maxSpd;
   }
-  const acc = Math.min(1, dt * (G.boostT > 0 ? 22 : (G.dragging ? 11 : 5.5))); /* v106(#56948): 회전·가속 보간 민첩화 — 부스트 10→22 · 드래그 6.2→11 · 기본 4.2→5.5 */
+  const acc = Math.min(1, dt * (G.boostT > 0 ? 22 : (G.dragging ? 11 : 5.5) * turnK)); /* v114: 회전·가속 보간에 속도 커브 — 작은 물고기는 더 날래고 큰 물고기는 묵직하다 */
   p.vx += (dvx - p.vx) * acc; p.vy += (dvy - p.vy) * acc;
-  p.x = clamp(p.x + p.vx * dt, G.size + 8, AWW - G.size - 8);
-  p.y = clamp(p.y + p.vy * dt, G.size + 8, AWH - G.size - 8);
+  /* v114(#57815·43683): 하단 경계 — 물고기 실제 화면 반지름(1.5×eff) + 스케일 반비례 여유(화면 28px)를 두어
+     바다 맨 아래에서도 몸·이름표가 화면 하단에 반쯤 잘리지 않는다(카메라는 바닥 클램프까지 그대로 추종) */
+  const _pEffNow = (G.eff > 0) ? G.eff : aqEffOf(G.size, G._pvk || 1);
+  const _pRad = 1.5 * _pEffNow + 4;
+  const _padLog = Math.max(44, 28 / Math.max(0.04, G.scale || 0.1));
+  const _maxX = Math.max(_pRad + 8, AWW - _pRad - _padLog), _maxY = Math.max(_pRad + 8, AQ_BOTTOM_LOG - _pRad - _padLog);
+  p.x = clamp(p.x + p.vx * dt, _pRad + _padLog, _maxX);
+  p.y = clamp(p.y + p.vy * dt, Math.min(G.size + 8, AWH * 0.5), _maxY);
   p.phase += dt;
   if (p.bumpT > 0) p.bumpT -= dt;
   if (G.protectT > 0) G.protectT = Math.max(0, G.protectT - dt);
@@ -1417,7 +1530,7 @@ const AQ_ART_SP = { clown: 'clownfish', shrimp: 'tetra', blue_tang: 'blue_tang',
 function aqRanking(G){
   /* v71(#52766): 순위표 cm 도 같은 eff(표시 cm) — 3D 몸길이·이름표·상단 칩과 완전 동일 */
   const pEff = aqPlayerEff(G);
-  const list = [{ name: G.meName || '나', isPlayer: true, size: G.size, eff: pEff, lv: G.lv, art: aqPlayerArtOf(G), cm: G.cm, sp: aqPlayerSp(G) || 'clownfish', fish: aqPlayerSpName(G) }];
+  const list = [{ name: G.meName || '나', isPlayer: true, size: G.size, eff: pEff, lv: G.lv, art: aqPlayerArtOf(G), cm: G.cm, sp: aqPlayerSp(G) || 'clownfish', var: aqPlayerVar(G), fish: aqPlayerSpName(G) }];
   for (let i = 0; i < G.rivals.length; i++) { const r = G.rivals[i]; if (r.alive) { const vk = r._vk || aqVisKof(r.art, i + (G.stage | 0)) || 1; const eff = aqEffOf(r.size, vk); list.push({ name: r.name, isPlayer: false, size: r.size, eff: eff, lv: r.lv, art: r.art, cm: aqCmOf(eff), sp: AQ_ART_SP[r.art] || 'clownfish', fish: (AQ_FOOD[r.art] || AQ_GOLD).name || r.art }); } }
   /* v10.7: 같은 방 친구 2~6명 (PeerJS 로 동기화된 크기) — 오프라인일 땐 비어 있다 */
   const frs = V106.aquaRoom ? V106.aquaRoom.list() : [];
@@ -1602,14 +1715,19 @@ function aqPlayerEat(G, f){
 function aqHatchEgg(G, lx, ly, gain){
   const eb = G.eggBuf || (G.eggBuf = { speed: 0, growth: 0, xp: 0 });
   const skins = G.aquaSkins || (G.aquaSkins = []);
-  const lockedSkins = AQ_SPECIES_ORDER.filter(k => skins.indexOf(k) < 0);
+  /* v114(#57745): 잠긴 컬렉션 키(fishId_variant) — 변종 등급 가중 추첨(일반 알 기준)으로 하나 부화 */
+  const _ownN = skins.map(aqCollNorm).filter(Boolean);
+  const lockedSkins = aqCollAll().filter(k => _ownN.indexOf(k) < 0);
   let out;
   if (lockedSkins.length && Math.random() < 0.34) {
-    const sk = lockedSkins[(Math.random() * lockedSkins.length) | 0];
-    const def = AQ_FISH_SPECIES[sk]; const gd = AQ_SPECIES_GRADE[def.grade] || {};
-    skins.push(sk); aqSkinSet(G, sk); /* v111: eff 유지 리베이스 — 부화 순간 크기 튐 0 */
+    const wantV = aqEggRollVariant('normal');
+    let pool = lockedSkins.filter(k => aqCollVar(k) === wantV); if (!pool.length) pool = lockedSkins;
+    const sk = pool[(Math.random() * pool.length) | 0];
+    const p = aqCollParse(sk); const def = AQ_FISH_SPECIES[p.fishId]; const vd = AQ_VARIANTS[p.variant] || AQ_VARIANTS.common;
+    if (skins.indexOf(sk) < 0) skins.push(sk); aqSkinSet(G, sk); /* v111: eff 유지 리베이스 — 부화 순간 크기 튐 0 */
     try { const a = D.game.arcade; a.aquaSkins = skins.slice(); a.aquaSkin = sk; if (D.save) D.save(); } catch (e) {}
-    out = { kind: 'skin', key: sk, ko: def.ko + ' 부화!', desc: def.ko + ' (' + (gd.ko || '') + ') — 진주알에서 나왔어요! 지금 바로 착용', col: gd.ring || '#7FF3FF', skin: sk };
+    const _lbl = aqCollLabel(sk);
+    out = { kind: 'skin', key: sk, fishId: p.fishId, variant: p.variant, ko: _lbl + ' 부화!', desc: _lbl + ' (' + vd.ko + ') — 진주알에서 나왔어요! 지금 바로 착용', col: vd.ring || '#7FF3FF', skin: sk, skinKey: sk, speedPct: vd.speedPct, xpPct: vd.xpPct };
   } else {
     const keys = ['speed', 'growth', 'xp'];
     const k = keys[(Math.random() * keys.length) | 0];
@@ -1663,7 +1781,8 @@ function aqLevelCheck(G){
     try { V96.sfx('jingle'); V96.haptic && V96.haptic([12, 20, 12]); } catch (e) {}
     /* v47: 알 부화 팝업이 떠 있으면 Lv.N 배지가 팝업 아래 테두리에 겹치지 않게 그 아래로 비켜 표시 */
     const _lvY = G.eggHatch ? Math.min(AQH - 110, AQH * 0.42 + 56 + 124) : AQH * 0.54;
-    aqBoom(G, AQW / 2, _lvY, { intensity: 1.4, color: '#7FF3FF', sound: false, spread: 1.2 }); /* v10.10(?v=41)·v111: 중앙 FX 글씨 제거 — 상단 배너 1개로 */
+    /* v114(#57815·43683): Lv.23 등 레벨업 버스트가 중앙을 과하게 덮지 않게 — 크기 0.6~0.7×(intensity 0.5 = FX 하한), 반투명 청록 rgba, 퍼짐 0.75로 축소 */
+    aqBoom(G, AQW / 2, _lvY, { intensity: 0.5, color: 'rgba(127,243,255,0.55)', sound: false, spread: 0.75 });
     if (!G.goalReached && G.lv >= G.cfg.goalLv) { G.goalReached = true; aqBanner(G, '목표 Lv.' + G.cfg.goalLv + ' 달성!', '끝이 없다 — 더 크게! 강적을 조심!', '#FFE066', 2.0); try { V96.sfx('fever'); } catch (e) {} }
   }
 }
@@ -2103,7 +2222,10 @@ function aqDrawHatch(x, G){
 
 function aqDrawFish(x, G, o){
   /* v93(#55037): 장착 물고기 아트키(sp_xx) → 같은 GLB 3D 렌더 아이콘 */
-  const _ark = (typeof o.art === 'string' && o.art.indexOf('sp_') === 0) ? ((AQ_FISH_SPECIES[o.art.slice(3)] || {}).img || 'clown') : o.art;
+  const _spArtId = (typeof o.art === 'string' && o.art.indexOf('sp_') === 0) ? o.art.slice(3) : null;
+  const _spArtDef = _spArtId ? AQ_FISH_SPECIES[_spArtId] : null;
+  const _ark = _spArtDef ? (_spArtDef.img || 'clown') : o.art;
+  const _arkCfx = _spArtDef && _spArtDef.fb ? (_spArtDef.cfx || '') : '';
   const im = aqImg(_ark); if (!im.complete || !im.naturalWidth) return;
   const sc = G.scale; const r = o.r * sc;
   const pt = aqScreen(G, o.x, o.y); const sx = pt[0], sy = pt[1];
@@ -2134,8 +2256,10 @@ function aqDrawFish(x, G, o){
   x.rotate(rot);
   x.scale(flip * (1 + 0.045 * wig + sq * 0.24), (1 - 0.04 * wig - sq * 0.18));
   x.transform(1, 0, faceLeft ? sk : -sk, 1, 0, 0);
+  if (_arkCfx) { try { x.filter = _arkCfx; } catch (e) {} } /* v114: 썸네일 없는 신종은 2D 폴백에서도 기존 물고기 + 색 필터로 구분 */
   const size = r * 3.0;
   x.drawImage(im, -size / 2, -size / 2, size, size);
+  if (_arkCfx) { try { x.filter = 'none'; } catch (e) {} }
   if (o.golden) { /* 피버 골든 틴트 */ x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.35 + 0.15 * Math.sin(G.t * 12); x.fillStyle = '#FFD75E'; x.beginPath(); x.arc(0, 0, r * 1.05, 0, TAU); x.fill(); x.restore(); }
   x.restore();
   /* 황금 별 반짝이 */
@@ -2361,8 +2485,9 @@ function aqDrawHud(x, G){
       x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = cols[k]; x.font = "800 10.5px 'Jalnan', sans-serif"; x.fillText(label, bx2 + wv / 2, by2 + 11, wv - 8);
       bx2 += wv + 5;
     }
-    if (G.aquaSkin && AQ_FISH_SPECIES[G.aquaSkin]) {
-      const _spx = AQ_FISH_SPECIES[G.aquaSkin]; const _sgx = AQ_SPECIES_GRADE[_spx.grade] || {}; const sd = { ko: _spx.ko + ' · ' + (_sgx.ko || ''), col: _sgx.ring || '#7FF3FF' }; const label = sd.ko;
+    if (G.aquaSkin && aqCollNorm(G.aquaSkin)) {
+      const _cpx = aqCollParse(G.aquaSkin); const _spx = AQ_FISH_SPECIES[_cpx.fishId]; const _vdx = AQ_VARIANTS[_cpx.variant] || AQ_VARIANTS.common;
+      const sd = { ko: AQ_VARIANTS[_cpx.variant].prefix + _spx.ko + ' · ' + _vdx.ko, col: _vdx.ring || '#7FF3FF' }; const label = sd.ko;
       x.font = "800 10.5px 'Jalnan', sans-serif"; const wv = Math.min(136, x.measureText(label).width + 30);
       aqGlass(x, bx2, by2, wv, 21, 10.5, 'rgba(8,40,58,0.82)', sd.col);
       x.beginPath(); x.arc(bx2 + 12, by2 + 10.5, 4, 0, TAU); x.fillStyle = sd.col; x.fill();
@@ -2576,15 +2701,15 @@ function aqEggBuild(root){
     md.innerHTML =
       '<div class="aeg-card" role="dialog" aria-label="알까기 · 내 물고기">' +
         '<div class="aeg-head"><b><img class="aeg-egg-hd" src="' + aqEggIcon('normal') + '" alt="" draggable="false">알까기 · 내 물고기</b><button type="button" class="aeg-x" data-aeg-close="1">닫기</button></div>' +
-        /* v93(#55026): 모달 상단 상시 정보 — 보유 코인 · 알까기 가능 횟수 · 내 물고기 N/16 */
+        /* v93(#55026): 모달 상단 상시 정보 — 보유 코인 · 알까기 가능 횟수 · 내 물고기 N/180(45종×4변종) */
         '<div class="aeg-info">' +
           '<i><span>플레이 코인</span><b id="aegCoins">0</b></i>' +
           '<i><span>알까기 가능</span><b id="aegCanN">0회</b></i>' +
-          '<i><span>내 물고기</span><b id="aegOwnN">1/16</b></i>' +
+          '<i><span>내 물고기</span><b id="aegOwnN">1/' + AQ_COLLECTION_TOTAL + '</b></i>' +
         '</div>' +
         '<div class="aeg-tabs" role="tablist" aria-label="알까기 메뉴">' +
           '<button type="button" class="aeg-tab on" role="tab" aria-selected="true" data-aeg-tab="hatch"><img src="' + aqEggIcon('normal') + '" alt="" draggable="false"><span>알까기</span></button>' +
-          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="fish"><img src="' + AQ_SPECIES_IMG_BASE + 'fish-clownfish.webp?v=112" alt="" draggable="false"><span>내 물고기</span><em id="aegSkinTabN">1/16</em></button>' +
+          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="fish"><img src="' + AQ_SPECIES_IMG_BASE + 'fish-clownfish.webp?v=112" alt="" draggable="false"><span>내 물고기</span><em id="aegSkinTabN">1/' + AQ_COLLECTION_TOTAL + '</em></button>' +
           '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="rank"><img src="' + AQ_SPECIES_IMG_BASE + 'star_gold.webp?v=112" alt="" draggable="false"><span>랭킹</span></button>' +
         '</div>' +
         '<div class="aeg-pane" data-aeg-pane="hatch">' +
@@ -2597,11 +2722,11 @@ function aqEggBuild(root){
           '</div>' +
           '<button type="button" class="aeg-hatch" id="aegHatchBtn">알 까기!</button>' +
           '<div class="aeg-result" id="aegResult"></div>' +
-          '<div class="aeg-tip">알을 까면 실제 3D 물고기가 부화해요 — 처음 보는 물고기는 내 물고기 도감에 등록되고 바로 장착돼요. 같은 물고기가 또 나오면 12초 버프! 알 등급 능력치는 이번 판 내내 누적돼요.</div>' +
+          '<div class="aeg-tip">알을 까면 실제 3D 물고기가 부화해요 — 45종 × 4변종(일반·희귀 실버·전설 금색·신화 무지개) = 총 180종! 처음 보는 물고기는 내 물고기 도감에 등록되고 바로 장착돼요. 같은 물고기가 또 나오면 12초 버프! 변종은 속도·XP 보너스가 더 세요.</div>' +
         '</div>' +
         '<div class="aeg-pane" data-aeg-pane="fish" hidden>' +
           '<div class="aeg-fish" id="aegFish"></div>' +
-          '<div class="aeg-tip">보유한 물고기 카드를 누르면 바로 장착돼요(3D 모델·능력치 보너스 즉시 적용). 잠긴 물고기는 알을 까서 부화시키세요!</div>' +
+          '<div class="aeg-tip">보유한 물고기 카드를 누르면 바로 장착돼요(3D 모델·능력치 즉시 적용). 잠긴 물고기는 알을 까서 부화시키세요!</div>' +
         '</div>' +
         '<div class="aeg-pane" data-aeg-pane="rank" hidden>' +
           '<div class="aeg-rank" id="aegRank"></div>' +
@@ -2624,6 +2749,7 @@ function aqEggBuild(root){
       const tab = e.target.closest('[data-aeg-tab]'); if (tab) { AQ_EGG.tab = tab.getAttribute('data-aeg-tab') || 'hatch'; aqEggRender(); try { V96.sfx('select'); } catch (er) {} return; }
       const tb = e.target.closest('[data-aeg-tier]'); if (tb) { AQ_EGG.tier = tb.getAttribute('data-aeg-tier'); aqEggRender(); try { V96.sfx('select'); } catch (er) {} return; }
       const am = e.target.closest('[data-aeg-amt]'); if (am) { AQ_EGG.amt = am.getAttribute('data-aeg-amt') || '1'; aqEggRender(); try { V96.sfx('select'); } catch (er) {} return; }
+      const vf = e.target.closest('[data-aeg-vf]'); if (vf) { AQ_EGG.vfilter = vf.getAttribute('data-aeg-vf') || 'all'; aqEggRender(); try { V96.sfx('select'); } catch (er) {} return; }
       if (e.target.closest('#aegHatchBtn')) { aqEggDoHatch(); return; }
       const sb = e.target.closest('[data-aeg-equip]'); if (sb) { aqEggEquip(sb.getAttribute('data-aeg-equip')); return; }
     });
@@ -2632,15 +2758,16 @@ function aqEggBuild(root){
 }
 function aqEggRankRow(e, rank){
   const sp = (e.sp && AQ_FISH_SPECIES[e.sp]) ? e.sp : 'clownfish';
+  const thumb = aqSpThumbHtml(sp, { variant: (e.isPlayer && e.var) ? e.var : null, ring: false });
   return '<div class="aeg-rank-row' + (e.isPlayer ? ' me' : '') + '"><em class="rk">' + rank + '</em>' +
-    '<img src="' + AQ_SPECIES_IMG_BASE + 'fish-' + sp + '.webp?v=112" alt="" draggable="false">' +
+    thumb +
     '<b class="nm">' + _aegEsc(e.name) + '</b><span class="fs">' + _aegEsc(e.fish || aqRankFishName(sp)) + '</span><small class="cm">' + e.cm + 'cm</small></div>';
 }
 function aqRankFishName(sp){ const d = AQ_FISH_SPECIES[sp]; return d ? d.ko : '물고기'; }
 function aqEggRender(){
   const G = AQ.G; if (!G) return;
   const setT = (id, v) => { const el = document.getElementById(id); if (el && el.textContent !== String(v)) el.textContent = String(v); };
-  const own = (G.aquaSkins || []).filter(k => AQ_FISH_SPECIES[k]); const total = AQ_SPECIES_TOTAL;
+  const own = []; (G.aquaSkins || []).forEach(k => { const nk = aqCollNorm(k); if (nk && own.indexOf(nk) < 0) own.push(nk); }); const total = AQ_COLLECTION_TOTAL;
   setT('aegSkinTabN', own.length + '/' + total);
   setT('aegOwnN', own.length + '/' + total);
   setT('aquaEggCount', '코인 ' + (G.coins || 0));
@@ -2665,16 +2792,27 @@ function aqEggRender(){
   }
   const wrapF = document.getElementById('aegFish');
   if (wrapF) {
-    let h = '';
+    const vf = AQ_VARIANTS[AQ_EGG.vfilter] ? AQ_EGG.vfilter : 'all';
+    const eqKey = aqCollNorm(G.aquaSkin);
+    let h = '<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:5px;position:sticky;top:-4px;z-index:2;background:#FCFAF7;padding:3px 0 4px">';
+    h += '<button type="button" data-aeg-vf="all" style="height:30px;border-radius:999px;border:1.5px solid ' + (vf === 'all' ? '#1E5B52' : 'rgba(30,91,82,.18)') + ';background:' + (vf === 'all' ? '#1E5B52' : '#FCFAF7') + ';color:' + (vf === 'all' ? '#FCFAF7' : '#1E5B52') + ';font-family:inherit;font-weight:900;font-size:11.5px;line-height:1;padding:0;cursor:pointer">전체</button>';
+    AQ_VARIANT_ORDER.forEach(vk => { const vd = AQ_VARIANTS[vk]; const on = vf === vk; const cnt = own.filter(k => aqCollVar(k) === vk).length;
+      h += '<button type="button" data-aeg-vf="' + vk + '" style="height:30px;border-radius:999px;border:1.5px solid ' + (on ? vd.col : 'rgba(30,91,82,.18)') + ';background:' + (on ? vd.col : '#FCFAF7') + ';color:' + (on ? '#FFFFFF' : vd.col) + ';font-family:inherit;font-weight:900;font-size:11.5px;line-height:1;padding:0;cursor:pointer;white-space:nowrap">' + vd.ko + ' <span style="font-weight:800;opacity:.85;font-size:10.5px">' + cnt + '</span></button>'; });
+    h += '</div>';
     AQ_SPECIES_ORDER.forEach(k => {
-      const sp = AQ_FISH_SPECIES[k]; const g = AQ_SPECIES_GRADE[sp.grade] || {};
-      const has = own.indexOf(k) >= 0; const eq = G.aquaSkin === k;
-      const bonus = Object.keys(sp.bonus || {}).map(bk => (AQ_STAT_KO[bk] || bk) + ' +' + sp.bonus[bk] + '%').join(' · ');
-      h += '<button type="button" class="aeg-fcard' + (has ? ' own' : ' locked') + (eq ? ' equipped' : '') + '"' + (has ? ' data-aeg-equip="' + k + '"' : ' disabled') + '>' +
-        '<img src="' + AQ_SPECIES_IMG_BASE + sp.img + '.webp?v=112" alt="" draggable="false">' +
-        '<span class="tx"><b>' + (eq ? '✓ ' : '') + _aegEsc(sp.ko) + '</b>' +
-        '<small class="gr" style="color:' + (g.col || '#1E5B52') + '">' + (g.ko || '') + (has ? '' : ' · 잠김') + '</small>' +
-        '<small>' + _aegEsc(has ? bonus : '알에서 부화') + '</small></span></button>';
+      const sp = AQ_FISH_SPECIES[k];
+      AQ_VARIANT_ORDER.forEach(vk => {
+        if (vf !== 'all' && vf !== vk) return;
+        const vd = AQ_VARIANTS[vk]; const key = k + '_' + vk;
+        const has = own.indexOf(key) >= 0; const eq = eqKey === key;
+        const bonus = aqBonusShort(aqCollBonusTotals(key));
+        const ring = vd.ring || '#8FA29D';
+        h += '<button type="button" class="aeg-fcard' + (has ? ' own' : ' locked') + (eq ? ' equipped' : '') + '"' + (has ? ' data-aeg-equip="' + key + '"' : ' disabled') + (has && vk !== 'common' ? ' style="border-color:' + ring + '"' : '') + '>' +
+          aqSpThumbHtml(k, { variant: vk, locked: !has, ring: true }) +
+          '<span class="tx"><b>' + (eq ? '✓ ' : '') + _aegEsc(vd.prefix + sp.ko) + '</b>' +
+          '<small class="gr" style="color:' + (has ? vd.col : '#8A9693') + '">' + _aegEsc(vd.ko) + (has ? '' : ' · 잠김') + '</small>' +
+          '<small>' + _aegEsc(has ? bonus : '알에서 부화') + '</small></span></button>';
+      });
     });
     if (wrapF.innerHTML !== h) wrapF.innerHTML = h;
   }
@@ -2696,6 +2834,13 @@ function aqEggRollSpecies(tier){
   const pool = AQ_SPECIES_ORDER.filter(k => AQ_FISH_SPECIES[k].grade === grade);
   return pool.length ? pool[(Math.random() * pool.length) | 0] : 'clownfish';
 }
+/* v114(#57745·#57748): 알 등급별 변종(일반/희귀/전설/신화) 추첨 — 확률은 AQ_EGG_TIERS[tier].vodds */
+function aqEggRollVariant(tier){
+  const T = AQ_EGG_TIERS[tier] || AQ_EGG_TIERS.normal; const vo = T.vodds || AQ_EGG_TIERS.normal.vodds;
+  let roll = Math.random(), acc = 0, last = AQ_VARIANT_ORDER[0];
+  for (let i = 0; i < AQ_VARIANT_ORDER.length; i++) { const v = AQ_VARIANT_ORDER[i]; const w = vo[v] || 0; if (w <= 0) continue; last = v; acc += w; if (roll <= acc) return v; }
+  return last; /* 부동소수점 합 보정 — 마지막 유효 변종(신화)으로 안전 귀결 */
+}
 function aqEggDoHatch(){
   const G = AQ.G; if (!G || G.over) return null;
   const tk = AQ_EGG_TIERS[AQ_EGG.tier] ? AQ_EGG.tier : 'normal'; const T = AQ_EGG_TIERS[tk]; const res = document.getElementById('aegResult');
@@ -2705,19 +2850,22 @@ function aqEggDoHatch(){
   const skins = G.aquaSkins || (G.aquaSkins = []);
   const results = [];
   for (let i = 0; i < n; i++) {
-    /* v93(#53175·#55037): 알 등급 실제 능력치 즉시 누적 + 등급 확률로 실제 3D 물고기 1종 부화 */
+    /* v93(#53175·#55037): 알 등급 실제 능력치 즉시 누적 + 등급 확률로 실제 3D 물고기 1종 부화
+       v114(#57745): 종(fishId) × 변종(variant) = 컬렉션 키 fishId_variant — 45종×4등급=180종 */
     const sg = aqEggGrantTierStat(G, tk);
     const pick = aqEggRollSpecies(tk);
-    const def = AQ_FISH_SPECIES[pick]; const gd = AQ_SPECIES_GRADE[def.grade] || {};
-    const isNew = skins.indexOf(pick) < 0;
-    if (isNew) skins.push(pick);
-    G.aquaSkin = pick; G.rareN = (G.rareN || 0) + 1; /* eff 리베이스는 루프 뒤 aqSkinSet 에서 1회 */
+    const vk = aqEggRollVariant(tk);
+    const key = pick + '_' + vk;
+    const def = AQ_FISH_SPECIES[pick]; const vd = AQ_VARIANTS[vk] || AQ_VARIANTS.common;
+    const isNew = skins.indexOf(key) < 0;
+    if (isNew) skins.push(key);
+    G.aquaSkin = key; G.rareN = (G.rareN || 0) + 1; /* eff 리베이스는 루프 뒤 aqSkinSet 에서 1회 */
     let buffNote = '';
     if (!isNew) { const keys = ['speed', 'growth', 'xp']; const bk = keys[(Math.random() * keys.length) | 0]; G.eggBuf = G.eggBuf || { speed: 0, growth: 0, xp: 0 }; G.eggBuf[bk] = Math.max(G.eggBuf[bk] || 0, 12); buffNote = AQ_HATCH_BUFFS[bk].ko + ' 12초'; }
-    results.push({ sp: pick, ko: def.ko, grade: def.grade, gradeKo: gd.ko || '', col: gd.col || '#1E5B52', ring: gd.ring || '#1E5B52', isNew: isNew, buffNote: buffNote, tier: tk, tierKo: T.ko, statLine: aqEggStatLine(sg), bonus: def.bonus });
+    results.push({ sp: pick, variant: vk, key: key, ko: def.ko, name: aqCollLabel(key), vko: vd.ko, grade: def.grade, gradeKo: vd.ko, col: vd.col || '#1E5B52', ring: vd.ring || '#1E5B52', isNew: isNew, buffNote: buffNote, tier: tk, tierKo: T.ko, statLine: aqEggStatLine(sg), bonus: def.bonus, bonusTotals: aqCollBonusTotals(key) });
   }
   aqSkinSet(G, G.aquaSkin); /* v111: 새 스킨 착용 — eff(px) 유지 리베이스 + 능력치 재적용 */
-  try { const a = D.game.arcade; a.aquaSkins = skins.slice(); a.aquaSkin = G.aquaSkin; a.aquaHatched = a.aquaHatched || {}; results.forEach(r => { a.aquaHatched[r.sp] = (a.aquaHatched[r.sp] || 0) + 1; }); a.aquaHatchTotal = (a.aquaHatchTotal || 0) + n; if (D.save) D.save(); } catch (e) {}
+  try { const a = D.game.arcade; a.aquaSkins = skins.slice(); a.aquaSkin = G.aquaSkin; a.aquaHatched = a.aquaHatched || {}; results.forEach(r => { a.aquaHatched[r.key] = (a.aquaHatched[r.key] || 0) + 1; }); a.aquaHatchTotal = (a.aquaHatchTotal || 0) + n; if (D.save) D.save(); } catch (e) {}
   G.hatchN = (G.hatchN || 0) + n; AQ_EGG.last = results.length === 1 ? results[0] : results;
   if (res) res.innerHTML = '';
   try { V96.sfx('fever'); V96.haptic && V96.haptic([14, 26, 14]); } catch (e) {}
@@ -2752,11 +2900,11 @@ function aqEggReveal(){
     let h = '<div class="aeg-res-title" style="width:100%;text-align:center;font-size:16px;font-weight:900;color:#1E5B52;line-height:1.2;letter-spacing:-0.01em;white-space:nowrap;">부화 결과! <span style="color:#B4520A;">(' + results.length + '마리)</span></div>';
     h += '<div class="aeg-resgrid' + (single ? ' single' : '') + '">';
     results.forEach(r => {
-      const bn = Object.keys(r.bonus || {}).map(bk => (AQ_STAT_KO[bk] || bk) + ' +' + r.bonus[bk] + '%').join(' · ');
-      h += '<div class="aeg-rc' + (r.isNew ? ' new' : '') + (single ? ' single' : '') + '">' +
-        '<img src="' + AQ_SPECIES_IMG_BASE + AQ_FISH_SPECIES[r.sp].img + '.webp?v=112" alt="" draggable="false">' +
-        '<span class="tx"><b>' + _aegEsc(r.ko) + '</b>' +
-        '<small style="color:' + r.col + '">' + _aegEsc(r.gradeKo) + ' · ' + _aegEsc(r.tierKo) + '</small>' +
+      const bn = aqBonusShort(r.bonusTotals || aqCollBonusTotals(r.key || (r.sp + '_' + (r.variant || 'common'))));
+      h += '<div class="aeg-rc' + (r.isNew ? ' new' : '') + (single ? ' single' : '') + '"' + (r.variant && r.variant !== 'common' ? ' style="border-color:' + r.ring + '"' : '') + '>' +
+        aqSpThumbHtml(r.sp, { variant: r.variant || 'common', ring: true }) +
+        '<span class="tx"><b>' + _aegEsc(r.name || r.ko) + '</b>' +
+        '<small style="color:' + r.col + '">' + _aegEsc(r.vko || r.gradeKo) + ' · ' + _aegEsc(r.tierKo) + '</small>' +
         '<small>' + _aegEsc(bn) + '</small>' +
         '<small class="nw" style="color:' + (r.isNew ? '#B4520A' : '#1E5B52') + '">' + (r.isNew ? 'NEW! 새 물고기 · 바로 착용' : '이미 보유 · ' + _aegEsc(r.buffNote || '다시 착용')) + '</small></span></div>';
     });
@@ -2777,11 +2925,12 @@ function aqEggPlayClose(){
 }
 function aqEggEquip(sk){
   const G = AQ.G; if (!G) return null;
-  if (!sk || sk === 'none' || !AQ_FISH_SPECIES[sk] || (G.aquaSkins || []).indexOf(sk) < 0) return null;
-  aqSkinSet(G, sk); /* v111: eff 유지 리베이스 — 스킨 장착 순간 크기 튐 0 */
-  try { const a = D.game.arcade; a.aquaSkin = sk; a.aquaSkins = (G.aquaSkins || []).slice(); if (D.save) D.save(); } catch (e) {}
+  const key = aqCollNorm(sk);
+  if (!key || (G.aquaSkins || []).indexOf(key) < 0) return null;
+  aqSkinSet(G, key); /* v111: eff 유지 리베이스 — 스킨 장착 순간 크기 튐 0 */
+  try { const a = D.game.arcade; a.aquaSkin = key; a.aquaSkins = (G.aquaSkins || []).slice(); if (D.save) D.save(); } catch (e) {}
   try { V96.sfx('select'); } catch (e) {}
-  aqEggRender(); return sk;
+  aqEggRender(); return key;
 }
 /* ================================================================ 5) 상태 · 테스트 API */
 W.aquaState = function(){
@@ -2792,7 +2941,9 @@ W.aquaState = function(){
     coins: G.coins || 0, statLv: Object.assign({}, G.statLv), stats: Object.assign({}, G.stats), nextIntroT: +(G.nextIntroT || 0).toFixed(1), introN: G.introN || 0, intruders: G.intruders || 0, lastIntruder: G.lastIntruder || null, best: Object.assign({}, G.best || {}),
     schools: G.schools.map(s => ({ x: Math.round(s.x), y: Math.round(s.y) })), pellets: G.foods.filter(f => f.sp === 'pellet' && !f.dead).length, eggs: G.foods.filter(f => f.sp === 'egg' && !f.dead).length, chests: G.foods.filter(f => f.sp === 'chest' && !f.dead).length, smalls: G.foods.filter(f => f.small && !f.dead).length, rainbows: G.foods.filter(f => f.rainbow && !f.dead).length, chipRects: (G.chipRects || []).length,
     eggHatch: G.eggHatch ? { kind: G.eggHatch.kind, key: G.eggHatch.key, ko: G.eggHatch.ko, desc: G.eggHatch.desc, statLine: G.eggHatch.statLine || null, totalLine: G.eggHatch.totalLine || null, tier: G.eggHatch.tier || null, t: +G.eggHatch.t.toFixed(2), dur: G.eggHatch.dur } : null, eggBuf: Object.assign({}, G.eggBuf || {}), eggPct: Object.assign({}, (G.eggBuf && G.eggBuf.pct) || { growth: 0, speed: 0, xpMul: 0 }), eggTierN: Object.assign({}, (G.eggBuf && G.eggBuf.tierN) || {}), hatchN: G.hatchN || 0, rareN: G.rareN || 0,
-    aquaSkin: G.aquaSkin || null, aquaSkins: (G.aquaSkins || []).slice(), eggUi: { btn: !!document.getElementById('aquaEggBtn'), modalOpen: !!(document.getElementById('aquaEggModal') && document.getElementById('aquaEggModal').classList.contains('open')), tab: AQ_EGG.tab || 'hatch', amt: AQ_EGG.amt || '1', bodyAegOpen: !!(document.body && document.body.classList.contains('aeg-open')), tier: AQ_EGG.tier, last: AQ_EGG.last, canN: AQ.G ? Math.floor((AQ.G.coins || 0) / ((AQ_EGG_TIERS[AQ_EGG.tier] || AQ_EGG_TIERS.normal).cost)) : 0, owned: aqSpeciesOwned(AQ.G), total: AQ_SPECIES_TOTAL, equipped: (AQ.G && AQ.G.aquaSkin) || null, play: !!(document.getElementById('aegPlay') && !document.getElementById('aegPlay').hidden), revealed: !!AQ_EGG._revealed, hatched: (D.game && D.game.arcade && D.game.arcade.aquaHatched) || {}, tiers: Object.keys(AQ_EGG_TIERS).map(k => ({ k: k, ko: AQ_EGG_TIERS[k].ko, cost: AQ_EGG_TIERS[k].cost, desc: AQ_EGG_TIERS[k].desc, stat: Object.assign({}, AQ_EGG_TIERS[k].stat), odds: Object.assign({}, AQ_EGG_TIERS[k].odds), filter: AQ_EGG_TIERS[k].tint || '' })) }, rares: G.foods.filter(f => f.gold && !f.dead).map(f => ({ x: Math.round(f.x), y: Math.round(f.y), rainbow: !!f.rainbow, xp: f.xp })),
+    aquaSkin: G.aquaSkin || null, aquaSkins: (G.aquaSkins || []).slice(), variant: G.variantInfo ? Object.assign({}, G.variantInfo, { bonusPct: Object.assign({}, G.variantInfo.bonusPct) }) : null,
+    speed: { lvScale: +(G.speedScale || aqSpeedScale(G.lv)).toFixed(3), curve: +(G.spdCurve || 0).toFixed(3), maxSpd: +(G.maxSpd || 0).toFixed(1) },
+    eggUi: { btn: !!document.getElementById('aquaEggBtn'), modalOpen: !!(document.getElementById('aquaEggModal') && document.getElementById('aquaEggModal').classList.contains('open')), tab: AQ_EGG.tab || 'hatch', amt: AQ_EGG.amt || '1', vfilter: AQ_EGG.vfilter || 'all', bodyAegOpen: !!(document.body && document.body.classList.contains('aeg-open')), tier: AQ_EGG.tier, last: AQ_EGG.last, canN: AQ.G ? Math.floor((AQ.G.coins || 0) / ((AQ_EGG_TIERS[AQ_EGG.tier] || AQ_EGG_TIERS.normal).cost)) : 0, owned: aqSpeciesOwned(AQ.G), total: AQ_COLLECTION_TOTAL, speciesTotal: AQ_SPECIES_TOTAL, equipped: (AQ.G && AQ.G.aquaSkin) || null, play: !!(document.getElementById('aegPlay') && !document.getElementById('aegPlay').hidden), revealed: !!AQ_EGG._revealed, hatched: (D.game && D.game.arcade && D.game.arcade.aquaHatched) || {}, tiers: Object.keys(AQ_EGG_TIERS).map(k => ({ k: k, ko: AQ_EGG_TIERS[k].ko, cost: AQ_EGG_TIERS[k].cost, desc: AQ_EGG_TIERS[k].desc, stat: Object.assign({}, AQ_EGG_TIERS[k].stat), odds: Object.assign({}, AQ_EGG_TIERS[k].odds), vodds: Object.assign({}, AQ_EGG_TIERS[k].vodds || {}), filter: AQ_EGG_TIERS[k].tint || '' })) }, rares: G.foods.filter(f => f.gold && !f.dead).map(f => ({ x: Math.round(f.x), y: Math.round(f.y), rainbow: !!f.rainbow, xp: f.xp })),
     lv: G.lv, prevLv: G.prevLv || 1, xp: G.xp, xpNeed: aqNeed(G.lv), size: +G.size.toFixed(1), eff: +(G._pEff || aqPlayerEff(G)).toFixed(1), cm: G.cm, score: G.score,
     combo: G.combo, bestCombo: G.bestCombo, eats: G.eats, goldEats: G.goldEats, rivalEats: G.rivalEats, levelUps: G.levelUps,
     feverT: +G.feverT.toFixed(2), boostT: +G.boostT.toFixed(2), boostCd: +G.boostCd.toFixed(2), boostEnergy: +(G.boostEnergy || 0).toFixed(2), boostHold: !!G.boostHold, boostHoldId: G.boostHoldId == null ? null : G.boostHoldId, boostMinT: +(G.boostMinT || 0).toFixed(2), boostBurstMax: +(G.boostBurstMax || 0).toFixed(2), boostMax: AQ_BOOST_MAX, boostRecharge: AQ_BOOST_RECHARGE, boostDomBound: !!(_AQ_BOOST_BTN && _AQ_BOOST_BTN._aqHold),
@@ -2841,6 +2992,12 @@ V106.aquaSlim = {
   boostInfo(){ const G = AQ.G; if (!G) return null; const v = aqBoostView(G); return { t: +v.t.toFixed(2), cd: +Math.max(0, G.boostCd || 0).toFixed(2), tMax: +v.tMax.toFixed(2), cdMax: AQ_BOOST_RECHARGE }; } /* v95(#55264): 에너지 풀 실시간 소모·자동 충전 게이지 · v97: 짧은 탭 1.15s 버스트 중엔 t/tMax = 남은 버스트/버스트 길이 */
 };
 V106.aquaEggOpen = aqEggOpen;
+/* v114(#57745·#57748): 4등급 변종 + 45종 컬렉션 단일 기준 — v108(3D 메시 변색) · 테스트 공용 */
+V106.aquaVariants = {
+  total: AQ_COLLECTION_TOTAL, speciesTotal: AQ_SPECIES_TOTAL, order: AQ_VARIANT_ORDER.slice(), defs: AQ_VARIANTS, mult: AQ_VARIANT_MULT, species: AQ_FISH_SPECIES, glb: AQ_SPECIES_GLB, grades: AQ_SPECIES_GRADE,
+  key: aqVarKey, parse: aqCollParse, norm: aqCollNorm, base: aqCollBase, variantOf: aqCollVar, label: aqCollLabel, bonus: aqCollBonusTotals, bonusShort: aqBonusShort, all: aqCollAll, speedScale: aqSpeedScale, bottomLog: AQ_BOTTOM_LOG,
+  rollVariant: aqEggRollVariant, rollSpecies: aqEggRollSpecies, thumbHtml: aqSpThumbHtml, trTotal: function(){ return AQ_COLLECTION_TOTAL; }
+};
 /* v101(#55767): 3D 레이어(petland-v108-aqua3d.js)도 같은 정수 cm 판정을 쓰도록 단일 기준을 노출 — 붉은 오라·심장 소리까지 이름표·포식 판정과 100% 동일 */
 V106.aquaRel = {
   cmOf: aqCmOf, cmOfPlayer: aqPlayerCm, cmOfRival: aqRivalCm, cmOfFood: aqFoodCm,
@@ -2875,14 +3032,17 @@ V106.aquaDebug = {
   spawnRainbow(dx, dy){ const G = AQ.G; if (!G) return null; const f = aqSpawnFood(G, 'gold', G.p.x + (dx == null ? 60 : dx), G.p.y + (dy || 0)); if (f) { f.rainbow = true; f.xp = 240; f.vx = 0; f.vy = 0; } return f ? { x: Math.round(f.x), y: Math.round(f.y), rainbow: !!f.rainbow } : null; },
   /* v46(#47234): 알을 플레이어 바로 앞에 소환 / 부화 이벤트 즉시 발동 (결정적 QA) */
   spawnEggNear(dx, dy){ const G = AQ.G; if (!G) return null; const f = aqSpawnSpecial(G, 'egg'); if (f) { f.x = G.p.x + (dx == null ? 46 : dx); f.y = G.p.y + (dy || 0); f.vx = 0; f.vy = 0; } return f ? { x: Math.round(f.x), y: Math.round(f.y) } : null; },
-  hatchNow(){ const G = AQ.G; if (!G) return null; aqHatchEgg(G, AQW / 2, AQH / 2, 34); return G.eggHatch ? { kind: G.eggHatch.kind, key: G.eggHatch.key, ko: G.eggHatch.ko } : null; },
+  hatchNow(){ const G = AQ.G; if (!G) return null; aqHatchEgg(G, AQW / 2, AQH / 2, 34); return G.eggHatch ? { kind: G.eggHatch.kind, key: G.eggHatch.key, fishId: G.eggHatch.fishId || null, variant: G.eggHatch.variant || null, ko: G.eggHatch.ko } : null; },
   setEggBuf(k, sec){ const G = AQ.G; if (!G || !G.eggBuf || G.eggBuf[k] == null) return null; G.eggBuf[k] = +sec || 0; return Object.assign({}, G.eggBuf); },
   eggAmt(a){ AQ_EGG.amt = (a === '5' || a === 'max') ? a : '1'; return AQ_EGG.amt; },
   eggOpen(tab){ return aqEggOpen(tab || 'hatch'); },
   eggSkip(){ aqEggReveal(); return { revealed: !!AQ_EGG._revealed }; },
   eggOk(){ aqEggPlayClose(); return { closed: !!(document.getElementById('aegPlay') || {}).hidden }; },
   setCoins(n){ const G = AQ.G; if (!G) return null; G.coins = Math.max(0, n | 0); aqEggRender(); return G.coins; },
-  species(){ const G = AQ.G; if (!G) return null; return { equipped: G.aquaSkin || null, owned: (G.aquaSkins || []).slice(), total: AQ_SPECIES_TOTAL, stats: Object.assign({}, G.stats), list: AQ_SPECIES_ORDER.map(k => ({ key: k, ko: AQ_FISH_SPECIES[k].ko, grade: AQ_FISH_SPECIES[k].grade, gradeKo: (AQ_SPECIES_GRADE[AQ_FISH_SPECIES[k].grade] || {}).ko, bonus: AQ_FISH_SPECIES[k].bonus, img: AQ_FISH_SPECIES[k].img })) }; },
+  species(){ const G = AQ.G; if (!G) return null; const _k = aqPlayerCollKey(G); const _p = _k ? aqCollParse(_k) : null; return { equipped: _k || null, equippedSpecies: _p ? _p.fishId : null, equippedVariant: _p ? _p.variant : null, variantInfo: G.variantInfo ? Object.assign({}, G.variantInfo) : null, owned: (G.aquaSkins || []).slice(), ownedCount: aqSpeciesOwned(G), total: AQ_COLLECTION_TOTAL, speciesTotal: AQ_SPECIES_TOTAL, stats: Object.assign({}, G.stats), variants: AQ_VARIANT_ORDER.map(v => ({ id: v, ko: AQ_VARIANTS[v].ko, speedPct: AQ_VARIANTS[v].speedPct, xpPct: AQ_VARIANTS[v].xpPct, mult: Object.assign({}, AQ_VARIANT_MULT[v]) })), list: AQ_SPECIES_ORDER.map(k => ({ key: k, ko: AQ_FISH_SPECIES[k].ko, grade: AQ_FISH_SPECIES[k].grade, gradeKo: (AQ_SPECIES_GRADE[AQ_FISH_SPECIES[k].grade] || {}).ko, bonus: AQ_FISH_SPECIES[k].bonus, img: AQ_FISH_SPECIES[k].img, fb: !!AQ_FISH_SPECIES[k].fb, fx: AQ_FISH_SPECIES[k].fx || '', glb: AQ_SPECIES_GLB[k] || null })) }; },
+  collection(){ const G = AQ.G; if (!G) return null; const own = aqCollAll().filter(k => (G.aquaSkins || []).indexOf(k) >= 0); return { total: AQ_COLLECTION_TOTAL, speciesTotal: AQ_SPECIES_TOTAL, owned: own, ownedCount: own.length, equipped: G.aquaSkin || null }; },
+  speedInfo(lv){ const s = aqSpeedScale(lv == null ? (AQ.G ? AQ.G.lv : 1) : lv); return { lv: lv == null ? (AQ.G ? AQ.G.lv : 1) : lv, scale: +s.toFixed(3), bottomLog: AQ_BOTTOM_LOG }; },
+  rollVariant(tier){ return aqEggRollVariant(tier || 'normal'); }, rollSpecies(tier){ return aqEggRollSpecies(tier || 'normal'); },
   eggPick(tier){ if (AQ_EGG_TIERS[tier]) AQ_EGG.tier = tier; return AQ_EGG.tier; },
   eggHatch(tier){ if (AQ_EGG_TIERS[tier]) AQ_EGG.tier = tier; return aqEggDoHatch(); },
   eggEquip(sk){ return aqEggEquip(sk); },
