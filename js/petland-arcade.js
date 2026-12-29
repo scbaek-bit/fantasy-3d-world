@@ -1969,10 +1969,31 @@ function rushHurtPlayer(amount, label, opt){
   return true;
 }
 /* ================================================================ v108(#56344) T-Rex 보스 2패턴 — ① 돌진(!) ② 바닥 강타 충격파(! 원형 예고) · 회피 시 민트 POP +20코인 */
+/* v109: T-Rex 돌진 레인 고대비 예고 — 진한 적홍(#D92D20) NormalBlending 띠 + 양쪽 흰색/진홍 경계선 + 플레이어 쪽으로 흐르는 흰 체브론 펄스 */
+function rushLaneTex(R){
+  if (R.laneTex) return R.laneTex;
+  try {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 1024; const x = c.getContext('2d');
+    const W = c.width, H = c.height;
+    x.fillStyle = '#D92D20'; x.fillRect(0, 0, W, H);
+    /* 양쪽 경계 — 바깥 흰색 라인 + 안쪽 짙은 진홍 라인 */
+    x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, 14, H); x.fillRect(W - 14, 0, 14, H);
+    x.fillStyle = '#6E0B06'; x.fillRect(14, 0, 22, H); x.fillRect(W - 36, 0, 22, H);
+    /* 플레이어(+z) 쪽을 향하는 흰 체브론 — 세로 주기 128px(끊김 없는 스크롤) */
+    x.strokeStyle = '#FFF4EA'; x.lineWidth = 20; x.lineJoin = 'miter'; x.lineCap = 'butt';
+    for (let cy = -128; cy <= H + 128; cy += 128) {
+      x.beginPath(); x.moveTo(W * 0.5 - 78, cy - 24); x.lineTo(W * 0.5, cy + 24); x.lineTo(W * 0.5 + 78, cy - 24); x.stroke();
+    }
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true;
+    R.laneTex = t; return t;
+  } catch (e) { return null; }
+}
 function rushBossTeleMesh(R){
   if (R.patLane) return;
   try {
-    const lane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false }));
+    const laneT = rushLaneTex(R);
+    const laneMat = new THREE.MeshBasicMaterial({ map: laneT, color: laneT ? 0xffffff : 0xD92D20, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending, toneMapped: false });
+    const lane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), laneMat);
     lane.rotation.x = -Math.PI / 2; lane.position.y = 0.09; lane.visible = false; lane.renderOrder = 5; R.scene.add(lane); R.patLane = lane;
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.0, 56), new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.1; ring.visible = false; ring.renderOrder = 6; R.scene.add(ring); R.patRing = ring;
@@ -2022,9 +2043,11 @@ function rushStartBossPattern(R, B){
     if (R.patRing) R.patRing.visible = false;
     if (R.patFill) R.patFill.visible = false;
     if (R.patLane) {
-      R.patLane.visible = true; if (R.patLane.material && R.patLane.material.color) R.patLane.material.color.setHex(0xff3b30);
+      R.patLane.visible = true;
+      const lm = R.patLane.material;
+      if (lm) { lm.opacity = 0.9; if (lm.map) lm.map.offset.y = 0; }
       const zs = (B.z || RUSH_BOSS_HOLD_Z) + 2.0, ze = 1.6;
-      R.patLane.position.set(tx, 0.09, (zs + ze) / 2); R.patLane.scale.set(RUSH_BOSS_CHARGE_HALFX * 2, Math.max(4, ze - zs), 1); if (R.patLane.material) R.patLane.material.opacity = 0.24;
+      R.patLane.position.set(tx, 0.09, (zs + ze) / 2); R.patLane.scale.set(RUSH_BOSS_CHARGE_HALFX * 2, Math.max(4, ze - zs), 1);
     }
   } else {
     const tx = clamp(R.squadX || 0, -4.0, 4.0);
@@ -2048,10 +2071,17 @@ function rushUpdateBossPattern(R, B, dt){
       const e2 = u * u * (3 - 2 * u);
       B.x = lerp(p.x0 || 0, p.tx, e2);
       B.z = Math.max(RUSH_BOSS_HOLD_Z - 0.8, RUSH_BOSS_HOLD_Z - 0.8 * u);
-      if (R.patLane && R.patLane.material) { R.patLane.material.opacity = 0.16 + 0.2 * u + 0.08 * Math.sin((R.t || 0) * 22); R.patLane.scale.x = RUSH_BOSS_CHARGE_HALFX * 2 * (0.9 + 0.1 * u); }
+      if (R.patLane) {
+        const lm = R.patLane.material;
+        if (lm) {
+          lm.opacity = Math.min(1, 0.80 + 0.16 * u + 0.06 * Math.sin((R.t || 0) * 20));
+          if (lm.map) lm.map.offset.y = ((R.t || 0) * 1.25) % 1;
+        }
+        R.patLane.scale.x = RUSH_BOSS_CHARGE_HALFX * 2 * (0.94 + 0.06 * u);
+      }
       if (p.t >= p.dur) {
         p.phase = 'dash'; p.t = 0; p.dur = RUSH_BOSS_CHARGE_DUR; p.z0 = B.z; p.z1 = RUSH_BOSS_CHARGE_Z;
-        if (R.patLane && R.patLane.material) R.patLane.material.opacity = 0.5;
+        if (R.patLane && R.patLane.material) { R.patLane.material.opacity = 1; if (R.patLane.material.map) R.patLane.material.map.offset.y = ((R.t || 0) * 1.25) % 1; }
         if (R.fx) { R.fx.ring(B.x, B.z, { color: 0xff5a3a, r0: 1.0, r1: 7.0, life: 0.35, opacity: 0.9 }); R.fx.burst(B.x, 2.0, B.z, { color: 0xff8a5a, count: 18, speed: 4.6, up: 2.6, size: 0.36, life: 0.45, tex: 'smoke_03' }); }
         try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(30); } catch (e) {}
       }

@@ -577,6 +577,18 @@ V.updateChatBubbles = function(dt){
 function ensureFeed(){ let f = document.getElementById('v105MiniFeed'); if (!f) { f = document.createElement('div'); f.id = 'v105MiniFeed'; f.setAttribute('aria-hidden', 'true'); document.body.appendChild(f); } return f; }
 V.chatFeed = function(who, text, me){
   try {
+    /* v109: 미니게임 플레이 중(#arcadePlay.show — 매치-3·타일킹·아쿠아·서바이벌·러시)에는 상단 HUD(타이머·이동 수)와 겹치지 않도록
+       떠 있는 피드를 띄우지 않고 채팅 기록에만 남긴다 (타이머·이동 수와 0px 겹침) */
+    if (document.querySelector('#arcadePlay.show')) {
+      try {
+        if (Array.isArray(UI._chat)) {
+          UI._chat.push({ who: who || '알림', text: String(text || '').slice(0, 120), sys: !who || who === '알림' });
+          if (UI._chat.length > 60) UI._chat.shift();
+        }
+      } catch (e2) {}
+      const oldBox = document.getElementById('v105MiniFeed'); if (oldBox) { try { oldBox.innerHTML = ''; oldBox.style.left = '-999px'; } catch (e3) {} }
+      return;
+    }
     const box = ensureFeed();
     const row = document.createElement('div'); row.className = 'v105-feed-row' + (me ? ' me' : '');
     row.innerHTML = '<b>' + esc(who || '') + '</b><span>' + esc(String(text || '').slice(0, 60)) + '</span>';

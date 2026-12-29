@@ -170,6 +170,8 @@ body:not(.mode-field) #v105ChatLayer .v105-chatb { display: none; }
 #v105MiniFeed .v105-feed-row.me b{ color: #FFE27A; }
 #v105MiniFeed .v105-feed-row.out{ opacity: 0; transition: opacity .5s ease; }
 body:has(#chatDrawer.open) #v105MiniFeed { display: none; }
+/* v109: 미니게임 플레이 중(#arcadePlay.show)에는 떠 있는 미니 피드를 숨겨 상단 HUD(타이머·이동 수)와 겹침 0px */
+body:has(#arcadePlay.show) #v105MiniFeed { display: none !important; }
 @keyframes v105FeedIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
 
 /* ================================================================ ④ 드랍 합산 팝 */
