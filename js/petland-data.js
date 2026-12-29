@@ -896,6 +896,8 @@ D.arcadeResult = function(gameId, res){
   const xp = Math.round((res.xp != null ? res.xp : (16 + rwStage * 3)) * (res.win ? 1 : 0.5));
   let grants = []; let pity = null; let pet = null;
   ag.plays = (ag.plays || 0) + 1; a.totalPlayed = (a.totalPlayed || 0) + 1; D.trackDaily('arcadePlays', 1);
+  /* v116(감사 2 #2): rush·survival·match3·tileking 등 전 게임 bestScore 공통 저장 — 통합 랭킹 반영 */
+  if (res.score != null) ag.bestScore = Math.max(ag.bestScore || 0, Math.round(+res.score || 0));
   const counterInc = (gameId === 'survival') ? 1 : (res.win ? 1 : 0);
   if (res.win) {
     a.totalWins = (a.totalWins || 0) + 1; D.trackDaily('arcadeWins', 1);

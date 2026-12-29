@@ -465,8 +465,8 @@ function bindUI(){
   $('#petRing').addEventListener('click', () => { sfxClick(); if (UI.openPetStatus) UI.openPetStatus(); else { const l = D.leader(); UI.openCodex(l ? l.key : null); } });
   /* ?v=115: 우상단 금색 버튼(#btnArena 자리) = 통합 랭킹 1개 버튼 — 결투장은 전체 메뉴(#hmArena) 타일로 이동 */
   $('#btnArena').addEventListener('click', () => { sfxClick(); if (window.CPL_V114WIRE && window.CPL_V114WIRE.openRank && window.CPL_V114WIRE.openRank('codex')) return; if (app.mode === 'field') enterArena(null); });
-  { const _hmArena = $('#hmArena'); if (_hmArena) _hmArena.addEventListener('click', () => { sfxClick(); try { UI.closeHudMenu && UI.closeHudMenu(true); } catch (e) {} if (app.mode === 'field') enterArena(null); }); }
-  { const _hmRank = $('#hmRank'); if (_hmRank) _hmRank.addEventListener('click', () => { sfxClick(); try { UI.closeHudMenu && UI.closeHudMenu(true); } catch (e) {} if (window.CPL_V114WIRE && window.CPL_V114WIRE.openRank) window.CPL_V114WIRE.openRank('codex'); }); }
+  { const _hmArena = $('#hmArena'); if (_hmArena) _hmArena.addEventListener('click', () => { sfxClick(); try { UI.closeHudMenu && UI.closeHudMenu(true); } catch (e) {} try { UI.nav && UI.nav.drop('hudMenu'); } catch (e) {} if (app.mode === 'field') enterArena(null); }); }
+  { const _hmRank = $('#hmRank'); if (_hmRank) _hmRank.addEventListener('click', () => { sfxClick(); try { UI.closeHudMenu && UI.closeHudMenu(true); } catch (e) {} try { UI.nav && UI.nav.drop('hudMenu'); } catch (e) {} if (window.CPL_V114WIRE && window.CPL_V114WIRE.openRank) window.CPL_V114WIRE.openRank('codex'); }); }
   $('#btnCafe').addEventListener('click', () => { sfxClick(); if (app.mode === 'field') enterCafe(); });
   $('#btnBag').addEventListener('click', () => { sfxClick(); UI.openBag(); });
   $('#btnMenu').addEventListener('click', () => { sfxClick(); UI.openMenu(); });
@@ -516,8 +516,7 @@ function bindUI(){
   $('#resetNo').addEventListener('click', () => { sfxClick(); UI.confirmResetClose(); });
   $('#resetYes').addEventListener('click', () => { try { Sfx && Sfx.click && Sfx.click(); } catch (e) {} D.reset(); location.reload(); });
 
-  $('#hudEditDone').addEventListener('click', () => { sfxClick(); UI.exitHudEdit(); });
-  $('#hudEditReset').addEventListener('click', () => { sfxClick(); UI.resetHudLayout(); });
+  /* v116(감사 1 #7): #hudEditDone/#hudEditReset 바인딩은 petland-v92.js 한 곳만 유지(중복 클릭 핸들러 제거) */
 
   // 카페
   $('#cafeExit').addEventListener('click', () => { sfxClick(); exitCafe(); });
