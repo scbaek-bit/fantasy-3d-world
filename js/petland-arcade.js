@@ -94,17 +94,21 @@ W.arcadePointerDrag = function(dx, dy){
    · 오브젝트: ①정적 +/-·×/÷ 게이트 ②좌우 이동 게이트 ③사격으로 뒤집는 성장 게이트(-V → +V) ④무기 교체 게이트(샷건·화염·성검·쌍도끼·레이저) ⑤가시 바리케이드(HP) ⑥폭발 드럼통(광역 폭파)
    · 몬스터: 3계열(일반 졸개 · 방패/돌진 중형 · 거대 보스) + 미니 HP 바 + 흰 플래시·넉백·팝 데미지 */
 const RUSH_SPAWN_Z = -60;   /* 원경 스폰 z — 이동거리 60 에서 플레이어(분대 z≈0.2)와 만난다 */
+/* v96(#55380·43578·55392): 펫 러시 탄환 2톤 트레이서 리디자인 + 스피드/긴장감 상수 */
+const RUSH_SCROLL_K = 1.18;      /* #55392 전진 스크롤 템포 +18% (지시 범위 15~22%) */
+const RUSH_RED_CAP = 0.185;      /* #55392 붉은 테두리 비네트 상한 — UI가 redFlash×1.5 → 화면 투명도 ≤0.28 */
 /* v10.11(?v=42): 무기 게이트 5종 — 모양·연사·관통·범위·속도가 확실히 다른 타격감 */
 const RUSH_WEAPONS = {
   /* v84(#54541): 8종 무기 — 초반 Lv.1 약함 → 게이트/무기 먹을 때마다 화력 폭발. cdMul = 연사 배율(클수록 빠름) */
-  rapid:     { ko: '연사 블래스터', col: 0x63d8ff, kind: 'needle',   spd: 62, cdMul: 2.60, dmg: 1.0,  hitR: 0.42, pellets: 1, spread: 0,    life: 0.9,  trail: 0.42, kbK: 0.8, art: null },
-  shotgun:   { ko: '산탄 샷건',     col: 0xff8a3c, kind: 'pellet',   spd: 50, cdMul: 1.55, dmg: 1.15, hitR: 0.5,  pellets: 6, spread: 0.14, life: 0.44, trail: 0.5,  kbK: 1.4, art: null },
-  holy:      { ko: '관통 성검',     col: 0xffc21a, kind: 'crescent', spd: 48, cdMul: 1.05, dmg: 1.6,  hitR: 1.02, pierce: 8, wave: true, trail: 0.55, kbK: 1.2, art: 'assets/artpack/survival-aqua/sword.webp' },
-  fire:      { ko: '폭발 화염구',   col: 0xff6a2a, kind: 'rocket',   spd: 36, cdMul: 1.0,  dmg: 1.5,  hitR: 0.78, splash: 2.4, trail: 0.9, kbK: 1.3, art: 'assets/artpack/survival-aqua/fireball.webp' },
-  ice:       { ko: '빙결 창',       col: 0x7fe6ff, kind: 'shard',    spd: 48, cdMul: 1.05, dmg: 1.2,  hitR: 0.62, pierce: 2, freeze: 1.5, trail: 0.62, kbK: 1.0, art: null },
-  lightning: { ko: '번개 사슬',     col: 0xffe84a, kind: 'bolt',     spd: 68, cdMul: 1.1,  dmg: 1.3,  hitR: 0.56, chain: 2, chainR: 3.6, trail: 0.8, kbK: 0.9, art: null },
-  axe:       { ko: '회전 쌍도끼',   col: 0x62e2ff, kind: 'axe',      spd: 42, cdMul: 1.0,  dmg: 2.2,  hitR: 0.86, weave: 0.66, trail: 0.5, kbK: 1.6, art: 'assets/artpack/survival-aqua/axe.webp' },
-  laser:     { ko: '초고속 레이저', col: 0xff5fd0, kind: 'beam',     spd: 106, cdMul: 1.9, dmg: 1.1,  hitR: 0.38, pierce: 99, trail: 0.28, kbK: 0.6, art: null }
+  /* v96(#55380·43578): hi = 흰 코어/하이라이트, rim = 밝은 석재 위 외곽 림(진한 톤) — 무기별 2톤 팔레트 */
+  rapid:     { ko: '연사 블래스터', col: 0x63d8ff, hi: 0xffffff, rim: 0x064c78, kind: 'needle',   spd: 62, cdMul: 2.60, dmg: 1.0,  hitR: 0.42, pellets: 1, spread: 0,    life: 0.9,  trail: 0.42, kbK: 0.8, art: null },
+  shotgun:   { ko: '산탄 샷건',     col: 0xff8a3c, hi: 0xffe066, rim: 0x6a2400, kind: 'pellet',   spd: 50, cdMul: 1.55, dmg: 1.15, hitR: 0.5,  pellets: 6, spread: 0.14, life: 0.44, trail: 0.5,  kbK: 1.4, art: null },
+  holy:      { ko: '관통 성검',     col: 0xffc21a, hi: 0xfff2b8, rim: 0x7a4200, kind: 'crescent', spd: 48, cdMul: 1.05, dmg: 1.6,  hitR: 1.02, pierce: 8, wave: true, trail: 0.55, kbK: 1.2, art: 'assets/artpack/survival-aqua/sword.webp' },
+  fire:      { ko: '폭발 화염구',   col: 0xff6a2a, hi: 0xffe066, rim: 0x6a1600, kind: 'rocket',   spd: 36, cdMul: 1.0,  dmg: 1.5,  hitR: 0.78, splash: 2.4, trail: 0.9, kbK: 1.3, art: 'assets/artpack/survival-aqua/fireball.webp' },
+  ice:       { ko: '빙결 창',       col: 0x7fe6ff, hi: 0xffffff, rim: 0x14578c, kind: 'shard',    spd: 48, cdMul: 1.05, dmg: 1.2,  hitR: 0.62, pierce: 2, freeze: 1.5, trail: 0.62, kbK: 1.0, art: null },
+  lightning: { ko: '번개 사슬',     col: 0xffe84a, hi: 0xffffff, rim: 0x6e5400, kind: 'bolt',     spd: 68, cdMul: 1.1,  dmg: 1.3,  hitR: 0.56, chain: 2, chainR: 3.6, trail: 0.8, kbK: 0.9, art: null },
+  axe:       { ko: '회전 쌍도끼',   col: 0x62e2ff, hi: 0xffffff, rim: 0x064a78, kind: 'axe',      spd: 42, cdMul: 1.0,  dmg: 2.2,  hitR: 0.86, weave: 0.66, trail: 0.5, kbK: 1.6, art: 'assets/artpack/survival-aqua/axe.webp' },
+  laser:     { ko: '초고속 레이저', col: 0xff5fd0, hi: 0xffffff, rim: 0x6e0a54, kind: 'beam',     spd: 106, cdMul: 1.9, dmg: 1.1,  hitR: 0.38, pierce: 99, trail: 0.28, kbK: 0.6, art: null }
 };
 const RUSH_WKEYS = Object.keys(RUSH_WEAPONS);
 /* v56(기준표 §14-5): 6챕터 바이옴 로테이션 — 5스테이지 단위
@@ -282,7 +286,8 @@ function rushSquadDps(R){
 
 /* 기본 무기(게이트 통과 전): 호박색 orb */
 /* v50(#48627): 기본 무기 — 연사력·트레일·크기 상향(화려한 호박색 발광탄), 무기 게이트 통과 시 티어별 화려한 발사체 */
-const RUSH_BVIS = { _default: { kind: 'orb', col: 0xffb23a, spd: 38, cdMul: 0.60, dmg: 1.0, hitR: 0.72, trail: 0.36 } }; /* v84(#54541): Lv.1 기본 단발 — 느긋한 연사(0.20s)로 약하게 시작 */
+/* v96(#55380·43578): 기본 연사 = 시안-화이트 2톤 에너지 볼트(흰 코어 + #38BDF8 테일 + 진청 림) */
+const RUSH_BVIS = { _default: { kind: 'orb', col: 0x38bdf8, hi: 0xffffff, rim: 0x073e63, spd: 38, cdMul: 0.60, dmg: 1.0, hitR: 0.72, trail: 0.36 } }; /* v84(#54541): Lv.1 기본 단발 — 느긋한 연사(0.20s)로 약하게 시작 */
 const RUSH_BULLET_KINDS = ['orb', 'axe', 'crescent', 'rocket', 'needle', 'arrow', 'star', 'pellet', 'beam', 'shard', 'bolt']; /* v84: 빙결 창·번개 사슬 추가 */
 function rushGateDraw(x, W0, H0, kind, val, wid, opt){
   opt = opt || {}; x.clearRect(0, 0, W0, H0); x.lineJoin = 'round';
@@ -525,7 +530,7 @@ function startRush(stage){
   R.cfg = cfg; R.stage = stage; R.t = 0; R.over = false; R.won = false; R.result = null; R.shots = []; try { if (D.Sakuga && R.scene) D.Sakuga.stopAll(R.scene); } catch (e) {}
   /* v50(#48609): '큐브 펫 분대 ×3' → 영웅 1명(리더)으로 시작 — 게이트로 분대가 늘어난다 */
   R.squadN = Math.max(1, Math.min(4, cfg.startSquad || 3)); R.squadX = 0; R.targetX = 0; R.traveled = 0; R.score = 0; R.kills = 0; R.hp = 3; /* v92 시뮬: 시작 1기 → 1기 첫 침투에 즉사(실측 봇 S.1 21초·S.5 11초 사망) → data.js 의 startSquad(3) 복원 = 3줄기·3체력 */
-  R.progress = 0; R.speedMul = 0.9; R.scrollSpeed = cfg.speed * 0.42 * 0.9; R.hitstop = 0; R._popT = 0;
+  R.progress = 0; R.speedMul = 0.9; R.scrollSpeed = cfg.speed * 0.42 * 0.9 * RUSH_SCROLL_K; R.hitstop = 0; R._popT = 0; R.comboPunch = 0; R.fovKick = 0; R.danger = 0;
   R.barrelsExploded = 0; R.barriersBroken = 0; R.bossWarnT = 0; R.redFlash = 0; R.invulnT = 0;
   R.lv = rushStartLv(stage); R.lv0 = R.lv; R.wLv = 0; R.recoil = 0; /* v84(#54541): Lv.1 약함 → 성장 · v94(?v=94 밸런스): 스테이지별 시작 레벨 하한 = 스테이지(S.8=8·S.10=10) */
   if (!R.gates) R.gates = []; if (!R.enemies) R.enemies = []; if (!R.hazards) R.hazards = [];
@@ -701,30 +706,55 @@ function buildRushScene(){
   } catch (e) {}
   // v10.11(?v=42): 3계열 스켈레톤 풀 — 일반 졸개(청록·파랑) · 방패/돌진 중형(주황+방패+뿔) · 거대 보스(bossGroup)
   rushBuildEnemyPool(sc);
-  // 탄환 (InstancedMesh) — v10.9(?v=40): 무기별 모양·크기가 다른 전용 메시 9종 (v10.11: 샷건 산탄 4발 부채꼴·레이저 빔 대비 풀 160)
+  /* v96(#55380·43578): 탄환 전면 리디자인 — 슬림 2톤 에너지 볼트/트레이서 3층 InstancedMesh
+     · core(흰 코어 0.13~0.16m, 불투명) + rim(진한 외곽 림, 밝은 석재 대비용) + tail(컬러 테이퍼드 테일 0.95~1.32m, 알파 그라데이션)
+     · 모든 지오메트리는 진행 방향 -Z 정렬(머리 = -Z, 꼬리 = +Z) */
   R.bulletCap = 160;
-  const _bGeo = {
-    orb: new THREE.SphereGeometry(0.28, 10, 8),
-    axe: new THREE.TorusGeometry(0.36, 0.085, 6, 14, Math.PI * 1.3),
-    crescent: new THREE.TorusGeometry(0.5, 0.14, 6, 18, Math.PI * 1.05),
-    rocket: (function(){ const g = new THREE.ConeGeometry(0.24, 0.95, 8); g.rotateX(-Math.PI / 2); return g; })(),
-    needle: (function(){ const g = new THREE.ConeGeometry(0.1, 1.15, 6); g.rotateX(-Math.PI / 2); return g; })(),
-    arrow: (function(){ const g = new THREE.ConeGeometry(0.17, 1.35, 4); g.rotateX(-Math.PI / 2); return g; })(),
-    star: new THREE.IcosahedronGeometry(0.32, 0),
-    shard: (function(){ const g = new THREE.OctahedronGeometry(0.26, 0); g.scale(0.7, 0.7, 2.3); return g; })(),
-    bolt: (function(){ const g = new THREE.OctahedronGeometry(0.3, 0); g.scale(0.8, 0.8, 2.6); return g; })(),
-    pellet: new THREE.SphereGeometry(0.16, 8, 6),
-    beam: (function(){ const g = new THREE.CylinderGeometry(0.06, 0.06, 3.4, 6); g.rotateX(Math.PI / 2); return g; })()
-  };
-  const _bMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
-  R.bulletMeshes = {}; R._bCounts = {}; R._bPrev = {};
+  R.bulletLayers = {}; R.bulletMeshes = {}; R._bCounts = {}; R._bPrev = {};
   try {
-    const hideM = new THREE.Matrix4().makeTranslation(0, -50, 0); const wcol = new THREE.Color(0xffffff);
+    /* 테일 알파 그라데이션 텍스처: ConeGeometry UV v=0(밑면=머리, 앞) → v=1(꼭짓점=꼬리 끝). flipY 캔버스라 위(0)=투명, 아래(1)=불투명 */
+    const _tcan = document.createElement('canvas'); _tcan.width = 8; _tcan.height = 128; const _tx = _tcan.getContext('2d');
+    const _tg = _tx.createLinearGradient(0, 0, 0, 128);
+    _tg.addColorStop(0, 'rgba(255,255,255,0)'); _tg.addColorStop(0.30, 'rgba(255,255,255,0.20)'); _tg.addColorStop(0.70, 'rgba(255,255,255,0.70)'); _tg.addColorStop(1, 'rgba(255,255,255,0.97)');
+    _tx.fillStyle = _tg; _tx.fillRect(0, 0, 8, 128);
+    const _bTailTex = new THREE.CanvasTexture(_tcan); _bTailTex.encoding = THREE.sRGBEncoding; _bTailTex.needsUpdate = true;
+    const mkTail = (r, len) => { const g = new THREE.ConeGeometry(r, len, 10, 1, true); g.rotateX(Math.PI / 2); g.translate(0, 0, len / 2 + 0.04); return g; }; /* 밑면(머리) z=0.04, 꼭짓점(꼬리 끝) z=len+0.04 */
+    const mkDart = (w, len) => { const g = new THREE.SphereGeometry(w / 2, 10, 7); g.scale(1, 1, len / w); return g; }; /* 매끈한 타원 볼트 */
+    const mkDiamond = (w, len) => { const g = new THREE.OctahedronGeometry(w / 2, 0); g.scale(1, 1, len / w); return g; }; /* 각진 다이아 창 */
+    const mkRimmed = (w, len, zoff, fn) => { const g = fn(w, len); g.translate(0, 0, zoff || -0.025); return g; };
+    /* 무기 kind 11종 — 각각 고유 실루엣(볼트·바늘·산탄 플레어·초승달 검기·화염 혜성·얼음 수정·지그재그 번개·회전 아크·마젠타 랜스·별·화살) */
+    const _bDef = {
+      orb: { core: mkDart(0.16, 0.62), rim: mkRimmed(0.235, 0.60, -0.03, mkDart), tail: mkTail(0.078, 1.20) },
+      needle: { core: mkDiamond(0.16, 0.66), rim: mkRimmed(0.24, 0.62, -0.025, mkDiamond), tail: mkTail(0.058, 1.32) },
+      pellet: { core: mkDart(0.14, 0.30), rim: mkRimmed(0.21, 0.30, -0.02, mkDart), tail: mkTail(0.092, 0.98) },
+      crescent: { core: new THREE.TorusGeometry(0.40, 0.062, 6, 18, Math.PI * 1.02), rim: (function(){ const g = new THREE.TorusGeometry(0.40, 0.098, 6, 18, Math.PI * 1.02); g.translate(0, 0, -0.03); return g; })(), tail: mkTail(0.10, 1.12) },
+      rocket: { core: mkDart(0.17, 0.66), rim: mkRimmed(0.26, 0.64, -0.03, mkDart), tail: mkTail(0.155, 1.30) },
+      shard: { core: mkDiamond(0.15, 0.66), rim: mkRimmed(0.225, 0.64, -0.025, mkDiamond), tail: mkTail(0.068, 1.06) },
+      bolt: (function(){
+        const zig = () => { const pts = [new THREE.Vector3(0, 0, -0.62), new THREE.Vector3(0.085, 0, -0.30), new THREE.Vector3(-0.07, 0, 0.02), new THREE.Vector3(0.075, 0, 0.34), new THREE.Vector3(0, 0, 0.60)]; return new THREE.CatmullRomCurve3(pts); };
+        return { core: new THREE.TubeGeometry(zig(), 14, 0.052, 5, false), rim: (function(){ const g = new THREE.TubeGeometry(zig(), 14, 0.085, 5, false); g.translate(0, 0, -0.02); return g; })(), tail: mkTail(0.056, 1.22) };
+      })(),
+      axe: { core: new THREE.TorusGeometry(0.30, 0.05, 6, 18, Math.PI * 1.25), rim: (function(){ const g = new THREE.TorusGeometry(0.30, 0.084, 6, 18, Math.PI * 1.25); g.translate(0, 0, -0.025); return g; })(), tail: mkTail(0.07, 0.98) },
+      beam: { core: (function(){ const g = new THREE.CylinderGeometry(0.05, 0.05, 3.6, 8); g.rotateX(Math.PI / 2); g.translate(0, 0, -1.42); return g; })(), rim: (function(){ const g = new THREE.CylinderGeometry(0.088, 0.088, 3.66, 8); g.rotateX(Math.PI / 2); g.translate(0, 0, -1.42); return g; })(), tail: mkTail(0.06, 1.0) },
+      star: { core: new THREE.IcosahedronGeometry(0.085, 0), rim: new THREE.IcosahedronGeometry(0.13, 0), tail: mkTail(0.075, 1.0) },
+      arrow: { core: mkDiamond(0.15, 0.58), rim: mkRimmed(0.22, 0.56, -0.025, mkDiamond), tail: mkTail(0.07, 1.25) }
+    };
+    const _bMatCore = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }); /* 인스턴스 색 = 흰 코어(hi) */
+    const _bMatRim = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: 1, depthWrite: false }); /* 인스턴스 색 = 진한 림(rim) */
+    const _bMatTail = new THREE.MeshBasicMaterial({ color: 0xffffff, map: _bTailTex, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }); /* 인스턴스 색 = 무기색 테일(col) */
+    const _initM = new THREE.Matrix4().makeTranslation(0, -60, 0); const _initC = new THREE.Color(0xffffff);
     RUSH_BULLET_KINDS.forEach((k) => {
-      const mesh = new THREE.InstancedMesh(_bGeo[k], _bMat, R.bulletCap); mesh.frustumCulled = false;
-      for (let i = 0; i < R.bulletCap; i++) { mesh.setMatrixAt(i, hideM); mesh.setColorAt(i, wcol); }
-      mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      sc.add(mesh); R.bulletMeshes[k] = mesh; R._bCounts[k] = 0; R._bPrev[k] = 0;
+      const def = _bDef[k]; if (!def) return;
+      const mk = (geo, mat, order) => {
+        const m = new THREE.InstancedMesh(geo, mat, R.bulletCap); m.frustumCulled = false; m.renderOrder = order;
+        for (let i = 0; i < R.bulletCap; i++) { m.setMatrixAt(i, _initM); m.setColorAt(i, _initC); }
+        m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
+        m.count = 0; m.visible = false; sc.add(m); return m;
+      };
+      const rim = mk(def.rim, _bMatRim, 5), tail = mk(def.tail, _bMatTail, 6), core = mk(def.core, _bMatCore, 0);
+      R.bulletLayers[k] = { core: core, rim: rim, tail: tail };
+      R.bulletMeshes[k] = core; /* 호환 참조 — kind별 코어 메시 */
+      R._bCounts[k] = 0; R._bPrev[k] = -1;
     });
   } catch (e) {}
   R.bulletMesh = R.bulletMeshes.orb || null; /* 호환용 참조(기본 orb) */
@@ -784,11 +814,19 @@ function buildRushScene(){
     const bAura = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xff3a2a, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); bAura.position.set(0, 1.5, 0); bAura.scale.setScalar(4.6); R.bossGroup.add(bAura);
     R.bossAura = bAura;
   } catch (e) {}
-  // v10.11(?v=42): 사이드 스피드 라인 — 속도가 오를수록 길어지고 밝아진다
-  R.speedLines = [];
+  /* v96(#55392): 다리 좌우 가장자리 속도선 — 얇은 흰/시안 스트릭 14줄 + OVERDRIVE·고콤보 전용 6줄(화면 중앙 시야 방해 0: |x| 4.35~5.39) */
+  R.speedLines = []; R.speedBoostLines = [];
   try {
-    const sg = new THREE.PlaneGeometry(0.16, 3.2); sg.rotateX(-Math.PI / 2);
-    for (let i = 0; i < 28; i++) { const mat = new THREE.MeshBasicMaterial({ color: 0xfff6d8, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }); const m = new THREE.Mesh(sg, mat); const side = i % 2 ? 1 : -1; m.position.set(side * (4.95 + (i % 3) * 0.38), 0.14 + (i % 4) * 0.015, -80 + (i * 3.1) % 86); m.userData = { sp: 1.0 + (i % 5) * 0.2 }; m.visible = false; sc.add(m); R.speedLines.push(m); }
+    const sg = new THREE.PlaneGeometry(0.065, 1); sg.rotateX(-Math.PI / 2); /* X 0.065m 얇은 스트릭 · Z 길이는 scale.z */
+    for (let i = 0; i < 20; i++) {
+      const col = i % 3 === 0 ? 0xbff2ff : 0xffffff;
+      const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide });
+      const m = new THREE.Mesh(sg, mat); const side = i % 2 ? 1 : -1; const xi = (i >> 1) % 5;
+      m.position.set(side * (4.35 + xi * 0.26 + ((i * 7) % 3) * 0.05), 0.42 + ((i * 5) % 7) * 0.38, -58 + (i * 5.3) % 62);
+      m.userData = { sp: 0.9 + ((i * 3) % 5) * 0.22, len: 2.2 + ((i * 7) % 4) * 0.5, col: col };
+      m.visible = false; m.renderOrder = 4; sc.add(m);
+      if (i < 14) R.speedLines.push(m); else R.speedBoostLines.push(m);
+    }
   } catch (e) {}
   try { rushBuildScenery(sc); } catch (e) {} /* v84: 바이옴별 3D 소품 (나무·관목·바위·선인장·수정·고목·석주·횃불) */
   R.fx = W.createFX(sc);
@@ -921,7 +959,8 @@ function rushApplyBiome(){
     if (R.hemi) { R.hemi.color.setHex(bm.hemiSky != null ? bm.hemiSky : 0xffffff); R.hemi.groundColor.setHex(bm.key === 'volcano' ? 0x1a0806 : bm.key === 'swamp' ? 0x2a4030 : 0x3a4a60); R.hemi.intensity = bm.hemi != null ? bm.hemi : 0.34; }
     if (R.dirLight) { R.dirLight.color.setHex(bm.dirCol != null ? bm.dirCol : 0xfff0cc); R.dirLight.intensity = bm.dirI != null ? bm.dirI : 2.1; }
     try { rushApplyScenery(bm); } catch (e) {}
-    if (R.speedLines) R.speedLines.forEach(m => m.material.color.setHex(bm.edge));
+    if (R.speedLines) R.speedLines.forEach(m => m.material.color.setHex((m.userData && m.userData.col) || bm.edge));
+    if (R.speedBoostLines) R.speedBoostLines.forEach(m => m.material.color.setHex((m.userData && m.userData.col) || bm.edge));
   } catch (e) {}
   return bm;
 }
@@ -958,34 +997,34 @@ function updateRushInstances(dt){
     if (p.flashT > 0) { p.flashT -= dt; if (p.flashT <= 0) for (const mm of p.mats) if (mm.emissive) { if (e.elite) { mm.emissive.setHex(0xffa000); mm.emissiveIntensity = 0.8; } else { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 0; } } }
     if (e.hitT > 0) { e.hitT -= dt; if (e.hitT <= 0 && !p.dying) svPlay(p, 'run', isB ? 0.95 : 1.15); }
   }
-  // 탄환 — 무기별 9종 InstancedMesh (kind 별 전용 모양·회전·원색)
+  /* v96(#55380·43578): 탄환 렌더 — 3층(rim→tail→core) 슬림 2톤 트레이서, 진행 방향 -Z 정렬 */
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3(1, 1, 1), col4 = new THREE.Color(), e4 = new THREE.Euler();
-  if (R.bulletMeshes) {
+  if (R.bulletLayers) {
     for (let k = 0; k < RUSH_BULLET_KINDS.length; k++) R._bCounts[RUSH_BULLET_KINDS[k]] = 0;
     for (let i = 0; i < R.bullets.length; i++) {
       const b = R.bullets[i]; if (!b || !b.alive) continue;
-      const kind = b.kind || 'orb'; const mesh = R.bulletMeshes[kind]; if (!mesh) continue;
+      const kind = b.kind || 'orb'; const lay = R.bulletLayers[kind]; if (!lay) continue;
       const idx = R._bCounts[kind]++; if (idx >= R.bulletCap) continue;
-      p4.set(b.x, 1.02, b.z);
-      if (kind === 'axe') { e4.set(0.25, t * 16 + i * 1.7, 0); q4.setFromEuler(e4); s4.set(1.25, 1.25, 1.25); }
-      else if (kind === 'crescent') { e4.set(0, 0, Math.sin(t * 6 + i) * 0.25); q4.setFromEuler(e4); const wv = 1 + 0.12 * Math.sin(t * 12 + i); s4.set(wv, wv, 1.35); }
-      else if (kind === 'rocket') { e4.set(0, 0, Math.sin(t * 22 + i) * 0.06); q4.setFromEuler(e4); s4.set(1.3, 1.3, 1.4); }
-      else if (kind === 'needle') { q4.identity(); s4.set(1.2, 1.2, 1.25); }
-      else if (kind === 'arrow') { q4.identity(); s4.set(1.25, 1.25, 1.3); }
-      else if (kind === 'star') { e4.set(t * 4 + i, t * 5 + i, 0); q4.setFromEuler(e4); s4.set(1.2, 1.2, 1.2); }
-      else if (kind === 'pellet') { q4.identity(); s4.set(1.1, 1.1, 1.1); }
-      else if (kind === 'beam') { q4.identity(); s4.set(0.95, 0.95, 2.9); }
-      else if (kind === 'shard') { q4.identity(); s4.set(1.15, 1.15, 1.65); }
-      else if (kind === 'bolt') { e4.set(0, t * 11 + i, 0); q4.setFromEuler(e4); s4.set(1.05, 1.05, 1.45); }
-      else { e4.set(0, t * 9 + i, 0); q4.setFromEuler(e4); if (b.wid) s4.set(0.68, 0.68, 1.4); else s4.set(0.95, 0.95, 2.1); }
-      m4.compose(p4, q4, s4); mesh.setMatrixAt(idx, m4);
-      col4.setHex(b.col != null ? b.col : 0xffab12); try { mesh.setColorAt(idx, col4); } catch (er) {}
+      p4.set(b.x, b.y != null ? b.y : 1.02, b.z); /* 손/무기 높이 0.98~1.07m */
+      if (kind === 'axe') { e4.set(0.12, Math.sin(t * 13 + i) * 0.22, t * 14 + i * 1.7); q4.setFromEuler(e4); const sc = 1 + 0.06 * Math.sin(t * 16 + i); s4.set(sc, sc, sc); }
+      else if (kind === 'crescent') { e4.set(0, 0, Math.sin(t * 6 + i) * 0.22); q4.setFromEuler(e4); const wv = 1 + 0.08 * Math.sin(t * 12 + i); s4.set(wv, wv, 1.12); }
+      else if (kind === 'rocket') { e4.set(0, 0, Math.sin(t * 22 + i) * 0.07); q4.setFromEuler(e4); const ps = 1 + 0.05 * Math.sin(t * 30 + i); s4.set(ps, ps, ps); }
+      else if (kind === 'bolt') { e4.set(0, 0, Math.sin(t * 10 + i) * 0.16); q4.setFromEuler(e4); s4.set(1, 1, 1); }
+      else if (kind === 'star') { e4.set(0, 0, t * 5 + i); q4.setFromEuler(e4); s4.set(1, 1, 1); }
+      else { q4.identity(); s4.set(1, 1, 1); }
+      m4.compose(p4, q4, s4);
+      const cCore = b.hi != null ? b.hi : 0xffffff, cTail = b.col != null ? b.col : 0x38bdf8, cRim = b.rim != null ? b.rim : 0x073e63;
+      lay.core.setMatrixAt(idx, m4); lay.rim.setMatrixAt(idx, m4); lay.tail.setMatrixAt(idx, m4);
+      col4.setHex(cRim); lay.rim.setColorAt(idx, col4); col4.setHex(cTail); lay.tail.setColorAt(idx, col4); col4.setHex(cCore); lay.core.setColorAt(idx, col4);
     }
     for (let k = 0; k < RUSH_BULLET_KINDS.length; k++) {
-      const kk = RUSH_BULLET_KINDS[k]; const mesh = R.bulletMeshes[kk]; if (!mesh) continue;
-      const cnt = R._bCounts[kk], prev = R._bPrev[kk] || 0;
-      if (cnt < prev) { p4.set(0, -50, 0); q4.identity(); s4.set(1, 1, 1); m4.compose(p4, q4, s4); for (let j = cnt; j < prev; j++) mesh.setMatrixAt(j, m4); }
-      if (cnt !== prev || cnt > 0) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }
+      const kk = RUSH_BULLET_KINDS[k]; const lay = R.bulletLayers[kk]; if (!lay) continue;
+      const cnt = Math.min(R.bulletCap, R._bCounts[kk]), prev = R._bPrev[kk];
+      if (cnt !== prev) { lay.core.count = cnt; lay.rim.count = cnt; lay.tail.count = cnt; lay.core.visible = lay.rim.visible = lay.tail.visible = cnt > 0; }
+      if (cnt > 0) {
+        lay.core.instanceMatrix.needsUpdate = true; lay.rim.instanceMatrix.needsUpdate = true; lay.tail.instanceMatrix.needsUpdate = true;
+        if (lay.core.instanceColor) lay.core.instanceColor.needsUpdate = true; if (lay.rim.instanceColor) lay.rim.instanceColor.needsUpdate = true; if (lay.tail.instanceColor) lay.tail.instanceColor.needsUpdate = true;
+      }
       R._bPrev[kk] = cnt;
     }
   }
@@ -994,15 +1033,26 @@ function updateRushInstances(dt){
   /* v83: 가랜드 은은한 흔들림 */
   if (R.garlands) for (const g of R.garlands) { g.g.rotation.z = Math.sin(t * 1.3 + g.z * 0.12) * 0.012; g.g.position.y = Math.sin(t * 1.7 + g.z * 0.2) * 0.05; }
   if (R.starPool) for (const s of R.starPool) { if (s.t > 0) { s.t -= dt; const u = Math.max(0, s.t / 0.46); s.sp.scale.setScalar(1 + (1 - u) * 6.5); s.sp.material.opacity = u; s.sp.material.rotation += dt * 3; } else if (s.sp.material.opacity !== 0) { s.sp.material.opacity = 0; s.sp.scale.setScalar(0.01); } }
-  // v10.11(?v=42): 사이드 스피드 라인 — 속도가 오를수록 길어지고 밝아진다
+  /* v96(#55392): 다리 좌우 가장자리 속도선 — 기본 속도에서도 희미하게 흐르고 OVERDRIVE·고콤보 시 밀도/속도/길이 ↑ */
   if (R.speedLines && R.scrollSpeed) {
-    const op = clamp((R.speedMul - 1.0) * 0.85, 0, 0.72);
-    for (const m of R.speedLines) {
-      m.visible = op > 0.02; if (!m.visible) continue;
-      m.position.z += R.scrollSpeed * (1.5 + (m.userData.sp || 1)) * dt;
-      if (m.position.z > 9) m.position.z = -80 - Math.random() * 12;
-      m.material.opacity = op * (0.74 + 0.26 * Math.sin(t * 18 + m.position.z));
-      m.scale.set(1, 1, 0.7 + (R.speedMul - 0.9) * 1.7);
+    const spdK = clamp((R.speedMul - 0.9) / 0.95, 0, 1);
+    const odOn = R.odT > 0 ? 1 : 0, hiCombo = clamp(((R.combo || 0) - 8) / 10, 0, 1);
+    const inten = clamp(0.30 + 0.38 * spdK + 0.30 * odOn + 0.22 * hiCombo, 0, 0.92);
+    const boost = clamp(0.45 * odOn + 0.55 * hiCombo, 0, 1);
+    for (let li = 0; li < R.speedLines.length; li++) {
+      const m = R.speedLines[li]; m.visible = true;
+      m.position.z += R.scrollSpeed * (2.1 + (m.userData.sp || 1)) * (1 + 0.55 * boost) * dt;
+      if (m.position.z > 10.5) m.position.z = -62 - Math.random() * 26;
+      m.material.opacity = inten * (0.72 + 0.28 * Math.sin(t * 17 + li * 1.9));
+      m.scale.set(1, 1, (m.userData.len || 2.4) * (0.7 + 0.7 * inten + 0.6 * boost));
+    }
+    for (let li = 0; li < (R.speedBoostLines ? R.speedBoostLines.length : 0); li++) {
+      const m = R.speedBoostLines[li]; const show = boost > 0.05;
+      m.visible = show; if (!show) continue;
+      m.position.z += R.scrollSpeed * (2.6 + (m.userData.sp || 1)) * (1 + 0.75 * boost) * dt;
+      if (m.position.z > 10.5) m.position.z = -56 - Math.random() * 30;
+      m.material.opacity = Math.min(0.85, boost * 0.9 * (0.7 + 0.3 * Math.sin(t * 19 + li * 2.3)));
+      m.scale.set(1, 1, (m.userData.len || 2.4) * (0.9 + 0.8 * boost));
     }
   }
   /* v56(기준표 §14-4): 저폴리 구름 완만한 표류 */
@@ -1100,10 +1150,12 @@ function rushHitEnemy(e, b){
   e.kb = Math.max(-3.4, (e.kb || 0) - (isB ? 0.55 : 1.8) * (b.kbK || 1));
   if (e.ep) { e.ep.flashT = 0.09; for (const mm of e.ep.mats) if (mm.emissive) { mm.emissive.setHex(0xffffff); mm.emissiveIntensity = 1.5; } if (e.ep.cur !== e.ep.acts.atk) svPlay(e.ep, 'atk', 1.7, true); }
   R.shake = Math.max(R.shake || 0, 0.045);
-  /* v50(#48627): 적중 스파크 — 무기 색상으로 터지고, 레이저·성검·화염은 링까지 */
+  /* v96(#55380·43578): 착탄 스파크 — 소형 흰 코어 1~2 + 무기색 파편 3~4개(깔끔한 소형), 레이저·성검·화염·쌍도끼는 링까지 */
   if (R.fx) {
     const bcol = (b && b.col != null) ? b.col : 0xfff0d8;
-    R.fx.burst(e.x, 0.9, e.z, { color: bcol, count: 5, speed: 2.6, up: 2.0, size: 0.22, life: 0.24, tex: 'star_01' });
+    const bhi = (b && b.hi != null) ? b.hi : 0xffffff;
+    R.fx.burst(e.x, 0.96, e.z, { color: bhi, count: 2, speed: 1.5, up: 1.0, size: 0.13, life: 0.12, tex: 'glow' });
+    R.fx.burst(e.x, 0.96, e.z, { color: bcol, count: 4, speed: 2.6, up: 1.9, size: 0.16, life: 0.2, tex: 'spark_01' });
     if (b && (b.kind === 'beam' || b.kind === 'crescent' || b.kind === 'rocket' || b.kind === 'axe')) R.fx.ring(e.x, e.z, { color: bcol, r0: 0.15, r1: b.kind === 'rocket' ? 1.5 : 1.1, life: 0.18, opacity: 0.9 });
   }
   try { Sfx().hit && Sfx().hit(false); } catch (er) {}
@@ -1113,6 +1165,8 @@ function rushHitEnemy(e, b){
 function rushKillEnemy(e, pts, col){
   const R = AR.rush; if (!e.alive) return;
   e.alive = false; R.kills++; R.combo = (R.combo || 0) + 1; R.comboT = 2.4; R.bestCombo = Math.max(R.bestCombo || 0, R.combo);
+  /* v96(#55392): 연속 처치 콤보 타격감 — 짧은 스케일 펀치(카메라 순간 줌인·푸시인) + 미세 쉐이크 */
+  if (R.combo >= 2) { R.comboPunch = Math.max(R.comboPunch || 0, Math.min(1.25, 0.55 + R.combo * 0.045)); R.shake = Math.max(R.shake || 0, 0.06 + Math.min(0.05, R.combo * 0.004)); }
   const crit = !!e.elite; const isB = e.role === 'brute';
   /* v88: OVERDRIVE — 활성 중 처치 코인 2배 / 평소엔 게이지 적립 */
   if (R.odT > 0) R.odCoins = (R.odCoins || 0) + (isB ? 6 : e.role === 'caster' ? 4 : 2); else rushAddOd(R, crit ? 16 : isB ? 10 : 3); const add = pts || ((isB ? 35 : 10) + Math.min(20, R.combo)); R.score += add;
@@ -1149,7 +1203,7 @@ function rushHurtPlayer(amount, label, opt){
   if ((R.invulnT || 0) > 0) return false; /* i-frame: 짧은 무적 중 추가 피해 무시 */
   opt = opt || {};
   R.squadN = Math.max(0, R.squadN - amount);
-  R.invulnT = 0.85; R.redFlash = 0.62; R.shake = Math.max(R.shake || 0, opt.shake || 0.5);
+  R.invulnT = 0.85; R.redFlash = RUSH_RED_CAP; R.shake = Math.max(R.shake || 0, opt.shake || 0.5); /* v96(#55392): 붉은 비네트 투명도 ≤0.28로 절제 */
   arcadeFloat((label ? label + ' ' : '') + '−' + amount, '#ff8a8a', true);
   const lx = R.squadX || 0;
   try { if (D.UI && D.UI.floatTextWorld && R.cam) D.UI.floatTextWorld('−' + amount, lx, 2.05, 0.75, '#FF3B4E', R.cam, { dur: 0.95, big: true }); } catch (e) {}
@@ -1200,7 +1254,8 @@ function updateRush(dt, input){
   const prog = clamp(R.traveled / cfg.length, 0, 1);
   R.progress = prog; R.speedMul = 0.9 + 0.95 * prog;
   /* v51(기준표 §8): 150m+ 여정을 60~90초에 — 스크롤 0.36배 페이스 */
-  const scroll = cfg.speed * 0.42 * R.speedMul * 0.36; R.scrollSpeed = scroll;
+  /* v96(#55392): 전진 스크롤 템포 +18% — 쭉쭉 치고 나가는 맛(탄속·회피 거리 균형 유지 범위) */
+  const scroll = cfg.speed * 0.42 * R.speedMul * 0.36 * RUSH_SCROLL_K; R.scrollSpeed = scroll;
   if (R.traveled < cfg.length) R.traveled = Math.min(cfg.length, R.traveled + scroll * dt);
   // 예정 오브젝트(게이트·장애물) 스폰
   rushSpawnDue();
@@ -1208,9 +1263,13 @@ function updateRush(dt, input){
   for (let i = R.gates.length - 1; i >= 0; i--) {
     const g = R.gates[i]; g.z += scroll * dt;
     if (g.hitFlash > 0) g.hitFlash = Math.max(0, g.hitFlash - dt);
-    if (g.glows) for (let gi = 0; gi < g.glows.length; gi++) g.glows[gi].scale.setScalar(3.6 + 0.55 * Math.sin(t * 5 + gi * 1.7) + (g.hitFlash > 0 ? 1.2 : 0));
-    if (g.mats) for (let mi = 0; mi < g.mats.length; mi++) { try { g.mats[mi].opacity = (g.passed ? 0.6 : (0.9 + 0.1 * Math.sin(t * 4.2 + mi * 1.9))); } catch (e) {} }
-    if (g.twinkles) for (let ti = 0; ti < g.twinkles.length; ti++) { const tw = g.twinkles[ti]; const pp = 0.5 + 0.5 * Math.sin(t * 6.5 + tw.ph); tw.sp.material.opacity = (0.2 + 0.75 * pp) * (g.passed ? 0.25 : 1); tw.sp.scale.setScalar(tw.s * (0.7 + 0.6 * pp) * (g.hitFlash > 0 ? 1.5 : 1)); }
+    /* v96(#55392): 게이트 접근(14m 이내) 미세 펄스 — 좌/우 순간 선택 긴장감(광휘·판 투명도·별 반짝임 주파수↑) */
+    const _gNear = g.passed ? 0 : clamp((g.z + 14) / 14, 0, 1);
+    g.near = _gNear;
+    const _gp = _gNear > 0 ? _gNear * (0.55 + 0.45 * Math.sin(t * (9 + 7 * _gNear))) : 0;
+    if (g.glows) for (let gi = 0; gi < g.glows.length; gi++) g.glows[gi].scale.setScalar(3.6 + 0.55 * Math.sin(t * 5 + gi * 1.7) + (g.hitFlash > 0 ? 1.2 : 0) + _gp * (1.15 + 0.5 * gi));
+    if (g.mats) for (let mi = 0; mi < g.mats.length; mi++) { try { g.mats[mi].opacity = Math.min(1, (g.passed ? 0.6 : (0.9 + 0.1 * Math.sin(t * 4.2 + mi * 1.9))) + _gp * 0.09); } catch (e) {} }
+    if (g.twinkles) for (let ti = 0; ti < g.twinkles.length; ti++) { const tw = g.twinkles[ti]; const pp = 0.5 + 0.5 * Math.sin(t * (6.5 + 8 * _gNear) + tw.ph); tw.sp.material.opacity = (0.2 + 0.75 * pp) * (g.passed ? 0.25 : 1); tw.sp.scale.setScalar(tw.s * (0.7 + 0.6 * pp) * (g.hitFlash > 0 ? 1.5 : 1) * (1 + 0.9 * _gNear)); }
     if (g.moving) { g.mx += g.mdir * dt * 1.9; if (Math.abs(g.mx) > 1.5) { g.mx = Math.sign(g.mx) * 1.5; g.mdir *= -1; } g.group.position.x = g.mx; }
     g.group.position.z = g.z;
     if (!g.passed && g.z > -0.5) {
@@ -1256,7 +1315,7 @@ function updateRush(dt, input){
               if (_joined > 0) { const _n = Math.min(8, 1 + Math.floor(_joined / 3)); for (let ji = 0; ji < _n; ji++) { R.fx.burst(R.squadX + rnd(-1.4, 1.4), 0.55, 0.25 + rnd(-0.4, 0.6), { color: ji % 2 ? 0x7fe0ff : 0xffe066, count: 5, speed: 1.8, up: 2.4, size: 0.24, life: 0.45, tex: 'star_01' }); } }
             }
             try { const _st = Sfx(); const _pops = Math.min(_mul ? 3 : 5, Math.max(1, Math.ceil(_joined / 2))); for (let pi = 0; pi < _pops; pi++) setTimeout(function () { try { if (_st.gateJoin) _st.gateJoin(pi); else if (_st.capturePop) _st.capturePop(); else if (_st.eggPop) _st.eggPop(); } catch (e) {} }, 60 + pi * 70); if (_mul && _st.gemChime) setTimeout(function () { try { _st.gemChime(6); } catch (e) {} }, 130); } catch (e) {}
-          } else { R.shake = Math.max(R.shake || 0, 0.42); R.redFlash = 0.5; }
+          } else { R.shake = Math.max(R.shake || 0, 0.42); R.redFlash = RUSH_RED_CAP; }
           if (R.fx) { R.fx.burst(vx, 1.1, 0.2, { color: good ? 0x63d8ff : 0xff5a4a, count: good ? 26 : 16, speed: 3.2, up: 2.8, size: good ? 0.36 : 0.3, life: 0.6, tex: good ? 'star_01' : 'smoke_03' }); R.fx.ring(vx, 0.2, { color: good ? 0xffe066 : 0xff5a4a, r0: 0.4, r1: good ? 3.4 : 2.2, life: 0.45, opacity: 0.9 }); }
           if (R.squadN <= 0) { finishRush(false); return; }
         }
@@ -1296,15 +1355,19 @@ function updateRush(dt, input){
     const _lvK = 1 + ((R.lv || 1) - 1) * 0.09, _wK = 1 + (R.wLv || 0) * 0.24; /* v84: 레벨·무기 중첩마다 연사 폭발 성장 */
     R.fireCd = Math.max(0.04, (0.12 * Math.max(1, streams / 2.7)) / ((vis.cdMul || 0.60) * _lvK * _wK)); /* v84: Lv.1 0.20s 단발(기존의 60%) → 성장 시 최소 0.04s */
     R.recoil = 1;
+    /* v96(#55380·43578): 가로 0.64m 간격 + 줄기별 앞뒤 0.14m 시차(최대 0.5m) — 여러 줄기가 한 덩어리로 뭉개지지 않고 시원하게 뻗는다 */
+    const _odOn = R.odT > 0;
+    const _cTail = _odOn ? 0xffd23a : vis.col, _cHi = _odOn ? 0xfff6c8 : (vis.hi != null ? vis.hi : 0xffffff), _cRim = _odOn ? 0x6b3d00 : (vis.rim != null ? vis.rim : 0x222222);
     const per = vis.pellets || 1;
     for (let s = 0; s < streams; s++) {
       /* v91(#54883): 총알 시작 위치 완전 대칭 중앙 정렬 — streams/OVERDRIVE 때 한쪽 쏠림 제거 */
-      const ox = R.squadX + (s - (streams - 1) / 2) * 0.62;
+      const ox = R.squadX + (s - (streams - 1) / 2) * 0.64;
+      const zStag = (s % 4) * 0.14 + ((s * 0.23) % 0.1);
       for (let pi = 0; pi < per; pi++) {
         const b = R.bullets.find(q => !q.alive) || (R.bullets.length < R.bulletCap ? (R.bullets.push({ alive: false, x: 0, z: 0 }) && R.bullets[R.bullets.length - 1]) : null);
         if (!b) continue;
-        b.alive = true; b.ox = ox; b.x = ox + rnd(-0.04, 0.04); b.z = -0.85 + rnd(-0.04, 0.04); b.pz = b.z; /* v91(#54883): 캐릭터 앞 총구에서 출발 */
-        b.wid = R.weapon || null; b.kind = vis.kind; b.col = R.odT > 0 ? 0xffd23a : vis.col; /* v88: OVERDRIVE 황금 탄막 */ b.spd = vis.spd; b.ph = rnd(0, TAU); b.trail = vis.trail != null ? vis.trail : 0.1; b.weave = vis.weave || 0; b.wave = !!vis.wave;
+        b.alive = true; b.ox = ox; b.x = ox + rnd(-0.03, 0.03); b.y = 1.02 + rnd(-0.04, 0.04); b.z = -0.85 - zStag + rnd(-0.02, 0.02); b.pz = b.z; /* v91(#54883): 캐릭터 앞 총구에서 출발 */
+        b.wid = R.weapon || null; b.kind = vis.kind; b.col = _cTail; b.hi = _cHi; b.rim = _cRim; /* v96: 2톤 — 무기색 테일 + 흰 코어 + 진한 림 (OD 황금) */ b.spd = vis.spd; b.ph = rnd(0, TAU); b.trail = vis.trail != null ? vis.trail : 0.1; b.weave = vis.weave || 0; b.wave = !!vis.wave;
         b.dmg = Math.round((vis.dmg || 1) * (1 + ((R.lv || 1) - 1) * 0.05) * (1 + (R.wLv || 0) * 0.12) * 10) / 10; b.hitR = vis.hitR || 0.62; b.pierce = vis.pierce != null ? vis.pierce : 0; b.splash = vis.splash || 0; b.life = vis.life != null ? vis.life : 3; b.hitIds = null; b._firstHit = null;
         b.kbK = vis.kbK || 1; b.freeze = vis.freeze || 0; b.chain = vis.chain || 0; b.chainR = vis.chainR || 0; b._chained = false; /* v84: 넉백·빙결·번개 사슬 */
         b.vx = per > 1 ? (pi - (per - 1) / 2) * (vis.spread || 0.12) * (vis.spd || 40) : 0;
@@ -1325,7 +1388,7 @@ function updateRush(dt, input){
     else if (b.wave) b.x = b.ox + Math.sin(b.z * 0.16 + b.ph) * 0.18;
     if (b.life < 1e2) { b.life -= dt; if (b.life <= 0) { b.alive = false; continue; } }
     if (b.z < -90) { b.alive = false; continue; }
-    if (R.fx && Math.random() < (b.trail || 0.1)) R.fx.burst(b.x, 1.02, b.z, { color: b.col || 0xffe45e, count: 1, speed: 0.25, up: 0.15, size: b.kind === 'rocket' ? 0.28 : 0.17, life: 0.18, tex: b.kind === 'rocket' ? 'flame_02' : 'star_01' });
+    if (R.fx && Math.random() < (b.trail || 0.1) * 0.4) R.fx.burst(b.x, b.y != null ? b.y : 1.02, b.z + 0.25, { color: b.kind === 'rocket' ? (b.col || 0xff6a2a) : (b.hi != null ? b.hi : b.col || 0xffffff), count: 1, speed: 0.2, up: 0.12, size: b.kind === 'rocket' ? 0.24 : 0.1, life: b.kind === 'rocket' ? 0.2 : 0.12, tex: b.kind === 'rocket' ? 'flame_02' : 'star_01' });
     // 1) 성장 게이트: 쏠수록 게이지가 차오르고, 다 차면 파란 +(뒤집힘)로 변신
     for (const g of R.gates) {
       if (g.passed) continue;
@@ -1529,8 +1592,19 @@ function updateRush(dt, input){
     if (R.invulnRing) { const on = (R.invulnT || 0) > 0; R.invulnRing.visible = on; if (on) { R.invulnRing.position.set(R.squadX, 0.1, 0.7); const rs = 1 + 0.1 * Math.sin(t * 22); R.invulnRing.scale.set(rs, rs, rs); R.invulnRing.material.opacity = 0.5 + 0.35 * Math.sin(t * 26); } }
     if (R.weaponAura) { const wp = R.weapon ? RUSH_WEAPONS[R.weapon] : null; R.weaponAura.visible = !!wp; if (wp) { R.weaponAura.position.set(R.squadX, 0.95 + Math.abs(Math.sin(t * 10)) * 0.08, 0.7); const ws = 2.95 + 0.26 * Math.sin(t * 8); R.weaponAura.scale.set(ws, ws, 1); } }
   }
+  /* v96(#55392): 근접 적(z > -6.5m)·마력탄 임박 위기 피드백 — 짧고 얇은 미세 쉐이크 + 붉은 테두리 비네트(투명도 ≤0.28) */
+  let _danger = 0;
+  for (const e of R.enemies) { if (!e.alive) continue; if (e.z > -9.2) { const k = clamp((e.z + 9.2) / 2.7, 0, 1); if (k > _danger) _danger = k; } }
+  if (R.shots) for (const sh of R.shots) { if (sh.alive && sh.z > -5.0) { const k = clamp((sh.z + 5.0) / 3.4, 0, 1); if (k > _danger) _danger = k; } }
+  R.danger = _danger;
+  if (_danger > 0.02 && (R.invulnT || 0) <= 0) {
+    R.shake = Math.max(R.shake || 0, 0.012 + 0.03 * _danger);
+    const _rv = RUSH_RED_CAP * _danger * (0.68 + 0.32 * Math.sin(t * 14));
+    if (R.redFlash < _rv) R.redFlash = _rv;
+  }
   if (R.shake > 0) R.shake = Math.max(0, R.shake - dt * 1.8);
   if (R.recoil > 0) R.recoil = Math.max(0, R.recoil - dt * 9);
+  if (R.comboPunch > 0) R.comboPunch = Math.max(0, R.comboPunch - dt * 6.5);
   const rsh = R.shake || 0;
   /* v50(#48619): 원거리 시야(라스트 워 톤) — 카메라가 더 뒤·위에서 먼 곳을 내려다보고, 속도가 오르면 화각이 넓어진다 */
   /* v51(기준표 §1): 보스 조우 시 카메라가 부드럽게 뒤로 빠져 거대 보스 전신이 화면 안에 */
@@ -1538,12 +1612,20 @@ function updateRush(dt, input){
   R.bossCam = (R.bossCam || 0) + (_bkWant - (R.bossCam || 0)) * Math.min(1, dt * 2.6);
   const _bk = R.bossCam || 0;
   R.cam.position.y = lerp(R.cam.position.y, 10.0 + 0.8 * prog + 3.4 * _bk, Math.min(1, dt * 3));
-  R.cam.position.z = lerp(R.cam.position.z, 12.0 + 1.8 * prog + 5.6 * _bk, Math.min(1, dt * 3));
+  R.cam.position.z = lerp(R.cam.position.z, 12.0 + 1.8 * prog + 5.6 * _bk, Math.min(1, dt * 3)) - (R.comboPunch || 0) * 0.5;
   R.cam.position.x = lerp(R.cam.position.x, R.squadX * 0.42 + (R.boss && R.boss.alive ? (R.boss.x - R.squadX) * 0.18 : 0) * _bk, Math.min(1, dt * 5)) + (Math.random() - 0.5) * rsh * 1.4;
   R.cam.lookAt(R.squadX * 0.32 + (R.boss && R.boss.alive ? (R.boss.x - R.squadX) * 0.22 : 0) * _bk, 0.0 + 2.2 * _bk + (Math.random() - 0.5) * rsh * 0.6, -16.0 - 2.0 * prog - 6.5 * _bk);
   const asp = window.innerWidth / window.innerHeight;
-  const baseFov = asp < 0.85 ? 60 : 51; const tfov = baseFov + 9 * Math.max(0, R.speedMul - 0.9) / 0.95;
-  R.cam.fov = lerp(R.cam.fov, tfov, Math.min(1, dt * 3)); R.cam.aspect = asp; R.cam.updateProjectionMatrix();
+  const baseFov = asp < 0.85 ? 60 : 51;
+  /* v96(#55392): 동적 FOV 킥 — OVERDRIVE(5°) / 10콤보+(4~5.5°) 부드럽게 확대(lerp), 연속 처치 펀치는 짧은 줌인 */
+  let _fovKick = 0;
+  if (R.odT > 0) _fovKick = 5.0;
+  if ((R.combo || 0) >= 10) _fovKick = Math.max(_fovKick, 4.0 + Math.min(1.5, ((R.combo || 0) - 10) * 0.05));
+  if (R.odT > 0 && (R.combo || 0) >= 10) _fovKick = Math.min(6.0, _fovKick + 0.5);
+  R.fovKick = (R.fovKick || 0) + (_fovKick - (R.fovKick || 0)) * Math.min(1, dt * 3.2);
+  const tfov = baseFov + 9 * Math.max(0, R.speedMul - 0.9) / 0.95 + R.fovKick;
+  R.cam.fov = Math.max(20, lerp(R.cam.fov, tfov, Math.min(1, dt * 3.2)) - (R.comboPunch || 0) * 1.6); /* 콤보 펀치: 순간 줌인(-1.6°×펀치) 후 자연 복귀 */
+  R.cam.aspect = asp; R.cam.updateProjectionMatrix();
   if (R.fx) R.fx.update(dt);
   updateRushInstances(dt);
   // 클리어 판정
