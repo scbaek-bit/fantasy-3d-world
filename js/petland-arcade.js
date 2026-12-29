@@ -45,6 +45,20 @@ const ELEM_COL = { fire: 0xff8a4c, moon: 0x8fd3ff, gold: 0xffd45e, leaf: 0x8ce69
 function arcadeFloat(text, color, big){ /* v103(#43637): 동시 1개만 — 이전 문구 교체(게이트 시야 가림 0) */ AR._fid = (AR._fid || 0) + 1; AR.floats.length = 0; AR.floats.push({ id: AR._fid, text: String(text), color: color || '#ffe033', big: !!big, t: 0 }); }
 AR.floats = [];
 
+/* v104(#56333·#56440): 이중 스티커 POP 글씨 — 크리·연쇄 폭파·분대 +N·보스 격파 순간 팡! */
+function rushPop(text, sub, kind, wx, wy, wz){
+  try {
+    const P = window.CPL_POP; if (!P || !P.show) return null;
+    let x, y; const R = AR.rush;
+    if (wx != null && R && R.cam && window.THREE && window.THREE.Vector3) {
+      if (!rushPop._v) rushPop._v = new window.THREE.Vector3();
+      const v = rushPop._v.set(wx, wy != null ? wy : 1.8, wz != null ? wz : 0).project(R.cam);
+      if (v.z <= 1) { x = (v.x * 0.5 + 0.5) * window.innerWidth; y = (-v.y * 0.5 + 0.5) * window.innerHeight; }
+    }
+    return P.show(text, sub, kind || 'combo', x, y);
+  } catch (e) { return null; }
+}
+
 function startGame(gameId, stage, opts){
   D.UI.arcade?.resumeArcade?.();
   opts = opts || {};
@@ -101,10 +115,15 @@ const RUSH_RED_CAP = 0.185;      /* #55392 붉은 테두리 비네트 상한 —
 /* v99(#55578): 펫 러시 레퍼런스 리뉴얼 — 가로 오크통 보상 배럴 · 에너지 벽 게이트 · 머즐 플래시 · 거대 보스 */
 const RUSH_LANE_HALF = 4.62;      /* 에너지 벽이 걸치는 다리 반폭(플레이어 clamp ±4.7 안쪽) */
 const RUSH_OAK_EDGE = 4.86;       /* 오크통 줄이 덮는 좌우 끝 — clamp 밖까지 막아 가운데 틈 회피 불가 */
-const RUSH_BOSS_SCALE = 4.2;      /* v100(#55693): 균일 4.2× — 비균일 가로 확장(×1.55)으로 해골이 찌그러지던 것 완치(x=y=z 1:1:1) */
-const RUSH_BOSS_WIDE = 1.0;       /* v100(#55693): 균일 비율 유지 */
-const RUSH_BOSS_HALFX = 2.35;     /* v100(#55693): 균일 체구(폭 약 4.4m)에 맞춘 피격 히트박스 반폭 */
-const RUSH_BOSS_HALFZ = 2.6;
+const RUSH_BOSS_SCALE = 4.2;      /* v104: T-Rex 베이스 2.0m × 4.2 = 8.4m 거대 보스(균일 비율) */
+const RUSH_BOSS_WIDE = 1.0;
+const RUSH_BOSS_HALFX = 2.55;     /* v104(#56440): T-Rex 몸통 반폭 판정 */
+const RUSH_BOSS_HALFZ = 3.4;      /* v104: 꼬리/몸통 뒤쪽 판정 */
+const RUSH_BOSS_FRONT = 8.4;      /* v104: T-Rex 머리 돌출 거리 — 머리·가슴까지 탄이 맞도록 앞쪽 판정 확장 */
+const RUSH_BOSS_STOP_Z = -11.8;   /* v104: T-Rex 머리가 분대 앞(≈-3.5m)까지 닿으면 돌진 피해 후 후퇴 */
+const RUSH_BOSS_RESET_Z = -22.0;
+const RUSH_DINO_RAW_H = { trex: 4.88, triceratops: 2.85, velociraptor: 1.61, stegosaurus: 3.44, parasaurolophus: 1.86 };
+const RUSH_SQUAD_GAP_X = 0.98, RUSH_SQUAD_GAP_Z = 1.02; /* v104(#56453): 분대 대형 간격 확대 — 늘어난 분대원이 한눈에 보이게 */
 /* v100(#55629): 빨간 띠 폭탄 통 — HP 0 이면 반경 8.5m 졸개 전체 연쇄 폭파 */
 const RUSH_BOMB_RADIUS = 8.5;
 const RUSH_BOMB_CHAIN = 8.5;
@@ -255,6 +274,8 @@ function rushAttachWeapon(hero, wid){
     if (hero.prop) hero.prop.visible = false;
     if (hero.propL) hero.propL.visible = false;
     const wobj = rushWeaponProp(key); wobj.name = 'rush_weapon';
+    /* v104(#56473): 분대 LOD — 분대원 무기 소품도 경량 Lambert(그림자 OFF), 리더만 원래 PBR 유지 */
+    if (hero._rushLite || hero.lite) { try { wobj.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; const sm = o.material; if (sm && sm.isMeshStandardMaterial) { const lm = new THREE.MeshLambertMaterial({ color: sm.color ? sm.color.getHex() : 0xffffff }); if (sm.emissive) { lm.emissive = sm.emissive.clone(); lm.emissiveIntensity = Math.min(1, sm.emissiveIntensity || 0.5); } o.material = lm; } } }); } catch (e) {} }
     /* v56(기준표 §14-5): 무기별 손끝 글로우 — 티어 색이 손에 든 무기에서도 번쩍인다 */
     try { const wcol = (RUSH_WEAPONS[key] && RUSH_WEAPONS[key].col) || 0xffb23a; const wgl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx && W.ASSETS.vfx.light_01 || null, color: wcol, transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending })); wgl.position.set(0, 0.92, 0.04); wgl.scale.setScalar(0.8); wobj.add(wgl); } catch (e) {}
     let bone = hero.boneR || null;
@@ -349,7 +370,7 @@ function rushGateDraw(x, W0, H0, kind, val, wid, opt){
   /* v100(#55629): 성장형 게이트 — 쏘는 동안 숫자가 -V → +1 → +(V+1) 로 실시간 증가, 빨강→주황→파랑 */
   const gk = grow ? (flipped ? 1 : clamp(opt.charge || 0, 0, 1)) : 0;
   const gcol = grow ? rushGrowCol(gk) : null;
-  const curVal = grow ? (flipped ? (val + 1) : Math.round(-val + gk * (2 * val + 1))) : val;
+  const curVal = grow ? (flipped ? (opt.gain != null ? opt.gain : val + 1) : Math.round(-val + gk * (2 * val + 1))) : val;
   const good = kind === 'add' || kind === 'mul' || (grow && (flipped || gk >= 0.5));
   const isMul = kind === 'mul' || (grow && flipped);
   /* 숫자 뒤 은은한 수직 빛기둥(에너지 벽의 중심점) */
@@ -502,7 +523,7 @@ function spawnGateRow(it){
   const moving = !!it.moving && it.kind !== 'weapon';
   const g = new THREE.Group();
   const pA = makeGatePainter(), pB = makeGatePainter();
-  pA.draw(a.kind, a.val, a.wid, { moving: moving }); pB.draw(b.kind, b.val, b.wid, { moving: moving });
+  pA.draw(a.kind, a.val, a.wid, { moving: moving, gain: a.gain }); pB.draw(b.kind, b.val, b.wid, { moving: moving, gain: b.gain });
   /* 에너지 벽 2장 — 다리 반폭을 좌/우로 가르는 반투명 광택 벽(텍스처 반복으로 가로 스케일 대응) */
   const eTex = rushEnergyTex();
   const mkWall = (col) => {
@@ -859,6 +880,7 @@ function detonateBombBarrel(h){
   R.bombCoins = (R.bombCoins || 0) + 6 + k * 3;
   R.score += 60 + k * 15;
   arcadeFloat(k > 0 ? ('연쇄 폭파! ' + k + '킬 +' + (6 + k * 3) + '코인') : '폭탄 통 폭발!', '#ffb24a', true);
+  if (k > 0) rushPop('연쇄 폭파!', k + '킬 +' + (6 + k * 3) + '코인', 'boom', h.x, 1.8, h.z);
   try { Sfx().boom && Sfx().boom(); if (k >= 6 && Sfx().jingleJackpot) Sfx().jingleJackpot(); } catch (e) {}
   try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([40, 30, 60]); } catch (e) {}
 }
@@ -900,6 +922,7 @@ function rushApplyBarrelReward(R, rw){
     R.squadN = clamp(R.squadN + (rw.val || 1), 0, 140); R.bestSquad = Math.max(R.bestSquad, R.squadN); R.lv = Math.min(30, (R.lv || 1) + 1);
     const b0 = Math.min(before, R.squadPool.length); for (let qi = b0; qi < Math.min(R.squadN, R.squadPool.length); qi++) { const q = R.squadPool[qi]; q.popT = 1; q.popDelay = 0.02 + (qi - b0) * 0.04; }
     arcadeFloat('분대 +' + (rw.val || 1) + '!  ' + before + ' → ' + R.squadN, '#ffe066', true);
+    rushPop('+' + (rw.val || 1), '분대 ' + before + ' → ' + R.squadN, 'levelup', R.squadX, 1.9, 0.4);
     try { Sfx().gateGood && Sfx().gateGood(); } catch (e) {}
     rushAddOd(R, 14);
   } else if (rw.kind === 'weapon') {
@@ -990,7 +1013,7 @@ function startRush(stage){
   /* v50(#48609): '큐브 펫 분대 ×3' → 영웅 1명(리더)으로 시작 — 게이트로 분대가 늘어난다 */
   R.squadN = 1; R.squadX = 0; R.targetX = 0; R.traveled = 0; R.score = 0; R.kills = 0; R.hp = 1; /* v98(#55525): 펫 러시 혼자(1명) 시작 — 첫 게이트(+2/+3/×2)를 통과하며 분대가 불어나는 쾌감. 초반 적 HP·밀도도 혼자 기준으로 완화 */
   R.progress = 0; R.speedMul = 0.9; R.scrollSpeed = cfg.speed * 0.42 * 0.9 * RUSH_SCROLL_K; R.hitstop = 0; R._popT = 0; R.comboPunch = 0; R.fovKick = 0; R.danger = 0;
-  R.barrelsExploded = 0; R.barriersBroken = 0; R.bossWarnT = 0; R.redFlash = 0; R.invulnT = 0;
+  R.barrelsExploded = 0; R.barriersBroken = 0; R.bossWarnT = 0; R.redFlash = 0; R.invulnT = 0; R.gateGuardT = 0;
   /* v100(#55629): 폭탄 통 연쇄 폭파 · 보스 피니시 슬로/코인 분수 상태 초기화 */
   R.bombsExploded = 0; R.bombKills = 0; R.bombCoins = 0; R.slowT = 0; R.finishDelay = 0; R.coinWaveT = 0; R.coinWaveN = 0;
   if (R.coinPool) for (const _c of R.coinPool) { _c.alive = false; _c.m.visible = false; }
@@ -1152,23 +1175,62 @@ function buildRushScene(){
       const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: sd > 0 ? 0x63d8ff : 0xffc531, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending })); gl.position.set(sd * 4.55, 1.72, z); gl.scale.setScalar(1.7); sc.add(gl);
     }
   } catch (e) {}
-  // v9.3: 아군 분대 — 진짜 큐브 펫 GLB 12종 (초록 박스 삭제)
+  // v104(#56473·#56453): 아군 분대 LOD — 주인공(리더)만 풀 PBR·그림자, 분대원 48명은 클래스 템플릿 5개 클론 + MeshLambertMaterial + 그림자 OFF
   R.squadCap = 140; R.squadMesh = null; R.squadEars = null;
   R.squadPool = [];
   try {
-    /* v50(#48619): 분대 — 큐브 펫 대신 5클래스 3D 영웅 GLB가 달리며 함께 질주(경량 16명 풀) */
-    /* v51(#49231): 분대원 복제 금지 — 5클래스 순환 + 키·색상·모션속도·무기 5종 개별 다양화 */
     const hc = ['knight', 'barbarian', 'mage', 'rogue', 'ranger'].filter(k => D.HERO_CLASSES && D.HERO_CLASSES[k]);
-    const nPool = hc.length ? 16 : 0; let made = 0;
-    const accents = [0x4aa8ff, 0xff9a3c, 0x9a6bff, 0x3fd48a, 0xff5f8f, 0xffd45e];
-    for (let i = 0; i < nPool; i++) {
-      const cls = hc[(i * 2 + (i >> 2)) % hc.length]; const baseH = 0.86 + ((i * 3) % 5) * 0.045;
-      const h = W.makeClassHero ? W.makeClassHero(cls, { height: baseH }) : null; if (!h) continue;
-      try { const ac = new THREE.Color(accents[i % accents.length]); h.group.traverse(o => { if ((o.isMesh || o.isSkinnedMesh) && o.material && o.material.color && i % 2 === 1) { try { o.material = o.material.clone(); o.material.color.lerp(ac, 0.16); } catch (e) {} } }); } catch (e) {}
-      h.group.visible = false; sc.add(h.group); R.squadPool.push({ key: cls, pet: h, hero: true, ph: i * 0.9, popT: 0, baseScale: 1 + ((i * 5) % 4) * 0.035, speedK: 0.92 + ((i * 7) % 5) * 0.06 }); made++;
+    const nPool = hc.length ? 48 : 0; let made = 0;
+    if (hc.length && W.makeClassHero) {
+      const tpls = [];
+      for (let ti = 0; ti < hc.length; ti++) {
+        const cls = hc[ti]; const t = W.makeClassHero(cls, { height: 0.9 + (ti % 3) * 0.03 }); if (!t) continue;
+        try {
+          try { if (t.mixer && t.mixer.stopAllAction) t.mixer.stopAllAction(); } catch (e) {}
+          t.model.traverse(o => {
+            if (!(o.isMesh || o.isSkinnedMesh)) return;
+            o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false;
+            if (o.material) {
+              const src = o.material; const lm = new THREE.MeshLambertMaterial({ color: (src.color ? src.color.getHex() : 0xffffff) });
+              if (src.map) lm.map = src.map;
+              if (src.emissive) { lm.emissive = src.emissive.clone(); lm.emissiveIntensity = src.emissiveIntensity || 0; }
+              o.material = lm;
+            }
+          });
+          const aA = t.acts && (t.acts.Running_A || t.acts.Running_B); const aB = t.acts && t.acts.Running_B;
+          tpls.push({ cls, model: t.model, clipA: aA && aA.getClip ? aA.getClip() : null, clipB: aB && aB.getClip ? aB.getClip() : null, baseH: 0.9 + (ti % 3) * 0.03 });
+        } catch (e) {}
+      }
+      for (let i = 0; i < nPool && tpls.length; i++) {
+        const tpl = tpls[(i * 2 + (i >> 2)) % tpls.length]; const baseH = 0.86 + ((i * 3) % 5) * 0.045;
+        const model = THREE.SkeletonUtils.clone(tpl.model);
+        model.visible = true; model.scale.multiplyScalar(baseH / (tpl.baseH || 0.9));
+        model.traverse(o => {
+          if (!(o.isMesh || o.isSkinnedMesh)) return;
+          o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false;
+          if (o.material && !o.material.isMeshLambertMaterial) {
+            const src = o.material; const lm = new THREE.MeshLambertMaterial({ color: (src.color ? src.color.getHex() : 0xffffff) });
+            if (src.map) lm.map = src.map;
+            if (src.emissive) { lm.emissive = src.emissive.clone(); lm.emissiveIntensity = src.emissiveIntensity || 0; }
+            o.material = lm;
+          }
+        });
+        const group = new THREE.Group(); group.add(model); group.visible = false; sc.add(group);
+        const mixer = new THREE.AnimationMixer(model);
+        const aA = tpl.clipA ? mixer.clipAction(tpl.clipA) : null; const aB = tpl.clipB ? mixer.clipAction(tpl.clipB) : null;
+        const api = {
+          group: group, model: model, mixer: mixer, lite: true, _rushLite: true, _a: null, _cur: null,
+          play(name, ts){ const a = (name === 'Running_B' && aB) ? aB : (aA || aB); if (!a) return; if (api._a !== a) { try { if (api._a) api._a.stop(); } catch (e) {} a.reset(); a.play(); api._a = a; api._cur = name; } if (ts) a.timeScale = ts; },
+          update(dt){ try { mixer.update(dt); } catch (e) {} },
+          setState(){}, dispose(){ try { mixer.stopAllAction(); } catch (e) {} }
+        };
+        R.squadPool.push({ key: tpl.cls, pet: api, hero: true, ph: i * 0.9, popT: 0, baseScale: 1 + ((i * 5) % 4) * 0.035, speedK: 0.92 + ((i * 7) % 5) * 0.06, lite: true });
+        made++;
+      }
     }
     if (!made) { const pk = ['dog', 'cat', 'bunny', 'fox', 'panda', 'penguin', 'pig', 'tiger', 'cow', 'deer', 'chick', 'koala'].filter(k => D.PETS[k]); for (let i = 0; i < 40; i++) { const key = pk[i % pk.length]; const pet = W.makePet(key, { height: 0.53, shadow: false, rarityScale: 1 }); if (!pet) continue; pet.group.visible = false; sc.add(pet.group); R.squadPool.push({ key, pet, ph: i * 0.9, popT: 0 }); } }
   } catch (e) {}
+
   // v10.11(?v=42): 3계열 스켈레톤 풀 — 일반 졸개(청록·파랑) · 방패/돌진 중형(주황+방패+뿔) · 거대 보스(bossGroup)
   rushBuildEnemyPool(sc);
   /* v96(#55380·43578): 탄환 전면 리디자인 — 슬림 2톤 에너지 볼트/트레이서 3층 InstancedMesh
@@ -1268,25 +1330,46 @@ function buildRushScene(){
   for (let i = 0; i < 3; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.star_01 || W.ASSETS.vfx.light_01 || null, color: 0xffe066, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); sp.scale.setScalar(0.01); sp.position.set(0, -60, 0); sc.add(sp); R.starPool.push({ sp, t: 0 }); }
   // 게이트 그룹 컨테이너
   R.gateRoot = new THREE.Group(); sc.add(R.gateRoot);
-  // 보스 (KayKit skeleton_axe) — lazy clone
-  R.bossGroup = new THREE.Group(); R.bossGroup.visible = false; sc.add(R.bossGroup); R.bossMixer = null;
+  // v104(#56440·#56473): 보스 = Quaternius T-Rex (CC0) — 풀 리깅·PBR·그림자 100% 유지 (주인공/보스만 고디테일)
+  R.bossGroup = new THREE.Group(); R.bossGroup.visible = false; R.bossGroup.rotation.y = 0; sc.add(R.bossGroup); R.bossMixer = null; R.bossRun = null; R.bossAtk = null;
+  let _trexReady = false;
   try {
-    const bg = (W.ASSETS.skeletons && (W.ASSETS.skeletons.warrior || W.ASSETS.skeletons.minion)) || null;
-    if (bg && bg.scene) {
-      const bm = window.THREE.SkeletonUtils.clone(bg.scene); bm.updateMatrixWorld(true); const bb = new window.THREE.Box3().setFromObject(bm); const rawH = Math.max(0.01, bb.max.y - bb.min.y); bm.scale.setScalar(2.9 / rawH); bm.position.y = -bb.min.y * (2.9 / rawH);
-      bm.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; if (o.material) { const mm = o.material.clone(); if (mm.emissive) { mm.emissive.setHex(0x3a0c08); mm.emissiveIntensity = 0.32; } o.material = mm; } } }); /* v100(#55693): 붉은 과발광 0x661111·0.75 → 0x3a0c08·0.32 — 분필 톤 제거 */
-      R.bossGroup.add(bm); R.bossMixer = new window.THREE.AnimationMixer(bm); const bc = (bg.animations || []).find(c => c.name === 'Running_A') || (bg.animations || []).find(c => c.name === 'Idle'); if (bc) { R.bossRun = R.bossMixer.clipAction(bc); R.bossRun.play(); }
-    } else if (W.ASSETS.skeleton) { R.bossModel = W.cloneGltf(W.ASSETS.skeleton, { h: 2.9, center: true, shadow: false }).model; R.bossGroup.add(R.bossModel); }
-  } catch (e) {}
-  // v10.11(?v=42): 거대 보스 존재감 — 황금 왕관 가시 5개 + 붉은 오라
+    const tg = W.ASSETS.dinos && W.ASSETS.dinos.trex;
+    if (tg && tg.scene) {
+      const bm = window.THREE.SkeletonUtils.clone(tg.scene);
+      const ts = 2.0 / RUSH_DINO_RAW_H.trex; /* 베이스 2.0m × 4.2 = 8.4m T-Rex */
+      bm.scale.setScalar(ts); bm.position.y = 0.03 * ts;
+      bm.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = true; if (o.material) { const mm = o.material.clone(); mm.userData = mm.userData || {}; if (mm.color) mm.userData.baseColor = mm.color.getHex(); if (mm.emissive) { mm.userData.baseEmissive = mm.emissive.getHex(); mm.userData.baseEmissiveI = mm.emissiveIntensity || 0; } if (mm.envMapIntensity != null) mm.envMapIntensity = 0.5; o.material = mm; } } });
+      R.bossGroup.add(bm); R.bossModel = bm;
+      R.bossMixer = new window.THREE.AnimationMixer(bm);
+      const findC = (re) => (tg.animations || []).find(c => re.test(c.name));
+      const runC = findC(/TRex_Run/i) || findC(/Run/i), atkC = findC(/TRex_Attack/i) || findC(/Attack/i), idleC = findC(/TRex_Idle/i) || findC(/Idle/i);
+      if (runC) { R.bossRun = R.bossMixer.clipAction(runC); R.bossRun.play(); }
+      if (atkC) { R.bossAtk = R.bossMixer.clipAction(atkC); R.bossAtk.setLoop(window.THREE.LoopOnce, 1); R.bossAtk.clampWhenFinished = true; }
+      if (!R.bossRun && idleC) R.bossMixer.clipAction(idleC).play();
+      _trexReady = true;
+    }
+  } catch (e) { _trexReady = false; }
+  if (!_trexReady) {
+    /* 폴백: T-Rex GLB 미로드 시 기존 해골 보스 */
+    try {
+      const bg = (W.ASSETS.skeletons && (W.ASSETS.skeletons.warrior || W.ASSETS.skeletons.minion)) || null;
+      if (bg && bg.scene) {
+        const bm = window.THREE.SkeletonUtils.clone(bg.scene); bm.updateMatrixWorld(true); const bb = new window.THREE.Box3().setFromObject(bm); const rawH = Math.max(0.01, bb.max.y - bb.min.y); bm.scale.setScalar(2.9 / rawH); bm.position.y = -bb.min.y * (2.9 / rawH);
+        bm.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; if (o.material) { const mm = o.material.clone(); if (mm.emissive) { mm.emissive.setHex(0x3a0c08); mm.emissiveIntensity = 0.32; } o.material = mm; } } });
+        R.bossGroup.add(bm); R.bossMixer = new window.THREE.AnimationMixer(bm); const bc = (bg.animations || []).find(c => c.name === 'Running_A') || (bg.animations || []).find(c => c.name === 'Idle'); if (bc) { R.bossRun = R.bossMixer.clipAction(bc); R.bossRun.play(); }
+      } else if (W.ASSETS.skeleton) { R.bossModel = W.cloneGltf(W.ASSETS.skeleton, { h: 2.9, center: true, shadow: false }).model; R.bossGroup.add(R.bossModel); }
+    } catch (e) {}
+  }
   try {
-    const crMat = new THREE.MeshStandardMaterial({ color: 0xffc42a, metalness: 0.7, roughness: 0.3, emissive: 0x7a4a00, emissiveIntensity: 0.55 });
-    for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU; const spike = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.44, 5), crMat); spike.position.set(Math.cos(a) * 0.27, 2.86, Math.sin(a) * 0.27); R.bossGroup.add(spike); }
-    /* v84: 웅장한 실루엣 — 거대 뿔 2개 + 어깨 가시 + 바닥 붉은 오라 링 */
-    const hornMat2 = new THREE.MeshStandardMaterial({ color: 0xf2e6c8, roughness: 0.5, metalness: 0.3, emissive: 0x5a1a0a, emissiveIntensity: 0.5 });
-    for (const sd of [-1, 1]) { const hn = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.05, 6), hornMat2); hn.position.set(sd * 0.42, 2.55, 0.05); hn.rotation.z = -sd * 0.62; hn.rotation.x = 0.15; R.bossGroup.add(hn); }
-    for (const sd of [-1, 1]) { const sh = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.7, 5), new THREE.MeshStandardMaterial({ color: 0x7a1a12, roughness: 0.5, metalness: 0.4, emissive: 0xaa1a0a, emissiveIntensity: 0.7 })); sh.position.set(sd * 0.78, 1.72, 0); sh.rotation.z = -sd * 0.9; R.bossGroup.add(sh); }
-    const bAura = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xff5a24, transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending })); bAura.position.set(0, 1.5, 0); bAura.scale.setScalar(4.6); R.bossGroup.add(bAura);
+    if (!_trexReady) {
+      const crMat = new THREE.MeshStandardMaterial({ color: 0xffc42a, metalness: 0.7, roughness: 0.3, emissive: 0x7a4a00, emissiveIntensity: 0.55 });
+      for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU; const spike = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.44, 5), crMat); spike.position.set(Math.cos(a) * 0.27, 2.86, Math.sin(a) * 0.27); R.bossGroup.add(spike); }
+      const hornMat2 = new THREE.MeshStandardMaterial({ color: 0xf2e6c8, roughness: 0.5, metalness: 0.3, emissive: 0x5a1a0a, emissiveIntensity: 0.5 });
+      for (const sd of [-1, 1]) { const hn = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.05, 6), hornMat2); hn.position.set(sd * 0.42, 2.55, 0.05); hn.rotation.z = -sd * 0.62; hn.rotation.x = 0.15; R.bossGroup.add(hn); }
+      for (const sd of [-1, 1]) { const sh = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.7, 5), new THREE.MeshStandardMaterial({ color: 0x7a1a12, roughness: 0.5, metalness: 0.4, emissive: 0xaa1a0a, emissiveIntensity: 0.7 })); sh.position.set(sd * 0.78, 1.72, 0); sh.rotation.z = -sd * 0.9; R.bossGroup.add(sh); }
+    }
+    const bAura = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xff5a24, transparent: true, opacity: 0.26, depthWrite: false, blending: THREE.AdditiveBlending })); bAura.position.set(0, _trexReady ? 1.5 : 1.5, 0); bAura.scale.setScalar(_trexReady ? 5.8 : 4.6); R.bossGroup.add(bAura);
     R.bossAura = bAura;
   } catch (e) {}
   /* v96(#55392): 다리 좌우 가장자리 속도선 — 얇은 흰/시안 스트릭 14줄 + OVERDRIVE·고콤보 전용 6줄(화면 중앙 시야 방해 0: |x| 4.35~5.39) */
@@ -1495,19 +1578,20 @@ function updateRushInstances(dt){
   }
   // 아군 대형: 진짜 큐브 펫들이 통통 뛰며 함께 질주
   const n = Math.min(R.squadN, R.squadPool.length); const cols = Math.max(1, Math.min(7, n)); /* v100(#55748): 대형 앞줄 = 발사 줄기 수와 1:1 (최대 7열) */
+  const _frS = (R._frS = (R._frS || 0) + 1);
   /* v56(기준표 §14-3): 피격 직후 0.85초 무적 — 14Hz 깜빡임으로 무적 상태를 보여 준다 */
   const blinkHide = (R.invulnT || 0) > 0 && (Math.floor(R.invulnT * 14) % 2) === 0;
   for (let i = 0; i < R.squadPool.length; i++) {
     const q = R.squadPool[i];
     if (i >= n) { if (q.pet.group.visible) q.pet.group.visible = false; continue; }
-    const row = Math.floor(i / cols), colI = i % cols; const ox = (colI - (cols - 1) / 2) * 0.8, oz = -row * 0.82;
+    const row = Math.floor(i / cols), colI = i % cols; const ox = (colI - (cols - 1) / 2) * RUSH_SQUAD_GAP_X, oz = -row * RUSH_SQUAD_GAP_Z;
     const _pre = (q.popDelay || 0) > 0; if (_pre) q.popDelay = Math.max(0, q.popDelay - dt);
     const hop = Math.abs(Math.sin(t * 9 + q.ph)) * 0.2; const pop = _pre ? 0.45 : (q.popT > 0 ? 1 + Math.sin(q.popT * 16) * 0.42 * q.popT : 1);
     q.pet.group.visible = !blinkHide; q.pet.group.position.set(R.squadX + ox + Math.sin(t * 3 + q.ph) * 0.06, hop, 0.25 + oz + (R.recoil || 0) * 0.11);
     q.pet.group.rotation.y = Math.PI + Math.sin(t * 5 + q.ph) * 0.12; q.pet.group.scale.setScalar((q.baseScale || 1) * pop);
     if (!_pre && q.popT > 0) q.popT = Math.max(0, q.popT - dt * 2.6);
-    if (q.hero) { try { q.pet.play((i % 4 === 3) ? 'Running_B' : 'Running_A', (q.speedK || 1) * (1.05 + (i % 3) * 0.09)); q.pet.update(dt); } catch (e) {} }
-    else { try { q.pet.setState('run'); q.pet.play('run', { timeScale: 1.25 + (i % 3) * 0.1 }); q.pet.update(dt); } catch (e) {} }
+    if (q.hero) { try { q.pet.play((i % 4 === 3) ? 'Running_B' : 'Running_A', (q.speedK || 1) * (1.05 + (i % 3) * 0.09)); if (i < 12 || (((_frS + i) & 1) === 0)) q.pet.update(dt * (i < 12 ? 1 : 2)); } catch (e) {} }
+    else { try { q.pet.setState('run'); q.pet.play('run', { timeScale: 1.25 + (i % 3) * 0.1 }); if (i < 12 || (((_frS + i) & 1) === 0)) q.pet.update(dt * (i < 12 ? 1 : 2)); } catch (e) {} }
   }
   // 적 — 3계열 실루엣/색/덩치 + 피격 팝/넉백
   for (const p of R.epool) {
@@ -1515,11 +1599,12 @@ function updateRushInstances(dt){
     if (p.dying) { p.dieT -= dt; if (p.dieT > 0) p.mixer.update(dt); else { p.dying = false; p.active = false; p.group.visible = false; if (p.enemyRef) p.enemyRef.ep = null; } continue; }
     const e = p.enemyRef; if (!e || !e.alive) { p.active = false; p.group.visible = false; continue; }
     const isB = p.role === 'brute';
-    p.group.position.set(e.x, Math.abs(Math.sin(t * 8 + e.ph)) * (isB ? 0.04 : 0.07), e.z);
-    p.group.rotation.y = Math.PI + (e.chargeT > 0 ? Math.sin(t * 34) * 0.14 : 0);
+    p.group.position.set(e.x, Math.abs(Math.sin(t * (p.dino ? (isB ? 8 : 13) : 8) + e.ph)) * (isB ? 0.05 : 0.08), e.z);
+    p.group.rotation.y = (p.dino ? 0 : Math.PI) + (e.chargeT > 0 ? Math.sin(t * 34) * 0.14 : 0);
+    p.group.rotation.z = p.dino ? Math.sin(t * (isB ? 8 : 15) + (e.ph || 0)) * (isB ? 0.025 : 0.055) : 0;
     const pop = e.hitT > 0 ? 1 + e.hitT * 0.55 : 1;
-    p.group.scale.setScalar((e.elite ? (isB ? 1.34 : 1.2) : 1) * pop);
-    p.mixer.update(dt);
+    p.group.scale.setScalar((e.elite ? (isB ? 1.26 : 1.18) : 1) * pop);
+    if (!p.lite || p.dying) p.mixer.update(dt); /* v104(#56473): 졸개 LOD — 본 애니메이션 생략(그룹 바운스·틸트로 질주감) */
     if (p.glow) p.glow.material.opacity = (isB ? 0.2 : 0.05) + 0.05 * Math.sin(t * (isB ? 7 : 9) + (e.ph || 0));
     if (p.flashT > 0) { p.flashT -= dt; if (p.flashT <= 0) for (const mm of p.mats) if (mm.emissive) { if (e.elite) { mm.emissive.setHex(0xffa000); mm.emissiveIntensity = 0.8; } else { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 0; } } }
     if (e.hitT > 0) { e.hitT -= dt; if (e.hitT <= 0 && !p.dying) svPlay(p, 'run', isB ? 0.95 : 1.15); }
@@ -1588,14 +1673,64 @@ function updateRushInstances(dt){
   if (R.softClouds) for (const sp of R.softClouds) { sp.position.x += (sp.userData.drift || 0) * dt; if (sp.position.x > 82) sp.position.x = -82; sp.position.y += Math.sin(t * 0.4 + (sp.userData.ph || 0)) * 0.004; }
 }
 
+/* v104(#56440·#56473): 공룡 졸개 LOD 모델 — SkeletonUtils 클론 + MeshLambertMaterial(경량) + 그림자 OFF */
+function rushDinoLite(gltf, rawH, targetH, tintHex, tintK){
+  const model = new window.THREE.SkeletonUtils.clone(gltf.scene);
+  const s = targetH / Math.max(0.01, rawH || 1.6);
+  model.scale.setScalar(s); model.position.y = 0.03 * s;
+  const mats = [];
+  model.traverse(o => {
+    if (!(o.isMesh || o.isSkinnedMesh)) return;
+    o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false;
+    if (o.material) {
+      const srcM = o.material;
+      const mm = new window.THREE.MeshLambertMaterial({ color: srcM && srcM.color ? srcM.color.getHex() : 0xffffff });
+      if (srcM && srcM.map) mm.map = srcM.map;
+      mm.userData = mm.userData || {};
+      if (tintHex != null && mm.color) mm.color.lerp(new window.THREE.Color(tintHex), tintK != null ? tintK : 0.16);
+      mm.userData.baseColor = mm.color.getHex();
+      mm.userData.baseEmissive = 0; mm.userData.baseEmissiveI = 0;
+      o.material = mm; mats.push(mm);
+    }
+  });
+  return { model: model, mats: mats, s: s };
+}
 function rushBuildEnemyPool(sc){
   const R = AR.rush;
-  R.enemyCap = 56; /* v100(#55704): 44 → 56 — 다리 위를 떼로 몰려오는 밀도 2~2.5배 */
+  R.enemyCap = 80; /* v104(#56453): 56 → 80 — 랩터 떼 7~12마리 + 보스 호위까지 감당 */
   R.epool = [];
+  const dinos = (W.ASSETS && W.ASSETS.dinos) || {};
+  const dinoDefs = [
+    ['grunt',  'velociraptor',     28, 1.02, null,     0],
+    ['scout',  'velociraptor',     22, 0.84, 0x8fe6ff, 0.16],
+    ['caster', 'parasaurolophus',   8, 1.35, null,     0],
+    ['brute',  'triceratops',      10, 2.25, null,     0],
+    ['brute',  'stegosaurus',       8, 2.45, null,     0]
+  ];
+  const koOf = { velociraptor: '벨로시랩터', triceratops: '트리케라톱스', stegosaurus: '스테고사우루스', parasaurolophus: '파라사우롤로푸스', trex: '티라노사우루스' };
+  const dinoReady = dinoDefs.every(d => { const g = dinos[d[1]]; return !!(g && g.scene && g.animations && g.animations.length); });
+  if (dinoReady) {
+    try {
+      for (const [role, src, n, h, tint, tintK] of dinoDefs) {
+        const gltf = dinos[src];
+        for (let i = 0; i < n; i++) {
+          const b = rushDinoLite(gltf, RUSH_DINO_RAW_H[src], h, tint, tintK);
+          const mixer = new window.THREE.AnimationMixer(b.model); const byName = {};
+          (gltf.animations || []).forEach(c => { byName[c.name] = c; });
+          const find = (re) => { for (const k in byName) if (re.test(k)) return byName[k]; return null; };
+          const act = (re, loop) => { const c = find(re); if (!c) return null; const a = mixer.clipAction(c); if (loop === false) { a.setLoop(window.THREE.LoopOnce, 1); a.clampWhenFinished = true; } else a.setLoop(window.THREE.LoopRepeat, Infinity); return a; };
+          const group = new THREE.Group(); group.add(b.model); group.visible = false; sc.add(group);
+          R.epool.push({ role: role, src: src, ko: koOf[src] || src, dino: true, lite: true, group: group, model: b.model, mixer: mixer, mats: b.mats, glow: null,
+            acts: { run: act(/Run/i), walk: act(/Walk/i), atk: act(/Attack/i, false), cast: act(/Attack/i, false), die: act(/Death/i, false) },
+            active: false, dying: false, dieT: 0, flashT: 0, cur: null, enemyRef: null });
+        }
+      }
+      return;
+    } catch (e) { R.epool = []; }
+  }
+  /* 폴백: 공룡 GLB 미로드 시 기존 스켈레톤 풀 (v104에서도 안전망 유지) */
   try {
     const bank = W.ASSETS.skeletons || {};
-    /* v10.11(?v=42): 3계열 — 일반 졸개(grunt: 청록 미니언 · 파랑 로그) / 방패·돌진 중형(brute: 주황 전사 + 방패 + 뿔) / 거대 보스(bossGroup) */
-    /* v51(#49231): 졸개 단일 패턴 → 5계열 — 졸개(grunt) · 빠른 정찰(scout) · 방패 돌진 탱커(brute) · 원거리 저격수(caster) · 엘리트 거대(brute elite) */
     const defs = [
       ['grunt', 'minion', 15, 1.08, 0x1fa877, 0x000000, 0.0],
       ['grunt', 'rogue',  10, 1.0, 0x1e90e0, 0x001a33, 0.12],
@@ -1621,7 +1756,7 @@ function rushBuildEnemyPool(sc){
       const mixer = new window.THREE.AnimationMixer(model); const byName = {}; (gltf.animations || []).forEach(c => byName[c.name] = c);
       const act = (n2, loop) => { const c = byName[n2]; if (!c) return null; const a = mixer.clipAction(c); if (loop === false) { a.setLoop(window.THREE.LoopOnce, 1); a.clampWhenFinished = true; } else a.setLoop(window.THREE.LoopRepeat, Infinity); return a; };
       group.visible = false; sc.add(group);
-      R.epool.push({ role: role, src: src, group: group, model: model, mixer: mixer, mats: mats, glow: gl, acts: { run: act('Running_A'), walk: act('Walking_A'), atk: act('1H_Melee_Attack_Chop', false), cast: act('Spellcast_Shoot', false), die: act('Death_A', false) }, active: false, dying: false, dieT: 0, flashT: 0, cur: null, enemyRef: null });
+      R.epool.push({ role: role, src: src, ko: '', dino: false, lite: false, group: group, model: model, mixer: mixer, mats: mats, glow: gl, acts: { run: act('Running_A'), walk: act('Walking_A'), atk: act('1H_Melee_Attack_Chop', false), cast: act('Spellcast_Shoot', false), die: act('Death_A', false) }, active: false, dying: false, dieT: 0, flashT: 0, cur: null, enemyRef: null });
     }
   } catch (e) {}
 }
@@ -1629,12 +1764,29 @@ function rushEpTake(role){
   const R = AR.rush; let cands = R.epool.filter(q => q.role === role);
   if (!cands.length) cands = R.epool.filter(q => q.role === 'grunt');
   if (!cands.length) return null;
-  let p = cands.find(q => !q.active && !q.dying);
+  /* v104: 같은 role 안에 트리케·스테고가 섞여 있어도 골고루 순환 — 자유 풀에서 무작위 선택 */
+  const free = cands.filter(q => !q.active && !q.dying);
+  let p = free.length ? free[(Math.random() * free.length) | 0] : null;
   if (!p) { const act = cands.filter(q => q.active && !q.dying); if (!act.length) return null; act.sort((a, b) => (b.enemyRef ? b.enemyRef.z : 0) - (a.enemyRef ? a.enemyRef.z : 0)); p = act[0]; if (p.enemyRef) p.enemyRef.alive = false; }
   p.dying = false; p.dieT = 0; p.flashT = 0; p.active = true; p.group.visible = true; p.group.scale.setScalar(1);
   if (p.mats) for (const mm of p.mats) { if (mm && mm.emissive) { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 0; } }
   try { p.mixer.stopAllAction(); } catch (e) {}
-  svPlay(p, 'run', p.role === 'brute' ? 0.95 : 1.15, true); return p;
+  svPlay(p, 'run', p.role === 'brute' ? 0.95 : 1.15, true);
+  if (p.lite && p.mixer) { try { p.mixer.update(0.045 + Math.random() * 0.09); } catch (e) {} } /* v104(#56473): 졸개는 달리는 자세 1프레임으로 고정(본 애니메이션 생략) */
+  return p;
+}
+/* v104(#56453): 무리 대형 스폰 — 한 줄 5마리 × 2줄로 퍼지며 앞뒤로도 완충된 랩터 떼 */
+function rushSpawnSwarm(role, n, opt){
+  const R = AR.rush; n = Math.max(1, Math.floor(n || 1)); opt = opt || {};
+  const elems = []; let made = 0;
+  const cols = Math.min(5, n); const center = rnd(-3.0, 3.0); const gapX = rnd(1.35, 1.65); const z0 = (opt.z != null ? opt.z : -30);
+  for (let k = 0; k < n; k++) {
+    const row = Math.floor(k / cols); const rowStart = row * cols; const count = Math.min(cols, n - rowStart); const col = k - rowStart;
+    const x = clamp(center + (col - (count - 1) / 2) * gapX + rnd(-0.22, 0.22), -4.45, 4.45);
+    const z = z0 - row * rnd(2.1, 2.8) - col * rnd(0.35, 0.55) - rnd(0, 0.45);
+    const e = rushSpawnEnemy(role, z, x, opt); if (e) made++;
+  }
+  return made;
 }
 function rushSpawnEnemy(role, z, x, opt){
   const R = AR.rush; if (!R || !R.cfg) return null; opt = opt || {};
@@ -1704,6 +1856,7 @@ function rushKillEnemy(e, pts, col){
   /* v88: OVERDRIVE — 활성 중 처치 코인 2배 / 평소엔 게이지 적립 */
   if (R.odT > 0) R.odCoins = (R.odCoins || 0) + (isB ? 6 : e.role === 'caster' ? 4 : 2); else rushAddOd(R, crit ? 16 : isB ? 10 : 3); const add = pts || ((isB ? 35 : 10) + Math.min(20, R.combo)); R.score += add;
   if (add >= 30 || crit) arcadeFloat((crit ? 'CRITICAL! ' : '') + '+' + add + (R.combo >= 5 ? ' ×' + Math.min(3, 1 + Math.floor(R.combo / 8)) : ''), crit ? '#ffb24a' : '#ffe066', crit);
+  if (crit) rushPop('CRIT!', '+' + add, 'crit', e.x, 1.9, e.z);
   if (e.ep) { const pl = e.ep; pl.dying = true; pl.dieT = 0.5; pl.flashT = 0; for (const mm of pl.mats) if (mm.emissive) { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 0; } svPlay(pl, 'die', 1.7, true); }
   if (R.fx) { R.fx.burst(e.x, 0.9, e.z, { color: 0xf2ead8, count: isB ? 16 : 10, speed: 2.8, up: 2.4, size: 0.28, life: 0.45, tex: 'smoke_03' }); R.fx.ring(e.x, e.z, { color: crit ? 0xffb24a : (col || 0xffe9a8), r0: 0.2, r1: isB ? 2.4 : 1.5, life: 0.3, opacity: 0.85 }); /* v80(§16): 저폴리 파편 + 먼지 팝 — 작은 원형 파편이 중력으로 떨어짐 */ R.fx.burst(e.x, 0.85, e.z, { color: isB ? 0xff9a4c : 0x7fe8c8, count: isB ? 10 : 6, speed: 3.2, up: 3.2, size: 0.24, life: 0.5, tex: 'circle_03', grav: 11 }); R.fx.burst(e.x, 0.7, e.z, { color: 0xf2ead8, count: isB ? 6 : 3, speed: 1.6, up: 1.4, size: 0.24, life: 0.4, tex: 'smoke_03', grav: 2.5 }); }
   if (crit || isB) { try { Sfx().m3Combo && Sfx().m3Combo(3); } catch (er) {} }
@@ -1722,7 +1875,7 @@ function rushHitBoss(b){
   const _prevQ = (B.lastQ != null) ? B.lastQ : 4;
   B.hp = Math.max(0, B.hp - (b.dmg || 1)); B.flashT = 0.1; /* v84: 구간별 HP 타격감 — 25% 칸을 넘을 때마다 히트스톱·섬광·충격파 */
   const _q = Math.ceil(B.hp / Math.max(1, B.maxHp) * 4);
-  if (B.hp > 0 && _q < _prevQ) { B.lastQ = _q; R.hitstop = Math.max(R.hitstop || 0, 0.09); if (R.fx) { R.fx.ring(B.x, B.z, { color: 0xfff3a8, r0: 0.5, r1: 5.5, life: 0.4, opacity: 0.95 }); R.fx.burst(B.x, 3.2, B.z, { color: 0xffe066, count: 24, speed: 4.6, up: 3.0, size: 0.42, life: 0.6, tex: 'star_01' }); } arcadeFloat('수호자 체력 ' + Math.round(B.hp / B.maxHp * 100) + '%!', '#ffb24a', true); try { Sfx().thud && Sfx().thud(); } catch (e) {} }
+  if (B.hp > 0 && _q < _prevQ) { B.lastQ = _q; R.hitstop = Math.max(R.hitstop || 0, 0.09); if (R.fx) { R.fx.ring(B.x, B.z, { color: 0xfff3a8, r0: 0.5, r1: 5.5, life: 0.4, opacity: 0.95 }); R.fx.burst(B.x, 3.2, B.z, { color: 0xffe066, count: 24, speed: 4.6, up: 3.0, size: 0.42, life: 0.6, tex: 'star_01' }); } arcadeFloat('T-Rex 체력 ' + Math.round(B.hp / B.maxHp * 100) + '%!', '#ffb24a', true); try { Sfx().thud && Sfx().thud(); } catch (e) {} }
   if (R.fx) R.fx.burst(b.x != null ? b.x : B.x, 1.5, b.z != null ? b.z : B.z, { color: 0xffe9a8, count: 4, speed: 1.8, up: 1.8, size: 0.24, life: 0.3, tex: 'star_01' });
   if ((R._popT || 0) <= 0) { R._popT = 0.07; try { if (D.UI && D.UI.floatTextWorld && R.cam) D.UI.floatTextWorld('-' + Math.round(b.dmg || 1), B.x + rnd(-0.5, 0.5), 6.2, B.z, '#ffd45e', R.cam, { dur: 0.42 }); } catch (er) {} }
   if (B.hp <= 0) killRushBoss();
@@ -1732,6 +1885,7 @@ function rushHurtPlayer(amount, label, opt){
   const R = AR.rush; if (!R || R.over) return false;
   amount = Math.max(0, Math.round(amount || 0)); if (amount <= 0) return false;
   if ((R.invulnT || 0) > 0) return false; /* i-frame: 짧은 무적 중 추가 피해 무시 */
+  if ((R.gateGuardT || 0) > 0) return false; /* v104(#56453): 게이트 통과 직후 0.6초 보호 — 바로 스쳐도 차감 상쇄 0 */
   opt = opt || {};
   R.squadN = Math.max(0, R.squadN - amount);
   R.invulnT = 0.85; R.redFlash = RUSH_RED_CAP; R.shake = RUSH_SHAKE_MAX; /* v98(#55516): 피격 1회 미세 쉐이크(≤0.03)만 유지 — 큰 흔들림·줌·펀치 제거 */
@@ -1809,6 +1963,7 @@ function updateRush(dt, input){
   if (R.redFlash > 0) R.redFlash = Math.max(0, R.redFlash - dt * 1.55);
   if (R.gateFlash > 0) R.gateFlash = Math.max(0, R.gateFlash - dt * 2.6); /* v80: 게이트 통과 컬러 플래시 감쇠 */
   if (R.invulnT > 0) R.invulnT = Math.max(0, R.invulnT - dt);
+  if (R.gateGuardT > 0) R.gateGuardT = Math.max(0, R.gateGuardT - dt);
   if (R.comboT > 0) { R.comboT -= dt; if (R.comboT <= 0) R.combo = 0; }
   /* v88: OVERDRIVE 지속 · 황금 오라 */
   if (R.odT > 0) { R.odT -= dt; if (R.odT <= 0) R.odT = 0; }
@@ -1858,6 +2013,7 @@ function updateRush(dt, input){
       if (pane) {
         const hit = pane.obj; const before = R.squadN;
         const good = hit.kind === 'add' || hit.kind === 'mul' || hit.kind === 'weapon' || (hit.kind === 'grow' && hit.flipped);
+        if (good) R.gateGuardT = Math.max(R.gateGuardT || 0, 0.6); /* v104(#56453): 게이트 통과 직후 0.6초 무적 — 동시 피격 상쇄 방지 */
         if (hit.kind === 'weapon') {
           /* v10.11(?v=42): 무기 교체 게이트 — 부대 투사체가 게이트 무기로 바뀐다(샷건·화염·성검·쌍도끼·레이저) */
           const wp = RUSH_WEAPONS[hit.wid] || RUSH_WEAPONS.shotgun; R.weapon = hit.wid; R.weaponName = wp.ko;
@@ -1874,6 +2030,7 @@ function updateRush(dt, input){
           if (good) R.lv = Math.min(30, (R.lv || 1) + 1); /* v84: 성장 레벨 업 */
           const sym = hit.kind === 'add' ? '+' + hit.val + '!' : hit.kind === 'mul' ? '×' + hit.val + '!' : hit.kind === 'sub' ? '-' + hit.val + '!' : hit.kind === 'div' ? '÷' + hit.val + '!' : (hit.flipped ? '+' + (hit.gain != null ? hit.gain : hit.val + 1) : '-' + hit.val) + '!';
           arcadeFloat(sym + '  ' + before + ' → ' + R.squadN, good ? '#ffe066' : '#ff8a7a', true);
+          if (good && hit.kind !== 'weapon') { const _dG = R.squadN - before; if (_dG > 0) rushPop('+' + _dG, '분대 ' + before + ' → ' + R.squadN, 'levelup', vx, 1.95, 0.35); }
           if (good && hit.kind === 'mul') setTimeout(() => { try { arcadeFloat('×' + hit.val + ' FEVER!', '#ffe033', true); } catch (e) {} }, 210);
           try { const _S0 = Sfx(); if (good && hit.kind === 'mul' && _S0.gateMul) _S0.gateMul(hit.val); else if (_S0[(good ? 'gateGood' : 'gateBad')]) _S0[(good ? 'gateGood' : 'gateBad')](); } catch (e) {}
           try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(good ? 24 : [30, 30, 40]); } catch (e) {}
@@ -1944,7 +2101,7 @@ function updateRush(dt, input){
     const per = vis.pellets || 1;
     for (let s = 0; s < streams; s++) {
       const _sc = s % cols;
-      const ox = R.squadX + (_sc - (cols - 1) / 2) * 0.8;
+      const ox = R.squadX + (_sc - (cols - 1) / 2) * RUSH_SQUAD_GAP_X;
       const zStag = (s % 4) * 0.14 + ((s * 0.23) % 0.1);
       /* v100(#55738): OVERDRIVE 탄환 = 슬림 발광 에너지 빔(odray) — 금빛/시안 번갈아, 흰 코어 + 은은한 발광 꼬리 */
       const _sTail = _odOn ? (s % 2 === 0 ? 0xffd23a : 0x7fe0ff) : _cTail;
@@ -1961,7 +2118,7 @@ function updateRush(dt, input){
     }
     /* v99(#55578): 총구 머즐 플래시 — 발사 순간 짧고 쨍한 흰/골드 불꽃 콘(줄기마다) */
     { const _mc = _odOn ? 0xffb52a : (vis.kind === 'rocket' ? 0xff7a2a : ((vis.kind === 'beam' || vis.kind === 'shard') ? (vis.col || 0x6fd8ff) : 0xffb52a));
-      for (let s = 0; s < streams; s++) { const _sc2 = s % cols; const mox = R.squadX + (_sc2 - (cols - 1) / 2) * 0.8; rushMuzzle(mox, 1.04, -0.76, _mc, streams > 2); } }
+      for (let s = 0; s < streams; s++) { const _sc2 = s % cols; const mox = R.squadX + (_sc2 - (cols - 1) / 2) * RUSH_SQUAD_GAP_X; rushMuzzle(mox, 1.04, -0.76, _mc, streams > 2); } }
     try { Sfx().rushShoot && Sfx().rushShoot(); } catch (e) {}
   }
   // 탄환 이동 · 성장 게이트 · 장애물 · 적 · 보스 충돌
@@ -1983,12 +2140,12 @@ function updateRush(dt, input){
         const gx = pg.cx; /* v100(#55735): pg.x(미정의) → pg.cx — 실기기에서 성장형 게이트가 절대 뒤집히지 않던 NaN 판정 버그 완치(움직임은 rushGateLayout 이 cx 에 반영) */
         if (Math.abs(b.x - gx) < 1.0 && b.z <= g.z + 0.5 && b.pz >= g.z - 0.5) {
           b.alive = false; ob.charge = Math.min(ob.need, (ob.charge || 0) + 1); g.hitFlash = 0.14;
-          pg.painter.draw('grow', ob.val, null, { charge: ob.charge / ob.need, flipped: false, moving: g.moving });
+          pg.painter.draw('grow', ob.val, null, { charge: ob.charge / ob.need, flipped: false, moving: g.moving, gain: ob.gain });
           const _gc = rushGrowCol(clamp(ob.charge / Math.max(1, ob.need), 0, 1));
           if (R.fx) { R.fx.burst(gx, 1.25, g.z + 0.1, { color: _gc.hex, count: 6, speed: 2.6, up: 2.0, size: 0.26, life: 0.26, tex: 'star_01' }); R.fx.ring(gx, g.z + 0.06, { color: _gc.hex, r0: 0.35, r1: 1.35, life: 0.16, opacity: 0.9 }); }
           try { Sfx().hit && Sfx().hit(false); } catch (e) {}
           if (ob.charge >= ob.need) {
-            ob.flipped = true; pg.painter.draw('grow', ob.val, null, { flipped: true, charge: 1, moving: g.moving });
+            ob.flipped = true; pg.painter.draw('grow', ob.val, null, { flipped: true, charge: 1, moving: g.moving, gain: ob.gain });
             pg.glow.material.color.setHex(0x63d8ff); g.glows[k].scale.setScalar(4.8);
             if (g.wallMats && g.wallMats[k]) g.wallMats[k].color.setHex(0x2ea8ff); /* v99: 뒤집힌 성장 벽도 파랑으로 */
             if (g.caps && g.caps[k] && g.caps[k].emissive) g.caps[k].emissive.setHex(0x2ea8ff);
@@ -2033,8 +2190,9 @@ function updateRush(dt, input){
     for (const e of R.enemies) {
       if (!e.alive) continue;
       if (b.hitIds && b.hitIds.indexOf(e) >= 0) continue;
-      if (b.z > e.z + 0.9 || b.pz < e.z - 0.9) continue;
-      if (Math.abs(b.x - e.x) > (b.hitR || 0.62) + (e.role === 'brute' ? 0.22 : 0)) continue;
+      const _ehz = e.role === 'brute' ? 1.7 : (e.role === 'caster' ? 1.0 : 0.9), _ehw = e.role === 'brute' ? 0.46 : (e.role === 'caster' ? 0.26 : 0.12);
+      if (b.z > e.z + _ehz || b.pz < e.z - _ehz) continue;
+      if (Math.abs(b.x - e.x) > (b.hitR || 0.62) + _ehw) continue;
       b._firstHit = e; rushHitEnemy(e, b);
       if (b.splash) { rushSplash(b); b.alive = false; break; }
       if (b.pierce > 0) { b.pierce--; if (!b.hitIds) b.hitIds = []; b.hitIds.push(e); }
@@ -2042,30 +2200,33 @@ function updateRush(dt, input){
     }
     if (!b.alive) continue;
     // 4) 보스
-    if (R.boss && R.boss.alive && b.z <= R.boss.z + RUSH_BOSS_HALFZ && b.pz >= R.boss.z - RUSH_BOSS_HALFZ && Math.abs(b.x - R.boss.x) < RUSH_BOSS_HALFX) { b.alive = false; rushHitBoss(b); }
+    if (R.boss && R.boss.alive) { const _bf = RUSH_BOSS_FRONT * (R.boss.phase >= 2 ? 1.08 : 1); if (b.z <= R.boss.z + _bf && b.pz >= R.boss.z - RUSH_BOSS_HALFZ && Math.abs(b.x - R.boss.x) < RUSH_BOSS_HALFX) { b.alive = false; rushHitBoss(b); } }
   }
-  // 적 스폰 — 스테이지·진행도에 따라 밀도/중형 비율 상승, 무리 대형으로 배치
+  // 적 스폰 — v104(#56453): 초반 5~8마리 · 중후반 7~12마리 랩터 떼 + 트리케/스테고 탱커 · 파라사우롤로푸스 포자 마법사
   R.spawnT -= dt;
   if (R.spawnT <= 0 && R.traveled < cfg.length - 4) {
-    R.spawnT = Math.max(0.16, 0.42 / ((cfg.enemyRate || 1) * ((R.squadN <= 1 && prog < 0.3 ? 0.24 : 0.36) + 0.86 * prog + 0.07 * Math.min(9, (R.lv || 1) - (R.lv0 || 1))))); /* v100(#55704): 0.72→0.42 · 마릿수 확대 — 다리 위를 떼로 몰려오는 밀도 약 2~2.5배(초반은 1.5~2배로 완만, 졸개 HP 1~2 유지) */
-    const bruteP = Math.min(0.32, 0.07 + R.stage * 0.012 + prog * 0.13), scoutP = 0.24, casterP = R.stage >= 2 ? 0.16 : 0.05; /* v79: S.1 저격수 출현 0.08 → 0.05 */
+    /* 스폰 감쇠 0.24 → 0.62+ · 팩이 커진 만큼 간격을 보정해 초반 솔로 생존과 떼 밀도를 함께 지킨다 */
+    const _spFreq = (cfg.enemyRate || 1) * ((prog < 0.3 ? 0.62 : 0.42) + 0.86 * prog + 0.07 * Math.min(9, (R.lv || 1) - (R.lv0 || 1)));
+    R.spawnT = Math.max(0.20, 0.82 / Math.max(0.01, _spFreq));
+    const _early = prog < 0.3;
+    const _pack = _early ? (5 + Math.floor(Math.random() * 4)) : (7 + Math.floor(Math.random() * 6)); /* 5~8 / 7~12 */
+    const bruteP = Math.min(0.28, 0.07 + R.stage * 0.012 + prog * 0.11), scoutP = 0.24, casterP = R.stage >= 2 ? 0.15 : 0.05;
     const roll = Math.random();
     if (roll < bruteP) {
-      const bx = rnd(-3.4, 3.4); const giant = Math.random() < Math.min(0.22, 0.06 + R.stage * 0.01); rushSpawnEnemy('brute', -30 - rnd(0, 4), bx, giant ? { elite: true } : null);
-      const ng = 2 + (Math.random() < 0.5 ? 1 : 0);
-      for (let k = 0; k < ng; k++) rushSpawnEnemy('grunt', -32 - k * 2.5 - rnd(0, 3), clamp(bx + (k ? 1 : -1) * rnd(1.5, 3.0), -4.4, 4.4));
+      const bx = rnd(-3.2, 3.2); const giant = Math.random() < Math.min(0.22, 0.06 + R.stage * 0.01); rushSpawnEnemy('brute', -30 - rnd(0, 4), bx, giant ? { elite: true } : null);
+      const ng = _early ? (4 + Math.floor(Math.random() * 2)) : (6 + Math.floor(Math.random() * 3)); /* 호위 랩터 4~5 / 6~8 — 총 5~6 / 7~9마리 */
+      rushSpawnSwarm('grunt', ng, { z: -32 - rnd(0, 2) });
     } else if (roll < bruteP + scoutP) {
-      /* 빠른 정찰대 — 좁은 대열로 쏜살같이 달려온다 */
-      const n = 3 + (R.stage >= 3 ? 1 : 0) + (Math.random() < 0.4 ? 1 : 0); const lx = rnd(-3.8, 3.8);
-      for (let k = 0; k < n; k++) rushSpawnEnemy('scout', -26 - k * 1.1 - rnd(0, 2), clamp(lx + (k - (n - 1) / 2) * 0.9, -4.4, 4.4));
+      /* 스피드 랩터 정찰대 — 떼로 질주 */
+      rushSpawnSwarm('scout', _pack, { z: -27 });
     } else if (roll < bruteP + scoutP + casterP) {
-      /* 원거리 저격수 — 뒤에서 멈춰 서서 마력탄으로 분대를 노린다 */
-      const n = 1 + (R.stage >= 2 && Math.random() < 0.35 ? 1 : 0) + (R.stage >= 5 && Math.random() < 0.3 ? 1 : 0);
+      /* 파라사우롤로푸스 음파 마법사 — 뒤에서 멈춰 서서 음파탄을 쏜다 */
+      const n = 1 + (R.stage >= 2 && Math.random() < 0.4 ? 1 : 0) + (R.stage >= 5 && Math.random() < 0.35 ? 1 : 0);
       for (let k = 0; k < n; k++) rushSpawnEnemy('caster', -27 - k * 3.2 - rnd(0, 2), clamp(rnd(-3.6, 3.6), -4.4, 4.4));
+      rushSpawnSwarm('grunt', _early ? (4 + Math.floor(Math.random() * 2)) : (5 + Math.floor(Math.random() * 3)), { z: -31 }); /* v104: 초반도 5~7마리 떼 */
     } else {
-      const pack = (R.squadN <= 1 && prog < 0.3) ? 2 + (Math.random() < 0.55 ? 1 : 0) : 3 + (R.stage >= 4 ? 1 : 0) + (Math.random() < 0.45 ? 1 : 0); /* v100(#55704): 1~2 → 2~3(초반) · 2~4 → 3~5(중후반) */
-      const lane0 = rnd(-4.2, 4.2); const stride = rnd(1.1, 1.8) * (Math.random() < 0.5 ? 1 : -1);
-      for (let k = 0; k < pack; k++) { const x = clamp(lane0 + k * stride, -4.4, 4.4); const role = (R.stage >= 3 && prog > 0.45 && Math.random() < 0.14) ? 'brute' : 'grunt'; rushSpawnEnemy(role, -30 - k * 1.4 - rnd(0, 3), x); }
+      const role = (R.stage >= 3 && prog > 0.45 && Math.random() < 0.18) ? 'scout' : 'grunt';
+      rushSpawnSwarm(role, _pack, { z: -30 });
     }
   }
   // 적 이동 · 돌진 · 침투
@@ -2075,7 +2236,7 @@ function updateRush(dt, input){
       if (e.chargeT > 0) e.chargeT -= dt;
       else if (!e.charged && e.z > -16) {
         e.charged = true; e.chargeT = 1.5; e.hitT = 0.12;
-        if (e.ep) { e.ep.flashT = 0.16; for (const mm of e.ep.mats) if (mm.emissive) { mm.emissive.setHex(0xff5a2a); mm.emissiveIntensity = 1.4; } svPlay(e.ep, 'atk', 1.8, true); }
+        if (e.ep) { e.ep.flashT = 0.16; for (const mm of e.ep.mats) if (mm.emissive) { mm.emissive.setHex(e.ep.dino ? 0xff3a18 : 0xff5a2a); mm.emissiveIntensity = e.ep.dino ? 0.34 : 1.4; } svPlay(e.ep, 'atk', 1.8, true); }
         if (R.fx) R.fx.ring(e.x, e.z, { color: 0xff8a2e, r0: 0.2, r1: 1.6, life: 0.3, opacity: 0.9 });
       }
     }
@@ -2102,7 +2263,7 @@ function updateRush(dt, input){
     if (e.z > -0.3) {
       e.alive = false; const st = e.steal || 1;
       if (e.ep) { const pl = e.ep; pl.dying = true; pl.dieT = 0.3; svPlay(pl, 'die', 1.7, true); }
-      rushHurtPlayer(st, e.role === 'brute' ? '중형 해골 침투!' : '해골 침투!', { shake: 0.34 });
+      rushHurtPlayer(st, e.role === 'brute' ? '중형 공룡 침투!' : (e.role === 'caster' ? '음파 공룡 침투!' : '랩터 떼 밀고 들어옴!'), { shake: 0.34 });
       if (R.squadN <= 0) return;
     }
   }
@@ -2156,8 +2317,9 @@ function updateRush(dt, input){
     /* v100(#55693): 거대 보스 체구 균일 4.2× — x=y=z 1:1:1 비율 유지(찌그러짐 0) · 졸개 떼는 좌우로 퍼져 몰려온다 */
     R.bossGroup.visible = true; R.bossGroup.position.set(0, 0, -27); R.bossGroup.scale.setScalar(RUSH_BOSS_SCALE);
     /* v100(#55629·#55693): 초기 졸개 20마리 — 보스 좌우(|x| 2.35~4.0m)에 반반으로 퍼져 몰려오게(가슴 위 HP 바 뭉침 0) */
-    for (let k = 0; k < 20; k++) { const role = (k % 5 === 4) ? 'scout' : 'grunt'; const sd = (k % 2) ? 1 : -1; const rk = Math.floor(k / 2); const bx = clamp(sd * (2.35 + (rk % 5) * 0.4), -4.35, 4.35); rushSpawnEnemy(role, -32.5 - Math.floor(rk / 5) * 2.0 - rnd(0, 1.0), bx); }
-    arcadeFloat('해골 수호자 등장!', '#ffe033', true);
+    for (let k = 0; k < 24; k++) { const role = (k % 5 === 4) ? 'scout' : 'grunt'; const sd = (k % 2) ? 1 : -1; const rk = Math.floor(k / 2); const bx = clamp(sd * (2.55 + (rk % 5) * 0.42), -4.35, 4.35); rushSpawnEnemy(role, -33.0 - Math.floor(rk / 5) * 2.0 - rnd(0, 1.0), bx); }
+    arcadeFloat('티라노사우루스 등장!', '#ffe033', true);
+    rushPop('T-Rex!', '거대 보스 등장', 'crit');
     if (R.fx) { R.fx.ring(0, -30, { color: 0xff5a4a, r0: 1, r1: 9, life: 0.9, opacity: 1 }); R.fx.burst(0, 1.5, -30, { color: 0xff5a4a, count: 30, speed: 5, up: 4, size: 0.4, life: 0.8, tex: 'flare_01' }); }
     try { Sfx().roar && Sfx().roar(); } catch (e) {}
     try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([40, 40, 80]); } catch (e) {}
@@ -2167,7 +2329,7 @@ function updateRush(dt, input){
     /* v99(#55598): 보스 뒤로 졸개 무리가 끊이지 않고 몰려온다 */
     if (R.bossEscortT == null) R.bossEscortT = 0.6;
     R.bossEscortT -= dt;
-    if (R.bossEscortT <= 0) { R.bossEscortT = 1.0; if (R.enemies.filter(e => e.alive).length < 48) { const _open = R.boss.x > 0.4 ? -1 : R.boss.x < -0.4 ? 1 : (Math.random() < 0.5 ? -1 : 1); for (let k = 0; k < 3; k++) { const sd = (k === 0) ? _open : (k === 1 ? -_open : (Math.random() < 0.5 ? -1 : 1)); const bx = clamp(sd * rnd(2.35, 4.25), -4.35, 4.35); rushSpawnEnemy(k === 2 ? 'scout' : 'grunt', R.boss.z - 3.0 - k * 1.5 - rnd(0, 1.0), bx); } } } /* v100(#55704): 1.45s·2마리 → 1.0s·3마리 · 최대 48마리 — 보스 좌우로 넉넉한 졸개 떼 */
+    if (R.bossEscortT <= 0) { R.bossEscortT = 1.0; if (R.enemies.filter(e => e.alive).length < 62) { const _open = R.boss.x > 0.4 ? -1 : R.boss.x < -0.4 ? 1 : (Math.random() < 0.5 ? -1 : 1); for (let k = 0; k < 3; k++) { const sd = (k === 0) ? _open : (k === 1 ? -_open : (Math.random() < 0.5 ? -1 : 1)); const bx = clamp(sd * rnd(2.35, 4.25), -4.35, 4.35); rushSpawnEnemy(k === 2 ? 'scout' : 'grunt', R.boss.z - 3.0 - k * 1.5 - rnd(0, 1.0), bx); } } } /* v100(#55704): 1.45s·2마리 → 1.0s·3마리 · 최대 48마리 — 보스 좌우로 넉넉한 졸개 떼 */
     if (R.boss.phase === 1 && R.boss.hp <= R.boss.maxHp * 0.5) {
       R.boss.phase = 2; R.boss.waveT = 2.5;
       if (R.bossGroup) R.bossGroup.scale.setScalar(RUSH_BOSS_SCALE * 1.1); /* v100(#55693): 2페이즈도 균일 확대 */
@@ -2177,12 +2339,13 @@ function updateRush(dt, input){
     }
     if (R.boss.phase >= 2) {
       R.boss.waveT -= dt;
-      if (R.boss.waveT <= 0) { R.boss.waveT = 2.6; for (let k = 0; k < 6; k++) { const role = k % 2 ? 'grunt' : 'scout'; const sd = k < 3 ? -1 : 1; const bx = clamp(sd * (2.35 + (k % 3) * 0.72), -4.35, 4.35); rushSpawnEnemy(role, R.boss.z - 4.6 - (k % 3) * 1.3, bx); } arcadeFloat('해골 무리 소환!', '#ffb24a', false); } /* v100(#55704): 4→6마리 좌우 플랭크 */
+      if (R.boss.waveT <= 0) { R.boss.waveT = 2.6; for (let k = 0; k < 8; k++) { const role = k % 2 ? 'grunt' : 'scout'; const sd = k < 4 ? -1 : 1; const bx = clamp(sd * (2.55 + (k % 4) * 0.55), -4.35, 4.35); rushSpawnEnemy(role, R.boss.z - 5.0 - (k % 4) * 1.2, bx); } arcadeFloat('랩터 떼 소환!', '#ffb24a', false); } /* v100(#55704): 4→6마리 좌우 플랭크 */
     }
-    R.boss.z += R.boss.spd * dt; R.bossGroup.position.z = R.boss.z; R.bossGroup.position.y = Math.abs(Math.sin(t * 2.8)) * 0.12; if (R.bossMixer) R.bossMixer.update(dt);
+    R.boss.z += R.boss.spd * dt; R.bossGroup.position.z = R.boss.z; R.bossGroup.position.y = Math.abs(Math.sin(t * 2.8)) * 0.09; if (R.bossMixer) R.bossMixer.update(dt);
+    if (R.bossRun) { try { R.bossRun.timeScale = R.boss.warning ? 0.45 : (R.boss.phase >= 2 ? 1.35 : 1.0); } catch (e) {} }
     R.bossGroup.rotation.z = R.boss.flashT > 0 ? Math.sin(R.boss.flashT * 90) * 0.05 : 0;
     R.boss.flashT = Math.max(0, (R.boss.flashT || 0) - dt);
-    if (R.boss.z > -3.4) { R.boss.z = -15; R.bossGroup.position.z = -15; rushHurtPlayer(4, '보스 돌진!', { shake: 0.65 }); if (R.squadN <= 0) return; }
+    if (R.boss.z > RUSH_BOSS_STOP_Z) { R.boss.z = RUSH_BOSS_RESET_Z; R.bossGroup.position.z = RUSH_BOSS_RESET_Z; rushHurtPlayer(4, 'T-Rex 돌진!', { shake: 0.65 }); if (R.squadN <= 0) return; }
   }
   // 리더 펫 · 카메라(속도감 FOV/후퇴) · FX
   if (R.leader) {
@@ -2253,6 +2416,7 @@ function killRushBoss(){
   try { spawnRushCoinWave(R, 26); R.coinWaveT = 0.26; R.coinWaveN = 14; } catch (e) {}
   try { if (D.V96 && D.V96.confetti) D.V96.confetti(document.getElementById('arcadePlay') || document.body, 40, ['#FFD23A', '#FFF3A8', '#FF9A3C', '#FFFFFF']); } catch (e) {}
   arcadeFloat('BOSS 격파!! +200', '#ffe033', true);
+  rushPop('BOSS 격파!', '+200', 'crit');
   try { if (R.bossTeleRing) R.bossTeleRing.visible = false; } catch (e) {}
   if (R.fx) {
     R.fx.ring(R.boss.x, R.boss.z, { color: 0xfff3a8, r0: 0.6, r1: 10.5, life: 0.9, opacity: 1 });

@@ -1,5 +1,17 @@
 # 🗺️ CUBE PET LAND — 전수 코드 지도 (CODEBASE-AUDIT-MAP)
 
+## ?v=104 요약 (2026-12-29, `main` `?v=104`, 이전 기준 `?v=103` `5d03e709b4`)
+
+> **?v=104 통합 배포 (2026-12-29, `main` `?v=104`, 부모 `5d03e709b4` = `?v=103`)** — 🦖 공룡 6종(CC0 Quaternius) 펫 러시 투입 · T-Rex 거대 보스 · 랩터 떼 5~8/7~12마리 밀도 · 졸개/분대 경량 LOD · 이중 스티커 POP 글씨 · 매치-3/타일 킹 개편 + 실기기 긴급 2건(목표 칩 1줄 안내·대사 카드 겹침)
+> 1. **`dev/pickle-v104-dinos-assets` 병합 (`5a74d0389f`)** — `assets/pets/dinos/{trex,triceratops,velociraptor,stegosaurus,apatosaurus,parasaurolophus}.glb` 6종(CC0 1.0 · 242~335KB · 6클립 Idle/Walk/Run/Attack/Jump/Death) · `petland-world.js` `W.ASSETS.dinos` 6종 병렬 로드.
+> 2. **`dev/pickle-v104-pop-and-minigames` 병합 (`d1b2aa6da9`)** — 신규 `js/petland-pop-text.js`(이중 스티커 흰→검→원색 + 좌상단 흰 젤리 광택 + 별 3개 `window.CPL_POP.show(text, sub, kind, x, y)`) · `js/petland-match3.js`(보드 흰 판/테두리 제거·타일 +28% 확대·`힌트 보기` 딥틸 `#0F766E`·`COMBO ×N` POP·특수 합체 28ms 히트스톱+코인 보너스) · `js/petland-v96-games-b.js`(`펫 타일 킹` 거대 흰 매트 제거·도구 4개 불투명 `#FAF8F4`·`같은 3개 모으기 · 황금=보너스`·클릭 1.14× 팝·5연속 셔플 무료+1).
+> 3. **펫 러시 공룡 적·보스 + LOD (`js/petland-arcade.js`·`petland-v96-boss.js`)** — 졸개 풀 76마리 전부 공룡: `velociraptor`(grunt 28·scout 22) · `parasaurolophus`(caster 8) · `triceratops`(brute 10·2.25m) · `stegosaurus`(brute 8·2.45m) · **T-Rex 보스**(base 2.0m×4.2=8.4m, 풀 리깅·PBR·그림자, Run/Attack 2액션, 앞쪽 판정 `RUSH_BOSS_FRONT 8.4`·정지선 `-11.8`·바 `Y 10.0`·이름 `티라노사우루스 T-Rex`·돌진 예고 `!` POP). 졸개 76마리 전부 `MeshLambertMaterial`·그림자 OFF·달리는 자세 1프레임 고정(Death만 재생) · 분대 풀 16→**48명**(클래스 템플릿 5개 클론·Lambert·그림자 OFF·무기 소품까지 Lambert·mixer 격프레임 스태거) · 리더만 풀 PBR·그림자 유지.
+> 4. **랩터 떼 밀도·게이트 (`#56453`, `js/petland-arcade.js`)** — `enemyCap 80` · 초반 `prog<0.3` 스폰 계수 `0.24→0.62` · 팩 크기 `2~3→5~8`(초반) / `3~5→7~12`(중후반) · `rushSpawnSwarm` 한 줄 5마리×2줄 대형 · 중형 호위 4~5/6~8 · 초반 caster에도 랩터 4~5 호위 · **게이트 통과 직후 0.6초 무적**(`gateGuardT`) · 분대 간격 `0.98×1.02` · 성장형 게이트 표시=`gain` 일치 · `CPL_POP` 연결: 정예 처치 `CRIT!`·연쇄 폭파 `연쇄 폭파!`·분대 증가 `+N`·보스 등장 `T-Rex!`·보스 격파 `BOSS 격파!`·돌진 예고 `!`.
+> 5. **실기기 긴급 (`#56600`·`#56617`)** — `온보딩` 개발자 용어 제거 → 상단 `safe+104px` 1줄 28px 12px 토스트 `목표 칩에서 언제든 이어서 해요` + 나침반 3D 아이콘(`compass.webp`) · 대사 카드(`#poke`) 열리면 플로팅 힌트(`fairyHide`) 즉시 숨김(겹침 0) · `강아지` 배지를 카드 밖 돌출(`bottom:-8px`)에서 포트레이트 아래 내부 배치(카드 내부 100%) · 목표 칩 노란 점 좌우 여백 · `온보딩 이어하기` → `목표 이어하기`.
+> 6. **캐시버스터·검증** — `?v=103 → ?v=104` 118곳(index 89 · arcade-play.css 18 · clean 1 · maps 1 · arcade-ui AV 1 · v106 7 · 신규 `petland-pop-text.js?v=104` 태그 1) · `SAVE_KEY`/`SAVE_VERSION`/`/preview/`/`petland-data.js` 무접촉 · `node --check` 전 수정 JS 0에러 · Playwright 390×652: 콘솔 에러 0·404 0 · 공룡 6종 로드·풀 76 Lambert/그림자 OFF·보스 Standard/그림자 ON · 성장 게이트 `gain 5 → squad 4→9`·0.6초 보호 중 피해 0 · 팩 초반 5~8/중후반 7~12 · POP 4종(CRIT/연쇄 폭파/BOSS 격파/! 예고)+분대 +N 실발생 · 매치3 보드 `rgba(0,0,0,0)`·border 0·힌트 `rgb(15,118,110)` · 타일킹 스테이지 투명·도구 4개 `rgb(250,248,244)` opacity 1.
+> 7. **스크린샷** — `attachments/2026-12-29/v104-rush-dinos-pop.png` · `v104-match3-big.png` · `v104-tileking-clean.png` (+ `v104-ui-fixes.png`).
+> 8. **남은 것** — 실기기 60fps·터치감(headless SwiftShader 미검증) · T-Rex 보스전 실기기 난이도 체감.
+
 ## ?v=103 요약 (2026-12-29, `main` `?v=103`, 이전 기준 `?v=102` `a6ab41b28b`)
 
 > **?v=103 통합 배포 (2026-12-29, `main` `?v=103`, 부모 `a6ab41b28b` = `?v=102`)** — 🐠 `dev/pickle-v103-aqua-gacha-fun` (`8c8b1aeda6`) 수동 병합(알 8종·특수 아이템 3종·10콤보·천적 돌진/회피·실제 유저 닉네임 75종) + 안내 바 잘림·자동 공용 방·결과 카드 1톤·본게임 HUD·메모리 누수 수술 + 실기기 긴급 3건(43633·43635·43637)

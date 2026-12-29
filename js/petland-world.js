@@ -177,6 +177,9 @@ W.loadAll = function(onProgress){
   D.PET_KEYS.forEach(k => jobs.push({ label: 'pet ' + k, run: () => loadGLB(loader, D.PETS[k].file).then(g => { W.ASSETS.pets[k] = g; }) }));
   /* v95(#55264·#55278·#55289): 가이드 요정 미니 드래곤 — Quaternius Animated Monsters 'Dragon' (CC0 1.0) 비압축 GLB, 0.48m · 별도 날개 합성 없음 */
   jobs.push({ label: 'pet dragon-guide', run: () => loadGLB(loader, 'assets/pets/dragon.glb').then(g => { W.ASSETS.pets.dragon = g; }) });
+  /* v104: Quaternius Animated Dinosaur Pack (CC0 1.0) 6종 — 펫 러시 공룡 졸개·중형 탱커·T-Rex 보스 (원본 6클립) */
+  W.ASSETS.dinos = {};
+  ['trex', 'triceratops', 'velociraptor', 'stegosaurus', 'apatosaurus', 'parasaurolophus'].forEach(n => jobs.push({ label: 'dino ' + n, run: () => loadGLB(loader, 'assets/pets/dinos/' + n + '.glb').then(g => { W.ASSETS.dinos[n] = g; }) }));
   D.FURNITURE.forEach(f => jobs.push({ label: 'furn ' + f.id, run: () => loadGLB(loader, f.file).then(g => { W.ASSETS.furn[f.id] = g; }) }));
   W.ASSETS.heroes = {};
   [['knight', 'assets/heroes/knight.glb'], ['barbarian', 'assets/heroes/barbarian.glb'], ['mage', 'assets/heroes/mage.glb'], ['rogue', 'assets/heroes/rogue_hooded.glb'], ['ranger', 'assets/heroes/rogue.glb']].forEach(([cls, file]) => jobs.push({ label: 'hero ' + cls, run: () => loadGLB(loader, file).then(g => { W.ASSETS.heroes[cls] = g; if (cls === 'knight') W.ASSETS.hero = g; }) }));
@@ -1795,13 +1798,22 @@ W.fairyLine = function(){
   }
   return line;
 };
+/* v104(#56600): 대사 카드·모달이 뜨는 순간 플로팅 힌트를 즉시 숨긴다 — 둘 중 1개만 표시(겹침 0) */
+W.fairyHide = function(){
+  try {
+    const Fd = F; if (!Fd) return;
+    Fd._fairySaysBlocked = true; Fd._fairyBlockVal = true; Fd._fairyBlockAt = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    Fd.fairySayT = Fd.fairySayDur || 0;
+    const el = Fd._fairyBubble; if (el) { el.classList.remove('on'); el.setAttribute('aria-hidden', 'true'); el.style.opacity = '0'; }
+  } catch (e) {}
+};
 function _fairySayBlocked(){
   try {
-    /* v90: 매 프레임 querySelector → 0.25초 스로틀 캐시 */
+    /* v90: 매 프레임 querySelector → 스로틀 캐시(v104: 250→120ms, 카드 열림 즉시 반영) */
     const _now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-    if (Fd._fairyBlockAt && _now - Fd._fairyBlockAt < 250) return !!Fd._fairyBlockVal;
+    if (Fd._fairyBlockAt && _now - Fd._fairyBlockAt < 120) return !!Fd._fairyBlockVal;
     Fd._fairyBlockAt = _now;
-    Fd._fairyBlockVal = !!document.querySelector('.v9-modal.open, #arcadeHubModal.open, #creatorScr.open, #v96Cutscene, #hudMenu.open, #poke.on, #bagModal.open, #menuModal.open, #codexModal.open');
+    Fd._fairyBlockVal = !!document.querySelector('.v9-modal.open, #arcadeHubModal.open, #creatorScr.open, #v96Cutscene, #hudMenu.open, #poke.on, .v9-poke.on, #bagModal.open, #menuModal.open, #codexModal.open, .dlg.open, .dlg.on');
     if (Fd._fairyBlockVal) return true;
     if (document.body.classList.contains('cutting')) return true;
     if (D.UI && D.UI._bubbles && D.UI._bubbles.length) return true; /* 다른 NPC 말풍선과 겹침 방지 */

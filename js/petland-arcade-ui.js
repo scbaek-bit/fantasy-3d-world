@@ -11,7 +11,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=103'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=104'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -974,7 +974,7 @@ MP._autoProbe = function(idx){
     conn.on('open', () => { try { conn.send({ t: 'pubq' }); } catch (e) {} if (!qT) qT = setInterval(() => { if (settled || g !== A.gen) { clearInterval(qT); return; } try { conn && conn.open && conn.send({ t: 'pubq' }); } catch (e) {} }, 450); });
     conn.on('data', (d) => {
       if (!d || typeof d !== 'object' || settled) return;
-      if (d.t === 'full') { /* ?v=103: 방장이 보낸 만원 신호 → 다음 번호 방으로 (5초 대기 없이 즉시) */ if (qT) { clearInterval(qT); qT = null; } settled = true; clearTimeout(timer); A.busy = false; cleanup(); if (g === A.gen && A.on) MP._autoProbe(idx + 1); return; }
+      if (d.t === 'full') { /* ?v=104: 방장이 보낸 만원 신호 → 다음 번호 방으로 (5초 대기 없이 즉시) */ if (qT) { clearInterval(qT); qT = null; } settled = true; clearTimeout(timer); A.busy = false; cleanup(); if (g === A.gen && A.on) MP._autoProbe(idx + 1); return; }
       if (d.t !== 'puba') return;
       if (qT) { clearInterval(qT); qT = null; }
       if (g !== A.gen) { settled = true; clearTimeout(timer); cleanup(); return; }

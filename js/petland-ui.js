@@ -36,11 +36,19 @@ UI.toast = function(text, cls){
   const layer = $('#toastLayer'); if (!layer) return;
   // v9.5 (#39724): 토스트는 항상 '가장 최신 1개'만 깔끔하게 — 이전 토스트는 즉시 교체 (세로 겹침 0)
   while (layer.firstChild) layer.removeChild(layer.firstChild);
-  const el = document.createElement('div'); el.className = 'v9-toast ' + (cls || ''); el.textContent = text;
+  const clsS = String(cls || '');
+  const compact = /\bskip-note\b/.test(clsS); /* v104(#56600·#56617): 상단 1줄 컴팩트 안내 + 작은 3D 아이콘 */
+  try { layer.classList.toggle('has-cmp', compact); } catch (e) {}
+  const el = document.createElement('div'); el.className = 'v9-toast ' + clsS;
+  if (compact) {
+    const ic = document.createElement('img'); ic.className = 'vt-ico'; ic.src = 'assets/artpack/milestones/compass.webp?v=104'; ic.alt = ''; ic.draggable = false;
+    const tx = document.createElement('span'); tx.className = 'vt-tx'; tx.textContent = text;
+    el.appendChild(ic); el.appendChild(tx);
+  } else el.textContent = text;
   layer.appendChild(el);
   UI._toastEl = el;
   requestAnimationFrame(() => el.classList.add('on'));
-  setTimeout(() => { el.classList.remove('on'); setTimeout(() => { try { el.remove(); } catch (e) {} }, 320); }, 2600);
+  setTimeout(() => { el.classList.remove('on'); setTimeout(() => { try { el.remove(); } catch (e) {} if (compact) try { layer.classList.remove('has-cmp'); } catch (e) {} }, 320); }, 2600);
 };
 
 
@@ -91,6 +99,8 @@ UI.poke = function(o){
   $('#pokeTitle').textContent = o.title || '';
   $('#pokeText').textContent = o.text || '';
   const btn = $('#pokeNext'); btn.textContent = o.btn || '알겠어!';
+  /* v104(#56600): 대사 카드가 뜨면 머리 위 플로팅 힌트를 즉시 숨김 — 동시 노출(겹침) 0 */
+  try { if (W.fairyHide) W.fairyHide(); } catch (e) {}
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); el.setAttribute('aria-hidden', 'false');
   UI._pokeClose = () => { el.classList.remove('on'); el.setAttribute('aria-hidden', 'true'); if (typeof o.onClose === 'function') o.onClose(); };
 };

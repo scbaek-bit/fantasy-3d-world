@@ -6,7 +6,7 @@ const W = D.W, UI = D.UI, V96 = D.V96;
 const $ = (s) => document.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* v100(#55693): 펫 러시 보스 체구 — 균일 4.2×(x=y=z 1:1:1) · 비균일 가로 확장 제거해 해골 찌그러짐 완치 · 머리 위 HP 바 높이 */
-const RUSH_BOSS_SIZE_V99 = 4.2, RUSH_BOSS_WIDE_V99 = 1.0, RUSH_BOSS_BAR_Y = 13.2;
+const RUSH_BOSS_SIZE_V99 = 4.2, RUSH_BOSS_WIDE_V99 = 1.0, RUSH_BOSS_BAR_Y = 10.0; /* v104: T-Rex 8.4m 머리 위 */
 
 /* 1) 던전 보스 HP 상향 + 2페이즈 */
 D.DUNGEON.bossHp = 150; D.DUNGEON.bossAtk = 9;
@@ -61,6 +61,8 @@ function rushPattern(R){
   if (rage) B.waveT = Math.min(B.waveT, 4.5 - R.stage * 0.05);
   if (warn && !B.warning) {
     if (R.fx) { R.fx.ring(B.x, B.z, { color: 0xff532b, r0: 4.2, r1: 0.6, life: 0.95, opacity: 1 }); R.fx.ring(B.x, B.z + 4, { color: 0xff2d3a, r0: 1.0, r1: 4.4, life: 0.55, opacity: 0.85 }); }
+    /* v104(#56440): T-Rex 돌진 예고 — 거대 '!' POP + 붉은 레인 스트립 */
+    try { if (window.CPL_POP && window.CPL_POP.show) window.CPL_POP.show('!', 'T-Rex 돌진 예고', 'boom', undefined, window.innerHeight * 0.34); } catch (e) {}
     try { if (navigator.vibrate && D.game && D.game.settings && D.game.settings.vibration !== false) navigator.vibrate(25); } catch (e) {}
   }
   /* 지면 돌진 레인 스트립 — 보스 위치에서 분대 앞까지 붉은 띠로 돌진 범위를 미리 보여 준다 */
@@ -158,18 +160,19 @@ function tickBars(){
       /* v10.11(?v=42): 펫 러시 모든 몬스터 머리 위 미니 HP 바 — 졸개 38px · 방패/돌진 중형·정예 52px */
       for (const e of R.enemies) {
         if (!e.alive || !e.maxHp) continue; if (e.z > 1.5 || e.z < -58) continue;
-        /* v100(#55693): 거대 보스 몸통 뒤·가슴에 가려지는 졸개 HP 바는 숨김 — 보스 실루엣 깔끔 */
-        if (B && B.alive && Math.abs(e.x - B.x) < 2.6 && e.z <= B.z + 3.2 && e.z >= B.z - 3.4) continue;
+        /* v104: T-Rex 거구(앞 8.4m·뒤 9m) 뒤·몸통에 가려지는 졸개 HP 바는 숨김 — 보스 실루엣 깔끔 */
+        if (B && B.alive && Math.abs(e.x - B.x) < 2.9 && e.z <= B.z + 8.6 && e.z >= B.z - 9.2) continue;
         const isB = e.role === 'brute';
-        const pos = project(e.x, (isB ? 2.2 : 1.45) + (e.elite ? 0.12 : 0), e.z, cam);
+        const pos = project(e.x, (isB ? 2.55 : 1.42) + (e.elite ? 0.12 : 0), e.z, cam);
         if (!pos) continue;
         if (!isB) { /* v100(#55693): 졸개 바끼리 뭉치지 않게 최소 간격(수평 30px·수직 10px) */ let crowd = false; for (let oi = 0; oi < out.length; oi++) { const o = out[oi]; if (o.kind === 'boss') continue; if (Math.abs(o.x - pos.x) < 30 && Math.abs(o.y - pos.y) < 10) { crowd = true; break; } } if (crowd) continue; }
-        pushBar(out, pos, e.hp, e.maxHp, isB ? 'elite' : 'mob', isB ? (e.elite ? '정예 방패 해골' : '방패 해골') : '');
+        const _dko = (e.ep && e.ep.ko) || '';
+        pushBar(out, pos, e.hp, e.maxHp, isB ? 'elite' : 'mob', isB ? (e.elite ? '정예 ' + (_dko || '트리케라톱스') : (_dko || '트리케라톱스')) : '');
       }
       if (B && B.alive) {
         const pos = project(B.x, RUSH_BOSS_BAR_Y, B.z, cam); /* v100(#55693): 균일 4.2× 거대 보스 머리 위 — 잘리지 않게 */
-        pushBar(out, pos, B.hp, B.maxHp, 'boss', B.warning ? '⚠ 돌진 준비' : '거대 해골 수호자');
-        if (!B._v96rage && B.hp / Math.max(1, B.maxHp) <= 0.5) { B._v96rage = true; rageBanner('수호자 분노! 2페이즈'); }
+        pushBar(out, pos, B.hp, B.maxHp, 'boss', B.warning ? '⚠ 돌진 준비' : '티라노사우루스 T-Rex');
+        if (!B._v96rage && B.hp / Math.max(1, B.maxHp) <= 0.5) { B._v96rage = true; rageBanner('T-Rex 분노! 2페이즈'); }
       }
     } else if (gid === 'dungeon' || (D.app && D.app.mode === 'dungeon')) {
       const st = W.dungeonState ? W.dungeonState() : null; const B = st && st.boss;
