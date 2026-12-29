@@ -42,6 +42,8 @@ const BIOMES = [
 function biomeFor(stage){ const i = ((Math.floor((Math.max(1, Math.round(stage || 1)) - 1) / 5) % 6) + 6) % 6; return BIOMES[i]; } /* v84: 31+ 도 5판 단위 6바이옴 무한 순환 */
 const W2X = (x) => (x - AWW / 2) * S;
 const W2Y = (y) => (AWH / 2 - y) * S; /* v10.9: 2D 화면 위(logical y 작음)=수면 쪽(높은 world Y), 아래=해저 */
+/* v115: cm ↔ 3D 메시 크기 단일 함수 — v106(표시 cm·포식 판정)과 같은 식(eff × 3 × S). 플레이어·AI·친구·먹이 전부 이걸 쓴다 */
+function fishLenOf(effPx){ try { if (V106 && V106.aquaRel && V106.aquaRel.meshLenOfEff) return V106.aquaRel.meshLenOfEff(effPx); } catch (e) {} return Math.max(0, +effPx || 0) * 3 * S; }
 
 /* v60(#51274): 아트키 ↔ 모델 1:1 — 인덱스·스테이지(seed)에 따라 다른 종으로 바뀌던 대체 목록 제거.
    jelly → golly_reef/jellyfish · turtle → golly_reef/sea_turtle (cute_fish 팩에 같은 종이 없어 golly_reef GLB 를
@@ -302,7 +304,6 @@ function reefSpawn(a){
     o.name = name;
     A3.scene.add(o); A3.occluders.push(o);
     if (opts.sway) A3.kelps.push({ o: o, ph: opts.ph != null ? opts.ph : (A3.occluders.length * 0.37) % 6.28, amp: opts.sway });
-    if (opts.hide) A3.hideSpots.push({ x: x * 100 + AWW / 2, y: AWH / 2 - (opts.hideY != null ? opts.hideY : y) * 100, r: opts.hide });
     if (opts.ray) { o.renderOrder = 2; A3.rayMat = tpl.mat; A3.rays.push(o); }
     if (opts.bub != null) A3.bubbleCols.push({ o: o, y0: y, ph: opts.bub });
     if (opts.crit) A3.creatures.push({ o: o, kind: opts.crit, x0: x, y0: y, z0: z, ph: opts.ph || 0, amp: opts.amp || 2.4, yaw: opts.ry != null ? opts.ry : 0 });
@@ -621,6 +622,138 @@ function mkSurfaceTex(){
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.needsUpdate = true; return t;
 }
 
+/* ================================================================ 3-d) v115: 은신처·랜드마크 절차적 3D PBR 메시 (난파선·나무 판자·나무 상자)
+   · v106 AQ_COVERS(logical) 단일 좌표를 그대로 사용 — 게임플레이(은신/차단)와 보이는 메시가 1:1
+   · Box/Cylinder/Torus 기본도형만 버텍스 컬러로 병합 = 은신처당 1 드로우콜 (모바일 60fps) · 새 외부 다운로드 0 */
+function cPart(acc, geo, pos, rot, scl, hex){
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rot[0] || 0, rot[1] || 0, rot[2] || 0));
+  m.compose(new THREE.Vector3(pos[0], pos[1], pos[2]), q, new THREE.Vector3(scl[0] || 1, scl[1] || 1, scl[2] || 1));
+  const nm = new THREE.Matrix3().getNormalMatrix(m);
+  const c = new THREE.Color(hex); try { c.convertSRGBToLinear(); } catch (e) {}
+  const pa = geo.attributes.position, na = geo.attributes.normal, base = acc.pos.length / 3; const v = new THREE.Vector3();
+  for (let i = 0; i < pa.count; i++) {
+    v.fromBufferAttribute(pa, i).applyMatrix4(m); acc.pos.push(v.x, v.y, v.z);
+    v.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); acc.nor.push(v.x, v.y, v.z);
+    acc.col.push(c.r, c.g, c.b);
+  }
+  if (geo.index) { const ia = geo.index; for (let i = 0; i < ia.count; i++) acc.idx.push(base + ia.getX(i)); }
+  else { for (let i = 0; i < pa.count; i++) acc.idx.push(base + i); }
+  try { geo.dispose(); } catch (e) {}
+}
+function cBox(acc, w, h, d, x, y, z, rx, ry, rz, hex){ cPart(acc, new THREE.BoxGeometry(w, h, d), [x, y, z], [rx || 0, ry || 0, rz || 0], [1, 1, 1], hex); }
+function cCyl(acc, rt, rb, h, seg, x, y, z, rx, ry, rz, hex){ cPart(acc, new THREE.CylinderGeometry(rt, rb, h, seg || 8), [x, y, z], [rx || 0, ry || 0, rz || 0], [1, 1, 1], hex); }
+function cArc(acc, R, tube, seg, x, y, z, rx, ry, rz, hex){ cPart(acc, new THREE.TorusGeometry(R, tube, 5, seg || 12, Math.PI), [x, y, z], [rx || 0, ry || 0, rz || 0], [1, 1, 1], hex); }
+function accToMeshGeo(acc){
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(acc.pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(acc.nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(acc.col, 3));
+  g.setIndex(acc.pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(acc.idx, 1) : new THREE.Uint16BufferAttribute(acc.idx, 1));
+  g.computeBoundingSphere(); g.computeBoundingBox();
+  return g;
+}
+/* 모래 둔덕 — 은신처 원 중심(local y=0)에서 해저 바닥(local y=-gap)까지 닿게 해 '물 위에 떠 있는' 느낌 제거 */
+function buildMound(acc, rTop, rBot, gap, topY, hex){
+  const h = Math.max(0.4, gap + topY);
+  cPart(acc, new THREE.CylinderGeometry(rTop, rBot, h, 11, 1), [0, topY - h / 2, -0.12], [0, 0.35, 0], [1, 1, 1], hex);
+}
+function buildWreckGeo(acc, gap){
+  const W1 = 0x8a5a33, W2 = 0x6b4326, W3 = 0x4a2e1a, W4 = 0x9c6b3f, DARK = 0x24160e, SAND = 0xcbb27c, SAIL = 0xe4d5aa, MOSS = 0x5f7f4a;
+  buildMound(acc, 2.25, 3.05, gap, -0.55, SAND);
+  /* 용골 + 갈비뼈 반원 아치 5개 (선체 단면을 위에서 본 해골 형태 — 틈으로 작은 물고기가 들어온다) */
+  cBox(acc, 4.9, 0.2, 0.3, 0, -0.5, 0, 0, 0, 0, W3);
+  const ribX = [-2.05, -1.02, 0, 1.02, 2.05];
+  for (let i = 0; i < ribX.length; i++) cArc(acc, 1.02 - (i === 0 || i === 4 ? 0.12 : 0), 0.1, 12, ribX[i], -0.46, 0, 0, Math.PI / 2, 0, i % 2 ? W2 : W1);
+  /* 뒤쪽 선체 판자 3줄 (카메라 반대쪽 z=-0.86) */
+  cBox(acc, 4.5, 0.3, 0.1, 0, -0.22, -0.86, -0.12, 0, 0, W2);
+  cBox(acc, 4.2, 0.3, 0.1, 0, 0.08, -0.95, 0.06, 0, 0.01, W1);
+  cBox(acc, 3.6, 0.28, 0.1, 0.15, 0.36, -0.86, 0.28, 0, -0.02, W4);
+  /* 앞쪽 부서진 판자 2장 (열린 입구) */
+  cBox(acc, 1.25, 0.26, 0.09, -1.45, 0.16, 0.5, 0, 0.15, 0.24, W4);
+  cBox(acc, 1.05, 0.24, 0.09, 1.55, 0.05, 0.52, 0, -0.18, -0.3, W2);
+  /* 갑판 일부 · 뱃머리 · 고물 */
+  cBox(acc, 2.3, 0.12, 0.62, -0.55, 0.58, -0.16, 0, 0.05, 0.07, W1);
+  cBox(acc, 0.24, 1.45, 0.95, -2.45, 0.02, 0, 0, 0, 0.42, W3);
+  cBox(acc, 0.24, 1.55, 0.95, 2.45, 0.06, 0, 0, 0, -0.38, W2);
+  /* 부러진 돛대 + 찢어진 돛 */
+  cCyl(acc, 0.09, 0.14, 2.8, 7, 0.95, 0.85, 0.18, 0.18, 0, 1.12, W2);
+  cCyl(acc, 0.13, 0.17, 0.95, 7, -1.25, 0.42, -0.12, 0.06, 0, -0.22, W3);
+  cBox(acc, 1.25, 0.85, 0.05, -0.72, 0.98, -0.32, 0, 0.25, -0.38, SAIL);
+  cBox(acc, 0.62, 0.42, 0.05, -0.15, 0.66, -0.36, 0, 0.3, -0.55, SAIL);
+  /* 선창 구멍(어두운 입구) + 테두리 */
+  cBox(acc, 1.0, 0.6, 0.08, 0.15, 0.02, -0.8, 0, 0, 0, DARK);
+  cBox(acc, 1.2, 0.1, 0.12, 0.15, 0.35, -0.78, 0, 0, 0, W4);
+  cBox(acc, 1.2, 0.1, 0.12, 0.15, -0.31, -0.78, 0, 0, 0, W4);
+  /* 이끼 조각 · 부서진 판자 */
+  cBox(acc, 0.7, 0.12, 0.5, -1.4, 0.56, -0.3, 0.3, 0.5, 0.1, MOSS);
+  cBox(acc, 0.5, 0.1, 0.4, 1.35, 0.46, -0.45, -0.2, 0.3, -0.1, MOSS);
+  cBox(acc, 1.1, 0.16, 0.42, 2.05, -0.98, 0.55, 0.15, 0.4, -0.2, W4);
+}
+function buildPlankGeo(acc, gap){
+  const W1 = 0x8a5a33, W2 = 0x6b4326, W3 = 0x4a2e1a, W4 = 0x9c6b3f, SAND = 0xcbb27c;
+  buildMound(acc, 1.05, 1.45, gap, -0.25, SAND);
+  /* 걸쳐진 판자 5장 + 통나무 — 아래/사이 공간이 작은 물고기 은신처 */
+  cBox(acc, 2.5, 0.16, 0.62, -0.1, 0.52, -0.12, 0.04, 0.08, 0.22, W1);
+  cBox(acc, 2.3, 0.15, 0.55, 0.22, 0.16, 0.28, -0.08, -0.15, -0.16, W4);
+  cBox(acc, 2.05, 0.14, 0.5, -0.35, 0.24, -0.42, 0.1, 0.2, 0.5, W2);
+  cBox(acc, 1.7, 0.13, 0.44, 0.55, 0.72, 0.06, -0.06, 0.3, -0.42, W2);
+  cBox(acc, 1.4, 0.12, 0.4, -0.75, 0.74, 0.2, 0.12, -0.2, 0.62, W4);
+  cPart(acc, new THREE.CylinderGeometry(0.16, 0.19, 2.35, 8), [0.15, -0.08, 0.5], [0.1, 0.05, Math.PI / 2], [1, 1, 1], W3);
+  cCyl(acc, 0.11, 0.13, 0.95, 6, -0.95, 0.12, 0.35, 0, 0, -0.2, W3);
+  cCyl(acc, 0.11, 0.13, 0.95, 6, 0.95, 0.12, -0.28, 0, 0, 0.16, W3);
+}
+function buildCrateGeo(acc, gap){
+  const W1 = 0x8a5a33, W2 = 0x6b4326, W3 = 0x4a2e1a, W4 = 0x9c6b3f, SAND = 0xcbb27c;
+  buildMound(acc, 1.0, 1.4, gap, -0.35, SAND);
+  /* 부서진 나무 상자 껍데기 — 앞쪽이 열려 있어 들어가 숨는다 */
+  cBox(acc, 1.5, 0.13, 1.1, 0, -0.22, 0, 0, 0, 0, W2);
+  cBox(acc, 1.5, 0.95, 0.1, 0, 0.3, -0.5, 0, 0, 0, W1);
+  cBox(acc, 0.1, 0.95, 1.1, -0.71, 0.3, 0, 0, 0, 0, W4);
+  cBox(acc, 0.1, 0.72, 0.55, 0.71, 0.42, -0.26, 0, 0, 0, W2);
+  cBox(acc, 0.1, 0.72, 0.35, 0.71, 0.42, 0.36, 0, 0, 0, W2);
+  cBox(acc, 1.72, 0.13, 1.24, 0.04, 0.86, 0.02, 0.04, 0.04, 0.1, W4);
+  cBox(acc, 0.14, 0.9, 0.14, -0.66, 0.3, 0.5, 0, 0, 0.05, W3);
+  cBox(acc, 0.16, 0.16, 1.06, -0.62, 0.76, 0, 0, 0, 0, W3);
+  cBox(acc, 0.62, 0.6, 0.62, 1.1, -0.25, 0.42, 0, 0.4, 0.05, W1);
+  cBox(acc, 0.68, 0.07, 0.1, 1.1, -0.05, 0.42, 0, 0.4, 0.05, W3);
+  cBox(acc, 1.1, 0.12, 0.38, -0.3, 0.14, 0.42, 0.2, 0.2, 0.3, W4);
+}
+function buildCovers(scene, covs, trackGeo, trackMat, addReefQ){
+  if (!covs || !covs.length || !THREE || !scene) return 0;
+  const mat = trackMat(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.76, metalness: 0.05 })); mat.name = 'cover_pbr';
+  let n = 0;
+  for (let ci = 0; ci < covs.length; ci++) {
+    const c = covs[ci]; const wx = W2X(c.x), wy = W2Y(c.y);
+    if (c.kind === 'arch') {
+      /* 산호 아치 — 기존 golly_reef/reef_arch(바닥 기준) 통로 안쪽이 은신 구역 */
+      const sc = Math.max(1.25, (c.r / 100) * 1.05);
+      addReefQ('reef_arch', wx, BED_Y, -0.42, sc, { ry: c.ry || 0 }); n++;
+      continue;
+    }
+    if (c.kind === 'kelp') {
+      /* 해초 수풀 — 바닥부터 은신 구역 위까지 자라는 다시마 군락 (드로우콜 절약: 다시마 6 + 해초 3) */
+      for (let k = 0; k < 6; k++) {
+        const a = k * 1.047 + ci; const rr = k === 0 ? 0 : (0.55 + (k % 3) * 0.36);
+        addReefQ('kelp', wx + Math.cos(a) * rr, BED_Y, -0.75 + (k % 4) * 0.38, 2.2 + (k % 3) * 0.32, { sway: 0.045, ry: a * 1.7, ph: k * 0.9 + ci });
+      }
+      for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.6; addReefQ('seagrass', wx + Math.cos(a) * 0.95, BED_Y, -0.4 + (k % 3) * 0.3, 2.1 + (k % 2) * 0.5, { ry: a }); }
+      n++; continue;
+    }
+    const acc = { pos: [], nor: [], col: [], idx: [] };
+    const gap = Math.max(1.2, wy - BED_Y);
+    if (c.kind === 'wreck') buildWreckGeo(acc, gap);
+    else if (c.kind === 'plank') buildPlankGeo(acc, gap);
+    else buildCrateGeo(acc, gap);
+    const geo = trackGeo(accToMeshGeo(acc));
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(wx, wy, -0.35); mesh.rotation.y = (c.ry || 0);
+    mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = 'cover-' + c.id;
+    scene.add(mesh); A3.occluders.push(mesh); n++;
+  }
+  return n;
+}
+
 function buildScene(G){
   const root = G.root;
   const stage = root.querySelector('.v96-stage') || root;
@@ -766,15 +899,13 @@ function buildScene(G){
     addReef('coral_branch',cx-side*0.48,GY+0.7,-2.15,1.6,{ry:side});
     addReef('coral_tube',cx-side*0.92,GY,-1.85,1.45,{ry:side});
   }
-  /* 5-C. 플레이 평면 바로 뒤 (z -1.35) — 숨기 스팟 4곳 (아치 1 + 다시마 숲 3) + 작은 산호들 */
+  /* 5-C. 플레이 평면 바로 뒤 (z -1.35) — 작은 산호·다시마 장식 (v115: 은신처는 AQ_COVERS 단일 좌표 5-H 에서 생성) */
   addReef('reef_arch', -9.4, GY, -1.35, 0.72, { ry: 0.1 });
-  A3.hideSpots.push({ x: -9.4 * XSC * 100 + AWW / 2, y: AWH / 2 - (-6.4) * 100, r: 150 });
   [[-2.6, 0.98], [3.8, 0.96], [10.0, 1.0]].forEach(([hx, hs]) => {
     addReef('kelp', hx, GY, -1.35, hs * 1.27, { sway: 0.045, ry: 0.4, ph: hx });
     addReef('kelp', hx + 0.45, GY, -1.55, hs * 1.12, { sway: 0.05, ry: 1.2, ph: hx + 1 });
     addReef('kelp', hx - 0.4, GY, -1.25, hs * 1.06, { sway: 0.05, ry: 2.0, ph: hx + 2 });
     addReef('seagrass', hx + 0.1, GY, -1.3, 1.9, { ry: hs * 2 });
-    A3.hideSpots.push({ x: hx * XSC * 100 + AWW / 2, y: AWH / 2 - (-5.0) * 100, r: 160 });
   });
   for (let i = 0; i < 56; i++) { const nm = ['anemone', 'coral_tube', 'coral_soft', 'seagrass', 'urchins', 'coral_brain', 'coral_fan'][i % 7]; addReef(nm, -12.4 + (i % 28) * 0.92 + (rng() - 0.5) * 0.5, GY, -1.6 + rng() * 1.0, 1.2 + rng() * 0.45, { ry: rng() * 6.28 }); }
 
@@ -810,6 +941,13 @@ function buildScene(G){
     ['fish_puffer', 11.6, 0.2, -2.3, 2.3, 0, 'swimX', 1.2], ['seahorse', -11.4, 2.8, -2.6, 2.3, 0, 'drift', 0.4],
     ['fish_striped', 10.2, 1.1, -2.7, 2.1, 0, 'swimX', 1.5]
   ].forEach(([nm, x, yo, z, sc2, ry, kind, amp], i) => addReef(nm, x, GY + yo, z, sc2, { ry: ry, crit: kind, amp: amp, ph: i * 0.9 }));
+
+  /* ---- 5-H) v115 은신처·랜드마크 — v106 AQ_COVERS(logical) 단일 좌표 그대로 3D 메시 생성 (난파선·판자·상자·산호 아치·해초) ---- */
+  {
+    const covList = (V106 && V106.aquaRel && V106.aquaRel.covers) ? V106.aquaRel.covers() : [];
+    A3.hideSpots = covList.map(c => ({ id: c.id, kind: c.kind, x: c.x, y: c.y, r: c.r, safeMaxCm: c.safeMaxCm }));
+    A3.coverCount = buildCovers(scene, covList, trackGeo, trackMat, addReefQ);
+  }
 
   /* ---- 6) 수면 위 통통배 (cute/boat.glb) — 수면 연출 소품 ---- */
   loadGLB(new THREE.GLTFLoader(), CUTE_BASE + 'boat.glb' + Q).then((g) => {
@@ -1110,17 +1248,19 @@ function frame(dt){
             else { const c = o.material.clone(); c.fog = false; c.needsUpdate = true; o.material = c; fogMats.push(c); }
           });
           ne._fogMats = fogMats;
+          /* v115: 은신 중 반투명 표시(0.55)용 — transparent 를 미리 켜 두고 opacity 만 전환 */
+          try { fogMats.forEach(m => { if (m && m.name !== 'Eyes') { m.transparent = true; m.opacity = 1; } }); } catch (e5) {}
         } catch (e2) {}
         /* v114(#57745·#57748): 변종 재질 — 희귀 진주/전설 금색/신화 홀로그램 (일반은 원색 그대로) */
         try { applyVariantMats(ne, wantVar); } catch (e4) {}
-        A3.scene.add(ne.root); A3.playerEnt = ne; A3.playerArt = wantArt; A3.playerVar = wantVar;
+        A3.scene.add(ne.root); A3.playerEnt = ne; A3.playerArt = wantArt; A3.playerVar = wantVar; A3._hidVis = null;
       }
     }
   }
   const pe = A3.playerEnt;
   const pSizePx = G.size;
   if (pe) {
-    const len = pSizePx * 3 * S * ((pe.tpl && pe.tpl.visK) || 1); /* v50: 판정 크기(size)와 1:1 — 종별 몸집 보정 visK 적용 */
+    const len = fishLenOf(pSizePx * ((pe.tpl && pe.tpl.visK) || 1)); /* v50: 판정 크기(size)와 1:1 — 종별 몸집 보정 visK 적용 · v115: 단일 함수 fishLenOf */
     const puff = Math.sin(Math.PI * Math.min(1, Math.max(0, (A3.chewT || 0) / 0.42)));
     pe.root.scale.set(len, len * (1 + puff * 0.11), len * (1 - puff * 0.06));
     const wx = W2X(p.x), wy = W2Y(p.y);
@@ -1138,6 +1278,12 @@ function frame(dt){
     }
     pe.root.rotation.order = 'YXZ'; pe.root.rotation.set(pe.pitch, pe.yaw, pe.bankRoll);
     pe.root.visible = true;
+    /* v115: 은신처 안(작은 물고기) — v106 단일 판정 G.hidden 을 그대로 써서 반투명(0.55)으로 은은하게 표시 */
+    const _hidNow = !!G.hidden;
+    if (A3._hidVis !== _hidNow) {
+      A3._hidVis = _hidNow; A3.hidden = _hidNow;
+      try { if (pe._fogMats) pe._fogMats.forEach(m => { if (!m || m.name === 'Eyes') return; m.opacity = _hidNow ? 0.55 : 1; m.depthWrite = !_hidNow; }); } catch (e8) {}
+    }
     /* v75(#53507): 플레이어 주변 골드 발광 링(A3.playerRing) 완전 제거 — 링을 만들지도 표시하지도 않는다 (골드 '나 · XXcm' 배지는 v106 2D 라벨로 그대로 유지) */
     A3.playerRing = null;
     /* 클립: 먹방(Attack) > 부스트/빠름(Fast) > 기본(Normal) */
@@ -1157,8 +1303,7 @@ function frame(dt){
       }
     }
     A3.predators = pred; A3.scared = predNear;
-    let hid = false; for (const hs of A3.hideSpots) { if (Math.hypot(p.x - hs.x, p.y - hs.y) < hs.r) { hid = true; break; } }
-    A3.hidden = hid;
+    const hid = _hidNow; A3.hidden = hid;
     if (predNear > 0 && !hid) { A3.heartbeatT -= dt; if (A3.heartbeatT <= 0) { A3.heartbeatT = 0.85; A3Sfx.heartbeat(); } } else A3.heartbeatT = 0;
     if (pe.mixer) pe.mixer.update(dt);
     /* v93(#55166): '나' 은은한 후광 복원 — 따뜻한 골드 → 아쿠아 페이드 · 경계선 없음 · opacity 0.36~0.44 · 물고기 크기 비례 */
@@ -1261,7 +1406,7 @@ function frame(dt){
       const tpl = A3.fishSrc[file]; if (!tpl) continue;
       ent = buildFishEntity(tpl, {}); if (!ent) continue;
       ent.file = file; ent.sizePx = f.r; ent.yaw = Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2; ent.pitch = 0; ent.bankRoll = 0;
-      ent.root.scale.setScalar(f.r * 3 * S * ((tpl.visK) || 1)); scene.add(ent.root);
+      ent.root.scale.setScalar(fishLenOf(f.r * ((tpl.visK) || 1))); scene.add(ent.root);
       if (f.gold || f.fzGold) { try { const rtex = f.rainbow ? (A3.rainbowTex || (A3.rainbowTex = mkRainbowTex())) : (A3.auraTex || null); const gs = new THREE.Sprite(new THREE.SpriteMaterial({ map: rtex, color: f.rainbow ? 0xffffff : (f.fzGold ? 0xffe066 : 0xffd84a), transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); gs.scale.setScalar(f.rainbow ? 2.5 : (f.fzGold ? 1.7 : 1.95)); gs.position.y = 0; ent.root.add(gs); ent.goldAura = gs; } catch (e) {} }
       A3.foodEnts.set(f, ent);
     }
@@ -1306,7 +1451,7 @@ function frame(dt){
     const vis = !!r.alive && inView(wx, wy);
     if (ent.root.visible !== vis) ent.root.visible = vis;
     if (!vis) continue;
-    ent.root.scale.setScalar(r.size * 3 * S * ((ent.tpl && ent.tpl.visK) || 1));
+    ent.root.scale.setScalar(fishLenOf(r.size * ((ent.tpl && ent.tpl.visK) || 1)));
     ent.root.position.set(wx, wy + Math.sin(t * 2.2 + i) * 0.06, 0);
     const spd = Math.hypot(r.vx || 0, r.vy || 0);
     /* v82: 라이벌 — 몸집(크기)이 클수록 선회·기울임이 완만 */
@@ -1346,7 +1491,7 @@ function frame(dt){
       if (!fe) {
         if (!vis) continue;
         const file = fishFileFor(fr.art || 'clown', 1); const tpl = A3.fishSrc[file]; if (!tpl) continue;
-        const ent = buildFishEntity(tpl, {}); if (!ent) continue; ent.root.scale.setScalar((fr.size || 26) * 3 * S * ((tpl.visK) || 1)); ent.yaw = Math.PI / 2; ent.pitch = 0; scene.add(ent.root);
+        const ent = buildFishEntity(tpl, {}); if (!ent) continue; ent.root.scale.setScalar(fishLenOf((fr.size || 26) * ((tpl.visK) || 1))); ent.yaw = Math.PI / 2; ent.pitch = 0; scene.add(ent.root);
         let ring = null; try { const ringGeo = new THREE.RingGeometry(0.62, 0.7, 28); A3.sessionGeo.push(ringGeo); ring = new THREE.Mesh(ringGeo, trackMat(new THREE.MeshBasicMaterial({ color: 0x2ce574, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, fog: false }))); ring.position.set(wx, wy, 0.3); scene.add(ring); } catch (e) {}
         fe = { ent: ent, ring: ring }; A3.friendEnts.set(fkey, fe);
       }
@@ -1358,9 +1503,9 @@ function frame(dt){
       const spd = Math.hypot(fr.vx || 0, fr.vy || 0);
       if (spd > 4) { const tyaw = (fr.vx || 0) >= 0 ? Math.PI / 2 : -Math.PI / 2; let dy = tyaw - ent.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; ent.yaw += dy * Math.min(1, dt * 7); }
       ent.root.rotation.order = 'YXZ'; ent.root.rotation.set(0, ent.yaw, 0);
-      ent.root.scale.setScalar((fr.size || 26) * 3 * S * ((ent.tpl && ent.tpl.visK) || 1));
+      ent.root.scale.setScalar(fishLenOf((fr.size || 26) * ((ent.tpl && ent.tpl.visK) || 1)));
       const frel = fr.rel || 'equal'; const rcol = frel === 'danger' ? 0xff4d4f : frel === 'eat' ? 0x2ce574 : 0xffe169;
-      if (fe.ring) { try { fe.ring.material.color.setHex(rcol); fe.ring.material.opacity = frel === 'danger' ? (0.78 + 0.2 * Math.sin(t * 8)) : 0.85; } catch (e) {} fe.ring.position.set(wx, wy, 0.3); fe.ring.scale.setScalar((fr.size || 26) * 3 * S * 0.98 * 1.7); }
+      if (fe.ring) { try { fe.ring.material.color.setHex(rcol); fe.ring.material.opacity = frel === 'danger' ? (0.78 + 0.2 * Math.sin(t * 8)) : 0.85; } catch (e) {} fe.ring.position.set(wx, wy, 0.3); fe.ring.scale.setScalar(fishLenOf((fr.size || 26) * ((ent.tpl && ent.tpl.visK) || 1)) * 0.98 * 1.7); }
       ent.mixer && ent.mixer.update(dt);
     }
     A3.friendEnts.forEach((fe, fr) => { if (!aliveFeed.has(fr)) { try { if (fe.ring) { scene.remove(fe.ring); if (fe.ring.geometry) fe.ring.geometry.dispose(); if (fe.ring.material) fe.ring.material.dispose(); } } catch (e) {} if (fe.ent) disposeEnt(fe.ent); A3.friendEnts.delete(fr); } });
@@ -1434,6 +1579,7 @@ function start(G, root){
   stop();
   A3.G = G; A3.root = root || G.root || null; A3.active = true; A3.ok = false; A3.frameNo = 0; A3.frames = 0; A3.lastEats = G.eats || 0; A3.chewT = 0; A3.fzAmt = 0; A3._fzWas = false;
   A3.playerEnt = null; A3.playerArt = null; A3.playerVar = null; A3.playerVarKey = null; A3.playerRing = null; A3.foodEnts = new Map(); A3.rivalEnts = []; A3.friendEnts = new Map(); A3.whale = null; A3.boat = null; A3.backdrop = null; A3.floor = null; A3.sessionMats = [];
+  A3._hidVis = null; A3.hidden = false; A3.coverCount = 0;
   A3.failed = false; A3.reason = ''; A3.renderInfo = null;
   if (!THREE || !THREE.GLTFLoader) { A3.failed = true; A3.reason = 'no-three'; A3.active = false; return { ok: false, failed: true, reason: A3.reason }; }
   if (A3.webglDead) { A3.failed = true; A3.reason = 'webgl'; return { ok: false, failed: true, reason: 'webgl' }; }
@@ -1487,7 +1633,7 @@ function stop(){
   A3.rays = []; A3.caustics = []; A3.kelps = []; A3.bubblePool = []; A3.occluders = []; A3.hideSpots = []; A3.boat = null; A3.whale = null; A3.surface = null; A3.surfaceBase = null; A3.backdrop = null; A3.floor = null;
   A3.wavePool = []; A3.surfSparkles = [];
   A3.creatures = []; A3.bubbleCols = []; A3.pendingReef = {}; A3.rayMat = null;
-  A3.skinSprite = null; A3.skinKey = null; A3.skirt = null;
+  A3.skinSprite = null; A3.skinKey = null; A3.skirt = null; A3._hidVis = null; A3.hidden = false; A3.coverCount = 0;
   A3.G = null; A3.root = null; A3._w = 0; A3._h = 0; A3._dpr = 0; A3.lastT = 0; A3.renderInfo = null; A3.vignette = null; A3.fzAmt = 0; A3._fzWas = false; try { if (A3.fzGlowEl && A3.fzGlowEl.parentNode) A3.fzGlowEl.parentNode.removeChild(A3.fzGlowEl); } catch (e) {} A3.fzGlowEl = null;
 }
 function status(){
@@ -1502,7 +1648,7 @@ function status(){
     ents: { player: !!pe, foods: A3.foodEnts ? A3.foodEnts.size : 0, specials: (A3.specialPool || []).filter(s => s.g && s.g.visible).length, rivals: (A3.rivalEnts || []).filter(r => r && r.ent && r.ent.root.visible).length, friends: A3.friendEnts ? A3.friendEnts.size : 0, school: (A3.school || []).length },
     school: (A3.school || []).length, godRays: A3.rays ? A3.rays.length : 0, caustics: A3.caustics ? A3.caustics.length : 0, kelps: A3.kelps ? A3.kelps.length : 0, reefObjects: A3.occluders ? A3.occluders.length : 0, hideSpots: A3.hideSpots ? A3.hideSpots.length : 0,
     player: pe ? { expr: A3.chewT > 0 ? 'chew' : 'normal', mood: 'normal', clip: pe.cur, yaw: +pe.yaw.toFixed(2), bank: +pe.bankRoll.toFixed(2), eyes: 'glb-iris', scale: +pe.root.scale.x.toFixed(3), art: A3.playerArt, species: A3.playerSpecies || null, variant: A3.playerVariant || null, file: pe.tpl ? pe.tpl.key : null, halo: !!(A3.skinSprite && A3.skinSprite.visible), haloOp: A3.skinSprite && A3.skinSprite.material ? +A3.skinSprite.material.opacity.toFixed(2) : null } : null,
-    scared: A3.scared || 0, predators: A3.predators || 0, hidden: !!A3.hidden, playerRing: false /* v75(#53507): 발광 링 제거 */, waterSurface: !!A3.surface, boat: !!A3.boat, whale: !!A3.whale,
+    scared: A3.scared || 0, predators: A3.predators || 0, hidden: !!A3.hidden, hideId: (A3.G && A3.G.hideId) || null, coverCount: A3.coverCount || 0, coverBuild: A3.coverBuild || null, playerRing: false /* v75(#53507): 발광 링 제거 */, waterSurface: !!A3.surface, boat: !!A3.boat, whale: !!A3.whale,
     eyeTex: [],
     expression: 'normal', skin: (A3.G && A3.G.aquaSkin) || null, rare: (A3.G && A3.G.rareN) || 0, frenzyAmt: +(A3.fzAmt || 0).toFixed(2), fzErr: A3.fzErr || null, light: (A3.sun ? { sun: A3.sun.color.getHexString(), sunI: +A3.sun.intensity.toFixed(2), fog: (A3.scene && A3.scene.fog) ? A3.scene.fog.color.getHexString() : null, bg: (A3.scene && A3.scene.background && A3.scene.background.getHexString) ? A3.scene.background.getHexString() : null } : null),
     render: A3.renderInfo || null, dprMul: +(A3.perf ? A3.perf.dprMul : 1).toFixed(2), webglDead: !!A3.webglDead,
@@ -1512,6 +1658,7 @@ function status(){
 }
 V108.aqua3D.start = start; V108.aqua3D.stop = stop; V108.aqua3D.frame = frame; V108.aqua3D.status = status; V108.aqua3D.faceStatus = V108.aqua3D.status;
 /* v52(#14): 종별 몸집 보정 visK 조회 (v106 포식 판정에서 사용) */
+V108.aqua3D.fishLenOf = fishLenOf; /* v115: cm ↔ 3D 메시 크기 단일 함수 노출 */
 V108.aqua3D.visKFor = function(art, seed){ try { const k = fishFileFor(art || 'clown', seed || 0); return (k && A3.fishSrc[k] && A3.fishSrc[k].visK) || 1; } catch (e) { return 1; } };
 V108.aqua3D.biomeFor = biomeFor; V108.aqua3D.BIOMES = BIOMES;
 V108.aqua3D.playerVisKFor = function(lv, sp){ try { const art = (sp && SP_GLB[sp] && A3.fishSrc[SP_GLB[sp]]) ? ('sp_' + sp) : playerArtFor(lv || 1); const k = fishFileFor(art, 0); return (k && A3.fishSrc[k] && A3.fishSrc[k].visK) || 1; } catch (e) { return 1; } };
@@ -1537,6 +1684,11 @@ V108.aquaDebug = {
   playerArtFor: playerArtFor, wantArt(){ return A3.playerWantArt; }, species(){ return A3.playerSpecies || null; }, variant(){ return A3.playerVariant || null; }, variants3d(){ return { variant: A3.playerVariant || null, varKey: A3.playerVarKey || null, mats: (A3.playerEnt && A3.playerEnt.varMats ? A3.playerEnt.varMats.length : 0), sparks: (A3.varSparks || []).length, sparksVisible: (A3.varSparks || []).filter(s => s.visible).length, mat: (A3.playerEnt && A3.playerEnt.varMats && A3.playerEnt.varMats[0]) ? { col: '#' + A3.playerEnt.varMats[0].color.getHexString(), metal: +A3.playerEnt.varMats[0].metalness.toFixed(2), rough: +A3.playerEnt.varMats[0].roughness.toFixed(2), em: A3.playerEnt.varMats[0].emissive ? '#' + A3.playerEnt.varMats[0].emissive.getHexString() : null, emI: A3.playerEnt.varMats[0].emissiveIntensity } : null }; }, spGlb(){ return Object.assign({}, SP_GLB); }, spCount(){ return Object.keys(SP_GLB).length; },
   /* v46(#48246): GLB 원본 눈 메시 복원 검증 — 플레이어 모델에서 eye/pupil 메시 개수·표시·재질 */
   eyes(){ const pe = A3.playerEnt; if (!pe || !pe.model) return null; const out = []; pe.model.traverse(o => { if (!(o.isMesh || o.isSkinnedMesh)) return; const mats = Array.isArray(o.material) ? o.material : [o.material]; const isEye = mats.some(m => m && (_eyeRe.test(m.name || '') || _eyeRe.test(o.name || ''))); if (isEye) out.push({ name: o.name || '', matName: (mats[0] && mats[0].name) || '', matType: mats[0] ? mats[0].type : '', visible: o.visible !== false, col: mats[0] && mats[0].color ? '#' + mats[0].color.getHexString() : null, map: !!(mats[0] && mats[0].map) }); }); let added = 0; pe.model.traverse(o => { if (o.isMesh && !o.userData._isEye && /eye|pupil/i.test(o.name || '')) added++; }); return { count: out.length, eyes: out, eyeMat: pe.eyeMat ? true : false, eyeGeo: A3.eyeGeo ? true : false, extraEyeSpheres: !!pe.eyes && pe.eyes.length ? pe.eyes.length : 0 }; },
+  /* v115: 은신처 절차적 메시 단위 검증 — Three 메시 지오메트리가 NaN 없이 생성되는지 */
+  coverGeo(kind, gap){ try { const acc = { pos: [], nor: [], col: [], idx: [] }; if (kind === 'wreck') buildWreckGeo(acc, gap == null ? 5.0 : gap); else if (kind === 'plank') buildPlankGeo(acc, gap == null ? 3.5 : gap); else buildCrateGeo(acc, gap == null ? 4.0 : gap); let bad = 0, mn = 1e9, mx = -1e9; for (let i = 0; i < acc.pos.length; i++) { const v = acc.pos[i]; if (!isFinite(v)) bad++; if (v < mn) mn = v; if (v > mx) mx = v; } return { kind: kind, verts: acc.pos.length / 3, tris: acc.idx.length / 3, bad: bad, min: +mn.toFixed(2), max: +mx.toFixed(2), cols: acc.col.length / 3 }; } catch (e) { return { err: String(e) }; } },
+  /* v115: buildCovers 전체 경로 단위 검증 — Three 씬에 18개 은신처가 오류 없이 추가되는지(메시 10 + 산호/해초 GL 40) */
+  testBuildCovers(){ try { const sc = new THREE.Scene(); const geos = [], mats = [], reefs = []; const covs = (V106 && V106.aquaRel && V106.aquaRel.covers) ? V106.aquaRel.covers() : []; const n = buildCovers(sc, covs, (g) => { geos.push(g); return g; }, (m) => { mats.push(m); return m; }, (name) => { reefs.push(name); return null; }); let meshes = 0, tris = 0, bad = 0; sc.traverse(o => { if (o.isMesh) { meshes++; const g = o.geometry; tris += g.index ? g.index.count / 3 : g.attributes.position.count / 3; const pa = g.attributes.position; for (let i = 0; i < Math.min(pa.count, 400); i++) if (!isFinite(pa.getX(i)) || !isFinite(pa.getY(i)) || !isFinite(pa.getZ(i))) bad++; } }); geos.forEach(g => { try { g.dispose(); } catch (e) {} }); mats.forEach(m => { try { m.dispose(); } catch (e) {} }); return { coverCount: n, meshes: meshes, tris: Math.round(tris), reefs: reefs.length, reefKinds: Array.from(new Set(reefs)), bad: bad }; } catch (e) { return { err: String(e && e.stack || e) }; } },
+  fishLenOf(effPx){ return fishLenOf(effPx); },
   lastCtxLost(){ try { return !!(A3._lastCtx && A3._lastCtx.isContextLost && A3._lastCtx.isContextLost()); } catch (e) { return null; } }
 };
 })(window.CPL);
