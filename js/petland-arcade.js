@@ -255,6 +255,14 @@ const RUSH_BOSS_STOP_Z = -11.8;   /* v104: T-Rex 머리가 분대 앞(≈-3.5m)�
 const RUSH_BOSS_RESET_Z = -22.0;
 const RUSH_DINO_RAW_H = { trex: 4.88, triceratops: 2.85, velociraptor: 1.61, stegosaurus: 3.44, parasaurolophus: 1.86 };
 const RUSH_SQUAD_GAP_X = 0.98, RUSH_SQUAD_GAP_Z = 1.02; /* v104(#56453): 분대 대형 간격 확대 — 늘어난 분대원이 한눈에 보이게 */
+/* v117(#58334·43710): 펫 러시 적 크기·판정·피해 긴장감 — 개미처럼 작던 적 확대 + 맞으면 아픈 비율 피해 + 정직한 HP 바 */
+const RUSH_ENEMY_SCALE = 1.45;        /* 랩터(졸개·정찰) 외형 +45% — 1.02→1.48m · 0.84→1.22m (주인공 2.09m보다 작게) */
+const RUSH_ENEMY_SCALE_CAST = 1.40;   /* 음파 공룡 +40% — 1.35→1.89m */
+const RUSH_ENEMY_SCALE_BIG = 1.35;    /* 중형 공룡(트리케·스테고) +35% — 2.25~2.45→3.04~3.31m */
+const RUSH_ENEMY_HIT = { grunt: { hz: 1.3, hw: 0.17 }, scout: { hz: 1.22, hw: 0.17 }, caster: { hz: 1.4, hw: 0.37 }, brute: { hz: 2.3, hw: 0.63 } }; /* 확대 외형에 비례한 탄-적 판정 반경(기존 0.9/0.12 · 1.0/0.26 · 1.7/0.46) */
+const RUSH_HIT_UNIT_PCT = 0.09;       /* 피격 1단위 = 현재 분대의 9%(최소 1명) — 랩터 9% · 음파/마력탄 18% · 중형 22.5% · 보스 22~29% */
+const RUSH_SQUAD_FULL = 20;           /* 하단 HP 바 만충 기준 분대 20명 — ×1 시작은 5%로 정직하게 표시 */
+const RUSH_INVULN_T = 0.6;            /* 피격 무적 0.8→0.6초 — 떼가 몰릴 때 연속 피격이 실제 위협이 되게 */
 /* v100(#55629): 빨간 띠 폭탄 통 — HP 0 이면 반경 8.5m 졸개 전체 연쇄 폭파
    v108(#56344): 연쇄 도미노 체감 강화 — 폭발 반경 9.6m · 연쇄 반경 10.8m · 도미노 지연 0.06~0.23s · 오크통 5.6m · 장벽 5.2m/데미지 7 */
 const RUSH_BOMB_RADIUS = 9.6;
@@ -1168,8 +1176,7 @@ function rushStartOd(R){
   R.odT = RUSH_OD_DUR; R.od = 0; R.odCount = (R.odCount || 0) + 1;
   const lx = R.squadX || 0;
   if (R.fx) { R.fx.ring(lx, 0.3, { color: 0xffd23a, r0: 0.5, r1: 6.4, life: 0.6, opacity: 1 }); R.fx.ring(lx, 0.25, { color: 0xfff3a8, r0: 0.3, r1: 3.4, life: 0.42, opacity: 0.95 }); R.fx.burst(lx, 1.4, 0.2, { color: 0xffe066, count: 36, speed: 5.2, up: 3.4, size: 0.4, life: 0.8, tex: 'star_01' }); }
-  arcadeFloat('OVERDRIVE! +1줄기', '#ffe066', true);
-  try { if (D.V96 && D.V96.banner) D.V96.banner(document.getElementById('arcadePlay') || document.body, 'OVERDRIVE!', 'fever'); } catch (e) {}
+  arcadeFloat('+1줄기!', '#ffe066', true); /* v117(#58334): 상단 중복 OVERDRIVE! 텍스트 배너 제거 — 하단 OVERDRIVE! 게이지 1개로 통일 */
   try { const Sf = Sfx(); if (Sf.jingleJackpot) Sf.jingleJackpot(); if (Sf.victory) Sf.victory(); } catch (e) {}
   try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([24, 30, 40]); } catch (e) {}
 }
@@ -1245,7 +1252,8 @@ function startRush(stage){
   /* v64(#52118·43365): 분대가 화면 72%에 떠서 아래 빈 돌길이 크던 구도 → 카메라를 더 가깝게(10.0, 12.0)·더 앞(-16)을 내려다보게 해 분대를 하단 HP 바 바로 위(82~85%)로 내리고 길·게이트·적이 화면을 꽉 채운다 */
   R.cam.position.set(0, 10.0, 12.0); R.cam.lookAt(0, 0.0, -16.0);
   // 시작부터 다가오는 졸개 무리 — 첫 게이트(이동거리 60) 전까지 여유
-  for (let k = 0; k < 3; k++) rushSpawnEnemy('grunt', -26 - k * 3.4 - (k % 2) * 0.8, -3.0 + k * 3.0); /* v98(#55525): 혼자 시작 — 첫 졸개 4→3마리 */
+  /* v117(#58334): 시작 직후 빈 길 제거 — 혼자 시작(×1) 기준 첫 졸개 5마리(좌우 고루) */
+  { const _sx = [-3.0, 0, 3.0, -1.6, 1.6]; for (let k = 0; k < 5; k++) rushSpawnEnemy('grunt', -26 - k * 3.4 - (k % 2) * 0.8, _sx[k]); }
   try { Sfx().annStart && Sfx().annStart(); } catch (e) {}
 }
 function buildRushScene(){
@@ -1903,12 +1911,13 @@ function rushBuildEnemyPool(sc){
   R.enemyCap = 80; /* v104(#56453): 56 → 80 — 랩터 떼 7~12마리 + 보스 호위까지 감당 */
   R.epool = [];
   const dinos = (W.ASSETS && W.ASSETS.dinos) || {};
+  /* v117(#58334·43710): 개미처럼 작던 적 +35~45% 확대 + 밀도 상향 대비 풀 여유(활성 캡 80 유지) */
   const dinoDefs = [
-    ['grunt',  'velociraptor',     28, 1.02, null,     0],
-    ['scout',  'velociraptor',     22, 0.84, 0x8fe6ff, 0.16],
-    ['caster', 'parasaurolophus',   8, 1.35, null,     0],
-    ['brute',  'triceratops',      10, 2.25, null,     0],
-    ['brute',  'stegosaurus',       8, 2.45, null,     0]
+    ['grunt',  'velociraptor',     36, 1.02 * RUSH_ENEMY_SCALE, null,     0],
+    ['scout',  'velociraptor',     26, 0.84 * RUSH_ENEMY_SCALE, 0x8fe6ff, 0.16],
+    ['caster', 'parasaurolophus',  10, 1.35 * RUSH_ENEMY_SCALE_CAST, null,     0],
+    ['brute',  'triceratops',      12, 2.25 * RUSH_ENEMY_SCALE_BIG, null,     0],
+    ['brute',  'stegosaurus',      10, 2.45 * RUSH_ENEMY_SCALE_BIG, null,     0]
   ];
   const koOf = { velociraptor: '벨로시랩터', triceratops: '트리케라톱스', stegosaurus: '스테고사우루스', parasaurolophus: '파라사우롤로푸스', trex: '티라노사우루스' };
   const dinoReady = dinoDefs.every(d => { const g = dinos[d[1]]; return !!(g && g.scene && g.animations && g.animations.length); });
@@ -1934,13 +1943,14 @@ function rushBuildEnemyPool(sc){
   /* 폴백: 공룡 GLB 미로드 시 기존 스켈레톤 풀 (v104에서도 안전망 유지) */
   try {
     const bank = W.ASSETS.skeletons || {};
+    /* v117(#58334): 해골 폴백도 같은 +35~45% 비율 — 랩터·음파·중형 크기감 통일 */
     const defs = [
-      ['grunt', 'minion', 15, 1.08, 0x1fa877, 0x000000, 0.0],
-      ['grunt', 'rogue',  10, 1.0, 0x1e90e0, 0x001a33, 0.12],
-      ['scout', 'minion', 15, 0.84, 0x22c0e8, 0x003a55, 0.1],
-      ['scout', 'rogue',  10, 0.9, 0x4cd4f0, 0x003a55, 0.1],
-      ['caster', 'mage',  9, 1.16, 0x8a4ce0, 0x2a0a5a, 0.32],
-      ['brute', 'warrior', 17, 1.66, 0xe8781a, 0x7a2c00, 0.22]
+      ['grunt', 'minion', 18, 1.08 * RUSH_ENEMY_SCALE, 0x1fa877, 0x000000, 0.0],
+      ['grunt', 'rogue',  12, 1.0 * RUSH_ENEMY_SCALE, 0x1e90e0, 0x001a33, 0.12],
+      ['scout', 'minion', 16, 0.84 * RUSH_ENEMY_SCALE, 0x22c0e8, 0x003a55, 0.1],
+      ['scout', 'rogue',  12, 0.9 * RUSH_ENEMY_SCALE, 0x4cd4f0, 0x003a55, 0.1],
+      ['caster', 'mage',  10, 1.16 * RUSH_ENEMY_SCALE_CAST, 0x8a4ce0, 0x2a0a5a, 0.32],
+      ['brute', 'warrior', 19, 1.66 * RUSH_ENEMY_SCALE_BIG, 0xe8781a, 0x7a2c00, 0.22]
     ];
     for (const [role, src, n, h, tint, em, emI] of defs) for (let i = 0; i < n; i++) {
       const gltf = bank[src]; if (!gltf) continue;
@@ -2010,8 +2020,8 @@ function rushSpawnEnemy(role, z, x, opt){
   e.shotCd = 99; e.role = role;
   if (isB) {
     e.maxHp = Math.max(4, Math.round(Math.min(70, (8 + R.stage * 0.6) * hpScale)));
-    e.spd = rnd(1.3, 1.7) + R.stage * 0.01; e.steal = 3;
-    if (opt.elite || Math.random() < Math.min(0.3, 0.1 + R.stage * 0.01)) { e.elite = true; e.maxHp = Math.round(Math.min(110, e.maxHp * 1.8)); e.steal = 4; }
+    e.spd = rnd(1.3, 1.7) + R.stage * 0.01; e.steal = 2.5; /* v117: 2.5×9% ≈ 22.5% */
+    if (opt.elite || Math.random() < Math.min(0.3, 0.1 + R.stage * 0.01)) { e.elite = true; e.maxHp = Math.round(Math.min(110, e.maxHp * 1.8)); e.steal = 3.5; } /* v117: 정예 ≈ 31.5% */
   } else if (role === 'scout') {
     e.maxHp = Math.max(1, Math.round(Math.min(16, (1.0 + R.stage * 0.09) * hpScale)));
     e.spd = rnd(3.35, 4.15) + R.stage * 0.03; e.steal = 1;
@@ -2047,7 +2057,7 @@ function rushHitEnemy(e, b){
     if (b && (b.kind === 'beam' || b.kind === 'crescent' || b.kind === 'rocket' || b.kind === 'axe')) R.fx.ring(e.x, e.z, { color: bcol, r0: 0.15, r1: b.kind === 'rocket' ? 1.5 : 1.1, life: 0.18, opacity: 0.9 });
   }
   try { Sfx().hit && Sfx().hit(false); } catch (er) {}
-  if ((R._popT || 0) <= 0) { R._popT = 0.07; try { if (D.UI && D.UI.floatTextWorld && R.cam) D.UI.floatTextWorld('-' + Math.round(dmg), e.x + rnd(-0.2, 0.2), isB ? 2.3 : 1.4, e.z, b.col ? '#' + ('000000' + b.col.toString(16)).slice(-6) : '#fff3c4', R.cam, { dur: 0.42 }); } catch (er) {} }
+  if ((R._popT || 0) <= 0) { R._popT = 0.07; try { if (D.UI && D.UI.floatTextWorld && R.cam) D.UI.floatTextWorld('-' + Math.round(dmg), e.x + rnd(-0.2, 0.2), isB ? 3.1 : 1.85, e.z, b.col ? '#' + ('000000' + b.col.toString(16)).slice(-6) : '#fff3c4', R.cam, { dur: 0.42 }); } catch (er) {} }
   if (e.hp <= 0) rushKillEnemy(e, 0, b.col);
 }
 function rushKillEnemy(e, pts, col){
@@ -2084,15 +2094,17 @@ function rushHitBoss(b){
   if (B.hp <= 0) killRushBoss();
 }
 /* v56(기준표 §14-3): 플레이어 피격 공통 처리 — 붉은 비네트 플래시 + 셰이크 + 진동 35ms + Jalnan −N 팝 + 0.85초 무적 깜빡임 */
-function rushHurtPlayer(amount, label, opt){
+function rushHurtPlayer(units, label, opt){
   const R = AR.rush; if (!R || R.over) return false;
-  amount = Math.max(0, Math.round(amount || 0)); if (amount <= 0) return false;
+  units = Math.max(0, +units || 0); if (units <= 0) return false;
   if ((R.invulnT || 0) > 0) return false; /* i-frame: 짧은 무적 중 추가 피해 무시 */
   if ((R.gateGuardT || 0) > 0) return false; /* v104(#56453): 게이트 통과 직후 0.6초 보호 — 바로 스쳐도 차감 상쇄 0 */
   opt = opt || {};
+  /* v117(#58334·43710): 고정 −1~3명은 분대가 커질수록 간지러움 → 현재 분대의 9%/단위(최소 1명) 비율 피해 — 실제로 맞으면 아프고 피해야 버팀 */
+  const amount = Math.min(R.squadN, Math.max(1, Math.round((R.squadN || 0) * units * RUSH_HIT_UNIT_PCT)));
   R.squadN = Math.max(0, R.squadN - amount);
-  /* v113(#57677): 피격 원인 명시 + 짧은 히트스톱 + 붉은 비네트 + 0.8초 피격 무적 */
-  R.invulnT = 0.8; R.redFlash = RUSH_RED_CAP; R.shake = RUSH_SHAKE_MAX; /* v98(#55516): 피격 1회 미세 쉐이크(≤0.03)만 유지 — 큰 흔들림·줌·펀치 제거 */
+  /* v113(#57677): 피격 원인 명시 + 짧은 히트스톱 + 붉은 비네트 + 피격 무적(v117: 0.6초) */
+  R.invulnT = RUSH_INVULN_T; R.redFlash = RUSH_RED_CAP; R.shake = RUSH_SHAKE_MAX; /* v98(#55516): 피격 1회 미세 쉐이크(≤0.03)만 유지 — 큰 흔들림·줌·펀치 제거 */
   R.hitstop = Math.max(R.hitstop || 0, 0.05);
   R.overCause = label || '피격!';
   arcadeFloat((label ? label + ' ' : '') + '−' + amount, '#ff8a8a', true);
@@ -2102,7 +2114,7 @@ function rushHurtPlayer(amount, label, opt){
   try { Sfx().hurt && Sfx().hurt(); } catch (e) {}
   try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(35); } catch (e) {}
   if (R.squadN <= 0) { R.overCause = label || '피격!'; finishRush(false); return true; }
-  if (R.squadN <= 2) arcadeFloat('분대 위험! ×' + R.squadN, '#ff5a5a', true); /* v113: 사망 전 경고 */
+  if (R.squadN <= 4) arcadeFloat('분대 위험! ×' + R.squadN, '#ff5a5a', true); /* v117: 분대 4명 이하 = HP 바 25% 이하와 동일 경고 */
   return true;
 }
 /* ================================================================ v108(#56344) T-Rex 보스 2패턴 — ① 돌진(!) ② 바닥 강타 충격파(! 원형 예고) · 회피 시 민트 POP +20코인 */
@@ -2172,7 +2184,7 @@ function rushStartBossPattern(R, B){
   const P2 = B.phase >= 2;
   if (type === 'charge') {
     const tx = clamp((R.squadX || 0) + rnd(-0.35, 0.35), -2.3, 2.3);
-    B.pat = { type: 'charge', phase: 'warn', t: 0, dur: RUSH_BOSS_CHARGE_WARN, x0: B.x || 0, tx: tx, resolved: false, dmg: P2 ? 5 : 4 };
+    B.pat = { type: 'charge', phase: 'warn', t: 0, dur: RUSH_BOSS_CHARGE_WARN, x0: B.x || 0, tx: tx, resolved: false, dmg: P2 ? 3 : 2.5 };
     rushBossWarnPop('T-Rex 돌진 예고!');
     arcadeFloat('! T-Rex 돌진 예고!', '#ff8a5a', true);
     if (R.fx) R.fx.ring(tx, 0, { color: 0xff3b30, r0: 0.6, r1: 3.0, life: 0.45, opacity: 0.9 });
@@ -2189,7 +2201,7 @@ function rushStartBossPattern(R, B){
   } else {
     const tx = clamp(R.squadX || 0, -4.0, 4.0);
     const rad = P2 ? RUSH_BOSS_SLAM_R2 : RUSH_BOSS_SLAM_R;
-    B.pat = { type: 'slam', phase: 'warn', t: 0, dur: RUSH_BOSS_SLAM_WARN, tx: tx, tz: 0.7, r: rad, resolved: false, dmg: P2 ? 6 : 5 };
+    B.pat = { type: 'slam', phase: 'warn', t: 0, dur: RUSH_BOSS_SLAM_WARN, tx: tx, tz: 0.7, r: rad, resolved: false, dmg: P2 ? 3.2 : 2.7 };
     rushBossWarnPop('T-Rex 강타 예고!');
     arcadeFloat('! 바닥 강타 예고!', '#ff8a5a', true);
     if (R.patLane) R.patLane.visible = false;
@@ -2383,6 +2395,8 @@ function updateRush(dt, input){
     g.group.position.z = g.z;
     if (!g.passed && g.z > -0.5) {
       g.passed = true;
+      /* v117(#58334): 게이트 통과마다 뒤따르는 졸개 떼 한 무리 — 게이트 사이 빈 길 0 (과부하 캡 유지) */
+      if (R.enemies.filter(q => q.alive).length < R.enemyCap - 14) rushSpawnSwarm(Math.random() < 0.3 ? 'scout' : 'grunt', 3 + Math.floor(Math.random() * 3), { z: -34 });
       /* v99(#55578): 다리 폭 전체를 가르는 에너지 벽 — 지금 서 있는 쪽(좌/우)이 통과하는 벽 */
       let pane = (R.squadX < g.split) ? g.panes[0] : g.panes[1], vx = pane.cx;
       if (pane) {
@@ -2449,7 +2463,7 @@ function updateRush(dt, input){
     if (h.alive && !h.passed && h.z > -0.55) {
       if (h.kind === 'barrier') {
         if (Math.abs(R.squadX - h.x) < h.halfW + 0.3) {
-          h.passed = true; const dmg = Math.min(4, 2 + Math.floor(R.stage / 8));
+          h.passed = true; const dmg = Math.min(2, 1.3 + R.stage * 0.03); /* v117: 장벽 충돌 ≈ 12~18% 비율 피해 단위 */
           h.hp -= 1; if (h.hp <= 0) breakBarrier(h);
           const hurt = rushHurtPlayer(dmg, '장벽 충돌!', { shake: 0.55 });
           if (hurt) { try { Sfx().gateBad && Sfx().gateBad(); } catch (e) {} }
@@ -2573,7 +2587,7 @@ function updateRush(dt, input){
     for (const e of R.enemies) {
       if (!e.alive) continue;
       if (b.hitIds && b.hitIds.indexOf(e) >= 0) continue;
-      const _ehz = e.role === 'brute' ? 1.7 : (e.role === 'caster' ? 1.0 : 0.9), _ehw = e.role === 'brute' ? 0.46 : (e.role === 'caster' ? 0.26 : 0.12);
+      const _eh = RUSH_ENEMY_HIT[e.role] || RUSH_ENEMY_HIT.grunt; const _ehz = _eh.hz, _ehw = _eh.hw; /* v117: 확대 외형에 비례한 판정 */
       if (b.z > e.z + _ehz || b.pz < e.z - _ehz) continue;
       if (Math.abs(b.x - e.x) > (b.hitR || 0.62) + _ehw) continue;
       b._firstHit = e; rushHitEnemy(e, b);
@@ -2589,15 +2603,16 @@ function updateRush(dt, input){
   R.spawnT -= dt;
   if (R.spawnT <= 0 && R.traveled < cfg.length - 4) {
     /* 스폰 감쇠 0.24 → 0.62+ · 팩이 커진 만큼 간격을 보정해 초반 솔로 생존과 떼 밀도를 함께 지킨다 */
-    const _spFreq = (cfg.enemyRate || 1) * ((prog < 0.3 ? 0.62 : 0.42) + 0.86 * prog + 0.07 * Math.min(9, (R.lv || 1) - (R.lv0 || 1)));
-    R.spawnT = Math.max(0.20, 0.82 / Math.max(0.01, _spFreq));
+    /* v117(#58334·43710): 초반부터 빈 길 없이 떼가 이어지게 — 스폰 주기·팩 상향(활성 캡 80 유지) */
+    const _spFreq = (cfg.enemyRate || 1) * ((prog < 0.3 ? 0.74 : 0.50) + 0.88 * prog + 0.07 * Math.min(9, (R.lv || 1) - (R.lv0 || 1)));
+    R.spawnT = Math.max(0.18, 0.74 / Math.max(0.01, _spFreq));
     const _early = prog < 0.3;
-    const _pack = _early ? (5 + Math.floor(Math.random() * 4)) : (7 + Math.floor(Math.random() * 6)); /* 5~8 / 7~12 */
+    const _pack = _early ? (6 + Math.floor(Math.random() * 4)) : (7 + Math.floor(Math.random() * 6)); /* 6~9 / 7~12 */
     const bruteP = Math.min(0.28, 0.07 + R.stage * 0.012 + prog * 0.11), scoutP = 0.24, casterP = R.stage >= 2 ? 0.15 : 0.05;
     const roll = Math.random();
     if (roll < bruteP) {
       const bx = rnd(-3.2, 3.2); const giant = Math.random() < Math.min(0.22, 0.06 + R.stage * 0.01); rushSpawnEnemy('brute', -30 - rnd(0, 4), bx, giant ? { elite: true } : null);
-      const ng = _early ? (4 + Math.floor(Math.random() * 2)) : (6 + Math.floor(Math.random() * 3)); /* 호위 랩터 4~5 / 6~8 — 총 5~6 / 7~9마리 */
+      const ng = _early ? (5 + Math.floor(Math.random() * 2)) : (7 + Math.floor(Math.random() * 3)); /* v117: 호위 랩터 5~6 / 7~9 — 총 6~7 / 8~10마리 */
       rushSpawnSwarm('grunt', ng, { z: -32 - rnd(0, 2) });
     } else if (roll < bruteP + scoutP) {
       /* 스피드 랩터 정찰대 — 떼로 질주 */
@@ -2606,7 +2621,7 @@ function updateRush(dt, input){
       /* 파라사우롤로푸스 음파 마법사 — 뒤에서 멈춰 서서 음파탄을 쏜다 */
       const n = 1 + (R.stage >= 2 && Math.random() < 0.4 ? 1 : 0) + (R.stage >= 5 && Math.random() < 0.35 ? 1 : 0);
       for (let k = 0; k < n; k++) rushSpawnEnemy('caster', -27 - k * 3.2 - rnd(0, 2), clamp(rnd(-3.6, 3.6), -4.4, 4.4));
-      rushSpawnSwarm('grunt', _early ? (4 + Math.floor(Math.random() * 2)) : (5 + Math.floor(Math.random() * 3)), { z: -31 }); /* v104: 초반도 5~7마리 떼 */
+      rushSpawnSwarm('grunt', _early ? (5 + Math.floor(Math.random() * 2)) : (6 + Math.floor(Math.random() * 3)), { z: -31 }); /* v117: 초반 5~6 / 후반 6~8마리 떼 */
     } else {
       const role = (R.stage >= 3 && prog > 0.45 && Math.random() < 0.18) ? 'scout' : 'grunt';
       rushSpawnSwarm(role, _pack, { z: -30 });
@@ -5750,7 +5765,7 @@ W.updateArcade = function(dt, input){
 W.arcadeHud = function(){
   const out = { active: AR.active, floats: AR.floats.map(f => ({ id: f.id || 0, text: f.text, color: f.color, big: f.big, t: +f.t.toFixed(2) })) };
   if (AR.active === 'rush' && AR.rush.cfg) {
-    const R = AR.rush; out.rush = { squad: R.squadN, bestSquad: R.bestSquad, lv: R.lv || 1, wLv: R.wLv || 0, traveled: Math.round(R.traveled), length: R.cfg.length, progress: +clamp(R.traveled / R.cfg.length, 0, 1).toFixed(3), score: R.score, kills: R.kills, over: R.over, won: R.won, stage: R.stage, leaderScale: R.leader && R.leader.group ? +(+R.leader.group.scale.x).toFixed(3) : null, squadScale: (R.squadPool && R.squadPool[0] && R.squadPool[0].pet && R.squadPool[0].pet.group) ? +(+R.squadPool[0].pet.group.scale.x).toFixed(3) : null, squadVisible: (R.squadPool || []).filter(q => q.pet && q.pet.group && q.pet.group.visible).length, squadDrawn: R._squadDrawn || 0, boss: R.boss ? { hp: Math.round(R.boss.hp), maxHp: Math.round(R.boss.maxHp), phase: R.boss.phase || 1, warning: !!R.boss.warning, x: +(R.boss.x || 0).toFixed(2), z: +R.boss.z.toFixed(2), pat: R.boss.pat ? { type: R.boss.pat.type, phase: R.boss.pat.phase, t: +R.boss.pat.t.toFixed(2), tx: +(R.boss.pat.tx || 0).toFixed(2) } : null } : null, bombChain: R.bombSeqN || 0, dodgeCoins: R.dodgeCoins || 0, bossSpawned: R.bossSpawned, gates: R.gates.length, enemies: R.enemies.filter(e => e.alive).length, leaderKey: R.leaderKey || null, weapon: R.weapon || null, weaponName: R.weaponName || null, speedMul: +(R.speedMul || 0).toFixed(3), hazards: (R.hazards || []).length, redFlash: +(R.redFlash || 0).toFixed(2), invulnT: +(R.invulnT || 0).toFixed(2), biome: R.biome ? R.biome.key : null, biomeKo: R.biome ? R.biome.ko : null, od: { p: Math.min(100, Math.round(R.od || 0)), on: R.odT > 0, t: +Math.max(0, R.odT || 0).toFixed(2), dur: RUSH_OD_DUR, count: R.odCount || 0, coins: R.odCoins || 0 } };
+    const R = AR.rush; out.rush = { squad: R.squadN, bestSquad: R.bestSquad, hpMax: Math.max(RUSH_SQUAD_FULL, R.bestSquad || 1), lv: R.lv || 1, wLv: R.wLv || 0, traveled: Math.round(R.traveled), length: R.cfg.length, progress: +clamp(R.traveled / R.cfg.length, 0, 1).toFixed(3), score: R.score, kills: R.kills, over: R.over, won: R.won, stage: R.stage, leaderScale: R.leader && R.leader.group ? +(+R.leader.group.scale.x).toFixed(3) : null, squadScale: (R.squadPool && R.squadPool[0] && R.squadPool[0].pet && R.squadPool[0].pet.group) ? +(+R.squadPool[0].pet.group.scale.x).toFixed(3) : null, squadVisible: (R.squadPool || []).filter(q => q.pet && q.pet.group && q.pet.group.visible).length, squadDrawn: R._squadDrawn || 0, boss: R.boss ? { hp: Math.round(R.boss.hp), maxHp: Math.round(R.boss.maxHp), phase: R.boss.phase || 1, warning: !!R.boss.warning, x: +(R.boss.x || 0).toFixed(2), z: +R.boss.z.toFixed(2), pat: R.boss.pat ? { type: R.boss.pat.type, phase: R.boss.pat.phase, t: +R.boss.pat.t.toFixed(2), tx: +(R.boss.pat.tx || 0).toFixed(2) } : null } : null, bombChain: R.bombSeqN || 0, dodgeCoins: R.dodgeCoins || 0, bossSpawned: R.bossSpawned, gates: R.gates.length, enemies: R.enemies.filter(e => e.alive).length, leaderKey: R.leaderKey || null, weapon: R.weapon || null, weaponName: R.weaponName || null, speedMul: +(R.speedMul || 0).toFixed(3), hazards: (R.hazards || []).length, redFlash: +(R.redFlash || 0).toFixed(2), invulnT: +(R.invulnT || 0).toFixed(2), biome: R.biome ? R.biome.key : null, biomeKo: R.biome ? R.biome.ko : null, od: { p: Math.min(100, Math.round(R.od || 0)), on: R.odT > 0, t: +Math.max(0, R.odT || 0).toFixed(2), dur: RUSH_OD_DUR, count: R.odCount || 0, coins: R.odCoins || 0 } };
   } else if (AR.active === 'petdoku' && AR.pd) {
     const p = AR.pd; out.petdoku = { stage: p.stage, n: p.n, grid: p.grid.slice(), regions: p.regions, mistakes: p.mistakes, hints: p.hints, time: +p.time.toFixed(1), done: p.done, won: p.won, stars: p.stars, par: p.par, solution: p.solution, lastReason: p.lastReason, cell: p.cell };
   } else if (AR.active === 'survival' && AR.sv.cfg) {

@@ -163,7 +163,7 @@ function tickBars(){
         /* v104: T-Rex 거구(앞 8.4m·뒤 9m) 뒤·몸통에 가려지는 졸개 HP 바는 숨김 — 보스 실루엣 깔끔 */
         if (B && B.alive && Math.abs(e.x - B.x) < 2.9 && e.z <= B.z + 8.6 && e.z >= B.z - 9.2) continue;
         const isB = e.role === 'brute';
-        const pos = project(e.x, (isB ? 2.55 : 1.42) + (e.elite ? 0.12 : 0), e.z, cam);
+        const pos = project(e.x, (isB ? (e.elite ? 4.2 : 3.5) : (e.elite ? 2.05 : 1.9)), e.z, cam); /* v117(#58334): 적 크기 +35~45% 확대(정예 +18~26%)에 맞춘 머리 위 높이(기존 2.55/1.42 + 정예 0.12) */
         if (!pos) continue;
         if (!isB) { /* v100(#55693): 졸개 바끼리 뭉치지 않게 최소 간격(수평 30px·수직 10px) */ let crowd = false; for (let oi = 0; oi < out.length; oi++) { const o = out[oi]; if (o.kind === 'boss') continue; if (Math.abs(o.x - pos.x) < 30 && Math.abs(o.y - pos.y) < 10) { crowd = true; break; } } if (crowd) continue; }
         const _dko = (e.ep && e.ep.ko) || '';
