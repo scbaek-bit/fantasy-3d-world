@@ -105,7 +105,8 @@ FX.boom = function(o){
     const x = o.x != null ? o.x : window.innerWidth / 2, y = o.y != null ? o.y : window.innerHeight * 0.45;
     const inten = clamp(o.intensity || 1, 0.5, 3);
     const col = o.color || PALETTE[(Math.random() * PALETTE.length) | 0];
-    const n = Math.round(12 + 10 * inten);
+    const _ps = (W && W.particleScale != null) ? W.particleScale : 1; /* v106: 그래픽 등급별 파티클 0.5× / 0.8× / 1.0× */
+    const n = Math.max(4, Math.round((12 + 10 * inten) * _ps));
     // 충격파 링 2겹 (v82: o.tag — 아쿠아 레벨업 버스트처럼 결과 모달과 겹치면 안 되는 효과를 골라서 자동 정리)
     const _tag = o.tag || null;
     FX.rings.push({ kind: 'ring', x, y, r0: 8, r1: (52 + 40 * inten), w: 7 * inten, dur: 0.42, t: 0, color: col, tag: _tag });
@@ -115,7 +116,7 @@ FX.boom = function(o){
       const a = (i / n) * TAU + Math.random() * 0.5; const sp = (120 + Math.random() * 240) * inten * (o.spread || 1);
       FX.parts.push({ kind: 'sprite', sprite: sprites[i % sprites.length], x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, grav: 260, drag: 1.6, size: (16 + Math.random() * 22) * (0.7 + inten * 0.35), rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 9, dur: 0.5 + Math.random() * 0.35, t: 0, color: i % 3 === 0 ? col : PALETTE[i % PALETTE.length], pop: true, tint: i % 3 === 0, tag: _tag });
     }
-    for (let i = 0; i < Math.round(8 * inten); i++) { const a = Math.random() * TAU; const sp = (60 + Math.random() * 160) * inten; FX.parts.push({ kind: 'confetti', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120, grav: 420, drag: 1.2, size: 8 + Math.random() * 8, rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 14, dur: 0.75 + Math.random() * 0.3, t: 0, color: PALETTE[i % 6], tag: _tag }); }
+    for (let i = 0; i < Math.max(2, Math.round(8 * inten * _ps)); i++) { const a = Math.random() * TAU; const sp = (60 + Math.random() * 160) * inten; FX.parts.push({ kind: 'confetti', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120, grav: 420, drag: 1.2, size: 8 + Math.random() * 8, rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 14, dur: 0.75 + Math.random() * 0.3, t: 0, color: PALETTE[i % 6], tag: _tag }); }
     if (o.text) FX.texts.push({ kind: 'text', text: String(o.text), x, y: y - 26, size: o.size || Math.round(30 * Math.min(1.5, 0.9 + inten * 0.22)), color: o.textColor || col, rot: (Math.random() - 0.5) * 0.16, dur: 0.85, t: 0, tag: _tag });
     ensureLoop();
     if (o.sound !== false) { try { V96.sfx(o.sound || 'pop', Math.min(4, Math.round(inten))); } catch (e) {} }

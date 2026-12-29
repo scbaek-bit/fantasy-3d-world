@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v10.5 — ?v=105
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v10.5 — ?v=106
    ① 전투 퀵슬롯 (회복 물약 HP+50 · 펫 간식 · 수호 부적) — 1탭 즉시 사용
    ② 액티브 스킬 자유 교체 (직업별 액티브 3종 풀 → HUD 버튼/쿨타임 즉시 연동)
    ③ RPG 정석 드랍 — 발밑 원형 분산 → 2회 바운스 포물선 → 등급별 빛기둥 → 자석 흡입 → 합산 팝 + 반음 SFX
@@ -529,6 +529,7 @@ function updateLootPops(){
 
 /* ================================================================ 4) 채팅 3D 말풍선 + 미니 채팅 피드 */
 const CHAT = { bubbles: [] };
+V.chatActive = function(){ return CHAT.bubbles.length > 0; }; /* v106: 채팅 말풍선 활성 여부 — 요정 말풍선(✦ 강아지가 기다려!) 숨김 판정 */
 function chatLayer(){ let l = document.getElementById('v105ChatLayer'); if (!l) { l = document.createElement('div'); l.id = 'v105ChatLayer'; l.setAttribute('aria-hidden', 'true'); document.body.appendChild(l); } return l; }
 V.chatBubble = function(who, text, opt){
   opt = opt || {}; text = String(text == null ? '' : text).replace(/\s+/g, ' ').trim(); if (!text) return;
@@ -541,6 +542,7 @@ V.chatBubble = function(who, text, opt){
     layer.appendChild(el);
     CHAT.bubbles.push({ id, el, x: opt.x, z: opt.z, y: opt.y || 2.3, t: 0, dur: opt.dur || 4.5, trackMe: !!opt.trackMe, peerId: opt.peerId || null });
     while (CHAT.bubbles.length > 4) { const old = CHAT.bubbles.shift(); try { old.el.remove(); } catch (e) {} }
+    try { if (W.fairyHide) W.fairyHide(); } catch (e) {} /* v106: 채팅 말풍선이 뜨면 ✦ 강아지가 기다려! 즉시 숨김 */
   } catch (e) {}
 };
 V.updateChatBubbles = function(dt){
@@ -548,6 +550,7 @@ V.updateChatBubbles = function(dt){
   const Fd = W.field; const cam = Fd && Fd.cam; if (!cam) return;
   const MP = W.multiplayer; const Wd = window.innerWidth, Hd = window.innerHeight;
   const v = V._v3 || (V._v3 = new THREE.Vector3());
+  const placed = []; /* v106: 프레임 내 배치된 말풍선 — 겹치면 Y 오프셋으로 분리 */
   for (let i = list.length - 1; i >= 0; i--) {
     const b = list[i]; b.t += dt;
     if (b.t >= b.dur) { try { b.el.remove(); } catch (e) {} list.splice(i, 1); continue; }
@@ -558,6 +561,12 @@ V.updateChatBubbles = function(dt){
     v.set(x, b.y, z).project(cam);
     let sx = (v.x * 0.5 + 0.5) * Wd, sy = (-v.y * 0.5 + 0.5) * Hd;
     sx = clamp(sx, 86, Wd - 86); sy = clamp(sy, 74, Hd * 0.7);
+    /* v106: 말풍선 겹침 방지 — 캐릭터당 1개 유지 + 화면에서 겹치면 위로 48px 씩 오프셋 분리 */
+    for (let k = 0; k < placed.length; k++) {
+      const o = placed[k];
+      if (Math.abs(o.sx - sx) < 150 && Math.abs(o.sy - sy) < 46) { sy = o.sy - 48; if (sy < 26) sy = o.sy + 48; }
+    }
+    placed.push({ sx: sx, sy: sy });
     const pop = 1 + 0.14 * Math.sin(Math.min(1, b.t / 0.2) * Math.PI);
     const out = b.t > b.dur - 0.5 ? (b.dur - b.t) / 0.5 : 1;
     b.el.style.transform = 'translate(-50%,-100%) translate(' + sx.toFixed(0) + 'px,' + sy.toFixed(0) + 'px) scale(' + (pop * out).toFixed(3) + ')';

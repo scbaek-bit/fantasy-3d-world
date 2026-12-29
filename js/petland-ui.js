@@ -41,7 +41,7 @@ UI.toast = function(text, cls){
   try { layer.classList.toggle('has-cmp', compact); } catch (e) {}
   const el = document.createElement('div'); el.className = 'v9-toast ' + clsS;
   if (compact) {
-    const ic = document.createElement('img'); ic.className = 'vt-ico'; ic.src = 'assets/artpack/milestones/compass.webp?v=105'; ic.alt = ''; ic.draggable = false;
+    const ic = document.createElement('img'); ic.className = 'vt-ico'; ic.src = 'assets/artpack/milestones/compass.webp?v=106'; ic.alt = ''; ic.draggable = false;
     const tx = document.createElement('span'); tx.className = 'vt-tx'; tx.textContent = text;
     el.appendChild(ic); el.appendChild(tx);
   } else el.textContent = text;

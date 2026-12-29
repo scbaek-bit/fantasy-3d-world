@@ -54,6 +54,8 @@ window.GameAudio = (function(){
   let sfxGain = null, musicGain = null;
   /* v7.5: 개별 볼륨 (0~1) — BGM / 효과음 / 말소리 슬라이더와 연동 */
   const vol = { bgm: 0.62, sfx: 0.95, voice: 0.95 };
+  /* v106: iOS(iPhone/iPad) 백그라운드 BGM 부담 축소 플래그 */
+  const BGM_LIGHT = (function(){ try { return /iP(hone|ad|od)/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1); } catch (e) { return false; } })();
   let muted = false, unlocked = false, loading = false, loadedCount = 0, totalCount = 0;
   /* v86(?v=86): 사운드 설정 영속 — 음소거·볼륨을 localStorage 에도 저장해 새로고침/재진입 직후에도 유지 */
   const PREF_KEY = 'cpl-audio-pref-v1';
@@ -167,7 +169,7 @@ window.GameAudio = (function(){
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     try {
-      ctx = new AC();
+      try { ctx = new AC({ latencyHint: 'playback' }); } catch (eLat) { ctx = new AC(); } /* v106: iOS 경합 완화 — playback latencyHint */
       master = ctx.createGain(); master.gain.value = muted ? 0 : 0.92; try { const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -12; comp.knee.value = 12; comp.ratio.value = 5; comp.attack.value = 0.003; comp.release.value = 0.12; window.__v79Comp = comp; master.connect(comp); comp.connect(ctx.destination); } catch (e) { master.connect(ctx.destination); }
       sfxGain = ctx.createGain(); sfxGain.gain.value = vol.sfx; sfxGain.connect(master);
       musicGain = ctx.createGain(); musicGain.gain.value = vol.bgm; musicGain.connect(master);
@@ -485,7 +487,7 @@ window.GameAudio = (function(){
     const [root, type] = song.chords[barIdx % song.chords.length]; const tones = (CH[type] || CH.maj7).map(iv => root + iv);
     const sec = Math.floor(barIdx / 8) % Math.max(1, Math.ceil(song.bars / 8));
     // 1) 패드 코드 (마디 전체 길게, 느린 어택)
-    tones.forEach((m, i) => { bgmNote(start, { freq: mtof(m), type: song.padType || 'triangle', dur: barDur * 1.02, attack: 0.5, release: 0.8, vol: song.padVol * (i === 0 ? 1.15 : 0.8), detune: (i % 2 ? 4 : -3) }); bgmNote(start, { freq: mtof(m + 12), type: 'sine', dur: barDur * 1.0, attack: 0.7, release: 0.9, vol: song.padVol * 0.33 }); });
+    tones.forEach((m, i) => { bgmNote(start, { freq: mtof(m), type: song.padType || 'triangle', dur: barDur * 1.02, attack: 0.5, release: 0.8, vol: song.padVol * (i === 0 ? 1.15 : 0.8), detune: (i % 2 ? 4 : -3) }); if (!BGM_LIGHT) bgmNote(start, { freq: mtof(m + 12), type: 'sine', dur: barDur * 1.0, attack: 0.7, release: 0.9, vol: song.padVol * 0.33 }); });
     // 2) 부드러운 베이스
     bgmNote(start, { freq: mtof(root - 24), type: 'sine', dur: beat * 1.9, attack: 0.03, release: 0.35, vol: song.bassVol });
     if (song.beatPerBar >= 4) bgmNote(start + beat * 2, { freq: mtof(root - 12), type: 'triangle', dur: beat * 1.6, attack: 0.03, release: 0.35, vol: song.bassVol * 0.7 });
@@ -500,7 +502,7 @@ window.GameAudio = (function(){
     // 4) 멜로디 (8마디 프레이즈 반복, 섹션마다 옥타브/음량 미세 변화)
     const mel = song.melody || []; const phraseBar = barIdx % 8; const melBar = mel[(Math.floor(barIdx / 8) * 8 + phraseBar) % mel.length] || [];
     const oct = (sec === 2 && song.bars >= 32) ? 12 : 0; const mvol = song.melVol * (sec === 0 ? 0.85 : sec === 1 ? 1.0 : sec === 2 ? 0.95 : 0.8);
-    for (const [b, m, d] of melBar) { bgmNote(start + b * beat, { freq: mtof(m + oct), type: song.musicBox ? 'sine' : 'triangle', dur: Math.max(0.12, d * beat * 0.95), attack: 0.018, release: Math.min(0.4, d * beat * 0.5), vol: mvol }); if (song.musicBox) bgmNote(start + b * beat, { freq: mtof(m + oct + 12), type: 'sine', dur: Math.max(0.1, d * beat * 0.6), attack: 0.01, release: 0.25, vol: mvol * 0.28 }); }
+    for (const [b, m, d] of melBar) { bgmNote(start + b * beat, { freq: mtof(m + oct), type: song.musicBox ? 'sine' : 'triangle', dur: Math.max(0.12, d * beat * 0.95), attack: 0.018, release: Math.min(0.4, d * beat * 0.5), vol: mvol }); if (song.musicBox && !BGM_LIGHT) bgmNote(start + b * beat, { freq: mtof(m + oct + 12), type: 'sine', dur: Math.max(0.1, d * beat * 0.6), attack: 0.01, release: 0.25, vol: mvol * 0.28 }); }
     // 5) 아주 옅은 리듬 (아케이드/아레나만)
     if (song.perc === 'soft') {
       if (barIdx % 2 === 0) bgmNote(start, { freq: 62, slideTo: 40, type: 'sine', dur: 0.16, attack: 0.005, release: 0.12, vol: 0.09 });
@@ -515,6 +517,7 @@ window.GameAudio = (function(){
   }
   function bgmTick(){
     if (!ctx || !musicGain) return;
+    if (document.hidden) { bgmEngine.nextT = 0; return; } /* v106: 백그라운드 탭에서는 BGM 스케줄 중단 */
     if (!bgmStarted || muted || ctx.state !== 'running') return;
     if (bgmMood === 'silent') { if (bgmEngine.bus) bgmStopAll(80); return; }
     const mood = MOOD_ALIAS[bgmMood] || 'plaza';
@@ -548,6 +551,19 @@ window.GameAudio = (function(){
     }
   }, 500);
 
+  /* v106: 동시 SFX 보이스 최대 6개 캡 — iOS 오디오 경합 끊김 완치 */
+  const SFX_MAX_VOICES = 6;
+  let _sfxEnds = [];
+  function _sfxSlot(dur){
+    try {
+      if (!ctx) return true;
+      const now = ctx.currentTime;
+      _sfxEnds = _sfxEnds.filter(t => t > now);
+      if (_sfxEnds.length >= SFX_MAX_VOICES) return false;
+      _sfxEnds.push(now + Math.max(0.02, dur || 0.1));
+      return true;
+    } catch (e) { return true; }
+  }
   function playBuf(name, opt){
     opt = opt || {};
     if (!ctx || muted) return false;
@@ -555,6 +571,8 @@ window.GameAudio = (function(){
     if (!pool || !pool.length) return false;
     try {
       const buf = pool[(Math.random() * pool.length) | 0];
+      const _dur = Math.min(buf.duration / (opt.rate || 1), opt.dur || 9) + (opt.delay || 0);
+      if (!_sfxSlot(_dur)) return false;
       const t = ctx.currentTime + (opt.delay || 0);
       const src = ctx.createBufferSource(); src.buffer = buf;
       if (opt.rate) src.playbackRate.value = opt.rate;
@@ -727,6 +745,7 @@ window.GameAudio = (function(){
   /* 따뜻한 합성 폴백 (square/sawtooth 금지 — 사인·트라이앵글·필터 노이즈만) */
   function tone(o){
     if (!ctx || muted) return;
+    if (!_sfxSlot((o.dur || 0.22) + (o.delay || 0))) return;
     try {
       const t = ctx.currentTime + (o.delay || 0), dur = o.dur || 0.22;
       const osc = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
@@ -745,6 +764,7 @@ window.GameAudio = (function(){
   }
   function noise(o){
     if (!ctx || muted || !noiseBuf) return;
+    if (!_sfxSlot((o.dur || 0.2) + (o.delay || 0))) return;
     try {
       const t = ctx.currentTime + (o.delay || 0), dur = o.dur || 0.2;
       const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
@@ -838,7 +858,7 @@ window.GameAudio = (function(){
     getMood(){ return bgmMood; },
     stopAllBgm(ms){ bgmStopAll(ms); bgmMood = 'silent'; return true; },
     minigameMood(id){ const k = MOOD_ALIAS['mg_' + id] ? 'mg_' + id : 'arcade'; bgmStopAll(120); bgmMood = k; ensureBgm(); if (!bgmStarted && unlocked) bgmStarted = true; try { bgmTick(); } catch (e) {} return k; },
-    status(){ return { hasAC: !!(window.AudioContext || window.webkitAudioContext), unlocked, muted, bgmMood, state: ctx ? ctx.state : null, voiceCount: _voiceCount, clashCount: _clashCount, annCount: _annCount, buffers: buffers ? Object.keys(buffers).reduce((n, k) => n + buffers[k].length, 0) : 0, pending: totalCount - loadedCount, volumes: { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }, sfxGain: sfxGain ? +sfxGain.gain.value.toFixed(3) : null, musicGain: musicGain ? +musicGain.gain.value.toFixed(3) : null, masterGain: master ? +master.gain.value.toFixed(3) : null, bgmElDay: 0, bgmElNight: 0, bgm: { engine: 'procedural-v92', mood: bgmEngine.mood, name: bgmEngine.song ? bgmEngine.song.name : null, bars: bgmEngine.song ? bgmEngine.song.bars : 0, bpm: bgmEngine.song ? bgmEngine.song.bpm : 0, loopSec: bgmEngine.song ? +(bgmEngine.song.bars * 4 * 60 / bgmEngine.song.bpm).toFixed(1) : 0, bar: bgmEngine.bar, barsPlayed: bgmEngine.barsPlayed, scheduled: !!bgmEngine.bus, gain: bgmEngine.bus ? +bgmEngine.bus.gain.gain.value.toFixed(3) : 0, cutoff: bgmEngine.song ? bgmEngine.song.cutoff : 0 } }; },
+    status(){ return { hasAC: !!(window.AudioContext || window.webkitAudioContext), unlocked, muted, bgmMood, state: ctx ? ctx.state : null, sfxVoices: _sfxEnds.length, sfxCap: SFX_MAX_VOICES, bgmLight: BGM_LIGHT, voiceCount: _voiceCount, clashCount: _clashCount, annCount: _annCount, buffers: buffers ? Object.keys(buffers).reduce((n, k) => n + buffers[k].length, 0) : 0, pending: totalCount - loadedCount, volumes: { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }, sfxGain: sfxGain ? +sfxGain.gain.value.toFixed(3) : null, musicGain: musicGain ? +musicGain.gain.value.toFixed(3) : null, masterGain: master ? +master.gain.value.toFixed(3) : null, bgmElDay: 0, bgmElNight: 0, bgm: { engine: 'procedural-v92', mood: bgmEngine.mood, name: bgmEngine.song ? bgmEngine.song.name : null, bars: bgmEngine.song ? bgmEngine.song.bars : 0, bpm: bgmEngine.song ? bgmEngine.song.bpm : 0, loopSec: bgmEngine.song ? +(bgmEngine.song.bars * 4 * 60 / bgmEngine.song.bpm).toFixed(1) : 0, bar: bgmEngine.bar, barsPlayed: bgmEngine.barsPlayed, scheduled: !!bgmEngine.bus, gain: bgmEngine.bus ? +bgmEngine.bus.gain.gain.value.toFixed(3) : 0, cutoff: bgmEngine.song ? bgmEngine.song.cutoff : 0 } }; },
     click(){ if (!playBuf('click', { vol: 0.55, wet: 0.1 })) tone({ freq: 420, to: 240, type: 'sine', cutoff: 1500, dur: 0.07, vol: 0.1, wet: 0.12 }); },
     whoosh(i, weapon){
       const rate = 2.0 - (i || 0) * 0.16;

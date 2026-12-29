@@ -10,7 +10,17 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const rand = (a, b) => a + Math.random() * (b - a);
 /* v90(?v=90): 모바일 실전 성능 수술 — DPR 캡(모바일 1.5 · 데스크톱 2.0) · 그림자 1024 · MSAA 모바일 끔 */
 const MOBILE_DEVICE = (() => { try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (window.innerWidth || 0) < 900; } catch (e) { return (window.innerWidth || 0) < 900; } })();
-W.isMobile = MOBILE_DEVICE; W.dprCap = MOBILE_DEVICE ? 1.5 : 2.0; W.shadowSize = 1024;
+/* v106: iOS Safari 자동 그래픽 등급 — 저(DPR 1.0·그림자 OFF·파티클 0.5×) / 중(1.25·512·0.8×) / 고(1.5·1024·1.0×) */
+const _UA = (navigator.userAgent || '');
+const IS_IOS = /iP(hone|ad|od)/.test(_UA) || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+const IS_IOS_SAFARI = IS_IOS && /Safari/i.test(_UA) && !/(CriOS|FxiOS|EdgiOS|OPiOS|Chrome|Chromium)/i.test(_UA);
+W.isIOS = IS_IOS; W.isIOSSafari = IS_IOS_SAFARI;
+W.QUALITY_PRESETS = {
+  low:  { dpr: 1.0,  shadow: false, shadowSize: 512,  particle: 0.5 },
+  mid:  { dpr: 1.25, shadow: true,  shadowSize: 512,  particle: 0.8 },
+  high: { dpr: 1.5,  shadow: true,  shadowSize: 1024, particle: 1.0 }
+};
+W.isMobile = MOBILE_DEVICE; W.dprCap = W.QUALITY_PRESETS.mid.dpr; W.shadowSize = W.QUALITY_PRESETS.mid.shadowSize; W.particleScale = W.QUALITY_PRESETS.mid.particle; W.particleMul = W.particleScale; W.particle = W.particleScale;
 
 W.ASSETS = { pets: {}, furn: {}, kk: {}, vfx: {}, hero: null };
 W.PORTRAITS = {};          // key -> dataURL
@@ -33,14 +43,64 @@ try {
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, W.dprCap));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 W.windUniform = { value: 0 };
-W.quality = 'mid';
+W.quality = 'mid'; W.qualityMode = 'auto';
+W._autoTier = IS_IOS_SAFARI ? 'mid' : (MOBILE_DEVICE ? 'mid' : 'high');
+function applyShadowSizeToSuns(){
+  const sz = W.shadowSize;
+  const list = [W.title && W.title.sun, W.field && W.field.sun, W.cafe && W.cafe.sun, W.arena && W.arena.sun].filter(Boolean);
+  for (const sun of list) {
+    try {
+      if (sun.shadow.mapSize.x !== sz) {
+        sun.shadow.mapSize.set(sz, sz);
+        if (sun.shadow.map) { try { sun.shadow.map.dispose(); } catch (e) {} sun.shadow.map = null; }
+        sun.shadow.needsUpdate = true;
+      }
+    } catch (e) {}
+  }
+}
+W.applyShadowSize = applyShadowSizeToSuns;
+/* 저/중/고 등급 프리셋 적용 — 'auto' 는 기기 자동 선택(iOS Safari·실측 FPS) */
 W.setQuality = function(q){
-  W.quality = q || 'mid';
-  let pr = Math.min(window.devicePixelRatio || 1, W.dprCap);
-  if (W.quality === 'low') pr = 1; else if (W.quality === 'high') pr = Math.min(window.devicePixelRatio || 1, 2.0);
+  const mode = (q === 'low' || q === 'mid' || q === 'high' || q === 'auto') ? q : 'auto';
+  W.qualityMode = mode;
+  let tier;
+  if (mode === 'auto') { tier = W._autoTier || 'mid'; W.startAutoFpsProbe(); }
+  else tier = mode;
+  const preset = W.QUALITY_PRESETS[tier] || W.QUALITY_PRESETS.mid;
+  W.quality = tier;
+  W.dprCap = Math.max(preset.dpr, 1.0);
+  const pr = Math.min(window.devicePixelRatio || 1, preset.dpr);
   renderer.setPixelRatio(pr); renderer.setSize(window.innerWidth, window.innerHeight, false);
-  const sh = W.quality !== 'low'; if (renderer.shadowMap.enabled !== sh) { renderer.shadowMap.enabled = sh; W._shadowDirty = true; }
-  return pr;
+  const sh = preset.shadow; if (renderer.shadowMap.enabled !== sh) { renderer.shadowMap.enabled = sh; W._shadowDirty = true; }
+  if (W.shadowSize !== preset.shadowSize) { W.shadowSize = preset.shadowSize; applyShadowSizeToSuns(); }
+  W.particleScale = preset.particle; W.particleMul = preset.particle; W.particle = preset.particle;
+  return { mode: mode, tier: tier, pr: pr, shadow: sh, shadowSize: preset.shadowSize, particle: preset.particle };
+};
+/* v106: 첫 2초 실측 FPS 로 자동 등급 결정 — <42 저 · 42~53 중 · ≥54 고(iOS Safari 는 중 상한 유지 = 발열 보호) */
+W.startAutoFpsProbe = function(){
+  if (W._fpsProbe) return;
+  const st = W._fpsProbe = { t0: 0, n: 0, done: false };
+  const tick = (ts) => {
+    if (st.done) return;
+    if (document.hidden) { st.t0 = 0; st.n = 0; requestAnimationFrame(tick); return; }
+    if (!st.t0) st.t0 = ts;
+    st.n++;
+    const el = ts - st.t0;
+    if (el >= 2000) {
+      st.done = true;
+      const fps = st.n / (el / 1000);
+      W.autoFps = +fps.toFixed(1);
+      let tier;
+      if (fps < 42) tier = 'low';
+      else if (fps < 54) tier = 'mid';
+      else tier = IS_IOS_SAFARI ? 'mid' : 'high';
+      W._autoTier = tier;
+      if (W.qualityMode === 'auto') W.setQuality('auto');
+      return;
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 };
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = MOBILE_DEVICE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
@@ -479,7 +539,7 @@ W.createFX = function(scene){
       o = o || {};
       // v9.5 (#36222): 흰 사각형 금지 — 절차적 소프트 글로우/스타 CanvasTexture 우선 (외부 텍스처 실패해도 모양 보장)
       const tex = W.vfxTex ? W.vfxTex(o.tex || 'star_01') : (W.ASSETS.vfx[o.tex || 'star_01'] || W.ASSETS.vfx.circle_03);
-      const n = o.count || 10;
+      const n = Math.max(1, Math.round((o.count || 10) * (W.particleScale != null ? W.particleScale : 1)));
       for (let i = 0; i < n; i++) {
         let p = pool.find(q => !q.active);
         if (!p) {
@@ -1802,21 +1862,26 @@ W.fairyLine = function(){
 W.fairyHide = function(){
   try {
     const Fd = F; if (!Fd) return;
-    Fd._fairySaysBlocked = true; Fd._fairyBlockVal = true; Fd._fairyBlockAt = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    Fd._fairySaysBlocked = true; Fd._fairyBlockVal = true; Fd._fairyBlockedVal = true; Fd._fairyBlockAt = (typeof performance !== 'undefined' ? performance.now() : Date.now());
     Fd.fairySayT = Fd.fairySayDur || 0;
     const el = Fd._fairyBubble; if (el) { el.classList.remove('on'); el.setAttribute('aria-hidden', 'true'); el.style.opacity = '0'; }
   } catch (e) {}
 };
 function _fairySayBlocked(){
+  const Fd = F; /* v106: Fd 미선언 ReferenceError 수정 — 모달/채팅 말풍선 차단이 실제로 동작하게 */
   try {
     /* v90: 매 프레임 querySelector → 스로틀 캐시(v104: 250→120ms, 카드 열림 즉시 반영) */
     const _now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-    if (Fd._fairyBlockAt && _now - Fd._fairyBlockAt < 120) return !!Fd._fairyBlockVal;
+    if (Fd._fairyBlockAt && _now - Fd._fairyBlockAt < 120) return !!Fd._fairyBlockedVal;
     Fd._fairyBlockAt = _now;
     Fd._fairyBlockVal = !!document.querySelector('.v9-modal.open, #arcadeHubModal.open, #creatorScr.open, #v96Cutscene, #hudMenu.open, #poke.on, .v9-poke.on, #bagModal.open, #menuModal.open, #codexModal.open, .dlg.open, .dlg.on');
-    if (Fd._fairyBlockVal) return true;
-    if (document.body.classList.contains('cutting')) return true;
-    if (D.UI && D.UI._bubbles && D.UI._bubbles.length) return true; /* 다른 NPC 말풍선과 겹침 방지 */
+    let _blocked = Fd._fairyBlockVal;
+    if (!_blocked && document.body.classList.contains('cutting')) _blocked = true;
+    if (!_blocked && D.UI && D.UI._bubbles && D.UI._bubbles.length) _blocked = true; /* 다른 NPC 말풍선과 겹침 방지 */
+    /* v106: 채팅 말풍선이 활성일 때는 ✦ 강아지가 기다려! 를 숨긴다 (겹침 방지) */
+    if (!_blocked && D.V105 && D.V105.chatActive && D.V105.chatActive()) _blocked = true;
+    Fd._fairyBlockedVal = _blocked;
+    return _blocked;
   } catch (e) {}
   return false;
 }

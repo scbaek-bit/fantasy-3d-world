@@ -562,7 +562,7 @@ function nativeRigHero(cls,opt,g,gear){
     if(!group.parent)return;
     const root=new THREE.Group();root.position.copy(pos);root.quaternion.setFromUnitVectors(forward,dir);group.parent.add(root);
     const isMagic=kind==='magic',isRelease=kind==='release',color=isMagic||magic?fxColor:0xffffb0;
-    const particles=[];const n=isRelease?6:isMagic?12:8;
+    const particles=[];const n=Math.max(2,Math.round((isRelease?6:isMagic?12:8)*(W.particleScale!=null?W.particleScale:1)));
     const ring=mesh(root,new THREE.TorusGeometry(isRelease?.08:.12,.012,6,32),color,.84,true);
     mesh(root,new THREE.IcosahedronGeometry(isRelease?.05:.095,1),0xfff6ff,.95,true);
     for(let i=0;i<n;i++){

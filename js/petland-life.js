@@ -657,19 +657,21 @@ UI.renderMenu = function(){
   const trophies = Object.values(g.trophies || {}).filter(Boolean).length;
   const fs = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
   const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const iosGuide = !!(D.Fullscreen && D.Fullscreen.needsGuide && D.Fullscreen.needsGuide());
+  const gfxMode = s.gfxMode || 'auto';
   body.innerHTML =
     '<div class="opt-sec"><h4>' + (UI.icon ? UI.icon('spark') : '') + '모험가</h4>' +
       (hg ? '<div class="opt-row hero"><span><b>' + hg.ko + ' Lv.' + hg.gearLv + '</b><small>' + esc(hg.weapon) + ' · ATK ' + hg.atk + '</small></span><button type="button" id="optHero" class="mbtn">' + (UI.icon ? UI.icon('swap') : '') + '캐릭터 변경</button></div>' : '') +
     '</div>' +
     '<div class="opt-sec"><h4>' + (UI.icon ? UI.icon('gear') : '') + '화면 · 조작</h4>' +
-      '<div class="opt-row"><span>그래픽</span><div class="seg-btns">' + [['low', '낮음'], ['mid', '보통'], ['high', '높음']].map(([k, v]) => '<button type="button" class="seg ' + (s.graphics === k ? 'on' : '') + '" data-gfx="' + k + '">' + v + '</button>').join('') + '</div></div>' +
+      '<div class="opt-row"><span>그래픽</span><div class="seg-btns">' + [['auto', '자동'], ['low', '절약'], ['mid', '보통'], ['high', '높음']].map(([k, v]) => '<button type="button" class="seg ' + (gfxMode === k ? 'on' : '') + '" data-gfx="' + k + '">' + v + '</button>').join('') + '</div></div>' +
       '<div class="opt-row"><span>카메라 감도</span><label class="slider"><input id="optCamSens" type="range" min="0.4" max="1.8" step="0.1" value="' + (s.camSens || 1) + '"><output>' + (s.camSens || 1) + '</output></label></div>' +
       '<div class="opt-row"><span>자동 추적 카메라</span><button type="button" id="optAutoFollow" class="mbtn toggle ' + (s.autoFollow ? 'on' : '') + '">' + (s.autoFollow ? 'ON' : 'OFF') + '</button></div>' +
       '<div class="opt-row"><span>조이스틱 투명도</span><label class="slider"><input id="optJoyOp" type="range" min="0.15" max="0.7" step="0.02" value="' + (s.joyOpacity != null ? s.joyOpacity : 0.34) + '"><output>' + (s.joyOpacity != null ? s.joyOpacity : 0.34) + '</output></label></div>' +
       '<div class="opt-row"><span>진동</span><button type="button" id="optVibration" class="mbtn toggle ' + (s.vibration ? 'on' : '') + '">' + (s.vibration ? 'ON' : 'OFF') + '</button></div>' +
       '<div class="opt-row"><span>상대 펫 보기</span><button type="button" id="optShowRemote" class="mbtn toggle ' + (s.showRemotePets !== false ? 'on' : '') + '">' + (s.showRemotePets !== false ? 'ON' : 'OFF') + '</button></div>' +
       '<div class="opt-row"><span>말풍선 보기</span><button type="button" id="optShowBubbles" class="mbtn toggle ' + (s.showBubbles !== false ? 'on' : '') + '">' + (s.showBubbles !== false ? 'ON' : 'OFF') + '</button></div>' +
-      '<div class="opt-row"><span>전체 화면</span><button type="button" id="optFullscreen" class="mbtn toggle ' + (isFs ? 'on' : '') + '">' + (fs ? (isFs ? 'ON' : 'OFF') : '지원 안 됨') + '</button></div>' +
+      '<div class="opt-row"><span>전체 화면</span><button type="button" id="optFullscreen" class="mbtn toggle ' + (isFs ? 'on' : '') + '">' + (iosGuide ? '홈 화면 안내' : (fs ? (isFs ? 'ON' : 'OFF') : '지원 안 됨')) + '</button></div>' +
     '</div>' +
     '<div class="opt-sec"><h4>' + (UI.icon ? UI.icon('volume') : '') + '소리</h4>' +
       '<div class="opt-row"><span>배경음악</span><label class="slider"><input id="optBgm" type="range" min="0" max="1" step="0.05" value="' + s.bgm + '"><output>' + s.bgm + '</output></label></div>' +

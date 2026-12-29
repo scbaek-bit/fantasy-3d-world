@@ -28,7 +28,7 @@ window.Animalese = (function(){
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
-      ctx = new AC();
+      try { ctx = new AC({ latencyHint: 'playback' }); } catch (eLat) { ctx = new AC(); }
       master = ctx.createGain(); master.gain.value = muted ? 0 : 0.9 * vol; master.connect(ctx.destination);
     } catch (e) { ctx = null; }
     return ctx;

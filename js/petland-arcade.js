@@ -1033,6 +1033,8 @@ function startRush(stage){
   const heroLead = W.makeClassHero ? W.makeClassHero(leadCls, { height: 1.55 }) : null;
   if (heroLead) { R.scene.add(heroLead.group); heroLead.isHero = true; heroLead.play('Running_A', 1.15); R.leader = heroLead; R.leaderCls = leadCls; R.squadColor = new THREE.Color(0xffd45e); }
   else { const lead = D.leader(); const key = lead && D.PETS[lead.key] ? lead.key : 'dog'; const pet = W.makePet(key, { height: 1.10 }); if (pet) { R.scene.add(pet.group); R.leader = pet; R.leaderKey = key; R.squadColor = new THREE.Color(ELEM_COL[D.PETS[key].elem] || 0xffd45e); } }
+  /* v106(#56817): 펫 러시 비율 — 리더(주인공) 1.28× 크게(앞줄 중앙 고정 · 풀 PBR·그림자 ON), 쫄병 분대원 0.70×(V자/후방) */
+  if (R.leader) { R.leaderBaseScale = (R.leader.group.scale && R.leader.group.scale.x) || 1; R.leader.group.scale.setScalar(R.leaderBaseScale * 1.28); }
   if (R.bossGroup) R.bossGroup.visible = false;
   R.bossCam = 0; R.biome = rushBiomeFor(stage); R.shots = R.shots || [];
   try { rushApplyBiome(); } catch (e) {}
@@ -1584,11 +1586,14 @@ function updateRushInstances(dt){
   for (let i = 0; i < R.squadPool.length; i++) {
     const q = R.squadPool[i];
     if (i >= n) { if (q.pet.group.visible) q.pet.group.visible = false; continue; }
-    const row = Math.floor(i / cols), colI = i % cols; const ox = (colI - (cols - 1) / 2) * RUSH_SQUAD_GAP_X, oz = -row * RUSH_SQUAD_GAP_Z;
+    const row = Math.floor(i / cols), colI = i % cols; const _halfC = (cols - 1) / 2;
+    /* v106(#56817): 쫄병 0.70× · 리더 뒤 V자/후방 대형 — 가운데 열은 리더 가까이, 바깥 열은 뒤로 */
+    const _rowN = Math.min(cols, n - row * cols); const _offC = colI - (_rowN - 1) / 2;
+    const ox = _offC * RUSH_SQUAD_GAP_X * (1 + row * 0.06), oz = -0.52 - row * RUSH_SQUAD_GAP_Z - Math.abs(_offC) * 0.34;
     const _pre = (q.popDelay || 0) > 0; if (_pre) q.popDelay = Math.max(0, q.popDelay - dt);
     const hop = Math.abs(Math.sin(t * 9 + q.ph)) * 0.2; const pop = _pre ? 0.45 : (q.popT > 0 ? 1 + Math.sin(q.popT * 16) * 0.42 * q.popT : 1);
     q.pet.group.visible = !blinkHide; q.pet.group.position.set(R.squadX + ox + Math.sin(t * 3 + q.ph) * 0.06, hop, 0.25 + oz + (R.recoil || 0) * 0.11);
-    q.pet.group.rotation.y = Math.PI + Math.sin(t * 5 + q.ph) * 0.12; q.pet.group.scale.setScalar((q.baseScale || 1) * pop);
+    q.pet.group.rotation.y = Math.PI + Math.sin(t * 5 + q.ph) * 0.12; q.pet.group.scale.setScalar((q.baseScale || 1) * 0.70 * pop);
     if (!_pre && q.popT > 0) q.popT = Math.max(0, q.popT - dt * 2.6);
     if (q.hero) { try { q.pet.play((i % 4 === 3) ? 'Running_B' : 'Running_A', (q.speedK || 1) * (1.05 + (i % 3) * 0.09)); if (i < 12 || (((_frS + i) & 1) === 0)) q.pet.update(dt * (i < 12 ? 1 : 2)); } catch (e) {} }
     else { try { q.pet.setState('run'); q.pet.play('run', { timeScale: 1.25 + (i % 3) * 0.1 }); if (i < 12 || (((_frS + i) & 1) === 0)) q.pet.update(dt * (i < 12 ? 1 : 2)); } catch (e) {} }
@@ -5121,7 +5126,7 @@ W.updateArcade = function(dt, input){
 W.arcadeHud = function(){
   const out = { active: AR.active, floats: AR.floats.map(f => ({ id: f.id || 0, text: f.text, color: f.color, big: f.big, t: +f.t.toFixed(2) })) };
   if (AR.active === 'rush' && AR.rush.cfg) {
-    const R = AR.rush; out.rush = { squad: R.squadN, bestSquad: R.bestSquad, lv: R.lv || 1, wLv: R.wLv || 0, traveled: Math.round(R.traveled), length: R.cfg.length, progress: +clamp(R.traveled / R.cfg.length, 0, 1).toFixed(3), score: R.score, kills: R.kills, over: R.over, won: R.won, stage: R.stage, boss: R.boss ? { hp: Math.round(R.boss.hp), maxHp: Math.round(R.boss.maxHp), phase: R.boss.phase || 1, warning: !!R.boss.warning } : null, bossSpawned: R.bossSpawned, gates: R.gates.length, enemies: R.enemies.filter(e => e.alive).length, leaderKey: R.leaderKey || null, weapon: R.weapon || null, weaponName: R.weaponName || null, speedMul: +(R.speedMul || 0).toFixed(3), hazards: (R.hazards || []).length, redFlash: +(R.redFlash || 0).toFixed(2), invulnT: +(R.invulnT || 0).toFixed(2), biome: R.biome ? R.biome.key : null, biomeKo: R.biome ? R.biome.ko : null, od: { p: Math.min(100, Math.round(R.od || 0)), on: R.odT > 0, t: +Math.max(0, R.odT || 0).toFixed(2), dur: RUSH_OD_DUR, count: R.odCount || 0, coins: R.odCoins || 0 } };
+    const R = AR.rush; out.rush = { squad: R.squadN, bestSquad: R.bestSquad, lv: R.lv || 1, wLv: R.wLv || 0, traveled: Math.round(R.traveled), length: R.cfg.length, progress: +clamp(R.traveled / R.cfg.length, 0, 1).toFixed(3), score: R.score, kills: R.kills, over: R.over, won: R.won, stage: R.stage, leaderScale: R.leader && R.leader.group ? +(+R.leader.group.scale.x).toFixed(3) : null, squadScale: (R.squadPool && R.squadPool[0] && R.squadPool[0].pet && R.squadPool[0].pet.group) ? +(+R.squadPool[0].pet.group.scale.x).toFixed(3) : null, squadVisible: (R.squadPool || []).filter(q => q.pet && q.pet.group && q.pet.group.visible).length, boss: R.boss ? { hp: Math.round(R.boss.hp), maxHp: Math.round(R.boss.maxHp), phase: R.boss.phase || 1, warning: !!R.boss.warning } : null, bossSpawned: R.bossSpawned, gates: R.gates.length, enemies: R.enemies.filter(e => e.alive).length, leaderKey: R.leaderKey || null, weapon: R.weapon || null, weaponName: R.weaponName || null, speedMul: +(R.speedMul || 0).toFixed(3), hazards: (R.hazards || []).length, redFlash: +(R.redFlash || 0).toFixed(2), invulnT: +(R.invulnT || 0).toFixed(2), biome: R.biome ? R.biome.key : null, biomeKo: R.biome ? R.biome.ko : null, od: { p: Math.min(100, Math.round(R.od || 0)), on: R.odT > 0, t: +Math.max(0, R.odT || 0).toFixed(2), dur: RUSH_OD_DUR, count: R.odCount || 0, coins: R.odCoins || 0 } };
   } else if (AR.active === 'petdoku' && AR.pd) {
     const p = AR.pd; out.petdoku = { stage: p.stage, n: p.n, grid: p.grid.slice(), regions: p.regions, mistakes: p.mistakes, hints: p.hints, time: +p.time.toFixed(1), done: p.done, won: p.won, stars: p.stars, par: p.par, solution: p.solution, lastReason: p.lastReason, cell: p.cell };
   } else if (AR.active === 'survival' && AR.sv.cfg) {

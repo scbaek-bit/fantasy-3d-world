@@ -362,7 +362,7 @@ function setFishClip(ent, name, once, fade){
   } catch (e) { return false; }
 }
 /* ================================================================ 4) WebAudio 미니 사운드 (중독 사운드: 도→레→미→솔→높은 도 / 두근두근 / 쉬이익) */
-function actx(){ try { if (!A3.audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; A3.audioCtx = new AC(); } return A3.audioCtx; } catch (e) { return null; } }
+function actx(){ try { if (!A3.audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; try { A3.audioCtx = new AC({ latencyHint: 'playback' }); } catch (e0) { A3.audioCtx = new AC(); } } return A3.audioCtx; } catch (e) { return null; } }
 function aTone(freq, to, type, dur, vol, delay){
   try {
     const c = actx(); if (!c) return; const t0 = c.currentTime + (delay || 0);
@@ -827,7 +827,7 @@ function swimTilt(ent, vx, vy, dt, opt){
     let dy = tyaw - ent.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
     /* 초당 최대 회전각(rad/s) 제한 — 큰 물고기일수록 선회가 완만하고, FPS와 무관하게 같은 속도 */
     const maxTurn = (8.4 / (1 + Math.max(0, sizeK - 1) * 0.35)) * k;
-    const step = Math.max(-maxTurn * dt, Math.min(maxTurn * dt, dy * Math.min(1, dt * 12)));
+    const step = Math.max(-maxTurn * dt, Math.min(maxTurn * dt, dy * Math.min(1, dt * 14)));
     ent.yaw += step;
     const angVel = step / dt; /* 실제 회전 각속도(rad/s) */
     const tRoll = Math.max(-0.44, Math.min(0.44, -angVel * 0.078 * boot)); /* 선회 중 몸을 안쪽으로 기울임 — 직진하면 0으로 복원 */
@@ -1042,11 +1042,11 @@ function frame(dt){
     const spd = Math.hypot(p.vx, p.vy);
     if (spd > 8) {
       /* v82: 선회 각속도에 비례한 롤 + atan2 피치 + 몸집 비례 선회 속도 (부스트 중엔 더 날렵하게 기울임) */
-      swimTilt(pe, p.vx, p.vy, dt, { t: t, k: 1.08, sizeK: Math.max(1, (pe.tpl && pe.tpl.visK) || 1), boost: G.boostT > 0 });
+      swimTilt(pe, p.vx, p.vy, dt, { t: t, k: 1.55, sizeK: Math.max(1, (pe.tpl && pe.tpl.visK) || 1), boost: G.boostT > 0 }); /* v106(#56948): 선회 1.08→1.55 — 조작 반응속도 상향 */
     } else {
       // Turn slightly toward the viewer at rest without changing swim direction.
       const restingYaw = Math.sin(pe.yaw) >= 0 ? 1.18 : -1.18;
-      pe.yaw += Math.atan2(Math.sin(restingYaw - pe.yaw), Math.cos(restingYaw - pe.yaw)) * Math.min(1, dt * 2.4);
+      pe.yaw += Math.atan2(Math.sin(restingYaw - pe.yaw), Math.cos(restingYaw - pe.yaw)) * Math.min(1, dt * 3.6);
       swimTilt(pe, 0, 0, dt, { t: t, k: 1, sizeK: 1 });
     }
     pe.root.rotation.order = 'YXZ'; pe.root.rotation.set(pe.pitch, pe.yaw, pe.bankRoll);

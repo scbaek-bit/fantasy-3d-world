@@ -31,7 +31,7 @@ function sfxClick(){ try { Sfx && Sfx.unlock && Sfx.unlock(); Sfx && Sfx.click &
 function applySettings(){
   const s = D.game.settings;
   try { Sfx && Sfx.setMuted && Sfx.setMuted(!!s.muted); Sfx && Sfx.setVolumes && Sfx.setVolumes({ bgm: s.bgm, sfx: s.sfx, voice: s.voice != null ? s.voice : s.sfx }); } catch (e) {}
-  try { if (W.setQuality) W.setQuality(s.graphics || 'mid'); } catch (e) {}
+  try { const _gm = s.gfxMode || 'auto'; if (W.setQuality) W.setQuality(_gm === 'auto' ? 'auto' : _gm); } catch (e) {}
   try { document.body.style.setProperty('--joy-op', s.joyOpacity != null ? s.joyOpacity : 0.34); } catch (e) {}
   try { W.applyVisibilityPrefs && W.applyVisibilityPrefs(); } catch (e) {}
   updateMuteBtn();
@@ -562,6 +562,7 @@ function frame(ts){
   if (!(rawDt > 0)) rawDt = 0.016; const dt = Math.min(rawDt, 0.05);
   if (document.hidden) return;                       /* ① 백그라운드 탭: 업데이트·렌더 0 */
   app.frames++; app.t += dt;
+  if (W.qualityMode === 'auto' && W.startAutoFpsProbe) { try { W.startAutoFpsProbe(); } catch (e) {} } /* v106: 첫 2초 실측 FPS 자동 등급 */
   if (app.mode === 'title') { if(D.Front && !D.Front.live && !(D.V96 && D.V96.cut && D.V96.cut.active)) return; if(!(D.V96?.cut?.active&&D.V96.cut.timeline?.state().paused))W.updateTitle(dt); if(D.V96?.cut?.active)D.V96.updateCutscene?.(dt); W.renderer.render(W.title.scene, W.title.cam); if (UI.updateEmotes) UI.updateEmotes(dt); return; }
   if (app.mode === 'field') {
     if (worldBlocked()) return;                      /* ② 모달/시트 열림: 뒤쪽 3D rAF 스킵 */
@@ -857,7 +858,7 @@ window.FANTASY = {
     mpHost(){ return W.multiplayer && W.multiplayer.host ? W.multiplayer.host() : null; }, mpJoin(code){ return W.multiplayer && W.multiplayer.join ? W.multiplayer.join(code) : null; }, mpLeave(){ if (W.multiplayer) W.multiplayer.reset(); return true; },
     openHeroPicker(){ UI.arcade && UI.arcade.openHeroPicker && UI.arcade.openHeroPicker(); return true; }, closeHeroPicker(){ UI.arcade && UI.arcade.closeHeroPicker && UI.arcade.closeHeroPicker(); return true; },
     heroPickerState(){ return { open: $('#heroModal').classList.contains('open'), cards: $$('#heroModalBody .hero-card').map(e => ({ cls: e.getAttribute('data-hero-pick'), on: e.classList.contains('on'), text: e.textContent.replace(/\s+/g, ' ').trim().slice(0, 90) })) }; },
-    setGraphics(q){ D.game.settings.graphics = q; if (W.setQuality) W.setQuality(q); D.save(); return { pr: W.renderer.getPixelRatio(), shadow: W.renderer.shadowMap.enabled }; },
+    setGraphics(q){ D.game.settings.gfxMode = q; if (W.setQuality) W.setQuality(q); D.game.settings.graphics = W.quality || 'mid'; D.save(); return { mode: W.qualityMode, tier: W.quality, pr: W.renderer.getPixelRatio(), shadow: W.renderer.shadowMap.enabled }; },
     menuState(){ const mb = $('#menuBody'); return { open: $('#menuModal').classList.contains('open'), text: mb ? mb.textContent.replace(/\s+/g, ' ').trim().slice(0, 600) : '', sliders: mb ? $$('input[type=range]').length : 0, toggles: mb ? $$('.mbtn.toggle').map(e => ({ id: e.id, on: e.classList.contains('on'), text: e.textContent })) : [] }; },
     emoteTest(kind){ if (W.field && W.field.cam && UI.emoteAt) { const p = W.field.player; UI.emoteAt(kind || 'exclamation', p.x, 2.0, p.z, W.field.cam, 1.5); } return (UI._emotes || []).length; },
     emoteCount(){ return (UI._emotes || []).length; },

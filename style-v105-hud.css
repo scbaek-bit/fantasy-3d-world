@@ -1,4 +1,4 @@
-/* ================================================================ ?v=105
+/* ================================================================ ?v=106
    ① 전 게임 공통 상・하 여백 토큰 (아쿠아 최상단 바 ↔ 00:00 0px 붙음 완치 · v59 미니게임 5종 공통)
    ② 전투 퀵슬롯 바 (회복 물약 · 펫 간식 · 수호 부적)
    ③ 채팅 3D 머리 위 말풍선 + 좌측 미니 채팅 피드
@@ -233,3 +233,24 @@ html body .v96-cut .cut-skip, html body .v96-cut .cut-pause {
 }
 html body .v96-cut .cut-progress { background: rgba(30,91,82,.55) !important; border: 0 !important; height: 6px !important; border-radius: 999px !important; }
 html body .v96-cut .cut-progress i { background: #FAF8F4 !important; }
+
+/* ================================================================ ?v=106
+   ① 펫 타일 킹 상단 타이머(01:28) — 밤하늘 일러스트 위 흰 글씨 + 미세 그림자/외곽선 대비 보정 (v104 검수 메모)
+   ② 설정 > 그래픽 4단계(자동/절약/보통/높음) 세그먼트 폭 보정 · iOS 전체화면 안내 시트
+   ================================================================ */
+html body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-center b {
+  color: #FFFFFF !important;
+  text-shadow: 0 1.5px 0 rgba(8, 12, 30, .92), 0 0 2px rgba(8, 12, 30, .95), 0 2px 8px rgba(0, 0, 0, .62) !important;
+  -webkit-text-stroke: .5px rgba(10, 14, 34, .55) !important;
+  paint-order: stroke fill;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-center b.low {
+  color: #FF8A7A !important;
+  text-shadow: 0 1.5px 0 rgba(8, 12, 30, .95), 0 0 3px rgba(8, 12, 30, .95), 0 2px 8px rgba(0, 0, 0, .6) !important;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-center span {
+  color: #EEF5FF !important;
+  text-shadow: 0 1px 2px rgba(8, 12, 30, .95), 0 0 6px rgba(8, 12, 30, .8) !important;
+}
+html body #menuModal .opt-row .seg-btns { flex-wrap: nowrap !important; }
+html body #menuModal .seg-btns .seg { padding: 6px 9px !important; }

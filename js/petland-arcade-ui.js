@@ -11,7 +11,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=105'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=106'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -1257,7 +1257,7 @@ AUI.bind = function(){
     });
     mb.addEventListener('click', (e) => {
       const t2 = e.target;
-      if (t2.closest('[data-gfx]')) { const q = t2.closest('[data-gfx]').getAttribute('data-gfx'); D.game.settings.graphics = q; if (W.setQuality) W.setQuality(q); D.save(); UI.renderMenu(); return; }
+      if (t2.closest('[data-gfx]')) { const q = t2.closest('[data-gfx]').getAttribute('data-gfx'); D.game.settings.gfxMode = q; if (W.setQuality) W.setQuality(q); D.game.settings.graphics = W.quality || 'mid'; D.save(); UI.renderMenu(); return; }
       if (t2.closest('#optAutoFollow')) { D.game.settings.autoFollow = !D.game.settings.autoFollow; D.save(); UI.renderMenu(); return; }
       if (t2.closest('#optVibration')) { D.game.settings.vibration = !D.game.settings.vibration; D.save(); UI.renderMenu(); return; }
       if (t2.closest('#optExport')) { try { const raw = JSON.stringify(D.game); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(raw).catch(() => {}); UI.toast('세이브 데이터를 복사했어요! (' + raw.length + '자)', 'good'); D.game.flags = D.game.flags || {}; D.game.flags.lastExport = raw.length; } catch (er) {} return; }
