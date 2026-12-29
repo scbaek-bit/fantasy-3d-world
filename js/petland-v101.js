@@ -42,7 +42,7 @@ try { D.VERSION = '10.8.0'; } catch (e) {}
   function promptExit(button){
     const ar = W.arcade, id = ar.active;
     if (!tips[id] || !play.classList.contains('show') || menu.open || ar.lastResult || $('#arcadeResult.show')) return;
-    if (id === 'aqua' && $('#aquaRoomBtn.on')) return;
+    if (id === 'aqua' && $('#aquaRoomModal.open')) return; /* v103: 자동 공용 방(.on)은 일시정지·정산을 막지 않는다 */
     if (id === 'survival' && ar.sv.paused) return;
     if (id === 'match3' && ar.m3.busy) {
       if (!ar.m3.over) pending = button;
@@ -81,7 +81,7 @@ try { D.VERSION = '10.8.0'; } catch (e) {}
     const button = e.target.closest?.(selector + ',#pdExit,#suikaExit,#moleExit');
     if (!button || settling) return;
     const id = W.arcade.active;
-    if (id === 'aqua' && $('#aquaRoomBtn.on')) return;
+    if (id === 'aqua' && $('#aquaRoomModal.open')) return; /* v103: 자동 공용 방(.on)은 일시정지·정산을 막지 않는다 */
     e.stopImmediatePropagation();
     if (e.type !== 'click') return;
     e.preventDefault();
@@ -92,7 +92,7 @@ try { D.VERSION = '10.8.0'; } catch (e) {}
   document.addEventListener('click', route, true);
   document.addEventListener('keydown', e => {
     if (e.code !== 'Escape' || !play.classList.contains('show') || !tips[W.arcade.active]) return;
-    if (!menu.open && ($('#arcadeResult.show') || $('#aquaRoomModal[aria-hidden="false"]') || $('#aquaRoomBtn.on'))) return;
+    if (!menu.open && ($('#arcadeResult.show') || $('#aquaRoomModal[aria-hidden="false"]') || $('#aquaRoomModal.open'))) return;
     e.preventDefault(); e.stopImmediatePropagation();
     if (!e.repeat) menu.open ? resume() : promptExit(play);
   }, true);

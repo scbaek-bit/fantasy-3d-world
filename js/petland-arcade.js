@@ -42,7 +42,7 @@ const AR = W.arcade = {
 const ELEM_COL = { fire: 0xff8a4c, moon: 0x8fd3ff, gold: 0xffd45e, leaf: 0x8ce690 };
 
 /* ================================================================ 공용 헬퍼 */
-function arcadeFloat(text, color, big){ AR.floats.push({ text: String(text), color: color || '#ffe033', big: !!big, t: 0 }); if (AR.floats.length > 2) AR.floats.shift(); } // v9.6: 최대 3개(쌓임 방지)
+function arcadeFloat(text, color, big){ /* v103(#43637): 동시 1개만 — 이전 문구 교체(게이트 시야 가림 0) */ AR._fid = (AR._fid || 0) + 1; AR.floats.length = 0; AR.floats.push({ id: AR._fid, text: String(text), color: color || '#ffe033', big: !!big, t: 0 }); }
 AR.floats = [];
 
 function startGame(gameId, stage, opts){
@@ -4955,7 +4955,7 @@ W.updateArcade = function(dt, input){
   else if (AR.active === 'survival' && AR.sv.scene) { try { const rr = W.renderer; rr.outputEncoding = THREE.sRGBEncoding; rr.toneMapping = THREE.ACESFilmicToneMapping; rr.toneMappingExposure = 1.02; if (W.quality !== 'low' && rr.shadowMap) { rr.shadowMap.enabled = true; rr.shadowMap.autoUpdate = true; } } catch (e) {} W.renderer.render(AR.sv.scene, AR.sv.cam); }
 };
 W.arcadeHud = function(){
-  const out = { active: AR.active, floats: AR.floats.map(f => ({ text: f.text, color: f.color, big: f.big, t: +f.t.toFixed(2) })) };
+  const out = { active: AR.active, floats: AR.floats.map(f => ({ id: f.id || 0, text: f.text, color: f.color, big: f.big, t: +f.t.toFixed(2) })) };
   if (AR.active === 'rush' && AR.rush.cfg) {
     const R = AR.rush; out.rush = { squad: R.squadN, bestSquad: R.bestSquad, lv: R.lv || 1, wLv: R.wLv || 0, traveled: Math.round(R.traveled), length: R.cfg.length, progress: +clamp(R.traveled / R.cfg.length, 0, 1).toFixed(3), score: R.score, kills: R.kills, over: R.over, won: R.won, stage: R.stage, boss: R.boss ? { hp: Math.round(R.boss.hp), maxHp: Math.round(R.boss.maxHp), phase: R.boss.phase || 1, warning: !!R.boss.warning } : null, bossSpawned: R.bossSpawned, gates: R.gates.length, enemies: R.enemies.filter(e => e.alive).length, leaderKey: R.leaderKey || null, weapon: R.weapon || null, weaponName: R.weaponName || null, speedMul: +(R.speedMul || 0).toFixed(3), hazards: (R.hazards || []).length, redFlash: +(R.redFlash || 0).toFixed(2), invulnT: +(R.invulnT || 0).toFixed(2), biome: R.biome ? R.biome.key : null, biomeKo: R.biome ? R.biome.ko : null, od: { p: Math.min(100, Math.round(R.od || 0)), on: R.odT > 0, t: +Math.max(0, R.odT || 0).toFixed(2), dur: RUSH_OD_DUR, count: R.odCount || 0, coins: R.odCoins || 0 } };
   } else if (AR.active === 'petdoku' && AR.pd) {

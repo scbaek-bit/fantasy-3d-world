@@ -98,3 +98,14 @@ html body #worldMapModal .v63-wm-card small{
   font-size:12px!important; font-weight:700!important; color:var(--cln-gray,#6E7C7B)!important;
   white-space:nowrap!important; overflow:hidden; text-overflow:ellipsis;
 }
+
+/* ================================================================ ?v=103 (#43633) 미니게임 단계 모달 — 다크 네이비 프레임 제거 → 웜 크림 #FAF8F4 / 뉴트럴 타일 #F1EDE6 1톤
+   (v63 시절 다크 프레임이 0.75 반투명 시트와 겹쳐 좌우 어두운 여백처럼 보이던 것 정돈) */
+html body #v101Roadmap.v101-rm-modal .v101-rm-sheet,
+html body .v101-rm-modal .v101-rm-sheet { background: #FAF8F4 !important; background-image: none !important; border: 0 !important; }
+html body .v101-rm-map {
+  background: #F1EDE6 !important; background-image: none !important;
+  border: 0 !important; border-radius: 18px !important; padding: 0 !important;
+  box-shadow: none !important; overflow: hidden auto !important;
+}
+html body .v101-rm-svg { border-radius: 18px !important; }

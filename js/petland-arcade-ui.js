@@ -11,7 +11,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=102'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=103'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -831,11 +831,12 @@ const MP = W.multiplayer = {
   _attach(conn, isHost){
     MP.conns.push(conn);
     conn.on('data', (d) => MP._onData(conn.peer, d));
-    conn.on('close', () => { MP.conns = MP.conns.filter(c => c !== conn); delete MP.peers[conn.peer]; MP.refreshUI(); });
+    conn.on('close', () => { MP.conns = MP.conns.filter(c => c !== conn); delete MP.peers[conn.peer]; MP.refreshUI(); try { if (MP._autoOnConnClose) MP._autoOnConnClose(conn); } catch (e) {} });
     conn.on('error', (e) => { MP.err = String(e); MP.refreshUI(); });
   },
   _onData(id, d){
     if (!d || typeof d !== 'object') return;
+    if (d.t === 'pubq') { /* v103(#55971): 자동 공용 방 — 빈 자리 확인 질의 */ const cc = (MP.conns || []).filter(c => c && c.peer === id)[0]; const nOpen = (MP.conns || []).filter(c => c && c.open).length + 1; try { MP._sendTo(cc, { t: 'puba', n: nOpen, full: nOpen > (MP.MAX || 6) }); } catch (e) {} return; }
     if (d.t === 's') { const p = MP.peers[id] || (MP.peers[id] = { name: d.name || '친구', cls: d.cls || 'knight', lead: d.lead || 'dog' }); p.x = d.x; p.z = d.z; p.f = d.f; p.name = d.name || p.name; p.cls = d.cls || p.cls; p.lead = d.lead || p.lead; p.last = performance.now();
       // v9.3: 같은 방에 같은 닉네임이 있으면 큐비 → 큐비2 → 큐비3 … 자동 번호
       const others = Object.keys(MP.peers).filter(k => k !== id).map(k => MP.peers[k] && (MP.peers[k].disp || MP.peers[k].name)).filter(Boolean);
@@ -847,9 +848,10 @@ const MP = W.multiplayer = {
   _sendTo(conn, data){ try { if (conn && conn.open) conn.send(data); } catch (e) {} },
   host(){
     MP.init(); if (!MP.available) { MP.status = 'unavailable'; MP.err = 'PeerJS를 불러오지 못했어요'; MP.refreshUI(); return { ok: false, reason: 'unavailable' }; }
+    MP._autoHold = true; if (MP._autoClear) MP._autoClear(); if (MP.auto) { MP.auto.gen++; MP.auto.busy = false; }
     MP.reset(); MP.code = MP._mkCode(); MP.hosting = true; MP.status = 'hosting';
     try {
-      MP.peer = new window.Peer('cpl91-' + MP.code, { debug: 0 });
+      MP.peer = new window.Peer('cpl91-' + MP.code, { debug: 0, config: MP._ice ? MP._ice() : undefined });
       MP.peer.on('open', () => { MP.status = 'hosting'; MP.refreshUI(); });
       MP.peer.on('connection', (conn) => { MP._attach(conn, true); conn.on('open', () => { MP.refreshUI(); chatAdd('알림', '친구가 연결됐어요!', true); }); });
       MP.peer.on('error', (e) => { MP.err = (e && e.type) || 'error'; if (String(e && e.type).indexOf('unavailable') >= 0 || String(e && e.type) === 'network') { MP.status = 'offline'; MP.err = '서버 연결 불가 · 혼자 플레이 가능'; } MP.refreshUI(); });
@@ -859,9 +861,10 @@ const MP = W.multiplayer = {
   join(code){
     MP.init(); if (!MP.available) { MP.status = 'unavailable'; return { ok: false, reason: 'unavailable' }; }
     code = String(code || '').trim().toUpperCase(); if (!/^[A-Z0-9]{4,6}$/.test(code)) return { ok: false, reason: 'code' };
+    MP._autoHold = true; if (MP._autoClear) MP._autoClear(); if (MP.auto) { MP.auto.gen++; MP.auto.busy = false; }
     MP.reset(); MP.code = code; MP.hosting = false; MP.status = 'joining';
     try {
-      MP.peer = new window.Peer(undefined, { debug: 0 });
+      MP.peer = new window.Peer(undefined, { debug: 0, config: MP._ice ? MP._ice() : undefined });
       MP.peer.on('open', () => { const conn = MP.peer.connect('cpl91-' + code, { reliable: true }); MP._attach(conn, false); conn.on('open', () => { MP.status = 'joined'; MP._sendTo(conn, { t: 'hi', name: D.playerName ? D.playerName() : '친구' }); chatAdd('알림', code + ' 방에 입장했어요!', true); MP.refreshUI(); }); });
       MP.peer.on('error', (e) => { MP.status = 'offline'; MP.err = (e && e.type) || 'error'; MP.refreshUI(); });
     } catch (e) { MP.status = 'offline'; MP.err = String(e).slice(0, 40); }
@@ -883,10 +886,159 @@ const MP = W.multiplayer = {
     if (MP._stT > 0.1 && D.app.mode === 'field') { MP._stT = 0; const pl = W.field.player; const msg = { t: 's', x: +pl.x.toFixed(2), z: +pl.z.toFixed(2), f: +pl.facing.toFixed(2), lead: (D.leader() || {}).key || 'dog', cls: (D.game.hero || {}).cls || 'knight', name: D.playerName ? D.playerName() : '친구' }; MP.conns.forEach(c => MP._sendTo(c, msg)); }
   },
   refreshUI(){
-    const st = $('#mpStatus'); if (st) { const n = Object.keys(MP.peers).length; st.textContent = MP.status === 'hosting' ? '방 코드 ' + MP.code + ' · 연결된 친구 ' + MP.conns.length + '명 (최대 6명)' : MP.status === 'joined' ? '방 ' + MP.code + ' 참가 중 · 친구 ' + MP.conns.length + '명' : MP.status === 'joining' ? '방 찾는 중…' : MP.status === 'offline' || MP.status === 'unavailable' ? '오프라인 모드 — 혼자 플레이해요' : '혼자 플레이 중'; }
-    const rc = $('#mpRoomCode'); if (rc) rc.textContent = (MP.status === 'hosting' && MP.code) ? MP.code : '—';
+    /* v103(#56209): 숨기던 '오프라인 모드 — 혼자 플레이해요' 제거 — 실제 원인(peer-unavailable / network / webrtc / 코드 오류) 표시 + 자동 공용 방 상태 */
+    const st = $('#mpStatus');
+    if (st) {
+      const pub = MP.code && String(MP.code).indexOf('PUB') === 0; const pidx = pub ? (+String(MP.code).slice(3) || 1) : 0;
+      let txt;
+      if (MP.status === 'hosting') txt = (pub ? (pidx + '번 공용 방 · 방장 · ') : ('방 코드 ' + MP.code + ' · ')) + '함께 ' + (MP.conns.length + 1) + '명 (최대 6명)';
+      else if (MP.status === 'joined') txt = (pub ? (pidx + '번 공용 방 참가 중 · ') : ('방 ' + MP.code + ' 참가 중 · ')) + '함께 ' + (MP.conns.length + 1) + '명';
+      else if (MP.status === 'joining') txt = pub ? ((MP.auto ? MP.auto.idx : pidx) + '번 공용 방 자동 접속 중…') : '방 찾는 중…';
+      else if (MP.status === 'offline' || MP.status === 'unavailable') txt = '연결 실패: ' + ((MP.auto && MP.auto.errType) || MP.err || '알 수 없음') + ' — 혼자 플레이 가능';
+      else txt = '혼자 플레이 중';
+      st.textContent = txt;
+    }
+    const rc = $('#mpRoomCode'); if (rc) rc.textContent = (MP.status === 'hosting' || MP.status === 'joined') && MP.code ? MP.code : '—';
     const cnt = $('#mpPeerCount'); if (cnt) cnt.textContent = MP.conns.length + ' / 6';
   }
+};
+
+/* ================================================================ v103(#55971 · #56209) 자동 공용 방 — 게임 로드 직후 버튼 없이 백그라운드 접속
+   · cpl91-PUB1 확인 → 빈 자리(<6명) 있으면 합류 / 방이 없으면 본인이 방장 생성 / 6명 꽉 차면 PUB2 · PUB3 자동 증설
+   · 방장이 나가면 남은 친구가 자동 재체크 → 빈 방 없으면 새 방장 호스팅 (둘 중 한 명만 켜 있어도 방 유지)
+   · 기존 수동 코드 방(방 만들기 · 코드 참가)은 그대로 유지 — 수동 방에 들어가면 자동은 잠시 멈추고, 나가면 다시 자동 재개 */
+MP.MAX = 6;
+MP._autoHold = false;
+MP.auto = { on: false, idx: 1, busy: false, timer: null, gen: 0, errType: '' };
+MP._ice = function(){ return { iceServers: [ { urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:stun2.l.google.com:19302' }, { urls: 'stun:stun3.l.google.com:19302' }, { urls: 'stun:stun.twilio.com:3478' } ] }; };
+MP._pubCode = function(idx){ return 'PUB' + idx; };
+MP._pubPeerId = function(idx){ return 'cpl91-PUB' + idx; };
+MP._errText = function(e){
+  const t = String((e && e.type) || e || 'error');
+  if (t === 'peer-unavailable') return 'peer-unavailable · 방 없음';
+  if (t === 'unavailable-id') return 'unavailable-id · 방 id 사용 중';
+  if (t === 'browser-incompatible') return 'browser-incompatible · 브라우저 미지원';
+  if (t === 'webrtc') return 'webrtc · WebRTC 연결 실패';
+  if (t === 'network') return 'network · 시그널 서버 연결 불가';
+  if (t === 'server-error') return 'server-error · 서버 오류';
+  if (t === 'socket-error' || t === 'socket-closed') return t + ' · 소켓 끊김';
+  if (t === 'ssl-unavailable') return 'ssl-unavailable · HTTPS 오류';
+  if (t === 'invalid-id') return 'invalid-id · 잘못된 방 id';
+  return t;
+};
+MP._setErr = function(e){ const t = String((e && e.type) || e || 'error'); MP.auto.errType = MP._errText(e); MP.err = t; };
+MP._autoClear = function(){ if (MP.auto.timer) { clearTimeout(MP.auto.timer); MP.auto.timer = null; } };
+MP._autoRetry = function(delay, idx){
+  if (!MP.auto.on || MP._autoHold) return; MP._autoClear(); const g = MP.auto.gen;
+  MP.auto.timer = setTimeout(() => { if (MP.auto.on && !MP._autoHold && g === MP.auto.gen) MP._autoProbe(idx == null ? 1 : idx); }, Math.max(80, delay || 900));
+};
+MP.autoStart = function(){
+  MP.init(); MP.auto.on = true; MP._autoHold = false;
+  if (!MP.available) { MP.status = 'unavailable'; MP.err = 'peerjs-load'; MP.auto.errType = 'PeerJS 로드 실패'; MP.refreshUI(); return; }
+  if (MP.status === 'hosting' || MP.status === 'joined' || MP.auto.busy) return;
+  MP._autoProbe(1);
+};
+MP.autoStop = function(){ MP.auto.on = false; MP._autoClear(); MP.auto.gen++; MP.auto.busy = false; };
+MP._autoReset = function(){
+  MP._autoClear(); MP.auto.gen++; MP.auto.busy = false;
+  try { (MP.conns || []).forEach(c => { try { c.close(); } catch (e) {} }); } catch (e) {}
+  try { if (MP.peer) MP.peer.destroy(); } catch (e) {}
+  MP.peer = null; MP.conns = []; MP.peers = {}; MP.code = null; MP.hosting = false;
+};
+MP._autoOnConnClose = function(conn){
+  if (!MP.auto.on || MP._autoHold) return;
+  if (MP.status === 'joined' || MP.status === 'joining') { /* 방장이 나갔거나 연결이 끊김 → 자동 재체크(빈 자리 합류 / 새 방장 호스팅) */
+    const wasJoined = MP.status === 'joined';
+    MP._autoReset(); MP.status = 'joining'; MP.refreshUI();
+    if (wasJoined) { try { chatAdd('알림', '공용 방 연결이 끊겨 자동으로 다시 찾아요…', true); } catch (e) {} }
+    MP._autoRetry(650, 1);
+  }
+};
+/* 손님으로 방 확인 — PUB 순번을 올려가며 빈 자리 찾기 */
+MP._autoProbe = function(idx){
+  const A = MP.auto; if (!A.on || MP._autoHold || !MP.available) return;
+  if (MP.status === 'hosting' || MP.status === 'joined' || A.busy) return;
+  if (idx > 12) { MP.status = 'offline'; A.errType = '12개 공용 방 모두 만원'; A.busy = false; MP.refreshUI(); MP._autoRetry(4000, 1); return; }
+  A.busy = true; const g = ++A.gen; A.idx = idx;
+  MP.status = 'joining'; MP.code = MP._pubCode(idx); MP.hosting = false; MP.err = null; A.errType = ''; MP.refreshUI();
+  let peer = null, conn = null, settled = false;
+  const cleanup = () => { try { if (conn) conn.close(); } catch (e) {} try { if (peer) peer.destroy(); } catch (e) {} };
+  let qT = null;
+  const timer = setTimeout(() => { if (g !== A.gen || settled) return; settled = true; if (qT) clearInterval(qT); cleanup(); A.busy = false; MP._autoHost(idx); }, 5000);
+  const toHost = (why) => { if (g !== A.gen) { cleanup(); return; } clearTimeout(timer); if (qT) { clearInterval(qT); qT = null; } cleanup(); A.busy = false; if (why && why !== 'peer-unavailable' && why !== 'timeout') MP._setErr({ type: why }); MP._autoHost(idx); };
+  try { peer = new window.Peer(undefined, { debug: 0, config: MP._ice() }); }
+  catch (e) { clearTimeout(timer); A.busy = false; A.errType = '코드 오류 · ' + String((e && e.message) || e).slice(0, 40); MP.status = 'offline'; MP.refreshUI(); MP._autoRetry(5000, idx); return; }
+  peer.on('open', () => {
+    if (g !== A.gen) { cleanup(); return; }
+    try { conn = peer.connect(MP._pubPeerId(idx), { reliable: true }); } catch (e) { toHost('webrtc'); return; }
+    conn.on('open', () => { try { conn.send({ t: 'pubq' }); } catch (e) {} if (!qT) qT = setInterval(() => { if (settled || g !== A.gen) { clearInterval(qT); return; } try { conn && conn.open && conn.send({ t: 'pubq' }); } catch (e) {} }, 450); });
+    conn.on('data', (d) => {
+      if (!d || typeof d !== 'object' || settled) return;
+      if (d.t === 'full') { /* ?v=103: 방장이 보낸 만원 신호 → 다음 번호 방으로 (5초 대기 없이 즉시) */ if (qT) { clearInterval(qT); qT = null; } settled = true; clearTimeout(timer); A.busy = false; cleanup(); if (g === A.gen && A.on) MP._autoProbe(idx + 1); return; }
+      if (d.t !== 'puba') return;
+      if (qT) { clearInterval(qT); qT = null; }
+      if (g !== A.gen) { settled = true; clearTimeout(timer); cleanup(); return; }
+      settled = true; clearTimeout(timer);
+      if (d.full || (d.n || 0) > MP.MAX) { /* 만원 → 다음 번호 방으로 */ A.busy = false; cleanup(); if (g === A.gen && A.on) MP._autoProbe(idx + 1); return; }
+      /* 빈 자리 합류 성공 — 이 peer·conn 을 그대로 방 연결로 채택 */
+      MP.peer = peer; MP.code = MP._pubCode(idx); MP.hosting = false; MP.status = 'joined'; MP.conns = []; MP.peers = {}; MP.err = null; A.errType = ''; A.busy = false;
+      MP._attach(conn, false);
+      MP.refreshUI(); try { chatAdd('알림', idx + '번 공용 방에 자동 입장했어요!', true); } catch (e) {}
+      try { MP._sendTo(conn, { t: 'hi', name: D.playerName ? D.playerName() : '친구' }); } catch (e) {}
+    });
+    conn.on('error', () => {});
+  });
+  peer.on('error', (e) => {
+    if (g !== A.gen) { cleanup(); return; }
+    const ty = String((e && e.type) || 'error');
+    if (!settled) { settled = true; clearTimeout(timer); if (ty === 'peer-unavailable' || ty === 'timeout' || ty !== 'browser-incompatible') toHost(ty); else { A.busy = false; cleanup(); MP._setErr(e); MP.status = 'offline'; MP.refreshUI(); MP._autoRetry(4000, idx); } }
+    else { MP._setErr(e); MP.refreshUI(); }
+  });
+  peer.on('disconnected', () => { try { if (peer && !peer.destroyed) peer.reconnect(); } catch (e) {} });
+};
+/* 방장 생성 — PUB{idx} */
+MP._autoHost = function(idx){
+  const A = MP.auto; if (!A.on || MP._autoHold || A.busy) return;
+  if (MP.status === 'hosting' || MP.status === 'joined') return;
+  A.busy = true; const g = ++A.gen; A.idx = idx;
+  MP.status = 'joining'; MP.code = MP._pubCode(idx); MP.hosting = false; MP.refreshUI();
+  let peer = null, opened = false;
+  try { peer = new window.Peer(MP._pubPeerId(idx), { debug: 0, config: MP._ice() }); }
+  catch (e) { A.busy = false; A.errType = '코드 오류 · ' + String((e && e.message) || e).slice(0, 40); MP.status = 'offline'; MP.refreshUI(); MP._autoRetry(5000, idx); return; }
+  const timer = setTimeout(() => { if (!opened && g === A.gen) { try { peer.destroy(); } catch (e) {} A.busy = false; MP.status = 'offline'; A.errType = A.errType || '연결 시간 초과'; MP.refreshUI(); MP._autoRetry(1500, idx); } }, 6000);
+  peer.on('open', () => {
+    if (g !== A.gen) { try { peer.destroy(); } catch (e) {} return; }
+    clearTimeout(timer); opened = true; A.busy = false; A.idx = idx; A.errType = '';
+    MP.peer = peer; MP.code = MP._pubCode(idx); MP.hosting = true; MP.status = 'hosting'; MP.conns = []; MP.peers = {}; MP.err = null;
+    peer.on('connection', (conn) => MP._autoGuest(idx, conn));
+    peer.on('disconnected', () => { if (MP.auto.on && !MP._autoHold && MP.peer === peer) { try { peer.reconnect(); } catch (e) {} } });
+    MP.refreshUI(); try { chatAdd('알림', idx + '번 공용 방을 열었어요! (최대 6명)', true); } catch (e) {}
+  });
+  peer.on('error', (e) => {
+    if (g !== A.gen) { try { peer.destroy(); } catch (e2) {} return; }
+    const ty = String((e && e.type) || 'error');
+    if (!opened) { clearTimeout(timer); A.busy = false; try { peer.destroy(); } catch (e2) {}
+      if (ty === 'unavailable-id') { MP._autoRetry(260, idx); return; } /* 그 사이 다른 사람이 방장 → 다시 게스트로 */
+      MP._setErr(e); MP.status = 'offline'; MP.refreshUI(); MP._autoRetry(2500, idx); return; }
+    MP._setErr(e); MP.refreshUI();
+    if (ty === 'network' || ty === 'server-error' || ty === 'socket-error') { MP.status = 'offline'; MP._autoRetry(2000, idx); }
+  });
+};
+/* 방장 — 새 손님 받기 (6명 초과 시 full 응답 후 종료) */
+MP._autoGuest = function(idx, conn){
+  /* v103: PeerJS open 순서 레이스 방어 — open 전에 도착한 pubq 에도 즉시 puba 응답 */
+  let _attached = false;
+  conn.on('data', (d) => { if (_attached || !d || d.t !== 'pubq') return; const openN0 = (MP.conns || []).filter(c => c && c.open).length; const n0 = openN0 + 2; try { conn.send({ t: 'puba', n: n0, full: n0 > MP.MAX }); } catch (e) {} });
+  conn.on('open', () => {
+    if (!MP.hosting || MP.peer == null || MP.code !== MP._pubCode(idx)) { try { conn.close(); } catch (e) {} return; }
+    const openN = (MP.conns || []).filter(c => c && c.open).length; /* 방장 제외 현재 손님 수 */
+    if (openN >= MP.MAX - 1) { try { conn.send({ t: 'full' }); } catch (e) {} setTimeout(() => { try { conn.close(); } catch (e) {} }, 140); return; }
+    MP._attach(conn, true); _attached = true; MP.refreshUI();
+    try { MP._sendTo(conn, { t: 'puba', n: (MP.conns || []).filter(c => c && c.open).length + 1, full: false }); } catch (e) {}
+    try { chatAdd('알림', '친구가 공용 방에 들어왔어요!', true); } catch (e) {}
+    try { if (W.field && W.field.player) { const pl = W.field.player; MP._sendTo(conn, { t: 's', x: pl.x, z: pl.z, f: pl.facing, lead: (D.leader() || {}).key || 'dog', cls: (D.game.hero || {}).cls || 'knight', name: D.playerName ? D.playerName() : '방장' }); } } catch (e) {}
+  });
+  conn.on('error', () => {});
 };
 function lerp2(a, b, t){ return a + (b - a) * t; } const TAU2 = Math.PI * 2;
 AUI.openMP = function(){ const m = $('#mpModal'); if (m) { m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); } MP.init(); MP.refreshUI(); };
@@ -897,7 +1049,7 @@ AUI.bindMP = function(){
     if (e.target === m || e.target.closest('[data-mp-close]')) { AUI.closeMP(); return; }
     if (e.target.closest('#mpHost')) { const r = MP.host(); if (!r.ok) UI.toast('멀티 서버에 연결할 수 없어요. 혼자 플레이해요!', 'warn'); return; }
     if (e.target.closest('#mpJoin')) { const inp = $('#mpCodeInput'); const r = MP.join(inp ? inp.value : ''); if (!r.ok) UI.toast(r.reason === 'code' ? '방 코드를 4~6자로 입력해 주세요.' : '멀티 서버에 연결할 수 없어요. 혼자 플레이해요!', 'warn'); return; }
-    if (e.target.closest('#mpLeave')) { MP.reset(); MP.refreshUI(); UI.toast('멀티 방에서 나왔어요.', 'good'); return; }
+    if (e.target.closest('#mpLeave')) { MP.reset(); MP._autoHold = false; MP.refreshUI(); UI.toast('멀티 방에서 나왔어요.', 'good'); try { if (MP.auto && MP.auto.on) MP._autoRetry(700, 1); } catch (er) {} return; }
     const em = e.target.closest('[data-mp-emote]'); if (em) { MP.emote(em.getAttribute('data-mp-emote')); return; }
   });
 };
@@ -1018,7 +1170,7 @@ AUI.updateArcadeUI = function(dt){
   const hud = W.arcadeHud(); const gid = W.arcade.active;
   // 플로팅 텍스트 (매 프레임 가벼운 DOM)
   const fl = $('#arcadeFloatLayer');
-  if (fl) { /* v90: 플로팅 텍스트 없으면 innerHTML 0 · 문자열이 바뀔 때만 갱신 */ const _fls = hud.floats; const _fh = _fls.length ? _fls.slice(-3).map((f, i) => '<span class="af-' + (f.big ? 'big' : 'sm') + '" style="color:' + f.color + ';opacity:' + Math.max(0, 1 - f.t / 1.8).toFixed(2) + ';margin-left:' + ((i % 2 ? 1 : -1) * (18 + i * 12)) + 'px;transform:translateY(' + (-f.t * 26).toFixed(0) + 'px)">' + esc(f.text) + '</span>').join('') : ''; if (AUI._flHtml !== _fh) { AUI._flHtml = _fh; fl.innerHTML = _fh; } }
+  if (fl) { /* v103(#43637): 거대 플로팅 나열 → 동시 1개 · 작은 1줄 알약(top safe+118px · 13px) — 도로·게이트 시야 100% 확보. id 가 바뀔 때만 innerHTML 갱신(매 프레임 churn 0) */ const _fls = hud.floats || []; const _last = _fls.length ? _fls[_fls.length - 1] : null; const _fh = _last ? '<span class="af-' + (_last.big ? 'big' : 'sm') + '" data-fid="' + (_last.id || 0) + '" style="color:' + _last.color + '">' + esc(_last.text) + '</span>' : ''; if (AUI._flHtml !== _fh) { AUI._flHtml = _fh; fl.innerHTML = _fh; } }
   /* v56(기준표 §14-3): 펫 러시 피격 레드 비네트 플래시 — 감쇠가 빠르므로 10Hz 스로틀 밖에서 매 프레임 반영 */
   if (gid === 'rush') {
     const df = $('#rushDamageFlash'); const R = W.arcade.rush;
@@ -1511,7 +1663,7 @@ V59.openInfo = function(){
   if (!id || !play || !play.classList.contains('show') || ar.lastResult || ($('#arcadeResult') && $('#arcadeResult').classList.contains('show'))) return;
   if (V59.info && V59.info.classList.contains('on')) return;
   if (id === 'survival' && ar.sv && ar.sv.paused) return;          /* 레벨업 · 상자 · 이어가기 중에는 열지 않음 */
-  if (id === 'aqua' && $('#aquaRoomBtn') && $('#aquaRoomBtn').classList.contains('on')) return;
+  if (id === 'aqua' && $('#aquaRoomModal') && $('#aquaRoomModal').classList.contains('open')) return; /* v103: 자동 공용 방(.on)은 상세·일시정지를 막지 않는다 */
   if (id === 'match3' && ar.m3 && ar.m3.busy && !ar.m3.over) return;
   V59.ensureInfo(); if (!V59.info) return;
   ar.paused = true;
@@ -1536,7 +1688,7 @@ V59.openMenu = function(){
   if (dlg.open) return;
   if (V59.info && V59.info.classList.contains('on')) V59.closeInfo();
   if (id === 'survival' && ar.sv && ar.sv.paused) return;          /* 레벨업 · 상자 · 이어가기 중에는 열지 않음 */
-  if (id === 'aqua' && $('#aquaRoomBtn') && $('#aquaRoomBtn').classList.contains('on')) return;
+  if (id === 'aqua' && $('#aquaRoomModal') && $('#aquaRoomModal').classList.contains('open')) return; /* v103: 자동 공용 방(.on)은 상세·일시정지를 막지 않는다 */
   if (id === 'match3' && ar.m3 && ar.m3.busy && !ar.m3.over) return;
   V59.prepareMenu(dlg);
   ar.paused = true;
@@ -1590,5 +1742,9 @@ AUI.exitGameToHub = function(){ try { V59.hide(); } catch (e) {} return _v59Exit
 AUI.v59 = V59;
 
 function applyAudio(){ try { const s = D.game.settings; Sfx().setVolumes && Sfx().setVolumes({ bgm: s.bgm, sfx: s.sfx, voice: s.voice }); Sfx().setMuted && Sfx().setMuted(!!s.muted); } catch (e) {} }
+
+/* v103(#56209): 게임 로드 직후 버튼 없이 백그라운드 자동 공용 방 접속 */
+(function(){ const kick = () => { try { if (W.multiplayer && W.multiplayer.autoStart) W.multiplayer.autoStart(); } catch (e) {} };
+  if (document.readyState === 'complete') setTimeout(kick, 1400); else window.addEventListener('load', () => setTimeout(kick, 1400)); })();
 
 })(window.CPL);

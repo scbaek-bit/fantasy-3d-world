@@ -136,11 +136,12 @@ if (AUI) {
       const u = res.unified;
       let html = '';
       if (res.rareDrop) html += '<div class="v96-drop ' + res.rareDrop.tier + '"><b>신난다!</b><span>' + esc(res.rareDrop.label) + '</span></div>';
+      /* v103(#56184 · 43635): +0 빈 보상 칸 숨김 — 실제로 받은 보상만 표시 */
       if (u) html += '<div class="v96-unified">' +
         '<div class="vu-chip exp"><i>' + UI.icon('star') + '</i><b>모험가 EXP +' + u.heroXp + '</b><span>Lv.' + u.heroLv + (u.heroUp ? ' · 레벨 업!' : '') + '</span></div>' +
-        '<div class="vu-chip"><i><img alt="" width="22" height="22" src="assets/minigames/v100-extra/item-evo-candy.png"></i><b>진화 사탕</b><span>' + (res.treats != null ? '보유 ' + res.treats : '지급') + '</span></div>' +
-        '<div class="vu-chip"><i><img alt="" width="22" height="22" src="assets/minigames/v100-extra/item-arcade-ticket.png"></i><b>오락실 티켓 +' + u.tickets + '</b><span>보유 ' + res.shopTickets + '</span></div>' +
-        '<div class="vu-chip"><i><img alt="" width="22" height="22" src="assets/minigames/v100-extra/item-gem-pack.png"></i><b>카페 · 오라 조각 +' + u.shards + '</b>' + (u.decor ? '<span>' + esc(u.decor) + '</span>' : '<span>도전 보상</span>') + '</div>' +
+        (res.treats != null ? '<div class="vu-chip"><i><img alt="" width="22" height="22" src="assets/minigames/v100-extra/item-evo-candy.png"></i><b>진화 사탕</b><span>보유 ' + res.treats + '</span></div>' : '') +
+        (u.tickets > 0 ? '<div class="vu-chip"><i><img alt="" width="22" height="22" src="assets/minigames/v100-extra/item-arcade-ticket.png"></i><b>오락실 티켓 +' + u.tickets + '</b><span>보유 ' + res.shopTickets + '</span></div>' : '') +
+        (u.shards > 0 ? '<div class="vu-chip"><i><img alt="" width="22" height="22" src="assets/minigames/v100-extra/item-gem-pack.png"></i><b>카페 · 오라 조각 +' + u.shards + '</b>' + (u.decor ? '<span>' + esc(u.decor) + '</span>' : '<span>도전 보상</span>') + '</div>' : '') +
       '</div>';
       if (html) { const btnWrap = card.querySelector('.res-btns'); if (btnWrap) btnWrap.insertAdjacentHTML('beforebegin', html); else card.insertAdjacentHTML('beforeend', html); }
     } catch (e) {}
