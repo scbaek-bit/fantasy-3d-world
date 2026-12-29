@@ -11,6 +11,28 @@ const Sfx = () => window.GameAudio || {};
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const wait = (ms) => new Promise(r => setTimeout(r, ms * (M3._slow || 1)));
 
+/* ---------------- v104(#56495 · 43641): 매치-3 실기기 피드백 — 흰 보드 배경·테두리 제거 · 퍼즐 확대 · 힌트 버튼 딥틸 ---------------- */
+const V104_M3_CSS = [
+  'html.v104m3 body #arcadePlay[data-game="match3"] #match3Hud .m3-wrap,',
+  'html.v104m3 body #arcadePlay.v59[data-game="match3"] #match3Hud.on .m3-wrap { background: transparent !important; background-image: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; }',
+  'html.v104m3 body #arcadePlay[data-game="match3"] #match3Hud #m3Board,',
+  'html.v104m3 body #arcadePlay.v59[data-game="match3"] #match3Hud.on #m3Board { background: transparent !important; background-image: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; }',
+  '@media (orientation: portrait) {',
+  '  html.v104m3 body #arcadePlay.v59[data-game="match3"] #match3Hud.on { padding: calc(var(--v59-top) + 144px) 8px max(8px, env(safe-area-inset-bottom, 0px)) !important; gap: 6px !important; }',
+  '}',
+  'html.v104m3 body #arcadePlay[data-game="match3"] #match3Hud #m3HintBtn,',
+  'html.v104m3 body #arcadePlay.v59[data-game="match3"] #match3Hud.on #m3HintBtn { background: #0F766E !important; background-image: none !important; color: #FFFFFF !important; border: 0 !important; opacity: 1 !important; box-shadow: 0 3px 10px rgba(8, 10, 36, .24) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }',
+  'html.v104m3 body #arcadePlay.v59[data-game="match3"] #match3Hud.on #m3HintBtn:active { box-shadow: 0 1px 6px rgba(8, 10, 36, .24) !important; }'
+].join('\n');
+function injectV104Match3Style(){
+  try {
+    document.documentElement.classList.add('v104m3');
+    if (document.getElementById('v104Match3Style')) return;
+    const st = document.createElement('style'); st.id = 'v104Match3Style'; st.textContent = V104_M3_CSS;
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) {}
+}
+
 const N = 8;
 const M3 = W.arcade.m3 = W.arcade.m3 || { active: false, grid: [], cells: [], stage: 1, runId: 0 };
 
@@ -428,6 +450,53 @@ function startFever(){
   updateHud();
 }
 function fxBanner(text, cls){ const fx = fxLayer(); if (!fx) return; const old = fx.querySelector('.m3-banner'); if (old) try { old.remove(); } catch (e) {} const el = document.createElement('div'); el.className = 'm3-banner ' + (cls || ''); el.textContent = text; fx.appendChild(el); setTimeout(() => { try { el.remove(); } catch (e) {} }, 820 * (M3._slow || 1)); }
+/* ---------------- v104(#56344·#56363): 이중 스티커 POP 글씨 + 합체 히트스톱 + 코인 보너스 토스트 ---------------- */
+function ensurePopText(){
+  if (window.CPL_POP || window.__cplPopReq) return;
+  window.__cplPopReq = 1;
+  try {
+    const sc = document.querySelector('script[src*="petland-match3.js"]');
+    const q = sc && sc.src.indexOf('?') >= 0 ? sc.src.slice(sc.src.indexOf('?')) : '';
+    const el = document.createElement('script'); el.async = true; el.src = 'js/petland-pop-text.js' + q; (document.head || document.documentElement).appendChild(el);
+  } catch (e) {}
+}
+function m3Pop(text, sub, kind, idx, fallbackCls){
+  const P = window.CPL_POP;
+  if (P && typeof P.show === 'function') {
+    try {
+      const wrap = $('.m3-wrap'); const wr = wrap && wrap.getBoundingClientRect ? wrap.getBoundingClientRect() : null;
+      let x = (window.innerWidth || 390) / 2, y = (window.innerHeight || 700) * 0.42;
+      if (wr && wr.width > 0) {
+        if (idx != null) { const c = cellCenter(idx); if (c) { x = wr.left + c.x; y = wr.top + Math.max(6, c.y - c.sz * 0.8); } else { x = wr.left + wr.width / 2; y = wr.top + wr.height * 0.42; } }
+        else { x = wr.left + wr.width / 2; y = wr.top + wr.height * 0.42; }
+      }
+      P.show(text, sub || '', kind || 'combo', x, y);
+      return true;
+    } catch (e) {}
+  }
+  fxBanner(text, fallbackCls || 'combo');
+  return false;
+}
+/* 특수 블록 2개 합체 — 28ms 히트스톱(프레임 정지) + 코인 보너스 토스트 */
+function hitstop(ms){ return new Promise((r) => setTimeout(r, ms == null ? 28 : ms)); }
+const FUSION_COIN = { rainbow2: 12, rainbow: 8, bombbomb: 8, rocketbomb: 6, rocketrocket: 6, prop2: 6, propbomb: 6, propb: 4 };
+function fusionCoinBonus(){
+  const bonus = FUSION_COIN[M3.lastFusion] || 5;
+  M3.fusionCoins = (M3.fusionCoins || 0) + bonus;
+  try { if (D.game) { D.game.coins = (D.game.coins || 0) + bonus; if (typeof D.save === 'function') D.save(); } } catch (e) {}
+  coinToast('코인 보너스 +' + bonus);
+  return bonus;
+}
+function coinToast(text){
+  const wrap = $('.m3-wrap'); if (!wrap) return;
+  let host = wrap.querySelector('.m3-coin-toasts');
+  if (!host) { host = document.createElement('div'); host.className = 'm3-coin-toasts'; host.style.cssText = 'position:absolute;left:50%;top:11%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;z-index:12;'; wrap.appendChild(host); }
+  const el = document.createElement('div'); el.className = 'm3-coin-toast'; el.textContent = text;
+  el.style.cssText = "display:inline-block;padding:5px 12px;border-radius:999px;background:#18181b;color:#FFD43B;border:2px solid #FFFFFF;font:800 13px 'Jalnan','YGJalnan','여기어때 잘난체',sans-serif;letter-spacing:.02em;white-space:nowrap;box-shadow:0 4px 10px rgba(0,0,0,.28);";
+  host.appendChild(el);
+  try { if (el.animate) el.animate([{ opacity: 0, transform: 'translateY(8px) scale(.7)' }, { opacity: 1, transform: 'translateY(0) scale(1.06)', offset: .22 }, { opacity: 1, transform: 'translateY(-4px) scale(1)', offset: .74 }, { opacity: 0, transform: 'translateY(-16px) scale(.96)' }], { duration: 1250, easing: 'ease-out' }); } catch (e) {}
+  setTimeout(() => { try { el.remove(); } catch (e) {} }, 1300);
+}
 
 function goalsDone(){ return M3.goals.every(g => g.got >= g.need); }
 function goalsRemain(){ return M3.goals.reduce((n, g) => n + Math.max(0, g.need - g.got), 0); }
@@ -459,7 +528,7 @@ W.startMatch3 = function(stage){
   { const hudEl = $('#match3Hud'); if (hudEl) hudEl.classList.remove('fever-on'); }
   M3.grid = bd.grid.map((t, i) => newCell(t));
   M3.moves = st.moves; M3.score = 0; M3.combo = 0; M3.maxChain = 0; M3.chain = 0; M3.sel = null;
-  M3.over = false; M3.won = false; M3.busy = false; M3.result = null; M3.time = 0; M3.cleared = 0; M3.specialsMade = 0; M3.cascades = 0; M3.propTriggers = 0; M3.fusions = 0; M3.lastFusion = null;
+  M3.over = false; M3.won = false; M3.busy = false; M3.result = null; M3.time = 0; M3.cleared = 0; M3.specialsMade = 0; M3.cascades = 0; M3.propTriggers = 0; M3.fusions = 0; M3.lastFusion = null; M3.fusionCoins = 0; M3.hitstops = 0;
   // v9.5 (#39927/#39914): 캔디 베이커리 FEVER 미터 — 콤보 캐스케이드로 채우면 8초 ×2 점수!
   M3.fever = 0; M3.feverT = 0; M3.feverCount = 0; M3.lastGain = 0; M3._comboFx = 0;
   M3._idleT = 0; M3._autoHintPair = null; M3._autoHintN = 0; M3._hintT = 0;
@@ -616,7 +685,9 @@ async function resolveCascades(runId, initial){
       if (specialsAct.length && quake) fxQuake(quake >= 2 ? 'md' : 'sm');
       clearArr.forEach((i, k) => { const _c = TART[M3.grid[i].t % TART.length].c; if (k % 2 === 0 || clearArr.length < 6) fxBurst(i, _c, clearArr.length > 12 ? 5 : 7); if (k % 2 === 0) fxGhost(i, _c); });
       if (M3.chain >= 2) {
-        fxBanner('COMBO ×' + M3.chain, 'combo c' + Math.min(6, M3.chain) + (M3.chain >= 5 ? ' hot' : ''));
+        /* v104(#56344·#56363): COMBO ×N — 이중 스티커 POP 글씨(없으면 기존 배너 폴백) */
+        const _csub = M3.chain >= 5 ? '불꽃 연쇄!' : M3.chain >= 3 ? '연쇄 폭발!' : '';
+        m3Pop('COMBO ×' + M3.chain, _csub, 'combo', null, 'combo c' + Math.min(6, M3.chain) + (M3.chain >= 5 ? ' hot' : ''));
         /* v79: 연쇄 타격감 — COMBO 배너 팝에 맞춘 짧은 보드 미세 쉐이크 */
         fxQuake(M3.chain >= 4 ? 'md' : 'sm');
       }
@@ -769,6 +840,10 @@ async function trySwap(a, b){
         fxFusion(bombCnt === 2 ? 'bombbomb' : (bombCnt === 1 ? 'rocketbomb' : 'rocketrocket'), a, b);
       }
     }
+    /* v104(#56344): 특수 블록 2개 합체 — 28ms 히트스톱 + 코인 보너스 토스트 */
+    try { M3.hitstops = (M3.hitstops || 0) + 1; await hitstop(28); } catch (e) {}
+    if (runId !== M3.runId) return false;
+    try { fusionCoinBonus(); } catch (e) {}
     renderBoard();
     await wait(95);
     if (runId !== M3.runId) return false;
@@ -920,7 +995,7 @@ W.match3Hud = function(){
 W.match3State = function(){
   return { active: M3.active, stage: M3.stage, lastStage: M3.stage, N: N, colors: M3.colors || 6, chapter: M3.chapter || 0, moves: M3.moves, score: M3.score, chain: M3.chain, combo: M3.combo, maxChain: M3.maxChain, cascades: M3.cascades,
     goals: (M3.goals || []).map(g => ({ t: g.t, need: g.need, got: g.got })), goalsDone: M3.goals ? goalsDone() : false, goalsRemain: M3.goals ? goalsRemain() : 0,
-    over: !!M3.over, won: !!M3.won, busy: !!M3.busy, sel: M3.sel, cleared: M3.cleared || 0, specialsMade: M3.specialsMade || 0, propTriggers: M3.propTriggers || 0, fusions: M3.fusions || 0, lastFusion: M3.lastFusion || null, fever: Math.round(M3.fever || 0), feverT: +(M3.feverT || 0).toFixed(1), feverCount: M3.feverCount || 0, feverMax: FEVER_DUR,
+    over: !!M3.over, won: !!M3.won, busy: !!M3.busy, sel: M3.sel, cleared: M3.cleared || 0, specialsMade: M3.specialsMade || 0, propTriggers: M3.propTriggers || 0, fusions: M3.fusions || 0, lastFusion: M3.lastFusion || null, fusionCoins: M3.fusionCoins || 0, hitstops: M3.hitstops || 0, fever: Math.round(M3.fever || 0), feverT: +(M3.feverT || 0).toFixed(1), feverCount: M3.feverCount || 0, feverMax: FEVER_DUR,
     grid: (M3.grid || []).map(c => c ? { t: c.t, sp: c.sp || 0 } : null), result: M3.result || null, time: +(M3.time || 0).toFixed(1),
     star2: M3.stageCfg ? M3.stageCfg.star2 : 0, star3: M3.stageCfg ? M3.stageCfg.star3 : 0, movesLeftWarn: M3.moves <= 5 };
 };
@@ -928,6 +1003,7 @@ W.match3State = function(){
 W.match3Debug = {
   fxBeam: fxBeam, fxShock: fxShock, fxZap: fxZap, fxPropArc: fxPropArc, fxBanner: fxBanner, fxQuake: fxQuake, fxBurst: fxBurst, fxFusion: fxFusion, fxFlashScreen: fxFlashScreen, swapPair: function(a, b){ return trySwap(a, b); },
   feverCharge: feverCharge, startFever: startFever, pickPropTarget: pickPropTarget,
+  pop: m3Pop, hitstop: hitstop, coinToast: coinToast, fusionCoinBonus: fusionCoinBonus, ensurePopText: ensurePopText,
   setSlow: function(f){ M3._slow = f || 1; },
   setCell: function(idx, t, sp){ const c = M3.grid[idx]; if (!c) return; c.t = t; c.sp = sp === undefined ? (c.sp || 0) : sp; if (c.sp === 'rainbow') c.rainbowT = null; },
   render: function(){ renderBoard(); updateHud(); },
@@ -937,6 +1013,8 @@ W.match3Debug = {
 
 /* ---------------- 초기 바인딩 ---------------- */
 function bind(){
+  try { ensurePopText(); } catch (e) {}
+  try { injectV104Match3Style(); } catch (e) {}
   const board = $('#m3Board');
   if (board && !board._m3Bound) {
     board._m3Bound = true; let downIdx = null, downT = 0, downX = 0, downY = 0, swiped = false;
@@ -998,5 +1076,6 @@ function bind(){
   }
 }
 
+injectV104Match3Style();
 D.match3Bind = bind;
 })(window.CPL);
