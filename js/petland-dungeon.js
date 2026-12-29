@@ -986,8 +986,12 @@ function dgBossBanner(title, sub, cls, ms){
     if (!el) { el = document.createElement('div'); el.id = 'dgBossBanner'; el.className = 'dg-boss-banner'; el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
     el.innerHTML = '<b></b><span></span>';
     el.querySelector('b').textContent = title || ''; el.querySelector('span').textContent = sub || '';
-    el.className = 'dg-boss-banner on' + (cls ? ' ' + cls : '');
-    clearTimeout(el._t); el._t = setTimeout(() => { try { el.className = 'dg-boss-banner' + (cls ? ' ' + cls : ''); } catch (e) {} }, ms || 2600);
+    const _base = 'dg-boss-banner' + (cls ? ' ' + cls : '');
+    const _show = function(){ try { el.className = _base + ' on'; } catch (e) {} };
+    const _hide = function(){ try { el.className = _base; } catch (e) {} };
+    /* v91(?v=91): 우선순위 큐 — 다른 배지와 동시 노출 금지(최우선 100) */
+    if (D.UI && D.UI.alert) D.UI.alert.show('dgboss', 100, _show, _hide, ms || 2600);
+    else { _show(); clearTimeout(el._t); el._t = setTimeout(_hide, ms || 2600); }
   } catch (e) {}
 }
 function dgStartBossIntro(G2){
@@ -996,7 +1000,7 @@ function dgStartBossIntro(G2){
   G2.bossIntro = { t: 0, dur: 1.9 };
   const fl = (G2.floor || 1);
   dgBossBanner('해골 수호자', fl + '층 대성당 · 성역의 집행자', 'boss', 2400);
-  try { if (D.FX && D.FX.boom) D.FX.boom({ x: window.innerWidth / 2, y: window.innerHeight * 0.36, intensity: 1.2, color: '#FF6A3C', kind: 'flare', sound: 'boom', spread: 1.0 }); } catch (e) {}
+  try { if (D.FX && D.FX.boom) D.FX.boom({ x: window.innerWidth / 2, y: window.innerHeight * 0.36, intensity: 0.7, color: '#F4B63F', kind: 'flare', sound: 'boom', spread: 0.55 }); } catch (e) {}
   try { if (D.Sakuga && G2.scene) D.Sakuga.play(G2.scene, 'ground_slam', { x: B.x, y: 1.4, z: B.z, pal: 'crimson_fury', size: 12 }); } catch (e) {}
   try { window.GameAudio && window.GameAudio.roar && window.GameAudio.roar(); } catch (e) {}
   try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([30, 40, 60]); } catch (e) {}
@@ -1010,7 +1014,7 @@ function dgBossPhase2(G2, B){
   if (G2.fx) { G2.fx.ring(B.x, B.z, { color: 0xff3a22, r0: 1.0, r1: 12, life: 0.8 }); G2.fx.ring(B.x, B.z, { color: 0xffa06a, r0: 0.5, r1: 7, life: 0.55 }); G2.fx.burst(B.x, 2.4, B.z, { color: 0xff5a3a, count: 36, speed: 5.2, up: 3.4, size: 0.4, life: 0.9, tex: 'flame' }); }
   G2.camShake = Math.max(G2.camShake || 0, 0.75);
   dgBossBanner('분노 폭주!', '수호자 · 2페이즈 — 붉은 오라가 타오른다', 'rage', 2400);
-  try { if (D.FX && D.FX.boom) D.FX.boom({ x: window.innerWidth / 2, y: window.innerHeight * 0.4, intensity: 1.6, color: '#E8232E', kind: 'flare', text: 'RAGE!', sound: 'fever', spread: 1.2 }); } catch (e) {}
+  try { if (D.FX && D.FX.boom) D.FX.boom({ x: window.innerWidth / 2, y: window.innerHeight * 0.4, intensity: 0.8, color: '#E84545', kind: 'flare', text: 'RAGE!', size: 16, sound: 'fever', spread: 0.55 }); } catch (e) {}
   try { window.GameAudio && window.GameAudio.roar && window.GameAudio.roar(); } catch (e) {}
   try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([40, 30, 70]); } catch (e) {}
 }
@@ -1085,7 +1089,7 @@ function dgUpdateGimmicks(G2, dt, t, p){
       try { window.GameAudio && window.GameAudio.jingleWin && window.GameAudio.jingleWin(); } catch (e) {}
       try { window.GameAudio && window.GameAudio.victory && window.GameAudio.victory(); } catch (e) {}
       try { if (D.UI && D.UI.toast) D.UI.toast('회복의 샘! HP +' + got + ' (' + Math.round(p.hp) + '/' + Math.round(p.maxHp) + ')', 'good'); } catch (e) {}
-      try { if (D.FX && D.FX.boom) D.FX.boom({ x: window.innerWidth / 2, y: window.innerHeight * 0.42, intensity: 1.0, color: '#5FD8FF', kind: 'flare', sound: 'fever', text: 'HEAL +45%', spread: 1.0 }); } catch (e) {}
+      try { if (D.FX && D.FX.boom) D.FX.boom({ x: window.innerWidth / 2, y: window.innerHeight * 0.42, intensity: 0.6, color: '#5FD8FF', kind: 'flare', sound: 'fever', text: 'HEAL +45%', size: 16, spread: 0.5 }) /* v91: 플로팅 16px 절제 */; } catch (e) {}
       try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([16, 30, 24]); } catch (e) {}
       if (D.UI && D.UI.refreshHud) D.UI.refreshHud();
     }
@@ -1211,9 +1215,9 @@ W.updateDungeon = function(dt, input){
       if (G2.fx) { G2.fx.burst(c.x, 1.6, c.z, { color: 0xffd45e, count: 20, speed: 3.4, up: 3.2, size: 0.4, life: 0.8, tex: 'star' }); G2.fx.ring(c.x, c.z, { color: 0xffd45e, r0: 0.4, r1: 3.0, life: 0.5 }); }
       /* v51(#48885·#48895): 황금 빛줄기 + 컬러 아이콘 바운스 팝 + 수량 + 상승 효과음 */
       if (D.Sakuga) { D.Sakuga.play(G2.scene, 'impact_splash', { x: c.x, y: 1.4, z: c.z, pal: 'impact_amber', size: 4.0 }); D.Sakuga.play(G2.scene, 'critical_hit', { x: c.x, y: 2.0, z: c.z, pal: 'impact_amber', size: 3.4 }); }
-      try { if (D.UI && D.UI.bubbleAt && G2.cam) { const el = document.createElement('div'); el.className = 'dg-chest-pop'; el.innerHTML = '<i class="dg-cp-beam"></i><i class="dg-cp-halo"></i><img src="assets/minigames/v100-extra/item-coin-bag.png?v=54" alt=""><b>코인 <em>+' + gain + '</em></b><b class="dg-cp-candy"><img src="assets/minigames/v100-extra/item-evo-candy.png?v=90" alt="">사탕 <em>+2</em></b>' + (dgEqTxt ? '<b class="dg-cp-gear">' + dgEqTxt + '</b>' : ''); const layer = document.getElementById('emoteLayer'); if (layer) { layer.appendChild(el); const v = new THREE.Vector3(c.x, 2.2, c.z).project(G2.cam); const sx = (v.x * 0.5 + 0.5) * window.innerWidth, sy = (-v.y * 0.5 + 0.5) * window.innerHeight; el.style.left = Math.max(60, Math.min(window.innerWidth - 60, sx)) + 'px'; el.style.top = Math.max(120, Math.min(window.innerHeight - 140, sy)) + 'px'; setTimeout(() => { try { el.remove(); } catch (er) {} }, 1600); } } } catch (er) {}
+      /* v91(?v=91): 보물함 위 3줄 팝업(HP 텍스트 겹침) 제거 → 상단 슬림 1줄 토스트(safe-area + 96px)만 */
       try { window.GameAudio && window.GameAudio.coin && window.GameAudio.coin(); window.GameAudio && window.GameAudio.jingleLevel && window.GameAudio.jingleLevel(); } catch (e) {}
-      if (D.UI && D.UI.toast) D.UI.toast('황금 보물 상자! 코인 +' + gain + ' · 진화 사탕 +2' + (dgEqTxt ? ' · ' + dgEqTxt : ''), 'good');
+      if (D.UI && D.UI.toast) D.UI.toast('보물 상자! 코인 +' + gain + ' · 사탕 +2' + (dgEqTxt ? ' · ' + dgEqTxt : ''), 'good');
       try { window.GameAudio && window.GameAudio.jingleJackpot && window.GameAudio.jingleJackpot(); } catch (e) {}
       if (D.UI && D.UI.refreshHud) D.UI.refreshHud();
       if (c.mesh) c.mesh.visible = false;

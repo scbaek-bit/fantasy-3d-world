@@ -120,8 +120,14 @@ function barFor(i){
 const _v3 = window.THREE ? new THREE.Vector3() : null;
 function project(x, y, z, cam){ if (!_v3 || !cam) return null; _v3.set(x, y, z).project(cam); if (_v3.z > 1) return null; return { x: (_v3.x * 0.5 + 0.5) * window.innerWidth, y: (-_v3.y * 0.5 + 0.5) * window.innerHeight }; }
 function rageBanner(text){
-  try { const ap = document.getElementById('arcadePlay') || document.body; if (V96.banner) V96.banner(ap, text || '분노 폭주! 2페이즈', 'fever'); V96.confetti(ap, 24, ['#E8232E', '#FF8000', '#FFC83D']); V96.sfx('fever'); V96.haptic([20, 30, 20]); } catch (e) {}
-  try { if (D.FX && D.FX.boom) D.FX.boom({ x: window.innerWidth / 2, y: window.innerHeight * 0.4, intensity: 1.6, text: 'RAGE!', color: '#E8232E', sound: 'boom' }); } catch (e) {}
+  /* v91(?v=91): 던전은 dgBossBanner 1개만(겹침 0) · 콘페티/번쩍임 절제 */
+  try {
+    const ap = document.getElementById('arcadePlay') || document.body;
+    const isDg = !!(D.app && D.app.mode === 'dungeon');
+    if (V96.banner && !isDg) V96.banner(ap, text || '분노 폭주! 2페이즈', 'fever');
+    V96.confetti(ap, 10, ['#E84545', '#F4B63F', '#FCFAF7']); V96.sfx('fever'); V96.haptic([20, 30, 20]);
+    if (!isDg && D.FX && D.FX.boom) D.FX.boom({ x: window.innerWidth / 2, y: window.innerHeight * 0.4, intensity: 0.7, text: 'RAGE!', size: 16, color: '#E84545', sound: 'boom', spread: 0.5 });
+  } catch (e) {}
 }
 function pushBar(out, pos, hp, max, kind, name){
   if (!pos || out.length >= 26) return;

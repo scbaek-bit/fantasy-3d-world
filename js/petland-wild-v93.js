@@ -390,7 +390,7 @@ function harvestSnowCrystal(H){
   H.alive = false; H.grp.visible = false; H.respawn = 75; H.harvested = (H.harvested || 0) + 1; WILD.snowHarvested = (WILD.snowHarvested || 0) + 1;
   const g = D.game; const coins = 25 + Math.floor(Math.random() * 26); g.coins += coins; try { D.trackDaily && D.trackDaily('coinsEarned', coins); } catch (e) {}
   g.treats = (g.treats || 0) + 1; try { D.addHeroXp && D.addHeroXp(6); } catch (e) {}
-  floatAt('+' + coins + ' 코인 · 진화 사탕 +1', H.x, 2.0, H.z, '#8fe6ff', true);
+  floatAt('+' + coins + ' 코인', H.x, 2.0, H.z, '#ffe033', true); floatAt('사탕 +1', H.x, 2.45, H.z, '#8fe6ff', true); /* v91: 짧은 단어 2줄 분리 */
   const Fd = W.field; if (Fd && Fd.fx) { Fd.fx.burst(H.x, 1.0, H.z, { color: 0x9fe8ff, count: 18, speed: 2.8, up: 2.6, size: 0.3, life: 0.6, tex: 'star_01' }); Fd.fx.ring(H.x, H.z, { color: 0x7fe0ff, r0: 0.3, r1: 2.2, life: 0.45 }); }
   try { Sfx().jingleWin && Sfx().jingleWin(); } catch (e) {}
   D.save(); UI.refreshHud && UI.refreshHud();
@@ -455,6 +455,15 @@ function raidEnsureBuilt(){
   if (!bn) { bn = document.createElement('div'); bn.id = 'fieldRaidBanner'; bn.className = 'field-raid-banner'; bn.setAttribute('aria-live', 'polite'); (document.getElementById('hud') || document.body).appendChild(bn); }
   R.bannerEl = bn;
 }
+/* v91(?v=91): 돌발 레이드 배지 — 우선순위 큐로 동시 1개만. 다른 배지에 밀리면 대기 후 재개 */
+function raidBannerApply(){ const R = WILD.raid; const el = R && R.bannerEl; if (!el) return; if (D.app && D.app.mode && D.app.mode !== 'field') { el.className = 'field-raid-banner'; return; } /* v91: 필드 밖(던전·오락실)에서는 배지 숨김 */ el.className = R.bannerCls || 'field-raid-banner'; el.innerHTML = R.bannerHtml || ''; }
+function raidBannerHide(){ const R = WILD.raid; const el = R && R.bannerEl; if (el) el.className = 'field-raid-banner'; }
+function raidBannerSet(cls, html){
+  const R = WILD.raid; if (!R || !R.bannerEl) return;
+  R.bannerCls = 'field-raid-banner ' + (cls || ''); R.bannerHtml = html || '';
+  try { if (UI && UI.alert) UI.alert.show('raid', 60, raidBannerApply, raidBannerHide, 0); else raidBannerApply(); } catch (e) { raidBannerApply(); }
+}
+function raidBannerClear(){ try { if (UI && UI.alert) UI.alert.clear('raid'); else raidBannerHide(); } catch (e) {} }
 function raidSpawn(){
   const R = WILD.raid; raidEnsureBuilt(); if (!R.group) return false;
   const Fd = W.field; const P = Fd.player;
@@ -468,7 +477,7 @@ function raidSpawn(){
   R.beam.position.set(spot[0], 17, spot[1]); R.beam.visible = true; R.beam2.position.set(spot[0], 17, spot[1]); R.beam2.visible = true;
   R.ring.position.set(spot[0], 0.07, spot[1]); R.ring.visible = true;
   const dist = Math.round(Math.hypot(spot[0] - P.x, spot[1] - P.z));
-  if (R.bannerEl) { R.bannerEl.className = 'field-raid-banner on spawn'; R.bannerEl.innerHTML = '<span class="frb-kicker">돌발 레이드!</span><b>황금 보물 슬라임</b><em>' + spot[2] + ' ' + dist + 'm</em>'; }
+  raidBannerSet('on spawn', '<span class="frb-kicker">돌발 레이드!</span><b>황금 보물 슬라임</b><em>' + spot[2] + ' ' + dist + 'm</em>');
   try { UI.toast('돌발 레이드! 황금 빛기둥이 가리키는 ' + spot[2] + '쪽으로 가 보세요!', 'good'); } catch (e) {}
   try { const S = window.GameAudio || {}; if (S.horn) S.horn(); if (S.roar) S.roar(); } catch (e) {}
   try { if (Fd.fx) { Fd.fx.ring(spot[0], spot[1], { color: 0xffd45e, r0: 1.2, r1: 7.0, life: 0.8, opacity: 1 }); Fd.fx.burst(spot[0], 2.0, spot[1], { color: 0xffe066, count: 28, speed: 4.2, up: 4.0, size: 0.34, life: 0.8, tex: 'star_01', grav: 4 }); } } catch (e) {}
@@ -524,7 +533,7 @@ function raidKill(){
   floatAt('+' + coins + ' 코인!', E.x, 4.3, E.z, '#ffe033', true);
   floatAt(eqTxt, E.x, 5.1, E.z, '#8fd3ff', true);
   try { UI.toast('황금 보물 슬라임 격파! 코인 +' + coins + ' · 진화 사탕 +' + treats + ' · ' + eqTxt, 'good'); } catch (e) {}
-  R.bannerT = 3.4; if (R.bannerEl) { R.bannerEl.className = 'field-raid-banner on kill'; R.bannerEl.innerHTML = '<span class="frb-kicker">레이드 격파!</span><b>+' + coins + ' 코인</b><em>' + eqTxt + '</em>'; }
+  R.bannerT = 3.4; raidBannerSet('on kill', '<span class="frb-kicker">레이드 격파!</span><b>+' + coins + ' 코인</b><em>' + eqTxt + '</em>');
   try { const S = window.GameAudio || {}; if (S.bossFanfare) S.bossFanfare(); else if (S.victory) S.victory(); if (S.jingleJackpot) S.jingleJackpot(); } catch (e) {}
   try { if (navigator.vibrate && g.settings.vibration !== false) navigator.vibrate([40, 30, 80]); } catch (e) {}
   R.next = 55 + Math.random() * 25; R.killsAtLast = WILD.kills;
@@ -535,14 +544,14 @@ function raidEscape(){
   if (R.beam) R.beam.visible = false; if (R.beam2) R.beam2.visible = false; if (R.ring) R.ring.visible = false; if (R.parts) R.parts.tele.visible = false;
   R.next = 32 + Math.random() * 20; R.killsAtLast = WILD.kills;
   try { UI.toast('황금 슬라임이 보물을 감추고 사라졌어요… 다음 레이드를 노려 보세요!', 'warn'); } catch (e) {}
-  if (R.bannerEl) R.bannerEl.className = 'field-raid-banner';
+  raidBannerClear();
 }
 function raidUpdate(dt, t){
   const R = WILD.raid; const Fd = W.field; const P = Fd.player; const g = D.game;
   if (!R.active && R.dyingT <= 0) {
     R.next -= dt;
     if (R.next <= 0 || (WILD.kills - R.killsAtLast) >= 26) { if (D.app && D.app.mode === 'field') raidSpawn(); }
-    if (R.bannerT > 0) { R.bannerT -= dt; if (R.bannerT <= 0 && R.bannerEl) R.bannerEl.className = 'field-raid-banner'; }
+    if (R.bannerT > 0) { R.bannerT -= dt; if (R.bannerT <= 0) raidBannerClear(); }
     return;
   }
   if (R.dyingT > 0) {
@@ -605,7 +614,7 @@ function raidUpdate(dt, t){
     if (R.bannerEl) {
       const left = Math.max(0, Math.ceil(R.dur - R.t)); const dist = Math.round(dP);
       if (R.t < 3.8) { /* 출현 강조 배너 유지 */ }
-      else { R.bannerEl.className = 'field-raid-banner on live'; R.bannerEl.innerHTML = '<span class="frb-kicker">돌발 레이드</span><b>황금 슬라임</b><em>' + (E.awake ? '교전 중' : (R.spot[2] + ' ' + dist + 'm')) + ' · ' + left + '초</em>'; }
+      else { raidBannerSet('on live', '<span class="frb-kicker">돌발 레이드</span><b>황금 슬라임</b><em>' + (E.awake ? '교전 중' : (R.spot[2] + ' ' + dist + 'm')) + ' · ' + left + '초</em>'); }
     }
   }
 }
@@ -816,7 +825,7 @@ function killMob(M){
     const bCoins = 140 + Math.floor(Math.random() * 60); g.coins += bCoins; g.treats = (g.treats || 0) + 4; try { D.addHeroXp(40); } catch (e) {}
     let eqTxt2 = ''; try { const cls = (g.hero || {}).cls || 'knight'; g.hero.owned = g.hero.owned || {}; const cand = [cls + '_w1', cls + '_s1']; const id0 = cand.find(id => D.EQUIPS_BY_ID && D.EQUIPS_BY_ID[id] && !g.hero.owned[id]); if (id0) { g.hero.owned[id0] = true; const ee = D.EQUIPS_BY_ID[id0]; eqTxt2 = (ee.rarity === 'legend' ? '전설' : ee.rarity === 'epic' ? '영웅' : '희귀') + ' 장비 「' + ee.ko + '」'; } else { g.evoGold = (g.evoGold || 0) + 1; eqTxt2 = '황금 진화 사탕 +1'; } } catch (e) {}
     WILD.snowBossKills = (WILD.snowBossKills || 0) + 1;
-    floatAt('+' + bCoins + ' 코인 · 진화 사탕 +4', M.x, 4.2, M.z, '#8fe6ff', true); floatAt(eqTxt2, M.x, 5.1, M.z, '#ffd84a', true);
+    floatAt('+' + bCoins + ' 코인', M.x, 4.2, M.z, '#ffe033', true); floatAt('사탕 +4', M.x, 4.65, M.z, '#8fe6ff', true); floatAt(eqTxt2, M.x, 5.1, M.z, '#ffd84a', true);
     try { UI.toast('서리 수호자 격파! 코인 +' + bCoins + ' · 진화 사탕 +4 · ' + eqTxt2, 'good'); } catch (e) {}
     try { Sfx().bossFanfare && Sfx().bossFanfare(); Sfx().jingleJackpot && Sfx().jingleJackpot(); } catch (e) {}
   }
@@ -842,7 +851,7 @@ function openChest(C){
   /* v89+: 설원 보물상자(snow)는 코인 90~149 + 진화 사탕 +2 + XP 16 */
   const coins = C.snow ? 90 + Math.floor(Math.random() * 60) : 40 + Math.floor(Math.random() * 50); g.coins += coins; D.trackDaily && D.trackDaily('coinsEarned', coins);
   const tr = C.snow ? (2 + (Math.random() < 0.5 ? 1 : 0)) : (1 + (Math.random() < 0.4 ? 1 : 0)); g.treats = (g.treats || 0) + tr; D.addHeroXp(C.snow ? 16 : 10);
-  floatAt('+' + coins + ' 코인 · 진화 사탕 +' + tr, C.x, 2.2, C.z, C.snow ? '#8fe6ff' : '#ffe033', true);
+  floatAt('+' + coins + ' 코인', C.x, 2.2, C.z, C.snow ? '#8fe6ff' : '#ffe033', true); floatAt('사탕 +' + tr, C.x, 2.65, C.z, '#8fe6ff', true); /* v91: 분리 */
   try { Sfx().jingleJackpot && Sfx().jingleJackpot(); } catch (e) {}
   const Fd = W.field; if (Fd.fx) { Fd.fx.burst(C.x, 1.0, C.z, { color: 0xffe08a, count: 22, speed: 3.0, up: 2.6, size: 0.32, life: 0.7, tex: 'star_01' }); Fd.fx.ring(C.x, C.z, { color: 0xffe08a, r0: 0.3, r1: 2.6, life: 0.5 }); }
   try { Sfx().jingleWin && Sfx().jingleWin(); } catch (e) {}
@@ -853,9 +862,11 @@ function freeCage(Cg){
   const Fd = W.field;
   Cg.grp.children.filter(o => o.geometry && o.geometry.type === 'CylinderGeometry' || (o.geometry && o.geometry.type === 'TorusGeometry')).forEach(o => { o.visible = false; });
   const coins = 20 + Math.floor(Math.random() * 20); g.coins += coins; g.treats += 1;
-  let txt = '구출! +' + coins + ' 코인 · 진화 사탕 +1';
-  if (Math.random() < 0.35) { const pool = D.PET_KEYS.filter(k => !D.hasPet(k)); if (pool.length) { const key = pool[(Math.random() * pool.length) | 0]; const ent = D.grantPet(key); txt += ' · 새 친구 「' + D.PETS[key].ko + '」!'; UI.toast('갇혔던 「' + D.PETS[key].ko + '」를 구출했어요!', 'good'); } }
-  floatAt(txt, Cg.x, 2.2, Cg.z, '#8ce690', true);
+  let petName = '';
+  if (Math.random() < 0.35) { const pool = D.PET_KEYS.filter(k => !D.hasPet(k)); if (pool.length) { const key = pool[(Math.random() * pool.length) | 0]; D.grantPet(key); petName = D.PETS[key].ko; UI.toast('갇혔던 「' + petName + '」를 구출했어요!', 'good'); } }
+  /* v91: 긴 한 줄 → 짧은 단어로 분리(+코인 / 사탕 +1 / 새 친구는 토스트) */
+  floatAt('+' + coins + ' 코인', Cg.x, 2.2, Cg.z, '#8ce690', true); floatAt('사탕 +1', Cg.x, 2.65, Cg.z, '#8fe6ff', true);
+  if (petName) setTimeout(function(){ try { floatAt(petName + ' 구출!', Cg.x, 3.1, Cg.z, '#ffe033', true); } catch (e) {} }, 220);
   if (Fd.fx) { Fd.fx.burst(Cg.x, 1.0, Cg.z, { color: 0x8ce690, count: 20, speed: 2.8, up: 2.6, size: 0.3, life: 0.7, tex: 'star_06' }); Fd.fx.ring(Cg.x, Cg.z, { color: 0x8ce690, r0: 0.3, r1: 2.4, life: 0.5 }); }
   try { Sfx().capturePop && Sfx().capturePop(); } catch (e) {}
   D.save(); UI.refreshHud && UI.refreshHud();

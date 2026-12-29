@@ -277,7 +277,7 @@ function fxQuake(power){
 function fxFlashScreen(color){
   const fx = fxLayer(); if (!fx) return;
   const el = document.createElement('i'); el.className = 'm3-flash'; el.style.setProperty('--fc', color || '#FFE87A'); fx.appendChild(el);
-  setTimeout(() => { try { el.remove(); } catch (e) {} }, 460 * (M3._slow || 1));
+  setTimeout(() => { try { el.remove(); } catch (e) {} }, 300 * (M3._slow || 1)); /* v91: 섬광 0.3초 이내 */
 }
 /* v89: 특수 블록 2개 합체 전용 빅 연출 — 전용 배너 + 화면 쉐이크(강) + 컬러 빔/스파크 버스트 */
 function fxFusion(kind, a, b){

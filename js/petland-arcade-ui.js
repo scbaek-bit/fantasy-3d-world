@@ -4,14 +4,14 @@ window.CPL = window.CPL || {};
 'use strict';
 const W = D.W, UI = D.UI;
 const AUI = UI.arcade = {};
-/* v90(?v=90): 프레임 루프 GC 절감 — querySelector 캐시(연결이 끊긴 노드만 재조회) */
+/* v90(?v=91): 프레임 루프 GC 절감 — querySelector 캐시(연결이 끊긴 노드만 재조회) */
 const _elCache = new Map();
 const $ = (s) => { let e = _elCache.get(s); if (e && e.isConnected) return e; e = document.querySelector(s); if (e) _elCache.set(s, e); else _elCache.delete(s); return e; };
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=90'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=91'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -496,7 +496,7 @@ AUI.renderSurvivalHud = function(sv){
   }
   // v53: 스크립트 미니 웨이브 경고 배너 · 진화 완성 축하 배너
   const _bnHide = sv.paused === 'draft' || sv.paused === 'chest' || sv.paused === 'offer';
-  const bn = $('#svBanner'); if (bn) { const b = _bnHide ? null : sv.banner; if (b) { bn.className = 'sv-banner on ' + (b.kind || ''); const b1 = bn.querySelector('b'), b2 = bn.querySelector('span'); if (b1 && b1.textContent !== b.text) b1.textContent = b.text; if (b2 && b2.textContent !== b.sub) b2.textContent = b.sub; if (b.kind === 'chapter') { try { bn.setAttribute('data-ch', String(b.idx != null ? b.idx : (sv.chapterIdx != null ? sv.chapterIdx : ''))); } catch (e) {} } } else bn.className = 'sv-banner'; }
+  const bn = $('#svBanner'); if (bn) { const b = (_bnHide || sv.evoBanner) ? null : sv.banner; /* v91: 진화 배너와 동시 노출 금지(1개만) */ if (b) { bn.className = 'sv-banner on ' + (b.kind || ''); const b1 = bn.querySelector('b'), b2 = bn.querySelector('span'); if (b1 && b1.textContent !== b.text) b1.textContent = b.text; if (b2 && b2.textContent !== b.sub) b2.textContent = b.sub; if (b.kind === 'chapter') { try { bn.setAttribute('data-ch', String(b.idx != null ? b.idx : (sv.chapterIdx != null ? sv.chapterIdx : ''))); } catch (e) {} } } else bn.className = 'sv-banner'; }
   const eb = $('#svEvoBanner'); if (eb) { const b = _bnHide ? null : sv.evoBanner; if (b) { eb.className = 'sv-evobanner on'; const b1 = eb.querySelector('b'), b2 = eb.querySelector('span'); if (b1 && b1.textContent !== b.text) b1.textContent = b.text; if (b2 && b2.textContent !== b.name) b2.textContent = b.name; } else eb.className = 'sv-evobanner'; }
   // v53: LEVEL UP 더보기 펼침 시 하단 페이드 + 스크롤 힌트
   { const dEl = $('#svDraft'); const hint = $('#svDraftMore'); if (dEl) { const more = dEl.classList.contains('on') && dEl.scrollHeight > dEl.clientHeight + 6 && (dEl.scrollTop + dEl.clientHeight < dEl.scrollHeight - 8); dEl.classList.toggle('has-more', !!more); if (hint) hint.classList.toggle('on', !!more); if (!dEl._sbBound) { dEl._sbBound = true; dEl.addEventListener('scroll', () => { const m2 = dEl.scrollHeight > dEl.clientHeight + 6 && (dEl.scrollTop + dEl.clientHeight < dEl.scrollHeight - 8); dEl.classList.toggle('has-more', m2); if (hint) hint.classList.toggle('on', m2); }, { passive: true }); } } }
@@ -992,7 +992,7 @@ AUI.updateArenaFx = function(){
   // 플로팅 숫자
   (Ar.floats || []).forEach(f => {
     const u = f.t / f.max; const el = place('afx-float' + (f.big ? ' big' : ''), esc(f.text), f.x, f.y + u * 1.1, f.z);
-    el.style.color = f.color; el.style.opacity = Math.max(0, 1 - u * u).toFixed(2); el.style.fontSize = (f.big ? 30 : 20) * (1 + 0.25 * Math.max(0, 1 - f.t * 8)) + 'px';
+    el.style.color = f.color; el.style.opacity = Math.max(0, 1 - u * u).toFixed(2); el.style.fontSize = (f.big ? 18 : 15) * (1 + 0.18 * Math.max(0, 1 - f.t * 8)) + 'px'; /* v91: 아레나 플로팅 텍스트 절제 */
   });
   for (let i = used; i < pool.length; i++) { if (pool[i].style.display !== 'none') pool[i].style.display = 'none'; }
   // 콤보 · 완벽 플래시 · 스피드라인

@@ -1297,23 +1297,21 @@ function updateRush(dt, input){
     R.recoil = 1;
     const per = vis.pellets || 1;
     for (let s = 0; s < streams; s++) {
-      const colI = streams === 1 ? 0 : Math.round(s * (Math.min(cols, nSq) - 1) / (streams - 1));
-      const ox = R.squadX + (colI - (cols - 1) / 2) * 0.8;
+      /* v91(#54883): 총알 시작 위치 완전 대칭 중앙 정렬 — streams/OVERDRIVE 때 한쪽 쏠림 제거 */
+      const ox = R.squadX + (s - (streams - 1) / 2) * 0.62;
       for (let pi = 0; pi < per; pi++) {
         const b = R.bullets.find(q => !q.alive) || (R.bullets.length < R.bulletCap ? (R.bullets.push({ alive: false, x: 0, z: 0 }) && R.bullets[R.bullets.length - 1]) : null);
         if (!b) continue;
-        b.alive = true; b.ox = ox; b.x = ox + rnd(-0.05, 0.05); b.z = -0.55 + rnd(-0.06, 0.06); b.pz = b.z;
+        b.alive = true; b.ox = ox; b.x = ox + rnd(-0.04, 0.04); b.z = -0.85 + rnd(-0.04, 0.04); b.pz = b.z; /* v91(#54883): 캐릭터 앞 총구에서 출발 */
         b.wid = R.weapon || null; b.kind = vis.kind; b.col = R.odT > 0 ? 0xffd23a : vis.col; /* v88: OVERDRIVE 황금 탄막 */ b.spd = vis.spd; b.ph = rnd(0, TAU); b.trail = vis.trail != null ? vis.trail : 0.1; b.weave = vis.weave || 0; b.wave = !!vis.wave;
         b.dmg = Math.round((vis.dmg || 1) * (1 + ((R.lv || 1) - 1) * 0.05) * (1 + (R.wLv || 0) * 0.12) * 10) / 10; b.hitR = vis.hitR || 0.62; b.pierce = vis.pierce != null ? vis.pierce : 0; b.splash = vis.splash || 0; b.life = vis.life != null ? vis.life : 3; b.hitIds = null; b._firstHit = null;
         b.kbK = vis.kbK || 1; b.freeze = vis.freeze || 0; b.chain = vis.chain || 0; b.chainR = vis.chainR || 0; b._chained = false; /* v84: 넉백·빙결·번개 사슬 */
         b.vx = per > 1 ? (pi - (per - 1) / 2) * (vis.spread || 0.12) * (vis.spd || 40) : 0;
       }
     }
-    if (R.fx) { /* v50(#48627): 총구 섬광 */
-      const mx = R.squadX + ((streams - 1) / 2 - (cols - 1) / 2) * 0;
-      R.fx.burst(R.squadX, 1.12, -0.5, { color: vis.col || 0xffb23a, count: 11, speed: 2.6, up: 1.2, size: 0.34, life: 0.15, tex: 'star_01' });
-      R.fx.burst(R.squadX, 1.05, -0.62, { color: 0xffffff, count: 5, speed: 1.7, up: 0.6, size: 0.26, life: 0.1, tex: 'glow' });
-      R.fx.ring(R.squadX, -0.55, { color: vis.col || 0xffb23a, r0: 0.1, r1: 1.3, life: 0.16, opacity: 0.9 });
+    if (R.fx) { /* v91(#54883): 절제된 총구 스파크 — 거대 링 삭제, 작은 스파크 2~3개만 */
+      R.fx.burst(R.squadX, 1.08, -0.85, { color: vis.col || 0xffb23a, count: 3, speed: 1.6, up: 0.7, size: 0.14, life: 0.08, tex: 'star_01' });
+      R.fx.burst(R.squadX, 1.04, -0.88, { color: 0xffffff, count: 2, speed: 1.1, up: 0.4, size: 0.12, life: 0.07, tex: 'glow' });
     }
     try { Sfx().rushShoot && Sfx().rushShoot(); } catch (e) {}
   }

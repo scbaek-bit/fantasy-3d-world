@@ -369,7 +369,7 @@ V96.fever = function(el, on, label){
     clearTimeout(el._v96feverT); el._v96feverT = setTimeout(() => { b.classList.remove('show'); }, 1600);
   }
 };
-V96.banner = function(el, text, cls){ if (!el) return; const b = document.createElement('div'); b.className = 'v96-banner ' + (cls || ''); b.textContent = text; el.appendChild(b); setTimeout(() => { try { b.remove(); } catch (e) {} }, 900); };
+V96.banner = function(el, text, cls){ if (!el) return; /* v91(?v=91): 동시 배지 1개 — 이전 .v96-banner 즉시 교체 */ try { el.querySelectorAll('.v96-banner').forEach(function(o){ o.remove(); }); } catch (e) {} const b = document.createElement('div'); b.className = 'v96-banner ' + (cls || ''); b.textContent = text; el.appendChild(b); setTimeout(() => { try { b.remove(); } catch (e) {} }, 1100); };
 V96.ensureLayer = function(id){
   let el = document.getElementById(id); if (el) return el;
   const host = document.getElementById('arcadePlay') || document.body;

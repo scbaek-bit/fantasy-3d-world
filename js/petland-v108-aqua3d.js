@@ -893,25 +893,27 @@ function frame(dt){
     /* v89: FRENZY 황금 수조 빛 DOM 오버레이 (screen 합성) */
     try {
       if (!A3.fzGlowEl || !A3.fzGlowEl.parentNode) { const st0 = A3.canvas && A3.canvas.parentNode; if (st0) { const el0 = document.createElement('div'); el0.className = 'a3-fz-glow'; el0.setAttribute('aria-hidden', 'true'); st0.appendChild(el0); A3.fzGlowEl = el0; } }
-      if (A3.fzGlowEl) A3.fzGlowEl.style.opacity = (Math.max(0, Math.min(1, fz)) * 0.95).toFixed(3);
+      if (A3.fzGlowEl) A3.fzGlowEl.style.opacity = (Math.max(0, Math.min(1, fz)) * 0.16).toFixed(3); /* v91: 화면 전체 노랑 → 은은한 가장자리 틴트(≤0.16) */
     } catch (e3) {}
     const bm = A3.biome;
     if (bm) {
       if (!A3._fzc) { A3._fzc = new THREE.Color(); A3._fzc2 = new THREE.Color(); }
       const c0 = A3._fzc, c1 = A3._fzc2;
       if (fz > 0.003) {
-        const pulse = 0.86 + 0.14 * Math.sin(t * 9);
-        if (A3.sun) { c0.setHex(bm.sun); c1.setHex(0xffe066); A3.sun.color.copy(c0).lerp(c1, fz); A3.sun.intensity = +(bm.sunInt * 1.50 * (1 + fz * 0.55 * pulse)).toFixed(3); }
-        if (A3.hemi) { c0.setHex(bm.hemiSky); c1.setHex(0xfff0b0); A3.hemi.color.copy(c0).lerp(c1, fz); c0.setHex(bm.hemiGround); c1.setHex(0xffc040); A3.hemi.groundColor.copy(c0).lerp(c1, fz); A3.hemi.intensity = +(bm.hemiInt * 0.78 * (1 + fz * 0.35)).toFixed(3); }
-        if (scene.fog) { c0.setHex(bm.fog); c1.setHex(0xe6a828); scene.fog.color.copy(c0).lerp(c1, fz * 0.95); }
-        if (scene.background && scene.background.isColor) { c0.setHex(bm.bg); c1.setHex(0x8a6414); scene.background.copy(c0).lerp(c1, fz * 0.95); }
-        if (A3.surface && A3.surface.material) { c0.setHex(bm.surface); c1.setHex(0xffe070); A3.surface.material.color.copy(c0).lerp(c1, fz); }
-        if (A3.floor && A3.floor.material && A3.floor.material.color) { c0.setHex(bm.sand); c1.setHex(0xffe08a); A3.floor.material.color.copy(c0).lerp(c1, fz * 0.85); }
-        if (A3.vignette && A3.vignette.material && A3.vignette.material.color) { c0.setHex(bm.vignette); c1.setHex(0xffd45e); A3.vignette.material.color.copy(c0).lerp(c1, fz); }
-        if (A3.backdrop && A3.backdrop.material && A3.backdrop.material.color) { c0.setHex(bm.backdrop); c1.setHex(0xb8881e); A3.backdrop.material.color.copy(c0).lerp(c1, fz); }
-        if (A3.skirt && A3.skirt.material && A3.skirt.material.color) { c0.setHex(bm.skirt); c1.setHex(0x9a7018); A3.skirt.material.color.copy(c0).lerp(c1, fz); }
-        if (A3.rayMat && A3.rayMat.color) { c0.setHex(bm.ray); c1.setHex(0xffe066); A3.rayMat.color.copy(c0).lerp(c1, fz); }
-        for (let _ci = 0; _ci < A3.caustics.length; _ci++) { try { const cm = A3.caustics[_ci].m.material; c0.setHex(bm.caustic); c1.setHex(0xffd75e); cm.color.copy(c0).lerp(c1, fz); } catch (e2) {} }
+        /* v91(?v=91): 과한 노란 클리핑 → 따뜻한 햇살 골드로 절제 (보간량 ×0.38 · 강도 소폭만) */
+        const pulse = 0.90 + 0.10 * Math.sin(t * 9);
+        const fzl = fz * 0.38;
+        if (A3.sun) { c0.setHex(bm.sun); c1.setHex(0xffdf8a); A3.sun.color.copy(c0).lerp(c1, fzl); A3.sun.intensity = +(bm.sunInt * 1.50 * (1 + fz * 0.16 * pulse)).toFixed(3); }
+        if (A3.hemi) { c0.setHex(bm.hemiSky); c1.setHex(0xfff3d0); A3.hemi.color.copy(c0).lerp(c1, fzl); c0.setHex(bm.hemiGround); c1.setHex(0xf0c060); A3.hemi.groundColor.copy(c0).lerp(c1, fzl); A3.hemi.intensity = +(bm.hemiInt * 0.78 * (1 + fz * 0.10)).toFixed(3); }
+        if (scene.fog) { c0.setHex(bm.fog); c1.setHex(0xf2d28a); scene.fog.color.copy(c0).lerp(c1, fz * 0.32); }
+        if (scene.background && scene.background.isColor) { c0.setHex(bm.bg); c1.setHex(0xe8d08a); scene.background.copy(c0).lerp(c1, fz * 0.28); }
+        if (A3.surface && A3.surface.material) { c0.setHex(bm.surface); c1.setHex(0xffe9a8); A3.surface.material.color.copy(c0).lerp(c1, fzl); }
+        if (A3.floor && A3.floor.material && A3.floor.material.color) { c0.setHex(bm.sand); c1.setHex(0xffe4a0); A3.floor.material.color.copy(c0).lerp(c1, fz * 0.30); }
+        if (A3.vignette && A3.vignette.material && A3.vignette.material.color) { c0.setHex(bm.vignette); c1.setHex(0xf4b63f); A3.vignette.material.color.copy(c0).lerp(c1, fz * 0.50); }
+        if (A3.backdrop && A3.backdrop.material && A3.backdrop.material.color) { c0.setHex(bm.backdrop); c1.setHex(0xd9b45a); A3.backdrop.material.color.copy(c0).lerp(c1, fz * 0.28); }
+        if (A3.skirt && A3.skirt.material && A3.skirt.material.color) { c0.setHex(bm.skirt); c1.setHex(0xc09a3c); A3.skirt.material.color.copy(c0).lerp(c1, fz * 0.28); }
+        if (A3.rayMat && A3.rayMat.color) { c0.setHex(bm.ray); c1.setHex(0xffe08a); A3.rayMat.color.copy(c0).lerp(c1, fzl); }
+        for (let _ci = 0; _ci < A3.caustics.length; _ci++) { try { const cm = A3.caustics[_ci].m.material; c0.setHex(bm.caustic); c1.setHex(0xffdf80); cm.color.copy(c0).lerp(c1, fzl); } catch (e2) {} }
         A3._fzWas = true;
       } else if (A3._fzWas) {
         if (A3.sun) { A3.sun.color.setHex(bm.sun); A3.sun.intensity = +(bm.sunInt * 1.50).toFixed(3); }
@@ -931,7 +933,7 @@ function frame(dt){
   } catch (e) { A3.fzErr = String(e && e.message || e); }
 
   /* --- 환경 애니메이션 (① 툰 명암 수조) --- */
-  if (A3.rayMat) A3.rayMat.opacity = (0.032 + 0.014 * Math.sin(t * 0.9) + 0.006 * Math.sin(t * 2.7)) + 0.05 * (A3.fzAmt || 0); /* v80: 햇빛 기둥 미세 변조 · v89 FRENZY 황금 광선 */
+  if (A3.rayMat) A3.rayMat.opacity = (0.032 + 0.014 * Math.sin(t * 0.9) + 0.006 * Math.sin(t * 2.7)) + 0.018 * (A3.fzAmt || 0); /* v80: 햇빛 기둥 미세 변조 · v91 FRENZY 광선 절제 */
   /* v80(§16): 수면 갓레이/코스틱 반짝임 — 수면 부근 트윙클 스프라이트 */
   if (A3.surfSparkles) for (let i = 0; i < A3.surfSparkles.length; i++) { const q = A3.surfSparkles[i]; const tw = Math.sin(t * q.spd * 2.2 + q.ph); const on = tw > 0.15; q.sp.visible = on; if (on) { q.sp.material.opacity = (tw - 0.15) * 0.85; q.sp.position.x = q.x0 + Math.sin(t * 0.4 + q.ph) * 0.6; } }
   for (let i = 0; i < A3.rays.length; i++) { const r = A3.rays[i]; r.rotation.z = Math.sin(t * 0.35 + i * 1.1) * 0.035 + (r.userData && r.userData.rz || 0); }

@@ -206,23 +206,26 @@ SAI.questRewardPopup = function(q, r, nextQ){
     if (r.treats) chips.push('<span class="qrp-chip s"><img src="assets/minigames/v100-extra/item-evo-candy.png' + QV + '" alt="" draggable="false">진화 사탕 +' + r.treats + '</span>');
     if (r.xp) chips.push('<span class="qrp-chip x"><img src="assets/artpack/suika/star.webp' + QV + '" alt="" draggable="false">모험가 XP +' + r.xp + '</span>');
     el.innerHTML = '<div class="qrp-in"><div class="qrp-ico"><img src="assets/artpack/milestones/grand_trophy.webp' + QV + '" alt="" draggable="false"></div><div class="qrp-body"><span class="qrp-kicker">STORY QUEST CLEAR!</span><b class="qrp-title">' + esc(q.ko) + '</b><div class="qrp-chips">' + chips.join('') + '</div>' + (nextQ ? '<span class="qrp-next">다음 미션 자동 연결 ▶ ' + esc(nextQ.ko) + '</span>' : '') + '</div></div>';
-    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
-    clearTimeout(el._t); el._t = setTimeout(() => { try { el.classList.remove('on'); } catch (e) {} }, 3400);
+    /* v91(?v=91): 우선순위 큐 — 다른 배지(레이드/보스)와 동시 노출 금지, 1개씩 교대 */
+    const _show = function(){ try { el.classList.add('on'); } catch (e) {} };
+    const _hide = function(){ try { el.classList.remove('on'); } catch (e) {} };
+    if (UI && UI.alert) UI.alert.show('quest', 90, _show, _hide, 3400);
+    else { el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(_hide, 3400); }
   } catch (e) {}
 };
 SAI.questFanfare = function(){
   try {
     const Fd = W.field; const P = Fd && Fd.player;
-    if (D.FX && D.FX.boomAt && Fd && P && Fd.cam) D.FX.boomAt({ x: P.x, y: 1.35, z: P.z }, Fd.cam, { intensity: 1.25, color: '#FFC83D', kind: 'star', sound: 'fever', spread: 0.85 });
-    else if (D.FX && D.FX.boom) D.FX.boom({ x: window.innerWidth / 2, y: window.innerHeight * 0.6, intensity: 1.25, color: '#FFC83D', kind: 'star', sound: 'fever', spread: 0.9 });
+    if (D.FX && D.FX.boomAt && Fd && P && Fd.cam) D.FX.boomAt({ x: P.x, y: 1.35, z: P.z }, Fd.cam, { intensity: 0.75, color: '#F4B63F', kind: 'star', sound: 'fever', spread: 0.5 }); /* v91: 과한 폭발 축소 */
+    else if (D.FX && D.FX.boom) D.FX.boom({ x: window.innerWidth / 2, y: window.innerHeight * 0.6, intensity: 0.75, color: '#F4B63F', kind: 'star', sound: 'fever', spread: 0.55 });
   } catch (e) {}
   try {
     const Fd = W.field; const P = Fd && Fd.player;
     if (Fd && Fd.scene && P && Fd.fx) {
-      Fd.fx.ring(P.x, P.z, { color: 0xffd23a, r0: 0.4, r1: 4.6, life: 0.6, opacity: 1 });
-      Fd.fx.ring(P.x, P.z, { color: 0xfff3c4, r0: 0.2, r1: 2.6, life: 0.45, opacity: 0.95 });
-      Fd.fx.burst(P.x, 1.3, P.z, { color: 0xffe066, count: 26, speed: 3.6, up: 4.2, size: 0.3, life: 0.8, tex: 'star_01', grav: 6 });
-      if (D.Sakuga && W.svSak) W.svSak(Fd.scene, 'ko_finisher', { x: P.x, y: 1.7, z: P.z, pal: 'impact_amber', size: 5.6, add: true });
+      /* v91: 흰 링 제거 · 골드 링 1겹(2.6m) · 별가루 12개로 절제 */
+      Fd.fx.ring(P.x, P.z, { color: 0xf4b63f, r0: 0.4, r1: 2.6, life: 0.5, opacity: 0.8 });
+      Fd.fx.burst(P.x, 1.3, P.z, { color: 0xffe066, count: 12, speed: 3.0, up: 3.6, size: 0.26, life: 0.7, tex: 'star_01', grav: 6 });
+      if (D.Sakuga && W.svSak) W.svSak(Fd.scene, 'ko_finisher', { x: P.x, y: 1.7, z: P.z, pal: 'impact_amber', size: 3.2, add: true });
     }
   } catch (e) {}
   try { const S = Sfx(); if (S.bossFanfare) S.bossFanfare(); else if (S.victory) S.victory(); if (S.jingleWin) setTimeout(() => { try { Sfx().jingleWin(); } catch (e) {} }, 220); } catch (e) {}
@@ -263,7 +266,7 @@ SAI.progress = function(key, n){
     /* v88: 보상 팝업 + 3D 팡파르 + 다음 미션 즉시 자동 연결 */
     let nextQ = null; try { nextQ = SAI.pickQuest(true); } catch (e) {}
     S._lastReward = { id: q.id, ko: q.ko, reward: Object.assign({}, r), next: nextQ ? nextQ.id : null, at: Date.now() };
-    try { V96.sfx('win'); V96.confetti(document.body, 38); } catch (e) {}
+    try { V96.sfx('win'); V96.confetti(document.body, 12); } catch (e) {} /* v91: 콘페티 남발 축소 38→12 */
     try { SAI.questFanfare(); } catch (e) {}
     try { SAI.questRewardPopup(q, r, nextQ); } catch (e) {}
     try { SAI.renderQuest(true); } catch (e) {}

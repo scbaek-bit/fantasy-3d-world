@@ -132,7 +132,10 @@ UI.updateEmotes = function(dt){
   for (let i = UI._floats.length - 1; i >= 0; i--) {
     const f = UI._floats[i]; f.t += dt; if (f.t >= f.dur) { try { f.el.remove(); } catch (e) {} UI._floats.splice(i, 1); continue; }
     v.set(f.x, f.y, f.z).project(f.cam); const u = f.t / f.dur;
-    const sx = (v.x * 0.5 + 0.5) * Wd, sy = (-v.y * 0.5 + 0.5) * Hd;
+    /* v91(?v=91): 보상 플로팅 텍스트가 화면 좌우·상하 밖으로 잘리지 않게 가장자리 클램프 */
+    if (!f._hw) { f._hw = Math.min(Wd * 0.34, (f.el.offsetWidth || 80) / 2 + 8); f._hh = (f.el.offsetHeight || 24) / 2 + 6; }
+    const _sx0 = (v.x * 0.5 + 0.5) * Wd, _sy0 = (-v.y * 0.5 + 0.5) * Hd;
+    const sx = Math.min(Wd - f._hw, Math.max(f._hw, _sx0)), sy = Math.min(Hd - f._hh - 70, Math.max(Hd * 0.09 + f._hh, _sy0));
     /* v80(§16): 스케일 팝 1.45×→1.0× (0.16s ease-out) · 포물선 상승(위로 솟았다가 살짝 가라앉음) · 좌우 드리프트 */
     const _pu = Math.min(1, f.t / 0.16); const _ps = 1 + ((f.crit ? 0.55 : 0.45) * Math.pow(1 - _pu, 2));
     const _ay = f.crit ? (70 * u - 36 * u * u) : (48 * u - 14 * u * u);

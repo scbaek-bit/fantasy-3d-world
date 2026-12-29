@@ -8,7 +8,7 @@ window.CPL = window.CPL || {};
 (function(D){
 'use strict';
 const W = D.W, UI = D.UI, V96 = D.V96;
-/* v90(?v=90): querySelector 캐시 — 매 프레임 호출 GC 절감 (연결 끊긴 노드만 재조회) */
+/* v90(?v=91): querySelector 캐시 — 매 프레임 호출 GC 절감 (연결 끊긴 노드만 재조회) */
 const _elCache = new Map();
 const $ = (s) => { let e = _elCache.get(s); if (e && e.isConnected) return e; e = document.querySelector(s); if (e) _elCache.set(s, e); else _elCache.delete(s); return e; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -629,6 +629,8 @@ function aqBoost(G){
 function aqBanner(G, text, sub, color, dur){
   G.banner = { text: text, sub: sub || '', color: color || '#FFE066', t: 0, dur: dur || 1.9 };
 }
+/* v91(?v=91): 배지 기준 y — 상단 초슬림 HUD(168px) 아래 · 화면 비율 보정 */
+function aqBannerY(){ const _vh = Math.max(1, window.innerHeight || 844); return Math.max(168 * AQH / _vh + 30, 196); }
 function aqBoom(G, lx, ly, o){
   try {
     if (!G || G.over) return; /* v82: 판이 끝난 뒤(결과 모달)에는 버스트를 더 띄우지 않는다 */
@@ -1344,22 +1346,22 @@ function aqDraw(G){
     const gr = x.createLinearGradient(0, 0, 0, AQH); gr.addColorStop(0, 'rgba(255,214,90,' + (0.10 + 0.05 * Math.sin(G.t * 8)) + ')'); gr.addColorStop(1, 'rgba(255,214,90,0.03)');
     x.fillStyle = gr; x.fillRect(0, 0, AQW, AQH); x.restore();
   }
-  if (G.frenzy) { x.save(); x.fillStyle = 'rgba(255,214,74,' + (0.07 + 0.04 * Math.sin(G.t * 9)) + ')'; x.fillRect(0, 0, AQW, AQH); x.restore(); x.save(); x.strokeStyle = 'rgba(255,215,94,' + (0.45 + 0.3 * Math.sin(G.t * 9)) + ')'; x.lineWidth = 6; V96.rr(x, 3, 3, AQW - 6, AQH - 6, 18); x.stroke(); x.restore(); }
-  if (G.flash > 0) { x.fillStyle = 'rgba(255,240,170,' + (G.flash * 0.35) + ')'; x.fillRect(0, 0, AQW, AQH); }
+  if (G.frenzy) { x.save(); x.fillStyle = 'rgba(255,214,74,' + (0.03 + 0.015 * Math.sin(G.t * 9)) + ')'; x.fillRect(0, 0, AQW, AQH); x.restore(); x.save(); x.strokeStyle = 'rgba(244,182,63,' + (0.20 + 0.10 * Math.sin(G.t * 9)) + ')'; x.lineWidth = 3; V96.rr(x, 3, 3, AQW - 6, AQH - 6, 18); x.stroke(); x.restore(); } /* v91: 2D 폴백 틴트 절제 */
+  if (G.flash > 0) { x.fillStyle = 'rgba(255,240,170,' + (G.flash * 0.16) + ')'; x.fillRect(0, 0, AQW, AQH); } /* v91: 섬광 ≤ 0.16 */
   } /* end if (!_u3) */
 
   /* v55(#43309): 라이벌 이름·cm 색상 이름표 — 3D/2D 어느 쪽이든 같은 visK 비율로 색을 그린다 (초록=먹이 · 노랑=비슷 · 빨강=천적) */
   try { aqDrawLabels(x, G); } catch (e) {}
 
   /* 9) 팝 텍스트 */
-  const _bnY9 = G.banner ? Math.max(300, AQH * 0.30) : -9999;
+  const _bnY9 = G.banner ? aqBannerY() : -9999;
   for (let i = 0; i < G.pops.length; i++) {
     const q = G.pops[i]; const u = q.t / q.dur;
     x.save(); x.globalAlpha = clamp(1 - u * u, 0, 1); x.font = "800 " + (q.size || 18) + "px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
     /* v46(#47234): 팝 글씨 — 두꺼운 4px 외곽선이 작은 글자를 뭉개던 문제 → 크기에 비례한 얇은 외곽선 + 또렷한 흰 글씨 */
     const qtw = x.measureText(q.text).width; const qx = clamp(q.x, 48 + qtw / 2, AQW - 48 - qtw / 2), qy = Math.max(36, q.y - u * 30);
     /* v55(#43309): 배너 글씨와 겹치는 팝은 배너가 뜬 동안 숨김 — 글자 겹침 0 */
-    if (G.banner && qy > _bnY9 - 38 - (q.size || 18) * 0.55 && qy < _bnY9 + 58 + (q.size || 18) * 0.55) { x.restore(); continue; }
+    if (G.banner && qy > _bnY9 - 22 - (q.size || 18) * 0.55 && qy < _bnY9 + 22 + (q.size || 18) * 0.55) { x.restore(); continue; }
     x.lineWidth = Math.max(2.4, (q.size || 18) * 0.17); x.strokeStyle = 'rgba(8,30,56,0.92)'; x.lineJoin = 'round'; x.strokeText(q.text, qx, qy);
     x.fillStyle = q.c || '#fff'; x.fillText(q.text, qx, qy); x.restore();
   }
@@ -1367,16 +1369,25 @@ function aqDraw(G){
   /* 10) HUD */
   aqDrawHud(x, G);
 
-  /* 11) 배너 */
+  /* 11) 배너 — v91(?v=91): 거대 30px 텍스트 → 딥틸 슬림 1줄 배지 (DESIGN-RULES 2단계 · 높이 32 logical) */
   if (G.banner) {
     const bn = G.banner; const u = bn.t / bn.dur;
     const a = u > 0.78 ? clamp((1 - u) / 0.22, 0, 1) : Math.min(1, u / 0.12);
-    const sc = u < 0.14 ? 0.7 + (u / 0.14) * 0.38 : 1.08 - Math.min(0.08, (u - 0.14) * 0.4);
-    x.save(); x.globalAlpha = a; x.translate(AQW / 2, Math.max(300, AQH * 0.30)); x.scale(sc * 0.78, sc * 0.78); /* v55(#43309): 배너 y 0.24→0.30 — 코인/강화 칩·버프 칩과 겹침 제거, 부화 팝업(0.42) 위 여유 */
-    x.font = "800 30px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.lineWidth = 8; x.strokeStyle = '#08223a'; x.lineJoin = 'round'; x.strokeText(bn.text, 0, 0);
-    x.fillStyle = bn.color; x.fillText(bn.text, 0, 0);
-    if (bn.sub) { x.font = "700 13px 'Jalnan', sans-serif"; x.lineWidth = 5; x.strokeText(bn.sub, 0, 38); x.fillStyle = '#EAFBFF'; x.fillText(bn.sub, 0, 38); } /* v10.10(?v=41): 제목(30px)과 부제 겹침 제거 — y 28→38 */
+    const by = aqBannerY(), maxW = AQW - 24, pillH = 32;
+    const subS = bn.sub || '';
+    x.save(); x.globalAlpha = a;
+    x.font = "800 15px 'Jalnan', sans-serif"; const tw = x.measureText(bn.text).width;
+    x.font = "700 12px 'Jalnan', sans-serif"; const sepW = subS ? x.measureText(' · ').width : 0;
+    let subShown = subS; const room = Math.max(0, maxW - 26 - tw - sepW);
+    if (subShown && x.measureText(subShown).width > room) { while (subShown && x.measureText(subShown + '…').width > room) subShown = subShown.slice(0, -1); subShown = subShown ? (subShown + '…') : ''; }
+    const pillW = Math.min(maxW, 26 + tw + (subShown ? sepW + x.measureText(subShown).width : 0));
+    const bx = (AQW - pillW) / 2, byTop = by - pillH / 2;
+    x.fillStyle = 'rgba(30,91,82,0.92)'; V96.rr(x, bx, byTop, pillW, pillH, 14); x.fill();
+    x.lineWidth = 1; x.strokeStyle = 'rgba(252,250,247,0.22)'; V96.rr(x, bx, byTop, pillW, pillH, 14); x.stroke();
+    x.beginPath(); x.arc(bx + 14, by, 3.5, 0, TAU); x.fillStyle = '#F4B63F'; x.fill();
+    x.textAlign = 'left'; x.textBaseline = 'middle';
+    x.font = "800 15px 'Jalnan', sans-serif"; x.fillStyle = '#FCFAF7'; x.fillText(bn.text, bx + 22, by + 1);
+    if (subShown) { x.font = "700 12px 'Jalnan', sans-serif"; x.fillStyle = 'rgba(252,250,247,0.78)'; x.fillText(' · ' + subShown, bx + 22 + tw, by + 1); }
     x.restore();
   }
   x.restore();
@@ -1393,7 +1404,7 @@ function aqLabelBlocked(G, lx, rx, ty2, by2){
   if (lx < 236 && by2 > AQH - 184) return true;           /* 좌하단 알까기·친구 방 DOM 버튼 */
   if (rx > AQW - 112 && by2 > AQH - 168) return true;     /* 우하단 +부스트 버튼 */
   if (lx < 218 && by2 > AQH - 40) return true;            /* 좌하단 조작 힌트 */
-  if (G.banner) { const by = Math.max(300, AQH * 0.30); if (by2 > by - 36 && ty2 < by + 54) return true; } /* 배너 글씨 */
+  if (G.banner) { const by = aqBannerY(); if (by2 > by - 20 && ty2 < by + 20) return true; } /* v91: 슬림 배지 영역 */
   return false;
 }
 /* v55(#43309): 라이벌 이름표 — 색 = aqRelVis(visK) 판정과 1:1. 짙은 외곽선+짙은 알약으로 밝은 물빛 위에서도 읽힌다.
@@ -1812,7 +1823,7 @@ function aqRoomBuild(root){
   if (!root) return;
   if (!root.querySelector('#aquaRoomBar')) {
     const bar = document.createElement('div'); bar.id = 'aquaRoomBar';
-    bar.innerHTML = '<button type="button" id="aquaRoomBtn" aria-label="친구 대전 방"><img class="aqr-3d" src="assets/ui/menu-party.png?v=90" alt="" draggable="false"><span>친구 방</span></button>';
+    bar.innerHTML = '<button type="button" id="aquaRoomBtn" aria-label="친구 대전 방"><img class="aqr-3d" src="assets/ui/menu-party.png?v=91" alt="" draggable="false"><span>친구 방</span></button>';
     const md = document.createElement('div'); md.id = 'aquaRoomModal'; md.setAttribute('aria-hidden', 'true');
     md.innerHTML =
       '<div class="aqr-card" role="dialog" aria-label="아쿠아 친구 대전">' +
@@ -2068,7 +2079,7 @@ try {
         const meta = (AQ._lastEnd && (AQ._lastEnd.outcome === 'settle' || AQ._lastEnd.outcome === 'clear' || AQ._lastEnd.outcome === 'eaten')) ? AQ._lastEnd : { outcome: (res.outcome === 'settle' || res.outcome === 'clear' || res.outcome === 'eaten') ? res.outcome : (res.win ? 'clear' : 'eaten'), lv: 0, cm: 0, rank: 0, total: 0, survival: 0, goalLv: 0, eatenBy: '', goalMet: !!res.win };
         const oc = meta.outcome;
         /* v81: 엠블럼도 결과와 1:1 — 클리어=3D 트로피 · 기록 정산=3D 기록판 · 삼켜짐=3D 깃털 */
-        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=90'; }
+        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=91'; }
         card.classList.add('aqua');
         card.classList.toggle('win', oc === 'clear'); card.classList.toggle('lose', oc !== 'clear');
         card.classList.toggle('settle', oc === 'settle'); card.classList.toggle('eaten', oc === 'eaten');

@@ -214,6 +214,7 @@ function enterDungeon(){
   if (app.mode !== 'field') return { ok: false };
   const r = W.enterDungeon(); app.dungeonActive = true;
   setMode('dungeon');
+  try { if (UI.alert) UI.alert.clear('raid'); } catch (e) {} /* v91: 던전 진입 시 필드 레이드 배지 내림(동시 배지 겹침 0) */
   /* v50(#48856): 던전 내부에 필드 전용 말풍선·컨텍스트 버튼('던전 입장!')이 남지 않게 숨김 */
   try { UI.closePoke && UI.closePoke(); const bc = document.querySelector('#btnContext'); if (bc) bc.classList.remove('show'); const pk = document.querySelector('#poke'); if (pk) { pk.classList.remove('on'); pk.setAttribute('aria-hidden', 'true'); } } catch (e) {}
   W.syncHeroHealth?.();

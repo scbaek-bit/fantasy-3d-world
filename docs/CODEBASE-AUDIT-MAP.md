@@ -1,5 +1,19 @@
 # 🗺️ CUBE PET LAND — 전수 코드 지도 (CODEBASE-AUDIT-MAP)
 
+## ?v=91 요약 (2026-12-29, `main` `?v=91`, 이전 기준 `?v=90` `5c5aa69a`)
+
+> **?v=91 패치 완료 요약 (2026-12-29, `main` `?v=91`, 이전 기준 `?v=90` `5c5aa69a`)** — 디자인 헌법(`docs/DESIGN-RULES.md`) 제정 + 덜어내기(Subtraction) · `#FCFAF7` + `#1E5B52` 단일 톤 통일
+> 1. **디자인 헌법 신규** `docs/DESIGN-RULES.md` — 기준 모델 = 7일 출석·큐브 펫 패스·경품 교환소의 크림 `#FCFAF7` + 딥틸 `#1E5B52` 1톤 · 강조 3단계(1줄 토스트 / 높이 ≤34px 슬림 배지 / 결과 카드 1장) · 금지 목록(전체 오버레이·중복 배너·과한 섬광·제각각 토큰) · 성능 불변식(상시 blur 0·DPR≤1.5·shadowMap 1024).
+> 2. **아쿠아 FRENZY 절제** (`petland-v108-aqua3d.js`, `petland-v106-games.js`, `arcade-play.css`) — `.a3-fz-glow` 화면 전체 노랑 screen 오버레이(0.95) → 가장자리 틴트 `opacity ≤ 0.16`·`mix-blend-mode: normal`(실측 0.146) · 수조 빛 lerp ×0.38 따뜻한 햇살 골드(sun `fff3d6`→`ffebba`, 강도 1.30→1.47) · 캔버스 `FRENZY!!` 30px 텍스트 → 딥틸 슬림 1줄 배지(높이 32 logical·15px + 12px 부제 말줄임) · 2D 폴백 틴트 0.07→0.03·섬광 0.35→0.16.
+> 3. **서바이벌·러시 슬림 배지** (`arcade-play.css`, `petland-v96-core.js`, `petland-arcade-ui.js`) — `.sv-banner`(FEVER RUSH!·챕터·진화) 24px 2줄 그라데이션 → 딥틸 슬림 1줄 `34px`·`13px`(radius 14px, `safe-area+136px`) · `.v96-banner`(OVERDRIVE!·BOSS 격파·타일킹 도구) 34~38px 스트로크 → 동일 토큰, 같은 컨테이너 1개만(이전 배지 즉시 교체) · 진화 배너와 일반 배너 동시 노출 차단.
+> 4. **매치-3 절제** (`petland-match3.js`, `arcade-play.css`) — `.m3-flash` 흰/핑크 섬광(0.82) → 부드러운 틴트 `opacity ≤ 0.18`·`0.3s`·normal blend · 합체 배너 `27px` → `20px` 딥틸 배지(h 39px), 콤보 30~47px → 15~19px · `.m3-fl` 15~17px.
+> 5. **본게임 배너 단일 토큰 + 우선순위 큐** (`petland-ui.js` `UI.alert`, `petland-wild-v93.js`, `petland-story-ai.js`, `petland-dungeon.js`, `petland-v96-boss.js`, `petland.js`) — `#fieldRaidBanner` 금색 그라데이션→딥틸 34px(safe+196px) · `#dgBossBanner` 보라 26px 27% → 딥틸 34px(safe+136px, rage는 `#E84545` 테두리) · `#questRewardPop` 금테 노란 카드 → 크림 `#FCFAF7` radius 14px(safe+196px) · `UI.alert` 큐(보스 100 > 퀘스트 90 > 레이드 60)로 동시 겹침 0(실측: 퀘스트 팝업 중 레이드 hidden → 3.4초 후 자동 재개) · 던전 진입 시 레이드 배지 내림 · 보스 견제 `rageBanner` 던전 중복 제거·콘페티 24→10·RAGE 텍스트 16px.
+> 6. **플로팅 텍스트 절제** (`petland-v92.js`, `petland-wild-v93.js`, `arcade-play.css`) — `.float3d` 24~30px·crit 34px → 15/16/17px, `#arcadeFloatLayer` 30/21 → 18/14px, 아레나 30/20 → 18/15px(`:not(#v91)` 특이도로 style-v54 후로드 규칙 제압) · 보상 문구 짧은 단어 분리(`+140 코인` / `사탕 +2`) · `UI.updateEmotes` 화면 네 모서리 클램프 + `max-width: 62vw` 말줄임(실측 inView 4/4).
+> 7. **던전 보물 상자 팝업 정리** (`petland-dungeon.js`, `arcade-play.css`) — 보물함 위 3줄 `.dg-chest-pop`(HP `155/210` 겹침) 제거 → 상단 슬림 1줄 토스트(`safe-area + 96px`·높이 34px·nowrap 말줄임·딥틸 1톤)만 · 실측 토스트 y 90~124 / HP bottom 72(겹침 0) · 회복샘 `HEAL +45%` 34px → 16px.
+> 8. **퀘스트 완료 연출 축소** (`petland-story-ai.js`) — 콘페티 38→12 · 흰 링 2겹→골드 링 1겹(2.6m) · 별가루 26→12 · FX 강도 1.25→0.75 · Sakuga 5.6→3.2.
+> 9. **러시 총구/탄 정리 (#54883)** (`petland-arcade.js:1299-1317`) — 거대 총구 링 삭제 · 스파크 11+5 → 3+2(`size 0.14·life 0.08`) · 총알 `ox = squadX + (s − (streams−1)/2)×0.62` 대칭(실측 4줄기 `-0.93/-0.31/0.31/0.93`) · `b.z = -0.85` 총구 앞 출발.
+> 10. **검증** — V8 `new Function` 13파일 OK · CSS brace 1617/1617 · Playwright 390×844 콘솔 에러 0·HTTP 404 0 · 스샷 `tmp/v91/qa/v91-cohesion-minigames.png`(아쿠아 FRENZY·서바이벌 FEVER·매치-3 합체·러시 OVERDRIVE) · `v91-cohesion-main.png`(레이드·퀘스트·던전 보스·보물 토스트) · 캐시버스터 4곳 `?v=90`→`?v=91`(index 90·arcade-ui 2·v106-games 3 · arcade-play.css 25) · `SAVE_KEY`/`SAVE_VERSION`/`/preview/` 무접촉.
+
 ## ?v=90 요약 (2026-12-29, `main` `?v=90`, 이전 기준 `?v=89` `cc3b3f0e`)
 
 > **?v=90 패치 완료 요약 (2026-12-29, `main` `?v=90`, 이전 기준 `?v=89` `cc3b3f0e`)** — 모바일 실전 성능 수술 + 던전 회복샘/보물상자/가시 함정 + 설원 거대 얼음 골렘 + 출석·패스·교환소 클린 모달

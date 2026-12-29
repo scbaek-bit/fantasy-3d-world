@@ -43,6 +43,45 @@ UI.toast = function(text, cls){
   setTimeout(() => { el.classList.remove('on'); setTimeout(() => { try { el.remove(); } catch (e) {} }, 320); }, 2600);
 };
 
+
+/* v91(?v=91) — 디자인 헌법(docs/DESIGN-RULES.md): 상단 배지 우선순위 큐 — 동시 2개 겹침 금지(1개만 노출) */
+UI.alert = {
+  cur: null, wait: {}, timer: null,
+  _run(req){ try { req.show(); } catch (e) {} },
+  _hide(req){ try { if (req && req.hide) req.hide(); } catch (e) {} },
+  _top(){ let b = null; for (const k in this.wait) { const r = this.wait[k]; if (r && (!b || r.prio > b.prio)) b = r; } return b; },
+  _arm(req){
+    if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+    if (req && req.dur) { const self = this; this.timer = setTimeout(() => { if (self.cur === req) self.next(); }, req.dur); }
+  },
+  next(){
+    if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+    const old = this.cur; this.cur = null;
+    if (old) this._hide(old);
+    const nx = this._top(); if (!nx) return;
+    delete this.wait[nx.id];
+    this.cur = nx; this._run(nx); this._arm(nx);
+  },
+  show(id, prio, showFn, hideFn, dur){
+    const req = { id: id, prio: prio || 0, show: showFn, hide: hideFn, dur: dur || 0 };
+    if (this.cur && this.cur.id === id) {
+      this.cur.prio = req.prio; this.cur.show = showFn; this.cur.hide = hideFn;
+      if (req.dur) { this.cur.dur = req.dur; this._arm(this.cur); }
+      this._run(req); return true;
+    }
+    if (!this.cur || req.prio > this.cur.prio) {
+      if (this.cur) { this._hide(this.cur); this.wait[this.cur.id] = this.cur; }
+      if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+      this.cur = req; this._run(req); this._arm(req); return true;
+    }
+    this.wait[id] = req; return false;
+  },
+  clear(id){
+    if (this.wait[id]) delete this.wait[id];
+    if (this.cur && this.cur.id === id) this.next();
+  }
+};
+
 /* ------------------------------------------------------------------ 말풍선 (3D 포트레이트 대사) */
 UI.poke = function(o){
   const el = $('#poke'); if (!el) return;
