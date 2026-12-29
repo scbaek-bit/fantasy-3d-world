@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v10.6 — ?v=109
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v10.6 — ?v=112 (dev/pickle-v112-wss-reconnect)
    petland-wss-mp.js — 전 기기(PC · 안드로이드 · 아이폰 Safari · 같은 Wi-Fi · 5G/LTE) 8인 실시간 멀티 중계 어댑터
    · 공개 WSS(MQTT 3.1.1 over WebSocket) 브로커로 바로 연결 — NAT/헤어피닝/TURN/호스트 폰 절전 끊김 0
    · 외부 CDN·라이브러리 0 : 브라우저 내장 WebSocket + 자체 MQTT 3.1.1 바이너리 코덱(CONNECT/SUBSCRIBE/PUBLISH/PING/DISCONNECT)
@@ -10,6 +10,8 @@
    · 하루 낮/밤(wt=D.game.time · dc=일차) 공유 — 활성 피어 중 가장 낮은 peerId 가 기준(결정적)
    · 채팅 {t:'c', id, name, text} → 기존 chatAdd + v105 3D 머리 위 말풍선 + 미니 피드
    · 12초 무응답 고스트 자동 정리 · 끊기면 즉시 재연결 · visibilitychange/online(아이폰 Safari 탭 복귀) 즉시 복구
+   · v112: 원격 아바타·물고기 위치를 속도 보간으로 부드럽게 따라감(대폭 이탈 시만 스냅) · 끊김 재연결 1s→2s→4s→8s→max 10s 지수 백오프 + 배지 '재연결 중…' · 복구 즉시 '공용 N번 · M/8명' 갱신
+   · v112: 정지 시 상태 송신 1Hz→0.5Hz(이동 10Hz 유지, 아쿠아 물고기도 정지 시 0.5Hz) · 방 이동(pub/1→aqua/1, aqua/1→aqua/2 등) 시 이전 방 피어 0ms 즉시 정리
    · 브로커 순서(?v=109): Coreflux 443(primary) → Shiftr 443 → EMQX 8084 → HiveMQ 8884 — 전 기기가 같은 1순위 브로커에서 만난다
    · 레인(LANES) 여러 개를 동시에 구독하는 확장도 지원 — 받은 메시지는 mid 로 중복 제거(de-dupe)
    · window.CPL_WSS_MP.status() 로 실시간 상태 노출, #mpStatus · #v103PubPill 배지 "공용 N번 · M/8명"
@@ -28,8 +30,20 @@ var CFG = {
   MAX_ROOM: 8,
   GHOST_MS: 12000,          /* 12초 무응답 → 고스트 정리 */
   STATE_EVERY_MS: 100,      /* 이동 중 10Hz */
-  HEARTBEAT_MS: 1000,       /* 정지 중 1Hz */
+  HEARTBEAT_MS: 2000,       /* 정지 중 0.5Hz (v112: 1Hz → 0.5Hz 페이로드 다이어트) */
   TICK_MS: 100,
+  /* v112: 원격 위치 보간·텔레포트 방지 */
+  SNAP_DIST: 8,             /* 광장 아바타: 현재 보간 위치에서 이 거리(m) 넘게 이탈하면 그때만 스냅 */
+  INTERP_RATE: 14,          /* 광장 아바타 위치 추종 계수(1/s) */
+  INTERP_LEAD_MS: 250,      /* 마지막 수신 속도로 앞을 내다보는 최대 시간(ms) */
+  PEER_MAX_SPEED: 24,       /* 광장 아바타 속도 추정 상한(m/s) — 이상치 차단 */
+  AQUA_SNAP_DIST: 900,      /* 아쿠아 물고기(8400×4800): 이 px 넘게 이탈하면 그때만 스냅 */
+  AQUA_INTERP_RATE: 16,     /* 아쿠아 물고기 위치 추종 계수(1/s) */
+  AQUA_LEAD_MS: 300,        /* 아쿠아 속도 외삽 상한(ms) */
+  AQUA_MAX_SPEED: 1200,     /* 아쿠아 물고기 속도 상한(px/s) — 이상치 차단 */
+  /* v112: 브로커 끊김 지수 백오프 재연결 — 1s → 2s → 4s → 8s → max 10s */
+  RECONNECT_BASE_MS: 1000,
+  RECONNECT_MAX_MS: 10000,
   KEEPALIVE_S: 30,          /* MQTT keepalive(초) */
   PING_EVERY_MS: 20000,     /* keepalive ping 주기 */
   DEAD_MS: 55000,           /* 이 시간 동안 아무 패킷도 없으면 죽은 링크로 판정 */
@@ -262,17 +276,21 @@ function initLanes(){
 }
 function cfglanes(defs){
   (defs || []).forEach(function(def){
-    lanes.push({ id: def.id, def: def, label: def.label || def.id, link: null, state: 'idle', url: null, fails: 0, retryT: null, rtt: null, msgs: 0, reconnects: 0, everUp: false, lastErr: '', gen: 0, lastUpAt: 0, goodIdx: -1 });
+    lanes.push({ id: def.id, def: def, label: def.label || def.id, link: null, state: 'idle', url: null, fails: 0, retryT: null, retryAt: 0, retryInMs: 0, rtt: null, msgs: 0, reconnects: 0, everUp: false, lastErr: '', gen: 0, lastUpAt: 0, goodIdx: -1 });
   });
 }
 function laneClientId(lane){ return ('cpl' + myId + '-' + lane.id).slice(0, 23); }
+function backoffDelay(fails){
+  var n = Math.max(0, (fails | 0) - 1);
+  return Math.min(CFG.RECONNECT_MAX_MS, Math.round(CFG.RECONNECT_BASE_MS * Math.pow(2, Math.min(n, 10))));
+}
 
 function laneConnect(lane, immediate){
   if (lane.state === 'connecting' || lane.state === 'online') return;
   if (lane.retryT) { clearTimeout(lane.retryT); lane.retryT = null; }
   if (immediate) lane.fails = 0;
   var g = ++lane.gen;
-  lane.state = 'connecting'; lane.lastErr = '';
+  lane.state = 'connecting'; lane.lastErr = ''; lane.retryAt = 0; lane.retryInMs = 0;
   var order = (lane.def.list || []).slice().map(function(c, i){ return { c: c, i: i }; });
   if (lane.goodIdx > 0 && order[lane.goodIdx]) { var gg = order.splice(lane.goodIdx, 1)[0]; order.unshift(gg); } /* 지난번 성공한 후보를 먼저 */
   var k = 0;
@@ -281,8 +299,9 @@ function laneConnect(lane, immediate){
     if (lane.gen !== g) return;
     if (k >= order.length) {
       lane.state = 'waiting'; lane.fails++;
-      var delay = Math.min(15000, Math.round(500 * Math.pow(1.7, Math.min(7, lane.fails - 1))));
-      lane.retryT = setTimeout(function(){ lane.retryT = null; laneConnect(lane); }, delay);
+      var delay = backoffDelay(lane.fails);          /* v112: 1s → 2s → 4s → 8s → max 10s */
+      lane.retryInMs = delay; lane.retryAt = nowMs() + delay;
+      lane.retryT = setTimeout(function(){ lane.retryT = null; lane.retryAt = 0; laneConnect(lane); }, delay);
       refreshUI();
       return;
     }
@@ -295,7 +314,7 @@ function laneConnect(lane, immediate){
     var t0 = nowMs();
     link.connect(CFG.CONNECT_TIMEOUT_MS).then(function(){
       if (lane.gen !== g) { try { link.close(); } catch (e) {} return; }
-      lane.link = link; lane.url = cand.url; lane.goodIdx = it.i; lane.state = 'online'; lane.fails = 0; lane.lastErr = '';
+      lane.link = link; lane.url = cand.url; lane.goodIdx = it.i; lane.state = 'online'; lane.fails = 0; lane.lastErr = ''; lane.retryAt = 0; lane.retryInMs = 0;
       lane.rtt = link.connMs; lane.lastUpAt = nowMs();
       if (lane.everUp) lane.reconnects++; lane.everUp = true;
       var topic = currentTopic();
@@ -331,8 +350,11 @@ function onLaneDown(lane, link, why){
   if (lane.state === 'online') { lane.state = 'waiting'; lane.fails = 1; }
   if (lane.gen > 0) lane.gen++;   /* 진행 중 connect 무효화 */
   if (lane.retryT) clearTimeout(lane.retryT);
-  lane.retryT = setTimeout(function(){ lane.retryT = null; laneConnect(lane); }, 350);
-  refreshUI();
+  /* v112: 끊김 재시도도 1s → 2s → 4s → 8s → max 10s 지수 백오프 */
+  var delay = backoffDelay(lane.fails || 1);
+  lane.retryInMs = delay; lane.retryAt = nowMs() + delay;
+  lane.retryT = setTimeout(function(){ lane.retryT = null; lane.retryAt = 0; laneConnect(lane); }, delay);
+  refreshUI();                    /* 끊긴 즉시 배지 '재연결 중…' (복구 시 onLaneUp → refreshUI 로 원복) */
 }
 function lanesOnline(){ var n = 0; for (var i = 0; i < lanes.length; i++) if (lanes[i].state === 'online') n++; return n; }
 function pingLanes(){
@@ -374,7 +396,8 @@ function ensurePeer(id, name){
   }
   p = MP.peers[id] = {
     id: id, name: cleanName(name), disp: '', cls: 'knight', lead: 'dog',
-    x: undefined, z: undefined, f: 0, wt: undefined, wtAt: 0, dc: undefined,
+    x: undefined, z: undefined, tx: null, tz: null, vx: 0, vz: 0, vAt: 0, stepAt: 0, snaps: 0,
+    f: 0, wt: undefined, wtAt: 0, dc: undefined,
     last: nowMs(), joinedAt: nowMs(), model: null, _conn: null, via: {}
   };
   p.disp = uniqueDisp(p);
@@ -411,13 +434,57 @@ function updatePeerFromState(id, d){
   if (d.name) { var nm = cleanName(d.name); if (nm !== p.name) { p.name = nm; p.disp = uniqueDisp(p); } }
   if (d.cls) p.cls = String(d.cls).slice(0, 20);
   if (d.lead) p.lead = String(d.lead).slice(0, 20);
-  if (typeof d.x === 'number' && isFinite(d.x)) p.x = Math.round(d.x * 100) / 100;
-  if (typeof d.z === 'number' && isFinite(d.z)) p.z = Math.round(d.z * 100) / 100;
+  var now = nowMs();
+  if (typeof d.x === 'number' && isFinite(d.x) && typeof d.z === 'number' && isFinite(d.z)) {
+    /* v112: 위치는 목표(p.tx/p.tz)로만 저장하고, 실제 표시 위치(p.x/p.z)는 MP.update 가 속도 보간으로 따라간다 */
+    var nx = Math.round(d.x * 100) / 100, nz = Math.round(d.z * 100) / 100;
+    if (p.tx == null) {                       /* 첫 샘플: 바로 그 자리에 세운다 */
+      p.x = p.tx = nx; p.z = p.tz = nz; p.vx = 0; p.vz = 0; p.vAt = now; p.stepAt = now;
+    } else {
+      var jump = Math.sqrt((nx - p.x) * (nx - p.x) + (nz - p.z) * (nz - p.z));
+      if (jump > CFG.SNAP_DIST) {             /* 대폭 이탈(리스폰·순간이동·긴 단절)만 즉시 스냅 */
+        p.x = p.tx = nx; p.z = p.tz = nz; p.vx = 0; p.vz = 0; p.snaps = (p.snaps || 0) + 1;
+      } else {
+        var gap = now - (p.vAt || now);
+        if (gap > 8) {                        /* 수신 간격으로 속도 추정(이상치 상한) */
+          var ivx = (nx - p.tx) * 1000 / gap, ivz = (nz - p.tz) * 1000 / gap;
+          var sp = Math.sqrt(ivx * ivx + ivz * ivz);
+          if (sp > CFG.PEER_MAX_SPEED && sp > 0) { var kk = CFG.PEER_MAX_SPEED / sp; ivx *= kk; ivz *= kk; }
+          p.vx = (p.vx || 0) + (ivx - (p.vx || 0)) * 0.55;
+          p.vz = (p.vz || 0) + (ivz - (p.vz || 0)) * 0.55;
+        }
+        p.tx = nx; p.tz = nz;
+      }
+      p.vAt = now;
+    }
+  } else {
+    if (typeof d.x === 'number' && isFinite(d.x)) { p.x = Math.round(d.x * 100) / 100; p.tx = p.x; }
+    if (typeof d.z === 'number' && isFinite(d.z)) { p.z = Math.round(d.z * 100) / 100; p.tz = p.z; }
+  }
   if (typeof d.f === 'number' && isFinite(d.f)) p.f = d.f;
-  if (typeof d.wt === 'number' && isFinite(d.wt)) { p.wt = d.wt; p.wtAt = nowMs(); }
+  if (typeof d.wt === 'number' && isFinite(d.wt)) { p.wt = d.wt; p.wtAt = now; }
   if (typeof d.dc === 'number' && isFinite(d.dc)) p.dc = d.dc | 0;
-  p.last = nowMs();
+  p.last = now;
   if (isNew) { notice(p.disp + '님이 공용 방에 들어왔어요!'); refreshUI(); }
+}
+function stepPeer(p, dt, now){
+  if (!p || p.tx == null || p.x == null) return;
+  var age = Math.max(0, (now - (p.vAt || now)) / 1000);
+  var lead = Math.min(age, CFG.INTERP_LEAD_MS / 1000);
+  var gx = p.tx + (p.vx || 0) * lead, gz = p.tz + (p.vz || 0) * lead;
+  var dx = gx - p.x, dz = gz - p.z;
+  var dist = Math.sqrt(dx * dx + dz * dz);
+  if (dist > CFG.SNAP_DIST) {                 /* 목표가 현재 위치에서 너무 멀면 그때만 스냅 */
+    p.x = gx; p.z = gz; p.snaps = (p.snaps || 0) + 1;
+  } else {
+    var k = 1 - Math.exp(-CFG.INTERP_RATE * dt);
+    p.x += dx * k; p.z += dz * k;
+    if (dist < 0.01) { p.x = gx; p.z = gz; }
+    if (age > 0.35) {                         /* 수신이 끊기면 속도 외삽을 서서히 감속 */
+      var dk = Math.exp(-8 * dt); p.vx = (p.vx || 0) * dk; p.vz = (p.vz || 0) * dk;
+    }
+  }
+  p.stepAt = now;
 }
 
 /* ================================================================ 4) 송신 : 상태·채팅·이모트·기타 */
@@ -528,6 +595,7 @@ function notice(text){
 function clearAutoTimer(){ if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } }
 
 function setRoom(next){
+  if (AQUA.on) { try { aquaLeave(); } catch (e) {} }   /* v112: pub ↔ aqua 방 전환 시 이전 방 피어 0ms 즉시 정리 */
   var old = currentTopic();
   var nextMode = next.mode, nextIdx = next.idx || 0, nextCode = next.code || '';
   room.mode = nextMode; room.idx = nextIdx; room.code = nextCode;
@@ -617,9 +685,11 @@ MP.update = function(dt){
   if (!MP.conns || !MP.conns.length) return;
   dt = (dt > 0 && dt < 0.2) ? dt : 0.016;
   var inField = false; try { inField = !!(D.app && D.app.mode === 'field' && W.field); } catch (e) {}
+  var now = nowMs();
   modelCleanupGuard();
   for (var id in MP.peers) {
     var p = MP.peers[id]; if (!p) continue;
+    stepPeer(p, dt, now);                    /* v112: 원격 아바타 속도 보간(순간이동 대신 부드럽게) */
     if (!p.model && inField && W.makeClassHero) {
       try {
         p.model = W.makeClassHero(p.cls || 'knight', {});
@@ -628,8 +698,13 @@ MP.update = function(dt){
     }
     if (p.model && p.model.group && p.x != null && p.z != null) {
       var grp = p.model.group;
-      grp.position.x += (p.x - grp.position.x) * Math.min(1, dt * 8);
-      grp.position.z += (p.z - grp.position.z) * Math.min(1, dt * 8);
+      /* v112: 원격이 대폭 이탈(스냅)한 경우 씬 모델도 그 자리로 바로 — 일반 이동만 부드럽게 추종 */
+      if (Math.abs(p.x - grp.position.x) > CFG.SNAP_DIST || Math.abs(p.z - grp.position.z) > CFG.SNAP_DIST) {
+        grp.position.x = p.x; grp.position.z = p.z;
+      } else {
+        grp.position.x += (p.x - grp.position.x) * Math.min(1, dt * 16);
+        grp.position.z += (p.z - grp.position.z) * Math.min(1, dt * 16);
+      }
       grp.position.y = 0;
       var d = (p.f || 0) - grp.rotation.y; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
       grp.rotation.y += d * Math.min(1, dt * 10);
@@ -664,10 +739,14 @@ function refreshUI(){
     var ids = activeIds(now);
     var inRoom = room.mode !== 'none';
     var total = inRoom ? (ids.length + 1) : 0;
+    var online = lanesOnline();
+    var offline = inRoom && started && online === 0;
     var txt;
-    if (room.mode === 'pub') txt = '공용 ' + room.idx + '번 · ' + total + '/' + CFG.MAX_ROOM + '명';
+    /* v112: 브로커가 끊긴 동안 배지를 '재연결 중…'으로 명확히 — 복구되면 onLaneUp → refreshUI 로 즉시 '공용 N번 · M/8명' 원복 */
+    if (offline) txt = room.mode === 'pub' ? ('공용 ' + room.idx + '번 · 재연결 중…') : ('방 ' + room.code + ' · 재연결 중…');
+    else if (room.mode === 'pub') txt = '공용 ' + room.idx + '번 · ' + total + '/' + CFG.MAX_ROOM + '명';
     else if (room.mode === 'room') txt = '방 ' + room.code + ' · ' + total + '/' + CFG.MAX_ROOM + '명';
-    else if (lanesOnline() === 0 && started) txt = '연결 준비 중… — 혼자 플레이 가능';
+    else if (online === 0 && started) txt = '재연결 중… — 혼자 플레이 가능';
     else txt = '혼자 플레이 중';
 
     var st = $('#mpStatus');
@@ -716,6 +795,7 @@ MP.autoStart = function(){
 MP.autoStop = function(){
   if (MP.auto) { MP.auto.on = false; MP.auto.gen++; MP.auto.busy = false; }
   MP._autoClear();
+  if (AQUA.on) { try { aquaLeave(); } catch (e) {} }   /* v112: 방 전환 시 아쿠아 피어 0ms 정리 */
   if (room.mode !== 'none') setRoom({ mode: 'none' });
   refreshUI();
 };
@@ -743,6 +823,7 @@ MP.join = function(code){
 };
 MP.reset = function(){
   MP._autoClear();
+  if (AQUA.on) { try { aquaLeave(); } catch (e) {} }   /* v112: 광장 solo 상태여도 아쿠아 방에 있으면 피어 0ms 정리 */
   if (room.mode !== 'none') setRoom({ mode: 'none' });
   MP.code = null; MP.status = 'solo'; MP.hosting = false; MP.err = null;
   refreshUI();
@@ -781,7 +862,10 @@ function wake(reason){
   for (var i = 0; i < lanes.length; i++) {
     var l = lanes[i];
     if (l.state === 'online' && l.link) {
-      if (!l.link.ready || now - (l.link.lastRx || 0) > CFG.DEAD_MS) { try { l.link._down('wake-stale'); } catch (e) {} }
+      if (!l.link.ready || now - (l.link.lastRx || 0) > CFG.DEAD_MS) {
+        try { l.link._down('wake-stale'); } catch (e) {}
+        if (l.state === 'waiting' || l.state === 'idle') laneConnect(l, true);   /* v112: 탭 복귀·온라인 복구는 백오프 기다리지 않고 즉시 */
+      }
       else { l.link.pingNow(); if (room.mode !== 'none') _pub({ t: 'p', id: myId, a: Date.now() }, l.id); }
     } else if (l.state === 'waiting' || l.state === 'idle') {
       laneConnect(l, true);
@@ -812,7 +896,7 @@ function ensureStarted(){
 function forceReconnect(lane){
   var old = lane.link; lane.link = null; lane.gen++;
   if (lane.retryT) { clearTimeout(lane.retryT); lane.retryT = null; }
-  lane.state = 'idle'; lane.fails = 0;
+  lane.state = 'idle'; lane.fails = 0; lane.retryAt = 0; lane.retryInMs = 0;
   if (old) { try { old.close(); } catch (e) {} }
   laneConnect(lane, true);
 }
@@ -829,7 +913,7 @@ function forceReconnect(lane){
 
 /* ================================================================ 12-b) v107: 전용 채널 — ① 3D 아쿠아 8인 방(cpl-v1/aqua/N) ② 오락실 점수 피드(cpl-v1/score/<game>) */
 var AQUA_MAX = 8;                       /* 한 방 최대 8명 — 9명째부터 aqua/2 · aqua/3 … 자동 생성 */
-var AQUA = { on: false, idx: 1, topic: null, peers: {}, seen: new Map(), profile: null, onEaten: null, onMoved: null, lastSendAt: 0, lastOverflowAt: 0 };
+var AQUA = { on: false, idx: 1, topic: null, peers: {}, seen: new Map(), profile: null, onEaten: null, onMoved: null, lastSendAt: 0, lastSig: '', lastOverflowAt: 0 };
 var SCORE = { game: null, topic: null, peers: {}, seen: new Map(), lastSentAt: 0, myScore: 0, myBest: 0, events: [], seq: 0 };
 
 function _pubTopic(topic, obj){
@@ -849,14 +933,20 @@ function aquaPublish(extra){
   if (!p) return false;
   var obj = { t: 'a', id: myId, name: p.name || myName(), lv: p.lv | 0, sz: Math.round((+p.sz || 26) * 10) / 10, cm: (p.cm | 0) || 0, art: String(p.art || 'clown').slice(0, 24), x: Math.round(+p.x || 0), y: Math.round(+p.y || 0), vx: Math.round(+p.vx || 0), vy: Math.round(+p.vy || 0), dead: p.dead ? 1 : 0, ts: Date.now() };
   if (extra) for (var k in extra) obj[k] = extra[k];
+  AQUA.lastSig = aquaSig(obj);       /* v112: 정지(위치·속도·dead 불변) 시 0.5Hz 판정용 서명 */
+  AQUA.lastSendAt = nowMs();
   return _pubTopic(AQUA.topic, obj);
 }
+function aquaSig(o){ return (o.x | 0) + '|' + (o.y | 0) + '|' + (o.vx | 0) + '|' + (o.vy | 0) + '|' + (o.dead ? 1 : 0); }
+function aquaProfileSig(p){ return Math.round(+p.x || 0) + '|' + Math.round(+p.y || 0) + '|' + Math.round(+p.vx || 0) + '|' + Math.round(+p.vy || 0) + '|' + (p.dead ? 1 : 0); }
 function aquaJoin(idx){
   idx = Math.max(1, Math.min(CFG.MAX_PUB, (idx | 0) || 1));
-  var old = AQUA.topic, next = aquaTopicOf(idx);
-  if (AQUA.on && old && old !== next) { try { _pubTopic(old, { t: 'abye', id: myId, name: myName(), ts: Date.now() }); } catch (e) {} }
-  AQUA.peers = {}; AQUA.seen.clear();
-  AQUA.idx = idx; AQUA.topic = next; AQUA.on = true; AQUA.lastSendAt = 0; AQUA.lastOverflowAt = nowMs();
+  if (room.mode !== 'none') { try { setRoom({ mode: 'none' }); } catch (e) {} }   /* v112: 광장 방(pub/1 등) 피어 0ms 즉시 정리 */
+  var old = AQUA.on ? AQUA.topic : null;
+  var next = aquaTopicOf(idx);
+  if (old && old !== next) { try { _pubTopic(old, { t: 'abye', id: myId, name: myName(), ts: Date.now() }); } catch (e) {} }
+  AQUA.peers = {}; AQUA.seen.clear();            /* 이전 방 피어 잔상 0ms 제거 */
+  AQUA.idx = idx; AQUA.topic = next; AQUA.on = true; AQUA.lastSendAt = 0; AQUA.lastSig = ''; AQUA.lastOverflowAt = nowMs();
   for (var i = 0; i < lanes.length; i++) { var l = lanes[i], lk = l.link; if (lk && lk.ready) { if (old && old !== next) lk.unsubscribe(old); lk.subscribe(next); } }
   _pubTopic(next, { t: 'ah', id: myId, name: myName(), ts: Date.now() });
   aquaPublish();
@@ -866,13 +956,40 @@ function aquaLeave(){
   if (!AQUA.on) return false;
   try { _pubTopic(AQUA.topic, { t: 'abye', id: myId, name: myName(), ts: Date.now() }); } catch (e) {}
   for (var i = 0; i < lanes.length; i++) { var l = lanes[i], lk = l.link; if (lk && lk.ready && AQUA.topic) { try { lk.unsubscribe(AQUA.topic); } catch (e) {} } }
-  AQUA.on = false; AQUA.peers = {}; AQUA.seen.clear(); AQUA.profile = null;
+  AQUA.on = false; AQUA.peers = {}; AQUA.seen.clear(); AQUA.profile = null; AQUA.topic = null; AQUA.lastSig = ''; AQUA.lastSendAt = 0;
   return true;
 }
 function aquaList(){
   var now = nowMs(), out = [];
-  for (var id in AQUA.peers) { var p = AQUA.peers[id]; if (!p) continue; if (now - (p.last || 0) > CFG.GHOST_MS) continue; out.push(p); }
+  for (var id in AQUA.peers) {
+    var p = AQUA.peers[id]; if (!p) continue;
+    if (now - (p.last || 0) > CFG.GHOST_MS) continue;
+    aquaStepPeer(p, now);        /* v112: list() 가 프레임마다 불릴 때 표시 좌표를 속도 보간으로 전진 */
+    out.push(p);
+  }
   return out;
+}
+function aquaStepPeer(p, now){
+  if (!p || !p._init || p.tx == null) return;
+  var dt = (now - (p.stepAt || now)) / 1000;
+  if (dt <= 0) { p.stepAt = now; return; }
+  if (dt > 0.25) dt = 0.25;
+  p.stepAt = now;
+  var age = Math.max(0, (now - (p.vAt || now)) / 1000);
+  var lead = Math.min(age, CFG.AQUA_LEAD_MS / 1000);
+  var gx = p.tx + (p.vx || 0) * lead, gy = p.ty + (p.vy || 0) * lead;
+  var dx = gx - p.x, dy = gy - p.y;
+  var dist = Math.sqrt(dx * dx + dy * dy);
+  if (dist > CFG.AQUA_SNAP_DIST) {          /* 대폭 이탈(리스폰·순간이동·긴 단절)만 스냅 */
+    p.x = gx; p.y = gy; p.snaps = (p.snaps || 0) + 1;
+  } else {
+    var k = 1 - Math.exp(-CFG.AQUA_INTERP_RATE * dt);
+    p.x += dx * k; p.y += dy * k;
+    if (dist < 0.05) { p.x = gx; p.y = gy; }
+    if (age > 0.35) {                       /* 수신이 끊기면 속도 외삽을 서서히 감속 */
+      var dk = Math.exp(-8 * dt); p.vx = (p.vx || 0) * dk; p.vy = (p.vy || 0) * dk;
+    }
+  }
 }
 function aquaPrune(now){ for (var id in AQUA.peers) { var p = AQUA.peers[id]; if (p && now - (p.last || 0) > CFG.GHOST_MS) delete AQUA.peers[id]; } }
 function aquaOverflow(now){
@@ -908,16 +1025,45 @@ function onAquaInbound(lane, text){
     return;
   }
   var p = AQUA.peers[id];
-  if (!p) p = AQUA.peers[id] = { id: id, name: cleanName(d.name), lv: 1, sz: 26, cm: 0, art: 'clown', x: 0, y: 0, vx: 0, vy: 0, dead: 0, last: now, born: now };
+  if (!p) p = AQUA.peers[id] = { id: id, name: cleanName(d.name), lv: 1, sz: 26, cm: 0, art: 'clown', x: 0, y: 0, tx: null, ty: null, vx: 0, vy: 0, dead: 0, last: now, born: now, vAt: now, stepAt: now, _init: false, snaps: 0 };
   if (d.name) p.name = cleanName(d.name);
   if (typeof d.lv === 'number' && isFinite(d.lv)) p.lv = Math.max(1, Math.min(30, d.lv | 0));
   if (typeof d.sz === 'number' && isFinite(d.sz)) p.sz = Math.round(Math.max(8, Math.min(900, d.sz)) * 10) / 10;
   if (typeof d.cm === 'number' && isFinite(d.cm)) p.cm = Math.max(0, d.cm | 0);
   if (d.art) p.art = String(d.art).slice(0, 24);
-  if (typeof d.x === 'number' && isFinite(d.x)) p.x = Math.round(d.x);
-  if (typeof d.y === 'number' && isFinite(d.y)) p.y = Math.round(d.y);
-  if (typeof d.vx === 'number' && isFinite(d.vx)) p.vx = Math.round(d.vx);
-  if (typeof d.vy === 'number' && isFinite(d.vy)) p.vy = Math.round(d.vy);
+  /* v112: 물고기 좌표도 목표(p.tx/p.ty)로만 저장, 표시 좌표(p.x/p.y)는 aquaList() 가 부드럽게 보간 */
+  var rvx = (typeof d.vx === 'number' && isFinite(d.vx)) ? Math.max(-CFG.AQUA_MAX_SPEED, Math.min(CFG.AQUA_MAX_SPEED, d.vx)) : null;
+  var rvy = (typeof d.vy === 'number' && isFinite(d.vy)) ? Math.max(-CFG.AQUA_MAX_SPEED, Math.min(CFG.AQUA_MAX_SPEED, d.vy)) : null;
+  if (typeof d.x === 'number' && isFinite(d.x) && typeof d.y === 'number' && isFinite(d.y)) {
+    var nx = Math.round(d.x), ny = Math.round(d.y);
+    if (!p._init || p.tx == null) {
+      p.x = p.tx = nx; p.y = p.ty = ny; p.vx = rvx != null ? rvx : 0; p.vy = rvy != null ? rvy : 0;
+      p._init = true; p.vAt = now; p.stepAt = now;
+    } else {
+      var gap = now - (p.vAt || now);
+      var jump = Math.sqrt((nx - p.x) * (nx - p.x) + (ny - p.y) * (ny - p.y));
+      if (jump > CFG.AQUA_SNAP_DIST || gap > 1500) {   /* 대폭 이탈·긴 단절만 스냅 */
+        p.x = p.tx = nx; p.y = p.ty = ny; p.snaps = (p.snaps || 0) + 1;
+        p.vx = rvx != null ? rvx : 0; p.vy = rvy != null ? rvy : 0;
+      } else {
+        if (gap > 8) {
+          var ivx = (nx - p.tx) * 1000 / gap, ivy = (ny - p.ty) * 1000 / gap;
+          var sp = Math.sqrt(ivx * ivx + ivy * ivy);
+          if (sp > CFG.AQUA_MAX_SPEED && sp > 0) { var kk = CFG.AQUA_MAX_SPEED / sp; ivx *= kk; ivy *= kk; }
+          var mvx = rvx != null ? rvx : ivx, mvy = rvy != null ? rvy : ivy;   /* 패킷의 속도 우선, 없으면 수신 간격으로 측정 */
+          p.vx = (p.vx || 0) + (mvx - (p.vx || 0)) * 0.45;
+          p.vy = (p.vy || 0) + (mvy - (p.vy || 0)) * 0.45;
+        }
+        p.tx = nx; p.ty = ny;
+      }
+      p.vAt = now;
+    }
+  } else {
+    if (typeof d.x === 'number' && isFinite(d.x)) { p.x = Math.round(d.x); p.tx = p.x; }
+    if (typeof d.y === 'number' && isFinite(d.y)) { p.y = Math.round(d.y); p.ty = p.y; }
+    if (rvx != null) p.vx = rvx;
+    if (rvy != null) p.vy = rvy;
+  }
   p.dead = d.dead ? 1 : 0; p.last = now;
   if (t === 'ah') { try { aquaPublish(); } catch (e) {} }  /* 새 친구 hello → 내 위치 즉시 */
 }
@@ -961,7 +1107,14 @@ function scorePrune(now){ for (var id in SCORE.peers) { if (now - ((SCORE.peers[
 function tickChannels(now){
   if (AQUA.on) {
     aquaPrune(now);
-    if (AQUA.profile && now - AQUA.lastSendAt >= CFG.STATE_EVERY_MS) { AQUA.lastSendAt = now; aquaPublish(); }
+    if (AQUA.profile) {
+      var ap = null; try { ap = AQUA.profile(); } catch (e) {}
+      if (ap && now - AQUA.lastSendAt >= CFG.STATE_EVERY_MS) {
+        /* v112: 이동 중 10Hz 유지, 정지(위치·속도·dead 불변) 시 0.5Hz 하트비트만 */
+        var moving = aquaProfileSig(ap) !== AQUA.lastSig;
+        if (moving || now - AQUA.lastSendAt >= CFG.HEARTBEAT_MS) aquaPublish();
+      }
+    }
     if (now - AQUA.lastOverflowAt >= 1000) { AQUA.lastOverflowAt = now; aquaOverflow(now); }
   }
   if (SCORE.topic) scorePrune(now);
@@ -969,7 +1122,7 @@ function tickChannels(now){
 
 /* ================================================================ 13) 상태 노출 — window.CPL_WSS_MP.status() */
 window.CPL_WSS_MP = {
-  version: '107.0',
+  version: '112.0',
   policy: CFG.PREFIX,
   /* v107: 3D 아쿠아 전용 실시간 8인 방 (cpl-v1/aqua/N) — 광장 로비(cpl-v1/pub/N)와 완전히 분리 */
   aqua: {
@@ -980,7 +1133,7 @@ window.CPL_WSS_MP = {
     onEaten: function(fn){ if (fn) AQUA.onEaten = fn; },
     onMoved: function(fn){ if (fn) AQUA.onMoved = fn; },
     eat: function(targetId, name, cm){ return aquaSendEat(targetId, name, cm); },
-    list: function(){ return aquaList().map(function(p){ return { id: p.id, name: p.name, lv: p.lv, sz: p.sz, cm: p.cm, art: p.art, x: p.x, y: p.y, vx: p.vx, vy: p.vy, dead: p.dead, ageMs: Math.round(nowMs() - p.last) }; }); },
+    list: function(){ return aquaList().map(function(p){ return { id: p.id, name: p.name, lv: p.lv, sz: p.sz, cm: p.cm, art: p.art, x: p.x, y: p.y, vx: p.vx, vy: p.vy, dead: p.dead, snaps: p.snaps || 0, ageMs: Math.round(nowMs() - p.last) }; }); },
     status: function(){ var l = aquaList(); return { on: !!AQUA.on, idx: AQUA.idx, topic: AQUA.topic, max: AQUA_MAX, others: l.length, count: AQUA.on ? Math.min(AQUA_MAX, l.length + 1) : 0, rawCount: AQUA.on ? (l.length + 1) : 0, peers: l.map(function(p){ return { id: p.id, name: p.name, lv: p.lv, cm: p.cm, dead: p.dead }; }) }; },
     _inject: function(text){ onAquaInbound({ msgs: 0, link: null }, String(text)); return Object.keys(AQUA.peers).length; },
     _state: AQUA
@@ -1005,12 +1158,18 @@ window.CPL_WSS_MP = {
     var ids = activeIds(now);
     var g = D.game || {};
     var ls = lanes.map(function(l){
-      return { id: l.id, state: l.state, url: l.url || null, rtt: (l.link && l.link.rtt != null) ? l.link.rtt : (l.rtt != null ? l.rtt : null), connMs: l.link ? l.link.connMs : null, msgs: l.msgs, reconnects: l.reconnects, err: l.lastErr || null, cand: l.fails };
+      return { id: l.id, state: l.state, url: l.url || null, rtt: (l.link && l.link.rtt != null) ? l.link.rtt : (l.rtt != null ? l.rtt : null), connMs: l.link ? l.link.connMs : null, msgs: l.msgs, reconnects: l.reconnects, err: l.lastErr || null, cand: l.fails, fails: l.fails, retryAt: l.retryAt || 0, retryInMs: l.retryInMs || 0 };
     });
     var bestRtt = null;
     for (var i = 0; i < ls.length; i++) { if (ls[i].state === 'online' && ls[i].rtt != null && (bestRtt == null || ls[i].rtt < bestRtt)) bestRtt = ls[i].rtt; }
+    var onlineN = lanesOnline();
+    var nextRetry = null;
+    for (var li = 0; li < lanes.length; li++) { var lx = lanes[li]; if (lx.state !== 'online' && lx.retryAt) { var left = Math.max(0, Math.round(lx.retryAt - now)); if (nextRetry == null || left < nextRetry) nextRetry = left; } }
     return {
-      ok: lanesOnline() > 0,
+      ok: onlineN > 0,
+      online: onlineN > 0,
+      reconnecting: started && (room.mode !== 'none' || AQUA.on) && onlineN === 0,
+      retryInMs: nextRetry,
       upgraded: true,
       status: MP.status || 'solo',
       kind: room.mode, idx: room.idx, code: MP.code || null,
@@ -1022,7 +1181,7 @@ window.CPL_WSS_MP = {
       leader: timeLeader, wt: (typeof g.time === 'number') ? Math.round(g.time * 10000) / 10000 : null, dc: dayOf(g), timeSnaps: timeSnaps,
       rtt: bestRtt,
       lanes: ls,
-      peers: ids.map(function(id){ var p = MP.peers[id]; return { id: id, name: p.name, disp: p.disp, cls: p.cls, x: p.x, z: p.z, f: p.f, wt: p.wt, dc: p.dc, ageMs: Math.round(now - (p.last || 0)) }; }),
+      peers: ids.map(function(id){ var p = MP.peers[id]; return { id: id, name: p.name, disp: p.disp, cls: p.cls, x: p.x, z: p.z, tx: p.tx, tz: p.tz, vx: p.vx || 0, vz: p.vz || 0, f: p.f, wt: p.wt, dc: p.dc, snaps: p.snaps || 0, ageMs: Math.round(now - (p.last || 0)) }; }),
       seq: seq, seen: seenMid.size, hidden: !!document.hidden, started: started
     };
   },
@@ -1034,7 +1193,7 @@ window.CPL_WSS_MP = {
   joinPub: function(i){ return joinPub(i || 1); },
   wake: function(){ wake('manual'); return true; },
   setTime: function(t, dc){ try { if (typeof t === 'number') D.game.time = ((t % 1) + 1) % 1; if (typeof dc === 'number' && D.game.daily) D.game.daily.day = dc; } catch (e) {} return true; },
-  _mp: MP, _lanes: lanes, _room: room, _cfg: CFG,
+  _mp: MP, _lanes: lanes, _room: room, _cfg: CFG, _backoff: backoffDelay,
   _codec: { buildConnect: buildConnect, pkt: pkt, encStr: encStr, encVar: encVar, Link: Link },
   _inject: function(laneId, text){ /* 테스트용: 특정 레인으로 수신된 것처럼 주입(레인 간 dedupe 검증) */
     var l = null; for (var i = 0; i < lanes.length; i++) if (lanes[i].id === laneId) l = lanes[i];
