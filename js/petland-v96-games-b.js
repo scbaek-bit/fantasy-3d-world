@@ -522,9 +522,9 @@ const TK_KT = 1.16;        /* 하단 트레이(임시 5칸 + 7칸) 균일 확대
 const TK_TRAY_BOT = 8;     /* 캔버스 하단에서 트레이 바닥까지 여백 */
 const TK_RAISE_Y = 392;    /* v79(#54063·#54080·43453): 임시 5칸 상단(논리 y) — 바닥 439.3 ↔ 트레이 테두리 452 = 12.7 논리px → 화면 12~13px 순수 여백 */
 const TK_FLY_DUR = 0.155;  /* v79(#54063·43453): 타일 비행·매치 대기 0.28s → 0.155s (1.8× 빠르게, 연타 즉각 반응) */
-const TK_SAFE_TOP = 12;    /* v94(#55196): ←/▾ 버튼 아래 여백 20→12px — 상·하단 10~12px 균일 */
-const TK_SAFE_BOT = 16;    /* v67(#52419): 타일 아래 글로우 끝 ↔ 임시 5칸 위 최소 호흡 여백(CSS px) */
-const TK_GLOW_PAD = 13;    /* v67: 자유 타일 글로우 타원(r.y+52, ry 7)이 타일 아래로 삐져나오는 설계 높이(46→59) */
+const TK_SAFE_TOP = 8;     /* v96(#43582): ←/▾ 버튼 아래 여백 8px — 보드 확대 여유 확보 */
+const TK_SAFE_BOT = 10;    /* v96(#43582): 타일 아래 글로우 끝 ↔ 임시 5칸 위 최소 호흡 여백(CSS px) */
+const TK_GLOW_PAD = 6;     /* v96(#43582): 타일 아래 글로우 여백 설계값(보드 확대 여유 확보) */
 const TK_BTN_BOT = 88;     /* ←/▾ 버튼 하단 기본값(CSS px — 실측 불가 시 폴백) */
 const TK_CV_TOP = 11.5;    /* 캔버스 상단 기본값(CSS px — 실측 불가 시 폴백) */
 function tkCanvasH(){
@@ -550,27 +550,32 @@ function tkXf(){
   const m = (G && G._meas) || { sc: 0.866, cvTop: TK_CV_TOP, btnBot: TK_BTN_BOT };
   if (G && G._geom && G._geom.H === H && G._geom.L === L && Math.abs(G._geom.m.sc - m.sc) < 1e-4 && Math.abs(G._geom.m.cvTop - m.cvTop) < 0.6 && Math.abs(G._geom.m.btnBot - m.btnBot) < 0.6) return G._geom;
   const Kx0 = L === 4 ? TK_K4 : TK_K, Ky0 = L === 4 ? TK_KY4 : TK_KY, Kt = TK_KT;
+  /* v96(#43582): 보드 실제 높이 기준 = 타일 높이 46 + 행 간격 4·rs + 층 오프셋 Lpad.
+     oy 는 32(첫 행 오프셋)만 빼므로, 아래층으로 내려앉는 층 오프셋 l*22 는 높이에 그대로 들어가야 한다.
+     (v96 브랜치가 이 44(2층×22)를 이중 계산으로 보고 뺀 탓에 하단 타일이 임시 5칸 위로 27px 파고들었음 → 통합 검수에서 복원) */
+  const BH0 = 46;
+  const RS_MIN = 46;  /* v96: 최소 행 간격 56→46 (타일 46 높이와 맞닿음 — 짧은 뷰포트에서도 K 유지) */
   const ty = (H - TK_TRAY_BOT) - Kt * 502, tx = (420 - 420 * Kt) / 2;
   const raiseTop = ty + Kt * TK_RAISE_Y;                            /* v74(#53330): 임시 5칸 상단 397 — 트레이와 11px 간격 */
   const sc = m.sc, cvTop = m.cvTop, btnBot = m.btnBot;
-  const Lpad = (L - 3) * 22;                                         /* 4층은 층 오프셋이 22 더 길다 */
+  const Lpad = (L - 1) * 22;                                         /* 3층 44 · 4층 66 —최상층(l=L-1)의 아래 오프셋까지 포함 */
   const topSafe = Math.max(70, (btnBot + TK_SAFE_TOP - cvTop) / sc); /* 논리 y: 보드 최상단(타일 윗변) */
   const botLoose = Math.max(topSafe + 120, raiseTop - (TK_SAFE_BOT + 2) / sc - TK_GLOW_PAD * Ky0); /* 논리 y: 타일 아랫변(1차) */
   const avail1 = botLoose - topSafe;
   /* v72(#53066): 세로 여유가 줄어도(삼성 인터넷 주소창·상태바) 가로·세로 같은 K 하나로 — 타일 1:1 정사각 고정.
      예전엔 Kx(1.25)와 Ky(축소)를 따로 써서 세로가 줄면 타일이 가로로 납작하게 찌그러졌다. */
   let K = Math.min(Kx0, Ky0);
-  let rowStep = (avail1 / K - 90 - Lpad) / 4;                        /* 설계 높이 90+4·rs+Lpad */
+  let rowStep = (avail1 / K - BH0 - Lpad) / 4;                       /* 설계 높이 46+4·rs+Lpad */
   if (rowStep > 80) rowStep = 80;
-  if (rowStep < 56) { rowStep = 56; const fitK = avail1 / (90 + 4 * 56 + Lpad); if (fitK < K) K = Math.max(0.8, fitK); }
-  /* v72: 실제 균일 K 기준으로 글로우 여백을 다시 계산(2차 보정) → ←/▾ 아래 20px · 임시 5칸 위 16px 유지 */
+  if (rowStep < RS_MIN) { rowStep = RS_MIN; const fitK = avail1 / (BH0 + 4 * RS_MIN + Lpad); if (fitK < K) K = Math.max(0.8, fitK); }
+  /* v72: 실제 균일 K 기준으로 글로우 여백을 다시 계산(2차 보정) → ←/▾ 아래 8px · 임시 5칸 위 10px 유지 */
   const avail = Math.max(topSafe + 120, raiseTop - (TK_SAFE_BOT + 2) / sc - TK_GLOW_PAD * K) - topSafe;
-  let rs = (avail / K - 90 - Lpad) / 4;
+  let rs = (avail / K - BH0 - Lpad) / 4;
   if (rs > 80) rs = 80;
-  if (rs < 56) { rs = 56; const fitK2 = avail / (90 + 4 * 56 + Lpad); if (fitK2 < K) K = Math.max(0.8, fitK2); }
+  if (rs < RS_MIN) { rs = RS_MIN; const fitK2 = avail / (BH0 + 4 * RS_MIN + Lpad); if (fitK2 < K) K = Math.max(0.8, fitK2); }
   rowStep = rs;
   const ox = (420 - 420 * K) / 2;
-  const boardH = K * (90 + 4 * rowStep + Lpad);
+  const boardH = K * (BH0 + 4 * rowStep + Lpad);
   const boardTop = topSafe + Math.max(0, (avail - boardH) / 2);     /* 안전창 안 세로 가운데 정렬 */
   const oy = boardTop - K * 32;
   const o = { H: H, L: L, K: K, Kx: K, Ky: K, Kt: Kt, ox: ox, oy: oy, tx: tx, ty: ty, rowStep: rowStep, trayBottom: H - TK_TRAY_BOT, boardTop: boardTop, boardBottom: boardTop + boardH, m: { sc: sc, cvTop: cvTop, btnBot: btnBot } };

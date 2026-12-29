@@ -175,12 +175,43 @@ function updateHud(){
   const ft = $('#m3FeverTxt'); if (ft) { const txt = feverOn ? ('FEVER TIME! ×2 · ' + M3.feverT.toFixed(1) + '초') : (M3.fever >= 100 ? 'FEVER 준비 완료!' : '콤보로 충전! ' + Math.round(M3.fever || 0) + '%'); if (ft.textContent !== txt) ft.textContent = txt; }
   const hint = $('#m3Hint');
   if (hint) {
-    let txt = M3.rescue ? '철창 옆에서 맞추거나 특수 간식으로 구출하세요' : '4개 일렬=로켓 · L/T=폭탄 · 5개 일렬=무지개 · 2×2=프로펠러';
+    /* v96(#43580): 하단 안내는 12px 1줄 컴팩트 — 말줄임 0 (짧고 읽기 좋게) */
+    let txt = M3.rescue ? '철창 옆 매치·특수 간식으로 구출!' : '4개=로켓 · L/T=폭탄 · 5개=무지개 · 2×2=프로펠러';
     if (!M3.over && M3.moves === 1) txt = '마지막 한 수! 목표를 채우면 클리어!';
-    else if (!M3.over && M3.moves <= 5) txt = '이동이 ' + M3.moves + '번 남았어요! 콤보로 몰아치세요!';
+    else if (!M3.over && M3.moves <= 5) txt = '이동 ' + M3.moves + '번 남았어요! 콤보로 몰아치세요!';
     if (hint.textContent !== txt) hint.textContent = txt;
   }
   const board = $('#m3Board'); if (board) board.classList.toggle('win-pulse', !!M3.over && M3.won);
+}
+/* v96(#43580): 매치-3 세로 흐름 자동 맞춤 — 삼성 인터넷 짧은 뷰포트(390×700)에서도
+   상단 HUD → 목표칩 줄 → 8×8 보드 → 1줄 안내 → 힌트 보기 버튼이 8~10px 간격으로 겹침 0.
+   v59 초슬림 HUD 모드에서 남은 세로 공간을 실측해 1:1 정사각 보드 폭(--m3sz)을 클램프한다. */
+function fitMatch3Board(){
+  const hud = $('#match3Hud'); if (!hud || !hud.classList.contains('on')) return;
+  const board = $('#m3Board'), wrap = $('.m3-wrap'); if (!board || !wrap) return;
+  const ap = $('#arcadePlay');
+  if (!ap || !ap.classList.contains('v59')) { if (board.style.getPropertyValue('--m3sz')) { board.style.removeProperty('--m3sz'); M3._fitKey = ''; } return; }
+  const H = hud.clientHeight, W = hud.clientWidth; if (H < 120 || W < 120) return;
+  let cs, ws; try { cs = getComputedStyle(hud); ws = getComputedStyle(wrap); } catch (e) { return; }
+  const px = (v) => parseFloat(v) || 0;
+  const pT = px(cs.paddingTop), pB = px(cs.paddingBottom), pL = px(cs.paddingLeft), pR = px(cs.paddingRight);
+  const gap = px(cs.rowGap) || px(cs.gap) || 8;
+  const chromeH = px(ws.paddingTop) + px(ws.paddingBottom) + px(ws.borderTopWidth) + px(ws.borderBottomWidth);
+  const chromeW = px(ws.paddingLeft) + px(ws.paddingRight) + px(ws.borderLeftWidth) + px(ws.borderRightWidth);
+  let otherH = 0, others = 0;
+  for (const el of hud.children) {
+    if (el === wrap) continue;
+    if (el.offsetParent === null) continue; /* display:none 부모(숨긴 구형 HUD 칩) 제외 */
+    const s = getComputedStyle(el); if (s.display === 'none' || s.position === 'absolute') continue;
+    otherH += el.offsetHeight; others++;
+  }
+  const availH = H - pT - pB - gap * others - otherH - chromeH;
+  const availW = W - pL - pR - chromeW;
+  const size = Math.max(160, Math.floor(Math.min(availW, availH)));
+  const key = size + ':' + W + ':' + H + ':' + otherH + ':' + others;
+  if (M3._fitKey === key) return;
+  M3._fitKey = key;
+  board.style.setProperty('--m3sz', size + 'px');
 }
 function floatAt(idx, text, cls){
   const layer = $('#m3Float'); const wrap = $('.m3-wrap'); const c = cellCenter(idx); if (!layer || !wrap || !c) return;
@@ -443,6 +474,8 @@ W.startMatch3 = function(stage){
   /* v57: 새 판 시작 시 모든 셀 강제 재렌더 (이전 판의 pop/blast 잔상 제거) */
   if (M3.cells && M3.cells.length) for (const el of M3.cells) { if (el) { el.setAttribute('data-k', ''); el.innerHTML = ''; } }
   renderBoard(); updateHud();
+  /* v96(#43580): 표시 직후 레이아웃 실측 → 보드 크기 자동 클램프 (폰트 로드 후 1회 재측정) */
+  M3._fitKey = ''; try { requestAnimationFrame(fitMatch3Board); setTimeout(fitMatch3Board, 90); } catch (e) {}
   try { Sfx().uiOpen && Sfx().uiOpen(); Sfx().annStart && Sfx().annStart(); } catch (e) {}
   return { ok: true, stage: M3.stage, moves: M3.moves, goals: M3.goals.map(g => ({ t: g.t, need: g.need })) };
 };
@@ -864,6 +897,10 @@ function showAutoHint(){
 }
 W.updateMatch3 = function(dt){
   if (!M3.active) return; M3.time += dt;
+  /* v96(#43580): 구출 패널·리사이즈로 가용 높이가 바뀌면 보드 크기 갱신 (0.35초 간격, 값 같으면 no-op) */
+  if (M3._fitT == null) M3._fitT = 0;
+  M3._fitT -= dt;
+  if (M3._fitT <= 0) { M3._fitT = 0.35; try { fitMatch3Board(); } catch (e) {} }
   /* v83: 무입력 4.5초마다 자동 힌트 (busy·종료 상태 제외) */
   if (!M3.over && !M3.busy) {
     M3._idleT = (M3._idleT || 0) + dt;
@@ -931,6 +968,13 @@ function bind(){
     if (!t.closest) return;
     if (t.closest('#m3Exit')) { try { Sfx().click && Sfx().click(); } catch (er) {} if (UI.arcade && UI.arcade.exitGameToField) UI.arcade.exitGameToField(); return; }
   });
+  /* v96(#43580): 초기 안내도 1줄 컴팩트 문구로 — 리사이즈 시 보드 크기 재계산 */
+  { const h0 = $('#m3Hint'); if (h0) h0.textContent = '4개=로켓 · L/T=폭탄 · 5개=무지개 · 2×2=프로펠러'; }
+  if (!window._m3FitBound) {
+    window._m3FitBound = true;
+    window.addEventListener('resize', () => { M3._fitKey = ''; try { fitMatch3Board(); } catch (e) {} });
+    window.addEventListener('orientationchange', () => { M3._fitKey = ''; setTimeout(() => { try { fitMatch3Board(); } catch (e) {} }, 120); });
+  }
   if (board && !$('#m3HintBtn')) {
     const btn = document.createElement('button');
     btn.type = 'button'; btn.id = 'm3HintBtn'; btn.textContent = '힌트 보기';
@@ -948,7 +992,8 @@ function bind(){
       const pair = W.match3FindMove(); if (!pair) return;
       M3.sel = null; M3._idleT = 0; clearAutoHint(); renderBoard();
       for (const i of pair) cellEl(i).classList.add('suggested');
-      $('#m3Hint').textContent = '표시된 두 간식의 자리를 바꿔 보세요';
+      $('#m3Hint').textContent = '표시된 두 간식을 바꿔 보세요';
+      try { fitMatch3Board(); } catch (e) {}
     });
   }
 }
