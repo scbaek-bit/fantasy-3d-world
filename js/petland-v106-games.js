@@ -8,7 +8,9 @@ window.CPL = window.CPL || {};
 (function(D){
 'use strict';
 const W = D.W, UI = D.UI, V96 = D.V96;
-const $ = (s) => document.querySelector(s);
+/* v90(?v=90): querySelector 캐시 — 매 프레임 호출 GC 절감 (연결 끊긴 노드만 재조회) */
+const _elCache = new Map();
+const $ = (s) => { let e = _elCache.get(s); if (e && e.isConnected) return e; e = document.querySelector(s); if (e) _elCache.set(s, e); else _elCache.delete(s); return e; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
 const TAU = Math.PI * 2;
@@ -1810,7 +1812,7 @@ function aqRoomBuild(root){
   if (!root) return;
   if (!root.querySelector('#aquaRoomBar')) {
     const bar = document.createElement('div'); bar.id = 'aquaRoomBar';
-    bar.innerHTML = '<button type="button" id="aquaRoomBtn" aria-label="친구 대전 방"><img class="aqr-3d" src="assets/ui/menu-party.png?v=89" alt="" draggable="false"><span>친구 방</span></button>';
+    bar.innerHTML = '<button type="button" id="aquaRoomBtn" aria-label="친구 대전 방"><img class="aqr-3d" src="assets/ui/menu-party.png?v=90" alt="" draggable="false"><span>친구 방</span></button>';
     const md = document.createElement('div'); md.id = 'aquaRoomModal'; md.setAttribute('aria-hidden', 'true');
     md.innerHTML =
       '<div class="aqr-card" role="dialog" aria-label="아쿠아 친구 대전">' +
@@ -2066,7 +2068,7 @@ try {
         const meta = (AQ._lastEnd && (AQ._lastEnd.outcome === 'settle' || AQ._lastEnd.outcome === 'clear' || AQ._lastEnd.outcome === 'eaten')) ? AQ._lastEnd : { outcome: (res.outcome === 'settle' || res.outcome === 'clear' || res.outcome === 'eaten') ? res.outcome : (res.win ? 'clear' : 'eaten'), lv: 0, cm: 0, rank: 0, total: 0, survival: 0, goalLv: 0, eatenBy: '', goalMet: !!res.win };
         const oc = meta.outcome;
         /* v81: 엠블럼도 결과와 1:1 — 클리어=3D 트로피 · 기록 정산=3D 기록판 · 삼켜짐=3D 깃털 */
-        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=89'; }
+        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=90'; }
         card.classList.add('aqua');
         card.classList.toggle('win', oc === 'clear'); card.classList.toggle('lose', oc !== 'clear');
         card.classList.toggle('settle', oc === 'settle'); card.classList.toggle('eaten', oc === 'eaten');

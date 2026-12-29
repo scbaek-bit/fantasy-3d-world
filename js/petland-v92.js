@@ -3,7 +3,9 @@ window.CPL = window.CPL || {};
 (function(D){
 'use strict';
 const W = D.W, UI = D.UI;
-const $ = (s) => document.querySelector(s);
+/* v90(?v=90): querySelector 캐시 — 매 프레임 호출 GC 절감 (연결 끊긴 노드만 재조회) */
+const _elCache = new Map();
+const $ = (s) => { let e = _elCache.get(s); if (e && e.isConnected) return e; e = document.querySelector(s); if (e) _elCache.set(s, e); else _elCache.delete(s); return e; };
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const Sfx = () => window.GameAudio || {};

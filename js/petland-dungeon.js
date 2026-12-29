@@ -23,12 +23,12 @@ const ROOM_DEFS = [
   { id: 7,  type: 'miniboss', x: 32,  z: -12, r: 18, h: 20 },
   { id: 8,  type: 'hall',     x: -62, z: -42, r: 16, h: 19 },
   { id: 9,  type: 'treasure', x: 60,  z: -46, r: 15, h: 18 },
-  { id: 10, type: 'hall',     x: -4,  z: -52, r: 17, h: 19 },
+  { id: 10, type: 'fountain', x: -4,  z: -52, r: 17, h: 19 },   /* v90: 회복의 샘 방 */
   { id: 11, type: 'boss',     x: 0,   z: -84, r: 36, h: 22 }
 ];
 const ROOM_EDGES = [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5], [4, 6], [4, 7], [5, 7], [6, 8], [7, 9], [7, 10], [6, 10], [8, 11], [10, 11], [9, 11]];
-const ROOM_KO = { entry: '고대 입구', hall: '기둥 회랑', shrine: '빛의 제단', treasure: '보물 방', miniboss: '해골 대장의 방', boss: '수호자의 대성당' };
-const ROOM_COL = { entry: '#b8a888', hall: '#8f9cb8', shrine: '#d8b878', treasure: '#d8b04a', miniboss: '#c0603a', boss: '#8a2f42' };
+const ROOM_KO = { entry: '고대 입구', hall: '기둥 회랑', shrine: '빛의 제단', treasure: '보물 방', miniboss: '해골 대장의 방', boss: '수호자의 대성당', fountain: '회복의 샘' };
+const ROOM_COL = { entry: '#b8a888', hall: '#8f9cb8', shrine: '#d8b878', treasure: '#d8b04a', miniboss: '#c0603a', boss: '#8a2f42', fountain: '#3fb6ff' };
 
 function generateDungeon(){
   const rooms = ROOM_DEFS.map(d => ({ id: d.id, type: d.type, ko: ROOM_KO[d.type], x: d.x, z: d.z, r: d.r, h: d.h, visited: false, cleared: false, mobs: [] }));
@@ -387,6 +387,64 @@ W.buildDungeonScene = function(){
       G.chests.push({ x: cx, z: cz, opened: false, mesh: m, room: r.id });
     }
   });
+  /* ================================================================ v90: 던전 탐험 기믹 — ① 회복의 샘(HP 45% 회복·방당 1회 팡파르) ② 주기 바닥 함정 타일(경고 링 → 가시 솟음·피해 10) */
+  G.traps = []; G.fountains = []; G.trapHits = 0; G.lastTrapHit = null; G.lastHeal = null;
+  try {
+    const SP_LOCAL = [[0, 0], [0.72, 0.25], [-0.72, 0.25], [0.25, 0.78], [-0.25, 0.78], [0.68, 0.68], [-0.68, 0.68], [0.68, -0.42], [-0.68, -0.42]];
+    const trapDefs = [];
+    G.rooms.forEach(r => {
+      if (r.type === 'fountain') {
+        const g = new THREE.Group(); g.position.set(r.x, 0, r.z);
+        const rimMat = new THREE.MeshStandardMaterial({ color: 0x8aa0c4, roughness: 0.68, metalness: 0.2 });
+        const rimBase = new THREE.Mesh(new THREE.CylinderGeometry(4.05, 4.3, 0.55, 36), rimMat); rimBase.position.y = 0.275; g.add(rimBase);
+        const rimTop = new THREE.Mesh(new THREE.TorusGeometry(3.55, 0.34, 10, 44), rimMat); rimTop.rotation.x = Math.PI / 2; rimTop.position.y = 0.62; g.add(rimTop);
+        const water = new THREE.Mesh(new THREE.CircleGeometry(3.42, 48), new THREE.MeshStandardMaterial({ color: 0x2aa8f0, emissive: 0x1668d8, emissiveIntensity: 0.85, roughness: 0.12, metalness: 0.35, transparent: true, opacity: 0.94 }));
+        water.rotation.x = -Math.PI / 2; water.position.y = 0.58; g.add(water);
+        const ringA = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.42, 40), new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false })); ringA.rotation.x = -Math.PI / 2; ringA.position.y = 0.62; g.add(ringA);
+        const ringB = new THREE.Mesh(new THREE.RingGeometry(2.35, 2.55, 44), new THREE.MeshBasicMaterial({ color: 0x4fc8ff, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false })); ringB.rotation.x = -Math.PI / 2; ringB.position.y = 0.61; g.add(ringB);
+        const bubbles = []; const bubMat = new THREE.MeshStandardMaterial({ color: 0xd6f6ff, emissive: 0x67c8ff, emissiveIntensity: 0.9, roughness: 0.1, transparent: true, opacity: 0.85 });
+        for (let k = 0; k < 7; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.13 + (k % 3) * 0.05, 10, 8), bubMat); const rr0 = 0.7 + (k % 3) * 0.8, aa0 = k * 1.7; b.userData = { ph: k * 0.37, r: rr0, a: aa0 }; b.position.set(Math.cos(aa0) * rr0, 0.6, Math.sin(aa0) * rr0); g.add(b); bubbles.push(b); }
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1.3, 13, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x6fd8ff, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false })); beam.position.y = 7.0; g.add(beam);
+        let glow = null; try { const gtex = W.ASSETS.vfx && W.ASSETS.vfx.light_01; if (gtex) { glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: gtex, color: 0x5fd0ff, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.set(0, 1.5, 0); glow.scale.setScalar(9.0); g.add(glow); } } catch (e) {}
+        const fl = new THREE.PointLight(0x4fc8ff, 2.6, 32, 1.5); fl.position.set(0, 2.8, 0); g.add(fl);
+        sc.add(g);
+        const fnt = { group: g, water, ringA, ringB, bubbles, beam, glow, light: fl, healed: false, x: r.x, z: r.z, rad: 4.05, room: r.id, healAmt: 0 };
+        r.fountain = fnt; G.fountains.push(fnt);
+      }
+      if (r.type === 'hall' || r.type === 'shrine' || r.type === 'fountain' || r.type === 'treasure') {
+        const offs = r.type === 'treasure' ? [[0, 0]] : [[-r.r * 0.3, r.r * 0.15], [r.r * 0.31, -r.r * 0.17]];
+        offs.forEach((o, ti) => {
+          let tx = r.x + o[0], tz = r.z + o[1];
+          if (r.type === 'fountain') { const dl = Math.hypot(tx - r.x, tz - r.z) || 1; if (dl < 5.2) { tx = r.x + (tx - r.x) / dl * 5.2; tz = r.z + (tz - r.z) / dl * 5.2; } }
+          trapDefs.push({ x: tx, z: tz, room: r.id, ti: ti });
+        });
+      }
+    });
+    /* 함정: 경고 링 15개(개별 메시) + 가시 135개(InstancedMesh 1회 드로우) + 바닥 판(InstancedMesh 1회 드로우) */
+    const nT = trapDefs.length, nS = SP_LOCAL.length;
+    const ringGeo = new THREE.RingGeometry(1.02, 1.28, 36);
+    const spikeGeo = new THREE.ConeGeometry(0.22, 1.25, 6); spikeGeo.translate(0, 0.625, 0);
+    const spikeMat = new THREE.MeshStandardMaterial({ color: 0xffb090, roughness: 0.5, metalness: 0.12, emissive: 0xe8381a, emissiveIntensity: 1.25, flatShading: true });
+    const baseGeo = new THREE.CircleGeometry(1.34, 28); baseGeo.rotateX(-Math.PI / 2);
+    const baseMat = new THREE.MeshStandardMaterial({ color: 0x2c2834, roughness: 0.86, metalness: 0.35 });
+    const spInst = new THREE.InstancedMesh(spikeGeo, spikeMat, Math.max(1, nT * nS));
+    const bsInst = new THREE.InstancedMesh(baseGeo, baseMat, Math.max(1, nT));
+    spInst.frustumCulled = false; bsInst.frustumCulled = false;
+    const m4t = new THREE.Matrix4(), p4t = new THREE.Vector3(), q4t = new THREE.Quaternion(), s4t = new THREE.Vector3(1, 1, 1);
+    trapDefs.forEach((d, i) => {
+      const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xff3a2a, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
+      ring.rotation.x = -Math.PI / 2; ring.position.set(d.x, 0.075, d.z); ring.visible = false; sc.add(ring);
+      p4t.set(d.x, 0.045, d.z); q4t.identity(); s4t.set(1, 1, 1); m4t.compose(p4t, q4t, s4t); bsInst.setMatrixAt(i, m4t);
+      const period = 3.0 + (d.ti % 2) * 0.5 + (d.room % 3) * 0.35;
+      const tr = { i, x: d.x, z: d.z, room: d.room, r: 1.25, ring, period, ph: (d.room * 0.85 + d.ti * 1.7) % 4.4, warnDur: 0.9, activeDur: 0.42, hitCycle: -1, rise: -1, dmg: 10, warnNow: false, activeNow: false, nS };
+      for (let k = 0; k < nS; k++) { p4t.set(d.x + SP_LOCAL[k][0], -1.15, d.z + SP_LOCAL[k][1]); m4t.compose(p4t, q4t, s4t); spInst.setMatrixAt(i * nS + k, m4t); }
+      G.traps.push(tr);
+    });
+    spInst.count = nT * nS; bsInst.count = nT;
+    spInst.instanceMatrix.needsUpdate = true; bsInst.instanceMatrix.needsUpdate = true;
+    sc.add(spInst); sc.add(bsInst); G.trapSpikes = spInst; G.trapBases = bsInst; G._spLocal = SP_LOCAL;
+  } catch (e) { G._gimmickErr = String(e && e.stack || e); }
+
   /* 보스 대성당: 거대한 보스 문 + 제단 */
   const bossGate = new THREE.Mesh(new THREE.BoxGeometry(16, 17, 2.0), new THREE.MeshStandardMaterial({ color: 0x20163a, roughness: 0.8, emissive: 0x5a1a7a, emissiveIntensity: 0.5 })); G.bossGateMat = bossGate.material; bossGate.position.set(bossRoom.x, 8.5, bossRoom.z - bossRoom.r + 1.0); sc.add(bossGate);
   const bossRune = new THREE.Mesh(new THREE.RingGeometry(5.0, 6.2, 40), new THREE.MeshBasicMaterial({ color: 0xff6a5a, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); bossRune.rotation.x = -Math.PI / 2; bossRune.position.set(bossRoom.x, 0.07, bossRoom.z - 4); sc.add(bossRune); G.bossRune = bossRune;
@@ -439,7 +497,8 @@ const ROOM_SRC = {
   treasure: { warrior: 'paladin' },
   shrine:   { rogue: 'ninja', mage: 'cleric' },
   miniboss: { elite: 'blackknight' },
-  boss:     { warrior: 'vampire', rogue: 'ninja', mage: 'witch' }
+  boss:     { warrior: 'vampire', rogue: 'ninja', mage: 'witch' },
+  fountain: { rogue: 'ninja', mage: 'cleric' }
 };
 /* v10.4: 던전 밸런스 — 일반 몹 3~4타 / 엘리트 6~8타 / 보스 15~25타 (현재 모험가 ATK 기준, 장비 강화로 한방 컷 되는 것 방지) */
 function dgHitDmg(){ try { const g = W.heroGear ? W.heroGear() : null; return Math.max(6, Math.round(((g && g.atk) || 12) * 1.05)); } catch (e) { return 13; } }
@@ -455,6 +514,7 @@ function mobPlan(){
     if (r.type === 'hall') { n = 11; roles = ['minion', 'minion', 'warrior', 'rogue', 'mage', 'minion', 'warrior', 'bomber', 'rogue', 'minion', 'mage']; }
     else if (r.type === 'treasure') { n = 7; roles = ['rogue', 'minion', 'minion', 'warrior', 'bomber', 'rogue', 'minion']; }
     else if (r.type === 'shrine') { n = 9; roles = ['mage', 'mage', 'minion', 'warrior', 'rogue', 'bomber', 'mage', 'minion', 'warrior']; }
+    else if (r.type === 'fountain') { n = 6; roles = ['minion', 'rogue', 'minion', 'warrior', 'bomber', 'mage']; }
     else if (r.type === 'miniboss') { n = 10; roles = ['elite', 'warrior', 'warrior', 'rogue', 'minion', 'mage', 'bomber', 'warrior', 'rogue', 'mage']; }
     else if (r.type === 'boss') { n = 7; roles = ['warrior', 'warrior', 'mage', 'rogue', 'minion', 'bomber', 'mage']; }
     for (let k = 0; k < n; k++) { const rl = roles[k % roles.length]; plan.push({ room: r.id, role: rl, src: RS[rl] || null }); }
@@ -559,6 +619,7 @@ W.enterDungeon = function(floor, opt){
   G.player.x = entry.x; G.player.z = entry.z - 2.0; G.player.hp = G.player.maxHp; G.player.facing = Math.PI; G.player.vx = 0; G.player.vz = 0; G.player.atkCd = 0;
   G.roomNow = 0; G.rooms.forEach(r => { r.visited = r.id === 0; r.cleared = false; });
   G.chests.forEach(c => { c.opened = false; if (c.mesh) c.mesh.visible = true; });
+  try { dgResetGimmicks(); } catch (e) {}
   spawnMobsForRun();
   if (G.boss) {
     G.scene.remove(G.boss.group);
@@ -818,6 +879,7 @@ function drawDungeonMap(){
       if (boss) { floor = '#e78979'; edge = '#8e2a20'; }
       else if (mini) { floor = '#f2bd88'; edge = '#a85a1c'; }
       else if (tre) { floor = '#f6e0a2'; edge = '#2c8b7f'; }
+      else if (r.type === 'fountain') { floor = '#bfe6ff'; edge = '#1c7fb8'; }
       else { floor = '#efe3cb'; edge = '#2c8b7f'; }
       edgeW = big ? 2.6 : 1.2;
     } else { floor = boss ? 'rgba(126,72,72,.72)' : 'rgba(124,118,110,.64)'; edge = 'rgba(70,64,58,.78)'; edgeW = big ? 2 : 1; }
@@ -993,6 +1055,78 @@ function resetGuardian(boss) {
   boss.phase2 = false; G._bossIntroDone = false; G.bossIntro = null;
 }
 
+/* ================================================================ v90: 기믹 헬퍼 — 회복의 샘 + 바닥 함정 타일 */
+const _gmM = new THREE.Matrix4(), _gmP = new THREE.Vector3(), _gmQ = new THREE.Quaternion(), _gmS = new THREE.Vector3(1, 1, 1);
+function dgSetTrapSpikes(tr, rise){
+  const inst = G.trapSpikes, loc = G._spLocal; if (!inst || !loc) return;
+  for (let k = 0; k < loc.length; k++) { _gmP.set(tr.x + loc[k][0], -1.15 + rise * 1.12, tr.z + loc[k][1]); _gmQ.identity(); _gmS.set(1, 1, 1); _gmM.compose(_gmP, _gmQ, _gmS); inst.setMatrixAt(tr.i * loc.length + k, _gmM); }
+  inst.instanceMatrix.needsUpdate = true;
+}
+function dgResetGimmicks(){
+  if (G.traps) G.traps.forEach(tr => { tr.hitCycle = -1; tr.rise = -1; tr.warnNow = false; tr.activeNow = false; if (tr.ring) tr.ring.visible = false; dgSetTrapSpikes(tr, 0); });
+  if (G.fountains) G.fountains.forEach(f => { f.healed = false; f.healAmt = 0; });
+  G.trapHits = 0; G.lastTrapHit = null; G.lastHeal = null; G.lastChest = null;
+}
+function dgUpdateGimmicks(G2, dt, t, p){
+  /* ① 회복의 샘 — 반짝이는 푸른 샘물 · 접근 시 HP 45% 회복 + 방당 1회 팡파르 */
+  if (G2.fountains) for (const f of G2.fountains) {
+    const u = t * 1.6;
+    if (f.ringA) { f.ringA.scale.setScalar(1 + 0.12 * Math.sin(u)); f.ringA.material.opacity = 0.42 + 0.2 * Math.sin(u * 1.3); }
+    if (f.ringB) { f.ringB.scale.setScalar(1 + 0.08 * Math.sin(u + 1.2)); f.ringB.material.opacity = 0.28 + 0.14 * Math.sin(u * 0.9 + 1); }
+    if (f.water) f.water.material.emissiveIntensity = (f.healed ? 0.38 : 0.85) + 0.15 * Math.sin(u * 0.8);
+    if (f.beam) f.beam.material.opacity = (f.healed ? 0.05 : 0.13) + 0.035 * Math.sin(u);
+    if (f.light) f.light.intensity = (f.healed ? 1.0 : 2.6) + 0.4 * Math.sin(u);
+    if (f.bubbles) for (const b of f.bubbles) { const ud = b.userData; const k = ((t * 0.55 + ud.ph) % 1.6) / 1.6; b.position.set(Math.cos(ud.a + t * 0.5) * ud.r, 0.62 + k * 2.3, Math.sin(ud.a + t * 0.5) * ud.r); b.scale.setScalar(0.55 + 0.55 * Math.sin(k * Math.PI)); b.visible = k < 0.9; }
+    if (G2.state === 'play' && !f.healed && Math.hypot(p.x - f.x, p.z - f.z) < 4.15) {
+      f.healed = true;
+      const before = p.hp; const heal = Math.round(p.maxHp * 0.45); p.hp = Math.min(p.maxHp, p.hp + heal); const got = Math.round(p.hp - before); f.healAmt = got;
+      G2.runRewards.heals = (G2.runRewards.heals || 0) + 1; G2.lastHeal = { amount: got, t: +t.toFixed(2), room: G2.roomNow };
+      if (G2.fx) { G2.fx.ring(f.x, f.z, { color: 0x5fd8ff, r0: 0.5, r1: 6.8, life: 0.8 }); G2.fx.ring(f.x, f.z, { color: 0xbff2ff, r0: 0.3, r1: 3.8, life: 0.6 }); G2.fx.burst(f.x, 1.6, f.z, { color: 0x8fe6ff, count: 34, speed: 4.4, up: 5.0, size: 0.36, life: 0.9, tex: 'star' }); G2.fx.burst(f.x, 1.2, f.z, { color: 0xffffff, count: 20, speed: 2.6, up: 5.8, size: 0.3, life: 0.8, tex: 'circle_03' }); }
+      try { window.GameAudio && window.GameAudio.jingleWin && window.GameAudio.jingleWin(); } catch (e) {}
+      try { window.GameAudio && window.GameAudio.victory && window.GameAudio.victory(); } catch (e) {}
+      try { if (D.UI && D.UI.toast) D.UI.toast('회복의 샘! HP +' + got + ' (' + Math.round(p.hp) + '/' + Math.round(p.maxHp) + ')', 'good'); } catch (e) {}
+      try { if (D.FX && D.FX.boom) D.FX.boom({ x: window.innerWidth / 2, y: window.innerHeight * 0.42, intensity: 1.0, color: '#5FD8FF', kind: 'flare', sound: 'fever', text: 'HEAL +45%', spread: 1.0 }); } catch (e) {}
+      try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([16, 30, 24]); } catch (e) {}
+      if (D.UI && D.UI.refreshHud) D.UI.refreshHud();
+    }
+  }
+  /* ② 바닥 함정 타일 — 붉은 경고 링이 차오른 뒤 가시가 솟음(피해 10 · 회피 무적) */
+  if (G2.traps) for (const tr of G2.traps) {
+    const per = tr.period; const ph = ((t + tr.ph) % per + per) % per; const cyc = Math.floor((t + tr.ph) / per);
+    const warnOn = ph < tr.warnDur; const activeOn = ph >= tr.warnDur && ph < tr.warnDur + tr.activeDur;
+    tr.warnNow = warnOn; tr.activeNow = activeOn;
+    let rise = 0;
+    if (activeOn) { const u = (ph - tr.warnDur) / tr.activeDur; rise = u < 0.16 ? u / 0.16 : (u > 0.72 ? Math.max(0, (1 - u) / 0.28) : 1); }
+    if (tr.ring) {
+      if (warnOn) { const u = ph / tr.warnDur; tr.ring.visible = true; tr.ring.material.opacity = 0.32 + 0.6 * u; tr.ring.scale.setScalar(0.72 + 0.3 * u); tr.ring.material.color.setHex(u > 0.72 ? 0xffc814 : 0xff2a1c).convertSRGBToLinear(); }
+      else if (activeOn) { tr.ring.visible = true; tr.ring.material.opacity = 0.95; tr.ring.scale.setScalar(1.1); tr.ring.material.color.setHex(0xff3c12).convertSRGBToLinear(); }
+      else if (tr.ring.visible) tr.ring.visible = false;
+    }
+    if (Math.abs(rise - tr.rise) > 0.015 || (rise === 0 && tr.rise !== 0)) { tr.rise = rise; dgSetTrapSpikes(tr, rise); }
+    if (activeOn && rise > 0.3 && tr.hitCycle !== cyc && G2.state === 'play') {
+      const d2 = Math.hypot(p.x - tr.x, p.z - tr.z);
+      if (d2 < tr.r + 0.1 && !G2.dodgeT) {
+        tr.hitCycle = cyc;
+        const dd = tr.dmg; /* v90: 함정 피해는 방어력과 무관하게 정확히 10 */
+        p.hp = Math.max(0, p.hp - dd); G2.hitFx = 0.35; G2.hurtFxT = 0.3; G2.facingLockT = Math.max(G2.facingLockT || 0, 0.9);
+        G2.trapHits = (G2.trapHits || 0) + 1; G2.lastTrapHit = { dmg: dd, t: +t.toFixed(2), room: tr.room };
+        if (G2.fx) { G2.fx.burst(p.x, 1.0, p.z, { color: 0xffa07a, count: 14, speed: 3.2, up: 2.4, size: 0.3, life: 0.45, tex: 'star_08' }); G2.fx.ring(p.x, p.z, { color: 0xff5a3a, r0: 0.3, r1: 1.8, life: 0.3 }); }
+        try { window.GameAudio && window.GameAudio.hurt && window.GameAudio.hurt(); } catch (e) {}
+        try { window.GameAudio && window.GameAudio.thud && window.GameAudio.thud(0.7); } catch (e) {}
+        try { if (D.UI && D.UI.toast) D.UI.toast('가시 함정! HP -' + dd, 'warn'); } catch (e) {}
+        try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(24); } catch (e) {}
+        if (D.UI && D.UI.refreshHud) D.UI.refreshHud();
+        if (p.hp <= 0) {
+          p.hp = p.maxHp; const en = G2.rooms[0]; p.x = en.x; p.z = en.z - 2; p.vx = 0; p.vz = 0; G2.roomNow = 0; p.jumpY = 0; p.jumpVy = 0; G2.combo = 0; G2.comboT = 0;
+          resetGuardian(G2.boss);
+          for (const q of G2.mobs) { if (q.alive) { q.aggro = false; q.x = q.homeX; q.z = q.homeZ; q.atkCd = 1.2; q.windup = 0; q.swingT = 0; setMobTele(q, false, 0); } }
+          if (D.UI && D.UI.toast) D.UI.toast('기절! 입구에서 다시 일어났어요.', 'warn');
+        }
+      }
+    }
+  }
+}
+
 W.updateDungeon = function(dt, input){
   const G2 = G; if (!G2.scene || G2.state === 'idle') return;
   G2.t += dt; const t = G2.t; const p = G2.player;
@@ -1055,17 +1189,38 @@ W.updateDungeon = function(dt, input){
   G2.chests.forEach(c => {
     if (c.opened || G2.state !== 'play') return;
     if (Math.hypot(p.x - c.x, p.z - c.z) < 2.2) {
-      c.opened = true; const gain = 25 + Math.floor(Math.random() * 20); D.game.coins += gain; D.trackDaily('coinsEarned', gain); D.save(); G2.runRewards.coins += gain; G2.runRewards.chests++;
+      /* v90: 보물 상자 방 대강화 — 코인 120~240 + 진화 사탕 +2 + 희귀 장비 확률 드랍 */
+      c.opened = true; const gain = 120 + Math.floor(Math.random() * 121); D.game.coins += gain; D.trackDaily('coinsEarned', gain); D.game.treats = (D.game.treats || 0) + 2; D.save(); G2.runRewards.coins += gain; G2.runRewards.chests = (G2.runRewards.chests || 0) + 1; G2.runRewards.treats = (G2.runRewards.treats || 0) + 2;
+      let dgEqTxt = '';
+      try {
+        const cls = (D.game.hero || {}).cls || 'knight'; D.game.hero.owned = D.game.hero.owned || {};
+        const cand = [cls + '_w1', cls + '_s1', cls + '_w2']; const wt = { [cls + '_w1']: 0.55, [cls + '_s1']: 0.32, [cls + '_w2']: 0.13 };
+        const pool = cand.filter(id => D.EQUIPS_BY_ID && D.EQUIPS_BY_ID[id] && !D.game.hero.owned[id]);
+        if (Math.random() < 0.55 && pool.length) {
+          let tot = 0; pool.forEach(id => tot += (wt[id] || 0.2)); let r0 = Math.random() * tot; let id0 = pool[0];
+          for (const id of pool) { r0 -= (wt[id] || 0.2); if (r0 <= 0) { id0 = id; break; } }
+          D.game.hero.owned[id0] = true; const ee = D.EQUIPS_BY_ID[id0];
+          dgEqTxt = (ee.rarity === 'legend' ? '전설' : ee.rarity === 'epic' ? '영웅' : '희귀') + ' 장비 「' + ee.ko + '」 획득!';
+          G2.runRewards.gearDrop = dgEqTxt;
+        } else if (Math.random() < 0.45 && W.heroGearUp) {
+          const gh = W.heroGearUp(1); if (gh) { G2.runRewards.gear = gh.gearLv; dgEqTxt = '무기 강화 「' + gh.weapon + '」 → ATK ' + gh.atk; }
+        }
+      } catch (e) {}
+      G2.lastChest = { coins: gain, treats: 2, equip: dgEqTxt || null, room: c.room, t: +G2.t.toFixed(2) };
+      D.save();
       if (G2.fx) { G2.fx.burst(c.x, 1.6, c.z, { color: 0xffd45e, count: 20, speed: 3.4, up: 3.2, size: 0.4, life: 0.8, tex: 'star' }); G2.fx.ring(c.x, c.z, { color: 0xffd45e, r0: 0.4, r1: 3.0, life: 0.5 }); }
       /* v51(#48885·#48895): 황금 빛줄기 + 컬러 아이콘 바운스 팝 + 수량 + 상승 효과음 */
       if (D.Sakuga) { D.Sakuga.play(G2.scene, 'impact_splash', { x: c.x, y: 1.4, z: c.z, pal: 'impact_amber', size: 4.0 }); D.Sakuga.play(G2.scene, 'critical_hit', { x: c.x, y: 2.0, z: c.z, pal: 'impact_amber', size: 3.4 }); }
-      try { if (D.UI && D.UI.bubbleAt && G2.cam) { const el = document.createElement('div'); el.className = 'dg-chest-pop'; el.innerHTML = '<i class="dg-cp-beam"></i><i class="dg-cp-halo"></i><img src="assets/minigames/v100-extra/item-coin-bag.png?v=54" alt=""><b>코인 <em>+' + gain + '</em></b>'; const layer = document.getElementById('emoteLayer'); if (layer) { layer.appendChild(el); const v = new THREE.Vector3(c.x, 2.2, c.z).project(G2.cam); const sx = (v.x * 0.5 + 0.5) * window.innerWidth, sy = (-v.y * 0.5 + 0.5) * window.innerHeight; el.style.left = Math.max(60, Math.min(window.innerWidth - 60, sx)) + 'px'; el.style.top = Math.max(120, Math.min(window.innerHeight - 140, sy)) + 'px'; setTimeout(() => { try { el.remove(); } catch (er) {} }, 1600); } } } catch (er) {}
+      try { if (D.UI && D.UI.bubbleAt && G2.cam) { const el = document.createElement('div'); el.className = 'dg-chest-pop'; el.innerHTML = '<i class="dg-cp-beam"></i><i class="dg-cp-halo"></i><img src="assets/minigames/v100-extra/item-coin-bag.png?v=54" alt=""><b>코인 <em>+' + gain + '</em></b><b class="dg-cp-candy"><img src="assets/minigames/v100-extra/item-evo-candy.png?v=90" alt="">사탕 <em>+2</em></b>' + (dgEqTxt ? '<b class="dg-cp-gear">' + dgEqTxt + '</b>' : ''); const layer = document.getElementById('emoteLayer'); if (layer) { layer.appendChild(el); const v = new THREE.Vector3(c.x, 2.2, c.z).project(G2.cam); const sx = (v.x * 0.5 + 0.5) * window.innerWidth, sy = (-v.y * 0.5 + 0.5) * window.innerHeight; el.style.left = Math.max(60, Math.min(window.innerWidth - 60, sx)) + 'px'; el.style.top = Math.max(120, Math.min(window.innerHeight - 140, sy)) + 'px'; setTimeout(() => { try { el.remove(); } catch (er) {} }, 1600); } } } catch (er) {}
       try { window.GameAudio && window.GameAudio.coin && window.GameAudio.coin(); window.GameAudio && window.GameAudio.jingleLevel && window.GameAudio.jingleLevel(); } catch (e) {}
-      if (Math.random() < 0.6 && W.heroGearUp) { const gh = W.heroGearUp(1); if (gh) { G2.runRewards.gear = gh.gearLv; if (D.UI && D.UI.toast) D.UI.toast('무기 강화! 「' + gh.weapon + '」 → ATK ' + gh.atk, 'good'); } }
+      if (D.UI && D.UI.toast) D.UI.toast('황금 보물 상자! 코인 +' + gain + ' · 진화 사탕 +2' + (dgEqTxt ? ' · ' + dgEqTxt : ''), 'good');
+      try { window.GameAudio && window.GameAudio.jingleJackpot && window.GameAudio.jingleJackpot(); } catch (e) {}
       if (D.UI && D.UI.refreshHud) D.UI.refreshHud();
       if (c.mesh) c.mesh.visible = false;
     }
   });
+  /* v90: 회복의 샘 + 바닥 함정 타일 */
+  try { dgUpdateGimmicks(G2, dt, t, p); } catch (e) { try { window.__dgGimmickErr = String(e && e.stack || e); } catch (er) {} }
   // 스켈레톤 무리 AI
   let nearestMob = null, nearestD = 1e9, mobAttackers = 0;
   for (const m of G2.mobs) {
@@ -1288,6 +1443,7 @@ W.dungeonState = function(){
     floor: G2.floor || 1, theme: (G2.theme && G2.theme.ko) || '', themeKey: (G2.theme && G2.theme.key) || 'stone', nextFloor: (G2.floor || 1) + 1, bossHpMul: dgFloorMul(),
     chests: G2.chests.map(c => ({ x: +c.x.toFixed(1), z: +c.z.toFixed(1), opened: !!c.opened })), runRewards: G2.runRewards, bossResult: G2.bossResult,
     instWalls: G2.walls ? G2.walls.count : 0, instPillars: G2.pillars ? G2.pillars.count : 0, torches: G2.torches.length, renderCalls: W.renderer ? W.renderer.info.render.calls : 0,
+    gimmicks: { fountain: (G2.fountains || []).map(f => ({ x: +f.x.toFixed(1), z: +f.z.toFixed(1), healed: !!f.healed, healAmt: f.healAmt || 0 })), traps: (G2.traps || []).map(tr => ({ x: +tr.x.toFixed(1), z: +tr.z.toFixed(1), room: tr.room, r: tr.r, warn: !!tr.warnNow, active: !!tr.activeNow, rise: +(tr.rise > 0 ? tr.rise : 0).toFixed(2) })), trapHits: G2.trapHits || 0, lastTrapHit: G2.lastTrapHit || null, lastHeal: G2.lastHeal || null, lastChest: G2.lastChest || null, gimmickErr: G2._gimmickErr || null },
     minimap: !!document.getElementById('dungeonMinimap'),
     cam: W.dungeonCamInfo(), props: { braziers: G2.braziers ? G2.braziers.length : 0, skullPiles: G2.skulls || 0, total: G2.propCount || 0, pillars: G2.pillars ? G2.pillars.count : 0 }, cutaway: { walls: (G2.wallFadedIdx || []).length, pillars: (G2.pillarFadedIdx || []).length }
   };

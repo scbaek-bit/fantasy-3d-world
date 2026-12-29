@@ -187,8 +187,9 @@ if (AUI) {
 function modal(id, title, sub, inner){
   let m = document.getElementById(id);
   if (!m) { m = document.createElement('div'); m.id = id; m.className = 'v9-modal v96-modal'; m.setAttribute('aria-hidden', 'true'); document.body.appendChild(m); }
+  /* v90(?v=90): 우상단 플랫 × 닫기 (36×36 · radius 12 · 여백 12px) */
   m.innerHTML = '<div class="v9-sheet glass v96-sheet" role="dialog" aria-label="' + esc(title) + '">' +
-    '<div class="sheet-head"><button type="button" class="v9-back" data-v96-close="1">← 닫기</button><div class="sheet-title"><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></div><span class="sheet-band"></span></div>' +
+    '<div class="sheet-head"><button type="button" class="v9-back v96-x" data-v96-close="1" aria-label="닫기">×</button><div class="sheet-title"><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></div><span class="sheet-band"></span></div>' +
     '<div class="v96-body">' + inner + '</div></div>';
   return m;
 }
@@ -198,6 +199,17 @@ document.addEventListener('click', (e) => {
   const c = e.target.closest && e.target.closest('[data-v96-close]'); if (c) { const m = c.closest('.v96-modal'); if (m) closeModal(m); }
   if (e.target && e.target.classList && e.target.classList.contains('v96-modal')) closeModal(e.target);
 });
+
+/* ================================================================ v90: 모달 전용 3D 컬러 아이콘 (단색 선 SVG 0) */
+const I3 = {
+  coin: 'assets/minigames/v100-extra/item-coin-bag.png', candy: 'assets/minigames/v100-extra/item-evo-candy.png',
+  ticket: 'assets/artpack/boosters-a/star_ticket.webp', arcade: 'assets/minigames/v100-extra/item-arcade-ticket.png',
+  gem: 'assets/minigames/v100-extra/item-gem-pack.png', crown: 'assets/artpack/extras/crown.webp',
+  egg: 'assets/minigames/v100-extra/item-pet-egg.png', sword: 'assets/artpack/survival-aqua/sword.webp',
+  scroll: 'assets/minigames/v100-extra/item-upgrade-stone.png', shop: 'assets/artpack/milestones/harvest_basket.webp',
+  pass: 'assets/artpack/milestones/champion_medal.webp', gift: 'assets/artpack/milestones/puzzle_crown.webp'
+};
+function i3(k){ return '<img class="v96-i3d" src="' + (I3[k] || I3.coin) + '" alt="" draggable="false" loading="lazy">'; }
 
 /* ================================================================ 5) 경품 교환소 */
 D.EXCHANGE_ITEMS = [
@@ -212,10 +224,10 @@ D.EXCHANGE_ITEMS = [
 ];
 V96.openExchange = function(){
   const S = D.game.shop;
-  const body = '<div class="v96-shop-top"><span class="vs-ticket">' + UI.icon('ticket') + '오락실 티켓 <b>' + S.tickets + '</b></span><span>모든 미니게임 클리어로 모아요!</span></div>' +
+  const body = '<div class="v96-shop-top"><span class="vs-ticket">' + i3('arcade') + '오락실 티켓 <b>' + S.tickets + '</b></span><span>모든 미니게임 클리어로 모아요!</span></div>' +
     '<div class="v96-exgrid">' + D.EXCHANGE_ITEMS.map(it => {
       const bought = S.bought[it.id] || 0; const soldout = it.limit > 0 && bought >= it.limit; const can = !soldout && S.tickets >= it.cost;
-      return '<div class="v96-exitem' + (soldout ? ' sold' : can ? ' can' : '') + '"><i class="vex-ico">' + UI.icon(it.icon) + '</i><div class="vex-info"><b>' + esc(it.ko) + '</b><small>' + esc(it.desc) + '</small>' + (it.limit > 0 ? '<em>교환 ' + bought + '/' + it.limit + '</em>' : '') + '</div><button type="button" class="v96-buy" data-ex-buy="' + it.id + '"' + (!can ? ' disabled' : '') + '>' + UI.icon('ticket') + ' ' + it.cost + '</button></div>';
+      return '<div class="v96-exitem' + (soldout ? ' sold' : can ? ' can' : '') + '"><i class="vex-ico">' + i3(it.icon) + '</i><div class="vex-info"><b>' + esc(it.ko) + '</b><small>' + esc(it.desc) + '</small>' + (it.limit > 0 ? '<em>교환 ' + bought + '/' + it.limit + '</em>' : '') + '</div><button type="button" class="v96-buy" data-ex-buy="' + it.id + '"' + (!can ? ' disabled' : '') + '>' + i3('arcade') + ' ' + it.cost + '</button></div>';
     }).join('') + '</div>';
   const m = modal('v96ExchangeModal', '경품 교환소', '오락실 티켓으로 골드 · 전설 장비 · 펫 알 · 카페 가구 교환', body); openModal(m, 'exchange');
 };
@@ -392,13 +404,13 @@ D.PASS_REWARDS = (function(){
 V96.openPass = function(){
   const S = D.game.shop; const tier = S.passTier;
   const body = '<div class="v96-pass-top"><span>시즌 1 · 큐브 펫 패스</span><b>Lv.' + tier + ' / 30</b><div class="v96-passbar"><i style="width:' + Math.min(100, (S.passXp % 100)) + '%"></i></div><small>오락실 플레이로 패스 XP 획득 · 다음 등급까지 ' + (100 - (S.passXp % 100)) + ' XP</small>' +
-    (S.passPremium ? '<em class="prem-on">프리미엄 패스 활성화!</em>' : '<button type="button" class="v96-buy prem" data-v96-premium="1">' + UI.icon('gem') + ' 299 보석으로 프리미엄 해금</button>') + '</div>' +
+    (S.passPremium ? '<em class="prem-on">프리미엄 패스 활성화!</em>' : '<button type="button" class="v96-buy prem" data-v96-premium="1">' + i3('gem') + ' 299 보석으로 프리미엄 해금</button>') + '</div>' +
     '<div class="v96-passlist">' + D.PASS_REWARDS.map(r => {
       const unlocked = tier >= r.tier; const fk = 'f' + r.tier, pk = 'p' + r.tier;
       const fClaimed = S.passClaimed.includes(fk), pClaimed = S.passClaimed.includes(pk);
       return '<div class="v96-passrow' + (unlocked ? ' on' : '') + '"><span class="vpr-lv">' + r.tier + '</span>' +
-        '<div class="vpr-rew free' + (fClaimed ? ' claimed' : '') + '"><i>' + UI.icon(r.free.icon) + '</i><small>' + r.free.label + '</small><button type="button" data-pass-claim="' + fk + '"' + (!unlocked || fClaimed ? ' disabled' : '') + '>' + (fClaimed ? '받음' : '받기') + '</button></div>' +
-        '<div class="vpr-rew prem' + (pClaimed ? ' claimed' : '') + '"><i>' + UI.icon(r.prem.icon) + '</i><small>' + r.prem.label + '</small><button type="button" data-pass-claim="' + pk + '"' + (!unlocked || pClaimed || !S.passPremium ? ' disabled' : '') + '>' + (pClaimed ? '받음' : '받기') + '</button></div></div>';
+        '<div class="vpr-rew free' + (fClaimed ? ' claimed' : '') + '"><i>' + i3(r.free.icon) + '</i><small>' + r.free.label + '</small><button type="button" data-pass-claim="' + fk + '"' + (!unlocked || fClaimed ? ' disabled' : '') + '>' + (fClaimed ? '받음' : '받기') + '</button></div>' +
+        '<div class="vpr-rew prem' + (pClaimed ? ' claimed' : '') + '"><i>' + i3(r.prem.icon) + '</i><small>' + r.prem.label + '</small><button type="button" data-pass-claim="' + pk + '"' + (!unlocked || pClaimed || !S.passPremium ? ' disabled' : '') + '>' + (pClaimed ? '받음' : '받기') + '</button></div></div>';
     }).join('') + '</div>';
   const m = modal('v96PassModal', '큐브 펫 패스', '시즌 1 · 30단계 보상 트랙 (가상 재화 전용)', body); openModal(m, 'pass');
 };

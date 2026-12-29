@@ -4,12 +4,14 @@ window.CPL = window.CPL || {};
 'use strict';
 const W = D.W, UI = D.UI;
 const AUI = UI.arcade = {};
-const $ = (s) => document.querySelector(s);
+/* v90(?v=90): 프레임 루프 GC 절감 — querySelector 캐시(연결이 끊긴 노드만 재조회) */
+const _elCache = new Map();
+const $ = (s) => { let e = _elCache.get(s); if (e && e.isConnected) return e; e = document.querySelector(s); if (e) _elCache.set(s, e); else _elCache.delete(s); return e; };
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=89'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=90'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -1014,7 +1016,7 @@ AUI.updateArcadeUI = function(dt){
   const hud = W.arcadeHud(); const gid = W.arcade.active;
   // 플로팅 텍스트 (매 프레임 가벼운 DOM)
   const fl = $('#arcadeFloatLayer');
-  if (fl) { fl.innerHTML = hud.floats.slice(-3).map((f, i) => '<span class="af-' + (f.big ? 'big' : 'sm') + '" style="color:' + f.color + ';opacity:' + Math.max(0, 1 - f.t / 1.8).toFixed(2) + ';margin-left:' + ((i % 2 ? 1 : -1) * (18 + i * 12)) + 'px;transform:translateY(' + (-f.t * 26).toFixed(0) + 'px)">' + esc(f.text) + '</span>').join(''); }
+  if (fl) { /* v90: 플로팅 텍스트 없으면 innerHTML 0 · 문자열이 바뀔 때만 갱신 */ const _fls = hud.floats; const _fh = _fls.length ? _fls.slice(-3).map((f, i) => '<span class="af-' + (f.big ? 'big' : 'sm') + '" style="color:' + f.color + ';opacity:' + Math.max(0, 1 - f.t / 1.8).toFixed(2) + ';margin-left:' + ((i % 2 ? 1 : -1) * (18 + i * 12)) + 'px;transform:translateY(' + (-f.t * 26).toFixed(0) + 'px)">' + esc(f.text) + '</span>').join('') : ''; if (AUI._flHtml !== _fh) { AUI._flHtml = _fh; fl.innerHTML = _fh; } }
   /* v56(기준표 §14-3): 펫 러시 피격 레드 비네트 플래시 — 감쇠가 빠르므로 10Hz 스로틀 밖에서 매 프레임 반영 */
   if (gid === 'rush') {
     const df = $('#rushDamageFlash'); const R = W.arcade.rush;

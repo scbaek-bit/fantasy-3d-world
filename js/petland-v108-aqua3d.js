@@ -540,7 +540,7 @@ function buildScene(G){
   } catch (e) { try { cv.parentNode && cv.parentNode.removeChild(cv); } catch (er) {} A3.failed = true; A3.reason = 'webgl'; A3.webglDead = true; return false; }
   if (!renderer || (renderer.getContext && renderer.getContext().isContextLost && renderer.getContext().isContextLost())) { try { cv.parentNode && cv.parentNode.removeChild(cv); } catch (er) {} A3.failed = true; A3.reason = 'webgl-lost'; return false; }
   const Wp = Math.max(320, window.innerWidth || 390), Hp = Math.max(480, window.innerHeight || 844);
-  const dpr = Math.min(2, window.devicePixelRatio || 1, 1700 / Math.max(Wp, Hp));
+  const dpr = Math.min(W.dprCap || 2, window.devicePixelRatio || 1, 1700 / Math.max(Wp, Hp)); /* v90: 모바일 1.5 캡 */
   renderer.setPixelRatio(dpr); renderer.setSize(Wp, Hp, false);
   A3._w = Wp; A3._h = Hp; A3._dpr = dpr;
   try { renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.06; /* v66(#52295): 본게임 43338 ACES + 그림자 */ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; } catch (e) {}
@@ -830,7 +830,7 @@ function frame(dt){
   }
   /* --- 화면 크기/논리해상도 동기화 --- */
   const Wp = Math.max(200, window.innerWidth || 390), Hp = Math.max(300, window.innerHeight || 844);
-  const baseDpr = Math.min(2, window.devicePixelRatio || 1, 1700 / Math.max(Wp, Hp));
+  const baseDpr = Math.min(W.dprCap || 2, window.devicePixelRatio || 1, 1700 / Math.max(Wp, Hp)); /* v90: 모바일 1.5 캡 */
   const dpr = Math.max(Math.min(0.9, baseDpr), baseDpr * P.dprMul);
   if (A3._w !== Wp || A3._h !== Hp || Math.abs((A3._dpr || 0) - dpr) > 0.012) {
     A3._w = Wp; A3._h = Hp; A3._dpr = dpr;

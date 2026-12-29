@@ -8,6 +8,9 @@ const TAU = Math.PI * 2;
 const clamp = D.clamp;
 const lerp = (a, b, t) => a + (b - a) * t;
 const rand = (a, b) => a + Math.random() * (b - a);
+/* v90(?v=90): 모바일 실전 성능 수술 — DPR 캡(모바일 1.5 · 데스크톱 2.0) · 그림자 1024 · MSAA 모바일 끔 */
+const MOBILE_DEVICE = (() => { try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (window.innerWidth || 0) < 900; } catch (e) { return (window.innerWidth || 0) < 900; } })();
+W.isMobile = MOBILE_DEVICE; W.dprCap = MOBILE_DEVICE ? 1.5 : 2.0; W.shadowSize = 1024;
 
 W.ASSETS = { pets: {}, furn: {}, kk: {}, vfx: {}, hero: null };
 W.PORTRAITS = {};          // key -> dataURL
@@ -19,7 +22,7 @@ const canvas = document.getElementById('scene');
 W.canvas = canvas;
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !MOBILE_DEVICE, powerPreference: 'high-performance', stencil: false, depth: true });
 } catch (error) {
   D.bootBlockedReason = '3D 그래픽을 시작할 수 없어요. WebGL 및 브라우저의 그래픽 가속을 확인한 후 다시 열어 주세요.';
   if (D.Front) D.Front.fail(D.bootBlockedReason);
@@ -27,20 +30,20 @@ try {
   console.error('[CPL renderer]', error);
   throw error;
 }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, W.dprCap));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 W.windUniform = { value: 0 };
 W.quality = 'mid';
 W.setQuality = function(q){
   W.quality = q || 'mid';
-  let pr = Math.min(window.devicePixelRatio || 1, 1.5);
+  let pr = Math.min(window.devicePixelRatio || 1, W.dprCap);
   if (W.quality === 'low') pr = 1; else if (W.quality === 'high') pr = Math.min(window.devicePixelRatio || 1, 2.0);
   renderer.setPixelRatio(pr); renderer.setSize(window.innerWidth, window.innerHeight, false);
   const sh = W.quality !== 'low'; if (renderer.shadowMap.enabled !== sh) { renderer.shadowMap.enabled = sh; W._shadowDirty = true; }
   return pr;
 };
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = MOBILE_DEVICE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.00; /* v81(#43338): +15% 화사하게 — ACESFilmic 톤 유지 */
@@ -582,7 +585,7 @@ W.buildTitleScene = function(){
   addClouds(sc, 7, 16, 30, 55);
   const hemi = new THREE.HemisphereLight(0xdff2ff, 0x8cc47a, 0.46); sc.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff0cf, 1.05); sun.position.set(-5, 10, 6); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.left = -12; sun.shadow.camera.right = 12; sun.shadow.camera.top = 14; sun.shadow.camera.bottom = -8; sun.shadow.camera.near = 1; sun.shadow.camera.far = 40; sun.shadow.bias = -0.0012; sun.shadow.normalBias = 0.03;
+  sun.shadow.mapSize.set(W.shadowSize, W.shadowSize); sun.shadow.camera.left = -12; sun.shadow.camera.right = 12; sun.shadow.camera.top = 14; sun.shadow.camera.bottom = -8; sun.shadow.camera.near = 1; sun.shadow.camera.far = 40; sun.shadow.bias = -0.0012; sun.shadow.normalBias = 0.03;
   sc.add(sun);
   const cam = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 260);
   T.cam = cam; T.sun = sun;
@@ -770,7 +773,7 @@ W.buildFieldScene = function(){
   Fd.amb = new THREE.AmbientLight(0xfff6e8, 0.015); sc.add(Fd.amb);
   /* v58(#43338 · #43340): 실시간 방향광 그림자 — 저녁 전 태양 고도 45°로 길고 선명한 그림자, 태양이 히어로를 따라다닌다 (좌우 ±20m · 2048) */
   const sun = new THREE.DirectionalLight(0xfff0cc, 1.38); sun.position.set(-22, 26, 14); sun.castShadow = true; /* v81: 주광 +13% · ambient 낮춤 = 명암 대비 ↑ */
-  sun.shadow.mapSize.set(2048, 2048); const sc2 = 20; sun.shadow.camera.left = -sc2; sun.shadow.camera.right = sc2; sun.shadow.camera.top = sc2; sun.shadow.camera.bottom = -sc2; sun.shadow.camera.near = 1; sun.shadow.camera.far = 100; sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03;
+  sun.shadow.mapSize.set(W.shadowSize, W.shadowSize); const sc2 = 20; sun.shadow.camera.left = -sc2; sun.shadow.camera.right = sc2; sun.shadow.camera.top = sc2; sun.shadow.camera.bottom = -sc2; sun.shadow.camera.near = 1; sun.shadow.camera.far = 100; sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03;
   try { sun.shadow.autoUpdate = true; sun.shadow.needsUpdate = true; } catch (e) {}
   sc.add(sun); sc.add(sun.target); Fd.sun = sun;
   const cam = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 560);
@@ -1316,7 +1319,7 @@ W.buildFieldScene = function(){
     do { if (i < 120) { const a = rng() * TAU, r = 4 + rng() * 18; x = Fd.MEADOW.x + Math.cos(a) * r; z = Fd.MEADOW.z + Math.sin(a) * r * 0.85; } else { x = (rng() * 2 - 1) * 58; z = (rng() * 2 - 1) * 58; } } while (blocked(x, z, -0.6) && g3++ < 10);
     const sc4 = 0.7 + rng() * 1.2; p4.set(x, 0, z); q4.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rng() * TAU); s4.set(sc4, sc4 * (0.8 + rng() * 0.7), sc4); m4.compose(p4, q4, s4); grassI.setMatrixAt(i, m4);
   }
-  grassI.castShadow = true; grassI.receiveShadow = true; grassI.instanceMatrix.needsUpdate = true; sc.add(grassI); Fd.instGrass = grassI;
+  grassI.castShadow = false; grassI.receiveShadow = true; /* v90: 풀 인스턴스 그림자 캐스터 제외(모바일 그림자 패스 절감) */ grassI.instanceMatrix.needsUpdate = true; sc.add(grassI); Fd.instGrass = grassI;
   // 꽃 170개
   const flowerI = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 7, 5), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, envMapIntensity: 0.3 }), 170);
   const flPal = [0xff7fa8, 0xffe066, 0x8fd3ff, 0xffa25c, 0xffffff, 0xc8a2ff];
@@ -1326,7 +1329,7 @@ W.buildFieldScene = function(){
     p4.set(x, 0.3, z); s4.setScalar(0.7 + rng() * 0.8); q4.identity(); m4.compose(p4, q4, s4); flowerI.setMatrixAt(i, m4);
     col4.setHex(flPal[(i * 7) % flPal.length]); flowerI.setColorAt(i, col4);
   }
-  flowerI.castShadow = true; flowerI.instanceMatrix.needsUpdate = true; if (flowerI.instanceColor) flowerI.instanceColor.needsUpdate = true; sc.add(flowerI);
+  flowerI.castShadow = false; flowerI.instanceMatrix.needsUpdate = true; /* v90: 꽃 캐스터 제외 */ if (flowerI.instanceColor) flowerI.instanceColor.needsUpdate = true; sc.add(flowerI);
 
   /* ================================================================ v58(#43338 · #43340): 풍경 다양화 —
      둥근 활엽수 · 열매 나무 · 관목 · 나무 울타리 · 우물/천막/제재소/수레 + 가로등 — 전부 저비용 인스턴싱/기존 팩 */
@@ -1778,7 +1781,12 @@ W.fairyLine = function(){
 };
 function _fairySayBlocked(){
   try {
-    if (document.querySelector('.v9-modal.open, #arcadeHubModal.open, #creatorScr.open, #v96Cutscene, #hudMenu.open, #poke.on, #bagModal.open, #menuModal.open, #codexModal.open')) return true;
+    /* v90: 매 프레임 querySelector → 0.25초 스로틀 캐시 */
+    const _now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    if (Fd._fairyBlockAt && _now - Fd._fairyBlockAt < 250) return !!Fd._fairyBlockVal;
+    Fd._fairyBlockAt = _now;
+    Fd._fairyBlockVal = !!document.querySelector('.v9-modal.open, #arcadeHubModal.open, #creatorScr.open, #v96Cutscene, #hudMenu.open, #poke.on, #bagModal.open, #menuModal.open, #codexModal.open');
+    if (Fd._fairyBlockVal) return true;
     if (document.body.classList.contains('cutting')) return true;
     if (D.UI && D.UI._bubbles && D.UI._bubbles.length) return true; /* 다른 NPC 말풍선과 겹침 방지 */
   } catch (e) {}
@@ -2054,7 +2062,7 @@ W.updateField = function(dt, input){
     if (Fd.hero.group.visible === _blink) Fd.hero.group.visible = !_blink;
   }
   /* v83: 피격 붉은 비네트 플래시 — hurtFlashT 에 비례해 opacity 구동(은은한 테두리) */
-  { const _hv = document.getElementById('fieldHurtVig'); if (_hv) { const _ho = Fd.hurtFlashT > 0 ? Math.min(1, Fd.hurtFlashT / 0.3) : 0; const _ps = _ho ? _ho.toFixed(2) : '0'; if (_hv.style.opacity !== _ps) _hv.style.opacity = _ps; } }
+  { let _hv = Fd._hurtVigEl; if (!_hv || !_hv.isConnected) _hv = Fd._hurtVigEl = document.getElementById('fieldHurtVig'); if (_hv) { const _ho = Fd.hurtFlashT > 0 ? Math.min(1, Fd.hurtFlashT / 0.3) : 0; const _ps = _ho ? _ho.toFixed(2) : '0'; if (_hv.style.opacity !== _ps) _hv.style.opacity = _ps; } }
   try { if (W.updateDashGhosts) W.updateDashGhosts(rawDt); } catch (e) {}
   // 무기 스윙 아크 메시 (0.22초 페이드)
   if (Fd._slashes && Fd._slashes.length) {
@@ -2754,7 +2762,7 @@ W.buildCafeScene = function(){
   const hemi = new THREE.HemisphereLight(0xfff4e2, 0xc79a6d, 0.46); sc.add(hemi);
   const amb = new THREE.AmbientLight(0xffe9d0, 0.08); sc.add(amb);
   const sun = new THREE.DirectionalLight(0xffe7c4, 0.96); sun.position.set(2.5, 9, 7.5); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.left = -9; sun.shadow.camera.right = 9; sun.shadow.camera.top = 9; sun.shadow.camera.bottom = -9; sun.shadow.camera.near = 1; sun.shadow.camera.far = 40; sun.shadow.bias = -0.0014; sun.shadow.normalBias = 0.03;
+  sun.shadow.mapSize.set(W.shadowSize, W.shadowSize); sun.shadow.camera.left = -9; sun.shadow.camera.right = 9; sun.shadow.camera.top = 9; sun.shadow.camera.bottom = -9; sun.shadow.camera.near = 1; sun.shadow.camera.far = 40; sun.shadow.bias = -0.0014; sun.shadow.normalBias = 0.03;
   sc.add(sun); Cf.sun = sun;
   const p1 = new THREE.PointLight(0xffc27a, 0.75, 12, 2); p1.position.set(-3.2, 2.9, 0.5); sc.add(p1);
   const p2 = new THREE.PointLight(0xffd08c, 0.7, 12, 2); p2.position.set(3.2, 2.9, -1.2); sc.add(p2);
@@ -3103,7 +3111,7 @@ W.buildArenaScene = function(){
   Ar.farClouds = addCloudLayer(sc, 7, 22, 44, 44, 3.2);
   const hemi = new THREE.HemisphereLight(0xe6f4ff, 0xd9b98a, 0.46); sc.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff0d0, 1.18); sun.position.set(-6, 13, 8); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.left = -12; sun.shadow.camera.right = 12; sun.shadow.camera.top = 12; sun.shadow.camera.bottom = -12; sun.shadow.camera.near = 1; sun.shadow.camera.far = 44; sun.shadow.bias = -0.0014; sun.shadow.normalBias = 0.03;
+  sun.shadow.mapSize.set(W.shadowSize, W.shadowSize); sun.shadow.camera.left = -12; sun.shadow.camera.right = 12; sun.shadow.camera.top = 12; sun.shadow.camera.bottom = -12; sun.shadow.camera.near = 1; sun.shadow.camera.far = 44; sun.shadow.bias = -0.0014; sun.shadow.normalBias = 0.03;
   try { sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true; } catch (e) {}
   sc.add(sun); Ar.sun = sun;
   const cam = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 420); Ar.cam = cam;

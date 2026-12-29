@@ -4,7 +4,9 @@ window.CPL = window.CPL || {};
 window.CPL.D = D;
 'use strict';
 const W = D.W, UI = D.UI, THREE = window.THREE;
-const $ = (s) => document.querySelector(s);
+/* v90(?v=90): querySelector 캐시 — 매 프레임 호출 GC 절감 (연결 끊긴 노드만 재조회) */
+const _elCache = new Map();
+const $ = (s) => { let e = _elCache.get(s); if (e && e.isConnected) return e; e = document.querySelector(s); if (e) _elCache.set(s, e); else _elCache.delete(s); return e; };
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 const Sfx = window.GameAudio;
 const app = D.app = { mode: 'boot', frames: 0, started: false, t: 0, last: 0, ready: false, joy: { x: 0, z: 0, active: false, pid: null }, keys: {}, hudShown: false, arcadeActive: false, dungeonActive: false };
@@ -325,7 +327,7 @@ function initJoy(){
     resetJoy();
   };
   window.addEventListener('blur', clearInput);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput(); app.last = performance.now(); });
   window.addEventListener('keydown', (e) => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
     app.keys[e.code] = true;
@@ -544,14 +546,24 @@ function bindUI(){
 }
 
 /* ------------------------------------------------------------------ 프레임 루프 (dt 0.05 클램프 · 120Hz 대응) */
+/* v90(?v=90): 성능 수술 — ① hidden 탭 완전 정지 ② 시트/모달이 3D 화면을 가린 동안 업데이트·렌더 0 (0.2초 스로틀 검사) */
+let _wbT = -1, _wbOn = false;
+function worldBlocked(){
+  if (app.t - _wbT < 0.2) return _wbOn;
+  _wbT = app.t;
+  try { _wbOn = !!document.querySelector('.v9-modal.open, .v96-modal.open, #dayReceipt.open'); } catch (e) { _wbOn = false; }
+  return _wbOn;
+}
 function frame(ts){
   requestAnimationFrame(frame);
   const now = (typeof ts === 'number' && ts > 0) ? ts : performance.now();
   let rawDt = (now - app.last) / 1000; app.last = now;
   if (!(rawDt > 0)) rawDt = 0.016; const dt = Math.min(rawDt, 0.05);
+  if (document.hidden) return;                       /* ① 백그라운드 탭: 업데이트·렌더 0 */
   app.frames++; app.t += dt;
   if (app.mode === 'title') { if(D.Front && !D.Front.live && !(D.V96 && D.V96.cut && D.V96.cut.active)) return; if(!(D.V96?.cut?.active&&D.V96.cut.timeline?.state().paused))W.updateTitle(dt); if(D.V96?.cut?.active)D.V96.updateCutscene?.(dt); W.renderer.render(W.title.scene, W.title.cam); if (UI.updateEmotes) UI.updateEmotes(dt); return; }
   if (app.mode === 'field') {
+    if (worldBlocked()) return;                      /* ② 모달/시트 열림: 뒤쪽 3D rAF 스킵 */
     let ix = app.joy.x, iz = app.joy.z;
     const K = app.keys;
     const kx = ((K.KeyD || K.ArrowRight) ? 1 : 0) - ((K.KeyA || K.ArrowLeft) ? 1 : 0);
@@ -569,6 +581,7 @@ function frame(ts){
     return;
   }
   if (app.mode === 'cafe') {
+    if (worldBlocked()) return;
     W.updateCafe(dt);
     W.renderer.render(W.cafe.scene, W.cafe.cam);
     if (UI.updateEmotes) UI.updateEmotes(dt);
@@ -577,6 +590,7 @@ function frame(ts){
     return;
   }
   if (app.mode === 'arena') {
+    if (worldBlocked()) return;
     const K = app.keys; let ix = app.joy.x, iz = app.joy.z;
     const kx = ((K.KeyD || K.ArrowRight) ? 1 : 0) - ((K.KeyA || K.ArrowLeft) ? 1 : 0);
     const kz = ((K.KeyS || K.ArrowDown) ? 1 : 0) - ((K.KeyW || K.ArrowUp) ? 1 : 0);
@@ -596,6 +610,7 @@ function frame(ts){
     return;
   }
   if (app.mode === 'dungeon') {
+    if (worldBlocked()) return;
     const K = app.keys; let ix = app.joy.x, iz = app.joy.z;
     const kx = ((K.KeyD || K.ArrowRight) ? 1 : 0) - ((K.KeyA || K.ArrowLeft) ? 1 : 0);
     const kz = ((K.KeyS || K.ArrowDown) ? 1 : 0) - ((K.KeyW || K.ArrowUp) ? 1 : 0);
@@ -621,6 +636,7 @@ function frame(ts){
     return;
   }
   if (app.mode === 'arcade') {
+    { let _pd = app._arcPauseEl; if (!_pd) { _pd = app._arcPauseEl = document.getElementById('arcadePause'); } if (_pd && _pd.open) return; } /* v90: 일시정지 메뉴 열림 = 뒤쪽 미니게임 rAF 스킵 */
     const K = app.keys; let ix = 0, iz = 0;
     if (W.arcade && W.arcade.active === 'survival') {
       // v9.2: 터치 드래그 중에는 터치 입력을 유지! (v9.1 은 매 프레임 0으로 덮어써서 서바이벌 이동이 먹통이었음)

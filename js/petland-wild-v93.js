@@ -17,9 +17,11 @@ const CAMP_DEFS = [
   // 2차 링 먼 외곽 캠프
   { x: -88, z: -70, boss: false }, { x: -93, z: -38, boss: false }, { x: -56, z: -90, boss: false },
   { x: 72, z: -52, boss: false }, { x: 88, z: -30, boss: false },
-  { x: 0, z: -68, boss: false }, { x: -18, z: -86, boss: true }, { x: 18, z: -86, boss: true }
+  { x: 0, z: -68, boss: false }, { x: -18, z: -86, boss: true }, { x: 18, z: -86, boss: true },
+  /* v90: 서리 설원 전용 캠프 + 미니 보스(거대 얼음 골렘 '서리 수호자') */
+  { x: 46, z: -79.5, boss: true, snow: true }
 ];
-const CHEST_DEFS = [[-88, -66], [-90, -34], [70, -56], [0, -70], [-56, -86], [86, -34]];
+const CHEST_DEFS = [[-88, -66], [-90, -34], [70, -56], [0, -70], [-56, -86], [86, -34], [42.5, -70.5, 'snow']]; /* v90: 설원 전용 보물상자 추가 */
 const CAGE_DEFS = [[-88, -56], [-84, -48], [-60, 50], [62, -40], [20, -72], [-34, 44]];
 const LANDMARKS = { citadel: { x: 0, z: -84, r: 14 }, lake: { x: -66, z: 56, r: 13 }, deepforest: { x: -72, z: -62, r: 22 }, hill: { x: 74, z: -56, r: 18 }, snowfield: { x: 46, z: -74, r: 18 } };
 /* v78: 지역별 몬스터 로스터 — 보유 3D 몬스터 팩(해골 4종 · 미스터리 7클래스 · 모래 해안 해양 생물 6종)을 캠프 지역 테마에 맞춰 섞는다 (역할·밸런스·드롭은 기존 그대로) */
@@ -30,9 +32,10 @@ const REGION_ROSTER = {
   meadow:  { warrior: 'paladin', rogue: 'rogue', archer: 'cleric', boss: 'paladin' },
   wraith:  { warrior: 'vampire', rogue: 'rogue', archer: 'witch', boss: 'druid' },
   shore:   { warrior: 'octopus', rogue: 'fish_striped', archer: 'jellyfish', boss: 'reef_shark' },
-  tide:    { warrior: 'sea_turtle', rogue: 'reef_shark', archer: 'manta_ray', boss: 'octopus' }
+  tide:    { warrior: 'sea_turtle', rogue: 'reef_shark', archer: 'manta_ray', boss: 'octopus' },
+  snow:    { warrior: 'blackknight', rogue: 'ninja', archer: 'cleric', boss: 'paladin' }   /* v90: 서리 설원 로스터 */
 };
-const CAMP_REGION = ['citadel', 'patrol', 'forest', 'meadow', 'wraith', 'patrol', 'wraith', 'forest', 'wraith', 'shore', 'tide', 'citadel', 'citadel', 'patrol'];
+const CAMP_REGION = ['citadel', 'patrol', 'forest', 'meadow', 'wraith', 'patrol', 'wraith', 'forest', 'wraith', 'shore', 'tide', 'citadel', 'citadel', 'patrol', 'snow'];
 const FOE_HOVER = { jellyfish: 0.8, manta_ray: 0.95, fish_striped: 0.12 };
 
 function makeSkel(srcKey, h){
@@ -211,6 +214,7 @@ function buildLandmarks(){
       const ang = Math.atan2(z - SN.z, x - SN.x);
       if (ang > 2.42 && ang < 3.12 && rr < 13.5) continue;
       if (Math.hypot(x - (SN.x + 1.2), z - (SN.z + 4.6)) < 2.2) continue;   /* 눈사람 자리 */
+      if (Math.hypot(x - 46, z + 79.5) < 5.6) continue;   /* v90: 서리 수호자 캠프 자리 */
       if (snSpots.some(q => Math.hypot(q[0] - x, q[1] - z) < 1.85)) continue;
       snSpots.push([x, z, 0.82 + sr() * 0.72]);
     }
@@ -268,7 +272,7 @@ function buildLandmarks(){
       const strip2 = (x1, z1, x2, z2, w) => { const dx = x2 - x1, dz = z2 - z1; const len = Math.hypot(dx, dz); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, len), pathMat); m.rotation.x = -Math.PI / 2; m.rotation.z = -Math.atan2(dx, dz); m.position.set((x1 + x2) / 2, 0.04, (z1 + z2) / 2); m.receiveShadow = true; sc.add(m); };
       strip2(18, -80, 31.5, -75.5, 2.6); strip2(31.5, -75.5, 40, -73.5, 3.4);
     }
-    WILD.snowInfo = { x: SN.x, z: SN.z, r: SN.r, trees: snSpots.length, crystals: crySpots.length, snowman: true, floor: !!snowFloor, flakes: 44 };
+    WILD.snowInfo = { x: SN.x, z: SN.z, r: SN.r, trees: snSpots.length, crystals: crySpots.length, snowman: true, floor: !!snowFloor, flakes: 44, camp: { x: 46, z: -79.5 }, chest: { x: 42.5, z: -70.5 }, harvestSpots: 3, snowBoss: true };
   } catch (e) { WILD.snowErr = String(e && e.stack || e); }
   // 5) 외곽 흙길 (평면 스트립)
   try {
@@ -287,8 +291,9 @@ function buildEcosystem(){
   CAMP_DEFS.forEach((cd, ci) => {
     const reg = REGION_ROSTER[CAMP_REGION[ci] || 'citadel'] || REGION_ROSTER.citadel;
     const comp = cd.boss ? ['boss', 'warrior', 'rogue', 'archer'] : ['warrior', 'rogue', 'archer'];
-    const camp = { x: cd.x, z: cd.z, boss: cd.boss, region: CAMP_REGION[ci] || 'citadel', mobs: [] };
+    const camp = { x: cd.x, z: cd.z, boss: cd.boss, snow: !!cd.snow, region: CAMP_REGION[ci] || 'citadel', mobs: [] };
     comp.forEach((role, k) => {
+      if (cd.snow && role === 'boss') return;   /* v90: 설원 보스는 거대 얼음 골렘(별도 메시) */
       const src = reg[role] || role; const m = makeSkel(src, ROLE_H[role]) || makeSkel('minion', ROLE_H[role]); if (!m) return;
       m.group.visible = false; sc.add(m.group);
       WILD.pool.push({ m, role, src: m && m.src ? m.src : src, hover: FOE_HOVER[src] || 0, active: false, dying: false, dieT: 0 });
@@ -296,13 +301,14 @@ function buildEcosystem(){
       const ent = spawnMob(role, cd.x + Math.cos(a) * r, cd.z + Math.sin(a) * r, cd.x, cd.z, src);
       if (ent) camp.mobs.push(ent);
     });
+    if (cd.snow) buildSnowGolem(sc, camp);
     WILD.camps.push(camp);
   });
   // 보물 상자
-  CHEST_DEFS.forEach(([x, z], i) => {
+  CHEST_DEFS.forEach(([x, z, tag], i) => {
     const o = W.cloneGltf(W.ASSETS.kk && W.ASSETS.kk.chest_gold ? W.ASSETS.kk.chest_gold : (W.ASSETS.kk && W.ASSETS.kk.crate_a_big) || { scene: null }, { h: 1.0, ry: i * 0.7, center: true });
     if (!o || !o.model) return; o.model.position.set(x, 0, z); sc.add(o.model);
-    WILD.chests.push({ x, z, model: o.model, opened: false, respawn: 0 });
+    WILD.chests.push({ x, z, model: o.model, opened: false, respawn: 0, snow: tag === 'snow' });
   });
   // 갇힌 펫 우리
   const bars = new THREE.MeshStandardMaterial({ color: 0x8a6a3c, roughness: 0.7, metalness: 0.3 });
@@ -315,7 +321,82 @@ function buildEcosystem(){
     sc.add(grp);
     WILD.cages.push({ x, z, grp, pet, key, freed: false, t: i });
   });
+  /* v90: 서리 설원 채집 수정 3개 — 가까이 가면 채집(코인+사탕+XP · 75초 뒤 재생) */
+  WILD.snowHarvest = [];
+  try {
+    const hMat = new THREE.MeshStandardMaterial({ color: 0xa8f0ff, emissive: 0x3fc0ff, emissiveIntensity: 1.0, roughness: 0.12, metalness: 0.2, transparent: true, opacity: 0.95, flatShading: true });
+    [[49.8, -75.2], [43.0, -72.0], [51.3, -69.3]].forEach(([hx, hz], i) => {
+      const grp = new THREE.Group(); grp.position.set(hx, 0, hz);
+      const g1 = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), hMat); g1.scale.set(1, 2.5, 1); g1.position.set(0, 0.78, 0); g1.rotation.z = 0.12; grp.add(g1);
+      const g2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), hMat); g2.scale.set(1, 2.1, 1); g2.position.set(0.36, 0.5, 0.12); g2.rotation.z = -0.4; grp.add(g2);
+      const g3 = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), hMat); g3.scale.set(1, 1.9, 1); g3.position.set(-0.34, 0.46, -0.08); g3.rotation.z = 0.42; grp.add(g3);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.0, 28), new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; grp.add(ring);
+      let glow = null; try { if (W.ASSETS.vfx && W.ASSETS.vfx.light_01) { glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01, color: 0x7fe0ff, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.set(0, 0.9, 0); glow.scale.setScalar(2.4); grp.add(glow); } } catch (e) {}
+      sc.add(grp);
+      WILD.snowHarvest.push({ x: hx, z: hz, grp, ring, glow, alive: true, respawn: 0, t: i * 1.3, harvested: 0 });
+    });
+  } catch (e) {}
 }
+/* ================================================================ v90: 서리 수호자 — 거대 얼음 골렘 (2× 크기 · 푸른 얼음 오라) */
+function buildSnowGolem(sc, camp){
+  let m = null;
+  try {
+    const g = new THREE.Group();
+    const iceMat = new THREE.MeshStandardMaterial({ color: 0xbfe9ff, emissive: 0x2a7fd0, emissiveIntensity: 0.55, roughness: 0.18, metalness: 0.08, flatShading: true, transparent: true, opacity: 0.96 });
+    const iceDark = new THREE.MeshStandardMaterial({ color: 0x6fb8e8, emissive: 0x14509a, emissiveIntensity: 0.5, roughness: 0.22, metalness: 0.1, flatShading: true });
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xbff6ff, toneMapped: false });
+    const coreMat = new THREE.MeshStandardMaterial({ color: 0x9ff0ff, emissive: 0x4fd0ff, emissiveIntensity: 1.3, roughness: 0.1, transparent: true, opacity: 0.95, flatShading: true });
+    const add = (geo, mat, x, y, z, rx, ry, rz) => { const mm = new THREE.Mesh(geo, mat); mm.position.set(x, y, z); if (rx || ry || rz) mm.rotation.set(rx || 0, ry || 0, rz || 0); mm.castShadow = true; g.add(mm); return mm; };
+    add(new THREE.BoxGeometry(1.9, 1.0, 1.5), iceDark, 0, 0.55, 0);
+    add(new THREE.BoxGeometry(2.3, 2.1, 1.7), iceMat, 0, 2.12, 0);
+    add(new THREE.BoxGeometry(1.0, 0.95, 0.95), iceMat, 0, 3.64, 0.08);
+    add(new THREE.DodecahedronGeometry(0.86, 0), iceDark, -1.4, 3.16, 0);
+    add(new THREE.DodecahedronGeometry(0.86, 0), iceDark, 1.4, 3.16, 0);
+    add(new THREE.BoxGeometry(0.62, 1.95, 0.66), iceMat, -1.5, 1.86, 0.12, 0, 0, 0.08);
+    add(new THREE.BoxGeometry(0.62, 1.95, 0.66), iceMat, 1.5, 1.86, 0.12, 0, 0, -0.08);
+    add(new THREE.DodecahedronGeometry(0.56, 0), iceDark, -1.56, 0.72, 0.32);
+    add(new THREE.DodecahedronGeometry(0.56, 0), iceDark, 1.56, 0.72, 0.32);
+    const eL = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), eyeMat); eL.position.set(-0.25, 3.68, 0.575); g.add(eL);
+    const eR = eL.clone(); eR.position.x = 0.25; g.add(eR);
+    const core = add(new THREE.OctahedronGeometry(0.34, 0), coreMat, 0, 2.32, 0.98); core.scale.set(1, 1.5, 1);
+    [[-1.4, 3.95, 0, -0.25], [1.4, 3.95, 0, 0.25], [-0.9, 4.05, -0.42, 0.1], [0.9, 4.05, -0.42, -0.1]].forEach(c => { const s2 = add(new THREE.OctahedronGeometry(0.26, 0), coreMat, c[0], c[1], c[2], 0, 0, c[3]); s2.scale.set(1, 2.2, 1); });
+    /* 푸른 얼음 오라: 지면 이중 링 + 회전 결정 + 글로우 스프라이트 */
+    const ring1 = new THREE.Mesh(new THREE.RingGeometry(2.5, 3.05, 44), new THREE.MeshBasicMaterial({ color: 0x6fd8ff, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false })); ring1.rotation.x = -Math.PI / 2; ring1.position.y = 0.09; g.add(ring1);
+    const ring2 = new THREE.Mesh(new THREE.RingGeometry(1.75, 1.95, 40), new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false })); ring2.rotation.x = -Math.PI / 2; ring2.position.y = 2.3; g.add(ring2);
+    let glow = null; try { if (W.ASSETS.vfx && W.ASSETS.vfx.light_01) { glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01, color: 0x5fd0ff, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.set(0, 2.5, 0); glow.scale.setScalar(11.5); g.add(glow); } } catch (e) {}
+    const orbit = new THREE.Group(); orbit.position.y = 2.7;
+    for (let k = 0; k < 3; k++) { const c2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), coreMat); c2.scale.set(1, 1.8, 1); const a2 = k / 3 * Math.PI * 2; c2.position.set(Math.cos(a2) * 2.25, Math.sin(a2 * 1.3) * 0.3, Math.sin(a2) * 2.25); orbit.add(c2); }
+    g.add(orbit);
+    g.visible = false; sc.add(g);
+    m = { group: g, model: g, mixer: new THREE.AnimationMixer(g), mats: [iceMat, iceDark, coreMat], acts: {}, cur: null, flashT: 0, parts: { ring1, ring2, glow, orbit, core } };
+  } catch (e) { return null; }
+  const ent = { m, role: 'boss', src: 'icegolem', snowBoss: true, hover: 0, active: false, dying: false, dieT: 0 };
+  WILD.pool.push(ent); WILD.snowBoss = ent;
+  return spawnSnowGolem(camp, ent);
+}
+function spawnSnowGolem(camp, ent){
+  const P = ent || WILD.snowBoss; if (!P || !P.m) return null;
+  P.active = true; P.dying = false; P.dieT = 0; P.sqT = 0; P.sqAmt = 0; P.group = P.m.group; P.m.group.visible = true; if (P.m._flashTo) clearTimeout(P.m._flashTo); unflash(P.m); P.m.flashT = 0;
+  P.x = camp.x; P.z = camp.z + 0.4; P.hx = camp.x; P.hz = camp.z; P.ang = 0; P.ph = 0;
+  const atk = Math.max(6, (W.heroGear ? W.heroGear().atk : 12)); P.maxHp = Math.round(atk * 30); P.hp = P.maxHp;
+  P.spd = 2.2; P.dmg = 18; P.atkCd = 0; P.atkT = 0; P.phase = ''; P.phaseT = 0; P.swingHit = true; P.wanderT = 2; P.state = 'idle';
+  P.group.position.set(P.x, 0, P.z); P.group.rotation.y = Math.PI; P.group.scale.set(1, 1, 1); mobTele(P, false, 0);
+  play(P.m, 'idle', 1, true);
+  if (camp && camp.mobs.indexOf(P) < 0) camp.mobs.push(P);
+  return P;
+}
+function harvestSnowCrystal(H){
+  if (!H || !H.alive) return false;
+  H.alive = false; H.grp.visible = false; H.respawn = 75; H.harvested = (H.harvested || 0) + 1; WILD.snowHarvested = (WILD.snowHarvested || 0) + 1;
+  const g = D.game; const coins = 25 + Math.floor(Math.random() * 26); g.coins += coins; try { D.trackDaily && D.trackDaily('coinsEarned', coins); } catch (e) {}
+  g.treats = (g.treats || 0) + 1; try { D.addHeroXp && D.addHeroXp(6); } catch (e) {}
+  floatAt('+' + coins + ' 코인 · 진화 사탕 +1', H.x, 2.0, H.z, '#8fe6ff', true);
+  const Fd = W.field; if (Fd && Fd.fx) { Fd.fx.burst(H.x, 1.0, H.z, { color: 0x9fe8ff, count: 18, speed: 2.8, up: 2.6, size: 0.3, life: 0.6, tex: 'star_01' }); Fd.fx.ring(H.x, H.z, { color: 0x7fe0ff, r0: 0.3, r1: 2.2, life: 0.45 }); }
+  try { Sfx().jingleWin && Sfx().jingleWin(); } catch (e) {}
+  D.save(); UI.refreshHud && UI.refreshHud();
+  return true;
+}
+
 function spawnMob(role, x, z, hx, hz, src){
   const P = WILD.pool.find(q => q.role === role && (!src || q.src === src) && !q.active && !q.dying); if (!P) return null;
   P.active = true; P.dying = false; P.dieT = 0; P.sqT = 0; P.sqAmt = 0; P.group = P.m.group; P.m.group.scale.set(1, 1, 1); P.m.group.visible = true; if (P.m._flashTo) clearTimeout(P.m._flashTo); unflash(P.m); P.m.flashT = 0; P.x = x; P.z = z; P.hx = hx; P.hz = hz; P.ang = Math.random() * 6.28; P.ph = Math.random() * 6.28; P.state = 'idle';
@@ -643,6 +724,7 @@ function updateWild(dt){
     /* v80: 피격 스쿼시·스트레치 — 맞은 순간 세로로 눌리고 가로로 퍼졌다가 0.13초 만에 복원 */
     if (M.sqT > 0) { M.sqT -= dt; const _sq = Math.max(0, M.sqT / 0.13); const _sv = Math.sin(_sq * Math.PI) * (M.sqAmt || 0.22); M.group.scale.set(1 + _sv * 0.55, 1 - _sv, 1 + _sv * 0.55); if (M.sqT <= 0) M.group.scale.set(1, 1, 1); }
     M.group.position.set(M.x, M.hover ? M.hover + Math.sin(t * 2.4 + (M.ph || 0)) * 0.12 : 0, M.z); M.m.mixer.update(dt);
+    if (M.snowBoss && M.m.parts) { const pz2 = M.m.parts; pz2.orbit.rotation.y = t * 1.2; pz2.ring1.rotation.z = t * 0.4; pz2.ring2.rotation.z = -t * 0.7; pz2.ring1.material.opacity = 0.32 + 0.16 * Math.sin(t * 2.3); if (pz2.glow) pz2.glow.material.opacity = 0.42 + 0.18 * Math.sin(t * 3.1); if (pz2.core) pz2.core.material.emissiveIntensity = 1.1 + 0.35 * Math.sin(t * 4.2); }
   }
   // v9.4: 궁수 발광 화살 비행 · 명중
   for (const A of WILD.arrows) {
@@ -661,6 +743,14 @@ function updateWild(dt){
     /* v80: 보물상자 주변 부드러운 반짝이 — 8m 안일 때만, 0.9~1.7초 간격 2개 */
     if (Fd.fx && Math.hypot(P.x - C.x, P.z - C.z) < 8) { C.sparkT = (C.sparkT || 0) - dt; if (C.sparkT <= 0) { C.sparkT = 0.9 + Math.random() * 0.8; Fd.fx.burst(C.x + (Math.random() - 0.5) * 0.7, 0.78 + Math.random() * 0.35, C.z + (Math.random() - 0.5) * 0.7, { color: 0xffe08a, count: 2, speed: 0.5, up: 1.1, size: 0.2, life: 0.6, tex: 'star_01' }); } }
     if (Math.hypot(P.x - C.x, P.z - C.z) < 1.7) openChest(C);
+  }
+  // v90: 서리 설원 채집 수정 — 접근 시 채집 · 75초 뒤 재생
+  if (WILD.snowHarvest) for (const H of WILD.snowHarvest) {
+    if (!H.alive) { H.respawn -= dt; if (H.respawn <= 0) { H.alive = true; H.grp.visible = true; H.grp.scale.setScalar(0.01); H.growT = 0; } continue; }
+    if (H.growT != null && H.growT < 1) { H.growT = Math.min(1, H.growT + dt * 2.4); H.grp.scale.setScalar(0.01 + 0.99 * H.growT); }
+    const dH = Math.hypot(P.x - H.x, P.z - H.z);
+    if (dH < 26) { H.grp.rotation.y = t * 0.8 + H.t; if (H.glow) H.glow.material.opacity = 0.34 + 0.16 * Math.sin(t * 3 + H.t); if (H.ring) H.ring.scale.setScalar(1 + 0.08 * Math.sin(t * 2.4 + H.t)); }
+    if (dH < 1.75) harvestSnowCrystal(H);
   }
   // 갇힌 펫 구출
   for (const Cg of WILD.cages) {
@@ -713,6 +803,7 @@ function killMob(M){
   M.dying = true; M.dieT = 0.6; M.hp = 0; M.state = 'dead'; M.sqT = 0.17; M.sqAmt = 0.42; play(M.m, 'die', 1.7, true);
   WILD.kills++; g.flags = g.flags || {};
   const boss = M.role === 'boss';
+  const snowB = !!M.snowBoss;
   const coins = Math.round((boss ? 45 : 9) + Math.random() * (boss ? 25 : 8));
   g.coins += coins; D.trackDaily && D.trackDaily('coinsEarned', coins);
   floatAt('+' + coins + ' 코인', M.x, 2.55, M.z, '#ffe033', boss);
@@ -720,6 +811,15 @@ function killMob(M){
   if (Math.random() < (boss ? 1 : 0.24)) { const tr = boss ? 3 : 1; g.treats += tr; drop += ' 진화 사탕 +' + tr; }
   if (Math.random() < (boss ? 1 : 0.12)) { const xp = D.addHeroXp(boss ? 20 : 6); if (xp && xp.ups > 0) UI.toast('모험가 레벨 업! Lv.' + xp.lvl, 'good'); drop += ' 강화 주문서'; }
   if (boss) { D.addHeroXp(20); }
+  if (snowB) {
+    /* v90: 서리 수호자 격파 보상 — 대량 코인 + 진화 사탕 + 희귀 장비 */
+    const bCoins = 140 + Math.floor(Math.random() * 60); g.coins += bCoins; g.treats = (g.treats || 0) + 4; try { D.addHeroXp(40); } catch (e) {}
+    let eqTxt2 = ''; try { const cls = (g.hero || {}).cls || 'knight'; g.hero.owned = g.hero.owned || {}; const cand = [cls + '_w1', cls + '_s1']; const id0 = cand.find(id => D.EQUIPS_BY_ID && D.EQUIPS_BY_ID[id] && !g.hero.owned[id]); if (id0) { g.hero.owned[id0] = true; const ee = D.EQUIPS_BY_ID[id0]; eqTxt2 = (ee.rarity === 'legend' ? '전설' : ee.rarity === 'epic' ? '영웅' : '희귀') + ' 장비 「' + ee.ko + '」'; } else { g.evoGold = (g.evoGold || 0) + 1; eqTxt2 = '황금 진화 사탕 +1'; } } catch (e) {}
+    WILD.snowBossKills = (WILD.snowBossKills || 0) + 1;
+    floatAt('+' + bCoins + ' 코인 · 진화 사탕 +4', M.x, 4.2, M.z, '#8fe6ff', true); floatAt(eqTxt2, M.x, 5.1, M.z, '#ffd84a', true);
+    try { UI.toast('서리 수호자 격파! 코인 +' + bCoins + ' · 진화 사탕 +4 · ' + eqTxt2, 'good'); } catch (e) {}
+    try { Sfx().bossFanfare && Sfx().bossFanfare(); Sfx().jingleJackpot && Sfx().jingleJackpot(); } catch (e) {}
+  }
   if (drop) floatAt(drop.trim(), M.x, 3.3, M.z, '#8fd3ff', boss);
   if (Fd.fx) { Fd.fx.burst(M.x, 1.0, M.z, { color: 0xf2ead8, count: boss ? 24 : 10, speed: boss ? 3.6 : 2.4, up: 2.4, size: boss ? 0.34 : 0.26, life: 0.5, tex: 'smoke_03' }); Fd.fx.ring(M.x, M.z, { color: 0xffe9a8, r0: 0.25, r1: boss ? 3.2 : 1.6, life: 0.35 }); Fd.fx.burst(M.x, 0.9, M.z, { color: 0xffd84a, count: boss ? 18 : 6, speed: boss ? 3.4 : 2.2, up: 4.2, size: boss ? 0.3 : 0.24, life: 0.62, tex: 'star_01', grav: 9 }); if (boss) Fd.fx.ring(M.x, M.z, { color: 0xffd45e, r0: 0.4, r1: 4.6, life: 0.5, opacity: 1 }); }
   Fd.kick = Math.max(Fd.kick || 0, boss ? 0.58 : 0.22);
@@ -739,9 +839,11 @@ function killMob(M){
 }
 function openChest(C){
   const g = D.game; C.opened = true; C.respawn = 150; if (C.model) C.model.visible = false; WILD.opened++;
-  const coins = 40 + Math.floor(Math.random() * 50); g.coins += coins; D.trackDaily && D.trackDaily('coinsEarned', coins);
-  const tr = 1 + (Math.random() < 0.4 ? 1 : 0); g.treats += tr; D.addHeroXp(10);
-  floatAt('+' + coins + ' 코인 · 진화 사탕 +' + tr, C.x, 2.2, C.z, '#ffe033', true);
+  /* v89+: 설원 보물상자(snow)는 코인 90~149 + 진화 사탕 +2 + XP 16 */
+  const coins = C.snow ? 90 + Math.floor(Math.random() * 60) : 40 + Math.floor(Math.random() * 50); g.coins += coins; D.trackDaily && D.trackDaily('coinsEarned', coins);
+  const tr = C.snow ? (2 + (Math.random() < 0.5 ? 1 : 0)) : (1 + (Math.random() < 0.4 ? 1 : 0)); g.treats = (g.treats || 0) + tr; D.addHeroXp(C.snow ? 16 : 10);
+  floatAt('+' + coins + ' 코인 · 진화 사탕 +' + tr, C.x, 2.2, C.z, C.snow ? '#8fe6ff' : '#ffe033', true);
+  try { Sfx().jingleJackpot && Sfx().jingleJackpot(); } catch (e) {}
   const Fd = W.field; if (Fd.fx) { Fd.fx.burst(C.x, 1.0, C.z, { color: 0xffe08a, count: 22, speed: 3.0, up: 2.6, size: 0.32, life: 0.7, tex: 'star_01' }); Fd.fx.ring(C.x, C.z, { color: 0xffe08a, r0: 0.3, r1: 2.6, life: 0.5 }); }
   try { Sfx().jingleWin && Sfx().jingleWin(); } catch (e) {}
   D.save(); UI.refreshHud && UI.refreshHud();
@@ -852,7 +954,8 @@ function R2(v){ return +(v || 0).toFixed(1); }
 W.raidSpawn = raidSpawn; W.raidKill = raidKill; W.raidHit = raidHit;
 W.wildState = function(){
   const P = W.field ? W.field.player : null; const mobs = WILD.pool.filter(M => M.active && !M.dying);
-  return { inited: WILD.inited, eco: !!WILD._ecoBuilt, land: !!WILD._landBuilt, bound: D.WORLD_BOUND, safeR: WILD.safeR, snowfield: WILD.snowInfo || null, snowErr: WILD.snowErr || null,
+  return { inited: WILD.inited, eco: !!WILD._ecoBuilt, land: !!WILD._landBuilt, bound: D.WORLD_BOUND, safeR: WILD.safeR,
+    snowfield: (function(){ const s0 = WILD.snowInfo || null; if (!s0) return null; const camp = WILD.camps.find(c => c.snow); const hList = WILD.snowHarvest || []; const sb = WILD.snowBoss; const ch = WILD.chests.find(c => c.snow); return Object.assign({}, s0, { camp: camp ? { x: camp.x, z: camp.z, mobs: camp.mobs.length } : null, boss: sb ? { alive: !!(sb.active && !sb.dying), hp: Math.round(sb.hp || 0), maxHp: sb.maxHp || 0, x: +(sb.x || 0).toFixed(1), z: +(sb.z || 0).toFixed(1), kind: 'icegolem', name: '서리 수호자' } : null, harvest: { total: hList.length, alive: hList.filter(h => h.alive).length, harvested: WILD.snowHarvested || 0 }, chest: ch ? { x: ch.x, z: ch.z, opened: !!ch.opened } : null, bossKills: WILD.snowBossKills || 0 }); })(), snowErr: WILD.snowErr || null,
     pool: WILD.pool.length, mobs: mobs.length, mobsDetail: mobs.slice(0, 14).map(M => ({ role: M.role, src: M.src, x: +M.x.toFixed(1), z: +M.z.toFixed(1), hp: M.hp, state: M.state })),
     camps: WILD.camps.length, chests: WILD.chests.length, chestsOpened: WILD.opened, cages: WILD.cages.length, rescues: WILD.rescues, kills: WILD.kills,
     heroHp: P && P.hp != null ? Math.round(P.hp) : null, heroMaxHp: P ? Math.round(P.maxHp || 0) : null, campsDetail: WILD.camps.map(c => ({ x: c.x, z: c.z, mobs: c.mobs.length, boss: c.boss })),
@@ -862,7 +965,7 @@ W.wildState = function(){
 };
 W.wildForceRespawn = function(){ // 테스트/복구: 캠프 몬스터 재소환 (지역 로스터 유지)
   WILD.pool.forEach(M => { if (!M.dying) { M.active = false; M.m.group.visible = false; } });
-  WILD.camps.forEach((c, ci) => { c.mobs = []; const reg = REGION_ROSTER[CAMP_REGION[ci] || 'citadel'] || REGION_ROSTER.citadel; const comp = c.boss ? ['boss', 'warrior', 'rogue', 'archer'] : ['warrior', 'rogue', 'archer']; comp.forEach((role, k) => { const a = k / comp.length * 6.28 + ci * 0.7; const r = 1.6 + (k % 2) * 1.4; const ent = spawnMob(role, c.x + Math.cos(a) * r, c.z + Math.sin(a) * r, c.x, c.z, reg[role] || role); if (ent) c.mobs.push(ent); }); });
+  WILD.camps.forEach((c, ci) => { c.mobs = []; const reg = REGION_ROSTER[CAMP_REGION[ci] || 'citadel'] || REGION_ROSTER.citadel; const comp = c.boss ? ['boss', 'warrior', 'rogue', 'archer'] : ['warrior', 'rogue', 'archer']; comp.forEach((role, k) => { if (c.snow && role === 'boss') return; const a = k / comp.length * 6.28 + ci * 0.7; const r = 1.6 + (k % 2) * 1.4; const ent = spawnMob(role, c.x + Math.cos(a) * r, c.z + Math.sin(a) * r, c.x, c.z, reg[role] || role); if (ent) c.mobs.push(ent); }); if (c.snow) spawnSnowGolem(c); });
   return WILD.pool.filter(M => M.active).length;
 };
 })(window.CPL);

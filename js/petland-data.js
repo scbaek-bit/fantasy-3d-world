@@ -342,7 +342,8 @@ D.DUNGEON = {
   arch: { x: 44, z: -22 },
   biomes: {
     entry: { ko: '고대 입구', color: '#d8c9a6' }, hall: { ko: '기둥 회랑', color: '#b8c4d4' }, shrine: { ko: '빛의 제단', color: '#ffe6a8' },
-    treasure: { ko: '보물 방', color: '#ffd45e' }, boss: { ko: '수호자의 방', color: '#ff9a9a' }
+    treasure: { ko: '보물 방', color: '#ffd45e' }, boss: { ko: '수호자의 방', color: '#ff9a9a' },
+    fountain: { ko: '회복의 샘', color: '#5fd0ff' } /* v90: 회복의 샘 방 */
   }
 };
 D.DUNGEON_WILDS = [

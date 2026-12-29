@@ -2569,21 +2569,21 @@ html body #arcadeResult .res-card.aqua .res-btns .ico { display: none !important
 html body #arcadeResult .res-card.survival .res-btns button::before,
 html body #arcadeResult .res-card.aqua .res-btns button::before { content: ''; display: inline-block; width: 21px; height: 21px; margin-right: 4px; vertical-align: -5px; background: center / contain no-repeat; }
 html body #arcadeResult .res-card.survival .res-btns [data-res-again]::before,
-html body #arcadeResult .res-card.aqua .res-btns [data-res-again]::before { background-image: url('assets/artpack/boosters-b/reverse.webp?v=89'); }
+html body #arcadeResult .res-card.aqua .res-btns [data-res-again]::before { background-image: url('assets/artpack/boosters-b/reverse.webp?v=90'); }
 html body #arcadeResult .res-card.survival .res-btns [data-res-next]::before,
-html body #arcadeResult .res-card.aqua .res-btns [data-res-next]::before { background-image: url('assets/artpack/milestones/exploration_flag.webp?v=89'); }
+html body #arcadeResult .res-card.aqua .res-btns [data-res-next]::before { background-image: url('assets/artpack/milestones/exploration_flag.webp?v=90'); }
 html body #arcadeResult .res-card.survival .res-btns .v101-res-rm::before,
-html body #arcadeResult .res-card.aqua .res-btns .v101-res-rm::before { background-image: url('assets/artpack/milestones/compass.webp?v=89'); width: 22px; height: 22px; }
+html body #arcadeResult .res-card.aqua .res-btns .v101-res-rm::before { background-image: url('assets/artpack/milestones/compass.webp?v=90'); width: 22px; height: 22px; }
 html body #arcadeResult .res-card.survival .res-btns [data-res-hub]::before,
-html body #arcadeResult .res-card.aqua .res-btns [data-res-hub]::before { background-image: url('assets/ui/unified/u-arcade-cabinet.webp?v=89'); }
+html body #arcadeResult .res-card.aqua .res-btns [data-res-hub]::before { background-image: url('assets/ui/unified/u-arcade-cabinet.webp?v=90'); }
 html body #arcadeResult .res-card.survival .res-btns [data-res-home]::before,
-html body #arcadeResult .res-card.aqua .res-btns [data-res-home]::before { background-image: url('assets/artpack/milestones/portal.webp?v=89'); }
+html body #arcadeResult .res-card.aqua .res-btns [data-res-home]::before { background-image: url('assets/artpack/milestones/portal.webp?v=90'); }
 /* 아쿠아 결과 — 3D 엠블럼(트로피 · 기록판 · 깃털) · EXP 3D 별 */
 html body #arcadeResult .res-card.aqua .res-emblem { width: 62px !important; height: 62px !important; margin: 0 auto !important; }
 html body #arcadeResult .res-card.aqua .res-emblem-img { width: 60px !important; height: 60px !important; object-fit: contain !important; position: relative !important; z-index: 2 !important; filter: drop-shadow(0 3px 4px rgba(40, 30, 0, .28)) !important; }
 html body #arcadeResult .res-card.aqua .res-emblem .ico,
 html body #arcadeResult .res-card.aqua .vu-chip.exp > i svg { display: none !important; }
-html body #arcadeResult .res-card.aqua .vu-chip.exp > i::before { content: ''; display: block; width: 22px; height: 22px; background: url('assets/artpack/suika/star.webp?v=89') center / contain no-repeat; }
+html body #arcadeResult .res-card.aqua .vu-chip.exp > i::before { content: ''; display: block; width: 22px; height: 22px; background: url('assets/artpack/suika/star.webp?v=90') center / contain no-repeat; }
 html body #arcadeResult .res-card.aqua .vu-chip.exp > i { background: transparent !important; }
 html body #arcadeResult .res-card.aqua .vu-chip > i { width: 24px !important; height: 24px !important; }
 html body #arcadeResult .res-card.aqua .v96-unified { gap: 5px !important; }
@@ -2610,12 +2610,12 @@ html body #arcadePause.v59m .v59m-leave[data-aqua="1"]::after { content: ' · �
 /* v81: 서바이벌 결과 '미니게임 단계' 로드맵 아이콘 — 구 평면 menu-map.png 규칙보다 우선(3D 나침반) */
 html body #arcadeResult .res-card.survival .res-btns.plain .v101-res-rm::before,
 html body #arcadeResult .res-card.aqua .res-btns.plain .v101-res-rm::before {
-  background-image: url('assets/artpack/milestones/compass.webp?v=89') !important;
+  background-image: url('assets/artpack/milestones/compass.webp?v=90') !important;
   background-size: contain !important; background-position: center !important; background-repeat: no-repeat !important;
   width: 22px !important; height: 22px !important;
 }
 
-/* ================================================================ v82 (?v=89) — 나무 가림 페이드 보정 · 서바이벌 챕터/사쿠가 · 펫 러시 HP바/하늘/게이트 · 아쿠아 부스트 safe-area/버스트 z · 타일킹 도구 쥬스/콤보 피버 */
+/* ================================================================ v82 (?v=90) — 나무 가림 페이드 보정 · 서바이벌 챕터/사쿠가 · 펫 러시 HP바/하늘/게이트 · 아쿠아 부스트 safe-area/버스트 z · 타일킹 도구 쥬스/콤보 피버 */
 
 /* ① 펫 러시 몹·보스 HP 바 — 초슬림 + #E84545 통일 (헤드룸 HUD 바 포함) */
 html body .v96-hpbars.rush-hp .v96-hpbar .hb-track { width: 30px !important; height: 4px !important; background: rgba(20, 26, 34, .46) !important; border: 0 !important; border-radius: 999px !important; box-shadow: 0 1px 2px rgba(0, 0, 0, .3) !important; overflow: hidden !important; }
@@ -2666,7 +2666,7 @@ html body #tileHud .v96-banner.tk-tool.tk-shuffle { color: #FFC24D !important; -
 html body #tileHud .v96-banner.tk-tool.tk-raise { color: #8BE8BC !important; -webkit-text-stroke: 8px #0A3A28 !important; text-shadow: 0 4px 0 #0A3A28, 0 0 18px rgba(90, 232, 150, .9) !important; }
 html body #tileHud .v96-fever-banner { top: 22% !important; }
 
-/* ================================================================ v83 (?v=89) — 본게임 피격 비네트 · 말풍선 컴팩트 · 매치3 자동 힌트 */
+/* ================================================================ v83 (?v=90) — 본게임 피격 비네트 · 말풍선 컴팩트 · 매치3 자동 힌트 */
 /* ① 본게임 필드 피격 붉은 테두리 비네트 플래시 (은은하게 · opacity 는 JS 가 hurtFlashT 로 구동) */
 html body #fieldHurtVig{
   position:fixed!important; inset:0!important; pointer-events:none!important; z-index:92!important; opacity:0;
@@ -2675,7 +2675,7 @@ html body #fieldHurtVig{
 }
 html body:not(.mode-field) #fieldHurtVig{ display:none!important; }
 
-/* ================================================================ v83 (?v=89) — 말풍선 컴팩트 · 매치3 자동 힌트 · 오락실 단계/월드맵 버튼 통일 + 3D 아이콘 */
+/* ================================================================ v83 (?v=90) — 말풍선 컴팩트 · 매치3 자동 힌트 · 오락실 단계/월드맵 버튼 통일 + 3D 아이콘 */
 /* A) 본게임 펫·NPC 말풍선 컴팩트 — 시야·액션 버튼 방해 0 (패딩·글자·최대 너비 축소 + 빈 초상화 칩 제거) */
 html body #emoteLayer .bubble3d, html body #hud .bubble3d{
   font-size:12px!important; line-height:1.2!important; padding:2px 9px!important;
@@ -2758,7 +2758,7 @@ html body #arcadePlay #rushHud .rush-lv{
 }
 html body #arcadePlay.v59 #rushHud .rush-lv{ display:none!important; }
 
-/* ================================================================ v85 (?v=89) — 잔여 선 SVG 전수 3D WebP · 결과 카드 3D 통일 · 버튼 규격 통일 · 던전 토스트 */
+/* ================================================================ v85 (?v=90) — 잔여 선 SVG 전수 3D WebP · 결과 카드 3D 통일 · 버튼 규격 통일 · 던전 토스트 */
 /* A) index.html 정적 잔여 선 SVG → 3D WebP (←·× 제외) */
 html body img.i3d{ display:inline-block!important; object-fit:contain!important; vertical-align:middle!important; flex:none!important; pointer-events:none!important; }
 html body #v109Rotate .r-ico img.i3d{ width:56px!important; height:56px!important; display:block!important; margin:0 auto!important; }
@@ -2784,11 +2784,11 @@ html body #arcadeResult .res-grants .chip-ic-img,
 html body #arcadeResult .res-grants .v101-chip-ico{ width:18px!important; height:18px!important; object-fit:contain!important; vertical-align:-4px!important; margin-right:2px!important; }
 html body #arcadeResult .res-master-up .res-master-ic{ width:20px!important; height:20px!important; object-fit:contain!important; vertical-align:-4px!important; margin-right:4px!important; }
 html body #arcadeResult .res-btns button::before{ content:''; display:inline-block; width:21px; height:21px; margin-right:4px; vertical-align:-5px; background:center / contain no-repeat; }
-html body #arcadeResult .res-btns [data-res-again]::before{ background-image:url('assets/artpack/boosters-b/reverse.webp?v=89'); }
-html body #arcadeResult .res-btns [data-res-next]::before{ background-image:url('assets/artpack/milestones/exploration_flag.webp?v=89'); }
-html body #arcadeResult .res-btns [data-res-hub]::before{ background-image:url('assets/ui/unified/u-arcade-cabinet.webp?v=89'); }
-html body #arcadeResult .res-btns [data-res-home]::before{ background-image:url('assets/artpack/milestones/portal.webp?v=89'); }
-html body #arcadeResult .res-btns .v101-res-rm::before{ background-image:url('assets/ui/menu-map.png?v=89'); width:22px; height:22px; }
+html body #arcadeResult .res-btns [data-res-again]::before{ background-image:url('assets/artpack/boosters-b/reverse.webp?v=90'); }
+html body #arcadeResult .res-btns [data-res-next]::before{ background-image:url('assets/artpack/milestones/exploration_flag.webp?v=90'); }
+html body #arcadeResult .res-btns [data-res-hub]::before{ background-image:url('assets/ui/unified/u-arcade-cabinet.webp?v=90'); }
+html body #arcadeResult .res-btns [data-res-home]::before{ background-image:url('assets/artpack/milestones/portal.webp?v=90'); }
+html body #arcadeResult .res-btns .v101-res-rm::before{ background-image:url('assets/ui/menu-map.png?v=90'); width:22px; height:22px; }
 
 /* C) 버튼 높이 · border-radius · 간격 최종 통일 (결과 44px/14px · 월드맵 핀 44px/12px · 모드 42px/12px · 타일킹 도구 46px/14px) */
 html body #arcadeResult .res-btns button,
@@ -2810,7 +2810,7 @@ html body #arcadePlay #tileHud .v96-subhead .v96-tkbtn{ height:46px!important; m
 html body.mode-dungeon #toastLayer{ top:calc(env(safe-area-inset-top,0px) + 96px)!important; }
 
 
-/* ================================================================ v86 (?v=89 · #52198 · #52283) — 전체 메뉴 닫기 플랫 × 통일 + 12px 가독성 */
+/* ================================================================ v86 (?v=90 · #52198 · #52283) — 전체 메뉴 닫기 플랫 × 통일 + 12px 가독성 */
 /* ① 전체 메뉴(hudMenu) 우상단: 무거운 검정 알약 '닫기' → 전역 시트 규칙과 같은 플랫 × (우상단 여백 12px) */
 html body #hudMenu.v9-hudmenu .hm-head{
   position: static !important;
@@ -2868,7 +2868,7 @@ html body #codexModal .cd-rar, html body #codexModal .cd-elem, html body #codexM
 html body .poi-label{ font-size: 12px !important; }
 html body .wild-label{ font-size: 12px !important; }
 
-/* ================================================================ v87 (?v=89) — 아쿠아 결과 버튼 13px · 카페 주문/수익 피드백 · 결투장 연승/결과 3D 통일 */
+/* ================================================================ v87 (?v=90) — 아쿠아 결과 버튼 13px · 카페 주문/수익 피드백 · 결투장 연승/결과 3D 통일 */
 /* ① 3D 아쿠아 결과 카드 '다음 단계' 버튼 글자 14.5px → 13px (위 원 위치 값 수정 — 나머지 4종과 100% 일치) */
 
 /* ② 내 카페 — 주문 대기 배지 레이어 (+코인 팝·말풍선은 #emoteLayer 공용) */
@@ -2888,7 +2888,7 @@ html body #cafeOrderLayer .co-badge.co-served{ background:#E6F5F3; border-color:
 html body #arenaUI .arena-streak, html body #arenaLadder .arena-ladder-streak{ display:inline-flex!important; align-items:center; gap:5px; }
 html body #arenaUI .arena-streak::before, html body #arenaLadder .arena-ladder-streak::before{
   content:''; display:inline-block; width:18px; height:18px; flex:none;
-  background:url('assets/artpack/boosters-a/lightning_orb.webp?v=89') center / contain no-repeat;
+  background:url('assets/artpack/boosters-a/lightning_orb.webp?v=90') center / contain no-repeat;
   filter:drop-shadow(0 1px 2px rgba(0,0,0,.18));
 }
 html body #arenaUI .arena-streak.hot{ animation:arenaStreakHot 1.15s ease-in-out infinite alternate; }
@@ -2928,12 +2928,12 @@ html body #arenaUI #arenaResult .res-btns .v9-btn{ flex:1 1 0!important; min-hei
 html body #arenaUI #arenaResult .res-btns .v9-btn.solid{ background:var(--cln-teal-d,#0D7A70)!important; color:#fff!important; box-shadow:0 3px 0 var(--cln-rim,#095C55)!important; }
 html body #arenaUI #arenaResult .res-btns .v9-btn .ico{ display:none!important; }
 html body #arenaUI #arenaResult .res-btns .v9-btn::before{ content:''; display:inline-block; width:21px; height:21px; margin-right:4px; vertical-align:-5px; background:center / contain no-repeat; }
-html body #arenaUI #arenaResult .res-btns #arenaAgain::before{ background-image:url('assets/artpack/boosters-b/reverse.webp?v=89'); }
-html body #arenaUI #arenaResult .res-btns #arenaBack::before{ background-image:url('assets/artpack/milestones/portal.webp?v=89'); }
+html body #arenaUI #arenaResult .res-btns #arenaAgain::before{ background-image:url('assets/artpack/boosters-b/reverse.webp?v=90'); }
+html body #arenaUI #arenaResult .res-btns #arenaBack::before{ background-image:url('assets/artpack/milestones/portal.webp?v=90'); }
 html body #arenaUI #arenaResult .res-chips .chip.coin{ animation:arenaCoinPop .5s cubic-bezier(.2,1.7,.4,1) both; }
 @keyframes arenaCoinPop{ 0%{ transform:scale(.4); opacity:0; } 60%{ transform:scale(1.18); opacity:1; } 100%{ transform:scale(1); opacity:1; } }
 
-/* ================================================================ v88 (?v=89) — FEVER/OVERDRIVE 게이지 · 돌발 레이드 배너 · 던전 보스 배너 · 퀘스트 보상 팝업 · 결과 칩 강조 */
+/* ================================================================ v88 (?v=90) — FEVER/OVERDRIVE 게이지 · 돌발 레이드 배너 · 던전 보스 배너 · 퀘스트 보상 팝업 · 결과 칩 강조 */
 /* 1) V59 HUD FEVER / OVERDRIVE 게이지 (HP 바 바로 위) */
 html body #arcadePlay.v59 #v59Hud .v59-fever {
   left: 14px; right: 14px; bottom: calc(var(--v59-bot) + 22px); height: 24px; display: flex; align-items: center; gap: 6px; pointer-events: none;
@@ -3009,7 +3009,7 @@ html body #arcadeResult .res-card.rush .res-chips .chip.rush-hot { background: l
 html body #arcadeResult .res-card.rush .res-chips .chip.rush-od { background: linear-gradient(180deg, #FFE9A0, #FFB21F) !important; color: #3E2200 !important; box-shadow: 0 0 0 2px #fff !important; font-weight: 900 !important; }
 @keyframes resChipGlow { from { filter: brightness(1); transform: scale(1); } to { filter: brightness(1.12); transform: scale(1.04); } }
 
-/* ================================================================ v89 (?v=89) — 아쿠아 FRENZY · 매치-3 합체 · 타일킹 황금 · 아레나 버튼 */
+/* ================================================================ v89 (?v=90) — 아쿠아 FRENZY · 매치-3 합체 · 타일킹 황금 · 아레나 버튼 */
 /* 1) 아쿠아 FRENZY 게이지/배너 바 — 초슬림 HUD 상단 슬롯 줄 아래(top +134px) · 골드 펄스 */
 html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-fever {
   top: calc(var(--v59-top) + 134px); bottom: auto; left: 12px; right: 12px; height: 26px;
@@ -3065,3 +3065,88 @@ html body .a3-fz-glow {
   animation: a3FzPulse .9s ease-in-out infinite alternate;
 }
 @keyframes a3FzPulse { from { filter: brightness(.96); } to { filter: brightness(1.12); } }
+
+/* ================================================================ ?v=90 (?v=90) — ① 모바일 실전 성능 수술(상시 HUD blur 제거) · ② 출석/패스/교환소 클린 모달 */
+/* ① 모바일(터치 또는 좁은 화면): 상시 HUD·배너·칩·말풍선의 backdrop-filter 전면 제거 — 반투명 솔리드 알파로 가독성 유지, GPU 프레임 회복 */
+@media (pointer: coarse), (max-width: 900px) {
+  html body:not(#x1):not(#x2):not(#x3):not(#x4) *,
+  html body:not(#x1):not(#x2):not(#x3):not(#x4) *::before,
+  html body:not(#x1):not(#x2):not(#x3):not(#x4) *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  /* blur 제거로 얇아 보이는 글라스는 알파 0.86~0.88 솔리드로 */
+  html body #hudTL .glass, html body #hudTR .glass, html body #mapBtn.v9-minimap, html body .v9-roundbtn,
+  html body #zoneChip, html body #questLine, html body .v9-infochip { background-color: rgba(255, 255, 255, .88) !important; }
+  html body.mode-dungeon #dungeonUI #dungeonMinimap { background-color: rgba(255, 255, 255, .88) !important; }
+  html body #arcadePlay #v59Hud .v59-chip, html body #arcadePlay #v59Hud .v59-slot,
+  html body #arcadePlay #v59Hud .v59-center, html body #arcadePlay #v59Hud .v59-lv { background-color: rgba(10, 16, 24, .84) !important; }
+  html body #arcadePlay .v59-banner, html body .sv-banner, html body #dgBossBanner { background-color: rgba(10, 16, 24, .88) !important; }
+  /* blur를 끈 만큼 열린 시트/모달은 불투명 오프화이트로 가독성 보장 */
+  html body:not(#x1):not(#x2) .v9-modal .v9-sheet, html body:not(#x1):not(#x2) .v9-sheet.glass,
+  html body:not(#x1):not(#x2) .v96-sheet, html body:not(#x1):not(#x2) .v9-hudmenu.glass, html body:not(#x1):not(#x2) .v9-editbar.glass {
+    background: #FCFAF7 !important; background-image: none !important;
+  }
+  html body:not(#x1):not(#x2) .v9-modal { background: rgba(14, 36, 33, .52) !important; }
+}
+
+/* ② 출석 · 패스 · 경품 교환소 모달 — 전역 클린 통일 (버튼 44px / 14px · 3D 아이콘 · 우상단 플랫 × · 여백 10~12px) */
+html body:not(#v96a) .v96-modal .v96-sheet { padding-bottom: 12px !important; }
+html body:not(#v96a) .v96-modal .v96-body { padding: 10px 12px 12px !important; display: flex !important; flex-direction: column !important; gap: 10px !important; }
+html body:not(#v96a) .v96-modal .v96-sheet > .sheet-head { padding: 12px 60px 10px 14px !important; gap: 8px !important; }
+html body:not(#v96a) .v96-modal .v96-sheet > .sheet-head > .v96-x {
+  position: absolute !important; left: auto !important; right: 12px !important; top: 12px !important;
+  width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important; max-width: 36px !important;
+  padding: 0 !important; display: grid !important; place-items: center !important;
+  border: 0 !important; border-radius: 12px !important; background: rgba(35, 43, 46, .06) !important; background-image: none !important;
+  box-shadow: none !important; color: #232B2E !important; font-family: var(--cln-font, 'Jalnan', sans-serif) !important;
+  font-size: 22px !important; font-weight: 700 !important; line-height: 1 !important; letter-spacing: 0 !important; text-indent: 0 !important;
+}
+html body:not(#v96a) .v96-modal .v96-sheet > .sheet-head > .v96-x::before { content: none !important; display: none !important; }
+html body:not(#v96a) .v96-modal .v96-sheet > .sheet-head > .v96-x:active { background: #EEF7F5 !important; color: var(--cln-teal-d, #0D7A70) !important; }
+html body:not(#v96a) .v96-modal .v96-shop-top, html body:not(#v96a) .v96-modal .v96-pass-top, html body:not(#v96a) .v96-modal .v96-login-top { padding: 10px 12px !important; border-radius: 16px !important; gap: 8px !important; }
+/* 3D 컬러 아이콘 (단색 선 SVG 0) */
+html body:not(#v96a) .v96-modal .v96-i3d { width: 24px !important; height: 24px !important; object-fit: contain !important; display: inline-block !important; vertical-align: middle !important; flex: none !important; }
+html body:not(#v96a) .v96-modal .vex-ico { width: 46px !important; height: 46px !important; border-radius: 14px !important; background: rgba(255, 255, 255, .78) !important; border: 1px solid rgba(255, 255, 255, .95) !important; box-shadow: 0 2px 6px rgba(24, 44, 42, .08) !important; }
+html body:not(#v96a) .v96-modal .vex-ico .v96-i3d { width: 34px !important; height: 34px !important; }
+html body:not(#v96a) .v96-modal .vpr-rew i .v96-i3d { width: 26px !important; height: 26px !important; }
+html body:not(#v96a) .v96-modal .vs-ticket .v96-i3d { width: 20px !important; height: 20px !important; }
+/* 버튼 규격 통일: 높이 44px · 글자 14px · radius 14px */
+html body:not(#v96a) .v96-modal .v96-buy,
+html body:not(#v96a) .v96-modal [data-pass-claim],
+html body:not(#v96a) .v96-modal [data-v96-premium],
+html body:not(#v96a) .v96-modal [data-v96-claim-login] {
+  min-height: 44px !important; height: 44px !important; padding: 0 14px !important;
+  font-size: 14px !important; font-weight: 900 !important; line-height: 1 !important;
+  border-radius: 14px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 6px !important;
+  box-sizing: border-box !important; white-space: nowrap !important;
+}
+html body:not(#v96a) .v96-modal .v96-buy .v96-i3d { width: 20px !important; height: 20px !important; }
+html body:not(#v96a) .v96-modal .v96-buy[disabled], html body:not(#v96a) .v96-modal [data-pass-claim][disabled] { background: var(--cln-soft, #E7E1D8) !important; background-image: none !important; color: #9AA3A6 !important; box-shadow: none !important; }
+/* 교환소 */
+html body:not(#v96a) .v96-modal .v96-exgrid { gap: 10px !important; }
+html body:not(#v96a) .v96-modal .v96-exitem { padding: 10px 12px !important; border-radius: 16px !important; gap: 10px !important; }
+html body:not(#v96a) .v96-modal .v96-exitem .vex-info { gap: 2px !important; }
+html body:not(#v96a) .v96-modal .v96-exitem .vex-info b { font-size: 14px !important; }
+html body:not(#v96a) .v96-modal .v96-shop-top { display: flex !important; align-items: center !important; flex-wrap: wrap !important; }
+/* 패스 */
+html body:not(#v96a) .v96-modal .v96-passlist { display: flex !important; flex-direction: column !important; gap: 10px !important; }
+html body:not(#v96a) .v96-modal .v96-passrow { grid-template-columns: 26px minmax(0, 1fr) minmax(0, 1fr) !important; gap: 8px !important; align-items: stretch !important; }
+html body:not(#v96a) .v96-modal .v96-passrow .vpr-lv { display: grid !important; place-items: center !important; border: 0 !important; border-radius: 12px !important; background: #F3EFE8 !important; color: #232B2E !important; font-weight: 900 !important; font-size: 13px !important; box-shadow: none !important; }
+html body:not(#v96a) .v96-modal .v96-passrow.on .vpr-lv { background: #E6F5F3 !important; color: #0D7A70 !important; }
+html body:not(#v96a) .v96-modal .v96-passrow .vpr-rew { display: grid !important; grid-template-columns: 26px minmax(0, 1fr) !important; grid-template-rows: auto auto !important; align-items: center !important; gap: 6px !important; padding: 8px !important; border-radius: 14px !important; min-height: 0 !important; background: #FFFFFF !important; border: 1px solid #ECE7DF !important; box-shadow: 0 2px 6px rgba(24, 44, 42, .06) !important; }
+html body:not(#v96a) .v96-modal .v96-passrow .vpr-rew.prem { background: #F4EEFF !important; border-color: #E4D8F5 !important; }
+html body:not(#v96a) .v96-modal .v96-passrow .vpr-rew.claimed { opacity: .62 !important; }
+html body:not(#v96a) .v96-modal .v96-passrow .vpr-rew > i { grid-column: 1 !important; grid-row: 1 !important; width: 26px !important; height: 26px !important; display: grid !important; place-items: center !important; }
+html body:not(#v96a) .v96-modal .v96-passrow .vpr-rew > small { grid-column: 2 !important; grid-row: 1 !important; font-size: 12px !important; font-weight: 800 !important; color: #232B2E !important; line-height: 1.2 !important; word-break: keep-all !important; }
+html body:not(#v96a) .v96-modal .v96-passrow .vpr-rew > button { grid-column: 1 / -1 !important; grid-row: 2 !important; width: 100% !important; min-height: 44px !important; height: 44px !important; padding: 0 10px !important; font-size: 14px !important; border: 0 !important; background: #0D7A70 !important; background-image: none !important; color: #fff !important; box-shadow: 0 2px 0 #095C55 !important; }
+html body:not(#v96a) .v96-modal .v96-passrow .vpr-rew > button[disabled] { background: #E9E4DB !important; background-image: none !important; color: #9AA3A6 !important; box-shadow: none !important; filter: none !important; opacity: 1 !important; }
+/* 패스 상단 진행 바 — 두꺼운 검정 테두리 → 클린 티얼 프로그레스 */
+html body:not(#v96a) .v96-modal .v96-passbar { height: 14px !important; flex: 1 1 100% !important; border-radius: 999px !important; background: #E7E2D8 !important; border: 0 !important; overflow: hidden !important; }
+html body:not(#v96a) .v96-modal .v96-passbar i { background: linear-gradient(90deg, #109386, #5FD0C2) !important; border-radius: 999px !important; }
+html body:not(#v96a) .v96-modal .v96-pass-top b { color: #0D7A70 !important; font-size: 20px !important; font-weight: 900 !important; }
+html body:not(#v96a) .v96-modal .v96-pass-top small { flex: 1 1 100% !important; font-size: 12px !important; color: #6E787C !important; font-weight: 700 !important; }
+html body:not(#v96a) .v96-modal .v96-pass-top .prem-on { font-style: normal !important; background: rgba(13, 122, 112, .12) !important; border: 0 !important; color: #0D7A70 !important; border-radius: 999px !important; padding: 6px 12px !important; font-size: 12px !important; font-weight: 800 !important; }
+html body:not(#v96a) .v96-modal .v96-pass-top .v96-buy.prem { flex: 1 1 100% !important; background: #0D7A70 !important; background-image: none !important; color: #fff !important; border: 0 !important; box-shadow: 0 2px 0 #095C55 !important; }
+/* 7일 출석 */
+html body:not(#v96a) .v96-modal .v96-logingrid { gap: 10px !important; }
+html body:not(#v96a) .v96-modal .v96-loginday { padding: 10px 8px !important; gap: 6px !important; border-radius: 16px !important; }
+html body:not(#v96a) .v96-modal .v96-loginday.day7 { padding: 10px 12px !important; gap: 10px !important; }
+html body:not(#v96a) .v96-modal .v96-loginday.day7 .v96-i3d { width: 40px !important; height: 40px !important; }
