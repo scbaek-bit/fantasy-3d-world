@@ -63,8 +63,10 @@ let AQW = AQW0, AQH = AQH0;
 const _AQ_VP = { w: 0, h: 0 };
 /* v111(#57352): 모바일 주소창 표시/숨김으로 innerHeight 가 56~110px 요동쳐도 논리 화면은 재계산하지 않는다
    (가로 폭 변화·큰 높이 변화 = 회전·창 크기 변경일 때만 다시 맞춤) — 화면이 줄었다 늘었다 하는 출렁임 차단 */
+/* v116(#58484): 모바일 브라우저 주소창(툴바)이 하단을 가리는 문제 — 100vh(레거시 큰 뷰포트) 대신 실제 보이는 visualViewport 높이를 px 로 준다 */
+function aqViewportH(){ try { const vv = window.visualViewport; if (vv && vv.height > 1) return vv.height; } catch (e) {} return Math.max(1, window.innerHeight || AQH0); }
 function aqRecalcLogical(force){
-  const vw = Math.max(1, window.innerWidth || AQW0), vh = Math.max(1, window.innerHeight || AQH0);
+  const vw = Math.max(1, window.innerWidth || AQW0), vh = Math.max(1, aqViewportH() || AQH0);
   if (!force && _AQ_VP.w && Math.abs(vw - _AQ_VP.w) < 2 && Math.abs(vh - _AQ_VP.h) > 0 && Math.abs(vh - _AQ_VP.h) < 160) return { w: AQW, h: AQH };
   _AQ_VP.w = vw; _AQ_VP.h = vh;
   const ar = vw / vh, base = AQW0 / AQH0;
@@ -75,10 +77,18 @@ function aqRecalcLogical(force){
 function aqFit(cv){
   if (!cv) return; aqRecalcLogical();
   cv.style.aspectRatio = 'auto';
-  try { cv.style.setProperty('width', '100vw', 'important'); cv.style.setProperty('height', '100vh', 'important'); cv.style.setProperty('aspect-ratio', 'auto', 'important'); } catch (e) {}
+  /* v116: 캔버스 높이 = 실제 보이는 뷰포트 높이(px) — 주소창 뒤로 캔버스가 파고들어 '나 · XXcm' 배지가 잘리던 문제 완치 */
+  const vhCss = Math.max(1, Math.round(aqViewportH()));
+  try { cv.style.setProperty('width', '100vw', 'important'); cv.style.setProperty('height', vhCss + 'px', 'important'); cv.style.setProperty('aspect-ratio', 'auto', 'important'); } catch (e) {}
   cv._lw = AQW; cv._lh = AQH;
 }
+/* v116: 카메라 상·하한 (logical Y) — 하한은 수조 바닥 아래로 하단 16% 만큼 여유(= 해저 바닥 노출) · v108 TANK_TOP/BOT 클램프와 1:1 */
+function aqCamLimits(vh){ const cyMin = (AWH / 2 - AQ_TANK_TOP_W * 100) + vh / 2; const cyMax = AQ_BOTTOM_LOG + vh * AQ_FLOOR_LOOK - vh / 2; return { min: cyMin, max: cyMax, effMax: cyMin > cyMax ? AWH / 2 : cyMax }; }
+const AQ_FLOOR_LINE_LOG = 5000 - (-50.2) * 100; /* v108 BED_Y(-50.2) 가 z=0 평면과 만나는 logical y = 10020 — 이 선 아래가 바다 바닥 */
 const AQ_ZOOM_MIN = 0.08, AQ_ZOOM_MAX = 2.0, AQ_ZOOM_TOTAL_MIN = 0.08, AQ_AUTOZOOM_MIN = 0.46; /* v115: 성장 자동 줌아웃 하한 0.16→0.46 — 줌아웃이 몸집 성장을 상쇄해 '제자리 크기'로 보이던 문제 해결 · 수동 0.08~2.0 · 총 축소 하한 0.08× */
+/* v116(#58484·#58546·#58549): 하단 주소창 잘림·바닥 안 보임 완치 — 카메라 하한을 수조 바닥 아래로 16% viewH 만큼 늘려
+   하단 16% 에 해저 모래 바닥이 항상 보이게 하고, 시선을 아래로 8% 치우쳐 '나 · XXcm' 배지가 중앙 안전 구역에 머물게 한다 */
+const AQ_FLOOR_LOOK = 0.16, AQ_CAM_BIAS = 0.08, AQ_BOTTOM_SAFE_CSS = 108;
 const AQ_EFF_ZOOM_END = 420;        /* v111: eff(px) 성장 자동 줌아웃 종점 — 이 이상 커지면 autoZoom 은 하한 고정(단조) */
 const AQ_COMBO_T = 2.0;             /* v111(#57337): 콤보 타이머 1.7 → 2.0초 — 2.0초 안에 다음 먹이 못 먹으면 리셋 */
 const AQ_FRENZY_CD = 12;            /* v111(#57337): FRENZY 종료 후 게이지 잠금(초) — 무한 연속 FRENZY 차단 */
@@ -112,26 +122,73 @@ function aqScreenFracOfEff(effPx, autoZoom){ const z = (autoZoom == null ? aqAut
    · kind: wreck(난파선) · plank(나무 판자 더미) · crate(부서진 나무 상자) · arch(산호 아치) · kelp(해초 수풀)
    · r = 은신/차단 반경(logical px) · safeMaxCm = 이 cm 이하의 작은 물고기만 들어가 숨는다(hidden).
      그보다 큰 포식자는 은신처 원을 관통하지 못하고 밀려나/우회한다(끼임 0 — aqPushOutOfCover) */
+/* v116(#58484·#58546·#58549): 18곳(해저 한 줄) → 58곳 전역 배치 — 스폰(9000,9610) 첫 화면 안 7곳 + 바다 전역 8행×5열 격자 + 해저 띠.
+   겹침 0 · 스폰 지점 포함 0 · 모든 원이 바다 경계(0..18000, 0..10005) 안. 바다가 빈 화면으로 보이던 문제 완치 */
 const AQ_COVERS = [
-  { id: 'wreck-1', kind: 'wreck', x: 10600, y: 9440, r: 285, safeMaxCm: 120, ry: 0.05 },
-  { id: 'wreck-2', kind: 'wreck', x: 6600,  y: 9520, r: 285, safeMaxCm: 120, ry: -0.12 },
-  { id: 'wreck-3', kind: 'wreck', x: 14500, y: 9400, r: 300, safeMaxCm: 150, ry: 0.1 },
-  { id: 'plank-1', kind: 'plank', x: 8300,  y: 9600, r: 140, safeMaxCm: 58,  ry: 0.08 },
-  { id: 'plank-2', kind: 'plank', x: 10250, y: 9740, r: 140, safeMaxCm: 60,  ry: -0.14 },
-  { id: 'plank-3', kind: 'plank', x: 7200,  y: 9440, r: 145, safeMaxCm: 62,  ry: 0.18 },
-  { id: 'plank-4', kind: 'plank', x: 12450, y: 9700, r: 145, safeMaxCm: 62,  ry: -0.06 },
-  { id: 'crate-1', kind: 'crate', x: 9500,  y: 9560, r: 125, safeMaxCm: 55,  ry: 0.1 },
-  { id: 'crate-2', kind: 'crate', x: 11400, y: 9480, r: 130, safeMaxCm: 58,  ry: -0.2 },
-  { id: 'crate-3', kind: 'crate', x: 5600,  y: 9480, r: 130, safeMaxCm: 58,  ry: 0.16 },
-  { id: 'arch-1',  kind: 'arch',  x: 7900,  y: 9850, r: 140, safeMaxCm: 72,  ry: 0.1 },
-  { id: 'arch-2',  kind: 'arch',  x: 11950, y: 9850, r: 145, safeMaxCm: 76,  ry: -0.15 },
-  { id: 'arch-3',  kind: 'arch',  x: 4750,  y: 9850, r: 145, safeMaxCm: 78,  ry: 0.22 },
-  { id: 'arch-4',  kind: 'arch',  x: 15800, y: 9840, r: 145, safeMaxCm: 78,  ry: -0.08 },
-  { id: 'kelp-1',  kind: 'kelp',  x: 9100,  y: 9700, r: 160, safeMaxCm: 64,  ry: 0 },
-  { id: 'kelp-2',  kind: 'kelp',  x: 13500, y: 9580, r: 165, safeMaxCm: 66,  ry: 0 },
-  { id: 'kelp-3',  kind: 'kelp',  x: 3350,  y: 9560, r: 170, safeMaxCm: 68,  ry: 0 },
-  { id: 'kelp-4',  kind: 'kelp',  x: 16400, y: 9540, r: 165, safeMaxCm: 66,  ry: 0 }
+  /* --- 스폰 즉시 화면(카메라 초기 9490 · view 700×1514) 안 7곳 --- */
+  { id: 's-plank', kind: 'plank', x: 8760, y: 9510, r: 136, safeMaxCm: 58, ry: 0.08 },
+  { id: 's-arch', kind: 'arch', x: 9235, y: 9470, r: 140, safeMaxCm: 74, ry: -0.1 },
+  { id: 's-crate1', kind: 'crate', x: 8700, y: 9120, r: 118, safeMaxCm: 56, ry: 0.12 },
+  { id: 's-arch2', kind: 'arch', x: 8990, y: 9020, r: 138, safeMaxCm: 76, ry: 0.04 },
+  { id: 's-kelp', kind: 'kelp', x: 9310, y: 8980, r: 152, safeMaxCm: 66, ry: 0 },
+  { id: 's-crate2', kind: 'crate', x: 9235, y: 9780, r: 120, safeMaxCm: 56, ry: -0.16 },
+  { id: 's-plank2', kind: 'plank', x: 8775, y: 9830, r: 135, safeMaxCm: 58, ry: 0.1 },
+  /* --- 전역 격자 (중층·해저·심해) --- */
+  { id: 'wr-g01', kind: 'wreck', x: 1205, y: 655, r: 285, safeMaxCm: 120, ry: -0.03 },
+  { id: 'pl-g02', kind: 'plank', x: 4908, y: 686, r: 138, safeMaxCm: 58, ry: -0.01 },
+  { id: 'ar-g03', kind: 'arch', x: 8521, y: 717, r: 140, safeMaxCm: 74, ry: -0.14 },
+  { id: 'cr-g04', kind: 'crate', x: 12224, y: 658, r: 120, safeMaxCm: 56, ry: 0.07 },
+  { id: 'ke-g05', kind: 'kelp', x: 15887, y: 689, r: 152, safeMaxCm: 66, ry: 0.16 },
+  { id: 'pl-g06', kind: 'plank', x: 1102, y: 1822, r: 138, safeMaxCm: 58, ry: 0.15 },
+  { id: 'cr-g07', kind: 'crate', x: 4995, y: 1853, r: 120, safeMaxCm: 56, ry: -0.06 },
+  { id: 'ke-g08', kind: 'kelp', x: 8418, y: 1884, r: 152, safeMaxCm: 66, ry: 0.04 },
+  { id: 'pl-g09', kind: 'plank', x: 12311, y: 1825, r: 138, safeMaxCm: 58, ry: 0.02 },
+  { id: 'ar-g10', kind: 'arch', x: 15784, y: 1856, r: 140, safeMaxCm: 74, ry: -0.07 },
+  { id: 'ar-g11', kind: 'arch', x: 999, y: 2989, r: 140, safeMaxCm: 74, ry: -0.08 },
+  { id: 'wr-g12', kind: 'wreck', x: 5172, y: 3020, r: 285, safeMaxCm: 120, ry: 0.04 },
+  { id: 'pl-g13', kind: 'plank', x: 8225, y: 2961, r: 138, safeMaxCm: 58, ry: -0.15 },
+  { id: 'ke-g14', kind: 'kelp', x: 12488, y: 2992, r: 152, safeMaxCm: 66, ry: 0.12 },
+  { id: 'cr-g15', kind: 'crate', x: 15591, y: 3023, r: 120, safeMaxCm: 56, ry: -0.04 },
+  { id: 'cr-g16', kind: 'crate', x: 1226, y: 4156, r: 120, safeMaxCm: 56, ry: -0.17 },
+  { id: 'ke-g17', kind: 'kelp', x: 4929, y: 4187, r: 152, safeMaxCm: 66, ry: -0.15 },
+  { id: 'cr-g18', kind: 'crate', x: 8542, y: 4128, r: 120, safeMaxCm: 56, ry: -0.09 },
+  { id: 'ar-g19', kind: 'arch', x: 12155, y: 4159, r: 140, safeMaxCm: 74, ry: 0.19 },
+  { id: 'wr-g20', kind: 'wreck', x: 15908, y: 4190, r: 285, safeMaxCm: 120, ry: 0.02 },
+  { id: 'ke-g21', kind: 'kelp', x: 1123, y: 5323, r: 152, safeMaxCm: 66, ry: 0.01 },
+  { id: 'ar-g22', kind: 'arch', x: 5016, y: 5264, r: 140, safeMaxCm: 74, ry: -0.01 },
+  { id: 'wr-g23', kind: 'wreck', x: 8439, y: 5295, r: 285, safeMaxCm: 120, ry: 0.09 },
+  { id: 'pl-g24', kind: 'plank', x: 12332, y: 5326, r: 138, safeMaxCm: 58, ry: -0.12 },
+  { id: 'pl-g25', kind: 'plank', x: 15715, y: 5267, r: 138, safeMaxCm: 58, ry: -0.17 },
+  { id: 'wr-g26', kind: 'wreck', x: 930, y: 6490, r: 285, safeMaxCm: 120, ry: 0.04 },
+  { id: 'cr-g27', kind: 'crate', x: 5193, y: 6431, r: 120, safeMaxCm: 56, ry: 0.09 },
+  { id: 'pl-g28', kind: 'plank', x: 8246, y: 6462, r: 138, safeMaxCm: 58, ry: 0.12 },
+  { id: 'ke-g29', kind: 'kelp', x: 12509, y: 6493, r: 152, safeMaxCm: 66, ry: -0.02 },
+  { id: 'ar-g30', kind: 'arch', x: 15612, y: 6434, r: 140, safeMaxCm: 74, ry: 0.01 },
+  { id: 'pl-g31', kind: 'plank', x: 1247, y: 7567, r: 138, safeMaxCm: 58, ry: -0.12 },
+  { id: 'ke-g32', kind: 'kelp', x: 4860, y: 7598, r: 152, safeMaxCm: 66, ry: 0.16 },
+  { id: 'ar-g33', kind: 'arch', x: 8563, y: 7629, r: 140, safeMaxCm: 74, ry: 0.18 },
+  { id: 'cr-g34', kind: 'crate', x: 12176, y: 7570, r: 120, safeMaxCm: 56, ry: -0.17 },
+  { id: 'cr-g35', kind: 'crate', x: 15929, y: 7601, r: 120, safeMaxCm: 56, ry: 0.07 },
+  { id: 'ar-g36', kind: 'arch', x: 1144, y: 8734, r: 140, safeMaxCm: 74, ry: 0.06 },
+  { id: 'pl-g37', kind: 'plank', x: 5037, y: 8765, r: 138, safeMaxCm: 58, ry: -0.15 },
+  { id: 'ke-g38', kind: 'kelp', x: 8370, y: 8706, r: 152, safeMaxCm: 66, ry: -0.01 },
+  { id: 'wr-g39', kind: 'wreck', x: 12353, y: 8737, r: 285, safeMaxCm: 120, ry: -0.07 },
+  { id: 'pl-g40', kind: 'plank', x: 15736, y: 8768, r: 138, safeMaxCm: 58, ry: 0.1 },
+  /* --- 해저 띠 (바닥 근처 좌우 전역) --- */
+  { id: 'pl-b41', kind: 'plank', x: 1600, y: 9560, r: 138, safeMaxCm: 58, ry: -0.04 },
+  { id: 'cr-b42', kind: 'crate', x: 3300, y: 9620, r: 120, safeMaxCm: 56, ry: 0.07 },
+  { id: 'ke-b43', kind: 'kelp', x: 5000, y: 9560, r: 152, safeMaxCm: 66, ry: 0.16 },
+  { id: 'ar-b44', kind: 'arch', x: 6550, y: 9650, r: 140, safeMaxCm: 74, ry: -0.18 },
+  { id: 'cr-b45', kind: 'crate', x: 7350, y: 9650, r: 120, safeMaxCm: 56, ry: 0.06 },
+  { id: 'cr-b46', kind: 'crate', x: 10750, y: 9650, r: 120, safeMaxCm: 56, ry: -0.15 },
+  { id: 'pl-b47', kind: 'plank', x: 11550, y: 9650, r: 138, safeMaxCm: 58, ry: 0.09 },
+  { id: 'ar-b48', kind: 'arch', x: 12650, y: 9590, r: 140, safeMaxCm: 74, ry: 0 },
+  { id: 'cr-b49', kind: 'crate', x: 14350, y: 9650, r: 120, safeMaxCm: 56, ry: 0.11 },
+  { id: 'pl-b50', kind: 'plank', x: 16200, y: 9560, r: 138, safeMaxCm: 58, ry: -0.17 },
+  { id: 'ke-b51', kind: 'kelp', x: 17400, y: 9560, r: 152, safeMaxCm: 66, ry: 0.19 }
 ];
+/* v116: 은신처 좌표 검증용 — 겹침 목록(테스트·디버그) */
+function aqCoverOverlaps(){ const o = []; for (let i = 0; i < AQ_COVERS.length; i++) for (let j = i + 1; j < AQ_COVERS.length; j++) { const a = AQ_COVERS[i], b = AQ_COVERS[j]; if (Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r) o.push([a.id, b.id]); } return o; }
 /* x,y,cm 위치가 어느 은신처 안인가 — cm ≤ safeMaxCm 인 작은 물고기만 은신(hidden) */
 function aqCoverAt(x, y, cm){
   for (let i = 0; i < AQ_COVERS.length; i++) { const c = AQ_COVERS[i]; if (!(cm <= c.safeMaxCm)) continue; const dx = x - c.x, dy = y - c.y; if (dx * dx + dy * dy <= c.r * c.r) return c; }
@@ -523,10 +580,12 @@ const AQ_BOTTOM_LOG = AWH / 2 - AQ_TANK_BOT_W * 100;
 /* v115: 레벨당 필요 XP — 진짜 포식 성장에 맞춘 완만한 곡선. 120초 봇 시뮬레이션 실측으로
    초반 0~15초 Lv.1~3 · 30~60초 Lv.5~10 · 90~120초 Lv.12~18 체감(누적 Lv5 2,220 · Lv10 8,740 · Lv15 20,660 · Lv30 약 11만) */
 function aqNeed(lv){ const k = Math.max(0, (lv | 0) - 1); return Math.round(320 + 130 * k + 5.0 * k * k); }
-function aqRivalNeed(lv){ const k = Math.max(0, (lv | 0) - 1); return Math.round(60 + 40 * k + 3 * k * k); } /* v115: AI 레벨업 곡선 완만화 — 플레이어만큼 빠르지 않게 */
+/* v116(#58498·#58501): AI 공정 성장 — 플레이어와 같은 aqNeed(lv) 곡선(320+130k+5k², Lv.2 320 XP)으로 통일.
+   v115 의 60+40k+3k² 는 플레이어보다 5.3배 적은 XP 로 레벨업해 같은 시간에 5배 과속 성장하던 문제 */
+function aqRivalNeed(lv){ return aqNeed(lv); }
 function aqRivalGrow(rsize, lv){ return rsize * (1 + 0.20 * (lv - 1)); }
 /* v115: AI 성장 단일 규칙 — 실제로 먹이·작은 물고기를 잡아먹어 얻은 XP 로만 레벨업한다(타이머·고무줄·보정 성장 0).
-   크기는 aqStep 에서 레벨 목표(aqRivalTargetSize)로 짧은 보간(시간상수 ≈0.3초)만 해 부드럽게 커지고, 아무것도 못 먹으면 0.0 변화 */
+   크기는 aqStep 에서 레벨 목표(aqRivalTargetSize)로 부드러운 보간(시간상수 ≈0.9초, dt×1.1)만 해 커지고, 아무것도 못 먹으면 0.0 변화 */
 /* v115: AI 목표 크기 — 오직 자기 레벨( = 실제 포식으로 얻은 XP)만으로 결정. 플레이어 크기 연동 고무줄 상한/하한 제거 →
    플레이어가 레벨업해도 AI 가 따라 커지는 '자동 성장' 0 · aqStep 에서 짧은 보간으로만 따라간다 */
 function aqRivalTargetSize(G, r, i){ return Math.max(r.base || 1, aqRivalGrow(r.base || 1, r.lv)); }
@@ -738,6 +797,10 @@ function aqSpawnIntruder(G){
 function aqStart(stage, opts){
   stage = Math.max(1, Math.round(stage || 1)); /* v84: 무한 단계 */
   AQ._lastEnd = null;
+  /* v116(Audit2 #6): 재도전·재입장 시 이전 판의 keydown 리스너를 먼저 제거 — 누적 발동 0 */
+  try { if (AQ_KEY) window.removeEventListener('keydown', AQ_KEY); } catch (e) {}
+  AQ_KEY = null;
+  aqInjectCss(); /* v116: 하단 UI 좌·우 스왑 · 알까기 모달 불투명/정렬 · 미니 순위 박스 CSS */
   try { aqEggClose(); } catch (e) {}
   const cfg = D.aquaStage(stage);
   /* 에셋 프리로드 */
@@ -753,10 +816,13 @@ function aqStart(stage, opts){
   if (!cv) cv = V96.mountCanvas(root, AQW, AQH);
   aqRoomBuild(root);
   try { aqEggBuild(root); } catch (e) {}
+  try { aqRankMiniBuild(root); } catch (e) {} /* v116(#58560·#58563): 우상단 실시간 스크롤 미니 순위 박스 */
   /* v44: 무한 모드 — '← 나가기'는 지금까지의 성장/기록을 정산하고 결과 화면으로 (그냥 사라지지 않는다) */
   try { const exb = root.querySelector('[data-v96-exit]'); if (exb && !exb._v44exit) { exb._v44exit = true; exb.addEventListener('click', (ev) => { const g = AQ.G; if (!g || g.over) return; ev.stopImmediatePropagation(); ev.preventDefault(); aqEndRun(g, true, 'exit'); }, true); } } catch (e) {}
   if (AQ.G) { AQ.G.active = false; if (AQ.G._raf) { try { cancelAnimationFrame(AQ.G._raf); } catch (e) {} } AQ.G._raf = null; }
-  const px = AWW / 2, py = AWH - 900; /* v93(#55048): 넓어진 바다 — 시작은 산호초 해저 바로 위(아래 900px), 위로 3900px 광활한 바다 */
+  const px = AWW / 2, py = AWH - 390; /* v116(#58484): 시작 위치를 해저 바로 위(아래 390px)로 — 첫 화면에 바다 바닥·은신처 7곳이 보이고 '나 · XXcm'가 중앙 안전 구역에 머문다 */
+  const _initVh = AQH / (AQW / 700), _initLim = aqCamLimits(_initVh);
+  const _initCamY = _initLim.min > _initLim.max ? AWH / 2 : clamp(py + _initVh * AQ_CAM_BIAS, _initLim.min, _initLim.max);
   const G = AQ.G = {
     id: 'aqua', active: true, t: 0, stage: stage, cfg: cfg, dur: cfg.dur, root: root, cv: cv, meName: aqMeName(),
     over: false, won: false, score: 0, lv: 1, prevLv: 1, xp: 0, size: aqSizeFor(1), cm: Math.round(aqSizeFor(1) * AQ_CM_K), _pEff: aqSizeFor(1),
@@ -774,7 +840,7 @@ function aqStart(stage, opts){
     /* v93(#55048): 무리 3 → 9 (넓은 바다 전역에 고르게) */
     schools: Array.from({ length: 9 }, (_, si) => { const sa = (si / 9) * TAU + rnd(-0.2, 0.2), sd = si === 0 ? 220 : rnd(700, 4200); return { x: clamp(px + Math.cos(sa) * sd, 220, AWW - 220), y: clamp(py + Math.sin(sa) * sd, 220, AWH - 220), dx: Math.cos(sa + 1), dy: Math.sin(sa + 1), dirT: rnd(2, 4), spd: rnd(40, 54) }; }),
     p: { x: px, y: py, vx: 0, vy: 0, phase: 0, squash: 0, squashDir: 1, bumpT: 0 },
-    camX: px, camY: py, autoView: 600, zoomMul: 1, zoomTarget: 1, autoZoom: 0, eff: 0, viewW: 700, viewH: 1500, scale: AQW / 700,
+    camX: px, camY: _initCamY, autoView: 600, zoomMul: 1, zoomTarget: 1, autoZoom: 0, eff: 0, viewW: 700, viewH: 1500, scale: AQW / 700,
     foods: [], rivals: [], bubbles: [], parts: [], pops: [], trails: [],
     /* v75(#53490): 랜덤 영문 닉네임 — 시작 시 섞은 풀(nickBag)에서 중복 없이 뽑고, 사용 기록(nickUsed)으로 한 판 내 재등장을 막는다 */
     nickBag: aqNickShuffle(AQ_NICK_POOL), nickUsed: Object.create(null),
@@ -1178,7 +1244,11 @@ function aqStep(dt){
   const _pEffNow = (G.eff > 0) ? G.eff : aqEffOf(G.size, G._pvk || 1);
   const _pRad = 1.5 * _pEffNow + 4;
   const _padLog = Math.max(44, 28 / Math.max(0.04, G.scale || 0.1));
-  const _maxX = Math.max(_pRad + 8, AWW - _pRad - _padLog), _maxY = Math.max(_pRad + 8, AQ_BOTTOM_LOG - _pRad - _padLog);
+  /* v116(#58484): 하단 안전 구역 — 카메라 하한(aqCamLimits)일 때도 '나 · XXcm' 배지·몸이 화면 아래 108css 안으로 절대 못 간다 */
+  const _cyLimNow = aqCamLimits(vh);
+  const _safeBotLog = AQ_BOTTOM_SAFE_CSS * (AQH / Math.max(1, aqViewportH()));
+  const _safeMaxY = _cyLimNow.effMax + (AQH / 2 - _safeBotLog) / Math.max(0.04, G.scale || 0.1);
+  const _maxX = Math.max(_pRad + 8, AWW - _pRad - _padLog), _maxY = Math.max(_pRad + 8, Math.min(AQ_BOTTOM_LOG - _pRad - _padLog, _safeMaxY));
   p.x = clamp(p.x + p.vx * dt, _pRad + _padLog, _maxX);
   p.y = clamp(p.y + p.vy * dt, Math.min(G.size + 8, AWH * 0.5), _maxY);
   /* v115: 은신처 — 작은 물고기(cm ≤ safeMaxCm)는 안에 숨고(hidden), 큰 포식자는 밀려나 관통하지 못한다 */
@@ -1216,12 +1286,13 @@ function aqStep(dt){
 
   /* ---- 카메라 ---- */
   const tcx = clamp(p.x + p.vx * 0.2, Math.min(vw / 2, AWW / 2), AWW - Math.min(vw / 2, AWW / 2));
-  /* v55(#43309): 수조 천장(수면 아래)·해저 안으로 카메라 중심 제한 — 3D 클램프(TANK_TOP/BOT)와 같은 경계 */
-  const _cyMin = (AWH / 2 - AQ_TANK_TOP_W * 100) + vh / 2, _cyMax = (AWH / 2 - AQ_TANK_BOT_W * 100) - vh / 2;
-  const tcy = _cyMin > _cyMax ? AWH / 2 : clamp(p.y + p.vy * 0.2, _cyMin, _cyMax);
+  /* v116(#58484·#58546): 천장 클램프 유지 · 하한은 수조 바닥 아래 16% viewH(aqCamLimits) + 시선 아래 8% 바이어스 —
+     Lv.1 첫 화면에서도 해저 모래 바닥이 하단에 보이고, 플레이어·골드 배지는 중앙 안전 구역에 머문다. 3D(v108) 클램프와 1:1 */
+  const tcy = _cyLimNow.min > _cyLimNow.max ? AWH / 2 : clamp(p.y + p.vy * 0.2 + vh * AQ_CAM_BIAS, _cyLimNow.min, _cyLimNow.max);
   const ck = Math.min(1, dt * 5.5);
   G.camX += (tcx - G.camX) * ck; G.camY += (tcy - G.camY) * ck;
   if (vw >= AWW) G.camX = AWW / 2; if (vh >= AWH) G.camY = AWH / 2;
+  G.camLimits = _cyLimNow;
 
   /* ---- 먹이 스폰/유영 (v44 무한: 펠릿·진주알·보물상자 + 바다가 비지 않게 화면 밖에서 군집 계속 유입) ---- */
   /* v44: 작은 먹이 떼 군집(Boids) — 3개 무리 중심이 바다를 천천히 유영하고, 개체는 무리 중심 주변을 맴돈다 */
@@ -1380,7 +1451,7 @@ function aqStep(dt){
     const rivalCanEatPlayer = rel.dangerous;
     /* v115: AI 인공 성장(타이머 XP · 고무줄 하한 보정) 전면 제거 — 실제로 먹이·작은 물고기를 잡아먹었을 때만 aqRivalGainXp 로 성장.
        몸집은 레벨 목표로 짧은 보간(시간상수 ≈0.3초)만 해 자연스럽게 커진다. 아무것도 못 먹으면 cm/레벨 변화 0.0 */
-    { const _tgtS = aqRivalTargetSize(G, r, i); if (r.size < _tgtS) r.size = Math.min(_tgtS, r.size + (_tgtS - r.size) * Math.min(1, dt * 3.4)); }
+    { const _tgtS = aqRivalTargetSize(G, r, i); if (r.size < _tgtS) r.size = Math.min(_tgtS, r.size + (_tgtS - r.size) * Math.min(1, dt * 1.1)); } /* v116(#58501): 보간 dt×3.4(0.3초) → dt×1.1(≈0.9초) — 레벨업 직후 툭 커 보이지 않고 자연스럽게 성장 */
     /* v111(#57334): 넓은 바다 — 봇이 5600px 넘게 멀어지면 화면 밖(2200~3600px)에서 새로 합류(주변 생태 유지) */
     { const _fx = p.x - r.x, _fy = p.y - r.y; if (!r.intruder && !G.over && Math.hypot(_fx, _fy) > 5600) {
         const _a = Math.random() * TAU, _d = rnd(2200, 3600);
@@ -1642,7 +1713,7 @@ function aqStep(dt){
   const rk = aqRanking(G);
   G.rank = rk.rank;
   const uiStr = 'Lv.' + G.lv + '|' + Math.floor(G.t) + '|' + rk.rank + '|' + (G.coins || 0);
-  { G._eggUiT = (G._eggUiT || 0) - dt; if (G._eggUiT <= 0) { G._eggUiT = 0.35; try { const ce = document.getElementById('aquaEggCount'); if (ce) { const t0 = '코인 ' + (G.coins || 0); if (ce.textContent !== t0) ce.textContent = t0; } const mc = document.getElementById('aegCoins'); if (mc && mc.textContent !== String(G.coins || 0)) mc.textContent = String(G.coins || 0); } catch (e) {} } }
+  { G._eggUiT = (G._eggUiT || 0) - dt; if (G._eggUiT <= 0) { G._eggUiT = 0.35; try { const ce = document.getElementById('aquaEggCount'); if (ce) { const t0 = '코인 ' + (G.coins || 0); if (ce.textContent !== t0) ce.textContent = t0; } const mc = document.getElementById('aegCoins'); if (mc && mc.textContent !== String(G.coins || 0)) mc.textContent = String(G.coins || 0); } catch (e) {} try { aqRankMiniUpdate(G); } catch (e) {} } } /* v116: 우상단 실시간 미니 순위 박스 0.35초 갱신 */
   if (uiStr !== G.lastUi) {
     G.lastUi = uiStr;
     try {
@@ -1929,6 +2000,7 @@ function aqSaveBest(G){
 /* v55(#50210·43309): 무한 모드 정산 종료 — 목표 달성 후 나가기 = 클리어! · 중도 정산 = 기록 정산 · 삼켜짐 = 아쉬워요! */
 function aqEndRun(G, won, why){
   if (!G || G.over) return;
+  try { if (_AQ_RANK_MINI) _AQ_RANK_MINI.style.display = 'none'; } catch (e) {} /* v116: 결과 모달 위에 미니 순위 박스 안 남김 */
   try { aqEggClose(); } catch (e) {}
   const reason = String(why || G.endReason || 'exit');
   G.endReason = G.endReason || reason;
@@ -2170,7 +2242,9 @@ function aqDraw(G){
   if (G.banner) {
     const bn = G.banner; const u = bn.t / bn.dur;
     const a = u > 0.78 ? clamp((1 - u) / 0.22, 0, 1) : Math.min(1, u / 0.12);
-    const by = aqBannerY(), maxW = AQW - 24, pillH = 32;
+    /* v116: 우상단 미니 순위 박스(우측 150 logical 예약)와 겹치지 않게 배너를 왼쪽 영역 안에서 가운데 정렬 */
+    const _rkRes = (D.V59 && D.V59.slim) ? 150 : 0;
+    const by = aqBannerY(), maxW = AQW - 24 - _rkRes, pillH = 32;
     const subS = bn.sub || '';
     x.save(); x.globalAlpha = a;
     /* v103(#55939): 안내 바 말줄임('…') 0 — 글자 크기를 15→13 / 12→9.5px 로 단계적으로 줄여 1줄에 100% 수납 */
@@ -2191,7 +2265,7 @@ function aqDraw(G){
     }
     x.font = "700 " + sFs + "px 'Jalnan', sans-serif"; if (subShown) sepW = x.measureText(' · ').width;
     const pillW = Math.min(maxW, 26 + tw + (subShown ? sepW + subW : 0));
-    const bx = (AQW - pillW) / 2, byTop = by - pillH / 2;
+    const bx = _rkRes ? (12 + (maxW - pillW) / 2) : (AQW - pillW) / 2, byTop = by - pillH / 2;
     x.fillStyle = 'rgba(30,91,82,0.92)'; V96.rr(x, bx, byTop, pillW, pillH, 14); x.fill(); /* v102(#55939): 안내 바 1px 라인 테두리 제거 */
     x.beginPath(); x.arc(bx + 14, by, 3.5, 0, TAU); x.fillStyle = '#F4B63F'; x.fill();
     x.textAlign = 'left'; x.textBaseline = 'middle';
@@ -2205,7 +2279,16 @@ function aqDraw(G){
 
 /* v55(#43309): 이름표가 HUD·버튼·배너 글씨와 겹치지 않게 영역 회피 */
 function aqLabelBlocked(G, lx, rx, ty2, by2){
-  { const _vhTop = Math.max(1, window.innerHeight || 844); const _topLog = 168 * AQH / _vhTop; if (ty2 < _topLog) return true; } /* v89: 상단 전폭 HUD(css 0~168px) — FRENZY 바(css 134~160) 포함 */
+  /* v116: v59 슬림 HUD — 상단 162css · 우상단 미니 순위 박스(140~314css) · 하단 좌우 버튼(부스트↔알까기·방 스왑) 영역을 비껴간다 */
+  if (D.V59 && D.V59.slim) {
+    const _lpx = AQW / Math.max(1, window.innerWidth || AQW), _lpy = AQH / Math.max(1, aqViewportH());
+    if (ty2 < 162 * _lpy) return true;
+    if (rx > AQW - 136 * _lpx && ty2 < 360 * _lpy) return true; /* 미니 순위 박스(140~314css + safe-area) */
+    if (by2 > AQH - 120 * _lpy) return true;
+    if (G.banner) { const by = aqBannerY(); if (by2 > by - 20 && ty2 < by + 20 && lx < AQW - 136 * _lpx) return true; }
+    return false;
+  }
+  { const _vhTop = Math.max(1, aqViewportH() || 844); const _topLog = 168 * AQH / _vhTop; if (ty2 < _topLog) return true; } /* v89: 상단 전폭 HUD(css 0~168px) — FRENZY 바(css 134~160) 포함 */
   if (lx < 292 && ty2 < 246) return true;                 /* 좌상단 HUD (나가기·내 크기·폭주·강화 칩·코인 칩) */
   const rg = aqRankGeom(G); const rth = aqRanksExpanded(G) ? 164 : 58;
   if (rx > rg.tx - 4 && ty2 < rth) return true;           /* 우상단 순위표 */
@@ -2758,6 +2841,98 @@ function aqSyncBots(G){
     G.rivals.push(aqSpawnRival(G, G._botSeq));
   }
 }
+/* ================================================================ 4-b-2) v116: 아쿠아 전용 CSS — 허용 파일 2개 제한 때문에 JS 에서 <style> 1장 주입
+   ① #58534 하단 좌·우 UI 맞바꿈: 부스트(READY) ↔ 알까기 · 아쿠아 N번 방
+   ② #58275·#58289 알까기 모달: 완전 불투명 #FAF8F4/#FFFFFF · 알 카드 가운데 정렬 + 하단 가격 알약 · 탭 1줄
+   ③ #58560·#58563 우상단 실시간 스크롤 미니 순위 박스 (반투명 다크 · 무테두리 · '나' 행 강조) */
+const AQ_V116_CSS = [
+  /* ① 하단 좌·우 스왑 */
+  'html body #arcadePlay.v59 #v59Hud .v59-boost { left: max(12px, env(safe-area-inset-left, 0px)) !important; right: auto !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px) !important; }',
+  'html body #arcadePlay.v59 #aquaHud #aquaRoomBar { left: auto !important; right: max(12px, env(safe-area-inset-right, 0px)) !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px) !important; top: auto !important; }',
+  'html body #arcadePlay.v59 #aquaHud #aquaEggBar { left: auto !important; right: max(12px, env(safe-area-inset-right, 0px)) !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 70px) !important; top: auto !important; }',
+  /* ② 알까기 모달 완전 불투명 · 카드 통일 정렬 · 가격 알약 · 탭 잘림 0 */
+  'html body #aquaEggModal .aeg-card { background: #FAF8F4 !important; opacity: 1 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }',
+  'html body #aquaEggModal .aeg-play { background: #FAF8F4 !important; }',
+  'html body #aquaRoomModal .aqr-card { background: #FAF8F4 !important; opacity: 1 !important; }',
+  'html body #aquaEggModal .aeg-info { background: #FFFFFF !important; }',
+  'html body #aquaEggModal .aeg-info i { background: #F1F6F5 !important; }',
+  'html body #aquaEggModal .aeg-tabs { background: #FFFFFF !important; grid-template-columns: 1fr 1fr 1fr !important; }',
+  'html body #aquaEggModal .aeg-tab { padding: 0 2px !important; font-size: 11.5px !important; gap: 2px !important; white-space: nowrap !important; }',
+  'html body #aquaEggModal .aeg-tab img { width: 16px !important; height: 16px !important; }',
+  'html body #aquaEggModal .aeg-tab span { white-space: nowrap !important; overflow: visible !important; text-overflow: clip !important; }',
+  'html body #aquaEggModal .aeg-tier { background: #FFFFFF !important; align-items: center !important; text-align: center !important; min-height: 128px !important; }',
+  'html body #aquaEggModal .aeg-tier.on { background: #FFFFFF !important; }',
+  'html body #aquaEggModal .aeg-tier b { text-align: center !important; }',
+  'html body #aquaEggModal .aeg-tier small { text-align: center !important; justify-content: center !important; }',
+  'html body #aquaEggModal .aeg-tier em.price { display: inline-flex !important; align-items: center !important; justify-content: center !important; align-self: center !important; margin-top: auto !important; height: 24px !important; padding: 0 13px !important; border-radius: 999px !important; background: #1E5B52 !important; color: #FAF8F4 !important; font-size: 11.5px !important; font-weight: 900 !important; line-height: 1 !important; white-space: nowrap !important; }',
+  'html body #aquaEggModal .aeg-tier.on em.price { background: #0D7A70 !important; }',
+  'html body #aquaEggModal .aeg-tier:disabled em.price { background: #8A9693 !important; }',
+  'html body #aquaEggModal .aeg-fcard { background: #FFFFFF !important; }',
+  'html body #aquaEggModal .aeg-fcard.own { background: #FFFFFF !important; }',
+  'html body #aquaEggModal .aeg-fcard.equipped { background: #F0FAF7 !important; }',
+  'html body #aquaEggModal .aeg-fcard.locked { background: #F1F6F5 !important; }',
+  'html body #aquaEggModal .aeg-fcard .st { display: block !important; font-size: 11px !important; font-weight: 900 !important; color: #0F5E55 !important; line-height: 1.24 !important; letter-spacing: -0.01em; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }',
+  'html body #aquaEggModal .aeg-fcard.locked .st { color: #8A9693 !important; }',
+  'html body #aquaEggModal .aeg-fcard .cta { display: inline-block !important; align-self: flex-start !important; margin-top: 2px !important; padding: 2px 8px !important; border-radius: 999px !important; font-size: 10.5px !important; font-weight: 900 !important; line-height: 1.2 !important; background: #E8F1EF !important; color: #1E5B52 !important; white-space: nowrap !important; }',
+  'html body #aquaEggModal .aeg-fcard.equipped .cta { background: #1E5B52 !important; color: #FAF8F4 !important; }',
+  'html body #aquaEggModal .aeg-equipbar { grid-column: 1 / -1 !important; display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 2px 8px !important; padding: 8px 10px !important; border-radius: 14px !important; background: #FFFFFF !important; margin-bottom: 2px !important; font-size: 12px !important; font-weight: 800 !important; color: #5C6B68 !important; line-height: 1.25 !important; }',
+  'html body #aquaEggModal .aeg-equipbar b { font-size: 13px !important; font-weight: 900 !important; color: #1E5B52 !important; }',
+  'html body #aquaEggModal .aeg-equipbar em { font-style: normal !important; font-size: 11.5px !important; font-weight: 900 !important; color: #0F5E55 !important; white-space: normal !important; }',
+  'html body #aquaEggModal .aeg-rank { background: #FFFFFF !important; }',
+  'html body #aquaEggModal .aeg-rc { background: #FFFFFF !important; }',
+  /* ③ 우상단 미니 순위 박스 — 반투명 다크 · 무테두리 · 스크롤 */
+  '#aqRankMini { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 144px); right: 8px; width: 126px; z-index: 95; background: rgba(10, 16, 24, .52); border: 0 !important; border-radius: 12px; box-shadow: 0 4px 12px rgba(0, 0, 0, .28); padding: 4px 0 4px; font-family: \'Jalnan\', sans-serif; pointer-events: auto; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }',
+  '#aqRankMini .aqrm-title { font: 900 10px/1.2 \'Jalnan\', sans-serif; color: rgba(255, 255, 255, .70); text-align: center; padding: 1px 0 3px; letter-spacing: .2px; }',
+  '#aqRankMini .aqrm-list { max-height: 150px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; }',
+  '#aqRankMini .aqrm-list::-webkit-scrollbar { display: none; }',
+  '#aqRankMini .aqrm-row { display: flex; align-items: center; gap: 3px; height: 19px; padding: 0 6px 0 4px; color: #EAF6FF; font: 800 10px/1 \'Jalnan\', sans-serif; }',
+  '#aqRankMini .aqrm-row b { flex: 0 0 21px; font: 900 9.5px/1 \'Jalnan\', sans-serif; color: #FFE27A; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }',
+  '#aqRankMini .aqrm-row span { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
+  '#aqRankMini .aqrm-row em { flex: 0 0 auto; font-style: normal; color: #9FE6FF; font-variant-numeric: tabular-nums; }',
+  '#aqRankMini .aqrm-row.me { background: rgba(255, 216, 74, .24); color: #FFE27A; }',
+  '#aqRankMini .aqrm-row.me b { color: #FFF3B0; }',
+  '#aqRankMini .aqrm-row.me em { color: #FFF3B0; }',
+  '#aqRankMini .aqrm-row.fr span { color: #B8FFF0; }'
+].join('\n');
+function aqInjectCss(){
+  try {
+    if (typeof document === 'undefined' || !document) return false;
+    if (document.getElementById('aquaV116Css')) return true;
+    const st = document.createElement('style'); st.id = 'aquaV116Css'; st.textContent = AQ_V116_CSS;
+    const host = document.head || document.documentElement || document.body; if (!host) return false;
+    host.appendChild(st); return true;
+  } catch (e) { return false; }
+}
+/* 순위 미니 박스 — aqRanking(G).list 그대로(나 + 라이벌 + 친구), cm 내림차순 */
+let _AQ_RANK_MINI = null, _AQ_RANK_MINI_LIST = null, _AQ_RANK_MINI_HTML = '';
+function aqRankMiniRows(G){ try { return aqRanking(G).list.map((e, i) => ({ rank: i + 1, name: e.isPlayer ? '나' : e.name, cm: e.cm, me: !!e.isPlayer, friend: !!e.isFriend })); } catch (e) { return []; } }
+function aqRankMiniHtml(G){
+  const rows = aqRankMiniRows(G);
+  let h = '';
+  for (let i = 0; i < rows.length; i++) { const r = rows[i]; h += '<div class="aqrm-row' + (r.me ? ' me' : '') + (r.friend ? ' fr' : '') + '"><b>' + r.rank + '위</b><span>' + _aegEsc(r.name) + '</span><em>' + r.cm + 'cm</em></div>'; }
+  return h;
+}
+function aqRankMiniBuild(root){
+  if (typeof document === 'undefined' || !document) return;
+  let el = document.getElementById('aqRankMini');
+  if (!el) {
+    if (!root) return; el = document.createElement('div'); el.id = 'aqRankMini'; el.setAttribute('role', 'list'); el.setAttribute('aria-label', '실시간 순위');
+    el.innerHTML = '<div class="aqrm-title">실시간 순위</div><div class="aqrm-list" id="aqrmList"></div>';
+    root.appendChild(el);
+  }
+  _AQ_RANK_MINI = el; _AQ_RANK_MINI_LIST = null; _AQ_RANK_MINI_HTML = '';
+  aqRankMiniUpdate(AQ.G);
+}
+function aqRankMiniUpdate(G){
+  const el = _AQ_RANK_MINI || (typeof document !== 'undefined' && document ? document.getElementById('aqRankMini') : null); if (!el || !G) return;
+  try {
+    if (el.style && el.style.display !== (G.over ? 'none' : '')) el.style.display = G.over ? 'none' : '';
+    let list = _AQ_RANK_MINI_LIST; if (!list || !list.isConnected) { list = (el.querySelector && el.querySelector('#aqrmList')) || null; _AQ_RANK_MINI_LIST = list; }
+    const h = aqRankMiniHtml(G);
+    if (h !== _AQ_RANK_MINI_HTML) { _AQ_RANK_MINI_HTML = h; if (list) { const _st = list.scrollTop || 0; list.innerHTML = h; if (_st) list.scrollTop = _st; } } /* v116: 0.35초 갱신에도 손가락 스크롤 위치 유지 */
+  } catch (e) {}
+}
+
 function aqRoomBuild(root){
   if (!root) return;
   if (!root.querySelector('#aquaRoomBar')) {
@@ -2840,11 +3015,12 @@ function aqEggBuild(root){
         '</div>' +
         '<div class="aeg-tabs" role="tablist" aria-label="알까기 메뉴">' +
           '<button type="button" class="aeg-tab on" role="tab" aria-selected="true" data-aeg-tab="hatch"><img src="' + aqEggIcon('normal') + '" alt="" draggable="false"><span>알까기</span></button>' +
-          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="fish"><img src="' + AQ_SPECIES_IMG_BASE + 'fish-clownfish.webp?v=115" alt="" draggable="false"><span>내 물고기</span><em id="aegSkinTabN">1/' + AQ_COLLECTION_TOTAL + '</em></button>' +
+          /* v116(#58275): 탭 잘림 완치 — '내 물고기' 1줄 라벨만(개수는 상단 정보 스트립에 그대로 표시) */
+          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="fish"><img src="' + AQ_SPECIES_IMG_BASE + 'fish-clownfish.webp?v=115" alt="" draggable="false"><span>내 물고기</span></button>' +
           '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="rank"><img src="' + AQ_SPECIES_IMG_BASE + 'star_gold.webp?v=115" alt="" draggable="false"><span>랭킹</span></button>' +
         '</div>' +
         '<div class="aeg-pane" data-aeg-pane="hatch">' +
-          '<div class="aeg-grid">' + Object.keys(AQ_EGG_TIERS).map(k => { const t = AQ_EGG_TIERS[k]; const toks = String(t.desc).split(' · ').map((s2, i2, a2) => '<span class="aeg-odd">' + _aegEsc(s2) + (i2 < a2.length - 1 ? ' ·' : '') + '</span>').join(''); return '<button type="button" class="aeg-tier' + (k === AQ_EGG.tier ? ' on' : '') + '" data-aeg-tier="' + k + '"><span class="aeg-egg">' + aqEggImg(k) + '</span><b>' + t.ko + '</b><small>' + toks + '</small><em>코인 ' + t.cost + '</em></button>'; }).join('') + '</div>' +
+          '<div class="aeg-grid">' + Object.keys(AQ_EGG_TIERS).map(k => { const t = AQ_EGG_TIERS[k]; const toks = String(t.desc).split(' · ').map((s2, i2, a2) => '<span class="aeg-odd">' + _aegEsc(s2) + (i2 < a2.length - 1 ? ' ·' : '') + '</span>').join(''); return '<button type="button" class="aeg-tier' + (k === AQ_EGG.tier ? ' on' : '') + '" data-aeg-tier="' + k + '"><span class="aeg-egg">' + aqEggImg(k) + '</span><b>' + t.ko + '</b><small>' + toks + '</small><em class="price">코인 ' + t.cost + '</em></button>'; }).join('') + '</div>' +
           /* v93(#55026): 한 번에 여러 개 까기 — 1개 · 5개 · 최대 (동일 알약) */
           '<div class="aeg-amt" role="group" aria-label="한 번에 까기">' +
             '<button type="button" data-aeg-amt="1">1개</button>' +
@@ -2857,7 +3033,7 @@ function aqEggBuild(root){
         '</div>' +
         '<div class="aeg-pane" data-aeg-pane="fish" hidden>' +
           '<div class="aeg-fish" id="aegFish"></div>' +
-          '<div class="aeg-tip">보유한 물고기 카드를 누르면 바로 장착돼요(3D 모델·능력치 즉시 적용). 잠긴 물고기는 알을 까서 부화시키세요!</div>' +
+          '<div class="aeg-tip">해금한 물고기·변종 카드를 누르면 바로 출전 선택(장착)돼요 — 3D 모델과 속도·XP·성장 능력치가 즉시 적용되고 다음 판·다시 도전에도 그 물고기로 출전해요. 잠긴 물고기는 알을 까서 부화시키세요!</div>' +
         '</div>' +
         '<div class="aeg-pane" data-aeg-pane="rank" hidden>' +
           '<div class="aeg-rank" id="aegRank"></div>' +
@@ -2895,6 +3071,43 @@ function aqEggRankRow(e, rank){
     '<b class="nm">' + _aegEsc(e.name) + '</b><span class="fs">' + _aegEsc(e.fish || aqRankFishName(sp)) + '</span><small class="cm">' + e.cm + 'cm</small></div>';
 }
 function aqRankFishName(sp){ const d = AQ_FISH_SPECIES[sp]; return d ? d.ko : '물고기'; }
+/* v116(#58275·#58289): 물고기/변종 카드 — 실제 능력치 3종을 빠짐없이 표기 (속도 +N% · XP +N% · 성장 +N%) */
+function aqBonusStatLine(b){ b = b || {}; return '속도 +' + (b.speed || 0) + '% · XP +' + (b.xpMul || 0) + '% · 성장 +' + (b.growth || 0) + '%'; }
+function aqEquipBarHtml(G){
+  const key = aqCollNorm(G && G.aquaSkin); const p = key ? aqCollParse(key) : null;
+  if (!p) return '<div class="aeg-equipbar" id="aegEquipBar"><span>출전 물고기</span><b>' + _aegEsc(aqPlayerName(G ? G.lv : 1)) + '</b><em>기본 능력치</em></div>';
+  const ko = aqCollLabel(key); const line = aqBonusStatLine(aqCollBonusTotals(key));
+  return '<div class="aeg-equipbar" id="aegEquipBar"><span>출전 물고기</span><b>' + _aegEsc(ko) + '</b><em>속도·XP·성장: ' + _aegEsc(line) + '</em></div>';
+}
+function aqFishCardsHtml(G){
+  const own = []; (G.aquaSkins || []).forEach(k => { const nk = aqCollNorm(k); if (nk && own.indexOf(nk) < 0) own.push(nk); });
+  const vf = AQ_VARIANTS[AQ_EGG.vfilter] ? AQ_EGG.vfilter : 'all';
+  const eqKey = aqCollNorm(G.aquaSkin);
+  let h = aqEquipBarHtml(G);
+  h += '<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:5px;position:sticky;top:-4px;z-index:2;background:#FAF8F4;padding:3px 0 4px">';
+  h += '<button type="button" data-aeg-vf="all" style="height:30px;border-radius:999px;border:1.5px solid ' + (vf === 'all' ? '#1E5B52' : 'rgba(30,91,82,.18)') + ';background:' + (vf === 'all' ? '#1E5B52' : '#FFFFFF') + ';color:' + (vf === 'all' ? '#FAF8F4' : '#1E5B52') + ';font-family:inherit;font-weight:900;font-size:11.5px;line-height:1;padding:0;cursor:pointer">전체</button>';
+  AQ_VARIANT_ORDER.forEach(vk => { const vd = AQ_VARIANTS[vk]; const on = vf === vk; const cnt = own.filter(k => aqCollVar(k) === vk).length;
+    h += '<button type="button" data-aeg-vf="' + vk + '" style="height:30px;border-radius:999px;border:1.5px solid ' + (on ? vd.col : 'rgba(30,91,82,.18)') + ';background:' + (on ? vd.col : '#FFFFFF') + ';color:' + (on ? '#FFFFFF' : vd.col) + ';font-family:inherit;font-weight:900;font-size:11.5px;line-height:1;padding:0;cursor:pointer;white-space:nowrap">' + vd.ko + ' <span style="font-weight:800;opacity:.85;font-size:10.5px">' + cnt + '</span></button>'; });
+  h += '</div>';
+  AQ_SPECIES_ORDER.forEach(k => {
+    const sp = AQ_FISH_SPECIES[k];
+    AQ_VARIANT_ORDER.forEach(vk => {
+      if (vf !== 'all' && vf !== vk) return;
+      const vd = AQ_VARIANTS[vk]; const key = k + '_' + vk;
+      const has = own.indexOf(key) >= 0; const eq = eqKey === key;
+      const statLine = aqBonusStatLine(aqCollBonusTotals(key));
+      const ring = vd.ring || '#8FA29D';
+      h += '<button type="button" class="aeg-fcard' + (has ? ' own' : ' locked') + (eq ? ' equipped' : '') + '"' + (has ? ' data-aeg-equip="' + key + '"' : ' disabled') + (has && vk !== 'common' ? ' style="border-color:' + ring + '"' : '') + '>' +
+        aqSpThumbHtml(k, { variant: vk, locked: !has, ring: true }) +
+        '<span class="tx"><b>' + (eq ? '✓ ' : '') + _aegEsc(vd.prefix + sp.ko) + '</b>' +
+        '<small class="gr" style="color:' + (has ? vd.col : '#8A9693') + '">' + _aegEsc(vd.ko) + (has ? '' : ' · 잠김') + '</small>' +
+        '<small class="st">' + _aegEsc(has ? statLine : '알에서 부화') + '</small>' +
+        (has ? '<span class="cta">' + (eq ? '✓ 출전 중' : '탭해서 출전') + '</span>' : '') +
+        '</span></button>';
+    });
+  });
+  return h;
+}
 function aqEggRender(){
   const G = AQ.G; if (!G) return;
   const setT = (id, v) => { const el = document.getElementById(id); if (el && el.textContent !== String(v)) el.textContent = String(v); };
@@ -2923,28 +3136,7 @@ function aqEggRender(){
   }
   const wrapF = document.getElementById('aegFish');
   if (wrapF) {
-    const vf = AQ_VARIANTS[AQ_EGG.vfilter] ? AQ_EGG.vfilter : 'all';
-    const eqKey = aqCollNorm(G.aquaSkin);
-    let h = '<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:5px;position:sticky;top:-4px;z-index:2;background:#FCFAF7;padding:3px 0 4px">';
-    h += '<button type="button" data-aeg-vf="all" style="height:30px;border-radius:999px;border:1.5px solid ' + (vf === 'all' ? '#1E5B52' : 'rgba(30,91,82,.18)') + ';background:' + (vf === 'all' ? '#1E5B52' : '#FCFAF7') + ';color:' + (vf === 'all' ? '#FCFAF7' : '#1E5B52') + ';font-family:inherit;font-weight:900;font-size:11.5px;line-height:1;padding:0;cursor:pointer">전체</button>';
-    AQ_VARIANT_ORDER.forEach(vk => { const vd = AQ_VARIANTS[vk]; const on = vf === vk; const cnt = own.filter(k => aqCollVar(k) === vk).length;
-      h += '<button type="button" data-aeg-vf="' + vk + '" style="height:30px;border-radius:999px;border:1.5px solid ' + (on ? vd.col : 'rgba(30,91,82,.18)') + ';background:' + (on ? vd.col : '#FCFAF7') + ';color:' + (on ? '#FFFFFF' : vd.col) + ';font-family:inherit;font-weight:900;font-size:11.5px;line-height:1;padding:0;cursor:pointer;white-space:nowrap">' + vd.ko + ' <span style="font-weight:800;opacity:.85;font-size:10.5px">' + cnt + '</span></button>'; });
-    h += '</div>';
-    AQ_SPECIES_ORDER.forEach(k => {
-      const sp = AQ_FISH_SPECIES[k];
-      AQ_VARIANT_ORDER.forEach(vk => {
-        if (vf !== 'all' && vf !== vk) return;
-        const vd = AQ_VARIANTS[vk]; const key = k + '_' + vk;
-        const has = own.indexOf(key) >= 0; const eq = eqKey === key;
-        const bonus = aqBonusShort(aqCollBonusTotals(key));
-        const ring = vd.ring || '#8FA29D';
-        h += '<button type="button" class="aeg-fcard' + (has ? ' own' : ' locked') + (eq ? ' equipped' : '') + '"' + (has ? ' data-aeg-equip="' + key + '"' : ' disabled') + (has && vk !== 'common' ? ' style="border-color:' + ring + '"' : '') + '>' +
-          aqSpThumbHtml(k, { variant: vk, locked: !has, ring: true }) +
-          '<span class="tx"><b>' + (eq ? '✓ ' : '') + _aegEsc(vd.prefix + sp.ko) + '</b>' +
-          '<small class="gr" style="color:' + (has ? vd.col : '#8A9693') + '">' + _aegEsc(vd.ko) + (has ? '' : ' · 잠김') + '</small>' +
-          '<small>' + _aegEsc(has ? bonus : '알에서 부화') + '</small></span></button>';
-      });
-    });
+    const h = aqFishCardsHtml(G);
     if (wrapF.innerHTML !== h) wrapF.innerHTML = h;
   }
   const wrapR = document.getElementById('aegRank');
@@ -3081,6 +3273,9 @@ W.aquaState = function(){
     feverT: +G.feverT.toFixed(2), boostT: +G.boostT.toFixed(2), boostCd: +G.boostCd.toFixed(2), boostEnergy: +(G.boostEnergy || 0).toFixed(2), boostHold: !!G.boostHold, boostHoldId: G.boostHoldId == null ? null : G.boostHoldId, boostMinT: +(G.boostMinT || 0).toFixed(2), boostBurstMax: +(G.boostBurstMax || 0).toFixed(2), boostMax: AQ_BOOST_MAX, boostRecharge: AQ_BOOST_RECHARGE, boostDomBound: !!(_AQ_BOOST_BTN && _AQ_BOOST_BTN._aqHold),
     zoom: { autoView: +G.autoView.toFixed(0), manual: +G.zoomMul.toFixed(3), target: +(G.zoomTarget == null ? G.zoomMul : G.zoomTarget).toFixed(3), auto: +(G.autoZoom || 1).toFixed(3), eff: +(G.zoomEff || 1).toFixed(3), effZoom: +(G.zoomEff || 1).toFixed(3), scale: +G.scale.toFixed(3), viewW: Math.round(AQW / G.scale), viewH: Math.round(AQH / G.scale) },
     cam: { x: +G.camX.toFixed(1), y: +G.camY.toFixed(1) },
+    /* v116(#58484·#58546): 하단 잘림·바닥 노출 검증용 — 화면 좌표(logical)로 환산한 플레이어·바닥선 */
+    view: (function(){ const vhNow = G.viewH || (AQH / Math.max(0.01, G.scale || 1)); const lim = aqCamLimits(vhNow); return { AQW: AQW, AQH: AQH, scale: +G.scale.toFixed(4), viewH: Math.round(vhNow), camMin: +lim.min.toFixed(1), camMax: +lim.max.toFixed(1), floorLineY: AQ_FLOOR_LINE_LOG, floorScreenY: +(((AQ_FLOOR_LINE_LOG - G.camY) * G.scale) + AQH / 2).toFixed(1), floorBand: +clamp((AQH - (((AQ_FLOOR_LINE_LOG - G.camY) * G.scale) + AQH / 2)) / AQH, 0, 1).toFixed(3), playerScreenY: +(((G.p.y - G.camY) * G.scale) + AQH / 2).toFixed(1), playerScreenX: +(((G.p.x - G.camX) * G.scale) + AQW / 2).toFixed(1), safeBottomCss: AQ_BOTTOM_SAFE_CSS, vp: { w: window.innerWidth || 0, h: +aqViewportH().toFixed(1) } }; })(),
+    rankMini: { rows: (function(){ try { return aqRankMiniRows(G).length; } catch (e) { return 0; } })(), meRow: (function(){ try { const rs = aqRankMiniRows(G); const i = rs.findIndex(r => r.me); return i >= 0 ? rs[i] : null; } catch (e) { return null; } })() },
     world: { w: AWW, h: AWH }, player: { x: +G.p.x.toFixed(1), y: +G.p.y.toFixed(1), vx: +G.p.vx.toFixed(1), vy: +G.p.vy.toFixed(1) },
     foods: G.foods.filter(f => !f.dead).length, golds: G.foods.filter(f => f.gold && !f.dead).length, foodsGoldT: +G.goldT.toFixed(1),
     rivals: G.rivals.map((r, i) => { const rel = aqRelVis(G, r, i); return { name: r.name, art: r.art, lv: r.lv, xp: r.xp, size: +r.size.toFixed(1), sizeRaw: r.size, base: r.base, eff: +rel.rEff.toFixed(1), cm: rel.rCm, pCm: rel.pCm, alive: r.alive, x: +r.x.toFixed(0), y: +r.y.toFixed(0), intruder: !!r.intruder, kind: r.tKind || null, lastEat: r.lastEat || null, rel: +rel.ratio.toFixed(3), danger: rel.dangerous, edible: rel.canEat, dash: r.dashPhase || null, dashCd: +(r.dashCd || 0).toFixed(1), stunT: +(r.stunT || 0).toFixed(2), hidden: !!r.hidden, hideId: r.hideId || null, labelColor: rel.dangerous ? '#FF4D4F' : rel.canEat ? '#2CE574' : '#FFE169' }; }),
@@ -3124,6 +3319,13 @@ V106.aquaSlim = {
   boostInfo(){ const G = AQ.G; if (!G) return null; const v = aqBoostView(G); return { t: +v.t.toFixed(2), cd: +Math.max(0, G.boostCd || 0).toFixed(2), tMax: +v.tMax.toFixed(2), cdMax: AQ_BOOST_RECHARGE }; } /* v95(#55264): 에너지 풀 실시간 소모·자동 충전 게이지 · v97: 짧은 탭 1.15s 버스트 중엔 t/tMax = 남은 버스트/버스트 길이 */
 };
 V106.aquaEggOpen = aqEggOpen;
+/* v116: 검증용 순수 함수·주입 CSS 노출 */
+V106.aquaCss = AQ_V116_CSS;
+V106.aquaUi = {
+  injectCss: aqInjectCss, bonusStatLine: aqBonusStatLine, equipBarHtml: aqEquipBarHtml, fishCardsHtml: aqFishCardsHtml,
+  rankMiniHtml: aqRankMiniHtml, rankMiniRows: aqRankMiniRows, rankMiniCss: function(){ return AQ_V116_CSS; }
+};
+
 /* v114(#57745·#57748): 4등급 변종 + 45종 컬렉션 단일 기준 — v108(3D 메시 변색) · 테스트 공용 */
 V106.aquaVariants = {
   total: AQ_COLLECTION_TOTAL, speciesTotal: AQ_SPECIES_TOTAL, order: AQ_VARIANT_ORDER.slice(), defs: AQ_VARIANTS, mult: AQ_VARIANT_MULT, species: AQ_FISH_SPECIES, glb: AQ_SPECIES_GLB, grades: AQ_SPECIES_GRADE,
@@ -3140,10 +3342,21 @@ V106.aquaRel = {
   meshLenOfEff: aqMeshLenOfEff, meshLenOfCm: aqMeshLenOfCm, cmOfMeshLen: aqCmOfMeshLen, autoZoomFor: aqAutoZoomFor, screenFracOfEff: aqScreenFracOfEff,
   screenFracOfCm: function(cm, az){ const eff = (+cm || 0) / AQ_CM_K; return aqScreenFracOfEff(eff, az); },
   covers: function(){ return AQ_COVERS.map(c => Object.assign({}, c)); },
+  coverOverlaps: function(){ return aqCoverOverlaps(); },
+  floorLook: AQ_FLOOR_LOOK, camBias: AQ_CAM_BIAS, bottomSafeCss: AQ_BOTTOM_SAFE_CSS, floorLineY: AQ_FLOOR_LINE_LOG,
   coverAt: function(x, y, cm){ const c = aqCoverAt(x, y, cm); return c ? Object.assign({}, c) : null; }
 };
 V106.aquaDebug = {
   state(){ return W.aquaState(); },
+  /* v116: UI·레이아웃 단위 검증 헬퍼 */
+  fishCardsHtml(){ return AQ.G ? aqFishCardsHtml(AQ.G) : null; },
+  equipBarHtml(){ return AQ.G ? aqEquipBarHtml(AQ.G) : null; },
+  rankMiniHtml(){ return AQ.G ? aqRankMiniHtml(AQ.G) : null; },
+  labelBlocked(lx, rx, ty, by){ return aqLabelBlocked(AQ.G, lx, rx, ty, by); },
+  fitView(){ try { const cv = AQ.G && AQ.G.cv; aqFit(cv); return cv && cv.style ? (cv.style.getPropertyValue ? cv.style.getPropertyValue('height') : cv.style.height) : null; } catch (e) { return null; } },
+  viewportH(){ return aqViewportH(); },
+  ownSkin(key){ try { const k = aqCollNorm(key); if (!k) return null; const G = AQ.G; if (G.aquaSkins.indexOf(k) < 0) G.aquaSkins.push(k); aqEggRender(); return G.aquaSkins.length; } catch (e) { return null; } },
+  eggHtml(){ try { const md = document.getElementById('aquaEggModal'); return md ? md.innerHTML : null; } catch (e) { return null; } },
   spawn(type, dx, dy){ const G = AQ.G; if (!G) return null; const f = aqSpawnFood(G, type || 'shrimp', G.p.x + (dx || 40), G.p.y + (dy || 0)); return f ? { type: f.type, x: f.x, y: f.y } : null; },
   spawnGold(dx, dy){ return this.spawn('gold', dx == null ? 50 : dx, dy == null ? 0 : dy); },
   setT(sec){ const G = AQ.G; if (!G) return null; G.t = sec; return G.t; },
@@ -3181,7 +3394,7 @@ V106.aquaDebug = {
   collection(){ const G = AQ.G; if (!G) return null; const own = aqCollAll().filter(k => (G.aquaSkins || []).indexOf(k) >= 0); return { total: AQ_COLLECTION_TOTAL, speciesTotal: AQ_SPECIES_TOTAL, owned: own, ownedCount: own.length, equipped: G.aquaSkin || null }; },
   speedInfo(lv){ const s = aqSpeedScale(lv == null ? (AQ.G ? AQ.G.lv : 1) : lv); return { lv: lv == null ? (AQ.G ? AQ.G.lv : 1) : lv, scale: +s.toFixed(3), bottomLog: AQ_BOTTOM_LOG }; },
   /* v115: 레벨 곡선·은신 라벨 검증용 */
-  sizeFor(lv){ return aqSizeFor(lv); }, need(lv){ return aqNeed(lv); },
+  sizeFor(lv){ return aqSizeFor(lv); }, need(lv){ return aqNeed(lv); }, rivalNeed(lv){ return aqRivalNeed(lv); },
   playerLabel(){ const G = AQ.G; return G ? aqPlayerLabelText(G) : null; },
   rollVariant(tier){ return aqEggRollVariant(tier || 'normal'); }, rollSpecies(tier){ return aqEggRollSpecies(tier || 'normal'); },
   eggPick(tier){ if (AQ_EGG_TIERS[tier]) AQ_EGG.tier = tier; return AQ_EGG.tier; },

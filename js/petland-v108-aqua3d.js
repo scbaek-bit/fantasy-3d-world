@@ -30,6 +30,8 @@ const SURF_Y = AWH / 2 * S + 2.5;    /* v111(#57334): 수면 천장 = 52.5 (v106
 const VIEW_H_BASE = 18.25;           /* v106 AQ_VIEW_MAX_HLOG(1825 logical px) = 기존 최대 줌아웃 시야 (world) */
 const GROW_ZOOM_START = 77, GROW_ZOOM_END = 136.5;  /* G.size(px): Lv.7 복어 → Lv.14 대왕상어 최종 크기까지 부드럽게 확장 */
 const CAM_PITCH = 0.22;              /* 수평선 아래 약 12.6° 내려다보는 3/4 옆뷰 (12~20° 범위) */
+const FLOOR_LOOK = 0.16;             /* v116(#58484·#58546): 카메라 하한을 수조 바닥 아래로 16% viewH — Lv.1 첫 화면에서도 해저 바닥이 하단에 보인다 (v106 AQ_FLOOR_LOOK 과 1:1) */
+const HIDDEN_OPACITY = 0.70;         /* v116(#58484): 은신 중에도 작은 물고기가 명확히 보이도록 반투명 0.55 → 0.70 */
 const FOG_REF_DIST = 16.2;           /* v95(#55298): 기준 카메라 거리(기본 440×720·zoom 1×) — 안개 밀도를 camZ 에 반비례시켜 어느 줌에서도 z=0 수영 평면의 안개 농도가 같게 유지된다 */
 /* v55(#43309): 6챕터 바이옴 — 5스테이지마다 물빛·안개·조명·햇빛 기둥·코스틱 팔레트 로테이션 */
 const BIOMES = [
@@ -659,7 +661,7 @@ function cPart(acc, geo, pos, rot, scl, hex){
 }
 function cBox(acc, w, h, d, x, y, z, rx, ry, rz, hex){ cPart(acc, new THREE.BoxGeometry(w, h, d), [x, y, z], [rx || 0, ry || 0, rz || 0], [1, 1, 1], hex); }
 function cCyl(acc, rt, rb, h, seg, x, y, z, rx, ry, rz, hex){ cPart(acc, new THREE.CylinderGeometry(rt, rb, h, seg || 8), [x, y, z], [rx || 0, ry || 0, rz || 0], [1, 1, 1], hex); }
-function cArc(acc, R, tube, seg, x, y, z, rx, ry, rz, hex){ cPart(acc, new THREE.TorusGeometry(R, tube, 5, seg || 12, Math.PI), [x, y, z], [rx || 0, ry || 0, rz || 0], [1, 1, 1], hex); }
+function cArc(acc, R, tube, seg, x, y, z, rx, ry, rz, hex, arc){ cPart(acc, new THREE.TorusGeometry(R, tube, 5, seg || 12, arc || Math.PI), [x, y, z], [rx || 0, ry || 0, rz || 0], [1, 1, 1], hex); }
 function accToMeshGeo(acc){
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(acc.pos, 3));
@@ -676,22 +678,24 @@ function buildMound(acc, rTop, rBot, gap, topY, hex){
 }
 function buildWreckGeo(acc, gap){
   const W1 = 0x8a5a33, W2 = 0x6b4326, W3 = 0x4a2e1a, W4 = 0x9c6b3f, DARK = 0x24160e, SAND = 0xcbb27c, SAIL = 0xe4d5aa, MOSS = 0x5f7f4a;
-  buildMound(acc, 2.25, 3.05, gap, -0.55, SAND);
+  /* v116(#58484): 불투명 모래 둔덕을 낮춰(상단 -1.05, 반경 축소) 은신 중인 물고기를 가리지 않게 — 오픈 프레임 구조 */
+  buildMound(acc, 1.55, 2.75, gap, -1.05, SAND);
   /* 용골 + 갈비뼈 반원 아치 5개 (선체 단면을 위에서 본 해골 형태 — 틈으로 작은 물고기가 들어온다) */
   cBox(acc, 4.9, 0.2, 0.3, 0, -0.5, 0, 0, 0, 0, W3);
   const ribX = [-2.05, -1.02, 0, 1.02, 2.05];
-  for (let i = 0; i < ribX.length; i++) cArc(acc, 1.02 - (i === 0 || i === 4 ? 0.12 : 0), 0.1, 12, ribX[i], -0.46, 0, 0, Math.PI / 2, 0, i % 2 ? W2 : W1);
+  /* v116: 갈비뼈 아치를 뒤쪽 반원(0.55π)만 남겨 앞면은 완전히 열린 오픈 프레임 — 은신 물고기를 가리지 않는다 */
+  for (let i = 0; i < ribX.length; i++) cArc(acc, 1.02 - (i === 0 || i === 4 ? 0.12 : 0), 0.1, 12, ribX[i], -0.46, 0, 0, Math.PI / 2, 0, i % 2 ? W2 : W1, Math.PI * 0.55);
   /* 뒤쪽 선체 판자 3줄 (카메라 반대쪽 z=-0.86) */
   cBox(acc, 4.5, 0.3, 0.1, 0, -0.22, -0.86, -0.12, 0, 0, W2);
   cBox(acc, 4.2, 0.3, 0.1, 0, 0.08, -0.95, 0.06, 0, 0.01, W1);
   cBox(acc, 3.6, 0.28, 0.1, 0.15, 0.36, -0.86, 0.28, 0, -0.02, W4);
-  /* 앞쪽 부서진 판자 2장 (열린 입구) */
-  cBox(acc, 1.25, 0.26, 0.09, -1.45, 0.16, 0.5, 0, 0.15, 0.24, W4);
-  cBox(acc, 1.05, 0.24, 0.09, 1.55, 0.05, 0.52, 0, -0.18, -0.3, W2);
-  /* 갑판 일부 · 뱃머리 · 고물 */
+  /* v116: 앞쪽 판자 2장은 물고기 평면 뒤(z_local ≤ 0.14)로 물려 입구를 완전히 열어 둔다(수영 중 몸을 가리지 않게) */
+  cBox(acc, 1.25, 0.26, 0.09, -1.45, 0.16, 0.14, 0, 0.15, 0.24, W4);
+  cBox(acc, 1.05, 0.24, 0.09, 1.55, 0.05, 0.12, 0, -0.18, -0.3, W2);
+  /* 갑판 일부 · 뱃머리 · 고물 (깊이 축소 — 앞면이 물고기 평면을 넘지 않게) */
   cBox(acc, 2.3, 0.12, 0.62, -0.55, 0.58, -0.16, 0, 0.05, 0.07, W1);
-  cBox(acc, 0.24, 1.45, 0.95, -2.45, 0.02, 0, 0, 0, 0.42, W3);
-  cBox(acc, 0.24, 1.55, 0.95, 2.45, 0.06, 0, 0, 0, -0.38, W2);
+  cBox(acc, 0.24, 1.45, 0.8, -2.45, 0.02, -0.05, 0, 0, 0.42, W3);
+  cBox(acc, 0.24, 1.55, 0.8, 2.45, 0.06, -0.05, 0, 0, -0.38, W2);
   /* 부러진 돛대 + 찢어진 돛 */
   cCyl(acc, 0.09, 0.14, 2.8, 7, 0.95, 0.85, 0.18, 0.18, 0, 1.12, W2);
   cCyl(acc, 0.13, 0.17, 0.95, 7, -1.25, 0.42, -0.12, 0.06, 0, -0.22, W3);
@@ -708,32 +712,34 @@ function buildWreckGeo(acc, gap){
 }
 function buildPlankGeo(acc, gap){
   const W1 = 0x8a5a33, W2 = 0x6b4326, W3 = 0x4a2e1a, W4 = 0x9c6b3f, SAND = 0xcbb27c;
-  buildMound(acc, 1.05, 1.45, gap, -0.25, SAND);
+  /* v116(#58484): 둔덕 낮춤 · 앞면 판자/통나무를 물고기 평면 뒤·아래로 물려 오픈 프레임(위 지붕 + 뒤 판자)으로 */
+  buildMound(acc, 0.8, 1.35, gap, -0.85, SAND);
   /* 걸쳐진 판자 5장 + 통나무 — 아래/사이 공간이 작은 물고기 은신처 */
   cBox(acc, 2.5, 0.16, 0.62, -0.1, 0.52, -0.12, 0.04, 0.08, 0.22, W1);
-  cBox(acc, 2.3, 0.15, 0.55, 0.22, 0.16, 0.28, -0.08, -0.15, -0.16, W4);
+  cBox(acc, 2.3, 0.15, 0.55, 0.22, 0.16, -0.12, -0.08, -0.15, -0.16, W4); /* v116: 앞쪽 큰 판자를 물고기 평면 뒤로 */
   cBox(acc, 2.05, 0.14, 0.5, -0.35, 0.24, -0.42, 0.1, 0.2, 0.5, W2);
   cBox(acc, 1.7, 0.13, 0.44, 0.55, 0.72, 0.06, -0.06, 0.3, -0.42, W2);
   cBox(acc, 1.4, 0.12, 0.4, -0.75, 0.74, 0.2, 0.12, -0.2, 0.62, W4);
-  cPart(acc, new THREE.CylinderGeometry(0.16, 0.19, 2.35, 8), [0.15, -0.08, 0.5], [0.1, 0.05, Math.PI / 2], [1, 1, 1], W3);
-  cCyl(acc, 0.11, 0.13, 0.95, 6, -0.95, 0.12, 0.35, 0, 0, -0.2, W3);
+  cPart(acc, new THREE.CylinderGeometry(0.16, 0.19, 2.35, 8), [0.15, -0.5, 0.1], [0.1, 0.05, Math.PI / 2], [1, 1, 1], W3);
+  cCyl(acc, 0.11, 0.13, 0.95, 6, -0.95, 0.12, 0.1, 0, 0, -0.2, W3);
   cCyl(acc, 0.11, 0.13, 0.95, 6, 0.95, 0.12, -0.28, 0, 0, 0.16, W3);
 }
 function buildCrateGeo(acc, gap){
   const W1 = 0x8a5a33, W2 = 0x6b4326, W3 = 0x4a2e1a, W4 = 0x9c6b3f, SAND = 0xcbb27c;
-  buildMound(acc, 1.0, 1.4, gap, -0.35, SAND);
+  /* v116(#58484): 둔덕 낮춤 · 앞으로 튀어나온 벽/파편을 뒤로 물려 오픈 프레임 상자(뒤·양옆·지붕만) */
+  buildMound(acc, 0.78, 1.3, gap, -0.9, SAND);
   /* 부서진 나무 상자 껍데기 — 앞쪽이 열려 있어 들어가 숨는다 */
-  cBox(acc, 1.5, 0.13, 1.1, 0, -0.22, 0, 0, 0, 0, W2);
+  cBox(acc, 1.5, 0.13, 0.8, 0, -0.22, -0.1, 0, 0, 0, W2); /* v116: 바닥판 깊이 축소 — 앞면 열어둠 */
   cBox(acc, 1.5, 0.95, 0.1, 0, 0.3, -0.5, 0, 0, 0, W1);
-  cBox(acc, 0.1, 0.95, 1.1, -0.71, 0.3, 0, 0, 0, 0, W4);
-  cBox(acc, 0.1, 0.72, 0.55, 0.71, 0.42, -0.26, 0, 0, 0, W2);
-  cBox(acc, 0.1, 0.72, 0.35, 0.71, 0.42, 0.36, 0, 0, 0, W2);
-  cBox(acc, 1.72, 0.13, 1.24, 0.04, 0.86, 0.02, 0.04, 0.04, 0.1, W4);
-  cBox(acc, 0.14, 0.9, 0.14, -0.66, 0.3, 0.5, 0, 0, 0.05, W3);
+  cBox(acc, 0.1, 0.95, 0.85, -0.71, 0.3, -0.12, 0, 0, 0, W4);
+  cBox(acc, 0.1, 0.72, 0.5, 0.71, 0.42, -0.26, 0, 0, 0, W2);
+  cBox(acc, 0.1, 0.72, 0.3, 0.71, 0.42, 0.16, 0, 0, 0, W2);
+  cBox(acc, 1.72, 0.13, 1.24, 0.04, 0.86, -0.1, 0.04, 0.04, 0.1, W4);
+  cBox(acc, 0.14, 0.9, 0.14, -0.66, 0.3, 0.22, 0, 0, 0.05, W3);
   cBox(acc, 0.16, 0.16, 1.06, -0.62, 0.76, 0, 0, 0, 0, W3);
-  cBox(acc, 0.62, 0.6, 0.62, 1.1, -0.25, 0.42, 0, 0.4, 0.05, W1);
-  cBox(acc, 0.68, 0.07, 0.1, 1.1, -0.05, 0.42, 0, 0.4, 0.05, W3);
-  cBox(acc, 1.1, 0.12, 0.38, -0.3, 0.14, 0.42, 0.2, 0.2, 0.3, W4);
+  cBox(acc, 0.62, 0.6, 0.62, 1.1, -0.25, -0.12, 0, 0.4, 0.05, W1);
+  cBox(acc, 0.68, 0.07, 0.1, 1.1, -0.05, -0.12, 0, 0.4, 0.05, W3);
+  cBox(acc, 1.1, 0.12, 0.38, -0.3, 0.14, -0.05, 0.2, 0.2, 0.3, W4);
 }
 function buildCovers(scene, covs, trackGeo, trackMat, addReefQ){
   if (!covs || !covs.length || !THREE || !scene) return 0;
@@ -742,18 +748,18 @@ function buildCovers(scene, covs, trackGeo, trackMat, addReefQ){
   for (let ci = 0; ci < covs.length; ci++) {
     const c = covs[ci]; const wx = W2X(c.x), wy = W2Y(c.y);
     if (c.kind === 'arch') {
-      /* 산호 아치 — 기존 golly_reef/reef_arch(바닥 기준) 통로 안쪽이 은신 구역 */
+      /* 산호 아치 — 기존 golly_reef/reef_arch(바닥 기준) 통로 안쪽이 은신 구역 · v116: z -0.42→-0.72 (물고기 평면 뒤로) */
       const sc = Math.max(1.25, (c.r / 100) * 1.05);
-      addReefQ('reef_arch', wx, BED_Y, -0.42, sc, { ry: c.ry || 0 }); n++;
+      addReefQ('reef_arch', wx, BED_Y, -0.72, sc, { ry: c.ry || 0 }); n++;
       continue;
     }
     if (c.kind === 'kelp') {
-      /* 해초 수풀 — 바닥부터 은신 구역 위까지 자라는 다시마 군락 (드로우콜 절약: 다시마 6 + 해초 3) */
-      for (let k = 0; k < 6; k++) {
-        const a = k * 1.047 + ci; const rr = k === 0 ? 0 : (0.55 + (k % 3) * 0.36);
-        addReefQ('kelp', wx + Math.cos(a) * rr, BED_Y, -0.75 + (k % 4) * 0.38, 2.2 + (k % 3) * 0.32, { sway: 0.045, ry: a * 1.7, ph: k * 0.9 + ci });
+      /* 해초 수풀 — 바닥부터 은신 구역 위까지 자라는 다시마 군락 (v116: 드로우콜 절약 — 다시마 3 + 해초 2 = 5) */
+      for (let k = 0; k < 3; k++) {
+        const a = k * 2.094 + ci * 0.4; const rr = k === 0 ? 0 : 0.7;
+        addReefQ('kelp', wx + Math.cos(a) * rr, BED_Y, -0.75 + (k % 3) * 0.4, 2.2 + (k % 3) * 0.32, { sway: 0.045, ry: a * 1.7, ph: k * 0.9 + ci });
       }
-      for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.6; addReefQ('seagrass', wx + Math.cos(a) * 0.95, BED_Y, -0.4 + (k % 3) * 0.3, 2.1 + (k % 2) * 0.5, { ry: a }); }
+      for (let k = 0; k < 2; k++) { const a = k * 3.1416 + 0.6; addReefQ('seagrass', wx + Math.cos(a) * 0.95, BED_Y, -0.4 + (k % 2) * 0.3, 2.1 + (k % 2) * 0.5, { ry: a }); }
       n++; continue;
     }
     const acc = { pos: [], nor: [], col: [], idx: [] };
@@ -768,6 +774,31 @@ function buildCovers(scene, covs, trackGeo, trackMat, addReefQ){
     scene.add(mesh); A3.occluders.push(mesh); n++;
   }
   return n;
+}
+
+/* v116(Audit2 #4): G.rivals.length 가 줄어들면(방 친구 입장→aqSyncBots 봇 솎아냄 · 난입 퇴장) 꼬리 rivalEnts 의
+   유령 메시·붉은 오라를 완전히 제거하고 배열을 줄인다 */
+function pruneRivalEnts(n){
+  if (!A3.rivalEnts) { A3.rivalEnts = []; return 0; }
+  let removed = 0;
+  for (let i = n; i < A3.rivalEnts.length; i++) {
+    const rec = A3.rivalEnts[i]; A3.rivalEnts[i] = null;
+    if (!rec) continue;
+    try { if (rec.aura) { try { if (rec.aura.parent) rec.aura.parent.remove(rec.aura); } catch (e1) {} try { if (rec.aura.material) rec.aura.material.dispose(); } catch (e2) {} } } catch (e) {}
+    try { disposeEnt(rec.ent); } catch (e) {}
+    removed++;
+  }
+  if (A3.rivalEnts.length > n) A3.rivalEnts.length = n;
+  return removed;
+}
+/* v116(Audit2 #1): 친구 물고기 관계 링 — v115 에서 buildScene 로컬 trackMat 을 참조해 ReferenceError(링 미표시)가 났다.
+   세션 재질 배열(A3.sessionMats)에 직접 등록해 stop() 때 dispose 된다 */
+function mkFriendRing(scene, wx, wy){
+  const ringGeo = new THREE.RingGeometry(0.62, 0.7, 28); A3.sessionGeo.push(ringGeo);
+  const rm = new THREE.MeshBasicMaterial({ color: 0x2ce574, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, fog: false });
+  A3.sessionMats.push(rm);
+  const ring = new THREE.Mesh(ringGeo, rm); ring.position.set(wx, wy, 0.3); if (scene) scene.add(ring);
+  return ring;
 }
 
 function buildScene(G){
@@ -1124,7 +1155,8 @@ function frame(dt){
   const camYOff = Math.min(H * Math.sin(CAM_PITCH), 5.4);                /* 카메라가 수면(SURF_Y) 위로 올라가지 않게 캡 */
   let cx = (G.camX - AWW / 2) * S; let cy = (AWH / 2 - G.camY) * S;
   {
-    const half = viewH / 2; const loY = TANK_BOT + half, hiY = TANK_TOP - half;
+    /* v116(#58484·#58546): 하단 여유 FLOOR_LOOK — 카메라 중심이 수조 바닥 아래로 viewH×0.16 더 내려가 해저 모래가 화면 하단에 보인다 (v106 aqCamLimits 와 1:1) */
+    const half = viewH / 2; const loY = TANK_BOT + half - viewH * FLOOR_LOOK, hiY = TANK_TOP - half;
     const ncy = loY > hiY ? (TANK_TOP + TANK_BOT) / 2 : Math.max(loY, Math.min(hiY, cy));
     if (growOn) {
       /* 확장 시야: 천장/바닥 클램프된 중심을 2D 레이어(G.camY)에도 되돌려 이름표·화면 좌표를 1:1 유지 */
@@ -1298,7 +1330,7 @@ function frame(dt){
     const _hidNow = !!G.hidden;
     if (A3._hidVis !== _hidNow) {
       A3._hidVis = _hidNow; A3.hidden = _hidNow;
-      try { if (pe._fogMats) pe._fogMats.forEach(m => { if (!m || m.name === 'Eyes') return; m.opacity = _hidNow ? 0.55 : 1; m.depthWrite = !_hidNow; }); } catch (e8) {}
+      try { if (pe._fogMats) pe._fogMats.forEach(m => { if (!m || m.name === 'Eyes') return; m.opacity = _hidNow ? HIDDEN_OPACITY : 1; m.depthWrite = !_hidNow; }); } catch (e8) {}
     }
     /* v75(#53507): 플레이어 주변 골드 발광 링(A3.playerRing) 완전 제거 — 링을 만들지도 표시하지도 않는다 (골드 '나 · XXcm' 배지는 v106 2D 라벨로 그대로 유지) */
     A3.playerRing = null;
@@ -1493,6 +1525,8 @@ function frame(dt){
     if (r.squash > 0.05) setFishClip(ent, 'Attack', true, 0.05); else if (spd > r.spd * 1.02) setFishClip(ent, 'Swimming_Fast'); else setFishClip(ent, 'Swimming_Normal');
     ent.mixer && ent.mixer.update(dt);
   }
+  /* v116(Audit2 #4): 라이벌 수가 줄면 꼬리 엔트리 제거 — 유령 물고기·오라 0 */
+  if (A3.rivalEnts.length > G.rivals.length) { try { pruneRivalEnts(G.rivals.length); } catch (e) {} }
 
   /* --- v107: 같은 아쿠아 방 실제 친구 물고기 — 링 색 = 나와의 cm 관계(초록=먹이 · 노랑=대등 · 빨강=위협) --- */
   try {
@@ -1508,7 +1542,7 @@ function frame(dt){
         if (!vis) continue;
         const file = fishFileFor(fr.art || 'clown', 1); const tpl = A3.fishSrc[file]; if (!tpl) continue;
         const ent = buildFishEntity(tpl, {}); if (!ent) continue; ent.root.scale.setScalar(fishLenOf((fr.size || 26) * ((tpl.visK) || 1))); ent.yaw = Math.PI / 2; ent.pitch = 0; scene.add(ent.root);
-        let ring = null; try { const ringGeo = new THREE.RingGeometry(0.62, 0.7, 28); A3.sessionGeo.push(ringGeo); ring = new THREE.Mesh(ringGeo, trackMat(new THREE.MeshBasicMaterial({ color: 0x2ce574, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, fog: false }))); ring.position.set(wx, wy, 0.3); scene.add(ring); } catch (e) {}
+        let ring = null; try { ring = mkFriendRing(scene, wx, wy); } catch (e) {} /* v116(Audit2 #1): trackMat is not defined 완치 — A3.sessionMats 등록 */
         fe = { ent: ent, ring: ring }; A3.friendEnts.set(fkey, fe);
       }
       const ent = fe.ent;
@@ -1701,8 +1735,11 @@ V108.aquaDebug = {
   /* v46(#48246): GLB 원본 눈 메시 복원 검증 — 플레이어 모델에서 eye/pupil 메시 개수·표시·재질 */
   eyes(){ const pe = A3.playerEnt; if (!pe || !pe.model) return null; const out = []; pe.model.traverse(o => { if (!(o.isMesh || o.isSkinnedMesh)) return; const mats = Array.isArray(o.material) ? o.material : [o.material]; const isEye = mats.some(m => m && (_eyeRe.test(m.name || '') || _eyeRe.test(o.name || ''))); if (isEye) out.push({ name: o.name || '', matName: (mats[0] && mats[0].name) || '', matType: mats[0] ? mats[0].type : '', visible: o.visible !== false, col: mats[0] && mats[0].color ? '#' + mats[0].color.getHexString() : null, map: !!(mats[0] && mats[0].map) }); }); let added = 0; pe.model.traverse(o => { if (o.isMesh && !o.userData._isEye && /eye|pupil/i.test(o.name || '')) added++; }); return { count: out.length, eyes: out, eyeMat: pe.eyeMat ? true : false, eyeGeo: A3.eyeGeo ? true : false, extraEyeSpheres: !!pe.eyes && pe.eyes.length ? pe.eyes.length : 0 }; },
   /* v115: 은신처 절차적 메시 단위 검증 — Three 메시 지오메트리가 NaN 없이 생성되는지 */
-  coverGeo(kind, gap){ try { const acc = { pos: [], nor: [], col: [], idx: [] }; if (kind === 'wreck') buildWreckGeo(acc, gap == null ? 5.0 : gap); else if (kind === 'plank') buildPlankGeo(acc, gap == null ? 3.5 : gap); else buildCrateGeo(acc, gap == null ? 4.0 : gap); let bad = 0, mn = 1e9, mx = -1e9; for (let i = 0; i < acc.pos.length; i++) { const v = acc.pos[i]; if (!isFinite(v)) bad++; if (v < mn) mn = v; if (v > mx) mx = v; } return { kind: kind, verts: acc.pos.length / 3, tris: acc.idx.length / 3, bad: bad, min: +mn.toFixed(2), max: +mx.toFixed(2), cols: acc.col.length / 3 }; } catch (e) { return { err: String(e) }; } },
-  /* v115: buildCovers 전체 경로 단위 검증 — Three 씬에 18개 은신처가 오류 없이 추가되는지(메시 10 + 산호/해초 GL 40) */
+  coverGeo(kind, gap){ try { const acc = { pos: [], nor: [], col: [], idx: [] }; if (kind === 'wreck') buildWreckGeo(acc, gap == null ? 5.0 : gap); else if (kind === 'plank') buildPlankGeo(acc, gap == null ? 3.5 : gap); else buildCrateGeo(acc, gap == null ? 4.0 : gap); let bad = 0, mn = 1e9, mx = -1e9, frontBlock = 0, maxFrontZ = -9, maxBandY = -9, fp = []; for (let i = 0; i < acc.pos.length; i += 3) { const x = acc.pos[i], y = acc.pos[i + 1], z = acc.pos[i + 2]; if (!isFinite(x) || !isFinite(y) || !isFinite(z)) bad++; if (x < mn) mn = x; if (x > mx) mx = x; if (y > -0.34 && y < 0.60) { if (z > maxFrontZ) maxFrontZ = z; if (z > 0.36) { frontBlock++; if (y > maxBandY) maxBandY = y; if (fp.length < 4) fp.push([+x.toFixed(2), +y.toFixed(2), +z.toFixed(2)]); } } } return { kind: kind, verts: acc.pos.length / 3, tris: acc.idx.length / 3, bad: bad, min: +mn.toFixed(2), max: +mx.toFixed(2), cols: acc.col.length / 3, frontBlock: frontBlock, maxFrontZ: +maxFrontZ.toFixed(2), fp: fp }; } catch (e) { return { err: String(e) }; } },
+  /* v116(Audit2 #1): 친구 관계 링 경로 단위 검증 — trackMat 참조 없이 세션 재질에 등록되는지 */
+  testFriendRing(){ try { const sc = new THREE.Scene(); const og = A3.sessionGeo, om = A3.sessionMats; A3.sessionGeo = []; A3.sessionMats = []; let ring = null, err = null; try { ring = mkFriendRing(sc, 1.25, -0.5); } catch (e) { err = String(e && e.message || e); } const out = { err: err, ok: !!ring, color: ring && ring.material ? '#' + ring.material.color.getHexString() : null, opacity: ring && ring.material ? ring.material.opacity : null, transparent: !!(ring && ring.material && ring.material.transparent), inScene: !!(ring && ring.parent === sc), geos: A3.sessionGeo.length, mats: A3.sessionMats.length, doubleSide: !!(ring && ring.material && ring.material.side === THREE.DoubleSide) }; try { if (ring && ring.geometry) ring.geometry.dispose(); if (ring && ring.material) ring.material.dispose(); } catch (e2) {} A3.sessionGeo = og; A3.sessionMats = om; return out; } catch (e) { return { err: String(e && e.message || e) }; } },
+  pruneRivalEnts(n){ return pruneRivalEnts(n); }, rivalEntsLen(){ return A3.rivalEnts ? A3.rivalEnts.length : 0; }, hiddenOpacity(){ return HIDDEN_OPACITY; }, floorLook(){ return FLOOR_LOOK; },
+  /* v115·v116: buildCovers 전체 경로 단위 검증 — Three 씬에 전 은신처(v116 58곳)가 오류 없이 추가되는지 */
   testBuildCovers(){ try { const sc = new THREE.Scene(); const geos = [], mats = [], reefs = []; const covs = (V106 && V106.aquaRel && V106.aquaRel.covers) ? V106.aquaRel.covers() : []; const n = buildCovers(sc, covs, (g) => { geos.push(g); return g; }, (m) => { mats.push(m); return m; }, (name) => { reefs.push(name); return null; }); let meshes = 0, tris = 0, bad = 0; sc.traverse(o => { if (o.isMesh) { meshes++; const g = o.geometry; tris += g.index ? g.index.count / 3 : g.attributes.position.count / 3; const pa = g.attributes.position; for (let i = 0; i < Math.min(pa.count, 400); i++) if (!isFinite(pa.getX(i)) || !isFinite(pa.getY(i)) || !isFinite(pa.getZ(i))) bad++; } }); geos.forEach(g => { try { g.dispose(); } catch (e) {} }); mats.forEach(m => { try { m.dispose(); } catch (e) {} }); return { coverCount: n, meshes: meshes, tris: Math.round(tris), reefs: reefs.length, reefKinds: Array.from(new Set(reefs)), bad: bad }; } catch (e) { return { err: String(e && e.stack || e) }; } },
   fishLenOf(effPx){ return fishLenOf(effPx); },
   lastCtxLost(){ try { return !!(A3._lastCtx && A3._lastCtx.isContextLost && A3._lastCtx.isContextLost()); } catch (e) { return null; } }
