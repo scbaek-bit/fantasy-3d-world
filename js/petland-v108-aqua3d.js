@@ -1102,18 +1102,33 @@ function frame(dt){
         shell.position.y = -0.22;
         const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), new THREE.MeshStandardMaterial({ color: 0xfffbe8, emissive: 0xfff0b0, emissiveIntensity: 0.95, roughness: 0.15, metalness: 0.1 }));
         pearl.position.y = -0.02;
+        /* v103(#55892): 바다 특수 아이템 3종 — 자석 진주(청록 진주+자석 고리) · 방패 거품(초록 거품) · 별가사리(5각 황금 별) */
+        const magnet = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), new THREE.MeshStandardMaterial({ color: 0x7ff3ff, emissive: 0x1cb8e8, emissiveIntensity: 0.95, roughness: 0.18, metalness: 0.35 }));
+        const magnetRing = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.08, 8, 28), new THREE.MeshStandardMaterial({ color: 0xdffaff, emissive: 0x5fe6ff, emissiveIntensity: 0.9, roughness: 0.25, metalness: 0.4 }));
+        const shield = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 16), new THREE.MeshStandardMaterial({ color: 0x9cffb0, emissive: 0x2ecc71, emissiveIntensity: 0.55, transparent: true, opacity: 0.42, roughness: 0.1, metalness: 0.05, depthWrite: false }));
+        const shieldCore = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), new THREE.MeshBasicMaterial({ color: 0xeafff0 }));
+        const starShape = new THREE.Shape();
+        for (let q = 0; q < 10; q++) { const ang = -Math.PI / 2 + q * Math.PI / 5; const rr = q % 2 ? 0.34 : 0.78; if (q === 0) starShape.moveTo(Math.cos(ang) * rr, Math.sin(ang) * rr); else starShape.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr); }
+        starShape.closePath();
+        const star = new THREE.Mesh(new THREE.ShapeGeometry(starShape), new THREE.MeshStandardMaterial({ color: 0xffd45e, emissive: 0xff9a1f, emissiveIntensity: 0.78, roughness: 0.28, metalness: 0.4, side: THREE.DoubleSide }));
         const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: A3.auraTex || null, color: 0xffe2a0, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending }));
-        g.add(sphere); g.add(egg); g.add(box); g.add(shell); g.add(pearl); g.add(halo); g.visible = false; scene.add(g);
-        try { A3.sessionGeo.push(sphere.geometry, egg.geometry, box.geometry, shellGeo, pearl.geometry); A3.sessionMats.push(sphere.material, egg.material, box.material, shell.material, pearl.material, halo.material); } catch (e) {}
-        sm = { g: g, sphere: sphere, egg: egg, box: box, shell: shell, pearl: pearl, halo: halo }; splAll.push(sm);
+        g.add(sphere); g.add(egg); g.add(box); g.add(shell); g.add(pearl); g.add(magnet); g.add(magnetRing); g.add(shield); g.add(shieldCore); g.add(star); g.add(halo); g.visible = false; scene.add(g);
+        const _spGeos = [sphere.geometry, egg.geometry, box.geometry, shellGeo, pearl.geometry, magnet.geometry, magnetRing.geometry, shield.geometry, shieldCore.geometry, star.geometry];
+        const _spMats = [sphere.material, egg.material, box.material, shell.material, pearl.material, magnet.material, magnetRing.material, shield.material, shieldCore.material, star.material, halo.material];
+        try { A3.sessionGeo.push.apply(A3.sessionGeo, _spGeos); A3.sessionMats.push.apply(A3.sessionMats, _spMats); } catch (e) {}
+        sm = { g: g, sphere: sphere, egg: egg, box: box, shell: shell, pearl: pearl, magnet: magnet, magnetRing: magnetRing, shield: shield, shieldCore: shieldCore, star: star, halo: halo, geos: _spGeos, mats: _spMats }; splAll.push(sm);
       }
       spi++;
       sm.g.visible = true;
       const kind = f.sp; let ssc = 0.26;
       if (sm.shell) sm.shell.visible = false; if (sm.pearl) sm.pearl.visible = false;
+      if (sm.magnet) sm.magnet.visible = false; if (sm.magnetRing) sm.magnetRing.visible = false; if (sm.shield) sm.shield.visible = false; if (sm.shieldCore) sm.shieldCore.visible = false; if (sm.star) sm.star.visible = false;
       if (kind === 'pellet') { ssc = 0.2 * (1 + 0.18 * Math.sin(t * 6 + f.phase)); sm.sphere.visible = true; sm.egg.visible = false; sm.box.visible = false; sm.sphere.material.color.setHex(0xffe9a8); sm.halo.material.color.setHex(0xffd884); sm.halo.material.opacity = 0.5 + 0.25 * Math.sin(t * 5 + f.phase); sm.halo.scale.setScalar(1.0); }
       else if (kind === 'egg') { ssc = 0.42; sm.sphere.visible = false; sm.egg.visible = true; sm.box.visible = false; sm.halo.material.color.setHex(0xff9ad8); sm.halo.material.opacity = 0.6 + 0.25 * Math.sin(t * 4 + f.phase); sm.halo.scale.setScalar(1.8); sm.egg.rotation.y = t * 1.4; }
       else if (kind === 'shell') { /* v89: 황금 보물 조개 — 반짝이는 황금 껍데기 + 진주 */ ssc = 0.66; sm.sphere.visible = false; sm.egg.visible = false; sm.box.visible = false; if (sm.shell) sm.shell.visible = true; if (sm.pearl) sm.pearl.visible = true; sm.halo.material.color.setHex(0xffe066); sm.halo.material.opacity = 0.72 + 0.24 * Math.sin(t * 5 + f.phase); sm.halo.scale.setScalar(2.7); if (sm.shell) sm.shell.rotation.y = t * 0.8; if (sm.pearl) sm.pearl.position.y = -0.02 + 0.06 * Math.sin(t * 4 + f.phase); }
+      else if (kind === 'magnet') { /* v103(#55892): 자석 진주 — 청록 진주 + 회전하는 자석 고리 */ ssc = 0.82; sm.sphere.visible = false; sm.egg.visible = false; sm.box.visible = false; if (sm.magnet) { sm.magnet.visible = true; sm.magnet.scale.setScalar(1 + 0.07 * Math.sin(t * 5 + f.phase)); } if (sm.magnetRing) { sm.magnetRing.visible = true; sm.magnetRing.rotation.z = t * 2.2; sm.magnetRing.rotation.x = Math.sin(t * 1.7) * 0.4; } sm.halo.material.color.setHex(0x7ff3ff); sm.halo.material.opacity = 0.72 + 0.22 * Math.sin(t * 5 + f.phase); sm.halo.scale.setScalar(2.5); }
+      else if (kind === 'shield') { /* v103(#55892): 방패 거품 — 초록 반투명 거품 + 흰 핵 */ ssc = 0.8; sm.sphere.visible = false; sm.egg.visible = false; sm.box.visible = false; if (sm.shield) { sm.shield.visible = true; sm.shield.scale.setScalar(1 + 0.05 * Math.sin(t * 4 + f.phase)); } if (sm.shieldCore) { sm.shieldCore.visible = true; sm.shieldCore.scale.setScalar(1 + 0.1 * Math.sin(t * 6 + f.phase)); } sm.halo.material.color.setHex(0x8ce690); sm.halo.material.opacity = 0.62 + 0.2 * Math.sin(t * 4 + f.phase); sm.halo.scale.setScalar(2.7); }
+      else if (kind === 'star') { /* v103(#55892): 별가사리 — 5각 황금 별 */ ssc = 0.68; sm.sphere.visible = false; sm.egg.visible = false; sm.box.visible = false; if (sm.star) { sm.star.visible = true; sm.star.rotation.z = Math.sin(t * 2.1 + f.phase) * 0.35 + t * 0.7; sm.star.scale.setScalar(1 + 0.08 * Math.sin(t * 5 + f.phase)); } sm.halo.material.color.setHex(0xffd45e); sm.halo.material.opacity = 0.72 + 0.22 * Math.sin(t * 5 + f.phase); sm.halo.scale.setScalar(2.6); }
       else { ssc = 0.52; sm.sphere.visible = false; sm.egg.visible = false; sm.box.visible = true; sm.halo.material.color.setHex(0xffc83a); sm.halo.material.opacity = 0.6 + 0.25 * Math.sin(t * 4 + f.phase); sm.halo.scale.setScalar(2.2); sm.box.rotation.y = Math.sin(t * 1.6 + f.phase) * 0.45; sm.box.rotation.z = Math.sin(t * 2.1) * 0.08; }
       sm.g.position.set(swx, swy + Math.sin(t * 3 + f.phase) * 0.07, 0); sm.g.scale.setScalar(ssc);
       continue;
@@ -1185,8 +1200,17 @@ function frame(dt){
     const _rel8 = (V106 && V106.aquaRel) ? V106.aquaRel.rel(G, r, i) : null;
     const bigger = _rel8 ? _rel8.dangerous : false;
     const nearP = Math.hypot(r.x - p.x, r.y - p.y);
-    rec.aura.material.opacity = (bigger && nearP < 560) ? (0.42 + 0.18 * Math.sin(t * 7 + i)) : 0;
-    rec.aura.scale.setScalar(bigger ? 2.6 : 1.8);
+    /* v103(#55892): 큰 천적 돌진 예고(!)·돌진 중엔 붉은 오라를 강하게 점멸 */
+    if (r.dashPhase) {
+      const _warn = r.dashPhase === 'warn';
+      rec.aura.material.color.setHex(_warn ? 0xffb020 : 0xff3018);
+      rec.aura.material.opacity = _warn ? (0.62 + 0.28 * Math.sin(t * 18 + i)) : 0.9;
+      rec.aura.scale.setScalar(_warn ? 3.1 : 3.6);
+    } else {
+      rec.aura.material.color.setHex(0xff3018);
+      rec.aura.material.opacity = (bigger && nearP < 560) ? (0.42 + 0.18 * Math.sin(t * 7 + i)) : 0;
+      rec.aura.scale.setScalar(bigger ? 2.6 : 1.8);
+    }
     if (r.squash > 0.05) setFishClip(ent, 'Attack', true, 0.05); else if (spd > r.spd * 1.02) setFishClip(ent, 'Swimming_Fast'); else setFishClip(ent, 'Swimming_Normal');
     ent.mixer && ent.mixer.update(dt);
   }
@@ -1316,7 +1340,7 @@ function stop(){
   try { (A3.foodEnts || new Map()).forEach((ent) => { try { if (ent.goldAura && ent.goldAura.material) ent.goldAura.material.dispose(); } catch (e) {} disposeEnt(ent); }); } catch (e) {}
   try { (A3.friendEnts || new Map()).forEach((fe) => { if (fe && fe.ring) { try { if (fe.ring.parent) fe.ring.parent.remove(fe.ring); if (fe.ring.material) fe.ring.material.dispose(); } catch (e) {} } disposeEnt(fe && fe.ent ? fe.ent : fe); }); } catch (e) {}
   try { (A3.rivalEnts || []).forEach((rec) => { if (rec) { try { if (rec.aura) rec.aura.material.dispose(); } catch (e) {} disposeEnt(rec.ent); } }); } catch (e) {}
-  try { (A3.specialPool || []).forEach((sm) => { try { if (sm.g && sm.g.parent) sm.g.parent.remove(sm.g); } catch (e) {} [sm.sphere, sm.egg, sm.box].forEach(o => { if (o) { try { o.geometry && o.geometry.dispose && o.geometry.dispose(); } catch (e) {} try { o.material && o.material.dispose && o.material.dispose(); } catch (e) {} } }); try { sm.halo && sm.halo.material && sm.halo.material.dispose && sm.halo.material.dispose(); } catch (e) {} }); } catch (e) {}
+  try { (A3.specialPool || []).forEach((sm) => { try { if (sm.g && sm.g.parent) sm.g.parent.remove(sm.g); } catch (e) {} try { (sm.geos || []).forEach(gg => { try { gg && gg.dispose && gg.dispose(); } catch (e2) {} }); (sm.mats || []).forEach(mm => { try { mm && mm.dispose && mm.dispose(); } catch (e2) {} }); } catch (e2) {} [sm.sphere, sm.egg, sm.box].forEach(o => { if (o) { try { o.geometry && o.geometry.dispose && o.geometry.dispose(); } catch (e2) {} try { o.material && o.material.dispose && o.material.dispose(); } catch (e2) {} } }); try { sm.halo && sm.halo.material && sm.halo.material.dispose && sm.halo.material.dispose(); } catch (e2) {} }); } catch (e) {}
   A3.specialPool = [];
   try { (A3.school || []).forEach((ent) => disposeEnt(ent)); } catch (e) {}
   try { (A3.bubblePool || []).forEach((sp) => { try { if (sp.material) sp.material.dispose(); } catch (e) {} }); } catch (e) {}
