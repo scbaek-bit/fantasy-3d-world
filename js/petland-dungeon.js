@@ -42,7 +42,9 @@ const G = W.dungeon = {
   player: { x: 0, z: 76, hp: 180, maxHp: 180, facing: Math.PI, speed: 0, vx: 0, vz: 0, atkCd: 0 },
   rooms: [], edges: [], roomNow: 0,
   boss: null, chests: [], torches: [], mobs: [], mobPool: null, runRewards: null, bossResult: null, teleRing: null, hitFx: 0, atkFxT: 0,
-  mapT: 0, maxHp: 100
+  mapT: 0, maxHp: 100,
+  /* v112: 2페이즈 '분노 폭발' 고대비 예고 원 · 히트스톱 · 층 토스트 타이머(전환/재도전 시 전부 정리) */
+  rageWarn: null, lastRageWarn: null, hitstopT: 0, rageRing: null, rageCue: null, _lastFloorToast: null, _floorToastTimer: null
 };
 
 G.roomAt = function(x, z){
@@ -454,20 +456,37 @@ W.buildDungeonScene = function(){
   ring.visible = false;
   ring.renderOrder = 20;
   sc.add(ring);
-  function cue(inner, outer, color, opacity, y) {
+  function cue(inner, outer, color, opacity, y, blending) {
     const mesh = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 80),
-      new THREE.MeshBasicMaterial({color:new THREE.Color(color).convertSRGBToLinear(), toneMapped:false, transparent:true, opacity, depthWrite:false}));
+      new THREE.MeshBasicMaterial({color:new THREE.Color(color).convertSRGBToLinear(), toneMapped:false, transparent:true, opacity, depthWrite:false, side:THREE.DoubleSide, blending: blending || THREE.AdditiveBlending}));
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.y = y;
     ring.add(mesh);
     return mesh;
   }
+  /* v112: 강타 예고 고대비 — 진홍 #D92D20 NormalBlending + 흰 테두리 (T-Rex 돌진 레인과 동일 상용 기준) */
   G.warning = {
-    edge: cue(.965, 1, 0xff603d, .98, .02),
-    disk: cue(0, 1, 0xff422e, .2, 0),
-    wave: cue(.375, 1, 0xff422e, .2, 0),
+    edge: cue(.958, 1, 0xFFFFFF, .95, .02, THREE.NormalBlending),
+    disk: cue(0, 1, 0xD92D20, .30, 0, THREE.NormalBlending),
+    wave: cue(.375, 1, 0xD92D20, .30, 0, THREE.NormalBlending),
     safe: cue(.35, .375, 0x75ffdb, 1, .02),
     timer: cue(.976, 1, 0xffedab, 1, .04)
+  };
+  /* v112: 2페이즈 '분노 폭발' 바닥 예고 원 — 진홍 #D92D20 NormalBlending 디스크 + 흰 테두리 + 차오르는 황금 타이머 링 */
+  const rageRing = G.rageRing = new THREE.Group();
+  rageRing.visible = false; rageRing.renderOrder = 21;
+  sc.add(rageRing);
+  function rageCue(inner, outer, color, opacity, y) {
+    const mesh = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 96),
+      new THREE.MeshBasicMaterial({color:new THREE.Color(color).convertSRGBToLinear(), toneMapped:false, transparent:true, opacity, depthWrite:false, side:THREE.DoubleSide, blending:THREE.NormalBlending}));
+    mesh.rotation.x = -Math.PI / 2; mesh.position.y = y; mesh.renderOrder = 21; mesh.frustumCulled = false;
+    rageRing.add(mesh);
+    return mesh;
+  }
+  G.rageCue = {
+    fill: rageCue(0, 1, 0xD92D20, .34, 0),
+    edge: rageCue(.955, 1, 0xFFFFFF, .95, .025),
+    timer: rageCue(.982, 1, 0xFFE88A, .95, .045)
   };
 
   // 플레이어 모험가 모델 (클래스별)
@@ -611,6 +630,9 @@ function makeBoss(){
 W.enterDungeon = function(floor, opt){
   W.buildDungeonScene();
   const _fl = Math.max(1, Math.round(floor || (D.game && D.game.dungeon && D.game.dungeon.floor) || 1)); /* v84: 다음 층 무한 */
+  /* v112: 층 전환·재진입 — 이전 층의 예고 원/링·배너·오라·히트스톱·층 토스트 타이머를 먼저 전부 걷어낸다 (누수 0) */
+  dgClearBossCue(G);
+  G.lastRageWarn = null; G._lastFloorToast = null;
   G.floor = _fl; try { D.game.dungeon.floor = _fl; D.save && D.save(); } catch (e) {}
   try { W.dungeonApplyTheme(_fl); } catch (e) {}
   const entry = G.rooms[0];
@@ -636,12 +658,28 @@ W.enterDungeon = function(floor, opt){
   G.hero = W.makeClassHero ? W.makeClassHero((D.game.hero || {}).cls || 'knight', {}) : null;
   if (G.hero) { G.scene.add(G.hero.group); G.hero.group.position.set(G.player.x, 0, G.player.z); }
   try { window.GameAudio && window.GameAudio.setMood && window.GameAudio.setMood('dungeon'); if (!(opt && opt.nextFloor)) { window.GameAudio && window.GameAudio.door && window.GameAudio.door(); } } catch (e) {}
-  G._mapInit = false; G.mapBig = false; G.bossCam = 0; G._bossIntroDone = false; G.bossIntro = null; G.camShake = 0; if (G._bossRageAura) { try { D.Sakuga && D.Sakuga.remove(G._bossRageAura); } catch (e) {} G._bossRageAura = null; } { const ui = document.getElementById('dungeonUI'); if (ui) ui.classList.remove('map-open'); }
+  G._mapInit = false; G.mapBig = false; G.bossCam = 0; G._bossIntroDone = false; G.bossIntro = null; G.camShake = 0; if (G._bossRageAura) { try { D.Sakuga && D.Sakuga.remove(G._bossRageAura); } catch (e) {} G._bossRageAura = null; } if (G._bossGoldAura) { try { D.Sakuga && D.Sakuga.remove(G._bossGoldAura); } catch (e) {} G._bossGoldAura = null; } { const ui = document.getElementById('dungeonUI'); if (ui) ui.classList.remove('map-open'); }
+  /* v112: 다음 층 이동 — 깔끔한 1줄 토스트 `N층 · <바이옴>` (descendFloor의 기존 토스트 직후 같은 슬롯에서 교체) */
+  if (opt && opt.nextFloor) {
+    try {
+      if (G._floorToastTimer) { clearTimeout(G._floorToastTimer); G._floorToastTimer = null; }
+      const _tf = _fl, _th = (G.theme && G.theme.ko) || '';
+      G._floorToastTimer = setTimeout(function(){
+        G._floorToastTimer = null;
+        if (G.state !== 'play' || G.floor !== _tf) return;
+        const msg = _tf + '층' + (_th ? ' · ' + _th : '');
+        G._lastFloorToast = { floor: _tf, text: msg, theme: _th };
+        try { if (D.UI && D.UI.toast) D.UI.toast(msg, 'good'); } catch (e) {}
+      }, 20);
+    } catch (e) {}
+  }
   return { ok: true, floor: _fl, theme: (G.theme && G.theme.ko) || '', rooms: G.rooms.length, entry: { x: entry.x, z: entry.z }, span: { x: 170, z: 210 }, mobs: G.mobs.length };
 };
 W.exitDungeon = function(){
   if (G.state !== 'play' && G.state !== 'clear') return;
   G.state = 'idle';
+  /* v112: 던전 종료 — 남은 예고 링·배너·오라·히트스톱·층 토스트 타이머 정리 */
+  dgClearBossCue(G);
   try { window.GameAudio && window.GameAudio.setMood && window.GameAudio.setMood((W.fieldMood && W.fieldMood()) || 'plaza'); } catch (e) {}
 };
 
@@ -663,8 +701,8 @@ W.dungeonHitBoss = function(dmg){
   try { if (D.Sakuga && G.scene) D.Sakuga.hit(G.scene, B.x + rand2(-0.8, 0.8), 2.8 + rand2(-0.5, 1.2), B.z + rand2(-0.8, 0.8), { heavy: true, crit: Math.random() < 0.25, pal: 'impact_amber', size: 3.6 }); } catch (e) {}
   try { window.GameAudio && window.GameAudio.clash && window.GameAudio.clash({ heavy: true, vol: 0.85 }); } catch (e) {}
   if (B.hp <= 0) {
-    G.teleRing.visible = false; B.tele = null; G.bossIntro = null;
-    if (G._bossRageAura) { try { D.Sakuga && D.Sakuga.remove(G._bossRageAura); } catch (e) {} G._bossRageAura = null; }
+    /* v112: 보스 처치 — 진행 중이던 2페이즈 예고 원·오라·배너·타이머까지 전부 정리 */
+    dgClearBossCue(G); G.bossIntro = null;
     B.alive = false; B.state = 'dead'; B.t = 0; G.state = 'clear';
     const res = D.dungeonBossReward(G.floor); G.bossResult = res; /* v84: 층 스케일 보상 */
     try { if (D.Sakuga && G.scene) { D.Sakuga.play(G.scene, 'ko_finisher', { x: B.x, y: 3.4, z: B.z, pal: 'crimson_fury', size: 10.5 }); D.Sakuga.play(G.scene, 'ground_slam', { x: B.x, y: 1.2, z: B.z, pal: 'impact_amber', size: 12 }); } } catch (e) {}
@@ -1011,18 +1049,112 @@ function dgStartBossIntro(G2){
   try { window.GameAudio && window.GameAudio.roar && window.GameAudio.roar(); } catch (e) {}
   try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([30, 40, 60]); } catch (e) {}
 }
+/* ================================================================ v112 — 2페이즈 '분노 폭발' 고대비 바닥 예고 원 (NormalBlending 진홍 #D92D20 + 흰 테두리 · T-Rex 돌진 레인과 동일 기준)
+   · 원 밖으로 걸어 나가거나 회피 무적(G2.dodgeT)으로 피할 수 있는 1회성 광역 폭발.
+   · 전환/사망/재도전/종료 때 dgClearBossCue가 메시·상태·타이머를 전부 정리한다. */
+const DG_RAGE_R = 8.5, DG_RAGE_DUR = 1.5, DG_RAGE_DMG = 32;
+function dgClearBossAuras(G2){
+  const g = G2 || G;
+  try { if (g._bossRageAura) { D.Sakuga && D.Sakuga.remove(g._bossRageAura); } } catch (e) {} g._bossRageAura = null;
+  try { if (g._bossGoldAura) { D.Sakuga && D.Sakuga.remove(g._bossGoldAura); } } catch (e) {} g._bossGoldAura = null;
+  try { if (g._bossAura) { D.Sakuga && D.Sakuga.remove(g._bossAura); } } catch (e) {} g._bossAura = null;
+}
+function dgClearRageWarn(G2){
+  const g = G2 || G;
+  g.rageWarn = null;
+  if (g.rageRing) g.rageRing.visible = false;
+}
+/* 층 전환·보스 처치·사망 재도전·던전 종료 공용 안전 정리 (idempotent) */
+function dgClearBossCue(G2){
+  const g = G2 || G;
+  dgClearRageWarn(g);
+  if (g.teleRing) g.teleRing.visible = false;
+  if (g.boss) g.boss.tele = null;
+  dgClearBossAuras(g);
+  g.hitstopT = 0;
+  try { if (g._floorToastTimer) { clearTimeout(g._floorToastTimer); g._floorToastTimer = null; } } catch (e) {}
+  try {
+    if (D.UI && D.UI.alert && D.UI.alert.clear) D.UI.alert.clear('dgboss');
+    const el = document.getElementById('dgBossBanner'); if (el) { if (el._t) { clearTimeout(el._t); el._t = null; } el.classList.remove('on'); }
+  } catch (e) {}
+}
+function dgStartRageWarn(G2, B){
+  const g = G2 || G;
+  g.rageWarn = { x: B.x, z: B.z, r: DG_RAGE_R, t: DG_RAGE_DUR, dur: DG_RAGE_DUR };
+  if (g.rageRing) { g.rageRing.visible = true; g.rageRing.position.set(B.x, 0.075, B.z); g.rageRing.scale.setScalar(DG_RAGE_R); }
+  if (g.rageCue) { const c = g.rageCue; if (c.fill) c.fill.material.opacity = 0.34; if (c.edge) c.edge.material.opacity = 0.95; if (c.timer) c.timer.scale.setScalar(0.02); }
+  return g.rageWarn;
+}
+function dgUpdateRageWarn(G2, dt){
+  const g = G2 || G, w = g.rageWarn; if (!w) return;
+  const p = g.player; w.t -= dt;
+  const cue = g.rageCue, ring = g.rageRing;
+  const progress = clamp(1 - w.t / w.dur, 0, 1);
+  if (ring) {
+    ring.visible = true; ring.position.set(w.x, 0.075, w.z); ring.scale.setScalar(w.r);
+    const pulse = Math.abs(Math.sin((g.t || 0) * 11));
+    if (cue) {
+      if (cue.fill) cue.fill.material.opacity = 0.34 + 0.18 * pulse;
+      if (cue.edge) { cue.edge.material.opacity = 0.86 + 0.14 * pulse; cue.edge.material.color.setHex(progress > 0.82 ? 0xFFE88A : 0xFFFFFF).convertSRGBToLinear(); }
+      if (cue.timer) { cue.timer.scale.setScalar(0.02 + 0.98 * progress); cue.timer.material.opacity = 0.95; }
+    }
+  }
+  if (w.t > 0) return;
+  /* 폭발 — 원 밖으로 나갔거나 회피 무적이면 안 맞는다 */
+  const dist = Math.hypot(p.x - w.x, p.z - w.z);
+  const inside = dist <= w.r + 0.2;
+  const dodged = (g.dodgeT || 0) > 0;
+  const hit = inside && !dodged;
+  let dd = 0;
+  if (hit) {
+    dd = (W.heroDamageTaken ? W.heroDamageTaken(p, DG_RAGE_DMG, true) : DG_RAGE_DMG) || DG_RAGE_DMG;
+    p.hp = Math.max(0, p.hp - dd);
+    g.hitFx = 0.35; g.hurtFxT = 0.3; g.facingLockT = Math.max(g.facingLockT || 0, 0.9);
+    try { window.GameAudio && window.GameAudio.hurt && window.GameAudio.hurt(); } catch (e) {}
+    try { window.CPL_HAPTICS?.play?.('hit'); } catch (e) {}
+    try { if (D.UI && D.UI.toast) D.UI.toast('분노 폭발! HP -' + dd, 'warn'); } catch (e) {}
+  } else {
+    try { window.CPL_POP?.show?.('회피!', '분노 폭발', 'dodge', window.innerWidth * 0.5, window.innerHeight * 0.4); } catch (e) {}
+  }
+  if (g.fx) { g.fx.ring(w.x, w.z, { color: 0xff3a22, r0: 1.0, r1: w.r + 2.2, life: 0.6 }); g.fx.ring(w.x, w.z, { color: 0xffffff, r0: 0.6, r1: w.r, life: 0.42 }); g.fx.burst(w.x, 1.4, w.z, { color: 0xff5a3a, count: 30, speed: 6.2, up: 3.4, size: 0.42, life: 0.7, tex: 'flame' }); }
+  try { if (D.Sakuga && g.scene) { D.Sakuga.play(g.scene, 'ground_slam', { x: w.x, y: 1.4, z: w.z, pal: 'crimson_fury', size: w.r * 2.2 }); D.Sakuga.play(g.scene, 'impact_splash', { x: w.x, y: 1.2, z: w.z, pal: 'crimson_fury', size: w.r * 1.6 }); } } catch (e) {}
+  try { window.GameAudio && window.GameAudio.thud && window.GameAudio.thud(); } catch (e) {}
+  g.camShake = Math.max(g.camShake || 0, 0.72);
+  g.hitstopT = Math.max(g.hitstopT || 0, 0.07);
+  g.lastRageWarn = { hit: !!hit, evaded: !hit, dodged: inside && dodged, dmg: dd, r: w.r, x: +w.x.toFixed(1), z: +w.z.toFixed(1), room: g.roomNow, floor: g.floor || 1, t: +(g.t || 0).toFixed(2) };
+  dgClearRageWarn(g);
+  if (hit && p.hp <= 0) {
+    const B = g.boss, en = g.rooms[0];
+    p.hp = p.maxHp; p.x = en.x; p.z = en.z - 2; p.vx = 0; p.vz = 0; g.roomNow = 0; p.jumpY = 0; p.jumpVy = 0; g.combo = 0; g.comboT = 0;
+    if (B && B.alive) { B.hp = Math.min(B.maxHp, B.hp + 12); resetGuardian(B); }
+    for (const q of (g.mobs || [])) { if (q.alive) { q.aggro = false; q.x = q.homeX; q.z = q.homeZ; q.atkCd = 1.2; q.windup = 0; q.swingT = 0; setMobTele(q, false, 0); } }
+    try { if (D.UI && D.UI.toast) D.UI.toast('기절! 입구에서 다시 일어났어요. 보스 체력이 조금 회복됐어요.', 'warn'); } catch (e) {}
+  }
+  try { if (D.UI && D.UI.refreshHud) D.UI.refreshHud(); } catch (e) {}
+}
 function dgBossPhase2(G2, B){
   if (!B || !B.alive || B.phase2) return;
   B.phase2 = true; B.spd *= 1.28; B.slamGap = 0.62; B.enragedAt = G2.t;
+  /* v112: 전환 캐스트 — 진행 중이던 강타·예고를 걷어내고 '분노 폭발' 예고 원을 새로 그린다 */
+  if (B.tele) { B.tele = null; if (G2.teleRing) G2.teleRing.visible = false; }
+  try { if (G2._bossAura) { D.Sakuga && D.Sakuga.remove(G2._bossAura); } } catch (e) {}
+  G2._bossAura = null;
+  B.state = 'idle'; B.t = 0; B.counterUsed = false;
   if (B.glow) { try { B.glow.material.color.setHex(0xff2a1a); B.glow.scale.setScalar(10.5); } catch (e) {} }
   B.mats.forEach(mm => { if (mm && mm.emissive) { mm.emissive.setHex(0x6a1208); mm.emissiveIntensity = 0.95; } });
+  /* 황금·적홍 2겹 오라 */
   try { if (D.Sakuga && G2.scene && !G2._bossRageAura) G2._bossRageAura = D.Sakuga.play(G2.scene, 'charge_aura', { x: B.x, y: 3.2, z: B.z, pal: 'crimson_fury', size: 11.5, loop: true, dur: 600, fade: false, follow: B }); } catch (e) {}
-  if (G2.fx) { G2.fx.ring(B.x, B.z, { color: 0xff3a22, r0: 1.0, r1: 12, life: 0.8 }); G2.fx.ring(B.x, B.z, { color: 0xffa06a, r0: 0.5, r1: 7, life: 0.55 }); G2.fx.burst(B.x, 2.4, B.z, { color: 0xff5a3a, count: 36, speed: 5.2, up: 3.4, size: 0.4, life: 0.9, tex: 'flame' }); }
-  G2.camShake = Math.max(G2.camShake || 0, 0.75);
-  dgBossBanner('분노 폭주!', '수호자 · 2페이즈 — 붉은 오라가 타오른다', 'rage', 2400);
+  try { if (D.Sakuga && G2.scene && !G2._bossGoldAura) G2._bossGoldAura = D.Sakuga.play(G2.scene, 'charge_aura', { x: B.x, y: 2.4, z: B.z, pal: 'impact_amber', size: 9.0, loop: true, dur: 600, fade: false, follow: B }); } catch (e) {}
+  if (G2.fx) { G2.fx.ring(B.x, B.z, { color: 0xffc84a, r0: 1.0, r1: 11, life: 0.6 }); G2.fx.ring(B.x, B.z, { color: 0xff3a22, r0: 1.0, r1: 13, life: 0.8 }); G2.fx.ring(B.x, B.z, { color: 0xffe9a8, r0: 0.5, r1: 7, life: 0.5 }); G2.fx.burst(B.x, 2.4, B.z, { color: 0xffc24a, count: 24, speed: 5.2, up: 4.2, size: 0.4, life: 0.9, tex: 'star' }); G2.fx.burst(B.x, 2.4, B.z, { color: 0xff5a3a, count: 28, speed: 5.6, up: 3.4, size: 0.4, life: 0.9, tex: 'flame' }); }
+  G2.camShake = Math.max(G2.camShake || 0, 0.85);
+  G2.hitstopT = Math.max(G2.hitstopT || 0, 0.14); /* v112: 짧은 히트스톱 */
+  dgBossBanner('분노 2페이즈!', '붉은 원을 벗어나세요', 'rage', 2400);
+  try { window.CPL_POP?.show?.('!', '분노 2페이즈!', 'boom', window.innerWidth * 0.5, window.innerHeight * 0.34); } catch (e) {}
+  try { window.CPL_HAPTICS?.play?.('bossPhase'); } catch (e) {}
   try { if (D.FX && D.FX.boom) D.FX.boom({ x: window.innerWidth / 2, y: window.innerHeight * 0.4, intensity: 0.8, color: '#E84545', kind: 'flare', text: 'RAGE!', size: 16, sound: 'fever', spread: 0.55 }); } catch (e) {}
   try { window.GameAudio && window.GameAudio.roar && window.GameAudio.roar(); } catch (e) {}
   try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([40, 30, 70]); } catch (e) {}
+  dgStartRageWarn(G2, B);
 }
 function beginSlam(boss, player) {
   /* v88: 2페이즈 격노 — 강타가 빨라지고(0.62×) 충격파(바깥으로 피하는 도넛)와 일반 강타가 번갈아 온다 */
@@ -1047,21 +1179,35 @@ function drawSlam(area) {
   G.teleRing.scale.setScalar(area.r);
   wave.visible = safe.visible = !!area.inner;
   disk.visible = !wave.visible;
-  (wave.visible ? wave : disk).material.opacity = .30 + .25 * progress;
+  /* v112: 진홍 NormalBlending 디스크/도넛 + 흰 테두리 — 진행할수록 채워지고 끝에서 황금으로 번쩍 */
+  (wave.visible ? wave : disk).material.opacity = .30 + .22 * progress;
   const start = (area.inner || 0) / area.r;
   timer.scale.setScalar(start + (1 - start) * progress);
-  edge.material.color.setHex(progress > .8 ? 0xffef94 : 0xff603d).convertSRGBToLinear();
+  edge.material.opacity = .88 + .12 * Math.abs(Math.sin((G.t || 0) * 12));
+  edge.material.color.setHex(progress > .82 ? 0xFFE066 : 0xFFFFFF).convertSRGBToLinear();
 }
 function resetGuardian(boss) {
+  /* v112: 사망 후 재도전 — 이전 2페이즈 예고 원/오라/배너/히트스톱을 먼저 완전히 걷어낸다 */
+  dgClearRageWarn(G);
+  if (G.hitstopT) G.hitstopT = 0;
   if (!boss?.alive) return;
-  G.teleRing.visible = false;
+  if (G.teleRing) G.teleRing.visible = false;
+  try { if (G._bossAura) { D.Sakuga && D.Sakuga.remove(G._bossAura); } } catch (e) {}
+  G._bossAura = null;
+  dgClearBossAuras(G);
+  try {
+    if (D.UI && D.UI.alert && D.UI.alert.clear) D.UI.alert.clear('dgboss');
+    const el = document.getElementById('dgBossBanner'); if (el) el.classList.remove('on');
+  } catch (e) {}
   boss.tele = null;
   boss.lastWave = false;
   boss.x = boss.homeX;
   boss.z = boss.homeZ;
   boss.state = 'sleep';
   boss.t = 0;
-  if (G._bossRageAura) { try { D.Sakuga && D.Sakuga.remove(G._bossRageAura); } catch (e) {} G._bossRageAura = null; }
+  /* 분노 색·오라 잔상 원복 (재도전 1페이즈가 붉게 남지 않게) */
+  if (boss.glow) { try { boss.glow.material.color.setHex(0xff5a3a); boss.glow.scale.setScalar(7.5); boss.glow.material.opacity = 0.32; } catch (e) {} }
+  boss.mats.forEach(mm => { if (mm && mm.emissive) { mm.emissive.setHex(0x000000); mm.emissiveIntensity = 0; } });
   boss.phase2 = false; G._bossIntroDone = false; G.bossIntro = null;
 }
 
@@ -1095,7 +1241,9 @@ function dgUpdateGimmicks(G2, dt, t, p){
       try { window.GameAudio && window.GameAudio.jingleWin && window.GameAudio.jingleWin(); } catch (e) {}
       try { window.GameAudio && window.GameAudio.victory && window.GameAudio.victory(); } catch (e) {}
       try { if (D.UI && D.UI.toast) D.UI.toast('회복의 샘! HP +' + got + ' (' + Math.round(p.hp) + '/' + Math.round(p.maxHp) + ')', 'good'); } catch (e) {}
-      try { if (D.FX && D.FX.boom) D.FX.boom({ x: window.innerWidth / 2, y: window.innerHeight * 0.42, intensity: 0.6, color: '#5FD8FF', kind: 'flare', sound: 'fever', text: 'HEAL +45%', size: 16, spread: 0.5 }) /* v91: 플로팅 16px 절제 */; } catch (e) {}
+      try { if (D.FX && D.FX.boom) D.FX.boom({ x: window.innerWidth / 2, y: window.innerHeight * 0.42, intensity: 0.6, color: '#5FD8FF', kind: 'flare', sound: 'fever', spread: 0.5 }); } catch (e) {}
+      /* v112: 회복 피드백 선명화 — 큰 POP(+got HP · 회복의 샘) */
+      try { window.CPL_POP?.show?.('+' + got + ' HP', '회복의 샘', 'dodge', window.innerWidth * 0.5, window.innerHeight * 0.44); } catch (e) {}
       try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([16, 30, 24]); } catch (e) {}
       if (D.UI && D.UI.refreshHud) D.UI.refreshHud();
     }
@@ -1124,6 +1272,9 @@ function dgUpdateGimmicks(G2, dt, t, p){
         try { window.GameAudio && window.GameAudio.hurt && window.GameAudio.hurt(); } catch (e) {}
         try { window.GameAudio && window.GameAudio.thud && window.GameAudio.thud(0.7); } catch (e) {}
         try { if (D.UI && D.UI.toast) D.UI.toast('가시 함정! HP -' + dd, 'warn'); } catch (e) {}
+        /* v112: 함정 피드백 선명화 — 코랄 POP + hit 햅틱 */
+        try { window.CPL_POP?.show?.('-' + dd, '가시 함정', 'boom', window.innerWidth * 0.5, window.innerHeight * 0.44); } catch (e) {}
+        try { window.CPL_HAPTICS?.play?.('hit'); } catch (e) {}
         try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(24); } catch (e) {}
         if (D.UI && D.UI.refreshHud) D.UI.refreshHud();
         if (p.hp <= 0) {
@@ -1139,6 +1290,8 @@ function dgUpdateGimmicks(G2, dt, t, p){
 
 W.updateDungeon = function(dt, input){
   const G2 = G; if (!G2.scene || G2.state === 'idle') return;
+  /* v112: 짧은 히트스톱 — 남은 시간 동안 게임 시간을 0으로 얼려 모든 시뮬레이션·타이머를 잠시 멈춘다 (렌더는 유지) */
+  if (G2.hitstopT > 0) { G2.hitstopT = Math.max(0, G2.hitstopT - dt); dt = 0; }
   G2.t += dt; const t = G2.t; const p = G2.player;
   G2.dodgeT = Math.max(0, (G2.dodgeT || 0) - dt);
   if (G2.dodgeT > 0) { G2._ghostTick = (G2._ghostTick == null ? 0.085 : G2._ghostTick) - dt; if (G2._ghostTick <= 0) { G2._ghostTick = 0.08; try { W.spawnDashGhost && W.spawnDashGhost('dungeon', 1); } catch (e) {} } }
@@ -1224,6 +1377,9 @@ W.updateDungeon = function(dt, input){
       /* v91(?v=92): 보물함 위 3줄 팝업(HP 텍스트 겹침) 제거 → 상단 슬림 1줄 토스트(safe-area + 96px)만 */
       try { window.GameAudio && window.GameAudio.coin && window.GameAudio.coin(); window.GameAudio && window.GameAudio.jingleLevel && window.GameAudio.jingleLevel(); } catch (e) {}
       if (D.UI && D.UI.toast) D.UI.toast('보물 상자! 코인 +' + gain + ' · 사탕 +2' + (dgEqTxt ? ' · ' + dgEqTxt : ''), 'good');
+      /* v112: 보물 상자 피드백 선명화 — 황금 POP + loot 햅틱 */
+      try { window.CPL_POP?.show?.('+' + gain + ' 코인', '보물 상자', 'crit', window.innerWidth * 0.5, window.innerHeight * 0.42); } catch (e) {}
+      try { window.CPL_HAPTICS?.play?.('loot'); } catch (e) {}
       try { window.GameAudio && window.GameAudio.jingleJackpot && window.GameAudio.jingleJackpot(); } catch (e) {}
       if (D.UI && D.UI.refreshHud) D.UI.refreshHud();
       if (c.mesh) c.mesh.visible = false;
@@ -1321,17 +1477,20 @@ W.updateDungeon = function(dt, input){
     const _autoT = _lk || nearestMob; const _autoD = _autoT ? Math.hypot(_autoT.x - p.x, _autoT.z - p.z) : 1e9;
     if (p.atkCd <= 0 && _autoT && _autoD < 3.2) { if (!(_joyMag > 0.15)) p.facing = Math.atan2(_autoT.x - p.x, _autoT.z - p.z); W.dungeonForceAttack(); }
   }
+  /* v112: 2페이즈 '분노 폭발' 고대비 예고 원 진행/폭발 (보스가 그 사이 죽어도 반드시 정리되도록 블록 밖에서 처리) */
+  if (G2.rageWarn) dgUpdateRageWarn(G2, dt);
   // 보스 AI
   const B = G2.boss;
   if (B && B.alive) {
     const d = Math.hypot(p.x - B.x, p.z - B.z);
-    /* v88: HP 50% 이하 → 2페이즈 분노 (붉은 오라 · 격노 패턴) */
+    /* v88: HP 50% 이하 → 2페이즈 분노 (v112: 분노 2페이즈! 배너 + 히트스톱 + 고대비 예고 원) */
     if (G2.state === 'play' && !B.phase2 && B.hp <= B.maxHp * 0.5 && B.state !== 'sleep') dgBossPhase2(G2, B);
     if (B.state === 'sleep' && d < 15 && G2.state === 'play') { B.state = 'idle'; if (D.UI && D.UI.toast) D.UI.toast('던전 수호자가 깨어났다!', 'warn'); try { window.GameAudio && window.GameAudio.roar && window.GameAudio.roar(); } catch (e) {} }
     if (B.state === 'idle' && G2.state === 'play') {
-      if (!B.tele && d > 4.2) { B.x += (p.x - B.x) / d * B.spd * dt; B.z += (p.z - B.z) / d * B.spd * dt; }
+      /* 분노 폭발 예고 중에는 보스가 제자리에서 힘을 모은다 (이동·강타 보류) */
+      if (!B.tele && !G2.rageWarn && d > 4.2) { B.x += (p.x - B.x) / d * B.spd * dt; B.z += (p.z - B.z) / d * B.spd * dt; }
       B.group.rotation.y = Math.atan2(p.x - B.x, p.z - B.z);
-      if (!B.tele) {
+      if (!B.tele && !G2.rageWarn) {
         B.t += dt;
         if (B.t > (B.phase2 ? 2.7 : 4.2)) beginSlam(B, p);
       }
@@ -1448,7 +1607,10 @@ W.dungeonState = function(){
     mobs: { total: G2.mobs ? G2.mobs.length : 0, alive: aliveMobs, killed: G2.runRewards ? (G2.runRewards.mobs || 0) : 0 },
     combo: G2.combo || 0, comboT: +(G2.comboT || 0).toFixed(2), bestCombo: G2.bestCombo || 0, bossCam: +(G2.bossCam || 0).toFixed(2), mapBig: !!G2.mapBig, mapDrawn: G2._mapDrawn || null, mobTypes: (function(){ const k = {}; (G2.mobs || []).forEach(m => { if (m.alive) k[m.role] = (k[m.role] || 0) + 1; }); return k; })(), mobKinds: (function(){ const k = {}; (G2.mobs || []).forEach(m => { if (m.alive) { const kk = (m.src || (m.RT && m.RT.src) || '?') + ':' + m.role; k[kk] = (k[kk] || 0) + 1; } }); return k; })(),
     player: { x: +p.x.toFixed(2), z: +p.z.toFixed(2), hp: Math.round(p.hp), maxHp: Math.round(p.maxHp), rawHp: p.hp, facing: +p.facing.toFixed(2), jumpY: +(p.jumpY || 0).toFixed(2) },
-    boss: B ? { alive: B.alive, hp: Math.round(B.hp), maxHp: Math.round(B.maxHp), scaleH: (B.model && B.maxHp > 0 ? 5.3 : 5.3), state: B.state, x: +B.x.toFixed(1), z: +B.z.toFixed(1), phase2: !!B.phase2, rageAura: !!G2._bossRageAura, intro: G2.bossIntro ? +G2.bossIntro.t.toFixed(2) : null, banner: (function(){ var e = document.getElementById('dgBossBanner'); return e && e.classList.contains('on') ? e.textContent : ''; })(), tele: B.tele ? { r: B.tele.r, inner: B.tele.inner || 0, x: +B.tele.x.toFixed(1), z: +B.tele.z.toFixed(1), t: +B.tele.t.toFixed(2) } : null } : null,
+    boss: B ? { alive: B.alive, hp: Math.round(B.hp), maxHp: Math.round(B.maxHp), scaleH: (B.model && B.maxHp > 0 ? 5.3 : 5.3), state: B.state, x: +B.x.toFixed(1), z: +B.z.toFixed(1), phase2: !!B.phase2, rageAura: !!G2._bossRageAura, goldAura: !!G2._bossGoldAura, intro: G2.bossIntro ? +G2.bossIntro.t.toFixed(2) : null, banner: (function(){ var e = document.getElementById('dgBossBanner'); return e && e.classList.contains('on') ? e.textContent : ''; })(), tele: B.tele ? { r: B.tele.r, inner: B.tele.inner || 0, x: +B.tele.x.toFixed(1), z: +B.tele.z.toFixed(1), t: +B.tele.t.toFixed(2) } : null } : null,
+    /* v112: 2페이즈 분노 폭발 예고 원·히트스톱·층 토스트 진단 */
+    rageWarn: G2.rageWarn ? { x: +G2.rageWarn.x.toFixed(1), z: +G2.rageWarn.z.toFixed(1), r: G2.rageWarn.r, t: +G2.rageWarn.t.toFixed(2), dur: G2.rageWarn.dur, visible: !!(G2.rageRing && G2.rageRing.visible) } : null,
+    rageRingVisible: !!(G2.rageRing && G2.rageRing.visible), lastRageWarn: G2.lastRageWarn || null, hitstopT: +(G2.hitstopT || 0).toFixed(3), floorToast: G2._lastFloorToast || null,
     bossDefeated: !!D.game.dungeon.bossDefeated, rareUnlocked: !!D.game.dungeon.rareUnlocked, cleared: D.game.dungeon.cleared || 0,
     floor: G2.floor || 1, theme: (G2.theme && G2.theme.ko) || '', themeKey: (G2.theme && G2.theme.key) || 'stone', nextFloor: (G2.floor || 1) + 1, bossHpMul: dgFloorMul(),
     chests: G2.chests.map(c => ({ x: +c.x.toFixed(1), z: +c.z.toFixed(1), opened: !!c.opened })), runRewards: G2.runRewards, bossResult: G2.bossResult,
