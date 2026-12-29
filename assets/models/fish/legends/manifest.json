@@ -1,0 +1,1091 @@
+{
+  "schema": "fantasy3d.fish-legends/v1",
+  "generatedAt": "2026-12-29T23:06:29+09:00",
+  "branch": "dev/pickle-v114-mint-sea-legends",
+  "base": {
+    "branch": "main",
+    "commit": "04e6e34227c913a293892753da5490214b04a20b",
+    "version": "?v=112"
+  },
+  "purpose": "Awesome Sea Legends 3D models (whale shark, orca, hammerhead shark, manta ray, common dolphin, giant Pacific octopus) for the Aquarium / sea-legend feature. Asset-only branch; no code touched.",
+  "naming": {
+    "primary (no suffix)": "mobile_lite — <3,500 triangles, <300KB, 512px embedded PBR textures, standard glTF 2.0 (no extensions). Use these for in-game mobile 60fps.",
+    "*_hd.glb": "source_hd — byte-identical CC0 GLB downloaded from Mint (18.6k–19.9k triangles, 1.1–1.9MB, 2048px PBR textures). Use for close-ups or re-derivation."
+  },
+  "source": {
+    "name": "Mint Free 3D Models — low-poly Ocean Animals collection",
+    "collectionUrl": "https://mint.gg/free-3d-models/collection/ocean-animals/low-poly",
+    "libraryLicenseStatement": "Every model in this library is dedicated to the public domain under CC0 1.0 Universal. Free for personal and commercial use, no attribution required.",
+    "license": "CC0 1.0 Universal",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "accountNeeded": false,
+    "verifiedHow": "Downloaded 2026-12-29 with plain HTTPS GET (no cookies/account): HTTP 200, Content-Type model/gltf-binary, byte sizes match the published file facts on each item page (e.g. whale-shark 1,378,332 bytes / 19,622 tris).",
+    "lowPolyVariantNote": "Mint also offers 500/1,200-triangle \"Low poly version\" variants on these pages, but those require a Mint sign-in (collection.md: \"Free with a Mint account\"); they were not used. The *_lite files here were derived locally from the free originals instead.",
+    "fallbackChecked": "getcarve.app (wildlife + underwater packs, CC0 1.0) was also fetched and verified (wildlife dolphin 152 tris/11KB, octopus 332/27KB; underwater manta ray 444 tris/59KB, shark 684/81KB, octopus 1,152/150KB). Not included: its blocky style clashes with these realistic models and it has no orca, whale shark, or hammerhead shark."
+  },
+  "summary": {
+    "totalFiles": 12,
+    "mobileLite": {
+      "whale_shark.glb": {
+        "bytes": 164916,
+        "triangles": 3048,
+        "dimensionsMeters": [
+          1.6685,
+          0.8086,
+          1.9016
+        ],
+        "sha256": "6e73092fd3481302df70909e9060475df9f8d5bf58e237f08622f96abf3a87d8"
+      },
+      "orca.glb": {
+        "bytes": 168692,
+        "triangles": 3050,
+        "dimensionsMeters": [
+          1.0508,
+          1.246,
+          1.8931
+        ],
+        "sha256": "4a9745be5277b291f872ebef1dee944ccd02c1046e10f4d759b969c57e77b952"
+      },
+      "hammerhead.glb": {
+        "bytes": 167808,
+        "triangles": 3050,
+        "dimensionsMeters": [
+          0.9894,
+          0.8216,
+          1.9129
+        ],
+        "sha256": "ef7b5830620507874cba2b08cac8c47043db1bd5c3c6844809169b3519b81ee1"
+      },
+      "manta_ray.glb": {
+        "bytes": 157340,
+        "triangles": 3050,
+        "dimensionsMeters": [
+          1.9125,
+          0.4354,
+          1.5698
+        ],
+        "sha256": "8bc0255cd95e9862f81b6be08d2ae750166a1e34f85ea37c7db65f15c6090843"
+      },
+      "dolphin.glb": {
+        "bytes": 143552,
+        "triangles": 3048,
+        "dimensionsMeters": [
+          1.1788,
+          1.5063,
+          1.8972
+        ],
+        "sha256": "d6e0feadb429d98d1bec2e1a9c8f27ef23294056fdc913274ef5b53fe0587db5"
+      },
+      "octopus.glb": {
+        "bytes": 226032,
+        "triangles": 2874,
+        "dimensionsMeters": [
+          1.8918,
+          1.3732,
+          1.49
+        ],
+        "sha256": "860fca008ff186c7b4972f3be5ed09782bb03cebdbe95d011e8b412bda5dcdeb"
+      }
+    },
+    "sourceHd": {
+      "whale_shark_hd.glb": {
+        "bytes": 1378332,
+        "triangles": 19622,
+        "dimensionsMeters": [
+          1.6693,
+          0.8089,
+          1.9048
+        ],
+        "sha256": "bc9f464338f7fdf2e14666812b09872740e0608132603a17147bc2f988ce48d0"
+      },
+      "orca_hd.glb": {
+        "bytes": 1328544,
+        "triangles": 19732,
+        "dimensionsMeters": [
+          1.0508,
+          1.246,
+          1.8931
+        ],
+        "sha256": "0fc1f009852083b550c4edf1e4c58f52ad49370d4ca48cf6df389f1ab15e796b"
+      },
+      "hammerhead_hd.glb": {
+        "bytes": 1558584,
+        "triangles": 19456,
+        "dimensionsMeters": [
+          0.9937,
+          0.8226,
+          1.9132
+        ],
+        "sha256": "f0a8698ea6f326001709b30addb586783d5bcadd075cbd0f80079b57f1af8522"
+      },
+      "manta_ray_hd.glb": {
+        "bytes": 1242004,
+        "triangles": 19924,
+        "dimensionsMeters": [
+          1.9142,
+          0.4361,
+          1.5698
+        ],
+        "sha256": "a8dbeaa533ebf3f11de3085dae97bc5002443c488ba3f69a21f3572d0e2e0c69"
+      },
+      "dolphin_hd.glb": {
+        "bytes": 1120028,
+        "triangles": 18618,
+        "dimensionsMeters": [
+          1.1796,
+          1.5064,
+          1.8979
+        ],
+        "sha256": "43b3af5ca6800e4ea4b35bbd40ff9b216bc96e8afeaff854a9360e5a06b53280"
+      },
+      "octopus_hd.glb": {
+        "bytes": 1945208,
+        "triangles": 19164,
+        "dimensionsMeters": [
+          1.8936,
+          1.377,
+          1.4901
+        ],
+        "sha256": "0578511d4711c79cf5b22d8f8f3b6fec9cec7e9cb5db379f3a7f11e7d8148976"
+      }
+    }
+  },
+  "files": {
+    "whale_shark_hd.glb": {
+      "species": {
+        "ko": "고래상어",
+        "en": "Whale Shark"
+      },
+      "role": "source_hd",
+      "description": "Whale Shark — unmodified original CC0 GLB as downloaded from Mint (realistic style, 2048px PBR textures).",
+      "sourceModel": "Whale Shark",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/whale-shark",
+      "downloadUrl": "https://mint.gg/free-3d-models/download/whale-shark.glb",
+      "downloadRequiresAccount": false,
+      "license": "CC0 1.0 Universal",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "style": "Realistic",
+      "sourceCreated": "2026-12-02",
+      "triangles": 19622,
+      "vertices": 12240,
+      "fileSizeBytes": 1378332,
+      "meshCount": 1,
+      "materialCount": 1,
+      "nodeCount": 1,
+      "animationCount": 0,
+      "textureCount": 3,
+      "textures": [
+        {
+          "name": "diffuse",
+          "mime": "image/jpeg",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 270013
+        },
+        {
+          "name": "orm",
+          "mime": "image/jpeg",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 191727
+        },
+        {
+          "name": "normal",
+          "mime": "image/jpeg",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 287519
+        }
+      ],
+      "materialSlots": [
+        "baseColorTexture",
+        "metallicRoughnessTexture",
+        "normalTexture"
+      ],
+      "boundingBoxMeters": {
+        "min": [
+          -0.8349,
+          -0.404,
+          -0.9572
+        ],
+        "max": [
+          0.8344,
+          0.4049,
+          0.9476
+        ]
+      },
+      "dimensionsMeters": [
+        1.6693,
+        0.8089,
+        1.9048
+      ],
+      "gltfVersion": 2,
+      "gltfExtensionsUsed": [],
+      "sha256": "bc9f464338f7fdf2e14666812b09872740e0608132603a17147bc2f988ce48d0",
+      "generator": "pygltflib@v1.16.5",
+      "derivation": null
+    },
+    "whale_shark.glb": {
+      "species": {
+        "ko": "고래상어",
+        "en": "Whale Shark"
+      },
+      "role": "mobile_lite",
+      "description": "Whale Shark — mobile-optimised derivative of the Mint CC0 original (whale_shark_hd.glb): ~3k tris, 512px PBR textures, <300KB.",
+      "sourceModel": "Whale Shark",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/whale-shark",
+      "downloadUrl": "https://mint.gg/free-3d-models/download/whale-shark.glb",
+      "downloadRequiresAccount": false,
+      "license": "CC0 1.0 Universal",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "style": "Realistic",
+      "sourceCreated": "2026-12-02",
+      "triangles": 3048,
+      "vertices": 2672,
+      "fileSizeBytes": 164916,
+      "meshCount": 1,
+      "materialCount": 1,
+      "nodeCount": 1,
+      "animationCount": 0,
+      "textureCount": 3,
+      "textures": [
+        {
+          "name": "diffuse",
+          "mime": "image/jpeg",
+          "width": 512,
+          "height": 512,
+          "bytes": 31762
+        },
+        {
+          "name": "orm",
+          "mime": "image/jpeg",
+          "width": 512,
+          "height": 512,
+          "bytes": 19599
+        },
+        {
+          "name": "normal",
+          "mime": "image/jpeg",
+          "width": 512,
+          "height": 512,
+          "bytes": 8202
+        }
+      ],
+      "materialSlots": [
+        "baseColorTexture",
+        "metallicRoughnessTexture",
+        "normalTexture"
+      ],
+      "boundingBoxMeters": {
+        "min": [
+          -0.8341,
+          -0.4037,
+          -0.9559
+        ],
+        "max": [
+          0.8344,
+          0.4049,
+          0.9457
+        ]
+      },
+      "dimensionsMeters": [
+        1.6685,
+        0.8086,
+        1.9016
+      ],
+      "gltfVersion": 2,
+      "gltfExtensionsUsed": [],
+      "sha256": "6e73092fd3481302df70909e9060475df9f8d5bf58e237f08622f96abf3a87d8",
+      "generator": "gltfpack 1.3",
+      "derivation": {
+        "from": "whale_shark_hd.glb",
+        "fromSha256": "bc9f464338f7fdf2e14666812b09872740e0608132603a17147bc2f988ce48d0",
+        "steps": [
+          "embedded JPEG textures downscaled 2048px -> 512px (PIL LANCZOS, JPEG quality 82)",
+          "gltfpack 1.3 -si 0.155 -noq (quadric mesh simplification to ~3,050 tris; no KHR extensions, floats kept)"
+        ],
+        "verified": "bbox within 0.2% of source, 1 mesh, 1 material, 3 embedded 512px JPEG PBR textures, 0 animations, no extensions"
+      }
+    },
+    "orca_hd.glb": {
+      "species": {
+        "ko": "범고래",
+        "en": "Orca"
+      },
+      "role": "source_hd",
+      "description": "Orca — unmodified original CC0 GLB as downloaded from Mint (realistic style, 2048px PBR textures).",
+      "sourceModel": "Orca",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/orca",
+      "downloadUrl": "https://mint.gg/free-3d-models/download/orca.glb",
+      "downloadRequiresAccount": false,
+      "license": "CC0 1.0 Universal",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "style": "Realistic",
+      "sourceCreated": "2026-11-24",
+      "triangles": 19732,
+      "vertices": 12608,
+      "fileSizeBytes": 1328544,
+      "meshCount": 1,
+      "materialCount": 1,
+      "nodeCount": 1,
+      "animationCount": 0,
+      "textureCount": 3,
+      "textures": [
+        {
+          "name": "diffuse",
+          "mime": "image/jpeg",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 228938
+        },
+        {
+          "name": "orm",
+          "mime": "image/jpeg",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 231634
+        },
+        {
+          "name": "normal",
+          "mime": "image/jpeg",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 225805
+        }
+      ],
+      "materialSlots": [
+        "baseColorTexture",
+        "metallicRoughnessTexture",
+        "normalTexture"
+      ],
+      "boundingBoxMeters": {
+        "min": [
+          -0.5261,
+          -0.6211,
+          -0.9454
+        ],
+        "max": [
+          0.5247,
+          0.6249,
+          0.9477
+        ]
+      },
+      "dimensionsMeters": [
+        1.0508,
+        1.246,
+        1.8931
+      ],
+      "gltfVersion": 2,
+      "gltfExtensionsUsed": [],
+      "sha256": "0fc1f009852083b550c4edf1e4c58f52ad49370d4ca48cf6df389f1ab15e796b",
+      "generator": "pygltflib@v1.16.5",
+      "derivation": null
+    },
+    "orca.glb": {
+      "species": {
+        "ko": "범고래",
+        "en": "Orca"
+      },
+      "role": "mobile_lite",
+      "description": "Orca — mobile-optimised derivative of the Mint CC0 original (orca_hd.glb): ~3k tris, 512px PBR textures, <300KB.",
+      "sourceModel": "Orca",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/orca",
+      "downloadUrl": "https://mint.gg/free-3d-models/download/orca.glb",
+      "downloadRequiresAccount": false,
+      "license": "CC0 1.0 Universal",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "style": "Realistic",
+      "sourceCreated": "2026-11-24",
+      "triangles": 3050,
+      "vertices": 2919,
+      "fileSizeBytes": 168692,
+      "meshCount": 1,
+      "materialCount": 1,
+      "nodeCount": 1,
+      "animationCount": 0,
+      "textureCount": 3,
+      "textures": [
+        {
+          "name": "diffuse",
+          "mime": "image/jpeg",
+          "width": 512,
+          "height": 512,
+          "bytes": 29374
+        },
+        {
+          "name": "orm",
+          "mime": "image/jpeg",
+          "width": 512,
+          "height": 512,
+          "bytes": 18016
+        },
+        {
+          "name": "normal",
+          "mime": "image/jpeg",
+          "width": 512,
+          "height": 512,
+          "bytes": 8036
+        }
+      ],
+      "materialSlots": [
+        "baseColorTexture",
+        "metallicRoughnessTexture",
+        "normalTexture"
+      ],
+      "boundingBoxMeters": {
+        "min": [
+          -0.5261,
+          -0.6211,
+          -0.9454
+        ],
+        "max": [
+          0.5247,
+          0.6249,
+          0.9477
+        ]
+      },
+      "dimensionsMeters": [
+        1.0508,
+        1.246,
+        1.8931
+      ],
+      "gltfVersion": 2,
+      "gltfExtensionsUsed": [],
+      "sha256": "4a9745be5277b291f872ebef1dee944ccd02c1046e10f4d759b969c57e77b952",
+      "generator": "gltfpack 1.3",
+      "derivation": {
+        "from": "orca_hd.glb",
+        "fromSha256": "0fc1f009852083b550c4edf1e4c58f52ad49370d4ca48cf6df389f1ab15e796b",
+        "steps": [
+          "embedded JPEG textures downscaled 2048px -> 512px (PIL LANCZOS, JPEG quality 82)",
+          "gltfpack 1.3 -si 0.155 -noq (quadric mesh simplification to ~3,050 tris; no KHR extensions, floats kept)"
+        ],
+        "verified": "bbox within 0.2% of source, 1 mesh, 1 material, 3 embedded 512px JPEG PBR textures, 0 animations, no extensions"
+      }
+    },
+    "hammerhead_hd.glb": {
+      "species": {
+        "ko": "귀상어",
+        "en": "Hammerhead Shark"
+      },
+      "role": "source_hd",
+      "description": "Hammerhead Shark — unmodified original CC0 GLB as downloaded from Mint (realistic style, 2048px PBR textures).",
+      "sourceModel": "Hammerhead Shark",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/hammerhead-shark",
+      "downloadUrl": "https://mint.gg/free-3d-models/download/hammerhead-shark.glb",
+      "downloadRequiresAccount": false,
+      "license": "CC0 1.0 Universal",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "style": "Realistic",
+      "sourceCreated": "2026-12-01",
+      "triangles": 19456,
+      "vertices": 12651,
+      "fileSizeBytes": 1558584,
+      "meshCount": 1,
+      "materialCount": 1,
+      "nodeCount": 1,
+      "animationCount": 0,
+      "textureCount": 3,
+      "textures": [
+        {
+          "name": "diffuse",
+          "mime": "image/jpeg",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 245050
+        },
+        {
+          "name": "orm",
+          "mime": "image/jpeg",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 350395
+        },
+        {
+          "name": "normal",
+          "mime": "image/jpeg",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 322905
+        }
+      ],
+      "materialSlots": [
+        "baseColorTexture",
+        "metallicRoughnessTexture",
+        "normalTexture"
+      ],
+      "boundingBoxMeters": {
+        "min": [
+          -0.4963,
+          -0.4093,
+          -0.9569
+        ],
+        "max": [
+          0.4974,
+          0.4133,
+          0.9563
+        ]
+      },
+      "dimensionsMeters": [
+        0.9937,
+        0.8226,
+        1.9132
+      ],
+      "gltfVersion": 2,
+      "gltfExtensionsUsed": [],
+      "sha256": "f0a8698ea6f326001709b30addb586783d5bcadd075cbd0f80079b57f1af8522",
+      "generator": "pygltflib@v1.16.5",
+      "derivation": null
+    },
+    "hammerhead.glb": {
+      "species": {
+        "ko": "귀상어",
+        "en": "Hammerhead Shark"
+      },
+      "role": "mobile_lite",
+      "description": "Hammerhead Shark — mobile-optimised derivative of the Mint CC0 original (hammerhead_hd.glb): ~3k tris, 512px PBR textures, <300KB.",
+      "sourceModel": "Hammerhead Shark",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/hammerhead-shark",
+      "downloadUrl": "https://mint.gg/free-3d-models/download/hammerhead-shark.glb",
+      "downloadRequiresAccount": false,
+      "license": "CC0 1.0 Universal",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "style": "Realistic",
+      "sourceCreated": "2026-12-01",
+      "triangles": 3050,
+      "vertices": 2913,
+      "fileSizeBytes": 167808,
+      "meshCount": 1,
+      "materialCount": 1,
+      "nodeCount": 1,
+      "animationCount": 0,
+      "textureCount": 3,
+      "textures": [
+        {
+          "name": "diffuse",
+          "mime": "image/jpeg",
+          "width": 512,
+          "height": 512,
+          "bytes": 23138
+        },
+        {
+          "name": "orm",
+          "mime": "image/jpeg",
+          "width": 512,
+          "height": 512,
+          "bytes": 25120
+        },
+        {
+          "name": "normal",
+          "mime": "image/jpeg",
+          "width": 512,
+          "height": 512,
+          "bytes": 6475
+        }
+      ],
+      "materialSlots": [
+        "baseColorTexture",
+        "metallicRoughnessTexture",
+        "normalTexture"
+      ],
+      "boundingBoxMeters": {
+        "min": [
+          -0.4941,
+          -0.4093,
+          -0.9569
+        ],
+        "max": [
+          0.4953,
+          0.4123,
+          0.956
+        ]
+      },
+      "dimensionsMeters": [
+        0.9894,
+        0.8216,
+        1.9129
+      ],
+      "gltfVersion": 2,
+      "gltfExtensionsUsed": [],
+      "sha256": "ef7b5830620507874cba2b08cac8c47043db1bd5c3c6844809169b3519b81ee1",
+      "generator": "gltfpack 1.3",
+      "derivation": {
+        "from": "hammerhead_hd.glb",
+        "fromSha256": "f0a8698ea6f326001709b30addb586783d5bcadd075cbd0f80079b57f1af8522",
+        "steps": [
+          "embedded JPEG textures downscaled 2048px -> 512px (PIL LANCZOS, JPEG quality 82)",
+          "gltfpack 1.3 -si 0.157 -noq (quadric mesh simplification to ~3,050 tris; no KHR extensions, floats kept)"
+        ],
+        "verified": "bbox within 0.2% of source, 1 mesh, 1 material, 3 embedded 512px JPEG PBR textures, 0 animations, no extensions"
+      }
+    },
+    "manta_ray_hd.glb": {
+      "species": {
+        "ko": "만타 가오리",
+        "en": "Manta Ray"
+      },
+      "role": "source_hd",
+      "description": "Manta Ray — unmodified original CC0 GLB as downloaded from Mint (realistic style, 2048px PBR textures).",
+      "sourceModel": "Manta Ray",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/giant-manta-ray",
+      "downloadUrl": "https://mint.gg/free-3d-models/download/giant-manta-ray.glb",
+      "downloadRequiresAccount": false,
+      "license": "CC0 1.0 Universal",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "style": "Realistic",
+      "sourceCreated": "2026-11-24",
+      "triangles": 19924,
+      "vertices": 12027,
+      "fileSizeBytes": 1242004,
+      "meshCount": 1,
+      "materialCount": 1,
+      "nodeCount": 1,
+      "animationCount": 0,
+      "textureCount": 3,
+      "textures": [
+        {
+          "name": "diffuse",
+          "mime": "image/jpeg",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 188042
+        },
+        {
+          "name": "orm",
+          "mime": "image/jpeg",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 159880
+        },
+        {
+          "name": "normal",
+          "mime": "image/jpeg",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 268202
+        }
+      ],
+      "materialSlots": [
+        "baseColorTexture",
+        "metallicRoughnessTexture",
+        "normalTexture"
+      ],
+      "boundingBoxMeters": {
+        "min": [
+          -0.9575,
+          -0.2174,
+          -0.7797
+        ],
+        "max": [
+          0.9567,
+          0.2187,
+          0.7901
+        ]
+      },
+      "dimensionsMeters": [
+        1.9142,
+        0.4361,
+        1.5698
+      ],
+      "gltfVersion": 2,
+      "gltfExtensionsUsed": [],
+      "sha256": "a8dbeaa533ebf3f11de3085dae97bc5002443c488ba3f69a21f3572d0e2e0c69",
+      "generator": "pygltflib@v1.16.5",
+      "derivation": null
+    },
+    "manta_ray.glb": {
+      "species": {
+        "ko": "만타 가오리",
+        "en": "Manta Ray"
+      },
+      "role": "mobile_lite",
+      "description": "Manta Ray — mobile-optimised derivative of the Mint CC0 original (manta_ray_hd.glb): ~3k tris, 512px PBR textures, <300KB.",
+      "sourceModel": "Manta Ray",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/giant-manta-ray",
+      "downloadUrl": "https://mint.gg/free-3d-models/download/giant-manta-ray.glb",
+      "downloadRequiresAccount": false,
+      "license": "CC0 1.0 Universal",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "style": "Realistic",
+      "sourceCreated": "2026-11-24",
+      "triangles": 3050,
+      "vertices": 2743,
+      "fileSizeBytes": 157340,
+      "meshCount": 1,
+      "materialCount": 1,
+      "nodeCount": 1,
+      "animationCount": 0,
+      "textureCount": 3,
+      "textures": [
+        {
+          "name": "diffuse",
+          "mime": "image/jpeg",
+          "width": 512,
+          "height": 512,
+          "bytes": 25755
+        },
+        {
+          "name": "orm",
+          "mime": "image/jpeg",
+          "width": 512,
+          "height": 512,
+          "bytes": 15131
+        },
+        {
+          "name": "normal",
+          "mime": "image/jpeg",
+          "width": 512,
+          "height": 512,
+          "bytes": 8819
+        }
+      ],
+      "materialSlots": [
+        "baseColorTexture",
+        "metallicRoughnessTexture",
+        "normalTexture"
+      ],
+      "boundingBoxMeters": {
+        "min": [
+          -0.9575,
+          -0.2171,
+          -0.7797
+        ],
+        "max": [
+          0.9551,
+          0.2183,
+          0.7901
+        ]
+      },
+      "dimensionsMeters": [
+        1.9125,
+        0.4354,
+        1.5698
+      ],
+      "gltfVersion": 2,
+      "gltfExtensionsUsed": [],
+      "sha256": "8bc0255cd95e9862f81b6be08d2ae750166a1e34f85ea37c7db65f15c6090843",
+      "generator": "gltfpack 1.3",
+      "derivation": {
+        "from": "manta_ray_hd.glb",
+        "fromSha256": "a8dbeaa533ebf3f11de3085dae97bc5002443c488ba3f69a21f3572d0e2e0c69",
+        "steps": [
+          "embedded JPEG textures downscaled 2048px -> 512px (PIL LANCZOS, JPEG quality 82)",
+          "gltfpack 1.3 -si 0.153 -noq (quadric mesh simplification to ~3,050 tris; no KHR extensions, floats kept)"
+        ],
+        "verified": "bbox within 0.2% of source, 1 mesh, 1 material, 3 embedded 512px JPEG PBR textures, 0 animations, no extensions"
+      }
+    },
+    "dolphin_hd.glb": {
+      "species": {
+        "ko": "돌고래",
+        "en": "Common Dolphin"
+      },
+      "role": "source_hd",
+      "description": "Common Dolphin — unmodified original CC0 GLB as downloaded from Mint (realistic style, 2048px PBR textures).",
+      "sourceModel": "Common Dolphin",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/common-dolphin",
+      "downloadUrl": "https://mint.gg/free-3d-models/download/common-dolphin.glb",
+      "downloadRequiresAccount": false,
+      "license": "CC0 1.0 Universal",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "style": "Realistic",
+      "sourceCreated": "2026-12-05",
+      "triangles": 18618,
+      "vertices": 11381,
+      "fileSizeBytes": 1120028,
+      "meshCount": 1,
+      "materialCount": 1,
+      "nodeCount": 1,
+      "animationCount": 0,
+      "textureCount": 3,
+      "textures": [
+        {
+          "name": "diffuse",
+          "mime": "image/jpeg",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 166281
+        },
+        {
+          "name": "orm",
+          "mime": "image/jpeg",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 196661
+        },
+        {
+          "name": "normal",
+          "mime": "image/jpeg",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 167546
+        }
+      ],
+      "materialSlots": [
+        "baseColorTexture",
+        "metallicRoughnessTexture",
+        "normalTexture"
+      ],
+      "boundingBoxMeters": {
+        "min": [
+          -0.5921,
+          -0.7513,
+          -0.947
+        ],
+        "max": [
+          0.5875,
+          0.7551,
+          0.9509
+        ]
+      },
+      "dimensionsMeters": [
+        1.1796,
+        1.5064,
+        1.8979
+      ],
+      "gltfVersion": 2,
+      "gltfExtensionsUsed": [],
+      "sha256": "43b3af5ca6800e4ea4b35bbd40ff9b216bc96e8afeaff854a9360e5a06b53280",
+      "generator": "pygltflib@v1.16.5",
+      "derivation": null
+    },
+    "dolphin.glb": {
+      "species": {
+        "ko": "돌고래",
+        "en": "Common Dolphin"
+      },
+      "role": "mobile_lite",
+      "description": "Common Dolphin — mobile-optimised derivative of the Mint CC0 original (dolphin_hd.glb): ~3k tris, 512px PBR textures, <300KB.",
+      "sourceModel": "Common Dolphin",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/common-dolphin",
+      "downloadUrl": "https://mint.gg/free-3d-models/download/common-dolphin.glb",
+      "downloadRequiresAccount": false,
+      "license": "CC0 1.0 Universal",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "style": "Realistic",
+      "sourceCreated": "2026-12-05",
+      "triangles": 3048,
+      "vertices": 2668,
+      "fileSizeBytes": 143552,
+      "meshCount": 1,
+      "materialCount": 1,
+      "nodeCount": 1,
+      "animationCount": 0,
+      "textureCount": 3,
+      "textures": [
+        {
+          "name": "diffuse",
+          "mime": "image/jpeg",
+          "width": 512,
+          "height": 512,
+          "bytes": 21039
+        },
+        {
+          "name": "orm",
+          "mime": "image/jpeg",
+          "width": 512,
+          "height": 512,
+          "bytes": 12818
+        },
+        {
+          "name": "normal",
+          "mime": "image/jpeg",
+          "width": 512,
+          "height": 512,
+          "bytes": 4470
+        }
+      ],
+      "materialSlots": [
+        "baseColorTexture",
+        "metallicRoughnessTexture",
+        "normalTexture"
+      ],
+      "boundingBoxMeters": {
+        "min": [
+          -0.5914,
+          -0.7513,
+          -0.9463
+        ],
+        "max": [
+          0.5875,
+          0.755,
+          0.9509
+        ]
+      },
+      "dimensionsMeters": [
+        1.1788,
+        1.5063,
+        1.8972
+      ],
+      "gltfVersion": 2,
+      "gltfExtensionsUsed": [],
+      "sha256": "d6e0feadb429d98d1bec2e1a9c8f27ef23294056fdc913274ef5b53fe0587db5",
+      "generator": "gltfpack 1.3",
+      "derivation": {
+        "from": "dolphin_hd.glb",
+        "fromSha256": "43b3af5ca6800e4ea4b35bbd40ff9b216bc96e8afeaff854a9360e5a06b53280",
+        "steps": [
+          "embedded JPEG textures downscaled 2048px -> 512px (PIL LANCZOS, JPEG quality 82)",
+          "gltfpack 1.3 -si 0.164 -noq (quadric mesh simplification to ~3,050 tris; no KHR extensions, floats kept)"
+        ],
+        "verified": "bbox within 0.2% of source, 1 mesh, 1 material, 3 embedded 512px JPEG PBR textures, 0 animations, no extensions"
+      }
+    },
+    "octopus_hd.glb": {
+      "species": {
+        "ko": "대왕문어",
+        "en": "Giant Pacific Octopus"
+      },
+      "role": "source_hd",
+      "description": "Giant Pacific Octopus — unmodified original CC0 GLB as downloaded from Mint (realistic style, 2048px PBR textures).",
+      "sourceModel": "Giant Pacific Octopus",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/giant-pacific-octopus",
+      "downloadUrl": "https://mint.gg/free-3d-models/download/giant-pacific-octopus.glb",
+      "downloadRequiresAccount": false,
+      "license": "CC0 1.0 Universal",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "style": "Realistic",
+      "sourceCreated": "2026-12-05",
+      "triangles": 19164,
+      "vertices": 15245,
+      "fileSizeBytes": 1945208,
+      "meshCount": 1,
+      "materialCount": 1,
+      "nodeCount": 1,
+      "animationCount": 0,
+      "textureCount": 3,
+      "textures": [
+        {
+          "name": "diffuse",
+          "mime": "image/jpeg",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 445115
+        },
+        {
+          "name": "orm",
+          "mime": "image/jpeg",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 364634
+        },
+        {
+          "name": "normal",
+          "mime": "image/jpeg",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 415723
+        }
+      ],
+      "materialSlots": [
+        "baseColorTexture",
+        "metallicRoughnessTexture",
+        "normalTexture"
+      ],
+      "boundingBoxMeters": {
+        "min": [
+          -0.9463,
+          -0.6877,
+          -0.748
+        ],
+        "max": [
+          0.9472,
+          0.6894,
+          0.7421
+        ]
+      },
+      "dimensionsMeters": [
+        1.8936,
+        1.377,
+        1.4901
+      ],
+      "gltfVersion": 2,
+      "gltfExtensionsUsed": [],
+      "sha256": "0578511d4711c79cf5b22d8f8f3b6fec9cec7e9cb5db379f3a7f11e7d8148976",
+      "generator": "pygltflib@v1.16.5",
+      "derivation": null
+    },
+    "octopus.glb": {
+      "species": {
+        "ko": "대왕문어",
+        "en": "Giant Pacific Octopus"
+      },
+      "role": "mobile_lite",
+      "description": "Giant Pacific Octopus — mobile-optimised derivative of the Mint CC0 original (octopus_hd.glb): ~3k tris, 512px PBR textures, <300KB.",
+      "sourceModel": "Giant Pacific Octopus",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/giant-pacific-octopus",
+      "downloadUrl": "https://mint.gg/free-3d-models/download/giant-pacific-octopus.glb",
+      "downloadRequiresAccount": false,
+      "license": "CC0 1.0 Universal",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "style": "Realistic",
+      "sourceCreated": "2026-12-05",
+      "triangles": 2874,
+      "vertices": 3849,
+      "fileSizeBytes": 226032,
+      "meshCount": 1,
+      "materialCount": 1,
+      "nodeCount": 1,
+      "animationCount": 0,
+      "textureCount": 3,
+      "textures": [
+        {
+          "name": "diffuse",
+          "mime": "image/jpeg",
+          "width": 512,
+          "height": 512,
+          "bytes": 44957
+        },
+        {
+          "name": "orm",
+          "mime": "image/jpeg",
+          "width": 512,
+          "height": 512,
+          "bytes": 24177
+        },
+        {
+          "name": "normal",
+          "mime": "image/jpeg",
+          "width": 512,
+          "height": 512,
+          "bytes": 14918
+        }
+      ],
+      "materialSlots": [
+        "baseColorTexture",
+        "metallicRoughnessTexture",
+        "normalTexture"
+      ],
+      "boundingBoxMeters": {
+        "min": [
+          -0.9456,
+          -0.6865,
+          -0.7479
+        ],
+        "max": [
+          0.9462,
+          0.6867,
+          0.7421
+        ]
+      },
+      "dimensionsMeters": [
+        1.8918,
+        1.3732,
+        1.49
+      ],
+      "gltfVersion": 2,
+      "gltfExtensionsUsed": [],
+      "sha256": "860fca008ff186c7b4972f3be5ed09782bb03cebdbe95d011e8b412bda5dcdeb",
+      "generator": "gltfpack 1.3",
+      "derivation": {
+        "from": "octopus_hd.glb",
+        "fromSha256": "0578511d4711c79cf5b22d8f8f3b6fec9cec7e9cb5db379f3a7f11e7d8148976",
+        "steps": [
+          "embedded JPEG textures downscaled 2048px -> 512px (PIL LANCZOS, JPEG quality 82)",
+          "gltfpack 1.3 -si 0.15 -se 0.05 -noq (quadric mesh simplification; error limit raised to 0.05 because default 0.01 stopped at 4,234 tris; no KHR extensions, floats kept)"
+        ],
+        "verified": "bbox within 0.2% of source, 1 mesh, 1 material, 3 embedded 512px JPEG PBR textures, 0 animations, no extensions"
+      }
+    }
+  }
+}
