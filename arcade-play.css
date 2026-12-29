@@ -4146,3 +4146,91 @@ html body #poke #pokeNext { align-self: center !important; margin: 0 0 0 2px !im
 /* 좌상단 목표 칩 노란 점 좌우 여백 살짝 여유 (#56600 덤) */
 html body:is(.mode-field, .mode-dungeon) #hudTL #questLine, html body #hudTL #questLine { padding-left: 14px !important; gap: 7px !important; }
 html body:is(.mode-field, .mode-dungeon) #hudTL #questLine i, html body #hudTL #questLine i { margin: 0 1px 0 0 !important; }
+
+/* ================================================================ v110 (?v=110) — 본게임 전체 메뉴 · 가방 · 상점 · 오락실 허브 1톤 마감 + 도감 공룡 3D 미리보기
+   기준: docs/DESIGN-RULES.md — 웜 크림 #FAF8F4 · 딥틸 #1E5B52 · border 0 · backdrop-filter none · 하단 버튼 립 제거 · 잘난체 광학 수직 중앙 · 12px 이상 */
+/* ① 가방 — 탭 글씨 광학 수직 중앙(패딩 0 · 높이 40) + '최적 장착' 하단 립 제거 + 공룡 이름 2줄 정렬 통일 */
+html body #bagModal .bag-tab{
+  padding:0!important; height:40px!important; min-height:40px!important; align-items:center!important; line-height:1!important;
+}
+html body #bagModal .bag-hero .bh-btns #bagAutoEquipBtn.v9-btn,
+html body #bagModal .bag-hero .bh-btns .v9-btn.solid{ box-shadow:none!important; }
+html body #bagModal .bag-hero .bh-btns #bagAutoEquipBtn.v9-btn:active{ transform:none!important; }
+html body #bagModal .bag-pet b{
+  display:flex!important; align-items:center!important; justify-content:center!important; text-align:center!important;
+  min-height:2.3em!important; line-height:1.15!important; font-size:12px!important; letter-spacing:-.3px!important;
+  word-break:keep-all!important; overflow-wrap:anywhere!important; margin:0!important; padding:0 1px!important;
+}
+/* ② 상점 — 탭 글씨 광학 수직 중앙(위/아래 패딩 5px 균형) */
+html body #shopModal .shop-tab{ padding:5px 0!important; line-height:1.2!important; }
+
+/* 03 오락실 허브 — 캄 크롬(Calm Chrome): 게임별 파스텔 카드·보라/주황/분홍 버튼 → 웜 크림 #FAF8F4 · 딥틸 #1E5B52 1톤 */
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row,
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row.g-tileking,
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row.g-aqua,
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row.g-rush,
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row.g-survival,
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row.g-match3{
+  --accent:#1E5B52!important; --tint:#FAF8F4!important; --gc:#1E5B52!important;
+  background:#FAF8F4!important; background-image:none!important;
+  border:0!important; box-shadow:none!important;
+}
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row.open{ box-shadow:inset 0 0 0 2px #1E5B52!important; }
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-badge,
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-badge[class*="b-"]{ color:#1E5B52!important; background:none!important; }
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-qtag{ color:#1E5B52!important; }
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-en{ color:#6E787C!important; }
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-chip{ background:#F3EFE8!important; color:#232B2E!important; box-shadow:none!important; }
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-thumb{ background:#F3EFE8!important; box-shadow:none!important; }
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-thumb-stars{ background:#1E5B52!important; color:#FCFAF7!important; box-shadow:none!important; }
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-act .v98-play{
+  background:#1E5B52!important; background-image:none!important; color:#FCFAF7!important;
+  border:0!important; box-shadow:none!important; text-shadow:none!important;
+}
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-act .v98-play:active{ background:#16453F!important; transform:none!important; box-shadow:none!important; }
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-act .v98-more,
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-act .v101-rm-btn,
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-toggle-stages{
+  background:#F3EFE8!important; background-image:none!important; color:#1E5B52!important; border:0!important; box-shadow:none!important;
+}
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-act button:active{ transform:none!important; box-shadow:none!important; }
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-stage{ background:#F3EFE8!important; color:#232B2E!important; box-shadow:none!important; border:0!important; }
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-stage.done,
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-stage.route-next{ background:#E6F5F3!important; color:#1E5B52!important; }
+/* 플레이 모드 2버튼 — 390~560px 에서도 라벨 숨기고 50:50 한 줄 (이전 389px 이하에서만 적용돼 390px 에서 두 번째 버튼이 다음 줄로 떨어지던 것) */
+@media (max-width:560px){
+  html body #arcadeHubModal #arcadeBody .arc-mode-row > span:first-child{ display:none!important; }
+  html body #arcadeHubModal #arcadeBody .arc-mode-row.v98-mode-row{ display:grid!important; grid-template-columns:1fr 1fr!important; gap:8px!important; align-items:center!important; }
+  html body #arcadeHubModal #arcadeBody .v98-mode-row .arc-mode{ width:100%!important; min-width:0!important; padding:0 8px!important; }
+}
+html body #arcadeHubModal #arcadeBody .v98-mode-row .arc-mode.on{ background:#1E5B52!important; color:#FCFAF7!important; box-shadow:none!important; }
+
+/* ④ 도감 공룡 6종 — 3D 회전 미리보기(104px) · 설명 · 획득처(던전·설원·알) */
+html body #codexModal .cd-hero .cd-pet3d{
+  width:104px!important; height:104px!important; flex:0 0 104px!important; border-radius:18px!important;
+  background:radial-gradient(circle at 50% 34%, #E6F5F3 0%, #F3EFE8 60%, #E7E1D8 100%)!important;
+  overflow:hidden!important; position:relative!important; display:block!important;
+  box-shadow:inset 0 0 0 1px rgba(30,91,82,.12)!important; box-sizing:border-box!important;
+}
+html body #codexModal .cd-hero .cd-pet3d canvas{ width:100%!important; height:100%!important; display:block!important; touch-action:none!important; cursor:grab!important; }
+html body #codexModal .cd-hero .cd-pet3d canvas:active{ cursor:grabbing!important; }
+html body #codexModal .cd-hero .cd-pet3d::after{
+  content:'3D'; position:absolute!important; right:6px!important; bottom:5px!important; pointer-events:none!important;
+  font-size:12px!important; font-weight:900!important; line-height:1!important; letter-spacing:.2px!important;
+  color:#1E5B52!important; background:rgba(252,250,247,.9)!important; border-radius:999px!important; padding:3px 6px!important;
+}
+html body #codexModal .cd-dino{ display:flex!important; flex-direction:column!important; gap:8px!important; }
+html body #codexModal .cd-dino-desc{
+  background:#FCFAF7!important; border-radius:12px!important; padding:9px 11px!important;
+  font-size:12.5px!important; font-weight:700!important; line-height:1.5!important; color:#232B2E!important; word-break:keep-all!important;
+}
+html body #codexModal .cd-dino-acq{ display:grid!important; grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:6px!important; }
+html body #codexModal .cd-aq{
+  background:#FCFAF7!important; border-radius:12px!important; padding:7px 5px!important;
+  display:flex!important; flex-direction:column!important; align-items:center!important; gap:3px!important; text-align:center!important;
+}
+html body #codexModal .cd-aq b{ font-size:12.5px!important; font-weight:900!important; color:#1E5B52!important; line-height:1.1!important; }
+html body #codexModal .cd-aq em{ font-style:normal!important; font-size:12px!important; font-weight:700!important; color:#6E787C!important; line-height:1.25!important; word-break:keep-all!important; }
+html body #codexModal .cd-btn.on{ box-shadow:none!important; background:#1E5B52!important; color:#FCFAF7!important; }
+/* ⑤ 전체 메뉴 열림 동안 전투 퀵슬롯(물약/간식/부적) 숨김 — v105Quick 이 메뉴 1행 아이콘 위를 덮던 겹침 완치 */
+html body:has(#hudMenu.open) #v105Quick{ opacity:0!important; pointer-events:none!important; }

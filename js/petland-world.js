@@ -276,6 +276,30 @@ W.makePet = function(key, opt){
   const model = THREE.SkeletonUtils.clone(g.scene);
   model.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(model);
+  /* v110: 공룡 6종(GL 스킨드 메시)은 바인드 박스가 실제 본 포즈 크기와 달라 makePet 높이 정규화가 2~20m 로 폭주하던 문제 완치 —
+     본 포즈로 정점을 실제 스키닝해 경계를 실측(velociraptor 2.02 · triceratops 2.86 · stegosaurus 3.50 · parasaurolophus 1.92 · trex 4.89 · apatosaurus 3.67) */
+  if (def && def.dino) {
+    try {
+      let hasSkin = false; model.traverse(o => { if (o.isSkinnedMesh) hasSkin = true; });
+      if (hasSkin) {
+        const tmin = [Infinity, Infinity, Infinity], tmax = [-Infinity, -Infinity, -Infinity]; const tv = new THREE.Vector3();
+        model.traverse(o => {
+          if (!o.isMesh) return;
+          if (o.isSkinnedMesh) { try { o.skeleton && o.skeleton.update && o.skeleton.update(); } catch (e) {} }
+          const pos = o.geometry && o.geometry.attributes && o.geometry.attributes.position; if (!pos) return;
+          const step = Math.max(1, Math.floor(pos.count / 300));
+          for (let i = 0; i < pos.count; i += step) {
+            tv.fromBufferAttribute(pos, i);
+            if (o.isSkinnedMesh) { if (o.applyBoneTransform) o.applyBoneTransform(i, tv); else if (o.boneTransform) o.boneTransform(i, tv); }
+            tv.applyMatrix4(o.matrixWorld);
+            if (tv.x < tmin[0]) tmin[0] = tv.x; if (tv.y < tmin[1]) tmin[1] = tv.y; if (tv.z < tmin[2]) tmin[2] = tv.z;
+            if (tv.x > tmax[0]) tmax[0] = tv.x; if (tv.y > tmax[1]) tmax[1] = tv.y; if (tv.z > tmax[2]) tmax[2] = tv.z;
+          }
+        });
+        if (isFinite(tmin[1]) && tmax[1] > tmin[1] + 0.001) { box.min.set(tmin[0], tmin[1], tmin[2]); box.max.set(tmax[0], tmax[1], tmax[2]); }
+      }
+    } catch (e) {}
+  }
   const rawH = Math.max(0.01, box.max.y - box.min.y);
   const targetH = (opt.height || 0.80) * (opt.rarityScale != null ? opt.rarityScale : rar.scale) * (opt.scale || 1);
   const s = targetH / rawH;
@@ -311,6 +335,7 @@ W.makePet = function(key, opt){
   const group = new THREE.Group(); group.add(model);
   const api = {
     key, def, group, model, mixer, actions, height: targetH, scale: s, mats, rawH, uri: !!opt.noFsm,
+    bounds: { w: (box.max.x - box.min.x) * s, h: (box.max.y - box.min.y) * s, d: (box.max.z - box.min.z) * s, cx: ((box.min.x + box.max.x) / 2) * s, cz: ((box.min.z + box.max.z) / 2) * s, minY: box.min.y * s },
     cur: 'idle', state: 'idle', prevState: 'idle', stateT: 0, flashT: 0, flashColor: 0xffffff, fidgetT: 2 + Math.random() * 4, fidget: 0,
     _onFinished: null,
     /* low-level clip play with phase-synced crossFadeFrom */

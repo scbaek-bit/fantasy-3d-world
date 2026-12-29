@@ -92,6 +92,8 @@ function startGame(gameId, stage, opts){
 W.arcadeStart = startGame;
 W.arcadeQuit = function(){
   const wasSv = AR.active === 'survival';
+  const wasRush = AR.active === 'rush';
+  if (wasRush) { try { rushEndCleanup(); } catch (e) {} } /* v110: 러시 이탈 시 이번 판 게이트·오크통·무기 소품 GPU 자원 해제 */
   try { if (W.stopMatch3) W.stopMatch3(); } catch (e) {}
   try { if (W.stopSuika) W.stopSuika(); } catch (e) {}
   try { if (W.stopMole) W.stopMole(); } catch (e) {}
@@ -297,19 +299,32 @@ function rushWeaponProp(wid){
   g.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
   return g;
 }
+/* v110: 러시 무기 소품·게이트·오크통의 지오메트리/재질/캔버스 텍스처 즉시 해제 (재입장 반복 시 GPU 누수 0) */
+function rushDisposeObj(root){
+  try { root.traverse(o => { if (o.geometry) { try { o.geometry.dispose(); } catch (e) {} }
+    const m = o.material; if (m) { (Array.isArray(m) ? m : [m]).forEach(mm => { try { mm.dispose(); } catch (e) {} }); } }); } catch (e) {}
+}
+/* 러시 판 종료/이탈 시 이번 판 전용 GPU 자원 정리 */
+function rushEndCleanup(){
+  const R = AR.rush; if (!R) return;
+  try { if (R.gates) { R.gates.forEach(disposeGate); R.gates = []; } } catch (e) {}
+  try { if (R.hazards) { R.hazards.forEach(disposeHazard); R.hazards = []; } } catch (e) {}
+  try { if (R.leader) { if (R.leader._rushW) rushDisposeObj(R.leader._rushW); if (R.leader.group && R.leader.group.parent) R.leader.group.parent.remove(R.leader.group); if (R.leader.dispose) R.leader.dispose(); R.leader = null; } } catch (e) {}
+  try { if (R.squadPool) for (const q of R.squadPool) { if (q && q.pet && q.pet._rushW) { try { q.pet._rushW.parent && q.pet._rushW.parent.remove(q.pet._rushW); } catch (e) {} rushDisposeObj(q.pet._rushW); q.pet._rushW = null; q.pet._rushWKey = null; } } } catch (e) {}
+}
 /* 히어로 손(handslotr)에 러시 무기 장착 — 기존 무기 소품은 숨김 */
 function rushAttachWeapon(hero, wid){
   if (!hero || !hero.group) return;
   try {
-    if (hero._rushW) { try { hero._rushW.parent && hero._rushW.parent.remove(hero._rushW); } catch (e) {} hero._rushW = null; }
     const key = wid || 'orb';
-    if (hero._rushWKey === key && hero._rushW) return;
+    if (hero._rushW && hero._rushWKey === key) return; /* v110: 같은 무기면 재사용 — 이전엔 체크 전에 _rushW 를 null 로 만들어 매번 새 지오메트리 3개씩 생성·누수 */
+    if (hero._rushW) { try { hero._rushW.parent && hero._rushW.parent.remove(hero._rushW); } catch (e) {} rushDisposeObj(hero._rushW); hero._rushW = null; }
     hero._rushWKey = key;
     if (hero.prop) hero.prop.visible = false;
     if (hero.propL) hero.propL.visible = false;
     const wobj = rushWeaponProp(key); wobj.name = 'rush_weapon';
     /* v104(#56473): 분대 LOD — 분대원 무기 소품도 경량 Lambert(그림자 OFF), 리더만 원래 PBR 유지 */
-    if (hero._rushLite || hero.lite) { try { wobj.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; const sm = o.material; if (sm && sm.isMeshStandardMaterial) { const lm = new THREE.MeshLambertMaterial({ color: sm.color ? sm.color.getHex() : 0xffffff }); if (sm.emissive) { lm.emissive = sm.emissive.clone(); lm.emissiveIntensity = Math.min(1, sm.emissiveIntensity || 0.5); } o.material = lm; } } }); } catch (e) {} }
+    if (hero._rushLite || hero.lite) { try { wobj.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; const sm = o.material; if (sm && sm.isMeshStandardMaterial) { const lm = new THREE.MeshLambertMaterial({ color: sm.color ? sm.color.getHex() : 0xffffff }); if (sm.emissive) { lm.emissive = sm.emissive.clone(); lm.emissiveIntensity = Math.min(1, sm.emissiveIntensity || 0.5); } o.material = lm; try { sm.dispose(); } catch (e) {} } } }); } catch (e) {} }
     /* v56(기준표 §14-5): 무기별 손끝 글로우 — 티어 색이 손에 든 무기에서도 번쩍인다 */
     try { const wcol = (RUSH_WEAPONS[key] && RUSH_WEAPONS[key].col) || 0xffb23a; const wgl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx && W.ASSETS.vfx.light_01 || null, color: wcol, transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending })); wgl.position.set(0, 0.92, 0.04); wgl.scale.setScalar(0.8); wobj.add(wgl); } catch (e) {}
     let bone = hero.boneR || null;
@@ -651,7 +666,7 @@ function rushMakeBarrel(x0){
   R.hazards.push(h); return h;
 }
 function disposeHazard(h){
-  try { const sc = AR.rush.scene; if (sc) sc.remove(h.group); h.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); } catch (e) {}
+  try { const sc = AR.rush.scene; if (sc) sc.remove(h.group); h.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); try { if (h.hpTex) { h.hpTex.dispose(); h.hpTex = null; } } catch (e) {} } catch (e) {}
 }
 /* ================================================================ v99(#55578): 거대 가로 오크통 보상 배럴 — 512px 나무 판자 · 흰 HP 숫자 · 초록 외곽선 보상 아이콘 */
 function rushOakTex(){
@@ -1092,7 +1107,7 @@ function startRush(stage){
   R.od = 0; R.odT = 0; R.odCount = 0; R.odCoins = 0;
   rushBuildPlan(R, cfg, stage);
   // v50(#48609·#48619): 리더 = 큐브 펫 → 실제 3D 영웅 GLB(플레이어 클래스, 달리기 모션)
-  if (R.leader) { try { R.scene.remove(R.leader.group); if (R.leader.dispose) R.leader.dispose(); } catch (e) {} R.leader = null; }
+  if (R.leader) { try { R.scene.remove(R.leader.group); if (R.leader._rushW) rushDisposeObj(R.leader._rushW); if (R.leader.dispose) R.leader.dispose(); } catch (e) {} R.leader = null; }
   const leadCls = (D.game.hero && D.game.hero.cls) || 'knight';
   const heroLead = W.makeClassHero ? W.makeClassHero(leadCls, { height: 1.55 }) : null;
   if (heroLead) { R.scene.add(heroLead.group); heroLead.isHero = true; heroLead.play('Running_A', 1.15); R.leader = heroLead; R.leaderCls = leadCls; R.squadColor = new THREE.Color(0xffd45e); }
