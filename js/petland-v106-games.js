@@ -516,7 +516,7 @@ function aqStart(stage, opts){
     /* v75(#53490): 랜덤 영문 닉네임 — 시작 시 섞은 풀(nickBag)에서 중복 없이 뽑고, 사용 기록(nickUsed)으로 한 판 내 재등장을 막는다 */
     nickBag: aqNickShuffle(AQ_NICK_POOL), nickUsed: Object.create(null),
     combo: 0, comboT: 0, bestCombo: 0, eats: 0, goldEats: 0, rivalEats: 0, levelUps: 0,
-    feverT: 0, boostT: 0, boostCd: 0, boostEnergy: AQ_BOOST_MAX, boostHold: false, boostHoldId: null, boostDownAt: 0, boostMinT: 0, boostLocked: false, _boostWas: false,
+    feverT: 0, boostT: 0, boostCd: 0, boostEnergy: AQ_BOOST_MAX, boostHold: false, boostHoldId: null, boostDownAt: 0, boostMinT: 0, boostBurstMax: 0, boostLocked: false, _boostWas: false,
     frenzy: false, wasFrenzy: false, fzRemain: 0, fzNext: 0, fzGauge: 0, frenzyT: 0, frenzyN: 0, shellT: rnd(AQ_SHELL_EVERY[0], AQ_SHELL_EVERY[1]), shellN: 0, shellEaten: 0,
     spawnT: 0, goldT: 5, bubbleT: 0, banner: null, shake: 0, flash: 0,
     /* v50: 스폰 보호 2.5초 · 경고 팝 쿨다운 0.9초 · 위험 배너 쿨다운 · 순위표 스크롤 */
@@ -676,6 +676,7 @@ function aqBoost(G){
   if ((G.boostEnergy == null ? AQ_BOOST_MAX : G.boostEnergy) <= AQ_BOOST_MIN_E) { try { V96.sfx('err'); } catch (e) {} return false; }
   if (G.boostEnergy == null) G.boostEnergy = AQ_BOOST_MAX;
   G.boostMinT = Math.min(AQ_BOOST_T, G.boostEnergy);
+  G.boostBurstMax = G.boostMinT; /* v97(#55482 메모): 1.15s 탭 버스트의 전체 길이 — HUD t/tMax 가 실제 남은 버스트 시간과 일치하도록 */
   G.boostLocked = false;
   return true;
 }
@@ -696,13 +697,26 @@ function aqBoostHoldRelease(G, pid){
   const wasHold = !!G.boostHold;
   G.boostHold = false; G.boostHoldId = null; G.boostLocked = false;
   /* 짧은 탭(0.24초 미만)은 기존처럼 1.15초 버스트로 이어 준다 · 길게 누르고 떼면 그 자리에서 종료 */
-  if (wasHold && held < AQ_BOOST_TAP_HELD && (G.boostEnergy || 0) > 0.02) G.boostMinT = Math.max(G.boostMinT || 0, Math.min(AQ_BOOST_T, G.boostEnergy));
+  if (wasHold && held < AQ_BOOST_TAP_HELD && (G.boostEnergy || 0) > 0.02) {
+    const bt = Math.min(AQ_BOOST_T, G.boostEnergy);
+    if (bt > (G.boostMinT || 0)) { G.boostMinT = bt; G.boostBurstMax = bt; }
+  }
 }
 /* 황금 보물 조개 등 즉시 속도 버스트 — 에너지 풀을 채우고 sec 초 무료 부스트 */
 function aqBoostGift(G, sec){
   if (!G) return;
   G.boostEnergy = AQ_BOOST_MAX; G.boostHold = false; G.boostLocked = false;
-  G.boostMinT = Math.max(G.boostMinT || 0, Math.min(sec || AQ_BOOST_T, AQ_BOOST_MAX));
+  const bt = Math.min(sec || AQ_BOOST_T, AQ_BOOST_MAX);
+  if (bt > (G.boostMinT || 0)) { G.boostMinT = bt; G.boostBurstMax = bt; }
+}
+/* v97(#55482 메모): 부스트 HUD 표시(남은 시간 t / 전체 tMax) — 짧은 탭(0.24s 미만) 1.15s 버스트 동안은 에너지 풀(2.4s)이 아니라
+   실제 남은 버스트 시간(t=min(에너지, boostMinT), tMax=버스트 전체 길이 ≤1.15s)을 돌려준다. 길게 누르는 홀드 중에는 에너지 잔여/2.4s. */
+function aqBoostView(G){
+  if (!G) return { t: 0, tMax: AQ_BOOST_MAX, burst: false };
+  const en = Math.max(0, G.boostEnergy == null ? AQ_BOOST_MAX : G.boostEnergy);
+  const minT = Math.max(0, G.boostMinT || 0);
+  if (minT > 0 && !G.boostHold && en > 0) return { t: Math.min(en, minT), tMax: Math.max(0.01, Math.min(G.boostBurstMax || minT, AQ_BOOST_MAX)), burst: true };
+  return { t: Math.max(0, G.boostT || 0), tMax: AQ_BOOST_MAX, burst: false };
 }
 /* v95(#55264): 초슬림 DOM HUD 의 부스트 원(#v59Boost)을 pointerdown/up 으로 직접 추적 — click 은 캡처 단계에서 소비해 중복 발동 0 */
 let _AQ_BOOST_BTN = null, _AQ_BOOST_WIN = false;
@@ -798,8 +812,10 @@ function aqStep(dt){
     if (wantBoost) {
       G.boostEnergy = Math.max(0, G.boostEnergy - dt);
       if (G.boostMinT > 0) G.boostMinT = Math.max(0, G.boostMinT - dt);
-      if (G.boostEnergy <= 0) { G.boostEnergy = 0; G.boostHold = false; G.boostMinT = 0; G.boostLocked = true; }
+      if (G.boostMinT <= 0 && !G.boostHold) G.boostBurstMax = 0; /* v97: 탭 버스트 종료 → 표시도 에너지/쿨다운으로 복귀 */
+      if (G.boostEnergy <= 0) { G.boostEnergy = 0; G.boostHold = false; G.boostMinT = 0; G.boostBurstMax = 0; G.boostLocked = true; }
     } else if (G.boostEnergy < AQ_BOOST_MAX) {
+      G.boostBurstMax = 0;
       G.boostEnergy = Math.min(AQ_BOOST_MAX, G.boostEnergy + dt * (AQ_BOOST_MAX / AQ_BOOST_RECHARGE));
     }
     const boosting = wantBoost && G.boostEnergy > 0;
@@ -1831,7 +1847,7 @@ function aqDrawHud(x, G){
   x.beginPath(); x.arc(b.x, b.y, b.r, 0, TAU); x.fillStyle = G.boostT > 0 ? 'rgba(80,230,255,0.5)' : (ready ? 'rgba(10,52,80,0.78)' : 'rgba(10,34,52,0.72)'); x.fill();
   x.lineWidth = 2.2; x.strokeStyle = ready ? 'rgba(127,243,255,0.95)' : 'rgba(150,200,220,0.5)'; x.stroke();
   /* 쿨타임/스태미나 링 — 대시 중엔 남은 대시 시간, 쿨다운 중엔 회복 진행, 준비되면 가득 찬 링 */
-  { const ringF = G.boostT > 0 ? (G.boostT / AQ_BOOST_MAX) : (ready ? 1 : 1 - G.boostCd / AQ_BOOST_RECHARGE);
+  { const _bv = aqBoostView(G); const ringF = G.boostT > 0 ? (_bv.t / _bv.tMax) : (ready ? 1 : 1 - G.boostCd / AQ_BOOST_RECHARGE);
     x.beginPath(); x.arc(b.x, b.y, b.r - 5, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(ringF, 0.02, 1)); x.lineWidth = 4.5; x.strokeStyle = G.boostT > 0 ? '#FFE066' : (ready ? '#7FF3FF' : '#FFD75E'); x.lineCap = 'round'; x.stroke(); }
   x.textAlign = 'center'; x.textBaseline = 'middle';
   x.fillStyle = ready ? '#EAFBFF' : 'rgba(220,240,250,0.75)'; x.font = "800 12.5px 'Jalnan', sans-serif"; x.fillText('+부스트', b.x, b.y - 5);
@@ -1957,7 +1973,7 @@ function aqRoomBuild(root){
   if (!root) return;
   if (!root.querySelector('#aquaRoomBar')) {
     const bar = document.createElement('div'); bar.id = 'aquaRoomBar';
-    bar.innerHTML = '<button type="button" id="aquaRoomBtn" aria-label="친구 대전 방"><img class="aqr-3d" src="assets/ui/menu-party.png?v=96" alt="" draggable="false"><span>친구 방</span></button>';
+    bar.innerHTML = '<button type="button" id="aquaRoomBtn" aria-label="친구 대전 방"><img class="aqr-3d" src="assets/ui/menu-party.png?v=97" alt="" draggable="false"><span>친구 방</span></button>';
     const md = document.createElement('div'); md.id = 'aquaRoomModal'; md.setAttribute('aria-hidden', 'true');
     md.innerHTML =
       '<div class="aqr-card" role="dialog" aria-label="아쿠아 친구 대전">' +
@@ -2037,8 +2053,8 @@ function aqEggBuild(root){
         '</div>' +
         '<div class="aeg-tabs" role="tablist" aria-label="알까기 메뉴">' +
           '<button type="button" class="aeg-tab on" role="tab" aria-selected="true" data-aeg-tab="hatch"><img src="' + aqEggIcon('normal') + '" alt="" draggable="false"><span>알까기</span></button>' +
-          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="fish"><img src="' + AQ_SPECIES_IMG_BASE + 'fish-clownfish.webp?v=96" alt="" draggable="false"><span>내 물고기</span><em id="aegSkinTabN">1/16</em></button>' +
-          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="rank"><img src="' + AQ_SPECIES_IMG_BASE + 'star_gold.webp?v=96" alt="" draggable="false"><span>랭킹</span></button>' +
+          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="fish"><img src="' + AQ_SPECIES_IMG_BASE + 'fish-clownfish.webp?v=97" alt="" draggable="false"><span>내 물고기</span><em id="aegSkinTabN">1/16</em></button>' +
+          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="rank"><img src="' + AQ_SPECIES_IMG_BASE + 'star_gold.webp?v=97" alt="" draggable="false"><span>랭킹</span></button>' +
         '</div>' +
         '<div class="aeg-pane" data-aeg-pane="hatch">' +
           '<div class="aeg-grid">' + Object.keys(AQ_EGG_TIERS).map(k => { const t = AQ_EGG_TIERS[k]; const toks = String(t.desc).split(' · ').map((s2, i2, a2) => '<span class="aeg-odd">' + _aegEsc(s2) + (i2 < a2.length - 1 ? ' ·' : '') + '</span>').join(''); return '<button type="button" class="aeg-tier' + (k === AQ_EGG.tier ? ' on' : '') + '" data-aeg-tier="' + k + '"><span class="aeg-egg"><img src="' + aqEggIcon(k) + '" alt="" draggable="false"></span><b>' + t.ko + '</b><small>' + toks + '</small><em>코인 ' + t.cost + '</em></button>'; }).join('') + '</div>' +
@@ -2086,7 +2102,7 @@ function aqEggBuild(root){
 function aqEggRankRow(e, rank){
   const sp = (e.sp && AQ_FISH_SPECIES[e.sp]) ? e.sp : 'clownfish';
   return '<div class="aeg-rank-row' + (e.isPlayer ? ' me' : '') + '"><em class="rk">' + rank + '</em>' +
-    '<img src="' + AQ_SPECIES_IMG_BASE + 'fish-' + sp + '.webp?v=96" alt="" draggable="false">' +
+    '<img src="' + AQ_SPECIES_IMG_BASE + 'fish-' + sp + '.webp?v=97" alt="" draggable="false">' +
     '<b class="nm">' + _aegEsc(e.name) + '</b><span class="fs">' + _aegEsc(e.fish || aqRankFishName(sp)) + '</span><small class="cm">' + e.cm + 'cm</small></div>';
 }
 function aqRankFishName(sp){ const d = AQ_FISH_SPECIES[sp]; return d ? d.ko : '물고기'; }
@@ -2121,7 +2137,7 @@ function aqEggRender(){
       const has = own.indexOf(k) >= 0; const eq = G.aquaSkin === k;
       const bonus = Object.keys(sp.bonus || {}).map(bk => (AQ_STAT_KO[bk] || bk) + ' +' + sp.bonus[bk] + '%').join(' · ');
       h += '<button type="button" class="aeg-fcard' + (has ? ' own' : ' locked') + (eq ? ' equipped' : '') + '"' + (has ? ' data-aeg-equip="' + k + '"' : ' disabled') + '>' +
-        '<img src="' + AQ_SPECIES_IMG_BASE + sp.img + '.webp?v=96" alt="" draggable="false">' +
+        '<img src="' + AQ_SPECIES_IMG_BASE + sp.img + '.webp?v=97" alt="" draggable="false">' +
         '<span class="tx"><b>' + (eq ? '✓ ' : '') + _aegEsc(sp.ko) + '</b>' +
         '<small class="gr" style="color:' + (g.col || '#1E5B52') + '">' + (g.ko || '') + (has ? '' : ' · 잠김') + '</small>' +
         '<small>' + _aegEsc(has ? bonus : '알에서 부화') + '</small></span></button>';
@@ -2202,7 +2218,7 @@ function aqEggReveal(){
     results.forEach(r => {
       const bn = Object.keys(r.bonus || {}).map(bk => (AQ_STAT_KO[bk] || bk) + ' +' + r.bonus[bk] + '%').join(' · ');
       h += '<div class="aeg-rc' + (r.isNew ? ' new' : '') + (single ? ' single' : '') + '">' +
-        '<img src="' + AQ_SPECIES_IMG_BASE + AQ_FISH_SPECIES[r.sp].img + '.webp?v=96" alt="" draggable="false">' +
+        '<img src="' + AQ_SPECIES_IMG_BASE + AQ_FISH_SPECIES[r.sp].img + '.webp?v=97" alt="" draggable="false">' +
         '<span class="tx"><b>' + _aegEsc(r.ko) + '</b>' +
         '<small style="color:' + r.col + '">' + _aegEsc(r.gradeKo) + ' · ' + _aegEsc(r.tierKo) + '</small>' +
         '<small>' + _aegEsc(bn) + '</small>' +
@@ -2243,7 +2259,7 @@ W.aquaState = function(){
     aquaSkin: G.aquaSkin || null, aquaSkins: (G.aquaSkins || []).slice(), eggUi: { btn: !!document.getElementById('aquaEggBtn'), modalOpen: !!(document.getElementById('aquaEggModal') && document.getElementById('aquaEggModal').classList.contains('open')), tab: AQ_EGG.tab || 'hatch', amt: AQ_EGG.amt || '1', bodyAegOpen: !!(document.body && document.body.classList.contains('aeg-open')), tier: AQ_EGG.tier, last: AQ_EGG.last, canN: AQ.G ? Math.floor((AQ.G.coins || 0) / ((AQ_EGG_TIERS[AQ_EGG.tier] || AQ_EGG_TIERS.normal).cost)) : 0, owned: aqSpeciesOwned(AQ.G), total: AQ_SPECIES_TOTAL, equipped: (AQ.G && AQ.G.aquaSkin) || null, play: !!(document.getElementById('aegPlay') && !document.getElementById('aegPlay').hidden), revealed: !!AQ_EGG._revealed, hatched: (D.game && D.game.arcade && D.game.arcade.aquaHatched) || {}, tiers: Object.keys(AQ_EGG_TIERS).map(k => ({ k: k, ko: AQ_EGG_TIERS[k].ko, cost: AQ_EGG_TIERS[k].cost, desc: AQ_EGG_TIERS[k].desc, stat: Object.assign({}, AQ_EGG_TIERS[k].stat) })) }, rares: G.foods.filter(f => f.gold && !f.dead).map(f => ({ x: Math.round(f.x), y: Math.round(f.y), rainbow: !!f.rainbow, xp: f.xp })),
     lv: G.lv, prevLv: G.prevLv || 1, xp: G.xp, xpNeed: aqNeed(G.lv), size: +G.size.toFixed(1), eff: +(G._pEff || aqPlayerEff(G)).toFixed(1), cm: G.cm, score: G.score,
     combo: G.combo, bestCombo: G.bestCombo, eats: G.eats, goldEats: G.goldEats, rivalEats: G.rivalEats, levelUps: G.levelUps,
-    feverT: +G.feverT.toFixed(2), boostT: +G.boostT.toFixed(2), boostCd: +G.boostCd.toFixed(2), boostEnergy: +(G.boostEnergy || 0).toFixed(2), boostHold: !!G.boostHold, boostHoldId: G.boostHoldId == null ? null : G.boostHoldId, boostMax: AQ_BOOST_MAX, boostRecharge: AQ_BOOST_RECHARGE, boostDomBound: !!(_AQ_BOOST_BTN && _AQ_BOOST_BTN._aqHold),
+    feverT: +G.feverT.toFixed(2), boostT: +G.boostT.toFixed(2), boostCd: +G.boostCd.toFixed(2), boostEnergy: +(G.boostEnergy || 0).toFixed(2), boostHold: !!G.boostHold, boostHoldId: G.boostHoldId == null ? null : G.boostHoldId, boostMinT: +(G.boostMinT || 0).toFixed(2), boostBurstMax: +(G.boostBurstMax || 0).toFixed(2), boostMax: AQ_BOOST_MAX, boostRecharge: AQ_BOOST_RECHARGE, boostDomBound: !!(_AQ_BOOST_BTN && _AQ_BOOST_BTN._aqHold),
     zoom: { autoView: +G.autoView.toFixed(0), manual: +G.zoomMul.toFixed(3), eff: +(G.zoomEff || 1).toFixed(3), scale: +G.scale.toFixed(3), viewW: Math.round(AQW / G.scale), viewH: Math.round(AQH / G.scale) },
     cam: { x: +G.camX.toFixed(1), y: +G.camY.toFixed(1) },
     world: { w: AWW, h: AWH }, player: { x: +G.p.x.toFixed(1), y: +G.p.y.toFixed(1), vx: +G.p.vx.toFixed(1), vy: +G.p.vy.toFixed(1) },
@@ -2276,7 +2292,7 @@ V106.aquaSlim = {
   boost(){ return aqBoost(AQ.G); },
   buyStat(k){ return aqBuyStat(AQ.G, k); },
   statCost(lv){ return aqStatCost(lv); },
-  boostInfo(){ const G = AQ.G; if (!G) return null; return { t: +Math.max(0, G.boostT || 0).toFixed(2), cd: +Math.max(0, G.boostCd || 0).toFixed(2), tMax: AQ_BOOST_MAX, cdMax: AQ_BOOST_RECHARGE }; } /* v95(#55264): 에너지 풀 실시간 소모·자동 충전 게이지 */
+  boostInfo(){ const G = AQ.G; if (!G) return null; const v = aqBoostView(G); return { t: +v.t.toFixed(2), cd: +Math.max(0, G.boostCd || 0).toFixed(2), tMax: +v.tMax.toFixed(2), cdMax: AQ_BOOST_RECHARGE }; } /* v95(#55264): 에너지 풀 실시간 소모·자동 충전 게이지 · v97: 짧은 탭 1.15s 버스트 중엔 t/tMax = 남은 버스트/버스트 길이 */
 };
 V106.aquaEggOpen = aqEggOpen;
 V106.aquaDebug = {
@@ -2344,7 +2360,7 @@ try {
         const meta = (AQ._lastEnd && (AQ._lastEnd.outcome === 'settle' || AQ._lastEnd.outcome === 'clear' || AQ._lastEnd.outcome === 'eaten')) ? AQ._lastEnd : { outcome: (res.outcome === 'settle' || res.outcome === 'clear' || res.outcome === 'eaten') ? res.outcome : (res.win ? 'clear' : 'eaten'), lv: 0, cm: 0, rank: 0, total: 0, survival: 0, goalLv: 0, eatenBy: '', goalMet: !!res.win };
         const oc = meta.outcome;
         /* v81: 엠블럼도 결과와 1:1 — 클리어=3D 트로피 · 기록 정산=3D 기록판 · 삼켜짐=3D 깃털 */
-        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=96'; }
+        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=97'; }
         card.classList.add('aqua');
         card.classList.toggle('win', oc === 'clear'); card.classList.toggle('lose', oc !== 'clear');
         card.classList.toggle('settle', oc === 'settle'); card.classList.toggle('eaten', oc === 'eaten');
