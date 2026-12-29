@@ -1,0 +1,566 @@
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v111 — 저사양·예산폰 60fps 최적화 모듈 (window.CPL_LOWSPEC)
+   petland-world.js 바로 다음에 드롭인(다른 파일 수정 0). 제공 기능:
+   1) 하드웨어 자동 감지 → ultra(초절약) / low / mid / high 초기 등급
+      · deviceMemory · hardwareConcurrency · iOS Safari · 저사양 GPU(Adreno 3xx/4xx/50x, Mali-4xx/T7xx/T8xx/G31/G51, PowerVR, SwiftShader)
+      · ultra 프리셋: DPR 0.85(최대 1.0) · 실시간 그림자 OFF · 파티클 0.4× · 안개/시야 거리 단축(원경 컬링) · 2D 효과/장식 밀도 0.5×
+        (W.particleScale 을 FX.boom·3D 파티클 이미터가 읽으므로 2D 캔버스 효과 밀도도 자동 감축. W.decoScale·W.fxScale 도 노출)
+   2) 동적 해상도 스케일링(DRS) — 2초 롤링 평균 FPS + 히스테리시스(핑퐁 방지)
+      · <28fps → 1단계 하향(긴급 쿨다운 1.5초) · <42fps → 1단계 하향(쿨다운 4초) · ≥56fps 6초 연속 → 1단계 상향
+      · DPR 사다리 1.5 → 1.25 → 1.0 → 0.85 · 실제 값이 바뀔 때만 renderer.setPixelRatio 호출
+      · W.setQuality('auto'|'low'|'mid'|'high'|'ultra') 완전 호환 — 수동 고정(low/mid/high/ultra) 시 DRS 자동 정지
+   3) GC·백그라운드·메모리 보호 가드
+      · visibilitychange hidden: 렌더 호출 차단 + FPS 창 초기화 · 페이지 복귀 시 자동 재개
+      · disposeObject(obj): geometry / material / 각종 map / ShaderMaterial uniforms / SkinnedMesh boneTexture 안전 재귀 해제
+      · 힙 압박(performance.memory) 시 DRS 1단계 하향 · 매 프레임 경로 할당 0(고정 Float64Array 링 버퍼)
+   4) 진단: window.CPL_LOWSPEC.status() → { tier, dpr, avgFps, shadowOn, particleScale, reason, ... }
+   통합(1줄): <script src="js/petland-lowspec.js?v=111"></script> 를 petland-world.js <script> 바로 다음에 추가 */
+window.CPL = window.CPL || {};
+(function (D) {
+'use strict';
+if (window.CPL_LOWSPEC && window.CPL_LOWSPEC.ready) return; /* 중복 로드 가드(이중 래핑 방지) */
+
+var VERSION = 'v111-lowspec-1';
+var W = D.W;
+
+/* ---------- 상수 (테스트/튜닝용으로 _internals 에도 노출) ---------- */
+var DPR_STEPS = [0.85, 1.0, 1.25, 1.5];                         /* DRS 사다리(오름차순 인덱스 0..3) */
+var TIER_BASE_IDX = { ultra: 0, low: 1, mid: 2, high: 3 };      /* 등급별 시작 DPR 단계 */
+var TIER_MAX_IDX  = { ultra: 1, low: 1, mid: 2, high: 3 };      /* 등급별 상향 상한(ultra 는 최대 1.0) */
+var TIER_VIEW     = { ultra: 0.6, low: 0.8, mid: 1, high: 1 };  /* 안개·카메라 far 배율(원경 컬링) */
+var TIER_DECO     = { ultra: 0.5, low: 0.75, mid: 1, high: 1 }; /* 2D 캔버스 효과·장식 밀도 배율 */
+var ULTRA_PRESET  = { dpr: 0.85, shadow: false, shadowSize: 256, particle: 0.4 };
+var TUNE = {
+  windowMs: 2000,          /* 2초 롤링 창 */
+  evalMinSpanMs: 1000,     /* 창이 최소 1초 이상 차야 평균 FPS 판정 */
+  severeFps: 28,           /* < 28fps : 긴급 1단계 하향 */
+  lowFps: 42,              /* < 42fps : 1단계 하향 (쿨다운 4초) */
+  highFps: 56,             /* ≥ 56fps 6초 연속 : 1단계 상향 (히스테리시스) */
+  highHoldMs: 6000,
+  cooldownMs: 4000,
+  severeCooldownMs: 1500,
+  gapResetMs: 400,         /* 렌더 공백(모달·일시정지) → 창 초기화 */
+  sampleCap: 512,
+  skyFarGuard: 245,        /* 하늘 돔(반지름 220) 클리핑 방지 최소 far */
+  memCheckMs: 5000,
+  memPressure: 0.88
+};
+/* 저사양 GPU 패턴: Adreno 3xx/4xx/50x · Mali-4xx/T7xx/T8xx/G31/G51 · PowerVR · SwiftShader(소프트웨어) */
+var GPU_LOW_RE = /(adreno[^0-9]{0,6}(?:3\d\d|4\d\d|50\d))|(mali[-\s]?4\d\d)|(mali[-\s]?t[78]\d\d)|(mali[-\s]?g(?:31|51)\b)|(powervr)|(swiftshader)|(llvmpipe)|(softpipe)|(basic render)/i;
+
+/* ---------- 상태 ---------- */
+var S = {
+  ready: false,
+  applying: false,
+  mode: 'auto',
+  tier: 'mid',
+  stepIdx: 2,
+  drsActive: false,
+  avgFps: 0,
+  reason: '',
+  hwReason: '',
+  hw: null,
+  lastChangeAt: -1e9,
+  highSince: 0,
+  lastRenderAt: 0,
+  hidden: false,
+  bgSkipped: 0,
+  drsChanges: 0,
+  lastDrsReason: '',
+  lastMemCheck: 0,
+  memMB: 0
+};
+/* FPS 링 버퍼 — 매 프레임 할당 0 (GC 가드) */
+var tsBuf = new Float64Array(TUNE.sampleCap);
+var tsHead = 0, tsLen = 0;
+/* 씬/카메라별 base 값 추적 — 게임이 매 프레임/테마 전환으로 덮어써도 배율이 누적되지 않게 */
+var fogRecs = new WeakMap();
+var camRecs = new WeakMap();
+var skyRecs = new WeakMap();
+
+function nowMs() {
+  try { if (typeof window !== 'undefined' && window.performance && window.performance.now) return window.performance.now(); } catch (e) {}
+  try { if (typeof performance !== 'undefined' && performance.now) return performance.now(); } catch (e) {}
+  return Date.now();
+}
+function fmt1(v) { return Math.round((+v || 0) * 10) / 10; }
+function shortGpu(s) { s = String(s || ''); return s.length > 48 ? s.slice(0, 46) + '…' : s; }
+
+/* ================================================================== 1) 하드웨어 감지 */
+function readGpuString() {
+  try {
+    var r = W && W.renderer;
+    if (!r) return '';
+    var gl = (typeof r.getContext === 'function') ? r.getContext() : (r.context || null);
+    if (!gl || typeof gl.getParameter !== 'function') return '';
+    var ext = (typeof gl.getExtension === 'function') ? gl.getExtension('WEBGL_debug_renderer_info') : null;
+    var s = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : null;
+    if (!s) s = gl.getParameter(gl.RENDERER);
+    return String(s || '');
+  } catch (e) { return ''; }
+}
+
+function collectEnv() {
+  var nav = (typeof navigator !== 'undefined' && navigator) ? navigator : {};
+  var ua = String(nav.userAgent || '');
+  var platform = String(nav.platform || '');
+  var maxTouch = nav.maxTouchPoints || 0;
+  var isIOS = /iP(hone|ad|od)/.test(ua) || (platform === 'MacIntel' && maxTouch > 1);
+  var isIOSSafari = isIOS && /Safari/i.test(ua) && !/(CriOS|FxiOS|EdgiOS|OPiOS|Chrome|Chromium)/i.test(ua);
+  var coarse = false, innerW = 0;
+  try { coarse = !!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) {}
+  try { innerW = (typeof window !== 'undefined' && window.innerWidth) || 0; } catch (e) {}
+  return {
+    deviceMemory: (typeof nav.deviceMemory === 'number' && nav.deviceMemory > 0) ? nav.deviceMemory : null,
+    hardwareConcurrency: (typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency > 0) ? nav.hardwareConcurrency : null,
+    gpu: readGpuString(),
+    userAgent: ua,
+    isIOS: isIOS,
+    isIOSSafari: isIOSSafari,
+    mobile: coarse || (innerW > 0 && innerW < 900)
+  };
+}
+
+/* env 를 직접 받는 순수 함수(단위 테스트용) → { tier, reason, score, ... } */
+function detectHardware(env) {
+  env = env || {};
+  var mem = (typeof env.deviceMemory === 'number' && env.deviceMemory > 0) ? env.deviceMemory : null;
+  var cores = (typeof env.hardwareConcurrency === 'number' && env.hardwareConcurrency > 0) ? env.hardwareConcurrency : null;
+  var gpu = String(env.gpu || '');
+  var iosSafari = !!env.isIOSSafari;
+  var mobile = !!env.mobile;
+  var m = GPU_LOW_RE.exec(gpu);
+  var weakGpu = m ? String(m[0] || '').trim() : '';
+  var reasons = [];
+  var tier, score = 0;
+  if (weakGpu) {
+    tier = 'ultra'; reasons.push('저사양 GPU ' + weakGpu);
+  } else if (mem != null && mem <= 2) {
+    tier = 'ultra'; reasons.push('RAM ' + mem + 'GB');
+  } else if (cores != null && cores <= 2) {
+    tier = 'ultra'; reasons.push('CPU ' + cores + '코어');
+  } else {
+    if (mem != null) {
+      if (mem <= 3) { score += 2; reasons.push('RAM ' + mem + 'GB'); }
+      else if (mem <= 4) { score += 1; reasons.push('RAM ' + mem + 'GB'); }
+      else if (mem >= 8) score -= 1;
+    }
+    if (cores != null) {
+      if (cores <= 4) { score += 2; reasons.push('CPU ' + cores + '코어'); }
+      else if (cores >= 8) score -= 1;
+    }
+    if (iosSafari) { score += 2; reasons.push('iOS Safari'); }
+    else if (mobile) { score += 1; reasons.push('모바일'); }
+    if (score >= 4) tier = 'ultra';
+    else if (score >= 2) tier = 'low';
+    else if (score >= 0) tier = 'mid';
+    else tier = 'high';
+  }
+  /* 저사양 하한: RAM ≤3GB 또는 4코어 이하는 mid/high 로 올리지 않음 */
+  if (!weakGpu && (tier === 'mid' || tier === 'high') && ((mem != null && mem <= 3) || (cores != null && cores <= 4))) {
+    tier = 'low'; reasons.push('저사양 하한 → low');
+  }
+  /* iOS Safari 상한 — 발열·메모리 보호: 최소 low (mid/high 로 올리지 않음) */
+  if (iosSafari && tier !== 'ultra' && tier !== 'low') { tier = 'low'; reasons.push('iOS Safari 상한'); }
+  if (!reasons.length) reasons.push('기본값');
+  var reason = 'hw[' + tier + '] ' + reasons.join(' · ') + (gpu ? ' [GPU ' + shortGpu(gpu) + ']' : '');
+  return {
+    tier: tier, reason: reason, score: score, gpu: gpu, weakGpu: weakGpu,
+    deviceMemory: mem, hardwareConcurrency: cores, isIOSSafari: iosSafari, mobile: mobile
+  };
+}
+
+/* ================================================================== 2) DRS (동적 해상도) */
+function computeTargetPr() {
+  var raw = 1;
+  try { raw = (typeof window !== 'undefined' && window.devicePixelRatio) || 1; } catch (e) {}
+  return Math.min(raw, DPR_STEPS[S.stepIdx]);
+}
+function currentPr() {
+  try { var r = W.renderer; return (r && typeof r.getPixelRatio === 'function') ? (+r.getPixelRatio() || 0) : 0; } catch (e) { return 0; }
+}
+/* 실제 값이 달라질 때만 setPixelRatio 호출(불필요한 리사이즈·프레임 드랍 방지) */
+function applyDpr() {
+  try {
+    var r = W.renderer; if (!r || typeof r.setPixelRatio !== 'function') return false;
+    var next = computeTargetPr();
+    var cur = currentPr();
+    if (Math.abs(next - cur) < 0.001) return false;
+    r.setPixelRatio(next);
+    return true;
+  } catch (e) { return false; }
+}
+function composeReason() {
+  S.reason = S.hwReason + (S.lastDrsReason ? ' | DRS: ' + S.lastDrsReason : '');
+}
+function resetWindow() { tsHead = 0; tsLen = 0; S.highSince = 0; }
+
+function stepDown(now, avg, kind, label) {
+  if (S.stepIdx <= 0) return false;
+  var from = DPR_STEPS[S.stepIdx];
+  S.stepIdx -= 1;
+  S.lastChangeAt = now; S.drsChanges++; resetWindow(); S.lastRenderAt = now;
+  S.lastDrsReason = (label || ((kind === 'severe'
+    ? '2초 평균 ' + fmt1(avg) + 'fps < ' + TUNE.severeFps
+    : '2초 평균 ' + fmt1(avg) + 'fps < ' + TUNE.lowFps))) + ' → DPR ' + from + '→' + DPR_STEPS[S.stepIdx];
+  composeReason();
+  syncCaps();
+  applyDpr();
+  return true;
+}
+function stepUp(now, avg) {
+  var maxIdx = (TIER_MAX_IDX[S.tier] != null) ? TIER_MAX_IDX[S.tier] : S.stepIdx;
+  if (S.stepIdx >= maxIdx) return false;
+  var from = DPR_STEPS[S.stepIdx];
+  S.stepIdx += 1;
+  S.lastChangeAt = now; S.drsChanges++; resetWindow(); S.lastRenderAt = now;
+  S.lastDrsReason = '2초 평균 ' + fmt1(avg) + 'fps ≥ ' + TUNE.highFps + ' ' + Math.round(TUNE.highHoldMs / 1000) + '초 지속 → DPR ' + from + '→' + DPR_STEPS[S.stepIdx];
+  composeReason();
+  syncCaps();
+  applyDpr();
+  return true;
+}
+
+function evaluateDrs(now, avg) {
+  var maxIdx = (TIER_MAX_IDX[S.tier] != null) ? TIER_MAX_IDX[S.tier] : S.stepIdx;
+  if (avg >= TUNE.highFps) { if (!S.highSince) S.highSince = now; } else S.highSince = 0;
+  var since = now - S.lastChangeAt;
+  if (S.stepIdx > 0 && avg < TUNE.severeFps && since >= TUNE.severeCooldownMs) {
+    stepDown(now, avg, 'severe');
+  } else if (S.stepIdx > 0 && avg < TUNE.lowFps && since >= TUNE.cooldownMs) {
+    stepDown(now, avg, 'low');
+  } else if (S.stepIdx < maxIdx && S.highSince && (now - S.highSince) >= TUNE.highHoldMs && since >= TUNE.cooldownMs) {
+    stepUp(now, avg);
+  }
+}
+
+/* 렌더 1회마다 호출 — 2초 롤링 평균 FPS 계산 + DRS 판정 */
+function pushFrame(now) {
+  if (S.lastRenderAt) {
+    var gap = now - S.lastRenderAt;
+    if (gap > TUNE.gapResetMs || gap < 0) { resetWindow(); }   /* 모달·일시정지·시계 역행 → 창 초기화 */
+  }
+  S.lastRenderAt = now;
+  tsBuf[tsHead] = now;
+  tsHead = (tsHead + 1) % TUNE.sampleCap;
+  if (tsLen < TUNE.sampleCap) tsLen++;
+  var cut = now - TUNE.windowMs;
+  while (tsLen > 1) {
+    var oldestIdx = (tsHead - tsLen + TUNE.sampleCap) % TUNE.sampleCap;
+    if (tsBuf[oldestIdx] < cut) tsLen--; else break;
+  }
+  if (tsLen < 2) return;
+  var firstIdx = (tsHead - tsLen + TUNE.sampleCap) % TUNE.sampleCap;
+  var span = now - tsBuf[firstIdx];
+  if (span < TUNE.evalMinSpanMs) return;
+  var avg = (tsLen - 1) * 1000 / span;
+  S.avgFps = fmt1(avg);
+  if (!S.drsActive || S.hidden) return;
+  evaluateDrs(now, avg);
+}
+
+/* ================================================================== 3) 시야 거리(원경 컬링) */
+function sceneHasSky(scene) {
+  var v = skyRecs.get(scene);
+  if (v !== undefined) return v;
+  v = false;
+  try { v = !!(scene.getObjectByName && scene.getObjectByName('sky')); } catch (e) {}
+  skyRecs.set(scene, v);
+  return v;
+}
+function applyViewBudget(scene, camera) {
+  var view = TIER_VIEW[S.tier] || 1;
+  if (scene && scene.fog) {
+    var fog = scene.fog;
+    var rec = fogRecs.get(fog);
+    if (!rec) { rec = { baseNear: fog.near, baseFar: fog.far, baseDensity: fog.density, appliedNear: NaN, appliedFar: NaN, appliedDensity: NaN }; fogRecs.set(fog, rec); }
+    if (fog.isFogExp2) {
+      if (fog.density !== rec.appliedDensity) rec.baseDensity = fog.density;
+      var nd = view < 1 ? rec.baseDensity / Math.max(0.25, view) : rec.baseDensity;
+      if (nd !== fog.density) fog.density = nd;
+      rec.appliedDensity = fog.density;
+    } else if (typeof fog.far === 'number') {
+      if (fog.far !== rec.appliedFar) rec.baseFar = fog.far;   /* 게임이 새 far 를 쓸 때마다 base 갱신(누적 방지) */
+      if (fog.near !== rec.appliedNear) rec.baseNear = fog.near;
+      var nf = view < 1 ? rec.baseFar * view : rec.baseFar;
+      var nn = view < 1 ? rec.baseNear * view : rec.baseNear;
+      if (fog.far !== nf) fog.far = nf;
+      if (fog.near !== nn) fog.near = nn;
+      rec.appliedFar = fog.far; rec.appliedNear = fog.near;
+    }
+  }
+  if (camera && typeof camera.far === 'number') {
+    var c = camRecs.get(camera);
+    if (!c) { c = { baseFar: camera.far, appliedFar: NaN }; camRecs.set(camera, c); }
+    if (camera.far !== c.appliedFar) c.baseFar = camera.far;
+    var tf = view < 1 ? c.baseFar * view : c.baseFar;
+    if (view < 1 && scene && sceneHasSky(scene)) tf = Math.max(tf, TUNE.skyFarGuard); /* 하늘 돔은 자르지 않음 */
+    if (tf > c.baseFar) tf = c.baseFar;
+    if (Math.abs(camera.far - tf) > 1e-3) {
+      camera.far = tf;
+      try { if (typeof camera.updateProjectionMatrix === 'function') camera.updateProjectionMatrix(); } catch (e) {}
+    }
+    c.appliedFar = camera.far;
+  }
+}
+
+/* ================================================================== 4) 가드들 */
+function syncCaps() {
+  try {
+    W.dprCap = DPR_STEPS[S.stepIdx];                 /* 아쿠아3D·서바이벌 등 다른 렌더러도 같은 상한 사용 */
+    W.decoScale = TIER_DECO[S.tier] != null ? TIER_DECO[S.tier] : 1;
+    W.fxScale = W.decoScale;
+  } catch (e) {}
+}
+function enforceGuards() {
+  try {
+    var r = W.renderer;
+    var preset = (W.QUALITY_PRESETS && W.QUALITY_PRESETS[S.tier]) || null;
+    /* 그림자 가드: 그림자 OFF 등급(ultra·low)에서 다른 코드(예: 아케이드 루프)가 다시 켜면 즉시 차단 */
+    if (preset && preset.shadow === false && r.shadowMap && r.shadowMap.enabled) {
+      r.shadowMap.enabled = false; W._shadowDirty = true;
+    }
+    /* 픽셀비 가드: 외부 코드가 목표보다 '높게' 되돌린 경우만 복구(서바이벌 자체 하향 스케일은 존중) */
+    var target = computeTargetPr();
+    var cur = currentPr();
+    if (cur > target + 0.001) { try { r.setPixelRatio(target); } catch (e) {} }
+  } catch (e) {}
+}
+function memoryGuard(now) {
+  if (now - S.lastMemCheck < TUNE.memCheckMs) return;
+  S.lastMemCheck = now;
+  try {
+    var mem = window.performance && window.performance.memory;
+    if (!mem || !mem.jsHeapSizeLimit) return;
+    S.memMB = Math.round(mem.usedJSHeapSize / 1048576);
+    var ratio = mem.usedJSHeapSize / mem.jsHeapSizeLimit;
+    if (ratio > TUNE.memPressure && S.drsActive && S.stepIdx > 0 && (now - S.lastChangeAt) >= TUNE.cooldownMs) {
+      stepDown(now, S.avgFps, 'mem', '힙 ' + Math.round(ratio * 100) + '% (' + S.memMB + 'MB) 압박');
+    }
+  } catch (e) {}
+}
+function onVisibility() {
+  try {
+    S.hidden = !!(typeof document !== 'undefined' && document.hidden);
+    resetWindow();
+    S.lastRenderAt = 0;
+  } catch (e) {}
+}
+
+/* 렌더 래퍼: 백그라운드 차단 → 가드 → 시야 예산 → FPS 계측(DRS) → 원본 렌더 */
+function lowRender(r, scene, camera, orig) {
+  try {
+    if (typeof document !== 'undefined' && document.hidden) { S.bgSkipped++; resetWindow(); S.lastRenderAt = 0; return; }
+    if (S.hidden) S.hidden = false;
+    var now = nowMs();
+    enforceGuards();
+    if (scene) applyViewBudget(scene, camera);
+    memoryGuard(now);
+    pushFrame(now);
+  } catch (e) { /* 최적화 모듈 오류가 렌더를 멈추면 안 됨 */ }
+  return orig.call(r, scene, camera);
+}
+
+/* ================================================================== 5) W.setQuality 래퍼 */
+function origSetQuality() { return W._cplOrigSetQuality; }
+
+function setQuality(q) {
+  var mode = (q === 'auto' || q === 'ultra' || q === 'low' || q === 'mid' || q === 'high') ? q : 'auto';
+  var tier = (mode === 'auto') ? ((S.hw && S.hw.tier) || 'mid') : mode;
+  var out = null;
+  S.applying = true;
+  try {
+    if (mode === 'auto' || mode === 'ultra') {
+      W._autoTier = tier;
+      out = origSetQuality().call(W, 'auto');   /* 원본 'auto' 경로가 W._autoTier + QUALITY_PRESETS[tier] 적용 */
+      W.qualityMode = mode;                      /* 'ultra' 수동 고정 시 원본이 'auto' 로 덮어쓴 것 복원 */
+    } else {
+      out = origSetQuality().call(W, mode);
+    }
+  } catch (e) {
+    try { console.warn('[CPL_LOWSPEC setQuality]', e); } catch (e2) {}
+  } finally { S.applying = false; }
+
+  S.mode = mode;
+  S.tier = tier;
+  S.stepIdx = (TIER_BASE_IDX[tier] != null) ? TIER_BASE_IDX[tier] : 2;
+  S.drsActive = (mode === 'auto');
+  S.lastChangeAt = -1e9;
+  S.drsChanges = 0; S.lastDrsReason = '';
+  resetWindow(); S.lastRenderAt = 0;
+  composeReason();
+  syncCaps();
+  try { if (document.documentElement && document.documentElement.setAttribute) document.documentElement.setAttribute('data-cpl-lowspec', tier); } catch (e) {}
+  /* ultra 는 원본 프리셋(shadow:false) 적용 후 다른 코드가 켜 둔 그림자도 차단 */
+  try {
+    var preset = (W.QUALITY_PRESETS && W.QUALITY_PRESETS[tier]) || null;
+    if (preset && preset.shadow === false && W.renderer && W.renderer.shadowMap && W.renderer.shadowMap.enabled) {
+      W.renderer.shadowMap.enabled = false; W._shadowDirty = true;
+    }
+  } catch (e) {}
+  var p = (W.QUALITY_PRESETS && W.QUALITY_PRESETS[tier]) || {};
+  return {
+    mode: mode, tier: tier,
+    pr: currentPr(), dpr: DPR_STEPS[S.stepIdx],
+    shadow: !!p.shadow, shadowSize: W.shadowSize, particle: W.particleScale,
+    drs: S.drsActive, reason: S.reason, orig: out
+  };
+}
+
+/* ================================================================== 6) disposeObject (안전 재귀 해제) */
+var TEX_KEYS = ['map', 'alphaMap', 'aoMap', 'bumpMap', 'clearcoatMap', 'clearcoatNormalMap', 'clearcoatRoughnessMap', 'displacementMap', 'emissiveMap', 'envMap', 'gradientMap', 'iridescenceMap', 'iridescenceThicknessMap', 'lightMap', 'metalnessMap', 'normalMap', 'roughnessMap', 'sheenColorMap', 'sheenRoughnessMap', 'specularColorMap', 'specularIntensityMap', 'specularMap', 'thicknessMap', 'transmissionMap', 'anisotropyMap'];
+
+function disposeTexture(tex, seenTex) {
+  if (!tex || typeof tex !== 'object' || seenTex.has(tex)) return 0;
+  seenTex.add(tex);
+  var n = 0;
+  try { if (typeof tex.dispose === 'function') { tex.dispose(); n++; } } catch (e) {}
+  return n;
+}
+function disposeMaterial(mat, seenMat, seenTex) {
+  if (!mat || typeof mat !== 'object' || seenMat.has(mat)) return 0;
+  seenMat.add(mat);
+  var n = 0, i, k, u, uv, j;
+  for (i = 0; i < TEX_KEYS.length; i++) { k = TEX_KEYS[i]; if (mat[k]) n += disposeTexture(mat[k], seenTex); }
+  /* ShaderMaterial uniforms 안의 Texture(배열 포함) */
+  try {
+    if (mat.uniforms) {
+      for (u in mat.uniforms) {
+        uv = mat.uniforms[u] && mat.uniforms[u].value;
+        if (uv && uv.isTexture) n += disposeTexture(uv, seenTex);
+        else if (uv && Array.isArray(uv)) {
+          for (j = 0; j < uv.length; j++) if (uv[j] && uv[j].isTexture) n += disposeTexture(uv[j], seenTex);
+        }
+      }
+    }
+  } catch (e) {}
+  try { if (typeof mat.dispose === 'function') { mat.dispose(); n++; } } catch (e) {}
+  return n;
+}
+function disposeSkeleton(skel, seenSkel, seenTex) {
+  if (!skel || typeof skel !== 'object' || seenSkel.has(skel)) return 0;
+  seenSkel.add(skel);
+  var n = 0;
+  try {
+    if (skel.boneTexture) { n += disposeTexture(skel.boneTexture, seenTex); try { skel.boneTexture = null; } catch (e) {} }
+  } catch (e) {}
+  try { if (typeof skel.dispose === 'function') { skel.dispose(); n++; } } catch (e) {}
+  return n;
+}
+/* obj(씬·그룹·메시) 하위 전체를 순환·중복 없이 안전 해제. 반환값 = 해제한 리소스 수.
+   opts.detach === true 이면 부모에서도 분리. userData.noDispose === true 인 노드(공유 에셋)는 건너뜀. */
+function disposeObject(obj, opts) {
+  if (!obj || typeof obj !== 'object') return 0;
+  var detach = !!(opts && opts.detach);
+  var seenObj = new Set(), seenGeo = new Set(), seenMat = new Set(), seenTex = new Set(), seenSkel = new Set();
+  var count = 0;
+  var stack = [obj];
+  while (stack.length) {
+    var o = stack.pop();
+    if (!o || typeof o !== 'object' || seenObj.has(o)) continue;
+    seenObj.add(o);
+    if (o.userData && o.userData.noDispose) continue;
+    if (o.geometry && !seenGeo.has(o.geometry)) {
+      seenGeo.add(o.geometry);
+      try { if (typeof o.geometry.dispose === 'function') { o.geometry.dispose(); count++; } } catch (e) {}
+    }
+    if (o.material) {
+      var mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (var mi = 0; mi < mats.length; mi++) count += disposeMaterial(mats[mi], seenMat, seenTex);
+    }
+    if (o.skeleton) count += disposeSkeleton(o.skeleton, seenSkel, seenTex);
+    if (o.children && o.children.length) {
+      for (var ci = 0; ci < o.children.length; ci++) stack.push(o.children[ci]);
+    }
+  }
+  if (detach && obj.parent && typeof obj.parent.remove === 'function') {
+    try { obj.parent.remove(obj); count++; } catch (e) {}
+  }
+  return count;
+}
+
+/* ================================================================== 7) status · API */
+function status() {
+  var preset = (W && W.QUALITY_PRESETS && W.QUALITY_PRESETS[S.tier]) || {};
+  var r = (W && W.renderer) || {};
+  return {
+    version: VERSION,
+    ready: !!S.ready,
+    tier: S.tier,
+    mode: S.mode,
+    dpr: Math.round(currentPr() * 1000) / 1000,
+    dprStep: DPR_STEPS[S.stepIdx],
+    dprIndex: S.stepIdx,
+    avgFps: S.avgFps,
+    shadowOn: !!(r.shadowMap && r.shadowMap.enabled),
+    particleScale: (W && W.particleScale != null) ? W.particleScale : preset.particle,
+    decoScale: (W && W.decoScale != null) ? W.decoScale : (TIER_DECO[S.tier] != null ? TIER_DECO[S.tier] : 1),
+    viewScale: TIER_VIEW[S.tier] != null ? TIER_VIEW[S.tier] : 1,
+    reason: S.reason,
+    drsActive: S.drsActive,
+    drsChanges: S.drsChanges,
+    hidden: S.hidden,
+    bgSkipped: S.bgSkipped,
+    memMB: S.memMB,
+    hw: S.hw ? { tier: S.hw.tier, gpu: S.hw.gpu, deviceMemory: S.hw.deviceMemory, hardwareConcurrency: S.hw.hardwareConcurrency, isIOSSafari: S.hw.isIOSSafari, mobile: S.hw.mobile, score: S.hw.score } : null
+  };
+}
+
+function refreshHardware() {
+  S.hw = detectHardware(collectEnv());
+  S.hwReason = S.hw.reason;
+  composeReason();
+  return S.hw;
+}
+
+var API = {
+  version: VERSION,
+  disposeObject: disposeObject,
+  status: status,
+  detect: function () { return detectHardware(collectEnv()); },
+  refreshHardware: refreshHardware,
+  setQuality: function (q) { return (W && typeof W.setQuality === 'function') ? W.setQuality(q) : null; },
+  _internals: {
+    TUNE: TUNE, DPR_STEPS: DPR_STEPS, TIER_BASE_IDX: TIER_BASE_IDX, TIER_MAX_IDX: TIER_MAX_IDX,
+    TIER_VIEW: TIER_VIEW, TIER_DECO: TIER_DECO, ULTRA_PRESET: ULTRA_PRESET, GPU_LOW_RE: GPU_LOW_RE,
+    detectHardware: detectHardware, collectEnv: collectEnv, state: S
+  }
+};
+Object.defineProperty(API, 'tier', { enumerable: true, get: function () { return S.tier; } });
+Object.defineProperty(API, 'ready', { enumerable: true, get: function () { return S.ready; } });
+window.CPL_LOWSPEC = API;
+D.LOWSPEC = API;
+
+/* ================================================================== 8) 초기화 */
+function init() {
+  if (!W || !W.renderer || !W.QUALITY_PRESETS || typeof W.setQuality !== 'function') return false;
+  if (S.ready) return true;
+  if (!W.QUALITY_PRESETS.ultra) W.QUALITY_PRESETS.ultra = ULTRA_PRESET;
+  try { if (typeof window.W === 'undefined') window.W = W; } catch (e) {} /* 브리프 표기 window.W ↔ 실제 window.CPL.W 별칭(기존 정의 없음) */
+
+  S.hw = detectHardware(collectEnv());
+  S.hwReason = S.hw.reason;
+  S.hidden = !!(typeof document !== 'undefined' && document.hidden);
+
+  /* 원본 setQuality 저장 후 래핑 */
+  W._cplOrigSetQuality = W.setQuality;
+  W.setQuality = function (q) { return setQuality(q); };
+  /* 원본 2초 FPS 프로브(첫 2초 뒤 low/mid/high 덮어쓰기) 대체 — DRS 가 상시 담당 */
+  W.startAutoFpsProbe = function () { if (S.applying || !S.ready) return true; if (S.mode === 'auto') S.drsActive = true; return true; };
+
+  /* 렌더 래퍼 */
+  var r = W.renderer;
+  var origRender = r.render;
+  r.render = function (scene, camera) { return lowRender(r, scene, camera, origRender); };
+
+  /* 백그라운드 가드 */
+  try {
+    if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', onVisibility);
+  } catch (e) {}
+
+  S.ready = true;
+  setQuality('auto');   /* 감지된 등급 즉시 적용(게임 boot 의 applySettings 가 저장된 gfxMode 로 다시 호출 가능) */
+  return true;
+}
+
+try { init(); } catch (e) { try { console.warn('[CPL_LOWSPEC init]', e); } catch (e2) {} }
+})(window.CPL);
