@@ -859,6 +859,7 @@ function killMob(M){
           try { UI.toast('공룡 「' + D.PETS[dk].ko + '」 부화 성공! (' + D.dinoCount() + '/' + D.DINO_KEYS.length + ')', 'good'); } catch (er) {}
           try { W.spawnPartyPets && W.spawnPartyPets(); } catch (er) {}
           try { window.CPL_POP && window.CPL_POP.show('공룡 알 획득!', D.PETS[dk].ko + ' 부화 성공', 'levelup', window.innerWidth * 0.5, window.innerHeight * 0.42); } catch (er) {}
+          try { Sfx().eggHatch && Sfx().eggHatch(); } catch (er) {} /* v111: 전설 공룡 알 부화 팡파르 */
           try { if (UI.poke) UI.poke({ key: dk, title: '공룡 알 부화!', text: D.PETS[dk].ko + '가 도감 ' + D.codexCount() + '/' + D.PET_TOTAL + '에 등록되었어요!' }); } catch (er) {}
           try { if (D.advanceStory) D.advanceStory('friend'); } catch (er) {}
         } });

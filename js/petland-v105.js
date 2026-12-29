@@ -69,6 +69,7 @@ V.usePotion = function(){
   try { UI.floatTextWorld && UI.floatTextWorld('+' + got, p.x, 2.35, p.z, '#7CE86A', cs.cam, { big: true, dur: 0.95 }); } catch (e) {}
   try { window.CPL_POP && window.CPL_POP.show('+' + got + ' HP', '회복 물약', 'dodge', window.innerWidth * 0.5, window.innerHeight * 0.44); } catch (e) {}
   try { Sfx().rest && Sfx().rest(); } catch (e) {}
+  try { Sfx().potionDrink && Sfx().potionDrink(); } catch (e) {} /* v111: 물약 회복 보글·상승음 */
   try { UI.updateHeroStatus && UI.updateHeroStatus(); } catch (e) {}
   const bp = $('#v105Qpotion'); if (bp) { bp.classList.remove('pop'); void bp.offsetWidth; bp.classList.add('pop'); }
   V.refreshQuickBar(); saveSoon();
@@ -100,6 +101,7 @@ V.useCharm = function(){
   D.game.charms = V.charms() - 1; V.charmT = 15;
   toast('수호 부적! 15초 동안 받는 피해 -50%', 'good');
   try { Sfx().uiConfirm && Sfx().uiConfirm(); Sfx().spell && Sfx().spell(); } catch (e) {}
+  try { Sfx().charmBuff && Sfx().charmBuff(); } catch (e) {} /* v111: 부적 보호막 공명 스웰 */
   try { cs.fx && cs.fx.ring(cs.p.x, cs.p.z, { color: 0xFFE066, r0: 0.4, r1: 2.2, life: 0.5, opacity: 0.95 }); } catch (e) {}
   const bc = $('#v105Qcharm'); if (bc) { bc.classList.remove('pop'); void bc.offsetWidth; bc.classList.add('pop'); }
   V.refreshQuickBar(); saveSoon();

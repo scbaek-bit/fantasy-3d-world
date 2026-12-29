@@ -1,6 +1,7 @@
 /* 🐾 큐브 펫 랜드 (CUBE PET LAND) v10.4 — 이중 스티커 + 젤리 광택 POP 글씨 (#56363 · #56374 · photo-633d737b)
    ① 도톰한 흰색 스티커 테두리 → ② 두꺼운 검정 외곽선(글자끼리 한 덩어리로 연결) → ③ 맑은 캔디 원색 fill
-   + 좌상단 흰 젤리 광택 점(큰 타원 + 작은 점) + 통통한 둥근 별 스티커 3개 · 0.6 → 1.25 → 0.94 → 1.0 탄성 팝
+   + 좌상단 흰 젤리 광택 점(큰 타원 + 작은 점) + 둥근 별 스티커 3개 · 0.6 → 1.25 → 0.94 → 1.0 탄성 팝
+   v111(#43659): 별 스티커를 텍스트 박스 바깥 모서리(좌상·우상·우하)로 이동 + 0.78× 축소 + 텍스트 레이어 뒤(z-index 1 < 2) → 짧은 숫자(+3·!·×2)와 부제 가림 0%
    공개 API: window.CPL_POP = { show(text, sub, kind, x, y), drawCanvas(ctx, text, x, y, opts) }
    kind: crit(골드) · dodge(민트) · boom(코랄) · combo(스카이) · levelup(라임/골드) */
 (function(){
@@ -36,7 +37,7 @@ var CSS = [
   '@keyframes cplpRise{0%{transform:translate(-50%,-50%);opacity:1}100%{transform:translate(-50%,calc(-50% - 32px));opacity:0}}',
   '#cplPopLayer .cplp-in{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.06em;transform-origin:50% 55%;animation:cplpPop .18s cubic-bezier(.34,1.56,.64,1) both;}',
   '#cplPopLayer .cplp-main{position:relative;display:inline-flex;align-items:flex-end;justify-content:center;isolation:isolate;line-height:1;white-space:nowrap;font-size:1em;}',
-  '#cplPopLayer .cplp-ch{position:relative;display:inline-block;line-height:1;font-weight:900;color:var(--c,#74C0FC);letter-spacing:0;margin:0 -.012em;}',
+  '#cplPopLayer .cplp-ch{position:relative;z-index:2;display:inline-block;line-height:1;font-weight:900;color:var(--c,#74C0FC);letter-spacing:0;margin:0 -.012em;}',
   '#cplPopLayer .cplp-ch::before,#cplPopLayer .cplp-ch::after{content:attr(data-ch);position:absolute;left:0;top:0;color:transparent;pointer-events:none;font-weight:900;line-height:1;letter-spacing:0;}',
   '#cplPopLayer .cplp-ch::before{-webkit-text-stroke:.42em #FFFFFF;z-index:-2;}',
   '#cplPopLayer .cplp-ch::after{-webkit-text-stroke:.26em #18181b;z-index:-1;}',
@@ -45,12 +46,12 @@ var CSS = [
   '#cplPopLayer .cplp-gloss.g-lg{left:15%;top:9%;width:.125em;height:.09em;transform:rotate(-30deg);}',
   '#cplPopLayer .cplp-gloss.g-sm{left:4%;top:36%;width:.062em;height:.062em;}',
   '#cplPopLayer .cplp-gloss.g-tiny{right:12%;top:13%;width:.052em;height:.052em;}',
-  '#cplPopLayer .cplp-star{position:absolute;display:block;line-height:0;pointer-events:none;filter:drop-shadow(0 .05em .05em rgba(17,17,17,.22));}',
+  '#cplPopLayer .cplp-star{position:absolute;z-index:1;display:block;line-height:0;pointer-events:none;filter:drop-shadow(0 .05em .05em rgba(17,17,17,.22));}',
   '#cplPopLayer .cplp-star svg{display:block;width:100%;height:100%;overflow:visible;}',
-  '#cplPopLayer .cplp-star.st1{left:-.40em;top:34%;width:.84em;height:.84em;transform:rotate(-16deg);}',
-  '#cplPopLayer .cplp-star.st2{left:.10em;bottom:-.46em;width:.74em;height:.74em;transform:rotate(7deg);}',
-  '#cplPopLayer .cplp-star.st3{right:-.42em;bottom:-.14em;width:.92em;height:.92em;transform:rotate(17deg);}',
-  '#cplPopLayer .cplp-sub{margin-top:.02em;display:inline-block;padding:.16em .62em;border-radius:999px;background:#18181b;color:#fff;border:2px solid #fff;font-size:.4em;font-weight:900;line-height:1.15;letter-spacing:.02em;white-space:nowrap;box-shadow:0 .12em .3em rgba(0,0,0,.28);}'
+  '#cplPopLayer .cplp-star.st1{left:-.56em;top:-.44em;width:.655em;height:.655em;transform:rotate(-16deg);}',
+  '#cplPopLayer .cplp-star.st2{right:-.52em;top:-.42em;width:.577em;height:.577em;transform:rotate(12deg);}',
+  '#cplPopLayer .cplp-star.st3{right:-.76em;bottom:-.42em;width:.718em;height:.718em;transform:rotate(17deg);}',
+  '#cplPopLayer .cplp-sub{position:relative;z-index:3;margin-top:.02em;display:inline-block;padding:.16em .62em;border-radius:999px;background:#18181b;color:#fff;border:2px solid #fff;font-size:.4em;font-weight:900;line-height:1.15;letter-spacing:.02em;white-space:nowrap;box-shadow:0 .12em .3em rgba(0,0,0,.28);}'
 ].join('\n');
 
 function inject(){
@@ -122,7 +123,9 @@ function show(text, sub, kind, x, y){
   var w = el.offsetWidth || (fs * 6), h = el.offsetHeight || (fs * 1.6);
   var px = (x == null || isNaN(x)) ? vw / 2 : +x;
   var py = (y == null || isNaN(y)) ? vh * 0.44 : +y;
-  var hw = Math.min(w, vw) / 2 + 6, hh = Math.min(h, vh) / 2 + 6;
+  /* v111(#43659): 별 스티커가 박스 바깥으로 돌출(≈.75em)해도 화면 밖에서 잘리지 않게 여백 확보 */
+  var pad = Math.max(6, Math.round(fs * 0.6));
+  var hw = Math.min(w, vw) / 2 + pad, hh = Math.min(h, vh) / 2 + pad;
   px = Math.max(hw, Math.min(vw - hw, px)); py = Math.max(hh, Math.min(vh - hh, py));
   el.style.left = px.toFixed(1) + 'px'; el.style.top = py.toFixed(1) + 'px'; el.style.visibility = '';
   active.push(el); while (active.length > 4) { try { active.shift().remove(); } catch (e) {} }
@@ -196,10 +199,11 @@ function drawCanvas(ctx, text, x, y, opts){
   var total = 0; try { total = ctx.measureText(t).width || 0; } catch (e) {}
   if (!total) total = t.length * size * 0.62;
   if (opts.stars !== false) {
+    /* v111(#43659): 별 스티커 = 텍스트 박스 바깥 모서리(좌상·우상·우하) · 0.78× 축소 · 글자보다 먼저(뒤에) 그림 → 글자 가림 0% */
     var R = size * 0.40;
-    drawStar(ctx, -total / 2 - R * 0.25, size * 0.34, R * 0.72, -0.30, STAR_PAL[0]);
-    drawStar(ctx, -total / 2 + R * 0.55, size * 0.52, R * 0.60, 0.12, STAR_PAL[1]);
-    drawStar(ctx, total / 2 + R * 0.25, size * 0.30, R * 0.84, 0.36, STAR_PAL[2]);
+    drawStar(ctx, -total / 2 - R * 0.80, -size * 0.36, R * 0.56, -0.30, STAR_PAL[0]);
+    drawStar(ctx, total / 2 + R * 0.66, -size * 0.34, R * 0.47, 0.24, STAR_PAL[1]);
+    drawStar(ctx, total / 2 + R * 0.88, size * 0.36, R * 0.66, 0.30, STAR_PAL[2]);
   }
   drawStickerText(ctx, t, 0, 0, size, kind, opts);
   if (opts.sub) drawStickerText(ctx, String(opts.sub), 0, size * 0.95, Math.max(10, Math.round(size * 0.42)), 'combo', { weight: 900, gloss: false });

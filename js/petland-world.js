@@ -2258,6 +2258,8 @@ W.updateField = function(dt, input){
       hopY = Math.abs(Math.sin(t * (lunge ? 9 : 6.5) + w.ph)) * (lunge ? 0.24 : 0.16);
       w.pet.group.rotation.y = Math.atan2(dirX, dirZ);
       w.pet.setState(lunge ? 'attack' : 'flee');
+      /* v111: 야생 공룡 덮치기 포효 (같은 개체 1.1초 스로틀) */
+      if (lunge && w.def && w.def.dino && (t - (w._roarT || -9)) > 1.1) { w._roarT = t; try { window.GameAudio && window.GameAudio.dinoRoar && window.GameAudio.dinoRoar(); } catch (e) {} }
     } else {
       const act = Math.sin(t * 0.7 + w.ph) * 0.9;
       w.x = w.hx + Math.cos(act) * 0.55; w.z = w.hz + Math.sin(act) * 0.55;

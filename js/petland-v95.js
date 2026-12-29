@@ -14,6 +14,7 @@ W.zoneMoodFor = function(id){
   if (id === 'citadel') return 'citadel';
   if (id === 'forest' || id === 'deepforest') return isNight ? 'night' : 'forest';
   if (id === 'lake' || id === 'pond') return isNight ? 'night' : 'lake';
+  if (id === 'snowfield') return 'snow'; /* v111: 서리 설원 전용 BGM 무드(글로켄슈필·윈드벨) */
   if (isNight) return 'night';
   return 'plaza';
 };
