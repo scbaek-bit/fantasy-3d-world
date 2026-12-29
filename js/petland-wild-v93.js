@@ -378,7 +378,7 @@ function spawnSnowGolem(camp, ent){
   const P = ent || WILD.snowBoss; if (!P || !P.m) return null;
   P.active = true; P.dying = false; P.dieT = 0; P.sqT = 0; P.sqAmt = 0; P.group = P.m.group; P.m.group.visible = true; if (P.m._flashTo) clearTimeout(P.m._flashTo); unflash(P.m); P.m.flashT = 0;
   P.x = camp.x; P.z = camp.z + 0.4; P.hx = camp.x; P.hz = camp.z; P.ang = 0; P.ph = 0;
-  const atk = Math.max(6, (W.heroGear ? W.heroGear().atk : 12)); P.maxHp = Math.round(atk * 30); P.hp = P.maxHp;
+  const atk = Math.max(6, (W.heroGear ? W.heroGear().atk : 12)); P.maxHp = Math.round(atk * 48); P.hp = P.maxHp; P.sx = camp.x; P.sz = camp.z + 0.4; /* v92 시뮬: 설원 골렘 30→48 (전사 12.1s·숙련 10.4s → 19.4s·16.6s) */
   P.spd = 2.2; P.dmg = 18; P.atkCd = 0; P.atkT = 0; P.phase = ''; P.phaseT = 0; P.swingHit = true; P.wanderT = 2; P.state = 'idle';
   P.group.position.set(P.x, 0, P.z); P.group.rotation.y = Math.PI; P.group.scale.set(1, 1, 1); mobTele(P, false, 0);
   play(P.m, 'idle', 1, true);
@@ -397,14 +397,19 @@ function harvestSnowCrystal(H){
   return true;
 }
 
+/* v92(가상 플레이어 시뮬): 몹 HP = 공격력 × 배율 — 일반 6 · 정예(warrior) 9 · 캠프 보스 30 (전사 TTK 1.7s · 2.5s · 8.6s / 숙련 로그 1.5s · 2.2s · 7.5s) */
+function mobMaxHpFor(role, _hatk){ return role === 'boss' ? Math.round(_hatk * 30) : role === 'warrior' ? Math.round(_hatk * 9) : Math.round(_hatk * 6); }
+function respawnMobFrom(P, x, z, hx, hz){
+  P.active = true; P.dying = false; P.dieT = 0; P.sqT = 0; P.sqAmt = 0; P.group = P.m.group; P.m.group.scale.set(1, 1, 1); P.m.group.visible = true; if (P.m._flashTo) clearTimeout(P.m._flashTo); unflash(P.m); P.m.flashT = 0; P.x = x; P.z = z; P.hx = hx; P.hz = hz; P.sx = x; P.sz = z; P.ang = Math.random() * 6.28; P.ph = Math.random() * 6.28; P.state = 'idle';
+  { const _hatk = Math.max(6, (W.heroGear ? W.heroGear().atk : 12)); P.maxHp = mobMaxHpFor(P.role || 'rogue', _hatk); P.hp = P.maxHp; }
+  P.atkCd = 0; P.atkT = 0; P.phase = ''; P.phaseT = 0; P.swingHit = true; P.wanderT = 1 + Math.random() * 2; P.group.position.set(x, 0, z); P.group.rotation.y = Math.PI; mobTele(P, false, 0);
+  try { P.m.mixer.stopAllAction(); } catch (e) {} play(P.m, 'idle', 1, true);
+  return P;
+}
 function spawnMob(role, x, z, hx, hz, src){
   const P = WILD.pool.find(q => q.role === role && (!src || q.src === src) && !q.active && !q.dying); if (!P) return null;
-  P.active = true; P.dying = false; P.dieT = 0; P.sqT = 0; P.sqAmt = 0; P.group = P.m.group; P.m.group.scale.set(1, 1, 1); P.m.group.visible = true; if (P.m._flashTo) clearTimeout(P.m._flashTo); unflash(P.m); P.m.flashT = 0; P.x = x; P.z = z; P.hx = hx; P.hz = hz; P.ang = Math.random() * 6.28; P.ph = Math.random() * 6.28; P.state = 'idle';
-  /* v10.0: 모험가 공격력 기준 3~4타(미니언)·6~8타(정예)·15~25타(보스) 밸런스 */
-  { const _hatk = Math.max(6, (W.heroGear ? W.heroGear().atk : 12)); P.maxHp = role === 'boss' ? Math.round(_hatk * 18) : role === 'warrior' ? Math.round(_hatk * 6.5) : _hatk * 3; P.hp = P.maxHp; }
-  P.spd = role === 'boss' ? 2.6 : role === 'rogue' ? 4.6 : 3.0 + (role === 'warrior' ? 0.2 : 0.7); P.dmg = role === 'boss' ? 16 : role === 'warrior' ? 10 : 7;
-  P.atkCd = 0; P.atkT = 0; P.phase = ''; P.phaseT = 0; P.swingHit = true; P.wanderT = 1 + Math.random() * 2; P.group = P.m.group; P.group.position.set(x, 0, z); P.group.rotation.y = Math.PI; mobTele(P, false, 0);
-  try { P.m.mixer.stopAllAction(); } catch (e) {} play(P.m, 'idle', 1, true);
+  respawnMobFrom(P, x, z, hx, hz);
+  P.role = role; P.spd = role === 'boss' ? 2.6 : role === 'rogue' ? 4.6 : 3.0 + (role === 'warrior' ? 0.2 : 0.7); P.dmg = role === 'boss' ? 16 : role === 'warrior' ? 10 : 7;
   return P;
 }
 function floatAt(text, x, y, z, color, big, crit){ try { if (UI.floatTextWorld && W.field.cam) UI.floatTextWorld(text, x + (Math.random() - 0.5) * (big ? 0.5 : 1.7), y + (Math.random() - 0.5) * (big ? 0.5 : 0.9), z, color || '#fff3c4', W.field.cam, { dur: crit ? 0.95 : 0.8, big: !!big, crit: !!crit }); } catch (e) {} }
@@ -455,7 +460,7 @@ function raidEnsureBuilt(){
   if (!bn) { bn = document.createElement('div'); bn.id = 'fieldRaidBanner'; bn.className = 'field-raid-banner'; bn.setAttribute('aria-live', 'polite'); (document.getElementById('hud') || document.body).appendChild(bn); }
   R.bannerEl = bn;
 }
-/* v91(?v=91): 돌발 레이드 배지 — 우선순위 큐로 동시 1개만. 다른 배지에 밀리면 대기 후 재개 */
+/* v91(?v=92): 돌발 레이드 배지 — 우선순위 큐로 동시 1개만. 다른 배지에 밀리면 대기 후 재개 */
 function raidBannerApply(){ const R = WILD.raid; const el = R && R.bannerEl; if (!el) return; if (D.app && D.app.mode && D.app.mode !== 'field') { el.className = 'field-raid-banner'; return; } /* v91: 필드 밖(던전·오락실)에서는 배지 숨김 */ el.className = R.bannerCls || 'field-raid-banner'; el.innerHTML = R.bannerHtml || ''; }
 function raidBannerHide(){ const R = WILD.raid; const el = R && R.bannerEl; if (el) el.className = 'field-raid-banner'; }
 function raidBannerSet(cls, html){
@@ -469,7 +474,7 @@ function raidSpawn(){
   const Fd = W.field; const P = Fd.player;
   const spot = RAID_SPOTS[(R.count + Math.floor(Math.random() * RAID_SPOTS.length)) % RAID_SPOTS.length]; R.count++;
   const g = D.game; const atk = Math.max(8, (W.heroGear ? W.heroGear().atk : 12));
-  const hp = Math.max(140, Math.round(atk * 38));
+  const hp = Math.max(140, Math.round(atk * 50)); /* v92 시뮬: 레이드 슬라임 38→50 (전사 11.0s → 14.4s) */
   R.spot = spot; R.ent = { x: spot[0], z: spot[1], hx: spot[0], hz: spot[1], hp, maxHp: hp, active: true, awake: false, phase: '', phaseT: 0, spd: 2.3, dmg: 14, teleDur: 0.72, flashT: 0, swingHit: true, id: R.count };
   R.active = true; R.t = 0; R.dur = 72; R.dyingT = 0; R.killsAtLast = WILD.kills; R.bannerT = 3.8;
   R.group.visible = true; R.group.position.set(spot[0], 0, spot[1]); R.group.scale.setScalar(1); R.group.rotation.y = Math.PI;
@@ -766,6 +771,21 @@ function updateWild(dt){
     if (Cg.freed) { if (Cg.pet) { Cg.pet.group.position.y = Math.abs(Math.sin(t * 6)) * 0.18; } continue; }
     if (Cg.pet) { Cg.pet.group.rotation.y = Math.sin(t * 1.4 + Cg.t) * 0.5; }
     if (Math.hypot(P.x - Cg.x, P.z - Cg.z) < 1.5) freeCage(Cg);
+  }
+  /* v92 시뮬: 캠프 리스폰 — 캠프 전멸 후 45초(설원 90초) 뒤 플레이어가 30m 밖이면 재소환. 리스폰이 없어 필드 48마리가 3.6~5.5분에 전멸하고 이후 10여 분간 빈 필드가 되던 문제 해결 */
+  for (const c of WILD.camps) {
+    if (!c.mobs || !c.mobs.length) continue;
+    let aliveN = 0; for (const M of c.mobs) if (M.active && !M.dying) { aliveN++; break; }
+    if (aliveN > 0) { c.restT = 0; c.restWait = 0; continue; }
+    if (!c.restWait) { c.restWait = c.snow ? 90 : 45; c.restT = c.restWait; continue; }
+    c.restT -= dt;
+    if (c.restT > 0) continue;
+    if (Math.hypot(P.x - c.x, P.z - c.z) < 30) { c.restT = 0.25; continue; }
+    for (const M of c.mobs) {
+      if (M.active || M.dying) continue;
+      if (M.snowBoss) spawnSnowGolem(c, M); else respawnMobFrom(M, M.sx != null ? M.sx : c.x, M.sz != null ? M.sz : c.z, c.x, c.z);
+    }
+    c.restWait = 0; c.restT = 0;
   }
   // v88: 돌발 레이드 (황금 보물 슬라임)
   try { raidUpdate(dt, t); } catch (e) { try { window.__v88err = 'raid:' + (e && e.stack || e); } catch (er) {} }

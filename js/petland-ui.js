@@ -44,7 +44,7 @@ UI.toast = function(text, cls){
 };
 
 
-/* v91(?v=91) — 디자인 헌법(docs/DESIGN-RULES.md): 상단 배지 우선순위 큐 — 동시 2개 겹침 금지(1개만 노출) */
+/* v91(?v=92) — 디자인 헌법(docs/DESIGN-RULES.md): 상단 배지 우선순위 큐 — 동시 2개 겹침 금지(1개만 노출) */
 UI.alert = {
   cur: null, wait: {}, timer: null,
   _run(req){ try { req.show(); } catch (e) {} },

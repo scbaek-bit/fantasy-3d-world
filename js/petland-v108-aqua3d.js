@@ -847,7 +847,7 @@ function frame(dt){
   const _gzEase = _gzP * _gzP * (3 - 2 * _gzP);
   const TANK_TOP = SURF_Y - 0.30, TANK_BOT = BED_Y + 0.15, TANK_H = TANK_TOP - TANK_BOT;
   const growZoom = 1 + (TANK_H / VIEW_H_BASE - 1) * _gzEase;   /* 1 → 1.274 */
-  const growOn = growZoom > 1.0005;
+  const growOn = (G.autoZoom == null) && growZoom > 1.0005; /* v92(#54991): v106 autoZoom(하한 0.22×) × 수동 zoomMul 이 이미 G.scale 에 반영 → 성장 확장 줌아웃 이중 적용 금지 */
   if (growOn) {
     scale = scale / growZoom;
     try { if (Math.abs((G.scale || 0) - scale) > 0.0002) G.scale = scale; } catch (e) {}
@@ -855,7 +855,7 @@ function frame(dt){
   /* v50(#48547): 고레벨(200cm+)에서도 시야가 수면 위 하늘·해저 밖 남색을 절대 비추지 못하게 강제 클램프 */
   let viewHpx = ah / Math.max(0.05, scale);
   let viewH = viewHpx * S;
-  const maxViewH = TANK_H;   /* v60(#51274): 확장 수조 천장~바닥 전체(23.25 world) — 성장 줌아웃 상한, 수면 위/해저 밖 0 */
+  const maxViewH = 100;   /* v92(#54991·#55015): 성장 자동 줌아웃(0.22×) · 수동 추가 축소(총 0.12× = viewH≈95 world)까지 수용 — 배경판(200×110)·스커트(반지름 34·높이 60)·수면(220×170)이 덮는다 */
   if (viewH > maxViewH) { viewH = maxViewH; viewHpx = viewH / S; }
   const fovRad = 38 * Math.PI / 180;
   const H = (viewH * Math.cos(CAM_PITCH)) / (2 * Math.tan(fovRad / 2));   /* z=0 평면까지의 거리 */
@@ -900,7 +900,7 @@ function frame(dt){
       if (!A3._fzc) { A3._fzc = new THREE.Color(); A3._fzc2 = new THREE.Color(); }
       const c0 = A3._fzc, c1 = A3._fzc2;
       if (fz > 0.003) {
-        /* v91(?v=91): 과한 노란 클리핑 → 따뜻한 햇살 골드로 절제 (보간량 ×0.38 · 강도 소폭만) */
+        /* v91(?v=92): 과한 노란 클리핑 → 따뜻한 햇살 골드로 절제 (보간량 ×0.38 · 강도 소폭만) */
         const pulse = 0.90 + 0.10 * Math.sin(t * 9);
         const fzl = fz * 0.38;
         if (A3.sun) { c0.setHex(bm.sun); c1.setHex(0xffdf8a); A3.sun.color.copy(c0).lerp(c1, fzl); A3.sun.intensity = +(bm.sunInt * 1.50 * (1 + fz * 0.16 * pulse)).toFixed(3); }
@@ -1019,7 +1019,7 @@ function frame(dt){
         if (A3.skinKey !== skin) { A3.skinKey = skin; A3.skinSprite.material.map = skin === 'rainbow' ? (A3.rainbowTex || (A3.rainbowTex = mkRainbowTex())) : (A3.auraTex || null); A3.skinSprite.material.color.setHex(_skCol); A3.skinSprite.material.needsUpdate = true; }
         A3.skinSprite.visible = true; A3.skinSprite.position.set(wx, wy + Math.sin(t * 2.4) * 0.05, -0.04);
         A3.skinSprite.scale.setScalar(Math.max(1.1, len * 2.7)); A3.skinSprite.material.rotation = t * (skin === 'rainbow' ? 1.2 : 1.7);
-        A3.skinSprite.material.opacity = 0.62 + 0.22 * Math.sin(t * 4.2);
+        A3.skinSprite.material.opacity = 0.20 + 0.05 * Math.sin(t * 4.2); /* v92(#54991): 플레이어 후광 은은하게 ≤ 0.25 */
       } else if (A3.skinSprite) { A3.skinSprite.visible = false; }
     }
   }
@@ -1327,7 +1327,7 @@ V108.aquaDebug = {
   fishMap(){ try { return JSON.parse(JSON.stringify(FISH_MAP)); } catch (e) { return null; } },
   visKs(){ const o = {}; try { Object.keys(A3.fishSrc).forEach(k => { o[k] = +(A3.fishSrc[k].visK || 1).toFixed(2); }); } catch (e) {} return o; },
   forceExpr(k){ return 'normal'; /* v46(#48246): 표정 눈 오버레이 삭제 — GLB 원본 눈 그대로 */ },
-  setZoom(m){ const G = A3.G; if (G) G.zoomMul = Math.max(0.72, Math.min(1.5, +m || 1)); return G ? G.zoomMul : null; },
+  setZoom(m){ const G = A3.G; if (G) G.zoomMul = Math.max(0.25, Math.min(2.0, +m || 1)); return G ? G.zoomMul : null; }, /* v92(#55015): 수동 0.25~2.0 */
   info(){ return { ok: A3.ok, cam: A3.camInfo, frames: A3.frames, fish: A3.fishReady, reef: A3.reefReady, reason: A3.reason, render: A3.renderInfo, lastStop: A3.lastStop, builds: A3.builds, stops: A3.stops, gen: A3.gen, note: 'golly_reef 30 + cute_fish 35 + toon 3-band' }; },
   perf(){ return { render: A3.renderInfo, dprMul: A3.perf.dprMul, lastStop: A3.lastStop }; },
   playerArtFor: playerArtFor, wantArt(){ return A3.playerWantArt; },

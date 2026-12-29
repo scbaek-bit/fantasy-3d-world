@@ -120,7 +120,7 @@ function barFor(i){
 const _v3 = window.THREE ? new THREE.Vector3() : null;
 function project(x, y, z, cam){ if (!_v3 || !cam) return null; _v3.set(x, y, z).project(cam); if (_v3.z > 1) return null; return { x: (_v3.x * 0.5 + 0.5) * window.innerWidth, y: (-_v3.y * 0.5 + 0.5) * window.innerHeight }; }
 function rageBanner(text){
-  /* v91(?v=91): 던전은 dgBossBanner 1개만(겹침 0) · 콘페티/번쩍임 절제 */
+  /* v91(?v=92): 던전은 dgBossBanner 1개만(겹침 0) · 콘페티/번쩍임 절제 */
   try {
     const ap = document.getElementById('arcadePlay') || document.body;
     const isDg = !!(D.app && D.app.mode === 'dungeon');

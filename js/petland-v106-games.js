@@ -8,7 +8,7 @@ window.CPL = window.CPL || {};
 (function(D){
 'use strict';
 const W = D.W, UI = D.UI, V96 = D.V96;
-/* v90(?v=91): querySelector 캐시 — 매 프레임 호출 GC 절감 (연결 끊긴 노드만 재조회) */
+/* v90(?v=92): querySelector 캐시 — 매 프레임 호출 GC 절감 (연결 끊긴 노드만 재조회) */
 const _elCache = new Map();
 const $ = (s) => { let e = _elCache.get(s); if (e && e.isConnected) return e; e = document.querySelector(s); if (e) _elCache.set(s, e); else _elCache.delete(s); return e; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -73,7 +73,7 @@ function aqFit(cv){
   try { cv.style.setProperty('width', '100vw', 'important'); cv.style.setProperty('height', '100vh', 'important'); cv.style.setProperty('aspect-ratio', 'auto', 'important'); } catch (e) {}
   cv._lw = AQW; cv._lh = AQH;
 }
-const AQ_ZOOM_MIN = 0.72, AQ_ZOOM_MAX = 1.5;
+const AQ_ZOOM_MIN = 0.25, AQ_ZOOM_MAX = 2.0, AQ_ZOOM_TOTAL_MIN = 0.12, AQ_AUTOZOOM_MIN = 0.22; /* v92(#54991·#55004·#55015): 수동 0.25~2.0 · 성장 자동 줌아웃 하한 0.22× · 총 축소 하한 0.12× */
 const AQ_BOOST_CD = 4.5, AQ_BOOST_T = 1.0;
 /* v55(#50210·43309): 수조 경계(월드 Y) — petland-v108-aqua3d.js 의 SURF_Y(10.5)-0.30 / BED_Y(-8.2)+0.15 와 1:1 */
 const AQ_TANK_TOP_W = 10.2, AQ_TANK_BOT_W = -8.05;
@@ -629,7 +629,7 @@ function aqBoost(G){
 function aqBanner(G, text, sub, color, dur){
   G.banner = { text: text, sub: sub || '', color: color || '#FFE066', t: 0, dur: dur || 1.9 };
 }
-/* v91(?v=91): 배지 기준 y — 상단 초슬림 HUD(168px) 아래 · 화면 비율 보정 */
+/* v91(?v=92): 배지 기준 y — 상단 초슬림 HUD(168px) 아래 · 화면 비율 보정 */
 function aqBannerY(){ const _vh = Math.max(1, window.innerHeight || 844); return Math.max(168 * AQH / _vh + 30, 196); }
 function aqBoom(G, lx, ly, o){
   try {
@@ -675,10 +675,13 @@ function aqStep(dt){
   G.size += (targetSize - G.size) * Math.min(1, dt * (G.frenzy ? 9 : 4.5));
   /* v71(#52766): 표시 cm 도 eff(size × visK) 에서만 나온다 — 3D 표시 길이·이름표 색·먹기 판정과 1:1 */
   G._pvk = aqPlayerVisK(G) || 1; G._pEff = aqEffOf(G.size, G._pvk); G.cm = aqCmOf(G._pEff);
-  /* v55(#43309): 시작 시야 확대(autoView 700) + 성장에 따라 수조 한계(viewH 18.25 world)까지 부드럽게 줌아웃 */
-  G.autoView = clamp(700 + (G.size - 26) * 2.6, 700, 1600);
-  const _maxViewHlog = AQ_VIEW_MAX_HLOG;
-  G.scale = Math.max((AQW / G.autoView) * G.zoomMul, AQH / _maxViewHlog);
+  /* v92(#54991·#55004·#55015): effectiveZoom = autoZoom(성장 비례 자동 줌아웃, 하한 0.22×) × userZoomMul(0.25~2.0, 수동 최우선) · 총 축소 하한 0.12×.
+     autoZoom 은 zoomMul 위에 곱해지기만 하고 수동 배율을 덮어쓰거나 원복하지 않는다(재시작 시에만 zoomMul=1 로 초기화). */
+  G.autoZoom = clamp(1 - Math.max(0, G.size - 26) / (136.5 - 26) * (1 - AQ_AUTOZOOM_MIN), AQ_AUTOZOOM_MIN, 1);
+  G.autoView = 700 / G.autoZoom;
+  G.zoomMul = clamp(G.zoomMul || 1, AQ_ZOOM_MIN, AQ_ZOOM_MAX);
+  G.zoomEff = Math.max(AQ_ZOOM_TOTAL_MIN, G.autoZoom * G.zoomMul);
+  G.scale = (AQW / 700) * G.zoomEff;
   const vw = AQW / G.scale, vh = AQH / G.scale;
 
   /* ---- 플레이어 조작 ---- */
@@ -1310,8 +1313,8 @@ function aqDraw(G){
     const psc = aqScreen(G, p.x, p.y); const pr = G.size * G.scale;
     /* 부스트/피버 오라 */
     x.save();
-    if (G.feverT > 0) { const gr = x.createRadialGradient(psc[0], psc[1], pr * 0.3, psc[0], psc[1], pr * 2.4); gr.addColorStop(0, 'rgba(255,224,102,0.55)'); gr.addColorStop(1, 'rgba(255,224,102,0)'); x.fillStyle = gr; x.beginPath(); x.arc(psc[0], psc[1], pr * 2.4, 0, TAU); x.fill(); }
-    else if (G.boostT > 0) { const gr = x.createRadialGradient(psc[0], psc[1], pr * 0.3, psc[0], psc[1], pr * 1.9); gr.addColorStop(0, 'rgba(127,243,255,0.45)'); gr.addColorStop(1, 'rgba(127,243,255,0)'); x.fillStyle = gr; x.beginPath(); x.arc(psc[0], psc[1], pr * 1.9, 0, TAU); x.fill(); }
+    if (G.feverT > 0) { const gr = x.createRadialGradient(psc[0], psc[1], pr * 0.3, psc[0], psc[1], pr * 2.4); gr.addColorStop(0, 'rgba(255,224,102,0.24)'); gr.addColorStop(1, 'rgba(255,224,102,0)'); x.fillStyle = gr; x.beginPath(); x.arc(psc[0], psc[1], pr * 2.4, 0, TAU); x.fill(); } /* v92: 후광 opacity ≤ 0.25 */
+    else if (G.boostT > 0) { const gr = x.createRadialGradient(psc[0], psc[1], pr * 0.3, psc[0], psc[1], pr * 1.9); gr.addColorStop(0, 'rgba(127,243,255,0.2)'); gr.addColorStop(1, 'rgba(127,243,255,0)'); x.fillStyle = gr; x.beginPath(); x.arc(psc[0], psc[1], pr * 1.9, 0, TAU); x.fill(); }
     x.restore();
     aqDrawFish(x, G, { x: p.x, y: p.y, r: G.size, art: aqPlayerArt(G.lv), vx: p.vx, vy: p.vy, phase: p.phase, squash: p.squash * p.squashDir, golden: G.feverT > 0, glow: G.feverT > 0 ? '#FFE066' : null, wigSpd: G.boostT > 0 ? 4 : 2, tilt: 0 });
     /* 콤보 표시 — v50: 화면 좌우 48px 안쪽 클램프(잘림 0) */
@@ -1369,7 +1372,7 @@ function aqDraw(G){
   /* 10) HUD */
   aqDrawHud(x, G);
 
-  /* 11) 배너 — v91(?v=91): 거대 30px 텍스트 → 딥틸 슬림 1줄 배지 (DESIGN-RULES 2단계 · 높이 32 logical) */
+  /* 11) 배너 — v91(?v=92): 거대 30px 텍스트 → 딥틸 슬림 1줄 배지 (DESIGN-RULES 2단계 · 높이 32 logical) */
   if (G.banner) {
     const bn = G.banner; const u = bn.t / bn.dur;
     const a = u > 0.78 ? clamp((1 - u) / 0.22, 0, 1) : Math.min(1, u / 0.12);
@@ -1823,7 +1826,7 @@ function aqRoomBuild(root){
   if (!root) return;
   if (!root.querySelector('#aquaRoomBar')) {
     const bar = document.createElement('div'); bar.id = 'aquaRoomBar';
-    bar.innerHTML = '<button type="button" id="aquaRoomBtn" aria-label="친구 대전 방"><img class="aqr-3d" src="assets/ui/menu-party.png?v=91" alt="" draggable="false"><span>친구 방</span></button>';
+    bar.innerHTML = '<button type="button" id="aquaRoomBtn" aria-label="친구 대전 방"><img class="aqr-3d" src="assets/ui/menu-party.png?v=92" alt="" draggable="false"><span>친구 방</span></button>';
     const md = document.createElement('div'); md.id = 'aquaRoomModal'; md.setAttribute('aria-hidden', 'true');
     md.innerHTML =
       '<div class="aqr-card" role="dialog" aria-label="아쿠아 친구 대전">' +
@@ -2026,7 +2029,7 @@ V106.aquaDebug = {
   spawnGold(dx, dy){ return this.spawn('gold', dx == null ? 50 : dx, dy == null ? 0 : dy); },
   setT(sec){ const G = AQ.G; if (!G) return null; G.t = sec; return G.t; },
   grantXp(n){ const G = AQ.G; if (!G) return null; G.xp += (n || 0); G.score += (n || 0); aqLevelCheck(G); return W.aquaState(); },
-  setZoom(m){ const G = AQ.G; if (!G) return null; G.zoomMul = clamp(m, AQ_ZOOM_MIN, AQ_ZOOM_MAX); return G.zoomMul; },
+  setZoom(m){ const G = AQ.G; if (!G) return null; G.zoomMul = clamp(m == null ? 1 : +m || 1, AQ_ZOOM_MIN, AQ_ZOOM_MAX); return G.zoomMul; }, /* v92: 수동 배율 0.25~2.0 (자동 줌이 덮어쓰지 않음) */
   boost(){ return aqBoost(AQ.G); },
   /* v89: FRENZY/보물조개 QA — 게이지 충전 · 즉시 광란 · 조개 소환 */
   addFz(n){ const G = AQ.G; if (!G) return null; aqChargeFrenzy(G, n == null ? 100 : n); return { gauge: Math.round(G.fzGauge || 0), frenzy: !!G.frenzy, t: +(G.frenzyT || 0).toFixed(2), count: G.frenzyN || 0 }; },
@@ -2079,7 +2082,7 @@ try {
         const meta = (AQ._lastEnd && (AQ._lastEnd.outcome === 'settle' || AQ._lastEnd.outcome === 'clear' || AQ._lastEnd.outcome === 'eaten')) ? AQ._lastEnd : { outcome: (res.outcome === 'settle' || res.outcome === 'clear' || res.outcome === 'eaten') ? res.outcome : (res.win ? 'clear' : 'eaten'), lv: 0, cm: 0, rank: 0, total: 0, survival: 0, goalLv: 0, eatenBy: '', goalMet: !!res.win };
         const oc = meta.outcome;
         /* v81: 엠블럼도 결과와 1:1 — 클리어=3D 트로피 · 기록 정산=3D 기록판 · 삼켜짐=3D 깃털 */
-        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=91'; }
+        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=92'; }
         card.classList.add('aqua');
         card.classList.toggle('win', oc === 'clear'); card.classList.toggle('lose', oc !== 'clear');
         card.classList.toggle('settle', oc === 'settle'); card.classList.toggle('eaten', oc === 'eaten');

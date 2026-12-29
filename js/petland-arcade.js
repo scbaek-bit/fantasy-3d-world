@@ -523,7 +523,7 @@ function startRush(stage){
   if (!(cfg.length > 60)) cfg.length = 150 + (stage - 1) * 12;
   R.cfg = cfg; R.stage = stage; R.t = 0; R.over = false; R.won = false; R.result = null; R.shots = []; try { if (D.Sakuga && R.scene) D.Sakuga.stopAll(R.scene); } catch (e) {}
   /* v50(#48609): '큐브 펫 분대 ×3' → 영웅 1명(리더)으로 시작 — 게이트로 분대가 늘어난다 */
-  R.squadN = 1; R.squadX = 0; R.targetX = 0; R.traveled = 0; R.score = 0; R.kills = 0; R.hp = 3;
+  R.squadN = Math.max(1, Math.min(4, cfg.startSquad || 3)); R.squadX = 0; R.targetX = 0; R.traveled = 0; R.score = 0; R.kills = 0; R.hp = 3; /* v92 시뮬: 시작 1기 → 1기 첫 침투에 즉사(실측 봇 S.1 21초·S.5 11초 사망) → data.js 의 startSquad(3) 복원 = 3줄기·3체력 */
   R.progress = 0; R.speedMul = 0.9; R.scrollSpeed = cfg.speed * 0.42 * 0.9; R.hitstop = 0; R._popT = 0;
   R.barrelsExploded = 0; R.barriersBroken = 0; R.bossWarnT = 0; R.redFlash = 0; R.invulnT = 0;
   R.lv = 1; R.wLv = 0; R.recoil = 0; /* v84(#54541): Lv.1 약함 → 성장 */
@@ -532,7 +532,7 @@ function startRush(stage){
   R.hazards.forEach(h => disposeHazard(h)); R.hazards = [];
   R.enemies.forEach(e => { e.alive = false; if (e.ep) { e.ep.enemyRef = null; e.ep.active = false; e.ep.group.visible = false; } }); R.enemies = [];
   R.bullets = []; R.floaters = []; R.chain = []; R.fireCd = 0; R.spawnT = 0.55; R.gateT = 0.3; R.boss = null; R.bossSpawned = false; R.bossDead = false; R.dragging = 0; R.combo = 0; R.comboT = 0; R.bestCombo = 0; R.weapon = null; R.weaponName = null; R.bulletStreams = 0; R.shotN = 0;
-  R.bestSquad = 1;
+  R.bestSquad = R.squadN;
   /* v88: OVERDRIVE 게이지/지속/보너스 코인 */
   R.od = 0; R.odT = 0; R.odCount = 0; R.odCoins = 0;
   rushBuildPlan(R, cfg, stage);
@@ -1386,7 +1386,7 @@ function updateRush(dt, input){
   // 적 스폰 — 스테이지·진행도에 따라 밀도/중형 비율 상승, 무리 대형으로 배치
   R.spawnT -= dt;
   if (R.spawnT <= 0 && R.traveled < cfg.length - 4) {
-    R.spawnT = Math.max(0.2, 0.72 / ((cfg.enemyRate || 1) * (0.55 + 0.65 * prog + 0.07 * Math.min(9, (R.lv || 1) - 1)))); /* v84: Lv.1 완급 → 성장할수록 밀도 상승 */
+    R.spawnT = Math.max(0.2, 0.72 / ((cfg.enemyRate || 1) * (0.36 + 0.86 * prog + 0.07 * Math.min(9, (R.lv || 1) - 1)))); /* v84: Lv.1 완급 → 성장할수록 밀도 상승 · v92 시뮬: S.5 초반 14~18초 적 14~18마리 폭주 → 시작 구간을 더 완만하게(0.55→0.36) */
     const bruteP = Math.min(0.34, 0.08 + R.stage * 0.012 + prog * 0.14), scoutP = 0.24, casterP = R.stage >= 2 ? 0.16 : 0.05; /* v79: S.1 저격수 출현 0.08 → 0.05 */
     const roll = Math.random();
     if (roll < bruteP) {
@@ -1753,7 +1753,7 @@ function svXpNeed(lvl){
   /* v81(#54235): '0:43 Lv.7' 과다 성장 → 쫄깃한 곡선. 초반 완만(64+7L) · Lv.10 이후 가속(6(L-10)^2).
      목표: 능숙한 플레이 0:43 Lv.4 · 3:00 Lv.13~14 / 캐주얼 0:43 Lv.2~3 · 3:00 Lv.5~6 */
   const L = Math.max(1, lvl | 0);
-  const base = 64 + 7 * L;
+  const base = 36 + 5 * L; /* v92 시뮬: 첫 레벨업 8~12초 목표 — 실측 봇 Lv.2 61.5초(벽) → 41 XP(L.1)·46 XP(L.2). Lv.10 이후 가속(6(L-10)^2) 유지 */
   const late = L > 10 ? 6 * (L - 10) * (L - 10) : 0;
   return Math.round(base + late);
 }
@@ -1797,7 +1797,7 @@ function svEvoCelebrate(S, wid, opt){
 }
 
 /* ================================================================ v88 — 펫 서바이벌 FEVER RUSH + 보스 직전 돌진 무리 경고 */
-const SV_FEVER_DUR = 6, SV_FEVER_NEED = 100;
+const SV_FEVER_DUR = 6, SV_FEVER_NEED = 250; /* v92 시뮬: 실측 봇 86초에 FEVER 1.8회(36킬당 1회) → 3분 판 6~8회 → 판당 2~3회 목표로 100→250 */
 function svFeverAura(S){
   if (S.feverAura) return S.feverAura;
   try {

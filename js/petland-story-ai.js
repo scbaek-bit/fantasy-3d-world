@@ -206,7 +206,7 @@ SAI.questRewardPopup = function(q, r, nextQ){
     if (r.treats) chips.push('<span class="qrp-chip s"><img src="assets/minigames/v100-extra/item-evo-candy.png' + QV + '" alt="" draggable="false">진화 사탕 +' + r.treats + '</span>');
     if (r.xp) chips.push('<span class="qrp-chip x"><img src="assets/artpack/suika/star.webp' + QV + '" alt="" draggable="false">모험가 XP +' + r.xp + '</span>');
     el.innerHTML = '<div class="qrp-in"><div class="qrp-ico"><img src="assets/artpack/milestones/grand_trophy.webp' + QV + '" alt="" draggable="false"></div><div class="qrp-body"><span class="qrp-kicker">STORY QUEST CLEAR!</span><b class="qrp-title">' + esc(q.ko) + '</b><div class="qrp-chips">' + chips.join('') + '</div>' + (nextQ ? '<span class="qrp-next">다음 미션 자동 연결 ▶ ' + esc(nextQ.ko) + '</span>' : '') + '</div></div>';
-    /* v91(?v=91): 우선순위 큐 — 다른 배지(레이드/보스)와 동시 노출 금지, 1개씩 교대 */
+    /* v91(?v=92): 우선순위 큐 — 다른 배지(레이드/보스)와 동시 노출 금지, 1개씩 교대 */
     const _show = function(){ try { el.classList.add('on'); } catch (e) {} };
     const _hide = function(){ try { el.classList.remove('on'); } catch (e) {} };
     if (UI && UI.alert) UI.alert.show('quest', 90, _show, _hide, 3400);

@@ -1,5 +1,17 @@
 # 🗺️ CUBE PET LAND — 전수 코드 지도 (CODEBASE-AUDIT-MAP)
 
+## ?v=92 요약 (2026-12-29, `main` `?v=92`, 이전 기준 `?v=91` `0e6edf8c`)
+
+> **?v=92 완료 요약 (2026-12-29, `main` `?v=92`, 이전 기준 `?v=91` `0e6edf8c`)** — 가상 플레이어(초보·보통·숙련) 시뮬레이션 밸런스 교정 + 아쿠아 HUD/카메라 + 원형 버튼 광학 비율
+> 1. **시뮬·리포트 신규** — `tmp/v92/sim_balance.py`(실제 `petland-*.js` 수치 정규식 파싱 → 실패 시 중단 · 초보/보통/숙련 3타입 · BEFORE/AFTER 두 번 실행) · `tmp/v92/sim_live_v92.py`(headless Chromium 실엔진 `rushStep`/`svStep` 봇) → **`docs/BALANCE-SIM-REPORT.md`** (필드·던전·서바이벌·러시·아쿠아·매치3·타일킹 BEFORE→AFTER 표).
+> 2. **본게임 필드** (`petland-wild-v93.js`) — 몹 HP `×3/×6.5/×18` → `×6/×9/×30`(일반 TTK 0.75~1.43초 → 1.49~2.85초) · 설원 골렘 `×30→×48` · 레이드 슬라임 `×38→×50`(12~23초) · **캠프 리스폰 신규**(전멸 후 45초·설원 90초·플레이어 30m 밖, `respawnMobFrom` — 3.6~5.5분에 필드 전멸 후 빈 필드가 되던 문제 → 15분 97~168킬).
+> 3. **던전 보스** (`petland-dungeon.js`) — `dgBossHpFor` 18→66 · 던전 자동 공격 간격 `Math.max(0.40, st2.cd)` 바닥(로그 0.24초 난사 차단) → 1층 보스 TTK 4.0~13.8초 → **20.1~38.9초**(5클래스).
+> 4. **펫 서바이벌** (`petland-arcade.js`) — `svXpNeed` `64+7L`→`36+5L`(첫 레벨업 61.5초 → 5.5~10.2초 · 60초 내 레벨업 숙련 4·보통 2회) · `SV_FEVER_NEED` 100→250(3분 FEVER 1~3회).
+> 5. **펫 러시** (`petland-arcade.js`) — 시작 분대 `1`→`cfg.startSquad`(3) · 시작 구간 스폰 계수 `0.55+0.65prog`→`0.36+0.86prog` → S.1 보통 68%·숙련 88%, S.5 숙련 52%(BEFORE 전 스테이지 0%).
+> 6. **아쿠아 상단 HUD** (`arcade-play.css` `[data-game="aqua"]`, #54991) — 타이머 `clamp(20px,5.4vw,22px)`·`tabular-nums`·투명 배경(검정 박스 제거) · `.v59-center` 인셋 `left 76 / right 164` 로 360~390px 에서 `랭킹/크기` 칩과 겹침 0 · 부제 `.v59-center span` 11.5px 말줄임.
+> 7. **아쿠아 카메라 수동 줌 최우선** (`petland-v106-games.js`, `petland-v108-aqua3d.js`, #54991·#55004·#55015) — `autoZoom`(성장 비례, 하한 `0.22×`) × `zoomMul`(수동 `0.25~2.0`, 자동 줌이 덮어쓰지 않음 · 재시작 시만 1) = `zoomEff`, 총 축소 하한 `0.12×` · 3D `growZoom` 이중 적용 차단 · `maxViewH 100` · 플레이어 후광(`skinSprite`·2D 오라) `opacity ≤ 0.25`.
+> 8. **원형 ←·▾ 광학 비율** (`arcade-play.css`, #54978) — `.v59-back/.v59-more svg` 36px → 25px · `stroke-width 2.4`(지름의 40~46% = 17px 스팬, 터치 40×40 유지) · `docs/DESIGN-RULES.md` §4 규칙 1줄 + §7 아쿠아 카메라 노트 · 캐시버스터 `?v=91`→`?v=92`(index 90 · JS/CSS 11파일) · V8 `new Function` OK · Playwright 390×844 에러 0·404 0.
+
 ## ?v=91 요약 (2026-12-29, `main` `?v=91`, 이전 기준 `?v=90` `5c5aa69a`)
 
 > **?v=91 패치 완료 요약 (2026-12-29, `main` `?v=91`, 이전 기준 `?v=90` `5c5aa69a`)** — 디자인 헌법(`docs/DESIGN-RULES.md`) 제정 + 덜어내기(Subtraction) · `#FCFAF7` + `#1E5B52` 단일 톤 통일

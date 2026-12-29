@@ -4,14 +4,14 @@ window.CPL = window.CPL || {};
 'use strict';
 const W = D.W, UI = D.UI;
 const AUI = UI.arcade = {};
-/* v90(?v=91): 프레임 루프 GC 절감 — querySelector 캐시(연결이 끊긴 노드만 재조회) */
+/* v90(?v=92): 프레임 루프 GC 절감 — querySelector 캐시(연결이 끊긴 노드만 재조회) */
 const _elCache = new Map();
 const $ = (s) => { let e = _elCache.get(s); if (e && e.isConnected) return e; e = document.querySelector(s); if (e) _elCache.set(s, e); else _elCache.delete(s); return e; };
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=91'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=92'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;

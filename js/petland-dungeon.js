@@ -503,7 +503,7 @@ const ROOM_SRC = {
 /* v10.4: 던전 밸런스 — 일반 몹 3~4타 / 엘리트 6~8타 / 보스 15~25타 (현재 모험가 ATK 기준, 장비 강화로 한방 컷 되는 것 방지) */
 function dgHitDmg(){ try { const g = W.heroGear ? W.heroGear() : null; return Math.max(6, Math.round(((g && g.atk) || 12) * 1.05)); } catch (e) { return 13; } }
 function dgMobHpFor(role, base){ const d = dgHitDmg(); const hits = role === 'elite' ? 7 : role === 'warrior' ? 4 : role === 'rogue' ? 4 : role === 'mage' ? 3 : 3; return Math.round(Math.max(base, d * hits) * dgFloorMul()); } /* v84: 층 배율 */
-function dgBossHpFor(){ const g = (function(){ try { return W.heroGear ? W.heroGear() : { atk: 12, cls: 'knight' }; } catch (e) { return { atk: 12, cls: 'knight' }; } })(); const atk = g.atk || 12; const avgMul = g.cls === 'knight' ? 1.1167 : g.cls === 'rogue' ? 1.35 : 1; return Math.round(Math.max(D.DUNGEON.bossHp, Math.round(18 * atk * avgMul)) * dgFloorMul()); } /* v84: 층 배율 */
+function dgBossHpFor(){ const g = (function(){ try { return W.heroGear ? W.heroGear() : { atk: 12, cls: 'knight' }; } catch (e) { return { atk: 12, cls: 'knight' }; } })(); const atk = g.atk || 12; const avgMul = g.cls === 'knight' ? 1.1167 : g.cls === 'rogue' ? 1.35 : 1; return Math.round(Math.max(D.DUNGEON.bossHp, Math.round(66 * atk * avgMul)) * dgFloorMul()); } /* v84: 층 배율 · v92 시뮬: 1층 보스 18→66 (전사 6.6s → 24.2s · 5클래스 20~39s) */
 function mobPlan(){
   const plan = [];
   G.rooms.forEach(r => {
@@ -749,7 +749,7 @@ W.dungeonForceAttack = function(){
   let hitBoss = false;
   if (B && B.alive && B.state !== 'sleep' && Math.hypot(B.x - p.x, B.z - p.z) < range + 2.2) {
     const st2 = W.heroDungeonStrike ? W.heroDungeonStrike(p.x, p.z, B.x, B.z, G2.strike || (G2.strike = { combo: 0 })) : { dmg, cd: 0.4 };
-    if (st2) { p.atkCd = st2.cd; G2.lastStrike = st2.text || ''; W.dungeonHitBoss(st2.dmg); hitBoss = true; }
+    if (st2) { p.atkCd = Math.max(0.40, st2.cd); G2.lastStrike = st2.text || ''; W.dungeonHitBoss(st2.dmg); hitBoss = true; } /* v92 시뮬: 로그 0.24s 난사 → 필드와 같은 0.40s 바닥(로그 보스 TTK 4.0s → 23.4s) */
   }
   try { if (D.Sakuga && G2.scene && !hitBoss) { const _dx = Math.sin(p.facing), _dz = Math.cos(p.facing); const _pal = D.Sakuga.palForClass(g.cls); const _stp = _swStep - 1;
     const _k2 = g.cls === 'barbarian' ? (_swStep === 4 ? 'slash_spin' : 'slash_overhead') : g.cls === 'rogue' ? ['slash_cross', 'slash_horizontal', 'slash_rising', 'thrust_pierce'][_stp] : g.cls === 'mage' ? 'slash_rising' : g.cls === 'ranger' ? 'thrust_pierce' : ['slash_horizontal', 'slash_overhead', 'slash_rising', 'thrust_pierce'][_stp];
@@ -989,7 +989,7 @@ function dgBossBanner(title, sub, cls, ms){
     const _base = 'dg-boss-banner' + (cls ? ' ' + cls : '');
     const _show = function(){ try { el.className = _base + ' on'; } catch (e) {} };
     const _hide = function(){ try { el.className = _base; } catch (e) {} };
-    /* v91(?v=91): 우선순위 큐 — 다른 배지와 동시 노출 금지(최우선 100) */
+    /* v91(?v=92): 우선순위 큐 — 다른 배지와 동시 노출 금지(최우선 100) */
     if (D.UI && D.UI.alert) D.UI.alert.show('dgboss', 100, _show, _hide, ms || 2600);
     else { _show(); clearTimeout(el._t); el._t = setTimeout(_hide, ms || 2600); }
   } catch (e) {}
@@ -1215,7 +1215,7 @@ W.updateDungeon = function(dt, input){
       if (G2.fx) { G2.fx.burst(c.x, 1.6, c.z, { color: 0xffd45e, count: 20, speed: 3.4, up: 3.2, size: 0.4, life: 0.8, tex: 'star' }); G2.fx.ring(c.x, c.z, { color: 0xffd45e, r0: 0.4, r1: 3.0, life: 0.5 }); }
       /* v51(#48885·#48895): 황금 빛줄기 + 컬러 아이콘 바운스 팝 + 수량 + 상승 효과음 */
       if (D.Sakuga) { D.Sakuga.play(G2.scene, 'impact_splash', { x: c.x, y: 1.4, z: c.z, pal: 'impact_amber', size: 4.0 }); D.Sakuga.play(G2.scene, 'critical_hit', { x: c.x, y: 2.0, z: c.z, pal: 'impact_amber', size: 3.4 }); }
-      /* v91(?v=91): 보물함 위 3줄 팝업(HP 텍스트 겹침) 제거 → 상단 슬림 1줄 토스트(safe-area + 96px)만 */
+      /* v91(?v=92): 보물함 위 3줄 팝업(HP 텍스트 겹침) 제거 → 상단 슬림 1줄 토스트(safe-area + 96px)만 */
       try { window.GameAudio && window.GameAudio.coin && window.GameAudio.coin(); window.GameAudio && window.GameAudio.jingleLevel && window.GameAudio.jingleLevel(); } catch (e) {}
       if (D.UI && D.UI.toast) D.UI.toast('보물 상자! 코인 +' + gain + ' · 사탕 +2' + (dgEqTxt ? ' · ' + dgEqTxt : ''), 'good');
       try { window.GameAudio && window.GameAudio.jingleJackpot && window.GameAudio.jingleJackpot(); } catch (e) {}
@@ -1331,7 +1331,7 @@ W.updateDungeon = function(dt, input){
       }
       if (p.atkCd <= 0 && d < (W.heroGear ? W.heroGear().range : 2.6) + 3.0 && W.heroDungeonStrike) {
         const st2 = W.heroDungeonStrike(p.x, p.z, B.x, B.z, G2.strike || (G2.strike = { combo: 0 }));
-        if (st2) { p.atkCd = st2.cd; G2.atkFxT = 0.2; G2.lastStrike = st2.text || ''; if (G2.hero && G2.hero.attack) G2.hero.attack({ dur: 0.4 }); W.dungeonHitBoss(st2.dmg); }
+        if (st2) { p.atkCd = Math.max(0.40, st2.cd); G2.atkFxT = 0.2; G2.lastStrike = st2.text || ''; if (G2.hero && G2.hero.attack) G2.hero.attack({ dur: 0.4 }); W.dungeonHitBoss(st2.dmg); } /* v92: 0.40s 바닥 */
       }
     }
     if (B.tele) {

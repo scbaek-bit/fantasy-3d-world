@@ -132,7 +132,7 @@ UI.updateEmotes = function(dt){
   for (let i = UI._floats.length - 1; i >= 0; i--) {
     const f = UI._floats[i]; f.t += dt; if (f.t >= f.dur) { try { f.el.remove(); } catch (e) {} UI._floats.splice(i, 1); continue; }
     v.set(f.x, f.y, f.z).project(f.cam); const u = f.t / f.dur;
-    /* v91(?v=91): 보상 플로팅 텍스트가 화면 좌우·상하 밖으로 잘리지 않게 가장자리 클램프 */
+    /* v91(?v=92): 보상 플로팅 텍스트가 화면 좌우·상하 밖으로 잘리지 않게 가장자리 클램프 */
     if (!f._hw) { f._hw = Math.min(Wd * 0.34, (f.el.offsetWidth || 80) / 2 + 8); f._hh = (f.el.offsetHeight || 24) / 2 + 6; }
     const _sx0 = (v.x * 0.5 + 0.5) * Wd, _sy0 = (-v.y * 0.5 + 0.5) * Hd;
     const sx = Math.min(Wd - f._hw, Math.max(f._hw, _sx0)), sy = Math.min(Hd - f._hh - 70, Math.max(Hd * 0.09 + f._hh, _sy0));
