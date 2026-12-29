@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v10.7 — ?v=114
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v10.7 — ?v=115
    petland-v107.js
    ① 본게임 희귀·전설 공룡 펫 6종 도감·획득 연계 — assets/pets/dinos/*.glb (Quaternius Animated Dinosaur Pack · CC0 1.0, ?v=104 로드분 그대로 재사용 · 용량 추가 0!)
       · 도감 D.PETS / D.PET_KEYS 에 추가 (기존 petland-data.js 무접촉)

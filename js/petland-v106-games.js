@@ -78,7 +78,7 @@ function aqFit(cv){
   try { cv.style.setProperty('width', '100vw', 'important'); cv.style.setProperty('height', '100vh', 'important'); cv.style.setProperty('aspect-ratio', 'auto', 'important'); } catch (e) {}
   cv._lw = AQW; cv._lh = AQH;
 }
-const AQ_ZOOM_MIN = 0.08, AQ_ZOOM_MAX = 2.0, AQ_ZOOM_TOTAL_MIN = 0.08, AQ_AUTOZOOM_MIN = 0.16; /* v111(#57334·#57352): 넓은 바다 — 수동 0.08~2.0 · 성장 자동 줌아웃 하한 0.16× · 총 축소 하한 0.08× */
+const AQ_ZOOM_MIN = 0.08, AQ_ZOOM_MAX = 2.0, AQ_ZOOM_TOTAL_MIN = 0.08, AQ_AUTOZOOM_MIN = 0.46; /* v115: 성장 자동 줌아웃 하한 0.16→0.46 — 줌아웃이 몸집 성장을 상쇄해 '제자리 크기'로 보이던 문제 해결 · 수동 0.08~2.0 · 총 축소 하한 0.08× */
 const AQ_EFF_ZOOM_END = 420;        /* v111: eff(px) 성장 자동 줌아웃 종점 — 이 이상 커지면 autoZoom 은 하한 고정(단조) */
 const AQ_COMBO_T = 2.0;             /* v111(#57337): 콤보 타이머 1.7 → 2.0초 — 2.0초 안에 다음 먹이 못 먹으면 리셋 */
 const AQ_FRENZY_CD = 12;            /* v111(#57337): FRENZY 종료 후 게이지 잠금(초) — 무한 연속 FRENZY 차단 */
@@ -96,6 +96,84 @@ const AQ_BOOST_SAFE_CSS = 66, AQ_BOOST_SAFE_MIN_CSS = 80; /* v82: +부스트 —
    · 표시 cm = max(1, round(eff × 1.25)) — 이 정수 하나로 이름표 색 · 먹기/먹힘 · '헉! 너무 커!' · 3D 붉은 오라 · 심장 소리가 전부 판정
    · 초록 = enemyCm < myCm(내가 먹음) · 노랑 = enemyCm === myCm(대등, 서로 못 먹음) · 빨강 = enemyCm > myCm(상대가 큼) */
 const AQ_CM_K = 1.25;
+/* v115: cm ↔ 3D 메시 크기 단일 함수(SSOT) — 3D 메시 최장 변(world) = eff(px) × 3 × 0.01 = cm × 0.024.
+   v106 표시 cm · 포식 판정 · v108 3D 메시 스케일(플레이어·AI 라이벌·친구·먹이)이 전부 이 함수 하나만 쓴다 */
+const AQ_WORLD_S = 0.01;                 /* 1 logical px = 0.01 world unit (v108 S 와 1:1) */
+const AQ_MESH_LEN_K = 3 * AQ_WORLD_S;    /* eff(px) → 3D 메시 최장 변(world) */
+function aqMeshLenOfEff(effPx){ return Math.max(0, +effPx || 0) * AQ_MESH_LEN_K; }
+function aqMeshLenOfCm(cm){ return aqMeshLenOfEff((+cm || 0) / AQ_CM_K); }
+function aqCmOfMeshLen(len){ return aqCmOf((+len || 0) / AQ_MESH_LEN_K); }
+/* v115: 성장 자동 줌아웃 목표 — cm 성장 폭보다 훨씬 완만(1.0→0.46)해서 커진 몸집이 화면에서 실제로 거대해진다(단조) */
+function aqAutoZoomFor(effPx){ return clamp(1 - Math.max(0, (+effPx || 0) - 32) / (AQ_EFF_ZOOM_END - 32) * (1 - AQ_AUTOZOOM_MIN), AQ_AUTOZOOM_MIN, 1); }
+/* 화면 체감 크기 비율(화면 폭 대비 물고기 3D 최장 변 비율) — 자동 줌 반영, 검증·노출용 단일 함수 */
+function aqScreenFracOfEff(effPx, autoZoom){ const z = (autoZoom == null ? aqAutoZoomFor(effPx) : autoZoom); return (3 * Math.max(0, +effPx || 0) * z) / 700; }
+/* ================================================================ 1-a) v115: 바다 은신처·랜드마크 단일 좌표 SSOT (logical 18000×10000)
+   · v108 3D 레이어가 같은 좌표에 절차적 PBR 메시(난파선·나무 판자·나무 상자)와 기존 산호 아치·해초(GL)를 그린다.
+   · kind: wreck(난파선) · plank(나무 판자 더미) · crate(부서진 나무 상자) · arch(산호 아치) · kelp(해초 수풀)
+   · r = 은신/차단 반경(logical px) · safeMaxCm = 이 cm 이하의 작은 물고기만 들어가 숨는다(hidden).
+     그보다 큰 포식자는 은신처 원을 관통하지 못하고 밀려나/우회한다(끼임 0 — aqPushOutOfCover) */
+const AQ_COVERS = [
+  { id: 'wreck-1', kind: 'wreck', x: 10600, y: 9440, r: 285, safeMaxCm: 120, ry: 0.05 },
+  { id: 'wreck-2', kind: 'wreck', x: 6600,  y: 9520, r: 285, safeMaxCm: 120, ry: -0.12 },
+  { id: 'wreck-3', kind: 'wreck', x: 14500, y: 9400, r: 300, safeMaxCm: 150, ry: 0.1 },
+  { id: 'plank-1', kind: 'plank', x: 8300,  y: 9600, r: 140, safeMaxCm: 58,  ry: 0.08 },
+  { id: 'plank-2', kind: 'plank', x: 10250, y: 9740, r: 140, safeMaxCm: 60,  ry: -0.14 },
+  { id: 'plank-3', kind: 'plank', x: 7200,  y: 9440, r: 145, safeMaxCm: 62,  ry: 0.18 },
+  { id: 'plank-4', kind: 'plank', x: 12450, y: 9700, r: 145, safeMaxCm: 62,  ry: -0.06 },
+  { id: 'crate-1', kind: 'crate', x: 9500,  y: 9560, r: 125, safeMaxCm: 55,  ry: 0.1 },
+  { id: 'crate-2', kind: 'crate', x: 11400, y: 9480, r: 130, safeMaxCm: 58,  ry: -0.2 },
+  { id: 'crate-3', kind: 'crate', x: 5600,  y: 9480, r: 130, safeMaxCm: 58,  ry: 0.16 },
+  { id: 'arch-1',  kind: 'arch',  x: 7900,  y: 9850, r: 140, safeMaxCm: 72,  ry: 0.1 },
+  { id: 'arch-2',  kind: 'arch',  x: 11950, y: 9850, r: 145, safeMaxCm: 76,  ry: -0.15 },
+  { id: 'arch-3',  kind: 'arch',  x: 4750,  y: 9850, r: 145, safeMaxCm: 78,  ry: 0.22 },
+  { id: 'arch-4',  kind: 'arch',  x: 15800, y: 9840, r: 145, safeMaxCm: 78,  ry: -0.08 },
+  { id: 'kelp-1',  kind: 'kelp',  x: 9100,  y: 9700, r: 160, safeMaxCm: 64,  ry: 0 },
+  { id: 'kelp-2',  kind: 'kelp',  x: 13500, y: 9580, r: 165, safeMaxCm: 66,  ry: 0 },
+  { id: 'kelp-3',  kind: 'kelp',  x: 3350,  y: 9560, r: 170, safeMaxCm: 68,  ry: 0 },
+  { id: 'kelp-4',  kind: 'kelp',  x: 16400, y: 9540, r: 165, safeMaxCm: 66,  ry: 0 }
+];
+/* x,y,cm 위치가 어느 은신처 안인가 — cm ≤ safeMaxCm 인 작은 물고기만 은신(hidden) */
+function aqCoverAt(x, y, cm){
+  for (let i = 0; i < AQ_COVERS.length; i++) { const c = AQ_COVERS[i]; if (!(cm <= c.safeMaxCm)) continue; const dx = x - c.x, dy = y - c.y; if (dx * dx + dy * dy <= c.r * c.r) return c; }
+  return null;
+}
+/* A(공격자)가 B(대상)를 인식/포식할 수 있는가 — B 가 은신 중이면 같은 은신처에 함께 숨은 경우에만 가능 */
+function aqPerceives(hideIdA, bHidden, hideIdB){ return !bHidden || (!!hideIdA && hideIdA === hideIdB); }
+/* 은신처 원 밖의 가장 가까운 유효 좌표(수조 경계 클램프 포함 — 끼임 0: 원 밖 지점이 항상 존재하도록 원 경계로 미끄러짐) */
+function aqNearestOutside(c, x, y, minX, maxX, minY, maxY){
+  const r = c.r; const dx = x - c.x, dy = y - c.y; const d = Math.hypot(dx, dy);
+  if (d >= r) return { x: x, y: y };
+  let nx, ny;
+  if (d > 1e-4) { nx = c.x + dx / d * r; ny = c.y + dy / d * r; } else { nx = c.x; ny = c.y - r; }
+  nx = clamp(nx, minX, maxX); ny = clamp(ny, minY, maxY);
+  if (Math.hypot(nx - c.x, ny - c.y) >= r - 1e-4) return { x: nx, y: ny };
+  /* 수조 경계 클램프가 방사형 밀어내기를 잘라먹은 경우 → 원 경계를 따라 미끄러져 나간다 */
+  const dy2 = ny - c.y; const h2 = r * r - dy2 * dy2;
+  if (h2 > 0) {
+    const h = Math.sqrt(h2); const L = c.x - h, R = c.x + h; let best = null;
+    if (L >= minX - 1e-6 && L <= maxX + 1e-6) best = L;
+    if (R >= minX - 1e-6 && R <= maxX + 1e-6 && (best == null || Math.abs(R - x) < Math.abs(best - x))) best = R;
+    if (best != null) return { x: clamp(best, minX, maxX), y: clamp(ny, minY, maxY) };
+  }
+  const up = c.y - r, dn = c.y + r;
+  if (up >= minY && up <= maxY) return { x: clamp(x, minX, maxX), y: up };
+  if (dn >= minY && dn <= maxY) return { x: clamp(x, minX, maxX), y: dn };
+  return { x: nx, y: ny };
+}
+/* 큰 물고기(cm > safeMaxCm)를 은신처 원 밖으로 밀어낸다 — 안쪽으로 향하던 속도 성분만 제거(접선 속도는 유지 → 부드럽게 미끄러짐) */
+function aqPushOutOfCover(o, cm, minX, maxX, minY, maxY){
+  if (!o) return false; let hit = false;
+  for (let i = 0; i < AQ_COVERS.length; i++) {
+    const c = AQ_COVERS[i]; if (cm <= c.safeMaxCm) continue;
+    const dx = o.x - c.x, dy = o.y - c.y; if (dx * dx + dy * dy >= c.r * c.r) continue;
+    const res = aqNearestOutside(c, o.x, o.y, minX, maxX, minY, maxY);
+    if (res.x === o.x && res.y === o.y) continue;
+    o.x = res.x; o.y = res.y; hit = true;
+    const d = Math.hypot(dx, dy) || 1; const nxn = dx / d, nyn = dy / d; const vn = (o.vx || 0) * nxn + (o.vy || 0) * nyn;
+    if (vn < 0) { o.vx = (o.vx || 0) - vn * nxn; o.vy = (o.vy || 0) - vn * nyn; }
+  }
+  return hit;
+}
 const AQ_BIOME_NAMES = ['산호초 맑은 바다', '에메랄드 해초 숲', '황금 노을 만', '깊은 남색 심해', '빙하 북극해', '신비한 발광 해구'];
 const AQ_BIOME_SHORT = ['산호초 바다', '해초 숲', '노을 만', '깊은 심해', '북극 빙하', '발광 해구'];
 const AQ_BIOME_TINY = ['산호초', '해초 숲', '노을 만', '심해', '빙하', '해구']; /* v103: 상단 안내 바 1줄 전용 초단축 */
@@ -333,7 +411,7 @@ function aqSpThumbHtml(spId, opt){
   if (d.fb) st.push('background:radial-gradient(circle at 32% 28%, #FFFFFF 0%, #EAF7FF 52%, #CFE9F5 100%)');
   if (fx.length) st.push('filter:' + fx.join(' '));
   if (vd && opt.variant !== 'common' && !opt.locked && opt.ring) st.push('box-shadow:0 0 0 2px ' + vd.ring);
-  return '<img src="' + AQ_SPECIES_IMG_BASE + d.img + '.webp?v=114" alt="" draggable="false"' + (st.length ? ' style="' + st.join(';') + '"' : '') + '>';
+  return '<img src="' + AQ_SPECIES_IMG_BASE + d.img + '.webp?v=115" alt="" draggable="false"' + (st.length ? ' style="' + st.join(';') + '"' : '') + '>';
 }
 function aqSpeciesOwned(G){ const a = (G && G.aquaSkins) || []; const seen = {}; let n = 0; for (let i = 0; i < a.length; i++) { const k = aqCollNorm(a[i]); if (k && !seen[k]) { seen[k] = 1; n++; } } return n; }
 /* 장착 키(컬렉션 키) → 종 id / 변종 / 표시명 */
@@ -442,10 +520,22 @@ function aqSizeFor(lv){ return AQ_SIZE_LV[clamp((lv | 0) - 1, 0, AQ_SIZE_LV.leng
 function aqSpeedScale(lv){ return Math.max(0.78, Math.min(1.22, 1.22 - ((lv | 0) - 1) * 0.015)); }
 /* v114(#57815): 수조 바닥 논리 Y — v108 TANK_BOT(-50.05 world) = AWH/2 - (-50.05×100) = 10005 */
 const AQ_BOTTOM_LOG = AWH / 2 - AQ_TANK_BOT_W * 100;
-/* v111(#57337): 레벨당 필요 XP — 저레벨은 가볍게, 고레벨은 가파르게(1→30 누적 22,156 XP = 기존 45,704 의 0.48배 · Lv.30 1레벨 2,124) */
-function aqNeed(lv){ const k = Math.max(0, (lv | 0) - 1); return Math.round(36 + k * 14 + k * k * 2.0); }
-function aqRivalNeed(lv){ return 40 + (lv - 1) * 26; }
+/* v115: 레벨당 필요 XP — 진짜 포식 성장에 맞춘 완만한 곡선. 120초 봇 시뮬레이션 실측으로
+   초반 0~15초 Lv.1~3 · 30~60초 Lv.5~10 · 90~120초 Lv.12~18 체감(누적 Lv5 2,220 · Lv10 8,740 · Lv15 20,660 · Lv30 약 11만) */
+function aqNeed(lv){ const k = Math.max(0, (lv | 0) - 1); return Math.round(320 + 130 * k + 5.0 * k * k); }
+function aqRivalNeed(lv){ const k = Math.max(0, (lv | 0) - 1); return Math.round(60 + 40 * k + 3 * k * k); } /* v115: AI 레벨업 곡선 완만화 — 플레이어만큼 빠르지 않게 */
 function aqRivalGrow(rsize, lv){ return rsize * (1 + 0.20 * (lv - 1)); }
+/* v115: AI 성장 단일 규칙 — 실제로 먹이·작은 물고기를 잡아먹어 얻은 XP 로만 레벨업한다(타이머·고무줄·보정 성장 0).
+   크기는 aqStep 에서 레벨 목표(aqRivalTargetSize)로 짧은 보간(시간상수 ≈0.3초)만 해 부드럽게 커지고, 아무것도 못 먹으면 0.0 변화 */
+/* v115: AI 목표 크기 — 오직 자기 레벨( = 실제 포식으로 얻은 XP)만으로 결정. 플레이어 크기 연동 고무줄 상한/하한 제거 →
+   플레이어가 레벨업해도 AI 가 따라 커지는 '자동 성장' 0 · aqStep 에서 짧은 보간으로만 따라간다 */
+function aqRivalTargetSize(G, r, i){ return Math.max(r.base || 1, aqRivalGrow(r.base || 1, r.lv)); }
+function aqRivalGainXp(r, amount){
+  r.xp += Math.max(0, amount || 0);
+  let up = 0;
+  while (r.xp >= aqRivalNeed(r.lv) && r.lv < 30) { r.xp -= aqRivalNeed(r.lv); r.lv++; up++; }
+  return up;
+}
 function aqFmtElapsed(sec){ sec = Math.max(0, Math.floor(sec)); const m = Math.floor(sec / 60), s = sec % 60; return m + ':' + String(s).padStart(2, '0'); }
 function aqFmtTime(sec){ sec = Math.max(0, Math.ceil(sec)); const m = Math.floor(sec / 60), s = sec % 60; return m + ':' + String(s).padStart(2, '0'); }
 function aqFrenzyAt(t){
@@ -539,14 +629,9 @@ function aqPlayerEff(G){ return aqEffOf(G.size, aqPlayerVisK(G) || 1); } /* v101
 function aqPlayerCm(G){ return aqCmOf(aqPlayerEff(G)); }
 function aqFoodCm(f){ return aqCmOf(aqFoodEff(f)); }
 function aqRivalCm(G, r, i){ return aqRelVis(G, r, i).rCm; } /* v101: 이름표·판정과 같은 단일 기준 */
-/* v55(#50210): 라이벌 고무줄 상한 — 본래 크기(base)보다 작아지지 않으면서 플레이어 시각 크기의 1.55× 를 넘지 않게 */
-/* v103(#55892): 별가사리 성장 2배 중에도 AI 고무줄(하한·상한·난입 크기)은 정상 몸집 기준으로 계산 — 버프 종료 후 라이벌이 영구히 커진 채 남지 않게 */
-function aqBaseSize(G){ return G ? G.size : 0; } /* v111(#57348): 별가사리 몸집 ×2 제거 — 크기는 단조 증가 */
-function aqRivalCap(G, r, i){
-  const pvk = aqPlayerVisK(G) || 1;
-  const rvk = aqVisKof(r.art, (i == null ? (r.i | 0) : i) + (G.stage | 0)) || 1;
-  return Math.max(r.base || r.size || 1, (aqBaseSize(G) * 1.55) * pvk / rvk);
-}
+/* v55(#50210)·v111(#57348): 별가사리 몸집 ×2 제거 — 크기는 단조 증가 */
+function aqBaseSize(G){ return G ? G.size : 0; }
+/* v115: 리이벌 고무줄 상한(aqRivalCap, 플레이어 1.55×) 제거 — AI 크기는 자기 포식 성장(aqRivalTargetSize)만 따른다 */
 
 function aqPickType(G){
   const lv = G.lv;
@@ -700,6 +785,7 @@ function aqStart(stage, opts){
     /* v50: 스폰 보호 2.5초 · 경고 팝 쿨다운 0.9초 · 위험 배너 쿨다운 · 순위표 스크롤 */
     /* v71(#52766): prevLv 를 새 판마다 1 로 리셋 — 시작 직후 엉뚱한 LEVEL UP 배너 차단 */
     protectT: 2.0, warnCd: 0, dangerCd: 0, rankScroll: 0, rankVel: 0, rankDrag: null, showRanks: undefined, _pvk: 1,
+    hidden: false, hideId: null, hideKind: null,
     dragging: false, dragId: null, dragX: 0, dragY: 0, tx: px, ty: py, steer: false, pinch0: 0, pinchZ0: 1,
     dragOX: 0, dragOY: 0, steerX: 0, steerY: 0, _curtainOff: false, _curtainEl: null,
     ambient: [], frames: 0, draws: 0, lastUi: ''
@@ -1025,7 +1111,7 @@ function aqStep(dt){
   /* v71(#52766): 표시 cm 도 eff 에서만 나온다 — 3D 표시 길이·이름표 색·먹기 판정과 1:1 */
   G._pvk = pvkNow; G._pEff = G.eff; G.cm = aqCmOf(G._pEff);
   /* v92·v111: autoZoom = eff 기반 단조 목표를 1차 댐핑(시간상수 ≈ 0.7초)으로 추종 — 급발진·진동 0 · userZoomMul(0.08~2.0) 존중 */
-  const _azT = clamp(1 - Math.max(0, G.eff - 32) / (AQ_EFF_ZOOM_END - 32) * (1 - AQ_AUTOZOOM_MIN), AQ_AUTOZOOM_MIN, 1);
+  const _azT = aqAutoZoomFor(G.eff);
   if (!(G.autoZoom > 0)) G.autoZoom = _azT;
   G.autoZoom += (_azT - G.autoZoom) * Math.min(1, dt * 1.4);
   if (G.autoZoom < _azT) G.autoZoom = _azT;                       /* 뒤로만(단조) — 커졌다 작아졌다 0 */
@@ -1095,6 +1181,14 @@ function aqStep(dt){
   const _maxX = Math.max(_pRad + 8, AWW - _pRad - _padLog), _maxY = Math.max(_pRad + 8, AQ_BOTTOM_LOG - _pRad - _padLog);
   p.x = clamp(p.x + p.vx * dt, _pRad + _padLog, _maxX);
   p.y = clamp(p.y + p.vy * dt, Math.min(G.size + 8, AWH * 0.5), _maxY);
+  /* v115: 은신처 — 작은 물고기(cm ≤ safeMaxCm)는 안에 숨고(hidden), 큰 포식자는 밀려나 관통하지 못한다 */
+  {
+    const _pCmCov = G.cm || aqCmOf(G.eff > 0 ? G.eff : aqEffOf(G.size, G._pvk || 1));
+    aqPushOutOfCover(p, _pCmCov, _pRad + _padLog, _maxX, Math.min(G.size + 8, AWH * 0.5), _maxY);
+    const _pc = aqCoverAt(p.x, p.y, _pCmCov);
+    const _wasHidden = !!G.hidden; G.hidden = !!_pc; G.hideId = _pc ? _pc.id : null; G.hideKind = _pc ? _pc.kind : null;
+    if (G.hidden && !_wasHidden) aqToast(G, '숨음 — 큰 포식자가 못 들어와요', '#BFEFFF', 1.5);
+  }
   p.phase += dt;
   if (p.bumpT > 0) p.bumpT -= dt;
   if (G.protectT > 0) G.protectT = Math.max(0, G.protectT - dt);
@@ -1270,7 +1364,7 @@ function aqStep(dt){
       r.respawnT -= dt;
       if (r.respawnT <= 0) {
         if (r.intruder) { G.rivals.splice(i, 1); i--; continue; }
-        const fresh = aqSpawnRival(G, r.i, r.name); fresh.lv = Math.max(1, r.lv - 1); fresh.xp = 0; fresh.size = Math.min(aqRivalGrow(fresh.base, fresh.lv), aqRivalCap(G, fresh, i)); /* v75(#53490): 리스폰은 같은 영문 닉네임 유지 */
+        const fresh = aqSpawnRival(G, r.i, r.name); fresh.lv = Math.max(1, r.lv - 1); fresh.xp = 0; fresh.size = aqRivalTargetSize(G, fresh, i); /* v75(#53490): 리스폰은 같은 영문 닉네임 유지 · v115: 리스폰 크기도 같은 대상 함수 */
         G.rivals[i] = fresh;
       }
       continue;
@@ -1284,14 +1378,9 @@ function aqStep(dt){
     const pVis = rel.pVis, rVis = rel.rVis;
     const playerBigger = rel.canEat;
     const rivalCanEatPlayer = rel.dangerous;
-    /* v50(#48547·#48535): AI 라이벌 자연 성장 + 플레이어 추격 보정 — 독주(200cm vs 59cm) 방지, 큰 포식자 긴장감 유지 */
-    r.growT = (r.growT || 0) + dt;
-    if (r.growT >= 1.1) {
-      r.growT = 0; r.xp += (r.intruder ? 8 : 5) + G.t * 0.09;
-      while (r.xp >= aqRivalNeed(r.lv) && r.lv < 30) { r.xp -= aqRivalNeed(r.lv); r.lv++; r.size = Math.min(aqRivalGrow(r.base, r.lv), aqRivalCap(G, r, i)); }
-    }
-    /* v55(#50210): 고무줄 하한·상한 — 플레이어 시각 크기의 0.82×~1.55× (대형 종은 본래 크기 base 이상 유지) */
-    if (!r.intruder) { const floorS = aqBaseSize(G) * 0.82 * _pvk / (_rvk || 1); if (r.size < floorS) r.size += (floorS - r.size) * Math.min(1, dt * 0.55); }
+    /* v115: AI 인공 성장(타이머 XP · 고무줄 하한 보정) 전면 제거 — 실제로 먹이·작은 물고기를 잡아먹었을 때만 aqRivalGainXp 로 성장.
+       몸집은 레벨 목표로 짧은 보간(시간상수 ≈0.3초)만 해 자연스럽게 커진다. 아무것도 못 먹으면 cm/레벨 변화 0.0 */
+    { const _tgtS = aqRivalTargetSize(G, r, i); if (r.size < _tgtS) r.size = Math.min(_tgtS, r.size + (_tgtS - r.size) * Math.min(1, dt * 3.4)); }
     /* v111(#57334): 넓은 바다 — 봇이 5600px 넘게 멀어지면 화면 밖(2200~3600px)에서 새로 합류(주변 생태 유지) */
     { const _fx = p.x - r.x, _fy = p.y - r.y; if (!r.intruder && !G.over && Math.hypot(_fx, _fy) > 5600) {
         const _a = Math.random() * TAU, _d = rnd(2200, 3600);
@@ -1319,7 +1408,7 @@ function aqStep(dt){
         }
       }
       aqAnyDash = true;
-    } else if (rivalCanEatPlayer && !G.frenzy && !G.over && G.protectT <= 0 && !aqAnyDash && (r.dashCd || 0) <= 0 && dp < AQ_DASH_RANGE && dp > (aqHitRadius(rel.pEff) + aqHitRadius(rel.rEff)) + 28) {
+    } else if (rivalCanEatPlayer && !G.frenzy && !G.over && G.protectT <= 0 && !aqAnyDash && (r.dashCd || 0) <= 0 && dp < AQ_DASH_RANGE && dp > (aqHitRadius(rel.pEff) + aqHitRadius(rel.rEff)) + 28 && aqPerceives(r.hideId || null, !!G.hidden, G.hideId || null)) {
       /* 돌진 예고 — 0.6초간 제자리에서 ! 경고 후 플레이어 방향으로 짧게 돌진 */
       r.dashPhase = 'warn'; r.dashT = AQ_DASH_WARN; r.dashX = dxp / dp; r.dashY = dyp / dp; r.dashVx = 0; r.dashVy = 0; r.dashHit = false;
       r.tKind = 'dash'; r.chase = 0; r.think = Math.min(r.think || 0.2, 0.25);
@@ -1329,25 +1418,34 @@ function aqStep(dt){
     let tx = null, ty = null;
     /* ① 더 큰 플레이어·다른 라이벌이 가까이 오면 회피/도주 (단, 내가 플레이어를 먹을 수 있는 크기면 추격) */
     let fleeX = 0, fleeY = 0, fleeN = 0;
-    if (playerBigger && dp < 190) { fleeX += -dxp / dp; fleeY += -dyp / dp; fleeN++; }
+    if (playerBigger && dp < 190 && aqPerceives(r.hideId || null, !!G.hidden, G.hideId || null)) { fleeX += -dxp / dp; fleeY += -dyp / dp; fleeN++; }
     /* v89: FRENZY 중 나보다 큰 천적은 겁을 먹고 멀리 도망 + 이속 절반 (플레이어를 못 먹는다) */
     if (G.frenzy && rivalCanEatPlayer) { fleeX += -dxp / dp * 1.8; fleeY += -dyp / dp * 1.8; fleeN++; }
     for (let k2 = 0; k2 < G.rivals.length; k2++) {
       const o = G.rivals[k2]; if (o === r || !o.alive) continue; const oEff = aqEffOf(o.size, o._vk || aqVisKof(o.art, k2 + (G.stage | 0)));
       if (!(aqCmOf(oEff) > rel.rCm)) continue; /* v71: 표시 cm 이 더 큰 라이벌만 위협 → 도주 */
+      if (o.hidden && o.hideId !== r.hideId) continue; /* v115: 다른 은신처에 숨은 라이벌은 위협으로 보지 않는다 */
       const ox = o.x - r.x, oy = o.y - r.y; const od = Math.hypot(ox, oy) || 1;
       if (od < 210) { fleeX += -ox / od * 1.1; fleeY += -oy / od * 1.1; fleeN++; }
     }
-    if (fleeN > 0 && !(rivalCanEatPlayer && dp < 300 && !G.frenzy)) { tx = r.x + fleeX / fleeN * (G.frenzy && rivalCanEatPlayer ? 460 : 280); ty = r.y + fleeY / fleeN * (G.frenzy && rivalCanEatPlayer ? 460 : 280); r.chase = 0; r.think = Math.min(r.think, 0.16); r.tKind = 'flee'; }
+    if (fleeN > 0 && !(rivalCanEatPlayer && dp < 300 && !G.frenzy)) {
+      let _fcx = r.x + fleeX / fleeN * (G.frenzy && rivalCanEatPlayer ? 460 : 280), _fcy = r.y + fleeY / fleeN * (G.frenzy && rivalCanEatPlayer ? 460 : 280);
+      /* v115: 작은 물고기 AI 도 위협을 피할 때 가까운 은신처로 숨는다(들어가면 hidden — 큰 포식자 어그로 해제) */
+      let _bestC = null, _bestCD = 820;
+      for (let ci = 0; ci < AQ_COVERS.length; ci++) { const c = AQ_COVERS[ci]; if (rel.rCm > c.safeMaxCm) continue; const dcc = Math.hypot(c.x - r.x, c.y - r.y); if (dcc < _bestCD) { _bestCD = dcc; _bestC = c; } }
+      if (_bestC) { _fcx = _bestC.x; _fcy = _bestC.y; }
+      tx = _fcx; ty = _fcy; r.chase = 0; r.think = Math.min(r.think, 0.16); r.tKind = 'flee';
+    }
     else if (r.think <= 0) {
       r.think = rnd(0.28, 0.5);
       let best = null, bd = 470, bestKind = null;
       /* ② 자기보다 작은 플레이어 추격 */
-      if (rivalCanEatPlayer && dp < 480 && !G.frenzy) { best = p; bd = dp; bestKind = 'player'; /* v106: 어그로 감지 반경 540→480 살짝 축소 */ }
+      if (rivalCanEatPlayer && dp < 480 && !G.frenzy && aqPerceives(r.hideId || null, !!G.hidden, G.hideId || null)) { best = p; bd = dp; bestKind = 'player'; /* v106: 어그로 감지 반경 540→480 살짝 축소 */ /* v115: 숨은 플레이어는 어그로 대상에서 제외 */ }
       /* ③ 자기보다 작은 다른 라이벌 추격 (라이벌끼리도 잡아먹는다) */
       if (bestKind !== 'player') for (let k2 = 0; k2 < G.rivals.length; k2++) {
         const o = G.rivals[k2]; if (o === r || !o.alive) continue; const oEff = aqEffOf(o.size, o._vk || aqVisKof(o.art, k2 + (G.stage | 0)));
         if (!(rel.rCm > aqCmOf(oEff))) continue; /* v71: 표시 cm 이 더 작은 라이벌만 사냥 */
+        if (o.hidden && o.hideId !== r.hideId) continue; /* v115: 다른 은신처에 숨은 라이벌은 사냥 대상에서 제외 */
         const d2 = Math.hypot(o.x - r.x, o.y - r.y); if (d2 < bd) { bd = d2; best = o; bestKind = 'rival'; }
       }
       /* ④ 자기보다 작은 먹이 물고기 (펠릿·특수 아이템 제외) */
@@ -1364,7 +1462,21 @@ function aqStep(dt){
       if (r.chase > 0) { r.chase -= dt; tx = r.tx; ty = r.ty; if (r.chase <= 0) r.think = 0; }
       else { tx = r.tx != null ? r.tx : r.x + r.dx * 200; ty = r.ty != null ? r.ty : r.y + r.dy * 200; }
     }
-    const ddx = tx - r.x, ddy = ty - r.y; const dd = Math.hypot(ddx, ddy) || 1;
+    let ddx = tx - r.x, ddy = ty - r.y; const dd = Math.hypot(ddx, ddy) || 1;
+    /* v115: 큰 포식자 우회 — 막히는 은신처에 가까우면 바깥쪽 + 목표쪽 접선으로 꺾어 부드럽게 돌아간다 */
+    {
+      let ax = 0, ay = 0; const _ux = ddx / dd, _uy = ddy / dd;
+      for (let ci = 0; ci < AQ_COVERS.length; ci++) {
+        const c = AQ_COVERS[ci]; if (rel.rCm <= c.safeMaxCm) continue;
+        const cdx = r.x - c.x, cdy = r.y - c.y; const cd = Math.hypot(cdx, cdy) || 1; const pad = c.r + 110 + rel.rEff * 0.6;
+        if (cd < pad) {
+          const w = (pad - cd) / pad; const nx0 = cdx / cd, ny0 = cdy / cd;
+          let tx0 = -ny0, ty0 = nx0; if (tx0 * _ux + ty0 * _uy < 0) { tx0 = -tx0; ty0 = -ty0; }
+          ax += nx0 * w * 1.4 + tx0 * w * 1.2; ay += ny0 * w * 1.4 + ty0 * w * 1.2;
+        }
+      }
+      if (ax || ay) { const nx = _ux + ax, ny = _uy + ay; const nl = Math.hypot(nx, ny) || 1; ddx = nx / nl * dd; ddy = ny / nl * dd; }
+    }
     const sp = r.spd * rSpdMul * (r.chase > 0 ? 1.16 : 0.85) * (G.frenzy && rivalCanEatPlayer ? 0.5 : 1);
     const rk = Math.min(1, dt * 3.6);
     if (r.stunT > 0) {
@@ -1379,42 +1491,47 @@ function aqStep(dt){
       r.vx += (ddx / dd * sp - r.vx) * rk; r.vy += (ddy / dd * sp - r.vy) * rk;
     }
     r.x = clamp(r.x + r.vx * dt, r.size + 10, AWW - r.size - 10); r.y = clamp(r.y + r.vy * dt, r.size + 10, AWH - r.size - 10);
+    /* v115: 큰 포식자는 은신처 원을 관통하지 못하고 밀려난다(끼임 0) · 작은 물고기는 안에 있으면 hidden */
+    aqPushOutOfCover(r, rel.rCm, r.size + 10, AWW - r.size - 10, r.size + 10, AWH - r.size - 10);
+    { const _rc = aqCoverAt(r.x, r.y, rel.rCm); r.hidden = !!_rc; r.hideId = _rc ? _rc.id : null; r.hideKind = _rc ? _rc.kind : null; }
     /* 라이벌 먹이 먹기 (자기보다 작은 물고기) → 실제 XP·크기 성장 */
     for (let k = G.foods.length - 1; k >= 0; k--) {
       const f = G.foods[k]; if (f.dead || f.sp) continue;
       const d = Math.hypot(f.x - r.x, f.y - r.y); const fEffR = aqFoodEff(f);
       if (d < aqHitRadius(rel.rEff) + aqHitRadius(fEffR) && rel.rCm > aqCmOf(fEffR)) {
-        f.dead = true; r.xp += f.xp; r.squash = 1;
+        f.dead = true; aqRivalGainXp(r, f.xp); r.squash = 1;
         for (let q = 0; q < 2; q++) G.bubbles.push({ x: f.x + rnd(-6, 6), y: f.y + rnd(-6, 6), r: rnd(3, 7), t: 0, dur: 0.5, vx: rnd(-16, 16), vy: rnd(-30, -8) });
-        while (r.xp >= aqRivalNeed(r.lv) && r.lv < 30) { r.xp -= aqRivalNeed(r.lv); r.lv++; r.size = Math.min(aqRivalGrow(r.base, r.lv), aqRivalCap(G, r, i)); }
       }
     }
     /* 라이벌 ↔ 라이벌: 자기보다 작은 라이벌을 삼킨다 */
     for (let k2 = 0; k2 < G.rivals.length; k2++) {
       const o = G.rivals[k2]; if (o === r || !o.alive) continue; const oEff2 = aqEffOf(o.size, o._vk || aqVisKof(o.art, k2 + (G.stage | 0)));
       if (!(rel.rCm > aqCmOf(oEff2))) continue;
+      if (o.hidden && o.hideId !== r.hideId) continue; /* v115: 다른 은신처에 숨은 물고기는 잡아먹지 못한다 */
       const ox = o.x - r.x, oy = o.y - r.y; const od = Math.hypot(ox, oy) || 1;
       if (od < aqHitRadius(rel.rEff) + aqHitRadius(oEff2)) {
-        o.alive = false; o.respawnT = 4.2; r.xp += 30 + o.lv * 16; r.squash = 1; r.lastEat = { name: o.name, t: +G.t.toFixed(1) };
+        o.alive = false; o.respawnT = 4.2; aqRivalGainXp(r, 18 + o.lv * 7); r.squash = 1; r.lastEat = { name: o.name, t: +G.t.toFixed(1) };
         if (G.t - (r._lastRivalEatT || -9) > 0.5) { r._lastRivalEatT = G.t; const sc0 = aqScreen(G, o.x, o.y); aqPop(G, { x: sc0[0], y: sc0[1] - 10, text: r.name + ' → ' + o.name + ' 삼킴!', c: '#FFC27A', dur: 0.9, size: 12 }); if (G.bubbles.length < 120) for (let q = 0; q < 4; q++) G.bubbles.push({ x: o.x + rnd(-8, 8), y: o.y + rnd(-8, 8), r: rnd(4, 9), t: 0, dur: 0.6, vx: rnd(-24, 24), vy: rnd(-36, -8) }); }
-        while (r.xp >= aqRivalNeed(r.lv) && r.lv < 30) { r.xp -= aqRivalNeed(r.lv); r.lv++; r.size = Math.min(aqRivalGrow(r.base, r.lv), aqRivalCap(G, r, i)); }
       }
     }
     /* 플레이어 ↔ 라이벌 */
     const dpr = Math.hypot(p.x - r.x, p.y - r.y);
     const touch = aqHitRadius(rel.pEff) + aqHitRadius(rel.rEff); /* v71: eff(px) 1:1 실제 몸 반지름 합 */
     const touchEat = aqPlayerEatRadius(rel.pEff) + aqHitRadius(rel.rEff); /* v106: 내가 먹는 판정만 여유 +12% */
+    /* v115: 은신 중에는 서로를 인식하지 못한다 — 숨은 플레이어는 큰 포식자 경고·포식 판정에서 보호(같은 은신처에 함께 숨은 경우만 예외) */
+    const rSeesP = aqPerceives(r.hideId || null, !!G.hidden, G.hideId || null);
+    const pSeesR = aqPerceives(G.hideId || null, !!r.hidden, r.hideId || null);
     /* v50(#48535): 큰 포식자가 가까이 오면 명확한 경고(2.2초 쿨다운) → 붙으면 실제로 잡아먹힌다 */
-    if (!G.over && !G._eggPaused && G.protectT <= 0 && rivalCanEatPlayer && !G.frenzy && dpr < touch + 84 && !(G.dangerCd > 0)) { /* v106: 경고 반경 95→84 */
+    if (!G.over && !G._eggPaused && G.protectT <= 0 && rivalCanEatPlayer && !G.frenzy && dpr < touch + 84 && !(G.dangerCd > 0) && rSeesP) { /* v106: 경고 반경 95→84 */
       G.dangerCd = 2.2;
       aqBanner(G, '위험! ' + r.name + aqJosa(r.name, '이', '가') + ' 다가와요!', '나보다 커요 — 부스트로 도망치거나 피하세요!', '#ff7a5a', 1.15);
       try { V96.sfx('err'); V96.haptic && V96.haptic([18, 30, 18]); } catch (e) {}
     }
-    if (dpr < touch || (rel.canEat && dpr < touchEat)) {
-      if (rel.canEat && dpr < touchEat && p.bumpT <= 0) {
+    if ((rel.canEat && dpr < touchEat && pSeesR) || (rivalCanEatPlayer && dpr < touch && rSeesP)) {
+      if (rel.canEat && dpr < touchEat && p.bumpT <= 0 && pSeesR) {
         /* 라이벌 냠냠! — v111(#57337): 보상·코인·FRENZY 게이지 축소(고레벨 라이벌 1마리 820 XP/64코인 폭주 차단) */
         p.bumpT = 0.45; r.alive = false; r.respawnT = r.intruder ? 1.4 : 3.6;
-        const _rv = 30 + Math.min(20, r.lv || 1) * 8, _rcoin = 4 + Math.min(12, r.lv || 1);
+        const _rv = 20 + Math.min(20, r.lv || 1) * 5, _rcoin = 4 + Math.min(12, r.lv || 1);
         const gain = Math.round(_rv * (G.frenzy ? 2 : 1) * (r.intruder ? 1.5 : 1));
         G.xp += gain; G.score += gain; G.rivalEats++; G.coins = (G.coins || 0) + _rcoin; G.combo++; G.comboT = AQ_COMBO_T; G.bestCombo = Math.max(G.bestCombo, G.combo); aqChargeFrenzy(G, 4 + Math.min(4, r.lv || 1)); aqComboCheck(G, r.x, r.y);
         p.squash = 1;
@@ -1423,7 +1540,7 @@ function aqStep(dt){
         aqBanner(G, r.name + ' 냠냠!', '라이벌 흡수 +' + gain + ' XP · 코인 +' + _rcoin, '#FFB15C', 1.3);
         aqBoom(G, clamp(sc[0], 60, AQW - 60), clamp(sc[1], 80, AQH - 80), { intensity: 1.3, color: '#FFB15C', sound: 'pop', spread: 1.0 });
         aqLevelCheck(G);
-      } else if (rivalCanEatPlayer && !G.frenzy && p.bumpT <= 0 && !G.over && !G._eggPaused && !aqEggIsOpen()) {
+      } else if (rivalCanEatPlayer && !G.frenzy && p.bumpT <= 0 && !G.over && !G._eggPaused && !aqEggIsOpen() && rSeesP) {
         if (G.protectT > 0) {
           /* v50(#48535): 시작 직후 2.5초만 스폰 보호 — 큰 포식자에게도 잠깐 튕겨나갈 뿐, 이후엔 실제로 잡아먹힌다 */
           p.bumpT = 0.45; const kb = 320; p.vx = -(p.x - r.x) / (dpr || 1) * kb; p.vy = -(p.y - r.y) / (dpr || 1) * kb; G.shake = 0.22;
@@ -1464,16 +1581,20 @@ function aqStep(dt){
       const fr = frs2[fi]; if (!fr || fr.dead) continue;
       const fCm = aqFriendCm(fr); const fEff = aqFriendEff(fr);
       const pEff2 = aqEffOf(G.size, G._pvk); const pCm2 = G.cm;
+      /* v115: 친구도 같은 은신처 규칙 — 은신 중이면 다른 은신처의 포식자에게서 보호 */
+      const _fc = aqCoverAt(fr.x, fr.y, fCm); const _frHidId = _fc ? _fc.id : null;
+      const _frSeesP = aqPerceives(_frHidId, !!G.hidden, G.hideId || null);
+      const _pSeesFr = aqPerceives(G.hideId || null, !!_frHidId, _frHidId);
       const fdx = fr.x - p.x, fdy = fr.y - p.y; const fd = Math.hypot(fdx, fdy) || 1;
       const ftouch = aqHitRadius(pEff2) + aqHitRadius(fEff);
-      if (fCm > pCm2 && fd < ftouch + 84 && !(G.dangerCd > 0) && !G.frenzy && G.protectT <= 0) {
+      if (fCm > pCm2 && fd < ftouch + 84 && !(G.dangerCd > 0) && !G.frenzy && G.protectT <= 0 && _frSeesP) {
         G.dangerCd = 2.2;
         const fnm = fr.name || '친구';
         aqBanner(G, '위험! ' + fnm + aqJosa(fnm, '이', '가') + ' 다가와요!', '나보다 큰 친구예요 — 부스트로 도망치거나 피하세요!', '#ff7a5a', 1.15);
         try { V96.sfx('err'); V96.haptic && V96.haptic([18, 30, 18]); } catch (e) {}
       }
       /* 내가 더 크면 한입! (초록) */
-      if (pCm2 > fCm && fd < aqPlayerEatRadius(pEff2) + aqHitRadius(fEff) && p.bumpT <= 0) {
+      if (pCm2 > fCm && fd < aqPlayerEatRadius(pEff2) + aqHitRadius(fEff) && p.bumpT <= 0 && _pSeesFr) {
         p.bumpT = 0.45; G.protectT = Math.max(G.protectT || 0, 0.4);
         const fnm2 = fr.name || '친구'; const flv = fr.lv || 1; const _fcoin = 5 + Math.min(12, flv);
         const fg2 = Math.round((30 + Math.min(20, flv) * 8) * (G.frenzy ? 2 : 1));
@@ -2096,6 +2217,8 @@ function aqLabelBlocked(G, lx, rx, ty2, by2){
 }
 /* v55(#43309): 라이벌 이름표 — 색 = aqRelVis(visK) 판정과 1:1. 짙은 외곽선+짙은 알약으로 밝은 물빛 위에서도 읽힌다.
    HUD·버튼·배너 영역 및 이름표끼리 겹침은 회피(천적 우선순위) */
+/* v115: 내 이름표 문구 — 은신 중이면 은은하게 '숨음' 을 붙인다 */
+function aqPlayerLabelText(G){ return '나 · ' + G.cm + 'cm' + (G.hidden ? ' · 숨음' : ''); }
 function aqDrawLabels(x, G){
   const frs = V106.aquaRoom ? V106.aquaRoom.list() : [];
   const cand = [];
@@ -2103,7 +2226,7 @@ function aqDrawLabels(x, G){
   /* v71(#52766): 내 물고기 표시 — 골드 알약 '나 · XXcm' 배지 (항상 최우선). v93: vr = 화면상 물고기 반지름(세로) */
   { const psc = aqScreen(G, G.p.x, G.p.y); const pnr = aqPlayerEff(G) * G.scale;
     if (!(psc[0] < -pnr || psc[0] > AQW + pnr || psc[1] < -pnr || psc[1] > AQH + pnr))
-      cand.push({ x: psc[0], y: psc[1], nr: pnr, vr: pnr * 0.60, pri: -1, nm: '나 · ' + G.cm + 'cm', col: '#FFD84A', bgc: 'rgba(70,46,0,0.92)', isPlayer: true, friend: false }); }
+      cand.push({ x: psc[0], y: psc[1], nr: pnr, vr: pnr * 0.60, pri: -1, nm: aqPlayerLabelText(G), col: '#FFD84A', bgc: 'rgba(70,46,0,0.92)', isPlayer: true, friend: false }); }
   for (let i = 0; i < G.rivals.length; i++) {
     const r = G.rivals[i]; if (!r.alive) continue;
     const rel = aqRelVis(G, r, i);
@@ -2639,7 +2762,7 @@ function aqRoomBuild(root){
   if (!root) return;
   if (!root.querySelector('#aquaRoomBar')) {
     const bar = document.createElement('div'); bar.id = 'aquaRoomBar';
-    bar.innerHTML = '<button type="button" id="aquaRoomBtn" aria-label="아쿠아 실시간 방"><img class="aqr-3d" src="assets/ui/menu-party.png?v=114" alt="" draggable="false"><span>아쿠아 1번 · 1/8명</span></button>';
+    bar.innerHTML = '<button type="button" id="aquaRoomBtn" aria-label="아쿠아 실시간 방"><img class="aqr-3d" src="assets/ui/menu-party.png?v=115" alt="" draggable="false"><span>아쿠아 1번 · 1/8명</span></button>';
     const md = document.createElement('div'); md.id = 'aquaRoomModal'; md.setAttribute('aria-hidden', 'true');
     md.innerHTML =
       '<div class="aqr-card" role="dialog" aria-label="3D 아쿠아 실시간 8인 방">' +
@@ -2717,8 +2840,8 @@ function aqEggBuild(root){
         '</div>' +
         '<div class="aeg-tabs" role="tablist" aria-label="알까기 메뉴">' +
           '<button type="button" class="aeg-tab on" role="tab" aria-selected="true" data-aeg-tab="hatch"><img src="' + aqEggIcon('normal') + '" alt="" draggable="false"><span>알까기</span></button>' +
-          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="fish"><img src="' + AQ_SPECIES_IMG_BASE + 'fish-clownfish.webp?v=114" alt="" draggable="false"><span>내 물고기</span><em id="aegSkinTabN">1/' + AQ_COLLECTION_TOTAL + '</em></button>' +
-          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="rank"><img src="' + AQ_SPECIES_IMG_BASE + 'star_gold.webp?v=114" alt="" draggable="false"><span>랭킹</span></button>' +
+          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="fish"><img src="' + AQ_SPECIES_IMG_BASE + 'fish-clownfish.webp?v=115" alt="" draggable="false"><span>내 물고기</span><em id="aegSkinTabN">1/' + AQ_COLLECTION_TOTAL + '</em></button>' +
+          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="rank"><img src="' + AQ_SPECIES_IMG_BASE + 'star_gold.webp?v=115" alt="" draggable="false"><span>랭킹</span></button>' +
         '</div>' +
         '<div class="aeg-pane" data-aeg-pane="hatch">' +
           '<div class="aeg-grid">' + Object.keys(AQ_EGG_TIERS).map(k => { const t = AQ_EGG_TIERS[k]; const toks = String(t.desc).split(' · ').map((s2, i2, a2) => '<span class="aeg-odd">' + _aegEsc(s2) + (i2 < a2.length - 1 ? ' ·' : '') + '</span>').join(''); return '<button type="button" class="aeg-tier' + (k === AQ_EGG.tier ? ' on' : '') + '" data-aeg-tier="' + k + '"><span class="aeg-egg">' + aqEggImg(k) + '</span><b>' + t.ko + '</b><small>' + toks + '</small><em>코인 ' + t.cost + '</em></button>'; }).join('') + '</div>' +
@@ -2953,13 +3076,14 @@ W.aquaState = function(){
     speed: { lvScale: +(G.speedScale || aqSpeedScale(G.lv)).toFixed(3), curve: +(G.spdCurve || 0).toFixed(3), maxSpd: +(G.maxSpd || 0).toFixed(1) },
     eggUi: { btn: !!document.getElementById('aquaEggBtn'), modalOpen: !!(document.getElementById('aquaEggModal') && document.getElementById('aquaEggModal').classList.contains('open')), tab: AQ_EGG.tab || 'hatch', amt: AQ_EGG.amt || '1', vfilter: AQ_EGG.vfilter || 'all', bodyAegOpen: !!(document.body && document.body.classList.contains('aeg-open')), tier: AQ_EGG.tier, last: AQ_EGG.last, canN: AQ.G ? Math.floor((AQ.G.coins || 0) / ((AQ_EGG_TIERS[AQ_EGG.tier] || AQ_EGG_TIERS.normal).cost)) : 0, owned: aqSpeciesOwned(AQ.G), total: AQ_COLLECTION_TOTAL, speciesTotal: AQ_SPECIES_TOTAL, equipped: (AQ.G && AQ.G.aquaSkin) || null, play: !!(document.getElementById('aegPlay') && !document.getElementById('aegPlay').hidden), revealed: !!AQ_EGG._revealed, hatched: (D.game && D.game.arcade && D.game.arcade.aquaHatched) || {}, tiers: Object.keys(AQ_EGG_TIERS).map(k => ({ k: k, ko: AQ_EGG_TIERS[k].ko, cost: AQ_EGG_TIERS[k].cost, desc: AQ_EGG_TIERS[k].desc, stat: Object.assign({}, AQ_EGG_TIERS[k].stat), odds: Object.assign({}, AQ_EGG_TIERS[k].odds), vodds: Object.assign({}, AQ_EGG_TIERS[k].vodds || {}), filter: AQ_EGG_TIERS[k].tint || '' })) }, rares: G.foods.filter(f => f.gold && !f.dead).map(f => ({ x: Math.round(f.x), y: Math.round(f.y), rainbow: !!f.rainbow, xp: f.xp })),
     lv: G.lv, prevLv: G.prevLv || 1, xp: G.xp, xpNeed: aqNeed(G.lv), size: +G.size.toFixed(1), eff: +(G._pEff || aqPlayerEff(G)).toFixed(1), cm: G.cm, score: G.score,
+    hidden: !!G.hidden, hideId: G.hideId || null, hideKind: G.hideKind || null, covers: AQ_COVERS.length, coverList: AQ_COVERS.map(c => ({ id: c.id, kind: c.kind, x: c.x, y: c.y, r: c.r, safeMaxCm: c.safeMaxCm })), meshLen: +aqMeshLenOfEff(G._pEff || aqPlayerEff(G)).toFixed(3),
     combo: G.combo, bestCombo: G.bestCombo, eats: G.eats, goldEats: G.goldEats, rivalEats: G.rivalEats, levelUps: G.levelUps,
     feverT: +G.feverT.toFixed(2), boostT: +G.boostT.toFixed(2), boostCd: +G.boostCd.toFixed(2), boostEnergy: +(G.boostEnergy || 0).toFixed(2), boostHold: !!G.boostHold, boostHoldId: G.boostHoldId == null ? null : G.boostHoldId, boostMinT: +(G.boostMinT || 0).toFixed(2), boostBurstMax: +(G.boostBurstMax || 0).toFixed(2), boostMax: AQ_BOOST_MAX, boostRecharge: AQ_BOOST_RECHARGE, boostDomBound: !!(_AQ_BOOST_BTN && _AQ_BOOST_BTN._aqHold),
     zoom: { autoView: +G.autoView.toFixed(0), manual: +G.zoomMul.toFixed(3), target: +(G.zoomTarget == null ? G.zoomMul : G.zoomTarget).toFixed(3), auto: +(G.autoZoom || 1).toFixed(3), eff: +(G.zoomEff || 1).toFixed(3), effZoom: +(G.zoomEff || 1).toFixed(3), scale: +G.scale.toFixed(3), viewW: Math.round(AQW / G.scale), viewH: Math.round(AQH / G.scale) },
     cam: { x: +G.camX.toFixed(1), y: +G.camY.toFixed(1) },
     world: { w: AWW, h: AWH }, player: { x: +G.p.x.toFixed(1), y: +G.p.y.toFixed(1), vx: +G.p.vx.toFixed(1), vy: +G.p.vy.toFixed(1) },
     foods: G.foods.filter(f => !f.dead).length, golds: G.foods.filter(f => f.gold && !f.dead).length, foodsGoldT: +G.goldT.toFixed(1),
-    rivals: G.rivals.map((r, i) => { const rel = aqRelVis(G, r, i); return { name: r.name, art: r.art, lv: r.lv, xp: r.xp, size: +r.size.toFixed(1), eff: +rel.rEff.toFixed(1), cm: rel.rCm, pCm: rel.pCm, alive: r.alive, x: +r.x.toFixed(0), y: +r.y.toFixed(0), intruder: !!r.intruder, kind: r.tKind || null, lastEat: r.lastEat || null, rel: +rel.ratio.toFixed(3), danger: rel.dangerous, edible: rel.canEat, dash: r.dashPhase || null, dashCd: +(r.dashCd || 0).toFixed(1), stunT: +(r.stunT || 0).toFixed(2), labelColor: rel.dangerous ? '#FF4D4F' : rel.canEat ? '#2CE574' : '#FFE169' }; }),
+    rivals: G.rivals.map((r, i) => { const rel = aqRelVis(G, r, i); return { name: r.name, art: r.art, lv: r.lv, xp: r.xp, size: +r.size.toFixed(1), sizeRaw: r.size, base: r.base, eff: +rel.rEff.toFixed(1), cm: rel.rCm, pCm: rel.pCm, alive: r.alive, x: +r.x.toFixed(0), y: +r.y.toFixed(0), intruder: !!r.intruder, kind: r.tKind || null, lastEat: r.lastEat || null, rel: +rel.ratio.toFixed(3), danger: rel.dangerous, edible: rel.canEat, dash: r.dashPhase || null, dashCd: +(r.dashCd || 0).toFixed(1), stunT: +(r.stunT || 0).toFixed(2), hidden: !!r.hidden, hideId: r.hideId || null, labelColor: rel.dangerous ? '#FF4D4F' : rel.canEat ? '#2CE574' : '#FFE169' }; }),
     rivalsAlive: G.rivals.filter(r => r.alive).length,
     top5: rk.top5.map((e, i) => ({ rank: i + 1, name: e.name, isPlayer: !!e.isPlayer, cm: e.cm, lv: e.lv })),
     allRanks: rk.list.map((e, i) => ({ rank: i + 1, name: e.name, isPlayer: !!e.isPlayer, cm: e.cm })), rank: rk.rank,
@@ -3010,7 +3134,13 @@ V106.aquaVariants = {
 V106.aquaRel = {
   cmOf: aqCmOf, cmOfPlayer: aqPlayerCm, cmOfRival: aqRivalCm, cmOfFood: aqFoodCm,
   rel: function(G, r, i){ return aqRelVis(G, r, i); },
-  playerCm: function(G){ return aqPlayerCm(G); }
+  playerCm: function(G){ return aqPlayerCm(G); },
+  /* v115: cm ↔ 3D 메시 크기·화면 체감 비율 단일 함수 + 은신처 목록 */
+  cmK: AQ_CM_K, worldS: AQ_WORLD_S, meshLenK: AQ_MESH_LEN_K, autoZoomMin: AQ_AUTOZOOM_MIN, autoZoomEnd: AQ_EFF_ZOOM_END,
+  meshLenOfEff: aqMeshLenOfEff, meshLenOfCm: aqMeshLenOfCm, cmOfMeshLen: aqCmOfMeshLen, autoZoomFor: aqAutoZoomFor, screenFracOfEff: aqScreenFracOfEff,
+  screenFracOfCm: function(cm, az){ const eff = (+cm || 0) / AQ_CM_K; return aqScreenFracOfEff(eff, az); },
+  covers: function(){ return AQ_COVERS.map(c => Object.assign({}, c)); },
+  coverAt: function(x, y, cm){ const c = aqCoverAt(x, y, cm); return c ? Object.assign({}, c) : null; }
 };
 V106.aquaDebug = {
   state(){ return W.aquaState(); },
@@ -3050,6 +3180,9 @@ V106.aquaDebug = {
   species(){ const G = AQ.G; if (!G) return null; const _k = aqPlayerCollKey(G); const _p = _k ? aqCollParse(_k) : null; return { equipped: _k || null, equippedSpecies: _p ? _p.fishId : null, equippedVariant: _p ? _p.variant : null, variantInfo: G.variantInfo ? Object.assign({}, G.variantInfo) : null, owned: (G.aquaSkins || []).slice(), ownedCount: aqSpeciesOwned(G), total: AQ_COLLECTION_TOTAL, speciesTotal: AQ_SPECIES_TOTAL, stats: Object.assign({}, G.stats), variants: AQ_VARIANT_ORDER.map(v => ({ id: v, ko: AQ_VARIANTS[v].ko, speedPct: AQ_VARIANTS[v].speedPct, xpPct: AQ_VARIANTS[v].xpPct, mult: Object.assign({}, AQ_VARIANT_MULT[v]) })), list: AQ_SPECIES_ORDER.map(k => ({ key: k, ko: AQ_FISH_SPECIES[k].ko, grade: AQ_FISH_SPECIES[k].grade, gradeKo: (AQ_SPECIES_GRADE[AQ_FISH_SPECIES[k].grade] || {}).ko, bonus: AQ_FISH_SPECIES[k].bonus, img: AQ_FISH_SPECIES[k].img, fb: !!AQ_FISH_SPECIES[k].fb, fx: AQ_FISH_SPECIES[k].fx || '', glb: AQ_SPECIES_GLB[k] || null })) }; },
   collection(){ const G = AQ.G; if (!G) return null; const own = aqCollAll().filter(k => (G.aquaSkins || []).indexOf(k) >= 0); return { total: AQ_COLLECTION_TOTAL, speciesTotal: AQ_SPECIES_TOTAL, owned: own, ownedCount: own.length, equipped: G.aquaSkin || null }; },
   speedInfo(lv){ const s = aqSpeedScale(lv == null ? (AQ.G ? AQ.G.lv : 1) : lv); return { lv: lv == null ? (AQ.G ? AQ.G.lv : 1) : lv, scale: +s.toFixed(3), bottomLog: AQ_BOTTOM_LOG }; },
+  /* v115: 레벨 곡선·은신 라벨 검증용 */
+  sizeFor(lv){ return aqSizeFor(lv); }, need(lv){ return aqNeed(lv); },
+  playerLabel(){ const G = AQ.G; return G ? aqPlayerLabelText(G) : null; },
   rollVariant(tier){ return aqEggRollVariant(tier || 'normal'); }, rollSpecies(tier){ return aqEggRollSpecies(tier || 'normal'); },
   eggPick(tier){ if (AQ_EGG_TIERS[tier]) AQ_EGG.tier = tier; return AQ_EGG.tier; },
   eggHatch(tier){ if (AQ_EGG_TIERS[tier]) AQ_EGG.tier = tier; return aqEggDoHatch(); },
@@ -3058,6 +3191,18 @@ V106.aquaDebug = {
   /* v73(#53201): 표시명 ↔ 3D GLB 1:1 검증 — 먹이종 이름/모델, 라이벌 이름/아트/모델, 레벨별 플레이어 이름/모델 */
   names(){ const a3 = V106.aqua3D; const mf = (a3 && a3.modelFor) ? a3.modelFor : function(){ return null; }; const foods = {}; Object.keys(AQ_FOOD).forEach(k => { foods[k] = { name: AQ_FOOD[k].name, model: mf(k, 0) }; }); foods.gold = { name: AQ_GOLD.name, model: mf('gold', 0) }; /* v75(#53490): 라이벌·난입 표시명은 스폰 때 랜덤 영문 닉네임 — 종 아트/모델 1:1 검증은 art/model, 닉네임 풀은 nickPool */ return { foods: foods, rivals: AQ_RIVAL_DEF.map(x => ({ name: null, art: x.art, spd: x.spd, model: mf(x.art, 0) })), intruders: AQ_INTRUDERS.map(x => ({ name: null, art: x.art, spd: x.spd, model: mf(x.art, 0) })), nickPool: AQ_NICK_POOL.slice(), tiers: AQ_TIER_NAME.map((nm, i) => ({ lv: i + 1, name: nm, art: AQ_TIER_ART[i], model: mf(AQ_TIER_ART[i], 0) })), fishMap: a3 && a3.fishMap ? a3.fishMap() : null }; },
   setRival(i, x, y, size){ const G = AQ.G; const r = G && G.rivals[i]; if (!r) return null; r.x = x; r.y = y; if (size) { r.size = size; r.base = size; } r.vx = 0; r.vy = 0; r.think = 0; return { name: r.name, size: +r.size.toFixed(1), x: r.x, y: r.y }; },
+  /* v115: 포식·은신·크기 검증용 세계 스냅샷 + 봇 시뮬레이션 훅 */
+  world(){ const G = AQ.G; if (!G) return null; const pEff = G._pEff || aqPlayerEff(G);
+    return { t: G.t, lv: G.lv, xp: G.xp, size: G.size, cm: G.cm, eff: pEff, hidden: !!G.hidden, hideId: G.hideId || null,
+      player: { x: G.p.x, y: G.p.y, vx: G.p.vx, vy: G.p.vy },
+      foods: G.foods.filter(f => !f.dead).map((f, i) => ({ i: i, type: f.type, x: f.x, y: f.y, cm: aqCmOf(aqFoodEff(f)), eff: aqFoodEff(f), xp: f.xp, gold: !!f.gold, rainbow: !!f.rainbow, sp: f.sp || null })),
+      rivals: G.rivals.filter(r => r.alive).map((r, i) => { const rel = aqRelVis(G, r, G.rivals.indexOf(r)); return { art: r.art, x: r.x, y: r.y, vx: r.vx, vy: r.vy, lv: r.lv, xp: r.xp, size: r.size, base: r.base, cm: rel.rCm, eff: rel.rEff, hidden: !!r.hidden, hideId: r.hideId || null, intruder: !!r.intruder, chase: r.chase || 0, tKind: r.tKind || null, dash: r.dashPhase || null, name: r.name }; }),
+      covers: AQ_COVERS.map(c => Object.assign({}, c)),
+      top: (function(){ const rk = aqRanking(G); return rk.list.slice(0, 6).map(e => ({ name: e.name, cm: e.cm, isPlayer: !!e.isPlayer })); })() };
+  },
+  wipeFoods(){ const G = AQ.G; if (!G) return 0; let n = 0; for (let i = G.foods.length - 1; i >= 0; i--) { if (!G.foods[i].dead) { n++; G.foods[i].dead = true; } } G.foods.length = 0; return n; },
+  setKeys(o){ D.app = D.app || {}; D.app.keys = Object.assign({}, o || {}); return D.app.keys; },
+  spawnAt(type, x, y, xp){ const G = AQ.G; if (!G) return null; const f = aqSpawnFood(G, type || 'shrimp', x, y); if (!f) return null; if (xp != null) f.xp = xp; f.vx = 0; f.vy = 0; return { type: f.type, x: f.x, y: f.y, xp: f.xp }; },
   setPlayerSize(size){ const G = AQ.G; if (!G) return null; G.size = size; G.eff = aqEffOf(size, aqPlayerVisK(G) || 1); return G.size; },
   forceTime(sec){ const G = AQ.G; if (!G) return null; G.t = sec; return G.t; },
   /* v44: 결정적 시뮬레이션 스텝(렌더 없이 aqStep n회) — 실기기 프레임과 무관하게 규칙 검증용 */
@@ -3084,7 +3229,7 @@ try {
         const meta = (AQ._lastEnd && (AQ._lastEnd.outcome === 'settle' || AQ._lastEnd.outcome === 'clear' || AQ._lastEnd.outcome === 'eaten')) ? AQ._lastEnd : { outcome: (res.outcome === 'settle' || res.outcome === 'clear' || res.outcome === 'eaten') ? res.outcome : (res.win ? 'clear' : 'eaten'), lv: 0, cm: 0, rank: 0, total: 0, survival: 0, goalLv: 0, eatenBy: '', goalMet: !!res.win };
         const oc = meta.outcome;
         /* v81: 엠블럼도 결과와 1:1 — 클리어=3D 트로피 · 기록 정산=3D 기록판 · 삼켜짐=3D 깃털 */
-        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=114'; }
+        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=115'; }
         card.classList.add('aqua');
         card.classList.toggle('win', oc === 'clear'); card.classList.toggle('lose', oc !== 'clear');
         card.classList.toggle('settle', oc === 'settle'); card.classList.toggle('eaten', oc === 'eaten');

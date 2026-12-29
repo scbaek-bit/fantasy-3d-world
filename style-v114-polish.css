@@ -147,9 +147,14 @@ html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v114-route-open {
 }
 html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v114-route-open:active { transform: scale(.98) !important; }
 
-/* ---------------------------------------------------------------- ⑧ 본게임 우상단 랭킹 트로피 버튼 */
-html body #hudTR #btnRank::before { background-image: url('assets/artpack/milestones/champion_medal.webp'); }
-html body:is(.mode-field,.mode-dungeon) #hudTR #btnRank::before { width: 36px !important; height: 36px !important; }
+/* ---------------------------------------------------------------- ⑧ 본게임 우상단 랭킹 버튼
+   ?v=115 눈검수: 금색 트로피(#btnArena) + 메달(#btnRank) 2개가 한 열에 겹쳐 9개 아이콘이 되던 중복 제거
+   → 기존 금색 버튼 자리를 랭킹 1개 버튼으로 통합(메달 아이콘 · 결투장은 전체 메뉴 '결투장' 타일로 이동) */
+html body #hudTR #btnArena::before { background-image: url('assets/artpack/milestones/champion_medal.webp') !important; }
+html body:is(.mode-field,.mode-dungeon) #hudTR #btnArena::before {
+  width: 36px !important; height: 36px !important; transform: translate(0, 0) !important;
+  background-image: url('assets/artpack/milestones/champion_medal.webp') !important;
+}
 
 /* ---------------------------------------------------------------- ⑨ 실시간 콤보 HUD — 상단 3줄 칩(지역·목표·공용 방) 아래로 내려 겹침 0 */
 html body.mode-field #comboHud { top: calc(max(134px, env(safe-area-inset-top, 0px) + 132px)) !important; }
@@ -187,3 +192,20 @@ html body #arcadeHubModal #arcadeBody .arc-card.v98-row .route-heading.v114-rout
 html body #arcadeHubModal #arcadeBody .arc-card.v98-row .route-heading.v114-route-head > img {
   flex: 0 0 54px !important; width: 54px !important; height: 54px !important; object-fit: contain !important; border-radius: 12px !important;
 }
+
+/* ---------------------------------------------------------------- ⑪ ?v=115 눈검수: 펫 서바이벌 출전 준비 '모드' 칩(3분/10분/무한)
+   선택 안 된 칩(10분·무한)이 크림 배경 위 흰 글씨로 거의 안 보이던 문제 → #F1EDE6 배경 + #2F3D3B 짙은 글씨(border 0) */
+html body #svPrepModal .svp-modes > span { color: var(--cln-gray) !important; font-weight: 800 !important; font-size: 12px !important; }
+html body #svPrepModal .svp-modes .svp-mode {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  padding: 6px 12px !important; border-radius: 999px !important; border: 0 !important;
+  background: #F1EDE6 !important; background-image: none !important; box-shadow: none !important;
+  color: #2F3D3B !important; font-family: var(--cln-font) !important; font-weight: 800 !important;
+  font-size: 12px !important; line-height: 1.1 !important; white-space: nowrap !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body #svPrepModal .svp-modes .svp-mode.on {
+  background: var(--cln-tile-sel) !important; color: var(--cln-teal-d) !important;
+  box-shadow: inset 0 0 0 1.5px var(--cln-teal) !important;
+}
+html body #svPrepModal .svp-modes .svp-mode:active { transform: scale(.96) !important; }
