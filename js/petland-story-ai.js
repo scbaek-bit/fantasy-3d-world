@@ -4,6 +4,8 @@ window.CPL = window.CPL || {};
 (function(D){
 'use strict';
 const W = D.W, UI = D.UI;
+/* v116: 전역 Sfx 미정의(ReferenceError가 try/catch에 삼켜져 무음) → window.GameAudio 폴백(스토리 팡파레 복구) */
+const Sfx = () => window.GameAudio || {};
 const V96 = D.V96;
 const $ = (s) => document.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

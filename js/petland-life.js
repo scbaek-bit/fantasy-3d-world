@@ -432,12 +432,14 @@ W.updateCafeAI = function(dt){
     p.x = cp.x; p.z = cp.z;
     if (cp._decT == null) cp._decT = 0; cp._decT -= dt;
     const arrived = !p.target || Math.hypot(cp.x - cp.tx, cp.z - cp.tz) < 0.4;
+    /* v116: social 목표 완료 시 상대 펫 — 결정 블록 안 const ocp를 블록 밖에서 참조하던 ReferenceError(ocp is not defined) 수정 */
+    const _socOther = AI.pets.filter(q => q.uid !== p.uid)[0]; const _socCp = _socOther && Cf.pets.find(q => q.uid === _socOther.uid);
     // 도착 → 다음 행동 재선정 (top-2 무작위 + 히스테리시스)
     if (arrived && cp._decT <= 0) {
       const opts = [];
       ads.forEach((ad, ai) => { Object.keys(ad.adv).forEach(need => { opts.push({ key: 'need:' + need + ':' + ai, kind: 'need', need, w: ad.adv[need], x: ad.x, z: ad.z, adId: ad.id, lv: ad.lv }); }); });
       const other = AI.pets.filter(q => q.uid !== p.uid)[0]; const ocp = other && Cf.pets.find(q => q.uid === other.uid);
-      if (ocp) opts.push({ key: 'social', kind: 'social', x: ocp.x, z: ocp.z });
+      if (ocp) opts.push({ key: 'social', kind: 'social', x: ocp.x, z: ocp.z, ocpUid: ocp.uid });
       opts.push({ key: 'wander', kind: 'wander', x: -4.4 + Math.abs((i * 2.3 + t * 0.21) % 8.8), z: -2.4 + Math.abs((i * 1.7 + t * 0.17) % 5.6) });
       if (AI.skeleton) { opts.push({ key: 'scuffle', kind: 'quarrel', x: AI.skeleton.x, z: AI.skeleton.z }); if (p.trait === 'timid') opts.push({ key: 'flee', kind: 'flee', x: -5.2, z: 2.8 }); }
       opts.forEach(o => o.score = scoreOption(p, o, ads, p.cur));
@@ -454,6 +456,7 @@ W.updateCafeAI = function(dt){
     const nearT = p.target && Math.hypot(cp.x - cp.tx, cp.z - cp.tz) < 0.4;
     if (nearT && p.action === 'idle' && (cp._actT == null || cp._actT <= 0)) {
       const tg = p.target;
+      const ocpThe = (tg && tg.ocpUid && Cf.pets.find(q => q.uid === tg.ocpUid)) || _socCp;
       if (tg.kind === 'wander') { p.target = null; p.cur = null; cp._decT = 0.25; }
       else {
       cp._actT = 1.6; p.action = tg.kind === 'need' ? 'need' : tg.kind; p.actionT = tg.kind === 'need' ? 1.9 : 1.5;
@@ -462,10 +465,10 @@ W.updateCafeAI = function(dt){
         else if (tg.need === 'fun') { p.needs.fun = clamp(p.needs.fun + 30, 0, 100); p.needs.energy = clamp(p.needs.energy + 6, 0, 100); cp.pet.setState('cheer', { restart: true }); W.cafeEmote(cp, 'star'); cp.flipT = 0.95; }
         else if (tg.need === 'energy') { p.needs.energy = clamp(p.needs.energy + 36, 0, 100); cp.pet.setState('sleep'); W.cafeEmote(cp, 'sleep'); if (Math.random() < 0.35) W.cafeBubble(cp, pick(CHATTER.sleepy)); }
         else if (tg.need === 'social') { p.needs.social = clamp(p.needs.social + 30, 0, 100); cp.pet.setState('cheer', { restart: true }); W.cafeEmote(cp, 'music'); if (Math.random() < 0.5) W.cafeBubble(cp, pick(Math.random() < 0.5 ? CHATTER.affection : CHATTER.banter)); }
-      } else if (tg.kind === 'social' && ocp) {
+      } else if (tg.kind === 'social' && ocpThe) {
         p.needs.social = clamp(p.needs.social + 26, 0, 100); p.needs.fun = clamp(p.needs.fun + 12, 0, 100); cp.pet.setState('cheer', { restart: true }); W.cafeEmote(cp, Math.random() < 0.5 ? 'heart' : 'laugh');
         W.cafeBubble(cp, pick(Math.random() < 0.55 ? CHATTER.banter : CHATTER.affection));
-        if (Math.random() < 0.3) W.cafeBubble(ocp, pick(CHATTER.banter));
+        if (Math.random() < 0.3) W.cafeBubble(ocpThe, pick(CHATTER.banter));
       } else if (tg.kind === 'quarrel' && AI.skeleton) {
         p.needs.fun = clamp(p.needs.fun + 24, 0, 100); cp.pet.setState('attack', { restart: true }); W.cafeEmote(cp, 'anger'); AI.skeleton.scuffle = 1.2;
         if (Cf.fx) { Cf.fx.burst((cp.x + AI.skeleton.x) / 2, 0.9, (cp.z + AI.skeleton.z) / 2, { color: 0xffd45e, count: 12, speed: 2.4, up: 2.2, size: 0.3, life: 0.6 }); }

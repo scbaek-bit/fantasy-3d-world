@@ -1554,7 +1554,8 @@ W.updateDungeon = function(dt, input){
     const sq = G2.heroSquash || 0; const bounce = G2.heroReactT > 0 ? Math.abs(Math.sin(G2.heroReactT * 16)) * 0.14 : 0;
     G2.hero.group.position.set(p.x, hop + bounce + (p.jumpY || 0), p.z); G2.hero.group.rotation.y = p.facing;
     if(G2.hero.nativeRig)G2.hero.group.scale.setScalar(1);else G2.hero.group.scale.set(1 + sq * 0.2, 1 - sq * 0.16, 1 + sq * 0.2);
-    const oneShot = (G2.hero.cur === 'Attack' || G2.hero.cur === 'Attack2' || G2.hero.cur === 'Attack3' || G2.hero.cur === 'Attack4' || G2.hero.cur === 'Dodge' || G2.hero.cur === 'Block') && (G2.hero._atkT || 0) > 0;
+    /* v116(감사 1 #1): 필드(petland-world.js)와 동일 기준 — GLB 3연타 클립명이 Attack2/3 이어도 공격 중 Idle 로 덮어쓰지 않는다 */
+    const oneShot = (G2.hero._atkT || 0) > 0 && G2.hero.cur !== 'Idle' && G2.hero.cur !== 'Running_A' && G2.hero.cur !== 'Walking_A';
     if (!oneShot) G2.hero.play(p.speed > 0.5 ? 'Running_A' : 'Idle', p.speed > 0.5 ? clamp(p.speed / 7.2, 0.65, 1.35) : 1);
     G2.hero.update(dt);
   }

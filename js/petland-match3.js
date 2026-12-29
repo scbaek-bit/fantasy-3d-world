@@ -770,9 +770,12 @@ async function resolveCascades(runId, initial){
         if (best >= 5) sp = 'rainbow'; else if (hLen >= 3 && vLen >= 3) sp = 'bomb'; else if (best === 4) sp = (hLen === 4 ? 'row' : 'col');
         if (!sp) continue;
         const run = hLen >= vLen ? hRun : vRun;
+        /* v116(감사 2 #3): (a && b) ?? c 우선순위 버그 — 연쇄 2차+에서 false ?? c → false 가 앵커가 되던 문제.
+           스와이프 앵커는 연쇄 0에서만 쓰고, 없거나 연쇄 2차+면 런 중앙으로 폴백(인덱스 0 보존을 위해 ?? 사용) */
+        const swapAnchor = !M3.chain ? (M3.lastSwap ? M3.lastSwap.find(i => run.idx.includes(i)) : undefined) : undefined;
         const anchor = sp === 'bomb'
           ? hRun.idx.find(i => g.runs.some(v => v.dir === 'v' && v.idx.includes(i)))
-          : (!M3.chain && M3.lastSwap?.find(i => run.idx.includes(i))) ?? run.idx[Math.floor(run.len / 2)];
+          : (swapAnchor ?? run.idx[Math.floor(run.len / 2)]);
         creates.push({ idx: anchor, sp, t: g.t });
       }
       /* v57(#49574·43278): 스와이프 직후 2×2 같은 간식 네모 → 프로펠러(유도 폭탄) 생성 (Royal Match · Candy Crush Fish 규칙).

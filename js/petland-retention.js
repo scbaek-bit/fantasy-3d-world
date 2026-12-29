@@ -20,7 +20,7 @@
         CPL_HAPTICS?.play('loot' | 'victory') · CPL_POP?.show(...) · CPL.UI.toast 안전 옵셔널 연동
 
    【index.html 1줄 통합】 (petland-v110.js 다음 줄)
-     <script src="js/petland-retention.js?v=115"></script>
+     <script src="js/petland-retention.js?v=116"></script>
 
    【이벤트 연결 예시 — 호출만 하면 진행도·레드닷이 자동】
      몬스터 처치      → CPL_RETENTION.track('monsterKill', 1)
@@ -389,7 +389,7 @@ function applyReward(reward) {
     switch (r.type) {
       case 'coins':
         g.coins = (+g.coins || 0) + n;
-        try { if (typeof C.trackDaily === 'function') C.trackDaily('coinsEarned', n); } catch (e) {}
+        try { if (typeof C.trackDaily === 'function') C.trackDaily('coinsEarned', n); else if (C.D && typeof C.D.trackDaily === 'function') C.D.trackDaily('coinsEarned', n); } catch (e) {}
         detail = '코인 +' + n; break;
       case 'snacks': g.snacks = (+g.snacks || 0) + n; detail = '펫 간식 +' + n; break;
       case 'charms': g.charms = (+g.charms || 0) + n; detail = '수호 부적 +' + n; break;
@@ -432,7 +432,24 @@ function applyReward(reward) {
 }
 
 /* ================================================================ 4) 복귀 감지 · 접속 하트비트 */
-function begin(t) {
+/* v116(감사 3 B1): 자동 begin() 은 부트 D.load() 완료(D.app.started) 전에 flushQueue 를 돌리지 않는다 —
+   기본 세이브에 보상을 적용했다가 실제 세이브로 덮이거나 기존 세이브를 덮어쓰는 위험 차단 */
+var deferredFlushT = null;
+function appStarted(){
+  try { var C = root.CPL; return !!(C && C.app && C.app.started); } catch (e) { return false; }
+}
+function scheduleDeferredFlush(){
+  if (appStarted()) { try { flushQueue(clock(), true); } catch (e) {} return; }
+  if (deferredFlushT) return;
+  (function wait(){
+    deferredFlushT = setTimeout(function(){
+      deferredFlushT = null;
+      if (appStarted()) { try { flushQueue(clock(), true); } catch (e) {} return; }
+      wait();
+    }, 700);
+  })();
+}
+function begin(t, fromAuto) {
   var now = toMs(t);
   var s = ensureState(now);
   var out = { tier: 0, pending: false, detected: false, first: (s.attendance.totalClaims || 0) === 0 };
@@ -457,7 +474,7 @@ function begin(t) {
   s.lastSeenAt = now;
   s.lastActiveDate = dateKey(now);
   saveState(s);
-  try { flushQueue(now, true); } catch (e) {}
+  try { if (fromAuto && !appStarted()) scheduleDeferredFlush(); else flushQueue(now, true); } catch (e) {}
   out.pending = s.comeback.pendingTier > 0;
   out.tier = s.comeback.pendingTier || 0;
   return out;
@@ -1081,10 +1098,10 @@ var api = {
 root.CPL_RETENTION = api;
 
 /* 자동 시작 — 접속 시각 기록 + 복귀 감지 + 밀린 보상 지급 */
-try { begin(clock()); } catch (e) {}
+try { begin(clock(), true); } catch (e) {}
 try {
   if (doc && doc.addEventListener) {
-    doc.addEventListener('visibilitychange', function () { try { if (!doc.hidden) begin(clock()); } catch (e) {} });
+    doc.addEventListener('visibilitychange', function () { try { if (!doc.hidden) begin(clock(), true); } catch (e) {} });
   }
   if (root.addEventListener) {
     root.addEventListener('pagehide', function () { try { touch(clock()); } catch (e) {} });

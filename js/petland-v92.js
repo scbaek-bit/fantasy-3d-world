@@ -93,7 +93,18 @@ UI.navCloseOverlay = function(){
     const sels = ['#v96StoryModal', '#dayReceipt', '#aquaRoomModal', '#svShopModal', '#svPrepModal', '#petStatusModal', '#gachaModal'];
     let target = null;
     for (const s of sels) { const m = document.querySelector(s); if (m && m.classList.contains('open')) { target = m; break; } }
-    if (!target) return false;
+    if (!target) {
+      /* v116(감사 1 #2): 통합 랭킹 시트(#cplRankSheet.on)도 뒤로가기로 닫는다 */
+      const rk = document.querySelector('#cplRankSheet.on');
+      if (rk) {
+        const rx = rk.querySelector('[data-cplrk-close]');
+        if (rx) { try { rx.click(); } catch (e) {} }
+        if (rk.classList.contains('on')) { rk.classList.remove('on'); try { window.CPL_RANKING && window.CPL_RANKING.close && window.CPL_RANKING.close(); } catch (e) {} }
+        try { Sfx().click && Sfx().click(); } catch (e) {}
+        return true;
+      }
+      return false;
+    }
     const btn = target.querySelector('#dayReceiptOk, .v9-back, [data-aqr-close], [id$="Close"], [data-close]');
     if (btn) { try { btn.click(); } catch (e) {} }
     if (target.classList.contains('open')) { /* 버튼이 없는 모달은 표준 닫기 처리로 폴백 */
@@ -627,6 +638,18 @@ UI.updateArenaSkillUI = function(){
   const atk = $('#arenaAttack'); if (atk) atk.disabled = !(Ar.state === 'fight' && Ar.playerFighter && !Ar.playerFighter.ko);
   const rfill = $('#arenaRushFill'); if (rfill) { const rf = Ar.rushCd > 0 ? clamp(1 - Ar.rushCd / 3.2, 0, 1) : 1; const w = Math.round(rf * 100) + '%'; if (rfill.style.width !== w) rfill.style.width = w; }
   const rb = $('#arenaRush'); if (rb) rb.classList.toggle('ready', Ar.rushCd <= 0 && Ar.state === 'fight');
+  /* v116(감사 1 #3): 회피 버튼도 쿨다운 중 비활성 + 남은 초 표시 */
+  const dash = $('#arenaDash');
+  if (dash) {
+    const dReady = Ar.state === 'fight' && !(Ar.dashCd > 0) && !!(Ar.playerFighter && !Ar.playerFighter.ko);
+    if (dash.classList.contains('ready') !== dReady) dash.classList.toggle('ready', dReady);
+    dash.disabled = !dReady;
+  }
+  const dashCdEl = $('#arenaDashCd');
+  if (dashCdEl) {
+    const dtxt = (Ar.dashCd > 0) ? ((Math.ceil(Ar.dashCd * 10) / 10).toFixed(1) + 's') : '준비!';
+    if (dashCdEl.textContent !== dtxt) dashCdEl.textContent = dtxt;
+  }
 };
 UI.arenaWinFx = function(res){
   const fx = $('#arenaVictoryFx'); if (!fx) return;
@@ -932,9 +955,9 @@ UI.openNoTicketPrompt = function(kind){
 };
 document.addEventListener('click', (e) => {
   const m = e.target && e.target.closest && e.target.closest('#v99NoTicket'); if (!m) return;
-  if (e.target.closest('[data-notk-close]')) { m.classList.remove('open'); return; }
+  if (e.target.closest('[data-notk-close]')) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); return; }
   if (e.target.closest('[data-notk-shop]')) {
-    m.classList.remove('open');
+    m.classList.remove('open'); m.setAttribute('aria-hidden', 'true');
     try { const o = creatorRawClose(); nav.drop('creator'); } catch (er) {}
     try { if (W.openShop) W.openShop('ticket'); else if (UI.openShop) UI.openShop('ticket'); } catch (er) {}
   }

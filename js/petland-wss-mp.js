@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v10.6 — ?v=115
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v10.6 — ?v=116
    petland-wss-mp.js — 전 기기(PC · 안드로이드 · 아이폰 Safari · 같은 Wi-Fi · 5G/LTE) 8인 실시간 멀티 중계 어댑터
    · 공개 WSS(MQTT 3.1.1 over WebSocket) 브로커로 바로 연결 — NAT/헤어피닝/TURN/호스트 폰 절전 끊김 0
    · 외부 CDN·라이브러리 0 : 브라우저 내장 WebSocket + 자체 MQTT 3.1.1 바이너리 코덱(CONNECT/SUBSCRIBE/PUBLISH/PING/DISCONNECT)
@@ -12,10 +12,10 @@
    · 12초 무응답 고스트 자동 정리 · 끊기면 즉시 재연결 · visibilitychange/online(아이폰 Safari 탭 복귀) 즉시 복구
    · v112: 원격 아바타·물고기 위치를 속도 보간으로 부드럽게 따라감(대폭 이탈 시만 스냅) · 끊김 재연결 1s→2s→4s→8s→max 10s 지수 백오프 + 배지 '재연결 중…' · 복구 즉시 '공용 N번 · M/8명' 갱신
    · v112: 정지 시 상태 송신 1Hz→0.5Hz(이동 10Hz 유지, 아쿠아 물고기도 정지 시 0.5Hz) · 방 이동(pub/1→aqua/1, aqua/1→aqua/2 등) 시 이전 방 피어 0ms 즉시 정리
-   · 브로커 순서(?v=115): Coreflux 443(primary) → Shiftr 443 → EMQX 8084 → HiveMQ 8884 — 전 기기가 같은 1순위 브로커에서 만난다
+   · 브로커 순서(?v=116): Coreflux 443(primary) → Shiftr 443 → EMQX 8084 → HiveMQ 8884 — 전 기기가 같은 1순위 브로커에서 만난다
    · 레인(LANES) 여러 개를 동시에 구독하는 확장도 지원 — 받은 메시지는 mid 로 중복 제거(de-dupe)
    · window.CPL_WSS_MP.status() 로 실시간 상태 노출, #mpStatus · #v103PubPill 배지 "공용 N번 · M/8명"
-   ※ index.html 한 줄 추가로 활성화 : <script src="js/petland-wss-mp.js?v=115"></script> (petland-v105.js 뒤)
+   ※ index.html 한 줄 추가로 활성화 : <script src="js/petland-wss-mp.js?v=116"></script> (petland-v105.js 뒤)
 */
 (function(){
 'use strict';
@@ -74,6 +74,9 @@ var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, fun
 
 /* ================================================================ 0) 내 정체성 · 방 상태 */
 var myId = 'p' + Math.random().toString(36).slice(2, 9);
+/* v116(감사 3 A4): 피어 id 형식 검증 + null-proto 피어 맵으로 __proto__ 오염 차단 */
+var PEER_ID_RE = /^[a-z0-9_-]{1,32}$/i;
+function validPeerId(id){ return typeof id === 'string' && PEER_ID_RE.test(id) && id !== '__proto__' && id !== 'prototype' && id !== 'constructor'; }
 var seq = 0;
 var started = false;
 var room = { mode: 'none', idx: 0, code: '' };   /* none | pub | room */
@@ -286,6 +289,7 @@ function backoffDelay(fails){
 }
 
 function laneConnect(lane, immediate){
+  if (MP.available === false) { lane.state = 'idle'; return; } /* v116(감사 3 A4-3): WebSocket 미지원이면 영구 재시도 루프 차단 */
   if (lane.state === 'connecting' || lane.state === 'online') return;
   if (lane.retryT) { clearTimeout(lane.retryT); lane.retryT = null; }
   if (immediate) lane.fails = 0;
@@ -357,12 +361,17 @@ function onLaneDown(lane, link, why){
   refreshUI();                    /* 끊긴 즉시 배지 '재연결 중…' (복구 시 onLaneUp → refreshUI 로 원복) */
 }
 function lanesOnline(){ var n = 0; for (var i = 0; i < lanes.length; i++) if (lanes[i].state === 'online') n++; return n; }
-function pingLanes(){
+function pingLanes(force){
+  var now = nowMs();
   for (var i = 0; i < lanes.length; i++) {
     var l = lanes[i];
     if (l.state === 'online' && l.link) {
-      if (l.link.ready) { l.link.pingNow(); _pub({ t: 'p', id: myId, a: Date.now() }, l.id); }
-      else if (nowMs() - (l.link.lastRx || 0) > CFG.DEAD_MS) { try { l.link._down('stale'); } catch (e) {} }
+      if (l.link.ready) {
+        /* v116(감사 3 A3): tick 에서 매 틱 불러도 실제 ping/에코 발행은 RTT_EVERY_MS 주기로 스로틀(트래픽 폭주 방지).
+           죽은 링크 판정은 매 호출마다 즉시 수행한다. */
+        if (force || !l.lastPingAt || now - l.lastPingAt >= CFG.RTT_EVERY_MS) { l.lastPingAt = now; l.link.pingNow(); _pub({ t: 'p', id: myId, a: Date.now() }, l.id); }
+      }
+      else if (now - (l.link.lastRx || 0) > CFG.DEAD_MS) { try { l.link._down('stale'); } catch (e) {} }
     }
   }
 }
@@ -389,6 +398,7 @@ function syncConns(){
   MP.conns = arr;
 }
 function ensurePeer(id, name){
+  if (!validPeerId(id)) return null; /* v116(감사 3 A4): 잘못된 id 는 피어 생성 자체를 거부 */
   var p = MP.peers[id];
   if (p) {
     if (name) { var nm = cleanName(name); if (nm !== p.name) { p.name = nm; p.disp = uniqueDisp(p); } }
@@ -413,7 +423,7 @@ function removePeer(id){
 }
 function clearPeers(){
   for (var id in MP.peers) { try { removePeer(id); } catch (e) {} }
-  MP.peers = {}; MP.conns = [];
+  MP.peers = Object.create(null); MP.conns = [];
 }
 function pruneGhosts(now){
   var removed = 0;
@@ -430,7 +440,7 @@ function activeIds(now){
 }
 function updatePeerFromState(id, d){
   var isNew = !MP.peers[id];
-  var p = ensurePeer(id, d.name);
+  var p = ensurePeer(id, d.name); if (!p) return;
   if (d.name) { var nm = cleanName(d.name); if (nm !== p.name) { p.name = nm; p.disp = uniqueDisp(p); } }
   if (d.cls) p.cls = String(d.cls).slice(0, 20);
   if (d.lead) p.lead = String(d.lead).slice(0, 20);
@@ -550,8 +560,8 @@ function onInbound(lane, topic, text){
     }
     return;
   }
-  var id = String(d.id == null ? '' : d.id).slice(0, 32);
-  if (!id || id === myId) return;
+  var id = String(d.id == null ? '' : d.id);
+  if (!validPeerId(id) || id === myId) return; /* v116(감사 3 A4): id 형식 검증(/^[a-z0-9_-]{1,32}$/i) */
   var mid = d.mid ? String(d.mid) : (t + ':' + id + ':' + (d.ts || ''));
   if (seenMid.has(mid)) return;
   seenMid.set(mid, Date.now());
@@ -559,24 +569,24 @@ function onInbound(lane, topic, text){
 
   if (t === 's') { updatePeerFromState(id, d); return; }
   if (t === 'c') {
-    var pc = ensurePeer(id, d.name); pc.last = nowMs();
+    var pc = ensurePeer(id, d.name); if (!pc) return; pc.last = nowMs();
     var txt = String(d.text == null ? '' : d.text).slice(0, 120);
     try { if (typeof MP._onData === 'function') MP._onData(id, { t: 'c', id: id, name: pc.name, text: txt }); } catch (e) {}
     return;
   }
   if (t === 'e') {
-    var pe = ensurePeer(id, d.name); pe.last = nowMs();
+    var pe = ensurePeer(id, d.name); if (!pe) return; pe.last = nowMs();
     try { if (typeof MP._onData === 'function') MP._onData(id, { t: 'e', id: id, kind: String(d.kind || '').slice(0, 24) }); } catch (e) {}
     return;
   }
   if (t === 'aq') {
-    var pa = ensurePeer(id, d.name); pa.last = nowMs();
+    var pa = ensurePeer(id, d.name); if (!pa) return; pa.last = nowMs();
     try { if (typeof MP._onData === 'function') MP._onData(id, d); } catch (e) {}
     return;
   }
   if (t === 'hi') {
     var isNew = !MP.peers[id];
-    var ph = ensurePeer(id, d.name); ph.last = nowMs();
+    var ph = ensurePeer(id, d.name); if (!ph) return; ph.last = nowMs();
     if (isNew) { notice(ph.disp + '님이 공용 방에 들어왔어요!'); refreshUI(); }
     publishState(true); /* 새 친구에게 내 위치 즉시 */
     return;
@@ -665,6 +675,8 @@ function syncTime(now){
 function tick(){
   var now = nowMs();
   if (!started) return;
+  /* v116(감사 3 A3): iOS bfcache 복귀 후 레인이 살아 있는지 매 틱 점검(누락 ping·죽은 링크 정리) */
+  try { pingLanes(); } catch (e) {}
   try { tickChannels(now); } catch (e) {}   /* v107: 아쿠아 방·점수 피드 (광장 로비와 독립) */
   pruneGhosts(now);
   if (room.mode === 'none') { if (now - lastUiAt > 900) { lastUiAt = now; refreshUI(); } return; }
@@ -776,6 +788,7 @@ MP.auto = MP.auto || { on: false, idx: 1, busy: false, timer: null, gen: 0, errT
 MP.init = function(){ MP.available = !!(window.WebSocket && TE); return MP.available; };
 MP._autoClear = function(){ clearAutoTimer(); if (MP.auto && MP.auto.timer) { try { clearTimeout(MP.auto.timer); } catch (e) {} MP.auto.timer = null; } };
 MP._autoRetry = function(delay, idx){
+  if (MP.available === false) return; /* v116(감사 3 A4-3): 미지원 환경에서는 자동 재시도 예약 안 함 */
   if (!MP.auto || !MP.auto.on || MP._autoHold) return;
   MP._autoClear();
   var g = MP.auto.gen;
@@ -888,7 +901,13 @@ function ensureStarted(){
     window.addEventListener('offline', function(){ refreshUI(); });
     window.addEventListener('pagehide', function(){
       try { if (room.mode !== 'none') _pub({ t: 'bye', id: myId, name: myName(), ts: Date.now() }); } catch (e) {}
-      for (var i = 0; i < lanes.length; i++) { try { if (lanes[i].link) lanes[i].link.close(); } catch (e) {} }
+      for (var i = 0; i < lanes.length; i++) {
+        try { if (lanes[i].retryT) { clearTimeout(lanes[i].retryT); lanes[i].retryT = null; } } catch (e) {}
+        var oldLk = lanes[i].link;
+        /* v116(감사 3 A3): bfcache 복귀(pageshow) 후 'online 인데 link 는 닫힘' 영구 먹통 방지 — 상태 초기화 */
+        lanes[i].link = null; lanes[i].state = 'idle'; lanes[i].gen++;
+        try { if (oldLk) oldLk.close(); } catch (e) {}
+      }
     });
   } catch (e) {}
   for (var i = 0; i < lanes.length; i++) laneConnect(lanes[i], true);
@@ -907,14 +926,14 @@ function forceReconnect(lane){
   try { if (MP.auto) { MP.auto.gen = (MP.auto.gen || 0) + 1; MP.auto.busy = false; } } catch (e) {}
   try { if (MP.peer && MP.peer.destroy) MP.peer.destroy(); } catch (e) {}
   try { (MP.conns || []).forEach(function(c){ try { if (c && c.close) c.close(); } catch (e) {} }); } catch (e) {}
-  MP.peer = null; MP.conns = []; MP.peers = {};
+  MP.peer = null; MP.conns = []; MP.peers = Object.create(null);
   try { if (MP._ice) { /* v105 TURN 래퍼는 그대로 둠(참조만 남음) */ } } catch (e) {}
 })();
 
 /* ================================================================ 12-b) v107: 전용 채널 — ① 3D 아쿠아 8인 방(cpl-v1/aqua/N) ② 오락실 점수 피드(cpl-v1/score/<game>) */
 var AQUA_MAX = 8;                       /* 한 방 최대 8명 — 9명째부터 aqua/2 · aqua/3 … 자동 생성 */
-var AQUA = { on: false, idx: 1, topic: null, peers: {}, seen: new Map(), profile: null, onEaten: null, onMoved: null, lastSendAt: 0, lastSig: '', lastOverflowAt: 0 };
-var SCORE = { game: null, topic: null, peers: {}, seen: new Map(), lastSentAt: 0, myScore: 0, myBest: 0, events: [], seq: 0 };
+var AQUA = { on: false, idx: 1, topic: null, peers: Object.create(null), seen: new Map(), profile: null, onEaten: null, onMoved: null, lastSendAt: 0, lastSig: '', lastOverflowAt: 0 };
+var SCORE = { game: null, topic: null, peers: Object.create(null), seen: new Map(), lastSentAt: 0, myScore: 0, myBest: 0, events: [], seq: 0 };
 
 function _pubTopic(topic, obj){
   if (!topic) return false;
@@ -945,7 +964,7 @@ function aquaJoin(idx){
   var old = AQUA.on ? AQUA.topic : null;
   var next = aquaTopicOf(idx);
   if (old && old !== next) { try { _pubTopic(old, { t: 'abye', id: myId, name: myName(), ts: Date.now() }); } catch (e) {} }
-  AQUA.peers = {}; AQUA.seen.clear();            /* 이전 방 피어 잔상 0ms 제거 */
+  AQUA.peers = Object.create(null); AQUA.seen.clear();            /* 이전 방 피어 잔상 0ms 제거 */
   AQUA.idx = idx; AQUA.topic = next; AQUA.on = true; AQUA.lastSendAt = 0; AQUA.lastSig = ''; AQUA.lastOverflowAt = nowMs();
   for (var i = 0; i < lanes.length; i++) { var l = lanes[i], lk = l.link; if (lk && lk.ready) { if (old && old !== next) lk.unsubscribe(old); lk.subscribe(next); } }
   _pubTopic(next, { t: 'ah', id: myId, name: myName(), ts: Date.now() });
@@ -956,7 +975,7 @@ function aquaLeave(){
   if (!AQUA.on) return false;
   try { _pubTopic(AQUA.topic, { t: 'abye', id: myId, name: myName(), ts: Date.now() }); } catch (e) {}
   for (var i = 0; i < lanes.length; i++) { var l = lanes[i], lk = l.link; if (lk && lk.ready && AQUA.topic) { try { lk.unsubscribe(AQUA.topic); } catch (e) {} } }
-  AQUA.on = false; AQUA.peers = {}; AQUA.seen.clear(); AQUA.profile = null; AQUA.topic = null; AQUA.lastSig = ''; AQUA.lastSendAt = 0;
+  AQUA.on = false; AQUA.peers = Object.create(null); AQUA.seen.clear(); AQUA.profile = null; AQUA.topic = null; AQUA.lastSig = ''; AQUA.lastSendAt = 0;
   return true;
 }
 function aquaList(){
@@ -1012,8 +1031,8 @@ function onAquaInbound(lane, text){
   var d; try { d = JSON.parse(text); } catch (e) { return; }
   if (!d || typeof d !== 'object') return;
   var t = d.t; if (t !== 'a' && t !== 'ah' && t !== 'abye' && t !== 'aet') return;
-  var id = String(d.id == null ? '' : d.id).slice(0, 32);
-  if (!id || id === myId) return;
+  var id = String(d.id == null ? '' : d.id);
+  if (!validPeerId(id) || id === myId) return; /* v116(감사 3 A4): 아쿠아 피어 id 형식 검증 */
   var mid = d.mid ? String(d.mid) : (t + ':' + id + ':' + (d.ts || ''));
   if (AQUA.seen.has(mid)) return;
   AQUA.seen.set(mid, Date.now());
@@ -1075,14 +1094,14 @@ function scoreJoin(game){
   var next = CFG.PREFIX + '/score/' + game;
   if (SCORE.topic === next) { SCORE.game = game; return { ok: true, game: game, topic: next }; }
   scoreLeave();
-  SCORE.game = game; SCORE.topic = next; SCORE.peers = {}; SCORE.seen.clear(); SCORE.lastSentAt = 0; SCORE.myScore = 0;
+  SCORE.game = game; SCORE.topic = next; SCORE.peers = Object.create(null); SCORE.seen.clear(); SCORE.lastSentAt = 0; SCORE.myScore = 0;
   for (var i = 0; i < lanes.length; i++) { var l = lanes[i], lk = l.link; if (lk && lk.ready) lk.subscribe(next); }
   scorePublish(SCORE.myScore, SCORE.myBest, true);
   return { ok: true, game: game, topic: next };
 }
 function scoreLeave(){
   if (SCORE.topic) { for (var i = 0; i < lanes.length; i++) { var l = lanes[i], lk = l.link; if (lk && lk.ready) { try { lk.unsubscribe(SCORE.topic); } catch (e) {} } } }
-  SCORE.game = null; SCORE.topic = null; SCORE.peers = {}; SCORE.seen.clear();
+  SCORE.game = null; SCORE.topic = null; SCORE.peers = Object.create(null); SCORE.seen.clear();
 }
 function scorePublish(score, best, force){
   if (!SCORE.topic) return false;
@@ -1094,7 +1113,7 @@ function onScoreInbound(lane, topic, text){
   if (lane) lane.msgs = (lane.msgs || 0) + 1;
   var d; try { d = JSON.parse(text); } catch (e) { return; }
   if (!d || d.t !== 'sc') return;
-  var id = String(d.id == null ? '' : d.id).slice(0, 32); if (!id || id === myId) return;
+  var id = String(d.id == null ? '' : d.id); if (!validPeerId(id) || id === myId) return; /* v116(감사 3 A4): 점수 피드 id 형식 검증 */
   var mid = d.mid ? String(d.mid) : ('sc:' + id + ':' + (d.ts || ''));
   if (SCORE.seen.has(mid)) return; SCORE.seen.set(mid, Date.now());
   var now = nowMs();
@@ -1186,7 +1205,7 @@ window.CPL_WSS_MP = {
     };
   },
   reconnect: function(){ for (var i = 0; i < lanes.length; i++) forceReconnect(lanes[i]); return true; },
-  ping: function(){ pingLanes(); return true; },
+  ping: function(){ pingLanes(true); return true; },
   join: function(code){ return MP.join(code); },
   host: function(){ return MP.host(); },
   leave: function(){ MP.reset(); MP._autoHold = false; if (MP.auto && MP.auto.on) MP._autoRetry(400, 1); return true; },
@@ -1206,9 +1225,7 @@ window.CPL_WSS_MP = {
 /* ================================================================ 14) 부팅 — 기존 자동 공용방처럼 버튼 없이 백그라운드 접속 */
 MP.init();
 if (MP.auto) MP.auto.on = true;
-ensureStarted();
 if (!MP.available) { MP.status = 'unavailable'; MP.err = 'WebSocket 미지원 브라우저'; refreshUI(); }
-else { if (room.mode === 'none') joinPub((MP.auto && MP.auto.idx) || 1); }
-refreshUI();
+else { ensureStarted(); if (room.mode === 'none') joinPub((MP.auto && MP.auto.idx) || 1); refreshUI(); }
 
 })();

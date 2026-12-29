@@ -1286,6 +1286,16 @@ window.GameAudio = (function(){
     moleScare(){ tone({ freq: 520, to: 300, type: 'sine', cutoff: 1600, dur: 0.12, vol: 0.06, wet: 0.12 }); noise({ type: 'bandpass', f0: 900, f1: 400, q: 1.4, dur: 0.1, vol: 0.08, wet: 0.1 }); },
     /* v10.8(#45692): 빈 굴 헛스윙 — 통통 튀는 boing + 바람 휙 소리 */
     moleWhiff(){ tone({ freq: 220, to: 110, type: 'triangle', cutoff: 1200, dur: 0.11, vol: 0.09, wet: 0.12 }); tone({ freq: 140, to: 330, type: 'sine', cutoff: 1400, dur: 0.12, vol: 0.07, delay: 0.04, wet: 0.16 }); noise({ type: 'highpass', f0: 1800, f1: 900, dur: 0.09, vol: 0.05, wet: 0.12 }); },
+    /* v116(감사 3 C1): 코드가 호출하지만 export 에 빠져 있던 별칭 9종 — 기존 SFX 로 안전 연결 */
+    uiClick(){ if (!playBuf('click', { vol: 0.55, wet: 0.1 })) tone({ freq: 420, to: 240, type: 'sine', cutoff: 1500, dur: 0.07, vol: 0.1, wet: 0.12 }); },
+    err(){ playBuf('uiError', { vol: 0.55, wet: 0.08 }); },
+    select(){ if (!playBuf('uiSelect', { vol: 0.55, wet: 0.08 })) tone({ freq: 660, to: 880, type: 'triangle', cutoff: 3200, dur: 0.07, vol: 0.08 }); },
+    uiDrop(){ playBuf('uiDrop', { vol: 0.5, wet: 0.1 }); },
+    jingleLevel(){ playBuf('jingleLevel', { vol: 0.8, wet: 0.2 }); playBuf('digUp', { vol: 0.5, wet: 0.15 }); chime([659.25, 880, 1174.66, 1567.98], 0.085, 0.05, 0.8); },
+    jingleJackpot(){ playBuf('jingleJackpot', { vol: 0.85, wet: 0.24 }); chime([523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98], 0.095, 0.055, 1.1); },
+    boom(){ noise({ type: 'lowpass', f0: 900, f1: 90, dur: 0.3, vol: 0.32, attack: 0.003, wet: 0.16 }); tone({ freq: 110, to: 42, type: 'sine', cutoff: 500, dur: 0.3, vol: 0.3, wet: 0.1 }); },
+    bowShot(){ if (!playBuf('swing', { vol: 0.5, rate: 1.7, wet: 0.12 })) noise({ type: 'highpass', f0: 2400, f1: 5200, q: 1.1, dur: 0.1, vol: 0.1, attack: 0.01, wet: 0.16 }); },
+    moleTap(){ const f = 560; tone({ freq: f, to: f * 1.6, type: 'triangle', cutoff: 3600, dur: 0.08, vol: 0.14, attack: 0.003, wet: 0.18 }); noise({ type: 'lowpass', f0: 1200, f1: 260, dur: 0.06, vol: 0.14, wet: 0.08 }); },
     isRunning(){ return !!(ctx && ctx.state === 'running' && unlocked); },
     bgmInfo(){ return { started: bgmStarted, running: !!(ctx && ctx.state === 'running'), unlocked, paused: false, engine: 'procedural-v95', mood: bgmEngine.mood, moodReq: bgmMood, name: bgmEngine.song ? bgmEngine.song.name : null, bars: bgmEngine.song ? bgmEngine.song.bars : 0, loopSec: bgmEngine.song ? +(bgmEngine.song.bars * 4 * 60 / bgmEngine.song.bpm).toFixed(1) : 0, bar: bgmEngine.bar, barsPlayed: bgmEngine.barsPlayed, gain: bgmEngine.bus ? +(bgmEngine.bus.gain.gain.value * bgmEngine.bus.vol.gain.value).toFixed(3) : 0, env: bgmEngine.bus ? +bgmEngine.bus.gain.gain.value.toFixed(3) : 0, cutoff: bgmEngine.song ? bgmEngine.song.cutoff : 0, xfadeIn: bgmEngine.xfadeIn, xfadeOut: bgmEngine.xfadeOut }; },
     bgmSongs(){ const o = {}; Object.keys(BGM_SONGS).forEach(k => { const s2 = BGM_SONGS[k]; o[k] = { name: s2.name, bpm: s2.bpm, bars: s2.bars, loopSec: +(s2.bars * 4 * 60 / s2.bpm).toFixed(1), chords: s2.chords.length, melodyBars: s2.melody.length, cutoff: s2.cutoff || 0, layers: ['musicBox', 'ukulele', 'harp', 'pedal', 'heartbeat', 'glock', 'windBell', 'underwater', 'pulse', 'perc'].filter(f => f === 'perc' ? !!s2.perc : !!s2[f]) }; }); return o; },

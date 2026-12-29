@@ -8,6 +8,8 @@ const TAU = Math.PI * 2;
 const clamp = D.clamp;
 const lerp = (a, b, t) => a + (b - a) * t;
 const rand = (a, b) => a + Math.random() * (b - a);
+/* v116: 결투장 원소 아키타입 VFX(archLineFx)가 참조하는 난수 헬퍼 — 클로저 스코프에 정의 누락되던 ReferenceError(rnd is not defined) 수정 */
+const rnd = (a, b) => a + Math.random() * (b - a);
 /* v90(?v=90): 모바일 실전 성능 수술 — DPR 캡(모바일 1.5 · 데스크톱 2.0) · 그림자 1024 · MSAA 모바일 끔 */
 const MOBILE_DEVICE = (() => { try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (window.innerWidth || 0) < 900; } catch (e) { return (window.innerWidth || 0) < 900; } })();
 /* v106: iOS Safari 자동 그래픽 등급 — 저(DPR 1.0·그림자 OFF·파티클 0.5×) / 중(1.25·512·0.8×) / 고(1.5·1024·1.0×) */
@@ -3534,7 +3536,7 @@ function makeFighter(side, ent, lane, homeX, z){
 function clearArenaFighters(){
   A.fighters.forEach(f => { try { A.scene.remove(f.pet.group); f.pet.dispose(); } catch (e) {} });
   A.fighters = []; A.playerFighter = null;
-  A.sparkleDust.forEach(s => { try { A.scene.remove(s.sp); } catch (e) {} }); A.sparkleDust = [];
+  A.sparkleDust.forEach(s => { try { A.scene.remove(s.sp); s.sp.material.dispose(); } catch (e) {} }); A.sparkleDust = []; /* v116(감사 1 #8): KO 스프라이트 머티리얼 dispose */
   if (A.snackMesh) A.snackMesh.visible = false; if (A.padMesh) A.padMesh.visible = false; if (A.shockMesh) A.shockMesh.visible = false;
 }
 const AR_R = 8.2;
@@ -3733,6 +3735,7 @@ W.arenaSwap = function(){
   const nf = makeFighter('p', benchEnt, lane, hx, hz); nf.x = hx; nf.z = hz; nf.focus = true; nf.cd = 0.5;
   if (out === Ar.playerFighter || out.isPlayer) { nf.isPlayer = true; nf.focus = true; Ar.playerFighter = nf; }
   const idx = Ar.fighters.indexOf(out); Ar.fighters[idx] = nf;
+  out.isPlayer = false; out.ko = true; out.state = 'ko'; /* v116(감사 1 #4): 교체로 빠진 전투원은 KO 처리 — 유령 참조·재타격 방지 */
   Ar.swapCd = 2.2;
   if (Ar.fx) { Ar.fx.ring(nf.x, nf.z, { color: 0x8fd3ff, r0: 0.3, r1: 2.0, life: 0.5 }); }
   addFloat('교체 ' + nf.name + '!', nf.x, 2.0, nf.z, '#8fd3ff', false);

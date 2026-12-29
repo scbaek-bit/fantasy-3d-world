@@ -3,6 +3,8 @@ window.CPL = window.CPL || {};
 (function(D){
 'use strict';
 const THREE = window.THREE; const W = D.W;
+/* v116: 전역 Sfx 미정의(ReferenceError가 try/catch에 삼켜져 무음) → window.GameAudio 폴백으로 필드 3연타·레벨업·궁·회피 SFX 복구 */
+const Sfx = window.GameAudio || {};
 
 D.HERO_CLASSES = {
   knight:    { cls: 'knight',    ko: '전사',     role: '근접 · 방패 막기',      file: 'assets/heroes/knight.glb',       weapon: '낡은 철검',   atk: 12, spd: 7.4, range: 2.6,  cd: 0.46, hits: 3, color: '#c9d6e8', skill: '방패 강타', skillDesc: '전방으로 방패 돌진 강타! 넉백 + 기절', desc: '3연속 참격! 방패로 받는 피해 -25%. 어떤 상황도 안정적인 올라운더.', atkClip: '1H_Melee_Attack_Slice_Horizontal', atkClip2: '1H_Melee_Attack_Slice_Diagonal', atkClip3: '1H_Melee_Attack_Chop', atkClip4: '1H_Melee_Attack_Stab', skillClip: '1H_Melee_Attack_Chop', icon: 'sword' },
