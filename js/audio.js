@@ -66,7 +66,8 @@ window.GameAudio = (function(){
   let bgmDay = null, bgmNight = null, bgmMood = 'day', bgmStarted = false;
   const bgmEls = {}; const BGM_FILES = { plaza: 'kn-bgm-plaza.ogg', cafe: 'kn-bgm-cafe.ogg', arena: 'kn-bgm-dungeon.ogg', arcade: 'kn-bgm-arcade.ogg', night: 'bgm-mystic.ogg' };
   // v9.5 (#39826): 존별 BGM — plaza/forest/lake/citadel/dungeon/cafe/arena/arcade (+night)
-  const MOOD_ALIAS = { day: 'plaza', plaza: 'plaza', forest: 'forest', lake: 'lake', citadel: 'citadel', dungeon: 'dungeon', cafe: 'cafe', arena: 'arena', arcade: 'arcade', casino: 'arcade', night: 'night' };
+  /* v111: 장면·바이옴별 BGM 무드 — snow(글로켄슈필·윈드벨) · aqua(수중 아르페지오) · rush/survival(업템포 펄스) */
+  const MOOD_ALIAS = { day: 'plaza', plaza: 'plaza', forest: 'forest', lake: 'lake', citadel: 'citadel', dungeon: 'dungeon', cafe: 'cafe', arena: 'arena', arcade: 'arcade', casino: 'arcade', night: 'night', snow: 'snow', snowfield: 'snow', frost: 'snow', aqua: 'aqua', underwater: 'aqua', mg_aqua: 'aqua', rush: 'mg_rush', survival: 'mg_survival' };
   let bgmVol = 0.34;
   /* v7.3 다이내믹 BGM: 마을 ↔ 전투 ↔ 보스 (1.2초 크로스페이드 + 절차적 리듬 레이어) */
   let combatMode = 'none', combatBus = null, bossBus = null, seqStep = 0, seqNext = 0;
@@ -92,60 +93,66 @@ window.GameAudio = (function(){
     } catch (e) {}
     fadeBgm();
   }
-  function seqNote(o){
+  /* v111: 전투/보스 리듬 레이어 — 스케줄 루프에서 객체·배열 리터럴을 만들지 않는다 (GC 0 지향) */
+  const SEQ_BASS_COMBAT = [82.41, 82.41, 98.0, 73.42, 82.41, 82.41, 110.0, 61.74];
+  const SEQ_ARP_COMBAT = [329.63, 392.0, 493.88, 587.33];
+  const SEQ_BASS_BOSS = [65.41, 65.41, 73.42, 61.74, 65.41, 65.41, 77.78, 55.0];
+  const SEQ_CHORD_BOSS = [130.81, 123.47, 146.83, 110.0];
+  function seqNote(t, type, freq, to, cutoff, dur, vol, bus){
     if (!ctx || muted) return;
     try {
-      const t = ctx.currentTime + (o.delay || 0);
       const osc = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
-      osc.type = o.type || 'triangle';
-      osc.frequency.setValueAtTime(Math.max(20, o.freq), t);
-      if (o.to) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.to), t + (o.dur || 0.12));
-      flt.type = 'lowpass'; flt.frequency.value = o.cutoff || 1200;
-      const v = Math.max(0.0002, o.vol || 0.1);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + (o.dur || 0.12));
-      osc.connect(flt); flt.connect(g); g.connect(o.bus || musicGain || master); osc.start(t); osc.stop(t + (o.dur || 0.12) + 0.03);
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq < 20 ? 20 : freq, t);
+      if (to) osc.frequency.exponentialRampToValueAtTime(to < 20 ? 20 : to, t + dur);
+      flt.type = 'lowpass'; flt.frequency.value = cutoff;
+      const v = vol < 0.0002 ? 0.0002 : vol;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(flt); flt.connect(g); g.connect(bus || musicGain || master); osc.start(t); osc.stop(t + dur + 0.03);
     } catch (e) {}
   }
-  function seqNoise(o){
+  function seqNoise(t, type, f0, q, dur, vol, bus){
     if (!ctx || muted || !noiseBuf) return;
     try {
-      const t = ctx.currentTime + (o.delay || 0), dur = o.dur || 0.04;
       const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
-      const f = ctx.createBiquadFilter(); f.type = o.type || 'highpass'; f.frequency.value = o.f0 || 6000; f.Q.value = o.q || 0.7;
-      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol || 0.08, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      src.connect(f); f.connect(g); g.connect(o.bus || musicGain || master); src.start(t); src.stop(t + dur + 0.03);
+      const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = f0; f.Q.value = q;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(f); f.connect(g); g.connect(bus || musicGain || master); src.start(t); src.stop(t + dur + 0.03);
     } catch (e) {}
   }
   function musicTick(){
     if (!ctx || muted || !unlocked || combatMode === 'none' || ctx.state !== 'running') return;
+    if (document.hidden) { seqNext = 0; return; } /* v111: 백그라운드 탭에서는 전투 레이어도 정지 */
     ensureCombatBuses(); if (!combatBus || !bossBus) return;
-    const bus = combatMode === 'boss' ? bossBus : combatBus;
-    const spb = combatMode === 'boss' ? 0.108 : 0.126;
+    const boss = combatMode === 'boss';
+    const bus = boss ? bossBus : combatBus;
+    const spb = boss ? 0.108 : 0.126;
     const now = ctx.currentTime;
     if (seqNext < now) seqNext = now + 0.06;
-    if (seqNext > now + 0.45) { seqNext = now + 0.06; }
+    if (seqNext > now + 0.45) seqNext = now + 0.06;
     let guard = 0;
     while (seqNext < now + 0.25 && guard++ < 8) {
-      const d = Math.max(0, seqNext - now);
-      const st = seqStep % 8, bar4 = Math.floor(seqStep / 8) % 4;
-      if (combatMode === 'combat') {
-        if (st === 0 || st === 3 || st === 6) seqNote({ freq: 118, to: 44, type: 'sine', cutoff: 300, dur: 0.15, vol: 0.5, bus, delay: d });
-        if (st === 2 || st === 6) seqNoise({ type: 'bandpass', f0: 1700, q: 0.9, dur: 0.09, vol: 0.16, bus, delay: d });
-        if (st % 2 === 1) seqNoise({ type: 'highpass', f0: 6500, dur: 0.03, vol: 0.07, bus, delay: d });
-        if (st % 2 === 0) { const bassN = [82.41, 82.41, 98.0, 73.42, 82.41, 82.41, 110.0, 61.74][st]; seqNote({ freq: bassN, type: 'triangle', cutoff: 480, dur: spb * 1.7, vol: 0.26, bus, delay: d }); }
-        if (st % 2 === 0) { const arp = [329.63, 392.0, 493.88, 587.33][(seqStep / 2 | 0) % 4]; seqNote({ freq: arp, type: 'triangle', cutoff: 2200, dur: 0.11, vol: 0.085, bus, delay: d + spb * 0.5 }); }
+      const t = seqNext;
+      const st = seqStep & 7, bar4 = (seqStep >> 3) & 3;
+      if (!boss) {
+        if (st === 0 || st === 3 || st === 6) seqNote(t, 'sine', 118, 44, 300, 0.15, 0.5, bus);
+        if (st === 2 || st === 6) seqNoise(t, 'bandpass', 1700, 0.9, 0.09, 0.16, bus);
+        if ((st & 1) === 1) seqNoise(t, 'highpass', 6500, 0.7, 0.03, 0.07, bus);
+        if ((st & 1) === 0) seqNote(t, 'triangle', SEQ_BASS_COMBAT[st], 0, 480, spb * 1.7, 0.26, bus);
+        if ((st & 1) === 0) seqNote(t + spb * 0.5, 'triangle', SEQ_ARP_COMBAT[(seqStep >> 1) & 3], 0, 2200, 0.11, 0.085, bus);
       } else {
-        if (st === 0 || st === 2 || st === 3 || st === 5 || st === 7) seqNote({ freq: 96, to: 36, type: 'sine', cutoff: 280, dur: 0.17, vol: 0.55, bus, delay: d });
-        if (st === 2 || st === 6) seqNoise({ type: 'bandpass', f0: 1400, q: 0.8, dur: 0.12, vol: 0.2, bus, delay: d });
-        if (st % 2 === 1) seqNoise({ type: 'highpass', f0: 5600, dur: 0.035, vol: 0.08, bus, delay: d });
-        if (st % 2 === 0) { const bassB = [65.41, 65.41, 73.42, 61.74, 65.41, 65.41, 77.78, 55.0][st]; seqNote({ freq: bassB, type: 'triangle', cutoff: 420, dur: spb * 1.7, vol: 0.3, bus, delay: d }); }
-        if (st === 0) seqNote({ freq: [130.81, 123.47, 146.83, 110.0][bar4], type: 'triangle', cutoff: 700, dur: 0.55, vol: 0.14, bus, delay: d });
-        if (seqStep % 16 === 0) seqNoise({ type: 'highpass', f0: 3800, dur: 0.3, vol: 0.1, bus, delay: d });
+        if (st === 0 || st === 2 || st === 3 || st === 5 || st === 7) seqNote(t, 'sine', 96, 36, 280, 0.17, 0.55, bus);
+        if (st === 2 || st === 6) seqNoise(t, 'bandpass', 1400, 0.8, 0.12, 0.2, bus);
+        if ((st & 1) === 1) seqNoise(t, 'highpass', 5600, 0.7, 0.035, 0.08, bus);
+        if ((st & 1) === 0) seqNote(t, 'triangle', SEQ_BASS_BOSS[st], 0, 420, spb * 1.7, 0.3, bus);
+        if (st === 0) seqNote(t, 'triangle', SEQ_CHORD_BOSS[bar4], 0, 700, 0.55, 0.14, bus);
+        if ((seqStep & 15) === 0) seqNoise(t, 'highpass', 3800, 0.7, 0.3, 0.1, bus);
       }
       seqNext += spb; seqStep++;
     }
   }
   setInterval(musicTick, 60);
+
 
   function makeReverb(c){
     const len = Math.floor(c.sampleRate * 1.25);
@@ -227,7 +234,7 @@ window.GameAudio = (function(){
   // 각 곡: 16 또는 32마디 · 코드 진행(마디마다) · 멜로디(8마디 프레이즈 × 섹션) · 아르페지오 · 베이스
   const BGM_SONGS = {
     plaza: {
-      name: '햇살 광장', bpm: 82, bars: 16, beatPerBar: 4, cutoff: 3200, padVol: 0.052, padType: 'triangle', bassVol: 0.082, arpVol: 0.036, arpDiv: 2, arpPattern: [0, 1, 2, 3, 2, 1, 2, 3], melVol: 0.05, swing: 0.05,
+      name: '햇살 광장', bpm: 82, bars: 16, beatPerBar: 4, cutoff: 3100, padVol: 0.052, padType: 'triangle', bassVol: 0.082, arpVol: 0.036, arpDiv: 2, arpPattern: [0, 1, 2, 3, 2, 1, 2, 3], melVol: 0.05, swing: 0.05, musicBox: true, ukulele: true,
       chords: [[60, 'maj7'], [57, 'm7'], [53, 'maj7'], [55, '7sus'], [60, 'maj7'], [52, 'm7'], [53, 'maj9'], [55, '7sus'], [57, 'm7'], [53, 'maj7'], [60, 'maj7'], [55, 'six'], [53, 'maj7'], [52, 'm7'], [50, 'm7'], [55, '7sus']],
       melody: [
         [[0, 76, 1.5], [1.5, 79, 0.5], [2, 76, 1], [3, 74, 1]], [[0, 72, 2], [2, 74, 1], [3, 76, 1]], [[0, 77, 1.5], [1.5, 76, 0.5], [2, 74, 1], [3, 72, 1]], [[0, 74, 2.5], [3, 72, 0.5], [3.5, 71, 0.5]],
@@ -314,13 +321,35 @@ window.GameAudio = (function(){
       ]
     },
     dungeon: {
-      name: '고대 던전의 메아리', bpm: 80, bars: 16, beatPerBar: 4, cutoff: 2000, padVol: 0.062, padType: 'sine', bassVol: 0.105, arpVol: 0.028, arpDiv: 2, arpPattern: [0, 2, 1, 3, 2, 1, 3, 2], melVol: 0.044, swing: 0, musicBox: true,
+      name: '고대 던전의 메아리', bpm: 80, bars: 16, beatPerBar: 4, cutoff: 1900, padVol: 0.06, padType: 'sine', bassVol: 0.11, arpVol: 0.026, arpDiv: 2, arpPattern: [0, 2, 1, 3, 2, 1, 3, 2], melVol: 0.046, swing: 0, harp: true, pedal: true, heartbeat: true,
       chords: [[45, 'm9'], [41, 'm7'], [48, 'm7'], [43, 'm7b5'], [45, 'm9'], [52, 'm7'], [50, 'm7'], [43, 'm7b5'], [45, 'm9'], [48, 'm7b5'], [41, 'm7'], [43, 'maj7'], [45, 'm9'], [40, 'm7'], [43, 'm7b5'], [45, 'm7']],
       melody: [
         [[0, 69, 2], [2, 72, 1], [3, 71, 1]], [[0, 69, 2], [2, 67, 2]], [[0, 64, 1.5], [1.5, 67, 0.5], [2, 72, 2]], [[0, 71, 2], [2, 69, 1], [3, 67, 1]],
         [[0, 72, 2], [2, 76, 1], [3, 74, 1]], [[0, 72, 2], [2, 69, 2]], [[0, 74, 1], [1, 72, 1], [2, 71, 2]], [[0, 67, 2], [2, 71, 1], [3, 74, 1]],
         [[0, 72, 2], [2, 69, 1], [3, 64, 1]], [[0, 67, 2], [2, 71, 1], [3, 74, 1]], [[0, 76, 1], [1, 74, 1], [2, 72, 2]], [[0, 69, 3], [3, 72, 1]],
         [[0, 69, 1], [1, 72, 1], [2, 74, 1], [3, 76, 1]], [[0, 72, 2], [2, 67, 2]], [[0, 71, 1], [1, 69, 1], [2, 67, 1], [3, 64, 1]], [[0, 69, 4]]
+      ]
+    },
+    /* v111: 설원 — 맑은 글로켄슈필 메아리 + 윈드벨 (D 장조 · 96BPM) */
+    snow: {
+      name: '눈꽃 설원의 윈드벨', bpm: 96, bars: 16, beatPerBar: 4, cutoff: 4600, padVol: 0.05, padType: 'sine', bassVol: 0.068, arpVol: 0.038, arpDiv: 2, arpPattern: [0, 2, 1, 3, 2, 1, 3, 2], melVol: 0.052, swing: 0.04, glock: true, windBell: true,
+      chords: [[62, 'maj9'], [59, 'm7'], [55, 'maj7'], [57, 'add9'], [62, 'maj9'], [59, 'm7'], [55, 'maj7'], [57, '7sus'], [62, 'maj7'], [66, 'm7'], [64, 'm7'], [57, 'add9'], [55, 'maj7'], [64, 'm7'], [57, '7sus'], [62, 'maj9']],
+      melody: [
+        [[0, 86, 1.5], [1.5, 81, 0.5], [2, 78, 1], [3, 81, 1]], [[0, 83, 1], [1, 78, 1], [2, 74, 2]], [[0, 79, 1.5], [1.5, 78, 0.5], [2, 76, 1], [3, 79, 1]], [[0, 81, 2], [2, 76, 1], [3, 74, 1]],
+        [[0, 86, 1], [1, 88, 1], [2, 90, 1.5], [3.5, 88, 0.5]], [[0, 86, 1.5], [1.5, 83, 0.5], [2, 81, 2]], [[0, 83, 1], [1, 86, 1], [2, 83, 1.5], [3.5, 81, 0.5]], [[0, 81, 2], [2, 78, 1], [3, 76, 1]],
+        [[0, 78, 1], [1, 81, 1], [2, 86, 1.5], [3.5, 83, 0.5]], [[0, 81, 2], [2, 85, 1], [3, 88, 1]], [[0, 88, 1], [1, 86, 1], [2, 83, 1.5], [3.5, 79, 0.5]], [[0, 83, 2], [2, 81, 1], [3, 76, 1]],
+        [[0, 79, 1], [1, 81, 1], [2, 83, 1], [3, 86, 1]], [[0, 83, 2], [2, 79, 1], [3, 76, 1]], [[0, 76, 1], [1, 79, 1], [2, 81, 1], [3, 83, 1]], [[0, 78, 2], [2, 81, 1], [3, 86, 1]]
+      ]
+    },
+    /* v111: 수중 — 몽환적 수중 아르페지오 + 거품/소나르 (F# 단조 · 72BPM) */
+    aqua: {
+      name: '수중 아르페지오', bpm: 72, bars: 16, beatPerBar: 4, cutoff: 2100, padVol: 0.066, padType: 'sine', bassVol: 0.07, arpVol: 0.03, arpDiv: 4, arpPattern: [0, 1, 2, 3, 4, 3, 2, 1, 0, 2, 1, 3, 4, 3, 2, 0], melVol: 0.042, swing: 0, underwater: true,
+      chords: [[54, 'm9'], [50, 'maj7'], [57, 'maj9'], [61, 'm7'], [54, 'm9'], [52, 'm7'], [50, 'maj7'], [59, '7sus'], [54, 'm9'], [57, 'maj7'], [61, 'm7'], [59, 'm7'], [52, 'm7'], [50, 'maj7'], [57, 'maj9'], [54, 'm9']],
+      melody: [
+        [[0, 81, 2], [2, 85, 2]], [[0, 86, 2], [2, 81, 1], [3, 78, 1]], [[0, 88, 2], [2, 85, 2]], [[0, 85, 2], [2, 80, 2]],
+        [[0, 81, 1], [1, 85, 1], [2, 88, 2]], [[0, 88, 2], [2, 83, 1], [3, 79, 1]], [[0, 86, 2], [2, 85, 1], [3, 81, 1]], [[0, 83, 2], [2, 78, 1], [3, 81, 1]],
+        [[0, 78, 1.5], [1.5, 81, 0.5], [2, 85, 2]], [[0, 88, 2], [2, 85, 1], [3, 81, 1]], [[0, 80, 2], [2, 85, 1], [3, 83, 1]], [[0, 83, 2], [2, 86, 1], [3, 83, 1]],
+        [[0, 79, 2], [2, 83, 1], [3, 88, 1]], [[0, 81, 2], [2, 86, 2]], [[0, 88, 2], [2, 81, 1], [3, 85, 1]], [[0, 78, 4]]
       ]
     }
   };
@@ -355,7 +384,7 @@ window.GameAudio = (function(){
       hook: [[0, 3, 2, 1], [2, 3, 1, 0], [0, 2, 3, 1], [3, 1, 2, -1]], rhythm: [R8b, R8, R8b, R8]
     },
     rush: { // 펫 러시 — 질주하는 밝은 148BPM 16비트 아케이드
-      name: '펫 러시 질주', bpm: 148, cutoff: 4400, padType: 'triangle', padVol: 0.03, bassVol: 0.095, arpVol: 0.042, arpDiv: 4, arpPattern: [0, 2, 1, 3, 2, 1, 3, 2, 0, 2, 1, 3, 2, 3, 1, 2], melVol: 0.052, perc: 'arcade', swing: 0,
+      name: '펫 러시 질주', bpm: 148, cutoff: 4400, padType: 'triangle', padVol: 0.03, bassVol: 0.095, arpVol: 0.042, arpDiv: 4, arpPattern: [0, 2, 1, 3, 2, 1, 3, 2, 0, 2, 1, 3, 2, 3, 1, 2], melVol: 0.052, perc: 'arcade', swing: 0, pulse: true,
       chords: [[60, 'maj'], [64, 'maj'], [57, 'm'], [55, 'maj'], [60, 'maj'], [64, 'maj'], [57, 'm'], [55, '7sus']],
       hook: [[0, 2, 3, 2], [1, 3, 2, 1], [0, 2, 1, 3], [2, 1, 0, -1]], rhythm: [R8b, R8, R8b, R8]
     },
@@ -365,7 +394,7 @@ window.GameAudio = (function(){
       hook: [[0, 1, 2, 3], [2, 3, 1, 0], [1, 2, 3, 2], [3, 2, 1, -1]], rhythm: [R4, R4d, R4, R4d]
     },
     survival: { // 펫 서바이벌 — 어둠의 행진 132BPM 단조
-      name: '서바이벌 어둠의 행진', bpm: 132, cutoff: 2600, padType: 'triangle', padVol: 0.05, bassVol: 0.105, arpVol: 0.03, arpDiv: 4, arpPattern: [0, 1, 2, 1, 0, 2, 1, 2, 0, 1, 3, 1, 0, 2, 1, 2], melVol: 0.046, perc: 'soft', swing: 0,
+      name: '서바이벌 어둠의 행진', bpm: 138, cutoff: 3200, padType: 'triangle', padVol: 0.05, bassVol: 0.105, arpVol: 0.03, arpDiv: 4, arpPattern: [0, 1, 2, 1, 0, 2, 1, 2, 0, 1, 3, 1, 0, 2, 1, 2], melVol: 0.046, perc: 'arcade', swing: 0, pulse: true,
       chords: [[50, 'm'], [46, 'm'], [48, 'maj'], [45, 'm'], [50, 'm'], [53, 'm'], [48, 'maj'], [45, '7sus']],
       hook: [[0, 2, 1, -1], [1, 2, 0, 2], [0, 1, 2, 1], [2, 1, 0, -1]], rhythm: [R4, R4d, R4, R6]
     },
@@ -422,111 +451,247 @@ window.GameAudio = (function(){
   };
   Object.keys(MG_THEMES).forEach(id => { const key = 'mg_' + id; BGM_SONGS[key] = mgBuildSong(MG_THEMES[id]); MOOD_ALIAS[key] = key; });
   MOOD_ALIAS.silent = 'silent';
+  function _bgmCloseLater(old, sec){
+    try { setTimeout(function(){ try { old.filt.disconnect(); } catch (e) {} try { old.gain.disconnect(); } catch (e) {} try { if (old.vol) old.vol.disconnect(); } catch (e) {} }, Math.max(60, sec * 1000)); } catch (e) {}
+  }
   function bgmStopAll(ms){
-    if (!ctx) { bgmEngine.bus = null; bgmEngine.song = null; bgmEngine.mood = null; bgmEngine.fading = []; return; }
-    const t = ctx.currentTime; const fade = (ms == null ? 120 : ms) / 1000;
-    if (bgmEngine.bus) { try { const g = bgmEngine.bus.gain.gain; g.cancelScheduledValues(t); g.setValueAtTime(Math.max(0.0001, g.value), t); g.linearRampToValueAtTime(0.0001, t + fade); } catch (e) {} const old = bgmEngine.bus; setTimeout(() => { try { old.filt.disconnect(); old.gain.disconnect(); } catch (e) {} }, Math.max(180, (fade + 0.15) * 1000)); }
+    if (!ctx) { bgmEngine.bus = null; bgmEngine.song = null; bgmEngine.filt = null; bgmEngine.mood = null; bgmEngine.started = false; bgmEngine.fading = []; return; }
+    const t = ctx.currentTime; const fade = ms == null ? 0.12 : Math.max(0.02, ms / 1000);
+    if (bgmEngine.bus) {
+      const old = bgmEngine.bus;
+      try {
+        const p = old.gain.gain;
+        if (typeof p.cancelAndHoldAtTime === 'function') { p.cancelAndHoldAtTime(t); p.exponentialRampToValueAtTime(0.0001, t + fade); }
+        else { p.cancelScheduledValues(t); p.setValueAtTime(Math.max(0.0001, p.value), t); p.exponentialRampToValueAtTime(0.0001, t + fade); }
+      } catch (e) {}
+      _bgmCloseLater(old, fade + 0.15);
+    }
     bgmEngine.bus = null; bgmEngine.song = null; bgmEngine.filt = null; bgmEngine.mood = null; bgmEngine.started = false; bgmEngine.fading = [];
   }
 
-  const bgmEngine = { song: null, mood: null, bus: null, filt: null, nextT: 0, bar: 0, barsPlayed: 0, started: false, fading: [] };
+  const bgmEngine = { song: null, mood: null, bus: null, filt: null, nextT: 0, bar: 0, barsPlayed: 0, started: false, fading: [], xfadeIn: 1.35, xfadeOut: 1.15 };
 
+  /* v111: 크로스페이드 버스 — filt → env(페이드 인/아웃 0..1) → vol(목표 음량) → musicGain.
+     기존에는 매 tick gain.value 를 덮어써 페이드 인이 사라졌다 → env/vol 분리로 끊김 없는 전환 */
   function bgmMakeBus(mood){
     const song = BGM_SONGS[mood]; if (!song || !ctx) return null;
     try {
-      const g = ctx.createGain(); g.gain.value = 0;
+      const env = ctx.createGain(); env.gain.value = 0.0001;
+      const vg = ctx.createGain(); vg.gain.value = 0.0001;
       const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = song.cutoff || 3000; f.Q.value = 0.5;
-      f.connect(g); g.connect(musicGain || master);
-      return { gain: g, filt: f };
+      f.connect(env); env.connect(vg); vg.connect(musicGain || master);
+      return { gain: env, vol: vg, filt: f, target: -1 };
     } catch (e) { return null; }
+  }
+  function _bgmTargetGain(){
+    const mult = combatMode === 'none' ? 1 : 0.55;
+    const nightMul = bgmEngine.mood === 'night' ? 0.95 : 1.0;
+    const v = Math.min(0.9, bgmVol * 1.55 * vol.bgm * 1.15 * mult) * nightMul;
+    return v > 0.0001 ? v : 0.0001;
+  }
+  function _bgmApplyVolume(){
+    if (!ctx || !bgmEngine.bus) return 0;
+    const bus = bgmEngine.bus; const target = _bgmTargetGain();
+    if (Math.abs(target - bus.target) > 0.003) {
+      const t = ctx.currentTime;
+      try {
+        const g = bus.vol.gain;
+        if (typeof g.cancelAndHoldAtTime === 'function') { g.cancelAndHoldAtTime(t); g.linearRampToValueAtTime(target, t + 0.25); }
+        else { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(target, t + 0.25); }
+      } catch (e) {}
+      bus.target = target;
+    }
+    return target;
   }
   function bgmSwitch(mood){
     if (!ctx || !musicGain) return;
     const song = BGM_SONGS[mood]; if (!song) return;
     const t = ctx.currentTime;
-    // 이전 버스 페이드아웃
+    // 이전 곡은 1.15초 페이드아웃 · 새 곡은 1.35초 페이드인 → 두 곡이 겹치며 부드럽게 크로스페이드
     if (bgmEngine.bus) {
-      const old = bgmEngine.bus; try { old.gain.gain.cancelScheduledValues(t); old.gain.gain.setValueAtTime(old.gain.gain.value, t); old.gain.gain.linearRampToValueAtTime(0.0001, t + 1.1); } catch (e) {}
-      const toClose = old; setTimeout(() => { try { toClose.filt.disconnect(); toClose.gain.disconnect(); } catch (e) {} }, 1600);
+      const old = bgmEngine.bus;
+      try {
+        const p = old.gain.gain;
+        if (typeof p.cancelAndHoldAtTime === 'function') { p.cancelAndHoldAtTime(t); p.exponentialRampToValueAtTime(0.0001, t + bgmEngine.xfadeOut); }
+        else { p.cancelScheduledValues(t); p.setValueAtTime(Math.max(0.0001, p.value), t); p.exponentialRampToValueAtTime(0.0001, t + bgmEngine.xfadeOut); }
+      } catch (e) {}
+      _bgmCloseLater(old, bgmEngine.xfadeOut + 0.2);
     }
     const bus = bgmMakeBus(mood); if (!bus) return;
-    const target = bgmVol * 1.55 * (mood === 'night' ? 0.95 : 1.0);
-    try { bus.gain.gain.setValueAtTime(0.0001, t); bus.gain.gain.linearRampToValueAtTime(target, t + 1.4); } catch (e) {}
     bgmEngine.song = song; bgmEngine.mood = mood; bgmEngine.bus = bus; bgmEngine.filt = bus.filt;
+    const target = _bgmTargetGain(); bus.target = target;
+    try {
+      bus.vol.gain.setValueAtTime(target, t);
+      const g = bus.gain.gain; g.setValueAtTime(0.0001, t); g.exponentialRampToValueAtTime(1, t + bgmEngine.xfadeIn);
+    } catch (e) {}
     bgmEngine.nextT = t + 0.08; bgmEngine.bar = 0; bgmEngine.barsPlayed = 0; bgmEngine.started = true;
   }
-  function bgmNote(t, o){
+  /* v111: bgmTone/bgmSlide/bgmNoise — 위치 인자 · 객체/배열 할당 0 (GC 0 지향) */
+  function bgmTone(t, type, freq, dur, atk, rel, vol, detune){
     if (!ctx || !bgmEngine.filt) return;
     try {
       const osc = ctx.createOscillator(); const g = ctx.createGain();
-      osc.type = o.type || 'triangle'; osc.frequency.setValueAtTime(Math.max(20, o.freq), t);
-      if (o.detune) osc.detune.setValueAtTime(o.detune, t);
-      if (o.slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.slideTo), t + o.dur);
-      const v = Math.max(0.0002, o.vol || 0.05); const atk = o.attack || 0.012, rel = o.release || 0.18;
+      osc.type = type; osc.frequency.setValueAtTime(freq < 20 ? 20 : freq, t);
+      if (detune) osc.detune.setValueAtTime(detune, t);
+      const v = vol < 0.0002 ? 0.0002 : vol; const a = atk < 0.003 ? 0.003 : atk;
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(v, t + atk);
-      g.gain.setValueAtTime(v, Math.max(t + atk, t + o.dur - rel));
-      g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur + 0.02);
+      g.gain.exponentialRampToValueAtTime(v, t + a);
+      const hold = t + dur - rel; g.gain.setValueAtTime(v, hold > t + a ? hold : t + a);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.02);
       osc.connect(g); g.connect(bgmEngine.filt);
-      osc.start(t); osc.stop(t + o.dur + 0.06);
+      osc.start(t); osc.stop(t + dur + 0.06);
     } catch (e) {}
   }
-  function bgmNoise(t, o){
+  function bgmSlide(t, type, f0, f1, dur, atk, rel, vol){
+    if (!ctx || !bgmEngine.filt) return;
+    try {
+      const osc = ctx.createOscillator(); const g = ctx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(f0 < 20 ? 20 : f0, t);
+      osc.frequency.exponentialRampToValueAtTime(f1 < 20 ? 20 : f1, t + dur);
+      const v = vol < 0.0002 ? 0.0002 : vol; const a = atk < 0.003 ? 0.003 : atk;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.02);
+      osc.connect(g); g.connect(bgmEngine.filt);
+      osc.start(t); osc.stop(t + dur + 0.06);
+    } catch (e) {}
+  }
+  function bgmNoise(t, type, f0, q, dur, vol){
     if (!ctx || !noiseBuf || !bgmEngine.filt) return;
     try {
       const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
-      const f = ctx.createBiquadFilter(); f.type = o.type || 'highpass'; f.frequency.value = o.f0 || 6000; f.Q.value = 0.7;
-      const g = ctx.createGain(); const v = o.vol || 0.02;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + (o.dur || 0.05));
+      const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = f0; f.Q.value = q;
+      const g = ctx.createGain(); const v = vol < 0.0002 ? 0.0002 : vol;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       src.connect(f); f.connect(g); g.connect(bgmEngine.filt);
-      src.start(t); src.stop(t + (o.dur || 0.05) + 0.03);
+      src.start(t); src.stop(t + dur + 0.03);
     } catch (e) {}
   }
   function bgmScheduleBar(song, barIdx, start){
     const beat = 60 / song.bpm; const barDur = beat * song.beatPerBar;
-    const [root, type] = song.chords[barIdx % song.chords.length]; const tones = (CH[type] || CH.maj7).map(iv => root + iv);
-    const sec = Math.floor(barIdx / 8) % Math.max(1, Math.ceil(song.bars / 8));
+    const ch = song.chords[barIdx % song.chords.length]; const root = ch[0]; const ivs = CH[ch[1]] || CH.maj7; const nIv = ivs.length;
+    const sec = ((barIdx / 8) | 0) % Math.max(1, Math.ceil(song.bars / 8));
+    const light = BGM_LIGHT; const padType = song.padType || 'triangle';
     // 1) 패드 코드 (마디 전체 길게, 느린 어택)
-    tones.forEach((m, i) => { bgmNote(start, { freq: mtof(m), type: song.padType || 'triangle', dur: barDur * 1.02, attack: 0.5, release: 0.8, vol: song.padVol * (i === 0 ? 1.15 : 0.8), detune: (i % 2 ? 4 : -3) }); if (!BGM_LIGHT) bgmNote(start, { freq: mtof(m + 12), type: 'sine', dur: barDur * 1.0, attack: 0.7, release: 0.9, vol: song.padVol * 0.33 }); });
+    for (let i = 0; i < nIv; i++) {
+      const m = root + ivs[i];
+      bgmTone(start, padType, mtof(m), barDur * 1.02, 0.5, 0.8, song.padVol * (i === 0 ? 1.15 : 0.8), (i & 1) ? 4 : -3);
+      if (!light) bgmTone(start, 'sine', mtof(m + 12), barDur, 0.7, 0.9, song.padVol * 0.33, 0);
+    }
+    // 1b) v111 장면 레이어 — 하프 롤·저음 페달(던전) · 우쿨렐레 스트럼(광장)
+    if (song.harp) {
+      bgmTone(start, 'triangle', mtof(root), 1.7, 0.006, 1.25, 0.052, 0);
+      bgmTone(start + 0.05, 'triangle', mtof(root + 7), 1.55, 0.006, 1.15, 0.036, 0);
+      bgmTone(start + 0.1, 'triangle', mtof(root + 12), 1.45, 0.006, 1.05, 0.03, 0);
+      bgmTone(start + beat * 2 + 0.02, 'triangle', mtof(root + ivs[nIv - 1]), 1.15, 0.008, 0.85, 0.03, 0);
+      if (!light) bgmTone(start + beat * 1.5, 'triangle', mtof(root + ivs[nIv > 2 ? 2 : 1]), 0.9, 0.008, 0.6, 0.022, 0);
+    }
+    if (song.pedal) {
+      bgmTone(start, 'sine', mtof(root - 24), barDur * 1.05, 0.6, 0.9, 0.062, -3);
+      if (!light) bgmTone(start, 'sine', mtof(root - 24), barDur * 1.05, 0.6, 0.9, 0.046, 4);
+    }
+    if (song.ukulele) {
+      for (let s = 1; s <= 3; s += 2) {
+        const st = start + beat * s; const lim = light ? 2 : (nIv < 3 ? nIv : 3);
+        for (let i = 0; i < lim; i++) bgmTone(st + i * 0.018, 'triangle', mtof(root + ivs[i] + 12), 0.2, 0.006, 0.13, i === 0 ? 0.024 : 0.018, (i - 1) * 2);
+      }
+      if (!light) for (let b2 = 0; b2 < 4; b2++) bgmTone(start + beat * (b2 + 0.5), 'sine', mtof(root + ivs[(b2 + 1) % nIv] + 24), 0.16, 0.004, 0.11, 0.011, 0);
+    }
     // 2) 부드러운 베이스
-    bgmNote(start, { freq: mtof(root - 24), type: 'sine', dur: beat * 1.9, attack: 0.03, release: 0.35, vol: song.bassVol });
-    if (song.beatPerBar >= 4) bgmNote(start + beat * 2, { freq: mtof(root - 12), type: 'triangle', dur: beat * 1.6, attack: 0.03, release: 0.35, vol: song.bassVol * 0.7 });
-    if (song.bars >= 32 && barIdx % 2 === 1) bgmNote(start + beat * 3.5, { freq: mtof(root - 17), type: 'sine', dur: beat * 0.5, attack: 0.02, release: 0.15, vol: song.bassVol * 0.5 });
+    bgmTone(start, 'sine', mtof(root - 24), beat * 1.9, 0.03, 0.35, song.bassVol, 0);
+    if (song.beatPerBar >= 4) bgmTone(start + beat * 2, 'triangle', mtof(root - 12), beat * 1.6, 0.03, 0.35, song.bassVol * 0.7, 0);
+    if (song.bars >= 32 && (barIdx & 1) === 1) bgmTone(start + beat * 3.5, 'sine', mtof(root - 17), beat * 0.5, 0.02, 0.15, song.bassVol * 0.5, 0);
     // 3) 아르페지오 (부드러운 8분/16분)
     const steps = song.beatPerBar * song.arpDiv; const stepDur = beat / song.arpDiv;
+    const patArr = song.arpPattern; const patLen = patArr.length; const secOct = (sec & 1) ? 12 : 0;
+    const arpType = song.harp ? 'triangle' : (song.musicBox ? 'sine' : 'triangle');
+    const arpMod = song.arpDiv === 4 ? 4 : 2;
     for (let k = 0; k < steps; k++) {
-      const pat = song.arpPattern[k % song.arpPattern.length] % tones.length; const m = tones[pat] + (pat >= 3 ? 12 : 0) + (sec % 2 ? 12 : 0);
-      const sw = song.swing ? (k % 2 ? song.swing * stepDur : 0) : 0;
-      bgmNote(start + k * stepDur + sw, { freq: mtof(m), type: song.musicBox ? 'sine' : 'triangle', dur: stepDur * 1.5, attack: 0.008, release: stepDur * 0.6, vol: song.arpVol * (k % (song.arpDiv === 4 ? 4 : 2) === 0 ? 1.15 : 0.78) });
+      const pat = patArr[k % patLen] % nIv; const m = root + ivs[pat] + (pat >= 3 ? 12 : 0) + secOct;
+      const sw = song.swing ? ((k & 1) ? song.swing * stepDur : 0) : 0;
+      bgmTone(start + k * stepDur + sw, arpType, mtof(m), stepDur * 1.5, 0.008, stepDur * 0.6, song.arpVol * ((k % arpMod === 0) ? 1.15 : 0.78), 0);
     }
     // 4) 멜로디 (8마디 프레이즈 반복, 섹션마다 옥타브/음량 미세 변화)
-    const mel = song.melody || []; const phraseBar = barIdx % 8; const melBar = mel[(Math.floor(barIdx / 8) * 8 + phraseBar) % mel.length] || [];
-    const oct = (sec === 2 && song.bars >= 32) ? 12 : 0; const mvol = song.melVol * (sec === 0 ? 0.85 : sec === 1 ? 1.0 : sec === 2 ? 0.95 : 0.8);
-    for (const [b, m, d] of melBar) { bgmNote(start + b * beat, { freq: mtof(m + oct), type: song.musicBox ? 'sine' : 'triangle', dur: Math.max(0.12, d * beat * 0.95), attack: 0.018, release: Math.min(0.4, d * beat * 0.5), vol: mvol }); if (song.musicBox && !BGM_LIGHT) bgmNote(start + b * beat, { freq: mtof(m + oct + 12), type: 'sine', dur: Math.max(0.1, d * beat * 0.6), attack: 0.01, release: 0.25, vol: mvol * 0.28 }); }
-    // 5) 아주 옅은 리듬 (아케이드/아레나만)
+    const mel = song.melody; const melLen = mel ? mel.length : 0;
+    if (melLen > 0) {
+      const melBar = mel[(((barIdx / 8) | 0) * 8 + (barIdx & 7)) % melLen];
+      if (melBar && melBar.length) {
+        const oct = (sec === 2 && song.bars >= 32) ? 12 : 0;
+        const mvol = song.melVol * (sec === 0 ? 0.85 : sec === 1 ? 1.0 : sec === 2 ? 0.95 : 0.8);
+        const mType = song.harp ? 'triangle' : (song.musicBox ? 'sine' : 'triangle');
+        for (let j = 0; j < melBar.length; j++) {
+          const ev = melBar[j]; const b = ev[0], m = ev[1], d = ev[2]; const mt = start + b * beat;
+          bgmTone(mt, mType, mtof(m + oct), Math.max(0.12, d * beat * 0.95), 0.018, Math.min(0.4, d * beat * 0.5), mvol, 0);
+          if (song.musicBox && !light) bgmTone(mt, 'sine', mtof(m + oct + 12), Math.max(0.1, d * beat * 0.6), 0.01, 0.25, mvol * 0.28, 0);
+          if (song.glock) {
+            bgmTone(mt, 'sine', mtof(m + oct + 12), Math.max(0.09, d * beat * 0.5), 0.004, 0.2, mvol * 0.42, 0);
+            if (!light) bgmTone(mt, 'sine', mtof(m + oct + 19), Math.max(0.07, d * beat * 0.4), 0.003, 0.16, mvol * 0.2, 0);
+          }
+        }
+      }
+    }
+    // 4b) v111 설원 윈드벨 · 수중 거품/소나르 · 업템포 펄스
+    if (song.windBell) {
+      const k1 = (barIdx * 7) % nIv; const k2 = (barIdx * 5 + 2) % nIv;
+      bgmTone(start + beat * 1.5, 'sine', mtof(root + ivs[k1] + 24), 0.9, 0.004, 0.72, 0.02, 0);
+      bgmTone(start + beat * 3.25, 'sine', mtof(root + ivs[k2] + 24), 1.1, 0.004, 0.88, 0.016, 0);
+      if (!light) bgmTone(start + beat * 2.25, 'sine', mtof(root + 19 + 12), 0.75, 0.003, 0.6, 0.008, 0);
+    }
+    if (song.underwater) {
+      const b1 = (barIdx * 3) % 4;
+      bgmSlide(start + beat * (0.5 + b1 * 0.5), 'sine', 230 + (barIdx % 3) * 40, 500 + (barIdx % 3) * 60, 0.18, 0.02, 0.12, 0.024);
+      if (!light) bgmSlide(start + beat * (2.25 + ((barIdx * 5) % 3) * 0.4), 'sine', 320, 650, 0.14, 0.015, 0.1, 0.017);
+      if ((barIdx & 3) === 0) bgmTone(start, 'sine', mtof(root + 24), 2.4, 0.02, 2.0, 0.03, 0);
+      if ((barIdx & 3) === 2 && !light) bgmTone(start + beat * 2, 'sine', mtof(root + 31), 2.0, 0.02, 1.7, 0.021, 0);
+    }
+    if (song.pulse) {
+      const step8 = beat * 0.5;
+      for (let q8 = 0; q8 < 8; q8++) {
+        const acc = (q8 & 1) === 0;
+        const pf = mtof(root - 12 + (((q8 & 3) === 2) ? 7 : 0));
+        bgmTone(start + q8 * step8, 'triangle', pf, step8 * 0.85, 0.004, 0.055, acc ? 0.055 : 0.032, 0);
+      }
+    }
+    // 5) 아주 옅은 리듬 (아케이드/아레나/던전 심장박동)
+    if (song.heartbeat) {
+      bgmSlide(start, 'sine', 66, 34, 0.14, 0.006, 0.1, 0.095);
+      bgmSlide(start + beat * 0.33, 'sine', 56, 30, 0.12, 0.006, 0.085, 0.065);
+      if (!light && (barIdx & 1) === 1) {
+        bgmSlide(start + beat * 2, 'sine', 62, 32, 0.13, 0.006, 0.09, 0.075);
+        bgmSlide(start + beat * 2.33, 'sine', 52, 28, 0.11, 0.006, 0.08, 0.05);
+      }
+    }
     if (song.perc === 'soft') {
-      if (barIdx % 2 === 0) bgmNote(start, { freq: 62, slideTo: 40, type: 'sine', dur: 0.16, attack: 0.005, release: 0.12, vol: 0.09 });
-      if (barIdx % 4 === 2) bgmNoise(start + beat * 2, { type: 'highpass', f0: 5200, dur: 0.06, vol: 0.012 });
+      if ((barIdx & 1) === 0) bgmSlide(start, 'sine', 62, 40, 0.16, 0.005, 0.12, 0.09);
+      if ((barIdx & 3) === 2) bgmNoise(start + beat * 2, 'highpass', 5200, 0.7, 0.06, 0.012);
     } else if (song.perc === 'arcade') {
-      bgmNote(start, { freq: 70, slideTo: 42, type: 'sine', dur: 0.11, attack: 0.004, release: 0.08, vol: 0.075 });
-      bgmNote(start + beat * 2, { freq: 70, slideTo: 42, type: 'sine', dur: 0.11, attack: 0.004, release: 0.08, vol: 0.065 });
-      bgmNoise(start + beat * 1, { type: 'highpass', f0: 6800, dur: 0.035, vol: 0.014 });
-      bgmNoise(start + beat * 3, { type: 'highpass', f0: 6800, dur: 0.035, vol: 0.014 });
-      bgmNoise(start + beat * 3.5, { type: 'highpass', f0: 7800, dur: 0.02, vol: 0.008 });
+      bgmSlide(start, 'sine', 70, 42, 0.11, 0.004, 0.08, 0.075);
+      bgmSlide(start + beat * 2, 'sine', 70, 42, 0.11, 0.004, 0.08, 0.065);
+      bgmNoise(start + beat * 1, 'highpass', 6800, 0.7, 0.035, 0.014);
+      bgmNoise(start + beat * 3, 'highpass', 6800, 0.7, 0.035, 0.014);
+      bgmNoise(start + beat * 3.5, 'highpass', 7800, 0.7, 0.02, 0.008);
     }
   }
+  /* v111: iOS 백그라운드 복귀 시 suspended/interrupted 컨텍스트 안전 재개 */
+  let _audioHidden = false, _lastAutoResumeMs = 0;
   function bgmTick(){
     if (!ctx || !musicGain) return;
-    if (document.hidden) { bgmEngine.nextT = 0; return; } /* v106: 백그라운드 탭에서는 BGM 스케줄 중단 */
-    if (!bgmStarted || muted || ctx.state !== 'running') return;
+    if (document.hidden || _audioHidden) { bgmEngine.nextT = 0; return; } /* v106/v111: 백그라운드 탭에서는 BGM 스케줄 중단 */
+    if (ctx.state !== 'running') {
+      // v111: iOS 인터럽션(전화·앱 전환) 후 suspended/interrupted 로 남으면 0.8초 간격으로 스스로 복구 시도
+      if (unlocked && (ctx.state === 'suspended' || ctx.state === 'interrupted')) {
+        const nowMs = Date.now();
+        if (nowMs - _lastAutoResumeMs > 800) { _lastAutoResumeMs = nowMs; try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+      }
+      return;
+    }
+    if (!bgmStarted || muted) return;
     if (bgmMood === 'silent') { if (bgmEngine.bus) bgmStopAll(80); return; }
     const mood = MOOD_ALIAS[bgmMood] || 'plaza';
     const want = BGM_SONGS[mood] ? mood : 'plaza';
     if (bgmEngine.mood !== want) bgmSwitch(want);
     if (!bgmEngine.song || !bgmEngine.bus) return;
-    // 볼륨 반영 (BGM 슬라이더 · 음소거 · 볼륨 0)
-    try { const mult = combatMode === 'none' ? 1 : 0.55; bgmEngine.bus.gain.gain.cancelScheduledValues(0); bgmEngine.bus.gain.gain.value = Math.min(0.9, bgmVol * 1.55 * vol.bgm * 1.15 * mult); } catch (e) {}
-    if (bgmEngine.bus.gain.gain.value < 0.004) return;
+    // 볼륨 반영 (BGM 슬라이더 · 음소거 · 볼륨 0) — env 페이드 인/아웃은 건드리지 않고 vol 버스만 0.25초 램프
+    const target = _bgmApplyVolume();
+    if (target < 0.004) return;
     const now = ctx.currentTime; const song = bgmEngine.song; const beat = 60 / song.bpm; const barDur = beat * song.beatPerBar;
     if (bgmEngine.nextT < now - 0.2) bgmEngine.nextT = now + 0.06;
     let guard = 0;
@@ -536,6 +701,7 @@ window.GameAudio = (function(){
     }
   }
   setInterval(bgmTick, 50);
+
   /* v6 아기자기 환경음 스케줄러 (밤 귀뚜라미 / 모닥불 타닥) */
   let ambNight = false, ambFire = false, ambT = 0;
   setInterval(() => {
@@ -551,22 +717,31 @@ window.GameAudio = (function(){
     }
   }, 500);
 
-  /* v106: 동시 SFX 보이스 최대 6개 캡 — iOS 오디오 경합 끊김 완치 */
+  /* v106: 동시 SFX 보이스 최대 6개 캡 — iOS 오디오 경합 끊김 완치
+     v111: 매 호출 filter()/push() 배열 할당 제거 — 고정 Float32Array 슬롯 테이블 (GC 0 지향) */
   const SFX_MAX_VOICES = 6;
-  let _sfxEnds = [];
+  const _sfxEnds = new Float32Array(SFX_MAX_VOICES);
   function _sfxSlot(dur){
     try {
       if (!ctx) return true;
       const now = ctx.currentTime;
-      _sfxEnds = _sfxEnds.filter(t => t > now);
-      if (_sfxEnds.length >= SFX_MAX_VOICES) return false;
-      _sfxEnds.push(now + Math.max(0.02, dur || 0.1));
-      return true;
+      const end = now + Math.max(0.02, dur || 0.1);
+      for (let i = 0; i < SFX_MAX_VOICES; i++) {
+        if (_sfxEnds[i] <= now) { _sfxEnds[i] = end; return true; }
+      }
+      return false;
     } catch (e) { return true; }
   }
+  function _sfxActive(){
+    if (!ctx) return 0;
+    const now = ctx.currentTime; let n = 0;
+    for (let i = 0; i < SFX_MAX_VOICES; i++) if (_sfxEnds[i] > now) n++;
+    return n;
+  }
+  function _sfxReset(){ for (let i = 0; i < SFX_MAX_VOICES; i++) _sfxEnds[i] = 0; }
   function playBuf(name, opt){
     opt = opt || {};
-    if (!ctx || muted) return false;
+    if (!ctx || muted || ctx.state !== 'running') return false;
     const pool = buffers[name];
     if (!pool || !pool.length) return false;
     try {
@@ -744,8 +919,8 @@ window.GameAudio = (function(){
 
   /* 따뜻한 합성 폴백 (square/sawtooth 금지 — 사인·트라이앵글·필터 노이즈만) */
   function tone(o){
-    if (!ctx || muted) return;
-    if (!_sfxSlot((o.dur || 0.22) + (o.delay || 0))) return;
+    if (!ctx || muted || ctx.state !== 'running') return false; /* v111: suspended 중 예약발음 금지(복귀 시 폭주 방지) */
+    if (!_sfxSlot((o.dur || 0.22) + (o.delay || 0))) return false;
     try {
       const t = ctx.currentTime + (o.delay || 0), dur = o.dur || 0.22;
       const osc = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
@@ -760,11 +935,12 @@ window.GameAudio = (function(){
       osc.connect(flt); flt.connect(g); g.connect(o.bus || sfxGain || master);
       if (o.wet) { const wg = ctx.createGain(); wg.gain.value = o.wet; g.connect(wg); wg.connect(wet); }
       osc.start(t); osc.stop(t + dur + 0.04);
-    } catch (e) {}
+      return true;
+    } catch (e) { return false; }
   }
   function noise(o){
-    if (!ctx || muted || !noiseBuf) return;
-    if (!_sfxSlot((o.dur || 0.2) + (o.delay || 0))) return;
+    if (!ctx || muted || !noiseBuf || ctx.state !== 'running') return false;
+    if (!_sfxSlot((o.dur || 0.2) + (o.delay || 0))) return false;
     try {
       const t = ctx.currentTime + (o.delay || 0), dur = o.dur || 0.2;
       const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
@@ -780,9 +956,11 @@ window.GameAudio = (function(){
       src.connect(f); f.connect(g); g.connect(o.bus || sfxGain || master);
       if (o.wet) { const wg = ctx.createGain(); wg.gain.value = o.wet; g.connect(wg); wg.connect(wet); }
       src.start(t); src.stop(t + dur + 0.04);
-    } catch (e) {}
+      return true;
+    } catch (e) { return false; }
   }
   const _v86snd = { floorUp: -9, bossFan: -9, gateMul: -9 }; /* v86: 같은 효과음 겹침 방지 타임스탬프 */
+  const _v111snd = { eggHatch: -9, dinoRoar: -9, potionDrink: -9, charmBuff: -9 }; /* v111: 신규 SFX 겹침 방지 타임스탬프 */
   function chime(freqs, vol, gap, dur){
     freqs.forEach((f, i) => {
       tone({ freq: f, type: 'triangle', cutoff: 2400, cutoffTo: 900, vol: vol || 0.07, delay: i * (gap || 0.07), dur: dur || 0.7, attack: 0.008, wet: 0.5 });
@@ -801,8 +979,29 @@ window.GameAudio = (function(){
   }
   /* v7.9: 첫 터치 어디서든(타이틀·크리에이터 포함) AudioContext 를 확실히 깨운다 */
   try {
-    const _wake = () => { try { const c = ensure(); if (c && c.state !== 'running') { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } if (!unlocked) { unlocked = true; loadBuffers(); ensureBgm(); } } catch (e) {} };
+    const _wake = () => { _audioHidden = false; try { const c = ensure(); if (c && c.state !== 'running') { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } if (!unlocked) { unlocked = true; loadBuffers(); ensureBgm(); } } catch (e) {} };
     ['pointerdown','touchstart','touchend','mousedown','click','keydown'].forEach(ev => window.addEventListener(ev, _wake, { passive: true, capture: true }));
+  } catch (e) {}
+  /* v111: iOS Safari — 탭 숨김/이탈(pagehide) 시 스케줄 정지 + 컨텍스트 suspend, 복귀 시 안전 재개(resume) */
+  function _audioPauseForHide(){
+    _audioHidden = true;
+    bgmEngine.nextT = 0; seqNext = 0;
+    _sfxReset();
+    try { if (ctx && ctx.state === 'running') { const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); } } catch (e) {}
+  }
+  function _audioResumeFromHide(){
+    _audioHidden = false;
+    bgmEngine.nextT = 0; seqNext = 0;
+    if (!ctx || !unlocked) return;
+    try {
+      if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+    } catch (e) {}
+    try { bgmTick(); } catch (e) {}
+  }
+  try {
+    document.addEventListener('visibilitychange', function(){ try { if (document.hidden) _audioPauseForHide(); else _audioResumeFromHide(); } catch (e) {} });
+    window.addEventListener('pagehide', function(){ try { _audioPauseForHide(); } catch (e) {} });
+    window.addEventListener('pageshow', function(){ try { _audioResumeFromHide(); } catch (e) {} });
   } catch (e) {}
 
 
@@ -858,7 +1057,7 @@ window.GameAudio = (function(){
     getMood(){ return bgmMood; },
     stopAllBgm(ms){ bgmStopAll(ms); bgmMood = 'silent'; return true; },
     minigameMood(id){ const k = MOOD_ALIAS['mg_' + id] ? 'mg_' + id : 'arcade'; bgmStopAll(120); bgmMood = k; ensureBgm(); if (!bgmStarted && unlocked) bgmStarted = true; try { bgmTick(); } catch (e) {} return k; },
-    status(){ return { hasAC: !!(window.AudioContext || window.webkitAudioContext), unlocked, muted, bgmMood, state: ctx ? ctx.state : null, sfxVoices: _sfxEnds.length, sfxCap: SFX_MAX_VOICES, bgmLight: BGM_LIGHT, voiceCount: _voiceCount, clashCount: _clashCount, annCount: _annCount, buffers: buffers ? Object.keys(buffers).reduce((n, k) => n + buffers[k].length, 0) : 0, pending: totalCount - loadedCount, volumes: { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }, sfxGain: sfxGain ? +sfxGain.gain.value.toFixed(3) : null, musicGain: musicGain ? +musicGain.gain.value.toFixed(3) : null, masterGain: master ? +master.gain.value.toFixed(3) : null, bgmElDay: 0, bgmElNight: 0, bgm: { engine: 'procedural-v92', mood: bgmEngine.mood, name: bgmEngine.song ? bgmEngine.song.name : null, bars: bgmEngine.song ? bgmEngine.song.bars : 0, bpm: bgmEngine.song ? bgmEngine.song.bpm : 0, loopSec: bgmEngine.song ? +(bgmEngine.song.bars * 4 * 60 / bgmEngine.song.bpm).toFixed(1) : 0, bar: bgmEngine.bar, barsPlayed: bgmEngine.barsPlayed, scheduled: !!bgmEngine.bus, gain: bgmEngine.bus ? +bgmEngine.bus.gain.gain.value.toFixed(3) : 0, cutoff: bgmEngine.song ? bgmEngine.song.cutoff : 0 } }; },
+    status(){ return { hasAC: !!(window.AudioContext || window.webkitAudioContext), unlocked, muted, bgmMood, state: ctx ? ctx.state : null, sfxVoices: _sfxActive(), sfxCap: SFX_MAX_VOICES, bgmLight: BGM_LIGHT, sfxAudioHidden: _audioHidden, voiceCount: _voiceCount, clashCount: _clashCount, annCount: _annCount, buffers: buffers ? Object.keys(buffers).reduce((n, k) => n + buffers[k].length, 0) : 0, pending: totalCount - loadedCount, volumes: { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }, sfxGain: sfxGain ? +sfxGain.gain.value.toFixed(3) : null, musicGain: musicGain ? +musicGain.gain.value.toFixed(3) : null, masterGain: master ? +master.gain.value.toFixed(3) : null, bgmElDay: 0, bgmElNight: 0, bgm: { engine: 'procedural-v92', mood: bgmEngine.mood, name: bgmEngine.song ? bgmEngine.song.name : null, bars: bgmEngine.song ? bgmEngine.song.bars : 0, bpm: bgmEngine.song ? bgmEngine.song.bpm : 0, loopSec: bgmEngine.song ? +(bgmEngine.song.bars * 4 * 60 / bgmEngine.song.bpm).toFixed(1) : 0, bar: bgmEngine.bar, barsPlayed: bgmEngine.barsPlayed, scheduled: !!bgmEngine.bus, gain: bgmEngine.bus ? +(bgmEngine.bus.gain.gain.value * bgmEngine.bus.vol.gain.value).toFixed(3) : 0, env: bgmEngine.bus ? +bgmEngine.bus.gain.gain.value.toFixed(3) : 0, cutoff: bgmEngine.song ? bgmEngine.song.cutoff : 0, xfadeIn: bgmEngine.xfadeIn, xfadeOut: bgmEngine.xfadeOut } }; },
     click(){ if (!playBuf('click', { vol: 0.55, wet: 0.1 })) tone({ freq: 420, to: 240, type: 'sine', cutoff: 1500, dur: 0.07, vol: 0.1, wet: 0.12 }); },
     whoosh(i, weapon){
       const rate = 2.0 - (i || 0) * 0.16;
@@ -898,6 +1097,69 @@ window.GameAudio = (function(){
     bonk(){ tone({ freq: 340, to: 120, type: 'triangle', cutoff: 1000, dur: 0.14, vol: 0.22, wet: 0.1 }); noise({ type: 'lowpass', f0: 900, f1: 220, dur: 0.1, vol: 0.16, wet: 0.1 }); },
     eggShake(){ tone({ freq: 640, to: 760, type: 'triangle', cutoff: 2400, dur: 0.1, vol: 0.09, wet: 0.3 }); },
     eggPop(){ chime([783.99, 1046.5, 1318.5, 1567.98, 2093], 0.095, 0.06, 0.95); playBuf('gem', { vol: 0.85, wet: 0.35 }); },
+    /* ---- v111: 전설 공룡 알 부화 팡파르 · 야생 공룡 포효 · 물약 회복 · 부적 보호막 공명 (보이스 캡 6 준수) ---- */
+    eggHatch(){
+      if (!ctx || muted || ctx.state !== 'running') return false;
+      const now = ctx.currentTime; if (now - _v111snd.eggHatch < 0.5) return false; _v111snd.eggHatch = now;
+      let ok = false;
+      // 1) 팡파르 징글 (녹음 샘플 1보이스 — 실패 시 잭팟 징글로 폴백)
+      if (playBuf('jingleWin2', { vol: 0.86, wet: 0.24 })) ok = true;
+      else if (playBuf('jingleJackpot', { vol: 0.8, wet: 0.24 })) ok = true;
+      // 2) 상승 팡파르 아르페지오 D5 → A6 (보이스 캡 안에서 3음)
+      if (tone({ freq: 587.33, type: 'triangle', cutoff: 4800, dur: 0.44, vol: 0.08, attack: 0.006, wet: 0.38 })) ok = true;
+      if (tone({ freq: 880, type: 'triangle', cutoff: 5000, dur: 0.44, vol: 0.08, attack: 0.006, delay: 0.085, wet: 0.4 })) ok = true;
+      if (tone({ freq: 1174.66, type: 'triangle', cutoff: 5400, dur: 0.5, vol: 0.085, attack: 0.006, delay: 0.17, wet: 0.42 })) ok = true;
+      // 3) 알 껍질 크랙 + 금빛 반짝임
+      if (noise({ type: 'bandpass', f0: 1900, f1: 4200, q: 2.2, dur: 0.05, vol: 0.1, attack: 0.002, wet: 0.2 })) ok = true;
+      if (noise({ type: 'highpass', f0: 4200, f1: 7600, q: 0.8, dur: 0.3, vol: 0.06, attack: 0.05, delay: 0.12, wet: 0.3 })) ok = true;
+      return ok;
+    },
+    dinoRoar(){
+      if (!ctx || muted || ctx.state !== 'running') return false;
+      const now = ctx.currentTime; if (now - _v111snd.dinoRoar < 0.35) return false; _v111snd.dinoRoar = now;
+      let ok = false;
+      // 실제 포효 샘플을 낮은 피치(0.68~0.76×)로 — T-Rex 저음 포효 (1보이스)
+      if (playBuf('roar', { vol: 0.95, rate: 0.68 + Math.random() * 0.08, wet: 0.28 })) ok = true;
+      // 저음 서브 그로울 92→36Hz
+      if (tone({ freq: 92, to: 36, type: 'sine', cutoff: 320, dur: 0.72, vol: 0.3, attack: 0.03, wet: 0.22 })) ok = true;
+      // 거친 목소리 대역 노이즈
+      if (noise({ type: 'bandpass', f0: 300, f1: 82, q: 0.9, dur: 0.66, vol: 0.2, attack: 0.05, wet: 0.26 })) ok = true;
+      // 짧은 트라이앵글 배음 — iOS(BGM_LIGHT)에서는 생략해 보이스·부하 절약
+      if (!BGM_LIGHT && tone({ freq: 138, to: 62, type: 'triangle', cutoff: 620, dur: 0.46, vol: 0.085, attack: 0.02, delay: 0.04, wet: 0.3 })) ok = true;
+      return ok;
+    },
+    potionDrink(){
+      if (!ctx || muted || ctx.state !== 'running') return false;
+      const now = ctx.currentTime; if (now - _v111snd.potionDrink < 0.18) return false; _v111snd.potionDrink = now;
+      let ok = false;
+      // 맑은 거품 상승 “보글” 2연타
+      if (tone({ freq: 380, to: 760, type: 'sine', cutoff: 3200, dur: 0.16, vol: 0.1, attack: 0.012, wet: 0.3 })) ok = true;
+      if (tone({ freq: 460, to: 900, type: 'sine', cutoff: 3600, dur: 0.14, vol: 0.085, attack: 0.01, delay: 0.07, wet: 0.3 })) ok = true;
+      // 회복 상승음 (G4→C5→G5)
+      if (tone({ freq: 392, to: 523.25, type: 'triangle', cutoff: 4200, dur: 0.2, vol: 0.08, attack: 0.006, delay: 0.03, wet: 0.34 })) ok = true;
+      if (tone({ freq: 523.25, to: 783.99, type: 'triangle', cutoff: 4600, dur: 0.26, vol: 0.085, attack: 0.006, delay: 0.15, wet: 0.36 })) ok = true;
+      // 물방울 반짝임
+      if (tone({ freq: 1318.51, to: 1567.98, type: 'sine', cutoff: 5600, dur: 0.3, vol: 0.055, attack: 0.004, delay: 0.26, wet: 0.42 })) ok = true;
+      // 보글거리는 거품 쉬익 (iOS BGM_LIGHT 에서는 생략)
+      if (!BGM_LIGHT && noise({ type: 'bandpass', f0: 1500, f1: 3600, q: 1.3, dur: 0.22, vol: 0.06, attack: 0.02, wet: 0.2 })) ok = true;
+      return ok;
+    },
+    charmBuff(){
+      if (!ctx || muted || ctx.state !== 'running') return false;
+      const now = ctx.currentTime; if (now - _v111snd.charmBuff < 0.5) return false; _v111snd.charmBuff = now;
+      let ok = false;
+      // 부적 보호막 15초를 지탱하는 따뜻한 공명 스웰 (C4 + G4)
+      if (tone({ freq: 261.63, type: 'sine', cutoff: 2000, dur: 1.8, vol: 0.085, attack: 0.18, wet: 0.5 })) ok = true;
+      if (tone({ freq: 392, type: 'triangle', cutoff: 2400, dur: 1.7, vol: 0.055, attack: 0.2, wet: 0.5 })) ok = true;
+      // 공명 벨 (E5 → B5) — 부적이 감싸는 3연 공명
+      if (tone({ freq: 659.25, type: 'sine', cutoff: 5200, dur: 1.2, vol: 0.07, attack: 0.01, delay: 0.06, wet: 0.55 })) ok = true;
+      if (tone({ freq: 987.77, type: 'sine', cutoff: 5600, dur: 1.1, vol: 0.055, attack: 0.01, delay: 0.22, wet: 0.55 })) ok = true;
+      if (!BGM_LIGHT) {
+        if (tone({ freq: 1318.51, type: 'sine', cutoff: 6200, dur: 1.0, vol: 0.04, attack: 0.008, delay: 0.38, wet: 0.6 })) ok = true;
+        if (noise({ type: 'highpass', f0: 4800, f1: 7600, q: 0.8, dur: 0.5, vol: 0.045, attack: 0.12, delay: 0.08, wet: 0.4 })) ok = true;
+      }
+      return ok;
+    },
     setAmbient(night, fire){ ambNight = !!night; ambFire = !!fire; },
     hurt(){
       voice('hurt', { vol: 0.92, gap: 0.15, rate: 1.25 });
@@ -1025,7 +1287,9 @@ window.GameAudio = (function(){
     /* v10.8(#45692): 빈 굴 헛스윙 — 통통 튀는 boing + 바람 휙 소리 */
     moleWhiff(){ tone({ freq: 220, to: 110, type: 'triangle', cutoff: 1200, dur: 0.11, vol: 0.09, wet: 0.12 }); tone({ freq: 140, to: 330, type: 'sine', cutoff: 1400, dur: 0.12, vol: 0.07, delay: 0.04, wet: 0.16 }); noise({ type: 'highpass', f0: 1800, f1: 900, dur: 0.09, vol: 0.05, wet: 0.12 }); },
     isRunning(){ return !!(ctx && ctx.state === 'running' && unlocked); },
-    bgmInfo(){ return { started: bgmStarted, running: !!(ctx && ctx.state === 'running'), unlocked, paused: false, engine: 'procedural-v95', mood: bgmEngine.mood, moodReq: bgmMood, name: bgmEngine.song ? bgmEngine.song.name : null, bars: bgmEngine.song ? bgmEngine.song.bars : 0, loopSec: bgmEngine.song ? +(bgmEngine.song.bars * 4 * 60 / bgmEngine.song.bpm).toFixed(1) : 0, bar: bgmEngine.bar, barsPlayed: bgmEngine.barsPlayed, gain: bgmEngine.bus ? +bgmEngine.bus.gain.gain.value.toFixed(3) : 0, cutoff: bgmEngine.song ? bgmEngine.song.cutoff : 0 }; },
-    bgmSongs(){ const o = {}; Object.keys(BGM_SONGS).forEach(k => { const s2 = BGM_SONGS[k]; o[k] = { name: s2.name, bpm: s2.bpm, bars: s2.bars, loopSec: +(s2.bars * 4 * 60 / s2.bpm).toFixed(1), chords: s2.chords.length, melodyBars: s2.melody.length }; }); return o; },
+    bgmInfo(){ return { started: bgmStarted, running: !!(ctx && ctx.state === 'running'), unlocked, paused: false, engine: 'procedural-v95', mood: bgmEngine.mood, moodReq: bgmMood, name: bgmEngine.song ? bgmEngine.song.name : null, bars: bgmEngine.song ? bgmEngine.song.bars : 0, loopSec: bgmEngine.song ? +(bgmEngine.song.bars * 4 * 60 / bgmEngine.song.bpm).toFixed(1) : 0, bar: bgmEngine.bar, barsPlayed: bgmEngine.barsPlayed, gain: bgmEngine.bus ? +(bgmEngine.bus.gain.gain.value * bgmEngine.bus.vol.gain.value).toFixed(3) : 0, env: bgmEngine.bus ? +bgmEngine.bus.gain.gain.value.toFixed(3) : 0, cutoff: bgmEngine.song ? bgmEngine.song.cutoff : 0, xfadeIn: bgmEngine.xfadeIn, xfadeOut: bgmEngine.xfadeOut }; },
+    bgmSongs(){ const o = {}; Object.keys(BGM_SONGS).forEach(k => { const s2 = BGM_SONGS[k]; o[k] = { name: s2.name, bpm: s2.bpm, bars: s2.bars, loopSec: +(s2.bars * 4 * 60 / s2.bpm).toFixed(1), chords: s2.chords.length, melodyBars: s2.melody.length, cutoff: s2.cutoff || 0, layers: ['musicBox', 'ukulele', 'harp', 'pedal', 'heartbeat', 'glock', 'windBell', 'underwater', 'pulse', 'perc'].filter(f => f === 'perc' ? !!s2.perc : !!s2[f]) }; }); return o; },
+    /* v111: 테스트·디버그용 — 무드 별칭 표 */
+    moodAliases(){ return Object.assign({}, MOOD_ALIAS); },
   };
 })();
