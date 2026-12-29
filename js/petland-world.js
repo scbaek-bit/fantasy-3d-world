@@ -1551,65 +1551,54 @@ W.buildFieldScene = function(){
   if (Fd.hero) { Fd.hero.group.position.set(Fd.player.x, 0, Fd.player.z); sc.add(Fd.hero.group); }
   Fd.fx = W.createFX(sc);
   Fd.labels = [];
-  /* v67(#50052~#50101·#52163): 발광 구슬 → 귀여운 날개 달린 꼬마 동물(0.35× 히어로) 길잡이 + 흐르는 황금빛 점선 길 + 은은한 빛기둥 */
+  /* v93(#55107): 이질적인 요정 → 우리 3D 큐브 동물 '여우'를 아담하게 축소 + ?v=68 깔끔한 2장 새날개(ExtrudeGeometry) */
   const fairy = new THREE.Group();
-  const fCream = new THREE.MeshStandardMaterial({ color: 0xfff8ec, roughness: 0.82, metalness: 0.0, envMapIntensity: 0.35 });
-  const fCream2 = new THREE.MeshStandardMaterial({ color: 0xf6e6cf, roughness: 0.88, metalness: 0.0, envMapIntensity: 0.3 });
-  const fPink = new THREE.MeshStandardMaterial({ color: 0xffb3c8, roughness: 0.8, emissive: 0xff86a8, emissiveIntensity: 0.22 });
-  const fDark = new THREE.MeshBasicMaterial({ color: 0x2b2236 });
-  const fWhite = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const fWing = new THREE.MeshStandardMaterial({ color: 0xfffdf5, roughness: 0.40, metalness: 0.0, emissive: 0xfff1cc, emissiveIntensity: 0.36, side: THREE.DoubleSide });
-  const fAdd = (geo, mat, x, y, z, sx, sy, sz, rz) => { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); if (sx != null) m.scale.set(sx, sy == null ? sx : sy, sz == null ? sx : sz); if (rz) m.rotation.z = rz; m.castShadow = false; return m; };
-  const sph = (r, w, h) => new THREE.SphereGeometry(r, w || 16, h || 12);
-  // 복슬복슬 몸통 · 배 · 발 · 앞발
-  fairy.add(fAdd(sph(0.085), fCream2, 0, -0.17, -0.01, 1.0, 1.2, 0.95));
-  fairy.add(fAdd(sph(0.05), fCream, 0, -0.135, 0.05, 1.25, 0.95, 0.7));
-  fairy.add(fAdd(sph(0.038, 10, 8), fCream2, -0.05, -0.262, 0.03, 1, 0.8, 1.25));
-  fairy.add(fAdd(sph(0.038, 10, 8), fCream2, 0.05, -0.262, 0.03, 1, 0.8, 1.25));
-  fairy.add(fAdd(sph(0.03, 10, 8), fCream, -0.09, -0.155, 0.055, 1, 1, 1));
-  fairy.add(fAdd(sph(0.03, 10, 8), fCream, 0.09, -0.155, 0.055, 1, 1, 1));
-  // 동그란 복슬 얼굴
-  fairy.add(fAdd(sph(0.155, 20, 16), fCream, 0, 0.045, 0.02, 1.0, 0.95, 0.92));
-  // 동그란 귀 + 분홍 귓속
-  for (const s of [-1, 1]) {
-    fairy.add(fAdd(sph(0.062, 12, 10), fCream, s * 0.105, 0.175, -0.005, 1.0, 1.12, 0.72));
-    fairy.add(fAdd(sph(0.036, 10, 8), fPink, s * 0.105, 0.172, 0.032, 1.0, 1.05, 0.5));
-  }
-  // 반짝이는 어두운 눈 + 흰 하이라이트 · 분홍 볼 · 코
-  for (const s of [-1, 1]) {
-    fairy.add(fAdd(sph(0.026, 12, 10), fDark, s * 0.062, 0.045, 0.155, 1.0, 1.12, 0.65));
-    fairy.add(fAdd(sph(0.0095, 8, 6), fWhite, s * 0.052, 0.058, 0.172, 1, 1, 0.6));
-    fairy.add(fAdd(sph(0.028, 10, 8), fPink, s * 0.103, -0.012, 0.115, 1.0, 0.62, 0.35));
-  }
-  fairy.add(fAdd(sph(0.014, 8, 6), fPink, 0, -0.012, 0.158, 1.15, 0.85, 0.7));
-  /* v68(#52490): 복슬 3겹(time 6덩어리) → 깔끔한 새날개 2장 (정확히 2장·날개당 1장).
-     곡선 깃털 실루엣(THREE.Shape)을 얇게 압출한 진짜 새(천사) 날개 · 진주빛 흰 재질 · 어깨(날갯죽지) 피벗에서 선명하게 퍼덕임. */
   const fairyWings = [];
-  const wingShape = new THREE.Shape();
-  wingShape.moveTo(0.0, 0.0);
-  wingShape.bezierCurveTo(0.03, 0.10, 0.11, 0.155, 0.20, 0.16);      // 위 앞선 — 어깨에서 위로 솟는 곡선
-  wingShape.bezierCurveTo(0.26, 0.162, 0.30, 0.13, 0.325, 0.085);    // 날개 끝
-  wingShape.quadraticCurveTo(0.315, 0.02, 0.265, -0.035);            // 첫째 긴 깃
-  wingShape.quadraticCurveTo(0.245, -0.05, 0.235, -0.012);
-  wingShape.quadraticCurveTo(0.225, -0.075, 0.165, -0.085);          // 둘째 깃
-  wingShape.quadraticCurveTo(0.15, -0.085, 0.148, -0.03);
-  wingShape.quadraticCurveTo(0.135, -0.082, 0.075, -0.085);          // 셋째 깃
-  wingShape.quadraticCurveTo(0.062, -0.08, 0.066, -0.028);
-  wingShape.quadraticCurveTo(0.05, -0.068, 0.0, -0.06);              // 맨 안쪽 짧은 깃
-  wingShape.lineTo(0.0, 0.0);
-  const wingGeo = new THREE.ExtrudeGeometry(wingShape, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.011, bevelSegments: 2, curveSegments: 12 });
-  wingGeo.translate(0, 0, -0.015);
-  for (const s of [-1, 1]) {
-    const wg = new THREE.Group(); wg.position.set(s * 0.06, 0.02, -0.085);   // 어깨(날갯죽지) 피벗
-    const wm = new THREE.Mesh(wingGeo, fWing);
-    wm.scale.x = s; wm.castShadow = false; wm.receiveShadow = false; wm.frustumCulled = false;
-    wg.add(wm); wg.rotation.set(0, s * 0.22, s * 0.28);
-    fairy.add(wg); fairyWings.push(wg);
+  let fairyPet = null;
+  try {
+    const pg = W.ASSETS && W.ASSETS.pets && W.ASSETS.pets.fox;
+    if (pg) {
+      const pm = THREE.SkeletonUtils.clone(pg.scene);
+      pm.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(pm); const rh = Math.max(0.01, bb.max.y - bb.min.y);
+      const rs = 0.40 / rh; /* 미니 여우 높이 0.40m — 히어로(1.42m)의 약 0.28× 로 아담하게 */
+      pm.scale.setScalar(rs);
+      pm.position.y = -(bb.min.y + bb.max.y) / 2 * rs;
+      pm.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false; } });
+      fairy.add(pm); fairyPet = pm;
+      if (pg.animations && pg.animations.length) { try { const fmx = new THREE.AnimationMixer(pm); const c0 = pg.animations.find(an => /idle/i.test(an.name)) || pg.animations[0]; fmx.clipAction(c0).play(); Fd._fairyMixer = fmx; } catch (e) {} }
+    }
+  } catch (e) {}
+  if (!fairyPet) { /* 폴백: 여우 모델 미로드 시 작은 크림 구체 */ const fb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), new THREE.MeshStandardMaterial({ color: 0xfff8ec, roughness: 0.82 })); fairy.add(fb); }
+  { /* v68(#52490) 그대로: 깔끔한 새날개 2장(날개당 1장) — 곡선 깃털 실루엣 ExtrudeGeometry, 등 뒤 부착 */
+    const wingShape = new THREE.Shape();
+    wingShape.moveTo(0.0, 0.0);
+    wingShape.bezierCurveTo(0.03, 0.10, 0.11, 0.155, 0.20, 0.16);
+    wingShape.bezierCurveTo(0.26, 0.162, 0.30, 0.13, 0.325, 0.085);
+    wingShape.quadraticCurveTo(0.315, 0.02, 0.265, -0.035);
+    wingShape.quadraticCurveTo(0.245, -0.05, 0.235, -0.012);
+    wingShape.quadraticCurveTo(0.225, -0.075, 0.165, -0.085);
+    wingShape.quadraticCurveTo(0.15, -0.085, 0.148, -0.03);
+    wingShape.quadraticCurveTo(0.135, -0.082, 0.075, -0.085);
+    wingShape.quadraticCurveTo(0.062, -0.08, 0.066, -0.028);
+    wingShape.quadraticCurveTo(0.05, -0.068, 0.0, -0.06);
+    wingShape.lineTo(0.0, 0.0);
+    const wingGeo = new THREE.ExtrudeGeometry(wingShape, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.011, bevelSegments: 2, curveSegments: 12 });
+    wingGeo.translate(0, 0, -0.015);
+    for (const s of [-1, 1]) {
+      const wg = new THREE.Group(); wg.position.set(s * 0.085, 0.085, -0.105); wg.scale.setScalar(0.82); /* 여우 등 뒤 어깨 피벗 */
+      const wm = new THREE.Mesh(wingGeo, fWing);
+      wm.scale.x = s; wm.castShadow = false; wm.receiveShadow = false; wm.frustumCulled = false;
+      wg.add(wm); wg.rotation.set(0, s * 0.22, s * 0.28);
+      fairy.add(wg); fairyWings.push(wg);
+    }
   }
-  const fGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || W.ASSETS.vfx.circle_03, color: 0xffe9a8, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending }));
-  fGlow.scale.setScalar(0.72); fGlow.position.set(0, 0.02, -0.06); fairy.add(fGlow);
-  fairy.scale.setScalar(0.78);  /* 높이 ≈ 0.50m = 0.35 × 히어로(1.42m) */
+  const fGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || W.ASSETS.vfx.circle_03, color: 0xffe9a8, transparent: true, opacity: 0.30, depthWrite: false, blending: THREE.AdditiveBlending }));
+  fGlow.scale.setScalar(0.66); fGlow.position.set(0, 0.02, -0.06); fairy.add(fGlow);
+  fairy.scale.setScalar(1.0);
   fairy.visible = false; sc.add(fairy); Fd.guideOrb = fairy; Fd.guideWings = fairyWings;
+  Fd._fairyKind = 'mini-fox';
   // 흐르는 황금빛 점선 길잡이 (히어로 발밑 → 목표)
   const dotGeo = new THREE.CircleGeometry(0.19, 14);
   const guideDots = [];
@@ -2227,6 +2216,7 @@ W.updateField = function(dt, input){
       Fd.guideOrb.rotation.y += _fd * Math.min(1, dt * 12);
       Fd.guideOrb.rotation.z = Math.sin(t * 2.2) * 0.07;
       if (Fd.guideWings) { Fd.guideWings[0].rotation.z = -(0.28 + 0.42 * flap); Fd.guideWings[1].rotation.z = (0.28 + 0.42 * flap); }
+      if (Fd._fairyMixer) Fd._fairyMixer.update(dt); /* v93(#55107): 미니 큐브 여우 idle 모션 */
       /* 흐르는 황금빛 점선 — 히어로 발밑에서 목표 쪽으로 */
       const dn = Fd.guideDots ? Fd.guideDots.length : 0; const span = Math.min(dl - 0.4, 8.2); const flow = (t * 2.6) % 1;
       for (let i = 0; i < dn; i++) {

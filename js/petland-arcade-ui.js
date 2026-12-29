@@ -11,7 +11,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=92'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=93'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -1153,7 +1153,7 @@ const V59_GOAL = {
 };
 
 function v59MoreHtml(){ return '<button type="button" class="v59-more" aria-label="상세 정보 열기">' + V59_SVG_MORE + '</button>'; }
-function v59ChipsHtml(chips){ return (chips || []).map(c => '<span class="v59-chip"><em>' + esc(c[0]) + '</em><b>' + esc(c[1]) + '</b></span>').join(''); }
+function v59ChipsHtml(chips){ return (chips || []).map(c => '<span class="v59-chip' + (c[2] ? ' ' + c[2] : '') + '"' + (c[2] === 'rank' ? ' role="button" tabindex="0" data-v59rank="1" aria-label="실시간 랭킹 순위표 열기"' : '') + '><em>' + esc(c[0]) + '</em><b>' + esc(c[1]) + '</b></span>').join(''); }
 function v59SvArt(id, evolved){ return (evolved && SV_ART_EVO[id]) ? SV_ART_EVO[id] : SV_ART[id]; }
 function v59SvWeapons(sv){
   return (sv.weapons || []).slice(0, 6).map(w => {
@@ -1264,11 +1264,11 @@ V59.model = function(gid){
       game: 'aqua', alert: false,
       bar: goalPct, lv: 'Lv.' + a.lv, big: V59_CLK(a.t),
       sub: (a.biome.idx + 1) + '장 ' + (a.biome.short || a.biome.name),
-      chips: [['랭킹', a.rank + '위'], ['크기', a.cm + 'cm']],
+      chips: [['랭킹', a.rank + '위', 'rank'], ['크기', a.cm + 'cm']], /* v93(#55059): 랭킹 칩 탭 → TOP 10 순위표 카드 */
       fever: (a.frenzy ? { label: a.frenzy.active ? 'FRENZY!' : 'FRENZY', p: a.frenzy.active ? Math.min(100, ((a.frenzy.t || 0) / (a.frenzy.dur || 6)) * 100) : (a.frenzy.gauge || 0), txt: a.frenzy.active ? (a.frenzy.t || 0).toFixed(1) + 's' : (a.frenzy.gauge || 0) + '%', on: !!a.frenzy.active } : null),
       slots: buffs + v59MoreHtml(),
       hp: null,
-      boost: { txt: bt > 0 ? '대시!' : (ready ? 'READY' : cd.toFixed(1) + 's'), p: clamp(bp, 0, 100), on: bt > 0, ready: ready },
+      boost: { txt: bt > 0 ? bt.toFixed(1) + 's' : (ready ? 'READY' : cd.toFixed(1) + 's'), p: clamp(bp, 0, 100), on: bt > 0, ready: ready, mode: bt > 0 ? 'on' : (ready ? 'ready' : 'cd') }, /* v93(#55120): READY/발동(남은 시간)/쿨다운(N.Ns) */
       menu: v59AquaMenu(a, slim)
     };
   }
@@ -1352,6 +1352,7 @@ V59.ensure = function(){
     if (t.closest('#v59Back')) { e.preventDefault(); V59.openMenu(); return; }
     if (t.closest('.v59-more')) { e.preventDefault(); V59.openInfo(); return; }
     if (t.closest('#v59Boost')) { e.preventDefault(); V59.aquaBoost(); return; }
+    if (t.closest('[data-v59rank]')) { e.preventDefault(); try { if (D.V106 && D.V106.aquaEggOpen) D.V106.aquaEggOpen('rank'); } catch (er) {} return; } /* v93(#55059): 랭킹 칩 → TOP 10 순위표 */
   });
   V59.prepareMenu(document.getElementById('arcadePause'));
 };
@@ -1387,6 +1388,7 @@ V59.apply = function(m){
     e.boost.style.setProperty('--v59bp', String(Math.round(m.boost.p)));
     e.boost.classList.toggle('on', !!m.boost.on);
     e.boost.classList.toggle('ready', !!m.boost.ready);
+    const _bm = m.boost.mode || (m.boost.on ? 'on' : (m.boost.ready ? 'ready' : 'cd')); if (e.boost.getAttribute('data-mode') !== _bm) e.boost.setAttribute('data-mode', _bm);
   } else if (!e.boost.hidden) e.boost.hidden = true;
   V59._model = m;
 };
