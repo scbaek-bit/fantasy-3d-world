@@ -1,5 +1,12 @@
 # 🗺️ CUBE PET LAND — 전수 코드 지도 (CODEBASE-AUDIT-MAP)
 
+## ?v=101 요약 (2026-12-29, `main` `?v=101`, 이전 기준 `?v=100` `a1d28f5c59`)
+
+> **?v=101 완료 요약 (2026-12-29, `main` `?v=101`, 이전 기준 `?v=100` `a1d28f5c59`)** — 🐠 3D 아쿠아 먹방 `#55767` "나보다 작은데 크다고 함" 근본 완치 — 표시 정수 `cm` 단일 기준(`V106.aquaRel`) 하나로 이름표 색(초록 `<`·노랑 `===`·빨강 `>`) · 먹기/먹힘 · "헉! 너무 커!" · 3D 붉은 오라 · 심장 소리가 100% 일치 (8% 유예 `AQ_REL_DANGER 1.08` 제거)
+> 1. **cm 단일 기준 (`#55767`, `js/petland-v106-games.js`)** — `aqCmOf(aqEffOf(size, visK))` 정수 cm만 비교: `canEat = otherCm < ownerCm`, `equal = otherCm === ownerCm`, `dangerous = otherCm > ownerCm` · `aqPlayerEff` 캐시(`_pvk`) 제거 후 시작·프레임 끝에서 `G.cm` 확정(레벨업 직후 1프레임 불일치 0) · `aqPlayerCm`/`aqFoodCm`/`aqRivalCm = aqRelVis().rCm` · **`V106.aquaRel`** 노출로 3D 레이어도 같은 판정 · 2D 폴백 먹이·라이벌·플레이어·친구 크기 `eff` 기준 그리기 · "헉! 너무 커!" 도 `aqRelVis` 정수 cm 기준
+> 2. **3D 정규화 '화면 최장 변' 기준 (`#55767`, `js/petland-v108-aqua3d.js`)** — `prepFishTemplate` `max(sz.x,sz.y,sz.z)` → `max(sz.z, sz.y × BANK_Y_SCALE 1.15)`(수영 yaw ±90° + bank 세로 1.15배 반영, `screenK` 반환): 해파리 `1.09→1.26` · 바다거북 `1.49→1.13` → 모든 종 3D 화면 최장 변 = `3 × eff` logical px · 3D 붉은 오라(`rCm > pCm`)·심장 소리(`V106.aquaRel.rel.dangerous`, 1.22× size 비율 제거)가 같은 정수 cm 판정
+> 3. **캐시버스터·검증** — `?v=100 → ?v=101`(index 89 · arcade-play.css 15 · arcade-ui `AV` 1 · v106 7) · `SAVE_KEY`/`SAVE_VERSION`/`/preview/`/`petland-data.js` 무접촉 · `node --check` 2파일 0에러 · Playwright 390×652 1장 `attachments/2026-12-29/v101-aqua-cm-ssot.png`(이름표 초록/빨강/노랑 색 ↔ `나` cm 정수 비교 100% 일치 · 콘솔 에러 0 · 404 0)
+
 ## ?v=100 요약 (2026-12-29, `main` `?v=100`, 이전 기준 `?v=99` `725f185243`)
 
 > **?v=100 완료 요약 (2026-12-29, `main` `?v=100`, 이전 기준 `?v=99` `725f185243`)** — 🎉 펫 러시 3막 리듬 리디자인 · 빨간 띠 폭탄 통 연쇄 폭파 · 쏘면 뒤집히는 성장형 에너지 장벽 · 균일 4.2× 보스 + 본게임 PBR 색감 통일 · 3D 렌더 보상 아이콘/무기 프리로드/슬림 OD 빔/분대 1:1 줄기

@@ -163,12 +163,17 @@ function clownFace(geo) {
   const map = new THREE.CanvasTexture(c); map.encoding = THREE.sRGBEncoding;
   return map;
 }
+const BANK_Y_SCALE = 1.15; /* buildFishEntity 의 bank.scale.y — 모든 물고기 공통 세로 1.15배 */
 function prepFishTemplate(gltf, key){
   const scene = gltf.scene;
   scene.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(scene); const sz = new THREE.Vector3(); box.getSize(sz);
-  const maxDim = Math.max(0.001, sz.x, sz.y, sz.z);
-  const norm = 1 / maxDim;
+  /* v101(#55767): '화면에 보이는 최장 변' 기준 정규화 — 수영 방향(yaw ±90°: 로컬 z → 화면 가로)과 bank 세로 1.15배를 반영.
+     이렇게 하면 모든 종의 3D 화면 최장 변 = 3 × eff logical px (eff = size × visK) 로 통일되어
+     표시 cm(aqCmOf) · 이름표 색 · 포식 판정 · '헉! 너무 커!' 와 실제 보이는 크기가 100% 1:1 이 된다.
+     (전에는 max(sz.x,sz.y,sz.z) 로만 나눠 — 납작한 바다거북(세로 0.19) · 좁은 해파리(가로 0.61) 가 cm 보다 작아 보였다) */
+  const _screenBase = Math.max(0.001, sz.z, sz.y * BANK_Y_SCALE);
+  const norm = 1 / _screenBase;
   scene.scale.multiplyScalar(norm); scene.updateMatrixWorld(true);
   const box2 = new THREE.Box3().setFromObject(scene); const ctr = new THREE.Vector3(); box2.getCenter(ctr);
   const _dims = new THREE.Vector3(); box2.getSize(_dims);
@@ -177,6 +182,7 @@ function prepFishTemplate(gltf, key){
   const _refVol = 0.84 * 0.58 * 1.0, _vol = Math.max(0.05, _dims.x * _dims.y * _dims.z);
   const _visBase = Math.max(0.82, Math.min(1.5, Math.pow(_refVol / _vol, 1 / 3)));
   const _visK = Math.min(1.55, _visBase * (VIS_BOOST[key] || 1));  /* v60(#51292): 대형 포식자(상어·대왕상어) 부스트 반영 */
+  const _screenK = Math.max(_dims.z, _dims.y * BANK_Y_SCALE); /* 정규화 후 1.0 — 화면 최장 변 / root scale 단위 */
   scene.position.sub(ctr); scene.updateMatrixWorld(true);
   scene.traverse((o) => {
     if (!o.isMesh && !o.isSkinnedMesh) return;
@@ -200,7 +206,7 @@ function prepFishTemplate(gltf, key){
     else if (o.material) { o.material = toToon(o.material); }
   });
   scene.traverse((o) => { if ((o.isMesh || o.isSkinnedMesh) && !(o.material && o.material.name === 'Eyes')) o.castShadow = true; });
-  return { scene: scene, animations: gltf.animations || [], eyeInfos: [], dims: [_dims.x, _dims.y, _dims.z], visK: _visK, key: key };
+  return { scene: scene, animations: gltf.animations || [], eyeInfos: [], dims: [_dims.x, _dims.y, _dims.z], visK: _visK, screenK: _screenK, key: key };
 }
 
 /* ================================================================ 3-b) GollyGames LowPolyCoralReef 30종
@@ -1045,7 +1051,15 @@ function frame(dt){
     else setFishClip(pe, 'Swimming_Normal', false, 0.2);
     /* 포식자 접근(심장 소리) · 숨기: 다시마 숲 · 암석 아치 — v46(#48246): 표정 눈 오버레이 삭제 */
     const scareR = 3.3; let pred = 0, predNear = 0;
-    for (const r of G.rivals) { if (!r.alive) continue; if (r.size >= G.size * 1.22) { const d = Math.hypot(r.x - p.x, r.y - p.y) * S; if (d < scareR + r.size * S * 2) { pred++; if (d < scareR) predNear++; } } }
+    /* v101(#55767): 심장 소리·천적 수 — size 비율(1.22×) 대신 표시 cm 단일 기준(V106.aquaRel.rel)으로 판정 */
+    for (let ri = 0; ri < G.rivals.length; ri++) {
+      const r = G.rivals[ri]; if (!r.alive) continue;
+      const rl = (V106 && V106.aquaRel) ? V106.aquaRel.rel(G, r, ri) : null;
+      if (rl ? rl.dangerous : (r.size >= G.size * 1.22)) {
+        const d = Math.hypot(r.x - p.x, r.y - p.y) * S;
+        if (d < scareR + (rl ? rl.rEff : r.size) * S * 2) { pred++; if (d < scareR) predNear++; }
+      }
+    }
     A3.predators = pred; A3.scared = predNear;
     let hid = false; for (const hs of A3.hideSpots) { if (Math.hypot(p.x - hs.x, p.y - hs.y) < hs.r) { hid = true; break; } }
     A3.hidden = hid;
@@ -1167,9 +1181,9 @@ function frame(dt){
     swimTilt(_swimTmp, r.vx || 0, r.vy || 0, dt, { t: t + i * 0.4, k: 0.98, sizeK: Math.max(1, (r.size || 32) / 34), moveTh: 4 });
     rec.yaw = _swimTmp.yaw; rec.pitch = _swimTmp.pitch; rec.bank = _swimTmp.bankRoll;
     ent.root.rotation.order = 'YXZ'; ent.root.rotation.set(rec.pitch || 0, rec.yaw, rec.bank || 0);
-    /* v71(#52766): 붉은 오라 경고도 표시 cm 규칙과 1:1 — rivalCm ≥ playerCm × 1.08 이면 천적 */
-    const _pvk8 = (pe && pe.tpl && pe.tpl.visK) || 1, _rvk8 = (ent.tpl && ent.tpl.visK) || 1;
-    const _pCm8 = Math.max(1, Math.round(G.size * _pvk8 * 1.25)), _rCm8 = Math.max(1, Math.round(r.size * _rvk8 * 1.25)); const bigger = _rCm8 >= _pCm8 * 1.08;
+    /* v71(#52766) · v101(#55767): 붉은 오라 경고도 표시 cm 단일 기준과 1:1 — rivalCm > playerCm 이면 천적 (자체 cm 계산 복제 제거) */
+    const _rel8 = (V106 && V106.aquaRel) ? V106.aquaRel.rel(G, r, i) : null;
+    const bigger = _rel8 ? _rel8.dangerous : false;
     const nearP = Math.hypot(r.x - p.x, r.y - p.y);
     rec.aura.material.opacity = (bigger && nearP < 560) ? (0.42 + 0.18 * Math.sin(t * 7 + i)) : 0;
     rec.aura.scale.setScalar(bigger ? 2.6 : 1.8);
