@@ -114,7 +114,7 @@ UI.refreshHud = function(){
   const coin = $('#coinCount'); if (coin) coin.textContent = g.coins;
   const sn = $('#snackCount'); if (sn) sn.textContent = g.snacks;
   const st = D.currentStory();
-  const qt = $('#questText'); if (qt) qt.textContent = st ? st.short : '도감 24/24 완성! 큐브 펫 랜드 마스터!';
+  const qt = $('#questText'); if (qt) qt.textContent = st ? st.short : '도감 ' + D.PET_KEYS.length + '/' + D.PET_KEYS.length + ' 완성! 큐브 펫 랜드 마스터!';
   const ql = $('#questLine'); if (ql) ql.classList.toggle('done', !st);
   const lead = D.leader();
   const img0 = $('#petRingImg'); const lv0 = $('#petRingLv'); const arc0 = $('#petHpArc'); const ring0 = $('#petRing');
@@ -334,7 +334,7 @@ UI.openLadder = function(){
     const locked = !D.cupUnlocked(c.id); const won = !!g.trophies[c.id];
     const petKey = c.reward.pet;
     return '<div class="cup-card' + (locked ? ' locked' : '') + (won ? ' won' : '') + '" data-cup="' + c.id + '">' +
-      '<div class="cup-left"><span class="cup-mode">' + c.mode + ':' + c.mode + '</span><b>' + c.ko + '</b><small>' + (locked ? '도감 ' + c.needCodex + '/24 해금' : (won ? '우승 완료 · 재도전 가능' : (c.note || '도전 가능'))) + '</small>' +
+      '<div class="cup-left"><span class="cup-mode">' + c.mode + ':' + c.mode + '</span><b>' + c.ko + '</b><small>' + (locked ? '도감 ' + c.needCodex + '/' + D.PET_KEYS.length + ' 해금' : (won ? '우승 완료 · 재도전 가능' : (c.note || '도전 가능'))) + '</small>' +
       '<span class="cup-rivals">' + c.rival.map(r => '<i class="cr-pet"><img src="' + W.portrait(r.key) + '" alt=""><em>' + D.PETS[r.key].ko + ' Lv.' + r.lvl + '</em></i>').join('') + '</span></div>' +
       '<div class="cup-mid"><div class="cup-chips"><span class="ac-chip pet"><img src="' + W.portrait(petKey) + '" alt=""><b>' + D.PETS[petKey].ko + '</b></span><span class="ac-chip">' + UI.icon('coin') + c.reward.coins + '</span><span class="ac-chip">' + UI.icon('candy') + c.reward.treats + '</span></div><span class="cup-rival">' + UI.icon('users') + (c.trainer ? c.trainer.name : '조련사') + '</span></div>' +
       '<button type="button" class="cup-go" data-cup-go="' + c.id + '"' + (locked ? ' disabled' : '') + '>' + UI.icon(locked ? 'lock' : 'sword') + (locked ? '잠김' : '도전!') + '</button>' +
@@ -473,7 +473,7 @@ UI.renderFurnBar = function(){
     const owned = g.furniture[f.id]; const n = owned ? owned.n : 0; const lv = owned ? owned.lv : 1;
     const locked = D.furnLocked(f.id); const act = D.furnNextAction(f.id);
     let costTxt = '—', state = '놓기';
-    if (locked) { costTxt = '도감 ' + f.lockedCodex + '/24'; state = '잠김'; }
+    if (locked) { costTxt = '도감 ' + f.lockedCodex + '/' + D.PET_KEYS.length; state = '잠김'; }
     else if (act === 'place') { costTxt = (n ? Math.round(f.cost * (1 + 0.25 * n)) : f.cost) + ' 코인'; state = n ? '추가 배치' : '놓기'; }
     else if (act === 'upgrade') { costTxt = Math.round(f.cost * 1.4 * lv) + ' 코인'; state = '업그레이드 Lv.' + lv + '→' + (lv + 1); }
     else { costTxt = '최대'; state = '완성 Lv.' + lv; }
@@ -487,7 +487,7 @@ UI.cafeClickFurn = function(id){
   const r = D.placeFurniture(id);
   if (!r.ok) {
     if (r.reason === 'coins') UI.toast('코인이 부족해요! (필요 ' + r.cost + ')', 'warn');
-    else if (r.reason === 'locked') UI.toast('도감 6/24를 모으면 해금돼요!', 'warn');
+    else if (r.reason === 'locked') { const _f = D.FURN_BY_ID[id]; UI.toast('도감 ' + ((_f && _f.lockedCodex) || 6) + '/' + D.PET_KEYS.length + '를 모으면 해금돼요!', 'warn'); }
     else UI.toast('더 이상 놓을 수 없어요.', 'warn');
     return r;
   }
@@ -520,7 +520,7 @@ UI.feedClick = function(dishId){
     const cp = W.cafe.pets.find(x => x.uid === uid);
     if (cp) { cp.evoT = 1.4; cp.evoScale = 1.6; cp.flipT = 0.95; cp.flipY = 0; cp.auraPulse = 1.6; }
     if (W.cafe.fx) { W.cafe.fx.ring(cp ? cp.x : 0, cp ? cp.z : 0, { color: D.AURA[ent.aura || 'none'].color, r0: 0.3, r1: 3.0, life: 0.7 }); }
-    if (D.advanceStory('cafe')) D.pendingPoke = { key: ent.key, title: '큐브 펫 랜드 모험 완성!', text: '첫 친구 · 첫 결투 · 내 카페 꾸미기까지 해냈어요! 이제 도감 24/24와 연승 기록에 도전해 봐요!' };
+    if (D.advanceStory('cafe')) D.pendingPoke = { key: ent.key, title: '큐브 펫 랜드 모험 완성!', text: '첫 친구 · 첫 결투 · 내 카페 꾸미기까지 해냈어요! 이제 도감 ' + D.PET_KEYS.length + '/' + D.PET_KEYS.length + '와 연승 기록에 도전해 봐요!' };
   }
   UI.updateCafeHud(); UI.refreshHud();
   return r;

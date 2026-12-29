@@ -289,7 +289,7 @@ W.renderShop = function(){
     html += '<div class="shop-grid">' + shopItems().map((it, i) => {
       const fl = it.inf; const needIc = { hunger: 'cup', fun: 'spark', social: 'users', energy: 'moon', gear: 'sword', resale: 'shop' }[it.need] || 'spark';
       return '<div class="shop-card' + (it.resaleIdx != null ? ' resale' : '') + '">' + it.img +
-        '<div class="sc-main"><b>' + esc(it.ko) + (it.owned ? ' <em class="own">보유 ' + it.owned + '</em>' : '') + (it.locked ? ' <em class="lock">도감 6/24</em>' : '') + '</b>' +
+        '<div class="sc-main"><b>' + esc(it.ko) + (it.owned ? ' <em class="own">보유 ' + it.owned + '</em>' : '') + (it.locked ? ' <em class="lock">도감 ' + ((D.FURN_BY_ID[it.id] && D.FURN_BY_ID[it.id].lockedCodex) || 6) + '/' + D.PET_KEYS.length + '</em>' : '') + '</b>' +
         '<span class="sc-desc">' + UI.icon(needIc) + esc(it.desc) + '</span>' +
         '<span class="sc-price">' + UI.icon('coin') + '<b>' + it.price + '</b><em class="fluct ' + (fl.dir === '▲' ? 'up' : fl.dir === '▼' ? 'down' : '') + '">시세 ' + fl.base + ' ' + fl.dir + (fl.pct > 0 ? '+' : '') + fl.pct + '%</em>' + (it.charm ? '<i>매력 +' + it.charm + '</i>' : '') + '</span></div>' +
         '<div class="sc-btns">' + (it.resaleIdx != null ? '<button type="button" class="cp-btn small" data-shop-buyresale="' + it.resaleIdx + '">' + UI.icon('coin') + '구매</button>' : '<button type="button" class="cp-btn small" data-shop-buy="' + it.kind + ':' + it.id + '"' + (it.locked ? ' disabled' : '') + '>' + UI.icon('coin') + '구매</button>') +

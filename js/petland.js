@@ -143,7 +143,7 @@ function enterArena(cupId){
   if (app.mode !== 'arena') return;
   if (cupId) {
     const r = W.arenaStart(cupId);
-    if (!r.ok) { UI.toast(r.reason === 'locked' ? '도감 12/24를 모으면 마스터 컵이 열려요!' : r.reason === 'nopet' ? '먼저 광장에서 첫 친구를 만들어요!' : '지금은 도전할 수 없어요.', 'warn'); if (!W.arena.cup) { if (UI.arcade && UI.arcade.closeArenaUI) UI.closeArenaUI(); setMode('field'); } return r; }
+    if (!r.ok) { UI.toast(r.reason === 'locked' ? ('도감 ' + (((D.CUPS || []).find(c => c.id === cupId) || {}).needCodex || 12) + '/' + D.PET_KEYS.length + '를 모으면 마스터 컵이 열려요!') : r.reason === 'nopet' ? '먼저 광장에서 첫 친구를 만들어요!' : '지금은 도전할 수 없어요.', 'warn'); if (!W.arena.cup) { if (UI.arcade && UI.arcade.closeArenaUI) UI.closeArenaUI(); setMode('field'); } return r; }
     app._arenaShown = 'battle'; app._arenaResShown = null;
     UI.showArenaBattle();
     if (UI.nav) { if (UI.nav.isTop('arenaLadder')) UI.nav.replaceTop('arenaBattle', () => exitArena(true)); else if (!UI.nav.has('arenaBattle')) UI.nav.push('arenaBattle', () => exitArena(true)); }

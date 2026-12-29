@@ -213,7 +213,7 @@ UI.objectiveText = function(){
     if (st.id === 'battle') return '② 결투장에 들어가 브론즈 컵 우승!';
     if (st.id === 'cafe') return '③ 카페에 가구 놓고 요리 먹이기';
   }
-  return '④ 오락실 · 던전에 도전해 도감 24/24!';
+  return '④ 오락실 · 던전에 도전해 도감 ' + D.PET_KEYS.length + '/' + D.PET_KEYS.length + '!';
 };
 UI.refreshInfoChips = function(){
   // 목표 칩 (1줄 · ①②③ 단계)

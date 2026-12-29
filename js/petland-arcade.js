@@ -59,6 +59,19 @@ function rushPop(text, sub, kind, wx, wy, wz){
   } catch (e) { return null; }
 }
 
+/* v108(#56344): 재미 요소 업그레이드 — 순수 로직 헬퍼(상태 의존 없음 · 유닛 테스트 가능) */
+function v108SVPickBonus(rng){ const r = (rng || Math.random)(); return r < (1 / 3) ? 'magnet' : r < (2 / 3) ? 'bomb' : 'heal'; }
+function v108SVWaveBonus(n){ const w = Math.max(1, n | 0); return { xp: 20 + w * 10, coin: 25 + w * 10, gold: 3 + w }; }
+function v108SVWaveSpawnCount(n, stage){ const w = Math.max(1, n | 0); return Math.min(18, 5 + w * 2 + Math.floor(Math.max(1, stage || 1) / 3)); }
+function v108SVClimaxNextAt(n){ return Math.max(1, n | 0) * 30; }
+function v108RushChainDelay(queueIdx, dist){
+  const i = Math.max(0, queueIdx | 0), d = Math.max(0, +dist || 0);
+  return RUSH_BOMB_CHAIN_DELAY + Math.min(RUSH_BOMB_CHAIN_MAX, i * RUSH_BOMB_CHAIN_STEP) + Math.min(RUSH_BOMB_CHAIN_DIST_MAX, d * RUSH_BOMB_CHAIN_DIST_K);
+}
+function v108BossPatternType(patIdx){ return ((Math.max(1, patIdx | 0)) % 2 === 1) ? 'charge' : 'slam'; }
+function v108BossChargeHit(squadX, bossX){ return Math.abs((squadX || 0) - (bossX || 0)) <= RUSH_BOSS_CHARGE_HALFX; }
+function v108BossSlamHit(squadX, squadZ, tx, tz, rad){ const dx = (squadX || 0) - tx, dz = (squadZ || 0) - tz; return dx * dx + dz * dz <= rad * rad; }
+
 function startGame(gameId, stage, opts){
   D.UI.arcade?.resumeArcade?.();
   opts = opts || {};
@@ -84,7 +97,7 @@ W.arcadeQuit = function(){
   try { if (W.stopMole) W.stopMole(); } catch (e) {}
   if (wasSv) {
     /* v10.8 dev/pickle-survival-perf: 중도 이탈 시 (1) 이번 판 생존 골드 저장 (2) 상자 룰렛 setInterval·일시정지 오버레이 정리 (3) 남은 검기 메시 해제 */
-    try { const Sv = AR.sv; if (Sv) { if (Sv.gold > 0 && D.save) D.save(); svDisposeSlashes(Sv); Sv.paused = null; Sv.draft = null; Sv.offer = null; Sv.bossAuraSp = null; if (D.Sakuga && Sv.scene) D.Sakuga.stopAll(Sv.scene); } } catch (e) {}
+    try { const Sv = AR.sv; if (Sv) { if (Sv.gold > 0 && D.save) D.save(); svDisposeSlashes(Sv); Sv.paused = null; Sv.draft = null; Sv.offer = null; Sv.bossAuraSp = null; Sv.hitstopT = 0; Sv.bonusMob = null; Sv.climax = null; if (Sv.bonusChestMesh) Sv.bonusChestMesh.visible = false; if (D.Sakuga && Sv.scene) D.Sakuga.stopAll(Sv.scene); } } catch (e) {}
     try {
       const AUI = D.UI && D.UI.arcade;
       if (AUI) { if (AUI._reelTimer) { clearInterval(AUI._reelTimer); AUI._reelTimer = null; } if (AUI._chestAutoTimer) { clearTimeout(AUI._chestAutoTimer); AUI._chestAutoTimer = null; } AUI.svChestKey = null; AUI.svChestState = null; AUI.svChestShown = null; AUI.svDraftKey = null; AUI.svOfferShown = false; }
@@ -124,9 +137,30 @@ const RUSH_BOSS_STOP_Z = -11.8;   /* v104: T-Rex 머리가 분대 앞(≈-3.5m)�
 const RUSH_BOSS_RESET_Z = -22.0;
 const RUSH_DINO_RAW_H = { trex: 4.88, triceratops: 2.85, velociraptor: 1.61, stegosaurus: 3.44, parasaurolophus: 1.86 };
 const RUSH_SQUAD_GAP_X = 0.98, RUSH_SQUAD_GAP_Z = 1.02; /* v104(#56453): 분대 대형 간격 확대 — 늘어난 분대원이 한눈에 보이게 */
-/* v100(#55629): 빨간 띠 폭탄 통 — HP 0 이면 반경 8.5m 졸개 전체 연쇄 폭파 */
-const RUSH_BOMB_RADIUS = 8.5;
-const RUSH_BOMB_CHAIN = 8.5;
+/* v100(#55629): 빨간 띠 폭탄 통 — HP 0 이면 반경 8.5m 졸개 전체 연쇄 폭파
+   v108(#56344): 연쇄 도미노 체감 강화 — 폭발 반경 9.6m · 연쇄 반경 10.8m · 도미노 지연 0.06~0.23s · 오크통 5.6m · 장벽 5.2m/데미지 7 */
+const RUSH_BOMB_RADIUS = 9.6;
+const RUSH_BOMB_CHAIN = 10.8;
+const RUSH_BOMB_OAK_R = 5.6;
+const RUSH_BOMB_BARRIER_R = 5.2;
+const RUSH_BOMB_BARRIER_DMG = 7;
+const RUSH_BOMB_CHAIN_DELAY = 0.06;
+const RUSH_BOMB_CHAIN_STEP = 0.028;
+const RUSH_BOMB_CHAIN_MAX = 0.14;
+const RUSH_BOMB_CHAIN_DIST_K = 0.004;
+const RUSH_BOMB_CHAIN_DIST_MAX = 0.03;
+/* v108(#56344): T-Rex 보스 2패턴 — ① 돌진 ② 바닥 강타 충격파 (교대 · `!` 예고 · 회피 보너스 +20코인) */
+const RUSH_BOSS_HOLD_Z = -15.2;
+const RUSH_BOSS_CHARGE_Z = -7.6;
+const RUSH_BOSS_CHARGE_WARN = 1.0;
+const RUSH_BOSS_CHARGE_DUR = 0.52;
+const RUSH_BOSS_CHARGE_RETREAT = 0.5;
+const RUSH_BOSS_CHARGE_HALFX = RUSH_BOSS_HALFX + 0.35;
+const RUSH_BOSS_SLAM_WARN = 1.05;
+const RUSH_BOSS_SLAM_RECOVER = 0.35;
+const RUSH_BOSS_SLAM_R = 2.75;
+const RUSH_BOSS_SLAM_R2 = 3.1;
+const RUSH_BOSS_DODGE_COINS = 20;
 /* v10.11(?v=42): 무기 게이트 5종 — 모양·연사·관통·범위·속도가 확실히 다른 타격감 */
 const RUSH_WEAPONS = {
   /* v84(#54541): 8종 무기 — 초반 Lv.1 약함 → 게이트/무기 먹을 때마다 화력 폭발. cdMul = 연사 배율(클수록 빠름) */
@@ -850,11 +884,34 @@ function rushHitOak(h, b){
   try { Sfx().hit && Sfx().hit(false); } catch (er) {}
   if (h.hp <= 0) { if (h.bomb) detonateBombBarrel(h); else shatterOak(h, true); }
 }
-/* v100(#55629): 빨간 띠 폭탄 통 — HP 0 이면 반경 8.5m 졸개 전체 연쇄 폭파 + 주황/노랑 파편 버스트 + 보너스 콤보/코인 */
+/* v108(#56344): 연쇄 도미노 예약 — 중복 방지 · 큐 순번+거리 기반 0.06~0.23s 미세 지연으로 도미노처럼 차례로 터진다 */
+function rushQueueBombChain(R, h){
+  if (!R || !h || !R.hazards) return { queued: 0, oaks: 0, barriers: 0 };
+  let queued = 0, oaks = 0, barriers = 0;
+  const baseIdx = R.chain ? R.chain.length : 0;
+  for (const o of R.hazards) {
+    if (o === h || !o.alive) continue;
+    const d = Math.hypot(o.x - h.x, o.z - h.z);
+    if (o.kind === 'oak' && o.bomb && d <= RUSH_BOMB_CHAIN) {
+      if (!R.chain) R.chain = [];
+      if (R.chain.some(c => c.h === o)) continue;
+      const idx = Math.max(0, R.chain.length - baseIdx);
+      R.chain.push({ h: o, t: v108RushChainDelay(idx, d) });
+      queued++;
+    } else if (o.kind === 'oak' && !o.bomb && d <= RUSH_BOMB_OAK_R) { shatterOak(o, true); oaks++; }
+    else if (o.kind === 'barrier' && d <= RUSH_BOMB_BARRIER_R) { o.hp -= RUSH_BOMB_BARRIER_DMG; o.hitT = 0.12; barriers++; if (o.hp <= 0) breakBarrier(o); }
+  }
+  return { queued: queued, oaks: oaks, barriers: barriers };
+}
+/* v100(#55629): 빨간 띠 폭탄 통 — HP 0 이면 반경 9.6m 졸개 전체 연쇄 폭파 + 주황/노랑 파편 버스트 + 보너스 콤보/코인
+   v108(#56344): 연쇄 시퀀스(×N!) POP · 시퀀스 보너스 코인/점수 · 도미노 지연 · 히트스톱 세기 강화 */
 function detonateBombBarrel(h){
   const R = AR.rush; if (!h || !h.alive) return;
   h.alive = false; h.group.visible = false; R.barrelsExploded = (R.barrelsExploded || 0) + 1; R.bombsExploded = (R.bombsExploded || 0) + 1;
-  R.hitstop = Math.max(R.hitstop || 0, 0.11);
+  /* v108: 연쇄 시퀀스 — 1.1초 안에 이어 터지면 ×2, ×3… 로 카운트 */
+  R.bombSeqN = ((R.bombSeqT || 0) > 0 ? (R.bombSeqN || 0) : 0) + 1; R.bombSeqT = 1.1;
+  const seqN = R.bombSeqN;
+  R.hitstop = Math.max(R.hitstop || 0, 0.09 + Math.min(0.08, (seqN - 1) * 0.02));
   R.gateFlash = Math.max(R.gateFlash || 0, 0.5); R.gateFlashCol = '#ffb24a';
   const rad = RUSH_BOMB_RADIUS;
   if (R.fx) {
@@ -866,22 +923,28 @@ function detonateBombBarrel(h){
     R.fx.burst(h.x, h.rad + 0.4, h.z + 0.15, { color: 0xffc23a, count: 20, speed: 6.6, up: 5.6, size: 0.34, life: 0.8, tex: 'circle_03', grav: 14 });
     R.fx.burst(h.x, h.rad + 0.4, h.z + 0.15, { color: 0xff8a2e, count: 16, speed: 5.4, up: 5.0, size: 0.3, life: 0.75, tex: 'circle_03', grav: 15 });
     R.fx.burst(h.x, h.rad + 0.3, h.z + 0.15, { color: 0xffffff, count: 10, speed: 3.4, up: 3.0, size: 0.34, life: 0.2, tex: 'glow' });
+    if (seqN >= 2) { /* 연쇄가 이어질수록 금-주황 교대 충격파 한 겹 더 */
+      R.fx.ring(h.x, h.z, { color: seqN % 2 ? 0xffd23a : 0xff6a4a, r0: 0.4, r1: rad * 0.85, life: 0.44, opacity: 0.92 });
+      R.fx.burst(h.x, h.rad + 0.5, h.z + 0.15, { color: 0xffffff, count: 10, speed: 4.6, up: 3.6, size: 0.3, life: 0.35, tex: 'spark_01' });
+    }
   }
   let k = 0;
   for (const e of R.enemies) { if (!e.alive) continue; if (Math.hypot(e.x - h.x, e.z - h.z) <= rad) { rushKillEnemy(e, 30, 0xffb24a); k++; } }
-  for (const o of R.hazards) {
-    if (o === h || !o.alive) continue; const d = Math.hypot(o.x - h.x, o.z - h.z);
-    if (o.kind === 'oak' && o.bomb && d <= RUSH_BOMB_CHAIN) { if (!R.chain) R.chain = []; R.chain.push({ h: o, t: 0.1 }); }
-    else if (o.kind === 'oak' && !o.bomb && d <= 4.6) shatterOak(o, true);
-    else if (o.kind === 'barrier' && d <= 4.6) { o.hp -= 5; o.hitT = 0.12; if (o.hp <= 0) breakBarrier(o); }
-  }
+  rushQueueBombChain(R, h);
   if (R.boss && R.boss.alive && Math.hypot(R.boss.x - h.x, R.boss.z - h.z) <= rad + 2.2) rushHitBoss({ dmg: Math.max(2, Math.round(R.boss.maxHp * 0.03)), col: 0xffb24a, x: h.x, z: h.z });
   if (k > 0) { R.bombKills = (R.bombKills || 0) + k; R.combo = (R.combo || 0) + Math.min(10, k); R.comboT = Math.max(R.comboT || 0, 2.4); R.bestCombo = Math.max(R.bestCombo || 0, R.combo); }
-  R.bombCoins = (R.bombCoins || 0) + 6 + k * 3;
-  R.score += 60 + k * 15;
-  arcadeFloat(k > 0 ? ('연쇄 폭파! ' + k + '킬 +' + (6 + k * 3) + '코인') : '폭탄 통 폭발!', '#ffb24a', true);
-  if (k > 0) rushPop('연쇄 폭파!', k + '킬 +' + (6 + k * 3) + '코인', 'boom', h.x, 1.8, h.z);
-  try { Sfx().boom && Sfx().boom(); if (k >= 6 && Sfx().jingleJackpot) Sfx().jingleJackpot(); } catch (e) {}
+  const seqCoins = seqN > 1 ? (seqN - 1) * 2 : 0;
+  const gained = 6 + k * 3 + seqCoins;
+  R.bombCoins = (R.bombCoins || 0) + gained;
+  R.score += 60 + k * 15 + (seqN - 1) * 20;
+  if (seqN >= 2) {
+    arcadeFloat('연쇄 ×' + seqN + '! ' + (k > 0 ? (k + '킬 ') : '') + '+' + gained + '코인', '#ffb24a', true);
+    rushPop('연쇄 ×' + seqN + '!', (k > 0 ? k + '킬 ' : '도미노 ') + '+' + gained + '코인', 'boom', h.x, 1.8, h.z);
+  } else {
+    arcadeFloat(k > 0 ? ('연쇄 폭파! ' + k + '킬 +' + gained + '코인') : '폭탄 통 폭발!', '#ffb24a', true);
+    if (k > 0) rushPop('연쇄 폭파!', k + '킬 +' + gained + '코인', 'boom', h.x, 1.8, h.z);
+  }
+  try { Sfx().boom && Sfx().boom(); if ((k >= 6 || seqN >= 3) && Sfx().jingleJackpot) Sfx().jingleJackpot(); } catch (e) {}
   try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([40, 30, 60]); } catch (e) {}
 }
 function shatterOak(h, rewarded){
@@ -1016,6 +1079,7 @@ function startRush(stage){
   R.barrelsExploded = 0; R.barriersBroken = 0; R.bossWarnT = 0; R.redFlash = 0; R.invulnT = 0; R.gateGuardT = 0;
   /* v100(#55629): 폭탄 통 연쇄 폭파 · 보스 피니시 슬로/코인 분수 상태 초기화 */
   R.bombsExploded = 0; R.bombKills = 0; R.bombCoins = 0; R.slowT = 0; R.finishDelay = 0; R.coinWaveT = 0; R.coinWaveN = 0;
+  R.bombSeqN = 0; R.bombSeqT = 0; R.dodgeCoins = 0; R.dodgeCount = 0; /* v108: 연쇄 폭발 시퀀스 · 보스 회피 보상 */
   if (R.coinPool) for (const _c of R.coinPool) { _c.alive = false; _c.m.visible = false; }
   R.lv = rushStartLv(stage); R.lv0 = R.lv; R.wLv = 0; R.recoil = 0; /* v84(#54541): Lv.1 약함 → 성장 · v94(?v=94 밸런스): 스테이지별 시작 레벨 하한 = 스테이지(S.8=8·S.10=10) */
   if (!R.gates) R.gates = []; if (!R.enemies) R.enemies = []; if (!R.hazards) R.hazards = [];
@@ -1040,6 +1104,7 @@ function startRush(stage){
   try { rushApplyBiome(); } catch (e) {}
   if (R.invulnRing) R.invulnRing.visible = false;
   if (R.bossTele) R.bossTele.visible = false;
+  try { rushBossTeleHide(R); } catch (e) {}
   rushApplyWeaponLook();
   /* v50(#48619): 라스트 워 스타일 원거리 시야 — 카메라 뒤로·위로, 먼 지점(-14)을 내려다본다 */
   /* v64(#52118·43365): 분대가 화면 72%에 떠서 아래 빈 돌길이 크던 구도 → 카메라를 더 가깝게(10.0, 12.0)·더 앞(-16)을 내려다보게 해 분대를 하단 HP 바 바로 위(82~85%)로 내리고 길·게이트·적이 화면을 꽉 채운다 */
@@ -1903,6 +1968,143 @@ function rushHurtPlayer(amount, label, opt){
   if (R.squadN <= 0) { finishRush(false); return true; }
   return true;
 }
+/* ================================================================ v108(#56344) T-Rex 보스 2패턴 — ① 돌진(!) ② 바닥 강타 충격파(! 원형 예고) · 회피 시 민트 POP +20코인 */
+function rushBossTeleMesh(R){
+  if (R.patLane) return;
+  try {
+    const lane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false }));
+    lane.rotation.x = -Math.PI / 2; lane.position.y = 0.09; lane.visible = false; lane.renderOrder = 5; R.scene.add(lane); R.patLane = lane;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.0, 56), new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.1; ring.visible = false; ring.renderOrder = 6; R.scene.add(ring); R.patRing = ring;
+    const fill = new THREE.Mesh(new THREE.CircleGeometry(0.9, 44), new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false }));
+    fill.rotation.x = -Math.PI / 2; fill.position.y = 0.085; fill.visible = false; fill.renderOrder = 4; R.scene.add(fill); R.patFill = fill;
+  } catch (e) {}
+}
+function rushBossTeleHide(R){
+  if (!R) return;
+  if (R.patLane && R.patLane.visible) R.patLane.visible = false;
+  if (R.patRing && R.patRing.visible) R.patRing.visible = false;
+  if (R.patFill && R.patFill.visible) R.patFill.visible = false;
+}
+function rushBossWarnPop(sub){
+  try {
+    const PP = window.CPL_POP;
+    if (PP && typeof PP.show === 'function') PP.show('!', sub, 'boom', undefined, (window.innerHeight || 700) * 0.34);
+    else arcadeFloat('! ' + sub, '#ff8a5a', true);
+  } catch (e) { try { arcadeFloat('! ' + sub, '#ff8a5a', true); } catch (e2) {} }
+}
+function rushBossDodgeReward(R, pat){
+  if (!R || R.over) return;
+  const c = RUSH_BOSS_DODGE_COINS;
+  R.dodgeCoins = (R.dodgeCoins || 0) + c; R.dodgeCount = (R.dodgeCount || 0) + 1; R.score += 40;
+  arcadeFloat('회피 성공! +' + c + '코인', '#38D9A9', true);
+  rushPop('회피!', '+' + c + '코인', 'dodge', R.squadX || 0, 1.75, 0.6);
+  if (R.fx) {
+    R.fx.ring(R.squadX || 0, 0.6, { color: 0x38d9a9, r0: 0.3, r1: 3.2, life: 0.4, opacity: 0.95 });
+    R.fx.burst(R.squadX || 0, 1.2, 0.5, { color: 0xb4f5e4, count: 14, speed: 2.8, up: 2.6, size: 0.26, life: 0.5, tex: 'star_01' });
+  }
+  try { const Sf = Sfx(); if (Sf.gemChime) Sf.gemChime(5); } catch (e) {}
+  try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(14); } catch (e) {}
+}
+function rushStartBossPattern(R, B){
+  if (!R || !B || !B.alive) return;
+  rushBossTeleMesh(R);
+  B.patIdx = (B.patIdx || 0) + 1;
+  const type = v108BossPatternType(B.patIdx);
+  const P2 = B.phase >= 2;
+  if (type === 'charge') {
+    const tx = clamp((R.squadX || 0) + rnd(-0.35, 0.35), -2.3, 2.3);
+    B.pat = { type: 'charge', phase: 'warn', t: 0, dur: RUSH_BOSS_CHARGE_WARN, x0: B.x || 0, tx: tx, resolved: false, dmg: P2 ? 5 : 4 };
+    rushBossWarnPop('T-Rex 돌진 예고!');
+    arcadeFloat('! T-Rex 돌진 예고!', '#ff8a5a', true);
+    if (R.fx) R.fx.ring(tx, 0, { color: 0xff3b30, r0: 0.6, r1: 3.0, life: 0.45, opacity: 0.9 });
+    try { const Sf = Sfx(); if (Sf.roar) Sf.roar(); } catch (e) {}
+    if (R.patRing) R.patRing.visible = false;
+    if (R.patFill) R.patFill.visible = false;
+    if (R.patLane) {
+      R.patLane.visible = true; if (R.patLane.material && R.patLane.material.color) R.patLane.material.color.setHex(0xff3b30);
+      const zs = (B.z || RUSH_BOSS_HOLD_Z) + 2.0, ze = 1.6;
+      R.patLane.position.set(tx, 0.09, (zs + ze) / 2); R.patLane.scale.set(RUSH_BOSS_CHARGE_HALFX * 2, Math.max(4, ze - zs), 1); if (R.patLane.material) R.patLane.material.opacity = 0.24;
+    }
+  } else {
+    const tx = clamp(R.squadX || 0, -4.0, 4.0);
+    const rad = P2 ? RUSH_BOSS_SLAM_R2 : RUSH_BOSS_SLAM_R;
+    B.pat = { type: 'slam', phase: 'warn', t: 0, dur: RUSH_BOSS_SLAM_WARN, tx: tx, tz: 0.7, r: rad, resolved: false, dmg: P2 ? 6 : 5 };
+    rushBossWarnPop('T-Rex 강타 예고!');
+    arcadeFloat('! 바닥 강타 예고!', '#ff8a5a', true);
+    if (R.patLane) R.patLane.visible = false;
+    if (R.patRing) { R.patRing.visible = true; R.patRing.position.set(tx, 0.1, 0.7); R.patRing.scale.set(rad, rad, 1); if (R.patRing.material && R.patRing.material.color) R.patRing.material.color.setHex(0xff3b30); if (R.patRing.material) R.patRing.material.opacity = 0.85; }
+    if (R.patFill) { R.patFill.visible = true; R.patFill.position.set(tx, 0.085, 0.7); R.patFill.scale.set(rad * 0.25, rad * 0.25, 1); if (R.patFill.material) R.patFill.material.opacity = 0.2; }
+    try { const Sf = Sfx(); if (Sf.roar) Sf.roar(); } catch (e) {}
+  }
+}
+function rushUpdateBossPattern(R, B, dt){
+  const p = B.pat; if (!p) return;
+  const squadZ = 0.7;
+  p.t += dt;
+  const u = clamp(p.t / Math.max(0.01, p.dur), 0, 1);
+  if (p.type === 'charge') {
+    if (p.phase === 'warn') {
+      const e2 = u * u * (3 - 2 * u);
+      B.x = lerp(p.x0 || 0, p.tx, e2);
+      B.z = Math.max(RUSH_BOSS_HOLD_Z - 0.8, RUSH_BOSS_HOLD_Z - 0.8 * u);
+      if (R.patLane && R.patLane.material) { R.patLane.material.opacity = 0.16 + 0.2 * u + 0.08 * Math.sin((R.t || 0) * 22); R.patLane.scale.x = RUSH_BOSS_CHARGE_HALFX * 2 * (0.9 + 0.1 * u); }
+      if (p.t >= p.dur) {
+        p.phase = 'dash'; p.t = 0; p.dur = RUSH_BOSS_CHARGE_DUR; p.z0 = B.z; p.z1 = RUSH_BOSS_CHARGE_Z;
+        if (R.patLane && R.patLane.material) R.patLane.material.opacity = 0.5;
+        if (R.fx) { R.fx.ring(B.x, B.z, { color: 0xff5a3a, r0: 1.0, r1: 7.0, life: 0.35, opacity: 0.9 }); R.fx.burst(B.x, 2.0, B.z, { color: 0xff8a5a, count: 18, speed: 4.6, up: 2.6, size: 0.36, life: 0.45, tex: 'smoke_03' }); }
+        try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(30); } catch (e) {}
+      }
+    } else if (p.phase === 'dash') {
+      const e2 = u * u * (3 - 2 * u);
+      B.z = lerp(p.z0, p.z1, e2);
+      if (!p.resolved && B.z >= RUSH_BOSS_STOP_Z) {
+        p.resolved = true;
+        if (v108BossChargeHit(R.squadX || 0, B.x)) {
+          rushHurtPlayer(p.dmg, 'T-Rex 돌진!', { shake: 0.65 });
+          if (R.squadN <= 0) { rushBossTeleHide(R); B.pat = null; return; }
+        } else {
+          rushBossDodgeReward(R, p);
+        }
+      }
+      if (p.t >= p.dur) {
+        p.phase = 'retreat'; p.t = 0; p.dur = RUSH_BOSS_CHARGE_RETREAT; p.z0 = B.z; p.x0 = B.x; rushBossTeleHide(R);
+        if (R.fx) { R.fx.ring(B.x, p.z1, { color: 0xffd23a, r0: 0.6, r1: 4.6, life: 0.35, opacity: 0.8 }); R.fx.burst(B.x, 0.8, p.z1, { color: 0xf2ead8, count: 16, speed: 3.4, up: 3.0, size: 0.34, life: 0.5, tex: 'smoke_03' }); }
+      }
+    } else {
+      const e2 = u * u * (3 - 2 * u);
+      B.z = lerp(p.z0, RUSH_BOSS_HOLD_Z, e2); B.x = lerp(p.x0 || 0, 0, e2);
+      if (p.t >= p.dur) { B.pat = null; B.patCd = (B.phase >= 2) ? 2.4 : 3.3; }
+    }
+  } else {
+    if (p.phase === 'warn') {
+      if (R.patFill) { const fs = p.r * (0.25 + 0.75 * u); R.patFill.scale.set(fs, fs, 1); if (R.patFill.material) R.patFill.material.opacity = 0.16 + 0.18 * u; }
+      if (R.patRing && R.patRing.material) R.patRing.material.opacity = 0.6 + 0.3 * Math.sin((R.t || 0) * 18);
+      if (p.t >= p.dur) {
+        p.phase = 'recover'; p.t = 0; p.dur = RUSH_BOSS_SLAM_RECOVER; p.resolved = true;
+        rushBossTeleHide(R);
+        R.hitstop = Math.max(R.hitstop || 0, 0.08); R.shake = Math.max(R.shake || 0, 0.55);
+        if (R.fx) {
+          R.fx.ring(p.tx, p.tz, { color: 0xff5a2a, r0: 0.4, r1: p.r + 0.6, life: 0.45, opacity: 1 });
+          R.fx.ring(p.tx, p.tz, { color: 0xfff3a8, r0: 0.2, r1: p.r * 0.6, life: 0.3, opacity: 0.95 });
+          R.fx.ring(p.tx, p.tz, { color: 0xffd08a, r0: 0.2, r1: 1.6, life: 0.2, opacity: 0.9 });
+          R.fx.burst(p.tx, 0.8, p.tz, { color: 0xff9a4c, count: 28, speed: 4.8, up: 3.2, size: 0.42, life: 0.55, tex: 'flame_02' });
+          R.fx.burst(p.tx, 0.6, p.tz, { color: 0x8a6a48, count: 20, speed: 4.0, up: 4.2, size: 0.34, life: 0.65, tex: 'circle_03', grav: 13 });
+        }
+        try { const Sf = Sfx(); if (Sf.boom) Sf.boom(); } catch (e) {}
+        try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([35, 25, 55]); } catch (e) {}
+        if (v108BossSlamHit(R.squadX || 0, squadZ, p.tx, p.tz, p.r)) {
+          rushHurtPlayer(p.dmg, 'T-Rex 강타!', { shake: 0.65 });
+          if (R.squadN <= 0) { B.pat = null; return; }
+        } else {
+          rushBossDodgeReward(R, p);
+        }
+      }
+    } else {
+      if (p.t >= p.dur) { B.pat = null; B.patCd = (B.phase >= 2) ? 2.2 : 3.0; }
+    }
+  }
+}
 function breakBarrier(h){
   const R = AR.rush; if (!h.alive) return; h.alive = false; h.group.visible = false; R.barriersBroken = (R.barriersBroken || 0) + 1; R.score += 30;
   if (R.fx) { R.fx.ring(h.x, h.z, { color: 0xffd08a, r0: 0.3, r1: h.halfW + 1.8, life: 0.34, opacity: 0.95 }); R.fx.burst(h.x, 0.8, h.z, { color: 0xc98a4b, count: 18, speed: 3.4, up: 2.6, size: 0.32, life: 0.5, tex: 'smoke_03' }); R.fx.burst(h.x, 1.0, h.z, { color: 0xffe066, count: 10, speed: 3.0, up: 2.2, size: 0.28, life: 0.4, tex: 'star_01' }); }
@@ -1970,6 +2172,7 @@ function updateRush(dt, input){
   if (R.invulnT > 0) R.invulnT = Math.max(0, R.invulnT - dt);
   if (R.gateGuardT > 0) R.gateGuardT = Math.max(0, R.gateGuardT - dt);
   if (R.comboT > 0) { R.comboT -= dt; if (R.comboT <= 0) R.combo = 0; }
+  if (R.bombSeqT > 0) { R.bombSeqT -= rdt; if (R.bombSeqT <= 0) { R.bombSeqT = 0; R.bombSeqN = 0; } } /* v108: 연쇄 시퀀스 창 닫힘 */
   /* v88: OVERDRIVE 지속 · 황금 오라 */
   if (R.odT > 0) { R.odT -= dt; if (R.odT <= 0) R.odT = 0; }
   { const _oa = rushOdAura(R); const _on = R.odT > 0; if (_oa) { _oa.visible = _on; if (_on) { _oa.position.set(R.squadX || 0, 0.1, 0.72); const _s = 1 + 0.1 * Math.sin(t * 11); _oa.scale.setScalar(_s); _oa.rotation.z = t * 3.0; _oa.material.opacity = 0.65 + 0.3 * Math.sin(t * 13); } } }
@@ -2318,7 +2521,7 @@ function updateRush(dt, input){
     /* v51(기준표 §7-C): 보스 HP = 예상 분대 DPS × 12~18초 — 15초 전후 쫄깃한 보스전 */
     const _dps = rushSquadDps(R); const _secs = clamp(13 + (R.stage % 4), 12, 18) * 0.88; const _bhp = Math.max(40, Math.round(_dps * _secs));
     R.bossDps = _dps; R.bossSecs = _secs; R.bossBiomeKey = R.biome ? R.biome.key : null;
-    R.boss = { alive: true, hp: _bhp, maxHp: _bhp, x: 0, z: -27, spd: 0.95 + R.stage * 0.02, phase: 1, waveT: 4.5, flashT: 0, chargeT: 0, spawnTime: null, warning: false, lastQ: 4 };
+    R.boss = { alive: true, hp: _bhp, maxHp: _bhp, x: 0, z: -27, spd: 0.95 + R.stage * 0.02, phase: 1, waveT: 4.5, flashT: 0, chargeT: 0, spawnTime: null, warning: false, lastQ: 4, patCd: 1.8, patIdx: 0, pat: null }; /* v108: 2패턴 교대 상태 */
     /* v100(#55693): 거대 보스 체구 균일 4.2× — x=y=z 1:1:1 비율 유지(찌그러짐 0) · 졸개 떼는 좌우로 퍼져 몰려온다 */
     R.bossGroup.visible = true; R.bossGroup.position.set(0, 0, -27); R.bossGroup.scale.setScalar(RUSH_BOSS_SCALE);
     /* v100(#55629·#55693): 초기 졸개 20마리 — 보스 좌우(|x| 2.35~4.0m)에 반반으로 퍼져 몰려오게(가슴 위 HP 바 뭉침 0) */
@@ -2346,11 +2549,21 @@ function updateRush(dt, input){
       R.boss.waveT -= dt;
       if (R.boss.waveT <= 0) { R.boss.waveT = 2.6; for (let k = 0; k < 8; k++) { const role = k % 2 ? 'grunt' : 'scout'; const sd = k < 4 ? -1 : 1; const bx = clamp(sd * (2.55 + (k % 4) * 0.55), -4.35, 4.35); rushSpawnEnemy(role, R.boss.z - 5.0 - (k % 4) * 1.2, bx); } arcadeFloat('랩터 떼 소환!', '#ffb24a', false); } /* v100(#55704): 4→6마리 좌우 플랭크 */
     }
-    R.boss.z += R.boss.spd * dt; R.bossGroup.position.z = R.boss.z; R.bossGroup.position.y = Math.abs(Math.sin(t * 2.8)) * 0.09; if (R.bossMixer) R.bossMixer.update(dt);
-    if (R.bossRun) { try { R.bossRun.timeScale = R.boss.warning ? 0.45 : (R.boss.phase >= 2 ? 1.35 : 1.0); } catch (e) {} }
+    /* v108(#56344): T-Rex 2패턴 교대 — ① 돌진(!) ② 바닥 강타 충격파(! 원형 예고) · 회피 성공 시 민트 POP '+20코인' */
+    if (R.boss.patCd == null) R.boss.patCd = 1.8;
+    if (!R.boss.pat) {
+      if (R.boss.z < RUSH_BOSS_HOLD_Z) R.boss.z = Math.min(RUSH_BOSS_HOLD_Z, R.boss.z + R.boss.spd * dt);
+      R.boss.x += (0 - R.boss.x) * Math.min(1, dt * 2.4);
+      R.boss.patCd -= dt;
+      if (R.boss.patCd <= 0 && R.boss.z >= RUSH_BOSS_HOLD_Z - 1.0) rushStartBossPattern(R, R.boss);
+    } else {
+      rushUpdateBossPattern(R, R.boss, dt);
+      if (R.over) return;
+    }
+    R.bossGroup.position.x = R.boss.x; R.bossGroup.position.z = R.boss.z; R.bossGroup.position.y = Math.abs(Math.sin(t * 2.8)) * 0.09; if (R.bossMixer) R.bossMixer.update(dt);
+    if (R.bossRun) { try { R.bossRun.timeScale = R.boss.pat ? ((R.boss.pat.type === 'charge' && R.boss.pat.phase === 'dash') ? 2.1 : 0.5) : (R.boss.phase >= 2 ? 1.35 : 1.0); } catch (e) {} }
     R.bossGroup.rotation.z = R.boss.flashT > 0 ? Math.sin(R.boss.flashT * 90) * 0.05 : 0;
     R.boss.flashT = Math.max(0, (R.boss.flashT || 0) - dt);
-    if (R.boss.z > RUSH_BOSS_STOP_Z) { R.boss.z = RUSH_BOSS_RESET_Z; R.bossGroup.position.z = RUSH_BOSS_RESET_Z; rushHurtPlayer(4, 'T-Rex 돌진!', { shake: 0.65 }); if (R.squadN <= 0) return; }
   }
   // 리더 펫 · 카메라(속도감 FOV/후퇴) · FX
   if (R.leader) {
@@ -2414,6 +2627,7 @@ function spawnRushCoinWave(R, n){
 }
 function killRushBoss(){
   const R = AR.rush; if (!R.boss || !R.boss.alive) return; R.boss.alive = false; R.bossDead = true; R.score += 200; R.bossGroup.visible = false;
+  R.boss.pat = null; try { rushBossTeleHide(R); } catch (e) {}
   R.hitstop = Math.max(R.hitstop || 0, 0.30); /* v84: 묵직한 처치 히트스톱 */
   /* v100(#55629): 보스 격파 피니시 — 짧은 슬로모션(0.5s) + 3D 코인 분수 2파도 + 축하 버스트, 1.05초 여운 뒤 결과 카드 */
   R.slowT = 0.5; R.finishDelay = 1.05; R.invulnT = Math.max(R.invulnT || 0, 2.0);
@@ -2442,11 +2656,11 @@ function killRushBoss(){
 function finishRush(won){
   const R = AR.rush; if (R.over) return; R.over = true; R.won = won;
   const stage = R.stage; const stars = won ? (R.bestSquad >= 24 ? 3 : R.bestSquad >= 8 ? 2 : 1) : 0;
-  const _odBonus = R.odCoins || 0; const _bombBonus = R.bombCoins || 0;
-  const coins = (won ? Math.round(28 + stage * 7 + R.bestSquad * 1.5 + R.kills * 0.4) : Math.round(8 + stage * 2 + R.kills * 0.3)) + _odBonus + _bombBonus;
+  const _odBonus = R.odCoins || 0; const _bombBonus = R.bombCoins || 0; const _dodgeBonus = R.dodgeCoins || 0; /* v108: 보스 회피 보너스 */
+  const coins = (won ? Math.round(28 + stage * 7 + R.bestSquad * 1.5 + R.kills * 0.4) : Math.round(8 + stage * 2 + R.kills * 0.3)) + _odBonus + _bombBonus + _dodgeBonus;
   const res = D.arcadeResult('rush', { win: won, stage, stars, coins, xp: 18 + stage * 3, score: R.score, maxCombo: R.bestSquad, odBonus: _odBonus, odCount: R.odCount || 0, stageBonus: won ? Math.round(stage * 7) : 0 });
-  if (res) { res.odBonus = _odBonus; res.odCount = R.odCount || 0; res.bombCoins = _bombBonus; res.stageBonus = won ? Math.round(stage * 7) : 0;
-    const _bp = []; if (_odBonus > 0) _bp.push('OVERDRIVE 코인 +' + _odBonus); if (_bombBonus > 0) _bp.push('폭탄 통 코인 +' + _bombBonus);
+  if (res) { res.odBonus = _odBonus; res.odCount = R.odCount || 0; res.bombCoins = _bombBonus; res.dodgeCoins = _dodgeBonus; res.dodgeCount = R.dodgeCount || 0; res.stageBonus = won ? Math.round(stage * 7) : 0;
+    const _bp = []; if (_odBonus > 0) _bp.push('OVERDRIVE 코인 +' + _odBonus); if (_bombBonus > 0) _bp.push('폭탄 통 코인 +' + _bombBonus); if (_dodgeBonus > 0) _bp.push('회피 코인 +' + _dodgeBonus);
     res.bonus = _bp.length ? _bp.join(' · ') : (won ? ('스테이지 보상 +' + Math.round(stage * 7) + ' 코인') : null); }
   R.result = res; AR.lastResult = res;
   try { if (won) Sfx().jingleWin && Sfx().jingleWin(); else Sfx().koCall && Sfx().koCall(); } catch (e) {}
@@ -2662,8 +2876,20 @@ function svEvoCelebrate(S, wid, opt){
   const wdef = SV_WEAPONS[wid]; if (!wdef) return; const P = S.player; const name = wdef.evo ? wdef.evo.name : wdef.ko;
   if (!(opt && opt.noBanner)) S.evoBanner = { text: '진화 완성!', name: name, t: 0, dur: 2.6, wid: wid };
   S.shake = Math.max(S.shake || 0, 0.75); S.evoFxT = 1.6;
-  if (S.fx) { for (let i = 0; i < 3; i++) S.fx.ring(P.x, P.z, { color: i === 1 ? 0xc58bff : 0xffe066, r0: 0.4, r1: 6.8 + i * 1.7, life: 0.55 + i * 0.12, opacity: 0.92 }); S.fx.burst(P.x, 1.2, P.z, { color: 0xfff2a8, count: 26, speed: 4.2, up: 2.8, size: 0.34, life: 0.65, tex: 'star_08' }); }
+  /* v108(#56344): 진화 순간 짧은 히트스톱 + 황금 버스트 + '진화!' POP(폴백 안전 가드) */
+  S.hitstopT = Math.max(S.hitstopT || 0, 0.13);
+  if (S.fx) {
+    for (let i = 0; i < 3; i++) S.fx.ring(P.x, P.z, { color: i === 1 ? 0xc58bff : 0xffe066, r0: 0.4, r1: 6.8 + i * 1.7, life: 0.55 + i * 0.12, opacity: 0.92 });
+    S.fx.ring(P.x, P.z, { color: 0xffd45e, r0: 0.6, r1: 8.6, life: 0.72, opacity: 0.95 });
+    S.fx.burst(P.x, 1.2, P.z, { color: 0xfff2a8, count: 26, speed: 4.2, up: 2.8, size: 0.34, life: 0.65, tex: 'star_08' });
+    S.fx.burst(P.x, 1.4, P.z, { color: 0xffd45e, count: 34, speed: 5.2, up: 3.4, size: 0.4, life: 0.85, tex: 'star_01' });
+  }
   if (D.Sakuga && S.scene) { W.svSak(S.scene, 'ground_slam', { x: P.x, y: 0.6, z: P.z, pal: 'impact_amber', size: 11, add: true }); W.svSak(S.scene, 'slash_cross', { x: P.x, y: 1.1, z: P.z, pal: 'impact_amber', size: 7.2, add: true }); W.svSak(S.scene, 'ko_finisher', { x: P.x, y: 2.0, z: P.z, pal: 'impact_amber', size: 6.8 }); }
+  try {
+    const PP = window.CPL_POP;
+    if (PP && typeof PP.show === 'function') PP.show('진화!', name, 'levelup');
+    else arcadeFloat('진화! ' + name, '#ffe066', true);
+  } catch (e) { try { arcadeFloat('진화! ' + name, '#ffe066', true); } catch (e2) {} }
   try { const Sf = Sfx(); if (Sf.jingleJackpot) Sf.jingleJackpot(); setTimeout(() => { try { Sf.jingleWin && Sf.jingleWin(); } catch (e) {} }, 260); } catch (e) {}
 }
 
@@ -2689,6 +2915,97 @@ function svStartFever(S){
   try { if (D.Sakuga && S.scene) { W.svSak(S.scene, 'charge_aura', { x: P.x, y: 1.1, z: P.z, pal: 'impact_amber', size: 5.4, dur: 1.0, loop: false, fade: true, add: true }); W.svSak(S.scene, 'slash_cross', { x: P.x, y: 1.2, z: P.z, pal: 'impact_amber', size: 5.2, add: true }); } } catch (e) {}
   try { const Sf = Sfx(); if (Sf.jingleJackpot) Sf.jingleJackpot(); if (Sf.victory) Sf.victory(); } catch (e) {}
   try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([24, 30, 40]); } catch (e) {}
+}
+/* ================================================================ v108(#56344) 펫 서바이벌 — 돌발 보물 상자/황금 몹 · 30초 웨이브 클라이맥스 · 진화 히트스톱 */
+function svGoldifyPool(p){
+  if (!p || !p.mats) return;
+  if (!p._goldSnap) p._goldSnap = p.mats.map(mm => ({ c: (mm.color && mm.color.getHex) ? mm.color.getHex() : null, e: (mm.emissive && mm.emissive.getHex) ? mm.emissive.getHex() : null, ei: mm.emissiveIntensity }));
+  for (const mm of p.mats) { if (mm.color && mm.color.setHex) mm.color.setHex(0xffd23a); if (mm.emissive && mm.emissive.setHex) { mm.emissive.setHex(0xaa6a00); mm.emissiveIntensity = 1.1; } }
+}
+function svRestorePoolTint(p){
+  if (!p || !p._goldSnap) return;
+  p.mats.forEach((mm, i) => { const s = p._goldSnap[i]; if (!s) return; if (mm.color && s.c != null && mm.color.setHex) mm.color.setHex(s.c); if (mm.emissive && s.e != null && mm.emissive.setHex) { mm.emissive.setHex(s.e); mm.emissiveIntensity = s.ei != null ? s.ei : 1; } });
+  p._goldSnap = null;
+}
+/* v108: 22~30초마다 반짝이는 보물 상자/황금 몹 1마리 — 처치(또는 접촉) 시 코인 분수 + 자석/폭탄/회복 1개 + '보너스!' POP */
+function svSpawnBonusMob(S){
+  if (!S || S.over) return null;
+  for (const q of S.enemies) if (q.alive && q.golden) return q;
+  const P = S.player; const a = Math.random() * TAU, r = rnd(5.5, 8.5);
+  const bx = clamp(P.x + Math.cos(a) * r, -196, 196), bz = clamp(P.z + Math.sin(a) * r, -196, 196);
+  const hp = Math.max(24, Math.round(svEstimateDps(S) * 1.6));
+  const e = svSpawnEnemy(bx, bz, { role: 'minion', hp: hp, spd: 1.05 + Math.min(0.45, (S.stage || 1) * 0.02) });
+  if (!e) return null;
+  e.golden = true; e.bonusMob = true; e.elite = false; e.dmg = 0; e._bonusGiven = false; e.sparkT = 0;
+  S.bonusFlip = (S.bonusFlip || 0) + 1;
+  e.bonusKind = (S.bonusFlip % 2) ? 'golden' : 'chest';
+  svGoldifyPool(e.pool);
+  S.bonusMob = e;
+  if (S.fx) {
+    S.fx.ring(e.x, e.z, { color: 0xffd45e, r0: 0.4, r1: 3.4, life: 0.5, opacity: 0.95 });
+    S.fx.burst(e.x, 1.0, e.z, { color: 0xffe066, count: 18, speed: 3.0, up: 2.4, size: 0.28, life: 0.55, tex: 'star_01' });
+  }
+  arcadeFloat(e.bonusKind === 'chest' ? '돌발 보물 상자 몹!' : '황금 슬라임 등장!', '#ffe033', true);
+  try { const Sf = Sfx(); if (Sf.gemChime) Sf.gemChime(6); } catch (er) {}
+  return e;
+}
+function svGrantBonus(S, e){
+  if (!S || !e || e._bonusGiven) return; e._bonusGiven = true;
+  const P = S.player;
+  const cn = 30 + (S.stage || 1) * 6 + Math.floor(Math.random() * 16);
+  try { D.game.coins = (D.game.coins || 0) + cn; if (D.trackDaily) D.trackDaily('coinsEarned', cn); } catch (er) {}
+  const sg = 5 + Math.floor((S.stage || 1) / 2);
+  try { D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + sg; } catch (er) {}
+  S.gold = (S.gold || 0) + sg;
+  /* ① 코인 분수 — 금화 파티클이 솟아오르며 떨어진다 */
+  if (S.fx) {
+    S.fx.ring(e.x, e.z, { color: 0xffd45e, r0: 0.4, r1: 5.2, life: 0.5, opacity: 0.95 });
+    S.fx.ring(e.x, e.z, { color: 0xfff3a8, r0: 0.2, r1: 2.6, life: 0.34, opacity: 0.9 });
+    S.fx.burst(e.x, 1.0, e.z, { color: 0xffd84a, count: 26, speed: 3.6, up: 6.2, size: 0.32, life: 0.9, tex: 'star_01', grav: 12 });
+    S.fx.burst(e.x, 1.0, e.z, { color: 0xffe066, count: 16, speed: 2.6, up: 4.6, size: 0.28, life: 0.8, tex: 'circle_03', grav: 13 });
+  }
+  S.shake = Math.max(S.shake || 0, 0.3);
+  /* ② 자석/폭탄/회복 중 랜덤 1개 */
+  const pick = v108SVPickBonus(Math.random);
+  let label = '';
+  if (pick === 'magnet') {
+    let mn = 0; for (const g of (S.gems || [])) if (g.alive && !g.pulled) { svPullGem(g, P); mn++; }
+    if (mn >= 5) svMagnetCleanup(S, mn); else arcadeFloat('자석! 전체 흡입 ×' + mn, '#8fd3ff', true);
+    label = '자석! 젬 ×' + mn;
+  } else if (pick === 'bomb') {
+    const rad = 5.6; const bdmg = Math.max(45, Math.round(45 + (P.lvl || 1) * 16));
+    if (S.fx) {
+      S.fx.ring(e.x, e.z, { color: 0xff8a2e, r0: 0.4, r1: rad, life: 0.45, opacity: 0.95 });
+      S.fx.ring(e.x, e.z, { color: 0xfff3a8, r0: 0.2, r1: rad * 0.55, life: 0.3, opacity: 0.9 });
+      S.fx.burst(e.x, 1.0, e.z, { color: 0xff8a3c, count: 22, speed: 4.2, up: 2.6, size: 0.36, life: 0.5, tex: 'flame_02' });
+    }
+    S.shake = Math.max(S.shake || 0, 0.4);
+    try { const Sf = Sfx(); if (Sf.boom) Sf.boom(); } catch (er) {}
+    for (const o of (S.enemies || [])) { if (o !== e && o.alive && Math.hypot(o.x - e.x, o.z - e.z) <= rad) svDamageEnemy(o, bdmg, 0xffb24a); }
+    label = '폭탄! 주변 폭파';
+  } else {
+    const heal = Math.round(P.maxHp * 0.3) + 15; P.hp = Math.min(P.maxHp, P.hp + heal);
+    if (S.fx) S.fx.burst(e.x, 1.0, e.z, { color: 0x8ce690, count: 14, speed: 2.4, up: 2.6, size: 0.26, life: 0.55, tex: 'star_01' });
+    label = '회복 +' + heal;
+  }
+  S.bonusMobsKilled = (S.bonusMobsKilled || 0) + 1;
+  S.bonusLog = { kind: e.bonusKind || 'golden', pick: pick, coins: cn, gold: sg };
+  try {
+    const PP = window.CPL_POP;
+    if (PP && typeof PP.show === 'function') PP.show('보너스!', '코인 +' + cn + ' · ' + label, 'levelup');
+    else arcadeFloat('보너스! 코인 +' + cn + ' · ' + label, '#ffe066', true);
+  } catch (er) { try { arcadeFloat('보너스! 코인 +' + cn + ' · ' + label, '#ffe066', true); } catch (er2) {} }
+  try { const Sf = Sfx(); if (Sf.jingleJackpot) Sf.jingleJackpot(); } catch (er) {}
+  try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([20, 30, 30]); } catch (er) {}
+  if (S.bonusMob === e) S.bonusMob = null;
+  if (S.bonusChestMesh) S.bonusChestMesh.visible = false;
+  S.bonusMobT = rnd(22, 30);
+}
+/* v108: 웨이브 클리어 XP 보너스 — 레벨 임계치를 넘으면 즉시 레벨업 드래프트 */
+function svAddXpBonus(S, gain){
+  if (!S || !S.player || !(gain > 0)) return;
+  const P = S.player; P.xp += gain;
+  while (P.xp >= P.xpNeed) { P.xp -= P.xpNeed; P.lvl++; P.xpNeed = svXpNeed(P.lvl); P.maxHp += 10; P.hp = Math.min(P.maxHp, P.hp + 12); S.draft = { cards: svDraftCards() }; S.paused = 'draft'; svLevelBurst(S); try { Sfx().levelup && Sfx().levelup(); } catch (e) {} break; }
 }
 function startSurvival(stage, mode, opts){
   opts = opts || {};
@@ -2727,6 +3044,10 @@ function startSurvival(stage, mode, opts){
   S.fever = 0; S.feverT = 0; S.feverCount = 0; S.feverCombo = 0; S.feverComboT = 0; S.preBossWarned = false; S._feverFxT = 0;
   S._dmgNumT = 0; S._qMul = 1; S._qAcc = 0; S._qN = 0; S._qLast = 0; try { W.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, W.quality === 'low' ? 1 : W.dprCap || 1.5)); S._basePr = W.renderer.getPixelRatio(); } catch (e) {} /* v90: 모바일 1.5 · 데스크톱 2.0 DPR 캡 */
   S.waveT = 11; S.waveN = 0; S.breaks = 0;
+  /* v108(#56344): 돌발 보너스 몹 타이머 · 30초 웨이브 클라이맥스 · 진화 히트스톱 */
+  S.hitstopT = 0; S.bonusMobT = rnd(22, 30); S.bonusMob = null; S.bonusMobsKilled = 0; S.bonusFlip = 0; S.bonusLog = null;
+  S.climaxN = 0; S.climaxWarnFor = 0; S.climax = null; S.climaxCleared = 0; S.climaxLast = null;
+  if (S.bonusChestMesh) S.bonusChestMesh.visible = false;
   if (S.breakables) S.breakables.forEach(b => { b.alive = true; b.grp.visible = true; b.grp.scale.setScalar(1); });
   S.breaksLeft = (S.breakables || []).length;
   S.cam.position.set(0, 24, 10); S.cam.lookAt(0, 0, 0); S.shake = 0;
@@ -3907,6 +4228,14 @@ function buildSurvivalScene(){
   if (!cm) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.65, 0.6), new THREE.MeshStandardMaterial({ color: 0xffc94a, metalness: 0.6, roughness: 0.3 })); m.position.y = 0.35; S.chestMesh.add(m); }
   const chGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffd45e, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); chGlow.position.y = 0.9; chGlow.scale.setScalar(3.2); S.chestMesh.add(chGlow);
   S.chestMesh.visible = false; sc.add(S.chestMesh);
+  /* v108(#56344): 돌발 보물 상자 몹 전용 3D 상자 메시 (황금빛 발광 + 흔들림) */
+  try {
+    const bg = new THREE.Group(); let bcm = null;
+    try { if (W.ASSETS.kk.chest_gold) { const o = W.cloneGltf(W.ASSETS.kk.chest_gold, { h: 1.05, center: true }); bcm = o.model; bg.add(bcm); } } catch (e) {}
+    if (!bcm) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.7, 0.65), new THREE.MeshStandardMaterial({ color: 0xffd23a, metalness: 0.65, roughness: 0.28, emissive: 0x6a4200, emissiveIntensity: 0.4 })); m.position.y = 0.38; bg.add(m); }
+    const bglow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffe066, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending })); bglow.position.y = 0.9; bglow.scale.setScalar(3.0); bg.add(bglow);
+    bg.visible = false; sc.add(bg); S.bonusChestMesh = bg;
+  } catch (e) {}
   // v9.3: 흰 박스 적 삭제 → 진짜 3D KayKit 스켈레톤 모델 풀 (미니언·전사·로그·마법사·보스)
   S.enemyCap = 58; S.enemyMesh = null; S.enemyEyes = null;
   svBuildEnemyPool(sc);
@@ -4042,6 +4371,7 @@ function svPoolTake(role){
     if (!p) { const act = cands.filter(q => q.active && !q.dying && q.enemyRef && !q.enemyRef.boss); if (!act.length) return null; const P = S.player; act.sort((a, b) => Math.hypot(b.enemyRef.x - P.x, b.enemyRef.z - P.z) - Math.hypot(a.enemyRef.x - P.x, a.enemyRef.z - P.z)); p = act[0]; if (p.enemyRef) p.enemyRef.alive = false; }
   }
   if (!p) return null;
+  if (p._goldSnap) svRestorePoolTint(p); /* v108: 황금 몹으로 물들였던 풀 재사용 전 원래 틴트 복원 */
   p.dying = false; p.dieT = 0; p.flashT = 0; p.active = true; p.group.visible = true; p.group.scale.setScalar(1);
   try { p.mixer.stopAllAction(); } catch (e) {}
   return p;
@@ -4069,6 +4399,7 @@ function svSpawnEnemy(x, z, opt){
   if (!e) return null;
   const pool = svPoolTake(role); if (!pool) return null;
   e.alive = true; e.x = x; e.z = z; e.elite = !!opt.elite && role !== 'boss'; e.boss = role === 'boss'; e.role = role; e.kind = role; e.pool = pool; pool.enemyRef = e;
+  e.golden = false; e.bonusMob = false; e.bonusKind = null; e._bonusGiven = false; e.sparkT = 0; e.climaxN = 0; /* v108: 슬롯 재사용 시 보너스/웨이브 플래그 초기화 */
   /* v53 밸런스: Lv.1 스타터(11피해) 기준 잡몹 2타·전사 3타 — minion 15~20 HP */
   e.maxHp = Math.round((opt.hp != null ? opt.hp : (RT.hp * 10 + 8 + S.stage * 1.2 + S.t * 0.28)) * S.cfg.hpMul * (e.elite ? 2.2 : 1));
   e.hp = e.maxHp; e.spd = (opt.spd != null ? opt.spd : rnd(RT.spd[0], RT.spd[1]) + S.stage * 0.014) * S.cfg.spdMul * (e.elite ? 1.08 : 1);
@@ -4131,7 +4462,7 @@ function svDamageEnemy(e, dmg, col){
     /* v88: FEVER 게이지 — 처치 + 연속 처치 콤보 보너스 (활성 중엔 정지) */
     { S.feverCombo = (S.feverCombo || 0) + 1; S.feverComboT = 2.6;
       if (!(S.feverT > 0)) { S.fever = Math.min(SV_FEVER_NEED, (S.fever || 0) + (e.boss ? 36 : e.elite ? 15 : 5 + Math.min(4, Math.floor(S.feverCombo / 4)))); if (S.fever >= SV_FEVER_NEED) svStartFever(S); } }
-    if (e.pool && !e.boss) { const pl = e.pool; pl.dying = true; pl.dieT = 0.55; pl.flashT = 0; for (const mm of pl.mats) if (mm.emissive) { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 1; } svPlay(pl, 'die', 1.7, true); }
+    if (e.pool && !e.boss) { const pl = e.pool; pl.dying = true; pl.dieT = 0.55; pl.flashT = 0; if (!e.golden) for (const mm of pl.mats) if (mm.emissive) { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 1; } svPlay(pl, 'die', 1.7, true); }
     else if (e.pool) { const pl = e.pool; pl.dying = true; pl.dieT = 0.8; svPlay(pl, 'die', 1.1, true); }
     // 뼈다귀 파편 퍼프
     if (S.fx) S.fx.burst(e.x, 0.8, e.z, { color: 0xf2ead8, count: e.boss ? 22 : 6, speed: e.boss ? 3.4 : 2.2, up: 2.0, size: e.boss ? 0.34 : 0.24, life: 0.45, tex: 'smoke_03' });
@@ -4151,6 +4482,8 @@ function svDamageEnemy(e, dmg, col){
     for (const o of S.enemies) { if (o.alive && o !== e) { const dx = o.x - e.x, dz = o.z - e.z, dd = Math.hypot(dx, dz); if (dd < 1.9 && dd > 0.01) { const psh = (1 - dd / 1.9) * 0.9; o.x += dx / dd * psh; o.z += dz / dd * psh; } } }
     if (e.boss) { S.bossKills++; S.boss = null; S.bossFinal = false; S.bossGroup.visible = false; if (D.Sakuga && S.bossAuraSp) { try { D.Sakuga.remove(S.bossAuraSp); } catch (er) {} S.bossAuraSp = null; } spawnChestAt(e.x, e.z, true); arcadeFloat('보스 격파! 보물 상자!', '#ffe033', true); let sweep = 0; for (const gg of S.gems) if (gg.alive && !gg.pulled) { svPullGem(gg, S.player); sweep++; } if (sweep >= 5) svMagnetCleanup(S, sweep); else if (sweep) arcadeFloat('자석 대청소! ×' + sweep, '#8fd3ff', true); svDropFood(e.x, e.z, true); }
     else if (e.elite && Math.random() < 0.3 + (S.passives.clover || 0) * 0.18) svDropFood(e.x, e.z, false);
+    /* v108(#56344): 돌발 보물 상자/황금 몹 처치 → 코인 분수 + 자석/폭탄/회복 1개 + '보너스!' POP */
+    if (e.golden) svGrantBonus(S, e);
     // v9.4: 폭탄 해골 자폭 — 주변 적에게 연쇄 폭발 피해
     if (e.role === 'bomber') {
       const bd = Math.round(e.maxHp * 1.8 + 14);
@@ -4473,6 +4806,8 @@ function updateSurvival(dt, input){
   S.damageFlash = Math.max(0, S.damageFlash - dt);
   if (S.over) { if (S.pool) svUpdateModels(dt); updateSurvivalInstances(); if (S.fx) S.fx.update(dt); return; }
   if (S.paused) { if (S.fx) S.fx.update(dt * 0.2); updateSurvivalInstances(); updateSurvivalCamera(dt); return; }
+  /* v108(#56344): 진화 등 짧은 히트스톱 — 실시간 타이머만 먼저 감소, 시뮬레이션 dt 0.15× */
+  if (S.hitstopT > 0) { const _rdt0 = dt; S.hitstopT = Math.max(0, S.hitstopT - _rdt0); dt *= 0.15; }
   S.t += dt; AR.t += dt;
   /* v88: FEVER 지속·게이지 콤보 감쇠 · 황금 오라 */
   if (S.feverT > 0) { S.feverT -= dt; if (S.feverT <= 0) S.feverT = 0; }
@@ -4484,6 +4819,52 @@ function updateSurvival(dt, input){
   if (S.events) for (const ev of S.events) { if (!ev.done && S.t >= ev.t) { ev.done = true; svStartEvent(ev, S); } }
   if (S.banner) { S.banner.t += dt; if (S.banner.t >= S.banner.dur) S.banner = null; }
   if (S.evoBanner) { S.evoBanner.t += dt; if (S.evoBanner.t >= S.evoBanner.dur) S.evoBanner = null; }
+  /* v108(#56344): 30초 웨이브 클라이맥스 — 4초 전 '웨이브 N!' 1줄 토스트 예고 → 적 러시 → 전멸 시 XP·코인 보너스 */
+  {
+    if (S.climaxN == null) S.climaxN = 0;
+    if (S.climaxWarnFor == null) S.climaxWarnFor = 0;
+    const _cNext = S.climaxN + 1, _cAt = v108SVClimaxNextAt(_cNext);
+    if (!S.climax && S.climaxWarnFor < _cNext && S.t >= _cAt - 4) {
+      S.climaxWarnFor = _cNext;
+      if (!S.evoBanner) S.banner = { text: '웨이브 ' + _cNext + '!', sub: '', kind: 'wave', t: 0, dur: 4 };
+      if (S.fx) S.fx.ring(P.x, P.z, { color: 0xff9a7a, r0: 2.0, r1: 6.5, life: 0.5, opacity: 0.6 });
+      try { const Sf = Sfx(); if (Sf.bell) Sf.bell(); } catch (e) {}
+    }
+    if (!S.climax && S.climaxN < _cNext && S.t >= _cAt) {
+      S.climaxN = _cNext;
+      const _total = v108SVWaveSpawnCount(_cNext, S.stage);
+      const a0 = Math.random() * TAU; let _made = 0;
+      for (let k = 0; k < _total; k++) {
+        const a = a0 + k * (TAU / _total), rr = (k % 2) ? 13.5 : 16.5;
+        const e = svSpawnEnemy(clamp(P.x + Math.cos(a) * rr, -198, 198), clamp(P.z + Math.sin(a) * rr, -198, 198), { role: k % 5 === 0 ? 'rogue' : (k % 4 === 0 ? 'warrior' : 'minion'), elite: _cNext >= 2 && k === 0 });
+        if (e) { e.climaxN = _cNext; _made++; }
+      }
+      if (_made > 0) {
+        S.climax = { n: _cNext, t: 0, dur: 16, total: _made };
+        S.shake = Math.max(S.shake || 0, 0.3);
+        if (S.fx) { S.fx.ring(P.x, P.z, { color: 0xff7a5a, r0: 0.6, r1: 8.5, life: 0.6, opacity: 0.95 }); S.fx.burst(P.x, 1.2, P.z, { color: 0xffb24a, count: 20, speed: 4.2, up: 2.6, size: 0.32, life: 0.6, tex: 'star_01' }); }
+        arcadeFloat('웨이브 ' + _cNext + ' 시작!', '#ff9a7a', true);
+        try { const Sf = Sfx(); if (Sf.roar) Sf.roar(); } catch (e) {}
+      }
+    }
+    if (S.climax) {
+      S.climax.t += dt;
+      let _aliveW = 0;
+      for (const e of S.enemies) if (e.alive && e.climaxN === S.climax.n) _aliveW++;
+      if (_aliveW === 0) {
+        const _n = S.climax.n; const _b = v108SVWaveBonus(_n);
+        S.climax = null; S.climaxCleared = (S.climaxCleared || 0) + 1; S.climaxLast = { n: _n, xp: _b.xp, coin: _b.coin, gold: _b.gold };
+        try { D.game.coins = (D.game.coins || 0) + _b.coin; if (D.trackDaily) D.trackDaily('coinsEarned', _b.coin); D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + _b.gold; } catch (e) {}
+        S.gold = (S.gold || 0) + _b.gold;
+        svAddXpBonus(S, _b.xp);
+        arcadeFloat('웨이브 ' + _n + ' 클리어! XP +' + _b.xp + ' · 코인 +' + _b.coin, '#ffe066', true);
+        if (!S.paused) S.banner = { text: '웨이브 ' + _n + ' 클리어!', sub: 'XP +' + _b.xp + ' · 코인 +' + _b.coin, kind: 'wave', t: 0, dur: 1.8 };
+        if (S.fx) { S.fx.ring(P.x, P.z, { color: 0xffe066, r0: 0.4, r1: 5.4, life: 0.5, opacity: 0.9 }); S.fx.burst(P.x, 1.1, P.z, { color: 0xffe066, count: 18, speed: 3.6, up: 3.2, size: 0.3, life: 0.6, tex: 'star_01' }); }
+        try { const Sf = Sfx(); if (Sf.jingleJackpot) Sf.jingleJackpot(); } catch (e) {}
+        try { const PP = window.CPL_POP; if (PP && typeof PP.show === 'function') PP.show('클리어!', '웨이브 ' + _n + ' · +XP ' + _b.xp, 'crit'); } catch (e) {}
+      } else if (S.climax.t >= S.climax.dur) { S.climax = null; }
+    }
+  }
   if (S.magnetFxT > 0) S.magnetFxT -= dt;
   // 시간 제한 / 이벤트 제안 — v51(기준표 §8): 3분 종료 30초 전(2:30) '이어서 계속하기' 팝업 보장
   const _offerAt = S.mode === 'quick' ? Math.max(1, S.limit - 30) : S.limit;
@@ -4773,7 +5154,8 @@ function updateSurvival(dt, input){
     e.x = clamp(e.x, -199, 199); e.z = clamp(e.z, -198, 198); // v10.8: z ±119 스테일 경계 → 플레이어 이동 한계 ±198 과 동일
     svCollide(e, e.boss ? 2.3 : 0.42); /* v10.10(?v=41): 적도 돌·기둥·비석을 통과하지 못함 */
     if (e.touchCd > 0) e.touchCd -= dt;
-    if (d < (e.boss ? 3.8 : 0.72) && e.touchCd <= 0 && !ranged) { e.touchCd = 0.7; svDamagePlayer(e.dmg || (e.boss ? 18 : 8)); if (e.boss) { e.x -= mx * 2.0; e.z -= mz * 2.0; } if (e.pool) { e.atkT = 0.4; svPlay(e.pool, 'atk', 1.6, true); } }
+    if (e.golden) { if (d < 1.25) { e.touchCd = 0.5; svDamageEnemy(e, e.maxHp + 999, 0xffe066); } } /* v108: 황금 몹/보물 상자 몹은 접촉 시 자동 획득(피해 0) */
+    else if (d < (e.boss ? 3.8 : 0.72) && e.touchCd <= 0 && !ranged) { e.touchCd = 0.7; svDamagePlayer(e.dmg || (e.boss ? 18 : 8)); if (e.boss) { e.x -= mx * 2.0; e.z -= mz * 2.0; } if (e.pool) { e.atkT = 0.4; svPlay(e.pool, 'atk', 1.6, true); } }
     if (e.atkT > 0) { e.atkT -= dt; if (e.atkT <= 0 && e.pool && !e.pool.dying) svPlay(e.pool, 'run', 0.9 + Math.min(0.6, e.spd * 0.12)); }
   }
   // 적 마법탄 이동 · 피격
@@ -4788,6 +5170,26 @@ function updateSurvival(dt, input){
     if (Math.hypot(P.x - S.chest.x, P.z - S.chest.z) < 1.1) { S.paused = 'chest'; S.chestT0 = S.t; try { Sfx().casinoSpin && Sfx().casinoSpin(); } catch (e) {} }
     else if (S.chest.t <= 0) { S.chest = null; S.chestMesh.visible = false; }
   } else { S.chestT -= dt; if (S.chestT <= 0 && S.t > 20) { S.chestT = rnd(42, 58); const a = Math.random() * TAU, r = rnd(3, 8); spawnChestAt(clamp(P.x + Math.cos(a) * r, -196, 196), clamp(P.z + Math.sin(a) * r, -196, 196), false); } } // v10.8: z 상한 11 스테일 클램프 → ±196
+  /* v108(#56344): 22~30초마다 돌발 보물 상자/황금 몹 1마리 스폰 · 반짝임 · 상자 몹 메시 추적 */
+  if (S.bonusMobT == null) S.bonusMobT = rnd(22, 30);
+  S.bonusMobT -= dt;
+  if (S.bonusMobT <= 0) {
+    let _hasGold = false; for (const e2 of S.enemies) if (e2.alive && e2.golden) { _hasGold = true; break; }
+    if (_hasGold) S.bonusMobT = 3;
+    else { const _gm = svSpawnBonusMob(S); S.bonusMobT = _gm ? rnd(22, 30) : 3; }
+  }
+  for (const e of S.enemies) {
+    if (!e.alive || !e.golden) continue;
+    e.lifeT = (e.lifeT || 0) + dt;
+    if (e.lifeT > 40) { e.alive = false; if (S.bonusMob === e) S.bonusMob = null; if (S.bonusChestMesh) S.bonusChestMesh.visible = false; S.bonusMobT = rnd(22, 30); continue; }
+    e.sparkT = (e.sparkT || 0) - dt;
+    if (e.sparkT <= 0) { e.sparkT = 0.11; if (S.fx) S.fx.burst(e.x + rnd(-0.45, 0.45), 1.0 + rnd(0, 0.6), e.z + rnd(-0.45, 0.45), { color: 0xffe066, count: 1, speed: 0.5, up: 0.9, size: 0.24, life: 0.45, tex: 'star_01' }); }
+  }
+  if (S.bonusChestMesh) {
+    const _bm = (S.bonusMob && S.bonusMob.alive && S.bonusMob.golden && S.bonusMob.bonusKind === 'chest') ? S.bonusMob : null;
+    if (_bm) { S.bonusChestMesh.visible = true; S.bonusChestMesh.position.set(_bm.x, Math.abs(Math.sin(S.t * 6)) * 0.22 + 0.05, _bm.z); S.bonusChestMesh.rotation.y = Math.sin(S.t * 2.4) * 0.3; }
+    else if (S.bonusChestMesh.visible) S.bonusChestMesh.visible = false;
+  }
   // v10.5: 버프 음식 픽업 (황금 붕어빵 · 매운 구이 · 달빛 수프)
   if (S.foods && S.foods.length) {
     for (let i = S.foods.length - 1; i >= 0; i--) {
@@ -4911,20 +5313,21 @@ function svUpdateModels(dt){
   const S = AR.sv; if (!S.pool) return; const P = S.player; const t = S.t;
   for (const p of S.pool) {
     if (!p.active) { if (p.group.visible) p.group.visible = false; continue; }
-    if (p.dying) { p.dieT -= dt; if (p.dieT > 0) { p.group.position.y = Math.max(0, p.group.position.y - dt * 0.6); p.mixer.update(dt); } else { p.dying = false; p.active = false; p.group.visible = false; p.group.position.y = 0; if (p.enemyRef) p.enemyRef.pool = null; } continue; }
+    if (p.dying) { p.dieT -= dt; if (p.dieT > 0) { p.group.position.y = Math.max(0, p.group.position.y - dt * 0.6); p.mixer.update(dt); } else { p.dying = false; p.active = false; p.group.visible = false; p.group.position.y = 0; if (p._goldSnap) svRestorePoolTint(p); if (p.enemyRef) p.enemyRef.pool = null; } continue; }
     const e = p.enemyRef; if (!e || !e.alive) { p.active = false; p.group.visible = false; continue; }
+    if (e.golden && e.bonusKind === 'chest') { if (p.group.visible) p.group.visible = false; continue; } /* v108: 보물 상자 몹은 3D 상자 메시(bonusChestMesh)로 표시 */
     /* v44 최적화: 화면 밖(>30m) 스켈레톤은 그리기/애니메이션 스킵 + 적이 많으면 애니메이션 30Hz 격프레임 갱신 */
     const _edx = e.x - P.x, _edz = e.z - P.z; const _far = (_edx * _edx + _edz * _edz) > 900;
     if (p.group.visible === _far) p.group.visible = !_far;
     if (_far) { p._mdAcc = 0; continue; }
-    const sc = e.elite ? 1.28 : 1; /* boss 는 모델 자체 h 6.4m */
+    const sc = e.elite ? 1.28 : (e.golden ? 1.26 : 1); /* boss 는 모델 자체 h 6.4m */
     p.group.position.set(e.x, 0, e.z);
-    const scNow = e.role === 'bomber' ? sc * (1 + 0.09 * Math.sin(t * 13 + (e.ph || 0))) : (e.role === 'boss' ? sc * (1 + 0.03 * Math.sin(t * 4)) : sc);
+    const scNow = e.role === 'bomber' ? sc * (1 + 0.09 * Math.sin(t * 13 + (e.ph || 0))) : (e.golden ? sc * (1 + 0.07 * Math.sin(t * 10 + (e.ph || 0))) : (e.role === 'boss' ? sc * (1 + 0.03 * Math.sin(t * 4)) : sc));
     if (Math.abs(p.group.scale.x - scNow) > 0.002) p.group.scale.setScalar(scNow);
     if (p.glowSp && (e.role === 'bomber' || e.role === 'boss' || e.role === 'mage')) p.glowSp.material.opacity = (e.role === 'boss' ? 0.6 : 0.45) + 0.3 * Math.sin(t * (e.role === 'bomber' ? 13 : 5) + (e.ph || 0));
     const face = Math.atan2(P.x - e.x, P.z - e.z); p.group.rotation.y = face;
     if ((S._aliveCount || 0) > 26) { p._mdAcc = (p._mdAcc || 0) + dt; if (p._mdAcc >= 0.033) { p.mixer.update(p._mdAcc); p._mdAcc = 0; } } else { p.mixer.update(dt); }
-    if (p.flashT > 0) { p.flashT -= dt; if (p.flashT <= 0) for (const mm of p.mats) if (mm.emissive) { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 1; } }
+    if (p.flashT > 0) { p.flashT -= dt; if (p.flashT <= 0) { if (e.golden) { for (const mm of p.mats) if (mm.emissive) { mm.emissive.setHex(0xaa6a00); mm.emissiveIntensity = 1.1; } } else for (const mm of p.mats) if (mm.emissive) { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 1; } } }
   }
   // 직선 투사체(단검·화살) 비주얼
   if (S.projMesh) {
@@ -5126,7 +5529,7 @@ W.updateArcade = function(dt, input){
 W.arcadeHud = function(){
   const out = { active: AR.active, floats: AR.floats.map(f => ({ id: f.id || 0, text: f.text, color: f.color, big: f.big, t: +f.t.toFixed(2) })) };
   if (AR.active === 'rush' && AR.rush.cfg) {
-    const R = AR.rush; out.rush = { squad: R.squadN, bestSquad: R.bestSquad, lv: R.lv || 1, wLv: R.wLv || 0, traveled: Math.round(R.traveled), length: R.cfg.length, progress: +clamp(R.traveled / R.cfg.length, 0, 1).toFixed(3), score: R.score, kills: R.kills, over: R.over, won: R.won, stage: R.stage, leaderScale: R.leader && R.leader.group ? +(+R.leader.group.scale.x).toFixed(3) : null, squadScale: (R.squadPool && R.squadPool[0] && R.squadPool[0].pet && R.squadPool[0].pet.group) ? +(+R.squadPool[0].pet.group.scale.x).toFixed(3) : null, squadVisible: (R.squadPool || []).filter(q => q.pet && q.pet.group && q.pet.group.visible).length, boss: R.boss ? { hp: Math.round(R.boss.hp), maxHp: Math.round(R.boss.maxHp), phase: R.boss.phase || 1, warning: !!R.boss.warning } : null, bossSpawned: R.bossSpawned, gates: R.gates.length, enemies: R.enemies.filter(e => e.alive).length, leaderKey: R.leaderKey || null, weapon: R.weapon || null, weaponName: R.weaponName || null, speedMul: +(R.speedMul || 0).toFixed(3), hazards: (R.hazards || []).length, redFlash: +(R.redFlash || 0).toFixed(2), invulnT: +(R.invulnT || 0).toFixed(2), biome: R.biome ? R.biome.key : null, biomeKo: R.biome ? R.biome.ko : null, od: { p: Math.min(100, Math.round(R.od || 0)), on: R.odT > 0, t: +Math.max(0, R.odT || 0).toFixed(2), dur: RUSH_OD_DUR, count: R.odCount || 0, coins: R.odCoins || 0 } };
+    const R = AR.rush; out.rush = { squad: R.squadN, bestSquad: R.bestSquad, lv: R.lv || 1, wLv: R.wLv || 0, traveled: Math.round(R.traveled), length: R.cfg.length, progress: +clamp(R.traveled / R.cfg.length, 0, 1).toFixed(3), score: R.score, kills: R.kills, over: R.over, won: R.won, stage: R.stage, leaderScale: R.leader && R.leader.group ? +(+R.leader.group.scale.x).toFixed(3) : null, squadScale: (R.squadPool && R.squadPool[0] && R.squadPool[0].pet && R.squadPool[0].pet.group) ? +(+R.squadPool[0].pet.group.scale.x).toFixed(3) : null, squadVisible: (R.squadPool || []).filter(q => q.pet && q.pet.group && q.pet.group.visible).length, boss: R.boss ? { hp: Math.round(R.boss.hp), maxHp: Math.round(R.boss.maxHp), phase: R.boss.phase || 1, warning: !!R.boss.warning, x: +(R.boss.x || 0).toFixed(2), z: +R.boss.z.toFixed(2), pat: R.boss.pat ? { type: R.boss.pat.type, phase: R.boss.pat.phase, t: +R.boss.pat.t.toFixed(2), tx: +(R.boss.pat.tx || 0).toFixed(2) } : null } : null, bombChain: R.bombSeqN || 0, dodgeCoins: R.dodgeCoins || 0, bossSpawned: R.bossSpawned, gates: R.gates.length, enemies: R.enemies.filter(e => e.alive).length, leaderKey: R.leaderKey || null, weapon: R.weapon || null, weaponName: R.weaponName || null, speedMul: +(R.speedMul || 0).toFixed(3), hazards: (R.hazards || []).length, redFlash: +(R.redFlash || 0).toFixed(2), invulnT: +(R.invulnT || 0).toFixed(2), biome: R.biome ? R.biome.key : null, biomeKo: R.biome ? R.biome.ko : null, od: { p: Math.min(100, Math.round(R.od || 0)), on: R.odT > 0, t: +Math.max(0, R.odT || 0).toFixed(2), dur: RUSH_OD_DUR, count: R.odCount || 0, coins: R.odCoins || 0 } };
   } else if (AR.active === 'petdoku' && AR.pd) {
     const p = AR.pd; out.petdoku = { stage: p.stage, n: p.n, grid: p.grid.slice(), regions: p.regions, mistakes: p.mistakes, hints: p.hints, time: +p.time.toFixed(1), done: p.done, won: p.won, stars: p.stars, par: p.par, solution: p.solution, lastReason: p.lastReason, cell: p.cell };
   } else if (AR.active === 'survival' && AR.sv.cfg) {
@@ -5140,7 +5543,7 @@ W.arcadeHud = function(){
       weapons: S.weapons.map(w => ({ id: w.id, lvl: w.lvl, evolved: !!w.evolved, ko: w.evolved ? SV_WEAPONS[w.id].evo.name : SV_WEAPONS[w.id].ko })), passives: Object.assign({}, S.passives),
       paused: S.paused, draft: S.draft ? S.draft.cards : null, chest: S.chest ? { x: +S.chest.x.toFixed(1), z: +S.chest.z.toFixed(1), t: +S.chest.t.toFixed(1), jackpot: S.chest.jackpot } : null, lastChest: S.lastChest || null,
       offer: S.offer, boss: S.boss ? { hp: Math.max(0, Math.round(S.boss.hp)), maxHp: Math.round(S.boss.maxHp), final: !!S.boss.bossFinal, name: S.bossName || null } : null, bossFinal: !!S.bossFinal, bossCam: +(S.bossCam || 0).toFixed(2), bossDps: S.bossDps || null, bossSecs: S.bossSecs || null, bossBase: S.bossBase || null, bossLvl: S.bossLvl || null, sakuga: D.Sakuga ? D.Sakuga.effect.length : 0, foods: (S.foods || []).map(f => ({ kind: f.kind, x: +f.x.toFixed(1), z: +f.z.toFixed(1) })), buff: S.buffT > 0 ? { kind: S.buffKind, name: S.buffName, t: +S.buffT.toFixed(1) } : null, bossKills: S.bossKills, revived: S.revived, over: S.over, won: S.won, damageFlash: +S.damageFlash.toFixed(2),
-      enemiesAlive: S.enemies.filter(e => e.alive).length, projectiles: S.projectiles.length, zones: S.fxZones.length, chestsOpened: S.chests, enemyCap: S.enemyCap, gemCap: S.gemCap, enemyInstances: S._aliveCount || 0, breaks: S.breaks || 0, breakablesLeft: S.breaksLeft != null ? S.breaksLeft : (S.breakables || []).filter(b => b.alive).length, waveN: S.waveN || 0, cls: S.cls, starter: S.starter ? { cls: S.starter.cls, ko: S.starter.ko, weapon: S.starter.weapon, wname: S.starter.wname, bonus: S.starter.bonus } : null, crits: S.crits || 0, poolActive: (S.pool || []).filter(p => p.active).length, skeletonReady: !!(W.ASSETS.skeletons && W.ASSETS.skeletons.minion) };
+      enemiesAlive: S.enemies.filter(e => e.alive).length, projectiles: S.projectiles.length, zones: S.fxZones.length, chestsOpened: S.chests, enemyCap: S.enemyCap, gemCap: S.gemCap, enemyInstances: S._aliveCount || 0, breaks: S.breaks || 0, breakablesLeft: S.breaksLeft != null ? S.breaksLeft : (S.breakables || []).filter(b => b.alive).length, waveN: S.waveN || 0, climax: S.climax ? { n: S.climax.n, t: +S.climax.t.toFixed(1), total: S.climax.total } : null, climaxN: S.climaxN || 0, climaxCleared: S.climaxCleared || 0, climaxLast: S.climaxLast || null, bonusMob: (S.bonusMob && S.bonusMob.alive) ? { kind: S.bonusMob.bonusKind || 'golden', hp: Math.max(0, Math.round(S.bonusMob.hp)), maxHp: S.bonusMob.maxHp, x: +S.bonusMob.x.toFixed(1), z: +S.bonusMob.z.toFixed(1) } : null, bonusMobsKilled: S.bonusMobsKilled || 0, bonusLast: S.bonusLog || null, hitstopT: +(S.hitstopT || 0).toFixed(2), cls: S.cls, starter: S.starter ? { cls: S.starter.cls, ko: S.starter.ko, weapon: S.starter.weapon, wname: S.starter.wname, bonus: S.starter.bonus } : null, crits: S.crits || 0, poolActive: (S.pool || []).filter(p => p.active).length, skeletonReady: !!(W.ASSETS.skeletons && W.ASSETS.skeletons.minion) };
     }
     out.survival = S._hudSnap;
   } else if (AR.active === 'match3' && W.match3Hud) {
@@ -5156,9 +5559,9 @@ W.arcadeState = function(){
   return {
     active: AR.active, stage: AR.stage, mode: AR.mode, t: +AR.t.toFixed(2), paused: AR.paused, lastResult: AR.lastResult,
     hot: D.arcadeHotInfo(), master: { lv: D.game.arcade.master.lv, xp: D.game.arcade.master.xp, need: D.arcadeMasterNeed(D.game.arcade.master.lv), bonus: +D.arcadeMasterBonus().toFixed(2) },
-    hud: W.arcadeHud(), rush: AR.active === 'rush' && AR.rush.cfg ? { squadN: AR.rush.squadN, bestSquad: AR.rush.bestSquad, traveled: AR.rush.traveled, length: AR.rush.cfg.length, speedMul: +(AR.rush.speedMul || 0).toFixed(3), progress: +(AR.rush.progress || 0).toFixed(3), scrollSpeed: +(AR.rush.scrollSpeed || 0).toFixed(2), kills: AR.rush.kills, score: AR.rush.score, weaponName: AR.rush.weaponName || null, hitstop: +(AR.rush.hitstop || 0).toFixed(3), bossWarnT: +(AR.rush.bossWarnT || 0).toFixed(2), barriersBroken: AR.rush.barriersBroken || 0, barrelsExploded: AR.rush.barrelsExploded || 0, planIdx: AR.rush.planIdx || 0, planTotal: (AR.rush.plan || []).length, gateTotal: AR.rush.gateTotal || 0, hazardTotal: AR.rush.hazardTotal || 0, hazards: (AR.rush.hazards || []).map(h => ({ kind: h.kind, x: +h.x.toFixed(2), z: +h.z.toFixed(1), halfW: +h.halfW.toFixed(2), hp: h.hp, maxHp: h.maxHp, alive: h.alive, passed: h.passed })), enemies: (function(){ var m = {}; var arr = []; AR.rush.enemies.forEach(e => { if (!e.alive) return; m[e.role] = (m[e.role] || 0) + 1; arr.push({ role: e.role, x: +e.x.toFixed(2), z: +e.z.toFixed(1), hp: e.hp, maxHp: e.maxHp, spd: +e.spd.toFixed(2), elite: !!e.elite, chargeT: +(e.chargeT || 0).toFixed(2), kb: +(e.kb || 0).toFixed(2) }); }); return arr; })(), enemyRoles: (function(){ var m = {}; AR.rush.enemies.forEach(e => { if (e.alive) m[e.role] = (m[e.role] || 0) + 1; }); return m; })(), gates: AR.rush.gates.map(g => ({ z: +g.z.toFixed(1), a: g.a, b: g.b, x1: g.x1, x2: g.x2, passed: g.passed, moving: !!g.moving, mx: +(g.mx || 0).toFixed(2), tag: g.tag || null })), bulletsAlive: AR.rush.bullets.filter(b => b.alive).length, weapon: AR.rush.weapon || null, bulletStreams: AR.rush.bulletStreams || 0, bulletOx: (function(){ const seen = {}; AR.rush.bullets.forEach(b => { if (b.alive) seen[(+b.ox).toFixed(2)] = 1; }); return Object.keys(seen).map(Number); })(), bulletKinds: (function(){ const m = {}; AR.rush.bullets.forEach(b => { if (b.alive) { const k = b.kind || 'orb'; m[k] = (m[k] || 0) + 1; } }); return m; })(), enemiesAlive: AR.rush.enemies.filter(e => e.alive).length, over: AR.rush.over, won: AR.rush.won, result: AR.rush.result, cam: AR.rush.cam.position.toArray().map(v => +v.toFixed(2)), instanced: { squad: (AR.rush.squadPool || []).filter(q => q.pet.group.visible).length, enemies: (AR.rush.epool || []).filter(q => q.active).length, bullets: AR.rush.bulletMesh ? AR.rush.bulletMesh.count : 0 }, boss: AR.rush.boss ? { hp: Math.round(AR.rush.boss.hp), maxHp: Math.round(AR.rush.boss.maxHp), phase: AR.rush.boss.phase || 1 } : null, biome: AR.rush.biome ? AR.rush.biome.key : null, biomeKo: AR.rush.biome ? AR.rush.biome.ko : null, od: { p: Math.min(100, Math.round(AR.rush.od || 0)), on: AR.rush.odT > 0, t: +Math.max(0, AR.rush.odT || 0).toFixed(2), count: AR.rush.odCount || 0, coins: AR.rush.odCoins || 0 }, bossCam: +(AR.rush.bossCam || 0).toFixed(2), bossDps: AR.rush.bossDps || null, bossSecs: AR.rush.bossSecs || null, leaderWeapon: (AR.rush.leader && AR.rush.leader._rushWKey) || null, shotPool: (AR.rush.shotPool || []).filter(q => q.grp && q.grp.visible).length, shotsAlive: (AR.rush.shots || []).filter(s => s.alive).length, redFlash: +(AR.rush.redFlash || 0).toFixed(2), invulnT: +(AR.rush.invulnT || 0).toFixed(2), enemiesByRole: (function(){ const m = {}; AR.rush.enemies.forEach(e => { if (e.alive) m[e.role] = (m[e.role] || 0) + 1; }); return m; })() } : null,
+    hud: W.arcadeHud(), rush: AR.active === 'rush' && AR.rush.cfg ? { squadN: AR.rush.squadN, bestSquad: AR.rush.bestSquad, traveled: AR.rush.traveled, length: AR.rush.cfg.length, speedMul: +(AR.rush.speedMul || 0).toFixed(3), progress: +(AR.rush.progress || 0).toFixed(3), scrollSpeed: +(AR.rush.scrollSpeed || 0).toFixed(2), kills: AR.rush.kills, score: AR.rush.score, weaponName: AR.rush.weaponName || null, hitstop: +(AR.rush.hitstop || 0).toFixed(3), bossWarnT: +(AR.rush.bossWarnT || 0).toFixed(2), barriersBroken: AR.rush.barriersBroken || 0, barrelsExploded: AR.rush.barrelsExploded || 0, bombsExploded: AR.rush.bombsExploded || 0, bombSeqN: AR.rush.bombSeqN || 0, dodgeCoins: AR.rush.dodgeCoins || 0, dodgeCount: AR.rush.dodgeCount || 0, bossPat: (AR.rush.boss && AR.rush.boss.pat) ? { type: AR.rush.boss.pat.type, phase: AR.rush.boss.pat.phase, t: +AR.rush.boss.pat.t.toFixed(2), tx: +(AR.rush.boss.pat.tx || 0).toFixed(2), x: +(AR.rush.boss.x || 0).toFixed(2), z: +AR.rush.boss.z.toFixed(2) } : null, planIdx: AR.rush.planIdx || 0, planTotal: (AR.rush.plan || []).length, gateTotal: AR.rush.gateTotal || 0, hazardTotal: AR.rush.hazardTotal || 0, hazards: (AR.rush.hazards || []).map(h => ({ kind: h.kind, x: +h.x.toFixed(2), z: +h.z.toFixed(1), halfW: +h.halfW.toFixed(2), hp: h.hp, maxHp: h.maxHp, alive: h.alive, passed: h.passed })), enemies: (function(){ var m = {}; var arr = []; AR.rush.enemies.forEach(e => { if (!e.alive) return; m[e.role] = (m[e.role] || 0) + 1; arr.push({ role: e.role, x: +e.x.toFixed(2), z: +e.z.toFixed(1), hp: e.hp, maxHp: e.maxHp, spd: +e.spd.toFixed(2), elite: !!e.elite, chargeT: +(e.chargeT || 0).toFixed(2), kb: +(e.kb || 0).toFixed(2) }); }); return arr; })(), enemyRoles: (function(){ var m = {}; AR.rush.enemies.forEach(e => { if (e.alive) m[e.role] = (m[e.role] || 0) + 1; }); return m; })(), gates: AR.rush.gates.map(g => ({ z: +g.z.toFixed(1), a: g.a, b: g.b, x1: g.x1, x2: g.x2, passed: g.passed, moving: !!g.moving, mx: +(g.mx || 0).toFixed(2), tag: g.tag || null })), bulletsAlive: AR.rush.bullets.filter(b => b.alive).length, weapon: AR.rush.weapon || null, bulletStreams: AR.rush.bulletStreams || 0, bulletOx: (function(){ const seen = {}; AR.rush.bullets.forEach(b => { if (b.alive) seen[(+b.ox).toFixed(2)] = 1; }); return Object.keys(seen).map(Number); })(), bulletKinds: (function(){ const m = {}; AR.rush.bullets.forEach(b => { if (b.alive) { const k = b.kind || 'orb'; m[k] = (m[k] || 0) + 1; } }); return m; })(), enemiesAlive: AR.rush.enemies.filter(e => e.alive).length, over: AR.rush.over, won: AR.rush.won, result: AR.rush.result, cam: AR.rush.cam.position.toArray().map(v => +v.toFixed(2)), instanced: { squad: (AR.rush.squadPool || []).filter(q => q.pet.group.visible).length, enemies: (AR.rush.epool || []).filter(q => q.active).length, bullets: AR.rush.bulletMesh ? AR.rush.bulletMesh.count : 0 }, boss: AR.rush.boss ? { hp: Math.round(AR.rush.boss.hp), maxHp: Math.round(AR.rush.boss.maxHp), phase: AR.rush.boss.phase || 1 } : null, biome: AR.rush.biome ? AR.rush.biome.key : null, biomeKo: AR.rush.biome ? AR.rush.biome.ko : null, od: { p: Math.min(100, Math.round(AR.rush.od || 0)), on: AR.rush.odT > 0, t: +Math.max(0, AR.rush.odT || 0).toFixed(2), count: AR.rush.odCount || 0, coins: AR.rush.odCoins || 0 }, bossCam: +(AR.rush.bossCam || 0).toFixed(2), bossDps: AR.rush.bossDps || null, bossSecs: AR.rush.bossSecs || null, leaderWeapon: (AR.rush.leader && AR.rush.leader._rushWKey) || null, shotPool: (AR.rush.shotPool || []).filter(q => q.grp && q.grp.visible).length, shotsAlive: (AR.rush.shots || []).filter(s => s.alive).length, redFlash: +(AR.rush.redFlash || 0).toFixed(2), invulnT: +(AR.rush.invulnT || 0).toFixed(2), enemiesByRole: (function(){ const m = {}; AR.rush.enemies.forEach(e => { if (e.alive) m[e.role] = (m[e.role] || 0) + 1; }); return m; })() } : null,
     petdoku: AR.pd ? { stage: AR.pd.stage, n: AR.pd.n, grid: AR.pd.grid.slice(), solution: AR.pd.solution, regions: AR.pd.regions, mistakes: AR.pd.mistakes, hints: AR.pd.hints, done: AR.pd.done, won: AR.pd.won, stars: AR.pd.stars, result: AR.pd.result } : null,
-    survival: AR.sv.cfg ? { chapter: AR.sv.chapter || null, chapterName: AR.sv.chapterName || null, map: AR.sv.map || 'forest', mapName: AR.sv.mapName || '속삭임 숲', gold: AR.sv.gold || 0, goldTotal: D.game.arcade.survivalGold || 0, upgrades: Object.assign({}, D.game.arcade.svUpgrades || {}), extraProj: AR.sv.extraProj || 0, heroCls: AR.sv.heroCls, sidekick: AR.sv.petKey, classMod: AR.sv.classMod ? AR.sv.classMod.label : '', hasHero: !!AR.sv.hero, sidekickCd: AR.sv.petCd != null ? +AR.sv.petCd.toFixed(2) : null, stage: AR.sv.stage, mode: AR.sv.mode, limit: AR.sv.limit, t: +AR.sv.t.toFixed(1), paused: AR.sv.paused, lvl: AR.sv.player.lvl, hp: Math.round(AR.sv.player.hp), weapons: AR.sv.weapons.map(w => ({ id: w.id, lvl: w.lvl, evolved: !!w.evolved })), passives: Object.assign({}, AR.sv.passives), kills: AR.sv.kills, gems: AR.sv.gemsGot, levelups: AR.sv.levelups, draft: AR.sv.draft ? AR.sv.draft.cards : null, chest: AR.sv.chest, lastChest: AR.sv.lastChest || null, offer: AR.sv.offer, boss: AR.sv.boss ? { hp: Math.round(AR.sv.boss.hp), maxHp: Math.round(AR.sv.boss.maxHp) } : null, bossKills: AR.sv.bossKills, over: AR.sv.over, won: AR.sv.won, result: AR.sv.result, instances: { enemies: AR.sv._aliveCount || 0, gems: (AR.sv.gemsShown ? AR.sv.gemsShown.blue + AR.sv.gemsShown.green + AR.sv.gemsShown.red : 0), coins: AR.sv.coinsShown || 0, coinMesh: !!(AR.sv.coinMesh && AR.sv.coinMesh.isInstancedMesh), gemsShown: AR.sv.gemsShown || null, gemTiers: (AR.sv.gemTierMeshes || []).length, pool: (AR.sv.pool || []).filter(p => p.active).length }, cls: AR.sv.cls, starter: AR.sv.starter ? AR.sv.starter.wname : null, crits: AR.sv.crits || 0, gold: AR.sv.gold || 0, coinsGot: AR.sv.coinsGot || 0, fever: { p: Math.min(100, Math.round(AR.sv.fever || 0)), on: AR.sv.feverT > 0, t: +Math.max(0, AR.sv.feverT || 0).toFixed(2), count: AR.sv.feverCount || 0 }, chestReel: !!(AR.sv.paused === 'chest' && !AR.sv.chest), holy: AR.sv.holyInfo || null, gemsShown: AR.sv.gemsShown || null, colHit: AR.sv.colHit || 0, colliders: (function(){ const k = {}; (AR.sv.cols || []).forEach(c => { k[c.kind] = (k[c.kind] || 0) + 1; }); return { total: (AR.sv.cols || []).length, kinds: k }; })() } : null,
+    survival: AR.sv.cfg ? { chapter: AR.sv.chapter || null, chapterName: AR.sv.chapterName || null, map: AR.sv.map || 'forest', mapName: AR.sv.mapName || '속삭임 숲', gold: AR.sv.gold || 0, goldTotal: D.game.arcade.survivalGold || 0, upgrades: Object.assign({}, D.game.arcade.svUpgrades || {}), extraProj: AR.sv.extraProj || 0, heroCls: AR.sv.heroCls, sidekick: AR.sv.petKey, classMod: AR.sv.classMod ? AR.sv.classMod.label : '', hasHero: !!AR.sv.hero, sidekickCd: AR.sv.petCd != null ? +AR.sv.petCd.toFixed(2) : null, stage: AR.sv.stage, mode: AR.sv.mode, limit: AR.sv.limit, t: +AR.sv.t.toFixed(1), paused: AR.sv.paused, lvl: AR.sv.player.lvl, hp: Math.round(AR.sv.player.hp), weapons: AR.sv.weapons.map(w => ({ id: w.id, lvl: w.lvl, evolved: !!w.evolved })), passives: Object.assign({}, AR.sv.passives), kills: AR.sv.kills, gems: AR.sv.gemsGot, levelups: AR.sv.levelups, draft: AR.sv.draft ? AR.sv.draft.cards : null, chest: AR.sv.chest, lastChest: AR.sv.lastChest || null, offer: AR.sv.offer, boss: AR.sv.boss ? { hp: Math.round(AR.sv.boss.hp), maxHp: Math.round(AR.sv.boss.maxHp) } : null, bossKills: AR.sv.bossKills, over: AR.sv.over, won: AR.sv.won, result: AR.sv.result, instances: { enemies: AR.sv._aliveCount || 0, gems: (AR.sv.gemsShown ? AR.sv.gemsShown.blue + AR.sv.gemsShown.green + AR.sv.gemsShown.red : 0), coins: AR.sv.coinsShown || 0, coinMesh: !!(AR.sv.coinMesh && AR.sv.coinMesh.isInstancedMesh), gemsShown: AR.sv.gemsShown || null, gemTiers: (AR.sv.gemTierMeshes || []).length, pool: (AR.sv.pool || []).filter(p => p.active).length }, cls: AR.sv.cls, starter: AR.sv.starter ? AR.sv.starter.wname : null, crits: AR.sv.crits || 0, gold: AR.sv.gold || 0, coinsGot: AR.sv.coinsGot || 0, fever: { p: Math.min(100, Math.round(AR.sv.fever || 0)), on: AR.sv.feverT > 0, t: +Math.max(0, AR.sv.feverT || 0).toFixed(2), count: AR.sv.feverCount || 0 }, climax: AR.sv.climax ? { n: AR.sv.climax.n, t: +AR.sv.climax.t.toFixed(1) } : null, climaxN: AR.sv.climaxN || 0, climaxCleared: AR.sv.climaxCleared || 0, bonusMobsKilled: AR.sv.bonusMobsKilled || 0, bonusLast: AR.sv.bonusLog || null, hitstopT: +(AR.sv.hitstopT || 0).toFixed(2), chestReel: !!(AR.sv.paused === 'chest' && !AR.sv.chest), holy: AR.sv.holyInfo || null, gemsShown: AR.sv.gemsShown || null, colHit: AR.sv.colHit || 0, colliders: (function(){ const k = {}; (AR.sv.cols || []).forEach(c => { k[c.kind] = (k[c.kind] || 0) + 1; }); return { total: (AR.sv.cols || []).length, kinds: k }; })() } : null,
     match3: AR.active === 'match3' && W.match3State ? W.match3State() : null,
     suika: W.suikaState ? W.suikaState() : null,
     mole: W.moleState ? W.moleState() : null
@@ -5250,7 +5653,22 @@ W.arcadeDebug = {
   rushClearGates(){ const R = AR.rush; if (!R) return 0; (R.gates || []).forEach(g => disposeGate(g)); R.gates = []; return 0; },
   rushDumpGates(){ const R = AR.rush; if (!R) return null; return R.gates.map(g => ({ tag: g.tag, a: g.a.kind + ':' + (g.a.wid || g.a.val), b: g.b.kind + ':' + (g.b.wid || g.b.val), x1: g.x1, x2: g.x2, z: +g.z.toFixed(1), u: [g.panes[0].painter.cb.toDataURL(), g.panes[1].painter.cb.toDataURL()] })); },
   rushBossPose(z, hpFrac){ const R = AR.rush; if (!R || !R.boss) return null; if (z != null) { R.boss.z = z; R.bossGroup.position.z = z; } if (hpFrac != null) { R.boss.hp = Math.round(R.boss.maxHp * hpFrac); } return { z: R.boss.z, hp: R.boss.hp, maxHp: R.boss.maxHp }; },
-  rushBossNow(hpFrac){ const R = AR.rush; if (!R || !R.cfg) return null; R.traveled = Math.max(R.traveled, R.cfg.length - 24); if (!R.bossSpawned) { R.bossSpawned = false; } return { traveled: R.traveled, length: R.cfg.length }; }
+  rushBossNow(hpFrac){ const R = AR.rush; if (!R || !R.cfg) return null; R.traveled = Math.max(R.traveled, R.cfg.length - 24); if (!R.bossSpawned) { R.bossSpawned = false; } return { traveled: R.traveled, length: R.cfg.length }; },
+  /* v108(#56344): 재미 요소 업그레이드 — 순수 로직 유닛 테스트 훅 */
+  v108: {
+    waveBonus: v108SVWaveBonus, waveSpawnCount: v108SVWaveSpawnCount, climaxNextAt: v108SVClimaxNextAt,
+    pickBonus: v108SVPickBonus, chainDelay: v108RushChainDelay, bossPatternType: v108BossPatternType,
+    bossChargeHit: v108BossChargeHit, bossSlamHit: v108BossSlamHit,
+    constants(){ return { bombRadius: RUSH_BOMB_RADIUS, bombChain: RUSH_BOMB_CHAIN, bombOakR: RUSH_BOMB_OAK_R, bombBarrierR: RUSH_BOMB_BARRIER_R, bombBarrierDmg: RUSH_BOMB_BARRIER_DMG, chainDelayBase: RUSH_BOMB_CHAIN_DELAY, bossHoldZ: RUSH_BOSS_HOLD_Z, bossChargeZ: RUSH_BOSS_CHARGE_Z, bossChargeWarn: RUSH_BOSS_CHARGE_WARN, bossChargeDur: RUSH_BOSS_CHARGE_DUR, bossSlamWarn: RUSH_BOSS_SLAM_WARN, bossSlamR: RUSH_BOSS_SLAM_R, bossSlamR2: RUSH_BOSS_SLAM_R2, bossDodgeCoins: RUSH_BOSS_DODGE_COINS, bossChargeHalfX: RUSH_BOSS_CHARGE_HALFX }; },
+    evoCelebrate(wid){ const S = { player: { x: 0, z: 0 }, weapons: [{ id: wid, lvl: 3, evolved: false, cdT: 0 }], passives: {}, evoBanner: null }; svEvoCelebrate(S, wid); return { evoBanner: S.evoBanner, hitstopT: S.hitstopT, evoFxT: S.evoFxT }; },
+    grantBonus(e, S){ svGrantBonus(S, e); return S; },
+    spawnBonusMob(S){ return svSpawnBonusMob(S); },
+    addXpBonus(S, gain){ svAddXpBonus(S, gain); return { xp: S.player.xp, lvl: S.player.lvl, paused: S.paused || null }; },
+    queueBombChain(R, h){ return rushQueueBombChain(R, h); },
+    dodgeReward(R){ rushBossDodgeReward(R, { type: 'test' }); return { coins: R.dodgeCoins || 0, count: R.dodgeCount || 0, score: R.score || 0 }; },
+    startBossPattern(R, B){ rushStartBossPattern(R, B); return B.pat; },
+    updateBossPattern(R, B, dt){ rushUpdateBossPattern(R, B, dt); return B.pat; }
+  }
 };
 
 })(window.CPL);
