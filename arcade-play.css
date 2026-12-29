@@ -3583,3 +3583,102 @@ html body #arcadePlay.v59 #tileHud .v96-foot .tk-footline {
 html body #arcadePlay.v59 #tileHud .v96-foot .tk-footline > span { color: #1E5B52 !important; font: 800 12px/1.2 'Jalnan', sans-serif !important; }
 html body #arcadePlay.v59 #tileHud .v96-foot .tk-footline > b { background: #1E5B52 !important; color: #FCFAF7 !important; padding: 5px 11px !important; border-radius: 999px !important; font: 900 12px/1.1 'Jalnan', sans-serif !important; }
 html body #arcadePlay.v59 #tileHud .v96-foot.tight .tk-footline > b { background: #E84545 !important; color: #FFFFFF !important; }
+
+/* ================================================================ ?v=96 — ① 매치-3 세로 흐름 완치 (#43580)
+   상단 HUD → 목표칩 줄(v59 슬롯 줄: top+v59-top+96, 높이 40 → 바닥 v59-top+136) → 8×8 보드 → 1줄 안내 → 힌트 보기 버튼.
+   v59 초슬림 HUD 모드에서 #match3Hud 를 세로 flex 흐름으로 바꾸고(패딩 top = v59-top+144, gap 8px),
+   8×8 보드 폭은 petland-match3.js fitMatch3Board() 가 남은 세로 공간을 실측해 --m3sz 로 넣는다 (1:1 정사각 유지). */
+@media (orientation: portrait) {
+  html body #arcadePlay.v59[data-game="match3"] #match3Hud.on {
+    position: absolute !important; inset: 0 !important;
+    display: flex !important; flex-direction: column !important;
+    align-items: center !important; justify-content: flex-start !important;
+    padding: calc(var(--v59-top) + 144px) 5px calc(var(--v59-bot) + 2px) !important;
+    gap: 8px !important; box-sizing: border-box !important; overflow: hidden !important;
+  }
+  html body #arcadePlay.v59[data-game="match3"] #match3Hud.on .m3-wrap {
+    flex: 0 0 auto !important; display: flex !important; align-items: center !important; justify-content: center !important;
+    width: auto !important; max-width: 100% !important; margin: 0 0 auto !important;
+    padding: 5px !important; box-sizing: border-box !important;
+  }
+  html body #arcadePlay.v59[data-game="match3"] #match3Hud.on #m3Board {
+    width: var(--m3sz, min(calc(100vw - 24px), 440px)) !important;
+    max-width: 100% !important; height: auto !important; aspect-ratio: 1 / 1 !important;
+    box-sizing: border-box !important;
+  }
+  html body #arcadePlay.v59[data-game="match3"] #match3Hud.on #m3Hint {
+    position: static !important; left: auto !important; right: auto !important; top: auto !important; bottom: auto !important; transform: none !important;
+    flex: 0 0 auto !important; width: auto !important; max-width: 100% !important; min-height: 0 !important; max-height: none !important;
+    margin: 0 !important; padding: 5px 12px !important; border-radius: 999px !important;
+    font-family: 'Jalnan', 'yg-jalnan', sans-serif !important; font-weight: 800 !important; font-size: 12px !important;
+    line-height: 1.25 !important; white-space: nowrap !important; word-break: normal !important;
+    overflow: visible !important; text-overflow: clip !important; color: #3E2A14 !important; text-align: center !important;
+    background: rgba(255, 250, 240, .94) !important; box-shadow: 0 2px 10px rgba(60, 30, 20, .18) !important;
+    z-index: auto !important; pointer-events: none !important; box-sizing: border-box !important;
+  }
+  html body #arcadePlay.v59[data-game="match3"] #match3Hud.on #m3HintBtn {
+    position: static !important; left: auto !important; right: auto !important; top: auto !important; bottom: auto !important; transform: none !important;
+    flex: 0 0 auto !important; margin: 0 !important; min-height: 40px !important; height: 40px !important;
+    padding: 0 24px !important; border-radius: 999px !important; z-index: auto !important;
+    display: inline-flex !important; align-items: center !important; justify-content: center !important;
+    background: rgba(10, 16, 24, .6) !important; color: #FFE27A !important; border: 1px solid rgba(255, 255, 255, .22) !important;
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    font: 900 13px/1 'Jalnan', sans-serif !important; box-shadow: 0 4px 12px rgba(0, 0, 0, .35) !important;
+  }
+  html body #arcadePlay.v59[data-game="match3"] #match3Hud.on #m3HintBtn:active { transform: translateY(2px) !important; box-shadow: 0 2px 8px rgba(0, 0, 0, .35) !important; }
+  html body #arcadePlay.v59[data-game="match3"] #match3Hud.on #m3Rescue { flex: 0 0 auto !important; margin: 0 !important; width: min(100%, 390px) !important; }
+}
+/* 340px 이하 초협소 폰: 1줄 안내가 가로를 넘칠 때만 2줄 허용(말줄임 0) */
+@media (orientation: portrait) and (max-width: 345px) {
+  html body #arcadePlay.v59[data-game="match3"] #match3Hud.on #m3Hint {
+    white-space: normal !important; word-break: keep-all !important; padding: 4px 9px !important; border-radius: 16px !important;
+  }
+}
+
+/* ================================================================ ?v=96 — ② 펫 타일 킹: 도구 4종 2줄(아이콘 위·라벨 아래) — 4글자 '되돌리기' 100% 표시 (#43582) */
+html body #arcadePlay.v59 #tileHud .v96-foot .v96-tkitems { gap: 6px !important; }
+html body #arcadePlay.v59 #tileHud .v96-foot .v96-tkbtn,
+html body #arcadePlay.v59 #tileHud .v96-tkbtn.undo,
+html body #arcadePlay.v59 #tileHud .v96-tkbtn.wand,
+html body #arcadePlay.v59 #tileHud .v96-tkbtn.shuffle,
+html body #arcadePlay.v59 #tileHud .v96-tkbtn.raise {
+  display: inline-flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important;
+  gap: 2px !important; height: 56px !important; min-height: 56px !important; padding: 3px 2px 4px !important;
+  overflow: visible !important; line-height: 1 !important;
+}
+html body #arcadePlay.v59 #tileHud .v96-tkbtn .tk-ico { width: 24px !important; height: 24px !important; flex: 0 0 auto !important; }
+html body #arcadePlay.v59 #tileHud .v96-tkbtn .tk-ico img.tk-img { width: 24px !important; height: 24px !important; }
+html body #arcadePlay.v59 #tileHud .v96-tkbtn .tk-lbl,
+html body #arcadePlay.v59 #tileHud .v96-tkbtn .tk-raise-lbl {
+  display: block !important; flex: 0 0 auto !important; position: static !important;
+  width: auto !important; max-width: none !important; min-width: 0 !important;
+  font-size: 12px !important; line-height: 1.05 !important; font-weight: 800 !important;
+  color: inherit !important; white-space: nowrap !important; overflow: visible !important; text-overflow: clip !important;
+  letter-spacing: -0.2px !important; text-align: center !important; padding-top: 0 !important; padding-bottom: 0 !important;
+  -webkit-text-box-trim: trim-both !important; text-box-trim: trim-both !important;
+  -webkit-text-box-edge: cap alphabetic !important; text-box-edge: cap alphabetic !important;
+}
+
+/* ================================================================ ?v=96 — ③ 펫 타일 킹: 텅 빈 맨 크림 → 소프트 웜 크림/파스텔 매트 보드판 (#43582) */
+html body #arcadePlay[data-game="tileking"],
+html body #arcadePlay.v59[data-game="tileking"] { background: #F2E5D0 !important; }
+html body #arcadePlay.v59[data-game="tileking"] #tileHud .v96-screen,
+html body #arcadePlay[data-game="tileking"] #tileHud .v96-screen {
+  background-color: #F7ECDA !important;
+  background-image:
+    radial-gradient(120% 62% at 50% 0%, rgba(255, 255, 255, .62) 0%, rgba(255, 255, 255, 0) 62%),
+    repeating-linear-gradient(96deg, rgba(176, 132, 82, .05) 0 2px, rgba(176, 132, 82, 0) 2px 24px),
+    linear-gradient(180deg, #FDF5E7 0%, #F3E2C8 100%) !important;
+}
+html body #arcadePlay.v59[data-game="tileking"] #tileHud .v96-stage,
+html body #arcadePlay[data-game="tileking"] #tileHud .v96-stage {
+  background-color: #FBEFDA !important;
+  background-image:
+    radial-gradient(95% 78% at 50% 32%, rgba(255, 255, 255, .70) 0%, rgba(255, 255, 255, 0) 72%),
+    repeating-linear-gradient(90deg, rgba(190, 146, 92, .07) 0 1px, rgba(190, 146, 92, 0) 1px 28px),
+    linear-gradient(180deg, #FFF7E8 0%, #F6DFBC 100%) !important;
+  border: 2px solid rgba(255, 255, 255, .92) !important;
+  border-radius: 26px !important;
+  box-shadow: 0 6px 16px rgba(140, 96, 48, .16), inset 0 2px 0 rgba(255, 255, 255, .88), inset 0 -3px 0 rgba(170, 124, 72, .14) !important;
+  overflow: hidden !important; box-sizing: border-box !important;
+}
