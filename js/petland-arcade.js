@@ -515,6 +515,7 @@ function rushOdAura(R){
   } catch (e) {}
   return R.odAura;
 }
+function rushStartLv(stage){ /* v94(?v=94 밸런스): 스테이지별 시작 화력 하한 — 시작 레벨 = 스테이지(최대 30). S.8=8 · S.10=10 */ return Math.min(30, Math.max(1, stage | 0)); }
 function startRush(stage){
   buildRushScene();
   const R = AR.rush; const cfg = D.rushStage(stage);
@@ -526,7 +527,7 @@ function startRush(stage){
   R.squadN = Math.max(1, Math.min(4, cfg.startSquad || 3)); R.squadX = 0; R.targetX = 0; R.traveled = 0; R.score = 0; R.kills = 0; R.hp = 3; /* v92 시뮬: 시작 1기 → 1기 첫 침투에 즉사(실측 봇 S.1 21초·S.5 11초 사망) → data.js 의 startSquad(3) 복원 = 3줄기·3체력 */
   R.progress = 0; R.speedMul = 0.9; R.scrollSpeed = cfg.speed * 0.42 * 0.9; R.hitstop = 0; R._popT = 0;
   R.barrelsExploded = 0; R.barriersBroken = 0; R.bossWarnT = 0; R.redFlash = 0; R.invulnT = 0;
-  R.lv = 1; R.wLv = 0; R.recoil = 0; /* v84(#54541): Lv.1 약함 → 성장 */
+  R.lv = rushStartLv(stage); R.lv0 = R.lv; R.wLv = 0; R.recoil = 0; /* v84(#54541): Lv.1 약함 → 성장 · v94(?v=94 밸런스): 스테이지별 시작 레벨 하한 = 스테이지(S.8=8·S.10=10) */
   if (!R.gates) R.gates = []; if (!R.enemies) R.enemies = []; if (!R.hazards) R.hazards = [];
   R.gates.forEach(g => disposeGate(g)); R.gates = [];
   R.hazards.forEach(h => disposeHazard(h)); R.hazards = [];
@@ -1386,7 +1387,7 @@ function updateRush(dt, input){
   // 적 스폰 — 스테이지·진행도에 따라 밀도/중형 비율 상승, 무리 대형으로 배치
   R.spawnT -= dt;
   if (R.spawnT <= 0 && R.traveled < cfg.length - 4) {
-    R.spawnT = Math.max(0.2, 0.72 / ((cfg.enemyRate || 1) * (0.36 + 0.86 * prog + 0.07 * Math.min(9, (R.lv || 1) - 1)))); /* v84: Lv.1 완급 → 성장할수록 밀도 상승 · v92 시뮬: S.5 초반 14~18초 적 14~18마리 폭주 → 시작 구간을 더 완만하게(0.55→0.36) */
+    R.spawnT = Math.max(0.2, 0.72 / ((cfg.enemyRate || 1) * (0.36 + 0.86 * prog + 0.07 * Math.min(9, (R.lv || 1) - (R.lv0 || 1))))); /* v84: Lv.1 완급 → 성장할수록 밀도 상승 · v92 시뮬: S.5 초반 14~18초 적 14~18마리 폭주 → 시작 구간을 더 완만하게(0.55→0.36) · v94: 스폰 가속은 '시작 레벨 대비 성장분'만 반영(시작 하한 레벨이 스폰을 늘리지 않게) */
     const bruteP = Math.min(0.34, 0.08 + R.stage * 0.012 + prog * 0.14), scoutP = 0.24, casterP = R.stage >= 2 ? 0.16 : 0.05; /* v79: S.1 저격수 출현 0.08 → 0.05 */
     const roll = Math.random();
     if (roll < bruteP) {
@@ -2010,7 +2011,7 @@ function svCollide(ent, rad){
   for (let iter = 0; iter < 3; iter++) {
     const near = svNearCols(ent.x, ent.z, _svColBuf); let moved = false;
     for (let n = 0; n < near.length; n++) {
-      const c = cols[near[n]]; const dx = ent.x - c.x, dz = ent.z - c.z; const minD = c.r + rad; const d2 = dx * dx + dz * dz;
+      const c = cols[near[n]]; if (c.hideForest && S.map === 'forest') continue; /* v94(#55133): 숲에서 숨긴 중앙 z축 기둥은 충돌도 없음 */ const dx = ent.x - c.x, dz = ent.z - c.z; const minD = c.r + rad; const d2 = dx * dx + dz * dz;
       if (d2 < minD * minD) {
         const d = Math.sqrt(d2);
         const nx = d > 0.0001 ? dx / d : 1, nz = d > 0.0001 ? dz / d : 0;
@@ -2078,7 +2079,7 @@ const SV_THEMES = {
   forest: { key: 'forest', ko: '속삭임 숲', sub: '청록 초원 · 바위와 나무', col: '#7FF3BF',
     bg: 0x0b1830, fog: 0x0f2038, hemi: [0x9fc0ff, 0x143a2c, 0.36], dir: 0xbcd8ff, dirI: 0.55, dirPos: [-12, 22, 8], fill: 0x6f8cff, fillI: 0.16, amb: 0x223355, ambI: 0.14,
     floorCol: 0xd6f0de, plazaCol: 0x54678f, rimCol: 0x3f4f70, pathCol: 0x3e2e1e,
-    pilCol: 0x7d8bb0, capCol: 0xa4b2d0, rockCol: 0x4c5a72, graveCol: 0x5a6880, lanternPostCol: 0x4a3626, lanternCol: 0xffc56a, ringCol: 0x8fd3ff, moonCol: 0x9fd4ff,
+    pilCol: 0x7d8bb0, capCol: 0xa4b2d0, rockCol: 0x2c3e3a, graveCol: 0x364744, lanternPostCol: 0x4a3626, lanternCol: 0xffc56a, ringCol: 0x8fd3ff, moonCol: 0x9fd4ff, /* v94(#55133): 숲 바위·비석을 창백한 회색(4c5a72·5a6880) → 깊은 이끼 암석 톤(2c3e3a·364744) */
     fogNear: 34, fogFar: 126, floorEnv: 0.14, floorRough: 0.88, lightMul: 1.08 },
   desert: { key: 'desert', ko: '황금 사막', sub: '따뜻한 모래 · 사암 기둥과 선인장 · 석양', col: '#FFD27A',
     bg: 0x3a1d2b, fog: 0x8a4a2c, hemi: [0xffdca4, 0x7a4220, 0.50], dir: 0xffa24a, dirI: 0.95, dirPos: [-24, 12, -8], fill: 0xff6f5c, fillI: 0.20, amb: 0x4a2418, ambI: 0.16,
@@ -2856,6 +2857,8 @@ function svApplyTheme(key){
     S._themeVals = _tv; S._themeKey = th.key;
   } catch (e) {}
   const F = S.themeForest; if (F) { const v = th.key === 'forest'; Object.keys(F).forEach(k => { if (F[k]) F[k].visible = v; }); }
+  if (S.themeForestRing) S.themeForestRing.visible = th.key === 'forest'; /* v94(#55133): 숲 중앙 링(소나무·덤불)은 숲 테마 전용 */
+  if (S.themeCenter && S.themeCenter.group) S.themeCenter.group.visible = th.key !== 'forest'; /* v94(#55133): 흰 사각 기둥은 숲에서 숨김 */
   if (S.themeDesert) S.themeDesert.visible = th.key === 'desert';
   if (S.themeRuins) S.themeRuins.visible = th.key === 'ruins';
   if (S.themeSnow) S.themeSnow.visible = th.key === 'snow';
@@ -2910,12 +2913,30 @@ function buildSurvivalScene(){
     S.themePlaza = plaza; S.themePlazaRim = plazaRim; S.themePathMat = dirtMat; S.themeMoonGlow = moonGlow;
   } catch (e) {}
   const ring = new THREE.Mesh(new THREE.RingGeometry(199.2, 200.1, 160), new THREE.MeshBasicMaterial({ color: 0x8fd3ff, transparent: true, opacity: 0.6, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; sc.add(ring); S.boundRing = ring;
-  // 달빛 사원 기둥 6개 (플레이 반경 바깥 · 발광 룬)
+  // 달빛 사원 기둥 6개 (플레이 반경 바깥 · 발광 룬) — v94(#55133): 그룹으로 묶어 숲 테마에서는 숨김(아래 themeForestRing 교체)
   try {
     const pGeo = new THREE.CylinderGeometry(0.42, 0.5, 3.4, 10); const pMat = new THREE.MeshStandardMaterial({ color: 0x7d8bb0, roughness: 0.82 });
     const capGeo = new THREE.BoxGeometry(1.2, 0.32, 1.2); const capMat = new THREE.MeshStandardMaterial({ color: 0xa4b2d0, roughness: 0.78 });
-    S.themeCenter = { pMat: pMat, capMat: capMat, runes: [] };
-    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6; const x = Math.cos(a) * 10.2, z = Math.sin(a) * 10.2; S.cols.push({ x: x, z: z, r: 0.62, kind: 'pillar' }); const col = new THREE.Mesh(pGeo, pMat); col.position.set(x, 1.7, z); sc.add(col); const cap = new THREE.Mesh(capGeo, capMat); cap.position.set(x, 3.55, z); cap.rotation.y = -a; sc.add(cap); const rune = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0x8fd3ff, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })); rune.position.set(x, 2.3, z); rune.scale.setScalar(1.5); sc.add(rune); S.themeCenter.runes.push(rune); }
+    const tcGrp = new THREE.Group(); sc.add(tcGrp);
+    S.themeCenter = { pMat: pMat, capMat: capMat, runes: [], group: tcGrp };
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6; const x = Math.cos(a) * 10.2, z = Math.sin(a) * 10.2; S.cols.push({ x: x, z: z, r: 0.62, kind: 'pillar', hideForest: Math.abs(Math.cos(a)) < 0.05 }); /* v94(#55133): z축 두 자리(0,±10.2)는 숲에서 소품·충돌 함께 제거 */ const col = new THREE.Mesh(pGeo, pMat); col.position.set(x, 1.7, z); tcGrp.add(col); const cap = new THREE.Mesh(capGeo, capMat); cap.position.set(x, 3.55, z); cap.rotation.y = -a; tcGrp.add(cap); const rune = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0x8fd3ff, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })); rune.position.set(x, 2.3, z); rune.scale.setScalar(1.5); tcGrp.add(rune); S.themeCenter.runes.push(rune); }
+  } catch (e) {}
+  /* v94(#55133): 속삭임 숲 중앙 링 — 이질적인 흰 사각 기둥(3D 사원 기둥+박스 캡) 대신 저폴리 소나무 4 (z축 두 자리는 숲에서 통째로 비워 타이머·HP 뒤 시인성 확보) */
+  try {
+    const fr = new THREE.Group(); fr.visible = false; sc.add(fr); S.themeForestRing = fr;
+    const pineG = svMergeGeos([
+      [new THREE.CylinderGeometry(0.16, 0.24, 1.5, 7), 0, 0.75, 0, 0, 0x4a2e16],
+      [new THREE.ConeGeometry(1.18, 1.7, 8), 0, 1.75, 0, 0, 0x0f452b],
+      [new THREE.ConeGeometry(0.92, 1.5, 8), 0, 2.55, 0, 0, 0x175c3a],
+      [new THREE.ConeGeometry(0.62, 1.25, 8), 0, 3.25, 0, 0, 0x267a48]
+    ]);
+    const matP = new THREE.MeshStandardMaterial({ color: 0xc8d6cc, vertexColors: true, roughness: 0.94, flatShading: true, envMapIntensity: 0.16 });
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * Math.PI * 2 + Math.PI / 6; if (Math.abs(Math.cos(a)) < 0.05) continue; /* z축 두 자리(타이머·HP 뒤 + 흙길 위)는 숲에서 비워 둔다 */
+      const x = Math.cos(a) * 10.2, z = Math.sin(a) * 10.2;
+      const mm = new THREE.Mesh(pineG, matP);
+      mm.position.set(x, 0, z); mm.rotation.y = i * 1.7; mm.scale.setScalar(0.84 + (i % 2) * 0.1); mm.castShadow = true; mm.receiveShadow = true; fr.add(mm);
+    }
   } catch (e) {}
   // v9.2: 생존 들판 환경 — 소나무 숲 · 바위 · 묘비 · 등불 (플레이 반경 r 15 밖)
   S.themeSpots = { trees: [], pils: [], rocks: [], graves: [], lanterns: [] }; S.themeLantern = { glows: [], pools: [] }; S.themeForest = {};
@@ -2956,10 +2977,10 @@ function buildSurvivalScene(){
     for (let i = 0; i < NPIL; i++) { const a = er() * 6.28, r = 20 + er() * 95; const h0 = 0.5 + er() * 0.8; const px1 = Math.cos(a) * r, pz1 = Math.sin(a) * r; S.cols.push({ x: px1, z: pz1, r: 0.92, kind: 'pillar' }); S.themeSpots.pils.push([px1, pz1, h0]); p4.set(px1, 3.1 * h0, pz1); e4.set((er() - 0.5) * 0.12, er() * 6, (er() - 0.5) * 0.12); q4.setFromEuler(e4); s4.set(1, h0, 1); m4.compose(p4, q4, s4); pils.setMatrixAt(i, m4); }
     pils.instanceMatrix.needsUpdate = true;
     const NR = 120; const rocks = mkInst(new THREE.DodecahedronGeometry(0.6, 0), new THREE.MeshStandardMaterial({ color: 0x4c5a72, roughness: 0.95, envMapIntensity: 0.2 }), NR); S.themeRockMat = rocks.material;
-    for (let i = 0; i < NR; i++) { const a = er() * 6.28, r = 12 + er() * 104; const s0 = 0.55 + er() * 1.1; const rx1 = Math.cos(a) * r, rz1 = Math.sin(a) * r; S.cols.push({ x: rx1, z: rz1, r: 0.62 * s0 + 0.14, kind: 'rock' }); p4.set(rx1, 0.25 * s0, rz1); e4.set(er() * 3, er() * 6, er() * 3); q4.setFromEuler(e4); s4.set(s0, s0 * 0.75, s0); m4.compose(p4, q4, s4); rocks.setMatrixAt(i, m4); }
+    for (let i = 0; i < NR; i++) { const a = er() * 6.28, r = 18.5 + er() * 97.5; /* v94(#55133): 링 최소 반경 12→18.5 — 흰 회색 바위가 타이머·HP 뒤를 가리지 않게 */ const s0 = 0.55 + er() * 1.1; const rx1 = Math.cos(a) * r, rz1 = Math.sin(a) * r; S.cols.push({ x: rx1, z: rz1, r: 0.62 * s0 + 0.14, kind: 'rock' }); p4.set(rx1, 0.25 * s0, rz1); e4.set(er() * 3, er() * 6, er() * 3); q4.setFromEuler(e4); s4.set(s0, s0 * 0.75, s0); m4.compose(p4, q4, s4); rocks.setMatrixAt(i, m4); }
     rocks.instanceMatrix.needsUpdate = true;
     const NG = 96; const graves = mkInst(new THREE.BoxGeometry(0.62, 0.9, 0.24), new THREE.MeshStandardMaterial({ color: 0x5a6880, roughness: 0.95, envMapIntensity: 0.2 }), NG); S.themeGraveMat = graves.material;
-    for (let i = 0; i < NG; i++) { const a = i / NG * Math.PI * 2 + 0.4 + er() * 0.2; const r = 12.5 + er() * 183; const gx1 = Math.cos(a) * r, gz1 = Math.sin(a) * r; S.cols.push({ x: gx1, z: gz1, r: 0.38, kind: 'grave' }); p4.set(gx1, 0.4, gz1); e4.set((er() - 0.5) * 0.3, -a + Math.PI / 2 + (er() - 0.5) * 0.4, (er() - 0.5) * 0.3); q4.setFromEuler(e4); s4.set(1, 0.8 + er() * 0.45, 1); m4.compose(p4, q4, s4); graves.setMatrixAt(i, m4); }
+    for (let i = 0; i < NG; i++) { const a = i / NG * Math.PI * 2 + 0.4 + er() * 0.2; const r = 18.5 + er() * 177; /* v94(#55133): 비석 링 최소 반경 12.5→18.5 */ const gx1 = Math.cos(a) * r, gz1 = Math.sin(a) * r; S.cols.push({ x: gx1, z: gz1, r: 0.38, kind: 'grave' }); p4.set(gx1, 0.4, gz1); e4.set((er() - 0.5) * 0.3, -a + Math.PI / 2 + (er() - 0.5) * 0.4, (er() - 0.5) * 0.3); q4.setFromEuler(e4); s4.set(1, 0.8 + er() * 0.45, 1); m4.compose(p4, q4, s4); graves.setMatrixAt(i, m4); }
     graves.instanceMatrix.needsUpdate = true;
     // 등불 기둥 + 빛무리 + 바닥 골든 풀 (따뜻한 브레이지 대비)
     const postGeo = new THREE.CylinderGeometry(0.09, 0.12, 2.1, 6); const postMat = new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 0.95, envMapIntensity: 0.25 }); S.themeLanternMat = postMat;

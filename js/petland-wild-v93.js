@@ -507,7 +507,7 @@ function raidKill(){
   E.hp = 0; R.active = false; R.dyingT = 0.65; WILD.kills++;
   R.parts.tele.visible = false; R.beam.visible = false; R.beam2.visible = false; R.ring.visible = false;
   /* 보상: 대량 코인 분수 + 확정 희귀~전설 장비/진화 사탕 */
-  const coins = 220 + Math.floor(Math.random() * 130) + ((g.daily && g.daily.day) || 1) * 10;
+  const coins = 140 + Math.floor(Math.random() * 90) + ((g.daily && g.daily.day) || 1) * 10; /* v94(?v=94 밸런스): 레이드 220+130 → 140+90 (평균 295→185, -37%) — 필드 분당 골드 과잉 교정 */
   g.coins += coins; try { D.trackDaily && D.trackDaily('coinsEarned', coins); } catch (e) {}
   const treats = 4 + Math.floor(Math.random() * 3); g.treats += treats;
   try { D.addHeroXp && D.addHeroXp(60); } catch (e) {}
@@ -869,7 +869,7 @@ function killMob(M){
 function openChest(C){
   const g = D.game; C.opened = true; C.respawn = 150; if (C.model) C.model.visible = false; WILD.opened++;
   /* v89+: 설원 보물상자(snow)는 코인 90~149 + 진화 사탕 +2 + XP 16 */
-  const coins = C.snow ? 90 + Math.floor(Math.random() * 60) : 40 + Math.floor(Math.random() * 50); g.coins += coins; D.trackDaily && D.trackDaily('coinsEarned', coins);
+  const coins = C.snow ? 60 + Math.floor(Math.random() * 40) : 28 + Math.floor(Math.random() * 36); g.coins += coins; D.trackDaily && D.trackDaily('coinsEarned', coins); /* v94(?v=94 밸런스): 상자 40~89→28~63(평균 65→46) · 설원 90~149→60~99(평균 120→80) */
   const tr = C.snow ? (2 + (Math.random() < 0.5 ? 1 : 0)) : (1 + (Math.random() < 0.4 ? 1 : 0)); g.treats = (g.treats || 0) + tr; D.addHeroXp(C.snow ? 16 : 10);
   floatAt('+' + coins + ' 코인', C.x, 2.2, C.z, C.snow ? '#8fe6ff' : '#ffe033', true); floatAt('사탕 +' + tr, C.x, 2.65, C.z, '#8fe6ff', true); /* v91: 분리 */
   try { Sfx().jingleJackpot && Sfx().jingleJackpot(); } catch (e) {}

@@ -1,5 +1,18 @@
 # 🗺️ CUBE PET LAND — 전수 코드 지도 (CODEBASE-AUDIT-MAP)
 
+## ?v=94 요약 (2026-12-29, `main` `?v=94`, 이전 기준 `?v=93` `67b42a60c2`)
+
+> **?v=94 완료 요약 (2026-12-29, `main` `?v=94`, 이전 기준 `?v=93` `67b42a60c2`)** — 펫 타일 킹 60fps 이동·1톤 화면 정리 + 서바이벌 숲 뒷산/흰 기둥 정리 + 러시 S.8~10 화력 하한·필드 골드 교정
+> 1. **타일 킹 60fps 이동 (#55196, `petland-v96-games-b.js`)** — `tkBake()` 오프스크린 1회 베이크(타일 free/gold·블라인드·트레이/임시/비행 아이콘 · 논리 66×66@2×) → `tileDraw` 는 `drawImage` 만 · 매 프레임 42장 `shadowBlur`/베벨/이미지 draw 제거 · `tkXf` 실측 캐시(`G._meas`, `tkRelayout` 에서만 `getBoundingClientRect`) · `tileStep` `dt` 클램프 ≤0.05s · 비행 트윈 `easeOutCubic`.
+> 2. **타일 킹 1톤 정리 (#55196, `arcade-play.css`)** — 배경 사진·챕터 틴트 제거 → 크림→딥틸 그라데이션(`#FBF8F3→#ECF4F2`) · 상단 HUD(딥틸 S.1 pill · 크림 칩 · 딥틸 ←/▾) · 도구 4종 4색→크림 카드 1톤 · 트레이 4px 금테/보라 박스→얇은 딥틸 크림 슬롯 · 임시 5칸 점선 얇게+문구 제거 · 황금 타일 2.2px `#F4B63F` 링+스파클 1개 · 여백 10px 균일(`padding calc(top+10px) 9px calc(bot-10px)` · gap 10) · `TK_SAFE_TOP 20→12` · 피버=가장자리 골드 틴트(≤0.16) · 콘페티 ≤14.
+> 3. **서바이벌 숲 배경 정리 (#55133, `petland-arcade.js`)** — 중앙 사원 기둥 6개를 `themeCenter.group` 으로 묶어 숲에서 숨김(다른 바이옴 유지) · 숲 중앙 링 `themeForestRing`(저폴리 소나무 4 · 대각 자리) · z축 두 자리(0, ±10.2)는 소품·충돌 함께 제거(`hideForest`) · 바위 링 최소 반경 12→18.5 · 비석 12.5→18.5 · 숲 바위/비석 톤 `4c5a72/5a6880 → 2c3e3a/364744`.
+> 4. **펫 러시 S.8~10 교정 (밸런스)** — `rushStartLv(stage)` 시작 레벨 = 스테이지(최대 30) · `R.lv0` 저장 · 스폰 가속 `0.07×min(9, R.lv-R.lv0)` → `docs/BALANCE-SIM-REPORT.md` §8-1 숙련 S.8/S.10 84/76%→92/100% · 보통 36/24%→68/72% · 라이브 봇 S.8·S.10 완주.
+> 5. **필드 골드 교정 (`petland-wild-v93.js`)** — 레이드 `220+130→140+90` · 상자 `40+50→28+36` · 설원 상자 `90+60→60+40` → 3분 구간 분당 690~940→523~747코인(−24~−31%).
+> 6. **검증** — V8 `new Function` 4파일 OK · Playwright 390×844 콘솔 에러 0·404 0 · 타일킹 탭 3연속→3매치(점수 105) · `themeCenter.group.visible=false`/`themeForestRing.visible=true`(desert 는 반대) · 캐시버스터 `?v=93→?v=94`(index 89 · arcade-play.css 15 · arcade-ui AV 1 · v106 7) · `SAVE_KEY`/`SAVE_VERSION`/`/preview/` 무접촉.
+> 7. **스크린샷** — `attachments/2026-12-29/v94-tileking-clean.png` · `v94-survival-bg-clean.png`.
+> 8. **남은 것** — 실기기 60fps·터치감 미검증(headless) · 라이브 러시 봇 표본 1판씩 · 아쿠아 초보 Lv.5 86.8초 등 §7 잔여 후보 유지.
+
+
 ## ?v=93 요약 (2026-12-29, `main` `?v=93`, 이전 기준 `?v=92` `575832b3`)
 
 > **?v=93 완료 요약 (2026-12-29, `main` `?v=93`, 이전 기준 `?v=92` `575832b3`)** — 3D 아쿠아 전면 개편 + 미니 큐브 여우 날개 요정 + 미니게임 5종 타이머 검정 박스 제거
