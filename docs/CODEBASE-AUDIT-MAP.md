@@ -1,5 +1,14 @@
 # 🗺️ CUBE PET LAND — 전수 코드 지도 (CODEBASE-AUDIT-MAP)
 
+## ?v=102 요약 (2026-12-29, `main` `?v=102`, 이전 기준 `?v=101` `ca03ffdf62`)
+
+> **?v=102 완료 요약 (2026-12-29, `main` `?v=102`, 이전 기준 `?v=101` `ca03ffdf62`)** — 🐠 3D 아쿠아 상단 HUD 줄 정리 + 박스 내부 광학 정렬 + 라인 테두리 0 + 하단 버튼 내림 + 전역 플랫 글래스
+> 1. **아쿠아 성장 줄을 ← 같은 행으로 (`#55880`·`43624`, `arcade-play.css`)** — `.v59-slots`(성장·속도·XP×·▾) `left 60 · top safe+48 · h 40 · gap 6 · right 12` → ← 오른쪽 같은 가로 행(수직 중심 오차 0.0px, ←↔첫 칩 8px) · 3개 `.v59-slot.buff` `flex:1` 균등 폭(390px 86.67px · 360px 76.67px, padding 0 8px · gap 4px · b 12px · i 12.5px, ≤350px 11px) · FRENZY 바 `top safe+100` = 슬롯 아래 순수 여백 12px.
+> 2. **박스 내부 광학 정렬 (`#55844`)** — Lv pill `padding 4px 10px 0 12px`(pill 좌표 유지, 잉크 dx +0.17 · dy -0.33) · 칩 em/b `translateY(1px)` · 버프 b/i `translateY(2px)` · FRENZY em/b `translateY(1.5px)` · 부스트 span/b `translateY(1px)` · ←/▾ svg `translate(-0.5px,-0.5px)` → 실측 잉크 중심 오차 전부 ≤0.33px · 내부 여백 대칭(칩 7.67/7.67 · 버프 16/16.33 · FRENZY 10.67/10.33 · ← 11.67/11.67 · ▾ 11.67/11.67).
+> 3. **라인 테두리 제거·하단 버튼 내림·안내 바 (`#55939`·`#55926`, `arcade-play.css` + `js/petland-v106-games.js`)** — 아쿠아 상단 칩·스탯·←·▾·FRENZY 바·트랙·알까기·친구 방 1px border 전부 0(부스트 원형 conic 게이지 링만 유지) · 안내 배너 캔버스 stroke 제거 · `#aquaRoomBar`/`.v59-boost` bottom `safe-area + 18px` · `#aquaEggBar` bottom `safe-area + 70px`(친구 방과 8px 간격).
+> 4. **전역 플랫 글래스 (`#56030`·`#56043`·`#56056`·`#56067`·`#56088`, `arcade-play.css` + `style-v109-clean.css`)** — bg 있는 UI `border: 0` · 상시 HUD `rgba(...,.60)` · 글씨 많은 모달·패널(`#arcadePause.v59m`·`#v59InfoDrawer .v59-info-sheet`·`.aeg-card`·`.aqr-card`·`--cln-sheet/glass/glass2`) `.85` · `backdrop-filter: none` 전면 제외 · 박스 `overflow: hidden`·이미지 `object-fit: contain`·균형 패딩.
+> 5. **캐시버스터·검증** — `?v=101 → ?v=102`(index 89 · arcade-play.css 17 · arcade-ui `AV` 1 · v106 7) · `SAVE_KEY`/`SAVE_VERSION`/`/preview/`/`petland-data.js` 무접촉 · `node --check` 2파일 0에러 · Playwright 390×652 1장 `attachments/2026-12-29/v102-aqua-hud-gap.png`(← 줄 성장/속도/XP×/▾ 정렬 · FRENZY 12px 여백 · 잉크 광학 실측 · 콘솔 에러 0 · 404 0).
+
 ## ?v=101 요약 (2026-12-29, `main` `?v=101`, 이전 기준 `?v=100` `a1d28f5c59`)
 
 > **?v=101 완료 요약 (2026-12-29, `main` `?v=101`, 이전 기준 `?v=100` `a1d28f5c59`)** — 🐠 3D 아쿠아 먹방 `#55767` "나보다 작은데 크다고 함" 근본 완치 — 표시 정수 `cm` 단일 기준(`V106.aquaRel`) 하나로 이름표 색(초록 `<`·노랑 `===`·빨강 `>`) · 먹기/먹힘 · "헉! 너무 커!" · 3D 붉은 오라 · 심장 소리가 100% 일치 (8% 유예 `AQ_REL_DANGER 1.08` 제거)

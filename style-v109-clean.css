@@ -2281,3 +2281,13 @@ html body #svPrepModal .svp-maps .arc-sv-map{ display:inline-flex!important; ali
 html body #svPrepModal .svp-maps .arc-sv-map::before{ content:''; width:9px; height:9px; border-radius:50%; background:var(--mc,#7FF3BF); box-shadow:0 0 0 1.5px rgba(255,255,255,.85); }
 html body #svPrepModal .svp-maps .arc-sv-map.on{ background:var(--cln-tile-sel)!important; color:var(--cln-teal-d)!important; box-shadow:inset 0 0 0 1.5px var(--cln-teal)!important; }
 html body #svPrepModal .svp-maps .svp-map-sub{ color:var(--cln-gray)!important; font-style:normal!important; font-weight:600!important; font-size:12px!important; flex:1 0 100%!important; text-align:center!important; }
+
+/* ================================================================ ?v=102 글로벌 (#56030 · #56056 · #56067) — bg 있는 클린 UI: rgba(...,.60) 60% 반투명 + border 0 + blur 완전 제외(none) + 균형 패딩·이미지 contain */
+:root {
+  --cln-sheet: rgba(252,250,247,.85); --cln-tile: rgba(243,239,232,.60); --cln-tile-sel: rgba(230,245,243,.60);
+  --cln-glass: rgba(255,255,255,.85); --cln-glass2: rgba(255,255,255,.85); --cln-soft: rgba(231,225,216,.60); --cln-track: rgba(231,226,216,.60);
+}
+html body, html body *, html body *::before, html body *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html body :is(.v9-sheet,.v9-btn,.v9-back,.sheet-head,.v9-toast,.v9-card,.gds-card,.cln-card,button,.v9-sheet input,.v9-sheet textarea,.v9-sheet select) { border: 0 !important; }
+html body :is(button,.v9-btn,.v9-chip,.v9-toast,.v9-card,.gds-card) { box-sizing: border-box !important; overflow: hidden !important; }
+html body :is(button,.v9-btn,.v9-chip,.v9-card,.gds-card) img { object-fit: contain !important; max-width: 100% !important; max-height: 100% !important; }
