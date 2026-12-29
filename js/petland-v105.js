@@ -584,7 +584,7 @@ V.chatFeed = function(who, text, me){
   try {
     /* v109: 미니게임 플레이 중(#arcadePlay.show — 매치-3·타일킹·아쿠아·서바이벌·러시)에는 상단 HUD(타이머·이동 수)와 겹치지 않도록
        떠 있는 피드를 띄우지 않고 채팅 기록에만 남긴다 (타이머·이동 수와 0px 겹침) */
-    if (document.querySelector('#arcadePlay.show')) {
+    if (document.querySelector('#arcadePlay.show') || document.querySelector('.v9-modal.open, .v9-modal[aria-hidden="false"]')) { /* v114(#57835): 모달(도감 등) 열림 중에도 떠 있는 피드 숨김 — 채팅 기록에만 남긴다(공용 방 입장 알림이 도감 눈금을 가리던 문제 완치) */
       try {
         if (Array.isArray(UI._chat)) {
           UI._chat.push({ who: who || '알림', text: String(text || '').slice(0, 120), sys: !who || who === '알림' });

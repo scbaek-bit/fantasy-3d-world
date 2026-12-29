@@ -32,8 +32,9 @@ UI.ICON = ICON;
 UI.PLACEHOLDER_PORTRAIT = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#2a3446"/><g fill="#8b97ab" transform="translate(18 16) scale(1.15)"><ellipse cx="6" cy="16" rx="4.5" ry="5.5"/><ellipse cx="22" cy="16" rx="4.5" ry="5.5"/><ellipse cx="11" cy="8" rx="4.2" ry="5.2"/><ellipse cx="17" cy="8" rx="4.2" ry="5.2"/><path d="M14 16c5 0 9.5 4 9.5 8 0 3-2.4 4.6-5 4.6-1.8 0-2.8-.8-4.5-.8s-2.7.8-4.5.8c-2.6 0-5-1.6-5-4.6 0-4 4.5-8 9.5-8z"/></g></svg>');
 
 /* ------------------------------------------------------------------ 토스트 */
-UI.toast = function(text, cls){
+UI.toast = function(text, cls, opts){
   const layer = $('#toastLayer'); if (!layer) return;
+  opts = opts || {}; /* v114(#57835): 선택 수명 옵션 — 게임 시작 1회성 팁(tip-brief)은 1.5초 뒤 자동 페이드 */
   // v9.5 (#39724): 토스트는 항상 '가장 최신 1개'만 깔끔하게 — 이전 토스트는 즉시 교체 (세로 겹침 0)
   while (layer.firstChild) layer.removeChild(layer.firstChild);
   const clsS = String(cls || '');
@@ -48,7 +49,8 @@ UI.toast = function(text, cls){
   layer.appendChild(el);
   UI._toastEl = el;
   requestAnimationFrame(() => el.classList.add('on'));
-  setTimeout(() => { el.classList.remove('on'); setTimeout(() => { try { el.remove(); } catch (e) {} if (compact) try { layer.classList.remove('has-cmp'); } catch (e) {} }, 320); }, 2600);
+  const _dur = (opts && opts.duration > 0) ? opts.duration : 2600;
+  setTimeout(() => { el.classList.remove('on'); setTimeout(() => { try { el.remove(); } catch (e) {} if (compact) try { layer.classList.remove('has-cmp'); } catch (e) {} }, 320); }, _dur);
 };
 
 

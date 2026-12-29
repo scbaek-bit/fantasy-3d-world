@@ -467,6 +467,8 @@ function raidBannerInGame(){
   try {
     if (document.querySelector('#arcadePlay.show, #arcadeResult.show')) return true;
     if (W.arcade && (W.arcade.active || W.arcade.paused)) return true;
+    /* v114(#57835): 오락실 허브·미니게임 단계·도감 등 어떤 모달이 열려 있어도 돌발 레이드 배너를 모달 위로 띄우지 않는다 */
+    if (document.querySelector('.v9-modal.open, .v9-modal[aria-hidden="false"]')) return true;
   } catch (e) {}
   return false;
 }

@@ -758,7 +758,7 @@ function tileStart(stage){
      v104(#56495): 실기기 「황금 3=보둘」 잘림 → 한 줄 말줄임 0 짧은 문구
      v113(#57602): 맨 아래 안내 바·빈칸 큰 바 완전 삭제 — 팁은 최초 1회 토스트로만 안내 */
   G.tip = G.cfg.blind ? '?는 위 비우면 열림 · 같은 3개' : (G.seq ? '같은 3개 모으기 · 황금=보너스' : '같은 3개 모으기 · 순서 자유');
-  try { if (D.UI && D.UI.toast) D.UI.toast(G.tip, 'good'); } catch (e) {}
+  try { if (D.UI && D.UI.toast) D.UI.toast(G.tip, 'good tip-brief', { duration: 1500 }); } catch (e) {} /* v114(#57835): 보드 정중앙 가림 완치 — 1줄 슬림 + 1.5초 자동 페이드 */
   root.querySelectorAll('[data-tk-item]').forEach(b => b.addEventListener('click', () => tkItem(b.getAttribute('data-tk-item'))));
   RT.active = 'tileking'; RT.onDown = (x, y) => { const yy = y * G.H / (cv._tkTapH || G.H); tileTap(x, yy); }; RT.onMove = null; RT.onUp = null;
   cv._tkTapH = H_;

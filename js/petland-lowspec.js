@@ -1,43 +1,49 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v111 — 저사양·예산폰 60fps 최적화 모듈 (window.CPL_LOWSPEC)
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v114 — 저사양·예산폰 60fps 최적화 모듈 (window.CPL_LOWSPEC) — 갤럭시 선명한 해상도 완치
    petland-world.js 바로 다음에 드롭인(다른 파일 수정 0). 제공 기능:
    1) 하드웨어 자동 감지 → ultra(초절약) / low / mid / high 초기 등급
       · deviceMemory · hardwareConcurrency · iOS Safari · 저사양 GPU(Adreno 3xx/4xx/50x, Mali-4xx/T7xx/T8xx/G31/G51, PowerVR, SwiftShader)
-      · ultra 프리셋: DPR 0.85(최대 1.0) · 실시간 그림자 OFF · 파티클 0.4× · 안개/시야 거리 단축(원경 컬링) · 2D 효과/장식 밀도 0.5×
+      · 정상 실행 중인 모바일은 ultra/low 오판 없이 mid(medium)~high — 모바일 예비점수 제거, 4코어·4GB 를 저사양으로 몰지 않음
+      · ultra 프리셋: DPR 1.0(★선명 하한) · 실시간 그림자 OFF · 파티클 0.4× · 안개/시야 거리 단축(원경 컬링) · 2D 효과/장식 밀도 0.5×
         (W.particleScale 을 FX.boom·3D 파티클 이미터가 읽으므로 2D 캔버스 효과 밀도도 자동 감축. W.decoScale·W.fxScale 도 노출)
    2) 동적 해상도 스케일링(DRS) — 2초 롤링 평균 FPS + 히스테리시스(핑퐁 방지)
-      · <28fps → 1단계 하향(긴급 쿨다운 1.5초) · <42fps → 1단계 하향(쿨다운 4초) · ≥56fps 6초 연속 → 1단계 상향
-      · DPR 사다리 1.5 → 1.25 → 1.0 → 0.85 · 실제 값이 바뀔 때만 renderer.setPixelRatio 호출
-      · W.setQuality('auto'|'low'|'mid'|'high'|'ultra') 완전 호환 — 수동 고정(low/mid/high/ultra) 시 DRS 자동 정지
+      · ★ v114: 실기기 기본 해상도 하한 minDpr = DPR 1.0 고정 — 갤럭시 디테일(모자·이펙트)이 계단처럼 뭉개지지 않는다
+      · <25fps 가 5초 연속 이어지는 '진짜 저사양'일 때만 단계적 하향: 1.0 → 0.90 → 0.85 (그 아래 없음)
+      · ≥56fps 6초 연속 → 1단계 상향(등급 최대까지 복귀) · 실제 값이 바뀔 때만 renderer.setPixelRatio 호출
+      · DPR 사다리 1.5 → 1.25 → 1.00 → 0.90 → 0.85 · W.setQuality('auto'|'low'|'mid'|'high'|'ultra', 별칭 'medium') 완전 호환
+      · 수동 고정(low/mid/high/ultra) 시 DRS 자동 정지 — setGraphics 수동 제어 100% 유지
    3) GC·백그라운드·메모리 보호 가드
       · visibilitychange hidden: 렌더 호출 차단 + FPS 창 초기화 · 페이지 복귀 시 자동 재개
       · disposeObject(obj): geometry / material / 각종 map / ShaderMaterial uniforms / SkinnedMesh boneTexture 안전 재귀 해제
-      · 힙 압박(performance.memory) 시 DRS 1단계 하향 · 매 프레임 경로 할당 0(고정 Float64Array 링 버퍼)
-   4) 진단: window.CPL_LOWSPEC.status() → { tier, dpr, avgFps, shadowOn, particleScale, reason, ... }
-   통합(1줄): <script src="js/petland-lowspec.js?v=113"></script> 를 petland-world.js <script> 바로 다음에 추가 */
+      · 힙 압박(performance.memory) 은 1.0 위에서만(1.25·1.5 → 1.0) 1단계 하향 — 선명 하한 아래로 내리지 않음 · 매 프레임 경로 할당 0(고정 Float64Array 링 버퍼)
+   4) 진단: window.CPL_LOWSPEC.status() → { tier, dpr, minDpr, avgFps, shadowOn, particleScale, reason, ... }
+   통합(1줄): <script src="js/petland-lowspec.js?v=114"></script> 를 petland-world.js <script> 바로 다음에 추가 */
 window.CPL = window.CPL || {};
 (function (D) {
 'use strict';
 if (window.CPL_LOWSPEC && window.CPL_LOWSPEC.ready) return; /* 중복 로드 가드(이중 래핑 방지) */
 
-var VERSION = 'v111-lowspec-1';
+var VERSION = 'v114-lowspec-crisp-1';
 var W = D.W;
 
 /* ---------- 상수 (테스트/튜닝용으로 _internals 에도 노출) ---------- */
-var DPR_STEPS = [0.85, 1.0, 1.25, 1.5];                         /* DRS 사다리(오름차순 인덱스 0..3) */
-var TIER_BASE_IDX = { ultra: 0, low: 1, mid: 2, high: 3 };      /* 등급별 시작 DPR 단계 */
-var TIER_MAX_IDX  = { ultra: 1, low: 1, mid: 2, high: 3 };      /* 등급별 상향 상한(ultra 는 최대 1.0) */
+/* v114: 사다리에 0.90 을 추가하고 기본 하한을 DPR 1.0(CRISP_IDX)으로 고정.
+   0.90·0.85 는 진짜 <25fps 5초 연속일 때만 1단계씩 내려가는 '비상 단계'. */
+var DPR_STEPS = [0.85, 0.90, 1.0, 1.25, 1.5];                  /* DRS 사다리(오름차순 인덱스 0..4) */
+var CRISP_IDX = 2;                                             /* index 2 = DPR 1.0 — 실기기 선명 하한 */
+var DPR_MIN_CRISP = DPR_STEPS[CRISP_IDX];
+var TIER_BASE_IDX = { ultra: 2, low: 2, mid: 3, high: 4 };     /* 등급별 시작 DPR 단계 — ultra·low 도 1.0 선명 */
+var TIER_MAX_IDX  = { ultra: 2, low: 2, mid: 3, high: 4 };     /* 등급별 상향 상한(ultra·low 최대 1.0) */
 var TIER_VIEW     = { ultra: 0.6, low: 0.8, mid: 1, high: 1 };  /* 안개·카메라 far 배율(원경 컬링) */
 var TIER_DECO     = { ultra: 0.5, low: 0.75, mid: 1, high: 1 }; /* 2D 캔버스 효과·장식 밀도 배율 */
-var ULTRA_PRESET  = { dpr: 0.85, shadow: false, shadowSize: 256, particle: 0.4 };
+var ULTRA_PRESET  = { dpr: 1.0, shadow: false, shadowSize: 256, particle: 0.4 }; /* v114: DPR 1.0 선명 하한 */
 var TUNE = {
   windowMs: 2000,          /* 2초 롤링 창 */
   evalMinSpanMs: 1000,     /* 창이 최소 1초 이상 차야 평균 FPS 판정 */
-  severeFps: 28,           /* < 28fps : 긴급 1단계 하향 */
-  lowFps: 42,              /* < 42fps : 1단계 하향 (쿨다운 4초) */
+  severeFps: 25,           /* v114: < 25fps 가 … */
+  severeHoldMs: 5000,      /* … 5초 연속 이어질 때만 1단계 하향(진짜 저사양) */
   highFps: 56,             /* ≥ 56fps 6초 연속 : 1단계 상향 (히스테리시스) */
   highHoldMs: 6000,
   cooldownMs: 4000,
-  severeCooldownMs: 1500,
   gapResetMs: 400,         /* 렌더 공백(모달·일시정지) → 창 초기화 */
   sampleCap: 512,
   skyFarGuard: 245,        /* 하늘 돔(반지름 220) 클리핑 방지 최소 far */
@@ -67,7 +73,9 @@ var S = {
   drsChanges: 0,
   lastDrsReason: '',
   lastMemCheck: 0,
-  memMB: 0
+  memMB: 0,
+  severeSince: 0,          /* v114: <25fps 연속 구간 시작 시각 */
+  degraded: false          /* v114: true = 선명 하한(1.0) 아래로 내려간 비상 상태(0.90/0.85) */
 };
 /* FPS 링 버퍼 — 매 프레임 할당 0 (GC 가드) */
 var tsBuf = new Float64Array(TUNE.sampleCap);
@@ -145,21 +153,29 @@ function detectHardware(env) {
       else if (mem >= 8) score -= 1;
     }
     if (cores != null) {
-      if (cores <= 4) { score += 2; reasons.push('CPU ' + cores + '코어'); }
+      if (cores <= 2) { score += 2; reasons.push('CPU ' + cores + '코어'); }
+      else if (cores <= 4) { score += mobile ? 1 : 2; reasons.push('CPU ' + cores + '코어'); }
       else if (cores >= 8) score -= 1;
     }
     if (iosSafari) { score += 2; reasons.push('iOS Safari'); }
-    else if (mobile) { score += 1; reasons.push('모바일'); }
-    if (score >= 4) tier = 'ultra';
-    else if (score >= 2) tier = 'low';
-    else if (score >= 0) tier = 'mid';
-    else tier = 'high';
+    else if (mobile) { reasons.push('모바일'); } /* v114: 모바일 +1 예비점수 제거 → ultra/low 오판 방지 */
+    if (mobile) {
+      /* v114: 모바일 기본 mid(medium)~high — 점수가 아주 나쁠 때만 low, ultra 는 GPU/RAM/코어 하드 플래그에서만 */
+      if (score >= 3) tier = 'low';
+      else if (score >= 0) tier = 'mid';
+      else tier = 'high';
+    } else {
+      if (score >= 4) tier = 'ultra';
+      else if (score >= 2) tier = 'low';
+      else if (score >= 0) tier = 'mid';
+      else tier = 'high';
+    }
   }
-  /* 저사양 하한: RAM ≤3GB 또는 4코어 이하는 mid/high 로 올리지 않음 */
-  if (!weakGpu && (tier === 'mid' || tier === 'high') && ((mem != null && mem <= 3) || (cores != null && cores <= 4))) {
+  /* 저사양 하한: v114 — RAM ≤2GB 또는 2코어 이하만 low 상한 (3~4GB/4코어 모바일은 mid 유지 = 선명) */
+  if (!weakGpu && (tier === 'mid' || tier === 'high') && ((mem != null && mem <= 2) || (cores != null && cores <= 2))) {
     tier = 'low'; reasons.push('저사양 하한 → low');
   }
-  /* iOS Safari 상한 — 발열·메모리 보호: 최소 low (mid/high 로 올리지 않음) */
+  /* iOS Safari 상한 — 발열·메모리 보호: low 상한 (DPR 1.0 선명 · 그림자 OFF) */
   if (iosSafari && tier !== 'ultra' && tier !== 'low') { tier = 'low'; reasons.push('iOS Safari 상한'); }
   if (!reasons.length) reasons.push('기본값');
   var reason = 'hw[' + tier + '] ' + reasons.join(' · ') + (gpu ? ' [GPU ' + shortGpu(gpu) + ']' : '');
@@ -192,16 +208,19 @@ function applyDpr() {
 function composeReason() {
   S.reason = S.hwReason + (S.lastDrsReason ? ' | DRS: ' + S.lastDrsReason : '');
 }
-function resetWindow() { tsHead = 0; tsLen = 0; S.highSince = 0; }
+function resetWindow() { tsHead = 0; tsLen = 0; S.highSince = 0; S.severeSince = 0; }
+function syncDegraded() { S.degraded = S.stepIdx < CRISP_IDX; }
 
 function stepDown(now, avg, kind, label) {
-  if (S.stepIdx <= 0) return false;
+  if (S.stepIdx <= 0) return false;   /* 0.85 하한(비상 최저) */
   var from = DPR_STEPS[S.stepIdx];
   S.stepIdx -= 1;
   S.lastChangeAt = now; S.drsChanges++; resetWindow(); S.lastRenderAt = now;
-  S.lastDrsReason = (label || ((kind === 'severe'
-    ? '2초 평균 ' + fmt1(avg) + 'fps < ' + TUNE.severeFps
-    : '2초 평균 ' + fmt1(avg) + 'fps < ' + TUNE.lowFps))) + ' → DPR ' + from + '→' + DPR_STEPS[S.stepIdx];
+  S.lastDrsReason = (label || ((kind === 'mem')
+    ? '힙 압박'
+    : ('2초 평균 ' + fmt1(avg) + 'fps < ' + TUNE.severeFps + ' · ' + Math.round(TUNE.severeHoldMs / 1000) + '초 연속')))
+    + ' → DPR ' + from + '→' + DPR_STEPS[S.stepIdx];
+  syncDegraded();
   composeReason();
   syncCaps();
   applyDpr();
@@ -214,21 +233,30 @@ function stepUp(now, avg) {
   S.stepIdx += 1;
   S.lastChangeAt = now; S.drsChanges++; resetWindow(); S.lastRenderAt = now;
   S.lastDrsReason = '2초 평균 ' + fmt1(avg) + 'fps ≥ ' + TUNE.highFps + ' ' + Math.round(TUNE.highHoldMs / 1000) + '초 지속 → DPR ' + from + '→' + DPR_STEPS[S.stepIdx];
+  syncDegraded();
   composeReason();
   syncCaps();
   applyDpr();
   return true;
 }
 
+/* v114 DRS 규칙
+   · 하향은 오직 <25fps 가 5초 연속 이어질 때만 1단계씩 — 1.25/1.5 → 1.0(선명 하한) → 0.90 → 0.85
+   · 상향은 ≥56fps 6초 연속 + 쿨다운 경과 → 1단계(등급 최대까지) */
 function evaluateDrs(now, avg) {
   var maxIdx = (TIER_MAX_IDX[S.tier] != null) ? TIER_MAX_IDX[S.tier] : S.stepIdx;
   if (avg >= TUNE.highFps) { if (!S.highSince) S.highSince = now; } else S.highSince = 0;
   var since = now - S.lastChangeAt;
-  if (S.stepIdx > 0 && avg < TUNE.severeFps && since >= TUNE.severeCooldownMs) {
-    stepDown(now, avg, 'severe');
-  } else if (S.stepIdx > 0 && avg < TUNE.lowFps && since >= TUNE.cooldownMs) {
-    stepDown(now, avg, 'low');
-  } else if (S.stepIdx < maxIdx && S.highSince && (now - S.highSince) >= TUNE.highHoldMs && since >= TUNE.cooldownMs) {
+  if (avg < TUNE.severeFps) {
+    if (!S.severeSince) S.severeSince = now;
+    if ((now - S.severeSince) >= TUNE.severeHoldMs && S.stepIdx > 0) {
+      stepDown(now, avg, 'severe');
+      S.severeSince = now;   /* 다음 단계(0.90→0.85)도 또 5초 연속을 요구 */
+    }
+    return;
+  }
+  S.severeSince = 0;
+  if (S.stepIdx < maxIdx && S.highSince && (now - S.highSince) >= TUNE.highHoldMs && since >= TUNE.cooldownMs) {
     stepUp(now, avg);
   }
 }
@@ -333,7 +361,8 @@ function memoryGuard(now) {
     if (!mem || !mem.jsHeapSizeLimit) return;
     S.memMB = Math.round(mem.usedJSHeapSize / 1048576);
     var ratio = mem.usedJSHeapSize / mem.jsHeapSizeLimit;
-    if (ratio > TUNE.memPressure && S.drsActive && S.stepIdx > 0 && (now - S.lastChangeAt) >= TUNE.cooldownMs) {
+    /* v114: 메모리 압박은 선명 하한(1.0) 위에서만 1단계 하향 — 1.0 아래로는 <25fps 5초 연속(진짜 저사양)만 */
+    if (ratio > TUNE.memPressure && S.drsActive && S.stepIdx > CRISP_IDX && (now - S.lastChangeAt) >= TUNE.cooldownMs) {
       stepDown(now, S.avgFps, 'mem', '힙 ' + Math.round(ratio * 100) + '% (' + S.memMB + 'MB) 압박');
     }
   } catch (e) {}
@@ -363,8 +392,13 @@ function lowRender(r, scene, camera, orig) {
 /* ================================================================== 5) W.setQuality 래퍼 */
 function origSetQuality() { return W._cplOrigSetQuality; }
 
+/* v114: 수동 그래픽 제어 — setGraphics('high'|'medium'|'low') · 'mid' · 'ultra' · 'auto' 100% 호환('medium' 은 'mid' 별칭) */
+function normMode(q) {
+  if (q === 'medium') q = 'mid';
+  return (q === 'auto' || q === 'ultra' || q === 'low' || q === 'mid' || q === 'high') ? q : 'auto';
+}
 function setQuality(q) {
-  var mode = (q === 'auto' || q === 'ultra' || q === 'low' || q === 'mid' || q === 'high') ? q : 'auto';
+  var mode = normMode(q);
   var tier = (mode === 'auto') ? ((S.hw && S.hw.tier) || 'mid') : mode;
   var out = null;
   S.applying = true;
@@ -382,13 +416,15 @@ function setQuality(q) {
 
   S.mode = mode;
   S.tier = tier;
-  S.stepIdx = (TIER_BASE_IDX[tier] != null) ? TIER_BASE_IDX[tier] : 2;
+  S.stepIdx = (TIER_BASE_IDX[tier] != null) ? TIER_BASE_IDX[tier] : CRISP_IDX;
   S.drsActive = (mode === 'auto');
   S.lastChangeAt = -1e9;
-  S.drsChanges = 0; S.lastDrsReason = '';
+  S.drsChanges = 0; S.lastDrsReason = ''; S.lastMemCheck = 0;
   resetWindow(); S.lastRenderAt = 0;
+  syncDegraded();
   composeReason();
   syncCaps();
+  applyDpr();   /* v114: 등급 프리셋과 DRS 하한을 항상 일치시켜 재적용(선명 하한 1.0 보장) */
   try { if (document.documentElement && document.documentElement.setAttribute) document.documentElement.setAttribute('data-cpl-lowspec', tier); } catch (e) {}
   /* ultra 는 원본 프리셋(shadow:false) 적용 후 다른 코드가 켜 둔 그림자도 차단 */
   try {
@@ -490,6 +526,12 @@ function status() {
     dpr: Math.round(currentPr() * 1000) / 1000,
     dprStep: DPR_STEPS[S.stepIdx],
     dprIndex: S.stepIdx,
+    minDpr: DPR_MIN_CRISP,
+    crispFloor: DPR_MIN_CRISP,
+    degraded: !!S.degraded,
+    severeSince: S.severeSince,
+    severeHoldMs: TUNE.severeHoldMs,
+    severeFps: TUNE.severeFps,
     avgFps: S.avgFps,
     shadowOn: !!(r.shadowMap && r.shadowMap.enabled),
     particleScale: (W && W.particleScale != null) ? W.particleScale : preset.particle,
@@ -520,9 +562,10 @@ var API = {
   refreshHardware: refreshHardware,
   setQuality: function (q) { return (W && typeof W.setQuality === 'function') ? W.setQuality(q) : null; },
   _internals: {
-    TUNE: TUNE, DPR_STEPS: DPR_STEPS, TIER_BASE_IDX: TIER_BASE_IDX, TIER_MAX_IDX: TIER_MAX_IDX,
+    TUNE: TUNE, DPR_STEPS: DPR_STEPS, DPR_MIN_CRISP: DPR_MIN_CRISP, CRISP_IDX: CRISP_IDX,
+    TIER_BASE_IDX: TIER_BASE_IDX, TIER_MAX_IDX: TIER_MAX_IDX,
     TIER_VIEW: TIER_VIEW, TIER_DECO: TIER_DECO, ULTRA_PRESET: ULTRA_PRESET, GPU_LOW_RE: GPU_LOW_RE,
-    detectHardware: detectHardware, collectEnv: collectEnv, state: S
+    detectHardware: detectHardware, collectEnv: collectEnv, state: S, normMode: normMode
   }
 };
 Object.defineProperty(API, 'tier', { enumerable: true, get: function () { return S.tier; } });

@@ -20,6 +20,7 @@ const THREE = window.THREE;
 const Q = '?v=55';
 const CUTE_BASE = 'assets/models/fish/cute/';
 const REEF_BASE = 'assets/models/golly_reef/';
+const LEGEND_BASE = 'assets/models/fish/legends/'; /* v114(#57801): Mint CC0 해양 대물 6종 lite GLB */
 const S = 0.01;                      /* 1px = 0.01 unit (바다 26 x 16 unit) */
 const AWW = 18000, AWH = 10000; /* v111(#57334): 8400×4800 → 18000×10000 (면적 4.46×) — v106 AWW/AWH 와 1:1 */
 const FOCUS_Y = 0.62;                /* (구) 탑다운 시절 기준 수영 높이 — 사이드뷰에서는 logical y → world Y 로 직접 매핑 */
@@ -47,8 +48,16 @@ const W2Y = (y) => (AWH / 2 - y) * S; /* v10.9: 2D 화면 위(logical y 작음)=
    jelly → golly_reef/jellyfish · turtle → golly_reef/sea_turtle (cute_fish 팩에 같은 종이 없어 golly_reef GLB 를
    물고기 템플릿으로도 함께 로드) · shark → cute/shark · orca(대왕상어) → cute/goblin_shark (저장소에 대왕상어 GLB 없음 →
    가장 큰 심해 포식자 GLB 1:1 고정) */
-/* v93(#55037): 내 물고기 16종 → 실제 3D GLB 파일 키 (v106 AQ_FISH_SPECIES 와 1:1) */
-const SP_GLB = { clownfish: 'clownfish', tetra: 'tetra', blue_tang: 'blue_tang', yellow_tang: 'yellow_tang', puffer: 'puffer', butterfly: 'butterfly_fish', cowfish: 'cowfish', jelly: 'jellyfish', angler: 'anglerfish', koi: 'koi', turtle: 'sea_turtle', parrot: 'parrot_fish', shark: 'shark', humphead: 'humphead', swordfish: 'swordfish', goblin_shark: 'goblin_shark' };
+/* v93(#55037): 내 물고기 → 실제 3D GLB 파일 키 (v106 AQ_FISH_SPECIES 45종·AQ_SPECIES_GLB 와 1:1)
+   v114(#57778·#57789): cute_fish_pack 35종 + golly_reef 수생 10종 전부 연결 — 장착 컬렉션 키 fishId_variant 의 fishId 부분 */
+const SP_GLB = { clownfish: 'clownfish', tetra: 'tetra', blue_tang: 'blue_tang', yellow_tang: 'yellow_tang', puffer: 'puffer', butterfly: 'butterfly_fish', cowfish: 'cowfish', jelly: 'jellyfish', angler: 'anglerfish', koi: 'koi', turtle: 'sea_turtle', parrot: 'parrot_fish', shark: 'shark', humphead: 'humphead', swordfish: 'swordfish', goblin_shark: 'goblin_shark',
+  cardinal_fish: 'cardinal_fish', zebra_clown_fish: 'zebra_clown_fish', tang: 'tang', goldfish: 'goldfish', blue_goldfish: 'blue_goldfish', moorish_idol: 'moorish_idol', royal_gramma: 'royal_gramma', mandarin_fish: 'mandarin_fish', flatfish: 'flatfish', turbot: 'turbot', blobfish: 'blobfish', flower_horn: 'flower_horn', red_snapper: 'red_snapper', piranha: 'piranha', betta: 'betta', lionfish: 'lionfish', black_lion_fish: 'black_lion_fish', coral_grouper: 'coral_grouper', tuna: 'tuna', sunfish: 'sunfish', armored_catfish: 'armored_catfish', fish_angel: 'fish_angel', fish_puffer: 'fish_puffer', fish_school: 'fish_school', fish_striped: 'fish_striped', manta_ray: 'manta_ray', seahorse: 'seahorse', octopus: 'octopus', reef_shark: 'reef_shark',
+  /* v114(#57801): 해양 대물 6종 — legends/ lite GLB (fishSrc 키는 golly_reef 와 겹치지 않게 lg_ 접두) */
+  whale_shark: 'lg_whale_shark', orca: 'lg_orca', hammerhead: 'lg_hammerhead', dolphin: 'lg_dolphin', giant_manta: 'lg_manta_ray', giant_octopus: 'lg_octopus' };
+const LEGEND_FILES = { lg_whale_shark: 'whale_shark', lg_orca: 'orca', lg_hammerhead: 'hammerhead', lg_dolphin: 'dolphin', lg_manta_ray: 'manta_ray', lg_octopus: 'octopus' };
+const LEGEND_KEYS = Object.keys(LEGEND_FILES);
+/* 대형 포식자 비주얼 스케일 — 고래상어·범고래·귀상어·대왕 만타·대왕문어·돌고래 */
+const LEGEND_VIS = { lg_whale_shark: 1.5, lg_orca: 1.42, lg_hammerhead: 1.28, lg_dolphin: 1.16, lg_manta_ray: 1.34, lg_octopus: 1.3 };
 const FISH_MAP = {
   shrimp:    ['tetra'],            /* v73: cute/shrimp.glb 없음 → cute/tetra.glb 1:1 — 표시명 '테트라' (v106 AQ_FOOD) */
   clown:     ['clownfish'],
@@ -62,10 +71,10 @@ const FISH_MAP = {
   gold:      ['goldfish']
 };
 /* v60(#51274): golly_reef GLB 를 물고기 템플릿(fishSrc)으로도 쓰는 해양 생물 */
-const REEF_CREATURES = ['jellyfish', 'sea_turtle', 'manta_ray']; /* v93(#55037): 만타가오리도 플레이어 물고기 GLB 템플릿으로 */
+const REEF_CREATURES = ['jellyfish', 'sea_turtle', 'manta_ray', 'fish_angel', 'fish_puffer', 'fish_school', 'fish_striped', 'octopus', 'reef_shark', 'seahorse']; /* v93: 만타가오리 · v114(#57778): golly_reef 물고기 7종 추가 → 45종 전부 플레이어 3D 템플릿 */
 /* v60(#51292): 대형 포식자 비주얼 스케일 부스트 — 대왕상어(orca→goblin_shark)·상어형님(shark)이 아기 물고기 옆에서 압도적으로 보이게.
    visK 에 녹여 넣어 v106 의 포식·이름표 판정(aqVisKof)과 3D 표시 크기가 1:1 로 일치한다 */
-const VIS_BOOST = { shark: 1.18, goblin_shark: 1.34 };
+const VIS_BOOST = Object.assign({ shark: 1.18, goblin_shark: 1.34 }, LEGEND_VIS);
 const CORE_FISH = ['tetra', 'cardinal_fish', 'clownfish', 'zebra_clown_fish', 'blue_tang', 'yellow_tang', 'tang', 'butterfly_fish', 'mandarin_fish', 'parrot_fish', 'humphead', 'puffer', 'cowfish', 'anglerfish', 'black_lion_fish', 'lionfish', 'shark', 'tuna', 'red_snapper', 'goblin_shark', 'swordfish', 'koi', 'sunfish', 'goldfish', 'blue_goldfish']; /* v93: 스페시ズ(비단잉어) 코어 로드 */
 /* 35종 전체 (백그라운드 로드) */
 const ALL_FISH = CORE_FISH.concat(['armored_catfish', 'betta', 'blobfish', 'coral_grouper', 'flatfish', 'flower_horn', 'koi', 'moorish_idol', 'piranha', 'royal_gramma', 'swordfish', 'turbot', 'yellow_tang', 'cardinal_fish', 'red_snapper'].filter(n => CORE_FISH.indexOf(n) < 0));
@@ -80,13 +89,13 @@ function playerArtFor(lv){ return TIER_ART[Math.max(0, Math.min(TIER_ART.length 
 const A3 = V108.aqua3D = {
   active: false, ok: false, loading: false, failed: false, reason: '', gen: 0, webglDead: false, coreDone: false, builds: 0, stops: 0, lastStop: null,
   renderer: null, scene: null, cam: null, canvas: null, root: null, G: null,
-  fishSrc: {}, reefSrc: {}, fishTried: 0, fishReady: 0, fishTotal: ALL_FISH.length, reefReady: 0, reefTotal: REEF_FILES.length,
+  fishSrc: {}, reefSrc: {}, fishTried: 0, fishReady: 0, fishTotal: ALL_FISH.length + LEGEND_KEYS.length, reefReady: 0, reefTotal: REEF_FILES.length,
   coreFishReady: 0, coreReefReady: 0, ents: new Map(), foodEnts: new Map(), rivalEnts: [], friendEnts: new Map(),
   deco: [], hideSpots: [], occluders: [], particles: null, bubblePool: [], rays: [], caustics: [], kelps: [], creatures: [], bubbleCols: [], pendingReef: {}, rayMat: null,
   frameNo: 0, frames: 0, lastT: 0, t: 0, timeScale: 1,
   lastEats: 0, chewT: 0, scared: 0, predators: 0, hidden: false, playerExpr: 'normal', heartbeatT: 0,
   audioCtx: null, lastTilt: 0,
-  sessionTex: [], sessionGeo: [], playerEnt: null, playerArt: null,
+  sessionTex: [], sessionGeo: [], playerEnt: null, playerArt: null, playerVar: null, playerVarKey: null, varSparks: [],
   perf: { acc: 0, n: 0, ms: 16.7, dprMul: 1 }, renderInfo: null, _w: 0, _h: 0, _dpr: 0, _toT: null
 };
 
@@ -318,6 +327,70 @@ function flushPendingReef(name){
   for (let i = 0; i < arr.length; i++) reefSpawn(arr[i]);
 }
 
+/* ================================================================ 3-c) v114(#57745·#57748): 4등급 색 변종 3D 재질
+   일반 = 원색 그대로 · 희귀 = 실버/진주 사파이어 광택(금속질·매끈·청사파이어 발광)
+   전설 = 메탈릭 금색(#FFD14D) + 은은한 골드 스파클 · 신화 = 프레임마다 HSL hue 회전 무지개 홀로그램(0 GC) */
+const VAR3D = { common: 0, rare: 1, legendary: 2, mythic: 3 };
+let _varC = null;
+function varTmpColor(){ if (!_varC) _varC = new THREE.Color(); return _varC; }
+function applyVariantMats(ent, vId){
+  if (!ent || !ent.model) return;
+  ent.varMats = ent.varMats || [];
+  const kind = VAR3D[vId] || 0;
+  try {
+    ent.model.traverse(o => {
+      if (!(o.isMesh || o.isSkinnedMesh) || !o.material) return;
+      const list = Array.isArray(o.material) ? o.material : [o.material];
+      for (let i = 0; i < list.length; i++) {
+        const m = list[i]; if (!m || m.name === 'Eyes' || !m.color) continue;
+        if (!m.userData._vBase) {
+          const C = varTmpColor(); C.copy(m.color); C.convertLinearToSRGB();
+          const H = { h: 0, s: 0, l: 0 }; C.getHSL(H);
+          m.userData._vBase = { col: m.color.clone(), h: H.h, s: H.s, l: H.l, em: m.emissive ? m.emissive.clone() : null, ei: (m.emissiveIntensity != null ? m.emissiveIntensity : 0), rough: (m.roughness != null ? m.roughness : 0.52), metal: (m.metalness != null ? m.metalness : 0.04) };
+        }
+        if (ent.varMats.indexOf(m) < 0) ent.varMats.push(m);
+        const B = m.userData._vBase; const C = varTmpColor();
+        m.color.copy(B.col); if (m.emissive && B.em) m.emissive.copy(B.em);
+        m.roughness = B.rough; m.metalness = B.metal; if (m.emissiveIntensity != null) m.emissiveIntensity = B.ei;
+        if (kind === 1) {
+          /* 희귀: 실버·진주 — 채도를 살짝 눌러 진주빛으로, 밝기↑, 금속질·매끈, 사파이어 청광 */
+          let hh = (B.h + 0.56 * 0.26) % 1; if (hh < 0) hh += 1;
+          C.setHSL(hh, Math.min(1, Math.max(0.30, B.s * 0.68 + 0.06)), Math.max(B.l, Math.min(0.90, B.l * 1.12 + 0.10)));
+          C.convertSRGBToLinear(); m.color.copy(C);
+          m.metalness = 0.46; m.roughness = 0.20;
+          if (m.emissive) { C.setHex(0x9FE6FF); C.convertSRGBToLinear(); m.emissive.copy(C).multiplyScalar(0.40); m.emissiveIntensity = 0.30; }
+        } else if (kind === 2) {
+          /* 전설: 메탈릭 금색 — 골드 단조 색 + 높은 금속도 + 골드 자체 발광(프레임 펄스는 tickVariantMats) */
+          C.setHSL(0.125, 0.96, Math.max(0.46, Math.min(0.66, B.l * 0.68 + 0.24))); C.convertSRGBToLinear(); m.color.copy(C);
+          m.metalness = 0.82; m.roughness = 0.18;
+          if (m.emissive) { C.setHex(0xFFD14D); C.convertSRGBToLinear(); m.emissive.copy(C).multiplyScalar(0.62); m.emissiveIntensity = 0.40; }
+        } else if (kind === 3) {
+          /* 신화: 홀로그램 — 기준 HSL 은 _vBase 에 보관, hue 회전은 tickVariantMats 에서 매 프레임 */
+          m.metalness = 0.55; m.roughness = 0.16;
+          if (m.emissive) m.emissiveIntensity = 0.42;
+        }
+      }
+    });
+  } catch (e) {}
+}
+/* 프레임 변종 펄스·무지개 hue 회전 — 할당 0(0 GC): setHSL 숫자만 갱신 */
+function tickVariantMats(ent, vId, t){
+  const mats = ent && ent.varMats; if (!mats || !mats.length) return;
+  if (vId === 'mythic') {
+    const shift = (t * 0.20) % 1;
+    for (let i = 0; i < mats.length; i++) {
+      const m = mats[i]; const B = m.userData._vBase; if (!B) continue;
+      let h = (B.h + shift + i * 0.04) % 1; if (h < 0) h += 1;
+      m.color.setHSL(h, Math.min(1, Math.max(0.72, B.s * 0.9 + 0.16)), Math.max(0.50, Math.min(0.70, B.l * 0.9 + 0.12)));
+      m.color.convertSRGBToLinear();
+      if (m.emissive) { let he = h + 0.12; if (he >= 1) he -= 1; m.emissive.setHSL(he, 0.92, 0.55); m.emissive.convertSRGBToLinear(); m.emissiveIntensity = 0.38 + 0.10 * Math.sin(t * 5.5 + i * 1.3); }
+    }
+  } else if (vId === 'legendary') {
+    for (let i = 0; i < mats.length; i++) { const m = mats[i]; if (m.emissiveIntensity != null) m.emissiveIntensity = 0.34 + 0.15 * Math.sin(t * 4.2 + i * 0.9); }
+  } else if (vId === 'rare') {
+    for (let i = 0; i < mats.length; i++) { const m = mats[i]; if (m.emissiveIntensity != null) m.emissiveIntensity = 0.26 + 0.08 * Math.sin(t * 2.6 + i); }
+  }
+}
 function buildFishEntity(tpl, opts){
   if (!tpl) return null;
   const root = new THREE.Group(); const bank = new THREE.Group(); root.add(bank);
@@ -402,7 +475,8 @@ function startLoad(){
   if (A3.loading) return;
   const missingFish = ALL_FISH.filter(k => !A3.fishSrc[k]);
   const missingReef = REEF_FILES.filter(k => !A3.reefSrc[k]);
-  if (!missingFish.length && !missingReef.length) { A3.loading = false; if (!A3.coreDone) { A3.coreDone = true; onCoreLoaded(); } return; }
+  const missingLegend = LEGEND_KEYS.filter(k => !A3.fishSrc[k]);
+  if (!missingFish.length && !missingReef.length && !missingLegend.length) { A3.loading = false; if (!A3.coreDone) { A3.coreDone = true; onCoreLoaded(); } return; }
   A3.loading = true; A3.failed = false; A3.reason = '';
   const gen = A3.gen;
   const loader = new THREE.GLTFLoader();
@@ -412,7 +486,7 @@ function startLoad(){
   let finishedCore = pendingCore === 0;
   if (finishedCore) A3.coreDone = true;
   const doneCore = () => { pendingCore--; if (pendingCore <= 0 && !finishedCore) { finishedCore = true; A3.coreDone = true; onCoreLoaded(); } };
-  let pendingAll = missingFish.length + missingReef.length;
+  let pendingAll = missingFish.length + missingReef.length + missingLegend.length;
   const oneDone = () => {
     pendingAll--;
     if (pendingAll <= 0) { A3.loading = false; clearTimeout(A3._toT); A3._toT = null; }
@@ -423,6 +497,14 @@ function startLoad(){
       A3.fishTried++;
       if (gltf) { try { A3.fishSrc[k] = prepFishTemplate(gltf, k); A3.fishReady++; if (CORE_FISH.indexOf(k) >= 0) A3.coreFishReady++; } catch (e) {} }
       if (CORE_FISH.indexOf(k) >= 0) doneCore();
+      oneDone();
+    });
+  });
+  /* v114(#57801): 해양 대물 6종 lite GLB — 코어 로드 뒤 백그라운드로 합류(실패해도 기존 180종 폴백 유지) */
+  missingLegend.forEach((k) => {
+    loadGLB(loader, LEGEND_BASE + LEGEND_FILES[k] + '.glb' + Q).then((gltf) => {
+      A3.fishTried++;
+      if (gltf) { try { A3.fishSrc[k] = prepFishTemplate(gltf, k); A3.fishReady++; } catch (e) {} }
       oneDone();
     });
   });
@@ -772,6 +854,12 @@ function buildScene(G){
     const spkTex = track(mkSparkTex());
     for (let i = 0; i < 22; i++) { const sm = trackMat(new THREE.SpriteMaterial({ map: spkTex, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); const sp = new THREE.Sprite(sm); const sx = (rng() * 2 - 1) * 42, sz = -2.5 + rng() * 5.5; sp.position.set(sx, SURF_Y - 0.25 - rng() * 0.5, sz); sp.scale.setScalar(0.12 + rng() * 0.22); sp.visible = false; sp.renderOrder = 3; scene.add(sp); A3.surfSparkles.push({ sp: sp, ph: rng() * 6.2831853, spd: 0.7 + rng() * 1.3, x0: sx }); }
   } catch (e) { A3.vfxErr = String(e && e.stack || e); }
+  /* ---- 7-C) v114(#57748): 변종 전용 스파클 스프라이트 3개(전설 골드 · 신화 무지개) — 나머지 변종은 숨김 ---- */
+  A3.varSparks = [];
+  try {
+    const vsTex = track(mkSparkTex());
+    for (let i = 0; i < 3; i++) { const sm = trackMat(new THREE.SpriteMaterial({ map: vsTex, color: 0xFFD14D, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); const sp = new THREE.Sprite(sm); sp.scale.setScalar(0.2); sp.visible = false; sp.renderOrder = 4; scene.add(sp); A3.varSparks.push(sp); }
+  } catch (e) { A3.varSparks = []; }
   /* ---- 8) 군집 물고기 떼 (boids 장식용 — 플레이 평면 뒤 z -2.4 ~ -0.9) ---- */
   const school = [];
   const sOpt = { noEyes: true };
@@ -1012,11 +1100,16 @@ function frame(dt){
 
   /* --- 플레이어 (레벨에 따라 모델 성장: 흰동가리 → 파랑돔 → 복어 → 아귀 → 상어 → 대왕상어) --- */
   const p = G.p;
-  /* v93(#55037): 장착 물고기(aquaSkin)의 실제 3D GLB 모델로 플레이어 렌더 — 부화/장착 즉시 교체 */
-  const _spG = (G.aquaSkin && SP_GLB[G.aquaSkin] && A3.fishSrc[SP_GLB[G.aquaSkin]]) ? G.aquaSkin : null;
-  const wantArt = _spG ? ('sp_' + _spG) : playerArtFor(G.lv); A3.playerWantArt = wantArt; A3.playerSpecies = _spG;
+  /* v93(#55037): 장착 물고기(aquaSkin)의 실제 3D GLB 모델로 플레이어 렌더 — 부화/장착 즉시 교체
+     v114(#57745·#57748): 키는 fishId_variant 컬렉션 키 → 종(fishId)으로 GLB 선택 + 변종(variant)으로 재질 변색 */
+  const _skinInfo = (function(){ const k = G.aquaSkin; if (!k) return null; try { if (V106 && V106.aquaVariants && V106.aquaVariants.parse) return V106.aquaVariants.parse(k); } catch (e) {} const s = String(k); const i = s.lastIndexOf('_'); if (i > 0) { const v = s.slice(i + 1); if (v === 'common' || v === 'rare' || v === 'legendary' || v === 'mythic') return { fishId: s.slice(0, i), variant: v }; } return { fishId: s, variant: 'common' }; })();
+  const _skinBase = _skinInfo ? _skinInfo.fishId : null;
+  const _skinVar = _skinInfo ? _skinInfo.variant : 'common';
+  const _spG = (_skinBase && SP_GLB[_skinBase] && A3.fishSrc[SP_GLB[_skinBase]]) ? _skinBase : null;
+  const wantVar = _spG ? _skinVar : 'common';
+  const wantArt = _spG ? ('sp_' + _spG) : playerArtFor(G.lv); A3.playerWantArt = wantArt; A3.playerSpecies = _spG; A3.playerVariant = wantVar; A3.playerVarKey = _skinInfo && _spG ? (_spG + '_' + _skinVar) : null;
   const _wantFile = fishFileFor(wantArt, 0);
-  if (!A3.playerEnt || A3.playerArt !== wantArt || (_wantFile && A3.fishSrc[_wantFile] && A3.playerEnt.tpl.key !== _wantFile)) {
+  if (!A3.playerEnt || A3.playerArt !== wantArt || A3.playerVar !== wantVar || (_wantFile && A3.fishSrc[_wantFile] && A3.playerEnt.tpl.key !== _wantFile)) {
     if (A3.playerEnt) { const old = A3.playerEnt; try { A3.playerEnt = null; disposeEnt(old); if (old._fogMats) old._fogMats.forEach(m => { try { m.dispose(); } catch (e3) {} }); } catch (e) {} }
     A3.playerArt = null;
     const k = fishFileFor(wantArt, 0); const tpl = A3.fishSrc[k];
@@ -1034,7 +1127,9 @@ function frame(dt){
           });
           ne._fogMats = fogMats;
         } catch (e2) {}
-        A3.scene.add(ne.root); A3.playerEnt = ne; A3.playerArt = wantArt;
+        /* v114(#57745·#57748): 변종 재질 — 희귀 진주/전설 금색/신화 홀로그램 (일반은 원색 그대로) */
+        try { applyVariantMats(ne, wantVar); } catch (e4) {}
+        A3.scene.add(ne.root); A3.playerEnt = ne; A3.playerArt = wantArt; A3.playerVar = wantVar;
       }
     }
   }
@@ -1049,7 +1144,8 @@ function frame(dt){
     const spd = Math.hypot(p.vx, p.vy);
     if (spd > 8) {
       /* v82: 선회 각속도에 비례한 롤 + atan2 피치 + 몸집 비례 선회 속도 (부스트 중엔 더 날렵하게 기울임) */
-      swimTilt(pe, p.vx, p.vy, dt, { t: t, k: 1.55, sizeK: Math.max(1, (pe.tpl && pe.tpl.visK) || 1), boost: G.boostT > 0 }); /* v106(#56948): 선회 1.08→1.55 — 조작 반응속도 상향 */
+      /* v114(#57726): 속도 커브 반영 — 작은 물고기는 더 날래게, 큰 물고기는 묵직하게 선회 */
+      swimTilt(pe, p.vx, p.vy, dt, { t: t, k: 1.55 * Math.max(0.78, Math.min(1.22, G.speedScale || 1)), sizeK: Math.max(1, (pe.tpl && pe.tpl.visK) || 1), boost: G.boostT > 0 }); /* v106(#56948): 선회 1.08→1.55 — 조작 반응속도 상향 */
     } else {
       // Turn slightly toward the viewer at rest without changing swim direction.
       const restingYaw = Math.sin(pe.yaw) >= 0 ? 1.18 : -1.18;
@@ -1093,6 +1189,28 @@ function frame(dt){
       _HS.scale.setScalar(Math.max(0.85, len * 2.45)); _HS.material.rotation = Math.sin(t * 0.8) * 0.16;
       _HS.material.opacity = 0.40 + 0.04 * Math.sin(t * 3.1);
       _HS.material.color.setHex(G.boostT > 0 ? 0xBFF6FF : (G.feverT > 0 ? 0xFFF0C0 : 0xFFE9BC));
+      /* v114(#57748): 변종별 후광 — 희귀 사파이어 · 전설 금색 · 신화에는 프레임마다 무지개 hue 회전 */
+      if (wantVar === 'rare') { _HS.material.color.setHex(0x9FE6FF); }
+      else if (wantVar === 'legendary') { _HS.material.color.setHex(0xFFD14D); _HS.material.opacity = 0.46 + 0.06 * Math.sin(t * 4.2); }
+      else if (wantVar === 'mythic') { _HS.material.color.setHSL((t * 0.20) % 1, 0.92, 0.68); _HS.material.opacity = 0.48 + 0.06 * Math.sin(t * 5); }
+      /* 변종 재질 펄스(골드/사파이어)·신화 홀로그램 hue 회전 (0 GC) */
+      try { tickVariantMats(pe, wantVar, t); } catch (e6) {}
+      /* 전설 골드 스파클 · 신화 무지개 스파클 3개 — 그 밖의 변종은 숨김 */
+      if (A3.varSparks && A3.varSparks.length) {
+        const showSp = (wantVar === 'legendary' || wantVar === 'mythic');
+        for (let si = 0; si < A3.varSparks.length; si++) {
+          const spk = A3.varSparks[si];
+          if (!showSp) { if (spk.visible) spk.visible = false; continue; }
+          const a = t * (1.3 + si * 0.22) + si * 2.094;
+          const rr = Math.max(0.5, len * 1.15) + Math.sin(t * 2.1 + si * 1.7) * len * 0.16;
+          spk.visible = true;
+          spk.position.set(wx + Math.cos(a) * rr, wy + Math.sin(a * 1.31 + si * 1.1) * rr * 0.62, 0.05);
+          spk.scale.setScalar(Math.max(0.12, len * (0.42 + 0.16 * Math.sin(t * 5.2 + si * 2.1))));
+          spk.material.opacity = 0.72 + 0.24 * Math.sin(t * 4.4 + si * 1.9);
+          if (wantVar === 'mythic') spk.material.color.setHSL((t * 0.20 + si * 0.333) % 1, 0.95, 0.72);
+          else spk.material.color.setHex(0xFFD14D);
+        }
+      }
     }
   }
 
@@ -1331,7 +1449,7 @@ function frame(dt){
 function start(G, root){
   stop();
   A3.G = G; A3.root = root || G.root || null; A3.active = true; A3.ok = false; A3.frameNo = 0; A3.frames = 0; A3.lastEats = G.eats || 0; A3.chewT = 0; A3.fzAmt = 0; A3._fzWas = false;
-  A3.playerEnt = null; A3.playerArt = null; A3.playerRing = null; A3.foodEnts = new Map(); A3.rivalEnts = []; A3.friendEnts = new Map(); A3.whale = null; A3.boat = null; A3.backdrop = null; A3.floor = null; A3.sessionMats = [];
+  A3.playerEnt = null; A3.playerArt = null; A3.playerVar = null; A3.playerVarKey = null; A3.playerRing = null; A3.foodEnts = new Map(); A3.rivalEnts = []; A3.friendEnts = new Map(); A3.whale = null; A3.boat = null; A3.backdrop = null; A3.floor = null; A3.sessionMats = [];
   A3.failed = false; A3.reason = ''; A3.renderInfo = null;
   if (!THREE || !THREE.GLTFLoader) { A3.failed = true; A3.reason = 'no-three'; A3.active = false; return { ok: false, failed: true, reason: A3.reason }; }
   if (A3.webglDead) { A3.failed = true; A3.reason = 'webgl'; return { ok: false, failed: true, reason: 'webgl' }; }
@@ -1380,7 +1498,8 @@ function stop(){
   if (ctxLost !== null || A3.scene) A3.lastStop = { wasLost: ctxLost, lostAfter: lostAfter, at: Date.now() };
   if (A3.canvas && A3.canvas.parentNode) { try { A3.canvas.parentNode.removeChild(A3.canvas); } catch (e) {} }
   A3.renderer = null; A3.scene = null; A3.cam = null; A3.canvas = null; A3.ready = false;
-  A3.playerEnt = null; A3.playerArt = null; A3.playerRing = null; A3.foodEnts = new Map(); A3.rivalEnts = []; A3.friendEnts = new Map(); A3.school = []; A3.deco = [];
+  A3.playerEnt = null; A3.playerArt = null; A3.playerVar = null; A3.playerVarKey = null; A3.playerRing = null; A3.foodEnts = new Map(); A3.rivalEnts = []; A3.friendEnts = new Map(); A3.school = []; A3.deco = [];
+  A3.varSparks = [];
   A3.rays = []; A3.caustics = []; A3.kelps = []; A3.bubblePool = []; A3.occluders = []; A3.hideSpots = []; A3.boat = null; A3.whale = null; A3.surface = null; A3.surfaceBase = null; A3.backdrop = null; A3.floor = null;
   A3.wavePool = []; A3.surfSparkles = [];
   A3.creatures = []; A3.bubbleCols = []; A3.pendingReef = {}; A3.rayMat = null;
@@ -1394,10 +1513,11 @@ function status(){
     loading: !!A3.loading && !A3.ok, fishReady: A3.fishReady, fishTotal: A3.fishTotal, reefReady: A3.reefReady, reefTotal: A3.reefTotal,
     coreFishReady: A3.coreFishReady, coreReefReady: A3.coreReefReady, coreDone: !!A3.coreDone, gen: A3.gen, builds: A3.builds, stops: A3.stops,
     fishFiles: Object.keys(A3.fishSrc), reefFiles: Object.keys(A3.reefSrc),
-    frames: A3.frames, cam: A3.camInfo || null, world: { aww: AWW, awh: AWH, surfY: +SURF_Y.toFixed(2), bedY: +BED_Y.toFixed(2) }, species: A3.playerSpecies || null, halo: !!(A3.skinSprite && A3.skinSprite.visible),
+    frames: A3.frames, cam: A3.camInfo || null, world: { aww: AWW, awh: AWH, surfY: +SURF_Y.toFixed(2), bedY: +BED_Y.toFixed(2) }, species: A3.playerSpecies || null, variant: A3.playerVariant || null, skinVariant: A3.playerVariant || null, halo: !!(A3.skinSprite && A3.skinSprite.visible),
+    variant3d: { variant: A3.playerVariant || null, varKey: A3.playerVarKey || null, mats: (A3.playerEnt && A3.playerEnt.varMats ? A3.playerEnt.varMats.length : 0), sparks: (A3.varSparks || []).length, sparksVisible: (A3.varSparks || []).filter(s => s.visible).length, col: (A3.playerEnt && A3.playerEnt.varMats && A3.playerEnt.varMats[0] && A3.playerEnt.varMats[0].color) ? '#' + A3.playerEnt.varMats[0].color.getHexString() : null, metal: (A3.playerEnt && A3.playerEnt.varMats && A3.playerEnt.varMats[0] && A3.playerEnt.varMats[0].metalness != null) ? +A3.playerEnt.varMats[0].metalness.toFixed(2) : null, rough: (A3.playerEnt && A3.playerEnt.varMats && A3.playerEnt.varMats[0] && A3.playerEnt.varMats[0].roughness != null) ? +A3.playerEnt.varMats[0].roughness.toFixed(2) : null },
     ents: { player: !!pe, foods: A3.foodEnts ? A3.foodEnts.size : 0, specials: (A3.specialPool || []).filter(s => s.g && s.g.visible).length, rivals: (A3.rivalEnts || []).filter(r => r && r.ent && r.ent.root.visible).length, friends: A3.friendEnts ? A3.friendEnts.size : 0, school: (A3.school || []).length },
     school: (A3.school || []).length, godRays: A3.rays ? A3.rays.length : 0, caustics: A3.caustics ? A3.caustics.length : 0, kelps: A3.kelps ? A3.kelps.length : 0, reefObjects: A3.occluders ? A3.occluders.length : 0, hideSpots: A3.hideSpots ? A3.hideSpots.length : 0,
-    player: pe ? { expr: A3.chewT > 0 ? 'chew' : 'normal', mood: 'normal', clip: pe.cur, yaw: +pe.yaw.toFixed(2), bank: +pe.bankRoll.toFixed(2), eyes: 'glb-iris', scale: +pe.root.scale.x.toFixed(3), art: A3.playerArt, species: A3.playerSpecies || null, file: pe.tpl ? pe.tpl.key : null, halo: !!(A3.skinSprite && A3.skinSprite.visible), haloOp: A3.skinSprite && A3.skinSprite.material ? +A3.skinSprite.material.opacity.toFixed(2) : null } : null,
+    player: pe ? { expr: A3.chewT > 0 ? 'chew' : 'normal', mood: 'normal', clip: pe.cur, yaw: +pe.yaw.toFixed(2), bank: +pe.bankRoll.toFixed(2), eyes: 'glb-iris', scale: +pe.root.scale.x.toFixed(3), art: A3.playerArt, species: A3.playerSpecies || null, variant: A3.playerVariant || null, file: pe.tpl ? pe.tpl.key : null, halo: !!(A3.skinSprite && A3.skinSprite.visible), haloOp: A3.skinSprite && A3.skinSprite.material ? +A3.skinSprite.material.opacity.toFixed(2) : null } : null,
     scared: A3.scared || 0, predators: A3.predators || 0, hidden: !!A3.hidden, playerRing: false /* v75(#53507): 발광 링 제거 */, waterSurface: !!A3.surface, boat: !!A3.boat, whale: !!A3.whale,
     eyeTex: [],
     expression: 'normal', skin: (A3.G && A3.G.aquaSkin) || null, rare: (A3.G && A3.G.rareN) || 0, frenzyAmt: +(A3.fzAmt || 0).toFixed(2), fzErr: A3.fzErr || null, light: (A3.sun ? { sun: A3.sun.color.getHexString(), sunI: +A3.sun.intensity.toFixed(2), fog: (A3.scene && A3.scene.fog) ? A3.scene.fog.color.getHexString() : null, bg: (A3.scene && A3.scene.background && A3.scene.background.getHexString) ? A3.scene.background.getHexString() : null } : null),
@@ -1423,12 +1543,14 @@ V108.aquaDebug = {
   playerVisKFor(lv, sp){ try { const art = (sp && SP_GLB[sp] && A3.fishSrc[SP_GLB[sp]]) ? ('sp_' + sp) : playerArtFor(lv || 1); const k = fishFileFor(art, 0); return (k && A3.fishSrc[k] && A3.fishSrc[k].visK) || 1; } catch (e) { return 1; } },
   modelFor(art, seed){ try { return fishFileFor(art || 'clown', seed || 0); } catch (e) { return null; } },
   fishMap(){ try { return JSON.parse(JSON.stringify(FISH_MAP)); } catch (e) { return null; } },
+  /* v114: 변종 3D 재질 단위 검증용 */
+  var3d(){ return { defs: VAR3D, apply: applyVariantMats, tick: tickVariantMats, spGlb: Object.assign({}, SP_GLB), reefCreatures: REEF_CREATURES.slice() }; },
   visKs(){ const o = {}; try { Object.keys(A3.fishSrc).forEach(k => { o[k] = +(A3.fishSrc[k].visK || 1).toFixed(2); }); } catch (e) {} return o; },
   forceExpr(k){ return 'normal'; /* v46(#48246): 표정 눈 오버레이 삭제 — GLB 원본 눈 그대로 */ },
   setZoom(m){ const G = A3.G; if (G) { G.zoomMul = G.zoomTarget = Math.max(0.08, Math.min(2.0, +m || 1)); } return G ? G.zoomMul : null; }, /* v111: 수동 0.08~2.0 */
   info(){ return { ok: A3.ok, cam: A3.camInfo, frames: A3.frames, fish: A3.fishReady, reef: A3.reefReady, reason: A3.reason, render: A3.renderInfo, lastStop: A3.lastStop, builds: A3.builds, stops: A3.stops, gen: A3.gen, note: 'golly_reef 30 + cute_fish 35 + toon 3-band' }; },
   perf(){ return { render: A3.renderInfo, dprMul: A3.perf.dprMul, lastStop: A3.lastStop }; },
-  playerArtFor: playerArtFor, wantArt(){ return A3.playerWantArt; }, species(){ return A3.playerSpecies || null; }, spGlb(){ return Object.assign({}, SP_GLB); },
+  playerArtFor: playerArtFor, wantArt(){ return A3.playerWantArt; }, species(){ return A3.playerSpecies || null; }, variant(){ return A3.playerVariant || null; }, variants3d(){ return { variant: A3.playerVariant || null, varKey: A3.playerVarKey || null, mats: (A3.playerEnt && A3.playerEnt.varMats ? A3.playerEnt.varMats.length : 0), sparks: (A3.varSparks || []).length, sparksVisible: (A3.varSparks || []).filter(s => s.visible).length, mat: (A3.playerEnt && A3.playerEnt.varMats && A3.playerEnt.varMats[0]) ? { col: '#' + A3.playerEnt.varMats[0].color.getHexString(), metal: +A3.playerEnt.varMats[0].metalness.toFixed(2), rough: +A3.playerEnt.varMats[0].roughness.toFixed(2), em: A3.playerEnt.varMats[0].emissive ? '#' + A3.playerEnt.varMats[0].emissive.getHexString() : null, emI: A3.playerEnt.varMats[0].emissiveIntensity } : null }; }, spGlb(){ return Object.assign({}, SP_GLB); }, spCount(){ return Object.keys(SP_GLB).length; },
   /* v46(#48246): GLB 원본 눈 메시 복원 검증 — 플레이어 모델에서 eye/pupil 메시 개수·표시·재질 */
   eyes(){ const pe = A3.playerEnt; if (!pe || !pe.model) return null; const out = []; pe.model.traverse(o => { if (!(o.isMesh || o.isSkinnedMesh)) return; const mats = Array.isArray(o.material) ? o.material : [o.material]; const isEye = mats.some(m => m && (_eyeRe.test(m.name || '') || _eyeRe.test(o.name || ''))); if (isEye) out.push({ name: o.name || '', matName: (mats[0] && mats[0].name) || '', matType: mats[0] ? mats[0].type : '', visible: o.visible !== false, col: mats[0] && mats[0].color ? '#' + mats[0].color.getHexString() : null, map: !!(mats[0] && mats[0].map) }); }); let added = 0; pe.model.traverse(o => { if (o.isMesh && !o.userData._isEye && /eye|pupil/i.test(o.name || '')) added++; }); return { count: out.length, eyes: out, eyeMat: pe.eyeMat ? true : false, eyeGeo: A3.eyeGeo ? true : false, extraEyeSpheres: !!pe.eyes && pe.eyes.length ? pe.eyes.length : 0 }; },
   lastCtxLost(){ try { return !!(A3._lastCtx && A3._lastCtx.isContextLost && A3._lastCtx.isContextLost()); } catch (e) { return null; } }

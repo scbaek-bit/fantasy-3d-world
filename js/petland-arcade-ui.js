@@ -11,7 +11,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=113'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=114'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -189,8 +189,9 @@ AUI.openSurvivalPrep = function(stage, opts){
   AUI.svPrep = { stage: stage || 1, opts: opts };
   const body = $('#svPrepBody'); if (!body) return;
   const S = W.SV_STARTERS || {}; const cur = D.game.survivalCls || (D.game.hero || {}).cls || 'knight';
-  /* v10.9(?v=40, #46438): 동그란 선 아이콘 → 실제 일러스트 PNG(용사 스타터 아트 · survival-aqua 무기 아트), 3열 컴팩트 그리드 */
-  const SVP_ART = { knight: 'assets/brand/starter-knight.webp', mage: 'assets/brand/starter-mage.webp', ranger: 'assets/brand/starter-ranger.webp', barbarian: 'assets/artpack/survival-aqua/typhoon_axes.webp', rogue: 'assets/artpack/survival-aqua/dagger.webp', paladin: 'assets/artpack/survival-aqua/celestial_sword.webp', ninja: 'assets/artpack/survival-aqua/thousand_daggers.webp', witch: 'assets/artpack/survival-aqua/hellfire_meteor.webp', blackknight: 'assets/artpack/survival-aqua/sword.webp', vampire: 'assets/artpack/survival-aqua/gauntlet.webp', druid: 'assets/artpack/survival-aqua/starlight_bow.webp', cleric: 'assets/artpack/survival-aqua/sanctuary_barrier.webp' };
+  /* v10.9(?v=40, #46438): 동그란 선 아이콘 → 실제 일러스트 PNG
+     v114(#57872): 무기/스킬 아이콘 8종을 몰아내고 12클래스 전원 실제 3D GLB 캐릭터 초상화(assets/heroes/portrait/<cls>.webp)로 통일 */
+  const SVP_ART = { knight: 'assets/heroes/portrait/knight.webp', mage: 'assets/heroes/portrait/mage.webp', ranger: 'assets/heroes/portrait/ranger.webp', barbarian: 'assets/heroes/portrait/barbarian.webp', rogue: 'assets/heroes/portrait/rogue.webp', paladin: 'assets/heroes/portrait/paladin.webp', ninja: 'assets/heroes/portrait/ninja.webp', witch: 'assets/heroes/portrait/witch.webp', blackknight: 'assets/heroes/portrait/blackknight.webp', vampire: 'assets/heroes/portrait/vampire.webp', druid: 'assets/heroes/portrait/druid.webp', cleric: 'assets/heroes/portrait/cleric.webp' };
   const SVP_SHORT = { knight: '전방 부채꼴 성검 베기', barbarian: '되돌아오는 쌍도끼', mage: '폭발하는 화염구', rogue: '초고속 연속 단검', ranger: '관통 일제 화살', paladin: '성스러운 망치 강타', ninja: '그림자 수리검 난사', witch: '별빛 연쇄 폭발', blackknight: '심연 회전 대검', vampire: '흡혈 연속 발톱', druid: '자연의 가시 관통', cleric: '축복의 빛 부채꼴' };
   /* v53: 5판 단위 6챕터 바이옴 — 기본은 스테이지 챕터, 칩을 누르면 이번 판만 다른 바이옴으로 출전 */
   const _chap = (W.svChapterFor ? W.svChapterFor(stage || 1) : { theme: 'forest', ko: '', tag: '' });
@@ -210,11 +211,12 @@ AUI.openSurvivalPrep = function(stage, opts){
       const art = SVP_ART[k] ? '<img class="svp-img" src="' + SVP_ART[k] + AV + '" alt="" draggable="false" onerror="this.style.display=\'none\'">' : svImg(st.weapon, 'svp-img');
       return '<button type="button" class="svp-card' + (on ? ' on' : '') + '" data-sv-pick="' + k + '" style="--hc:' + (c.color || '#ffd45e') + '">' +
         '<span class="svp-art" style="--hc:' + (c.color || '#ffd45e') + '">' + art + '</span>' +
-        '<b>' + esc(st.ko) + '</b>' +
+        '<span class="svp-tx"><b>' + esc(st.ko) + '</b>' +
         '<span class="svp-weapon">' + esc(st.wname) + '</span>' +
         '<small>' + esc(SVP_SHORT[k] || st.wdesc) + '</small>' +
-        '<em title="' + esc(st.bonus) + '">' + esc(st.bonus) + '</em>' +
+        '<em title="' + esc(st.bonus) + '">' + esc(st.bonus) + '</em></span>' +
         '</button>'; }).join('') + '</div>';
+  try { body.scrollTop = 0; } catch (e) {}
   const m = $('#svPrepModal'); if (m) { m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); }
   try { Sfx().open && Sfx().open(); } catch (e) {}
 };
@@ -1507,7 +1509,7 @@ V59.ensure = function(){
     if (t.closest('#v59Back')) { e.preventDefault(); V59.openMenu(); return; }
     if (t.closest('.v59-more')) { e.preventDefault(); V59.openInfo(); return; }
     if (t.closest('#v59Boost')) { e.preventDefault(); V59.aquaBoost(); return; }
-    if (t.closest('[data-v59rank]')) { e.preventDefault(); try { if (D.V106 && D.V106.aquaEggOpen) D.V106.aquaEggOpen('rank'); } catch (er) {} return; } /* v93(#55059): 랭킹 칩 → TOP 10 순위표 */
+    if (t.closest('[data-v59rank]')) { e.preventDefault(); try { if (window.CPL_RANKING && window.CPL_RANKING.open) { window.CPL_RANKING.open('aqua'); } else if (D.V106 && D.V106.aquaEggOpen) { D.V106.aquaEggOpen('rank'); } } catch (er) {} return; } /* v93(#55059): 랭킹 칩 → TOP 10 순위표 · v114(#57709): 통합 랭킹 시트(아쿠아 탭) 우선 */
   });
   V59.prepareMenu(document.getElementById('arcadePause'));
 };

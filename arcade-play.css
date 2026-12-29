@@ -4147,7 +4147,7 @@ html body #poke #pokeNext { align-self: center !important; margin: 0 0 0 2px !im
 html body:is(.mode-field, .mode-dungeon) #hudTL #questLine, html body #hudTL #questLine { padding-left: 14px !important; gap: 7px !important; }
 html body:is(.mode-field, .mode-dungeon) #hudTL #questLine i, html body #hudTL #questLine i { margin: 0 1px 0 0 !important; }
 
-/* ================================================================ v110 (?v=113) — 본게임 전체 메뉴 · 가방 · 상점 · 오락실 허브 1톤 마감 + 도감 공룡 3D 미리보기
+/* ================================================================ v110 (?v=114) — 본게임 전체 메뉴 · 가방 · 상점 · 오락실 허브 1톤 마감 + 도감 공룡 3D 미리보기
    기준: docs/DESIGN-RULES.md — 웜 크림 #FAF8F4 · 딥틸 #1E5B52 · border 0 · backdrop-filter none · 하단 버튼 립 제거 · 잘난체 광학 수직 중앙 · 12px 이상 */
 /* ① 가방 — 탭 글씨 광학 수직 중앙(패딩 0 · 높이 40) + '최적 장착' 하단 립 제거 + 공룡 이름 2줄 정렬 통일 */
 html body #bagModal .bag-tab{

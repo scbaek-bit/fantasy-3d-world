@@ -3022,7 +3022,9 @@ function svXpNeed(lvl){
   /* v81(#54235): '0:43 Lv.7' 과다 성장 → 쫄깃한 곡선. 초반 완만(64+7L) · Lv.10 이후 가속(6(L-10)^2).
      목표: 능숙한 플레이 0:43 Lv.4 · 3:00 Lv.13~14 / 캐주얼 0:43 Lv.2~3 · 3:00 Lv.5~6 */
   const L = Math.max(1, lvl | 0);
-  const base = 36 + 5 * L; /* v92 시뮬: 첫 레벨업 8~12초 목표 — 실측 봇 Lv.2 61.5초(벽) → 41 XP(L.1)·46 XP(L.2). Lv.10 이후 가속(6(L-10)^2) 유지 */
+  let base = 36 + 5 * L; /* v92 시뮬: 첫 레벨업 8~12초 목표 — 실측 봇 Lv.2 61.5초(벽) → 41 XP(L.1)·46 XP(L.2). Lv.10 이후 가속(6(L-10)^2) 유지 */
+  /* v114(#57883): 초반 0~60초 완화 — Lv.1·2 필요 XP 14% ↓ (41→35 · 46→40) 로 첫 레벨업·회복 여유 */
+  if (L <= 2) base = Math.round(base * 0.86);
   const late = L > 10 ? 6 * (L - 10) * (L - 10) : 0;
   return Math.round(base + late);
 }
@@ -3227,7 +3229,7 @@ function startSurvival(stage, mode, opts){
   /* v88: FEVER 게이지/지속 · 연속 처치 콤보 · 보스 직전 경고 */
   S.fever = 0; S.feverT = 0; S.feverCount = 0; S.feverCombo = 0; S.feverComboT = 0; S.preBossWarned = false; S._feverFxT = 0;
   S._dmgNumT = 0; S._qMul = 1; S._qAcc = 0; S._qN = 0; S._qLast = 0; try { W.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, W.quality === 'low' ? 1 : W.dprCap || 1.5)); S._basePr = W.renderer.getPixelRatio(); } catch (e) {} /* v90: 모바일 1.5 · 데스크톱 2.0 DPR 캡 */
-  S.waveT = 11; S.waveN = 0; S.breaks = 0;
+  S.waveT = 13; S.waveN = 0; S.breaks = 0; /* v114(#57883): 첫 웨이브 11→13초 (초반 여유) */
   /* v108(#56344): 돌발 보너스 몹 타이머 · 30초 웨이브 클라이맥스 · 진화 히트스톱 */
   S.hitstopT = 0; S.bonusMobT = rnd(22, 30); S.bonusMob = null; S.bonusMobsKilled = 0; S.bonusFlip = 0; S.bonusLog = null;
   S.climaxN = 0; S.climaxWarnFor = 0; S.climax = null; S.climaxCleared = 0; S.climaxLast = null;
@@ -3398,54 +3400,83 @@ function svCollide(ent, rad){
   }
   return hit;
 }
-/* v44(?v=44): 달빛 오로라 텍스처 — 캔버스 방사형 그라데이션(내부 거의 투명 · 가장자리로 갈수록 은은한 달빛 림) + 흐르는 오로라 물결 + 별빛/룬 알갱이 */
-/* v50(#48674): 달빛 오로라 리본 텍스처 — 소용돌이 3팔, 에메랄드→시안→바이올렛→화이트 (Additive 전용) */
+/* v114(#57916): 달빛 오로라 — 거친 픽셀 소용돌이 리본을 버리고 부드러운 512px 반투명 민트/라벤더 그라데이션 링 + 섬세한 별가루 */
 function svMakeAuroraRibbonTexture(){
   const SZ = 512, cv = document.createElement('canvas'); cv.width = cv.height = SZ; const x = cv.getContext('2d'); const c = SZ / 2;
-  x.clearRect(0, 0, SZ, SZ); x.save(); x.lineCap = 'round'; x.globalCompositeOperation = 'lighter';
-  const cols = [[60, 255, 200], [80, 220, 255], [160, 130, 255], [255, 255, 255]];
-  for (let arm = 0; arm < 3; arm++) {
-    for (let k = 0; k < 46; k++) {
-      const u = k / 45; const a0 = arm * (Math.PI * 2 / 3) + u * 2.4; const a1 = a0 + 0.085;
-      const rr = SZ * (0.30 + 0.62 * u); const w = SZ * (0.020 + 0.050 * Math.sin(Math.min(1, u * 1.25) * Math.PI));
-      const cc = cols[Math.min(3, Math.floor(u * 3.999))]; const al = Math.sin(Math.min(1, u * 1.06) * Math.PI) * 0.50 + 0.06;
-      x.beginPath(); x.arc(c, c, rr, a0, a1); x.lineWidth = w; x.strokeStyle = 'rgba(' + cc[0] + ',' + cc[1] + ',' + cc[2] + ',' + al.toFixed(3) + ')'; x.shadowColor = 'rgba(' + cc[0] + ',' + cc[1] + ',' + cc[2] + ',0.9)'; x.shadowBlur = 14; x.stroke();
-    }
+  x.clearRect(0, 0, SZ, SZ); x.save(); x.globalCompositeOperation = 'lighter'; x.lineCap = 'round';
+  /* 1) 부드럽게 번지는 오로라 띠 3겹 — 민트(140,246,222) · 라벤더(196,170,255) · 달빛 화이트 */
+  const bands = [
+    { r: 0.84, w: 0.095, col: [140, 246, 222], a0: -0.25, a1: 2.55 },
+    { r: 0.75, w: 0.075, col: [196, 170, 255], a0: 1.35, a1: 4.25 },
+    { r: 0.885, w: 0.055, col: [220, 238, 255], a0: 3.25, a1: 5.95 }
+  ];
+  for (let i = 0; i < bands.length; i++) {
+    const b = bands[i];
+    try { x.filter = 'blur(9px)'; } catch (e) {}
+    x.strokeStyle = 'rgba(' + b.col[0] + ',' + b.col[1] + ',' + b.col[2] + ',0.30)'; x.lineWidth = SZ * b.w;
+    x.beginPath(); x.arc(c, c, SZ * b.r, b.a0, b.a1); x.stroke();
+    x.strokeStyle = 'rgba(' + b.col[0] + ',' + b.col[1] + ',' + b.col[2] + ',0.22)'; x.lineWidth = SZ * b.w * 0.42;
+    x.beginPath(); x.arc(c, c, SZ * (b.r + 0.012), b.a0 + 0.35, b.a1 - 0.25); x.stroke();
+  }
+  try { x.filter = 'none'; } catch (e) {}
+  /* 2) 섬세한 별가루 — 작은 부드러운 빛 점(픽셀 각짐 0) */
+  let seed = 7331; const rnd2 = () => { seed = (seed * 16807) % 2147483647; return (seed & 0xffff) / 0xffff; };
+  for (let i = 0; i < 104; i++) {
+    const a = rnd2() * Math.PI * 2, rr = SZ * (0.64 + rnd2() * 0.30), px = c + Math.cos(a) * rr, py = c + Math.sin(a) * rr;
+    const sz = 0.9 + rnd2() * 1.6; const col = i % 3 === 0 ? '196,170,255' : '150,246,226';
+    const gg = x.createRadialGradient(px, py, 0, px, py, sz * 3.4);
+    gg.addColorStop(0, 'rgba(255,255,255,' + (0.55 + rnd2() * 0.38).toFixed(2) + ')');
+    gg.addColorStop(0.32, 'rgba(' + col + ',' + (0.30 + rnd2() * 0.28).toFixed(2) + ')');
+    gg.addColorStop(1, 'rgba(' + col + ',0)');
+    x.fillStyle = gg; x.beginPath(); x.arc(px, py, sz * 3.4, 0, Math.PI * 2); x.fill();
   }
   x.restore();
-  const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding; return tex;
+  const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4; tex.needsUpdate = true; return tex;
 }
 function svMakeAuraTexture(evolved){
   const SZ = 512, cv = document.createElement('canvas'); cv.width = cv.height = SZ; const x = cv.getContext('2d'); const c = SZ / 2;
-  /* 1) 안쪽→바깥 방사형 그라데이션: 중심은 투명, 바깥 8%에서만 달빛이 번짐 */
+  x.clearRect(0, 0, SZ, SZ);
+  /* 1) 512px 부드러운 그라데이션 링 — 중심은 완전 투명, 바깥 65~99%가 민트→라벤더→달빛 화이트로 은은하게 번짐 */
   const g = x.createRadialGradient(c, c, SZ * 0.30, c, c, c);
-  if (evolved) { g.addColorStop(0, 'rgba(255,214,120,0)'); g.addColorStop(0.72, 'rgba(255,224,150,0.015)'); g.addColorStop(0.88, 'rgba(255,196,110,0.06)'); g.addColorStop(0.95, 'rgba(210,150,255,0.16)'); g.addColorStop(0.98, 'rgba(255,220,150,0.5)'); g.addColorStop(0.995, 'rgba(255,244,210,0.3)'); g.addColorStop(1, 'rgba(255,230,160,0)'); }
-  else { g.addColorStop(0, 'rgba(140,220,255,0)'); g.addColorStop(0.70, 'rgba(140,220,255,0.02)'); g.addColorStop(0.86, 'rgba(120,200,255,0.09)'); g.addColorStop(0.94, 'rgba(140,170,255,0.22)'); g.addColorStop(0.98, 'rgba(170,225,255,0.55)'); g.addColorStop(0.995, 'rgba(225,245,255,0.32)'); g.addColorStop(1, 'rgba(160,220,255,0)'); }
+  if (evolved) {
+    g.addColorStop(0, 'rgba(255,214,120,0)'); g.addColorStop(0.60, 'rgba(255,224,150,0.015)');
+    g.addColorStop(0.74, 'rgba(255,208,140,0.07)'); g.addColorStop(0.84, 'rgba(210,170,255,0.14)');
+    g.addColorStop(0.92, 'rgba(255,222,150,0.24)'); g.addColorStop(0.965, 'rgba(255,244,214,0.34)');
+    g.addColorStop(0.99, 'rgba(255,230,170,0.10)'); g.addColorStop(1, 'rgba(255,230,170,0)');
+  } else {
+    g.addColorStop(0, 'rgba(140,246,222,0)'); g.addColorStop(0.58, 'rgba(140,246,222,0.015)');
+    g.addColorStop(0.72, 'rgba(140,246,222,0.065)'); g.addColorStop(0.83, 'rgba(190,178,255,0.13)');
+    g.addColorStop(0.915, 'rgba(160,240,226,0.22)'); g.addColorStop(0.962, 'rgba(224,244,255,0.30)');
+    g.addColorStop(0.99, 'rgba(190,220,255,0.09)'); g.addColorStop(1, 'rgba(190,220,255,0)');
+  }
   x.fillStyle = g; x.beginPath(); x.arc(c, c, c, 0, Math.PI * 2); x.fill();
-  /* 2) 잔잔한 오로라 물결 — 반투명 호(arc) 3겹이 서로 다른 속도로 흐른다 */
+  /* 2) 은은한 흐름 띠 2겹 (blur 로 각짐 없이) */
   x.save(); x.globalCompositeOperation = 'lighter'; x.lineCap = 'round';
-  for (let band = 0; band < 4; band++) {
-    const rr = SZ * (0.865 + band * 0.026), w = SZ * (0.022 - band * 0.004);
-    const col = evolved ? (band % 2 ? 'rgba(255,214,130,' : 'rgba(190,150,255,') : (band % 2 ? 'rgba(170,230,255,' : 'rgba(190,170,255,');
-    for (let k = 0; k < 5; k++) {
-      const a0 = band * 1.3 + k * 1.2566, a1 = a0 + 0.55 + band * 0.08;
-      x.beginPath(); x.arc(c, c, rr, a0, a1); x.lineWidth = w * 2.6; x.strokeStyle = col + (0.2 + 0.11 * ((band + k) % 3)) + ')'; x.stroke();
+  const ringCols = evolved ? [[255,220,150], [214,170,255]] : [[140,246,222], [196,170,255]];
+  for (let band = 0; band < 2; band++) {
+    try { x.filter = 'blur(7px)'; } catch (e) {}
+    x.strokeStyle = 'rgba(' + ringCols[band][0] + ',' + ringCols[band][1] + ',' + ringCols[band][2] + ',0.22)';
+    x.lineWidth = SZ * (band ? 0.036 : 0.052);
+    for (let k = 0; k < 6; k++) {
+      const a0 = band * 1.1 + k * 1.047 + 0.25, a1 = a0 + 0.78;
+      x.beginPath(); x.arc(c, c, SZ * (band ? 0.845 : 0.895), a0, a1); x.stroke();
     }
   }
-  x.restore();
-  /* 3) 별빛 · 룬 알갱이 — 링 근처에 작은 빛 점과 반짝 별을 흩뿌린다 */
+  try { x.filter = 'none'; } catch (e) {}
+  /* 3) 별가루 — 작고 고운 부드러운 빛 점 84개 */
   let seed = evolved ? 977 : 431;
   const rnd2 = () => { seed = (seed * 16807) % 2147483647; return (seed & 0xffff) / 0xffff; };
-  for (let i = 0; i < 72; i++) {
-    const a = rnd2() * Math.PI * 2, rr = SZ * (0.58 + rnd2() * 0.37), px = c + Math.cos(a) * rr, py = c + Math.sin(a) * rr, sz = 1.6 + rnd2() * 3.4;
-    x.fillStyle = evolved ? 'rgba(255,240,190,' + (0.5 + rnd2() * 0.45) + ')' : 'rgba(220,242,255,' + (0.5 + rnd2() * 0.45) + ')';
-    x.beginPath(); x.arc(px, py, sz * 1.35, 0, Math.PI * 2); x.fill();
-    if (i % 7 === 0) { /* 4각 반짝 별 */
-      x.save(); x.translate(px, py); x.rotate(a); x.fillStyle = evolved ? 'rgba(255,236,170,0.9)' : 'rgba(235,248,255,0.92)';
-      for (let k = 0; k < 4; k++) { x.rotate(Math.PI / 4); x.beginPath(); x.moveTo(0, -sz * 2.6); x.lineTo(sz * 0.55, 0); x.lineTo(0, sz * 2.6); x.lineTo(-sz * 0.55, 0); x.closePath(); x.fill(); }
-      x.restore();
-    }
+  for (let i = 0; i < 84; i++) {
+    const a = rnd2() * Math.PI * 2, rr = SZ * (0.60 + rnd2() * 0.36), px = c + Math.cos(a) * rr, py = c + Math.sin(a) * rr;
+    const sz = 0.7 + rnd2() * 1.4;
+    const col = evolved ? (i % 2 ? '255,236,180' : '214,170,255') : (i % 2 ? '150,246,226' : '196,170,255');
+    const gg = x.createRadialGradient(px, py, 0, px, py, sz * 3.2);
+    gg.addColorStop(0, 'rgba(255,255,255,' + (0.5 + rnd2() * 0.4).toFixed(2) + ')');
+    gg.addColorStop(0.35, 'rgba(' + col + ',' + (0.28 + rnd2() * 0.26).toFixed(2) + ')');
+    gg.addColorStop(1, 'rgba(' + col + ',0)');
+    x.fillStyle = gg; x.beginPath(); x.arc(px, py, sz * 3.2, 0, Math.PI * 2); x.fill();
   }
+  x.restore();
   const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 /* ================================================================ v46(?v=46, #47333) 펫 서바이벌 맵 3종 테마
@@ -4725,7 +4756,7 @@ function updateSurvivalAura(){
   S.auraR = r; S.auraEvo = ev;
   if (S.auraMesh) {
     S.auraMesh.visible = true;
-    S.auraDiscMat.map = ev ? (W.tex.auraEvo44 || W.tex.auraSvg44) : W.tex.auraSvg44; S.auraDiscMat.color.setHex(ev ? 0xffe9b8 : 0xbfe4ff); S.auraDiscMat.needsUpdate = true;
+    S.auraDiscMat.map = ev ? (W.tex.auraEvo44 || W.tex.auraSvg44) : W.tex.auraSvg44; S.auraDiscMat.color.setHex(ev ? 0xffe9b8 : 0xeafff8); S.auraDiscMat.needsUpdate = true;
     if (S.auraRim) { S.auraRim.visible = true; S.auraRim.material.color.setHex(ev ? 0xffd45e : 0x7fd4ff); }
     if (S.auraPulseRing) { S.auraPulseRing.visible = true; S.auraPulseRing.material.color.setHex(ev ? 0xd9a6ff : 0xc9a4ff); }
     if (S.auraRibbons) for (let i = 0; i < S.auraRibbons.length; i++) { S.auraRibbons[i].visible = true; S.auraRibbons[i].material.color.setHex(ev ? (i === 1 ? 0xffe08a : 0xd9a6ff) : 0xffffff); }
@@ -4745,13 +4776,13 @@ function svUpdateAuraVisual(){
     for (let i = 0; i < S.auraRibbons.length; i++) {
       const rb = S.auraRibbons[i]; const dir = i % 2 ? -1 : 1; const sp = (0.5 + i * 0.34) * dir;
       rb.position.set(P.x, 0.10 + i * 0.012, P.z); rb.scale.setScalar(r * (1.0 + i * 0.06));
-      rb.rotation.z = t * sp + i * 2.094; rb.material.opacity = (ev ? 0.62 : 0.5) + 0.18 * Math.sin(t * 2.6 + i * 1.9);
+      rb.rotation.z = t * sp + i * 2.094; rb.material.opacity = (ev ? 0.44 : 0.34) + 0.12 * Math.sin(t * 2.6 + i * 1.9); /* v114(#57916): 은은한 반투명 */
     }
   }
   if (S.auraPulseRing) {
     const per = 1.9; const u = (t % per) / per;
     const sc = r * (0.72 + u * 0.46); S.auraPulseRing.position.set(P.x, 0.085, P.z); S.auraPulseRing.scale.setScalar(sc);
-    S.auraPulseRing.material.opacity = Math.sin(Math.min(1, u * 1.15) * Math.PI) * (ev ? 0.34 : 0.26);
+    S.auraPulseRing.material.opacity = Math.sin(Math.min(1, u * 1.15) * Math.PI) * (ev ? 0.26 : 0.18); /* v114(#57916): 부드러운 링 펄스 */
   }
   if (S.auraSparks) {
     for (let i = 0; i < S.auraSparks.length; i++) {
@@ -4854,12 +4885,16 @@ function finishSurvival(win){
   if (typeof W.onArcadeEnd === 'function') { try { W.onArcadeEnd('survival', res); } catch (e) {} }
 }
 
+/* v114(#57883): 초반 0~60초 난이도 완화 곡선 — t=0 0.78(-22%) → t=60 1.00 (적 접촉·원거리 피해 공통) */
+function svEarlyMul(S){ if (!S) return 1; const t = Math.max(0, S.t || 0); return t >= 60 ? 1 : (0.78 + 0.22 * (t / 60)); }
+W.svEarlyMul = svEarlyMul;
 function svDamagePlayer(dmg){
   const S = AR.sv; const P = S.player; if (P.iframe > 0 || S.over || P.god) return;
   /* v50(#48662): 클래스 방어 특성(기사 -18%) + 생명 패시브 */
   const arm = (1 - Math.min(0.25, (S.passives.life || 0) * 0.05)) * (1 - Math.min(0.35, (S.classMod && S.classMod.armor) || 0));
-  const real = Math.max(1, Math.round(dmg * arm));
-  P.hp -= real; P.iframe = 0.45; S.damageTaken += real; S.damageFlash = 0.35;
+  const early = svEarlyMul(S);
+  const real = Math.max(1, Math.round(dmg * arm * early));
+  P.hp -= real; P.iframe = (S.t < 60 ? 0.55 : 0.45); S.damageTaken += real; S.damageFlash = 0.35;
   try { Sfx().hurt && Sfx().hurt(); } catch (e) {}
   if (D.game.settings.vibration && navigator.vibrate) { try { navigator.vibrate(20); } catch (e) {} }
   if (P.hp <= 0) {
@@ -4877,7 +4912,7 @@ function svBreak(b){
   const r = Math.random();
   /* v81(#54235): 0:45 생존 골드 30~70 밴드 — 부서지는 상자 골드 잭팟 축소 (4~7 · 32% → 2~4 · 20%) */
   if (r < 0.20) { const n = 2 + Math.floor(Math.random() * 3); D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + n; S.gold = (S.gold || 0) + n; arcadeFloat('생존 골드 +' + n, '#ffd45e'); }
-  else if (r < 0.52) { S.player.hp = Math.min(S.player.maxHp, S.player.hp + 11); arcadeFloat('회복 +11', '#8ce690'); }
+  else if (r < (S.t < 60 ? 0.60 : 0.52)) { S.player.hp = Math.min(S.player.maxHp, S.player.hp + (S.t < 60 ? 14 : 11)); arcadeFloat('회복 +' + (S.t < 60 ? 14 : 11), '#8ce690'); } /* v114(#57883): 초반 회복 상자 확률·회복량 소폭 상향 */
   else if (r < 0.76) { let _mn = 0; for (const g of S.gems) if (g.alive && !g.pulled) { svPullGem(g, S.player); _mn++; } dropGem(2, 0.5, 0.3); if (_mn >= 5) svMagnetCleanup(S, _mn); else arcadeFloat('자석! 전체 흡입 ×' + _mn, '#8fd3ff'); }
   else { S.buffT = Math.max(S.buffT || 0, 6); S.buffMul = 1.3; arcadeFloat('공격력 +30%!', '#ff9a7a'); }
 }
@@ -5270,8 +5305,10 @@ function updateSurvival(dt, input){
   // 적 스폰 (v9.3: 뱀서식 밀도 상승 + 주기적 웨이브)
   S.spawnT -= dt;
   if (S.spawnT <= 0) {
-    /* v53 밸런스: 0:00~0:30 잔잔한 trickle → 0:45 이후 2마리씩, 3D 풀 상한(≈56) 안에서만 차오름 */
-    S.spawnT = Math.max(0.11, 0.55 / (S.cfg.spawnMul * (1 + S.t / 65)));
+    /* v53 밸런스: 0:00~0:30 잔잔한 trickle → 0:45 이후 2마리씩, 3D 풀 상한(≈56) 안에서만 차오름
+       v114(#57883): 0~60초 스폰 압박 완화 — 스폰 배율 0.80→1.00 램프(스폰 간격 +25%→0) */
+    const _spEarly = S.t < 60 ? (0.80 + 0.20 * (S.t / 60)) : 1;
+    S.spawnT = Math.max(0.12, 0.55 / (S.cfg.spawnMul * _spEarly * (1 + S.t / 65)));
     const cnt = 1 + Math.floor(Math.min(2, S.t / 24));
     for (let k = 0; k < cnt; k++) {
       const a = Math.random() * TAU, rr = rnd(15, 19.5);
@@ -5282,7 +5319,7 @@ function updateSurvival(dt, input){
   S.waveT -= dt;
   if (S.waveT <= 0 && S.t > 9) {
     S.waveN++; S.waveT = Math.max(8, 16.5 - S.waveN * 0.7);
-    const n = Math.min(16, 6 + Math.floor(S.waveN * 1.5) + Math.floor(S.stage / 4)); const a0 = Math.random() * TAU;
+    let n = Math.min(16, 6 + Math.floor(S.waveN * 1.5) + Math.floor(S.stage / 4)); if (S.t < 60) n = Math.max(3, Math.round(n * 0.75)); /* v114(#57883): 초반 첫 웨이브 수 -25% */ const a0 = Math.random() * TAU;
     for (let k = 0; k < n; k++) { const a = a0 + k * 0.42; const rr = 15.5 + (k % 3) * 0.8; const e = svSpawnEnemy(P.x + Math.cos(a) * rr, P.z + Math.sin(a) * rr, { elite: S.cfg.gimmick !== 'none' && Math.random() < 0.16 }); if (e) { e.x = clamp(e.x, -199, 199); e.z = clamp(e.z, -199, 199); } } // v10.8: z ±15.5 스테일 경계 → 월드 경계
     arcadeFloat('적 웨이브 ' + S.waveN + '!', '#ff9a7a', true); S.shake = Math.max(S.shake || 0, 0.2);
   }
@@ -5430,7 +5467,7 @@ function updateSurvival(dt, input){
       S._gemPitch = Math.min(1, (S._gemPitch || 0) + 0.1);
       { const _nw = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); if (!S._chimeT || _nw - S._chimeT >= 65) { S._chimeT = _nw; try { const _sem = Math.max(0, Math.min(6.6, 12 * Math.log2(1 + 0.45 * (S._gemPitch || 0)))); Sfx().gemChime && Sfx().gemChime(_sem); } catch (e) {} } }
       // 레벨업
-      while (S.player.xp >= S.player.xpNeed) { S.player.xp -= S.player.xpNeed; S.player.lvl++; S.player.xpNeed = svXpNeed(S.player.lvl); S.player.maxHp += 10; S.player.hp = Math.min(S.player.maxHp, S.player.hp + 12); S.draft = { cards: svDraftCards() }; S.paused = 'draft'; svLevelBurst(S); try { Sfx().levelup && Sfx().levelup(); } catch (e) {} break; }
+      while (S.player.xp >= S.player.xpNeed) { S.player.xp -= S.player.xpNeed; S.player.lvl++; S.player.xpNeed = svXpNeed(S.player.lvl); S.player.maxHp += 10; S.player.hp = Math.min(S.player.maxHp, S.player.hp + (S.t < 60 ? 18 : 12)); S.draft = { cards: svDraftCards() }; S.paused = 'draft'; svLevelBurst(S); try { Sfx().levelup && Sfx().levelup(); } catch (e) {} break; } /* v114(#57883): 초반 레벨업 회복 +18 */
     }
   }
   // 플레이어 히어로(선택한 클래스) · 리드 펫 사이드킥 · 카메라 · FX

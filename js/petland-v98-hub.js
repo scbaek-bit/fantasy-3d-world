@@ -109,29 +109,30 @@ V98.rowHtml = function(gid, a, g){
   const stage = bestReal >= 30 ? bestReal + 1 : Math.max(1, unlockedMax); /* v84: 30 클리어 후엔 31단계 계속 */
   const campaign = D.Campaign && D.Campaign.page(gid, 1, ag);
   const stages = campaign && campaign.length ? campaign : Array.from({length:30},(_,i)=>({stage:i+1,stars:ag.stars[i+1]||0,available:i+1<=unlockedMax}));
-  const stageBtn = n => '<button type="button" class="arc-stage route-node '+(n.stars?'done':n.available?'route-next':'')+'" data-arc-start="'+gid+'" data-stage="'+n.stage+'" aria-label="스테이지 '+n.stage+(n.available?'':' 잠김')+'"'+(n.available?'':' disabled')+'><b>'+n.stage+'</b>'+(n.available?starStr(n.stars):'<i class="st-lock">'+IC.lock+'</i>')+'</button>';
-  const routeRows = [];
-  for(let i=0;i<stages.length;i+=3) routeRows.push('<div class="route-row">'+stages.slice(i,i+3).map(stageBtn).join('')+'</div>');
   const location = D.Campaign && D.Campaign.profile(gid);
   /* v10.6: P1-14 캠페인 밖의 독립 슬롯 게임(아쿠아 먹방)은 자체 탐험 지도 헤드를 쓴다 */
   const custom = V98.CUSTOM_ROUTE && V98.CUSTOM_ROUTE[gid];
-  /* v10.5: ARTPACK-09 map-props 4계절 랜드마크를 탐험 지도에 배치 (첫 친구의 숲 고정 장식 6개) */
-  /* v10.8(#45248): map-props 36종 전부 순환 배치 — 게임별로 6개 지역 세트(숲·사막·눈·늪·화산·하늘)의 6개 랜드마크 */
+  /* v114(#57835): 옛 3열 사각 노드·겹침 소품·세로 딥틸 선의 허브 탐험 지도 → 43685 미니게임 단계 로드맵(동화풍 챕터 카드·곡선 점선 길·원형 노드)으로 1톤 통일.
+     허브 카드 펼침에는 챕터 소개 + 대표 3D 소품 + '30단계 지도 열기' 버튼만 두고, 실제 30단계 지도는 v101 로드맵 모달 1곳에서 연다. */
   const LM_SETS = [
-    [['forest_cottage','6%','12%'],['forest_bridge','78%','20%'],['forest_shrine','10%','42%'],['forest_mushroom','82%','56%'],['forest_stall','8%','72%'],['forest_tree','80%','86%']],
-    [['desert_arch','7%','14%'],['desert_oasis','79%','20%'],['desert_obelisk','10%','44%'],['desert_cactus','82%','58%'],['desert_tent','8%','74%'],['desert_rock','80%','86%']],
-    [['snow_cabin','6%','12%'],['snow_bridge','78%','22%'],['snow_shrine','10%','44%'],['snow_fir','82%','58%'],['snow_ice','8%','74%'],['snow_pond','80%','86%']],
-    [['swamp_hut','6%','14%'],['swamp_boardwalk','78%','20%'],['swamp_lantern','10%','42%'],['swamp_mangrove','82%','56%'],['swamp_ruins','8%','72%'],['swamp_pond','80%','86%']],
-    [['volcano_smith','6%','12%'],['volcano_bridge','78%','20%'],['volcano_shrine','10%','44%'],['volcano_rock','82%','58%'],['volcano_vent','8%','74%'],['volcano_pool','80%','86%']],
-    [['sky_gate','6%','12%'],['sky_arch','78%','20%'],['sky_island','10%','44%'],['sky_tower','82%','58%'],['sky_stairs','8%','74%'],['sky_windmill','80%','86%']]
+    ['forest_cottage', 'forest_shrine', 'forest_mushroom', 'forest_bridge', 'forest_stall', 'forest_tree'],
+    ['desert_arch', 'desert_oasis', 'desert_obelisk', 'desert_cactus', 'desert_tent', 'desert_rock'],
+    ['snow_cabin', 'snow_bridge', 'snow_shrine', 'snow_fir', 'snow_ice', 'snow_pond'],
+    ['swamp_hut', 'swamp_boardwalk', 'swamp_lantern', 'swamp_mangrove', 'swamp_ruins', 'swamp_pond'],
+    ['volcano_smith', 'volcano_bridge', 'volcano_shrine', 'volcano_rock', 'volcano_vent', 'volcano_pool'],
+    ['sky_gate', 'sky_arch', 'sky_island', 'sky_tower', 'sky_stairs', 'sky_windmill']
   ];
   let _lmi = 0; try { for (let ci = 0; ci < gid.length; ci++) _lmi += gid.charCodeAt(ci); } catch (e) {}
   const LM = LM_SETS[((_lmi % LM_SETS.length) + LM_SETS.length) % LM_SETS.length];
-  const lmHtml = custom ? '' : '<div class="route-landmarks" aria-hidden="true">' + LM.map(q => '<img class="route-landmark" src="assets/artpack/map-props/' + q[0] + '.webp?v=37" alt="" draggable="false" style="left:' + q[1] + ';top:' + q[2] + '">').join('') + '</div>';
-  const routeBg = custom && custom.bg ? custom.bg : ('assets/minigames/p114/maps/' + gid + '.webp');
-  const stagesHtml = custom
-    ? '<div class="route-heading"><div><b>' + esc(custom.place) + '</b><small>' + esc(custom.sub) + '</small>' + (custom.humor ? '<p class="route-story">' + esc(custom.humor) + '</p>' : '') + '</div><img src="' + custom.icon + '?v=37" width="54" height="54" alt=""></div><div class="route-scroll" tabindex="0" aria-label="스테이지 탐험길"><div class="route-track" style="--route-bg:url(' + routeBg + ')">' + routeRows.join('') + '</div></div>'
-    : '<div class="route-heading"><div><b>'+esc(location?location.place:def.ko)+'</b><small>첫 친구의 숲 · '+Object.values(ag.stars||{}).filter(n=>n>0).length+'/30</small>'+(location?'<p class="route-story">'+esc(location.humor)+'</p>':'')+'</div><img src="assets/artpack/map-props/forest_shrine.webp?v=37" width="54" height="54" alt=""></div><div class="route-scroll" tabindex="0" aria-label="스테이지 탐험길"><div class="route-track" style="--route-bg:url(' + routeBg + ')">'+lmHtml+routeRows.join('')+'</div></div>';
+  const clearedN = Object.values(ag.stars || {}).filter(n => n > 0).length;
+  const routeTitle = custom ? custom.place : (location ? location.place : def.ko);
+  const routeSub = custom ? custom.sub : ('첫 친구의 숲 · ' + clearedN + '/30 클리어');
+  const routeStory = custom && custom.humor ? custom.humor : (location ? location.humor : def.desc);
+  const routeIcon = custom && custom.icon ? custom.icon : 'assets/artpack/map-props/forest_shrine.webp';
+  const propHtml = LM.slice(0, 4).map(n => '<img src="assets/artpack/map-props/' + n + '.webp?v=37" alt="" draggable="false">').join('');
+  const stagesHtml = '<div class="route-heading v114-route-head"><div><b>' + esc(routeTitle) + '</b><small>' + esc(routeSub) + '</small>' + (routeStory ? '<p class="route-story">' + esc(routeStory) + '</p>' : '') + '</div><img src="' + routeIcon + '?v=37" width="54" height="54" alt=""></div>' +
+    '<div class="v114-route-props" aria-hidden="true">' + propHtml + '</div>' +
+    '<button type="button" class="v114-route-open" data-v101-roadmap="' + gid + '">' + esc(def.ko) + ' 30단계 지도 열기</button>';
   /* v46(#47333): 서바이벌 맵 3종 글라스 칩 (속삭임 숲 · 황금 사막 · 달빛 유적) */
   const curMap = (D.game.survivalMap && W.SV_THEMES && W.SV_THEMES[D.game.survivalMap]) ? D.game.survivalMap : 'forest';
   const mapChips = (W.SV_THEME_ORDER || ['forest', 'desert', 'ruins']).map(k => { const th = (W.SV_THEMES && W.SV_THEMES[k]) || { ko: k, col: '#7FF3BF', sub: '' }; return '<button type="button" class="arc-sv-map' + (k === curMap ? ' on' : '') + '" data-sv-map="' + k + '" style="--mc:' + th.col + '" title="' + esc(th.sub || th.ko) + '">' + esc(th.ko) + '</button>'; }).join('');
