@@ -5,6 +5,8 @@ window.CPL = window.CPL || {};
 const W = D.W, UI = D.UI, V96 = D.V96;
 const $ = (s) => document.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/* v99(#55598): 펫 러시 보스 체구 — 2.35× → 3.7×(좌우 1.55배 더 우람, 다리 폭 60~75%) · 머리 위 HP 바 높이 */
+const RUSH_BOSS_SIZE_V99 = 3.7, RUSH_BOSS_WIDE_V99 = 1.55, RUSH_BOSS_BAR_Y = 11.4;
 
 /* 1) 던전 보스 HP 상향 + 2페이즈 */
 D.DUNGEON.bossHp = 150; D.DUNGEON.bossAtk = 9;
@@ -96,8 +98,8 @@ function rushPattern(R){
     }
   } catch (e) {}
   B.warning = warn;
-  const size = (rage ? 1.12 : 1) * 2.35; /* v84(#54521): 거대 보스 스케일 1.7→2.35 */
-  R.bossGroup.scale.set(size * (1.08 + B.flashT), size * (warn ? 0.9 : 1), size);
+  const size = (rage ? 1.12 : 1) * RUSH_BOSS_SIZE_V99; /* v84(#54521): 1.7→2.35 · v99(#55598): 2.35→3.7 거대 체구 */
+  R.bossGroup.scale.set(size * RUSH_BOSS_WIDE_V99 * (1.08 + B.flashT), size * (warn ? 0.9 : 1), size);
   if (R.bossAura) {
     const mat = R.bossAura.material;
     mat.color.setHex(B.flashT > 0 ? 0xfff5ad : warn || rage ? 0xff3020 : 0xff902a);
@@ -162,7 +164,7 @@ function tickBars(){
       }
       const B = R.boss;
       if (B && B.alive) {
-        const pos = project(B.x, 5.2, B.z, cam);
+        const pos = project(B.x, RUSH_BOSS_BAR_Y, B.z, cam); /* v99(#55598): 거대 보스 머리 위 — 잘리지 않게 */
         pushBar(out, pos, B.hp, B.maxHp, 'boss', B.warning ? '⚠ 돌진 준비' : '거대 해골 수호자');
         if (!B._v96rage && B.hp / Math.max(1, B.maxHp) <= 0.5) { B._v96rage = true; rageBanner('수호자 분노! 2페이즈'); }
       }

@@ -11,7 +11,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=98'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=99'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -276,6 +276,8 @@ AUI.renderRushHud = function(hud){
   set('#rushStage', 'STAGE ' + r.stage); set('#rushSquad', '×' + r.squad); set('#rushKills', r.kills + '킬');
   { const lvEl = $('#rushLv'); const rr = W.arcade.rush || {}; if (lvEl) { const lt = 'Lv.' + (rr.lv || 1) + ' · ' + (rr.weaponName || '기본 블래스터') + ((rr.wLv || 0) > 1 ? ' ×' + rr.wLv : ''); if (lvEl.textContent !== lt) lvEl.textContent = lt; } } /* v84: 성장 배지 */
   const pf = $('#rushProgressFill'); if (pf) pf.style.width = Math.round(r.progress * 100) + '%';
+  /* v99(#55598): 보스 HP 바가 겹치는 좌상단 무기 칩은 숨김 — HP 바가 거대 보스 머리 위 상단에 깔끔하게 */
+  { const ap = document.querySelector('#arcadePlay'); if (ap) ap.classList.toggle('rush-boss-on', !!r.boss); }
   const boss = $('#rushBoss'); if (boss) { boss.classList.toggle('on', !!r.boss); if (r.boss) { const bf = $('#rushBossFill'); if (bf) bf.style.width = Math.max(0, Math.round(r.boss.hp / r.boss.maxHp * 100)) + '%'; set('#rushBossTxt', Math.round(r.boss.hp) + ' / ' + Math.round(r.boss.maxHp)); const ph = r.boss.phase || 1; boss.classList.toggle('p2', ph >= 2); set('#rushBossPhase', ph >= 2 ? '2페이즈 · 격노' : '1페이즈'); } }
 };
 /* --- 펫도쿠 DOM 보드 --- */
