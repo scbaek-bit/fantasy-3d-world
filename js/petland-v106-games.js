@@ -207,7 +207,7 @@ const AQ_FISH_SPECIES = {
   cowfish:     { ko: '카우피시',     grade: 'rare',      img: 'fish-cowfish',     bonus: { growth: 8 },                     desc: '뿔 달린 튼튼한 몸' },
   jelly:       { ko: '해파리',       grade: 'rare',      img: 'fish-jelly',       bonus: { xpMul: 8 },                      desc: '몽글몽글 XP 흡수' },
   angler:      { ko: '아귀',         grade: 'epic',      img: 'fish-angler',      bonus: { xpMul: 12, growth: 4 },          desc: '심해의 유혹' },
-  manta:       { ko: '만타가오리',   grade: 'epic',      img: 'fish-manta',       bonus: { speed: 12 },                     desc: '넓은 날개로 활공' },
+  koi:         { ko: '비단잉어',     grade: 'epic',      img: 'fish-koi',         bonus: { speed: 12 },                     desc: '물결처럼 유영하는 잉어' }, /* v93: 만타가오리는 옆뷰에서 날개가 정면으로 보여 납작 → 같은 영웅 등급 비단잉어로 교체 */
   turtle:      { ko: '바다거북',     grade: 'epic',      img: 'fish-turtle',      bonus: { growth: 12 },                    desc: '은은한 거북의 성장' },
   parrot:      { ko: '앵무고기',     grade: 'epic',      img: 'fish-parrot',      bonus: { growth: 6, speed: 6, xpMul: 6 }, desc: '화려한 비늘' },
   shark:       { ko: '상어',         grade: 'legendary', img: 'fish-shark',       bonus: { speed: 14, xpMul: 6 },           desc: '바다의 사냥꾼' },

@@ -47,7 +47,7 @@ const W2Y = (y) => (AWH / 2 - y) * S; /* v10.9: 2D 화면 위(logical y 작음)=
    물고기 템플릿으로도 함께 로드) · shark → cute/shark · orca(대왕상어) → cute/goblin_shark (저장소에 대왕상어 GLB 없음 →
    가장 큰 심해 포식자 GLB 1:1 고정) */
 /* v93(#55037): 내 물고기 16종 → 실제 3D GLB 파일 키 (v106 AQ_FISH_SPECIES 와 1:1) */
-const SP_GLB = { clownfish: 'clownfish', tetra: 'tetra', blue_tang: 'blue_tang', yellow_tang: 'yellow_tang', puffer: 'puffer', butterfly: 'butterfly_fish', cowfish: 'cowfish', jelly: 'jellyfish', angler: 'anglerfish', manta: 'manta_ray', turtle: 'sea_turtle', parrot: 'parrot_fish', shark: 'shark', humphead: 'humphead', swordfish: 'swordfish', goblin_shark: 'goblin_shark' };
+const SP_GLB = { clownfish: 'clownfish', tetra: 'tetra', blue_tang: 'blue_tang', yellow_tang: 'yellow_tang', puffer: 'puffer', butterfly: 'butterfly_fish', cowfish: 'cowfish', jelly: 'jellyfish', angler: 'anglerfish', koi: 'koi', turtle: 'sea_turtle', parrot: 'parrot_fish', shark: 'shark', humphead: 'humphead', swordfish: 'swordfish', goblin_shark: 'goblin_shark' };
 const FISH_MAP = {
   shrimp:    ['tetra'],            /* v73: cute/shrimp.glb 없음 → cute/tetra.glb 1:1 — 표시명 '테트라' (v106 AQ_FOOD) */
   clown:     ['clownfish'],
@@ -65,7 +65,7 @@ const REEF_CREATURES = ['jellyfish', 'sea_turtle', 'manta_ray']; /* v93(#55037):
 /* v60(#51292): 대형 포식자 비주얼 스케일 부스트 — 대왕상어(orca→goblin_shark)·상어형님(shark)이 아기 물고기 옆에서 압도적으로 보이게.
    visK 에 녹여 넣어 v106 의 포식·이름표 판정(aqVisKof)과 3D 표시 크기가 1:1 로 일치한다 */
 const VIS_BOOST = { shark: 1.18, goblin_shark: 1.34 };
-const CORE_FISH = ['tetra', 'cardinal_fish', 'clownfish', 'zebra_clown_fish', 'blue_tang', 'yellow_tang', 'tang', 'butterfly_fish', 'mandarin_fish', 'parrot_fish', 'humphead', 'puffer', 'cowfish', 'anglerfish', 'black_lion_fish', 'lionfish', 'shark', 'tuna', 'red_snapper', 'goblin_shark', 'swordfish', 'sunfish', 'goldfish', 'blue_goldfish'];
+const CORE_FISH = ['tetra', 'cardinal_fish', 'clownfish', 'zebra_clown_fish', 'blue_tang', 'yellow_tang', 'tang', 'butterfly_fish', 'mandarin_fish', 'parrot_fish', 'humphead', 'puffer', 'cowfish', 'anglerfish', 'black_lion_fish', 'lionfish', 'shark', 'tuna', 'red_snapper', 'goblin_shark', 'swordfish', 'koi', 'sunfish', 'goldfish', 'blue_goldfish']; /* v93: 스페시ズ(비단잉어) 코어 로드 */
 /* 35종 전체 (백그라운드 로드) */
 const ALL_FISH = CORE_FISH.concat(['armored_catfish', 'betta', 'blobfish', 'coral_grouper', 'flatfish', 'flower_horn', 'koi', 'moorish_idol', 'piranha', 'royal_gramma', 'swordfish', 'turbot', 'yellow_tang', 'cardinal_fish', 'red_snapper'].filter(n => CORE_FISH.indexOf(n) < 0));
 /* v45: GollyGames LowPolyCoralReef v1.0 30종 (demo_reef.glb 제외 — 개별 30종만 가볍게) */
