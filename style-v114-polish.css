@@ -209,3 +209,356 @@ html body #svPrepModal .svp-modes .svp-mode.on {
   box-shadow: inset 0 0 0 1.5px var(--cln-teal) !important;
 }
 html body #svPrepModal .svp-modes .svp-mode:active { transform: scale(.96) !important; }
+
+/* ============================================================================
+   ?v=116 — 전 화면 UI/UX 1톤 CSS 통일 마감 (병렬 트랙 3 · style-v114-polish.css 단독)
+   ① 모달 위 토스트 복구(Audit 3 A2) ② 전 모달 닫기 버튼 단일 규격(36×36 · #EFECE6 · #2F3D3B)
+   ③ 펫 상태 · 이름 변경 검정 테두리 0 ④ 본게임 HUD 아이콘 84% · 지역 알약 간격 · 펼침 스택 1톤
+   ⑤ 오락실 허브 1톤 강약 ⑥ 펫 서바이벌 출전 카드 ⑦ 매치-3 상단 간격 · COMBO 팝 불투명
+   ⑧ 펫 러시 상단 OVERDRIVE 알약 간결화 ⑨ 보물 뽑기 모달 1톤
+   ※ backdrop-filter blur 추가 0 · JS 무수정 · SAVE_KEY 무접촉
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- ① Audit 3 A2 — 모달 열림 중 일반 토스트 복구
+   style-v96.css:600 · style-v98-hub.css:215 의 `body:has(.v9-modal.open) #toastLayer .v9-toast{display:none!important}` 덮어쓰기
+   (#hud(z30) 안에서 #toastLayer(z130) > .v9-modal(z100) 이므로 같은 스태킹 컨텍스트에서 모달 위에 뜬다) */
+html body:has(.v9-modal.open) #toastLayer .v9-toast,
+html body:has(.v9-modal[aria-hidden="false"]) #toastLayer .v9-toast {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* ---------------------------------------------------------------- ② 전 모달 닫기 버튼 단일 규격
+   [닫기] 텍스트 · × · ✕ 혼용 → 한 가지 글리프(16px SVG ✕ #2F3D3B) · 36×36 · radius 12 · #EFECE6 · border 0 */
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal,#svPrepModal,#svShopModal,#v101Roadmap,#arenaForfeit,#dayReceipt,#titleResetConfirm,#resetConfirm) > .v9-sheet > .sheet-head > .v9-back,
+html body .v9-modal > .v9-sheet > .sheet-head > .v9-back,
+html body .v9-sheet > .sheet-head > .v9-back.v9-back,
+html body .v9-sheet > .sheet-head > .v9-back,
+html body #arenaLadder .sheet-head > .v9-back {
+  flex: 0 0 36px !important; width: 36px !important; height: 36px !important;
+  min-width: 36px !important; min-height: 36px !important;
+  padding: 0 !important; border: 0 !important; border-radius: 12px !important;
+  background: #EFECE6 !important; background-image: none !important;
+  color: #2F3D3B !important; box-shadow: none !important;
+  font-size: 0 !important; line-height: 1 !important; letter-spacing: 0 !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal,#svPrepModal,#svShopModal,#v101Roadmap,#arenaForfeit,#dayReceipt,#titleResetConfirm,#resetConfirm) > .v9-sheet > .sheet-head > .v9-back::before,
+html body .v9-modal > .v9-sheet > .sheet-head > .v9-back::before,
+html body .v9-sheet > .sheet-head > .v9-back.v9-back::before,
+html body .v9-sheet > .sheet-head > .v9-back::before,
+html body #arenaLadder .sheet-head > .v9-back::before {
+  content: '' !important; display: block !important; width: 16px !important; height: 16px !important; opacity: 1 !important;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11' fill='none' stroke='%232F3D3B' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat !important;
+}
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal,#svPrepModal,#svShopModal,#v101Roadmap,#arenaForfeit,#dayReceipt,#titleResetConfirm,#resetConfirm) > .v9-sheet > .sheet-head > .v9-back:active,
+html body .v9-modal > .v9-sheet > .sheet-head > .v9-back:active,
+html body .v9-sheet > .sheet-head > .v9-back:active,
+html body #arenaLadder .sheet-head > .v9-back:active { background: #E3DFD7 !important; color: #0F766E !important; }
+/* 같은 규격을 쓰는 JS 빌드 모달·오버레이의 × / 닫기 버튼 (알까기 · 아쿠아 8인 방 · 스킬 교체 · 던전 지도 · 주사위 파크 · 랭킹 · 출석/패스) */
+html body #aquaEggModal .aeg-x,
+html body #aquaRoomModal .aqr-x,
+html body #v105SkillSheet .v105-ss-head > button,
+html body #dgMapPanel #dgMapClose,
+html body #cplArcadePark .pk-x,
+html body #cplRankSheet .cplrk-x,
+html body #cplRetOverlay .cpl-ret-close {
+  flex: 0 0 36px !important; width: 36px !important; height: 36px !important;
+  min-width: 36px !important; min-height: 36px !important;
+  padding: 0 !important; border: 0 !important; border-radius: 12px !important;
+  background: #EFECE6 !important; background-image: none !important;
+  color: #2F3D3B !important; box-shadow: none !important;
+  font-size: 0 !important; line-height: 1 !important; letter-spacing: 0 !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  cursor: pointer !important; -webkit-tap-highlight-color: transparent !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body #aquaEggModal .aeg-x::before,
+html body #aquaRoomModal .aqr-x::before,
+html body #v105SkillSheet .v105-ss-head > button::before,
+html body #dgMapPanel #dgMapClose::before,
+html body #cplArcadePark .pk-x::before,
+html body #cplRankSheet .cplrk-x::before,
+html body #cplRetOverlay .cpl-ret-close::before {
+  content: '' !important; display: block !important; width: 16px !important; height: 16px !important; opacity: 1 !important;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11' fill='none' stroke='%232F3D3B' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat !important;
+}
+html body #aquaEggModal .aeg-x:active,
+html body #aquaRoomModal .aqr-x:active,
+html body #v105SkillSheet .v105-ss-head > button:active,
+html body #dgMapPanel #dgMapClose:active,
+html body #cplArcadePark .pk-x:active,
+html body #cplRankSheet .cplrk-x:active,
+html body #cplRetOverlay .cpl-ret-close:active { background: #E3DFD7 !important; color: #0F766E !important; }
+
+/* ---------------------------------------------------------------- ③ 펫 상태 · 이름 변경 (#58301 · 43708) — 검정 테두리 100% 제거 + 1톤 */
+html body #petStatusModal .ps-rename input,
+html body #petStatusModal .ps-rename input#petNameInput {
+  height: 42px !important; border: 0 !important; border-radius: 12px !important;
+  background: #F1EDE6 !important; background-image: none !important;
+  color: #2F3D3B !important; box-shadow: none !important;
+  padding: 0 12px !important; font-weight: 800 !important; font-size: 14px !important;
+}
+html body #petStatusModal .ps-rename input:focus { outline: none !important; box-shadow: inset 0 0 0 1.5px #0F766E !important; }
+html body #petStatusModal .ps-rename input::placeholder { color: #9AA3A6 !important; }
+html body #petStatusModal .ps-rename #petNameSave,
+html body #petStatusModal .ps-rename .cp-btn {
+  flex: 0 0 auto !important; min-height: 42px !important; height: 42px !important; padding: 0 16px !important;
+  border: 0 !important; border-radius: 12px !important; box-shadow: none !important;
+  background: #0F766E !important; background-image: none !important; color: #FAF8F4 !important;
+  font-weight: 900 !important; font-size: 13px !important; letter-spacing: 0 !important; text-shadow: none !important;
+}
+html body #petStatusModal .ps-rename #petNameSave:active { transform: none !important; background: #0B5F59 !important; box-shadow: none !important; }
+html body #petStatusModal .ps-sig {
+  border: 0 !important; border-radius: 12px !important;
+  background: #FDF1CF !important; background-image: none !important;
+  color: #4A3A12 !important; box-shadow: none !important;
+  padding: 9px 12px !important; font-weight: 800 !important; font-size: 12px !important; line-height: 1.35 !important;
+}
+html body #petStatusModal .ps-sig b { color: #0F766E !important; }
+html body #petStatusModal .ps-btns { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+html body #petStatusModal .ps-btns .cd-btn,
+html body #petStatusModal .ps-btns .cd-btn.cd-btn {
+  min-height: 44px !important; padding: 0 10px !important; border: 0 !important; border-radius: 14px !important;
+  background: #F1EDE6 !important; background-image: none !important; color: #2F3D3B !important;
+  box-shadow: none !important; text-shadow: none !important;
+  font-weight: 800 !important; font-size: 13px !important; line-height: 1.15 !important;
+  display: flex !important; align-items: center !important; justify-content: center !important; gap: 4px !important;
+}
+html body #petStatusModal .ps-btns .cd-btn.on {
+  background: #FDE9B0 !important; color: #6B4A00 !important; box-shadow: none !important; border: 0 !important;
+}
+html body #petStatusModal .ps-btns #psTreat,
+html body #petStatusModal .ps-btns #psTreat.cd-btn {
+  grid-column: 1 / -1 !important; width: 100% !important;
+  background: #0F766E !important; color: #FAF8F4 !important; box-shadow: none !important; border: 0 !important;
+}
+html body #petStatusModal .ps-btns #psTreat:active { background: #0B5F59 !important; transform: none !important; }
+html body #petStatusModal .ps-btns #psTreat:disabled { background: #E6E2DA !important; color: #8E9896 !important; }
+html body #petStatusModal .ps-btns #psGoldTreat,
+html body #petStatusModal .ps-btns .cd-btn.gold {
+  grid-column: 1 / -1 !important; width: 100% !important;
+  background: #FDE9B0 !important; color: #6B4A00 !important; box-shadow: none !important; border: 0 !important;
+}
+
+/* ---------------------------------------------------------------- ④ 본게임 HUD (#58222 · #58209 · 43702) */
+/* 4-a) 우상단 원형 도구 버튼 안 아이콘 84% 채움 — 개별 translate 보정 제거 · 중앙 정렬
+   실측: hud-*-128.webp(128px 캔버스) alpha bbox 가 52~71% 뿐이라 박스를 84% 로 두면 보이는 그래픽은 ~55%에 그친다.
+   → 보이는 그래픽이 버튼(40px)의 84% = 33.6px 이 되도록 박스 % 를 역산(84 ÷ bbox) · background-size: contain
+   (style-v54.css 의 background-size:68% · v113 의 42~54px 개별 박스를 덮어쓴다) · 가장자리 여백 2px 확보 */
+html body:is(.mode-field,.mode-dungeon) #hudTR :is(#btnArcade,#btnArena,#btnCafe,#btnBag,#optFullscreenTop,#btnMenu,#btnHudMenu)::before {
+  padding: 2px !important; box-sizing: border-box !important;
+  transform: none !important;
+  object-fit: contain !important;
+  background-size: contain !important; background-position: center !important; background-repeat: no-repeat !important;
+  margin: 0 !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hudTR #btnArcade::before       { width: 122% !important; height: 122% !important; } /* crop .69 → 84% */
+html body:is(.mode-field,.mode-dungeon) #hudTR #btnArena::before        { width: 125% !important; height: 125% !important; } /* medal .67 → 84% */
+html body:is(.mode-field,.mode-dungeon) #hudTR #btnCafe::before         { width: 120% !important; height: 120% !important; } /* latte .70 → 84% */
+html body:is(.mode-field,.mode-dungeon) #hudTR #btnBag::before          { width: 118% !important; height: 118% !important; } /* bag .71 → 84% */
+html body:is(.mode-field,.mode-dungeon) #hudTR #optFullscreenTop::before{ width: 147% !important; height: 147% !important; } /* full .57 → 84% */
+html body:is(.mode-field,.mode-dungeon) #hudTR #btnMenu::before         { width: 142% !important; height: 142% !important; } /* menu .59 → 84% */
+html body:is(.mode-field,.mode-dungeon) #hudTR #btnHudMenu::before      { width: 135% !important; height: 135% !important; } /* hudmenu .62 → 84% */
+/* 4-b) 지역 알약 ↔ 초록 위 화살표 간격 · 말줄임 (겹침/잘림 0) */
+html body:is(.mode-field,.mode-dungeon) #hudTL .v9-chiprow { gap: 8px !important; max-width: 100% !important; }
+html body:is(.mode-field,.mode-dungeon) #hudTL #zoneChip {
+  flex: 0 1 auto !important; width: auto !important; max-width: calc(100% - 38px) !important;
+  overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important;
+  padding: 0 12px 0 10px !important; box-sizing: border-box !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hudTL #zoneChip #zoneChipTx {
+  display: inline-block !important; min-width: 0 !important; max-width: 100% !important;
+  overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hudTL #chipsToggle {
+  flex: 0 0 28px !important; width: 28px !important; height: 28px !important; margin-left: 2px !important;
+}
+/* 4-c) 펼침 스택(건너뛰기 · 스토리/색 변종 칩) — 흰 테두리 제거 → 다크 60% 1톤 · 2줄 허용 */
+html body:is(.mode-field,.mode-dungeon) #hudTL :is(.v96-ftueskip,.v96-ftueresume,.v96-storychip) {
+  max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important;
+  background: rgba(10, 16, 24, .60) !important; background-image: none !important;
+  border: 0 !important; border-radius: 999px !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  color: #FAF8F4 !important; text-shadow: none !important;
+  font-weight: 800 !important; font-size: 12px !important; line-height: 1.28 !important;
+  padding: 6px 12px !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hudTL .v96-storychip {
+  display: inline-flex !important; align-items: center !important;
+  white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
+  word-break: keep-all !important; overflow-wrap: anywhere !important; text-align: left !important;
+  border-radius: 14px !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hudTL .v96-storychip.done { background: rgba(10, 16, 24, .60) !important; color: #FAF8F4 !important; }
+html body:is(.mode-field,.mode-dungeon) #hudTL .v96-ftueskip,
+html body:is(.mode-field,.mode-dungeon) #hudTL .v96-ftueresume { white-space: nowrap !important; }
+
+/* ---------------------------------------------------------------- ⑤ 오락실 허브 1톤 강약 정리 (#58263 · #58347 · #58426) */
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row {
+  padding: 10px !important; gap: 8px !important; border-radius: 18px !important;
+  background: #FAF8F4 !important; background-image: none !important;
+  border: 0 !important; box-shadow: none !important;
+}
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row.open { box-shadow: inset 0 0 0 2px #1E5B52 !important; }
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-main { gap: 10px !important; }
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-info { gap: 4px !important; }
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-sub { gap: 6px !important; }
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-badge,
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-badge[class*="b-"] { font-size: 16px !important; line-height: 1.2 !important; color: #1E5B52 !important; }
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-qtag {
+  background: transparent !important; color: #6E787C !important; border: 0 !important;
+  padding: 0 !important; font-size: 11.5px !important; font-weight: 800 !important; line-height: 1.3 !important;
+}
+/* 5-a) 아이콘 뒤 검은 사각 배경 제거 — 투명/크림 톤 */
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .route-heading > img {
+  flex: 0 0 54px !important; width: 54px !important; height: 54px !important;
+  background: transparent !important; background-image: none !important;
+  border: 0 !important; box-shadow: none !important; object-fit: contain !important;
+}
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .route-heading,
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .route-heading.v114-route-head {
+  background: #F1EDE6 !important; border: 0 !important; border-radius: 14px !important; box-shadow: none !important;
+  padding: 12px !important; gap: 10px !important; align-items: flex-start !important;
+}
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .route-heading.v114-route-head > img { border-radius: 0 !important; }
+/* 5-b) '단계 펼치기' — 조용한 보조 칩 톤 (주 버튼과 강약 분리) */
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-act .v98-more,
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-toggle-stages {
+  min-height: 34px !important; height: 34px !important; padding: 0 10px !important;
+  border: 0 !important; border-radius: 999px !important; box-shadow: none !important;
+  background: transparent !important; background-image: none !important;
+  color: #6E787C !important; font-weight: 800 !important; font-size: 11.5px !important; letter-spacing: -.2px !important;
+}
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .v98-act .v98-more > .ico::before,
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-toggle-stages > .ico::before {
+  width: 12px !important; height: 12px !important; filter: grayscale(1) opacity(.55) !important;
+}
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row.open .v98-more,
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-toggle-stages[aria-expanded="true"] { color: #0F766E !important; }
+
+/* ---------------------------------------------------------------- ⑥ 펫 서바이벌 출전 선택창 (#58446 · 43722) — 카드 패딩·줄간격 + 1톤 칩 */
+html body #svPrepModal .svp-card { padding: 8px 7px !important; gap: 7px !important; min-height: 66px !important; border-radius: 16px !important; }
+html body #svPrepModal .svp-tx { gap: 4px !important; }
+html body #svPrepModal .svp-tx > b { font-size: 13px !important; line-height: 1.2 !important; letter-spacing: -.2px !important; }
+html body #svPrepModal .svp-tx .svp-weapon {
+  background: #FAF8F4 !important; color: #0F766E !important;
+  border: 0 !important; border-radius: 9px !important;
+  font-size: 10.5px !important; font-weight: 800 !important; line-height: 1.25 !important;
+  padding: 2px 6px !important;
+}
+html body #svPrepModal .svp-tx small { font-size: 11px !important; line-height: 1.35 !important; letter-spacing: -.2px !important; }
+html body #svPrepModal .svp-tx em { font-size: 11px !important; line-height: 1.38 !important; letter-spacing: -.2px !important; word-break: keep-all !important; }
+
+/* ---------------------------------------------------------------- ⑦ 매치-3 (#58397 · 43718) — 상단 '이동 N' ↔ '점수/피버' 간격 + COMBO 팝 불투명 */
+html body #arcadePlay.v59 #v59Hud[data-game="match3"] .v59-center { max-width: calc(100vw - 236px) !important; }
+html body #arcadePlay.v59 #v59Hud[data-game="match3"] .v59-center b {
+  font-size: 24px !important; max-width: 100% !important;
+  overflow: hidden !important; text-overflow: ellipsis !important;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="match3"] .v59-chips { gap: 4px !important; }
+html body #arcadePlay.v59 #v59Hud[data-game="match3"] .v59-chip { height: 24px !important; padding: 0 6px !important; gap: 2px !important; }
+html body #arcadePlay.v59 #v59Hud[data-game="match3"] .v59-chip em,
+html body #arcadePlay.v59 #v59Hud[data-game="match3"] .v59-chip b { font-size: 11px !important; }
+/* COMBO ×N / '연쇄 폭발!' 팝 — 페이드아웃 동안에도 불투명 유지(가독성) */
+@keyframes cplpRiseHold {
+  0% { transform: translate(-50%, -50%); opacity: 1; }
+  80% { transform: translate(-50%, calc(-50% - 24px)); opacity: 1; }
+  100% { transform: translate(-50%, calc(-50% - 32px)); opacity: 0; }
+}
+html body #cplPopLayer .cplpop[data-kind="combo"].cplp-out {
+  animation: cplpRiseHold .42s cubic-bezier(.3,.55,.35,1) forwards !important;
+}
+html body #cplPopLayer .cplpop[data-kind="combo"] .cplp-sub {
+  background: #1F2A2E !important; color: #FAF8F4 !important; border: 2px solid #FAF8F4 !important;
+  font-size: .46em !important; letter-spacing: 0 !important; padding: .2em .66em !important; text-shadow: none !important;
+}
+
+/* ---------------------------------------------------------------- ⑧ 펫 러시 (#58334 · 43710) — 상단 OVERDRIVE! 알약 간결화 (하단 게이지와 중복 완화) */
+html body #arcadePlay.v59[data-game="rush"] .v96-banner.fever {
+  height: 28px !important; max-height: 28px !important; line-height: 27px !important;
+  padding: 0 12px !important; border-radius: 999px !important;
+  font: 800 12px/27px 'Jalnan', 'yg-jalnan', sans-serif !important; letter-spacing: 0 !important;
+  background: rgba(10, 16, 24, .60) !important; background-image: none !important;
+  border: 0 !important; box-shadow: none !important;
+  color: #FAF8F4 !important;
+}
+
+/* ---------------------------------------------------------------- ⑨ 보물 뽑기 (#43726) — 상자/문구 분리 · 1톤 · 스킵 · 버튼 균형 */
+/* 9-a) 중앙 보물상자 ↔ 안내 문구 겹침 0 — flex column (상자 위 · 문구 아래 · gap 10) */
+html body #gachaModal #gachaStage {
+  display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important;
+  gap: 10px !important; padding: 14px 12px !important; min-height: 170px !important;
+  background: #F1EDE6 !important; border: 0 !important; border-radius: 20px !important; overflow: hidden !important;
+}
+html body #gachaModal #gachaStage .gacha-chest {
+  position: relative !important; left: auto !important; top: auto !important; right: auto !important; bottom: auto !important;
+  transform: none !important; margin: 0 auto !important; order: 1 !important; flex: 0 0 auto !important;
+}
+html body #gachaModal #gachaStage .gacha-chest.opening { transform: scale(.9) !important; opacity: .35 !important; }
+html body #gachaModal #gachaStage .gacha-reveal { order: 2 !important; width: 100% !important; }
+html body #gachaModal #gachaStage .gacha-empty {
+  padding: 0 !important; margin: 0 !important; opacity: 1 !important;
+  color: #5C686A !important; font-size: 12.5px !important; line-height: 1.4 !important; word-break: keep-all !important;
+}
+/* 9-b) 천장(픽티) 알약 — 노랑 테두리·검정 배경 → #F1EDE6 + #0F766E */
+html body #gachaModal #v96GachaPity { margin: 0 0 2px !important; }
+html body #gachaModal #v96GachaPity span {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  background: #F1EDE6 !important; background-image: none !important;
+  border: 0 !important; box-shadow: none !important;
+  color: #5C686A !important; font-weight: 800 !important; font-size: 12px !important; line-height: 1.2 !important;
+  padding: 6px 14px !important; border-radius: 999px !important;
+}
+html body #gachaModal #v96GachaPity b,
+html body #gachaModal #v96GachaPity b.r,
+html body #gachaModal #v96GachaPity b.e,
+html body #gachaModal #v96GachaPity b.l { color: #0F766E !important; font-weight: 900 !important; }
+/* 9-c) 투명 확률표 — 검정 두꺼운 테두리 → border 0 · #FAF8F4/#F1EDE6/#0F766E 1톤 */
+html body #gachaModal #v96GachaRates {
+  background: #FAF8F4 !important; background-image: none !important;
+  border: 0 !important; box-shadow: none !important; border-radius: 16px !important;
+  padding: 10px 12px !important; margin-top: 2px !important;
+}
+html body #gachaModal #v96GachaRates > b { color: #2F3D3B !important; font-weight: 900 !important; font-size: 13px !important; }
+html body #gachaModal #v96GachaRates .vgr {
+  background: #F1EDE6 !important; background-image: none !important;
+  border: 0 !important; box-shadow: none !important; border-radius: 12px !important; padding: 5px 7px !important;
+}
+html body #gachaModal #v96GachaRates .vgr i { border: 0 !important; background: #0F766E !important; }
+html body #gachaModal #v96GachaRates .vgr b { color: #2F3D3B !important; }
+html body #gachaModal #v96GachaRates .vgr em { color: #0F766E !important; font-family: inherit !important; font-weight: 900 !important; }
+html body #gachaModal #v96GachaRates .vgr small { color: #6E787C !important; font-weight: 700 !important; }
+/* 9-d) 뽑기 버튼 — 2×2 균형 + 스킵 전폭 · #0F766E / #F59E0B 1톤 */
+html body #gachaModal .gacha-btns {
+  display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important;
+}
+html body #gachaModal .gacha-btns .cp-btn {
+  min-height: 46px !important; height: 46px !important; padding: 0 8px !important;
+  border: 0 !important; box-shadow: none !important; border-radius: 14px !important;
+  background: #0F766E !important; background-image: none !important; color: #FAF8F4 !important;
+  font-weight: 900 !important; font-size: 13.5px !important; line-height: 1 !important;
+  text-shadow: none !important; white-space: nowrap !important;
+}
+html body #gachaModal .gacha-btns .cp-btn:active { transform: none !important; background: #0B5F59 !important; box-shadow: none !important; }
+html body #gachaModal .gacha-btns #gacha1 { order: 1 !important; }
+html body #gachaModal .gacha-btns #gacha5 { order: 2 !important; }
+html body #gachaModal .gacha-btns #gacha10 { order: 3 !important; }
+html body #gachaModal .gacha-btns #gachaGem1 { order: 4 !important; background: #F59E0B !important; color: #2F3D3B !important; }
+html body #gachaModal .gacha-btns #gachaSkip {
+  order: 5 !important; grid-column: 1 / -1 !important;
+  min-height: 38px !important; height: 38px !important; padding: 0 10px !important;
+  background: #E6E2DA !important; color: #2F3D3B !important;
+  font-weight: 800 !important; font-size: 12.5px !important;
+}
+html body #gachaModal .gacha-btns #gachaSkip:not(:disabled).ready { background: #0F766E !important; color: #FAF8F4 !important; }
+html body #gachaModal .gacha-btns #gacha1:disabled,
+html body #gachaModal .gacha-btns #gacha5:disabled,
+html body #gachaModal .gacha-btns #gacha10:disabled,
+html body #gachaModal .gacha-btns #gachaGem1:disabled,
+html body #gachaModal .gacha-btns #gachaSkip:disabled {
+  opacity: 1 !important; background: #E6E2DA !important; background-image: none !important;
+  color: #8E9896 !important; box-shadow: none !important;
+}
