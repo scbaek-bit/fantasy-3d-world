@@ -1,0 +1,144 @@
+/* ================================================================ ?v=113 — 실기기 5건 긴급 통합
+   #57585/#57602/#57612 타일 킹 · #57626/#57629/#57639 본게임 HUD · #57655 도감 실루엣 · #57666/#57677 러시 + 돌발 레이드 배너 */
+
+/* ---------------------------------------------------------------- ① 본게임 전투 퀵슬롯 — 조이스틱 오터치 완치
+   좌측 조이스틱 위 → 하단 중앙 HP 바 바로 위(조이스틱 ↔ 공격 버튼 사이 안전 구역) · 38px 컴팩트 정사각 · 박스 밖 라벨 제거 */
+html body:is(.mode-field,.mode-dungeon) #v105Quick,
+html body #v105Quick {
+  right: auto !important;
+  left: 132px !important;
+  transform: none !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 46px) !important;
+  gap: 4px !important;
+  z-index: 46 !important;
+}
+body.hand-swap #v105Quick { left: auto !important; right: 132px !important; transform: none !important; }
+html body .v105-qslot {
+  width: 38px !important; height: 38px !important; border-radius: 12px !important;
+  background: rgba(10, 16, 24, .60) !important; background-image: none !important;
+  border: 0 !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body .v105-qslot img { width: 26px !important; height: 26px !important; }
+html body .v105-qslot .v105-qn {
+  right: -4px !important; bottom: -4px !important; min-width: 17px !important; height: 17px !important;
+  padding: 0 3px !important; font-size: 10px !important; line-height: 1 !important;
+  background: #1E5B52 !important; border: 1.5px solid rgba(255, 255, 255, .92) !important; box-shadow: none !important;
+}
+html body .v105-qslot .v105-ql { display: none !important; }
+html body .v105-qslot .v105-qcd { border-radius: 12px !important; }
+html body .v105-qslot .v105-qbuff { top: -22px !important; }
+html body .v105-qslot.on-buff { box-shadow: 0 0 0 2px #FFE066 !important; }
+html body .v105-qslot.empty { opacity: .55 !important; }
+
+/* ---------------------------------------------------------------- ② 대표 펫 링 Lv 배지 하단 잘림 — 버튼 overflow:hidden 해제 */
+html body:is(.mode-field,.mode-dungeon) #hudTR #petRing,
+html body #hudTR #petRing.v9-petring {
+  overflow: visible !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hudTR #petRing .pr-lv,
+html body #petRing .pr-lv {
+  bottom: -7px !important;
+  height: 15px !important; max-height: 15px !important;
+}
+
+/* ---------------------------------------------------------------- ③ 공용 방 알약(#v103PubPill) — 위 2줄과 동일한 60% 다크 1톤 */
+html body:is(.mode-field,.mode-dungeon) #hudTL #v103PubPill,
+html body #hudTL #v103PubPill.v9-zone.glass {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 28px !important; padding: 0 12px !important; box-sizing: border-box !important;
+  background: rgba(10, 16, 24, .60) !important; background-image: none !important;
+  border: 0 !important; border-radius: 999px !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  color: #FAF8F4 !important; text-shadow: none !important;
+  font-family: 'Jalnan', 'yg-jalnan', '여기어때 잘난체', sans-serif !important;
+  font-weight: 800 !important; font-size: 12.5px !important; line-height: 1 !important; letter-spacing: 0 !important;
+  align-self: flex-start !important; white-space: nowrap !important;
+}
+
+/* ---------------------------------------------------------------- ④ 체력 가득 토스트 — 오락실 간판(3D 빌보드) 바로 아래 · 간판 위 3줄과 겹침 0 */
+html body.mode-field #toastLayer { top: calc(env(safe-area-inset-top, 0px) + 170px) !important; }
+html body.mode-field #toastLayer .v9-toast {
+  height: 22px !important; min-height: 0 !important; max-height: 22px !important; padding: 0 12px !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  font-size: 12px !important; line-height: 1 !important; box-sizing: border-box !important;
+}
+
+/* ---------------------------------------------------------------- ⑤ 우상단 원형 버튼 내부 아이콘 비율 확대 (52% → 66~72%)
+   ※ 실측 보정: 각 WebP/PNG 의 투명 여백(alpha bbox)을 빼고 보이는 그래픽이 원(40px)의 ~70%(≈28px)가 되도록 박스 크기 확대 */
+html body:is(.mode-field,.mode-dungeon) #hudTR .v9-iconbtn::before {
+  background-size: contain !important; background-position: center !important; background-repeat: no-repeat !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hudTR #btnArcade::before { width: 42px !important; height: 42px !important; }
+html body:is(.mode-field,.mode-dungeon) #hudTR #btnArena::before { width: 44px !important; height: 44px !important; }
+html body:is(.mode-field,.mode-dungeon) #hudTR #btnCafe::before { width: 54px !important; height: 54px !important; }
+html body:is(.mode-field,.mode-dungeon) #hudTR #btnBag::before { width: 43px !important; height: 43px !important; }
+html body:is(.mode-field,.mode-dungeon) #hudTR #optFullscreenTop::before { width: 36px !important; height: 36px !important; }
+html body:is(.mode-field,.mode-dungeon) #hudTR #btnMenu::before { width: 37px !important; height: 37px !important; }
+html body:is(.mode-field,.mode-dungeon) #hudTR #btnHudMenu::before { width: 42px !important; height: 42px !important; }
+html body:is(.mode-field,.mode-dungeon) #hudTR #petRing img { width: 30px !important; height: 30px !important; }
+
+/* ---------------------------------------------------------------- ⑥ 도감 — 잠금 실루엣 균형 축소(카드 안 ~66%) · 숫자·자물쇠 겹침 0 */
+html body #codexModal .cx-cell.locked .cx-pic {
+  width: 40px !important; height: 40px !important; margin-top: 13px !important;
+  display: flex !important; align-items: center !important; justify-content: center !important; overflow: visible !important;
+}
+html body #codexModal .cx-cell.locked .cx-pic img,
+html body #codexModal .cx-cell.locked .cx-pic img.sil {
+  width: 100% !important; height: 100% !important; object-fit: contain !important;
+  filter: brightness(0) contrast(1.05) opacity(.66) !important;
+}
+html body #codexModal .cx-cell.locked .cx-name { margin-top: 7px !important; }
+html body #codexModal .codex-detail .cd-hero.locked img { width: 56px !important; height: 56px !important; object-fit: contain !important; }
+html body #codexModal .codex-detail .cd-hero.locked img.sil { filter: brightness(0) contrast(1.05) opacity(.66) !important; }
+
+/* ---------------------------------------------------------------- ⑦ 돌발 레이드 배너 — 미니게임 누수 차단 + 더 투명 + 1탭 닫기 + 자동 페이드 */
+html body #fieldRaidBanner {
+  background: rgba(16, 38, 36, .55) !important; background-image: none !important;
+  border: 1px solid rgba(252, 250, 247, .16) !important;
+  box-shadow: 0 4px 14px rgba(12, 32, 28, .22) !important;
+  -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important;
+  gap: 5px !important; padding: 0 6px 0 14px !important;
+  pointer-events: none;
+}
+html body #fieldRaidBanner.on { pointer-events: auto !important; }
+html body #fieldRaidBanner.on.kill {
+  background: rgba(16, 38, 36, .55) !important; background-image: none !important;
+  box-shadow: 0 4px 14px rgba(12, 32, 28, .22), 0 0 0 1px rgba(244, 182, 63, .45) !important;
+}
+html body #fieldRaidBanner .frb-x {
+  flex: 0 0 22px !important; width: 22px !important; height: 22px !important; min-width: 22px !important; min-height: 22px !important;
+  margin: 0 0 0 2px !important; padding: 0 !important; border: 0 !important; border-radius: 50% !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  background: rgba(252, 250, 247, .18) !important; color: #FCFAF7 !important;
+  font: 900 13px/1 'Jalnan', sans-serif !important; cursor: pointer;
+}
+html body #fieldRaidBanner .frb-x:active { background: rgba(252, 250, 247, .30) !important; }
+/* 미니게임(러시·서바이벌·아쿠아·매치-3·타일 킹) 플레이·결과 중에는 돌발 레이드 배너 절대 표시 금지 */
+html body:has(#arcadePlay.show) #fieldRaidBanner,
+html body:has(#arcadeResult.show) #fieldRaidBanner {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------------- ⑧ 펫 러시 하단 HUD 슬림화 — OVERDRIVE/HP 바가 발밑 오크통 가리지 않게 아래로 */
+html body #arcadePlay.v59[data-game="rush"] {
+  --v59-bot: max(24px, calc(env(safe-area-inset-bottom, 0px) + 20px));
+}
+html body #arcadePlay.v59[data-game="rush"] #v59Hud .v59-hp .v59-hp-track { height: 7px !important; }
+html body #arcadePlay.v59[data-game="rush"] #v59Hud .v59-fever {
+  bottom: calc(var(--v59-bot) + 13px) !important; height: 19px !important;
+  padding: 0 8px !important; gap: 5px !important;
+  background: rgba(10, 16, 24, .50) !important; border: 0 !important; box-shadow: none !important;
+}
+html body #arcadePlay.v59[data-game="rush"] #v59Hud .v59-fever .v59-fever-track { height: 7px !important; }
+html body #arcadePlay.v59[data-game="rush"] #v59Hud .v59-fever.on { background: rgba(120, 72, 0, .72) !important; }
+
+/* ---------------------------------------------------------------- ⑨ 러시 결과 — 의문사 원인 1줄 */
+html body #arcadeResult .res-card .res-cause {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  margin: 2px auto 0 !important; padding: 5px 12px !important; border-radius: 999px !important;
+  background: #FBEAE7 !important; color: #C0392B !important;
+  font: 800 12px/1.1 'Jalnan', 'yg-jalnan', sans-serif !important; letter-spacing: 0 !important;
+}

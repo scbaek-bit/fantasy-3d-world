@@ -748,16 +748,17 @@ function tileStart(stage){
   };
   root.querySelector('.v96-foot').innerHTML =
     '<div class="v96-tkitems">' +
-      '<button type="button" class="v96-tkbtn undo" data-tk-item="undo"><span class="tk-ico" aria-hidden="true">' + _tkIco.undo + '</span><span class="tk-lbl">되돌리기</span><i>3</i></button>' +
-      '<button type="button" class="v96-tkbtn wand" data-tk-item="wand"><span class="tk-ico" aria-hidden="true">' + _tkIco.wand + '</span><span class="tk-lbl">마법봉</span><i>1</i></button>' +
-      '<button type="button" class="v96-tkbtn shuffle" data-tk-item="shuffle"><span class="tk-ico" aria-hidden="true">' + _tkIco.shuffle + '</span><span class="tk-lbl">섞기</span><i>1</i></button>' +
-      '<button type="button" class="v96-tkbtn raise" data-tk-item="raise"><span class="tk-ico" aria-hidden="true">' + _tkIco.raise + '</span><span class="tk-lbl tk-raise-lbl">올리기</span><i>1</i></button>' +
-    '</div>' +
-    '<div class="tk-footline"><span class="tk-tip"></span><b class="tk-slots" role="status"></b></div>';
+      '<button type="button" class="v96-tkbtn undo" data-tk-item="undo" aria-label="되돌리기"><span class="tk-ico" aria-hidden="true">' + _tkIco.undo + '</span><i>3</i></button>' +
+      '<button type="button" class="v96-tkbtn wand" data-tk-item="wand" aria-label="마법봉"><span class="tk-ico" aria-hidden="true">' + _tkIco.wand + '</span><i>1</i></button>' +
+      '<button type="button" class="v96-tkbtn shuffle" data-tk-item="shuffle" aria-label="섞기"><span class="tk-ico" aria-hidden="true">' + _tkIco.shuffle + '</span><i>1</i></button>' +
+      '<button type="button" class="v96-tkbtn raise" data-tk-item="raise" aria-label="올리기"><span class="tk-ico" aria-hidden="true">' + _tkIco.raise + '</span><i>1</i></button>' +
+    '</div>';
   tkGuardToolIcons(root);
   /* v94(#55196): 한 줄 안내 — 블라인드 판은 ? 안내만, 일반 판은 황금 안내만(둘 다 붙이면 말줄임으로 잘림)
-     v104(#56495): 실기기 「황금 3=보둘」 잘림 → 한 줄 말줄임 0 짧은 문구 */
+     v104(#56495): 실기기 「황금 3=보둘」 잘림 → 한 줄 말줄임 0 짧은 문구
+     v113(#57602): 맨 아래 안내 바·빈칸 큰 바 완전 삭제 — 팁은 최초 1회 토스트로만 안내 */
   G.tip = G.cfg.blind ? '?는 위 비우면 열림 · 같은 3개' : (G.seq ? '같은 3개 모으기 · 황금=보너스' : '같은 3개 모으기 · 순서 자유');
+  try { if (D.UI && D.UI.toast) D.UI.toast(G.tip, 'good'); } catch (e) {}
   root.querySelectorAll('[data-tk-item]').forEach(b => b.addEventListener('click', () => tkItem(b.getAttribute('data-tk-item'))));
   RT.active = 'tileking'; RT.onDown = (x, y) => { const yy = y * G.H / (cv._tkTapH || G.H); tileTap(x, yy); }; RT.onMove = null; RT.onUp = null;
   cv._tkTapH = H_;
@@ -946,14 +947,20 @@ const V104_TK_CSS = [
   'html.v104tk body #arcadePlay.v59 #tileHud .v96-tkbtn.undo,',
   'html.v104tk body #arcadePlay.v59 #tileHud .v96-tkbtn.wand,',
   'html.v104tk body #arcadePlay.v59 #tileHud .v96-tkbtn.shuffle,',
-  'html.v104tk body #arcadePlay.v59 #tileHud .v96-tkbtn.raise { background: #FAF8F4 !important; background-image: none !important; border: 0 !important; opacity: 1 !important; filter: none !important; box-shadow: 0 4px 12px rgba(8, 10, 36, .26), 0 2px 0 rgba(30, 91, 82, .12) !important; }',
-  'html.v104tk body #arcadePlay.v59 #tileHud .v96-tkbtn.off { opacity: 1 !important; filter: none !important; }',
-  'html.v104tk body #arcadePlay.v59 #tileHud .v96-tkbtn:not(.on) .tk-lbl,',
-  'html.v104tk body #arcadePlay.v59 #tileHud .v96-tkbtn:not(.on) .tk-raise-lbl { color: #1E5B52 !important; }',
-  'html.v104tk body #arcadePlay.v59 #tileHud .v96-tkbtn.on { background: #1E5B52 !important; background-image: none !important; border: 0 !important; }',
-  'html.v104tk body #arcadePlay.v59 #tileHud .v96-tkbtn.on .tk-lbl,',
-  'html.v104tk body #arcadePlay.v59 #tileHud .v96-tkbtn.on .tk-raise-lbl { color: #FCFAF7 !important; }',
+  'html.v104tk body #arcadePlay.v59 #tileHud .v96-tkbtn.raise { flex: 0 0 46px !important; width: 46px !important; min-width: 46px !important; max-width: 46px !important; height: 46px !important; min-height: 46px !important; max-height: 46px !important; padding: 0 !important; border-radius: 50% !important; background: rgba(252, 250, 247, .66) !important; background-image: none !important; border: 0 !important; opacity: 1 !important; filter: none !important; box-shadow: 0 3px 10px rgba(8, 10, 24, .24), inset 0 1px 0 rgba(255, 255, 255, .60) !important; gap: 0 !important; }',
+  /* v113(#57585·#57602·#57612): Tile Master 식 — 거대 흰 사각 박스 완전 삭제 → 44~46px 원형 아이콘 부스터 4개(차분한 반투명 1톤) + 우상단 작은 숫자 배지 + 한글 라벨 제거 */
+  'html.v104tk body #arcadePlay.v59 #tileHud .v96-foot { flex-direction: row !important; justify-content: center !important; align-items: center !important; gap: 0 !important; }',
+  'html.v104tk body #arcadePlay.v59 #tileHud .v96-foot .v96-tkitems { display: flex !important; justify-content: center !important; align-items: center !important; gap: 14px !important; width: 100% !important; padding: 0 !important; box-sizing: border-box !important; }',
+  'html.v104tk body #arcadePlay.v59 #tileHud .v96-tkbtn.off { opacity: .58 !important; filter: none !important; }',
+  'html.v104tk body #arcadePlay.v59 #tileHud .v96-tkbtn.on { background: #1E5B52 !important; background-image: none !important; border: 0 !important; box-shadow: 0 3px 10px rgba(8, 10, 24, .28), inset 0 0 0 2px rgba(255, 255, 255, .55) !important; }',
+  'html.v104tk body #arcadePlay.v59 #tileHud .v96-tkbtn.on .tk-ico img.tk-img { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)) brightness(1.12) !important; }',
+  'html.v104tk body #arcadePlay.v59 #tileHud .v96-tkbtn .tk-lbl,',
+  'html.v104tk body #arcadePlay.v59 #tileHud .v96-tkbtn .tk-raise-lbl { display: none !important; }',
+  'html.v104tk body #arcadePlay.v59 #tileHud .v96-tkbtn .tk-ico { width: 28px !important; height: 28px !important; }',
+  'html.v104tk body #arcadePlay.v59 #tileHud .v96-tkbtn .tk-ico img.tk-img { width: 28px !important; height: 28px !important; object-fit: contain !important; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .50)) brightness(1.12) !important; }',
+  'html.v104tk body #arcadePlay.v59 #tileHud .v96-tkbtn i { top: -2px !important; right: -2px !important; background: #1E5B52 !important; border: 1.5px solid rgba(255, 255, 255, .92) !important; color: #FCFAF7 !important; font: 900 10px/1 \'Jalnan\', sans-serif !important; min-width: 17px !important; height: 17px !important; line-height: 14px !important; padding: 0 4px !important; box-sizing: border-box !important; }',
   'html.v104tk body #arcadePlay.v59 #tileHud .v96-tkbtn.on i { background: #FCFAF7 !important; color: #1E5B52 !important; border-color: #1E5B52 !important; }',
+  'html.v104tk body #arcadePlay #tileHud .v96-foot .tk-footline, html.v104tk body #arcadePlay.v59 #tileHud .v96-foot .tk-footline { display: none !important; }',
   /* v111(#57317): 하단 과다 여백 압축 — 화면 하단 58px → 8px, 안내줄↔도구 8px, 도구↔보드 8px (하단부터 10/8px 촘촘 스택) */
   'html.v104tk body #arcadePlay.v59[data-game="tileking"] #tileHud .v96-screen,',
   'html.v104tk body #arcadePlay[data-game="tileking"] #tileHud .v96-screen { padding: calc(var(--v59-top) + 8px) 9px max(8px, env(safe-area-inset-bottom, 0px)) !important; gap: 8px !important; }',
@@ -1173,17 +1180,25 @@ function tileDraw(){
   }
   x.restore(); /* 보드 변환 끝 */
   x.save(); x.translate(xf.tx, xf.ty); x.scale(xf.Kt, xf.Kt); /* 하단 트레이 블록 */
-  /* v94(#55196): 1톤(#FCFAF7·#1E5B52) 트레이 — 두꺼운 금테·보라 박스 제거, 얇은 딥틸 아웃라인 크림 슬롯 */
+  /* v94(#55196): 1톤(#FCFAF7·#1E5B52) 트레이 — 두꺼운 금테·보라 박스 제거, 얇은 딥틸 아웃라인 크림 슬롯
+     v113(#57602): 슬림한 1줄 홈(groove) — 슬롯 높이 48→40, 빈 칸은 은은한 음각 홈 · 타일은 40px 로 살짝 줄여 중앙 보드에 70% 집중 */
   const tr = tkTrayRects();
   for (let i = 0; i < 7; i++) {
     const r = tr[i]; const _row = i < G.tray.length && !(G.trayPend && G.trayPend[i]);
-    V96.rr(x, r.x, r.y, r.w, r.h, 12); x.fillStyle = _row ? '#FFFDF9' : 'rgba(252,250,247,.66)'; x.fill(); x.lineWidth = 1.4; x.strokeStyle = _row ? 'rgba(30,91,82,.42)' : 'rgba(30,91,82,.22)'; x.stroke();
+    const gx = r.x + 1, gy = r.y + 5, gw = 44, gh = 38;
+    V96.rr(x, gx, gy, gw, gh, 11); x.fillStyle = _row ? 'rgba(255,253,249,.96)' : 'rgba(252,250,247,.44)'; x.fill(); x.lineWidth = 1.3; x.strokeStyle = _row ? 'rgba(30,91,82,.40)' : 'rgba(252,250,247,.62)'; x.stroke();
     if (i < G.tray.length && G.trayPend && G.trayPend[i]) { x.save(); x.globalAlpha = 0.5; x.fillStyle = 'rgba(30,91,82,.18)'; x.beginPath(); x.arc(r.x + 23, r.y + 24, 5, 0, TAU); x.fill(); x.restore(); }
-    if (_row) { const pv = G.trayPop ? (G.trayPop[i] || 0) : 0; x.save(); if (pv > 0) { const s2 = 1 + 0.20 * Math.sin(pv * Math.PI); x.translate(r.x + 23, r.y + 24); x.scale(s2, s2); x.translate(-(r.x + 23), -(r.y + 24)); } const fimg = spr.faceTray[G.tray[i] % NT]; if (fimg) x.drawImage(fimg, r.x, r.y + 1, 46, 46); x.restore(); if (G.trayGold && G.trayGold[i]) { x.save(); x.lineWidth = 2.2; x.strokeStyle = '#F4B63F'; V96.rr(x, r.x + 1.2, r.y + 1.2, r.w - 2.4, r.h - 2.4, 11); x.stroke(); x.restore(); } }
+    if (_row) { const pv = G.trayPop ? (G.trayPop[i] || 0) : 0; x.save(); if (pv > 0) { const s2 = 1 + 0.20 * Math.sin(pv * Math.PI); x.translate(r.x + 23, r.y + 24); x.scale(s2, s2); x.translate(-(r.x + 23), -(r.y + 24)); } const fimg = spr.faceTray[G.tray[i] % NT]; if (fimg) x.drawImage(fimg, gx + 2, gy, 40, 40); x.restore(); if (G.trayGold && G.trayGold[i]) { x.save(); x.lineWidth = 2.2; x.strokeStyle = '#F4B63F'; V96.rr(x, gx + 1, gy + 1, gw - 2, gh - 2, 10); x.stroke(); x.restore(); } }
   }
   /* v10.8: 트레이 위 임시 보관 5칸 (위로 올리기) — v94: 점선 얇게 · 안내 문구 제거 */
   { const rs = tkRaiseRects(); for (let i = 0; i < rs.length; i++) { const r = rs[i]; const has = i < G.raiseSlots.length; x.save(); V96.rr(x, r.x, r.y, r.w, r.h, 11); if (has) { x.fillStyle = '#FFFDF9'; x.fill(); x.lineWidth = 1.4; x.strokeStyle = 'rgba(30,91,82,.42)'; x.stroke(); } else { x.fillStyle = 'rgba(252,250,247,.52)'; x.fill(); x.setLineDash([4, 4]); x.lineWidth = 1.4; x.strokeStyle = 'rgba(30,91,82,.26)'; x.stroke(); } x.restore(); if (has) { const fimg = spr.faceRaise[G.raiseSlots[i] % NT]; if (fimg) x.drawImage(fimg, r.x, r.y, 46, 46); } } }
   x.restore(); /* 트레이 변환 끝 */
+  /* v113: 빈 칸 배지 — 기존 하단 큰 바 삭제 후 트레이 위 우측 작은 표시로 흡수(캔버스 좌표, 잘림 0) */
+  { const _free = 7 - G.tray.length; const _pw = 58, _ph = 20, _px = 358, _py = G.H - 92;
+    x.save(); V96.rr(x, _px, _py, _pw, _ph, 10); x.fillStyle = _free <= 2 ? '#E84545' : 'rgba(252,250,247,.92)'; x.fill();
+    x.lineWidth = 1.2; x.strokeStyle = _free <= 2 ? 'rgba(255,255,255,.8)' : 'rgba(30,91,82,.28)'; x.stroke();
+    x.font = "800 12px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = _free <= 2 ? '#FFFFFF' : '#1E5B52'; x.fillText('빈칸 ' + _free, _px + _pw / 2, _py + _ph / 2 + 0.5); x.restore(); }
   /* v94: 도구 발동 — 화면 전체 라디얼 플래시 제거, 얇은 링 1개만 */
   if (G.toolFx) {
     const tf = G.toolFx; const u = clamp(tf.t / tf.dur, 0, 1); const col = tf.kind === 'wand' || tf.kind === 'shuffle' || tf.kind === 'fever' ? '#F4B63F' : '#1E5B52'; const cy0 = tf.kind === 'raise' ? tkRaisePopY() : tkTrayCy();

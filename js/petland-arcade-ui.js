@@ -11,7 +11,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=112'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=113'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -581,6 +581,7 @@ AUI.showResult = function(res, gameId){
     '<div class="res-emblem" id="resEmblem"><i class="res-halo"></i><img class="res-emblem-img" src="assets/artpack/' + (_aq ? _aqEmblem : (win ? 'milestones/grand_trophy' : 'boosters-a/revival_feather')) + '.webp' + AV + '" alt="" draggable="false"></div>' +
     '<span class="res-kicker">' + def.ko + ' · STAGE ' + res.stage + (res.hotMult > 1 ? ' · <em>핫타임 ×2</em>' : '') + '</span>' +
     '<h3 id="arcadeOutcome" class="res-title">' + (win ? (stars >= 3 ? '완벽 클리어!' : '클리어!') : '아쉬워요!') + '</h3>' +
+    (_rsh && !win && res.cause ? '<div class="res-cause">마지막 피격 · ' + esc(res.cause) + '</div>' : '') +
     '<div class="res-stars">' + ((_svr || _aq) ? starStr3D(stars, 3) : starStr(stars, 3)) + '</div>' +
     (points ? '<div class="res-score">점수 <strong>' + points + '</strong></div>' : '') +
     '<div class="res-chips">' +

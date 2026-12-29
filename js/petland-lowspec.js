@@ -13,7 +13,7 @@
       · disposeObject(obj): geometry / material / 각종 map / ShaderMaterial uniforms / SkinnedMesh boneTexture 안전 재귀 해제
       · 힙 압박(performance.memory) 시 DRS 1단계 하향 · 매 프레임 경로 할당 0(고정 Float64Array 링 버퍼)
    4) 진단: window.CPL_LOWSPEC.status() → { tier, dpr, avgFps, shadowOn, particleScale, reason, ... }
-   통합(1줄): <script src="js/petland-lowspec.js?v=112"></script> 를 petland-world.js <script> 바로 다음에 추가 */
+   통합(1줄): <script src="js/petland-lowspec.js?v=113"></script> 를 petland-world.js <script> 바로 다음에 추가 */
 window.CPL = window.CPL || {};
 (function (D) {
 'use strict';

@@ -458,14 +458,24 @@ function raidEnsureBuilt(){
   R.group = g; R.beam = beam; R.beam2 = beam2; R.ring = ring; R.parts = { body, head, bump, bumpL, bumpR, crown, halo, glow, tele, mats: [goldMat, liteMat] };
   let bn = document.getElementById('fieldRaidBanner');
   if (!bn) { bn = document.createElement('div'); bn.id = 'fieldRaidBanner'; bn.className = 'field-raid-banner'; bn.setAttribute('aria-live', 'polite'); (document.getElementById('hud') || document.body).appendChild(bn); }
+  if (!bn._frbBound) { bn._frbBound = true; bn.addEventListener('click', function(e){ if (e.target && e.target.closest && e.target.closest('.frb-x')) { e.preventDefault(); e.stopPropagation(); raidBannerDismiss(); } }); }
   R.bannerEl = bn;
 }
-/* v91(?v=92): 돌발 레이드 배지 — 우선순위 큐로 동시 1개만. 다른 배지에 밀리면 대기 후 재개 */
-function raidBannerApply(){ const R = WILD.raid; const el = R && R.bannerEl; if (!el) return; if (D.app && D.app.mode && D.app.mode !== 'field') { el.className = 'field-raid-banner'; return; } /* v91: 필드 밖(던전·오락실)에서는 배지 숨김 */ el.className = R.bannerCls || 'field-raid-banner'; el.innerHTML = R.bannerHtml || ''; }
+/* v91(?v=92): 돌발 레이드 배지 — 우선순위 큐로 동시 1개만. 다른 배지에 밀리면 대기 후 재개
+   v113(#57666·#57677): 미니게임(오락실) 플레이 중 전면 숨김 + 1탭 × 닫기 + 6~8초 자동 페이드 */
+function raidBannerInGame(){
+  try {
+    if (document.querySelector('#arcadePlay.show, #arcadeResult.show')) return true;
+    if (W.arcade && (W.arcade.active || W.arcade.paused)) return true;
+  } catch (e) {}
+  return false;
+}
+function raidBannerApply(){ const R = WILD.raid; const el = R && R.bannerEl; if (!el) return; if ((D.app && D.app.mode && D.app.mode !== 'field') || raidBannerInGame() || R.bannerDismissed) { el.className = 'field-raid-banner'; return; } /* 필드 밖(던전·오락실)에서는 배지 숨김 */ el.className = R.bannerCls || 'field-raid-banner'; el.innerHTML = R.bannerHtml || ''; }
 function raidBannerHide(){ const R = WILD.raid; const el = R && R.bannerEl; if (el) el.className = 'field-raid-banner'; }
+function raidBannerDismiss(){ const R = WILD.raid; if (!R) return; R.bannerDismissed = true; R.bannerT = 0; raidBannerClear(); raidBannerHide(); }
 function raidBannerSet(cls, html){
-  const R = WILD.raid; if (!R || !R.bannerEl) return;
-  R.bannerCls = 'field-raid-banner ' + (cls || ''); R.bannerHtml = html || '';
+  const R = WILD.raid; if (!R || !R.bannerEl || R.bannerDismissed) return;
+  R.bannerCls = 'field-raid-banner ' + (cls || ''); R.bannerHtml = (html || '') + '<button type="button" class="frb-x" aria-label="레이드 알림 닫기">×</button>';
   try { if (UI && UI.alert) UI.alert.show('raid', 60, raidBannerApply, raidBannerHide, 0); else raidBannerApply(); } catch (e) { raidBannerApply(); }
 }
 function raidBannerClear(){ try { if (UI && UI.alert) UI.alert.clear('raid'); else raidBannerHide(); } catch (e) {} }
@@ -476,7 +486,7 @@ function raidSpawn(){
   const g = D.game; const atk = Math.max(8, (W.heroGear ? W.heroGear().atk : 12));
   const hp = Math.max(140, Math.round(atk * 50)); /* v92 시뮬: 레이드 슬라임 38→50 (전사 11.0s → 14.4s) */
   R.spot = spot; R.ent = { x: spot[0], z: spot[1], hx: spot[0], hz: spot[1], hp, maxHp: hp, active: true, awake: false, phase: '', phaseT: 0, spd: 2.3, dmg: 14, teleDur: 0.72, flashT: 0, swingHit: true, id: R.count };
-  R.active = true; R.t = 0; R.dur = 72; R.dyingT = 0; R.killsAtLast = WILD.kills; R.bannerT = 3.8;
+  R.active = true; R.t = 0; R.dur = 72; R.dyingT = 0; R.killsAtLast = WILD.kills; R.bannerT = 7.0; R.bannerDismissed = false;
   R.group.visible = true; R.group.position.set(spot[0], 0, spot[1]); R.group.scale.setScalar(1); R.group.rotation.y = Math.PI;
   R.parts.tele.visible = false;
   R.beam.position.set(spot[0], 17, spot[1]); R.beam.visible = true; R.beam2.position.set(spot[0], 17, spot[1]); R.beam2.visible = true;
@@ -541,7 +551,7 @@ function raidKill(){
   if (W.Loot && W.Loot.drop) W.Loot.drop('field', drops, E.x, E.z, { boss: true });
   else { g.coins += coins; g.treats = (g.treats || 0) + treats; }
   try { UI.toast('황금 보물 슬라임 격파! 떨어진 황금 보물을 주워 보세요!', 'good'); } catch (e) {}
-  R.bannerT = 3.4; raidBannerSet('on kill', '<span class="frb-kicker">레이드 격파!</span><b>+' + coins + ' 코인</b><em>' + eqTxt + '</em>');
+  R.bannerT = 3.4; R.bannerDismissed = false; raidBannerSet('on kill', '<span class="frb-kicker">레이드 격파!</span><b>+' + coins + ' 코인</b><em>' + eqTxt + '</em>');
   try { const S = window.GameAudio || {}; if (S.bossFanfare) S.bossFanfare(); else if (S.victory) S.victory(); if (S.jingleJackpot) S.jingleJackpot(); } catch (e) {}
   try { if (navigator.vibrate && g.settings.vibration !== false) navigator.vibrate([40, 30, 80]); } catch (e) {}
   R.next = 55 + Math.random() * 25; R.killsAtLast = WILD.kills;
@@ -550,7 +560,7 @@ function raidKill(){
 function raidEscape(){
   const R = WILD.raid; R.active = false; R.dyingT = 0.45;
   if (R.beam) R.beam.visible = false; if (R.beam2) R.beam2.visible = false; if (R.ring) R.ring.visible = false; if (R.parts) R.parts.tele.visible = false;
-  R.next = 32 + Math.random() * 20; R.killsAtLast = WILD.kills;
+  R.next = 32 + Math.random() * 20; R.killsAtLast = WILD.kills; R.bannerDismissed = true;
   try { UI.toast('황금 슬라임이 보물을 감추고 사라졌어요… 다음 레이드를 노려 보세요!', 'warn'); } catch (e) {}
   raidBannerClear();
 }
@@ -617,9 +627,10 @@ function raidUpdate(dt, t){
   if (R.t >= R.dur) { raidEscape(); return; }
   /* 슬림 이벤트 배너 갱신 (0.25초) */
   R.hudT -= dt; R.bannerT -= dt;
+  if (R.bannerT <= 0 && !R.bannerDismissed) { R.bannerDismissed = true; raidBannerClear(); raidBannerHide(); } /* v113: 6~8초 뒤 자동 페이드 아웃(다음 스폰·격파 때 재등장) */
   if (R.hudT <= 0) {
     R.hudT = 0.25;
-    if (R.bannerEl) {
+    if (R.bannerEl && !R.bannerDismissed) {
       const left = Math.max(0, Math.ceil(R.dur - R.t)); const dist = Math.round(dP);
       if (R.t < 3.8) { /* 출현 강조 배너 유지 */ }
       else { raidBannerSet('on live', '<span class="frb-kicker">돌발 레이드</span><b>황금 슬라임</b><em>' + (E.awake ? '교전 중' : (R.spot[2] + ' ' + dist + 'm')) + ' · ' + left + '초</em>'); }

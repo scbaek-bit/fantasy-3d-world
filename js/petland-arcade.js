@@ -863,28 +863,20 @@ function rushRewardTex(rw){
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
   const paint = function(){
     x.clearRect(0, 0, 256, 256);
-    const S = 176, ox = 128, oy = 112;
+    const S = 168, ox = 128, oy = 108;
+    /* v113(#57666): 촌스러운 네온 초록 외곽선 완전 삭제 → 외곽선 없는 깔끔한 3D 아이콘 + 부드러운 반투명 원형 뒷판(soft disc, 테두리 0) */
+    x.save(); x.beginPath(); x.arc(ox, oy + 2, 92, 0, 6.2832); x.fillStyle = 'rgba(12, 26, 30, .52)'; x.fill(); x.restore();
     if (rec && rec.ok && rec.img.naturalWidth) {
-      /* 네온 초록 외곽선: 3D 렌더 실루엣을 12방향으로 밀어 그리고 블러 글로우 → 그 위에 원본 3D 렌더 */
-      try {
-        const sil = rushSilhouette(rec.img, 96, '#58ff36');
-        x.save(); x.shadowColor = '#46ff22'; x.shadowBlur = 16;
-        for (let k = 0; k < 12; k++) { const a = k / 12 * 6.2832; x.drawImage(sil, ox - S / 2 + Math.cos(a) * 7, oy - S / 2 + Math.sin(a) * 7, S, S); }
-        x.restore();
-        x.save(); x.shadowColor = 'rgba(40,255,20,0.8)'; x.shadowBlur = 6; x.drawImage(sil, ox - S / 2, oy - S / 2, S, S); x.restore();
-        x.drawImage(rec.img, ox - S / 2, oy - S / 2, S, S);
-      } catch (e) {}
-    } else {
-      x.strokeStyle = 'rgba(70,255,34,.7)'; x.lineWidth = 8; x.beginPath(); x.arc(ox, oy, 70, 0, 6.2832); x.stroke();
+      try { x.drawImage(rec.img, ox - S / 2, oy - S / 2, S, S); } catch (e) {}
     }
-    /* 값 배지 — 분대 +1~3 / 펫 +N / 무기 ↑ */
+    /* 값 배지 — 분대 +1~3 / 펫 +N / 무기 ↑ (깔끔한 흰 1톤) */
     let badge = '';
     if (rw.kind === 'squad') badge = '+' + (rw.val || 1);
     else if (rw.kind === 'pet') badge = '+' + (rw.val || 1);
     else badge = '↑';
-    x.font = "900 " + (rw.kind === 'weapon' ? 74 : 64) + "px 'Jalnan', 'Fredoka', 'Arial Black', sans-serif";
-    x.lineWidth = 17; x.strokeStyle = '#08300c'; x.strokeText(badge, rw.kind === 'squad' ? 200 : 202, 206);
-    x.fillStyle = '#b9ff8a'; x.fillText(badge, rw.kind === 'squad' ? 200 : 202, 206);
+    x.font = "900 " + (rw.kind === 'weapon' ? 70 : 60) + "px 'Jalnan', 'Fredoka', 'Arial Black', sans-serif";
+    x.lineWidth = 15; x.strokeStyle = 'rgba(8, 22, 26, .92)'; x.strokeText(badge, rw.kind === 'squad' ? 198 : 200, 202);
+    x.fillStyle = '#FFFFFF'; x.fillText(badge, rw.kind === 'squad' ? 198 : 200, 202);
     t.needsUpdate = true;
   };
   paint();
@@ -902,20 +894,15 @@ function rushBombTex(label){
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
   const paint = function(){
     x.clearRect(0, 0, 256, 256);
-    const S = 182, ox = 128, oy = 108;
+    const S = 176, ox = 128, oy = 106;
+    /* v113(#57666): 빨간 네온 외곽선 삭제 — 부드러운 반투명 원형 뒷판(soft disc, 테두리 0) + 깔끔한 3D 폭탄 아이콘 */
+    x.save(); x.beginPath(); x.arc(ox, oy + 2, 92, 0, 6.2832); x.fillStyle = 'rgba(60, 22, 16, .52)'; x.fill(); x.restore();
     if (rec && rec.ok && rec.img.naturalWidth) {
-      try {
-        const sil = rushSilhouette(rec.img, 96, '#ff4a1c');
-        x.save(); x.shadowColor = '#ff3a10'; x.shadowBlur = 16;
-        for (let k = 0; k < 12; k++) { const a = k / 12 * 6.2832; x.drawImage(sil, ox - S / 2 + Math.cos(a) * 7, oy - S / 2 + Math.sin(a) * 7, S, S); }
-        x.restore();
-        x.save(); x.shadowColor = 'rgba(255,60,20,.85)'; x.shadowBlur = 6; x.drawImage(sil, ox - S / 2, oy - S / 2, S, S); x.restore();
-        x.drawImage(rec.img, ox - S / 2, oy - S / 2, S, S);
-      } catch (e) {}
+      try { x.drawImage(rec.img, ox - S / 2, oy - S / 2, S, S); } catch (e) {}
     }
     x.font = "900 56px 'Jalnan', 'Fredoka', 'Arial Black', sans-serif";
-    x.lineWidth = 16; x.strokeStyle = '#3a0800'; x.strokeText('폭탄', 128, 218);
-    x.fillStyle = '#ffffff'; x.fillText('폭탄', 128, 218);
+    x.lineWidth = 14; x.strokeStyle = 'rgba(30, 8, 4, .92)'; x.strokeText('폭탄', 128, 216);
+    x.fillStyle = '#ffffff'; x.fillText('폭탄', 128, 216);
     t.needsUpdate = true;
   };
   paint();
@@ -1107,7 +1094,9 @@ function shatterOak(h, rewarded){
     try { Sfx().boom && Sfx().boom(); } catch (e) {}
   } else {
     if (R.fx) { R.fx.burst(h.x, h.rad, h.z + 0.25, { color: 0xd69a58, count: 10, speed: 3.6, up: 3.6, size: 0.3, life: 0.5, tex: 'circle_03', grav: 12 }); R.fx.burst(h.x, h.rad, h.z + 0.25, { color: 0xf2ead8, count: 6, speed: 2.2, up: 2.0, size: 0.28, life: 0.36, tex: 'smoke_03' }); }
-    arcadeFloat('보상 놓침!', '#c9d3e0', false);
+    arcadeFloat('오크통 충돌! 보상 놓침', '#ffb24a', true);
+    /* v113(#57677): 원인 표기 + 짧은 히트스톱 + 붉은 비네트 + 0.8초 무적 */
+    R.overCause = '오크통 충돌!'; R.hitstop = Math.max(R.hitstop || 0, 0.05); R.redFlash = RUSH_RED_CAP; R.invulnT = Math.max(R.invulnT || 0, 0.8);
     try { Sfx().thud && Sfx().thud(); } catch (e) {}
   }
 }
@@ -1211,7 +1200,7 @@ function startRush(stage){
   R.squadN = 1; R.squadX = 0; R.targetX = 0; R.traveled = 0; R.score = 0; R.kills = 0; R.hp = 1; /* v98(#55525): 펫 러시 혼자(1명) 시작 — 첫 게이트(+2/+3/×2)를 통과하며 분대가 불어나는 쾌감. 초반 적 HP·밀도도 혼자 기준으로 완화 */
   R.progress = 0; R.speedMul = 0.9; R.scrollSpeed = cfg.speed * 0.42 * 0.9 * RUSH_SCROLL_K; R.hitstop = 0; R._popT = 0; R.comboPunch = 0; R.fovKick = 0; R.danger = 0;
   R._rcCombo = 0; R._rcPunchT = null; /* v111: 콤보 배지 펀치 추적 초기화 */
-  R.barrelsExploded = 0; R.barriersBroken = 0; R.bossWarnT = 0; R.redFlash = 0; R.invulnT = 0; R.gateGuardT = 0;
+  R.barrelsExploded = 0; R.barriersBroken = 0; R.bossWarnT = 0; R.redFlash = 0; R.invulnT = 0; R.gateGuardT = 0; R.overCause = null;
   /* v100(#55629): 폭탄 통 연쇄 폭파 · 보스 피니시 슬로/코인 분수 상태 초기화 */
   R.bombsExploded = 0; R.bombKills = 0; R.bombCoins = 0; R.slowT = 0; R.finishDelay = 0; R.coinWaveT = 0; R.coinWaveN = 0;
   R.bombSeqN = 0; R.bombSeqT = 0; R.dodgeCoins = 0; R.dodgeCount = 0; /* v108: 연쇄 폭발 시퀀스 · 보스 회피 보상 */
@@ -2102,14 +2091,18 @@ function rushHurtPlayer(amount, label, opt){
   if ((R.gateGuardT || 0) > 0) return false; /* v104(#56453): 게이트 통과 직후 0.6초 보호 — 바로 스쳐도 차감 상쇄 0 */
   opt = opt || {};
   R.squadN = Math.max(0, R.squadN - amount);
-  R.invulnT = 0.85; R.redFlash = RUSH_RED_CAP; R.shake = RUSH_SHAKE_MAX; /* v98(#55516): 피격 1회 미세 쉐이크(≤0.03)만 유지 — 큰 흔들림·줌·펀치 제거 */
+  /* v113(#57677): 피격 원인 명시 + 짧은 히트스톱 + 붉은 비네트 + 0.8초 피격 무적 */
+  R.invulnT = 0.8; R.redFlash = RUSH_RED_CAP; R.shake = RUSH_SHAKE_MAX; /* v98(#55516): 피격 1회 미세 쉐이크(≤0.03)만 유지 — 큰 흔들림·줌·펀치 제거 */
+  R.hitstop = Math.max(R.hitstop || 0, 0.05);
+  R.overCause = label || '피격!';
   arcadeFloat((label ? label + ' ' : '') + '−' + amount, '#ff8a8a', true);
   const lx = R.squadX || 0;
   try { if (D.UI && D.UI.floatTextWorld && R.cam) D.UI.floatTextWorld('−' + amount, lx, 2.05, 0.75, '#FF3B4E', R.cam, { dur: 0.95, big: true }); } catch (e) {}
   if (R.fx) R.fx.ring(lx, 0.35, { color: 0xFF3B4E, r0: 0.25, r1: 2.3, life: 0.3, opacity: 0.95 });
   try { Sfx().hurt && Sfx().hurt(); } catch (e) {}
   try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(35); } catch (e) {}
-  if (R.squadN <= 0) { finishRush(false); return true; }
+  if (R.squadN <= 0) { R.overCause = label || '피격!'; finishRush(false); return true; }
+  if (R.squadN <= 2) arcadeFloat('분대 위험! ×' + R.squadN, '#ff5a5a', true); /* v113: 사망 전 경고 */
   return true;
 }
 /* ================================================================ v108(#56344) T-Rex 보스 2패턴 — ① 돌진(!) ② 바닥 강타 충격파(! 원형 예고) · 회피 시 민트 POP +20코인 */
@@ -2430,7 +2423,15 @@ function updateRush(dt, input){
               if (_joined > 0) { const _n = Math.min(8, 1 + Math.floor(_joined / 3)); for (let ji = 0; ji < _n; ji++) { R.fx.burst(R.squadX + rnd(-1.4, 1.4), 0.55, 0.25 + rnd(-0.4, 0.6), { color: ji % 2 ? 0x7fe0ff : 0xffe066, count: 5, speed: 1.8, up: 2.4, size: 0.24, life: 0.45, tex: 'star_01' }); } }
             }
             try { const _st = Sfx(); const _pops = Math.min(_mul ? 3 : 5, Math.max(1, Math.ceil(_joined / 2))); for (let pi = 0; pi < _pops; pi++) setTimeout(function () { try { if (_st.gateJoin) _st.gateJoin(pi); else if (_st.capturePop) _st.capturePop(); else if (_st.eggPop) _st.eggPop(); } catch (e) {} }, 60 + pi * 70); if (_mul && _st.gemChime) setTimeout(function () { try { _st.gemChime(6); } catch (e) {} }, 130); } catch (e) {}
-          } else { R.redFlash = RUSH_RED_CAP; }
+          } else { R.redFlash = RUSH_RED_CAP; /* v113(#57677): 감점 게이트 = 원인 명시 + 짧은 히트스톱 + 0.8초 무적 (의문사 완치) */
+            const _gl = hit.kind === 'div' ? ('÷' + hit.val + ' 게이트!') : ('−' + hit.val + ' 게이트!');
+            const _lost = Math.max(0, before - R.squadN);
+            R.overCause = _gl; R.hitstop = Math.max(R.hitstop || 0, 0.07); R.invulnT = Math.max(R.invulnT || 0, 0.8);
+            arcadeFloat(_gl + (_lost > 0 ? ' −' + _lost : ''), '#ff8a8a', true);
+            try { Sfx().hurt && Sfx().hurt(); } catch (e) {}
+            try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(35); } catch (e) {}
+            if (R.squadN > 0 && R.squadN <= 2) arcadeFloat('분대 위험! ×' + R.squadN, '#ff5a5a', true);
+          }
           if (R.fx) { R.fx.burst(vx, 1.1, 0.2, { color: good ? 0x63d8ff : 0xff5a4a, count: good ? 26 : 16, speed: 3.2, up: 2.8, size: good ? 0.36 : 0.3, life: 0.6, tex: good ? 'star_01' : 'smoke_03' }); R.fx.ring(vx, 0.2, { color: good ? 0xffe066 : 0xff5a4a, r0: 0.4, r1: good ? 3.4 : 2.2, life: 0.45, opacity: 0.9 }); }
           if (R.squadN <= 0) { finishRush(false); return; }
         }
@@ -2645,7 +2646,7 @@ function updateRush(dt, input){
     if (e.z > -0.3) {
       e.alive = false; const st = e.steal || 1;
       if (e.ep) { const pl = e.ep; pl.dying = true; pl.dieT = 0.3; svPlay(pl, 'die', 1.7, true); }
-      rushHurtPlayer(st, e.role === 'brute' ? '중형 공룡 침투!' : (e.role === 'caster' ? '음파 공룡 침투!' : '랩터 떼 밀고 들어옴!'), { shake: 0.34 });
+      rushHurtPlayer(st, '적 접촉! ' + (e.role === 'brute' ? '중형 공룡' : (e.role === 'caster' ? '음파 공룡' : '랩터')) + ' 침투', { shake: 0.34 });
       if (R.squadN <= 0) return;
     }
   }
@@ -2842,6 +2843,7 @@ function finishRush(won){
   const coins = (won ? Math.round(28 + stage * 7 + R.bestSquad * 1.5 + R.kills * 0.4) : Math.round(8 + stage * 2 + R.kills * 0.3)) + _odBonus + _bombBonus + _dodgeBonus;
   const res = D.arcadeResult('rush', { win: won, stage, stars, coins, xp: 18 + stage * 3, score: R.score, maxCombo: R.bestSquad, odBonus: _odBonus, odCount: R.odCount || 0, stageBonus: won ? Math.round(stage * 7) : 0 });
   if (res) { res.odBonus = _odBonus; res.odCount = R.odCount || 0; res.bombCoins = _bombBonus; res.dodgeCoins = _dodgeBonus; res.dodgeCount = R.dodgeCount || 0; res.stageBonus = won ? Math.round(stage * 7) : 0;
+    res.cause = (!won && R.overCause) ? String(R.overCause) : null; /* v113(#57677): 의문사 원인 1줄 */
     const _bp = []; if (_odBonus > 0) _bp.push('OVERDRIVE 코인 +' + _odBonus); if (_bombBonus > 0) _bp.push('폭탄 통 코인 +' + _bombBonus); if (_dodgeBonus > 0) _bp.push('회피 코인 +' + _dodgeBonus);
     res.bonus = _bp.length ? _bp.join(' · ') : (won ? ('스테이지 보상 +' + Math.round(stage * 7) + ' 코인') : null); }
   R.result = res; AR.lastResult = res;
