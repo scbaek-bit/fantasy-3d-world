@@ -28,8 +28,8 @@
   "armor": 16,
   "files128": 48,
   "files256": 3,
-  "custom": 73,
-  "totalAll": 121
+  "custom": 108,
+  "totalAll": 156
  },
  "categories": {
   "melee": "근접 무기",
@@ -1008,11 +1008,6 @@
  ],
  "optionalMissing": [
   {
-   "id": "upgrade_stone",
-   "ko": "강화 주문서/스톤",
-   "currentAsset": "assets/minigames/v100-extra/item-upgrade-stone.png"
-  },
-  {
    "id": "gold_key",
    "ko": "황금 열쇠",
    "currentAsset": "assets/minigames/v100-extra/item-gold-key.png"
@@ -1021,24 +1016,14 @@
    "id": "treasure_map",
    "ko": "보물지도",
    "currentAsset": "assets/minigames/v100-extra/item-treasure-map.png"
-  },
-  {
-   "id": "class_change_ticket",
-   "ko": "클래스 변경권",
-   "currentAsset": "assets/minigames/v100-extra/item-ticket-class.png"
-  },
-  {
-   "id": "name_change_ticket",
-   "ko": "닉네임 변경권",
-   "currentAsset": "assets/minigames/v100-extra/item-ticket-name.png"
   }
  ],
  "customIcons": {
-  "count": 73,
-  "source": "AI-generated custom set (images CLI) in the exact style of this 48-icon pack, 2026-12-30 (v123 12종 + v129 arcade_machine 1종 + v130 HUD 7종 + v131 UI·아이템 22종) + v132 31종(mini8 8 · mini7 7 · sea-cafe8 8 · gear8 8)",
+  "count": 108,
+  "source": "AI-generated custom set (images CLI) in the exact style of this 48-icon pack, 2026-12-30 (v123 12종 + v129 arcade_machine 1종 + v130 HUD 7종 + v131 UI·아이템 22종) + v132 31종(mini8 8 · mini7 7 · sea-cafe8 8 · gear8 8) + v133 35종(core8 8 · cafe11 11 · fish8 8 · legend8 8)",
   "style": "flat vector chibi — bold clean black outlines, bright saturated colors, simple 2-tone cel-shading + 1 glossy highlight; 128x128 RGBA transparent PNG, content max dim 108px (84%) centered, corner alpha 0",
   "sizes": {
-   "128": "73/73 (all custom icons)"
+   "128": "108/108 (all custom icons)"
   },
   "files": "128/<id>.png",
   "contactSheet": "attachments/2026-12-30/v130-chibi-all12-grid.png",
@@ -1893,6 +1878,425 @@
     "bytes128": 24374,
     "roles": [
      "마법사 별빛 수정(_s1)"
+    ]
+   },
+   {
+    "id": "gold_candy",
+    "ko": "황금 진화 사탕",
+    "en": "Gold Evolution Candy",
+    "category": "custom",
+    "file128": "128/gold_candy.png",
+    "bytes128": 14345,
+    "roles": [
+     "가방·도감 황금 진화 사탕 버튼 UI.icon(\"gold_candy\")",
+     "교환소·패스·7일 출석·보물 뽑기",
+     "드랍 LOOT_DEF.goldcandy · 보상 표시 evoGold"
+    ]
+   },
+   {
+    "id": "spicy_grill",
+    "ko": "매운 구이",
+    "en": "Spicy Grill",
+    "category": "custom",
+    "file128": "128/spicy_grill.png",
+    "bytes128": 18945,
+    "roles": [
+     "가방 요리 spicy · 상점 음식 카드 thumbHtml",
+     "보물 뽑기 결과"
+    ]
+   },
+   {
+    "id": "buff_ticket",
+    "ko": "버프 티켓",
+    "en": "Buff Ticket",
+    "category": "custom",
+    "file128": "128/buff_ticket.png",
+    "bytes128": 18843,
+    "roles": [
+     "가방 버프 티켓 UI.icon(\"wave\")",
+     "오락실 허브 칩 · 서바이벌·러시 카드 칩"
+    ]
+   },
+   {
+    "id": "aura_shard",
+    "ko": "전설 오라 조각",
+    "en": "Aura Shard",
+    "category": "custom",
+    "file128": "128/aura_shard.png",
+    "bytes128": 24669,
+    "roles": [
+     "가방 전설 오라 조각 UI.icon(\"aura\")",
+     "오락실 허브 칩 · 아쿠아 칩"
+    ]
+   },
+   {
+    "id": "upgrade_stone",
+    "ko": "강화 주문서",
+    "en": "Upgrade Stone",
+    "category": "custom",
+    "file128": "128/upgrade_stone.png",
+    "bytes128": 25032,
+    "roles": [
+     "교환소 강화 주문서 ITEM_PNG.scroll",
+     "드랍 LOOT_DEF.scroll · 오락실 보상 아이콘"
+    ]
+   },
+   {
+    "id": "furniture_gift",
+    "ko": "진귀 카페 가구 선물",
+    "en": "Furniture Gift",
+    "category": "custom",
+    "file128": "128/furniture_gift.png",
+    "bytes128": 22389,
+    "roles": [
+     "교환소 진귀 카페 가구 ITEM_PNG.decor"
+    ]
+   },
+   {
+    "id": "ticket_class",
+    "ko": "클래스 변경권",
+    "en": "Class Change Ticket",
+    "category": "custom",
+    "file128": "128/ticket_class.png",
+    "bytes128": 20190,
+    "roles": [
+     "상점·가방 클래스 변경권 SHOP_TICKET_ART.clsChange",
+     "ITEM_PNG.clsChange"
+    ]
+   },
+   {
+    "id": "ticket_name",
+    "ko": "닉네임 변경권",
+    "en": "Nickname Change Ticket",
+    "category": "custom",
+    "file128": "128/ticket_name.png",
+    "bytes128": 18128,
+    "roles": [
+     "상점·가방 닉네임 변경권 SHOP_TICKET_ART.nameChange",
+     "ITEM_PNG.nameChange"
+    ]
+   },
+   {
+    "id": "cafe_latte",
+    "ko": "라떼",
+    "en": "Latte",
+    "category": "custom",
+    "file128": "128/cafe_latte.png",
+    "bytes128": 18642,
+    "roles": [
+     "카페 메뉴 1번 라떼 CAFE_MENU",
+     "손님 주문 배지 CAFE_ORDERS"
+    ]
+   },
+   {
+    "id": "cafe_cake",
+    "ko": "케이크",
+    "en": "Cake",
+    "category": "custom",
+    "file128": "128/cafe_cake.png",
+    "bytes128": 21770,
+    "roles": [
+     "카페 메뉴 2번 케이크 CAFE_MENU",
+     "손님 주문 배지 CAFE_ORDERS"
+    ]
+   },
+   {
+    "id": "cafe_waffle",
+    "ko": "와플",
+    "en": "Waffle",
+    "category": "custom",
+    "file128": "128/cafe_waffle.png",
+    "bytes128": 24428,
+    "roles": [
+     "카페 메뉴 3번 와플 CAFE_MENU",
+     "손님 주문 배지 CAFE_ORDERS"
+    ]
+   },
+   {
+    "id": "cafe_parfait",
+    "ko": "파르페",
+    "en": "Parfait",
+    "category": "custom",
+    "file128": "128/cafe_parfait.png",
+    "bytes128": 14264,
+    "roles": [
+     "카페 메뉴 4번 파르페 CAFE_MENU",
+     "손님 주문 배지 CAFE_ORDERS"
+    ]
+   },
+   {
+    "id": "cafe_tea",
+    "ko": "티",
+    "en": "Tea",
+    "category": "custom",
+    "file128": "128/cafe_tea.png",
+    "bytes128": 18229,
+    "roles": [
+     "카페 메뉴 5번 티 CAFE_MENU",
+     "손님 주문 배지 CAFE_ORDERS"
+    ]
+   },
+   {
+    "id": "cafe_croissant",
+    "ko": "크루아상",
+    "en": "Croissant",
+    "category": "custom",
+    "file128": "128/cafe_croissant.png",
+    "bytes128": 15657,
+    "roles": [
+     "카페 메뉴 6번 크루아상 CAFE_MENU",
+     "손님 주문 배지 CAFE_ORDERS"
+    ]
+   },
+   {
+    "id": "cafe_macchiato",
+    "ko": "마키아또",
+    "en": "Macchiato",
+    "category": "custom",
+    "file128": "128/cafe_macchiato.png",
+    "bytes128": 14646,
+    "roles": [
+     "카페 메뉴 7번 마키아또 CAFE_MENU",
+     "손님 주문 배지 CAFE_ORDERS"
+    ]
+   },
+   {
+    "id": "cafe_muffin",
+    "ko": "머핀",
+    "en": "Muffin",
+    "category": "custom",
+    "file128": "128/cafe_muffin.png",
+    "bytes128": 21281,
+    "roles": [
+     "카페 메뉴 9번 머핀 CAFE_MENU",
+     "손님 주문 배지 CAFE_ORDERS"
+    ]
+   },
+   {
+    "id": "cafe_bubbletea",
+    "ko": "버블티",
+    "en": "Bubble Tea",
+    "category": "custom",
+    "file128": "128/cafe_bubbletea.png",
+    "bytes128": 14075,
+    "roles": [
+     "카페 메뉴 10번 버블티 CAFE_MENU",
+     "손님 주문 배지 CAFE_ORDERS(구 cafe-boba)"
+    ]
+   },
+   {
+    "id": "cafe_pudding",
+    "ko": "푸딩",
+    "en": "Pudding",
+    "category": "custom",
+    "file128": "128/cafe_pudding.png",
+    "bytes128": 17419,
+    "roles": [
+     "카페 메뉴 11번 푸딩 CAFE_MENU",
+     "손님 주문 배지 CAFE_ORDERS"
+    ]
+   },
+   {
+    "id": "cafe_sandwich",
+    "ko": "샌드위치",
+    "en": "Sandwich",
+    "category": "custom",
+    "file128": "128/cafe_sandwich.png",
+    "bytes128": 21967,
+    "roles": [
+     "카페 메뉴 12번 샌드위치 CAFE_MENU",
+     "손님 주문 배지 CAFE_ORDERS"
+    ]
+   },
+   {
+    "id": "fish_clown",
+    "ko": "흰동가리",
+    "en": "Clownfish",
+    "category": "custom",
+    "file128": "128/fish_clown.png",
+    "bytes128": 16565,
+    "roles": [
+     "3D 아쿠아 도감·순위·허브 소품",
+     "흰동가리 종(clownfish) 카드"
+    ]
+   },
+   {
+    "id": "fish_puffer",
+    "ko": "복어",
+    "en": "Pufferfish",
+    "category": "custom",
+    "file128": "128/fish_puffer.png",
+    "bytes128": 17253,
+    "roles": [
+     "3D 아쿠아 도감·순위·허브 소품",
+     "복어 종(puffer) 카드"
+    ]
+   },
+   {
+    "id": "sea_turtle",
+    "ko": "아기 바다거북",
+    "en": "Sea Turtle",
+    "category": "custom",
+    "file128": "128/sea_turtle.png",
+    "bytes128": 16649,
+    "roles": [
+     "3D 아쿠아 도감·순위·허브 소품",
+     "바다거북 종(turtle) 카드"
+    ]
+   },
+   {
+    "id": "whale_cute",
+    "ko": "아기 고래",
+    "en": "Cute Whale",
+    "category": "custom",
+    "file128": "128/whale_cute.png",
+    "bytes128": 15574,
+    "roles": [
+     "3D 아쿠아 도감·순위·허브 소품",
+     "고래상어 종(whale_shark) 카드"
+    ]
+   },
+   {
+    "id": "seahorse_gold",
+    "ko": "황금 해마",
+    "en": "Golden Seahorse",
+    "category": "custom",
+    "file128": "128/seahorse_gold.png",
+    "bytes128": 13447,
+    "roles": [
+     "3D 아쿠아 도감·순위·허브 소품",
+     "해마 종(seahorse) 카드"
+    ]
+   },
+   {
+    "id": "jellyfish_pink",
+    "ko": "핑크 해파리",
+    "en": "Pink Jellyfish",
+    "category": "custom",
+    "file128": "128/jellyfish_pink.png",
+    "bytes128": 19721,
+    "roles": [
+     "3D 아쿠아 도감·순위·허브 소품",
+     "해파리 종(jelly) 카드"
+    ]
+   },
+   {
+    "id": "crab_red",
+    "ko": "꽃게",
+    "en": "Red Crab",
+    "category": "custom",
+    "file128": "128/crab_red.png",
+    "bytes128": 16800,
+    "roles": [
+     "3D 아쿠아 도감·허브 소품"
+    ]
+   },
+   {
+    "id": "shark_mini",
+    "ko": "미니 상어",
+    "en": "Mini Shark",
+    "category": "custom",
+    "file128": "128/shark_mini.png",
+    "bytes128": 14784,
+    "roles": [
+     "3D 아쿠아 도감·순위·허브 소품",
+     "상어 종(shark) 카드"
+    ]
+   },
+   {
+    "id": "shadow_scythe",
+    "ko": "그림자 대낫",
+    "en": "Shadow Scythe",
+    "category": "custom",
+    "file128": "128/shadow_scythe.png",
+    "bytes128": 12900,
+    "roles": [
+     "흑기사 전설 무기(blackknight_w2) EQUIP_ART",
+     "상점·가방 신화 장비"
+    ]
+   },
+   {
+    "id": "holy_hammer",
+    "ko": "성스러운 망치",
+    "en": "Holy Hammer",
+    "category": "custom",
+    "file128": "128/holy_hammer.png",
+    "bytes128": 22226,
+    "roles": [
+     "성기사 전설 무기(paladin_w2) EQUIP_ART",
+     "상점·가방 신화 장비"
+    ]
+   },
+   {
+    "id": "wind_dagger",
+    "ko": "바람 쌍단검",
+    "en": "Wind Dagger",
+    "category": "custom",
+    "file128": "128/wind_dagger.png",
+    "bytes128": 22294,
+    "roles": [
+     "도적 전설 무기(rogue_w2) EQUIP_ART",
+     "상점·가방 신화 장비"
+    ]
+   },
+   {
+    "id": "star_wand",
+    "ko": "별 마법봉",
+    "en": "Star Wand",
+    "category": "custom",
+    "file128": "128/star_wand.png",
+    "bytes128": 16574,
+    "roles": [
+     "마녀 전설 무기(witch_w2) EQUIP_ART",
+     "상점·가방 신화 장비"
+    ]
+   },
+   {
+    "id": "golden_armor",
+    "ko": "영웅 흉갑",
+    "en": "Golden Armor",
+    "category": "custom",
+    "file128": "128/golden_armor.png",
+    "bytes128": 21301,
+    "roles": [
+     "전설 갑옷 슬롯 EQUIP_ART",
+     "상점·가방 신화 장비"
+    ]
+   },
+   {
+    "id": "wing_boots",
+    "ko": "날개 부츠",
+    "en": "Wing Boots",
+    "category": "custom",
+    "file128": "128/wing_boots.png",
+    "bytes128": 22109,
+    "roles": [
+     "전설 장화(회피·신속) EQUIP_ART",
+     "상점·가방 신화 장비"
+    ]
+   },
+   {
+    "id": "angel_ring",
+    "ko": "천사 반지",
+    "en": "Angel Ring",
+    "category": "custom",
+    "file128": "128/angel_ring.png",
+    "bytes128": 18438,
+    "roles": [
+     "전설 반지 EQUIP_ART",
+     "상점·가방 신화 장비"
+    ]
+   },
+   {
+    "id": "phoenix_shield",
+    "ko": "불사조 방패",
+    "en": "Phoenix Shield",
+    "category": "custom",
+    "file128": "128/phoenix_shield.png",
+    "bytes128": 24230,
+    "roles": [
+     "전설 보조 장비 EQUIP_ART",
+     "상점·가방 신화 장비"
     ]
    }
   ]

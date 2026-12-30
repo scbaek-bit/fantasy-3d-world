@@ -127,7 +127,7 @@ function petDetail(k){
     '<div class="cd-btns"><button type="button" class="cd-btn' + (isLeader ? ' on' : '') + '" id="cdLeader">' + UI.icon('star') + (isLeader ? '대표 펫' : '대표 지정') + '</button>' +
     '<button type="button" class="cd-btn' + (inParty ? ' on' : '') + '" id="cdParty">' + UI.icon('paw') + (inParty ? '동행 해제' : '동행 편성') + '</button>' +
     '<button type="button" class="cd-btn" id="cdTreat"' + (g.treats <= 0 ? ' disabled' : '') + '>' + UI.icon('candy') + '진화 사탕 · ' + g.treats + '</button>' +
-    ((g.evoGold || 0) > 0 ? '<button type="button" class="cd-btn gold" id="cdGoldTreat">' + UI.icon('crown') + '황금 진화 사탕 · ' + g.evoGold + '</button>' : '') + '</div>';
+    ((g.evoGold || 0) > 0 ? '<button type="button" class="cd-btn gold" id="cdGoldTreat">' + UI.icon('gold_candy') + '황금 진화 사탕 · ' + g.evoGold + '</button>' : '') + '</div>';
 }
 /* v52(?v=54): 도감 3탭 아이콘 — 단색 선 SVG 금지 → 실제 게임 3D 컬러 썸네일(영웅·장비·가구) 사용 */
 const _V52_CLS_ART = { knight: 'assets/brand/starter-knight.webp', mage: 'assets/brand/starter-mage.webp', ranger: 'assets/brand/starter-ranger.webp', barbarian: 'assets/artpack/survival-aqua/typhoon_axes.webp', rogue: 'assets/artpack/survival-aqua/dagger.webp', paladin: 'assets/artpack/survival-aqua/celestial_sword.webp', ninja: 'assets/artpack/survival-aqua/thousand_daggers.webp', witch: 'assets/artpack/survival-aqua/hellfire_meteor.webp', blackknight: 'assets/artpack/survival-aqua/sword.webp', vampire: 'assets/artpack/survival-aqua/gauntlet.webp', druid: 'assets/artpack/survival-aqua/starlight_bow.webp', cleric: 'assets/artpack/survival-aqua/sanctuary_barrier.webp' };
@@ -135,7 +135,7 @@ const _V52_CLS_ART = { knight: 'assets/brand/starter-knight.webp', mage: 'assets
 const CX_ART = 'assets/artpack/';
 const CX_PET_ART = {
   dog: CX_ART + 'customers/dog_happy.webp', cat: CX_ART + 'suika/strawberry_cat.webp', bunny: CX_ART + 'customers/rabbit_happy.webp', chick: CX_ART + 'customers/chick_happy.webp',
-  pig: CX_ART + 'customers/pig_happy.webp', cow: CX_ART + 'suika/milk.webp', fish: CX_ART + 'suika/fish.webp', crab: CX_ART + 'survival-aqua/shrimp.webp',
+  pig: CX_ART + 'customers/pig_happy.webp', cow: CX_ART + 'suika/milk.webp', fish: CX_ART + 'suika/fish.webp', crab: 'assets/icons/chibi/128/crab_red.png?v=133',
   fox: CX_ART + 'suika/apple_fox.webp', deer: CX_ART + 'customers/sheep_happy.webp', penguin: CX_ART + 'suika/blueberry_penguin.webp', bee: CX_ART + 'suika/orange_bee.webp',
   beaver: CX_ART + 'customers/raccoon_happy.webp', koala: CX_ART + 'customers/bear_happy.webp', hog: CX_ART + 'customers/pig_angry.webp', parrot: CX_ART + 'suika/butterfly.webp',
   caterpillar: CX_ART + 'suika/kiwi_frog.webp', monkey: CX_ART + 'customers/bear_wait.webp', giraffe: CX_ART + 'suika/lemon_chick.webp', elephant: CX_ART + 'customers/penguin_happy.webp',
@@ -159,7 +159,7 @@ const CX_FB = { pet: CX_ART + 'customers/dog_happy.webp', cls: _V52_CLS_ART.knig
 function cxGearArt(e){
   if (!e) return CX_FB.gear;
   /* v132: 도감 장비 탭도 가방과 같은 1:1 치비 PNG (티어별 무기 · 클래스별 보조 장비) */
-  if (D.equipIcon) return 'assets/icons/chibi/128/' + D.equipIcon(e.id) + '.png?v=132';
+  if (D.equipIcon) return 'assets/icons/chibi/128/' + D.equipIcon(e.id) + '.png?v=133';
   if (e.slot === 'shield') return CX_SHIELD_ART[(e.style === 'B' || /_s1$/.test(e.id || '')) ? 1 : 0];
   const arr = CX_GEAR_W[e.cls] || CX_GEAR_W.knight;
   const i = (e.style === 'C' || /_w2$/.test(e.id || '')) ? 2 : (e.style === 'B' || /_w1$/.test(e.id || '')) ? 1 : 0;

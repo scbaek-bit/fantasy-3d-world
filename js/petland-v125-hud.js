@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=132 — HUD 아이콘 매칭 · 오락실 허브 스크롤 보정
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=133 — HUD 아이콘 매칭 · 오락실 허브 스크롤 보정
    1) #btnSkill — 실제 장착 스킬(V105.equipped)의 아이콘을 그대로 반영 (나무 방패/엉뚱한 아이콘 0)
    2) 결투장 — 공격=펫 발바닥(paw), 기술=현재 펫 속성 기술(불꽃·물결·나뭇잎·번개·바위), 돌진=javelin, 회피=armored_boots
    3) 오락실 허브 — 카드를 펼쳤을 때 설명·천장 문구가 잘리지 않게 스크롤을 맞춘다 (상단 sticky 행은 유지) */
@@ -7,7 +7,7 @@ window.CPL = window.CPL || {};
   'use strict';
   var D = window.CPL.D || {};
   var BASE = 'assets/icons/chibi/128/';
-  var V = '?v=132';
+  var V = '?v=133';
   function url(id) { return 'url("' + BASE + id + '.png' + V + '")'; }
   function src(id) { return BASE + id + '.png' + V; }
 

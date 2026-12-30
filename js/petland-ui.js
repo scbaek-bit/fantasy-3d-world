@@ -314,7 +314,7 @@ UI.renderCodex = function(){
       '<div class="cd-btns"><button type="button" class="cd-btn' + (isLeader ? ' on' : '') + '" id="cdLeader">' + (UI.icon ? UI.icon('star') : '') + (isLeader ? '대표 펫' : '대표 펫 지정') + '</button>' +
       '<button type="button" class="cd-btn' + (inParty ? ' on' : '') + '" id="cdParty">' + (UI.icon ? UI.icon('paw') : '') + (inParty ? '파티 편성됨' : '파티 편성') + '</button>' +
       '<button type="button" class="cd-btn" id="cdTreat"' + (g.treats <= 0 ? ' disabled' : '') + '>' + (UI.icon ? UI.icon('candy') : '') + '진화 사탕 · ' + g.treats + '</button>' +
-      ((g.evoGold || 0) > 0 ? '<button type="button" class="cd-btn gold" id="cdGoldTreat">' + (UI.icon ? UI.icon('crown') : '') + '황금 진화 사탕 · ' + g.evoGold + '</button>' : '') + '</div>';
+      ((g.evoGold || 0) > 0 ? '<button type="button" class="cd-btn gold" id="cdGoldTreat">' + (UI.icon ? UI.icon('gold_candy') : '') + '황금 진화 사탕 · ' + g.evoGold + '</button>' : '') + '</div>';
   } else {
     det.innerHTML = '<div class="cd-hero locked"><img class="sil" src="' + url + '" alt="미발견 실루엣"><div class="cd-hero-info"><b>???</b><span class="cd-rar">아직 만나지 못한 친구</span><span class="cd-elem">' + def.role + ' · ' + el.ko + ' 속성</span></div></div>' +
       '<div class="cd-hint big">' + ICON.lock + ' 획득 힌트<br><b>' + esc(def.hint) + '</b></div>' +
@@ -351,7 +351,7 @@ UI.renderBag = function(){
      v131까지는 hg.icon 5키 매핑이라 신규 7클래스(성기사·닌자·마녀·흑기사·드루이드·사제)가 엉뚱한 무기를 보여 줬다. */
   const _hcls = (g.hero && g.hero.cls) || 'knight';
   const _weq = (hg && hg.equipWeapon) || (_hcls + '_w0');
-  let wpn3d = 'assets/icons/chibi/128/' + (D.equipIcon ? D.equipIcon(_weq) : 'sword') + '.png?v=132';
+  let wpn3d = 'assets/icons/chibi/128/' + (D.equipIcon ? D.equipIcon(_weq) : 'sword') + '.png?v=133';
   /* v124: 등급별 3D 무기 webp → 모험가 클래스 무기 치비 PNG 1종으로 통일 (그림체 100% 일치) */
   const heroHtml = hg ? '<div class="bag-sec"><h4>모험가 · 장비</h4><div class="bag-hero"><span class="bh-ico"><img class="bh-wpn-3d" src="' + wpn3d + '" alt="" draggable="false"></span><div class="bh-info"><b>' + hg.ko + ' <em>Lv.' + hg.gearLv + '</em></b><small>' + esc(hg.weapon) + ' · ATK <b>' + hg.atk + '</b>' + heroDeltaHtml + ' · 사거리 ' + hg.range + 'm</small></div><div class="bh-btns"><button type="button" class="v9-btn small solid" id="bagAutoEquipBtn">' + (UI.icon ? UI.icon('spark') : '') + '최적 장착</button><button type="button" class="v9-btn small" id="bagHeroBtn">' + (UI.icon ? UI.icon('swap') : '') + '변경</button></div></div></div>' : '';
   const a = g.arcade || {};
@@ -361,13 +361,13 @@ UI.renderBag = function(){
     '<div class="bag-sec"><h4>아이템</h4><div class="bag-items">' +
       '<div class="bag-item">' + (UI.icon ? UI.icon('snack') : ICON.snack) + '<b>간식</b><span>' + g.snacks + '</span></div>' +
       '<div class="bag-item">' + (UI.icon ? UI.icon('candy') : ICON.spark) + '<b>진화 사탕</b><span>' + g.treats + '</span></div>' +
-      '<div class="bag-item">' + (UI.icon ? UI.icon('crown') : ICON.spark) + '<b>황금 진화 사탕</b><span>' + (g.evoGold || 0) + '</span></div>' +
-      D.DISH_ORDER.map(id => { const d = D.DISHES[id]; const dc = { golden: 'burger_gold', moon: 'soup_bowl' }[id]; return '<div class="bag-item">' + (dc && UI.icon ? UI.icon(dc) : (W.assetThumb ? '<img class="bag-thumb" src="' + W.assetThumb('dish:' + id) + '" alt="">' : '<i class="bag-dot" style="background:' + d.hex + '"></i>')) + '<b>' + d.ko + '</b><span>' + (g.dishes[id] || 0) + '</span></div>'; }).join('') +
+      '<div class="bag-item">' + (UI.icon ? UI.icon('gold_candy') : ICON.spark) + '<b>황금 진화 사탕</b><span>' + (g.evoGold || 0) + '</span></div>' +
+      D.DISH_ORDER.map(id => { const d = D.DISHES[id]; const dc = { golden: 'burger_gold', spicy: 'spicy_grill', moon: 'soup_bowl' }[id]; return '<div class="bag-item">' + (dc && UI.icon ? UI.icon(dc) : (W.assetThumb ? '<img class="bag-thumb" src="' + W.assetThumb('dish:' + id) + '" alt="">' : '<i class="bag-dot" style="background:' + d.hex + '"></i>')) + '<b>' + d.ko + '</b><span>' + (g.dishes[id] || 0) + '</span></div>'; }).join('') +
       '<div class="bag-item">' + (UI.icon ? UI.icon('ticket') : '') + '<b>뽑기권</b><span>' + (a.tickets || 0) + '</span></div>' +
       '<div class="bag-item">' + (UI.icon ? UI.icon('wave') : '') + '<b>버프 티켓</b><span>' + (a.buffTickets || 0) + '</span></div>' +
       '<div class="bag-item">' + (UI.icon ? UI.icon('aura') : '') + '<b>전설 오라 조각</b><span>' + (a.shards || 0) + '</span></div>' +
     '</div></div>' +
-    '<div class="bag-sec"><h4>결투장 트로피</h4><div class="bag-trophies">' + D.CUPS.map(c => '<div class="bag-trophy cup-' + c.id + (g.trophies[c.id] ? ' on' : '') + '"><i class="bag-trophy-ico"><img src="assets/icons/chibi/128/trophy.png?v=132" alt="" draggable="false"></i><b>' + c.ko + '</b><small>' + (g.trophies[c.id] ? '우승 ' + (g.cupsWon[c.id] || 1) + '회' : '미획득') + '</small></div>').join('') + '</div></div>';
+    '<div class="bag-sec"><h4>결투장 트로피</h4><div class="bag-trophies">' + D.CUPS.map(c => '<div class="bag-trophy cup-' + c.id + (g.trophies[c.id] ? ' on' : '') + '"><i class="bag-trophy-ico"><img src="assets/icons/chibi/128/trophy.png?v=133" alt="" draggable="false"></i><b>' + c.ko + '</b><small>' + (g.trophies[c.id] ? '우승 ' + (g.cupsWon[c.id] || 1) + '회' : '미획득') + '</small></div>').join('') + '</div></div>';
 };
 
 /* ------------------------------------------------------------------ 설정 모달 */

@@ -119,9 +119,10 @@ V98.THEMES = {
     ko: '아쿠아 먹방', place: '산호초 바다', deep: '#0B4A6B', accent: '#12A6D8',
     bg: 'assets/artpack/backgrounds/aquarium.webp',
     icon: 'assets/icons/chibi/128/fish_cute.png',
-    /* v132: 아쿠아·바다 소품 4종을 치비 PNG 로 통일 (진주 조개 · 산호 보석 · 불가사리 · 아기 문어) */
-    props: ['assets/icons/chibi/128/pearl_shell.png', 'assets/icons/chibi/128/coral_gem.png', 'assets/icons/chibi/128/starfish_cute.png', 'assets/icons/chibi/128/baby_octopus.png'],
-    pool: ['assets/artpack/extras/shell.webp', 'assets/artpack/survival-aqua/pearl.webp', 'assets/artpack/survival-aqua/bubble.webp', 'assets/artpack/survival-aqua/fish-clownfish.webp', 'assets/artpack/survival-aqua/fish-blue_tang.webp', 'assets/artpack/suika/fish.webp'],
+    /* v132: 아쿠아·바다 소품 4종을 치비 PNG 로 통일 (진주 조개 · 산호 보석 · 불가사리 · 아기 문어)
+       v133: 해양 치비 8종(fish8) 추가 — 허브 소품 8종(기존 4 + 흰동가리·복어·아기 바다거북·꽃게), 로드맵 pool 에 8종 전부 */
+    props: ['assets/icons/chibi/128/pearl_shell.png', 'assets/icons/chibi/128/coral_gem.png', 'assets/icons/chibi/128/starfish_cute.png', 'assets/icons/chibi/128/baby_octopus.png', 'assets/icons/chibi/128/fish_clown.png', 'assets/icons/chibi/128/fish_puffer.png', 'assets/icons/chibi/128/sea_turtle.png', 'assets/icons/chibi/128/crab_red.png'],
+    pool: ['assets/artpack/extras/shell.webp', 'assets/artpack/survival-aqua/pearl.webp', 'assets/artpack/survival-aqua/bubble.webp', 'assets/artpack/survival-aqua/fish-clownfish.webp', 'assets/artpack/survival-aqua/fish-blue_tang.webp', 'assets/artpack/suika/fish.webp', 'assets/icons/chibi/128/pearl_shell.png', 'assets/icons/chibi/128/coral_gem.png', 'assets/icons/chibi/128/starfish_cute.png', 'assets/icons/chibi/128/baby_octopus.png', 'assets/icons/chibi/128/fish_clown.png', 'assets/icons/chibi/128/fish_puffer.png', 'assets/icons/chibi/128/sea_turtle.png', 'assets/icons/chibi/128/whale_cute.png', 'assets/icons/chibi/128/seahorse_gold.png', 'assets/icons/chibi/128/jellyfish_pink.png', 'assets/icons/chibi/128/crab_red.png', 'assets/icons/chibi/128/shark_mini.png'],
     chapters: ['산호초 초입', '진주 조개마을', '해초 숲길', '난파선 해구', '심해 발광굴', '바다 왕좌']
   },
   survival: {
@@ -146,7 +147,7 @@ V98.THEMES = {
     icon: 'assets/icons/chibi/128/cupcake_berry.png',
     /* v132: 디저트 소품 4종을 치비 PNG 로 통일 (딸기 컵케이크 · 핑크 도넛 · 아이스크림 · 롤리팝) */
     props: ['assets/icons/chibi/128/cupcake_berry.png', 'assets/icons/chibi/128/donut_pink.png', 'assets/icons/chibi/128/icecream_cone.png', 'assets/icons/chibi/128/evo_candy.png'],
-    pool: ['assets/artpack/mechanics/candy.webp', 'assets/artpack/mechanics/lollipop.webp', 'assets/artpack/mechanics/macaron.webp', 'assets/artpack/mechanics/cupcake.webp', 'assets/artpack/mechanics/donut.webp', 'assets/artpack/mechanics/cookie.webp'],
+    pool: ['assets/artpack/mechanics/candy.webp', 'assets/artpack/mechanics/lollipop.webp', 'assets/artpack/mechanics/macaron.webp', 'assets/artpack/mechanics/cupcake.webp', 'assets/artpack/mechanics/donut.webp', 'assets/artpack/mechanics/cookie.webp', 'assets/icons/chibi/128/cupcake_berry.png', 'assets/icons/chibi/128/donut_pink.png', 'assets/icons/chibi/128/icecream_cone.png', 'assets/icons/chibi/128/evo_candy.png'],
     chapters: ['사탕 가게', '마카롱 골목', '컵케이크 오븐', '초콜릿 공방', '도넛 광장', '무지개 베이커리']
   },
   tileking: {
@@ -237,7 +238,7 @@ V98.biomeAt = function(stage, gid){
 
 /* 주사위 파크 아이콘 — 사탕(🍬) 대신 3D풍 주사위 (금지: 단색 선 아이콘) */
 V98.DICE_SVG = '<svg class="v117-die" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="v117DieG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF7"/><stop offset="1" stop-color="#EFE0C4"/></linearGradient></defs><rect x="3.6" y="3.6" width="24.8" height="24.8" rx="7.4" fill="url(#v117DieG)" stroke="#1E5B52" stroke-width="2.8"/><path d="M8.4 8.6 Q16 5.8 23.6 8.6" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity=".9"/><circle cx="10.6" cy="10.6" r="2.25" fill="#1E5B52"/><circle cx="21.4" cy="10.6" r="2.25" fill="#1E5B52"/><circle cx="16" cy="16" r="2.25" fill="#1E5B52"/><circle cx="10.6" cy="21.4" r="2.25" fill="#1E5B52"/><circle cx="21.4" cy="21.4" r="2.25" fill="#1E5B52"/></svg>';
-V98.MAP_ICO = '<img class="v117-mapico" src="assets/ui/menu-map.png?v=132" alt="" draggable="false">';
+V98.MAP_ICO = '<img class="v117-mapico" src="assets/ui/menu-map.png?v=133" alt="" draggable="false">';
 
 /* ================================================================ v117 허브 CSS — 기본 접힘 · 1행 상단 · 1쌍 버튼
    (style-v98-hub.css / v101-ds / v109-clean / v112·v114 폴리시를 덮지 않고, 런타임 <style> 로 마지막에 덧댄다) */
@@ -321,6 +322,22 @@ V98.HUB_CSS = [
 'html body #arcadeHubModal #arcadeBody.v117-hub #v96HubBar .v96-hbtn{ display:inline-flex!important; flex-direction:row!important; align-items:center!important; justify-content:center!important; gap:6px!important; height:42px!important; min-height:42px!important; max-height:42px!important; padding:0 10px!important; margin:0!important; border-radius:14px!important; background:#FAF8F4!important; color:#1E5B52!important; font-family:var(--cln-font)!important; font-weight:800!important; font-size:12.5px!important; line-height:1!important; white-space:nowrap!important; overflow:hidden!important; text-overflow:ellipsis!important; box-shadow:none!important; border:0!important; }',
 'html body #arcadeHubModal #arcadeBody.v117-hub #v96HubBar .v96-hbtn .ico{ display:inline-flex!important; align-items:center!important; justify-content:center!important; width:18px!important; height:18px!important; min-width:18px!important; flex:0 0 18px!important; margin:0!important; padding:0!important; background:transparent!important; border:0!important; line-height:1!important; color:#0F766E!important; }',
 'html body #arcadeHubModal #arcadeBody.v117-hub #v96HubBar .v96-hbtn .ico svg{ display:block!important; width:18px!important; height:18px!important; margin:0!important; }',
+'/* v133 (실기기 43821·#62175): 오락실 허브 — 헤더 제목/부제목·게임 카드 제목/부제목/별 줄/테마 블록의 line-height·gap 이 좁아 위아래 글씨가 붙어 찔려 보이던 것 완치 */',
+'html body #arcadeHubModal#arcadeHubModal .sheet-head .sheet-title{ gap:4px!important; line-height:1.25!important; padding-bottom:1px!important; }',
+'html body #arcadeHubModal#arcadeHubModal .sheet-head .sheet-title b{ line-height:1.25!important; margin-bottom:0!important; padding-bottom:1px!important; }',
+'html body #arcadeHubModal#arcadeHubModal .sheet-head .sheet-title span{ line-height:1.35!important; }',
+'html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-info{ gap:4px!important; }',
+'html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-titlerow{ line-height:1.25!important; }',
+'html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-badge, html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-badge[class*="b-"]{ line-height:1.25!important; padding-bottom:1px!important; }',
+'html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-sub{ line-height:1.35!important; gap:4px!important; }',
+'html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-qtag{ line-height:1.35!important; }',
+'html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-chips{ margin-top:2px!important; line-height:1.35!important; }',
+'html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-chips .v98-chip{ line-height:1.35!important; }',
+'html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v117-theme-tx{ gap:4px!important; }',
+'html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v117-theme-tx b{ line-height:1.35!important; }',
+'html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v117-theme-tx small{ line-height:1.35!important; }',
+'html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v120-selhead{ line-height:1.35!important; gap:4px!important; }',
+'html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v120-chlab{ line-height:1.35!important; }',
 '@media (max-width:340px){ html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-play{ font-size:12.5px!important; } html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-map-btn{ font-size:12px!important; } html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-chlab{ font-size:11.5px!important; } html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-selprog{ font-size:11.5px!important; } html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-selbest{ font-size:10.5px!important; } }'
 ].join('\n');
 V98.installHubStyle = function(){
@@ -351,7 +368,7 @@ V98.rowHtml = function(gid, a, g){
   const routeSub = def.ko + ' · ' + clearedN + '/30 클리어';
   const routeStory = (V98.STORY && V98.STORY[gid]) || (custom && custom.humor ? custom.humor : (location ? location.humor : def.desc));
   const routeIcon = TH.icon || (custom && custom.icon ? custom.icon : 'assets/artpack/map-props/forest_shrine.webp');
-  const props4 = (TH.props || []).map(src => '<img src="' + src + '?v=132" alt="" draggable="false" loading="lazy">').join('');
+  const props4 = (TH.props || []).map(src => '<img src="' + src + '?v=133" alt="" draggable="false" loading="lazy">').join('');
   /* v46(#47333): 서바이벌 맵 3종 글라스 칩 (속삭임 숲 · 황금 사막 · 달빛 유적) */
   const curMap = (D.game.survivalMap && W.SV_THEMES && W.SV_THEMES[D.game.survivalMap]) ? D.game.survivalMap : 'forest';
   const mapChips = (W.SV_THEME_ORDER || ['forest', 'desert', 'ruins']).map(k => { const th = (W.SV_THEMES && W.SV_THEMES[k]) || { ko: k, col: '#7FF3BF', sub: '' }; return '<button type="button" class="arc-sv-map' + (k === curMap ? ' on' : '') + '" data-sv-map="' + k + '" style="--mc:' + th.col + '" title="' + esc(th.sub || th.ko) + '">' + esc(th.ko) + '</button>'; }).join('');
@@ -375,7 +392,7 @@ V98.rowHtml = function(gid, a, g){
   return '<section class="arc-card v98-row g-' + gid + '" data-game="' + gid + '" data-chapter="' + (chInfo.ch + 1) + '" style="--v120-acc:' + acc + '">' +
     '<div class="v98-main" data-v120-select="' + gid + '">' +
       '<div class="v98-thumb" role="img" aria-label="' + esc(def.ko) + ' 실제 플레이 미리보기">' +
-        '<img src="' + thumb + '?v=132" alt="' + esc(def.ko) + ' 실제 플레이 미리보기" width="136" height="136" loading="lazy" decoding="async">' +
+        '<img src="' + thumb + '?v=133" alt="' + esc(def.ko) + ' 실제 플레이 미리보기" width="136" height="136" loading="lazy" decoding="async">' +
         '<span class="v98-thumb-stars">★ ' + stars + '</span>' +
       '</div>' +
       '<button type="button" class="v98-info v117-toggle" aria-expanded="false" aria-label="' + esc(def.ko) + ' 단계 펼치기">' +
@@ -403,7 +420,7 @@ V98.rowHtml = function(gid, a, g){
         '</div>' +
       '</div>' +
       '<div class="v120-more">' +
-        '<div class="v117-theme"><div class="v117-theme-tx"><b>' + esc(routeTitle) + '</b><small>' + esc(routeSub) + '</small>' + (routeStory ? '<p>' + esc(routeStory) + '</p>' : '') + '</div><img class="v117-theme-ico" src="' + routeIcon + '?v=132" width="52" height="52" alt="" draggable="false"></div>' +
+        '<div class="v117-theme"><div class="v117-theme-tx"><b>' + esc(routeTitle) + '</b><small>' + esc(routeSub) + '</small>' + (routeStory ? '<p>' + esc(routeStory) + '</p>' : '') + '</div><img class="v117-theme-ico" src="' + routeIcon + '?v=133" width="52" height="52" alt="" draggable="false"></div>' +
         (props4 ? '<div class="v117-props" aria-hidden="true">' + props4 + '</div>' : '') +
         '<p class="v98-desc">' + esc((V98.DESC && V98.DESC[gid]) || def.desc) + '</p>' +
         (extras ? '<div class="ac-meta">' + extras + '</div>' : '') +
@@ -433,7 +450,7 @@ function renderListHub(body){
   body.innerHTML =
     '<div class="v98-toprow v114-hub-links">' +
       '<button type="button" class="v114-hub-link v98-top-btn v98-park" id="v114ParkBtn" aria-label="주사위 파크 열기">' + V98.DICE_SVG + '<span>주사위 파크</span></button>' +
-      '<button type="button" class="v114-hub-link v98-top-btn v98-rank" id="v114RankBtn" aria-label="통합 랭킹 열기"><img src="assets/icons/chibi/128/crown_rank.png?v=132" alt="" draggable="false"><span>랭킹</span></button>' +
+      '<button type="button" class="v114-hub-link v98-top-btn v98-rank" id="v114RankBtn" aria-label="통합 랭킹 열기"><img src="assets/icons/chibi/128/crown_rank.png?v=133" alt="" draggable="false"><span>랭킹</span></button>' +
     '</div>' +
     '<div class="v98-list">' + order.map(gid => V98.rowHtml(gid, a, g)).join('') + '</div>';
   V98._v120Open = null;

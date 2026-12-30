@@ -2721,19 +2721,20 @@ const C = W.cafe = {
 };
 
 /* v87(?v=87): 내 카페 상호작용 · 시각 활력 — 주문 대기 배지/말풍선 · 탭 서빙 · +코인 팝 & 가벼운 팡파르 */
+/* v133: 손님 주문 배지 12종도 카페 메뉴 보드와 같은 치비 PNG(?v=133) 1세트 */
 const CAFE_ORDERS = [
-  { ko: '라떼',      img: 'assets/minigames/v100/cafe-latte.png',      pay: 10 },
-  { ko: '케이크',    img: 'assets/minigames/v100/cafe-cake.png',       pay: 12 },
-  { ko: '와플',      img: 'assets/minigames/v100/cafe-waffle.png',     pay: 12 },
-  { ko: '파르페',    img: 'assets/minigames/v100/cafe-parfait.png',    pay: 14 },
-  { ko: '티',        img: 'assets/minigames/v100/cafe-tea.png',        pay: 10 },
-  { ko: '크루아상',  img: 'assets/minigames/v100/cafe-croissant.png',  pay: 11 },
-  { ko: '마키아또',  img: 'assets/minigames/v100-extra/cafe-macchiato.png', pay: 13 },
-  { ko: '아이스크림', img: 'assets/minigames/v100-extra/cafe-icecream.png', pay: 11 },
-  { ko: '머핀',      img: 'assets/minigames/v100-extra/cafe-muffin.png',    pay: 11 },
-  { ko: '버블티',    img: 'assets/minigames/v100-extra/cafe-boba.png',      pay: 13 },
-  { ko: '푸딩',      img: 'assets/minigames/v100-extra/cafe-pudding.png',   pay: 12 },
-  { ko: '샌드위치',  img: 'assets/minigames/v100-extra/cafe-sandwich.png',  pay: 14 }
+  { ko: '라떼',      img: 'assets/icons/chibi/128/cafe_latte.png?v=133',      pay: 10 },
+  { ko: '케이크',    img: 'assets/icons/chibi/128/cafe_cake.png?v=133',       pay: 12 },
+  { ko: '와플',      img: 'assets/icons/chibi/128/cafe_waffle.png?v=133',     pay: 12 },
+  { ko: '파르페',    img: 'assets/icons/chibi/128/cafe_parfait.png?v=133',    pay: 14 },
+  { ko: '티',        img: 'assets/icons/chibi/128/cafe_tea.png?v=133',        pay: 10 },
+  { ko: '크루아상',  img: 'assets/icons/chibi/128/cafe_croissant.png?v=133',  pay: 11 },
+  { ko: '마키아또',  img: 'assets/icons/chibi/128/cafe_macchiato.png?v=133', pay: 13 },
+  { ko: '아이스크림', img: 'assets/icons/chibi/128/icecream_cone.png?v=133', pay: 11 },
+  { ko: '머핀',      img: 'assets/icons/chibi/128/cafe_muffin.png?v=133',    pay: 11 },
+  { ko: '버블티',    img: 'assets/icons/chibi/128/cafe_bubbletea.png?v=133',      pay: 13 },
+  { ko: '푸딩',      img: 'assets/icons/chibi/128/cafe_pudding.png?v=133',   pay: 12 },
+  { ko: '샌드위치',  img: 'assets/icons/chibi/128/cafe_sandwich.png?v=133',  pay: 14 }
 ];
 let _cafeTipSndT = 0;
 const _cafeV3 = new THREE.Vector3();
@@ -2753,7 +2754,7 @@ function cafeShowOrderBadge(v){
     el.innerHTML = '<img alt="" draggable="false"><b></b><em>주문!</em><i class="co-bar"><u></u></i>';
     layer.appendChild(el); v._badge = el;
   }
-  const th = v._badge.querySelector('img'); if (th) { const src = v.order.img + '?v=87'; if (th.getAttribute('src') !== src) th.setAttribute('src', src); }
+  const th = v._badge.querySelector('img'); if (th) { const src = v.order.img; if (th.getAttribute('src') !== src) th.setAttribute('src', src); }
   const nb = v._badge.querySelector('b'); if (nb) nb.textContent = v.order.ko;
   v._badge.style.display = '';
   try { v._badge.classList.remove('fresh'); void v._badge.offsetWidth; v._badge.classList.add('fresh'); } catch (e) {}

@@ -205,9 +205,9 @@ document.addEventListener('click', (e) => {
 const I3 = {
   coin: 'assets/icons/chibi/128/coin.png', candy: 'assets/icons/chibi/128/evo_candy.png',
   ticket: 'assets/icons/chibi/128/gacha_ticket.png', arcade: 'assets/icons/chibi/128/arcade_ticket.png',
-  gem: 'assets/icons/chibi/128/gem.png', crown: 'assets/artpack/extras/crown.webp',
+  gem: 'assets/icons/chibi/128/gem.png', crown: 'assets/icons/chibi/128/gold_candy.png?v=133',
   egg: 'assets/icons/chibi/128/egg.png', sword: 'assets/icons/chibi/128/sword.png',
-  scroll: 'assets/minigames/v100-extra/item-upgrade-stone.png', shop: 'assets/artpack/milestones/harvest_basket.webp',
+  scroll: 'assets/icons/chibi/128/upgrade_stone.png?v=133', furniture: 'assets/icons/chibi/128/furniture_gift.png?v=133', shop: 'assets/artpack/milestones/harvest_basket.webp',
   pass: 'assets/artpack/milestones/champion_medal.webp', gift: 'assets/artpack/milestones/puzzle_crown.webp'
 };
 function i3(k){ return '<img class="v96-i3d" src="' + (I3[k] || I3.coin) + '" alt="" draggable="false" loading="lazy">'; }
@@ -219,7 +219,7 @@ D.EXCHANGE_ITEMS = [
   { id: 'gacha',   ko: '뽑기권',          icon: 'ticket', cost: 4, limit: 10, desc: '보물 뽑기 1회에 사용 (한정 10회)',        act(){ D.game.arcade.tickets = (D.game.arcade.tickets || 0) + 1; return '뽑기권 +1'; } },
   { id: 'egg',     ko: '신비한 펫 알',    icon: 'egg',   cost: 5,  limit: 0,  desc: '미보유 색 변종 또는 새 펫 부화!',        act(){ const pool = []; D.PET_KEYS.forEach(k => { D.PET_COLOR_ORDER.forEach(cl => { if (!D.variantOwned(k, cl)) pool.push([k, cl]); }); }); if (!pool.length) { D.game.evoGold = (D.game.evoGold || 0) + 1; return '황금 진화 사탕 +1 (도감 완성!)'; } const [k, cl] = pool[(Math.random() * pool.length) | 0]; const e = D.grantPet(k, { color: cl, allowDup: true }); return '알 부화! 「' + D.PETS[k].ko + ' · ' + D.PET_COLOR_BY_ID[cl].ko + '」'; } },
   { id: 'scroll',  ko: '강화 주문서',     icon: 'scroll', cost: 6, limit: 0,  desc: '모험가 장비 강화 레벨 +1',              act(){ D.game.hero.gearLv = Math.min(9, (D.game.hero.gearLv || 1) + 1); return '장비 강화 Lv.' + D.game.hero.gearLv; } },
-  { id: 'decor',   ko: '진귀 카페 가구',  icon: 'shop',  cost: 8,  limit: 4,  desc: '한정 가구(벨벳 티소파·수박 화분·두더지 굴 쿠션·펫 디저트 진열대)', act(){ const list = ['sweet', 'melonpot', 'molehill', 'treatstand']; const g = D.game; const nxt = list.find(id => !(g.furniture[id] && g.furniture[id].n > 0)); const id = nxt || list[(Math.random() * list.length) | 0]; g.furniture[id] = g.furniture[id] || { n: 0, lv: 1 }; g.furniture[id].n = 1; const sl = D.freeSlot(id); if (sl && !Object.values(g.furnSlots).includes(id)) g.furnSlots[sl] = id; return '카페 가구 「' + (D.FURN_BY_ID[id] || {}).ko + '」 획득!'; } },
+  { id: 'decor',   ko: '진귀 카페 가구',  icon: 'furniture',  cost: 8,  limit: 4,  desc: '한정 가구(벨벳 티소파·수박 화분·두더지 굴 쿠션·펫 디저트 진열대)', act(){ const list = ['sweet', 'melonpot', 'molehill', 'treatstand']; const g = D.game; const nxt = list.find(id => !(g.furniture[id] && g.furniture[id].n > 0)); const id = nxt || list[(Math.random() * list.length) | 0]; g.furniture[id] = g.furniture[id] || { n: 0, lv: 1 }; g.furniture[id].n = 1; const sl = D.freeSlot(id); if (sl && !Object.values(g.furnSlots).includes(id)) g.furnSlots[sl] = id; return '카페 가구 「' + (D.FURN_BY_ID[id] || {}).ko + '」 획득!'; } },
   { id: 'goldcandy', ko: '황금 진화 사탕', icon: 'crown', cost: 15, limit: 0, desc: '전설 진화를 부르는 황금 사탕',           act(){ D.game.evoGold = (D.game.evoGold || 0) + 1; return '황금 진화 사탕 +1'; } },
   { id: 'legendgear', ko: '전설 장비',     icon: 'sword', cost: 12, limit: 5, desc: '현재 직업 전설 무기(style C) 즉시 해금', act(){ const cls = (D.game.hero || {}).cls || 'knight'; const id = cls + '_w2'; D.game.hero.owned = D.game.hero.owned || {}; D.game.hero.owned[id] = true; D.game.hero.equip = Object.assign(D.defaultEquip(cls), D.game.hero.equip || {}); D.game.hero.equip.weapon = id; if (W.equipItem) W.equipItem(id); return '전설 장비 「' + (D.EQUIPS_BY_ID[id] || {}).ko + '」 장착!'; } }
 ];
@@ -446,7 +446,7 @@ V96.loginInfo = function(){
   return { day: S.loginDay || 0, claimedToday, claimable: !claimedToday && (S.loginDay || 0) < 7, today };
 };
 /* v50(#48770·#48782): 7일 출석 — 검정 테두리 박스 → 반투명 화이트 유리 카드 + 보유 3D 컬러 아이콘(DAY1~6 3×2, DAY7 와이드) */
-const _LG_IMG = { 1: 'assets/icons/chibi/128/coin.png', 2: 'assets/icons/chibi/128/evo_candy.png', 3: 'assets/icons/chibi/128/gacha_ticket.png', 4: 'assets/icons/chibi/128/arcade_ticket.png', 5: 'assets/icons/chibi/128/gem.png', 6: 'assets/artpack/extras/crown.webp', 7: 'assets/icons/chibi/128/egg.png' };
+const _LG_IMG = { 1: 'assets/icons/chibi/128/coin.png', 2: 'assets/icons/chibi/128/evo_candy.png', 3: 'assets/icons/chibi/128/gacha_ticket.png', 4: 'assets/icons/chibi/128/arcade_ticket.png', 5: 'assets/icons/chibi/128/gem.png', 6: 'assets/icons/chibi/128/gold_candy.png?v=133', 7: 'assets/icons/chibi/128/egg.png' };
 V96.openLogin = function(){
   const S = D.game.shop; const li = V96.loginInfo();
   const body = '<div class="v96-login-top"><b>7일 연속 출석 보상</b><span>매일 1회 · 하루 1칸씩 열려요</span>' + (li.claimedToday ? '<em>오늘 보상 완료! 내일 또 오세요</em>' : '') + '</div>' +

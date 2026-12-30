@@ -97,8 +97,10 @@ const allPool = {};
 IDS.forEach(gid => {
   const T = V98.THEMES[gid];
   ok(!!T, gid + ': theme exists');
-  ok(Array.isArray(T.props) && T.props.length === 4, gid + ': 4 hub props');
-  ok(Array.isArray(T.pool) && T.pool.length === 6, gid + ': 6 map pool props');
+  const wantProps = gid === 'aqua' ? 8 : 4; /* v133: aqua 해양 치비 8종 소품 */
+  const wantPool = gid === 'aqua' ? 18 : gid === 'match3' ? 10 : 6; /* v132/v133: chibi props ⊂ pool */
+  ok(Array.isArray(T.props) && T.props.length === wantProps, gid + ': ' + wantProps + ' hub props');
+  ok(Array.isArray(T.pool) && T.pool.length === wantPool, gid + ': ' + wantPool + ' map pool props');
   ok(Array.isArray(T.chapters) && T.chapters.length === 6 && T.chapters.every(s => s && s.length >= 2), gid + ': 6 chapter names');
   ok(exists(T.bg), gid + ': bg exists ' + T.bg);
   ok(exists(T.icon), gid + ': icon exists ' + T.icon);
@@ -117,7 +119,7 @@ Object.keys(allPool).forEach(p => ok(allPool[p].size === 1, 'prop used by only o
 ok(V98.THEMES.aqua.props.some(p => /shell|pearl|bubble|fish/.test(p)) && V98.THEMES.aqua.props.every(p => !/forest|candy|cookie|tile/.test(p)), 'aqua = sea only');
 ok(V98.THEMES.survival.pool.every(p => /forest_|extras\//.test(p) && !/candy|shell/.test(p)), 'survival = forest only');
 ok(V98.THEMES.rush.pool.every(p => /sky_gate|shield|crown|quest_board|exploration_flag|knight/.test(p)), 'rush = castle/shield/road');
-ok(V98.THEMES.match3.pool.every(p => /mechanics\/(candy|lollipop|macaron|cupcake|donut|cookie)/.test(p)), 'match3 = candy/bakery');
+ok(V98.THEMES.match3.pool.every(p => /mechanics\/(candy|lollipop|macaron|cupcake|donut|cookie)|icons\/chibi\/128\/(cupcake_berry|donut_pink|icecream_cone|evo_candy)/.test(p)), 'match3 = candy/bakery');
 ok(V98.THEMES.tileking.pool.every(p => /tile-|watering|clover/.test(p)), 'tileking = collection/garden');
 
 /* ---------- 3b) v126 게임별 고유 6챕터 바이옴 (30장 배경 · 30색 팔레트 · 게임별 모티프) ---------- */
@@ -334,7 +336,7 @@ const bgImages = [...svgEl.querySelectorAll('image.v117-rm-bg')];
 eq(bgImages.length, 6, '6 chapter bg images');
 const bgHrefs = bgImages.map(im => (im.getAttribute('href') || im.getAttribute('xlink:href') || ''));
 const AB = V98.gameBiomes('aqua');
-eq(bgHrefs.join('|'), AB.map(b => b.bg + '?v=132').join('|'), 'aqua roadmap chapter bg = 6 aqua-dedicated chapter illustrations (Ch.1→Ch.6)');
+eq(bgHrefs.join('|'), AB.map(b => b.bg + '?v=133').join('|'), 'aqua roadmap chapter bg = 6 aqua-dedicated chapter illustrations (Ch.1→Ch.6)');
 eq(new Set(bgHrefs).size, 6, 'aqua: 6/6 unique chapter background images');
 bgImages.forEach((im, i) => ok(exists(AB[i].bg), 'biome bg file exists on disk: ' + AB[i].bg));
 eq([...svgEl.querySelectorAll('.v117-rm-ch')].map(g => g.getAttribute('data-biome')).join(','), AB.map(b => b.id).join(','), 'chapter bands carry 6 distinct aqua biome ids');
@@ -398,7 +400,7 @@ ok(exists('assets/items/p1/wooden-chest.webp'), 'locked chest icon exists');
 ['aqua', 'survival', 'rush', 'match3', 'tileking'].forEach(gid => {
   const o = V101.roadmapHtml(gid);
   const GB = V98.gameBiomes(gid);
-  const want = GB.map(b => b.bg + '?v=132');
+  const want = GB.map(b => b.bg + '?v=133');
   want.forEach((w, i) => eq(o.html.split(w).length - 1, 1, gid + ': roadmap chapter ' + (i + 1) + ' uses biome bg ' + GB[i].id));
   ok(o.html.indexOf(V98.THEMES[gid].bg) < 0, gid + ': old single theme bg no longer repeated across chapters');
   ok(o.html.indexOf('volcano') < 0 && o.html.indexOf('desert_') < 0 && o.html.indexOf('smith') < 0, gid + ': roadmap has no volcano/desert props');
@@ -453,7 +455,7 @@ Object.keys(playExpect).forEach(gid => {
   mb.click();
   const mm = doc.getElementById('v101Roadmap');
   ok(!!mm && mm.classList.contains('open'), gid + ': 지도 opens roadmap');
-  const bgWant = V98.gameBiomes(gid).map(b => b.bg + '?v=132');
+  const bgWant = V98.gameBiomes(gid).map(b => b.bg + '?v=133');
   bgWant.forEach(w => eq(doc.getElementById('v101RmBody').innerHTML.split(w).length - 1, 1, gid + ': roadmap uses 6 distinct game-specific chapter bgs'));
   mm.classList.remove('open'); mm.setAttribute('aria-hidden', 'true');
 });
