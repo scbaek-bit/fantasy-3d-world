@@ -125,7 +125,7 @@ D.UI.arcade.renderHub();
 const body = doc.getElementById('arcadeBody');
 ok(body.classList.contains('v117-hub'), 'hub body marked v117-hub');
 const html = body.innerHTML;
-['상시 플레이', '핫타임 ×2', '5종 미니게임', '그림을 눌러 시작하세요', '단계 펼치기', '단계 접기'].forEach(t => ok(html.indexOf(t) < 0, 'removed clutter text: ' + t));
+['상시 플레이', '핫타임 ×2', '5종 미니게임', '그림을 눌러 시작하세요', '단계 접기'].forEach(t => ok(html.indexOf(t) < 0, 'removed clutter text: ' + t));
 ok(!body.querySelector('.v98-top') && !body.querySelector('.v98-mode-row') && !body.querySelector('.v98-listhead') && !body.querySelector('.v98-more'), 'no legacy top / mode row / listhead / more button');
 const topBtns = [...body.querySelectorAll('.v98-toprow .v98-top-btn')];
 eq(topBtns.length, 2, 'top row has exactly 2 buttons');
@@ -155,7 +155,10 @@ rows.forEach(r => {
   eq(props.join('|'), V98.THEMES[gid].props.join('|'), gid + ': rendered props = theme props 1:1');
   const ico = r.querySelector('.v117-theme-ico');
   ok(!!ico && (ico.getAttribute('src') || '').split('?')[0] === V98.THEMES[gid].icon, gid + ': theme icon = theme 1:1');
-  ok(!!r.querySelector('.v98-detail') && r.querySelector('.v98-detail').children.length >= 2, gid + ': detail content present (collapsed)');
+  ok(!!r.querySelector('.v98-detail') && !!r.querySelector('.v98-detail .v120-roll') && r.querySelector('.v98-detail .v120-roll').children.length >= 2, gid + ': detail content present (collapsed)');
+  ok(!!r.querySelector('.v120-sel') && !!r.querySelector('.v120-sel .v98-act'), gid + ': selected panel with action row present');
+  ok(!!r.querySelector('.v120-more') && !!r.querySelector('.v120-more .v117-theme'), gid + ': secondary detail block present');
+  ok(!!r.querySelector('.v120-caret'), gid + ': caret indicator present');
   ok(!!r.querySelector('.v117-toggle'), gid + ': info toggle exists');
 });
 /* 소품 1:1 — 아쿠아/서바이벌에 용암·화산·대장간 0 */
@@ -175,7 +178,7 @@ ok(rows[1].classList.contains('open') && tg.getAttribute('aria-expanded') === 't
 tg.click(); ok(!rows[1].classList.contains('open') && tg.getAttribute('aria-expanded') === 'false', 'click again collapses');
 /* style tag injected */
 const st = doc.getElementById('v117HubStyle'); ok(!!st && /v98-toprow/.test(st.textContent) && /v98-map-btn/.test(st.textContent), 'v117 hub style injected');
-ok(/grid-template-columns:minmax\(0,1fr\) 76px/.test(st.textContent), 'act row is a side-by-side [플레이][지도] pair (no stacked column)');
+ok(/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(st.textContent), 'act row is a 50:50 [바로 플레이][전체 지도] pair (no stacked column)');
 ok(!/\.v98-act\{[^}]*flex-direction:column/.test(st.textContent), 'no stacked (2층) action column in v117 css');
 ok(/\.v98-play\{[^}]*height:42px/.test(st.textContent) && /\.v98-map-btn\{[^}]*height:42px/.test(st.textContent), 'play/map same 42px height in one row');
 ok(/\.v117-die\{/.test(st.textContent), 'dice icon style present');
@@ -209,7 +212,8 @@ IDS.forEach(gid => {
     eq(L.chapters.length, 6, tag + ': 6 chapters');
     /* 노드·챕터 */
     L.chapters.forEach((c, ci) => {
-      ok(c.label.indexOf((ci + 1) + '장 · ' + T.chapters[ci]) === 0, tag + ': chapter label ' + c.label);
+      ok(c.label.indexOf((ci + 1) + '장 · ' + V98.BIOMES[ci].ko) === 0, tag + ': chapter label ' + c.label);
+      ok(c.biome && c.biome.id === V98.BIOMES[ci].id, tag + ': chapter biome ch' + ci);
       ok(c.h >= 240 && c.bottom - c.top > 0, tag + ': band size');
       const cn = L.nodes.filter(n => n.ch === ci);
       eq(cn.length, 5, tag + ': 5 nodes per chapter');
@@ -281,8 +285,13 @@ const vb = svgEl.getAttribute('viewBox').split(' ').map(Number);
 eq(vb[2], 360, 'viewBox width 360');
 const L0 = V101.roadmapModel('aqua', {}, 0);
 eq(vb[3], L0.VH, 'viewBox height = layout VH');
-const bgImages = [...svgEl.querySelectorAll('image')].filter(im => /aquarium\.webp/.test(im.getAttribute('href') || im.getAttribute('xlink:href') || ''));
-eq(bgImages.length, 6, '6 chapter bg images = aquarium.webp (aqua theme)');
+const bgImages = [...svgEl.querySelectorAll('image.v117-rm-bg')];
+eq(bgImages.length, 6, '6 chapter bg images');
+const bgHrefs = bgImages.map(im => (im.getAttribute('href') || im.getAttribute('xlink:href') || ''));
+eq(bgHrefs.join('|'), V98.BIOMES.map(b => b.bg + '?v=120').join('|'), 'aqua roadmap chapter bg = 6 distinct biome illustrations (Ch.1→Ch.6)');
+eq(new Set(bgHrefs).size, 6, 'aqua: 6/6 unique chapter background images');
+bgImages.forEach((im, i) => ok(exists(V98.BIOMES[i].bg), 'biome bg file exists on disk: ' + V98.BIOMES[i].bg));
+eq([...svgEl.querySelectorAll('.v117-rm-ch')].map(g => g.getAttribute('data-biome')).join(','), V98.BIOMES.map(b => b.id).join(','), 'chapter bands carry 6 distinct biome ids');
 const cps = [...svgEl.querySelectorAll('clipPath')].map(c => c.id);
 eq(cps.filter(i => /^v117RmClip/.test(i)).length, 6, '6 chapter clipPaths');
 const paths = [...svgEl.querySelectorAll('path')];
@@ -290,6 +299,31 @@ ok(paths.some(p => /C/.test(p.getAttribute('d') || '') && p.getAttribute('stroke
 const dAll = paths.find(p => /C/.test(p.getAttribute('d') || '')).getAttribute('d');
 eq((dAll.match(/C/g) || []).length, 29, 'S curve has 29 cubic segments through 30 nodes');
 ok(/^M68/.test(dAll), 'curve starts at left node 1 (x=68): ' + dAll.slice(0, 12));
+/* v120: 챕터별 점선 색·노드 링 색·라벨 칩 색·경계 띠가 6챕터 모두 다르다 */
+const chDots = [...svgEl.querySelectorAll('.v117-dotpath-ch')];
+eq(chDots.length, 6, '6 chapter-colored dotted paths');
+eq(chDots.map(p => p.getAttribute('stroke')).join('|'), V98.BIOMES.map(b => b.dot).join('|'), 'dotted path stroke = 6 chapter dot colors');
+eq(new Set(chDots.map(p => p.getAttribute('stroke'))).size, 6, '6/6 unique dot colors');
+const chirps = [...svgEl.querySelectorAll('.v117-rm-chchip')];
+eq(chirps.length, 6, '6 chapter label chips');
+eq(chirps.map(g => g.querySelector('text').getAttribute('fill')).join('|'), V98.BIOMES.map(b => b.deep).join('|'), 'chapter chip text = 6 chapter deep colors');
+eq(new Set(chirps.map(g => g.querySelector('rect').getAttribute('fill'))).size, 6, '6/6 unique chapter chip fills');
+eq(svgEl.querySelectorAll('.v117-rm-seam').length, 5, '5 chapter boundary seam ribbons');
+/* 노드 링: 각 챕터의 현재/도전가능 노드 링 stroke가 그 챕터 ring 색 */
+const nodeEls = [...svgEl.querySelectorAll('.v117-rm-node')];
+eq(nodeEls.length, 30, '30 rendered node groups');
+nodeEls.forEach(n => {
+  if (n.classList.contains('lock')) return; /* 잠긴 노드는 다크 글라스 자물쇠(링 없음) */
+  const ci = +n.getAttribute('data-chapter') - 1;
+  const ring = n.querySelector('.v117-node-ring');
+  ok(!!ring, 'node ' + n.getAttribute('data-rm-stage') + ' has chapter ring');
+  eq(ring.getAttribute('stroke'), V98.BIOMES[ci].ring, 'node ring color = chapter ' + (ci + 1) + ' ring');
+});
+ok(svgEl.querySelector('.v117-rm-node.cur .v117-node-halo').getAttribute('fill') === 'url(#v117NodeGlow0)', 'current node halo uses chapter 1 glow gradient');
+/* 6챕터 렌더 유니크 해시(배경+점선+링+라벨 = 챕터마다 완전히 다른 조합) */
+const chSigs = V98.BIOMES.map((b, i) => [b.bg, b.dot, b.ring, b.deep, b.chip, b.seam, b.ko].join('|'));
+eq(new Set(chSigs).size, 6, '6/6 chapter visual signatures unique');
+ok(V98.BIOMES.every(b => b.ko && b.bg && b.dot && b.ring && b.deep && b.chip && b.seam && b.glow), 'all 6 biomes complete (ko/bg/dot/ring/deep/chip/seam/glow)');
 /* 잠긴 노드 클릭은 출전 안 함 · 현재 노드 클릭은 startFromHub(aqua,1) */
 const before = started.length;
 rbody.querySelector('[data-rm-stage="30"]').dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
@@ -311,12 +345,12 @@ const Lr = outR.layout; eq(Lr.nodes[12].cur, true, 'rush node 13 current');
 ok(outR.html.indexOf('class="v117-rm-chest done"') >= 0, 'rush star total 23 ≥ 10 → first chest done');
 ['forest_chest.webp','grand_trophy.webp','puzzle_crown.webp'].forEach(f => ok(exists('assets/artpack/milestones/' + f), 'milestone icon exists ' + f));
 ok(exists('assets/items/p1/wooden-chest.webp'), 'locked chest icon exists');
-/* 테마별 로드맵 배경 5종 1:1 */
-const bgMap = { arche: '', aqua: 'aquarium.webp', survival: 'survival.webp', rush: 'rush.webp', match3: 'match3.webp', tileking: 'tileking.webp' };
+/* v120: 로드맵 배경은 게임 테마 배경 재사용이 아니라 6챕터 고유 바이옴 일러스트 6장 */
 ['aqua', 'survival', 'rush', 'match3', 'tileking'].forEach(gid => {
   const o = V101.roadmapHtml(gid);
-  const want = V98.THEMES[gid].bg + '?v=118';
-  eq(o.html.split(want).length - 1, 6, gid + ': roadmap bg = theme bg × 6 chapters');
+  const want = V98.BIOMES.map(b => b.bg + '?v=120');
+  want.forEach((w, i) => eq(o.html.split(w).length - 1, 1, gid + ': roadmap chapter ' + (i + 1) + ' uses biome bg ' + V98.BIOMES[i].id));
+  ok(o.html.indexOf(V98.THEMES[gid].bg) < 0, gid + ': old single theme bg no longer repeated across chapters');
   ok(o.html.indexOf('volcano') < 0 && o.html.indexOf('desert_') < 0 && o.html.indexOf('smith') < 0, gid + ': roadmap has no volcano/desert props');
 });
 ok(!!doc.getElementById('v117RmStyle'), 'v117 roadmap style injected');
@@ -359,10 +393,83 @@ Object.keys(playExpect).forEach(gid => {
   mb.click();
   const mm = doc.getElementById('v101Roadmap');
   ok(!!mm && mm.classList.contains('open'), gid + ': 지도 opens roadmap');
-  const bgWant = V98.THEMES[gid].bg + '?v=118';
-  eq(doc.getElementById('v101RmBody').innerHTML.split(bgWant).length - 1, 6, gid + ': roadmap uses its own theme bg');
+  const bgWant = V98.BIOMES.map(b => b.bg + '?v=120');
+  bgWant.forEach(w => eq(doc.getElementById('v101RmBody').innerHTML.split(w).length - 1, 1, gid + ': roadmap uses 6 distinct biome chapter bgs'));
   mm.classList.remove('open'); mm.setAttribute('aria-hidden', 'true');
 });
+
+/* ---------- 9) v120(#59478) 게임 카드 선택·펼침 아코디언 & 깔끔한 단일 카드 레이아웃 ---------- */
+{
+  const rm9 = doc.getElementById('v101Roadmap'); if (rm9) { rm9.classList.remove('open'); rm9.setAttribute('aria-hidden', 'true'); }
+  D.UI.arcade.renderHub();
+  const cards = [...doc.querySelectorAll('#arcadeBody .v98-row')];
+  ok(cards.every(c => !c.classList.contains('open')), 'v120 hub: all cards collapsed by default');
+  const rushCard = cards.find(c => c.getAttribute('data-game') === 'rush');
+  const beforeSel = started.length;
+  rushCard.querySelector('.v98-thumb').click();
+  ok(rushCard.classList.contains('open'), 'v120 hub: pressing card body (thumb) selects & expands rush');
+  eq(started.length, beforeSel, 'v120 hub: selecting a card does not start the game');
+  ok(rushCard.querySelector('.v117-toggle').getAttribute('aria-expanded') === 'true', 'v120 hub: aria-expanded true on selected card');
+  eq(cards.filter(c => c.classList.contains('open')).length, 1, 'v120 hub: exactly one card open after select');
+  ok(/--v120-acc:#E86800/.test(rushCard.getAttribute('style') || ''), 'v120 hub: selected card carries theme accent var (rush #E86800)');
+  const sel = rushCard.querySelector('.v120-sel');
+  const headTxt = sel.querySelector('.v120-selhead').textContent.replace(/\s+/g, ' ').trim();
+  ok(/Ch\.3 산호 바다/.test(headTxt) && /3 \/ 5단계/.test(headTxt) && /최고 12단계/.test(headTxt), 'v120 hub: expanded top row = Ch.3 산호 바다 · 3 / 5단계 · 최고 12단계 (got ' + headTxt + ')');
+  const stChips = [...sel.querySelectorAll('.v120-stg')];
+  eq(stChips.length, 5, 'v120 hub: 5 stage chips in one row for current chapter');
+  eq(stChips.map(b => b.getAttribute('data-v120-n')).join(','), '11,12,13,14,15', 'v120 hub: stage chips = current chapter stages 11~15');
+  ok(stChips[0].classList.contains('done') && stChips[1].classList.contains('done'), 'v120 hub: cleared stages 11,12 marked done');
+  ok(stChips[2].classList.contains('cur') && !stChips[2].disabled, 'v120 hub: stage 13 is current highlight');
+  ok(stChips[3].classList.contains('lock') && stChips[3].disabled && stChips[4].classList.contains('lock'), 'v120 hub: stages 14,15 locked & dimmed');
+  eq(stChips[2].textContent.replace(/\s+/g, ''), '13', 'v120 hub: chip shows stage number');
+  ok(!!stChips[0].querySelector('.v120-stgck'), 'v120 hub: done chip has ✓ check mark');
+  const actBtns = [...sel.querySelectorAll('.v98-act > *')];
+  eq(actBtns.length, 2, 'v120 hub: bottom row has 2 buttons');
+  ok(actBtns[0].className.indexOf('v98-play') >= 0, 'v120 hub: first = play');
+  ok(/바로 플레이/.test(actBtns[0].textContent) && /▶/.test(actBtns[0].textContent), 'v120 hub: primary button label ▶ 바로 플레이 (got ' + actBtns[0].textContent.trim() + ')');
+  ok(actBtns[1].className.indexOf('v98-map-btn') >= 0, 'v120 hub: second = full map');
+  ok(/전체 지도/.test(actBtns[1].textContent.trim()), 'v120 hub: secondary button label 전체 지도 (got ' + actBtns[1].textContent.trim() + ')');
+  const beforeChip = started.length;
+  stChips[3].click(); eq(started.length, beforeChip, 'v120 hub: locked stage chip does not start');
+  stChips[1].click(); eq(started.length, beforeChip + 1, 'v120 hub: unlocked stage chip starts that stage');
+  eq(started[started.length - 1].gid + '/' + started[started.length - 1].stage, 'rush/12', 'v120 hub: stage chip 12 → startFromHub(rush, 12)');
+  D.UI.arcade.renderHub();
+  const cards2 = [...doc.querySelectorAll('#arcadeBody .v98-row')];
+  const aquaCard2 = cards2.find(c => c.getAttribute('data-game') === 'aqua');
+  const tileCard2 = cards2.find(c => c.getAttribute('data-game') === 'tileking');
+  aquaCard2.querySelector('.v98-info').click();
+  ok(aquaCard2.classList.contains('open') && !tileCard2.classList.contains('open'), 'v120 hub: click info opens aqua only');
+  tileCard2.querySelector('.v98-main').click();
+  ok(tileCard2.classList.contains('open') && !aquaCard2.classList.contains('open'), 'v120 hub: pressing another game closes previous (single-open accordion)');
+  eq(cards2.filter(c => c.classList.contains('open')).length, 1, 'v120 hub: never more than one open card');
+  tileCard2.querySelector('.v98-info').click();
+  ok(!tileCard2.classList.contains('open'), 'v120 hub: pressing selected game again collapses it');
+  eq(cards2.filter(c => c.classList.contains('open')).length, 0, 'v120 hub: all closed after re-press');
+  const aqChips = [...aquaCard2.querySelectorAll('.v120-stg')];
+  ok(aqChips[0].classList.contains('cur') && aqChips.slice(1).every(b => b.classList.contains('lock')), 'v120 hub: aqua empty → stage 1 cur, 2~5 lock');
+  ok(/\.arc-card\.v98-row\.open\{[^}]*box-shadow:0 0 0 2\.5px var\(--v120-acc/.test(st.textContent), 'v120 hub css: selected card accent ring');
+  ok(/\.open \.v120-caret\{[^}]*rotate\(180deg\)/.test(st.textContent), 'v120 hub css: caret rotates smoothly when open');
+  ok(/\.v98-detail\{[^}]*grid-template-rows:0fr/.test(st.textContent) && /\.open \.v98-detail\{[^}]*grid-template-rows:1fr/.test(st.textContent), 'v120 hub css: smooth grid-rows expand/collapse');
+  ok(/\.v120-stages\{[^}]*grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/.test(st.textContent), 'v120 hub css: 5 stage chips in one row');
+  ok(/\.v120-sel\{[^}]*display:flex/.test(st.textContent) && /\.v120-more\{[^}]*display:flex/.test(st.textContent), 'v120 hub css: clean selected panel + secondary block');
+}
+
+/* ---------- 10) v120(#59490) 재화 바 정렬 · 허브 박스 축/일관성 CSS ---------- */
+{
+  ok(/\.v96-meta-chips > span:not\(\.ico\)\{[^}]*display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:4px!important; height:28px!important/.test(st.textContent), 'v120 css: currency chips inline-flex center gap 4 height 28 pill');
+  ok(/\.v96-meta-chips > span:not\(\.ico\)\{[^}]*line-height:1!important/.test(st.textContent), 'v120 css: currency chips line-height 1');
+  ok(/\.v96-meta-chips span\.ico\{[^}]*width:16px!important; height:16px!important/.test(st.textContent), 'v120 css: currency icons all 16×16');
+  ok(/\.v96-meta-chips span\.ico svg\{[^}]*display:block!important; width:16px!important; height:16px!important/.test(st.textContent), 'v120 css: currency icon svg 16×16 block');
+  ok(/\.v96-hbtn\{[^}]*flex-direction:row!important; align-items:center!important; justify-content:center!important; gap:6px!important/.test(st.textContent), 'v120 css: bottom hub buttons horizontal axis (icon left + text right)');
+  ok(/\.v96-hbtn\{[^}]*border-radius:14px!important/.test(st.textContent) && /\.v98-top-btn\{[^}]*border-radius:14px!important/.test(st.textContent), 'v120 css: hub buttons & top buttons same 14px radius');
+  ok(/\.v96-hbtn \.ico\{[^}]*width:18px!important; height:18px!important/.test(st.textContent), 'v120 css: bottom hub button icons fixed 18×18 inline-flex');
+  ok(/\.v96-hbtn \.ico svg\{[^}]*display:block!important; width:18px!important; height:18px!important/.test(st.textContent), 'v120 css: bottom hub button icon svg block 18×18');
+  ok(/\.v96-hubbtns\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(st.textContent), 'v120 css: bottom hub buttons 2-col grid');
+  const metaSrc = read('js/petland-v96-meta.js');
+  ok(/<span class="vm-ticket">' \+ UI\.icon\('ticket'\) \+ '오락실 티켓 <b>/.test(metaSrc), 'v120 dom contract: ticket icon precedes text in vm-ticket');
+  ok(/<span class="vm-gem">' \+ UI\.icon\('gem'\) \+ '보석 <b>/.test(metaSrc), 'v120 dom contract: gem icon precedes text in vm-gem');
+  ok(/<button[^>]*class="v96-hbtn[^>]*>' \+ UI\.icon\('gift'\) \+ '경품 교환소/.test(metaSrc), 'v120 dom contract: v96 hbtn icon precedes label (horizontal)');
+}
 
 /* ---------- 결과 ---------- */
 console.log('PASS ' + passes + ' · FAIL ' + fails.length);
