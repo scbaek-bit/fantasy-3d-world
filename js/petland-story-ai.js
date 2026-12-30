@@ -190,12 +190,12 @@ setInterval(npcTick, 2500);
 /* ================================================================ 6) 다이내믹 스토리 디렉터 (직업 · 펫 성격/티어 · 활동 · 말투 분기) */
 const QUESTS = [
   /* v88: 퀘스트 보상 체감 상향 — 코인·사탕·티켓 + 모험가 XP, 클리어 팝업/3D 팡파르/다음 미션 즉시 연결 */
-  { id: 'q_arcade', ko: '오락실 신작에 도전!', desc: '신작 미니게임(붕어빵·블럭·애로우·포션·헬릭스·정리·타일) 중 1판 플레이', goal: 1, key: 'newgame', reward: { tickets: 4, coins: 150, xp: 12 } },
-  { id: 'q_match3', ko: '간식 매치-3 한 판!', desc: '펫 간식 매치-3 미니게임 1판 클리어', goal: 1, key: 'match3win', reward: { treats: 3, coins: 120, xp: 12 } },
-  { id: 'q_boom', ko: '콤보 폭발을 보여 줘!', desc: '미니게임에서 별 2개 이상 클리어 ×2', goal: 2, key: 'star2', reward: { tickets: 3, coins: 180, xp: 16 } },
-  { id: 'q_feed', ko: '펫 간식 타임', desc: '받아치기 [간식] 또는 요리 먹이기 2회', goal: 2, key: 'feed', reward: { treats: 3, coins: 60, xp: 8 } },
-  { id: 'q_tame', ko: '새로운 색 변종 친구!', desc: '야생 펫 포획 또는 색 변종 1마리 획득', goal: 1, key: 'tame', reward: { tickets: 4, coins: 100, xp: 12 } },
-  { id: 'q_battle', ko: '결투장 한 승!', desc: '결투장에서 1승 (아레나 전투)', goal: 1, key: 'arenawin', reward: { coins: 220, treats: 2, xp: 16 } }
+  { id: 'q_arcade', ko: '오락실 신작에 도전!', chip: '오락실 신작 도전', desc: '신작 미니게임(붕어빵·블럭·애로우·포션·헬릭스·정리·타일) 중 1판 플레이', goal: 1, key: 'newgame', reward: { tickets: 4, coins: 150, xp: 12 } },
+  { id: 'q_match3', ko: '간식 매치-3 한 판!', chip: '매치-3 한 판', desc: '펫 간식 매치-3 미니게임 1판 클리어', goal: 1, key: 'match3win', reward: { treats: 3, coins: 120, xp: 12 } },
+  { id: 'q_boom', ko: '콤보 폭발을 보여 줘!', chip: '콤보 폭발 ×2', desc: '미니게임에서 별 2개 이상 클리어 ×2', goal: 2, key: 'star2', reward: { tickets: 3, coins: 180, xp: 16 } },
+  { id: 'q_feed', ko: '펫 간식 타임', chip: '간식 먹이기', desc: '받아치기 [간식] 또는 요리 먹이기 2회', goal: 2, key: 'feed', reward: { treats: 3, coins: 60, xp: 8 } },
+  { id: 'q_tame', ko: '새로운 색 변종 친구!', chip: '색 변종 친구', desc: '야생 펫 포획 또는 색 변종 1마리 획득', goal: 1, key: 'tame', reward: { tickets: 4, coins: 100, xp: 12 } },
+  { id: 'q_battle', ko: '결투장 한 승!', chip: '결투장 1승', desc: '결투장에서 1승 (아레나 전투)', goal: 1, key: 'arenawin', reward: { coins: 220, treats: 2, xp: 16 } }
 ];
 /* v88: 퀘스트 보상 팝업 카드 + 3D 팡파르 */
 SAI.questRewardPopup = function(q, r, nextQ){
@@ -281,7 +281,9 @@ SAI.renderQuest = function(flash){
     const chip = $('#v96StoryChip'); if (!chip) return;
     const S = D.game.storyAI; const q = S.questId ? QUESTS.find(x => x.id === S.questId) : null;
     if (!q) return;
-    const txt = '🎬 ' + q.ko + ' (' + Math.min(S.questStep || 0, q.goal) + '/' + q.goal + ')' + (S.questDone ? ' 완료!' : '');
+    /* v118(#59170): 펼침 카드 1줄 — 짧은 미션명(chip) + 진행도 */
+    const short = q.chip || q.ko;
+    const txt = S.questDone ? ('✓ ' + short + ' 완료!') : ('🎬 ' + short + ' ' + Math.min(S.questStep || 0, q.goal) + '/' + q.goal);
     if (chip.textContent !== txt) chip.textContent = txt;
     chip.classList.toggle('done', !!S.questDone);
     if (flash) { chip.classList.remove('flash'); void chip.offsetWidth; chip.classList.add('flash'); }

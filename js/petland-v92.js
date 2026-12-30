@@ -220,11 +220,12 @@ UI.setChipsCollapsed = function(v){ D.game.hudPrefs = D.game.hudPrefs || {}; D.g
 UI.objectiveText = function(){
   const st = D.currentStory();
   if (st) {
-    if (st.id === 'friend') { return '① 강아지에게 간식 주기'; } /* v10.0: 칩 한 줄에 잘리지 않게 짧게 */
-    if (st.id === 'battle') return '② 결투장에 들어가 브론즈 컵 우승!';
-    if (st.id === 'cafe') return '③ 카페에 가구 놓고 요리 먹이기';
+    /* v118(#59170): 펼침 카드 1줄(건너뛰기/이어하기 칩과 같은 행)에 절대 말줄임 없이 들어가는 간결 표기 */
+    if (st.id === 'friend') { return '① 강아지 간식'; }
+    if (st.id === 'battle') return '② 결투장 1승!';
+    if (st.id === 'cafe') return '③ 카페서 요리';
   }
-  return '④ 오락실 · 던전에 도전해 도감 ' + D.PET_KEYS.length + '/' + D.PET_KEYS.length + '!';
+  return '④ 오락실·던전';
 };
 UI.refreshInfoChips = function(){
   // 목표 칩 (1줄 · ①②③ 단계)
@@ -234,8 +235,8 @@ UI.refreshInfoChips = function(){
   const v = D.game.vip && D.game.vip.active; const vt = $('#vipChipText'); const vc = $('#vipChip'); const vd = $('#railVipDot');
   if (vt) {
     let txt;
-    if (v) { const dish = D.DISHES[v.dish]; txt = 'VIP ' + v.name + ' · ' + (dish ? dish.ko : '') + ' ' + v.served + '/' + v.need + ' (' + Math.ceil(v.time) + '초)'; }
-    else { const g0 = D.VIP_GUESTS && D.VIP_GUESTS[((D.game.daily.day || 1) - 1) % D.VIP_GUESTS.length]; txt = 'VIP 주문 · 오늘의 손님 ' + (g0 ? (g0.name + ' · ' + D.DISHES[g0.dish].ko + ' ' + g0.need + '접시') : '없음'); }
+    if (v) { const dish = D.DISHES[v.dish]; const nm = String(v.name || '').split(' ').pop(); txt = 'VIP ' + nm + ' · ' + (dish ? dish.ko : '') + ' ' + v.served + '/' + v.need; }
+    else { const g0 = D.VIP_GUESTS && D.VIP_GUESTS[((D.game.daily.day || 1) - 1) % D.VIP_GUESTS.length]; txt = g0 ? ('VIP · 오늘의 손님 없음') : 'VIP · 손님 없음'; }
     if (vt.textContent !== txt) vt.textContent = txt;
     if (vc) vc.classList.toggle('on', !!v);
     if (vd) vd.classList.toggle('on', !!v);
@@ -244,7 +245,7 @@ UI.refreshInfoChips = function(){
   const et = $('#eventChipText'); const ec = $('#eventChip'); const ed = $('#railEventDot');
   if (et) {
     let txt = '이벤트 · ', on = false;
-    try { const h = D.arcadeHotInfo(); if (h.active) { txt += '오락실 핫타임 ×2 진행 중! (' + Math.max(0, Math.ceil(h.endsIn / 60)) + '분 남음)'; on = true; } else txt += '다음 오락실 핫타임 ' + Math.max(0, Math.ceil(h.nextIn / 60)) + '분 후'; } catch (e) { txt += '도감 24/24 도전'; }
+    try { const h = D.arcadeHotInfo(); if (h.active) { txt += '핫타임 ×2 중'; on = true; } else txt += '핫타임 ' + Math.max(0, Math.ceil(h.nextIn / 60)) + '분 후'; } catch (e) { txt += '도감 24/24'; }
     if (et.textContent !== txt) et.textContent = txt;
     if (ec) ec.classList.toggle('on', on); if (ed) ed.classList.toggle('on', on);
   }

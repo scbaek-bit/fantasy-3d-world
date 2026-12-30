@@ -15,7 +15,7 @@
    · 브로커 순서(?v=117): Coreflux 443(primary) → Shiftr 443 → EMQX 8084 → HiveMQ 8884 — 전 기기가 같은 1순위 브로커에서 만난다
    · 레인(LANES) 여러 개를 동시에 구독하는 확장도 지원 — 받은 메시지는 mid 로 중복 제거(de-dupe)
    · window.CPL_WSS_MP.status() 로 실시간 상태 노출, #mpStatus · #v103PubPill 배지 "공용 N번 · M/8명"
-   ※ index.html 한 줄 추가로 활성화 : <script src="js/petland-wss-mp.js?v=117"></script> (petland-v105.js 뒤)
+   ※ index.html 한 줄 추가로 활성화 : <script src="js/petland-wss-mp.js?v=118"></script> (petland-v105.js 뒤)
 */
 (function(){
 'use strict';
@@ -755,10 +755,11 @@ function refreshUI(){
     var offline = inRoom && started && online === 0;
     var txt;
     /* v112: 브로커가 끊긴 동안 배지를 '재연결 중…'으로 명확히 — 복구되면 onLaneUp → refreshUI 로 즉시 '공용 N번 · M/8명' 원복 */
-    if (offline) txt = room.mode === 'pub' ? ('공용 ' + room.idx + '번 · 재연결 중…') : ('방 ' + room.code + ' · 재연결 중…');
-    else if (room.mode === 'pub') txt = '공용 ' + room.idx + '번 · ' + total + '/' + CFG.MAX_ROOM + '명';
-    else if (room.mode === 'room') txt = '방 ' + room.code + ' · ' + total + '/' + CFG.MAX_ROOM + '명';
-    else if (online === 0 && started) txt = '재연결 중… — 혼자 플레이 가능';
+    /* v118(#59170): 펼침 카드 1행(코인·간식과 같은 행)에 말줄임 없이 들어가는 짧은 표기 */
+    if (offline) txt = room.mode === 'pub' ? ('공용 ' + room.idx + '번 · 재연결…') : ('방 ' + room.code + ' · 재연결…');
+    else if (room.mode === 'pub') txt = '공용 ' + room.idx + '번 · ' + total + '/' + CFG.MAX_ROOM;
+    else if (room.mode === 'room') txt = '방 ' + room.code + ' · ' + total + '/' + CFG.MAX_ROOM;
+    else if (online === 0 && started) txt = '재연결 중… — 혼자 가능';
     else txt = '혼자 플레이 중';
 
     var st = $('#mpStatus');
