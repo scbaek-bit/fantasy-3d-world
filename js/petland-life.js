@@ -710,18 +710,15 @@ const CT3_SPD_MUL = 1.12;       // 이동 +12%
 const CT3_CD_MUL = 0.9;         // 쿨타임 -10%
 const TOP3 = W.cafeTop3 = { open: false, atkOn: false, spdOn: false, html: '' };
 const CT3_ART = {
-  atk: (typeof SHOP_DISH_FB !== 'undefined' && SHOP_DISH_FB.golden) || 'assets/artpack/extras/sandwich.webp',
-  spd: (typeof SHOP_DISH_FB !== 'undefined' && SHOP_DISH_FB.moon) || 'assets/artpack/rig/cream_bowl.webp',
-  candy: 'assets/icons/chibi/128/evo_candy.png'
+  atk: 'assets/icons/chibi/128/burger_gold.png?v=131',
+  spd: 'assets/icons/chibi/128/soup_bowl.png?v=131',
+  candy: 'assets/icons/chibi/128/evo_candy.png?v=131'
 };
 /* v119: 카드 아이콘 = 실제 게임 3D 음식 썸네일(bakeThumbs 'dish:*') 우선 · 황금버거는 🍔 로 일치 */
 function ct3IconHtml(kind){
-  if (kind === 'atk' || kind === 'spd') {
-    let t = ''; try { t = (W.assetThumb && W.assetThumb('dish:' + (kind === 'atk' ? 'golden' : 'moon'))) || ''; } catch (e) {}
-    if (t) return '<img class="ct3-ic" src="' + t + '" alt="" draggable="false">';
-  }
-  if (kind === 'atk') return '<span class="ct3-ic ct3-emoji" aria-hidden="true">🍔</span>';
-  return '<img class="ct3-ic" src="' + (CT3_ART[kind] || '') + '" alt="" draggable="false">';
+  /* v131: 카페 인기 3종 — 치비 90종 풀세트 PNG 로 통일 (황금버거 · 달빛 수프 · 진화 사탕) */
+  const src = CT3_ART[kind] || CT3_ART.candy;
+  return '<img class="ct3-ic" src="' + src + '" alt="" draggable="false">';
 }
 function ct3Store(){
   const g = D.game; if (!g.cafeBuff || typeof g.cafeBuff !== 'object') g.cafeBuff = { atkUntil: 0, spdUntil: 0 };

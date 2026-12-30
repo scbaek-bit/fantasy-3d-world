@@ -19,7 +19,7 @@ V96.mkHud = function(id, title, sub, extraHead){
   root.innerHTML =
     '<div class="v96-screen">' +
       '<div class="v96-head">' +
-        '<button type="button" class="v96-exit" data-v96-exit="1">← 나가기</button>' +
+        '<button type="button" class="v96-exit" data-v96-exit="1">나가기</button>' +
         '<div class="v96-title"><b>' + title + '</b><span>' + sub + '</span></div>' +
         '<div class="v96-scorebox"><b class="v96-score">0</b><small class="v96-goal">/ 0</small><span class="v96-tag"></span></div>' +
       '</div>' +

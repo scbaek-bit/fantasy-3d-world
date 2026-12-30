@@ -31,7 +31,7 @@
         플랫 × · 터치 44px+ · tabular-nums · 세로 선/갈색 네모 박스 0 · 3D 컬러 아이콘만 사용
 
    【index.html 1줄 통합】 (petland-haptics.js 다음 줄)
-     <script src="js/petland-arcade-park.js?v=130"></script>
+     <script src="js/petland-arcade-park.js?v=131"></script>
 
    【호출 예시】
      오락실 파크 열기      → CPL_PARK.open('dice')  ·  CPL_PARK.open('gacha')  ·  CPL_PARK.close()
@@ -65,23 +65,23 @@ var LOG_MAX = 10;
 
 /* ---- 3D 컬러 아이콘 (단색 선 SVG 0 · 전부 기존 게임 에셋) ---- */
 var ASSET = {
-  coin:        'assets/icons/chibi/128/coin.png?v=130',
-  snack:       'assets/icons/chibi/128/snack.png?v=130',
-  potion:      'assets/icons/chibi/128/potion.png?v=130',
+  coin:        'assets/icons/chibi/128/coin.png?v=131',
+  snack:       'assets/icons/chibi/128/snack.png?v=131',
+  potion:      'assets/icons/chibi/128/potion.png?v=131',
   arrowLeft:   'assets/artpack/mechanics/arrow_left.webp',
   arcade:      'assets/ui/unified/u-arcade-cabinet.webp',
   clover:      'assets/artpack/extras/clover.webp',
   reverse:     'assets/artpack/boosters-b/reverse.webp',
-  ticket:      'assets/icons/chibi/128/gacha_ticket.png?v=130',
+  ticket:      'assets/icons/chibi/128/gacha_ticket.png?v=131',
   chance:      'assets/artpack/boosters-a/wild_cube.webp',
   bomb:        'assets/artpack/mechanics/bomb_skull.webp',
-  shield:      'assets/icons/chibi/128/barrier_shield.png?v=130',
+  shield:      'assets/icons/chibi/128/barrier_shield.png?v=131',
   crown:       'assets/artpack/extras/crown.webp',
-  candy:       'assets/icons/chibi/128/evo_candy.png?v=130',
+  candy:       'assets/icons/chibi/128/evo_candy.png?v=131',
   evoGold:     'assets/minigames/v100-extra/item-gold-evo-candy.png',
   double:      'assets/artpack/boosters-a/double_point.webp',
-  egg:         'assets/icons/chibi/128/egg.png?v=130',
-  arcadeTicket:'assets/icons/chibi/128/arcade_ticket.png?v=130',
+  egg:         'assets/icons/chibi/128/egg.png?v=131',
+  arcadeTicket:'assets/icons/chibi/128/arcade_ticket.png?v=131',
   propCottage: 'assets/artpack/map-props/forest_cottage.webp',
   propStall:   'assets/artpack/map-props/forest_stall.webp',
   propShrine:  'assets/artpack/map-props/forest_shrine.webp',

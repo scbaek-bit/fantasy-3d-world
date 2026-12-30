@@ -28,8 +28,8 @@
   "armor": 16,
   "files128": 48,
   "files256": 3,
-  "custom": 20,
-  "totalAll": 68
+  "custom": 42,
+  "totalAll": 90
  },
  "categories": {
   "melee": "근접 무기",
@@ -1034,11 +1034,11 @@
   }
  ],
  "customIcons": {
-  "count": 20,
-  "source": "AI-generated custom set (images CLI) in the exact style of this 48-icon pack, 2026-12-30 (?v=123 12종 + ?v=129 arcade_machine 1종 + ?v=130 HUD 7종)",
+  "count": 42,
+  "source": "AI-generated custom set (images CLI) in the exact style of this 48-icon pack, 2026-12-30 (v123 12종 + v129 arcade_machine 1종 + v130 HUD 7종 + v131 UI·아이템 22종)",
   "style": "flat vector chibi — bold clean black outlines, bright saturated colors, simple 2-tone cel-shading + 1 glossy highlight; 128x128 RGBA transparent PNG, content max dim 108px (84%) centered, corner alpha 0",
   "sizes": {
-   "128": "20/20 (all custom icons)"
+   "128": "42/42 (all custom icons)"
   },
   "files": "128/<id>.png",
   "contactSheet": "attachments/2026-12-30/v130-chibi-all12-grid.png",
@@ -1288,6 +1288,255 @@
     "bytes128": 12979,
     "roles": [
      "본게임 우하단 점프 버튼 #btnJump"
+    ]
+   },
+   {
+    "id": "close_x",
+    "ko": "닫기 X",
+    "en": "Close X",
+    "category": "custom",
+    "file128": "128/close_x.png",
+    "bytes128": 15931,
+    "roles": [
+     "모달·시트 닫기 버튼(.v9-back ✕)",
+     "매치-3 도움말 시트 닫기",
+     "팝업 닫기"
+    ]
+   },
+   {
+    "id": "back_arrow",
+    "ko": "뒤로 가기",
+    "en": "Back Arrow",
+    "category": "custom",
+    "file128": "128/back_arrow.png",
+    "bytes128": 13111,
+    "roles": [
+     "미니게임 ← 나가기 뒤로가기 pill",
+     "오락실 인게임 뒤로 버튼"
+    ]
+   },
+   {
+    "id": "sound_on",
+    "ko": "사운드 켜짐",
+    "en": "Sound On",
+    "category": "custom",
+    "file128": "128/sound_on.png",
+    "bytes128": 17160,
+    "roles": [
+     "설정 소리 토글(#optMute)",
+     "효과음 버튼"
+    ]
+   },
+   {
+    "id": "music_note",
+    "ko": "음악",
+    "en": "Music Note",
+    "category": "custom",
+    "file128": "128/music_note.png",
+    "bytes128": 12309,
+    "roles": [
+     "BGM 표시 · 음악 토글"
+    ]
+   },
+   {
+    "id": "map_pin",
+    "ko": "지도 핀",
+    "en": "Map Pin",
+    "category": "custom",
+    "file128": "128/map_pin.png",
+    "bytes128": 13849,
+    "roles": [
+     "본게임 지역 칩(광장 · 1일차) 왼쪽",
+     "월드 맵"
+    ]
+   },
+   {
+    "id": "dice_park",
+    "ko": "주사위",
+    "en": "Dice",
+    "category": "custom",
+    "file128": "128/dice_park.png",
+    "bytes128": 16803,
+    "roles": [
+     "오락실 허브 주사위 파크 버튼"
+    ]
+   },
+   {
+    "id": "crown_rank",
+    "ko": "랭킹 왕관",
+    "en": "Ranking Crown",
+    "category": "custom",
+    "file128": "128/crown_rank.png",
+    "bytes128": 14280,
+    "roles": [
+     "오락실 허브 랭킹 버튼"
+    ]
+   },
+   {
+    "id": "lock_gold",
+    "ko": "잠금 자물쇠",
+    "en": "Gold Lock",
+    "category": "custom",
+    "file128": "128/lock_gold.png",
+    "bytes128": 15324,
+    "roles": [
+     "미니게임 단계 지도 잠긴 노드",
+     "결투장 잠김 컵"
+    ]
+   },
+   {
+    "id": "chevron_up",
+    "ko": "접기/펼침 꺾쇠",
+    "en": "Chevron Up",
+    "category": "custom",
+    "file128": "128/chevron_up.png",
+    "bytes128": 13038,
+    "roles": [
+     "본게임 좌상단 접기 토글(#chipsToggle)",
+     "우상단 도구 접기 토글(#trToggle) — 펼침 시 180도 회전"
+    ]
+   },
+   {
+    "id": "help_q",
+    "ko": "도움말 물음표",
+    "en": "Help Question",
+    "category": "custom",
+    "file128": "128/help_q.png",
+    "bytes128": 11240,
+    "roles": [
+     "매치-3 특수 간식 도움말 버튼(#m3HelpBtn)"
+    ]
+   },
+   {
+    "id": "refresh_retry",
+    "ko": "재도전·새로 시작",
+    "en": "Refresh Retry",
+    "category": "custom",
+    "file128": "128/refresh_retry.png",
+    "bytes128": 16593,
+    "roles": [
+     "설정 처음부터 다시 시작 · 재도전"
+    ]
+   },
+   {
+    "id": "shop_bag",
+    "ko": "상점 쇼핑백",
+    "en": "Shop Bag",
+    "category": "custom",
+    "file128": "128/shop_bag.png",
+    "bytes128": 18616,
+    "roles": [
+     "카페 상점 버튼 · 상점"
+    ]
+   },
+   {
+    "id": "book_dex",
+    "ko": "도감 책",
+    "en": "Dex Book",
+    "category": "custom",
+    "file128": "128/book_dex.png",
+    "bytes128": 20047,
+    "roles": [
+     "도감 헤더"
+    ]
+   },
+   {
+    "id": "gift_box",
+    "ko": "선물 상자",
+    "en": "Gift Box",
+    "category": "custom",
+    "file128": "128/gift_box.png",
+    "bytes128": 20764,
+    "roles": [
+     "7일 출석 · 보상 선물"
+    ]
+   },
+   {
+    "id": "burger_gold",
+    "ko": "카페 인기 1위 황금 버거",
+    "en": "Golden Burger",
+    "category": "custom",
+    "file128": "128/burger_gold.png",
+    "bytes128": 21228,
+    "roles": [
+     "카페 인기 3종 황금버거"
+    ]
+   },
+   {
+    "id": "soup_bowl",
+    "ko": "카페 달빛 수프 그릇",
+    "en": "Moonlight Soup",
+    "category": "custom",
+    "file128": "128/soup_bowl.png",
+    "bytes128": 19799,
+    "roles": [
+     "카페 인기 3종 달빛 수프"
+    ]
+   },
+   {
+    "id": "chest_treasure",
+    "ko": "황금/나무 보물상자",
+    "en": "Treasure Chest",
+    "category": "custom",
+    "file128": "128/chest_treasure.png",
+    "bytes128": 24822,
+    "roles": [
+     "보물 뽑기 상자"
+    ]
+   },
+   {
+    "id": "heart_hp",
+    "ko": "체력 하트",
+    "en": "Heart HP",
+    "category": "custom",
+    "file128": "128/heart_hp.png",
+    "bytes128": 13591,
+    "roles": [
+     "체력 표시"
+    ]
+   },
+   {
+    "id": "star_gold",
+    "ko": "허니골드 별",
+    "en": "Gold Star",
+    "category": "custom",
+    "file128": "128/star_gold.png",
+    "bytes128": 15053,
+    "roles": [
+     "별점 · 즐겨찾기"
+    ]
+   },
+   {
+    "id": "bolt_energy",
+    "ko": "에너지/쿨 번개",
+    "en": "Energy Bolt",
+    "category": "custom",
+    "file128": "128/bolt_energy.png",
+    "bytes128": 12598,
+    "roles": [
+     "기력 · 쿨타임 표시"
+    ]
+   },
+   {
+    "id": "key_gold",
+    "ko": "황금 열쇠",
+    "en": "Gold Key",
+    "category": "custom",
+    "file128": "128/key_gold.png",
+    "bytes128": 13245,
+    "roles": [
+     "잠금 해제 · 변경권"
+    ]
+   },
+   {
+    "id": "flame_hot",
+    "ko": "핫타임 불꽃",
+    "en": "Hot Flame",
+    "category": "custom",
+    "file128": "128/flame_hot.png",
+    "bytes128": 13911,
+    "roles": [
+     "본게임 이벤트 칩(핫타임) · 핫타임 ×2"
     ]
    }
   ]
