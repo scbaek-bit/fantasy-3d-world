@@ -346,7 +346,7 @@ W.heroGear = function(){
 /* ---------------- 가방 UI: 장비 탭 ---------------- */
 /* v65(#52187): 가방 탭에 3D 아이콘 — 소지품=가방 토큰 · 장비=검 (장비 창은 가방 아이콘 안으로 통합) */
 const _bagTabIco = (kind) => kind === 'equip'
-  ? '<img class="bag-tab-ico" src="assets/icons/chibi/128/sword.png?v=133" alt="" draggable="false">'
+  ? '<img class="bag-tab-ico" src="assets/icons/chibi/128/sword.png?v=134" alt="" draggable="false">'
   : '<img class="bag-tab-ico" src="assets/ui/hud-icons/hud-bag-128.webp" alt="" draggable="false">';
 const _bagTabsHtml = (active) => '<div class="bag-tabs"><button type="button" class="bag-tab' + (active !== 'equip' ? ' on' : '') + '" data-bag-tab="items">' + _bagTabIco('items') + '소지품</button><button type="button" class="bag-tab' + (active === 'equip' ? ' on' : '') + '" data-bag-tab="equip">' + _bagTabIco('equip') + '장비</button></div>';
 UI._bagTab = 'items';
@@ -364,7 +364,7 @@ UI.renderBag = function(){
 function armorCard(){
   const st = W.equipState(); const on = st.armorOn;
   return '<div class="eq-card r-common armor' + (on ? ' equipped' : '') + '" data-eq-card="armor">' +
-    '<span class="eq-thumb"><img class="chibi-eq-ic" src="assets/icons/chibi/128/leather_armor.png?v=133" alt="" draggable="false"></span>' +
+    '<span class="eq-thumb"><img class="chibi-eq-ic" src="assets/icons/chibi/128/leather_armor.png?v=134" alt="" draggable="false"></span>' +
     '<div class="eq-info"><b>여행자 튜닉</b><span class="eq-rar r-common">기본 갑옷</span>' +
     '<small><span class="eq-delta">' + (on ? '방어 +6 · 체력 +20' : '해제됨 · 가벼운 기본 옷 차림') + '</span></small>' +
     '<small>' + (on ? '몸을 지키는 가벼운 천 갑옷' : '갑옷을 벗고 가볍게 — 3D 모델도 기본 옷으로 바뀌어요') + '</small></div>' +
@@ -376,7 +376,8 @@ function equipHtml(){
   const card = (e) => {
     const eq = st.equip[e.slot] === e.id; const owned = st.owned(e.id); const lv = D.equipLv(e.id); const R = EQ_RARY[e.rarity] || EQ_RARY.common;
     /* v132: 슬롯·티어별 1:1 치비 아이콘 (D.equipIcon) — 보조 9클래스가 전부 round_shield 로 뜨던 오류 완치 */
-    const thumb = 'assets/icons/chibi/128/' + (e.slot === 'weapon' || e.slot === 'shield' ? D.equipIcon(e.id) : 'leather_armor') + '.png?v=133';
+    /* v134: 장비 아이콘 = 실제 손에 든 3D GLB 무기·보조 1:1 렌더 PNG (D.equipIconSrc, GLB 없는 4슬롯은 치비 폴백) */
+    const thumb = (e.slot === 'weapon' || e.slot === 'shield') ? (D.equipIconSrc ? D.equipIconSrc(e.id) : ('assets/icons/chibi/128/' + D.equipIcon(e.id) + '.png?v=134')) : ('assets/icons/chibi/128/leather_armor.png?v=134');
     const b = D.equipBonus(e.id);
     const deltas = [];
     if (b.atk) deltas.push('공격 +' + b.atk);
@@ -407,7 +408,7 @@ function equipHtml(){
     '</div>' +
     '<div class="eq-section"><h5>' + (UI.icon ? UI.icon('armor') : '') + '갑옷 <em>벗으면 가벼운 기본 옷 차림으로 바뀌어요</em></h5><div class="eq-grid">' + armorCard() + '</div></div>' +
     '<div class="eq-section"><h5>' + (UI.icon ? UI.icon('sword') : '') + '무기 <em>해제하면 기본 공격력의 40%로 싸워요</em></h5><div class="eq-grid">' + items.filter(e => e.slot === 'weapon').map(card).join('') + '</div></div>' +
-    '<div class="eq-section"><h5><img class="chibi-eq-ic eq-h-ic" src="assets/icons/chibi/128/royal_crown_helm.png?v=133" alt="" draggable="false">보조 장비 <em>방패·투구·부적으로 방어와 체력을 올려요</em></h5><div class="eq-grid">' + items.filter(e => e.slot === 'shield').map(card).join('') + '</div></div>' +
+    '<div class="eq-section"><h5><img class="chibi-eq-ic eq-h-ic" src="assets/icons/chibi/128/royal_crown_helm.png?v=134" alt="" draggable="false">보조 장비 <em>방패·투구·부적으로 방어와 체력을 올려요</em></h5><div class="eq-grid">' + items.filter(e => e.slot === 'shield').map(card).join('') + '</div></div>' +
     '<div class="eq-foot"><span class="eq-stat" style="flex:1;display:flex;justify-content:center;gap:6px;align-items:center">' + (UI.icon ? UI.icon('coin') : '') + '보유 코인 <b>' + (g.coins || 0) + '</b></span></div>';
 }
 /* v70(#52749): 가방 모달 안에서 바로 보이는 결과 토스트 — 전역 토스트(#toastLayer)는 모달 열림 시 숨김·#hud 스택 아래라 모달 안에 직접 띄운다 */

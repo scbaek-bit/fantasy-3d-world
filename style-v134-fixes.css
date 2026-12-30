@@ -1,0 +1,137 @@
+/* 🐾 큐브 펫 랜드 ?v=134 통합 픽스 — (1) 삼성 인터넷 다크 모드 강제 반전 차단 (2) 본게임 4버튼 아이콘 62~66% 통일 · 점프 jump_spring · 공격=장착 무기 3D · 스킬=직업 스킬 아이콘
+   (3) 접힘 알약 ⌃ 정렬 (4) 여기어때 잘난체 박스 안여백·정렬 (5) 카페 말풍선 z-index 안전 */
+
+/* ================================================================ 1) 다크 모드 강제 반전 차단 (#62322) */
+:root, html, body { color-scheme: light only !important; }
+html, body { background-color: #F5EFE4; }
+html body, html body #hud, html body #cafeUI, html body #arenaUI, html body .v9-modal, html body #arcadeHubModal, html body #actionCluster, html body #v105Quick {
+  color-scheme: light only !important;
+}
+/* HUD 밝은 웜크림 불투명도 보장 (삼성 인터넷 자동 다크가 회색·올리브로 덮지 않게) */
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL .v9-tl-col,
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL .v9-tl-col > .v9-chiprow,
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud,
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #coinChip,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act,
+html body:is(.mode-field,.mode-dungeon) #hud #v105Quick .v105-qslot,
+html body:is(.mode-field,.mode-dungeon) #hud #v105Quick .v105-qtoggle,
+html body:is(.mode-field,.mode-dungeon) #hud #joyBase.v9-joybase,
+html body:is(.mode-field,.mode-dungeon) #hud #joyKnob {
+  color-scheme: light only !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act { background-color: rgba(255, 249, 239, .95) !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL .v9-tl-col > .v9-chiprow { background-color: rgba(255, 249, 239, .95) !important; }
+
+/* ================================================================ 2) 본게임 4버튼 — 원형 대비 64% 정중앙 아이콘 (#62371·#62426·#62383) */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack[data-art]::before,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill[data-art]::before,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnDodge[data-art]::before,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump[data-art]::before {
+  width: 64% !important; height: 64% !important;
+  left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important;
+  background-size: contain !important; background-position: center center !important; background-repeat: no-repeat !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack[data-art]::before { background-image: var(--v134-attack-icon, url('assets/icons/chibi/128/sword.png?v=134')) !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill[data-art]::before { background-image: var(--v125-skill-icon, url('assets/icons/chibi/128/fire_staff.png?v=134')) !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnDodge[data-art]::before { background-image: url('assets/icons/chibi/128/armored_boots.png?v=134') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump[data-art]::before { background-image: url('assets/icons/chibi/128/jump_spring.png?v=134') !important; }
+
+/* ================================================================ 3) 접힘 알약 — 지역 칩 · ⌃ 토글 정중앙 정렬 (#62322-3) */
+html body:is(.mode-field,.mode-dungeon).chips-collapsed:not(.hud-edit) #hud #hudTL .v9-tl-col { height: 44px !important; }
+html body:is(.mode-field,.mode-dungeon).chips-collapsed:not(.hud-edit) #hud #hudTL .v9-tl-col > .v9-chiprow {
+  display: flex !important; align-items: center !important; justify-content: space-between !important;
+  width: 194px !important; height: 44px !important; min-height: 44px !important;
+  padding: 0 6px 0 14px !important; box-sizing: border-box !important; gap: 6px !important;
+  background: rgba(255, 249, 239, .95) !important; border-radius: 999px !important;
+}
+html body:is(.mode-field,.mode-dungeon).chips-collapsed:not(.hud-edit) #hud #hudTL .v9-tl-col > .v9-chiprow #zoneChip { height: 36px !important; min-height: 36px !important; }
+html body:is(.mode-field,.mode-dungeon).chips-collapsed:not(.hud-edit) #hud #hudTL .v9-chiprow #chipsToggle {
+  flex: 0 0 34px !important; width: 34px !important; height: 34px !important; min-width: 34px !important; min-height: 34px !important;
+  margin: 0 !important; align-self: center !important; padding: 0 !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL .v9-chiprow #chipsToggle::before {
+  width: 30px !important; height: 30px !important;
+  background-size: 30px 30px !important; background-position: center center !important;
+}
+
+/* ================================================================ 4) 박스 안여백 · 정렬 (#62302) — 오락실 허브 */
+html body #arcadeHubModal .pity-step {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 4px !important;
+  min-height: 30px !important; padding: 5px 9px !important; line-height: 1.3 !important; border-radius: 999px !important;
+}
+html body #arcadeHubModal .pity-step .ps-th,
+html body #arcadeHubModal .pity-step .ps-label { line-height: 1.3 !important; }
+html body #arcadeHubModal .pity-gauge .pity-steps { gap: 6px !important; padding: 2px 0 !important; }
+html body #arcadeHubModal .v120-stg {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  min-height: 36px !important; padding: 4px 0 !important; line-height: 1.25 !important;
+}
+html body #arcadeHubModal .v98-play,
+html body #arcadeHubModal .v98-map-btn {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 5px !important;
+  min-height: 44px !important; padding: 10px 8px !important; line-height: 1.25 !important;
+}
+html body #arcadeHubModal .v117-theme { padding: 10px 12px !important; border-radius: 14px !important; line-height: 1.3 !important; }
+html body #arcadeHubModal .v117-theme-tx b,
+html body #arcadeHubModal .v117-theme-tx small,
+html body #arcadeHubModal .v117-theme-tx p { line-height: 1.3 !important; }
+html body #arcadeHubModal .v98-info { padding: 4px 2px !important; }
+html body #arcadeHubModal .v98-badge { display: inline-flex !important; align-items: center !important; justify-content: center !important; line-height: 1.25 !important; padding: 3px 8px !important; }
+html body #arcadeHubModal .v98-chip { display: inline-flex !important; align-items: center !important; line-height: 1.3 !important; }
+html body #arcadeHubModal .v98-desc { line-height: 1.4 !important; padding: 2px 2px !important; }
+
+/* — 카페: 효과 배지 · 하단 버튼 — */
+html body #cafeTop3 .ct3-card { padding: 7px 5px 8px !important; gap: 3px !important; }
+html body #cafeTop3 .ct3-badge { min-height: 34px !important; padding: 4px 3px !important; line-height: 1.3 !important; }
+html body #cafeTop3 .ct3-act { padding: 1px 2px 2px !important; line-height: 1.3 !important; }
+html body #cafeUI .cafe-tools { bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important; }
+html body #cafeUI .cafe-tools .cp-btn {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 6px !important;
+  min-height: 44px !important; padding: 9px 12px !important; line-height: 1.25 !important;
+}
+
+/* — 가방 · 장비창: 카드 안여백 · 탭/버튼 정중앙 — */
+html body #bagModal .bag-item { padding: 8px 6px !important; line-height: 1.3 !important; }
+html body #bagModal .bag-item b { margin-top: 2px !important; line-height: 1.3 !important; }
+html body #bagModal .bag-item span { margin-bottom: 2px !important; line-height: 1.25 !important; }
+html body #bagModal .bag-tab { display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 5px !important; padding: 8px 12px !important; line-height: 1.25 !important; }
+html body #bagModal .eq-act { display: inline-flex !important; align-items: center !important; justify-content: center !important; padding: 7px 10px !important; line-height: 1.25 !important; }
+
+/* — 공통 버튼/칩 글자 정중앙 · line-height 1.25~1.3 — */
+html body .v9-btn, html body button.v9-btn, html body .v9-chip, html body .v9-badge { line-height: 1.25 !important; }
+html body #emoteLayer { }
+
+/* ================================================================ 5) 카페 말풍선 z-index 안전 (#62523 · v134-cafe-clean) */
+html body.mode-cafe #cafeTop3 { z-index: 90 !important; }
+
+/* ================================================================ 6) 추가 안여백 — 허브·가방·칩 (v134 게이트 0건) */
+html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-play,
+html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-map-btn {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 5px !important;
+  height: auto !important; min-height: 44px !important; padding: 10px 8px !important; line-height: 1.25 !important; box-sizing: border-box !important;
+}
+html body #arcadeHubModal .v114-hub-link.v98-top-btn { height: auto !important; min-height: 46px !important; line-height: 1.25 !important; padding: 9px 12px !important; }
+html body #arcadeHubModal .arc-sv-modes button, html body #arcadeHubModal .arc-sv-maps button, html body #arcadeHubModal .arc-sv-map { padding: 6px 10px !important; min-height: 32px !important; line-height: 1.25 !important; }
+html body #bagModal .bag-tab { height: auto !important; min-height: 44px !important; }
+html body #bagModal .eq-up { padding: 7px 10px !important; line-height: 1.25 !important; }
+html body .v9-back { height: auto !important; min-height: 38px !important; padding: 8px 12px !important; line-height: 1.25 !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; }
+html body:is(.mode-field,.mode-dungeon) #hudTL :is(.v96-ftueskip,.v96-ftueresume,.v96-storychip) { padding: 6px 12px !important; min-height: 36px !important; line-height: 1.25 !important; }
+
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL .v9-tl-col > .v96-ftueresume,
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL .v9-tl-col > .v96-ftueskip { padding: 8px 14px !important; min-height: 36px !important; box-sizing: border-box !important; }
+html body #bagModal .bag-tab.on::after { bottom: 0 !important; }
+
+/* ================================================================ 7) 360×640 좁은 화면 보정 */
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #v103PubPill,
+html body #hudTL .v103-pub-pill { overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+@media (max-height: 680px) {
+  html body #cafeUI .cafe-tools { gap: 5px !important; }
+  html body #cafeUI .cafe-tools .cp-btn { min-height: 40px !important; padding: 7px 10px !important; }
+  html body #cafeUI .cafe-top3 .ct3-card, html body #cafeTop3 .ct3-card { padding: 6px 4px 7px !important; }
+  html body #cafeTop3 .ct3-badge { font-size: 11px !important; letter-spacing: -.3px !important; padding: 4px 2px !important; }
+  html body #cafeTop3 .ct3-act { font-size: 11px !important; }
+}
+html body #cafeTop3 .ct3-badge { box-sizing: border-box !important; max-width: 100% !important; }
+html body #cafeTop3 .ct3-card { box-sizing: border-box !important; min-width: 0 !important; }
+html body #cafeTop3 .ct3-act { max-width: 100% !important; overflow: hidden !important; text-overflow: ellipsis !important; }

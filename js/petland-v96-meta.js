@@ -205,9 +205,9 @@ document.addEventListener('click', (e) => {
 const I3 = {
   coin: 'assets/icons/chibi/128/coin.png', candy: 'assets/icons/chibi/128/evo_candy.png',
   ticket: 'assets/icons/chibi/128/gacha_ticket.png', arcade: 'assets/icons/chibi/128/arcade_ticket.png',
-  gem: 'assets/icons/chibi/128/gem.png', crown: 'assets/icons/chibi/128/gold_candy.png?v=133',
+  gem: 'assets/icons/chibi/128/gem.png', crown: 'assets/icons/chibi/128/gold_candy.png?v=134',
   egg: 'assets/icons/chibi/128/egg.png', sword: 'assets/icons/chibi/128/sword.png',
-  scroll: 'assets/icons/chibi/128/upgrade_stone.png?v=133', furniture: 'assets/icons/chibi/128/furniture_gift.png?v=133', shop: 'assets/artpack/milestones/harvest_basket.webp',
+  scroll: 'assets/icons/chibi/128/upgrade_stone.png?v=134', furniture: 'assets/icons/chibi/128/furniture_gift.png?v=134', shop: 'assets/artpack/milestones/harvest_basket.webp',
   pass: 'assets/artpack/milestones/champion_medal.webp', gift: 'assets/artpack/milestones/puzzle_crown.webp'
 };
 function i3(k){ return '<img class="v96-i3d" src="' + (I3[k] || I3.coin) + '" alt="" draggable="false" loading="lazy">'; }
@@ -446,7 +446,7 @@ V96.loginInfo = function(){
   return { day: S.loginDay || 0, claimedToday, claimable: !claimedToday && (S.loginDay || 0) < 7, today };
 };
 /* v50(#48770·#48782): 7일 출석 — 검정 테두리 박스 → 반투명 화이트 유리 카드 + 보유 3D 컬러 아이콘(DAY1~6 3×2, DAY7 와이드) */
-const _LG_IMG = { 1: 'assets/icons/chibi/128/coin.png', 2: 'assets/icons/chibi/128/evo_candy.png', 3: 'assets/icons/chibi/128/gacha_ticket.png', 4: 'assets/icons/chibi/128/arcade_ticket.png', 5: 'assets/icons/chibi/128/gem.png', 6: 'assets/icons/chibi/128/gold_candy.png?v=133', 7: 'assets/icons/chibi/128/egg.png' };
+const _LG_IMG = { 1: 'assets/icons/chibi/128/coin.png', 2: 'assets/icons/chibi/128/evo_candy.png', 3: 'assets/icons/chibi/128/gacha_ticket.png', 4: 'assets/icons/chibi/128/arcade_ticket.png', 5: 'assets/icons/chibi/128/gem.png', 6: 'assets/icons/chibi/128/gold_candy.png?v=134', 7: 'assets/icons/chibi/128/egg.png' };
 V96.openLogin = function(){
   const S = D.game.shop; const li = V96.loginInfo();
   const body = '<div class="v96-login-top"><b>7일 연속 출석 보상</b><span>매일 1회 · 하루 1칸씩 열려요</span>' + (li.claimedToday ? '<em>오늘 보상 완료! 내일 또 오세요</em>' : '') + '</div>' +

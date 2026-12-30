@@ -28,8 +28,8 @@
   "armor": 16,
   "files128": 48,
   "files256": 3,
-  "custom": 108,
-  "totalAll": 156
+  "custom": 109,
+  "totalAll": 157
  },
  "categories": {
   "melee": "근접 무기",
@@ -1019,7 +1019,7 @@
   }
  ],
  "customIcons": {
-  "count": 108,
+  "count": 109,
   "source": "AI-generated custom set (images CLI) in the exact style of this 48-icon pack, 2026-12-30 (v123 12종 + v129 arcade_machine 1종 + v130 HUD 7종 + v131 UI·아이템 22종) + v132 31종(mini8 8 · mini7 7 · sea-cafe8 8 · gear8 8) + v133 35종(core8 8 · cafe11 11 · fish8 8 · legend8 8)",
   "style": "flat vector chibi — bold clean black outlines, bright saturated colors, simple 2-tone cel-shading + 1 glossy highlight; 128x128 RGBA transparent PNG, content max dim 108px (84%) centered, corner alpha 0",
   "sizes": {
@@ -2297,6 +2297,17 @@
     "roles": [
      "전설 보조 장비 EQUIP_ART",
      "상점·가방 신화 장비"
+    ]
+   },
+   {
+    "id": "jump_spring",
+    "ko": "점프 스프링",
+    "en": "Jump Spring",
+    "category": "custom",
+    "file128": "128/jump_spring.png",
+    "bytes128": 17326,
+    "roles": [
+     "점프 버튼 #btnJump (황금 코일 + 민트 점프 패드)"
     ]
    }
   ]

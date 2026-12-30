@@ -162,7 +162,10 @@ UI.updateEmotes = function(dt){
     const _bw = (b.el.offsetWidth || 120) * 0.6 + 8, _bh = (b.el.offsetHeight || 40) + 8;
     const _bmode = (D.app && D.app.mode) || '';
     const _bmaxY = (_bmode === 'field' || _bmode === 'dungeon') ? Math.min(Hd * 0.80, Hd - 210) : Hd * 0.80;
-    sx = Math.min(Wd - _bw, Math.max(_bw, sx)); sy = Math.min(_bmaxY, Math.max(Hd * 0.10 + _bh, sy));
+    let _bminY = Hd * 0.10 + _bh;
+    /* v134: 카페 말풍선(어서 오세요, 주인님!)이 인기 3 카드·메뉴판을 스치지 않게 그 아래로 클램프 */
+    if (_bmode === 'cafe') { try { let bot = 0; const ct = document.getElementById('cafeTop3'); if (ct && ct.offsetParent) bot = Math.max(bot, ct.getBoundingClientRect().bottom); const mb = document.getElementById('cafeMenuBoard'); if (mb && mb.offsetParent) bot = Math.max(bot, mb.getBoundingClientRect().bottom); if (bot > 0) _bminY = Math.max(_bminY, bot + _bh + 12); } catch (e) {} }
+    sx = Math.min(Wd - _bw, Math.max(_bw, sx)); sy = Math.min(_bmaxY, Math.max(_bminY, sy));
     const pop = 1 + 0.18 * Math.sin(Math.min(1, b.t / 0.2) * Math.PI); const out = b.t > b.dur - 0.25 ? (b.dur - b.t) / 0.25 : 1;
     b.el.style.transform = 'translate(-50%,-100%) translate(' + sx.toFixed(0) + 'px,' + sy.toFixed(0) + 'px) scale(' + (pop * out).toFixed(2) + ')';
     b.el.style.opacity = (v.z < 1 ? Math.min(1, b.t / 0.1) * out : 0).toFixed(2);
@@ -283,11 +286,18 @@ D.COMBAT_ART=Object.freeze({
 });
 function updateCombatArt(cls,def){
   const art=D.COMBAT_ART[cls],atk=$('#btnAttack'),sk=$('#btnSkill');
-  if(atk&&sk&&atk.dataset.artClass!==cls){
-    atk.dataset.artClass=cls;
-    for(const [btn,img,src] of [[atk,$('#hudAttackArt'),art?.attack],[sk,$('#hudSkillArt'),art?.skill]]){
-      if(src){btn.dataset.art=cls;if(img)img.src=src;}else delete btn.dataset.art;
-    }
+  if(!atk||!sk) return;
+  /* v134: 공격 버튼 = 현재 장착 무기의 3D GLB 1:1 렌더 아이콘 · 스킬 버튼 = 직업 고유 스킬 아이콘(D.SKILL_ICON, v125-hud 가 반영) — 두 버튼 모두 칼 금지 */
+  let wid=cls+'_w0'; try{ const st=W.equipState?W.equipState():null; if(st&&st.equip&&st.equip.weapon) wid=st.equip.weapon; }catch(e){}
+  const wsrc=atk.dataset.artClass===cls&&atk.dataset.artWeapon===wid?null:((D.equipIconSrc?D.equipIconSrc(wid):(art&&art.attack))||(art&&art.attack));
+  const skIconId=(D.SKILL_ICON&&D.SKILL_ICON[cls])||null;
+  const ssrc=skIconId?('assets/icons/chibi/128/'+skIconId+'.png?v=134'):(art&&art.skill);
+  const key=cls+'|'+wsrc+'|'+ssrc;
+  if(atk.dataset.artKey!==key){
+    atk.dataset.artKey=key; atk.dataset.artClass=cls; atk.dataset.artWeapon=wid;
+    const aw=(D.equipIconSrc?D.equipIconSrc(wid):(art&&art.attack));
+    if(aw){atk.dataset.art=cls; const ai=$('#hudAttackArt'); if(ai)ai.src=aw; if(atk.style&&atk.style.setProperty)atk.style.setProperty('--v134-attack-icon','url("'+aw+'")');}else delete atk.dataset.art;
+    if(ssrc){sk.dataset.art=cls; const si=$('#hudSkillArt'); if(si)si.src=ssrc; if(sk.style&&sk.style.setProperty)sk.style.setProperty('--v125-skill-icon','url("'+ssrc+'")');}else delete sk.dataset.art;
     sk.setAttribute('aria-label',(def?.skill||'스킬')+' · 길게 눌러 펫 스킬 선택');
     sk.title=(def?.skill||'스킬')+' · 길게 눌러 펫 스킬 선택';
   }
@@ -946,7 +956,7 @@ function creatorRunNameCheck(){
 const CREATOR_GUARD_MS = 450; let creatorOpenedAt = 0; UI._creatorOpenedAt = 0;
 const creatorGuard = () => performance.now() - UI._creatorOpenedAt < CREATOR_GUARD_MS;
 // v85: 캐릭터 선택 무기 아이콘 — 단색 선 SVG 제거, 12클래스 3D WebP 무기(D.COMBAT_ART.attack)로 통일
-const crWeaponIcon=c=>{const _wa=(D.COMBAT_ART&&D.COMBAT_ART[c.cls]&&D.COMBAT_ART[c.cls].attack);return _wa?'<img class="cr-wpn-3d" src="'+_wa+'?v=133" alt="" draggable="false">':(UI.icon?UI.icon(c.icon||'sword'):'');};
+const crWeaponIcon=c=>{const _wa=(D.equipIconSrc?D.equipIconSrc(c.cls+'_w0'):((D.COMBAT_ART&&D.COMBAT_ART[c.cls]&&D.COMBAT_ART[c.cls].attack)?(D.COMBAT_ART[c.cls].attack+'?v=134'):''));return _wa?'<img class="cr-wpn-3d" src="'+_wa+'" alt="" draggable="false">':(UI.icon?UI.icon(c.icon||'sword'):'');};
 /* v54(#49984): 12클래스 전부 3D 컬러 메달리온 아트 (기존 스타터 3 + 신규 9) — 단색 선 SVG 금지 */
 const CR_CLASS_ART = Object.assign({}, D.STARTER_PORTRAITS || {}, {
   barbarian:'assets/artpack/survival-aqua/typhoon_axes.webp',

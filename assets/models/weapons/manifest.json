@@ -1,0 +1,5981 @@
+{
+ "schema": "fantasy3d.weapons-pack/v1",
+ "generatedAt": "2026-12-30T21:56:54+09:00",
+ "branch": "dev/pickle-v134-weapons-3d-pack",
+ "base": {
+  "branch": "main",
+  "commit": "a5deb7ff5cc230fb22babbb64270a42005292901",
+  "version": "?v=132"
+ },
+ "purpose": "CUBE PET LAND ?v=134 — Quaternius CC0 3D 무기·RPG 아이템 GLB 팩(검/도끼/창/활/지팡이/완드/방패/단검/망치/낫/포션) + 12클래스 w0/w1/w2/s0/s1 매핑. 에셋 전용 브랜치(JS/CSS 무수정).",
+ "license": [
+  {
+   "pack": "Quaternius — Medieval Weapons Pack (Modular Weapons Pack)",
+   "author": "Quaternius",
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "officialPage": "https://quaternius.com/packs/medievalweapons.html",
+   "verifiedFrom": "trebeljahr/quaternius-showcase LICENSES.md line 26: | medieval_weapons_pack | Modular Weapons Pack | CC0-1.0 | https://quaternius.com/packs/medievalweapons.html"
+  },
+  {
+   "pack": "Quaternius — Ultimate RPG Pack",
+   "author": "Quaternius",
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "officialPage": "https://quaternius.com/packs/ultimaterpg.html",
+   "verifiedFrom": "trebeljahr/quaternius-showcase LICENSES.md line 36: | rpg_items_pack | Ultimate RPG Pack | CC0-1.0 | https://quaternius.com/packs/ultimaterpg.html"
+  },
+  {
+   "pack": "KayKit — Fantasy Weapons Bits 1.0",
+   "author": "Kay Lousberg",
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "officialPage": "https://kaylousberg.itch.io/fantasy-weapons-bits",
+   "verifiedFrom": "npm @v12-engine/assets@0.5.0 groups/weapon-bits/CREDITS.md: Licence CC0-1.0; itch.io page asset license Creative Commons Zero v1.0 Universal"
+  }
+ ],
+ "source": {
+  "quaternius": {
+   "mirror": "https://github.com/trebeljahr/quaternius-showcase",
+   "paths": [
+    "public/glb/medieval_weapons_pack/",
+    "public/glb/rpg_items_pack/"
+   ],
+   "rawBase": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/"
+  },
+  "kaykit": {
+   "mirror": "npm @v12-engine/assets@0.5.0 (Apache-2.0 AND CC0-1.0)",
+   "path": "groups/weapon-bits/models/weapon-bits/",
+   "cdn": "https://cdn.jsdelivr.net/npm/@v12-engine/assets@0.5.0/groups/weapon-bits/models/weapon-bits/",
+   "note": "미러가 텍스처를 512px WebP로 줄임(Credits 명기). EXT_texture_webp + KHR_mesh_quantization 사용 → lib/GLTFLoader.js r149가 둘 다 지원함을 확인."
+  },
+  "retrievedAt": "2026-12-30"
+ },
+ "processing": {
+  "modified": false,
+  "note": "원본 GLB 바이트 그대로 복사(재인코딩·압축 없음). 총 6.21MB로 모바일 예산 내. 정적 메시(애니메이션·스킨 0)."
+ },
+ "totals": {
+  "files": 161,
+  "bytes": 6513508,
+  "megabytes": 6.21,
+  "triangles": 138519,
+  "packs": {
+   "medieval_weapons_pack": {
+    "files": 24,
+    "bytes": 1431292,
+    "triangles": 25509,
+    "textures": 0
+   },
+   "rpg_items_pack": {
+    "files": 106,
+    "bytes": 4142088,
+    "triangles": 90861,
+    "textures": 0
+   },
+   "kaykit_weapon_bits": {
+    "files": 31,
+    "bytes": 940128,
+    "triangles": 22149,
+    "textures": 31
+   }
+  },
+  "categories": {
+   "기타": {
+    "count": 23,
+    "bytes": 814500
+   },
+   "포션": {
+    "count": 22,
+    "bytes": 731920
+   },
+   "검": {
+    "count": 14,
+    "bytes": 561312
+   },
+   "도끼": {
+    "count": 10,
+    "bytes": 605544
+   },
+   "활": {
+    "count": 10,
+    "bytes": 565700
+   },
+   "수정": {
+    "count": 10,
+    "bytes": 146420
+   },
+   "방패": {
+    "count": 8,
+    "bytes": 395340
+   },
+   "책": {
+    "count": 8,
+    "bytes": 257096
+   },
+   "망치": {
+    "count": 7,
+    "bytes": 474880
+   },
+   "반지": {
+    "count": 7,
+    "bytes": 141536
+   },
+   "단검": {
+    "count": 6,
+    "bytes": 206516
+   },
+   "화살": {
+    "count": 5,
+    "bytes": 80044
+   },
+   "방어구": {
+    "count": 5,
+    "bytes": 207992
+   },
+   "장갑": {
+    "count": 5,
+    "bytes": 106532
+   },
+   "창": {
+    "count": 3,
+    "bytes": 160480
+   },
+   "가방": {
+    "count": 3,
+    "bytes": 312240
+   },
+   "상자": {
+    "count": 3,
+    "bytes": 323112
+   },
+   "화폐": {
+    "count": 3,
+    "bytes": 78796
+   },
+   "목걸이": {
+    "count": 3,
+    "bytes": 170172
+   },
+   "투척": {
+    "count": 2,
+    "bytes": 31588
+   },
+   "지팡이": {
+    "count": 2,
+    "bytes": 47536
+   },
+   "낫": {
+    "count": 1,
+    "bytes": 75252
+   },
+   "완드": {
+    "count": 1,
+    "bytes": 19000
+   }
+  }
+ },
+ "conventions": {
+  "orientation": "glTF 2.0 Y-up. Quaternius 원본은 FBX(Z-up)→노드 -90° X 회전으로 Y-up 변환됨 — three.js GLTFLoader가 그대로 처리.",
+  "pivot": "대부분 무기 손잡이/가드 부근이 원점(검: y −0.8~+4.6 등). 캐릭터 손 본에 붙일 때 maxDim 기준 스케일 후 손목 위치를 피벗 보정해야 함.",
+  "units": "Quaternius medieval: 검 5.4·창 9.7유닛(스케일 100× 원본). Quaternius rpg_items: 0.6~2.3유닛. KayKit: 검 1.8·창 3.1·방패 1.0~1.3유닛(미터 근사). suggestedScale = 목표 길이(m) / maxDim.",
+  "materials": "Quaternius 2팩은 텍스처 0 — 재질별 baseColorFactor 단색(Steel #959aa0·DarkSteel #7f7f75·LightWood #795239·DarkWood #654430·Gold #b4a564·LightGold #d0be73 등). KayKit는 1024 아틀라스 1장(미러 512 WebP) 공유.",
+  "potionLiquid": "rpg_items_pack 물약 Filled의 액체 재질은 이름(Liquid_Red/Yellow/Green/Magenta/Cyan)만 있고 baseColorFactor가 회색 0.8로 비어 있음 → 런타임에서 재질 이름으로 틴트하지 않으면 전부 회색으로 보인다.",
+  "potions": "Empty/Filled 쌍 11종. Empty는 액체 메시 자체가 없음."
+ },
+ "files": [
+  {
+   "id": "medieval_weapons_pack/Arrow",
+   "pack": "medieval_weapons_pack",
+   "file": "Arrow.glb",
+   "path": "assets/models/weapons/medieval_weapons_pack/Arrow.glb",
+   "category": "화살",
+   "categoryEn": "arrow",
+   "nameKo": "붉은 깃 화살",
+   "silhouette": "붉은 깃·나무 자루·강철 촉의 화살",
+   "mainColors": [
+    "#a0343f",
+    "#795239",
+    "#959aa0"
+   ],
+   "bytes": 16828,
+   "sha256": "f9a2bef6b536abd78a3fac5cc768fbded5e6c431811f774e35e262be7018e7db",
+   "triangles": 224,
+   "materials": 4,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.274,
+    0.238,
+    2.734
+   ],
+   "maxDim": 2.734,
+   "note": ""
+  },
+  {
+   "id": "medieval_weapons_pack/Axe",
+   "pack": "medieval_weapons_pack",
+   "file": "Axe.glb",
+   "path": "assets/models/weapons/medieval_weapons_pack/Axe.glb",
+   "category": "도끼",
+   "categoryEn": "axe",
+   "nameKo": "한손 전투 도끼",
+   "silhouette": "외날 강철 도끼날 + 가죽 감개 자루",
+   "mainColors": [
+    "#7f7f75",
+    "#654430"
+   ],
+   "bytes": 63764,
+   "sha256": "6bf561bb3d4c1d1cfbc32d925f2afb47fa06b1ddabe180426d4cc4d3cfd12ee1",
+   "triangles": 1130,
+   "materials": 4,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    1.171,
+    5.26,
+    0.248
+   ],
+   "maxDim": 5.26,
+   "note": ""
+  },
+  {
+   "id": "medieval_weapons_pack/Axe_Double",
+   "pack": "medieval_weapons_pack",
+   "file": "Axe_Double.glb",
+   "path": "assets/models/weapons/medieval_weapons_pack/Axe_Double.glb",
+   "category": "도끼",
+   "categoryEn": "axe",
+   "nameKo": "양손 쌍날 도끼",
+   "silhouette": "양쪽으로 뻗은 쌍날 강철 도끼머리",
+   "mainColors": [
+    "#7f7f75",
+    "#654430"
+   ],
+   "bytes": 101596,
+   "sha256": "932421cd009c116bd97c9b97f6fde87631a879975f8370d43b25054d4e771458",
+   "triangles": 1892,
+   "materials": 4,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    2.062,
+    6.353,
+    0.261
+   ],
+   "maxDim": 6.353,
+   "note": ""
+  },
+  {
+   "id": "medieval_weapons_pack/Axe_Small",
+   "pack": "medieval_weapons_pack",
+   "file": "Axe_Small.glb",
+   "path": "assets/models/weapons/medieval_weapons_pack/Axe_Small.glb",
+   "category": "도끼",
+   "categoryEn": "axe",
+   "nameKo": "손도끼",
+   "silhouette": "작은 외날 도끼 + 짧은 갈색 자루",
+   "mainColors": [
+    "#7f7f75",
+    "#654430"
+   ],
+   "bytes": 54740,
+   "sha256": "62a45672638b821ffc1a9398a4954be3c1a84c891efc35fbf4d166c7fd175f81",
+   "triangles": 964,
+   "materials": 4,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    1.171,
+    2.956,
+    0.248
+   ],
+   "maxDim": 2.956,
+   "note": ""
+  },
+  {
+   "id": "medieval_weapons_pack/Bow_Evil",
+   "pack": "medieval_weapons_pack",
+   "file": "Bow_Evil.glb",
+   "path": "assets/models/weapons/medieval_weapons_pack/Bow_Evil.glb",
+   "category": "활",
+   "categoryEn": "bow",
+   "nameKo": "흑혈 단궁",
+   "silhouette": "검붉은 가시 달린 곡궁",
+   "mainColors": [
+    "#a0343f",
+    "#2c2625"
+   ],
+   "bytes": 44556,
+   "sha256": "7406211a4acbf2663816f63fac396bee1c51457fc1829ba0c3631eca43008127",
+   "triangles": 772,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    1.556,
+    5.689,
+    0.231
+   ],
+   "maxDim": 5.689,
+   "note": "어둠/흑마법 계열"
+  },
+  {
+   "id": "medieval_weapons_pack/Bow_Golden",
+   "pack": "medieval_weapons_pack",
+   "file": "Bow_Golden.glb",
+   "path": "assets/models/weapons/medieval_weapons_pack/Bow_Golden.glb",
+   "category": "활",
+   "categoryEn": "bow",
+   "nameKo": "황금 활",
+   "silhouette": "금빛 장식 활 + 흰 시위",
+   "mainColors": [
+    "#b4a564",
+    "#d0be73"
+   ],
+   "bytes": 45448,
+   "sha256": "e20a1ffe6ee31e69c50cebe87f9bf9b4c5e84a9e28f24505075a1a38267b06a3",
+   "triangles": 776,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    1.58,
+    5.437,
+    0.243
+   ],
+   "maxDim": 5.437,
+   "note": ""
+  },
+  {
+   "id": "medieval_weapons_pack/Bow_Wooden",
+   "pack": "medieval_weapons_pack",
+   "file": "Bow_Wooden.glb",
+   "path": "assets/models/weapons/medieval_weapons_pack/Bow_Wooden.glb",
+   "category": "활",
+   "categoryEn": "bow",
+   "nameKo": "목제 장궁",
+   "silhouette": "갈색 목제 곡궁 + 흰 시위",
+   "mainColors": [
+    "#654430",
+    "#d1d1d1"
+   ],
+   "bytes": 42668,
+   "sha256": "70b781f976324b3f698cca5c6406e67c90ab44a9d1dfa80929f0dd3b56f2e26b",
+   "triangles": 728,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    1.468,
+    5.437,
+    0.243
+   ],
+   "maxDim": 5.437,
+   "note": ""
+  },
+  {
+   "id": "medieval_weapons_pack/Bow_Wooden2",
+   "pack": "medieval_weapons_pack",
+   "file": "Bow_Wooden2.glb",
+   "path": "assets/models/weapons/medieval_weapons_pack/Bow_Wooden2.glb",
+   "category": "활",
+   "categoryEn": "bow",
+   "nameKo": "목제 장궁 II",
+   "silhouette": "갈색 목제 곡궁(굽음 변형)",
+   "mainColors": [
+    "#654430",
+    "#d1d1d1"
+   ],
+   "bytes": 39308,
+   "sha256": "1d20495bc81ac76cac03e7da08695fab81b374c17370da4ec8e51bbe3668ee5d",
+   "triangles": 664,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    1.468,
+    5.437,
+    0.243
+   ],
+   "maxDim": 5.437,
+   "note": "Bow_Wooden과 실루엣 유사·굽힘만 다름"
+  },
+  {
+   "id": "medieval_weapons_pack/Claymore",
+   "pack": "medieval_weapons_pack",
+   "file": "Claymore.glb",
+   "path": "assets/models/weapons/medieval_weapons_pack/Claymore.glb",
+   "category": "검",
+   "categoryEn": "sword",
+   "nameKo": "클레이모어",
+   "silhouette": "넓은 양손 대검 — 어두운 강철 + 붉은 날 라인",
+   "mainColors": [
+    "#7f7f75",
+    "#a0343f"
+   ],
+   "bytes": 54980,
+   "sha256": "a3ea019a6ac39dfdffd90f115e480122deffea802a120a5a842c165085f5be89",
+   "triangles": 1031,
+   "materials": 5,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.978,
+    6.595,
+    0.271
+   ],
+   "maxDim": 6.595,
+   "note": ""
+  },
+  {
+   "id": "medieval_weapons_pack/Dagger",
+   "pack": "medieval_weapons_pack",
+   "file": "Dagger.glb",
+   "path": "assets/models/weapons/medieval_weapons_pack/Dagger.glb",
+   "category": "단검",
+   "categoryEn": "dagger",
+   "nameKo": "곡도 단검",
+   "silhouette": "어두운 강철 곡선 단검 + 갈색 손잡이",
+   "mainColors": [
+    "#7f7f75",
+    "#654430"
+   ],
+   "bytes": 43740,
+   "sha256": "7b9a26d5c5b1f267669c476cbd801af5ff10cede7610cbee28994efe3d254266",
+   "triangles": 726,
+   "materials": 5,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.558,
+    2.608,
+    0.208
+   ],
+   "maxDim": 2.608,
+   "note": ""
+  },
+  {
+   "id": "medieval_weapons_pack/Dagger_2",
+   "pack": "medieval_weapons_pack",
+   "file": "Dagger_2.glb",
+   "path": "assets/models/weapons/medieval_weapons_pack/Dagger_2.glb",
+   "category": "단검",
+   "categoryEn": "dagger",
+   "nameKo": "금가드 단검",
+   "silhouette": "직선 강철 단검 + 황금 십자 가드",
+   "mainColors": [
+    "#7f7f75",
+    "#b4a564"
+   ],
+   "bytes": 40368,
+   "sha256": "d3f6af0b5b7192cbaf785cabce58df68d85166470ce9616f87f166980f064068",
+   "triangles": 736,
+   "materials": 5,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.644,
+    3.106,
+    0.256
+   ],
+   "maxDim": 3.106,
+   "note": ""
+  },
+  {
+   "id": "medieval_weapons_pack/Hammer_Double",
+   "pack": "medieval_weapons_pack",
+   "file": "Hammer_Double.glb",
+   "path": "assets/models/weapons/medieval_weapons_pack/Hammer_Double.glb",
+   "category": "망치",
+   "categoryEn": "mace",
+   "nameKo": "양두 전투 망치",
+   "silhouette": "양쪽에 큰 강철 타격면이 달린 장병 망치",
+   "mainColors": [
+    "#7f7f75",
+    "#654430"
+   ],
+   "bytes": 105748,
+   "sha256": "5ebe511952f2f7806cce9f2e586742c6744b140f008b37c57bf1b723c04809cc",
+   "triangles": 1918,
+   "materials": 4,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    2.217,
+    4.971,
+    0.806
+   ],
+   "maxDim": 4.971,
+   "note": ""
+  },
+  {
+   "id": "medieval_weapons_pack/Hammer_Small",
+   "pack": "medieval_weapons_pack",
+   "file": "Hammer_Small.glb",
+   "path": "assets/models/weapons/medieval_weapons_pack/Hammer_Small.glb",
+   "category": "망치",
+   "categoryEn": "mace",
+   "nameKo": "한손 철퇴 망치",
+   "silhouette": "작은 강철 망치 머리 + 갈색 자루",
+   "mainColors": [
+    "#7f7f75",
+    "#654430"
+   ],
+   "bytes": 82540,
+   "sha256": "aa313ac5b683dee8f75fbfd4f391ad44b762ce1c8598808cae9b22f601340d3c",
+   "triangles": 1474,
+   "materials": 4,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    1.487,
+    4.33,
+    0.806
+   ],
+   "maxDim": 4.33,
+   "note": ""
+  },
+  {
+   "id": "medieval_weapons_pack/Scythe",
+   "pack": "medieval_weapons_pack",
+   "file": "Scythe.glb",
+   "path": "assets/models/weapons/medieval_weapons_pack/Scythe.glb",
+   "category": "낫",
+   "categoryEn": "scythe",
+   "nameKo": "대낫",
+   "silhouette": "검은 강철 낫날 + 구불구불한 어두운 나무 자루",
+   "mainColors": [
+    "#2c2625",
+    "#654430"
+   ],
+   "bytes": 75252,
+   "sha256": "e3c710901b23224e5dd7b6555e40d2c3e6f044f1c67e5cd0afe66549408a198b",
+   "triangles": 1310,
+   "materials": 4,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    3.029,
+    5.582,
+    0.277
+   ],
+   "maxDim": 5.582,
+   "note": ""
+  },
+  {
+   "id": "medieval_weapons_pack/Shield_Celtic_Golden",
+   "pack": "medieval_weapons_pack",
+   "file": "Shield_Celtic_Golden.glb",
+   "path": "assets/models/weapons/medieval_weapons_pack/Shield_Celtic_Golden.glb",
+   "category": "방패",
+   "categoryEn": "shield",
+   "nameKo": "켈트 금장 방패",
+   "silhouette": "방패형(히터) 청록 판 + 금장 테두리 + 중앙 초록 보석",
+   "mainColors": [
+    "#83adb4",
+    "#b4a564",
+    "#4fb46d"
+   ],
+   "bytes": 47584,
+   "sha256": "189ae922fd481230b35042676a6b4a081fc078fc2ddebcf0b0094374b87af236",
+   "triangles": 832,
+   "materials": 4,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    2.099,
+    4.28,
+    1.413
+   ],
+   "maxDim": 4.28,
+   "note": ""
+  },
+  {
+   "id": "medieval_weapons_pack/Shield_Heater",
+   "pack": "medieval_weapons_pack",
+   "file": "Shield_Heater.glb",
+   "path": "assets/models/weapons/medieval_weapons_pack/Shield_Heater.glb",
+   "category": "방패",
+   "categoryEn": "shield",
+   "nameKo": "히터 방패",
+   "silhouette": "강철 테두리 + 갈색 나무 판 히터 실드",
+   "mainColors": [
+    "#7f7f75",
+    "#654430"
+   ],
+   "bytes": 97820,
+   "sha256": "457649d10c3e29555814ee796a6aa90f2a8f5bab33240ffd23f327de32c6ebe3",
+   "triangles": 1948,
+   "materials": 4,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    2.005,
+    2.564,
+    0.597
+   ],
+   "maxDim": 2.564,
+   "note": ""
+  },
+  {
+   "id": "medieval_weapons_pack/Shield_Heater_2",
+   "pack": "medieval_weapons_pack",
+   "file": "Shield_Heater_2.glb",
+   "path": "assets/models/weapons/medieval_weapons_pack/Shield_Heater_2.glb",
+   "category": "방패",
+   "categoryEn": "shield",
+   "nameKo": "흑철 히터 방패",
+   "silhouette": "어두운 강철 테두리 + 짙은 갈색 판 히터 실드",
+   "mainColors": [
+    "#7f7f75",
+    "#4c4340"
+   ],
+   "bytes": 63424,
+   "sha256": "0421c6a6bcca2cdd5a18f72f6436e5679a423744979c6019b60bb3139347180f",
+   "triangles": 1272,
+   "materials": 4,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    2.005,
+    2.564,
+    0.599
+   ],
+   "maxDim": 2.564,
+   "note": ""
+  },
+  {
+   "id": "medieval_weapons_pack/Shield_Round",
+   "pack": "medieval_weapons_pack",
+   "file": "Shield_Round.glb",
+   "path": "assets/models/weapons/medieval_weapons_pack/Shield_Round.glb",
+   "category": "방패",
+   "categoryEn": "shield",
+   "nameKo": "나무 원형 방패",
+   "silhouette": "원형 갈색 나무 판 + 강철 테 + 중앙 철제 보스",
+   "mainColors": [
+    "#654430",
+    "#959aa0"
+   ],
+   "bytes": 60448,
+   "sha256": "562d6101149ff5fe33cbb46e3ea2dd91542421da89ab9a41e9ab9a0dde5fc3ca",
+   "triangles": 1056,
+   "materials": 4,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    2.0,
+    2.0,
+    0.604
+   ],
+   "maxDim": 2.0,
+   "note": ""
+  },
+  {
+   "id": "medieval_weapons_pack/Shield_Round_2",
+   "pack": "medieval_weapons_pack",
+   "file": "Shield_Round_2.glb",
+   "path": "assets/models/weapons/medieval_weapons_pack/Shield_Round_2.glb",
+   "category": "방패",
+   "categoryEn": "shield",
+   "nameKo": "원형 방패 II",
+   "silhouette": "원형 목제 방패 — 갈색/강철 체크무늬 판 + 강철 테",
+   "mainColors": [
+    "#654430",
+    "#a4a8b0"
+   ],
+   "bytes": 69492,
+   "sha256": "d84f41cd0eb8dd77089b82fdf5a9ee3b6ced7d0e8e0ee05711113d2ccd640c39",
+   "triangles": 1204,
+   "materials": 5,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    2.0,
+    2.0,
+    0.604
+   ],
+   "maxDim": 2.0,
+   "note": ""
+  },
+  {
+   "id": "medieval_weapons_pack/Spear",
+   "pack": "medieval_weapons_pack",
+   "file": "Spear.glb",
+   "path": "assets/models/weapons/medieval_weapons_pack/Spear.glb",
+   "category": "창",
+   "categoryEn": "spear",
+   "nameKo": "장창",
+   "silhouette": "긴 갈색 자루 + 강철 잎사귀 창끝 (전체 길이 9.7유닛)",
+   "mainColors": [
+    "#654430",
+    "#7f7f75"
+   ],
+   "bytes": 69892,
+   "sha256": "782d0df743960a7e5151e646be151272a30d3ed3698af4b7d1b713c41cc445f0",
+   "triangles": 1202,
+   "materials": 4,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.53,
+    9.717,
+    0.325
+   ],
+   "maxDim": 9.717,
+   "note": "세트 최장 모델 — 스케일 보정 필수"
+  },
+  {
+   "id": "medieval_weapons_pack/Sword",
+   "pack": "medieval_weapons_pack",
+   "file": "Sword.glb",
+   "path": "assets/models/weapons/medieval_weapons_pack/Sword.glb",
+   "category": "검",
+   "categoryEn": "sword",
+   "nameKo": "강철 한손검",
+   "silhouette": "직선 강철 검신 + 십자 가드 + 갈색 그립",
+   "mainColors": [
+    "#7f7f75",
+    "#654430"
+   ],
+   "bytes": 48384,
+   "sha256": "c70d6eb917b8a740727e238e28b8c7d1a87dd1ee47d77faf6e5b78227039f28c",
+   "triangles": 872,
+   "materials": 5,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    1.142,
+    5.453,
+    0.261
+   ],
+   "maxDim": 5.453,
+   "note": ""
+  },
+  {
+   "id": "medieval_weapons_pack/Sword_2",
+   "pack": "medieval_weapons_pack",
+   "file": "Sword_2.glb",
+   "path": "assets/models/weapons/medieval_weapons_pack/Sword_2.glb",
+   "category": "검",
+   "categoryEn": "sword",
+   "nameKo": "곡선 한손검",
+   "silhouette": "끝이 살짝 굽은 강철 검신",
+   "mainColors": [
+    "#7f7f75",
+    "#654430"
+   ],
+   "bytes": 54156,
+   "sha256": "eb3e9037c0579e2f05662442da58b8998541f6b07c460182930fe3dab8dbbccd",
+   "triangles": 942,
+   "materials": 5,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    1.218,
+    5.361,
+    0.31
+   ],
+   "maxDim": 5.361,
+   "note": ""
+  },
+  {
+   "id": "medieval_weapons_pack/Sword_Big",
+   "pack": "medieval_weapons_pack",
+   "file": "Sword_Big.glb",
+   "path": "assets/models/weapons/medieval_weapons_pack/Sword_Big.glb",
+   "category": "검",
+   "categoryEn": "sword",
+   "nameKo": "강철 대검",
+   "silhouette": "길고 넓은 양손 대검",
+   "mainColors": [
+    "#7f7f75",
+    "#654430"
+   ],
+   "bytes": 50336,
+   "sha256": "2cc50215b851e80821559e76ba7b1d459dfa3fe59a4c9f3bedb61b330f14c222",
+   "triangles": 830,
+   "materials": 5,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    1.02,
+    6.443,
+    0.239
+   ],
+   "maxDim": 6.443,
+   "note": ""
+  },
+  {
+   "id": "medieval_weapons_pack/Sword_Golden",
+   "pack": "medieval_weapons_pack",
+   "file": "Sword_Golden.glb",
+   "path": "assets/models/weapons/medieval_weapons_pack/Sword_Golden.glb",
+   "category": "검",
+   "categoryEn": "sword",
+   "nameKo": "황금 검",
+   "silhouette": "검신·가드·폼멜 전체 금빛 장식 검",
+   "mainColors": [
+    "#b4a564",
+    "#d0be73"
+   ],
+   "bytes": 58220,
+   "sha256": "5d49392aa725967e36accaddac4740183a092570efc6977db280b884cd607269",
+   "triangles": 1006,
+   "materials": 5,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    1.215,
+    5.966,
+    0.239
+   ],
+   "maxDim": 5.966,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Armor_Black",
+   "pack": "rpg_items_pack",
+   "file": "Armor_Black.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Armor_Black.glb",
+   "category": "방어구",
+   "categoryEn": "armor",
+   "nameKo": "흑철 뿔 갑옷",
+   "silhouette": "검은 흉갑 + 양어깨 뿔 장식",
+   "mainColors": [
+    "#030303"
+   ],
+   "bytes": 59116,
+   "sha256": "a427d099c7bb380b241a3509bb636fe0ecc4132d90fd749b34711d2d79be56e5",
+   "triangles": 1040,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    1.54,
+    1.202,
+    0.76
+   ],
+   "maxDim": 1.54,
+   "note": "아이콘 대비 거의 검정 — 밝은 조명/rim 필요"
+  },
+  {
+   "id": "rpg_items_pack/Armor_Golden",
+   "pack": "rpg_items_pack",
+   "file": "Armor_Golden.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Armor_Golden.glb",
+   "category": "방어구",
+   "categoryEn": "armor",
+   "nameKo": "황금 뿔 갑옷",
+   "silhouette": "금빛 흉갑 + 양어깨 뿔 장식",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 58064,
+   "sha256": "d42352f397c1cc63aff51502a9ac28ad9d16704663c3d4b2e5225c8a18cab20f",
+   "triangles": 1040,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    1.54,
+    1.202,
+    0.76
+   ],
+   "maxDim": 1.54,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Armor_Leather",
+   "pack": "rpg_items_pack",
+   "file": "Armor_Leather.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Armor_Leather.glb",
+   "category": "방어구",
+   "categoryEn": "armor",
+   "nameKo": "가죽 흉갑",
+   "silhouette": "민소매 갈색 가죽 흉갑",
+   "mainColors": [
+    "#7a5b45"
+   ],
+   "bytes": 17452,
+   "sha256": "80326a8e690cfa8813638f22c284f81ea0b0e8d525caa0ccd78f765933c66cfd",
+   "triangles": 288,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.975,
+    0.822,
+    0.67
+   ],
+   "maxDim": 0.975,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Armor_Metal",
+   "pack": "rpg_items_pack",
+   "file": "Armor_Metal.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Armor_Metal.glb",
+   "category": "방어구",
+   "categoryEn": "armor",
+   "nameKo": "철제 흉갑",
+   "silhouette": "회색 철제 판금 흉갑",
+   "mainColors": [
+    "#8f8f83"
+   ],
+   "bytes": 33440,
+   "sha256": "34690f8a1741ecd521cd4bf16a5bf4a3c8d0cb548198d49da023966653c0ed56",
+   "triangles": 584,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    1.431,
+    0.943,
+    0.76
+   ],
+   "maxDim": 1.431,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Armor_Metal2",
+   "pack": "rpg_items_pack",
+   "file": "Armor_Metal2.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Armor_Metal2.glb",
+   "category": "방어구",
+   "categoryEn": "armor",
+   "nameKo": "중철제 흉갑",
+   "silhouette": "어두운 철제 판금 흉갑 + 어깨 장갑",
+   "mainColors": [
+    "#959197"
+   ],
+   "bytes": 39920,
+   "sha256": "f584937911ef122d874fe463912f534cdb153e63fabb05fc0c10d2f629216af0",
+   "triangles": 704,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    1.54,
+    1.1,
+    0.76
+   ],
+   "maxDim": 1.54,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Arrow",
+   "pack": "rpg_items_pack",
+   "file": "Arrow.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Arrow.glb",
+   "category": "화살",
+   "categoryEn": "arrow",
+   "nameKo": "화살(흑철 촉)",
+   "silhouette": "검붉은 자루 + 어두운 강철 촉",
+   "mainColors": [
+    "#7b5550"
+   ],
+   "bytes": 16836,
+   "sha256": "47ea38795fccadaddc22fad9896b1ade073fd97b69c59894e183e7f352ea2081",
+   "triangles": 224,
+   "materials": 4,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.127,
+    1.456,
+    0.146
+   ],
+   "maxDim": 1.456,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Arrow_Golden",
+   "pack": "rpg_items_pack",
+   "file": "Arrow_Golden.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Arrow_Golden.glb",
+   "category": "화살",
+   "categoryEn": "arrow",
+   "nameKo": "황금 화살",
+   "silhouette": "황금 촉 + 어두운 자루",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 14756,
+   "sha256": "a1b569e30309664a79ed7a486df3a1214c308b7842328d9492d11406843c24d7",
+   "triangles": 224,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.127,
+    1.456,
+    0.146
+   ],
+   "maxDim": 1.456,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Axe_Double",
+   "pack": "rpg_items_pack",
+   "file": "Axe_Double.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Axe_Double.glb",
+   "category": "도끼",
+   "categoryEn": "axe",
+   "nameKo": "쌍날 도끼(흑철)",
+   "silhouette": "양쪽 큰 날 + 어두운 강철 검은빛 도끼",
+   "mainColors": [
+    "#3b3d54"
+   ],
+   "bytes": 84232,
+   "sha256": "f403f3940042ac2579b88c032d5a3b3efc5d9c55b6a8586d9538bd4a6e525af2",
+   "triangles": 1556,
+   "materials": 4,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.871,
+    2.151,
+    0.135
+   ],
+   "maxDim": 2.151,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Axe_Double_Golden",
+   "pack": "rpg_items_pack",
+   "file": "Axe_Double_Golden.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Axe_Double_Golden.glb",
+   "category": "도끼",
+   "categoryEn": "axe",
+   "nameKo": "쌍날 도끼(황금)",
+   "silhouette": "양쪽 큰 날 + 황금 도끼머리",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 84244,
+   "sha256": "520a88595e7614ba8fd0188e83c9a72161f4e9ee658cd84f90af9d4123574e5d",
+   "triangles": 1556,
+   "materials": 4,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.871,
+    2.151,
+    0.135
+   ],
+   "maxDim": 2.151,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Axe_small",
+   "pack": "rpg_items_pack",
+   "file": "Axe_small.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Axe_small.glb",
+   "category": "도끼",
+   "categoryEn": "axe",
+   "nameKo": "손도끼(흑철)",
+   "silhouette": "외날 어두운 강철 도끼",
+   "mainColors": [
+    "#3b3d54"
+   ],
+   "bytes": 54604,
+   "sha256": "b4eedc707dabb98883f0e18a096953dbea164b9d2d40a657bd44805886f33b8d",
+   "triangles": 966,
+   "materials": 4,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.624,
+    1.575,
+    0.132
+   ],
+   "maxDim": 1.575,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Axe_small_Golden",
+   "pack": "rpg_items_pack",
+   "file": "Axe_small_Golden.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Axe_small_Golden.glb",
+   "category": "도끼",
+   "categoryEn": "axe",
+   "nameKo": "손도끼(황금)",
+   "silhouette": "외날 황금 도끼",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 54616,
+   "sha256": "5e8892ad96c81d79b090b88ed7abf36db9d84b7e6506e7c7c5730be6665ed355",
+   "triangles": 966,
+   "materials": 4,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.624,
+    1.575,
+    0.132
+   ],
+   "maxDim": 1.575,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Backpack",
+   "pack": "rpg_items_pack",
+   "file": "Backpack.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Backpack.glb",
+   "category": "가방",
+   "categoryEn": "bag",
+   "nameKo": "모험가 배낭",
+   "silhouette": "뚜껑·버클 달린 갈색 가죽 배낭",
+   "mainColors": [
+    "#7a5b45"
+   ],
+   "bytes": 217084,
+   "sha256": "404af15a4bc0a955d9d8133d16de7a4b900663f3a11f5364624ab8e7e9b6f68a",
+   "triangles": 3960,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    1.067,
+    0.951,
+    0.804
+   ],
+   "maxDim": 1.067,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Bag",
+   "pack": "rpg_items_pack",
+   "file": "Bag.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Bag.glb",
+   "category": "가방",
+   "categoryEn": "bag",
+   "nameKo": "가죽 가방",
+   "silhouette": "버클 달린 둥근 갈색 가방",
+   "mainColors": [
+    "#7a5b45"
+   ],
+   "bytes": 70352,
+   "sha256": "23e88aee3b14b9763555e242a95679957fa4334917c9f87d222b7ea390589c58",
+   "triangles": 1232,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.802,
+    0.627,
+    0.487
+   ],
+   "maxDim": 0.802,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Bone",
+   "pack": "rpg_items_pack",
+   "file": "Bone.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Bone.glb",
+   "category": "기타",
+   "categoryEn": "misc",
+   "nameKo": "뼈",
+   "silhouette": "양끝이 갈라진 갈색 뼈다귀",
+   "mainColors": [
+    "#b9aa8b"
+   ],
+   "bytes": 17192,
+   "sha256": "390d953550c2cc3fabe1cecd88b8e8dd803bdaa51e2d1fe6be609fef1beb2b35",
+   "triangles": 304,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    1.018,
+    0.344,
+    0.177
+   ],
+   "maxDim": 1.018,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Book1_Closed",
+   "pack": "rpg_items_pack",
+   "file": "Book1_Closed.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Book1_Closed.glb",
+   "category": "책",
+   "categoryEn": "book",
+   "nameKo": "민자 갈색 책(닫힘)",
+   "silhouette": "갈색 표지 + 베이지 책장 — 장식 없음",
+   "mainColors": [
+    "#6b3a34"
+   ],
+   "bytes": 17416,
+   "sha256": "9319ec9eb0530b2004e7151475db8238611e4b34b46f3e2d193f43fc5a6b1608",
+   "triangles": 284,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.179,
+    0.802,
+    0.599
+   ],
+   "maxDim": 0.802,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Book1_Open",
+   "pack": "rpg_items_pack",
+   "file": "Book1_Open.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Book1_Open.glb",
+   "category": "책",
+   "categoryEn": "book",
+   "nameKo": "민자 갈색 책(펼침)",
+   "silhouette": "펼친 책 — 베이지 책장",
+   "mainColors": [
+    "#8f8560"
+   ],
+   "bytes": 25168,
+   "sha256": "8cb0f24d264ace445b992c8b411f8d637458663738f7a792f387074e2e6231d3",
+   "triangles": 464,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.873,
+    0.126,
+    0.74
+   ],
+   "maxDim": 0.873,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Book2_Closed",
+   "pack": "rpg_items_pack",
+   "file": "Book2_Closed.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Book2_Closed.glb",
+   "category": "책",
+   "categoryEn": "book",
+   "nameKo": "금테 갈색 책(닫힘)",
+   "silhouette": "갈색 표지 + 금테 테두리",
+   "mainColors": [
+    "#6b3a34"
+   ],
+   "bytes": 21344,
+   "sha256": "0461522b4eca8b48f18338a0378e3f74ad23847be1a252282cf59be9b688d859",
+   "triangles": 332,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.186,
+    0.802,
+    0.599
+   ],
+   "maxDim": 0.802,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Book2_Open",
+   "pack": "rpg_items_pack",
+   "file": "Book2_Open.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Book2_Open.glb",
+   "category": "책",
+   "categoryEn": "book",
+   "nameKo": "금테 갈색 책(펼침)",
+   "silhouette": "펼친 책 + 금테",
+   "mainColors": [
+    "#8f8560"
+   ],
+   "bytes": 34976,
+   "sha256": "5e2341d6a227f5cffd4b9118388a34e2f8f0b875401e3f6dd35b399ff7cafb05",
+   "triangles": 592,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.929,
+    0.166,
+    0.71
+   ],
+   "maxDim": 0.929,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Book3_Closed",
+   "pack": "rpg_items_pack",
+   "file": "Book3_Closed.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Book3_Closed.glb",
+   "category": "책",
+   "categoryEn": "book",
+   "nameKo": "금장식 두꺼운 책(닫힘)",
+   "silhouette": "짙은 갈색 두꺼운 표지 + 금 장식 + 은빛 책장",
+   "mainColors": [
+    "#6b3a34"
+   ],
+   "bytes": 61620,
+   "sha256": "7921eaa2894a65c24353d3b7aa9c22134d3c72a20b1d9eead0f180ca900054f0",
+   "triangles": 1060,
+   "materials": 4,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.313,
+    0.807,
+    0.671
+   ],
+   "maxDim": 0.807,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Book3_Open",
+   "pack": "rpg_items_pack",
+   "file": "Book3_Open.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Book3_Open.glb",
+   "category": "책",
+   "categoryEn": "book",
+   "nameKo": "금장식 두꺼운 책(펼침)",
+   "silhouette": "펼친 두꺼운 책",
+   "mainColors": [
+    "#8f8560"
+   ],
+   "bytes": 29044,
+   "sha256": "632265646561b2aba1d703a9cd17e1d324f3505f7348212709ecb0ca69c2c0bf",
+   "triangles": 520,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.877,
+    0.195,
+    0.752
+   ],
+   "maxDim": 0.877,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Book4_Closed",
+   "pack": "rpg_items_pack",
+   "file": "Book4_Closed.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Book4_Closed.glb",
+   "category": "책",
+   "categoryEn": "book",
+   "nameKo": "남색 마도서(닫힘)",
+   "silhouette": "남청색 표지 + 금 장식",
+   "mainColors": [
+    "#2e4b52"
+   ],
+   "bytes": 40448,
+   "sha256": "4864229ae887a6f50e97d389c1c397a843240a47658cd3e397565e52e7449ea2",
+   "triangles": 668,
+   "materials": 4,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.207,
+    0.807,
+    0.603
+   ],
+   "maxDim": 0.807,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Book4_Open",
+   "pack": "rpg_items_pack",
+   "file": "Book4_Open.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Book4_Open.glb",
+   "category": "책",
+   "categoryEn": "book",
+   "nameKo": "남색 마도서(펼침)",
+   "silhouette": "펼친 남색 책",
+   "mainColors": [
+    "#8f8560"
+   ],
+   "bytes": 27080,
+   "sha256": "015d6c9254f8046182474903554faca8d27cd646b3fde6326aa08f5243ec0d3b",
+   "triangles": 472,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.918,
+    0.176,
+    0.752
+   ],
+   "maxDim": 0.918,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Bow_Golden",
+   "pack": "rpg_items_pack",
+   "file": "Bow_Golden.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Bow_Golden.glb",
+   "category": "활",
+   "categoryEn": "bow",
+   "nameKo": "황금 목궁",
+   "silhouette": "금빛 곡궁(소형)",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 45460,
+   "sha256": "95a308405e2696ada92ae5a3bfa709f338919d16ac8bde4bd364a3a8cbf11bbb",
+   "triangles": 776,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.632,
+    2.174,
+    0.097
+   ],
+   "maxDim": 2.174,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Bow_Wooden",
+   "pack": "rpg_items_pack",
+   "file": "Bow_Wooden.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Bow_Wooden.glb",
+   "category": "활",
+   "categoryEn": "bow",
+   "nameKo": "목제 곡궁",
+   "silhouette": "어두운 갈색 곡궁(소형)",
+   "mainColors": [
+    "#5c4a3c"
+   ],
+   "bytes": 39108,
+   "sha256": "0aca54204443e70af43a9cc7e98c5c9ae42c938595078c801f2303fedd2f6d8f",
+   "triangles": 660,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.533,
+    1.974,
+    0.088
+   ],
+   "maxDim": 1.974,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Chalice",
+   "pack": "rpg_items_pack",
+   "file": "Chalice.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Chalice.glb",
+   "category": "기타",
+   "categoryEn": "misc",
+   "nameKo": "황금 성배",
+   "silhouette": "금빛 잔 — 넓은 입·굽다리",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 22020,
+   "sha256": "8ba554489e4d3abd78b315ef2c71456524ab94a961fd492eadf736a8d5408b82",
+   "triangles": 380,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.486,
+    0.747,
+    0.486
+   ],
+   "maxDim": 0.747,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Chest_Closed",
+   "pack": "rpg_items_pack",
+   "file": "Chest_Closed.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Chest_Closed.glb",
+   "category": "상자",
+   "categoryEn": "chest",
+   "nameKo": "보물 상자(닫힘)",
+   "silhouette": "짙은 갈색 나무 상자 + 강철 띠",
+   "mainColors": [
+    "#7a4a2e"
+   ],
+   "bytes": 96748,
+   "sha256": "dd2fb4e207bfbe3ce9dfeae6a7286e681ec92f062d4d366ef15a2952b01dbc92",
+   "triangles": 1728,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.95,
+    0.819,
+    0.824
+   ],
+   "maxDim": 0.95,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Chest_Ingots",
+   "pack": "rpg_items_pack",
+   "file": "Chest_Ingots.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Chest_Ingots.glb",
+   "category": "상자",
+   "categoryEn": "chest",
+   "nameKo": "금괴 상자(열림)",
+   "silhouette": "열린 상자에 금괴 더미",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 131208,
+   "sha256": "f702c92ef95015ec35703280034e8f9fe88f49dcf31de05018c32e47746407c4",
+   "triangles": 2344,
+   "materials": 4,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.95,
+    1.147,
+    0.996
+   ],
+   "maxDim": 1.147,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Chest_Open",
+   "pack": "rpg_items_pack",
+   "file": "Chest_Open.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Chest_Open.glb",
+   "category": "상자",
+   "categoryEn": "chest",
+   "nameKo": "보물 상자(열림)",
+   "silhouette": "뚜껑 열린 빈 상자",
+   "mainColors": [
+    "#7a4a2e"
+   ],
+   "bytes": 95156,
+   "sha256": "7109636736dee7867787f2e3b143e0ba4c8bc76c9efe74f81984eaf875cab206",
+   "triangles": 1696,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.95,
+    1.147,
+    0.996
+   ],
+   "maxDim": 1.147,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/ChickenLeg",
+   "pack": "rpg_items_pack",
+   "file": "ChickenLeg.glb",
+   "path": "assets/models/weapons/rpg_items_pack/ChickenLeg.glb",
+   "category": "기타",
+   "categoryEn": "misc",
+   "nameKo": "닭다리",
+   "silhouette": "구운 닭다리",
+   "mainColors": [
+    "#b07840"
+   ],
+   "bytes": 18296,
+   "sha256": "6f4b6a18e1eb4bf518a7a033b9aa19757d3e133def061a501ca0c4a858d95841",
+   "triangles": 288,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    1.034,
+    0.43,
+    0.452
+   ],
+   "maxDim": 1.034,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Coin",
+   "pack": "rpg_items_pack",
+   "file": "Coin.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Coin.glb",
+   "category": "화폐",
+   "categoryEn": "coin",
+   "nameKo": "금화",
+   "silhouette": "민자 금화",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 22304,
+   "sha256": "7163e6e639c6f7251cd8eef817a64c3038c9a6ce45668b177cc5c65ea45c0a6b",
+   "triangles": 396,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.737,
+    0.738,
+    0.181
+   ],
+   "maxDim": 0.738,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Coin_Skull",
+   "pack": "rpg_items_pack",
+   "file": "Coin_Skull.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Coin_Skull.glb",
+   "category": "화폐",
+   "categoryEn": "coin",
+   "nameKo": "해골 문양 금화",
+   "silhouette": "해골 무늬 금화",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 31200,
+   "sha256": "f09fc4060834d0fa600e1d1f6dd871cf5dfadcb57a3f2644f9f5993b595020c6",
+   "triangles": 568,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.737,
+    0.738,
+    0.181
+   ],
+   "maxDim": 0.738,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Coin_Star",
+   "pack": "rpg_items_pack",
+   "file": "Coin_Star.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Coin_Star.glb",
+   "category": "화폐",
+   "categoryEn": "coin",
+   "nameKo": "별 문양 금화",
+   "silhouette": "별 무늬 금화",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 25292,
+   "sha256": "558caa1769f7b0229c2218a821cf2523e279bb808195325c06364ba1e68889cc",
+   "triangles": 452,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.737,
+    0.738,
+    0.201
+   ],
+   "maxDim": 0.738,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Crown",
+   "pack": "rpg_items_pack",
+   "file": "Crown.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Crown.glb",
+   "category": "기타",
+   "categoryEn": "misc",
+   "nameKo": "황금 왕관",
+   "silhouette": "뾰족한 황금 왕관",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 33660,
+   "sha256": "615e631235ef61af91a14131f537640111018e0f445211fba8f2a4fefc336e9d",
+   "triangles": 592,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.832,
+    0.492,
+    0.832
+   ],
+   "maxDim": 0.832,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Crown2",
+   "pack": "rpg_items_pack",
+   "file": "Crown2.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Crown2.glb",
+   "category": "기타",
+   "categoryEn": "misc",
+   "nameKo": "보석 왕관",
+   "silhouette": "황금 왕관 + 붉은 보석",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 47620,
+   "sha256": "c2b598cfd997ab367e2036a77d186cc02f5d2a0410209e49237b55d383c68e88",
+   "triangles": 840,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.886,
+    0.585,
+    0.886
+   ],
+   "maxDim": 0.886,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Crystal1",
+   "pack": "rpg_items_pack",
+   "file": "Crystal1.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Crystal1.glb",
+   "category": "수정",
+   "categoryEn": "crystal",
+   "nameKo": "보라 수정",
+   "silhouette": "길쭉한 6각 보라 수정 기둥",
+   "mainColors": [
+    "#5f48c8"
+   ],
+   "bytes": 5208,
+   "sha256": "9858671248a3b70bd953074b4596ad49d4fa62ec58bad5d7644d096693ce01c8",
+   "triangles": 44,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.458,
+    0.756,
+    0.255
+   ],
+   "maxDim": 0.756,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Crystal1_Damaged",
+   "pack": "rpg_items_pack",
+   "file": "Crystal1_Damaged.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Crystal1_Damaged.glb",
+   "category": "수정",
+   "categoryEn": "crystal",
+   "nameKo": "보라 수정(손상)",
+   "silhouette": "금 간 보라 수정 기둥",
+   "mainColors": [
+    "#5f48c8"
+   ],
+   "bytes": 7972,
+   "sha256": "64258d3e38c2b5ba56353529cce8a74a09779dd0d2c2e524268eefa22eee36f4",
+   "triangles": 120,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.487,
+    0.772,
+    0.24
+   ],
+   "maxDim": 0.772,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Crystal2",
+   "pack": "rpg_items_pack",
+   "file": "Crystal2.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Crystal2.glb",
+   "category": "수정",
+   "categoryEn": "crystal",
+   "nameKo": "자홍 수정",
+   "silhouette": "긴 자홍(마젠타) 수정",
+   "mainColors": [
+    "#c42a97"
+   ],
+   "bytes": 10248,
+   "sha256": "56c9541ec50ae3ad3b202ec298527204e96dffcd3681b6c2595596c9a0aea18d",
+   "triangles": 116,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.329,
+    0.896,
+    0.29
+   ],
+   "maxDim": 0.896,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Crystal2_Damaged",
+   "pack": "rpg_items_pack",
+   "file": "Crystal2_Damaged.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Crystal2_Damaged.glb",
+   "category": "수정",
+   "categoryEn": "crystal",
+   "nameKo": "자홍 수정(손상)",
+   "silhouette": "금 간 자홍 수정",
+   "mainColors": [
+    "#c42a97"
+   ],
+   "bytes": 7312,
+   "sha256": "fdd0dabbf61e62cf0b8d7dd8431572a337a0e58f450d267fb98f1bd3a1331e28",
+   "triangles": 72,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.336,
+    0.896,
+    0.281
+   ],
+   "maxDim": 0.896,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Crystal3",
+   "pack": "rpg_items_pack",
+   "file": "Crystal3.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Crystal3.glb",
+   "category": "수정",
+   "categoryEn": "crystal",
+   "nameKo": "초록 수정",
+   "silhouette": "마름모 초록 수정",
+   "mainColors": [
+    "#3fb847"
+   ],
+   "bytes": 3084,
+   "sha256": "81a510d5ef0bd558ae9af007cc4942d6326d7d437eb5af8bcf94989a1c81c85c",
+   "triangles": 12,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.321,
+    0.766,
+    0.283
+   ],
+   "maxDim": 0.766,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Crystal3_Damaged",
+   "pack": "rpg_items_pack",
+   "file": "Crystal3_Damaged.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Crystal3_Damaged.glb",
+   "category": "수정",
+   "categoryEn": "crystal",
+   "nameKo": "초록 수정(손상)",
+   "silhouette": "금 간 초록 수정",
+   "mainColors": [
+    "#3fb847"
+   ],
+   "bytes": 8988,
+   "sha256": "a3c696ac13783713955326a20dc9679c6df015dc9fedab5b1bbe5b4972a5d380",
+   "triangles": 96,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.321,
+    0.791,
+    0.283
+   ],
+   "maxDim": 0.791,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Crystal4",
+   "pack": "rpg_items_pack",
+   "file": "Crystal4.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Crystal4.glb",
+   "category": "수정",
+   "categoryEn": "crystal",
+   "nameKo": "붉은 수정",
+   "silhouette": "둥근 붉은 수정 덩어리",
+   "mainColors": [
+    "#e03127"
+   ],
+   "bytes": 4028,
+   "sha256": "639e2e28dfc25bf853630d34ca6d7856f2dd68f1349e96bf4c94e6c3f5a31d2f",
+   "triangles": 30,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.475,
+    0.501,
+    0.48
+   ],
+   "maxDim": 0.501,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Crystal5",
+   "pack": "rpg_items_pack",
+   "file": "Crystal5.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Crystal5.glb",
+   "category": "수정",
+   "categoryEn": "crystal",
+   "nameKo": "청록 수정",
+   "silhouette": "청록 보석(둥글·각진)",
+   "mainColors": [
+    "#3fc493"
+   ],
+   "bytes": 2968,
+   "sha256": "88cb76c75e5fe0d44542886db15668d857b0e1fcaaaea3d958550adbbf5d066d",
+   "triangles": 22,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.629,
+    0.431,
+    0.565
+   ],
+   "maxDim": 0.629,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Crystal5_Damaged",
+   "pack": "rpg_items_pack",
+   "file": "Crystal5_Damaged.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Crystal5_Damaged.glb",
+   "category": "수정",
+   "categoryEn": "crystal",
+   "nameKo": "청록 수정(손상)",
+   "silhouette": "금 간 청록 보석",
+   "mainColors": [
+    "#3fc493"
+   ],
+   "bytes": 6228,
+   "sha256": "05d3f12988a3a270a9c7499b2e217e2185e6aa00303d6627d09794f054e23fc1",
+   "triangles": 82,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.629,
+    0.431,
+    0.565
+   ],
+   "maxDim": 0.629,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Dagger",
+   "pack": "rpg_items_pack",
+   "file": "Dagger.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Dagger.glb",
+   "category": "단검",
+   "categoryEn": "dagger",
+   "nameKo": "흑철 단검",
+   "silhouette": "어두운 강철 곡선 단검",
+   "mainColors": [
+    "#3a3d52"
+   ],
+   "bytes": 42808,
+   "sha256": "59cdd0eeec26f70a43ed754b26dce9dae51fe3d1eee846d36fec92b951dd982c",
+   "triangles": 726,
+   "materials": 5,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.297,
+    1.389,
+    0.111
+   ],
+   "maxDim": 1.389,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Dagger_Golden",
+   "pack": "rpg_items_pack",
+   "file": "Dagger_Golden.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Dagger_Golden.glb",
+   "category": "단검",
+   "categoryEn": "dagger",
+   "nameKo": "황금 단검",
+   "silhouette": "황금 검신 단검",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 42824,
+   "sha256": "1f37dd74cf406e3040c32d5d767ef286d3f0516e3e33f450c5ff95cb4c58fbb9",
+   "triangles": 726,
+   "materials": 5,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.297,
+    1.389,
+    0.111
+   ],
+   "maxDim": 1.389,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Dart",
+   "pack": "rpg_items_pack",
+   "file": "Dart.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Dart.glb",
+   "category": "투척",
+   "categoryEn": "throwing",
+   "nameKo": "다트(흑철)",
+   "silhouette": "깃 달린 투척 화살 — 어두운 촉",
+   "mainColors": [
+    "#7b5550"
+   ],
+   "bytes": 16836,
+   "sha256": "e1b635f24884d78ee123979be7d5c2c02d8b010ce49ed93b324a50731be8fd57",
+   "triangles": 224,
+   "materials": 4,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.127,
+    0.719,
+    0.146
+   ],
+   "maxDim": 0.719,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Dart_Golden",
+   "pack": "rpg_items_pack",
+   "file": "Dart_Golden.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Dart_Golden.glb",
+   "category": "투척",
+   "categoryEn": "throwing",
+   "nameKo": "다트(황금)",
+   "silhouette": "깃 달린 투척 화살 — 황금 촉",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 14752,
+   "sha256": "bae9c2cdd53245314f8cc56eb566fcf8db8bf391ab67ba22a8a3720464894d1b",
+   "triangles": 224,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.127,
+    0.719,
+    0.146
+   ],
+   "maxDim": 0.719,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/FishBone",
+   "pack": "rpg_items_pack",
+   "file": "FishBone.glb",
+   "path": "assets/models/weapons/rpg_items_pack/FishBone.glb",
+   "category": "기타",
+   "categoryEn": "misc",
+   "nameKo": "생선 가시",
+   "silhouette": "갈비뼈가 드러난 생선 뼈",
+   "mainColors": [
+    "#b9aa8b"
+   ],
+   "bytes": 33068,
+   "sha256": "d15fc15f86f84ba38b3a0cf18e5b23651f7541433b59d045233793b2a54fb51e",
+   "triangles": 588,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.922,
+    0.157,
+    0.391
+   ],
+   "maxDim": 0.922,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Glove",
+   "pack": "rpg_items_pack",
+   "file": "Glove.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Glove.glb",
+   "category": "장갑",
+   "categoryEn": "glove",
+   "nameKo": "가죽 장갑",
+   "silhouette": "갈색 가죽 장갑 한 짝",
+   "mainColors": [
+    "#7a5b45"
+   ],
+   "bytes": 40796,
+   "sha256": "e4cfc171bab24a5b2df400f142b06b43a25a67c828870ffceadebc5a917280a6",
+   "triangles": 456,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.598,
+    0.268,
+    0.956
+   ],
+   "maxDim": 0.956,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Gold_Ingots",
+   "pack": "rpg_items_pack",
+   "file": "Gold_Ingots.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Gold_Ingots.glb",
+   "category": "기타",
+   "categoryEn": "misc",
+   "nameKo": "금괴 더미",
+   "silhouette": "쌓아 올린 황금 주괴",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 36696,
+   "sha256": "fea904965ac800dde95a79dc5de4c5c4bf8f6532f21ea515e6d87c76cb3e4bb4",
+   "triangles": 648,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.72,
+    0.452,
+    0.607
+   ],
+   "maxDim": 0.72,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Hammer_Double",
+   "pack": "rpg_items_pack",
+   "file": "Hammer_Double.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Hammer_Double.glb",
+   "category": "망치",
+   "categoryEn": "mace",
+   "nameKo": "양두 망치(흑철)",
+   "silhouette": "양두 어두운 철 망치",
+   "mainColors": [
+    "#525a7a"
+   ],
+   "bytes": 105920,
+   "sha256": "372b0fe8863f4f58c4bc126ff5f73bc24e035569d6954b474c3b26226afe5b16",
+   "triangles": 1918,
+   "materials": 4,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    1.181,
+    2.527,
+    0.429
+   ],
+   "maxDim": 2.527,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Hammer_Double_Golden",
+   "pack": "rpg_items_pack",
+   "file": "Hammer_Double_Golden.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Hammer_Double_Golden.glb",
+   "category": "망치",
+   "categoryEn": "mace",
+   "nameKo": "양두 망치(황금)",
+   "silhouette": "양두 황금 망치",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 105936,
+   "sha256": "c9ba0e177491c2fbdcd79992a1f440afe7fa428189a8cfdd0f78b9f1d758805d",
+   "triangles": 1918,
+   "materials": 4,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    1.181,
+    2.527,
+    0.429
+   ],
+   "maxDim": 2.527,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Heart",
+   "pack": "rpg_items_pack",
+   "file": "Heart.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Heart.glb",
+   "category": "기타",
+   "categoryEn": "misc",
+   "nameKo": "하트",
+   "silhouette": "붉은 하트",
+   "mainColors": [
+    "#e03127"
+   ],
+   "bytes": 32796,
+   "sha256": "0423cbf79be1cf7e49fdfeea2548b0d2ba9543d69b2753bb3542f25d4d31c634",
+   "triangles": 576,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.802,
+    0.652,
+    0.393
+   ],
+   "maxDim": 0.802,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Heart_Broken",
+   "pack": "rpg_items_pack",
+   "file": "Heart_Broken.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Heart_Broken.glb",
+   "category": "기타",
+   "categoryEn": "misc",
+   "nameKo": "깨진 하트",
+   "silhouette": "금 간 붉은 하트",
+   "mainColors": [
+    "#e03127"
+   ],
+   "bytes": 37708,
+   "sha256": "42524e234e937e4a336e80a2b8834fe7e9c3a6e1f607c9a8591fb879450ef858",
+   "triangles": 664,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.838,
+    0.652,
+    0.393
+   ],
+   "maxDim": 0.838,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Heart_Half",
+   "pack": "rpg_items_pack",
+   "file": "Heart_Half.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Heart_Half.glb",
+   "category": "기타",
+   "categoryEn": "misc",
+   "nameKo": "반쪽 하트",
+   "silhouette": "반쪽 붉은 하트",
+   "mainColors": [
+    "#e03127"
+   ],
+   "bytes": 19676,
+   "sha256": "516c9a5ea4aa75c3c7d00a1f5f324951b66a7adc610024eb54e72f29138bfe11",
+   "triangles": 332,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.437,
+    0.652,
+    0.393
+   ],
+   "maxDim": 0.652,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Key1",
+   "pack": "rpg_items_pack",
+   "file": "Key1.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Key1.glb",
+   "category": "기타",
+   "categoryEn": "misc",
+   "nameKo": "열쇠 1",
+   "silhouette": "갈색 고리 열쇠",
+   "mainColors": [
+    "#7a5b45"
+   ],
+   "bytes": 16980,
+   "sha256": "65eb4ed65f7f6c350fee04ca2054baa3184b591f770445ebee5cfaad2d43d4b8",
+   "triangles": 284,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.292,
+    0.095,
+    0.867
+   ],
+   "maxDim": 0.867,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Key2",
+   "pack": "rpg_items_pack",
+   "file": "Key2.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Key2.glb",
+   "category": "기타",
+   "categoryEn": "misc",
+   "nameKo": "열쇠 2",
+   "silhouette": "갈색 열쇠(둥근 머리)",
+   "mainColors": [
+    "#7a5b45"
+   ],
+   "bytes": 29200,
+   "sha256": "d1e85210a5c68bcad71d47ed4e261f2cc20736174fd091d71fad60849b4dab8a",
+   "triangles": 512,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.401,
+    0.086,
+    0.993
+   ],
+   "maxDim": 0.993,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Key3",
+   "pack": "rpg_items_pack",
+   "file": "Key3.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Key3.glb",
+   "category": "기타",
+   "categoryEn": "misc",
+   "nameKo": "열쇠 3",
+   "silhouette": "회색 강철 열쇠",
+   "mainColors": [
+    "#8f8f83"
+   ],
+   "bytes": 41732,
+   "sha256": "1f816fc749379750bc5f443bb3c8184840e1c8da450754d3504d64d1c9a82252",
+   "triangles": 744,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.459,
+    0.086,
+    1.09
+   ],
+   "maxDim": 1.09,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Key4",
+   "pack": "rpg_items_pack",
+   "file": "Key4.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Key4.glb",
+   "category": "기타",
+   "categoryEn": "misc",
+   "nameKo": "황금 열쇠",
+   "silhouette": "황금 열쇠",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 38800,
+   "sha256": "2d447d3dbf30b91f8ff074e1c50773bb87270dde627c198339ec3021edcc0201",
+   "triangles": 688,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.428,
+    0.095,
+    1.012
+   ],
+   "maxDim": 1.012,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Mineral",
+   "pack": "rpg_items_pack",
+   "file": "Mineral.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Mineral.glb",
+   "category": "수정",
+   "categoryEn": "crystal",
+   "nameKo": "분홍 수정 클러스터",
+   "silhouette": "검은 바닥에서 뻗은 분홍 수정 다발",
+   "mainColors": [
+    "#c42a97"
+   ],
+   "bytes": 90384,
+   "sha256": "2765cb07df13fad9d8a8e2194dd8446bc7afe098ae18097e58ae1059a855f715",
+   "triangles": 896,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.588,
+    0.437,
+    0.564
+   ],
+   "maxDim": 0.588,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Necklace1",
+   "pack": "rpg_items_pack",
+   "file": "Necklace1.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Necklace1.glb",
+   "category": "목걸이",
+   "categoryEn": "necklace",
+   "nameKo": "금 목걸이(보라)",
+   "silhouette": "가는 금 사슬 + 보라 보석",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 59736,
+   "sha256": "37312414537eb4ae36e9db05e7928f83af99d8bbb24335944fc5568802d6c4fb",
+   "triangles": 792,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.873,
+    0.877,
+    0.963
+   ],
+   "maxDim": 0.963,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Necklace2",
+   "pack": "rpg_items_pack",
+   "file": "Necklace2.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Necklace2.glb",
+   "category": "목걸이",
+   "categoryEn": "necklace",
+   "nameKo": "금 목걸이(빨강)",
+   "silhouette": "가는 금 사슬 + 빨간 보석",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 48516,
+   "sha256": "e79916f65a7c177d3458a2036958227c7694e882965dfd55f329f76112eea151",
+   "triangles": 834,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.91,
+    1.001,
+    1.006
+   ],
+   "maxDim": 1.006,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Necklace3",
+   "pack": "rpg_items_pack",
+   "file": "Necklace3.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Necklace3.glb",
+   "category": "목걸이",
+   "categoryEn": "necklace",
+   "nameKo": "금 목걸이(청록)",
+   "silhouette": "가는 금 사슬 + 청록 보석",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 61920,
+   "sha256": "37ea8faac1315ae920a0d3536e5352be4894491a42fceaa59fa5c4873b79710a",
+   "triangles": 824,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.854,
+    1.014,
+    0.999
+   ],
+   "maxDim": 1.014,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Padlock",
+   "pack": "rpg_items_pack",
+   "file": "Padlock.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Padlock.glb",
+   "category": "기타",
+   "categoryEn": "misc",
+   "nameKo": "자물쇠",
+   "silhouette": "검은 자물쇠",
+   "mainColors": [
+    "#2a2a2a"
+   ],
+   "bytes": 33852,
+   "sha256": "06dc72d51e8d1dc637ffdd5eac5ee626624bba6ab1dfcfb0b1f6a5f08af0fccf",
+   "triangles": 584,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.615,
+    0.969,
+    0.312
+   ],
+   "maxDim": 0.969,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Parchment",
+   "pack": "rpg_items_pack",
+   "file": "Parchment.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Parchment.glb",
+   "category": "기타",
+   "categoryEn": "misc",
+   "nameKo": "양피지",
+   "silhouette": "말려진 갈색 양피지 두루마리",
+   "mainColors": [
+    "#b0a07e"
+   ],
+   "bytes": 33000,
+   "sha256": "b6a9af0edf312acd17bd44fec9665a8906f4cee394885f113073ec72b111f4b5",
+   "triangles": 592,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.922,
+    0.9,
+    0.379
+   ],
+   "maxDim": 0.922,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Potion10_Empty",
+   "pack": "rpg_items_pack",
+   "file": "Potion10_Empty.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Potion10_Empty.glb",
+   "category": "포션",
+   "categoryEn": "potion",
+   "nameKo": "물약 10 (빈 병)",
+   "silhouette": "마름모형 작은 병 — 빈 유리병",
+   "mainColors": [
+    "#d9d9d9"
+   ],
+   "bytes": 18716,
+   "sha256": "7616368142d11a4df1fd1cafbcc416c86f1126c5e237ed91988378cbfc8c3ab3",
+   "triangles": 372,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.438,
+    0.774,
+    0.379
+   ],
+   "maxDim": 0.774,
+   "note": "GLB 재질은 회색 유리만 — 액체 없음"
+  },
+  {
+   "id": "rpg_items_pack/Potion10_Filled",
+   "pack": "rpg_items_pack",
+   "file": "Potion10_Filled.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Potion10_Filled.glb",
+   "category": "포션",
+   "categoryEn": "potion",
+   "nameKo": "물약 10 (채움·Cyan)",
+   "silhouette": "마름모형 작은 병 — 액체 Cyan",
+   "mainColors": [
+    "#26c6da"
+   ],
+   "bytes": 22044,
+   "sha256": "5bdef7f25a2b04ee746c35a616cf2b36af585bd2eb4d139def3c13471fa8f742",
+   "triangles": 404,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.438,
+    0.774,
+    0.379
+   ],
+   "maxDim": 0.774,
+   "note": "GLB baseColor 회색(0.8) → 액체 재질 이름 Liquid_Cyan로 런타임 틴트 필요"
+  },
+  {
+   "id": "rpg_items_pack/Potion11_Empty",
+   "pack": "rpg_items_pack",
+   "file": "Potion11_Empty.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Potion11_Empty.glb",
+   "category": "포션",
+   "categoryEn": "potion",
+   "nameKo": "물약 11 (빈 병)",
+   "silhouette": "마름모형 작은 병 II — 빈 유리병",
+   "mainColors": [
+    "#d9d9d9"
+   ],
+   "bytes": 22076,
+   "sha256": "42881fa59b74de01c1a93c864e3b0179c6dc672d643a06066062711163c3e284",
+   "triangles": 420,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.836,
+    0.937,
+    0.724
+   ],
+   "maxDim": 0.937,
+   "note": "GLB 재질은 회색 유리만 — 액체 없음"
+  },
+  {
+   "id": "rpg_items_pack/Potion11_Filled",
+   "pack": "rpg_items_pack",
+   "file": "Potion11_Filled.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Potion11_Filled.glb",
+   "category": "포션",
+   "categoryEn": "potion",
+   "nameKo": "물약 11 (채움·Cyan)",
+   "silhouette": "마름모형 작은 병 II — 액체 Cyan",
+   "mainColors": [
+    "#26c6da"
+   ],
+   "bytes": 25408,
+   "sha256": "ce26a205438d27533dffaa6aea94a62a6cc7f0be5e2d5c8d7f4fd7a336a0131f",
+   "triangles": 452,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.836,
+    0.937,
+    0.724
+   ],
+   "maxDim": 0.937,
+   "note": "GLB baseColor 회색(0.8) → 액체 재질 이름 Liquid_Cyan로 런타임 틴트 필요"
+  },
+  {
+   "id": "rpg_items_pack/Potion1_Empty",
+   "pack": "rpg_items_pack",
+   "file": "Potion1_Empty.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Potion1_Empty.glb",
+   "category": "포션",
+   "categoryEn": "potion",
+   "nameKo": "물약 1 (빈 병)",
+   "silhouette": "둥근 항아리형 — 빈 유리병",
+   "mainColors": [
+    "#d9d9d9"
+   ],
+   "bytes": 32444,
+   "sha256": "3b797074b292e476cf9158c15284a463a08ab53cb29c46b3bc542473857fe057",
+   "triangles": 1328,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.668,
+    0.963,
+    0.668
+   ],
+   "maxDim": 0.963,
+   "note": "GLB 재질은 회색 유리만 — 액체 없음"
+  },
+  {
+   "id": "rpg_items_pack/Potion1_Filled",
+   "pack": "rpg_items_pack",
+   "file": "Potion1_Filled.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Potion1_Filled.glb",
+   "category": "포션",
+   "categoryEn": "potion",
+   "nameKo": "물약 1 (채움·Red)",
+   "silhouette": "둥근 항아리형 — 액체 Red",
+   "mainColors": [
+    "#e53935"
+   ],
+   "bytes": 37360,
+   "sha256": "ad7e6a90d6691ac70b00a776be190a3d01e047b579dfab8ece18582bc88f8892",
+   "triangles": 1470,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.668,
+    0.963,
+    0.668
+   ],
+   "maxDim": 0.963,
+   "note": "GLB baseColor 회색(0.8) → 액체 재질 이름 Liquid_Red로 런타임 틴트 필요"
+  },
+  {
+   "id": "rpg_items_pack/Potion2_Empty",
+   "pack": "rpg_items_pack",
+   "file": "Potion2_Empty.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Potion2_Empty.glb",
+   "category": "포션",
+   "categoryEn": "potion",
+   "nameKo": "물약 2 (빈 병)",
+   "silhouette": "배 모양 플라스크 — 빈 유리병",
+   "mainColors": [
+    "#d9d9d9"
+   ],
+   "bytes": 31336,
+   "sha256": "aea4350179c4b915403a321461fcb1ad5b117c927c948171f570d4c3b02e1e7d",
+   "triangles": 1584,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.877,
+    1.222,
+    0.877
+   ],
+   "maxDim": 1.222,
+   "note": "GLB 재질은 회색 유리만 — 액체 없음"
+  },
+  {
+   "id": "rpg_items_pack/Potion2_Filled",
+   "pack": "rpg_items_pack",
+   "file": "Potion2_Filled.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Potion2_Filled.glb",
+   "category": "포션",
+   "categoryEn": "potion",
+   "nameKo": "물약 2 (채움·Yellow)",
+   "silhouette": "배 모양 플라스크 — 액체 Yellow",
+   "mainColors": [
+    "#fdd835"
+   ],
+   "bytes": 37096,
+   "sha256": "b3337834c36a30a7ef22de419b700905fac174414e4ab3084bfdaabc649768e3",
+   "triangles": 1822,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.877,
+    1.222,
+    0.877
+   ],
+   "maxDim": 1.222,
+   "note": "GLB baseColor 회색(0.8) → 액체 재질 이름 Liquid_Yellow로 런타임 틴트 필요"
+  },
+  {
+   "id": "rpg_items_pack/Potion3_Empty",
+   "pack": "rpg_items_pack",
+   "file": "Potion3_Empty.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Potion3_Empty.glb",
+   "category": "포션",
+   "categoryEn": "potion",
+   "nameKo": "물약 3 (빈 병)",
+   "silhouette": "굵은 목 목이 있는 둥근 병 — 빈 유리병",
+   "mainColors": [
+    "#d9d9d9"
+   ],
+   "bytes": 31340,
+   "sha256": "da3629ca40a684fb5227d080484941c2896ae98cf6a7466979c1de479a3075f0",
+   "triangles": 1584,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.719,
+    1.224,
+    0.719
+   ],
+   "maxDim": 1.224,
+   "note": "GLB 재질은 회색 유리만 — 액체 없음"
+  },
+  {
+   "id": "rpg_items_pack/Potion3_Filled",
+   "pack": "rpg_items_pack",
+   "file": "Potion3_Filled.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Potion3_Filled.glb",
+   "category": "포션",
+   "categoryEn": "potion",
+   "nameKo": "물약 3 (채움·Green)",
+   "silhouette": "굵은 목 목이 있는 둥근 병 — 액체 Green",
+   "mainColors": [
+    "#43a047"
+   ],
+   "bytes": 39980,
+   "sha256": "bc43094b3765a745e5c6043ec152f97b7230d3928ad248ca035f3fd17bd0b232",
+   "triangles": 1982,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.719,
+    1.224,
+    0.719
+   ],
+   "maxDim": 1.224,
+   "note": "GLB baseColor 회색(0.8) → 액체 재질 이름 Liquid_Green로 런타임 틴트 필요"
+  },
+  {
+   "id": "rpg_items_pack/Potion4_Empty",
+   "pack": "rpg_items_pack",
+   "file": "Potion4_Empty.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Potion4_Empty.glb",
+   "category": "포션",
+   "categoryEn": "potion",
+   "nameKo": "물약 4 (빈 병)",
+   "silhouette": "역삼각 플라스크 — 빈 유리병",
+   "mainColors": [
+    "#d9d9d9"
+   ],
+   "bytes": 31340,
+   "sha256": "f07ab494d0606251a02de92d9ad79f67673ea9c141d2ca7f64fd6763fdb178e4",
+   "triangles": 1584,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.719,
+    1.237,
+    0.719
+   ],
+   "maxDim": 1.237,
+   "note": "GLB 재질은 회색 유리만 — 액체 없음"
+  },
+  {
+   "id": "rpg_items_pack/Potion4_Filled",
+   "pack": "rpg_items_pack",
+   "file": "Potion4_Filled.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Potion4_Filled.glb",
+   "category": "포션",
+   "categoryEn": "potion",
+   "nameKo": "물약 4 (채움·Magenta)",
+   "silhouette": "역삼각 플라스크 — 액체 Magenta",
+   "mainColors": [
+    "#d81b60"
+   ],
+   "bytes": 37676,
+   "sha256": "826e30bd8aaba0e534f5adef21856ee29bcf67906b1b17cc814db014976bf5b6",
+   "triangles": 1854,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.719,
+    1.237,
+    0.719
+   ],
+   "maxDim": 1.237,
+   "note": "GLB baseColor 회색(0.8) → 액체 재질 이름 Liquid_Magenta로 런타임 틴트 필요"
+  },
+  {
+   "id": "rpg_items_pack/Potion5_Empty",
+   "pack": "rpg_items_pack",
+   "file": "Potion5_Empty.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Potion5_Empty.glb",
+   "category": "포션",
+   "categoryEn": "potion",
+   "nameKo": "물약 5 (빈 병)",
+   "silhouette": "이중 구형 플라스크 — 빈 유리병",
+   "mainColors": [
+    "#d9d9d9"
+   ],
+   "bytes": 35952,
+   "sha256": "76ccc4f72e6545f5bec790cfe9c580bdcf579f3194e840739169f3d9600c5b66",
+   "triangles": 1840,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.708,
+    1.234,
+    0.708
+   ],
+   "maxDim": 1.234,
+   "note": "GLB 재질은 회색 유리만 — 액체 없음"
+  },
+  {
+   "id": "rpg_items_pack/Potion5_Filled",
+   "pack": "rpg_items_pack",
+   "file": "Potion5_Filled.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Potion5_Filled.glb",
+   "category": "포션",
+   "categoryEn": "potion",
+   "nameKo": "물약 5 (채움·Cyan)",
+   "silhouette": "이중 구형 플라스크 — 액체 Cyan",
+   "mainColors": [
+    "#26c6da"
+   ],
+   "bytes": 42480,
+   "sha256": "c0addb2db9b759ff11479b9ace6698fbe46b808cb204e9a55f5ea6456bdb7763",
+   "triangles": 2142,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.708,
+    1.234,
+    0.708
+   ],
+   "maxDim": 1.234,
+   "note": "GLB baseColor 회색(0.8) → 액체 재질 이름 Liquid_Cyan로 런타임 틴트 필요"
+  },
+  {
+   "id": "rpg_items_pack/Potion6_Empty",
+   "pack": "rpg_items_pack",
+   "file": "Potion6_Empty.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Potion6_Empty.glb",
+   "category": "포션",
+   "categoryEn": "potion",
+   "nameKo": "물약 6 (빈 병)",
+   "silhouette": "뾰족한 탑형 긴 병 — 빈 유리병",
+   "mainColors": [
+    "#d9d9d9"
+   ],
+   "bytes": 45176,
+   "sha256": "2caec07e7435f032bc631f2272f865167d815fd28877e9f4e4e7671f5efdca80",
+   "triangles": 2352,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.708,
+    1.505,
+    0.708
+   ],
+   "maxDim": 1.505,
+   "note": "GLB 재질은 회색 유리만 — 액체 없음"
+  },
+  {
+   "id": "rpg_items_pack/Potion6_Filled",
+   "pack": "rpg_items_pack",
+   "file": "Potion6_Filled.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Potion6_Filled.glb",
+   "category": "포션",
+   "categoryEn": "potion",
+   "nameKo": "물약 6 (채움·Red)",
+   "silhouette": "뾰족한 탑형 긴 병 — 액체 Red",
+   "mainColors": [
+    "#e53935"
+   ],
+   "bytes": 56116,
+   "sha256": "048b5379a003df7cb1ef55845a579cb016acebfb2853ecbdf5918d4161e577bd",
+   "triangles": 2878,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.708,
+    1.505,
+    0.708
+   ],
+   "maxDim": 1.505,
+   "note": "GLB baseColor 회색(0.8) → 액체 재질 이름 Liquid_Red로 런타임 틴트 필요"
+  },
+  {
+   "id": "rpg_items_pack/Potion7_Empty",
+   "pack": "rpg_items_pack",
+   "file": "Potion7_Empty.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Potion7_Empty.glb",
+   "category": "포션",
+   "categoryEn": "potion",
+   "nameKo": "물약 7 (빈 병)",
+   "silhouette": "가늘고 긴 목의 원추 플라스크 — 빈 유리병",
+   "mainColors": [
+    "#d9d9d9"
+   ],
+   "bytes": 26736,
+   "sha256": "0e8a211f7f27db80b9a1b5e7c8c22fd2bbf8a675da1669e53884e4c57da3f7a0",
+   "triangles": 1328,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.703,
+    1.51,
+    0.703
+   ],
+   "maxDim": 1.51,
+   "note": "GLB 재질은 회색 유리만 — 액체 없음"
+  },
+  {
+   "id": "rpg_items_pack/Potion7_Filled",
+   "pack": "rpg_items_pack",
+   "file": "Potion7_Filled.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Potion7_Filled.glb",
+   "category": "포션",
+   "categoryEn": "potion",
+   "nameKo": "물약 7 (채움·Yellow)",
+   "silhouette": "가늘고 긴 목의 원추 플라스크 — 액체 Yellow",
+   "mainColors": [
+    "#fdd835"
+   ],
+   "bytes": 34224,
+   "sha256": "4ea3ce29d2c276a40a192459635aa65481f339047be5bd0c5d8e472080e0b00f",
+   "triangles": 1662,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.703,
+    1.51,
+    0.703
+   ],
+   "maxDim": 1.51,
+   "note": "GLB baseColor 회색(0.8) → 액체 재질 이름 Liquid_Yellow로 런타임 틴트 필요"
+  },
+  {
+   "id": "rpg_items_pack/Potion8_Empty",
+   "pack": "rpg_items_pack",
+   "file": "Potion8_Empty.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Potion8_Empty.glb",
+   "category": "포션",
+   "categoryEn": "potion",
+   "nameKo": "물약 8 (빈 병)",
+   "silhouette": "종 모양 넓은 바닥 플라스크 — 빈 유리병",
+   "mainColors": [
+    "#d9d9d9"
+   ],
+   "bytes": 26736,
+   "sha256": "2c7c357b09769eee1720ae8cced561fdf6ebaf8d28b4f5ee6d02f1d79555eb5c",
+   "triangles": 1328,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.703,
+    0.682,
+    0.703
+   ],
+   "maxDim": 0.703,
+   "note": "GLB 재질은 회색 유리만 — 액체 없음"
+  },
+  {
+   "id": "rpg_items_pack/Potion8_Filled",
+   "pack": "rpg_items_pack",
+   "file": "Potion8_Filled.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Potion8_Filled.glb",
+   "category": "포션",
+   "categoryEn": "potion",
+   "nameKo": "물약 8 (채움·Magenta)",
+   "silhouette": "종 모양 넓은 바닥 플라스크 — 액체 Magenta",
+   "mainColors": [
+    "#d81b60"
+   ],
+   "bytes": 34228,
+   "sha256": "7ad92744f2cd6d1003a1ccae1cd2d3e878b6d8462ccfe1aac51fdbb4db3fdee8",
+   "triangles": 1662,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.703,
+    0.682,
+    0.703
+   ],
+   "maxDim": 0.703,
+   "note": "GLB baseColor 회색(0.8) → 액체 재질 이름 Liquid_Magenta로 런타임 틴트 필요"
+  },
+  {
+   "id": "rpg_items_pack/Potion9_Empty",
+   "pack": "rpg_items_pack",
+   "file": "Potion9_Empty.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Potion9_Empty.glb",
+   "category": "포션",
+   "categoryEn": "potion",
+   "nameKo": "물약 9 (빈 병)",
+   "silhouette": "납작한 둥근 병 — 빈 유리병",
+   "mainColors": [
+    "#d9d9d9"
+   ],
+   "bytes": 29332,
+   "sha256": "c503319e619b1b2cd2a1036199f5a10bb394651f5307833fe439c708d02be428",
+   "triangles": 1472,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    1.257,
+    1.291,
+    1.257
+   ],
+   "maxDim": 1.291,
+   "note": "GLB 재질은 회색 유리만 — 액체 없음"
+  },
+  {
+   "id": "rpg_items_pack/Potion9_Filled",
+   "pack": "rpg_items_pack",
+   "file": "Potion9_Filled.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Potion9_Filled.glb",
+   "category": "포션",
+   "categoryEn": "potion",
+   "nameKo": "물약 9 (채움·Green)",
+   "silhouette": "납작한 둥근 병 — 액체 Green",
+   "mainColors": [
+    "#43a047"
+   ],
+   "bytes": 34124,
+   "sha256": "47965132a4500c65f9afc7637e3d8678164f671672b30ae71cef8d32f9113677",
+   "triangles": 1678,
+   "materials": 3,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    1.257,
+    1.291,
+    1.257
+   ],
+   "maxDim": 1.291,
+   "note": "GLB baseColor 회색(0.8) → 액체 재질 이름 Liquid_Green로 런타임 틴트 필요"
+  },
+  {
+   "id": "rpg_items_pack/Pouch",
+   "pack": "rpg_items_pack",
+   "file": "Pouch.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Pouch.glb",
+   "category": "가방",
+   "categoryEn": "bag",
+   "nameKo": "주머니",
+   "silhouette": "갈색 가죽 주머니",
+   "mainColors": [
+    "#6b3a2c"
+   ],
+   "bytes": 24804,
+   "sha256": "e6d3f12a63cfb7b2b505ae60dec7e174dd33c16933c5db9e2286a7b55863ff7b",
+   "triangles": 414,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.47,
+    0.548,
+    0.47
+   ],
+   "maxDim": 0.548,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Ring1",
+   "pack": "rpg_items_pack",
+   "file": "Ring1.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Ring1.glb",
+   "category": "반지",
+   "categoryEn": "ring",
+   "nameKo": "금 반지(민자)",
+   "silhouette": "민자 금 반지",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 12372,
+   "sha256": "c8c0413e14d5a137eb6da8eb7ecd74c1903fc649745d3ce604bdb981b417bfa4",
+   "triangles": 150,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.663,
+    0.658,
+    0.128
+   ],
+   "maxDim": 0.663,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Ring2",
+   "pack": "rpg_items_pack",
+   "file": "Ring2.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Ring2.glb",
+   "category": "반지",
+   "categoryEn": "ring",
+   "nameKo": "금 반지 II",
+   "silhouette": "굵은 금 반지",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 13308,
+   "sha256": "2055f638f0ce3632945900665fb714cce5176e75876a649cd8c88f45400f2437",
+   "triangles": 216,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.675,
+    0.671,
+    0.291
+   ],
+   "maxDim": 0.675,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Ring3",
+   "pack": "rpg_items_pack",
+   "file": "Ring3.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Ring3.glb",
+   "category": "반지",
+   "categoryEn": "ring",
+   "nameKo": "홍보석 반지",
+   "silhouette": "금 반지 + 붉은 보석",
+   "mainColors": [
+    "#e03127"
+   ],
+   "bytes": 17364,
+   "sha256": "920b84bdda0107c78fd460b5fe27d02364a039d24e5eaf85d1338a63c0387816",
+   "triangles": 286,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.669,
+    0.802,
+    0.18
+   ],
+   "maxDim": 0.802,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Ring4",
+   "pack": "rpg_items_pack",
+   "file": "Ring4.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Ring4.glb",
+   "category": "반지",
+   "categoryEn": "ring",
+   "nameKo": "청록보석 반지",
+   "silhouette": "금 반지 + 청록 보석 2개",
+   "mainColors": [
+    "#3fc493"
+   ],
+   "bytes": 30364,
+   "sha256": "fe9617e0fe3ee4a2a58d0bb50ce8a20ce1e23fd899da40978a2f152da4ab62fb",
+   "triangles": 384,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.663,
+    0.772,
+    0.128
+   ],
+   "maxDim": 0.772,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Ring5",
+   "pack": "rpg_items_pack",
+   "file": "Ring5.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Ring5.glb",
+   "category": "반지",
+   "categoryEn": "ring",
+   "nameKo": "보랏빛 보석 반지",
+   "silhouette": "금 반지 + 보랏빛 보석",
+   "mainColors": [
+    "#5f48c8"
+   ],
+   "bytes": 30500,
+   "sha256": "e29f90b22b1e8d96e8bbbc25b3b3b7ba4e6004c1b9b8f458a350a78a40f883fb",
+   "triangles": 386,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.662,
+    0.772,
+    0.301
+   ],
+   "maxDim": 0.772,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Ring6",
+   "pack": "rpg_items_pack",
+   "file": "Ring6.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Ring6.glb",
+   "category": "반지",
+   "categoryEn": "ring",
+   "nameKo": "초록보석 반지",
+   "silhouette": "금 반지 + 초록 보석",
+   "mainColors": [
+    "#3fb847"
+   ],
+   "bytes": 20304,
+   "sha256": "16f6a77813809715c2547ad2b047e0f212e4e47bd99baf790520288aeceb659c",
+   "triangles": 325,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.675,
+    0.804,
+    0.291
+   ],
+   "maxDim": 0.804,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Ring7",
+   "pack": "rpg_items_pack",
+   "file": "Ring7.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Ring7.glb",
+   "category": "반지",
+   "categoryEn": "ring",
+   "nameKo": "흑철 반지",
+   "silhouette": "어두운 청흑 반지",
+   "mainColors": [
+    "#1c3b42"
+   ],
+   "bytes": 17324,
+   "sha256": "7a6a4789541cd9f13abfd84d9a074b6bffabee5e47d2769b9201f0d65bf37343",
+   "triangles": 270,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.644,
+    0.648,
+    0.194
+   ],
+   "maxDim": 0.648,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Scroll",
+   "pack": "rpg_items_pack",
+   "file": "Scroll.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Scroll.glb",
+   "category": "기타",
+   "categoryEn": "misc",
+   "nameKo": "두루마리",
+   "silhouette": "묶은 갈색 두루마리(붉은 띠)",
+   "mainColors": [
+    "#a08a5c"
+   ],
+   "bytes": 54328,
+   "sha256": "8fac47752a27580e0b5ebaf067e920235f1f129737773481163a1603b4b90017",
+   "triangles": 956,
+   "materials": 2,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    1.478,
+    0.238,
+    0.251
+   ],
+   "maxDim": 1.478,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Skull",
+   "pack": "rpg_items_pack",
+   "file": "Skull.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Skull.glb",
+   "category": "기타",
+   "categoryEn": "misc",
+   "nameKo": "해골",
+   "silhouette": "사람 해골 머리",
+   "mainColors": [
+    "#b9aa8b"
+   ],
+   "bytes": 20408,
+   "sha256": "5e29b14ddb0c3aeb48a68645b5395e10930e2d065c81caed97304d7fa85f9dfe",
+   "triangles": 336,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.583,
+    0.76,
+    0.58
+   ],
+   "maxDim": 0.76,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Skull2",
+   "pack": "rpg_items_pack",
+   "file": "Skull2.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Skull2.glb",
+   "category": "기타",
+   "categoryEn": "misc",
+   "nameKo": "해골 + 뼈",
+   "silhouette": "해골 + 엇갈린 뼈",
+   "mainColors": [
+    "#b9aa8b"
+   ],
+   "bytes": 91552,
+   "sha256": "abcf5e4de38fce8df6afecbc327a2d84da45db6a1ea5f92a30d37caca9e6b5da",
+   "triangles": 1664,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.858,
+    0.927,
+    0.471
+   ],
+   "maxDim": 0.927,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Snowflake1",
+   "pack": "rpg_items_pack",
+   "file": "Snowflake1.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Snowflake1.glb",
+   "category": "기타",
+   "categoryEn": "misc",
+   "nameKo": "눈결정(청록)",
+   "silhouette": "청록 눈결정",
+   "mainColors": [
+    "#3fc493"
+   ],
+   "bytes": 37396,
+   "sha256": "93931cd4d4f94caf0c1b900961724cffd4741e607cd20da5923452155b61f5bf",
+   "triangles": 668,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.896,
+    0.896,
+    0.101
+   ],
+   "maxDim": 0.896,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Snowflake2",
+   "pack": "rpg_items_pack",
+   "file": "Snowflake2.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Snowflake2.glb",
+   "category": "기타",
+   "categoryEn": "misc",
+   "nameKo": "눈결정(청록) II",
+   "silhouette": "청록 눈결정(변형)",
+   "mainColors": [
+    "#3fc493"
+   ],
+   "bytes": 22032,
+   "sha256": "008a67f764798c0b5f9b261755ad24286a8f07d2e72829ff2abe5ac702346d7f",
+   "triangles": 380,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.895,
+    0.895,
+    0.101
+   ],
+   "maxDim": 0.895,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Snowflake3",
+   "pack": "rpg_items_pack",
+   "file": "Snowflake3.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Snowflake3.glb",
+   "category": "기타",
+   "categoryEn": "misc",
+   "nameKo": "눈결정(청록) III",
+   "silhouette": "청록 눈결정(변형)",
+   "mainColors": [
+    "#3fc493"
+   ],
+   "bytes": 82924,
+   "sha256": "354bf019a5d433e69cd6f75165a36892bee38f2cb822fdca7330462ff7efb5b4",
+   "triangles": 1504,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.878,
+    0.878,
+    0.101
+   ],
+   "maxDim": 0.878,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Star",
+   "pack": "rpg_items_pack",
+   "file": "Star.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Star.glb",
+   "category": "기타",
+   "categoryEn": "misc",
+   "nameKo": "별",
+   "silhouette": "황금 별",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 13564,
+   "sha256": "20116775c0d19be74b0206402f9bba2e95e04d93f3588ae46c04295bea19476e",
+   "triangles": 220,
+   "materials": 1,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.932,
+    0.886,
+    0.368
+   ],
+   "maxDim": 0.932,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Sword",
+   "pack": "rpg_items_pack",
+   "file": "Sword.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Sword.glb",
+   "category": "검",
+   "categoryEn": "sword",
+   "nameKo": "흑철 한손검",
+   "silhouette": "어두운 강철 직선 검",
+   "mainColors": [
+    "#3a3d52"
+   ],
+   "bytes": 47240,
+   "sha256": "ebf6a37a1570d3c01822f3e65ae3dca76a76fcc1943ed33bdcd90dc75329218a",
+   "triangles": 872,
+   "materials": 5,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.534,
+    2.302,
+    0.122
+   ],
+   "maxDim": 2.302,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Sword_Golden",
+   "pack": "rpg_items_pack",
+   "file": "Sword_Golden.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Sword_Golden.glb",
+   "category": "검",
+   "categoryEn": "sword",
+   "nameKo": "황금 한손검",
+   "silhouette": "황금 직선 검",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 47252,
+   "sha256": "249f9508bff98e2453a21e273e888bd81051e5a62597ed7f79bbefae468392ce",
+   "triangles": 872,
+   "materials": 5,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.534,
+    2.302,
+    0.122
+   ],
+   "maxDim": 2.302,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Sword_big",
+   "pack": "rpg_items_pack",
+   "file": "Sword_big.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Sword_big.glb",
+   "category": "검",
+   "categoryEn": "sword",
+   "nameKo": "흑철 대검",
+   "silhouette": "어두운 강철 양손 대검",
+   "mainColors": [
+    "#3a3d52"
+   ],
+   "bytes": 50036,
+   "sha256": "eca13ae89d844d32ccc639c55e9d5c6077217c885bd5b0b3cf6b96d7ca0470b8",
+   "triangles": 830,
+   "materials": 5,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.433,
+    2.735,
+    0.101
+   ],
+   "maxDim": 2.735,
+   "note": ""
+  },
+  {
+   "id": "rpg_items_pack/Sword_big_Golden",
+   "pack": "rpg_items_pack",
+   "file": "Sword_big_Golden.glb",
+   "path": "assets/models/weapons/rpg_items_pack/Sword_big_Golden.glb",
+   "category": "검",
+   "categoryEn": "sword",
+   "nameKo": "황금 대검",
+   "silhouette": "황금 양손 대검",
+   "mainColors": [
+    "#c69a45"
+   ],
+   "bytes": 50048,
+   "sha256": "791661495de0e9dfd780f7707a9b66c1a1c2438460bac95293b5c584a923c4a3",
+   "triangles": 830,
+   "materials": 5,
+   "textures": 0,
+   "animations": 0,
+   "bboxSize": [
+    0.433,
+    2.735,
+    0.101
+   ],
+   "maxDim": 2.735,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/arrow_a",
+   "pack": "kaykit_weapon_bits",
+   "file": "arrow_a.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/arrow_a.glb",
+   "category": "화살",
+   "categoryEn": "arrow",
+   "nameKo": "나무 화살",
+   "silhouette": "나무 자루 + 검은 촉 + 주황 깃",
+   "mainColors": [
+    "#ac6d50",
+    "#f07028"
+   ],
+   "bytes": 8044,
+   "sha256": "aea166055277808742d0b52720f713771cc43b7ff268eb5a637e400fd9bcfa10",
+   "triangles": 64,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    0.154,
+    0.134,
+    1.214
+   ],
+   "maxDim": 1.214,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/arrow_b",
+   "pack": "kaykit_weapon_bits",
+   "file": "arrow_b.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/arrow_b.glb",
+   "category": "화살",
+   "categoryEn": "arrow",
+   "nameKo": "뼈촉 화살",
+   "silhouette": "밝은 나무 자루 + 흰 촉 + 검은 깃",
+   "mainColors": [
+    "#ac6d50",
+    "#4b4d4f"
+   ],
+   "bytes": 23580,
+   "sha256": "029f189996c4880ea15cfa9e08aeffd7b21a2ced16b30fb631b71f2f9855e8cc",
+   "triangles": 602,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    0.177,
+    0.148,
+    1.26
+   ],
+   "maxDim": 1.26,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/axe_a",
+   "pack": "kaykit_weapon_bits",
+   "file": "axe_a.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/axe_a.glb",
+   "category": "도끼",
+   "categoryEn": "axe",
+   "nameKo": "쌍날 전투 도끼",
+   "silhouette": "양쪽으로 퍼진 회색 강철 쌍날 + 갈색/청회색 감개 자루",
+   "mainColors": [
+    "#544f48",
+    "#702d03",
+    "#4b6f7a"
+   ],
+   "bytes": 37804,
+   "sha256": "33d8f109737e644454e035f8e92b63620a06452f50fd04f00ef81b64acfb3c68",
+   "triangles": 1206,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    0.856,
+    1.162,
+    0.25
+   ],
+   "maxDim": 1.162,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/axe_b",
+   "pack": "kaykit_weapon_bits",
+   "file": "axe_b.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/axe_b.glb",
+   "category": "도끼",
+   "categoryEn": "axe",
+   "nameKo": "쌍날 전투 도끼(대형)",
+   "silhouette": "axe_a의 대형 변형 — 긴 자루·큰 쌍날",
+   "mainColors": [
+    "#564f47",
+    "#702d03"
+   ],
+   "bytes": 39420,
+   "sha256": "1b12325e523ea9ad18833d2e7e592283c759b7e730e479f68c7ddce45d997735",
+   "triangles": 1246,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    1.153,
+    1.661,
+    0.25
+   ],
+   "maxDim": 1.661,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/axe_c",
+   "pack": "kaykit_weapon_bits",
+   "file": "axe_c.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/axe_c.glb",
+   "category": "도끼",
+   "categoryEn": "axe",
+   "nameKo": "외날 손도끼",
+   "silhouette": "한쪽 날 + 윗면이 평평한 사각 강철 머리",
+   "mainColors": [
+    "#554e47",
+    "#6c6359"
+   ],
+   "bytes": 30524,
+   "sha256": "5924408d63d87613a5553857f2a4328e9f957f6f22450f55123a49814eb9c981",
+   "triangles": 890,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    0.761,
+    1.352,
+    0.204
+   ],
+   "maxDim": 1.352,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/bow_a",
+   "pack": "kaykit_weapon_bits",
+   "file": "bow_a.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/bow_a.glb",
+   "category": "활",
+   "categoryEn": "bow",
+   "nameKo": "나무 단궁",
+   "silhouette": "밝은 나무 곡궁(시위 없음)",
+   "mainColors": [
+    "#ac9987",
+    "#546770"
+   ],
+   "bytes": 30656,
+   "sha256": "9557995e59a494a34290c77f697637f069dc1d96632cc415ea45754e27e5e84a",
+   "triangles": 492,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    1.957,
+    0.092,
+    0.396
+   ],
+   "maxDim": 1.957,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/bow_a_with_string",
+   "pack": "kaykit_weapon_bits",
+   "file": "bow_a_with_string.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/bow_a_with_string.glb",
+   "category": "활",
+   "categoryEn": "bow",
+   "nameKo": "나무 단궁(시위)",
+   "silhouette": "밝은 나무 곡궁 + 시위",
+   "mainColors": [
+    "#ac9987",
+    "#546770"
+   ],
+   "bytes": 38660,
+   "sha256": "2d98e3811286eced05914eebdc4a7d27e8a07678ac41e13993c825dda1417c5e",
+   "triangles": 700,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    1.957,
+    0.092,
+    0.396
+   ],
+   "maxDim": 1.957,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/bow_b",
+   "pack": "kaykit_weapon_bits",
+   "file": "bow_b.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/bow_b.glb",
+   "category": "활",
+   "categoryEn": "bow",
+   "nameKo": "각궁형 장궁",
+   "silhouette": "굵은 갈색 각궁(시위 없음)",
+   "mainColors": [
+    "#72665a",
+    "#8b3606"
+   ],
+   "bytes": 117088,
+   "sha256": "92a84fc466705e4a538c56209b94432a1adc8d826e7bc5f99224887feccc3462",
+   "triangles": 2244,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    1.914,
+    0.167,
+    0.671
+   ],
+   "maxDim": 1.914,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/bow_b_with_string",
+   "pack": "kaykit_weapon_bits",
+   "file": "bow_b_with_string.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/bow_b_with_string.glb",
+   "category": "활",
+   "categoryEn": "bow",
+   "nameKo": "각궁형 장궁(시위)",
+   "silhouette": "굵은 갈색 각궁 + 시위",
+   "mainColors": [
+    "#72665a",
+    "#8b3606"
+   ],
+   "bytes": 122748,
+   "sha256": "75c678b878f6c5c534d891238a95fb573be412230e4c5f812a2f5f3477dea985",
+   "triangles": 2368,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    1.914,
+    0.167,
+    0.671
+   ],
+   "maxDim": 1.914,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/dagger_a",
+   "pack": "kaykit_weapon_bits",
+   "file": "dagger_a.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/dagger_a.glb",
+   "category": "단검",
+   "categoryEn": "dagger",
+   "nameKo": "잎사귀 단검",
+   "silhouette": "은회색 잎사귀형 검신 + 청회색 손잡이",
+   "mainColors": [
+    "#554d45",
+    "#443c36"
+   ],
+   "bytes": 17452,
+   "sha256": "d1ed0f2ef29cbce604874b5c2e77df8337423064a29efd6676f03896ddfe080d",
+   "triangles": 374,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    0.438,
+    1.288,
+    0.15
+   ],
+   "maxDim": 1.288,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/dagger_b",
+   "pack": "kaykit_weapon_bits",
+   "file": "dagger_b.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/dagger_b.glb",
+   "category": "단검",
+   "categoryEn": "dagger",
+   "nameKo": "장식 곡도 단검",
+   "silhouette": "굽은 은회색 검신 + 장식 가드 + 갈색 손잡이",
+   "mainColors": [
+    "#857a6c",
+    "#797064"
+   ],
+   "bytes": 19324,
+   "sha256": "4f1ca5b5d8b711b8937e4481d9a53ee655e03332917797a85f08a7c3cbca3a73",
+   "triangles": 502,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    0.597,
+    1.359,
+    0.096
+   ],
+   "maxDim": 1.359,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/fistweapon_a",
+   "pack": "kaykit_weapon_bits",
+   "file": "fistweapon_a.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/fistweapon_a.glb",
+   "category": "장갑",
+   "categoryEn": "glove",
+   "nameKo": "너클 건틀릿",
+   "silhouette": "주먹 위로 돌기가 솟은 갈색 가죽 건틀릿(한쪽)",
+   "mainColors": [
+    "#574d44",
+    "#675a4f"
+   ],
+   "bytes": 12688,
+   "sha256": "5bc5836d7bef07a42fc432c12b06dad11543a25535900bb7c4e3438010d19f77",
+   "triangles": 218,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    0.227,
+    0.086,
+    0.323
+   ],
+   "maxDim": 0.323,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/fistweapon_a_stacked",
+   "pack": "kaykit_weapon_bits",
+   "file": "fistweapon_a_stacked.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/fistweapon_a_stacked.glb",
+   "category": "장갑",
+   "categoryEn": "glove",
+   "nameKo": "너클 건틀릿(양손)",
+   "silhouette": "fistweapon_a 양손(겹침) 배열",
+   "mainColors": [
+    "#675b51",
+    "#736558"
+   ],
+   "bytes": 19656,
+   "sha256": "339d7b7d92514855d03f22ada570097af77d886cbbd29fdd15259042614047d0",
+   "triangles": 436,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    0.43,
+    0.163,
+    0.351
+   ],
+   "maxDim": 0.43,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/fistweapon_b",
+   "pack": "kaykit_weapon_bits",
+   "file": "fistweapon_b.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/fistweapon_b.glb",
+   "category": "장갑",
+   "categoryEn": "glove",
+   "nameKo": "발톱 건틀릿",
+   "silhouette": "길게 뻗은 가시 발톱 + 갈색 손등(한쪽)",
+   "mainColors": [
+    "#4c433b",
+    "#903906"
+   ],
+   "bytes": 13056,
+   "sha256": "98eb31384b3a733f1db78ce297af251c2f7f683131f63abf3f4e8c9748a61b90",
+   "triangles": 220,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    0.521,
+    0.176,
+    0.355
+   ],
+   "maxDim": 0.521,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/fistweapon_b_stacked",
+   "pack": "kaykit_weapon_bits",
+   "file": "fistweapon_b_stacked.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/fistweapon_b_stacked.glb",
+   "category": "장갑",
+   "categoryEn": "glove",
+   "nameKo": "발톱 건틀릿(양손)",
+   "silhouette": "fistweapon_b 양손(겹침) 배열",
+   "mainColors": [
+    "#5b5045",
+    "#38312a"
+   ],
+   "bytes": 20336,
+   "sha256": "6328cfc3e508aea5135b59b53425a86253d357a493d5b0dbba0876d9651b18af",
+   "triangles": 440,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    0.688,
+    0.238,
+    0.519
+   ],
+   "maxDim": 0.688,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/halberd",
+   "pack": "kaykit_weapon_bits",
+   "file": "halberd.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/halberd.glb",
+   "category": "창",
+   "categoryEn": "spear",
+   "nameKo": "미늘창(할버드)",
+   "silhouette": "강철 도끼날 + 위로 솟은 창끝 + 긴 자루",
+   "mainColors": [
+    "#554e46",
+    "#4d443b"
+   ],
+   "bytes": 49164,
+   "sha256": "3428908967e0528faaedd62354586101e7fd80b8556b2d3dd5ea8d1338ba5b06",
+   "triangles": 1496,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    1.293,
+    2.747,
+    0.291
+   ],
+   "maxDim": 2.747,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/hammer_a",
+   "pack": "kaykit_weapon_bits",
+   "file": "hammer_a.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/hammer_a.glb",
+   "category": "망치",
+   "categoryEn": "mace",
+   "nameKo": "장인의 쇠망치",
+   "silhouette": "사각 블록 강철 망치머리 + 청회색 감개 자루",
+   "mainColors": [
+    "#534c44",
+    "#4c453d"
+   ],
+   "bytes": 21440,
+   "sha256": "4a349ff1d40ad6acf41bb6409a6098cd1d4439c4bc3455254c72e2a08d49539c",
+   "triangles": 524,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    0.814,
+    1.139,
+    0.448
+   ],
+   "maxDim": 1.139,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/hammer_b",
+   "pack": "kaykit_weapon_bits",
+   "file": "hammer_b.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/hammer_b.glb",
+   "category": "망치",
+   "categoryEn": "mace",
+   "nameKo": "가시 철퇴(모닝스타)",
+   "silhouette": "둥근 강철 구에 가시가 박힌 메이스 + 갈색 자루",
+   "mainColors": [
+    "#554f48",
+    "#71655a"
+   ],
+   "bytes": 25444,
+   "sha256": "fbc710ef0669dee4ac41ff3769830045ba10dc8a00dec2626d1f15bfd4173cac",
+   "triangles": 712,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    0.647,
+    1.509,
+    0.68
+   ],
+   "maxDim": 1.509,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/hammer_c",
+   "pack": "kaykit_weapon_bits",
+   "file": "hammer_c.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/hammer_c.glb",
+   "category": "망치",
+   "categoryEn": "mace",
+   "nameKo": "가시 곤봉",
+   "silhouette": "자루 상부에 가시 고리 여러 겹이 달린 철퇴",
+   "mainColors": [
+    "#712d05",
+    "#66594d"
+   ],
+   "bytes": 27852,
+   "sha256": "07ac20afdcd2c92dd994db674996b058c839a24180f54d0e80b814ef20ad0e7a",
+   "triangles": 840,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    0.464,
+    1.39,
+    0.464
+   ],
+   "maxDim": 1.39,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/shield_a",
+   "pack": "kaykit_weapon_bits",
+   "file": "shield_a.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/shield_a.glb",
+   "category": "방패",
+   "categoryEn": "shield",
+   "nameKo": "보라 문장 방패",
+   "silhouette": "방패형(히터) 보라 판 + 리벳 장식",
+   "mainColors": [
+    "#5c0f6c",
+    "#691674"
+   ],
+   "bytes": 15632,
+   "sha256": "dc20084839bc7d50e62d93a58fa5db8b64134a2bdf0562c7356e450719bde557",
+   "triangles": 354,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    0.773,
+    0.98,
+    0.233
+   ],
+   "maxDim": 0.98,
+   "note": "세트 내 유일한 채도 높은 보라 방패"
+  },
+  {
+   "id": "kaykit_weapon_bits/shield_b",
+   "pack": "kaykit_weapon_bits",
+   "file": "shield_b.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/shield_b.glb",
+   "category": "방패",
+   "categoryEn": "shield",
+   "nameKo": "적흑 문장 방패",
+   "silhouette": "방패형 히터 — 좌우 적/흑 2분할 문장 + 은회 테",
+   "mainColors": [
+    "#594f46",
+    "#6e161c",
+    "#0c1011"
+   ],
+   "bytes": 16460,
+   "sha256": "68e0c488b7efb220021c01286b520e6479d3b21d970e9cedbfd10544f7536ebf",
+   "triangles": 368,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    1.02,
+    1.323,
+    0.248
+   ],
+   "maxDim": 1.323,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/shield_c",
+   "pack": "kaykit_weapon_bits",
+   "file": "shield_c.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/shield_c.glb",
+   "category": "방패",
+   "categoryEn": "shield",
+   "nameKo": "석재 블록 방패",
+   "silhouette": "직사각에 가까운 회색 석재/철판 블록 방패 + 리벳",
+   "mainColors": [
+    "#655b51",
+    "#5a5149"
+   ],
+   "bytes": 24480,
+   "sha256": "d435bab14ec11b144a055c624f9e55fa402353dcf7b7fdbee01314d7f2a69e02",
+   "triangles": 584,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    1.017,
+    1.331,
+    0.485
+   ],
+   "maxDim": 1.331,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/spear_a",
+   "pack": "kaykit_weapon_bits",
+   "file": "spear_a.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/spear_a.glb",
+   "category": "창",
+   "categoryEn": "spear",
+   "nameKo": "강철 창",
+   "silhouette": "잎사귀 강철 창끝 + 띠 장식 자루",
+   "mainColors": [
+    "#5b5148",
+    "#736659"
+   ],
+   "bytes": 41424,
+   "sha256": "7aa12470d149da62914191433b65fca165e0a8267102d8d3eb52045eba6366cc",
+   "triangles": 1216,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    0.279,
+    3.139,
+    0.246
+   ],
+   "maxDim": 3.139,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/staff_a",
+   "pack": "kaykit_weapon_bits",
+   "file": "staff_a.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/staff_a.glb",
+   "category": "지팡이",
+   "categoryEn": "staff",
+   "nameKo": "목제 지팡이",
+   "silhouette": "곧은 갈색 나무 지팡이 + 청회색 감개",
+   "mainColors": [
+    "#712e04",
+    "#833604"
+   ],
+   "bytes": 19968,
+   "sha256": "1f5248e9a3d8ba2d916bed339caff34b6f1d7c2e10b56f9b10b538c978f98086",
+   "triangles": 500,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    0.125,
+    2.149,
+    0.112
+   ],
+   "maxDim": 2.149,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/staff_b",
+   "pack": "kaykit_weapon_bits",
+   "file": "staff_b.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/staff_b.glb",
+   "category": "지팡이",
+   "categoryEn": "staff",
+   "nameKo": "황금 수정 지팡이",
+   "silhouette": "황금 결정 머리 + 푸른 깃 장식 + 나무 자루",
+   "mainColors": [
+    "#8c6934",
+    "#732d03",
+    "#6c5329"
+   ],
+   "bytes": 27568,
+   "sha256": "c7c62f70883da8a0624b073b8ea8fb1db250597cf0ce518bfcdac5d2d670dc56",
+   "triangles": 664,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    0.617,
+    2.316,
+    0.274
+   ],
+   "maxDim": 2.316,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/sword_a",
+   "pack": "kaykit_weapon_bits",
+   "file": "sword_a.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/sword_a.glb",
+   "category": "검",
+   "categoryEn": "sword",
+   "nameKo": "보랏빛 마검",
+   "silhouette": "검신 전체가 보라색으로 빛나는 마검 + 금 가드",
+   "mainColors": [
+    "#560d67",
+    "#49095a"
+   ],
+   "bytes": 14796,
+   "sha256": "404618040a205f2c4d79b9d460f19b568b199189b92ee673c78b0c90d8dc2c61",
+   "triangles": 292,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    0.608,
+    1.774,
+    0.129
+   ],
+   "maxDim": 1.774,
+   "note": "세트 내 유일한 보라 검신"
+  },
+  {
+   "id": "kaykit_weapon_bits/sword_b",
+   "pack": "kaykit_weapon_bits",
+   "file": "sword_b.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/sword_b.glb",
+   "category": "검",
+   "categoryEn": "sword",
+   "nameKo": "강철 한손검",
+   "silhouette": "은회색 직선 검신 + 갈색 그립",
+   "mainColors": [
+    "#564c43",
+    "#352e28"
+   ],
+   "bytes": 19416,
+   "sha256": "a8f6ee924bd0490ccbb231bab7601e27cd2285b3e5a9cfafb2a803acfdb78038",
+   "triangles": 460,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    0.611,
+    1.786,
+    0.12
+   ],
+   "maxDim": 1.786,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/sword_c",
+   "pack": "kaykit_weapon_bits",
+   "file": "sword_c.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/sword_c.glb",
+   "category": "검",
+   "categoryEn": "sword",
+   "nameKo": "곡도(사브르)",
+   "silhouette": "위로 굽은 은회색 검신 + 붉은 갈색 그립",
+   "mainColors": [
+    "#423a32",
+    "#544c44"
+   ],
+   "bytes": 17116,
+   "sha256": "6e3a7748ed98c499e0b94ca7a4e4a64d3039d89e9f4c723450506f70eefded3f",
+   "triangles": 349,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    0.265,
+    2.129,
+    0.154
+   ],
+   "maxDim": 2.129,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/sword_d",
+   "pack": "kaykit_weapon_bits",
+   "file": "sword_d.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/sword_d.glb",
+   "category": "검",
+   "categoryEn": "sword",
+   "nameKo": "세검(레이피어)",
+   "silhouette": "가늘고 긴 은회색 검신 + 조개 가드",
+   "mainColors": [
+    "#5a5046",
+    "#64584c"
+   ],
+   "bytes": 23588,
+   "sha256": "16c8ab7f9598065def3c29cb7dcbcbc1cd7ffc79c6fb77814ad890d10ecfadef",
+   "triangles": 730,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    0.715,
+    2.038,
+    0.402
+   ],
+   "maxDim": 2.038,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/sword_e",
+   "pack": "kaykit_weapon_bits",
+   "file": "sword_e.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/sword_e.glb",
+   "category": "검",
+   "categoryEn": "sword",
+   "nameKo": "양손 대검",
+   "silhouette": "긴 은회색 검신 + 황금 십자 가드 + 갈색 그립",
+   "mainColors": [
+    "#584e45",
+    "#3b342e"
+   ],
+   "bytes": 25744,
+   "sha256": "eb8a47859f7f7054ebb2a01eb2f5db80ce12c75bacff5fa8b0200e4ce42d5745",
+   "triangles": 616,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    0.879,
+    3.252,
+    0.237
+   ],
+   "maxDim": 3.252,
+   "note": ""
+  },
+  {
+   "id": "kaykit_weapon_bits/wand_a",
+   "pack": "kaykit_weapon_bits",
+   "file": "wand_a.glb",
+   "path": "assets/models/weapons/kaykit_weapon_bits/wand_a.glb",
+   "category": "완드",
+   "categoryEn": "wand",
+   "nameKo": "황금 수정 완드",
+   "silhouette": "황금 결정 끝 + 푸른 깃 장식 + 짧은 나무 손잡이",
+   "mainColors": [
+    "#926d36",
+    "#514f4b",
+    "#6d552a"
+   ],
+   "bytes": 19000,
+   "sha256": "2217b31ccb4e2b272fab70cc4618dcb99611332510a264474bf7e1382f36a149",
+   "triangles": 442,
+   "materials": 1,
+   "textures": 1,
+   "animations": 0,
+   "bboxSize": [
+    0.209,
+    1.156,
+    0.213
+   ],
+   "maxDim": 1.156,
+   "note": ""
+  }
+ ],
+ "classMapping": {
+  "basis": "main a5deb7ff5c (?v=132) EQUIP_ART·WEAPON_TIER_KO·OFFHAND_NAMES + js/petland-hero.js·petland-v96-characters.js 무기명",
+  "slots": [
+   {
+    "slotId": "knight_w0",
+    "cls": "knight",
+    "slot": "w0",
+    "itemName": "낡은 철검",
+    "icon": "sword",
+    "iconDesc": "은색 직선 검+금 가드",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Sword.glb",
+    "match": "높음",
+    "note": "직선 강철 한손검 실루엣 일치. 아이콘은 밝은 은색·모델은 어두운 강철 톤",
+    "category": "검",
+    "modelNameKo": "강철 한손검",
+    "silhouette": "직선 강철 검신 + 십자 가드 + 갈색 그립",
+    "mainColors": [
+     "#7f7f75",
+     "#654430"
+    ]
+   },
+   {
+    "slotId": "knight_w1",
+    "cls": "knight",
+    "slot": "w1",
+    "itemName": "단단한 롱소드",
+    "icon": "longsword",
+    "iconDesc": "은색 양손 장검",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/sword_e.glb",
+    "match": "높음",
+    "note": "은색 양손 장검+황금 십자 가드 — 실루엣·색 모두 일치",
+    "category": "검",
+    "modelNameKo": "양손 대검",
+    "silhouette": "긴 은회색 검신 + 황금 십자 가드 + 갈색 그립",
+    "mainColors": [
+     "#584e45",
+     "#3b342e"
+    ]
+   },
+   {
+    "slotId": "knight_w2",
+    "cls": "knight",
+    "slot": "w2",
+    "itemName": "드래곤 블레이드",
+    "icon": "dragon_blade",
+    "iconDesc": "불꽃 이는 황금 검",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Sword_Golden.glb",
+    "match": "중간",
+    "note": "금색 검 일치, 불꽃 없음 → 주황 emissive(#ff7a1a) 권장",
+    "category": "검",
+    "modelNameKo": "황금 검",
+    "silhouette": "검신·가드·폼멜 전체 금빛 장식 검",
+    "mainColors": [
+     "#b4a564",
+     "#d0be73"
+    ]
+   },
+   {
+    "slotId": "knight_s0",
+    "cls": "knight",
+    "slot": "s0",
+    "itemName": "나무 원형 방패",
+    "icon": "round_shield",
+    "iconDesc": "원형 나무 방패+철 테",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Shield_Round.glb",
+    "match": "높음",
+    "note": "원형 갈색 나무판+강철 테+중앙 보스 1:1",
+    "category": "방패",
+    "modelNameKo": "나무 원형 방패",
+    "silhouette": "원형 갈색 나무 판 + 강철 테 + 중앙 철제 보스",
+    "mainColors": [
+     "#654430",
+     "#959aa0"
+    ]
+   },
+   {
+    "slotId": "knight_s1",
+    "cls": "knight",
+    "slot": "s1",
+    "itemName": "강철 기사 투구",
+    "icon": "knight_helmet",
+    "iconDesc": "강철 기사 투구(금테)",
+    "glb": null,
+    "match": "불일치",
+    "note": "투구 GLB 없음(세트 전체에 투구 0) — Armor_Metal로 대체해도 형태 불일치. v133에서 golden_armor로 변경 시 rpg Armor_Golden(중간)",
+    "category": null,
+    "modelNameKo": null,
+    "silhouette": null,
+    "mainColors": []
+   },
+   {
+    "slotId": "barbarian_w0",
+    "cls": "barbarian",
+    "slot": "w0",
+    "itemName": "견습생 도끼",
+    "icon": "battle_axe",
+    "iconDesc": "회색 쌍날 도끼",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/axe_a.glb",
+    "match": "높음",
+    "note": "회색 쌍날 도끼+갈색 자루 — 아이콘과 실루엣·색 일치",
+    "category": "도끼",
+    "modelNameKo": "쌍날 전투 도끼",
+    "silhouette": "양쪽으로 퍼진 회색 강철 쌍날 + 갈색/청회색 감개 자루",
+    "mainColors": [
+     "#544f48",
+     "#702d03",
+     "#4b6f7a"
+    ]
+   },
+   {
+    "slotId": "barbarian_w1",
+    "cls": "barbarian",
+    "slot": "w1",
+    "itemName": "전투 도끼",
+    "icon": "axe",
+    "iconDesc": "작은 외날 도끼(갈색 자루)",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Axe_Small.glb",
+    "match": "높음",
+    "note": "외날 손도끼+갈색 자루 일치(대안 medieval Axe.glb)",
+    "category": "도끼",
+    "modelNameKo": "손도끼",
+    "silhouette": "작은 외날 도끼 + 짧은 갈색 자루",
+    "mainColors": [
+     "#7f7f75",
+     "#654430"
+    ]
+   },
+   {
+    "slotId": "barbarian_w2",
+    "cls": "barbarian",
+    "slot": "w2",
+    "itemName": "전설의 할버드",
+    "icon": "halberd",
+    "iconDesc": "강철 미늘창+갈색 자루",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/halberd.glb",
+    "match": "높음",
+    "note": "강철 도끼날+창끝 미늘창 1:1",
+    "category": "창",
+    "modelNameKo": "미늘창(할버드)",
+    "silhouette": "강철 도끼날 + 위로 솟은 창끝 + 긴 자루",
+    "mainColors": [
+     "#554e46",
+     "#4d443b"
+    ]
+   },
+   {
+    "slotId": "barbarian_s0",
+    "cls": "barbarian",
+    "slot": "s0",
+    "itemName": "가죽 목제 방패",
+    "icon": "round_shield",
+    "iconDesc": "원형 나무 방패+철 테",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Shield_Round_2.glb",
+    "match": "높음",
+    "note": "원형 목제 방패(체크무늬), knight s0와 차별화",
+    "category": "방패",
+    "modelNameKo": "원형 방패 II",
+    "silhouette": "원형 목제 방패 — 갈색/강철 체크무늬 판 + 강철 테",
+    "mainColors": [
+     "#654430",
+     "#a4a8b0"
+    ]
+   },
+   {
+    "slotId": "barbarian_s1",
+    "cls": "barbarian",
+    "slot": "s1",
+    "itemName": "룬 문양 방패",
+    "icon": "tower_shield",
+    "iconDesc": "어두운 강철 직사각 타워 실드",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/shield_c.glb",
+    "match": "중간",
+    "note": "회색 석재/철판 블록 방패 — 직사각 타워 실드 아이콘과 재질·비율 차이",
+    "category": "방패",
+    "modelNameKo": "석재 블록 방패",
+    "silhouette": "직사각에 가까운 회색 석재/철판 블록 방패 + 리벳",
+    "mainColors": [
+     "#655b51",
+     "#5a5149"
+    ]
+   },
+   {
+    "slotId": "mage_w0",
+    "cls": "mage",
+    "slot": "w0",
+    "itemName": "낡은 마법봉",
+    "icon": "magic_staff",
+    "iconDesc": "금 소용돌이 지팡이+붉은 보주",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/staff_a.glb",
+    "match": "중간",
+    "note": "낡은 목제 지팡이 실루엣. 아이콘은 금 소용돌이+붉은 보주로 색·장식 불일치",
+    "category": "지팡이",
+    "modelNameKo": "목제 지팡이",
+    "silhouette": "곧은 갈색 나무 지팡이 + 청회색 감개",
+    "mainColors": [
+     "#712e04",
+     "#833604"
+    ]
+   },
+   {
+    "slotId": "mage_w1",
+    "cls": "mage",
+    "slot": "w1",
+    "itemName": "얼음 수정 마법봉",
+    "icon": "ice_wand",
+    "iconDesc": "얼음 파랑 수정 마법봉",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/wand_a.glb",
+    "match": "중간",
+    "note": "수정 팁 완드 실루엣 일치, 색 금색↔얼음파랑 → 청록 emissive 권장",
+    "category": "완드",
+    "modelNameKo": "황금 수정 완드",
+    "silhouette": "황금 결정 끝 + 푸른 깃 장식 + 짧은 나무 손잡이",
+    "mainColors": [
+     "#926d36",
+     "#514f4b",
+     "#6d552a"
+    ]
+   },
+   {
+    "slotId": "mage_w2",
+    "cls": "mage",
+    "slot": "w2",
+    "itemName": "불사조 지팡이",
+    "icon": "phoenix_staff",
+    "iconDesc": "황금 불사조 지팡이(주황)",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/staff_b.glb",
+    "match": "중간",
+    "note": "황금 결정 장식 지팡이, 불사조 조형 없음 → 주황 emissive 권장",
+    "category": "지팡이",
+    "modelNameKo": "황금 수정 지팡이",
+    "silhouette": "황금 결정 머리 + 푸른 깃 장식 + 나무 자루",
+    "mainColors": [
+     "#8c6934",
+     "#732d03",
+     "#6c5329"
+    ]
+   },
+   {
+    "slotId": "mage_s0",
+    "cls": "mage",
+    "slot": "s0",
+    "itemName": "마력 수정",
+    "icon": "crystal_orb",
+    "iconDesc": "푸른 소용돌이 수정구",
+    "glb": "assets/models/weapons/rpg_items_pack/Crystal1.glb",
+    "match": "중간",
+    "note": "보랏빛 수정 기둥 — 아이콘은 푸른 수정 구슬(색 계열 유사·형태 차이)",
+    "category": "수정",
+    "modelNameKo": "보라 수정",
+    "silhouette": "길쭉한 6각 보라 수정 기둥",
+    "mainColors": [
+     "#5f48c8"
+    ]
+   },
+   {
+    "slotId": "mage_s1",
+    "cls": "mage",
+    "slot": "s1",
+    "itemName": "별빛 수정",
+    "icon": "mythic_gem",
+    "iconDesc": "무지개빛 수정 클러스터",
+    "glb": "assets/models/weapons/rpg_items_pack/Mineral.glb",
+    "match": "중간",
+    "note": "분홍 수정 클러스터 — 다발 실루엣 유사, 무지개빛 아님",
+    "category": "수정",
+    "modelNameKo": "분홍 수정 클러스터",
+    "silhouette": "검은 바닥에서 뻗은 분홍 수정 다발",
+    "mainColors": [
+     "#c42a97"
+    ]
+   },
+   {
+    "slotId": "rogue_w0",
+    "cls": "rogue",
+    "slot": "w0",
+    "itemName": "낡은 쌍단검",
+    "icon": "dual_daggers",
+    "iconDesc": "교차한 은색 쌍단검",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/dagger_a.glb",
+    "match": "높음",
+    "note": "은회색 잎사귀 단검 — 2개 인스턴스 교차 배치(쌍단검)로 아이콘과 일치",
+    "category": "단검",
+    "modelNameKo": "잎사귀 단검",
+    "silhouette": "은회색 잎사귀형 검신 + 청회색 손잡이",
+    "mainColors": [
+     "#554d45",
+     "#443c36"
+    ]
+   },
+   {
+    "slotId": "rogue_w1",
+    "cls": "rogue",
+    "slot": "w1",
+    "itemName": "곡도 단검",
+    "icon": "scimitar",
+    "iconDesc": "은색 곡도+금 가드",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/dagger_b.glb",
+    "match": "높음",
+    "note": "굽은 검신+장식 가드 — 곡도 아이콘과 일치",
+    "category": "단검",
+    "modelNameKo": "장식 곡도 단검",
+    "silhouette": "굽은 은회색 검신 + 장식 가드 + 갈색 손잡이",
+    "mainColors": [
+     "#857a6c",
+     "#797064"
+    ]
+   },
+   {
+    "slotId": "rogue_w2",
+    "cls": "rogue",
+    "slot": "w2",
+    "itemName": "전설의 레이피어",
+    "icon": "rapier",
+    "iconDesc": "가는 은색 레이피어(캡 가드)",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/sword_d.glb",
+    "match": "높음",
+    "note": "가늘고 긴 세검+조개 가드 1:1",
+    "category": "검",
+    "modelNameKo": "세검(레이피어)",
+    "silhouette": "가늘고 긴 은회색 검신 + 조개 가드",
+    "mainColors": [
+     "#5a5046",
+     "#64584c"
+    ]
+   },
+   {
+    "slotId": "rogue_s0",
+    "cls": "rogue",
+    "slot": "s0",
+    "itemName": "독묻은 단검",
+    "icon": "throwing_knife",
+    "iconDesc": "작은 쿠나이",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Dagger_2.glb",
+    "match": "중간",
+    "note": "직선 금가드 단검 — 쿠나이 아이콘과 형태 차이",
+    "category": "단검",
+    "modelNameKo": "금가드 단검",
+    "silhouette": "직선 강철 단검 + 황금 십자 가드",
+    "mainColors": [
+     "#7f7f75",
+     "#b4a564"
+    ]
+   },
+   {
+    "slotId": "rogue_s1",
+    "cls": "rogue",
+    "slot": "s1",
+    "itemName": "그림자 보조검",
+    "icon": "dagger",
+    "iconDesc": "어두운 단검+붉은 날개 가드",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Dagger.glb",
+    "match": "높음",
+    "note": "어두운 곡선 단검 — 아이콘의 어두운 단검 톤과 일치",
+    "category": "단검",
+    "modelNameKo": "곡도 단검",
+    "silhouette": "어두운 강철 곡선 단검 + 갈색 손잡이",
+    "mainColors": [
+     "#7f7f75",
+     "#654430"
+    ]
+   },
+   {
+    "slotId": "ranger_w0",
+    "cls": "ranger",
+    "slot": "w0",
+    "itemName": "낡은 목제 석궁",
+    "icon": "crossbow",
+    "iconDesc": "나무/강철 석궁",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Bow_Wooden.glb",
+    "match": "중간",
+    "note": "석궁 GLB 없음(활만 존재) — 목제 활로 대체, 실루엣은 석궁과 다름",
+    "category": "활",
+    "modelNameKo": "목제 장궁",
+    "silhouette": "갈색 목제 곡궁 + 흰 시위",
+    "mainColors": [
+     "#654430",
+     "#d1d1d1"
+    ]
+   },
+   {
+    "slotId": "ranger_w1",
+    "cls": "ranger",
+    "slot": "w1",
+    "itemName": "긴 장궁",
+    "icon": "longbow",
+    "iconDesc": "갈색 리커브 장궁",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Bow_Wooden2.glb",
+    "match": "높음",
+    "note": "갈색 목제 장궁 — 실루엣·색 일치",
+    "category": "활",
+    "modelNameKo": "목제 장궁 II",
+    "silhouette": "갈색 목제 곡궁(굽음 변형)",
+    "mainColors": [
+     "#654430",
+     "#d1d1d1"
+    ]
+   },
+   {
+    "slotId": "ranger_w2",
+    "cls": "ranger",
+    "slot": "w2",
+    "itemName": "천둥 활",
+    "icon": "thunder_bow",
+    "iconDesc": "금색 번개 활",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Bow_Golden.glb",
+    "match": "높음",
+    "note": "금색 장식 활 — 번개 이펙트는 emissive로 보완",
+    "category": "활",
+    "modelNameKo": "황금 활",
+    "silhouette": "금빛 장식 활 + 흰 시위",
+    "mainColors": [
+     "#b4a564",
+     "#d0be73"
+    ]
+   },
+   {
+    "slotId": "ranger_s0",
+    "cls": "ranger",
+    "slot": "s0",
+    "itemName": "화살통",
+    "icon": "quiver_of_arrows",
+    "iconDesc": "화살 가득한 갈색 화살통",
+    "glb": null,
+    "match": "불일치",
+    "note": "화살통 GLB 없음(rpg Arrow 단품뿐) — 기존 아이콘 유지 또는 v134에서 화살통 GLB 추가 확보 필요",
+    "category": null,
+    "modelNameKo": null,
+    "silhouette": null,
+    "mainColors": []
+   },
+   {
+    "slotId": "ranger_s1",
+    "cls": "ranger",
+    "slot": "s1",
+    "itemName": "바람의 망토",
+    "icon": "cape",
+    "iconDesc": "붉은 망토",
+    "glb": null,
+    "match": "불일치",
+    "note": "망토 GLB 없음",
+    "category": null,
+    "modelNameKo": null,
+    "silhouette": null,
+    "mainColors": []
+   },
+   {
+    "slotId": "paladin_w0",
+    "cls": "paladin",
+    "slot": "w0",
+    "itemName": "성스러운 망치",
+    "icon": "warhammer",
+    "iconDesc": "큰 강철 망치(갈색 자루)",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Hammer_Double.glb",
+    "match": "높음",
+    "note": "양두 대형 강철 망치+갈색 자루 — 실루엣·색 일치",
+    "category": "망치",
+    "modelNameKo": "양두 전투 망치",
+    "silhouette": "양쪽에 큰 강철 타격면이 달린 장병 망치",
+    "mainColors": [
+     "#7f7f75",
+     "#654430"
+    ]
+   },
+   {
+    "slotId": "paladin_w1",
+    "cls": "paladin",
+    "slot": "w1",
+    "itemName": "성스러운 철퇴",
+    "icon": "mace",
+    "iconDesc": "가시 구형 메이스",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/hammer_b.glb",
+    "match": "높음",
+    "note": "가시 박힌 구형 메이스 — 아이콘과 1:1",
+    "category": "망치",
+    "modelNameKo": "가시 철퇴(모닝스타)",
+    "silhouette": "둥근 강철 구에 가시가 박힌 메이스 + 갈색 자루",
+    "mainColors": [
+     "#554f48",
+     "#71655a"
+    ]
+   },
+   {
+    "slotId": "paladin_w2",
+    "cls": "paladin",
+    "slot": "w2",
+    "itemName": "전설의 도리깨",
+    "icon": "flail",
+    "iconDesc": "사슬 달린 가시 도리깨",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/hammer_c.glb",
+    "match": "중간",
+    "note": "가시 철퇴 곤봉 — 사슬 도리깨 아이콘과 체인 유무 차이",
+    "category": "망치",
+    "modelNameKo": "가시 곤봉",
+    "silhouette": "자루 상부에 가시 고리 여러 겹이 달린 철퇴",
+    "mainColors": [
+     "#712d05",
+     "#66594d"
+    ]
+   },
+   {
+    "slotId": "paladin_s0",
+    "cls": "paladin",
+    "slot": "s0",
+    "itemName": "성광 방패",
+    "icon": "kite_shield",
+    "iconDesc": "은청 카이트 방패+금 십자가",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/shield_b.glb",
+    "match": "중간",
+    "note": "적/흑 문장+은 테 히터 — 아이콘은 은청 카이트+금 십자가",
+    "category": "방패",
+    "modelNameKo": "적흑 문장 방패",
+    "silhouette": "방패형 히터 — 좌우 적/흑 2분할 문장 + 은회 테",
+    "mainColors": [
+     "#594f46",
+     "#6e161c",
+     "#0c1011"
+    ]
+   },
+   {
+    "slotId": "paladin_s1",
+    "cls": "paladin",
+    "slot": "s1",
+    "itemName": "태양의 방패",
+    "icon": "emerald_shield",
+    "iconDesc": "초록+금 에메랄드 방패",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Shield_Celtic_Golden.glb",
+    "match": "높음",
+    "note": "청록 판+금장+초록 보석 — 에메랄드 실드 아이콘과 일치",
+    "category": "방패",
+    "modelNameKo": "켈트 금장 방패",
+    "silhouette": "방패형(히터) 청록 판 + 금장 테두리 + 중앙 초록 보석",
+    "mainColors": [
+     "#83adb4",
+     "#b4a564",
+     "#4fb46d"
+    ]
+   },
+   {
+    "slotId": "ninja_w0",
+    "cls": "ninja",
+    "slot": "w0",
+    "itemName": "그림자 약탈 단검",
+    "icon": "katana",
+    "iconDesc": "굽은 은색 카타나",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/sword_c.glb",
+    "match": "높음",
+    "note": "굽은 은색 곡도+붉은 갈색 그립 — 카타나 아이콘과 일치",
+    "category": "검",
+    "modelNameKo": "곡도(사브르)",
+    "silhouette": "위로 굽은 은회색 검신 + 붉은 갈색 그립",
+    "mainColors": [
+     "#423a32",
+     "#544c44"
+    ]
+   },
+   {
+    "slotId": "ninja_w1",
+    "cls": "ninja",
+    "slot": "w1",
+    "itemName": "그림자 수리검",
+    "icon": "throwing_knife",
+    "iconDesc": "작은 쿠나이",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/dagger_a.glb",
+    "match": "중간",
+    "note": "짧은 단검 — 수리검(사각 별) 형태 없음, 투척 회전 연출로 보완",
+    "category": "단검",
+    "modelNameKo": "잎사귀 단검",
+    "silhouette": "은회색 잎사귀형 검신 + 청회색 손잡이",
+    "mainColors": [
+     "#554d45",
+     "#443c36"
+    ]
+   },
+   {
+    "slotId": "ninja_w2",
+    "cls": "ninja",
+    "slot": "w2",
+    "itemName": "연옥 바람총",
+    "icon": "blowgun",
+    "iconDesc": "대나무 바람총+다트",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/staff_a.glb",
+    "match": "중간",
+    "note": "가는 목제 장대로 대체 — 대나무 관·다트 아님",
+    "category": "지팡이",
+    "modelNameKo": "목제 지팡이",
+    "silhouette": "곧은 갈색 나무 지팡이 + 청회색 감개",
+    "mainColors": [
+     "#712e04",
+     "#833604"
+    ]
+   },
+   {
+    "slotId": "ninja_s0",
+    "cls": "ninja",
+    "slot": "s0",
+    "itemName": "보조 수리검",
+    "icon": "throwing_knife",
+    "iconDesc": "작은 쿠나이",
+    "glb": "assets/models/weapons/rpg_items_pack/Dart.glb",
+    "match": "중간",
+    "note": "깃 달린 투척 다트 — 쿠나이 아이콘과 형태 차이",
+    "category": "투척",
+    "modelNameKo": "다트(흑철)",
+    "silhouette": "깃 달린 투척 화살 — 어두운 촉",
+    "mainColors": [
+     "#7b5550"
+    ]
+   },
+   {
+    "slotId": "ninja_s1",
+    "cls": "ninja",
+    "slot": "s1",
+    "itemName": "월영 두건",
+    "icon": "cloak",
+    "iconDesc": "초록 두건 망토",
+    "glb": null,
+    "match": "불일치",
+    "note": "두건/망토 GLB 없음",
+    "category": null,
+    "modelNameKo": null,
+    "silhouette": null,
+    "mainColors": []
+   },
+   {
+    "slotId": "witch_w0",
+    "cls": "witch",
+    "slot": "w0",
+    "itemName": "별빛 빗자루",
+    "icon": "magic_wand",
+    "iconDesc": "보랏빛 자루+푸른 보주 완드",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/staff_a.glb",
+    "match": "중간",
+    "note": "긴 목제 자루(빗자루 대용) — 보라 완드 아이콘과 형태·색 차이",
+    "category": "지팡이",
+    "modelNameKo": "목제 지팡이",
+    "silhouette": "곧은 갈색 나무 지팡이 + 청회색 감개",
+    "mainColors": [
+     "#712e04",
+     "#833604"
+    ]
+   },
+   {
+    "slotId": "witch_w1",
+    "cls": "witch",
+    "slot": "w1",
+    "itemName": "번개 마법봉",
+    "icon": "lightning_rod",
+    "iconDesc": "강철 막대+번개",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/wand_a.glb",
+    "match": "중간",
+    "note": "수정 팁 완드 — 강철 막대+번개 아이콘과 차이, 청백 emissive 권장",
+    "category": "완드",
+    "modelNameKo": "황금 수정 완드",
+    "silhouette": "황금 결정 끝 + 푸른 깃 장식 + 짧은 나무 손잡이",
+    "mainColors": [
+     "#926d36",
+     "#514f4b",
+     "#6d552a"
+    ]
+   },
+   {
+    "slotId": "witch_w2",
+    "cls": "witch",
+    "slot": "w2",
+    "itemName": "별빛 화염 지팡이",
+    "icon": "fire_staff",
+    "iconDesc": "불꽃 지팡이",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/staff_b.glb",
+    "match": "중간",
+    "note": "황금 수정 지팡이 — 불꽃 없음, 주황 emissive 권장",
+    "category": "지팡이",
+    "modelNameKo": "황금 수정 지팡이",
+    "silhouette": "황금 결정 머리 + 푸른 깃 장식 + 나무 자루",
+    "mainColors": [
+     "#8c6934",
+     "#732d03",
+     "#6c5329"
+    ]
+   },
+   {
+    "slotId": "witch_s0",
+    "cls": "witch",
+    "slot": "s0",
+    "itemName": "마법 부적",
+    "icon": "amulet",
+    "iconDesc": "금 펜던트+붉은 보석",
+    "glb": "assets/models/weapons/rpg_items_pack/Necklace2.glb",
+    "match": "높음",
+    "note": "금 사슬+빨간 보석 — 금 아뮬렛(붉은 보석) 아이콘과 일치",
+    "category": "목걸이",
+    "modelNameKo": "금 목걸이(빨강)",
+    "silhouette": "가는 금 사슬 + 빨간 보석",
+    "mainColors": [
+     "#c69a45"
+    ]
+   },
+   {
+    "slotId": "witch_s1",
+    "cls": "witch",
+    "slot": "s1",
+    "itemName": "별빛 마도서",
+    "icon": "spell_tome",
+    "iconDesc": "갈색 표지+금 룬 책",
+    "glb": "assets/models/weapons/rpg_items_pack/Book4_Closed.glb",
+    "match": "중간",
+    "note": "남청색 마도서 — 갈색+금 룬 책 아이콘과 색 차이",
+    "category": "책",
+    "modelNameKo": "남색 마도서(닫힘)",
+    "silhouette": "남청색 표지 + 금 장식",
+    "mainColors": [
+     "#2e4b52"
+    ]
+   },
+   {
+    "slotId": "blackknight_w0",
+    "cls": "blackknight",
+    "slot": "w0",
+    "itemName": "심연의 대검",
+    "icon": "longsword",
+    "iconDesc": "은색 양손 장검",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Sword_Big.glb",
+    "match": "중간",
+    "note": "양손 대검 실루엣 일치 — 모델은 어두운 강철, 아이콘은 밝은 은색",
+    "category": "검",
+    "modelNameKo": "강철 대검",
+    "silhouette": "길고 넓은 양손 대검",
+    "mainColors": [
+     "#7f7f75",
+     "#654430"
+    ]
+   },
+   {
+    "slotId": "blackknight_w1",
+    "cls": "blackknight",
+    "slot": "w1",
+    "itemName": "심연의 낫",
+    "icon": "war_scythe",
+    "iconDesc": "",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Scythe.glb",
+    "match": "높음",
+    "note": "어두운 강철 대낫+구불 자루 — 실루엣·색 일치",
+    "category": "낫",
+    "modelNameKo": "대낫",
+    "silhouette": "검은 강철 낫날 + 구불구불한 어두운 나무 자루",
+    "mainColors": [
+     "#2c2625",
+     "#654430"
+    ]
+   },
+   {
+    "slotId": "blackknight_w2",
+    "cls": "blackknight",
+    "slot": "w2",
+    "itemName": "심연의 서리창",
+    "icon": "frost_spear",
+    "iconDesc": "",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Spear.glb",
+    "match": "중간",
+    "note": "강철 창 실루엣 일치 — 얼음 파랑 없음, 청록 emissive 권장",
+    "category": "창",
+    "modelNameKo": "장창",
+    "silhouette": "긴 갈색 자루 + 강철 잎사귀 창끝 (전체 길이 9.7유닛)",
+    "mainColors": [
+     "#654430",
+     "#7f7f75"
+    ]
+   },
+   {
+    "slotId": "blackknight_s0",
+    "cls": "blackknight",
+    "slot": "s0",
+    "itemName": "흑철 방패",
+    "icon": "tower_shield",
+    "iconDesc": "어두운 강철 직사각 타워 실드",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Shield_Heater_2.glb",
+    "match": "중간",
+    "note": "흑철 테 히터 방패 — 아이콘은 직사각 타워 실드",
+    "category": "방패",
+    "modelNameKo": "흑철 히터 방패",
+    "silhouette": "어두운 강철 테두리 + 짙은 갈색 판 히터 실드",
+    "mainColors": [
+     "#7f7f75",
+     "#4c4340"
+    ]
+   },
+   {
+    "slotId": "blackknight_s1",
+    "cls": "blackknight",
+    "slot": "s1",
+    "itemName": "심연의 흉갑",
+    "icon": "chest_plate_armor",
+    "iconDesc": "",
+    "glb": "assets/models/weapons/rpg_items_pack/Armor_Black.glb",
+    "match": "중간",
+    "note": "검은 뿔 갑옷 — 은청 판금 아이콘과 색·뿔 차이",
+    "category": "방어구",
+    "modelNameKo": "흑철 뿔 갑옷",
+    "silhouette": "검은 흉갑 + 양어깨 뿔 장식",
+    "mainColors": [
+     "#030303"
+    ]
+   },
+   {
+    "slotId": "vampire_w0",
+    "cls": "vampire",
+    "slot": "w0",
+    "itemName": "붉은 발톱",
+    "icon": "gauntlets",
+    "iconDesc": "강철 건틀릿 한 쌍",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/fistweapon_b_stacked.glb",
+    "match": "중간",
+    "note": "가시 발톱 건틀릿 한 쌍 — 강철 건틀릿 아이콘과 재질 차이",
+    "category": "장갑",
+    "modelNameKo": "발톱 건틀릿(양손)",
+    "silhouette": "fistweapon_b 양손(겹침) 배열",
+    "mainColors": [
+     "#5b5045",
+     "#38312a"
+    ]
+   },
+   {
+    "slotId": "vampire_w1",
+    "cls": "vampire",
+    "slot": "w1",
+    "itemName": "핏빛 팔보호대",
+    "icon": "bracers",
+    "iconDesc": "강철 팔보호대 한 쌍",
+    "glb": "assets/models/weapons/rpg_items_pack/Glove.glb",
+    "match": "중간",
+    "note": "가죽 장갑 — 강철 팔보호대 아이콘과 재질 차이",
+    "category": "장갑",
+    "modelNameKo": "가죽 장갑",
+    "silhouette": "갈색 가죽 장갑 한 짝",
+    "mainColors": [
+     "#7a5b45"
+    ]
+   },
+   {
+    "slotId": "vampire_w2",
+    "cls": "vampire",
+    "slot": "w2",
+    "itemName": "혈월 단검",
+    "icon": "dagger",
+    "iconDesc": "어두운 단검+붉은 날개 가드",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Dagger.glb",
+    "match": "높음",
+    "note": "어두운 곡선 단검 — 붉은 날개 가드 아이콘과 톤 일치(rogue s1과 동일 모델)",
+    "category": "단검",
+    "modelNameKo": "곡도 단검",
+    "silhouette": "어두운 강철 곡선 단검 + 갈색 손잡이",
+    "mainColors": [
+     "#7f7f75",
+     "#654430"
+    ]
+   },
+   {
+    "slotId": "vampire_s0",
+    "cls": "vampire",
+    "slot": "s0",
+    "itemName": "혈석",
+    "icon": "magic_ring",
+    "iconDesc": "금 반지+파란 보석",
+    "glb": "assets/models/weapons/rpg_items_pack/Ring5.glb",
+    "match": "높음",
+    "note": "금 반지+보랏빛 보석 — 금 반지+파란 보석 아이콘과 유사",
+    "category": "반지",
+    "modelNameKo": "보랏빛 보석 반지",
+    "silhouette": "금 반지 + 보랏빛 보석",
+    "mainColors": [
+     "#5f48c8"
+    ]
+   },
+   {
+    "slotId": "vampire_s1",
+    "cls": "vampire",
+    "slot": "s1",
+    "itemName": "붉은 달 엘릭서",
+    "icon": "mana_elixir",
+    "iconDesc": "둥근 병+파란 액체",
+    "glb": "assets/models/weapons/rpg_items_pack/Potion1_Filled.glb",
+    "match": "중간",
+    "note": "둥근 병 형태 일치. 액체 Red 틴트 필요, 아이콘은 파란 액체",
+    "category": "포션",
+    "modelNameKo": "물약 1 (채움·Red)",
+    "silhouette": "둥근 항아리형 — 액체 Red",
+    "mainColors": [
+     "#e53935"
+    ]
+   },
+   {
+    "slotId": "druid_w0",
+    "cls": "druid",
+    "slot": "w0",
+    "itemName": "고대 자연 지팡이",
+    "icon": "magic_staff",
+    "iconDesc": "금 소용돌이 지팡이+붉은 보주",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/staff_b.glb",
+    "match": "중간",
+    "note": "황금 수정 지팡이 — 금장 지팡이 아이콘과 색 일치, 자연 장식 없음",
+    "category": "지팡이",
+    "modelNameKo": "황금 수정 지팡이",
+    "silhouette": "황금 결정 머리 + 푸른 깃 장식 + 나무 자루",
+    "mainColors": [
+     "#8c6934",
+     "#732d03",
+     "#6c5329"
+    ]
+   },
+   {
+    "slotId": "druid_w1",
+    "cls": "druid",
+    "slot": "w1",
+    "itemName": "대지의 창",
+    "icon": "spear",
+    "iconDesc": "강철 창끝+갈색 자루",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/spear_a.glb",
+    "match": "높음",
+    "note": "강철 창끝+띠 자루 — 창 아이콘과 일치",
+    "category": "창",
+    "modelNameKo": "강철 창",
+    "silhouette": "잎사귀 강철 창끝 + 띠 장식 자루",
+    "mainColors": [
+     "#5b5148",
+     "#736659"
+    ]
+   },
+   {
+    "slotId": "druid_w2",
+    "cls": "druid",
+    "slot": "w2",
+    "itemName": "세계수 수정구",
+    "icon": "crystal_orb",
+    "iconDesc": "푸른 소용돌이 수정구",
+    "glb": "assets/models/weapons/rpg_items_pack/Crystal3.glb",
+    "match": "중간",
+    "note": "초록 마름모 수정 — 푸른 수정구 아이콘과 형태·색 차이(자연 초록 의도)",
+    "category": "수정",
+    "modelNameKo": "초록 수정",
+    "silhouette": "마름모 초록 수정",
+    "mainColors": [
+     "#3fb847"
+    ]
+   },
+   {
+    "slotId": "druid_s0",
+    "cls": "druid",
+    "slot": "s0",
+    "itemName": "나뭇잎 관",
+    "icon": "guard_helmet",
+    "iconDesc": "날개 달린 강철 투구",
+    "glb": "assets/models/weapons/rpg_items_pack/Crown.glb",
+    "match": "불일치",
+    "note": "이파리 관 없음 → 금관 대체. 아이콘은 날개 강철 투구",
+    "category": "기타",
+    "modelNameKo": "황금 왕관",
+    "silhouette": "뾰족한 황금 왕관",
+    "mainColors": [
+     "#c69a45"
+    ]
+   },
+   {
+    "slotId": "druid_s1",
+    "cls": "druid",
+    "slot": "s1",
+    "itemName": "고대 숲의 띠",
+    "icon": "belt",
+    "iconDesc": "갈색 가죽 벨트",
+    "glb": null,
+    "match": "불일치",
+    "note": "벨트/띠 GLB 없음",
+    "category": null,
+    "modelNameKo": null,
+    "silhouette": null,
+    "mainColors": []
+   },
+   {
+    "slotId": "cleric_w0",
+    "cls": "cleric",
+    "slot": "w0",
+    "itemName": "축복의 홀",
+    "icon": "spell_tome",
+    "iconDesc": "갈색 표지+금 룬 책",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/staff_b.glb",
+    "match": "불일치",
+    "note": "아이콘 자체가 책(spell_tome)이라 3D 홀(지팡이)과 근본 불일치 → v134에서 GLB 렌더 아이콘 교체 권장",
+    "category": "지팡이",
+    "modelNameKo": "황금 수정 지팡이",
+    "silhouette": "황금 결정 머리 + 푸른 깃 장식 + 나무 자루",
+    "mainColors": [
+     "#8c6934",
+     "#732d03",
+     "#6c5329"
+    ]
+   },
+   {
+    "slotId": "cleric_w1",
+    "cls": "cleric",
+    "slot": "w1",
+    "itemName": "축복의 마법봉",
+    "icon": "magic_wand",
+    "iconDesc": "보랏빛 자루+푸른 보주 완드",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/wand_a.glb",
+    "match": "중간",
+    "note": "수정 완드 — 보라 완드 아이콘과 색 차이",
+    "category": "완드",
+    "modelNameKo": "황금 수정 완드",
+    "silhouette": "황금 결정 끝 + 푸른 깃 장식 + 짧은 나무 손잡이",
+    "mainColors": [
+     "#926d36",
+     "#514f4b",
+     "#6d552a"
+    ]
+   },
+   {
+    "slotId": "cleric_w2",
+    "cls": "cleric",
+    "slot": "w2",
+    "itemName": "천상의 성서",
+    "icon": "spell_tome",
+    "iconDesc": "갈색 표지+금 룬 책",
+    "glb": "assets/models/weapons/rpg_items_pack/Book2_Closed.glb",
+    "match": "높음",
+    "note": "갈색+금테 책 — 금 룬 책 아이콘과 일치",
+    "category": "책",
+    "modelNameKo": "금테 갈색 책(닫힘)",
+    "silhouette": "갈색 표지 + 금테 테두리",
+    "mainColors": [
+     "#6b3a34"
+    ]
+   },
+   {
+    "slotId": "cleric_s0",
+    "cls": "cleric",
+    "slot": "s0",
+    "itemName": "기도서",
+    "icon": "spell_tome",
+    "iconDesc": "갈색 표지+금 룬 책",
+    "glb": "assets/models/weapons/rpg_items_pack/Book1_Closed.glb",
+    "match": "높음",
+    "note": "민자 갈색 책 — 아이콘과 일치",
+    "category": "책",
+    "modelNameKo": "민자 갈색 책(닫힘)",
+    "silhouette": "갈색 표지 + 베이지 책장 — 장식 없음",
+    "mainColors": [
+     "#6b3a34"
+    ]
+   },
+   {
+    "slotId": "cleric_s1",
+    "cls": "cleric",
+    "slot": "s1",
+    "itemName": "축복의 성서",
+    "icon": "spell_tome",
+    "iconDesc": "갈색 표지+금 룬 책",
+    "glb": "assets/models/weapons/rpg_items_pack/Book3_Closed.glb",
+    "match": "높음",
+    "note": "금장식 두꺼운 갈색 책 — 아이콘과 일치",
+    "category": "책",
+    "modelNameKo": "금장식 두꺼운 책(닫힘)",
+    "silhouette": "짙은 갈색 두꺼운 표지 + 금 장식 + 은빛 책장",
+    "mainColors": [
+     "#6b3a34"
+    ]
+   }
+  ],
+  "matchCounts": {
+   "높음": 25,
+   "중간": 28,
+   "불일치": 7
+  },
+  "weaponOnlyMatchCounts": {
+   "높음": 17,
+   "중간": 18,
+   "불일치": 1
+  }
+ },
+ "v133Delta": {
+  "basis": "dev/v133-deploy 브랜치(작업 중) EQUIP_ART/이름 변경분 8슬롯",
+  "slots": [
+   {
+    "slotId": "knight_s1",
+    "newItem": "영웅의 황금 갑옷",
+    "newIcon": "golden_armor",
+    "glb": "assets/models/weapons/rpg_items_pack/Armor_Golden.glb",
+    "match": "중간",
+    "note": "금빛 판금 갑옷 — 아이콘은 뿔 없음·푸른 보석 장식"
+   },
+   {
+    "slotId": "barbarian_s1",
+    "newItem": "불사조 방패",
+    "newIcon": "phoenix_shield",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/shield_b.glb",
+    "match": "중간",
+    "note": "적/흑 문장 방패(붉은 불꽃 색 계열). 금빛 불사조 문장은 없음 — Shield_Celtic_Golden(금장)도 대안"
+   },
+   {
+    "slotId": "rogue_w2",
+    "newItem": "바람 쌍단검",
+    "newIcon": "wind_dagger",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/dagger_a.glb",
+    "match": "중간",
+    "note": "은색 단검 2개 교차 배치 — 아이콘은 청록 바람 날, 청록 emissive 권장"
+   },
+   {
+    "slotId": "ranger_s1",
+    "newItem": "하늘 날개 부츠",
+    "newIcon": "wing_boots",
+    "glb": null,
+    "match": "불일치",
+    "note": "부츠 GLB 없음"
+   },
+   {
+    "slotId": "paladin_w2",
+    "newItem": "성스러운 망치",
+    "newIcon": "holy_hammer",
+    "glb": "assets/models/weapons/rpg_items_pack/Hammer_Double_Golden.glb",
+    "match": "높음",
+    "note": "황금 양두 망치 — 금빛 성스러운 망치 아이콘과 일치, 금백 emissive 권장"
+   },
+   {
+    "slotId": "witch_w2",
+    "newItem": "별 마법봉",
+    "newIcon": "star_wand",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/wand_a.glb",
+    "match": "중간",
+    "note": "황금 수정 완드 — 별 모양 머리·분홍 리본은 없음"
+   },
+   {
+    "slotId": "blackknight_w1",
+    "newItem": "심연의 낫",
+    "newIcon": "shadow_scythe",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Scythe.glb",
+    "match": "높음",
+    "note": "어두운 대낫 — 청록 보랏빛 아이콘과 어두운 톤 일치"
+   },
+   {
+    "slotId": "vampire_s0",
+    "newItem": "천사 반지",
+    "newIcon": "angel_ring",
+    "glb": "assets/models/weapons/rpg_items_pack/Ring4.glb",
+    "match": "중간",
+    "note": "금 반지+청록 보석 — 날개 장식 없음"
+   }
+  ]
+ },
+ "iconRenderPlan": {
+  "goal": "GLB → 128×128 투명 PNG 직접 렌더로 2D 아이콘과 손에 든 3D 무기를 100% 일치",
+  "renderer": "기존 lib/three.min.js r149 + lib/GLTFLoader.js. WebGLRenderer({alpha:true, antialias:true, preserveDrawingBuffer:true, outputEncoding: THREE.sRGBEncoding}), size 128×128(2x 슈퍼샘플 → 다운스케일), clearColor 0x000000 alpha 0.",
+  "camera": "PerspectiveCamera fov 26°, near 0.01 far 50. Box3로 모델을 정규화(maxDim=1.0, 중심 원점) 후 카메라 거리 1.0/tan(13°)×1.15 ≈ 4.97. 패딩 8%(모델이 캔버스의 84% 차지).",
+  "lighting": "HemisphereLight(0xffffff, 0x8a97a8, 0.95) + DirectionalLight(0xffffff, 1.15) (카메라 오른쪽 위 45°) + 약한 rim DirectionalLight(0xbcd4ff, 0.35) 뒤쪽. envMap 없이 standard 재질 유지.",
+  "anglesByCategory": {
+   "검": {
+    "yawDeg": 45,
+    "pitchDeg": 8,
+    "rollDeg": -38,
+    "why": "긴 칼날이 정사각형 대각선을 채우도록 45° 사선 + −38° 기울임, 검신 정면이 카메라를 향함"
+   },
+   "단검": {
+    "yawDeg": 42,
+    "pitchDeg": 8,
+    "rollDeg": -36,
+    "why": "검과 동일하되 짧아 중앙 정렬"
+   },
+   "도끼": {
+    "yawDeg": 40,
+    "pitchDeg": 10,
+    "rollDeg": -32,
+    "why": "날면이 보이도록 40° 회전, 자루는 대각선"
+   },
+   "망치": {
+    "yawDeg": 40,
+    "pitchDeg": 10,
+    "rollDeg": -32,
+    "why": "머리 타격면이 3/4로 보이는 각"
+   },
+   "창": {
+    "yawDeg": 45,
+    "pitchDeg": 6,
+    "rollDeg": -42,
+    "why": "전체 길이를 대각선으로 최대 활용"
+   },
+   "지팡이": {
+    "yawDeg": 40,
+    "pitchDeg": 8,
+    "rollDeg": -36,
+    "why": "머리 장식이 정면을 향하도록"
+   },
+   "완드": {
+    "yawDeg": 40,
+    "pitchDeg": 8,
+    "rollDeg": -34,
+    "why": "지팡이와 동일"
+   },
+   "낫": {
+    "yawDeg": 35,
+    "pitchDeg": 10,
+    "rollDeg": -30,
+    "why": "낫날 곡선이 좌상단을 향하는 방향"
+   },
+   "활": {
+    "yawDeg": 0,
+    "pitchDeg": 0,
+    "rollDeg": 0,
+    "why": "정면(활시위면) — Bow_Golden/Wooden은 세로 활(높이 5.4)·KayKit bow는 가로 활(폭 1.9) → KayKit은 roll -90°로 세워 통일"
+   },
+   "방패": {
+    "yawDeg": 22,
+    "pitchDeg": 6,
+    "rollDeg": 0,
+    "why": "약간 측면으로 두께가 보이게"
+   },
+   "포션": {
+    "yawDeg": 28,
+    "pitchDeg": 16,
+    "rollDeg": 0,
+    "why": "3/4 위 시점으로 병 형태 + 액체 보이게"
+   },
+   "책": {
+    "yawDeg": 30,
+    "pitchDeg": 20,
+    "rollDeg": 0,
+    "why": "표지가 보이는 3/4 위 시점"
+   },
+   "반지": {
+    "yawDeg": 35,
+    "pitchDeg": 28,
+    "rollDeg": 0,
+    "why": "보석이 보이는 위쪽 3/4"
+   },
+   "수정": {
+    "yawDeg": 25,
+    "pitchDeg": 14,
+    "rollDeg": 0,
+    "why": "각면이 고르게 보이는 각"
+   },
+   "화살": {
+    "yawDeg": 45,
+    "pitchDeg": 5,
+    "rollDeg": -40,
+    "why": "대각선 배치(세로 모델)"
+   },
+   "방어구": {
+    "yawDeg": 22,
+    "pitchDeg": 10,
+    "rollDeg": 0,
+    "why": "정면 3/4"
+   },
+   "목걸이": {
+    "yawDeg": 20,
+    "pitchDeg": 12,
+    "rollDeg": 0,
+    "why": "정면"
+   },
+   "장갑": {
+    "yawDeg": 30,
+    "pitchDeg": 16,
+    "rollDeg": 0,
+    "why": "3/4 위"
+   }
+  },
+  "notes": [
+   "쌍단검(rogue_w0, v133 rogue_w2)은 같은 GLB 2개를 ±14° 교차·z 오프셋 0.02로 배치.",
+   "rpg_items_pack 물약 Filled는 렌더 전에 Liquid_* 재질 baseColor를 Liquid_Red #e53935 / Yellow #fdd835 / Green #43a047 / Magenta #d81b60 / Cyan #26c6da로 설정해야 색이 산다.",
+   "Armor_Black은 거의 순검정(#030303)이라 아이콘 렌더 시 rim light를 1.4배로 올려야 실루엣이 읽힘.",
+   "KayKit 재질은 EXT_texture_webp 텍스처를 r149 GLTFLoader가 디코드(브라우저 WebP 지원 전제 — 실기기 안드로이드 WebView·iOS 14+ OK).",
+   "헤드리스(SwiftShader) 렌더는 빈 프레임/검은 바닥 아티팩트가 있으므로 실제 GPU 브라우저에서 1회 생성해 PNG를 커밋하는 방식 권장(런타임 부담 0).",
+   "출력 경로 제안: assets/icons/weapons3d/128/<cls>_<slot>.png (60장) + 256/ 60장. 생성 후 알파 bounding box가 캔버스의 60~88%인지, 투명 코너 4점 alpha=0인지 자동 검증."
+  ],
+  "outputs": [
+   {
+    "slotId": "knight_w0",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Sword.glb",
+    "out": "assets/icons/weapons3d/128/knight_w0.png"
+   },
+   {
+    "slotId": "knight_w1",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/sword_e.glb",
+    "out": "assets/icons/weapons3d/128/knight_w1.png"
+   },
+   {
+    "slotId": "knight_w2",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Sword_Golden.glb",
+    "out": "assets/icons/weapons3d/128/knight_w2.png"
+   },
+   {
+    "slotId": "knight_s0",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Shield_Round.glb",
+    "out": "assets/icons/weapons3d/128/knight_s0.png"
+   },
+   {
+    "slotId": "barbarian_w0",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/axe_a.glb",
+    "out": "assets/icons/weapons3d/128/barbarian_w0.png"
+   },
+   {
+    "slotId": "barbarian_w1",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Axe_Small.glb",
+    "out": "assets/icons/weapons3d/128/barbarian_w1.png"
+   },
+   {
+    "slotId": "barbarian_w2",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/halberd.glb",
+    "out": "assets/icons/weapons3d/128/barbarian_w2.png"
+   },
+   {
+    "slotId": "barbarian_s0",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Shield_Round_2.glb",
+    "out": "assets/icons/weapons3d/128/barbarian_s0.png"
+   },
+   {
+    "slotId": "barbarian_s1",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/shield_c.glb",
+    "out": "assets/icons/weapons3d/128/barbarian_s1.png"
+   },
+   {
+    "slotId": "mage_w0",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/staff_a.glb",
+    "out": "assets/icons/weapons3d/128/mage_w0.png"
+   },
+   {
+    "slotId": "mage_w1",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/wand_a.glb",
+    "out": "assets/icons/weapons3d/128/mage_w1.png"
+   },
+   {
+    "slotId": "mage_w2",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/staff_b.glb",
+    "out": "assets/icons/weapons3d/128/mage_w2.png"
+   },
+   {
+    "slotId": "mage_s0",
+    "glb": "assets/models/weapons/rpg_items_pack/Crystal1.glb",
+    "out": "assets/icons/weapons3d/128/mage_s0.png"
+   },
+   {
+    "slotId": "mage_s1",
+    "glb": "assets/models/weapons/rpg_items_pack/Mineral.glb",
+    "out": "assets/icons/weapons3d/128/mage_s1.png"
+   },
+   {
+    "slotId": "rogue_w0",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/dagger_a.glb",
+    "out": "assets/icons/weapons3d/128/rogue_w0.png"
+   },
+   {
+    "slotId": "rogue_w1",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/dagger_b.glb",
+    "out": "assets/icons/weapons3d/128/rogue_w1.png"
+   },
+   {
+    "slotId": "rogue_w2",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/sword_d.glb",
+    "out": "assets/icons/weapons3d/128/rogue_w2.png"
+   },
+   {
+    "slotId": "rogue_s0",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Dagger_2.glb",
+    "out": "assets/icons/weapons3d/128/rogue_s0.png"
+   },
+   {
+    "slotId": "rogue_s1",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Dagger.glb",
+    "out": "assets/icons/weapons3d/128/rogue_s1.png"
+   },
+   {
+    "slotId": "ranger_w0",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Bow_Wooden.glb",
+    "out": "assets/icons/weapons3d/128/ranger_w0.png"
+   },
+   {
+    "slotId": "ranger_w1",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Bow_Wooden2.glb",
+    "out": "assets/icons/weapons3d/128/ranger_w1.png"
+   },
+   {
+    "slotId": "ranger_w2",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Bow_Golden.glb",
+    "out": "assets/icons/weapons3d/128/ranger_w2.png"
+   },
+   {
+    "slotId": "paladin_w0",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Hammer_Double.glb",
+    "out": "assets/icons/weapons3d/128/paladin_w0.png"
+   },
+   {
+    "slotId": "paladin_w1",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/hammer_b.glb",
+    "out": "assets/icons/weapons3d/128/paladin_w1.png"
+   },
+   {
+    "slotId": "paladin_w2",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/hammer_c.glb",
+    "out": "assets/icons/weapons3d/128/paladin_w2.png"
+   },
+   {
+    "slotId": "paladin_s0",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/shield_b.glb",
+    "out": "assets/icons/weapons3d/128/paladin_s0.png"
+   },
+   {
+    "slotId": "paladin_s1",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Shield_Celtic_Golden.glb",
+    "out": "assets/icons/weapons3d/128/paladin_s1.png"
+   },
+   {
+    "slotId": "ninja_w0",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/sword_c.glb",
+    "out": "assets/icons/weapons3d/128/ninja_w0.png"
+   },
+   {
+    "slotId": "ninja_w1",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/dagger_a.glb",
+    "out": "assets/icons/weapons3d/128/ninja_w1.png"
+   },
+   {
+    "slotId": "ninja_w2",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/staff_a.glb",
+    "out": "assets/icons/weapons3d/128/ninja_w2.png"
+   },
+   {
+    "slotId": "ninja_s0",
+    "glb": "assets/models/weapons/rpg_items_pack/Dart.glb",
+    "out": "assets/icons/weapons3d/128/ninja_s0.png"
+   },
+   {
+    "slotId": "witch_w0",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/staff_a.glb",
+    "out": "assets/icons/weapons3d/128/witch_w0.png"
+   },
+   {
+    "slotId": "witch_w1",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/wand_a.glb",
+    "out": "assets/icons/weapons3d/128/witch_w1.png"
+   },
+   {
+    "slotId": "witch_w2",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/staff_b.glb",
+    "out": "assets/icons/weapons3d/128/witch_w2.png"
+   },
+   {
+    "slotId": "witch_s0",
+    "glb": "assets/models/weapons/rpg_items_pack/Necklace2.glb",
+    "out": "assets/icons/weapons3d/128/witch_s0.png"
+   },
+   {
+    "slotId": "witch_s1",
+    "glb": "assets/models/weapons/rpg_items_pack/Book4_Closed.glb",
+    "out": "assets/icons/weapons3d/128/witch_s1.png"
+   },
+   {
+    "slotId": "blackknight_w0",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Sword_Big.glb",
+    "out": "assets/icons/weapons3d/128/blackknight_w0.png"
+   },
+   {
+    "slotId": "blackknight_w1",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Scythe.glb",
+    "out": "assets/icons/weapons3d/128/blackknight_w1.png"
+   },
+   {
+    "slotId": "blackknight_w2",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Spear.glb",
+    "out": "assets/icons/weapons3d/128/blackknight_w2.png"
+   },
+   {
+    "slotId": "blackknight_s0",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Shield_Heater_2.glb",
+    "out": "assets/icons/weapons3d/128/blackknight_s0.png"
+   },
+   {
+    "slotId": "blackknight_s1",
+    "glb": "assets/models/weapons/rpg_items_pack/Armor_Black.glb",
+    "out": "assets/icons/weapons3d/128/blackknight_s1.png"
+   },
+   {
+    "slotId": "vampire_w0",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/fistweapon_b_stacked.glb",
+    "out": "assets/icons/weapons3d/128/vampire_w0.png"
+   },
+   {
+    "slotId": "vampire_w1",
+    "glb": "assets/models/weapons/rpg_items_pack/Glove.glb",
+    "out": "assets/icons/weapons3d/128/vampire_w1.png"
+   },
+   {
+    "slotId": "vampire_w2",
+    "glb": "assets/models/weapons/medieval_weapons_pack/Dagger.glb",
+    "out": "assets/icons/weapons3d/128/vampire_w2.png"
+   },
+   {
+    "slotId": "vampire_s0",
+    "glb": "assets/models/weapons/rpg_items_pack/Ring5.glb",
+    "out": "assets/icons/weapons3d/128/vampire_s0.png"
+   },
+   {
+    "slotId": "vampire_s1",
+    "glb": "assets/models/weapons/rpg_items_pack/Potion1_Filled.glb",
+    "out": "assets/icons/weapons3d/128/vampire_s1.png"
+   },
+   {
+    "slotId": "druid_w0",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/staff_b.glb",
+    "out": "assets/icons/weapons3d/128/druid_w0.png"
+   },
+   {
+    "slotId": "druid_w1",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/spear_a.glb",
+    "out": "assets/icons/weapons3d/128/druid_w1.png"
+   },
+   {
+    "slotId": "druid_w2",
+    "glb": "assets/models/weapons/rpg_items_pack/Crystal3.glb",
+    "out": "assets/icons/weapons3d/128/druid_w2.png"
+   },
+   {
+    "slotId": "druid_s0",
+    "glb": "assets/models/weapons/rpg_items_pack/Crown.glb",
+    "out": "assets/icons/weapons3d/128/druid_s0.png"
+   },
+   {
+    "slotId": "cleric_w0",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/staff_b.glb",
+    "out": "assets/icons/weapons3d/128/cleric_w0.png"
+   },
+   {
+    "slotId": "cleric_w1",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/wand_a.glb",
+    "out": "assets/icons/weapons3d/128/cleric_w1.png"
+   },
+   {
+    "slotId": "cleric_w2",
+    "glb": "assets/models/weapons/rpg_items_pack/Book2_Closed.glb",
+    "out": "assets/icons/weapons3d/128/cleric_w2.png"
+   },
+   {
+    "slotId": "cleric_s0",
+    "glb": "assets/models/weapons/rpg_items_pack/Book1_Closed.glb",
+    "out": "assets/icons/weapons3d/128/cleric_s0.png"
+   },
+   {
+    "slotId": "cleric_s1",
+    "glb": "assets/models/weapons/rpg_items_pack/Book3_Closed.glb",
+    "out": "assets/icons/weapons3d/128/cleric_s1.png"
+   }
+  ]
+ }
+}

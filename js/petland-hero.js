@@ -1186,6 +1186,8 @@ function nativeRigHero(cls,opt,g,gear){
     inspect(){return {weapon:prop.name,offhand:shieldProp?.name||null,shot:!!shotEvent,bodyHeight:rawH*_fitBaseS,fitScale:_fitBaseS,visibleEquipment:[...boneR.children,...boneL.children].filter(x=>x.visible).map(x=>x.name),projectiles:shots.length,effects:effects.length,bladeTrailPoints:bladeTrail?.points.length||0,charging:!!charge,clothTextures:ownedTextures.size,attack:acts.Attack.getClip().name,attack2:acts.Attack2?acts.Attack2.getClip().name:null,attack3:acts.Attack3?acts.Attack3.getClip().name:null,skill:acts.Skill?acts.Skill.getClip().name:null,motions:Object.keys(acts),motionCount:Object.keys(acts).length,lastMotion:this._motion||null,combo3Step:(this._combo3?this._combo3.step:0),swing:(this._swing?{type:this._swing.type,step:this._swing.step}:null),motionFx:(this._motionFx||[]).length,weaponOn,armorOn,shieldOn,propVisible:prop.visible,shieldVisible:shieldProp?shieldProp.visible:null,hiddenArmorParts:(()=>{const out=[];model.traverse(o=>{if(o.name&&!o.visible&&/Helmet|Cape|Hat/.test(o.name))out.push(o.name);});return out;})(),casualPieces:(()=>{let n=0;model.traverse(o=>{if(o.userData&&o.userData.casualProxy&&(o.isMesh||o.isSkinnedMesh))n++;});return n;})(),hiddenBodyParts:(()=>{const out=[];model.traverse(o=>{if(o.name&&!o.visible&&/_(Body|ArmLeft|ArmRight|LegLeft|LegRight)$/.test(o.name))out.push(o.name);});return out;})()};}
   };
   _initMotionRuntime(api, fit, fit.position.y, fit.scale.y);
+  /* v134: 네이티브 리그(knight·ranger·mage)도 실제 3D GLB 무기·보조로 교체 — 원본 내장 무기는 재질 visible=false 로만 숨겨 검광·발사 로직 유지 */
+  try { if (D.V134W && D.V134W.equip) D.V134W.equip({ cls, gear, mode: 'native', bones: { R: boneR, L: boneL }, prop, shieldProp, model, group, api }); } catch (e) {}
   api._previewMode = !!opt.preview;
   api._weaponKey = atkKind==='melee'?(unarmed?'fist':'sword'):(atkKind==='magic'?'staff':'bow');
   _makeHeroLayer(api, mixer, acts);
@@ -1494,8 +1496,9 @@ W.makeClassHero = function(cls, opt){
   const wr = _isMystery ? (cls === 'ninja' || cls === 'vampire' ? { rx: 0.0, rz: -0.08, py: 0.01 } : { rx: -0.2, rz: 0.15, py: 0.02 }) : cls === 'ranger' ? { rx: 0.05, rz: 0.2, py: 0.0, ry: 0.15 } : cls === 'mage' ? { rx: 0.15, rz: 0.12, py: 0.02 } : cls === 'barbarian' ? { rx: -0.1, rz: -0.1, py: 0.02 } : cls === 'rogue' ? { rx: 0.0, rz: -0.08, py: 0.01 } : { rx: 0.05, rz: -0.12, py: 0.02 };
   attachToBone(boneR, prop, wr);
   /* v9.8-C: 쌍단검(로그·닌자·뱀파이어)은 왼손에도 같은 단검 1자루를 손뼈(handslotl)에 부착 */
+  let propL = null;
   if (cls === 'rogue' || cls === 'ninja' || cls === 'vampire') {
-    const propL = buildWeaponProp('rogue', gear.gearLv, gear.equipStyle || 'A');
+    propL = buildWeaponProp('rogue', gear.gearLv, gear.equipStyle || 'A');
     attachToBone(boneL, propL, { rx: 0.0, rz: 0.08, py: 0.01, ry: -0.1 });
   }
   let shieldProp = null;
@@ -1536,7 +1539,7 @@ W.makeClassHero = function(cls, opt){
   try { W.addContactShadow && W.addContactShadow({ group, height: 1.42 }, 0.5, 0.55); } catch (e) {}
   const api = {
     cls, group, model, motionRoot, mixer, acts, animSrc, clipCount: Object.keys(byName).length, cur: 'Idle', height: 1.42, prop, glowSp, gearLv: gear.gearLv, shieldProp, casual: !!_v83Casual, casualInfo: _v83Casual,
-    boneR, boneL, propL: (cls === 'rogue' || cls === 'ninja' || cls === 'vampire') ? (boneL && boneL.children.find(c => c.name === 'held_prop') || null) : null,
+    boneR, boneL, propL: propL || null,
     play(n, ts, once){
       if (this._layer && this._layer.on) this._layer.off();
       let a = acts[n] || acts.Idle; if (!a) return;
@@ -1595,6 +1598,8 @@ W.makeClassHero = function(cls, opt){
     dispose(){ _clearHeroFx(this); this._swing = null; if (this._mr) _resetMotionRoot(this._mr); try { mixer && mixer.stopAllAction && mixer.stopAllAction(); } catch (e) {} }
   };
   _initMotionRuntime(api, motionRoot, 0, 1);
+  /* v134: 실제 3D GLB 무기·보조 장착 (equipWeapon/equipShield → GLTFLoader 캐시 · 실패 시 기존 프로시저럴 폴백) */
+  try { if (D.V134W && D.V134W.equip) D.V134W.equip({ cls, gear, mode: 'generic', bones: { R: boneR, L: boneL }, prop, propL, shieldProp, model, group, api }); } catch (e) {}
   api._previewMode = !!opt.preview;
   api._weaponKey = weaponMotionKey(cls, gear);
   _makeHeroLayer(api, mixer, acts);

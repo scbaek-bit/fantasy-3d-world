@@ -1,0 +1,173 @@
+/* ?v=134 — 3D 무기·RPG GLB 161종 팩 + 본게임 영웅 3D GLB 무기 장착 + 1:1 3D 아이콘 56장 + 4버튼 64%·jump_spring·다크모드 안전 단위 테스트
+   실행: node tests/v134-weapons-3d.test.js   (브라우저 0 · Node 단독) */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const zlib = require('zlib');
+const vm = require('vm');
+const ROOT = path.resolve(__dirname, '..');
+
+let PASS = 0, FAIL = 0; const FAILS = [];
+function ok(name, cond, detail) {
+  if (cond) { PASS++; }
+  else { FAIL++; FAILS.push(name + (detail === undefined ? '' : ' ' + JSON.stringify(detail))); console.log('  FAIL', name, detail === undefined ? '' : JSON.stringify(detail)); }
+}
+function decodePNG(buf) {
+  if (buf.readUInt32BE(0) !== 0x89504e47) throw new Error('not png');
+  let off = 8, w = 0, h = 0, bitDepth = 0, colorType = 0, interlace = 0; const idat = [];
+  while (off < buf.length) {
+    const len = buf.readUInt32BE(off); const type = buf.toString('ascii', off + 4, off + 8); const data = buf.slice(off + 8, off + 8 + len);
+    if (type === 'IHDR') { w = data.readUInt32BE(0); h = data.readUInt32BE(4); bitDepth = data[8]; colorType = data[9]; interlace = data[12]; }
+    else if (type === 'IDAT') idat.push(data);
+    else if (type === 'IEND') break;
+    off += 12 + len;
+  }
+  if (bitDepth !== 8 || colorType !== 6 || interlace !== 0) throw new Error('unsupported png');
+  const raw = zlib.inflateSync(Buffer.concat(idat)); const bpp = 4, stride = w * bpp; const out = Buffer.alloc(h * stride);
+  let p = 0;
+  for (let y = 0; y < h; y++) {
+    const f = raw[p++];
+    for (let x = 0; x < stride; x++) {
+      const cur = raw[p++]; const a = x >= bpp ? out[y * stride + x - bpp] : 0; const b = y > 0 ? out[(y - 1) * stride + x] : 0; const c = (x >= bpp && y > 0) ? out[(y - 1) * stride + x - bpp] : 0;
+      let v;
+      if (f === 0) v = cur; else if (f === 1) v = cur + a; else if (f === 2) v = cur + b; else if (f === 3) v = cur + ((a + b) >> 1);
+      else if (f === 4) { const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c); v = cur + (pa <= pb && pa <= pc ? a : (pb <= pc ? b : c)); }
+      else throw new Error('filter ' + f);
+      out[y * stride + x] = v & 255;
+    }
+  }
+  return { w, h, rgba: out };
+}
+function inkStat(img) {
+  const { w, h, rgba } = img; let x0 = w, y0 = h, x1 = -1, y1 = -1, n = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const a = rgba[(y * w + x) * 4 + 3];
+    if (a > 12) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  }
+  return { max: Math.max(x1 - x0 + 1, y1 - y0 + 1), cx: (x0 + x1 + 1) / 2, cy: (y0 + y1 + 1) / 2, cornerA: rgba[3], cover: n / (w * h) };
+}
+
+const WEAP = path.join(ROOT, 'assets/models/weapons');
+const manifest = JSON.parse(fs.readFileSync(path.join(WEAP, 'manifest.json'), 'utf8'));
+const MOD_SRC = fs.readFileSync(path.join(ROOT, 'js/petland-v134-weapons3d.js'), 'utf8');
+const SLOTS = vm.runInNewContext('(' + MOD_SRC.match(/var SLOTS = (\{[\s\S]*?\n\});/)[1] + ')');
+const CLASSES = ['knight', 'barbarian', 'mage', 'rogue', 'ranger', 'paladin', 'ninja', 'witch', 'blackknight', 'vampire', 'druid', 'cleric'];
+const SLOT_KEYS = ['w0', 'w1', 'w2', 's0', 's1'];
+
+console.log('\n=== ① GLB 팩 161종 — manifest · 실파일 ===');
+ok('manifest schema', manifest.schema === 'fantasy3d.weapons-pack/v1', manifest.schema);
+ok('manifest files 161', Array.isArray(manifest.files) && manifest.files.length === 161, manifest.files && manifest.files.length);
+let miss = 0, badSize = 0; const pact = {};
+for (const f of manifest.files) {
+  const fp = path.join(ROOT, f.path);
+  if (!fs.existsSync(fp)) { miss++; continue; }
+  if (fs.statSync(fp).size !== f.bytes) badSize++;
+  pact[f.pack] = (pact[f.pack] || 0) + 1;
+}
+ok('GLB 161 실파일 존재', miss === 0, { miss });
+ok('GLB 161 바이트 일치', badSize === 0, { badSize });
+ok('3팩 구성', pact.medieval_weapons_pack > 0 && pact.rpg_items_pack > 0 && pact.kaykit_weapon_bits > 0, pact);
+ok('CREDITS.md 존재', fs.existsSync(path.join(WEAP, 'CREDITS.md')));
+ok('docs/WEAPONS-3D-CATALOG.md 존재', fs.existsSync(path.join(ROOT, 'docs/WEAPONS-3D-CATALOG.md')));
+ok('GLB 3팩 파일 매직 glTF', (function () { const b = fs.readFileSync(path.join(ROOT, manifest.files[0].path)); return b.toString('ascii', 0, 4) === 'glTF'; })());
+/* KayKit 핵심 2종(수리검 dart·망치 hammer_b 등) = EXT_texture_webp/KHR_mesh_quantization 확장 사용 확인 */
+let extCount = 0, quant = 0;
+for (const f of manifest.files.filter(x => x.pack === 'kaykit_weapon_bits')) {
+  const buf = fs.readFileSync(path.join(ROOT, f.path)); const jl = buf.readUInt32LE(12); const j = JSON.parse(buf.toString('utf8', 20, 20 + jl));
+  const used = j.extensionsUsed || []; if (used.indexOf('EXT_texture_webp') >= 0) extCount++; if (used.indexOf('KHR_mesh_quantization') >= 0) quant++;
+}
+ok('KayKit EXT_texture_webp GLB 존재', extCount > 0, { extCount });
+ok('KayKit KHR_mesh_quantization GLB 존재', quant > 0, { quant });
+ok('GLTFLoader 확장 등록(EXT_texture_webp/KHR_mesh_quantization)', (function () {
+  const gl = fs.readFileSync(path.join(ROOT, 'lib/GLTFLoader.js'), 'utf8');
+  return /EXT_texture_webp|KHR_texture_basisu/.test(gl) && /KHR_mesh_quantization/.test(gl);
+})());
+
+console.log('\n=== ② 60슬롯(12클래스×5) 매핑 — 56 GLB + 4 프로시저럴 폴백 ===');
+let n60 = 0, nGlb = 0, nNone = 0; const noneList = [], badG = [];
+for (const c of CLASSES) {
+  ok('클래스 ' + c, !!SLOTS[c]);
+  for (const k of SLOT_KEYS) {
+    const s = SLOTS[c] && SLOTS[c][k]; if (!s) { badG.push(c + '_' + k + ':missing'); continue; }
+    n60++;
+    if (s.g) { nGlb++; if (!fs.existsSync(path.join(WEAP, s.g))) badG.push(c + '_' + k + ':' + s.g); }
+    else { nNone++; noneList.push(c + '_' + k); }
+  }
+}
+ok('슬롯 60개', n60 === 60, n60);
+ok('GLB 슬롯 56개', nGlb === 56, nGlb);
+ok('프로시저럴 4슬롯(ranger_s0/s1·ninja_s1·druid_s1)', nNone === 4 && noneList.sort().join(',') === 'druid_s1,ninja_s1,ranger_s0,ranger_s1', noneList);
+ok('모든 GLB 슬롯 파일 존재', badG.length === 0, badG.slice(0, 5));
+ok('legend8 델타 반영 — knight_s1=Armor_Golden', SLOTS.knight.s1.g === 'rpg_items_pack/Armor_Golden.glb', SLOTS.knight.s1);
+ok('legend8 델타 — barbarian_s1=shield_b', SLOTS.barbarian.s1.g === 'kaykit_weapon_bits/shield_b.glb', SLOTS.barbarian.s1);
+ok('legend8 델타 — paladin_w2=Hammer_Double_Golden', SLOTS.paladin.w2.g === 'rpg_items_pack/Hammer_Double_Golden.glb', SLOTS.paladin.w2);
+ok('legend8 델타 — blackknight_w1=Scythe / vampire_s0=Ring4', SLOTS.blackknight.w1.g === 'medieval_weapons_pack/Scythe.glb' && SLOTS.vampire.s0.g === 'rpg_items_pack/Ring4.glb');
+ok('쌍단검(rogue w0/w2 DUAL)', /var DUAL = \{/.test(MOD_SRC) && /rogue/.test(MOD_SRC.match(/var DUAL = (\{[^;]*\});/)[1]));
+
+console.log('\n=== ③ 1:1 3D 아이콘 56장 — 128×128 RGBA · 투명 모서리 · 정중앙 · 잉크 80~120px ===');
+const IC = path.join(ROOT, 'assets/icons/weapons3d/128');
+let icN = 0, icBad = [];
+for (const c of CLASSES) for (const k of SLOT_KEYS) {
+  if (!(SLOTS[c][k] && SLOTS[c][k].g)) continue;
+  const fp = path.join(IC, c + '_' + k + '.png'); icN++;
+  if (!fs.existsSync(fp)) { icBad.push(c + '_' + k + ':nofile'); continue; }
+  try {
+    const img = decodePNG(fs.readFileSync(fp)); const st = inkStat(img);
+    if (!(img.w === 128 && img.h === 128)) icBad.push(c + '_' + k + ':size' + img.w + 'x' + img.h);
+    else if (st.cornerA > 2) icBad.push(c + '_' + k + ':cornerA' + st.cornerA);
+    else if (st.max < 80 || st.max > 120) icBad.push(c + '_' + k + ':ink' + st.max);
+    else if (Math.abs(st.cx - 64) > 5 || Math.abs(st.cy - 64) > 5) icBad.push(c + '_' + k + ':ctr' + st.cx.toFixed(1) + ',' + st.cy.toFixed(1));
+    else if (st.cover < 0.02) icBad.push(c + '_' + k + ':cover' + st.cover.toFixed(3));
+  } catch (e) { icBad.push(c + '_' + k + ':' + e.message); }
+}
+ok('3D 아이콘 56장 존재·품질(128 RGBA·모서리 투명·정중앙·잉크 80~120)', icN === 56 && icBad.length === 0, { icN, icBad: icBad.slice(0, 5) });
+ok('아이콘 폴더 PNG 수 정확히 56', fs.readdirSync(IC).filter(f => f.endsWith('.png')).length === 56);
+
+console.log('\n=== ④ 모듈 계약 — GLTFLoader 캐시 · Liquid 틴트 · 폴백 · equipIconSrc · SKILL_ICON 12 ===');
+ok('loadGLB 캐시 구현', /loadGLB/.test(MOD_SRC) && /GLTFLoader/.test(MOD_SRC) && /cache\[/.test(MOD_SRC));
+ok('Potion Liquid_* 런타임 틴트', /Liquid_/.test(MOD_SRC) && /_Filled/.test(MOD_SRC));
+ok('Glass 반투명(_Filled)', /Glass/.test(MOD_SRC));
+ok('suggestedScale/maxDim 정규화(카테고리 길이)', /maxDim/.test(MOD_SRC) && /CAT\.len|CAT\[/.test(MOD_SRC));
+ok('GLB 실패 시 프로시저럴 폴백(무중단 catch)', /catch \(e\)|catch\(e\)/.test(MOD_SRC) && /fallback|폴백|procedural/i.test(MOD_SRC));
+ok('D.equipIconSrc → weapons3d/128/<id>.png?v=134', /equipIconSrc/.test(MOD_SRC) && /assets\/icons\/weapons3d\/128\//.test(MOD_SRC) && /v=134|VERSION/.test(MOD_SRC));
+ok('petland-hero.js가 V134W.equip 호출', /V134W\.equip/.test(fs.readFileSync(path.join(ROOT, 'js/petland-hero.js'), 'utf8')));
+ok('index.html에 v134 모듈 로드', /petland-v134-weapons3d\.js\?v=134/.test(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')));
+/* SKILL_ICON 12 */
+const sm = MOD_SRC.match(/var SKILL_ICON = (\{[\s\S]*?\n\});/);
+ok('SKILL_ICON 정의', !!sm);
+if (sm) {
+  const obj = vm.runInNewContext('(' + sm[1].replace(/\/\*[\s\S]*?\*\//g, '') + ')');
+  const pairs = Object.keys(obj).map(k => [k, obj[k]]);
+  ok('SKILL_ICON 12클래스', pairs.length === 12 && CLASSES.every(c => pairs.some(p => p[0] === c)), pairs.length);
+  let skmiss = pairs.filter(p => !fs.existsSync(path.join(ROOT, 'assets/icons/chibi/128', p[1] + '.png')));
+  ok('SKILL_ICON 치비 PNG 12개 실존', skmiss.length === 0, skmiss);
+  ok('스킬 아이콘 = 무기/검 아님(방패·불·별 등)', pairs.every(p => !/sword|dagger|katana|longsword|blade/.test(p[1])), pairs.map(p => p[1]));
+}
+
+console.log('\n=== ⑤ ?v=134 승격 · 점프 스프링 · 다크모드 메타 · SAVE_KEY 불변 ===');
+const HTML = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+ok('index ?v=133 잔존 0', (HTML.match(/\?v=133/g) || []).length === 0);
+ok('index ?v=134 일괄 승격', (HTML.match(/\?v=134/g) || []).length >= 120, (HTML.match(/\?v=134/g) || []).length);
+ok('index <meta color-scheme light only>', /<meta name="color-scheme" content="light only">/.test(HTML));
+ok('index style-v134-fixes.css?v=134', /style-v134-fixes\.css\?v=134/.test(HTML));
+ok('index btnJump jump_spring.png?v=134', /id="btnJump"[^>]*>\s*<img[^>]*jump_spring\.png\?v=134/.test(HTML));
+ok('index btnAttack 기본 sword.png (스킬과 구분)', /id="btnAttack"[^>]*>\s*<img[^>]*sword\.png\?v=134/.test(HTML));
+const CJS = fs.readFileSync(path.join(ROOT, 'style-v134-fixes.css'), 'utf8');
+ok('CSS color-scheme light only (html/body)', /:root, html, body \{ color-scheme: light only !important; \}/.test(CJS));
+ok('CSS 4버튼 ::before 64% + data-art 특이도', (CJS.match(/#btn(Attack|Skill|Dodge|Jump)\[data-art\]::before/g) || []).length >= 8);
+ok('CSS 공격=var(--v134-attack-icon) · 점프=jump_spring', /--v134-attack-icon/.test(CJS) && /#btnJump\[data-art\]::before \{ background-image: url\('assets\/icons\/chibi\/128\/jump_spring\.png\?v=134'\)/.test(CJS));
+ok('CSS 접힘 알약 ⌃ 정렬 규칙', /chips-collapsed.*#chipsToggle/s.test(CJS));
+const LIFE = fs.readFileSync(path.join(ROOT, 'js/petland-life.js'), 'utf8');
+ok('카페 인기 3 기본 접힘(.collapsed · ct3-bar)', /cafeTop3\.collapsed/.test(LIFE) && /ct3-bar/.test(LIFE) && /오늘의 인기 3 · 메뉴/.test(LIFE));
+ok('카페 메뉴판 크루아상 잘림 방지(flex:0 0 auto · padding 14px)', /#cafeMenuBoard \.cm-item\{ flex:0 0 auto !important/.test(LIFE) && /#cafeMenuBoard\{[^}]*padding:8px 14px/.test(LIFE));
+ok('카페 말풍선 클램프(v92)', /_bmode === 'cafe'/.test(fs.readFileSync(path.join(ROOT, 'js/petland-v92.js'), 'utf8')));
+ok('요정 길잡이 축소(0.29m)', /flying\/dragon', \{ h: 0\.29/.test(fs.readFileSync(path.join(ROOT, 'js/petland-world.js'), 'utf8')));
+ok('jump_spring.png 128×128 RGBA', (function () { const p = path.join(ROOT, 'assets/icons/chibi/128/jump_spring.png'); if (!fs.existsSync(p)) return false; const im = decodePNG(fs.readFileSync(p)); return im.w === 128 && im.h === 128; })());
+const chM = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/icons/chibi/manifest.json'), 'utf8'));
+ok('chibi manifest custom 109 · totalAll 157', chM.counts ? (chM.counts.custom === 109 && chM.counts.totalAll === 157) : (chM.custom === 109 && chM.totalAll === 157), chM.counts || chM);
+ok('SAVE_KEY cube-pet-land-v37-save 불변', /var SAVE_KEY = 'cube-pet-land-v37-save';/.test(fs.readFileSync(path.join(ROOT, 'js/petland-ranking.js'), 'utf8')));
+ok('v134-aqua-human-ai 테스트 파일 존재', fs.existsSync(path.join(ROOT, 'tests/v134-aqua-human-ai.test.js')));
+
+console.log('\n===============================');
+console.log(FAIL ? ('FAIL ' + FAIL + ' / PASS ' + PASS) : ('ALL PASS ' + PASS));
+if (FAIL) { console.log('FAILS:', FAILS.slice(0, 20)); process.exit(1); }

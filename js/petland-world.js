@@ -1647,8 +1647,8 @@ W.buildFieldScene = function(){
   const fairyWings = [];
   let fairyPet = null, fairyKind = 'none';
   try {
-    /* v121: 가이드 요정 = Quaternius Ultimate Monsters 비행 드래곤(flying/dragon lite) 0.50m — 로드 실패 시에만 크림 구체 폴백 */
-    const mc = W.monClone ? W.monClone('flying/dragon', { h: 0.50, shadow: false, center: true }) : null;
+    /* v121: 가이드 요정 = Quaternius Ultimate Monsters 비행 드래곤(flying/dragon lite) — v134(#62359): 0.50m → 0.29m(≈58%, 42% 축소)로 주인공 머리·어깨를 가리지 않게 */
+    const mc = W.monClone ? W.monClone('flying/dragon', { h: 0.29, shadow: false, center: true }) : null;
     if (mc) {
       mc.group.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false; } });
       fairy.add(mc.group); fairyPet = mc.group; fairyKind = 'mini-dragon';
@@ -1658,7 +1658,7 @@ W.buildFieldScene = function(){
   } catch (e) { fairyPet = null; fairyKind = 'none'; }
   if (!fairyPet) { /* 폴백: 모델 미로드 시 작은 크림 구체 */ const fb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), new THREE.MeshStandardMaterial({ color: 0xfff8ec, roughness: 0.82 })); fairy.add(fb); fairyKind = 'orb'; }
   const fGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || W.ASSETS.vfx.circle_03, color: 0xffe9a8, transparent: true, opacity: 0.30, depthWrite: false, blending: THREE.AdditiveBlending }));
-  fGlow.scale.setScalar(0.66); fGlow.position.set(0, 0.02, -0.06); fairy.add(fGlow);
+  fGlow.scale.setScalar(0.38); fGlow.position.set(0, 0.012, -0.045); fairy.add(fGlow); /* v134: 발광·그림자 프록시도 비례 축소 */
   fairy.scale.setScalar(1.0);
   fairy.visible = false; sc.add(fairy); Fd.guideOrb = fairy; Fd.guideWings = fairyWings;
   Fd._fairyKind = fairyKind;
@@ -1868,7 +1868,7 @@ function _fairySayTick(dt, t){
     try {
       Fd.cam.updateMatrixWorld();
       if (!_fairyV3) _fairyV3 = new THREE.Vector3();
-      _fairyV3.set(orb.position.x, orb.position.y + 0.46, orb.position.z).project(Fd.cam);
+      _fairyV3.set(orb.position.x, orb.position.y + 0.26, orb.position.z).project(Fd.cam);
       Fd._fairySx = (_fairyV3.x * 0.5 + 0.5) * window.innerWidth; Fd._fairySy = (-_fairyV3.y * 0.5 + 0.5) * window.innerHeight; Fd._fairyVis = _fairyV3.z < 1;
     } catch (e) {}
   } else Fd._fairyVis = false;
@@ -2285,9 +2285,10 @@ W.updateField = function(dt, input){
     if (dl > 1.4) {
       const nx = dx / dl, nz = dz / dl; const rxv = -nz, rzv = nx; // 진행 방향 기준 오른쪽
       /* v67(#50052~#50101): 꼬마 천사 동물 — 히어로 어깨 뒤에 살랑살랑 (0.35× 높이, 전투 시야 방해 없음) */
-      const flap = Math.sin(t * 13), bob = Math.sin(t * 2.8) * 0.06;
+      const flap = Math.sin(t * 13), bob = Math.sin(t * 2.8) * 0.032;
       Fd.guideOrb.visible = true;
-      Fd.guideOrb.position.set(p.x + rxv * 0.56 - nx * 0.22 + Math.sin(t * 1.9) * 0.04, 1.34 + bob, p.z + rzv * 0.56 - nz * 0.22 + Math.cos(t * 1.7) * 0.04);
+      /* v134(#62359): 작아진 요정 — 어깨 옆(right 0.40·forward -0.12·높이 1.27)에 붙이고 부유 진폭도 비례 축소 */
+      Fd.guideOrb.position.set(p.x + rxv * 0.40 - nx * 0.12 + Math.sin(t * 1.9) * 0.022, 1.27 + bob, p.z + rzv * 0.40 - nz * 0.12 + Math.cos(t * 1.7) * 0.022);
       /* v72(#53077): 요정은 목표 방향을 따로 보지 않고 — 항상 모험가와 같은 곳을 바라본다(hero.rotation.y 부드럽게 동기화) */
       const _fWant = (Fd.hero && Fd.hero.group) ? Fd.hero.group.rotation.y : (p.facing || 0);
       let _fd = _fWant - Fd.guideOrb.rotation.y;
@@ -2721,20 +2722,20 @@ const C = W.cafe = {
 };
 
 /* v87(?v=87): 내 카페 상호작용 · 시각 활력 — 주문 대기 배지/말풍선 · 탭 서빙 · +코인 팝 & 가벼운 팡파르 */
-/* v133: 손님 주문 배지 12종도 카페 메뉴 보드와 같은 치비 PNG(?v=133) 1세트 */
+/* v133: 손님 주문 배지 12종도 카페 메뉴 보드와 같은 치비 PNG(?v=134) 1세트 */
 const CAFE_ORDERS = [
-  { ko: '라떼',      img: 'assets/icons/chibi/128/cafe_latte.png?v=133',      pay: 10 },
-  { ko: '케이크',    img: 'assets/icons/chibi/128/cafe_cake.png?v=133',       pay: 12 },
-  { ko: '와플',      img: 'assets/icons/chibi/128/cafe_waffle.png?v=133',     pay: 12 },
-  { ko: '파르페',    img: 'assets/icons/chibi/128/cafe_parfait.png?v=133',    pay: 14 },
-  { ko: '티',        img: 'assets/icons/chibi/128/cafe_tea.png?v=133',        pay: 10 },
-  { ko: '크루아상',  img: 'assets/icons/chibi/128/cafe_croissant.png?v=133',  pay: 11 },
-  { ko: '마키아또',  img: 'assets/icons/chibi/128/cafe_macchiato.png?v=133', pay: 13 },
-  { ko: '아이스크림', img: 'assets/icons/chibi/128/icecream_cone.png?v=133', pay: 11 },
-  { ko: '머핀',      img: 'assets/icons/chibi/128/cafe_muffin.png?v=133',    pay: 11 },
-  { ko: '버블티',    img: 'assets/icons/chibi/128/cafe_bubbletea.png?v=133',      pay: 13 },
-  { ko: '푸딩',      img: 'assets/icons/chibi/128/cafe_pudding.png?v=133',   pay: 12 },
-  { ko: '샌드위치',  img: 'assets/icons/chibi/128/cafe_sandwich.png?v=133',  pay: 14 }
+  { ko: '라떼',      img: 'assets/icons/chibi/128/cafe_latte.png?v=134',      pay: 10 },
+  { ko: '케이크',    img: 'assets/icons/chibi/128/cafe_cake.png?v=134',       pay: 12 },
+  { ko: '와플',      img: 'assets/icons/chibi/128/cafe_waffle.png?v=134',     pay: 12 },
+  { ko: '파르페',    img: 'assets/icons/chibi/128/cafe_parfait.png?v=134',    pay: 14 },
+  { ko: '티',        img: 'assets/icons/chibi/128/cafe_tea.png?v=134',        pay: 10 },
+  { ko: '크루아상',  img: 'assets/icons/chibi/128/cafe_croissant.png?v=134',  pay: 11 },
+  { ko: '마키아또',  img: 'assets/icons/chibi/128/cafe_macchiato.png?v=134', pay: 13 },
+  { ko: '아이스크림', img: 'assets/icons/chibi/128/icecream_cone.png?v=134', pay: 11 },
+  { ko: '머핀',      img: 'assets/icons/chibi/128/cafe_muffin.png?v=134',    pay: 11 },
+  { ko: '버블티',    img: 'assets/icons/chibi/128/cafe_bubbletea.png?v=134',      pay: 13 },
+  { ko: '푸딩',      img: 'assets/icons/chibi/128/cafe_pudding.png?v=134',   pay: 12 },
+  { ko: '샌드위치',  img: 'assets/icons/chibi/128/cafe_sandwich.png?v=134',  pay: 14 }
 ];
 let _cafeTipSndT = 0;
 const _cafeV3 = new THREE.Vector3();

@@ -1112,6 +1112,9 @@ function fishScaleVec(len, puff, popF){
   const k = (popF > 0) ? popF : 1;
   return [len * k, len * (1 + puff * 0.11) * k, len * (1 - puff * 0.06) * k];
 }
+/* v134: 라이벌 인간미 3D 반영 — 성향별 선회 완만도 · 멈칫(느린 지느러미) · 급부스트 회피(빠른 지느러미) */
+function rivalTurnK(r){ const k = r && r.trait; return k === 'hunter' ? 1.12 : k === 'hider' ? 0.95 : k === 'drifter' ? 0.70 : 0.90; }
+function rivalAnimRate(r){ if (!r) return 1; if (r.hangT > 0) return 0.30; if (r.evadeT > 0) return 1.60; return 1; }
 const _swimTmp = { yaw: 0, pitch: 0, bankRoll: 0, bank: null, phase: 0 };
 function frame(dt){
   const G = A3.G; if (!G || !A3.active) return;
@@ -1516,11 +1519,12 @@ function frame(dt){
     if (ent.root.visible !== vis) ent.root.visible = vis;
     if (!vis) continue;
     ent.root.scale.setScalar(fishLenOf(r.size * ((ent.tpl && ent.tpl.visK) || 1)));
-    ent.root.position.set(wx, wy + Math.sin(t * 2.2 + i) * 0.06, 0);
+    /* v134: 멈칫 중엔 미세한 제자리 부유 — 사람처럼 잠깐 망설이는 느낌 */
+    ent.root.position.set(wx, wy + Math.sin(t * 2.2 + i) * 0.06 + (r.hangT > 0 ? Math.sin(t * 11 + i * 1.7) * 0.025 : 0), 0);
     const spd = Math.hypot(r.vx || 0, r.vy || 0);
-    /* v82: 라이벌 — 몸집(크기)이 클수록 선회·기울임이 완만 */
+    /* v82: 라이벌 — 몸집(크기)이 클수록 선회·기울임이 완만 · v134: 성향별(e.g. 유유자적형 완만·헌터형 민첩) */
     _swimTmp.yaw = rec.yaw; _swimTmp.pitch = rec.pitch; _swimTmp.bankRoll = rec.bank; _swimTmp.bank = ent.bank; _swimTmp.phase = ent.phase || 0;
-    swimTilt(_swimTmp, r.vx || 0, r.vy || 0, dt, { t: t + i * 0.4, k: 0.98, sizeK: Math.max(1, (r.size || 32) / 34), moveTh: 4 });
+    swimTilt(_swimTmp, r.vx || 0, r.vy || 0, dt, { t: t + i * 0.4, k: 0.98 * rivalTurnK(r), sizeK: Math.max(1, (r.size || 32) / 34), moveTh: 4 });
     rec.yaw = _swimTmp.yaw; rec.pitch = _swimTmp.pitch; rec.bank = _swimTmp.bankRoll;
     ent.root.rotation.order = 'YXZ'; ent.root.rotation.set(rec.pitch || 0, rec.yaw, rec.bank || 0);
     /* v71(#52766) · v101(#55767): 붉은 오라 경고도 표시 cm 단일 기준과 1:1 — rivalCm > playerCm 이면 천적 (자체 cm 계산 복제 제거) */
@@ -1538,8 +1542,9 @@ function frame(dt){
       rec.aura.material.opacity = (bigger && nearP < 560) ? (0.42 + 0.18 * Math.sin(t * 7 + i)) : 0;
       rec.aura.scale.setScalar(bigger ? 2.6 : 1.8);
     }
-    if (r.squash > 0.05) setFishClip(ent, 'Attack', true, 0.05); else if (spd > r.spd * 1.02) setFishClip(ent, 'Swimming_Fast'); else setFishClip(ent, 'Swimming_Normal');
-    ent.mixer && ent.mixer.update(dt);
+    if (r.squash > 0.05) setFishClip(ent, 'Attack', true, 0.05); else if (r.evadeT > 0 || spd > r.spd * 1.02) setFishClip(ent, 'Swimming_Fast'); else setFishClip(ent, 'Swimming_Normal');
+    /* v134: 멈칫=0.3× 느린 꼬리짓 · 급부스트 회피=1.6× 빠른 꼬리짓 */
+    ent.mixer && ent.mixer.update(dt * rivalAnimRate(r));
   }
   /* v116(Audit2 #4): 라이벌 수가 줄면 꼬리 엔트리 제거 — 유령 물고기·오라 0 */
   if (A3.rivalEnts.length > G.rivals.length) { try { pruneRivalEnts(G.rivals.length); } catch (e) {} }
@@ -1755,6 +1760,8 @@ V108.aquaDebug = {
   /* v116(Audit2 #1): 친구 관계 링 경로 단위 검증 — trackMat 참조 없이 세션 재질에 등록되는지 */
   testFriendRing(){ try { const sc = new THREE.Scene(); const og = A3.sessionGeo, om = A3.sessionMats; A3.sessionGeo = []; A3.sessionMats = []; let ring = null, err = null; try { ring = mkFriendRing(sc, 1.25, -0.5); } catch (e) { err = String(e && e.message || e); } const out = { err: err, ok: !!ring, color: ring && ring.material ? '#' + ring.material.color.getHexString() : null, opacity: ring && ring.material ? ring.material.opacity : null, transparent: !!(ring && ring.material && ring.material.transparent), inScene: !!(ring && ring.parent === sc), geos: A3.sessionGeo.length, mats: A3.sessionMats.length, doubleSide: !!(ring && ring.material && ring.material.side === THREE.DoubleSide) }; try { if (ring && ring.geometry) ring.geometry.dispose(); if (ring && ring.material) ring.material.dispose(); } catch (e2) {} A3.sessionGeo = og; A3.sessionMats = om; return out; } catch (e) { return { err: String(e && e.message || e) }; } },
   pruneRivalEnts(n){ return pruneRivalEnts(n); }, rivalEntsLen(){ return A3.rivalEnts ? A3.rivalEnts.length : 0; }, hiddenOpacity(){ return HIDDEN_OPACITY; }, floorLook(){ return FLOOR_LOOK; }, fishScaleVec: fishScaleVec,
+  /* v134: 3D 인간미 반영 단일 검증 — 성향별 선회 완만도·멈칫/회피 꼬리짓 속도 */
+  rivalTurnK: rivalTurnK, rivalAnimRate: rivalAnimRate,
   /* v127: 3D 카메라 시야 상한·바닥 클램프 단일 검증 — v106 AQ_VIEW_MAX_LOG 와 1:1 */
   viewMaxW(){ return (SURF_Y - 0.30 - (BED_Y + 0.15)) / (1 - FLOOR_LOOK); },
   camClamp(vh, cy){ const top = SURF_Y - 0.30, bot = BED_Y + 0.15, half = vh / 2; const lo = bot + half - vh * FLOOR_LOOK, hi = top - half; const y = lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, cy)); return { lo: lo, hi: hi, y: y, fixed: lo > hi, span: Math.abs(hi - lo) }; },
