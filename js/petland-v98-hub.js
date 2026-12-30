@@ -146,9 +146,32 @@ V98.THEMES = {
 V98.THEME_IDS = ['tileking', 'aqua', 'rush', 'survival', 'match3'];
 V98.themeFor = function(gid){ return (V98.THEMES && V98.THEMES[gid]) || null; };
 
+/* ================================================================ v120 로드맵 6챕터 바이옴
+   #59465 승철님 "미니게임 단계도 아니 같은 배경사진 쭈욱 연결해서 이어지면 무슨 의미냐고 단계마다 이미지가 달라져야지!"
+   → 30단계를 6챕터 × 5단계로 나누고, 챕터마다 완전히 다른 배경 일러스트(assets/images/roadmap/)와 팔레트를 쓴다.
+   Ch.1 초록 초원 → Ch.2 속삭임 숲 → Ch.3 산호 바다 → Ch.4 황금 사막 → Ch.5 크리스탈 설원 → Ch.6 하늘섬 성.
+   deep = 글자, ring = 노드 링·라벨 테두리, chip = 라벨 칩 바탕, seam = 챕터 경계 띠, dot = 점선 경로, glow = 현재 노드 글로우. */
+V98.STAGES_PER_CHAPTER = 5;
+V98.CHAPTER_COUNT = 6;
+V98.BIOMES = [
+  { id: 'meadow',  ko: '초록 초원',    bg: 'assets/images/roadmap/ch1-meadow.webp',        deep: '#1D6B3C', ring: '#3FA34D', soft: '#B9E6A0', chip: '#EEF8E2', seam: '#8FD27F', dot: '#4E9A3A', glow: '#FFF1A8' },
+  { id: 'whisper', ko: '속삭임 숲',    bg: 'assets/images/roadmap/ch2-whisper-forest.webp', deep: '#0E5A52', ring: '#16A394', soft: '#9EDFD2', chip: '#E4F5EF', seam: '#59C2AF', dot: '#12897D', glow: '#D9FFB8' },
+  { id: 'coral',   ko: '산호 바다',    bg: 'assets/images/roadmap/ch3-coral-sea.webp',      deep: '#0B5C7A', ring: '#12A6D8', soft: '#A6DFF2', chip: '#E3F4FA', seam: '#5CC6E8', dot: '#0E90C2', glow: '#C8F4FF' },
+  { id: 'desert',  ko: '황금 사막',    bg: 'assets/images/roadmap/ch4-golden-desert.webp',  deep: '#8A4B0F', ring: '#E8842B', soft: '#F6D3A6', chip: '#FDF0DD', seam: '#F0A85C', dot: '#C4721B', glow: '#FFE9A8' },
+  { id: 'snow',    ko: '크리스탈 설원', bg: 'assets/images/roadmap/ch5-crystal-snow.webp',   deep: '#28558A', ring: '#4FA8E8', soft: '#BFE0F7', chip: '#E8F3FC', seam: '#9CCDF0', dot: '#3185C8', glow: '#DFF4FF' },
+  { id: 'sky',     ko: '하늘섬 성',    bg: 'assets/images/roadmap/ch6-sky-castle.webp',     deep: '#4B3C9E', ring: '#8B7BE8', soft: '#D3CCF7', chip: '#F1EEFC', seam: '#B4A6F2', dot: '#6F5DD6', glow: '#F0E4FF' }
+];
+V98.biomeForChapter = function(ch){ return V98.BIOMES[Math.max(0, Math.min(V98.BIOMES.length - 1, +ch || 0))] || V98.BIOMES[0]; };
+V98.biomeAt = function(stage){
+  const n = Math.max(1, Math.min(30, +stage || 1));
+  const ch = Math.floor((n - 1) / V98.STAGES_PER_CHAPTER), inCh = ((n - 1) % V98.STAGES_PER_CHAPTER) + 1;
+  const B = V98.biomeForChapter(ch);
+  return { ch: ch, inCh: inCh, biome: B, label: 'Ch.' + (ch + 1) + ' ' + B.ko };
+};
+
 /* 주사위 파크 아이콘 — 사탕(🍬) 대신 3D풍 주사위 (금지: 단색 선 아이콘) */
 V98.DICE_SVG = '<svg class="v117-die" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="v117DieG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF7"/><stop offset="1" stop-color="#EFE0C4"/></linearGradient></defs><rect x="3.6" y="3.6" width="24.8" height="24.8" rx="7.4" fill="url(#v117DieG)" stroke="#1E5B52" stroke-width="2.8"/><path d="M8.4 8.6 Q16 5.8 23.6 8.6" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity=".9"/><circle cx="10.6" cy="10.6" r="2.25" fill="#1E5B52"/><circle cx="21.4" cy="10.6" r="2.25" fill="#1E5B52"/><circle cx="16" cy="16" r="2.25" fill="#1E5B52"/><circle cx="10.6" cy="21.4" r="2.25" fill="#1E5B52"/><circle cx="21.4" cy="21.4" r="2.25" fill="#1E5B52"/></svg>';
-V98.MAP_ICO = '<img class="v117-mapico" src="assets/ui/menu-map.png?v=119" alt="" draggable="false">';
+V98.MAP_ICO = '<img class="v117-mapico" src="assets/ui/menu-map.png?v=120" alt="" draggable="false">';
 
 /* ================================================================ v117 허브 CSS — 기본 접힘 · 1행 상단 · 1쌍 버튼
    (style-v98-hub.css / v101-ds / v109-clean / v112·v114 폴리시를 덮지 않고, 런타임 <style> 로 마지막에 덧댄다) */
@@ -160,34 +183,56 @@ V98.HUB_CSS = [
 'html body #arcadeHubModal #arcadeBody.v117-hub .v98-toprow .v98-top-btn .v117-die{ width:26px!important; height:26px!important; min-width:26px!important; flex:0 0 26px!important; display:block!important; filter:drop-shadow(0 2px 2px rgba(24,44,42,.18))!important; }',
 'html body #arcadeHubModal #arcadeBody.v117-hub .v98-toprow .v98-top-btn > img{ width:24px!important; height:24px!important; min-width:24px!important; flex:0 0 24px!important; object-fit:contain!important; display:block!important; }',
 'html body #arcadeHubModal #arcadeBody.v117-hub .v98-list{ display:flex!important; flex-direction:column!important; gap:8px!important; }',
-'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row{ display:grid!important; grid-template-columns:minmax(0,1fr)!important; column-gap:0!important; row-gap:7px!important; align-items:center!important; padding:9px!important; border-radius:18px!important; background:#F3EFE8!important; background-image:none!important; border:0!important; box-shadow:none!important; color:#232B2E!important; }',
-'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row.open{ box-shadow:inset 0 0 0 2px #1E5B52!important; }',
-'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-main{ grid-column:1 / -1!important; display:grid!important; grid-template-columns:64px minmax(0,1fr)!important; gap:10px!important; align-items:center!important; min-width:0!important; }',
-'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-thumb{ position:relative!important; width:64px!important; height:64px!important; border-radius:14px!important; border:0!important; box-shadow:none!important; background:#E7E1D8!important; overflow:hidden!important; padding:0!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row{ position:relative!important; display:grid!important; grid-template-columns:minmax(0,1fr)!important; column-gap:0!important; row-gap:0!important; align-items:center!important; padding:9px!important; border-radius:18px!important; background:#F3EFE8!important; background-image:none!important; border:0!important; box-shadow:none!important; color:#232B2E!important; cursor:pointer!important; transition:box-shadow .2s ease,background .2s ease!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row.open{ background:#FFFDF9!important; box-shadow:0 0 0 2.5px var(--v120-acc,#0F766E), 0 6px 16px rgba(16,44,40,.16)!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-main{ position:relative!important; grid-column:1 / -1!important; display:grid!important; grid-template-columns:64px minmax(0,1fr)!important; gap:10px!important; align-items:center!important; min-width:0!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-thumb{ position:relative!important; width:64px!important; height:64px!important; border-radius:14px!important; border:0!important; box-shadow:none!important; background:#E7E1D8!important; overflow:hidden!important; padding:0!important; cursor:pointer!important; transition:box-shadow .2s ease!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row.open .v98-thumb{ box-shadow:0 0 0 2.5px var(--v120-acc,#0F766E)!important; }',
 'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-thumb img{ width:100%!important; height:100%!important; object-fit:cover!important; border-radius:14px!important; display:block!important; }',
 'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-thumb-stars{ position:absolute!important; top:4px!important; right:4px!important; background:rgba(23,32,34,.72)!important; color:#fff!important; border:0!important; border-radius:999px!important; padding:2px 6px!important; font-size:11.5px!important; font-weight:800!important; line-height:1.2!important; }',
-'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-info{ -webkit-appearance:none!important; appearance:none!important; display:flex!important; flex-direction:column!important; align-items:flex-start!important; justify-content:center!important; gap:3px!important; min-width:0!important; width:100%!important; margin:0!important; padding:0!important; border:0!important; background:transparent!important; box-shadow:none!important; text-align:left!important; font-family:var(--cln-font)!important; color:#232B2E!important; cursor:pointer!important; -webkit-tap-highlight-color:transparent!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-info{ -webkit-appearance:none!important; appearance:none!important; display:flex!important; flex-direction:column!important; align-items:flex-start!important; justify-content:center!important; gap:3px!important; min-width:0!important; width:100%!important; margin:0!important; padding:0 30px 0 0!important; border:0!important; background:transparent!important; box-shadow:none!important; text-align:left!important; font-family:var(--cln-font)!important; color:#232B2E!important; cursor:pointer!important; -webkit-tap-highlight-color:transparent!important; }',
 'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-titlerow{ display:flex!important; align-items:center!important; gap:6px!important; min-width:0!important; max-width:100%!important; }',
 'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-badge, html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-badge[class*="b-"]{ display:block!important; max-width:100%!important; padding:0!important; margin:0!important; background:none!important; background-image:none!important; border:0!important; box-shadow:none!important; border-radius:0!important; color:#1E5B52!important; font-family:var(--cln-font)!important; font-weight:900!important; font-size:16px!important; line-height:1.2!important; letter-spacing:-.3px!important; white-space:nowrap!important; overflow:hidden!important; text-overflow:ellipsis!important; text-shadow:none!important; }',
 'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-badge > span::before, html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-badge > span::after{ content:none!important; display:none!important; }',
 'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-sub{ display:flex!important; align-items:center!important; gap:5px!important; min-width:0!important; }',
 'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-qtag{ display:inline-block!important; padding:0!important; margin:0!important; background:transparent!important; border:0!important; color:#6E787C!important; font-style:normal!important; font-weight:800!important; font-size:11.5px!important; line-height:1.3!important; }',
 'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-en{ display:none!important; }',
-'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v117-caret{ display:inline-block!important; width:6px!important; height:6px!important; margin-left:2px!important; border-right:1.8px solid #9AA3A6!important; border-bottom:1.8px solid #9AA3A6!important; transform:rotate(45deg) translateY(-1px)!important; transition:transform .18s ease,border-color .18s ease!important; }',
-'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row.open .v117-caret{ transform:rotate(-135deg) translateY(-1px)!important; border-color:#0F766E!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-caret{ position:absolute!important; right:0!important; top:50%!important; display:flex!important; align-items:center!important; justify-content:center!important; width:24px!important; height:24px!important; margin:0!important; border:0!important; border-radius:999px!important; background:#E7E1D8!important; color:#6E787C!important; font-style:normal!important; font-size:13px!important; font-weight:900!important; line-height:1!important; transform:translateY(-50%)!important; transition:transform .22s ease,background .22s ease,color .22s ease!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row.open .v120-caret{ transform:translateY(-50%) rotate(180deg)!important; background:var(--v120-acc,#0F766E)!important; color:#FFFFFF!important; }',
 'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-chips{ display:flex!important; flex-wrap:wrap!important; align-items:center!important; gap:0 5px!important; margin:1px 0 0!important; }',
 'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-chips .v98-chip{ display:inline-flex!important; align-items:center!important; gap:2px!important; padding:0!important; margin:0!important; background:transparent!important; border:0!important; box-shadow:none!important; border-radius:0!important; font-family:var(--cln-font)!important; font-size:11px!important; font-weight:800!important; line-height:1.35!important; white-space:nowrap!important; }',
 'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-chips .v98-chip + .v98-chip::before{ content:"·"!important; margin-right:4px!important; color:#B4ADA0!important; font-weight:800!important; }',
 'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-chips .ch-best{ color:#0F766E!important; }',
 'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-chips .ch-star{ color:#A85E00!important; }',
-'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-act{ grid-column:1 / -1!important; display:grid!important; grid-template-columns:minmax(0,1fr) 76px!important; align-items:center!important; gap:8px!important; margin:0!important; width:100%!important; }',
-'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-play{ grid-column:auto!important; grid-row:auto!important; flex:none!important; display:flex!important; align-items:center!important; justify-content:center!important; width:100%!important; height:42px!important; min-height:42px!important; max-height:42px!important; padding:0 8px!important; margin:0!important; border:0!important; border-radius:13px!important; background:#109386!important; background-image:none!important; color:#fff!important; font-family:var(--cln-font)!important; font-size:13.5px!important; font-weight:900!important; line-height:1!important; letter-spacing:-.2px!important; white-space:nowrap!important; box-shadow:0 2px 0 #095C55!important; text-shadow:none!important; cursor:pointer!important; }',
-'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-play:active{ transform:translateY(2px)!important; box-shadow:0 0 0 #095C55!important; }',
-'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-map-btn{ grid-column:auto!important; grid-row:auto!important; -webkit-appearance:none!important; appearance:none!important; display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:4px!important; width:100%!important; height:42px!important; min-height:42px!important; max-height:42px!important; padding:0 8px!important; margin:0!important; border:0!important; border-radius:11px!important; background:#FCFAF7!important; background-image:none!important; box-shadow:none!important; color:#0F766E!important; font-family:var(--cln-font)!important; font-size:12px!important; font-weight:800!important; line-height:1!important; white-space:nowrap!important; cursor:pointer!important; -webkit-tap-highlight-color:transparent!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-act{ grid-column:1 / -1!important; display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; align-items:center!important; gap:8px!important; margin:0!important; width:100%!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-play{ grid-column:auto!important; grid-row:auto!important; flex:none!important; display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:4px!important; width:100%!important; height:42px!important; min-height:42px!important; max-height:42px!important; padding:0 8px!important; margin:0!important; border:0!important; border-radius:13px!important; background:#0F766E!important; background-image:none!important; color:#fff!important; font-family:var(--cln-font)!important; font-size:13.5px!important; font-weight:900!important; line-height:1!important; letter-spacing:-.2px!important; white-space:nowrap!important; box-shadow:0 2px 0 #0A5650!important; text-shadow:none!important; cursor:pointer!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-playico{ display:inline-block!important; font-size:9px!important; line-height:1!important; opacity:.92!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-play:active{ transform:translateY(2px)!important; box-shadow:0 0 0 #0A5650!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-map-btn{ grid-column:auto!important; grid-row:auto!important; -webkit-appearance:none!important; appearance:none!important; display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:4px!important; width:100%!important; height:42px!important; min-height:42px!important; max-height:42px!important; padding:0 8px!important; margin:0!important; border:0!important; border-radius:13px!important; background:#FFFFFF!important; background-image:none!important; box-shadow:inset 0 0 0 1.5px #CFE0DB!important; color:#0F766E!important; font-family:var(--cln-font)!important; font-size:13px!important; font-weight:900!important; line-height:1!important; white-space:nowrap!important; cursor:pointer!important; -webkit-tap-highlight-color:transparent!important; }',
 'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-map-btn .v117-mapico{ width:17px!important; height:17px!important; min-width:17px!important; object-fit:contain!important; display:block!important; }',
 'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-map-btn:active{ transform:scale(.96)!important; }',
-'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-detail{ grid-column:1 / -1!important; display:none!important; flex-direction:column!important; gap:8px!important; margin:0!important; padding:10px 0 0!important; border-top:1px solid #ECE7DF!important; text-align:left!important; }',
-'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row.open .v98-detail{ display:flex!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-detail{ grid-column:1 / -1!important; display:grid!important; grid-template-rows:0fr!important; margin:0!important; padding:0!important; border:0!important; text-align:left!important; transition:grid-template-rows .24s ease!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row.open .v98-detail{ grid-template-rows:1fr!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-detail > .v120-roll{ overflow:hidden!important; min-height:0!important; display:flex!important; flex-direction:column!important; gap:9px!important; margin:0!important; padding:0!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row.open .v98-detail > .v120-roll{ padding-top:9px!important; border-top:1px solid #ECE7DF!important; }',
+'/* v120(#59478): 선택 카드의 깔끔한 단일 패널 — 현재 챕터/단계 + 최고 · 5단계 칩 · [바로 플레이][전체 지도] 50:50 */',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-sel{ display:flex!important; flex-direction:column!important; gap:8px!important; padding:10px!important; border-radius:14px!important; background:#F1EDE6!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-selhead{ display:flex!important; align-items:center!important; gap:5px!important; min-width:0!important; line-height:1.2!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-chlab{ display:inline-flex!important; align-items:center!important; gap:5px!important; font-family:var(--cln-font)!important; font-size:13px!important; font-weight:900!important; color:#1E5B52!important; white-space:nowrap!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-chdot{ display:inline-block!important; width:8px!important; height:8px!important; border-radius:50%!important; background:var(--v120-acc,#0F766E)!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-seldot{ font-size:12px!important; font-weight:900!important; color:#9AA3A6!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-selprog{ font-family:var(--cln-font)!important; font-size:13px!important; font-weight:800!important; color:#3B474A!important; white-space:nowrap!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-selbest{ margin-left:auto!important; font-family:var(--cln-font)!important; font-size:11.5px!important; font-weight:800!important; color:#0F766E!important; white-space:nowrap!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-stages{ display:grid!important; grid-template-columns:repeat(5,minmax(0,1fr))!important; gap:6px!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-stg{ position:relative!important; -webkit-appearance:none!important; appearance:none!important; display:flex!important; align-items:center!important; justify-content:center!important; height:40px!important; min-height:40px!important; max-height:40px!important; margin:0!important; padding:0!important; border:0!important; border-radius:12px!important; background:#FFFDF9!important; color:#1E5B52!important; font-family:var(--cln-font)!important; cursor:pointer!important; -webkit-tap-highlight-color:transparent!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-stg b{ font-size:14.5px!important; font-weight:900!important; line-height:1!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-stg.open{ box-shadow:inset 0 0 0 1.6px rgba(15,118,110,.45)!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-stg.done{ background:#E2F2EA!important; color:#0F766E!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-stg.cur{ background:var(--v120-acc,#0F766E)!important; color:#FFFFFF!important; box-shadow:0 2px 0 rgba(10,40,37,.32)!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-stg.lock{ background:#E9E4DC!important; color:#A7AEAF!important; cursor:default!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-stg:active:not(.lock):not(.cur){ transform:scale(.96)!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-stgck{ position:absolute!important; top:3px!important; right:5px!important; font-style:normal!important; font-size:9px!important; font-weight:900!important; line-height:1!important; color:#0F766E!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-more{ display:flex!important; flex-direction:column!important; gap:8px!important; }',
 'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v117-theme{ display:flex!important; align-items:center!important; justify-content:space-between!important; gap:10px!important; padding:11px 12px!important; border-radius:14px!important; background:#F1EDE6!important; }',
 'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v117-theme-tx{ flex:1 1 auto!important; min-width:0!important; display:flex!important; flex-direction:column!important; gap:2px!important; }',
 'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v117-theme-tx b{ display:block!important; margin:0!important; font-family:var(--cln-font)!important; font-size:15.5px!important; font-weight:900!important; line-height:1.2!important; color:#1E5B52!important; white-space:normal!important; word-break:keep-all!important; }',
@@ -198,12 +243,19 @@ V98.HUB_CSS = [
 'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v117-props img{ flex:1 1 0!important; min-width:0!important; width:46px!important; height:46px!important; max-width:54px!important; object-fit:contain!important; display:block!important; filter:drop-shadow(0 2px 3px rgba(24,44,42,.16))!important; }',
 'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-desc{ margin:0!important; font-size:12px!important; line-height:1.5!important; font-weight:600!important; color:#4B5558!important; word-break:keep-all!important; }',
 '/* v96 보상·패스 바 — 상단 1행을 해치지 않게 목록 아래 조용한 보조 블록으로 내린다 */',
-'html body #arcadeHubModal #arcadeBody.v117-hub #v96HubBar{ display:flex!important; flex-direction:column!important; gap:8px!important; margin:2px 0 0!important; padding:10px!important; border-radius:16px!important; background:#F1EDE6!important; }',
-'html body #arcadeHubModal #arcadeBody.v117-hub #v96HubBar .v96-meta-chips{ display:flex!important; justify-content:center!important; gap:8px!important; }',
-'html body #arcadeHubModal #arcadeBody.v117-hub #v96HubBar .v96-meta-chips span{ background:#FAF8F4!important; color:#232B2E!important; border:0!important; border-radius:999px!important; box-shadow:none!important; font-weight:700!important; font-size:11.5px!important; padding:4px 10px!important; }',
-'html body #arcadeHubModal #arcadeBody.v117-hub #v96HubBar .v96-hubbtns{ display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:6px!important; }',
-'html body #arcadeHubModal #arcadeBody.v117-hub #v96HubBar .v96-hbtn{ display:flex!important; align-items:center!important; justify-content:center!important; min-height:38px!important; height:38px!important; padding:0 6px!important; border-radius:11px!important; background:#FAF8F4!important; color:#1E5B52!important; font-weight:800!important; font-size:11.5px!important; white-space:nowrap!important; overflow:hidden!important; text-overflow:ellipsis!important; box-shadow:none!important; border:0!important; }',
-'@media (max-width:340px){ html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-act{ grid-template-columns:minmax(0,1fr) 68px!important; } html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-play{ font-size:12.5px!important; } }'
+'html body #arcadeHubModal #arcadeBody.v117-hub #v96HubBar{ display:flex!important; flex-direction:column!important; gap:8px!important; margin:2px 0 0!important; padding:10px!important; border-radius:18px!important; background:#F1EDE6!important; }',
+'/* v120(#59490): 재화 바(티켓·보석·코인) — 아이콘+숫자 모든 칩 수직 중앙 0px 오차 (inline-flex center · gap 4 · line-height 1 · 아이콘 16×16 · 높이 28px 알약) */',
+'html body #arcadeHubModal #arcadeBody.v117-hub #v96HubBar .v96-meta-chips{ display:flex!important; align-items:center!important; justify-content:center!important; gap:8px!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub #v96HubBar .v96-meta-chips > span:not(.ico){ display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:4px!important; height:28px!important; min-height:28px!important; max-height:28px!important; padding:0 10px!important; margin:0!important; background:#FAF8F4!important; color:#232B2E!important; border:0!important; border-radius:999px!important; box-shadow:none!important; font-family:var(--cln-font)!important; font-weight:800!important; font-size:12px!important; line-height:1!important; white-space:nowrap!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub #v96HubBar .v96-meta-chips span.ico{ display:inline-flex!important; align-items:center!important; justify-content:center!important; width:16px!important; height:16px!important; min-width:16px!important; max-width:16px!important; flex:0 0 16px!important; margin:0!important; padding:0!important; background:transparent!important; border:0!important; border-radius:0!important; box-shadow:none!important; color:#0F766E!important; line-height:1!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub #v96HubBar .v96-meta-chips span.ico svg{ display:block!important; width:16px!important; height:16px!important; margin:0!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub #v96HubBar .v96-meta-chips > span b{ display:inline-block!important; margin:0!important; color:#0F766E!important; font-family:var(--cln-font)!important; font-size:12px!important; font-weight:900!important; line-height:1!important; }',
+'/* v120(#59490): 허브 내 동급 박스는 전부 같은 축(가로 좌측 아이콘 + 우측 텍스트) · 같은 radius 14 · 같은 패딩 0 10 · gap 6 */',
+'html body #arcadeHubModal #arcadeBody.v117-hub #v96HubBar .v96-hubbtns{ display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:8px!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub #v96HubBar .v96-hbtn{ display:inline-flex!important; flex-direction:row!important; align-items:center!important; justify-content:center!important; gap:6px!important; height:42px!important; min-height:42px!important; max-height:42px!important; padding:0 10px!important; margin:0!important; border-radius:14px!important; background:#FAF8F4!important; color:#1E5B52!important; font-family:var(--cln-font)!important; font-weight:800!important; font-size:12.5px!important; line-height:1!important; white-space:nowrap!important; overflow:hidden!important; text-overflow:ellipsis!important; box-shadow:none!important; border:0!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub #v96HubBar .v96-hbtn .ico{ display:inline-flex!important; align-items:center!important; justify-content:center!important; width:18px!important; height:18px!important; min-width:18px!important; flex:0 0 18px!important; margin:0!important; padding:0!important; background:transparent!important; border:0!important; line-height:1!important; color:#0F766E!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub #v96HubBar .v96-hbtn .ico svg{ display:block!important; width:18px!important; height:18px!important; margin:0!important; }',
+'@media (max-width:340px){ html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-play{ font-size:12.5px!important; } html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-map-btn{ font-size:12px!important; } html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-chlab{ font-size:11.5px!important; } html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-selprog{ font-size:11.5px!important; } html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v120-selbest{ font-size:10.5px!important; } }'
 ].join('\n');
 V98.installHubStyle = function(){
   try {
@@ -231,7 +283,7 @@ V98.rowHtml = function(gid, a, g){
   const routeSub = def.ko + ' · ' + clearedN + '/30 클리어';
   const routeStory = custom && custom.humor ? custom.humor : (location ? location.humor : def.desc);
   const routeIcon = TH.icon || (custom && custom.icon ? custom.icon : 'assets/artpack/map-props/forest_shrine.webp');
-  const props4 = (TH.props || []).map(src => '<img src="' + src + '?v=119" alt="" draggable="false" loading="lazy">').join('');
+  const props4 = (TH.props || []).map(src => '<img src="' + src + '?v=120" alt="" draggable="false" loading="lazy">').join('');
   /* v46(#47333): 서바이벌 맵 3종 글라스 칩 (속삭임 숲 · 황금 사막 · 달빛 유적) */
   const curMap = (D.game.survivalMap && W.SV_THEMES && W.SV_THEMES[D.game.survivalMap]) ? D.game.survivalMap : 'forest';
   const mapChips = (W.SV_THEME_ORDER || ['forest', 'desert', 'ruins']).map(k => { const th = (W.SV_THEMES && W.SV_THEMES[k]) || { ko: k, col: '#7FF3BF', sub: '' }; return '<button type="button" class="arc-sv-map' + (k === curMap ? ' on' : '') + '" data-sv-map="' + k + '" style="--mc:' + th.col + '" title="' + esc(th.sub || th.ko) + '">' + esc(th.ko) + '</button>'; }).join('');
@@ -239,32 +291,57 @@ V98.rowHtml = function(gid, a, g){
   const extras = extraChips(gid, a, g, ag, def);
   const thumb = V98.THUMB_BASE + (V98.THUMB[gid] || (gid + '.png'));
   const playLbl = gid === 'aqua' ? '헤엄치기' : gid === 'survival' ? '준비하기' : bestReal >= 30 ? stage + '단계 계속' : stage + '단계 시작';
-  return '<section class="arc-card v98-row g-' + gid + '" data-game="' + gid + '">' +
-    '<div class="v98-main">' +
-      '<button type="button" class="v98-thumb" data-arc-start="' + gid + '" data-stage="' + stage + '" aria-label="' + esc(def.ko) + ' 플레이">' +
-        '<img src="' + thumb + '?v=119" alt="' + esc(def.ko) + ' 실제 플레이 미리보기" width="136" height="136" loading="lazy" decoding="async">' +
+  /* v120(#59478): 선택한 게임만 깔끔하게 펼쳐지는 단일 카드 — 현재 챕터/단계 + 최고 기록 · 5단계 칩 1행 · [바로 플레이][전체 지도] 50:50 */
+  const chInfo = V98.biomeAt(stage);
+  const acc = TH.accent || '#0F766E';
+  let stageChips = '';
+  for (let j = 0; j < V98.STAGES_PER_CHAPTER; j++) {
+    const n = chInfo.ch * V98.STAGES_PER_CHAPTER + j + 1;
+    const st = Math.max(0, Math.min(3, +((ag.stars && ag.stars[n]) || 0)));
+    const done = st > 0, lock = n > unlockedMax, isCur = !done && !lock && n === stage;
+    const cls = 'v120-stg' + (done ? ' done' : '') + (isCur ? ' cur' : '') + (lock ? ' lock' : '') + (!done && !isCur && !lock ? ' open' : '');
+    const attr = lock ? ' disabled aria-disabled="true"' : ' data-arc-start="' + gid + '" data-stage="' + n + '"';
+    stageChips += '<button type="button" class="' + cls + '" data-v120-n="' + n + '"' + attr + ' aria-label="' + n + '단계' + (lock ? ' 잠김' : done ? ' 클리어 ' + st + '별' : isCur ? ' 지금 도전' : ' 도전 가능') + '">' +
+      '<b>' + n + '</b>' + (done ? '<i class="v120-stgck" aria-hidden="true">✓</i>' : '') + '</button>';
+  }
+  return '<section class="arc-card v98-row g-' + gid + '" data-game="' + gid + '" data-chapter="' + (chInfo.ch + 1) + '" style="--v120-acc:' + acc + '">' +
+    '<div class="v98-main" data-v120-select="' + gid + '">' +
+      '<div class="v98-thumb" role="img" aria-label="' + esc(def.ko) + ' 실제 플레이 미리보기">' +
+        '<img src="' + thumb + '?v=120" alt="' + esc(def.ko) + ' 실제 플레이 미리보기" width="136" height="136" loading="lazy" decoding="async">' +
         '<span class="v98-thumb-stars">★ ' + stars + '</span>' +
-      '</button>' +
-      '<button type="button" class="v98-info v117-toggle" aria-expanded="false" aria-label="' + esc(def.ko) + ' 소개 펼치기">' +
+      '</div>' +
+      '<button type="button" class="v98-info v117-toggle" aria-expanded="false" aria-label="' + esc(def.ko) + ' 단계 펼치기">' +
         '<span class="v98-titlerow"><span class="v98-badge b-' + gid + '"><span>' + esc(meta.short) + '</span></span></span>' +
-        '<span class="v98-sub"><em class="v98-qtag">' + esc(meta.tag) + '</em><i class="v117-caret" aria-hidden="true"></i></span>' +
+        '<span class="v98-sub"><em class="v98-qtag">' + esc(meta.tag) + '</em></span>' +
         '<span class="v98-chips">' +
           '<span class="v98-chip ch-best">' + (bestReal > 0 ? '최고 ' + bestReal + '단계' : '첫 도전!') + '</span>' +
           '<span class="v98-chip ch-star">★ ' + stars + '/90</span>' +
         '</span>' +
       '</button>' +
+      '<i class="v117-caret v120-caret" aria-hidden="true">▾</i>' +
     '</div>' +
-    '<div class="v98-act">' +
-      '<button type="button" class="arc-play-btn v98-play" data-arc-start="' + gid + '" data-stage="' + stage + '">' + playLbl + '</button>' +
-      '<button type="button" class="v98-map-btn" data-v101-roadmap="' + gid + '" aria-label="' + esc(def.ko) + ' 단계 지도 열기">' + V98.MAP_ICO + '<span>지도</span></button>' +
-    '</div>' +
-    '<div class="v98-detail">' +
-      '<div class="v117-theme"><div class="v117-theme-tx"><b>' + esc(routeTitle) + '</b><small>' + esc(routeSub) + '</small>' + (routeStory ? '<p>' + esc(routeStory) + '</p>' : '') + '</div><img class="v117-theme-ico" src="' + routeIcon + '?v=119" width="52" height="52" alt="" draggable="false"></div>' +
-      (props4 ? '<div class="v117-props" aria-hidden="true">' + props4 + '</div>' : '') +
-      '<p class="v98-desc">' + esc(def.desc) + '</p>' +
-      (extras ? '<div class="ac-meta">' + extras + '</div>' : '') +
-      modeBtns + pityBlock(gid) +
-    '</div>' +
+    '<div class="v98-detail"><div class="v120-roll">' +
+      '<div class="v120-sel">' +
+        '<div class="v120-selhead">' +
+          '<span class="v120-chlab"><i class="v120-chdot" aria-hidden="true"></i>' + esc(chInfo.label) + '</span>' +
+          '<span class="v120-seldot" aria-hidden="true">·</span>' +
+          '<span class="v120-selprog">' + chInfo.inCh + ' / ' + V98.STAGES_PER_CHAPTER + '단계</span>' +
+          '<span class="v120-selbest">최고 ' + bestReal + '단계</span>' +
+        '</div>' +
+        '<div class="v120-stages" role="group" aria-label="' + esc(chInfo.biome.ko) + ' 단계 선택">' + stageChips + '</div>' +
+        '<div class="v98-act">' +
+          '<button type="button" class="arc-play-btn v98-play" data-arc-start="' + gid + '" data-stage="' + stage + '"><span class="v120-playico" aria-hidden="true">▶</span>바로 플레이</button>' +
+          '<button type="button" class="v98-map-btn" data-v101-roadmap="' + gid + '" aria-label="' + esc(def.ko) + ' 전체 지도 열기">' + V98.MAP_ICO + '<span>전체 지도</span></button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="v120-more">' +
+        '<div class="v117-theme"><div class="v117-theme-tx"><b>' + esc(routeTitle) + '</b><small>' + esc(routeSub) + '</small>' + (routeStory ? '<p>' + esc(routeStory) + '</p>' : '') + '</div><img class="v117-theme-ico" src="' + routeIcon + '?v=120" width="52" height="52" alt="" draggable="false"></div>' +
+        (props4 ? '<div class="v117-props" aria-hidden="true">' + props4 + '</div>' : '') +
+        '<p class="v98-desc">' + esc(def.desc) + '</p>' +
+        (extras ? '<div class="ac-meta">' + extras + '</div>' : '') +
+        modeBtns + pityBlock(gid) +
+      '</div>' +
+    '</div></div>' +
   '</section>';
 };
 
@@ -288,9 +365,10 @@ function renderListHub(body){
   body.innerHTML =
     '<div class="v98-toprow v114-hub-links">' +
       '<button type="button" class="v114-hub-link v98-top-btn v98-park" id="v114ParkBtn" aria-label="주사위 파크 열기">' + V98.DICE_SVG + '<span>주사위 파크</span></button>' +
-      '<button type="button" class="v114-hub-link v98-top-btn v98-rank" id="v114RankBtn" aria-label="통합 랭킹 열기"><img src="assets/artpack/milestones/champion_medal.webp?v=119" alt="" draggable="false"><span>랭킹</span></button>' +
+      '<button type="button" class="v114-hub-link v98-top-btn v98-rank" id="v114RankBtn" aria-label="통합 랭킹 열기"><img src="assets/artpack/milestones/champion_medal.webp?v=120" alt="" draggable="false"><span>랭킹</span></button>' +
     '</div>' +
     '<div class="v98-list">' + order.map(gid => V98.rowHtml(gid, a, g)).join('') + '</div>';
+  V98._v120Open = null;
   /* v96 상단 보상·패스 바(#v96HubBar)는 기능 보존을 위해 목록 아래 보조 블록으로 그대로 붙인다 (V98.renderHub 래퍼가 재부착) */
 }
 
@@ -305,15 +383,28 @@ AUI.renderHub = function(){
   try { if (bar) body.appendChild(bar); } catch (e) {}
 };
 
-/* 제목/정보 탭 = 카드 소개 펼침·접힘 (기본 접힘) */
+/* v120(#59478): 게임 카드를 누르면 그 게임만 '선택'되어 펼쳐진다 — 단일 아코디언(동시 다중 펼침 금지)
+   다른 게임을 누르면 이전 펼침은 접히고 새 게임만 열린다. 제목·정보 탭도 같은 토글. */
+V98.setOpenRow = function(card, open){
+  try {
+    const rows = document.querySelectorAll('#arcadeBody .v98-row');
+    if (open) rows.forEach(r => { if (r !== card) { r.classList.remove('open'); r.querySelectorAll('.v117-toggle').forEach(b => b.setAttribute('aria-expanded', 'false')); } });
+    card.classList.toggle('open', !!open);
+    card.querySelectorAll('.v117-toggle').forEach(b => b.setAttribute('aria-expanded', open ? 'true' : 'false'));
+    V98._v120Open = open ? (card.getAttribute('data-game') || null) : null;
+  } catch (e) {}
+};
 document.addEventListener('click', (e) => {
   try {
-    const tg = e.target && e.target.closest ? e.target.closest('.v117-toggle') : null;
-    if (!tg) return;
-    const card = tg.closest('.arc-card'); if (!card) return;
-    e.preventDefault();
-    const open = card.classList.toggle('open');
-    card.querySelectorAll('.v117-toggle').forEach(b => b.setAttribute('aria-expanded', open ? 'true' : 'false'));
+    const t = e.target; if (!t || !t.closest) return;
+    const card = t.closest('#arcadeBody .v98-row'); if (!card) return;
+    /* 플레이·지도·단계 칩·모드/맵·상점 등 동작 버튼은 펼침 토글과 분리 */
+    if (t.closest('[data-arc-start], [data-v101-roadmap], [data-sv-mode], [data-sv-map], #svShopOpen, .v120-stg, a, input, select, textarea')) return;
+    const tg = t.closest('.v117-toggle');
+    if (tg) { e.preventDefault(); V98.setOpenRow(card, !card.classList.contains('open')); return; }
+    /* 단계 상세 내부의 안내(천장·소품)를 누를 때는 닫지 않는다 */
+    if (t.closest('.v98-detail')) return;
+    V98.setOpenRow(card, !card.classList.contains('open'));
   } catch (er) {}
 }, false);
 /* v114-wire 미로드 시 폴백 (로드되면 v114-wire 의 문서 클릭 핸들러가 처리) */
@@ -340,7 +431,8 @@ V98.api = {
     return {
       count: rows.length,
       topRow: Array.from(document.querySelectorAll('#arcadeBody .v98-toprow .v98-top-btn')).map(b => (b.textContent || '').trim()),
-      rows: rows.map(x => ({ g: x.getAttribute('data-game'), open: x.classList.contains('open'), props: Array.from(x.querySelectorAll('.v117-props img')).map(im => im.getAttribute('data-src') || im.getAttribute('src') || ''), play: !!x.querySelector('.v98-play'), map: !!x.querySelector('.v98-map-btn[data-v101-roadmap]') })),
+      rows: rows.map(x => ({ g: x.getAttribute('data-game'), open: x.classList.contains('open'), props: Array.from(x.querySelectorAll('.v117-props img')).map(im => im.getAttribute('data-src') || im.getAttribute('src') || ''), play: !!x.querySelector('.v98-play'), map: !!x.querySelector('.v98-map-btn[data-v101-roadmap]'), chapter: (x.querySelector('.v120-chlab') || {}).textContent || '', sel: ((x.querySelector('.v120-selhead') || {}).textContent || '').trim(), chips: Array.from(x.querySelectorAll('.v120-stg')).map(b => ({ n: +b.getAttribute('data-v120-n'), cur: b.classList.contains('cur'), done: b.classList.contains('done'), lock: b.classList.contains('lock'), disabled: !!b.disabled })) })),
+      selected: rows.filter(x => x.classList.contains('open')).map(x => x.getAttribute('data-game')),
       thumbs: rows.map(x => { const im = x.querySelector('.v98-thumb img'); return { g: x.getAttribute('data-game'), src: im ? im.getAttribute('src') : null, ok: !!(im && im.complete && im.naturalWidth > 0), badge: (x.querySelector('.v98-badge span') || {}).textContent || '', play: !!x.querySelector('.v98-play'), playH: x.querySelector('.v98-play') ? Math.round(x.querySelector('.v98-play').getBoundingClientRect().height) : 0 }; }),
       tag: (document.querySelector('.v98-count') || {}).textContent || ''
     };

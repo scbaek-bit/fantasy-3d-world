@@ -1075,6 +1075,7 @@ function onCoreLoaded(){
 /* ================================================================ 7) 프레임 */
 function fishFileFor(art, seed){
   if (art && String(art).indexOf('sp_') === 0) { const g = SP_GLB[String(art).slice(3)]; if (g && A3.fishSrc[g]) return g; } /* v93(#55037): 장착 물고기 */
+  if (art && !FISH_MAP[art] && A3.fishSrc[art]) return art; /* v120(#59620): 먹이 종 파일 키 직접 지정(f.sk) — 이미 로드된 35~51종을 그대로 쓴다 */
   const arr = FISH_MAP[art] || FISH_MAP.clown;
   for (let i = 0; i < arr.length; i++) { const k = arr[(i + (seed | 0)) % arr.length]; if (A3.fishSrc[k]) return k; }
   for (let i = 0; i < arr.length; i++) if (A3.fishSrc[arr[i]]) return arr[i];
@@ -1450,12 +1451,14 @@ function frame(dt){
     let ent = A3.foodEnts.get(f);
     if (!ent) {
       if (!vis) continue;
-      const key = f.gold ? 'gold' : f.type; const file = fishFileFor(key, (i + (G.stage | 0)) | 0);
+      const key = f.sk || (f.gold ? 'gold' : f.type); const file = fishFileFor(key, (i + (G.stage | 0)) | 0);
       const tpl = A3.fishSrc[file]; if (!tpl) continue;
       ent = buildFishEntity(tpl, {}); if (!ent) continue;
       ent.file = file; ent.sizePx = f.r; ent.yaw = Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2; ent.pitch = 0; ent.bankRoll = 0;
-      ent.root.scale.setScalar(fishLenOf(f.r * ((tpl.visK) || 1))); scene.add(ent.root);
-      if (f.gold || f.fzGold) { try { const rtex = f.rainbow ? (A3.rainbowTex || (A3.rainbowTex = mkRainbowTex())) : (A3.auraTex || null); const gs = new THREE.Sprite(new THREE.SpriteMaterial({ map: rtex, color: f.rainbow ? 0xffffff : (f.fzGold ? 0xffe066 : 0xffd84a), transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); gs.scale.setScalar(f.rainbow ? 2.5 : (f.fzGold ? 1.7 : 1.95)); gs.position.y = 0; ent.root.add(gs); ent.goldAura = gs; } catch (e) {} }
+      /* v120(#59620): 종(f.sk)마다 visK 가 달라도 화면 크기 = 기존 타입 기준 eff(표시 cm) 1:1 — 종만 바뀌고 크기 밸런스는 그대로 */
+      const _bArr = FISH_MAP[f.gold ? 'gold' : f.type]; const _bK = (_bArr && A3.fishSrc[_bArr[0]] && A3.fishSrc[_bArr[0]].visK) || 1;
+      ent.root.scale.setScalar(fishLenOf(f.r * _bK)); scene.add(ent.root);
+      if (f.gold || f.fzGold) { try { const rtex = f.rainbow ? (A3.rainbowTex || (A3.rainbowTex = mkRainbowTex())) : (A3.auraTex || null); const gs = new THREE.Sprite(new THREE.SpriteMaterial({ map: rtex, color: f.rainbow ? 0xffffff : (f.sapphire ? 0x66d0ff : (f.fzGold ? 0xffe066 : 0xffd84a)), transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); gs.scale.setScalar(f.rainbow ? 2.5 : (f.fzGold ? 1.7 : 1.95)); gs.position.y = 0; ent.root.add(gs); ent.goldAura = gs; } catch (e) {} }
       A3.foodEnts.set(f, ent);
     }
     if (ent.vis !== vis) { ent.vis = vis; ent.root.visible = vis; }
@@ -1469,7 +1472,7 @@ function frame(dt){
       /* v46(#47234): 황금 변종 = 금빛 오라 펄스 · 무지개 변종 = 회전하는 무지개 고리(눈에 확 띄게) · v89 FRENZY 황금 먹이 = 금빛 오라 */
       if (f.rainbow) { ent.goldAura.material.color.setHex(0xffffff); ent.goldAura.material.rotation = t * 1.5; ent.goldAura.material.opacity = 0.8 + 0.2 * Math.sin(t * 5); ent.goldAura.scale.setScalar(2.55 + 0.22 * Math.sin(t * 5)); }
       else if (f.fzGold) { ent.goldAura.material.color.setHex(0xffe066); ent.goldAura.material.rotation = t * 3; ent.goldAura.material.opacity = 0.8 + 0.18 * Math.sin(t * 9 + (f.phase || 0)); ent.goldAura.scale.setScalar(1.75 + 0.18 * Math.sin(t * 9 + (f.phase || 0))); }
-      else { ent.goldAura.material.color.setHex(0xffd84a); ent.goldAura.material.rotation = t * 2; ent.goldAura.material.opacity = 0.64 + 0.3 * Math.sin(t * 6); ent.goldAura.scale.setScalar(2.0 + 0.14 * Math.sin(t * 6)); }
+      else { ent.goldAura.material.color.setHex(f.sapphire ? 0x66d0ff : 0xffd84a); ent.goldAura.material.rotation = t * 2; ent.goldAura.material.opacity = 0.64 + 0.3 * Math.sin(t * 6); ent.goldAura.scale.setScalar(2.0 + 0.14 * Math.sin(t * 6)); }
     }
     ent.mixer && ent.mixer.update(dt);
   }
