@@ -149,7 +149,7 @@ GATE RESULT: FAIL (exit 1)
 | **큰 카드·모달 패널** (`panel`) | **14px** | **16px** | 스크롤 본문이 있으면 `bottom` 은 그 스크롤 컨테이너의 `padding-bottom` 값을 사용 | `.v9-modal.open .v9-sheet`, `.v9-hudmenu.open` |
 | **일반 카드** (`card`) | **10px** | **12px** | — | `.arc-card, .shop-card, .theme-card, .ct3-card, .bag-item, .ps-card` |
 | **버튼** (`button`) | **9px** | **14px** | **높이 ≥ 38px** | 보이는 `button` 중 배경 또는 테두리가 있는 박스형. **원형 아이콘 버튼**(`.v9-roundbtn,.v9-iconbtn,.v9-chipbtn,.v9-petring,.v9-minimap,.v9-act,.abtn` 및 그 내부)과 이름에 `chip|badge|tag|pill|stg` 가 든 버튼은 제외 |
-| **배지·칩** (`chip`) | **5px** | **10px** | **`line-height / font-size ≥ 1.25`** | 클래스에 `chip`, `badge`, `pill`, `tag` 또는 `.ac-chip, .v120-stg` 이면서 **말단**(내부에 같은 칩 류 없음), 글자나 아이콘 있음. 원형 버튼 내부·`.v98-badge, .v98-qtag, .v98-chips, .v96-meta-chips, .v120-stages, .cplftue-badge, .v9-chiprow` 제외 |
+| **배지·칩** (`chip`) | **5px** | **10px** | **`line-height / font-size ≥ 1.25`** | 클래스에 `chip`, `badge`, `pill`, `tag` 또는 `.ac-chip, .v120-stg` 이면서 **말단**(내부에 같은 칩 류 없음), 글자나 아이콘 있음. 원형 버튼 내부·`.v98-badge, .v98-qtag, .v98-chips, .v96-meta-chips, .v120-stages, .cplftue-badge, .v9-chiprow, .v101-rm-badge` 제외 (`v101-rm-badge` = 미니게임 단계 상단 제목 블록, 배경·테두리 없는 텍스트라 칩 아님 — ?v=139) |
 
 > `panel` 의 `bottom` 은 열려 있는 `.v9-sheet` 안의 세로 스크롤 컨테이너(`overflow-y: auto|scroll` + `scrollHeight > clientHeight+4`) `padding-bottom` 최대값으로 판정합니다.
 > 스크롤 컨테이너가 없으면 잉크 하단 거리를 씁니다.
@@ -227,7 +227,7 @@ GATE RESULT: FAIL (exit 1)
 
 ## 7. 유지보수 메모 (한계)
 
-- **clip 검사**는 `overflow: hidden|clip` 축만 측정합니다(`auto/scroll` 스크롤 컨테이너와 `overflow: visible` 장식 넘침 제외). 글자가 부모 밖으로 보이지만 클립되지 않는 경우는 `overlap_pairs`/안여백 쪽에서 잡힙니다.
+- **clip 검사**는 `overflow: hidden|clip` 축만 측정합니다(`auto/scroll` 스크롤 컨테이너와 `overflow: visible` 장식 넘침 제외). 글자가 부모 밖으로 보이지만 클립되지 않는 경우는 `overlap_pairs`/안여백으로 별도 확인합니다. (?v=139: `overflow: hidden auto` 같은 shorthand 문자열을 통째로 검사해 스크롤 컨테이너를 가짜 clip 으로 세던 버그를 축별 계산값(`overflowX/overflowY`) 검사로 고쳤습니다) 글자가 부모 밖으로 보이지만 클립되지 않는 경우는 `overlap_pairs`/안여백 쪽에서 잡힙니다.
 - **padding 검사**는 실측 잉크 기준이라 CSS `padding` 대신 `flex center` 로 시각 여백을 만든 버튼도 정확히 통과/실패합니다. 텍스트 노드·미디어·`url()` 가상요소 아이콘만 잉크로 셉니다(`box-shadow`, 그라데이션 장식 등은 제외).
 - **원형 아이콘 비율**은 현재 구현(`::before` 배경이미지 + `background-size` px / 내부 `img·svg`)에 맞춰져 있습니다. 아이콘 구현 방식을 `mask-image` 등으로 바꾸면 `iconMetrics` 추출부도 같이 갱신해야 합니다.
 - 상태별 DOM 클래스/API가 바뀌면 `STATE_SCOPES` 와 패딩 선택자 상수(`.arc-card` 등), 상태 진입 스텝을 갱신하세요.

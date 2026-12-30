@@ -8,7 +8,7 @@
  * 실행 예:
  *   node tests/ui-box-gate.js
  *   GATE_URL="https://scbaek-bit.github.io/fantasy-3d-world/?v=133" node tests/ui-box-gate.js
- *   GATE_URL="http://127.0.0.1:8765/index.html?v=138" GATE_VIEWPORTS=390x844 GATE_SCHEMES=light node tests/ui-box-gate.js
+ *   GATE_URL="http://127.0.0.1:8765/index.html?v=139" GATE_VIEWPORTS=390x844 GATE_SCHEMES=light node tests/ui-box-gate.js
  *   GATE_STATES=title,main-collapsed GATE_JSON=/tmp/ui-gate.json node tests/ui-box-gate.js
  *
  * 환경 변수:
@@ -201,8 +201,10 @@ function collectState(opts) {
     const txt = (e.innerText || e.textContent || '').trim();
     if (!txt) continue;
     const s = cs(e);
-    const clipsY = /(hidden|clip)/.test(s.overflowY) || /(hidden|clip)/.test(s.overflow);
-    const clipsX = /(hidden|clip)/.test(s.overflowX) || /(hidden|clip)/.test(s.overflow);
+    /* v139: 축별 계산값(overflowX/overflowY)만 본다 — overflow:'hidden auto'(스크롤 컨테이너)를
+       shorthand 문자열의 'hidden' 으로 잡아 가짜 clip 으로 세던 것 수정(위 주석의 '스크롤 컨테이너 제외' 의도 그대로). */
+    const clipsY = /(hidden|clip)/.test(s.overflowY);
+    const clipsX = /(hidden|clip)/.test(s.overflowX);
     const dy = e.scrollHeight - e.clientHeight;
     const dx = e.scrollWidth - e.clientWidth;
     const yBad = clipsY && e.clientHeight > 0 && dy > SPEC.clipTolPx;
@@ -286,7 +288,8 @@ function collectState(opts) {
   const padViol = [];
   const padChecked = { panel: 0, card: 0, button: 0, chip: 0 };
   const CIRC = '.v9-roundbtn,.v9-iconbtn,.v9-chipbtn,.v9-petring,.v9-minimap,.v9-act,.abtn';
-  const CHIP_EXCLUDE = /(^|\s)(v98-badge|v98-qtag|v98-chips|v96-meta-chips|v120-stages|cplftue-badge|v9-chiprow)(\s|$)/;
+  /* v139: v101-rm-badge = 로드맵 상단 제목 블록('타일 킹' + '달빛 정원문 · N단계 도전 중', 배경·테두리 없는 텍스트) — 칩이 아니다 */
+  const CHIP_EXCLUDE = /(^|\s)(v98-badge|v98-qtag|v98-chips|v96-meta-chips|v120-stages|cplftue-badge|v9-chiprow|v101-rm-badge)(\s|$)/;
   const tol = SPEC.padTolPx;
 
   function pushPad(kind, el, side, actual, min, extra) {

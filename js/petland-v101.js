@@ -290,7 +290,9 @@ RMV.placeProps = function(gid, chapters, nodes, poly, marker){
    #60497·#60499 승철님 "각 게임에 주인공이 거기에 올라와 있어야지"
    — 현재 클래스 초상화(assets/heroes/portrait/<cls>.webp)를 둥근 핀에 담고, 노드 숫자·별·잠금·점선 길·
      챕터 라벨 칩·상자·소품과 절대 겹치지 않는 오프셋을 결정적으로 고른다. */
-RMV.HERO = { R: 14.5, TAG_W: 32, TAG_H: 15, TAG_Y0: -28.5, TAG_Y1: -13.5 };
+/* v139: 주인공 마커가 지도 카드(둥근 모서리 20px · overflow hidden) 밖으로 잘리지 않도록
+   태그·핀 박스의 카드 안쪽 안전 여백(뷰박스 단위) — 어느 노드(1~30단계)에서도 100% 카드 안쪽. */
+RMV.HERO = { R: 14.5, TAG_W: 32, TAG_H: 15, TAG_Y0: -28.5, TAG_Y1: -13.5, SAFE: { side: 12, top: 8, bottom: 8 } };
 RMV.boxDist = function(bx, px, py){
   const dx = Math.max(bx.x0 - px, 0, px - bx.x1), dy = Math.max(bx.y0 - py, 0, py - bx.y1);
   return Math.hypot(dx, dy);
@@ -326,6 +328,14 @@ RMV.heroClear = function(mx, my, nodes, chaps, poly){
       put(RMV.boxGap(box, cb) - 2);
     }
   });
+  /* v139: 카드(지도) 가장자리 안전 여백 — 태그 박스·핀 원이 둥근 카드 밖으로 잘리지 않는다.
+     (1장 1단계처럼 왼쪽 끝 노드는 안전 여백이 없으면 태그 x0=8 로 카드 테두리에 붙었다.) */
+  const SW = RMV.GEO.W, SF = H.SAFE;
+  put(box.x0 - SF.side);
+  put((SW - SF.side) - box.x1);
+  put(box.y0 - SF.top);
+  const SVH = chaps.length ? chaps[chaps.length - 1].bottom + 14 : 0;
+  if (SVH) put((SVH - SF.bottom) - (my + H.R));
   return clr;
 };
 RMV.heroMarkerAt = function(gid, nodes, stage, chaps, poly){
@@ -338,17 +348,29 @@ RMV.heroMarkerAt = function(gid, nodes, stage, chaps, poly){
     [sx * 16, -46], [sx * 34, -46], [sx * 44, -30], [sx * 50, -16], [sx * 40, -40], [sx * 24, -52],
     [-sx * 30, -36], [-sx * 36, -28], [-sx * 42, -18], [-sx * 44, -8], [-sx * 44, -6], [-sx * 16, -46],
     [-sx * 46, -8], [-sx * 50, -16], [-sx * 34, -46], [-sx * 40, -40], [-sx * 24, -52], [-sx * 52, -28],
-    [sx * 54, -10], [sx * 10, -58], [-sx * 10, -58], [sx * 50, -40]
+    [sx * 54, -10], [sx * 10, -58], [-sx * 10, -58], [sx * 50, -40],
+    /* v139: 1장 1단계처럼 왼쪽 끝 노드가 카드 안전 여백에 막혀 후보가 모두 2.5 미만이던 자리 —
+       노드 오른쪽 살짝 위(안쪽) 자리 (전 게임 공통, 겹침 0 · 안전 여백 46 이상) */
+    [sx * 46, -4], [sx * 46, 2], [sx * 48, 4]
   ];
+  const SW = RMV.GEO.W, SF = RMV.HERO.SAFE, HW = RMV.HERO.TAG_W / 2, HR = RMV.HERO.R;
+  const SVH = chaps.length ? chaps[chaps.length - 1].bottom + 14 : 0;
+  /* 최종 안전 클램프 — 어떤 경우에도 태그·핀이 카드 안쪽(안전 여백)을 벗어나지 않는다 */
+  const clampCand = (c) => {
+    const x = Math.max(SF.side + HW, Math.min(SW - SF.side - HW, c.x));
+    let y = Math.max(SF.top - RMV.HERO.TAG_Y0, c.y);
+    if (SVH) y = Math.min(SVH - SF.bottom - HR, y);
+    return (x === c.x && y === c.y) ? c : { x: r1(x), y: r1(y), clr: c.clr, k: c.k };
+  };
   let best = null;
   for (let k = 0; k < offs.length; k++) {
     const o = offs[k]; const mx = r1(p.x + o[0]), my = r1(p.y + o[1]);
     const c = RMV.heroClear(mx, my, nodes, chaps, poly);
     const cand = { x: mx, y: my, clr: c, k: k };
-    if (c >= 2.5) return cand;
+    if (c >= 2.5) return clampCand(cand);
     if (!best || c > best.clr + 0.001) best = cand;
   }
-  return best;
+  return clampCand(best);
 };
 
 RMV.layout = function(gid, stars, best){
@@ -486,7 +508,7 @@ const RW_IMG = {
   crown: 'assets/icons/chibi/128/crown_rank.png', trophy: 'assets/icons/chibi/128/trophy.png', star: 'assets/icons/chibi/128/star_gold.png'
 };
 const RW_PITY_ICO = { candy: 'candy', arcadeTicket: 'ticket', ticket: 'ticket', trophy: 'trophy', crown: 'crown', shop: 'shop', box: 'box', aura: 'aura', coin: 'coin', gem: 'gem' };
-RMV.rwImg = function(k){ const src = RW_IMG[k] || RW_IMG.star; return '<img src="' + src + '?v=138" alt="" draggable="false">'; };
+RMV.rwImg = function(k){ const src = RW_IMG[k] || RW_IMG.star; return '<img src="' + src + '?v=139" alt="" draggable="false">'; };
 RMV.pityIco = function(iconKey){ return RW_PITY_ICO[iconKey] || 'star'; };
 RMV.shortRwLabel = function(label){ return String(label == null ? '' : label).replace(/\s*「[^」]*」\s*/g, ' ').replace(/\s+/g, ' ').trim(); };
 RMV.CHEST_AT = [10, 30, 50];
@@ -570,7 +592,7 @@ function chestPopHtml(gid, th){
     const opened = x.done;
     const ico = opened ? ('assets/artpack/milestones/' + (RMV.CHEST_ICON[x.th] || 'forest_chest.webp')) : 'assets/items/p1/wooden-chest.webp';
     rows += '<div class="v135-rm-cpop-row ' + state + (x.th === sel.th ? ' sel' : '') + '" data-th="' + x.th + '">' +
-      '<img class="v135-rm-cpop-chest" src="' + ico + '?v=138" alt="" draggable="false">' +
+      '<img class="v135-rm-cpop-chest" src="' + ico + '?v=139" alt="" draggable="false">' +
       '<div class="v135-rm-cpop-tx"><b>' + x.th + ' 별 상자</b><span>' + esc(x.rw ? x.rw.label : '') + '</span></div>' +
       '<em class="v135-rm-cpop-st">' + (x.claimed ? '획득!' : (x.left > 0 ? x.left + '개 남음' : '열림!')) + '</em></div>';
   });
@@ -688,7 +710,7 @@ function roadmapHtml(gid){
     bands += '<g class="v117-rm-ch" data-ch="' + c.i + '" data-biome="' + BM.id + '">' +
       '<g clip-path="url(#v117RmClip' + c.i + ')">' +
         '<rect x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" fill="' + BM.chip + '"/>' +
-        '<image class="v117-rm-bg" href="' + BM.bg + '?v=138" x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" preserveAspectRatio="xMidYMid slice"/>' +
+        '<image class="v117-rm-bg" href="' + BM.bg + '?v=139" x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" preserveAspectRatio="xMidYMid slice"/>' +
         '<rect class="v117-rm-motif" x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" fill="url(#v117Motif' + c.i + ')" opacity=".42"/>' +
         '<rect x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" fill="url(#v117Shade)"/>' +
       '</g>' +
@@ -725,7 +747,7 @@ function roadmapHtml(gid){
   '</g>';
   /* 3) 길 밖 여백 소품 */
   let propsSvg = '';
-  L.chapters.forEach(c => { (c.props || []).forEach(p => { propsSvg += '<image class="v117-rm-prop" href="' + p.src + '?v=138" x="' + r1(p.x - p.size / 2) + '" y="' + r1(p.y - p.size / 2) + '" width="' + p.size + '" height="' + p.size + '" preserveAspectRatio="xMidYMid meet"/>'; }); });
+  L.chapters.forEach(c => { (c.props || []).forEach(p => { propsSvg += '<image class="v117-rm-prop" href="' + p.src + '?v=139" x="' + r1(p.x - p.size / 2) + '" y="' + r1(p.y - p.size / 2) + '" width="' + p.size + '" height="' + p.size + '" preserveAspectRatio="xMidYMid meet"/>'; }); });
   /* 4) 챕터 라벨 칩(챕터 팔레트 색) + 별 마일스톤 상자(10/30/50) */
   let chipsSvg = '';
   L.chapters.forEach(c => {
@@ -738,7 +760,7 @@ function roadmapHtml(gid){
       const icon = done ? ('assets/artpack/milestones/' + (RMV.CHEST_ICON[ch.th] || 'forest_chest.webp')) : 'assets/items/p1/wooden-chest.webp';
       chipsSvg += '<g class="v117-rm-chest' + (done ? ' done' : '') + '" data-th="' + ch.th + '" data-rm-chest="' + ch.th + '" role="button" tabindex="0" aria-label="' + ch.th + ' 별 상자 보상 보기">' +
         '<rect x="' + ch.x + '" y="' + r1(ch.y) + '" width="' + ch.w + '" height="' + ch.h + '" rx="12" fill="' + (done ? 'rgba(255,252,245,.97)' : 'rgba(16,32,34,.58)') + '"/>' +
-        '<image href="' + icon + '?v=138" x="' + (ch.x + 4) + '" y="' + r1(ch.y + 2) + '" width="20" height="20" preserveAspectRatio="xMidYMid meet"' + (done ? '' : ' opacity=".85"') + '/>' +
+        '<image href="' + icon + '?v=139" x="' + (ch.x + 4) + '" y="' + r1(ch.y + 2) + '" width="20" height="20" preserveAspectRatio="xMidYMid meet"' + (done ? '' : ' opacity=".85"') + '/>' +
         '<text x="' + (ch.x + 27) + '" y="' + r1(ch.y + 16.4) + '" font-family="var(--cln-font)" font-size="10.5" font-weight="900" fill="' + (done ? BM.deep : '#FFFFFF') + '">' + ch.th + ' 별</text>' +
         '<text class="v117-chest-go" x="' + (ch.x + ch.w - 10) + '" y="' + r1(ch.y + 16.2) + '" text-anchor="middle" font-family="var(--cln-font)" font-size="11" font-weight="900" fill="' + (done ? BM.deep : '#FFFFFF') + '" opacity=".72">›</text></g>';
     }
@@ -766,7 +788,7 @@ function roadmapHtml(gid){
     }
     if (lock) {
       /* v131: 선형 자물쇠 SVG → 치비 lock_gold PNG */
-      nodeSvg += '<image class="v117-node-lock" href="assets/icons/chibi/128/lock_gold.png?v=138" x="-10.5" y="-13.5" width="21" height="21" preserveAspectRatio="xMidYMid meet"/>';
+      nodeSvg += '<image class="v117-node-lock" href="assets/icons/chibi/128/lock_gold.png?v=139" x="-10.5" y="-13.5" width="21" height="21" preserveAspectRatio="xMidYMid meet"/>';
       nodeSvg += '<text y="12.6" text-anchor="middle" font-size="7.6" font-weight="800" fill="rgba(255,255,255,.85)" font-family="var(--cln-font)">' + p.n + '</text>';
     } else {
       nodeSvg += '<text y="' + (cur ? '5.9' : '5.2') + '" text-anchor="middle" font-size="' + (cur ? '16.5' : '13.8') + '" font-weight="900" fill="' + (cur ? BM.deep : '#1E2A2E') + '" font-family="var(--cln-font)">' + p.n + '</text>';
@@ -798,7 +820,7 @@ function roadmapHtml(gid){
   svg += '</svg>';
   /* 상단 요약 알약 — 보유 3D 컬러 아이콘 (별·트로피·사탕) */
   const RM_ICO = { star: 'assets/artpack/suika/star.webp', trophy: 'assets/icons/chibi/128/trophy.png', candy: 'assets/icons/chibi/128/evo_candy.png' };
-  const rico = (k) => '<span class="ico rm-ic rm-ic-' + k + '" aria-hidden="true"><img src="' + RM_ICO[k] + '?v=138" alt="" draggable="false"></span>';
+  const rico = (k) => '<span class="ico rm-ic rm-ic-' + k + '" aria-hidden="true"><img src="' + RM_ICO[k] + '?v=139" alt="" draggable="false"></span>';
   const rwM = RMV.clearReward(gid, playNext);
   const rwChips = rwM.chips.map(function(c){
     return '<span class="v135-rm-chip v135-rm-chip-' + c.k + '"' + (c.title ? ' title="' + esc(c.title) + '"' : '') + '>' + RMV.rwImg(c.k) + esc(c.txt) + '</span>';

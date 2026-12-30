@@ -1,10 +1,10 @@
 /* ================================================================
-   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=138 — 미니게임 뒤로가기 · 펼침 · 보조 버튼 슬림 1톤 통일
+   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=139 — 미니게임 뒤로가기 · 펼침 · 보조 버튼 슬림 1톤 통일
    승철님 피드백 (#59452)
    > "아니 미니게임들도 뒤로가기 펼침 다 과하게 커!! 색도 너무 과하고 녹아들어야지 다 흰색바탕에! 하아 ㅠㅠ"
 
    ■ 단독 신규 CSS 1개 — index.html 의 style-v118-hud-fix.css 다음 줄에 <link> 1줄로 붙인다.
-       <link rel="stylesheet" href="style-v120-minigame-slim.css?v=138">
+       <link rel="stylesheet" href="style-v120-minigame-slim.css?v=139">
    ■ 대상: 오락실 허브 · 펫 서바이벌 · 펫 러시 · 매치-3 · 타일 킹 · 3D 아쿠아 · 던전 · 결투장(아레나)
    ■ 규격 (전부 1톤 = rgba(16,24,32,.34/.30) + 흰색 글씨/선 + 그림자 0 + blur 6px):
      ① 뒤로가기 ← : 높이 32px · 알약/원형 · padding 0 10px · font 12px 800 · border 0 · box-shadow none
