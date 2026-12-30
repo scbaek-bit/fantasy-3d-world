@@ -1687,46 +1687,20 @@ function buildRushScene(){
   for (let i = 0; i < 3; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.star_01 || W.ASSETS.vfx.light_01 || null, color: 0xffe066, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); sp.scale.setScalar(0.01); sp.position.set(0, -60, 0); sc.add(sp); R.starPool.push({ sp, t: 0 }); }
   // 게이트 그룹 컨테이너
   R.gateRoot = new THREE.Group(); sc.add(R.gateRoot);
-  // v104(#56440·#56473): 보스 = Quaternius T-Rex (CC0) — 풀 리깅·PBR·그림자 100% 유지 (주인공/보스만 고디테일)
+  /* v121: 펫 러시 거대 보스 = Quaternius Ultimate Monsters big/demon (레드 데몬) — 베이스 2.0m × RUSH_BOSS_SCALE 4.2 = 8.4m, 풀 리깅·PBR·그림자 유지 */
   R.bossGroup = new THREE.Group(); R.bossGroup.visible = false; R.bossGroup.rotation.y = 0; sc.add(R.bossGroup); R.bossMixer = null; R.bossRun = null; R.bossAtk = null;
-  let _trexReady = false;
   try {
-    const tg = W.ASSETS.dinos && W.ASSETS.dinos.trex;
-    if (tg && tg.scene) {
-      const bm = window.THREE.SkeletonUtils.clone(tg.scene);
-      const ts = 2.0 / RUSH_DINO_RAW_H.trex; /* 베이스 2.0m × 4.2 = 8.4m T-Rex */
-      bm.scale.setScalar(ts); bm.position.y = 0.03 * ts;
-      bm.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = true; if (o.material) { const mm = o.material.clone(); mm.userData = mm.userData || {}; if (mm.color) mm.userData.baseColor = mm.color.getHex(); if (mm.emissive) { mm.userData.baseEmissive = mm.emissive.getHex(); mm.userData.baseEmissiveI = mm.emissiveIntensity || 0; } if (mm.envMapIntensity != null) mm.envMapIntensity = 0.5; o.material = mm; } } });
-      R.bossGroup.add(bm); R.bossModel = bm;
-      R.bossMixer = new window.THREE.AnimationMixer(bm);
-      const findC = (re) => (tg.animations || []).find(c => re.test(c.name));
-      const runC = findC(/TRex_Run/i) || findC(/Run/i), atkC = findC(/TRex_Attack/i) || findC(/Attack/i), idleC = findC(/TRex_Idle/i) || findC(/Idle/i);
-      if (runC) { R.bossRun = R.bossMixer.clipAction(runC); R.bossRun.play(); }
-      if (atkC) { R.bossAtk = R.bossMixer.clipAction(atkC); R.bossAtk.setLoop(window.THREE.LoopOnce, 1); R.bossAtk.clampWhenFinished = true; }
-      if (!R.bossRun && idleC) R.bossMixer.clipAction(idleC).play();
-      _trexReady = true;
+    const mc = W.monClone ? W.monClone('big/demon', { h: 2.0, shadow: true, tint: 0x3a0c08, tintK: 0.08, emissive: 0x3a0c08, emissiveI: 0.30 }) : null;
+    if (mc) {
+      R.bossGroup.add(mc.group); R.bossModel = mc.model; R.bossMixer = mc.mixer;
+      R.bossRun = mc.acts.run || mc.acts.walk || mc.acts.idle;
+      if (R.bossRun) R.bossRun.play();
+      R.bossAtk = mc.acts.atk; if (R.bossAtk) { R.bossAtk.setLoop(window.THREE.LoopOnce, 1); R.bossAtk.clampWhenFinished = true; }
+      R.bossMon = 'big/demon';
     }
-  } catch (e) { _trexReady = false; }
-  if (!_trexReady) {
-    /* 폴백: T-Rex GLB 미로드 시 기존 해골 보스 */
-    try {
-      const bg = (W.ASSETS.skeletons && (W.ASSETS.skeletons.warrior || W.ASSETS.skeletons.minion)) || null;
-      if (bg && bg.scene) {
-        const bm = window.THREE.SkeletonUtils.clone(bg.scene); bm.updateMatrixWorld(true); const bb = new window.THREE.Box3().setFromObject(bm); const rawH = Math.max(0.01, bb.max.y - bb.min.y); bm.scale.setScalar(2.9 / rawH); bm.position.y = -bb.min.y * (2.9 / rawH);
-        bm.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; if (o.material) { const mm = o.material.clone(); if (mm.emissive) { mm.emissive.setHex(0x3a0c08); mm.emissiveIntensity = 0.32; } o.material = mm; } } });
-        R.bossGroup.add(bm); R.bossMixer = new window.THREE.AnimationMixer(bm); const bc = (bg.animations || []).find(c => c.name === 'Running_A') || (bg.animations || []).find(c => c.name === 'Idle'); if (bc) { R.bossRun = R.bossMixer.clipAction(bc); R.bossRun.play(); }
-      } else if (W.ASSETS.skeleton) { R.bossModel = W.cloneGltf(W.ASSETS.skeleton, { h: 2.9, center: true, shadow: false }).model; R.bossGroup.add(R.bossModel); }
-    } catch (e) {}
-  }
+  } catch (e) {}
   try {
-    if (!_trexReady) {
-      const crMat = new THREE.MeshStandardMaterial({ color: 0xffc42a, metalness: 0.7, roughness: 0.3, emissive: 0x7a4a00, emissiveIntensity: 0.55 });
-      for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU; const spike = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.44, 5), crMat); spike.position.set(Math.cos(a) * 0.27, 2.86, Math.sin(a) * 0.27); R.bossGroup.add(spike); }
-      const hornMat2 = new THREE.MeshStandardMaterial({ color: 0xf2e6c8, roughness: 0.5, metalness: 0.3, emissive: 0x5a1a0a, emissiveIntensity: 0.5 });
-      for (const sd of [-1, 1]) { const hn = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.05, 6), hornMat2); hn.position.set(sd * 0.42, 2.55, 0.05); hn.rotation.z = -sd * 0.62; hn.rotation.x = 0.15; R.bossGroup.add(hn); }
-      for (const sd of [-1, 1]) { const sh = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.7, 5), new THREE.MeshStandardMaterial({ color: 0x7a1a12, roughness: 0.5, metalness: 0.4, emissive: 0xaa1a0a, emissiveIntensity: 0.7 })); sh.position.set(sd * 0.78, 1.72, 0); sh.rotation.z = -sd * 0.9; R.bossGroup.add(sh); }
-    }
-    const bAura = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xff5a24, transparent: true, opacity: 0.26, depthWrite: false, blending: THREE.AdditiveBlending })); bAura.position.set(0, _trexReady ? 1.5 : 1.5, 0); bAura.scale.setScalar(_trexReady ? 5.8 : 4.6); R.bossGroup.add(bAura);
+    const bAura = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xff5a24, transparent: true, opacity: 0.26, depthWrite: false, blending: THREE.AdditiveBlending })); bAura.position.set(0, 1.5, 0); bAura.scale.setScalar(5.8); R.bossGroup.add(bAura);
     R.bossAura = bAura;
   } catch (e) {}
   /* v96(#55392): 다리 좌우 가장자리 속도선 — 얇은 흰/시안 스트릭 14줄 + OVERDRIVE·고콤보 전용 6줄(화면 중앙 시야 방해 0: |x| 4.35~5.39) */
@@ -2104,70 +2078,33 @@ function rushDinoLite(gltf, rawH, targetH, tintHex, tintK){
 }
 function rushBuildEnemyPool(sc){
   const R = AR.rush;
-  R.enemyCap = 80; /* v104(#56453): 56 → 80 — 랩터 떼 7~12마리 + 보스 호위까지 감당 */
+  R.enemyCap = 80; /* v104(#56453): 56 → 80 — 무리 7~12마리 + 보스 호위까지 감당 */
   R.epool = [];
-  const dinos = (W.ASSETS && W.ASSETS.dinos) || {};
-  /* v117(#58334·43710): 개미처럼 작던 적 +35~45% 확대 + 밀도 상향 대비 풀 여유(활성 캡 80 유지) */
-  const dinoDefs = [
-    ['grunt',  'velociraptor',     36, 1.02 * RUSH_ENEMY_SCALE, null,     0],
-    ['scout',  'velociraptor',     26, 0.84 * RUSH_ENEMY_SCALE, 0x8fe6ff, 0.16],
-    ['caster', 'parasaurolophus',  10, 1.35 * RUSH_ENEMY_SCALE_CAST, null,     0],
-    ['brute',  'triceratops',      12, 2.25 * RUSH_ENEMY_SCALE_BIG, null,     0],
-    ['brute',  'stegosaurus',      10, 2.45 * RUSH_ENEMY_SCALE_BIG, null,     0]
+  /* v121: 펫 러시 적 전면 교체 — Quaternius Ultimate Monsters (CC0 1.0) lite Lambert 풀 (그림자 OFF · 달리는 자세 1프레임 고정)
+     졸개 blob 1.4m · 정찰 blob 1.25m · 원거리 flying 1.5m · 중형 big 2.75m (기존 랩터 떼 +35~45% 확대 비율 유지) */
+  const monDefs = [
+    ['grunt',  'blob/cactoro',          36, 1.4,  null,     0],
+    ['scout',  'blob/ninja',            26, 1.25, 0x8fe6ff, 0.16],
+    ['caster', 'flying/squidle',        10, 1.5,  null,     0],
+    ['brute',  'big/dino',              12, 2.75, null,     0],
+    ['brute',  'big/tribal',            10, 2.75, null,     0]
   ];
-  const koOf = { velociraptor: '벨로시랩터', triceratops: '트리케라톱스', stegosaurus: '스테고사우루스', parasaurolophus: '파라사우롤로푸스', trex: '티라노사우루스' };
-  const dinoReady = dinoDefs.every(d => { const g = dinos[d[1]]; return !!(g && g.scene && g.animations && g.animations.length); });
-  if (dinoReady) {
-    try {
-      for (const [role, src, n, h, tint, tintK] of dinoDefs) {
-        const gltf = dinos[src];
-        for (let i = 0; i < n; i++) {
-          const b = rushDinoLite(gltf, RUSH_DINO_RAW_H[src], h, tint, tintK);
-          const mixer = new window.THREE.AnimationMixer(b.model); const byName = {};
-          (gltf.animations || []).forEach(c => { byName[c.name] = c; });
-          const find = (re) => { for (const k in byName) if (re.test(k)) return byName[k]; return null; };
-          const act = (re, loop) => { const c = find(re); if (!c) return null; const a = mixer.clipAction(c); if (loop === false) { a.setLoop(window.THREE.LoopOnce, 1); a.clampWhenFinished = true; } else a.setLoop(window.THREE.LoopRepeat, Infinity); return a; };
-          const group = new THREE.Group(); group.add(b.model); group.visible = false; sc.add(group);
-          R.epool.push({ role: role, src: src, ko: koOf[src] || src, dino: true, lite: true, group: group, model: b.model, mixer: mixer, mats: b.mats, glow: null,
-            acts: { run: act(/Run/i), walk: act(/Walk/i), atk: act(/Attack/i, false), cast: act(/Attack/i, false), die: act(/Death/i, false) },
-            active: false, dying: false, dieT: 0, flashT: 0, cur: null, enemyRef: null });
-        }
-      }
-      return;
-    } catch (e) { R.epool = []; }
-  }
-  /* 폴백: 공룡 GLB 미로드 시 기존 스켈레톤 풀 (v104에서도 안전망 유지) */
   try {
-    const bank = W.ASSETS.skeletons || {};
-    /* v117(#58334): 해골 폴백도 같은 +35~45% 비율 — 랩터·음파·중형 크기감 통일 */
-    const defs = [
-      ['grunt', 'minion', 18, 1.08 * RUSH_ENEMY_SCALE, 0x1fa877, 0x000000, 0.0],
-      ['grunt', 'rogue',  12, 1.0 * RUSH_ENEMY_SCALE, 0x1e90e0, 0x001a33, 0.12],
-      ['scout', 'minion', 16, 0.84 * RUSH_ENEMY_SCALE, 0x22c0e8, 0x003a55, 0.1],
-      ['scout', 'rogue',  12, 0.9 * RUSH_ENEMY_SCALE, 0x4cd4f0, 0x003a55, 0.1],
-      ['caster', 'mage',  10, 1.16 * RUSH_ENEMY_SCALE_CAST, 0x8a4ce0, 0x2a0a5a, 0.32],
-      ['brute', 'warrior', 19, 1.66 * RUSH_ENEMY_SCALE_BIG, 0xe8781a, 0x7a2c00, 0.22]
-    ];
-    for (const [role, src, n, h, tint, em, emI] of defs) for (let i = 0; i < n; i++) {
-      const gltf = bank[src]; if (!gltf) continue;
-      const model = window.THREE.SkeletonUtils.clone(gltf.scene); model.updateMatrixWorld(true);
-      const box = new window.THREE.Box3().setFromObject(model); const rawH = Math.max(0.01, box.max.y - box.min.y); const sc0 = h / rawH; model.scale.setScalar(sc0); model.position.y = -box.min.y * sc0;
-      const mats = [];
-      model.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = true; if (o.material) { const mm = o.material.clone(); mm.userData = mm.userData || {}; if (mm.color) { mm.color.lerp(new THREE.Color(tint), role === 'brute' ? 0.30 : 0.36); mm.userData.baseColor = mm.color.getHex(); } if (mm.emissive) { mm.emissive.setHex(em || 0); mm.emissiveIntensity = emI || 0; } mm.userData.baseEmissive = em || 0; mm.userData.baseEmissiveI = emI || 0; o.material = mm; mats.push(mm); } } });
-      const group = new THREE.Group(); group.add(model);
-      if (role === 'brute') {
-        const shield = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.8, 0.6), new THREE.MeshStandardMaterial({ color: 0xcfd6e4, metalness: 0.55, roughness: 0.35, emissive: 0x3a2000, emissiveIntensity: 0.4 })); shield.position.set(-0.42, 0.68, 0.38); group.add(shield);
-        const hornMat = new THREE.MeshStandardMaterial({ color: 0xffc24d, metalness: 0.6, roughness: 0.3, emissive: 0x4a2a00, emissiveIntensity: 0.4 });
-        const horn1 = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.32, 5), hornMat); horn1.position.set(0.18, 1.56, 0); horn1.rotation.z = -0.3; group.add(horn1);
-        const horn2 = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.32, 5), hornMat); horn2.position.set(-0.18, 1.56, 0); horn2.rotation.z = 0.3; group.add(horn2);
+    let made = 0;
+    for (const [role, src, n, h, tint, tintK] of monDefs) {
+      const meta = W.monMeta ? W.monMeta(src) : null;
+      for (let i = 0; i < n; i++) {
+        const mc = W.monClone ? W.monClone(src, { h: h, lambert: true, shadow: false, tint: tint, tintK: tintK }) : null;
+        if (!mc) break;
+        const group = new THREE.Group(); group.add(mc.model); group.visible = false; sc.add(group);
+        R.epool.push({ role: role, src: src, ko: (meta && meta.ko) || src, dino: true, lite: true, group: group, model: mc.model, mixer: mc.mixer, mats: mc.mats, glow: null,
+          acts: { run: mc.acts.run || mc.acts.walk || mc.acts.idle, walk: mc.acts.walk || mc.acts.idle, atk: mc.acts.atk, cast: mc.acts.cast || mc.acts.atk, die: mc.acts.die },
+          active: false, dying: false, dieT: 0, flashT: 0, cur: null, enemyRef: null });
+        made++;
       }
-      const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: role === 'brute' ? 0xff7a1e : role === 'caster' ? 0x8a4ce0 : role === 'scout' ? 0x3ac8f0 : 0x3fc898, transparent: true, opacity: role === 'brute' ? 0.22 : role === 'caster' ? 0.26 : 0.06, depthWrite: false, blending: THREE.AdditiveBlending })); gl.position.set(0, role === 'brute' ? 0.9 : 0.5, 0); gl.scale.setScalar(role === 'brute' ? 1.7 : role === 'caster' ? 1.05 : 0.8); group.add(gl);
-      const mixer = new window.THREE.AnimationMixer(model); const byName = {}; (gltf.animations || []).forEach(c => byName[c.name] = c);
-      const act = (n2, loop) => { const c = byName[n2]; if (!c) return null; const a = mixer.clipAction(c); if (loop === false) { a.setLoop(window.THREE.LoopOnce, 1); a.clampWhenFinished = true; } else a.setLoop(window.THREE.LoopRepeat, Infinity); return a; };
-      group.visible = false; sc.add(group);
-      R.epool.push({ role: role, src: src, ko: '', dino: false, lite: false, group: group, model: model, mixer: mixer, mats: mats, glow: gl, acts: { run: act('Running_A'), walk: act('Walking_A'), atk: act('1H_Melee_Attack_Chop', false), cast: act('Spellcast_Shoot', false), die: act('Death_A', false) }, active: false, dying: false, dieT: 0, flashT: 0, cur: null, enemyRef: null });
     }
-  } catch (e) {}
+    if (made > 0) return;
+  } catch (e) { R.epool = []; }
 }
 function rushEpTake(role){
   const R = AR.rush; let cands = R.epool.filter(q => q.role === role);
@@ -2385,7 +2322,7 @@ function rushStartBossPattern(R, B){
   if (type === 'charge') {
     const tx = clamp((R.squadX || 0) + rnd(-0.35, 0.35), -2.3, 2.3);
     B.pat = { type: 'charge', phase: 'warn', t: 0, dur: RUSH_BOSS_CHARGE_WARN, x0: B.x || 0, tx: tx, resolved: false, dmg: P2 ? 3 : 2.5 };
-    rushBossWarnPop('T-Rex 돌진 예고!');
+    rushBossWarnPop('레드 데몬 돌진 예고!');
     arcadeFloat('! T-Rex 돌진 예고!', '#ff8a5a', true);
     if (R.fx) R.fx.ring(tx, 0, { color: 0xff3b30, r0: 0.6, r1: 3.0, life: 0.45, opacity: 0.9 });
     try { const Sf = Sfx(); if (Sf.roar) Sf.roar(); } catch (e) {}
@@ -2402,7 +2339,7 @@ function rushStartBossPattern(R, B){
     const tx = clamp(R.squadX || 0, -4.0, 4.0);
     const rad = P2 ? RUSH_BOSS_SLAM_R2 : RUSH_BOSS_SLAM_R;
     B.pat = { type: 'slam', phase: 'warn', t: 0, dur: RUSH_BOSS_SLAM_WARN, tx: tx, tz: 0.7, r: rad, resolved: false, dmg: P2 ? 3.2 : 2.7 };
-    rushBossWarnPop('T-Rex 강타 예고!');
+    rushBossWarnPop('레드 데몬 강타 예고!');
     arcadeFloat('! 바닥 강타 예고!', '#ff8a5a', true);
     if (R.patLane) R.patLane.visible = false;
     if (R.patRing) { R.patRing.visible = true; R.patRing.position.set(tx, 0.1, 0.7); R.patRing.scale.set(rad, rad, 1); if (R.patRing.material && R.patRing.material.color) R.patRing.material.color.setHex(0xff3b30); if (R.patRing.material) R.patRing.material.opacity = 0.85; }
@@ -2925,8 +2862,8 @@ function updateRush(dt, input){
     R.bossGroup.visible = true; R.bossGroup.position.set(0, 0, -27); R.bossGroup.scale.setScalar(RUSH_BOSS_SCALE);
     /* v100(#55629·#55693): 초기 졸개 20마리 — 보스 좌우(|x| 2.35~4.0m)에 반반으로 퍼져 몰려오게(가슴 위 HP 바 뭉침 0) */
     for (let k = 0; k < 24; k++) { const role = (k % 5 === 4) ? 'scout' : 'grunt'; const sd = (k % 2) ? 1 : -1; const rk = Math.floor(k / 2); const bx = clamp(sd * (2.55 + (rk % 5) * 0.42), -4.35, 4.35); rushSpawnEnemy(role, -33.0 - Math.floor(rk / 5) * 2.0 - rnd(0, 1.0), bx); }
-    arcadeFloat('티라노사우루스 등장!', '#ffe033', true);
-    rushPop('T-Rex!', '거대 보스 등장', 'crit');
+    arcadeFloat('레드 데몬 등장!', '#ffe033', true);
+    rushPop('RED DEMON!', '거대 보스 등장', 'crit');
     if (R.fx) { R.fx.ring(0, -30, { color: 0xff5a4a, r0: 1, r1: 9, life: 0.9, opacity: 1 }); R.fx.burst(0, 1.5, -30, { color: 0xff5a4a, count: 30, speed: 5, up: 4, size: 0.4, life: 0.8, tex: 'flare_01' }); }
     try { Sfx().roar && Sfx().roar(); } catch (e) {}
     try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([40, 40, 80]); } catch (e) {}
@@ -3200,13 +3137,13 @@ const SV_STARTERS = {
 W.SV_STARTERS = SV_STARTERS;
 /* v9.3: 진짜 3D KayKit 스켈레톤 적 — 빠른 미니언 · 단단한 전사 · 민첩한 로그 · 원거리 마법사 · 거대 보스 */
 const SV_ROLES = {
-  /* v50(#48662): Lv.1이 재미있게 — 초반 잡몹 체력 소폭 완화(기사 베기 2방 컷) */
-  minion:  { src: 'minion',  hp: 0.9, spd: [2.1, 2.65], dmg: 9,  h: 1.22, pool: 18, label: '해골 미니언', tint: 0x6fd6c4, tintK: 0.42 },
-  warrior: { src: 'warrior', hp: 2.3, spd: [1.4, 1.78], dmg: 14, h: 1.4,  pool: 12, label: '해골 전사', tint: 0xd8a45a, tintK: 0.42 },
-  rogue:   { src: 'rogue',   hp: 1.5, spd: [2.78, 3.45], dmg: 12,  h: 1.25, pool: 10, label: '해골 로그', tint: 0x9a5cf0, tintK: 0.46 },
-  mage:    { src: 'mage',    hp: 1.7, spd: [1.22, 1.44], dmg: 10, h: 1.32, pool: 6,  label: '해골 마법사', ranged: true, tint: 0xb06cff, tintK: 0.35, glow: 0xb06cff },
-  bomber:  { src: 'minion',  hp: 1.2, spd: [2.66, 3.3], dmg: 12,  h: 1.16, pool: 8,  label: '불안정 폭탄 해골', tint: 0xff5a2e, tintK: 0.72, glow: 0xff4a1e, volatile: true },
-  boss:    { src: 'warrior', hp: 22,  spd: [1.12, 1.28], dmg: 23, h: 6.4,  pool: 2,  label: '거대 해골 왕', boss: true, tint: 0xd03a2a, tintK: 0.5, glow: 0xff2a2a } /* v51(기준표 §1): h=6.4m = 플레이어 1.84m의 3.5× 거대 보스 */
+  /* v121: Quaternius Ultimate Monsters (CC0 1.0) — 해골 100% 제거 · manifest targetHeight (blob 1.4m · flying 1.5m · big 2.2m · 보스 6.4m 거대 유지) */
+  minion:  { src: 'blob/green_blob',       hp: 0.9, spd: [2.1, 2.65], dmg: 9,  h: 1.4, pool: 18, label: '그린 블롭', tint: 0x6fd6c4, tintK: 0.30 },
+  warrior: { src: 'big/orc',               hp: 2.3, spd: [1.4, 1.78], dmg: 14, h: 2.2, pool: 12, label: '빅 오크', tint: 0xd8a45a, tintK: 0.30 },
+  rogue:   { src: 'blob/ninja',            hp: 1.5, spd: [2.78, 3.45], dmg: 12, h: 1.4, pool: 10, label: '닌자 블롭', tint: 0x9a5cf0, tintK: 0.34 },
+  mage:    { src: 'flying/squidle',        hp: 1.7, spd: [1.22, 1.44], dmg: 10, h: 1.5, pool: 6,  label: '스퀴들 술사', ranged: true, tint: 0xb06cff, tintK: 0.30, glow: 0xb06cff },
+  bomber:  { src: 'blob/green_spiky_blob', hp: 1.2, spd: [2.66, 3.3], dmg: 12, h: 1.4, pool: 8,  label: '불안정 스파이키', tint: 0xff5a2e, tintK: 0.62, glow: 0xff4a1e, volatile: true },
+  boss:    { src: 'big/orc_skull',         hp: 22,  spd: [1.12, 1.28], dmg: 23, h: 6.4, pool: 2,  label: '거대 오크 왕', boss: true, tint: 0xd03a2a, tintK: 0.40, glow: 0xff2a2a } /* v51(기준표 §1): h=6.4m = 플레이어 1.84m의 3.5× 거대 보스 */
 };
 W.SV_ROLES = SV_ROLES;
 W.SV_EVO_LIST = Object.keys(SV_WEAPONS).filter(k => SV_WEAPONS[k].evo).map(k => ({ wid: k, ko: SV_WEAPONS[k].ko, ic: SV_WEAPONS[k].ic, pid: SV_WEAPONS[k].evo.passive, pko: SV_PASSIVES[SV_WEAPONS[k].evo.passive].ko, name: SV_WEAPONS[k].evo.name, desc: SV_WEAPONS[k].evo.desc }));
@@ -3443,7 +3380,7 @@ function startSurvival(stage, mode, opts){
   S._gemFree = []; S._gemPitch = 0; S._pickFlash = 0; S._chimeT = 0; S._hudSnap = null; S._gspPrev = 0; S._gspNext = 0; S._gspLastT = null; S._gspEmitT = 0; if (S.gsp) S.gsp.forEach(sp => { sp.active = false; });
   S.spawnT = 0.2; S.bossT = S.mode === 'quick' ? 90 : 240; S.bossN = 0; S.boss = null; S.bossFinal = false; S.foods = []; S.zaps = []; S.buffT = 0; S.buffMul = 1; S.buffCd = 1; S.buffKind = null; S.buffName = null; S.healRegen = 0; S.buffHealT = 0; S.chestT = 38; S.nextChestJackpot = true; S.draft = null; S.chest = null; S.offer = null; S.damageFlash = 0;
   /* v53: 스크립트 미니 웨이브 3회 (0:60 포위 · 1:30 돌진 · 2:30 최종 포위) + 배너 상태 */
-  S.events = [{ t: 60, kind: 'siege', done: false, text: '포위 웨이브!', sub: '사방에서 해골이 몰려옵니다' }, { t: 90, kind: 'rush', done: false, text: '돌진 웨이브!', sub: '한쪽에서 적의 무리가 밀려옵니다' }, { t: 150, kind: 'final', done: false, text: '최종 포위!', sub: '마지막까지 버텨라!' }];
+  S.events = [{ t: 60, kind: 'siege', done: false, text: '포위 웨이브!', sub: '사방에서 몬스터가 몰려옵니다' }, { t: 90, kind: 'rush', done: false, text: '돌진 웨이브!', sub: '한쪽에서 적의 무리가 밀려옵니다' }, { t: 150, kind: 'final', done: false, text: '최종 포위!', sub: '마지막까지 버텨라!' }];
   S.banner = null; S.evoBanner = null; S.magnetFxT = 0; S.chestReel = null; S.coinsGot = 0; S.holyPulse = 0; S.holyPhase = 0;
   /* v82: 5판 단위 새 챕터(1·6·11·16·21·26단계) 진입 안내 — 배지 배너로 바뀐 바이옴을 알린다 */
   S.chapterStart = (((stage | 0) - 1) % 5) === 0; S.chapterTag = _chap.tag; S.chapterIdx = _chap.idx;
@@ -4765,7 +4702,7 @@ function buildSurvivalScene(){
   { const tg = new THREE.RingGeometry(0.93, 1.1, 20, 1, 0, 0.62); tg.rotateX(-Math.PI / 2);
     for (let hi = 0; hi < 8; hi++) { const tm = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); tm.visible = false; tm.position.y = 0.8; sc.add(tm); S.holyTrails.push(tm); } }
   S.bossGroup = new THREE.Group(); S.bossGroup.visible = false; sc.add(S.bossGroup);
-  if (W.ASSETS.skeleton) { const bm = W.cloneGltf(W.ASSETS.skeleton, { h: 2.6, center: true, shadow: false }).model; bm.traverse(o => { if (o.material && o.material.emissive) { o.material.emissive.setHex(0x661111); o.material.emissiveIntensity = 0.6; } }); S.bossGroup.add(bm); }
+  { const mc = W.monClone ? W.monClone('big/orc_skull', { h: 2.6, center: true, shadow: false, emissive: 0x661111, emissiveI: 0.6 }) : null; if (mc) S.bossGroup.add(mc.group); }
   S.fx = W.createFX(sc);
   /* v66(#52295): 본게임 PBR 그림자 무드 — 수목·바위·기둥·비석·영웅·적 접지 그림자, 바닥은 그림자 받기 */
   try { sc.traverse(o => { if (!(o.isMesh || o.isSkinnedMesh)) return; if (o === S.themeFloor || o === S.themePlaza || o === S.themePlazaRim) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m || !m.isMeshStandardMaterial || m.transparent) return; if (o.geometry && (o.geometry.type === 'PlaneGeometry' || o.geometry.type === 'CircleGeometry' || o.geometry.type === 'RingGeometry')) { o.receiveShadow = true; return; } o.castShadow = true; o.receiveShadow = true; }); } catch (e) {}
@@ -4774,22 +4711,21 @@ function buildSurvivalScene(){
 }
 function svBuildEnemyPool(sc){
   const S = AR.sv; if (S.pool && S.pool.length) return;
-  S.pool = []; const bank = W.ASSETS.skeletons || {};
+  S.pool = [];
   const mkOne = (role) => {
-    const RT = SV_ROLES[role]; const gltf = bank[RT.src]; if (!gltf) return null;
-    const model = window.THREE.SkeletonUtils.clone(gltf.scene); model.updateMatrixWorld(true);
-    const box = new window.THREE.Box3().setFromObject(model); const rawH = Math.max(0.01, box.max.y - box.min.y);
-    const s = RT.h / rawH; model.scale.setScalar(s); model.position.y = -box.min.y * s;
-    const mats = [];
-    const RT0 = SV_ROLES[role];
-    model.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = true; if (o.material) { const mm = o.material.clone(); mm.userData = mm.userData || {}; mm.userData.baseEmissive = mm.emissive ? mm.emissive.getHex() : 0; mm.userData.baseEmissiveI = mm.emissiveIntensity != null ? mm.emissiveIntensity : 1; const bc = mm.color ? mm.color.getHex() : 0; mm.userData.baseColor = bc; if (RT0 && RT0.tint && mm.color) mm.color.lerp(new window.THREE.Color(RT0.tint), RT0.tintK || 0.4); if (role === 'boss' && mm.emissive) { mm.emissive.setHex(0xaa1a1a); mm.emissiveIntensity = 0.9; mm.userData.baseEmissive = 0xaa1a1a; mm.userData.baseEmissiveI = 0.9; } if (role === 'mage' && mm.emissive) { mm.emissive.setHex(0x6a2aff); mm.emissiveIntensity = 0.75; mm.userData.baseEmissive = 0x6a2aff; mm.userData.baseEmissiveI = 0.75; } if (role === 'bomber' && mm.emissive) { mm.emissive.setHex(0xff3a14); mm.emissiveIntensity = 0.85; mm.userData.baseEmissive = 0xff3a14; mm.userData.baseEmissiveI = 0.85; } if (mm.envMapIntensity != null) mm.envMapIntensity = 0.6; o.material = mm; mats.push(mm); } } });
-    const mixer = new window.THREE.AnimationMixer(model);
-    const byName = {}; (gltf.animations || []).forEach(c => byName[c.name] = c);
-    const act = (n, loop) => { const c = byName[n]; if (!c) return null; const a = mixer.clipAction(c); if (loop === false) { a.setLoop(window.THREE.LoopOnce, 1); a.clampWhenFinished = true; } else { a.setLoop(window.THREE.LoopRepeat, Infinity); } return a; };
-    const group = new window.THREE.Group(); group.add(model); group.visible = false; sc.add(group);
+    const RT0 = SV_ROLES[role]; if (!RT0) return null;
+    const mc = W.monClone ? W.monClone(RT0.src, { h: RT0.h, shadow: true, tint: RT0.tint, tintK: RT0.tintK,
+      emissive: role === 'boss' ? 0xaa1a1a : (role === 'mage' ? 0x6a2aff : (role === 'bomber' ? 0xff3a14 : null)),
+      emissiveI: role === 'boss' ? 0.9 : (role === 'mage' ? 0.75 : (role === 'bomber' ? 0.85 : null)), env: 0.6 }) : null;
+    if (!mc) return null;
+    const model = mc.model, mats = mc.mats, mixer = mc.mixer;
+    const group = new THREE.Group(); group.add(model); group.visible = false; sc.add(group);
     let glowSp = null;
-    if (RT0 && RT0.glow) { glowSp = new window.THREE.Sprite(new window.THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: RT0.glow, transparent: true, opacity: role === 'boss' ? 0.75 : 0.6, depthWrite: false, blending: window.THREE.AdditiveBlending })); glowSp.position.set(0, RT0.h * 0.55, 0); glowSp.scale.setScalar(role === 'boss' ? 8.6 : role === 'bomber' ? 1.8 : 1.5); group.add(glowSp); }
-    const p = { role, group, model, mixer, mats, glowSp, acts: { idle: act('Idle'), run: act('Running_A'), walk: act('Walking_A'), atk: act('1H_Melee_Attack_Chop', false), cast: act('Spellcast_Shoot', false), hit: act('Hit_A', false), die: act('Death_A', false) }, active: false, dying: false, dieT: 0, flashT: 0, cur: null, enemyRef: null };
+    if (RT0 && RT0.glow) { glowSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: RT0.glow, transparent: true, opacity: role === 'boss' ? 0.75 : 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); glowSp.position.set(0, RT0.h * 0.55, 0); glowSp.scale.setScalar(role === 'boss' ? 8.6 : role === 'bomber' ? 1.8 : 1.5); group.add(glowSp); }
+    const A2 = mc.acts;
+    const p = { role, group, model, mixer, mats, glowSp,
+      acts: { idle: A2.idle, run: A2.run || A2.walk || A2.idle, walk: A2.walk || A2.idle, atk: A2.atk, cast: A2.cast || A2.atk, hit: A2.hit, die: A2.die },
+      active: false, dying: false, dieT: 0, flashT: 0, cur: null, enemyRef: null };
     S.pool.push(p); return p;
   };
   for (const role in SV_ROLES) { const n = SV_ROLES[role].pool; for (let i = 0; i < n; i++) mkOne(role); }
@@ -5572,7 +5508,7 @@ function updateSurvival(dt, input){
     S.bossDps = _dps; S.bossSecs = _secs; S.bossBase = _base; S.bossLvl = P.lvl;
     const bhp = Math.max(40, Math.round(_target / Math.max(0.2, S.cfg.hpMul)));
     const b = svSpawnEnemy(clamp(bx, -198, 198), clamp(bz, -198, 198), { hp: bhp, spd: isFinal ? 1.45 : 1.25, boss: true }); // v10.8: 13m 구형 아레나 클램프 → 400m 월드 경계 (먼 곳에서도 플레이어 옆에 등장)
-    if (b) { b.bossFinal = isFinal; S.boss = b; S.bossName = isFinal ? '최종 보스 · 수호자 왕' : '중간 보스 · 해골 대장'; if (S.bossGroup) S.bossGroup.visible = false;
+    if (b) { b.bossFinal = isFinal; S.boss = b; S.bossName = isFinal ? '최종 보스 · 수호자 왕' : '중간 보스 · 오크 대장'; if (S.bossGroup) S.bossGroup.visible = false;
       if (D.Sakuga && S.scene) { W.svSak(S.scene, 'ground_slam', { x: b.x, y: 1.6, z: b.z, pal: 'crimson_fury', size: 14 }); S.bossAuraSp = W.svSak(S.scene, 'charge_aura', { x: b.x, y: 3.5, z: b.z, pal: 'crimson_fury', size: 8.2, loop: true, dur: 600, fade: false, follow: b }); { const _sb = svSakBoost(); D.Sakuga.hit(S.scene, b.x, 3.4, b.z, { crit: true, pal: 'crimson_fury', size: 6.0 * _sb.size, bright: _sb.bright, glow: _sb.glow, rim: _sb.rim, rimColor: _sb.rimColor }); } }
       arcadeFloat(isFinal ? '최종 보스 등장!' : (S.bossN > 1 ? '보스 ' + S.bossN + ' 등장!' : '중간 보스 등장!'), isFinal ? '#ff5a3a' : '#ff8a7a', true); try { Sfx().roar && Sfx().roar(); } catch (e) {} }
   }
@@ -5988,7 +5924,7 @@ W.arcadeHud = function(){
       weapons: S.weapons.map(w => ({ id: w.id, lvl: w.lvl, evolved: !!w.evolved, ko: w.evolved ? SV_WEAPONS[w.id].evo.name : SV_WEAPONS[w.id].ko })), passives: Object.assign({}, S.passives),
       paused: S.paused, draft: S.draft ? S.draft.cards : null, chest: S.chest ? { x: +S.chest.x.toFixed(1), z: +S.chest.z.toFixed(1), t: +S.chest.t.toFixed(1), jackpot: S.chest.jackpot } : null, lastChest: S.lastChest || null,
       offer: S.offer, boss: S.boss ? { hp: Math.max(0, Math.round(S.boss.hp)), maxHp: Math.round(S.boss.maxHp), final: !!S.boss.bossFinal, name: S.bossName || null } : null, bossFinal: !!S.bossFinal, bossCam: +(S.bossCam || 0).toFixed(2), bossDps: S.bossDps || null, bossSecs: S.bossSecs || null, bossBase: S.bossBase || null, bossLvl: S.bossLvl || null, sakuga: D.Sakuga ? D.Sakuga.effect.length : 0, foods: (S.foods || []).map(f => ({ kind: f.kind, x: +f.x.toFixed(1), z: +f.z.toFixed(1) })), buff: S.buffT > 0 ? { kind: S.buffKind, name: S.buffName, t: +S.buffT.toFixed(1) } : null, bossKills: S.bossKills, revived: S.revived, over: S.over, won: S.won, damageFlash: +S.damageFlash.toFixed(2),
-      enemiesAlive: S.enemies.filter(e => e.alive).length, projectiles: S.projectiles.length, zones: S.fxZones.length, chestsOpened: S.chests, enemyCap: S.enemyCap, gemCap: S.gemCap, enemyInstances: S._aliveCount || 0, breaks: S.breaks || 0, breakablesLeft: S.breaksLeft != null ? S.breaksLeft : (S.breakables || []).filter(b => b.alive).length, waveN: S.waveN || 0, climax: S.climax ? { n: S.climax.n, t: +S.climax.t.toFixed(1), total: S.climax.total } : null, climaxN: S.climaxN || 0, climaxCleared: S.climaxCleared || 0, climaxLast: S.climaxLast || null, bonusMob: (S.bonusMob && S.bonusMob.alive) ? { kind: S.bonusMob.bonusKind || 'golden', hp: Math.max(0, Math.round(S.bonusMob.hp)), maxHp: S.bonusMob.maxHp, x: +S.bonusMob.x.toFixed(1), z: +S.bonusMob.z.toFixed(1) } : null, bonusMobsKilled: S.bonusMobsKilled || 0, bonusLast: S.bonusLog || null, hitstopT: +(S.hitstopT || 0).toFixed(2), cls: S.cls, starter: S.starter ? { cls: S.starter.cls, ko: S.starter.ko, weapon: S.starter.weapon, wname: S.starter.wname, bonus: S.starter.bonus } : null, crits: S.crits || 0, poolActive: (S.pool || []).filter(p => p.active).length, skeletonReady: !!(W.ASSETS.skeletons && W.ASSETS.skeletons.minion) };
+      enemiesAlive: S.enemies.filter(e => e.alive).length, projectiles: S.projectiles.length, zones: S.fxZones.length, chestsOpened: S.chests, enemyCap: S.enemyCap, gemCap: S.gemCap, enemyInstances: S._aliveCount || 0, breaks: S.breaks || 0, breakablesLeft: S.breaksLeft != null ? S.breaksLeft : (S.breakables || []).filter(b => b.alive).length, waveN: S.waveN || 0, climax: S.climax ? { n: S.climax.n, t: +S.climax.t.toFixed(1), total: S.climax.total } : null, climaxN: S.climaxN || 0, climaxCleared: S.climaxCleared || 0, climaxLast: S.climaxLast || null, bonusMob: (S.bonusMob && S.bonusMob.alive) ? { kind: S.bonusMob.bonusKind || 'golden', hp: Math.max(0, Math.round(S.bonusMob.hp)), maxHp: S.bonusMob.maxHp, x: +S.bonusMob.x.toFixed(1), z: +S.bonusMob.z.toFixed(1) } : null, bonusMobsKilled: S.bonusMobsKilled || 0, bonusLast: S.bonusLog || null, hitstopT: +(S.hitstopT || 0).toFixed(2), cls: S.cls, starter: S.starter ? { cls: S.starter.cls, ko: S.starter.ko, weapon: S.starter.weapon, wname: S.starter.wname, bonus: S.starter.bonus } : null, crits: S.crits || 0, poolActive: (S.pool || []).filter(p => p.active).length, skeletonReady: !!W.ASSETS.monsterReady };
     }
     out.survival = S._hudSnap;
   } else if (AR.active === 'match3' && W.match3Hud) {
@@ -6095,6 +6031,8 @@ W.arcadeDebug = {
   rushClearEnemies(){ const R = AR.rush; if (!R) return 0; R.enemies.forEach(e => { e.alive = false; if (e.ep) { e.ep.active = false; e.ep.dying = false; e.ep.group.visible = false; } }); return 0; },
   rushAddEnemy(role, x, z){ const R = AR.rush; if (!R || !R.cfg) return null; const e = rushSpawnEnemy(role || 'grunt', z == null ? -18 : z, x == null ? 0 : x); return e ? { role: e.role, x: +e.x.toFixed(2), z: +e.z.toFixed(1), hp: e.hp, maxHp: e.maxHp } : null; },
   rushSetSquad(n){ const R = AR.rush; if (!R) return 0; R.squadN = Math.max(1, Math.min(RUSH_SQUAD_CAP, n || 1)); R.bestSquad = Math.max(R.bestSquad || 0, R.squadN); return R.squadN; },
+  /* v121: QA·밸런스 시뮬용 — 서바이벌 몬스터 강제 스폰 (역할별 외형 확인) */
+  svAddEnemy(role, x, z){ const S = AR.sv; if (!S || !S.cfg) return null; const e = svSpawnEnemy(x == null ? 2 : x, z == null ? 2 : z, { role: role || 'minion' }); return e ? { role: e.role, x: +e.x.toFixed(1), z: +e.z.toFixed(1), hp: e.hp, maxHp: e.maxHp, mon: (e.pool && e.pool.mon) || (S.pool && S.pool.length ? null : null) } : null; },
   rushClearGates(){ const R = AR.rush; if (!R) return 0; (R.gates || []).forEach(g => disposeGate(g)); R.gates = []; return 0; },
   rushDumpGates(){ const R = AR.rush; if (!R) return null; return R.gates.map(g => ({ tag: g.tag, a: g.a.kind + ':' + (g.a.wid || g.a.val), b: g.b.kind + ':' + (g.b.wid || g.b.val), x1: g.x1, x2: g.x2, z: +g.z.toFixed(1), u: [g.panes[0].painter.cb.toDataURL(), g.panes[1].painter.cb.toDataURL()] })); },
   rushBossPose(z, hpFrac){ const R = AR.rush; if (!R || !R.boss) return null; if (z != null) { R.boss.z = z; R.bossGroup.position.z = z; } if (hpFrac != null) { R.boss.hp = Math.round(R.boss.maxHp * hpFrac); } return { z: R.boss.z, hp: R.boss.hp, maxHp: R.boss.maxHp }; },

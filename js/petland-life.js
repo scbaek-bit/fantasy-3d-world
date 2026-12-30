@@ -339,7 +339,7 @@ const CHATTER = D.PET_CHATTER = {
   roast: ['주인님 또 간식 까먹었지?!', '이 카페 인테리어… 음… 노코멘트.', '주인님 조이스틱 쓰는 거 귀엽던데?', '사진 찍어 줄게요? 아니면 도감이나 채워요~', '우리 집 서열 1위는 나야. 아시겠어?', '주인님은 카페 구경만 하고 손이 없어~', '그 레벨에 그 실력이야? …농담이야!', '오늘도 주인님 발소리에 다들 숨었어 ㅋㅋ', '간식 줄 때만 다정한 거 다 알아!'],
   affection: ['주인님 곁이 제일 편해!', '오늘 하루도 함께해서 행복해!', '우리 주인이 세상에서 제일 멋져!', '쓰다듬어 주면 꼬리가 저절로 흔들려~', '주인님이 만든 카페 진짜 최고야!', '오늘도 좋은 냄새가 나!'],
   banter: ['야, 내 자리 좀 비켜봐!', '너 또 간식 몰래 먹었지?!', '오늘 누가 제일 귀엽나 대회 열자!', '내 꼬리가 더 폭신한 거 아냐?', '우리 팀 누가 이길까? 내가 더 빨라!', '잠깐만, 내 춤 좀 보고 가!', '너 발바닥 자랑해 봐!'],
-  skeleton: ['앗! 해골 손님이다! 무서워 💧', '해골이 우리 간식을 노려! 받아라!', '야! 뼈다구 손님, 그건 내 의자야!', '얘네 뼈만 있다고 만만하게 보면 안 돼!', '쿵! 쾅! 우리 탐험대가 이기겠지!', '해골도 카페 손님이면 예의를 지켜야지!'],
+  skeleton: ['앗! 유령 손님이 왔어! 무서워 💧', '유령이 우리 간식을 노려! 받아라!', '야! 떠도는 손님, 그건 내 의자야!', '얘네 투명하다고 만만하게 보면 안 돼!', '쿵! 쾅! 우리 탐험대가 이기겠지!', '유령도 카페 손님이면 예의를 지켜야지!'],
   trick: ['재롱 1번! 빙그르르~', '보셨나요? 지금 한 바퀴요!', '짠! 폴짝 폴짝!', '이 춤 이름은… 나도 몰라!'],
   quarrel: ['시비 걸지 마! 나 지금 기분 좋아!', '누가 먼저 건드렸어?!', '봐라, 한 판 붙어?', '흥! 이 싸움은 내 승리다!'],
   hungry: ['배고파… 버거 냄새가 어디서 나지?', '주인님! 밥 시간 지났어요!', '저기 접시에서 뭔가 좋은 냄새가…'],
@@ -387,11 +387,13 @@ W.cafeAIInit = function(){
 W.cafeSpawnSkeleton = function(){
   const Cf = W.cafe; if (!Cf || AI.skeleton) return null;
   let grp;
-  if (W.ASSETS.skeleton) { const o = W.cloneGltf(W.ASSETS.skeleton, { h: 1.5, center: true }); grp = o.model; grp.traverse(m => { if (m.material && m.material.emissive) { m.material.emissive.setHex(0x333333); m.material.emissiveIntensity = 0.4; } }); }
-  else { grp = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.2, 0.4), new THREE.MeshStandardMaterial({ color: 0xe8e4d8 })); grp.position.y = 0.6; }
+  /* v121: 카페 손님 = Quaternius Ultimate Monsters flying/ghost (유령 손님) — 사람형 해골 모델 제거 */
+  let mc = null; try { mc = W.monClone ? W.monClone('flying/ghost', { h: 1.5, shadow: false, center: true }) : null; } catch (e) { mc = null; }
+  if (mc) { grp = mc.group; if (mc.acts.idle) mc.acts.idle.play(); AI.skeletonMixer = mc.mixer; }
+  else { grp = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.2, 0.4), new THREE.MeshStandardMaterial({ color: 0xe8e4d8 })); grp.position.y = 0.6; AI.skeletonMixer = null; }
   grp.position.set(2.8, 0, 2.4); Cf.scene.add(grp);
   AI.skeleton = { group: grp, x: 2.8, z: 2.4, tx: -1.5, tz: -1.0, wait: 2.5, ph: Math.random() * 6, scuffle: 0 };
-  UI.toast('해골 손님이 카페에 들어왔어요! 용감한 펫들은 시비를 걸지도 몰라요.', 'warn');
+  UI.toast('유령 손님이 카페에 들어왔어요! 용감한 펫들은 시비를 걸지도 몰라요.', 'warn');
   return AI.skeleton;
 };
 W.cafeClearSkeleton = function(){ const Cf = W.cafe; if (AI.skeleton) { try { Cf.scene.remove(AI.skeleton.group); } catch (e) {} AI.skeleton = null; } };
@@ -413,7 +415,7 @@ W.updateCafeAI = function(dt){
     if (sk.wait <= 0) { sk.tx = -3.5 + Math.random() * 7; sk.tz = -2.5 + Math.random() * 5.5; sk.wait = 2.5 + Math.random() * 3; }
     const dx = sk.tx - sk.x, dz = sk.tz - sk.z, d = Math.hypot(dx, dz) || 1;
     if (d > 0.2) { sk.x += dx / d * 0.9 * dt; sk.z += dz / d * 0.9 * dt; }
-    sk.group.position.set(sk.x, Math.abs(Math.sin(t * 5 + sk.ph)) * 0.12, sk.z); sk.group.rotation.y = Math.atan2(dx, dz);
+    sk.group.position.set(sk.x, Math.abs(Math.sin(t * 5 + sk.ph)) * 0.12, sk.z); sk.group.rotation.y = Math.atan2(dx, dz); if (AI.skeletonMixer) AI.skeletonMixer.update(dt);
     sk.scuffle = Math.max(0, sk.scuffle - dt);
     if (Math.random() < dt * 0.05) W.cafeClearSkeleton();
   }
@@ -476,7 +478,7 @@ W.updateCafeAI = function(dt){
         W.cafeBubble(cp, pick(CHATTER.quarrel));
         try { Sfx().bonk && Sfx().bonk(); } catch (e) {}
       } else if (tg.kind === 'flee' && AI.skeleton) {
-        p.needs.energy = clamp(p.needs.energy - 8, 0, 100); cp.pet.setState('flee'); W.cafeEmote(cp, 'drop'); W.cafeBubble(cp, pick(['힝… 해골 무서워 💧', '살려줘~!', '저리 가 해골!']));
+        p.needs.energy = clamp(p.needs.energy - 8, 0, 100); cp.pet.setState('flee'); W.cafeEmote(cp, 'drop'); W.cafeBubble(cp, pick(['힝… 유령 무서워 💧', '살려줘~!', '저리 가 유령!']));
         if (Cf.fx) Cf.fx.burst(cp.x, 0.8, cp.z, { color: 0x8fd3ff, count: 8, speed: 1.8, up: 1.8, size: 0.24, life: 0.5 });
       } else { p.target = null; p.action = 'idle'; }
       }

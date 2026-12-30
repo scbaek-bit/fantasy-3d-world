@@ -133,10 +133,8 @@ const CX_PET_ART = {
   fox: CX_ART + 'suika/apple_fox.webp', deer: CX_ART + 'customers/sheep_happy.webp', penguin: CX_ART + 'suika/blueberry_penguin.webp', bee: CX_ART + 'suika/orange_bee.webp',
   beaver: CX_ART + 'customers/raccoon_happy.webp', koala: CX_ART + 'customers/bear_happy.webp', hog: CX_ART + 'customers/pig_angry.webp', parrot: CX_ART + 'suika/butterfly.webp',
   caterpillar: CX_ART + 'suika/kiwi_frog.webp', monkey: CX_ART + 'customers/bear_wait.webp', giraffe: CX_ART + 'suika/lemon_chick.webp', elephant: CX_ART + 'customers/penguin_happy.webp',
-  lion: CX_ART + 'customers/fox_happy.webp', panda: CX_ART + 'suika/pineapple_panda.webp', tiger: CX_ART + 'suika/melon_tiger.webp', polar: CX_ART + 'customers/bear_happy.webp',
-  /* v107: 공룡 펫 6종 정적 3D 썸네일 (Quaternius CC0 GLB 를 실제 렌더 — 포트레이트 bake 실패 시에도 빈 칸 0) */
-  velociraptor: 'assets/pets/dinos/thumb/velociraptor.webp', triceratops: 'assets/pets/dinos/thumb/triceratops.webp', stegosaurus: 'assets/pets/dinos/thumb/stegosaurus.webp',
-  parasaurolophus: 'assets/pets/dinos/thumb/parasaurolophus.webp', trex: 'assets/pets/dinos/thumb/trex.webp', apatosaurus: 'assets/pets/dinos/thumb/apatosaurus.webp'
+  lion: CX_ART + 'customers/fox_happy.webp', panda: CX_ART + 'suika/pineapple_panda.webp', tiger: CX_ART + 'suika/melon_tiger.webp', polar: CX_ART + 'customers/bear_happy.webp'
+  /* v121: 공룡 펫 6종 2D 폴백 삭제 — W.portrait() 가 Quaternius Ultimate Monsters GLB 를 실제 3D 렌더한 스냅샷을 제공 */
 };
 const CX_GEAR_W = {
   knight: ['sword', 'holy_slash', 'celestial_sword'], barbarian: ['axe', 'axe', 'typhoon_axes'], mage: ['orb', 'ice_lance', 'hellfire_meteor'], rogue: ['dagger', 'thousand_daggers', 'celestial_slash'],

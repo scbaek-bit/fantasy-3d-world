@@ -236,24 +236,14 @@ function parseGLB(loader, b64){
 W.loadAll = function(onProgress){
   const loader = new THREE.GLTFLoader();
   const jobs = [];
-  D.PET_KEYS.forEach(k => { if (D.PETS[k] && D.PETS[k].dino) return; jobs.push({ label: 'pet ' + k, run: () => loadGLB(loader, D.PETS[k].file).then(g => { W.ASSETS.pets[k] = g; }) }); }); /* v107: 공룡 펫은 아래 dinos 로드분을 공유(중복 로드 0) */
-  /* v95(#55264·#55278·#55289): 가이드 요정 미니 드래곤 — Quaternius Animated Monsters 'Dragon' (CC0 1.0) 비압축 GLB, 0.48m · 별도 날개 합성 없음 */
-  jobs.push({ label: 'pet dragon-guide', run: () => loadGLB(loader, 'assets/pets/dragon.glb').then(g => { W.ASSETS.pets.dragon = g; }) });
-  /* v104: Quaternius Animated Dinosaur Pack (CC0 1.0) 6종 — 펫 러시 공룡 졸개·중형 탱커·T-Rex 보스 (원본 6클립) */
-  W.ASSETS.dinos = {};
-  ['trex', 'triceratops', 'velociraptor', 'stegosaurus', 'apatosaurus', 'parasaurolophus'].forEach(n => jobs.push({ label: 'dino ' + n, run: () => loadGLB(loader, 'assets/pets/dinos/' + n + '.glb').then(g => { W.ASSETS.dinos[n] = g; if (D.PETS[n]) W.ASSETS.pets[n] = g; }) })); /* v107: ?v=104 로드분 그대로 공룡 펫 6종으로 재사용 */
-  D.FURNITURE.forEach(f => jobs.push({ label: 'furn ' + f.id, run: () => loadGLB(loader, f.file).then(g => { W.ASSETS.furn[f.id] = g; }) }));
+  /* v121: Quaternius Ultimate Monsters (CC0 1.0) 50종 *_lite.glb 일괄 로드 — 본게임 펫 30종 + 모든 몹/보스 공용
+     (기존 assets/pets/*.glb 네모 동물 · 공룡 · 해골 4종 · 인물형 7클래스 · 해양 6종 로드 제거) */
+  if (W.monLoadJobs) W.monLoadJobs(loader, jobs);
+  W.ASSETS.dinos = {}; W.ASSETS.skeletons = {}; W.ASSETS.foes = {}; W.ASSETS.skeleton = null;
+  /* 주인공(내 캐릭터) 5클래스 + 성문 — 사람/기사 모습 그대로 유지 (v121 교체 대상 아님) */
   W.ASSETS.heroes = {};
   [['knight', 'assets/heroes/knight.glb'], ['barbarian', 'assets/heroes/barbarian.glb'], ['mage', 'assets/heroes/mage.glb'], ['rogue', 'assets/heroes/rogue_hooded.glb'], ['ranger', 'assets/heroes/rogue.glb']].forEach(([cls, file]) => jobs.push({ label: 'hero ' + cls, run: () => loadGLB(loader, file).then(g => { W.ASSETS.heroes[cls] = g; if (cls === 'knight') W.ASSETS.hero = g; }) }));
   jobs.push({ label: 'arch', run: () => loadGLB(loader, 'assets/hall/arch_gate.glb').then(g => { W.ASSETS.arch = g; }) });
-  jobs.push({ label: 'skeleton', run: () => loadGLB(loader, 'assets/skeletons/skeleton_axe.glb').then(g => { W.ASSETS.skeleton = g; }) });
-  W.ASSETS.skeletons = {};
-  ['minion', 'warrior', 'rogue', 'mage'].forEach(n => jobs.push({ label: 'skel ' + n, run: () => loadGLB(loader, 'assets/skeletons/' + n + '.glb').then(g => { W.ASSETS.skeletons[n] = g; }) }));
-  /* v78: 보유 3D 몬스터 팩 — 던전·필드 몹 다양화용 (미스터리 7클래스 인물형 + 모래 해안 해양 생물 6종) */
-  W.ASSETS.foes = {};
-  [['blackknight', 'assets/heroes/blackknight.glb'], ['vampire', 'assets/heroes/vampire.glb'], ['witch', 'assets/heroes/witch.glb'], ['ninja', 'assets/heroes/ninja.glb'], ['paladin', 'assets/heroes/paladin.glb'], ['druid', 'assets/heroes/druid.glb'], ['cleric', 'assets/heroes/cleric.glb'],
-   ['octopus', 'assets/models/golly_reef/octopus.glb'], ['jellyfish', 'assets/models/golly_reef/jellyfish.glb'], ['manta_ray', 'assets/models/golly_reef/manta_ray.glb'], ['reef_shark', 'assets/models/golly_reef/reef_shark.glb'], ['sea_turtle', 'assets/models/golly_reef/sea_turtle.glb'], ['fish_striped', 'assets/models/golly_reef/fish_striped.glb']]
-    .forEach(([fk, file]) => jobs.push({ label: 'foe ' + fk, run: () => loadGLB(loader, file).then(g => { W.ASSETS.foes[fk] = g; }) }));
   // KayKit 소품 (kk-pack.js base64) — 무대 소품만
   const KK_NEED = ['building_tavern_green', 'building_windmill_green', 'tree_single_a', 'hills_a_trees', 'column', 'pillar', 'banner_red', 'barrel_large', 'crate_a_big', 'torch_lit', 'torch_mounted', 'flag_green', 'sack', 'chest_gold', 'bush', /* v9.9 던전 소품 */ 'crates_stacked', 'pillar_decorated', 'rubble_large', 'candle_lit', 'weaponrack', /* v58(#43338 · #43340): 풍경 소품 — 수레·천막·우물·제재소·상자 */ 'wheelbarrow', 'tent', 'building_well_green', 'building_lumbermill_green', 'chest'];
   KK_NEED.forEach(n => {
@@ -265,13 +255,16 @@ W.loadAll = function(onProgress){
   vfxList.forEach(n => jobs.push({ label: 'vfx ' + n, run: () => new Promise(res => { tl.load('assets/vfx/kenney/' + n + '.webp', t => { t.encoding = THREE.sRGBEncoding; W.ASSETS.vfx[n] = t; res(); }, undefined, () => res()); }) }));
 
   let done = 0; const total = jobs.length;
-  return Promise.all(jobs.map(j => j.run().then(() => { done++; if (onProgress) onProgress(done / total); }, e => { console.warn('[CPL] load failed', j.label, e && e.message); done++; if (onProgress) onProgress(done / total); }))).then(() => true);
+  return Promise.all(jobs.map(j => j.run().then(() => { done++; if (onProgress) onProgress(done / total); }, e => { console.warn('[CPL] load failed', j.label, e && e.message); done++; if (onProgress) onProgress(done / total); }))).then(() => { if (W.monAliasPets) W.monAliasPets(); return true; });
 };
 
 /* ------------------------------------------------------------------ 펫 모델 팩토리 (v9.1 FSM: idle·walk·run·attack·hurt·cheer·flee·sleep) */
 W.FSM_STATES = ['idle', 'walk', 'run', 'attack', 'hurt', 'cheer', 'flee', 'sleep'];
 W.makePet = function(key, opt){
   opt = opt || {};
+  const _def0 = D.PETS[key];
+  /* v121: Quaternius Ultimate Monsters — 펫 30종 전면 교체 (ID 유지 · 모델만 blob/flying 몬스터) */
+  if (_def0 && _def0.mon && W.makePetMonster) return W.makePetMonster(key, opt);
   const g = W.ASSETS.pets[key]; const def = D.PETS[key];
   if (!g || !def) return null;
   const rar = D.RARITY[def.rarity];
@@ -506,7 +499,12 @@ W.renderPortrait = function(key){
   pet.group.rotation.y = -0.35;
   _prScene.add(pet.group);
   const h = 1.0;
-  _prCam.position.set(0.25, h * 0.62, 2.35); _prCam.lookAt(0, h * 0.5, 0);
+  /* v121: 몬스터 펫(비행형 부양·넓은 날개)도 잘리지 않게 실측 bounds 로 프레이밍 (일반 펫은 기존과 동일 0..1m) */
+  const _b = pet.bounds || { w: 1, h: 1, d: 1, minY: 0 };
+  const _cy = _b.minY + _b.h * 0.50;
+  const _span = Math.max(_b.h, (_b.w || 0) * 0.82, (_b.d || 0) * 0.82, 0.9);
+  const _dist = _span * 2.45;
+  _prCam.position.set(_span * 0.16, _cy + _span * 0.12, _dist); _prCam.lookAt(0, _cy, 0);
   _pr.render(_prScene, _prCam);
   /* v76(#50174): 실기기 WebGL 지연/실패로 빈·백지 포트레이트가 캐시되지 않게 보장 */
   try {
@@ -1646,71 +1644,19 @@ W.buildFieldScene = function(){
   /* v95(#55264·#55278·#55289): 가이드 요정 → 날개 달린 미니 드래곤(Quaternius Animated Monsters 'Dragon', CC0 1.0) 0.48m — 별도 날개 합성 없이 GLB 원본 그대로.
      드래곤 GLB 로드 실패 시에만 지체 없이 미니 사자(lion.glb 0.42m) + 기존 2장 새날개(ExtrudeGeometry) 폴백. */
   const fairy = new THREE.Group();
-  const fWing = new THREE.MeshStandardMaterial({ color: 0xfffdf5, roughness: 0.40, metalness: 0.0, emissive: 0xfff1cc, emissiveIntensity: 0.36, side: THREE.DoubleSide });
   const fairyWings = [];
   let fairyPet = null, fairyKind = 'none';
   try {
-    const dg = W.ASSETS && W.ASSETS.pets && W.ASSETS.pets.dragon;
-    if (dg) {
-      const dm = THREE.SkeletonUtils.clone(dg.scene);
-      dm.updateMatrixWorld(true);
-      /* v95: 이 GLB 는 스킨드 메시 노드에 scale 100 + 양자화(KHR_mesh_quantization)가 있어 Box3(setFromObject) 가 실제 크기를 못 읽는다
-         → 스킨 바인드 포즈 실측 바운딩 박스(높이 3.495 · 중심 x -0.0347 / y 1.855 / z -0.261) 로 정규화 — 미니 드래곤 높이 0.46m (날개폭 ≈ 0.76m) */
-      const rs = 0.46 / 3.495;
-      dm.scale.setScalar(rs);
-      dm.position.set(0.0347 * rs, -1.855 * rs, 0.261 * rs);
-      dm.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false; } });
-      fairy.add(dm); fairyPet = dm; fairyKind = 'mini-dragon';
-      if (dg.animations && dg.animations.length) {
-        try {
-          const dmx = new THREE.AnimationMixer(dm);
-          const c0 = dg.animations.find(an => /flying/i.test(an.name)) || dg.animations.find(an => /idle/i.test(an.name)) || dg.animations[0];
-          dmx.clipAction(c0).play(); Fd._fairyMixer = dmx; Fd._fairyClip = c0.name || '';
-        } catch (e) {}
-      }
+    /* v121: 가이드 요정 = Quaternius Ultimate Monsters 비행 드래곤(flying/dragon lite) 0.50m — 로드 실패 시에만 크림 구체 폴백 */
+    const mc = W.monClone ? W.monClone('flying/dragon', { h: 0.50, shadow: false, center: true }) : null;
+    if (mc) {
+      mc.group.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false; } });
+      fairy.add(mc.group); fairyPet = mc.group; fairyKind = 'mini-dragon';
+      const a0 = mc.acts.idle || mc.acts.run || null;
+      if (a0) { a0.play(); Fd._fairyMixer = mc.mixer; Fd._fairyClip = (a0.getClip() && a0.getClip().name) || ''; }
     }
   } catch (e) { fairyPet = null; fairyKind = 'none'; }
-  if (!fairyPet) {
-    /* 폴백: 미니 사자(lion.glb) 0.42m */
-    try {
-      const pg = W.ASSETS && W.ASSETS.pets && W.ASSETS.pets.lion;
-      if (pg) {
-        const pm = THREE.SkeletonUtils.clone(pg.scene);
-        pm.updateMatrixWorld(true);
-        const bb = new THREE.Box3().setFromObject(pm); const rh = Math.max(0.01, bb.max.y - bb.min.y);
-        const rs = 0.42 / rh;
-        pm.scale.setScalar(rs);
-        pm.position.set(-(bb.min.x + bb.max.x) / 2 * rs, -(bb.min.y + bb.max.y) / 2 * rs, -(bb.min.z + bb.max.z) / 2 * rs);
-        pm.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false; } });
-        fairy.add(pm); fairyPet = pm; fairyKind = 'mini-lion';
-        if (pg.animations && pg.animations.length) { try { const fmx = new THREE.AnimationMixer(pm); const c0 = pg.animations.find(an => /idle/i.test(an.name)) || pg.animations[0]; fmx.clipAction(c0).play(); Fd._fairyMixer = fmx; Fd._fairyClip = c0.name || ''; } catch (e) {} }
-      }
-    } catch (e) {}
-    if (!fairyPet) { /* 폴백 2: 모델 미로드 시 작은 크림 구체 */ const fb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), new THREE.MeshStandardMaterial({ color: 0xfff8ec, roughness: 0.82 })); fairy.add(fb); fairyKind = 'orb'; }
-    { /* v68(#52490) 그대로: 깔끔한 새날개 2장(날개당 1장) — 곡선 깃털 실루엣 ExtrudeGeometry, 등 뒤 부착 (사자 폴백 전용) */
-      const wingShape = new THREE.Shape();
-      wingShape.moveTo(0.0, 0.0);
-      wingShape.bezierCurveTo(0.03, 0.10, 0.11, 0.155, 0.20, 0.16);
-      wingShape.bezierCurveTo(0.26, 0.162, 0.30, 0.13, 0.325, 0.085);
-      wingShape.quadraticCurveTo(0.315, 0.02, 0.265, -0.035);
-      wingShape.quadraticCurveTo(0.245, -0.05, 0.235, -0.012);
-      wingShape.quadraticCurveTo(0.225, -0.075, 0.165, -0.085);
-      wingShape.quadraticCurveTo(0.15, -0.085, 0.148, -0.03);
-      wingShape.quadraticCurveTo(0.135, -0.082, 0.075, -0.085);
-      wingShape.quadraticCurveTo(0.062, -0.08, 0.066, -0.028);
-      wingShape.quadraticCurveTo(0.05, -0.068, 0.0, -0.06);
-      wingShape.lineTo(0.0, 0.0);
-      const wingGeo = new THREE.ExtrudeGeometry(wingShape, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.011, bevelSegments: 2, curveSegments: 12 });
-      wingGeo.translate(0, 0, -0.015);
-      for (const s of [-1, 1]) {
-        const wg = new THREE.Group(); wg.position.set(s * 0.085, 0.085, -0.105); wg.scale.setScalar(0.82);
-        const wm = new THREE.Mesh(wingGeo, fWing);
-        wm.scale.x = s; wm.castShadow = false; wm.receiveShadow = false; wm.frustumCulled = false;
-        wg.add(wm); wg.rotation.set(0, s * 0.22, s * 0.28);
-        fairy.add(wg); fairyWings.push(wg);
-      }
-    }
-  }
+  if (!fairyPet) { /* 폴백: 모델 미로드 시 작은 크림 구체 */ const fb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), new THREE.MeshStandardMaterial({ color: 0xfff8ec, roughness: 0.82 })); fairy.add(fb); fairyKind = 'orb'; }
   const fGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || W.ASSETS.vfx.circle_03, color: 0xffe9a8, transparent: true, opacity: 0.30, depthWrite: false, blending: THREE.AdditiveBlending }));
   fGlow.scale.setScalar(0.66); fGlow.position.set(0, 0.02, -0.06); fairy.add(fGlow);
   fairy.scale.setScalar(1.0);

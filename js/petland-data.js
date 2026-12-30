@@ -63,7 +63,17 @@ D.PETS = {
   polar:       { ko: '북극곰',   rarity: 'mythic',    elem: 'moon', role: '탱커',   hint: '카페 매력도 80 달성 시 방문', acquire: { type: 'charm', charm: 80 } }
 };
 D.PET_KEYS = Object.keys(D.PETS);           // 24종 (도감 표시 순서 = 정의 순서)
-D.PET_KEYS.forEach((k, i) => { D.PETS[k].key = k; D.PETS[k].no = i + 1; D.PETS[k].file = 'assets/pets/' + k + '.glb'; });
+/* v121: Quaternius Ultimate Monsters (CC0 1.0) — 펫 ID·도감·세이브는 그대로 두고 3D 모델 매핑만 교체 (blob 귀여운 펫 + flying 요정/드래곤/벌)
+   에셋: assets/models/monsters/<id>_lite.glb · W.monAliasPets 가 W.ASSETS.mon → W.ASSETS.pets 로 연결 */
+D.PET_MON = {
+  dog: 'blob/dog', cat: 'blob/cat', bunny: 'blob/birb', chick: 'blob/chicken',
+  pig: 'blob/pink_blob', cow: 'blob/yeti', fish: 'blob/fish', crab: 'blob/cactoro',
+  fox: 'flying/alpaking', deer: 'flying/hywirl', penguin: 'blob/pigeon', bee: 'flying/armabee',
+  beaver: 'blob/orc', koala: 'blob/mushnub', hog: 'blob/green_spiky_blob', parrot: 'flying/pigeon',
+  caterpillar: 'blob/green_blob', monkey: 'blob/ninja', giraffe: 'flying/goleling', elephant: 'blob/alien',
+  lion: 'flying/dragon', panda: 'blob/wizard', tiger: 'flying/dragon_evolved', polar: 'blob/mushnub_evolved'
+};
+D.PET_KEYS.forEach((k, i) => { const p = D.PETS[k]; p.key = k; p.no = i + 1; p.mon = D.PET_MON[k] || null; p.file = p.mon ? ('assets/models/monsters/' + p.mon + '_lite.glb') : ('assets/pets/' + k + '.glb'); });
 
 /* 도감 마일스톤 */
 D.MILESTONES = [

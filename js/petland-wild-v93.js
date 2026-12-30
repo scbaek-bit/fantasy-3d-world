@@ -24,56 +24,34 @@ const CAMP_DEFS = [
 const CHEST_DEFS = [[-88, -66], [-90, -34], [70, -56], [0, -70], [-56, -86], [86, -34], [42.5, -70.5, 'snow']]; /* v90: 설원 전용 보물상자 추가 */
 const CAGE_DEFS = [[-88, -56], [-84, -48], [-60, 50], [62, -40], [20, -72], [-34, 44]];
 const LANDMARKS = { citadel: { x: 0, z: -84, r: 14 }, lake: { x: -66, z: 56, r: 13 }, deepforest: { x: -72, z: -62, r: 22 }, hill: { x: 74, z: -56, r: 18 }, snowfield: { x: 46, z: -74, r: 18 } };
-/* v78: 지역별 몬스터 로스터 — 보유 3D 몬스터 팩(해골 4종 · 미스터리 7클래스 · 모래 해안 해양 생물 6종)을 캠프 지역 테마에 맞춰 섞는다 (역할·밸런스·드롭은 기존 그대로) */
+/* v121: 지역별 몬스터 로스터 — Quaternius Ultimate Monsters (CC0 1.0) big·blob·flying 100% 통일
+   사람형(해골·전사·마법사) 0 · 역할(근접·도적·원거리·보스)별 밸런스는 기존 그대로, 겉모습만 몬스터 */
 const REGION_ROSTER = {
-  citadel: { warrior: 'warrior', rogue: 'rogue', archer: 'mage', boss: 'warrior' },
-  patrol:  { warrior: 'blackknight', rogue: 'ninja', archer: 'witch', boss: 'blackknight' },
-  forest:  { warrior: 'druid', rogue: 'ninja', archer: 'witch', boss: 'vampire' },
-  meadow:  { warrior: 'paladin', rogue: 'rogue', archer: 'cleric', boss: 'paladin' },
-  wraith:  { warrior: 'vampire', rogue: 'rogue', archer: 'witch', boss: 'druid' },
-  shore:   { warrior: 'octopus', rogue: 'fish_striped', archer: 'jellyfish', boss: 'reef_shark' },
-  tide:    { warrior: 'sea_turtle', rogue: 'reef_shark', archer: 'manta_ray', boss: 'octopus' },
-  snow:    { warrior: 'blackknight', rogue: 'ninja', archer: 'cleric', boss: 'paladin' }   /* v90: 서리 설원 로스터 */
+  citadel: { warrior: 'big/orc',     rogue: 'blob/alien',             archer: 'flying/ghost',          boss: 'big/orc_skull' },
+  patrol:  { warrior: 'big/cactoro', rogue: 'blob/green_spiky_blob',  archer: 'flying/ghost_skull',    boss: 'big/mushroom_king' },
+  forest:  { warrior: 'big/frog',    rogue: 'blob/ninja',             archer: 'flying/ghost',          boss: 'big/demon' },
+  meadow:  { warrior: 'big/bunny',   rogue: 'blob/cactoro',           archer: 'flying/armabee_evolved', boss: 'big/blue_demon' },
+  wraith:  { warrior: 'blob/yeti',   rogue: 'big/ninja',              archer: 'flying/ghost_skull',    boss: 'flying/ghost' },
+  shore:   { warrior: 'big/fish',    rogue: 'big/frog',               archer: 'flying/squidle',        boss: 'big/alien' },
+  tide:    { warrior: 'blob/green_blob', rogue: 'big/fish',           archer: 'flying/glub',           boss: 'flying/squidle' },
+  snow:    { warrior: 'big/yeti',    rogue: 'blob/ninja',             archer: 'flying/goleling',       boss: 'big/yeti' }   /* v90: 서리 설원 로스터 */
 };
 const CAMP_REGION = ['citadel', 'patrol', 'forest', 'meadow', 'wraith', 'patrol', 'wraith', 'forest', 'wraith', 'shore', 'tide', 'citadel', 'citadel', 'patrol', 'snow'];
-const FOE_HOVER = { jellyfish: 0.8, manta_ray: 0.95, fish_striped: 0.12 };
+const FOE_HOVER = {}; /* v121: 비행형은 몬스터 모델 자체 부양 높이(baked) 사용 */
 
+/* v121: 몬스터 몹 팩토리 — Quaternius Ultimate Monsters lite GLB → 기존 월드 몹 인터페이스 { group, model, mixer, mats, acts, cur, flashT } */
 function makeSkel(srcKey, h){
-  const sk = W.ASSETS.skeletons || {}, foes = W.ASSETS.foes || {};
-  const g = foes[srcKey] || sk[srcKey]; if (!g || !g.scene) return null;
-  const isHero = !!(foes[srcKey] && !(g.animations && g.animations.length));
-  const model = THREE.SkeletonUtils.clone(g.scene);
-  try { if (model.rotation && Math.abs(model.rotation.x) > 3.0) model.rotation.x = 0; } catch (e) {}
-  model.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(model); const rawH = Math.max(0.01, box.max.y - box.min.y); const sc = h / rawH;
-  model.scale.setScalar(sc); model.position.y = -box.min.y * sc;
-  const mats = []; model.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = false; if (o.material) { let mm = o.material.clone(); mm.userData = mm.userData || {}; mm.userData.baseEmissive = mm.emissive ? mm.emissive.getHex() : 0; mm.userData.baseEmissiveI = mm.emissiveIntensity != null ? mm.emissiveIntensity : 1; if ((srcKey === 'mage' || srcKey === 'witch' || srcKey === 'cleric') && mm.emissive) { mm.emissive.setHex(0x2a1455); mm.emissiveIntensity = 0.5; mm.userData.baseEmissive = 0x2a1455; mm.userData.baseEmissiveI = 0.5; } if (W.toonifyMat) mm = W.toonifyMat(mm); o.material = mm; mats.push(mm); } } });
-  const byName = {};
-  if (g.animations && g.animations.length) (g.animations || []).forEach(c => byName[c.name] = c);
-  else { const shared = W.foeSharedClips ? W.foeSharedClips(model, sk.warrior || sk.minion) : {}; Object.keys(shared).forEach(k => { byName[k] = shared[k]; }); }
-  const mixer = new THREE.AnimationMixer(model);
-  const pickClip = (names) => { for (const n of names) if (byName[n]) return byName[n]; return null; };
-  const firstAny = (g.animations && g.animations[0]) || null;
-  const mk = (clip, once) => { if (!clip) return null; const a = mixer.clipAction(clip); if (once) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } else a.setLoop(THREE.LoopRepeat, Infinity); return a; };
-  const cIdle = pickClip(['Idle', 'idle']) || firstAny;
-  const cRun = pickClip(['Running_A', 'Swimming_Fast', 'run']) || cIdle;
-  const cWalk = pickClip(['Walking_A', 'walk']) || cRun;
-  const cAtk = pickClip(['1H_Melee_Attack_Chop', 'Attack', '1H_Melee_Attack_Slice_Diagonal']);
-  const cCast = pickClip(['Spellcast_Shoot', 'Spellcast_Raise']);
-  const cDie = pickClip(['Death_A', 'Death']);
-  const acts = { idle: mk(cIdle), run: mk(cRun), walk: mk(cWalk), atk: mk(cAtk, true), cast: mk(cCast, true), die: mk(cDie, true) };
-  const group = new THREE.Group(); group.add(model);
-  /* v78: 클립 없는 미스터리 7클래스는 공유 리그 클립을 Idle 포즈로 샘플링해 스킨 키를 정확히 h 로 맞춘다 (T포즈·짜부 방지) */
-  if (isHero && acts.idle) {
-    try {
-      acts.idle.play(); const _v = new THREE.Vector3(); let yMin = 1e9, yMax = -1e9, cnt = 0;
-      for (let k6 = 0; k6 < 6; k6++) { mixer.update(0.12); model.updateMatrixWorld(true); model.traverse(o => { if ((o.isSkinnedMesh || o.isMesh) && o.geometry && o.visible !== false) { const pa = o.geometry.attributes && o.geometry.attributes.position; if (!pa) return; const step = Math.max(1, Math.floor(pa.count / 140)); for (let i = 0; i < pa.count; i += step) { _v.fromBufferAttribute(pa, i); try { if (o.isSkinnedMesh && o.boneTransform) o.boneTransform(i, _v); else if (o.isSkinnedMesh && o.applyBoneTransform) o.applyBoneTransform(i, _v); } catch (e) {} _v.applyMatrix4(o.matrixWorld); if (!isFinite(_v.y)) continue; if (_v.y < yMin) yMin = _v.y; if (_v.y > yMax) yMax = _v.y; cnt++; } } }); }
-      const hNow = yMax - yMin; if (cnt > 8 && isFinite(hNow) && hNow > 0.05) { const kk2 = h / hNow; if (Math.abs(kk2 - 1) > 0.02) { const p0 = model.position.y; model.scale.multiplyScalar(kk2); model.position.y = kk2 * (p0 - yMin); model.updateMatrixWorld(true); } }
-      acts.idle.stop(); try { mixer.setTime(0); } catch (e) {}
-    } catch (e) {}
-  }
-  return { group, model, mixer, mats, acts, cur: null, flashT: 0 };
+  if (!W.monClone) return null;
+  const M = W.monClone(srcKey, { h: h, shadow: true });
+  if (!M) return null;
+  if (!M.acts.atk) M.acts.atk = M.acts.idle;
+  if (!M.acts.cast) M.acts.cast = M.acts.atk;
+  if (!M.acts.run) M.acts.run = M.acts.walk || M.acts.idle;
+  if (!M.acts.walk) M.acts.walk = M.acts.run || M.acts.idle;
+  if (!M.acts.die) M.acts.die = M.acts.hit || M.acts.idle;
+  return M;
 }
+
 function play(m, name, ts, force){
   const a = m && m.acts && m.acts[name]; if (!a) return;
   if (m.cur === a && !force) { if (ts) a.timeScale = ts; return; }
@@ -285,16 +263,16 @@ function buildLandmarks(){
 
 /* ---------------- 몬스터 · 상자 · 우리 초기화 ---------------- */
 function buildEcosystem(){
-  const Fd = W.field; const sc = Fd.scene; if (!sc || WILD._ecoBuilt || !W.ASSETS.skeletons || !W.ASSETS.skeletons.minion) return; WILD._ecoBuilt = true;
-  // v78: 캠프별 지역 테마 로스터로 몬스터 풀 생성 — 같은 역할(근접·도적·원거리·보스)이라도 지역마다 다른 3D 모델이 나온다
-  const ROLE_H = { warrior: 1.25, rogue: 1.08, archer: 1.05, boss: 1.9 };
+  const Fd = W.field; const sc = Fd.scene; if (!sc || WILD._ecoBuilt || !W.ASSETS.monsterReady) return; WILD._ecoBuilt = true;
+  /* v121: 몬스터 크기 확대 — manifest targetHeight 기준 (big 2.2m · blob 1.4m · flying 1.5m · boss 2.8m) */
+  const ROLE_H = { warrior: 2.2, rogue: 1.4, archer: 1.5, boss: 2.8 };
   CAMP_DEFS.forEach((cd, ci) => {
     const reg = REGION_ROSTER[CAMP_REGION[ci] || 'citadel'] || REGION_ROSTER.citadel;
     const comp = cd.boss ? ['boss', 'warrior', 'rogue', 'archer'] : ['warrior', 'rogue', 'archer'];
     const camp = { x: cd.x, z: cd.z, boss: cd.boss, snow: !!cd.snow, region: CAMP_REGION[ci] || 'citadel', mobs: [] };
     comp.forEach((role, k) => {
       if (cd.snow && role === 'boss') return;   /* v90: 설원 보스는 거대 얼음 골렘(별도 메시) */
-      const src = reg[role] || role; const m = makeSkel(src, ROLE_H[role]) || makeSkel('minion', ROLE_H[role]); if (!m) return;
+      const src = reg[role] || role; const m = makeSkel(src, ROLE_H[role]) || makeSkel('blob/green_blob', ROLE_H[role]); if (!m) return;
       m.group.visible = false; sc.add(m.group);
       WILD.pool.push({ m, role, src: m && m.src ? m.src : src, hover: FOE_HOVER[src] || 0, active: false, dying: false, dieT: 0 });
       const a = k / comp.length * 6.28 + ci * 0.7; const r = 1.6 + (k % 2) * 1.4;
@@ -337,29 +315,16 @@ function buildEcosystem(){
     });
   } catch (e) {}
 }
-/* ================================================================ v90: 서리 수호자 — 거대 얼음 골렘 (2× 크기 · 푸른 얼음 오라) */
+/* ================================================================ v121: 서리 수호자 — 거대 설원 예티(big/yeti · 얼음 틴트) + 푸른 얼음 오라 */
 function buildSnowGolem(sc, camp){
   let m = null;
   try {
     const g = new THREE.Group();
-    const iceMat = new THREE.MeshStandardMaterial({ color: 0xbfe9ff, emissive: 0x2a7fd0, emissiveIntensity: 0.55, roughness: 0.18, metalness: 0.08, flatShading: true, transparent: true, opacity: 0.96 });
-    const iceDark = new THREE.MeshStandardMaterial({ color: 0x6fb8e8, emissive: 0x14509a, emissiveIntensity: 0.5, roughness: 0.22, metalness: 0.1, flatShading: true });
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xbff6ff, toneMapped: false });
+    const mc = W.monClone('big/yeti', { h: 3.3, tint: 0x7fd0ff, tintK: 0.36, shadow: true });
+    if (!mc) return null;
+    if (mc.acts.idle) mc.acts.idle.play();
+    g.add(mc.group);
     const coreMat = new THREE.MeshStandardMaterial({ color: 0x9ff0ff, emissive: 0x4fd0ff, emissiveIntensity: 1.3, roughness: 0.1, transparent: true, opacity: 0.95, flatShading: true });
-    const add = (geo, mat, x, y, z, rx, ry, rz) => { const mm = new THREE.Mesh(geo, mat); mm.position.set(x, y, z); if (rx || ry || rz) mm.rotation.set(rx || 0, ry || 0, rz || 0); mm.castShadow = true; g.add(mm); return mm; };
-    add(new THREE.BoxGeometry(1.9, 1.0, 1.5), iceDark, 0, 0.55, 0);
-    add(new THREE.BoxGeometry(2.3, 2.1, 1.7), iceMat, 0, 2.12, 0);
-    add(new THREE.BoxGeometry(1.0, 0.95, 0.95), iceMat, 0, 3.64, 0.08);
-    add(new THREE.DodecahedronGeometry(0.86, 0), iceDark, -1.4, 3.16, 0);
-    add(new THREE.DodecahedronGeometry(0.86, 0), iceDark, 1.4, 3.16, 0);
-    add(new THREE.BoxGeometry(0.62, 1.95, 0.66), iceMat, -1.5, 1.86, 0.12, 0, 0, 0.08);
-    add(new THREE.BoxGeometry(0.62, 1.95, 0.66), iceMat, 1.5, 1.86, 0.12, 0, 0, -0.08);
-    add(new THREE.DodecahedronGeometry(0.56, 0), iceDark, -1.56, 0.72, 0.32);
-    add(new THREE.DodecahedronGeometry(0.56, 0), iceDark, 1.56, 0.72, 0.32);
-    const eL = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), eyeMat); eL.position.set(-0.25, 3.68, 0.575); g.add(eL);
-    const eR = eL.clone(); eR.position.x = 0.25; g.add(eR);
-    const core = add(new THREE.OctahedronGeometry(0.34, 0), coreMat, 0, 2.32, 0.98); core.scale.set(1, 1.5, 1);
-    [[-1.4, 3.95, 0, -0.25], [1.4, 3.95, 0, 0.25], [-0.9, 4.05, -0.42, 0.1], [0.9, 4.05, -0.42, -0.1]].forEach(c => { const s2 = add(new THREE.OctahedronGeometry(0.26, 0), coreMat, c[0], c[1], c[2], 0, 0, c[3]); s2.scale.set(1, 2.2, 1); });
     /* 푸른 얼음 오라: 지면 이중 링 + 회전 결정 + 글로우 스프라이트 */
     const ring1 = new THREE.Mesh(new THREE.RingGeometry(2.5, 3.05, 44), new THREE.MeshBasicMaterial({ color: 0x6fd8ff, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false })); ring1.rotation.x = -Math.PI / 2; ring1.position.y = 0.09; g.add(ring1);
     const ring2 = new THREE.Mesh(new THREE.RingGeometry(1.75, 1.95, 40), new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false })); ring2.rotation.x = -Math.PI / 2; ring2.position.y = 2.3; g.add(ring2);
@@ -368,9 +333,9 @@ function buildSnowGolem(sc, camp){
     for (let k = 0; k < 3; k++) { const c2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), coreMat); c2.scale.set(1, 1.8, 1); const a2 = k / 3 * Math.PI * 2; c2.position.set(Math.cos(a2) * 2.25, Math.sin(a2 * 1.3) * 0.3, Math.sin(a2) * 2.25); orbit.add(c2); }
     g.add(orbit);
     g.visible = false; sc.add(g);
-    m = { group: g, model: g, mixer: new THREE.AnimationMixer(g), mats: [iceMat, iceDark, coreMat], acts: {}, cur: null, flashT: 0, parts: { ring1, ring2, glow, orbit, core } };
+    m = { group: g, model: mc.model, mixer: mc.mixer, mats: mc.mats, acts: mc.acts, cur: null, flashT: 0, parts: { ring1, ring2, glow, orbit, core: null } };
   } catch (e) { return null; }
-  const ent = { m, role: 'boss', src: 'icegolem', snowBoss: true, hover: 0, active: false, dying: false, dieT: 0 };
+  const ent = { m, role: 'boss', src: 'big/yeti', snowBoss: true, hover: 0, active: false, dying: false, dieT: 0 };
   WILD.pool.push(ent); WILD.snowBoss = ent;
   return spawnSnowGolem(camp, ent);
 }
@@ -420,26 +385,14 @@ function raidEnsureBuilt(){
   const R = WILD.raid; if (R.group) return;
   const Fd = W.field; const sc = Fd && Fd.scene; if (!sc) return;
   const g = new THREE.Group(); g.visible = false;
-  const goldMat = new THREE.MeshStandardMaterial({ color: 0xffc93a, roughness: 0.18, metalness: 0.55, emissive: 0x8a5200, emissiveIntensity: 0.55 });
-  const liteMat = new THREE.MeshStandardMaterial({ color: 0xffe680, roughness: 0.15, metalness: 0.5, emissive: 0xa86a00, emissiveIntensity: 0.6 });
-  [goldMat, liteMat].forEach(mm => { mm.userData = mm.userData || {}; mm.userData.baseE = mm.emissive.getHex(); mm.userData.baseEI = mm.emissiveIntensity; });
-  /* 젤리 몸통: 큰 구체 1 + 머리 + 윗 혹 3개(융합 실루엣) — 황금 PBR + 금속 광택 */
-  const body = new THREE.Mesh(new THREE.SphereGeometry(1.55, 28, 20), goldMat); body.scale.set(1.12, 0.86, 1.06); body.position.y = 1.32; body.castShadow = true; g.add(body);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.98, 24, 16), goldMat); head.position.set(0, 2.42, 0.12); head.castShadow = true; g.add(head);
-  const bump = new THREE.Mesh(new THREE.SphereGeometry(0.7, 18, 12), liteMat); bump.position.set(0, 3.02, -0.25); bump.scale.set(1.1, 0.7, 1.0); g.add(bump);
-  const bumpL = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 10), liteMat); bumpL.position.set(-1.05, 1.5, 0.72); g.add(bumpL);
-  const bumpR = new THREE.Mesh(new THREE.SphereGeometry(0.4, 14, 10), liteMat); bumpR.position.set(1.08, 1.42, 0.68); g.add(bumpR);
-  /* 얼굴: 반짝이는 검은 눈 2 + 흰 글린트 + 큼직한 미소 */
-  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x2a1c08, roughness: 0.25, metalness: 0.1 });
-  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), eyeMat); eyeL.position.set(-0.34, 2.62, 0.98); g.add(eyeL);
-  const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), eyeMat); eyeR.position.set(0.34, 2.62, 0.98); g.add(eyeR);
-  const glMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const glL = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), glMat); glL.position.set(-0.29, 2.69, 1.11); g.add(glL);
-  const glR = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), glMat); glR.position.set(0.39, 2.69, 1.11); g.add(glR);
-  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.045, 8, 16, Math.PI), eyeMat); mouth.rotation.z = Math.PI; mouth.position.set(0, 2.32, 1.02); g.add(mouth);
+  /* v121: 황금 보물 슬라임 = Quaternius Ultimate Monsters blob/pink_blob 황금 틴트(2.7m) + 보물 왕관 + 회전 코인 고리 + 황금 빛기둥 */
+  const mc = W.monClone('blob/pink_blob', { h: 2.7, tint: 0xffb81e, tintK: 0.88, emissive: 0x8a5200, emissiveI: 0.45, shadow: true });
+  if (!mc) return;
+  if (mc.acts.idle) mc.acts.idle.play();
+  const body = mc.group; g.add(body);
   /* 보물 왕관: 금띠 + 보석(빨강·파랑) + 뾰족 5개 */
-  const crown = new THREE.Group(); crown.position.set(0, 3.36, 0.02);
   const crownMat = new THREE.MeshStandardMaterial({ color: 0xffd94a, roughness: 0.22, metalness: 0.85, emissive: 0x6a3e00, emissiveIntensity: 0.5, side: THREE.DoubleSide });
+  const crown = new THREE.Group(); crown.position.set(0, 2.62, 0.12);
   const band = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.56, 0.24, 16, 1, true), crownMat); crown.add(band);
   for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; const sp2 = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.34, 6), crownMat); sp2.position.set(Math.cos(a) * 0.46, 0.26, Math.sin(a) * 0.46); crown.add(sp2); }
   const gemR = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), new THREE.MeshStandardMaterial({ color: 0xff4a6a, emissive: 0x8a1020, emissiveIntensity: 0.8, roughness: 0.2 })); gemR.position.set(0, 0.02, 0.5); crown.add(gemR);
@@ -447,15 +400,15 @@ function raidEnsureBuilt(){
   g.add(crown);
   /* 회전하는 황금 코인 고리 + 아래 발광 */
   const halo = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.07, 8, 44), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-  halo.rotation.x = Math.PI / 2; halo.position.y = 1.7; g.add(halo);
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffd45e, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.set(0, 1.8, 0); glow.scale.setScalar(7.2); g.add(glow);
+  halo.rotation.x = Math.PI / 2; halo.position.y = 1.5; g.add(halo);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffd45e, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.set(0, 1.5, 0); glow.scale.setScalar(7.2); g.add(glow);
   const tele = new THREE.Mesh(new THREE.RingGeometry(0.82, 1.0, 40), new THREE.MeshBasicMaterial({ color: 0xff6a3a, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); tele.rotation.x = -Math.PI / 2; tele.position.y = 0.08; tele.visible = false; g.add(tele);
   sc.add(g);
   /* 황금 빛기둥 (광장에서도 보이는 안내 기둥) */
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.95, 34, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd45e, transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false })); beam.position.y = 17; beam.visible = false; sc.add(beam);
   const beam2 = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.4, 34, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xffb02e, transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false })); beam2.position.y = 17; beam2.visible = false; sc.add(beam2);
   const ring = new THREE.Mesh(new THREE.RingGeometry(2.4, 3.2, 48), new THREE.MeshBasicMaterial({ color: 0xffd45e, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.07; ring.visible = false; sc.add(ring);
-  R.group = g; R.beam = beam; R.beam2 = beam2; R.ring = ring; R.parts = { body, head, bump, bumpL, bumpR, crown, halo, glow, tele, mats: [goldMat, liteMat] };
+  R.group = g; R.beam = beam; R.beam2 = beam2; R.ring = ring; R.mixer = mc.mixer; R.parts = { body, crown, halo, glow, tele, mats: mc.mats };
   let bn = document.getElementById('fieldRaidBanner');
   if (!bn) { bn = document.createElement('div'); bn.id = 'fieldRaidBanner'; bn.className = 'field-raid-banner'; bn.setAttribute('aria-live', 'polite'); (document.getElementById('hud') || document.body).appendChild(bn); }
   if (!bn._frbBound) { bn._frbBound = true; bn.addEventListener('click', function(e){ if (e.target && e.target.closest && e.target.closest('.frb-x')) { e.preventDefault(); e.stopPropagation(); raidBannerDismiss(); } }); }
@@ -624,7 +577,8 @@ function raidUpdate(dt, t){
   /* 점프 젤리 바운드 + 흔들림 */
   const hop = Math.abs(Math.sin(t * 3.2)) * 0.2; R.group.position.set(E.x, hop, E.z);
   const sc = 1 + 0.05 * Math.sin(t * 6.4);
-  R.parts.body.scale.set(1.12 * sc, 0.86 / sc, 1.06 * sc);
+  R.parts.body.scale.set(sc, 1 / sc, sc);
+  if (R.mixer) R.mixer.update(dt);
   /* 시간 초과 → 도망 */
   if (R.t >= R.dur) { raidEscape(); return; }
   /* 슬림 이벤트 배너 갱신 (0.25초) */

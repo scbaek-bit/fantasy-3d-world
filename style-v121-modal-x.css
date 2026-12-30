@@ -1,0 +1,120 @@
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=121 — 모달·시트·팝업 우상단 닫기 버튼 100% 통일 (#59832)
+   "닫기는 그냥 X 하나로" — 글자 0 · 표준 선형 ✕ 아이콘 단독 32×32px 원형
+   background #EAE6DF · stroke #3A3F45 · active #DDD7CD · border 0 · box-shadow none · backdrop-filter 없음 · aria-label="닫기" (js/petland-v121-ui.js)
+   — v114 36px 베이지 사각 ✕ · v120 텍스트 알약(← 닫기/← 광장으로) 위를 최종 덮는다 */
+
+html body {
+  --v121x-bg: #EAE6DF;
+  --v121x-bg-on: #DDD7CD;
+}
+
+/* 1) .v9 시트 헤더 닫기 (도감 · 가방 · 메뉴 · 오락실 허브 · 펫 상태 · 뽑기 · 월드맵 · 모험가 · 상점 · 멀티 · 서바이벌 출전/상점 · 여정 지도 · 결투장 리그 · 전체 메뉴) */
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal,#svPrepModal,#svShopModal,#v101Roadmap,#arenaForfeit,#dayReceipt,#titleResetConfirm,#resetConfirm) > .v9-sheet > .sheet-head > .v9-back,
+html body .v9-modal > .v9-sheet > .sheet-head > .v9-back,
+html body .v9-sheet > .sheet-head > .v9-back.v9-back,
+html body .v9-sheet > .sheet-head > .v9-back,
+html body #arenaUI #arenaLadder > .sheet-head > .v9-back,
+html body #hudMenu .hm-head > .v9-back {
+  position: absolute !important;
+  left: auto !important; right: 12px !important; top: 50% !important; transform: translateY(-50%) !important;
+  flex: 0 0 32px !important;
+  width: 32px !important; height: 32px !important;
+  min-width: 32px !important; min-height: 32px !important;
+  max-width: 32px !important; max-height: 32px !important;
+  padding: 0 !important; margin: 0 !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  border: 0 !important; border-radius: 999px !important;
+  background: var(--v121x-bg) !important; background-image: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  box-shadow: none !important;
+  color: transparent !important; text-shadow: none !important;
+  font-size: 0 !important; line-height: 0 !important; letter-spacing: 0 !important;
+  white-space: nowrap !important; overflow: hidden !important;
+  cursor: pointer !important; -webkit-tap-highlight-color: transparent !important;
+  z-index: 3 !important;
+}
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal,#svPrepModal,#svShopModal,#v101Roadmap,#arenaForfeit,#dayReceipt,#titleResetConfirm,#resetConfirm) > .v9-sheet > .sheet-head > .v9-back::before,
+html body .v9-modal > .v9-sheet > .sheet-head > .v9-back::before,
+html body .v9-sheet > .sheet-head > .v9-back.v9-back::before,
+html body .v9-sheet > .sheet-head > .v9-back::before,
+html body #arenaUI #arenaLadder > .sheet-head > .v9-back::before,
+html body #hudMenu .hm-head > .v9-back::before {
+  content: '' !important; display: block !important;
+  width: 14px !important; height: 14px !important; opacity: 1 !important;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6L6 18' fill='none' stroke='%233A3F45' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat !important;
+}
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal,#svPrepModal,#svShopModal,#v101Roadmap,#arenaForfeit,#dayReceipt,#titleResetConfirm,#resetConfirm) > .v9-sheet > .sheet-head > .v9-back::after,
+html body .v9-modal > .v9-sheet > .sheet-head > .v9-back::after,
+html body .v9-sheet > .sheet-head > .v9-back.v9-back::after,
+html body .v9-sheet > .sheet-head > .v9-back::after,
+html body #arenaUI #arenaLadder > .sheet-head > .v9-back::after,
+html body #hudMenu .hm-head > .v9-back::after { content: none !important; display: none !important; }
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal,#svPrepModal,#svShopModal,#v101Roadmap,#arenaForfeit,#dayReceipt,#titleResetConfirm,#resetConfirm) > .v9-sheet > .sheet-head > .v9-back:active,
+html body .v9-modal > .v9-sheet > .sheet-head > .v9-back:active,
+html body .v9-sheet > .sheet-head > .v9-back:active,
+html body #arenaUI #arenaLadder > .sheet-head > .v9-back:active,
+html body #hudMenu .hm-head > .v9-back:active { background: var(--v121x-bg-on) !important; }
+
+/* 헤더 우측 예약 폭 — 32px 닫기 버튼(12 + 32 + 8)과 제목 겹침 0 */
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal,#svPrepModal,#svShopModal,#v101Roadmap) > .v9-sheet > .sheet-head,
+html body #arenaUI #arenaLadder > .sheet-head { padding-right: 56px !important; }
+
+/* 2) JS 빌드 모달 · 오버레이 · 도움말 · 던전 지도 · 아쿠아 알까기/8인 방 · 스킬 교체 · 주사위 파크 · 랭킹 · 출석/패스 */
+html body #aquaEggModal#aquaEggModal .aeg-x.aeg-x,
+html body #aquaRoomModal#aquaRoomModal .aqr-x.aqr-x,
+html body #v105SkillSheet#v105SkillSheet .v105-ss-head > button,
+html body #dgMapPanel#dgMapPanel #dgMapClose#dgMapClose,
+html body #cplArcadePark#cplArcadePark .pk-x.pk-x,
+html body #cplRankSheet#cplRankSheet .cplrk-x.cplrk-x,
+html body #cplRetOverlay#cplRetOverlay .cpl-ret-close.cpl-ret-close,
+html body #arcadePlay#arcadePlay #m3HelpSheet#m3HelpSheet .m3-help-x.m3-help-x {
+  position: relative !important;
+  flex: 0 0 32px !important;
+  width: 32px !important; height: 32px !important;
+  min-width: 32px !important; min-height: 32px !important;
+  max-width: 32px !important; max-height: 32px !important;
+  padding: 0 !important; margin: 0 !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  border: 0 !important; border-radius: 999px !important;
+  background: var(--v121x-bg) !important; background-image: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  box-shadow: none !important;
+  color: transparent !important; text-shadow: none !important;
+  font-size: 0 !important; line-height: 0 !important; letter-spacing: 0 !important;
+  font-family: inherit !important; font-weight: 400 !important;
+  white-space: nowrap !important; overflow: hidden !important;
+  cursor: pointer !important; -webkit-tap-highlight-color: transparent !important;
+}
+html body #aquaEggModal#aquaEggModal .aeg-x.aeg-x::before,
+html body #aquaRoomModal#aquaRoomModal .aqr-x.aqr-x::before,
+html body #v105SkillSheet#v105SkillSheet .v105-ss-head > button::before,
+html body #dgMapPanel#dgMapPanel #dgMapClose#dgMapClose::before,
+html body #cplArcadePark#cplArcadePark .pk-x.pk-x::before,
+html body #cplRankSheet#cplRankSheet .cplrk-x.cplrk-x::before,
+html body #cplRetOverlay#cplRetOverlay .cpl-ret-close.cpl-ret-close::before,
+html body #arcadePlay#arcadePlay #m3HelpSheet#m3HelpSheet .m3-help-x.m3-help-x::before {
+  content: '' !important; display: block !important;
+  width: 14px !important; height: 14px !important; opacity: 1 !important;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6L6 18' fill='none' stroke='%233A3F45' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat !important;
+}
+html body #aquaEggModal#aquaEggModal .aeg-x.aeg-x::after,
+html body #aquaRoomModal#aquaRoomModal .aqr-x.aqr-x::after,
+html body #v105SkillSheet#v105SkillSheet .v105-ss-head > button::after,
+html body #dgMapPanel#dgMapPanel #dgMapClose#dgMapClose::after,
+html body #cplArcadePark#cplArcadePark .pk-x.pk-x::after,
+html body #cplRankSheet#cplRankSheet .cplrk-x.cplrk-x::after,
+html body #cplRetOverlay#cplRetOverlay .cpl-ret-close.cpl-ret-close::after,
+html body #arcadePlay#arcadePlay #m3HelpSheet#m3HelpSheet .m3-help-x.m3-help-x::after { content: none !important; display: none !important; }
+html body #aquaEggModal#aquaEggModal .aeg-x.aeg-x:active,
+html body #aquaRoomModal#aquaRoomModal .aqr-x.aqr-x:active,
+html body #v105SkillSheet#v105SkillSheet .v105-ss-head > button:active,
+html body #dgMapPanel#dgMapPanel #dgMapClose#dgMapClose:active,
+html body #cplArcadePark#cplArcadePark .pk-x.pk-x:active,
+html body #cplRankSheet#cplRankSheet .cplrk-x.cplrk-x:active,
+html body #cplRetOverlay#cplRetOverlay .cpl-ret-close.cpl-ret-close:active,
+html body #arcadePlay#arcadePlay #m3HelpSheet#m3HelpSheet .m3-help-x.m3-help-x:active { background: var(--v121x-bg-on) !important; }
+
+/* 던전 지도 헤더는 flex — 닫기 버튼을 오른쪽 끝으로 (dgm-head) */
+html body #dgMapPanel#dgMapPanel #dgMapClose#dgMapClose { margin: 0 0 0 auto !important; }

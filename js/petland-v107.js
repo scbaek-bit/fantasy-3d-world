@@ -13,12 +13,13 @@ const W = D.W, UI = D.UI || {};
 
 /* ================================================================ 1) 공룡 펫 6종 등록 (도감 24 → 30) */
 const DINO_DEFS = {
-  velociraptor:    { ko: '벨로시랩터',      rarity: 'rare',      elem: 'fire', role: '원거리', hint: '설원 주변 희귀 스폰 · 신비한 펫 알',         file: 'assets/pets/dinos/velociraptor.glb' },
-  triceratops:     { ko: '트리케라톱스',    rarity: 'rare',      elem: 'leaf', role: '탱커',   hint: '설원 주변 희귀 스폰 · 신비한 펫 알',         file: 'assets/pets/dinos/triceratops.glb' },
-  stegosaurus:     { ko: '스테고사우루스',  rarity: 'rare',      elem: 'leaf', role: '탱커',   hint: '설원 주변 희귀 스폰 · 신비한 펫 알',         file: 'assets/pets/dinos/stegosaurus.glb' },
-  parasaurolophus: { ko: '파라사우롤로푸스', rarity: 'rare',     elem: 'gold', role: '서포터', hint: '설원 주변 희귀 스폰 · 신비한 펫 알',         file: 'assets/pets/dinos/parasaurolophus.glb' },
-  trex:            { ko: '티라노사우루스',  rarity: 'legendary', elem: 'fire', role: '탱커',   hint: '설원 수호자 · 던전 보스 보상 · 신비한 펫 알', file: 'assets/pets/dinos/trex.glb' },
-  apatosaurus:     { ko: '아파토사우루스',  rarity: 'legendary', elem: 'moon', role: '서포터', hint: '설원·던전 보스 보상 · 신비한 펫 알',          file: 'assets/pets/dinos/apatosaurus.glb' }
+  /* v121: 공룡 펫 6종도 Quaternius Ultimate Monsters (flying 비행 몬스터 lite GLB) 로 교체 — ID·이름·도감 유지 */
+  velociraptor:    { ko: '벨로시랩터',      rarity: 'rare',      elem: 'fire', role: '원거리', hint: '설원 주변 희귀 스폰 · 신비한 펫 알',         mon: 'flying/glub' },
+  triceratops:     { ko: '트리케라톱스',    rarity: 'rare',      elem: 'leaf', role: '탱커',   hint: '설원 주변 희귀 스폰 · 신비한 펫 알',         mon: 'flying/goleling_evolved' },
+  stegosaurus:     { ko: '스테고사우루스',  rarity: 'rare',      elem: 'leaf', role: '탱커',   hint: '설원 주변 희귀 스폰 · 신비한 펫 알',         mon: 'flying/tribal' },
+  parasaurolophus: { ko: '파라사우롤로푸스', rarity: 'rare',     elem: 'gold', role: '서포터', hint: '설원 주변 희귀 스폰 · 신비한 펫 알',         mon: 'flying/squidle' },
+  trex:            { ko: '티라노사우루스',  rarity: 'legendary', elem: 'fire', role: '탱커',   hint: '설원 수호자 · 던전 보스 보상 · 신비한 펫 알', mon: 'flying/alpaking_evolved' },
+  apatosaurus:     { ko: '아파토사우루스',  rarity: 'legendary', elem: 'moon', role: '서포터', hint: '설원·던전 보스 보상 · 신비한 펫 알',          mon: 'flying/glub_evolved' }
 };
 D.DINO_KEYS = Object.keys(DINO_DEFS);
 D.DINO_RARE = ['velociraptor', 'triceratops', 'stegosaurus', 'parasaurolophus'];
@@ -27,10 +28,10 @@ if (D.PETS && D.PET_KEYS) {
   D.DINO_KEYS.forEach(k => {
     if (D.PETS[k]) return;
     const d = DINO_DEFS[k];
-    D.PETS[k] = { ko: d.ko, rarity: d.rarity, elem: d.elem, role: d.role, hint: d.hint, acquire: { type: 'dino' }, dino: true };
+    D.PETS[k] = { ko: d.ko, rarity: d.rarity, elem: d.elem, role: d.role, hint: d.hint, acquire: { type: 'dino' }, dino: true, mon: d.mon };
     D.PET_KEYS.push(k);
   });
-  D.PET_KEYS.forEach((k, i) => { const p = D.PETS[k]; if (!p) return; p.key = k; p.no = i + 1; if (p.dino) p.file = 'assets/pets/dinos/' + k + '.glb'; });
+  D.PET_KEYS.forEach((k, i) => { const p = D.PETS[k]; if (!p) return; p.key = k; p.no = i + 1; if (p.mon) p.file = 'assets/models/monsters/' + p.mon + '_lite.glb'; });
   D.PET_TOTAL = D.PET_KEYS.length;
   try { D.PET_VARIANT_TOTAL = D.PET_KEYS.length * ((D.PET_COLORS && D.PET_COLORS.length) || 6); } catch (e) {}
   if (Array.isArray(D.MILESTONES) && !D.MILESTONES.some(m => m.at === 30)) D.MILESTONES.push({ at: 30, text: '공룡 도감 마스터리 완성!', icon: 'crown' });
@@ -59,38 +60,6 @@ D.dinoGrant = function(rarOrder){
   try { D.save && D.save(); } catch (err) {}
   return { key: k, ent: e, dup: !!(e && e.dup), ko: D.PETS[k].ko };
 };
-
-/* ---- 공룡 GLB 애니메이션 클립 보정: W.makePet 은 idle/walk/run/dance 이름만 찾는다 → Attack/Jump 연결 ---- */
-if (typeof W.makePet === 'function' && !W._v107PetPatched) {
-  W._v107PetPatched = true;
-  const _makePet = W.makePet;
-  W.makePet = function(key, opt){
-    const api = _makePet.apply(this, arguments);
-    try {
-      if (api && api.mixer && D.PETS[key] && D.PETS[key].dino) {
-        const g = W.ASSETS && W.ASSETS.pets && W.ASSETS.pets[key];
-        const clips = (g && g.animations) || [];
-        const find = (re) => { for (let i = 0; i < clips.length; i++) if (re.test(clips[i].name)) return clips[i]; return null; };
-        const atk = find(/attack/i), jmp = find(/jump/i), run = find(/run/i);
-        if (atk && !api.actions.attack) api.actions.attack = api.mixer.clipAction(atk);
-        if (jmp) { if (!api.actions.dance) api.actions.dance = api.mixer.clipAction(jmp); if (!api.actions.cheer) api.actions.cheer = api.actions.dance; }
-        if (run && !api.actions.flee) api.actions.flee = api.mixer.clipAction(run);
-      }
-    } catch (e) {}
-    return api;
-  };
-}
-
-/* ---- 공룡 도감/보상 아이콘: 기본 포트레이트 리그(정면 2.35m 고정 카메라)는 긴 공룡 몸통이 잘리므로
-      전용 3/4 썸네일(assets/pets/dinos/thumb/*.webp — 같은 GLB 를 실제 렌더)을 사용 ---- */
-if (typeof W.portrait === 'function' && !W._v107PortraitPatched) {
-  W._v107PortraitPatched = true;
-  const _portrait = W.portrait;
-  W.portrait = function(key){
-    if (D.PETS && D.PETS[key] && D.PETS[key].dino) return 'assets/pets/dinos/thumb/' + key + '.webp';
-    return _portrait.apply(this, arguments);
-  };
-}
 
 /* ---- 던전 보스 보상: 첫 격파 = 공룡 1종 확정 / 이후 층 = 35% 확률로 공룡 알 (petland-data.js 무접촉 래퍼) ---- */
 if (typeof D.dungeonBossReward === 'function' && !D._v107DgPatched) {

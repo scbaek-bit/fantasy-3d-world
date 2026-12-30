@@ -1,10 +1,10 @@
 /* ================================================================
-   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=120 — 미니게임 뒤로가기 · 펼침 · 보조 버튼 슬림 1톤 통일
+   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=121 — 미니게임 뒤로가기 · 펼침 · 보조 버튼 슬림 1톤 통일
    승철님 피드백 (#59452)
    > "아니 미니게임들도 뒤로가기 펼침 다 과하게 커!! 색도 너무 과하고 녹아들어야지 다 흰색바탕에! 하아 ㅠㅠ"
 
    ■ 단독 신규 CSS 1개 — index.html 의 style-v118-hud-fix.css 다음 줄에 <link> 1줄로 붙인다.
-       <link rel="stylesheet" href="style-v120-minigame-slim.css?v=120">
+       <link rel="stylesheet" href="style-v120-minigame-slim.css?v=121">
    ■ 대상: 오락실 허브 · 펫 서바이벌 · 펫 러시 · 매치-3 · 타일 킹 · 3D 아쿠아 · 던전 · 결투장(아레나)
    ■ 규격 (전부 1톤 = rgba(16,24,32,.34/.30) + 흰색 글씨/선 + 그림자 0 + blur 6px):
      ① 뒤로가기 ← : 높이 32px · 알약/원형 · padding 0 10px · font 12px 800 · border 0 · box-shadow none
@@ -860,91 +860,52 @@ html body #arenaUI#arenaUI.v9-arena .arena-top {
 }
 
 /* ================================================================
-   ⑧ 모달 상단 뒤로가기 — 오락실 허브 · 펫 서바이벌 출전 · 강화 상점 · 미니게임 단계 지도 · 결투장 리그
-   v114 의 36×36 베이지 ✕ (font-size 0 + ::before X) → 32px rgba(16,24,32,.34) 흰 글씨 알약 "← …"
+   ⑧ 모달 우상단 닫기 — v121(#59832): 글자 0 · 표준 선형 ✕ 아이콘 단독 32×32px 원형으로 100% 통일
+   (v120 텍스트 알약 "← 광장으로 / ← 돌아가기 / ← 닫기" 폐기 — 닫기는 그냥 X 하나, 가장 흔한 표준 아이콘)
    ================================================================ */
 html body #arcadeHubModal#arcadeHubModal > .v9-sheet > .sheet-head > #arcadeClose#arcadeClose.v9-back,
-html body #arenaLadder#arenaLadder .sheet-head > #arenaClose#arenaClose.v9-back,
+html body #arenaLadder#arenaLadder > .sheet-head > #arenaClose#arenaClose.v9-back,
 html body #v101Roadmap#v101Roadmap > .v9-sheet.v101-rm-sheet > .sheet-head.v101-rm-head > .v9-back.v9-back,
 html body #svPrepModal#svPrepModal > .v9-sheet > .sheet-head > #svPrepClose#svPrepClose.v9-back,
 html body #svShopModal#svShopModal > .v9-sheet > .sheet-head > #svShopClose#svShopClose.v9-back {
-  flex: 0 0 auto !important;
-  width: auto !important;
-  height: var(--v120-pill-h) !important;
-  min-width: 0 !important;
-  min-height: var(--v120-pill-h) !important;
-  max-height: var(--v120-pill-h) !important;
-  padding: 0 10px !important;
-  margin: 0 !important;
-  box-sizing: border-box !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 3px !important;
-  border: 0 !important;
-  border-radius: 999px !important;
-  background: var(--v120-bg-back) !important;
-  background-image: none !important;
-  -webkit-backdrop-filter: var(--v120-blur) !important;
-  backdrop-filter: var(--v120-blur) !important;
+  position: absolute !important; left: auto !important; right: 12px !important; top: 50% !important; transform: translateY(-50%) !important;
+  flex: 0 0 32px !important; width: 32px !important; height: 32px !important;
+  min-width: 32px !important; min-height: 32px !important; max-width: 32px !important; max-height: 32px !important;
+  padding: 0 !important; margin: 0 !important; box-sizing: border-box !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  border: 0 !important; border-radius: 999px !important;
+  background: #EAE6DF !important; background-image: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   box-shadow: none !important;
-  color: var(--v120-ink) !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
-  font-family: var(--v120-font) !important;
-  font-size: 12px !important;
-  font-weight: 800 !important;
-  line-height: 1 !important;
-  letter-spacing: 0 !important;
-  white-space: nowrap !important;
-  overflow: visible !important;
-  cursor: pointer !important;
-  -webkit-tap-highlight-color: transparent !important;
+  color: transparent !important; text-shadow: none !important;
+  font-size: 0 !important; line-height: 0 !important; letter-spacing: 0 !important;
+  white-space: nowrap !important; overflow: hidden !important;
+  cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; z-index: 3 !important;
 }
 html body #arcadeHubModal#arcadeHubModal > .v9-sheet > .sheet-head > #arcadeClose#arcadeClose.v9-back::before,
-html body #arenaLadder#arenaLadder .sheet-head > #arenaClose#arenaClose.v9-back::before,
+html body #arenaLadder#arenaLadder > .sheet-head > #arenaClose#arenaClose.v9-back::before,
 html body #v101Roadmap#v101Roadmap > .v9-sheet.v101-rm-sheet > .sheet-head.v101-rm-head > .v9-back.v9-back::before,
 html body #svPrepModal#svPrepModal > .v9-sheet > .sheet-head > #svPrepClose#svPrepClose.v9-back::before,
 html body #svShopModal#svShopModal > .v9-sheet > .sheet-head > #svShopClose#svShopClose.v9-back::before {
-  content: none !important; /* v114 ✕ 글리프 제거 → 버튼 원래 텍스트 "← 광장으로 / ← 닫기 / ← 돌아가기" 노출 */
-  display: none !important;
-  background: none !important;
-}
-html body #arenaLadder#arenaLadder .sheet-head > #arenaClose#arenaClose.v9-back {
-  position: relative !important; /* 리그 헤드는 흐름 배치 — ::after 기준 */
+  content: '' !important; display: block !important; width: 14px !important; height: 14px !important;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6L6 18' fill='none' stroke='%233A3F45' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat !important;
 }
 html body #arcadeHubModal#arcadeHubModal > .v9-sheet > .sheet-head > #arcadeClose#arcadeClose.v9-back::after,
-html body #arenaLadder#arenaLadder .sheet-head > #arenaClose#arenaClose.v9-back::after,
+html body #arenaLadder#arenaLadder > .sheet-head > #arenaClose#arenaClose.v9-back::after,
 html body #v101Roadmap#v101Roadmap > .v9-sheet.v101-rm-sheet > .sheet-head.v101-rm-head > .v9-back.v9-back::after,
 html body #svPrepModal#svPrepModal > .v9-sheet > .sheet-head > #svPrepClose#svPrepClose.v9-back::after,
-html body #svShopModal#svShopModal > .v9-sheet > .sheet-head > #svShopClose#svShopClose.v9-back::after {
-  content: '' !important;
-  position: absolute !important;
-  inset: -6px !important;
-  display: block !important;
-  border-radius: 999px !important;
-  background: transparent !important;
-}
+html body #svShopModal#svShopModal > .v9-sheet > .sheet-head > #svShopClose#svShopClose.v9-back::after { content: none !important; display: none !important; }
 html body #arcadeHubModal#arcadeHubModal > .v9-sheet > .sheet-head > #arcadeClose#arcadeClose.v9-back:active,
-html body #arenaLadder#arenaLadder .sheet-head > #arenaClose#arenaClose.v9-back:active,
+html body #arenaLadder#arenaLadder > .sheet-head > #arenaClose#arenaClose.v9-back:active,
 html body #v101Roadmap#v101Roadmap > .v9-sheet.v101-rm-sheet > .sheet-head.v101-rm-head > .v9-back.v9-back:active,
 html body #svPrepModal#svPrepModal > .v9-sheet > .sheet-head > #svPrepClose#svPrepClose.v9-back:active,
-html body #svShopModal#svShopModal > .v9-sheet > .sheet-head > #svShopClose#svShopClose.v9-back:active {
-  background: var(--v120-bg-press) !important;
-  color: var(--v120-ink) !important;
-}
-/* 텍스트 알약(≈76px)이 제목과 겹치지 않게 우측 예약 폭 확보 */
-html body #arcadeHubModal#arcadeHubModal > .v9-sheet > .sheet-head {
-  padding-right: 96px !important;
-}
-html body #v101Roadmap#v101Roadmap > .v9-sheet.v101-rm-sheet > .sheet-head.v101-rm-head {
-  padding-right: 80px !important;
-}
-html body #svPrepModal#svPrepModal > .v9-sheet > .sheet-head {
-  padding-right: 90px !important;
-}
-html body #svShopModal#svShopModal > .v9-sheet > .sheet-head {
-  padding-right: 78px !important;
-}
+html body #svShopModal#svShopModal > .v9-sheet > .sheet-head > #svShopClose#svShopClose.v9-back:active { background: #DDD7CD !important; }
+/* 헤더 우측 예약 폭 — 32px 닫기 버튼(12 + 32 + 8)과 제목 겹침 0 */
+html body #arenaLadder#arenaLadder > .sheet-head { position: relative !important; padding-right: 52px !important; }
+html body #arcadeHubModal#arcadeHubModal > .v9-sheet > .sheet-head { padding-right: 56px !important; }
+html body #v101Roadmap#v101Roadmap > .v9-sheet.v101-rm-sheet > .sheet-head.v101-rm-head { padding-right: 56px !important; }
+html body #svPrepModal#svPrepModal > .v9-sheet > .sheet-head { padding-right: 56px !important; }
+html body #svShopModal#svShopModal > .v9-sheet > .sheet-head { padding-right: 56px !important; }
 
 /* 아쿠아 알까기 · 8인 방 모달 닫기 × — 36px 베이지 → 30px rgba(16,24,32,.34) 원 + 흰 ✕ */
 html body #aquaEggModal#aquaEggModal .aeg-x.aeg-x,

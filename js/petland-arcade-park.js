@@ -31,7 +31,7 @@
         플랫 × · 터치 44px+ · tabular-nums · 세로 선/갈색 네모 박스 0 · 3D 컬러 아이콘만 사용
 
    【index.html 1줄 통합】 (petland-haptics.js 다음 줄)
-     <script src="js/petland-arcade-park.js?v=120"></script>
+     <script src="js/petland-arcade-park.js?v=121"></script>
 
    【호출 예시】
      오락실 파크 열기      → CPL_PARK.open('dice')  ·  CPL_PARK.open('gacha')  ·  CPL_PARK.close()

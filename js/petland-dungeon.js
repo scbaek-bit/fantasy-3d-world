@@ -27,7 +27,7 @@ const ROOM_DEFS = [
   { id: 11, type: 'boss',     x: 0,   z: -84, r: 36, h: 22 }
 ];
 const ROOM_EDGES = [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5], [4, 6], [4, 7], [5, 7], [6, 8], [7, 9], [7, 10], [6, 10], [8, 11], [10, 11], [9, 11]];
-const ROOM_KO = { entry: '고대 입구', hall: '기둥 회랑', shrine: '빛의 제단', treasure: '보물 방', miniboss: '해골 대장의 방', boss: '수호자의 대성당', fountain: '회복의 샘' };
+const ROOM_KO = { entry: '고대 입구', hall: '기둥 회랑', shrine: '빛의 제단', treasure: '보물 방', miniboss: '정예 대장의 방', boss: '수호자의 대성당', fountain: '회복의 샘' };
 const ROOM_COL = { entry: '#b8a888', hall: '#8f9cb8', shrine: '#d8b878', treasure: '#d8b04a', miniboss: '#c0603a', boss: '#8a2f42', fountain: '#3fb6ff' };
 
 function generateDungeon(){
@@ -502,23 +502,27 @@ W.buildDungeonScene = function(){
 /* ---------------- 방별 스켈레톤 무리 ---------------- */
 /* v10.1: 기본 공격 3~4방 밸런스 + 역할별 예고 모션·링 크기·색 구분 */
 const MOB_ROLES = {
-  minion: { src: 'minion', ko: '해골 병사', hp: 36, spd: 2.6, dmg: 6, h: 1.4, teleT: 0.46, teleCol: 0xff4a3a, teleR: 1.9 },
-  warrior: { src: 'warrior', ko: '해골 전사', hp: 48, spd: 2.2, dmg: 9, h: 1.55, teleT: 0.56, teleCol: 0xff5a2a, teleR: 2.15 },
-  rogue: { src: 'rogue', ko: '해골 도적', hp: 40, spd: 3.1, dmg: 7, h: 1.45, teleT: 0.34, teleCol: 0xffd23a, teleR: 1.55 },
-  mage: { src: 'mage', ko: '해골 마법사', hp: 38, spd: 2.0, dmg: 8, h: 1.42, ranged: true, teleT: 0.66, teleCol: 0xa64dff, teleR: 2.6 },
-  elite: { src: 'warrior', ko: '붉은눈 정예 해골', hp: 96, spd: 2.4, dmg: 13, h: 2.1, elite: true, teleT: 0.72, teleCol: 0xff2a1a, teleR: 2.45 },
-  bomber: { src: 'minion', ko: '자폭 해골', hp: 26, spd: 3.4, dmg: 8, h: 1.28, teleT: 0.4, teleCol: 0xff8a2a, teleR: 1.7 }
+  /* v121: Quaternius Ultimate Monsters (CC0 1.0) — 해골·인물형 몹 100% 제거, manifest targetHeight 기준 (blob 1.4m · flying 1.5m · big 2.2m · 정예 2.8m) */
+  minion:  { src: 'blob/green_blob',        ko: '그린 블롭',   hp: 36, spd: 2.6, dmg: 6,  h: 1.4, teleT: 0.46, teleCol: 0xff4a3a, teleR: 1.9 },
+  warrior: { src: 'big/orc',                ko: '빅 오크',     hp: 48, spd: 2.2, dmg: 9,  h: 2.2, teleT: 0.56, teleCol: 0xff5a2a, teleR: 2.15 },
+  rogue:   { src: 'blob/ninja',             ko: '닌자 블롭',   hp: 40, spd: 3.1, dmg: 7,  h: 1.4, teleT: 0.34, teleCol: 0xffd23a, teleR: 1.55 },
+  mage:    { src: 'flying/squidle',         ko: '스퀴들 술사', hp: 38, spd: 2.0, dmg: 8,  h: 1.5, ranged: true, teleT: 0.66, teleCol: 0xa64dff, teleR: 2.6 },
+  elite:   { src: 'big/orc_skull',          ko: '붉은눈 오크 스컬', hp: 96, spd: 2.4, dmg: 13, h: 2.8, elite: true, teleT: 0.72, teleCol: 0xff2a1a, teleR: 2.45 },
+  bomber:  { src: 'blob/green_spiky_blob',  ko: '자폭 스파이키', hp: 26, spd: 3.4, dmg: 8,  h: 1.4, teleT: 0.4, teleCol: 0xff8a2a, teleR: 1.7 }
 };
-/* v78: 방 종류별 몬스터 모델 로스터 — 같은 역할(근접·도적·원거리·폭탄·정예)의 능력치는 그대로 두고 보유 3D 몬스터 팩(미스터리 7클래스)으로 겉모습만 방 테마에 맞게 교체 */
+/* v121: 방 종류별 몬스터 로스터 — 같은 역할(근접·도적·원거리·폭탄·정예)의 능력치는 그대로, 몬스터 모델만 방 테마별로 교체 */
 const ROOM_SRC = {
   entry:    { },
-  hall:     { warrior: 'druid', rogue: 'ninja', mage: 'witch' },
-  treasure: { warrior: 'paladin' },
-  shrine:   { rogue: 'ninja', mage: 'cleric' },
-  miniboss: { elite: 'blackknight' },
-  boss:     { warrior: 'vampire', rogue: 'ninja', mage: 'witch' },
-  fountain: { rogue: 'ninja', mage: 'cleric' }
+  hall:     { warrior: 'big/cactoro', rogue: 'blob/alien', mage: 'flying/ghost' },
+  treasure: { warrior: 'big/tribal' },
+  shrine:   { rogue: 'blob/orc', mage: 'flying/ghost_skull' },
+  miniboss: { elite: 'big/blue_demon' },
+  boss:     { warrior: 'big/monkroose', rogue: 'blob/yeti', mage: 'flying/ghost' },
+  fountain: { rogue: 'blob/cactoro', mage: 'flying/armabee_evolved' }
 };
+/* v121: 층 테마별 던전 보스 — Quaternius boss 모델 (거대 보스 스케일 유지 5.0m) */
+const DG_BOSS_BY_THEME = { stone: 'big/orc_skull', desert: 'big/mushroom_king', frost: 'big/yeti', swamp: 'blob/mushnub_evolved', volcano: 'big/demon', sky: 'flying/dragon_evolved' };
+function dgBossMon(){ const th = (G.theme && G.theme.key) || 'stone'; return DG_BOSS_BY_THEME[th] || 'big/orc_skull'; }
 /* v10.4: 던전 밸런스 — 일반 몹 3~4타 / 엘리트 6~8타 / 보스 15~25타 (현재 모험가 ATK 기준, 장비 강화로 한방 컷 되는 것 방지) */
 function dgHitDmg(){ try { const g = W.heroGear ? W.heroGear() : null; return Math.max(6, Math.round(((g && g.atk) || 12) * 1.05)); } catch (e) { return 13; } }
 function dgMobHpFor(role, base){ const d = dgHitDmg(); const hits = role === 'elite' ? 7 : role === 'warrior' ? 4 : role === 'rogue' ? 4 : role === 'mage' ? 3 : 3; return Math.round(Math.max(base, d * hits) * dgFloorMul()); } /* v84: 층 배율 */
@@ -542,36 +546,26 @@ function mobPlan(){
 }
 function svBuildMobs(sc){
   G.mobPool = [];
-  const bank = W.ASSETS.skeletons || {};
   const plan = mobPlan();
   plan.forEach((spec, idx) => {
-    const RT = MOB_ROLES[spec.role]; const fSrc = spec.src || RT.src; const gltf = (W.resolveFoeGltf ? W.resolveFoeGltf(fSrc) : null) || bank[RT.src] || bank.minion; if (!gltf) return;
+    const RT = MOB_ROLES[spec.role]; const fSrc = spec.src || RT.src;
     const group = new THREE.Group();
     let model, mixer, acts = {}, mats = [];
     try {
-      model = window.THREE.SkeletonUtils.clone(gltf.scene); model.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(model); const rawH = Math.max(0.01, box.max.y - box.min.y); const s = RT.h / rawH; model.scale.setScalar(s); model.position.y = -box.min.y * s;
-      model.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = false; if (o.material) { const mm = o.material.clone(); mm.userData = mm.userData || {}; if (RT.elite && mm.color) mm.color.lerp(new THREE.Color(0xff6a5a), 0.4); if (RT.elite && mm.emissive) { mm.emissive.setHex(0xaa1a1a); mm.emissiveIntensity = 0.8; } if (spec.role === 'mage' && mm.emissive) { mm.emissive.setHex(0x6a2aff); mm.emissiveIntensity = 0.7; } if (mm.envMapIntensity != null) mm.envMapIntensity = 0.6; o.material = mm; mats.push(mm); } } });
-      mixer = new THREE.AnimationMixer(model); const by = {};
-      if (gltf.animations && gltf.animations.length) (gltf.animations || []).forEach(c => by[c.name] = c);
-      else { /* v78: 클립 없는 미스터리 7클래스 — 해골 리그 클립을 같은 뼈 이름으로 바인딩 (회전 트랙만 · root/hips 제외) */
-        const shared = W.foeSharedClips ? W.foeSharedClips(model, bank.warrior || bank.minion) : {}; Object.keys(shared).forEach(k => { if (!by[k]) by[k] = shared[k]; }); }
-      /* v51(#48935): GLB 모션 다양화 — 역할별 공격 클립 3~4종 + 피격/구르기/이동 변주 */
-      const takeN = (names, once) => { for (const k of names) if (by[k]) { const a = mixer.clipAction(by[k]); if (once) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } else a.setLoop(THREE.LoopRepeat, Infinity); return a; } return null; };
-      acts.idle = takeN(['Idle', 'Walking_A']); acts.walk = takeN(['Walking_A', 'Running_A']); acts.run = takeN(['Running_A', 'Running_B', 'Walking_A']);
-      const _atkPool = spec.role === 'mage' ? ['Spellcast_Shoot', 'Spellcast_Raise', '1H_Melee_Attack_Chop'] : spec.role === 'rogue' ? ['1H_Melee_Attack_Stab', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Chop'] : (spec.role === 'elite' || spec.role === 'warrior') ? ['1H_Melee_Attack_Chop', '2H_Melee_Attack_Chop', '1H_Melee_Attack_Slice_Diagonal', '2H_Melee_Attack_Slice'] : ['1H_Melee_Attack_Chop', '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Stab'];
-      acts.atks = _atkPool.map(n => takeN([n], true)).filter(Boolean); if (!acts.atks.length) { const a = takeN(['1H_Melee_Attack_Chop', 'Spellcast_Shoot', 'Walking_A'], true); if (a) acts.atks = [a]; }
+      const mc = W.monClone(fSrc, {
+        h: RT.h, shadow: false, env: 0.6,
+        tint: spec.role === 'elite' ? 0xff6a5a : (spec.role === 'mage' ? 0xb06cff : (spec.role === 'bomber' ? 0xff5a2e : null)),
+        tintK: spec.role === 'elite' ? 0.32 : (spec.role === 'mage' ? 0.30 : (spec.role === 'bomber' ? 0.5 : 0)),
+        emissive: spec.role === 'elite' ? 0xaa1a1a : (spec.role === 'mage' ? 0x6a2aff : null),
+        emissiveI: spec.role === 'elite' ? 0.8 : (spec.role === 'mage' ? 0.7 : null)
+      });
+      if (!mc) return;
+      model = mc.model; mixer = mc.mixer; mats = mc.mats;
+      const A2 = mc.acts;
+      acts.idle = A2.idle; acts.walk = A2.walk || A2.idle; acts.run = A2.run || A2.walk || A2.idle;
+      acts.atks = [A2.atk, A2.cast].filter(Boolean); if (!acts.atks.length) acts.atks = [A2.idle].filter(Boolean);
       acts.atk = acts.atks[0] || acts.idle;
-      acts.hit = takeN(['Hit_A', 'Hit_B'], true); acts.dodge = takeN(['Dodge_Forward', 'Dodge_Backward'], true); acts.die = takeN(['Death_A'], true);
-      /* v78: 공유 클립 리그는 Idle 포즈 샘플링으로 스킨 키를 RT.h 에 정확히 맞춘다 (짜부·공중부양 방지) */
-      if (!(gltf.animations && gltf.animations.length) && acts.idle) {
-        try {
-          acts.idle.play(); const _v = new THREE.Vector3(); let yMin = 1e9, yMax = -1e9, cnt = 0;
-          for (let k6 = 0; k6 < 6; k6++) { mixer.update(0.12); model.updateMatrixWorld(true); model.traverse(o => { if ((o.isSkinnedMesh || o.isMesh) && o.geometry && o.visible !== false) { const pa = o.geometry.attributes && o.geometry.attributes.position; if (!pa) return; const step = Math.max(1, Math.floor(pa.count / 120)); for (let i = 0; i < pa.count; i += step) { _v.fromBufferAttribute(pa, i); try { if (o.isSkinnedMesh && o.boneTransform) o.boneTransform(i, _v); else if (o.isSkinnedMesh && o.applyBoneTransform) o.applyBoneTransform(i, _v); } catch (e) {} _v.applyMatrix4(o.matrixWorld); if (!isFinite(_v.y)) continue; if (_v.y < yMin) yMin = _v.y; if (_v.y > yMax) yMax = _v.y; cnt++; } } }); }
-          const hNow = yMax - yMin; if (cnt > 8 && isFinite(hNow) && hNow > 0.05) { const kk2 = RT.h / hNow; if (Math.abs(kk2 - 1) > 0.02) { const p0 = model.position.y; model.scale.multiplyScalar(kk2); model.position.y = kk2 * (p0 - yMin); model.updateMatrixWorld(true); } }
-          acts.idle.stop(); try { mixer.setTime(0); } catch (e) {}
-        } catch (e) {}
-      }
+      acts.hit = A2.hit; acts.dodge = A2.run || A2.walk || A2.hit; acts.die = A2.die;
       if (acts.idle) acts.idle.play();
       group.add(model);
     } catch (e) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.8, RT.h, 0.6), new THREE.MeshStandardMaterial({ color: 0xe8e4d8 })); m.position.y = RT.h / 2; group.add(m); model = m; }
@@ -597,34 +591,25 @@ function spawnMobsForRun(){
 /* ---------------- 보스 수호자 ---------------- */
 function makeBoss(){
   const room = G.rooms[11];
-  let group = new THREE.Group(), model = null, mats = [];
-  // skeleton_axe.glb contains the weapon only.
-  const gl = W.ASSETS.skeletons?.warrior || W.ASSETS.skeletons?.minion;
+  const group = new THREE.Group(); let model = null, mats = []; const actions = {};
+  /* v121: 던전 수호자 = Quaternius Ultimate Monsters 층 테마별 boss (big/mushroom_king · big/orc_skull · big/yeti · blob/mushnub_evolved · big/demon · flying/dragon_evolved) — 기존 거대 스케일 5.0m 유지 */
+  let mc = null;
+  try { mc = W.monClone(dgBossMon(), { h: 5.0, ground: true, shadow: false, tint: 0xd03a2a, tintK: 0.22, emissive: 0x2a0806, emissiveI: 0.35 }); } catch (e) { mc = null; }
   let mixer = null;
-  const actions = {};
-  if (gl) {
-    const o = W.cloneGltf(gl, { h: 5.3, center: true, shadow: false }); model = o.model; group.add(model);
-    const hand = model.getObjectByName('handslotr') || model.getObjectByName('handslot.r');
-    if (hand && W.ASSETS.skeleton) {
-      const axe = W.cloneGltf(W.ASSETS.skeleton, {shadow:false}).model;
-      axe.position.set(0,0,0);
-      hand.add(axe);
-    }
-    model.traverse(m => { if (m.isMesh) mats.push(m.material); });
-    mixer = new THREE.AnimationMixer(model);
-    for (const name of ['Idle','Running_A','1H_Melee_Attack_Chop','Hit_A']) {
-      const clip = gl.animations.find(c => c.name === name);
-      if (clip) actions[name] = mixer.clipAction(clip);
-    }
+  if (mc) {
+    model = mc.model; group.add(mc.group); mats = mc.mats; mixer = mc.mixer;
+    actions.Idle = mc.acts.idle; actions.Running_A = mc.acts.walk || mc.acts.run; actions['Running_B'] = mc.acts.run || mc.acts.walk;
+    actions['1H_Melee_Attack_Chop'] = mc.acts.atk; actions['Hit_A'] = mc.acts.hit; actions['Death_A'] = mc.acts.die;
+    if (actions.Idle) actions.Idle.play();
   } else {
     const m = new THREE.Mesh(new THREE.BoxGeometry(2.6, 5.0, 2.0), new THREE.MeshStandardMaterial({ color: 0xe8e4d8, roughness: 0.8 })); m.position.y = 2.5; group.add(m); model = m;
   }
   const bx = room.x, bz = room.z - 6;
   group.position.set(bx, 0, bz);
   G.scene.add(group);
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.vfxTex ? W.vfxTex('glow') : (W.ASSETS.vfx.light_01 || null), color: 0xff5a3a, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.set(0, 4.2, 0); glow.scale.setScalar(7.5); glow.material.opacity = 0.32; group.add(glow);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.vfxTex ? W.vfxTex('glow') : (W.ASSETS.vfx.light_01 || null), color: 0xff5a3a, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.set(0, 4.6, 0); glow.scale.setScalar(8.4); glow.material.opacity = 0.32; group.add(glow);
   const bhp = dgBossHpFor();
-  return { group, model, mixer, actions, x: bx, z: bz, homeX: bx, homeZ: bz, hp: bhp, maxHp: bhp, state: 'sleep', t: 0, tele: null, flashT: 0, alive: true, hitCd: 0, mats, range: 3.4, spd: 3.0, glow };
+  return { group, model, mixer, actions, x: bx, z: bz, homeX: bx, homeZ: bz, hp: bhp, maxHp: bhp, state: 'sleep', t: 0, tele: null, flashT: 0, alive: true, hitCd: 0, mats, range: 3.4, spd: 3.0, glow, mon: mc ? mc.id : null };
 }
 
 W.enterDungeon = function(floor, opt){
@@ -1043,7 +1028,7 @@ function dgStartBossIntro(G2){
   if (G2._bossIntroDone) return; G2._bossIntroDone = true;
   G2.bossIntro = { t: 0, dur: 1.9 };
   const fl = (G2.floor || 1);
-  dgBossBanner('해골 수호자', fl + '층 대성당 · 성역의 집행자', 'boss', 2400);
+  dgBossBanner(W.monName ? W.monName(dgBossMon()) : '수호자', fl + '층 대성당 · 성역의 집행자', 'boss', 2400);
   try { if (D.FX && D.FX.boom) D.FX.boom({ x: window.innerWidth / 2, y: window.innerHeight * 0.36, intensity: 0.7, color: '#F4B63F', kind: 'flare', sound: 'boom', spread: 0.55 }); } catch (e) {}
   try { if (D.Sakuga && G2.scene) D.Sakuga.play(G2.scene, 'ground_slam', { x: B.x, y: 1.4, z: B.z, pal: 'crimson_fury', size: 12 }); } catch (e) {}
   try { window.GameAudio && window.GameAudio.roar && window.GameAudio.roar(); } catch (e) {}
@@ -1429,7 +1414,7 @@ W.updateDungeon = function(dt, input){
               G2.facingLockT = Math.max(G2.facingLockT || 0, 0.9); /* v44(#47938): 피격이 시선을 뒤집지 못하게 */
               try { window.GameAudio && window.GameAudio.hurt && window.GameAudio.hurt(); } catch (e) {}
               if (G2.fx) G2.fx.burst(p.x, 1.25, p.z, { color: 0xffb0a0, count: 12, speed: 3.0, up: 2.0, size: 0.3, life: 0.4, tex: 'star_08' });
-              if (D.UI && D.UI.toast && Math.random() < 0.3) D.UI.toast('해골의 공격! HP -' + dd, 'warn');
+              if (D.UI && D.UI.toast && Math.random() < 0.3) D.UI.toast('몬스터의 공격! HP -' + dd, 'warn');
               if (p.hp <= 0) {
                 p.hp = p.maxHp; const en = G2.rooms[0]; p.x = en.x; p.z = en.z - 2; p.vx = 0; p.vz = 0; G2.roomNow = 0; p.jumpY = 0; p.jumpVy = 0; G2.combo = 0; G2.comboT = 0;
                 resetGuardian(G2.boss);

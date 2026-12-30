@@ -61,8 +61,8 @@ function rushPattern(R){
   if (rage) B.waveT = Math.min(B.waveT, 4.5 - R.stage * 0.05);
   if (warn && !B.warning) {
     if (R.fx) { R.fx.ring(B.x, B.z, { color: 0xff532b, r0: 4.2, r1: 0.6, life: 0.95, opacity: 1 }); R.fx.ring(B.x, B.z + 4, { color: 0xff2d3a, r0: 1.0, r1: 4.4, life: 0.55, opacity: 0.85 }); }
-    /* v104(#56440): T-Rex 돌진 예고 — 거대 '!' POP + 붉은 레인 스트립 */
-    try { if (window.CPL_POP && window.CPL_POP.show) window.CPL_POP.show('!', 'T-Rex 돌진 예고', 'boom', undefined, window.innerHeight * 0.34); } catch (e) {}
+    /* v121: 레드 데몬 돌진 예고 — 거대 '!' POP + 붉은 레인 스트립 */
+    try { if (window.CPL_POP && window.CPL_POP.show) window.CPL_POP.show('!', '레드 데몬 돌진 예고', 'boom', undefined, window.innerHeight * 0.34); } catch (e) {}
     try { if (navigator.vibrate && D.game && D.game.settings && D.game.settings.vibration !== false) navigator.vibrate(25); } catch (e) {}
   }
   /* 지면 돌진 레인 스트립 — 보스 위치에서 분대 앞까지 붉은 띠로 돌진 범위를 미리 보여 준다 */
@@ -149,7 +149,7 @@ function tickBars(){
         if (!elite && !damaged) continue;
         if (Math.hypot(e.x - S.player.x, e.z - S.player.z) > 22) continue;
         const pos = project(e.x, e.boss ? 3.35 : elite ? 2.05 : 1.7, e.z, cam);
-        pushBar(out, pos, e.hp, e.maxHp, e.boss ? 'boss' : elite ? 'elite' : 'mob', e.boss ? '거대 해골 왕' : elite ? '정예 해골' : (e.RT && e.RT.label) || '');
+        pushBar(out, pos, e.hp, e.maxHp, e.boss ? 'boss' : elite ? 'elite' : 'mob', e.boss ? '거대 오크 왕' : elite ? '정예 몬스터' : (e.RT && e.RT.label) || '');
         if (e.boss && !e._v96rage && e.hp / Math.max(1, e.maxHp) <= 0.5) { e._v96rage = true; try { e.spd *= 1.4; e._v96rageAt = S.t; } catch (er) {} rageBanner('보스 분노 폭주! 2페이즈'); }
         if (e.elite && !e._v96rage && e.hp / Math.max(1, e.maxHp) <= 0.45) { e._v96rage = true; try { e.spd *= 1.25; } catch (er) {} }
       }
@@ -167,12 +167,12 @@ function tickBars(){
         if (!pos) continue;
         if (!isB) { /* v100(#55693): 졸개 바끼리 뭉치지 않게 최소 간격(수평 30px·수직 10px) */ let crowd = false; for (let oi = 0; oi < out.length; oi++) { const o = out[oi]; if (o.kind === 'boss') continue; if (Math.abs(o.x - pos.x) < 30 && Math.abs(o.y - pos.y) < 10) { crowd = true; break; } } if (crowd) continue; }
         const _dko = (e.ep && e.ep.ko) || '';
-        pushBar(out, pos, e.hp, e.maxHp, isB ? 'elite' : 'mob', isB ? (e.elite ? '정예 ' + (_dko || '트리케라톱스') : (_dko || '트리케라톱스')) : '');
+        pushBar(out, pos, e.hp, e.maxHp, isB ? 'elite' : 'mob', isB ? (e.elite ? '정예 ' + (_dko || '빅 디노') : (_dko || '빅 디노')) : '');
       }
       if (B && B.alive) {
         const pos = project(B.x, RUSH_BOSS_BAR_Y, B.z, cam); /* v100(#55693): 균일 4.2× 거대 보스 머리 위 — 잘리지 않게 */
-        pushBar(out, pos, B.hp, B.maxHp, 'boss', B.warning ? '⚠ 돌진 준비' : '티라노사우루스 T-Rex');
-        if (!B._v96rage && B.hp / Math.max(1, B.maxHp) <= 0.5) { B._v96rage = true; rageBanner('T-Rex 분노! 2페이즈'); }
+        pushBar(out, pos, B.hp, B.maxHp, 'boss', B.warning ? '⚠ 돌진 준비' : '레드 데몬');
+        if (!B._v96rage && B.hp / Math.max(1, B.maxHp) <= 0.5) { B._v96rage = true; rageBanner('레드 데몬 분노! 2페이즈'); }
       }
     } else if (gid === 'dungeon' || (D.app && D.app.mode === 'dungeon')) {
       const st = W.dungeonState ? W.dungeonState() : null; const B = st && st.boss;
