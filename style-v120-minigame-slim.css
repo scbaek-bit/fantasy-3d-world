@@ -1,0 +1,1170 @@
+/* ================================================================
+   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=120 — 미니게임 뒤로가기 · 펼침 · 보조 버튼 슬림 1톤 통일
+   승철님 피드백 (#59452)
+   > "아니 미니게임들도 뒤로가기 펼침 다 과하게 커!! 색도 너무 과하고 녹아들어야지 다 흰색바탕에! 하아 ㅠㅠ"
+
+   ■ 단독 신규 CSS 1개 — index.html 의 style-v118-hud-fix.css 다음 줄에 <link> 1줄로 붙인다.
+       <link rel="stylesheet" href="style-v120-minigame-slim.css?v=120">
+   ■ 대상: 오락실 허브 · 펫 서바이벌 · 펫 러시 · 매치-3 · 타일 킹 · 3D 아쿠아 · 던전 · 결투장(아레나)
+   ■ 규격 (전부 1톤 = rgba(16,24,32,.34/.30) + 흰색 글씨/선 + 그림자 0 + blur 6px):
+     ① 뒤로가기 ← : 높이 32px · 알약/원형 · padding 0 10px · font 12px 800 · border 0 · box-shadow none
+     ② 펼침 ▾ · 도움말(?) · 음소거 · 보조 버튼 : 30~32px 슬림 원형/칩 · rgba(16,24,32,.30) · 흰색 선/글씨 · 그림자 0
+     ③ 미니게임 HUD 상단/하단의 큰 흰 박스·굵은 그림자(0 4px+) → 부드러운 반투명 톤 (타일킹 도구 4종·정보 칩 등)
+     ④ 터치 안정성 — 시각 크기는 슬림하되 ::after 히트 슬롭(-6~-7px)으로 최소 44px 탭 영역 확보
+   ■ 우선순위: 런타임 JS 가 나중에 주입하는 <style>(match3 v104·v112·v117 / tileking v104 / hub v117)의
+     !important 를 이겨야 해서, 셀렉터에 ID 를 반복(#arcadePlay#arcadePlay 등)해 특이도를 확보한다.
+        (전부 실제 DOM 에 존재하는 id/class — 이 파일 외 HTML·JS·기존 CSS 수정 0)
+   ================================================================ */
+
+:root {
+  --v120-ink: #FFFFFF;
+  --v120-ink-dim: rgba(255, 255, 255, .76);
+  --v120-bg-back: rgba(16, 24, 32, .34);
+  --v120-bg-aux: rgba(16, 24, 32, .30);
+  --v120-bg-press: rgba(16, 24, 32, .52);
+  --v120-blur: blur(6px);
+  --v120-pill-h: 32px;
+  --v120-aux-h: 30px;
+  --v120-font: 'Jalnan', 'yg-jalnan', '여기어때 잘난체', sans-serif;
+}
+
+/* ================================================================
+   ① 뒤로가기 ← — v59 초슬림 HUD 5종 공통 (서바이벌 · 러시 · 매치-3 · 타일 킹 · 아쿠아)
+   40×40 검정/흰색 원 → 32×32 rgba(16,24,32,.34) 반투명 원 + 흰 화살표
+   ================================================================ */
+html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud .v59-back {
+  left: 12px !important;
+  top: calc(var(--hud-r2) + 4px) !important; /* 40px 슬롯 줄(중심 +20)과 세로 중심 유지 */
+  width: var(--v120-pill-h) !important;
+  height: var(--v120-pill-h) !important;
+  min-width: var(--v120-pill-h) !important;
+  min-height: var(--v120-pill-h) !important;
+  max-width: var(--v120-pill-h) !important;
+  max-height: var(--v120-pill-h) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--v120-bg-back) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: var(--v120-blur) !important;
+  backdrop-filter: var(--v120-blur) !important;
+  box-shadow: none !important;
+  color: var(--v120-ink) !important;
+  text-shadow: none !important;
+  line-height: 0 !important;
+  overflow: visible !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  touch-action: manipulation !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud .v59-back svg {
+  width: 18px !important;
+  height: 18px !important;
+  display: block !important;
+  color: var(--v120-ink) !important;
+  filter: none !important;
+  transform: none !important;
+  pointer-events: none !important;
+}
+html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud .v59-back svg path {
+  stroke: currentColor !important;
+  stroke-width: 2.4 !important;
+}
+html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud .v59-back::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: -6px !important;
+  display: block !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud .v59-back:active {
+  transform: scale(.94) !important;
+  background: var(--v120-bg-press) !important;
+}
+/* 타일 킹 — pill 줄(26px) 아래 8px 행에서 ▾(v59-more)와 같은 top 으로 정렬 */
+html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud[data-game="tileking"] .v59-back {
+  top: calc(var(--hud-r1) + 26px + var(--hud-row-gap)) !important;
+}
+
+/* ================================================================
+   ② 펼침 ▾ (상세 정보 열기) — v59 초슬림 HUD 5종 공통
+   40×40 (매치3 36, 타일킹 흰 원) → 32×32 rgba(16,24,32,.30) 반투명 원 + 흰 꺾쇠
+   ※ .v59-slots 가 pointer-events:none 이라 상속으로 눌리지 않던 문제도 여기서 auto 로 고친다
+   ================================================================ */
+html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud .v59-more {
+  position: relative !important;
+  flex: 0 0 var(--v120-pill-h) !important;
+  width: var(--v120-pill-h) !important;
+  height: var(--v120-pill-h) !important;
+  min-width: var(--v120-pill-h) !important;
+  min-height: var(--v120-pill-h) !important;
+  max-width: var(--v120-pill-h) !important;
+  max-height: var(--v120-pill-h) !important;
+  padding: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--v120-bg-aux) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: var(--v120-blur) !important;
+  backdrop-filter: var(--v120-blur) !important;
+  box-shadow: none !important;
+  color: var(--v120-ink) !important;
+  text-shadow: none !important;
+  line-height: 0 !important;
+  overflow: visible !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  touch-action: manipulation !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud .v59-more svg {
+  width: 17px !important;
+  height: 17px !important;
+  display: block !important;
+  color: var(--v120-ink) !important;
+  filter: none !important;
+  transform: none !important;
+  pointer-events: none !important;
+}
+html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud .v59-more svg path {
+  stroke: currentColor !important;
+  stroke-width: 2.4 !important;
+}
+html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud .v59-more::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: -6px !important;
+  display: block !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud .v59-more:active {
+  transform: scale(.94) !important;
+  background: var(--v120-bg-press) !important;
+}
+/* 펫 러시 보스 등장 중에는 슬롯 줄이 숨겨지므로(arcade-play .rush-boss-on #v59Slots opacity 0) ▾ 도 탭 차단 */
+html body #arcadePlay#arcadePlay.rush-boss-on #v59Hud#v59Hud #v59Slots#v59Slots .v59-more {
+  pointer-events: none !important;
+}
+
+/* ================================================================
+   ③ 매치-3 — 하단 보조 줄(힌트 보기 · ? 도움말) · 동적 안내 알약 · 도움말 시트 닫기
+   딥틸 #0F766E 40px / 흰 원 40px → 32px · 30px rgba(16,24,32,.30) 슬림 칩
+   ================================================================ */
+html body #arcadePlay#arcadePlay #m3Actions#m3Actions #m3HintBtn#m3HintBtn {
+  width: auto !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  padding: 0 14px !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--v120-bg-aux) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: var(--v120-blur) !important;
+  backdrop-filter: var(--v120-blur) !important;
+  box-shadow: none !important;
+  color: var(--v120-ink) !important;
+  text-shadow: none !important;
+  font-family: var(--v120-font) !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body #arcadePlay#arcadePlay #m3Actions#m3Actions #m3HintBtn#m3HintBtn:active {
+  background: var(--v120-bg-press) !important;
+}
+html body #arcadePlay#arcadePlay #m3Actions#m3Actions #m3HelpBtn#m3HelpBtn {
+  position: relative !important;
+  width: var(--v120-aux-h) !important;
+  height: var(--v120-aux-h) !important;
+  min-width: var(--v120-aux-h) !important;
+  min-height: var(--v120-aux-h) !important;
+  max-width: var(--v120-aux-h) !important;
+  max-height: var(--v120-aux-h) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--v120-bg-aux) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: var(--v120-blur) !important;
+  backdrop-filter: var(--v120-blur) !important;
+  box-shadow: none !important;
+  color: var(--v120-ink) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
+  font-family: var(--v120-font) !important;
+  font-size: 14px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  overflow: visible !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body #arcadePlay#arcadePlay #m3Actions#m3Actions #m3HelpBtn#m3HelpBtn::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: -7px !important; /* 30 + 14 = 44px 탭 영역 */
+  display: block !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+html body #arcadePlay#arcadePlay #m3Actions#m3Actions #m3HelpBtn#m3HelpBtn:active {
+  background: var(--v120-bg-press) !important;
+}
+html body #arcadePlay#arcadePlay #match3Hud#match3Hud #m3Hint#m3Hint {
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 4px 12px !important;
+  box-sizing: border-box !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--v120-bg-back) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: var(--v120-blur) !important;
+  backdrop-filter: var(--v120-blur) !important;
+  box-shadow: none !important;
+  color: var(--v120-ink) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
+  font-family: var(--v120-font) !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+}
+html body #arcadePlay#arcadePlay #m3HelpSheet#m3HelpSheet .m3-help-x.m3-help-x {
+  position: relative !important;
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  max-width: 28px !important;
+  max-height: 28px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--v120-bg-aux) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: var(--v120-blur) !important;
+  backdrop-filter: var(--v120-blur) !important;
+  box-shadow: none !important;
+  color: var(--v120-ink) !important;
+  text-shadow: none !important;
+  font-family: var(--v120-font) !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  overflow: visible !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body #arcadePlay#arcadePlay #m3HelpSheet#m3HelpSheet .m3-help-x.m3-help-x::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: -8px !important; /* 28 + 16 = 44px */
+  display: block !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+
+/* ================================================================
+   ④ 일시정지 메뉴 · 상세 정보 드로어 (#arcadePause.v59m · #v59InfoDrawer)
+   ← 누르면 열리는 펼침 메뉴: 40px 노란 X·초록 그라데이션·두꺼운 그림자 → 30px 반투명 + 차분한 단색
+   ================================================================ */
+html body #v59InfoDrawer#v59InfoDrawer .v59-info-close {
+  position: relative !important;
+  flex: 0 0 var(--v120-aux-h) !important;
+  width: var(--v120-aux-h) !important;
+  height: var(--v120-aux-h) !important;
+  min-width: var(--v120-aux-h) !important;
+  min-height: var(--v120-aux-h) !important;
+  max-width: var(--v120-aux-h) !important;
+  max-height: var(--v120-aux-h) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--v120-bg-aux) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: var(--v120-blur) !important;
+  backdrop-filter: var(--v120-blur) !important;
+  box-shadow: none !important;
+  color: var(--v120-ink) !important;
+  line-height: 0 !important;
+  overflow: visible !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body #v59InfoDrawer#v59InfoDrawer .v59-info-close svg {
+  width: 16px !important;
+  height: 16px !important;
+  display: block !important;
+  color: var(--v120-ink) !important;
+  filter: none !important;
+  transform: rotate(180deg) !important;
+}
+html body #v59InfoDrawer#v59InfoDrawer .v59-info-close svg path {
+  stroke: currentColor !important;
+  stroke-width: 2.4 !important;
+}
+html body #v59InfoDrawer#v59InfoDrawer .v59-info-close::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: -7px !important;
+  display: block !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+html body #v59InfoDrawer#v59InfoDrawer .v59-info-close:active {
+  background: var(--v120-bg-press) !important;
+}
+
+/* 한 줄 보조 버튼(다시 도전 · 소리 끄기) — 42px → 32px 반투명 칩 */
+html body #arcadePause#arcadePause.v59m .v59m-act {
+  position: relative !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  padding: 0 8px !important;
+  box-sizing: border-box !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--v120-bg-aux) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: var(--v120-blur) !important;
+  backdrop-filter: var(--v120-blur) !important;
+  box-shadow: none !important;
+  color: var(--v120-ink) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
+  font-family: var(--v120-font) !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  overflow: visible !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body #arcadePause#arcadePause.v59m .v59m-act img {
+  width: 18px !important;
+  height: 18px !important;
+}
+html body #arcadePause#arcadePause.v59m .v59m-act::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: -6px !important;
+  display: block !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+html body #arcadePause#arcadePause.v59m .v59m-act:active {
+  background: var(--v120-bg-press) !important;
+}
+
+/* 계속하기 · 나가기 — 초록 그라데이션 + 0 4px 0 립 + 0 8px 18px 그림자 → 차분한 단색 1톤 */
+html body #arcadePause#arcadePause.v59m > button.v59m-go,
+html body #v59InfoDrawer#v59InfoDrawer .v59-info-resume {
+  height: 42px !important;
+  min-height: 42px !important;
+  max-height: 42px !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: #0F766E !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: #FFFFFF !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  font-family: var(--v120-font) !important;
+  font-size: 14px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+}
+html body #arcadePause#arcadePause.v59m > button.v59m-go:active,
+html body #v59InfoDrawer#v59InfoDrawer .v59-info-resume:active {
+  transform: none !important;
+  background: #0B5F59 !important;
+  box-shadow: none !important;
+}
+html body #arcadePause#arcadePause.v59m > button.v59m-leave,
+html body #arcadePause#arcadePause.v59m > button.v59m-leave[data-aqua="1"] {
+  height: 42px !important;
+  min-height: 42px !important;
+  max-height: 42px !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: rgba(255, 255, 255, .10) !important;
+  background-image: none !important;
+  color: var(--v120-ink) !important;
+  box-shadow: none !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
+  font-family: var(--v120-font) !important;
+  font-size: 14px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+}
+html body #arcadePause#arcadePause.v59m > button.v59m-leave:active,
+html body #arcadePause#arcadePause.v59m > button.v59m-leave[data-aqua="1"]:active {
+  background: rgba(255, 255, 255, .18) !important;
+}
+
+/* 상세 드로어의 성장 강화 구매 칩 — 노란 그라데이션 → 32px 반투명 칩 */
+html body #arcadePause#arcadePause.v59m .v59m-buy,
+html body #v59InfoDrawer#v59InfoDrawer .v59m-buy {
+  position: relative !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  padding: 0 10px 0 6px !important;
+  box-sizing: border-box !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--v120-bg-aux) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: var(--v120-blur) !important;
+  backdrop-filter: var(--v120-blur) !important;
+  box-shadow: none !important;
+  color: var(--v120-ink) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
+  font-family: var(--v120-font) !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  overflow: visible !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body #arcadePause#arcadePause.v59m .v59m-buy img,
+html body #v59InfoDrawer#v59InfoDrawer .v59m-buy img {
+  width: 18px !important;
+  height: 18px !important;
+}
+html body #arcadePause#arcadePause.v59m .v59m-buy.can,
+html body #v59InfoDrawer#v59InfoDrawer .v59m-buy.can {
+  background: var(--v120-bg-back) !important;
+  background-image: none !important;
+  border: 0 !important;
+  color: var(--v120-ink) !important;
+  box-shadow: none !important;
+}
+html body #arcadePause#arcadePause.v59m .v59m-buy:disabled,
+html body #v59InfoDrawer#v59InfoDrawer .v59m-buy:disabled {
+  opacity: .5 !important;
+}
+html body #arcadePause#arcadePause.v59m .v59m-buy::after,
+html body #v59InfoDrawer#v59InfoDrawer .v59m-buy::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: -5px !important;
+  display: block !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+
+/* ================================================================
+   ⑤ 타일 킹 — 상단 흰색 정보 칩 + 하단 흰색 원형 도구 4종 (46px · 0 3px 10px 그림자)
+   → rgba(16,24,32,.34/.30) 반투명 1톤 · 도구 32px 원형 · 그림자 0 · 라벨은 기존 숨김 유지
+   ================================================================ */
+html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud[data-game="tileking"] .v59-chip {
+  border: 0 !important;
+  background: var(--v120-bg-back) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: var(--v120-blur) !important;
+  backdrop-filter: var(--v120-blur) !important;
+  box-shadow: none !important;
+}
+html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud[data-game="tileking"] .v59-chip em {
+  color: var(--v120-ink-dim) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
+}
+html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud[data-game="tileking"] .v59-chip b {
+  color: var(--v120-ink) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
+}
+/* 하단 도구 4종 — 46px 흰 원 → 32px 반투명 원형 버튼 (간격 12px · 히트 슬롭 포함 44px) */
+html body #arcadePlay#arcadePlay.v59 #tileHud#tileHud .v96-tkitems {
+  gap: 12px !important;
+}
+html body #arcadePlay#arcadePlay.v59 #tileHud#tileHud .v96-tkbtn {
+  position: relative !important;
+  flex: 0 0 var(--v120-pill-h) !important;
+  width: var(--v120-pill-h) !important;
+  min-width: var(--v120-pill-h) !important;
+  max-width: var(--v120-pill-h) !important;
+  height: var(--v120-pill-h) !important;
+  min-height: var(--v120-pill-h) !important;
+  max-height: var(--v120-pill-h) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: var(--v120-bg-aux) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: var(--v120-blur) !important;
+  backdrop-filter: var(--v120-blur) !important;
+  box-shadow: none !important;
+  color: var(--v120-ink) !important;
+  opacity: 1 !important;
+  overflow: visible !important;
+  cursor: pointer !important;
+  touch-action: manipulation !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body #arcadePlay#arcadePlay.v59 #tileHud#tileHud .v96-tkbtn::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: -6px !important;
+  display: block !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+}
+html body #arcadePlay#arcadePlay.v59 #tileHud#tileHud .v96-tkbtn .tk-ico {
+  width: 22px !important;
+  height: 22px !important;
+  flex: 0 0 22px !important;
+}
+html body #arcadePlay#arcadePlay.v59 #tileHud#tileHud .v96-tkbtn .tk-ico img.tk-img {
+  width: 22px !important;
+  height: 22px !important;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .35)) !important;
+}
+html body #arcadePlay#arcadePlay.v59 #tileHud#tileHud .v96-tkbtn i {
+  top: -3px !important;
+  right: -4px !important;
+  min-width: 16px !important;
+  height: 16px !important;
+  line-height: 16px !important;
+  padding: 0 3px !important;
+  border: 0 !important;
+  background: rgba(16, 24, 32, .60) !important;
+  color: #FFFFFF !important;
+  box-shadow: none !important;
+  font: 900 10px/1 var(--v120-font) !important;
+}
+html body #arcadePlay#arcadePlay.v59 #tileHud#tileHud .v96-tkbtn.on {
+  background: var(--v120-bg-press) !important;
+  background-image: none !important;
+  border: 0 !important;
+  color: var(--v120-ink) !important;
+  box-shadow: none !important;
+}
+html body #arcadePlay#arcadePlay.v59 #tileHud#tileHud .v96-tkbtn.on i {
+  background: #FFFFFF !important;
+  color: #1E2230 !important;
+}
+html body #arcadePlay#arcadePlay.v59 #tileHud#tileHud .v96-tkbtn.off {
+  opacity: .4 !important;
+  filter: none !important;
+}
+html body #arcadePlay#arcadePlay.v59 #tileHud#tileHud .v96-tkbtn:active {
+  background: var(--v120-bg-press) !important;
+}
+
+/* ================================================================
+   ⑥ 3D 아쿠아 — 하단 보조 버튼 2종 (알까기 · 아쿠아 방) 44px 검정 알약 → 32px 반투명 칩
+   ================================================================ */
+html body #arcadePlay#arcadePlay.v59 #aquaHud#aquaHud #aquaRoomBtn#aquaRoomBtn,
+html body #arcadePlay#arcadePlay.v59 #aquaHud#aquaHud #aquaEggBtn#aquaEggBtn {
+  position: relative !important;
+  height: var(--v120-pill-h) !important;
+  min-height: var(--v120-pill-h) !important;
+  max-height: var(--v120-pill-h) !important;
+  padding: 0 10px !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--v120-bg-aux) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: var(--v120-blur) !important;
+  backdrop-filter: var(--v120-blur) !important;
+  box-shadow: none !important;
+  color: var(--v120-ink) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
+  font-family: var(--v120-font) !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  touch-action: manipulation !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body #arcadePlay#arcadePlay.v59 #aquaHud#aquaHud #aquaRoomBtn#aquaRoomBtn::after,
+html body #arcadePlay#arcadePlay.v59 #aquaHud#aquaHud #aquaEggBtn#aquaEggBtn::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: -6px !important;
+  display: block !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+html body #arcadePlay#arcadePlay.v59 #aquaHud#aquaHud #aquaRoomBtn#aquaRoomBtn:active,
+html body #arcadePlay#arcadePlay.v59 #aquaHud#aquaHud #aquaEggBtn#aquaEggBtn:active {
+  background: var(--v120-bg-press) !important;
+}
+html body #arcadePlay#arcadePlay.v59 #aquaHud#aquaHud #aquaRoomBtn#aquaRoomBtn img.aqr-3d {
+  width: 18px !important;
+  height: 18px !important;
+  flex: 0 0 18px !important;
+}
+html body #arcadePlay#arcadePlay.v59 #aquaHud#aquaHud #aquaEggBtn#aquaEggBtn span.egg-ico {
+  width: 18px !important;
+  height: 18px !important;
+  flex: 0 0 18px !important;
+}
+html body #arcadePlay#arcadePlay.v59 #aquaHud#aquaHud #aquaEggBtn#aquaEggBtn span.egg-ico img {
+  width: 18px !important;
+  height: 18px !important;
+  filter: none !important;
+}
+html body #arcadePlay#arcadePlay.v59 #aquaHud#aquaHud #aquaEggBtn#aquaEggBtn em {
+  color: var(--v120-ink-dim) !important;
+  font-size: 11px !important;
+}
+/* 알까기 버튼(32px)이 방 버튼(32px) 위로 8px 간격 — 70 → 58 */
+html body #arcadePlay#arcadePlay.v59 #aquaHud#aquaHud #aquaEggBar#aquaEggBar {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 58px) !important;
+}
+
+/* ================================================================
+   ⑦ 던전 · 결투장(아레나) — ← 나가기 · 지도 닫기 · 연승 칩
+   ================================================================ */
+html body #dungeonUI#dungeonUI #dungeonExit#dungeonExit.v9-back {
+  position: relative !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  height: var(--v120-pill-h) !important;
+  min-height: var(--v120-pill-h) !important;
+  max-height: var(--v120-pill-h) !important;
+  padding: 0 10px !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--v120-bg-back) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: var(--v120-blur) !important;
+  backdrop-filter: var(--v120-blur) !important;
+  box-shadow: none !important;
+  color: var(--v120-ink) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
+  font-family: var(--v120-font) !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body #dungeonUI#dungeonUI #dungeonExit#dungeonExit.v9-back::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: -6px !important;
+  display: block !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+html body #dungeonUI#dungeonUI #dungeonExit#dungeonExit.v9-back:active {
+  background: var(--v120-bg-press) !important;
+}
+/* 던전 지도 모달 닫기 × — 36px 베이지 → 30px 반투명 원 + 흰 ✕ */
+html body #dgMapPanel#dgMapPanel #dgMapClose#dgMapClose {
+  position: relative !important;
+  width: var(--v120-aux-h) !important;
+  height: var(--v120-aux-h) !important;
+  min-width: var(--v120-aux-h) !important;
+  min-height: var(--v120-aux-h) !important;
+  max-width: var(--v120-aux-h) !important;
+  max-height: var(--v120-aux-h) !important;
+  padding: 0 !important;
+  margin: 0 0 0 auto !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--v120-bg-back) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: var(--v120-blur) !important;
+  backdrop-filter: var(--v120-blur) !important;
+  box-shadow: none !important;
+  color: var(--v120-ink) !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  overflow: visible !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body #dgMapPanel#dgMapPanel #dgMapClose#dgMapClose::before {
+  content: '' !important;
+  display: block !important;
+  width: 13px !important;
+  height: 13px !important;
+  opacity: 1 !important;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11' fill='none' stroke='%23FFFFFF' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat !important;
+}
+html body #dgMapPanel#dgMapPanel #dgMapClose#dgMapClose::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: -7px !important;
+  display: block !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+html body #dgMapPanel#dgMapPanel #dgMapClose#dgMapClose:active {
+  background: var(--v120-bg-press) !important;
+}
+
+/* 결투장 ← 나가기 — 웜크림 36px 알약 → 32px rgba(16,24,32,.34) 반투명 알약 */
+html body #arenaUI#arenaUI.v9-arena #arenaExit#arenaExit {
+  height: var(--v120-pill-h) !important;
+  min-height: var(--v120-pill-h) !important;
+  max-height: var(--v120-pill-h) !important;
+  padding: 0 10px !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--v120-bg-back) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: var(--v120-blur) !important;
+  backdrop-filter: var(--v120-blur) !important;
+  box-shadow: none !important;
+  color: var(--v120-ink) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
+  font-family: var(--v120-font) !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body #arenaUI#arenaUI.v9-arena #arenaExit#arenaExit::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: -6px !important;
+  display: block !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+html body #arenaUI#arenaUI.v9-arena #arenaExit#arenaExit:active {
+  background: var(--v120-bg-press) !important;
+  color: var(--v120-ink) !important;
+}
+/* 연승 도전 ×1 — 같은 상단 줄의 웜크림 36px 알약 → 같은 32px 반투명 알약 */
+html body #arenaUI#arenaUI.v9-arena #arenaStreak#arenaStreak {
+  height: var(--v120-pill-h) !important;
+  min-height: var(--v120-pill-h) !important;
+  max-height: var(--v120-pill-h) !important;
+  padding: 0 10px !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--v120-bg-back) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: var(--v120-blur) !important;
+  backdrop-filter: var(--v120-blur) !important;
+  box-shadow: none !important;
+  color: var(--v120-ink) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
+  font-family: var(--v120-font) !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+html body #arenaUI#arenaUI.v9-arena #arenaStreak#arenaStreak::before {
+  width: 14px !important;
+  height: 14px !important;
+  filter: none !important;
+}
+html body #arenaUI#arenaUI.v9-arena #arenaStreak#arenaStreak.hot {
+  background: rgba(15, 118, 110, .62) !important;
+  background-image: none !important;
+  color: var(--v120-ink) !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+html body #arenaUI#arenaUI.v9-arena .arena-top {
+  top: calc(var(--ar-top) + 40px) !important; /* 36 → 32px 알약 높이에 맞춰 4px 당김 */
+}
+
+/* ================================================================
+   ⑧ 모달 상단 뒤로가기 — 오락실 허브 · 펫 서바이벌 출전 · 강화 상점 · 미니게임 단계 지도 · 결투장 리그
+   v114 의 36×36 베이지 ✕ (font-size 0 + ::before X) → 32px rgba(16,24,32,.34) 흰 글씨 알약 "← …"
+   ================================================================ */
+html body #arcadeHubModal#arcadeHubModal > .v9-sheet > .sheet-head > #arcadeClose#arcadeClose.v9-back,
+html body #arenaLadder#arenaLadder .sheet-head > #arenaClose#arenaClose.v9-back,
+html body #v101Roadmap#v101Roadmap > .v9-sheet.v101-rm-sheet > .sheet-head.v101-rm-head > .v9-back.v9-back,
+html body #svPrepModal#svPrepModal > .v9-sheet > .sheet-head > #svPrepClose#svPrepClose.v9-back,
+html body #svShopModal#svShopModal > .v9-sheet > .sheet-head > #svShopClose#svShopClose.v9-back {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  height: var(--v120-pill-h) !important;
+  min-width: 0 !important;
+  min-height: var(--v120-pill-h) !important;
+  max-height: var(--v120-pill-h) !important;
+  padding: 0 10px !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--v120-bg-back) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: var(--v120-blur) !important;
+  backdrop-filter: var(--v120-blur) !important;
+  box-shadow: none !important;
+  color: var(--v120-ink) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
+  font-family: var(--v120-font) !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body #arcadeHubModal#arcadeHubModal > .v9-sheet > .sheet-head > #arcadeClose#arcadeClose.v9-back::before,
+html body #arenaLadder#arenaLadder .sheet-head > #arenaClose#arenaClose.v9-back::before,
+html body #v101Roadmap#v101Roadmap > .v9-sheet.v101-rm-sheet > .sheet-head.v101-rm-head > .v9-back.v9-back::before,
+html body #svPrepModal#svPrepModal > .v9-sheet > .sheet-head > #svPrepClose#svPrepClose.v9-back::before,
+html body #svShopModal#svShopModal > .v9-sheet > .sheet-head > #svShopClose#svShopClose.v9-back::before {
+  content: none !important; /* v114 ✕ 글리프 제거 → 버튼 원래 텍스트 "← 광장으로 / ← 닫기 / ← 돌아가기" 노출 */
+  display: none !important;
+  background: none !important;
+}
+html body #arenaLadder#arenaLadder .sheet-head > #arenaClose#arenaClose.v9-back {
+  position: relative !important; /* 리그 헤드는 흐름 배치 — ::after 기준 */
+}
+html body #arcadeHubModal#arcadeHubModal > .v9-sheet > .sheet-head > #arcadeClose#arcadeClose.v9-back::after,
+html body #arenaLadder#arenaLadder .sheet-head > #arenaClose#arenaClose.v9-back::after,
+html body #v101Roadmap#v101Roadmap > .v9-sheet.v101-rm-sheet > .sheet-head.v101-rm-head > .v9-back.v9-back::after,
+html body #svPrepModal#svPrepModal > .v9-sheet > .sheet-head > #svPrepClose#svPrepClose.v9-back::after,
+html body #svShopModal#svShopModal > .v9-sheet > .sheet-head > #svShopClose#svShopClose.v9-back::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: -6px !important;
+  display: block !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+html body #arcadeHubModal#arcadeHubModal > .v9-sheet > .sheet-head > #arcadeClose#arcadeClose.v9-back:active,
+html body #arenaLadder#arenaLadder .sheet-head > #arenaClose#arenaClose.v9-back:active,
+html body #v101Roadmap#v101Roadmap > .v9-sheet.v101-rm-sheet > .sheet-head.v101-rm-head > .v9-back.v9-back:active,
+html body #svPrepModal#svPrepModal > .v9-sheet > .sheet-head > #svPrepClose#svPrepClose.v9-back:active,
+html body #svShopModal#svShopModal > .v9-sheet > .sheet-head > #svShopClose#svShopClose.v9-back:active {
+  background: var(--v120-bg-press) !important;
+  color: var(--v120-ink) !important;
+}
+/* 텍스트 알약(≈76px)이 제목과 겹치지 않게 우측 예약 폭 확보 */
+html body #arcadeHubModal#arcadeHubModal > .v9-sheet > .sheet-head {
+  padding-right: 96px !important;
+}
+html body #v101Roadmap#v101Roadmap > .v9-sheet.v101-rm-sheet > .sheet-head.v101-rm-head {
+  padding-right: 80px !important;
+}
+html body #svPrepModal#svPrepModal > .v9-sheet > .sheet-head {
+  padding-right: 90px !important;
+}
+html body #svShopModal#svShopModal > .v9-sheet > .sheet-head {
+  padding-right: 78px !important;
+}
+
+/* 아쿠아 알까기 · 8인 방 모달 닫기 × — 36px 베이지 → 30px rgba(16,24,32,.34) 원 + 흰 ✕ */
+html body #aquaEggModal#aquaEggModal .aeg-x.aeg-x,
+html body #aquaRoomModal#aquaRoomModal .aqr-x.aqr-x {
+  position: relative !important;
+  width: var(--v120-aux-h) !important;
+  height: var(--v120-aux-h) !important;
+  min-width: var(--v120-aux-h) !important;
+  min-height: var(--v120-aux-h) !important;
+  max-width: var(--v120-aux-h) !important;
+  max-height: var(--v120-aux-h) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--v120-bg-back) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: var(--v120-blur) !important;
+  backdrop-filter: var(--v120-blur) !important;
+  box-shadow: none !important;
+  color: var(--v120-ink) !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  overflow: visible !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body #aquaEggModal#aquaEggModal .aeg-x.aeg-x::before,
+html body #aquaRoomModal#aquaRoomModal .aqr-x.aqr-x::before {
+  content: '' !important;
+  display: block !important;
+  width: 13px !important;
+  height: 13px !important;
+  opacity: 1 !important;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11' fill='none' stroke='%23FFFFFF' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat !important;
+}
+html body #aquaEggModal#aquaEggModal .aeg-x.aeg-x::after,
+html body #aquaRoomModal#aquaRoomModal .aqr-x.aqr-x::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: -7px !important;
+  display: block !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+html body #aquaEggModal#aquaEggModal .aeg-x.aeg-x:active,
+html body #aquaRoomModal#aquaRoomModal .aqr-x.aqr-x:active {
+  background: var(--v120-bg-press) !important;
+}
+
+/* ================================================================
+   ⑨ 오락실 허브 — 상단 보조 2버튼 · 카드 [지도] · 하단 보조 4버튼
+   웜크림/흰색 42~46px 박스 → 32px rgba(16,24,32,.30) 슬림 칩 + 흰 글씨
+   ================================================================ */
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .v98-toprow {
+  gap: 12px !important; /* 히트 슬롭(-6px) 끼리 겹침 0 */
+}
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .v98-toprow .v98-top-btn {
+  position: relative !important;
+  height: var(--v120-pill-h) !important;
+  min-height: var(--v120-pill-h) !important;
+  max-height: var(--v120-pill-h) !important;
+  padding: 0 10px !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  gap: 6px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--v120-bg-aux) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: var(--v120-blur) !important;
+  backdrop-filter: var(--v120-blur) !important;
+  box-shadow: none !important;
+  color: var(--v120-ink) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  overflow: visible !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .v98-toprow .v98-top-btn::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: -6px !important;
+  display: block !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .v98-toprow .v98-top-btn .v117-die {
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  flex: 0 0 18px !important;
+  filter: none !important;
+}
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .v98-toprow .v98-top-btn > img {
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  flex: 0 0 18px !important;
+}
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .v98-toprow .v98-top-btn:active {
+  background: var(--v120-bg-press) !important;
+  color: var(--v120-ink) !important;
+}
+
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-map-btn {
+  position: relative !important;
+  align-self: center !important;
+  height: var(--v120-pill-h) !important;
+  min-height: var(--v120-pill-h) !important;
+  max-height: var(--v120-pill-h) !important;
+  padding: 0 6px !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  gap: 4px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--v120-bg-aux) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: var(--v120-blur) !important;
+  backdrop-filter: var(--v120-blur) !important;
+  box-shadow: none !important;
+  color: var(--v120-ink) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  overflow: visible !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-map-btn::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: -6px !important;
+  display: block !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-map-btn .v117-mapico {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+}
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-map-btn:active {
+  background: var(--v120-bg-press) !important;
+  color: var(--v120-ink) !important;
+}
+
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub #v96HubBar#v96HubBar .v96-hubbtns {
+  gap: 12px !important; /* 히트 슬롭(-6px) 끼리 겹침 0 */
+}
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub #v96HubBar#v96HubBar .v96-hbtn {
+  position: relative !important;
+  height: var(--v120-pill-h) !important;
+  min-height: var(--v120-pill-h) !important;
+  max-height: var(--v120-pill-h) !important;
+  padding: 0 8px !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  gap: 4px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--v120-bg-aux) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: var(--v120-blur) !important;
+  backdrop-filter: var(--v120-blur) !important;
+  box-shadow: none !important;
+  color: var(--v120-ink) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  overflow: visible !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub #v96HubBar#v96HubBar .v96-hbtn::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: -6px !important;
+  display: block !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub #v96HubBar#v96HubBar .v96-hbtn svg {
+  width: 16px !important;
+  height: 16px !important;
+  color: var(--v120-ink) !important;
+}
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub #v96HubBar#v96HubBar .v96-hbtn:active {
+  background: var(--v120-bg-press) !important;
+  color: var(--v120-ink) !important;
+}
+
+/* ================================================================
+   ⑩ 좁은 화면(≤360px) — 알약 글씨/여백 미세 조정 (겹침 0 · 말줄임 0)
+   ================================================================ */
+@media (max-width: 360px) {
+  html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .v98-toprow .v98-top-btn {
+    padding: 0 8px !important;
+    font-size: 11.5px !important;
+    gap: 5px !important;
+  }
+  html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub #v96HubBar#v96HubBar .v96-hbtn {
+    padding: 0 6px !important;
+    font-size: 11px !important;
+  }
+  html body #arenaUI#arenaUI.v9-arena #arenaExit#arenaExit,
+  html body #arenaUI#arenaUI.v9-arena #arenaStreak#arenaStreak,
+  html body #dungeonUI#dungeonUI #dungeonExit#dungeonExit.v9-back {
+    padding: 0 9px !important;
+    font-size: 11.5px !important;
+  }
+}
