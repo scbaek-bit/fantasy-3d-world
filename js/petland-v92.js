@@ -551,6 +551,13 @@ function gachaRender(){
   const chest = $('#gachaChest'); if (chest) chest.classList.toggle('opening', GACHA.busy);
 }
 UI.openGacha = function(){
+  /* v135: 보물 뽑기 단일 경로 = V96.openGacha(10×·보석·천장·확률표·치비 아이콘 무대) — 구 1×/5× 렌더 경로는 폴백으로만 남김 */
+  if (window.V96 && typeof V96.openGacha === 'function') {
+    V96.openGacha();
+    nav.push('gacha', () => { try { V96.skipGacha && V96.skipGacha(); } catch (e) {} UI._rawCloseGacha(); });
+    try { Sfx().open && Sfx().open(); } catch (e) {}
+    return;
+  }
   UI.renderMenu && 0; gachaRender();
   const m = $('#gachaModal'); if (m) { m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); }
   nav.push('gacha', () => UI._rawCloseGacha());
