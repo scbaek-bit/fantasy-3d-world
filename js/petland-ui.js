@@ -383,11 +383,12 @@ UI.renderArenaBattle = function(full){
   });
   const stEl = $('#arenaStreak'); if (stEl) { const st = D.game.streak || 0; const m = Math.min(3, Math.max(1, st + 1)); stEl.textContent = st > 0 ? ('연승 ×' + st + ' → 승리 시 ×' + m) : '연승 도전 ×1'; stEl.classList.toggle('hot', st >= 2); }
   const rb = $('#arenaRushCd'); if (rb) { const att = Ar.fighters.find(f => f.side === 'p' && !f.ko); const sig = att ? D.signatureOf(att.ent) : null; rb.textContent = Ar.rushCd > 0 ? Ar.rushCd.toFixed(1) + 's' : (sig && sig.unlocked ? sig.name + '!' : '준비!'); }
-  const hc = $('#arenaHealCnt'); if (hc) hc.textContent = Ar.heals + ' / ' + Ar.maxHeals;
+  /* v119: 간식·교체 = 본게임 세로 퀵슬롯(아이콘 + 우하단 ×N 배지)과 1:1 — 글자 알약 제거 */
+  const hc = $('#arenaHealCnt'); if (hc) hc.textContent = '×' + Ar.heals;
   const sb = $('#arenaSwapCnt'); if (sb) sb.textContent = Ar.bench.length ? Ar.bench.length + ' 대기' : (Ar.mode === 3 ? '없음' : '없음');
   const bR = $('#arenaRush'); if (bR) { bR.disabled = Ar.rushCd > 0 || Ar.state !== 'fight'; bR.classList.toggle('ready', Ar.rushCd <= 0 && Ar.state === 'fight'); }
   const bH = $('#arenaHeal'); if (bH) { bH.disabled = Ar.heals <= 0 || Ar.state !== 'fight'; }
-  const bS = $('#arenaSwap'); if (bS) { bS.disabled = Ar.swapCd > 0 || Ar.state !== 'fight' || !Ar.bench.length; const hint = $('#arenaSwapHint'); if (hint) { let adv = false; if (Ar.bench.length && Ar.fighters.some(f => f.side === 'e' && !f.ko)) { const foes = Ar.fighters.filter(f => f.side === 'e' && !f.ko); adv = Ar.bench.map(D.petByUid).filter(Boolean).some(e => foes.some(fo => D.elemVs(D.PETS[e.key].elem, D.PETS[fo.key].elem) > 1.05)); } hint.textContent = adv ? '유리!' : (Ar.bench.length ? Ar.bench.length + ' 대기' : '없음'); /* v89: 54px 원형 버튼 안 3줄 꺾임('유리한/친구 대/기!') → 1줄 짧은 라벨 */ hint.classList.toggle('adv', adv); } }
+  const bS = $('#arenaSwap'); if (bS) { bS.disabled = Ar.swapCd > 0 || Ar.state !== 'fight' || !Ar.bench.length; const hint = $('#arenaSwapHint'); if (hint) { let adv = false; if (Ar.bench.length && Ar.fighters.some(f => f.side === 'e' && !f.ko)) { const foes = Ar.fighters.filter(f => f.side === 'e' && !f.ko); adv = Ar.bench.map(D.petByUid).filter(Boolean).some(e => foes.some(fo => D.elemVs(D.PETS[e.key].elem, D.PETS[fo.key].elem) > 1.05)); } hint.textContent = '×' + Ar.bench.length; /* v119: 수량 배지 ×N — 유리 여부는 배지 색(adv)으로만 */ hint.classList.toggle('adv', adv); } }
 };
 UI.showArenaResult = function(res, st, _now){
   const Ar = W.arena; const cup = D.CUP_BY_ID[res.cup];

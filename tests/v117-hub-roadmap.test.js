@@ -315,7 +315,7 @@ ok(exists('assets/items/p1/wooden-chest.webp'), 'locked chest icon exists');
 const bgMap = { arche: '', aqua: 'aquarium.webp', survival: 'survival.webp', rush: 'rush.webp', match3: 'match3.webp', tileking: 'tileking.webp' };
 ['aqua', 'survival', 'rush', 'match3', 'tileking'].forEach(gid => {
   const o = V101.roadmapHtml(gid);
-  const want = V98.THEMES[gid].bg + '?v=118';
+  const want = V98.THEMES[gid].bg + '?v=119';
   eq(o.html.split(want).length - 1, 6, gid + ': roadmap bg = theme bg × 6 chapters');
   ok(o.html.indexOf('volcano') < 0 && o.html.indexOf('desert_') < 0 && o.html.indexOf('smith') < 0, gid + ': roadmap has no volcano/desert props');
 });
@@ -359,7 +359,7 @@ Object.keys(playExpect).forEach(gid => {
   mb.click();
   const mm = doc.getElementById('v101Roadmap');
   ok(!!mm && mm.classList.contains('open'), gid + ': 지도 opens roadmap');
-  const bgWant = V98.THEMES[gid].bg + '?v=118';
+  const bgWant = V98.THEMES[gid].bg + '?v=119';
   eq(doc.getElementById('v101RmBody').innerHTML.split(bgWant).length - 1, 6, gid + ': roadmap uses its own theme bg');
   mm.classList.remove('open'); mm.setAttribute('aria-hidden', 'true');
 });

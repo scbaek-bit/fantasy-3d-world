@@ -11,7 +11,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=118'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=119'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -776,7 +776,8 @@ UI.maybeStartVip = function(force){
   if (!force && Math.random() > 0.7) return null;
   const v = D.vipStart(); if (W.cafeVipSpawn) W.cafeVipSpawn();
   if (W.cafe.fx) { const pos = W.cafeVipPos(); if (pos) W.cafe.fx.ring(pos.x, pos.z, { color: 0xffd45e, r0: 0.3, r1: 3.0, life: 0.8 }); }
-  UI.toast('깜짝 VIP 손님! ' + v.name + ' — ' + D.DISHES[v.dish].ko + ' ' + v.need + '접시를 ' + v.time + '초 안에 대접하세요!', 'good');
+  /* v119: 카페 토스트는 하단 슬림 배너(1줄) — 1~2줄로 간결하게 */
+  UI.toast('VIP ' + v.name + ' · ' + D.DISHES[v.dish].ko + ' ' + v.served + '/' + v.need + ' (' + Math.round(v.time) + '초)', 'good');
   return v;
 };
 

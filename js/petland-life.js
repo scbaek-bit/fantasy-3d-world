@@ -712,6 +712,15 @@ const CT3_ART = {
   spd: (typeof SHOP_DISH_FB !== 'undefined' && SHOP_DISH_FB.moon) || 'assets/artpack/rig/cream_bowl.webp',
   candy: 'assets/minigames/v100-extra/item-evo-candy.png'
 };
+/* v119: 카드 아이콘 = 실제 게임 3D 음식 썸네일(bakeThumbs 'dish:*') 우선 · 황금버거는 🍔 로 일치 */
+function ct3IconHtml(kind){
+  if (kind === 'atk' || kind === 'spd') {
+    let t = ''; try { t = (W.assetThumb && W.assetThumb('dish:' + (kind === 'atk' ? 'golden' : 'moon'))) || ''; } catch (e) {}
+    if (t) return '<img class="ct3-ic" src="' + t + '" alt="" draggable="false">';
+  }
+  if (kind === 'atk') return '<span class="ct3-ic ct3-emoji" aria-hidden="true">🍔</span>';
+  return '<img class="ct3-ic" src="' + (CT3_ART[kind] || '') + '" alt="" draggable="false">';
+}
 function ct3Store(){
   const g = D.game; if (!g.cafeBuff || typeof g.cafeBuff !== 'object') g.cafeBuff = { atkUntil: 0, spdUntil: 0 };
   const b = g.cafeBuff;
@@ -722,9 +731,10 @@ function ct3Store(){
 W.cafeBuffLeft = function(kind){ try { const b = ct3Store(); return Math.max(0, (b[kind + 'Until'] || 0) - Date.now()); } catch (e) { return 0; } };
 W.cafeBuffOn = function(kind){ return W.cafeBuffLeft(kind) > 0; };
 function ct3Fmt(ms){ const s = Math.max(1, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
-function ct3Grant(kind){
+function ct3Grant(kind, mul){
   const b = ct3Store(); const key = kind + 'Until'; const now = Date.now();
-  b[key] = Math.min(now + CT3_MS * 2, Math.max(now, b[key] || 0) + CT3_MS); // 최대 2회분(6분)까지 누적
+  const dur = Math.round(CT3_MS * (typeof mul === 'number' && mul > 0 ? mul : 1)); // v119: 요리 타이밍 등급 배율(완벽 1.5 · 좋아 1 · 살짝 탐 0.5)
+  b[key] = Math.min(now + Math.max(CT3_MS * 2, dur * 2), Math.max(now, b[key] || 0) + dur); // 최대 2회분(6분)까지 누적
   try { D.save && D.save(); } catch (e) {}
   ct3Tick(true);
   return b[key] - now;
@@ -796,23 +806,25 @@ function ct3Tick(force){
 function ct3Style(){
   if (typeof document === 'undefined' || !document.createElement || document.getElementById('ct3Style')) return;
   const css = [
-    '#cafeTop3{ position:absolute; left:12px; right:12px; top:calc(env(safe-area-inset-top,0px) + 146px); z-index:74; display:none; flex-direction:column; gap:6px; padding:8px 9px 9px; border-radius:18px; background:#FAF8F4; box-shadow:0 6px 18px rgba(24,44,42,.14); pointer-events:auto; }',
+    '#cafeTop3{ position:absolute; left:12px; right:12px; top:calc(env(safe-area-inset-top,0px) + 146px); z-index:74; display:none; flex-direction:column; gap:6px; padding:8px 8px 9px; border-radius:18px; background:#FAF8F4; box-shadow:0 6px 18px rgba(24,44,42,.14); pointer-events:auto; }',
     'body.mode-cafe #cafeTop3{ display:flex; }',
     'body.cafe-editing #cafeTop3{ display:none !important; }',
     '#cafeTop3 .ct3-h{ display:flex; align-items:center; gap:6px; min-height:20px; }',
     '#cafeTop3 .ct3-h > b{ flex:none; font-size:12px; font-weight:800; color:#0F766E; }',
     '#cafeTop3 .ct3-h > span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; font-weight:600; color:#6E787C; }',
     '#cafeTop3 .ct3-more{ flex:none; font-size:12px; font-weight:800; color:#0F766E; background:#E6F5F3; border:0; border-radius:999px; padding:4px 9px; min-height:26px; }',
-    '#cafeTop3 .ct3-row{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; }',
-    '#cafeTop3 .ct3-card{ display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 5px 7px; border:0; border-radius:14px; background:#fff; box-shadow:0 2px 6px rgba(24,44,42,.10); color:#232B2E; font-family:inherit; }',
+    '#cafeTop3 .ct3-row{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.28fr) minmax(0,1fr); gap:4px; }',
+    '#cafeTop3 .ct3-card{ display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 4px 7px; border:0; border-radius:14px; background:#fff; box-shadow:0 2px 6px rgba(24,44,42,.10); color:#232B2E; font-family:inherit; }',
     '#cafeTop3 .ct3-card.on{ box-shadow:inset 0 0 0 1.6px #0F766E, 0 2px 6px rgba(24,44,42,.12); }',
     '#cafeTop3 .ct3-card:active{ transform:translateY(1px); }',
     '#cafeTop3 .ct3-ic{ width:30px; height:30px; object-fit:contain; display:block; }',
+    '#cafeTop3 .ct3-ic.ct3-emoji{ display:flex; align-items:center; justify-content:center; font-size:25px; line-height:30px; }',
     '#cafeTop3 .ct3-name{ font-size:12px; font-weight:800; color:#232B2E; white-space:nowrap; }',
-    '#cafeTop3 .ct3-badge{ width:100%; min-height:30px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.25; font-weight:700; color:#0F766E; background:#E6F5F3; border-radius:8px; padding:2px 4px; word-break:keep-all; }',
+    '#cafeTop3 .ct3-badge{ width:100%; min-height:32px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.22; font-weight:700; color:#0F766E; background:#E6F5F3; border-radius:8px; padding:2px 2px; word-break:keep-all; letter-spacing:-.1px; }',
+    '#cafeTop3 .ct3-badge em{ font-style:normal; white-space:nowrap; }',
     '#cafeTop3 .ct3-card.atk .ct3-badge{ color:#B4520A; background:#FFF1E2; }',
     '#cafeTop3 .ct3-card.candy .ct3-badge{ color:#7A5C00; background:#FFF7DE; }',
-    '#cafeTop3 .ct3-act{ font-size:12px; font-weight:700; color:#6E787C; white-space:nowrap; }',
+    '#cafeTop3 .ct3-act{ font-size:11.5px; font-weight:700; color:#6E787C; white-space:nowrap; letter-spacing:-.2px; }',
     '#cafeTop3 .ct3-card.off .ct3-act{ color:#9AA3A6; }',
     /* VIP 손님 카드가 떠 있을 때는 아래로 비켜 겹침 0 */
     '#cafeTop3.vip{ top:calc(env(safe-area-inset-top,0px) + 208px); }',
@@ -840,21 +852,21 @@ function ct3Render(){
   const atkL = W.cafeBuffLeft('atk'), spdL = W.cafeBuffLeft('spd');
   const dG = (g.dishes && g.dishes.golden) || 0, dM = (g.dishes && g.dishes.moon) || 0;
   const coins = g.coins || 0, treats = g.treats || 0;
-  const html = '<div class="ct3-h"><b>오늘의 인기 3</b><span>손님 팁 → 진화 사탕 · 먹이면 바로 전투 버프</span>' +
+  const html = '<div class="ct3-h"><b>오늘의 인기 3</b><span>손님 대접 → 전투 버프</span>' +
     '<button type="button" class="ct3-more" id="cafeTop3More" aria-expanded="' + (TOP3.open ? 'true' : 'false') + '">' + (TOP3.open ? '전체 메뉴 접기 ▴' : '전체 메뉴 보기 ▾') + '</button></div>' +
     '<div class="ct3-row">' +
-      '<button type="button" class="ct3-card atk' + (atkL > 0 ? ' on' : '') + (dG > 0 ? '' : ' off') + '" data-top3="atk" aria-label="황금버거 먹이기 · 전투 공격 +20% 3분">' +
-        '<img class="ct3-ic" src="' + CT3_ART.atk + '" alt="" draggable="false"><b class="ct3-name">황금버거</b>' +
-        '<span class="ct3-badge">' + (atkL > 0 ? '공격 +20% · ' + ct3Fmt(atkL) + ' 남음' : '전투 공격 +20% · 3분') + '</span>' +
-        '<span class="ct3-act">' + (dG > 0 ? '먹이기 · 보유 ' + dG : '상점에서 구매') + '</span></button>' +
-      '<button type="button" class="ct3-card spd' + (spdL > 0 ? ' on' : '') + (dM > 0 ? '' : ' off') + '" data-top3="spd" aria-label="달빛 수프 먹이기 · 이동 +12% 쿨타임 -10% 3분">' +
-        '<img class="ct3-ic" src="' + CT3_ART.spd + '" alt="" draggable="false"><b class="ct3-name">달빛 수프</b>' +
-        '<span class="ct3-badge">' + (spdL > 0 ? '이동 +12% · ' + ct3Fmt(spdL) + ' 남음' : '이동 +12% · 쿨타임 -10% (3분)') + '</span>' +
-        '<span class="ct3-act">' + (dM > 0 ? '먹이기 · 보유 ' + dM : '상점에서 구매') + '</span></button>' +
+      '<button type="button" class="ct3-card atk' + (atkL > 0 ? ' on' : '') + (dG > 0 ? '' : ' off') + '" data-top3="atk" aria-label="황금버거 요리 대접 · 전투 공격 +20% 3분">' +
+        ct3IconHtml('atk') + '<b class="ct3-name">황금버거</b>' +
+        '<span class="ct3-badge">' + (atkL > 0 ? '<em>공격 +20% · ' + ct3Fmt(atkL) + ' 남음</em>' : '<em>공격 +20% · 3분</em>') + '</span>' +
+        '<span class="ct3-act">' + (dG > 0 ? '대접하기 · 보유 ' + dG : '상점에서 구매') + '</span></button>' +
+      '<button type="button" class="ct3-card spd' + (spdL > 0 ? ' on' : '') + (dM > 0 ? '' : ' off') + '" data-top3="spd" aria-label="달빛 수프 요리 대접 · 이동 +12% 쿨타임 -10% 3분">' +
+        ct3IconHtml('spd') + '<b class="ct3-name">달빛 수프</b>' +
+        '<span class="ct3-badge">' + (spdL > 0 ? '<em>이동 +12% · ' + ct3Fmt(spdL) + ' 남음</em>' : '<em>이동 +12% · 쿨 −10%</em><em>3분</em>') + '</span>' +
+        '<span class="ct3-act">' + (dM > 0 ? '대접하기 · 보유 ' + dM : '상점에서 구매') + '</span></button>' +
       '<button type="button" class="ct3-card candy' + (coins >= CT3_CANDY_COST ? '' : ' off') + '" data-top3="candy" aria-label="팁으로 진화 사탕 교환">' +
-        '<img class="ct3-ic" src="' + CT3_ART.candy + '" alt="" draggable="false"><b class="ct3-name">진화 사탕</b>' +
-        '<span class="ct3-badge">진화 사탕 +1 (Lv·오라)<br>보유 ' + treats + '</span>' +
-        '<span class="ct3-act">' + (coins >= CT3_CANDY_COST ? '팁 ' + CT3_CANDY_COST + ' → +1' : '팁 부족 (' + coins + '/' + CT3_CANDY_COST + ')') + '</span></button>' +
+        ct3IconHtml('candy') + '<b class="ct3-name">진화 사탕</b>' +
+        '<span class="ct3-badge"><em>진화 사탕 +1</em><em>Lv · 오라</em></span>' +
+        '<span class="ct3-act">' + (coins >= CT3_CANDY_COST ? '보유 ' + treats + ' · 팁 ' + CT3_CANDY_COST + '→+1' : '팁 부족 (' + coins + '/' + CT3_CANDY_COST + ')') + '</span></button>' +
     '</div>';
   if (TOP3.html === html) return;
   TOP3.html = html; el.innerHTML = html;
@@ -880,10 +892,186 @@ W.cafeTop3Toggle = function(open){
   TOP3.html = ''; ct3Render();
   return TOP3.open;
 };
-/* 카드 탭 — ①요리 먹이기(공격 버프) ②음료 먹이기(이동·쿨 버프) ③팁→진화 사탕 */
+/* ---------------- v119: 3초 요리 타이밍 미니게임 (#59384) ----------------
+   인기 3종 카드 · VIP [대접!] 을 누르면 즉시 지급 대신 3초 왕복 타이밍 바가 뜬다.
+   · 골드 존(중앙 22%) → 완벽! ✨ (버프 시간 ×1.5 · 팁 ×2 · 사탕 게이지 +50% 보너스)
+   · 민트 존(주변 64%) → 좋아! (기본 효과 · 팁 100%)
+   · 바깥 / 시간 초과 → 살짝 탐… (기본 효과 절반 · 팁 50% 감소) — 무한 맹목 클릭 방지 */
+const CT3 = { pendingMul: 0, pendingGrade: '' };
+const COOK = W.cafeCook = { open: false, target: null, grade: '', resolved: false, t0: 0, pos: 0.5, raf: 0, closeTimer: 0, vipCombo: 0, lastGrade: '', comboShown: false };
+const COOK_MS = 3000;      // 제한 시간 3초
+const COOK_PERIOD = 1500;  // 0→1→0 왕복 주기
+const COOK_GOLD = 0.11;    // 중앙 ±11% = 22% 폭
+const COOK_MINT = 0.32;    // 중앙 ±32% = 64% 폭
+function cookPos(t){ const u = ((t % COOK_PERIOD) + COOK_PERIOD) % COOK_PERIOD / COOK_PERIOD; return u < 0.5 ? u * 2 : (2 - u * 2); }
+function cookGradeAt(p){ const d = Math.abs(p - 0.5); return d <= COOK_GOLD ? 'perfect' : (d <= COOK_MINT ? 'good' : 'miss'); }
+function cookNow(){ try { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); } catch (e) { return Date.now(); } }
+function cookEnsureDom(){
+  let el = null; try { el = document.getElementById('cafeCook'); } catch (e) {}
+  if (el) return el;
+  el = document.createElement('div'); el.id = 'cafeCook'; el.className = 'cck'; el.setAttribute('role', 'button'); el.setAttribute('aria-label', '요리 타이밍! 골드 존에서 탭');
+  el.innerHTML = '<div class="cck-head"><b class="cck-title" id="cckTitle">요리!</b><span class="cck-hint">골드 존에서 탭!</span></div>' +
+    '<div class="cck-bar"><i class="cck-zone mint"></i><i class="cck-zone gold"></i><i class="cck-mark" id="cckMark"></i></div>' +
+    '<div class="cck-legend"><span class="g">완벽! ✨</span><span class="m">좋아!</span><span class="x">살짝 탐…</span></div>' +
+    '<div class="cck-res" id="cckRes" aria-live="polite"></div>';
+  try { document.body.appendChild(el); } catch (e) {}
+  return el;
+}
+function cookTitle(target){
+  if (target.kind === 'candy') return '진화 사탕 만들기!';
+  const nm = target.dish === 'golden' ? '황금버거' : target.dish === 'moon' ? '달빛 수프' : '매운 구이';
+  return target.kind === 'vip' ? 'VIP ' + nm + ' 대접!' : nm + ' 요리!';
+}
+function cookUpdate(){ const mark = document.getElementById('cckMark'); if (mark) mark.style.left = (COOK.pos * 100).toFixed(1) + '%'; }
+function cookShow(target){
+  const el = cookEnsureDom(); if (!el) return;
+  el.classList.remove('done', 'perfect', 'good', 'miss'); el.classList.add('on');
+  const ti = document.getElementById('cckTitle'); if (ti) ti.textContent = cookTitle(target);
+  const res = document.getElementById('cckRes'); if (res) res.textContent = '';
+  cookUpdate();
+}
+function cookLoop(){
+  if (!COOK.open || COOK.resolved) return;
+  try { if (D.app && D.app.mode && D.app.mode !== 'cafe') { cookCancel(); return; } } catch (e) {}
+  const t = cookNow() - COOK.t0;
+  if (t >= COOK_MS) { COOK.pos = cookPos(COOK_MS); cookUpdate(); cookResolve('miss', true); return; }
+  COOK.pos = cookPos(t); cookUpdate();
+  try { if (typeof requestAnimationFrame === 'function') COOK.raf = requestAnimationFrame(cookLoop); } catch (e) {}
+}
+function cookOpen(target){
+  if (COOK.open) return { ok: false, reason: 'busy' };
+  COOK.open = true; COOK.target = target; COOK.grade = ''; COOK.resolved = false;
+  COOK.t0 = cookNow(); COOK.pos = 0;
+  try { if (COOK.closeTimer) { clearTimeout(COOK.closeTimer); COOK.closeTimer = 0; } } catch (e) {}
+  cookShow(target);
+  try { Sfx().click && Sfx().click(); } catch (e) {}
+  try { if (typeof requestAnimationFrame === 'function') COOK.raf = requestAnimationFrame(cookLoop); } catch (e) {}
+  return { ok: true, cook: true, target: target };
+}
+function cookCancel(){
+  COOK.open = false; COOK.resolved = true;
+  try { if (COOK.raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(COOK.raf); } catch (e) {}
+  try { if (COOK.closeTimer) { clearTimeout(COOK.closeTimer); COOK.closeTimer = 0; } } catch (e) {}
+  let el = null; try { el = document.getElementById('cafeCook'); } catch (e) {}
+  if (el) el.classList.remove('on', 'done', 'perfect', 'good', 'miss');
+}
+W.cafeCookTap = function(){
+  if (!COOK.open || COOK.resolved) return { ok: false, reason: 'closed' };
+  const t = Math.min(cookNow() - COOK.t0, COOK_MS);
+  COOK.pos = cookPos(t); cookUpdate();
+  return cookResolve(cookGradeAt(COOK.pos), false);
+};
+W.cafeCookState = function(){
+  return { open: !!COOK.open, resolved: !!COOK.resolved, target: COOK.target, grade: COOK.grade, lastGrade: COOK.lastGrade, pos: +COOK.pos.toFixed(3),
+    gold: [0.5 - COOK_GOLD, 0.5 + COOK_GOLD], mint: [0.5 - COOK_MINT, 0.5 + COOK_MINT], vipCombo: COOK.vipCombo, ms: COOK_MS };
+};
+function cookResolve(grade, timeout){
+  if (!COOK.open || COOK.resolved) return { ok: false };
+  COOK.resolved = true; COOK.grade = grade; COOK.lastGrade = grade;
+  try { if (COOK.raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(COOK.raf); } catch (e) {}
+  let el = null, res = null; try { el = document.getElementById('cafeCook'); res = document.getElementById('cckRes'); } catch (e) {}
+  const label = grade === 'perfect' ? '완벽! ✨' : grade === 'good' ? '좋아!' : '살짝 탐…';
+  if (el) el.classList.add('done', grade);
+  if (res) res.textContent = label + (timeout ? ' (시간 초과)' : '');
+  try { if (grade === 'perfect') { Sfx().jingleWin && Sfx().jingleWin(); try { UI.evoFlash && UI.evoFlash(); } catch (er) {} } else if (grade === 'good') { Sfx().harvest && Sfx().harvest(); } else { Sfx().fail && Sfx().fail(); } } catch (e) {}
+  let out = null;
+  try { out = cookApply(COOK.target, grade); } catch (e) { try { console.warn && console.warn('cookApply', e); } catch (er) {} }
+  try {
+    COOK.closeTimer = setTimeout(function(){
+      COOK.open = false; COOK.resolved = false; COOK.closeTimer = 0;
+      const e2 = document.getElementById('cafeCook'); if (e2) e2.classList.remove('on', 'done', 'perfect', 'good', 'miss');
+    }, grade === 'perfect' ? 1100 : 900);
+  } catch (e) {}
+  return { ok: true, grade: grade, timeout: !!timeout, result: out };
+}
+function cookApply(target, grade){
+  const g = D.game || {};
+  if (!target) return null;
+  if (target.kind === 'atk' || target.kind === 'spd') {
+    const dish = target.dish; const mult = grade === 'perfect' ? 1.5 : grade === 'good' ? 1 : 0.5;
+    let r = null;
+    CT3.pendingMul = mult; CT3.pendingGrade = grade;
+    try { r = UI.feedClick(dish); } finally { CT3.pendingMul = 0; CT3.pendingGrade = ''; }
+    if (r && r.ok) {
+      const tip = grade === 'perfect' ? 10 : grade === 'good' ? 5 : 2;
+      g.coins = (g.coins || 0) + tip;
+      try { D.save(); } catch (e) {}
+      try { UI.refreshHud && UI.refreshHud(); } catch (e) {}
+      const nm = dish === 'golden' ? '황금버거' : dish === 'moon' ? '달빛 수프' : '매운 구이';
+      const eff = (target.kind === 'atk' ? '공격 +20%' : '이동 +12% · 쿨 −10%') + ' · ' + ct3Fmt(W.cafeBuffLeft(target.kind));
+      const res = grade === 'perfect' ? '완벽! ✨ ' : grade === 'good' ? '좋아! ' : '살짝 탐… ';
+      UI.toast(res + nm + ' — ' + eff + (grade === 'miss' ? ' (기본 절반)' : '') + ' · 팁 +' + tip, grade === 'miss' ? 'warn' : 'good');
+    }
+    TOP3.html = ''; ct3Render();
+    return r;
+  }
+  if (target.kind === 'candy') {
+    if ((g.coins || 0) < CT3_CANDY_COST) { UI.toast('팁이 부족해요 — 손님에게 메뉴를 서빙해 팁을 모아요!', 'warn'); return { ok: false, reason: 'coins' }; }
+    g.coins -= CT3_CANDY_COST;
+    if (grade === 'perfect') { g.treats = (g.treats || 0) + 1; g.candyGauge = Math.min(1, (g.candyGauge || 0) + 0.5); }
+    else if (grade === 'good') { g.treats = (g.treats || 0) + 1; }
+    else { g.candyGauge = Math.min(1, (g.candyGauge || 0) + 0.5); }
+    let bonus = 0;
+    if ((g.candyGauge || 0) >= 1) { g.candyGauge = 0; g.treats = (g.treats || 0) + 1; bonus = 1; }
+    try { D.save(); } catch (e) {}
+    try { Sfx().coin && Sfx().coin(); } catch (e) {}
+    try { UI.refreshHud && UI.refreshHud(); } catch (e) {}
+    const msg = grade === 'perfect' ? '완벽! ✨ 진화 사탕 +1 · 게이지 +50% 보너스' + (bonus ? ' · 추가 진화 사탕 +1!' : '')
+      : grade === 'good' ? '좋아! 진화 사탕 +1'
+      : '살짝 탐… 게이지 +50%만 적립 (팁 ' + CT3_CANDY_COST + ' 소모)';
+    UI.toast(msg + ' · 보유 ' + g.treats, grade === 'miss' ? 'warn' : 'good');
+    TOP3.html = ''; ct3Render();
+    return { ok: true, treats: g.treats, coins: g.coins, gauge: g.candyGauge || 0, grade: grade, bonus: bonus };
+  }
+  if (target.kind === 'vip') {
+    if (typeof _vipServeOrig !== 'function') return { ok: false, reason: 'no-orig' };
+    const r = _vipServeOrig.call(UI);
+    if (r && r.ok) {
+      const tip = grade === 'perfect' ? 24 : grade === 'good' ? 12 : 6;   // 기본 서빙 팁 12 × 등급(완벽 ×2 · 좋아 ×1 · 살짝 탐 50%)
+      let delta = tip;
+      let origCoins = 0, newCoins = 0;
+      if (r.done) {
+        origCoins = r.done.coins;
+        if (grade === 'perfect') delta += origCoins;             // 완료 보상 ×2
+        else if (grade === 'miss') delta -= Math.floor(origCoins * 0.5); // 완료 보상 50%
+        newCoins = origCoins + (grade === 'perfect' ? origCoins : grade === 'miss' ? -Math.floor(origCoins * 0.5) : 0);
+        r.done.coins = newCoins;
+        try {
+          const pt = document.getElementById('pokeText');
+          if (pt) pt.textContent = String(pt.textContent || '').replace('코인 +' + origCoins, '코인 +' + newCoins);
+        } catch (e) {}
+      }
+      g.coins = Math.max(0, (g.coins || 0) + delta);
+      try { if (D.trackDaily && delta > 0) D.trackDaily('coinsEarned', delta); } catch (e) {}
+      try { D.save(); } catch (e) {}
+      try { UI.refreshHud && UI.refreshHud(); } catch (e) {}
+      if (target.guest === 'panda' && grade === 'perfect') {
+        COOK.vipCombo += 1;
+        if (COOK.vipCombo >= 2) {
+          const bonus = 40 * (COOK.vipCombo - 1);
+          g.coins += bonus;
+          try { if (D.trackDaily) D.trackDaily('coinsEarned', bonus); } catch (e) {}
+          try { D.save(); } catch (e) {}
+          try { UI.refreshHud && UI.refreshHud(); } catch (e) {}
+          UI.toast('VIP 미식가 판다 콤보 ×' + COOK.vipCombo + '! 보너스 팁 +' + bonus + ' 코인', 'good');
+          COOK.comboShown = true;
+          try { UI.evoFlash && UI.evoFlash(); } catch (e) {}
+        }
+      } else if (grade !== 'perfect') { COOK.vipCombo = 0; }
+      if (!COOK.comboShown) {
+        const res = grade === 'perfect' ? '완벽! ✨ ' : grade === 'good' ? '좋아! ' : '살짝 탐… ';
+        UI.toast(res + target.name + ' 대접' + (r.done ? ' 완료!' : ' ' + r.served + '/' + r.need) + ' · 팁 +' + delta + ' 코인', grade === 'miss' ? 'warn' : 'good');
+      }
+      COOK.comboShown = false;
+    }
+    return r;
+  }
+  return null;
+}
+/* 카드 탭 — ①황금버거 요리(공격 버프) ②달빛 수프 요리(이동·쿨 버프) ③팁→진화 사탕 → 모두 3초 타이밍 미니게임 */
 W.cafeTop3Act = function(kind){
   const g = D.game || {};
-  try { Sfx().click && Sfx().click(); } catch (e) {}
+  if (COOK.open) return { ok: false, reason: 'busy' };
   if (kind === 'atk' || kind === 'spd') {
     const dish = kind === 'atk' ? 'golden' : 'moon';
     const uid = UI.cafeTarget || (D.leader() && D.leader().uid);
@@ -893,24 +1081,36 @@ W.cafeTop3Act = function(kind){
       try { W.openShop('dish'); } catch (e) {}
       return { ok: false, reason: 'empty', dish: dish };
     }
-    return UI.feedClick(dish);
+    return cookOpen({ kind: kind, dish: dish });
   }
   if (kind === 'candy') {
     if ((g.coins || 0) < CT3_CANDY_COST) { UI.toast('팁이 부족해요 — 손님에게 메뉴를 서빙해 팁을 모아요!', 'warn'); return { ok: false, reason: 'coins' }; }
-    g.coins -= CT3_CANDY_COST; g.treats = (g.treats || 0) + 1;
-    try { D.save(); } catch (e) {}
-    try { UI.refreshHud && UI.refreshHud(); } catch (e) {}
-    try { Sfx().coin && Sfx().coin(); } catch (e) {}
-    UI.toast('진화 사탕 +1! 도감에서 펫에게 주면 Lv·오라가 자라요.', 'good');
-    TOP3.html = ''; ct3Render();
-    return { ok: true, treats: g.treats, coins: g.coins };
+    return cookOpen({ kind: 'candy' });
   }
   return { ok: false, reason: 'kind' };
 };
 W.cafeTop3State = function(){
   return { open: !!TOP3.open, atk: W.cafeBuffOn('atk'), spd: W.cafeBuffOn('spd'), atkLeft: W.cafeBuffLeft('atk'), spdLeft: W.cafeBuffLeft('spd'),
-    candyCost: CT3_CANDY_COST, treats: (D.game && D.game.treats) || 0, coins: (D.game && D.game.coins) || 0, html: TOP3.html };
+    candyCost: CT3_CANDY_COST, treats: (D.game && D.game.treats) || 0, coins: (D.game && D.game.coins) || 0, html: TOP3.html,
+    cook: W.cafeCookState() };
 };
+/* v119: [대접!] 클릭 → 즉시 서빙 대신 요리 타이밍 미니게임 */
+let _vipServeOrig = null;
+try {
+  const _vs = UI.vipServeClick;
+  if (typeof _vs === 'function' && !_vs._ct3Cook) {
+    _vipServeOrig = _vs;
+    const wr = function(){
+      const g = D.game || {}; const v = g.vip && g.vip.active;
+      if (!v) return _vs.apply(this, arguments);
+      if (COOK.open) return { ok: false, reason: 'busy' };
+      const dish = v.dish;
+      if (((g.dishes && g.dishes[dish]) || 0) <= 0) { UI.toast('요리가 다 떨어졌어요! 뽑기권이나 아케이드 보상으로 모아요.', 'warn'); return { ok: false, reason: 'empty' }; }
+      return cookOpen({ kind: 'vip', dish: dish, guest: v.guest, name: v.name });
+    };
+    wr._ct3Cook = true; UI.vipServeClick = wr;
+  }
+} catch (e) {}
 /* 먹이기 → 실제 전투 버프 부여 (기존 경로·기존 기능 그대로 유지) */
 try {
   const _cf = W.cafeFeed;
@@ -919,8 +1119,9 @@ try {
       const r = _cf.apply(this, arguments);
       try {
         if (r && r.ok) {
-          if (dishId === 'golden') { const left = ct3Grant('atk'); UI.toast('전투 공격 +20% · ' + Math.round(left / 60000) + '분! (황금버거)', 'good'); }
-          else if (dishId === 'moon') { const left = ct3Grant('spd'); UI.toast('이동 +12% · 쿨타임 -10% · ' + Math.round(left / 60000) + '분! (달빛 수프)', 'good'); }
+          const pm = CT3.pendingMul > 0 ? CT3.pendingMul : 1; CT3.pendingMul = 0;
+          if (dishId === 'golden') { const left = ct3Grant('atk', pm); UI.toast('전투 공격 +20% · ' + ct3Fmt(left) + '! (황금버거)', 'good'); }
+          else if (dishId === 'moon') { const left = ct3Grant('spd', pm); UI.toast('이동 +12% · 쿨타임 -10% · ' + ct3Fmt(left) + '! (달빛 수프)', 'good'); }
           TOP3.html = ''; ct3Render();
         }
       } catch (e) {}
@@ -966,6 +1167,7 @@ W.bindLife = function(){
   document.addEventListener('fullscreenchange', () => { if (D.UI.renderMenu && $('#menuModal') && $('#menuModal').classList.contains('open')) D.UI.renderMenu(); });
   document.addEventListener('click', (e) => {
     const t = e.target;
+    if (t.closest('#cafeCook')) { W.cafeCookTap(); return; }
     if (t.closest('#cafeTop3More')) { W.cafeTop3Toggle(); return; }
     const ct3 = t.closest('[data-top3]'); if (ct3) { W.cafeTop3Act(ct3.getAttribute('data-top3')); return; }
     if (t.closest('#cafeShopBtn')) { try { Sfx().click && Sfx().click(); } catch (er) {} W.openShop('all'); return; }
