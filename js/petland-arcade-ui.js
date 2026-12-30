@@ -227,7 +227,7 @@ AUI.openSurvivalPrep = function(stage, opts){
   opts = opts || {};
   AUI.svPrep = { stage: stage || 1, opts: opts };
   const body = $('#svPrepBody'); if (!body) return;
-  try { ensureSvPrepV117Style(); } catch (e) {}
+  try { ensureSvPrepV117Style(); ensureSvPrepV127Style(); } catch (e) {}
   const S = W.SV_STARTERS || {}; const cur = D.game.survivalCls || (D.game.hero || {}).cls || 'knight';
   /* v10.9(?v=40, #46438): 동그란 선 아이콘 → 실제 일러스트 PNG
      v114(#57872): 무기/스킬 아이콘 8종을 몰아내고 12클래스 전원 실제 3D GLB 캐릭터 초상화(assets/heroes/portrait/<cls>.webp)로 통일 */
@@ -240,7 +240,8 @@ AUI.openSurvivalPrep = function(stage, opts){
   const _mapSubTxt = (_chap.ko ? _chap.ko + ' · ' : '') + (((W.SV_THEMES && W.SV_THEMES[_curMap]) || {}).sub || '') + (opts.map ? ' · 이번 판 선택' : '');
   /* v51(기준표 §8): 준비 화면에서 3분 · 10분 · 무한 모드를 바로 노출 */
   const _curMode = (opts.mode === 'regular' || opts.mode === 'infinite') ? opts.mode : 'quick';
-  const _modeChips = [['quick', '3분'], ['regular', '10분'], ['infinite', '무한']].map(q => '<button type="button" class="arc-sv-map svp-mode' + (q[0] === _curMode ? ' on' : '') + '" data-svp-mode="' + q[0] + '">' + q[1] + '</button>').join('');
+  /* v127: 모드 칩 aria-pressed 로 선택 상태 명시 + 딥틸/웜크림/허니골드 대비 강화(ensureSvPrepV127Style) */
+  const _modeChips = [['quick', '3분'], ['regular', '10분'], ['infinite', '무한']].map(q => '<button type="button" class="arc-sv-map svp-mode' + (q[0] === _curMode ? ' on' : '') + '" data-svp-mode="' + q[0] + '" aria-pressed="' + (q[0] === _curMode ? 'true' : 'false') + '">' + q[1] + '</button>').join('');
   const _modeSub = _curMode === 'quick' ? '2:30에 이어서 계속하기 팝업!' : _curMode === 'regular' ? '10분 정규 도전' : '무한 생존';
   body.innerHTML = '<div class="svp-head"><b>STAGE ' + (stage || 1) + ' · 출전 모험가 선택</b><span>클래스를 누르면 바로 출전!</span></div>' +
     '<div class="arc-sv-modes svp-modes"><span>모드</span>' + _modeChips + '<em class="svp-map-sub" id="svpModeSub">' + esc(_modeSub) + '</em></div>' +
@@ -261,6 +262,23 @@ AUI.openSurvivalPrep = function(stage, opts){
   try { Sfx().open && Sfx().open(); } catch (e) {}
 };
 AUI.closeSurvivalPrep = function(){ const m = $('#svPrepModal'); if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); } };
+/* v127: 출전 선택창 모드(3분/10분/무한) 칩 대비 — 선택=딥틸 채움 + 웜크림 글씨 + 허니골드 링 / 미선택=웜크림 + 딥틸 글씨 (1톤 유지) */
+let _svpV127Style = false;
+function ensureSvPrepV127Style(){
+  if (_svpV127Style) return; _svpV127Style = true;
+  try {
+    if (document.getElementById('svPrepV127Style')) return;
+    const st = document.createElement('style'); st.id = 'svPrepV127Style';
+    st.textContent = [
+      'html body #svPrepModal .svp-modes .svp-mode{background:#F1EDE6!important;color:#2F3D3B!important;box-shadow:inset 0 0 0 1px rgba(47,61,59,.18)!important;font-weight:900!important;}',
+      'html body #svPrepModal .svp-modes .svp-mode.on{background:#0D7A70!important;color:#FFFBEF!important;box-shadow:inset 0 0 0 2px #E0A21A,0 2px 6px rgba(13,90,80,.3)!important;text-shadow:none!important;}',
+      'html body #svPrepModal .svp-modes .svp-map-sub{color:#4B5A58!important;font-weight:700!important;}',
+      'html body #arcadeResult .res-bonus-line{display:block;max-width:100%;padding:4px 12px;border-radius:999px;background:#F3EFE8;color:#2F3D3B;font-size:12px;font-weight:800;line-height:1.35;text-align:center;word-break:keep-all;}',
+      'html body #arcadeResult .res-record{display:block;font-size:12px;font-weight:900;color:#8A5A00;line-height:1.3;}'
+    ].join('\n');
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) {}
+}
 
 AUI.startFromHub = function(gameId, stage, opts){
   if (AUI.hubMode.hotMode && !D.arcadeHotInfo().active) { UI.toast('지금은 핫타임이 아니에요! 상시 모드로 플레이할 수 있어요.', 'warn'); }
@@ -618,21 +636,27 @@ AUI.showResult = function(res, gameId){
   }).join('');
   const advance = !!win; /* v84: 30 상한 해제 — 승리하면 31+ 단계로 무한 연속 */
   const points = Number.isFinite(res.score) && res.score > 0 ? Math.round(res.score).toLocaleString('ko-KR') : '';
+  try { ensureSvPrepV127Style(); } catch (e) {}
+  const _svModeKo = (_svr && res.mode) ? ({ quick: '3분 도전', regular: '10분 정규', infinite: '무한 생존' }[res.mode] || null) : null;
+  const _recLine = (res.newRecord && res.bestScore != null) ? ('신기록! ' + (_svr ? '최고 처치 ' : '최고 점수 ') + Math.round(res.bestScore).toLocaleString('ko-KR')) : '';
+  const _rushDetail = _rsh ? (res.bonusDetail || res.bonus || '') : ''; /* v127: 펫 러시 종료 보상 = 칩 1줄 + 보너스 상세 1줄 */
   el.innerHTML = '<div role="dialog" aria-labelledby="arcadeOutcome" class="res-card ' + (win ? 'win' : 'lose') + (_svr ? ' survival' : '') + (_rsh ? ' rush' : '') + (_m3 ? ' m3' : '') + '">' +
     /* v85: 결과 엠블럼 — 타일킹 등 전 게임 3D 트로피/깃털 WebP (UI.icon('trophy') 선 SVG 제거) */
     '<div class="res-emblem" id="resEmblem"><i class="res-halo"></i><img class="res-emblem-img" src="assets/artpack/' + (_aq ? _aqEmblem : (win ? 'milestones/grand_trophy' : 'boosters-a/revival_feather')) + '.webp' + AV + '" alt="" draggable="false"></div>' +
-    '<span class="res-kicker">' + def.ko + ' · STAGE ' + res.stage + (res.hotMult > 1 ? ' · <em>핫타임 ×2</em>' : '') + '</span>' +
+    '<span class="res-kicker">' + def.ko + ' · STAGE ' + res.stage + (_svModeKo ? ' · ' + _svModeKo : '') + (res.hotMult > 1 ? ' · <em>핫타임 ×2</em>' : '') + '</span>' +
     '<h3 id="arcadeOutcome" class="res-title">' + (win ? (stars >= 3 ? '완벽 클리어!' : '클리어!') : '아쉬워요!') + '</h3>' +
     (_rsh && !win && res.cause ? '<div class="res-cause">마지막 피격 · ' + esc(res.cause) + '</div>' : '') +
     '<div class="res-stars">' + ((_svr || _aq) ? starStr3D(stars, 3) : starStr(stars, 3)) + '</div>' +
     (points ? '<div class="res-score">점수 <strong>' + points + '</strong></div>' : '') +
+    (_recLine ? '<div class="res-record">' + esc(_recLine) + '</div>' : '') +
     '<div class="res-chips">' +
       '<span class="chip coin' + (_rsh ? ' rush-hot' : '') + '"><img class="chip-ic-img v101-chip-ico" src="assets/icons/chibi/128/coin.png' + AV + '" alt="" draggable="false">+' + res.coins + '</span>' +
-      (res.bonus ? '<span class="chip' + (_rsh ? ' rush-hot rush-bonus' : '') + '"><img class="chip-ic-img v101-chip-ico" src="assets/artpack/boosters-a/bonus_coins.webp' + AV + '" alt="" draggable="false">' + esc(res.bonus) + '</span>' : '') +
-      (_rsh && res.odCount ? '<span class="chip rush-od"><img class="chip-ic-img v101-chip-ico" src="assets/artpack/boosters-a/lightning_orb.webp' + AV + '" alt="" draggable="false">OVERDRIVE ×' + res.odCount + '</span>' : '') +
-      (res.buffTickets ? '<span class="chip"><img class="chip-ic-img v101-chip-ico" src="assets/icons/chibi/128/gacha_ticket.png' + AV + '" alt="" draggable="false">버프 티켓 보유 ' + res.buffTickets + '</span>' : '') +
+      (!_rsh && res.bonus ? '<span class="chip"><img class="chip-ic-img v101-chip-ico" src="assets/artpack/boosters-a/bonus_coins.webp' + AV + '" alt="" draggable="false">' + esc(res.bonus) + '</span>' : '') +
+      (_rsh && res.buffTicketEarned ? '<span class="chip"><img class="chip-ic-img v101-chip-ico" src="assets/icons/chibi/128/gacha_ticket.png' + AV + '" alt="" draggable="false">버프 티켓 +' + res.buffTicketEarned + '</span>' : '') +
+      (_rsh ? '' : (res.buffTickets ? '<span class="chip"><img class="chip-ic-img v101-chip-ico" src="assets/icons/chibi/128/gacha_ticket.png' + AV + '" alt="" draggable="false">버프 티켓 보유 ' + res.buffTickets + '</span>' : '')) +
       '<span class="chip xp"><img class="chip-ic-img v101-chip-ico" src="assets/artpack/suika/star.webp' + AV + '" alt="" draggable="false">마스터 +' + res.xp + ' XP</span>' +
     '</div>' +
+    (_rushDetail ? '<div class="res-bonus-line">' + esc(_rushDetail) + '</div>' : '') +
     (petKey ? '<div class="res-pet"><img src="' + W.portrait(petKey) + '" alt=""><b>' + esc(D.PETS[petKey] ? D.PETS[petKey].ko : petKey) + '</b><small>새 친구 합류!</small></div>' : '') +
     (grantChips ? '<div class="res-grants">' + grantChips + '</div>' : '') +
     (res.master && res.master.ups ? '<div class="res-master-up"><img class="chip-ic-img v101-chip-ico res-master-ic" src="assets/icons/chibi/128/trophy.png' + AV + '" alt="" draggable="false">오락실 마스터 Lv.' + res.master.lv + ' 달성! (코인 +' + Math.round((D.arcadeMasterBonus() - 1) * 100) + '%)</div>' : '') +
@@ -711,8 +735,10 @@ AUI.bindResult = function(){
   const el = $('#arcadeResult'); if (!el) return;
   el.addEventListener('click', (e) => {
     const lr = AUI._lastResult; if (!lr) return; const { res, gid } = lr;
-    if (e.target.closest('[data-res-again]')) { AUI.hideResult(); if (D.app && D.app.enterArcade) D.app.enterArcade(gid, res.stage, { mode: W.arcade.mode, hot: AUI.hubMode.hotMode }); }
-    else if (e.target.closest('[data-res-next]')) { AUI.hideResult(); if (D.app && D.app.enterArcade) D.app.enterArcade(gid, res.stage + 1, { mode: W.arcade.mode, hot: AUI.hubMode.hotMode }); }
+    /* v127: 재도전·다음 단계는 결과에 기록된 모드(res.mode — 3분/10분/무한·이어가기 반영)를 우선 사용 */
+    const _againMode = (res && res.mode) || W.arcade.mode;
+    if (e.target.closest('[data-res-again]')) { AUI.hideResult(); if (D.app && D.app.enterArcade) D.app.enterArcade(gid, res.stage, { mode: _againMode, hot: AUI.hubMode.hotMode }); }
+    else if (e.target.closest('[data-res-next]')) { AUI.hideResult(); if (D.app && D.app.enterArcade) D.app.enterArcade(gid, res.stage + 1, { mode: _againMode, hot: AUI.hubMode.hotMode }); }
     else if (e.target.closest('[data-res-hub]')) { AUI.hideResult(); AUI.exitGameToHub(); }
     else if (e.target.closest('[data-res-home]')) { AUI.hideResult(); AUI.exitGameToField(); }
   });
@@ -1252,10 +1278,10 @@ AUI.bind = function(){
     if (t.closest('#svShopClose') || t.closest('[data-sv-shop-close]')) { AUI.closeSvShop(); return; }
     const buy = t.closest('[data-sv-buy]'); if (buy) { const r = W.arcadeBuyUpgrade && W.arcadeBuyUpgrade(buy.getAttribute('data-sv-buy')); if (r && r.ok) { UI.toast('영구 강화 완료! Lv.' + r.lv + ' (생존 골드 -' + r.cost + ')', 'good'); AUI.renderSvShop(); if (AUI.refreshSvUpPanels) AUI.refreshSvUpPanels(); AUI.renderHub(); UI.refreshHud(); } else if (r) UI.toast(r.reason === 'coins' ? '생존 골드가 부족해요! 서바이벌에서 모아 보세요.' : '이미 최대 레벨이에요!', 'warn'); return; }
     if (t.closest('#svPrepClose')) { AUI.closeSurvivalPrep(); return; }
-    const spm = t.closest('[data-svp-mode]'); if (spm) { const k = spm.getAttribute('data-svp-mode'); if (AUI.svPrep && AUI.svPrep.opts) AUI.svPrep.opts.mode = k; spm.parentNode.querySelectorAll('[data-svp-mode]').forEach(x => x.classList.toggle('on', x === spm)); const sub = document.getElementById('svpModeSub'); if (sub) sub.textContent = k === 'quick' ? '2:30에 이어서 계속하기 팝업!' : k === 'regular' ? '10분 정규 도전' : '무한 생존'; try { Sfx().select && Sfx().select(); } catch (er) {} return; }
+    const spm = t.closest('[data-svp-mode]'); if (spm) { const k = spm.getAttribute('data-svp-mode'); if (AUI.svPrep && AUI.svPrep.opts) AUI.svPrep.opts.mode = k; spm.parentNode.querySelectorAll('[data-svp-mode]').forEach(x => { const on = x === spm; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); }); const sub = document.getElementById('svpModeSub'); if (sub) sub.textContent = k === 'quick' ? '2:30에 이어서 계속하기 팝업!' : k === 'regular' ? '10분 정규 도전' : '무한 생존'; try { Sfx().select && Sfx().select(); } catch (er) {} return; }
     const mpb = t.closest('[data-sv-map]'); if (mpb) { const k = mpb.getAttribute('data-sv-map'); if (W.SV_THEMES && W.SV_THEMES[k]) { const box = mpb.parentNode; if (box) box.querySelectorAll('[data-sv-map]').forEach(x => x.classList.toggle('on', x === mpb)); const po = AUI.svPrep || {}; const ch = (W.svChapterFor ? W.svChapterFor(po.stage || 1) : { theme: 'forest', ko: '' }); if (po.opts) { if (k === ch.theme) delete po.opts.map; else po.opts.map = k; } const sub = document.getElementById('svpMapSub'); if (sub) sub.textContent = (ch.ko ? ch.ko + ' · ' : '') + (W.SV_THEMES[k].sub || '') + (k === ch.theme ? '' : ' · 이번 판 선택'); try { UI.toast(W.SV_THEMES[k].ko + ' 바이옴' + (k === ch.theme ? ' (챕터 기본)' : '으로 이번 판 출전!'), 'good'); } catch (e) {} } return; }
     const svp = t.closest('[data-sv-pick]'); if (svp) { const k = svp.getAttribute('data-sv-pick'); D.game.survivalCls = k; D.save(); AUI.closeSurvivalPrep(); const po = AUI.svPrep; const _o = Object.assign({}, po.opts, { cls: k }); if (!_o.map) delete _o.map; AUI.startFromHub('survival', po.stage, _o); return; }
-    if (t.closest('[data-sv-mode]')) { const card = t.closest('.arc-card'); if (card) { card.querySelectorAll('[data-sv-mode]').forEach(b => b.classList.toggle('on', b === t.closest('[data-sv-mode]'))); } return; }
+    if (t.closest('[data-sv-mode]')) { const card = t.closest('.arc-card'); const cur = t.closest('[data-sv-mode]'); if (card) { card.querySelectorAll('[data-sv-mode]').forEach(b => { const on = b === cur; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); } return; }
     const upb = t.closest('[data-sv-up]'); if (upb) { const r = W.arcadeBuyUpgrade && W.arcadeBuyUpgrade(upb.getAttribute('data-sv-up')); if (r && r.ok) { UI.toast('영구 강화 완료! Lv.' + r.lv + ' (생존 골드 -' + r.cost + ')', 'good'); AUI.renderHub(); UI.refreshHud(); } else if (r) { UI.toast(r.reason === 'coins' ? '코인이 부족해요!' : '이미 최대 레벨이에요!', 'warn'); } return; }
     // 인게임 컨트롤
     if (t.closest('#arcadeQuitBtn')) { AUI.exitGameToField(); return; }
@@ -1569,6 +1595,11 @@ V59.apply = function(m){
   e.big.classList.toggle('low', !!m.alert);
   const subT = m.sub || ''; if (e.sub.textContent !== subT) e.sub.textContent = subT;
   const ch = v59ChipsHtml(m.chips); if (V59._ch !== ch) { V59._ch = ch; e.chips.innerHTML = ch; }
+  /* v127: 분대 게이트 팝 유지 — 칩 innerHTML 이 새로 그려져도 680ms 창 안이면 새 '분대' 칩 b 에 팝 클래스를 다시 붙인다(기존엔 즉시 소실) */
+  if (m.game === 'rush' && V59._squadPopAt && ((typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) - V59._squadPopAt) < 680) {
+    const _chs = e.chips.querySelectorAll ? e.chips.querySelectorAll('.v59-chip') : [];
+    for (let i = 0; i < _chs.length; i++) { const em = _chs[i].querySelector('em'); if (em && em.textContent === '분대') { const b = _chs[i].querySelector('b'); if (b && !b.classList.contains('rush-squad-pop')) b.classList.add('rush-squad-pop'); break; } }
+  }
   const sl = m.slots || ''; if (V59._sl !== sl) { V59._sl = sl; e.slots.innerHTML = sl; }
   if (m.hp) {
     if (e.hp.hidden) e.hp.hidden = false;

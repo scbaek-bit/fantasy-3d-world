@@ -148,6 +148,31 @@ function rushFormationMaxOx(nDraw){
   for (let i = 0; i < n; i++) { const o = rushSquadVOffset(i, n); if (Math.abs(o.ox) > mx) mx = Math.abs(o.ox); }
   return mx;
 }
+/* v127 PURE HELPERS (2) START */
+/* v127: 분대 화력 스펙 — 게이트 +/×를 지날 때마다 '줄기 수'뿐 아니라 '연사 간격'까지 짧아져 손맛으로 체감된다.
+   기존: stream/2.7 선형 페널티 때문에 3명→7명 초당 탄 수가 13.5발로 평평(×2 게이트를 지나도 화력 변화 0).
+   → 줄기 계수를 √(streams/2.7) 로 완만하게(1→2명은 그대로 · 3→7명 연사 증가) + ×게이트 직후 RUSH_RATE_PULSE_DUR 초 연사 펄스(간격 ×0.72). */
+const RUSH_RATE_PULSE_DUR = 1.1;               /* ×게이트 통과 직후 빠른 연사 지속(초) */
+const RUSH_RATE_PULSE_K = 0.72;                /* 연사 펄스 시작 간격 배율(0.72 → 최대 +39% 연사 속도) */
+function rushRatePulseK(R){
+  if (!R || !(R.rushRateT > 0)) return 1;
+  return RUSH_RATE_PULSE_K + (1 - RUSH_RATE_PULSE_K) * (1 - clamp(R.rushRateT / RUSH_RATE_PULSE_DUR, 0, 1));
+}
+function rushVolleySpec(R, vis, noPulse){
+  const n = Math.max(1, Math.min(RUSH_SQUAD_CAP, (R && R.squadN) || 1));
+  const od = !!(R && R.odT > 0);
+  const cols = Math.max(1, Math.min(7, n));
+  const streams = Math.min(7, n + (od ? 1 : 0));
+  const extra = Math.max(0, n - streams);
+  const extraDmg = 1 + extra * 0.14, extraRate = 1 + extra * 0.05, extraSpd = 1 + extra * 0.02;
+  const lvK = 1 + (((R && R.lv) || 1) - 1) * 0.09, wK = 1 + ((R && R.wLv) || 0) * 0.24;
+  const v = vis || (R && R.weapon ? (RUSH_WEAPONS[R.weapon] || RUSH_BVIS._default) : RUSH_BVIS._default);
+  const streamK = Math.max(1, Math.sqrt(streams / 2.7));
+  const pulseK = noPulse ? 1 : rushRatePulseK(R);
+  const fireCd = Math.max(0.04, (0.12 * streamK * pulseK) / ((v.cdMul || 0.60) * lvK * wK * extraRate));
+  return { n: n, od: od, cols: cols, streams: streams, extra: extra, extraDmg: extraDmg, extraRate: extraRate, extraSpd: extraSpd, lvK: lvK, wK: wK, streamK: streamK, pulseK: pulseK, fireCd: fireCd };
+}
+/* v127 PURE HELPERS (2) END */
 /* v111 PURE HELPERS END */
 const RUSH_V111_CSS = [
   /* ① 토스트(무기 강화!…) ↔ 우측 COMBO 배지 완전 분리 — 배지 켜짐 시 우측 124px 예약 + 좌측 정렬(≥16px 간격) */
@@ -211,6 +236,7 @@ function rushHudSquadPop(isMul){
     hit(document.getElementById('v59HpTxt'));
     const chips = document.querySelectorAll('#v59Chips .v59-chip');
     for (let i = 0; i < chips.length; i++) { const em = chips[i].querySelector('em'); if (em && em.textContent === '분대') { hit(chips[i].querySelector('b')); break; } }
+    const AUI = D.UI && D.UI.arcade; if (AUI && AUI.v59) AUI.v59._squadPopAt = (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()); /* v127: V59 재렌더에도 팝 유지 */
   } catch (e) {}
 }
 /* 매 프레임: 배지 표시/구간 색(data-tier)/타격 펀치(1.22× 탄성)/토스트 우측 예약 — DOM은 상태가 바뀔 때만 건드린다 */
@@ -541,9 +567,9 @@ function rushSquadDps(R){
     const vis = R.weapon ? (RUSH_WEAPONS[R.weapon] || RUSH_BVIS._default) : RUSH_BVIS._default;
     const nSq = Math.max(1, Math.min(R.squadN, RUSH_SQUAD_CAP)); /* v120(#59502): 화력 상한을 3D 풀 길이(48)에 묶지 않는다 — ×배율이 실제 화력까지 그대로 늘어남 */
     /* v100(#55748): 인원 ↔ 줄기 1:1 (최대 7줄) · 8명 이상 추가 인원은 줄기당 데미지·연사 배율 */
-    const streams = Math.max(1, Math.min(7, nSq));
-    const extra = Math.max(0, nSq - streams);
-    const fireCd = Math.max(0.04, (0.12 * Math.max(1, streams / 2.7)) / ((vis.cdMul || 0.60) * (1 + ((R.lv || 1) - 1) * 0.09) * (1 + (R.wLv || 0) * 0.24) * (1 + extra * 0.05))); /* v84: 성장 화력 반영 */
+    /* v127: 발사 스펙을 rushVolleySpec 하나로 통일 — 보스 HP 추정은 연사 펄스 없는 안정 상태 기준 */
+    const _sp = rushVolleySpec(R, vis, true);
+    const streams = _sp.streams, extra = _sp.extra, fireCd = _sp.fireCd;
     const per = vis.pellets || 1;
     const dmgK = (1 + ((R.lv || 1) - 1) * 0.05) * (1 + (R.wLv || 0) * 0.12) * (1 + extra * 0.14);
     let dps = streams * per * (vis.dmg || 1) * dmgK / Math.max(0.02, fireCd);
@@ -1226,7 +1252,7 @@ function rushApplyBarrelReward(R, rw){
   if (rw.kind === 'squad') {
     const _grB = rushGateApplySquad(R.squadN, 'add', rw.val || 1, 0, false); R.squadN = _grB.after; R.bestSquad = Math.max(R.bestSquad, R.squadN); R.lv = Math.min(30, (R.lv || 1) + 1);
     const _visCapB = RUSH_SQUAD_VIS_CAP + 1; const b0 = Math.min(before, _visCapB); for (let qi = b0; qi < Math.min(R.squadN, _visCapB); qi++) { const q = R.squadPool[qi]; if (q) { q.popT = 1; q.popDelay = 0.02 + (qi - b0) * 0.04; } }
-    R.squadPulseT = RUSH_SQUAD_PULSE_DUR * 0.7; rushHudSquadPop(false); /* v120: 오크통 분대 보상도 같은 팽창 펄스·HUD 숫자 팝 */
+    R.squadPulseT = RUSH_SQUAD_PULSE_DUR * 0.7; rushHudSquadPop(false); R.rushRateT = Math.max(R.rushRateT || 0, RUSH_RATE_PULSE_DUR * 0.7); if (R.fireCd > 0.02) R.fireCd = 0.02; /* v120: 오크통 분대 보상도 같은 팽창 펄스·HUD 숫자 팝 · v127: 연사 펄스 */
     arcadeFloat('분대 +' + (rw.val || 1) + '!  ' + before + ' → ' + R.squadN, '#ffe066', true);
     rushPop('+' + (rw.val || 1), '분대 ' + before + ' → ' + R.squadN, 'levelup', R.squadX, 1.9, 0.4);
     try { Sfx().gateGood && Sfx().gateGood(); } catch (e) {}
@@ -1326,6 +1352,7 @@ function startRush(stage){
   R.bombsExploded = 0; R.bombKills = 0; R.bombCoins = 0; R.slowT = 0; R.finishDelay = 0; R.coinWaveT = 0; R.coinWaveN = 0;
   R.bombSeqN = 0; R.bombSeqT = 0; R.dodgeCoins = 0; R.dodgeCount = 0; /* v108: 연쇄 폭발 시퀀스 · 보스 회피 보상 */
   R.squadPulseT = 0; /* v120: 군단 팽창 펄스 타이머 */
+  R.rushRateT = 0; /* v127: ×게이트 연사 펄스 타이머 */
   R.hitParts = []; if (R.hitMesh) { R.hitMesh.count = 0; R.hitMesh.visible = false; R._hitN = 0; } if (R.bulletHalo) { R.bulletHalo.count = 0; R.bulletHalo.visible = false; R._haloN = 0; } /* v120: 이번 판 피격 스파크·헤일로 잔상 제거 */
   if (R.coinPool) for (const _c of R.coinPool) { _c.alive = false; _c.m.visible = false; }
   R.lv = rushStartLv(stage); R.lv0 = R.lv; R.wLv = 0; R.recoil = 0; /* v84(#54541): Lv.1 약함 → 성장 · v94(?v=94 밸런스): 스테이지별 시작 레벨 하한 = 스테이지(S.8=8·S.10=10) */
@@ -2498,6 +2525,7 @@ function updateRush(dt, input){
   if (R.gateFlash > 0) R.gateFlash = Math.max(0, R.gateFlash - dt * 2.6); /* v80: 게이트 통과 컬러 플래시 감쇠 */
   if (R.invulnT > 0) R.invulnT = Math.max(0, R.invulnT - dt);
   if (R.squadPulseT > 0) R.squadPulseT = Math.max(0, R.squadPulseT - dt); /* v120: 군단 팽창 펄스 감쇠 */
+  if (R.rushRateT > 0) R.rushRateT = Math.max(0, R.rushRateT - dt); /* v127: ×게이트 연사 펄스 감쇠 */
   if (R.gateGuardT > 0) R.gateGuardT = Math.max(0, R.gateGuardT - dt);
   if (R.comboT > 0) { R.comboT -= dt; if (R.comboT <= 0) R.combo = 0; }
   if (R.bombSeqT > 0) { R.bombSeqT -= rdt; if (R.bombSeqT <= 0) { R.bombSeqT = 0; R.bombSeqN = 0; } } /* v108: 연쇄 시퀀스 창 닫힘 */
@@ -2574,8 +2602,7 @@ function updateRush(dt, input){
             if (hit.kind === 'mul') rushPop('×' + hit.val + '!', before + ' → ' + R.squadN + (_gr.capped ? ' MAX!' : ''), 'crit', vx, 2.05, 0.35);
             else if (_dG > 0) rushPop('+' + _dG, '분대 ' + before + ' → ' + R.squadN, 'levelup', vx, 1.95, 0.35);
           }
-          if (good && hit.kind === 'mul') setTimeout(() => { try { arcadeFloat('×' + hit.val + ' FEVER!  ' + before + ' → ' + R.squadN, '#ffe033', true); } catch (e) {} }, 210);
-          if (good && hit.kind !== 'weapon') { R.squadPulseT = RUSH_SQUAD_PULSE_DUR * (hit.kind === 'mul' ? 1.2 : 1); rushHudSquadPop(hit.kind === 'mul'); } /* v120: 군단 팽창 펄스 + HUD 숫자 펄스 팝 */
+          if (good && hit.kind !== 'weapon') { R.squadPulseT = RUSH_SQUAD_PULSE_DUR * (hit.kind === 'mul' ? 1.2 : 1); rushHudSquadPop(hit.kind === 'mul'); R.rushRateT = RUSH_RATE_PULSE_DUR * (hit.kind === 'mul' ? 1 : 0.6); if (R.fireCd > 0.02) R.fireCd = 0.02; } /* v120: 군단 팽창 펄스 + HUD 숫자 펄스 팝 · v127: 연사 펄스 + 늘어난 줄기로 즉시 일제사격 */
           try { const _S0 = Sfx(); if (good && hit.kind === 'mul' && _S0.gateMul) _S0.gateMul(hit.val); else if (_S0[(good ? 'gateGood' : 'gateBad')]) _S0[(good ? 'gateGood' : 'gateBad')](); } catch (e) {}
           try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(good ? 24 : [30, 30, 40]); } catch (e) {}
           if (good) {
@@ -2638,14 +2665,14 @@ function updateRush(dt, input){
     const vis = R.weapon ? (RUSH_WEAPONS[R.weapon] || RUSH_BVIS._default) : RUSH_BVIS._default;
     const nSq = Math.max(1, Math.min(R.squadN, RUSH_SQUAD_CAP)); /* v120(#59502): ×배율 그대로 화력(줄기 외 추가 인원의 연사·데미지 배율)에 반영 — 48명 캡 제거 */
     /* v100(#55748): 분대 인원 ↔ 발사 줄기 1:1 — ×1→1줄 ×2→2줄 ×3→3줄 ×4→4줄 ×5→5줄, ×6+→최대 7줄(+OVERDRIVE 1줄, 최대 7) · 추가 인원은 줄기당 데미지·속도 배율 */
-    const cols = Math.max(1, Math.min(7, nSq));
-    const streams = Math.min(7, nSq + (R.odT > 0 ? 1 : 0));
-    const extra = Math.max(0, nSq - streams);
-    const extraDmg = 1 + extra * 0.14, extraRate = 1 + extra * 0.05, extraSpd = 1 + extra * 0.02;
+    /* v127: 발사 스펙 단일화(rushVolleySpec) — ×게이트 직후 연사 펄스(rushRateT)까지 여기서 반영 */
+    const _vs = rushVolleySpec(R, vis);
+    const cols = _vs.cols, streams = _vs.streams;
+    const extra = _vs.extra, extraDmg = _vs.extraDmg, extraRate = _vs.extraRate, extraSpd = _vs.extraSpd;
     R.bulletStreams = streams;
-    const _lvK = 1 + ((R.lv || 1) - 1) * 0.09, _wK = 1 + (R.wLv || 0) * 0.24; /* v84: 레벨·무기 중첩마다 연사 폭발 성장 */
+    const _lvK = _vs.lvK, _wK = _vs.wK; /* v84: 레벨·무기 중첩마다 연사 폭발 성장 */
     const _odDmg = R.odT > 0 ? 1.25 : 1;
-    R.fireCd = Math.max(0.04, (0.12 * Math.max(1, streams / 2.7)) / ((vis.cdMul || 0.60) * _lvK * _wK * extraRate)); /* v84: Lv.1 0.20s 단발(기존의 60%) → 성장 시 최소 0.04s */
+    R.fireCd = _vs.fireCd; /* v84: Lv.1 0.20s 단발(기존의 60%) → 성장 시 최소 0.04s */
     R.recoil = 1;
     /* v100(#55748): 각 병사 총구 위치(분대 대형 앞줄 멤버 0.8m 간격)에서 직접 발사 · 줄기별 앞뒤 0.14m 시차 */
     const _odOn = R.odT > 0;
@@ -3000,10 +3027,8 @@ function killRushBoss(){
   /* v88: 거대 코인 폭발 — 코인 분수 2배 + 황금 충격파 */
   if (R.odT > 0) R.odCoins = (R.odCoins || 0) + 30;
   if (R.fx) { for (let k = 0; k < 14; k++) setTimeout(() => { try { if (R.fx) R.fx.burst((R.boss ? R.boss.x : 0) + rnd(-2.2, 2.2), 2.2, (R.boss ? R.boss.z : -10) + rnd(-1.4, 1.4), { color: 0xffe066, count: 14, speed: 5.6, up: 10.5, size: 0.48, life: 1.45, tex: 'circle_03', grav: 15 }); } catch (e) {} }, 250 + k * 80); }
-  try { if (D.V96 && D.V96.banner) D.V96.banner(document.getElementById('arcadePlay') || document.body, 'BOSS 격파! 코인 폭발!', 'fever'); } catch (e) {}
-  try { if (D.FX && D.FX.boom) D.FX.boom({ x: window.innerWidth / 2, y: window.innerHeight * 0.42, intensity: 1.8, color: '#FFC83D', kind: 'star', text: 'JACKPOT!', sound: 'coin', spread: 1.2 }); } catch (e) {}
+  /* v127: 보스 격파 순간 배너 4중 겹침 정리 — V96 중앙 배너·FX 'JACKPOT!'·월드 코인 숫자 3개 제거, BOSS 격파 POP + 상단 토스트 1개만 */
   try { Sfx().victory && Sfx().victory(); Sfx().jingleJackpot && Sfx().jingleJackpot(); } catch (e) {}
-  try { const cx = R.boss ? R.boss.x : 0, cz = R.boss ? R.boss.z : -10; if (D.UI && D.UI.floatTextWorld && R.cam) { for (let k = 0; k < 3; k++) { try { D.UI.floatTextWorld('코인 +' + (60 + k * 20), cx + (k - 1) * 2.0, 3.4 + k * 0.5, cz + 1.2, '#ffe066', R.cam, { dur: 1.3, big: k === 1 }); } catch (e) {} } } } catch (e) {}
   try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([50, 30, 110]); } catch (e) {}
 }
 function finishRush(won){
@@ -3012,12 +3037,19 @@ function finishRush(won){
   try { rushComboSync(R, 0); } catch (e) {} /* v111: 종료 즉시 콤보 배지·토스트 예약 클래스 해제 */
   const stage = R.stage; const stars = won ? (R.bestSquad >= 24 ? 3 : R.bestSquad >= 8 ? 2 : 1) : 0;
   const _odBonus = R.odCoins || 0; const _bombBonus = R.bombCoins || 0; const _dodgeBonus = R.dodgeCoins || 0; /* v108: 보스 회피 보너스 */
+  const _stageBonus = won ? Math.round(stage * 7) : 0;
+  const _prevBest = (D.game && D.game.arcade && D.game.arcade.games && D.game.arcade.games.rush) ? (D.game.arcade.games.rush.bestScore || 0) : 0; /* v127: 신기록 판정 */
   const coins = (won ? Math.round(28 + stage * 7 + R.bestSquad * 1.5 + R.kills * 0.4) : Math.round(8 + stage * 2 + R.kills * 0.3)) + _odBonus + _bombBonus + _dodgeBonus;
-  const res = D.arcadeResult('rush', { win: won, stage, stars, coins, xp: 18 + stage * 3, score: R.score, maxCombo: R.bestSquad, odBonus: _odBonus, odCount: R.odCount || 0, stageBonus: won ? Math.round(stage * 7) : 0 });
-  if (res) { res.odBonus = _odBonus; res.odCount = R.odCount || 0; res.bombCoins = _bombBonus; res.dodgeCoins = _dodgeBonus; res.dodgeCount = R.dodgeCount || 0; res.stageBonus = won ? Math.round(stage * 7) : 0;
+  const res = D.arcadeResult('rush', { win: won, stage, stars, coins, xp: 18 + stage * 3, score: R.score, maxCombo: R.bestSquad, odBonus: _odBonus, odCount: R.odCount || 0, stageBonus: _stageBonus });
+  if (res) { res.odBonus = _odBonus; res.odCount = R.odCount || 0; res.bombCoins = _bombBonus; res.dodgeCoins = _dodgeBonus; res.dodgeCount = R.dodgeCount || 0; res.stageBonus = _stageBonus;
     res.cause = (!won && R.overCause) ? String(R.overCause) : null; /* v113(#57677): 의문사 원인 1줄 */
-    const _bp = []; if (_odBonus > 0) _bp.push('OVERDRIVE 코인 +' + _odBonus); if (_bombBonus > 0) _bp.push('폭탄 통 코인 +' + _bombBonus); if (_dodgeBonus > 0) _bp.push('회피 코인 +' + _dodgeBonus);
-    res.bonus = _bp.length ? _bp.join(' · ') : (won ? ('스테이지 보상 +' + Math.round(stage * 7) + ' 코인') : null); }
+    /* v127: 종료 보상 요약 1~2줄 — 총액(bonus) 1개 + 상세(bonusDetail) 1줄. OVERDRIVE ×N 칩과 중복되던 'OVERDRIVE 코인 +N' 나열 제거 */
+    const _bp = []; if (_odBonus > 0) _bp.push('OVERDRIVE +' + _odBonus); if (_bombBonus > 0) _bp.push('폭탄 통 +' + _bombBonus); if (_dodgeBonus > 0) _bp.push('회피 +' + _dodgeBonus);
+    const _bt = _odBonus + _bombBonus + _dodgeBonus;
+    res.bonus = _bt > 0 ? ('보너스 코인 +' + _bt) : (won ? ('클리어 보상 +' + _stageBonus + ' 코인') : null);
+    res.bonusDetail = _bp.length ? _bp.join(' · ') : null;
+    res.buffTicketEarned = (won && stars >= 3) ? 1 : 0;
+    res.newRecord = R.score > _prevBest; res.bestScore = Math.max(_prevBest, Math.round(R.score || 0)); }
   R.result = res; AR.lastResult = res;
   try { if (won) Sfx().jingleWin && Sfx().jingleWin(); else Sfx().koCall && Sfx().koCall(); } catch (e) {}
   if (typeof W.onArcadeEnd === 'function') { try { W.onArcadeEnd('rush', res); } catch (e) {} }
@@ -3191,12 +3223,12 @@ function svDisposePet(pet){
 /* ================================================================ v53: 밸런스 커브 + 스크립트 이벤트 + 자석 청소 · 진화 축하 연출 */
 /* XP 곡선: VS 선형 램프를 3분 압축한 A×L^1.45 계열 — Lv.4 0:45 · Lv.12~14 3:00 (기준표 §7-B·§12) */
 function svXpNeed(lvl){
-  /* v81(#54235): '0:43 Lv.7' 과다 성장 → 쫄깃한 곡선. 초반 완만(64+7L) · Lv.10 이후 가속(6(L-10)^2).
-     목표: 능숙한 플레이 0:43 Lv.4 · 3:00 Lv.13~14 / 캐주얼 0:43 Lv.2~3 · 3:00 Lv.5~6 */
+  /* v81(#54235): '0:43 Lv.7' 과다 성장 → 쫄깃한 곡선. Lv.10 이후 가속(6(L-10)^2).
+     목표: 능숙한 플레이 0:43 Lv.5 · 3:00 Lv.13~14 / 캐주얼 0:43 Lv.3~4 · 3:00 Lv.6~8 */
   const L = Math.max(1, lvl | 0);
-  let base = 36 + 5 * L; /* v92 시뮬: 첫 레벨업 8~12초 목표 — 실측 봇 Lv.2 61.5초(벽) → 41 XP(L.1)·46 XP(L.2). Lv.10 이후 가속(6(L-10)^2) 유지 */
-  /* v114(#57883): 초반 0~60초 완화 — Lv.1·2 필요 XP 14% ↓ (41→35 · 46→40) 로 첫 레벨업·회복 여유 */
-  if (L <= 2) base = Math.round(base * 0.86);
+  /* v127: 0~60초 레벨업 리듬 — 첫 레벨업 8~16초(시뮬 봇 평균 12초 · 기존 첫 레벨업 19~26초).
+     Lv.1~7 구간 10+8L (18·26·34·42·50·58·66) → Lv.8부터 기존 곡선 36+5L(76·81·86…)로 자연 합류, Lv.10 이후 가속 유지 */
+  let base = L <= 7 ? 10 + 8 * L : 36 + 5 * L;
   const late = L > 10 ? 6 * (L - 10) * (L - 10) : 0;
   return Math.round(base + late);
 }
@@ -3389,7 +3421,8 @@ function startSurvival(stage, mode, opts){
   if (S.slashes) svDisposeSlashes(S);
   S.enemies.forEach(e => e.alive = false); S.enemies = []; S.gems = []; S.projectiles = []; S.fxZones = []; S.pending = []; S.slashes = []; S.eshots = S.eshots || [];
   S._gemFree = []; S._gemPitch = 0; S._pickFlash = 0; S._chimeT = 0; S._hudSnap = null; S._gspPrev = 0; S._gspNext = 0; S._gspLastT = null; S._gspEmitT = 0; if (S.gsp) S.gsp.forEach(sp => { sp.active = false; });
-  S.spawnT = 0.2; S.bossT = S.mode === 'quick' ? 90 : 240; S.bossN = 0; S.boss = null; S.bossFinal = false; S.foods = []; S.zaps = []; S.buffT = 0; S.buffMul = 1; S.buffCd = 1; S.buffKind = null; S.buffName = null; S.healRegen = 0; S.buffHealT = 0; S.chestT = 38; S.nextChestJackpot = true; S.draft = null; S.chest = null; S.offer = null; S.damageFlash = 0;
+  /* v127: 보스 스폰 타이밍 — 3분 = 1:30(90s) 첫 보스, 10분·무한 = 2:00(120s) 첫 보스 후 격파 시마다 2분 주기(주석 '정규·무한 = 2분 주기'와 1:1) */
+  S.spawnT = 0.2; S.bossT = S.mode === 'quick' ? 90 : 120; S.bossN = 0; S.boss = null; S.bossFinal = false; S.foods = []; S.zaps = []; S.buffT = 0; S.buffMul = 1; S.buffCd = 1; S.buffKind = null; S.buffName = null; S.healRegen = 0; S.buffHealT = 0; S.chestT = 38; S.nextChestJackpot = true; S.draft = null; S.chest = null; S.offer = null; S.damageFlash = 0;
   /* v53: 스크립트 미니 웨이브 3회 (0:60 포위 · 1:30 돌진 · 2:30 최종 포위) + 배너 상태 */
   S.events = [{ t: 60, kind: 'siege', done: false, text: '포위 웨이브!', sub: '사방에서 몬스터가 몰려옵니다' }, { t: 90, kind: 'rush', done: false, text: '돌진 웨이브!', sub: '한쪽에서 적의 무리가 밀려옵니다' }, { t: 150, kind: 'final', done: false, text: '최종 포위!', sub: '마지막까지 버텨라!' }];
   S.banner = null; S.evoBanner = null; S.magnetFxT = 0; S.chestReel = null; S.coinsGot = 0; S.holyPulse = 0; S.holyPhase = 0;
@@ -5049,15 +5082,18 @@ function finishSurvival(win){
   const S = AR.sv; if (S.over) return; S.over = true; S.won = !!win; S.paused = null; S.offer = null; svDisposeSlashes(S); try { if (S._basePr) W.renderer.setPixelRatio(S._basePr); } catch (e) {} D.save();
   const stars = win ? (S.mode === 'quick' ? (1 + (S.bossKills > 0 ? 1 : 0) + (S.player.lvl >= 5 ? 1 : 0)) : 3) : (S.player.lvl >= 4 ? 1 : 0);
   const coins = win ? Math.round(32 + S.stage * 8 + S.kills * 0.35) : Math.round(10 + S.stage * 2 + S.kills * 0.25);
+  const _prevBest = (D.game && D.game.arcade && D.game.arcade.games && D.game.arcade.games.survival) ? (D.game.arcade.games.survival.bestScore || 0) : 0; /* v127: 신기록 판정 */
   const res = D.arcadeResult('survival', { win: !!win, stage: S.stage, stars: clamp(stars, 0, 3), coins, xp: 20 + S.stage * 3, score: S.kills, maxCombo: S.levelups });
-  if (res) res.bonus = '생존 골드 +' + (S.gold || 0); /* v10.10(?v=41): 결과창에 이번 판 생존 골드 표시(메인/허브 골드와 동기화) */
+  if (res) { res.bonus = '생존 골드 +' + (S.gold || 0); /* v10.10(?v=41): 결과창에 이번 판 생존 골드 표시(메인/허브 골드와 동기화) */
+    res.mode = S.mode; res.newRecord = S.kills > _prevBest; res.bestScore = Math.max(_prevBest, S.kills | 0); } /* v127: 결과 카드에 모드 표시 · '한 번 더'가 이어간 모드(3분→10분/무한)를 그대로 물려받도록 */
+  AR.mode = S.mode; /* v127: 이어가기로 바뀐 모드(regular/infinite)를 AR.mode 에도 동기화(결과 '한 번 더'·재도전 경로) */
   S.result = res; AR.lastResult = res;
   try { if (win) Sfx().jingleWin && Sfx().jingleWin(); else Sfx().koCall && Sfx().koCall(); } catch (e) {}
   if (typeof W.onArcadeEnd === 'function') { try { W.onArcadeEnd('survival', res); } catch (e) {} }
 }
 
-/* v114(#57883): 초반 0~60초 난이도 완화 곡선 — t=0 0.78(-22%) → t=60 1.00 (적 접촉·원거리 피해 공통) */
-function svEarlyMul(S){ if (!S) return 1; const t = Math.max(0, S.t || 0); return t >= 60 ? 1 : (0.78 + 0.22 * (t / 60)); }
+/* 초반 0~60초 난이도 완화 곡선 — v114: t=0 0.78(-22%) → v127: t=0 0.66(-34%) → t=60 1.00 (적 접촉·원거리 피해 공통) */
+function svEarlyMul(S){ if (!S) return 1; const t = Math.max(0, S.t || 0); return t >= 60 ? 1 : (0.66 + 0.34 * (t / 60)); } /* v127: 초반 피해 -34%(0.66) → 60초 1.00 */
 W.svEarlyMul = svEarlyMul;
 function svDamagePlayer(dmg){
   const S = AR.sv; const P = S.player; if (P.iframe > 0 || S.over || P.god) return;
@@ -5065,7 +5101,7 @@ function svDamagePlayer(dmg){
   const arm = (1 - Math.min(0.25, (S.passives.life || 0) * 0.05)) * (1 - Math.min(0.35, (S.classMod && S.classMod.armor) || 0));
   const early = svEarlyMul(S);
   const real = Math.max(1, Math.round(dmg * arm * early));
-  P.hp -= real; P.iframe = (S.t < 60 ? 0.55 : 0.45); S.damageTaken += real; S.damageFlash = 0.35;
+  P.hp -= real; P.iframe = (S.t < 60 ? 0.62 : 0.45); S.damageTaken += real; S.damageFlash = 0.35; /* v127: 초반 무적 0.55→0.62초 */
   try { Sfx().hurt && Sfx().hurt(); } catch (e) {}
   if (D.game.settings.vibration && navigator.vibrate) { try { navigator.vibrate(20); } catch (e) {} }
   if (P.hp <= 0) {
@@ -5478,11 +5514,13 @@ function updateSurvival(dt, input){
   if (S.spawnT <= 0) {
     /* v53 밸런스: 0:00~0:30 잔잔한 trickle → 0:45 이후 2마리씩, 3D 풀 상한(≈56) 안에서만 차오름
        v114(#57883): 0~60초 스폰 압박 완화 — 스폰 배율 0.80→1.00 램프(스폰 간격 +25%→0) */
-    const _spEarly = S.t < 60 ? (0.80 + 0.20 * (S.t / 60)) : 1;
+    /* v127: 0~60초 완만 램프 — 스폰 간격 시작 +43%(0.70→1.00) · 2마리 전환 24→36초 · 3마리 48→72초 (초반 억까 0 · 빈 길 0) */
+    const _spEarly = S.t < 60 ? (0.70 + 0.30 * (S.t / 60)) : 1;
     S.spawnT = Math.max(0.12, 0.55 / (S.cfg.spawnMul * _spEarly * (1 + S.t / 65)));
-    const cnt = 1 + Math.floor(Math.min(2, S.t / 24));
+    const cnt = 1 + Math.floor(Math.min(2, S.t / 36));
     for (let k = 0; k < cnt; k++) {
-      const a = Math.random() * TAU, rr = rnd(15, 19.5);
+      /* v127: 오프닝 0~12초는 가까이(8.5~12.5m) 스폰 — 첫 교전 3~4초(기존 7~8초 공백 제거), 이후 15~19.5m 원경 */
+      const a = Math.random() * TAU, rr = S.t < 12 ? rnd(8.5, 12.5) : rnd(15, 19.5);
       const e = svSpawnEnemy(P.x + Math.cos(a) * rr, P.z + Math.sin(a) * rr, { elite: S.cfg.gimmick === 'elite' && S.t > 25 && Math.random() < 0.07 });
       if (e) e.x = clamp(e.x, -199, 199), e.z = clamp(e.z, -199, 199);
     }
@@ -5490,7 +5528,7 @@ function updateSurvival(dt, input){
   S.waveT -= dt;
   if (S.waveT <= 0 && S.t > 9) {
     S.waveN++; S.waveT = Math.max(8, 16.5 - S.waveN * 0.7);
-    let n = Math.min(16, 6 + Math.floor(S.waveN * 1.5) + Math.floor(S.stage / 4)); if (S.t < 60) n = Math.max(3, Math.round(n * 0.75)); /* v114(#57883): 초반 첫 웨이브 수 -25% */ const a0 = Math.random() * TAU;
+    let n = Math.min(16, 6 + Math.floor(S.waveN * 1.5) + Math.floor(S.stage / 4)); if (S.t < 60) n = Math.max(3, Math.round(n * 0.70)); /* v127: 초반 웨이브 수 -30% */ const a0 = Math.random() * TAU;
     for (let k = 0; k < n; k++) { const a = a0 + k * 0.42; const rr = 15.5 + (k % 3) * 0.8; const e = svSpawnEnemy(P.x + Math.cos(a) * rr, P.z + Math.sin(a) * rr, { elite: S.cfg.gimmick !== 'none' && Math.random() < 0.16 }); if (e) { e.x = clamp(e.x, -199, 199); e.z = clamp(e.z, -199, 199); } } // v10.8: z ±15.5 스테일 경계 → 월드 경계
     arcadeFloat('적 웨이브 ' + S.waveN + '!', '#ff9a7a', true); S.shake = Math.max(S.shake || 0, 0.2);
   }
@@ -5501,7 +5539,7 @@ function updateSurvival(dt, input){
     const auraR2 = auraR > 0 ? auraR * auraR : 0;
     for (const b of S.breakables) { if (!b.alive) continue; b.grp.position.y = Math.sin(S.t * 2 + b.ph) * 0.04; const bdx = b.x - P.x, bdz = b.z - P.z; const d2 = bdx * bdx + bdz * bdz; if (d2 < 0.9025 || (auraR2 > 0 && d2 < auraR2)) svBreak(b); }
   }
-  // 보스 타이머 (v10.5: 3분 빠른 판 = 중간 보스 1:30 · 최종 보스 2:40 / 정규·무한 = 2분 주기)
+  // 보스 타이머 (v10.5: 3분 빠른 판 = 중간 보스 1:30 / 정규·무한 = 2분 주기 · v127: 정규·무한 첫 보스 4:00 → 2:00 로 주석과 일치)
   S.bossT -= dt;
   /* v88: 보스 직전 돌진 무리 경고 배너 + 포위 웨이브 */
   if (!S.boss && S.t > 18 && S.bossT <= 7 && S.bossT > 0 && !S.preBossWarned) { S.preBossWarned = true; svStartEvent({ kind: 'rush', text: '돌진 무리 경고!', sub: '곧 보스 등장 — 한쪽에서 무리가 밀려온다!' }, S); }
@@ -6064,6 +6102,13 @@ W.arcadeDebug = {
     updateBossPattern(R, B, dt){ rushUpdateBossPattern(R, B, dt); return B.pat; }
   },
   /* v111(#43659): POP 별 가림·콤보 리뉴얼·분대 시각 캡 — 순수 로직 유닛 테스트 훅 */
+  /* v127: 펫 러시·펫 서바이벌 최종 손맛·밸런스 — 순수 훅 */
+  v127: {
+    squadCap: RUSH_SQUAD_CAP, visCap: RUSH_SQUAD_VIS_CAP, ratePulseDur: RUSH_RATE_PULSE_DUR, ratePulseKConst: RUSH_RATE_PULSE_K,
+    gateApply: rushGateApplySquad, volleySpec: rushVolleySpec, ratePulseK: rushRatePulseK, dps: rushSquadDps,
+    eliteCount: rushSquadEliteCount, overflowK: rushSquadOverflowK, pulseK: rushSquadPulseK,
+    xpNeed: svXpNeed, earlyMul: svEarlyMul, spawnCount: v108SVWaveSpawnCount, climaxNextAt: v108SVClimaxNextAt
+  },
   v111: {
     comboTiers: RUSH_COMBO_TIERS, comboTierNames: RUSH_COMBO_TIER_NAMES, comboToastReserve: RUSH_COMBO_TOAST_RESERVE,
     comboTier: rushComboTier, comboPunch: rushComboPunchScale, comboPunchDur: RUSH_COMBO_PUNCH_DUR, comboPunchK: RUSH_COMBO_PUNCH_K,
