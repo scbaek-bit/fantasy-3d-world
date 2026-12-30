@@ -92,7 +92,7 @@ function makeContext(seed) {
 }
 function startGame(seed) {
   const h = makeContext(seed);
-  h.D.W.startV96_aqua(1);
+  h.D.W.startV96_aqua(1, { _fishPicked: true });
   const dbg = h.D.V106.aquaDebug;
   h.dbg = dbg; h.rel = h.D.V106.aquaRel; h.a3dDbg = h.D.V108.aquaDebug;
   h.step = (n, dt) => { const d = dt || 1 / 60; for (let i = 0; i < (n || 1); i++) { h.sandbox._now += d * 1000; dbg.step(1, d); } };
@@ -286,9 +286,12 @@ console.log('\n[5] 입장·사망 후 물고기 선택 → 출발 (fishPick)');
   const started = pick.start();
   const st = h.D.W.aquaState();
   ok('출발 → 모달 닫힘 · Lv.1 게임 시작 · 고른 물고기로 출전', started === true && pick.state().open === false && st && st.lv === 1 && st.aquaSkin === 'shark_rare', { skin: st && st.aquaSkin, lv: st && st.lv });
-  /* 선택 없이 바로 시작하는 기존 경로(테스트·직접 호출)는 그대로 즉시 시작 */
-  const g2 = startGame(506);
-  ok('fishPick 없는 startV96_aqua(1) 는 즉시 시작 (기존 호출 호환)', g2.state().lv === 1 && g2.state().t === 0);
+  /* v141(#63419): fishPick 플래그 없이 불러도 이제는 반드시 물고기 선택이 먼저다 — 선택 전엔 전투 시작 0 */
+  const h2 = makeContext(506);
+  h2.D.W.startV96_aqua(1);
+  ok('fishPick 없는 startV96_aqua(1) 도 바로 시작하지 않고 물고기 선택 먼저', h2.D.V106.aquaFishPick.state().open === true && h2.D.W.aquaState() === null);
+  h2.D.V106.aquaFishPick.start();
+  ok('선택 후 출발하면 Lv.1 · t=0 으로 시작', h2.D.W.aquaState().lv === 1 && h2.D.W.aquaState().t === 0);
 }
 
 /* ================================================================ 6) 알까기 모달 — 컴팩트 카드 + 하단 고정 액션 바 + 알 이름 */

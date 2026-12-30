@@ -11,7 +11,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=140'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=141'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -146,13 +146,13 @@ function svUpPanelHtml(mode){
     const canUp = !!info.aff;
     const stat = !info.next ? '모든 강화 완료' : (canUp ? '보유 ' + sg + '골드 · 업글 가능' : '보유 ' + sg + '골드 · ' + Math.max(0, (info.next.cost - sg)) + '골드 부족');
     return '<button type="button" class="svu-shop-btn svp-shop-one" data-svprep-shop="1" aria-label="강화 상점 열기 · ' + esc(stat) + '">' +
-      '<img src="assets/icons/chibi/128/gold_hammer.png?v=140" alt="" draggable="false"><b>강화 상점</b><span>(' + esc(stat) + ')</span></button>';
+      '<img src="assets/icons/chibi/128/gold_hammer.png?v=141" alt="" draggable="false"><b>강화 상점</b><span>(' + esc(stat) + ')</span></button>';
   }
   const chips = list.map(u => { const lv = up[u.id] || 0; const src = 'assets/artpack/' + (SV_UP_ART[u.id] || 'survival-aqua/orb') + '.webp' + AV;
     return '<span class="svu-chip' + (lv > 0 ? ' on' : '') + '" data-up="' + u.id + '" title="' + esc(u.ko + ' Lv.' + lv + ' / ' + u.max + ' · ' + u.desc) + '"><img class="svu-ic" src="' + src + '" alt="" draggable="false"><b>' + esc(SV_UP_SHORT[u.id] || u.ko) + '</b><em>Lv.' + lv + '</em></span>'; }).join('');
   const nx = info.aff || info.next;
   const nextTxt = nx ? (info.aff ? '지금 살 수 있어요 · ' + nx.ko + ' Lv.' + (nx.lv + 1) + ' (' + nx.cost + '골드)' : '다음 강화 · ' + nx.ko + ' Lv.' + (nx.lv + 1) + ' (' + nx.cost + '골드 · ' + (nx.cost - sg) + ' 부족)') : '모든 영구 강화 완료!';
-  return '<div class="svu-row"><span class="svu-gold"><img src="assets/artpack/boosters-a/bonus_coins.webp' + AV + '" alt="" draggable="false">생존 골드 <b>' + sg + '</b></span><button type="button" class="svu-shop-btn" data-' + (mode || 'sv') + '-shop="1"><img src="assets/icons/chibi/128/gold_hammer.png?v=140" alt="" draggable="false">강화 상점</button></div>' +
+  return '<div class="svu-row"><span class="svu-gold"><img src="assets/artpack/boosters-a/bonus_coins.webp' + AV + '" alt="" draggable="false">생존 골드 <b>' + sg + '</b></span><button type="button" class="svu-shop-btn" data-' + (mode || 'sv') + '-shop="1"><img src="assets/icons/chibi/128/gold_hammer.png?v=141" alt="" draggable="false">강화 상점</button></div>' +
     '<div class="svu-chips">' + chips + '</div>' +
     '<div class="svu-next' + (info.aff ? ' can' : '') + '">' + esc(nextTxt) + '</div>';
 }
@@ -1630,11 +1630,12 @@ V59.show = function(gid){
   const play = $('#arcadePlay'); if (play) play.classList.add('v59');
   if (V59.hud.getAttribute('data-game') !== gid) { V59.hud.setAttribute('data-game', gid); V59._ch = null; V59._sl = null; V59._lastG = gid; }
   V59.hud.classList.add('on');
+  V59.hud.setAttribute('aria-hidden', 'false'); /* v141: 보이는 미니게임 상단 HUD 가 aria-hidden=true 로 남아 스크린리더·UI 게이트에서 숨김 처리되던 것 수정 */
   V59.acc = 1;
   V59.tick(0, true);
 };
 V59.hide = function(){
-  if (V59.hud) V59.hud.classList.remove('on');
+  if (V59.hud) { V59.hud.classList.remove('on'); V59.hud.setAttribute('aria-hidden', 'true'); }
   if (V59.info) { V59.info.classList.remove('on'); V59.info.setAttribute('aria-hidden', 'true'); }
   const p = $('#arcadePlay'); if (p) p.classList.remove('v59');
   V59.game = null; V59._ch = null; V59._sl = null;
@@ -1643,7 +1644,7 @@ V59.tick = function(dt, force){
   const play = $('#arcadePlay'); const ar = W.arcade;
   if (!play || !ar || !ar.active || !play.classList.contains('show')) { if (V59.hud && V59.hud.classList.contains('on')) V59.hide(); return; }
   if (!V59.hud) V59.ensure(); if (!V59.hud) return;
-  if (!V59.hud.classList.contains('on') || V59._lastG !== ar.active) { V59._lastG = ar.active; if (!V59.hud.classList.contains('on')) V59.hud.classList.add('on'); play.classList.add('v59'); V59._ch = null; V59._sl = null; force = true; }
+  if (!V59.hud.classList.contains('on') || V59._lastG !== ar.active) { V59._lastG = ar.active; if (!V59.hud.classList.contains('on')) { V59.hud.classList.add('on'); V59.hud.setAttribute('aria-hidden', 'false'); } play.classList.add('v59'); V59._ch = null; V59._sl = null; force = true; }
   V59.acc = (V59.acc || 0) + (dt || 0);
   if (!force && V59.acc < 0.08) return; V59.acc = 0;
   if (ar.lastResult || ($('#arcadeResult') && $('#arcadeResult').classList.contains('show'))) return;

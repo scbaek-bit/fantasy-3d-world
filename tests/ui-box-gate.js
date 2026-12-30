@@ -8,14 +8,14 @@
  * 실행 예:
  *   node tests/ui-box-gate.js
  *   GATE_URL="https://scbaek-bit.github.io/fantasy-3d-world/?v=133" node tests/ui-box-gate.js
- *   GATE_URL="http://127.0.0.1:8765/index.html?v=140" GATE_VIEWPORTS=390x844 GATE_SCHEMES=light node tests/ui-box-gate.js
+ *   GATE_URL="http://127.0.0.1:8765/index.html?v=141" GATE_VIEWPORTS=390x844 GATE_SCHEMES=light node tests/ui-box-gate.js
  *   GATE_STATES=title,main-collapsed GATE_JSON=/tmp/ui-gate.json node tests/ui-box-gate.js
  *
  * 환경 변수:
  *   GATE_URL        대상 URL (기본: 라이브 https://scbaek-bit.github.io/fantasy-3d-world/)
  *   GATE_VIEWPORTS  "390x844,360x640" (기본)
  *   GATE_SCHEMES    "light,dark" (기본 — colorScheme 에뮬레이션 둘 다)
- *   GATE_STATES     상태 목록 필터 (기본: title,first-run,main-collapsed,toast,main-expanded,hud-menu,settings,arcade-hub,gacha,roadmap / 선택: cafe,cafe-npc,rush,arena)
+ *   GATE_STATES     상태 목록 필터 (기본: title,first-run,main-collapsed,toast,main-expanded,hud-menu,settings,arcade-hub,gacha,roadmap / 선택: cafe,cafe-npc,rush,arena,match3,tileking,survival,aqua,hud-expanded-ftue)
  *   GATE_JSON       결과 JSON 저장 경로 (선택)
  *   GATE_SHOTS      스크린샷 저장 디렉터리 (선택; 있으면 상태별 PNG 저장)
  *   CPL_TEST_NODE_MODULES  공유 node_modules (기본 /workspace/.tools/test/node_modules)
@@ -161,6 +161,9 @@ function collectState(opts) {
     const txt = (e.textContent || '').trim();
     if (!inter && /^(i|em|b|small)$/.test(tag) && txt.length <= 2) continue; // 장식 글리프(▾·× 등)
     if (!inter && e.getAttribute('aria-hidden') === 'true') continue; // 장식 레이어
+    /* v141: 화면 전체를 덮는 비인터랙티브 배경 팬(미니게임 .v96-screen 등)은 독립 UI 박스가 아닌 배경 레이어 —
+       기하상 모든 HUD 와 겹치므로 쌍 판정에서 제외(그 자식들은 각자 후보로 inspected 된다) */
+    if (!inter && c.width * c.height >= VW * VH * 0.9) continue;
     ovCand.push({ el: e, r: c, inter, name: label(e) });
   }
   function interArea(a, b) {
@@ -287,9 +290,16 @@ function collectState(opts) {
 
   const padViol = [];
   const padChecked = { panel: 0, card: 0, button: 0, chip: 0 };
-  const CIRC = '.v9-roundbtn,.v9-iconbtn,.v9-chipbtn,.v9-petring,.v9-minimap,.v9-act,.abtn';
+  const CIRC = '.v9-roundbtn,.v9-iconbtn,.v9-chipbtn,.v9-petring,.v9-minimap,.v9-act,.abtn,.v59-back,.v59-more,.v96-tkbtn,.m3-help-btn';
   /* v139: v101-rm-badge = 로드맵 상단 제목 블록('타일 킹' + '달빛 정원문 · N단계 도전 중', 배경·테두리 없는 텍스트) — 칩이 아니다 */
   const CHIP_EXCLUDE = /(^|\s)(v98-badge|v98-qtag|v98-chips|v96-meta-chips|v120-stages|cplftue-badge|v9-chiprow|v101-rm-badge)(\s|$)/;
+  /* v141: 칩 클래스 토큰 판정 — 기존 [class*="tag"] 이 'v96-stage'·'m3-stage'·'gacha-stage' 같은 스테이지
+     컨테이너까지 칩으로 오탐(안여백 5/10·line-height 1.25 검사)하던 셀렉터 버그를 정확한 토큰 매칭으로 분리.
+     칩 = 클래스 토큰이 chip/badge/pill/tag 로 끝나는 요소 (ac-chip · v96-tag · sk-stage-tag · ct3-badge …) */
+  const clsOf = (el) => (el && el.getAttribute ? (el.getAttribute('class') || '') : '');
+  const CHIP_TOKEN_RE = /(^|\s)[^\s]*(chip|badge|pill|tag)(?=\s|$)/;
+  const isChipEl = (el) => CHIP_TOKEN_RE.test(clsOf(el));
+  const hasChipChild = (el) => { for (const d of el.querySelectorAll('[class]')) if (isChipEl(d)) return true; return false; };
   const tol = SPEC.padTolPx;
 
   function pushPad(kind, el, side, actual, min, extra) {
@@ -360,12 +370,15 @@ function collectState(opts) {
     return true;
   }
 
+  /* v141: 미니게임 보드 조각(매치-3 젤리 셀·타일) — 게임 플레이 조각이지 UI 버튼 박스가 아님 (9/14 안여백 판정 제외) */
+  const BOARD_PIECE = '.m3-cell, .m3-tile';
   for (const el of all) {
     const tag = el.tagName.toLowerCase();
     if (SKIP_TAG.test(tag)) continue;
     if (el.closest && el.closest('svg')) continue;
     if (el.closest('[aria-hidden="true"]')) continue;
     if (!isVisible(el)) continue;
+    if (el.matches(BOARD_PIECE) || (el.closest && el.closest(BOARD_PIECE))) continue;
 
     /* 큰 카드·모달 패널 */
     if (el.matches('.v9-modal.open .v9-sheet, .v9-hudmenu.open, .v9-hudmenu.open .v9-hudmenu')) {
@@ -380,10 +393,10 @@ function collectState(opts) {
     /* 원형 아이콘 버튼은 아이콘 비율 검사 전용 (버튼 안여백 규칙 제외) */
     if (el.matches(CIRC) || (el.closest && el.closest(CIRC))) continue;
     /* 배지·칩 */
-    if (el.matches('[class*="chip"], [class*="badge"], [class*="pill"], [class*="tag"], .ac-chip, .v120-stg')) {
-      const cls = (el.className || '').toString();
+    if (isChipEl(el) || el.matches('.v120-stg')) {
+      const cls = clsOf(el);
       if (CHIP_EXCLUDE.test(cls)) continue;
-      if (el.querySelector('[class*="chip"], [class*="badge"], [class*="pill"], [class*="tag"], .v120-stg')) continue;
+      if (hasChipChild(el) || el.querySelector('.v120-stg')) continue;
       if (!(el.innerText || '').trim() && !el.querySelector('img,svg')) continue;
       checkChip(el);
       continue;
@@ -391,7 +404,7 @@ function collectState(opts) {
     /* 버튼 (테두리/배경 있는 박스형) */
     if (tag === 'button') {
       const cls = (el.className || '').toString();
-      if (/chip|badge|tag|pill|stg/i.test(cls)) continue; // 위 칩 규칙에서 처리
+      if (isChipEl(el) || /(^|\s)v120-stg(\s|$)/.test(cls)) continue; // 위 칩 규칙에서 처리
       const s = cs(el);
       const bg = s.backgroundColor;
       const hasBg = bg && bg !== 'transparent' && !/^rgba\(0, 0, 0, 0\)$/.test(bg);
@@ -544,7 +557,14 @@ const STATE_SCOPES = {
   'cafe':           ['#cafeUI', '#toastLayer', '#v96Retort', '#v96Npc'],
   'cafe-npc':       ['#cafeUI', '#toastLayer', '#v96Retort', '#v96Npc'],
   'rush':           ['#arcadePlay', '#cplFtueTip'],
+  /* v141: 미니게임 4종 실플레이 화면 — #arcadePlay 안의 보이는 HUD 전부(숨은 다른 게임 HUD 는 display:none 이라 자동 제외) */
+  'match3':         ['#arcadePlay', '#cplFtueTip'],
+  'tileking':       ['#arcadePlay', '#cplFtueTip'],
+  'survival':       ['#arcadePlay', '#cplFtueTip'],
+  'aqua':           ['#arcadePlay', '#cplFtueTip'],
   'arena':          ['#hud', '#arenaUI'],
+  /* v141: 펼친 HUD 카드 + FTUE 진행 행(건너뛰기 칩) — 실기기 43895 (위 모서리·칩 겹침·코인 간격) */
+  'hud-expanded-ftue': ['#hud', '#v105Quick'],
 };
 
 function parseArgs() {
@@ -568,11 +588,11 @@ function evalT(page, fn, arg, ms) {
     new Promise((_, rej) => setTimeout(() => rej(new Error('evaluate timeout ' + (ms || 8000) + 'ms')), ms || 8000)),
   ]);
 }
-async function waitFor(page, fn, timeout) {
+async function waitFor(page, fn, timeout, arg) {
   const ms = timeout || 15000;
   try {
     return await Promise.race([
-      page.waitForFunction(fn, null, { timeout: ms }).then(() => true).catch(() => false),
+      page.waitForFunction(fn, arg === undefined ? null : arg, { timeout: ms }).then(() => true).catch(() => false),
       new Promise(res => setTimeout(() => res(false), ms + 800)),
     ]);
   } catch (e) { return false; }
@@ -686,10 +706,10 @@ async function runConfig(browser, cfg, states, url, shotsDir) {
     console.log(line);
   }
 
-  const FIELD_STATES = ['first-run', 'main-collapsed', 'main-expanded', 'hud-menu', 'settings', 'arcade-hub', 'gacha', 'roadmap', 'cafe', 'rush', 'arena'];
+  const FIELD_STATES = ['first-run', 'main-collapsed', 'main-expanded', 'hud-menu', 'settings', 'arcade-hub', 'gacha', 'roadmap', 'cafe', 'rush', 'arena', 'match3', 'tileking', 'survival', 'aqua', 'hud-expanded-ftue'];
   const needField = FIELD_STATES.some(s => want.has(s));
-  const needAfterFirst = ['main-collapsed', 'main-expanded', 'hud-menu', 'settings', 'arcade-hub', 'gacha', 'roadmap', 'cafe', 'rush', 'arena'].some(s => want.has(s));
-  const needLater = ['arcade-hub', 'gacha', 'roadmap', 'cafe', 'rush', 'arena'].some(s => want.has(s));
+  const needAfterFirst = ['main-collapsed', 'main-expanded', 'hud-menu', 'settings', 'arcade-hub', 'gacha', 'roadmap', 'cafe', 'rush', 'arena', 'match3', 'tileking', 'survival', 'aqua', 'hud-expanded-ftue'].some(s => want.has(s));
+  const needLater = ['arcade-hub', 'gacha', 'roadmap', 'cafe', 'rush', 'arena', 'match3', 'tileking', 'survival', 'aqua'].some(s => want.has(s));
 
   try {
     await boot(page, url);
@@ -716,6 +736,17 @@ async function runConfig(browser, cfg, states, url, shotsDir) {
     /* 2. 첫 진입 (FTUE 배지 + 튜토리얼 대화 카드 포함) */
     await snap('first-run');
     if (!needAfterFirst) return await finish();
+
+    /* 2-1. v141: 펼친 HUD 카드 + FTUE 진행 행(건너뛰기 칩) — 실기기 43895 */
+    if (want.has('hud-expanded-ftue')) {
+      await J(page, () => { if (document.body.classList.contains('tr-collapsed')) { const b = document.getElementById('trToggle'); if (b) b.click(); } });
+      await sleep(page, 420);
+      await J(page, () => { if (document.body.classList.contains('chips-collapsed')) { const b = document.getElementById('chipsToggle'); if (b) b.click(); } });
+      await sleep(page, 700);
+      await snap('hud-expanded-ftue');
+      await J(page, () => { try { CPL.UI.setChipsCollapsed(true); } catch (e) {} const b = document.getElementById('trToggle'); if (!document.body.classList.contains('tr-collapsed') && b) b.click(); });
+      await sleep(page, 450);
+    }
 
     await skipFtueAndPoke(page);
 
@@ -876,6 +907,34 @@ async function runConfig(browser, cfg, states, url, shotsDir) {
       if (!inRush) setupIssues.push('펫 러시 진입 실패');
       await sleep(page, 4500);
       await snap('rush');
+      await J(page, () => { try { FANTASY.api.arcadeQuit(false); } catch (e) {} });
+      await sleep(page, 900);
+      await skipFtueAndPoke(page);
+    }
+
+    /* 9-B. 미니게임 4종 실플레이 (v141 영구 편입) — 매치-3 · 타일 킹 · 서바이벌 · 아쿠아 */
+    const MINIGAMES = [['match3', 'match3Hud'], ['tileking', 'tileHud'], ['survival', 'survivalHud'], ['aqua', 'aquaHud']];
+    for (const [gid, hudId] of MINIGAMES) {
+      if (!want.has(gid)) continue;
+      await closeOpenModals(page);
+      await J(page, (g) => { try { FANTASY.api.arcadeStart(g, 1); } catch (e) {} }, gid);
+      if (gid === 'aqua') {
+        /* v106: 아쿠아는 출전 물고기 선택 모달(#aquaFishPick) 먼저 → [출발!] #aqpkGo 클릭 후 실제 입장 */
+        await waitFor(page, () => { const p = document.getElementById('aquaFishPick'); return !!(p && p.classList.contains('open') && document.getElementById('aqpkGo')); }, 8000);
+        await sleep(page, 350);
+        await J(page, () => { const b = document.getElementById('aqpkGo'); if (b) b.click(); else if (window.CPL && CPL.V106 && CPL.V106.aquaFishPick) CPL.V106.aquaFishPick.start(); });
+      }
+      const entered = await waitFor(page, (a) => {
+        const p = document.getElementById('arcadePlay'); const h = document.getElementById(a.h);
+        return !!(p && p.classList.contains('show') && p.getAttribute('data-game') === a.g && h && h.classList.contains('on'));
+      }, 15000, { g: gid, h: hudId });
+      if (!entered) setupIssues.push(gid + ' 미니게임 진입 실패');
+      /* 1줄 팁(#cplFtueTip, TIP_MS 3.5s) 자동 닫힘 + 챕터 배너 종료 + 첫 보드/물고기 등장 안정화 대기 */
+      await sleep(page, 4200);
+      await waitFor(page, () => !document.querySelector('#cplFtueTip.on'), 2500);
+      if (gid === 'survival') await waitFor(page, () => !document.querySelector('#svBanner.on'), 9000);
+      await sleep(page, gid === 'aqua' ? 1800 : 1200);
+      await snap(gid);
       await J(page, () => { try { FANTASY.api.arcadeQuit(false); } catch (e) {} });
       await sleep(page, 900);
       await skipFtueAndPoke(page);

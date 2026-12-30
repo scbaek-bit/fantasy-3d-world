@@ -291,7 +291,7 @@ function updateCombatArt(cls,def){
   let wid=cls+'_w0'; try{ const st=W.equipState?W.equipState():null; if(st&&st.equip&&st.equip.weapon) wid=st.equip.weapon; }catch(e){}
   const wsrc=atk.dataset.artClass===cls&&atk.dataset.artWeapon===wid?null:((D.equipIconSrc?D.equipIconSrc(wid):(art&&art.attack))||(art&&art.attack));
   const skIconId=(D.SKILL_ICON&&D.SKILL_ICON[cls])||null;
-  const ssrc=skIconId?('assets/icons/chibi/128/'+skIconId+'.png?v=140'):(art&&art.skill);
+  const ssrc=skIconId?('assets/icons/chibi/128/'+skIconId+'.png?v=141'):(art&&art.skill);
   const key=cls+'|'+wsrc+'|'+ssrc;
   if(atk.dataset.artKey!==key){
     atk.dataset.artKey=key; atk.dataset.artClass=cls; atk.dataset.artWeapon=wid;
@@ -551,10 +551,12 @@ function gachaRender(){
   const chest = $('#gachaChest'); if (chest) chest.classList.toggle('opening', GACHA.busy);
 }
 UI.openGacha = function(){
-  /* v135: 보물 뽑기 단일 경로 = V96.openGacha(10×·보석·천장·확률표·치비 아이콘 무대) — 구 1×/5× 렌더 경로는 폴백으로만 남김 */
-  if (window.V96 && typeof V96.openGacha === 'function') {
-    V96.openGacha();
-    nav.push('gacha', () => { try { V96.skipGacha && V96.skipGacha(); } catch (e) {} UI._rawCloseGacha(); });
+  /* v135: 보물 뽑기 단일 경로 = CPL.V96.openGacha(10×·보석·천장·확률표·치비 아이콘 무대) — 구 1×/5× 렌더 경로는 폴백으로만 남김 */
+  /* v141: V96 은 IIFE 스코프라 window.V96 이 늘 undefined → CPL.V96(=D.V96) 로 통일 */
+  const V = window.CPL && CPL.V96;
+  if (V && typeof V.openGacha === 'function') {
+    V.openGacha();
+    nav.push('gacha', () => { try { V.skipGacha && V.skipGacha(); } catch (e) {} UI._rawCloseGacha(); });
     try { Sfx().open && Sfx().open(); } catch (e) {}
     return;
   }
@@ -963,7 +965,7 @@ function creatorRunNameCheck(){
 const CREATOR_GUARD_MS = 450; let creatorOpenedAt = 0; UI._creatorOpenedAt = 0;
 const creatorGuard = () => performance.now() - UI._creatorOpenedAt < CREATOR_GUARD_MS;
 // v85: 캐릭터 선택 무기 아이콘 — 단색 선 SVG 제거, 12클래스 3D WebP 무기(D.COMBAT_ART.attack)로 통일
-const crWeaponIcon=c=>{const _wa=(D.equipIconSrc?D.equipIconSrc(c.cls+'_w0'):((D.COMBAT_ART&&D.COMBAT_ART[c.cls]&&D.COMBAT_ART[c.cls].attack)?(D.COMBAT_ART[c.cls].attack+'?v=140'):''));return _wa?'<img class="cr-wpn-3d" src="'+_wa+'" alt="" draggable="false">':(UI.icon?UI.icon(c.icon||'sword'):'');};
+const crWeaponIcon=c=>{const _wa=(D.equipIconSrc?D.equipIconSrc(c.cls+'_w0'):((D.COMBAT_ART&&D.COMBAT_ART[c.cls]&&D.COMBAT_ART[c.cls].attack)?(D.COMBAT_ART[c.cls].attack+'?v=141'):''));return _wa?'<img class="cr-wpn-3d" src="'+_wa+'" alt="" draggable="false">':(UI.icon?UI.icon(c.icon||'sword'):'');};
 /* v54(#49984): 12클래스 전부 3D 컬러 메달리온 아트 (기존 스타터 3 + 신규 9) — 단색 선 SVG 금지 */
 const CR_CLASS_ART = Object.assign({}, D.STARTER_PORTRAITS || {}, {
   barbarian:'assets/artpack/survival-aqua/typhoon_axes.webp',

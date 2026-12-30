@@ -195,13 +195,22 @@ window.GameAudio = (function(){
   }
 
   /* v129: AudioContext.resume()/suspend() 안전 호출 — 미지원 · undefined 반환 · 동기 예외 · 거부(Promise) 모두 무해
-     (첫 터치 전 · iOS 인터럽션 · 모바일 절전 복귀에서 예외 0) */
+     (첫 터치 전 · iOS 인터럽션 · 모바일 절전 복귀에서 예외 0)
+     v141: resume() Promise 가 진행 중이면 중복 호출하지 않는다 — 복귀·첫 터치(pointerdown·touchstart·click…)가
+     한꺼번에 들어와도 resume 요청 1건만 유지(Pending Promise 누수 0). 완료/실패 시 해제되어 다음 복귀에서 재시도. */
+  let _resumePending = null;
   function safeResume(){
     try {
       if (!ctx || typeof ctx.resume !== 'function') return false;
-      if (ctx.state === 'running') return true;
+      if (ctx.state === 'running') { _resumePending = null; return true; }
+      if (_resumePending && _resumePending.state === ctx.state) return true;
       const p = ctx.resume();
-      if (p && typeof p.catch === 'function') { try { p.catch(() => {}); } catch (e) {} }
+      if (p && typeof p.then === 'function' && Object.prototype.toString.call(p) === '[object Promise]') {
+        const token = { p: p, state: ctx.state };
+        _resumePending = token;
+        const clear = () => { if (_resumePending === token) _resumePending = null; };
+        try { p.then(clear, clear); } catch (e) { clear(); }
+      } else if (p && typeof p.catch === 'function') { try { p.catch(() => {}); } catch (e) {} }
       return true;
     } catch (e) { return false; }
   }
@@ -209,6 +218,7 @@ window.GameAudio = (function(){
     try {
       if (!ctx || typeof ctx.suspend !== 'function') return false;
       if (ctx.state !== 'running') return true;
+      _resumePending = null;
       const p = ctx.suspend();
       if (p && typeof p.catch === 'function') { try { p.catch(() => {}); } catch (e) {} }
       return true;

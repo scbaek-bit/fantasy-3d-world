@@ -649,12 +649,12 @@ function aqSpThumbHtml(spId, opt){
     const fxc = []; if (vd && vd.thumbFx) fxc.push(vd.thumbFx); if (opt.locked) fxc.push('grayscale(1) opacity(.35)');
     const stc = []; if (fxc.length) stc.push('filter:' + fxc.join(' '));
     if (vd && opt.variant !== 'common' && !opt.locked && opt.ring) stc.push('box-shadow:0 0 0 2px ' + vd.ring);
-    return '<img class="aq-cb" src="assets/icons/chibi/128/' + d.cb + '.png' + (D.CHIBI && D.CHIBI.v ? D.CHIBI.v : '?v=140') + '" alt="" draggable="false"' + (stc.length ? ' style="' + stc.join(';') + '"' : '') + '>';
+    return '<img class="aq-cb" src="assets/icons/chibi/128/' + d.cb + '.png' + (D.CHIBI && D.CHIBI.v ? D.CHIBI.v : '?v=141') + '" alt="" draggable="false"' + (stc.length ? ' style="' + stc.join(';') + '"' : '') + '>';
   }
   if (d.fb) st.push('background:radial-gradient(circle at 32% 28%, #FFFFFF 0%, #EAF7FF 52%, #CFE9F5 100%)');
   if (fx.length) st.push('filter:' + fx.join(' '));
   if (vd && opt.variant !== 'common' && !opt.locked && opt.ring) st.push('box-shadow:0 0 0 2px ' + vd.ring);
-  return '<img src="' + AQ_SPECIES_IMG_BASE + d.img + '.webp?v=140" alt="" draggable="false"' + (st.length ? ' style="' + st.join(';') + '"' : '') + '>';
+  return '<img src="' + AQ_SPECIES_IMG_BASE + d.img + '.webp?v=141" alt="" draggable="false"' + (st.length ? ' style="' + st.join(';') + '"' : '') + '>';
 }
 function aqSpeciesOwned(G){ const a = (G && G.aquaSkins) || []; const seen = {}; let n = 0; for (let i = 0; i < a.length; i++) { const k = aqCollNorm(a[i]); if (k && !seen[k]) { seen[k] = 1; n++; } } return n; }
 /* 장착 키(컬렉션 키) → 종 id / 변종 / 표시명 */
@@ -1013,6 +1013,11 @@ function aqSpawnIntruder(G){
 }
 
 function aqStart(stage, opts){
+  opts = opts || {};
+  /* v141(#63419): '게임 시작전에 물고기 먼저 선택' — 입장·재시작 경로가 무엇이든(허브·로드맵·재도전·사망 후·직접 호출)
+     aqStart 자체가 단일 관문이 되어, 물고기 선택을 마치지 않았으면 절대 전투를 시작하지 않는다.
+     (기존엔 호출자가 opts.fishPick=true 를 넘겨줄 때만 선택창이 떠서, 그 플래그가 빠진 경로는 00:00 부터 바로 시작됐다) */
+  if (!opts._fishPicked) { try { if (aqFishPickShow(stage, opts)) return; } catch (e) {} }
   stage = Math.max(1, Math.round(stage || 1)); /* v84: 무한 단계 */
   AQ._lastEnd = null;
   /* v116(Audit2 #6): 재도전·재입장 시 이전 판의 keydown 리스너를 먼저 제거 — 누적 발동 0 */
@@ -2386,14 +2391,21 @@ function aqFishPickStart(){
   if (!AQ_PICK.open) return false;
   const key = aqCollNorm(AQ_PICK.sel) || 'clownfish_common';
   try { const a = D.game.arcade; a.aquaSkin = key; if (D.save) D.save(); } catch (e) {}
-  const stage = AQ_PICK.stage || 1, opts = AQ_PICK.opts || {};
+  const stage = AQ_PICK.stage || 1, opts = Object.assign({}, AQ_PICK.opts || {}, { _fishPicked: true });
   aqFishPickClose();
   aqStart(stage, opts);
   return true;
 }
 function aqFishPickShow(stage, opts){
   stage = Math.max(1, Math.round(stage || 1));
-  AQ_PICK.open = true; AQ_PICK.stage = stage; AQ_PICK.opts = opts || {}; AQ_PICK.sel = aqPickEquipped();
+  /* v141(#63419): 선택 화면이 떠 있는 동안은 시간이 00:00 에 멈춰 있어야 한다 —
+     이전 판 루프(사망 후에도 W.arcade.active==='aqua' 라 계속 돌던 RAF)를 확실히 끊고, 3D 레이어도 멈춘다.
+     결과 모달(z 98)이 떠 있으면 선택창(z 97)이 가리니 먼저 닫는다. */
+  try { if (AQ.G) { const _og = AQ.G; _og.active = false; if (_og._raf) { try { cancelAnimationFrame(_og._raf); } catch (e0) {} } _og._raf = null; } } catch (e1) {}
+  try { if (W.arcade) W.arcade.paused = false; } catch (e2) {}
+  try { if (V106.aqua3D && V106.aqua3D.stop) V106.aqua3D.stop(); } catch (e3) {}
+  try { if (D.UI && D.UI.arcade && D.UI.arcade.hideResult) D.UI.arcade.hideResult(); } catch (e4) {}
+  AQ_PICK.open = true; AQ_PICK.stage = stage; AQ_PICK.opts = Object.assign({}, opts || {}); AQ_PICK.sel = aqPickEquipped();
   try { aqInjectCss(); } catch (e) {}
   let ov = null;
   try {
@@ -2413,7 +2425,8 @@ function aqFishPickShow(stage, opts){
   try { V96.sfx && V96.sfx('select'); } catch (e) {}
   return true;
 }
-W.startV96_aqua = function(stage, opts){ opts = opts || {}; if (opts.fishPick) { try { if (aqFishPickShow(stage, opts)) return; } catch (e) {} } aqStart(stage, opts); };
+/* v141(#63419): 모든 입장·재시작은 예외 없이 물고기 선택(#aquaFishPick) → 출발 — aqStart 의 관문이 항상 먼저 선택창을 띄운다(opts.fishPick 유무 무관) */
+W.startV96_aqua = function(stage, opts){ aqStart(stage, opts || {}); };
 W.stopV96_aqua = function(){
   const G = AQ.G; if (G) { G.active = false; if (G._raf) { try { cancelAnimationFrame(G._raf); } catch (e) {} G._raf = null; } }
   try { if (V106.aqua3D) V106.aqua3D.stop(); } catch (e) {}
@@ -2662,8 +2675,32 @@ function aqLabelBlocked(G, lx, rx, ty2, by2){
    HUD·버튼·배너 영역 및 이름표끼리 겹침은 회피(천적 우선순위) */
 /* v115: 내 이름표 문구 — 은신 중이면 은은하게 '숨음' 을 붙인다 */
 function aqPlayerLabelText(G){ return '나 · ' + G.cm + 'cm' + (G.hidden ? ' · 숨음' : '') + ((G.shieldN || 0) > 0 ? ' · 방패' : '') + ((G.starT > 0) ? ' · ×2' : ''); }
+/* v141(#43897): 3D 레이어가 계산한 화면 CSS px → 2D 캔버스 논리 좌표(캔버스의 실제 표시 박스 기준).
+   100vh 박스와 논리 해상도의 세로 비가 다른 기기에서도 이름표가 3D 물고기와 같은 화면 지점에 온다. */
+function aqCssToLogical(G, css){
+  try { const cv = G && G.cv; const rc = cv && cv.getBoundingClientRect ? cv.getBoundingClientRect() : null; if (rc && rc.width > 0 && rc.height > 0) return [(css.x - rc.left) / rc.width * AQW, (css.y - rc.top) / rc.height * AQH]; } catch (e) {}
+  return null;
+}
+/* v141(#43897): 이름표 앵커(머리 꼭대기) 계산 — 3D 레이어가 없으면(2D 폴백·노드) null → 기존 2D 근사식 사용.
+   캔버스 표시 박스의 세로/논리 비(1 CSS px = 몇 logical px)도 함께 돌려준다. */
+function aqLabelAnchorCtx(G){
+  let an = null; try { if (V106.aqua3D && V106.aqua3D.labelAnchors) an = V106.aqua3D.labelAnchors(); } catch (e) { an = null; }
+  let rect = null; try { const rc = G.cv && G.cv.getBoundingClientRect ? G.cv.getBoundingClientRect() : null; if (rc && rc.height > 0) rect = rc; } catch (e) { rect = null; }
+  const css2logY = rect ? (AQH / rect.height) : 1;
+  return { an: an, css2logY: css2logY, gapLog: 8 * css2logY };
+}
+/* v141(#43897): 노드 테스트용 모의 2D 컨텍스트 — aqDrawLabels 의 배치 계산(measureText 포함)만 재현한다 */
+function aqMockCtx(){
+  const c = { font: '10px x', textAlign: 'left', textBaseline: 'alphabetic', fillStyle: '', strokeStyle: '', lineWidth: 1, lineJoin: '', shadowColor: '', shadowBlur: 0, shadowOffsetY: 0, globalAlpha: 1,
+    save() {}, restore() {}, beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arcTo() {}, arc() {}, fill() {}, stroke() {}, fillRect() {}, clearRect() {}, translate() {}, rotate() {}, scale() {},
+    createLinearGradient() { return { addColorStop() {} }; }, createRadialGradient() { return { addColorStop() {} }; },
+    measureText(t) { const m = /(\d+(?:\.\d+)?)px/.exec(this.font || ''); const fs = m ? +m[1] : 12; return { width: String(t == null ? '' : t).length * fs * 0.62 }; },
+    fillText() {}, strokeText() {}, drawImage() {}, setLineDash() {} };
+  return c;
+}
 /* v134: 라이벌 말풍선 — 드물게 터지는 짧은 이모트를 물고기 머리 위 둥근 풍선으로 그린다(3D·2D 공통 오버레이) */
 function aqDrawChats(x, G){
+  const _ac = aqLabelAnchorCtx(G);
   for (let i = 0; i < G.rivals.length; i++) {
     const r = G.rivals[i]; if (!r || !r.alive || !r.chat) continue;
     const ch = r.chat; const u = ch.t / ch.dur; if (u >= 1) continue;
@@ -2674,7 +2711,10 @@ function aqDrawChats(x, G){
     x.font = "800 12.5px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
     const tw = Math.min(AQW - 20, x.measureText(ch.text).width + 18); const ph = 22;
     const cxp = clamp(sc[0], tw / 2 + 6, AQW - tw / 2 - 6);
-    const cyp = clamp(Math.max(48, sc[1] - nr * 0.75 - 30), 40, AQH - 20);
+    /* v141(#43897): 말풍선도 3D 머리 꼭대기 앵커가 있으면 그 위 26px(logical) 에 붙인다 */
+    let _topHead = null;
+    if (_ac.an && _ac.an.rivals && _ac.an.rivals[i]) { const lt = aqCssToLogical(G, { x: _ac.an.rivals[i].x, y: _ac.an.rivals[i].topY }); if (lt) { _topHead = lt[1]; if (_ac.an.rivals[i]) cxp = clamp(lt[0], tw / 2 + 6, AQW - tw / 2 - 6); } }
+    const cyp = clamp(Math.max(48, (_topHead != null ? _topHead - 26 : sc[1] - nr * 0.75 - 30)), 40, AQH - 20);
     x.fillStyle = 'rgba(255,255,255,0.96)'; x.strokeStyle = 'rgba(22,48,64,0.55)'; x.lineWidth = 1.4;
     V96.rr(x, cxp - tw / 2, cyp - ph / 2, tw, ph, ph / 2); x.fill(); x.stroke();
     x.beginPath(); x.moveTo(cxp - 5, cyp + ph / 2 - 1); x.lineTo(cxp + 5, cyp + ph / 2 - 1); x.lineTo(cxp + (sc[0] >= cxp ? 1 : -1), cyp + ph / 2 + 6); x.closePath(); x.fill();
@@ -2686,10 +2726,16 @@ function aqDrawLabels(x, G){
   const frs = V106.aquaRoom ? V106.aquaRoom.list() : [];
   const cand = [];
   const zE = clamp(G.zoomEff != null ? G.zoomEff : 1, 0.12, 1); /* v93(#55166): 줌 단계 — 라벨 크기·표시 밀도 연동 */
+  /* v141(#43897): 3D 레이어가 살아 있으면 이름표 좌표를 실제 3D 카메라 투영(물고기 머리 꼭대기, CSS px)으로 받는다 —
+     줌아웃·축소·소형(30cm)·대형(250cm)·하단 툴바가 있는 기기에서도 이름표가 물고기 머리 위 8px 에 딱 붙는다 */
+  const _ac = aqLabelAnchorCtx(G); const _an = _ac.an; const _css2logY = _ac.css2logY; const _gapLog = _ac.gapLog;
   /* v71(#52766): 내 물고기 표시 — 골드 알약 '나 · XXcm' 배지 (항상 최우선). v93: vr = 화면상 물고기 반지름(세로) */
   { const psc = aqScreen(G, G.p.x, G.p.y); const pnr = aqPlayerEff(G) * G.scale;
-    if (!(psc[0] < -pnr || psc[0] > AQW + pnr || psc[1] < -pnr || psc[1] > AQH + pnr))
-      cand.push({ x: psc[0], y: psc[1], nr: pnr, vr: pnr * 0.92, pri: -1, nm: aqPlayerLabelText(G), col: '#FFD84A', bgc: 'rgba(70,46,0,0.92)', isPlayer: true, friend: false }); }
+    if (!(psc[0] < -pnr || psc[0] > AQW + pnr || psc[1] < -pnr || psc[1] > AQH + pnr)) {
+      const _pc = { x: psc[0], y: psc[1], nr: pnr, vr: pnr * 0.92, pri: -1, nm: aqPlayerLabelText(G), col: '#FFD84A', bgc: 'rgba(70,46,0,0.92)', isPlayer: true, friend: false };
+      if (_an && _an.player) { const _lp = aqCssToLogical(G, _an.player); const _lt = aqCssToLogical(G, { x: _an.player.x, y: _an.player.topY }); if (_lp && _lt) { _pc.x = _lp[0]; _pc.y = _lp[1]; _pc.topY = _lt[1]; _pc.anch = true; } }
+      cand.push(_pc);
+    } }
   for (let i = 0; i < G.rivals.length; i++) {
     const r = G.rivals[i]; if (!r.alive) continue;
     const rel = aqRelVis(G, r, i);
@@ -2698,9 +2744,11 @@ function aqDrawLabels(x, G){
     /* v93(#55166): 아주 멀리 축소됐을 때 자잘한 라벨(먹이·비슷, 화면 반지름 5px 미만)은 숨긴다 — 천적 라벨은 유지 */
     if (!rel.dangerous && nr < 5 && zE < 0.34) continue;
     /* v101(#55767): 색은 오직 정수 cm 비교 — 초록 eCm<myCm · 노랑 eCm===myCm · 빨강 eCm>myCm */
-    cand.push({ x: sc[0], y: sc[1], nr: nr, vr: nr * 0.86, pri: rel.dangerous ? 0 : (rel.canEat ? 2 : 1), nm: r.name + ' ' + rel.rCm + 'cm',
+    const _rc2 = { x: sc[0], y: sc[1], nr: nr, vr: nr * 0.86, pri: rel.dangerous ? 0 : (rel.canEat ? 2 : 1), nm: r.name + ' ' + rel.rCm + 'cm',
       col: rel.dangerous ? '#FF4D4F' : rel.canEat ? '#2CE574' : '#FFE169',
-      bgc: rel.dangerous ? 'rgba(62,6,10,0.84)' : rel.canEat ? 'rgba(3,40,22,0.82)' : 'rgba(46,36,3,0.82)', friend: false });
+      bgc: rel.dangerous ? 'rgba(62,6,10,0.84)' : rel.canEat ? 'rgba(3,40,22,0.82)' : 'rgba(46,36,3,0.82)', friend: false };
+    if (_an && _an.rivals && _an.rivals[i]) { const _rp = aqCssToLogical(G, _an.rivals[i]); const _rt = aqCssToLogical(G, { x: _an.rivals[i].x, y: _an.rivals[i].topY }); if (_rp && _rt) { _rc2.x = _rp[0]; _rc2.y = _rp[1]; _rc2.topY = _rt[1]; _rc2.anch = true; } }
+    cand.push(_rc2);
   }
   for (let i = 0; i < frs.length; i++) {
     const fr = frs[i]; const sc = aqScreen(G, fr.x, fr.y); const feff = aqFriendEff(fr); const nr = feff * G.scale;
@@ -2725,8 +2773,8 @@ function aqDrawLabels(x, G){
     x.textAlign = 'center'; x.textBaseline = 'middle';
     const tw = Math.min(AQW - 12, x.measureText(c.nm).width + (c.isPlayer ? 20 : 14));
     const tx2 = clamp(c.x, tw / 2 + 5, AQW - tw / 2 - 5);
-    /* v93(#55166): 고정 px 오프셋 제거 — 화면상 물고기 반지름(c.vr) + 6px 간격으로 0.12×까지 멀리 축소해도 바로 등에 붙는다 */
-    const ty0 = Math.max(66, c.y - (c.vr != null ? c.vr : c.nr * 0.86) - ph / 2 - 6);
+    /* v141(#43897): 3D 앵커(머리 꼭대기 logical y)가 있으면 그 위 화면 8px(gapLog) 에 딱 붙인다 — 2D 폴백은 기존 반지름 근사식 */
+    const ty0 = Math.max(66, (c.topY != null) ? (c.topY - _gapLog - ph / 2) : (c.y - (c.vr != null ? c.vr : c.nr * 0.86) - ph / 2 - 6));
     let ty2 = null;
     for (let o = 0; o < OFFS.length; o++) {
       const ty = ty0 + OFFS[o] * zf; if (ty < 60 || ty > AQH - 14) continue;
@@ -2737,7 +2785,7 @@ function aqDrawLabels(x, G){
     if (ty2 == null && c.isPlayer) ty2 = clamp(ty0, 60, AQH - 14); /* 내 배지는 HUD와 겹쳐도 항상 보여야 한다 */
     if (ty2 != null) {
       placed.push({ l: tx2 - tw / 2, r: tx2 + tw / 2, t: ty2 - ph / 2, b: ty2 + ph / 2 });
-      _lbl.push({ nm: c.nm, x: Math.round(tx2), y: Math.round(ty2), w: Math.round(tw), h: Math.round(ph), col: c.col, player: !!c.isPlayer, friend: !!c.friend, fs: +fs.toFixed(1) });
+      _lbl.push({ nm: c.nm, x: Math.round(tx2), y: Math.round(ty2), w: Math.round(tw), h: Math.round(ph), col: c.col, player: !!c.isPlayer, friend: !!c.friend, fs: +fs.toFixed(1), anch: !!c.anch, top: (c.topY != null ? +c.topY.toFixed(1) : null) });
       if (c.isPlayer) {
         /* 골드 알약 배지 — 부드러운 그림자 + 골드 그라데이션 + 흰 하이라이트 + 짙은 갈색 글씨 */
         x.shadowColor = 'rgba(0,0,0,0.5)'; x.shadowBlur = 6; x.shadowOffsetY = 1.5;
@@ -3302,7 +3350,8 @@ const AQ_V116_CSS = [
   '#aqRankMini .aqrm-row.me em { color: #FFF3B0; }',
   '#aqRankMini .aqrm-row.fr span { color: #B8FFF0; }',
   /* v135(#62656·#62727): 입장·사망 후 물고기 선택 모달 */
-  '#aquaFishPick { position: fixed; inset: 0; z-index: 88; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(4, 20, 36, .72); }',
+  /* v141(#63419): 물고기 선택은 게임 화면(#arcadePlay z 88)·결과 모달(98)보다 위에 확실히 — z 97 */
+  '#aquaFishPick { position: fixed; inset: 0; z-index: 97; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(4, 20, 36, .72); }',
   '#aquaFishPick.open { display: flex; }',
   '#aquaFishPick .aqpk-card-w { width: min(360px, 100%); max-height: 86dvh; overflow-y: auto; padding: 16px 14px 14px; box-sizing: border-box; background: #FAF8F4; border-radius: 24px; box-shadow: 0 18px 48px rgba(10, 24, 36, .36); font-family: \'Jalnan\', sans-serif; color: #232B2E; }',
   '#aquaFishPick .aqpk-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }',
@@ -3369,7 +3418,7 @@ function aqRoomBuild(root){
   if (!root) return;
   if (!root.querySelector('#aquaRoomBar')) {
     const bar = document.createElement('div'); bar.id = 'aquaRoomBar';
-    bar.innerHTML = '<button type="button" id="aquaRoomBtn" aria-label="아쿠아 실시간 방"><img class="aqr-3d" src="assets/icons/chibi/128/users_party.png?v=140" alt="" draggable="false"><span>아쿠아 1번 · 1/8명</span></button>';
+    bar.innerHTML = '<button type="button" id="aquaRoomBtn" class="aq-pill" aria-label="아쿠아 실시간 방"><img class="aqr-3d" src="assets/icons/chibi/128/users_party.png?v=141" alt="" draggable="false"><span>아쿠아 1번 · 1/8명</span></button>';
     const md = document.createElement('div'); md.id = 'aquaRoomModal'; md.setAttribute('aria-hidden', 'true');
     md.innerHTML =
       '<div class="aqr-card" role="dialog" aria-label="3D 아쿠아 실시간 8인 방">' +
@@ -3434,7 +3483,7 @@ function aqEggBuild(root){
   if (!root) return;
   if (!root.querySelector('#aquaEggBar')) {
     const bar = document.createElement('div'); bar.id = 'aquaEggBar';
-    bar.innerHTML = '<button type="button" id="aquaEggBtn" aria-label="알까기 부화"><span class="egg-ico"><img src="' + aqEggIcon('normal') + '" alt="" draggable="false"></span><span>알까기</span><em id="aquaEggCount">코인 0</em></button>';
+    bar.innerHTML = '<button type="button" id="aquaEggBtn" class="aq-pill" aria-label="알까기 부화"><span class="egg-ico"><img src="' + aqEggIcon('normal') + '" alt="" draggable="false"></span><span>알까기</span><em id="aquaEggCount">코인 0</em></button>';
     const md = document.createElement('div'); md.id = 'aquaEggModal'; md.setAttribute('aria-hidden', 'true');
     md.innerHTML =
       '<div class="aeg-card" role="dialog" aria-label="알까기 · 내 물고기">' +
@@ -3448,8 +3497,8 @@ function aqEggBuild(root){
         '<div class="aeg-tabs" role="tablist" aria-label="알까기 메뉴">' +
           '<button type="button" class="aeg-tab on" role="tab" aria-selected="true" data-aeg-tab="hatch"><img src="' + aqEggIcon('normal') + '" alt="" draggable="false"><span>알까기</span></button>' +
           /* v116(#58275): 탭 잘림 완치 — '내 물고기' 1줄 라벨만(개수는 상단 정보 스트립에 그대로 표시) */
-          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="fish"><img src="assets/icons/chibi/128/fish_clown.png?v=140" alt="" draggable="false"><span>내 물고기</span></button>' +
-          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="rank"><img src="' + 'assets/icons/chibi/128/star_gold.png?v=140" alt="" draggable="false"><span>랭킹</span></button>' +
+          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="fish"><img src="assets/icons/chibi/128/fish_clown.png?v=141" alt="" draggable="false"><span>내 물고기</span></button>' +
+          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="rank"><img src="' + 'assets/icons/chibi/128/star_gold.png?v=141" alt="" draggable="false"><span>랭킹</span></button>' +
         '</div>' +
         '<div class="aeg-pane" data-aeg-pane="hatch">' +
           '<div class="aeg-grid">' + Object.keys(AQ_EGG_TIERS).map(k => { const t = AQ_EGG_TIERS[k]; const toks = String(t.desc).split(' · ').map((s2, i2, a2) => '<span class="aeg-odd">' + _aegEsc(s2) + (i2 < a2.length - 1 ? ' ·' : '') + '</span>').join(''); return '<button type="button" class="aeg-tier' + (k === AQ_EGG.tier ? ' on' : '') + '" data-aeg-tier="' + k + '"><span class="aeg-egg">' + aqEggImg(k) + '</span><b>' + t.ko + '</b><small>' + toks + '</small><em class="price">코인 ' + t.cost + '</em></button>'; }).join('') + '</div>' +
@@ -3794,6 +3843,9 @@ V106.aquaRel = {
 };
 V106.aquaDebug = {
   state(){ return W.aquaState(); },
+  /* v141(#43897): 이름표 배치 로직만 실행(모의 2D ctx) — 이름표 ↔ 머리 꼭대기 픽셀 오프셋 검증용 */
+  labelLayout(){ const G = AQ.G; if (!G) return null; const mc = aqMockCtx(); try { aqDrawLabels(mc, G); } catch (e) { return { err: String(e && e.message || e) }; } return (G._labels || []).map(q => Object.assign({}, q)); },
+  anchors(){ try { return (V106.aqua3D && V106.aqua3D.labelAnchors) ? V106.aqua3D.labelAnchors() : null; } catch (e) { return null; } },
   /* v135: 실시간 순위 토글 · 출전 물고기 선택 · 성장/속도 커브 검증 헬퍼 */
   rankToggle(){ return aqRankToggle(); }, rankOpen(open){ return aqRankSetOpen(AQ.G, open !== false); }, killFeedY(){ return aqKillFeedY(); },
   fishPickHtml(sel){ return aqFishPickHtml(sel); }, fishPickChoose(key){ return aqFishPickChoose(key); }, fishPickStart(){ return aqFishPickStart(); }, fishPickState(){ return V106.aquaFishPick.state(); },
@@ -3919,7 +3971,7 @@ try {
         const meta = (AQ._lastEnd && (AQ._lastEnd.outcome === 'settle' || AQ._lastEnd.outcome === 'clear' || AQ._lastEnd.outcome === 'eaten')) ? AQ._lastEnd : { outcome: (res.outcome === 'settle' || res.outcome === 'clear' || res.outcome === 'eaten') ? res.outcome : (res.win ? 'clear' : 'eaten'), lv: 0, cm: 0, rank: 0, total: 0, survival: 0, goalLv: 0, eatenBy: '', goalMet: !!res.win };
         const oc = meta.outcome;
         /* v81: 엠블럼도 결과와 1:1 — 클리어=3D 트로피 · 기록 정산=3D 기록판 · 삼켜짐=3D 깃털 */
-        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=140'; }
+        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=141'; }
         card.classList.add('aqua');
         card.classList.toggle('win', oc === 'clear'); card.classList.toggle('lose', oc !== 'clear');
         card.classList.toggle('settle', oc === 'settle'); card.classList.toggle('eaten', oc === 'eaten');

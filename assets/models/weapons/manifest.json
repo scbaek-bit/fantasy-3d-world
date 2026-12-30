@@ -4511,15 +4511,15 @@
     "slotId": "knight_s1",
     "cls": "knight",
     "slot": "s1",
-    "itemName": "강철 기사 투구",
-    "icon": "knight_helmet",
+    "itemName": "영웅의 황금 갑옷",
+    "icon": "golden_armor",
     "iconDesc": "강철 기사 투구(금테)",
-    "glb": null,
-    "match": "불일치",
-    "note": "투구 GLB 없음(세트 전체에 투구 0) — Armor_Metal로 대체해도 형태 불일치. v133에서 golden_armor로 변경 시 rpg Armor_Golden(중간)",
-    "category": null,
-    "modelNameKo": null,
-    "silhouette": null,
+    "glb": "assets/models/weapons/rpg_items_pack/Armor_Golden.glb",
+    "match": "중간",
+    "note": "금빛 판금 갑옷 — 아이콘은 뿔 없음·푸른 보석 장식",
+    "category": "방어구",
+    "modelNameKo": "영웅의 황금 갑옷",
+    "silhouette": "영웅의 황금 갑옷",
     "mainColors": []
    },
    {
@@ -4599,12 +4599,12 @@
     "slotId": "barbarian_s1",
     "cls": "barbarian",
     "slot": "s1",
-    "itemName": "룬 문양 방패",
-    "icon": "tower_shield",
+    "itemName": "불사조 방패",
+    "icon": "phoenix_shield",
     "iconDesc": "어두운 강철 직사각 타워 실드",
-    "glb": "assets/models/weapons/kaykit_weapon_bits/shield_c.glb",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/shield_b.glb",
     "match": "중간",
-    "note": "회색 석재/철판 블록 방패 — 직사각 타워 실드 아이콘과 재질·비율 차이",
+    "note": "적/흑 문장 방패(붉은 불꽃 색 계열). 금빛 불사조 문장은 없음 — Shield_Celtic_Golden(금장)도 대안",
     "category": "방패",
     "modelNameKo": "석재 블록 방패",
     "silhouette": "직사각에 가까운 회색 석재/철판 블록 방패 + 리벳",
@@ -4743,13 +4743,13 @@
     "slotId": "rogue_w2",
     "cls": "rogue",
     "slot": "w2",
-    "itemName": "전설의 레이피어",
-    "icon": "rapier",
+    "itemName": "바람 쌍단검",
+    "icon": "wind_dagger",
     "iconDesc": "가는 은색 레이피어(캡 가드)",
-    "glb": "assets/models/weapons/kaykit_weapon_bits/sword_d.glb",
-    "match": "높음",
-    "note": "가늘고 긴 세검+조개 가드 1:1",
-    "category": "검",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/dagger_a.glb",
+    "match": "중간",
+    "note": "은색 단검 2개 교차 배치 — 아이콘은 청록 바람 날, 청록 emissive 권장",
+    "category": "단검",
     "modelNameKo": "세검(레이피어)",
     "silhouette": "가늘고 긴 은회색 검신 + 조개 가드",
     "mainColors": [
@@ -4854,28 +4854,34 @@
     "itemName": "화살통",
     "icon": "quiver_of_arrows",
     "iconDesc": "화살 가득한 갈색 화살통",
-    "glb": null,
-    "match": "불일치",
-    "note": "화살통 GLB 없음(rpg Arrow 단품뿐) — 기존 아이콘 유지 또는 v134에서 화살통 GLB 추가 확보 필요",
-    "category": null,
-    "modelNameKo": null,
-    "silhouette": null,
-    "mainColors": []
+    "glb": "assets/models/weapons/rpg_items_pack/Pouch.glb",
+    "match": "높음",
+    "note": "v141: Pouch.glb(가죽 주머니) 화살통 몸체 + Arrow.glb×3 깃 화살을 꽂은 ASM 조립 — 갈색 가죽·금장 입구·깃 화살이 치비 화살통 목업과 1:1",
+    "category": "화살통",
+    "modelNameKo": "화살통 조립(Pouch + Arrow×3)",
+    "silhouette": "갈색 가죽 주머니 몸체 + 금장 입구 + 깃 화살 3자루",
+    "mainColors": [
+     "#6b3a2c",
+     "#d9a441",
+     "#e8c98a"
+    ]
    },
    {
     "slotId": "ranger_s1",
     "cls": "ranger",
     "slot": "s1",
-    "itemName": "바람의 망토",
-    "icon": "cape",
+    "itemName": "하늘 날개 부츠",
+    "icon": "wing_boots",
     "iconDesc": "붉은 망토",
-    "glb": null,
-    "match": "불일치",
-    "note": "망토 GLB 없음",
-    "category": null,
-    "modelNameKo": null,
-    "silhouette": null,
-    "mainColors": []
+    "glb": "assets/models/weapons/kaykit_weapon_bits/fistweapon_a_stacked.glb",
+    "match": "중간",
+    "note": "v141: fistweapon_a_stacked.glb(양손 건틀릿 한 쌍)을 하늘색(#58b6f0) 텍스처 리컬러 — 부츠 GLB가 3팩에 없어 쌍 실루엣으로 대체(깃털 날개 장식은 없음)",
+    "category": "신발",
+    "modelNameKo": "하늘빛 부츠 쌍(리컬러 건틀릿)",
+    "silhouette": "하늘색 두 짝 나란한 부츠 실루엣",
+    "mainColors": [
+     "#58b6f0"
+    ]
    },
    {
     "slotId": "paladin_w0",
@@ -4917,12 +4923,12 @@
     "slotId": "paladin_w2",
     "cls": "paladin",
     "slot": "w2",
-    "itemName": "전설의 도리깨",
-    "icon": "flail",
+    "itemName": "성스러운 망치",
+    "icon": "holy_hammer",
     "iconDesc": "사슬 달린 가시 도리깨",
-    "glb": "assets/models/weapons/kaykit_weapon_bits/hammer_c.glb",
-    "match": "중간",
-    "note": "가시 철퇴 곤봉 — 사슬 도리깨 아이콘과 체인 유무 차이",
+    "glb": "assets/models/weapons/rpg_items_pack/Hammer_Double_Golden.glb",
+    "match": "높음",
+    "note": "황금 양두 망치 — 금빛 성스러운 망치 아이콘과 일치, 금백 emissive 권장",
     "category": "망치",
     "modelNameKo": "가시 곤봉",
     "silhouette": "자루 상부에 가시 고리 여러 겹이 달린 철퇴",
@@ -5047,13 +5053,16 @@
     "itemName": "월영 두건",
     "icon": "cloak",
     "iconDesc": "초록 두건 망토",
-    "glb": null,
-    "match": "불일치",
-    "note": "두건/망토 GLB 없음",
-    "category": null,
-    "modelNameKo": null,
-    "silhouette": null,
-    "mainColors": []
+    "glb": "assets/models/weapons/rpg_items_pack/Armor_Leather.glb",
+    "match": "중간",
+    "note": "v141: Armor_Leather.glb를 짙은 초록(#0a2e1c) 틴트 + Coin.glb 금 브로치로 ASM 조립 — 두건/망토 GLB 대체",
+    "category": "망토",
+    "modelNameKo": "초록 망토 조립(가죽 흉갑 틴트 + 금 브로치)",
+    "silhouette": "짙은 초록 민소매 망토 + 가슴 금 원형 브로치",
+    "mainColors": [
+     "#2e7d5b",
+     "#d9a441"
+    ]
    },
    {
     "slotId": "witch_w0",
@@ -5096,13 +5105,13 @@
     "slotId": "witch_w2",
     "cls": "witch",
     "slot": "w2",
-    "itemName": "별빛 화염 지팡이",
-    "icon": "fire_staff",
+    "itemName": "별 마법봉",
+    "icon": "star_wand",
     "iconDesc": "불꽃 지팡이",
-    "glb": "assets/models/weapons/kaykit_weapon_bits/staff_b.glb",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/wand_a.glb",
     "match": "중간",
-    "note": "황금 수정 지팡이 — 불꽃 없음, 주황 emissive 권장",
-    "category": "지팡이",
+    "note": "황금 수정 완드 — 별 모양 머리·분홍 리본은 없음",
+    "category": "완드",
     "modelNameKo": "황금 수정 지팡이",
     "silhouette": "황금 결정 머리 + 푸른 깃 장식 + 나무 자루",
     "mainColors": [
@@ -5168,11 +5177,11 @@
     "cls": "blackknight",
     "slot": "w1",
     "itemName": "심연의 낫",
-    "icon": "war_scythe",
+    "icon": "shadow_scythe",
     "iconDesc": "",
     "glb": "assets/models/weapons/medieval_weapons_pack/Scythe.glb",
     "match": "높음",
-    "note": "어두운 강철 대낫+구불 자루 — 실루엣·색 일치",
+    "note": "어두운 대낫 — 청록 보랏빛 아이콘과 어두운 톤 일치",
     "category": "낫",
     "modelNameKo": "대낫",
     "silhouette": "검은 강철 낫날 + 구불구불한 어두운 나무 자루",
@@ -5291,12 +5300,12 @@
     "slotId": "vampire_s0",
     "cls": "vampire",
     "slot": "s0",
-    "itemName": "혈석",
-    "icon": "magic_ring",
+    "itemName": "천사 반지",
+    "icon": "angel_ring",
     "iconDesc": "금 반지+파란 보석",
-    "glb": "assets/models/weapons/rpg_items_pack/Ring5.glb",
-    "match": "높음",
-    "note": "금 반지+보랏빛 보석 — 금 반지+파란 보석 아이콘과 유사",
+    "glb": "assets/models/weapons/rpg_items_pack/Ring4.glb",
+    "match": "중간",
+    "note": "금 반지+청록 보석 — 날개 장식 없음",
     "category": "반지",
     "modelNameKo": "보랏빛 보석 반지",
     "silhouette": "금 반지 + 보랏빛 보석",
@@ -5399,13 +5408,16 @@
     "itemName": "고대 숲의 띠",
     "icon": "belt",
     "iconDesc": "갈색 가죽 벨트",
-    "glb": null,
-    "match": "불일치",
-    "note": "벨트/띠 GLB 없음",
-    "category": null,
-    "modelNameKo": null,
-    "silhouette": null,
-    "mainColors": []
+    "glb": "assets/models/weapons/rpg_items_pack/Ring1.glb",
+    "match": "중간",
+    "note": "v141: Ring1.glb를 가죽 갈색(#3a1c0c) 틴트·눕혀 띠 고리로 + Coin.glb 금 버클로 ASM 조립 — 벨트 GLB 대체",
+    "category": "허리띠",
+    "modelNameKo": "가죽 띠 조립(반지 틴트 + 금 버클)",
+    "silhouette": "갈색 가죽 띠 고리 + 금 원형 버클",
+    "mainColors": [
+     "#7a4a2e",
+     "#d9a441"
+    ]
    },
    {
     "slotId": "cleric_w0",
@@ -5499,8 +5511,8 @@
   ],
   "matchCounts": {
    "높음": 25,
-   "중간": 28,
-   "불일치": 7
+   "중간": 33,
+   "불일치": 2
   },
   "weaponOnlyMatchCounts": {
    "높음": 17,
@@ -5539,9 +5551,9 @@
     "slotId": "ranger_s1",
     "newItem": "하늘 날개 부츠",
     "newIcon": "wing_boots",
-    "glb": null,
-    "match": "불일치",
-    "note": "부츠 GLB 없음"
+    "glb": "assets/models/weapons/kaykit_weapon_bits/fistweapon_a_stacked.glb",
+    "match": "중간",
+    "note": "v141: 부츠 GLB 없음 → fistweapon_a_stacked 하늘색 리컬러(ASM)로 대체"
    },
    {
     "slotId": "paladin_w2",
@@ -5698,7 +5710,8 @@
    "Armor_Black은 거의 순검정(#030303)이라 아이콘 렌더 시 rim light를 1.4배로 올려야 실루엣이 읽힘.",
    "KayKit 재질은 EXT_texture_webp 텍스처를 r149 GLTFLoader가 디코드(브라우저 WebP 지원 전제 — 실기기 안드로이드 WebView·iOS 14+ OK).",
    "헤드리스(SwiftShader) 렌더는 빈 프레임/검은 바닥 아티팩트가 있으므로 실제 GPU 브라우저에서 1회 생성해 PNG를 커밋하는 방식 권장(런타임 부담 0).",
-   "출력 경로 제안: assets/icons/weapons3d/128/<cls>_<slot>.png (60장) + 256/ 60장. 생성 후 알파 bounding box가 캔버스의 60~88%인지, 투명 코너 4점 alpha=0인지 자동 검증."
+   "출력 경로 제안: assets/icons/weapons3d/128/<cls>_<slot>.png (60장) + 256/ 60장. 생성 후 알파 bounding box가 캔버스의 60~88%인지, 투명 코너 4점 alpha=0인지 자동 검증.",
+   "v141: 마지막 4슬롯(ranger_s0/s1·ninja_s1·druid_s1)은 단일 GLB가 아니라 ASM 조립/틴트(v141Delta.slots 참조) — 아이콘 렌더 스크립트도 같은 부품 위치·회전(도)·틴트·리컬러를 적용하고 카메라 rot ranger_s0 [14,6,-24] · ranger_s1 [55,25,-15] · ninja_s1 [16,8,0] · druid_s1 [18,0,0] (yaw,pitch,roll)로 렌더."
   ],
   "outputs": [
    {
@@ -5975,6 +5988,188 @@
     "slotId": "cleric_s1",
     "glb": "assets/models/weapons/rpg_items_pack/Book3_Closed.glb",
     "out": "assets/icons/weapons3d/128/cleric_s1.png"
+   },
+   {
+    "slotId": "ranger_s0",
+    "glb": "assets/models/weapons/rpg_items_pack/Pouch.glb",
+    "out": "assets/icons/weapons3d/128/ranger_s0.png",
+    "asm": true
+   },
+   {
+    "slotId": "ranger_s1",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/fistweapon_a_stacked.glb",
+    "out": "assets/icons/weapons3d/128/ranger_s1.png",
+    "asm": true
+   },
+   {
+    "slotId": "ninja_s1",
+    "glb": "assets/models/weapons/rpg_items_pack/Armor_Leather.glb",
+    "out": "assets/icons/weapons3d/128/ninja_s1.png",
+    "asm": true
+   },
+   {
+    "slotId": "druid_s1",
+    "glb": "assets/models/weapons/rpg_items_pack/Ring1.glb",
+    "out": "assets/icons/weapons3d/128/druid_s1.png",
+    "asm": true
+   },
+   {
+    "slotId": "knight_s1",
+    "glb": "assets/models/weapons/rpg_items_pack/Armor_Golden.glb",
+    "out": "assets/icons/weapons3d/128/knight_s1.png"
+   }
+  ]
+ },
+ "v141Delta": {
+  "basis": "v141 병렬 2 — 3D 무기 마지막 4슬롯 60/60 완성 (GLB 60 · 1:1 3D 아이콘 60장)",
+  "coverage": "60/60 (100%) · 프로시저럴 폴백 0",
+  "slots": [
+   {
+    "slotId": "ranger_s0",
+    "itemName": "화살통",
+    "icon": "quiver_of_arrows",
+    "glb": "assets/models/weapons/rpg_items_pack/Pouch.glb",
+    "category": "화살통",
+    "match": "높음",
+    "asm": true,
+    "parts": [
+     {
+      "g": "rpg_items_pack/Pouch.glb",
+      "mat": {
+       "DarkRed": "#d9a441"
+      }
+     },
+     {
+      "g": "rpg_items_pack/Arrow.glb",
+      "p": [
+       -0.09,
+       0.84,
+       0.02
+      ],
+      "r": [
+       183.44,
+       34.38,
+       -17.19
+      ],
+      "s": 0.76,
+      "mat": {
+       "DarkRed": "#e8c98a",
+       "LightWood": "#8a5a34"
+      }
+     },
+     {
+      "g": "rpg_items_pack/Arrow.glb",
+      "p": [
+       0.0,
+       0.92,
+       0.06
+      ],
+      "r": [
+       183.44,
+       11.46,
+       1.15
+      ],
+      "s": 0.78,
+      "mat": {
+       "DarkRed": "#e8c98a",
+       "LightWood": "#8a5a34"
+      }
+     },
+     {
+      "g": "rpg_items_pack/Arrow.glb",
+      "p": [
+       0.09,
+       0.84,
+       0.0
+      ],
+      "r": [
+       183.44,
+       -34.38,
+       16.04
+      ],
+      "s": 0.76,
+      "mat": {
+       "DarkRed": "#e8c98a",
+       "LightWood": "#8a5a34"
+      }
+     }
+    ],
+    "note": "v141: Pouch.glb(가죽 주머니) 화살통 몸체 + Arrow.glb×3 깃 화살을 꽂은 ASM 조립 — 갈색 가죽·금장 입구·깃 화살이 치비 화살통 목업과 1:1"
+   },
+   {
+    "slotId": "ranger_s1",
+    "itemName": "하늘 날개 부츠",
+    "icon": "wing_boots",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/fistweapon_a_stacked.glb",
+    "category": "신발",
+    "match": "중간",
+    "asm": true,
+    "parts": [
+     {
+      "g": "kaykit_weapon_bits/fistweapon_a_stacked.glb",
+      "rc": "#58b6f0"
+     }
+    ],
+    "note": "v141: fistweapon_a_stacked.glb(양손 건틀릿 한 쌍)을 하늘색(#58b6f0) 텍스처 리컬러 — 부츠 GLB가 3팩에 없어 쌍 실루엣으로 대체(깃털 날개 장식은 없음)"
+   },
+   {
+    "slotId": "ninja_s1",
+    "itemName": "월영 두건",
+    "icon": "cloak",
+    "glb": "assets/models/weapons/rpg_items_pack/Armor_Leather.glb",
+    "category": "망토",
+    "match": "중간",
+    "asm": true,
+    "parts": [
+     {
+      "g": "rpg_items_pack/Armor_Leather.glb",
+      "mat": {
+       "Brown": "#0a2e1c"
+      }
+     },
+     {
+      "g": "rpg_items_pack/Coin.glb",
+      "p": [
+       0,
+       0.05,
+       0.3
+      ],
+      "s": 0.24
+     }
+    ],
+    "note": "v141: Armor_Leather.glb를 짙은 초록(#0a2e1c) 틴트 + Coin.glb 금 브로치로 ASM 조립 — 두건/망토 GLB 대체"
+   },
+   {
+    "slotId": "druid_s1",
+    "itemName": "고대 숲의 띠",
+    "icon": "belt",
+    "glb": "assets/models/weapons/rpg_items_pack/Ring1.glb",
+    "category": "허리띠",
+    "match": "중간",
+    "asm": true,
+    "parts": [
+     {
+      "g": "rpg_items_pack/Ring1.glb",
+      "r": [
+       -65.89,
+       0,
+       0
+      ],
+      "mat": {
+       "Golden": "#3a1c0c"
+      }
+     },
+     {
+      "g": "rpg_items_pack/Coin.glb",
+      "p": [
+       0,
+       -0.13,
+       0.33
+      ],
+      "s": 0.3
+     }
+    ],
+    "note": "v141: Ring1.glb를 가죽 갈색(#3a1c0c) 틴트·눕혀 띠 고리로 + Coin.glb 금 버클로 ASM 조립 — 벨트 GLB 대체"
    }
   ]
  }

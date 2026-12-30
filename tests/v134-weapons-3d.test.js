@@ -1,4 +1,4 @@
-/* ?v=140 — 3D 무기·RPG GLB 161종 팩 + 본게임 영웅 3D GLB 무기 장착 + 1:1 3D 아이콘 56장 + 4버튼 64%·jump_spring·다크모드 안전 단위 테스트
+/* ?v=141 — 3D 무기·RPG GLB 161종 팩 + 본게임 영웅 3D GLB 무기 장착 + 1:1 3D 아이콘 60장(60/60 완성) + 4버튼 64%·jump_spring·다크모드 안전 단위 테스트
    실행: node tests/v134-weapons-3d.test.js   (브라우저 0 · Node 단독) */
 'use strict';
 const fs = require('fs');
@@ -83,7 +83,7 @@ ok('GLTFLoader 확장 등록(EXT_texture_webp/KHR_mesh_quantization)', (function
   return /EXT_texture_webp|KHR_texture_basisu/.test(gl) && /KHR_mesh_quantization/.test(gl);
 })());
 
-console.log('\n=== ② 60슬롯(12클래스×5) 매핑 — 56 GLB + 4 프로시저럴 폴백 ===');
+console.log('\n=== ② 60슬롯(12클래스×5) 매핑 — 60/60 GLB 완성 (v141 마지막 4슬롯 ASM 조립·틴트) ===');
 let n60 = 0, nGlb = 0, nNone = 0; const noneList = [], badG = [];
 for (const c of CLASSES) {
   ok('클래스 ' + c, !!SLOTS[c]);
@@ -95,8 +95,21 @@ for (const c of CLASSES) {
   }
 }
 ok('슬롯 60개', n60 === 60, n60);
-ok('GLB 슬롯 56개', nGlb === 56, nGlb);
-ok('프로시저럴 4슬롯(ranger_s0/s1·ninja_s1·druid_s1)', nNone === 4 && noneList.sort().join(',') === 'druid_s1,ninja_s1,ranger_s0,ranger_s1', noneList);
+ok('GLB 슬롯 60개(60/60 = 100%)', nGlb === 60, nGlb);
+ok('프로시저럴 폴백 0슬롯', nNone === 0 && noneList.length === 0, noneList);
+ok('v141 ranger_s0 화살통 = Pouch.glb · 화살통', SLOTS.ranger.s0.g === 'rpg_items_pack/Pouch.glb' && SLOTS.ranger.s0.c === '화살통', SLOTS.ranger.s0);
+ok('v141 ranger_s1 하늘 날개 부츠 = fistweapon_a_stacked.glb · 신발', SLOTS.ranger.s1.g === 'kaykit_weapon_bits/fistweapon_a_stacked.glb' && SLOTS.ranger.s1.c === '신발', SLOTS.ranger.s1);
+ok('v141 ninja_s1 월영 두건 = Armor_Leather.glb · 망토', SLOTS.ninja.s1.g === 'rpg_items_pack/Armor_Leather.glb' && SLOTS.ninja.s1.c === '망토', SLOTS.ninja.s1);
+ok('v141 druid_s1 고대 숲의 띠 = Ring1.glb · 허리띠', SLOTS.druid.s1.g === 'rpg_items_pack/Ring1.glb' && SLOTS.druid.s1.c === '허리띠', SLOTS.druid.s1);
+const ASM = vm.runInNewContext('(' + MOD_SRC.match(/var ASM = (\{[\s\S]*?\n\});/)[1] + ')');
+ok('v141 ASM 4슬롯 조립 정의', Object.keys(ASM).sort().join(',') === 'druid_s1,ninja_s1,ranger_s0,ranger_s1', Object.keys(ASM));
+ok('ASM ranger_s0 = Pouch + Arrow×3', ASM.ranger_s0.parts.length === 4 && ASM.ranger_s0.parts[0].g === 'rpg_items_pack/Pouch.glb' && ASM.ranger_s0.parts.filter(p => p.g === 'rpg_items_pack/Arrow.glb').length === 3);
+ok('ASM ranger_s1 = 하늘색 텍스처 리컬러(rc)', ASM.ranger_s1.parts.length === 1 && ASM.ranger_s1.parts[0].rc === 0x58b6f0, ASM.ranger_s1);
+ok('ASM ninja_s1 = Armor_Leather 초록 틴트 + Coin 브로치', ASM.ninja_s1.parts.length === 2 && ASM.ninja_s1.parts[0].mat.Brown === 0x0a2e1c && ASM.ninja_s1.parts[1].g === 'rpg_items_pack/Coin.glb');
+ok('ASM druid_s1 = Ring1 가죽 틴트 + Coin 버클', ASM.druid_s1.parts.length === 2 && ASM.druid_s1.parts[0].mat.Golden === 0x3a1c0c && ASM.druid_s1.parts[1].g === 'rpg_items_pack/Coin.glb');
+ok('ASM 부품 GLB 전부 실존', Object.keys(ASM).every(k => ASM[k].parts.every(p => fs.existsSync(path.join(WEAP, p.g)))));
+ok('ASM 카테고리 CAT 등록', ['화살통', '신발', '망토', '허리띠'].every(k => new RegExp("'" + k + "':\\s*\\{ len:").test(MOD_SRC)));
+ok('buildInstance ASM parts 경로 + 리컬러 함수', /def\.parts/.test(MOD_SRC) && /function recolorMap/.test(MOD_SRC) && /loadMany/.test(MOD_SRC));
 ok('모든 GLB 슬롯 파일 존재', badG.length === 0, badG.slice(0, 5));
 ok('legend8 델타 반영 — knight_s1=Armor_Golden', SLOTS.knight.s1.g === 'rpg_items_pack/Armor_Golden.glb', SLOTS.knight.s1);
 ok('legend8 델타 — barbarian_s1=shield_b', SLOTS.barbarian.s1.g === 'kaykit_weapon_bits/shield_b.glb', SLOTS.barbarian.s1);
@@ -104,7 +117,7 @@ ok('legend8 델타 — paladin_w2=Hammer_Double_Golden', SLOTS.paladin.w2.g === 
 ok('legend8 델타 — blackknight_w1=Scythe / vampire_s0=Ring4', SLOTS.blackknight.w1.g === 'medieval_weapons_pack/Scythe.glb' && SLOTS.vampire.s0.g === 'rpg_items_pack/Ring4.glb');
 ok('쌍단검(rogue w0/w2 DUAL)', /var DUAL = \{/.test(MOD_SRC) && /rogue/.test(MOD_SRC.match(/var DUAL = (\{[^;]*\});/)[1]));
 
-console.log('\n=== ③ 1:1 3D 아이콘 56장 — 128×128 RGBA · 투명 모서리 · 정중앙 · 잉크 80~120px ===');
+console.log('\n=== ③ 1:1 3D 아이콘 60장 — 128×128 RGBA · 투명 모서리 · 정중앙 · 잉크 80~120px ===');
 const IC = path.join(ROOT, 'assets/icons/weapons3d/128');
 let icN = 0, icBad = [];
 for (const c of CLASSES) for (const k of SLOT_KEYS) {
@@ -120,8 +133,9 @@ for (const c of CLASSES) for (const k of SLOT_KEYS) {
     else if (st.cover < 0.02) icBad.push(c + '_' + k + ':cover' + st.cover.toFixed(3));
   } catch (e) { icBad.push(c + '_' + k + ':' + e.message); }
 }
-ok('3D 아이콘 56장 존재·품질(128 RGBA·모서리 투명·정중앙·잉크 80~120)', icN === 56 && icBad.length === 0, { icN, icBad: icBad.slice(0, 5) });
-ok('아이콘 폴더 PNG 수 정확히 56', fs.readdirSync(IC).filter(f => f.endsWith('.png')).length === 56);
+ok('3D 아이콘 60장 존재·품질(128 RGBA·모서리 투명·정중앙·잉크 80~120)', icN === 60 && icBad.length === 0, { icN, icBad: icBad.slice(0, 5) });
+ok('아이콘 폴더 PNG 수 정확히 60', fs.readdirSync(IC).filter(f => f.endsWith('.png')).length === 60);
+ok('v141 신규 4장(ranger_s0/s1·ninja_s1·druid_s1) PNG 실존', ['ranger_s0', 'ranger_s1', 'ninja_s1', 'druid_s1'].every(s => fs.existsSync(path.join(IC, s + '.png'))));
 
 console.log('\n=== ④ 모듈 계약 — GLTFLoader 캐시 · Liquid 틴트 · 폴백 · equipIconSrc · SKILL_ICON 12 ===');
 ok('loadGLB 캐시 구현', /loadGLB/.test(MOD_SRC) && /GLTFLoader/.test(MOD_SRC) && /cache\[/.test(MOD_SRC));
@@ -129,9 +143,9 @@ ok('Potion Liquid_* 런타임 틴트', /Liquid_/.test(MOD_SRC) && /_Filled/.test
 ok('Glass 반투명(_Filled)', /Glass/.test(MOD_SRC));
 ok('suggestedScale/maxDim 정규화(카테고리 길이)', /maxDim/.test(MOD_SRC) && /CAT\.len|CAT\[/.test(MOD_SRC));
 ok('GLB 실패 시 프로시저럴 폴백(무중단 catch)', /catch \(e\)|catch\(e\)/.test(MOD_SRC) && /fallback|폴백|procedural/i.test(MOD_SRC));
-ok('D.equipIconSrc → weapons3d/128/<id>.png?v=140', /equipIconSrc/.test(MOD_SRC) && /assets\/icons\/weapons3d\/128\//.test(MOD_SRC) && /v=134|VERSION/.test(MOD_SRC));
+ok('D.equipIconSrc → weapons3d/128/<id>.png?v=141', /equipIconSrc/.test(MOD_SRC) && /assets\/icons\/weapons3d\/128\//.test(MOD_SRC) && /v=134|VERSION/.test(MOD_SRC));
 ok('petland-hero.js가 V134W.equip 호출', /V134W\.equip/.test(fs.readFileSync(path.join(ROOT, 'js/petland-hero.js'), 'utf8')));
-ok('index.html에 v134 모듈 로드', /petland-v134-weapons3d\.js\?v=140/.test(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')));
+ok('index.html에 v134 모듈 로드', /petland-v134-weapons3d\.js\?v=141/.test(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')));
 /* SKILL_ICON 12 */
 const sm = MOD_SRC.match(/var SKILL_ICON = (\{[\s\S]*?\n\});/);
 ok('SKILL_ICON 정의', !!sm);
@@ -144,18 +158,18 @@ if (sm) {
   ok('스킬 아이콘 = 무기/검 아님(방패·불·별 등)', pairs.every(p => !/sword|dagger|katana|longsword|blade/.test(p[1])), pairs.map(p => p[1]));
 }
 
-console.log('\n=== ⑤ ?v=140 승격 · 점프 스프링 · 다크모드 메타 · SAVE_KEY 불변 ===');
+console.log('\n=== ⑤ ?v=141 승격 · 점프 스프링 · 다크모드 메타 · SAVE_KEY 불변 ===');
 const HTML = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 ok('index ?v=133 잔존 0', (HTML.match(/\?v=133/g) || []).length === 0);
-ok('index ?v=140 일괄 승격', (HTML.match(/\?v=140/g) || []).length >= 120, (HTML.match(/\?v=140/g) || []).length);
+ok('index ?v=141 일괄 승격', (HTML.match(/\?v=141/g) || []).length >= 120, (HTML.match(/\?v=141/g) || []).length);
 ok('index <meta color-scheme light only>', /<meta name="color-scheme" content="light only">/.test(HTML));
-ok('index style-v134-fixes.css?v=140', /style-v134-fixes\.css\?v=140/.test(HTML));
-ok('index btnJump jump_spring.png?v=140', /id="btnJump"[^>]*>\s*<img[^>]*jump_spring\.png\?v=140/.test(HTML));
-ok('index btnAttack 기본 sword.png (스킬과 구분)', /id="btnAttack"[^>]*>\s*<img[^>]*sword\.png\?v=140/.test(HTML));
+ok('index style-v134-fixes.css?v=141', /style-v134-fixes\.css\?v=141/.test(HTML));
+ok('index btnJump jump_spring.png?v=141', /id="btnJump"[^>]*>\s*<img[^>]*jump_spring\.png\?v=141/.test(HTML));
+ok('index btnAttack 기본 sword.png (스킬과 구분)', /id="btnAttack"[^>]*>\s*<img[^>]*sword\.png\?v=141/.test(HTML));
 const CJS = fs.readFileSync(path.join(ROOT, 'style-v134-fixes.css'), 'utf8');
 ok('CSS color-scheme light only (html/body)', /:root, html, body \{ color-scheme: light only !important; \}/.test(CJS));
 ok('CSS 4버튼 ::before 64% + data-art 특이도', (CJS.match(/#btn(Attack|Skill|Dodge|Jump)\[data-art\]::before/g) || []).length >= 8);
-ok('CSS 공격=var(--v134-attack-icon) · 점프=jump_spring', /--v134-attack-icon/.test(CJS) && /#btnJump\[data-art\]::before \{ background-image: url\('assets\/icons\/chibi\/128\/jump_spring\.png\?v=140'\)/.test(CJS));
+ok('CSS 공격=var(--v134-attack-icon) · 점프=jump_spring', /--v134-attack-icon/.test(CJS) && /#btnJump\[data-art\]::before \{ background-image: url\('assets\/icons\/chibi\/128\/jump_spring\.png\?v=141'\)/.test(CJS));
 ok('CSS 접힘 알약 ⌃ 정렬 규칙', /chips-collapsed.*#chipsToggle/s.test(CJS));
 const LIFE = fs.readFileSync(path.join(ROOT, 'js/petland-life.js'), 'utf8');
 ok('카페 인기 3 기본 접힘(.collapsed · ct3-bar)', /cafeTop3\.collapsed/.test(LIFE) && /ct3-bar/.test(LIFE) && /오늘의 인기 3 · 메뉴/.test(LIFE));

@@ -1,26 +1,26 @@
-/* 🐾 큐브 펫 랜드 ?v=140 — 실제 3D GLB 무기·보조 장착 (12클래스 × w0/w1/w2/s0/s1 = 60슬롯 · GLB 56 + 프로시저럴 4)
+/* 🐾 큐브 펫 랜드 ?v=141 — 실제 3D GLB 무기·보조 장착 (12클래스 × w0/w1/w2/s0/s1 = 60슬롯 · GLB 60/60 · 프로시저럴 0)
    출처: assets/models/weapons/manifest.json (schema fantasy3d.weapons-pack/v1 · Quaternius·KayKit CC0 161종)
    · GLTFLoader 캐시 로딩 → 손뼈(handslotr/l)에 정규화(maxDim=카테고리 길이 m, 그립 피벗 원점) 부착
-   · v133 legend8 8슬롯(delta) 반영: knight_s1 황금 갑옷 · barbarian_s1 불사조 방패 · rogue_w2 바람 쌍단검 · paladin_w2 성스러운 망치 · witch_w2 별 마법봉 · blackknight_w1 심연의 낫 · vampire_s0 천사 반지 (+ ranger_s1 날개 부츠 GLB 없음 → 프로시저럴)
-   · GLB 없는 4슬롯(ranger_s0 화살통 · ranger_s1 날개 부츠 · ninja_s1 두건 · druid_s1 띠)은 기존 프로시저럴 메시 유지(빈 손 방지)
+   · v133 legend8 8슬롯(delta) 반영: knight_s1 황금 갑옷 · barbarian_s1 불사조 방패 · rogue_w2 바람 쌍단검 · paladin_w2 성스러운 망치 · witch_w2 별 마법봉 · blackknight_w1 심연의 낫 · vampire_s0 천사 반지
+   · v141 마지막 4슬롯(60/60) — 기존 161 GLB 를 조립/틴트 변형(ASM)으로 채움: ranger_s0 화살통=Pouch+Arrow×3 · ranger_s1 하늘 날개 부츠=fistweapon_a_stacked 하늘색 리컬러 · ninja_s1 월영 두건=Armor_Leather 초록 틴트+Coin 브로치 · druid_s1 고대 숲의 띠=Ring1 가죽 틴트+Coin 버클
    · PotionN_Filled: Liquid_* 재질 런타임 틴트 + Glass 반투명 · 로딩 실패 시 기존 프로시저럴 폴백(무중단) */
 window.CPL = window.CPL || {};
 (function(D){
 'use strict';
 var THREE = window.THREE; var W = D.W = D.W || {};
-var V = '?v=140', BASE = 'assets/models/weapons/', ICON_BASE = 'assets/icons/weapons3d/128/';
+var V = '?v=141', BASE = 'assets/models/weapons/', ICON_BASE = 'assets/icons/weapons3d/128/';
 var SLOTS = {
     knight: { w0:{"g": "medieval_weapons_pack/Sword.glb", "c": "검", "n": "낡은 철검", "m": "높음"}, w1:{"g": "kaykit_weapon_bits/sword_e.glb", "c": "검", "n": "단단한 롱소드", "m": "높음"}, w2:{"g": "medieval_weapons_pack/Sword_Golden.glb", "c": "검", "n": "드래곤 블레이드", "m": "중간"}, s0:{"g": "medieval_weapons_pack/Shield_Round.glb", "c": "방패", "n": "나무 원형 방패", "m": "높음"}, s1:{"g": "rpg_items_pack/Armor_Golden.glb", "c": "방어구", "n": "영웅의 황금 갑옷", "m": "중간"} },
     barbarian: { w0:{"g": "kaykit_weapon_bits/axe_a.glb", "c": "도끼", "n": "견습생 도끼", "m": "높음"}, w1:{"g": "medieval_weapons_pack/Axe_Small.glb", "c": "도끼", "n": "전투 도끼", "m": "높음"}, w2:{"g": "kaykit_weapon_bits/halberd.glb", "c": "창", "n": "전설의 할버드", "m": "높음"}, s0:{"g": "medieval_weapons_pack/Shield_Round_2.glb", "c": "방패", "n": "가죽 목제 방패", "m": "높음"}, s1:{"g": "kaykit_weapon_bits/shield_b.glb", "c": "방패", "n": "불사조 방패", "m": "중간"} },
     mage: { w0:{"g": "kaykit_weapon_bits/staff_a.glb", "c": "지팡이", "n": "낡은 마법봉", "m": "중간"}, w1:{"g": "kaykit_weapon_bits/wand_a.glb", "c": "완드", "n": "얼음 수정 마법봉", "m": "중간"}, w2:{"g": "kaykit_weapon_bits/staff_b.glb", "c": "지팡이", "n": "불사조 지팡이", "m": "중간"}, s0:{"g": "rpg_items_pack/Crystal1.glb", "c": "수정", "n": "마력 수정", "m": "중간"}, s1:{"g": "rpg_items_pack/Mineral.glb", "c": "수정", "n": "별빛 수정", "m": "중간"} },
     rogue: { w0:{"g": "kaykit_weapon_bits/dagger_a.glb", "c": "단검", "n": "낡은 쌍단검", "m": "높음"}, w1:{"g": "kaykit_weapon_bits/dagger_b.glb", "c": "단검", "n": "곡도 단검", "m": "높음"}, w2:{"g": "kaykit_weapon_bits/dagger_a.glb", "c": "단검", "n": "바람 쌍단검", "m": "중간"}, s0:{"g": "medieval_weapons_pack/Dagger_2.glb", "c": "단검", "n": "독묻은 단검", "m": "중간"}, s1:{"g": "medieval_weapons_pack/Dagger.glb", "c": "단검", "n": "그림자 보조검", "m": "높음"} },
-    ranger: { w0:{"g": "medieval_weapons_pack/Bow_Wooden.glb", "c": "활", "n": "낡은 목제 석궁", "m": "중간"}, w1:{"g": "medieval_weapons_pack/Bow_Wooden2.glb", "c": "활", "n": "긴 장궁", "m": "높음"}, w2:{"g": "medieval_weapons_pack/Bow_Golden.glb", "c": "활", "n": "천둥 활", "m": "높음"}, s0:{"g": null, "c": null, "n": "화살통", "m": "불일치"}, s1:{"g": null, "c": null, "n": "하늘 날개 부츠", "m": "불일치"} },
+    ranger: { w0:{"g": "medieval_weapons_pack/Bow_Wooden.glb", "c": "활", "n": "낡은 목제 석궁", "m": "중간"}, w1:{"g": "medieval_weapons_pack/Bow_Wooden2.glb", "c": "활", "n": "긴 장궁", "m": "높음"}, w2:{"g": "medieval_weapons_pack/Bow_Golden.glb", "c": "활", "n": "천둥 활", "m": "높음"}, s0:{"g": "rpg_items_pack/Pouch.glb", "c": "화살통", "n": "화살통", "m": "높음"}, s1:{"g": "kaykit_weapon_bits/fistweapon_a_stacked.glb", "c": "신발", "n": "하늘 날개 부츠", "m": "중간"} },
     paladin: { w0:{"g": "medieval_weapons_pack/Hammer_Double.glb", "c": "망치", "n": "성스러운 망치", "m": "높음"}, w1:{"g": "kaykit_weapon_bits/hammer_b.glb", "c": "망치", "n": "성스러운 철퇴", "m": "높음"}, w2:{"g": "rpg_items_pack/Hammer_Double_Golden.glb", "c": "망치", "n": "성스러운 망치", "m": "높음"}, s0:{"g": "kaykit_weapon_bits/shield_b.glb", "c": "방패", "n": "성광 방패", "m": "중간"}, s1:{"g": "medieval_weapons_pack/Shield_Celtic_Golden.glb", "c": "방패", "n": "태양의 방패", "m": "높음"} },
-    ninja: { w0:{"g": "kaykit_weapon_bits/sword_c.glb", "c": "검", "n": "그림자 약탈 단검", "m": "높음"}, w1:{"g": "kaykit_weapon_bits/dagger_a.glb", "c": "단검", "n": "그림자 수리검", "m": "중간"}, w2:{"g": "kaykit_weapon_bits/staff_a.glb", "c": "지팡이", "n": "연옥 바람총", "m": "중간"}, s0:{"g": "rpg_items_pack/Dart.glb", "c": "투척", "n": "보조 수리검", "m": "중간"}, s1:{"g": null, "c": null, "n": "월영 두건", "m": "불일치"} },
+    ninja: { w0:{"g": "kaykit_weapon_bits/sword_c.glb", "c": "검", "n": "그림자 약탈 단검", "m": "높음"}, w1:{"g": "kaykit_weapon_bits/dagger_a.glb", "c": "단검", "n": "그림자 수리검", "m": "중간"}, w2:{"g": "kaykit_weapon_bits/staff_a.glb", "c": "지팡이", "n": "연옥 바람총", "m": "중간"}, s0:{"g": "rpg_items_pack/Dart.glb", "c": "투척", "n": "보조 수리검", "m": "중간"}, s1:{"g": "rpg_items_pack/Armor_Leather.glb", "c": "망토", "n": "월영 두건", "m": "중간"} },
     witch: { w0:{"g": "kaykit_weapon_bits/staff_a.glb", "c": "지팡이", "n": "별빛 빗자루", "m": "중간"}, w1:{"g": "kaykit_weapon_bits/wand_a.glb", "c": "완드", "n": "번개 마법봉", "m": "중간"}, w2:{"g": "kaykit_weapon_bits/wand_a.glb", "c": "완드", "n": "별 마법봉", "m": "중간"}, s0:{"g": "rpg_items_pack/Necklace2.glb", "c": "목걸이", "n": "마법 부적", "m": "높음"}, s1:{"g": "rpg_items_pack/Book4_Closed.glb", "c": "책", "n": "별빛 마도서", "m": "중간"} },
     blackknight: { w0:{"g": "medieval_weapons_pack/Sword_Big.glb", "c": "검", "n": "심연의 대검", "m": "중간"}, w1:{"g": "medieval_weapons_pack/Scythe.glb", "c": "낫", "n": "심연의 낫", "m": "높음"}, w2:{"g": "medieval_weapons_pack/Spear.glb", "c": "창", "n": "심연의 서리창", "m": "중간"}, s0:{"g": "medieval_weapons_pack/Shield_Heater_2.glb", "c": "방패", "n": "흑철 방패", "m": "중간"}, s1:{"g": "rpg_items_pack/Armor_Black.glb", "c": "방어구", "n": "심연의 흉갑", "m": "중간"} },
     vampire: { w0:{"g": "kaykit_weapon_bits/fistweapon_b_stacked.glb", "c": "장갑", "n": "붉은 발톱", "m": "중간"}, w1:{"g": "rpg_items_pack/Glove.glb", "c": "장갑", "n": "핏빛 팔보호대", "m": "중간"}, w2:{"g": "medieval_weapons_pack/Dagger.glb", "c": "단검", "n": "혈월 단검", "m": "높음"}, s0:{"g": "rpg_items_pack/Ring4.glb", "c": "반지", "n": "천사 반지", "m": "중간"}, s1:{"g": "rpg_items_pack/Potion1_Filled.glb", "c": "포션", "n": "붉은 달 엘릭서", "m": "중간"} },
-    druid: { w0:{"g": "kaykit_weapon_bits/staff_b.glb", "c": "지팡이", "n": "고대 자연 지팡이", "m": "중간"}, w1:{"g": "kaykit_weapon_bits/spear_a.glb", "c": "창", "n": "대지의 창", "m": "높음"}, w2:{"g": "rpg_items_pack/Crystal3.glb", "c": "수정", "n": "세계수 수정구", "m": "중간"}, s0:{"g": "rpg_items_pack/Crown.glb", "c": "기타", "n": "나뭇잎 관", "m": "불일치"}, s1:{"g": null, "c": null, "n": "고대 숲의 띠", "m": "불일치"} },
+    druid: { w0:{"g": "kaykit_weapon_bits/staff_b.glb", "c": "지팡이", "n": "고대 자연 지팡이", "m": "중간"}, w1:{"g": "kaykit_weapon_bits/spear_a.glb", "c": "창", "n": "대지의 창", "m": "높음"}, w2:{"g": "rpg_items_pack/Crystal3.glb", "c": "수정", "n": "세계수 수정구", "m": "중간"}, s0:{"g": "rpg_items_pack/Crown.glb", "c": "기타", "n": "나뭇잎 관", "m": "불일치"}, s1:{"g": "rpg_items_pack/Ring1.glb", "c": "허리띠", "n": "고대 숲의 띠", "m": "중간"} },
     cleric: { w0:{"g": "kaykit_weapon_bits/staff_b.glb", "c": "지팡이", "n": "축복의 홀", "m": "불일치"}, w1:{"g": "kaykit_weapon_bits/wand_a.glb", "c": "완드", "n": "축복의 마법봉", "m": "중간"}, w2:{"g": "rpg_items_pack/Book2_Closed.glb", "c": "책", "n": "천상의 성서", "m": "높음"}, s0:{"g": "rpg_items_pack/Book1_Closed.glb", "c": "책", "n": "기도서", "m": "높음"}, s1:{"g": "rpg_items_pack/Book3_Closed.glb", "c": "책", "n": "축복의 성서", "m": "높음"} }
 };
 
@@ -44,9 +44,25 @@ var CAT = {
   '방어구': { len: 0.64, grip: 0.50 },
   '목걸이': { len: 0.32, grip: 0.50 },
   '장갑':   { len: 0.32, grip: 0.50 },
+  '화살통': { len: 0.42, grip: 0.30 },
+  '신발':   { len: 0.40, grip: 0.50 },
+  '망토':   { len: 0.52, grip: 0.50 },
+  '허리띠': { len: 0.34, grip: 0.50 },
   '기타':   { len: 0.34, grip: 0.50 }
 };
 var DUAL = { rogue_w0: 1, rogue_w2: 1 };
+/* v141 — GLB 없는 마지막 4슬롯 조립(ASM): 기존 161 GLB 를 위치·회전(도)·틴트(mat/rc)로 재료 조합. 아이콘 렌더 스크립트와 같은 수치를 쓴다 */
+var ASM = {
+  ranger_s0: { parts: [
+    { g: 'rpg_items_pack/Pouch.glb', mat: { 'DarkRed': 0xd9a441 } },
+    { g: 'rpg_items_pack/Arrow.glb', p: [-0.09, 0.84, 0.02], r: [183.44, 34.38, -17.19], s: 0.76, mat: { 'DarkRed': 0xe8c98a, 'LightWood': 0x8a5a34 } },
+    { g: 'rpg_items_pack/Arrow.glb', p: [0.0, 0.92, 0.06], r: [183.44, 11.46, 1.15], s: 0.78, mat: { 'DarkRed': 0xe8c98a, 'LightWood': 0x8a5a34 } },
+    { g: 'rpg_items_pack/Arrow.glb', p: [0.09, 0.84, 0.0], r: [183.44, -34.38, 16.04], s: 0.76, mat: { 'DarkRed': 0xe8c98a, 'LightWood': 0x8a5a34 } }
+  ] },
+  ranger_s1: { parts: [ { g: 'kaykit_weapon_bits/fistweapon_a_stacked.glb', rc: 0x58b6f0 } ] },
+  ninja_s1: { parts: [ { g: 'rpg_items_pack/Armor_Leather.glb', mat: { 'Brown': 0x0a2e1c } }, { g: 'rpg_items_pack/Coin.glb', p: [0, 0.05, 0.30], s: 0.24 } ] },
+  druid_s1: { parts: [ { g: 'rpg_items_pack/Ring1.glb', r: [-65.89, 0, 0], mat: { 'Golden': 0x3a1c0c } }, { g: 'rpg_items_pack/Coin.glb', p: [0, -0.13, 0.33], s: 0.30 } ] }
+};
 var LIQ_HEX = { Red: 0xe53935, Yellow: 0xfdd835, Green: 0x43a047, Magenta: 0xd81b60, Cyan: 0x26c6da };
 /* 손에 드는 보조 장비 — 나머지는 몸(chest/head)에 부착 */
 var HAND_L = { '방패': 1, '책': 1, '수정': 1, '목걸이': 1, '반지': 1, '포션': 1, '투척': 1, '단검': 1, '기타_손': 1 };
@@ -96,11 +112,29 @@ function loadGLB(rel, ok, fail){
   } catch (e) { _stat.failed++; delete _waiting[url]; try { fail && fail(e); } catch (e2) {} }
 }
 
-/* GLB 인스턴스 정규화 — 복제·재질 클론·Liquid 틴트·Glass 반투명·maxDim 스케일·그립 피벗 원점 */
-function buildInstance(def, opt){
-  opt = opt || {};
-  var cat = def.c, cfg = CAT[cat] || CAT['기타'];
-  var root = def.gltf.scene.clone(true);
+/* 텍스처 리컬러 — KayKit 아틀라스(WebP) 픽셀 휘도를 유지한 채 원하는 색조로 다시 칠한다(아이콘 렌더 스크립트와 동일 공식) */
+function recolorMap(map, hex){
+  try {
+    var img = map && map.image; if (!img) return map;
+    var w = img.width || 512, h = img.height || 512;
+    var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    var ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
+    var id = ctx.getImageData(0, 0, w, h), d = id.data;
+    var r = (hex >> 16) & 255, g = (hex >> 8) & 255, b = hex & 255;
+    for (var i = 0; i < d.length; i += 4) {
+      var l = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+      var k = 0.38 + 0.80 * l;
+      d[i] = Math.min(255, r * k); d[i + 1] = Math.min(255, g * k); d[i + 2] = Math.min(255, b * k);
+    }
+    ctx.putImageData(id, 0, 0);
+    var nt = map.clone(); nt.image = cv; nt.needsUpdate = true; return nt;
+  } catch (e) { return map; }
+}
+
+/* GLB 원본 → 인스턴스용 씬(복제·재질 클론·Liquid 틴트·Glass 반투명·부품 틴트/리컬러) */
+function prepScene(gltf, spec, def, opt){
+  spec = spec || {};
+  var root = gltf.scene.clone(true);
   var isFilled = /_Filled\.glb$/.test(def.glb || '');
   root.traverse(function(o){
     if (!o.isMesh) return;
@@ -115,12 +149,37 @@ function buildInstance(def, opt){
         if (hx != null && c.color) { c.color.setHex(hx); c.roughness = 0.22; c.metalness = 0.05; if (c.emissive) { c.emissive.setHex(hx); c.emissiveIntensity = 0.12; } }
       }
       if (isFilled && nm === 'Glass') { c.transparent = true; c.opacity = 0.2; c.roughness = 0.06; c.metalness = 0.0; c.depthWrite = false; if (c.color) c.color.setHex(0xdff4ff); }
+      if (spec.mat && spec.mat[nm] != null && c.color) c.color.setHex(spec.mat[nm]);
+      if (spec.rc != null) { if (c.map) c.map = recolorMap(c.map, spec.rc); else if (c.color) c.color.setHex(spec.rc); }
       if (c.envMapIntensity != null) c.envMapIntensity = 0.6;
       if (opt.glow > 0 && c.emissive && !/^Liquid_/.test(nm)) { c.emissive.setHex(opt.glowHex || 0x6b4e14); c.emissiveIntensity = Math.max(c.emissiveIntensity || 0, opt.glow * 0.22); }
       return c;
     });
     o.material = Array.isArray(o.material) ? out : out[0];
   });
+  return root;
+}
+
+/* GLB 인스턴스 정규화 — 단일 GLB 또는 ASM 부품 조립(def.parts) → maxDim 스케일·그립 피벗 원점 */
+function buildInstance(def, opt){
+  opt = opt || {};
+  var cat = def.c, cfg = CAT[cat] || CAT['기타'];
+  var root;
+  if (def.parts && def.parts.length) {
+    root = new THREE.Group();
+    for (var i = 0; i < def.parts.length; i++) {
+      var pt = def.parts[i], sp = pt.spec || {};
+      var wrap = new THREE.Group();
+      wrap.add(prepScene(pt.gltf, sp, def, opt));
+      var rr = sp.r || [0, 0, 0];
+      wrap.rotation.set(rr[0] * Math.PI / 180, rr[1] * Math.PI / 180, rr[2] * Math.PI / 180);
+      wrap.scale.setScalar(sp.s || 1);
+      var pp = sp.p || [0, 0, 0]; wrap.position.set(pp[0], pp[1], pp[2]);
+      root.add(wrap);
+    }
+  } else {
+    root = prepScene(def.gltf, null, def, opt);
+  }
   root.updateMatrixWorld(true);
   var box = new THREE.Box3().setFromObject(root);
   if (box.isEmpty()) return null;
@@ -188,54 +247,77 @@ function equip(o){
   } catch (e) { try { console.warn('[v134 weapons]', e); } catch (e2) {} }
 }
 
-function attach(o, info, hand, gear, glow, glowHex){
-  var slotId = info.cls + '_' + info.slot, cat = info.cat;
-  loadGLB(info.glb, function(g){
-    var inst = buildInstance({ gltf: g, glb: info.glb, c: cat }, { slotId: slotId, glow: glow, glowHex: glowHex });
-    if (!inst) return;
-    var holder = null, hide = null;
-    if (hand === 'R') {
-      if (o.mode === 'native') {
-        holder = makeHolder(o.bones.R, normWr(WR_R[info.cls]), 'held_prop_v134w'); hide = o.prop;
-      } else {
-        holder = o.prop && o.prop.parent; hide = o.prop;
-      }
+function loadMany(list, ok){
+  var out = new Array(list.length), left = list.length;
+  if (!left) { ok(out); return; }
+  list.forEach(function(rel, i){
+    loadGLB(rel, function(g){ out[i] = g; if (--left === 0) ok(out); }, function(){ if (--left === 0) ok(out); });
+  });
+}
+
+function placeAttached(o, info, hand, cat, slotId, inst){
+  if (!inst) { _stat.failed++; _stat.failedSlots.push(slotId); return; }
+  var holder = null, hide = null;
+  if (hand === 'R') {
+    if (o.mode === 'native') {
+      holder = makeHolder(o.bones.R, normWr(WR_R[info.cls]), 'held_prop_v134w'); hide = o.prop;
     } else {
-      /* offhand */
-      var tgt = BODY_TARGET[cat] ? BODY_TARGET[cat] : 'handL';
-      if (tgt === 'chest' || tgt === 'head') {
-        var bone = null; try { bone = o.model && o.model.getObjectByName(tgt); } catch (e) {}
-        if (bone) {
-          holder = makeHolder(bone, { rx: 0, ry: 0, rz: 0, py: 0 }, 'v134_body_' + cat);
-          if (holder) {
-            if (tgt === 'head') { holder.position.set(0, 0.24, 0.01); inst.position.set(0, 0.0, 0); }
-            else { holder.position.set(0, -0.15, 0.10); }
-          }
-          hide = o.shieldProp || (o.mode === 'native' ? null : o.shieldProp);
-        } else { tgt = 'handL'; }
-      }
-      if (tgt === 'handL' && !holder) {
-        if (o.mode === 'native') {
-          holder = makeHolder(o.bones.L, normWr(cat === '방패' ? { rx: 0, ry: 0, rz: 0, py: 0 } : WR_L), 'held_prop_v134l');
-          hide = o.shieldProp;
-        } else if (o.propL && o.propL.parent) {
-          holder = o.propL.parent; hide = o.propL;
-        } else {
-          holder = makeHolder(o.bones.L, normWr(cat === '방패' ? { rx: 0, ry: 0, rz: 0, py: 0 } : WR_L), 'held_prop_v134l');
+      holder = o.prop && o.prop.parent; hide = o.prop;
+    }
+  } else {
+    /* offhand */
+    var tgt = BODY_TARGET[cat] ? BODY_TARGET[cat] : 'handL';
+    if (tgt === 'chest' || tgt === 'head') {
+      var bone = null; try { bone = o.model && o.model.getObjectByName(tgt); } catch (e) {}
+      if (bone) {
+        holder = makeHolder(bone, { rx: 0, ry: 0, rz: 0, py: 0 }, 'v134_body_' + cat);
+        if (holder) {
+          if (tgt === 'head') { holder.position.set(0, 0.24, 0.01); inst.position.set(0, 0.0, 0); }
+          else { holder.position.set(0, -0.15, 0.10); }
         }
+        hide = o.shieldProp || (o.mode === 'native' ? null : o.shieldProp);
+      } else { tgt = 'handL'; }
+    }
+    if (tgt === 'handL' && !holder) {
+      if (o.mode === 'native') {
+        holder = makeHolder(o.bones.L, normWr(cat === '방패' ? { rx: 0, ry: 0, rz: 0, py: 0 } : WR_L), 'held_prop_v134l');
+        hide = o.shieldProp;
+      } else if (o.propL && o.propL.parent) {
+        holder = o.propL.parent; hide = o.propL;
+      } else {
+        holder = makeHolder(o.bones.L, normWr(cat === '방패' ? { rx: 0, ry: 0, rz: 0, py: 0 } : WR_L), 'held_prop_v134l');
       }
     }
-    if (!holder) { _stat.failed++; _stat.failedSlots.push(slotId); return; }
-    holder.add(inst);
-    if (hide) hideProc(hide);
-    if (o.api) { o.api.v134Weapons = o.api.v134Weapons || []; o.api.v134Weapons.push({ slot: slotId, hand: hand, cat: cat }); }
-    _stat.attached++;
+  }
+  if (!holder) { _stat.failed++; _stat.failedSlots.push(slotId); return; }
+  holder.add(inst);
+  if (hide) hideProc(hide);
+  if (o.api) { o.api.v134Weapons = o.api.v134Weapons || []; o.api.v134Weapons.push({ slot: slotId, hand: hand, cat: cat }); }
+  _stat.attached++;
+}
+
+function attach(o, info, hand, gear, glow, glowHex){
+  var slotId = info.cls + '_' + info.slot, cat = info.cat;
+  var asm = ASM[slotId];
+  if (asm) {
+    loadMany(asm.parts.map(function(p){ return p.g; }), function(list){
+      var parts = [];
+      for (var i = 0; i < asm.parts.length; i++) if (list[i]) parts.push({ gltf: list[i], spec: asm.parts[i] });
+      if (!parts.length) { _stat.failed++; _stat.failedSlots.push(slotId); return; }
+      var instA = buildInstance({ glb: asm.parts[0].g, c: cat, parts: parts }, { slotId: slotId, glow: glow, glowHex: glowHex });
+      placeAttached(o, info, hand, cat, slotId, instA);
+    });
+    return;
+  }
+  loadGLB(info.glb, function(g){
+    var inst = buildInstance({ gltf: g, glb: info.glb, c: cat }, { slotId: slotId, glow: glow, glowHex: glowHex });
+    placeAttached(o, info, hand, cat, slotId, inst);
   }, function(){ /* 실패 → 기존 프로시저럴 폴백 유지 */ });
 }
 
 Object.assign(W, {
   V134W: {
-    SLOTS: SLOTS, CAT: CAT, DUAL: DUAL, ICON_BASE: ICON_BASE, VERSION: V,
+    SLOTS: SLOTS, CAT: CAT, DUAL: DUAL, ASM: ASM, ICON_BASE: ICON_BASE, VERSION: V,
     resolveSlot: resolveSlot, slotInfo: slotInfo, has3D: has3D,
     equip: equip, iconUrl: function(id){ return D.equipIconSrc ? D.equipIconSrc(id) : null; },
     state: function(){ return { requested: _stat.requested, loaded: _stat.loaded, failed: _stat.failed, attached: _stat.attached, failedSlots: _stat.failedSlots.slice(), cached: Object.keys(_cache).length }; },

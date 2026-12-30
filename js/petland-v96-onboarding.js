@@ -40,16 +40,18 @@ V96.refreshFtue = function(){
     ql.classList.toggle('ftue-skipped', skipped);
     if (!skipped && !g.story.done) {
       const s = D.currentStory(); const idx = D.STORY.findIndex(x => x.id === (s && s.id)) + 1;
-      const st = $('#questText'); if (st && s) st.textContent = s.short || s.line;
+      /* v141(43895): 펼침 카드 1줄에 건너뛰기 칩까지 함께 들어가는 간결 표기(UI.objectiveText — ①~④)로 통일.
+         s.short(예: '카페 꾸미기 또는 요리 먹이기 →')를 덮어쓰면 목표 줄이 건너뛰기 칩에 가려지거나 잘렸다. */
+      const st = $('#questText'); if (st && s) st.textContent = (UI.objectiveText && UI.objectiveText()) || s.short || s.line;
       const badge = ql.querySelector('.ftue-step'); if (badge) badge.textContent = idx + '/' + D.STORY.length;
     }
   }
   let skip = $('#v96FtueSkip');
-  if (!skip && ql && ql.parentNode) { skip = document.createElement('button'); skip.type = 'button'; skip.id = 'v96FtueSkip'; skip.className = 'v96-ftueskip'; skip.textContent = '건너뛰기'; ql.parentNode.insertBefore(skip, ql.nextSibling); skip.addEventListener('click', (e) => { e.stopPropagation(); D.skipStory(); }); }
+  if (!skip && ql && ql.parentNode) { skip = document.createElement('button'); skip.type = 'button'; skip.id = 'v96FtueSkip'; skip.className = 'v96-ftueskip v96-ftuechip'; skip.textContent = '건너뛰기'; ql.parentNode.insertBefore(skip, ql.nextSibling); skip.addEventListener('click', (e) => { e.stopPropagation(); D.skipStory(); }); }
   if (skip) skip.style.display = (!skipped && !g.story.done) ? '' : 'none';
   // 이어하기 칩 (건너뛴 경우에만)
   let rs = $('#v96FtueResume');
-  if (!rs && ql && ql.parentNode) { rs = document.createElement('button'); rs.type = 'button'; rs.id = 'v96FtueResume'; rs.className = 'v96-ftueresume glass'; rs.textContent = '이어하기'; rs.setAttribute('aria-label', '목표 이어하기'); ql.parentNode.insertBefore(rs, ql.nextSibling); rs.addEventListener('click', () => D.resumeStory()); }
+  if (!rs && ql && ql.parentNode) { rs = document.createElement('button'); rs.type = 'button'; rs.id = 'v96FtueResume'; rs.className = 'v96-ftueresume v96-ftuechip glass'; rs.textContent = '이어하기'; rs.setAttribute('aria-label', '목표 이어하기'); ql.parentNode.insertBefore(rs, ql.nextSibling); rs.addEventListener('click', () => D.resumeStory()); }
   if (rs) rs.style.display = skipped ? '' : 'none';
   V96.api.ftue = function(){ const s = D.currentStory(); return { step: g.story.step, total: D.STORY.length, done: !!g.story.done, skipped: !!g.story.skipped, cur: s ? s.id : null, short: s ? s.short : '', skipVisible: !!(skip && skip.style.display !== 'none'), resumeVisible: !!(rs && rs.style.display !== 'none'), questText: ($('#questText') || {}).textContent || '' }; };
   try { if (window.FANTASY && window.FANTASY.api) Object.assign(window.FANTASY.api, { ftue: V96.api.ftue }); } catch (e) {}

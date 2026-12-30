@@ -450,32 +450,93 @@ D.save = function(){
   } catch (e) { return false; }
 };
 
+/* v141: 저장 데이터 내성(호환·손상 복구) 헬퍼
+   · JSON 파싱 시 위험 키(__proto__/constructor/prototype) 제거 → Object.assign 프로토타입 오염 차단
+   · 손상 원문은 '<SAVE_KEY>-corrupt' 에 백업 후 기본 상태로 복구(최신 버전 저장본만 덮어쓰기 차단)
+   · D.defaultGame() 스키마를 기준으로 숫자/불리언/문자열 타입을 정화 → NaN·문자열 경제값 0 */
+function safeSaveReviver(k, v){ return (k === '__proto__' || k === 'constructor' || k === 'prototype') ? undefined : v; }
+function saveNum(v, def){
+  if (typeof v === 'number') return Number.isFinite(v) ? v : def;
+  if (typeof v === 'string' && v.trim() !== '') { const n = Number(v); if (Number.isFinite(n)) return n; }
+  return def;
+}
+function sanitizeSaveShape(obj, ref){
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj) || !ref || typeof ref !== 'object') return obj;
+  Object.keys(ref).forEach(k => {
+    const rv = ref[k];
+    if (typeof rv === 'number') obj[k] = saveNum(obj[k], rv);
+    else if (typeof rv === 'boolean') { if (typeof obj[k] !== 'boolean') obj[k] = rv; }
+    else if (typeof rv === 'string') { if (typeof obj[k] !== 'string') obj[k] = rv; }
+    else if (rv && typeof rv === 'object' && !Array.isArray(rv) && obj[k] && typeof obj[k] === 'object' && !Array.isArray(obj[k])) sanitizeSaveShape(obj[k], rv);
+  });
+  return obj;
+}
+function sanitizeFurniture(f){
+  const fallback = { rug: { n: 1, lv: 1 }, table: { n: 1, lv: 1 } };
+  if (!f || typeof f !== 'object' || Array.isArray(f)) return fallback;
+  const out = {};
+  Object.keys(f).forEach(id => {
+    const e = f[id];
+    if (!e || typeof e !== 'object' || Array.isArray(e)) return;
+    out[id] = Object.assign({}, e, { n: Math.max(0, Math.floor(saveNum(e.n, 0))), lv: Math.max(1, Math.floor(saveNum(e.lv, 1))) });
+  });
+  return out;
+}
+function backupCorruptSave(raw, reason){
+  try {
+    if (raw == null) return;
+    localStorage.setItem(D.SAVE_KEY + '-corrupt', JSON.stringify({ raw: String(raw).slice(0, 262144), at: Date.now(), reason: reason || 'corrupt', saveKey: D.SAVE_KEY }));
+  } catch (e) {}
+}
+/* v37 직전 세이브 키(v36·v35)는 LEGACY_SAVE_KEYS 상수에 빠져 있었다 — 상수는 그대로 두고 로드 탐색에서만 보완 */
+D._LEGACY_SAVE_KEYS_EXTRA = ['cube-pet-land-v36-save', 'cube-pet-land-v35-save'];
+
 D.load = function(){
   D.saveBlockedReason = null;
   let raw = null, migrated = false, d;
   const decode = value => {
-    const parsed = JSON.parse(value);
+    const parsed = JSON.parse(value, safeSaveReviver);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
         !['hero', 'captured', 'coins', 'arcade', 'version'].some(k => Object.prototype.hasOwnProperty.call(parsed, k))) {
-      throw new Error('지원하지 않는 저장 형식');
+      const err = new Error('지원하지 않는 저장 형식'); err.saveError = 'shape'; throw err;
     }
-    if (Number(parsed.version) > D.SAVE_VERSION) throw new Error('더 최신 버전의 저장 데이터');
+    if (Number(parsed.version) > D.SAVE_VERSION) { const err = new Error('더 최신 버전의 저장 데이터'); err.saveError = 'future'; throw err; }
     return parsed;
   };
+  const recoverFresh = (rawText, reason) => {
+    backupCorruptSave(rawText, reason);
+    D.game = D.defaultGame();
+    D.ensureStarter();
+    return true;
+  };
   try {
+    const legacyKeys = [].concat(D._LEGACY_SAVE_KEYS_EXTRA || [], D.LEGACY_SAVE_KEYS || []);
     raw = localStorage.getItem(D.SAVE_KEY);
     if (raw !== null) {
-      d = decode(raw);
+      try { d = decode(raw); }
+      catch (e) {
+        if (e && e.saveError === 'future') throw e;   /* 최신 버전 저장본은 덮어쓰지 않고 자동 저장 중단 */
+        /* v141: 손상·빈 객체 → 원문을 백업하고, 살릴 수 있는 구버전 저장본이 있으면 복구한다 */
+        backupCorruptSave(raw, (e && e.saveError) || 'json');
+        let salvaged = null;
+        for (const key of legacyKeys) {
+          const legacy = localStorage.getItem(key);
+          if (legacy === null) continue;
+          try { salvaged = decode(legacy); migrated = true; break; } catch (e2) {}
+        }
+        if (!salvaged) return recoverFresh(null, 'corrupt');
+        d = salvaged;
+      }
     } else {
-      let unreadable = false;
-      for (const key of D.LEGACY_SAVE_KEYS || []) {
+      let unreadable = false, badRaw = null;
+      for (const key of legacyKeys) {
         const legacy = localStorage.getItem(key);
         if (legacy === null) continue;
         try { d = decode(legacy); migrated = true; break; }
-        catch (e) { unreadable = true; }
+        catch (e) { unreadable = true; if (badRaw == null && (!e || e.saveError !== 'future')) badRaw = legacy; }
       }
       if (!d) {
-        if (unreadable) throw new Error('이전 저장 데이터를 읽을 수 없음');
+        if (unreadable) return recoverFresh(badRaw, 'legacy'); /* 이전 저장본이 깨졌어도 부팅은 계속(원본 키는 보존) */
         return false;
       }
     }
@@ -487,42 +548,54 @@ D.load = function(){
     base.trophies = Object.assign({ bronze: false, silver: false, gold: false, master: false }, d.trophies || {});
     base.cupsWon = Object.assign({ bronze: 0, silver: 0, gold: 0, master: 0 }, d.cupsWon || {});
     base.story = Object.assign({ step: 0, done: false, seen: [] }, d.story || {});
-    base.furniture = d.furniture && typeof d.furniture === 'object' ? d.furniture : { rug: { n: 1, lv: 1 }, table: { n: 1, lv: 1 } };
-    base.furnSlots = d.furnSlots && typeof d.furnSlots === 'object' ? d.furnSlots : {};
-    base.hudLayout = Object.assign({ portrait: {}, landscape: {} }, d.hudLayout || {});
-    base.grants = Object.assign({ charm: {} }, d.grants || {});
-    base.captured = Array.isArray(d.captured) ? d.captured.filter(c => c && D.PETS[c.key]) : [];
-    base.party = Array.isArray(d.party) ? d.party.filter(id => base.captured.some(c => c.uid === id)).slice(0, 3) : [];
-    base.nextUid = Math.max(1, d.nextUid || (base.captured.reduce((m, c) => Math.max(m, c.uid || 0), 0) + 1));
-    base.streak = Math.max(0, d.streak || 0); base.bestStreak = Math.max(base.streak, d.bestStreak || 0);
-    base.captured.forEach(c => { c.uid = c.uid || base.nextUid++; c.lvl = D.clamp(c.lvl || 1, 1, 30); c.xp = Math.max(0, c.xp || 0); if (!c.aura || !D.AURA[c.aura]) c.aura = 'none'; });
+    base.furniture = sanitizeFurniture(d.furniture);
+    base.furnSlots = d.furnSlots && typeof d.furnSlots === 'object' && !Array.isArray(d.furnSlots) ? d.furnSlots : {};
+    base.hudLayout = Object.assign({ portrait: {}, landscape: {} }, d.hudLayout && typeof d.hudLayout === 'object' && !Array.isArray(d.hudLayout) ? d.hudLayout : {});
+    base.grants = Object.assign({ charm: {} }, d.grants && typeof d.grants === 'object' && !Array.isArray(d.grants) ? d.grants : {});
+    if (!base.grants.charm || typeof base.grants.charm !== 'object' || Array.isArray(base.grants.charm)) base.grants.charm = {};
+    base.captured = Array.isArray(d.captured) ? d.captured.filter(c => c && typeof c === 'object' && !Array.isArray(c) && D.PETS[c.key]).map(c => Object.assign({}, c)) : [];
+    // uid 정규화: 0/NaN/중복 제거 후 nextUid 재계산 (v141)
+    const usedUid = new Set(); let maxUid = 0;
+    base.captured.forEach(c => { const u = Math.floor(saveNum(c.uid, 0)); if (u >= 1 && !usedUid.has(u)) { c.uid = u; usedUid.add(u); if (u > maxUid) maxUid = u; } else c.uid = 0; });
+    base.nextUid = Math.max(1, Math.floor(saveNum(d.nextUid, 0)), maxUid + 1);
+    base.captured.forEach(c => { if (!c.uid) { c.uid = base.nextUid++; usedUid.add(c.uid); } });
+    base.captured.forEach(c => { c.lvl = Math.round(D.clamp(saveNum(c.lvl, 1), 1, 30)); c.xp = Math.max(0, saveNum(c.xp, 0)); if (typeof c.color !== 'string') c.color = 'basic'; if (typeof c.aura !== 'string' || !D.AURA[c.aura]) c.aura = 'none'; });
+    base.party = Array.isArray(d.party) ? Array.from(new Set(d.party)).filter(id => base.captured.some(c => c.uid === id)).slice(0, 3) : [];
+    base.streak = Math.max(0, saveNum(d.streak, 0)); base.bestStreak = Math.max(base.streak, saveNum(d.bestStreak, 0));
     // v9.1 새 하위 구조 안전 병합
     const da = D.defaultGame().arcade;
-    base.arcade = Object.assign({}, da, d.arcade || {});
-    base.arcade.master = Object.assign({ lv: 1, xp: 0 }, (d.arcade || {}).master || {});
+    base.arcade = Object.assign({}, da, d.arcade && typeof d.arcade === 'object' && !Array.isArray(d.arcade) ? d.arcade : {});
+    base.arcade.master = Object.assign({ lv: 1, xp: 0 }, (d.arcade && d.arcade.master && typeof d.arcade.master === 'object') || {});
     base.arcade.games = {};
     D.ARCADE_GAME_ORDER.forEach(g => {
-      const dg = ((d.arcade || {}).games || {})[g] || {};
+      const dgRaw = ((d.arcade && d.arcade.games) || {})[g];
+      const dg = dgRaw && typeof dgRaw === 'object' && !Array.isArray(dgRaw) ? dgRaw : {};
       base.arcade.games[g] = Object.assign({}, da.games[g], dg);
-      base.arcade.games[g].stars = Object.assign({}, dg.stars || {});
-      base.arcade.games[g].claimed = Object.assign({}, dg.claimed || {});
+      base.arcade.games[g].stars = Object.assign({}, dg.stars && typeof dg.stars === 'object' ? dg.stars : {});
+      base.arcade.games[g].claimed = Object.assign({}, dg.claimed && typeof dg.claimed === 'object' ? dg.claimed : {});
     });
-    base.hero = Object.assign({ cls: 'knight', gearLv: 1, lvl: 1, xp: 0, tint: 0 }, d.hero || {});
-    base.petNames = Object.assign({}, d.petNames || {});
+    base.hero = Object.assign({ cls: 'knight', gearLv: 1, lvl: 1, xp: 0, tint: 0 }, d.hero && typeof d.hero === 'object' && !Array.isArray(d.hero) ? d.hero : {});
+    base.petNames = Object.assign({}, d.petNames && typeof d.petNames === 'object' && !Array.isArray(d.petNames) ? d.petNames : {});
     base.creatorDone = !!d.creatorDone;
-    base.playerName = D.cleanPlayerName(d.playerName || '', true);
-    base.hudPrefs = Object.assign({ chipsCollapsed: false, handSwap: false }, d.hudPrefs || {});
+    base.playerName = D.cleanPlayerName(typeof d.playerName === 'string' ? d.playerName : '', true);
+    base.hudPrefs = Object.assign({ chipsCollapsed: false, handSwap: false }, d.hudPrefs && typeof d.hudPrefs === 'object' && !Array.isArray(d.hudPrefs) ? d.hudPrefs : {});
     // v9.5: 구 세이브도 정보 칩을 기본 접힘으로 (성채 관문·전경이 HUD에 가리지 않게). 한 번만 적용 후 사용자 선택은 유지
     if (!base.hudPrefs.v95) { base.hudPrefs.chipsCollapsed = true; base.hudPrefs.v95 = true; }
-    base.gacha = Object.assign({ pulls: 0, lastBest: '' }, d.gacha || {});
-    base.furnitureRot = Object.assign({}, d.furnitureRot || {}); base.furniturePos = Object.assign({}, d.furniturePos || {});
-    base.market = Object.assign({ resaleRack: [], listings: [], fluctDay: 0, npcBought: 0, listedCount: 0 }, d.market || {});
-    base.arcade.svUpgrades = Object.assign({ atk: 0, spd: 0, hp: 0, regen: 0, magnet: 0, cd: 0, proj: 0, xp: 0 }, (d.arcade && d.arcade.svUpgrades) || {}); base.arcade.survivalGold = (d.arcade && d.arcade.survivalGold) || 0;
-    if (!Object.prototype.hasOwnProperty.call(D.HERO_CLASSES || {knight:1,barbarian:1,mage:1,rogue:1,ranger:1}, base.hero.cls)) base.hero.cls = 'knight';
-    base.dungeon = Object.assign(D.defaultGame().dungeon, d.dungeon || {});
-    base.vip = Object.assign(D.defaultGame().vip, d.vip || {});
-    base.daily = Object.assign(D.defaultGame().daily, d.daily || {});
-    base.evoGold = Math.max(0, d.evoGold || 0);
+    base.gacha = Object.assign({ pulls: 0, lastBest: '' }, d.gacha && typeof d.gacha === 'object' && !Array.isArray(d.gacha) ? d.gacha : {});
+    base.furnitureRot = Object.assign({}, d.furnitureRot && typeof d.furnitureRot === 'object' && !Array.isArray(d.furnitureRot) ? d.furnitureRot : {});
+    base.furniturePos = Object.assign({}, d.furniturePos && typeof d.furniturePos === 'object' && !Array.isArray(d.furniturePos) ? d.furniturePos : {});
+    base.market = Object.assign({ resaleRack: [], listings: [], fluctDay: 0, npcBought: 0, listedCount: 0 }, d.market && typeof d.market === 'object' && !Array.isArray(d.market) ? d.market : {});
+    base.arcade.svUpgrades = Object.assign({ atk: 0, spd: 0, hp: 0, regen: 0, magnet: 0, cd: 0, proj: 0, xp: 0 }, (d.arcade && d.arcade.svUpgrades && typeof d.arcade.svUpgrades === 'object') || {});
+    base.arcade.survivalGold = saveNum(d.arcade && d.arcade.survivalGold, 0);
+    if (typeof base.hero.cls !== 'string' || !Object.prototype.hasOwnProperty.call(D.HERO_CLASSES || {knight:1,barbarian:1,mage:1,rogue:1,ranger:1}, base.hero.cls)) base.hero.cls = 'knight';
+    base.dungeon = Object.assign(D.defaultGame().dungeon, d.dungeon && typeof d.dungeon === 'object' && !Array.isArray(d.dungeon) ? d.dungeon : {});
+    base.vip = Object.assign(D.defaultGame().vip, d.vip && typeof d.vip === 'object' && !Array.isArray(d.vip) ? d.vip : {});
+    base.daily = Object.assign(D.defaultGame().daily, d.daily && typeof d.daily === 'object' && !Array.isArray(d.daily) ? d.daily : {});
+    base.evoGold = Math.max(0, saveNum(d.evoGold, 0));
+    /* v141: defaultGame 스키마 기준 전수 타입 정화 — 손상된 문자열/객체가 NaN·문자열 연결로 번지지 않게 */
+    sanitizeSaveShape(base, D.defaultGame());
+    base.time = Math.max(0, Math.min(1, saveNum(base.time, 0.30)));
+    base.furniture = sanitizeFurniture(base.furniture);
     base.version = D.SAVE_VERSION;
     D.game = base;
     D.ensureStarter();
@@ -539,6 +612,8 @@ D.reset = function(){
   D.saveBlockedReason = null;
   try {
     localStorage.removeItem(D.SAVE_KEY);
+    localStorage.removeItem(D.SAVE_KEY + '-corrupt');
+    (D._LEGACY_SAVE_KEYS_EXTRA || []).forEach(k => localStorage.removeItem(k));
     D.LEGACY_SAVE_KEYS.forEach(k => localStorage.removeItem(k));
     localStorage.removeItem('cube-pet-land-v24-hud-portrait'); localStorage.removeItem('cube-pet-land-v24-hud-landscape');
     localStorage.removeItem('cube-pet-land-v23-hud-portrait'); localStorage.removeItem('cube-pet-land-v23-hud-landscape');

@@ -86,7 +86,7 @@ function makeContext(seed) {
 }
 function startGame(seed) {
   const h = makeContext(seed);
-  h.D.W.startV96_aqua(1);
+  h.D.W.startV96_aqua(1, { _fishPicked: true });
   const dbg = h.D.V106.aquaDebug;
   h.dbg = dbg; h.rel = h.D.V106.aquaRel; h.a3dDbg = h.D.V108.aquaDebug;
   h.step = (n, dt) => { const d = dt || 1 / 60; for (let i = 0; i < (n || 1); i++) { h.sandbox._now += d * 1000; dbg.step(1, d); } };

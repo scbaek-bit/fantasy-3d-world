@@ -11,8 +11,8 @@
 | `darkmode_safe` | `color-scheme: light only` 메타·루트 + `colorScheme: dark` 컨텍스트에서 4버튼·접힘 알약 배경 rgb ≥ (240,235,220)·alpha ≥ 0.9 | true | **true** |
 | `pageerror / console.error / 4xx` | 페이지 오류·콘솔 오류·HTTP 4xx | 0 / 0 / 0 | **0 / 0 / 0** |
 | 버튼 아이콘 비율 | `#btnAttack/#btnSkill/#btnDodge/#btnJump::before` 폭÷버튼 폭 | 0.60~0.67 | **0.64 × 4** (정중앙) |
-| 3D 아이콘 품질 | `assets/icons/weapons3d/128/*.png` 128×128 RGBA · 모서리 alpha 0 · 잉크 최대변 80~120px · 중심 64±5 | 56장 전부 | **56/56 PASS** |
-| 3D 무기 장착 | 시작 직후(영웅 1명) GLB 장착 슬롯 수 = 56 (프로시저럴 폴백 4) · `failedSlots` 0 | 56 · 0 | **56 · 0** |
+| 3D 아이콘 품질 | `assets/icons/weapons3d/128/*.png` 128×128 RGBA · 모서리 alpha 0 · 잉크 최대변 80~120px · 중심 64±5 | 60장 전부 (v141) | **60/60 PASS** (v134 56/56 → v141 4장 추가) |
+| 3D 무기 장착 | 시작 직후(영웅 1명) GLB 장착 슬롯 수 = 60/60 매핑 (프로시저럴 폴백 0) · `failedSlots` 0 | 60/60 (v141) | **56 · 0** (v134) → v141 60/60 매핑 + ASM 4슬롯 브라우저 스모크 PASS |
 
 ## 실행 방법
 ```

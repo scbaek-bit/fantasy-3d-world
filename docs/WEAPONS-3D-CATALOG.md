@@ -1,7 +1,8 @@
 # 3D 무기·RPG 아이템 GLB 카탈로그 — Quaternius + KayKit (CC0 1.0)
 
 > `?v=134` 병렬 트랙 `dev/pickle-v134-weapons-3d-pack` 산출물. **에셋 전용 브랜치(JS/CSS 무수정)** — `main` `a5deb7ff5c`(`?v=132`)에서 분기.
-> 기계 판독용: `assets/models/weapons/manifest.json` (`schema: fantasy3d.weapons-pack/v1`).
+> **v141 병렬 2 (`dev/pickle-v141-weapons-60-complete`)**: 마지막 4슬롯(ranger_s0/s1·ninja_s1·druid_s1)을 기존 161 GLB 의 ASM 조립·틴트/리컬러로 채워 **60/60(100%)** 완성 — §9.
+> 기계 판독용: `assets/models/weapons/manifest.json` (`schema: fantasy3d.weapons-pack/v1`, v141 `v141Delta`·`iconRenderPlan.outputs` 60장).
 
 ## 1. 한 줄 요약
 
@@ -11,7 +12,7 @@
 - `kaykit_weapon_bits`: **31개 · 918.1 KB** · 트라이앵글 22,149 · 텍스처 31
 - 위치: `assets/models/weapons/{medieval_weapons_pack,rpg_items_pack,kaykit_weapon_bits}/` + `manifest.json` + `CREDITS.md`
 - **주요 11카테고리 전부 확보**: 포션 22 · 검 14 · 도끼 10 · 활 10 · 방패 8 · 망치 7 · 단검 6 · 창 3 · 지팡이 2 · 낫 1 · 완드 1
-- **12클래스 × 5슬롯(60) 매핑 제안**: GLB 배정 55슬롯(92%) · 아이콘↔모델 일치 **높음 25 / 중간 28 / 불일치 7** (무기 w0·w1·w2 36슬롯만 보면 높음 17 / 중간 18 / 불일치 1)
+- **12클래스 × 5슬롯(60) 매핑 제안**: GLB 배정 55슬롯(92%) · 아이콘↔모델 일치 **높음 25 / 중간 28 / 불일치 7** (무기 w0·w1·w2 36슬롯만 보면 높음 17 / 중간 18 / 불일치 1) → **v141: 나머지 4슬롯 ASM 조립 추가 = GLB 60/60(100%) · 3D 아이콘 60장 · 높음 25 / 중간 33 / 불일치 2 (§9)**
 - 최대 파일 `rpg_items_pack/Backpack.glb` 212 KB · 평균 40 KB · 최대 트라이앵글 3,960(Backpack)·2,878(Potion6_Filled) → **모바일 예산 여유**
 - 승철님 추가 지시(`#62238`·`#62241`) 반영: ②~⑥절에 **실루엣/주색상·치비 아이콘 일치도·GLB→128 PNG 직접 렌더 권장 카메라/모델 목록** 수록
 
@@ -444,3 +445,21 @@
 - `assets/models/weapons/CREDITS.md` — 출처·라이선스·미러 경로
 - `docs/WEAPONS-3D-CATALOG.md` — 이 문서
 
+
+## 9. v141 — 마지막 4슬롯 60/60 완성 (기존 161 GLB ASM 조립·틴트, 새 에셋 0)
+
+> `?v=141` 병렬 2 (`dev/pickle-v141-weapons-60-complete`) — `js/petland-v134-weapons3d.js` 의 `ASM` 맵 · `assets/models/weapons/manifest.json` `v141Delta` · 아이콘 4장 추가 렌더(§6-1 렌더러, headless Chromium WebGL) → **GLB 슬롯 60/60 · 1:1 3D 아이콘 60장 · 프로시저럴 폴백 0**.
+
+| 슬롯 | 장비명 | 치비 아이콘(대체 전) | ASM 조립(기존 GLB 부품) | 틴트/리컬러 | 아이콘 카메라 rot (yaw, pitch, roll) | 일치도 |
+|---|---|---|---|---|---|---|
+| `ranger_s0` | 화살통 | `quiver_of_arrows` | `rpg_items_pack/Pouch.glb` 몸체 + `rpg_items_pack/Arrow.glb`×3 (s 0.76~0.78 · 183.44° 뒤집어 깃을 위로 · 부챗살 −17°~+16°) | Pouch `DarkRed→#d9a441`(금장 입구) · Arrow `DarkRed→#e8c98a`(깃) `LightWood→#8a5a34` | [14, 6, −24] | 🟢 높음 |
+| `ranger_s1` | 하늘 날개 부츠 | `wing_boots` | `kaykit_weapon_bits/fistweapon_a_stacked.glb` (양손 건틀릿 한 쌍) | 텍스처 리컬러 `#58b6f0` (휘도 보존 luminance remap `0.38+0.80·l`) | [55, 25, −15] | 🟡 중간 |
+| `ninja_s1` | 월영 두건 | `cloak` | `rpg_items_pack/Armor_Leather.glb` + `rpg_items_pack/Coin.glb`(s 0.24 · p [0, 0.05, 0.30] 금 브로치) | `Brown→#0a2e1c` 짙은 초록 | [16, 8, 0] | 🟡 중간 |
+| `druid_s1` | 고대 숲의 띠 | `belt` | `rpg_items_pack/Ring1.glb`(X −65.89° 눕힘) + `rpg_items_pack/Coin.glb`(s 0.30 · p [0, −0.13, 0.33] 금 버클) | `Golden→#3a1c0c` 가죽 갈색 | [18, 0, 0] | 🟡 중간 |
+
+- 4슬롯 모두 161종 팩에 단일 GLB가 없어(화살통·부츠·두건/망토·벨트) **기존 GLB 를 조립(ASM)하거나 틴트/리컬러 변형**으로 채웠다. 새 AI 이미지·새 GLB 파일 0개.
+- 런타임(`js/petland-v134-weapons3d.js`): `ASM[slotId].parts` → `loadMany`(GLTFLoader 캐시) → `buildInstance` 가 부품별 `p`(위치)·`r`(도)·`s`(스케일)·`mat`(재질명→hex)·`rc`(텍스처 리컬러)를 적용하고 전체 bbox 를 `CAT.len` 으로 정규화. 아이콘 렌더 스크립트와 같은 수치·같은 리컬러 공식을 쓰므로 손에 든 3D 와 아이콘이 1:1.
+- 카테고리 4종 추가: `화살통` len 0.42m · `신발` 0.40m · `망토` 0.52m · `허리띠` 0.34m.
+- 결과: GLB 배정 **60/60(100%)** · 3D 아이콘 **60장**(128×128 RGBA) · 일치 **높음 25 / 중간 33 / 불일치 2**.
+- 남은 불일치 2슬롯: `druid_s0`(이파리 관 대신 `Crown.glb` 금관) · `cleric_w0`(책 아이콘에 3D 홀 `staff_b.glb`).
+- 검증: `node tests/v134-weapons-3d.test.js` → **ALL PASS 77** (GLB 60/60 · 3D 아이콘 60장 품질 게이트 · ASM 4슬롯 · manifest 161 불변 · `SAVE_KEY` 불변).

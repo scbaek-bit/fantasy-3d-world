@@ -1,0 +1,143 @@
+/* ================================================================
+   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=141 — v141 미니게임 4종 실플레이 ui-box-gate 0건 마감
+   대상: 매치-3 · 타일 킹 · 서바이벌 · 아쿠아 (v59 공통 HUD 포함)
+   - v59 공통 HUD: ▾ 상세 메뉴 아이콘 20px(32px 원의 62.5% · 60~66%) · 칩 안여백 5/10 · line-height 1.25
+   - 아쿠아 하단 알약 버튼 2종(.aq-pill): 32px 슬림 높이 유지 + 칩 안여백 5/10 · line-height 1.25
+   단독 신규 CSS 1개 — index.html 의 style-v140-gacha-360-scroll.css 다음 줄에 <link> 1줄.
+   ================================================================ */
+
+/* 1) ▾ 펼침 버튼 아이콘 — 32px 원에서 지름의 60~66% = 19.2~21.1px */
+html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud .v59-more svg {
+  width: 20px !important;
+  height: 20px !important;
+}
+
+/* 2) v59 칩 (크기 · 랭킹 · 점수 · 타일) — 안여백 5px 10px · line-height 1.25 (아쿠아 0 7px 덮어쓰기 포함) */
+html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud[data-game] .v59-chip {
+  height: 30px !important;
+  padding: 5px 10px !important;
+  line-height: 1.25 !important;
+  box-sizing: border-box !important;
+}
+html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud[data-game] .v59-chip em,
+html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud[data-game] .v59-chip b {
+  line-height: 1.25 !important;
+}
+
+/* 3) 아쿠아 하단 알약 버튼 (알까기 · 아쿠아 방) — 32px 슬림 높이 유지 + 칩 안여백 5/10 · line-height 1.25 */
+html body #arcadePlay#arcadePlay.v59 #aquaHud#aquaHud #aquaRoomBtn#aquaRoomBtn.aq-pill,
+html body #arcadePlay#arcadePlay.v59 #aquaHud#aquaHud #aquaEggBtn#aquaEggBtn.aq-pill {
+  padding: 5px 10px !important;
+  line-height: 1.25 !important;
+  box-sizing: border-box !important;
+}
+html body #arcadePlay#arcadePlay.v59 #aquaHud#aquaHud #aquaRoomBtn#aquaRoomBtn.aq-pill span,
+html body #arcadePlay#arcadePlay.v59 #aquaHud#aquaHud #aquaEggBtn#aquaEggBtn.aq-pill span,
+html body #arcadePlay#arcadePlay.v59 #aquaHud#aquaHud #aquaEggBtn#aquaEggBtn.aq-pill em {
+  line-height: 1.25 !important;
+}
+
+/* ================================================================
+   v141 긴급 — 실기기 43895: 라이브 상단 중앙 '펼친 상태 카드' 3결함
+   ① 위쪽 모서리 직각 → 사방 20px 둥근 카드 + 상단 안전 여백
+   ② 건너뛰기 알약이 목표 글씨를 덮음 → flex 좌우 분리 + 슬림 칩 + 말줄임
+   ③ 공용 1번·1/8 ↔ 코인 요약 붙음 → 8px 이상 간격
+   ================================================================ */
+
+/* ①-1 펼친 카드 상단 안전 여백 — env(safe-area-inset-top) + 8px 이상 (최소 24px 유지) */
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL {
+  padding-top: max(24px, calc(env(safe-area-inset-top, 0px) + 8px)) !important;
+}
+/* ①-2 헤더 행(v9-chiprow)이 카드 위 모서리를 크림 직각으로 덮던 것 제거 — 카드(.v9-tl-col) 20px 둥근 모서리가 그대로 보이게 */
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col {
+  border-radius: 20px !important;
+  overflow: visible !important; /* v96StoryChip.flash 펄스(1.04배)를 잘라내지 않도록 — 모서리는 카드 자체 배경 20px + 헤더 투명으로 처리 */
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > .v9-chiprow {
+  background: transparent !important;
+  background-color: transparent !important;
+  border-radius: 20px 20px 0 0 !important;
+  box-shadow: none !important;
+}
+
+/* ②-1 그리드 좌우 간격 8px (목표 글씨 ↔ 건너뛰기 · 공용 알약 ↔ 코인 요약) */
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col {
+  column-gap: 8px !important;
+}
+/* ②-2 목표 행 — 글씨는 절대 칩 아래로 숨지 않게 min-width:0 flex + 말줄임 */
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #questLine#questLine {
+  min-width: 0 !important; max-width: 100% !important; overflow: hidden !important;
+  padding: 2px 0 2px 11px !important; gap: 5px !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #questLine#questLine > #questText#questText {
+  flex: 1 1 auto !important; min-width: 0 !important; max-width: 100% !important;
+  overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important;
+  font-size: 11px !important; line-height: 1.36 !important; padding: 1px 0 !important;
+}
+/* ②-3 건너뛰기 · 이어하기 — 뚱뚱한 딥틸 알약(36px·8/14) → 작은 슬림 칩(11px · 5/10 · 옅은 틴트) 우측 고정 */
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #v96FtueSkip#v96FtueSkip,
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #v96FtueResume#v96FtueResume {
+  position: relative !important;
+  flex: 0 0 auto !important;
+  width: auto !important; max-width: none !important; min-width: 0 !important;
+  height: auto !important; min-height: 0 !important; max-height: none !important;
+  margin: 0 10px 0 0 !important;
+  padding: 7px 10px !important;
+  border: 0 !important; border-radius: 999px !important;
+  background: rgba(15, 118, 110, .14) !important; background-image: none !important;
+  box-shadow: none !important;
+  color: #0B5F59 !important; text-shadow: none !important;
+  font-size: 11px !important; font-weight: 800 !important; line-height: 1.25 !important; letter-spacing: 0 !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #v96FtueSkip#v96FtueSkip::after,
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #v96FtueResume#v96FtueResume::after {
+  content: '' !important; position: absolute !important; inset: -8px 0 !important; border-radius: 999px !important; background: transparent !important;
+}
+
+/* ③ 공용 방 알약 ↔ 코인 요약 — 8px 이상 이격(그리드 column-gap) + 카드 밖 넘침 0 */
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #v103PubPill#v103PubPill {
+  max-width: 100% !important; min-width: 0 !important;
+  padding: 7px 10px !important; line-height: 1.25 !important;
+  box-sizing: border-box !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #coinChip#coinChip {
+  justify-self: end !important; min-width: 0 !important; max-width: 100% !important;
+  margin: 0 10px 0 0 !important; padding: 1px 0 !important;
+}
+/* ③-2 좁은 화면(≤380px, 실기기 360 CSS) — 공용 방 알약과 코인 요약을 두 줄로 분리(세로 간격 8px)
+   코인 5자리(19514) + 간식까지 한 줄에 넣으면 글씨가 잘리므로, 각각 전체 폭 한 줄로 내려 잘림 0 · 이격 8px 보장 */
+@media (max-width: 380px) {
+  html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col {
+    row-gap: 8px !important;
+  }
+  html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #v103PubPill#v103PubPill {
+    grid-column: 1 / -1 !important; grid-row: 4 !important; justify-self: start !important;
+    max-width: 100% !important; padding: 7px 10px !important;
+  }
+  html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #coinChip#coinChip {
+    grid-column: 1 / -1 !important; grid-row: 5 !important; justify-self: end !important;
+    max-width: 100% !important; margin: 0 10px 0 0 !important;
+  }
+  html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #infoChips > #vipChip { grid-row: 6 !important; }
+  html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #infoChips > #eventChip { grid-row: 7 !important; }
+}
+/* ②-4 390px 에서도 목표 문장('③ 카페서 요리' = 72px)이 말줄임 없이 다 보이도록 코인 요약 폭 8px 절감 + 목표 행 좌우 여유 2px
+   (v118 원안의 14px 코인 아이콘 복원 — v125 18px 는 5자리 코인에서 카드 폭을 잡아먹음) */
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #coinChip#coinChip .vc img.i3d {
+  width: 14px !important; height: 14px !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #questLine#questLine {
+  padding: 2px 0 2px 10px !important; gap: 4px !important;
+}
+/* ②-5 좁은 화면(≤380px) — 목표 문장이 말줄임(잘림) 없이 한 줄에 다 들어가도록 건너뛰기 칩 10px · 목표 글씨 10.5px */
+@media (max-width: 380px) {
+  html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #v96FtueSkip#v96FtueSkip,
+  html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #v96FtueResume#v96FtueResume {
+    font-size: 10px !important; padding: 7px 10px !important; margin: 0 8px 0 0 !important;
+  }
+  html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #questLine#questLine > #questText#questText {
+    font-size: 10.5px !important;
+  }
+}

@@ -1126,6 +1126,37 @@ function fishScaleVec(len, puff, popF){
 function rivalTurnK(r){ const k = r && r.trait; return k === 'hunter' ? 1.12 : k === 'hider' ? 0.95 : k === 'drifter' ? 0.70 : 0.90; }
 function rivalAnimRate(r){ if (!r) return 1; if (r.hangT > 0) return 0.30; if (r.evadeT > 0) return 1.60; return 1; }
 const _swimTmp = { yaw: 0, pitch: 0, bankRoll: 0, bank: null, phase: 0 };
+/* ================================================================ 7-b) v141(#43897): 3D 물고기 머리 꼭대기 → 화면 CSS px 투영 (2D 이름표 밀착)
+   기존 2D 선형 근사(aqScreen)는 ① 3D 캔버스의 실제 표시 박스(100vw×100vh)와 카메라가 쓰는 innerWidth/innerHeight 가
+   다른 기기(하단 주소창·툴바)에서 세로로 어긋나고 ② 원근 투영이 비선형(중심에서 멀수록 압축)이라, 축소·확대할수록
+   이름표가 물고기에서 수십~100px 위 허공으로 떴다. 여기서는 frame() 이 실제로 세운 카메라와 같은 수식(위치·pitch·
+   fov 38·aspect)으로 월드 점을 NDC 로 투영하고, 캔버스의 '실제 표시 박스(CSS px)'로 환산한다 → 이름표가 화면에서
+   물고기 머리 꼭대기와 정확히 같은 자리에 온다(줌·크기·기기 무관). */
+function aq3dCamStateFor(o){ /* o = { camX, camY, scale, aw, ah, innerW, innerH } — frame() 과 1:1 순수 계산 */
+  const aw = o.aw || 440, ah = o.ah || 720;
+  const sc = Math.max(0.05, o.scale || (aw / 600));
+  const viewHpx = ah / sc; const viewH = viewHpx * S;
+  const tanHalf = Math.tan((38 * Math.PI / 180) / 2);
+  const H = viewH * Math.cos(CAM_PITCH) / (2 * tanHalf);
+  const camOff = Math.min(H * Math.sin(CAM_PITCH), 5.4);
+  const camZ = H * Math.cos(CAM_PITCH);
+  const cx = (o.camX - AWW / 2) * S, cy = (AWH / 2 - o.camY) * S;
+  return { cx: cx, cy: cy, camOff: camOff, camZ: camZ, tanHalf: tanHalf, aspect: (o.innerW || 390) / (o.innerH || 844) };
+}
+function aq3dProjCss(wx, wy, wz, cam, rect){
+  if (!cam) return null;
+  const L = Math.hypot(cam.camOff, cam.camZ) || 1;
+  const dy = -cam.camOff / L, dz = -cam.camZ / L;      /* 보는 방향(단위, lookAt 대상 - 카메라) */
+  const vx = wx - cam.cx, vy = wy - (cam.cy + cam.camOff), vz = (wz || 0) - cam.camZ;
+  const depth = vy * dy + vz * dz;                      /* 시선 깊이 */
+  if (!(depth > 0.001)) return null;
+  const ay = vy * (-dz) + vz * dy;                      /* 카메라 위쪽 성분 */
+  const tan = cam.tanHalf || Math.tan((38 * Math.PI / 180) / 2);
+  const ndcX = vx / (depth * tan * (cam.aspect || 1));
+  const ndcY = ay / (depth * tan);
+  const r = rect || { left: 0, top: 0, width: 390, height: 844 };
+  return { x: r.left + (ndcX * 0.5 + 0.5) * r.width, y: r.top + (1 - (ndcY * 0.5 + 0.5)) * r.height, ndcX: ndcX, ndcY: ndcY, depth: depth };
+}
 function frame(dt){
   const G = A3.G; if (!G || !A3.active) return;
   if (!A3.ok) { updateLoadHint(); return; }
@@ -1194,6 +1225,8 @@ function frame(dt){
   cam.position.set(cx + shx, cy + camYOff + shy, camZ);
   cam.lookAt(cx + shx, cy + shy, 0);
   cam.fov = 38; cam.near = 0.1; cam.far = Math.max(90, H * 3.2); cam.updateProjectionMatrix();
+  /* v141(#43897): 이번 프레임의 실제 카메라 상태 — 이름표(labelAnchors)가 같은 값으로 투영한다(shake 포함) */
+  A3.camNow = { cx: cx + shx, cy: cy + shy, camOff: camYOff, camZ: camZ, tanHalf: Math.tan(fovRad / 2), aspect: cam.aspect || (Wp / Hp) };
   /* v95(#55298): 아쿠아 줌아웃 안개 완치 — 멀리 축소할수록 카메라 거리(H ≈ camZ)가 멀어져 FogExp2 가 '나'와 주변 물고기까지 뿌옇게 삼키던 버그.
      FogExp2 밀도를 카메라 거리에 반비례(× FOG_REF_DIST / H)시켜 수영 평면(z=0)의 안개 광학 농도 density×H 를 항상 일정하게 맞춘다 → 0.12× 까지 줌아웃해도 나·주변은 쨍하게, 먼 산호초만 은은하게. */
   if (scene.fog) {
@@ -1760,10 +1793,42 @@ V108.aqua3D.playerVisKFor = function(lv, sp){ try { const art = (sp && SP_GLB[sp
 /* v73(#53201): 아트키 → 실제 3D GLB 키 1:1 조회 (이름·모델 일치 검증용) */
 V108.aqua3D.modelFor = function(art, seed){ try { return fishFileFor(art || 'clown', seed || 0); } catch (e) { return null; } };
 V108.aqua3D.fishMap = function(){ try { return JSON.parse(JSON.stringify(FISH_MAP)); } catch (e) { return null; } };
+/* v141(#43897): 이름표 앵커 — 3D 물고기 머리 꼭대기의 화면 CSS px 좌표(플레이어·라이벌).
+   v106 aqDrawLabels 가 이 값을 2D 캔버스의 실제 표시 박스로 환산해 이름표를 머리 꼭대기 6~10px 위에 붙인다. */
+V108.aqua3D.labelAnchors = function(){
+  try {
+    const G = A3.G; if (!G || !A3.ok || !A3.camNow || !A3.canvas) return null;
+    const rect = A3.canvas.getBoundingClientRect ? A3.canvas.getBoundingClientRect() : null;
+    if (!rect || !(rect.width > 0) || !(rect.height > 0)) return null;
+    const cam = A3.camNow;
+    const anchorOf = function(entity, yScale){
+      if (!entity || !entity.root || !entity.tpl) return null;
+      const pos = entity.root.position;
+      const dimY = (entity.tpl.dims && entity.tpl.dims[1]) || 0.5;
+      const halfH = 0.5 * Math.abs(yScale || 0) * dimY * 1.15;   /* buildFishEntity 의 bank.scale.y(1.15) 반영 — 실제 3D 몸 높이의 반 */
+      const c = aq3dProjCss(pos.x, pos.y, 0, cam, rect);
+      const t = aq3dProjCss(pos.x, pos.y + halfH, 0, cam, rect);
+      if (!c || !t) return null;
+      return { x: c.x, y: c.y, topY: t.y, halfH: halfH };
+    };
+    const out = { rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height }, player: null, rivals: [] };
+    const pe = A3.playerEnt;
+    if (pe && pe.root) out.player = anchorOf(pe, pe.root.scale ? pe.root.scale.y : 0);
+    for (let i = 0; i < (A3.rivalEnts || []).length; i++) {
+      const rec = A3.rivalEnts[i]; if (!rec || !rec.ent || !rec.ent.root) continue;
+      if (rec.ent.root.visible === false) continue;   /* 화면 밖 컬링된 라이벌은 앵커 없음 → 2D 폴백 */
+      out.rivals[i] = anchorOf(rec.ent, rec.ent.root.scale ? rec.ent.root.scale.y : 0);
+    }
+    return out;
+  } catch (e) { return null; }
+};
 if (V106) { V106.aqua3D = V108.aqua3D; }
 /* 테스트 편의: 표정 강제 + 프로브 */
 V108.aquaDebug = {
   status(){ return status(); },
+  /* v141(#43897): 이름표 투영 순수 함수(노드 테스트용) */
+  camStateFor(o){ return aq3dCamStateFor(o || {}); },
+  projCss(wx, wy, wz, cam, rect){ return aq3dProjCss(wx, wy, wz, cam, rect); },
   /* v52(#14): 종별 몸집 보정 visK 노출 — 포식 판정을 시각 크기와 1:1 일치 */
   visKFor(art, seed){ try { const k = fishFileFor(art || 'clown', seed || 0); return (k && A3.fishSrc[k] && A3.fishSrc[k].visK) || 1; } catch (e) { return 1; } },
   playerVisKFor(lv, sp){ try { const art = (sp && SP_GLB[sp] && A3.fishSrc[SP_GLB[sp]]) ? ('sp_' + sp) : playerArtFor(lv || 1); const k = fishFileFor(art, 0); return (k && A3.fishSrc[k] && A3.fishSrc[k].visK) || 1; } catch (e) { return 1; } },

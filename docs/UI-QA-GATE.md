@@ -35,7 +35,18 @@ GATE_STATES=cafe,rush,arena node tests/ui-box-gate.js
 ```
 
 기본 실행: **뷰포트 `390×844` + `360×640` × 스킴 `light` + `dark(colorScheme 에뮬레이션)` = 4설정 × 10화면 = 40 스냅샷**(v140에서 `gacha`·`roadmap` 기본 편입).
+**v141 영구 커버리지 = 56화면**: 기본 40 + 선택 8화면(`cafe`·`cafe-npc`·`rush`·`arena` × `390×844` light/dark) + 미니게임 4종 8화면(`match3`·`tileking`·`survival`·`aqua` × `390×844` light/dark).
 설정별 실행 시간은 컨테이너 사정에 따라 25~60초(라이브는 부팅 포함 30~120초)입니다.
+
+```bash
+# v141 56화면 전체 검증 (2회 실행 — 합계 56 스냅샷)
+GATE_VIEWPORTS=390x844,360x640 GATE_SCHEMES=light,dark node tests/ui-box-gate.js          # 40
+GATE_VIEWPORTS=390x844 GATE_SCHEMES=light,dark \
+  GATE_STATES=cafe,cafe-npc,rush,match3,tileking,survival,aqua,arena node tests/ui-box-gate.js  # 16
+# 실기기 43895(펼친 HUD 카드 + FTUE 건너뛰기 행) 추가 검증 — 390·360 × light·dark 8화면
+GATE_VIEWPORTS=390x844,360x640 GATE_SCHEMES=light,dark \
+  GATE_STATES=hud-expanded-ftue,main-expanded node tests/ui-box-gate.js
+```
 
 ### 환경 변수
 
@@ -44,7 +55,7 @@ GATE_STATES=cafe,rush,arena node tests/ui-box-gate.js
 | `GATE_URL` | `https://scbaek-bit.github.io/fantasy-3d-world/` | 대상 URL. `?v=N` 캐시버스터는 직접 붙여서 전달 |
 | `GATE_VIEWPORTS` | `390x844,360x640` | 쉼표 구분 `WxH` |
 | `GATE_SCHEMES` | `light,dark` | `colorScheme` 에뮬레이션 |
-| `GATE_STATES` | `title,first-run,main-collapsed,toast,main-expanded,hud-menu,settings,arcade-hub,gacha,roadmap` | 기본 10화면. 선택: `cafe,rush,arena,cafe-npc` (`cafe-npc`: 카페 손님 자막 바 `#v96Npc` × 받아치기 바 × 도구 3버튼 3자 비겹침, v138) |
+| `GATE_STATES` | `title,first-run,main-collapsed,toast,main-expanded,hud-menu,settings,arcade-hub,gacha,roadmap` | 기본 10화면. 선택: `cafe,rush,arena,cafe-npc,match3,tileking,survival,aqua,hud-expanded-ftue` (`cafe-npc`: 카페 손님 자막 바 `#v96Npc` × 받아치기 바 × 도구 3버튼 3자 비겹침, v138 · `match3,tileking,survival,aqua`: 미니게임 4종 실플레이 화면, v141 · `hud-expanded-ftue`: 펼친 HUD 카드 + FTUE 진행 행 `#v96FtueSkip`, v141) |
 | `GATE_JSON` | 없음 | 측정 원본 JSON 저장 경로 |
 | `GATE_SHOTS` | 없음 | 상태별 PNG 저장 디렉터리 |
 | `GATE_DETAIL_LIMIT` | `12` | 콘솔에 출력할 상태별 상세 줄 수 |
@@ -149,7 +160,7 @@ GATE RESULT: FAIL (exit 1)
 | **큰 카드·모달 패널** (`panel`) | **14px** | **16px** | 스크롤 본문이 있으면 `bottom` 은 그 스크롤 컨테이너의 `padding-bottom` 값을 사용 | `.v9-modal.open .v9-sheet`, `.v9-hudmenu.open` |
 | **일반 카드** (`card`) | **10px** | **12px** | — | `.arc-card, .shop-card, .theme-card, .ct3-card, .bag-item, .ps-card` |
 | **버튼** (`button`) | **9px** | **14px** | **높이 ≥ 38px** | 보이는 `button` 중 배경 또는 테두리가 있는 박스형. **원형 아이콘 버튼**(`.v9-roundbtn,.v9-iconbtn,.v9-chipbtn,.v9-petring,.v9-minimap,.v9-act,.abtn` 및 그 내부)과 이름에 `chip|badge|tag|pill|stg` 가 든 버튼은 제외 |
-| **배지·칩** (`chip`) | **5px** | **10px** | **`line-height / font-size ≥ 1.25`** | 클래스에 `chip`, `badge`, `pill`, `tag` 또는 `.ac-chip, .v120-stg` 이면서 **말단**(내부에 같은 칩 류 없음), 글자나 아이콘 있음. 원형 버튼 내부·`.v98-badge, .v98-qtag, .v98-chips, .v96-meta-chips, .v120-stages, .cplftue-badge, .v9-chiprow, .v101-rm-badge` 제외 (`v101-rm-badge` = 미니게임 단계 상단 제목 블록, 배경·테두리 없는 텍스트라 칩 아님 — ?v=140) |
+| **배지·칩** (`chip`) | **5px** | **10px** | **`line-height / font-size ≥ 1.25`** | 클래스에 `chip`, `badge`, `pill`, `tag` 또는 `.ac-chip, .v120-stg` 이면서 **말단**(내부에 같은 칩 류 없음), 글자나 아이콘 있음. 원형 버튼 내부·`.v98-badge, .v98-qtag, .v98-chips, .v96-meta-chips, .v120-stages, .cplftue-badge, .v9-chiprow, .v101-rm-badge` 제외 (`v101-rm-badge` = 미니게임 단계 상단 제목 블록, 배경·테두리 없는 텍스트라 칩 아님 — ?v=141) |
 
 > `panel` 의 `bottom` 은 열려 있는 `.v9-sheet` 안의 세로 스크롤 컨테이너(`overflow-y: auto|scroll` + `scrollHeight > clientHeight+4`) `padding-bottom` 최대값으로 판정합니다.
 > 스크롤 컨테이너가 없으면 잉크 하단 거리를 씁니다.
@@ -196,12 +207,20 @@ GATE RESULT: FAIL (exit 1)
 | `gacha` *(v140 기본)* | `#gachaModal` | `CPL.V96.openGacha()`(hmGacha 클릭 시 실제 경로) → `#gachaModal.open` + `opacity>0.9` + `#gachaGo`·`#v96GachaRates`·`#gachaPreview .gc-pv` 확인 |
 | `roadmap` *(v140 기본)* | `#v101Roadmap` | `CPL.V101.openRoadmap('tileking')` → `#v101Roadmap.open` + `opacity>0.9` + `#v101RmBody .v101-rm-map svg` → 마커 hop(320ms)·지도 자동 스크롤 안정 900ms 후 |
 | `cafe` *(선택)* | `#cafeUI`, `#toastLayer`, `#v96Retort` | `FANTASY.api.enterCafe()` |
+| `cafe-npc` *(선택)* | `#cafeUI`, `#toastLayer`, `#v96Retort`, `#v96Npc` | `cafe` 진입 후 자막 바·받아치기 바를 직접 노출 |
 | `rush` *(선택)* | `#arcadePlay`, `#cplFtueTip` | `FANTASY.api.arcadeStart('rush', 1)` + 4.5초 |
+| `match3` *(v141 선택)* | `#arcadePlay`, `#cplFtueTip` | `FANTASY.api.arcadeStart('match3', 1)` → `#arcadePlay[data-game=match3].show` + `#match3Hud.on` → 1줄 팁(`#cplFtueTip`, 3.5초) 자동 닫힘 + 1.2초 후 |
+| `tileking` *(v141 선택)* | `#arcadePlay`, `#cplFtueTip` | `FANTASY.api.arcadeStart('tileking', 1)` → `#tileHud.on` → 팁 닫힘 + 1.2초 후 |
+| `survival` *(v141 선택)* | `#arcadePlay`, `#cplFtueTip` | `FANTASY.api.arcadeStart('survival', 1)` → `#survivalHud.on` → 팁·챕터 배너(`#svBanner.on`) 종료 + 1.2초 후 |
+| `aqua` *(v141 선택)* | `#arcadePlay`, `#cplFtueTip` | `FANTASY.api.arcadeStart('aqua', 1)` → 출전 물고기 선택 모달 `#aquaFishPick.open` → `#aqpkGo` 클릭 → `#aquaHud.on` → 팁 닫힘 + 1.8초 후 |
 | `arena` *(선택)* | `#hud`, `#arenaUI` | 펫 5종 지급 → `#btnHudMenu`→`#hmArena`→`#cupList [data-cup-go=bronze]`→`arenaState().state==='fight'` 대기 |
+| `hud-expanded-ftue` *(v141 선택)* | `#hud`, `#v105Quick` | `first-run` 직후 FTUE 스토리 진행 중(건너뛰기 전) `#trToggle`·`#chipsToggle` 펼침 → `#v96FtueSkip` 행 포함 펼친 카드 측정 → 접힘 복원 |
 
 - `gacha`·`roadmap` 는 v140에서 기본 목록에 편입했습니다(모달 2종 — `390×844` 1화면 유지 + `360×640` 무대 `min-height 232px`·본문 세로 스크롤로 찌그러짐 0).
+- `match3`·`tileking`·`survival`·`aqua` 는 v141에서 영구 편입했습니다 — 실제 게임 API(`arcadeStart`)로 입장해 실플레이 HUD(공통 v59 상단 HUD 포함)를 측정합니다. 스코프는 `#arcadePlay`(숨은 다른 게임 HUD 는 `display:none` 이라 자동 제외) + `#cplFtueTip`. 1줄 팁(3.5초)·챕터 배너가 닫힌 뒤 측정합니다.
+- `hud-expanded-ftue` 는 실기기 `43895`(펼친 HUD 카드) 재현 상태 — FTUE 스토리를 건너뛰기 **전에** 카드를 펼쳐 목표 행 + `#v96FtueSkip`(건너뛰기 칩) + `#v103PubPill`·`#coinChip` 을 함께 측정합니다. 측정 후 카드를 접어 기존 `main-*` 흐름을 방해하지 않습니다.
 - 화면 전환은 실제 게임 API/버튼으로 하며, 모달·드로어는 `opacity>0.9` 까지 기다린 뒤 측정합니다.
-- `cafe`·`rush`·`arena` 는 3D 씬 부하가 커서 저사양 컨테이너에서 불안정·느림 → **기본 목록에서 제외**하고 `GATE_STATES` 로 선택 실행합니다.
+- `cafe`·`rush`·`arena`·미니게임 4종은 3D 씬 부하가 커서 저사양 컨테이너에서 불안정·느림 → **기본 목록에서 제외**하고 `GATE_STATES` 로 선택 실행합니다.
 
 ---
 
@@ -230,8 +249,16 @@ GATE RESULT: FAIL (exit 1)
 
 ## 7. 유지보수 메모 (한계)
 
+- **v141 게이트 판정 정밀화 (판정 완화 아님 — 셀렉터/토폴로지 버그 분리)**:
+  - **칩 토큰 매칭**: 기존 `[class*="tag"]` 이 `v96-stage`·`m3-stage`·`gacha-stage` 같은 스테이지 컨테이너까지 칩으로 오탐하던 것을 클래스 토큰이 `chip|badge|pill|tag` 로 **끝나는** 요소만 칩으로 판정하도록 수정 (`ac-chip`·`v96-tag`·`sk-stage-tag`·`v96-ftuechip`·`aq-pill` 은 칩, `v96-stage` 는 칩 아님).
+  - **배경 팬 제외**: 화면 전체를 덮는 비인터랙티브 배경 레이어(미니게임 `.v96-screen` — 보이는 면적 ≥ 뷰포트 90%)는 독립 UI 박스가 아니라 배경이므로 겹침 쌍에서 제외(자식 요소는 그대로 검사).
+  - **원형 아이콘 버튼 목록**: `.v59-back`·`.v59-more`(32px 원) · `.v96-tkbtn`(타일킹 도구 4종 32px 원) · `.m3-help-btn`(30px 원)을 `CIRC` 에 추가 — 버튼 9/14 안여백 대신 원형 아이콘 비율 60~66% 규칙으로 판정.
+  - **게임 보드 조각**: `.m3-cell`·`.m3-tile`(매치-3 젤리 셀)은 UI 버튼 박스가 아닌 게임 조각이라 버튼 안여백 검사에서 제외.
+  - **v59 공통 HUD `aria-hidden` 수정**: `#v59Hud` 가 보이는 동안에도 `aria-hidden="true"` 로 남아 스크린리더·게이트에서 숨김 처리되던 실제 버그를 고쳐(`V59.show/tick/hide`) 표시 중에는 `false` — 이제 v59 상단 HUD(뒤로가기·칩·슬롯·부스트)까지 전부 검사됩니다(rush 포함).
+- **미니게임 4종 0건 마감 (v141)**: `style-v141-minigame-zero.css` — ① v59 `▾` 아이콘 20px(32px 원의 62.5%) ② v59 칩 안여백 5/10·`line-height 1.25`·높이 30px(아쿠아 전용 `0 7px` 덮어쓰기 포함) ③ 아쿠아 하단 알약 버튼 2종(`.aq-pill` — 칩 규격 5/10·1.25, 32px 슬림 높이 유지).
+- **실기기 43895 펼친 HUD 카드 (v141)**: `style-v141-minigame-zero.css` 후반부 — ① 헤더 행(`.v9-chiprow`)의 v134 크림 배경을 펼침에서 투명 처리해 카드(`.v9-tl-col`) 20px 둥근 모서리가 사방 그대로 보이게 + `#hudTL` 상단 `max(24px, env(safe-area-inset-top)+8px)` ② 그리드 `column-gap 8px` + 목표 행 flex 분리(`min-width:0`, 말줄임) + `#v96FtueSkip/#v96FtueResume` 를 옅은 틴트 슬림 칩(11px·7/10·999px)으로 축소 + `V96.refreshFtue` 가 목표 문장을 `UI.objectiveText()`(①~④ 간결 표기)로 통일 ③ `#v103PubPill` ↔ `#coinChip` 8px 이상 이격(≤380px 에서는 두 줄 분리·`row-gap 8px`). `#coinChip` 아이콘은 v118 원안 14px 복원.
 - **보물 뽑기 360×640 (v140)**: `style-v140-gacha-360-scroll.css` — `.gacha-body` 는 세로 스크롤(`overflow-y:auto`), 자식은 `flex:0 0 auto`, `#gachaStage` 는 `min-height:232px` 보장. `390×844` 은 스크롤 없이 기존 1화면 그대로. 게이트에 `gacha`·`roadmap` 상태를 기본 편입해 360×640 에서도 `clip/padding/overlap/icon` 0 을 영구 검증합니다.
-- **clip 검사**는 `overflow: hidden|clip` 축만 측정합니다(`auto/scroll` 스크롤 컨테이너와 `overflow: visible` 장식 넘침 제외). 글자가 부모 밖으로 보이지만 클립되지 않는 경우는 `overlap_pairs`/안여백으로 별도 확인합니다. (?v=140: `overflow: hidden auto` 같은 shorthand 문자열을 통째로 검사해 스크롤 컨테이너를 가짜 clip 으로 세던 버그를 축별 계산값(`overflowX/overflowY`) 검사로 고쳤습니다) 글자가 부모 밖으로 보이지만 클립되지 않는 경우는 `overlap_pairs`/안여백 쪽에서 잡힙니다.
+- **clip 검사**는 `overflow: hidden|clip` 축만 측정합니다(`auto/scroll` 스크롤 컨테이너와 `overflow: visible` 장식 넘침 제외). 글자가 부모 밖으로 보이지만 클립되지 않는 경우는 `overlap_pairs`/안여백으로 별도 확인합니다. (?v=141: `overflow: hidden auto` 같은 shorthand 문자열을 통째로 검사해 스크롤 컨테이너를 가짜 clip 으로 세던 버그를 축별 계산값(`overflowX/overflowY`) 검사로 고쳤습니다) 글자가 부모 밖으로 보이지만 클립되지 않는 경우는 `overlap_pairs`/안여백 쪽에서 잡힙니다.
 - **padding 검사**는 실측 잉크 기준이라 CSS `padding` 대신 `flex center` 로 시각 여백을 만든 버튼도 정확히 통과/실패합니다. 텍스트 노드·미디어·`url()` 가상요소 아이콘만 잉크로 셉니다(`box-shadow`, 그라데이션 장식 등은 제외).
 - **원형 아이콘 비율**은 현재 구현(`::before` 배경이미지 + `background-size` px / 내부 `img·svg`)에 맞춰져 있습니다. 아이콘 구현 방식을 `mask-image` 등으로 바꾸면 `iconMetrics` 추출부도 같이 갱신해야 합니다.
 - 상태별 DOM 클래스/API가 바뀌면 `STATE_SCOPES` 와 패딩 선택자 상수(`.arc-card` 등), 상태 진입 스텝을 갱신하세요.
