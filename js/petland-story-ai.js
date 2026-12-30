@@ -202,7 +202,7 @@ SAI.questRewardPopup = function(q, r, nextQ){
   try {
     let el = document.getElementById('questRewardPop');
     if (!el) { el = document.createElement('div'); el.id = 'questRewardPop'; el.className = 'quest-reward-pop'; el.setAttribute('aria-live', 'polite'); (document.getElementById('hud') || document.body).appendChild(el); }
-    const QV = '?v=125'; const chips = [];
+    const QV = '?v=126'; const chips = [];
     if (r.tickets) chips.push('<span class="qrp-chip t"><img src="assets/icons/chibi/128/arcade_ticket.png' + QV + '" alt="" draggable="false">티켓 +' + r.tickets + '</span>');
     if (r.coins) chips.push('<span class="qrp-chip c"><img src="assets/icons/chibi/128/coin.png' + QV + '" alt="" draggable="false">코인 +' + r.coins + '</span>');
     if (r.treats) chips.push('<span class="qrp-chip s"><img src="assets/icons/chibi/128/evo_candy.png' + QV + '" alt="" draggable="false">진화 사탕 +' + r.treats + '</span>');

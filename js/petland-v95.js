@@ -313,7 +313,7 @@ W.heroGear = function(){
 /* ---------------- 가방 UI: 장비 탭 ---------------- */
 /* v65(#52187): 가방 탭에 3D 아이콘 — 소지품=가방 토큰 · 장비=검 (장비 창은 가방 아이콘 안으로 통합) */
 const _bagTabIco = (kind) => kind === 'equip'
-  ? '<img class="bag-tab-ico" src="assets/icons/chibi/128/sword.png?v=125" alt="" draggable="false">'
+  ? '<img class="bag-tab-ico" src="assets/icons/chibi/128/sword.png?v=126" alt="" draggable="false">'
   : '<img class="bag-tab-ico" src="assets/ui/hud-icons/hud-bag-128.webp" alt="" draggable="false">';
 const _bagTabsHtml = (active) => '<div class="bag-tabs"><button type="button" class="bag-tab' + (active !== 'equip' ? ' on' : '') + '" data-bag-tab="items">' + _bagTabIco('items') + '소지품</button><button type="button" class="bag-tab' + (active === 'equip' ? ' on' : '') + '" data-bag-tab="equip">' + _bagTabIco('equip') + '장비</button></div>';
 UI._bagTab = 'items';
@@ -331,7 +331,7 @@ UI.renderBag = function(){
 function armorCard(){
   const st = W.equipState(); const on = st.armorOn;
   return '<div class="eq-card r-common armor' + (on ? ' equipped' : '') + '" data-eq-card="armor">' +
-    '<span class="eq-thumb"><img class="chibi-eq-ic" src="assets/icons/chibi/128/leather_armor.png?v=125" alt="" draggable="false"></span>' +
+    '<span class="eq-thumb"><img class="chibi-eq-ic" src="assets/icons/chibi/128/leather_armor.png?v=126" alt="" draggable="false"></span>' +
     '<div class="eq-info"><b>여행자 튜닉</b><span class="eq-rar r-common">기본 갑옷</span>' +
     '<small><span class="eq-delta">' + (on ? '방어 +6 · 체력 +20' : '해제됨 · 가벼운 기본 옷 차림') + '</span></small>' +
     '<small>' + (on ? '몸을 지키는 가벼운 천 갑옷' : '갑옷을 벗고 가볍게 — 3D 모델도 기본 옷으로 바뀌어요') + '</small></div>' +
@@ -344,7 +344,7 @@ function equipHtml(){
     const eq = st.equip[e.slot] === e.id; const owned = st.owned(e.id); const lv = D.equipLv(e.id); const R = EQ_RARY[e.rarity] || EQ_RARY.common;
     const _CW = { knight: 'sword', barbarian: 'battle_axe', mage: 'magic_staff', rogue: 'dual_daggers', ranger: 'crossbow', paladin: 'warhammer', ninja: 'katana', witch: 'magic_wand', blackknight: 'longsword', vampire: 'dagger', druid: 'magic_staff', cleric: 'spell_tome' };
     const _CS = { knight: 'round_shield', paladin: 'kite_shield', blackknight: 'tower_shield' };
-    const thumb = 'assets/icons/chibi/128/' + (e.slot === 'weapon' ? (_CW[e.cls] || 'sword') : e.slot === 'shield' ? (_CS[e.cls] || 'round_shield') : 'leather_armor') + '.png?v=125';
+    const thumb = 'assets/icons/chibi/128/' + (e.slot === 'weapon' ? (_CW[e.cls] || 'sword') : e.slot === 'shield' ? (_CS[e.cls] || 'round_shield') : 'leather_armor') + '.png?v=126';
     const b = D.equipBonus(e.id);
     const deltas = [];
     if (b.atk) deltas.push('공격 +' + b.atk);

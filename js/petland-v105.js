@@ -46,12 +46,12 @@ function buildQuickBar(){
   const el = document.createElement('div'); el.id = 'v105Quick'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', '전투 퀵슬롯');
   el.innerHTML =
     '<div class="v105-qlist" id="v105QList">' +
-      '<button type="button" class="v105-qslot" id="v105Qpotion" aria-label="회복 물약 즉시 사용 (HP +50)"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/potion.png?v=125" alt="" draggable="false"><b class="v105-qn" id="v105QpN">×5</b><span class="v105-ql">물약</span></button>' +
-      '<button type="button" class="v105-qslot" id="v105Qsnack" aria-label="펫 간식 주기"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/snack.png?v=125" alt="" draggable="false"><b class="v105-qn" id="v105QsN">×0</b><span class="v105-ql">간식</span></button>' +
-      '<button type="button" class="v105-qslot" id="v105Qcharm" aria-label="수호 부적 사용 (15초 피해 -50%)"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/barrier_shield.png?v=125" alt="" draggable="false"><b class="v105-qn" id="v105QcN">×0</b><span class="v105-ql">부적</span><span class="v105-qbuff" id="v105QcBuff"></span></button>' +
+      '<button type="button" class="v105-qslot" id="v105Qpotion" aria-label="회복 물약 즉시 사용 (HP +50)"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/potion.png?v=126" alt="" draggable="false"><b class="v105-qn" id="v105QpN">×5</b><span class="v105-ql">물약</span></button>' +
+      '<button type="button" class="v105-qslot" id="v105Qsnack" aria-label="펫 간식 주기"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/snack.png?v=126" alt="" draggable="false"><b class="v105-qn" id="v105QsN">×0</b><span class="v105-ql">간식</span></button>' +
+      '<button type="button" class="v105-qslot" id="v105Qcharm" aria-label="수호 부적 사용 (15초 피해 -50%)"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/barrier_shield.png?v=126" alt="" draggable="false"><b class="v105-qn" id="v105QcN">×0</b><span class="v105-ql">부적</span><span class="v105-qbuff" id="v105QcBuff"></span></button>' +
     '</div>' +
     '<button type="button" class="v105-qtoggle" id="v105QToggle" aria-label="전투 퀵슬롯 펼치기" aria-expanded="false" aria-controls="v105QList">' +
-      '<img src="assets/icons/chibi/128/potion.png?v=125" alt="" draggable="false">' +
+      '<img src="assets/icons/chibi/128/potion.png?v=126" alt="" draggable="false">' +
       '<svg class="v105-qchev" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 6 8 10.8 12.8 6"/></svg>' +
     '</button>';
   document.body.appendChild(el);
