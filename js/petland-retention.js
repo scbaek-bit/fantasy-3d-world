@@ -1,7 +1,9 @@
 /* 🐾 큐브 펫 랜드 (CUBE PET LAND) v11.3 — 상용 리텐션 엔진 (window.CPL_RETENTION)
    ---------------------------------------------------------------------------------------
    펫랜드 리텐션 루프를 한 파일로 독립 구현 — 기존 파일(index.html · CSS · JS) 무접촉.
-   · 저장: localStorage 'cpl-retention-v1' 전용 키 (게임 세이브와 무관 · 깨진 데이터 자동 복구 · 예외 0)
+   · 저장: localStorage 'cpl-retention-v1' 전용 키 (게임 세이브 cube-pet-land-v37-save 와 무관 · 깨진 데이터 자동 복구 · 예외 0)
+   · v129: 깨진/구버전 JSON 은 원문을 'cpl-retention-v1-corrupt' 에 백업한 뒤 복구(다음 저장으로 원문 유실 0) ·
+           __proto__/toString 같은 상속 키 미션 id 거부(Object.create(null) 맵) · 과대 배열 순회 상한 · 시계 되돌림 시 lastSeenAt 유지
    · 날짜 기준: Asia/Seoul(UTC+9) YYYY-MM-DD · 자정마다 일일 미션 자동 리롤
 
    ① 7일 연속 출석 달력 — 하루 1칸 · 연속 접속 시 다음 칸(1→7) · 끊기면 1일차부터 · 7일차 대보상
@@ -158,7 +160,7 @@ var MISSION_DEFS = [
   { id: 'hatch_1',   slot: 2, eventKey: 'eggHatch',     title: '펫 알 1개 부화',      desc: '새 식구를 만나요',      target: 1,   rewards: [{ type: 'treats', amount: 2 }, { type: 'coins', amount: 150 }] },
   { id: 'coins_200', slot: 2, eventKey: 'coinsEarned',  title: '코인 200개 모으기',   desc: '열심히 모아봐요',       target: 200, rewards: [{ type: 'snacks', amount: 2 }, { type: 'charms', amount: 1 }] }
 ];
-var MISSION_BY_ID = {};
+var MISSION_BY_ID = Object.create(null); /* v129: 상속 키(toString·constructor·__proto__) 차단 */
 var MISSION_SLOTS = [[], [], []];
 (function () {
   for (var i = 0; i < MISSION_DEFS.length; i++) {
@@ -167,6 +169,10 @@ var MISSION_SLOTS = [[], [], []];
     MISSION_SLOTS[d.slot].push(d.id);
   }
 })();
+function missionById(id) {
+  if (typeof id !== 'string') return null;
+  return Object.prototype.hasOwnProperty.call(MISSION_BY_ID, id) ? MISSION_BY_ID[id] : null;
+}
 var EVENT_KEYS = ['monsterKill', 'minigamePlay', 'minigameWin', 'petBond', 'eggHatch', 'dungeonFloor', 'dungeonBoss', 'petCatch', 'coinsEarned'];
 
 function rollMissions(key) {
@@ -213,6 +219,9 @@ function sanitizeQueueEntry(e) {
   return { reward: r, source: str(e.source, '').slice(0, 60), at: num(e.at, 0, 0) };
 }
 function sanitize(raw) {
+  try { return sanitizeInner(raw); } catch (e) { return defaultState(); }
+}
+function sanitizeInner(raw) {
   var s = defaultState();
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return s;
   s.createdAt = num(raw.createdAt, 0, 0);
@@ -231,7 +240,8 @@ function sanitize(raw) {
   var c = raw.comeback && typeof raw.comeback === 'object' && !Array.isArray(raw.comeback) ? raw.comeback : {};
   var eps = [];
   if (Array.isArray(c.claimedEpisodes)) {
-    for (var i = 0; i < c.claimedEpisodes.length && eps.length < 20; i++) {
+    var epLimit = Math.min(c.claimedEpisodes.length, 200); /* v129: 과대 배열 순회 상한 */
+    for (var i = 0; i < epLimit && eps.length < 20; i++) {
       if (typeof c.claimedEpisodes[i] === 'string' && c.claimedEpisodes[i]) eps.push(c.claimedEpisodes[i].slice(0, 80));
     }
   }
@@ -248,17 +258,20 @@ function sanitize(raw) {
   var mdate = validDate(m.date) ? m.date : '';
   var ids = [];
   if (Array.isArray(m.ids)) {
-    for (var j = 0; j < m.ids.length && ids.length < 3; j++) {
+    var idLimit = Math.min(m.ids.length, 16); /* v129: 과대 배열 순회 상한 */
+    for (var j = 0; j < idLimit && ids.length < 3; j++) {
       var id = m.ids[j];
-      if (typeof id === 'string' && MISSION_BY_ID[id] && ids.indexOf(id) < 0) ids.push(id);
+      var midDef = missionById(id);
+      if (midDef && ids.indexOf(id) < 0) ids.push(id);
     }
   }
   var progress = {}; var claimed = {};
   if (ids.length === 3 && mdate) {
-    var mp = (m.progress && typeof m.progress === 'object') ? m.progress : {};
-    var mc = (m.claimed && typeof m.claimed === 'object') ? m.claimed : {};
+    var mp = (m.progress && typeof m.progress === 'object' && !Array.isArray(m.progress)) ? m.progress : {};
+    var mc = (m.claimed && typeof m.claimed === 'object' && !Array.isArray(m.claimed)) ? m.claimed : {};
     for (var k = 0; k < ids.length; k++) {
-      var def = MISSION_BY_ID[ids[k]];
+      var def = missionById(ids[k]);
+      if (!def) continue;
       progress[ids[k]] = intv(mp[ids[k]], 0, 0, def.target);
       if (mc[ids[k]] === true) claimed[ids[k]] = true;
     }
@@ -266,7 +279,8 @@ function sanitize(raw) {
   s.missions = { date: mdate, ids: ids, progress: progress, claimed: claimed, claimedCount: intv(m.claimedCount, 0, 0, 10000000) };
 
   if (Array.isArray(raw.queue)) {
-    for (var q = 0; q < raw.queue.length && s.queue.length < QUEUE_MAX; q++) {
+    var qLimit = Math.min(raw.queue.length, QUEUE_MAX * 4); /* v129: 과대 배열 순회 상한 */
+    for (var q = 0; q < qLimit && s.queue.length < QUEUE_MAX; q++) {
       var e = sanitizeQueueEntry(raw.queue[q]);
       if (e) s.queue.push(e);
     }
@@ -274,38 +288,76 @@ function sanitize(raw) {
   s.queueApplied = intv(raw.queueApplied, 0, 0, 100000000);
   s.lastClaimAt = num(raw.lastClaimAt, 0, 0);
   if (Array.isArray(raw.history)) {
-    for (var h = 0; h < raw.history.length; h++) {
+    /* v129: 끝 HISTORY_MAX 개만 순회(과대 history 배열 O(1) 상한) */
+    var hStart = Math.max(0, raw.history.length - HISTORY_MAX);
+    var hEnd = Math.min(raw.history.length, hStart + HISTORY_MAX);
+    for (var h = hStart; h < hEnd; h++) {
       var item = raw.history[h];
-      if (!item || typeof item !== 'object') continue;
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
       var rs = [];
-      if (Array.isArray(item.rewards)) for (var x = 0; x < item.rewards.length && rs.length < 8; x++) { var sr = sanitizeReward(item.rewards[x]); if (sr) rs.push(sr); }
+      if (Array.isArray(item.rewards)) { var rLimit = Math.min(item.rewards.length, 32); for (var x = 0; x < rLimit && rs.length < 8; x++) { var sr = sanitizeReward(item.rewards[x]); if (sr) rs.push(sr); } }
       s.history.push({ at: num(item.at, 0, 0), date: validDate(item.date) ? item.date : '', source: str(item.source, '').slice(0, 20), title: str(item.title, '').slice(0, 80), rewards: rs });
     }
     if (s.history.length > HISTORY_MAX) s.history = s.history.slice(-HISTORY_MAX);
   }
   s.updatedAt = num(raw.updatedAt, 0, 0);
+  s.v = SCHEMA;
   return s;
 }
 function getStore() {
   try { return root.localStorage || null; } catch (e) { return null; }
 }
+var CORRUPT_KEY = 'cpl-retention-v1-corrupt'; /* v129: 깨진 원문 백업 키(전용 · 게임 세이브와 무관) */
+var BACKUP_MAX = 120000;
+var lastLoad = { state: 'empty', backedUp: false };
+function backupCorrupt(st, raw, reason) {
+  /* 다음 saveState 가 원문을 덮어쓰기 전에 원문을 보존 — 복구/문의 근거 유실 방지 */
+  try {
+    if (!st || typeof raw !== 'string' || !raw) return false;
+    var prev = null; try { prev = st.getItem(CORRUPT_KEY); } catch (e) { prev = null; }
+    if (prev && prev.indexOf(raw) >= 0) return true; /* 같은 원문은 한 번만 */
+    var rec = JSON.stringify({ at: clock(), reason: reason || 'corrupt', len: raw.length, raw: raw.slice(0, BACKUP_MAX) });
+    st.setItem(CORRUPT_KEY, rec);
+    return true;
+  } catch (e) { return false; }
+}
+function rawLooksLikeState(o) {
+  return !!(o && typeof o === 'object' && !Array.isArray(o) &&
+    ['v', 'createdAt', 'lastSeenAt', 'lastActiveDate', 'attendance', 'comeback', 'missions', 'queue', 'history', 'updatedAt', 'lastClaimAt', 'queueApplied']
+      .some(function (k) { return Object.prototype.hasOwnProperty.call(o, k); }));
+}
 function loadState() {
+  lastLoad = { state: 'empty', backedUp: false };
   var st = getStore();
   if (!st) return defaultState();
   try {
     var raw = st.getItem(STORE_KEY);
     if (!raw) return defaultState();
-    var parsed = null;
-    try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
-    return sanitize(parsed);
-  } catch (e) { return defaultState(); }
+    var parsed = null, parseFailed = false;
+    try { parsed = JSON.parse(raw); } catch (e) { parsed = null; parseFailed = true; }
+    if (parseFailed || !rawLooksLikeState(parsed)) {
+      /* 손상 JSON · 배열 · 인식 불가 객체 → 원문 백업 후 기본 상태로 복구 (예외 0) */
+      var backed = backupCorrupt(st, raw, parseFailed ? 'json' : 'shape');
+      lastLoad = { state: parseFailed ? 'corrupt-json' : 'corrupt-shape', backedUp: !!backed };
+      return defaultState();
+    }
+    var s = sanitize(parsed);
+    lastLoad = { state: 'ok', backedUp: false };
+    return s;
+  } catch (e) {
+    lastLoad = { state: 'error', backedUp: false };
+    return defaultState();
+  }
 }
 function saveState(s) {
-  if (!s) return false;
+  if (!s || typeof s !== 'object') return false;
   try { s.updatedAt = clock(); } catch (e) {}
   var st = getStore();
   if (!st) return false;
-  try { st.setItem(STORE_KEY, JSON.stringify(s)); return true; } catch (e) { return false; }
+  var text;
+  try { text = JSON.stringify(s); } catch (e) { return false; } /* 직렬화 실패 시 저장본 무접촉 */
+  if (typeof text !== 'string' || text.length < 2) return false;
+  try { st.setItem(STORE_KEY, text); return true; } catch (e) { return false; }
 }
 
 var cur = null;
@@ -471,8 +523,10 @@ function begin(t, fromAuto) {
     }
   }
   if (!s.createdAt) s.createdAt = now;
-  s.lastSeenAt = now;
-  s.lastActiveDate = dateKey(now);
+  /* v129: 기기 시계 되돌림 시 lastSeenAt 을 뒤로 당기지 않는다(복귀 보상 오판·기록 유실 방지) */
+  if (!s.lastSeenAt || now > s.lastSeenAt) s.lastSeenAt = now;
+  var bToday = dateKey(now);
+  if (!s.lastActiveDate || bToday > s.lastActiveDate) s.lastActiveDate = bToday;
   saveState(s);
   try { if (fromAuto && !appStarted()) scheduleDeferredFlush(); else flushQueue(now, true); } catch (e) {}
   out.pending = s.comeback.pendingTier > 0;
@@ -615,7 +669,7 @@ function claimMission(id, t, opts) {
   var today = dateKey(now);
   if (s.missions.date && today < s.missions.date) return { ok: false, reason: 'clock', id: id, pending: pendingCount(now) };
   syncMissions(s, today);
-  var def = MISSION_BY_ID[id];
+  var def = missionById(id);
   if (!def || s.missions.ids.indexOf(id) < 0) return { ok: false, reason: 'unknown', id: id, pending: pendingCount(now) };
   if (s.missions.claimed[id]) return { ok: false, reason: 'claimed', id: id, pending: pendingCount(now) };
   var prog = Math.max(0, Math.min(def.target, s.missions.progress[id] || 0));
@@ -678,7 +732,7 @@ function pendingParts(t) {
   if (!(s.missions.date && today < s.missions.date)) {
     syncMissions(s, today);
     for (var i = 0; i < s.missions.ids.length; i++) {
-      var id = s.missions.ids[i]; var d = MISSION_BY_ID[id];
+      var id = s.missions.ids[i]; var d = missionById(id);
       if (d && !s.missions.claimed[id] && (s.missions.progress[id] || 0) >= d.target) mis++;
     }
   }
@@ -739,7 +793,7 @@ function missions(t) {
   syncMissions(s, today);
   var out = [];
   for (var i = 0; i < s.missions.ids.length; i++) {
-    var id = s.missions.ids[i]; var def = MISSION_BY_ID[id]; if (!def) continue;
+    var id = s.missions.ids[i]; var def = missionById(id); if (!def) continue;
     var prog = Math.max(0, Math.min(def.target, s.missions.progress[id] || 0));
     var claimed = !!s.missions.claimed[id];
     out.push({
@@ -763,7 +817,7 @@ function track(eventKey, amount, t) {
   syncMissions(s, today);
   var changed = 0, ready = [];
   for (var i = 0; i < s.missions.ids.length; i++) {
-    var id = s.missions.ids[i]; var def = MISSION_BY_ID[id]; if (!def) continue;
+    var id = s.missions.ids[i]; var def = missionById(id); if (!def) continue;
     if (def.eventKey !== eventKey) continue;
     if (s.missions.claimed[id]) continue;
     var curv = Math.min(def.target, Math.max(0, s.missions.progress[id] || 0));
@@ -1092,7 +1146,8 @@ var api = {
     cur = defaultState();
     return begin(t == null ? clock() : t);
   },
-  _inspect: function () { return cur; }
+  _inspect: function () { return cur; },
+  _loadInfo: function () { return { state: lastLoad.state, backedUp: lastLoad.backedUp, corruptKey: CORRUPT_KEY }; }
 };
 
 root.CPL_RETENTION = api;
