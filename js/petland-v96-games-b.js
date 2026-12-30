@@ -726,7 +726,7 @@ function tileStart(stage){
   try { root.setAttribute('data-tkch', String(tkCh)); } catch (e) {}
   const W_ = 420, H_ = tkCanvasH();
   const cv = V96.mountCanvas(root, W_, H_);
-  const G = TK.G = { id: 'tileking', active: true, t: 0, stage, cfg, chapter: tkCh, root, cv, W: W_, H: H_, over: false, won: false, score: 0, time: cfg.time, tiles: [], tray: [], items: { undo: 3, wand: 1, shuffle: 1, raise: 1 }, history: [], combo: 0, bestCombo: 0, fly: [], pops: [], parts: [], res: null, seq: !!cfg.seq, raiseSlots: [], raiseFree: 1, raiseCost: 20, raiseUsed: 0, raiseT: 0, trayPend: [], trayTok: [], trayPop: [], _tokSeq: 0,
+  const G = TK.G = { id: 'tileking', active: true, t: 0, stage, cfg, chapter: tkCh, root, cv, W: W_, H: H_, over: false, won: false, score: 0, time: cfg.time, tiles: [], tray: [], items: { undo: 3, wand: 1, shuffle: 1, raise: 1 }, history: [], combo: 0, bestCombo: 0, fly: [], pops: [], parts: [], res: null, seq: !!cfg.seq, raiseSlots: [], raiseToks: [], raiseFree: 1, raiseCost: 20, raiseUsed: 0, raiseT: 0, trayPend: [], trayTok: [], trayPop: [], _tokSeq: 0,
     /* v82: 연쇄 콤보 윈도우·피버 게이지·도구 발동 플래시·콤보 배지 */ comboT: 0, feverT: 0, feverPts: 0, feverN: 0, toolFx: null, toolUse: 0, lastTool: null, comboFx: null,
     /* v89: 황금 보물 타일(3개 세트) · 5의 배수 보너스 판 */ trayGold: [], raiseGold: [], goldIds: [], goldType: -1, goldDone: 0, goldMatched: 0, goldCoins: 0, lastGoldTool: null, goldFx: null, bonusStage: (stage % 5 === 0), bonusCoins: 0 };
   tkBuild(G);
@@ -758,7 +758,7 @@ function tileStart(stage){
      v104(#56495): 실기기 「황금 3=보둘」 잘림 → 한 줄 말줄임 0 짧은 문구
      v113(#57602): 맨 아래 안내 바·빈칸 큰 바 완전 삭제 — 팁은 최초 1회 토스트로만 안내 */
   G.tip = G.cfg.blind ? '?는 위 비우면 열림 · 같은 3개' : (G.seq ? '같은 3개 모으기 · 황금=보너스' : '같은 3개 모으기 · 순서 자유');
-  try { if (D.UI && D.UI.toast) D.UI.toast(G.tip, 'good tip-brief', { duration: 1500 }); } catch (e) {} /* v114(#57835): 보드 정중앙 가림 완치 — 1줄 슬림 + 1.5초 자동 페이드 */
+  /* v127: 시작 직후 보드 중앙을 가리던 1회성 팁 토스트 제거 — 안내는 캔버스 빈칸·경고 배지와 도구 아이콘이 담당 */
   root.querySelectorAll('[data-tk-item]').forEach(b => b.addEventListener('click', () => tkItem(b.getAttribute('data-tk-item'))));
   RT.active = 'tileking'; RT.onDown = (x, y) => { const yy = y * G.H / (cv._tkTapH || G.H); tileTap(x, yy); }; RT.onMove = null; RT.onUp = null;
   cv._tkTapH = H_;
@@ -796,7 +796,13 @@ function tkRaiseToggle(){
   if (G.raiseSlots.length) {
     /* 다시 내리기: 트레이 앞쪽으로 복원 */
     if (G.tray.length + G.raiseSlots.length > 7) { V96.sfx('err'); G.pops.push({ x: 210, y: tkRaisePopY(), text: '트레이 자리 부족!', c: '#E84545', t: 0, dur: 0.8 }); return; }
-    { tkGoldArr(G); const _n = G.raiseSlots.length; G.tray = G.raiseSlots.concat(G.tray); G.raiseSlots = []; G.trayGold = (G.raiseGold || []).slice(0, _n).concat(G.trayGold); while (G.trayGold.length < G.tray.length) G.trayGold.push(false); G.raiseGold = []; if (G.trayPend) { G.trayPend = new Array(_n).fill(false).concat(G.trayPend); G.trayTok = new Array(_n).fill(0).concat(G.trayTok); G.trayPop = new Array(_n).fill(0.7).concat(G.trayPop); } }
+    { tkGoldArr(G); const _n = G.raiseSlots.length;
+      /* v127: 내려온 타일에 새 토큰을 붙여 trayTok/trayPend/trayPop 길이를 트레이와 1:1 유지 + 되돌리기 기록 토큰 갱신 */
+      const _rtoks = G.raiseToks || []; const _newToks = []; for (let i = 0; i < _n; i++) _newToks.push(++G._tokSeq);
+      if (_rtoks.length) { for (const h of G.history) { const k2 = _rtoks.indexOf(h.tok); if (k2 >= 0) h.tok = _newToks[k2]; } }
+      G.tray = G.raiseSlots.concat(G.tray); G.raiseSlots = []; G.trayGold = (G.raiseGold || []).slice(0, _n).concat(G.trayGold); while (G.trayGold.length < G.tray.length) G.trayGold.push(false); G.raiseGold = [];
+      const _pend = G.trayPend || []; const _pop = G.trayPop || []; const _tok = G.trayTok || [];
+      G.trayPend = new Array(_n).fill(false).concat(_pend); G.trayTok = _newToks.concat(_tok); G.trayPop = new Array(_n).fill(0.7).concat(_pop); G.raiseToks = []; }
     G.raiseT = 0.26;
     V96.sfx('action:tilePick'); V96.haptic(8); tkToolJuice(G, 'raise', { label: '다시 내렸어요!', x: 210, y: tkRaisePopY() }); tkSync(G); return;
   }
@@ -807,7 +813,9 @@ function tkRaiseToggle(){
   } else G.items.raise--;
   const take = Math.min(TK_RAISE_MAX, G.tray.length);
   tkGoldArr(G); G.raiseSlots = G.tray.splice(0, take); G.raiseGold = G.trayGold.splice(0, take); G.raiseT = 0.3; G.raiseUsed++;
-  V96.haptic(8); tkToolJuice(G, 'raise', { x: 210, y: tkRaisePopY() }); G.pops.push({ x: 210, y: tkRaisePopY(), text: '쏙!', c: '#1E5B52', t: 0, dur: 0.6 });
+  /* v127: 올린 타일의 토큰·대기열도 함께 분리 (트레이 배열과 길이 1:1 유지) */
+  G.raiseToks = (G.trayTok || []).splice(0, take); (G.trayPend || []).splice(0, take); (G.trayPop || []).splice(0, take);
+  V96.haptic(8); tkToolJuice(G, 'raise', { x: 210, y: tkRaisePopY() }); G.pops.push({ x: 210, y: tkRaisePopY(), text: '쏙!', c: '#0F766E', t: 0, dur: 0.6 });
   tkSync(G);
 }
 function tkSync(G){
@@ -821,6 +829,9 @@ function tkSync(G){
   const slots = '빈칸 ' + free;
   if (slotEl && slotEl.textContent !== slots) slotEl.textContent = slots;
   foot.classList.toggle('tight', free <= 2);
+  /* v127: 트레이 5~6칸 사용(빈칸 2·1) 경고 상태를 DOM에도 표기 */
+  root.classList.toggle('tk-warn', free <= 2);
+  root.classList.toggle('tk-danger', free <= 1);
   root.classList.toggle('urgent', G.time <= 10);
   const sc = root.querySelector('.v96-score'); if (sc.textContent !== String(G.score)) sc.textContent = G.score;
   const tag = root.querySelector('.v96-tag'); const tt = Math.ceil(G.time) + '초 · 남은 타일 ' + (G.tiles.length - cleared) + (G.feverT > 0 ? ' · FEVER ×2' : ''); if (tag.textContent !== tt) tag.textContent = tt;
@@ -845,12 +856,22 @@ function tkItem(kind){
   if (kind === 'raise') { tkRaiseToggle(); return; }
   if (G.items[kind] <= 0) { V96.sfx('err'); return; }
   if (kind === 'undo') {
-    const last = G.history.pop(); if (!last) { V96.sfx('err'); return; }
-    let idx = -1; if (last.tok != null && G.trayTok) idx = G.trayTok.indexOf(last.tok); if (idx < 0) idx = G.tray.lastIndexOf(last.trayEntry);
+    /* v127: 되돌리기는 '지금 트레이(또는 임시 보관)에 실제로 남아 있는' 마지막 타일만 복원한다.
+       마법봉·매치로 이미 사라진 기록을 되살리거나 같은 색의 다른 타일을 지우던 예외 방어 */
+    let last = null, idx = -1, ri = -1;
+    while (G.history.length) {
+      const h = G.history[G.history.length - 1];
+      let i = -1; if (h.tok != null && G.trayTok) i = G.trayTok.indexOf(h.tok);
+      if (i >= 0) { last = G.history.pop(); idx = i; break; }
+      const r = G.raiseSlots ? G.raiseSlots.lastIndexOf(h.trayEntry) : -1;
+      if (r >= 0) { last = G.history.pop(); ri = r; break; }
+      G.history.pop(); /* 이미 트레이·보관에서 사라진 기록은 버린다 */
+    }
+    if (!last) { V96.sfx('err'); tkSync(G); return; }
     tkGoldArr(G);
     if (idx >= 0) { if (G.trayPend && G.trayPend[idx]) { const _tk0 = G.trayTok[idx]; G.fly = G.fly.filter(f => f.tok !== _tk0); }
       G.tray.splice(idx, 1); G.trayGold.splice(idx, 1); if (G.trayPend) { G.trayPend.splice(idx, 1); G.trayTok.splice(idx, 1); G.trayPop.splice(idx, 1); } }
-    else { const ri = G.raiseSlots.lastIndexOf(last.trayEntry); if (ri >= 0) { G.raiseSlots.splice(ri, 1); if (G.raiseGold && ri < G.raiseGold.length) G.raiseGold.splice(ri, 1); } }
+    else if (ri >= 0) { G.raiseSlots.splice(ri, 1); if (G.raiseToks) G.raiseToks.splice(ri, 1); if (G.raiseGold && ri < G.raiseGold.length) G.raiseGold.splice(ri, 1); }
     last.tile.gone = false; last.tile.pop = 0.4; G.items.undo--; tkRecompute(G); V96.haptic(8); tkToolJuice(G, 'undo', { x: 210, y: tkTrayCy() });
   } else if (kind === 'wand') {
     // 트레이에서 가장 많은 같은 타입 3개 제거(없으면 3개 모두 반짝 제거)
@@ -858,11 +879,14 @@ function tkItem(kind){
     let best = -1, bn = 0; Object.keys(cnt).forEach(k => { if (cnt[k] > bn) { bn = cnt[k]; best = +k; } });
     let removed = 0; const _rmToks = [];
     tkGoldArr(G);
-    const _rmAt = (i) => { if (G.trayPend) { if (G.trayPend[i]) _rmToks.push(G.trayTok[i]); G.trayPend.splice(i, 1); G.trayTok.splice(i, 1); G.trayPop.splice(i, 1); } G.tray.splice(i, 1); G.trayGold.splice(i, 1); };
+    /* v127: 지운 타일의 토큰을 전부 기록(착지 여부 무관) — 비행 취소·되돌리기 기록 정리 공용 */
+    const _rmAt = (i) => { if (G.trayTok) _rmToks.push(G.trayTok[i]); if (G.trayPend) { G.trayPend.splice(i, 1); G.trayTok.splice(i, 1); G.trayPop.splice(i, 1); } G.tray.splice(i, 1); G.trayGold.splice(i, 1); };
     if (bn >= 3) { for (let i = G.tray.length - 1; i >= 0 && removed < 3; i--) { if (G.tray[i] === best) { _rmAt(i); removed++; } } }
     else { removed = Math.min(3, G.tray.length); for (let k0 = 0; k0 < removed; k0++) _rmAt(0); }
     if (!removed) { V96.sfx('err'); return; }
     if (_rmToks.length) G.fly = G.fly.filter(f => _rmToks.indexOf(f.tok) < 0);
+    /* v127: 마법봉으로 지운 타일의 되돌리기 기록 제거 — 유령 타일 복원 방지 */
+    if (_rmToks.length) G.history = G.history.filter(h => !(h.tok != null && _rmToks.indexOf(h.tok) >= 0));
     G.items.wand--; G.score += 80 * removed; tkToolJuice(G, 'wand', { x: 210, y: tkTrayCy() });
   } else if (kind === 'shuffle') {
     const alive = G.tiles.filter(t => !t.gone); const types = alive.map(t => t.type);
@@ -1183,22 +1207,41 @@ function tileDraw(){
   /* v94(#55196): 1톤(#FCFAF7·#1E5B52) 트레이 — 두꺼운 금테·보라 박스 제거, 얇은 딥틸 아웃라인 크림 슬롯
      v113(#57602): 슬림한 1줄 홈(groove) — 슬롯 높이 48→40, 빈 칸은 은은한 음각 홈 · 타일은 40px 로 살짝 줄여 중앙 보드에 70% 집중 */
   const tr = tkTrayRects();
+  /* v127: 트레이 7칸 경고 — 5칸 사용(빈칸 2)=허니골드 테두리, 6칸 사용(빈칸 1)=레드 테두리 + 마지막 빈 슬롯 펄스 링 */
+  const _tfree = 7 - G.tray.length, _twarn = _tfree <= 2, _tdanger = _tfree <= 1, _tpulse = 0.5 + 0.5 * Math.sin(G.t * 9);
   for (let i = 0; i < 7; i++) {
-    const r = tr[i]; const _row = i < G.tray.length && !(G.trayPend && G.trayPend[i]);
+    const r = tr[i]; const _pend = i < G.tray.length && G.trayPend && G.trayPend[i]; const _row = i < G.tray.length && !_pend;
     const gx = r.x + 1, gy = r.y + 5, gw = 44, gh = 38;
-    V96.rr(x, gx, gy, gw, gh, 11); x.fillStyle = _row ? 'rgba(255,253,249,.96)' : 'rgba(252,250,247,.44)'; x.fill(); x.lineWidth = 1.3; x.strokeStyle = _row ? 'rgba(30,91,82,.40)' : 'rgba(252,250,247,.62)'; x.stroke();
-    if (i < G.tray.length && G.trayPend && G.trayPend[i]) { x.save(); x.globalAlpha = 0.5; x.fillStyle = 'rgba(30,91,82,.18)'; x.beginPath(); x.arc(r.x + 23, r.y + 24, 5, 0, TAU); x.fill(); x.restore(); }
+    V96.rr(x, gx, gy, gw, gh, 11); x.fillStyle = _row ? '#FFF8EC' : (_twarn ? (_tdanger ? 'rgba(232,69,69,.22)' : 'rgba(245,158,11,.20)') : 'rgba(255,248,236,.44)'); x.fill();
+    x.lineWidth = _row && _twarn ? 2.2 : 1.3;
+    x.strokeStyle = _row ? (_tdanger ? '#E84545' : _twarn ? '#F59E0B' : 'rgba(15,118,110,.42)') : (_tdanger ? 'rgba(232,69,69,.95)' : _twarn ? 'rgba(245,158,11,.95)' : 'rgba(255,248,236,.62)');
+    x.stroke();
+    if (_tdanger && i >= G.tray.length) { x.save(); x.globalAlpha = 0.40 + 0.60 * _tpulse; V96.rr(x, gx - 1.5, gy - 1.5, gw + 3, gh + 3, 12); x.lineWidth = 2.4; x.strokeStyle = '#E84545'; x.stroke(); x.restore(); }
+    if (_pend) { x.save(); x.globalAlpha = 0.5; x.fillStyle = 'rgba(15,118,110,.18)'; x.beginPath(); x.arc(r.x + 23, r.y + 24, 5, 0, TAU); x.fill(); x.restore(); }
     if (_row) { const pv = G.trayPop ? (G.trayPop[i] || 0) : 0; x.save(); if (pv > 0) { const s2 = 1 + 0.20 * Math.sin(pv * Math.PI); x.translate(r.x + 23, r.y + 24); x.scale(s2, s2); x.translate(-(r.x + 23), -(r.y + 24)); } const fimg = spr.faceTray[G.tray[i] % NT]; if (fimg) x.drawImage(fimg, gx + 2, gy, 40, 40); x.restore(); if (G.trayGold && G.trayGold[i]) { x.save(); x.lineWidth = 2.2; x.strokeStyle = '#F4B63F'; V96.rr(x, gx + 1, gy + 1, gw - 2, gh - 2, 10); x.stroke(); x.restore(); } }
   }
   /* v10.8: 트레이 위 임시 보관 5칸 (위로 올리기) — v94: 점선 얇게 · 안내 문구 제거 */
   { const rs = tkRaiseRects(); for (let i = 0; i < rs.length; i++) { const r = rs[i]; const has = i < G.raiseSlots.length; x.save(); V96.rr(x, r.x, r.y, r.w, r.h, 11); if (has) { x.fillStyle = '#FFFDF9'; x.fill(); x.lineWidth = 1.4; x.strokeStyle = 'rgba(30,91,82,.42)'; x.stroke(); } else { x.fillStyle = 'rgba(252,250,247,.52)'; x.fill(); x.setLineDash([4, 4]); x.lineWidth = 1.4; x.strokeStyle = 'rgba(30,91,82,.26)'; x.stroke(); } x.restore(); if (has) { const fimg = spr.faceRaise[G.raiseSlots[i] % NT]; if (fimg) x.drawImage(fimg, r.x, r.y, 46, 46); } } }
   x.restore(); /* 트레이 변환 끝 */
-  /* v113: 빈 칸 배지 — 기존 하단 큰 바 삭제 후 트레이 위 우측 작은 표시로 흡수(캔버스 좌표, 잘림 0) */
+  /* v113: 빈 칸 배지 — 트레이 위 우측 작은 표시(v127: 웜크림/딥틸 1톤, 경고 시 허니골드·레드) */
   { const _free = 7 - G.tray.length; const _pw = 58, _ph = 20, _px = 358, _py = G.H - 92;
-    x.save(); V96.rr(x, _px, _py, _pw, _ph, 10); x.fillStyle = _free <= 2 ? '#E84545' : 'rgba(252,250,247,.92)'; x.fill();
-    x.lineWidth = 1.2; x.strokeStyle = _free <= 2 ? 'rgba(255,255,255,.8)' : 'rgba(30,91,82,.28)'; x.stroke();
+    x.save(); V96.rr(x, _px, _py, _pw, _ph, 10); x.fillStyle = _free <= 1 ? '#E84545' : _free <= 2 ? '#F59E0B' : '#FFF8EC'; x.fill();
+    x.lineWidth = 1.2; x.strokeStyle = _free <= 2 ? '#FFF8EC' : '#0F766E'; x.stroke();
     x.font = "800 12px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillStyle = _free <= 2 ? '#FFFFFF' : '#1E5B52'; x.fillText('빈칸 ' + _free, _px + _pw / 2, _py + _ph / 2 + 0.5); x.restore(); }
+    x.fillStyle = _free <= 2 ? '#FFFFFF' : '#0F766E'; x.fillText('빈칸 ' + _free, _px + _pw / 2, _py + _ph / 2 + 0.5); x.restore(); }
+  /* v127: 보드 위 빈 띠(세이프 탑 70 논리px 위)에 트레이 임박 경고 배지 — 보드 타일은 절대 가리지 않는다 */
+  { const _free = 7 - G.tray.length;
+    if (_free <= 2) {
+      const _danger = _free <= 1; const _pulse = 0.5 + 0.5 * Math.sin(G.t * 9);
+      const _txt = _danger ? '마지막 한 칸! 다음 타일이면 꽉 참' : '빈칸 2칸! 같은 3개를 모으세요';
+      x.save(); x.font = "800 14px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
+      let _tw = 190; try { const _mw = x.measureText(_txt); if (_mw && _mw.width) _tw = Math.max(170, Math.min(400, Math.ceil(_mw.width) + 30)); } catch (e) {}
+      const _bx = 210 - _tw / 2, _by = 14, _bh = 30;
+      x.globalAlpha = _danger ? (0.80 + 0.20 * _pulse) : 1;
+      V96.rr(x, _bx, _by, _tw, _bh, 15); x.fillStyle = _danger ? '#E84545' : '#F59E0B'; x.fill();
+      x.lineWidth = _danger ? 2.6 : 1.8; x.strokeStyle = '#FFF8EC'; x.stroke();
+      x.globalAlpha = 1; x.fillStyle = '#FFF8EC'; x.fillText(_txt, 210, _by + _bh / 2 + 0.5); x.restore();
+    } }
   /* v94: 도구 발동 — 화면 전체 라디얼 플래시 제거, 얇은 링 1개만 */
   if (G.toolFx) {
     const tf = G.toolFx; const u = clamp(tf.t / tf.dur, 0, 1); const col = tf.kind === 'wand' || tf.kind === 'shuffle' || tf.kind === 'fever' ? '#F4B63F' : '#1E5B52'; const cy0 = tf.kind === 'raise' ? tkRaisePopY() : tkTrayCy();
@@ -1239,7 +1282,7 @@ let _tkAC = null;
 function bjTok(){ try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; if (!_tkAC) _tkAC = new AC(); const t0 = _tkAC.currentTime; const o = _tkAC.createOscillator(), g = _tkAC.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(180, t0); o.frequency.exponentialRampToValueAtTime(90, t0 + 0.09); g.gain.setValueAtTime(0.12, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12); o.connect(g); g.connect(_tkAC.destination); o.start(t0); o.stop(t0 + 0.14); } catch (e) {} }
 try { injectV104TileKingStyle(); } catch (e) {}
 W.startV96_tileking = tileStart;
-W.tileState = function(){ const G = TK.G; if (!G) return null; return { active: !!G.active, stage: G.stage, chapter: G.chapter || 0, chapterName: TK_CHAPTER_NAMES[G.chapter || 0], score: G.score, time: +G.time.toFixed(1), over: G.over, won: G.won, combo: G.combo || 0, bestCombo: G.bestCombo || 0, comboT: +(G.comboT || 0).toFixed(2), feverT: +(G.feverT || 0).toFixed(2), feverPts: Math.round(G.feverPts || 0), feverN: G.feverN || 0, toolUse: G.toolUse || 0, lastTool: G.lastTool || null, toolFx: G.toolFx ? { kind: G.toolFx.kind, t: +G.toolFx.t.toFixed(2), dur: G.toolFx.dur } : null, comboFx: G.comboFx ? { n: G.comboFx.n, t: +G.comboFx.t.toFixed(2) } : null, comboMile: G.comboMile || 0, comboMilestone: G.comboMilestone || null, tapPops: G.tapPops || 0, parts: (G.parts || []).length, tray: G.tray.slice(), trayPending: (G.trayPend || []).map(function(b){ return !!b; }), trayPop: (G.trayPop || []).map(function(v){ return +(v || 0).toFixed(2); }), fly: (G.fly || []).map(function(f){ return { type: f.type, tok: f.tok, t: +(f.t || 0).toFixed(2), dur: f.dur || TK_FLY_DUR }; }), items: Object.assign({}, G.items), seq: !!G.seq, layers: G.cfg.layers || 3, blindMode: !!G.cfg.blind, goldIds: (G.goldIds || []).slice(), goldDone: G.goldDone || 0, goldMatched: G.goldMatched || 0, goldCoins: G.goldCoins || 0, lastGoldTool: G.lastGoldTool || null, goldFx: G.goldFx ? { t: +G.goldFx.t.toFixed(2), dur: G.goldFx.dur, tool: G.goldFx.tool, coins: G.goldFx.coins } : null, bonusStage: G.stage % 5 === 0, bonusCoins: G.bonusCoins || 0, trayGold: (G.trayGold || []).slice(), raiseGold: (G.raiseGold || []).slice(), raiseMax: TK_RAISE_MAX, raiseSlots: G.raiseSlots.slice(), raiseFree: G.raiseFree, raiseCost: G.raiseCost, raiseUsed: G.raiseUsed || 0, raiseRects: tkRaiseRects(), trayRects: tkTrayRects(), geom: (function(){ const g = tkXf(); return { Kx: +g.Kx.toFixed(3), Ky: +g.Ky.toFixed(3), Kt: +g.Kt.toFixed(3), ox: +g.ox.toFixed(2), oy: +g.oy.toFixed(2), tx: +g.tx.toFixed(2), ty: +g.ty.toFixed(2), rowStep: +g.rowStep.toFixed(2), H: g.H }; })(), flyDur: TK_FLY_DUR, blindTotal: G.tiles.filter(t => t.blind || (t.blindSeen)).length, blindHidden: G.tiles.filter(t => t.blind).length, tiles: G.tiles.map(t => ({ id: t.id, l: t.l, r: t.r, c: t.c, gone: t.gone, free: t.free, type: t.type, blind: !!t.blind, gold: !!t.gold })), tileRects: G.tiles.filter(t => !t.gone && t.free).map(t => { const r = tkLayout(G, t); return { id: t.id, x: Math.round(r.x + 23), y: Math.round(r.y + 23), type: t.type, l: t.l, gold: !!t.gold }; }) }; };
+W.tileState = function(){ const G = TK.G; if (!G) return null; return { active: !!G.active, stage: G.stage, chapter: G.chapter || 0, chapterName: TK_CHAPTER_NAMES[G.chapter || 0], score: G.score, time: +G.time.toFixed(1), over: G.over, won: G.won, combo: G.combo || 0, bestCombo: G.bestCombo || 0, comboT: +(G.comboT || 0).toFixed(2), feverT: +(G.feverT || 0).toFixed(2), feverPts: Math.round(G.feverPts || 0), feverN: G.feverN || 0, toolUse: G.toolUse || 0, lastTool: G.lastTool || null, toolFx: G.toolFx ? { kind: G.toolFx.kind, t: +G.toolFx.t.toFixed(2), dur: G.toolFx.dur } : null, comboFx: G.comboFx ? { n: G.comboFx.n, t: +G.comboFx.t.toFixed(2) } : null, comboMile: G.comboMile || 0, comboMilestone: G.comboMilestone || null, tapPops: G.tapPops || 0, parts: (G.parts || []).length, tray: G.tray.slice(), trayFree: 7 - G.tray.length, trayWarn: (7 - G.tray.length) <= 2, trayDanger: (7 - G.tray.length) <= 1, trayPending: (G.trayPend || []).map(function(b){ return !!b; }), trayPop: (G.trayPop || []).map(function(v){ return +(v || 0).toFixed(2); }), fly: (G.fly || []).map(function(f){ return { type: f.type, tok: f.tok, t: +(f.t || 0).toFixed(2), dur: f.dur || TK_FLY_DUR }; }), items: Object.assign({}, G.items), seq: !!G.seq, layers: G.cfg.layers || 3, blindMode: !!G.cfg.blind, goldIds: (G.goldIds || []).slice(), goldDone: G.goldDone || 0, goldMatched: G.goldMatched || 0, goldCoins: G.goldCoins || 0, lastGoldTool: G.lastGoldTool || null, goldFx: G.goldFx ? { t: +G.goldFx.t.toFixed(2), dur: G.goldFx.dur, tool: G.goldFx.tool, coins: G.goldFx.coins } : null, bonusStage: G.stage % 5 === 0, bonusCoins: G.bonusCoins || 0, trayGold: (G.trayGold || []).slice(), raiseGold: (G.raiseGold || []).slice(), raiseMax: TK_RAISE_MAX, raiseSlots: G.raiseSlots.slice(), raiseFree: G.raiseFree, raiseCost: G.raiseCost, raiseUsed: G.raiseUsed || 0, raiseRects: tkRaiseRects(), trayRects: tkTrayRects(), geom: (function(){ const g = tkXf(); return { Kx: +g.Kx.toFixed(3), Ky: +g.Ky.toFixed(3), Kt: +g.Kt.toFixed(3), ox: +g.ox.toFixed(2), oy: +g.oy.toFixed(2), tx: +g.tx.toFixed(2), ty: +g.ty.toFixed(2), rowStep: +g.rowStep.toFixed(2), H: g.H }; })(), flyDur: TK_FLY_DUR, blindTotal: G.tiles.filter(t => t.blind || (t.blindSeen)).length, blindHidden: G.tiles.filter(t => t.blind).length, tiles: G.tiles.map(t => ({ id: t.id, l: t.l, r: t.r, c: t.c, gone: t.gone, free: t.free, type: t.type, blind: !!t.blind, gold: !!t.gold })), tileRects: G.tiles.filter(t => !t.gone && t.free).map(t => { const r = tkLayout(G, t); return { id: t.id, x: Math.round(r.x + 23), y: Math.round(r.y + 23), type: t.type, l: t.l, gold: !!t.gold }; }) }; };
 W.stopV96_tileking = function(){ TK.observer?.disconnect(); if (TK.G) { TK.G.active = false; TK.G._raf && cancelAnimationFrame(TK.G._raf); } };
 
 W.v96StopB = function(){ ['helix', 'tidy', 'tileking'].forEach(id => { const f = W['stopV96_' + id]; if (f) try { f(); } catch (e) {} }); };

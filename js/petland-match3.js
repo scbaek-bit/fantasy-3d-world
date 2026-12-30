@@ -21,8 +21,8 @@ const V104_M3_CSS = [
   '  html.v104m3 body #arcadePlay.v59[data-game="match3"] #match3Hud.on { padding: calc(var(--v59-top) + 144px) 8px max(8px, env(safe-area-inset-bottom, 0px)) !important; gap: 6px !important; }',
   '}',
   'html.v104m3 body #arcadePlay[data-game="match3"] #match3Hud #m3HintBtn,',
-  'html.v104m3 body #arcadePlay.v59[data-game="match3"] #match3Hud.on #m3HintBtn { background: #0F766E !important; background-image: none !important; color: #FFFFFF !important; border: 0 !important; opacity: 1 !important; box-shadow: 0 3px 10px rgba(8, 10, 36, .24) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }',
-  'html.v104m3 body #arcadePlay.v59[data-game="match3"] #match3Hud.on #m3HintBtn:active { box-shadow: 0 1px 6px rgba(8, 10, 36, .24) !important; }'
+  'html.v104m3 body #arcadePlay.v59[data-game="match3"] #match3Hud.on #m3HintBtn { background: #0F766E !important; background-image: none !important; color: #FFF8EC !important; border: 0 !important; opacity: 1 !important; box-shadow: 0 3px 10px rgba(15, 118, 110, .24) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }',
+  'html.v104m3 body #arcadePlay.v59[data-game="match3"] #match3Hud.on #m3HintBtn:active { box-shadow: 0 1px 6px rgba(15, 118, 110, .24) !important; }'
 ].join('\n');
 function injectV104Match3Style(){
   try {
@@ -40,7 +40,7 @@ const V112_M3_SEL59 = 'html.v104m3.v112m3 body #arcadePlay.v59[data-game="match3
 const V112_M3_CSS = [
   /* ① 하단 안내 바 — 밝은 크림 1톤 · 딥틸 글씨 · 탁한 그림자 0 */
   V112_M3_SEL + ' #match3Hud #m3Hint {',
-  '  background: #FCFAF7 !important; background-image: none !important; color: #1E5B52 !important;',
+  '  background: #FFF8EC !important; background-image: none !important; color: #0F766E !important;',
   '  text-shadow: none !important; border: 0 !important; box-shadow: 0 2px 8px rgba(24,44,42,.12) !important;',
   '  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;',
   '  padding: 6px 14px !important; border-radius: 999px !important;',
@@ -48,7 +48,7 @@ const V112_M3_CSS = [
   '}',
   /* ② 힌트 보기 — 다크/딥틸 버튼 → 크림 1톤 카드 · 딥틸 글씨 · 대칭 여백(0 24px · 40px) */
   V112_M3_SEL + ' #match3Hud #m3HintBtn {',
-  '  background: #FCFAF7 !important; background-image: none !important; color: #1E5B52 !important;',
+  '  background: #FFF8EC !important; background-image: none !important; color: #0F766E !important;',
   '  text-shadow: none !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;',
   '  padding: 0 24px !important; border-radius: 999px !important; height: 40px !important; min-height: 40px !important;',
   '  display: inline-flex !important; align-items: center !important; justify-content: center !important;',
@@ -58,12 +58,12 @@ const V112_M3_CSS = [
   V112_M3_SEL + ' #match3Hud #m3HintBtn:active { box-shadow: 0 1px 4px rgba(24,44,42,.16) !important; }',
   /* v59 초슬림 모드(세로): 같은 크림 1톤 유지 · 힌트 바↔버튼 8px 균일 */
   V112_M3_SEL59 + ' #match3Hud.on #m3Hint {',
-  '  background: #FCFAF7 !important; color: #1E5B52 !important; text-shadow: none !important; border: 0 !important;',
+  '  background: #FFF8EC !important; color: #0F766E !important; text-shadow: none !important; border: 0 !important;',
   '  box-shadow: 0 2px 8px rgba(24,44,42,.12) !important; padding: 6px 14px !important; margin: 0 !important; border-radius: 999px !important;',
   '  font-weight: 800 !important;',
   '}',
   V112_M3_SEL59 + ' #match3Hud.on #m3HintBtn {',
-  '  background: #FCFAF7 !important; color: #1E5B52 !important; text-shadow: none !important; border: 0 !important;',
+  '  background: #FFF8EC !important; color: #0F766E !important; text-shadow: none !important; border: 0 !important;',
   '  box-shadow: 0 2px 8px rgba(24,44,42,.14) !important; margin: 0 !important; padding: 0 24px !important;',
   '  height: 40px !important; min-height: 40px !important; border-radius: 999px !important;',
   '  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;',
@@ -74,22 +74,22 @@ const V112_M3_CSS = [
   '}',
   /* ③ 매치-3 상단 "이동 N · STAGE N" — 밝은 베이커리 배경 위 흰 글씨+검정 드롭섀도우 → 딥틸 + 깨끗한 1px 하이라이트 */
   'html.v104m3.v112m3 body #arcadePlay.v59 #v59Hud[data-game="match3"] .v59-center b {',
-  '  color: #1E5B52 !important; text-shadow: 0 1px 0 rgba(252,250,247,.72) !important;',
+  '  color: #0F766E !important; text-shadow: 0 1px 0 rgba(252,250,247,.72) !important;',
   '}',
   'html.v104m3.v112m3 body #arcadePlay.v59 #v59Hud[data-game="match3"] .v59-center b.low { color: #C2413B !important; }',
   'html.v104m3.v112m3 body #arcadePlay.v59 #v59Hud[data-game="match3"] .v59-center span {',
-  '  color: #1E5B52 !important; text-shadow: 0 1px 0 rgba(252,250,247,.66) !important; font-weight: 800 !important;',
+  '  color: #0F766E !important; text-shadow: 0 1px 0 rgba(252,250,247,.66) !important; font-weight: 800 !important;',
   '}',
   /* ④ 어두운 칩(점수·피버) 위 숫자만 미세 단일 그림자 유지 */
   'html.v104m3.v112m3 body #arcadePlay.v59 #v59Hud[data-game="match3"] .v59-chip em,',
-  'html.v104m3.v112m3 body #arcadePlay.v59 #v59Hud[data-game="match3"] .v59-chip b { text-shadow: 0 1px 2px rgba(0,0,0,.42) !important; }',
+  'html.v104m3.v112m3 body #arcadePlay.v59 #v59Hud[data-game="match3"] .v59-chip b { text-shadow: 0 1px 2px rgba(8, 48, 44, .42) !important; }',
   /* ⑤ 자동 섞기 토스트 — 딥틸 슬림 1줄(32px) · 최대 1개 */
   V112_M3_SEL + ' .m3-toast {',
   '  position: absolute !important; left: 50% !important; top: 10px !important; transform: translateX(-50%);',
   '  display: inline-flex !important; align-items: center !important; justify-content: center !important;',
   '  height: 32px !important; max-height: 32px !important; padding: 0 14px !important; box-sizing: border-box !important;',
   '  max-width: calc(100% - 24px) !important; border-radius: 14px !important; border: 0 !important;',
-  '  background: rgba(30,91,82,.92) !important; background-image: none !important; color: #FCFAF7 !important;',
+  '  background: rgba(30,91,82,.92) !important; background-image: none !important; color: #FFF8EC !important;',
   '  font: 800 13px/1 \'Jalnan\', \'YGJalnan\', \'여기어때 잘난체\', sans-serif !important; letter-spacing: .01em !important;',
   '  text-shadow: none !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;',
   '  pointer-events: none !important; z-index: 16 !important; box-shadow: 0 4px 14px rgba(12,32,28,.22) !important;',
@@ -166,22 +166,22 @@ const V117_M3_CSS = [
   '  position: absolute !important; transform: translate(-50%, -50%);',
   '  display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 6px !important;',
   '  box-sizing: border-box !important; height: 30px !important; max-height: 30px !important; padding: 0 12px !important; border-radius: 999px !important;',
-  '  background: #FF7A2F !important; background-image: linear-gradient(180deg, #FF9A3D 0%, #FF5B3D 58%, #F0376F 100%) !important;',
-  '  border: 2px solid #FFFFFF !important; box-shadow: 0 3px 0 rgba(122,24,44,.5), 0 6px 14px rgba(60,14,30,.32) !important;',
-  '  color: #FFFFFF !important; opacity: 1; pointer-events: none !important; white-space: nowrap !important;',
+  '  background: #0F766E !important; background-image: linear-gradient(180deg, #12897F 0%, #0F766E 62%, #0B5E58 100%) !important;',
+  '  border: 2px solid #F59E0B !important; box-shadow: 0 3px 0 rgba(11,94,88,.55), 0 6px 14px rgba(15,118,110,.28) !important;',
+  '  color: #FFF8EC !important; opacity: 1; pointer-events: none !important; white-space: nowrap !important;',
   '  font-family: \'Jalnan\', \'YGJalnan\', \'여기어때 잘난체\', sans-serif !important;',
   '  will-change: transform, opacity; transform-origin: 50% 50%;',
   '  animation: m3ComboStickerV117 .76s cubic-bezier(.25,1.4,.4,1) both !important;',
   '}',
-  V117_M3_SEL + ' .m3-combo-pop .m3-cp-main { font-size: 16px !important; font-weight: 900 !important; line-height: 1 !important; letter-spacing: .06em !important; color: #FFFFFF !important; text-shadow: 0 1.5px 0 rgba(90,16,30,.55) !important; -webkit-text-stroke: 0 !important; }',
-  V117_M3_SEL + ' .m3-combo-pop .m3-cp-main i { font-style: normal !important; color: #FFE066 !important; }',
-  V117_M3_SEL + ' .m3-combo-pop .m3-cp-sub { font-size: 11px !important; font-weight: 900 !important; line-height: 1 !important; color: #1E5B52 !important; background: #FCFAF7 !important; border-radius: 999px !important; padding: 3px 7px !important; text-shadow: none !important; }',
+  V117_M3_SEL + ' .m3-combo-pop .m3-cp-main { font-size: 16px !important; font-weight: 900 !important; line-height: 1 !important; letter-spacing: .06em !important; color: #FFF8EC !important; text-shadow: 0 1.5px 0 rgba(11,94,88,.65) !important; -webkit-text-stroke: 0 !important; }',
+  V117_M3_SEL + ' .m3-combo-pop .m3-cp-main i { font-style: normal !important; color: #FFCE5C !important; }',
+  V117_M3_SEL + ' .m3-combo-pop .m3-cp-sub { font-size: 11px !important; font-weight: 900 !important; line-height: 1 !important; color: #0F766E !important; background: #FFF8EC !important; border-radius: 999px !important; padding: 3px 7px !important; text-shadow: none !important; }',
   V117_M3_SEL + ' .m3-combo-pop.c3 .m3-cp-main { font-size: 18px !important; }',
   V117_M3_SEL + ' .m3-combo-pop.c4 .m3-cp-main { font-size: 20px !important; }',
   V117_M3_SEL + ' .m3-combo-pop.c5 .m3-cp-main, ' + V117_M3_SEL + ' .m3-combo-pop.c6 .m3-cp-main { font-size: 22px !important; }',
-  V117_M3_SEL + ' .m3-combo-pop.c5, ' + V117_M3_SEL + ' .m3-combo-pop.c6 { background: #FFB020 !important; background-image: linear-gradient(180deg, #FFE066 0%, #FFA51F 56%, #FF6A3D 100%) !important; }',
-  V117_M3_SEL + ' .m3-combo-pop.c5 .m3-cp-main, ' + V117_M3_SEL + ' .m3-combo-pop.c6 .m3-cp-main { color: #2A1E12 !important; text-shadow: none !important; }',
-  V117_M3_SEL + ' .m3-combo-pop.c5 .m3-cp-main i, ' + V117_M3_SEL + ' .m3-combo-pop.c6 .m3-cp-main i { color: #C2185B !important; }',
+  V117_M3_SEL + ' .m3-combo-pop.c5, ' + V117_M3_SEL + ' .m3-combo-pop.c6 { background: #0F766E !important; background-image: linear-gradient(180deg, #12897F 0%, #0F766E 58%, #0B5E58 100%) !important; border: 2px solid #FFF8EC !important; box-shadow: 0 0 0 3px #F59E0B, 0 6px 16px rgba(15,118,110,.35) !important; }',
+  V117_M3_SEL + ' .m3-combo-pop.c5 .m3-cp-main, ' + V117_M3_SEL + ' .m3-combo-pop.c6 .m3-cp-main { color: #FFF8EC !important; text-shadow: 0 1.5px 0 rgba(11,94,88,.65) !important; }',
+  V117_M3_SEL + ' .m3-combo-pop.c5 .m3-cp-main i, ' + V117_M3_SEL + ' .m3-combo-pop.c6 .m3-cp-main i { color: #FFCE5C !important; }',
   '@keyframes m3ComboStickerV117 {',
   '  0% { transform: translate(-50%, -50%) scale(.7) rotate(-5deg); opacity: 0; }',
   '  18% { transform: translate(-50%, -50%) scale(1.25) rotate(2deg); opacity: 1; }',
@@ -194,24 +194,24 @@ const V117_M3_CSS = [
   V117_M3_SEL + ' #m3Float .m3-fl {',
   '  font-family: \'Jalnan\', \'YGJalnan\', \'여기어때 잘난체\', sans-serif !important; font-weight: 900 !important;',
   '  font-size: 13px !important; line-height: 1 !important; letter-spacing: 0 !important;',
-  '  color: #FFFFFF !important; -webkit-text-stroke: 0 !important; text-shadow: none !important;',
-  '  background: #1E5B52 !important; background-image: none !important;',
+  '  color: #FFF8EC !important; -webkit-text-stroke: 0 !important; text-shadow: none !important;',
+  '  background: #0F766E !important; background-image: none !important;',
   '  border: 1.5px solid rgba(255,255,255,.95) !important; border-radius: 999px !important;',
   '  padding: 4px 9px !important; box-shadow: 0 2px 6px rgba(10,30,26,.32) !important;',
   '  white-space: nowrap !important;',
   '}',
   V117_M3_SEL + ' #m3Float .m3-fl.sp { background: #0F766E !important; font-size: 12.5px !important; }',
-  V117_M3_SEL + ' #m3Float .m3-fl.sc { font-size: 14px !important; background: #1E5B52 !important; }',
+  V117_M3_SEL + ' #m3Float .m3-fl.sc { font-size: 14px !important; background: #0F766E !important; }',
   /* ③ 하단 규칙 바 접기 + '?' 도움말 버튼 + 힌트 보기 딥틸 1톤 */
   V117_M3_SEL + ' #m3Actions { display: contents; }',
   V117_M3_SEL + ' #m3Actions #m3HintBtn {',
-  '  background: #0F766E !important; background-image: none !important; color: #FFFFFF !important; border: 0 !important; opacity: 1 !important;',
+  '  background: #0F766E !important; background-image: none !important; color: #FFF8EC !important; border: 0 !important; opacity: 1 !important;',
   '  box-shadow: 0 2px 8px rgba(8,40,36,.28) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; text-shadow: none !important;',
   '}',
   V117_M3_SEL + ' #m3Actions #m3HintBtn:active { box-shadow: 0 1px 4px rgba(8,40,36,.28) !important; }',
   V117_M3_SEL + ' #m3Actions #m3HelpBtn {',
   '  width: 40px !important; height: 40px !important; min-height: 40px !important; padding: 0 !important; margin: 0 !important;',
-  '  border-radius: 50% !important; border: 0 !important; background: #FCFAF7 !important; background-image: none !important; color: #0F766E !important;',
+  '  border-radius: 50% !important; border: 0 !important; background: #FFF8EC !important; background-image: none !important; color: #0F766E !important;',
   '  box-shadow: 0 2px 8px rgba(24,44,42,.18) !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;',
   '  font: 900 18px/1 \'Jalnan\', \'YGJalnan\', \'여기어때 잘난체\', sans-serif !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important;',
   '}',
@@ -221,7 +221,7 @@ const V117_M3_CSS = [
   '  ' + V117_M3_SEL59 + ' #match3Hud.on #m3Hint:not(.m3-rule-hide) {',
   '    position: static !important; left: auto !important; right: auto !important; top: auto !important; bottom: auto !important; transform: none !important;',
   '    width: auto !important; max-width: 100% !important; margin: 0 !important; padding: 4px 12px !important; border-radius: 999px !important;',
-  '    background: #FCFAF7 !important; color: #1E5B52 !important; border: 0 !important; box-shadow: 0 2px 8px rgba(24,44,42,.14) !important;',
+  '    background: #FFF8EC !important; color: #0F766E !important; border: 0 !important; box-shadow: 0 2px 8px rgba(24,44,42,.14) !important;',
   '    font-family: \'Jalnan\', \'YGJalnan\', sans-serif !important; font-weight: 800 !important; font-size: 12px !important; line-height: 1.25 !important;',
   '    white-space: nowrap !important; word-break: normal !important; overflow: visible !important; text-overflow: clip !important; text-align: center !important;',
   '  }',
@@ -233,7 +233,7 @@ const V117_M3_CSS = [
   '    position: static !important; left: auto !important; right: auto !important; top: auto !important; bottom: auto !important; transform: none !important;',
   '    display: inline-flex !important; align-items: center !important; justify-content: center !important;',
   '    height: 40px !important; min-height: 40px !important; padding: 0 24px !important; margin: 0 !important; border-radius: 999px !important;',
-  '    background: #0F766E !important; background-image: none !important; color: #FFFFFF !important; border: 0 !important; opacity: 1 !important;',
+  '    background: #0F766E !important; background-image: none !important; color: #FFF8EC !important; border: 0 !important; opacity: 1 !important;',
   '    box-shadow: 0 2px 8px rgba(8,40,36,.28) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;',
   '    font: 900 13px/1 \'Jalnan\', \'YGJalnan\', \'여기어때 잘난체\', sans-serif !important; letter-spacing: 0 !important; text-shadow: none !important;',
   '  }',
@@ -243,22 +243,22 @@ const V117_M3_CSS = [
   V117_M3_SEL + ' #m3HelpSheet {',
   '  position: fixed !important; left: 50% !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 112px) !important;',
   '  transform: translateX(-50%) !important; width: min(88vw, 330px) !important; max-width: calc(100vw - 24px) !important; box-sizing: border-box !important;',
-  '  padding: 12px 14px 11px !important; border-radius: 20px !important; background: #FCFAF7 !important; background-image: none !important;',
-  '  color: #1E5B52 !important; border: 0 !important; box-shadow: 0 12px 32px rgba(12,32,28,.32) !important;',
+  '  padding: 12px 14px 11px !important; border-radius: 20px !important; background: #FFF8EC !important; background-image: none !important;',
+  '  color: #0F766E !important; border: 0 !important; box-shadow: 0 12px 32px rgba(12,32,28,.32) !important;',
   '  font-family: \'Jalnan\', \'YGJalnan\', \'여기어때 잘난체\', sans-serif !important; text-align: left !important;',
   '  z-index: 140 !important; display: none !important; pointer-events: auto !important;',
   '}',
   V117_M3_SEL + ' #m3HelpSheet.on { display: block !important; animation: m3HelpIn .18s cubic-bezier(.2,1.3,.4,1) both !important; }',
   '@keyframes m3HelpIn { from { opacity: 0; transform: translateX(-50%) translateY(8px) scale(.96); } to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); } }',
   V117_M3_SEL + ' #m3HelpSheet .m3-help-head { display: flex !important; align-items: center !important; justify-content: space-between !important; margin: 0 0 8px !important; }',
-  V117_M3_SEL + ' #m3HelpSheet .m3-help-head b { font-size: 14px !important; font-weight: 900 !important; color: #1E5B52 !important; line-height: 1.1 !important; }',
-  V117_M3_SEL + ' #m3HelpSheet .m3-help-x { width: 28px !important; height: 28px !important; min-height: 28px !important; padding: 0 !important; border-radius: 50% !important; border: 0 !important; background: #EFECE6 !important; color: #1E5B52 !important; font: 900 13px/1 \'Jalnan\', sans-serif !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; cursor: pointer !important; }',
+  V117_M3_SEL + ' #m3HelpSheet .m3-help-head b { font-size: 14px !important; font-weight: 900 !important; color: #0F766E !important; line-height: 1.1 !important; }',
+  V117_M3_SEL + ' #m3HelpSheet .m3-help-x { width: 28px !important; height: 28px !important; min-height: 28px !important; padding: 0 !important; border-radius: 50% !important; border: 0 !important; background: #EFECE6 !important; color: #0F766E !important; font: 900 13px/1 \'Jalnan\', sans-serif !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; cursor: pointer !important; }',
   V117_M3_SEL + ' #m3HelpSheet .m3-help-grid { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 6px !important; }',
   V117_M3_SEL + ' #m3HelpSheet .m3-help-row { display: flex !important; align-items: center !important; gap: 6px !important; padding: 7px 8px !important; border-radius: 13px !important; background: #F3EFE8 !important; min-width: 0 !important; box-sizing: border-box !important; }',
-  V117_M3_SEL + ' #m3HelpSheet .m3-help-ico { width: 30px !important; height: 30px !important; flex: 0 0 30px !important; border-radius: 10px !important; background: #FFFFFF !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; overflow: hidden !important; }',
+  V117_M3_SEL + ' #m3HelpSheet .m3-help-ico { width: 30px !important; height: 30px !important; flex: 0 0 30px !important; border-radius: 10px !important; background: #FFF8EC !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; overflow: hidden !important; }',
   V117_M3_SEL + ' #m3HelpSheet .m3-help-ico img { width: 26px !important; height: 26px !important; object-fit: contain !important; display: block !important; }',
   V117_M3_SEL + ' #m3HelpSheet .m3-help-tx { display: flex !important; flex-direction: column !important; gap: 2px !important; min-width: 0 !important; }',
-  V117_M3_SEL + ' #m3HelpSheet .m3-help-tx b { font-size: 12.5px !important; font-weight: 900 !important; color: #1E5B52 !important; line-height: 1.1 !important; white-space: nowrap !important; }',
+  V117_M3_SEL + ' #m3HelpSheet .m3-help-tx b { font-size: 12.5px !important; font-weight: 900 !important; color: #0F766E !important; line-height: 1.1 !important; white-space: nowrap !important; }',
   V117_M3_SEL + ' #m3HelpSheet .m3-help-tx em { font-style: normal !important; font-size: 11.5px !important; font-weight: 700 !important; color: #6E787C !important; line-height: 1.15 !important; white-space: nowrap !important; }',
   V117_M3_SEL + ' #m3HelpSheet .m3-help-tip { margin: 8px 0 0 !important; font-size: 11.5px !important; font-weight: 800 !important; color: #0F766E !important; line-height: 1.3 !important; text-align: center !important; }',
   /* ④ 특수 블록 생성/변신 · 발동 — 탄성 스케일 + 별 반짝임 */
@@ -284,6 +284,74 @@ function injectV117Match3Style(){
     document.documentElement.classList.add('v117m3');
     if (document.getElementById('v117Match3Style')) return;
     const st = document.createElement('style'); st.id = 'v117Match3Style'; st.textContent = V117_M3_CSS;
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) {}
+}
+
+/* ---------------- v127: 매치-3 최종 손맛·시각 마감 ----------------
+   ① 애니팡식 탄성 팝 — 부풀며 번쩍(1.32) → 오므라짐(.86) → 짜부라져 팡(.12). 특수 발동(pop.blast)도 폭발 후 팡까지 이어지게 보정
+   ② 색 대비 — 웜크림 보드 위 타일에 크림 림 + 특수 간식은 허니골드 글로우 (검정·네온 보라 0)
+   ③ 콤보 스티커·점수 알약·버튼을 웜크림 #FFF8EC · 딥틸 #0F766E · 허니골드 #F59E0B 1톤으로 통일
+   ④ 자동 섞기 토스트는 보드 위 여백 레인으로 올려 보드 첫 줄을 가리지 않게 */
+/* 선택자에 #match3Hud를 포함해 기존 arcade-play.css의 3-ID !important 규칙(#arcadePlay #match3Hud #m3Board .m3-cell 등)을 정당하게 덮는다 */
+const V127_M3_BASE = 'html.v127m3.v117m3.v104m3.v112m3 body #arcadePlay[data-game="match3"]';
+const V127_M3_SEL = V127_M3_BASE + ' #match3Hud';
+const V127_M3_SEL59 = V127_M3_BASE + '.v59 #match3Hud.on';
+const V127_M3_CHECKER = [1, 3, 5, 7, 10, 12, 14, 16].map(k => V127_M3_SEL + ' #m3Board .m3-cell:nth-child(16n + ' + k + ')').join(', ');
+const V127_M3_CSS = [
+  /* ① 애니팡식 탄성 팝 */
+  V127_M3_SEL + ' #m3Board .m3-cell .m3-tile.pop { animation: m3PopElasticV127 .19s cubic-bezier(.3,1.5,.45,1) forwards !important; }',
+  '@keyframes m3PopElasticV127 {',
+  '  0% { transform: scale(1) rotate(0deg); filter: brightness(1) saturate(1); }',
+  '  34% { transform: scale(1.32) rotate(5deg); filter: brightness(1.7) saturate(1.22) drop-shadow(0 0 6px #FFF8EC); }',
+  '  60% { transform: scale(.86) rotate(-3deg); opacity: 1; }',
+  '  100% { transform: scale(.12) rotate(4deg); opacity: 0; }',
+  '}',
+  /* ①-b 특수 발동(pop.blast) — v117 blast가 pop을 덮어 순간이동하듯 사라지던 것 → 탄성 폭발 후 팡 */
+  V127_M3_SEL + ' #m3Board .m3-cell .m3-tile.pop.blast { animation: m3PopBlastV127 .19s cubic-bezier(.3,1.55,.4,1) forwards !important; }',
+  '@keyframes m3PopBlastV127 {',
+  '  0% { transform: scale(.76); filter: brightness(1.1); }',
+  '  32% { transform: scale(1.34); filter: brightness(1.8) saturate(1.25) drop-shadow(0 0 8px #F59E0B); }',
+  '  58% { transform: scale(.98) rotate(-3deg); opacity: 1; }',
+  '  100% { transform: scale(.1) rotate(4deg); opacity: 0; }',
+  '}',
+  /* ② 색 대비 — 웜크림 림 + 특수 간식 허니골드 글로우 */
+  V127_M3_SEL + ' #m3Board .m3-cell .m3-tile { filter: drop-shadow(0 0 1px #FFF8EC) drop-shadow(0 2.5px 0 rgba(42,30,18,.34)); }',
+  V127_M3_SEL + ' #m3Board .m3-cell .m3-tile:is(.sp-row,.sp-col,.sp-bomb,.sp-rainbow,.sp-prop) { filter: drop-shadow(0 0 2px #FFF8EC) drop-shadow(0 0 7px #F59E0B) drop-shadow(0 2.5px 0 rgba(42,30,18,.34)) !important; }',
+  V127_M3_SEL + ' #m3Board .m3-cell .m3-tile.sp-born { filter: drop-shadow(0 0 3px #FFF8EC) drop-shadow(0 0 10px #F59E0B) drop-shadow(0 2px 0 rgba(42,30,18,.28)) !important; }',
+  /* ③ 1톤 — 보드 칸 웜크림 + 허니 체커 */
+  V127_M3_SEL + ' #m3Board .m3-cell { background: rgba(255,248,236,.88) !important; border-color: rgba(255,248,236,.98) !important; box-shadow: inset 0 -2px 0 rgba(15,118,110,.10), 0 1px 2px rgba(15,118,110,.08) !important; }',
+  V127_M3_CHECKER + ' { background: rgba(245,158,11,.13) !important; }',
+  V127_M3_SEL + ' #m3Board .m3-cell.sel, ' + V127_M3_SEL + ' #m3Board .m3-cell.suggested { background: #FFF8EC !important; outline: 3px solid #0F766E !important; outline-offset: -2px; }',
+  /* ③-b 콤보 스티커 — 딥틸 알약 · 허니골드 테두리 · 웜크림 글씨 (주황/분홍 그라데이션 제거) */
+  V127_M3_SEL + ' .m3-combo-pop { background: #0F766E !important; background-image: linear-gradient(180deg, #12897F 0%, #0F766E 62%, #0B5E58 100%) !important; border: 2px solid #F59E0B !important; box-shadow: 0 3px 0 rgba(11,94,88,.55), 0 6px 14px rgba(15,118,110,.28) !important; max-width: calc(100% - 16px) !important; overflow: hidden !important; }',
+  V127_M3_SEL + ' .m3-combo-pop .m3-cp-main { color: #FFF8EC !important; text-shadow: 0 1.5px 0 rgba(11,94,88,.65) !important; }',
+  V127_M3_SEL + ' .m3-combo-pop .m3-cp-main i { color: #FFCE5C !important; }',
+  V127_M3_SEL + ' .m3-combo-pop .m3-cp-sub { background: #FFF8EC !important; color: #0F766E !important; }',
+  V127_M3_SEL + ' .m3-combo-pop.c5, ' + V127_M3_SEL + ' .m3-combo-pop.c6 { background-image: linear-gradient(180deg, #12897F 0%, #0F766E 58%, #0B5E58 100%) !important; border: 2px solid #FFF8EC !important; box-shadow: 0 0 0 3px #F59E0B, 0 6px 16px rgba(15,118,110,.35) !important; }',
+  V127_M3_SEL + ' .m3-combo-pop.c5 .m3-cp-main, ' + V127_M3_SEL + ' .m3-combo-pop.c6 .m3-cp-main { color: #FFF8EC !important; }',
+  V127_M3_SEL + ' .m3-combo-pop.c5 .m3-cp-main i, ' + V127_M3_SEL + ' .m3-combo-pop.c6 .m3-cp-main i { color: #FFCE5C !important; }',
+  /* ③-c 점수·특수 알약 — 웜크림/딥틸 반전 페어 */
+  V127_M3_SEL + ' #m3Float .m3-fl { background: #FFF8EC !important; color: #0F766E !important; border: 1.5px solid #0F766E !important; box-shadow: 0 2px 6px rgba(15,118,110,.24) !important; }',
+  V127_M3_SEL + ' #m3Float .m3-fl.sp { background: #0F766E !important; color: #FFF8EC !important; border-color: #FFF8EC !important; font-size: 12.5px !important; }',
+  V127_M3_SEL + ' #m3Float .m3-fl.sc { background: #FFF8EC !important; color: #0F766E !important; font-size: 14px !important; }',
+  V127_M3_SEL + ' #m3Float .m3-fl.big { background: #0F766E !important; color: #FFF8EC !important; border: 2px solid #F59E0B !important; font-size: 16px !important; padding: 6px 14px !important; }',
+  /* ③-d 버튼·안내 — 딥틸 버튼 + 웜크림 보조 */
+  V127_M3_SEL + ' #m3Actions #m3HintBtn, ' + V127_M3_SEL59 + ' #m3Actions #m3HintBtn { background: #0F766E !important; color: #FFF8EC !important; }',
+  V127_M3_SEL + ' #m3Actions #m3HelpBtn { background: #FFF8EC !important; color: #0F766E !important; }',
+  V127_M3_SEL + ' #m3Hint, ' + V127_M3_SEL59 + ' #m3Hint:not(.m3-rule-hide) { background: #FFF8EC !important; color: #0F766E !important; }',
+  V127_M3_BASE + ' #m3HelpSheet { background: #FFF8EC !important; color: #0F766E !important; }',
+  /* ④ 자동 섞기 토스트 — 세로 모드는 보드 위 여백 레인(-34px)으로 올려 보드 첫 줄 가림 0 */
+  V127_M3_SEL + ' .m3-toast { background: #0F766E !important; color: #FFF8EC !important; }',
+  '@media (orientation: portrait) {',
+  '  ' + V127_M3_SEL59 + ' .m3-toast { top: -34px !important; }',
+  '}'
+].join('\n');
+function injectV127Match3Style(){
+  try {
+    document.documentElement.classList.add('v127m3');
+    if (document.getElementById('v127Match3Style')) return;
+    const st = document.createElement('style'); st.id = 'v127Match3Style'; st.textContent = V127_M3_CSS;
     (document.head || document.documentElement).appendChild(st);
   } catch (e) {}
 }
@@ -331,10 +399,10 @@ function tileSvg(t){
 function spBadge(sp){
   /* v9.9 (#41940): 뭉개진 특수 타일 표시 → Royal Match / Anipang 풍 선명한 벡터 아이콘
      row/col = 양방향 발광 로켓 화살 · bomb = 반짝 심지 둥근 폭탄 · rainbow = 광택 무지개 별 */
-  if (sp === 'row') return '<i class="m3-spb sp-row" aria-hidden="true"><svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="12" fill="rgba(20,40,80,.88)" stroke="#3DE0FF" stroke-width="2"/><path d="M5 14h3M20 14h3" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M4.5 14l4.2-4.2v8.4zM23.5 14l-4.2-4.2v8.4z" fill="#5FD0FF" stroke="#181C28" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 17.2c-2.1-1.8-2.1-4.6 0-8 2.1 3.4 2.1 6.2 0 8z" fill="#FFE033" stroke="#181C28" stroke-width="1.4"/></svg></i>';
-  if (sp === 'col') return '<i class="m3-spb sp-col" aria-hidden="true"><svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="12" fill="rgba(20,40,80,.88)" stroke="#3DE0FF" stroke-width="2"/><path d="M14 5v3M14 20v3" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M14 4.5l4.2 4.2h-8.4zM14 23.5l4.2-4.2h-8.4z" fill="#5FD0FF" stroke="#181C28" stroke-width="1.5" stroke-linejoin="round"/><path d="M17.2 14c-1.8-2.1-4.6-2.1-8 0 3.4 2.1 6.2 2.1 8 0z" fill="#FFE033" stroke="#181C28" stroke-width="1.4"/></svg></i>';
-  if (sp === 'bomb') return '<i class="m3-spb sp-bomb" aria-hidden="true"><svg viewBox="0 0 28 28"><circle cx="13" cy="16" r="9.2" fill="#3A3350" stroke="#181C28" stroke-width="2.2"/><circle cx="10" cy="12.6" r="2.6" fill="rgba(255,255,255,.55)"/><path d="M20 9.5c.6-2.4 2.4-3.4 4.6-3" fill="none" stroke="#8A6A3A" stroke-width="2.2" stroke-linecap="round"/><circle cx="25" cy="6.4" r="2.6" fill="#FFE033" stroke="#FF5A3C" stroke-width="1.4"/><path d="M25 2.4v1.4M25 9v1.4M21 6.4h1.4M27.6 6.4H29" stroke="#FF8A3C" stroke-width="1.4" stroke-linecap="round"/></svg></i>';
-  if (sp === 'rainbow') return '<i class="m3-spb sp-rainbow" aria-hidden="true"><svg viewBox="0 0 28 28"><defs><linearGradient id="m3Rb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF5C9E"/><stop offset=".35" stop-color="#FFC83D"/><stop offset=".7" stop-color="#3DE0FF"/><stop offset="1" stop-color="#8CE690"/></linearGradient></defs><path d="M14 2.2l3.4 7.4 8 .9-6 5.4 1.7 7.9L14 19.8 6.9 23.8 8.6 15.9l-6-5.4 8-.9z" fill="url(#m3Rb)" stroke="#181C28" stroke-width="2.2" stroke-linejoin="round"/><path d="M10.4 10.2c1-1.6 2.4-2.6 4.2-3" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.8" stroke-linecap="round"/></svg></i>';
+  if (sp === 'row') return '<i class="m3-spb sp-row" aria-hidden="true"><svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="12" fill="rgba(15,118,110,.92)" stroke="#3DE0FF" stroke-width="2"/><path d="M5 14h3M20 14h3" stroke="#FFF8EC" stroke-width="2.2" stroke-linecap="round"/><path d="M4.5 14l4.2-4.2v8.4zM23.5 14l-4.2-4.2v8.4z" fill="#5FD0FF" stroke="#0B5E58" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 17.2c-2.1-1.8-2.1-4.6 0-8 2.1 3.4 2.1 6.2 0 8z" fill="#FFE033" stroke="#0B5E58" stroke-width="1.4"/></svg></i>';
+  if (sp === 'col') return '<i class="m3-spb sp-col" aria-hidden="true"><svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="12" fill="rgba(15,118,110,.92)" stroke="#3DE0FF" stroke-width="2"/><path d="M14 5v3M14 20v3" stroke="#FFF8EC" stroke-width="2.2" stroke-linecap="round"/><path d="M14 4.5l4.2 4.2h-8.4zM14 23.5l4.2-4.2h-8.4z" fill="#5FD0FF" stroke="#0B5E58" stroke-width="1.5" stroke-linejoin="round"/><path d="M17.2 14c-1.8-2.1-4.6-2.1-8 0 3.4 2.1 6.2 2.1 8 0z" fill="#FFE033" stroke="#0B5E58" stroke-width="1.4"/></svg></i>';
+  if (sp === 'bomb') return '<i class="m3-spb sp-bomb" aria-hidden="true"><svg viewBox="0 0 28 28"><circle cx="13" cy="16" r="9.2" fill="#3A3350" stroke="#0B5E58" stroke-width="2.2"/><circle cx="10" cy="12.6" r="2.6" fill="rgba(255,248,236,.60)"/><path d="M20 9.5c.6-2.4 2.4-3.4 4.6-3" fill="none" stroke="#8A6A3A" stroke-width="2.2" stroke-linecap="round"/><circle cx="25" cy="6.4" r="2.6" fill="#FFE033" stroke="#FF5A3C" stroke-width="1.4"/><path d="M25 2.4v1.4M25 9v1.4M21 6.4h1.4M27.6 6.4H29" stroke="#FF8A3C" stroke-width="1.4" stroke-linecap="round"/></svg></i>';
+  if (sp === 'rainbow') return '<i class="m3-spb sp-rainbow" aria-hidden="true"><svg viewBox="0 0 28 28"><defs><linearGradient id="m3Rb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF5C9E"/><stop offset=".35" stop-color="#FFC83D"/><stop offset=".7" stop-color="#3DE0FF"/><stop offset="1" stop-color="#8CE690"/></linearGradient></defs><path d="M14 2.2l3.4 7.4 8 .9-6 5.4 1.7 7.9L14 19.8 6.9 23.8 8.6 15.9l-6-5.4 8-.9z" fill="url(#m3Rb)" stroke="#0B5E58" stroke-width="2.2" stroke-linejoin="round"/><path d="M10.4 10.2c1-1.6 2.4-2.6 4.2-3" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.8" stroke-linecap="round"/></svg></i>';
   return '';
 }
 
@@ -565,7 +633,8 @@ function m3ComboPopPos(){
   const hr = hud.getBoundingClientRect(), br = board.getBoundingClientRect();
   if (hr.width < 10 || br.width < 10) return { x: (hr.width || 390) / 2, y: 120 };
   /* 목표 줄(← 행) 바로 아래 · 보드 첫 줄 위 — 전용 여백 레인 중앙 */
-  return { x: Math.round(br.left - hr.left + br.width / 2), y: Math.round(Math.max(24, br.top - hr.top - 17)) };
+  /* v127: 팝 세로 중심 = 보드 윗변에서 17px 위(여백 레인 중앙). 화면이 아주 짧아도 18px 아래로는 내려가지 않게 클램프 */
+  return { x: Math.round(br.left - hr.left + br.width / 2), y: Math.round(Math.max(18, br.top - hr.top - 17)) };
 }
 let _m3ComboEl = null, _m3ComboKey = '', _m3ComboT = 0;
 function showComboPop(chain){
@@ -576,6 +645,8 @@ function showComboPop(chain){
   const layer = m3PopLayer(); if (!layer) return null;
   try { layer.querySelectorAll('.m3-combo-pop').forEach(n => n.remove()); } catch (e) {}
   if (_m3ComboEl) { try { _m3ComboEl.remove(); } catch (e) {} _m3ComboEl = null; }
+  /* v127: 같은 레인을 쓰는 자동 섞기 토스트가 떠 있으면 내려 콤보 글씨와 겹치지 않게 */
+  try { const _wr = $('.m3-wrap'); const _tt = _wr && _wr.querySelector('.m3-toast'); if (_tt) _tt.remove(); } catch (e) {}
   const sub = chain >= 5 ? '불꽃 연쇄!' : chain >= 3 ? '연쇄 폭발!' : '';
   const el = document.createElement('div');
   el.className = 'm3-combo-pop c' + Math.min(6, chain) + (chain >= 5 ? ' hot' : '');
@@ -644,7 +715,9 @@ function floatAt(idx, text, cls){
   if (token) { try { layer.querySelectorAll('.m3-fl.' + token).forEach(n => n.remove()); } catch (e) {} }
   /* v57: #m3Float(absolute inset0, .m3-wrap 기준) — .m3-fl 은 absolute 로 셀 중심 위에 정확히 띄운다 (backdrop-filter containing block 영향 제거) */
   const el = document.createElement('span'); el.className = 'm3-fl ' + (cls || ''); el.textContent = text;
-  el.style.left = c.x + 'px'; el.style.top = (c.y - c.sz * 0.08) + 'px';
+  /* v127: 특수생성(sp) 알약은 위로 · 점수(sc) 알약은 아래로 — 붙어 있는 칸에 동시에 떠도 두 알약이 겹치지 않는다 */
+  const dy = token === 'sp' ? -c.sz * 0.30 : token === 'sc' ? c.sz * 0.28 : -c.sz * 0.08;
+  el.style.left = c.x + 'px'; el.style.top = (c.y + dy) + 'px';
   layer.appendChild(el); setTimeout(() => { try { el.remove(); } catch (e) {} }, 780 * (M3._slow || 1));
 }
 /* ---------------- v9.4 주스 VFX: 팝 파티클 · 로켓 빔 · 폭탄 충격파 · 번개 · 콤보 배너 (v57 폭발력 강화) ---------------- */
@@ -877,6 +950,8 @@ function fxBanner(text, cls){ const fx = fxLayer(); if (!fx) return; const old =
 function m3Toast(text){
   const wrap = $('.m3-wrap'); if (!wrap) return null;
   try { const old = wrap.querySelector('.m3-toast'); if (old) old.remove(); } catch (e) {}
+  /* v127: 레인에 떠 있는 콤보 스티커와 겹치지 않게 내리고 새 토스트만 */
+  try { clearComboPop(); } catch (e) {}
   const el = document.createElement('div'); el.className = 'm3-toast'; el.textContent = text; el.setAttribute('role', 'status');
   wrap.appendChild(el);
   setTimeout(() => { try { el.remove(); } catch (e) {} }, 1500 * (M3._slow || 1));
@@ -965,7 +1040,8 @@ function coinToast(text){
   let host = wrap.querySelector('.m3-coin-toasts');
   if (!host) { host = document.createElement('div'); host.className = 'm3-coin-toasts'; host.style.cssText = 'position:absolute;left:50%;top:11%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;z-index:12;'; wrap.appendChild(host); }
   const el = document.createElement('div'); el.className = 'm3-coin-toast'; el.textContent = text;
-  el.style.cssText = "display:inline-block;padding:5px 12px;border-radius:999px;background:#18181b;color:#FFD43B;border:2px solid #FFFFFF;font:800 13px 'Jalnan','YGJalnan','여기어때 잘난체',sans-serif;letter-spacing:.02em;white-space:nowrap;box-shadow:0 4px 10px rgba(0,0,0,.28);";
+  /* v127: 검정 배지 제거 — 딥틸 #0F766E · 웜크림 글씨 #FFF8EC · 허니골드 테두리 */
+  el.style.cssText = "display:inline-block;padding:5px 12px;border-radius:999px;background:#0F766E;color:#FFF8EC;border:2px solid #F59E0B;font:800 13px 'Jalnan','YGJalnan','여기어때 잘난체',sans-serif;letter-spacing:.02em;white-space:nowrap;box-shadow:0 4px 10px rgba(15,118,110,.30);";
   host.appendChild(el);
   try { if (el.animate) el.animate([{ opacity: 0, transform: 'translateY(8px) scale(.7)' }, { opacity: 1, transform: 'translateY(0) scale(1.06)', offset: .22 }, { opacity: 1, transform: 'translateY(-4px) scale(1)', offset: .74 }, { opacity: 0, transform: 'translateY(-16px) scale(.96)' }], { duration: 1250, easing: 'ease-out' }); } catch (e) {}
   setTimeout(() => { try { el.remove(); } catch (e) {} }, 1300);
@@ -984,7 +1060,9 @@ D.match3Stage = function(stage){
   const count = n <= 3 ? 2 : 3;
   /* 30까지는 기존 곡선 그대로, 31+는 30 + 14·(1 − e^−(n−30)/24) → 44에 수렴 */
   const nn = n <= 30 ? n : 30 + 14 * (1 - Math.exp(-(n - 30) / 24));
-  const total = 45 + Math.floor(nn * 0.75);
+  /* v127: 초반 1~3판 실보드 봇 시뮬 — 36이동 중 28~49%만 쓰고 끝나던 과한 여유(목표 45~47개)를 76·80·84개로 올림.
+     초보 95~100% · 보통/숙련 100% 클리어를 유지하면서 이동의 절반 안팎을 쓰게 만든 최종 손맛 곡선 (4단계+ 기존 곡선 불변) */
+  const total = n <= 3 ? 72 + n * 4 : 45 + Math.floor(nn * 0.75);
   st.targets = Array.from({ length: count }, (_, i) => ({
     t: (2 * n + i) % st.colors, need: Math.floor((total + i) / count)
   }));
@@ -1573,7 +1651,7 @@ W.match3Debug = {
   stageCfg: function(n){ return D.match3Stage(n == null ? M3.stage : n); },
   feverBurst: fxFeverBurst, popGate: popGate, popReset: popReset,
   popState: function(){ return { last: M3._lastPop || null, skips: M3._popSkips || 0 }; },
-  toast: m3Toast, css112: V112_M3_CSS, css117: V117_M3_CSS,
+  toast: m3Toast, css112: V112_M3_CSS, css117: V117_M3_CSS, css127: V127_M3_CSS, style127: injectV127Match3Style, comboPopPos: m3ComboPopPos, floatAt: floatAt,
   /* v117 QA: 애니팡식 팝·도움말 시트·v59 밴드 동기화·별 파티클 검증용 */
   comboPop: showComboPop, comboPopClear: clearComboPop, comboPopEl: function(){ return _m3ComboEl; },
   fxStars: fxStars, helpOpen: openM3Help, helpClose: closeM3Help, helpToggle: toggleM3Help,
@@ -1590,6 +1668,7 @@ function bind(){
   try { injectV104Match3Style(); } catch (e) {}
   try { injectV112Match3Style(); } catch (e) {}
   try { injectV117Match3Style(); } catch (e) {}
+  try { injectV127Match3Style(); } catch (e) {}
   const board = $('#m3Board');
   if (board && !board._m3Bound) {
     board._m3Bound = true; let downIdx = null, downT = 0, downX = 0, downY = 0, swiped = false;
@@ -1658,5 +1737,6 @@ function bind(){
 injectV104Match3Style();
 injectV112Match3Style();
 injectV117Match3Style();
+injectV127Match3Style();
 D.match3Bind = bind;
 })(window.CPL);
