@@ -236,7 +236,7 @@ function descendFloor(n){
   const du = $('#dungeonUI'); if (du) du.classList.add('show');
   const hud = $('#hud'); if (hud) hud.classList.remove('hidden');
   app._dgRoom = -1; UI.refreshHud(); UI.updateHeroStatus && UI.updateHeroStatus();
-  try { const th = W.dungeonThemeFor ? W.dungeonThemeFor(n) : null; D.UI.toast && D.UI.toast('▼ ' + n + '층' + (th ? ' 「' + th.ko + '」' : '') + ' 진입!', 'good'); } catch (e) {}
+  /* v127: 층 전환 토스트는 petland-dungeon.js enterDungeon 의 1줄 `N층 · 테마` 하나만 — 중복 토스트 제거 */
   return r;
 }
 function exitDungeon(fromNav){
@@ -256,14 +256,22 @@ function exitDungeon(fromNav){
 W.onDungeonClear = function(res){
   const cl = $('#dungeonClear'); if (!cl) return;
   const ic = UI.icon || (() => '');
-  const fl = Math.max(1, (res && res.floor) || (W.dungeon && W.dungeon.floor) || 1); const nf = fl + 1;
-  const th = W.dungeonThemeFor ? W.dungeonThemeFor(fl) : null; const nth = W.dungeonThemeFor ? W.dungeonThemeFor(nf) : null;
+  res = res || {};
+  const dg = W.dungeon || {};
+  const fl = Math.max(1, Number(res.floor || dg.floor || 1) || 1); const nf = fl + 1;
+  const thKo = (dg.theme && dg.theme.ko) || (W.dungeonThemeFor ? ((W.dungeonThemeFor(fl) || {}).ko || '') : '');
+  const nthKo = (W.dungeonThemeFor && (W.dungeonThemeFor(nf) || {}).ko) || '';
+  /* v127: 과한 보상 배지·긴 문장 제거 → 핵심 수치 1줄 요약 + 다음 층/귀환만 */
+  const sumTxt = W.dungeonRewardSummary ? W.dungeonRewardSummary('clear', res) : '';
+  const nextLine = nthKo ? '다음 ' + nf + '층 · ' + nthKo : '';
+  const unlockLine = res.first ? '희귀·신화 야생 해금!' : '';
+  const safe = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   cl.innerHTML = '<div class="res-card win"><div class="res-emblem"><i class="res-halo"></i>' + ic('trophy') + '</div>' +
-    '<span class="res-kicker">' + (th ? th.ko + ' · ' : '') + fl + '층 수호자 격파!</span><h3 class="res-title">전설의 문이 열렸다!</h3>' +
-    '<div class="res-chips"><span class="chip coin">' + ic('coin') + '+' + res.coins + '</span><span class="chip">' + ic('crown') + '황금 진화 사탕 +' + res.evoGold + '</span><span class="chip candy">' + ic('candy') + '+' + res.treats + '</span><span class="chip">' + ic('paw') + (res.first === false && fl > 1 ? (fl > 1 ? '층 보상 ×' + fl : '') : '희귀·신화 야생 스폰 해금!') + '</span></div>' +
-    (res.pet ? '<div class="res-pet"><img src="' + W.portrait(res.pet) + '" alt=""><b>' + D.PETS[res.pet].ko + '</b><small>새 친구 합류!</small></div>' : '') +
-    (res.dinoPet ? '<div class="res-pet"><img src="' + W.portrait(res.dinoPet) + '" alt=""><b>' + D.PETS[res.dinoPet].ko + '</b><small>공룡 보상 합류!</small></div>' : '') +
-    '<p class="res-sub">' + (nth ? '다음 ' + nf + '층은 「' + nth.ko + '」 — 더 강한 수호자가 기다려요!' : '') + (res.first !== false ? ' 광장 밖 고대 유적 초원에 희귀·신화 큐브 펫이 나타났어요! (미니맵 분홍 점)' : '') + '</p>' +
+    '<span class="res-kicker">' + (thKo ? thKo + ' · ' : '') + fl + '층 수호자 격파!</span><h3 class="res-title">전설의 문이 열렸다!</h3>' +
+    (sumTxt ? '<p class="res-sub res-reward" style="font-weight:900">' + safe(sumTxt) + '</p>' : '') +
+    (res.pet && D.PETS[res.pet] ? '<div class="res-pet"><img src="' + W.portrait(res.pet) + '" alt=""><b>' + D.PETS[res.pet].ko + '</b><small>새 친구 합류!</small></div>' : '') +
+    (res.dinoPet && D.PETS[res.dinoPet] ? '<div class="res-pet"><img src="' + W.portrait(res.dinoPet) + '" alt=""><b>' + D.PETS[res.dinoPet].ko + '</b><small>공룡 보상 합류!</small></div>' : '') +
+    ((nextLine || unlockLine) ? '<p class="res-sub">' + safe([nextLine, unlockLine].filter(Boolean).join(' · ')) + '</p>' : '') +
     '<div class="res-btns"><button type="button" class="v9-btn solid alt" id="dgClearNext">다음 층 (' + nf + '층) ▼</button><button type="button" class="v9-btn" id="dgClearStay">계속 탐험</button><button type="button" class="v9-btn" id="dgClearExit">' + ic('home') + '광장으로</button></div></div>';
   cl.classList.add('on');
   const nx = $('#dgClearNext'); if (nx) nx.addEventListener('click', () => { descendFloor(nf); });
@@ -492,9 +500,12 @@ function bindUI(){
   // 도감
   $('#codexGrid').addEventListener('click', (e) => { const c = e.target.closest('.cx-cell'); if (c) UI.codexClick(c.getAttribute('data-key')); });
   $('#codexDetail').addEventListener('click', (e) => {
-    const g = D.game; const ent = g.captured.find(c => c.key === UI.codexSel); if (!ent) return;
-    if (e.target.closest('#cdLeader')) { D.setLeader(ent.uid); sfxClick(); UI.toast('「' + D.PETS[ent.key].ko + '」가 대표 펫이 되었어요!', 'good'); }
-    else if (e.target.closest('#cdParty')) { const ok = D.toggleParty(ent.uid); if (!ok && !g.party.includes(ent.uid)) UI.toast('파티는 최대 3마리까지예요.', 'warn'); sfxClick(); }
+    const g = D.game; const own = g.captured.filter(c => c.key === UI.codexSel); const ent = own.find(c => c.uid === UI.codexVar) || own[0]; if (!ent) return;
+    /* v127: 대표/동행 교체 즉시 스탯 델타(+N / -N) 반영 */
+    const core = (x) => (UI.petCoreStats ? UI.petCoreStats(x) : { atk: D.petAtk(x), hp: D.petMaxHp(x), spd: D.petSpeed(x) });
+    const before = core(D.leader() || ent);
+    if (e.target.closest('#cdLeader')) { D.setLeader(ent.uid); sfxClick(); const dd = UI.statDeltaText ? UI.statDeltaText(UI.statDelta(before, core(D.leader() || ent))) : ''; UI.toast('「' + D.PETS[ent.key].ko + '」 대표 펫 교체!' + (dd ? ' · ' + dd : ''), 'good'); }
+    else if (e.target.closest('#cdParty')) { const was = g.party.includes(ent.uid); const ok = D.toggleParty(ent.uid); if (!ok && !g.party.includes(ent.uid)) UI.toast('동행은 최대 ' + (UI.PARTY_MAX || 3) + '마리까지예요.', 'warn'); sfxClick(); const dd = UI.statDeltaText ? UI.statDeltaText(UI.statDelta(before, core(D.leader() || ent))) : ''; if (ok) UI.toast('「' + D.PETS[ent.key].ko + '」 ' + (was ? '동행 해제' : '동행 편성') + (dd ? ' · ' + dd : ''), 'good'); }
     else if (e.target.closest('#cdTreat') || e.target.closest('#cdGoldTreat')) {
       const golden = !!e.target.closest('#cdGoldTreat');
       const r = D.useTreat(ent.uid, golden);

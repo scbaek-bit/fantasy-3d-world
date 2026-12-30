@@ -31,6 +31,48 @@ const ICON = {
 UI.ICON = ICON;
 UI.PLACEHOLDER_PORTRAIT = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#2a3446"/><g fill="#8b97ab" transform="translate(18 16) scale(1.15)"><ellipse cx="6" cy="16" rx="4.5" ry="5.5"/><ellipse cx="22" cy="16" rx="4.5" ry="5.5"/><ellipse cx="11" cy="8" rx="4.2" ry="5.2"/><ellipse cx="17" cy="8" rx="4.2" ry="5.2"/><path d="M14 16c5 0 9.5 4 9.5 8 0 3-2.4 4.6-5 4.6-1.8 0-2.8-.8-4.5-.8s-2.7.8-4.5.8c-2.6 0-5-1.6-5-4.6 0-4 4.5-8 9.5-8z"/></g></svg>');
 
+/* ---------------------------------------------------------------
+   v127(펫 상태·동행 N/M) — 공유 계산 헬퍼 (DOM 비의존 순수 함수)
+   · 동행 상한 3마리 = petland-data.js 파티 규칙(g.party 최대 3)과 동일
+   · ATK / HP / SPD = D.petAtk · D.petMaxHp · D.petSpeed 그대로 사용
+---------------------------------------------------------------- */
+UI.PARTY_MAX = 3;
+UI.fmtSpd = function(v){ const n = Number(v); return (isFinite(n) ? n : 1).toFixed(2) + '×'; };
+UI.petCoreStats = function(ent){
+  if (!ent || !D.PETS || !D.PETS[ent.key]) return { atk: 0, hp: 0, spd: 0 };
+  const atk = D.petAtk ? D.petAtk(ent) : 0;
+  const hp = D.petMaxHp ? D.petMaxHp(ent) : 0;
+  const spd = D.petSpeed ? D.petSpeed(ent) : 1;
+  return { atk: Math.round(atk), hp: Math.round(hp), spd: Math.round(spd * 100) / 100 };
+};
+UI.statDelta = function(before, after){
+  const a = before || { atk: 0, hp: 0, spd: 0 }, b = after || { atk: 0, hp: 0, spd: 0 };
+  return { atk: Math.round(b.atk || 0) - Math.round(a.atk || 0), hp: Math.round(b.hp || 0) - Math.round(a.hp || 0), spd: Math.round(((b.spd || 0) - (a.spd || 0)) * 100) / 100 };
+};
+UI.statDeltaText = function(delta, opts){
+  if (!delta) return '';
+  const ko = !!(opts && opts.ko);
+  const signed = (n, digits) => (n > 0 ? '+' : n < 0 ? '-' : '') + (digits != null ? Math.abs(n).toFixed(digits) : String(Math.abs(n)));
+  const parts = [];
+  if (delta.atk) parts.push((ko ? '공격 ' : 'ATK ') + signed(delta.atk));
+  if (delta.hp) parts.push((ko ? '체력 ' : 'HP ') + signed(delta.hp));
+  if (delta.spd) parts.push((ko ? '속도 ' : 'SPD ') + signed(delta.spd, 2));
+  return parts.join(' · ');
+};
+UI.evoStage = function(ent){
+  const lv = (ent && ent.lvl) || 1;
+  if (!D.petTierOf) return 0;
+  return D.petTierOf(lv) | 0;
+};
+UI.partySummary = function(g){
+  g = g || D.game || {};
+  const raw = Array.isArray(g.party) ? g.party : [];
+  const party = raw.filter(uid => !D.petByUid || !!D.petByUid(uid));
+  const max = UI.PARTY_MAX;
+  const count = Math.min(max, party.length);
+  return { count: count, max: max, free: Math.max(0, max - count), full: count >= max, leaderUid: party[0] || null, party: party.slice(0, max), text: '동행 ' + count + '/' + max + '마리' };
+};
+
 /* ------------------------------------------------------------------ 토스트 */
 UI.toast = function(text, cls, opts){
   const layer = $('#toastLayer'); if (!layer) return;
@@ -289,13 +331,28 @@ UI.renderBag = function(){
   const partyHtml = g.party.map((uid, i) => { const e = D.petByUid(uid); if (!e) return ''; const d = D.PETS[e.key]; return '<div class="bag-pet on"><img src="' + W.portrait(e.key) + '"><b>' + esc(d.ko) + '</b><small>' + (i === 0 ? '대표' : '파티') + ' · Lv.' + e.lvl + '</small></div>'; }).join('');
   const restHtml = g.captured.filter(c => !g.party.includes(c.uid)).map(e => { const d = D.PETS[e.key]; return '<button type="button" class="bag-pet" data-bag-party="' + e.uid + '"><img src="' + W.portrait(e.key) + '"><b>' + esc(d.ko) + '</b><small>Lv.' + e.lvl + ' · 편성</small></button>'; }).join('') || '<div class="bag-empty">다른 친구들은 도감에서 파티에 넣을 수 있어요.</div>';
   const hg = W.heroGear ? W.heroGear() : null;
+  /* v127: 장착 무기·갑옷 교체 즉시 스탯 변화(+N / -N) — 직전 가방 렌더 스냅샷과 비교 */
+  let heroDeltaHtml = '';
+  if (hg) {
+    try {
+      const st = W.equipState ? W.equipState() : null;
+      const cur = st && st.stats ? { atk: Math.round(st.stats.atk || 0), hp: Math.round(st.stats.hp || 0), spd: Math.round((st.stats.spd || 0) * 100) / 100 }
+        : { atk: Math.round(hg.atk || 0), hp: Math.round(hg.hpMax || 0), spd: Math.round((hg.spd || 0) * 100) / 100 };
+      const snap = UI._bagHeroSnap;
+      if (snap && (snap.atk !== cur.atk || snap.hp !== cur.hp || snap.spd !== cur.spd)) {
+        const dtxt = UI.statDeltaText(UI.statDelta(snap, cur));
+        if (dtxt) heroDeltaHtml = ' <em class="bag-hero-delta" style="font-style:normal;font-weight:800;font-size:11px;color:#0D7A70;background:#E6F5F3;border-radius:8px;padding:1px 6px;margin-left:4px;white-space:nowrap">' + esc(dtxt) + '</em>';
+      }
+      UI._bagHeroSnap = cur;
+    } catch (e) {}
+  }
   /* v70(#52749): 가방 맨 위 낡은 철검 녹색 선 SVG → 3D 무기 아이콘 + 원터치 최적 장착 버튼 */
   const BAG_WPN_3D = { sword: 'assets/icons/chibi/128/sword.png', axe: 'assets/icons/chibi/128/battle_axe.png', staff: 'assets/icons/chibi/128/magic_staff.png', dagger: 'assets/icons/chibi/128/dagger.png', bow: 'assets/icons/chibi/128/crossbow.png' };
   /* 장착 무기 등급(rare/epic/legend/mythic)에 맞는 3D 등급 무기 아이콘 (p1-tiers: sword·wand·crossbow) */
   const BAG_WPN_TIER = { sword: { rare: 'rare-sword', epic: 'epic-sword', legend: 'legendary-sword', mythic: 'mythic-sword' }, staff: { rare: 'rare-wand', epic: 'epic-wand', legend: 'legendary-wand', mythic: 'mythic-wand' }, bow: { rare: 'rare-crossbow', epic: 'epic-crossbow', legend: 'legendary-crossbow', mythic: 'mythic-crossbow' } };
   let wpn3d = BAG_WPN_3D[hg && hg.icon] || BAG_WPN_3D.sword;
   /* v124: 등급별 3D 무기 webp → 모험가 클래스 무기 치비 PNG 1종으로 통일 (그림체 100% 일치) */
-  const heroHtml = hg ? '<div class="bag-sec"><h4>모험가 · 장비</h4><div class="bag-hero"><span class="bh-ico"><img class="bh-wpn-3d" src="' + wpn3d + '" alt="" draggable="false"></span><div class="bh-info"><b>' + hg.ko + ' <em>Lv.' + hg.gearLv + '</em></b><small>' + esc(hg.weapon) + ' · ATK <b>' + hg.atk + '</b> · 사거리 ' + hg.range + 'm</small></div><div class="bh-btns"><button type="button" class="v9-btn small solid" id="bagAutoEquipBtn">' + (UI.icon ? UI.icon('spark') : '') + '최적 장착</button><button type="button" class="v9-btn small" id="bagHeroBtn">' + (UI.icon ? UI.icon('swap') : '') + '변경</button></div></div></div>' : '';
+  const heroHtml = hg ? '<div class="bag-sec"><h4>모험가 · 장비</h4><div class="bag-hero"><span class="bh-ico"><img class="bh-wpn-3d" src="' + wpn3d + '" alt="" draggable="false"></span><div class="bh-info"><b>' + hg.ko + ' <em>Lv.' + hg.gearLv + '</em></b><small>' + esc(hg.weapon) + ' · ATK <b>' + hg.atk + '</b>' + heroDeltaHtml + ' · 사거리 ' + hg.range + 'm</small></div><div class="bh-btns"><button type="button" class="v9-btn small solid" id="bagAutoEquipBtn">' + (UI.icon ? UI.icon('spark') : '') + '최적 장착</button><button type="button" class="v9-btn small" id="bagHeroBtn">' + (UI.icon ? UI.icon('swap') : '') + '변경</button></div></div></div>' : '';
   const a = g.arcade || {};
   body.innerHTML = heroHtml +
     '<div class="bag-sec"><h4>파티 (최대 3)</h4><div class="bag-party">' + partyHtml + '</div></div>' +

@@ -330,18 +330,33 @@ UI.updateHeroStatus = function(){
 const _origRefreshHud = UI.refreshHud;
 UI.refreshHud = function(){ const r = _origRefreshHud.apply(this, arguments); try { UI.updateHeroStatus(); } catch (e) {} return r; };
 
-/* ====================================================================== 7) 펫 상태 · 이름 변경 모달 */
+/* ====================================================================== 7) 펫 상태 · 이름 변경 모달 (v127: 동행 N/3마리 · ATK/HP/SPD · 동행 선택 · 교체 델타) */
+UI._petStatusDelta = null;
 UI.openPetStatus = function(uid){
   const g = D.game; let ent = uid != null ? D.petByUid(+uid) : D.leader();
   if (!ent) { UI.toast('아직 친구가 없어요! 야생 펫에게 간식을 주면 첫 친구가 돼요.', 'warn'); return false; }
-  UI.petStatusUid = ent.uid; UI.renderPetStatus();
+  UI.petStatusUid = ent.uid; UI._petStatusDelta = null; UI.renderPetStatus();
   const m = $('#petStatusModal'); if (m) { m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); }
   nav.push('petStatus', () => UI._rawClosePetStatus());
   try { Sfx().open && Sfx().open(); } catch (e) {}
   return true;
 };
-UI._rawClosePetStatus = function(){ const m = $('#petStatusModal'); if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); } };
+UI._rawClosePetStatus = function(){ const m = $('#petStatusModal'); if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); } UI._petStatusDelta = null; };
 UI.closePetStatus = function(silent){ if (!silent && nav.requestClose('petStatus')) return; UI._rawClosePetStatus(); };
+
+/* v127: 펫 상태 모달 헬퍼 — 코어 스탯(ATK/HP/SPD)과 대표 교체 델타(+N / -N) */
+function psCore(ent){ try { if (UI.petCoreStats) return UI.petCoreStats(ent); } catch (e) {} return ent ? { atk: D.petAtk(ent), hp: D.petMaxHp(ent), spd: D.petSpeed(ent) } : { atk: 0, hp: 0, spd: 0 }; }
+function psLeaderCore(){ const le = D.leader ? D.leader() : null; return psCore(le); }
+function psDeltaOf(before, after){
+  try { const d = UI.statDelta(before, after); const text = UI.statDeltaText(d); return { d: d, text: text, sum: (d.atk || 0) + (d.hp || 0) + (d.spd || 0) * 100 }; } catch (e) { return { d: { atk: 0, hp: 0, spd: 0 }, text: '', sum: 0 }; }
+}
+function psAfterChange(msg){
+  try { D.save && D.save(); } catch (e) {}
+  UI.renderPetStatus();
+  try { UI.refreshHud && UI.refreshHud(); } catch (e) {}
+  if (D.app && D.app.mode === 'field' && W.spawnPartyPets) { try { W.spawnPartyPets(); } catch (e) {} }
+  if (msg) UI.toast(msg, 'good');
+}
 UI.renderPetStatus = function(){
   const g = D.game; const ent = D.petByUid(UI.petStatusUid) || D.leader(); if (!ent) return;
   const def = D.PETS[ent.key]; const rar = D.RARITY[def.rarity]; const au = D.AURA[ent.aura || 'none']; const el = D.ELEM[def.elem];
@@ -349,34 +364,147 @@ UI.renderPetStatus = function(){
   const body = $('#petStatusBody'); if (!body) return;
   const need = D.xpNeed(ent.lvl); const isLeader = g.party[0] === ent.uid; const inParty = g.party.includes(ent.uid);
   const sig = D.signatureOf ? D.signatureOf(ent) : null;
+  const st = psCore(ent); const evo = UI.evoStage ? UI.evoStage(ent) : 0;
+  const sum = UI.partySummary ? UI.partySummary(g) : { count: g.party.length, max: 3, free: Math.max(0, 3 - g.party.length), full: g.party.length >= 3, leaderUid: g.party[0], party: g.party.slice(0, 3) };
+  const leadUid = sum.leaderUid; const leadCore = psLeaderCore();
+  const delta = UI._petStatusDelta;
+  const fmtSpd = UI.fmtSpd || function(v){ return (+v).toFixed(2) + '×'; };
+  const nameOf = function(e){ return D.petName ? D.petName(e) : ((D.PETS[e.key] || {}).ko || ''); };
+
+  /* 동행 슬롯 3칸 — 상단 1줄(동행 N/3마리) + 탭해서 그 펫 선택 */
+  let slotsHtml = '';
+  for (let i = 0; i < sum.max; i++) {
+    const uid = sum.party[i]; const e = uid ? D.petByUid(uid) : null;
+    if (e) {
+      const on = e.uid === ent.uid;
+      slotsHtml += '<button type="button" class="ps-slot' + (i === 0 ? ' leader' : '') + (on ? ' sel' : '') + '" data-ps-slot="' + e.uid + '" aria-pressed="' + (on ? 'true' : 'false') + '" style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px;border:0;border-radius:12px;cursor:pointer;background:' + (on ? '#E6F5F3' : '#FAF8F4') + ';box-shadow:' + (on ? 'inset 0 0 0 2px #109386' : 'none') + ';color:#2F3D3B">' +
+        '<img src="' + W.portrait(e.key) + '" alt="" draggable="false" style="width:34px;height:34px;object-fit:contain">' +
+        '<b style="font-size:11px;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(nameOf(e)) + '</b>' +
+        '<small style="font-size:10px;font-weight:800;color:' + (i === 0 ? '#0D7A70' : '#6E787C') + '">' + (i === 0 ? '대표' : '동행') + (on ? ' · 선택' : '') + '</small></button>';
+    } else {
+      slotsHtml += '<div class="ps-slot empty" style="flex:1 1 0;min-width:0;min-height:76px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#FAF8F4;color:#9AA3A6;font-size:11px;font-weight:800">＋ 빈 자리</div>';
+    }
+  }
+  /* 보유 친구 목록 — 동행 우선 → 레벨 높은 순. 탭=선택, [동행]=원터치 편성/교체 */
+  const partyIdx = function(uid){ return sum.party.indexOf(uid); };
+  const list = (g.captured || []).slice().sort(function(a, b){
+    const pa = partyIdx(a.uid), pb = partyIdx(b.uid);
+    if (pa >= 0 && pb >= 0) return pa - pb;
+    if (pa >= 0) return -1; if (pb >= 0) return 1;
+    return (b.lvl || 1) - (a.lvl || 1) || a.uid - b.uid;
+  });
+  let listHtml = '';
+  list.forEach(function(c){
+    const d = D.PETS[c.key]; if (!d) return;
+    const cs = psCore(c); const isSel = c.uid === ent.uid; const inP = partyIdx(c.uid) >= 0; const isL = c.uid === leadUid;
+    const cevo = UI.evoStage ? UI.evoStage(c) : 0;
+    let dHtml = '';
+    if (c.uid !== leadUid) {
+      const dd = psDeltaOf(leadCore, cs);
+      if (dd.text) dHtml = '<small style="font-size:10px;font-weight:800;color:' + (dd.sum > 0 ? '#0D7A70' : '#B0453A') + '">대표 대비 ' + esc(dd.text) + '</small>';
+    }
+    listHtml += '<div class="ps-item' + (isSel ? ' sel' : '') + (inP ? ' in' : '') + '" style="display:flex;align-items:center;gap:6px;padding:6px;border-radius:12px;background:' + (isSel ? '#E6F5F3' : '#FAF8F4') + '">' +
+      '<button type="button" class="ps-item-main" data-ps-pick="' + c.uid + '" aria-pressed="' + (isSel ? 'true' : 'false') + '" style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:0;background:transparent;padding:0;text-align:left;cursor:pointer;color:#232B2E">' +
+        '<img src="' + W.portrait(c.key) + '" alt="" draggable="false" style="width:36px;height:36px;flex:none;object-fit:contain">' +
+        '<span style="min-width:0;flex:1;display:flex;flex-direction:column;gap:1px">' +
+          '<b style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(nameOf(c)) + (isL ? ' <em style="font-style:normal;font-size:10px;color:#0D7A70;background:#D6EEEA;border-radius:999px;padding:1px 5px">대표</em>' : '') + (inP && !isL ? ' <em style="font-style:normal;font-size:10px;color:#6E787C;background:#ECE7DF;border-radius:999px;padding:1px 5px">동행</em>' : '') + '</b>' +
+          '<small style="font-size:11px;color:#6E787C;font-weight:800">Lv.' + c.lvl + ' · 진화 ' + cevo + '단계 · ATK ' + cs.atk + ' · HP ' + cs.hp + ' · SPD ' + fmtSpd(cs.spd) + '</small>' +
+          dHtml +
+        '</span></button>' +
+      '<button type="button" class="ps-item-act' + (inP ? ' on' : '') + '" data-ps-quick="' + c.uid + '" aria-pressed="' + (inP ? 'true' : 'false') + '" style="flex:none;min-height:34px;padding:0 10px;border:0;border-radius:10px;font-weight:800;font-size:11px;cursor:pointer;white-space:nowrap;background:' + (inP ? '#E6F5F3' : '#0F766E') + ';color:' + (inP ? '#0D7A70' : '#FAF8F4') + '">' + (inP ? '동행 중' : (sum.full ? '교체' : '동행')) + '</button></div>';
+  });
+
+  let deltaHtml = '';
+  if (delta) {
+    if (delta.text) deltaHtml = '<em class="ps-delta" style="margin-left:auto;font-style:normal;font-weight:900;font-size:11px;border-radius:999px;padding:2px 7px;white-space:nowrap;background:' + (delta.up ? '#D6EEEA' : '#FBE9E6') + ';color:' + (delta.up ? '#0D7A70' : '#B0453A') + '">' + (delta.up ? '▲ ' : '▼ ') + esc(delta.text) + '</em>';
+    else deltaHtml = '<em class="ps-delta" style="margin-left:auto;font-style:normal;font-weight:800;font-size:11px;border-radius:999px;padding:2px 7px;white-space:nowrap;background:#ECE7DF;color:#6E787C">스탯 변화 없음</em>';
+  }
+
   body.innerHTML =
+    '<div class="ps-party" style="background:#F1EDE6;border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px">' +
+      '<div class="ps-party-head" style="display:flex;align-items:center;gap:6px;font-size:12px;color:#6E787C;font-weight:800;min-width:0">' +
+        '<b style="color:#232B2E;font-size:13px;font-weight:900;white-space:nowrap">동행 <em style="font-style:normal;color:#0D7A70">' + sum.count + '/' + sum.max + '마리</em></b>' +
+        '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (sum.full ? '가득 참' : '빈 자리 ' + sum.free) + ' · 탭해 선택</span>' + deltaHtml +
+      '</div>' +
+      '<div class="ps-slots" style="display:flex;gap:6px">' + slotsHtml + '</div>' +
+    '</div>' +
     '<div class="ps-hero"><div class="ps-face" style="border-color:' + rar.color + '"><img src="' + W.portrait(ent.key) + '" alt="' + esc(def.ko) + '"></div>' +
-      '<div class="ps-info"><b>' + esc(D.petName(ent)) + ' <em>Lv.' + ent.lvl + '</em></b><small>' + esc(def.ko) + (D.petName(ent) !== def.ko ? ' (원래 이름)' : '') + ' · ' + esc(def.role) + '</small>' +
+      '<div class="ps-info"><b>' + esc(nameOf(ent)) + ' <em>Lv.' + ent.lvl + '</em></b><small>' + esc(def.ko) + (nameOf(ent) !== def.ko ? ' (원래 이름)' : '') + ' · ' + esc(def.role) + ' · 진화 ' + evo + '단계</small>' +
       '<span class="ps-aura" style="color:' + au.hex + '">' + au.ko + ' (Tier ' + au.tier + ')</span></div></div>' +
-    '<div class="ps-bars"><div class="ps-row"><span>체력</span><div class="ps-bar hp"><i style="width:' + Math.round(clamp(D.petMaxHp(ent), 0, 999) / 999 * 100) + '%"></i></div><b>' + D.petMaxHp(ent) + '</b></div>' +
-      '<div class="ps-row"><span>공격력</span><div class="ps-bar atk"><i style="width:' + Math.round(D.petAtk(ent) / 120 * 100) + '%"></i></div><b>' + D.petAtk(ent) + '</b></div>' +
-      '<div class="ps-row"><span>경험치</span><div class="ps-bar xp"><i style="width:' + Math.min(100, Math.round(ent.xp / need * 100)) + '%"></i></div><b>' + ent.xp + '/' + need + '</b></div></div>' +
-    '<div class="ps-rename"><label for="petNameInput">이름 변경</label><div><input id="petNameInput" type="text" maxlength="12" placeholder="' + esc(def.ko) + '" value="' + esc(D.petName(ent)) + '" autocomplete="off"><button type="button" id="petNameSave" class="cp-btn small">저장</button></div></div>' +
+    '<div class="ps-stats" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">' +
+      '<div class="ps-stat atk" style="background:#F1EDE6;border-radius:12px;padding:7px 6px;text-align:center"><small style="display:block;font-size:10px;font-weight:800;color:#6E787C;letter-spacing:.04em">ATK</small><b style="font-size:16px;font-weight:900;color:#232B2E">' + st.atk + '</b></div>' +
+      '<div class="ps-stat hp" style="background:#F1EDE6;border-radius:12px;padding:7px 6px;text-align:center"><small style="display:block;font-size:10px;font-weight:800;color:#6E787C;letter-spacing:.04em">HP</small><b style="font-size:16px;font-weight:900;color:#232B2E">' + st.hp + '</b></div>' +
+      '<div class="ps-stat spd" style="background:#F1EDE6;border-radius:12px;padding:7px 6px;text-align:center"><small style="display:block;font-size:10px;font-weight:800;color:#6E787C;letter-spacing:.04em">SPD</small><b style="font-size:16px;font-weight:900;color:#232B2E">' + fmtSpd(st.spd) + '</b></div>' +
+    '</div>' +
+    '<div class="ps-bars"><div class="ps-row"><span>경험치</span><div class="ps-bar xp"><i style="width:' + Math.min(100, Math.round(ent.xp / Math.max(1, need) * 100)) + '%"></i></div><b>' + ent.xp + '/' + need + '</b></div></div>' +
+    '<div class="ps-rename"><label for="petNameInput">이름 변경</label><div><input id="petNameInput" type="text" maxlength="12" placeholder="' + esc(def.ko) + '" value="' + esc(nameOf(ent)) + '" autocomplete="off"><button type="button" id="petNameSave" class="cp-btn small">저장</button></div></div>' +
     (sig ? '<div class="ps-sig">필살기 · <b>' + esc(sig.name) + '</b>' + (sig.unlocked ? ' 해금!' : ' (진화 Lv.5 해금)') + '</div>' : '') +
-    '<div class="ps-btns"><button type="button" class="cd-btn' + (isLeader ? ' on' : '') + '" id="psLeader">' + (isLeader ? '★ 대표 펫' : '☆ 대표 펫 지정') + '</button>' +
-      '<button type="button" class="cd-btn' + (inParty ? ' on' : '') + '" id="psParty">' + (inParty ? '🐾 파티 편성됨' : '🐾 파티 편성') + '</button>' +
+    '<div class="ps-btns"><button type="button" class="cd-btn' + (isLeader ? ' on' : '') + '" id="psLeader">' + (isLeader ? '★ 대표 펫' : '☆ 대표 지정') + '</button>' +
+      '<button type="button" class="cd-btn' + (inParty ? ' on' : '') + '" id="psParty">' + (inParty ? '🐾 동행 해제' : '🐾 동행 편성') + '</button>' +
       '<button type="button" class="cd-btn" id="psTreat"' + (g.treats <= 0 ? ' disabled' : '') + '>진화 사탕 · ' + g.treats + '</button>' +
-      ((g.evoGold || 0) > 0 ? '<button type="button" class="cd-btn gold" id="psGoldTreat">황금 진화 사탕 · ' + g.evoGold + '</button>' : '') + '</div>';
+      ((g.evoGold || 0) > 0 ? '<button type="button" class="cd-btn gold" id="psGoldTreat">황금 진화 사탕 · ' + g.evoGold + '</button>' : '') + '</div>' +
+    '<div class="ps-list-head" style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:2px"><b style="font-size:13px;font-weight:900;color:#232B2E">동행 선택 · 보유 ' + list.length + '마리</b><span style="font-size:11px;color:#6E787C;font-weight:700">탭=선택 · [동행]=원터치 교체</span></div>' +
+    '<div class="ps-list" style="display:flex;flex-direction:column;gap:5px">' + listHtml + '</div>';
 };
 $('#petStatusClose') && $('#petStatusClose').addEventListener('click', () => { sfxClick(); UI.closePetStatus(); });
 $('#petStatusModal') && $('#petStatusModal').addEventListener('pointerdown', (e) => { if (e.target === $('#petStatusModal')) UI.closePetStatus(); });
 $('#petStatusBody') && $('#petStatusBody').addEventListener('click', (e) => {
   const uid = UI.petStatusUid; const ent = D.petByUid(uid); if (!ent) return;
-  if (e.target.closest('#petNameSave')) {
+  const t = e.target;
+  if (t.closest('#petNameSave')) {
     const inp = $('#petNameInput'); const r = D.renamePet(uid, inp ? inp.value : '');
     sfxClick(); UI.toast('이름이 「' + r.name + '」로 바뀌었어요!', 'good'); UI.renderPetStatus(); UI.refreshHud(); UI.updateLabelsAfterRename && 0;
-  } else if (e.target.closest('#psLeader')) { D.setLeader(uid); sfxClick(); UI.toast('「' + D.petName(ent) + '」가 대표 펫이 되었어요!', 'good'); UI.renderPetStatus(); UI.refreshHud(); if (D.app.mode === 'field') W.spawnPartyPets(); }
-  else if (e.target.closest('#psParty')) { const ok = D.toggleParty(uid); if (!ok && !D.game.party.includes(uid)) UI.toast('파티는 최대 3마리까지예요.', 'warn'); sfxClick(); UI.renderPetStatus(); UI.refreshHud(); if (D.app.mode === 'field') W.spawnPartyPets(); }
-  else if (e.target.closest('#psTreat') || e.target.closest('#psGoldTreat')) {
-    const golden = !!e.target.closest('#psGoldTreat'); const r = D.useTreat(uid, golden);
+  } else if (t.closest('#psLeader')) {
+    const before = psLeaderCore(); D.setLeader(uid); sfxClick();
+    const dd = psDeltaOf(before, psLeaderCore());
+    UI._petStatusDelta = { text: dd.text, up: dd.sum > 0 };
+    psAfterChange('「' + (D.petName(ent)) + '」 대표 펫 교체!' + (dd.text ? ' · ' + dd.text : ''));
+  }
+  else if (t.closest('#psParty')) {
+    const before = psLeaderCore(); const was = D.game.party.includes(uid);
+    const ok = D.toggleParty(uid);
+    if (!ok && !D.game.party.includes(uid)) { UI.toast('동행은 최대 ' + (UI.PARTY_MAX || 3) + '마리까지예요. 아래 [교체]로 바로 바꿀 수 있어요.', 'warn'); return; }
+    sfxClick();
+    const sum2 = UI.partySummary ? UI.partySummary(D.game) : { count: D.game.party.length, max: 3 };
+    const dd = psDeltaOf(before, psLeaderCore());
+    UI._petStatusDelta = dd.text ? { text: dd.text, up: dd.sum > 0 } : null;
+    psAfterChange('「' + D.petName(ent) + '」 ' + (was ? '동행 해제' : '동행 합류') + ' (' + sum2.count + '/' + sum2.max + '마리)' + (dd.text ? ' · ' + dd.text : ''));
+  }
+  else if (t.closest('#psTreat') || t.closest('#psGoldTreat')) {
+    const golden = !!t.closest('#psGoldTreat'); const r = D.useTreat(uid, golden);
     if (r.ok) { sfxClick(); const ev = r.evo || {}; if (ev.lvTierUp || ev.moveUnlocked || ev.auraUp) { UI.evoFlash(); UI.toast('진화! 「' + D.petName(ent) + '」 Lv.' + r.lvl + (ev.moveUnlocked ? ' · 필살기 「' + ev.moveName + '」 해금!' : ''), 'good'); D.advanceStory('cafe'); try { Sfx().forgeSuccess && Sfx().forgeSuccess(); } catch (er) {} } else UI.toast('진화 사탕 냠냠! Lv.' + r.lvl, 'good'); }
     else UI.toast(r.reason === 'max' ? '이미 최고 레벨이에요!' : '진화 사탕이 부족해요.', 'warn');
-    UI.renderPetStatus(); UI.refreshHud(); if (D.app.mode === 'field') W.spawnPartyPets();
+    UI._petStatusDelta = null;
+    psAfterChange('');
+  }
+  else if (t.closest('[data-ps-slot]') || t.closest('[data-ps-pick]')) {
+    const el2 = t.closest('[data-ps-slot]') || t.closest('[data-ps-pick]');
+    const u2 = +(el2.getAttribute(el2.hasAttribute('data-ps-slot') ? 'data-ps-slot' : 'data-ps-pick'));
+    if (u2 && D.petByUid(u2)) { UI.petStatusUid = u2; UI._petStatusDelta = null; sfxClick(); UI.renderPetStatus(); }
+  }
+  else if (t.closest('[data-ps-quick]')) {
+    const u2 = +t.closest('[data-ps-quick]').getAttribute('data-ps-quick'); const c = D.petByUid(u2); if (!c) return;
+    const g2 = D.game; const was = g2.party.includes(u2); const before = psLeaderCore();
+    if (was) {
+      if (g2.party.length <= 1) { UI.toast('마지막 동행은 해제할 수 없어요.', 'warn'); return; }
+      D.toggleParty(u2); sfxClick();
+      const sum2 = UI.partySummary ? UI.partySummary(g2) : { count: g2.party.length, max: 3 };
+      const dd = psDeltaOf(before, psLeaderCore());
+      UI._petStatusDelta = dd.text ? { text: dd.text, up: dd.sum > 0 } : null;
+      psAfterChange('「' + D.petName(c) + '」 동행 해제 (' + sum2.count + '/' + sum2.max + '마리)' + (dd.text ? ' · ' + dd.text : ''));
+    } else {
+      const sum0 = UI.partySummary ? UI.partySummary(g2) : { count: g2.party.length, max: 3 };
+      let outEnt = null;
+      if (sum0.full) { const outUid = g2.party[sum0.max - 1]; outEnt = D.petByUid(outUid); if (outUid) D.toggleParty(outUid); }
+      const ok = D.toggleParty(u2);
+      if (!ok) { UI.toast('동행 교체에 실패했어요.', 'warn'); UI.renderPetStatus(); return; }
+      sfxClick();
+      const sum2 = UI.partySummary ? UI.partySummary(g2) : { count: g2.party.length, max: 3 };
+      const dd = psDeltaOf(before, psLeaderCore());
+      UI._petStatusDelta = dd.text ? { text: dd.text, up: dd.sum > 0 } : null;
+      if (outEnt) psAfterChange('동행 교체! 「' + D.petName(outEnt) + '」 나가고 「' + D.petName(c) + '」 합류 (' + sum2.count + '/' + sum2.max + '마리)' + (dd.text ? ' · ' + dd.text : ''));
+      else psAfterChange('「' + D.petName(c) + '」 동행 합류 (' + sum2.count + '/' + sum2.max + '마리)');
+    }
   }
 });
 

@@ -388,6 +388,13 @@ function bagToast(text){
     clearTimeout(el._t); el._t = setTimeout(() => { el.classList.remove('on'); }, 4000);
   } catch (e) {}
 }
+/* v127: 장비 교체 즉시 스탯 변화(+N / -N) — ATK · DEF · HP · SPD */
+function eqDeltaText(b0, a0){
+  b0 = b0 || {}; a0 = a0 || {}; const p = [];
+  const s = function(lab, k, digits){ const raw = (a0[k] || 0) - (b0[k] || 0); const d = digits ? Math.round(raw * 100) / 100 : Math.round(raw); if (!d) return; const v = digits ? Math.abs(d).toFixed(digits) : String(Math.abs(d)); p.push(lab + ' ' + (d > 0 ? '+' : '-') + v); };
+  s('ATK', 'atk'); s('DEF', 'def'); s('HP', 'hp'); s('SPD', 'spd', 2);
+  return p.join(' · ');
+}
 document.addEventListener('click', (e) => {
   const t = e.target; if (!t || !t.closest) return;
   const tab = t.closest('[data-bag-tab]'); if (tab) { UI._bagTab = tab.getAttribute('data-bag-tab') === 'equip' ? 'equip' : 'items'; try { Sfx().uiSelect && Sfx().uiSelect(); } catch (er) {} UI.renderBag(); return; }
@@ -404,15 +411,16 @@ document.addEventListener('click', (e) => {
   if (t.closest('[data-eq-alloff]')) { const r = W.unequipAll(); if (r && r.ok) UI.toast('장비 전체 해제! 무기·보조 장비·갑옷을 벗었어요 (ATK ' + r.stats.atk + ' · DEF ' + r.stats.def + ')', 'good'); UI.renderBag(); UI.refreshHud && UI.refreshHud(); return; }
   const tg = t.closest('[data-eq-toggle]'); if (tg) {
     const id = tg.getAttribute('data-eq-toggle'); const st = W.equipState(); const e = D.EQUIPS_BY_ID[id];
-    if (e.slot === 'armor') { const on = !st.armorOn; const r = W.setArmorOn(on); if (r && r.ok) UI.toast(on ? '여행자 튜닉 착용! 방어 ' + r.stats.def : '갑옷 해제 · 가벼운 기본 옷 차림 (방어 ' + r.stats.def + ')', 'good'); UI.renderBag(); UI.refreshHud && UI.refreshHud(); return; }
+    const b0 = Object.assign({}, st.stats);
+    if (e.slot === 'armor') { const on = !st.armorOn; const r = W.setArmorOn(on); if (r && r.ok) { const dd = eqDeltaText(b0, r.stats); UI.toast((on ? '여행자 튜닉 착용! 방어 ' + r.stats.def : '갑옷 해제 · 가벼운 기본 옷 차림 (방어 ' + r.stats.def + ')') + (dd ? ' · ' + dd : ''), 'good'); } UI.renderBag(); UI.refreshHud && UI.refreshHud(); return; }
     const wasOn = st.equip[e.slot] === id;
     const r = wasOn ? W.unequipItem(e.slot) : W.equipItem(id);
-    if (r && r.ok) { UI.toast(wasOn ? (e.slot === 'weapon' ? e.ko + ' 해제 · 맨손 (ATK ' + r.stats.atk + ')' : e.ko + ' 해제 · 왼손 비움 (방어 ' + r.stats.def + ')') : e.ko + ' 장착! ATK ' + r.stats.atk, 'good'); } else if (r && r.reason === 'locked') UI.toast('먼저 구매해야 해요 (코인 ' + e.cost + ')', 'warn');
+    if (r && r.ok) { const dd = eqDeltaText(b0, r.stats); UI.toast((wasOn ? (e.slot === 'weapon' ? e.ko + ' 해제 · 맨손 (ATK ' + r.stats.atk + ')' : e.ko + ' 해제 · 왼손 비움 (방어 ' + r.stats.def + ')') : e.ko + ' 장착! ATK ' + r.stats.atk) + (dd ? ' · ' + dd : ''), 'good'); } else if (r && r.reason === 'locked') UI.toast('먼저 구매해야 해요 (코인 ' + e.cost + ')', 'warn');
     UI.renderBag(); UI.refreshHud && UI.refreshHud(); return;
   }
   const arTg = t.closest('[data-armor-toggle]'); if (arTg) {
-    const st = W.equipState(); const on = !st.armorOn; const r = W.setArmorOn(on);
-    if (r && r.ok) UI.toast(on ? '여행자 튜닉 착용! 방어 ' + r.stats.def : '갑옷 해제 · 가벼운 기본 옷 차림 (방어 ' + r.stats.def + ')', 'good');
+    const st = W.equipState(); const on = !st.armorOn; const b0 = Object.assign({}, st.stats); const r = W.setArmorOn(on);
+    if (r && r.ok) { const dd = eqDeltaText(b0, r.stats); UI.toast((on ? '여행자 튜닉 착용! 방어 ' + r.stats.def : '갑옷 해제 · 가벼운 기본 옷 차림 (방어 ' + r.stats.def + ')') + (dd ? ' · ' + dd : ''), 'good'); }
     UI.renderBag(); UI.refreshHud && UI.refreshHud(); return;
   }
   const by = t.closest('[data-eq-buy]'); if (by) {
