@@ -629,6 +629,52 @@ Object.keys(playExpect).forEach(gid => {
   const mEl = doc.getElementById('v101Roadmap'); mEl.classList.remove('open'); mEl.setAttribute('aria-hidden', 'true');
 }
 
+/* ---------- 12) v128 허브·지도 5게임 문구/수치 불일치 교정 ---------- */
+{
+  D.UI.arcade.renderHub();
+  const hb = doc.getElementById('arcadeBody');
+  /* (1) 서바이벌 모드 시간 — 정규 = 600초(10분), 15분 표기 금지 */
+  const svModes = [...hb.querySelectorAll('.arc-card[data-game="survival"] [data-sv-mode]')];
+  eq(svModes.length, 3, 'v128: survival 3 mode buttons');
+  eq(svModes.map(b => b.textContent.trim()).join('|'), '3분 빠른 판|10분 정규|무한 모드', 'v128: survival mode labels (regular = 10분 정규)');
+  ok(hb.innerHTML.indexOf('15분') < 0, 'v128: no stale 15분 label anywhere in hub');
+  /* 서바이벌은 3분·10분·무한 3모드 — 한 모드 이름('무한 생존')을 게임 전체 태그로 쓰지 않는다 */
+  eq(hb.querySelector('.arc-card[data-game="survival"] .v98-qtag').textContent.trim(), '3분·10분·무한', 'v128: survival hub tag shows all 3 modes');
+  /* (2) 카드 소개문 = 실제 규칙 */
+  const descOf = gid => hb.querySelector('.arc-card[data-game="' + gid + '"] .v98-desc').textContent;
+  ok(/AI 라이벌 9마리/.test(descOf('aqua')) && /FRENZY 6초/.test(descOf('aqua')) && !/60초마다|8마리/.test(descOf('aqua')), 'v128: aqua desc = 9 rivals + combo-gauge FRENZY 6s (no stale 60s/8 rivals)');
+  ok(/5개는 무지개 간식/.test(descOf('match3')) && /2×2는 프로펠러/.test(descOf('match3')), 'v128: match3 desc includes 2×2 propeller rule');
+  ok(/4종 아이템/.test(descOf('tileking')) && !/3종/.test(descOf('tileking')), 'v128: tileking desc = 4 tools (undo/wand/shuffle/raise)');
+  const storyOf = gid => (hb.querySelector('.arc-card[data-game="' + gid + '"] .v117-theme-tx p') || { textContent: '' }).textContent;
+  ok(/라이벌 9마리/.test(storyOf('aqua')) && !/8마리/.test(storyOf('aqua')), 'v128: aqua hub story = 9 rivals (no stale 8)');
+  /* (3) 30단계 이후 무한 연속 진행: 별/클리어는 1~30단계만 세어 90·30 상한, 최고·다음 단계는 허브와 지도가 1:1 */
+  const agR = D.game.arcade.games.rush;
+  const saveStars = agR.stars, saveBest = agR.best;
+  agR.stars = {}; for (let n = 1; n <= 33; n++) agR.stars[n] = 3; agR.best = 33;
+  D.UI.arcade.renderHub();
+  const rc = doc.querySelector('#arcadeBody .arc-card[data-game="rush"]');
+  eq(rc.querySelector('.v98-thumb-stars').textContent.trim(), '★ 90', 'v128: hub thumb star badge capped at 90 (ignores stage 31+)');
+  ok(/★ 90\/90/.test(rc.querySelector('.v98-chips').textContent), 'v128: hub star chip = ★ 90/90 (not 99/90)');
+  ok(/30\/30 클리어/.test(rc.querySelector('.v117-theme-tx small').textContent), 'v128: hub route sub = 30/30 클리어 (not 33/30)');
+  ok(/최고 33단계/.test(rc.querySelector('.v120-selhead').textContent), 'v128: hub record = 최고 33단계');
+  eq(rc.querySelector('.v98-play').getAttribute('data-stage'), '34', 'v128: hub play continues to stage 34 after 33');
+  const out33 = V101.roadmapHtml('rush');
+  ok(/<b>90<\/b>\/90/.test(out33.html), 'v128: roadmap star total capped 90/90');
+  ok(/최고 <b>33<\/b>단계/.test(out33.html), 'v128: roadmap record = 최고 33단계 (same as hub, not clamped 30)');
+  ok(/data-rm-go="34" data-rm-stage="34"/.test(out33.html) && /34단계 계속!/.test(out33.html), 'v128: roadmap footer continues to 34단계 계속! (same as hub)');
+  eq(out33.next, 34, 'v128: roadmap next = 34');
+  /* 정확히 30단계까지 클리어 → 허브·지도 모두 31단계 계속 */
+  agR.stars = {}; for (let n = 1; n <= 30; n++) agR.stars[n] = 3; agR.best = 30;
+  D.UI.arcade.renderHub();
+  const rc30 = doc.querySelector('#arcadeBody .arc-card[data-game="rush"]');
+  eq(rc30.querySelector('.v98-play').getAttribute('data-stage'), '31', 'v128: hub play continues to stage 31 after clearing 30');
+  ok(/★ 90\/90/.test(rc30.querySelector('.v98-chips').textContent) && /30\/30 클리어/.test(rc30.querySelector('.v117-theme-tx small').textContent), 'v128: 30 cleared = 90/90 · 30/30');
+  const out30 = V101.roadmapHtml('rush');
+  ok(/data-rm-go="31" data-rm-stage="31"/.test(out30.html) && /31단계 계속!/.test(out30.html), 'v128: roadmap footer 31단계 계속! after clearing 30');
+  agR.stars = saveStars; agR.best = saveBest;
+  D.UI.arcade.renderHub();
+}
+
 /* ---------- 결과 ---------- */
 console.log('PASS ' + passes + ' · FAIL ' + fails.length);
 if (fails.length) { fails.slice(0, 40).forEach(f => console.log('  ✗ ' + f)); process.exitCode = 1; }

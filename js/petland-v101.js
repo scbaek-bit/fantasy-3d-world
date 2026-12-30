@@ -461,9 +461,18 @@ function roadmapHtml(gid){
   const totalClears = D.arcadeCounter ? D.arcadeCounter(gid) : Object.keys(stars).filter(k => (stars[k] || 0) > 0).length;
   const L = RMV.layout(gid, stars, ag.best || 0);
   const G = RMV.GEO, TH = L.theme, deep = TH.deep || '#14532D';
-  const starTotal = L.starTotal, best = L.best, curStage = L.curStage, nextStage = L.nextStage;
+  const starTotal = L.starTotal, curStage = L.curStage, nextStage = L.nextStage;
+  /* v128: 지도 아래 [플레이] 목표 단계를 허브 [바로 플레이]와 1:1 통일 — v84 로 30단계 이후("계속")도 도전한다.
+     · 30단계 이하: nextStage 그대로 'N단계 플레이!'
+     · 30단계 이상(모두 클리어): 허브와 같은 best+1 'N단계 계속!' · 배지의 챕터도 5판 단위 6바이옴 순환 규칙(RUSH/타일/서바이벌과 동일)으로 계산 */
+  const bestRealDisp = Math.max(0, L.bestReal || 0);
+  const cont30 = bestRealDisp >= 30;
+  const playNext = cont30 ? bestRealDisp + 1 : nextStage;
+  const playLbl = cont30 ? (playNext + '단계 계속!') : (nextStage + '단계 플레이!');
   const VW = L.VW, VH = L.VH;
   const curCh = Math.max(0, Math.min(5, Math.floor((curStage - 1) / G.NPCH))), curBiome = RMV.biome(curCh, gid);
+  const headCh = cont30 ? (Math.floor((playNext - 1) / G.NPCH) % 6) : curCh;
+  const headBiome = RMV.biome(headCh, gid);
   let defs = '<defs>' +
     L.chapters.map(c => '<radialGradient id="v117NodeGlow' + c.i + '" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="' + c.biome.glow + '" stop-opacity=".98"/><stop offset="58%" stop-color="' + c.biome.glow + '" stop-opacity=".6"/><stop offset="100%" stop-color="' + c.biome.glow + '" stop-opacity="0"/></radialGradient>').join('') +
     '<linearGradient id="v117Shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF7" stop-opacity=".42"/><stop offset="0.2" stop-color="#FFFDF7" stop-opacity="0"/><stop offset="0.74" stop-color="#0B1E22" stop-opacity="0"/><stop offset="1" stop-color="#0B1E22" stop-opacity=".22"/></linearGradient>' +
@@ -594,12 +603,12 @@ function roadmapHtml(gid){
   const RM_ICO = { star: 'assets/artpack/suika/star.webp', trophy: 'assets/icons/chibi/128/trophy.png', candy: 'assets/icons/chibi/128/evo_candy.png' };
   const rico = (k) => '<span class="ico rm-ic rm-ic-' + k + '" aria-hidden="true"><img src="' + RM_ICO[k] + '?v=127" alt="" draggable="false"></span>';
   const body = '<div class="v101-rm-top">' +
-    '<div class="v101-rm-badge"><b>' + esc(meta.short || def.ko) + '</b><span>' + esc(curBiome.ko) + ' · ' + curStage + '단계 도전 중</span></div>' +
-    '<div class="v101-rm-stats"><span>' + rico('star') + ' <b>' + starTotal + '</b>/90</span><span>' + rico('trophy') + ' 최고 <b>' + best + '</b>단계</span><span>' + rico('candy') + ' ' + esc(def.counterKo || '클리어') + ' <b>' + totalClears + '</b></span></div></div>' +
+    '<div class="v101-rm-badge"><b>' + esc(meta.short || def.ko) + '</b><span>' + esc(headBiome.ko) + ' · ' + playNext + '단계 도전 중</span></div>' +
+    '<div class="v101-rm-stats"><span>' + rico('star') + ' <b>' + starTotal + '</b>/90</span><span>' + rico('trophy') + ' 최고 <b>' + bestRealDisp + '</b>단계</span><span>' + rico('candy') + ' ' + esc(def.counterKo || '클리어') + ' <b>' + totalClears + '</b></span></div></div>' +
     '<div class="v101-rm-map v117-rm-map">' + svg + '</div>' +
-    '<div class="v101-rm-foot"><button type="button" class="v101-rm-play" data-rm-go="' + nextStage + '" data-rm-stage="' + nextStage + '">' + UI.icon('gamepad') + ' ' + nextStage + '단계 플레이!</button></div>';
+    '<div class="v101-rm-foot"><button type="button" class="v101-rm-play" data-rm-go="' + playNext + '" data-rm-stage="' + playNext + '">' + UI.icon('gamepad') + ' ' + playLbl + '</button></div>';
   const pPrev = L.nodes[Math.max(0, nextStage - 2)], p0 = L.nodes[nextStage - 1];
-  return { html: body, next: nextStage, petFrom: pPrev, petTo: p0, petX: mk.x, petY: mk.y, hero: { cls: heroCls, x: mk.x, y: mk.y, from: mkFrom, clr: mk.clr }, vh: VH, layout: L };
+  return { html: body, next: playNext, petFrom: pPrev, petTo: p0, petX: mk.x, petY: mk.y, hero: { cls: heroCls, x: mk.x, y: mk.y, from: mkFrom, clr: mk.clr }, vh: VH, layout: L };
 }
 V101.roadmapHtml = roadmapHtml;
 V101.roadmapModel = function(gid, stars, best){ return RMV.layout(gid, stars, best); };
