@@ -356,6 +356,57 @@ function injectV127Match3Style(){
   } catch (e) {}
 }
 
+/* ---------------- v135: 애니팡·로얄매치급 폭발·비행 연출 CSS ---------------- */
+const V135_M3_SEL = 'html.v104m3.v112m3.v117m3.v127m3.v135m3 body #arcadePlay[data-game="match3"]';
+const V135_M3_CSS = [
+  /* ① 캔디 스프링클 가루 — 작은 알약 조각이 회전하며 포물선으로 튀어나간다 */
+  V135_M3_SEL + ' .m3-sprinkle {',
+  '  position: absolute !important; pointer-events: none !important;',
+  '  width: var(--sw, 8px) !important; height: calc(var(--sw, 8px) * .42) !important;',
+  '  border-radius: 999px !important; background: var(--sc, #FFE066) !important;',
+  '  box-shadow: 0 0 4px rgba(255,248,236,.95), 0 1px 0 rgba(58,31,12,.28) !important;',
+  '  animation: m3SprinkleFlyV135 .62s cubic-bezier(.18,.72,.3,1) both !important;',
+  '}',
+  '@keyframes m3SprinkleFlyV135 {',
+  '  0% { transform: translate(-50%, -50%) rotate(0deg) scale(.4); opacity: 0; }',
+  '  16% { opacity: 1; }',
+  '  60% { transform: translate(calc(-50% + var(--dx, 0px) * .82), calc(-50% + var(--dy, 0px) * .82 - var(--peak, 14px))) rotate(calc(var(--rot, 220deg) * .6)) scale(1.12); opacity: 1; }',
+  '  100% { transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 0px) + 18px)) rotate(var(--rot, 220deg)) scale(.58); opacity: 0; }',
+  '}',
+  /* ② 두 번째 충격파 링 — 얇고 넓게 퍼지는 잔파 */
+  V135_M3_SEL + ' .m3-shock.ring2 { border-width: 3px !important; opacity: .9 !important; animation-duration: .62s !important; animation-timing-function: cubic-bezier(.15,.65,.3,1) !important; }',
+  /* ③ 미션 카운터로 포물선 비행하는 간식 + 목표 칩 '톡!' 튀는 반응 */
+  '.m3-goal-fly { position: fixed !important; transform: translate(-50%, -50%); pointer-events: none !important; z-index: 640 !important; object-fit: contain; filter: drop-shadow(0 0 5px rgba(255,248,236,.95)) drop-shadow(0 3px 0 rgba(58,31,12,.3)); will-change: transform, opacity; }',
+  '#m3Goals .m3-goal.goal-hit, .v59-slots .m3-goal.goal-hit {',
+  '  animation: m3GoalHitV135 .44s cubic-bezier(.3,1.7,.4,1) both !important;',
+  '  box-shadow: 0 0 0 2px #F59E0B, 0 0 12px rgba(245,158,11,.75) !important;',
+  '}',
+  '@keyframes m3GoalHitV135 {',
+  '  0% { transform: scale(1); }',
+  '  34% { transform: scale(1.32) rotate(-5deg); }',
+  '  62% { transform: scale(.9) rotate(3deg); }',
+  '  82% { transform: scale(1.1) rotate(-1deg); }',
+  '  100% { transform: scale(1) rotate(0deg); }',
+  '}',
+  /* ④ 콤보 스티커 — 연쇄가 오를수록 커지고 금빛 아우라가 번쩍인다 */
+  V135_M3_SEL + ' .m3-combo-pop[data-chain="4"] { box-shadow: 0 0 0 3px #F59E0B, 0 0 16px rgba(255,206,92,.6), 0 6px 16px rgba(15,118,110,.35) !important; }',
+  V135_M3_SEL + ' .m3-combo-pop[data-chain="5"] .m3-cp-main, ' + V135_M3_SEL + ' .m3-combo-pop[data-chain="6"] .m3-cp-main { font-size: 24px !important; }',
+  V135_M3_SEL + ' .m3-combo-pop[data-chain="6"] .m3-cp-main, ' + V135_M3_SEL + ' .m3-combo-pop[data-chain="7"] .m3-cp-main, ' + V135_M3_SEL + ' .m3-combo-pop[data-chain="8"] .m3-cp-main { font-size: 26px !important; color: #FFE87A !important; }',
+  V135_M3_SEL + ' .m3-combo-pop[data-chain="5"], ' + V135_M3_SEL + ' .m3-combo-pop[data-chain="6"], ' + V135_M3_SEL + ' .m3-combo-pop[data-chain="7"], ' + V135_M3_SEL + ' .m3-combo-pop[data-chain="8"] {',
+  '  border: 2px solid #FFE87A !important;',
+  '  box-shadow: 0 0 0 3px #F59E0B, 0 0 20px rgba(255,206,92,.8), 0 6px 16px rgba(15,118,110,.35) !important;',
+  '}',
+  '@keyframes m3ComboAuraV135 { 0% { filter: brightness(1) drop-shadow(0 0 2px rgba(255,206,92,.4)); } 50% { filter: brightness(1.16) drop-shadow(0 0 9px rgba(255,206,92,.95)); } 100% { filter: brightness(1) drop-shadow(0 0 2px rgba(255,206,92,.4)); } }'
+].join('\n');
+function injectV135Match3Style(){
+  try {
+    document.documentElement.classList.add('v135m3');
+    if (document.getElementById('v135Match3Style')) return;
+    const st = document.createElement('style'); st.id = 'v135Match3Style'; st.textContent = V135_M3_CSS;
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) {}
+}
+
 const N = 8;
 const M3 = W.arcade.m3 = W.arcade.m3 || { active: false, grid: [], cells: [], stage: 1, runId: 0 };
 
@@ -514,7 +565,7 @@ function renderBoard(opt){
   if (opt.born) for (const idx of opt.born) {
     const tile = cellEl(idx).querySelector('.m3-tile'); if (!tile) continue;
     try { tile.classList.remove('sp-born'); void tile.offsetWidth; tile.classList.add('sp-born'); } catch (e) {}
-    setTimeout(() => { try { tile.classList.remove('sp-born'); } catch (e) {} }, 560 * (M3._slow || 1));
+    setTimeout(() => { try { tile.classList.remove('sp-born'); } catch (e) {} }, 760 * (M3._slow || 1));
     if (tile.animate) { try { tile.animate([
       { transform: 'scale(0.7) rotate(-6deg)', offset: 0 },
       { transform: 'scale(1.25) rotate(4deg)', offset: 0.55 },
@@ -651,6 +702,7 @@ function showComboPop(chain){
   const el = document.createElement('div');
   el.className = 'm3-combo-pop c' + Math.min(6, chain) + (chain >= 5 ? ' hot' : '');
   el.setAttribute('role', 'status');
+  el.setAttribute('data-chain', String(Math.min(8, chain))); /* v135: 연쇄 4+ 금빛 아우라 · 6+ 크기/골드 강조 */
   el.innerHTML = '<b class="m3-cp-main">COMBO <i>×</i>' + chain + '</b>' + (sub ? '<span class="m3-cp-sub">' + sub + '</span>' : '');
   const pos = m3ComboPopPos();
   el.style.left = pos.x + 'px'; el.style.top = pos.y + 'px';
@@ -728,14 +780,15 @@ function cellCenter(idx){
   if (el && wrap && el.getBoundingClientRect) { const r = el.getBoundingClientRect(), wr = wrap.getBoundingClientRect(); if (r.width > 0) { const sz = r.width; return { x: r.left - wr.left + sz / 2, y: r.top - wr.top + sz / 2, sz, box: { x: r.left - wr.left, y: r.top - wr.top, w: r.width, h: r.height } }; } }
   const m = boardMetrics(); if (!m) return null; return { x: m.x + ((idx % N) + 0.5) * m.sz, y: m.y + (((idx / N) | 0) + 0.5) * m.sz, sz: m.sz, m };
 }
-function fxBurst(idx, color, count, spread){
+function fxBurst(idx, color, count, spread, rng){
   const fx = fxLayer(); const c = cellCenter(idx); if (!fx || !c) return;
+  const _r = rng || Math.random; /* v135: 새 연출은 전용 FX 난수(rng)만 써서 게임 난수열(보드 리필)을 건드리지 않는다 */
   const n = count || 7; const sp = spread || 1;
   for (let i = 0; i < n; i++) {
     const d = document.createElement('i'); d.className = 'm3-p'; d.style.left = c.x + 'px'; d.style.top = c.y + 'px'; d.style.background = color;
-    const ang = (Math.PI * 2 * i / n) + Math.random() * 0.8, dist = c.sz * (0.42 + Math.random() * 0.78) * sp;
+    const ang = (Math.PI * 2 * i / n) + _r() * 0.8, dist = c.sz * (0.42 + _r() * 0.78) * sp;
     d.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px'); d.style.setProperty('--dy', (Math.sin(ang) * dist).toFixed(1) + 'px');
-    d.style.width = d.style.height = (c.sz * (0.11 + Math.random() * 0.12)).toFixed(1) + 'px';
+    d.style.width = d.style.height = (c.sz * (0.11 + _r() * 0.12)).toFixed(1) + 'px';
     fx.appendChild(d); setTimeout(() => { try { d.remove(); } catch (e) {} }, 560 * (M3._slow || 1));
   }
 }
@@ -774,22 +827,100 @@ function fxGhost(idx, color){
   fx.appendChild(el); setTimeout(() => { try { el.remove(); } catch (e) {} }, 480 * (M3._slow || 1));
 }
 /* v117(변신·발동 강화): 반짝임 별 파티클 — 황금 별이 회전하며 사방으로 튀어나간다 */
-function fxStars(idx, color, count){
+function fxStars(idx, color, count, rng){
   const fx = fxLayer(); const c = cellCenter(idx); if (!fx || !c) return;
+  const _r = rng || Math.random; /* v135: 기본은 기존과 동일(Math.random) · 새 연출은 전용 FX 난수 전달 */
   const n = count || 8;
   for (let i = 0; i < n; i++) {
     const d = document.createElement('i'); d.className = 'm3-star';
     d.style.left = c.x + 'px'; d.style.top = c.y + 'px';
     d.style.setProperty('--sc', i % 3 === 0 ? '#FFFFFF' : (color || '#FFE066'));
-    const ang = (Math.PI * 2 * i / n) + Math.random() * 0.8, dist = c.sz * (0.5 + Math.random() * 0.6);
+    const ang = (Math.PI * 2 * i / n) + _r() * 0.8, dist = c.sz * (0.5 + _r() * 0.6);
     const dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist;
     d.style.setProperty('--dx', dx.toFixed(1) + 'px'); d.style.setProperty('--dy', dy.toFixed(1) + 'px');
     d.style.setProperty('--dx2', (dx * 1.25).toFixed(1) + 'px'); d.style.setProperty('--dy2', (dy * 1.25).toFixed(1) + 'px');
-    const ss = Math.max(7, c.sz * (0.2 + Math.random() * 0.14));
+    const ss = Math.max(7, c.sz * (0.2 + _r() * 0.14));
     d.style.width = ss.toFixed(1) + 'px'; d.style.height = ss.toFixed(1) + 'px';
-    d.style.animationDelay = (Math.random() * 60).toFixed(0) + 'ms';
-    fx.appendChild(d); setTimeout(() => { try { d.remove(); } catch (e) {} }, 640 * (M3._slow || 1));
+    d.style.animationDelay = (_r() * 60).toFixed(0) + 'ms';
+    fx.appendChild(d); setTimeout(() => { try { d.remove(); } catch (e) {} }, 720 * (M3._slow || 1));
   }
+}
+/* ---------------- v135: 애니팡·로얄매치급 폭발·비행 연출 ---------------- */
+const M3_SPRINKLE_COLS = ['#FFE066', '#FF6F91', '#45C9FF', '#63D97A', '#FFB24A', '#A98BFF', '#FFF8EC'];
+/* v135 전용 FX 난수 — 게임 규칙(Math.random 보드 리필·봇 시뮬)과 분리해 시각 효과가 난수열을 소비하지 않게 */
+let _m3FxSeed = 0x9e3779b9;
+function fxRnd(){ _m3FxSeed = (Math.imul(_m3FxSeed, 1664525) + 1013904223) | 0; return ((_m3FxSeed >>> 8) & 0xffffff) / 0x1000000; }
+/* 다중 컬러 캔디 스프링클 가루 — 작은 알약 조각이 회전하며 튀고 살짝 떨어진다 */
+function fxSprinkle(idx, color, count, spread){
+  const fx = fxLayer(); const c = cellCenter(idx); if (!fx || !c) return;
+  const n = count || 8; const sp = spread || 1; const _r = fxRnd;
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement('i'); d.className = 'm3-sprinkle';
+    d.style.left = c.x + 'px'; d.style.top = c.y + 'px';
+    d.style.setProperty('--sc', (i === 0 && color) ? color : M3_SPRINKLE_COLS[(_r() * M3_SPRINKLE_COLS.length) | 0]);
+    const ang = (Math.PI * 2 * i / n) + _r() * 1.4, dist = c.sz * (0.55 + _r() * 0.95) * sp;
+    d.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
+    d.style.setProperty('--dy', (Math.sin(ang) * dist * 0.86).toFixed(1) + 'px');
+    d.style.setProperty('--peak', (c.sz * (0.12 + _r() * 0.32)).toFixed(1) + 'px');
+    d.style.setProperty('--rot', ((_r() < 0.5 ? -1 : 1) * (160 + _r() * 300)).toFixed(0) + 'deg');
+    d.style.setProperty('--sw', Math.max(6, c.sz * (0.14 + _r() * 0.1)).toFixed(1) + 'px');
+    fx.appendChild(d); setTimeout(() => { try { d.remove(); } catch (e) {} }, 660 * (M3._slow || 1));
+  }
+}
+function fxRing2(idx, color, scale){
+  const fx = fxLayer(); const c = cellCenter(idx); if (!fx || !c) return;
+  const el = document.createElement('i'); el.className = 'm3-shock ring2';
+  el.style.left = c.x + 'px'; el.style.top = c.y + 'px';
+  const size = c.sz * (scale || 2.2); el.style.width = el.style.height = size + 'px'; el.style.borderColor = color || '#FFE066';
+  fx.appendChild(el); setTimeout(() => { try { el.remove(); } catch (e) {} }, 680 * (M3._slow || 1));
+}
+/* 풀 파티클 팝 — 캔디 가루 + 스프링클 + 별 + 충격파 링 2겹. power<0.7 이면 가볍게(대량 매치·저사양 프레임 부하 제한) · 전부 전용 FX 난수 사용 */
+function fxCandyPop(idx, color, opt){
+  opt = opt || {}; const k = opt.power || 1;
+  if (k < 0.7) { try { fxBurst(idx, color, 3, 0.95, fxRnd); } catch (e) {} try { fxSprinkle(idx, color, 2, 0.95); } catch (e) {} return; }
+  try { fxBurst(idx, color, Math.round(4 * k) + 2, 1 + (k - 1) * 0.15, fxRnd); } catch (e) {}
+  try { fxSprinkle(idx, color, Math.round(4 * k) + 1, 1 + (k - 1) * 0.15); } catch (e) {}
+  try { fxStars(idx, color || '#FFE066', Math.round(2 * k) + 2, fxRnd); } catch (e) {}
+  try { fxShock(idx, '#FFF8EC', 1.4 + 0.3 * k); } catch (e) {}
+  try { fxRing2(idx, color || '#FFE066', 1.8 + 0.35 * k); } catch (e) {}
+}
+/* v135: 미션 타깃 비행 — 터진 도넛/컵케이크가 포물선으로 상단 미션 카운터까지 날아가 '톡!' 튀는 연출 */
+function fxGoalFly(idx, t, gi){
+  try {
+    if (gi == null || gi < 0) return 0;
+    const cell = M3.cells && M3.cells[idx]; if (!cell || !cell.getBoundingClientRect) return 0;
+    const cr = cell.getBoundingClientRect(); if (!cr || cr.width < 2) return 0;
+    const cands = document.querySelectorAll('.m3-goal[data-gi="' + gi + '"]');
+    let goalEl = null;
+    for (let i = 0; i < cands.length; i++) { const r = cands[i].getBoundingClientRect ? cands[i].getBoundingClientRect() : null; if (r && r.width > 2) { goalEl = cands[i]; break; } }
+    let tx, ty;
+    if (goalEl) { const gr = goalEl.getBoundingClientRect(); tx = gr.left + gr.width / 2; ty = gr.top + gr.height / 2; }
+    else { tx = cr.left + cr.width / 2; ty = Math.max(24, cr.top - 90); }
+    const sx = cr.left + cr.width / 2, sy = cr.top + cr.height / 2;
+    const m = /src="([^"]+)"/.exec(tileImg(t, 0)); if (!m) return 0;
+    const fly = document.createElement('img'); fly.className = 'm3-goal-fly'; fly.alt = ''; fly.draggable = false; fly.src = m[1];
+    const fs = Math.max(20, Math.min(40, cr.width * 0.62));
+    fly.style.left = sx + 'px'; fly.style.top = sy + 'px'; fly.style.width = fs + 'px'; fly.style.height = fs + 'px';
+    (document.body || document.documentElement).appendChild(fly);
+    const dx = tx - sx, dy = ty - sy;
+    const peak = Math.min(110, 34 + Math.abs(dx) * 0.18 + Math.abs(dy) * 0.12);
+    const dur = Math.round(400 * (M3._slow || 1));
+    try {
+      if (fly.animate) fly.animate([
+        { transform: 'translate(-50%,-50%) scale(.82) rotate(0deg)', opacity: 0.95, offset: 0 },
+        { transform: 'translate(calc(-50% + ' + (dx * 0.48).toFixed(1) + 'px), calc(-50% + ' + (dy * 0.48 - peak).toFixed(1) + 'px)) scale(1.22) rotate(-16deg)', opacity: 1, offset: 0.46, easing: 'cubic-bezier(.2,.6,.4,1)' },
+        { transform: 'translate(calc(-50% + ' + dx.toFixed(1) + 'px), calc(-50% + ' + dy.toFixed(1) + 'px)) scale(.5) rotate(12deg)', opacity: 0.92, offset: 1 }
+      ], { duration: dur, easing: 'cubic-bezier(.25,.55,.35,1)' });
+    } catch (e) {}
+    setTimeout(() => {
+      try { fly.remove(); } catch (e) {}
+      try {
+        const gl = document.querySelectorAll('.m3-goal[data-gi="' + gi + '"]');
+        for (let j = 0; j < gl.length; j++) { const g = gl[j]; if (g.getBoundingClientRect && g.getBoundingClientRect().width <= 2) continue; g.classList.remove('goal-hit'); void g.offsetWidth; g.classList.add('goal-hit'); (function(el){ setTimeout(function(){ try { el.classList.remove('goal-hit'); } catch (e) {} }, Math.round(460 * (M3._slow || 1))); })(g); }
+      } catch (e) {}
+    }, Math.max(0, dur - 30));
+    return 1;
+  } catch (e) { return 0; }
 }
 function fxZap(color, fromAbove){
   const fx = fxLayer(); const m = boardMetrics(); if (!fx || !m) return;
@@ -1091,7 +1222,7 @@ W.startMatch3 = function(stage){
   M3.over = false; M3.won = false; M3.busy = false; M3.result = null; M3.time = 0; M3.cleared = 0; M3.specialsMade = 0; M3.cascades = 0; M3.propTriggers = 0; M3.fusions = 0; M3.lastFusion = null; M3.fusionCoins = 0; M3.hitstops = 0;
   // v9.5 (#39927/#39914): 캔디 베이커리 FEVER 미터 — 콤보 캐스케이드로 채우면 8초 ×2 점수!
   M3.fever = 0; M3.feverT = 0; M3.feverCount = 0; M3.lastGain = 0; M3._comboFx = 0;
-  M3.feverBursts = 0; M3.autoShuffles = 0; M3._popSkips = 0; M3._lastPop = null;
+  M3.feverBursts = 0; M3.autoShuffles = 0; M3._popSkips = 0; M3._lastPop = null; M3.goalFlyCount = 0; M3.candyPopCount = 0; /* v135 */
   M3._idleT = 0; M3._autoHintPair = null; M3._autoHintN = 0; M3._hintT = 0;
   M3.goals = st.targets.map(t => ({ t: t.t, need: t.need, got: 0 }));
   try { if (W.m3RescueInit) W.m3RescueInit(M3, st); else M3.rescue = null; } catch (e) { M3.rescue = null; }
@@ -1244,7 +1375,7 @@ async function resolveCascades(runId, initial){
           fxShock(i, '#FF8AD0', 3.2); fxQuake('md'); fxBanner('RAINBOW!', 'rainbow');
           fxSpark(i, '#FFE033', 22); fxGhost(i, '#FF8AD0');
           try { if (D.V96 && D.V96.confetti) D.V96.confetti(document.body, 30); } catch (e) {}
-          quake = Math.max(quake, 1);
+          quake = Math.max(quake, 2);
         } else if (sp === 'prop') {
           fxShock(i, '#FFD45E', 1.9); fxBurst(i, '#FFE033', 9, 1.15);
           fxSpark(i, '#FFE87A', 12); fxGhost(i, '#FFD45E');
@@ -1253,6 +1384,25 @@ async function resolveCascades(runId, initial){
       }
       if (specialsAct.length && quake) fxQuake(quake >= 2 ? 'md' : 'sm');
       clearArr.forEach((i, k) => { const _c = TART[M3.grid[i].t % TART.length].c; if (k % 2 === 0 || clearArr.length < 6) fxBurst(i, _c, clearArr.length > 12 ? 5 : 7); if (k % 2 === 0) fxGhost(i, _c); });
+      /* v135: 애니팡·로얄매치급 강화 레이어 — 전용 FX 난수(fxRnd)만 써서 게임 난수열·봇 밸런스에 영향 0.
+         특수 타일 광선/섬광 강화 + 터질 때 다중 컬러 캔디 가루·별·스프링클·충격파 링 2겹 + 미세 화면 흔들림 */
+      try {
+        for (const i of specialsAct) {
+          const sp = M3.grid[i].sp; const rr2 = (i / N) | 0, cc2 = i % N;
+          if (sp === 'row') { fxFlashScreen('#BFF0FF'); fxSprinkle(i, '#BFF0FF', 12, 1.3); fxRing2(i, '#5FD0FF', 2.8); for (let x = 1; x < N; x += 3) fxStars(rr2 * N + x, '#BFF0FF', 4, fxRnd); }
+          else if (sp === 'col') { fxFlashScreen('#BFF0FF'); fxSprinkle(i, '#BFF0FF', 12, 1.3); fxRing2(i, '#5FD0FF', 2.8); for (let y = 1; y < N; y += 3) fxStars(y * N + cc2, '#BFF0FF', 4, fxRnd); }
+          else if (sp === 'bomb') { fxFlashScreen('#FFE87A'); fxSprinkle(i, '#FFE033', 16, 1.4); fxRing2(i, '#FF8A3C', 3.5); fxStars(i, '#FFE066', 12, fxRnd); }
+          else if (sp === 'rainbow') { fxFlashScreen('#FF8AD0'); fxSprinkle(i, '#FF8AD0', 22, 1.6); fxRing2(i, '#FFE033', 4.4); fxStars(i, '#FFE066', 16, fxRnd); }
+          else if (sp === 'prop') { fxSprinkle(i, '#FFE87A', 8, 1.1); fxRing2(i, '#FFD45E', 2.6); }
+        }
+        clearArr.forEach((i, k) => {
+          const _c = TART[M3.grid[i].t % TART.length].c;
+          const _pk = k < 6 ? (M3.chain >= 4 ? 1.45 : M3.chain >= 2 ? 1.22 : 1.05) : 0.55;
+          if (_pk >= 0.7) M3.candyPopCount = (M3.candyPopCount || 0) + 1;
+          fxCandyPop(i, _c, { power: _pk });
+        });
+        if (!specialsAct.length && clearArr.length >= 4) fxQuake(clearArr.length >= 10 ? 'md' : 'sm');
+      } catch (e) {}
       if (M3.chain >= 2) {
         /* v117(#58397·#58407): 반투명 CPL_POP 중앙 덮개 제거 → 불투명 스티커 1개만 목표 줄↔보드 사이 여백 레인에 팝 */
         try { showComboPop(M3.chain); } catch (e) {}
@@ -1263,10 +1413,14 @@ async function resolveCascades(runId, initial){
       if (M3.chain === 5) { try { fxFeverBurst(5); } catch (e) {} }
     } catch (e) {}
     // 점수 · 목표 · 연출
-    let gain = 0; const popArr = [];
+    let gain = 0; const popArr = []; let goalFlys = 0;
     for (const i of clearArr) {
       const c = M3.grid[i]; if (!c) continue;
-      const tt = c.t; const gi = M3.goals.findIndex(g => g.t === tt); if (gi >= 0) M3.goals[gi].got++;
+      const tt = c.t; const gi = M3.goals.findIndex(g => g.t === tt); if (gi >= 0) {
+        M3.goals[gi].got++;
+        /* v135: 미션 타깃이면 포물선 비행 — 한 캐스케이드 최대 8개까지만 (연출 폭주 방지) */
+        if (goalFlys < 8) { goalFlys++; try { if (fxGoalFly(i, tt, gi)) M3.goalFlyCount = (M3.goalFlyCount || 0) + 1; } catch (e) {} }
+      }
       const pts = Math.round(30 * chainMul); gain += pts; M3.cleared++;
       popArr.push(i);
     }
@@ -1292,6 +1446,9 @@ async function resolveCascades(runId, initial){
       } catch (e) {}
       await wait(155); if (M3.runId !== runId) return;
     }
+    /* v135: 특수 발동·3연쇄+ 짧은 히트스톱 — 터지는 순간 화면이 '탁' 멈춘 뒤 팝 (뒤 190ms 대기에서 흡수해 전체 박자 유지) */
+    let _hsMs = 0;
+    if (specialsAct.length || M3.chain >= 3) { try { _hsMs = Math.min(34, 14 + M3.chain * 4 + (specialsAct.length ? 10 : 0)); M3.hitstops = (M3.hitstops || 0) + 1; await hitstop(_hsMs); } catch (e) {} if (M3.runId !== runId) return; }
     renderBoard({ pop: popArr, born: creates.map(c => c.idx), specialFx: clearArr.filter(i => M3.grid[i] && M3.grid[i].sp) });
     try {
       Sfx().m3Pop && Sfx().m3Pop(M3.chain, Math.min(6, clearArr.length));
@@ -1301,7 +1458,7 @@ async function resolveCascades(runId, initial){
     } catch (e) {}
     updateHud();
     const shk = $('#m3Board'); if (shk && (M3.chain >= 2 || specialsAct.length)) { shk.classList.remove('cascade'); void shk.offsetWidth; shk.classList.add('cascade'); }
-    await wait(190); if (M3.runId !== runId) return;
+    await wait(Math.max(0, 190 - _hsMs)); if (M3.runId !== runId) return;
     // 제거
     for (const i of clearArr) M3.grid[i] = null;
     renderBoard();
@@ -1652,6 +1809,9 @@ W.match3Debug = {
   feverBurst: fxFeverBurst, popGate: popGate, popReset: popReset,
   popState: function(){ return { last: M3._lastPop || null, skips: M3._popSkips || 0 }; },
   toast: m3Toast, css112: V112_M3_CSS, css117: V117_M3_CSS, css127: V127_M3_CSS, style127: injectV127Match3Style, comboPopPos: m3ComboPopPos, floatAt: floatAt,
+  /* v135: 스프링클·미션 타깃 비행·콤보 강화 검증 */
+  fxSprinkle: fxSprinkle, fxGoalFly: fxGoalFly, fxCandyPop: fxCandyPop, fxRing2: fxRing2, css135: V135_M3_CSS, style135: injectV135Match3Style,
+  goalFlies: function(){ return M3.goalFlyCount || 0; },
   /* v117 QA: 애니팡식 팝·도움말 시트·v59 밴드 동기화·별 파티클 검증용 */
   comboPop: showComboPop, comboPopClear: clearComboPop, comboPopEl: function(){ return _m3ComboEl; },
   fxStars: fxStars, helpOpen: openM3Help, helpClose: closeM3Help, helpToggle: toggleM3Help,
@@ -1669,6 +1829,7 @@ function bind(){
   try { injectV112Match3Style(); } catch (e) {}
   try { injectV117Match3Style(); } catch (e) {}
   try { injectV127Match3Style(); } catch (e) {}
+  try { injectV135Match3Style(); } catch (e) {}
   const board = $('#m3Board');
   if (board && !board._m3Bound) {
     board._m3Bound = true; let downIdx = null, downT = 0, downX = 0, downY = 0, swiped = false;
@@ -1738,5 +1899,6 @@ injectV104Match3Style();
 injectV112Match3Style();
 injectV117Match3Style();
 injectV127Match3Style();
+injectV135Match3Style();
 D.match3Bind = bind;
 })(window.CPL);

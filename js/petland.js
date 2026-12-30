@@ -289,7 +289,8 @@ function initJoy(){
   const rest = () => {
     const w = window.innerWidth, h = window.innerHeight;
     const swap = !!(D.game.hudPrefs && D.game.hudPrefs.handSwap);
-    const bottomM = Math.max(22, (h < 500 ? 16 : 22));
+    /* v135(#62936): 본게임 조이스틱 bottom +22px 올림 — 엄지 조작감 개선 (22 → 44) */
+    const bottomM = 44;
     base.classList.remove('on');
     base.style.left = Math.round((swap ? w - 72 : 72)) + 'px'; base.style.top = Math.round(h - bottomM - 54) + 'px';
     knob.style.transform = 'translate(-50%,-50%)';

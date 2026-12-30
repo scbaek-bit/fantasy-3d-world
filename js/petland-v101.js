@@ -412,7 +412,48 @@ RMV.CSS = [
 'html body #v101Roadmap.v117-rm .v101-rm-foot{ padding:2px 2px 0!important; }',
 'html body #v101Roadmap.v117-rm .v101-rm-play{ background:#109386!important; background-image:none!important; color:#fff!important; border:0!important; border-radius:16px!important; box-shadow:0 3px 0 #095C55!important; padding:13px 10px!important; font-family:var(--cln-font)!important; font-size:16.5px!important; font-weight:900!important; }',
 'html body #v101Roadmap.v117-rm .v101-rm-play:active{ transform:translateY(2px)!important; box-shadow:0 0 0 #095C55!important; }',
-'html body #v101Roadmap.v117-rm .v101-rm-play .ico svg{ width:18px!important; height:18px!important; }'
+'html body #v101Roadmap.v117-rm .v101-rm-play .ico svg{ width:18px!important; height:18px!important; }',
+/* v135(#43832·#62597·#62618): 클리어 보상 1줄 · 누적 보상 띠 · 별 상자 보상 팝업 */
+'html body #v101Roadmap.v117-rm .v101-rm-foot{ display:flex!important; flex-direction:column!important; gap:6px!important; padding:0 0 2px!important; }',
+'html body #v101Roadmap.v117-rm .v101-rm-play{ width:100%!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-rw{ display:flex!important; align-items:center!important; justify-content:center!important; gap:5px!important; flex-wrap:nowrap!important; min-width:0!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-rw-lab{ flex:none!important; font-family:var(--cln-font)!important; font-size:11px!important; font-weight:900!important; color:#1E5B52!important; white-space:nowrap!important; letter-spacing:-.2px!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-chip{ flex:none!important; display:inline-flex!important; align-items:center!important; gap:3px!important; padding:5px 10px!important; line-height:1.3!important; word-break:keep-all!important; white-space:nowrap!important; background:#F1EDE6!important; border:0!important; border-radius:999px!important; font-family:var(--cln-font)!important; font-size:11px!important; font-weight:800!important; color:#1E5B52!important; box-sizing:border-box!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-chip img{ width:14px!important; height:14px!important; object-fit:contain!important; display:block!important; flex:none!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-chip.lead{ background:#0F766E!important; color:#FFFFFF!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-pity{ display:flex!important; flex-direction:column!important; gap:4px!important; padding:6px 10px 7px!important; background:#EEF6F2!important; border:0!important; border-radius:14px!important; box-sizing:border-box!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-pity-row{ display:flex!important; align-items:center!important; gap:6px!important; min-width:0!important; flex-wrap:nowrap!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-pity-lab{ flex:none!important; font-family:var(--cln-font)!important; font-size:11px!important; font-weight:900!important; color:#0F766E!important; white-space:nowrap!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-pity .v135-rm-chip{ background:#FFFFFF!important; color:#1E5B52!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-pity-rem{ flex:none!important; margin-left:auto!important; font-family:var(--cln-font)!important; font-size:11px!important; font-weight:900!important; color:#0F766E!important; white-space:nowrap!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-pity-bar{ height:4px!important; border-radius:999px!important; background:rgba(15,118,110,.14)!important; overflow:hidden!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-pity-bar i{ display:block!important; height:100%!important; border-radius:999px!important; background:#109386!important; }',
+'html body #v101Roadmap.v117-rm .v117-rm-chest{ cursor:pointer!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-cpop{ position:fixed!important; inset:0!important; z-index:9!important; display:none!important; align-items:center!important; justify-content:center!important; padding:24px!important; background:rgba(14,36,33,.46)!important; box-sizing:border-box!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-cpop.on{ display:flex!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-cpop-card{ position:relative!important; width:min(88vw,330px)!important; background:#FCFAF7!important; border-radius:22px!important; box-shadow:0 14px 40px rgba(10,30,28,.32)!important; padding:16px 14px 12px!important; box-sizing:border-box!important; display:flex!important; flex-direction:column!important; gap:10px!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-cpop-x{ position:absolute!important; top:8px!important; right:8px!important; width:30px!important; height:30px!important; border:0!important; border-radius:999px!important; background:#F1EDE6!important; color:#1E5B52!important; font-family:var(--cln-font)!important; font-size:14px!important; font-weight:900!important; line-height:1!important; cursor:pointer!important; padding:0!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-cpop-head{ display:flex!important; flex-direction:column!important; gap:2px!important; padding-right:30px!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-cpop-head b{ font-family:var(--cln-font)!important; font-size:17px!important; font-weight:900!important; color:#1E5B52!important; line-height:1.2!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-cpop-head span{ font-family:var(--cln-font)!important; font-size:12px!important; font-weight:800!important; color:#0F766E!important; line-height:1.3!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-cpop-list{ display:flex!important; flex-direction:column!important; gap:6px!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-cpop-row{ display:flex!important; align-items:center!important; gap:8px!important; padding:7px 9px!important; border-radius:14px!important; background:#F4F0E9!important; box-sizing:border-box!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-cpop-row.sel{ background:#EEF6F2!important; box-shadow:inset 0 0 0 1.6px #109386!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-cpop-row.done{ background:#FFF6DE!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-cpop-chest{ width:30px!important; height:30px!important; object-fit:contain!important; display:block!important; flex:none!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-cpop-tx{ display:flex!important; flex-direction:column!important; gap:1px!important; min-width:0!important; flex:1 1 auto!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-cpop-tx b{ font-family:var(--cln-font)!important; font-size:12px!important; font-weight:900!important; color:#1E5B52!important; line-height:1.25!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-cpop-tx span{ font-family:var(--cln-font)!important; font-size:12.5px!important; font-weight:800!important; color:#3E4A4D!important; line-height:1.3!important; word-break:keep-all!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-cpop-st{ flex:none!important; font-style:normal!important; font-family:var(--cln-font)!important; font-size:11px!important; font-weight:900!important; color:#0F766E!important; white-space:nowrap!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-cpop-row.done .v135-rm-cpop-st{ color:#B45309!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-cpop-note{ margin:0!important; font-family:var(--cln-font)!important; font-size:11px!important; font-weight:700!important; color:#6E787C!important; line-height:1.4!important; word-break:keep-all!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-cpop-ok{ width:100%!important; border:0!important; border-radius:14px!important; background:#109386!important; color:#FFFFFF!important; font-family:var(--cln-font)!important; font-size:14.5px!important; font-weight:900!important; padding:10px 8px!important; cursor:pointer!important; box-shadow:0 3px 0 #095C55!important; }',
+/* 좁은 화면(≤370) 또는 칩 4개(첫 클리어 보너스 포함)는 타이포를 한 단계 조여 1줄 고정 */
+'html body #v101Roadmap.v117-rm .v135-rm-rw.many{ gap:4px!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-rw.many .v135-rm-rw-lab{ font-size:10px!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-rw.many .v135-rm-chip{ font-size:10px!important; padding:4px 7px!important; gap:2px!important; }',
+'html body #v101Roadmap.v117-rm .v135-rm-rw.many .v135-rm-chip img{ width:12px!important; height:12px!important; }',
+'@media (max-width:370px){ html body #v101Roadmap.v117-rm .v135-rm-rw{ gap:4px!important; } html body #v101Roadmap.v117-rm .v135-rm-rw .v135-rm-rw-lab{ font-size:10px!important; } html body #v101Roadmap.v117-rm .v135-rm-rw .v135-rm-chip{ font-size:10px!important; padding:4px 7px!important; gap:2px!important; } html body #v101Roadmap.v117-rm .v135-rm-rw .v135-rm-chip img{ width:12px!important; height:12px!important; } html body #v101Roadmap.v117-rm .v135-rm-pity-lab, html body #v101Roadmap.v117-rm .v135-rm-pity-rem{ font-size:10px!important; } html body #v101Roadmap.v117-rm .v135-rm-pity .v135-rm-chip{ font-size:10px!important; padding:4px 7px!important; } }'
 ].join('\n');
 /* v126: 게임별 고유 패턴 모티프 — 물방울/나뭇잎/깃발 마름모/스프링클/등불 (챕터 band 위에 은은하게) */
 RMV.motifShapes = function(kind, col){
@@ -433,15 +474,169 @@ RMV.installStyle = function(){
 RMV.installStyle();
 V101.rm = RMV;
 
+/* ================================================================ v135(#43832·#62597 · #62618 "뭐 줘야 깨고싶지 보이게 하라고")
+   단계 지도 보상 안내 — 숫자는 전부 실제 정산 코드에서 확인한 값만 쓴다.
+   · 클리어 보상 1줄 = petland-data.js D.arcadeResult(코인) + petland-v96-meta.js 4기둥(오락실 티켓 1+★ · 조각) + 게임별 진화 사탕/버프 티켓/희귀 펫
+   · 10/30/50 별 상자 = D.ARCADE_GAMES[gid].pityRewards[idx] — D.grantPity 로 실제 지급(누적 천장과 같은 보상 · 먼저 달성한 쪽 1회)
+   · 누적 보상 띠 = D.arcadeCounter(gid) · def.pity([10,30,50], survival=[10,25,50]) · ag.claimed */
+const RW_IMG = {
+  coin: 'assets/icons/chibi/128/coin.png', candy: 'assets/icons/chibi/128/evo_candy.png', ticket: 'assets/icons/chibi/128/arcade_ticket.png',
+  gem: 'assets/icons/chibi/128/gem.png', buff: 'assets/icons/chibi/128/buff_ticket.png', paw: 'assets/icons/chibi/128/paw.png',
+  shop: 'assets/icons/chibi/128/furniture_gift.png', box: 'assets/icons/chibi/128/gift_box.png', aura: 'assets/icons/chibi/128/aura_shard.png',
+  crown: 'assets/icons/chibi/128/crown_rank.png', trophy: 'assets/icons/chibi/128/trophy.png', star: 'assets/icons/chibi/128/star_gold.png'
+};
+const RW_PITY_ICO = { candy: 'candy', arcadeTicket: 'ticket', ticket: 'ticket', trophy: 'trophy', crown: 'crown', shop: 'shop', box: 'box', aura: 'aura', coin: 'coin', gem: 'gem' };
+RMV.rwImg = function(k){ const src = RW_IMG[k] || RW_IMG.star; return '<img src="' + src + '?v=135" alt="" draggable="false">'; };
+RMV.pityIco = function(iconKey){ return RW_PITY_ICO[iconKey] || 'star'; };
+RMV.shortRwLabel = function(label){ return String(label == null ? '' : label).replace(/\s*「[^」]*」\s*/g, ' ').replace(/\s+/g, ' ').trim(); };
+RMV.CHEST_AT = [10, 30, 50];
+RMV.starTotal = function(stars){ let t = 0; for (let n = 1; n <= 30; n++) t += Math.max(0, Math.min(3, +(stars && stars[n]) || 0)); return t; };
+/* 현재 도전 단계(playNext)를 클리어했을 때 실제로 받는 보상 — 최소(1★)~최대(3★) 범위. */
+RMV.clearReward = function(gid, stage){
+  const n = Math.max(1, Math.round(+stage || 1));
+  const rwStage = n <= 30 ? n : 30 + Math.floor((n - 30) * 0.5);
+  const g = (D.game) || {}; const ag = ((((g.arcade || {}).games) || {})[gid]) || {};
+  const chips = []; let lead = null;
+  /* ① 코인 — 승리 정산식의 최소값(점수·핫타임 ×2·오락실 마스터 보너스는 더 붙는다) */
+  let coins = 0;
+  if (gid === 'tileking') coins = (34 + n * 7) * (n % 5 === 0 ? 2 : 1);            /* + round(score/8) · 5의 배수 판 보너스 ×2 */
+  else if (gid === 'aqua') coins = 30 + n * 6;                                       /* + round(score/22) + floor(초/10)*2 */
+  else if (gid === 'rush') coins = 28 + n * 7;                                       /* + round(분대*1.5 + 처치*0.4) + 보너스 */
+  else if (gid === 'survival') coins = 32 + n * 8 + (20 + rwStage * 5);              /* + round(처치*0.35) + 생존 보너스 */
+  else if (gid === 'match3') coins = 30 + n * 8 + 10;                               /* + 10*★ + min(60, score/400) */
+  if (coins) chips.push({ k: 'coin', txt: '코인 ' + coins + '+', title: '점수 · 핫타임 ×2 · 오락실 마스터 보너스로 더 늘어요' });
+  /* ② 게임별 확정 보상 */
+  if (gid === 'tileking' || gid === 'aqua' || gid === 'match3') {
+    const ten = n % 10 === 0 ? 2 : 0;
+    chips.push({ k: 'candy', txt: '사탕 ' + (1 + ten) + '~' + (4 + ten), title: '진화 사탕 · 별 1개=1 · 2개=2 · 3개=4' + (ten ? ' · 10단계 보너스 +2' : '') });
+  }
+  if (gid === 'rush') chips.push({ k: 'buff', txt: '버프티켓 +1', title: '별 3개로 클리어하면 버프 티켓 +1' });
+  if (gid === 'survival') chips.push({ k: 'paw', txt: '희귀 펫', title: '아직 없는 희귀 펫 확정 · 모두 있으면 진화 사탕 +3' });
+  /* ③ 공통 4기둥 — 오락실 티켓 1+별 (2~4) · tileking/aqua 5·15·25단계 첫 클리어는 +15 */
+  const firstBonus = ((gid === 'tileking' || gid === 'aqua') && [5, 15, 25].indexOf(n) >= 0 && !(ag.milestone && ag.milestone[n])) ? 15 : 0;
+  chips.push({ k: 'ticket', txt: '티켓 ' + (2 + firstBonus) + '~' + (4 + firstBonus), title: firstBonus ? '5·15·25단계 첫 클리어 기념 오락실 티켓 +15 포함!' : '별 1개=2 · 2개=3 · 3개=4' });
+  /* ④ match3 5·15·25단계 첫 클리어 — 한정 카페 가구 「펫 디저트 진열대」 */
+  if (gid === 'match3' && [5, 15, 25].indexOf(n) >= 0 && !(g.furniture && g.furniture.treatstand && g.furniture.treatstand.n > 0)) {
+    lead = { k: 'shop', txt: '한정 가구', title: '첫 클리어 한정 카페 가구 「펫 디저트 진열대」' };
+  }
+  return { lead: lead, chips: chips };
+};
+RMV.pityModel = function(gid){
+  const def = D.ARCADE_GAMES[gid] || {}; const ag = ((((D.game || {}).arcade || {}).games || {})[gid]) || {};
+  const ths = def.pity || []; const rws = def.pityRewards || []; const claimed = ag.claimed || {};
+  let counter = 0; try { counter = D.arcadeCounter ? D.arcadeCounter(gid) : (ag.clears || 0); } catch (e) { counter = 0; }
+  let nextIdx = -1; for (let i = 0; i < ths.length; i++) { const rw = rws[i]; if (rw && !claimed[rw.id]) { nextIdx = i; break; } }
+  const prevTh = nextIdx > 0 ? ths[nextIdx - 1] : 0;
+  const nextTh = nextIdx >= 0 ? ths[nextIdx] : null;
+  return {
+    ths: ths, rws: rws, claimed: claimed, counter: counter, nextIdx: nextIdx, nextTh: nextTh, rw: nextIdx >= 0 ? rws[nextIdx] : null, prevTh: prevTh,
+    rem: nextIdx >= 0 ? Math.max(0, nextTh - counter) : 0,
+    pct: nextIdx >= 0 ? Math.max(0, Math.min(1, (counter - prevTh) / Math.max(1, nextTh - prevTh))) * 100 : 100,
+    counterKo: def.counterKo || '클리어'
+  };
+};
+RMV.pityStripHtml = function(gid){
+  const P = RMV.pityModel(gid);
+  if (P.nextIdx < 0) {
+    return '<div class="v135-rm-pity done" data-rm-pity="done"><div class="v135-rm-pity-row"><span class="v135-rm-pity-lab">누적 보상</span>' +
+      '<span class="v135-rm-chip">' + RMV.rwImg('trophy') + '누적 ' + P.ths.join('·') + P.counterKo + ' 보상 모두 획득!</span><span class="v135-rm-pity-rem">완료</span></div>' +
+      '<div class="v135-rm-pity-bar"><i style="width:100%"></i></div></div>';
+  }
+  const rw = P.rw || {};
+  return '<div class="v135-rm-pity" data-rm-pity="' + P.nextTh + '"><div class="v135-rm-pity-row">' +
+    '<span class="v135-rm-pity-lab">누적 보상</span>' +
+    '<span class="v135-rm-chip">' + RMV.rwImg(RMV.pityIco(rw.icon)) + esc(P.nextTh + P.counterKo + ' · ' + RMV.shortRwLabel(rw.label || '')) + '</span>' +
+    '<span class="v135-rm-pity-rem">' + P.rem + P.counterKo + ' 남음</span></div>' +
+    '<div class="v135-rm-pity-bar"><i style="width:' + P.pct.toFixed(0) + '%"></i></div></div>';
+};
+RMV.starChests = function(gid){
+  const def = D.ARCADE_GAMES[gid] || {}; const rws = def.pityRewards || [];
+  const ag = ((((D.game || {}).arcade || {}).games || {})[gid]) || {};
+  const total = RMV.starTotal(ag.stars || {}); const claimed = ag.claimed || {};
+  return RMV.CHEST_AT.map(function(th, i){
+    const rw = rws[i] || null; const got = !!(rw && claimed[rw.id]);
+    return { th: th, i: i, rw: rw, claimed: got, done: got || total >= th, left: Math.max(0, th - total) };
+  });
+};
+function chestPopHtml(gid, th){
+  const def = D.ARCADE_GAMES[gid] || {};
+  const list = RMV.starChests(gid);
+  const sel = list.filter(function(x){ return x.th === th; })[0] || list[0];
+  const counterKo = def.counterKo || '클리어';
+  const ths = def.pity || RMV.CHEST_AT;
+  let rows = '';
+  list.forEach(function(x){
+    const state = x.claimed ? 'done' : (x.left > 0 ? 'wait' : 'ready');
+    const opened = x.done;
+    const ico = opened ? ('assets/artpack/milestones/' + (RMV.CHEST_ICON[x.th] || 'forest_chest.webp')) : 'assets/items/p1/wooden-chest.webp';
+    rows += '<div class="v135-rm-cpop-row ' + state + (x.th === sel.th ? ' sel' : '') + '" data-th="' + x.th + '">' +
+      '<img class="v135-rm-cpop-chest" src="' + ico + '?v=135" alt="" draggable="false">' +
+      '<div class="v135-rm-cpop-tx"><b>' + x.th + ' 별 상자</b><span>' + esc(x.rw ? x.rw.label : '') + '</span></div>' +
+      '<em class="v135-rm-cpop-st">' + (x.claimed ? '획득!' : (x.left > 0 ? x.left + '개 남음' : '열림!')) + '</em></div>';
+  });
+  return '<div class="v135-rm-cpop-card" role="dialog" aria-modal="true" aria-label="' + sel.th + ' 별 상자 보상">' +
+    '<button type="button" class="v135-rm-cpop-x" data-rm-cpop-close aria-label="닫기">✕</button>' +
+    '<div class="v135-rm-cpop-head"><b>' + sel.th + ' 별 상자</b><span>' + (sel.claimed ? '획득 완료!' : (sel.left > 0 ? '별 ' + sel.left + '개 더 모으면 자동 지급!' : '곧 지급!')) + '</span></div>' +
+    '<div class="v135-rm-cpop-list">' + rows + '</div>' +
+    '<p class="v135-rm-cpop-note">별 10·30·50개를 모으면 상자 보상이 자동으로 들어와요. 누적 ' + esc(ths.join('·') + counterKo) + ' 보상과 같은 보상이라 먼저 달성한 쪽에서 1회만 드려요.</p>' +
+    '<button type="button" class="v135-rm-cpop-ok" data-rm-cpop-close>확인</button></div>';
+}
+function closeChestPop(){ const p = document.getElementById('v135RmChestPop'); if (p) { p.classList.remove('on'); p.setAttribute('aria-hidden', 'true'); p.innerHTML = ''; } }
+function openChestPop(th){ const gid = RM_GID; const p = document.getElementById('v135RmChestPop'); if (!gid || !p) return; p.innerHTML = chestPopHtml(gid, th); p.classList.add('on'); p.setAttribute('aria-hidden', 'false'); }
+/* 별 상자 실지급 — 별 10/30/50 도달 시 그 상자 보상(pityRewards[idx])을 D.grantPity 로 1회 지급.
+   누적 천장(10/30/50클리어)과 같은 보상이라 ag.claimed[rw.id] 로 중복 지급을 막는다(먼저 달성한 쪽에서 1회). */
+RMV.grantStarChests = function(gameId, out){
+  try {
+    const def = D.ARCADE_GAMES[gameId]; const rws = def && def.pityRewards; if (!rws || !rws.length) return out;
+    const ag = D.game && D.game.arcade && D.game.arcade.games && D.game.arcade.games[gameId]; if (!ag) return out;
+    const total = RMV.starTotal(ag.stars || {}); if (total < RMV.CHEST_AT[0]) return out;
+    ag.claimed = ag.claimed || {};
+    let changed = false;
+    for (let i = 0; i < RMV.CHEST_AT.length; i++) {
+      const rw = rws[i]; if (!rw || total < RMV.CHEST_AT[i]) continue;
+      if (ag.claimed[rw.id]) continue;
+      let gr = null; try { gr = D.grantPity ? D.grantPity(gameId, i, rw) : null; } catch (e) { gr = null; }
+      if (!gr) continue; /* 지급 실패(미정의·예외) → claimed 표시 안 하고 다음 판에 재시도 */
+      ag.claimed[rw.id] = true; changed = true;
+      if (gr.pet) out.pet = gr.pet;
+      out.grants = out.grants || []; out.grants.push(gr);
+      if (out.pity && out.pity.claimed) out.pity.claimed[rw.id] = true;
+    }
+    if (changed) {
+      try { if (out.pity && def.pity) out.pity.next = def.pity.filter(function(th, i){ const rw = rws[i]; return rw && !ag.claimed[rw.id]; })[0] || null; } catch (e) {}
+      try { D.save && D.save(); } catch (e) {}
+    }
+  } catch (e) {}
+  return out;
+};
+(function wrapArcadeResultV135(){
+  const prev = D.arcadeResult;
+  if (typeof prev !== 'function' || prev.__v135StarChest) return;
+  const wrapped = function(gameId, res){
+    const out = prev.apply(this, arguments);
+    try { if (out && out.win) RMV.grantStarChests(gameId, out); } catch (e) {}
+    return out;
+  };
+  wrapped.__v135StarChest = true;
+  D.arcadeResult = wrapped;
+})();
+
 function ensureRoadmap(){
   let m = document.getElementById('v101Roadmap'); if (m) { m.classList.add('v117-rm'); RMV.installStyle(); return m; }
   m = document.createElement('div'); m.id = 'v101Roadmap'; m.className = 'v9-modal v101-rm-modal v117-rm'; m.setAttribute('aria-hidden', 'true');
   m.innerHTML = '<div class="v9-sheet glass v101-rm-sheet" role="dialog" aria-label="미니게임 단계">' +
     '<div class="sheet-head v101-rm-head"><button type="button" class="v9-back" data-v101-rm-close="1">← 닫기</button><div class="sheet-title"><b>미니게임 단계</b><span id="v101RmSub"></span></div><span class="sheet-band"></span></div>' +
-    '<div id="v101RmBody" class="v101-rm-body"></div></div>';
+    '<div id="v101RmBody" class="v101-rm-body"></div></div>' +
+    '<div id="v135RmChestPop" class="v135-rm-cpop" aria-hidden="true"></div>';
   document.body.appendChild(m);
   RMV.installStyle();
   m.addEventListener('click', (e) => {
+    const pop = document.getElementById('v135RmChestPop');
+    if (pop && pop.classList.contains('on')) {
+      if (e.target === pop || (e.target.closest && e.target.closest('[data-rm-cpop-close]'))) { closeChestPop(); return; }
+    }
+    const chest = e.target.closest && e.target.closest('[data-rm-chest]');
+    if (chest) { openChestPop(+chest.getAttribute('data-rm-chest')); return; }
     if (e.target === m || e.target.closest('[data-v101-rm-close]')) { closeRoadmap(); return; }
     const node = e.target.closest('[data-rm-stage]');
     if (node) {
@@ -453,7 +648,7 @@ function ensureRoadmap(){
   });
   return m;
 }
-function closeRoadmap(){ const m = document.getElementById('v101Roadmap'); if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); } RM_GID = null; }
+function closeRoadmap(){ const m = document.getElementById('v101Roadmap'); if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); } try { closeChestPop(); } catch (er) {} RM_GID = null; }
 function roadmapHtml(gid){
   const def = D.ARCADE_GAMES[gid] || { ko: '오락실', counterKo: '클리어' };
   const meta = (D.V98 && D.V98.META && D.V98.META[gid]) || { short: def.ko, tag: '미니게임' };
@@ -493,7 +688,7 @@ function roadmapHtml(gid){
     bands += '<g class="v117-rm-ch" data-ch="' + c.i + '" data-biome="' + BM.id + '">' +
       '<g clip-path="url(#v117RmClip' + c.i + ')">' +
         '<rect x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" fill="' + BM.chip + '"/>' +
-        '<image class="v117-rm-bg" href="' + BM.bg + '?v=134" x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" preserveAspectRatio="xMidYMid slice"/>' +
+        '<image class="v117-rm-bg" href="' + BM.bg + '?v=135" x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" preserveAspectRatio="xMidYMid slice"/>' +
         '<rect class="v117-rm-motif" x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" fill="url(#v117Motif' + c.i + ')" opacity=".42"/>' +
         '<rect x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" fill="url(#v117Shade)"/>' +
       '</g>' +
@@ -530,7 +725,7 @@ function roadmapHtml(gid){
   '</g>';
   /* 3) 길 밖 여백 소품 */
   let propsSvg = '';
-  L.chapters.forEach(c => { (c.props || []).forEach(p => { propsSvg += '<image class="v117-rm-prop" href="' + p.src + '?v=134" x="' + r1(p.x - p.size / 2) + '" y="' + r1(p.y - p.size / 2) + '" width="' + p.size + '" height="' + p.size + '" preserveAspectRatio="xMidYMid meet"/>'; }); });
+  L.chapters.forEach(c => { (c.props || []).forEach(p => { propsSvg += '<image class="v117-rm-prop" href="' + p.src + '?v=135" x="' + r1(p.x - p.size / 2) + '" y="' + r1(p.y - p.size / 2) + '" width="' + p.size + '" height="' + p.size + '" preserveAspectRatio="xMidYMid meet"/>'; }); });
   /* 4) 챕터 라벨 칩(챕터 팔레트 색) + 별 마일스톤 상자(10/30/50) */
   let chipsSvg = '';
   L.chapters.forEach(c => {
@@ -541,10 +736,11 @@ function roadmapHtml(gid){
     if (c.chest) {
       const ch = c.chest, done = starTotal >= ch.th;
       const icon = done ? ('assets/artpack/milestones/' + (RMV.CHEST_ICON[ch.th] || 'forest_chest.webp')) : 'assets/items/p1/wooden-chest.webp';
-      chipsSvg += '<g class="v117-rm-chest' + (done ? ' done' : '') + '" data-th="' + ch.th + '">' +
+      chipsSvg += '<g class="v117-rm-chest' + (done ? ' done' : '') + '" data-th="' + ch.th + '" data-rm-chest="' + ch.th + '" role="button" tabindex="0" aria-label="' + ch.th + ' 별 상자 보상 보기">' +
         '<rect x="' + ch.x + '" y="' + r1(ch.y) + '" width="' + ch.w + '" height="' + ch.h + '" rx="12" fill="' + (done ? 'rgba(255,252,245,.97)' : 'rgba(16,32,34,.58)') + '"/>' +
-        '<image href="' + icon + '?v=134" x="' + (ch.x + 4) + '" y="' + r1(ch.y + 2) + '" width="20" height="20" preserveAspectRatio="xMidYMid meet"' + (done ? '' : ' opacity=".85"') + '/>' +
-        '<text x="' + (ch.x + 27) + '" y="' + r1(ch.y + 16.4) + '" font-family="var(--cln-font)" font-size="10.5" font-weight="900" fill="' + (done ? BM.deep : '#FFFFFF') + '">' + ch.th + ' 별</text></g>';
+        '<image href="' + icon + '?v=135" x="' + (ch.x + 4) + '" y="' + r1(ch.y + 2) + '" width="20" height="20" preserveAspectRatio="xMidYMid meet"' + (done ? '' : ' opacity=".85"') + '/>' +
+        '<text x="' + (ch.x + 27) + '" y="' + r1(ch.y + 16.4) + '" font-family="var(--cln-font)" font-size="10.5" font-weight="900" fill="' + (done ? BM.deep : '#FFFFFF') + '">' + ch.th + ' 별</text>' +
+        '<text class="v117-chest-go" x="' + (ch.x + ch.w - 10) + '" y="' + r1(ch.y + 16.2) + '" text-anchor="middle" font-family="var(--cln-font)" font-size="11" font-weight="900" fill="' + (done ? BM.deep : '#FFFFFF') + '" opacity=".72">›</text></g>';
     }
   });
   /* 5) 30개 원형 노드 — v120: 챕터 팔레트로 링·글로우·숫자 색을 통일 (완료=챕터 링+황금 스트로크+별 3개 / 현재=챕터 링+펄스+글로우) */
@@ -570,7 +766,7 @@ function roadmapHtml(gid){
     }
     if (lock) {
       /* v131: 선형 자물쇠 SVG → 치비 lock_gold PNG */
-      nodeSvg += '<image class="v117-node-lock" href="assets/icons/chibi/128/lock_gold.png?v=134" x="-10.5" y="-13.5" width="21" height="21" preserveAspectRatio="xMidYMid meet"/>';
+      nodeSvg += '<image class="v117-node-lock" href="assets/icons/chibi/128/lock_gold.png?v=135" x="-10.5" y="-13.5" width="21" height="21" preserveAspectRatio="xMidYMid meet"/>';
       nodeSvg += '<text y="12.6" text-anchor="middle" font-size="7.6" font-weight="800" fill="rgba(255,255,255,.85)" font-family="var(--cln-font)">' + p.n + '</text>';
     } else {
       nodeSvg += '<text y="' + (cur ? '5.9' : '5.2') + '" text-anchor="middle" font-size="' + (cur ? '16.5' : '13.8') + '" font-weight="900" fill="' + (cur ? BM.deep : '#1E2A2E') + '" font-family="var(--cln-font)">' + p.n + '</text>';
@@ -602,12 +798,18 @@ function roadmapHtml(gid){
   svg += '</svg>';
   /* 상단 요약 알약 — 보유 3D 컬러 아이콘 (별·트로피·사탕) */
   const RM_ICO = { star: 'assets/artpack/suika/star.webp', trophy: 'assets/icons/chibi/128/trophy.png', candy: 'assets/icons/chibi/128/evo_candy.png' };
-  const rico = (k) => '<span class="ico rm-ic rm-ic-' + k + '" aria-hidden="true"><img src="' + RM_ICO[k] + '?v=134" alt="" draggable="false"></span>';
+  const rico = (k) => '<span class="ico rm-ic rm-ic-' + k + '" aria-hidden="true"><img src="' + RM_ICO[k] + '?v=135" alt="" draggable="false"></span>';
+  const rwM = RMV.clearReward(gid, playNext);
+  const rwChips = rwM.chips.map(function(c){
+    return '<span class="v135-rm-chip v135-rm-chip-' + c.k + '"' + (c.title ? ' title="' + esc(c.title) + '"' : '') + '>' + RMV.rwImg(c.k) + esc(c.txt) + '</span>';
+  }).join('');
+  const rwLead = rwM.lead ? ('<span class="v135-rm-chip v135-rm-chip-' + rwM.lead.k + ' lead"' + (rwM.lead.title ? ' title="' + esc(rwM.lead.title) + '"' : '') + '>' + RMV.rwImg(rwM.lead.k) + esc(rwM.lead.txt) + '</span>') : '<span class="v135-rm-rw-lab">클리어 보상</span>';
+  const rwLine = '<div class="v135-rm-rw' + (rwM.chips.length >= 4 || rwM.lead ? ' many' : '') + '" role="note" aria-label="' + esc(playNext + '단계 클리어 보상') + '">' + rwLead + rwChips + '</div>';
   const body = '<div class="v101-rm-top">' +
     '<div class="v101-rm-badge"><b>' + esc(meta.short || def.ko) + '</b><span>' + esc(headBiome.ko) + ' · ' + playNext + '단계 도전 중</span></div>' +
     '<div class="v101-rm-stats"><span>' + rico('star') + ' <b>' + starTotal + '</b>/90</span><span>' + rico('trophy') + ' 최고 <b>' + bestRealDisp + '</b>단계</span><span>' + rico('candy') + ' ' + esc(def.counterKo || '클리어') + ' <b>' + totalClears + '</b></span></div></div>' +
     '<div class="v101-rm-map v117-rm-map">' + svg + '</div>' +
-    '<div class="v101-rm-foot"><button type="button" class="v101-rm-play" data-rm-go="' + playNext + '" data-rm-stage="' + playNext + '">' + UI.icon('gamepad') + ' ' + playLbl + '</button></div>';
+    '<div class="v101-rm-foot">' + RMV.pityStripHtml(gid) + rwLine + '<button type="button" class="v101-rm-play" data-rm-go="' + playNext + '" data-rm-stage="' + playNext + '">' + UI.icon('gamepad') + ' ' + playLbl + '</button></div>';
   const pPrev = L.nodes[Math.max(0, nextStage - 2)], p0 = L.nodes[nextStage - 1];
   return { html: body, next: playNext, petFrom: pPrev, petTo: p0, petX: mk.x, petY: mk.y, hero: { cls: heroCls, x: mk.x, y: mk.y, from: mkFrom, clr: mk.clr }, vh: VH, layout: L };
 }
@@ -621,6 +823,7 @@ function openRoadmap(gid){
     const out = roadmapHtml(gid);
     const sub = $('#v101RmSub'); if (sub) sub.textContent = (D.ARCADE_GAMES[gid] ? D.ARCADE_GAMES[gid].ko : '') + ' · 1~30단계 · 6개 챕터';
     const body = $('#v101RmBody'); if (body) body.innerHTML = out.html;
+    try { closeChestPop(); } catch (er) {}
     m.classList.add('open'); m.setAttribute('aria-hidden', 'false');
     try { if (window.GameAudio && GameAudio.open) GameAudio.open(); } catch (er) {}
     setTimeout(() => {

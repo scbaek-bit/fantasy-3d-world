@@ -79,10 +79,10 @@ function v108BossSlamHit(squadX, squadZ, tx, tz, rad){ const dx = (squadX || 0) 
 /* v120(#59502): "러시도 분대가 곱하기 만큼 늘어나??" — 실제 인원(1~140)은 배율 그대로 · 3D 쫄병을 18→28명(5열)으로 증설 · 29명 초과분은 정예 황금 오라로 승격 + 배율 게이트 순간 군단 팽창 펄스 */
 const RUSH_SQUAD_CAP = 140;                    /* 실제 분대 상한 — 모든 게이트 연산·화력 계산이 이 캡 하나를 공유 */
 const RUSH_SQUAD_VIS_CAP = 28;                 /* 3D 화면에 그리는 쫄병 메시 상한 — 실제 R.squadN·화력은 100% 그대로 */
-const RUSH_SQUAD_VIS_SCALE = 0.62;             /* 쫄병 컴팩트 크기 */
-const RUSH_LEADER_VIS_SCALE = 1.35;            /* 주인공 크게 — 한눈에 구분 */
+const RUSH_SQUAD_VIS_SCALE = 0.51;             /* v135: 0.62 → 0.51 (−18%) — 작아진 쫄병으로 다리를 더 넓게 채운다 */
+const RUSH_LEADER_VIS_SCALE = 1.11;            /* v135: 1.35 → 1.11 (−18%) — 주인공 크게 + 부대와 균형 */
 const RUSH_V_ROWS = [2, 4, 6, 8, 8];           /* 주인공 뒤 V자 후방 대형: 앞줄 2 → 4 → 6 → 8 → 8 (합 28) */
-const RUSH_V_GAP_X = 1.02, RUSH_V_Z0 = 1.30, RUSH_V_GAP_Z = 0.62, RUSH_V_SLANT_Z = 0.16, RUSH_V_LEADER_Z = 0.70;
+const RUSH_V_GAP_X = 1.16, RUSH_V_Z0 = 1.38, RUSH_V_GAP_Z = 0.68, RUSH_V_SLANT_Z = 0.15, RUSH_V_LEADER_Z = 0.70; /* v135: 대형 좌우 +14%·앞뒤 확대 — 작아진 쫄병이 겹치지 않고 다리를 채우되 마지막 열은 화면 안(z≈-4.0) */
 const RUSH_ELITE_STEP = 8;                     /* 29명(리더+28) 초과부터 8명마다 정예 황금 쫄병 1명 승격 */
 const RUSH_SQUAD_PULSE_DUR = 0.55;             /* 게이트 통과 순간 군단 팽창 펄스 길이(초) */
 const RUSH_COMBO_TIERS = [10, 30, 50, 100, 250];             /* 골드 → 오렌지 → 파이어 레드 → 무지개 테두리/황금 글로우 → 무지개 */
@@ -161,16 +161,20 @@ function rushRatePulseK(R){
 function rushVolleySpec(R, vis, noPulse){
   const n = Math.max(1, Math.min(RUSH_SQUAD_CAP, (R && R.squadN) || 1));
   const od = !!(R && R.odT > 0);
-  const cols = Math.max(1, Math.min(7, n));
-  const streams = Math.min(7, n + (od ? 1 : 0));
+  /* v135: 탄 줄기 = 분대 수 + 스테이지 보너스(2스테이지마다 +1, 최대 +3) + OVERDRIVE(+2) — 최대 12줄 */
+  const stage = Math.max(1, Math.min(30, ((R && R.stage) | 0) || 1));
+  const stageBonus = Math.min(RUSH_STAGE_STREAM_CAP, Math.floor((stage - 1) / RUSH_STAGE_STREAM_STEP));
+  const stageRate = 1 + (stage - 1) * RUSH_STAGE_RATE_K;
+  const streams = Math.max(1, Math.min(RUSH_MAX_STREAMS, n + stageBonus + (od ? 2 : 0)));
+  const cols = Math.max(1, Math.min(RUSH_MAX_STREAMS, n + (streams > n ? 1 : 0)));
   const extra = Math.max(0, n - streams);
   const extraDmg = 1 + extra * 0.14, extraRate = 1 + extra * 0.05, extraSpd = 1 + extra * 0.02;
   const lvK = 1 + (((R && R.lv) || 1) - 1) * 0.09, wK = 1 + ((R && R.wLv) || 0) * 0.24;
   const v = vis || (R && R.weapon ? (RUSH_WEAPONS[R.weapon] || RUSH_BVIS._default) : RUSH_BVIS._default);
   const streamK = Math.max(1, Math.sqrt(streams / 2.7));
   const pulseK = noPulse ? 1 : rushRatePulseK(R);
-  const fireCd = Math.max(0.04, (0.12 * streamK * pulseK) / ((v.cdMul || 0.60) * lvK * wK * extraRate));
-  return { n: n, od: od, cols: cols, streams: streams, extra: extra, extraDmg: extraDmg, extraRate: extraRate, extraSpd: extraSpd, lvK: lvK, wK: wK, streamK: streamK, pulseK: pulseK, fireCd: fireCd };
+  const fireCd = Math.max(0.04, (0.12 * streamK * pulseK) / ((v.cdMul || 0.60) * lvK * wK * extraRate * stageRate));
+  return { n: n, od: od, stage: stage, stageBonus: stageBonus, stageRate: stageRate, cols: cols, streams: streams, extra: extra, extraDmg: extraDmg, extraRate: extraRate, extraSpd: extraSpd, lvK: lvK, wK: wK, streamK: streamK, pulseK: pulseK, fireCd: fireCd, gapX: rushStreamGapX(cols) };
 }
 /* v127 PURE HELPERS (2) END */
 /* v111 PURE HELPERS END */
@@ -351,9 +355,16 @@ const RUSH_ENEMY_SCALE = 1.45;        /* 랩터(졸개·정찰) 외형 +45% — 
 const RUSH_ENEMY_SCALE_CAST = 1.40;   /* 음파 공룡 +40% — 1.35→1.89m */
 const RUSH_ENEMY_SCALE_BIG = 1.35;    /* 중형 공룡(트리케·스테고) +35% — 2.25~2.45→3.04~3.31m */
 const RUSH_ENEMY_HIT = { grunt: { hz: 1.3, hw: 0.17 }, scout: { hz: 1.22, hw: 0.17 }, caster: { hz: 1.4, hw: 0.37 }, brute: { hz: 2.3, hw: 0.63 } }; /* 확대 외형에 비례한 탄-적 판정 반경(기존 0.9/0.12 · 1.0/0.26 · 1.7/0.46) */
-const RUSH_HIT_UNIT_PCT = 0.09;       /* 피격 1단위 = 현재 분대의 9%(최소 1명) — 랩터 9% · 음파/마력탄 18% · 중형 22.5% · 보스 22~29% */
+const RUSH_HIT_UNIT_PCT = 0.13;       /* v135: 피격 1단위 = 현재 분대의 13%(최소 1명) — 기존 9%는 간지러웠다 · 랩터 13% · 음파/마력탄 26% · 중형 32.5% · 보스 29~42% · 장벽 18~26% */
 const RUSH_SQUAD_FULL = 20;           /* 하단 HP 바 만충 기준 분대 20명 — ×1 시작은 5%로 정직하게 표시 */
-const RUSH_INVULN_T = 0.6;            /* 피격 무적 0.8→0.6초 — 떼가 몰릴 때 연속 피격이 실제 위협이 되게 */
+const RUSH_INVULN_T = 0.5;            /* v135: 피격 무적 0.6 → 0.5초 — 떼가 몰릴 때 연속 피격이 진짜 아슬아슬하게 */
+/* v135: 펫 러시 발사량·난이도 스케일 — 최대 줄기 7 → 12 · 스테이지 2마다 +1줄(최대 +3) · 스테이지당 연사 +2% */
+const RUSH_MAX_STREAMS = 12;
+const RUSH_STAGE_STREAM_STEP = 2;
+const RUSH_STAGE_STREAM_CAP = 3;
+const RUSH_STAGE_RATE_K = 0.02;
+const RUSH_STREAM_SPAN = 8.8;         /* 탄 줄기 최대 좌우 폭(m) — 12줄이어도 다리 안(±4.4m)에 들어오게 간격 압축 */
+function rushStreamGapX(cols){ cols = Math.max(1, cols | 0); return cols <= 1 ? RUSH_SQUAD_GAP_X : Math.min(RUSH_SQUAD_GAP_X, RUSH_STREAM_SPAN / (cols - 1)); }
 /* v100(#55629): 빨간 띠 폭탄 통 — HP 0 이면 반경 8.5m 졸개 전체 연쇄 폭파
    v108(#56344): 연쇄 도미노 체감 강화 — 폭발 반경 9.6m · 연쇄 반경 10.8m · 도미노 지연 0.06~0.23s · 오크통 5.6m · 장벽 5.2m/데미지 7 */
 const RUSH_BOMB_RADIUS = 9.6;
@@ -1316,7 +1327,7 @@ function rushStartOd(R){
   const lx = R.squadX || 0;
   if (R.fx) { R.fx.ring(lx, 0.3, { color: 0xffd23a, r0: 0.5, r1: 6.4, life: 0.6, opacity: 1 }); R.fx.ring(lx, 0.25, { color: 0xfff3a8, r0: 0.3, r1: 3.4, life: 0.42, opacity: 0.95 }); R.fx.burst(lx, 1.4, 0.2, { color: 0xffe066, count: 36, speed: 5.2, up: 3.4, size: 0.4, life: 0.8, tex: 'star_01' }); }
   arcadeFloat('+1줄기!', '#ffe066', true); /* v117(#58334): 상단 중복 OVERDRIVE! 텍스트 배너 제거 — 하단 OVERDRIVE! 게이지 1개로 통일 */
-  try { const Sf = Sfx(); if (Sf.jingleJackpot) Sf.jingleJackpot(); if (Sf.victory) Sf.victory(); } catch (e) {}
+  try { const Sf = Sfx(); if (!(Sf.overdrive && Sf.overdrive())) { if (Sf.jingleJackpot) Sf.jingleJackpot(); if (Sf.victory) Sf.victory(); } } catch (e) {} /* v135: 오버드라이브 전용 레이어드 사운드(없으면 기존 징글 폴백) */
   try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([24, 30, 40]); } catch (e) {}
 }
 function rushAddOd(R, n){
@@ -1594,7 +1605,7 @@ function buildRushScene(){
   /* v96(#55380·43578): 탄환 전면 리디자인 — 슬림 2톤 에너지 볼트/트레이서 3층 InstancedMesh
      · core(흰 코어 0.13~0.16m, 불투명) + rim(진한 외곽 림, 밝은 석재 대비용) + tail(컬러 테이퍼드 테일 0.95~1.32m, 알파 그라데이션)
      · 모든 지오메트리는 진행 방향 -Z 정렬(머리 = -Z, 꼬리 = +Z) */
-  R.bulletCap = 160;
+  R.bulletCap = 200; /* v135: 탄 줄기 최대 12줄 + 고속 연사 대비 160 → 200 */
   R.bulletLayers = {}; R.bulletMeshes = {}; R._bCounts = {}; R._bPrev = {};
   try {
     /* 테일 알파 그라데이션 텍스처: ConeGeometry UV v=0(밑면=머리, 앞) → v=1(꼭짓점=꼬리 끝). flipY 캔버스라 위(0)=투명, 아래(1)=불투명 */
@@ -1610,13 +1621,33 @@ function buildRushScene(){
     /* v120(#59502): 연사(rapid) 전용 '골드 이중 볼트' — 다트 2개를 좌우로 나란히 합친 지오메트리 */
     const mkTwin = (w, len, dx) => { const a = mkDart(w, len), b = mkDart(w, len); a.translate(-dx, 0, 0); b.translate(dx, 0, 0); const m = rushMergeGeos([a, b]); try { a.dispose(); b.dispose(); } catch (e) {} return m; };
     const mkTwinRim = (w, len, dx) => { const a = mkDart(w, len), b = mkDart(w, len); a.translate(-dx, 0, -0.025); b.translate(dx, 0, -0.025); const m = rushMergeGeos([a, b]); try { a.dispose(); b.dispose(); } catch (e) {} return m; };
+    /* v135: 입체 3D 검 지오메트리 — 검신(4각 마름모 단면이 앞 -Z 로 뾰족)·가드·그립·폼멜을 하나로 병합.
+       칼끝 -Z · 손잡이 +Z, 카메라가 내려다보는 각도에서 납작한 검날이 회전하며 빛을 받는다(Lambert). */
+    const mkRushSwordGeo = (k, dz) => {
+      k = k || 1; dz = dz || 0;
+      const parts = [];
+      const blade = new THREE.CylinderGeometry(0.018 * k, 0.205 * k, 1.5 * k, 4, 1); blade.rotateX(-Math.PI / 2); blade.rotateZ(Math.PI / 4); blade.scale(1, 0.34, 1); blade.translate(0, 0, -0.72 * k + dz); parts.push(blade);
+      const guard = new THREE.BoxGeometry(0.62 * k, 0.1 * k, 0.13 * k); guard.translate(0, 0, 0.11 * k + dz); parts.push(guard);
+      const grip = new THREE.CylinderGeometry(0.055 * k, 0.062 * k, 0.4 * k, 6); grip.rotateX(-Math.PI / 2); grip.translate(0, 0, 0.37 * k + dz); parts.push(grip);
+      const pommel = new THREE.OctahedronGeometry(0.115 * k, 0); pommel.translate(0, 0, 0.64 * k + dz); parts.push(pommel);
+      const tipL = new THREE.OctahedronGeometry(0.085 * k, 0); tipL.translate(0.31 * k, 0, 0.11 * k + dz); parts.push(tipL);
+      const tipR = new THREE.OctahedronGeometry(0.085 * k, 0); tipR.translate(-0.31 * k, 0, 0.11 * k + dz); parts.push(tipR);
+      const m = rushMergeGeos(parts); try { parts.forEach(p => p.dispose()); } catch (e) {}
+      return m;
+    };
     /* 무기 kind 12종 — 각각 고유 실루엣(볼트·이중 바늘·산탄 플레어·초승달 검기·화염 혜성·얼음 수정·지그재그 번개·회전 아크·바이올렛 빔·별·화살·OD 빔) */
     /* v120(#59502): v96 2톤 트레이서 → 코어·림·테일 1.25~1.35× 더 굵고 길게 + 무기별 발광 헤일로(아래 공용 InstancedMesh) · 별도 지오메트리 추가 없이 라이트 유지 */
     const _bDef = {
       orb: { core: mkDart(0.27, 0.95), rim: mkRimmed(0.40, 0.92, -0.03, mkDart), tail: mkTail(0.15, 2.05) },
       needle: { core: mkTwin(0.16, 0.98, 0.088), rim: mkTwinRim(0.245, 0.94, 0.088), tail: mkTail(0.13, 2.10) },
       pellet: { core: mkDart(0.23, 0.46), rim: mkRimmed(0.335, 0.44, -0.02, mkDart), tail: mkTail(0.15, 1.45) },
-      crescent: { core: new THREE.TorusGeometry(0.54, 0.10, 6, 20, Math.PI * 1.02), rim: (function(){ const g = new THREE.TorusGeometry(0.54, 0.155, 6, 20, Math.PI * 1.02); g.translate(0, 0, -0.03); return g; })(), tail: mkTail(0.155, 1.72) },
+      /* v135: 관통 성검 — 2D 초승달 빛줄기 → 회전·발광하는 진짜 입체 3D 검 메시(검신+가드+그립+폼멜 병합) + 긴 트레일 */
+      crescent: { core: mkRushSwordGeo(0.88, 0), rim: mkRushSwordGeo(1.04, -0.025), tail: mkTail(0.20, 2.15),
+        mats: {
+          core: new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x8a6410, emissiveIntensity: 0.55, toneMapped: false }),
+          rim: new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: 0.92, depthWrite: false }),
+          tail: new THREE.MeshBasicMaterial({ color: 0xffffff, map: _bTailTex, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide })
+        } },
       rocket: { core: mkDart(0.29, 0.98), rim: mkRimmed(0.43, 0.94, -0.03, mkDart), tail: mkTail(0.24, 2.10) },
       shard: { core: mkDiamond(0.25, 0.96), rim: mkRimmed(0.37, 0.92, -0.025, mkDiamond), tail: mkTail(0.125, 1.72) },
       bolt: (function(){
@@ -2005,7 +2036,7 @@ function updateRushInstances(dt){
       const idx = R._bCounts[kind]++; if (idx >= R.bulletCap) continue;
       p4.set(b.x, b.y != null ? b.y : 1.02, b.z); /* 손/무기 높이 0.98~1.07m */
       if (kind === 'axe') { e4.set(0.12, Math.sin(t * 13 + i) * 0.22, t * 14 + i * 1.7); q4.setFromEuler(e4); const sc = 1 + 0.06 * Math.sin(t * 16 + i); s4.set(sc, sc, sc); }
-      else if (kind === 'crescent') { e4.set(0, 0, Math.sin(t * 6 + i) * 0.22); q4.setFromEuler(e4); const wv = 1 + 0.08 * Math.sin(t * 12 + i); s4.set(wv, wv, 1.12); }
+      else if (kind === 'crescent') { e4.set(Math.sin(t * 2.4 + i * 0.7) * 0.2, Math.sin(t * 1.9 + i * 1.3) * 0.12, t * 16 + i * 1.9); q4.setFromEuler(e4); const wv = 1 + 0.06 * Math.sin(t * 14 + i); s4.set(wv, wv, wv); } /* v135: 입체 검 롤 회전 + 살짝 기울며 날아간다 */
       else if (kind === 'rocket') { e4.set(0, 0, Math.sin(t * 22 + i) * 0.07); q4.setFromEuler(e4); const ps = 1 + 0.05 * Math.sin(t * 30 + i); s4.set(ps, ps, ps); }
       else if (kind === 'bolt') { e4.set(0, 0, Math.sin(t * 10 + i) * 0.16); q4.setFromEuler(e4); s4.set(1, 1, 1); }
       else if (kind === 'star') { e4.set(0, 0, t * 5 + i); q4.setFromEuler(e4); s4.set(1, 1, 1); }
@@ -2179,7 +2210,8 @@ function rushSpawnEnemy(role, z, x, opt){
   const cfg = R.cfg; const prog = R.progress || 0;
   const e = R.enemies.find(q => !q.alive) || (R.enemies.length < R.enemyCap ? (R.enemies.push({ alive: true }) && R.enemies[R.enemies.length - 1]) : null);
   if (!e) { ep.active = false; ep.group.visible = false; return null; }
-  const hpScale = (cfg.enemyHp || 1) * (0.62 + 0.66 * prog) * 1.18; /* v98(#55525): 1명 시작 — 초반 적 HP 완화(후반은 동일 1.28) */
+  const _squadHpK = 1 + Math.min(0.45, Math.max(0, (R.squadN || 1) - 1) * 0.006); /* v135: 분대가 커진 만큼 적 체력도 쫄깃하게(최대 +45%) */
+  const hpScale = (cfg.enemyHp || 1) * (0.62 + 0.66 * prog) * 1.18 * _squadHpK; /* v98(#55525): 1명 시작 — 초반 적 HP 완화(후반은 동일 1.28) */
   const isB = role === 'brute';
   e.alive = true; e.x = x != null ? x : rnd(-4.2, 4.2); e.z = z; e.role = role; e.ep = ep; e.ph = rnd(0, 6); e.hitT = 0; e.kb = 0; e.chargeT = 0; e.charged = false; e.elite = false;
   /* v100(#55629·#55693): 거대 보스 생존 중에는 보스 몸통 뒤에 가려지는 중앙 대신 좌우 플랭크(|x-B.x| ≥ 2.45m)로 분산 */
@@ -2645,7 +2677,7 @@ function updateRush(dt, input){
     if (h.alive && !h.passed && h.z > -0.55) {
       if (h.kind === 'barrier') {
         if (Math.abs(R.squadX - h.x) < h.halfW + 0.3) {
-          h.passed = true; const dmg = Math.min(2, 1.3 + R.stage * 0.03); /* v117: 장벽 충돌 ≈ 12~18% 비율 피해 단위 */
+          h.passed = true; const dmg = Math.min(2.2, 1.4 + R.stage * 0.03); /* v135: 장벽 충돌 단위 상향(1.4~2.2) — 13% 기준 ≈ 18~29% 비율 피해 */
           h.hp -= 1; if (h.hp <= 0) breakBarrier(h);
           const hurt = rushHurtPlayer(dmg, '장벽 충돌!', { shake: 0.55 });
           if (hurt) { try { Sfx().gateBad && Sfx().gateBad(); } catch (e) {} }
@@ -2678,9 +2710,10 @@ function updateRush(dt, input){
     const _odOn = R.odT > 0;
     const _cTail = _odOn ? 0xffd23a : vis.col, _cHi = _odOn ? 0xfff6c8 : (vis.hi != null ? vis.hi : 0xffffff), _cRim = _odOn ? 0x6b3d00 : (vis.rim != null ? vis.rim : 0x222222);
     const per = vis.pellets || 1;
+    const _gapX = _vs.gapX || RUSH_SQUAD_GAP_X; /* v135: 줄기가 10줄 넘으면 간격을 압축해 다리 안(±4.4m)에 유지 */
     for (let s = 0; s < streams; s++) {
       const _sc = s % cols;
-      const ox = R.squadX + (_sc - (cols - 1) / 2) * RUSH_SQUAD_GAP_X;
+      const ox = R.squadX + (_sc - (cols - 1) / 2) * _gapX;
       const zStag = (s % 4) * 0.14 + ((s * 0.23) % 0.1);
       /* v100(#55738): OVERDRIVE 탄환 = 슬림 발광 에너지 빔(odray) — 금빛/시안 번갈아, 흰 코어 + 은은한 발광 꼬리 */
       const _sTail = _odOn ? (s % 2 === 0 ? 0xffd23a : 0x7fe0ff) : _cTail;
@@ -2699,7 +2732,7 @@ function updateRush(dt, input){
     /* v99(#55578): 총구 머즐 플래시 — 발사 순간 짧고 쨍한 불꽃 콘(줄기마다) · v120(#59502): 무기 티어 색 그대로(기본 민트·연사 골드·레이저 바이올렛·화염 주황) + 큰 총구는 콘 확대 */
     { const _mc = _odOn ? 0xffc23a : (_cTail != null ? _cTail : 0xffb52a);
       const _mBig = streams > 2 || vis.kind === 'rocket' || vis.kind === 'beam' || vis.kind === 'crescent' || vis.kind === 'axe';
-      for (let s = 0; s < streams; s++) { const _sc2 = s % cols; const mox = R.squadX + (_sc2 - (cols - 1) / 2) * RUSH_SQUAD_GAP_X; rushMuzzle(mox, 1.04, -0.76, _mc, _mBig); } }
+      for (let s = 0; s < streams; s++) { const _sc2 = s % cols; const mox = R.squadX + (_sc2 - (cols - 1) / 2) * _gapX; rushMuzzle(mox, 1.04, -0.76, _mc, _mBig); } }
     try { Sfx().rushShoot && Sfx().rushShoot(); } catch (e) {}
   }
   // 탄환 이동 · 성장 게이트 · 장애물 · 적 · 보스 충돌
@@ -2791,7 +2824,8 @@ function updateRush(dt, input){
     const _spFreq = (cfg.enemyRate || 1) * ((prog < 0.3 ? 0.74 : 0.50) + 0.88 * prog + 0.07 * Math.min(9, (R.lv || 1) - (R.lv0 || 1)));
     R.spawnT = Math.max(0.18, 0.74 / Math.max(0.01, _spFreq));
     const _early = prog < 0.3;
-    const _pack = _early ? (6 + Math.floor(Math.random() * 4)) : (7 + Math.floor(Math.random() * 6)); /* 6~9 / 7~12 */
+    const _stagePack = Math.min(3, Math.floor((Math.max(1, R.stage || 1) - 1) / 5)); /* v135: 스테이지 5마다 무리 +1마리(최대 +3) */
+    const _pack = (_early ? (6 + Math.floor(Math.random() * 4)) : (7 + Math.floor(Math.random() * 6))) + _stagePack; /* 6~9 / 7~12 (+스테이지 보너스) */
     const bruteP = Math.min(0.28, 0.07 + R.stage * 0.012 + prog * 0.11), scoutP = 0.24, casterP = R.stage >= 2 ? 0.15 : 0.05;
     const roll = Math.random();
     if (roll < bruteP) {
@@ -6116,6 +6150,15 @@ W.arcadeDebug = {
     squadDrawCount: rushSquadDrawCount, squadVOffset: rushSquadVOffset,
     formation(n){ const nd = Math.max(0, Math.min(RUSH_SQUAD_VIS_CAP, n | 0)); const out = []; for (let i = 0; i < nd; i++) out.push(rushSquadVOffset(i, nd)); return out; },
     css(){ return RUSH_V111_CSS; }
+  },
+  /* v135: 펫 러시 3D 성검 발사체·줄기/난이도 스케일·분대 크기/대형·피격 긴장감 검증 훅 */
+  v135: {
+    maxStreams: RUSH_MAX_STREAMS, stageStreamStep: RUSH_STAGE_STREAM_STEP, stageStreamCap: RUSH_STAGE_STREAM_CAP, stageRateK: RUSH_STAGE_RATE_K,
+    hitUnitPct: RUSH_HIT_UNIT_PCT, invulnT: RUSH_INVULN_T, streamSpan: RUSH_STREAM_SPAN,
+    visScale: RUSH_SQUAD_VIS_SCALE, leaderScale: RUSH_LEADER_VIS_SCALE, vGapX: RUSH_V_GAP_X, vGapZ: RUSH_V_GAP_Z, vZ0: RUSH_V_Z0, vRows: RUSH_V_ROWS,
+    streamGapX: rushStreamGapX, volleySpec: rushVolleySpec, hurtPct: function(units, squadN){ const u = Math.max(0, +units || 0), s = Math.max(0, squadN | 0); return Math.min(s, Math.max(u > 0 ? 1 : 0, Math.round(s * u * RUSH_HIT_UNIT_PCT))); },
+    sword(){ const R = AR.rush; const lay = R && R.bulletLayers && R.bulletLayers.crescent; if (!lay || !lay.core || !lay.core.geometry) return null; const g = lay.core.geometry; const pos = g.attributes && g.attributes.position; if (!pos) return null; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; } return { verts: pos.count, tris: g.index ? (g.index.count / 3) | 0 : (pos.count / 3) | 0, size: [+(x1 - x0).toFixed(2), +(y1 - y0).toFixed(2), +(z1 - z0).toFixed(2)], zMin: +z0.toFixed(2), zMax: +z1.toFixed(2), lambert: !!(lay.core.material && lay.core.material.isMeshLambertMaterial), rimLambert: !!(lay.rim && lay.rim.material && lay.rim.material.isMeshLambertMaterial), tail: !!lay.tail, haloZ: RUSH_BULLET_HALO_Z.crescent || 0 }; },
+    runStart(){ const R = AR.rush; return R ? { bulletCap: R.bulletCap, streams: R.bulletStreams, aliveB: R.bullets.filter(b => b.alive).length } : null; }
   }
 };
 

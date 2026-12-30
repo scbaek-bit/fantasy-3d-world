@@ -741,9 +741,16 @@ function buildCrateGeo(acc, gap){
   cBox(acc, 0.68, 0.07, 0.1, 1.1, -0.05, -0.12, 0, 0.4, 0.05, W3);
   cBox(acc, 1.1, 0.12, 0.38, -0.3, 0.14, -0.05, 0.2, 0.2, 0.3, W4);
 }
+/* v135(#43834·#43836): 공중에 뜨던 나무 상자/판자·거대 베이지 둔덕(원기둥 벽) 메시 전면 삭제!
+   은신처 58곳은 게임플레이 데이터(AQ_COVERS 원)만 유지하고, 눈에 보이는 것은 해저 바닥(BED_Y)에 바로 붙은
+   '낮고 예쁜 산호·해초 클러스터'로 교체 — 시야 100% 개방 · 바닥에 제대로 착지(공중 부양 0) · 물고기 평면 뒤(z≤-0.3) */
+const AQ_LOW_CORAL = {
+  wreck: ['coral_fan', 'coral_branch', 'coral_table', 'coral_tube', 'seagrass', 'anemone'],
+  plank: ['coral_branch', 'coral_soft', 'seagrass', 'anemone', 'coral_tube'],
+  crate: ['coral_brain', 'coral_tube', 'seagrass', 'urchins', 'coral_soft']
+};
 function buildCovers(scene, covs, trackGeo, trackMat, addReefQ){
   if (!covs || !covs.length || !THREE || !scene) return 0;
-  const mat = trackMat(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.76, metalness: 0.05 })); mat.name = 'cover_pbr';
   let n = 0;
   for (let ci = 0; ci < covs.length; ci++) {
     const c = covs[ci]; const wx = W2X(c.x), wy = W2Y(c.y);
@@ -754,24 +761,27 @@ function buildCovers(scene, covs, trackGeo, trackMat, addReefQ){
       continue;
     }
     if (c.kind === 'kelp') {
-      /* 해초 수풀 — 바닥부터 은신 구역 위까지 자라는 다시마 군락 (v116: 드로우콜 절약 — 다시마 3 + 해초 2 = 5) */
-      for (let k = 0; k < 3; k++) {
-        const a = k * 2.094 + ci * 0.4; const rr = k === 0 ? 0 : 0.7;
-        addReefQ('kelp', wx + Math.cos(a) * rr, BED_Y, -0.75 + (k % 3) * 0.4, 2.2 + (k % 3) * 0.32, { sway: 0.045, ry: a * 1.7, ph: k * 0.9 + ci });
+      /* 해초 수풀 — v135: 너무 큰 다시마(2.2~2.8)를 낮춰(1.35~1.7) 시야 개방 — 해저 바닥에 바로 붙어 자란다 */
+      for (let k = 0; k < 2; k++) {
+        const a = k * 3.1416 + ci * 0.4; const rr = k === 0 ? 0.12 : 0.55;
+        addReefQ('kelp', wx + Math.cos(a) * rr, BED_Y, -0.78 + (k % 2) * 0.34, 1.38 + (k % 2) * 0.3, { sway: 0.045, ry: a * 1.7, ph: k * 0.9 + ci });
       }
-      for (let k = 0; k < 2; k++) { const a = k * 3.1416 + 0.6; addReefQ('seagrass', wx + Math.cos(a) * 0.95, BED_Y, -0.4 + (k % 2) * 0.3, 2.1 + (k % 2) * 0.5, { ry: a }); }
+      for (let k = 0; k < 2; k++) { const a = k * 3.1416 + 0.6; addReefQ('seagrass', wx + Math.cos(a) * 0.62, BED_Y, -0.4 + (k % 2) * 0.22, 1.55 + (k % 2) * 0.35, { ry: a }); }
       n++; continue;
     }
-    const acc = { pos: [], nor: [], col: [], idx: [] };
-    const gap = Math.max(1.2, wy - BED_Y);
-    if (c.kind === 'wreck') buildWreckGeo(acc, gap);
-    else if (c.kind === 'plank') buildPlankGeo(acc, gap);
-    else buildCrateGeo(acc, gap);
-    const geo = trackGeo(accToMeshGeo(acc));
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(wx, wy, -0.35); mesh.rotation.y = (c.ry || 0);
-    mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = 'cover-' + c.id;
-    scene.add(mesh); A3.occluders.push(mesh); n++;
+    /* wreck · plank · crate — 절차적 나무/둔덕 메시 없이, 같은 은신 구역 자리(해저 바닥)에 낮은 산호·해초 클러스터 */
+    const mix = AQ_LOW_CORAL[c.kind] || AQ_LOW_CORAL.crate;
+    const big = c.kind === 'wreck' ? 1.28 : 1.0;
+    const cnt = c.kind === 'wreck' ? 6 : 4;
+    for (let k = 0; k < cnt; k++) {
+      const nm = mix[k % mix.length];
+      const ang = (k / cnt) * 6.2831853 + ci * 1.31 + k * 0.7;
+      const rr = (0.18 + ((k * 37 + ci * 17) % 5) * 0.11) * Math.min(1.6, (c.r / 130));
+      const sc = (0.82 + ((k * 29 + ci * 7) % 4) * 0.13) * big * (nm === 'seagrass' ? 1.15 : nm === 'coral_table' ? 0.8 : 1);
+      const z = -0.34 - (k % 3) * 0.17;
+      addReefQ(nm, wx + Math.cos(ang) * rr, BED_Y, z, sc, { ry: ang * 1.9 });
+    }
+    n++;
   }
   return n;
 }
@@ -1291,36 +1301,46 @@ function frame(dt){
   const wantVar = _spG ? _skinVar : 'common';
   const wantArt = _spG ? ('sp_' + _spG) : playerArtFor(G.lv); A3.playerWantArt = wantArt; A3.playerSpecies = _spG; A3.playerVariant = wantVar; A3.playerVarKey = _skinInfo && _spG ? (_spG + '_' + _skinVar) : null;
   const _wantFile = fishFileFor(wantArt, 0);
-  if (!A3.playerEnt || A3.playerArt !== wantArt || A3.playerVar !== wantVar || (_wantFile && A3.fishSrc[_wantFile] && A3.playerEnt.tpl.key !== _wantFile)) {
-    if (A3.playerEnt) { const old = A3.playerEnt; try { A3.playerEnt = null; disposeEnt(old); if (old._fogMats) old._fogMats.forEach(m => { try { m.dispose(); } catch (e3) {} }); } catch (e) {} }
-    A3.playerArt = null;
-    const k = fishFileFor(wantArt, 0); const tpl = A3.fishSrc[k];
-    if (tpl) {
-      const ne = buildFishEntity(tpl, {});
-      if (ne) {
-        ne.yaw = Math.PI / 2; ne.pitch = 0; ne.bankRoll = 0;
-        /* v95(#55298): 플레이어 물고기 전용 재질 클론 + material.fog = false — 어느 줌에서도 '나'는 안개에 뿌옇게 먹히지 않는다 */
-        try {
-          const fogMats = [];
-          ne.model.traverse(o => {
-            if (!(o.isMesh || o.isSkinnedMesh) || !o.material) return;
-            if (Array.isArray(o.material)) o.material = o.material.map(m => { const c = m.clone(); c.fog = false; c.needsUpdate = true; fogMats.push(c); return c; });
-            else { const c = o.material.clone(); c.fog = false; c.needsUpdate = true; o.material = c; fogMats.push(c); }
-          });
-          ne._fogMats = fogMats;
-          /* v115: 은신 중 반투명 표시(0.55)용 — transparent 를 미리 켜 두고 opacity 만 전환 */
-          try { fogMats.forEach(m => { if (m && m.name !== 'Eyes') { m.transparent = true; m.opacity = 1; } }); } catch (e5) {}
-        } catch (e2) {}
-        /* v114(#57745·#57748): 변종 재질 — 희귀 진주/전설 금색/신화 홀로그램 (일반은 원색 그대로) */
-        try { applyVariantMats(ne, wantVar); } catch (e4) {}
-        A3.scene.add(ne.root); A3.playerEnt = ne; A3.playerArt = wantArt; A3.playerVar = wantVar; A3._hidVis = null;
-      }
+  /* v135(#43838): '나' 물고기 사라짐 원천 방지 — (1) 새 엔티티를 먼저 만들고 성공했을 때만 교체(실패 시 기존 유지)
+     (2) 템플릿 객체가 바뀌면(늦게 로드된 전설 GLB 등) 재교체 (3) 템플릿이 아직 없으면 선택한 종을 유지하고 절대 dispose 하지 않는다 */
+  const _tplNow = (_wantFile && A3.fishSrc[_wantFile]) || null;
+  if ((!A3.playerEnt || A3.playerArt !== wantArt || A3.playerVar !== wantVar || A3.playerEnt.tpl !== _tplNow) && _tplNow) {
+    let _ne = null;
+    try { _ne = buildFishEntity(_tplNow, {}); } catch (eN) { _ne = null; }
+    if (_ne) {
+      if (A3.playerEnt) { const old = A3.playerEnt; A3.playerEnt = null; try { disposeEnt(old); if (old._fogMats) old._fogMats.forEach(m => { try { m.dispose(); } catch (e3) {} }); } catch (e) {} }
+      const ne = _ne;
+      ne.yaw = Math.PI / 2; ne.pitch = 0; ne.bankRoll = 0;
+      /* v95(#55298): 플레이어 물고기 전용 재질 클론 + material.fog = false — 어느 줌에서도 '나'는 안개에 뿌옇게 먹히지 않는다 */
+      try {
+        const fogMats = [];
+        ne.model.traverse(o => {
+          if (!(o.isMesh || o.isSkinnedMesh) || !o.material) return;
+          if (Array.isArray(o.material)) o.material = o.material.map(m => { const c = m.clone(); c.fog = false; c.needsUpdate = true; fogMats.push(c); return c; });
+          else { const c = o.material.clone(); c.fog = false; c.needsUpdate = true; o.material = c; fogMats.push(c); }
+        });
+        ne._fogMats = fogMats;
+        /* v115: 은신 중 반투명 표시(0.55)용 — transparent 를 미리 켜 두고 opacity 만 전환 */
+        try { fogMats.forEach(m => { if (m && m.name !== 'Eyes') { m.transparent = true; m.opacity = 1; m.depthWrite = true; m.visible = true; } }); } catch (e5) {}
+      } catch (e2) {}
+      /* v114(#57745·#57748): 변종 재질 — 희귀 진주/전설 금색/신화 홀로그램 (일반은 원색 그대로) */
+      try { applyVariantMats(ne, wantVar); } catch (e4) {}
+      try { ne.root.visible = true; if (ne.bank) ne.bank.visible = true; if (ne.model) ne.model.visible = true; } catch (e6) {}
+      A3.scene.add(ne.root); A3.playerEnt = ne; A3.playerArt = wantArt; A3.playerVar = wantVar; A3._hidVis = null;
     }
   }
   const pe = A3.playerEnt;
   const pSizePx = G.size;
   if (pe) {
-    const len = fishLenOf(pSizePx * ((pe.tpl && pe.tpl.visK) || 1)); /* v50: 판정 크기(size)와 1:1 — 종별 몸집 보정 visK 적용 · v115: 단일 함수 fishLenOf */
+    /* v135(#43838): 매 프레임 가시성 불변식 — 씬 소속·루트/내부 visible·유한한 스케일을 강제 복구해 본체 실종 0 */
+    try {
+      if (pe.root.parent !== A3.scene) A3.scene.add(pe.root);
+      if (pe.root.visible !== true) pe.root.visible = true;
+      if (pe.bank && pe.bank.visible !== true) pe.bank.visible = true;
+      if (pe.model && pe.model.visible !== true) pe.model.visible = true;
+    } catch (eG) {}
+    let len = fishLenOf(pSizePx * ((pe.tpl && pe.tpl.visK) || 1)); /* v50: 판정 크기(size)와 1:1 — 종별 몸집 보정 visK 적용 · v115: 단일 함수 fishLenOf */
+    if (!(len > 0) || !isFinite(len)) len = fishLenOf(26); /* v135: 비정상 size 방어 — 0/NaN 스케일로 사라짐 0 */
     const puff = Math.sin(Math.PI * Math.min(1, Math.max(0, (A3.chewT || 0) / 0.42)));
     /* v127(#58565): 포식 성장 scale 팝 — v106 aqGrowPopFactor 를 그대로 곱해 3D 메시가 탄성 있게 확대됐다 복원 */
     let _popF = 1;
@@ -1349,6 +1369,8 @@ function frame(dt){
       A3._hidVis = _hidNow; A3.hidden = _hidNow;
       try { if (pe._fogMats) pe._fogMats.forEach(m => { if (!m || m.name === 'Eyes') return; m.opacity = _hidNow ? HIDDEN_OPACITY : 1; m.depthWrite = !_hidNow; }); } catch (e8) {}
     }
+    /* v135(#43838): 매 프레임 불변식 재확인 — 은신 중에도 0.70 미만 0(완전 투명 0), 다른 경로로 opacity 가 내려가면 즉시 복구 */
+    try { const _hidOp = _hidNow ? HIDDEN_OPACITY : 1; if (pe._fogMats) pe._fogMats.forEach(m => { if (!m || m.name === 'Eyes') return; if (m.visible === false) m.visible = true; if (!(m.opacity >= _hidOp - 0.001)) m.opacity = _hidOp; if (m.depthWrite === _hidNow) m.depthWrite = !_hidNow; }); } catch (e9) {}
     /* v75(#53507): 플레이어 주변 골드 발광 링(A3.playerRing) 완전 제거 — 링을 만들지도 표시하지도 않는다 (골드 '나 · XXcm' 배지는 v106 2D 라벨로 그대로 유지) */
     A3.playerRing = null;
     /* 클립: 먹방(Attack) > 부스트/빠름(Fast) > 기본(Normal) */
@@ -1731,6 +1753,8 @@ V108.aqua3D.start = start; V108.aqua3D.stop = stop; V108.aqua3D.frame = frame; V
 /* v52(#14): 종별 몸집 보정 visK 조회 (v106 포식 판정에서 사용) */
 V108.aqua3D.fishLenOf = fishLenOf; /* v115: cm ↔ 3D 메시 크기 단일 함수 노출 */
 V108.aqua3D.visKFor = function(art, seed){ try { const k = fishFileFor(art || 'clown', seed || 0); return (k && A3.fishSrc[k] && A3.fishSrc[k].visK) || 1; } catch (e) { return 1; } };
+/* v135: visK 가 '최종값'인지 — 3D 가동 중엔 템플릿이 실제로 로드된 뒤에만 true (로드 전 visK=1 로 봇 시작 크기를 고정하지 않게) */
+V108.aqua3D.visKReady = function(art, seed){ try { if (!A3.active) return true; const k = fishFileFor(art || 'clown', seed || 0); return !!(k && A3.fishSrc[k]); } catch (e) { return true; } };
 V108.aqua3D.biomeFor = biomeFor; V108.aqua3D.BIOMES = BIOMES;
 V108.aqua3D.playerVisKFor = function(lv, sp){ try { const art = (sp && SP_GLB[sp] && A3.fishSrc[SP_GLB[sp]]) ? ('sp_' + sp) : playerArtFor(lv || 1); const k = fishFileFor(art, 0); return (k && A3.fishSrc[k] && A3.fishSrc[k].visK) || 1; } catch (e) { return 1; } };
 /* v73(#53201): 아트키 → 실제 3D GLB 키 1:1 조회 (이름·모델 일치 검증용) */
@@ -1765,9 +1789,11 @@ V108.aquaDebug = {
   /* v127: 3D 카메라 시야 상한·바닥 클램프 단일 검증 — v106 AQ_VIEW_MAX_LOG 와 1:1 */
   viewMaxW(){ return (SURF_Y - 0.30 - (BED_Y + 0.15)) / (1 - FLOOR_LOOK); },
   camClamp(vh, cy){ const top = SURF_Y - 0.30, bot = BED_Y + 0.15, half = vh / 2; const lo = bot + half - vh * FLOOR_LOOK, hi = top - half; const y = lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, cy)); return { lo: lo, hi: hi, y: y, fixed: lo > hi, span: Math.abs(hi - lo) }; },
-  /* v115·v116: buildCovers 전체 경로 단위 검증 — Three 씬에 전 은신처(v116 58곳)가 오류 없이 추가되는지 */
-  testBuildCovers(){ try { const sc = new THREE.Scene(); const geos = [], mats = [], reefs = []; const covs = (V106 && V106.aquaRel && V106.aquaRel.covers) ? V106.aquaRel.covers() : []; const n = buildCovers(sc, covs, (g) => { geos.push(g); return g; }, (m) => { mats.push(m); return m; }, (name) => { reefs.push(name); return null; }); let meshes = 0, tris = 0, bad = 0; sc.traverse(o => { if (o.isMesh) { meshes++; const g = o.geometry; tris += g.index ? g.index.count / 3 : g.attributes.position.count / 3; const pa = g.attributes.position; for (let i = 0; i < Math.min(pa.count, 400); i++) if (!isFinite(pa.getX(i)) || !isFinite(pa.getY(i)) || !isFinite(pa.getZ(i))) bad++; } }); geos.forEach(g => { try { g.dispose(); } catch (e) {} }); mats.forEach(m => { try { m.dispose(); } catch (e) {} }); return { coverCount: n, meshes: meshes, tris: Math.round(tris), reefs: reefs.length, reefKinds: Array.from(new Set(reefs)), bad: bad }; } catch (e) { return { err: String(e && e.stack || e) }; } },
+  /* v115·v116·v135: buildCovers 경로 검증 — 절차적 나무/둔덕 메시 0 · 은신처 전부 해저 바닥(BED_Y)에 붙은 산호/해초로만 구성 */
+  testBuildCovers(){ try { const sc = new THREE.Scene(); const geos = [], mats = [], reefs = [], ys = []; const covs = (V106 && V106.aquaRel && V106.aquaRel.covers) ? V106.aquaRel.covers() : []; const n = buildCovers(sc, covs, (g) => { geos.push(g); return g; }, (m) => { mats.push(m); return m; }, (name, x, y, z, scale) => { reefs.push(name); ys.push(y); return null; }); let meshes = 0, tris = 0, bad = 0; sc.traverse(o => { if (o.isMesh) { meshes++; const g = o.geometry; tris += g.index ? g.index.count / 3 : g.attributes.position.count / 3; const pa = g.attributes.position; for (let i = 0; i < Math.min(pa.count, 400); i++) if (!isFinite(pa.getX(i)) || !isFinite(pa.getY(i)) || !isFinite(pa.getZ(i))) bad++; } }); geos.forEach(g => { try { g.dispose(); } catch (e) {} }); mats.forEach(m => { try { m.dispose(); } catch (e) {} }); const air = ys.filter(y => !(Math.abs(y - BED_Y) < 1e-6)).length; const kinds = AQ_LOW_CORAL.wreck.concat(AQ_LOW_CORAL.plank, AQ_LOW_CORAL.crate, ['kelp', 'seagrass', 'reef_arch']); const unknown = reefs.filter(nm => kinds.indexOf(nm) < 0); return { coverCount: n, meshes: meshes, tris: Math.round(tris), reefs: reefs.length, reefKinds: Array.from(new Set(reefs)), bad: bad, airborne: air, unknownReefs: unknown, coverMeshLeft: meshes }; } catch (e) { return { err: String(e && e.stack || e) }; } },
   fishLenOf(effPx){ return fishLenOf(effPx); },
+  /* v135: 플레이어 3D 메시 실체 검증 — 루트 표시·재질 opacity·월드 바운딩 박스(가시 크기) */
+  playerProbe(){ try { const pe = A3.playerEnt; if (!pe || !pe.root) return { ent: false }; const box = new THREE.Box3().setFromObject(pe.root); const sz = new THREE.Vector3(); box.getSize(sz); const mats = []; let meshes = 0; pe.root.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { meshes++; const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if (m) mats.push({ op: m.opacity == null ? null : +m.opacity.toFixed(2), tr: !!m.transparent, vis: m.visible !== false, name: m.name || '' }); }); } }); return { ent: true, inScene: !!(pe.root.parent === A3.scene), visible: pe.root.visible !== false, scale: +pe.root.scale.x.toFixed(4), box: [+sz.x.toFixed(3), +sz.y.toFixed(3), +sz.z.toFixed(3)], meshes: meshes, minOp: mats.length ? Math.min.apply(null, mats.map(m => m.op == null ? 1 : m.op)) : null, hidden: !!A3.hidden, hidVis: A3._hidVis, file: pe.tpl ? pe.tpl.key : null, clip: pe.cur || null }; } catch (e) { return { err: String(e && e.message || e) }; } },
   lastCtxLost(){ try { return !!(A3._lastCtx && A3._lastCtx.isContextLost && A3._lastCtx.isContextLost()); } catch (e) { return null; } }
 };
 })(window.CPL);

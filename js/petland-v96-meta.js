@@ -33,7 +33,9 @@ const _arcadeStart = W.arcadeStart;
 W.arcadeStart = function(gameId, stage, opts){
   const r = _arcadeStart ? _arcadeStart.apply(this, arguments) : { ok: false };
   if (r && r.ok && D.NEW_GAME_DEFS[gameId] && typeof W['startV96_' + gameId] === 'function') {
-    try { W['startV96_' + gameId](Math.max(1, Math.round(stage || 1)), opts || {}); /* v84: 무한 단계 */ } catch (e) { console.error('[v96 start ' + gameId + ']', e); }
+    /* v135(#62656·#62727): 아쿠아 입장·사망 후 '다시 도전' 둘 다 → 출전 물고기 선택 모달 먼저 (opts.fishPick) */
+    const _o = (gameId === 'aqua') ? Object.assign({}, opts || {}, { fishPick: true }) : (opts || {});
+    try { W['startV96_' + gameId](Math.max(1, Math.round(stage || 1)), _o); /* v84: 무한 단계 */ } catch (e) { console.error('[v96 start ' + gameId + ']', e); }
   }
   return r;
 };
@@ -205,9 +207,9 @@ document.addEventListener('click', (e) => {
 const I3 = {
   coin: 'assets/icons/chibi/128/coin.png', candy: 'assets/icons/chibi/128/evo_candy.png',
   ticket: 'assets/icons/chibi/128/gacha_ticket.png', arcade: 'assets/icons/chibi/128/arcade_ticket.png',
-  gem: 'assets/icons/chibi/128/gem.png', crown: 'assets/icons/chibi/128/gold_candy.png?v=134',
+  gem: 'assets/icons/chibi/128/gem.png', crown: 'assets/icons/chibi/128/gold_candy.png?v=135',
   egg: 'assets/icons/chibi/128/egg.png', sword: 'assets/icons/chibi/128/sword.png',
-  scroll: 'assets/icons/chibi/128/upgrade_stone.png?v=134', furniture: 'assets/icons/chibi/128/furniture_gift.png?v=134', shop: 'assets/artpack/milestones/harvest_basket.webp',
+  scroll: 'assets/icons/chibi/128/upgrade_stone.png?v=135', furniture: 'assets/icons/chibi/128/furniture_gift.png?v=135', shop: 'assets/artpack/milestones/harvest_basket.webp',
   pass: 'assets/artpack/milestones/champion_medal.webp', gift: 'assets/artpack/milestones/puzzle_crown.webp'
 };
 function i3(k){ return '<img class="v96-i3d" src="' + (I3[k] || I3.coin) + '" alt="" draggable="false" loading="lazy">'; }
@@ -247,14 +249,15 @@ V96.buyExchange = function(id){
 
 /* ================================================================ 6) 10연 뽑기 (박스 흔들림 → 석회광선 → 카드 플립 → 천장 10/30/80) */
 D.GACHA_RATES = [
-  { tier: 'common',   ko: '일반',  pct: 52.0, color: '#8fd0ff', reward: '코인 · 간식' },
-  { tier: 'uncommon', ko: '고급',  pct: 30.0, color: '#7fe08a', reward: '진화 사탕 · 요리' },
-  { tier: 'rare',     ko: '희귀',  pct: 12.0, color: '#3d8bff', reward: '황금 사탕 · 희귀 색 변종' },
-  { tier: 'epic',     ko: '영웅',  pct: 5.0,  color: '#9c3de8', reward: '영웅 색 변종 · 최고급 보상' },
-  { tier: 'legend',   ko: '전설',  pct: 0.9,  color: '#ffc83d', reward: '전설/신화 펫 · 전설 색 변종' },
-  { tier: 'mythic',   ko: '신화',  pct: 0.1,  color: '#ff3d9c', reward: '무지개 신화 펫! 확정' }
+  /* v135(#62986): 등급 실제 색 — 투명 확률표 점·등급 뱃지·카드 빛기둥 공통 */
+  { tier: 'common',   ko: '일반',  pct: 52.0, color: '#8E9599', reward: '코인 · 간식' },
+  { tier: 'uncommon', ko: '고급',  pct: 30.0, color: '#10B981', reward: '진화 사탕 · 요리' },
+  { tier: 'rare',     ko: '희귀',  pct: 12.0, color: '#3B82F6', reward: '황금 사탕 · 희귀 색 변종' },
+  { tier: 'epic',     ko: '영웅',  pct: 5.0,  color: '#8B5CF6', reward: '영웅 색 변종 · 최고급 보상' },
+  { tier: 'legend',   ko: '전설',  pct: 0.9,  color: '#F59E0B', reward: '전설/신화 펫 · 전설 색 변종' },
+  { tier: 'mythic',   ko: '신화',  pct: 0.1,  color: '#EC4899', reward: '무지개 신화 펫! 확정' }
 ];
-const G96 = V96._gacha = { results: [], revealed: 0, busy: false, skipped: false, timer: null, beam: null };
+const G96 = V96._gacha = { results: [], revealed: 0, busy: false, skipped: false, timer: null, beam: null, sel: '10', _shaking: false, _burstT: null };
 function gachaVariantByTier(tier){
   // 등급에 맞는 색 변종 순서
   if (tier === 'mythic') return 'emerald';
@@ -274,7 +277,7 @@ function gachaRoll96(forcedTier){
   }
   if (tier === 'uncommon') {
     if (luck < 0.55) { g.treats += 1 + (Math.random() < 0.3 ? 1 : 0); return { kind: 'treat', tier, label: '진화 사탕 +' + (g.treats > 0 ? 1 : 1) }; }
-    const id = D.DISH_ORDER[(Math.random() * D.DISH_ORDER.length) | 0]; g.dishes[id] = (g.dishes[id] || 0) + 1; return { kind: 'dish', tier, label: D.DISHES[id].ko + ' +1' };
+    const id = D.DISH_ORDER[(Math.random() * D.DISH_ORDER.length) | 0]; g.dishes[id] = (g.dishes[id] || 0) + 1; return { kind: 'dish', tier, label: D.DISHES[id].ko + ' +1', dish: id };
   }
   if (tier === 'rare') {
     if (luck < 0.5) { g.evoGold = (g.evoGold || 0) + 1; return { kind: 'evoGold', tier, label: '황금 진화 사탕 +1' }; }
@@ -300,39 +303,108 @@ function gachaVariantDrop(tier){
   }
   g.evoGold = (g.evoGold || 0) + 3; return { kind: 'evoGold', tier: tier === 'mythic' ? 'mythic' : 'legend', label: '황금 진화 사탕 +3' };
 }
+const GACHA_ICO_T = 'assets/icons/chibi/128/gacha_ticket.png?v=135';
+const GACHA_ICO_G = 'assets/icons/chibi/128/gem.png?v=135';
+/* v135 2단계(#62998·#63008·#63017): 옵션 4버튼은 선택만, 실제 뽑기는 아래 큰 [뽑기!] 실행 버튼에서 — 알까기와 동일 UX */
+const GACHA_OPT_KEYS = ['1', '5', '10', 'gem'];
+function gachaGoInfo(){
+  const g = D.game; const tk = g.arcade.tickets || 0; const S = g.shop;
+  const sel = GACHA_OPT_KEYS.indexOf(G96.sel) >= 0 ? G96.sel : '10';
+  if (sel === 'gem') return { sel, n: 1, pay: 'gem', label: '보석으로 뽑기! (30)', can: S.gems >= 30, ico: GACHA_ICO_G };
+  const n = +sel;
+  return { sel, n, pay: 'ticket', label: n + '× 뽑기! (뽑기권 ' + n + ')', can: tk >= n, ico: GACHA_ICO_T };
+}
+/* v135(#62976): 개봉 폭죽 — 황금 충격파 링 + 별·보석 파티클 분수 (DOM/CSS, 새 이미지 0) */
+function gachaBurstFx(tier){
+  const st = $('#gachaStage'); if (!st) return;
+  const old = document.getElementById('gachaBurst'); if (old) old.remove();
+  const strong = tier === 'mythic' ? 1.45 : tier === 'legend' ? 1.35 : tier === 'epic' ? 1.18 : tier === 'rare' ? 1.08 : 1;
+  const N = tier === 'mythic' ? 30 : tier === 'legend' ? 26 : tier === 'epic' ? 20 : tier === 'rare' ? 16 : 14;
+  const b = document.createElement('div');
+  b.id = 'gachaBurst'; b.className = 'gc-burst t-' + (tier || 'common'); b.setAttribute('aria-hidden', 'true');
+  const sr = st.getBoundingClientRect(); const cr = ($('#gachaChest') || { getBoundingClientRect(){ return null; } }).getBoundingClientRect();
+  let ox = sr.width / 2, oy = sr.height * 0.34;
+  if (cr && cr.width) { ox = cr.left - sr.left + cr.width / 2; oy = cr.top - sr.top + cr.height * 0.46; }
+  b.style.setProperty('--ox', Math.round(ox) + 'px'); b.style.setProperty('--oy', Math.round(oy) + 'px');
+  let h = '<i class="gc-shock s1"></i><i class="gc-shock s2"></i>';
+  for (let i = 0; i < N; i++) {
+    const f = N > 1 ? i / (N - 1) : 0.5;
+    const a = Math.PI * (0.14 + 0.72 * f) + ((i % 3) - 1) * 0.05;   /* 위로 부채꼴(약 25°~155°) */
+    const sp = (40 + ((i * 29) % 30)) * strong;   /* 스테이지(약 232px 높이) 안에 머무는 분수 궤적 */
+    const dx = Math.round(Math.cos(a) * sp); const uy = Math.round(Math.sin(a) * sp * 0.62);
+    const gem = i % 4 === 3;
+    const kind = gem ? ('gm g' + (i % 3)) : (i % 3 === 0 ? 'st k1' : i % 3 === 1 ? 'st k2' : 'st k3');
+    const ch = gem ? '◆' : (i % 3 === 0 ? '★' : i % 3 === 1 ? '✦' : '✧');
+    const rot = (i % 2 ? 1 : -1) * (110 + (i * 17) % 130);
+    h += '<span class="gc-fp ' + kind + '" style="--mx:' + Math.round(dx * 0.68) + 'px;--ex:' + dx + 'px;--py:' + (-uy) + 'px;--ey:' + (-uy + 54) + 'px;--rot:' + rot + 'deg;--d:' + ((i % 5) * 0.035).toFixed(3) + 's;--sz:' + (9 + (i % 4) * 2.5) + 'px">' + ch + '</span>';
+  }
+  b.innerHTML = h; st.appendChild(b);
+  clearTimeout(G96._burstT);
+  G96._burstT = setTimeout(() => { const x = document.getElementById('gachaBurst'); if (x) x.remove(); }, 1500);
+}
 function gachaRender96(){
   const g = D.game; const tk = g.arcade.tickets || 0; const S = g.shop; const P = g.gacha.pity;
   const sub = $('#gachaTickets'); if (sub) sub.textContent = '뽑기권 ' + tk + ' · 보석 ' + S.gems;
   const b1 = $('#gacha1'), b5 = $('#gacha5'), b10 = $('#gacha10'), sk = $('#gachaSkip'), gemB = $('#gachaGem1');
-  const buy = (b, label, can) => { if (b) { if (!b._v96lbl) b._v96lbl = label; b.textContent = label; b.disabled = G96.busy || !can; } };
-  buy(b1, '1× 뽑기', tk >= 1); buy(b5, '5× 뽑기', tk >= 5); buy(b10, '10× 뽑기', tk >= 10); buy(gemB, '보석 1× (30)', S.gems >= 30);
-  if (sk) { sk.disabled = !G96.busy || G96.skipped; sk.classList.toggle('ready', G96.busy && !G96.skipped); }
-  const pv = $('#v96GachaPity'); if (pv) pv.innerHTML = '<span>천장 <b class="r">희귀 ' + P.rare + '/10</b> · <b class="e">영웅 ' + P.epic + '/30</b> · <b class="l">전설 ' + P.legend + '/80</b></span>';
+  /* v135(43829): 버튼마다 치비 아이콘 — 뽑기권 버튼 3종 gacha_ticket · 보석 버튼 gem
+     v135 2단계: 옵션 버튼은 누를 때 즉시 차감하지 않고 선택 테두리(.sel)만 강조 */
+  const selKey = GACHA_OPT_KEYS.indexOf(G96.sel) >= 0 ? G96.sel : '10';
+  const opt = (b, key, label, ico) => {
+    if (!b) return;
+    if (b._v96lbl !== label) { b._v96lbl = label; b.innerHTML = '<img class="gb-ico" src="' + ico + '" alt="" draggable="false"><span>' + label + '</span>'; }
+    b.disabled = !!G96.busy;
+    b.classList.toggle('sel', selKey === key);
+    b.setAttribute('aria-pressed', selKey === key ? 'true' : 'false');
+  };
+  opt(b1, '1', '1× 뽑기', GACHA_ICO_T); opt(b5, '5', '5× 뽑기', GACHA_ICO_T); opt(b10, '10', '10× 뽑기', GACHA_ICO_T); opt(gemB, 'gem', '보석 1× (30)', GACHA_ICO_G);
+  /* v135 2단계: 맨 아래 큰 실행 버튼 — `1× 뽑기! (뽑기권 1)` / `보석으로 뽑기! (30)` */
+  const go = $('#gachaGo');
+  if (go) {
+    const gi = gachaGoInfo();
+    if (go._v96lbl !== gi.label) { go._v96lbl = gi.label; go.innerHTML = '<img class="gb-ico" src="' + gi.ico + '" alt="" draggable="false"><span>' + gi.label + '</span>'; }
+    go.disabled = !!G96.busy || !gi.can;
+    go.classList.toggle('busy', !!G96.busy);
+  }
+  /* v135: 스킵 버튼은 뽑기 애니메이션(busy) 중에만 표시 */
+  if (sk) { sk.disabled = !G96.busy || G96.skipped; sk.classList.toggle('ready', G96.busy && !G96.skipped); sk.classList.toggle('g-show', !!G96.busy); }
+  /* v135(#62575): `천장 · 희귀 4/10 · 영웅 4/30 · 전설 4/80` — inline-flex 자식 사이 공백 소실 방지(라벨·점 분리) */
+  const pv = $('#v96GachaPity'); if (pv) pv.innerHTML = '<span><em class="pp-k">천장</em><em class="pp-dot"> · </em><b class="r">희귀 ' + P.rare + '/10</b><em class="pp-dot"> · </em><b class="e">영웅 ' + P.epic + '/30</b><em class="pp-dot"> · </em><b class="l">전설 ' + P.legend + '/80</b></span>';
   const beam = $('#v96GachaBeam'); if (beam) beam.className = 'v96-beam' + (G96.beam ? ' on b-' + G96.beam : '');
   const rv = $('#gachaReveal');
   if (rv) {
-    if (!G96.results.length) rv.innerHTML = '<div class="gacha-empty">보물 상자를 열어 10연 뽑기로 신화 친구를 노려 보세요!</div>';
+    if (!G96.results.length) rv.innerHTML = '';
     else rv.innerHTML = '<div class="v96-gcards n' + G96.results.length + '">' + G96.results.map((r, i) => {
       const on = i < G96.revealed;
-      const tcol = (D.GACHA_RATES.find(x => x.tier === r.tier) || {}).color || '#8fd0ff';
+      const rateDef = D.GACHA_RATES.find(x => x.tier === r.tier) || {};
+      const tcol = rateDef.color || '#8fd0ff';
+      /* v135: 결과 카드 등급 뱃지 영문(UNCOMMON 잘림) → 한글(일반·고급·희귀·영웅·전설·신화) · 일반 보상도 치비 아이콘 */
+      const itemIco = r.kind === 'dish' ? ({ golden: 'burger_gold', spicy: 'spicy_grill', moon: 'soup_bowl' }[r.dish] || 'soup_bowl') : ({ coin: 'coin', snack: 'snack', treat: 'evo_candy', evoGold: 'gold_candy' }[r.kind] || null);
+      const face = r.key ? '<img src="' + W.portrait(r.key) + '" alt="" style="filter:hue-rotate(0deg)">'
+        : (itemIco ? '<img class="vg-item-ico" src="assets/icons/chibi/128/' + itemIco + '.png?v=135" alt="" draggable="false">' : '<span class="vg-ico">✦</span>');
       return '<div class="v96-gcard t-' + r.tier + (on ? ' on' : '') + '" data-gi="' + i + '" style="--tc:' + tcol + '">' +
-        '<i class="vg-beam"></i><i class="vg-rar">' + r.tier.toUpperCase() + '</i>' +
-        (r.key ? '<img src="' + W.portrait(r.key) + '" alt="" style="filter:hue-rotate(0deg)">' : '<span class="vg-ico">' + (r.kind === 'coin' ? '●' : r.kind === 'snack' ? '◆' : r.kind === 'evoGold' ? '★' : r.kind === 'dish' ? '♥' : '✦') + '</span>') +
+        '<i class="vg-beam"></i><i class="vg-rar">' + esc(rateDef.ko || r.tier) + '</i>' + face +
         '<b>' + esc(r.label) + '</b></div>';
     }).join('') + '</div>';
   }
   const chest = $('#gachaChest'); if (chest) { chest.classList.toggle('opening', G96.busy); chest.classList.toggle('shake', !!G96._shaking); }
-  const gm = $('#gachaModal'); if (gm) gm.classList.toggle('v97-grid-on', G96.results.length > 0);
+  /* v135: 흔들림(busy·revealed 0) 중에는 상자가 먼저 보이고, 첫 카드가 열리는 순간부터 결과 그리드 */
+  const gm = $('#gachaModal'); if (gm) gm.classList.toggle('v97-grid-on', G96.results.length > 0 && (G96.revealed > 0 || !G96.busy));
 }
 V96.openGacha = function(){
   const m = $('#gachaModal'); if (!m) return;
+  /* v135: 열 때마다 새 보물상자 무대에서 시작 — 이전 뽑기 결과/연출 초기화 */
+  clearInterval(G96.timer); G96.results = []; G96.revealed = 0; G96.busy = false; G96.skipped = false; G96.beam = null; G96._shaking = false;
+  /* v135 2단계: 열 때 기본 선택 = 지금 바로 뽑을 수 있는 가장 큰 옵션 (10× → 5× → 1× → 보석 1× → 10×) */
+  const _tk0 = D.game.arcade.tickets || 0, _gm0 = D.game.shop.gems || 0;
+  G96.sel = _tk0 >= 10 ? '10' : _tk0 >= 5 ? '5' : _tk0 >= 1 ? '1' : _gm0 >= 30 ? 'gem' : '10';
+  const _ob = document.getElementById('gachaBurst'); if (_ob) _ob.remove();
   // 10× 버튼 · 보석 버튼 · 천장 · 확률표 · 빔 주입
   const btns = m.querySelector('.gacha-btns');
   if (btns && !$('#gacha10')) {
     const b10 = document.createElement('button'); b10.type = 'button'; b10.className = 'cp-btn big ten'; b10.id = 'gacha10'; b10.textContent = '10× 뽑기'; btns.appendChild(b10);
-    b10.addEventListener('click', () => { try { V96.sfx('select'); } catch (e) {} if (G96.busy) { V96.skipGacha(); return; } V96.gachaPull(10); });
+    b10.addEventListener('click', () => { try { V96.sfx('select'); } catch (e) {} if (G96.busy) return; V96.gachaSelect('10'); });
     const gb = document.createElement('button'); gb.type = 'button'; gb.className = 'cp-btn big gem'; gb.id = 'gachaGem1'; gb.textContent = '보석 1× (30)'; btns.appendChild(gb);
-    gb.addEventListener('click', () => { try { V96.sfx('select'); } catch (e) {} if (G96.busy) return; V96.gachaPull(1, 'gem'); });
+    gb.addEventListener('click', () => { try { V96.sfx('select'); } catch (e) {} if (G96.busy) return; V96.gachaSelect('gem'); });
   }
   const body = m.querySelector('.gacha-body');
   if (body && !$('#v96GachaPity')) {
@@ -343,8 +415,31 @@ V96.openGacha = function(){
     body.appendChild(rates);
   }
   const tip = m.querySelector('.gacha-tip'); if (tip) tip.innerHTML = '뽑기권은 오락실 클리어 · 경품 교환소에서, 보석은 7일 출석 · 패스 · 번들로 모아요! <b>10연마다 희귀+ 확정!</b>';
+  /* v135: 상자 아래 대표 전설·신화 보상 미리보기 3칸 — 전부 실제 풀 보상(황금 진화 사탕 · 황금/무지개 색 변종) */
+  const prow = $('#gachaPreview');
+  if (prow && !prow.querySelector('.gc-pv')) {
+    const port = (k) => { try { return W.portrait(k) || ''; } catch (e) { return ''; } };
+    const items = [
+      { tier: 'legend', ico: 'assets/icons/chibi/128/gold_candy.png?v=135', tierKo: '전설', name: '황금 사탕', pt: false },
+      { tier: 'legend', ico: port('lion') || 'assets/icons/chibi/128/crown_rank.png?v=135', tierKo: '전설', name: '황금 변종', pt: true },
+      { tier: 'mythic', ico: port('tiger') || 'assets/icons/chibi/128/mythic_gem.png?v=135', tierKo: '신화', name: '무지개 변종', pt: true }
+    ];
+    prow.innerHTML = '<span class="gc-preview-lbl">주요 보상</span>' + items.map(it => '<div class="gc-pv t-' + it.tier + '"><i class="gp-ic' + (it.pt ? ' is-pt' : '') + '"><img src="' + it.ico + '" alt="" draggable="false"></i><span class="gp-tx"><b>' + it.tierKo + '</b><em>' + it.name + '</em></span></div>').join('');
+  }
   gachaRender96(); m.classList.add('open'); m.setAttribute('aria-hidden', 'false');
   try { V96.sfx('select'); } catch (e) {}
+};
+/* v135 2단계: 옵션 선택(차감 없음) · 실행 버튼 */
+V96.gachaSelect = function(key){
+  if (G96.busy) return false;
+  const k = String(key); if (GACHA_OPT_KEYS.indexOf(k) < 0) return false;
+  G96.sel = k; gachaRender96();
+  return true;
+};
+V96.gachaGo = function(){
+  if (G96.busy) return { ok: false, reason: 'busy' };
+  const gi = gachaGoInfo();
+  return gi.pay === 'gem' ? V96.gachaPull(1, 'gem') : V96.gachaPull(gi.n);
 };
 V96.gachaPull = function(n, pay){
   const g = D.game; const S = g.shop; n = n === 10 ? 10 : n === 5 ? 5 : 1;
@@ -373,6 +468,7 @@ V96.gachaPull = function(n, pay){
   // 1) 박스 흔들림 (0.8s) → 2) 석회광선 (0.9s) → 3) 카드 한 장씩 플립
   setTimeout(() => {
     if (!G96.busy) return; G96._shaking = false; G96.beam = bestTier; gachaRender96();
+    try { gachaBurstFx(bestTier); } catch (e) {}   /* v135(#62976): 뚜껑 열림 — 충격파 링 + 별·보석 분수 */
     try { V96.sfx(bestTier === 'legend' || bestTier === 'mythic' ? 'fever' : bestTier === 'epic' ? 'chime' : 'pop', 3); V96.haptic(bestTier === 'legend' || bestTier === 'mythic' ? [20, 40, 20] : 14); if (bestTier === 'legend' || bestTier === 'mythic' || bestTier === 'epic') V96.confetti(document.querySelector('#gachaModal') || document.body, bestTier === 'epic' ? 26 : 54); } catch (e) {}
     G96.timer = setInterval(() => {
       if (!G96.busy) { clearInterval(G96.timer); return; }
@@ -386,8 +482,8 @@ V96.gachaPull = function(n, pay){
   }, 780);
   return { ok: true, n, results: res.map(r => ({ kind: r.kind, tier: r.tier, label: r.label, key: r.key || null, color: r.color || null })), tickets: g.arcade.tickets, gems: S.gems, pity: Object.assign({}, P) };
 };
-V96.skipGacha = function(){ if (!G96.busy) return false; clearInterval(G96.timer); G96.skipped = true; G96.revealed = G96.results.length; G96.busy = false; G96.beam = null; gachaRender96(); return true; };
-V96.gachaState = function(){ return { open: !!($('#gachaModal') && $('#gachaModal').classList.contains('open')), busy: G96.busy, revealed: G96.revealed, total: G96.results.length, cards: $$('#gachaReveal .v96-gcard').length, shown: $$('#gachaReveal .v96-gcard.on').length, beam: G96.beam, pity: Object.assign({}, D.game.gacha.pity), tickets: D.game.arcade.tickets || 0, gems: D.game.shop.gems, results: G96.results.map(r => ({ tier: r.tier, label: r.label })), has10: !!$('#gacha10'), hasRates: !!$('#v96GachaRates') }; };
+V96.skipGacha = function(){ if (!G96.busy) return false; const wasShake = !!G96._shaking; clearInterval(G96.timer); G96.skipped = true; G96.revealed = G96.results.length; G96.busy = false; G96.beam = null; G96._shaking = false; gachaRender96(); if (wasShake) { try { const bt = ['mythic', 'legend', 'epic', 'rare', 'uncommon', 'common'].find(t => G96.results.some(r => r.tier === t)) || 'common'; gachaBurstFx(bt); } catch (e) {} } return true; };
+V96.gachaState = function(){ const _go = $('#gachaGo'); const _gi = gachaGoInfo(); return { open: !!($('#gachaModal') && $('#gachaModal').classList.contains('open')), busy: G96.busy, revealed: G96.revealed, total: G96.results.length, cards: $$('#gachaReveal .v96-gcard').length, shown: $$('#gachaReveal .v96-gcard.on').length, beam: G96.beam, pity: Object.assign({}, D.game.gacha.pity), tickets: D.game.arcade.tickets || 0, gems: D.game.shop.gems, results: G96.results.map(r => ({ tier: r.tier, label: r.label })), has10: !!$('#gacha10'), hasRates: !!$('#v96GachaRates'), sel: G96.sel, goLabel: _gi.label, goDisabled: !!(_go && _go.disabled), selKeys: $$('#gachaModal .gacha-btns .cp-btn.sel').map(b => b.id), burst: !!$('#gachaBurst') }; };
 
 /* ================================================================ 7) 큐브 펫 패스 (시즌 패스 30단계) */
 D.PASS_REWARDS = (function(){
@@ -446,7 +542,7 @@ V96.loginInfo = function(){
   return { day: S.loginDay || 0, claimedToday, claimable: !claimedToday && (S.loginDay || 0) < 7, today };
 };
 /* v50(#48770·#48782): 7일 출석 — 검정 테두리 박스 → 반투명 화이트 유리 카드 + 보유 3D 컬러 아이콘(DAY1~6 3×2, DAY7 와이드) */
-const _LG_IMG = { 1: 'assets/icons/chibi/128/coin.png', 2: 'assets/icons/chibi/128/evo_candy.png', 3: 'assets/icons/chibi/128/gacha_ticket.png', 4: 'assets/icons/chibi/128/arcade_ticket.png', 5: 'assets/icons/chibi/128/gem.png', 6: 'assets/icons/chibi/128/gold_candy.png?v=134', 7: 'assets/icons/chibi/128/egg.png' };
+const _LG_IMG = { 1: 'assets/icons/chibi/128/coin.png', 2: 'assets/icons/chibi/128/evo_candy.png', 3: 'assets/icons/chibi/128/gacha_ticket.png', 4: 'assets/icons/chibi/128/arcade_ticket.png', 5: 'assets/icons/chibi/128/gem.png', 6: 'assets/icons/chibi/128/gold_candy.png?v=135', 7: 'assets/icons/chibi/128/egg.png' };
 V96.openLogin = function(){
   const S = D.game.shop; const li = V96.loginInfo();
   const body = '<div class="v96-login-top"><b>7일 연속 출석 보상</b><span>매일 1회 · 하루 1칸씩 열려요</span>' + (li.claimedToday ? '<em>오늘 보상 완료! 내일 또 오세요</em>' : '') + '</div>' +
@@ -509,9 +605,17 @@ document.addEventListener('click', (e) => {
   const pm = t.closest('[data-v96-premium]'); if (pm) { V96.buyPremiumPass(); return; }
   const lg = t.closest('[data-v96-claim-login]'); if (lg) { V96.claimLogin(); return; }
   const bs = t.closest('[data-v96-buy-starter]'); if (bs) { V96.buyStarter(); return; }
-  // 기존 5× 버튼은 v96 뽑기로 연결
-  const g5 = t.closest('#gacha5'); if (g5) { e.stopImmediatePropagation(); if (G96.busy) { V96.skipGacha(); } else V96.gachaPull(5); return; }
-  const g1 = t.closest('#gacha1'); if (g1) { e.stopImmediatePropagation(); if (G96.busy) { V96.skipGacha(); } else V96.gachaPull(1); return; }
+  // v135 2단계: 옵션 4버튼은 선택만(차감 0) · 아래 큰 #gachaGo 실행 버튼만 실제 뽑기
+  const g5 = t.closest('#gacha5'); if (g5) { e.stopImmediatePropagation(); if (G96.busy) { V96.skipGacha(); } else V96.gachaSelect('5'); return; }
+  const g1 = t.closest('#gacha1'); if (g1) { e.stopImmediatePropagation(); if (G96.busy) { V96.skipGacha(); } else V96.gachaSelect('1'); return; }
+  const g10 = t.closest('#gacha10'); if (g10) { e.stopImmediatePropagation(); if (G96.busy) { V96.skipGacha(); } else V96.gachaSelect('10'); return; }
+  const gmb = t.closest('#gachaGem1'); if (gmb) { e.stopImmediatePropagation(); if (!G96.busy) V96.gachaSelect('gem'); return; }
+  const ggo = t.closest('#gachaGo'); if (ggo) {
+    e.stopImmediatePropagation(); if (G96.busy) return;
+    const gi = gachaGoInfo();
+    if (!gi.can) { UI.toast(gi.pay === 'gem' ? '보석이 부족해요!' : '뽑기권이 부족해요! 7일 출석·교환소·패스로 모아 보세요.', 'warn'); try { V96.sfx('err'); } catch (er) {} return; }
+    try { V96.sfx('select'); } catch (er) {} V96.gachaGo(); return;
+  }
   const sk = t.closest('#gachaSkip'); if (sk) { e.stopImmediatePropagation(); V96.skipGacha(); return; }
   if (t.closest('#gachaClose')) { clearInterval(G96.timer); G96.busy = false; G96.beam = null; const m = $('#gachaModal'); if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); } return; }
 }, true);
@@ -552,7 +656,8 @@ Object.assign(V96.api, {
   starterOpen(){ V96.openStarter(); return true; }, starterClose(){ const m = $('#v96StarterModal'); if (m) closeModal(m); return true; },
   starterBuy(){ return V96.buyStarter(); }, starterState(){ return { open: !!($('#v96StarterModal') && $('#v96StarterModal').classList.contains('open')), bought: D.game.shop.starter, gems: D.game.shop.gems }; },
   gachaOpen(){ V96.openGacha(); return true; }, gachaClose(){ V96.skipGacha(); const m = $('#gachaModal'); if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); } return true; },
-  gachaPull(n, pay){ return V96.gachaPull(n, pay); }, gachaSkip(){ return V96.skipGacha(); }, gachaState(){ return V96.gachaState(); }
+  gachaPull(n, pay){ return V96.gachaPull(n, pay); }, gachaSkip(){ return V96.skipGacha(); }, gachaState(){ return V96.gachaState(); },
+  gachaSelect(k){ return V96.gachaSelect(k); }, gachaGo(){ return V96.gachaGo(); }
 });
 
 })(window.CPL);

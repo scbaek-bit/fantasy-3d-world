@@ -183,7 +183,11 @@ console.log('=== [2] 러시 — 분대 게이트 연산 · RUSH_SQUAD_CAP(140) �
   const d1 = dpsOf(1), d3 = dpsOf(3), d5 = dpsOf(5), d7 = dpsOf(7), d20 = dpsOf(20), d40 = dpsOf(40), d140 = dpsOf(140);
   ok(d3 < d5 && d5 < d7, '3→5→7명 DPS 실제 증가(기존 13.5 평평 → ' + [d3, d5, d7].join(' → ') + ')', [d3, d5, d7]);
   ok(d140 > d40 && d40 > d20 && d20 > d7, '20·40·140명 배율 화력 반영', [d7, d20, d40, d140]);
-  ok(spec(7).streams === 7 && spec(1).streams === 1 && spec(8).streams === 7 && spec(8).extra === 1, '줄기 1:1 (1→1 · 7→7 · 8→7줄+추가1)', spec(8));
+  /* v135: 줄기 상한 7 → 12(+스테이지 보너스) — 분대가 커질수록 줄기가 시원하게 늘고 13명부터 추가 인원 배율 */
+  const sp13 = v.volleySpec({ squadN: 13, lv: 1, wLv: 0, odT: 0 }, null, true);
+  const spStg = v.volleySpec({ squadN: 5, lv: 1, wLv: 0, odT: 0, stage: 3 }, null, true);
+  ok(spec(7).streams === 7 && spec(1).streams === 1 && spec(8).streams === 8 && spec(12).streams === 12 && sp13.streams === 12 && sp13.extra === 1, '줄기 1:1→12줄 상한 (1→1 · 7→7 · 8→8 · 12→12 · 13→12줄+추가1)', sp13);
+  ok(spStg.streams === 6 && spStg.stageBonus === 1 && spStg.stageRate > 1, 'v135 스테이지 보너스: S.3 +1줄(5→6)·연사 배율 >1', { streams: spStg.streams, bonus: spStg.stageBonus, rate: spStg.stageRate });
   ok(Math.abs(spec(1).fireCd - 0.2) < 1e-9 && Math.abs(spec(2).fireCd - 0.2) < 1e-9, '1~2명 연사 간격 0.20초 유지(기존과 동일)', spec(2).fireCd);
   const bps = (n) => spec(n).streams / spec(n).fireCd; /* 초당 탄 수 */
   ok(bps(7) / bps(4) > 1.2 && bps(7) / bps(4) < 1.5, '4명 대비 7명 초당 탄 수 증가(≈1.32×)', (bps(7) / bps(4)).toFixed(3));
@@ -230,8 +234,8 @@ console.log('=== [3] 러시 실전 — +/× 게이트 통과: 분대·펄스·�
   ok(p.readyCd <= 0.02 + 1e-9, '게이트 통과 순간 다음 발사 대기 0.02초로 당김(기존 0.5초 대기)', +p.readyCd.toFixed(3));
   ok(R.squadPulseT > 0.6 && R.squadPulseT <= 0.66, '군단 팽창 펄스(×게이트 1.2배 = 0.66초) 발동', +R.squadPulseT.toFixed(3));
   ok(R.rushRateT > 1.0 && R.rushRateT <= 1.1, '연사 펄스(1.1초) 발동', +R.rushRateT.toFixed(3));
-  ok(p.aliveB.length === 7, '통과 직후 늘어난 7줄기로 즉시 일제사격(발사 7발)', p.aliveB.length);
-  ok(R.bulletStreams === 7, '탄 줄기 7줄로 갱신', R.bulletStreams);
+  ok(p.aliveB.length === 12, 'v135: 통과 직후 14명 → 최대 12줄기로 즉시 일제사격(발사 12발)', p.aliveB.length);
+  ok(R.bulletStreams === 12, 'v135: 탄 줄기 12줄로 갱신', R.bulletStreams);
   const cdPulse = R.fireCd, cdNoPulse = DBG.v127.volleySpec({ squadN: 14, lv: R.lv, wLv: R.wLv || 0, odT: R.odT || 0, rushRateT: 0 }, null, false).fireCd;
   ok(cdPulse > 0.04 && cdPulse < cdNoPulse * 0.8, '다음 발사 간격이 연사 펄스로 짧아짐', cdPulse.toFixed(3) + ' < ' + cdNoPulse.toFixed(3));
   const fl = W.arcadeHud().floats.map(f => f.text);
@@ -278,7 +282,7 @@ console.log('=== [4] 러시 실전 화력 — 3명 vs 7명 초당 탄 수(연사
       if (R.fireCd > prevCd + 1e-9) volleys++; /* 발사 직후 fireCd 재설정 = 1 volley */
       prevCd = R.fireCd;
     }
-    const streams = Math.min(7, squadN);
+    const streams = Math.min(12, squadN); /* v135: 줄기 상한 7 → 12 */
     return { volleys, bulletsPerSec: +(volleys * streams / (F * dt)).toFixed(1), streams };
   };
   const m1 = measure(1), m2 = measure(2), m3 = measure(3), m7 = measure(7), m10 = measure(10);
@@ -286,6 +290,7 @@ console.log('=== [4] 러시 실전 화력 — 3명 vs 7명 초당 탄 수(연사
   ok(m7.bulletsPerSec > m3.bulletsPerSec * 1.25, '3명 → 7명: 초당 탄 수 실제 증가(기존 13.5평평 → ' + m3.bulletsPerSec + ' → ' + m7.bulletsPerSec + ')', [m3.bulletsPerSec, m7.bulletsPerSec]);
   ok(m10.bulletsPerSec >= m7.bulletsPerSec, '7명 → 10명(추가 인원 연사 배율) 유지·증가', m7.bulletsPerSec + ' → ' + m10.bulletsPerSec);
   ok(m7.streams === 7 && m3.streams === 3, '줄기 수 3·7', [m3.streams, m7.streams]);
+  ok(m10.streams === 10, 'v135: 10명 → 10줄(7줄 상한 해제)', m10.streams);
 }
 
 /* ================================================================ [5] 러시 보스 격파 — 중복 배너 0 */

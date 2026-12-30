@@ -1,4 +1,4 @@
-/* ?v=134 — 3D 무기·RPG GLB 161종 팩 + 본게임 영웅 3D GLB 무기 장착 + 1:1 3D 아이콘 56장 + 4버튼 64%·jump_spring·다크모드 안전 단위 테스트
+/* ?v=135 — 3D 무기·RPG GLB 161종 팩 + 본게임 영웅 3D GLB 무기 장착 + 1:1 3D 아이콘 56장 + 4버튼 64%·jump_spring·다크모드 안전 단위 테스트
    실행: node tests/v134-weapons-3d.test.js   (브라우저 0 · Node 단독) */
 'use strict';
 const fs = require('fs');
@@ -129,9 +129,9 @@ ok('Potion Liquid_* 런타임 틴트', /Liquid_/.test(MOD_SRC) && /_Filled/.test
 ok('Glass 반투명(_Filled)', /Glass/.test(MOD_SRC));
 ok('suggestedScale/maxDim 정규화(카테고리 길이)', /maxDim/.test(MOD_SRC) && /CAT\.len|CAT\[/.test(MOD_SRC));
 ok('GLB 실패 시 프로시저럴 폴백(무중단 catch)', /catch \(e\)|catch\(e\)/.test(MOD_SRC) && /fallback|폴백|procedural/i.test(MOD_SRC));
-ok('D.equipIconSrc → weapons3d/128/<id>.png?v=134', /equipIconSrc/.test(MOD_SRC) && /assets\/icons\/weapons3d\/128\//.test(MOD_SRC) && /v=134|VERSION/.test(MOD_SRC));
+ok('D.equipIconSrc → weapons3d/128/<id>.png?v=135', /equipIconSrc/.test(MOD_SRC) && /assets\/icons\/weapons3d\/128\//.test(MOD_SRC) && /v=134|VERSION/.test(MOD_SRC));
 ok('petland-hero.js가 V134W.equip 호출', /V134W\.equip/.test(fs.readFileSync(path.join(ROOT, 'js/petland-hero.js'), 'utf8')));
-ok('index.html에 v134 모듈 로드', /petland-v134-weapons3d\.js\?v=134/.test(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')));
+ok('index.html에 v134 모듈 로드', /petland-v134-weapons3d\.js\?v=135/.test(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')));
 /* SKILL_ICON 12 */
 const sm = MOD_SRC.match(/var SKILL_ICON = (\{[\s\S]*?\n\});/);
 ok('SKILL_ICON 정의', !!sm);
@@ -144,18 +144,18 @@ if (sm) {
   ok('스킬 아이콘 = 무기/검 아님(방패·불·별 등)', pairs.every(p => !/sword|dagger|katana|longsword|blade/.test(p[1])), pairs.map(p => p[1]));
 }
 
-console.log('\n=== ⑤ ?v=134 승격 · 점프 스프링 · 다크모드 메타 · SAVE_KEY 불변 ===');
+console.log('\n=== ⑤ ?v=135 승격 · 점프 스프링 · 다크모드 메타 · SAVE_KEY 불변 ===');
 const HTML = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 ok('index ?v=133 잔존 0', (HTML.match(/\?v=133/g) || []).length === 0);
-ok('index ?v=134 일괄 승격', (HTML.match(/\?v=134/g) || []).length >= 120, (HTML.match(/\?v=134/g) || []).length);
+ok('index ?v=135 일괄 승격', (HTML.match(/\?v=135/g) || []).length >= 120, (HTML.match(/\?v=135/g) || []).length);
 ok('index <meta color-scheme light only>', /<meta name="color-scheme" content="light only">/.test(HTML));
-ok('index style-v134-fixes.css?v=134', /style-v134-fixes\.css\?v=134/.test(HTML));
-ok('index btnJump jump_spring.png?v=134', /id="btnJump"[^>]*>\s*<img[^>]*jump_spring\.png\?v=134/.test(HTML));
-ok('index btnAttack 기본 sword.png (스킬과 구분)', /id="btnAttack"[^>]*>\s*<img[^>]*sword\.png\?v=134/.test(HTML));
+ok('index style-v134-fixes.css?v=135', /style-v134-fixes\.css\?v=135/.test(HTML));
+ok('index btnJump jump_spring.png?v=135', /id="btnJump"[^>]*>\s*<img[^>]*jump_spring\.png\?v=135/.test(HTML));
+ok('index btnAttack 기본 sword.png (스킬과 구분)', /id="btnAttack"[^>]*>\s*<img[^>]*sword\.png\?v=135/.test(HTML));
 const CJS = fs.readFileSync(path.join(ROOT, 'style-v134-fixes.css'), 'utf8');
 ok('CSS color-scheme light only (html/body)', /:root, html, body \{ color-scheme: light only !important; \}/.test(CJS));
 ok('CSS 4버튼 ::before 64% + data-art 특이도', (CJS.match(/#btn(Attack|Skill|Dodge|Jump)\[data-art\]::before/g) || []).length >= 8);
-ok('CSS 공격=var(--v134-attack-icon) · 점프=jump_spring', /--v134-attack-icon/.test(CJS) && /#btnJump\[data-art\]::before \{ background-image: url\('assets\/icons\/chibi\/128\/jump_spring\.png\?v=134'\)/.test(CJS));
+ok('CSS 공격=var(--v134-attack-icon) · 점프=jump_spring', /--v134-attack-icon/.test(CJS) && /#btnJump\[data-art\]::before \{ background-image: url\('assets\/icons\/chibi\/128\/jump_spring\.png\?v=135'\)/.test(CJS));
 ok('CSS 접힘 알약 ⌃ 정렬 규칙', /chips-collapsed.*#chipsToggle/s.test(CJS));
 const LIFE = fs.readFileSync(path.join(ROOT, 'js/petland-life.js'), 'utf8');
 ok('카페 인기 3 기본 접힘(.collapsed · ct3-bar)', /cafeTop3\.collapsed/.test(LIFE) && /ct3-bar/.test(LIFE) && /오늘의 인기 3 · 메뉴/.test(LIFE));

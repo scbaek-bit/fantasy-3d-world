@@ -1,0 +1,448 @@
+/* ================================================================ v135 — 🎁 보물 뽑기 전면 리뉴얼 (실기기 43829 · #62575 · #62585)
+   ① 텅 빈 노란 네모(#FFC83D inset 링) 제거 → 큰 보물상자 무대(대기 바운스 · 황금 광선/글로우 · 반짝이)
+      + 상자 아래 대표 전설·신화 보상 미리보기 3칸 (전부 실제 풀 보상: 황금 진화 사탕 · 황금/무지개 색 변종)
+   ② 스킵 버튼은 뽑기 애니메이션(busy) 중에만 표시 (.g-show)
+   ③ 뽑기 버튼 4종에 치비 아이콘(gacha_ticket · gem) + 비활성 대비 상향(#5A6669 / #ECE8E1 + 1.5px 테두리)
+   ④ 천장 알약 정렬/표기 — `천장 · 희귀 4/10 · 영웅 4/30 · 전설 4/80` (padding 5px 10px · line-height 1.25)
+   ⑤ 390×844 한 화면 — 버튼 40px · 간격 다이어트 · scrollHeight ≤ clientHeight 유지
+   ※ 새 이미지 0 — 기존 치비 에셋(chest_treasure · gold_candy · gacha_ticket · gem)과 기존 펫 초상만 재사용. */
+
+/* ---------- 0) 바디 여백·간격 다이어트 ---------- */
+html body #gachaModal .gacha-body {
+  padding: 6px 14px 14px !important;
+  gap: 10px !important;
+  overflow-y: auto !important;
+}
+
+/* ---------- 1) 천장 알약 — 천장 · 희귀 0/10 · 영웅 0/30 · 전설 0/80 ---------- */
+html body #gachaModal #v96GachaPity { margin: 0 !important; }
+html body #gachaModal #v96GachaPity span {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  gap: 0 !important; white-space: nowrap !important;
+  padding: 5px 10px !important; line-height: 1.25 !important;
+  background: #F1EDE6 !important; background-image: none !important;
+  border: 0 !important; box-shadow: none !important; border-radius: 999px !important;
+  color: #5C686A !important; font-size: 12px !important; font-weight: 800 !important;
+}
+html body #gachaModal #v96GachaPity .pp-k {
+  font-style: normal !important; color: #2F3D3B !important; font-weight: 900 !important;
+}
+html body #gachaModal #v96GachaPity .pp-dot {
+  font-style: normal !important; color: #9AA5A3 !important; font-weight: 800 !important; margin: 0 1px !important;
+}
+html body #gachaModal #v96GachaPity b,
+html body #gachaModal #v96GachaPity b.r,
+html body #gachaModal #v96GachaPity b.e,
+html body #gachaModal #v96GachaPity b.l { color: #0F766E !important; font-weight: 900 !important; }
+
+/* ---------- 2) 보물상자 무대 — 노란 네모 링 제거 + 따뜻한 황금 무대 ---------- */
+html body #gachaModal #gachaStage {
+  position: relative !important;
+  display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important;
+  gap: 6px !important;
+  padding: 12px 10px 12px !important;
+  min-height: 0 !important;
+  background: radial-gradient(118% 96% at 50% 36%, #FFF5D6 0%, #FFE7AB 36%, #FAEFD8 66%, #F1EDE6 100%) !important;
+  background-image: radial-gradient(118% 96% at 50% 36%, #FFF5D6 0%, #FFE7AB 36%, #FAEFD8 66%, #F1EDE6 100%) !important;
+  border: 0 !important;
+  border-radius: 20px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -12px 18px rgba(197, 150, 60, .10) !important;
+  overflow: hidden !important;
+}
+html body #gachaModal.v97-grid-on #gachaStage {
+  background: #F1EDE6 !important;
+  background-image: none !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85) !important;
+  padding: 8px !important;
+}
+
+/* 2-a) 상자 — 124px 크게 · 대기 바운스(.gc-img) · 뽑는 동안 흔들림 */
+html body #gachaModal #gachaStage .gacha-chest {
+  position: relative !important; left: auto !important; top: auto !important; right: auto !important; bottom: auto !important;
+  transform: none !important; margin: 0 auto !important; order: 1 !important; flex: 0 0 auto !important;
+  width: 144px !important; height: 144px !important;
+  overflow: visible !important;
+}
+html body #gachaModal #gachaStage .gacha-chest.opening { transform: none !important; opacity: 1 !important; }
+html body #gachaModal #gachaStage .gacha-chest .gc-img {
+  position: relative !important; z-index: 2 !important; display: block !important;
+  width: 144px !important; height: 144px !important; object-fit: contain !important;
+  filter: drop-shadow(0 9px 10px rgba(120, 84, 20, .28)) drop-shadow(0 2px 2px rgba(120, 84, 20, .18)) !important;
+  pointer-events: none !important; user-select: none !important; -webkit-user-drag: none !important;
+  transform-origin: 50% 88% !important;
+  animation: g135Bob 2.6s ease-in-out infinite !important;
+}
+@keyframes g135Bob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-4px) rotate(-2.4deg); }
+  50% { transform: translateY(-1px) rotate(0deg); }
+  75% { transform: translateY(-4px) rotate(2.4deg); }
+}
+html body #gachaModal #gachaStage .gacha-chest.shake .gc-img {
+  animation: g135Shake .16s linear infinite !important;
+}
+@keyframes g135Shake {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(-4px, 1px) rotate(-5deg); }
+  50% { transform: translate(4px, -1px) rotate(5deg); }
+  75% { transform: translate(-3px, 2px) rotate(-3deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+/* 2-b) 황금 글로우(숨쉬는 펄스) + 회전 광선 */
+html body #gachaModal #gachaStage .gacha-chest .gc-glow {
+  position: absolute !important; left: 50% !important; top: 50% !important; right: auto !important; bottom: auto !important;
+  width: 214px !important; height: 214px !important;
+  transform: translate(-50%, -50%) !important; margin: 0 !important;
+  z-index: 0 !important; border-radius: 50% !important; pointer-events: none !important;
+  background: radial-gradient(circle, rgba(255, 214, 102, .80) 0%, rgba(255, 196, 61, .42) 34%, rgba(255, 200, 61, 0) 68%) !important;
+  animation: g135Glow 2.8s ease-in-out infinite alternate !important;
+}
+@keyframes g135Glow { from { opacity: .78; scale: .93; } to { opacity: 1; scale: 1.06; } }
+html body #gachaModal #gachaStage .gacha-chest .gc-rays {
+  position: absolute !important; left: 50% !important; top: 50% !important;
+  width: 262px !important; height: 262px !important; margin: -131px 0 0 -131px !important;
+  z-index: 0 !important; border-radius: 50% !important; pointer-events: none !important;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 197, 62, .44) 0deg 5deg, rgba(255, 197, 62, 0) 5deg 17deg) !important;
+  -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, .95) 0%, rgba(0, 0, 0, .55) 30%, transparent 68%) !important;
+  mask-image: radial-gradient(circle, rgba(0, 0, 0, .95) 0%, rgba(0, 0, 0, .55) 30%, transparent 68%) !important;
+  animation: g135Spin 24s linear infinite !important;
+}
+@keyframes g135Spin { to { transform: rotate(360deg); } }
+
+/* 2-c) 반짝이 파티클 6개 (4각 별) */
+html body #gachaModal #gachaStage .gacha-chest .gc-spark {
+  position: absolute !important; z-index: 3 !important; width: 10px !important; height: 10px !important;
+  background: radial-gradient(circle, #FFFDF2 0%, #FFE07A 55%, rgba(255, 200, 61, 0) 72%) !important;
+  -webkit-clip-path: polygon(50% 0%, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0% 50%, 40% 40%) !important;
+  clip-path: polygon(50% 0%, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0% 50%, 40% 40%) !important;
+  opacity: 0 !important; pointer-events: none !important;
+  animation: g135Twinkle 2.4s ease-in-out infinite !important;
+}
+html body #gachaModal #gachaStage .gacha-chest .gc-spark.s1 { left: 2px !important; top: 22px !important; width: 13px !important; height: 13px !important; animation-delay: .1s !important; }
+html body #gachaModal #gachaStage .gacha-chest .gc-spark.s2 { right: 0 !important; top: 14px !important; width: 10px !important; height: 10px !important; animation-delay: .8s !important; }
+html body #gachaModal #gachaStage .gacha-chest .gc-spark.s3 { left: -2px !important; bottom: 26px !important; width: 9px !important; height: 9px !important; animation-delay: 1.4s !important; }
+html body #gachaModal #gachaStage .gacha-chest .gc-spark.s4 { right: 4px !important; bottom: 18px !important; width: 12px !important; height: 12px !important; animation-delay: .5s !important; }
+html body #gachaModal #gachaStage .gacha-chest .gc-spark.s5 { left: 34px !important; top: 0 !important; width: 8px !important; height: 8px !important; animation-delay: 1.9s !important; }
+html body #gachaModal #gachaStage .gacha-chest .gc-spark.s6 { right: 32px !important; bottom: 2px !important; width: 8px !important; height: 8px !important; animation-delay: 1.1s !important; }
+@keyframes g135Twinkle {
+  0%, 100% { opacity: 0; transform: scale(.4) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.15) rotate(20deg); }
+}
+
+/* 2-d) 대표 전설·신화 보상 미리보기 3칸 (실제 풀 보상) */
+html body #gachaModal #gachaStage .gc-preview {
+  order: 2 !important; flex: 0 0 auto !important; position: relative !important; z-index: 3 !important;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+  gap: 5px !important; width: 100% !important;
+}
+html body #gachaModal #gachaStage .gc-preview .gc-pv {
+  display: flex !important; align-items: center !important; gap: 4px !important;
+  height: 42px !important; padding: 0 5px 0 2px !important;
+  background: rgba(255, 255, 255, .84) !important; border: 0 !important; border-radius: 13px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), 0 2px 6px rgba(140, 100, 30, .14) !important;
+}
+html body #gachaModal #gachaStage .gc-preview .gc-pv .gp-ic {
+  flex: 0 0 auto !important; width: 30px !important; height: 30px !important; border-radius: 10px !important;
+  display: grid !important; place-items: center !important; overflow: hidden !important;
+}
+html body #gachaModal #gachaStage .gc-preview .gc-pv .gp-ic img {
+  width: 28px !important; height: 28px !important; object-fit: contain !important; display: block !important;
+}
+html body #gachaModal #gachaStage .gc-preview .gc-pv .gp-ic.is-pt img { border-radius: 8px !important; object-fit: cover !important; }
+html body #gachaModal #gachaStage .gc-preview .gc-pv.t-legend .gp-ic {
+  background: radial-gradient(circle at 50% 35%, #FFF3C4, #FFD766) !important;
+  box-shadow: inset 0 0 0 1.5px #F2B233 !important;
+}
+html body #gachaModal #gachaStage .gc-preview .gc-pv.t-mythic .gp-ic {
+  background: radial-gradient(circle at 50% 35%, #FFE3F3, #FFB4DE) !important;
+  box-shadow: inset 0 0 0 1.5px #F0509F !important;
+}
+html body #gachaModal #gachaStage .gc-preview .gc-pv .gp-tx {
+  display: flex !important; flex-direction: column !important; align-items: flex-start !important; line-height: 1.15 !important;
+}
+html body #gachaModal #gachaStage .gc-preview .gc-pv .gp-tx b { font-size: 12px !important; font-weight: 900 !important; line-height: 1.15 !important; }
+html body #gachaModal #gachaStage .gc-preview .gc-pv.t-legend .gp-tx b { color: #A86200 !important; }
+html body #gachaModal #gachaStage .gc-preview .gc-pv.t-mythic .gp-tx b { color: #C2267A !important; }
+html body #gachaModal #gachaStage .gc-preview .gc-pv .gp-tx em {
+  font-style: normal !important; font-size: 12px !important; font-weight: 800 !important;
+  line-height: 1.15 !important; color: #34484A !important; white-space: nowrap !important;
+}
+
+/* 2-e) 결과 그리드 — 결과가 열리기 전(대기·흔들림)에는 숨기고, 열리면 상자·미리보기 숨김 */
+html body #gachaModal #gachaStage .gacha-reveal { order: 3 !important; width: 100% !important; position: relative !important; z-index: 2 !important; }
+/* 결과 카드 — 한글 등급 뱃지 · 치비 아이콘(일반 보상) */
+html body #gachaModal .v96-gcard .vg-rar { max-width: 92% !important; white-space: nowrap !important; font-weight: 900 !important; }
+html body #gachaModal .v96-gcard .vg-item-ico { object-fit: contain !important; padding: 2px !important; }
+html body #gachaModal:not(.v97-grid-on) #gachaStage #gachaReveal { display: none !important; }
+html body #gachaModal.v97-grid-on #gachaStage .gacha-chest,
+html body #gachaModal.v97-grid-on #gachaStage .gc-preview { display: none !important; }
+html body #gachaModal #gachaStage .gacha-empty { display: none !important; }
+
+/* ---------- 3) 뽑기 버튼 — 치비 아이콘 · 40px · 비활성 대비 상향 ---------- */
+html body #gachaModal .gacha-btns {
+  display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important;
+}
+html body #gachaModal .gacha-btns .cp-btn {
+  min-height: 44px !important; height: 44px !important; padding: 0 8px !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 5px !important;
+  border: 0 !important; border-radius: 14px !important;
+  background: #0F766E !important; background-image: none !important; color: #FCFAF7 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 2px 0 #0B5F59 !important;
+  font-weight: 900 !important; font-size: 13px !important; line-height: 1 !important;
+  text-shadow: none !important; white-space: nowrap !important;
+}
+html body #gachaModal .gacha-btns .cp-btn:active { transform: none !important; background: #0B5F59 !important; box-shadow: none !important; }
+html body #gachaModal .gacha-btns .cp-btn .gb-ico {
+  width: 20px !important; height: 20px !important; object-fit: contain !important; display: block !important;
+  flex: 0 0 auto !important; pointer-events: none !important; user-select: none !important;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .22)) !important;
+}
+html body #gachaModal .gacha-btns #gacha1 { order: 1 !important; }
+html body #gachaModal .gacha-btns #gacha5 { order: 2 !important; }
+html body #gachaModal .gacha-btns #gacha10 { order: 3 !important; }
+html body #gachaModal .gacha-btns #gachaGem1 { order: 4 !important; background: #F59E0B !important; color: #2F3D3B !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 2px 0 #C97C05 !important; }
+html body #gachaModal .gacha-btns #gachaGem1:active { background: #D98A07 !important; }
+
+/* 3-a) 스킵 — 평소 숨김 · 뽑기 애니메이션 중에만 (.g-show) */
+html body #gachaModal .gacha-btns #gachaSkip {
+  order: 5 !important; grid-column: 1 / -1 !important;
+  display: none !important;
+  min-height: 38px !important; height: 38px !important; padding: 0 10px !important;
+  background: #E6E2DA !important; color: #2F3D3B !important; box-shadow: none !important;
+  font-weight: 800 !important; font-size: 12.5px !important;
+}
+html body #gachaModal .gacha-btns #gachaSkip.g-show { display: inline-flex !important; }
+html body #gachaModal .gacha-btns #gachaSkip.g-show:not(:disabled).ready {
+  background: #0F766E !important; color: #FCFAF7 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 2px 0 #0B5F59 !important;
+}
+
+/* 3-b) 비활성 — 흐릿한 회색 글씨 → 읽히는 잉크(#5A6669) + 1.5px 테두리 */
+html body #gachaModal .gacha-btns #gacha1:disabled,
+html body #gachaModal .gacha-btns #gacha5:disabled,
+html body #gachaModal .gacha-btns #gacha10:disabled,
+html body #gachaModal .gacha-btns #gachaGem1:disabled,
+html body #gachaModal .gacha-btns #gachaSkip:disabled {
+  opacity: 1 !important; background: #ECE8E1 !important; background-image: none !important;
+  color: #5A6669 !important; box-shadow: inset 0 0 0 1.5px #CDC7BD !important;
+}
+html body #gachaModal .gacha-btns .cp-btn:disabled .gb-ico,
+html body #gachaModal .gacha-btns #gachaGem1:disabled .gb-ico { opacity: .62 !important; filter: grayscale(.3) !important; }
+
+/* ---------- 4) 안내 문구 · 투명 확률표 ---------- */
+html body #gachaModal .gacha-tip {
+  margin: 0 !important; color: #6E787C !important; opacity: 1 !important;
+  font-size: 12px !important; line-height: 1.4 !important; font-weight: 700 !important;
+  text-align: center !important; word-break: keep-all !important;
+}
+html body #gachaModal .gacha-tip b { color: #0F766E !important; }
+html body #gachaModal #v96GachaRates { padding: 8px 10px !important; margin-top: 0 !important; border-radius: 16px !important; }
+html body #gachaModal #v96GachaRates > b { font-size: 13px !important; line-height: 1.25 !important; }
+html body #gachaModal #v96GachaRates .vgr-grid { gap: 5px !important; margin-top: 5px !important; }
+html body #gachaModal #v96GachaRates .vgr { padding: 4px 7px !important; }
+
+/* ---------- 5) 성능 — 닫힌 모달의 무대 애니메이션은 멈춤(상시 HUD/필드 60fps 보호) ---------- */
+html body #gachaModal:not(.open) #gachaStage .gacha-chest .gc-img,
+html body #gachaModal:not(.open) #gachaStage .gacha-chest .gc-glow,
+html body #gachaModal:not(.open) #gachaStage .gacha-chest .gc-rays,
+html body #gachaModal:not(.open) #gachaStage .gacha-chest .gc-spark { animation-play-state: paused !important; }
+html body #gachaModal #gachaStage .gacha-chest .gc-rays { will-change: transform !important; }
+
+/* ---------- 6) 모션 최소화 설정 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html body #gachaModal #gachaStage .gacha-chest .gc-img,
+  html body #gachaModal #gachaStage .gacha-chest .gc-glow,
+  html body #gachaModal #gachaStage .gacha-chest .gc-rays,
+  html body #gachaModal #gachaStage .gacha-chest .gc-spark { animation: none !important; }
+  html body #gachaModal #gachaStage .gacha-chest .gc-spark { opacity: .9 !important; }
+}
+
+/* ================================================================ 7) v135 2단계 동선 (#62998 · #63008 · #63017)
+   옵션 4버튼은 선택 테두리(.sel)만 — 실제 뽑기는 맨 아래 큰 [뽑기!] 실행 버튼(#gachaGo)에서 (알까기와 동일 UX) */
+html body #gachaModal .gacha-btns .cp-btn.sel {
+  box-shadow: inset 0 0 0 2.5px #FFC83D, 0 0 0 2px #FFE9A8, 0 2px 0 #0B5F59 !important;
+}
+html body #gachaModal .gacha-btns #gachaGem1.sel {
+  box-shadow: inset 0 0 0 2.5px #0F766E, 0 0 0 2px #FDE7B5, 0 2px 0 #C97C05 !important;
+}
+html body #gachaModal #gachaGo {
+  display: flex !important; align-items: center !important; justify-content: center !important; gap: 7px !important;
+  width: 100% !important; height: 50px !important; min-height: 50px !important; margin: 0 !important; padding: 0 12px !important;
+  border: 0 !important; border-radius: 16px !important;
+  background: #0F766E !important; background-image: none !important; color: #FCFAF7 !important;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .22), 0 3px 0 #0B5F59 !important;
+  font-family: inherit !important; font-weight: 900 !important; font-size: 15px !important; line-height: 1 !important;
+  white-space: nowrap !important; text-shadow: none !important; letter-spacing: -.1px !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body #gachaModal #gachaGo:active { transform: none !important; background: #0B5F59 !important; box-shadow: none !important; }
+html body #gachaModal #gachaGo .gb-ico {
+  width: 24px !important; height: 24px !important; object-fit: contain !important; display: block !important;
+  flex: 0 0 auto !important; pointer-events: none !important; user-select: none !important;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .22)) !important;
+}
+html body #gachaModal #gachaGo:disabled {
+  opacity: 1 !important; background: #ECE8E1 !important; background-image: none !important;
+  color: #5A6669 !important; box-shadow: inset 0 0 0 1.5px #CDC7BD !important;
+}
+html body #gachaModal #gachaGo:disabled .gb-ico { opacity: .62 !important; filter: grayscale(.3) !important; }
+
+/* 주요 보상 라벨 1줄 — 상자 아래 3칸 미리보기 위 */
+html body #gachaModal #gachaStage .gc-preview { flex-wrap: wrap !important; row-gap: 3px !important; }
+html body #gachaModal #gachaStage .gc-preview .gc-preview-lbl {
+  flex: 0 0 100% !important; display: block !important; text-align: center !important;
+  font-size: 11px !important; font-weight: 900 !important; line-height: 1.15 !important;
+  color: #8A6520 !important; letter-spacing: .1px !important;
+}
+
+/* ================================================================ 8) 투명 확률표 (#62986 · 43869)
+   ● 점을 등급 제목 바로 옆으로 + 등급색 · 설명은 카드 폭 전체(keep-all, 줄바꿈 1.45) */
+html body #gachaModal #v96GachaRates .vgr {
+  display: grid !important; grid-template-columns: 12px auto 1fr !important;
+  align-items: center !important; column-gap: 5px !important; row-gap: 2px !important;
+  padding: 5px 8px !important;
+}
+html body #gachaModal #v96GachaRates .vgr i {
+  grid-row: 1 !important; grid-column: 1 !important; align-self: center !important;
+  width: 10px !important; height: 10px !important; border-radius: 50% !important;
+  background: var(--tc) !important; border: 0 !important;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .9) !important;
+}
+html body #gachaModal #v96GachaRates .vgr b {
+  grid-row: 1 !important; grid-column: 2 !important; font-size: 12px !important; line-height: 1.2 !important;
+  white-space: nowrap !important; color: #2F3D3B !important;
+}
+html body #gachaModal #v96GachaRates .vgr em {
+  grid-row: 1 !important; grid-column: 3 !important; text-align: right !important; line-height: 1.2 !important;
+}
+html body #gachaModal #v96GachaRates .vgr small {
+  grid-row: 2 !important; grid-column: 1 / -1 !important;
+  font-size: 10.5px !important; line-height: 1.45 !important;
+  word-break: keep-all !important; overflow-wrap: normal !important; color: #6E787C !important;
+}
+
+/* ================================================================ 9) 개봉 폭죽 · 빛기둥 VFX (#62976)
+   뚜껑 열림: 황금 충격파 링 + 별/보석 파티클 분수 · 결과 카드: 등급별 빛기둥/반짝이 글로우 */
+html body #gachaModal #gachaStage .gc-burst {
+  --bc: #FFD24A; --bc2: #FFF4C4;
+  position: absolute !important; inset: 0 !important; z-index: 6 !important;
+  pointer-events: none !important; overflow: hidden !important; border-radius: 20px !important;
+}
+html body #gachaModal #gachaStage .gc-burst.t-rare { --bc: #3B82F6; --bc2: #BFDBFE; }
+html body #gachaModal #gachaStage .gc-burst.t-epic { --bc: #8B5CF6; --bc2: #DDD0FF; }
+html body #gachaModal #gachaStage .gc-burst.t-legend { --bc: #F59E0B; --bc2: #FFE9A8; }
+html body #gachaModal #gachaStage .gc-burst.t-mythic { --bc: #EC4899; --bc2: #FFD1EC; }
+html body #gachaModal #gachaStage .gc-burst .gc-shock {
+  position: absolute !important; left: var(--ox, 50%) !important; top: var(--oy, 40%) !important;
+  width: 132px !important; height: 132px !important; margin: -66px 0 0 -66px !important;
+  border-radius: 50% !important; border: 6px solid var(--bc) !important;
+  box-shadow: inset 0 0 18px var(--bc2), 0 0 14px var(--bc) !important;
+  opacity: 0; transform: scale(.3);
+  animation: g135Shock .64s cubic-bezier(.16, .82, .3, 1) forwards !important;
+}
+html body #gachaModal #gachaStage .gc-burst .gc-shock.s2 {
+  border-width: 4px !important; border-color: var(--bc2) !important;
+  animation-delay: .08s !important; animation-duration: .7s !important;
+}
+@keyframes g135Shock {
+  0% { opacity: .95; transform: scale(.3); }
+  65% { opacity: .6; }
+  100% { opacity: 0; transform: scale(2.85); }
+}
+html body #gachaModal #gachaStage .gc-burst .gc-fp {
+  position: absolute !important; left: var(--ox, 50%) !important; top: var(--oy, 40%) !important;
+  font-family: inherit !important; font-size: var(--sz, 12px) !important; font-weight: 900 !important; line-height: 1 !important;
+  opacity: 0; transform: translate(-50%, -50%) scale(.35);
+  animation: g135Fountain 1.08s cubic-bezier(.15, .72, .4, 1) var(--d, 0s) forwards !important;
+  will-change: transform, opacity !important;
+}
+html body #gachaModal #gachaStage .gc-burst .gc-fp.st.k1 { color: #FFD43B !important; text-shadow: 0 0 7px rgba(255, 236, 150, .95), 0 1px 0 #B87300 !important; }
+html body #gachaModal #gachaStage .gc-burst .gc-fp.st.k2 { color: #FFF4BE !important; text-shadow: 0 0 6px rgba(255, 224, 122, .9) !important; }
+html body #gachaModal #gachaStage .gc-burst .gc-fp.st.k3 { color: #FFB42E !important; text-shadow: 0 0 6px rgba(255, 190, 70, .9) !important; }
+html body #gachaModal #gachaStage .gc-burst .gc-fp.gm.g0 { color: #4FE0FF !important; text-shadow: 0 0 8px rgba(94, 230, 255, .95), 0 1px 0 #0B7A99 !important; }
+html body #gachaModal #gachaStage .gc-burst .gc-fp.gm.g1 { color: #FF8FD0 !important; text-shadow: 0 0 8px rgba(255, 143, 208, .95), 0 1px 0 #A8145E !important; }
+html body #gachaModal #gachaStage .gc-burst .gc-fp.gm.g2 { color: #C39BFF !important; text-shadow: 0 0 8px rgba(184, 146, 255, .95), 0 1px 0 #5A1A94 !important; }
+@keyframes g135Fountain {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.35) rotate(0deg); }
+  12% { opacity: 1; }
+  55% { opacity: 1; transform: translate(calc(-50% + var(--mx, 0px)), calc(-50% + var(--py, -60px))) scale(1.1) rotate(calc(var(--rot, 0deg) * .6)); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--ex, 0px)), calc(-50% + var(--ey, 0px))) scale(.82) rotate(var(--rot, 0deg)); }
+}
+/* 결과 카드 등급별 빛기둥 · 반짝이 글로우 (희귀·영웅·전설·신화) */
+html body #gachaModal .v96-gcard.on .vg-beam {
+  opacity: .55 !important;
+  background: radial-gradient(ellipse at 50% 24%, var(--tc), transparent 72%) !important;
+}
+html body #gachaModal .v96-gcard.on:is(.t-rare, .t-epic, .t-legend, .t-mythic) {
+  box-shadow: 0 0 0 2px var(--tc), 0 0 16px var(--tc), 0 0 30px var(--tc) !important;
+  animation: g135CardPop .46s cubic-bezier(.2, 1.45, .4, 1) both, g135CardGlow 1.5s ease-in-out .4s infinite alternate !important;
+}
+html body #gachaModal .v96-gcard.on.t-mythic {
+  animation: v96Rainbow 1.4s linear infinite, g135CardGlow 1.5s ease-in-out .4s infinite alternate !important;
+}
+@keyframes g135CardPop {
+  0% { transform: rotateY(90deg) scale(.78); opacity: .3; }
+  100% { transform: rotateY(0deg) scale(1); opacity: 1; }
+}
+@keyframes g135CardGlow {
+  from { filter: brightness(1); }
+  to { filter: brightness(1.08) saturate(1.08); }
+}
+html body #gachaModal .v96-gcard.on:is(.t-rare, .t-epic, .t-legend, .t-mythic) .vg-beam { opacity: 1 !important; }
+html body #gachaModal .v96-gcard.on:is(.t-rare, .t-epic, .t-legend, .t-mythic) .vg-beam::before {
+  content: '' !important; position: absolute !important; left: 50% !important; top: 0 !important; bottom: 0 !important;
+  width: 56% !important; transform: translateX(-50%);
+  background: linear-gradient(to top, transparent 0%, var(--tc) 42%, #FFFFFF 100%) !important;
+  filter: blur(2px) !important; opacity: .62; mix-blend-mode: screen !important;
+  animation: g135Pillar 1.4s ease-in-out infinite alternate !important;
+  pointer-events: none !important;
+}
+@keyframes g135Pillar {
+  from { opacity: .34; transform: translateX(-50%) scaleX(.78); }
+  to { opacity: .82; transform: translateX(-50%) scaleX(1.14); }
+}
+html body #gachaModal .v96-gcard.on:is(.t-rare, .t-epic, .t-legend, .t-mythic)::after {
+  content: '✦' !important; position: absolute !important; top: 1px !important; right: 3px !important;
+  font-size: 12px !important; line-height: 1 !important; color: #FFF8D6 !important;
+  text-shadow: 0 0 6px var(--tc), 0 0 11px var(--tc) !important;
+  animation: g135Spark 1.1s ease-in-out infinite !important; pointer-events: none !important;
+}
+@keyframes g135Spark {
+  0%, 100% { opacity: .25; transform: scale(.7) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.22) rotate(25deg); }
+}
+html body #gachaModal.v97-grid-on #gachaStage .gc-burst { border-radius: 16px !important; }
+
+/* ================================================================ 10) 전체화면 버튼 아이콘 — 둥근 네모 안 대각선 양방향 화살표(↗↙) 치비 (#62936 · 43866)
+   40px 원 버튼의 64% = 25.6px 잉크 정중앙 (새 fullscreen_diag.png — PNG 잉크 122/128 = 95.3% → background 27px) */
+html body:is(.mode-field, .mode-dungeon) #hud #hudTR #optFullscreenTop::before,
+html body:is(.mode-field, .mode-dungeon) #hud #hudTR #optFullscreenTop.on::before {
+  background-image: url('assets/ui/hud-icons/fullscreen_diag.png?v=135') !important;
+  background-size: 27px 27px !important; background-position: center center !important; background-repeat: no-repeat !important;
+  width: 40px !important; height: 40px !important; min-width: 40px !important; max-width: 40px !important;
+  left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important;
+  filter: none !important;
+}
+
+/* ================================================================ 11) 카페 받아치기 바 ↔ 자막 바(#v96Npc) 수직 분리 (#62936 · 43861)
+   받아치기 바를 자막 바(높이 ≈ 28px + 하단 8px) 위로 + 여유 6px → 두 박스 비겹침 */
+html body.mode-cafe #v96Retort.v96-retort {
+  bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 34px) !important;
+  z-index: 89 !important;
+}
+
+/* ---------- 12) 모션 최소화 설정 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html body #gachaModal #gachaStage .gc-burst .gc-shock,
+  html body #gachaModal #gachaStage .gc-burst .gc-fp,
+  html body #gachaModal .v96-gcard.on:is(.t-rare, .t-epic, .t-legend, .t-mythic),
+  html body #gachaModal .v96-gcard.on:is(.t-rare, .t-epic, .t-legend, .t-mythic)::after,
+  html body #gachaModal .v96-gcard.on:is(.t-rare, .t-epic, .t-legend, .t-mythic) .vg-beam::before { animation: none !important; }
+  html body #gachaModal #gachaStage .gc-burst .gc-fp { opacity: 1 !important; transform: translate(calc(-50% + var(--ex, 0px)), calc(-50% + var(--py, -50px))) !important; }
+}
+
+/* ---------- 13) 결과 카드 긴 이름 줄바꿈 안전 (「바사우돌로 · 스트로베리핑크」 획득! 가로 잘림 0) ---------- */
+html body #gachaModal .v96-gcard b {
+  word-break: keep-all !important; overflow-wrap: anywhere !important; line-height: 1.12 !important;
+}
