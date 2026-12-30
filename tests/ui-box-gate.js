@@ -8,7 +8,7 @@
  * 실행 예:
  *   node tests/ui-box-gate.js
  *   GATE_URL="https://scbaek-bit.github.io/fantasy-3d-world/?v=133" node tests/ui-box-gate.js
- *   GATE_URL="http://127.0.0.1:8765/index.html?v=137" GATE_VIEWPORTS=390x844 GATE_SCHEMES=light node tests/ui-box-gate.js
+ *   GATE_URL="http://127.0.0.1:8765/index.html?v=138" GATE_VIEWPORTS=390x844 GATE_SCHEMES=light node tests/ui-box-gate.js
  *   GATE_STATES=title,main-collapsed GATE_JSON=/tmp/ui-gate.json node tests/ui-box-gate.js
  *
  * 환경 변수:
@@ -536,7 +536,8 @@ const STATE_SCOPES = {
   'hud-menu':       ['#hudMenu'],
   'settings':       ['#menuModal'],
   'arcade-hub':     ['#arcadeHubModal'],
-  'cafe':           ['#cafeUI', '#toastLayer', '#v96Retort'],
+  'cafe':           ['#cafeUI', '#toastLayer', '#v96Retort', '#v96Npc'],
+  'cafe-npc':       ['#cafeUI', '#toastLayer', '#v96Retort', '#v96Npc'],
   'rush':           ['#arcadePlay', '#cplFtueTip'],
   'arena':          ['#hud', '#arenaUI'],
 };
@@ -800,6 +801,24 @@ async function runConfig(browser, cfg, states, url, shotsDir) {
       await skipFtueAndPoke(page);
       await sleep(page, 450);
       await snap('cafe');
+      /* 8-1. 카페 손님 자막 바(#v96Npc) × 받아치기 바(#v96Retort) × 도구 3버튼 3자 비겹침 (v138) */
+      if (want.has('cafe-npc')) {
+        await J(page, () => {
+          try {
+            const bar = document.getElementById('v96Retort');
+            if (bar) { bar.classList.add('on'); bar.style.setProperty('display', 'flex', 'important'); }
+            let el = document.getElementById('v96Npc');
+            if (!el) { el = document.createElement('div'); el.id = 'v96Npc'; el.className = 'v96-npc'; (document.getElementById('hud') || document.body).appendChild(el); }
+            clearTimeout(el._t); /* npcTick 3.4초 자동 숨김 타이머가 방금 켠 바를 끄지 않게 고정 */
+            el.textContent = '카페 손님: "따뜻한 오후야. 카페에 손님이 북적북적!"';
+            el.classList.add('on');
+            el._t = setTimeout(() => el.classList.remove('on'), 8000);
+          } catch (e) {}
+        });
+        await sleep(page, 450);
+        await snap('cafe-npc');
+        await J(page, () => { try { const bar = document.getElementById('v96Retort'); if (bar) bar.style.removeProperty('display'); const el = document.getElementById('v96Npc'); if (el) el.classList.remove('on'); } catch (e) {} });
+      }
       await J(page, () => { try { if (window.FANTASY && FANTASY.api && FANTASY.api.exitCafe) FANTASY.api.exitCafe(); else { const b = document.getElementById('cafeExit'); if (b) b.click(); } } catch (e) {} });
       await waitFor(page, () => !document.body.classList.contains('mode-cafe'), 8000);
       await sleep(page, 800);

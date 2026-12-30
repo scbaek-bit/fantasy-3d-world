@@ -44,7 +44,7 @@ GATE_STATES=cafe,rush,arena node tests/ui-box-gate.js
 | `GATE_URL` | `https://scbaek-bit.github.io/fantasy-3d-world/` | 대상 URL. `?v=N` 캐시버스터는 직접 붙여서 전달 |
 | `GATE_VIEWPORTS` | `390x844,360x640` | 쉼표 구분 `WxH` |
 | `GATE_SCHEMES` | `light,dark` | `colorScheme` 에뮬레이션 |
-| `GATE_STATES` | `title,first-run,main-collapsed,toast,main-expanded,hud-menu,settings,arcade-hub` | 기본 8화면. 선택: `cafe,rush,arena` |
+| `GATE_STATES` | `title,first-run,main-collapsed,toast,main-expanded,hud-menu,settings,arcade-hub` | 기본 8화면. 선택: `cafe,rush,arena,cafe-npc` (`cafe-npc`: 카페 손님 자막 바 `#v96Npc` × 받아치기 바 × 도구 3버튼 3자 비겹침, v138) |
 | `GATE_JSON` | 없음 | 측정 원본 JSON 저장 경로 |
 | `GATE_SHOTS` | 없음 | 상태별 PNG 저장 디렉터리 |
 | `GATE_DETAIL_LIMIT` | `12` | 콘솔에 출력할 상태별 상세 줄 수 |

@@ -336,7 +336,7 @@ const bgImages = [...svgEl.querySelectorAll('image.v117-rm-bg')];
 eq(bgImages.length, 6, '6 chapter bg images');
 const bgHrefs = bgImages.map(im => (im.getAttribute('href') || im.getAttribute('xlink:href') || ''));
 const AB = V98.gameBiomes('aqua');
-eq(bgHrefs.join('|'), AB.map(b => b.bg + '?v=137').join('|'), 'aqua roadmap chapter bg = 6 aqua-dedicated chapter illustrations (Ch.1→Ch.6)');
+eq(bgHrefs.join('|'), AB.map(b => b.bg + '?v=138').join('|'), 'aqua roadmap chapter bg = 6 aqua-dedicated chapter illustrations (Ch.1→Ch.6)');
 eq(new Set(bgHrefs).size, 6, 'aqua: 6/6 unique chapter background images');
 bgImages.forEach((im, i) => ok(exists(AB[i].bg), 'biome bg file exists on disk: ' + AB[i].bg));
 eq([...svgEl.querySelectorAll('.v117-rm-ch')].map(g => g.getAttribute('data-biome')).join(','), AB.map(b => b.id).join(','), 'chapter bands carry 6 distinct aqua biome ids');
@@ -400,7 +400,7 @@ ok(exists('assets/items/p1/wooden-chest.webp'), 'locked chest icon exists');
 ['aqua', 'survival', 'rush', 'match3', 'tileking'].forEach(gid => {
   const o = V101.roadmapHtml(gid);
   const GB = V98.gameBiomes(gid);
-  const want = GB.map(b => b.bg + '?v=137');
+  const want = GB.map(b => b.bg + '?v=138');
   want.forEach((w, i) => eq(o.html.split(w).length - 1, 1, gid + ': roadmap chapter ' + (i + 1) + ' uses biome bg ' + GB[i].id));
   ok(o.html.indexOf(V98.THEMES[gid].bg) < 0, gid + ': old single theme bg no longer repeated across chapters');
   ok(o.html.indexOf('volcano') < 0 && o.html.indexOf('desert_') < 0 && o.html.indexOf('smith') < 0, gid + ': roadmap has no volcano/desert props');
@@ -455,7 +455,7 @@ Object.keys(playExpect).forEach(gid => {
   mb.click();
   const mm = doc.getElementById('v101Roadmap');
   ok(!!mm && mm.classList.contains('open'), gid + ': 지도 opens roadmap');
-  const bgWant = V98.gameBiomes(gid).map(b => b.bg + '?v=137');
+  const bgWant = V98.gameBiomes(gid).map(b => b.bg + '?v=138');
   bgWant.forEach(w => eq(doc.getElementById('v101RmBody').innerHTML.split(w).length - 1, 1, gid + ': roadmap uses 6 distinct game-specific chapter bgs'));
   mm.classList.remove('open'); mm.setAttribute('aria-hidden', 'true');
 });
