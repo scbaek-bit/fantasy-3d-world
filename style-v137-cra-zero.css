@@ -1,0 +1,101 @@
+/* ================================================================
+   ?v=137 — 카페 · 펫 러시 · 결투장  tests/ui-box-gate.js 위반 0 (exit 0)
+   ----------------------------------------------------------------
+   승철님 확정 기준 (#62496 · #62501) — tests/ui-box-gate.js SPEC 그대로:
+     · 버튼             : 상하  9px · 좌우 14px · 높이 ≥ 38px
+     · 배지·칩          : 상하  5px · 좌우 10px · line-height ≥ 1.25
+     · 원형 아이콘 버튼  : 지름 대비 60~66% 정중앙 (허용 오차 ±1.0%p)
+   측정은 CSS padding 이 아니라 '박스 테두리 → 실제 내용 잉크' 최단 거리다.
+   앞선 v* 파일들의 !important 규칙과 같은 특이도가 되도록 ID 를 반복해
+   문서 순서(이 파일이 마지막)로 확실히 이긴다.
+   ================================================================ */
+
+/* ================================================================
+   1) 카페 (#cafeUI) — 버튼 3종 좌우 잉크 12 → 14
+   ================================================================ */
+
+/* 1-1) 광장으로 (#cafeExit) : 우측 잉크 12 → 14
+        폭 98.5 → 102.5 (+4px) · 같은 줄 통계 3칸(.cafe-stat flex:1)이 1.3px 씩 양보 */
+html body #cafeUI .cafe-top #cafeExit.v9-back {
+  padding: 8px 14px !important;
+}
+
+/* 1-2) 대접! (#vipServeBtn) : 우측 잉크 11 → 14
+        폭 78 → 84 (+6px) · .vip-info(flex:1)가 양보 */
+html body #cafeUI #cafeVip #vipServeBtn.vip-serve {
+  padding: 8px 14px !important;
+}
+
+/* 1-3) 상점 · 꾸미기 · 음식 (.cafe-tools .cp-btn) : 좌우 잉크 12 → 14
+        '꾸미기' 3글자가 안쪽 폭(66.4)을 꼭 채워 좌우 12 였음 · 폭 90.4 → 94.4 (right:12 기준 왼쪽으로만 4px 자람) */
+html body #cafeUI .cafe-tools .cp-btn {
+  padding: 9px 14px !important;
+}
+
+/* ================================================================
+   2) 펫 러시 — 1줄 TIP 배너 (#cplFtueTip)
+   ================================================================ */
+
+/* 2-1) 위치 122px → 148px
+        슬롯 줄(.v59-slots 100~140) · 뒤로가기(104~136) 아래로 내려
+        .v59-slot.wpill × #cplFtueTip 겹침 0 (상단 HUD 16~92 아래, 하단 게이지 771 위의 빈 띠) */
+html body:has(#arcadePlay.show[data-game="rush"]) #cplFtueTip.on {
+  top: calc(env(safe-area-inset-top, 0px) + 148px) !important;
+}
+
+/* 2-2) TIP 태그 — 칩 기준: 상하 5 · 좌우 10 · line-height ≥ 1.25
+        기존 height 22 · padding 0 7px · line-height 1 → 실측 상 1 / 하 2 / 좌우 7 · lh 1.0 */
+html body #cplFtueTip .cplftue-tip-tag {
+  height: 28px !important;
+  padding: 0 10px !important;
+  line-height: 1.3 !important;
+}
+
+/* 2-3) TIP 문구 — line-height 1.1(13.2px) 이 글자 상자(16px)보다 작아 overflow:hidden 에 3px 잘리던 것
+        (y+3 clip) → 줄 높이 1.35 · 넘침 숨김 해제(문구는 모두 한 줄 ≤ 230px 로 360 화면에도 들어감) */
+html body #cplFtueTip .cplftue-tip-txt {
+  line-height: 1.35 !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+
+/* 2-4) COMBO 배지 (#rushComboBadge) — top 130 이 ▾ 상세 메뉴 버튼(.v59-more 104~136) 아래끝 6px 를 덮던 겹침(192px²)
+        → 130 → 192 (슬롯 줄 아래 · TIP 배너 148~186 아래쪽) : 버튼·TIP 어느 쪽과도 겹침 0 */
+html body #arcadePlay #rushComboBadge.v96-rushcombo {
+  top: calc(max(10px, env(safe-area-inset-top, 0px)) + 182px) !important;
+}
+
+/* ================================================================
+   3) 결투장 (#arenaUI)
+   ================================================================ */
+
+/* 3-1) 나가기 (#arenaExit) : 32px 반투명 알약 → 38px (버튼 최소 높이 · 상하 잉크 9)
+        · 좌우 10 → 14 (문구 '나가기' 우측 잉크 10 → 14) · top 48 유지 → bottom 86 (arena-top 88 아래, 겹침 0) */
+html body #arenaUI#arenaUI.v9-arena #arenaExit#arenaExit {
+  height: 38px !important;
+  min-height: 38px !important;
+  max-height: 38px !important;
+  padding: 0 14px !important;
+}
+/* 같은 줄 연승 도전 ×1 (#arenaStreak) 도 38px 로 — 줄 높이 통일 (게이트 검사 대상은 div 라 문제 없었지만 짝) */
+html body #arenaUI#arenaUI.v9-arena #arenaStreak#arenaStreak {
+  height: 38px !important;
+  min-height: 38px !important;
+  max-height: 38px !important;
+}
+
+/* 3-2) 기술! 아이콘 32px → 34px : 56px 원의 60.7% (기준 60~66%) 정중앙 유지 */
+html body #arenaUI#arenaUI.v9-arena .arena-acts .abtn.skill img.i3d {
+  width: 34px !important;
+  height: 34px !important;
+}
+
+/* 3-3) 회피! 아이콘 28px → 34px : 54px 원의 63.0% 정중앙 유지 */
+html body #arenaUI#arenaUI.v9-arena .arena-acts .abtn.dash b {
+  width: 34px !important;
+  height: 34px !important;
+}
+html body #arenaUI#arenaUI.v9-arena .arena-acts .abtn.dash img.i3d {
+  width: 34px !important;
+  height: 34px !important;
+}

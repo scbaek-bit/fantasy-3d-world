@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=136 — 치비 아이콘 156종 UI 연결
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=137 — 치비 아이콘 156종 UI 연결
    · assets/icons/chibi/128/<id>.png (128×128 RGBA 투명, 48 팩 + 108 커스텀)
    · UI.icon(name) 이 단색 선 SVG 대신 치비 PNG 로 바뀌는 이름을 매핑한다.
    · index.html 마지막에 로드(다른 스크립트가 UI.icon 을 정의한 뒤)되어야 한다. */
@@ -6,7 +6,7 @@ window.CPL = window.CPL || {};
 (function (D) {
   'use strict';
   var UI = D.UI || {};
-  var V = '?v=136';
+  var V = '?v=137';
   var BASE = 'assets/icons/chibi/128/';
   function path(id) { return BASE + id + '.png' + V; }
   function img(id, cls) {
