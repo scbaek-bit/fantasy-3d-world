@@ -1,0 +1,356 @@
+/* ================================================================
+   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=122 — 실기기 긴급 마감
+   #59878 · #43792 · #59899 · #59909
+   ① 본게임 전투 퀵슬롯 — 하단 HP 바 바로 위 + 접기/펼치기 토글(접힘 기본) · 쿨타임/버프 = 아이콘 정중앙 원형 오버레이
+   ② 상단 지역 알약 — 미니맵 우측 ~ 우상단 아이콘 좌측 가용 폭 제한 + 말줄임 (360·390 모두 0px²)
+   ③ 펫 러시 보스 HP바 — 뒤로가기 버튼·등장 배너 비겹침
+   ④ 본게임 · 결투장 우하단 4버튼 — 무테두리 · 무링 · 웜크림 1톤 (크기 계층으로만 주/보조 구분)
+   ================================================================ */
+
+/* ---------------------------------------------------------------- ① 전투 퀵슬롯 (하단 HP 바 바로 위 · 접힘 기본)
+   가로 가용 폭 = 조이스틱 우측 끝(128px) ~ 우하단 액션 클러스터 좌측 끝(100vw - 162px)
+   → 그 한가운데(50vw - 17px)에 세로로 쌓는다: [펼침 목록] 위, [컴팩트 토글] 아래(HP 바 8px 위) */
+html body:is(.mode-field,.mode-dungeon) #v105Quick,
+html body #v105Quick {
+  position: fixed !important;
+  left: calc(50% - 17px) !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 42px + var(--v118-vvbot, 0px)) !important;
+  display: none;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 6px !important;
+  padding: 0 !important; margin: 0 !important;
+  z-index: 46 !important;
+  pointer-events: none !important;
+  font-family: 'Jalnan', 'yg-jalnan', '여기어때 잘난체', sans-serif;
+}
+html body:is(.mode-field,.mode-dungeon) #v105Quick { display: flex !important; }
+html body #v105Quick > * { pointer-events: auto !important; }
+/* 메뉴·모달·인트로 대화 중에는 흐림 + 터치 차단 (자식까지) */
+html body:has(#hudMenu.open) #v105Quick,
+html body:has(.v9-modal.open) #v105Quick,
+html body.mode-field:has(#poke.on) #v105Quick,
+html body.mode-dungeon:has(#poke.on) #v105Quick { opacity: 0 !important; pointer-events: none !important; }
+html body:has(#hudMenu.open) #v105Quick > *,
+html body:has(.v9-modal.open) #v105Quick > *,
+html body.mode-field:has(#poke.on) #v105Quick > *,
+html body.mode-dungeon:has(#poke.on) #v105Quick > * { pointer-events: none !important; }
+
+/* 펼침 목록 — 접힘(기본)에는 완전히 숨김 */
+html body #v105Quick .v105-qlist {
+  display: none !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-direction: row !important;
+  gap: 2px !important;
+  padding: 0 !important; margin: 0 !important;
+}
+html body #v105Quick.open .v105-qlist { display: flex !important; }
+
+/* 접힘/펼침 토글 — [물약 아이콘 + ⌃] 슬림 컴팩트 버튼 */
+html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qtoggle,
+html body #v105Quick .v105-qtoggle {
+  position: relative !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 1px !important;
+  width: 56px !important; height: 34px !important; min-width: 56px !important;
+  padding: 0 7px 0 8px !important; margin: 0 !important; box-sizing: border-box !important;
+  border: 0 !important; outline: 0 !important; border-radius: 999px !important;
+  background: rgba(255, 250, 240, .92) !important; background-image: none !important;
+  box-shadow: 0 2px 6px rgba(20, 40, 40, .18) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  color: #0F766E !important; cursor: pointer !important; touch-action: manipulation !important;
+  -webkit-tap-highlight-color: transparent;
+  overflow: visible !important;
+}
+html body #v105Quick .v105-qtoggle:active { transform: scale(.94); }
+html body #v105Quick .v105-qtoggle img {
+  width: 22px !important; height: 22px !important; object-fit: contain !important; display: block !important; pointer-events: none !important;
+  filter: drop-shadow(0 1px 1px rgba(20, 40, 40, .28)) !important;
+}
+html body #v105Quick .v105-qtoggle svg.v105-qchev {
+  display: block !important; width: 11px !important; height: 11px !important; flex: 0 0 11px !important;
+  color: #0F766E !important; stroke: currentColor !important;
+  transition: transform .18s ease !important; transform: rotate(180deg) !important; /* 접힘 = ⌃ (위로 펼침) */
+}
+html body #v105Quick.open .v105-qtoggle svg.v105-qchev { transform: rotate(0deg) !important; } /* 펼침 = ⌄ (아래로 접힘) */
+
+/* 퀵슬롯 3칸 — 웜크림 1톤 · 무테두리 · 무그림자 (조이스틱↔스킬 버튼 사이 100px 안에 들어가는 컴팩트 31px) */
+html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qslot,
+html body #v105Quick .v105-qslot {
+  position: relative !important;
+  width: 31px !important; height: 31px !important; min-width: 31px !important;
+  padding: 0 !important; margin: 0 !important; box-sizing: border-box !important;
+  border: 0 !important; outline: 0 !important; border-radius: 10px !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  background: rgba(255, 250, 240, .88) !important; background-image: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  overflow: visible !important;
+  cursor: pointer !important; touch-action: manipulation !important;
+  -webkit-tap-highlight-color: transparent;
+}
+html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qslot.on-buff,
+html body #v105Quick .v105-qslot.on-buff { box-shadow: none !important; }
+html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qslot.empty,
+html body #v105Quick .v105-qslot.empty { opacity: .5 !important; filter: grayscale(.7) !important; }
+html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qslot:active,
+html body #v105Quick .v105-qslot:active { transform: scale(.93); }
+html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qslot img,
+html body #v105Quick .v105-qslot img {
+  width: 22px !important; height: 22px !important; object-fit: contain !important; display: block !important; pointer-events: none !important;
+  filter: drop-shadow(0 1px 1px rgba(20, 40, 40, .3)) !important;
+}
+/* 수량 배지 ×N — 우하단 모서리, 오버레이에 절대 가리지 않음 */
+html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qslot .v105-qn,
+html body #v105Quick .v105-qslot .v105-qn {
+  position: absolute !important; right: -4px !important; bottom: -4px !important;
+  min-width: 15px !important; height: 15px !important; width: auto !important;
+  padding: 0 3px !important; box-sizing: border-box !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  border-radius: 999px !important; border: 1.5px solid rgba(250, 248, 244, .95) !important;
+  background: #0F766E !important; color: #FAF8F4 !important;
+  font-size: 9px !important; font-weight: 900 !important; line-height: 1 !important; letter-spacing: -.2px !important;
+  box-shadow: none !important; z-index: 2 !important;
+}
+/* 쿨타임 부채꼴 — 버튼 안쪽 원형 */
+html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qslot .v105-qcd,
+html body #v105Quick .v105-qslot .v105-qcd {
+  position: absolute !important; inset: 3px !important; border-radius: 50% !important; pointer-events: none !important;
+  opacity: 0; z-index: 1 !important;
+  background: conic-gradient(rgba(10, 16, 24, .55) calc(var(--p, 0) * 1%), transparent 0) !important;
+}
+html body #v105Quick .v105-qslot.cool .v105-qcd { opacity: 1 !important; }
+/* 수호 부적 남은 시간 '11s' — 아이콘 정중앙 반투명 다크 원형 오버레이 (×N 배지 안 가림) */
+html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qslot .v105-qbuff,
+html body #v105Quick .v105-qslot .v105-qbuff {
+  position: absolute !important; left: 50% !important; top: 50% !important; right: auto !important; bottom: auto !important;
+  transform: translate(-50%, -50%) !important;
+  width: 23px !important; height: 23px !important; min-width: 0 !important; max-width: none !important;
+  padding: 0 !important; margin: 0 !important; box-sizing: border-box !important;
+  display: none !important; align-items: center !important; justify-content: center !important;
+  border-radius: 50% !important; border: 0 !important; box-shadow: none !important;
+  background: rgba(10, 16, 24, .72) !important; background-image: none !important;
+  color: #FFE066 !important; font-size: 9.5px !important; font-weight: 900 !important;
+  line-height: 1 !important; letter-spacing: -.3px !important; text-shadow: none !important;
+  white-space: nowrap !important; overflow: visible !important; z-index: 1 !important; pointer-events: none !important;
+}
+html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qslot.on-buff .v105-qbuff,
+html body #v105Quick .v105-qslot.on-buff .v105-qbuff { display: flex !important; }
+
+/* 좁은 실기기(≤389px, 360 CSS) — 가로 3칸이 조이스틱↔스킬 사이(70px)에 안 들어가므로 세로 1줄로 쌓되 토글 바로 위 */
+@media (max-width: 389px) {
+  html body #v105Quick .v105-qlist { flex-direction: column !important; gap: 4px !important; }
+  html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qslot,
+  html body #v105Quick .v105-qslot { width: 36px !important; height: 36px !important; min-width: 36px !important; border-radius: 12px !important; }
+  html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qslot img,
+  html body #v105Quick .v105-qslot img { width: 25px !important; height: 25px !important; }
+  html body #v105Quick .v105-qslot .v105-qcd { inset: 3px !important; }
+  html body #v105Quick .v105-qslot .v105-qbuff { width: 27px !important; height: 27px !important; font-size: 10.5px !important; }
+}
+/* 넓은 화면(≥412px) — 가용 폭 122px 안에서 36px 3칸 */
+@media (min-width: 412px) {
+  html body #v105Quick .v105-qlist { gap: 4px !important; }
+  html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qslot,
+  html body #v105Quick .v105-qslot { width: 36px !important; height: 36px !important; min-width: 36px !important; border-radius: 12px !important; }
+  html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qslot img,
+  html body #v105Quick .v105-qslot img { width: 25px !important; height: 25px !important; }
+  html body #v105Quick .v105-qslot .v105-qbuff { width: 27px !important; height: 27px !important; font-size: 10.5px !important; }
+}
+
+/* ---------------------------------------------------------------- ② 상단 지역 알약 — 가용 폭 정확 계산 + 말줄임
+   좌: 미니맵 열 우측 끝 82px · 우: 우상단 HUD 열 좌측(100vw - 106px) - 8px 간격
+   → 가용 폭 = 100vw - 196px (390 → 194 · 360 → 164) */
+html body #hudTL .v9-tl-col {
+  width: min(194px, calc(100vw - 196px)) !important;
+  max-width: min(194px, calc(100vw - 196px)) !important;
+  min-width: 0 !important;
+}
+/* 펼침 카드도 같은 가용 폭 (v119 :not(.chips-collapsed) 규칙 194px 덮어쓰기) */
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hudTL .v9-tl-col {
+  width: min(194px, calc(100vw - 196px)) !important;
+  max-width: min(194px, calc(100vw - 196px)) !important;
+  min-width: 0 !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.hud-edit) #hudTL .v9-tl-col > .v9-chiprow {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hudTL .v9-tl-col > .v9-chiprow #zoneChip,
+html body:is(.mode-field,.mode-dungeon).chips-collapsed:not(.hud-edit) #hudTL .v9-tl-col > .v9-chiprow #zoneChip {
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hudTL .v9-tl-col > .v9-chiprow #zoneChip #zoneChipTx,
+html body:is(.mode-field,.mode-dungeon).chips-collapsed:not(.hud-edit) #hudTL .v9-tl-col > .v9-chiprow #zoneChip #zoneChipTx {
+  display: block !important;
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+/* 펼침 카드 행들도 같은 폭 안에서 말줄임 (넘침 0) */
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hudTL .v9-tl-col > :is(#questLine,#v96StoryChip,#v103PubPill,#coinChip) {
+  max-width: 100% !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hudTL .v9-tl-col #v96StoryChip {
+  max-width: 100% !important; min-width: 0 !important;
+  overflow: hidden !important; text-overflow: ellipsis !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hudTL .v9-tl-col > #infoChips > :is(#vipChip,#eventChip) {
+  max-width: 100% !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hudTL #infoChips > :is(#vipChip,#eventChip) > span {
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+/* ---------------------------------------------------------------- ③ 펫 러시 보스 HP바 — 뒤로가기·등장 배너·콤보 배지 비겹침
+   보스 등장 시 슬롯 줄이 숨고 뒤로가기(12~44, 80~112)만 남으므로
+   보스바를 같은 줄 오른쪽(52 ~ 우측 18px)에 나란히: 80~106 · 뒤로가기와 8px 간격
+   등장/토스트 배너는 아래 줄 120~148 · 콤보 배지(130~)는 우측이라 좌우 분리(좌 12 / 우 301) */
+html body #arcadePlay[data-game="rush"] #rushHud #rushBoss,
+html body #arcadePlay[data-game="rush"] #rushBoss {
+  top: calc(max(14px, env(safe-area-inset-top, 0px)) + 66px) !important;
+  left: 52px !important; right: 18px !important; transform: none !important;
+  width: auto !important; max-width: none !important;
+}
+html body #arcadePlay[data-game="rush"] #arcadeFloatLayer {
+  top: calc(env(safe-area-inset-top, 0px) + 120px) !important;
+}
+/* 보스전 중에는 뒤로가기 옆 보스바가 그 줄을 쓰므로 좌하단↔우하단 흔들림 없이 고정 */
+html body #arcadePlay[data-game="rush"] #arcadeFloatLayer.rush-combo-on { padding-right: 124px !important; }
+
+/* ---------------------------------------------------------------- ④ 우하단 4버튼 — 무테두리 · 무링 · 웜크림 1톤
+   주 공격 72px · 보조 52~56px (크기 계층으로만 구분) · 쿨타임은 아이콘 위 부채꼴/숫자만 */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act.main,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act.main.ready,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act.sub.skill,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act.sub.skill.ready,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act.sub.dodge,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act.sub.dodge.ready,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act.sub.jump,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act.sub.jump.ready,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act:focus,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act:focus-visible {
+  background: rgba(255, 250, 240, .88) !important; background-image: none !important;
+  border: 0 !important; outline: 0 !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  color: #0F766E !important; filter: none !important;
+  animation: none !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act:active { transform: scale(.94) !important; }
+/* 주 공격 72px (우하단 기준선 유지: right 178 · bottom 198) */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act.main,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act.main.ready {
+  left: 106px !important; top: 126px !important; width: 72px !important; height: 72px !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act.main::before {
+  width: 61px !important; height: 61px !important; transform: translate(-50%, -50%) !important;
+}
+/* 보조 52~56px */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act.sub.skill,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act.sub.skill.ready {
+  left: 36px !important; top: 134px !important; width: 54px !important; height: 54px !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act.sub.dodge,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act.sub.dodge.ready {
+  left: 44px !important; top: 62px !important; width: 52px !important; height: 52px !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act.sub.jump,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act.sub.jump.ready {
+  left: 124px !important; top: 46px !important; width: 52px !important; height: 52px !important;
+}
+/* 스킬 쿨타임 — 아이콘 유지 + 반투명 다크 부채꼴 + 중앙 숫자 (링 없음) */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill:not(.ready)::after {
+  content: "" !important; position: absolute !important; inset: 0 !important; border-radius: 50% !important;
+  background: conic-gradient(rgba(10, 16, 24, .55) var(--gds-cd, 0%), rgba(10, 16, 24, .12) 0) !important;
+  pointer-events: none !important; z-index: 1 !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill:has(.gds-combat-count:not(:empty))::before { opacity: .9 !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill .gds-combat-count,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill.ready .gds-combat-count {
+  color: #FAF8F4 !important; font-size: 15px !important; font-weight: 900 !important; z-index: 2 !important;
+  text-shadow: 0 1px 2px rgba(6, 20, 26, .9) !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill.ready::after { content: none !important; }
+
+/* 결투장 4버튼 — 같은 웜크림 1톤 · 무테두리 · 무링 */
+html body #arenaUI.v9-arena .arena-acts .abtn.attack,
+html body #arenaUI.v9-arena .arena-acts .abtn.skill,
+html body #arenaUI.v9-arena .arena-acts .abtn.dash,
+html body #arenaUI.v9-arena .arena-acts .abtn.rush,
+html body #arenaUI.v9-arena .arena-acts .abtn.attack.ready,
+html body #arenaUI.v9-arena .arena-acts .abtn.skill.ready,
+html body #arenaUI.v9-arena .arena-acts .abtn.dash.ready,
+html body #arenaUI.v9-arena .arena-acts .abtn.rush.ready,
+html body #arenaUI.v9-arena .arena-acts .abtn:focus,
+html body #arenaUI.v9-arena .arena-acts .abtn:focus-visible {
+  background: rgba(255, 250, 240, .88) !important; background-image: none !important;
+  border: 0 !important; outline: 0 !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  color: #0F766E !important; filter: none !important;
+  animation: none !important;
+}
+html body #arenaUI.v9-arena .arena-acts .abtn[disabled] { opacity: .62 !important; filter: none !important; }
+/* 주 공격 72px (같은 우하단 기준선) · 아이콘 32px */
+html body #arenaUI.v9-arena .arena-acts .abtn.attack {
+  left: 176px !important; top: 176px !important; width: 72px !important; height: 72px !important; border-radius: 50% !important;
+  display: flex !important; align-items: center !important; justify-content: center !important; padding: 0 !important;
+}
+html body #arenaUI.v9-arena .arena-acts .abtn.attack img.i3d {
+  width: 32px !important; height: 32px !important; margin: 0 !important;
+  display: block !important; object-fit: contain !important;
+  filter: drop-shadow(0 1px 2px rgba(20, 40, 40, .26)) !important;
+}
+/* 보조: 기술 56 · 회피 54 · 돌진 56 — 4버튼 무리 모양 유지하며 자리만 안쪽으로 */
+html body #arenaUI.v9-arena .arena-acts .abtn.skill {
+  left: 99px !important; top: 133px !important; width: 56px !important; height: 56px !important; border-radius: 50% !important;
+  display: flex !important; align-items: center !important; justify-content: center !important; padding: 0 !important; overflow: hidden !important;
+}
+html body #arenaUI.v9-arena .arena-acts .abtn.skill img.i3d {
+  width: 26px !important; height: 26px !important; margin: 0 !important;
+  display: block !important; object-fit: contain !important;
+  filter: drop-shadow(0 1px 2px rgba(20, 40, 40, .26)) !important;
+}
+html body #arenaUI.v9-arena .arena-acts .abtn.dash {
+  left: 107px !important; top: 61px !important; width: 54px !important; height: 54px !important; border-radius: 50% !important;
+  display: flex !important; align-items: center !important; justify-content: center !important; padding: 0 !important;
+}
+html body #arenaUI.v9-arena .arena-acts .abtn.rush {
+  left: 192px !important; right: auto !important; top: 70px !important;
+  width: 56px !important; min-width: 56px !important; max-width: 56px !important; height: 56px !important;
+  border-radius: 50% !important; padding: 0 !important;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+}
+html body #arenaUI.v9-arena .arena-acts .abtn.rush b { width: 28px !important; height: 28px !important; }
+html body #arenaUI.v9-arena .arena-acts .abtn.rush img.i3d { width: 28px !important; height: 28px !important; }
+/* 결투장 기술 게이지 — 아이콘 위 반투명 부채꼴 + 퍼센트 숫자만 (링 없음) */
+html body #arenaUI.v9-arena .arena-acts .abtn.skill::after {
+  content: "" !important; position: absolute !important; inset: 0 !important; border-radius: 50% !important;
+  background: conic-gradient(rgba(10, 16, 24, .5) var(--gds-cd, 0%), rgba(10, 16, 24, .1) 0) !important;
+  pointer-events: none !important; z-index: 1 !important;
+}
+html body #arenaUI.v9-arena .arena-acts .abtn.skill.ready::after { content: none !important; }
+html body #arenaUI.v9-arena .arena-acts .abtn.skill small,
+html body #arenaUI.v9-arena .arena-acts .abtn.skill #arenaSkillPct {
+  bottom: 3px !important; padding: 1px 5px !important; font-size: 9px !important;
+  background: rgba(10, 16, 24, .72) !important; color: #FAF8F4 !important; z-index: 2 !important; box-shadow: none !important;
+}
+html body #arenaUI.v9-arena .arena-acts .abtn.skill img.i3d,
+html body #arenaUI.v9-arena .arena-acts .abtn.dash b,
+html body #arenaUI.v9-arena .arena-acts .abtn.rush b { position: relative !important; z-index: 0 !important; }

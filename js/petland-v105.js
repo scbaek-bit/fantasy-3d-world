@@ -30,18 +30,37 @@ function toast(msg, kind){ try { UI.toast && UI.toast(msg, kind || 'good'); } ca
 
 /* ================================================================ 1) 전투 퀵슬롯 */
 V._potCd = 0; V._potCdMax = 1.0; V._snackCd = 0; V._snackCdMax = 0.8; V.charmT = 0;
+/* v122(#59878): 접기/펼치기 — 접힘(기본)=슬림 [물약 아이콘 + ⌃] 컴팩트 토글 1개 · 펼침=하단 HP 바 바로 위 가로 3칸 · 마지막 상태 localStorage 저장 */
+const QS_OPEN_KEY = 'cpl-v122-qslot-open';
+V.quickOpen = function(){ try { return localStorage.getItem(QS_OPEN_KEY) === '1'; } catch (e) { return false; } };
+V.applyQuickOpen = function(){
+  const el = document.getElementById('v105Quick'); if (!el) return;
+  const o = V.quickOpen(); el.classList.toggle('open', o);
+  const t = el.querySelector('#v105QToggle');
+  if (t) { t.setAttribute('aria-expanded', o ? 'true' : 'false'); t.setAttribute('aria-label', o ? '전투 퀵슬롯 접기' : '전투 퀵슬롯 펼치기'); }
+};
+V.setQuickOpen = function(v){ try { localStorage.setItem(QS_OPEN_KEY, v ? '1' : '0'); } catch (e) {} V.applyQuickOpen(); if (v) V.refreshQuickBar(); };
+V.toggleQuick = function(){ V.setQuickOpen(!V.quickOpen()); try { Sfx().click && Sfx().click(); } catch (e) {} };
 function buildQuickBar(){
   if (document.getElementById('v105Quick')) return;
   const el = document.createElement('div'); el.id = 'v105Quick'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', '전투 퀵슬롯');
   el.innerHTML =
-    '<button type="button" class="v105-qslot" id="v105Qpotion" aria-label="회복 물약 즉시 사용 (HP +50)"><i class="v105-qcd"></i><img src="assets/artpack/boosters-a/healing_potion.webp" alt="" draggable="false"><b class="v105-qn" id="v105QpN">×5</b><span class="v105-ql">물약</span></button>' +
-    '<button type="button" class="v105-qslot" id="v105Qsnack" aria-label="펫 간식 주기"><i class="v105-qcd"></i><img src="assets/artpack/suika/snack.webp" alt="" draggable="false"><b class="v105-qn" id="v105QsN">×0</b><span class="v105-ql">간식</span></button>' +
-    '<button type="button" class="v105-qslot" id="v105Qcharm" aria-label="수호 부적 사용 (15초 피해 -50%)"><i class="v105-qcd"></i><img src="assets/artpack/boosters-a/shield_bubble.webp" alt="" draggable="false"><b class="v105-qn" id="v105QcN">×0</b><span class="v105-ql">부적</span><span class="v105-qbuff" id="v105QcBuff"></span></button>';
+    '<div class="v105-qlist" id="v105QList">' +
+      '<button type="button" class="v105-qslot" id="v105Qpotion" aria-label="회복 물약 즉시 사용 (HP +50)"><i class="v105-qcd"></i><img src="assets/artpack/boosters-a/healing_potion.webp" alt="" draggable="false"><b class="v105-qn" id="v105QpN">×5</b><span class="v105-ql">물약</span></button>' +
+      '<button type="button" class="v105-qslot" id="v105Qsnack" aria-label="펫 간식 주기"><i class="v105-qcd"></i><img src="assets/artpack/suika/snack.webp" alt="" draggable="false"><b class="v105-qn" id="v105QsN">×0</b><span class="v105-ql">간식</span></button>' +
+      '<button type="button" class="v105-qslot" id="v105Qcharm" aria-label="수호 부적 사용 (15초 피해 -50%)"><i class="v105-qcd"></i><img src="assets/artpack/boosters-a/shield_bubble.webp" alt="" draggable="false"><b class="v105-qn" id="v105QcN">×0</b><span class="v105-ql">부적</span><span class="v105-qbuff" id="v105QcBuff"></span></button>' +
+    '</div>' +
+    '<button type="button" class="v105-qtoggle" id="v105QToggle" aria-label="전투 퀵슬롯 펼치기" aria-expanded="false" aria-controls="v105QList">' +
+      '<img src="assets/artpack/boosters-a/healing_potion.webp" alt="" draggable="false">' +
+      '<svg class="v105-qchev" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 6 8 10.8 12.8 6"/></svg>' +
+    '</button>';
   document.body.appendChild(el);
   const bind = (id, fn) => { const b = el.querySelector(id); if (b) b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); try { Sfx().unlock && Sfx().unlock(); } catch (er) {} fn(); }); };
   bind('#v105Qpotion', () => V.usePotion());
   bind('#v105Qsnack', () => V.useSnack());
   bind('#v105Qcharm', () => V.useCharm());
+  bind('#v105QToggle', () => V.toggleQuick());
+  V.applyQuickOpen();
   V.refreshQuickBar(true);
 }
 V.refreshQuickBar = function(force){

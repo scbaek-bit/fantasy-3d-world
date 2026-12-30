@@ -635,6 +635,7 @@ UI.updateArenaSkillUI = function(){
     if (btn.classList.contains('ready') !== ready) btn.classList.toggle('ready', ready);
     btn.disabled = !ready;
     btn.setAttribute('data-gauge', Math.round(g * 100));
+    btn.style.setProperty('--gds-cd', Math.round((1 - g) * 100) + '%'); /* v122(#59909): 링 대신 아이콘 위 반투명 부채꼴 */
   }
   const atk = $('#arenaAttack'); if (atk) atk.disabled = !(Ar.state === 'fight' && Ar.playerFighter && !Ar.playerFighter.ko);
   const rfill = $('#arenaRushFill'); if (rfill) { const rf = Ar.rushCd > 0 ? clamp(1 - Ar.rushCd / 3.2, 0, 1) : 1; const w = Math.round(rf * 100) + '%'; if (rfill.style.width !== w) rfill.style.width = w; }
