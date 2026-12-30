@@ -67,7 +67,18 @@ const baseAUI = {
   closeHub() {}, hideResult() {}, openWorldMap() {}, showResult() {}, updateHubLive() {},
   startFromHub(gid, stage, opts) { started.push({ gid, stage, opts }); }
 };
+/* petland-arcade-ui.js 의 위임 핸들러(petland-arcade-ui.js:1208)와 같은 계약을 스텁으로 재현 —
+   카드 안 [data-arc-start]/[data-stage] 만으로 출전이 배선되는지 검증한다. */
+baseAUI.openSurvivalPrep = function(stage, opts){ started.push({ gid: 'survival', stage, opts, prep: true }); };
 D.UI = { arcade: baseAUI, icon: () => '<span class="ico"></span>', ICON: {}, closeMenu() {}, openCreator() {}, toast() {} };
+doc.addEventListener('click', (e) => {
+  const t = e.target && e.target.closest ? e.target.closest('[data-arc-start]') : null; if (!t) return;
+  const gid = t.getAttribute('data-arc-start'); const stage = +t.getAttribute('data-stage') || 1;
+  const card = t.closest('.arc-card'); let mode = 'quick';
+  if (gid === 'survival' && card) { const mb = card.querySelector('[data-sv-mode].on'); mode = mb ? mb.getAttribute('data-sv-mode') : 'quick'; }
+  if (gid === 'survival') { D.UI.arcade.openSurvivalPrep(stage, { mode: mode, hot: D.UI.arcade.hubMode.hotMode }); return; }
+  D.UI.arcade.startFromHub(gid, stage, { mode: mode, hot: D.UI.arcade.hubMode.hotMode });
+}, false);
 win.GameAudio = { open() {} };
 
 /* ---------- 2) 실제 파일 로드 (v98-hub → v101 순서, index.html 과 동일) ---------- */
@@ -326,6 +337,32 @@ body.querySelector('#v114ParkBtn').click();
 body.querySelector('#v114RankBtn').click();
 eq(openedWire.join(','), 'park:dice,rank:codex', '주사위 파크/랭킹 clicks route to CPL_PARK/CPL_RANKING');
 eq(rows[1].querySelector('.v98-map-btn') !== null, true, 'rows variable still valid');
+
+/* ---------- 8) 각 게임 [플레이] 버튼 → 다음 단계로 출전 ---------- */
+const playExpect = { tileking: 8, aqua: 1, rush: 13, survival: 3, match3: 30 };
+/* 로드맵 모달 정리 후 허브 재렌더 */
+const rm = doc.getElementById('v101Roadmap'); if (rm) { rm.classList.remove('open'); rm.setAttribute('aria-hidden', 'true'); }
+D.UI.arcade.renderHub();
+Object.keys(playExpect).forEach(gid => {
+  const card = doc.querySelector('#arcadeBody .arc-card[data-game="' + gid + '"]');
+  const st = +card.querySelector('.v98-play').getAttribute('data-stage');
+  eq(st, playExpect[gid], gid + ': play button stage = next stage');
+  const before2 = started.length;
+  card.querySelector('.v98-play').click();
+  eq(started.length, before2 + 1, gid + ': play click triggers startFromHub');
+  eq(started[started.length - 1].gid, gid, gid + ': started game id');
+});
+/* 지도 버튼 5장 모두 로드맵 열기 */
+Object.keys(playExpect).forEach(gid => {
+  D.UI.arcade.renderHub();
+  const mb = doc.querySelector('#arcadeBody .arc-card[data-game="' + gid + '"] .v98-map-btn');
+  mb.click();
+  const mm = doc.getElementById('v101Roadmap');
+  ok(!!mm && mm.classList.contains('open'), gid + ': 지도 opens roadmap');
+  const bgWant = V98.THEMES[gid].bg + '?v=117';
+  eq(doc.getElementById('v101RmBody').innerHTML.split(bgWant).length - 1, 6, gid + ': roadmap uses its own theme bg');
+  mm.classList.remove('open'); mm.setAttribute('aria-hidden', 'true');
+});
 
 /* ---------- 결과 ---------- */
 console.log('PASS ' + passes + ' · FAIL ' + fails.length);
