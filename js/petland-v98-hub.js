@@ -146,11 +146,13 @@ V98.THEMES = {
 V98.THEME_IDS = ['tileking', 'aqua', 'rush', 'survival', 'match3'];
 V98.themeFor = function(gid){ return (V98.THEMES && V98.THEMES[gid]) || null; };
 
-/* ================================================================ v120 로드맵 6챕터 바이옴
+/* ================================================================ v120 → v126 로드맵 게임별 고유 6챕터 바이옴
    #59465 승철님 "미니게임 단계도 아니 같은 배경사진 쭈욱 연결해서 이어지면 무슨 의미냐고 단계마다 이미지가 달라져야지!"
-   → 30단계를 6챕터 × 5단계로 나누고, 챕터마다 완전히 다른 배경 일러스트(assets/images/roadmap/)와 팔레트를 쓴다.
-   Ch.1 초록 초원 → Ch.2 속삭임 숲 → Ch.3 산호 바다 → Ch.4 황금 사막 → Ch.5 크리스탈 설원 → Ch.6 하늘섬 성.
-   deep = 글자, ring = 노드 링·라벨 테두리, chip = 라벨 칩 바탕, seam = 챕터 경계 띠, dot = 점선 경로, glow = 현재 노드 글로우. */
+   #60482·#60497·#60499 승철님 "미니게임 단계는 다 똑같이 나오는데…" "각 게임에 주인공이 거기 올라와 있어야지"
+   → v126: 5개 게임이 같은 6장(ch1~ch6)을 돌려쓰지 않는다. 게임마다 전용 6챕터 배경 일러스트(총 30장, WebP)와
+     전용 팔레트(deep 글자 · ring 노드 링 · soft 패턴 · chip 라벨 바탕 · seam 경계 띠 · dot 점선 · glow 현재 글로우)를
+     따로 가진다. 챕터 이름도 각 게임 V98.THEMES[gid].chapters 와 1:1로 맞춘다.
+   V98.BIOMES 는 미지원 gid 용 안전 폴백(구 공용 6장)으로만 남긴다. */
 V98.STAGES_PER_CHAPTER = 5;
 V98.CHAPTER_COUNT = 6;
 V98.BIOMES = [
@@ -161,11 +163,60 @@ V98.BIOMES = [
   { id: 'snow',    ko: '크리스탈 설원', bg: 'assets/images/roadmap/ch5-crystal-snow.webp',   deep: '#28558A', ring: '#4FA8E8', soft: '#BFE0F7', chip: '#E8F3FC', seam: '#9CCDF0', dot: '#3185C8', glow: '#DFF4FF' },
   { id: 'sky',     ko: '하늘섬 성',    bg: 'assets/images/roadmap/ch6-sky-castle.webp',     deep: '#4B3C9E', ring: '#8B7BE8', soft: '#D3CCF7', chip: '#F1EEFC', seam: '#B4A6F2', dot: '#6F5DD6', glow: '#F0E4FF' }
 ];
-V98.biomeForChapter = function(ch){ return V98.BIOMES[Math.max(0, Math.min(V98.BIOMES.length - 1, +ch || 0))] || V98.BIOMES[0]; };
-V98.biomeAt = function(stage){
+V98.BIOMES_BY_GAME = {
+  aqua: [
+    { id: 'aqua-coral-gate',     ko: '산호초 초입',    bg: 'assets/images/roadmap/aqua-01-coral-gate.webp',        deep: '#06466B', ring: '#17A9DC', soft: '#A6E4F6', chip: '#E2F5FC', seam: '#58C8EE', dot: '#0E93C4', glow: '#C4F2FF', motif: 'bubble' },
+    { id: 'aqua-pearl-village',  ko: '진주 조개마을',  bg: 'assets/images/roadmap/aqua-02-pearl-village.webp',     deep: '#155D86', ring: '#5CC4E8', soft: '#BCE8F7', chip: '#EAF6FB', seam: '#A5DDF2', dot: '#3E9EC9', glow: '#FFF3D6', motif: 'bubble' },
+    { id: 'aqua-kelp-path',      ko: '해초 숲길',      bg: 'assets/images/roadmap/aqua-03-kelp-path.webp',         deep: '#0B5F58', ring: '#18B39A', soft: '#9FE3D4', chip: '#E2F5EF', seam: '#63D3BC', dot: '#10937F', glow: '#C9FFE0', motif: 'bubble' },
+    { id: 'aqua-shipwreck',      ko: '난파선 해구',    bg: 'assets/images/roadmap/aqua-04-shipwreck-trench.webp',  deep: '#1B3F63', ring: '#3B7FB5', soft: '#A9C6E2', chip: '#E3EDF8', seam: '#7EA8CE', dot: '#2E6C9C', glow: '#FFE3A8', motif: 'bubble' },
+    { id: 'aqua-glow-cave',      ko: '심해 발광굴',    bg: 'assets/images/roadmap/aqua-05-glow-cave.webp',         deep: '#10284F', ring: '#3D6FE0', soft: '#A7BBF4', chip: '#E1E9FA', seam: '#6D96EE', dot: '#2E59C4', glow: '#7FF6FF', motif: 'bubble' },
+    { id: 'aqua-sea-throne',     ko: '바다 왕좌',      bg: 'assets/images/roadmap/aqua-06-sea-throne.webp',        deep: '#0A3A66', ring: '#E0A62E', soft: '#F2D9A2', chip: '#FBF1DB', seam: '#49B6D8', dot: '#C88E1E', glow: '#FFE9A8', motif: 'bubble' }
+  ],
+  survival: [
+    { id: 'survival-forest-gate',   ko: '숲의 입구',    bg: 'assets/images/roadmap/survival-01-forest-gate.webp',    deep: '#14532D', ring: '#2F9E58', soft: '#A9DDB7', chip: '#E7F5E7', seam: '#68C487', dot: '#248852', glow: '#E3FFB5', motif: 'leaf' },
+    { id: 'survival-mushroom-hill', ko: '버섯 언덕',    bg: 'assets/images/roadmap/survival-02-mushroom-hill.webp', deep: '#4A5A1C', ring: '#8FAF2E', soft: '#D4E2A0', chip: '#F0F6E0', seam: '#B8CC6D', dot: '#6A8F1E', glow: '#FFE7A0', motif: 'leaf' },
+    { id: 'survival-ancient-bridge',ko: '고목 다리',    bg: 'assets/images/roadmap/survival-03-ancient-bridge.webp', deep: '#3F4A22', ring: '#7C8B3A', soft: '#C6CDA0', chip: '#EFF1E0', seam: '#A6B071', dot: '#5F6E28', glow: '#D9F7C0', motif: 'leaf' },
+    { id: 'survival-forest-shrine', ko: '숲의 신전',    bg: 'assets/images/roadmap/survival-04-forest-shrine.webp', deep: '#0E4F40', ring: '#19A487', soft: '#9EDFD2', chip: '#E0F4EE', seam: '#5BC9B0', dot: '#128A72', glow: '#B8FFE3', motif: 'leaf' },
+    { id: 'survival-moonlit-brook', ko: '달빛 개울',    bg: 'assets/images/roadmap/survival-05-moonlit-brook.webp', deep: '#164E63', ring: '#38B6D6', soft: '#A9DCEB', chip: '#E3F4F8', seam: '#7ED2E6', dot: '#2292B0', glow: '#E6FBFF', motif: 'leaf' },
+    { id: 'survival-guard-citadel', ko: '수호대 성채',  bg: 'assets/images/roadmap/survival-06-guard-citadel.webp', deep: '#1C4A2E', ring: '#C49A2C', soft: '#E3D29C', chip: '#F6F1DE', seam: '#6E9A54', dot: '#A07E1E', glow: '#FFE9A0', motif: 'leaf' }
+  ],
+  rush: [
+    { id: 'rush-castle-plaza',    ko: '왕성 앞 광장',  bg: 'assets/images/roadmap/rush-01-castle-plaza.webp',    deep: '#1D4E89', ring: '#3D8FE0', soft: '#A9CBF2', chip: '#E5F0FB', seam: '#78B4EE', dot: '#2C74C4', glow: '#FFE9A0', motif: 'diamond' },
+    { id: 'rush-shield-barracks', ko: '방패 병영',     bg: 'assets/images/roadmap/rush-02-shield-barracks.webp', deep: '#414B59', ring: '#7C8A9C', soft: '#C3CCD8', chip: '#EDF0F4', seam: '#A7B3C2', dot: '#5F6C7E', glow: '#FFD98A', motif: 'diamond' },
+    { id: 'rush-banner-street',   ko: '깃발의 거리',   bg: 'assets/images/roadmap/rush-03-banner-street.webp',   deep: '#8A3B1F', ring: '#E0682A', soft: '#F2B48F', chip: '#FCEDE2', seam: '#EF9A6B', dot: '#C04F1A', glow: '#FFD36B', motif: 'diamond' },
+    { id: 'rush-knight-avenue',   ko: '기사의 대로',   bg: 'assets/images/roadmap/rush-04-knight-avenue.webp',   deep: '#6B4E1B', ring: '#D6A02C', soft: '#EED49A', chip: '#FBF2DC', seam: '#E8C36E', dot: '#B0821E', glow: '#FFF0B0', motif: 'diamond' },
+    { id: 'rush-wall-corridor',   ko: '성벽 회랑',     bg: 'assets/images/roadmap/rush-05-wall-corridor.webp',   deep: '#3C4A57', ring: '#8C9AA8', soft: '#CBD3DB', chip: '#EEF1F4', seam: '#B4BEC8', dot: '#64717E', glow: '#FFE7B0', motif: 'diamond' },
+    { id: 'rush-throne-tower',    ko: '왕좌의 탑',     bg: 'assets/images/roadmap/rush-06-throne-tower.webp',    deep: '#7A2E12', ring: '#E8A020', soft: '#F2CE8A', chip: '#FBF0D8', seam: '#F0C45A', dot: '#C4811A', glow: '#FFE08A', motif: 'diamond' }
+  ],
+  match3: [
+    { id: 'match3-candy-shop',    ko: '사탕 가게',     bg: 'assets/images/roadmap/match3-01-candy-shop.webp',    deep: '#9C2B5E', ring: '#FF5FA2', soft: '#FFB3D3', chip: '#FFE6F0', seam: '#FF9AC4', dot: '#E2438A', glow: '#FFE3F1', motif: 'sprinkle' },
+    { id: 'match3-macaron-alley', ko: '마카롱 골목',   bg: 'assets/images/roadmap/match3-02-macaron-alley.webp', deep: '#A85A6B', ring: '#FF9AB0', soft: '#FFCAD6', chip: '#FFEEF1', seam: '#FFC0CE', dot: '#E57E97', glow: '#FFF0D6', motif: 'sprinkle' },
+    { id: 'match3-cupcake-oven',  ko: '컵케이크 오븐', bg: 'assets/images/roadmap/match3-03-cupcake-oven.webp',  deep: '#9A5320', ring: '#F2A03D', soft: '#FAD0A0', chip: '#FFF0DD', seam: '#F7C27D', dot: '#D8802B', glow: '#FFE9B8', motif: 'sprinkle' },
+    { id: 'match3-choco-workshop',ko: '초콜릿 공방',   bg: 'assets/images/roadmap/match3-04-choco-workshop.webp',deep: '#5A3218', ring: '#A9642E', soft: '#DDB894', chip: '#F5E7DC', seam: '#C99265', dot: '#7E4C22', glow: '#FFD9A8', motif: 'sprinkle' },
+    { id: 'match3-donut-plaza',   ko: '도넛 광장',     bg: 'assets/images/roadmap/match3-05-donut-plaza.webp',   deep: '#A84E7C', ring: '#FF7AB8', soft: '#FFBEDD', chip: '#FFE9F4', seam: '#FFA6D2', dot: '#E25797', glow: '#FFF0C2', motif: 'sprinkle' },
+    { id: 'match3-rainbow-bakery',ko: '무지개 베이커리', bg: 'assets/images/roadmap/match3-06-rainbow-bakery.webp', deep: '#3D5E8C', ring: '#FF6FA8', soft: '#FFC7DB', chip: '#FFF0F5', seam: '#7FD0E8', dot: '#E0558F', glow: '#FFF2A8', motif: 'sprinkle' }
+  ],
+  tileking: [
+    { id: 'tileking-moon-gate',      ko: '달빛 정원문',   bg: 'assets/images/roadmap/tileking-01-moon-gate.webp',            deep: '#23306E', ring: '#5C7BE0', soft: '#B6C2F2', chip: '#E7EBFA', seam: '#93A8EE', dot: '#3F59C4', glow: '#CFE0FF', motif: 'lantern' },
+    { id: 'tileking-cat-lantern',    ko: '고양이 등불길', bg: 'assets/images/roadmap/tileking-02-cat-lantern-path.webp',    deep: '#6B4A10', ring: '#E8B23A', soft: '#F2D48C', chip: '#FCF2DA', seam: '#F2CE7C', dot: '#C08E1E', glow: '#FFE7A0', motif: 'lantern' },
+    { id: 'tileking-moonflower',     ko: '달꽃 온실',     bg: 'assets/images/roadmap/tileking-03-moonflower-greenhouse.webp', deep: '#1C5B57', ring: '#3DC7AE', soft: '#A6E8DD', chip: '#E2F5F1', seam: '#7CDFCE', dot: '#249887', glow: '#D8FFF4', motif: 'lantern' },
+    { id: 'tileking-codex-archive',  ko: '도감 보관소',   bg: 'assets/images/roadmap/tileking-04-codex-archive.webp',        deep: '#2B3A6E', ring: '#6C86D8', soft: '#B4C2EE', chip: '#E9EEF9', seam: '#9FB3E8', dot: '#4C63B5', glow: '#FFE9A8', motif: 'lantern' },
+    { id: 'tileking-crown-pond',     ko: '크라운 연못',   bg: 'assets/images/roadmap/tileking-05-crown-pond.webp',           deep: '#174B66', ring: '#37A7CE', soft: '#A2D6E8', chip: '#E3F2F9', seam: '#7BCBE4', dot: '#2186A9', glow: '#FFF0B0', motif: 'lantern' },
+    { id: 'tileking-tile-temple',    ko: '타일 신전',     bg: 'assets/images/roadmap/tileking-06-tile-temple.webp',          deep: '#26265E', ring: '#E8C052', soft: '#F2DC9C', chip: '#F7F0DC', seam: '#6E78CC', dot: '#B4912A', glow: '#FFE7A0', motif: 'lantern' }
+  ]
+};
+V98.GAME_MOTIF = { aqua: 'bubble', survival: 'leaf', rush: 'diamond', match3: 'sprinkle', tileking: 'lantern' };
+V98.gameBiomes = function(gid){
+  return (gid && V98.BIOMES_BY_GAME && V98.BIOMES_BY_GAME[gid]) || V98.BIOMES;
+};
+V98.biomeForChapter = function(ch, gid){
+  const arr = V98.gameBiomes(gid);
+  return arr[Math.max(0, Math.min(arr.length - 1, +ch || 0))] || arr[0];
+};
+V98.biomeAt = function(stage, gid){
   const n = Math.max(1, Math.min(30, +stage || 1));
   const ch = Math.floor((n - 1) / V98.STAGES_PER_CHAPTER), inCh = ((n - 1) % V98.STAGES_PER_CHAPTER) + 1;
-  const B = V98.biomeForChapter(ch);
+  const B = V98.biomeForChapter(ch, gid);
   return { ch: ch, inCh: inCh, biome: B, label: 'Ch.' + (ch + 1) + ' ' + B.ko };
 };
 
@@ -292,7 +343,7 @@ V98.rowHtml = function(gid, a, g){
   const thumb = V98.THUMB_BASE + (V98.THUMB[gid] || (gid + '.png'));
   const playLbl = gid === 'aqua' ? '헤엄치기' : gid === 'survival' ? '준비하기' : bestReal >= 30 ? stage + '단계 계속' : stage + '단계 시작';
   /* v120(#59478): 선택한 게임만 깔끔하게 펼쳐지는 단일 카드 — 현재 챕터/단계 + 최고 기록 · 5단계 칩 1행 · [바로 플레이][전체 지도] 50:50 */
-  const chInfo = V98.biomeAt(stage);
+  const chInfo = V98.biomeAt(stage, gid);
   const acc = TH.accent || '#0F766E';
   let stageChips = '';
   for (let j = 0; j < V98.STAGES_PER_CHAPTER; j++) {

@@ -120,6 +120,50 @@ ok(V98.THEMES.rush.pool.every(p => /sky_gate|shield|crown|quest_board|exploratio
 ok(V98.THEMES.match3.pool.every(p => /mechanics\/(candy|lollipop|macaron|cupcake|donut|cookie)/.test(p)), 'match3 = candy/bakery');
 ok(V98.THEMES.tileking.pool.every(p => /tile-|watering|clover/.test(p)), 'tileking = collection/garden');
 
+/* ---------- 3b) v126 게임별 고유 6챕터 바이옴 (30장 배경 · 30색 팔레트 · 게임별 모티프) ---------- */
+{
+  ok(!!V98.BIOMES_BY_GAME, 'v126: V98.BIOMES_BY_GAME exists');
+  eq(Object.keys(V98.BIOMES_BY_GAME || {}).sort().join(','), IDS.slice().sort().join(','), 'v126: biome sets exist for exactly the 5 hub games');
+  const allBg = new Set(), allSig = new Set(), allRing = new Set(), allDeep = new Set(), allDot = new Set(), allChip = new Set(), allSeam = new Set(), allKo = new Set();
+  IDS.forEach(gid => {
+    const BB = V98.gameBiomes(gid);
+    eq(BB.length, 6, gid + ': 6 game-specific chapter biomes');
+    eq(V98.GAME_MOTIF[gid] && typeof V98.GAME_MOTIF[gid], 'string', gid + ': own pattern motif');
+    BB.forEach((b, i) => {
+      ok(exists(b.bg), gid + ' ch' + (i + 1) + ': biome bg exists ' + b.bg);
+      ok(/^assets\/images\/roadmap\//.test(b.bg) && !/\/ch[1-6]-/.test(b.bg), gid + ' ch' + (i + 1) + ': bg is a game-dedicated roadmap image (not shared ch1~ch6)');
+      ok(b.ko === V98.THEMES[gid].chapters[i], gid + ' ch' + (i + 1) + ': biome ko = theme chapter name (' + b.ko + ')');
+      ok(b.id && b.id.indexOf(gid + '-') === 0, gid + ' ch' + (i + 1) + ': biome id prefixed by game');
+      ok([b.deep, b.ring, b.soft, b.chip, b.seam, b.dot, b.glow].every(c => /^#[0-9A-Fa-f]{6}$/.test(c)), gid + ' ch' + (i + 1) + ': complete 7-color palette');
+      ok(!/^#7C3AED$/i.test(b.ring) && !/^#7C3AED$/i.test(b.deep) && !/^#7C3AED$/i.test(b.dot), gid + ' ch' + (i + 1) + ': no #7C3AED purple');
+      ok(b.motif === V98.GAME_MOTIF[gid], gid + ' ch' + (i + 1) + ': chapter motif = game motif');
+      allBg.add(b.bg); allRing.add(b.ring); allDeep.add(b.deep); allDot.add(b.dot); allChip.add(b.chip); allSeam.add(b.seam); allKo.add(b.ko);
+      allSig.add([b.bg, b.dot, b.ring, b.deep, b.chip, b.seam, b.ko].join('|'));
+    });
+    eq(new Set(BB.map(b => b.bg)).size, 6, gid + ': 6/6 unique chapter backgrounds within game');
+    eq(new Set(BB.map(b => b.ring)).size, 6, gid + ': 6/6 unique chapter ring colors within game');
+    /* 게임 간 같은 챕터 번호끼리도 배경·대표색이 절대 같지 않다 */
+    IDS.forEach(other => {
+      if (other === gid) return;
+      BB.forEach((b, i) => {
+        ok(V98.gameBiomes(other)[i].bg !== b.bg, 'v126: ' + gid + ' ch' + (i + 1) + ' bg differs from ' + other);
+        ok(V98.gameBiomes(other)[i].ring !== b.ring, 'v126: ' + gid + ' ch' + (i + 1) + ' ring differs from ' + other);
+      });
+    });
+  });
+  eq(allBg.size, 30, 'v126: 30/30 unique road map background images across 5 games');
+  eq(allSig.size, 30, 'v126: 30/30 unique chapter visual signatures');
+  eq(allRing.size, 30, 'v126: 30/30 unique ring colors');
+  eq(allDeep.size, 30, 'v126: 30/30 unique deep text colors');
+  eq(allDot.size, 30, 'v126: 30/30 unique dotted path colors');
+  eq(allChip.size, 30, 'v126: 30/30 unique label chip fills');
+  eq(allSeam.size, 30, 'v126: 30/30 unique seam ribbon colours');
+  eq(allKo.size, 30, 'v126: 30/30 unique chapter names');
+  eq(V98.biomeAt(8, 'tileking').biome.ko, '고양이 등불길', 'v126: biomeAt(stage, gid) uses game biome (tileking stage 8)');
+  eq(V98.biomeAt(8, 'aqua').biome.ko, '진주 조개마을', 'v126: biomeAt(stage, gid) uses game biome (aqua stage 8)');
+  ok(V98.gameBiomes('nope').length === 6, 'v126: unknown gid falls back to legacy 6 biomes');
+}
+
 /* ---------- 4) 허브 렌더 ---------- */
 D.UI.arcade.renderHub();
 const body = doc.getElementById('arcadeBody');
@@ -205,6 +249,7 @@ const STATES = [
 ];
 IDS.forEach(gid => {
   const T = V98.THEMES[gid];
+  const BB = V98.gameBiomes(gid);
   STATES.forEach(st => {
     const L = V101.roadmapModel(gid, st.stars, st.best);
     const tag = gid + '/' + st.name;
@@ -212,8 +257,8 @@ IDS.forEach(gid => {
     eq(L.chapters.length, 6, tag + ': 6 chapters');
     /* 노드·챕터 */
     L.chapters.forEach((c, ci) => {
-      ok(c.label.indexOf((ci + 1) + '장 · ' + V98.BIOMES[ci].ko) === 0, tag + ': chapter label ' + c.label);
-      ok(c.biome && c.biome.id === V98.BIOMES[ci].id, tag + ': chapter biome ch' + ci);
+      ok(c.label.indexOf((ci + 1) + '장 · ' + BB[ci].ko) === 0, tag + ': chapter label ' + c.label);
+      ok(c.biome && c.biome.id === BB[ci].id, tag + ': chapter biome ch' + ci);
       ok(c.h >= 240 && c.bottom - c.top > 0, tag + ': band size');
       const cn = L.nodes.filter(n => n.ch === ci);
       eq(cn.length, 5, tag + ': 5 nodes per chapter');
@@ -288,10 +333,13 @@ eq(vb[3], L0.VH, 'viewBox height = layout VH');
 const bgImages = [...svgEl.querySelectorAll('image.v117-rm-bg')];
 eq(bgImages.length, 6, '6 chapter bg images');
 const bgHrefs = bgImages.map(im => (im.getAttribute('href') || im.getAttribute('xlink:href') || ''));
-eq(bgHrefs.join('|'), V98.BIOMES.map(b => b.bg + '?v=124').join('|'), 'aqua roadmap chapter bg = 6 distinct biome illustrations (Ch.1→Ch.6)');
+const AB = V98.gameBiomes('aqua');
+eq(bgHrefs.join('|'), AB.map(b => b.bg + '?v=124').join('|'), 'aqua roadmap chapter bg = 6 aqua-dedicated chapter illustrations (Ch.1→Ch.6)');
 eq(new Set(bgHrefs).size, 6, 'aqua: 6/6 unique chapter background images');
-bgImages.forEach((im, i) => ok(exists(V98.BIOMES[i].bg), 'biome bg file exists on disk: ' + V98.BIOMES[i].bg));
-eq([...svgEl.querySelectorAll('.v117-rm-ch')].map(g => g.getAttribute('data-biome')).join(','), V98.BIOMES.map(b => b.id).join(','), 'chapter bands carry 6 distinct biome ids');
+bgImages.forEach((im, i) => ok(exists(AB[i].bg), 'biome bg file exists on disk: ' + AB[i].bg));
+eq([...svgEl.querySelectorAll('.v117-rm-ch')].map(g => g.getAttribute('data-biome')).join(','), AB.map(b => b.id).join(','), 'chapter bands carry 6 distinct aqua biome ids');
+eq(svgEl.querySelectorAll('.v117-rm-motif').length, 6, 'aqua: 6 chapter pattern-motif overlays rendered');
+eq([...svgEl.querySelectorAll('pattern')].map(p => p.id).join(','), 'v117Motif0,v117Motif1,v117Motif2,v117Motif3,v117Motif4,v117Motif5', 'aqua: 6 per-chapter motif patterns defined');
 const cps = [...svgEl.querySelectorAll('clipPath')].map(c => c.id);
 eq(cps.filter(i => /^v117RmClip/.test(i)).length, 6, '6 chapter clipPaths');
 const paths = [...svgEl.querySelectorAll('path')];
@@ -302,11 +350,11 @@ ok(/^M68/.test(dAll), 'curve starts at left node 1 (x=68): ' + dAll.slice(0, 12)
 /* v120: 챕터별 점선 색·노드 링 색·라벨 칩 색·경계 띠가 6챕터 모두 다르다 */
 const chDots = [...svgEl.querySelectorAll('.v117-dotpath-ch')];
 eq(chDots.length, 6, '6 chapter-colored dotted paths');
-eq(chDots.map(p => p.getAttribute('stroke')).join('|'), V98.BIOMES.map(b => b.dot).join('|'), 'dotted path stroke = 6 chapter dot colors');
+eq(chDots.map(p => p.getAttribute('stroke')).join('|'), AB.map(b => b.dot).join('|'), 'dotted path stroke = 6 aqua chapter dot colors');
 eq(new Set(chDots.map(p => p.getAttribute('stroke'))).size, 6, '6/6 unique dot colors');
 const chirps = [...svgEl.querySelectorAll('.v117-rm-chchip')];
 eq(chirps.length, 6, '6 chapter label chips');
-eq(chirps.map(g => g.querySelector('text').getAttribute('fill')).join('|'), V98.BIOMES.map(b => b.deep).join('|'), 'chapter chip text = 6 chapter deep colors');
+eq(chirps.map(g => g.querySelector('text').getAttribute('fill')).join('|'), AB.map(b => b.deep).join('|'), 'chapter chip text = 6 aqua chapter deep colors');
 eq(new Set(chirps.map(g => g.querySelector('rect').getAttribute('fill'))).size, 6, '6/6 unique chapter chip fills');
 eq(svgEl.querySelectorAll('.v117-rm-seam').length, 5, '5 chapter boundary seam ribbons');
 /* 노드 링: 각 챕터의 현재/도전가능 노드 링 stroke가 그 챕터 ring 색 */
@@ -317,13 +365,14 @@ nodeEls.forEach(n => {
   const ci = +n.getAttribute('data-chapter') - 1;
   const ring = n.querySelector('.v117-node-ring');
   ok(!!ring, 'node ' + n.getAttribute('data-rm-stage') + ' has chapter ring');
-  eq(ring.getAttribute('stroke'), V98.BIOMES[ci].ring, 'node ring color = chapter ' + (ci + 1) + ' ring');
+  eq(ring.getAttribute('stroke'), AB[ci].ring, 'node ring color = aqua chapter ' + (ci + 1) + ' ring');
 });
 ok(svgEl.querySelector('.v117-rm-node.cur .v117-node-halo').getAttribute('fill') === 'url(#v117NodeGlow0)', 'current node halo uses chapter 1 glow gradient');
 /* 6챕터 렌더 유니크 해시(배경+점선+링+라벨 = 챕터마다 완전히 다른 조합) */
-const chSigs = V98.BIOMES.map((b, i) => [b.bg, b.dot, b.ring, b.deep, b.chip, b.seam, b.ko].join('|'));
-eq(new Set(chSigs).size, 6, '6/6 chapter visual signatures unique');
-ok(V98.BIOMES.every(b => b.ko && b.bg && b.dot && b.ring && b.deep && b.chip && b.seam && b.glow), 'all 6 biomes complete (ko/bg/dot/ring/deep/chip/seam/glow)');
+const chSigs = AB.map((b, i) => [b.bg, b.dot, b.ring, b.deep, b.chip, b.seam, b.ko].join('|'));
+eq(new Set(chSigs).size, 6, '6/6 aqua chapter visual signatures unique');
+ok(AB.every(b => b.ko && b.bg && b.dot && b.ring && b.deep && b.chip && b.seam && b.glow), 'all 6 aqua biomes complete (ko/bg/dot/ring/deep/chip/seam/glow)');
+ok(V98.BIOMES.every(b => b.ko && b.bg && b.dot && b.ring && b.deep && b.chip && b.seam && b.glow), 'legacy fallback biomes complete');
 /* 잠긴 노드 클릭은 출전 안 함 · 현재 노드 클릭은 startFromHub(aqua,1) */
 const before = started.length;
 rbody.querySelector('[data-rm-stage="30"]').dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
@@ -348,10 +397,21 @@ ok(exists('assets/items/p1/wooden-chest.webp'), 'locked chest icon exists');
 /* v120: 로드맵 배경은 게임 테마 배경 재사용이 아니라 6챕터 고유 바이옴 일러스트 6장 */
 ['aqua', 'survival', 'rush', 'match3', 'tileking'].forEach(gid => {
   const o = V101.roadmapHtml(gid);
-  const want = V98.BIOMES.map(b => b.bg + '?v=124');
-  want.forEach((w, i) => eq(o.html.split(w).length - 1, 1, gid + ': roadmap chapter ' + (i + 1) + ' uses biome bg ' + V98.BIOMES[i].id));
+  const GB = V98.gameBiomes(gid);
+  const want = GB.map(b => b.bg + '?v=124');
+  want.forEach((w, i) => eq(o.html.split(w).length - 1, 1, gid + ': roadmap chapter ' + (i + 1) + ' uses biome bg ' + GB[i].id));
   ok(o.html.indexOf(V98.THEMES[gid].bg) < 0, gid + ': old single theme bg no longer repeated across chapters');
   ok(o.html.indexOf('volcano') < 0 && o.html.indexOf('desert_') < 0 && o.html.indexOf('smith') < 0, gid + ': roadmap has no volcano/desert props');
+  /* v126: 다른 게임의 챕터 배경은 이 게임 지도에 단 1장도 나오지 않는다 */
+  IDS.forEach(other => { if (other === gid) return; V98.gameBiomes(other).forEach(b => ok(o.html.indexOf(b.bg) < 0, gid + ': roadmap contains no ' + other + ' bg ' + b.id)); });
+  /* v126: 게임 고유 모티프 패턴 · 주인공 마커 */
+  ok(o.html.indexOf('fill="url(#v117Motif') >= 0, gid + ': motif overlay present');
+  ok(/class="[^"]*v117-rm-hero[^"]*"[^>]*id="v101RmPet"/.test(o.html) || /id="v101RmPet"[^>]*class="[^"]*v117-rm-hero/.test(o.html), gid + ': hero marker rendered');
+  ok(o.html.indexOf('assets/heroes/portrait/knight.webp') >= 0, gid + ': hero marker uses current class portrait (knight default)');
+  ok(o.html.indexOf('>현재</text>') >= 0, gid + ': hero marker 현재 tag');
+  ok(o.html.indexOf('v117-hero-pulse') >= 0 && o.html.indexOf('v117-hero-bob') >= 0 && o.html.indexOf('v117-hero-shadow') >= 0, gid + ': hero marker pulse ring + bob + shadow');
+  const mm = V101.roadmapModel(gid, {}, 0);
+  ok(mm.heroMarker && mm.heroMarker.clr > 0, gid + ': hero marker collision-free (clr=' + (mm.heroMarker && mm.heroMarker.clr) + ')');
 });
 ok(!!doc.getElementById('v117RmStyle'), 'v117 roadmap style injected');
 const rmSub = doc.getElementById('v101RmSub');
@@ -393,8 +453,8 @@ Object.keys(playExpect).forEach(gid => {
   mb.click();
   const mm = doc.getElementById('v101Roadmap');
   ok(!!mm && mm.classList.contains('open'), gid + ': 지도 opens roadmap');
-  const bgWant = V98.BIOMES.map(b => b.bg + '?v=124');
-  bgWant.forEach(w => eq(doc.getElementById('v101RmBody').innerHTML.split(w).length - 1, 1, gid + ': roadmap uses 6 distinct biome chapter bgs'));
+  const bgWant = V98.gameBiomes(gid).map(b => b.bg + '?v=124');
+  bgWant.forEach(w => eq(doc.getElementById('v101RmBody').innerHTML.split(w).length - 1, 1, gid + ': roadmap uses 6 distinct game-specific chapter bgs'));
   mm.classList.remove('open'); mm.setAttribute('aria-hidden', 'true');
 });
 
@@ -414,7 +474,7 @@ Object.keys(playExpect).forEach(gid => {
   ok(/--v120-acc:#E86800/.test(rushCard.getAttribute('style') || ''), 'v120 hub: selected card carries theme accent var (rush #E86800)');
   const sel = rushCard.querySelector('.v120-sel');
   const headTxt = sel.querySelector('.v120-selhead').textContent.replace(/\s+/g, ' ').trim();
-  ok(/Ch\.3 산호 바다/.test(headTxt) && /3 \/ 5단계/.test(headTxt) && /최고 12단계/.test(headTxt), 'v120 hub: expanded top row = Ch.3 산호 바다 · 3 / 5단계 · 최고 12단계 (got ' + headTxt + ')');
+  ok(/Ch\.3 깃발의 거리/.test(headTxt) && /3 \/ 5단계/.test(headTxt) && /최고 12단계/.test(headTxt), 'v126 hub: expanded top row = Ch.3 깃발의 거리(rush own biome) · 3 / 5단계 · 최고 12단계 (got ' + headTxt + ')');
   const stChips = [...sel.querySelectorAll('.v120-stg')];
   eq(stChips.length, 5, 'v120 hub: 5 stage chips in one row for current chapter');
   eq(stChips.map(b => b.getAttribute('data-v120-n')).join(','), '11,12,13,14,15', 'v120 hub: stage chips = current chapter stages 11~15');
@@ -469,6 +529,104 @@ Object.keys(playExpect).forEach(gid => {
   ok(/<span class="vm-ticket">' \+ UI\.icon\('arcadeTicket'\) \+ '오락실 티켓 <b>/.test(metaSrc), 'v124 dom contract: chibi arcade ticket icon precedes text in vm-ticket');
   ok(/<span class="vm-gem">' \+ UI\.icon\('gem'\) \+ '보석 <b>/.test(metaSrc), 'v120 dom contract: gem icon precedes text in vm-gem');
   ok(/<button[^>]*class="v96-hbtn[^>]*>' \+ UI\.icon\('gift'\) \+ '경품 교환소/.test(metaSrc), 'v120 dom contract: v96 hbtn icon precedes label (horizontal)');
+}
+
+/* ---------- 11) v126(#60482·#60497·#60499) 게임별 고유 지도 · 내 주인공 마커 ---------- */
+{
+  /* 5게임 × 30단계(=현재 도전 단계) 전체에서 주인공 핀 마커가 노드 숫자·별·잠금·점선·챕터 칩·상자·소품과 겹치지 않는다 */
+  const HR = V101.rm.HERO.R, HW = V101.rm.HERO.TAG_W / 2, HY0 = V101.rm.HERO.TAG_Y0, HY1 = V101.rm.HERO.TAG_Y1;
+  let worstClr = 1e9, worstAt = '';
+  IDS.forEach(gid => {
+    const GB = V98.gameBiomes(gid);
+    for (let k = 1; k <= 30; k++) {
+      const stars = {}; for (let n = 1; n < k; n++) stars[n] = 3;
+      const L = V101.roadmapModel(gid, stars, k - 1);
+      const m = L.heroMarker; const tag = gid + '/stage' + k;
+      ok(!!m, tag + ': hero marker computed');
+      if (m.clr < worstClr) { worstClr = m.clr; worstAt = tag; }
+      ok(m.clr >= 1, tag + ': marker clearance >= 1 (got ' + m.clr.toFixed(2) + ')');
+      ok(m.x - HR >= G.PADX - 0.01 && m.x + HR <= G.W - G.PADX + 0.01, tag + ': hero pin stays inside band x');
+      const cur = L.nodes[k - 1];
+      const d = Math.hypot(m.x - cur.x, m.y - cur.y);
+      ok(d - HR - cur.r - 7 >= -0.01, tag + ': hero pin clear of current node number & pulse ring (d=' + d.toFixed(1) + ')');
+      const box = { x0: m.x - HW, x1: m.x + HW, y0: m.y + HY0, y1: m.y + HY1 };
+      /* 모든 노드(숫자·잠금) 원 */
+      L.nodes.forEach(n => {
+        ok(Math.hypot(m.x - n.x, m.y - n.y) >= HR + n.r + 2 - 0.01, tag + ': hero pin vs node ' + n.n);
+        ok(V101.rm.boxDist(box, n.x, n.y) >= n.r + 2 - 0.01, tag + ': 현재 tag vs node ' + n.n);
+        if (n.done) {
+          const sb = { x0: n.x - 17, x1: n.x + 17, y0: n.y + 16, y1: n.y + 44 };
+          ok(V101.rm.boxGap(box, sb) >= 2 - 0.01, tag + ': 현재 tag vs star zone node ' + n.n);
+          ok(V101.rm.boxDist(sb, m.x, m.y) >= HR + 2 - 0.01, tag + ': hero pin vs star zone node ' + n.n);
+        }
+      });
+      /* 점선 길(poly) 밖 */
+      const poly = densePoly(L.nodes);
+      let dp = 1e9, db = 1e9;
+      for (let i = 0; i < poly.length - 1; i++) {
+        dp = Math.min(dp, dseg(m.x, m.y, poly[i], poly[i + 1]));
+        db = Math.min(db, V101.rm.boxDist(box, poly[i].x, poly[i].y));
+      }
+      db = Math.min(db, V101.rm.boxDist(box, poly[poly.length - 1].x, poly[poly.length - 1].y));
+      ok(dp >= HR + 12.4, tag + ': hero pin clear of dotted path (d=' + dp.toFixed(1) + ')');
+      ok(db >= 12.4, tag + ': 현재 tag clear of dotted path (d=' + db.toFixed(1) + ')');
+      /* 챕터 라벨 칩 · 마일스톤 상자 */
+      L.chapters.forEach(c => {
+        const lb = { x0: c.labelX - 2, x1: c.labelX + c.labelW + 2, y0: c.labelY - 2, y1: c.labelY + 30 };
+        ok(V101.rm.boxGap(box, lb) >= 2 - 0.01, tag + ': 현재 tag vs chapter label ch' + c.i);
+        ok(V101.rm.boxDist(lb, m.x, m.y) >= HR + 2 - 0.01, tag + ': hero pin vs chapter label ch' + c.i);
+        if (c.chest) {
+          const cb = { x0: c.chest.x - 2, x1: c.chest.x + c.chest.w + 2, y0: c.chest.y - 2, y1: c.chest.y + c.chest.h + 2 };
+          ok(V101.rm.boxGap(box, cb) >= 2 - 0.01, tag + ': 현재 tag vs chest ch' + c.i);
+          ok(V101.rm.boxDist(cb, m.x, m.y) >= HR + 2 - 0.01, tag + ': hero pin vs chest ch' + c.i);
+        }
+        c.props.forEach(pr => {
+          const pb = { x0: pr.x - pr.size / 2, x1: pr.x + pr.size / 2, y0: pr.y - pr.size / 2, y1: pr.y + pr.size / 2 };
+          ok(Math.hypot(pr.x - m.x, pr.y - m.y) >= pr.size / 2 + HR + 0.01, tag + ': hero pin vs prop ch' + c.i);
+          ok(V101.rm.boxDist(box, pr.x, pr.y) >= pr.size / 2 + 0.01, tag + ': 현재 tag vs prop ch' + c.i);
+          ok(V101.rm.boxGap(box, pb) > 0 || Math.hypot(pr.x - m.x, pr.y - m.y) >= pr.size / 2 + HR + 3, tag + ': prop not overlapping marker');
+        });
+      });
+      /* 챕터 바이옴 = 그 게임 전용 세트 */
+      eq(L.chapters.map(c => c.biome.id).join(','), GB.map(b => b.id).join(','), tag + ': roadmap chapters use game-dedicated biomes');
+      eq(L.theme.ko, V98.THEMES[gid].ko, tag + ': theme = game theme');
+    }
+  });
+  ok(worstClr >= 1, 'v126: all 150 hero marker placements collision-free (worst ' + worstClr.toFixed(2) + ' @ ' + worstAt + ')');
+
+  /* 마커 렌더 DOM 계약 — 현재 클래스 초상화 · 현재 태그 · 펄스 링 2겹 · 보빙 · 그림자 */
+  D.game.hero = { cls: 'knight' };
+  const outH = V101.roadmapHtml('rush');
+  ok(outH.hero && outH.hero.cls === 'knight', 'v126 hero: default knight');
+  ok(outH.html.indexOf('assets/heroes/portrait/knight.webp') >= 0, 'v126 hero: knight portrait image');
+  ok(/data-hero="knight"/.test(outH.html) && /data-hero-x="\d+"/.test(outH.html) && /data-stage="13"/.test(outH.html), 'v126 hero: data attrs (class/x/stage)');
+  ok((outH.html.match(/class="v117-hero-pulse/g) || []).length === 2, 'v126 hero: 2 pulse rings');
+  ok(outH.html.indexOf('class="v117-hero-bob"') >= 0 && outH.html.indexOf('class="v117-hero-shadow"') >= 0, 'v126 hero: bob + shadow');
+  ok(outH.html.indexOf('clip-path="url(#v117RmHeroClip)"') >= 0 && /id="v117RmHeroClip"/.test(outH.html), 'v126 hero: circular portrait clip');
+  ok(outH.html.indexOf('>현재</text>') >= 0, 'v126 hero: 현재 label tag');
+  eq(outH.hero.x, outH.layout.heroMarker.x, 'v126 hero: rendered at current stage node marker');
+  /* 클래스 바꾸면 초상화·data-hero 도 바뀐다 */
+  D.game.hero = { cls: 'mage' };
+  const outM = V101.roadmapHtml('survival');
+  ok(outM.html.indexOf('assets/heroes/portrait/mage.webp') >= 0 && /data-hero="mage"/.test(outM.html), 'v126 hero: current class portrait follows hero.cls (mage)');
+  D.game.hero = { cls: 'not-a-class' };
+  const outX = V101.roadmapHtml('aqua');
+  ok(outX.html.indexOf('assets/heroes/portrait/knight.webp') >= 0, 'v126 hero: invalid class falls back to knight');
+  D.game.hero = { cls: 'knight' };
+  ['knight','mage','ranger','barbarian','rogue','paladin','ninja','witch','blackknight','vampire','druid','cleric'].forEach(c => ok(exists('assets/heroes/portrait/' + c + '.webp'), 'v126 hero: portrait exists ' + c));
+  /* 애니메이션 CSS — 현재 펄스 링 · 살짝 들썩임 */
+  const rms = doc.getElementById('v117RmStyle');
+  ok(!!rms && /@keyframes v117HeroPulse/.test(rms.textContent) && /@keyframes v117HeroBob/.test(rms.textContent), 'v126 hero: pulse + bob keyframes injected');
+  ok(/\.v117-rm-hero \.v117-hero-bob\{[^}]*animation:v117HeroBob/.test(rms.textContent) && /\.v117-rm-hero \.v117-hero-pulse\{[^}]*animation:v117HeroPulse/.test(rms.textContent), 'v126 hero: pulse ring & bob animations wired to marker CSS');
+  /* 모달 렌더 경로에서도 주인공 마커 DOM 존재 */
+  D.UI.arcade.renderHub();
+  doc.querySelector('#arcadeBody .arc-card[data-game="tileking"] .v98-map-btn').click();
+  const hEl = doc.querySelector('#v101RmBody #v101RmPet');
+  ok(!!hEl && hEl.classList.contains('v117-rm-hero') && hEl.getAttribute('data-hero') === 'knight', 'v126 hero: modal render includes hero marker (knight)');
+  ok(!!hEl && !!hEl.querySelector('.v117-hero-bob') && !!hEl.querySelector('.v117-hero-pulse'), 'v126 hero: modal marker has bob + pulse children');
+  eq(doc.querySelectorAll('#v101RmBody .v117-rm-bg').length, 6, 'v126: tileking roadmap renders 6 tileking chapter bgs');
+  eq([...doc.querySelectorAll('#v101RmBody .v117-rm-bg')].map(i => (i.getAttribute('href') || '').split('?')[0]).join('|'), V98.gameBiomes('tileking').map(b => b.bg).join('|'), 'v126: tileking roadmap bgs = tileking dedicated set');
+  const mEl = doc.getElementById('v101Roadmap'); mEl.classList.remove('open'); mEl.setAttribute('aria-hidden', 'true');
 }
 
 /* ---------- 결과 ---------- */

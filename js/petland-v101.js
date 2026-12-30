@@ -178,11 +178,13 @@ RMV.theme = function(gid){
   return { ko: (D.ARCADE_GAMES[gid] ? D.ARCADE_GAMES[gid].ko : '오락실'), place: '', deep: '#14532D', accent: '#2F9E58', bg: 'assets/artpack/backgrounds/arcade_lobby.webp', icon: '', props: [], pool: ['assets/artpack/map-props/forest_shrine.webp', 'assets/artpack/map-props/forest_tree.webp', 'assets/artpack/map-props/forest_mushroom.webp', 'assets/artpack/map-props/forest_cottage.webp'], chapters: ['첫 장', '둘째 장', '셋째 장', '넷째 장', '다섯째 장', '여섯째 장'] };
 };
 const r1 = (v) => Math.round(v * 10) / 10;
-/* v120(#59465): 챕터별 바이옴(배경 일러스트·팔레트) — D.V98.BIOMES 를 로드맵 쪽에서도 읽는다 */
-RMV.biome = function(ch){
+/* v120(#59465) → v126(#60482): 챕터별 바이옴(배경 일러스트·팔레트) — 게임별 전용 세트(V98.BIOMES_BY_GAME[gid])를 우선 읽는다.
+   미지원 gid 만 구 공용 V98.BIOMES 로 폴백한다. */
+RMV.biome = function(ch, gid){
   const i = Math.max(0, Math.min(5, +ch || 0));
-  const B = (D.V98 && D.V98.BIOMES) || [];
-  return B[i] || { id: 'ch' + (i + 1), ko: (i + 1) + '장', bg: '', deep: '#14532D', ring: '#2F9E58', soft: '#B9E6A0', chip: '#EEF8E2', seam: '#8FD27F', dot: '#4E9A3A', glow: '#FFF1A8' };
+  const byGame = (gid && D.V98 && D.V98.BIOMES_BY_GAME && D.V98.BIOMES_BY_GAME[gid]) || null;
+  const B = byGame || (D.V98 && D.V98.BIOMES) || [];
+  return B[i] || { id: 'ch' + (i + 1), ko: (i + 1) + '장', bg: '', deep: '#14532D', ring: '#2F9E58', soft: '#B9E6A0', chip: '#EEF8E2', seam: '#8FD27F', dot: '#4E9A3A', glow: '#FFF1A8', motif: 'bubble' };
 };
 RMV.tw = function(s, fs){ let w = 0; for (const ch of String(s)) w += ch === ' ' ? fs * 0.3 : (ch === '·' ? fs * 0.45 : (/[0-9]/.test(ch) ? fs * 0.6 : fs * 0.98)); return w; };
 /* S자 곡선: 노드 k(0..29)는 코사인 한 주기(6노드)를 정확히 반복한다 → x = 68 ↔ 292, 연속 노드 최소거리 67.7 */
@@ -245,7 +247,7 @@ RMV.chapters = function(gid){
   for (let i = 0; i < G.NCH; i++) {
     const y1 = RMV.nodeY(i * G.NPCH), y5 = RMV.nodeY(i * G.NPCH + 4);
     const top = y1 - G.BTOP, bottom = y5 + G.BBOT;
-    const BM = RMV.biome(i);
+    const BM = RMV.biome(i, gid);
     const label = (i + 1) + '장 · ' + BM.ko;
     const range = (i * G.NPCH + 1) + '~' + (i * G.NPCH + 5);
     const tw1 = RMV.tw(label, G.LABEL_FS), tw2 = RMV.tw(range, G.RANGE_FS);
@@ -257,7 +259,7 @@ RMV.chapters = function(gid){
 };
 /* 길 밖 여백 소품 배치: 노드(반지름+12)·점선 길(반폭 12+여유)·챕터 칩·다른 소품과 모두 겹치지 않는 자리를 결정적으로 고른다 */
 RMV._propCache = RMV._propCache || {};
-RMV.placeProps = function(gid, chapters, nodes, poly){
+RMV.placeProps = function(gid, chapters, nodes, poly, marker){
   const G = RMV.GEO, TH = RMV.theme(gid), PS = G.PROP, PR = PS / 2, pool = TH.pool || [];
   const blocked = nodes.map(n => ({ x: n.x, y: n.y }));
   chapters.forEach((c, ci) => {
@@ -273,6 +275,8 @@ RMV.placeProps = function(gid, chapters, nodes, poly){
           for (let k = 0; k < picked.length; k++) { const p = picked[k]; const d = Math.hypot(x - p.x, y - p.y) - PS; if (d < clr) clr = d; }
           if (!(x + PR < c.labelX - 8 || x - PR > c.labelX + c.labelW + 8 || y + PR < c.labelY - 6 || y - PR > c.labelY + 30)) clr = Math.min(clr, -1);
           if (c.chest) { const ch = c.chest; if (!(x + PR < ch.x - 4 || x - PR > ch.x + ch.w + 4 || y + PR < ch.y - 4 || y - PR > ch.y + ch.h + 4)) clr = Math.min(clr, -1); }
+          /* v126: 주인공 마커 핀·현재 태그와도 겹치지 않게 */
+          if (marker) { const dm = Math.hypot(x - marker.x, y - marker.y) - (PR + RMV.HERO.R + 4); if (dm < clr) clr = dm; const hb = { x0: marker.x - RMV.HERO.TAG_W / 2, x1: marker.x + RMV.HERO.TAG_W / 2, y0: marker.y + RMV.HERO.TAG_Y0, y1: marker.y + RMV.HERO.TAG_Y1 }; const dt = RMV.boxDist(hb, x, y) - PR - 3; if (dt < clr) clr = dt; }
           if (!best || clr > best.clr) best = { clr: clr, x: x, y: y };
         }
       }
@@ -282,6 +286,71 @@ RMV.placeProps = function(gid, chapters, nodes, poly){
   });
   return chapters;
 };
+/* ================================================================ v126 주인공 마커(현재 단계 노드 위 둥근 핀)
+   #60497·#60499 승철님 "각 게임에 주인공이 거기에 올라와 있어야지"
+   — 현재 클래스 초상화(assets/heroes/portrait/<cls>.webp)를 둥근 핀에 담고, 노드 숫자·별·잠금·점선 길·
+     챕터 라벨 칩·상자·소품과 절대 겹치지 않는 오프셋을 결정적으로 고른다. */
+RMV.HERO = { R: 14.5, TAG_W: 32, TAG_H: 15, TAG_Y0: -28.5, TAG_Y1: -13.5 };
+RMV.boxDist = function(bx, px, py){
+  const dx = Math.max(bx.x0 - px, 0, px - bx.x1), dy = Math.max(bx.y0 - py, 0, py - bx.y1);
+  return Math.hypot(dx, dy);
+};
+RMV.boxGap = function(a, b){ return Math.max(a.x0 - b.x1, b.x0 - a.x1, a.y0 - b.y1, b.y0 - a.y1); };
+RMV.heroBox = function(mx, my){ const H = RMV.HERO; return { x0: mx - H.TAG_W / 2, x1: mx + H.TAG_W / 2, y0: my + H.TAG_Y0, y1: my + H.TAG_Y1 }; };
+RMV.heroClear = function(mx, my, nodes, chaps, poly){
+  const H = RMV.HERO; const box = RMV.heroBox(mx, my); let clr = 1e9;
+  const put = (d) => { if (d < clr) clr = d; };
+  nodes.forEach(n => {
+    put(Math.hypot(mx - n.x, my - n.y) - H.R - n.r - (n.cur ? 7 : 2)); /* 현재 노드 펄스 링(r≈27) 밖으로 */
+    put(RMV.boxDist(box, n.x, n.y) - n.r - 2);                           /* 태그 ↔ 노드 숫자 원 */
+    if (n.done) {
+      const sb = { x0: n.x - 17, x1: n.x + 17, y0: n.y + 16, y1: n.y + 44 };
+      put(RMV.boxDist(sb, mx, my) - H.R - 2);
+      put(RMV.boxGap(box, sb) - 2);
+    }
+  });
+  let dp = 1e9, db = 1e9;
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i]; const d = Math.hypot(mx - p.x, my - p.y); if (d < dp) dp = d;
+    const d2 = RMV.boxDist(box, p.x, p.y); if (d2 < db) db = d2;
+  }
+  put(dp - H.R - 12.5); /* 점선 길 리본(반폭 11.5) 밖 */
+  put(db - 12.5);
+  chaps.forEach(c => {
+    const lb = { x0: c.labelX - 2, x1: c.labelX + c.labelW + 2, y0: c.labelY - 2, y1: c.labelY + 30 };
+    put(RMV.boxDist(lb, mx, my) - H.R - 2);
+    put(RMV.boxGap(box, lb) - 2);
+    if (c.chest) {
+      const ch = c.chest, cb = { x0: ch.x - 2, x1: ch.x + ch.w + 2, y0: ch.y - 2, y1: ch.y + ch.h + 2 };
+      put(RMV.boxDist(cb, mx, my) - H.R - 2);
+      put(RMV.boxGap(box, cb) - 2);
+    }
+  });
+  return clr;
+};
+RMV.heroMarkerAt = function(gid, nodes, stage, chaps, poly){
+  const idx = Math.max(0, Math.min(29, (+stage || 1) - 1));
+  const p = nodes[idx]; const sx = p.x <= RMV.GEO.CX ? 1 : -1;
+  /* 선호 순서: 노드 바로 위·안쪽(중앙) 방향 → 챕터 첫 노드는 라벨 칩을 피해 낮게 → 바깥쪽/먼 대안.
+     앞에서부터 '겹침 없이(clearance ≥ 2.5) 붙어 있는' 첫 자리를 고른다 — 멀리 떠내려가지 않게. */
+  const offs = [
+    [0, -50], [sx * 10, -50], [-sx * 10, -50], [sx * 22, -42], [sx * 30, -36], [sx * 36, -28], [sx * 42, -18], [sx * 46, -8],
+    [sx * 16, -46], [sx * 34, -46], [sx * 44, -30], [sx * 50, -16], [sx * 40, -40], [sx * 24, -52],
+    [-sx * 30, -36], [-sx * 36, -28], [-sx * 42, -18], [-sx * 44, -8], [-sx * 44, -6], [-sx * 16, -46],
+    [-sx * 46, -8], [-sx * 50, -16], [-sx * 34, -46], [-sx * 40, -40], [-sx * 24, -52], [-sx * 52, -28],
+    [sx * 54, -10], [sx * 10, -58], [-sx * 10, -58], [sx * 50, -40]
+  ];
+  let best = null;
+  for (let k = 0; k < offs.length; k++) {
+    const o = offs[k]; const mx = r1(p.x + o[0]), my = r1(p.y + o[1]);
+    const c = RMV.heroClear(mx, my, nodes, chaps, poly);
+    const cand = { x: mx, y: my, clr: c, k: k };
+    if (c >= 2.5) return cand;
+    if (!best || c > best.clr + 0.001) best = cand;
+  }
+  return best;
+};
+
 RMV.layout = function(gid, stars, best){
   const G = RMV.GEO;
   stars = stars || {};
@@ -300,16 +369,19 @@ RMV.layout = function(gid, stars, best){
   }
   const chapters = RMV.chapters(gid);
   const poly = RMV.sample(nodes.map(n => ({ x: n.x, y: n.y })));
-  const ck = gid + '|' + chapters.map(c => c.labelW.toFixed(0)).join(',');
+  const heroMarker = RMV.heroMarkerAt(gid, nodes, nextStage, chapters, poly);
+  const prevStage = Math.max(1, nextStage - 1);
+  const heroFrom = prevStage === nextStage ? heroMarker : RMV.heroMarkerAt(gid, nodes, prevStage, chapters, poly);
+  const ck = gid + '|' + chapters.map(c => c.labelW.toFixed(0)).join(',') + '|' + nextStage;
   if (RMV._propCache[ck]) {
     const cc = RMV._propCache[ck];
     chapters.forEach((c, i) => { c.props = cc[i].map(p => ({ src: p.src, x: p.x, y: p.y, size: p.size })); });
   } else {
-    RMV.placeProps(gid, chapters, nodes, poly);
+    RMV.placeProps(gid, chapters, nodes, poly, heroMarker);
     RMV._propCache[ck] = chapters.map(c => c.props.map(p => ({ src: p.src, x: p.x, y: p.y, size: p.size })));
   }
   const VH = chapters[chapters.length - 1].bottom + 14;
-  return { gid: gid, theme: RMV.theme(gid), VW: G.W, VH: VH, nodes: nodes, chapters: chapters, poly: poly, nextStage: nextStage, curStage: nextStage, best: best30, bestReal: bestReal, clearedN: clearedN, maxCleared: maxCleared, unlockedMax: unlockedMax, starTotal: Object.keys(stars).reduce((a, k) => (+k >= 1 && +k <= 30 ? a + Math.max(0, Math.min(3, +(stars[k] || 0))) : a), 0) };
+  return { gid: gid, theme: RMV.theme(gid), VW: G.W, VH: VH, nodes: nodes, chapters: chapters, poly: poly, nextStage: nextStage, curStage: nextStage, heroMarker: heroMarker, heroFrom: heroFrom, best: best30, bestReal: bestReal, clearedN: clearedN, maxCleared: maxCleared, unlockedMax: unlockedMax, starTotal: Object.keys(stars).reduce((a, k) => (+k >= 1 && +k <= 30 ? a + Math.max(0, Math.min(3, +(stars[k] || 0))) : a), 0) };
 };
 RMV.CSS = [
 'html body #v101Roadmap.v117-rm{ z-index:120!important; background:rgba(24,38,36,.56)!important; }',
@@ -332,11 +404,25 @@ RMV.CSS = [
 '@keyframes v117RmDash{ to{ stroke-dashoffset:-22.2; } }',
 '@keyframes v117RmHalo{ 0%,100%{ opacity:.6; } 50%{ opacity:1; } }',
 '@keyframes v117RmSpin{ to{ transform:rotate(360deg); } }',
+'html body #v101Roadmap.v117-rm .v117-rm-hero .v117-hero-bob{ animation:v117HeroBob 1.9s ease-in-out infinite!important; }',
+'html body #v101Roadmap.v117-rm .v117-rm-hero .v117-hero-pulse{ animation:v117HeroPulse 1.8s ease-out infinite!important; transform-origin:0 0!important; }',
+'html body #v101Roadmap.v117-rm .v117-rm-hero .v117-hero-pulse2{ animation-delay:.9s!important; }',
+'@keyframes v117HeroBob{ 0%,100%{ transform:translateY(0px); } 50%{ transform:translateY(-2.4px); } }',
+'@keyframes v117HeroPulse{ 0%{ transform:scale(.9); opacity:.9; } 72%{ transform:scale(1.55); opacity:0; } 100%{ transform:scale(1.55); opacity:0; } }',
 'html body #v101Roadmap.v117-rm .v101-rm-foot{ padding:2px 2px 0!important; }',
 'html body #v101Roadmap.v117-rm .v101-rm-play{ background:#109386!important; background-image:none!important; color:#fff!important; border:0!important; border-radius:16px!important; box-shadow:0 3px 0 #095C55!important; padding:13px 10px!important; font-family:var(--cln-font)!important; font-size:16.5px!important; font-weight:900!important; }',
 'html body #v101Roadmap.v117-rm .v101-rm-play:active{ transform:translateY(2px)!important; box-shadow:0 0 0 #095C55!important; }',
 'html body #v101Roadmap.v117-rm .v101-rm-play .ico svg{ width:18px!important; height:18px!important; }'
 ].join('\n');
+/* v126: 게임별 고유 패턴 모티프 — 물방울/나뭇잎/깃발 마름모/스프링클/등불 (챕터 band 위에 은은하게) */
+RMV.motifShapes = function(kind, col){
+  const c = esc(col);
+  if (kind === 'leaf') return '<g fill="' + c + '"><path d="M8 6 q5 4 0 12 q-5 -8 0 -12 z"/><path d="M30 26 q5 4 0 12 q-5 -8 0 -12 z" opacity=".75"/><circle cx="34" cy="10" r="2.2"/><circle cx="12" cy="34" r="1.8"/></g>';
+  if (kind === 'diamond') return '<g fill="' + c + '"><path d="M10 4 l5 6 -5 6 -5 -6 z"/><path d="M32 22 l6 7 -6 7 -6 -7 z" opacity=".75"/><path d="M22 14 l3.4 4 -3.4 4 -3.4 -4 z"/></g>';
+  if (kind === 'sprinkle') return '<g fill="' + c + '"><rect x="7" y="8" width="12" height="3.4" rx="1.7" transform="rotate(-24 13 10)"/><rect x="26" y="14" width="11" height="3.4" rx="1.7" transform="rotate(32 31 16)" opacity=".8"/><circle cx="14" cy="30" r="2.6"/><rect x="26" y="34" width="10" height="3.2" rx="1.6" transform="rotate(-14 31 36)" opacity=".7"/></g>';
+  if (kind === 'lantern') return '<g fill="' + c + '"><path d="M10 8 l5 6 -5 6 -5 -6 z"/><circle cx="10" cy="14" r="1.8" fill="#FFF9E6"/><path d="M32 24 l6 7 -6 7 -6 -7 z" opacity=".75"/><circle cx="32" cy="31" r="2" fill="#FFF9E6"/><path d="M30 8 l1.2 2.8 2.8 1.2 -2.8 1.2 -1.2 2.8 -1.2 -2.8 -2.8 -1.2 2.8 -1.2 z"/></g>';
+  return '<g fill="' + c + '"><circle cx="12" cy="12" r="4"/><circle cx="32" cy="20" r="2.6" opacity=".8"/><circle cx="16" cy="34" r="2.2"/><circle cx="34" cy="40" r="3.4" opacity=".7"/></g>';
+};
 RMV.installStyle = function(){
   try {
     if (document.getElementById('v117RmStyle')) return;
@@ -377,11 +463,14 @@ function roadmapHtml(gid){
   const G = RMV.GEO, TH = L.theme, deep = TH.deep || '#14532D';
   const starTotal = L.starTotal, best = L.best, curStage = L.curStage, nextStage = L.nextStage;
   const VW = L.VW, VH = L.VH;
-  const curCh = Math.max(0, Math.min(5, Math.floor((curStage - 1) / G.NPCH))), curBiome = RMV.biome(curCh);
+  const curCh = Math.max(0, Math.min(5, Math.floor((curStage - 1) / G.NPCH))), curBiome = RMV.biome(curCh, gid);
   let defs = '<defs>' +
     L.chapters.map(c => '<radialGradient id="v117NodeGlow' + c.i + '" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="' + c.biome.glow + '" stop-opacity=".98"/><stop offset="58%" stop-color="' + c.biome.glow + '" stop-opacity=".6"/><stop offset="100%" stop-color="' + c.biome.glow + '" stop-opacity="0"/></radialGradient>').join('') +
     '<linearGradient id="v117Shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF7" stop-opacity=".42"/><stop offset="0.2" stop-color="#FFFDF7" stop-opacity="0"/><stop offset="0.74" stop-color="#0B1E22" stop-opacity="0"/><stop offset="1" stop-color="#0B1E22" stop-opacity=".22"/></linearGradient>' +
-    '<clipPath id="v117RmPetClip"><circle r="10.4"/></clipPath>';
+    '<clipPath id="v117RmHeroClip"><circle r="' + r1(RMV.HERO.R - 2.2) + '"/></clipPath>';
+  /* v126: 게임별 고유 패턴 모티프(챕터마다 soft 색) 6장 */
+  const motifKind = TH.motif || (D.V98 && D.V98.GAME_MOTIF && D.V98.GAME_MOTIF[gid]) || 'bubble';
+  defs += L.chapters.map((c, ci) => '<pattern id="v117Motif' + ci + '" width="44" height="44" patternUnits="userSpaceOnUse">' + RMV.motifShapes(motifKind, c.biome.soft) + '</pattern>').join('');
   /* v120(#59465): 챕터 경계 띠(능선/파도/구름) — 이전 챕터 seam 색 → 다음 챕터 seam 색 가로 그라디언트 */
   for (let s = 0; s < L.chapters.length - 1; s++) {
     defs += '<linearGradient id="v117Seam' + s + '" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="' + L.chapters[s].biome.seam + '"/><stop offset="1" stop-color="' + L.chapters[s + 1].biome.seam + '"/></linearGradient>';
@@ -396,6 +485,7 @@ function roadmapHtml(gid){
       '<g clip-path="url(#v117RmClip' + c.i + ')">' +
         '<rect x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" fill="' + BM.chip + '"/>' +
         '<image class="v117-rm-bg" href="' + BM.bg + '?v=124" x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" preserveAspectRatio="xMidYMid slice"/>' +
+        '<rect class="v117-rm-motif" x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" fill="url(#v117Motif' + c.i + ')" opacity=".42"/>' +
         '<rect x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" fill="url(#v117Shade)"/>' +
       '</g>' +
       '<rect x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" rx="22" fill="none" stroke="' + BM.ring + '" stroke-opacity=".55" stroke-width="1.6"/>' +
@@ -452,7 +542,7 @@ function roadmapHtml(gid){
   let nodeSvg = '';
   L.nodes.forEach(p => {
     const done = p.done, lock = p.lock, cur = p.cur, r = p.r, st = p.st;
-    const BM = RMV.biome(p.ch);
+    const BM = RMV.biome(p.ch, gid);
     nodeSvg += '<g class="v101-rm-node v117-rm-node' + (done ? ' done' : '') + (lock ? ' lock' : '') + (cur ? ' cur' : '') + '" data-rm-stage="' + p.n + '" data-chapter="' + (p.ch + 1) + '" transform="translate(' + p.x + ',' + p.y + ')" role="button" tabindex="0" aria-label="' + p.n + '단계' + (lock ? ' 잠김' : done ? ' 클리어' : cur ? ' 도전' : '') + '">';
     if (cur) {
       nodeSvg += '<circle class="v117-node-halo" r="34" fill="url(#v117NodeGlow' + p.ch + ')"/>';
@@ -481,14 +571,24 @@ function roadmapHtml(gid){
     nodeSvg += '</g>';
   });
   let svg = '<svg class="v101-rm-svg v117-rm-svg" viewBox="0 0 ' + VW + ' ' + VH + '" role="img" aria-label="' + esc(meta.short || def.ko) + ' 미니게임 단계 30단계 지도">' + defs + bands + seamSvg + propsSvg + pathSvg + chipsSvg + nodeSvg;
-  /* 점프하는 펫 아바타 — 현재 노드 오른쪽 위 모서리 배지 (노드 숫자·챕터 칩 비가림) */
-  let purl = ''; try { const lk = D.leader ? D.leader() : null; purl = (lk && W.portrait) ? W.portrait(lk.key) : ''; } catch (e) {}
-  const p0 = L.nodes[nextStage - 1], pPrev = L.nodes[Math.max(0, nextStage - 2)];
-  const petX = r1(p0.x + (p0.x <= 180 ? 20 : -20)), petY = r1(p0.y - 20);
-  svg += '<g class="v101-rm-pet v117-rm-pet" id="v101RmPet" style="transform:translate(' + pPrev.x + 'px,' + r1(pPrev.y - 20) + 'px)" data-tx="' + petX + '" data-ty="' + petY + '">' +
-    '<g class="v101-rm-pet-in"><circle r="12" fill="rgba(255,255,255,.98)" stroke="' + curBiome.ring + '" stroke-width="2.2"/>' +
-    (purl ? '<image href="' + purl + '" x="-10.4" y="-10.4" width="20.8" height="20.8" clip-path="url(#v117RmPetClip)" preserveAspectRatio="xMidYMid slice"/>' : '<text y="4" text-anchor="middle" font-size="12" fill="#232B2E">★</text>') +
-    '<path d="M-6 -13 L-8.5 -21 L-2.5 -17 L0 -23 L2.5 -17 L8.5 -21 L6 -13 Z" transform="scale(.66)" fill="#FFD75E" stroke="' + curBiome.ring + '" stroke-width="2.8" stroke-linejoin="round"/></g></g>';
+  /* v126(#60497·#60499): 현재 단계 노드 위 내 주인공(현재 클래스 초상화) 둥근 핀 마커
+     — 작은 그림자 + 현재 펄스 링 + 살짝 들썩임. 노드 숫자·별·잠금·점선·챕터 칩과 겹침 0 (RMV.heroMarkerAt 회피 배치). */
+  const HERO_OK = { knight: 1, mage: 1, ranger: 1, barbarian: 1, rogue: 1, paladin: 1, ninja: 1, witch: 1, blackknight: 1, vampire: 1, druid: 1, cleric: 1 };
+  let heroCls = 'knight'; try { const hc = D.game && D.game.hero && D.game.hero.cls; if (hc && HERO_OK[hc]) heroCls = hc; } catch (e) {}
+  const heroUrl = 'assets/heroes/portrait/' + heroCls + '.webp';
+  const mk = L.heroMarker, mkFrom = L.heroFrom || mk, HR = RMV.HERO.R, tagY0 = RMV.HERO.TAG_Y0;
+  svg += '<g class="v101-rm-pet v117-rm-pet v117-rm-hero" id="v101RmPet" data-hero="' + esc(heroCls) + '" data-stage="' + curStage + '" data-hero-x="' + mk.x + '" data-hero-y="' + mk.y + '" data-hero-clr="' + r1(mk.clr) + '" style="transform:translate(' + mkFrom.x + 'px,' + mkFrom.y + 'px)" data-tx="' + mk.x + '" data-ty="' + mk.y + '">' +
+    '<g class="v101-rm-pet-in">' +
+      '<ellipse class="v117-hero-shadow" cx="0" cy="' + r1(HR + 1.5) + '" rx="9.5" ry="2.6" fill="rgba(10,26,24,.28)"/>' +
+      '<g class="v117-hero-bob">' +
+        '<circle class="v117-hero-pulse" r="' + HR + '" fill="none" stroke="' + curBiome.ring + '" stroke-width="2.6"/>' +
+        '<circle class="v117-hero-pulse v117-hero-pulse2" r="' + HR + '" fill="none" stroke="' + curBiome.glow + '" stroke-width="2.2"/>' +
+        '<circle cx="0" cy="0" r="' + HR + '" fill="#FFFFFF" stroke="' + curBiome.ring + '" stroke-width="2.8"/>' +
+        '<image class="v117-hero-face" href="' + heroUrl + '?v=124" x="-12.3" y="-12.3" width="24.6" height="24.6" clip-path="url(#v117RmHeroClip)" preserveAspectRatio="xMidYMid slice"/>' +
+        '<circle cx="0" cy="0" r="' + HR + '" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1"/>' +
+        '<g class="v117-hero-tag"><rect x="-16" y="' + tagY0 + '" width="32" height="15" rx="7.5" fill="' + curBiome.deep + '"/><text y="' + r1(tagY0 + 10.8) + '" text-anchor="middle" font-size="9" font-weight="900" fill="#FFFFFF">현재</text></g>' +
+      '</g>' +
+    '</g></g>';
   svg += '</svg>';
   /* 상단 요약 알약 — 보유 3D 컬러 아이콘 (별·트로피·사탕) */
   const RM_ICO = { star: 'assets/artpack/suika/star.webp', trophy: 'assets/icons/chibi/128/trophy.png', candy: 'assets/icons/chibi/128/evo_candy.png' };
@@ -498,7 +598,8 @@ function roadmapHtml(gid){
     '<div class="v101-rm-stats"><span>' + rico('star') + ' <b>' + starTotal + '</b>/90</span><span>' + rico('trophy') + ' 최고 <b>' + best + '</b>단계</span><span>' + rico('candy') + ' ' + esc(def.counterKo || '클리어') + ' <b>' + totalClears + '</b></span></div></div>' +
     '<div class="v101-rm-map v117-rm-map">' + svg + '</div>' +
     '<div class="v101-rm-foot"><button type="button" class="v101-rm-play" data-rm-go="' + nextStage + '" data-rm-stage="' + nextStage + '">' + UI.icon('gamepad') + ' ' + nextStage + '단계 플레이!</button></div>';
-  return { html: body, next: nextStage, petFrom: pPrev, petTo: p0, petX: petX, petY: petY, vh: VH, layout: L };
+  const pPrev = L.nodes[Math.max(0, nextStage - 2)], p0 = L.nodes[nextStage - 1];
+  return { html: body, next: nextStage, petFrom: pPrev, petTo: p0, petX: mk.x, petY: mk.y, hero: { cls: heroCls, x: mk.x, y: mk.y, from: mkFrom, clr: mk.clr }, vh: VH, layout: L };
 }
 V101.roadmapHtml = roadmapHtml;
 V101.roadmapModel = function(gid, stars, best){ return RMV.layout(gid, stars, best); };
