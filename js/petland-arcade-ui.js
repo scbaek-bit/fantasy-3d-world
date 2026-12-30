@@ -11,7 +11,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=123'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=124'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -613,7 +613,7 @@ AUI.showResult = function(res, gameId){
     /* v56(기준표 §11): 펫 러시 · 매치-3 결과 칩 — 단색 선 아이콘 대신 3D 글로시 이미지 */
     if (_rsh || _m3) return '<span class="grant-chip">' + (/EXP|경험/i.test(label) ? '<img class="v101-chip-ico" src="assets/artpack/suika/star.webp' + AV + '" alt="" draggable="false">' : '') + esc(label) + '</span>';
     /* v85: 전 게임 보상 칩 — 선 SVG → 3D 컬러 아이콘 */
-    const _gl = String(label || ''); const _g3 = /진화 사탕|사탕/.test(_gl) ? 'assets/minigames/v100-extra/item-evo-candy.png' : /티켓/.test(_gl) ? 'assets/minigames/v100-extra/item-arcade-ticket.png' : /코인/.test(_gl) ? 'assets/minigames/v100-extra/item-coin-bag.png' : /보석/.test(_gl) ? 'assets/minigames/v100-extra/item-gem-pack.png' : 'assets/artpack/suika/star.webp';
+    const _gl = String(label || ''); const _g3 = /진화 사탕|사탕/.test(_gl) ? 'assets/icons/chibi/128/evo_candy.png' : /티켓/.test(_gl) ? 'assets/icons/chibi/128/arcade_ticket.png' : /코인/.test(_gl) ? 'assets/icons/chibi/128/coin.png' : /보석/.test(_gl) ? 'assets/icons/chibi/128/gem.png' : 'assets/artpack/suika/star.webp';
     return '<span class="grant-chip"><img class="v101-chip-ico" src="' + _g3 + AV + '" alt="" draggable="false">' + esc(label) + '</span>';
   }).join('');
   const advance = !!win; /* v84: 30 상한 해제 — 승리하면 31+ 단계로 무한 연속 */
@@ -627,15 +627,15 @@ AUI.showResult = function(res, gameId){
     '<div class="res-stars">' + ((_svr || _aq) ? starStr3D(stars, 3) : starStr(stars, 3)) + '</div>' +
     (points ? '<div class="res-score">점수 <strong>' + points + '</strong></div>' : '') +
     '<div class="res-chips">' +
-      '<span class="chip coin' + (_rsh ? ' rush-hot' : '') + '"><img class="chip-ic-img v101-chip-ico" src="assets/minigames/v100-extra/item-coin-bag.png' + AV + '" alt="" draggable="false">+' + res.coins + '</span>' +
+      '<span class="chip coin' + (_rsh ? ' rush-hot' : '') + '"><img class="chip-ic-img v101-chip-ico" src="assets/icons/chibi/128/coin.png' + AV + '" alt="" draggable="false">+' + res.coins + '</span>' +
       (res.bonus ? '<span class="chip' + (_rsh ? ' rush-hot rush-bonus' : '') + '"><img class="chip-ic-img v101-chip-ico" src="assets/artpack/boosters-a/bonus_coins.webp' + AV + '" alt="" draggable="false">' + esc(res.bonus) + '</span>' : '') +
       (_rsh && res.odCount ? '<span class="chip rush-od"><img class="chip-ic-img v101-chip-ico" src="assets/artpack/boosters-a/lightning_orb.webp' + AV + '" alt="" draggable="false">OVERDRIVE ×' + res.odCount + '</span>' : '') +
-      (res.buffTickets ? '<span class="chip"><img class="chip-ic-img v101-chip-ico" src="assets/artpack/boosters-a/star_ticket.webp' + AV + '" alt="" draggable="false">버프 티켓 보유 ' + res.buffTickets + '</span>' : '') +
+      (res.buffTickets ? '<span class="chip"><img class="chip-ic-img v101-chip-ico" src="assets/icons/chibi/128/gacha_ticket.png' + AV + '" alt="" draggable="false">버프 티켓 보유 ' + res.buffTickets + '</span>' : '') +
       '<span class="chip xp"><img class="chip-ic-img v101-chip-ico" src="assets/artpack/suika/star.webp' + AV + '" alt="" draggable="false">마스터 +' + res.xp + ' XP</span>' +
     '</div>' +
     (petKey ? '<div class="res-pet"><img src="' + W.portrait(petKey) + '" alt=""><b>' + esc(D.PETS[petKey] ? D.PETS[petKey].ko : petKey) + '</b><small>새 친구 합류!</small></div>' : '') +
     (grantChips ? '<div class="res-grants">' + grantChips + '</div>' : '') +
-    (res.master && res.master.ups ? '<div class="res-master-up"><img class="chip-ic-img v101-chip-ico res-master-ic" src="assets/artpack/milestones/grand_trophy.webp' + AV + '" alt="" draggable="false">오락실 마스터 Lv.' + res.master.lv + ' 달성! (코인 +' + Math.round((D.arcadeMasterBonus() - 1) * 100) + '%)</div>' : '') +
+    (res.master && res.master.ups ? '<div class="res-master-up"><img class="chip-ic-img v101-chip-ico res-master-ic" src="assets/icons/chibi/128/trophy.png' + AV + '" alt="" draggable="false">오락실 마스터 Lv.' + res.master.lv + ' 달성! (코인 +' + Math.round((D.arcadeMasterBonus() - 1) * 100) + '%)</div>' : '') +
     (gid === 'survival' ? '<div id="resSvPanel" class="svu-panel res">' + svUpPanelHtml('res') + '</div>' : '') +
     '<div class="res-btns' + ((_svr || _aq) ? ' plain' : '') + '">' +
       /* v85: 결과 버튼 선 SVG 아이콘 제거 — CSS ::before 3D 아이콘으로 전 게임 통일 */
@@ -785,7 +785,7 @@ UI.maybeStartVip = function(force){
 const MAP_POIS = [
   { id: 'plaza', ko: '광장', x: 0, z: 6, icon: 'home', key: 1, art: 'assets/artpack/extras/crown.webp', tint: '#F5A91E', sub: '중앙 · 분수' },
   { id: 'cafe', ko: '내 카페', x: -16, z: -6.5, icon: 'cup', key: 1, art: 'assets/artpack/extras/latte.webp', tint: '#E07B4F', sub: '서쪽 마을' },
-  { id: 'arena', ko: '결투장', x: 15.6, z: 5.0, icon: 'sword', key: 1, art: 'assets/artpack/milestones/grand_trophy.webp', tint: '#E4584B', sub: '남동 투기장' },
+  { id: 'arena', ko: '결투장', x: 15.6, z: 5.0, icon: 'sword', key: 1, art: 'assets/icons/chibi/128/trophy.png', tint: '#E4584B', sub: '남동 투기장' },
   { id: 'arcade', ko: '오락실', x: 7.4, z: -5.8, icon: 'gamepad', key: 1, art: 'assets/artpack/milestones/puzzle_crown.webp', tint: '#7B5BF0', sub: '동쪽 상점가' },
   { id: 'pond', ko: '달빛 연못', x: -30, z: 24, icon: 'moon', key: 1, art: 'assets/artpack/suika/moonflower.webp', tint: '#3D9BE9', sub: '남서 호수' },
   { id: 'forest', ko: '속삭임 숲', x: -36, z: -34, icon: 'leaf', key: 1, art: 'assets/artpack/map-props/forest_tree.webp', tint: '#2E9E5B', sub: '북서 숲' },

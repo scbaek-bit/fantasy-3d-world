@@ -9,7 +9,7 @@ const W = D.W, UI = D.UI, V96 = D.V96;
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 const Q = '?v=37';
-const MG = (p) => 'assets/minigames/' + p + (/[.](png|jpg|jpeg|webp)$/i.test(p) ? '' : '.png') + Q;
+const MG = (p) => /^assets\//.test(p) ? p : 'assets/minigames/' + p + (/[.](png|jpg|jpeg|webp)$/i.test(p) ? '' : '.png') + Q;
 const SRC_OF = (p) => /^assets\//.test(p) ? p + (p.indexOf('?') >= 0 ? '' : '?v=54') : MG(p);
 
 /* ---------------- ① 캔버스 폰트: 여기어때 잘난체 단일 ---------------- */
@@ -85,10 +85,10 @@ try {
 
 /* ---------------- ④ 아이템 PNG 연동 (교환소 · 상점 변경권 · 가방 · 결과 카드) ---------------- */
 const ITEM_PNG = {
-  coin: 'v100-extra/item-coin-bag', candy: 'v100-extra/item-evo-candy', gacha: 'v100-extra/item-arcade-ticket', egg: 'v100-extra/item-pet-egg',
-  scroll: 'v100-extra/item-upgrade-stone', decor: 'v100-extra/item-gem-pack', /* v51(v50-modal-exchange 눈검수): 둘 다 열쇠 → 황금 사탕 / 전설 검 1:1 분리 */ goldcandy: 'v100-extra/item-gold-evo-candy', legendgear: 'assets/items/p1-tiers/legendary-sword.webp',
+  coin: 'assets/icons/chibi/128/coin.png?v=124', candy: 'assets/icons/chibi/128/evo_candy.png?v=124', gacha: 'assets/icons/chibi/128/gacha_ticket.png?v=124', egg: 'assets/icons/chibi/128/egg.png?v=124',
+  scroll: 'v100-extra/item-upgrade-stone', decor: 'v100-extra/item-gem-pack', /* v51(v50-modal-exchange 눈검수): 둘 다 열쇠 → 황금 사탕 / 전설 검 1:1 분리 */ goldcandy: 'v100-extra/item-gold-evo-candy', legendgear: 'assets/icons/chibi/128/longsword.png?v=124',
   clsChange: 'v100-extra/item-ticket-class', nameChange: 'v100-extra/item-ticket-name',
-  potion: 'v100-extra/item-hp-potion', mpPotion: 'v100-extra/item-mp-potion', treasure: 'v100-extra/item-treasure-map', gem: 'v100-extra/item-gem-pack'
+  potion: 'assets/icons/chibi/128/potion.png?v=124', mpPotion: 'assets/icons/chibi/128/mp_potion.png?v=124', treasure: 'v100-extra/item-treasure-map', gem: 'assets/icons/chibi/128/gem.png?v=124'
 };
 function decorateItems(root){
   if (!root) return;
@@ -118,7 +118,7 @@ try {
     const res = $('#arcadeResult'); if (!res || !res.classList.contains('on')) return;
     res.querySelectorAll('.res-reward span, .res-rewards span, .res-row span').forEach(sp => {
       if (sp.querySelector('img.v100-rw-img')) return; const t = sp.textContent || '';
-      let p = null; if (/코인/.test(t)) p = 'v100-extra/item-coin-bag'; else if (/진화\s*사탕/.test(t)) p = 'v100-extra/item-evo-candy'; else if (/티켓/.test(t)) p = 'v100-extra/item-arcade-ticket'; else if (/보석/.test(t)) p = 'v100-extra/item-gem-pack'; else if (/뽑기권/.test(t)) p = 'v100-extra/item-treasure-map'; else if (/포션|체력/.test(t)) p = 'v100-extra/item-hp-potion';
+      let p = null; if (/코인/.test(t)) p = 'assets/icons/chibi/128/coin.png?v=124'; else if (/진화\s*사탕/.test(t)) p = 'assets/icons/chibi/128/evo_candy.png?v=124'; else if (/티켓/.test(t)) p = 'assets/icons/chibi/128/arcade_ticket.png?v=124'; else if (/보석/.test(t)) p = 'assets/icons/chibi/128/gem.png?v=124'; else if (/뽑기권/.test(t)) p = 'assets/icons/chibi/128/gacha_ticket.png?v=124'; else if (/포션|체력/.test(t)) p = 'assets/icons/chibi/128/potion.png?v=124';
       if (p) { sp.insertAdjacentHTML('afterbegin', '<img class="v100-rw-img" src="' + MG(p) + '" alt="">'); }
     });
   });

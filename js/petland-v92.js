@@ -268,18 +268,18 @@ $('#eventChip') && $('#eventChip').addEventListener('click', () => { sfxClick();
 const _setTxt = (el, v) => { if (el && el.textContent !== v) el.textContent = v; };
 /* v50(#48842·#48845): 12클래스 전부 스킬 의미에 1:1 맞는 보유 컬러 아이콘 — 기사 '방패 강타' = 방패 아이콘(shield-bash) */
 D.COMBAT_ART=Object.freeze({
-  knight:{attack:'assets/items/p1/starter-iron-sword.webp',skill:'assets/ui/combat/shield-bash.webp'},
-  ranger:{attack:'assets/items/p1/starter-crossbow.webp',skill:'assets/ui/combat/bolt-volley.webp'},
-  mage:{attack:'assets/items/p1/starter-wand.webp',skill:'assets/ui/combat/meteor.webp'},
-  barbarian:{attack:'assets/minigames/sv-w-axe.png',skill:'assets/artpack/survival-aqua/axe.webp'},
-  rogue:{attack:'assets/minigames/sv-w-dagger.png',skill:'assets/artpack/survival-aqua/dagger.webp'},
-  paladin:{attack:'assets/artpack/survival-aqua/axe.webp',skill:'assets/items/p1/training-shield.webp'},
-  ninja:{attack:'assets/minigames/sv-w-dagger.png',skill:'assets/artpack/survival-aqua/thousand_daggers.webp'},
-  witch:{attack:'assets/items/p1/starter-wand.webp',skill:'assets/artpack/survival-aqua/aura.webp'},
-  blackknight:{attack:'assets/artpack/survival-aqua/axe.webp',skill:'assets/minigames/sv-w-axe.png'},
-  vampire:{attack:'assets/artpack/survival-aqua/dagger.webp',skill:'assets/minigames/sv-w-dagger.png'},
-  druid:{attack:'assets/items/p1/starter-wand.webp',skill:'assets/artpack/extras/clover.webp'},
-  cleric:{attack:'assets/items/p1/starter-wand.webp',skill:'assets/artpack/boosters-a/healing_potion.webp'}
+  knight:{attack:'assets/icons/chibi/128/sword.png',skill:'assets/icons/chibi/128/round_shield.png'},
+  ranger:{attack:'assets/icons/chibi/128/crossbow.png',skill:'assets/icons/chibi/128/quiver_of_arrows.png'},
+  mage:{attack:'assets/icons/chibi/128/magic_staff.png',skill:'assets/icons/chibi/128/fire_staff.png'},
+  barbarian:{attack:'assets/icons/chibi/128/battle_axe.png',skill:'assets/icons/chibi/128/battle_axe.png'},
+  rogue:{attack:'assets/icons/chibi/128/dual_daggers.png',skill:'assets/icons/chibi/128/dual_daggers.png'},
+  paladin:{attack:'assets/icons/chibi/128/warhammer.png',skill:'assets/icons/chibi/128/warhammer.png'},
+  ninja:{attack:'assets/icons/chibi/128/katana.png',skill:'assets/icons/chibi/128/throwing_knife.png'},
+  witch:{attack:'assets/icons/chibi/128/magic_wand.png',skill:'assets/icons/chibi/128/crystal_orb.png'},
+  blackknight:{attack:'assets/icons/chibi/128/longsword.png',skill:'assets/icons/chibi/128/longsword.png'},
+  vampire:{attack:'assets/icons/chibi/128/dagger.png',skill:'assets/icons/chibi/128/dagger.png'},
+  druid:{attack:'assets/icons/chibi/128/magic_staff.png',skill:'assets/icons/chibi/128/magic_staff.png'},
+  cleric:{attack:'assets/icons/chibi/128/magic_wand.png',skill:'assets/icons/chibi/128/spell_tome.png'}
 });
 function updateCombatArt(cls,def){
   const art=D.COMBAT_ART[cls],atk=$('#btnAttack'),sk=$('#btnSkill');
@@ -806,7 +806,7 @@ function creatorRunNameCheck(){
 const CREATOR_GUARD_MS = 450; let creatorOpenedAt = 0; UI._creatorOpenedAt = 0;
 const creatorGuard = () => performance.now() - UI._creatorOpenedAt < CREATOR_GUARD_MS;
 // v85: 캐릭터 선택 무기 아이콘 — 단색 선 SVG 제거, 12클래스 3D WebP 무기(D.COMBAT_ART.attack)로 통일
-const crWeaponIcon=c=>{const _wa=(D.COMBAT_ART&&D.COMBAT_ART[c.cls]&&D.COMBAT_ART[c.cls].attack);return _wa?'<img class="cr-wpn-3d" src="'+_wa+'?v=85" alt="" draggable="false">':(UI.icon?UI.icon(c.icon||'sword'):'');};
+const crWeaponIcon=c=>{const _wa=(D.COMBAT_ART&&D.COMBAT_ART[c.cls]&&D.COMBAT_ART[c.cls].attack);return _wa?'<img class="cr-wpn-3d" src="'+_wa+'?v=124" alt="" draggable="false">':(UI.icon?UI.icon(c.icon||'sword'):'');};
 /* v54(#49984): 12클래스 전부 3D 컬러 메달리온 아트 (기존 스타터 3 + 신규 9) — 단색 선 SVG 금지 */
 const CR_CLASS_ART = Object.assign({}, D.STARTER_PORTRAITS || {}, {
   barbarian:'assets/artpack/survival-aqua/typhoon_axes.webp',

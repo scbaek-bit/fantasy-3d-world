@@ -187,9 +187,9 @@ const SHOP = W.shopUI = { open: false, tab: 'all', sort: 'pop' };
 /* v77: 상점 · 플리마켓 3D 아이콘 — 무기(클래스)별 선명한 정적 3D 아이콘 + 가구·음식·변경권 정적 3D 폴백 (v76 도감 매핑과 동일 톤) */
 const SHOP_ART = 'assets/artpack/';
 const SHOP_GEAR_ART = {
-  knight: 'assets/items/p1/starter-iron-sword.webp', barbarian: SHOP_ART + 'survival-aqua/axe.webp', mage: 'assets/items/p1/starter-wand.webp', rogue: SHOP_ART + 'survival-aqua/dagger.webp',
-  ranger: 'assets/items/p1/starter-crossbow.webp', paladin: SHOP_ART + 'boosters-a/gold_hammer.webp', ninja: SHOP_ART + 'survival-aqua/thousand_daggers.webp', witch: 'assets/items/p1/star-broom.webp',
-  blackknight: 'assets/items/p1-tiers/epic-sword.webp', vampire: SHOP_ART + 'survival-aqua/gauntlet.webp', druid: 'assets/items/p1-tiers/uncommon-wand.webp', cleric: 'assets/items/p1-tiers/legendary-wand.webp'
+  knight: 'assets/icons/chibi/128/sword.png', barbarian: 'assets/icons/chibi/128/battle_axe.png', mage: 'assets/icons/chibi/128/magic_staff.png', rogue: 'assets/icons/chibi/128/dual_daggers.png',
+  ranger: 'assets/icons/chibi/128/crossbow.png', paladin: 'assets/icons/chibi/128/warhammer.png', ninja: 'assets/icons/chibi/128/katana.png', witch: 'assets/icons/chibi/128/magic_wand.png',
+  blackknight: 'assets/icons/chibi/128/longsword.png', vampire: 'assets/icons/chibi/128/dagger.png', druid: 'assets/icons/chibi/128/magic_staff.png', cleric: 'assets/icons/chibi/128/spell_tome.png'
 };
 const SHOP_TICKET_ART = { clsChange: 'assets/minigames/v100-extra/item-ticket-class.png', nameChange: 'assets/minigames/v100-extra/item-ticket-name.png' };
 const SHOP_FURN_FB = {
@@ -200,7 +200,7 @@ const SHOP_FURN_FB = {
   sweet: SHOP_ART + 'suika/teacup.webp', treatstand: SHOP_ART + 'mechanics/cupcake.webp', melonpot: SHOP_ART + 'suika/watermelon_king.webp', molehill: SHOP_ART + 'map-props/swamp_hut.webp'
 };
 const SHOP_DISH_FB = { golden: SHOP_ART + 'extras/sandwich.webp', spicy: SHOP_ART + 'rig/bean_bowl.webp', moon: SHOP_ART + 'rig/cream_bowl.webp' };
-const SHOP_FB = { furn: SHOP_ART + 'extras/pillow.webp', dish: SHOP_ART + 'extras/sandwich.webp', gear: SHOP_ART + 'survival-aqua/sword.webp', ticket: 'assets/minigames/v100-extra/item-ticket-class.png' };
+const SHOP_FB = { furn: SHOP_ART + 'extras/pillow.webp', dish: SHOP_ART + 'extras/sandwich.webp', gear: 'assets/icons/chibi/128/sword.png', ticket: 'assets/minigames/v100-extra/item-ticket-class.png' };
 function shopFb(kind, id){ return kind === 'gear' ? (SHOP_GEAR_ART[id] || SHOP_FB.gear) : kind === 'ticket' ? (SHOP_TICKET_ART[id] || SHOP_FB.ticket) : kind === 'furn' ? (SHOP_FURN_FB[id] || SHOP_FB.furn) : kind === 'dish' ? (SHOP_DISH_FB[id] || SHOP_FB.dish) : SHOP_FB.gear; }
 function thumbHtml(kind, id){
   const fb = shopFb(kind, id);
@@ -712,7 +712,7 @@ const TOP3 = W.cafeTop3 = { open: false, atkOn: false, spdOn: false, html: '' };
 const CT3_ART = {
   atk: (typeof SHOP_DISH_FB !== 'undefined' && SHOP_DISH_FB.golden) || 'assets/artpack/extras/sandwich.webp',
   spd: (typeof SHOP_DISH_FB !== 'undefined' && SHOP_DISH_FB.moon) || 'assets/artpack/rig/cream_bowl.webp',
-  candy: 'assets/minigames/v100-extra/item-evo-candy.png'
+  candy: 'assets/icons/chibi/128/evo_candy.png'
 };
 /* v119: 카드 아이콘 = 실제 게임 3D 음식 썸네일(bakeThumbs 'dish:*') 우선 · 황금버거는 🍔 로 일치 */
 function ct3IconHtml(kind){

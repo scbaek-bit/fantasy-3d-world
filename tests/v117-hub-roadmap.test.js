@@ -132,7 +132,7 @@ eq(topBtns.length, 2, 'top row has exactly 2 buttons');
 eq(topBtns.map(b => b.textContent.trim()).join('|'), '주사위 파크|랭킹', 'top row labels');
 ok(!!topBtns[0].querySelector('svg.v117-die'), 'park button uses dice svg icon');
 ok(!topBtns[0].querySelector('img') && !/candy/i.test(topBtns[0].innerHTML), 'park button has no candy icon');
-ok(/champion_medal\.webp/.test(topBtns[1].innerHTML), 'rank button uses medal icon');
+ok(/icons\/chibi\/128\/trophy\.png/.test(topBtns[1].innerHTML), 'rank button uses chibi trophy icon');
 eq(topBtns[0].id, 'v114ParkBtn', 'park id kept (v114-wire handler)');
 eq(topBtns[1].id, 'v114RankBtn', 'rank id kept (v114-wire handler)');
 
@@ -288,7 +288,7 @@ eq(vb[3], L0.VH, 'viewBox height = layout VH');
 const bgImages = [...svgEl.querySelectorAll('image.v117-rm-bg')];
 eq(bgImages.length, 6, '6 chapter bg images');
 const bgHrefs = bgImages.map(im => (im.getAttribute('href') || im.getAttribute('xlink:href') || ''));
-eq(bgHrefs.join('|'), V98.BIOMES.map(b => b.bg + '?v=123').join('|'), 'aqua roadmap chapter bg = 6 distinct biome illustrations (Ch.1→Ch.6)');
+eq(bgHrefs.join('|'), V98.BIOMES.map(b => b.bg + '?v=124').join('|'), 'aqua roadmap chapter bg = 6 distinct biome illustrations (Ch.1→Ch.6)');
 eq(new Set(bgHrefs).size, 6, 'aqua: 6/6 unique chapter background images');
 bgImages.forEach((im, i) => ok(exists(V98.BIOMES[i].bg), 'biome bg file exists on disk: ' + V98.BIOMES[i].bg));
 eq([...svgEl.querySelectorAll('.v117-rm-ch')].map(g => g.getAttribute('data-biome')).join(','), V98.BIOMES.map(b => b.id).join(','), 'chapter bands carry 6 distinct biome ids');
@@ -348,7 +348,7 @@ ok(exists('assets/items/p1/wooden-chest.webp'), 'locked chest icon exists');
 /* v120: 로드맵 배경은 게임 테마 배경 재사용이 아니라 6챕터 고유 바이옴 일러스트 6장 */
 ['aqua', 'survival', 'rush', 'match3', 'tileking'].forEach(gid => {
   const o = V101.roadmapHtml(gid);
-  const want = V98.BIOMES.map(b => b.bg + '?v=123');
+  const want = V98.BIOMES.map(b => b.bg + '?v=124');
   want.forEach((w, i) => eq(o.html.split(w).length - 1, 1, gid + ': roadmap chapter ' + (i + 1) + ' uses biome bg ' + V98.BIOMES[i].id));
   ok(o.html.indexOf(V98.THEMES[gid].bg) < 0, gid + ': old single theme bg no longer repeated across chapters');
   ok(o.html.indexOf('volcano') < 0 && o.html.indexOf('desert_') < 0 && o.html.indexOf('smith') < 0, gid + ': roadmap has no volcano/desert props');
@@ -393,7 +393,7 @@ Object.keys(playExpect).forEach(gid => {
   mb.click();
   const mm = doc.getElementById('v101Roadmap');
   ok(!!mm && mm.classList.contains('open'), gid + ': 지도 opens roadmap');
-  const bgWant = V98.BIOMES.map(b => b.bg + '?v=123');
+  const bgWant = V98.BIOMES.map(b => b.bg + '?v=124');
   bgWant.forEach(w => eq(doc.getElementById('v101RmBody').innerHTML.split(w).length - 1, 1, gid + ': roadmap uses 6 distinct biome chapter bgs'));
   mm.classList.remove('open'); mm.setAttribute('aria-hidden', 'true');
 });
@@ -466,7 +466,7 @@ Object.keys(playExpect).forEach(gid => {
   ok(/\.v96-hbtn \.ico svg\{[^}]*display:block!important; width:18px!important; height:18px!important/.test(st.textContent), 'v120 css: bottom hub button icon svg block 18×18');
   ok(/\.v96-hubbtns\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(st.textContent), 'v120 css: bottom hub buttons 2-col grid');
   const metaSrc = read('js/petland-v96-meta.js');
-  ok(/<span class="vm-ticket">' \+ UI\.icon\('ticket'\) \+ '오락실 티켓 <b>/.test(metaSrc), 'v120 dom contract: ticket icon precedes text in vm-ticket');
+  ok(/<span class="vm-ticket">' \+ UI\.icon\('arcadeTicket'\) \+ '오락실 티켓 <b>/.test(metaSrc), 'v124 dom contract: chibi arcade ticket icon precedes text in vm-ticket');
   ok(/<span class="vm-gem">' \+ UI\.icon\('gem'\) \+ '보석 <b>/.test(metaSrc), 'v120 dom contract: gem icon precedes text in vm-gem');
   ok(/<button[^>]*class="v96-hbtn[^>]*>' \+ UI\.icon\('gift'\) \+ '경품 교환소/.test(metaSrc), 'v120 dom contract: v96 hbtn icon precedes label (horizontal)');
 }

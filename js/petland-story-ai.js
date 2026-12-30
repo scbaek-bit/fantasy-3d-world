@@ -202,12 +202,12 @@ SAI.questRewardPopup = function(q, r, nextQ){
   try {
     let el = document.getElementById('questRewardPop');
     if (!el) { el = document.createElement('div'); el.id = 'questRewardPop'; el.className = 'quest-reward-pop'; el.setAttribute('aria-live', 'polite'); (document.getElementById('hud') || document.body).appendChild(el); }
-    const QV = '?v=88'; const chips = [];
-    if (r.tickets) chips.push('<span class="qrp-chip t"><img src="assets/minigames/v100-extra/item-arcade-ticket.png' + QV + '" alt="" draggable="false">티켓 +' + r.tickets + '</span>');
-    if (r.coins) chips.push('<span class="qrp-chip c"><img src="assets/minigames/v100-extra/item-coin-bag.png' + QV + '" alt="" draggable="false">코인 +' + r.coins + '</span>');
-    if (r.treats) chips.push('<span class="qrp-chip s"><img src="assets/minigames/v100-extra/item-evo-candy.png' + QV + '" alt="" draggable="false">진화 사탕 +' + r.treats + '</span>');
+    const QV = '?v=124'; const chips = [];
+    if (r.tickets) chips.push('<span class="qrp-chip t"><img src="assets/icons/chibi/128/arcade_ticket.png' + QV + '" alt="" draggable="false">티켓 +' + r.tickets + '</span>');
+    if (r.coins) chips.push('<span class="qrp-chip c"><img src="assets/icons/chibi/128/coin.png' + QV + '" alt="" draggable="false">코인 +' + r.coins + '</span>');
+    if (r.treats) chips.push('<span class="qrp-chip s"><img src="assets/icons/chibi/128/evo_candy.png' + QV + '" alt="" draggable="false">진화 사탕 +' + r.treats + '</span>');
     if (r.xp) chips.push('<span class="qrp-chip x"><img src="assets/artpack/suika/star.webp' + QV + '" alt="" draggable="false">모험가 XP +' + r.xp + '</span>');
-    el.innerHTML = '<div class="qrp-in"><div class="qrp-ico"><img src="assets/artpack/milestones/grand_trophy.webp' + QV + '" alt="" draggable="false"></div><div class="qrp-body"><span class="qrp-kicker">STORY QUEST CLEAR!</span><b class="qrp-title">' + esc(q.ko) + '</b><div class="qrp-chips">' + chips.join('') + '</div>' + (nextQ ? '<span class="qrp-next">다음 미션 자동 연결 ▶ ' + esc(nextQ.ko) + '</span>' : '') + '</div></div>';
+    el.innerHTML = '<div class="qrp-in"><div class="qrp-ico"><img src="assets/icons/chibi/128/trophy.png' + QV + '" alt="" draggable="false"></div><div class="qrp-body"><span class="qrp-kicker">STORY QUEST CLEAR!</span><b class="qrp-title">' + esc(q.ko) + '</b><div class="qrp-chips">' + chips.join('') + '</div>' + (nextQ ? '<span class="qrp-next">다음 미션 자동 연결 ▶ ' + esc(nextQ.ko) + '</span>' : '') + '</div></div>';
     /* v91(?v=92): 우선순위 큐 — 다른 배지(레이드/보스)와 동시 노출 금지, 1개씩 교대 */
     const _show = function(){ try { el.classList.add('on'); } catch (e) {} };
     const _hide = function(){ try { el.classList.remove('on'); } catch (e) {} };

@@ -290,11 +290,11 @@ UI.renderBag = function(){
   const restHtml = g.captured.filter(c => !g.party.includes(c.uid)).map(e => { const d = D.PETS[e.key]; return '<button type="button" class="bag-pet" data-bag-party="' + e.uid + '"><img src="' + W.portrait(e.key) + '"><b>' + esc(d.ko) + '</b><small>Lv.' + e.lvl + ' · 편성</small></button>'; }).join('') || '<div class="bag-empty">다른 친구들은 도감에서 파티에 넣을 수 있어요.</div>';
   const hg = W.heroGear ? W.heroGear() : null;
   /* v70(#52749): 가방 맨 위 낡은 철검 녹색 선 SVG → 3D 무기 아이콘 + 원터치 최적 장착 버튼 */
-  const BAG_WPN_3D = { sword: 'assets/items/p1/starter-iron-sword.webp', axe: 'assets/artpack/survival-aqua/axe.webp', staff: 'assets/items/p1/starter-wand.webp', dagger: 'assets/artpack/survival-aqua/dagger.webp', bow: 'assets/items/p1/starter-crossbow.webp' };
+  const BAG_WPN_3D = { sword: 'assets/icons/chibi/128/sword.png', axe: 'assets/icons/chibi/128/battle_axe.png', staff: 'assets/icons/chibi/128/magic_staff.png', dagger: 'assets/icons/chibi/128/dagger.png', bow: 'assets/icons/chibi/128/crossbow.png' };
   /* 장착 무기 등급(rare/epic/legend/mythic)에 맞는 3D 등급 무기 아이콘 (p1-tiers: sword·wand·crossbow) */
   const BAG_WPN_TIER = { sword: { rare: 'rare-sword', epic: 'epic-sword', legend: 'legendary-sword', mythic: 'mythic-sword' }, staff: { rare: 'rare-wand', epic: 'epic-wand', legend: 'legendary-wand', mythic: 'mythic-wand' }, bow: { rare: 'rare-crossbow', epic: 'epic-crossbow', legend: 'legendary-crossbow', mythic: 'mythic-crossbow' } };
   let wpn3d = BAG_WPN_3D[hg && hg.icon] || BAG_WPN_3D.sword;
-  try { const wDef = hg && hg.equipWeapon && D.EQUIPS_BY_ID ? D.EQUIPS_BY_ID[hg.equipWeapon] : null; const tm = BAG_WPN_TIER[hg && hg.icon]; if (wDef && tm && tm[wDef.rarity]) wpn3d = 'assets/items/p1-tiers/' + tm[wDef.rarity] + '.webp'; } catch (e) {}
+  /* v124: 등급별 3D 무기 webp → 모험가 클래스 무기 치비 PNG 1종으로 통일 (그림체 100% 일치) */
   const heroHtml = hg ? '<div class="bag-sec"><h4>모험가 · 장비</h4><div class="bag-hero"><span class="bh-ico"><img class="bh-wpn-3d" src="' + wpn3d + '" alt="" draggable="false"></span><div class="bh-info"><b>' + hg.ko + ' <em>Lv.' + hg.gearLv + '</em></b><small>' + esc(hg.weapon) + ' · ATK <b>' + hg.atk + '</b> · 사거리 ' + hg.range + 'm</small></div><div class="bh-btns"><button type="button" class="v9-btn small solid" id="bagAutoEquipBtn">' + (UI.icon ? UI.icon('spark') : '') + '최적 장착</button><button type="button" class="v9-btn small" id="bagHeroBtn">' + (UI.icon ? UI.icon('swap') : '') + '변경</button></div></div></div>' : '';
   const a = g.arcade || {};
   body.innerHTML = heroHtml +
@@ -309,7 +309,7 @@ UI.renderBag = function(){
       '<div class="bag-item">' + (UI.icon ? UI.icon('wave') : '') + '<b>버프 티켓</b><span>' + (a.buffTickets || 0) + '</span></div>' +
       '<div class="bag-item">' + (UI.icon ? UI.icon('aura') : '') + '<b>전설 오라 조각</b><span>' + (a.shards || 0) + '</span></div>' +
     '</div></div>' +
-    '<div class="bag-sec"><h4>결투장 트로피</h4><div class="bag-trophies">' + D.CUPS.map(c => '<div class="bag-trophy cup-' + c.id + (g.trophies[c.id] ? ' on' : '') + '"><i class="bag-trophy-ico"><img src="assets/artpack/milestones/grand_trophy.webp" alt="" draggable="false"></i><b>' + c.ko + '</b><small>' + (g.trophies[c.id] ? '우승 ' + (g.cupsWon[c.id] || 1) + '회' : '미획득') + '</small></div>').join('') + '</div></div>';
+    '<div class="bag-sec"><h4>결투장 트로피</h4><div class="bag-trophies">' + D.CUPS.map(c => '<div class="bag-trophy cup-' + c.id + (g.trophies[c.id] ? ' on' : '') + '"><i class="bag-trophy-ico"><img src="assets/icons/chibi/128/trophy.png?v=124" alt="" draggable="false"></i><b>' + c.ko + '</b><small>' + (g.trophies[c.id] ? '우승 ' + (g.cupsWon[c.id] || 1) + '회' : '미획득') + '</small></div>').join('') + '</div></div>';
 };
 
 /* ------------------------------------------------------------------ 설정 모달 */
@@ -402,7 +402,7 @@ UI.showArenaResult = function(res, st, _now){
   }
   const ic = UI.icon || (() => '');
   /* v87: 결투장 결과 모달 — 선 SVG 아이콘 → 3D 글로시 WebP/PNG 일관 통일 */
-  const I3 = { coin: 'assets/minigames/v100-extra/item-coin-bag.png', candy: 'assets/minigames/v100-extra/item-evo-candy.png', bolt: 'assets/artpack/boosters-a/lightning_orb.webp', target: 'assets/artpack/milestones/compass.webp', spark: 'assets/artpack/suika/star.webp', sword: 'assets/items/p1/starter-iron-sword.webp', trophy: 'assets/artpack/milestones/grand_trophy.webp', replay: 'assets/artpack/boosters-b/reverse.webp', home: 'assets/artpack/milestones/portal.webp' };
+  const I3 = { coin: 'assets/icons/chibi/128/coin.png', candy: 'assets/icons/chibi/128/evo_candy.png', bolt: 'assets/icons/chibi/128/lightning_rod.png', target: 'assets/artpack/milestones/compass.webp', spark: 'assets/artpack/suika/star.webp', sword: 'assets/icons/chibi/128/sword.png', trophy: 'assets/icons/chibi/128/trophy.png', replay: 'assets/artpack/boosters-b/reverse.webp', home: 'assets/artpack/milestones/portal.webp' };
   const chip = (name, txt) => '<span class="chip ' + name + '"><img class="chip-ic-img" src="' + (I3[name] || I3.spark) + '?v=87" alt="" draggable="false">' + esc(txt) + '</span>';
   const fighters = (res.fighters || (st && st.fighters) || []);
   const hpRows = fighters.filter(f => f.side === 'p').map(f => '<div class="res-hp"><img src="' + W.portrait(f.key) + '" alt=""><div class="rh-bar"><i style="width:' + Math.max(0, Math.round(f.hp / f.maxHp * 100)) + '%"></i></div><small>' + Math.round(f.hp) + '/' + f.maxHp + '</small></div>').join('');

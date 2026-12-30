@@ -139,9 +139,9 @@ if (AUI) {
       /* v103(#56184 · 43635): +0 빈 보상 칸 숨김 — 실제로 받은 보상만 표시 */
       if (u) html += '<div class="v96-unified">' +
         '<div class="vu-chip exp"><i>' + UI.icon('star') + '</i><b>모험가 EXP +' + u.heroXp + '</b><span>Lv.' + u.heroLv + (u.heroUp ? ' · 레벨 업!' : '') + '</span></div>' +
-        (res.treats != null ? '<div class="vu-chip"><i><img alt="" width="22" height="22" src="assets/minigames/v100-extra/item-evo-candy.png"></i><b>진화 사탕</b><span>보유 ' + res.treats + '</span></div>' : '') +
-        (u.tickets > 0 ? '<div class="vu-chip"><i><img alt="" width="22" height="22" src="assets/minigames/v100-extra/item-arcade-ticket.png"></i><b>오락실 티켓 +' + u.tickets + '</b><span>보유 ' + res.shopTickets + '</span></div>' : '') +
-        (u.shards > 0 ? '<div class="vu-chip"><i><img alt="" width="22" height="22" src="assets/minigames/v100-extra/item-gem-pack.png"></i><b>카페 · 오라 조각 +' + u.shards + '</b>' + (u.decor ? '<span>' + esc(u.decor) + '</span>' : '<span>도전 보상</span>') + '</div>' : '') +
+        (res.treats != null ? '<div class="vu-chip"><i><img alt="" width="22" height="22" src="assets/icons/chibi/128/evo_candy.png"></i><b>진화 사탕</b><span>보유 ' + res.treats + '</span></div>' : '') +
+        (u.tickets > 0 ? '<div class="vu-chip"><i><img alt="" width="22" height="22" src="assets/icons/chibi/128/arcade_ticket.png"></i><b>오락실 티켓 +' + u.tickets + '</b><span>보유 ' + res.shopTickets + '</span></div>' : '') +
+        (u.shards > 0 ? '<div class="vu-chip"><i><img alt="" width="22" height="22" src="assets/icons/chibi/128/gem.png"></i><b>카페 · 오라 조각 +' + u.shards + '</b>' + (u.decor ? '<span>' + esc(u.decor) + '</span>' : '<span>도전 보상</span>') + '</div>' : '') +
       '</div>';
       if (html) { const btnWrap = card.querySelector('.res-btns'); if (btnWrap) btnWrap.insertAdjacentHTML('beforebegin', html); else card.insertAdjacentHTML('beforeend', html); }
     } catch (e) {}
@@ -162,7 +162,7 @@ if (AUI) {
       if (!$('#v96HubBar')) {
         const bar = document.createElement('div'); bar.id = 'v96HubBar'; bar.className = 'v96-hubbar';
         bar.innerHTML =
-          '<div class="v96-meta-chips"><span class="vm-ticket">' + UI.icon('ticket') + '오락실 티켓 <b>' + S.tickets + '</b></span><span class="vm-gem">' + UI.icon('gem') + '보석 <b>' + S.gems + '</b></span></div>' +
+          '<div class="v96-meta-chips"><span class="vm-ticket">' + UI.icon('arcadeTicket') + '오락실 티켓 <b>' + S.tickets + '</b></span><span class="vm-gem">' + UI.icon('gem') + '보석 <b>' + S.gems + '</b></span></div>' +
           '<div class="v96-hubbtns">' +
             '<button type="button" class="v96-hbtn ex" data-v96-open="exchange">' + UI.icon('gift') + '경품 교환소</button>' +
             '<button type="button" class="v96-hbtn pass" data-v96-open="pass">' + UI.icon('pass') + '큐브 펫 패스</button>' +
@@ -203,10 +203,10 @@ document.addEventListener('click', (e) => {
 
 /* ================================================================ v90: 모달 전용 3D 컬러 아이콘 (단색 선 SVG 0) */
 const I3 = {
-  coin: 'assets/minigames/v100-extra/item-coin-bag.png', candy: 'assets/minigames/v100-extra/item-evo-candy.png',
-  ticket: 'assets/artpack/boosters-a/star_ticket.webp', arcade: 'assets/minigames/v100-extra/item-arcade-ticket.png',
-  gem: 'assets/minigames/v100-extra/item-gem-pack.png', crown: 'assets/artpack/extras/crown.webp',
-  egg: 'assets/minigames/v100-extra/item-pet-egg.png', sword: 'assets/artpack/survival-aqua/sword.webp',
+  coin: 'assets/icons/chibi/128/coin.png', candy: 'assets/icons/chibi/128/evo_candy.png',
+  ticket: 'assets/icons/chibi/128/gacha_ticket.png', arcade: 'assets/icons/chibi/128/arcade_ticket.png',
+  gem: 'assets/icons/chibi/128/gem.png', crown: 'assets/artpack/extras/crown.webp',
+  egg: 'assets/icons/chibi/128/egg.png', sword: 'assets/icons/chibi/128/sword.png',
   scroll: 'assets/minigames/v100-extra/item-upgrade-stone.png', shop: 'assets/artpack/milestones/harvest_basket.webp',
   pass: 'assets/artpack/milestones/champion_medal.webp', gift: 'assets/artpack/milestones/puzzle_crown.webp'
 };
@@ -446,7 +446,7 @@ V96.loginInfo = function(){
   return { day: S.loginDay || 0, claimedToday, claimable: !claimedToday && (S.loginDay || 0) < 7, today };
 };
 /* v50(#48770·#48782): 7일 출석 — 검정 테두리 박스 → 반투명 화이트 유리 카드 + 보유 3D 컬러 아이콘(DAY1~6 3×2, DAY7 와이드) */
-const _LG_IMG = { 1: 'assets/minigames/v100-extra/item-coin-bag.png', 2: 'assets/minigames/v100-extra/item-evo-candy.png', 3: 'assets/artpack/boosters-a/star_ticket.webp', 4: 'assets/minigames/v100-extra/item-arcade-ticket.png', 5: 'assets/minigames/v100-extra/item-gem-pack.png', 6: 'assets/artpack/extras/crown.webp', 7: 'assets/minigames/v100-extra/item-pet-egg.png' };
+const _LG_IMG = { 1: 'assets/icons/chibi/128/coin.png', 2: 'assets/icons/chibi/128/evo_candy.png', 3: 'assets/icons/chibi/128/gacha_ticket.png', 4: 'assets/icons/chibi/128/arcade_ticket.png', 5: 'assets/icons/chibi/128/gem.png', 6: 'assets/artpack/extras/crown.webp', 7: 'assets/icons/chibi/128/egg.png' };
 V96.openLogin = function(){
   const S = D.game.shop; const li = V96.loginInfo();
   const body = '<div class="v96-login-top"><b>7일 연속 출석 보상</b><span>매일 1회 · 하루 1칸씩 열려요</span>' + (li.claimedToday ? '<em>오늘 보상 완료! 내일 또 오세요</em>' : '') + '</div>' +
@@ -474,11 +474,11 @@ V96.openStarter = function(){
   const S = D.game.shop;
   /* v50(#48794): 문서형 UI → 밝은 유리 히어로 배너 + 3D 보물상자 + 2×2+1 유리 칩(3D 컬러 아이콘) */
   const items = [
-    ['assets/minigames/v100-extra/item-coin-bag.png', '코인 800', ''],
-    ['assets/minigames/v100-extra/item-evo-candy.png', '진화 사탕 5', ''],
-    ['assets/artpack/boosters-a/star_ticket.webp', '뽑기권 3', ''],
-    ['assets/minigames/v100-extra/item-arcade-ticket.png', '오락실 티켓 15', ''],
-    ['assets/minigames/v100-extra/item-pet-egg.png', '골드 색 변종 알 1', 'wide']
+    ['assets/icons/chibi/128/coin.png', '코인 800', ''],
+    ['assets/icons/chibi/128/evo_candy.png', '진화 사탕 5', ''],
+    ['assets/icons/chibi/128/gacha_ticket.png', '뽑기권 3', ''],
+    ['assets/icons/chibi/128/arcade_ticket.png', '오락실 티켓 15', ''],
+    ['assets/icons/chibi/128/egg.png', '골드 색 변종 알 1', 'wide']
   ];
   const body = '<div class="v96-starter"><div class="vs-art"><i><img src="assets/artpack/milestones/forest_chest.webp" alt=""></i><b>스타터 번들</b><span>초보 모험가 한정 1회!</span></div>' +
     '<div class="vs-list">' + items.map(it => '<span class="' + it[2] + '"><img class="vs-ico" src="' + it[0] + '" alt="" loading="lazy">' + it[1] + '</span>').join('') + '</div>' +
