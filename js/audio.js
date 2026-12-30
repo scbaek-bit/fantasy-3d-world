@@ -177,7 +177,12 @@ window.GameAudio = (function(){
     if (!AC) return null;
     try {
       try { ctx = new AC({ latencyHint: 'playback' }); } catch (eLat) { ctx = new AC(); } /* v106: iOS 경합 완화 — playback latencyHint */
-      master = ctx.createGain(); master.gain.value = muted ? 0 : 0.92; try { const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -12; comp.knee.value = 12; comp.ratio.value = 5; comp.attack.value = 0.003; comp.release.value = 0.12; window.__v79Comp = comp; master.connect(comp); comp.connect(ctx.destination); } catch (e) { master.connect(ctx.destination); }
+      master = ctx.createGain(); master.gain.value = muted ? 0 : 0.92; try {
+        /* v135: 안전 마감 — 소프트 컴프레서(-14dB·8:1) → 브릭월 리미터(-3dB·20:1) 2단 체인으로 찢어짐 0 */
+        const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 8; comp.ratio.value = 8; comp.attack.value = 0.002; comp.release.value = 0.16; window.__v79Comp = comp;
+        let lim = null; try { lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.06; window.__v135Limiter = lim; } catch (eLim) { lim = null; }
+        master.connect(comp); if (lim) { comp.connect(lim); lim.connect(ctx.destination); } else { comp.connect(ctx.destination); }
+      } catch (e) { master.connect(ctx.destination); }
       sfxGain = ctx.createGain(); sfxGain.gain.value = vol.sfx; sfxGain.connect(master);
       musicGain = ctx.createGain(); musicGain.gain.value = vol.bgm; musicGain.connect(master);
       wet = makeReverb(ctx);
@@ -747,7 +752,7 @@ window.GameAudio = (function(){
 
   /* v106: 동시 SFX 보이스 최대 6개 캡 — iOS 오디오 경합 끊김 완치
      v111: 매 호출 filter()/push() 배열 할당 제거 — 고정 Float32Array 슬롯 테이블 (GC 0 지향) */
-  const SFX_MAX_VOICES = 6;
+  const SFX_MAX_VOICES = 9; /* v135: 3층 레이어드(저음 펀치·중역 어택·고역 스파클)가 잘리지 않게 6 → 9 (고정 배열·하드 캡 유지, 마스터 2단 리미터로 포화 방지) */
   const _sfxEnds = new Float32Array(SFX_MAX_VOICES);
   function _sfxSlot(dur){
     try {
@@ -818,8 +823,12 @@ window.GameAudio = (function(){
     noise({ type: 'highpass', f0: (2600 + Math.random() * 1400) * pitch, q: 0.8, dur: 0.008, vol: 0.3 * cap, attack: 0.001, wet: 0.05 });
     // L2 서브 펀치 130→45Hz
     tone({ freq: (130 - st * 10) * pitch, to: (45 - st * 4) * pitch, type: 'sine', cutoff: 420, dur: 0.11 + st * 0.035, vol: (0.36 + st * 0.07) * cap, attack: 0.003, wet: 0.08 });
+    /* v135 중역 어택 — 800~2.4kHz 짧은 바디로 '퍽' 소리에 살을 붙인다 */
+    noise({ type: 'bandpass', f0: 1500 + st * 280 + Math.random() * 400, f1: 620, q: 1.3, dur: 0.045 + st * 0.012, vol: (0.2 + st * 0.05) * cap, attack: 0.002, wet: 0.1 });
+    tone({ freq: (250 + st * 40) * pitch, to: (150 + st * 20) * pitch, type: 'triangle', cutoff: 2600, dur: 0.055 + st * 0.02, vol: (0.12 + st * 0.04) * cap, attack: 0.002, wet: 0.1 });
     // 연격 상승 톤 (콤보 1부터 반음씩 상승하는 짧은 트라이앵글)
-    if (cb >= 1) tone({ freq: 659.25 * Math.pow(2, (cb - 1) * 2 / 12), to: 987.77 * Math.pow(2, (cb - 1) * 2 / 12), type: 'triangle', cutoff: 5200, dur: 0.09 + Math.min(0.05, cb * 0.006), vol: 0.07 + Math.min(0.06, cb * 0.008), attack: 0.002, wet: 0.2 });
+    if (cb >= 1) { const _vf = v135Pitch(cb - 1, 659.25); tone({ freq: _vf, to: _vf * 1.5, type: 'triangle', cutoff: 5200, dur: 0.09 + Math.min(0.05, cb * 0.006), vol: 0.07 + Math.min(0.06, cb * 0.008), attack: 0.002, wet: 0.2 }); if (cb >= 2) v135Sparkle(cb - 1, 0.5 + Math.min(0.55, cb * 0.06)); } /* v135: 반음 → 펜타토닉 계단 + 크리스프 스파클 */
+    if (crit) v135Sparkle(Math.min(11, cb + 4), 1.0, { base: 880, dur: 0.22 }); /* v135 치명타: 고역 크리스프 스파클을 앞쪽 슬롯에 배치 */
     // L3 바디: 샘플 + 밴드패스 크런치
     const ok = playBuf('hit', { vol: (0.86 + st * 0.08) * cap, rate: rate * (1.04 - st * 0.12), wet: 0.1 });
     if (!ok) noise({ type: 'lowpass', f0: 640 + st * 160, f1: 110, dur: 0.15 + st * 0.03, vol: 0.32 * cap, wet: 0.14 });
@@ -830,7 +839,7 @@ window.GameAudio = (function(){
     else if (mat === 'wood') { tone({ freq: 420 + Math.random() * 80, to: 150, type: 'triangle', cutoff: 1400, dur: 0.09, vol: 0.2 * cap, wet: 0.1 }); noise({ type: 'bandpass', f0: 900, q: 2.2, dur: 0.05, vol: 0.16 * cap, wet: 0.08 }); }
     else if (mat === 'ice') { tone({ freq: 3200, to: 2400, type: 'sine', cutoff: 6000, dur: 0.12, vol: 0.12 * cap, wet: 0.3 }); noise({ type: 'highpass', f0: 4200, dur: 0.05, vol: 0.14 * cap, wet: 0.2 }); }
     else if (mat === 'ghost') { noise({ type: 'bandpass', f0: 700, f1: 240, q: 1.6, dur: 0.24, vol: 0.2 * cap, attack: 0.03, wet: 0.35 }); tone({ freq: 320, to: 140, type: 'sine', cutoff: 900, dur: 0.22, vol: 0.1 * cap, wet: 0.3 }); }
-    else if (mat === 'boss') { tone({ freq: 82, to: 32, type: 'sine', cutoff: 280, dur: 0.3, vol: 0.34 * cap, wet: 0.1 }); clash({ heavy: true, vol: 0.55 * cap }); playBuf('metal', { vol: 0.4 * cap, rate: 0.72, wet: 0.24 }); noise({ type: 'lowpass', f0: 800, f1: 120, dur: 0.18, vol: 0.2 * cap, wet: 0.12 }); }
+    else if (mat === 'boss') { tone({ freq: 82, to: 32, type: 'sine', cutoff: 280, dur: 0.3, vol: 0.34 * cap, wet: 0.1 }); noise({ type: 'bandpass', f0: 1200 + Math.random() * 400, f1: 420, q: 1.1, dur: 0.09, vol: 0.22 * cap, attack: 0.002, wet: 0.12 }); tone({ freq: 210, to: 120, type: 'triangle', cutoff: 2200, dur: 0.1, vol: 0.13 * cap, attack: 0.002, wet: 0.1 }); noise({ type: 'highpass', f0: 6000, f1: 10000, q: 0.7, dur: 0.14, vol: 0.08 * cap, attack: 0.002, wet: 0.26, delay: 0.01 }); clash({ heavy: true, vol: 0.55 * cap }); playBuf('metal', { vol: 0.4 * cap, rate: 0.72, wet: 0.24 }); noise({ type: 'lowpass', f0: 800, f1: 120, dur: 0.18, vol: 0.2 * cap, wet: 0.12 }); }
     else { noise({ type: 'lowpass', f0: 760, f1: 180, q: 0.8, dur: 0.06, vol: 0.16 * cap, attack: 0.002, wet: 0.08 }); }
     // v7.8 무기별 레이어드 폴리 (검=쉭+쨍 / 둔기·도끼=퍽+목울림 / 단검=촥 / 지팡이=수정차임+번쩍)
     const _wk = weapon || '';
@@ -863,6 +872,9 @@ window.GameAudio = (function(){
       playBuf('crit', { vol: 0.85, wet: 0.22 }); playBuf('metal', { vol: 0.45, wet: 0.24 });
       tone({ freq: 1760, to: 2637, type: 'triangle', cutoff: 5200, dur: 0.22, vol: 0.15, attack: 0.002, wet: 0.35 });
       chime([1318.5, 1975.5, 2637], 0.085, 0.04, 0.5);
+      /* v135 치명타: 고역 크리스프 스파클 + 펜타토닉 상승 반짝임 */
+      v135Sparkle(Math.min(11, cb + 4), 1.0, { base: 880, dur: 0.22 });
+      noise({ type: 'highpass', f0: 6000, f1: 10500, q: 0.7, dur: 0.18, vol: 0.12, attack: 0.002, wet: 0.3 });
     }
     // L6 피니셔: 서브 붐 + BGM 덕킹
     if (st === 2) {
@@ -989,11 +1001,29 @@ window.GameAudio = (function(){
   }
   const _v86snd = { floorUp: -9, bossFan: -9, gateMul: -9 }; /* v86: 같은 효과음 겹침 방지 타임스탬프 */
   const _v111snd = { eggHatch: -9, dinoRoar: -9, potionDrink: -9, charmBuff: -9 }; /* v111: 신규 SFX 겹침 방지 타임스탬프 */
+  const _v135snd = { overdrive: -9 }; /* v135: 오버드라이브 겹침 방지 */
   function chime(freqs, vol, gap, dur){
     freqs.forEach((f, i) => {
       tone({ freq: f, type: 'triangle', cutoff: 2400, cutoffTo: 900, vol: vol || 0.07, delay: i * (gap || 0.07), dur: dur || 0.7, attack: 0.008, wet: 0.5 });
       tone({ freq: f * 2, type: 'sine', cutoff: 3200, vol: (vol || 0.07) * 0.3, delay: i * (gap || 0.07), dur: (dur || 0.7) * 0.6, attack: 0.006, wet: 0.4 });
     });
+  }
+  /* v135: 사운드 타격감 업그레이드 — 저음 펀치 + 중역 어택 + 고역 크리스프 스파클 + 콤보 펜타토닉 계단 */
+  const V135_PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26]; /* C 메이저 펜타토닉 2옥타브 (반음 없는 중독성 음계) */
+  function v135Pitch(combo, base){ const c = Math.max(0, Math.min(11, (combo | 0) || 0)); return (base || 523.25) * Math.pow(2, V135_PENTA[c] / 12); }
+  /* 저음 펀치(사인 서브) + 중역 어택(밴드패스 노이즈·트라이앵글) — 얇은 비프 대신 3층 바디 */
+  function v135Punch(opt){
+    opt = opt || {}; const v = opt.vol == null ? 1 : opt.vol; const dl = opt.delay || 0;
+    const f = opt.freq || 120;
+    tone({ freq: f, to: (opt.to || 42), type: 'sine', cutoff: 320, dur: opt.dur || 0.13, vol: 0.3 * v, attack: 0.002, wet: 0.06, delay: dl });
+    noise({ type: 'bandpass', f0: (opt.mid || 900) + Math.random() * 300, f1: 380, q: 1.2, dur: 0.05, vol: 0.18 * v, attack: 0.002, wet: 0.08, delay: dl + 0.004 });
+    if (!opt.noAttack) tone({ freq: (opt.attack || 320), to: (opt.attackTo || 190), type: 'triangle', cutoff: 2600, dur: 0.06, vol: 0.12 * v, attack: 0.002, wet: 0.08, delay: dl + 0.003 });
+  }
+  /* 고역 크리스프 스파클 — 콤보 인덱스에 따라 펜타토닉으로 계단 상승하는 반짝임 */
+  function v135Sparkle(combo, vol, opt){
+    opt = opt || {}; const vl = vol == null ? 1 : vol; const f = v135Pitch(combo, opt.base || 1046.5); const dl = opt.delay || 0;
+    tone({ freq: f, to: f * 1.335, type: 'sine', cutoff: 7600, dur: opt.dur || 0.18, vol: 0.075 * vl, attack: 0.002, wet: 0.32, delay: dl });
+    noise({ type: 'highpass', f0: 5600, f1: 9800, q: 0.8, dur: 0.12, vol: 0.06 * vl, attack: 0.002, wet: 0.24, delay: dl });
   }
 
   function unlock(){
@@ -1244,7 +1274,7 @@ window.GameAudio = (function(){
     audioProbe(){ return { voiceCount: _voiceCount, clashCount: _clashCount, annCount: _annCount, pools: Object.keys(POOLS).length, files: Object.keys(POOLS).reduce((n, k) => n + POOLS[k].length, 0), loaded: buffers ? Object.keys(buffers).reduce((n, k) => n + buffers[k].length, 0) : 0, comp: !!window.__v79Comp, sizzle: sizzleOn }; },
     spell(){ if (!playBuf('spell', { vol: 0.82, rate: 1.05, wet: 0.3 })) chime([659.25, 880, 1174.66], 0.07, 0.05, 0.5); },
     whistle(){ tone({ freq: 880, to: 1650, type: 'sine', cutoff: 3200, dur: 0.16, vol: 0.11, wet: 0.2 }); tone({ freq: 1320, to: 660, type: 'sine', cutoff: 2800, dur: 0.18, vol: 0.09, delay: 0.13, wet: 0.2 }); },
-    thud(){ noise({ type: 'lowpass', f0: 420, f1: 70, q: 0.8, dur: 0.34, vol: 0.5, attack: 0.004, wet: 0.14 }); tone({ freq: 96, to: 34, type: 'sine', cutoff: 240, dur: 0.4, vol: 0.52, attack: 0.004, wet: 0.12 }); },
+    thud(){ v135Punch({ freq: 110, to: 36, vol: 1.15, mid: 700, attack: 260, attackTo: 150, dur: 0.2 }); noise({ type: 'lowpass', f0: 520, f1: 70, q: 0.8, dur: 0.34, vol: 0.4, attack: 0.003, wet: 0.14 }); tone({ freq: 96, to: 34, type: 'sine', cutoff: 240, dur: 0.4, vol: 0.42, attack: 0.004, wet: 0.12 }); noise({ type: 'highpass', f0: 5200, f1: 8600, q: 0.8, dur: 0.07, vol: 0.09, attack: 0.001, wet: 0.18 }); },
     /* ---- v7.5: 타이틀 BGM (첫 터치 즉시 재생 · 차단 여부 확인) ---- */
     startTitle(){ ensure(); ensureBgm(); if (!bgmStarted) bgmStarted = true; safeResume(); safePlay(bgmDay); return !!(ctx && ctx.state === 'running'); },
     /* ---- v9.1 오락실 · 카지노 · 디지털 · UI 사운드 ---- */
@@ -1283,30 +1313,25 @@ window.GameAudio = (function(){
       chime([523.25, 659.25, 783.99, 1046.5], 0.075, 0.1, 0.55);
       noise({ type: 'highpass', f0: 4200, f1: 6800, q: 0.8, dur: 0.26, vol: 0.05, attack: 0.02, wet: 0.18, delay: 0.3 });
       return true; },
-    gateMul(val){ if (!ctx || muted) return false; const now = ctx.currentTime; if (now - _v86snd.gateMul < 0.12) return false; _v86snd.gateMul = now;
-      const k = Math.max(0, Math.min(7, Math.round(Math.log2(Math.max(1, Number(val) || 2)) * 2)));
-      const base = 587.33 * Math.pow(2, k / 12);
-      chime([base, base * 1.25, base * 1.5], 0.06, 0.06, 0.3);
-      if (!playBuf('digPep', { vol: 0.34, rate: 1.12, wet: 0.12 })) tone({ freq: base * 0.75, to: base * 1.5, type: 'triangle', cutoff: 3200, dur: 0.14, vol: 0.06, wet: 0.15 });
-      return true; },
+    gateMul(val){ if (!ctx || muted) return false; const now = ctx.currentTime; if (now - _v86snd.gateMul < 0.12) return false; _v86snd.gateMul = now; const k = Math.max(0, Math.min(7, Math.round(Math.log2(Math.max(1, Number(val) || 2)) * 2))); const base = v135Pitch(k + 2, 523.25); v135Punch({ freq: 150, to: 52, vol: 0.7, dur: 0.1, mid: 1000, attack: 340, attackTo: 220 }); chime([base, base * 1.25, base * 1.5], 0.06, 0.055, 0.32); noise({ type: 'highpass', f0: 5200, f1: 9600, q: 0.8, dur: 0.14, vol: 0.07, attack: 0.003, wet: 0.32, delay: 0.02 }); if (!playBuf('digPep', { vol: 0.34, rate: 1.12, wet: 0.12 })) tone({ freq: base * 0.75, to: base * 1.5, type: 'triangle', cutoff: 3200, dur: 0.14, vol: 0.06, wet: 0.15 }); return true; },
     gateJoin(i){ if (!ctx || muted) return false; const n = Math.min(5, Math.max(0, i | 0)); const f = 660 * Math.pow(2, n / 12);
       tone({ freq: f, to: f * 1.26, type: 'triangle', cutoff: 3400, dur: 0.07, vol: 0.055, attack: 0.004, wet: 0.14 });
       return true; },
     gateBad(){ playBuf('digZap', { vol: 0.55, wet: 0.1 }); tone({ freq: 330, to: 110, type: 'sawtooth', cutoff: 1400, dur: 0.2, vol: 0.12, wet: 0.1 }); },
     annStart(){ playBuf('digPower', { vol: 0.55, wet: 0.18 }); chime([523.25, 659.25, 783.99], 0.07, 0.05, 0.5); },
-    gemChime(n){ const base = 880 * Math.pow(2, Math.min(14, n || 0) / 12); chime([base, base * 1.5], 0.055, 0.035, 0.26); if (n >= 5) chime([base * 1.25, base * 1.5, base * 2], 0.05, 0.03, 0.3); if (n >= 9) chime([base * 1.5, base * 2, base * 2.5, base * 3], 0.045, 0.028, 0.34); if (n >= 8) playBuf('gem', { vol: 0.35, rate: 1.3 + Math.min(4, (n - 8) * 0.1), wet: 0.25 }); },
+    gemChime(n){ const k = Math.max(0, Math.min(10, n || 0)); const base = v135Pitch(k, 880); chime([base, base * 1.5], 0.055, 0.035, 0.3); tone({ freq: base * 2, type: 'sine', cutoff: 7600, dur: 0.14, vol: 0.035, attack: 0.002, wet: 0.4, delay: 0.02 }); if (n >= 5) chime([v135Pitch(k + 1, 880), base * 1.5, base * 2], 0.05, 0.03, 0.34); if (n >= 9) chime([v135Pitch(k + 2, 880), base * 2, base * 2.5, base * 3], 0.045, 0.028, 0.4); if (n >= 8) playBuf('gem', { vol: 0.35, rate: 1.3 + Math.min(4, (n - 8) * 0.1), wet: 0.25 }); },
     m3Swap(){ if (!playBuf('casCard', { vol: 0.5, wet: 0.1 })) tone({ freq: 520, to: 720, type: 'triangle', cutoff: 2800, dur: 0.06, vol: 0.08 }); },
     m3Bad(){ if (!playBuf('uiError', { vol: 0.42, wet: 0.06 })) tone({ freq: 240, to: 150, type: 'triangle', cutoff: 900, dur: 0.14, vol: 0.12 }); },
-    m3Pop(chain, idx){ const n = Math.min(14, (chain || 0) * 2 + (idx || 0)); const base = 523.25 * Math.pow(2, n / 12); chime([base, base * 1.5], 0.055, 0.03, 0.28); if ((chain || 0) >= 3) playBuf('gem', { vol: 0.3, rate: 1.2 + Math.min(4, chain) * 0.08, wet: 0.22 }); },
-    m3Special(kind){ if (!playBuf('digPower', { vol: 0.5, wet: 0.16 })) chime([783.99, 1046.5, 1318.5], 0.06, 0.05, 0.5); tone({ freq: 220, to: 880, type: 'triangle', cutoff: 4200, dur: 0.16, vol: 0.1, wet: 0.25 }); },
-    m3Combo(n){ chime([523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].slice(0, Math.min(6, Math.max(2, n + 1))), 0.06, 0.04, 0.6); },
+    m3Pop(chain, idx){ if (!ctx || muted || ctx.state !== 'running') return false; const ch = Math.max(1, chain || 1), id = Math.max(0, idx || 0); const ci = Math.min(11, (ch - 1) * 2 + id); const base = v135Pitch(ci, 523.25); v135Punch({ freq: 190 + ch * 10, to: 86, vol: 0.55, dur: 0.07, mid: 1300, noAttack: true }); tone({ freq: base, to: base * 1.5, type: 'triangle', cutoff: 5200, dur: 0.2, vol: 0.085, attack: 0.003, wet: 0.28 }); tone({ freq: base * 1.5, to: base * 2, type: 'sine', cutoff: 6800, dur: 0.14, vol: 0.045, attack: 0.002, wet: 0.34, delay: 0.028 }); noise({ type: 'highpass', f0: 6200, f1: 9800, q: 0.8, dur: 0.06 + Math.min(0.08, ch * 0.012), vol: 0.05 + Math.min(0.05, ch * 0.008), attack: 0.002, wet: 0.3 }); if (ch >= 2) { const top = v135Pitch(Math.min(11, ci + 2), 523.25); tone({ freq: top, to: top * 1.335, type: 'sine', cutoff: 7400, dur: 0.2, vol: 0.05 + Math.min(0.04, ch * 0.008), attack: 0.002, delay: 0.05, wet: 0.4 }); } if (ch >= 3) playBuf('gem', { vol: 0.28, rate: 1.15 + Math.min(0.55, ch * 0.07), wet: 0.24 }); return true; },
+    m3Special(kind){ v135Punch({ freq: 130, to: 44, vol: 1.05, dur: 0.16, mid: 900, attack: 360, attackTo: 180 }); if (!playBuf('digPower', { vol: 0.5, wet: 0.16 })) chime([783.99, 1046.5, 1318.5, 1567.98], 0.065, 0.045, 0.55); tone({ freq: 220, to: 1040, type: 'triangle', cutoff: 5200, dur: 0.2, vol: 0.1, wet: 0.3 }); noise({ type: 'highpass', f0: 4200, f1: 9600, q: 0.8, dur: 0.24, vol: 0.09, attack: 0.01, wet: 0.34, delay: 0.04 }); if (kind === 'rainbow') chime([1046.5, 1318.5, 1567.98, 2093], 0.055, 0.045, 0.5); },
+    m3Combo(n){ if (!ctx || muted || ctx.state !== 'running') return false; const ch = Math.max(2, n || 2); const baseIdx = Math.min(7, (ch - 2) * 2); v135Punch({ freq: 150 + ch * 8, to: 60, vol: 0.55, dur: 0.1, mid: 1200, attack: 320, attackTo: 200 }); for (let k = 0; k < 3; k++) { const f = v135Pitch(baseIdx + k, 523.25); tone({ freq: f, to: f * 1.5, type: 'triangle', cutoff: 5600, dur: 0.22 + Math.min(0.1, ch * 0.012), vol: 0.085, attack: 0.004, delay: k * 0.038, wet: 0.36 }); } noise({ type: 'highpass', f0: 5600, f1: 10000, q: 0.8, dur: 0.12 + Math.min(0.12, ch * 0.02), vol: 0.05 + Math.min(0.06, ch * 0.012), attack: 0.003, wet: 0.35, delay: 0.02 }); return true; },
     gateShoot(){ playBuf('digLaser', { vol: 0.4, wet: 0.08 }); },
     /* v9.5 — 수박게임 · 두더지 팡! 전용 SFX */
     suikaDrop(){ if (!playBuf('casThrow', { vol: 0.38, rate: 1.3, wet: 0.1 })) tone({ freq: 640, to: 380, type: 'sine', cutoff: 2400, dur: 0.09, vol: 0.07, wet: 0.15 }); },
-    suikaMerge(tier, combo){ const t = Math.max(0, (tier || 1) - 1); const cn = Math.max(0, (combo || 1) - 1); const base = 523.25 * Math.pow(2, Math.min(22, t * 1.7 + cn * 0.8) / 12); chime([base, base * 1.5], 0.06, 0.035, 0.3 + Math.min(0.3, t * 0.03)); if (cn >= 1) chime([base * 2, base * 3], 0.05, 0.03, 0.35); if (t >= 6) { playBuf('gem', { vol: 0.55, rate: 1.05 + t * 0.03, wet: 0.3 }); noise({ type: 'highpass', f0: 3000, dur: 0.2, vol: 0.06, wet: 0.25 }); } },
+    suikaMerge(tier, combo){ const t = Math.max(0, (tier || 1) - 1); const cn = Math.max(0, (combo || 1) - 1); const idx = Math.min(11, t + cn); const base = v135Pitch(idx, 523.25); v135Punch({ freq: 190 + t * 6, to: 84, vol: 0.5 + Math.min(0.4, t * 0.04), dur: 0.08, mid: 1300, attack: 350, attackTo: 240 }); chime([base, base * 1.5], 0.06, 0.035, 0.3 + Math.min(0.3, t * 0.03)); if (cn >= 1) chime([v135Pitch(Math.min(11, idx + 2), 523.25), base * 3], 0.05, 0.03, 0.35); noise({ type: 'highpass', f0: 6000, f1: 9800, q: 0.8, dur: 0.1, vol: 0.05 + Math.min(0.05, cn * 0.01), attack: 0.002, wet: 0.3 }); if (t >= 6) { playBuf('gem', { vol: 0.55, rate: 1.05 + t * 0.03, wet: 0.3 }); noise({ type: 'highpass', f0: 3000, dur: 0.2, vol: 0.06, wet: 0.25 }); } },
     suikaBoom(){ playBuf('jingleJackpot', { vol: 0.8, wet: 0.25 }); chime([523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093], 0.085, 0.05, 1.0); noise({ type: 'highpass', f0: 2800, dur: 0.42, vol: 0.08, wet: 0.25 }); },
     suikaSteady(){ playBuf('uiSelect', { vol: 0.42, rate: 0.78, wet: 0.08 }); tone({ freq: 320, to: 420, type: 'sine', cutoff: 1800, dur: 0.08, vol: 0.06, wet: 0.1 }); },
-    moleBonk(gold, combo){ const n = Math.min(12, (combo || 1) * 0.5); const f = (gold ? 880 : 560) * Math.pow(2, n / 12); tone({ freq: f, to: f * 1.6, type: 'triangle', cutoff: 3600, dur: 0.08, vol: 0.14, attack: 0.003, wet: 0.18 }); noise({ type: 'lowpass', f0: 1200, f1: 260, dur: 0.06, vol: 0.14, wet: 0.08 }); if (gold) chime([1318.5, 1760, 2349.3], 0.055, 0.035, 0.3); if ((combo || 1) >= 5) chime([f * 1.5, f * 2], 0.04, 0.03, 0.22); },
+    moleBonk(gold, combo){ const n = Math.max(0, Math.min(11, ((combo || 1) * 0.5) | 0)); const f = v135Pitch(n, gold ? 880 : 560); v135Punch({ freq: gold ? 180 : 160, to: 80, vol: 0.55, dur: 0.07, mid: 1500, attack: 380, attackTo: 250 }); tone({ freq: f, to: f * 1.6, type: 'triangle', cutoff: 3600, dur: 0.08, vol: 0.14, attack: 0.003, wet: 0.18 }); noise({ type: 'lowpass', f0: 1200, f1: 260, dur: 0.06, vol: 0.14, wet: 0.08 }); noise({ type: 'highpass', f0: 6200, f1: 10000, q: 0.8, dur: 0.1, vol: 0.05 + Math.min(0.05, n * 0.008), attack: 0.002, wet: 0.3 }); if (gold) chime([1318.5, 1760, 2349.3], 0.055, 0.035, 0.3); if ((combo || 1) >= 5) chime([v135Pitch(n + 2, 560), f * 2], 0.04, 0.03, 0.22); },
     moleBomb(){ noise({ type: 'lowpass', f0: 900, f1: 90, dur: 0.3, vol: 0.32, attack: 0.003, wet: 0.16 }); tone({ freq: 110, to: 42, type: 'sine', cutoff: 500, dur: 0.3, vol: 0.3, wet: 0.1 }); tone({ freq: 420, to: 120, type: 'sawtooth', cutoff: 1200, dur: 0.18, vol: 0.07, wet: 0.1 }); },
     moleFever(){ playBuf('jingleLevel', { vol: 0.8, wet: 0.22 }); chime([659.25, 880, 1174.66, 1567.98, 2093], 0.075, 0.045, 0.7); noise({ type: 'highpass', f0: 3600, dur: 0.3, vol: 0.06, wet: 0.22 }); },
     moleScare(){ tone({ freq: 520, to: 300, type: 'sine', cutoff: 1600, dur: 0.12, vol: 0.06, wet: 0.12 }); noise({ type: 'bandpass', f0: 900, f1: 400, q: 1.4, dur: 0.1, vol: 0.08, wet: 0.1 }); },
@@ -1321,8 +1346,11 @@ window.GameAudio = (function(){
     select(){ if (!playBuf('uiSelect', { vol: 0.55, wet: 0.08 })) tone({ freq: 660, to: 880, type: 'triangle', cutoff: 3200, dur: 0.07, vol: 0.08 }); },
     uiDrop(){ playBuf('uiDrop', { vol: 0.5, wet: 0.1 }); },
     jingleLevel(){ playBuf('jingleLevel', { vol: 0.8, wet: 0.2 }); playBuf('digUp', { vol: 0.5, wet: 0.15 }); chime([659.25, 880, 1174.66, 1567.98], 0.085, 0.05, 0.8); },
-    jingleJackpot(){ playBuf('jingleJackpot', { vol: 0.85, wet: 0.24 }); chime([523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98], 0.095, 0.055, 1.1); },
-    boom(){ noise({ type: 'lowpass', f0: 900, f1: 90, dur: 0.3, vol: 0.32, attack: 0.003, wet: 0.16 }); tone({ freq: 110, to: 42, type: 'sine', cutoff: 500, dur: 0.3, vol: 0.3, wet: 0.1 }); },
+    jingleJackpot(){ tone({ freq: 140, to: 40, type: 'sine', cutoff: 320, dur: 0.22, vol: 0.34, attack: 0.002, wet: 0.06 }); noise({ type: 'highpass', f0: 5200, f1: 10400, q: 0.8, dur: 0.34, vol: 0.09, attack: 0.004, wet: 0.34, delay: 0.06 }); playBuf('jingleJackpot', { vol: 0.85, wet: 0.24 }); chime([523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98], 0.095, 0.055, 1.1); },
+    /* v135: 오버드라이브 — 서브 펀치 + 펜타토닉 상승 아르페지오 + 크리스프 스파클 + BGM 덕킹 */
+    /* v135: 오버드라이브 — 서브 펀치 + 펜타토닉 상승 아르페지오 + 크리스프 스파클 + BGM 덕킹 */
+    overdrive(){ if (!ctx || muted || ctx.state !== 'running') return false; const now = ctx.currentTime; if (now - _v135snd.overdrive < 0.25) return false; _v135snd.overdrive = now; duckBgm(0.18, 0.22); tone({ freq: 150, to: 44, type: 'sine', cutoff: 320, dur: 0.2, vol: 0.36, attack: 0.002, wet: 0.08 }); noise({ type: 'bandpass', f0: 1000 + Math.random() * 300, f1: 420, q: 1.2, dur: 0.07, vol: 0.2, attack: 0.002, wet: 0.12 }); for (let i = 0; i < 4; i++) { const f = 523.25 * Math.pow(2, V135_PENTA[i * 2] / 12); tone({ freq: f, to: f * 1.26, type: 'triangle', cutoff: 5600, dur: 0.16, vol: 0.095, attack: 0.004, delay: i * 0.055, wet: 0.36 }); } noise({ type: 'highpass', f0: 5200, f1: 9800, q: 0.8, dur: 0.22, vol: 0.07, attack: 0.01, wet: 0.34, delay: 0.16 }); return true; },
+    boom(){ v135Punch({ freq: 96, to: 32, vol: 1.2, dur: 0.24, mid: 820, attack: 280, attackTo: 130 }); noise({ type: 'lowpass', f0: 1100, f1: 80, dur: 0.34, vol: 0.34, attack: 0.003, wet: 0.16 }); noise({ type: 'bandpass', f0: 1900, f1: 520, q: 0.9, dur: 0.14, vol: 0.18, attack: 0.002, wet: 0.12, delay: 0.01 }); noise({ type: 'highpass', f0: 4800, f1: 9000, q: 0.7, dur: 0.2, vol: 0.1, attack: 0.002, wet: 0.3, delay: 0.02 }); tone({ freq: 620, to: 140, type: 'triangle', cutoff: 3200, dur: 0.16, vol: 0.1, wet: 0.2, delay: 0.012 }); },
     bowShot(){ if (!playBuf('swing', { vol: 0.5, rate: 1.7, wet: 0.12 })) noise({ type: 'highpass', f0: 2400, f1: 5200, q: 1.1, dur: 0.1, vol: 0.1, attack: 0.01, wet: 0.16 }); },
     moleTap(){ const f = 560; tone({ freq: f, to: f * 1.6, type: 'triangle', cutoff: 3600, dur: 0.08, vol: 0.14, attack: 0.003, wet: 0.18 }); noise({ type: 'lowpass', f0: 1200, f1: 260, dur: 0.06, vol: 0.14, wet: 0.08 }); },
     isRunning(){ return !!(ctx && ctx.state === 'running' && unlocked); },
@@ -1330,6 +1358,8 @@ window.GameAudio = (function(){
     bgmSongs(){ const o = {}; Object.keys(BGM_SONGS).forEach(k => { const s2 = BGM_SONGS[k]; o[k] = { name: s2.name, bpm: s2.bpm, bars: s2.bars, loopSec: +(s2.bars * 4 * 60 / s2.bpm).toFixed(1), chords: s2.chords.length, melodyBars: s2.melody.length, cutoff: s2.cutoff || 0, layers: ['musicBox', 'ukulele', 'harp', 'pedal', 'heartbeat', 'glock', 'windBell', 'underwater', 'pulse', 'perc'].filter(f => f === 'perc' ? !!s2.perc : !!s2[f]) }; }); return o; },
     /* v111: 테스트·디버그용 — 무드 별칭 표 */
     moodAliases(){ return Object.assign({}, MOOD_ALIAS); },
+    /* v135: 펜타토닉 콤보 피치·리미터 검증용 */
+    v135: { penta: V135_PENTA.slice(), pitch: v135Pitch, sfxCap: SFX_MAX_VOICES, limiterOn: function(){ return !!window.__v135Limiter; }, compSettings: function(){ return window.__v79Comp ? { threshold: window.__v79Comp.threshold.value, ratio: window.__v79Comp.ratio.value } : null; }, limiterSettings: function(){ return window.__v135Limiter ? { threshold: window.__v135Limiter.threshold.value, ratio: window.__v135Limiter.ratio.value } : null; } },
   };
   /* v129: 누락 별칭을 호출해도 예외 0 — 미정의 메서드는 무해한 no-op(false) 으로 응답 */
   function _missingAlias(){ return false; }
