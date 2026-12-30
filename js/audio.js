@@ -89,7 +89,7 @@ window.GameAudio = (function(){
       combatBus.gain.setValueAtTime(combatBus.gain.value, t); bossBus.gain.setValueAtTime(bossBus.gain.value, t);
       combatBus.gain.linearRampToValueAtTime(targetC, t + 1.2);
       bossBus.gain.linearRampToValueAtTime(targetB, t + 1.2);
-      if (combatMode !== 'none' && ctx.state === 'suspended') ctx.resume().catch(() => {});
+      if (combatMode !== 'none' && ctx.state !== 'running') safeResume();
     } catch (e) {}
     fadeBgm();
   }
@@ -187,6 +187,34 @@ window.GameAudio = (function(){
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     } catch (e) { ctx = null; }
     return ctx;
+  }
+
+  /* v129: AudioContext.resume()/suspend() 안전 호출 — 미지원 · undefined 반환 · 동기 예외 · 거부(Promise) 모두 무해
+     (첫 터치 전 · iOS 인터럽션 · 모바일 절전 복귀에서 예외 0) */
+  function safeResume(){
+    try {
+      if (!ctx || typeof ctx.resume !== 'function') return false;
+      if (ctx.state === 'running') return true;
+      const p = ctx.resume();
+      if (p && typeof p.catch === 'function') { try { p.catch(() => {}); } catch (e) {} }
+      return true;
+    } catch (e) { return false; }
+  }
+  function safeSuspend(){
+    try {
+      if (!ctx || typeof ctx.suspend !== 'function') return false;
+      if (ctx.state !== 'running') return true;
+      const p = ctx.suspend();
+      if (p && typeof p.catch === 'function') { try { p.catch(() => {}); } catch (e) {} }
+      return true;
+    } catch (e) { return false; }
+  }
+  function safePlay(el){
+    try {
+      if (!el || el.paused === false || typeof el.play !== 'function') return;
+      const p = el.play();
+      if (p && typeof p.catch === 'function') { try { p.catch(() => {}); } catch (e) {} }
+    } catch (e) {}
   }
 
   function loadBuffers(){
@@ -679,7 +707,7 @@ window.GameAudio = (function(){
       // v111: iOS 인터럽션(전화·앱 전환) 후 suspended/interrupted 로 남으면 0.8초 간격으로 스스로 복구 시도
       if (unlocked && (ctx.state === 'suspended' || ctx.state === 'interrupted')) {
         const nowMs = Date.now();
-        if (nowMs - _lastAutoResumeMs > 800) { _lastAutoResumeMs = nowMs; try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+        if (nowMs - _lastAutoResumeMs > 800) { _lastAutoResumeMs = nowMs; safeResume(); }
       }
       return;
     }
@@ -705,7 +733,7 @@ window.GameAudio = (function(){
   /* v6 아기자기 환경음 스케줄러 (밤 귀뚜라미 / 모닥불 타닥) */
   let ambNight = false, ambFire = false, ambT = 0;
   setInterval(() => {
-    if (!ctx || muted || !unlocked) return;
+    if (!ctx || muted || !unlocked || _audioHidden || ctx.state !== 'running') return;
     ambT += 0.5;
     if (ambNight && Math.random() < 0.55) {
       const n = Math.random() < 0.5 ? 3 : 4;
@@ -969,17 +997,17 @@ window.GameAudio = (function(){
   }
 
   function unlock(){
-    const c = ensure();
+    ensure();
     ensureCombatBuses();
-    if (c && c.state !== 'running') { try { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+    safeResume();
     if (!unlocked) { unlocked = true; loadBuffers(); ensureBgm(); }
     if (!bgmStarted) bgmStarted = true;
-    try { if (bgmDay && bgmDay.paused) bgmDay.play().catch(() => {}); } catch (e) {}
-    return c;
+    safePlay(bgmDay);
+    return ctx;
   }
   /* v7.9: 첫 터치 어디서든(타이틀·크리에이터 포함) AudioContext 를 확실히 깨운다 */
   try {
-    const _wake = () => { _audioHidden = false; try { const c = ensure(); if (c && c.state !== 'running') { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } if (!unlocked) { unlocked = true; loadBuffers(); ensureBgm(); } } catch (e) {} };
+    const _wake = () => { _audioHidden = false; try { ensure(); safeResume(); if (!unlocked) { unlocked = true; loadBuffers(); ensureBgm(); } } catch (e) {} };
     ['pointerdown','touchstart','touchend','mousedown','click','keydown'].forEach(ev => window.addEventListener(ev, _wake, { passive: true, capture: true }));
   } catch (e) {}
   /* v111: iOS Safari — 탭 숨김/이탈(pagehide) 시 스케줄 정지 + 컨텍스트 suspend, 복귀 시 안전 재개(resume) */
@@ -987,15 +1015,13 @@ window.GameAudio = (function(){
     _audioHidden = true;
     bgmEngine.nextT = 0; seqNext = 0;
     _sfxReset();
-    try { if (ctx && ctx.state === 'running') { const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); } } catch (e) {}
+    safeSuspend();
   }
   function _audioResumeFromHide(){
     _audioHidden = false;
     bgmEngine.nextT = 0; seqNext = 0;
-    if (!ctx || !unlocked) return;
-    try {
-      if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
-    } catch (e) {}
+    if (!ctx || !unlocked) return; /* 첫 터치 전에는 컨텍스트를 만들지 않고 조용히 대기 */
+    safeResume();
     try { bgmTick(); } catch (e) {}
   }
   try {
@@ -1044,7 +1070,7 @@ window.GameAudio = (function(){
     return true;
   }
 
-  return {
+  const _api = {
     arcadeAction,
     arcadeActionIds: ()=>Object.keys(arcadeProfiles),
     unlock,
@@ -1220,7 +1246,7 @@ window.GameAudio = (function(){
     whistle(){ tone({ freq: 880, to: 1650, type: 'sine', cutoff: 3200, dur: 0.16, vol: 0.11, wet: 0.2 }); tone({ freq: 1320, to: 660, type: 'sine', cutoff: 2800, dur: 0.18, vol: 0.09, delay: 0.13, wet: 0.2 }); },
     thud(){ noise({ type: 'lowpass', f0: 420, f1: 70, q: 0.8, dur: 0.34, vol: 0.5, attack: 0.004, wet: 0.14 }); tone({ freq: 96, to: 34, type: 'sine', cutoff: 240, dur: 0.4, vol: 0.52, attack: 0.004, wet: 0.12 }); },
     /* ---- v7.5: 타이틀 BGM (첫 터치 즉시 재생 · 차단 여부 확인) ---- */
-    startTitle(){ const c = ensure(); ensureBgm(); if (!bgmStarted) bgmStarted = true; if (c && c.state === 'suspended') { try { c.resume().catch(() => {}); } catch (e) {} } try { if (bgmDay && bgmDay.paused) bgmDay.play().catch(() => {}); } catch (e) {} return !!(c && c.state === 'running'); },
+    startTitle(){ ensure(); ensureBgm(); if (!bgmStarted) bgmStarted = true; safeResume(); safePlay(bgmDay); return !!(ctx && ctx.state === 'running'); },
     /* ---- v9.1 오락실 · 카지노 · 디지털 · UI 사운드 ---- */
     uiSelect(){ if (!playBuf('uiSelect', { vol: 0.55, wet: 0.08 })) tone({ freq: 660, to: 880, type: 'triangle', cutoff: 3200, dur: 0.07, vol: 0.08 }); },
     uiConfirm(){ if (!playBuf('uiConfirm', { vol: 0.6, wet: 0.1 })) chime([659.25, 880], 0.07, 0.05, 0.4); },
@@ -1287,6 +1313,9 @@ window.GameAudio = (function(){
     /* v10.8(#45692): 빈 굴 헛스윙 — 통통 튀는 boing + 바람 휙 소리 */
     moleWhiff(){ tone({ freq: 220, to: 110, type: 'triangle', cutoff: 1200, dur: 0.11, vol: 0.09, wet: 0.12 }); tone({ freq: 140, to: 330, type: 'sine', cutoff: 1400, dur: 0.12, vol: 0.07, delay: 0.04, wet: 0.16 }); noise({ type: 'highpass', f0: 1800, f1: 900, dur: 0.09, vol: 0.05, wet: 0.12 }); },
     /* v116(감사 3 C1): 코드가 호출하지만 export 에 빠져 있던 별칭 9종 — 기존 SFX 로 안전 연결 */
+    /* v129: 호출 지점이 있으나 export 에 없던 fail·clang 추가 */
+    fail(){ if (!playBuf('uiError', { vol: 0.5, wet: 0.06 })) tone({ freq: 300, to: 180, type: 'triangle', cutoff: 1200, dur: 0.18, vol: 0.12, wet: 0.1 }); },
+    clang(){ return clash({ heavy: true, vol: 0.85 }); },
     uiClick(){ if (!playBuf('click', { vol: 0.55, wet: 0.1 })) tone({ freq: 420, to: 240, type: 'sine', cutoff: 1500, dur: 0.07, vol: 0.1, wet: 0.12 }); },
     err(){ playBuf('uiError', { vol: 0.55, wet: 0.08 }); },
     select(){ if (!playBuf('uiSelect', { vol: 0.55, wet: 0.08 })) tone({ freq: 660, to: 880, type: 'triangle', cutoff: 3200, dur: 0.07, vol: 0.08 }); },
@@ -1302,4 +1331,18 @@ window.GameAudio = (function(){
     /* v111: 테스트·디버그용 — 무드 별칭 표 */
     moodAliases(){ return Object.assign({}, MOOD_ALIAS); },
   };
+  /* v129: 누락 별칭을 호출해도 예외 0 — 미정의 메서드는 무해한 no-op(false) 으로 응답 */
+  function _missingAlias(){ return false; }
+  if (typeof Proxy === 'function') {
+    try {
+      return new Proxy(_api, {
+        get(t, prop){
+          if (prop in t) return t[prop];
+          if (typeof prop === 'symbol' || prop === 'then' || prop === 'catch' || prop === 'finally' || prop === 'toJSON' || prop === 'valueOf') return undefined;
+          return _missingAlias;
+        }
+      });
+    } catch (e) {}
+  }
+  return _api;
 })();

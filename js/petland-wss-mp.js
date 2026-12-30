@@ -14,8 +14,11 @@
    · v112: 정지 시 상태 송신 1Hz→0.5Hz(이동 10Hz 유지, 아쿠아 물고기도 정지 시 0.5Hz) · 방 이동(pub/1→aqua/1, aqua/1→aqua/2 등) 시 이전 방 피어 0ms 즉시 정리
    · 브로커 순서(?v=117): Coreflux 443(primary) → Shiftr 443 → EMQX 8084 → HiveMQ 8884 — 전 기기가 같은 1순위 브로커에서 만난다
    · 레인(LANES) 여러 개를 동시에 구독하는 확장도 지원 — 받은 메시지는 mid 로 중복 제거(de-dupe)
+   · v129: 절전 복귀 재연결 보강(performance.now 가 잠든 시간을 건너뛰는 기기에서도 Date.now 벽시계로 stale 판정 → 즉시 재연결) ·
+           악성 패킷 방어(JSON reviver 로 __proto__/constructor/prototype 키 제거 · 배열/과대 문자열 · 과대 MQTT 패킷·버퍼 상한 ·
+           NaN/Infinity/±초과 좌표 클램프 · 미션/클래스 문자열 화이트리스트 · seen 맵 상한)
    · window.CPL_WSS_MP.status() 로 실시간 상태 노출, #mpStatus · #v103PubPill 배지 "공용 N번 · M/8명"
-   ※ index.html 한 줄 추가로 활성화 : <script src="js/petland-wss-mp.js?v=128"></script> (petland-v105.js 뒤)
+   ※ index.html 한 줄 추가로 활성화 : <script src="js/petland-wss-mp.js?v=129"></script> (petland-v105.js 뒤)
 */
 (function(){
 'use strict';
@@ -44,6 +47,13 @@ var CFG = {
   /* v112: 브로커 끊김 지수 백오프 재연결 — 1s → 2s → 4s → 8s → max 10s */
   RECONNECT_BASE_MS: 1000,
   RECONNECT_MAX_MS: 10000,
+  /* v129: 비정상/악성 패킷 상한 */
+  MAX_MSG_CHARS: 4096,      /* 수신 JSON 문자열 상한 */
+  MAX_PACKET: 32768,        /* MQTT 패킷 본문 상한 */
+  MAX_BUF: 262144,          /* 링크 수신 버퍼 상한 */
+  COORD_LIMIT: 2000,        /* 광장 좌표 허용 범위(±m) — 초과 시 클램프 */
+  AQUA_MAX_X: 20000,        /* 아쿠아 좌표 상한(18000×10000 + 여유) */
+  AQUA_MAX_Y: 12000,
   KEEPALIVE_S: 30,          /* MQTT keepalive(초) */
   PING_EVERY_MS: 20000,     /* keepalive ping 주기 */
   DEAD_MS: 55000,           /* 이 시간 동안 아무 패킷도 없으면 죽은 링크로 판정 */
@@ -71,6 +81,13 @@ var TAU = Math.PI * 2;
 var nowMs = function(){ return (window.performance && performance.now) ? performance.now() : Date.now(); };
 var $ = function(s){ try { return document.querySelector(s); } catch (e) { return null; } };
 var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+/* v129: 수신 JSON 안전 파싱 — 프로토타입 오염 키 제거 · 과대 문자열/배열 거부 */
+function safeReviver(k, v){ if (k === '__proto__' || k === 'constructor' || k === 'prototype') return undefined; return v; }
+function parseMsg(text){
+  if (typeof text !== 'string' || !text || text.length > CFG.MAX_MSG_CHARS) return null;
+  try { var o = JSON.parse(text, safeReviver); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : null; } catch (e) { return null; }
+}
+function clamp(v, lo, hi){ return v < lo ? lo : (v > hi ? hi : v); }
 
 /* ================================================================ 0) 내 정체성 · 방 상태 */
 var myId = 'p' + Math.random().toString(36).slice(2, 9);
@@ -138,8 +155,8 @@ function buildConnect(clientId, broker, keepalive){
 function Link(broker, clientId, laneId){
   this.broker = broker; this.clientId = clientId; this.laneId = laneId;
   this.ws = null; this.ready = false; this.buf = new Uint8Array(0); this.pid = 1;
-  this.subs = {}; this.onMsg = null; this.onDown = null; this.onUp = null;
-  this.t0 = 0; this.connMs = 0; this.lastRx = 0; this.rtt = null; this.rxCount = 0;
+  this.subs = Object.create(null); this.onMsg = null; this.onDown = null; this.onUp = null;
+  this.t0 = 0; this.connMs = 0; this.lastRx = 0; this.lastRxWall = 0; this.rtt = null; this.rxCount = 0;
   this.closedByUs = false; this.pingTimer = null; this.rxBytes = 0; this.txCount = 0;
   this.lastErr = '';
 }
@@ -204,6 +221,7 @@ Link.prototype._feed = function(data){
   else if (typeof data === 'string') chunk = TE.encode(data);
   else return;
   this.buf = merge(this.buf, chunk);
+  if (this.buf.length > CFG.MAX_BUF) { this.buf = new Uint8Array(0); return; } /* v129: 비정상 대용량 스트림 폐기 */
   while (this.buf.length >= 2) {
     var first = this.buf[0], type = first >> 4;
     var mult = 1, len = 0, i = 1, okLen = false;
@@ -212,6 +230,7 @@ Link.prototype._feed = function(data){
       if ((b & 128) === 0) { okLen = true; break; }
     }
     if (!okLen) { if (i > 5) { this.buf = new Uint8Array(0); } return; }
+    if (len > CFG.MAX_PACKET) { this.buf = new Uint8Array(0); return; } /* v129: 과대 선언 길이 패킷 폐기 */
     var total = i + len;
     if (this.buf.length < total) return;
     var body = this.buf.slice(i, total);
@@ -224,7 +243,7 @@ Link.prototype._dispatch = function(type, first, body){
   if (type === 2) { /* CONNACK */
     var rc = body.length > 1 ? body[1] : 1;
     if (rc === 0) {
-      this.ready = true; this.lastRx = now; this.connMs = Math.round(now - this.t0);
+      this.ready = true; this.lastRx = now; this.lastRxWall = Date.now(); this.connMs = Math.round(now - this.t0);
       for (var t in this.subs) this._sendSub(t);
       this._startPing();
       try { if (this._ok) this._ok(); } catch (e) {}
@@ -235,18 +254,21 @@ Link.prototype._dispatch = function(type, first, body){
     return;
   }
   if (type === 3) { /* PUBLISH */
-    this.lastRx = now; this.rxCount++; this.rxBytes += body.length;
+    this.lastRx = now; this.lastRxWall = Date.now(); this.rxCount++; this.rxBytes += body.length;
+    if (body.length < 2) return;
     var qos = (first >> 1) & 3;
     var tlen = (body[0] << 8) | body[1];
+    if (body.length < 2 + tlen) return; /* v129: 잘린 PUBLISH 무시 */
     var topic = TD.decode(body.subarray(2, 2 + tlen));
     var off = 2 + tlen;
-    if (qos > 0) { var pid = (body[off] << 8) | body[off + 1]; off += 2; if (qos === 1) this._send(new Uint8Array([0x40, 0x02, (pid >> 8) & 255, pid & 255])); }
+    if (qos > 0) { if (body.length < off + 2) return; var pid = (body[off] << 8) | body[off + 1]; off += 2; if (qos === 1) this._send(new Uint8Array([0x40, 0x02, (pid >> 8) & 255, pid & 255])); }
     var payload = TD.decode(body.subarray(off));
+    if (payload.length > CFG.MAX_MSG_CHARS) return; /* v129: 과대 문자열 무시 */
     try { if (this.onMsg) this.onMsg(topic, payload); } catch (e) {}
     return;
   }
   if (type === 13) { /* PINGRESP */
-    this.lastRx = now;
+    this.lastRx = now; this.lastRxWall = Date.now();
     if (this.pingSentAt) { this.rtt = Math.max(0, Math.round(now - this.pingSentAt)); this.pingSentAt = 0; }
     return;
   }
@@ -371,7 +393,7 @@ function pingLanes(force){
            죽은 링크 판정은 매 호출마다 즉시 수행한다. */
         if (force || !l.lastPingAt || now - l.lastPingAt >= CFG.RTT_EVERY_MS) { l.lastPingAt = now; l.link.pingNow(); _pub({ t: 'p', id: myId, a: Date.now() }, l.id); }
       }
-      else if (now - (l.link.lastRx || 0) > CFG.DEAD_MS) { try { l.link._down('stale'); } catch (e) {} }
+      else if (now - (l.link.lastRx || 0) > CFG.DEAD_MS || (Date.now() - (l.link.lastRxWall || 0) > CFG.DEAD_MS)) { try { l.link._down('stale'); } catch (e) {} }
     }
   }
 }
@@ -441,13 +463,13 @@ function activeIds(now){
 function updatePeerFromState(id, d){
   var isNew = !MP.peers[id];
   var p = ensurePeer(id, d.name); if (!p) return;
-  if (d.name) { var nm = cleanName(d.name); if (nm !== p.name) { p.name = nm; p.disp = uniqueDisp(p); } }
-  if (d.cls) p.cls = String(d.cls).slice(0, 20);
-  if (d.lead) p.lead = String(d.lead).slice(0, 20);
+  if (typeof d.name === 'string' && d.name) { var nm = cleanName(d.name); if (nm !== p.name) { p.name = nm; p.disp = uniqueDisp(p); } }
+  if (typeof d.cls === 'string' && /^[a-z0-9_-]{1,20}$/i.test(d.cls)) p.cls = d.cls;
+  if (typeof d.lead === 'string' && /^[a-z0-9_-]{1,20}$/i.test(d.lead)) p.lead = d.lead;
   var now = nowMs();
   if (typeof d.x === 'number' && isFinite(d.x) && typeof d.z === 'number' && isFinite(d.z)) {
     /* v112: 위치는 목표(p.tx/p.tz)로만 저장하고, 실제 표시 위치(p.x/p.z)는 MP.update 가 속도 보간으로 따라간다 */
-    var nx = Math.round(d.x * 100) / 100, nz = Math.round(d.z * 100) / 100;
+    var nx = Math.round(clamp(d.x, -CFG.COORD_LIMIT, CFG.COORD_LIMIT) * 100) / 100, nz = Math.round(clamp(d.z, -CFG.COORD_LIMIT, CFG.COORD_LIMIT) * 100) / 100;
     if (p.tx == null) {                       /* 첫 샘플: 바로 그 자리에 세운다 */
       p.x = p.tx = nx; p.z = p.tz = nz; p.vx = 0; p.vz = 0; p.vAt = now; p.stepAt = now;
     } else {
@@ -468,12 +490,12 @@ function updatePeerFromState(id, d){
       p.vAt = now;
     }
   } else {
-    if (typeof d.x === 'number' && isFinite(d.x)) { p.x = Math.round(d.x * 100) / 100; p.tx = p.x; }
-    if (typeof d.z === 'number' && isFinite(d.z)) { p.z = Math.round(d.z * 100) / 100; p.tz = p.z; }
+    if (typeof d.x === 'number' && isFinite(d.x)) { p.x = Math.round(clamp(d.x, -CFG.COORD_LIMIT, CFG.COORD_LIMIT) * 100) / 100; p.tx = p.x; }
+    if (typeof d.z === 'number' && isFinite(d.z)) { p.z = Math.round(clamp(d.z, -CFG.COORD_LIMIT, CFG.COORD_LIMIT) * 100) / 100; p.tz = p.z; }
   }
-  if (typeof d.f === 'number' && isFinite(d.f)) p.f = d.f;
-  if (typeof d.wt === 'number' && isFinite(d.wt)) { p.wt = d.wt; p.wtAt = now; }
-  if (typeof d.dc === 'number' && isFinite(d.dc)) p.dc = d.dc | 0;
+  if (typeof d.f === 'number' && isFinite(d.f)) p.f = clamp(d.f, -100000, 100000);
+  if (typeof d.wt === 'number' && isFinite(d.wt)) { p.wt = clamp(d.wt, 0, 1); p.wtAt = now; }
+  if (typeof d.dc === 'number' && isFinite(d.dc)) p.dc = clamp(Math.floor(d.dc), 1, 100000);
   p.last = now;
   if (isNew) { notice(p.disp + '님이 공용 방에 들어왔어요!'); refreshUI(); }
 }
@@ -550,11 +572,10 @@ function onInbound(lane, topic, text){
     return;
   }
   lane.msgs++; lane.link && (lane.link.lastRx = nowMs());
-  var d; try { d = JSON.parse(text); } catch (e) { return; }
-  if (!d || typeof d !== 'object') return;
+  var d = parseMsg(text); if (!d) return;
   var t = d.t;
   if (t === 'p') { /* 왕복 지연 측정 에코(내가 보낸 것) */
-    if (d.id === myId && typeof d.a === 'number') {
+    if (d.id === myId && typeof d.a === 'number' && isFinite(d.a)) {
       var r = Math.max(0, Date.now() - d.a);
       lane.rtt = r; if (lane.link) lane.link.rtt = r;
     }
@@ -562,7 +583,10 @@ function onInbound(lane, topic, text){
   }
   var id = String(d.id == null ? '' : d.id);
   if (!validPeerId(id) || id === myId) return; /* v116(감사 3 A4): id 형식 검증(/^[a-z0-9_-]{1,32}$/i) */
-  var mid = d.mid ? String(d.mid) : (t + ':' + id + ':' + (d.ts || ''));
+  var midRaw = d.mid;
+  var mid = (typeof midRaw === 'string' && midRaw.length > 0 && midRaw.length <= 80)
+    ? midRaw
+    : (String(t).slice(0, 8) + ':' + id + ':' + (typeof d.ts === 'number' && isFinite(d.ts) ? d.ts : ''));
   if (seenMid.has(mid)) return;
   seenMid.set(mid, Date.now());
   if (seenMid.size > 4000) { var n = 0; for (var k of seenMid.keys()) { seenMid.delete(k); if (++n > 2000) break; } }
@@ -570,7 +594,8 @@ function onInbound(lane, topic, text){
   if (t === 's') { updatePeerFromState(id, d); return; }
   if (t === 'c') {
     var pc = ensurePeer(id, d.name); if (!pc) return; pc.last = nowMs();
-    var txt = String(d.text == null ? '' : d.text).slice(0, 120);
+    var txt = typeof d.text === 'string' ? d.text.slice(0, 120) : '';
+    if (!txt) return;
     try { if (typeof MP._onData === 'function') MP._onData(id, { t: 'c', id: id, name: pc.name, text: txt }); } catch (e) {}
     return;
   }
@@ -873,10 +898,12 @@ MP._attach = function(){ /* WSS 어댑터: 실제 PeerJS 연결 객체 없음 */
 function wake(reason){
   if (!started) return;
   var now = nowMs();
+  var wall = Date.now();
   for (var i = 0; i < lanes.length; i++) {
     var l = lanes[i];
     if (l.state === 'online' && l.link) {
-      if (!l.link.ready || now - (l.link.lastRx || 0) > CFG.DEAD_MS) {
+      /* v129: performance.now 가 기기 절전 시간을 건너뛰는 환경도 벽시계(lastRxWall)로 stale 판정 */
+      if (!l.link.ready || now - (l.link.lastRx || 0) > CFG.DEAD_MS || wall - (l.link.lastRxWall || 0) > CFG.DEAD_MS) {
         try { l.link._down('wake-stale'); } catch (e) {}
         if (l.state === 'waiting' || l.state === 'idle') laneConnect(l, true);   /* v112: 탭 복귀·온라인 복구는 백오프 기다리지 않고 즉시 */
       }
@@ -1029,12 +1056,14 @@ function aquaSendEat(targetId, name, cm){
 }
 function onAquaInbound(lane, text){
   if (lane) lane.msgs = (lane.msgs || 0) + 1;
-  var d; try { d = JSON.parse(text); } catch (e) { return; }
-  if (!d || typeof d !== 'object') return;
+  var d = parseMsg(text); if (!d) return;
   var t = d.t; if (t !== 'a' && t !== 'ah' && t !== 'abye' && t !== 'aet') return;
   var id = String(d.id == null ? '' : d.id);
   if (!validPeerId(id) || id === myId) return; /* v116(감사 3 A4): 아쿠아 피어 id 형식 검증 */
-  var mid = d.mid ? String(d.mid) : (t + ':' + id + ':' + (d.ts || ''));
+  var midRaw = d.mid;
+  var mid = (typeof midRaw === 'string' && midRaw.length > 0 && midRaw.length <= 80)
+    ? midRaw
+    : (String(t).slice(0, 8) + ':' + id + ':' + (typeof d.ts === 'number' && isFinite(d.ts) ? d.ts : ''));
   if (AQUA.seen.has(mid)) return;
   AQUA.seen.set(mid, Date.now());
   if (AQUA.seen.size > 2000) { var n = 0; for (var k of AQUA.seen.keys()) { AQUA.seen.delete(k); if (++n > 1000) break; } }
@@ -1046,16 +1075,16 @@ function onAquaInbound(lane, text){
   }
   var p = AQUA.peers[id];
   if (!p) p = AQUA.peers[id] = { id: id, name: cleanName(d.name), lv: 1, sz: 26, cm: 0, art: 'clown', x: 0, y: 0, tx: null, ty: null, vx: 0, vy: 0, dead: 0, last: now, born: now, vAt: now, stepAt: now, _init: false, snaps: 0 };
-  if (d.name) p.name = cleanName(d.name);
+  if (typeof d.name === 'string' && d.name) p.name = cleanName(d.name);
   if (typeof d.lv === 'number' && isFinite(d.lv)) p.lv = Math.max(1, Math.min(30, d.lv | 0));
   if (typeof d.sz === 'number' && isFinite(d.sz)) p.sz = Math.round(Math.max(8, Math.min(900, d.sz)) * 10) / 10;
   if (typeof d.cm === 'number' && isFinite(d.cm)) p.cm = Math.max(0, d.cm | 0);
-  if (d.art) p.art = String(d.art).slice(0, 24);
+  if (typeof d.art === 'string' && d.art) p.art = d.art.replace(/[^a-z0-9_-]/gi, '').slice(0, 24) || 'clown';
   /* v112: 물고기 좌표도 목표(p.tx/p.ty)로만 저장, 표시 좌표(p.x/p.y)는 aquaList() 가 부드럽게 보간 */
   var rvx = (typeof d.vx === 'number' && isFinite(d.vx)) ? Math.max(-CFG.AQUA_MAX_SPEED, Math.min(CFG.AQUA_MAX_SPEED, d.vx)) : null;
   var rvy = (typeof d.vy === 'number' && isFinite(d.vy)) ? Math.max(-CFG.AQUA_MAX_SPEED, Math.min(CFG.AQUA_MAX_SPEED, d.vy)) : null;
   if (typeof d.x === 'number' && isFinite(d.x) && typeof d.y === 'number' && isFinite(d.y)) {
-    var nx = Math.round(d.x), ny = Math.round(d.y);
+    var nx = Math.round(clamp(d.x, -CFG.AQUA_MAX_X, CFG.AQUA_MAX_X)), ny = Math.round(clamp(d.y, -CFG.AQUA_MAX_Y, CFG.AQUA_MAX_Y));
     if (!p._init || p.tx == null) {
       p.x = p.tx = nx; p.y = p.ty = ny; p.vx = rvx != null ? rvx : 0; p.vy = rvy != null ? rvy : 0;
       p._init = true; p.vAt = now; p.stepAt = now;
@@ -1079,8 +1108,8 @@ function onAquaInbound(lane, text){
       p.vAt = now;
     }
   } else {
-    if (typeof d.x === 'number' && isFinite(d.x)) { p.x = Math.round(d.x); p.tx = p.x; }
-    if (typeof d.y === 'number' && isFinite(d.y)) { p.y = Math.round(d.y); p.ty = p.y; }
+    if (typeof d.x === 'number' && isFinite(d.x)) { p.x = Math.round(clamp(d.x, -CFG.AQUA_MAX_X, CFG.AQUA_MAX_X)); p.tx = p.x; }
+    if (typeof d.y === 'number' && isFinite(d.y)) { p.y = Math.round(clamp(d.y, -CFG.AQUA_MAX_Y, CFG.AQUA_MAX_Y)); p.ty = p.y; }
     if (rvx != null) p.vx = rvx;
     if (rvy != null) p.vy = rvy;
   }
@@ -1112,14 +1141,20 @@ function scorePublish(score, best, force){
 }
 function onScoreInbound(lane, topic, text){
   if (lane) lane.msgs = (lane.msgs || 0) + 1;
-  var d; try { d = JSON.parse(text); } catch (e) { return; }
-  if (!d || d.t !== 'sc') return;
+  var d = parseMsg(text); if (!d) return;
+  if (d.t !== 'sc') return;
   var id = String(d.id == null ? '' : d.id); if (!validPeerId(id) || id === myId) return; /* v116(감사 3 A4): 점수 피드 id 형식 검증 */
-  var mid = d.mid ? String(d.mid) : ('sc:' + id + ':' + (d.ts || ''));
+  var midRaw = d.mid;
+  var mid = (typeof midRaw === 'string' && midRaw.length > 0 && midRaw.length <= 80)
+    ? midRaw
+    : ('sc:' + id + ':' + (typeof d.ts === 'number' && isFinite(d.ts) ? d.ts : ''));
   if (SCORE.seen.has(mid)) return; SCORE.seen.set(mid, Date.now());
+  if (SCORE.seen.size > 2000) { var sn = 0; for (var sk of SCORE.seen.keys()) { SCORE.seen.delete(sk); if (++sn > 1000) break; } }
   var now = nowMs();
-  var p = SCORE.peers[id]; if (!p) p = SCORE.peers[id] = { id: id, name: cleanName(d.name), g: String(d.g || ''), s: 0, b: 0, last: now, _bestSeen: 0 };
-  p.name = cleanName(d.name); p.s = Math.max(0, d.s | 0); p.b = Math.max(0, d.b | 0); p.last = now;
+  var p = SCORE.peers[id]; if (!p) p = SCORE.peers[id] = { id: id, name: cleanName(d.name), g: '', s: 0, b: 0, last: now, _bestSeen: 0 };
+  p.name = cleanName(d.name);
+  p.g = typeof d.g === 'string' ? d.g.replace(/[^a-z0-9_-]/gi, '').slice(0, 24) : '';
+  p.s = clamp(Math.floor(Number(d.s) || 0), 0, 99999999); p.b = clamp(Math.floor(Number(d.b) || 0), 0, 99999999); p.last = now;
   if (p.b > (p._bestSeen || 0) && p.b > 0) { p._bestSeen = p.b; SCORE.seq++; if (SCORE.events.length > 12) SCORE.events.shift(); SCORE.events.push({ seq: SCORE.seq, id: id, name: p.name, s: p.s, b: p.b, at: now }); }
   else p._bestSeen = Math.max(p._bestSeen || 0, p.b);
 }

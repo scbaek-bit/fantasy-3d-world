@@ -116,6 +116,44 @@ var STORAGE_OK = storageWorks();
 var AUTO = (root.CPL_FTUE_NO_AUTO ? false : STORAGE_OK);
 var state = loadState();
 
+/* 이미 온보딩을 마친 유저(게임 세이브 creatorDone/onboardingDone) 판별 —
+   페이지 로드·app.ready 시점의 게임 상태를 한 번만 스냅샷한다(신규 유저가 캐릭터를 고른 직후와 구분). */
+var veteranChecked = false;
+var veteranAtBoot = false;
+function gameRef() { try { return (root.CPL && root.CPL.game) || null; } catch (e) { return null; } }
+function gameDoneFlag(g) {
+  if (!g || typeof g !== 'object') return false;
+  return g.onboardingDone === true || g.onboarding_done === true || g.ftueDone === true || g.creatorDone === true;
+}
+function hasDoneFlagOnly(g) {
+  if (!g || typeof g !== 'object') return false;
+  return g.onboardingDone === true || g.onboarding_done === true || g.ftueDone === true;
+}
+function captureVeteran() {
+  if (veteranChecked) return veteranAtBoot;
+  var app = null;
+  try { app = (root.CPL && root.CPL.app) || null; } catch (e) { app = null; }
+  if (app && app.ready === true) {
+    veteranChecked = true;
+    veteranAtBoot = gameDoneFlag(gameRef());
+  }
+  return veteranAtBoot;
+}
+function isVeteranDone() {
+  var g = gameRef();
+  if (hasDoneFlagOnly(g)) return true; /* 진행 중 onboardingDone 플래그는 항상 우선 */
+  captureVeteran();
+  return veteranAtBoot;
+}
+function markVeteranDone() {
+  state.done = true; state.skipped = false; state.step = 3;
+  if (!state.completedAt) state.completedAt = Date.now();
+  persist();
+  rt.active = false; rt.pid = null; rt.fieldDwell = 0;
+  hideBadge(); hideToast(); hideTip();
+  return true;
+}
+
 var rt = {
   active: false,
   startedAt: 0,
@@ -212,12 +250,15 @@ var CSS = [
   '#cplFtueRing{position:fixed;left:0;top:0;z-index:2147481000;border:0;border-radius:999px;pointer-events:none;box-shadow:inset 0 0 0 3px #1E5B52,0 0 0 4px rgba(30,91,82,.22);opacity:0;transform:translate(-50%,-50%) scale(.92);transition:opacity .15s ease;will-change:transform,opacity;box-sizing:border-box;}',
   '#cplFtueRing.on{opacity:1;animation:cplftuePulse 1.25s ease-in-out infinite;}',
   '@keyframes cplftuePulse{0%,100%{transform:translate(-50%,-50%) scale(.92)}50%{transform:translate(-50%,-50%) scale(1.08)}}',
-  '#cplFtueTip{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 56px);z-index:2147481200;display:inline-flex;align-items:center;gap:7px;max-width:calc(100vw - 12px);padding:5px 12px 5px 6px;margin:0;border:0;border-radius:999px;background:#FAF8F4;background-image:none;color:#1E5B52;box-shadow:0 4px 14px rgba(18,44,42,.18);font-family:\'Noto Sans KR\',\'Pretendard\',\'Apple SD Gothic Neo\',\'Malgun Gothic\',sans-serif;font-size:12px;line-height:1;text-shadow:none;pointer-events:auto;cursor:pointer;opacity:0;visibility:hidden;transform:translate(-50%,-6px);transition:opacity .16s ease,transform .16s ease,visibility 0s linear .16s;-webkit-tap-highlight-color:transparent;user-select:none;box-sizing:border-box;}',
+  '#cplFtueTip{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 56px);z-index:2147481200;display:inline-flex;align-items:center;gap:7px;max-width:calc(100vw - 12px);padding:5px 12px 5px 6px;margin:0;border:0;border-radius:999px;background:#FAF8F4;background-image:none;color:#1E5B52;box-shadow:0 4px 14px rgba(18,44,42,.18);font-family:\'Noto Sans KR\',\'Pretendard\',\'Apple SD Gothic Neo\',\'Malgun Gothic\',sans-serif;font-size:12px;line-height:1;text-shadow:none;pointer-events:none;cursor:pointer;opacity:0;visibility:hidden;transform:translate(-50%,-6px);transition:opacity .16s ease,transform .16s ease,visibility 0s linear .16s;-webkit-tap-highlight-color:transparent;user-select:none;box-sizing:border-box;}',
   '#cplFtueTip *{box-sizing:border-box;border:0;text-shadow:none;background-image:none;font-family:inherit;}',
   '#cplFtueTip.on{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .16s ease,transform .16s ease,visibility 0s;}',
   '#cplFtueTip .cplftue-tip-tag{flex:none;display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:999px;background:#1E5B52;color:#FAF8F4;font-size:12px;font-weight:900;letter-spacing:.2px;line-height:1;}',
   '#cplFtueTip .cplftue-tip-txt{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:800;letter-spacing:-.2px;line-height:1.1;color:#1E5B52;}',
-  '@media (prefers-reduced-motion: reduce){#cplFtueBadge,#cplFtueToast,#cplFtueTip{transition:none!important;}#cplFtueRing{animation:none!important;}}'
+  '@media (prefers-reduced-motion: reduce){#cplFtueBadge,#cplFtueToast,#cplFtueTip{transition:none!important;}#cplFtueRing{animation:none!important;}}',
+  /* 닫힘·비활성 잔류 0 — 꺼진 층은 어떤 경우에도 포인터를 가로채지 않는다 */
+  '#cplFtueBadge:not(.on),#cplFtueToast:not(.on),#cplFtueTip:not(.on),#cplFtueRing:not(.on){pointer-events:none!important;}',
+  '#cplFtueBadge:not(.on) .cplftue-skip{pointer-events:none!important;visibility:hidden;}'
 ].join('\n');
 
 function ensureStyle() {
@@ -231,6 +272,14 @@ function ensureStyle() {
   } catch (e) {}
 }
 
+function elAlive(el) { try { return !!el && el.isConnected !== false; } catch (e) { return !!el; } }
+function setHidden(el, hidden) {
+  try { if (el && el.setAttribute) el.setAttribute('aria-hidden', hidden ? 'true' : 'false'); } catch (e) {}
+}
+function setTabIndex(el, on) {
+  try { if (el && el.setAttribute) el.setAttribute('tabindex', on ? '0' : '-1'); } catch (e) {}
+}
+
 /* ------------------------------------------------------------------ DOM 생성 (지연 · 1회) */
 function ensureDom() {
   if (!hasDOM) return false;
@@ -239,12 +288,18 @@ function ensureDom() {
     var host = doc.body || doc.documentElement;
     if (!host || !host.appendChild) return false;
 
+    /* 외부에서 DOM이 치워졌으면 캐시를 버리고 다시 만든다(스테일 참조 방지) */
+    if (rt.els && ((rt.els.badge && !elAlive(rt.els.badge)) || (rt.els.ring && !elAlive(rt.els.ring)) ||
+        (rt.els.toast && !elAlive(rt.els.toast)) || (rt.els.tip && !elAlive(rt.els.tip)))) {
+      rt.els = null;
+    }
     if (!rt.els) rt.els = {};
 
     if (!rt.els.badge && !byId('cplFtueBadge')) {
       var b = doc.createElement('div');
       b.id = 'cplFtueBadge'; b.className = 'cplftue-badge';
       setAttr(b, 'role', 'status'); setAttr(b, 'aria-live', 'polite'); setAttr(b, 'data-cpl', 'ftue-badge');
+      setHidden(b, true);
 
       var no = doc.createElement('span');
       no.id = 'cplFtueNo'; no.className = 'cplftue-no'; no.textContent = '1';
@@ -256,6 +311,7 @@ function ensureDom() {
       var sk = doc.createElement('button');
       sk.id = 'cplFtueSkip'; sk.className = 'cplftue-skip'; sk.type = 'button'; sk.textContent = '건너뛰기';
       setAttr(sk, 'aria-label', '첫 안내 건너뛰기');
+      setTabIndex(sk, false);
       if (sk.addEventListener) sk.addEventListener('click', onSkipClick, false);
 
       b.appendChild(no); b.appendChild(msg); b.appendChild(sk);
@@ -277,6 +333,7 @@ function ensureDom() {
       var ts = doc.createElement('div');
       ts.id = 'cplFtueToast'; ts.className = 'cplftue-toast';
       setAttr(ts, 'role', 'status'); setAttr(ts, 'aria-live', 'polite');
+      setHidden(ts, true);
       host.appendChild(ts);
       rt.els.toast = ts;
     } else if (!rt.els.toast) rt.els.toast = byId('cplFtueToast');
@@ -284,7 +341,9 @@ function ensureDom() {
     if (!rt.els.tip && !byId('cplFtueTip')) {
       var tp = doc.createElement('div');
       tp.id = 'cplFtueTip'; tp.className = 'cplftue-tip';
-      setAttr(tp, 'role', 'button'); setAttr(tp, 'tabindex', '0'); setAttr(tp, 'aria-live', 'polite');
+      setAttr(tp, 'role', 'button'); setAttr(tp, 'aria-live', 'polite');
+      setTabIndex(tp, false);
+      setHidden(tp, true);
       tp.addEventListener('click', onTipClick, false);
       tp.addEventListener('keydown', onTipKey, false);
 
@@ -305,18 +364,46 @@ function ensureDom() {
 }
 
 /* ------------------------------------------------------------------ 위치 (HUD 겹침 0) */
+var PROTECT_IDS = ['btnAttack', 'btnContext', 'btnSkill', 'btnDodge', 'btnJump', 'btnArcade', 'mapBtn', 'zoneChip', 'petRing', 'btnArena', 'btnCafe', 'btnBag', 'btnMenu', 'btnHudMenu', 'chatBtn', 'codexChip', 'joyBase'];
+function rectsHit(a, b) {
+  return !!(a && b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top);
+}
+/* 본게임 핵심 버튼·HUD 박스와 겹치면 그 아래로 밀어 낸다(가림 0) */
+function avoidCore(top, estW, estH) {
+  try {
+    var vw = root.innerWidth || 360, vh = root.innerHeight || 640;
+    var w = Math.min(estW || 320, vw - 16), h = estH || 44;
+    var left = Math.round((vw - w) / 2);
+    var y = Math.max(0, Math.round(top));
+    for (var pass = 0; pass < 4; pass++) {
+      var box = { left: left, right: left + w, top: y, bottom: y + h };
+      var push = 0;
+      for (var i = 0; i < PROTECT_IDS.length; i++) {
+        var el = byId(PROTECT_IDS[i]);
+        if (!el) continue;
+        var r = rectOf(el);
+        if (!r) continue;
+        if (rectsHit(box, r) && r.bottom + 8 > push) push = r.bottom + 8;
+      }
+      if (!push) break;
+      y = Math.round(push);
+    }
+    if (y + h > vh - 8) y = Math.max(0, vh - 8 - h);
+    return y;
+  } catch (e) { return top; }
+}
 function placeBadge() {
   if (!rt.els || !rt.els.badge) return;
   try {
     var abs = 0;
-    var h = (root.innerHeight || 800);
     var tl = byId('hudTL'), tr = byId('hudTR');
     var r1 = rectOf(tl), r2 = rectOf(tr);
     var maxBottom = 0;
     if (r1) maxBottom = Math.max(maxBottom, r1.bottom);
     if (r2) maxBottom = Math.max(maxBottom, r2.bottom);
-    if (maxBottom > 0 && hasClass(doc.body, 'mode-field')) {
-      abs = Math.min(Math.round(maxBottom + 8), Math.round(h * 0.24));
+    if (hasClass(doc.body, 'mode-field')) {
+      abs = maxBottom > 0 ? Math.round(maxBottom + 8) : 12;
+      abs = avoidCore(abs, 320, 44);
     }
     if (abs > 0) { rt.els.badge.style.top = abs + 'px'; rt.badgeAbs = abs; }
     else { rt.els.badge.style.top = ''; rt.badgeAbs = 0; }
@@ -327,8 +414,10 @@ function placeBadge() {
 function placeToast() {
   if (!rt.els || !rt.els.toast) return;
   try {
-    if (rt.badgeAbs > 0) rt.els.toast.style.top = (rt.badgeAbs + 52) + 'px';
-    else rt.els.toast.style.top = '';
+    if (rt.badgeAbs > 0) {
+      var y = avoidCore(rt.badgeAbs + 52, 240, 32);
+      rt.els.toast.style.top = y + 'px';
+    } else rt.els.toast.style.top = '';
   } catch (e) {}
 }
 
@@ -370,13 +459,19 @@ function placeRing() {
 
 function hideRing() {
   rt.ringTarget = null;
-  try { if (rt.els && rt.els.ring) rmClass(rt.els.ring, 'on'); } catch (e) {}
+  try { if (rt.els && rt.els.ring) { rmClass(rt.els.ring, 'on'); setHidden(rt.els.ring, true); } } catch (e) {}
 }
 
 /* ------------------------------------------------------------------ 표시/숨김 */
 function hideBadge() {
   cancelTimer(rt.badgeTimer); rt.badgeTimer = 0;
-  try { if (rt.els && rt.els.badge) rmClass(rt.els.badge, 'on'); } catch (e) {}
+  try {
+    if (rt.els && rt.els.badge) {
+      rmClass(rt.els.badge, 'on');
+      setHidden(rt.els.badge, true);
+      if (rt.els.skip) setTabIndex(rt.els.skip, false);
+    }
+  } catch (e) {}
   hideRing();
 }
 
@@ -387,15 +482,21 @@ function showToast(text, ms) {
     var el = rt.els.toast; if (!el) return;
     el.textContent = String(text == null ? '' : text);
     addClass(el, 'on');
+    setHidden(el, false);
     placeToast();
     cancelTimer(rt.toastTimer);
-    rt.toastTimer = later(function () { rmClass(el, 'on'); }, ms || 1200);
+    rt.toastTimer = later(hideToast, ms || 1200);
   } catch (e) {}
 }
 
 function hideToast() {
   cancelTimer(rt.toastTimer); rt.toastTimer = 0;
-  try { if (rt.els && rt.els.toast) rmClass(rt.els.toast, 'on'); } catch (e) {}
+  try {
+    if (rt.els && rt.els.toast) {
+      rmClass(rt.els.toast, 'on');
+      setHidden(rt.els.toast, true);
+    }
+  } catch (e) {}
 }
 
 /* ------------------------------------------------------------------ 사운드/쥬스 (옵셔널) */
@@ -445,6 +546,8 @@ function renderStep() {
     if (rt.els.badge) {
       setAttr(rt.els.badge, 'data-step', def.id);
       addClass(rt.els.badge, 'on');
+      setHidden(rt.els.badge, false);
+      if (rt.els.skip) setTabIndex(rt.els.skip, true);
     }
     rt.ringTarget = pickRingTarget(idx);
     placeBadge(); placeRing();
@@ -477,6 +580,8 @@ function finishAll(reason) {
       if (rt.els.msg) rt.els.msg.textContent = '모험 준비 완료!';
       setAttr(rt.els.badge, 'data-step', 'done');
       addClass(rt.els.badge, 'on');
+      setHidden(rt.els.badge, false);
+      if (rt.els.skip) setTabIndex(rt.els.skip, false);
     }
   } catch (e) {}
   celebrate(2, true);
@@ -506,7 +611,8 @@ function status() {
     completedAt: state.completedAt || 0,
     tips: tips,
     tip: rt.tip ? rt.tip.id : null,
-    auto: !!AUTO
+    auto: !!AUTO,
+    veteran: !!veteranAtBoot
   };
 }
 
@@ -514,6 +620,10 @@ function isDone() { return !!state.done; }
 
 function start(opts) {
   if (state.done) return status();
+  try { if (root.CPL && root.CPL.app && root.CPL.app.ready !== true) return status(); } catch (e) {}
+  captureVeteran();
+  if (!veteranChecked && !(root.CPL && root.CPL.app)) { veteranChecked = true; veteranAtBoot = gameDoneFlag(gameRef()); }
+  if (isVeteranDone()) { markVeteranDone(); return status(); }
   if (rt.active) { renderStep(); return status(); }
   if (!hasDOM) return status();
   if (!doc.body && !doc.documentElement) return status();
@@ -532,12 +642,13 @@ function onSkipClick(e) {
 }
 
 function skip() {
-  if (state.done) { rt.active = false; rt.pid = null; hideBadge(); return status(); }
+  if (state.done) { rt.active = false; rt.pid = null; hideBadge(); hideTip(); return status(); }
   state.done = true; state.skipped = true; state.step = 3;
   if (!state.completedAt) state.completedAt = Date.now();
   persist();
   rt.active = false; rt.pid = null; rt.fieldDwell = 0;
   hideBadge();
+  hideTip();
   try { showToast('첫 안내를 건너뛰었어요', 1200); } catch (e) {}
   playHaptic('tap');
   return status();
@@ -548,10 +659,12 @@ function reset(opts) {
   var oldTips = state.tips;
   state = freshState();
   if (keepTips && oldTips) state.tips = oldTips;
+  if (opts && opts.force) { veteranChecked = true; veteranAtBoot = false; } /* QA·강제 재노출 */
+  else if (opts && opts.recheckVeteran) { veteranChecked = false; veteranAtBoot = false; }
   try {
     if (keepTips) persist(); else storeRemove();
   } catch (e) {}
-  rt.active = false; rt.pid = null; rt.fieldDwell = 0; rt.tickCount = 0;
+  rt.active = false; rt.pid = null; rt.fieldDwell = 0; rt.tickCount = 0; rt.startedAt = 0; rt.badgeAbs = 0;
   hideBadge();
   hideToast();
   hideTip();
@@ -590,6 +703,8 @@ function showTip(gameId, opts) {
     setAttr(el, 'data-game', id);
     setAttr(el, 'aria-label', TIPS[id] + ' — 탭하여 닫기');
     addClass(el, 'on');
+    setHidden(el, false);
+    setTabIndex(el, true);
     rt.tip = { id: id, startedAt: Date.now() };
     cancelTimer(rt.tipTimer);
     var dur = (opts.duration > 0) ? opts.duration : TIP_MS;
@@ -601,12 +716,19 @@ function showTip(gameId, opts) {
 function hideTip() {
   cancelTimer(rt.tipTimer); rt.tipTimer = 0;
   rt.tip = null;
-  try { if (rt.els && rt.els.tip) rmClass(rt.els.tip, 'on'); } catch (e) {}
+  try {
+    if (rt.els && rt.els.tip) {
+      rmClass(rt.els.tip, 'on');
+      setHidden(rt.els.tip, true);
+      setTabIndex(rt.els.tip, false);
+    }
+  } catch (e) {}
 }
 
 /* ------------------------------------------------------------------ 입력 감지 (비차단 · capture) */
 function onPointerDown(e) {
   try {
+    if (rt.tip) hideTip(); /* 1줄 팁은 어디를 탭해도 닫힌다(팁 자체는 pointer-events:none → 게임 조작 통과) */
     if (!rt.active) return;
     var t = e && e.target;
     if (closestIds(t, ['cplFtueSkip', 'cplFtueTip'])) return;
@@ -744,6 +866,10 @@ function tick() {
   try {
     if (!hasDOM || !doc) return;
     if (doc.hidden) return;
+
+    /* 0) 이미 온보딩을 마친 유저에겐 다시 띄우지 않는다 */
+    captureVeteran();
+    if (!state.done && isVeteranDone()) markVeteranDone();
 
     /* 1) 자동 부팅: 필드 진입 + 시네마틱 종료 후 2틱(≈1.2초) 대기 */
     if (!state.done && AUTO && !rt.active) {
