@@ -234,46 +234,46 @@ W.updatePetMotion = function(pet, dt){
 /* ================================================================ 4) 신규 7게임 메타 등록 */
 D.NEW_GAME_DEFS = {
   bungeo: {
-    id: 'bungeo', ko: '펫 붕어빵 타이쿤', en: 'PET BUNGEOBBANG TYCOON', icon: 'fish', color: '#FF8000', bg: 'sun',
+    id: 'bungeo', ko: '펫 붕어빵 타이쿤', en: 'PET BUNGEOBBANG TYCOON', icon: 'fishing_rod', color: '#FF8000', bg: 'sun',
     desc: '붕어빵 틀에 반죽 → 팥·커스터드·치즈 소 → 뒤집기 타이밍 → 황금빛 완성! VIP 주문과 피버 러시를 터뜨려요.',
     counterKey: 'clears', counterKo: '클리어', rewardName: '진화 사탕',
-    pity: [10, 30, 50], pityRewards: [{ id: 'p1', label: '진화 사탕 ×5', icon: 'candy' }, { id: 'p2', label: '오락실 티켓 ×10', icon: 'ticket' }, { id: 'p3', label: '신화 큐브 펫 확정!', icon: 'crown' }]
+    pity: [10, 30, 50], pityRewards: [{ id: 'p1', label: '진화 사탕 ×5', icon: 'candy' }, { id: 'p2', label: '오락실 티켓 ×10', icon: 'arcadeTicket' }, { id: 'p3', label: '신화 큐브 펫 확정!', icon: 'crown' }]
   },
   blockblast: {
     id: 'blockblast', ko: '펫 블럭 블라스트', en: 'PET BLOCK BLAST', icon: 'block', color: '#1F4FA8', bg: 'royal',
     desc: '8×8 로열 블루 보드에 보석 블럭을 쏙! 가로·세로 한 줄을 가득 채우면 콤보로 폭발하고, 보드 올클리어 보너스!',
     counterKey: 'clears', counterKo: '클리어', rewardName: '진화 사탕',
-    pity: [10, 30, 50], pityRewards: [{ id: 'p1', label: '진화 사탕 ×5', icon: 'candy' }, { id: 'p2', label: '오락실 티켓 ×10', icon: 'ticket' }, { id: 'p3', label: '신화 큐브 펫 확정!', icon: 'crown' }]
+    pity: [10, 30, 50], pityRewards: [{ id: 'p1', label: '진화 사탕 ×5', icon: 'candy' }, { id: 'p2', label: '오락실 티켓 ×10', icon: 'arcadeTicket' }, { id: 'p3', label: '신화 큐브 펫 확정!', icon: 'crown' }]
   },
   arrow: {
     id: 'arrow', ko: '펫 애로우 이스케이프', en: 'PET ARROW ESCAPE', icon: 'arrow', color: '#3DAD4A', bg: 'mint',
     desc: '화살표 펫 블럭을 탭하면 막힌 길이 뚫려 쌩— 날아가요! 연쇄 탈출 콤보로 보드를 비워내세요.',
     counterKey: 'clears', counterKo: '클리어', rewardName: '진화 사탕',
-    pity: [10, 30, 50], pityRewards: [{ id: 'p1', label: '진화 사탕 ×5', icon: 'candy' }, { id: 'p2', label: '오락실 티켓 ×10', icon: 'ticket' }, { id: 'p3', label: '신화 큐브 펫 확정!', icon: 'crown' }]
+    pity: [10, 30, 50], pityRewards: [{ id: 'p1', label: '진화 사탕 ×5', icon: 'candy' }, { id: 'p2', label: '오락실 티켓 ×10', icon: 'arcadeTicket' }, { id: 'p3', label: '신화 큐브 펫 확정!', icon: 'crown' }]
   },
   potionsort: {
     id: 'potionsort', ko: '펫 포션 소트', en: 'PET POTION SORT', icon: 'flask', color: '#9C3DE8', bg: 'violet',
     desc: '유리관 속 반짝이는 포션을 같은 색끼리 부어 정렬! 한 관이 완성되면 코르크가 뽕— 터지며 버스트!',
     counterKey: 'clears', counterKo: '클리어', rewardName: '진화 사탕',
-    pity: [10, 30, 50], pityRewards: [{ id: 'p1', label: '진화 사탕 ×5', icon: 'candy' }, { id: 'p2', label: '오락실 티켓 ×10', icon: 'ticket' }, { id: 'p3', label: '신화 큐브 펫 확정!', icon: 'crown' }]
+    pity: [10, 30, 50], pityRewards: [{ id: 'p1', label: '진화 사탕 ×5', icon: 'candy' }, { id: 'p2', label: '오락실 티켓 ×10', icon: 'arcadeTicket' }, { id: 'p3', label: '신화 큐브 펫 확정!', icon: 'crown' }]
   },
   helix: {
     id: 'helix', ko: '펫 헬릭스 점프', en: 'PET HELIX JUMP', icon: 'helix', color: '#FF3D9C', bg: 'grape',
     desc: '빙글빙글 회전하는 3D 헬릭스 타워! 좌우로 돌려 틈새로 쿵— 떨어뜨리고, 3층 파이어 슬램 피버를 터뜨려요.',
     counterKey: 'clears', counterKo: '클리어', rewardName: '진화 사탕',
-    pity: [10, 30, 50], pityRewards: [{ id: 'p1', label: '진화 사탕 ×5', icon: 'candy' }, { id: 'p2', label: '오락실 티켓 ×10', icon: 'ticket' }, { id: 'p3', label: '신화 큐브 펫 확정!', icon: 'crown' }]
+    pity: [10, 30, 50], pityRewards: [{ id: 'p1', label: '진화 사탕 ×5', icon: 'candy' }, { id: 'p2', label: '오락실 티켓 ×10', icon: 'arcadeTicket' }, { id: 'p3', label: '신화 큐브 펫 확정!', icon: 'crown' }]
   },
   tidy: {
     id: 'tidy', ko: '펫 정리 하우스', en: 'PET TIDY HOUSE', icon: 'house', color: '#FFC83D', bg: 'cream',
     desc: '어질러진 방을 3개 수납함(0/5)에 차곡차곡! 7칸 트레이에 같은 종류 3개가 모이면 반짝 스파클 궤적으로 정리돼요.',
     counterKey: 'clears', counterKo: '클리어', rewardName: '진화 사탕',
-    pity: [10, 30, 50], pityRewards: [{ id: 'p1', label: '진화 사탕 ×5', icon: 'candy' }, { id: 'p2', label: '오락실 티켓 ×10', icon: 'ticket' }, { id: 'p3', label: '신화 큐브 펫 확정!', icon: 'crown' }]
+    pity: [10, 30, 50], pityRewards: [{ id: 'p1', label: '진화 사탕 ×5', icon: 'candy' }, { id: 'p2', label: '오락실 티켓 ×10', icon: 'arcadeTicket' }, { id: 'p3', label: '신화 큐브 펫 확정!', icon: 'crown' }]
   },
   tileking: {
     id: 'tileking', ko: '펫 타일 킹', en: 'PET TILE KING', icon: 'tile', color: '#FF3D9C', bg: 'royal',
     desc: '겹겹이 쌓인 비스듬한 젤리 타일! 맨 위 타일을 탭해 7칸 트레이에 모으고 같은 타일 3개를 매치! 되돌리기·마법봉·섞기 3종 아이템!',
     counterKey: 'clears', counterKo: '클리어', rewardName: '진화 사탕',
-    pity: [10, 30, 50], pityRewards: [{ id: 'p1', label: '진화 사탕 ×5', icon: 'candy' }, { id: 'p2', label: '오락실 티켓 ×10', icon: 'ticket' }, { id: 'p3', label: '신화 큐브 펫 확정!', icon: 'crown' }]
+    pity: [10, 30, 50], pityRewards: [{ id: 'p1', label: '진화 사탕 ×5', icon: 'candy' }, { id: 'p2', label: '오락실 티켓 ×10', icon: 'arcadeTicket' }, { id: 'p3', label: '신화 큐브 펫 확정!', icon: 'crown' }]
   }
 };
 D.NEW_GAME_ORDER = ['bungeo', 'blockblast', 'arrow', 'potionsort', 'helix', 'tidy', 'tileking'];

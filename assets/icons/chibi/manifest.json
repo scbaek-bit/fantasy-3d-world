@@ -28,8 +28,8 @@
   "armor": 16,
   "files128": 48,
   "files256": 3,
-  "custom": 42,
-  "totalAll": 90
+  "custom": 73,
+  "totalAll": 121
  },
  "categories": {
   "melee": "근접 무기",
@@ -1034,11 +1034,11 @@
   }
  ],
  "customIcons": {
-  "count": 42,
-  "source": "AI-generated custom set (images CLI) in the exact style of this 48-icon pack, 2026-12-30 (v123 12종 + v129 arcade_machine 1종 + v130 HUD 7종 + v131 UI·아이템 22종)",
+  "count": 73,
+  "source": "AI-generated custom set (images CLI) in the exact style of this 48-icon pack, 2026-12-30 (v123 12종 + v129 arcade_machine 1종 + v130 HUD 7종 + v131 UI·아이템 22종) + v132 31종(mini8 8 · mini7 7 · sea-cafe8 8 · gear8 8)",
   "style": "flat vector chibi — bold clean black outlines, bright saturated colors, simple 2-tone cel-shading + 1 glossy highlight; 128x128 RGBA transparent PNG, content max dim 108px (84%) centered, corner alpha 0",
   "sizes": {
-   "128": "42/42 (all custom icons)"
+   "128": "73/73 (all custom icons)"
   },
   "files": "128/<id>.png",
   "contactSheet": "attachments/2026-12-30/v130-chibi-all12-grid.png",
@@ -1537,6 +1537,362 @@
     "bytes128": 13911,
     "roles": [
      "본게임 이벤트 칩(핫타임) · 핫타임 ×2"
+    ]
+   },
+   {
+    "id": "check_ok",
+    "ko": "체크",
+    "en": "Check Mark",
+    "category": "custom",
+    "file128": "128/check_ok.png",
+    "bytes128": 12350,
+    "roles": [
+     "완료·선택 체크 UI.icon(\"check\")",
+     "펫도쿠 영역 완료 ✓",
+     "천장 보상 완료 · 알 부화 장착 ✓"
+    ]
+   },
+   {
+    "id": "play_btn",
+    "ko": "재생 버튼",
+    "en": "Play Button",
+    "category": "custom",
+    "file128": "128/play_btn.png",
+    "bytes128": 14956,
+    "roles": [
+     "바로 플레이·스킵 ▶ UI.icon(\"play\")",
+     "오락실 허브 바로 플레이"
+    ]
+   },
+   {
+    "id": "next_arrow",
+    "ko": "다음 화살표",
+    "en": "Next Arrow",
+    "category": "custom",
+    "file128": "128/next_arrow.png",
+    "bytes128": 14405,
+    "roles": [
+     "다음 단계 이동 UI.icon(\"next\")",
+     "오락실 허브 스테이지 선택"
+    ]
+   },
+   {
+    "id": "timer_watch",
+    "ko": "스톱워치",
+    "en": "Stopwatch",
+    "category": "custom",
+    "file128": "128/timer_watch.png",
+    "bytes128": 18455,
+    "roles": [
+     "경과 시간 ⏱ UI.icon(\"timer\")",
+     "아쿠아 상단 태그"
+    ]
+   },
+   {
+    "id": "swap_arrows",
+    "ko": "교체 화살표",
+    "en": "Swap Arrows",
+    "category": "custom",
+    "file128": "128/swap_arrows.png",
+    "bytes128": 14959,
+    "roles": [
+     "교체·배치 스왑 UI.icon(\"swap\")",
+     "가방 변경 · 설정 캐릭터 변경 · 직업 변경"
+    ]
+   },
+   {
+    "id": "target_aim",
+    "ko": "과녁",
+    "en": "Target Aim",
+    "category": "custom",
+    "file128": "128/target_aim.png",
+    "bytes128": 23336,
+    "roles": [
+     "과녁·조준 UI.icon(\"target\")",
+     "모험가 사거리 · 기본 정렬"
+    ]
+   },
+   {
+    "id": "anger_mark",
+    "ko": "화남 표시",
+    "en": "Anger Mark",
+    "category": "custom",
+    "file128": "128/anger_mark.png",
+    "bytes128": 18477,
+    "roles": [
+     "카페 시비 걸기 버튼 UI.icon(\"anger\") (v131 빈칸 완치)"
+    ]
+   },
+   {
+    "id": "moon_night",
+    "ko": "밤 달",
+    "en": "Night Moon",
+    "category": "custom",
+    "file128": "128/moon_night.png",
+    "bytes128": 14687,
+    "roles": [
+     "상시 모드·달빛 UI.icon(\"moon\")",
+     "상점 energy 특성 · 하루 정산"
+    ]
+   },
+   {
+    "id": "users_party",
+    "ko": "파티 친구",
+    "en": "Party Friends",
+    "category": "custom",
+    "file128": "128/users_party.png",
+    "bytes128": 16552,
+    "roles": [
+     "사람·파티 UI.icon(\"users\"/\"party\")",
+     "상점 social 특성 · 아쿠아 실시간 방"
+    ]
+   },
+   {
+    "id": "fish_cute",
+    "ko": "귀여운 물고기",
+    "en": "Cute Fish",
+    "category": "custom",
+    "file128": "128/fish_cute.png",
+    "bytes128": 14847,
+    "roles": [
+     "물고기 UI.icon(\"fish\")",
+     "펫 아쿠아 먹방 대표 아이콘"
+    ]
+   },
+   {
+    "id": "gold_hammer",
+    "ko": "황금 망치",
+    "en": "Gold Hammer",
+    "category": "custom",
+    "file128": "128/gold_hammer.png",
+    "bytes128": 16964,
+    "roles": [
+     "강화 상점·두더지 대표 UI.icon(\"hammer\")",
+     "오락실 망치 계열"
+    ]
+   },
+   {
+    "id": "arrow_updown",
+    "ko": "상승·하락 화살표",
+    "en": "Up Down Arrows",
+    "category": "custom",
+    "file128": "128/arrow_updown.png",
+    "bytes128": 10920,
+    "roles": [
+     "시세 등락 ▲▼ UI.icon(\"arrow_updown\")"
+    ]
+   },
+   {
+    "id": "arrow_lr",
+    "ko": "좌우 화살표",
+    "en": "Left Right Arrows",
+    "category": "custom",
+    "file128": "128/arrow_lr.png",
+    "bytes128": 11359,
+    "roles": [
+     "헬릭스 조작 힌트 ◀▶ · 러시 이동 게이트 ↔ UI.icon(\"arrow_lr\")"
+    ]
+   },
+   {
+    "id": "home_plaza",
+    "ko": "광장 집",
+    "en": "Plaza Home",
+    "category": "custom",
+    "file128": "128/home_plaza.png",
+    "bytes128": 20969,
+    "roles": [
+     "홈·광장 UI.icon(\"home\")"
+    ]
+   },
+   {
+    "id": "sparkle_pop",
+    "ko": "반짝 반짝",
+    "en": "Sparkle Pop",
+    "category": "custom",
+    "file128": "128/sparkle_pop.png",
+    "bytes128": 15415,
+    "roles": [
+     "반짝 ✨ · 최적 장착 UI.icon(\"spark\"/\"sparkle\")",
+     "카페 완벽! 연출"
+    ]
+   },
+   {
+    "id": "pearl_shell",
+    "ko": "진주 조개",
+    "en": "Pearl Shell",
+    "category": "custom",
+    "file128": "128/pearl_shell.png",
+    "bytes128": 24009,
+    "roles": [
+     "아쿠아 테마 소품 · 진주 조개 보상"
+    ]
+   },
+   {
+    "id": "baby_octopus",
+    "ko": "아기 문어",
+    "en": "Baby Octopus",
+    "category": "custom",
+    "file128": "128/baby_octopus.png",
+    "bytes128": 20278,
+    "roles": [
+     "아쿠아 테마 소품"
+    ]
+   },
+   {
+    "id": "starfish_cute",
+    "ko": "불가사리",
+    "en": "Cute Starfish",
+    "category": "custom",
+    "file128": "128/starfish_cute.png",
+    "bytes128": 15039,
+    "roles": [
+     "아쿠아 테마 소품"
+    ]
+   },
+   {
+    "id": "coral_gem",
+    "ko": "산호 보석",
+    "en": "Coral Gem",
+    "category": "custom",
+    "file128": "128/coral_gem.png",
+    "bytes128": 23936,
+    "roles": [
+     "아쿠아 테마 아이콘·재화"
+    ]
+   },
+   {
+    "id": "cupcake_berry",
+    "ko": "딸기 컵케이크",
+    "en": "Berry Cupcake",
+    "category": "custom",
+    "file128": "128/cupcake_berry.png",
+    "bytes128": 20175,
+    "roles": [
+     "카페 디저트(케이크·머핀)",
+     "매치-3 컵케이크"
+    ]
+   },
+   {
+    "id": "donut_pink",
+    "ko": "핑크 도넛",
+    "en": "Pink Donut",
+    "category": "custom",
+    "file128": "128/donut_pink.png",
+    "bytes128": 23918,
+    "roles": [
+     "카페 디저트(도넛)",
+     "매치-3 도넛"
+    ]
+   },
+   {
+    "id": "icecream_cone",
+    "ko": "아이스크림 콘",
+    "en": "Ice Cream Cone",
+    "category": "custom",
+    "file128": "128/icecream_cone.png",
+    "bytes128": 13991,
+    "roles": [
+     "카페 메뉴 아이스크림"
+    ]
+   },
+   {
+    "id": "fishing_rod",
+    "ko": "낚싯대",
+    "en": "Fishing Rod",
+    "category": "custom",
+    "file128": "128/fishing_rod.png",
+    "bytes128": 12278,
+    "roles": [
+     "아쿠아·낚시 대표 아이콘"
+    ]
+   },
+   {
+    "id": "dragon_blade",
+    "ko": "드래곤 블레이드",
+    "en": "Dragon Blade",
+    "category": "custom",
+    "file128": "128/dragon_blade.png",
+    "bytes128": 16268,
+    "roles": [
+     "전사 전설의 검(_w2)",
+     "전설 장비 교환소"
+    ]
+   },
+   {
+    "id": "frost_spear",
+    "ko": "서리 창",
+    "en": "Frost Spear",
+    "category": "custom",
+    "file128": "128/frost_spear.png",
+    "bytes128": 11811,
+    "roles": [
+     "흑기사 전설 장비(_w2)"
+    ]
+   },
+   {
+    "id": "thunder_bow",
+    "ko": "천둥 활",
+    "en": "Thunder Bow",
+    "category": "custom",
+    "file128": "128/thunder_bow.png",
+    "bytes128": 13668,
+    "roles": [
+     "궁수 전설의 석궁(_w2)"
+    ]
+   },
+   {
+    "id": "phoenix_staff",
+    "ko": "불사조 지팡이",
+    "en": "Phoenix Staff",
+    "category": "custom",
+    "file128": "128/phoenix_staff.png",
+    "bytes128": 10105,
+    "roles": [
+     "마법사 전설의 봉(_w2)"
+    ]
+   },
+   {
+    "id": "emerald_shield",
+    "ko": "에메랄드 방패",
+    "en": "Emerald Shield",
+    "category": "custom",
+    "file128": "128/emerald_shield.png",
+    "bytes128": 19618,
+    "roles": [
+     "성기사 태양의 방패(_s1)"
+    ]
+   },
+   {
+    "id": "royal_crown_helm",
+    "ko": "왕관 투구",
+    "en": "Royal Crown Helm",
+    "category": "custom",
+    "file128": "128/royal_crown_helm.png",
+    "bytes128": 20976,
+    "roles": [
+     "상점·가방 상위 방어구"
+    ]
+   },
+   {
+    "id": "mana_elixir",
+    "ko": "마나 엘릭서",
+    "en": "Mana Elixir",
+    "category": "custom",
+    "file128": "128/mana_elixir.png",
+    "bytes128": 20132,
+    "roles": [
+     "상위 보조 장비·엘릭서"
+    ]
+   },
+   {
+    "id": "mythic_gem",
+    "ko": "신화 크리스탈",
+    "en": "Mythic Gem",
+    "category": "custom",
+    "file128": "128/mythic_gem.png",
+    "bytes128": 24374,
+    "roles": [
+     "마법사 별빛 수정(_s1)"
     ]
    }
   ]

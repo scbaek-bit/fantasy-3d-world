@@ -158,6 +158,8 @@ const CX_FURN_ART = {
 const CX_FB = { pet: CX_ART + 'customers/dog_happy.webp', cls: _V52_CLS_ART.knight, gear: CX_ART + 'survival-aqua/sword.webp', furn: CX_ART + 'extras/pillow.webp' };
 function cxGearArt(e){
   if (!e) return CX_FB.gear;
+  /* v132: 도감 장비 탭도 가방과 같은 1:1 치비 PNG (티어별 무기 · 클래스별 보조 장비) */
+  if (D.equipIcon) return 'assets/icons/chibi/128/' + D.equipIcon(e.id) + '.png?v=132';
   if (e.slot === 'shield') return CX_SHIELD_ART[(e.style === 'B' || /_s1$/.test(e.id || '')) ? 1 : 0];
   const arr = CX_GEAR_W[e.cls] || CX_GEAR_W.knight;
   const i = (e.style === 'C' || /_w2$/.test(e.id || '')) ? 2 : (e.style === 'B' || /_w1$/.test(e.id || '')) ? 1 : 0;

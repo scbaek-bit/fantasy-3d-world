@@ -396,7 +396,7 @@ D.PASS_REWARDS = (function(){
     const free = i % 5 === 0 ? { label: '뽑기권 +1', icon: 'ticket', act(){ D.game.arcade.tickets += 1; } } : i % 3 === 0 ? { label: '진화 사탕 +2', icon: 'candy', act(){ D.game.treats += 2; } } : { label: '코인 +80', icon: 'coin', act(){ D.game.coins += 80; } };
     const prem = i % 10 === 0 ? { label: '신화 알 (색 변종 확정!)', icon: 'egg', act(){ const pool = []; D.PET_KEYS.forEach(k => D.PET_COLOR_ORDER.forEach(c => { if (!D.variantOwned(k, c)) pool.push([k, c]); })); if (pool.length) { const [k, c] = pool[(Math.random() * pool.length) | 0]; D.grantPet(k, { color: c, allowDup: true }); } else D.game.evoGold = (D.game.evoGold || 0) + 2; } }
       : i % 5 === 0 ? { label: '황금 사탕 +1', icon: 'crown', act(){ D.game.evoGold = (D.game.evoGold || 0) + 1; } }
-      : i % 2 === 0 ? { label: '오락실 티켓 +3', icon: 'ticket', act(){ D.game.shop.tickets += 3; } }
+      : i % 2 === 0 ? { label: '오락실 티켓 +3', icon: 'arcade', act(){ D.game.shop.tickets += 3; } }
       : { label: '진화 사탕 +3', icon: 'candy', act(){ D.game.treats += 3; } };
     out.push({ tier: i, free, prem });
   }

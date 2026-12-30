@@ -347,10 +347,11 @@ UI.renderBag = function(){
     } catch (e) {}
   }
   /* v70(#52749): 가방 맨 위 낡은 철검 녹색 선 SVG → 3D 무기 아이콘 + 원터치 최적 장착 버튼 */
-  const BAG_WPN_3D = { sword: 'assets/icons/chibi/128/sword.png', axe: 'assets/icons/chibi/128/battle_axe.png', staff: 'assets/icons/chibi/128/magic_staff.png', dagger: 'assets/icons/chibi/128/dagger.png', bow: 'assets/icons/chibi/128/crossbow.png' };
-  /* 장착 무기 등급(rare/epic/legend/mythic)에 맞는 3D 등급 무기 아이콘 (p1-tiers: sword·wand·crossbow) */
-  const BAG_WPN_TIER = { sword: { rare: 'rare-sword', epic: 'epic-sword', legend: 'legendary-sword', mythic: 'mythic-sword' }, staff: { rare: 'rare-wand', epic: 'epic-wand', legend: 'legendary-wand', mythic: 'mythic-wand' }, bow: { rare: 'rare-crossbow', epic: 'epic-crossbow', legend: 'legendary-crossbow', mythic: 'mythic-crossbow' } };
-  let wpn3d = BAG_WPN_3D[hg && hg.icon] || BAG_WPN_3D.sword;
+  /* v132: 가방 모험가 헤더 무기 아이콘 — 장착 무기의 티어별 치비 아이콘 1:1 (D.equipIcon)로 통일.
+     v131까지는 hg.icon 5키 매핑이라 신규 7클래스(성기사·닌자·마녀·흑기사·드루이드·사제)가 엉뚱한 무기를 보여 줬다. */
+  const _hcls = (g.hero && g.hero.cls) || 'knight';
+  const _weq = (hg && hg.equipWeapon) || (_hcls + '_w0');
+  let wpn3d = 'assets/icons/chibi/128/' + (D.equipIcon ? D.equipIcon(_weq) : 'sword') + '.png?v=132';
   /* v124: 등급별 3D 무기 webp → 모험가 클래스 무기 치비 PNG 1종으로 통일 (그림체 100% 일치) */
   const heroHtml = hg ? '<div class="bag-sec"><h4>모험가 · 장비</h4><div class="bag-hero"><span class="bh-ico"><img class="bh-wpn-3d" src="' + wpn3d + '" alt="" draggable="false"></span><div class="bh-info"><b>' + hg.ko + ' <em>Lv.' + hg.gearLv + '</em></b><small>' + esc(hg.weapon) + ' · ATK <b>' + hg.atk + '</b>' + heroDeltaHtml + ' · 사거리 ' + hg.range + 'm</small></div><div class="bh-btns"><button type="button" class="v9-btn small solid" id="bagAutoEquipBtn">' + (UI.icon ? UI.icon('spark') : '') + '최적 장착</button><button type="button" class="v9-btn small" id="bagHeroBtn">' + (UI.icon ? UI.icon('swap') : '') + '변경</button></div></div></div>' : '';
   const a = g.arcade || {};
@@ -358,15 +359,15 @@ UI.renderBag = function(){
     '<div class="bag-sec"><h4>파티 (최대 3)</h4><div class="bag-party">' + partyHtml + '</div></div>' +
     '<div class="bag-sec"><h4>보유 친구 ' + g.captured.length + '마리</h4><div class="bag-pets">' + restHtml + '</div></div>' +
     '<div class="bag-sec"><h4>아이템</h4><div class="bag-items">' +
-      '<div class="bag-item">' + ICON.snack + '<b>간식</b><span>' + g.snacks + '</span></div>' +
+      '<div class="bag-item">' + (UI.icon ? UI.icon('snack') : ICON.snack) + '<b>간식</b><span>' + g.snacks + '</span></div>' +
       '<div class="bag-item">' + (UI.icon ? UI.icon('candy') : ICON.spark) + '<b>진화 사탕</b><span>' + g.treats + '</span></div>' +
       '<div class="bag-item">' + (UI.icon ? UI.icon('crown') : ICON.spark) + '<b>황금 진화 사탕</b><span>' + (g.evoGold || 0) + '</span></div>' +
-      D.DISH_ORDER.map(id => { const d = D.DISHES[id]; return '<div class="bag-item">' + (W.assetThumb ? '<img class="bag-thumb" src="' + W.assetThumb('dish:' + id) + '" alt="">' : '<i class="bag-dot" style="background:' + d.hex + '"></i>') + '<b>' + d.ko + '</b><span>' + (g.dishes[id] || 0) + '</span></div>'; }).join('') +
+      D.DISH_ORDER.map(id => { const d = D.DISHES[id]; const dc = { golden: 'burger_gold', moon: 'soup_bowl' }[id]; return '<div class="bag-item">' + (dc && UI.icon ? UI.icon(dc) : (W.assetThumb ? '<img class="bag-thumb" src="' + W.assetThumb('dish:' + id) + '" alt="">' : '<i class="bag-dot" style="background:' + d.hex + '"></i>')) + '<b>' + d.ko + '</b><span>' + (g.dishes[id] || 0) + '</span></div>'; }).join('') +
       '<div class="bag-item">' + (UI.icon ? UI.icon('ticket') : '') + '<b>뽑기권</b><span>' + (a.tickets || 0) + '</span></div>' +
       '<div class="bag-item">' + (UI.icon ? UI.icon('wave') : '') + '<b>버프 티켓</b><span>' + (a.buffTickets || 0) + '</span></div>' +
       '<div class="bag-item">' + (UI.icon ? UI.icon('aura') : '') + '<b>전설 오라 조각</b><span>' + (a.shards || 0) + '</span></div>' +
     '</div></div>' +
-    '<div class="bag-sec"><h4>결투장 트로피</h4><div class="bag-trophies">' + D.CUPS.map(c => '<div class="bag-trophy cup-' + c.id + (g.trophies[c.id] ? ' on' : '') + '"><i class="bag-trophy-ico"><img src="assets/icons/chibi/128/trophy.png?v=131" alt="" draggable="false"></i><b>' + c.ko + '</b><small>' + (g.trophies[c.id] ? '우승 ' + (g.cupsWon[c.id] || 1) + '회' : '미획득') + '</small></div>').join('') + '</div></div>';
+    '<div class="bag-sec"><h4>결투장 트로피</h4><div class="bag-trophies">' + D.CUPS.map(c => '<div class="bag-trophy cup-' + c.id + (g.trophies[c.id] ? ' on' : '') + '"><i class="bag-trophy-ico"><img src="assets/icons/chibi/128/trophy.png?v=132" alt="" draggable="false"></i><b>' + c.ko + '</b><small>' + (g.trophies[c.id] ? '우승 ' + (g.cupsWon[c.id] || 1) + '회' : '미획득') + '</small></div>').join('') + '</div></div>';
 };
 
 /* ------------------------------------------------------------------ 설정 모달 */

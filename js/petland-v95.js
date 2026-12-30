@@ -70,16 +70,48 @@ function patchVfxAssets(){
 
 /* ================================================================ 3) 장비 시스템 (#39837) */
 const EQ_RARY = { common: { ko: '일반', cls: 'r-common' }, rare: { ko: '희귀', cls: 'r-rare' }, epic: { ko: '영웅', cls: 'r-epic' }, legend: { ko: '전설', cls: 'r-legend' } };
+/* v132: 상위 티어 아이콘 — v124 이후 미사용이던 48팩 무기·방어구 + 신규 희귀/전설 8종을
+   가방 장비 카드 · 상점 장비 강화 · 도감 장비 탭에 1:1 매칭 (기본 w0·s0 은 클래스 기본 장비 그대로) */
+const WEAPON_TIER_KO = {
+  knight: ['단단한 롱소드', '드래곤 블레이드'], barbarian: ['전투 도끼', '전설의 할버드'], mage: ['얼음 수정 마법봉', '불사조 지팡이'],
+  rogue: ['곡도 단검', '전설의 레이피어'], ranger: ['긴 장궁', '천둥 활'], paladin: ['성스러운 철퇴', '전설의 도리깨'],
+  ninja: ['그림자 수리검', '연옥 바람총'], witch: ['번개 마법봉', '별빛 화염 지팡이'], blackknight: ['심연의 낫', '심연의 서리창'],
+  vampire: ['핏빛 팔보호대', '혈월 단검'], druid: ['대지의 창', '세계수 수정구'], cleric: ['축복의 마법봉', '천상의 성서']
+};
+const OFFHAND_NAMES = {
+  knight: ['나무 원형 방패', '강철 기사 투구'], barbarian: ['가죽 목제 방패', '룬 문양 방패'], mage: ['마력 수정', '별빛 수정'],
+  rogue: ['독묻은 단검', '그림자 보조검'], ranger: ['화살통', '바람의 망토'], paladin: ['성광 방패', '태양의 방패'],
+  ninja: ['보조 수리검', '월영 두건'], witch: ['마법 부적', '별빛 마도서'], blackknight: ['흑철 방패', '심연의 흉갑'],
+  vampire: ['혈석', '붉은 달 엘릭서'], druid: ['나뭇잎 관', '고대 숲의 띠'], cleric: ['기도서', '축복의 성서']
+};
+const EQUIP_ART = {
+  knight: ['sword', 'longsword', 'dragon_blade', 'round_shield', 'knight_helmet'],
+  barbarian: ['battle_axe', 'axe', 'halberd', 'round_shield', 'tower_shield'],
+  mage: ['magic_staff', 'ice_wand', 'phoenix_staff', 'crystal_orb', 'mythic_gem'],
+  rogue: ['dual_daggers', 'scimitar', 'rapier', 'throwing_knife', 'dagger'],
+  ranger: ['crossbow', 'longbow', 'thunder_bow', 'quiver_of_arrows', 'cape'],
+  paladin: ['warhammer', 'mace', 'flail', 'kite_shield', 'emerald_shield'],
+  ninja: ['katana', 'throwing_knife', 'blowgun', 'throwing_knife', 'cloak'],
+  witch: ['magic_wand', 'lightning_rod', 'fire_staff', 'amulet', 'spell_tome'],
+  blackknight: ['longsword', 'war_scythe', 'frost_spear', 'tower_shield', 'chest_plate_armor'],
+  vampire: ['gauntlets', 'bracers', 'dagger', 'magic_ring', 'mana_elixir'],
+  druid: ['magic_staff', 'spear', 'crystal_orb', 'guard_helmet', 'belt'],
+  cleric: ['spell_tome', 'magic_wand', 'spell_tome', 'spell_tome', 'spell_tome']
+};
+const EQUIP_ART_BY_ID = {};
+(() => { const keys = ['_w0', '_w1', '_w2', '_s0', '_s1']; Object.keys(EQUIP_ART).forEach(cls => { keys.forEach((k, i) => { EQUIP_ART_BY_ID[cls + k] = EQUIP_ART[cls][i]; }); }); })();
+D.EQUIP_ART = EQUIP_ART;
+D.equipIcon = function(id){ return EQUIP_ART_BY_ID[id] || 'sword'; };
 function mkWeapons(cls){
-  const C = D.HERO_CLASSES[cls];
+  const C = D.HERO_CLASSES[cls]; const tk = WEAPON_TIER_KO[cls] || ['단단한 무기', '전설의 무기'];
   return [
     { id: cls + '_w0', slot: 'weapon', cls, ko: C.weapon, rarity: 'common', style: 'A', tier: 1, atk: 0, def: 0, hp: 0, spd: 0, cost: 0, desc: '처음부터 들고 있는 기본 무기' },
-    { id: cls + '_w1', slot: 'weapon', cls, ko: '단단한 ' + C.weapon.replace(/^.*?(석궁|검|도끼|봉|단검|활)$/, '$1'), rarity: 'rare', style: 'B', tier: 3, atk: 6, def: 0, hp: 0, spd: 0, cost: 120, desc: '강화된 손잡이와 빛나는 날 — 공격 +6' },
-    { id: cls + '_w2', slot: 'weapon', cls, ko: '전설의 ' + C.weapon.replace(/^.*?(석궁|검|도끼|봉|단검|활)$/, '$1'), rarity: 'legend', style: 'C', tier: 6, atk: 15, def: 2, hp: 10, spd: 2, cost: 320, desc: '황금빛 룬이 타오르는 전설 장비 — 공격 +15' }
+    { id: cls + '_w1', slot: 'weapon', cls, ko: tk[0], rarity: 'rare', style: 'B', tier: 3, atk: 6, def: 0, hp: 0, spd: 0, cost: 120, desc: '강화된 손잡이와 빛나는 날 — 공격 +6' },
+    { id: cls + '_w2', slot: 'weapon', cls, ko: tk[1], rarity: 'legend', style: 'C', tier: 6, atk: 15, def: 2, hp: 10, spd: 2, cost: 320, desc: '황금빛 룬이 타오르는 전설 장비 — 공격 +15' }
   ];
 }
 function mkOffhand(cls){
-  const names = { knight: ['나무 원형 방패', '강철 기사 방패'], barbarian: ['가죽 목제 방패', '룬 문양 방패'], mage: ['마력 수정', '별빛 수정'], rogue: ['독묻은 단검', '그림자 보조검'], ranger: ['화살통', '바람의 화살통'], paladin: ['성광 방패', '태양의 방패'], ninja: ['보조 수리검', '월영 수리검'], witch: ['마법 부적', '별빛 마도서'], blackknight: ['흑철 방패', '심연의 방패'], vampire: ['혈석', '붉은 달 혈석'], druid: ['나뭇잎 부적', '고대 숲의 토템'], cleric: ['기도서', '축복의 성서'] };
+  const names = OFFHAND_NAMES;
   const arr = names[cls] || names.knight;
   return [
     { id: cls + '_s0', slot: 'shield', cls, ko: arr[0], rarity: 'common', style: 'A', tier: 1, atk: 0, def: 4, hp: 10, spd: 0, cost: 0, desc: '방어 +4 · 체력 +10' },
@@ -313,7 +345,7 @@ W.heroGear = function(){
 /* ---------------- 가방 UI: 장비 탭 ---------------- */
 /* v65(#52187): 가방 탭에 3D 아이콘 — 소지품=가방 토큰 · 장비=검 (장비 창은 가방 아이콘 안으로 통합) */
 const _bagTabIco = (kind) => kind === 'equip'
-  ? '<img class="bag-tab-ico" src="assets/icons/chibi/128/sword.png?v=131" alt="" draggable="false">'
+  ? '<img class="bag-tab-ico" src="assets/icons/chibi/128/sword.png?v=132" alt="" draggable="false">'
   : '<img class="bag-tab-ico" src="assets/ui/hud-icons/hud-bag-128.webp" alt="" draggable="false">';
 const _bagTabsHtml = (active) => '<div class="bag-tabs"><button type="button" class="bag-tab' + (active !== 'equip' ? ' on' : '') + '" data-bag-tab="items">' + _bagTabIco('items') + '소지품</button><button type="button" class="bag-tab' + (active === 'equip' ? ' on' : '') + '" data-bag-tab="equip">' + _bagTabIco('equip') + '장비</button></div>';
 UI._bagTab = 'items';
@@ -331,7 +363,7 @@ UI.renderBag = function(){
 function armorCard(){
   const st = W.equipState(); const on = st.armorOn;
   return '<div class="eq-card r-common armor' + (on ? ' equipped' : '') + '" data-eq-card="armor">' +
-    '<span class="eq-thumb"><img class="chibi-eq-ic" src="assets/icons/chibi/128/leather_armor.png?v=131" alt="" draggable="false"></span>' +
+    '<span class="eq-thumb"><img class="chibi-eq-ic" src="assets/icons/chibi/128/leather_armor.png?v=132" alt="" draggable="false"></span>' +
     '<div class="eq-info"><b>여행자 튜닉</b><span class="eq-rar r-common">기본 갑옷</span>' +
     '<small><span class="eq-delta">' + (on ? '방어 +6 · 체력 +20' : '해제됨 · 가벼운 기본 옷 차림') + '</span></small>' +
     '<small>' + (on ? '몸을 지키는 가벼운 천 갑옷' : '갑옷을 벗고 가볍게 — 3D 모델도 기본 옷으로 바뀌어요') + '</small></div>' +
@@ -342,9 +374,8 @@ function equipHtml(){
   const items = D.EQUIPS.filter(e => e.cls === cls);
   const card = (e) => {
     const eq = st.equip[e.slot] === e.id; const owned = st.owned(e.id); const lv = D.equipLv(e.id); const R = EQ_RARY[e.rarity] || EQ_RARY.common;
-    const _CW = { knight: 'sword', barbarian: 'battle_axe', mage: 'magic_staff', rogue: 'dual_daggers', ranger: 'crossbow', paladin: 'warhammer', ninja: 'katana', witch: 'magic_wand', blackknight: 'longsword', vampire: 'dagger', druid: 'magic_staff', cleric: 'spell_tome' };
-    const _CS = { knight: 'round_shield', paladin: 'kite_shield', blackknight: 'tower_shield' };
-    const thumb = 'assets/icons/chibi/128/' + (e.slot === 'weapon' ? (_CW[e.cls] || 'sword') : e.slot === 'shield' ? (_CS[e.cls] || 'round_shield') : 'leather_armor') + '.png?v=131';
+    /* v132: 슬롯·티어별 1:1 치비 아이콘 (D.equipIcon) — 보조 9클래스가 전부 round_shield 로 뜨던 오류 완치 */
+    const thumb = 'assets/icons/chibi/128/' + (e.slot === 'weapon' || e.slot === 'shield' ? D.equipIcon(e.id) : 'leather_armor') + '.png?v=132';
     const b = D.equipBonus(e.id);
     const deltas = [];
     if (b.atk) deltas.push('공격 +' + b.atk);
@@ -375,7 +406,7 @@ function equipHtml(){
     '</div>' +
     '<div class="eq-section"><h5>' + (UI.icon ? UI.icon('armor') : '') + '갑옷 <em>벗으면 가벼운 기본 옷 차림으로 바뀌어요</em></h5><div class="eq-grid">' + armorCard() + '</div></div>' +
     '<div class="eq-section"><h5>' + (UI.icon ? UI.icon('sword') : '') + '무기 <em>해제하면 기본 공격력의 40%로 싸워요</em></h5><div class="eq-grid">' + items.filter(e => e.slot === 'weapon').map(card).join('') + '</div></div>' +
-    '<div class="eq-section"><h5>' + (UI.icon ? UI.icon('shield') : '') + '보조 장비 · 방패 <em>방어와 체력을 올려요</em></h5><div class="eq-grid">' + items.filter(e => e.slot === 'shield').map(card).join('') + '</div></div>' +
+    '<div class="eq-section"><h5><img class="chibi-eq-ic eq-h-ic" src="assets/icons/chibi/128/royal_crown_helm.png?v=132" alt="" draggable="false">보조 장비 <em>방패·투구·부적으로 방어와 체력을 올려요</em></h5><div class="eq-grid">' + items.filter(e => e.slot === 'shield').map(card).join('') + '</div></div>' +
     '<div class="eq-foot"><span class="eq-stat" style="flex:1;display:flex;justify-content:center;gap:6px;align-items:center">' + (UI.icon ? UI.icon('coin') : '') + '보유 코인 <b>' + (g.coins || 0) + '</b></span></div>';
 }
 /* v70(#52749): 가방 모달 안에서 바로 보이는 결과 토스트 — 전역 토스트(#toastLayer)는 모달 열림 시 숨김·#hud 스택 아래라 모달 안에 직접 띄운다 */

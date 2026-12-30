@@ -19,7 +19,7 @@ D.NEW_GAME_DEFS.tetris = {
   counterKey: 'clears', counterKo: '클리어', rewardName: '진화 사탕',
   pity: [10, 30, 50], pityRewards: [
     { id: 'p1', label: '진화 사탕 ×5', icon: 'candy' },
-    { id: 'p2', label: '오락실 티켓 ×10', icon: 'ticket' },
+    { id: 'p2', label: '오락실 티켓 ×10', icon: 'arcadeTicket' },
     { id: 'p3', label: '신화 큐브 펫 확정!', icon: 'crown' }
   ]
 };
