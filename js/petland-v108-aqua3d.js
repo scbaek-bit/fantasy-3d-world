@@ -1106,6 +1106,12 @@ function swimTilt(ent, vx, vy, dt, opt){
   if (ent.bank) { const sw = 0.035 + (opt.boost ? 0.03 : 0); const t0 = opt.t != null ? opt.t : 0, ph = ent.phase || 0; ent.bank.rotation.z = Math.sin(t0 * (opt.boost ? 5.2 : 1.9) + ph) * sw; ent.bank.rotation.x = Math.sin(t0 * 1.35 + ph * 1.7) * 0.02; }
   return spd;
 }
+/* v127: 플레이어 3D 메시 스케일 벡터 — 먹방 puff(입 오물오물) + 성장 탄성 팝(popF)을 한 자리에서 곱한다.
+   popF=1 이면 기존과 동일, popF>1 이면 3D 물고기가 실제로 커졌다가 탄성으로 돌아온다 (v106 aqGrowPopFactor 와 1:1) */
+function fishScaleVec(len, puff, popF){
+  const k = (popF > 0) ? popF : 1;
+  return [len * k, len * (1 + puff * 0.11) * k, len * (1 - puff * 0.06) * k];
+}
 const _swimTmp = { yaw: 0, pitch: 0, bankRoll: 0, bank: null, phase: 0 };
 function frame(dt){
   const G = A3.G; if (!G || !A3.active) return;
@@ -1137,9 +1143,9 @@ function frame(dt){
   /* v60(#51274): 성장 연동 확장 줌아웃 — 플레이어가 커질수록(G.size 77 → 136.5) 수조 천장(SURF_Y 15.5)을 함께 활용해
      viewH 상한을 18.25 → 23.25 world(+27%) 로 넓힌다. 2D 이름표(aqScreen)와 1:1 정합을 위해 확장 배율은 G.scale 에
      되반영하고, 카메라는 수면 천장(SURF_Y-0.30)·해저 바닥(BED_Y+0.15) 클램프 안에서만 움직인다(수면 위로 절대 안 올라감). */
+  const TANK_TOP = SURF_Y - 0.30, TANK_BOT = BED_Y + 0.15, TANK_H = TANK_TOP - TANK_BOT;
   const _gzP = Math.max(0, Math.min(1, ((G.size || 0) - GROW_ZOOM_START) / (GROW_ZOOM_END - GROW_ZOOM_START)));
   const _gzEase = _gzP * _gzP * (3 - 2 * _gzP);
-  const TANK_TOP = SURF_Y - 0.30, TANK_BOT = BED_Y + 0.15, TANK_H = TANK_TOP - TANK_BOT;
   const growZoom = 1 + (TANK_H / VIEW_H_BASE - 1) * _gzEase;   /* 1 → 1.274 */
   const growOn = (G.autoZoom == null) && growZoom > 1.0005; /* v92(#54991): v106 autoZoom(하한 0.22×) × 수동 zoomMul 이 이미 G.scale 에 반영 → 성장 확장 줌아웃 이중 적용 금지 */
   if (growOn) {
@@ -1149,7 +1155,8 @@ function frame(dt){
   /* v50(#48547): 고레벨(200cm+)에서도 시야가 수면 위 하늘·해저 밖 남색을 절대 비추지 못하게 강제 클램프 */
   let viewHpx = ah / Math.max(0.05, scale);
   let viewH = viewHpx * S;
-  const maxViewH = AWH * S;   /* v111(#57334): 바다 높이(100 world = 10000 logical px) — 수조 밖은 비추지 않는다 */
+  /* v127(#58549): 최소 축소(최대 시야)에서도 해저 바닥이 항상 하단 FLOOR_LOOK 만큼 보이게 — 상한을 (수조 높이)/(1-FLOOR_LOOK) 로 확장(v106 AQ_VIEW_MAX_LOG 와 1:1) */
+  const maxViewH = (V106 && V106.aquaRel && V106.aquaRel.viewMaxW) ? V106.aquaRel.viewMaxW : (TANK_H / (1 - FLOOR_LOOK));
   if (viewH > maxViewH) { viewH = maxViewH; viewHpx = viewH / S; }
   const fovRad = 38 * Math.PI / 180;
   const H = (viewH * Math.cos(CAM_PITCH)) / (2 * Math.tan(fovRad / 2));   /* z=0 평면까지의 거리 */
@@ -1158,7 +1165,8 @@ function frame(dt){
   {
     /* v116(#58484·#58546): 하단 여유 FLOOR_LOOK — 카메라 중심이 수조 바닥 아래로 viewH×0.16 더 내려가 해저 모래가 화면 하단에 보인다 (v106 aqCamLimits 와 1:1) */
     const half = viewH / 2; const loY = TANK_BOT + half - viewH * FLOOR_LOOK, hiY = TANK_TOP - half;
-    const ncy = loY > hiY ? (TANK_TOP + TANK_BOT) / 2 : Math.max(loY, Math.min(hiY, cy));
+    /* v127(#58549): 최대 시야에서 loY≈hiY — 부동소수점으로 loY>hiY 가 되어도 (TANK_TOP+TANK_BOT)/2 가 아니라 두 한계의 중간으로 */
+    const ncy = loY > hiY ? (loY + hiY) / 2 : Math.max(loY, Math.min(hiY, cy));
     if (growOn) {
       /* 확장 시야: 천장/바닥 클램프된 중심을 2D 레이어(G.camY)에도 되돌려 이름표·화면 좌표를 1:1 유지 */
       if (Math.abs(ncy - cy) > 0.0005) { try { G.camY = AWH / 2 - ncy / S; } catch (e) {} }
@@ -1311,7 +1319,12 @@ function frame(dt){
   if (pe) {
     const len = fishLenOf(pSizePx * ((pe.tpl && pe.tpl.visK) || 1)); /* v50: 판정 크기(size)와 1:1 — 종별 몸집 보정 visK 적용 · v115: 단일 함수 fishLenOf */
     const puff = Math.sin(Math.PI * Math.min(1, Math.max(0, (A3.chewT || 0) / 0.42)));
-    pe.root.scale.set(len, len * (1 + puff * 0.11), len * (1 - puff * 0.06));
+    /* v127(#58565): 포식 성장 scale 팝 — v106 aqGrowPopFactor 를 그대로 곱해 3D 메시가 탄성 있게 확대됐다 복원 */
+    let _popF = 1;
+    try { if (V106 && V106.aquaRel && V106.aquaRel.growPopFactor) _popF = V106.aquaRel.growPopFactor(G.growPopAmp || 0, G.growPopT || 0); } catch (e) {}
+    A3.growPopF = _popF;
+    const _sv = fishScaleVec(len, puff, _popF);
+    pe.root.scale.set(_sv[0], _sv[1], _sv[2]);
     const wx = W2X(p.x), wy = W2Y(p.y);
     pe.root.position.set(wx, wy + Math.sin(t * 2.4) * 0.05, 0);
     const spd = Math.hypot(p.vx, p.vy);
@@ -1701,7 +1714,7 @@ function status(){
     ents: { player: !!pe, foods: A3.foodEnts ? A3.foodEnts.size : 0, specials: (A3.specialPool || []).filter(s => s.g && s.g.visible).length, rivals: (A3.rivalEnts || []).filter(r => r && r.ent && r.ent.root.visible).length, friends: A3.friendEnts ? A3.friendEnts.size : 0, school: (A3.school || []).length },
     school: (A3.school || []).length, godRays: A3.rays ? A3.rays.length : 0, caustics: A3.caustics ? A3.caustics.length : 0, kelps: A3.kelps ? A3.kelps.length : 0, reefObjects: A3.occluders ? A3.occluders.length : 0, hideSpots: A3.hideSpots ? A3.hideSpots.length : 0,
     player: pe ? { expr: A3.chewT > 0 ? 'chew' : 'normal', mood: 'normal', clip: pe.cur, yaw: +pe.yaw.toFixed(2), bank: +pe.bankRoll.toFixed(2), eyes: 'glb-iris', scale: +pe.root.scale.x.toFixed(3), art: A3.playerArt, species: A3.playerSpecies || null, variant: A3.playerVariant || null, file: pe.tpl ? pe.tpl.key : null, halo: !!(A3.skinSprite && A3.skinSprite.visible), haloOp: A3.skinSprite && A3.skinSprite.material ? +A3.skinSprite.material.opacity.toFixed(2) : null } : null,
-    scared: A3.scared || 0, predators: A3.predators || 0, hidden: !!A3.hidden, hideId: (A3.G && A3.G.hideId) || null, coverCount: A3.coverCount || 0, coverBuild: A3.coverBuild || null, playerRing: false /* v75(#53507): 발광 링 제거 */, waterSurface: !!A3.surface, boat: !!A3.boat, whale: !!A3.whale,
+    scared: A3.scared || 0, predators: A3.predators || 0, hidden: !!A3.hidden, hiddenOpacity: HIDDEN_OPACITY, growPopF: +(A3.growPopF || 1).toFixed(4), hideId: (A3.G && A3.G.hideId) || null, coverCount: A3.coverCount || 0, coverBuild: A3.coverBuild || null, playerRing: false /* v75(#53507): 발광 링 제거 */, waterSurface: !!A3.surface, boat: !!A3.boat, whale: !!A3.whale,
     eyeTex: [],
     expression: 'normal', skin: (A3.G && A3.G.aquaSkin) || null, rare: (A3.G && A3.G.rareN) || 0, frenzyAmt: +(A3.fzAmt || 0).toFixed(2), fzErr: A3.fzErr || null, light: (A3.sun ? { sun: A3.sun.color.getHexString(), sunI: +A3.sun.intensity.toFixed(2), fog: (A3.scene && A3.scene.fog) ? A3.scene.fog.color.getHexString() : null, bg: (A3.scene && A3.scene.background && A3.scene.background.getHexString) ? A3.scene.background.getHexString() : null } : null),
     render: A3.renderInfo || null, dprMul: +(A3.perf ? A3.perf.dprMul : 1).toFixed(2), webglDead: !!A3.webglDead,
@@ -1741,7 +1754,10 @@ V108.aquaDebug = {
   coverGeo(kind, gap){ try { const acc = { pos: [], nor: [], col: [], idx: [] }; if (kind === 'wreck') buildWreckGeo(acc, gap == null ? 5.0 : gap); else if (kind === 'plank') buildPlankGeo(acc, gap == null ? 3.5 : gap); else buildCrateGeo(acc, gap == null ? 4.0 : gap); let bad = 0, mn = 1e9, mx = -1e9, frontBlock = 0, maxFrontZ = -9, maxBandY = -9, fp = []; for (let i = 0; i < acc.pos.length; i += 3) { const x = acc.pos[i], y = acc.pos[i + 1], z = acc.pos[i + 2]; if (!isFinite(x) || !isFinite(y) || !isFinite(z)) bad++; if (x < mn) mn = x; if (x > mx) mx = x; if (y > -0.34 && y < 0.60) { if (z > maxFrontZ) maxFrontZ = z; if (z > 0.36) { frontBlock++; if (y > maxBandY) maxBandY = y; if (fp.length < 4) fp.push([+x.toFixed(2), +y.toFixed(2), +z.toFixed(2)]); } } } return { kind: kind, verts: acc.pos.length / 3, tris: acc.idx.length / 3, bad: bad, min: +mn.toFixed(2), max: +mx.toFixed(2), cols: acc.col.length / 3, frontBlock: frontBlock, maxFrontZ: +maxFrontZ.toFixed(2), fp: fp }; } catch (e) { return { err: String(e) }; } },
   /* v116(Audit2 #1): 친구 관계 링 경로 단위 검증 — trackMat 참조 없이 세션 재질에 등록되는지 */
   testFriendRing(){ try { const sc = new THREE.Scene(); const og = A3.sessionGeo, om = A3.sessionMats; A3.sessionGeo = []; A3.sessionMats = []; let ring = null, err = null; try { ring = mkFriendRing(sc, 1.25, -0.5); } catch (e) { err = String(e && e.message || e); } const out = { err: err, ok: !!ring, color: ring && ring.material ? '#' + ring.material.color.getHexString() : null, opacity: ring && ring.material ? ring.material.opacity : null, transparent: !!(ring && ring.material && ring.material.transparent), inScene: !!(ring && ring.parent === sc), geos: A3.sessionGeo.length, mats: A3.sessionMats.length, doubleSide: !!(ring && ring.material && ring.material.side === THREE.DoubleSide) }; try { if (ring && ring.geometry) ring.geometry.dispose(); if (ring && ring.material) ring.material.dispose(); } catch (e2) {} A3.sessionGeo = og; A3.sessionMats = om; return out; } catch (e) { return { err: String(e && e.message || e) }; } },
-  pruneRivalEnts(n){ return pruneRivalEnts(n); }, rivalEntsLen(){ return A3.rivalEnts ? A3.rivalEnts.length : 0; }, hiddenOpacity(){ return HIDDEN_OPACITY; }, floorLook(){ return FLOOR_LOOK; },
+  pruneRivalEnts(n){ return pruneRivalEnts(n); }, rivalEntsLen(){ return A3.rivalEnts ? A3.rivalEnts.length : 0; }, hiddenOpacity(){ return HIDDEN_OPACITY; }, floorLook(){ return FLOOR_LOOK; }, fishScaleVec: fishScaleVec,
+  /* v127: 3D 카메라 시야 상한·바닥 클램프 단일 검증 — v106 AQ_VIEW_MAX_LOG 와 1:1 */
+  viewMaxW(){ return (SURF_Y - 0.30 - (BED_Y + 0.15)) / (1 - FLOOR_LOOK); },
+  camClamp(vh, cy){ const top = SURF_Y - 0.30, bot = BED_Y + 0.15, half = vh / 2; const lo = bot + half - vh * FLOOR_LOOK, hi = top - half; const y = lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, cy)); return { lo: lo, hi: hi, y: y, fixed: lo > hi, span: Math.abs(hi - lo) }; },
   /* v115·v116: buildCovers 전체 경로 단위 검증 — Three 씬에 전 은신처(v116 58곳)가 오류 없이 추가되는지 */
   testBuildCovers(){ try { const sc = new THREE.Scene(); const geos = [], mats = [], reefs = []; const covs = (V106 && V106.aquaRel && V106.aquaRel.covers) ? V106.aquaRel.covers() : []; const n = buildCovers(sc, covs, (g) => { geos.push(g); return g; }, (m) => { mats.push(m); return m; }, (name) => { reefs.push(name); return null; }); let meshes = 0, tris = 0, bad = 0; sc.traverse(o => { if (o.isMesh) { meshes++; const g = o.geometry; tris += g.index ? g.index.count / 3 : g.attributes.position.count / 3; const pa = g.attributes.position; for (let i = 0; i < Math.min(pa.count, 400); i++) if (!isFinite(pa.getX(i)) || !isFinite(pa.getY(i)) || !isFinite(pa.getZ(i))) bad++; } }); geos.forEach(g => { try { g.dispose(); } catch (e) {} }); mats.forEach(m => { try { m.dispose(); } catch (e) {} }); return { coverCount: n, meshes: meshes, tris: Math.round(tris), reefs: reefs.length, reefKinds: Array.from(new Set(reefs)), bad: bad }; } catch (e) { return { err: String(e && e.stack || e) }; } },
   fishLenOf(effPx){ return fishLenOf(effPx); },

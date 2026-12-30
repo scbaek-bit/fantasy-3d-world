@@ -313,7 +313,7 @@ W.heroGear = function(){
 /* ---------------- 가방 UI: 장비 탭 ---------------- */
 /* v65(#52187): 가방 탭에 3D 아이콘 — 소지품=가방 토큰 · 장비=검 (장비 창은 가방 아이콘 안으로 통합) */
 const _bagTabIco = (kind) => kind === 'equip'
-  ? '<img class="bag-tab-ico" src="assets/icons/chibi/128/sword.png?v=126" alt="" draggable="false">'
+  ? '<img class="bag-tab-ico" src="assets/icons/chibi/128/sword.png?v=127" alt="" draggable="false">'
   : '<img class="bag-tab-ico" src="assets/ui/hud-icons/hud-bag-128.webp" alt="" draggable="false">';
 const _bagTabsHtml = (active) => '<div class="bag-tabs"><button type="button" class="bag-tab' + (active !== 'equip' ? ' on' : '') + '" data-bag-tab="items">' + _bagTabIco('items') + '소지품</button><button type="button" class="bag-tab' + (active === 'equip' ? ' on' : '') + '" data-bag-tab="equip">' + _bagTabIco('equip') + '장비</button></div>';
 UI._bagTab = 'items';
@@ -331,7 +331,7 @@ UI.renderBag = function(){
 function armorCard(){
   const st = W.equipState(); const on = st.armorOn;
   return '<div class="eq-card r-common armor' + (on ? ' equipped' : '') + '" data-eq-card="armor">' +
-    '<span class="eq-thumb"><img class="chibi-eq-ic" src="assets/icons/chibi/128/leather_armor.png?v=126" alt="" draggable="false"></span>' +
+    '<span class="eq-thumb"><img class="chibi-eq-ic" src="assets/icons/chibi/128/leather_armor.png?v=127" alt="" draggable="false"></span>' +
     '<div class="eq-info"><b>여행자 튜닉</b><span class="eq-rar r-common">기본 갑옷</span>' +
     '<small><span class="eq-delta">' + (on ? '방어 +6 · 체력 +20' : '해제됨 · 가벼운 기본 옷 차림') + '</span></small>' +
     '<small>' + (on ? '몸을 지키는 가벼운 천 갑옷' : '갑옷을 벗고 가볍게 — 3D 모델도 기본 옷으로 바뀌어요') + '</small></div>' +
@@ -344,7 +344,7 @@ function equipHtml(){
     const eq = st.equip[e.slot] === e.id; const owned = st.owned(e.id); const lv = D.equipLv(e.id); const R = EQ_RARY[e.rarity] || EQ_RARY.common;
     const _CW = { knight: 'sword', barbarian: 'battle_axe', mage: 'magic_staff', rogue: 'dual_daggers', ranger: 'crossbow', paladin: 'warhammer', ninja: 'katana', witch: 'magic_wand', blackknight: 'longsword', vampire: 'dagger', druid: 'magic_staff', cleric: 'spell_tome' };
     const _CS = { knight: 'round_shield', paladin: 'kite_shield', blackknight: 'tower_shield' };
-    const thumb = 'assets/icons/chibi/128/' + (e.slot === 'weapon' ? (_CW[e.cls] || 'sword') : e.slot === 'shield' ? (_CS[e.cls] || 'round_shield') : 'leather_armor') + '.png?v=126';
+    const thumb = 'assets/icons/chibi/128/' + (e.slot === 'weapon' ? (_CW[e.cls] || 'sword') : e.slot === 'shield' ? (_CS[e.cls] || 'round_shield') : 'leather_armor') + '.png?v=127';
     const b = D.equipBonus(e.id);
     const deltas = [];
     if (b.atk) deltas.push('공격 +' + b.atk);
@@ -388,6 +388,13 @@ function bagToast(text){
     clearTimeout(el._t); el._t = setTimeout(() => { el.classList.remove('on'); }, 4000);
   } catch (e) {}
 }
+/* v127: 장비 교체 즉시 스탯 변화(+N / -N) — ATK · DEF · HP · SPD */
+function eqDeltaText(b0, a0){
+  b0 = b0 || {}; a0 = a0 || {}; const p = [];
+  const s = function(lab, k, digits){ const raw = (a0[k] || 0) - (b0[k] || 0); const d = digits ? Math.round(raw * 100) / 100 : Math.round(raw); if (!d) return; const v = digits ? Math.abs(d).toFixed(digits) : String(Math.abs(d)); p.push(lab + ' ' + (d > 0 ? '+' : '-') + v); };
+  s('ATK', 'atk'); s('DEF', 'def'); s('HP', 'hp'); s('SPD', 'spd', 2);
+  return p.join(' · ');
+}
 document.addEventListener('click', (e) => {
   const t = e.target; if (!t || !t.closest) return;
   const tab = t.closest('[data-bag-tab]'); if (tab) { UI._bagTab = tab.getAttribute('data-bag-tab') === 'equip' ? 'equip' : 'items'; try { Sfx().uiSelect && Sfx().uiSelect(); } catch (er) {} UI.renderBag(); return; }
@@ -404,15 +411,16 @@ document.addEventListener('click', (e) => {
   if (t.closest('[data-eq-alloff]')) { const r = W.unequipAll(); if (r && r.ok) UI.toast('장비 전체 해제! 무기·보조 장비·갑옷을 벗었어요 (ATK ' + r.stats.atk + ' · DEF ' + r.stats.def + ')', 'good'); UI.renderBag(); UI.refreshHud && UI.refreshHud(); return; }
   const tg = t.closest('[data-eq-toggle]'); if (tg) {
     const id = tg.getAttribute('data-eq-toggle'); const st = W.equipState(); const e = D.EQUIPS_BY_ID[id];
-    if (e.slot === 'armor') { const on = !st.armorOn; const r = W.setArmorOn(on); if (r && r.ok) UI.toast(on ? '여행자 튜닉 착용! 방어 ' + r.stats.def : '갑옷 해제 · 가벼운 기본 옷 차림 (방어 ' + r.stats.def + ')', 'good'); UI.renderBag(); UI.refreshHud && UI.refreshHud(); return; }
+    const b0 = Object.assign({}, st.stats);
+    if (e.slot === 'armor') { const on = !st.armorOn; const r = W.setArmorOn(on); if (r && r.ok) { const dd = eqDeltaText(b0, r.stats); UI.toast((on ? '여행자 튜닉 착용! 방어 ' + r.stats.def : '갑옷 해제 · 가벼운 기본 옷 차림 (방어 ' + r.stats.def + ')') + (dd ? ' · ' + dd : ''), 'good'); } UI.renderBag(); UI.refreshHud && UI.refreshHud(); return; }
     const wasOn = st.equip[e.slot] === id;
     const r = wasOn ? W.unequipItem(e.slot) : W.equipItem(id);
-    if (r && r.ok) { UI.toast(wasOn ? (e.slot === 'weapon' ? e.ko + ' 해제 · 맨손 (ATK ' + r.stats.atk + ')' : e.ko + ' 해제 · 왼손 비움 (방어 ' + r.stats.def + ')') : e.ko + ' 장착! ATK ' + r.stats.atk, 'good'); } else if (r && r.reason === 'locked') UI.toast('먼저 구매해야 해요 (코인 ' + e.cost + ')', 'warn');
+    if (r && r.ok) { const dd = eqDeltaText(b0, r.stats); UI.toast((wasOn ? (e.slot === 'weapon' ? e.ko + ' 해제 · 맨손 (ATK ' + r.stats.atk + ')' : e.ko + ' 해제 · 왼손 비움 (방어 ' + r.stats.def + ')') : e.ko + ' 장착! ATK ' + r.stats.atk) + (dd ? ' · ' + dd : ''), 'good'); } else if (r && r.reason === 'locked') UI.toast('먼저 구매해야 해요 (코인 ' + e.cost + ')', 'warn');
     UI.renderBag(); UI.refreshHud && UI.refreshHud(); return;
   }
   const arTg = t.closest('[data-armor-toggle]'); if (arTg) {
-    const st = W.equipState(); const on = !st.armorOn; const r = W.setArmorOn(on);
-    if (r && r.ok) UI.toast(on ? '여행자 튜닉 착용! 방어 ' + r.stats.def : '갑옷 해제 · 가벼운 기본 옷 차림 (방어 ' + r.stats.def + ')', 'good');
+    const st = W.equipState(); const on = !st.armorOn; const b0 = Object.assign({}, st.stats); const r = W.setArmorOn(on);
+    if (r && r.ok) { const dd = eqDeltaText(b0, r.stats); UI.toast((on ? '여행자 튜닉 착용! 방어 ' + r.stats.def : '갑옷 해제 · 가벼운 기본 옷 차림 (방어 ' + r.stats.def + ')') + (dd ? ' · ' + dd : ''), 'good'); }
     UI.renderBag(); UI.refreshHud && UI.refreshHud(); return;
   }
   const by = t.closest('[data-eq-buy]'); if (by) {

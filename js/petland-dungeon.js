@@ -78,6 +78,26 @@ const DG_THEMES = [
 function dgThemeFor(floor){ const i = ((Math.max(1, Math.round(floor || 1)) - 1) % DG_THEMES.length + DG_THEMES.length) % DG_THEMES.length; return DG_THEMES[i]; }
 function dgFloorMul(){ return 1 + (Math.max(1, G.floor || 1) - 1) * 0.26; }
 W.dungeonThemeFor = dgThemeFor;
+/* v127: 층 전환 1줄 라벨 — 토스트·HUD 공용 (중복 배너 제거) */
+W.dungeonFloorLabel = function(floor){
+  const fl = Math.max(1, Math.round(Number(floor) || 1)); const th = dgThemeFor(fl);
+  return { floor: fl, theme: th.ko, themeKey: th.key, label: fl + '층' + (th && th.ko ? ' · ' + th.ko : '') };
+};
+/* v127: 던전 보상 요약 — 화면에는 핵심 수치 1~2줄만 (보물 상자 · 층 클리어 공용 순수 함수) */
+W.dungeonRewardSummary = function(kind, data){
+  data = data || {}; const parts = [];
+  const add = (label, v) => { const n = Number(v) || 0; if (n > 0) parts.push(label + ' +' + n); };
+  if (kind === 'chest') {
+    add('코인', data.coins); add('진화 사탕', data.treats);
+    if (data.equip) parts.push(String(data.equip));
+    return (parts.length ? '보물 상자 · ' : '') + parts.join(' · ');
+  }
+  if (kind === 'clear') {
+    add('코인', data.coins); add('진화 사탕', data.treats); add('황금 진화 사탕', data.evoGold);
+    return parts.join(' · ');
+  }
+  return '';
+};
 W.dungeonApplyTheme = function(floor){
   const G2 = G; const th = dgThemeFor(floor); G2.floor = Math.max(1, Math.round(floor || 1)); G2.theme = th;
   const sc = G2.scene; if (!sc) return th;
@@ -634,7 +654,7 @@ W.enterDungeon = function(floor, opt){
     G.boss.mats.forEach(material => material.dispose());
     G.boss.glow.material.dispose();
   }
-  G.teleRing.visible = false;
+  if (G.teleRing) G.teleRing.visible = false;
   G.boss = makeBoss();
   W.dungeonResetCam(); if (G.player.maxHp < 180) { G.player.maxHp = 180; } G.player.hp = G.player.maxHp;
   { const _pd0 = window.innerWidth / window.innerHeight < 0.85 ? 17.2 : 15.2; G.camDist = _pd0; const _pp = Math.sin(0.96); G.cam.position.set(entry.x, 1.35 + _pp * _pd0, entry.z + Math.cos(0.96) * _pd0); }
@@ -649,10 +669,11 @@ W.enterDungeon = function(floor, opt){
     try {
       if (G._floorToastTimer) { clearTimeout(G._floorToastTimer); G._floorToastTimer = null; }
       const _tf = _fl, _th = (G.theme && G.theme.ko) || '';
+      const _flabel = W.dungeonFloorLabel ? W.dungeonFloorLabel(_tf) : { label: _tf + '층' + (_th ? ' · ' + _th : '') };
       G._floorToastTimer = setTimeout(function(){
         G._floorToastTimer = null;
         if (G.state !== 'play' || G.floor !== _tf) return;
-        const msg = _tf + '층' + (_th ? ' · ' + _th : '');
+        const msg = _flabel.label;
         G._lastFloorToast = { floor: _tf, text: msg, theme: _th };
         try { if (D.UI && D.UI.toast) D.UI.toast(msg, 'good'); } catch (e) {}
       }, 20);
@@ -746,7 +767,8 @@ function damageMob(m, dmg, col){
     if (W.Loot && W.Loot.drop) W.Loot.drop('dungeon', dgDrops, m.x, m.z); else { D.game.coins += gold; G.runRewards.coins += gold; }
     if (G.fx) G.fx.ring(m.x, m.z, { color: 0xffe08a, r0: 0.2, r1: 1.6, life: 0.35 });
     try { window.GameAudio && window.GameAudio.monsterDie && window.GameAudio.monsterDie(); } catch (e) {}
-    const rm = G.rooms[m.room]; if (rm && rm.mobs.every(q => !q.alive)) { rm.cleared = true; if (D.UI && D.UI.toast) D.UI.toast('『' + rm.ko + '』 정리 완료!', 'good'); }
+    /* v127: 방마다 "정리 완료" 토스트 남발 제거 — 정예 대장 방만 짧게 알림 */
+    const rm = G.rooms[m.room]; if (rm && rm.mobs.every(q => !q.alive)) { rm.cleared = true; if (rm.type === 'miniboss' && D.UI && D.UI.toast) D.UI.toast('정예 대장 격파!', 'good'); }
     return true;
   }
   return false;
@@ -1326,7 +1348,8 @@ W.updateDungeon = function(dt, input){
   try { dgWallFade(); } catch (e) {}
   // 현재 방 판정
   const rm = G2.roomAt(p.x, p.z);
-  if (rm && rm.id !== G2.roomNow) { G2.roomNow = rm.id; if (!rm.visited) { rm.visited = true; if (D.UI && D.UI.toast) D.UI.toast('『' + rm.ko + '』에 들어섰다!', 'good'); } if (rm.type === 'boss' && G2.boss && G2.boss.alive && G2.boss.state === 'sleep') { G2.boss.state = 'idle'; G2.boss.t = 2.4; if (D.UI && D.UI.say) D.UI.say('boss:awake', '감히 내 성역에…!', G2.boss.x, 9.4, G2.boss.z, G2.cam, 2.2); dgStartBossIntro(G2); } }
+  /* v127: 방 입장 토스트 제거 — 상단 HUD 바가 이미 `층 · 테마 · 방 이름 (i/12)` 를 1줄로 보여 준다 */
+  if (rm && rm.id !== G2.roomNow) { G2.roomNow = rm.id; if (!rm.visited) rm.visited = true; if (rm.type === 'boss' && G2.boss && G2.boss.alive && G2.boss.state === 'sleep') { G2.boss.state = 'idle'; G2.boss.t = 2.4; if (D.UI && D.UI.say) D.UI.say('boss:awake', '감히 내 성역에…!', G2.boss.x, 9.4, G2.boss.z, G2.cam, 2.2); dgStartBossIntro(G2); } }
   // v9.5: 보스 대성당에 들어서면(텔레포트 포함) 수호자가 깨어난다
   if (G2.state === 'play' && G2.boss && G2.boss.alive && G2.boss.state === 'sleep' && (G2.roomNow === 11 || Math.hypot(G2.boss.x - p.x, G2.boss.z - p.z) < 18)) {
     G2.boss.state = 'idle'; G2.boss.t = 2.4;
@@ -1354,14 +1377,15 @@ W.updateDungeon = function(dt, input){
           const gh = W.heroGearUp(1); if (gh) { G2.runRewards.gear = gh.gearLv; dgEqTxt = '무기 강화 「' + gh.weapon + '」 → ATK ' + gh.atk; }
         }
       } catch (e) {}
-      G2.lastChest = { coins: gain, treats: 2, equip: dgEqTxt || null, room: c.room, t: +G2.t.toFixed(2) };
+      const dgSum = W.dungeonRewardSummary ? W.dungeonRewardSummary('chest', { coins: gain, treats: 2, equip: dgEqTxt || null }) : '';
+      G2.lastChest = { coins: gain, treats: 2, equip: dgEqTxt || null, summary: dgSum, room: c.room, t: +G2.t.toFixed(2) };
       D.save();
       if (G2.fx) { G2.fx.burst(c.x, 1.6, c.z, { color: 0xffd45e, count: 20, speed: 3.4, up: 3.2, size: 0.4, life: 0.8, tex: 'star' }); G2.fx.ring(c.x, c.z, { color: 0xffd45e, r0: 0.4, r1: 3.0, life: 0.5 }); }
       /* v51(#48885·#48895): 황금 빛줄기 + 컬러 아이콘 바운스 팝 + 수량 + 상승 효과음 */
       if (D.Sakuga) { D.Sakuga.play(G2.scene, 'impact_splash', { x: c.x, y: 1.4, z: c.z, pal: 'impact_amber', size: 4.0 }); D.Sakuga.play(G2.scene, 'critical_hit', { x: c.x, y: 2.0, z: c.z, pal: 'impact_amber', size: 3.4 }); }
       /* v91(?v=92): 보물함 위 3줄 팝업(HP 텍스트 겹침) 제거 → 상단 슬림 1줄 토스트(safe-area + 96px)만 */
       try { window.GameAudio && window.GameAudio.coin && window.GameAudio.coin(); window.GameAudio && window.GameAudio.jingleLevel && window.GameAudio.jingleLevel(); } catch (e) {}
-      if (D.UI && D.UI.toast) D.UI.toast('보물 상자! 코인 +' + gain + ' · 사탕 +2' + (dgEqTxt ? ' · ' + dgEqTxt : ''), 'good');
+      if (D.UI && D.UI.toast) D.UI.toast(dgSum || ('보물 상자 · 코인 +' + gain + ' · 진화 사탕 +2' + (dgEqTxt ? ' · ' + dgEqTxt : '')), 'good');
       /* v112: 보물 상자 피드백 선명화 — 황금 POP + loot 햅틱 */
       try { window.CPL_POP?.show?.('+' + gain + ' 코인', '보물 상자', 'crit', window.innerWidth * 0.5, window.innerHeight * 0.42); } catch (e) {}
       try { window.CPL_HAPTICS?.play?.('loot'); } catch (e) {}
@@ -1414,7 +1438,7 @@ W.updateDungeon = function(dt, input){
               G2.facingLockT = Math.max(G2.facingLockT || 0, 0.9); /* v44(#47938): 피격이 시선을 뒤집지 못하게 */
               try { window.GameAudio && window.GameAudio.hurt && window.GameAudio.hurt(); } catch (e) {}
               if (G2.fx) G2.fx.burst(p.x, 1.25, p.z, { color: 0xffb0a0, count: 12, speed: 3.0, up: 2.0, size: 0.3, life: 0.4, tex: 'star_08' });
-              if (D.UI && D.UI.toast && Math.random() < 0.3) D.UI.toast('몬스터의 공격! HP -' + dd, 'warn');
+              /* v127: 피격마다 무작위 HP 감소 토스트 제거 — HP 바·피격음·버스트로 충분 */
               if (p.hp <= 0) {
                 p.hp = p.maxHp; const en = G2.rooms[0]; p.x = en.x; p.z = en.z - 2; p.vx = 0; p.vz = 0; G2.roomNow = 0; p.jumpY = 0; p.jumpVy = 0; G2.combo = 0; G2.comboT = 0;
                 resetGuardian(G2.boss);
@@ -1470,7 +1494,8 @@ W.updateDungeon = function(dt, input){
     const d = Math.hypot(p.x - B.x, p.z - B.z);
     /* v88: HP 50% 이하 → 2페이즈 분노 (v112: 분노 2페이즈! 배너 + 히트스톱 + 고대비 예고 원) */
     if (G2.state === 'play' && !B.phase2 && B.hp <= B.maxHp * 0.5 && B.state !== 'sleep') dgBossPhase2(G2, B);
-    if (B.state === 'sleep' && d < 15 && G2.state === 'play') { B.state = 'idle'; if (D.UI && D.UI.toast) D.UI.toast('던전 수호자가 깨어났다!', 'warn'); try { window.GameAudio && window.GameAudio.roar && window.GameAudio.roar(); } catch (e) {} }
+    /* v127: 보스 깨우기 토스트 제거 — 입장 배너(dgBossBanner) 하나만 */
+    if (B.state === 'sleep' && d < 15 && G2.state === 'play') { B.state = 'idle'; try { window.GameAudio && window.GameAudio.roar && window.GameAudio.roar(); } catch (e) {} }
     if (B.state === 'idle' && G2.state === 'play') {
       /* 분노 폭발 예고 중에는 보스가 제자리에서 힘을 모은다 (이동·강타 보류) */
       if (!B.tele && !G2.rageWarn && d > 4.2) { B.x += (p.x - B.x) / d * B.spd * dt; B.z += (p.z - B.z) / d * B.spd * dt; }
@@ -1488,7 +1513,7 @@ W.updateDungeon = function(dt, input){
       B.tele.t -= dt;
       drawSlam(B.tele);
       if (B.tele.t <= 0) {
-        G2.teleRing.visible = false;
+        if (G2.teleRing) G2.teleRing.visible = false;
         if (G2.fx) { G2.fx.ring(B.tele.x, B.tele.z, { color: 0xff4a3a, r0: B.tele.inner || 0.8, r1: B.tele.r, life: 0.55 }); if (!B.tele.inner) G2.fx.burst(B.tele.x, 0.6, B.tele.z, { color: 0xff8a6a, count: 22, speed: 4.2, up: 2.8, size: 0.4, life: 0.7, tex: 'smoke' }); }
         try { if (D.Sakuga && G2.scene) { D.Sakuga.play(G2.scene, 'ground_slam', { x: B.tele.x, y: 1.4, z: B.tele.z, pal: 'crimson_fury', size: (B.tele.r || 4.6) * 2.1 }); D.Sakuga.play(G2.scene, 'impact_splash', { x: B.tele.x, y: 1.1, z: B.tele.z, pal: 'crimson_fury', size: (B.tele.r || 4.6) * 1.4 }); if (G2._bossAura) { D.Sakuga.remove(G2._bossAura); G2._bossAura = null; } } } catch (e) {}
         const distance = Math.hypot(p.x - B.tele.x, p.z - B.tele.z);

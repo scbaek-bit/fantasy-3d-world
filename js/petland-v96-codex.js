@@ -76,16 +76,17 @@ function petCard(k, i){
   const g = D.game; const def = D.PETS[k]; const own = g.captured.filter(c => c.key === k);
   const has = own.length > 0; const rar = D.RARITY[def.rarity]; const url = _cxPetSrc(k), pfb = _cxPetFb(k);
   const rarOwn = own.length; const best = own.slice().sort((a, b) => D.petTierIdx(b) - D.petTierIdx(a))[0];
+  const bestInParty = !!best && (g.party || []).includes(best.uid); const bestIsLeader = !!best && g.party[0] === best.uid;
   const tier = best ? D.petTier(best) : null; const col = best ? D.PET_COLOR_BY_ID[D.normColor(best.color)] : null;
   const rainbow = rarOwn >= D.PET_COLORS.length;
   if (has) {
-    return '<button type="button" class="cx-cell has r-' + def.rarity + (UI.codexSel === k ? ' sel' : '') + (rainbow ? ' rainbow' : '') + '" data-key="' + k + '">' +
+    return '<button type="button" class="cx-cell has r-' + def.rarity + (UI.codexSel === k ? ' sel' : '') + (bestInParty ? ' inparty' : '') + (rainbow ? ' rainbow' : '') + '" data-key="' + k + '">' +
       '<span class="cx-no">' + String(i + 1).padStart(2, '0') + '</span>' +
       '<span class="cx-pic">' + _cxImg(url, pfb, def.ko, '', (col && col.tint != null ? 'filter:hue-rotate(0) saturate(1.25)' : '')) + '<i class="cx-aura" style="background:' + (col ? col.hex : rar.color) + '"></i></span>' +
       '<span class="cx-rar" style="color:' + rar.color + '">' + rar.ko + '</span>' +
       '<span class="cx-name">' + esc(def.ko) + (rainbow ? ' 🌈' : '') + '</span>' +
       pipsHtml(k) +
-      '<span class="cx-meta">Lv.' + best.lvl + ' · ' + tier.ko + ' · ' + rarOwn + '/6</span>' +
+      '<span class="cx-meta">Lv.' + best.lvl + ' · ' + tier.ko + ' · ' + rarOwn + '/6' + (bestIsLeader ? ' · 대표' : bestInParty ? ' · 동행' : '') + '</span>' +
       '</button>';
   }
   return '<button type="button" class="cx-cell locked' + (UI.codexSel === k ? ' sel' : '') + '" data-key="' + k + '">' +
@@ -116,10 +117,15 @@ function petDetail(k){
     '<div class="cd-row"><span>색 패시브</span><b>' + esc(col.bonus) + '</b></div>' +
     '<div class="cd-sub">' + esc(col.bias) + '</div>' +
     '<div class="cd-row"><span>오라 등급</span><b style="color:' + au.hex + '">' + au.ko + ' (Tier ' + au.tier + ')</b></div>' +
-    '<div class="cd-row"><span>체력 / 공격 / 속도</span><b>' + D.petMaxHp(ent) + ' / ' + D.petAtk(ent) + ' / ' + D.petSpeed(ent) + '</b></div>' +
+    '<div class="cd-stats" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">' +
+      '<div class="cd-stat atk" style="background:#F1EDE6;border-radius:12px;padding:7px 6px;text-align:center"><small style="display:block;font-size:10px;font-weight:800;color:#6E787C;letter-spacing:.04em">ATK</small><b style="font-size:16px;font-weight:900;color:#232B2E">' + D.petAtk(ent) + '</b></div>' +
+      '<div class="cd-stat hp" style="background:#F1EDE6;border-radius:12px;padding:7px 6px;text-align:center"><small style="display:block;font-size:10px;font-weight:800;color:#6E787C;letter-spacing:.04em">HP</small><b style="font-size:16px;font-weight:900;color:#232B2E">' + D.petMaxHp(ent) + '</b></div>' +
+      '<div class="cd-stat spd" style="background:#F1EDE6;border-radius:12px;padding:7px 6px;text-align:center"><small style="display:block;font-size:10px;font-weight:800;color:#6E787C;letter-spacing:.04em">SPD</small><b style="font-size:16px;font-weight:900;color:#232B2E">' + (UI.fmtSpd ? UI.fmtSpd(D.petSpeed(ent)) : D.petSpeed(ent)) + '</b></div>' +
+    '</div>' +
+    '<div class="cd-row"><span>진화 · 동행</span><b>Lv.' + ent.lvl + ' · 진화 ' + (UI.evoStage ? UI.evoStage(ent) : 0) + '단계 · 동행 ' + (UI.partySummary ? UI.partySummary(g).count : (g.party || []).length) + '/' + (UI.PARTY_MAX || 3) + '마리</b></div>' +
     '<div class="cd-hint">' + esc(tier.desc) + '</div>' +
-    '<div class="cd-btns"><button type="button" class="cd-btn' + (isLeader ? ' on' : '') + '" id="cdLeader">' + UI.icon('star') + (isLeader ? '대표 펫' : '대표 펫 지정') + '</button>' +
-    '<button type="button" class="cd-btn' + (inParty ? ' on' : '') + '" id="cdParty">' + UI.icon('paw') + (inParty ? '파티 편성됨' : '파티 편성') + '</button>' +
+    '<div class="cd-btns"><button type="button" class="cd-btn' + (isLeader ? ' on' : '') + '" id="cdLeader">' + UI.icon('star') + (isLeader ? '대표 펫' : '대표 지정') + '</button>' +
+    '<button type="button" class="cd-btn' + (inParty ? ' on' : '') + '" id="cdParty">' + UI.icon('paw') + (inParty ? '동행 해제' : '동행 편성') + '</button>' +
     '<button type="button" class="cd-btn" id="cdTreat"' + (g.treats <= 0 ? ' disabled' : '') + '>' + UI.icon('candy') + '진화 사탕 · ' + g.treats + '</button>' +
     ((g.evoGold || 0) > 0 ? '<button type="button" class="cd-btn gold" id="cdGoldTreat">' + UI.icon('crown') + '황금 진화 사탕 · ' + g.evoGold + '</button>' : '') + '</div>';
 }
@@ -212,7 +218,8 @@ UI.renderCodex = function(){
     ['furn', '가구', furnN]
   ].map(([id, ko, prog]) => '<button type="button" class="v96-cxtab' + (tab === id ? ' on' : '') + '" data-cx-tab="' + id + '"><b>' + ko + '</b><span>' + prog + '</span></button>').join('');
   const sub = $('#codexSub');
-  if (sub) sub.textContent = tab === 'pets' ? ('색 변종 ' + D.variantCount() + ' / ' + D.PET_VARIANT_TOTAL + ' · 기본 도감 ' + D.codexCount() + '/' + (D.PET_KEYS ? D.PET_KEYS.length : 24)) : tab === 'chars' ? ('클래스 ' + clsN + '/' + D.HERO_ORDER.length + ' · 스킨 ' + (D.HERO_ORDER.length * D.HERO_TINTS.length) + '종') : tab === 'gear' ? ('장비 ' + gradN) : ('가구 ' + furnN);
+  const psum = UI.partySummary ? UI.partySummary(g) : { count: (g.party || []).length, max: UI.PARTY_MAX || 3 };
+  if (sub) sub.textContent = tab === 'pets' ? ('동행 ' + psum.count + '/' + psum.max + '마리 · 색 변종 ' + D.variantCount() + ' / ' + D.PET_VARIANT_TOTAL + ' · 기본 도감 ' + D.codexCount() + '/' + (D.PET_KEYS ? D.PET_KEYS.length : 24)) : tab === 'chars' ? ('클래스 ' + clsN + '/' + D.HERO_ORDER.length + ' · 스킨 ' + (D.HERO_ORDER.length * D.HERO_TINTS.length) + '종') : tab === 'gear' ? ('장비 ' + gradN) : ('가구 ' + furnN);
   const ms = $('#codexMilestones');
   if (ms) {
     /* v72(#53136): 세로 7줄 보상 알약 제거 → 가로 1줄 프로그레스 바(6개 원형 노드. v109: 30·60·90·120·150·180) + 우측 🌈 ×N 컴팩트 칩 */

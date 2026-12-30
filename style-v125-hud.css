@@ -1,5 +1,5 @@
 /* ================================================================
-   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=126 — 본게임 HUD 웜크림·딥틸 1톤 리스킨
+   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=127 — 본게임 HUD 웜크림·딥틸 1톤 리스킨
    · 상단 지역 알약 · 좌측 채팅/도감 · 우상단 7버튼 + 접기 토글 · HP/레벨 · 조이스틱
    · 우상단 아이콘 100% 통일: 게임 아이템 = 치비 PNG(오락실 게임기·트로피·발바닥),
      시스템 UI = 둥근 끝 2.4px 선형 SVG(딥틸 #0F766E) 26×26 동일 박스
@@ -111,7 +111,7 @@ html body:is(.mode-field,.mode-dungeon) #hud #hudTL .v9-roundbtn::before {
   filter: none !important;
 }
 html body:is(.mode-field,.mode-dungeon) #hud #hudTL #codexChip.v9-roundbtn::before {
-  background-image: url('assets/icons/chibi/128/paw.png?v=126') !important;
+  background-image: url('assets/icons/chibi/128/paw.png?v=127') !important;
 }
 
 /* ---------------------------------------------------------------- C) 우상단 7버튼 + 펫 링 + 접기 토글 */
@@ -143,10 +143,10 @@ html body:is(.mode-field,.mode-dungeon) #hud #hudTR :is(#btnArcade,#btnArena,#bt
 }
 /* 게임 아이템 = 치비 PNG 26×26 */
 html body:is(.mode-field,.mode-dungeon) #hud #hudTR #btnArcade::before {
-  background-image: url('assets/icons/chibi/128/arcade_machine.png?v=126') !important;
+  background-image: url('assets/icons/chibi/128/arcade_machine.png?v=127') !important;
 }
 html body:is(.mode-field,.mode-dungeon) #hud #hudTR #btnArena::before {
-  background-image: url('assets/icons/chibi/128/trophy.png?v=126') !important;
+  background-image: url('assets/icons/chibi/128/trophy.png?v=127') !important;
 }
 /* 시스템 UI = 딥틸 선형 SVG 26×26 (둥근 끝 2.4px) */
 html body:is(.mode-field,.mode-dungeon) #hud #hudTR #btnCafe::before { background-image: var(--v125-svg-cafe) !important; }
@@ -277,7 +277,7 @@ html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump::before {
 }
 /* 스킬 = 실제 장착 스킬 아이콘 (petland-v125-hud.js 가 주입하는 CSS 변수) */
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill[data-art]::before {
-  background-image: var(--v125-skill-icon, url('assets/icons/chibi/128/fire_staff.png?v=126')) !important;
+  background-image: var(--v125-skill-icon, url('assets/icons/chibi/128/fire_staff.png?v=127')) !important;
   filter: none !important;
 }
 html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qslot,

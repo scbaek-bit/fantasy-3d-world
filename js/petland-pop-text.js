@@ -1,24 +1,33 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v10.4 · v123(#60153) — 이중 스티커 + 젤리 광택 POP 글씨 (#56363 · #56374 · photo-633d737b)
-   ① 도톰한 흰색 스티커 테두리 → ② 두꺼운 검정 외곽선(글자끼리 한 덩어리로 연결) → ③ 맑은 캔디 원색 fill
-   + 좌상단 흰 젤리 광택 점(큰 타원 + 작은 점) + 둥근 별 스티커 3개 · 0.6 → 1.25 → 0.94 → 1.0 탄성 팝
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v10.4 · v123(#60153) · v127(#61353) — 웜톤 1톤 이중 스티커 + 젤리 광택 POP 글씨
+   v127(#61353): 순검정·네온 형광 제거 → 웜브라운 외곽선(#5A4634 / #4A3728) + 웜크림 내부링(#FFF8EC) + 웜 팔레트 채움 1톤 통일
+     ① 도톰한 웜브라운 외곽선(.26em #5A4634, 글자끼리 한 덩어리로 연결) → ② 웜크림 내부링(.12em #FFF8EC) → ③ 웜 그라데이션 fill
+     kind: hit(웜크림 #FFF8EC — 일반 데미지) · crit(허니골드 #FCD34D→#F59E0B) · combo(딥틸 #14B8A6→#0F766E)
+           · dodge(소프트민트 #5EEAD4→#0F766E — 회복/버프) · boom(소프트코랄 #FB7185→#E05A47 — 피격/경고) · levelup(허니골드↔딥틸 교차)
+   + 좌상단 젤리 광택 점(큰 타원 + 작은 점) + 둥근 별 스티커 3개 · 0.6 → 1.25 → 0.94 → 1.0 탄성 팝
    v111(#43659): 별 스티커를 텍스트 박스 바깥 모서리(좌상·우상·우하)로 이동 + 0.78× 축소 + 텍스트 레이어 뒤(z-index 1 < 2) → 짧은 숫자(+3·!·×2)와 부제 가림 0%
    v123(#60153): 자간 +0.08em · 흰 .26em / 검정 .12em 외곽선(3패스 레이어링으로 글자끼리 덮임 0) · 동일 문구 360ms 쿨다운 · 근접 팝업 수직 오프셋
-   공개 API: window.CPL_POP = { show(text, sub, kind, x, y), drawCanvas(ctx, text, x, y, opts) }
-   kind: crit(골드) · dodge(민트) · boom(코랄) · combo(스카이) · levelup(라임/골드) */
+   공개 API: window.CPL_POP = { show(text, sub, kind, x, y), drawCanvas(ctx, text, x, y, opts), KINDS, font }
+   kind: hit(웜크림) · crit(허니골드) · combo(딥틸) · dodge(소프트민트/회복) · boom(소프트코랄) · levelup(허니골드/딥틸) */
 (function(){
 'use strict';
 if (window.CPL_POP) return;
 
 var FONT = "'Jalnan','YGJalnan','여기어때 잘난체','Jua','Noto Sans KR',sans-serif";
+/* v127(#61353): 웜톤 1톤 팔레트 — 팝업 텍스트에 쓰는 색은 전부 이 12색 안에서만 고른다 */
+var OUTER = '#5A4634';      /* 웜브라운 외곽선 */
+var OUTER_D = '#4A3728';    /* 웜브라운 딥 — 부제 글씨·그림자 */
+var CREAM = '#FFF8EC';      /* 웜크림 내부링 · 일반 데미지 채움 */
+var GLOSS = '#FFFDF6';      /* 웜 화이트 젤리 광택 */
 var KIND = {
-  crit:    { c: '#FFD43B', hi: '#FFF6B0' },                 /* 골드 */
-  dodge:   { c: '#38D9A9', hi: '#B4F5E4' },                 /* 민트 */
-  boom:    { c: '#FF6B6B', hi: '#FFC9C9' },                 /* 코랄 */
-  combo:   { c: '#74C0FC', hi: '#D0EBFF' },                 /* 스카이 */
-  levelup: { c: '#A9E34B', hi: '#F7FFA8', lo: '#FFB01F' }   /* 라임/골드 */
+  hit:    { hi: '#FFF8EC', c: '#FFF8EC', lo: '#F3E3C8' }, /* 일반 데미지 — 웜크림 */
+  crit:   { hi: '#FCD34D', c: '#FCD34D', lo: '#F59E0B' }, /* 크리티컬 — 허니골드 */
+  combo:  { hi: '#14B8A6', c: '#14B8A6', lo: '#0F766E' }, /* 콤보 — 딥틸 */
+  dodge:  { hi: '#5EEAD4', c: '#5EEAD4', lo: '#0F766E' }, /* 회복/버프 — 소프트민트→딥틸 */
+  boom:   { hi: '#FB7185', c: '#FB7185', lo: '#E05A47' }, /* 피격/경고 — 소프트코랄 */
+  levelup:{ hi: '#FCD34D', c: '#FCD34D', lo: '#F59E0B' }  /* 축하 — 허니골드(↔딥틸 교차) */
 };
-var COLOR_ALT = { levelup: ['#A9E34B', '#FFD43B'] };
-var STAR_PAL = [['#FF9CC4', '#FF3D86'], ['#FFD25E', '#FF8A1F'], ['#C4EE58', '#6FBF2A']];
+var COLOR_ALT = { levelup: [['#FCD34D', '#F59E0B'], ['#14B8A6', '#0F766E']] };
+var STAR_PAL = [['#FCD34D', '#F59E0B'], ['#5EEAD4', '#0F766E'], ['#FB7185', '#E05A47']];
 var STAR_D = (function(){
   var pts = [];
   for (var i = 0; i < 10; i++) {
@@ -37,22 +46,23 @@ var CSS = [
   '@keyframes cplpPop{0%{transform:scale(.6);opacity:0}45%{transform:scale(1.25);opacity:1}72%{transform:scale(.94);opacity:1}100%{transform:scale(1);opacity:1}}',
   '@keyframes cplpRise{0%{transform:translate(-50%,-50%);opacity:1}100%{transform:translate(-50%,calc(-50% - 32px));opacity:0}}',
   '#cplPopLayer .cplp-in{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.06em;transform-origin:50% 55%;animation:cplpPop .18s cubic-bezier(.34,1.56,.64,1) both;}',
-  '#cplPopLayer .cplp-main{position:relative;display:inline-flex;align-items:flex-end;justify-content:center;isolation:isolate;line-height:1;white-space:nowrap;font-size:1em;}',
-  '#cplPopLayer .cplp-ch{position:relative;display:inline-block;line-height:1;font-weight:900;color:var(--c,#74C0FC);letter-spacing:.08em;margin:0;}',
+  '#cplPopLayer .cplp-main{position:relative;display:inline-flex;align-items:flex-end;justify-content:center;isolation:isolate;line-height:1;white-space:nowrap;font-size:1em;filter:drop-shadow(0 .06em .08em rgba(74,55,40,.30));}',
+  '#cplPopLayer .cplp-ch{position:relative;display:inline-block;line-height:1;font-weight:900;color:var(--c,#FFF8EC);letter-spacing:.08em;margin:0;}',
+  '@supports ((-webkit-background-clip:text) or (background-clip:text)){#cplPopLayer .cplp-ch{background-image:linear-gradient(180deg,var(--g0,#FFF8EC) 0%,var(--g1,#F3E3C8) 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}}',
   '#cplPopLayer .cplp-ch::before,#cplPopLayer .cplp-ch::after{content:attr(data-ch);position:absolute;left:0;top:0;color:transparent;pointer-events:none;font-weight:900;line-height:1;letter-spacing:0;}',
-  '#cplPopLayer .cplp-ch::before{-webkit-text-stroke:.26em #FFFFFF;z-index:-2;}',
-  '#cplPopLayer .cplp-ch::after{-webkit-text-stroke:.12em #18181b;z-index:-1;}',
+  '#cplPopLayer .cplp-ch::before{-webkit-text-stroke:.26em #5A4634;z-index:-2;}',
+  '#cplPopLayer .cplp-ch::after{-webkit-text-stroke:.12em #FFF8EC;z-index:-1;}',
   '#cplPopLayer .cplp-sp{display:inline-block;width:.34em;height:1em;}',
-  '#cplPopLayer .cplp-gloss{position:absolute;display:block;background:#fff;border-radius:50%;pointer-events:none;opacity:.96;}',
+  '#cplPopLayer .cplp-gloss{position:absolute;display:block;background:#FFFDF6;border-radius:50%;pointer-events:none;opacity:.94;}',
   '#cplPopLayer .cplp-gloss.g-lg{left:15%;top:9%;width:.125em;height:.09em;transform:rotate(-30deg);}',
   '#cplPopLayer .cplp-gloss.g-sm{left:4%;top:36%;width:.062em;height:.062em;}',
   '#cplPopLayer .cplp-gloss.g-tiny{right:12%;top:13%;width:.052em;height:.052em;}',
-  '#cplPopLayer .cplp-star{position:absolute;z-index:-4;display:block;line-height:0;pointer-events:none;filter:drop-shadow(0 .05em .05em rgba(17,17,17,.22));}',
+  '#cplPopLayer .cplp-star{position:absolute;z-index:-4;display:block;line-height:0;pointer-events:none;filter:drop-shadow(0 .05em .05em rgba(74,55,40,.26));}',
   '#cplPopLayer .cplp-star svg{display:block;width:100%;height:100%;overflow:visible;}',
   '#cplPopLayer .cplp-star.st1{left:-.56em;top:-.44em;width:.655em;height:.655em;transform:rotate(-16deg);}',
   '#cplPopLayer .cplp-star.st2{right:-.52em;top:-.42em;width:.577em;height:.577em;transform:rotate(12deg);}',
   '#cplPopLayer .cplp-star.st3{right:-.76em;bottom:-.42em;width:.718em;height:.718em;transform:rotate(17deg);}',
-  '#cplPopLayer .cplp-sub{position:relative;z-index:3;margin-top:.02em;display:inline-block;padding:.16em .62em;border-radius:999px;background:#18181b;color:#fff;border:2px solid #fff;font-size:.4em;font-weight:900;line-height:1.15;letter-spacing:.02em;white-space:nowrap;box-shadow:0 .12em .3em rgba(0,0,0,.28);}'
+  '#cplPopLayer .cplp-sub{position:relative;z-index:3;margin-top:.02em;display:inline-block;padding:.16em .62em;border-radius:999px;background:#FFF8EC;color:#4A3728;border:2px solid #5A4634;font-size:.4em;font-weight:900;line-height:1.15;letter-spacing:.02em;white-space:nowrap;box-shadow:0 .12em .3em rgba(74,55,40,.28);}'
 ].join('\n');
 
 function inject(){
@@ -74,10 +84,10 @@ function starSvg(i){
   return '<svg viewBox="-10 -10 120 120" aria-hidden="true">' +
     '<defs><linearGradient id="' + gid + '" x1="0.08" y1="0" x2="0.72" y2="1">' +
     '<stop offset="0" stop-color="' + pal[0] + '"/><stop offset="1" stop-color="' + pal[1] + '"/></linearGradient></defs>' +
-    '<path d="' + STAR_D + '" fill="#fff" stroke="#fff" stroke-width="24" stroke-linejoin="round"/>' +
-    '<path d="' + STAR_D + '" fill="#18181b" stroke="#18181b" stroke-width="13" stroke-linejoin="round"/>' +
+    '<path d="' + STAR_D + '" fill="#5A4634" stroke="#5A4634" stroke-width="24" stroke-linejoin="round"/>' +
+    '<path d="' + STAR_D + '" fill="#FFF8EC" stroke="#FFF8EC" stroke-width="13" stroke-linejoin="round"/>' +
     '<path d="' + STAR_D + '" fill="url(#' + gid + ')" stroke="url(#' + gid + ')" stroke-width="6" stroke-linejoin="round"/>' +
-    '<ellipse cx="37" cy="37" rx="9" ry="4.6" fill="rgba(255,255,255,.9)" transform="rotate(-32 37 37)"/>' +
+    '<ellipse cx="37" cy="37" rx="9" ry="4.6" fill="#FFFDF6" transform="rotate(-32 37 37)"/>' +
     '</svg>';
 }
 function pickSize(text){
@@ -88,10 +98,14 @@ function pickSize(text){
   if (n > 16) s = Math.round(s * 0.82);
   return Math.max(18, s);
 }
-function charColor(kind, i){
-  var K = KIND[kind] || KIND.combo;
+/* v127(#61353): kind 별 채움 [위, 아래] — 허니골드·딥틸·소프트민트·소프트코랄·웜크림 */
+function fillPair(kind, i){
+  var K = KIND[kind] || KIND.hit;
   if (COLOR_ALT[kind]) return COLOR_ALT[kind][i % COLOR_ALT[kind].length];
-  return K.c;
+  return [K.hi, K.lo || K.hi];
+}
+function charColor(kind, i){
+  return fillPair(kind, i)[0];
 }
 
 /* ---------------- DOM: show(text, sub, kind, x, y) ---------------- */
@@ -99,7 +113,7 @@ function show(text, sub, kind, x, y){
   if (text == null || text === '') return null;
   inject();
   var layer = ensureLayer(); if (!layer) return null;
-  var k = KIND[kind] ? kind : 'combo';
+  var k = KIND[kind] ? kind : 'hit';
   var s = String(text), fs = pickSize(s);
   var el = document.createElement('div');
   el.className = 'cplpop'; el.setAttribute('data-kind', k); el.setAttribute('aria-hidden', 'true');
@@ -109,7 +123,10 @@ function show(text, sub, kind, x, y){
     var ch = s.charAt(i);
     if (ch === ' ') { var sp = document.createElement('span'); sp.className = 'cplp-sp'; main.appendChild(sp); continue; }
     var cs = document.createElement('span'); cs.className = 'cplp-ch'; cs.setAttribute('data-ch', ch); cs.textContent = ch;
-    cs.style.setProperty('--c', charColor(k, i));
+    var gp = fillPair(k, i);
+    cs.style.setProperty('--c', gp[0]);
+    cs.style.setProperty('--g0', gp[0]);
+    cs.style.setProperty('--g1', gp[1]);
     if (i === 0) { var g0 = document.createElement('i'); g0.className = 'cplp-gloss g-lg'; var g1 = document.createElement('i'); g1.className = 'cplp-gloss g-sm'; cs.appendChild(g0); cs.appendChild(g1); }
     else if (i % 2 === 1) { var g2 = document.createElement('i'); g2.className = 'cplp-gloss g-tiny'; cs.appendChild(g2); }
     else { var g3 = document.createElement('i'); g3.className = 'cplp-gloss g-lg'; cs.appendChild(g3); }
@@ -167,15 +184,15 @@ function drawStar(ctx, cx, cy, R, rot, pal){
   }
   ctx.closePath();
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  ctx.lineWidth = R * 0.46; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
-  ctx.lineWidth = R * 0.26; ctx.strokeStyle = '#18181b'; ctx.stroke();
+  ctx.lineWidth = R * 0.46; ctx.strokeStyle = OUTER; ctx.stroke();
+  ctx.lineWidth = R * 0.26; ctx.strokeStyle = CREAM; ctx.stroke();
   var g = ctx.createLinearGradient(0, -R, 0, R); g.addColorStop(0, pal[0]); g.addColorStop(1, pal[1]);
   ctx.fillStyle = g; ctx.strokeStyle = g; ctx.lineWidth = R * 0.12; ctx.stroke(); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(-R * 0.26, -R * 0.34, R * 0.20, R * 0.10, -0.55, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-R * 0.26, -R * 0.34, R * 0.20, R * 0.10, -0.55, 0, Math.PI * 2); ctx.fillStyle = GLOSS; ctx.fill();
   ctx.restore();
 }
-/* v123(#60153): Canvas 스티커 글씨도 같은 규칙 — 글자별 자간 +0.08em 수동 배치 · 흰 .26em / 검정 .12em ·
-   흰 테두리(전 글자) → 검정 테두리(전 글자) → 채우기(전 글자) 3패스로 그려 인접 글자 테두리가 서로 덮지 않게 */
+/* v123(#60153): Canvas 스티커 글씨도 같은 규칙 — 글자별 자간 +0.08em 수동 배치 · 3패스 레이어링
+   v127(#61353): 뒤 웜브라운 외곽선(.26em #5A4634) → 웜크림 내부링(.12em #FFF8EC) → 웜 그라데이션 채우기 */
 var TRACK = 0.08;
 function trackedLayout(ctx, text, size, track){
   var str = String(text), arr = [], w = [], acc = 0, i;
@@ -184,7 +201,6 @@ function trackedLayout(ctx, text, size, track){
 }
 function drawStickerText(ctx, text, cx, cy, size, kind, opts){
   opts = opts || {};
-  var K = KIND[kind] || KIND.combo;
   var track = opts.track == null ? TRACK : opts.track;
   ctx.save();
   ctx.font = (opts.weight || 900) + ' ' + size + 'px ' + FONT;
@@ -192,16 +208,18 @@ function drawStickerText(ctx, text, cx, cy, size, kind, opts){
   var L = trackedLayout(ctx, text, size, track), xs = [], acc = cx - L.total / 2, i;
   for (i = 0; i < L.arr.length; i++) { xs.push(acc); acc += L.w[i] + L.gap; }
   function pass(fn){ for (var j = 0; j < L.arr.length; j++) fn(L.arr[j], xs[j], L.w[j], j); }
-  ctx.lineWidth = size * 0.26; ctx.strokeStyle = '#FFFFFF'; pass(function(ch, x){ ctx.strokeText(ch, x, cy); });
-  ctx.lineWidth = size * 0.12; ctx.strokeStyle = '#18181B'; pass(function(ch, x){ ctx.strokeText(ch, x, cy); });
-  var g = ctx.createLinearGradient(0, cy - size * 0.55, 0, cy + size * 0.55);
-  if (kind === 'levelup') { g.addColorStop(0, '#F7FFA8'); g.addColorStop(0.45, '#FFD43B'); g.addColorStop(1, '#A9E34B'); }
-  else { g.addColorStop(0, K.hi); g.addColorStop(0.45, K.c); g.addColorStop(1, K.c); }
-  ctx.fillStyle = g; pass(function(ch, x){ ctx.fillText(ch, x, cy); });
+  ctx.lineWidth = size * 0.26; ctx.strokeStyle = OUTER; pass(function(ch, x){ ctx.strokeText(ch, x, cy); });
+  ctx.lineWidth = size * 0.12; ctx.strokeStyle = CREAM; pass(function(ch, x){ ctx.strokeText(ch, x, cy); });
+  pass(function(ch, x, w, idx){
+    var gp = fillPair(kind, idx);
+    var g = ctx.createLinearGradient(0, cy - size * 0.55, 0, cy + size * 0.55);
+    g.addColorStop(0, gp[0]); g.addColorStop(1, gp[1]);
+    ctx.fillStyle = g; ctx.fillText(ch, x, cy);
+  });
   if (opts.gloss !== false) {
     pass(function(ch, x, w, idx){
       if (ch === ' ' || ch === '\u00a0') return;
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = GLOSS;
       if (idx === 0) {
         ctx.beginPath(); ctx.ellipse(x + w * 0.30, cy - size * 0.24, size * 0.085, size * 0.055, -0.52, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.arc(x + w * 0.20, cy - size * 0.02, size * 0.034, 0, Math.PI * 2); ctx.fill();
@@ -217,7 +235,7 @@ function drawStickerText(ctx, text, cx, cy, size, kind, opts){
 function drawCanvas(ctx, text, x, y, opts){
   if (!ctx || text == null) return;
   opts = opts || {};
-  var kind = KIND[opts.kind] ? opts.kind : 'combo';
+  var kind = KIND[opts.kind] ? opts.kind : 'hit';
   var size = opts.size || 40;
   var scale = opts.scale == null ? 1 : opts.scale;
   var alpha = opts.alpha == null ? 1 : opts.alpha;
