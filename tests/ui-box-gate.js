@@ -8,14 +8,14 @@
  * 실행 예:
  *   node tests/ui-box-gate.js
  *   GATE_URL="https://scbaek-bit.github.io/fantasy-3d-world/?v=133" node tests/ui-box-gate.js
- *   GATE_URL="http://127.0.0.1:8765/index.html?v=139" GATE_VIEWPORTS=390x844 GATE_SCHEMES=light node tests/ui-box-gate.js
+ *   GATE_URL="http://127.0.0.1:8765/index.html?v=140" GATE_VIEWPORTS=390x844 GATE_SCHEMES=light node tests/ui-box-gate.js
  *   GATE_STATES=title,main-collapsed GATE_JSON=/tmp/ui-gate.json node tests/ui-box-gate.js
  *
  * 환경 변수:
  *   GATE_URL        대상 URL (기본: 라이브 https://scbaek-bit.github.io/fantasy-3d-world/)
  *   GATE_VIEWPORTS  "390x844,360x640" (기본)
  *   GATE_SCHEMES    "light,dark" (기본 — colorScheme 에뮬레이션 둘 다)
- *   GATE_STATES     상태 목록 필터 (기본: title,first-run,main-collapsed,toast,main-expanded,hud-menu,settings,arcade-hub / 선택: cafe,rush,arena)
+ *   GATE_STATES     상태 목록 필터 (기본: title,first-run,main-collapsed,toast,main-expanded,hud-menu,settings,arcade-hub,gacha,roadmap / 선택: cafe,cafe-npc,rush,arena)
  *   GATE_JSON       결과 JSON 저장 경로 (선택)
  *   GATE_SHOTS      스크린샷 저장 디렉터리 (선택; 있으면 상태별 PNG 저장)
  *   CPL_TEST_NODE_MODULES  공유 node_modules (기본 /workspace/.tools/test/node_modules)
@@ -63,7 +63,7 @@ const SPEC = {
   darkMinLuminance: 0.55, // 웜크림 표면 상대휘도 하한 (0..1)
 };
 
-const DEFAULT_STATES = ['title', 'first-run', 'main-collapsed', 'toast', 'main-expanded', 'hud-menu', 'settings', 'arcade-hub'];
+const DEFAULT_STATES = ['title', 'first-run', 'main-collapsed', 'toast', 'main-expanded', 'hud-menu', 'settings', 'arcade-hub', 'gacha', 'roadmap'];
 
 /* =========================================================================
  * 페이지 안에서 실행되는 수집기 (Playwright evaluate 로 직렬화되어 실행됨)
@@ -539,6 +539,8 @@ const STATE_SCOPES = {
   'hud-menu':       ['#hudMenu'],
   'settings':       ['#menuModal'],
   'arcade-hub':     ['#arcadeHubModal'],
+  'gacha':          ['#gachaModal'],
+  'roadmap':        ['#v101Roadmap'],
   'cafe':           ['#cafeUI', '#toastLayer', '#v96Retort', '#v96Npc'],
   'cafe-npc':       ['#cafeUI', '#toastLayer', '#v96Retort', '#v96Npc'],
   'rush':           ['#arcadePlay', '#cplFtueTip'],
@@ -684,10 +686,10 @@ async function runConfig(browser, cfg, states, url, shotsDir) {
     console.log(line);
   }
 
-  const FIELD_STATES = ['first-run', 'main-collapsed', 'main-expanded', 'hud-menu', 'settings', 'arcade-hub', 'cafe', 'rush', 'arena'];
+  const FIELD_STATES = ['first-run', 'main-collapsed', 'main-expanded', 'hud-menu', 'settings', 'arcade-hub', 'gacha', 'roadmap', 'cafe', 'rush', 'arena'];
   const needField = FIELD_STATES.some(s => want.has(s));
-  const needAfterFirst = ['main-collapsed', 'main-expanded', 'hud-menu', 'settings', 'arcade-hub', 'cafe', 'rush', 'arena'].some(s => want.has(s));
-  const needLater = ['arcade-hub', 'cafe', 'rush', 'arena'].some(s => want.has(s));
+  const needAfterFirst = ['main-collapsed', 'main-expanded', 'hud-menu', 'settings', 'arcade-hub', 'gacha', 'roadmap', 'cafe', 'rush', 'arena'].some(s => want.has(s));
+  const needLater = ['arcade-hub', 'gacha', 'roadmap', 'cafe', 'rush', 'arena'].some(s => want.has(s));
 
   try {
     await boot(page, url);
@@ -776,6 +778,45 @@ async function runConfig(browser, cfg, states, url, shotsDir) {
       await sleep(page, 450);
       await snap('settings');
       await closeOpenModals(page);
+    }
+    /* 6-1. 보물 뽑기 모달 (#gachaModal) — v140: 360×640 세로 스크롤 포함 */
+    if (want.has('gacha')) {
+      await closeOpenModals(page);
+      await J(page, () => {
+        try {
+          /* v135 리뉴얼 뽑기 화면 = V96.openGacha (hmGacha 클릭 시 v96-meta 리스너가 부르는 실제 경로) */
+          const V = window.CPL && CPL.V96;
+          if (V && typeof V.openGacha === 'function') V.openGacha();
+          else if (window.CPL && CPL.UI && typeof CPL.UI.openGacha === 'function') CPL.UI.openGacha();
+          else if (window.FANTASY && FANTASY.api && FANTASY.api.gachaOpen) FANTASY.api.gachaOpen();
+          else if (window.FANTASY && FANTASY.api && FANTASY.api.openGacha) FANTASY.api.openGacha();
+        } catch (e) {}
+      });
+      const gachaOpen = await waitFor(page, () => {
+        const m = document.getElementById('gachaModal'); if (!m || !m.classList.contains('open')) return false;
+        const s = getComputedStyle(m);
+        return +s.opacity > 0.9 && !!document.getElementById('gachaGo') && !!document.getElementById('v96GachaRates') && !!document.querySelector('#gachaPreview .gc-pv');
+      }, 5000);
+      if (!gachaOpen) setupIssues.push('보물 뽑기 열기 실패');
+      await sleep(page, 450);
+      await snap('gacha');
+      await J(page, () => { try { const m = document.getElementById('gachaModal'); if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); } } catch (e) {} });
+      await sleep(page, 300);
+    }
+    /* 6-2. 미니게임 단계 지도 모달 (#v101Roadmap) — v140 영구 게이트 편입 */
+    if (want.has('roadmap')) {
+      await closeOpenModals(page);
+      await J(page, () => { try { const R = window.CPL && CPL.V101; if (R && typeof R.openRoadmap === 'function') R.openRoadmap('tileking'); } catch (e) {} });
+      const rmOpen = await waitFor(page, () => {
+        const m = document.getElementById('v101Roadmap'); if (!m || !m.classList.contains('open')) return false;
+        const s = getComputedStyle(m);
+        return +s.opacity > 0.9 && !!m.querySelector('#v101RmBody .v101-rm-map svg');
+      }, 5000);
+      if (!rmOpen) setupIssues.push('미니게임 단계 열기 실패');
+      await sleep(page, 900); /* 마커 hop(320ms 타이머) + 지도 자동 스크롤 안정 */
+      await snap('roadmap');
+      await J(page, () => { try { const m = document.getElementById('v101Roadmap'); if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); } } catch (e) {} });
+      await sleep(page, 300);
     }
     if (!needLater) return await finish();
 

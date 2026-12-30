@@ -23,7 +23,7 @@
      CPL_PERF.attach(renderer, name) 추가 렌더러(미니게임 등) 수동 계측
      CPL_PERF.configure({ leakWindowMs, leakThreshold, leakStreak, onLeak, hudRefreshMs, … })
      CPL_PERF.reset()
-   통합(1줄): <script src="js/petland-perf-hud.js?v=139"></script> 를 petland-lowspec.js <script> 바로 다음에 추가 */
+   통합(1줄): <script src="js/petland-perf-hud.js?v=140"></script> 를 petland-lowspec.js <script> 바로 다음에 추가 */
 window.CPL = window.CPL || {};
 (function (D) {
 'use strict';
