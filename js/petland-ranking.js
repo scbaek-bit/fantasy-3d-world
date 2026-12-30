@@ -31,7 +31,7 @@
      VERSION · STORE_KEY · TABS
 
    index.html 통합 (1줄, </body> 직전 · petland-haptics.js 뒤):
-     <script src="js/petland-ranking.js?v=124"></script>
+     <script src="js/petland-ranking.js?v=125"></script>
 
    게임 코드 연결 예시(선택):
      CPL_RANKING.submitScore('rush', result.score, { stage: result.stage });

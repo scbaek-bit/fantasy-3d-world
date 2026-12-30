@@ -27,7 +27,9 @@
   "ranged_magic": 16,
   "armor": 16,
   "files128": 48,
-  "files256": 3
+  "files256": 3,
+  "custom": 13,
+  "totalAll": 61
  },
  "categories": {
   "melee": "근접 무기",
@@ -1032,11 +1034,11 @@
   }
  ],
  "customIcons": {
-  "count": 12,
-  "source": "AI-generated custom set (images CLI) in the exact style of this 48-icon pack, 2026-12-30, ?v=123 parallel",
+  "count": 13,
+  "source": "AI-generated custom set (images CLI) in the exact style of this 48-icon pack, 2026-12-30 (?v=123 12종 + ?v=125 arcade_machine 1종)",
   "style": "flat vector chibi — bold clean black outlines, bright saturated colors, simple 2-tone cel-shading + 1 glossy highlight; 128x128 RGBA transparent PNG, content max dim 108px (84%) centered, corner alpha 0",
   "sizes": {
-   "128": "12/12 (all custom icons)"
+   "128": "13/13 (all custom icons)"
   },
   "files": "128/<id>.png",
   "contactSheet": "downloads/v123-chibi-custom12-grid.png",
@@ -1196,6 +1198,19 @@
     "roles": [
      "펫 메뉴/도감 목록",
      "펫 레벨 표시"
+    ]
+   },
+   {
+    "id": "arcade_machine",
+    "ko": "오락실 게임기",
+    "en": "Chibi Mini Arcade Cabinet",
+    "category": "custom",
+    "file128": "128/arcade_machine.png",
+    "bytes128": 18121,
+    "roles": [
+     "본게임 우상단 오락실 버튼 #btnArcade",
+     "오락실 허브 헤더 밴드",
+     "UI.icon('arcade')"
     ]
    }
   ]

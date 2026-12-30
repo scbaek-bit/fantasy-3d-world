@@ -1,0 +1,114 @@
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=125 — HUD 아이콘 매칭 · 오락실 허브 스크롤 보정
+   1) #btnSkill — 실제 장착 스킬(V105.equipped)의 아이콘을 그대로 반영 (나무 방패/엉뚱한 아이콘 0)
+   2) 결투장 — 공격=펫 발바닥(paw), 기술=현재 펫 속성 기술(불꽃·물결·나뭇잎·번개·바위), 돌진=javelin, 회피=armored_boots
+   3) 오락실 허브 — 카드를 펼쳤을 때 설명·천장 문구가 잘리지 않게 스크롤을 맞춘다 (상단 sticky 행은 유지) */
+window.CPL = window.CPL || {};
+(function () {
+  'use strict';
+  var D = window.CPL.D || {};
+  var BASE = 'assets/icons/chibi/128/';
+  var V = '?v=125';
+  function url(id) { return 'url("' + BASE + id + '.png' + V + '")'; }
+  function src(id) { return BASE + id + '.png' + V; }
+
+  /* ---------------- 1) 본게임 스킬 버튼 = 장착 스킬 아이콘 ---------------- */
+  var lastKey = '';
+  function syncSkillBtn(force) {
+    try {
+      var btn = document.getElementById('btnSkill'); if (!btn) return;
+      var g = (window.CPL.D && window.CPL.D.game) || {}; var h = g.hero || {};
+      var cls = h.cls || 'knight';
+      var art = (window.CPL.D.COMBAT_ART && window.CPL.D.COMBAT_ART[cls]) || {};
+      var iconId = '';
+      var V5 = window.CPL.V105;
+      try { if (V5 && V5.equipped) { var sk = V5.equipped(cls); if (sk && sk.icon) iconId = String(sk.icon).replace(/^.*\/([a-z0-9_]+)\.png.*$/i, '$1'); } } catch (e) {}
+      if (!iconId && art.skill) iconId = String(art.skill).replace(/^.*\/([a-z0-9_]+)\.png.*$/i, '$1');
+      if (!iconId) iconId = 'fire_staff';
+      var key = cls + '|' + iconId;
+      if (!force && key === lastKey) return;
+      lastKey = key;
+      if (btn.dataset.art !== cls) btn.dataset.art = cls;
+      btn.style.setProperty('--v125-skill-icon', url(iconId));
+      var img = document.getElementById('hudSkillArt');
+      if (img) img.src = src(iconId);
+    } catch (e) {}
+  }
+  try {
+    var V5o = window.CPL.V105;
+    if (V5o && typeof V5o.equipSkill === 'function' && !V5o._v125e) {
+      var _eq = V5o.equipSkill;
+      V5o.equipSkill = function () { var r = _eq.apply(this, arguments); lastKey = ''; try { syncSkillBtn(true); } catch (e) {} return r; };
+      V5o._v125e = 1;
+    }
+  } catch (e) {}
+
+  /* ---------------- 2) 결투장 버튼 = 액션 의미 그대로 ---------------- */
+  var ARCH_SKILL = { fire: 'fire_staff', water: 'ice_wand', leaf: 'boomerang', electric: 'lightning_rod', rock: 'warhammer' };
+  function leadArch() {
+    try {
+      var d = window.CPL.D; var pet = d.leader && d.leader();
+      if (!pet || !pet.key) return 'rock';
+      if (window.CPL.W && window.CPL.W.petArchetype) return window.CPL.W.petArchetype(pet.key) || 'rock';
+      var el = d.PETS && d.PETS[pet.key] && d.PETS[pet.key].elem;
+      return el === 'fire' ? 'fire' : el === 'moon' ? 'water' : el === 'gold' ? 'electric' : 'leaf';
+    } catch (e) { return 'rock'; }
+  }
+  var lastArch = '';
+  function syncArenaIcons(force) {
+    try {
+      var aUI = document.getElementById('arenaUI'); if (!aUI) return;
+      if (!force && aUI.getAttribute('aria-hidden') === 'true' && !aUI.classList.contains('open')) return;
+      var atk = document.querySelector('#arenaAttack img.i3d');
+      if (atk && !/paw\.png/.test(atk.getAttribute('src') || '')) atk.src = src('paw');
+      var arch = leadArch();
+      if (!force && arch === lastArch) return;
+      lastArch = arch;
+      var sk = document.querySelector('#arenaSkill img.i3d');
+      if (sk) sk.src = src(ARCH_SKILL[arch] || 'warhammer');
+      var sw = document.querySelector('#arenaSwap img.i3d');
+      if (sw && !/egg\.png/.test(sw.getAttribute('src') || '')) sw.src = src('egg');
+    } catch (e) {}
+  }
+  try {
+    var Wo = window.CPL.W;
+    if (Wo && typeof Wo.arenaAttack === 'function' && !Wo._v125a) {
+      var _aa = Wo.arenaAttack; Wo.arenaAttack = function () { try { syncArenaIcons(true); } catch (e) {} return _aa.apply(this, arguments); };
+      Wo._v125a = 1;
+    }
+  } catch (e) {}
+
+  /* ---------------- 3) 오락실 허브 — 펼친 카드가 잘리지 않게 스크롤 ---------------- */
+  function revealCard() {
+    try {
+      var body = document.getElementById('arcadeBody'); if (!body) return;
+      var card = body.querySelector('.arc-card.v98-row.open'); if (!card) return;
+      var br = body.getBoundingClientRect(); var cr = card.getBoundingClientRect();
+      var gap = 10;
+      if (cr.bottom > br.bottom - gap) {
+        var row = body.querySelector('.v98-toprow');
+        var stickBottom = row ? row.getBoundingClientRect().bottom : br.top;
+        var maxUp = Math.max(0, cr.top - stickBottom - 8);
+        var need = cr.bottom - br.bottom + gap;
+        body.scrollTop = Math.round(body.scrollTop + Math.min(need, maxUp));
+      }
+    } catch (e) {}
+  }
+  try {
+    document.addEventListener('click', function (ev) {
+      var t = ev.target && ev.target.closest ? ev.target.closest('#arcadeBody .v98-row') : null;
+      if (!t) return;
+      setTimeout(revealCard, 320);
+    }, false);
+  } catch (e) {}
+
+  function tick() {
+    syncSkillBtn(false);
+    try { if (window.CPL.D && window.CPL.D.app && window.CPL.D.app.mode === 'arena') syncArenaIcons(false); } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { syncSkillBtn(true); });
+  else { syncSkillBtn(true); }
+  setInterval(tick, 350);
+  setTimeout(function () { syncSkillBtn(true); syncArenaIcons(true); }, 1200);
+  setTimeout(function () { syncSkillBtn(true); syncArenaIcons(true); }, 2600);
+  window.CPL.V125 = { syncSkillBtn: syncSkillBtn, syncArenaIcons: syncArenaIcons, revealCard: revealCard, ARCH_SKILL: ARCH_SKILL };
+})();

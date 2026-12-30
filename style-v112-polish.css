@@ -3,7 +3,7 @@
    마지막 로드 전용 오버레이. 기존 CSS · index.html · JS 파일은 건드리지 않는다.
 
    통합(1줄) — index.html 의 style-v105-hud.css <link> 바로 다음 줄에 추가:
-   <link rel="stylesheet" href="style-v112-polish.css?v=124">
+   <link rel="stylesheet" href="style-v112-polish.css?v=125">
 
    목차
      0) 토큰 · 키프레임 (60-30-10 · radius 18/14/999 · 모션)

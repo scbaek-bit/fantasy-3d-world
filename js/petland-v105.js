@@ -46,12 +46,12 @@ function buildQuickBar(){
   const el = document.createElement('div'); el.id = 'v105Quick'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', '전투 퀵슬롯');
   el.innerHTML =
     '<div class="v105-qlist" id="v105QList">' +
-      '<button type="button" class="v105-qslot" id="v105Qpotion" aria-label="회복 물약 즉시 사용 (HP +50)"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/potion.png?v=124" alt="" draggable="false"><b class="v105-qn" id="v105QpN">×5</b><span class="v105-ql">물약</span></button>' +
-      '<button type="button" class="v105-qslot" id="v105Qsnack" aria-label="펫 간식 주기"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/snack.png?v=124" alt="" draggable="false"><b class="v105-qn" id="v105QsN">×0</b><span class="v105-ql">간식</span></button>' +
-      '<button type="button" class="v105-qslot" id="v105Qcharm" aria-label="수호 부적 사용 (15초 피해 -50%)"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/barrier_shield.png?v=124" alt="" draggable="false"><b class="v105-qn" id="v105QcN">×0</b><span class="v105-ql">부적</span><span class="v105-qbuff" id="v105QcBuff"></span></button>' +
+      '<button type="button" class="v105-qslot" id="v105Qpotion" aria-label="회복 물약 즉시 사용 (HP +50)"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/potion.png?v=125" alt="" draggable="false"><b class="v105-qn" id="v105QpN">×5</b><span class="v105-ql">물약</span></button>' +
+      '<button type="button" class="v105-qslot" id="v105Qsnack" aria-label="펫 간식 주기"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/snack.png?v=125" alt="" draggable="false"><b class="v105-qn" id="v105QsN">×0</b><span class="v105-ql">간식</span></button>' +
+      '<button type="button" class="v105-qslot" id="v105Qcharm" aria-label="수호 부적 사용 (15초 피해 -50%)"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/barrier_shield.png?v=125" alt="" draggable="false"><b class="v105-qn" id="v105QcN">×0</b><span class="v105-ql">부적</span><span class="v105-qbuff" id="v105QcBuff"></span></button>' +
     '</div>' +
     '<button type="button" class="v105-qtoggle" id="v105QToggle" aria-label="전투 퀵슬롯 펼치기" aria-expanded="false" aria-controls="v105QList">' +
-      '<img src="assets/icons/chibi/128/potion.png?v=124" alt="" draggable="false">' +
+      '<img src="assets/icons/chibi/128/potion.png?v=125" alt="" draggable="false">' +
       '<svg class="v105-qchev" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 6 8 10.8 12.8 6"/></svg>' +
     '</button>';
   document.body.appendChild(el);
@@ -148,7 +148,7 @@ const SKILL_EXTRA = {
   druid:      [{ id: 'volley', ko: '가시 세례', desc: '전방 먼 곳까지 가시가 솟아나 3연속으로 적을 꿰뚫습니다.' }, { id: 'heal', ko: '자연의 치유', desc: '체력을 20% 회복하고 주변 적을 가시로 밀쳐냅니다.' }],
   cleric:     [{ id: 'volley', ko: '축복의 빛', desc: '전방 먼 곳까지 빛이 쏟아져 3연속 폭발합니다.' }, { id: 'heal', ko: '치유의 기도', desc: '체력을 20% 회복하고 주변 적을 빛으로 정화합니다.' }]
 };
-const KIND_ICON = { dash: 'assets/icons/chibi/128/armored_boots.png', nova: 'assets/icons/chibi/128/round_shield.png', volley: 'assets/icons/chibi/128/quiver_of_arrows.png', heal: 'assets/icons/chibi/128/potion.png' };
+const KIND_ICON = { dash: 'assets/icons/chibi/128/armored_boots.png', nova: 'assets/icons/chibi/128/crystal_orb.png', volley: 'assets/icons/chibi/128/quiver_of_arrows.png', heal: 'assets/icons/chibi/128/potion.png' };
 V.poolFor = function(cls){
   const cd = (D.HERO_CLASSES && D.HERO_CLASSES[cls]) || D.HERO_CLASSES.knight;
   const art = (D.COMBAT_ART && D.COMBAT_ART[cls]) || {};

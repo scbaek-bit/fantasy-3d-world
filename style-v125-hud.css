@@ -1,0 +1,431 @@
+/* ================================================================
+   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=125 — 본게임 HUD 웜크림·딥틸 1톤 리스킨
+   · 상단 지역 알약 · 좌측 채팅/도감 · 우상단 7버튼 + 접기 토글 · HP/레벨 · 조이스틱
+   · 우상단 아이콘 100% 통일: 게임 아이템 = 치비 PNG(오락실 게임기·트로피·발바닥),
+     시스템 UI = 둥근 끝 2.4px 선형 SVG(딥틸 #0F766E) 26×26 동일 박스
+   · 오락실 허브: 보라 제거 → 딥틸 1톤 · 상단 2버튼 sticky · 잘림 0 · 하단 여백
+   ================================================================ */
+
+:root {
+  --v125-cream: rgba(255, 249, 239, .92);
+  --v125-cream-solid: #FFF9EF;
+  --v125-cream-soft: #F3EDE2;
+  --v125-teal: #0F766E;
+  --v125-teal-d: #0B5F59;
+  --v125-ink: #1F2937;
+  --v125-coral: #EF6F5B;
+  --v125-sh: 0 4px 14px rgba(15, 60, 55, .16), 0 1px 2px rgba(15, 60, 55, .10);
+  --v125-sh-sm: 0 2px 8px rgba(15, 60, 55, .14);
+  --v125-svg-cafe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230F766E' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9h11v5.5a4.5 4.5 0 0 1-4.5 4.5h-2A4.5 4.5 0 0 1 5 14.5z'/%3E%3Cpath d='M16 10.5h1.6a2.5 2.5 0 0 1 0 5H16'/%3E%3Cpath d='M8 5.6c0 1 .8 1.2.8 2.1M12 5.6c0 1 .8 1.2.8 2.1'/%3E%3Cpath d='M4 21h13'/%3E%3C/svg%3E");
+  --v125-svg-bag: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230F766E' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.6 9.5h10.8a2 2 0 0 1 2 2v6a2.6 2.6 0 0 1-2.6 2.6h-9.6a2.6 2.6 0 0 1-2.6-2.6v-6a2 2 0 0 1 2-2z'/%3E%3Cpath d='M8.6 9.5V7.6a3.4 3.4 0 0 1 6.8 0v1.9'/%3E%3Cpath d='M9 14.2h6v3.3H9z'/%3E%3C/svg%3E");
+  --v125-svg-full: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230F766E' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'/%3E%3C/svg%3E");
+  --v125-svg-gear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230F766E' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3.1'/%3E%3Cpath d='M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.82l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.82l.06-.06a1.7 1.7 0 0 0 .34-1.88 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.1 1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.88.34h.02a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.88v.02a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z'/%3E%3C/svg%3E");
+  --v125-svg-grid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230F766E' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='6.4' height='6.4' rx='2'/%3E%3Crect x='13.6' y='4' width='6.4' height='6.4' rx='2'/%3E%3Crect x='4' y='13.6' width='6.4' height='6.4' rx='2'/%3E%3Crect x='13.6' y='13.6' width='6.4' height='6.4' rx='2'/%3E%3C/svg%3E");
+  --v125-svg-chat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230F766E' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11.5a7.5 7.5 0 0 1-7.7 7.5 8.2 8.2 0 0 1-3.3-.7L4 20l1.4-4.1A7.3 7.3 0 0 1 4.5 11.5 7.5 7.5 0 0 1 12.3 4 7.5 7.5 0 0 1 20 11.5z'/%3E%3Cpath d='M8.6 10.5h7M8.6 13.6h4.4'/%3E%3C/svg%3E");
+  --v125-svg-jump: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230F766E' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V6'/%3E%3Cpath d='M6.2 11.4 12 5.6l5.8 5.8'/%3E%3Cpath d='M6 21h12'/%3E%3C/svg%3E");
+  --v125-svg-x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230F766E' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E");
+}
+
+/* ---------------------------------------------------------------- A) 좌상단 — 웜크림 알약/카드 */
+/* 접힘: 슬림 웜크림 알약 */
+html body:is(.mode-field,.mode-dungeon).chips-collapsed:not(.hud-edit) #hud #hudTL .v9-tl-col > .v9-chiprow {
+  background: var(--v125-cream) !important;
+  border-radius: 999px !important;
+  box-shadow: var(--v125-sh) !important;
+  border: 0 !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+/* 펼침: 웜크림 카드 */
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud #hudTL .v9-tl-col {
+  background: var(--v125-cream) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--v125-sh) !important;
+  border: 0 !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+/* 지역 칩 — 딥틸 글씨 */
+html body:is(.mode-field,.mode-dungeon):not(.hud-edit) #hud #hudTL .v9-tl-col > .v9-chiprow #zoneChip,
+html body:is(.mode-field,.mode-dungeon):not(.hud-edit) #hud #hudTL .v9-tl-col > .v9-chiprow #zoneChip #zoneChipTx {
+  color: var(--v125-teal-d) !important;
+  text-shadow: none !important;
+  font-weight: 900 !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL .v9-chiprow #zoneChip::before { box-shadow: none !important; }
+/* 접기/펼치기 꺾쇠 — 딥틸 원 + 흰 꺾쇠 2.6px (밝은 바닥에서도 100% 선명) */
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud #hudTL .v9-tl-col > .v9-chiprow #chipsToggle,
+html body:is(.mode-field,.mode-dungeon).chips-collapsed:not(.hud-edit) #hud #hudTL .v9-tl-col > .v9-chiprow #chipsToggle {
+  background: transparent !important; box-shadow: none !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud #hudTL .v9-tl-col > .v9-chiprow #chipsToggle::before,
+html body:is(.mode-field,.mode-dungeon).chips-collapsed:not(.hud-edit) #hud #hudTL .v9-tl-col > .v9-chiprow #chipsToggle::before {
+  width: 30px !important; height: 30px !important;
+  background: var(--v125-teal) !important;
+  border-radius: 50% !important; border: 0 !important; box-shadow: none !important;
+  opacity: 1 !important;
+}
+html body #hud #hudTL #chipsToggle svg.v118-chev {
+  width: 16px !important; height: 16px !important;
+  min-width: 16px !important; min-height: 16px !important; flex: 0 0 16px !important;
+  color: #FFF9EF !important; stroke: #FFF9EF !important; stroke-width: 2.6 !important;
+  filter: none !important;
+}
+/* 펼친 카드 내부 행 — 먹색/딥틸 글씨, 흰 테두리 없음 */
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed) #hud #hudTL .v9-tl-col > #questLine,
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed) #hud #hudTL .v9-tl-col > #questLine > #questText,
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed) #hud #hudTL .v9-tl-col > :is(#coinChip,#v96StoryChip,#v103PubPill) {
+  color: var(--v125-ink) !important;
+  text-shadow: none !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed) #hud #hudTL #questLine > i { background: var(--v125-teal) !important; }
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed) #hud #hudTL .v9-tl-col > #coinChip .vc b { color: var(--v125-ink) !important; }
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed) #hud #hudTL .v9-tl-col > #coinChip .vc img { width: 18px !important; height: 18px !important; object-fit: contain !important; }
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed) #hud #hudTL .v9-tl-col > .v9-chips .v9-infochip {
+  background: rgba(15, 118, 110, .10) !important; box-shadow: none !important;
+  color: var(--v125-teal-d) !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed) #hud #hudTL .v9-tl-col > .v9-chips .v9-infochip span { color: var(--v125-teal-d) !important; }
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed) #hud #hudTL .v9-tl-col > .v9-chips .v9-infochip img { width: 16px !important; height: 16px !important; object-fit: contain !important; border-radius: 0 !important; }
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed) #hud #hudTL .v9-tl-col > :is(#v96FtueSkip,#v96FtueResume) {
+  background: var(--v125-teal) !important; color: #FFF9EF !important;
+}
+
+/* ---------------------------------------------------------------- B) 좌상단 미니맵 · 채팅 · 도감 */
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #mapBtn.v9-minimap {
+  background: var(--v125-cream) !important;
+  border: 0 !important; box-shadow: var(--v125-sh) !important;
+  padding: 4px !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL .v9-roundbtn {
+  background: var(--v125-cream) !important;
+  border: 0 !important; box-shadow: var(--v125-sh) !important;
+  color: var(--v125-teal) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL .v9-roundbtn > svg { display: none !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL .v9-roundbtn::before {
+  content: '' !important; display: block !important;
+  width: 26px !important; height: 26px !important;
+  background-image: var(--v125-svg-chat) !important;
+  background-size: contain !important; background-position: center !important; background-repeat: no-repeat !important;
+  filter: none !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #codexChip.v9-roundbtn::before {
+  background-image: url('assets/icons/chibi/128/paw.png?v=125') !important;
+}
+
+/* ---------------------------------------------------------------- C) 우상단 7버튼 + 펫 링 + 접기 토글 */
+html body:is(.mode-field,.mode-dungeon) #hud #hudTR :is(.v9-iconbtn,.v9-iconbtn.arcade) {
+  position: relative !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  padding: 0 !important; border: 0 !important; border-radius: 50% !important;
+  overflow: visible !important;
+  background: var(--v125-cream) !important; background-image: none !important;
+  box-shadow: var(--v125-sh) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  color: var(--v125-teal) !important;
+}
+/* 접힘 상태에서는 핵심 3버튼(오락실·더보기·토글)+펫 링만 — 숨김 규칙을 더 높은 특이도로 유지 */
+html body:is(.mode-field,.mode-dungeon).tr-collapsed #hud #hudTR :is(#btnArena,#btnCafe,#btnBag,#optFullscreenTop,#btnMenu) {
+  display: none !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTR :is(.v9-iconbtn,.v9-iconbtn.arcade)::after {
+  content: '' !important; position: absolute !important; inset: -2px !important; border-radius: 50% !important; background: transparent !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTR :is(#btnArcade,#btnArena,#btnCafe,#btnBag,#optFullscreenTop,#btnMenu,#btnHudMenu)::before {
+  position: absolute !important; left: 50% !important; top: 50% !important;
+  width: 26px !important; height: 26px !important; min-width: 26px !important; max-width: 26px !important;
+  margin: 0 !important; padding: 0 !important;
+  transform: translate(-50%, -50%) !important;
+  display: block !important;
+  background-size: contain !important; background-position: center !important; background-repeat: no-repeat !important;
+  filter: none !important;
+}
+/* 게임 아이템 = 치비 PNG 26×26 */
+html body:is(.mode-field,.mode-dungeon) #hud #hudTR #btnArcade::before {
+  background-image: url('assets/icons/chibi/128/arcade_machine.png?v=125') !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTR #btnArena::before {
+  background-image: url('assets/icons/chibi/128/trophy.png?v=125') !important;
+}
+/* 시스템 UI = 딥틸 선형 SVG 26×26 (둥근 끝 2.4px) */
+html body:is(.mode-field,.mode-dungeon) #hud #hudTR #btnCafe::before { background-image: var(--v125-svg-cafe) !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #hudTR #btnBag::before { background-image: var(--v125-svg-bag) !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #hudTR #optFullscreenTop::before { background-image: var(--v125-svg-full) !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #hudTR #optFullscreenTop.on::before { background-image: var(--v125-svg-full) !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #hudTR #btnMenu::before { background-image: var(--v125-svg-gear) !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #hudTR #btnHudMenu::before { background-image: var(--v125-svg-grid) !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #hudTR .v9-iconbtn .hot-badge {
+  background: var(--v125-teal) !important; color: #FFF9EF !important;
+  border: 1.5px solid #FFF9EF !important; box-shadow: none !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTR #petRing.v9-petring {
+  background: var(--v125-cream) !important; border: 0 !important;
+  box-shadow: var(--v125-sh) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTR #petRing img { border: 0 !important; background: var(--v125-cream-soft) !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #hudTR #petRing .pr-lv {
+  background: var(--v125-teal) !important; color: #FFF9EF !important; border: 0 !important; box-shadow: none !important;
+}
+/* 접기/펼치기 토글 — 다른 버튼과 같은 웜크림 원 + 딥틸 꺾쇠 2.6px · 터치 44×44 */
+html body #hud #hudTR #trToggle {
+  position: relative !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  width: 40px !important; height: 40px !important; min-width: 40px !important; min-height: 40px !important;
+  padding: 0 !important; border: 0 !important; border-radius: 50% !important;
+  background: transparent !important; background-image: none !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  overflow: visible !important; color: var(--v125-teal) !important; flex: none !important;
+}
+html body #hud #hudTR #trToggle::before {
+  content: '' !important; position: absolute !important; left: 50% !important; top: 50% !important;
+  width: 40px !important; height: 40px !important; transform: translate(-50%, -50%) !important;
+  border-radius: 50% !important;
+  background: var(--v125-cream) !important;
+  border: 0 !important;
+  box-shadow: var(--v125-sh) !important;
+}
+html body #hud #hudTR #trToggle::after {
+  content: '' !important; position: absolute !important; inset: -2px !important; border-radius: 50% !important; background: transparent !important;
+}
+html body #hud #hudTR #trToggle svg.v119-chev {
+  position: relative !important; z-index: 1 !important;
+  display: block !important;
+  width: 24px !important; height: 24px !important; min-width: 24px !important; min-height: 24px !important;
+  color: var(--v125-teal) !important; stroke: var(--v125-teal) !important; stroke-width: 2.6 !important;
+  filter: none !important;
+  transition: transform .18s ease !important;
+}
+
+/* ---------------------------------------------------------------- D) 하단 HP 바 · 레벨 칩 (woon cream track + coral fill) */
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud {
+  position: fixed !important;
+  left: 132px !important; right: auto !important; top: auto !important;
+  transform: none !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
+  width: 132px !important; max-width: 132px !important; min-width: 0 !important;
+  height: 22px !important; min-height: 22px !important; max-height: 22px !important;
+  display: flex !important; flex-direction: column !important; justify-content: flex-end !important;
+  gap: 2px !important;
+  padding: 0 !important; margin: 0 !important;
+  background: transparent !important; background-image: none !important;
+  border: 0 !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  overflow: visible !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud .hh-top {
+  display: flex !important; flex-direction: row !important;
+  align-items: center !important; justify-content: space-between !important;
+  gap: 4px !important; width: 100% !important; height: 14px !important; padding: 0 1px !important;
+  margin: 0 !important; box-sizing: border-box !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud #heroName,
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud #heroClsName { display: none !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud #heroLv {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  height: 14px !important; min-height: 14px !important; padding: 0 7px !important; margin: 0 !important;
+  border-radius: 999px !important;
+  background: var(--v125-teal) !important; color: #FFF9EF !important;
+  font-size: 10px !important; font-weight: 900 !important; line-height: 1 !important; letter-spacing: 0 !important;
+  text-shadow: none !important; box-shadow: none !important; border: 0 !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud #heroHpNum {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  height: 14px !important; min-height: 14px !important; padding: 0 7px !important; margin: 0 !important;
+  border-radius: 999px !important;
+  background: var(--v125-cream) !important; color: var(--v125-ink) !important;
+  font-size: 10px !important; font-weight: 900 !important; line-height: 1 !important; letter-spacing: 0 !important;
+  text-shadow: none !important; box-shadow: var(--v125-sh-sm) !important; border: 0 !important;
+  font-variant-numeric: tabular-nums !important; white-space: nowrap !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud .hh-bars {
+  display: block !important; width: 100% !important; height: 6px !important;
+  margin: 0 !important; padding: 0 !important; background: transparent !important; border: 0 !important;
+  box-sizing: border-box !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud .hh-bars i.hh-hp {
+  display: block !important; width: 100% !important; height: 6px !important; margin: 0 !important;
+  border-radius: 999px !important; background: var(--v125-cream) !important; border: 0 !important;
+  overflow: hidden !important; box-shadow: var(--v125-sh-sm) !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud .hh-bars .hh-hp em,
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud #heroHpFill {
+  display: block !important; height: 100% !important; border-radius: 999px !important;
+  background: linear-gradient(180deg, #F58C77, #EA6A55) !important;
+  box-shadow: none !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud .hh-bars i.hh-xp { display: none !important; }
+
+/* ---------------------------------------------------------------- E) 우하단 4버튼 · 퀵슬롯 · 조이스틱 — 같은 웜크림 1톤 */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act.sub.skill,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act.sub.dodge,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act.sub.jump {
+  background: var(--v125-cream) !important;
+  border: 0 !important; box-shadow: var(--v125-sh) !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v9-act.main {
+  background: var(--v125-teal) !important;
+  border: 0 !important; box-shadow: 0 6px 16px rgba(15, 118, 110, .30) !important;
+}
+/* 점프 = 게임 아이템이 아닌 기본 조작 → 딥틸 상승 화살 UI 아이콘 (2.6px 둥근 끝) */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump::before {
+  background-image: var(--v125-svg-jump) !important;
+  background-size: 26px 26px !important;
+  background-position: center !important; background-repeat: no-repeat !important;
+  filter: none !important;
+}
+/* 스킬 = 실제 장착 스킬 아이콘 (petland-v125-hud.js 가 주입하는 CSS 변수) */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill[data-art]::before {
+  background-image: var(--v125-skill-icon, url('assets/icons/chibi/128/fire_staff.png?v=125')) !important;
+  filter: none !important;
+}
+html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qslot,
+html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qtoggle {
+  background: var(--v125-cream) !important; border: 0 !important;
+  border-radius: 14px !important; box-shadow: var(--v125-sh) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #joyBase.v9-joybase {
+  background: rgba(255, 249, 239, .46) !important; border: 0 !important;
+  box-shadow: 0 6px 18px rgba(15, 60, 55, .14), inset 0 0 0 2px rgba(255, 249, 239, .72) !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #joyBase.v9-joybase.on {
+  background: rgba(255, 249, 239, .62) !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #joyKnob {
+  background: var(--v125-cream) !important; border: 0 !important;
+  box-shadow: 0 4px 12px rgba(15, 60, 55, .22), inset 0 -2px 0 rgba(15, 118, 110, .10) !important;
+}
+
+/* ---------------------------------------------------------------- F) 모달 닫기 ✕ · 공용 X — 딥틸 2.4px 둥근 끝 16px */
+html body {
+  --v121x-bg: #E8F2EF;
+  --v121x-bg-on: #D6E9E5;
+}
+html body :is(#codexModal,#bagModal,#menuModal,#arcadeHubModal,#petStatusModal,#gachaModal,#worldMapModal,#heroModal,#shopModal,#mpModal,#svPrepModal,#svShopModal,#v101Roadmap,#arenaForfeit,#dayReceipt,#titleResetConfirm,#resetConfirm) > .v9-sheet > .sheet-head > .v9-back::before,
+html body .v9-modal > .v9-sheet > .sheet-head > .v9-back::before,
+html body .v9-sheet > .sheet-head > .v9-back::before,
+html body #arenaUI #arenaLadder > .sheet-head > .v9-back::before,
+html body #hudMenu .hm-head > .v9-back::before,
+html body #aquaEggModal#aquaEggModal .aeg-x.aeg-x::before,
+html body #aquaRoomModal#aquaRoomModal .aqr-x.aqr-x::before,
+html body #v105SkillSheet#v105SkillSheet .v105-ss-head > button::before,
+html body #dgMapPanel#dgMapPanel #dgMapClose#dgMapClose::before,
+html body #cplArcadePark#cplArcadePark .pk-x.pk-x::before,
+html body #cplRankSheet#cplRankSheet .cplrk-x.cplrk-x::before,
+html body #cplRetOverlay#cplRetOverlay .cpl-ret-close.cpl-ret-close::before,
+html body #arcadePlay#arcadePlay #m3HelpSheet#m3HelpSheet .m3-help-x.m3-help-x::before {
+  width: 16px !important; height: 16px !important;
+  background-image: var(--v125-svg-x) !important;
+  background-size: contain !important; background-position: center !important; background-repeat: no-repeat !important;
+}
+
+/* ---------------------------------------------------------------- G) 오락실 허브 — 딥틸 1톤 + 잘림 0
+   상단 2버튼은 sticky 로 고정(스크롤해도 절반 잘림 0) · 카드는 딥틸 링/단계/▲ */
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub {
+  padding-top: 0 !important;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 26px) !important;
+  scroll-padding-top: 96px !important;
+}
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .v98-toprow {
+  position: sticky !important; top: 0 !important; z-index: 8 !important;
+  display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important; width: 100% !important;
+  margin: 0 !important; padding: 10px 0 8px !important;
+  background: #FCFAF7 !important;
+  box-sizing: border-box !important;
+}
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .v98-toprow .v98-top-btn {
+  height: 40px !important; min-height: 40px !important; max-height: 40px !important;
+  padding: 0 10px !important; gap: 6px !important;
+  border: 0 !important; border-radius: 999px !important;
+  background: #F1EDE6 !important; background-image: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  box-shadow: none !important;
+  color: var(--v125-teal-d) !important; text-shadow: none !important;
+  font-size: 13px !important; font-weight: 900 !important;
+}
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .v98-toprow .v98-top-btn:active {
+  background: #E6F2EF !important;
+}
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .v98-toprow .v98-top-btn .v117-die { width: 20px !important; height: 20px !important; flex: 0 0 20px !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .v98-toprow .v98-top-btn > img { width: 20px !important; height: 20px !important; flex: 0 0 20px !important; object-fit: contain !important; }
+/* 펼침 카드 — 딥틸 링(테마 var) · 컴팩트(360×640 도 한 화면에 꽉 차게) */
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row {
+  padding: 6px !important;
+  border-radius: 18px !important;
+  background: #F3EFE8 !important;
+}
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row.open {
+  background: #FFFDF9 !important;
+  box-shadow: 0 0 0 2.5px var(--v120-acc, #0F766E), 0 6px 16px rgba(16, 44, 40, .16) !important;
+}
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-thumb { width: 52px !important; height: 52px !important; border-radius: 13px !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-thumb img { border-radius: 13px !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-main {
+  grid-template-columns: 52px minmax(0, 1fr) !important; gap: 9px !important;
+}
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row.open .v120-caret {
+  background: var(--v125-teal) !important; color: #FFF9EF !important;
+}
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v120-caret {
+  width: 26px !important; height: 26px !important; background: #E6F2EF !important; color: var(--v125-teal-d) !important;
+}
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-detail > .v120-roll { gap: 5px !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row.open .v98-detail > .v120-roll { padding-top: 5px !important; border-top-color: #ECE7DF !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v120-sel { padding: 7px !important; gap: 4px !important; border-radius: 13px !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v120-stg { height: 30px !important; min-height: 30px !important; max-height: 30px !important; border-radius: 11px !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v120-stg b { font-size: 13.5px !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v120-stg.cur { background: var(--v125-teal) !important; color: #FFF9EF !important; box-shadow: 0 2px 0 #0A5650 !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v120-stg.done { background: #E2F2EA !important; color: var(--v125-teal-d) !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v120-stgck { color: var(--v125-teal-d) !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v120-chdot { background: var(--v125-teal) !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-act { gap: 8px !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-play { height: 34px !important; min-height: 34px !important; max-height: 34px !important; border-radius: 12px !important; font-size: 13px !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-map-btn {
+  height: 34px !important; min-height: 34px !important; max-height: 34px !important;
+  border-radius: 12px !important; padding: 0 8px !important;
+  background: #E6F2EF !important; background-image: none !important;
+  box-shadow: none !important; color: var(--v125-teal-d) !important; text-shadow: none !important;
+  font-size: 12.5px !important; font-weight: 900 !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-map-btn .v117-mapico { width: 16px !important; height: 16px !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v120-more { gap: 6px !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v117-theme { padding: 5px 8px !important; gap: 8px !important; border-radius: 13px !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v117-theme-tx b { font-size: 14.5px !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v117-theme-tx p { font-size: 11.5px !important; line-height: 1.35 !important; margin-top: 1px !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v117-theme-ico { flex: 0 0 34px !important; width: 34px !important; height: 34px !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v117-props { padding: 0 4px !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v117-props img { width: 28px !important; height: 28px !important; max-width: 34px !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-desc { font-size: 11px !important; line-height: 1.35 !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .pity-gauge { padding: 5px 7px !important; border-radius: 13px !important; background: #F1EDE6 !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .pg-top { font-size: 10.5px !important; margin-bottom: 2px !important; line-height: 1.2 !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .pg-bar { height: 5px !important; margin-bottom: 3px !important; background: #E7E2D8 !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .pg-bar i { background: var(--v125-teal) !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .pity-steps { display: flex !important; flex-wrap: wrap !important; gap: 3px 4px !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .pity-step {
+  display: inline-flex !important; align-items: center !important; gap: 3px !important;
+  padding: 1px 6px !important; font-size: 9.5px !important; line-height: 1.2 !important;
+  border-radius: 999px !important; background: #FAF8F4 !important; color: var(--v125-ink) !important;
+  min-width: 0 !important; white-space: nowrap !important;
+}
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .pity-step .ps-label { overflow: visible !important; text-overflow: clip !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .pity-step .ps-th { color: var(--v125-teal-d) !important; font-weight: 900 !important; opacity: 1 !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .pity-step > .ico { width: 13px !important; height: 13px !important; flex: 0 0 13px !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .pity-step > .ico img { width: 13px !important; height: 13px !important; object-fit: contain !important; }
+/* 하단 보조 재화 바 — 웜크림 1톤 */
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub #v96HubBar#v96HubBar .v96-hbtn {
+  height: 38px !important; min-height: 38px !important; max-height: 38px !important;
+  background: var(--v125-cream-solid) !important; color: var(--v125-teal-d) !important;
+  text-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  box-shadow: none !important; font-size: 12px !important;
+}
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub #v96HubBar#v96HubBar .v96-hbtn svg { color: var(--v125-teal) !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub #v96HubBar#v96HubBar .v96-hbtn:active { background: #E6F2EF !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub #v96HubBar#v96HubBar .v96-meta-chips > span:not(.ico) { background: var(--v125-cream-solid) !important; color: var(--v125-ink) !important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub #v96HubBar#v96HubBar .v96-meta-chips > span b { color: var(--v125-teal) !important; }
+/* 허브 헤더 밴드 = 새 치비 오락실 게임기 */
+html body #arcadeHubModal .sheet-head .sheet-band { width: 34px !important; height: 34px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; }
+html body #arcadeHubModal .sheet-head .sheet-band img.i3d { width: 32px !important; height: 32px !important; object-fit: contain !important; display: block !important; margin: 0 !important; border: 0 !important; }
