@@ -366,7 +366,7 @@ UI.renderBag = function(){
       '<div class="bag-item">' + (UI.icon ? UI.icon('wave') : '') + '<b>버프 티켓</b><span>' + (a.buffTickets || 0) + '</span></div>' +
       '<div class="bag-item">' + (UI.icon ? UI.icon('aura') : '') + '<b>전설 오라 조각</b><span>' + (a.shards || 0) + '</span></div>' +
     '</div></div>' +
-    '<div class="bag-sec"><h4>결투장 트로피</h4><div class="bag-trophies">' + D.CUPS.map(c => '<div class="bag-trophy cup-' + c.id + (g.trophies[c.id] ? ' on' : '') + '"><i class="bag-trophy-ico"><img src="assets/icons/chibi/128/trophy.png?v=129" alt="" draggable="false"></i><b>' + c.ko + '</b><small>' + (g.trophies[c.id] ? '우승 ' + (g.cupsWon[c.id] || 1) + '회' : '미획득') + '</small></div>').join('') + '</div></div>';
+    '<div class="bag-sec"><h4>결투장 트로피</h4><div class="bag-trophies">' + D.CUPS.map(c => '<div class="bag-trophy cup-' + c.id + (g.trophies[c.id] ? ' on' : '') + '"><i class="bag-trophy-ico"><img src="assets/icons/chibi/128/trophy.png?v=130" alt="" draggable="false"></i><b>' + c.ko + '</b><small>' + (g.trophies[c.id] ? '우승 ' + (g.cupsWon[c.id] || 1) + '회' : '미획득') + '</small></div>').join('') + '</div></div>';
 };
 
 /* ------------------------------------------------------------------ 설정 모달 */

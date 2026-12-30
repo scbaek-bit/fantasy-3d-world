@@ -28,8 +28,8 @@
   "armor": 16,
   "files128": 48,
   "files256": 3,
-  "custom": 13,
-  "totalAll": 61
+  "custom": 20,
+  "totalAll": 68
  },
  "categories": {
   "melee": "근접 무기",
@@ -1034,14 +1034,14 @@
   }
  ],
  "customIcons": {
-  "count": 13,
-  "source": "AI-generated custom set (images CLI) in the exact style of this 48-icon pack, 2026-12-30 (?v=123 12종 + ?v=129 arcade_machine 1종)",
+  "count": 20,
+  "source": "AI-generated custom set (images CLI) in the exact style of this 48-icon pack, 2026-12-30 (?v=123 12종 + ?v=129 arcade_machine 1종 + ?v=130 HUD 7종)",
   "style": "flat vector chibi — bold clean black outlines, bright saturated colors, simple 2-tone cel-shading + 1 glossy highlight; 128x128 RGBA transparent PNG, content max dim 108px (84%) centered, corner alpha 0",
   "sizes": {
-   "128": "13/13 (all custom icons)"
+   "128": "20/20 (all custom icons)"
   },
   "files": "128/<id>.png",
-  "contactSheet": "downloads/v123-chibi-custom12-grid.png",
+  "contactSheet": "attachments/2026-12-30/v130-chibi-all12-grid.png",
   "items": [
    {
     "id": "potion",
@@ -1211,6 +1211,83 @@
      "본게임 우상단 오락실 버튼 #btnArcade",
      "오락실 허브 헤더 밴드",
      "UI.icon('arcade')"
+    ]
+   },
+   {
+    "id": "chat_bubble",
+    "ko": "채팅 말풍선",
+    "en": "Chibi Chat Bubble",
+    "category": "custom",
+    "file128": "128/chat_bubble.png",
+    "bytes128": 14552,
+    "roles": [
+     "본게임 좌상단 채팅 버튼 #chatBtn"
+    ]
+   },
+   {
+    "id": "cafe_cup",
+    "ko": "카페 컵",
+    "en": "Chibi Cafe Latte Cup",
+    "category": "custom",
+    "file128": "128/cafe_cup.png",
+    "bytes128": 14756,
+    "roles": [
+     "본게임 우상단 카페 버튼 #btnCafe"
+    ]
+   },
+   {
+    "id": "bag_pack",
+    "ko": "가방 배낭",
+    "en": "Chibi Adventure Backpack",
+    "category": "custom",
+    "file128": "128/bag_pack.png",
+    "bytes128": 20834,
+    "roles": [
+     "본게임 우상단 가방 버튼 #btnBag"
+    ]
+   },
+   {
+    "id": "fullscreen_arrows",
+    "ko": "전체화면 화살표",
+    "en": "Chibi Fullscreen Arrows",
+    "category": "custom",
+    "file128": "128/fullscreen_arrows.png",
+    "bytes128": 20861,
+    "roles": [
+     "본게임 우상단 전체화면 버튼 #optFullscreenTop"
+    ]
+   },
+   {
+    "id": "settings_gear",
+    "ko": "설정 톱니",
+    "en": "Chibi Settings Gear",
+    "category": "custom",
+    "file128": "128/settings_gear.png",
+    "bytes128": 19242,
+    "roles": [
+     "본게임 우상단 설정 버튼 #btnMenu"
+    ]
+   },
+   {
+    "id": "menu_grid",
+    "ko": "메뉴 그리드",
+    "en": "Chibi Menu Grid",
+    "category": "custom",
+    "file128": "128/menu_grid.png",
+    "bytes128": 17560,
+    "roles": [
+     "본게임 우상단 메뉴 버튼 #btnHudMenu"
+    ]
+   },
+   {
+    "id": "jump_up",
+    "ko": "점프 상승 화살",
+    "en": "Chibi Jump Up Arrow",
+    "category": "custom",
+    "file128": "128/jump_up.png",
+    "bytes128": 12979,
+    "roles": [
+     "본게임 우하단 점프 버튼 #btnJump"
     ]
    }
   ]
