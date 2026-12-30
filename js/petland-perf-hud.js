@@ -61,6 +61,7 @@ function wallNow() { try { return Date.now(); } catch (e) { return 0; } }
 function round(v, d) { var m = Math.pow(10, d == null ? 1 : d); return Math.round((+v || 0) * m) / m; }
 function unrefTimer(t) { try { if (t && typeof t.unref === 'function') t.unref(); } catch (e) {} }
 function setIntervalSafe(fn, ms) {
+  if (typeof fn !== 'function') return 0;
   try { if (typeof setInterval === 'function') { var t = setInterval(fn, ms); unrefTimer(t); return t || 0; } } catch (e) {}
   return 0;
 }
@@ -90,6 +91,8 @@ var S = {
   hudVisible: false,
   hudEl: null, hudTxt: null, hudBtn: null,
   hudTimer: 0, copyTimer: 0, discoverTimer: 0,
+  hudTimerMs: 0,
+  domReadyHooked: false, visBound: false, disposed: false,
   onLeak: null,
   lastError: null,
   startedAt: wallNow()
@@ -412,20 +415,29 @@ function detachEntry(entry) {
   if (S.memEntry === entry) { S.memEntry = null; leakRebase(); }
 }
 
-/* 자동 탐지: W.renderer(영구) + 아쿠아3D 등 동적 렌더러(활성인 동안만) */
+/* 자동 탐지: W.renderer(영구) + 아쿠아3D 등 동적 렌더러(활성인 동안만) — 매 주기 할당 0 */
 function discover() {
   try {
-    var cands = readRendererCandidates(), i, c;
-    for (i = 0; i < cands.length; i++) {
-      c = cands[i];
-      if (c.name === 'world') {
-        var ex = c.r.__cplPerfEntry;
-        if (!(ex && ex.live)) attach(c.r, 'world', false, false);
-      }
+    if (S.disposed) return; /* dispose 이후 재부착 금지 */
+    if (typeof document !== 'undefined' && document && document.hidden) return; /* 백그라운드에서는 탐색 중단 */
+    var wr = null, wName = 'world';
+    try { if (D.W) wr = D.W.renderer || null; } catch (e0) {}
+    if (wr && typeof wr.render === 'function') {
+      var ex = wr.__cplPerfEntry;
+      if (!(ex && ex.live)) attach(wr, wName, false, false);
     }
+    try {
+      if (window.W && window.W !== D.W) {
+        var wr2 = window.W.renderer || null;
+        if (wr2 && typeof wr2.render === 'function') {
+          var ex1 = wr2.__cplPerfEntry;
+          if (!(ex1 && ex1.live)) attach(wr2, wName, false, false);
+        }
+      }
+    } catch (eW) {}
     var a3r = null;
-    try { var a3 = D.V108 && D.V108.aqua3D; if (a3) a3r = a3.renderer || null; } catch (e0) {}
-    for (i = S.entries.length - 1; i >= 0; i--) {
+    try { var a3 = D.V108 && D.V108.aqua3D; if (a3) a3r = a3.renderer || null; } catch (e2) {}
+    for (var i = S.entries.length - 1; i >= 0; i--) {
       var en = S.entries[i];
       if (en.auto && en.renderer !== a3r) detachEntry(en);
     }
@@ -434,6 +446,44 @@ function discover() {
       if (!(ex2 && ex2.live)) attach(a3r, 'aqua3d', true, true);
     }
   } catch (e1) { try { S.lastError = 'discover: ' + String((e1 && e1.message) || e1); } catch (e2) {} }
+}
+
+function bindVisibility() {
+  if (S.visBound) return;
+  try {
+    if (typeof document !== 'undefined' && document && typeof document.addEventListener === 'function') {
+      document.addEventListener('visibilitychange', onVisibilityChange);
+      S.visBound = true;
+    }
+  } catch (e) {}
+}
+function unbindVisibility() {
+  if (!S.visBound) return;
+  try { if (typeof document !== 'undefined' && document && typeof document.removeEventListener === 'function') document.removeEventListener('visibilitychange', onVisibilityChange); } catch (e) {}
+  S.visBound = false;
+}
+
+function stopHudTimer() {
+  if (S.hudTimer) clearIntervalSafe(S.hudTimer);
+  S.hudTimer = 0;
+  S.hudTimerMs = 0;
+}
+/* HUD 갱신 타이머는 항상 하나만 — 새로 걸기 전에 반드시 기존 것을 지운다 */
+function startHudTimer() {
+  stopHudTimer();
+  if (!hasDom()) return 0;
+  S.hudTimerMs = TUNE.hudRefreshMs;
+  S.hudTimer = setIntervalSafe(updateHud, S.hudTimerMs);
+  return S.hudTimer;
+}
+function ensureHudTimer() {
+  if (S.hudTimer) return S.hudTimer;
+  return startHudTimer();
+}
+function startDiscoverTimer() {
+  if (S.discoverTimer) return S.discoverTimer;
+  S.discoverTimer = setIntervalSafe(discover, TUNE.discoverMs);
+  return S.discoverTimer;
 }
 
 function onVisibilityChange() {
@@ -546,7 +596,10 @@ function ensureHudEl() {
   try { root = document.body || document.documentElement || null; } catch (e0) {}
   if (!root) {
     try {
-      if (document.addEventListener) document.addEventListener('DOMContentLoaded', function () { if (S.hudVisible) updateHud(); });
+      if (document.addEventListener && !S.domReadyHooked) {
+        S.domReadyHooked = true;
+        document.addEventListener('DOMContentLoaded', function () { S.domReadyHooked = false; if (S.hudVisible) updateHud(); });
+      }
     } catch (e1) {}
     return null;
   }
@@ -714,11 +767,14 @@ function copyReport() {
 
 function show(opts) {
   try {
+    S.disposed = false;
     S.hudVisible = true;
     if (!opts || opts.persist !== false) writeStoredHud(true);
+    bindVisibility();
+    startDiscoverTimer();
     ensureHudEl();
     updateHud();
-    if (!S.hudTimer && hasDom()) S.hudTimer = setIntervalSafe(updateHud, TUNE.hudRefreshMs);
+    ensureHudTimer();
     return true;
   } catch (e) { try { S.lastError = 'show: ' + String((e && e.message) || e); } catch (e1) {} return !!S.hudVisible; }
 }
@@ -727,7 +783,7 @@ function hide(opts) {
   try {
     S.hudVisible = false;
     if (!opts || opts.persist !== false) writeStoredHud(false);
-    if (S.hudTimer) { clearIntervalSafe(S.hudTimer); S.hudTimer = 0; }
+    stopHudTimer();
     if (S.copyTimer) { clearTimeoutSafe(S.copyTimer); S.copyTimer = 0; }
     var el = S.hudEl;
     if (el && el.parentNode && el.parentNode.removeChild) {
@@ -771,17 +827,15 @@ function configure(opts) {
   num('gapResetMs', 100, 600000);
   num('copyFeedbackMs', 100, 10000);
   if ('onLeak' in opts) S.onLeak = (typeof opts.onLeak === 'function') ? opts.onLeak : null;
-  if (S.hudTimer) {
-    clearIntervalSafe(S.hudTimer);
-    S.hudTimer = setIntervalSafe(updateHud, TUNE.hudRefreshMs);
-  }
+  if (S.hudVisible || S.hudTimer) startHudTimer(); /* 새 주기로 재가동 — 이전 타이머는 stopHudTimer 가 먼저 정리 */
   return API;
 }
 
 function dispose() {
   try { hide({ persist: false }); } catch (e0) {}
   if (S.discoverTimer) { clearIntervalSafe(S.discoverTimer); S.discoverTimer = 0; }
-  try { if (typeof document !== 'undefined' && document && document.removeEventListener) document.removeEventListener('visibilitychange', onVisibilityChange); } catch (e1) {}
+  unbindVisibility();
+  S.disposed = true;
   for (var i = S.entries.length - 1; i >= 0; i--) detachEntry(S.entries[i]);
 }
 
@@ -799,6 +853,7 @@ var API = {
   configure: configure,
   attach: function (renderer, name) { return attach(renderer, name, true); },
   reset: reset,
+  dispose: dispose,
   _internals: {
     TUNE: TUNE, state: S, info: info, heap: heap, leak: leak, win: win,
     computeWindow: computeWindow, pushSample: pushSample, sortSmall: sortSmall,
@@ -808,7 +863,9 @@ var API = {
     discover: discover, attach: attach, detachEntry: detachEntry, hookEntry: hookEntry,
     updateHud: updateHud, ensureHudEl: ensureHudEl, copyReport: copyReport, fallbackCopy: fallbackCopy,
     isDebugQuery: isDebugQuery, readStoredHud: readStoredHud, writeStoredHud: writeStoredHud,
-    onVisibilityChange: onVisibilityChange, dispose: dispose, nowMs: nowMs
+    onVisibilityChange: onVisibilityChange, dispose: dispose, nowMs: nowMs,
+    startHudTimer: startHudTimer, stopHudTimer: stopHudTimer, ensureHudTimer: ensureHudTimer,
+    startDiscoverTimer: startDiscoverTimer, bindVisibility: bindVisibility, unbindVisibility: unbindVisibility
   }
 };
 Object.defineProperty(API, 'ready', { enumerable: true, get: function () { return !!S.ready; } });
@@ -828,16 +885,14 @@ function init() {
   try {
     if (hasDom()) {
       try { S.hidden = !!document.hidden; } catch (e0) {}
-      try { if (document.addEventListener) document.addEventListener('visibilitychange', onVisibilityChange); } catch (e1) {}
+      bindVisibility();
     }
     discover();
     var stored = readStoredHud();
     var want = isDebugQuery() || !!(stored && stored.hud);
     S.ready = true;
     if (want) show({ persist: false });   /* ?debug=1 · 저장된 설정 모두 '저장' 없이 표시 */
-    if (typeof setInterval === 'function') {
-      S.discoverTimer = setIntervalSafe(discover, TUNE.discoverMs);
-    }
+    startDiscoverTimer();                 /* 탐지 타이머도 단일 인스턴스만 */
   } catch (e2) {
     try { S.lastError = 'init: ' + String((e2 && e2.message) || e2); } catch (e3) {}
     S.ready = true;

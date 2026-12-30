@@ -79,6 +79,7 @@ function has(o, k){ try { return Object.prototype.hasOwnProperty.call(o, k); } c
 var enabled = true;
 var mqlRef = null;
 var nativeInfo = null; /* { n: navigator, fn: 원본 navigator.vibrate } */
+var nativeProbed = false; /* 미지원 환경 재탐색 방지(매 입력마다 프로퍼티 접근 0) */
 var patched = false;   /* 저수준 게이트 장착 여부 */
 var autoBound = false;
 var lastAnyAt = null;
@@ -161,11 +162,16 @@ function isHidden(){
 /* ---------------- 저수준 vibrate 게이트 ---------------- */
 function ensureNative(){
   if (nativeInfo) return nativeInfo;
+  if (nativeProbed) return null; /* 미지원 확정 — 이후 호출은 즉시 no-op */
+  nativeProbed = true;
   var n = nav(); if (!n) return null;
   var fn = null;
   try { fn = n.vibrate; } catch (e) { fn = null; }
   if (typeof fn !== 'function') return null;
-  if (fn.__cplHapticGate) return null; /* 이미 다른 인스턴스가 감쌈 */
+  if (fn.__cplHapticGate) { /* 이미 다른 인스턴스가 감쌈 — 이중 래핑 없이 그 게이트를 그대로 사용 */
+    nativeInfo = { n: n, fn: fn };
+    return nativeInfo;
+  }
   nativeInfo = { n: n, fn: fn };
   var gate = function(pattern){
     try {
