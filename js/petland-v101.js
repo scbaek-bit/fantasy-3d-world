@@ -163,15 +163,180 @@ try {
   };
 } catch (e) {}
 
-/* ================================================================ 4) S자 동화풍 스테이지 로드맵 (전체 화면) */
+/* ================================================================ 4) S자 동화풍 스테이지 로드맵 (v117 재설계 · 전체 화면)
+   #58251: ?v=114 티저 축소에 그친 보완 — Candy Crush · Royal Match 문법으로
+   ① 게임 테마 1:1 일러스트 챕터 배경(6챕터, 배경 세로 크롭 이동) ② 매끄러운 S자 곡선 점선 길(Catmull-Rom)
+   ③ 원형 스테이지 노드(완료 = 황금 링 + 별 3개 / 현재 = 펄스 링 + 글로우 / 잠김 = 자물쇠) ④ 길 밖 여백 소품(노드·숫자 겹침 0)
+   좌표계: viewBox 0 0 360 VH, 6챕터 × 5단계 = 30단계. 순수 기하 함수(V101.rm)는 Node 테스트에서 겹침 0 을 검증한다. */
 let RM_GID = null;
+const RMV = D.V117RM = D.V117RM || {};
+RMV.GEO = { W: 360, PADX: 8, BW: 344, TOP: 86, DY: 38, CHGAP: 92, AMP: 112, CX: 180, R: 18, RCUR: 21, BTOP: 78, BBOT: 38, PROP: 46, NPCH: 5, NCH: 6, LABEL_FS: 11, RANGE_FS: 9.5 };
+RMV.CHEST_ICON = { 10: 'forest_chest.webp', 30: 'grand_trophy.webp', 50: 'puzzle_crown.webp' };
+RMV.theme = function(gid){
+  const T = (D.V98 && D.V98.THEMES && D.V98.THEMES[gid]) || null;
+  if (T) return T;
+  return { ko: (D.ARCADE_GAMES[gid] ? D.ARCADE_GAMES[gid].ko : '오락실'), place: '', deep: '#14532D', accent: '#2F9E58', bg: 'assets/artpack/backgrounds/arcade_lobby.webp', icon: '', props: [], pool: ['assets/artpack/map-props/forest_shrine.webp', 'assets/artpack/map-props/forest_tree.webp', 'assets/artpack/map-props/forest_mushroom.webp', 'assets/artpack/map-props/forest_cottage.webp'], chapters: ['첫 장', '둘째 장', '셋째 장', '넷째 장', '다섯째 장', '여섯째 장'] };
+};
+const r1 = (v) => Math.round(v * 10) / 10;
+RMV.tw = function(s, fs){ let w = 0; for (const ch of String(s)) w += ch === ' ' ? fs * 0.3 : (ch === '·' ? fs * 0.45 : (/[0-9]/.test(ch) ? fs * 0.6 : fs * 0.98)); return w; };
+/* S자 곡선: 노드 k(0..29)는 코사인 한 주기(6노드)를 정확히 반복한다 → x = 68 ↔ 292, 연속 노드 최소거리 67.7 */
+RMV.nodeX = function(k){ return RMV.GEO.CX - RMV.GEO.AMP * Math.cos(2 * Math.PI * (k / 6)); };
+RMV.nodeY = function(k){ const G = RMV.GEO; const ch = Math.floor(k / G.NPCH), j = k % G.NPCH; return G.TOP + ch * (G.NPCH * G.DY + G.CHGAP) + j * G.DY; };
+/* Catmull-Rom → cubic Bezier (count 개 노드까지) */
+RMV.pathD = function(pts, count){
+  count = Math.min(count || pts.length, pts.length);
+  if (count < 2) return '';
+  let d = 'M' + r1(pts[0].x) + ' ' + r1(pts[0].y);
+  for (let i = 0; i < count - 1; i++) {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || pts[i + 1];
+    d += ' C' + r1(p1.x + (p2.x - p0.x) / 6) + ' ' + r1(p1.y + (p2.y - p0.y) / 6) + ' ' + r1(p2.x - (p3.x - p1.x) / 6) + ' ' + r1(p2.y - (p3.y - p1.y) / 6) + ' ' + r1(p2.x) + ' ' + r1(p2.y);
+  }
+  return d;
+};
+RMV.sample = function(pts){
+  const out = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || pts[i + 1];
+    for (let s = 0; s < 8; s++) {
+      const t = s / 8, t2 = t * t, t3 = t2 * t;
+      out.push({
+        x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+        y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3)
+      });
+    }
+  }
+  out.push({ x: pts[pts.length - 1].x, y: pts[pts.length - 1].y });
+  return out;
+};
+RMV.distSeg = function(px, py, a, b){
+  const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy;
+  if (!L) return Math.hypot(px - a.x, py - a.y);
+  let t = ((px - a.x) * dx + (py - a.y) * dy) / L; t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (a.x + t * dx), py - (a.y + t * dy));
+};
+RMV.distPoly = function(poly, px, py, pad){
+  let m = 1e9; pad = pad || 48;
+  for (let i = 0; i < poly.length - 1; i++) {
+    const a = poly[i], b = poly[i + 1];
+    if ((a.y < py - pad && b.y < py - pad) || (a.y > py + pad && b.y > py + pad)) continue;
+    const d = RMV.distSeg(px, py, a, b); if (d < m) m = d;
+  }
+  return m;
+};
+RMV.chapters = function(gid){
+  const G = RMV.GEO, TH = RMV.theme(gid), out = [];
+  for (let i = 0; i < G.NCH; i++) {
+    const y1 = RMV.nodeY(i * G.NPCH), y5 = RMV.nodeY(i * G.NPCH + 4);
+    const top = y1 - G.BTOP, bottom = y5 + G.BBOT;
+    const label = (i + 1) + '장 · ' + ((TH.chapters && TH.chapters[i]) || ((i + 1) + '장'));
+    const range = (i * G.NPCH + 1) + '~' + (i * G.NPCH + 5);
+    const tw1 = RMV.tw(label, G.LABEL_FS), tw2 = RMV.tw(range, G.RANGE_FS);
+    const labelW = 10 + tw1 + 5 + tw2 + 10;
+    const chest = (i === 1 || i === 3 || i === 5) ? { th: i === 1 ? 10 : i === 3 ? 30 : 50, x: G.W - 12 - 70, y: top + 8, w: 70, h: 24 } : null;
+    out.push({ i: i, top: top, bottom: bottom, h: bottom - top, label: label, range: range, tw1: tw1, labelX: 16, labelY: top + 8, labelW: labelW, chest: chest, props: [] });
+  }
+  return out;
+};
+/* 길 밖 여백 소품 배치: 노드(반지름+12)·점선 길(반폭 12+여유)·챕터 칩·다른 소품과 모두 겹치지 않는 자리를 결정적으로 고른다 */
+RMV._propCache = RMV._propCache || {};
+RMV.placeProps = function(gid, chapters, nodes, poly){
+  const G = RMV.GEO, TH = RMV.theme(gid), PS = G.PROP, PR = PS / 2, pool = TH.pool || [];
+  const blocked = nodes.map(n => ({ x: n.x, y: n.y }));
+  chapters.forEach((c, ci) => {
+    const local = blocked.filter(n => n.y >= c.top - 12 && n.y <= c.bottom + 12);
+    const picked = [];
+    for (let s = 0; s < 2; s++) {
+      let best = null;
+      for (let y = c.top + 44 + PR; y <= c.bottom - 8 - PR; y += 3) {
+        for (let x = 24 + PR; x <= G.W - 24 - PR; x += 4) {
+          let clr = 1e9;
+          for (let k = 0; k < local.length; k++) { const n = local[k]; const d = Math.hypot(x - n.x, y - n.y) - (G.R + 12) - PR; if (d < clr) clr = d; }
+          const dp = RMV.distPoly(poly, x, y, 44) - 12 - PR; if (dp < clr) clr = dp;
+          for (let k = 0; k < picked.length; k++) { const p = picked[k]; const d = Math.hypot(x - p.x, y - p.y) - PS; if (d < clr) clr = d; }
+          if (!(x + PR < c.labelX - 8 || x - PR > c.labelX + c.labelW + 8 || y + PR < c.labelY - 6 || y - PR > c.labelY + 30)) clr = Math.min(clr, -1);
+          if (c.chest) { const ch = c.chest; if (!(x + PR < ch.x - 4 || x - PR > ch.x + ch.w + 4 || y + PR < ch.y - 4 || y - PR > ch.y + ch.h + 4)) clr = Math.min(clr, -1); }
+          if (!best || clr > best.clr) best = { clr: clr, x: x, y: y };
+        }
+      }
+      if (best && best.clr > 2) picked.push({ x: best.x, y: best.y, src: pool[(ci * 2 + s) % pool.length] });
+    }
+    c.props = picked.map(p => ({ src: p.src, x: p.x, y: p.y, size: PS }));
+  });
+  return chapters;
+};
+RMV.layout = function(gid, stars, best){
+  const G = RMV.GEO;
+  stars = stars || {};
+  const clearedStages = Object.keys(stars).filter(k => (+k >= 1 && +k <= 30) && (stars[k] || 0) > 0).map(k => +k);
+  const clearedN = clearedStages.length;
+  const maxCleared = clearedN ? Math.max.apply(null, clearedStages) : 0;
+  const bestReal = +best || 0;
+  const best30 = Math.max(0, Math.min(30, bestReal));
+  const unlockedMax = Math.min(30, Math.max(1, maxCleared + 1));
+  const nextStage = bestReal >= 30 ? 30 : Math.min(unlockedMax, best30 + 1);
+  const nodes = [];
+  for (let k = 0; k < 30; k++) {
+    const n = k + 1, st = Math.max(0, Math.min(3, +(stars[n] || 0)));
+    const lock = n > unlockedMax, cur = !lock && !(st > 0) && n === nextStage;
+    nodes.push({ n: n, x: r1(RMV.nodeX(k)), y: r1(RMV.nodeY(k)), ch: Math.floor(k / G.NPCH), j: k % G.NPCH, st: st, done: st > 0, lock: lock, cur: cur, r: cur ? G.RCUR : G.R });
+  }
+  const chapters = RMV.chapters(gid);
+  const poly = RMV.sample(nodes.map(n => ({ x: n.x, y: n.y })));
+  const ck = gid + '|' + chapters.map(c => c.labelW.toFixed(0)).join(',');
+  if (RMV._propCache[ck]) {
+    const cc = RMV._propCache[ck];
+    chapters.forEach((c, i) => { c.props = cc[i].map(p => ({ src: p.src, x: p.x, y: p.y, size: p.size })); });
+  } else {
+    RMV.placeProps(gid, chapters, nodes, poly);
+    RMV._propCache[ck] = chapters.map(c => c.props.map(p => ({ src: p.src, x: p.x, y: p.y, size: p.size })));
+  }
+  const VH = chapters[chapters.length - 1].bottom + 14;
+  return { gid: gid, theme: RMV.theme(gid), VW: G.W, VH: VH, nodes: nodes, chapters: chapters, poly: poly, nextStage: nextStage, curStage: nextStage, best: best30, bestReal: bestReal, clearedN: clearedN, maxCleared: maxCleared, unlockedMax: unlockedMax, starTotal: Object.keys(stars).reduce((a, k) => (+k >= 1 && +k <= 30 ? a + Math.max(0, Math.min(3, +(stars[k] || 0))) : a), 0) };
+};
+RMV.CSS = [
+'html body #v101Roadmap.v117-rm{ z-index:120!important; background:rgba(24,38,36,.56)!important; }',
+'html body #v101Roadmap.v117-rm .v101-rm-sheet{ background:#FCFAF7!important; border:0!important; border-radius:26px!important; box-shadow:0 12px 36px rgba(10,30,28,.30)!important; }',
+'html body #v101Roadmap.v117-rm .v101-rm-head{ background:#FCFAF7!important; border-bottom:1px solid #ECE7DF!important; }',
+'html body #v101Roadmap.v117-rm .v101-rm-body{ padding:8px 10px 12px!important; gap:8px!important; }',
+'html body #v101Roadmap.v117-rm .v101-rm-badge b{ color:#1E5B52!important; font-family:var(--cln-font)!important; font-size:18px!important; font-weight:900!important; }',
+'html body #v101Roadmap.v117-rm .v101-rm-badge span{ color:#6E787C!important; font-family:var(--cln-font)!important; font-size:12px!important; font-weight:700!important; }',
+'html body #v101Roadmap.v117-rm .v101-rm-stats span{ background:#F1EDE6!important; border:0!important; border-radius:999px!important; padding:4px 9px!important; color:#1E5B52!important; font-family:var(--cln-font)!important; font-size:11.5px!important; font-weight:800!important; }',
+'html body #v101Roadmap.v117-rm .v101-rm-stats .rm-ic img{ width:14px!important; height:14px!important; object-fit:contain!important; display:block!important; }',
+'html body #v101Roadmap.v117-rm .v101-rm-map{ border:0!important; border-radius:20px!important; background:#EDE5D6!important; box-shadow:inset 0 2px 8px rgba(20,44,40,.12)!important; padding:0!important; }',
+'html body #v101Roadmap.v117-rm .v117-rm-svg{ display:block!important; width:100%!important; height:auto!important; }',
+'html body #v101Roadmap.v117-rm .v117-rm-svg text{ font-family:var(--cln-font)!important; user-select:none!important; -webkit-user-select:none!important; }',
+'html body #v101Roadmap.v117-rm .v117-rm-svg{ -webkit-tap-highlight-color:transparent!important; }',
+'html body #v101Roadmap.v117-rm .v117-rm-node{ cursor:pointer!important; }',
+'html body #v101Roadmap.v117-rm .v117-rm-node.lock{ cursor:default!important; }',
+'html body #v101Roadmap.v117-rm .v117-rm-node.cur .v117-node-halo{ animation:v117RmHalo 1.5s ease-in-out infinite!important; }',
+'html body #v101Roadmap.v117-rm .v117-rm-node.cur .v117-node-pulse{ animation:v117RmSpin 9s linear infinite!important; transform-origin:0 0!important; }',
+'html body #v101Roadmap.v117-rm .v117-dotpath{ animation:v117RmDash 1.5s linear infinite!important; }',
+'@keyframes v117RmDash{ to{ stroke-dashoffset:-22.2; } }',
+'@keyframes v117RmHalo{ 0%,100%{ opacity:.6; } 50%{ opacity:1; } }',
+'@keyframes v117RmSpin{ to{ transform:rotate(360deg); } }',
+'html body #v101Roadmap.v117-rm .v101-rm-foot{ padding:2px 2px 0!important; }',
+'html body #v101Roadmap.v117-rm .v101-rm-play{ background:#109386!important; background-image:none!important; color:#fff!important; border:0!important; border-radius:16px!important; box-shadow:0 3px 0 #095C55!important; padding:13px 10px!important; font-family:var(--cln-font)!important; font-size:16.5px!important; font-weight:900!important; }',
+'html body #v101Roadmap.v117-rm .v101-rm-play:active{ transform:translateY(2px)!important; box-shadow:0 0 0 #095C55!important; }',
+'html body #v101Roadmap.v117-rm .v101-rm-play .ico svg{ width:18px!important; height:18px!important; }'
+].join('\n');
+RMV.installStyle = function(){
+  try {
+    if (document.getElementById('v117RmStyle')) return;
+    const st = document.createElement('style'); st.id = 'v117RmStyle'; st.textContent = RMV.CSS;
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) {}
+};
+RMV.installStyle();
+V101.rm = RMV;
+
 function ensureRoadmap(){
-  let m = document.getElementById('v101Roadmap'); if (m) return m;
-  m = document.createElement('div'); m.id = 'v101Roadmap'; m.className = 'v9-modal v101-rm-modal'; m.setAttribute('aria-hidden', 'true');
+  let m = document.getElementById('v101Roadmap'); if (m) { m.classList.add('v117-rm'); RMV.installStyle(); return m; }
+  m = document.createElement('div'); m.id = 'v101Roadmap'; m.className = 'v9-modal v101-rm-modal v117-rm'; m.setAttribute('aria-hidden', 'true');
   m.innerHTML = '<div class="v9-sheet glass v101-rm-sheet" role="dialog" aria-label="미니게임 단계">' +
     '<div class="sheet-head v101-rm-head"><button type="button" class="v9-back" data-v101-rm-close="1">← 닫기</button><div class="sheet-title"><b>미니게임 단계</b><span id="v101RmSub"></span></div><span class="sheet-band"></span></div>' +
     '<div id="v101RmBody" class="v101-rm-body"></div></div>';
   document.body.appendChild(m);
+  RMV.installStyle();
   m.addEventListener('click', (e) => {
     if (e.target === m || e.target.closest('[data-v101-rm-close]')) { closeRoadmap(); return; }
     const node = e.target.closest('[data-rm-stage]');
@@ -189,160 +354,120 @@ function roadmapHtml(gid){
   const def = D.ARCADE_GAMES[gid] || { ko: '오락실', counterKo: '클리어' };
   const meta = (D.V98 && D.V98.META && D.V98.META[gid]) || { short: def.ko, tag: '미니게임' };
   const ag = (D.game.arcade.games[gid] || { stars: {} }); const stars = ag.stars || {};
-  const starVals = Object.keys(stars).map(k => (+stars[k] || 0));
-  const starTotal = starVals.reduce((a, b) => a + b, 0);
-  const clearedStages = Object.keys(stars).filter(k => (stars[k] || 0) > 0).map(k => +k);
-  const clearedN = clearedStages.length;
-  const totalClears = D.arcadeCounter ? D.arcadeCounter(gid) : clearedN;
-  const bestReal = ag.best || 0; /* v84: 30 초과 최고 도달 */
-  const best = clamp(bestReal, 0, 30);
-  const maxCleared = clearedN ? Math.max.apply(null, clearedStages) : 0;
-  const unlockedMax = Math.min(30, Math.max(1, maxCleared + 1));
-  const nextStage = bestReal >= 30 ? 30 : Math.min(unlockedMax, best + 1);
-  const curStage = nextStage;
-  const COLS = 5, VW = 360, HB = 132, STEP = 138, PAD = 6, VH = PAD + 6 * STEP - (STEP - HB) + PAD;
-  /* v63(?v=63): 6개 바이옴 챕터(1~5 숲 · 6~10 사막 · 11~15 설원 · 16~20 늪 · 21~25 화산 · 26~30 하늘섬)
-     — 실제 assets/artpack/map-props 36종을 챕터별 6개씩 배치한 일러스트 게임 지도 */
-  const CH = [
-    { ko: '숲', full: '속삭임 숲', g: ['#B9F27E', '#2F9E58'], deep: '#14532D',
-      props: ['forest_cottage', 'forest_tree', 'forest_shrine', 'forest_mushroom', 'forest_stall', 'forest_bridge'] },
-    { ko: '사막', full: '황금 사막', g: ['#FFE391', '#F09A36'], deep: '#7A4400',
-      props: ['desert_arch', 'desert_cactus', 'desert_oasis', 'desert_obelisk', 'desert_tent', 'desert_rock'] },
-    { ko: '설원', full: '서리 설원', g: ['#E3F5FF', '#7DBAF1'], deep: '#154A7C',
-      props: ['snow_cabin', 'snow_fir', 'snow_bridge', 'snow_ice', 'snow_shrine', 'snow_pond'] },
-    { ko: '늪', full: '안개 늪', g: ['#8FE0BA', '#3F7D7A'], deep: '#123F3A',
-      props: ['swamp_hut', 'swamp_lantern', 'swamp_boardwalk', 'swamp_mangrove', 'swamp_pond', 'swamp_ruins'] },
-    { ko: '화산', full: '용암 화산', g: ['#FF9C62', '#7C262B'], deep: '#5E1418',
-      props: ['volcano_vent', 'volcano_smith', 'volcano_shrine', 'volcano_rock', 'volcano_bridge', 'volcano_pool'] },
-    { ko: '하늘섬', full: '하늘섬', g: ['#C3E6FF', '#7A8AF2'], deep: '#232E86',
-      props: ['sky_island', 'sky_gate', 'sky_arch', 'sky_tower', 'sky_windmill', 'sky_stairs'] }
-  ];
-  const bandY = (i) => PAD + i * STEP;
-  const pos = (n) => {
-    const i = n - 1, row = Math.floor(i / COLS), col = i % COLS;
-    const cc = row % 2 === 0 ? col : COLS - 1 - col;
-    return { x: 40 + cc * 70, y: bandY(row) + 72 + (cc % 2 === 0 ? 3 : -3), row: row, col: cc };
-  };
-  const pts = []; for (let n = 1; n <= 30; n++) pts.push(Object.assign({ n }, pos(n)));
-  const pathTo = (count) => {
-    let dd = 'M' + pts[0].x + ' ' + pts[0].y;
-    for (let i = 1; i < count; i++) {
-      const a = pts[i - 1], b = pts[i];
-      const mx = ((a.x + b.x) / 2).toFixed(1);
-      dd += ' C' + mx + ' ' + a.y + ' ' + mx + ' ' + b.y + ' ' + b.x + ' ' + b.y;
-    }
-    return dd;
-  };
-  const tw = (s, fs) => { let w = 0; for (const ch of String(s)) w += ch === ' ' ? fs * 0.3 : (ch === '·' ? fs * 0.45 : (/[0-9]/.test(ch) ? fs * 0.6 : fs * 0.98)); return w; };
-  let defs = '<defs>';
-  CH.forEach((c, i) => { defs += '<linearGradient id="v63Bg' + i + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c.g[0] + '"/><stop offset="1" stop-color="' + c.g[1] + '"/></linearGradient>'; });
-  defs += '<radialGradient id="v63CurGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#FFF3B0" stop-opacity=".98"/><stop offset="58%" stop-color="#FFE066" stop-opacity=".55"/><stop offset="100%" stop-color="#FFE066" stop-opacity="0"/></radialGradient>';
-  defs += '<filter id="v63Soft" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0B1E22" flood-opacity=".30"/></filter>';
-  defs += '<filter id="v63Prop" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2.2" stdDeviation="1.8" flood-color="#0A1C1E" flood-opacity=".32"/></filter>';
+  const totalClears = D.arcadeCounter ? D.arcadeCounter(gid) : Object.keys(stars).filter(k => (stars[k] || 0) > 0).length;
+  const L = RMV.layout(gid, stars, ag.best || 0);
+  const G = RMV.GEO, TH = L.theme, deep = TH.deep || '#14532D';
+  const starTotal = L.starTotal, best = L.best, curStage = L.curStage, nextStage = L.nextStage;
+  const VW = L.VW, VH = L.VH;
+  const bgH = G.BW * 724 / 543; /* 챕터 배경(543×724)을 344 폭에 맞춘 높이 — 챕터마다 세로 크롭을 위→아래로 이동 */
+  let defs = '<defs>' +
+    '<radialGradient id="v117NodeGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#FFF3B0" stop-opacity=".98"/><stop offset="58%" stop-color="#FFE066" stop-opacity=".55"/><stop offset="100%" stop-color="#FFE066" stop-opacity="0"/></radialGradient>' +
+    '<linearGradient id="v117Shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF7" stop-opacity=".46"/><stop offset="0.2" stop-color="#FFFDF7" stop-opacity="0"/><stop offset="0.74" stop-color="#0B1E22" stop-opacity="0"/><stop offset="1" stop-color="#0B1E22" stop-opacity=".22"/></linearGradient>' +
+    '<clipPath id="v117RmPetClip"><circle r="10.4"/></clipPath>';
+  L.chapters.forEach(c => { defs += '<clipPath id="v117RmClip' + c.i + '"><rect x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" rx="22"/></clipPath>'; });
   defs += '</defs>';
-  /* 1) 6개 바이옴 챕터 밴드 + map-props 36종 장식 */
-  let bands = '', chipsSvg = '';
-  CH.forEach((c, i) => {
-    const yb = bandY(i);
-    bands += '<g class="v63-ch" data-ch="' + i + '">';
-    bands += '<rect x="6" y="' + yb + '" width="348" height="' + HB + '" rx="20" fill="url(#v63Bg' + i + ')"/>';
-    bands += '<ellipse cx="' + (i % 2 ? 258 : 102) + '" cy="' + (yb + HB - 24) + '" rx="150" ry="36" fill="#FFFFFF" opacity=".13"/>';
-    bands += '<circle cx="' + (i % 2 ? 76 : 292) + '" cy="' + (yb + 34) + '" r="46" fill="#FFFFFF" opacity=".11"/>';
-    bands += '<rect x="6" y="' + yb + '" width="348" height="' + HB + '" rx="20" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2"/>';
-    /* 위: 1·4번째 노드 사이(2개) / 아래: 1~4번째 사이(4개) = 챕터별 6개 · 총 36종 전부 */
-    const slots = [[75, yb + 30, 36], [285, yb + 30, 36], [75, yb + 84, 42], [145, yb + 84, 42], [215, yb + 84, 42], [285, yb + 84, 42]];
-    c.props.forEach((pn, k) => {
-      const s = slots[k], size = s[2];
-      bands += '<image href="assets/artpack/map-props/' + pn + '.webp?v=63" x="' + (s[0] - size / 2) + '" y="' + s[1] + '" width="' + size + '" height="' + size + '" preserveAspectRatio="xMidYMid meet" opacity=".96" style="filter:url(#v63Prop)"/>';
-    });
-    /* 챕터 라벨 칩 (경로 위 레이어에 그림) */
-    let chip = '';
-    const label = (i + 1) + '장 · ' + c.ko, range = (i * 5 + 1) + '~' + (i * 5 + 5);
-    const lw = 21 + tw(label, 11.5) + 5 + tw(range, 9.5);
-    chip += '<g class="v63-chchip"><rect x="14" y="' + (yb + 8) + '" width="' + lw.toFixed(1) + '" height="22" rx="11" fill="rgba(255,255,255,.94)" stroke="rgba(255,255,255,.98)" stroke-width="1" style="filter:url(#v63Soft)"/>' +
-      '<text x="24" y="' + (yb + 23.4) + '" font-family="var(--cln-font)" font-size="11.5" font-weight="900" fill="' + c.deep + '">' + label + '</text>' +
-      '<text x="' + (24 + tw(label, 11.5) + 5).toFixed(1) + '" y="' + (yb + 23) + '" font-family="var(--cln-font)" font-size="9.5" font-weight="800" fill="' + c.deep + '" opacity=".62">' + range + '</text></g>';
-    /* 챕터 끝 마일스톤 상자 (10 / 30 / 50 별) — 2·4·6장 우측 상단 */
-    if (i === 1 || i === 3 || i === 5) {
-      const ms = i === 1 ? { th: 10, icon: 'forest_chest' } : i === 3 ? { th: 30, icon: 'desert_chest' } : { th: 50, icon: 'sky_chest' };
-      const done = starTotal >= ms.th; const cw = 68, cx0 = 342 - cw, cy0 = yb + 7;
-      chip += '<g class="v101-rm-chest' + (done ? ' done' : '') + '" data-th="' + ms.th + '">' +
-        (done ? '<circle cx="' + (cx0 + 21) + '" cy="' + (cy0 + 12) + '" r="21" fill="url(#v63CurGlow)"/>' : '') +
-        '<rect x="' + cx0 + '" y="' + cy0 + '" width="' + cw + '" height="24" rx="12" fill="' + (done ? 'rgba(255,255,255,.95)' : 'rgba(8,22,28,.58)') + '" stroke="' + (done ? 'rgba(255,255,255,.98)' : 'rgba(255,255,255,.32)') + '" stroke-width="1"/>' +
-        '<image href="' + (done ? 'assets/artpack/milestones/' + ms.icon + '.webp?v=63' : 'assets/items/p1/wooden-chest.webp?v=63') + '" x="' + (cx0 + 4) + '" y="' + (cy0 + 2) + '" width="20" height="20" preserveAspectRatio="xMidYMid meet"' + (done ? '' : ' opacity=".85"') + '/>' +
-        '<text x="' + (cx0 + 28) + '" y="' + (cy0 + 16.4) + '" font-family="var(--cln-font)" font-size="10.5" font-weight="900" fill="' + (done ? c.deep : '#FFFFFF') + '">' + ms.th + ' 별</text></g>';
-    }
-    chipsSvg += chip;
-    bands += '</g>';
+  /* 1) 챕터 배경 — 게임 테마 일러스트(6챕터 세로 크롭 이동) + 부드러운 스크림 + 흰 테두리 */
+  let bands = '';
+  L.chapters.forEach(c => {
+    const offY = c.i * (bgH - c.h) / 5;
+    bands += '<g class="v117-rm-ch" data-ch="' + c.i + '">' +
+      '<g clip-path="url(#v117RmClip' + c.i + ')">' +
+        '<rect x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" fill="#E4DCCB"/>' +
+        '<image href="' + (TH.bg || '') + '?v=117" x="' + G.PADX + '" y="' + r1(c.top - offY) + '" width="' + G.BW + '" height="' + r1(bgH) + '" preserveAspectRatio="xMidYMid meet"/>' +
+        '<rect x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" fill="url(#v117Shade)"/>' +
+      '</g>' +
+      '<rect x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" rx="22" fill="none" stroke="rgba(255,255,255,.62)" stroke-width="1.5"/>' +
+    '</g>';
   });
-  /* 2) 구불구불한 길 — 크림빛 트랙 + 중앙 점선 + 클리어 구간 황금 트레일 */
-  const d = pathTo(30);
-  let pathSvg = '<g class="v63-path">';
-  pathSvg += '<path d="' + d + '" fill="none" stroke="rgba(8,26,26,.30)" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/>';
-  pathSvg += '<path d="' + d + '" fill="none" stroke="#FFE7B0" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>';
-  pathSvg += '<path d="' + d + '" fill="none" stroke="#FFF7DE" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>';
-  pathSvg += '<path d="' + d + '" fill="none" stroke="#C9852E" stroke-width="3.4" stroke-dasharray="1 11" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>';
-  if (maxCleared >= 2) pathSvg += '<path d="' + pathTo(maxCleared) + '" fill="none" stroke="#FFB300" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>';
-  pathSvg += '</g>';
-  /* 3) 30개 단계 노드 — 잠김(다크 프로스트+자물쇠) / 현재(틸 링+회전 점선) / 클리어(흰 원+골드 링+별 3개) */
-  let nodeSvg = '';
-  pts.forEach(p => {
-    const st = Math.min(3, stars[p.n] || 0); const done = st > 0; const lock = p.n > unlockedMax; const cur = !lock && !done && p.n === curStage;
-    const r = cur ? 20 : 17;
-    nodeSvg += '<g class="v101-rm-node' + (done ? ' done' : '') + (lock ? ' lock' : '') + (cur ? ' cur' : '') + '" data-rm-stage="' + p.n + '" transform="translate(' + p.x + ',' + p.y + ')" role="button" aria-label="' + p.n + '단계' + (lock ? ' 잠김' : done ? ' 클리어' : cur ? ' 도전' : '') + '">';
-    if (cur) {
-      nodeSvg += '<circle r="32" fill="url(#v63CurGlow)"/>';
-      nodeSvg += '<circle r="26" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-dasharray="4.5 5" opacity=".95"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="9s" repeatCount="indefinite"/></circle>';
+  /* 2) S자 곡선 점선 길 — 그림자 · 크림 트랙 · 밝은 중심 · 점선 · 클리어 구간 황금 트레일 */
+  const pts = L.nodes.map(n => ({ x: n.x, y: n.y }));
+  const dAll = RMV.pathD(pts);
+  const dTrail = L.maxCleared >= 2 ? RMV.pathD(pts, Math.min(30, L.maxCleared)) : '';
+  let pathSvg = '<g class="v117-rm-path">' +
+    '<path d="' + dAll + '" fill="none" stroke="rgba(16,40,36,.24)" stroke-width="23" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="' + dAll + '" fill="none" stroke="#FFE9BE" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="' + dAll + '" fill="none" stroke="#FFF9EA" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path class="v117-dotpath" d="' + dAll + '" fill="none" stroke="#C9852E" stroke-width="3.8" stroke-dasharray="0.1 11" stroke-linecap="round" stroke-linejoin="round" opacity=".92"/>' +
+    (dTrail ? '<path d="' + dTrail + '" fill="none" stroke="#FFB300" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>' : '') +
+  '</g>';
+  /* 3) 길 밖 여백 소품 */
+  let propsSvg = '';
+  L.chapters.forEach(c => { (c.props || []).forEach(p => { propsSvg += '<image class="v117-rm-prop" href="' + p.src + '?v=117" x="' + r1(p.x - p.size / 2) + '" y="' + r1(p.y - p.size / 2) + '" width="' + p.size + '" height="' + p.size + '" preserveAspectRatio="xMidYMid meet"/>'; }); });
+  /* 4) 챕터 라벨 칩 + 별 마일스톤 상자(10/30/50) */
+  let chipsSvg = '';
+  L.chapters.forEach(c => {
+    chipsSvg += '<g class="v117-rm-chchip"><rect x="' + c.labelX + '" y="' + r1(c.labelY) + '" width="' + r1(c.labelW) + '" height="24" rx="12" fill="rgba(255,252,245,.95)"/>' +
+      '<text x="' + (c.labelX + 11) + '" y="' + r1(c.labelY + 16.4) + '" font-family="var(--cln-font)" font-size="' + G.LABEL_FS + '" font-weight="900" fill="' + deep + '">' + esc(c.label) + '</text>' +
+      '<text x="' + r1(c.labelX + 11 + c.tw1 + 5) + '" y="' + r1(c.labelY + 16.1) + '" font-family="var(--cln-font)" font-size="' + G.RANGE_FS + '" font-weight="800" fill="' + deep + '" opacity=".62">' + c.range + '</text></g>';
+    if (c.chest) {
+      const ch = c.chest, done = starTotal >= ch.th;
+      const icon = done ? ('assets/artpack/milestones/' + (RMV.CHEST_ICON[ch.th] || 'forest_chest.webp')) : 'assets/items/p1/wooden-chest.webp';
+      chipsSvg += '<g class="v117-rm-chest' + (done ? ' done' : '') + '" data-th="' + ch.th + '">' +
+        '<rect x="' + ch.x + '" y="' + r1(ch.y) + '" width="' + ch.w + '" height="' + ch.h + '" rx="12" fill="' + (done ? 'rgba(255,252,245,.97)' : 'rgba(16,32,34,.58)') + '"/>' +
+        '<image href="' + icon + '?v=117" x="' + (ch.x + 4) + '" y="' + r1(ch.y + 2) + '" width="20" height="20" preserveAspectRatio="xMidYMid meet"' + (done ? '' : ' opacity=".85"') + '/>' +
+        '<text x="' + (ch.x + 27) + '" y="' + r1(ch.y + 16.4) + '" font-family="var(--cln-font)" font-size="10.5" font-weight="900" fill="' + (done ? deep : '#FFFFFF') + '">' + ch.th + ' 별</text></g>';
     }
+  });
+  /* 5) 30개 원형 노드 — 완료(황금 링 + 별 3개) / 현재(틸 링 + 펄스 + 글로우) / 잠금(자물쇠) / 도전 가능 */
+  let nodeSvg = '';
+  L.nodes.forEach(p => {
+    const done = p.done, lock = p.lock, cur = p.cur, r = p.r, st = p.st;
+    nodeSvg += '<g class="v101-rm-node v117-rm-node' + (done ? ' done' : '') + (lock ? ' lock' : '') + (cur ? ' cur' : '') + '" data-rm-stage="' + p.n + '" transform="translate(' + p.x + ',' + p.y + ')" role="button" tabindex="0" aria-label="' + p.n + '단계' + (lock ? ' 잠김' : done ? ' 클리어' : cur ? ' 도전' : '') + '">';
+    if (cur) {
+      nodeSvg += '<circle class="v117-node-halo" r="34" fill="url(#v117NodeGlow)"/>';
+      nodeSvg += '<circle class="v117-node-pulse" r="27" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-dasharray="4.5 5" opacity=".95"/>';
+    }
+    nodeSvg += '<ellipse cx="0" cy="' + r1(r * 0.82) + '" rx="' + r1(r * 0.82) + '" ry="' + r1(r * 0.28) + '" fill="rgba(10,26,24,.24)"/>';
     if (done) {
       nodeSvg += '<circle r="' + (r + 4.5) + '" fill="none" stroke="#FFE066" stroke-width="2.4" opacity=".95"/>';
-      nodeSvg += '<circle r="' + r + '" fill="#FFFFFF" stroke="#F5A91E" stroke-width="3" filter="url(#v63Soft)"/>';
+      nodeSvg += '<circle r="' + r + '" fill="#FFFFFF" stroke="#F5A91E" stroke-width="3"/>';
     } else if (cur) {
-      nodeSvg += '<circle r="' + r + '" fill="#FFFFFF" stroke="#0D9488" stroke-width="3.2" filter="url(#v63Soft)"/>';
+      nodeSvg += '<circle r="' + r + '" fill="#FFFFFF" stroke="#0D9488" stroke-width="3.4"/>';
     } else if (lock) {
-      nodeSvg += '<circle r="' + r + '" fill="rgba(10,24,30,.58)" stroke="rgba(255,255,255,.42)" stroke-width="1.8"/>';
+      nodeSvg += '<circle r="' + r + '" fill="rgba(10,24,30,.62)" stroke="rgba(255,255,255,.5)" stroke-width="1.8"/>';
     } else {
-      nodeSvg += '<circle r="' + r + '" fill="#FFFFFF" stroke="rgba(13,148,136,.85)" stroke-width="2.2" filter="url(#v63Soft)"/>';
+      nodeSvg += '<circle r="' + r + '" fill="#FFFFFF" stroke="rgba(13,148,136,.9)" stroke-width="2.4"/>';
     }
     if (lock) {
-      nodeSvg += '<g transform="translate(0,-3.4)" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="-5" y="-1.2" width="10" height="7.6" rx="2"/><path d="M-3 -1.2 v-2.2 a3 3 0 0 1 6 0 v2.2"/></g>';
-      nodeSvg += '<text y="12.2" text-anchor="middle" font-size="7.8" font-weight="800" fill="rgba(255,255,255,.80)" font-family="var(--cln-font)">' + p.n + '</text>';
+      nodeSvg += '<g transform="translate(0,-2.6)" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="-5.4" y="-1.4" width="10.8" height="8" rx="2.2"/><path d="M-3.2 -1.4 v-2.4 a3.2 3.2 0 0 1 6.4 0 v2.4"/></g>';
+      nodeSvg += '<text y="12.6" text-anchor="middle" font-size="7.6" font-weight="800" fill="rgba(255,255,255,.85)" font-family="var(--cln-font)">' + p.n + '</text>';
     } else {
-      nodeSvg += '<text y="' + (cur ? '5.6' : '5') + '" text-anchor="middle" font-size="' + (cur ? '16' : '13.6') + '" font-weight="900" fill="' + (cur ? '#0B6B62' : '#1E2A2E') + '" font-family="var(--cln-font)">' + p.n + '</text>';
+      nodeSvg += '<text y="' + (cur ? '5.9' : '5.2') + '" text-anchor="middle" font-size="' + (cur ? '16.5' : '13.8') + '" font-weight="900" fill="' + (cur ? '#0B6B62' : '#1E2A2E') + '" font-family="var(--cln-font)">' + p.n + '</text>';
     }
     if (done) {
-      for (let k = 0; k < 3; k++) nodeSvg += '<path d="M0 -5 L1.5 -1.5 L5.3 -1.5 L2.2 0.9 L3.3 4.4 L0 2.2 L-3.3 4.4 L-2.2 0.9 L-5.3 -1.5 L-1.5 -1.5 Z" transform="translate(' + ((k - 1) * 11.5) + ',' + (r + 11.5) + ') scale(.66)" fill="' + (k < st ? '#FFB300' : '#C9D2D8') + '" stroke="rgba(255,255,255,.95)" stroke-width="1.8" stroke-linejoin="round"/>';
+      for (let k = 0; k < 3; k++) nodeSvg += '<path d="M0 -5 L1.5 -1.5 L5.3 -1.5 L2.2 0.9 L3.3 4.4 L0 2.2 L-3.3 4.4 L-2.2 0.9 L-5.3 -1.5 L-1.5 -1.5 Z" transform="translate(' + ((k - 1) * 11.2) + ',' + r1(r + 10) + ') scale(.62)" fill="' + (k < st ? '#FFB300' : '#C9D2D8') + '" stroke="rgba(255,255,255,.95)" stroke-width="1.8" stroke-linejoin="round"/>';
     }
     nodeSvg += '</g>';
   });
-  let svg = '<svg class="v101-rm-svg" viewBox="0 0 ' + VW + ' ' + VH + '" role="img" aria-label="미니게임 단계 30단계 지도">' + defs + bands + pathSvg + chipsSvg + nodeSvg;
-  /* 점프하는 펫 아바타 */
+  let svg = '<svg class="v101-rm-svg v117-rm-svg" viewBox="0 0 ' + VW + ' ' + VH + '" role="img" aria-label="' + esc(meta.short || def.ko) + ' 미니게임 단계 30단계 지도">' + defs + bands + propsSvg + pathSvg + chipsSvg + nodeSvg;
+  /* 점프하는 펫 아바타 — 현재 노드 오른쪽 위 모서리 배지 (노드 숫자·챕터 칩 비가림) */
   let purl = ''; try { const lk = D.leader ? D.leader() : null; purl = (lk && W.portrait) ? W.portrait(lk.key) : ''; } catch (e) {}
-  const p0 = pos(nextStage), petStart = pos(Math.max(1, nextStage - 1));
-  const petX = p0.x + (p0.col === 0 ? 15 : 0), petY = p0.y - 28;
-  svg += '<g class="v101-rm-pet" id="v101RmPet" style="transform:translate(' + petStart.x + 'px,' + (petStart.y - 28) + 'px)" data-tx="' + petX + '" data-ty="' + petY + '">' +
-    '<g class="v101-rm-pet-in"><circle r="13.6" fill="rgba(255,255,255,.97)" stroke="#0D9488" stroke-width="2.2" filter="url(#v63Soft)"/>' +
-    (purl ? '<image href="' + purl + '" x="-11.5" y="-11.5" width="23" height="23" clip-path="url(#v101RmPetClip)" preserveAspectRatio="xMidYMid slice"/>' : '<text y="4" text-anchor="middle" font-size="12" fill="#232B2E">★</text>') +
-    '<path d="M-6 -15 L-8.5 -23 L-2.5 -19 L0 -25 L2.5 -19 L8.5 -23 L6 -15 Z" transform="scale(.66)" fill="#FFD75E" stroke="#0D9488" stroke-width="2.8" stroke-linejoin="round"/></g></g>';
-  svg += '<clipPath id="v101RmPetClip"><circle r="11.5"/></clipPath>';
+  const p0 = L.nodes[nextStage - 1], pPrev = L.nodes[Math.max(0, nextStage - 2)];
+  const petX = r1(p0.x + (p0.x <= 180 ? 20 : -20)), petY = r1(p0.y - 20);
+  svg += '<g class="v101-rm-pet v117-rm-pet" id="v101RmPet" style="transform:translate(' + pPrev.x + 'px,' + r1(pPrev.y - 20) + 'px)" data-tx="' + petX + '" data-ty="' + petY + '">' +
+    '<g class="v101-rm-pet-in"><circle r="12" fill="rgba(255,255,255,.98)" stroke="#0D9488" stroke-width="2.2"/>' +
+    (purl ? '<image href="' + purl + '" x="-10.4" y="-10.4" width="20.8" height="20.8" clip-path="url(#v117RmPetClip)" preserveAspectRatio="xMidYMid slice"/>' : '<text y="4" text-anchor="middle" font-size="12" fill="#232B2E">★</text>') +
+    '<path d="M-6 -13 L-8.5 -21 L-2.5 -17 L0 -23 L2.5 -17 L8.5 -21 L6 -13 Z" transform="scale(.66)" fill="#FFD75E" stroke="#0D9488" stroke-width="2.8" stroke-linejoin="round"/></g></g>';
   svg += '</svg>';
   /* 상단 요약 알약 — 보유 3D 컬러 아이콘 (별·트로피·사탕) */
   const RM_ICO = { star: 'assets/artpack/suika/star.webp', trophy: 'assets/artpack/milestones/grand_trophy.webp', candy: 'assets/artpack/mechanics/candy.webp' };
-  const rico = (k) => '<span class="ico rm-ic rm-ic-' + k + '" aria-hidden="true"><img src="' + RM_ICO[k] + Q + '" alt="" draggable="false"></span>';
+  const rico = (k) => '<span class="ico rm-ic rm-ic-' + k + '" aria-hidden="true"><img src="' + RM_ICO[k] + '?v=117" alt="" draggable="false"></span>';
   const body = '<div class="v101-rm-top">' +
     '<div class="v101-rm-badge"><b>' + esc(meta.short || def.ko) + '</b><span>' + curStage + '단계 도전 중</span></div>' +
     '<div class="v101-rm-stats"><span>' + rico('star') + ' <b>' + starTotal + '</b>/90</span><span>' + rico('trophy') + ' 최고 <b>' + best + '</b>단계</span><span>' + rico('candy') + ' ' + esc(def.counterKo || '클리어') + ' <b>' + totalClears + '</b></span></div></div>' +
-    '<div class="v101-rm-map">' + svg + '</div>' +
+    '<div class="v101-rm-map v117-rm-map">' + svg + '</div>' +
     '<div class="v101-rm-foot"><button type="button" class="v101-rm-play" data-rm-go="' + nextStage + '" data-rm-stage="' + nextStage + '">' + UI.icon('gamepad') + ' ' + nextStage + '단계 플레이!</button></div>';
-  return { html: body, next: nextStage, petFrom: petStart, petTo: p0, petX: petX, petY: petY, vh: VH };
+  return { html: body, next: nextStage, petFrom: pPrev, petTo: p0, petX: petX, petY: petY, vh: VH, layout: L };
 }
+V101.roadmapHtml = roadmapHtml;
+V101.roadmapModel = function(gid, stars, best){ return RMV.layout(gid, stars, best); };
 function openRoadmap(gid){
   if (!gid || !D.game || !D.game.arcade) return;
   RM_GID = gid;
   const m = ensureRoadmap();
   try {
     const out = roadmapHtml(gid);
-    const sub = $('#v101RmSub'); if (sub) sub.textContent = (D.ARCADE_GAMES[gid] ? D.ARCADE_GAMES[gid].ko : '') + ' · 1~30단계 · 6개 지역';
+    const sub = $('#v101RmSub'); if (sub) sub.textContent = (D.ARCADE_GAMES[gid] ? D.ARCADE_GAMES[gid].ko : '') + ' · 1~30단계 · 6개 챕터';
     const body = $('#v101RmBody'); if (body) body.innerHTML = out.html;
     m.classList.add('open'); m.setAttribute('aria-hidden', 'false');
     try { if (window.GameAudio && GameAudio.open) GameAudio.open(); } catch (er) {}
@@ -355,7 +480,6 @@ function openRoadmap(gid){
       } catch (er) {}
     }, 320);
   } catch (e) { console.error('[v101 roadmap]', e); }
-  /* v63: 6개 바이옴 챕터 지도 스크롤 보정 */
 }
 V101.openRoadmap = openRoadmap;
 document.addEventListener('click', (e) => {

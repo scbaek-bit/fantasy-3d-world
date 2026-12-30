@@ -11,7 +11,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=116'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=117'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -141,6 +141,13 @@ function svNextUpInfo(){
 }
 function svUpPanelHtml(mode){
   const a = D.game.arcade || {}; const up = a.svUpgrades || {}; const sg = a.survivalGold || 0; const list = W.SV_UPGRADES || []; const info = svNextUpInfo();
+  /* v117(#58446·43722): 출전 선택창은 8개 강화 칩 난립 → [강화 상점 (보유 N골드 · 업글 가능)] 1행 요약만 (기존 data-svprep-shop 오픈 로직 유지) */
+  if (mode === 'svprep') {
+    const canUp = !!info.aff;
+    const stat = !info.next ? '모든 강화 완료' : (canUp ? '보유 ' + sg + '골드 · 업글 가능' : '보유 ' + sg + '골드 · ' + Math.max(0, (info.next.cost - sg)) + '골드 부족');
+    return '<button type="button" class="svu-shop-btn svp-shop-one" data-svprep-shop="1" aria-label="강화 상점 열기 · ' + esc(stat) + '">' +
+      '<img src="assets/artpack/boosters-a/gold_hammer.webp' + AV + '" alt="" draggable="false"><b>강화 상점</b><span>(' + esc(stat) + ')</span></button>';
+  }
   const chips = list.map(u => { const lv = up[u.id] || 0; const src = 'assets/artpack/' + (SV_UP_ART[u.id] || 'survival-aqua/orb') + '.webp' + AV;
     return '<span class="svu-chip' + (lv > 0 ? ' on' : '') + '" data-up="' + u.id + '" title="' + esc(u.ko + ' Lv.' + lv + ' / ' + u.max + ' · ' + u.desc) + '"><img class="svu-ic" src="' + src + '" alt="" draggable="false"><b>' + esc(SV_UP_SHORT[u.id] || u.ko) + '</b><em>Lv.' + lv + '</em></span>'; }).join('');
   const nx = info.aff || info.next;
@@ -184,10 +191,43 @@ AUI.closeSvShop = function(){ const m = $('#svShopModal'); if (m) { m.classList.
 
 /* ---------------- v9.3: 생존 시작 전 5클래스 선택 (고유 시작 무기 + 고유 패시브) ---------------- */
 AUI.svPrep = { stage: 1, opts: {} };
+/* v117(#58446·43722): 출전 선택창 다이어트 — 카드 핵심 수치 1줄 요약 + 1행 강화 상점 스타일(기존 svu-* 토큰 재사용) */
+const SVP_STAT_V117 = {
+  knight: 'HP +40 · 피해감소 18%', barbarian: '피해 +26% · 이동 -7%', mage: '오라+26%·쿨-12%·HP-12',
+  rogue: '이동 +16% · 치명타 +12%', ranger: '경험치 +22% · 이동 +5%', paladin: 'HP +28 · 성광 수호',
+  ninja: '이동 +18% · 잔상 질주', witch: '오라 +25% · 저주 공명', blackknight: '피해 +22% · 흑공포',
+  vampire: '이동 +12% · 흡혈', druid: '경험치 +18% · 숲의 축복', cleric: 'HP +30 · 재생'
+};
+let _svpV117Style = false;
+function ensureSvPrepV117Style(){
+  if (_svpV117Style) return; _svpV117Style = true;
+  try {
+    if (document.getElementById('svPrepV117Style')) return;
+    const st = document.createElement('style'); st.id = 'svPrepV117Style';
+    st.textContent = [
+      'html body #svPrepModal .svp-card{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:2px 7px!important;padding:8px 8px 6px!important;min-height:0!important;}',
+      'html body #svPrepModal .svp-card .svp-art{width:44px!important;height:44px!important;flex:0 0 44px!important;border-radius:12px!important;}',
+      'html body #svPrepModal .svp-card .svp-art .svp-img{width:44px!important;height:44px!important;}',
+      'html body #svPrepModal .svp-card .svp-tx{flex:1 1 0!important;min-width:0!important;gap:2px!important;}',
+      'html body #svPrepModal .svp-card .svp-tx > b{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:100%!important;line-height:1.15!important;}',
+      'html body #svPrepModal .svp-card .svp-tx .svp-weapon{display:block!important;max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;padding:1px 7px!important;font-size:11px!important;line-height:1.35!important;}',
+      'html body #svPrepModal .svp-card .svp-stat{flex:1 0 100%!important;display:block!important;width:100%!important;margin:1px 0 0!important;font-style:normal!important;font-weight:800!important;font-size:11px!important;line-height:1.25!important;color:#0D7A70!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;letter-spacing:-.25px!important;}',
+      'html body #svPrepModal .svp-card.on .svp-stat{color:#0B5F57!important;}',
+      'html body #svPrepModal .svp-up{padding:0!important;}',
+      'html body #svPrepModal .svp-shop-one{display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;width:100%!important;height:40px!important;padding:0 12px!important;margin:0!important;border:0!important;border-radius:14px!important;background:#0D7A70!important;color:#fff!important;font-family:var(--cln-font)!important;font-size:13px!important;font-weight:800!important;line-height:1!important;white-space:nowrap!important;overflow:hidden!important;box-shadow:0 2px 6px rgba(13,90,80,.32),inset 0 1px 0 rgba(255,255,255,.28)!important;-webkit-tap-highlight-color:transparent!important;}',
+      'html body #svPrepModal .svp-shop-one:active{transform:scale(.98)!important;}',
+      'html body #svPrepModal .svp-shop-one img{width:20px!important;height:20px!important;object-fit:contain!important;flex:0 0 20px!important;}',
+      'html body #svPrepModal .svp-shop-one b{font-weight:900!important;color:#fff!important;flex:0 0 auto!important;}',
+      'html body #svPrepModal .svp-shop-one span{font-weight:700!important;font-size:12px!important;color:rgba(255,255,255,.92)!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important;}'
+    ].join('\n');
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) {}
+}
 AUI.openSurvivalPrep = function(stage, opts){
   opts = opts || {};
   AUI.svPrep = { stage: stage || 1, opts: opts };
   const body = $('#svPrepBody'); if (!body) return;
+  try { ensureSvPrepV117Style(); } catch (e) {}
   const S = W.SV_STARTERS || {}; const cur = D.game.survivalCls || (D.game.hero || {}).cls || 'knight';
   /* v10.9(?v=40, #46438): 동그란 선 아이콘 → 실제 일러스트 PNG
      v114(#57872): 무기/스킬 아이콘 8종을 몰아내고 12클래스 전원 실제 3D GLB 캐릭터 초상화(assets/heroes/portrait/<cls>.webp)로 통일 */
@@ -209,12 +249,12 @@ AUI.openSurvivalPrep = function(stage, opts){
     '<div class="svp-grid">' +
     Object.keys(S).map(k => { const st = S[k]; const c = D.HERO_CLASSES[k] || {}; const on = k === cur;
       const art = SVP_ART[k] ? '<img class="svp-img" src="' + SVP_ART[k] + AV + '" alt="" draggable="false" onerror="this.style.display=\'none\'">' : svImg(st.weapon, 'svp-img');
+      /* v117(#58446·43722): 3줄씩 깨지던 카드 → 이름 + 스킬 1줄 + 핵심 수치 1줄(말줄임) */
       return '<button type="button" class="svp-card' + (on ? ' on' : '') + '" data-sv-pick="' + k + '" style="--hc:' + (c.color || '#ffd45e') + '">' +
         '<span class="svp-art" style="--hc:' + (c.color || '#ffd45e') + '">' + art + '</span>' +
         '<span class="svp-tx"><b>' + esc(st.ko) + '</b>' +
-        '<span class="svp-weapon">' + esc(st.wname) + '</span>' +
-        '<small>' + esc(SVP_SHORT[k] || st.wdesc) + '</small>' +
-        '<em title="' + esc(st.bonus) + '">' + esc(st.bonus) + '</em></span>' +
+        '<span class="svp-weapon">' + esc(st.wname) + '</span></span>' +
+        '<em class="svp-stat" title="' + esc((SVP_SHORT[k] ? SVP_SHORT[k] + ' · ' : '') + st.bonus) + '">' + esc(SVP_STAT_V117[k] || st.bonus) + '</em>' +
         '</button>'; }).join('') + '</div>';
   try { body.scrollTop = 0; } catch (e) {}
   const m = $('#svPrepModal'); if (m) { m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); }
@@ -1431,6 +1471,8 @@ V59.model = function(gid){
   }
   if (gid === 'rush' && hud.rush) {
     const r = hud.rush; const wp = r.weapon || null; const wname = r.weaponName || '기본 연사';
+    /* v117(#58334·43710): HP 바 = 분대 / max(20, 최고분대) — ×1 시작을 5%로 정직하게, 피격마다 눈에 보이게 감소 */
+    const _hm = Math.max(1, r.hpMax || Math.max(20, r.bestSquad || 1)); const _hpP = clamp((r.squad || 0) / _hm, 0, 1);
     const wart = wp ? (V59_RUSH_ART[wp] || V59_RUSH_ART.basic) : V59_RUSH_ART.basic;
     const wpill = '<span class="v59-slot wpill">' + (wart ? '<img src="' + wart + AV + '" alt="" draggable="false">' : '') + '<b>' + esc(wname) + '</b></span>';
     const bossHp = r.boss ? Math.max(0, Math.round(r.boss.hp)) + ' / ' + Math.round(r.boss.maxHp) : (r.bossSpawned ? '격파!' : '대기 중');
@@ -1441,7 +1483,7 @@ V59.model = function(gid){
       chips: [['처치', r.kills], ['분대', '×' + r.squad]],
       fever: (r.od ? { label: r.od.on ? 'OVERDRIVE!' : 'OVERDRIVE', p: r.od.on ? Math.min(100, (r.od.t / 6) * 100) : r.od.p, txt: r.od.on ? r.od.t.toFixed(1) + 's' : r.od.p + '%', on: !!r.od.on } : null),
       slots: wpill + v59MoreHtml(),
-      hp: { p: clamp((r.squad || 0) / Math.max(1, r.bestSquad || r.squad || 1), 0, 1) * 100, txt: '×' + (r.squad || 0), low: (r.squad || 0) <= 2 },
+      hp: { p: _hpP * 100, txt: '×' + (r.squad || 0), low: _hpP <= 0.25 },
       boost: null,
       menu: {
         title: (r.biomeKo || '속삭임 숲') + ' · STAGE ' + r.stage,

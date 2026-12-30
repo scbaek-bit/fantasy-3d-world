@@ -109,6 +109,185 @@ function injectV112Match3Style(){
   } catch (e) {}
 }
 
+/* ---------------- v117(#58397 · #58407 · #58474 · 43718): 매치-3 애니팡식 팝 마감 ----------------
+   ① 상단 HUD 1줄 통합 — ← 줄에 목표 칩(도넛 10/22 · 컵케이크 15/23 · ▾)을 합류(보드 세로 확대)
+      · '이동 N' 은 좌(Lv 칩)↔우(점수/피버 칩) 여유 밴드 안에 중앙 정렬(8px 간격 보장 · 길면 자동 축소)
+   ② 콤보/연쇄 POP — 반투명·타일 중앙 덮개 제거 → 불투명 스티커 1개만, 목표 줄↔보드 사이 전용 여백 레인에 팝
+   ③ 거대 흰 규칙 안내 바 접기 — 기본 규칙은 숨기고 작은 '?' 버튼(탭 시 미니 도움말 시트)으로 이동
+      · 힌트 보기 버튼 딥틸 #0F766E 1톤 · 동적 경고(마지막 한 수 등)만 슬림 크림 알약 유지
+   ④ 특수 블록 생성/변신·발동 — 0.7→1.25→1.0 탄성 스케일 + 반짝임 별 파티클 */
+const V117_M3_SEL = 'html.v117m3.v104m3.v112m3 body #arcadePlay[data-game="match3"]';
+const V117_M3_SEL59 = 'html.v117m3.v104m3.v112m3 body #arcadePlay.v59[data-game="match3"]';
+const V117_M3_CSS = [
+  /* v117 통합 보정: 도움말 시트는 match3 전용 — 다른 게임(rush 등)으로 갈 때 data-game 셀렉터가 풀려 원시 DOM 이 노출되던 문제 차단 */
+  'html body #arcadePlay #m3HelpSheet { display: none !important; }',
+  /* ① 상단 HUD 1줄 통합 + POP 레인 34px */
+  '@media (orientation: portrait) {',
+  '  html.v117m3.v104m3.v112m3 body #arcadePlay.v59[data-game="match3"]#arcadePlay #match3Hud.on {',
+  '    padding-top: calc(var(--hud-r2) + 40px + var(--hud-row-gap) + 34px) !important;',
+  '  }',
+  '  ' + V117_M3_SEL59 + ' #v59Hud[data-game="match3"] .v59-slots {',
+  '    top: var(--hud-r2) !important; left: 60px !important; right: auto !important;',
+  '    height: 40px !important; max-width: calc(100vw - 66px) !important; align-items: center !important; gap: 5px !important;',
+  '  }',
+  '  ' + V117_M3_SEL59 + ' #v59Hud[data-game="match3"] .v59-slots .m3-goal {',
+  '    height: 34px !important; padding: 0 9px 0 4px !important; gap: 4px !important; box-sizing: border-box !important;',
+  '  }',
+  '  ' + V117_M3_SEL59 + ' #v59Hud[data-game="match3"] .v59-slots .m3-goal .m3-goal-ico { width: 26px !important; height: 26px !important; }',
+  '  ' + V117_M3_SEL59 + ' #v59Hud[data-game="match3"] .v59-slots .m3-goal .m3-goal-ico img { width: 23px !important; height: 23px !important; }',
+  '  ' + V117_M3_SEL59 + ' #v59Hud[data-game="match3"] .v59-slots .m3-goal b { font: 900 13px/1 \'Jalnan\', sans-serif !important; }',
+  '  ' + V117_M3_SEL59 + ' #v59Hud[data-game="match3"] .v59-slots .m3-goal small { font: 700 11.5px/1 \'Jalnan\', sans-serif !important; }',
+  '  ' + V117_M3_SEL59 + ' #v59Hud[data-game="match3"] .v59-slots .v59-more {',
+  '    width: 36px !important; height: 36px !important; min-width: 36px !important; margin-left: 1px !important;',
+  '    pointer-events: auto !important;',
+  '  }',
+  '  ' + V117_M3_SEL59 + ' #v59Hud[data-game="match3"] .v59-slots .v59-more svg { width: 22px !important; height: 22px !important; }',
+  '  ' + V117_M3_SEL59 + ' #v59Hud[data-game="match3"] .v59-center {',
+  '    left: var(--m3c-l, 60px) !important; right: var(--m3c-r, 150px) !important; top: var(--hud-r1) !important;',
+  '    transform: none !important; width: auto !important; max-width: none !important;',
+  '    align-items: center !important; gap: var(--hud-sub-gap) !important;',
+  '  }',
+  '  ' + V117_M3_SEL59 + ' #v59Hud[data-game="match3"] .v59-center b {',
+  '    font-size: var(--m3c-fs, 26px) !important; line-height: 1.04 !important; white-space: nowrap !important;',
+  '  }',
+  '  ' + V117_M3_SEL59 + ' #v59Hud[data-game="match3"] .v59-center span { max-width: 100% !important; }',
+  '}',
+  '@media (orientation: portrait) and (max-width: 360px) {',
+  '  ' + V117_M3_SEL59 + ' #v59Hud[data-game="match3"] .v59-slots { left: 56px !important; gap: 4px !important; }',
+  '  ' + V117_M3_SEL59 + ' #v59Hud[data-game="match3"] .v59-slots .m3-goal { height: 32px !important; padding: 0 7px 0 3px !important; gap: 3px !important; }',
+  '  ' + V117_M3_SEL59 + ' #v59Hud[data-game="match3"] .v59-slots .m3-goal .m3-goal-ico { width: 22px !important; height: 22px !important; }',
+  '  ' + V117_M3_SEL59 + ' #v59Hud[data-game="match3"] .v59-slots .m3-goal .m3-goal-ico img { width: 20px !important; height: 20px !important; }',
+  '  ' + V117_M3_SEL59 + ' #v59Hud[data-game="match3"] .v59-slots .m3-goal b { font-size: 12px !important; }',
+  '  ' + V117_M3_SEL59 + ' #v59Hud[data-game="match3"] .v59-slots .m3-goal small { font-size: 11px !important; }',
+  '}',
+  /* ② 콤보/연쇄 불투명 스티커 POP — 목표 줄↔보드 사이 여백 레인 · 동시 1개 */
+  V117_M3_SEL + ' .m3-pop-layer { position: absolute !important; inset: 0 !important; pointer-events: none !important; z-index: 30 !important; overflow: visible !important; }',
+  V117_M3_SEL + ' .m3-combo-pop {',
+  '  position: absolute !important; transform: translate(-50%, -50%);',
+  '  display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 6px !important;',
+  '  box-sizing: border-box !important; height: 30px !important; max-height: 30px !important; padding: 0 12px !important; border-radius: 999px !important;',
+  '  background: #FF7A2F !important; background-image: linear-gradient(180deg, #FF9A3D 0%, #FF5B3D 58%, #F0376F 100%) !important;',
+  '  border: 2px solid #FFFFFF !important; box-shadow: 0 3px 0 rgba(122,24,44,.5), 0 6px 14px rgba(60,14,30,.32) !important;',
+  '  color: #FFFFFF !important; opacity: 1; pointer-events: none !important; white-space: nowrap !important;',
+  '  font-family: \'Jalnan\', \'YGJalnan\', \'여기어때 잘난체\', sans-serif !important;',
+  '  will-change: transform, opacity; transform-origin: 50% 50%;',
+  '  animation: m3ComboStickerV117 .76s cubic-bezier(.25,1.4,.4,1) both !important;',
+  '}',
+  V117_M3_SEL + ' .m3-combo-pop .m3-cp-main { font-size: 16px !important; font-weight: 900 !important; line-height: 1 !important; letter-spacing: 0 !important; color: #FFFFFF !important; text-shadow: 0 1.5px 0 rgba(90,16,30,.55) !important; -webkit-text-stroke: 0 !important; }',
+  V117_M3_SEL + ' .m3-combo-pop .m3-cp-main i { font-style: normal !important; color: #FFE066 !important; }',
+  V117_M3_SEL + ' .m3-combo-pop .m3-cp-sub { font-size: 11px !important; font-weight: 900 !important; line-height: 1 !important; color: #1E5B52 !important; background: #FCFAF7 !important; border-radius: 999px !important; padding: 3px 7px !important; text-shadow: none !important; }',
+  V117_M3_SEL + ' .m3-combo-pop.c3 .m3-cp-main { font-size: 18px !important; }',
+  V117_M3_SEL + ' .m3-combo-pop.c4 .m3-cp-main { font-size: 20px !important; }',
+  V117_M3_SEL + ' .m3-combo-pop.c5 .m3-cp-main, ' + V117_M3_SEL + ' .m3-combo-pop.c6 .m3-cp-main { font-size: 22px !important; }',
+  V117_M3_SEL + ' .m3-combo-pop.c5, ' + V117_M3_SEL + ' .m3-combo-pop.c6 { background: #FFB020 !important; background-image: linear-gradient(180deg, #FFE066 0%, #FFA51F 56%, #FF6A3D 100%) !important; }',
+  V117_M3_SEL + ' .m3-combo-pop.c5 .m3-cp-main, ' + V117_M3_SEL + ' .m3-combo-pop.c6 .m3-cp-main { color: #2A1E12 !important; text-shadow: none !important; }',
+  V117_M3_SEL + ' .m3-combo-pop.c5 .m3-cp-main i, ' + V117_M3_SEL + ' .m3-combo-pop.c6 .m3-cp-main i { color: #C2185B !important; }',
+  '@keyframes m3ComboStickerV117 {',
+  '  0% { transform: translate(-50%, -50%) scale(.7) rotate(-5deg); opacity: 0; }',
+  '  18% { transform: translate(-50%, -50%) scale(1.25) rotate(2deg); opacity: 1; }',
+  '  36% { transform: translate(-50%, -50%) scale(.95) rotate(-1deg); opacity: 1; }',
+  '  54% { transform: translate(-50%, -50%) scale(1.04) rotate(0deg); opacity: 1; }',
+  '  72% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }',
+  '  100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 0; }',
+  '}',
+  /* ②-b 점수·특수 생성 플로팅 — 반투명 글씨 → 불투명 딥틸 알약 (같은 종류 1개만) */
+  V117_M3_SEL + ' #m3Float .m3-fl {',
+  '  font-family: \'Jalnan\', \'YGJalnan\', \'여기어때 잘난체\', sans-serif !important; font-weight: 900 !important;',
+  '  font-size: 13px !important; line-height: 1 !important; letter-spacing: 0 !important;',
+  '  color: #FFFFFF !important; -webkit-text-stroke: 0 !important; text-shadow: none !important;',
+  '  background: #1E5B52 !important; background-image: none !important;',
+  '  border: 1.5px solid rgba(255,255,255,.95) !important; border-radius: 999px !important;',
+  '  padding: 4px 9px !important; box-shadow: 0 2px 6px rgba(10,30,26,.32) !important;',
+  '  white-space: nowrap !important;',
+  '}',
+  V117_M3_SEL + ' #m3Float .m3-fl.sp { background: #0F766E !important; font-size: 12.5px !important; }',
+  V117_M3_SEL + ' #m3Float .m3-fl.sc { font-size: 14px !important; background: #1E5B52 !important; }',
+  /* ③ 하단 규칙 바 접기 + '?' 도움말 버튼 + 힌트 보기 딥틸 1톤 */
+  V117_M3_SEL + ' #m3Actions { display: contents; }',
+  V117_M3_SEL + ' #m3Actions #m3HintBtn {',
+  '  background: #0F766E !important; background-image: none !important; color: #FFFFFF !important; border: 0 !important; opacity: 1 !important;',
+  '  box-shadow: 0 2px 8px rgba(8,40,36,.28) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; text-shadow: none !important;',
+  '}',
+  V117_M3_SEL + ' #m3Actions #m3HintBtn:active { box-shadow: 0 1px 4px rgba(8,40,36,.28) !important; }',
+  V117_M3_SEL + ' #m3Actions #m3HelpBtn {',
+  '  width: 40px !important; height: 40px !important; min-height: 40px !important; padding: 0 !important; margin: 0 !important;',
+  '  border-radius: 50% !important; border: 0 !important; background: #FCFAF7 !important; background-image: none !important; color: #0F766E !important;',
+  '  box-shadow: 0 2px 8px rgba(24,44,42,.18) !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;',
+  '  font: 900 18px/1 \'Jalnan\', \'YGJalnan\', \'여기어때 잘난체\', sans-serif !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important;',
+  '}',
+  V117_M3_SEL + ' #m3Actions #m3HelpBtn:active { transform: scale(.94) !important; }',
+  '@media (orientation: portrait) {',
+  '  ' + V117_M3_SEL59 + ' #match3Hud.on #m3Hint.m3-rule-hide { display: none !important; }',
+  '  ' + V117_M3_SEL59 + ' #match3Hud.on #m3Hint:not(.m3-rule-hide) {',
+  '    position: static !important; left: auto !important; right: auto !important; top: auto !important; bottom: auto !important; transform: none !important;',
+  '    width: auto !important; max-width: 100% !important; margin: 0 !important; padding: 4px 12px !important; border-radius: 999px !important;',
+  '    background: #FCFAF7 !important; color: #1E5B52 !important; border: 0 !important; box-shadow: 0 2px 8px rgba(24,44,42,.14) !important;',
+  '    font-family: \'Jalnan\', \'YGJalnan\', sans-serif !important; font-weight: 800 !important; font-size: 12px !important; line-height: 1.25 !important;',
+  '    white-space: nowrap !important; word-break: normal !important; overflow: visible !important; text-overflow: clip !important; text-align: center !important;',
+  '  }',
+  '  ' + V117_M3_SEL59 + ' #match3Hud.on #m3Actions {',
+  '    display: flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important;',
+  '    flex: 0 0 auto !important; margin: 0 !important; padding: 0 !important; position: relative !important; z-index: 95 !important; pointer-events: auto !important;',
+  '  }',
+  '  ' + V117_M3_SEL59 + ' #match3Hud.on #m3Actions #m3HintBtn {',
+  '    position: static !important; left: auto !important; right: auto !important; top: auto !important; bottom: auto !important; transform: none !important;',
+  '    display: inline-flex !important; align-items: center !important; justify-content: center !important;',
+  '    height: 40px !important; min-height: 40px !important; padding: 0 24px !important; margin: 0 !important; border-radius: 999px !important;',
+  '    background: #0F766E !important; background-image: none !important; color: #FFFFFF !important; border: 0 !important; opacity: 1 !important;',
+  '    box-shadow: 0 2px 8px rgba(8,40,36,.28) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;',
+  '    font: 900 13px/1 \'Jalnan\', \'YGJalnan\', \'여기어때 잘난체\', sans-serif !important; letter-spacing: 0 !important; text-shadow: none !important;',
+  '  }',
+  '  ' + V117_M3_SEL59 + ' #match3Hud.on #m3Actions #m3HintBtn:active { transform: translateY(2px) !important; box-shadow: 0 1px 4px rgba(8,40,36,.28) !important; }',
+  '}',
+  /* ③-b 도움말 미니 시트 */
+  V117_M3_SEL + ' #m3HelpSheet {',
+  '  position: fixed !important; left: 50% !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 112px) !important;',
+  '  transform: translateX(-50%) !important; width: min(88vw, 330px) !important; max-width: calc(100vw - 24px) !important; box-sizing: border-box !important;',
+  '  padding: 12px 14px 11px !important; border-radius: 20px !important; background: #FCFAF7 !important; background-image: none !important;',
+  '  color: #1E5B52 !important; border: 0 !important; box-shadow: 0 12px 32px rgba(12,32,28,.32) !important;',
+  '  font-family: \'Jalnan\', \'YGJalnan\', \'여기어때 잘난체\', sans-serif !important; text-align: left !important;',
+  '  z-index: 140 !important; display: none !important; pointer-events: auto !important;',
+  '}',
+  V117_M3_SEL + ' #m3HelpSheet.on { display: block !important; animation: m3HelpIn .18s cubic-bezier(.2,1.3,.4,1) both !important; }',
+  '@keyframes m3HelpIn { from { opacity: 0; transform: translateX(-50%) translateY(8px) scale(.96); } to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); } }',
+  V117_M3_SEL + ' #m3HelpSheet .m3-help-head { display: flex !important; align-items: center !important; justify-content: space-between !important; margin: 0 0 8px !important; }',
+  V117_M3_SEL + ' #m3HelpSheet .m3-help-head b { font-size: 14px !important; font-weight: 900 !important; color: #1E5B52 !important; line-height: 1.1 !important; }',
+  V117_M3_SEL + ' #m3HelpSheet .m3-help-x { width: 28px !important; height: 28px !important; min-height: 28px !important; padding: 0 !important; border-radius: 50% !important; border: 0 !important; background: #EFECE6 !important; color: #1E5B52 !important; font: 900 13px/1 \'Jalnan\', sans-serif !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; cursor: pointer !important; }',
+  V117_M3_SEL + ' #m3HelpSheet .m3-help-grid { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 6px !important; }',
+  V117_M3_SEL + ' #m3HelpSheet .m3-help-row { display: flex !important; align-items: center !important; gap: 6px !important; padding: 7px 8px !important; border-radius: 13px !important; background: #F3EFE8 !important; min-width: 0 !important; box-sizing: border-box !important; }',
+  V117_M3_SEL + ' #m3HelpSheet .m3-help-ico { width: 30px !important; height: 30px !important; flex: 0 0 30px !important; border-radius: 10px !important; background: #FFFFFF !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; overflow: hidden !important; }',
+  V117_M3_SEL + ' #m3HelpSheet .m3-help-ico img { width: 26px !important; height: 26px !important; object-fit: contain !important; display: block !important; }',
+  V117_M3_SEL + ' #m3HelpSheet .m3-help-tx { display: flex !important; flex-direction: column !important; gap: 2px !important; min-width: 0 !important; }',
+  V117_M3_SEL + ' #m3HelpSheet .m3-help-tx b { font-size: 12.5px !important; font-weight: 900 !important; color: #1E5B52 !important; line-height: 1.1 !important; white-space: nowrap !important; }',
+  V117_M3_SEL + ' #m3HelpSheet .m3-help-tx em { font-style: normal !important; font-size: 11.5px !important; font-weight: 700 !important; color: #6E787C !important; line-height: 1.15 !important; white-space: nowrap !important; }',
+  V117_M3_SEL + ' #m3HelpSheet .m3-help-tip { margin: 8px 0 0 !important; font-size: 11.5px !important; font-weight: 800 !important; color: #0F766E !important; line-height: 1.3 !important; text-align: center !important; }',
+  /* ④ 특수 블록 생성/변신 · 발동 — 탄성 스케일 + 별 반짝임 */
+  V117_M3_SEL + ' #m3Board .m3-cell .m3-tile.sp-born { filter: drop-shadow(0 0 10px rgba(255,224,102,.95)) drop-shadow(0 2px 0 rgba(42,30,18,.28)) !important; }',
+  V117_M3_SEL + ' #m3Board .m3-cell .m3-tile.blast { animation: m3ElasticBlastV117 .28s cubic-bezier(.3,1.55,.45,1) both !important; }',
+  '@keyframes m3ElasticBlastV117 { 0% { transform: scale(.7); } 55% { transform: scale(1.25); filter: brightness(1.35); } 100% { transform: scale(1); } }',
+  V117_M3_SEL + ' .m3-star {',
+  '  position: absolute !important; pointer-events: none !important;',
+  '  background: var(--sc, #FFE066) !important;',
+  '  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%) !important;',
+  '  filter: drop-shadow(0 0 4px rgba(255,224,102,.9));',
+  '  animation: m3StarFlyV117 .54s cubic-bezier(.2,.7,.3,1) both !important;',
+  '}',
+  '@keyframes m3StarFlyV117 {',
+  '  0% { transform: translate(-50%, -50%) scale(.25) rotate(0deg); opacity: 0; }',
+  '  22% { opacity: 1; }',
+  '  70% { transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 0px))) scale(1.15) rotate(120deg); opacity: 1; }',
+  '  100% { transform: translate(calc(-50% + var(--dx2, 0px)), calc(-50% + var(--dy2, 0px))) scale(.4) rotate(210deg); opacity: 0; }',
+  '}'
+].join('\n');
+function injectV117Match3Style(){
+  try {
+    document.documentElement.classList.add('v117m3');
+    if (document.getElementById('v117Match3Style')) return;
+    const st = document.createElement('style'); st.id = 'v117Match3Style'; st.textContent = V117_M3_CSS;
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) {}
+}
+
 const N = 8;
 const M3 = W.arcade.m3 = W.arcade.m3 || { active: false, grid: [], cells: [], stage: 1, runId: 0 };
 
@@ -263,7 +442,18 @@ function renderBoard(opt){
       } catch (e) {}
     });
   }
-  if (opt.born) for (const idx of opt.born) { const tile = cellEl(idx).querySelector('.m3-tile'); if (tile && tile.animate) { try { tile.animate([{ transform: 'scale(0.3) rotate(-30deg)' }, { transform: 'scale(1.25) rotate(8deg)' }, { transform: 'scale(1) rotate(0)' }], { duration: 320, easing: 'ease-out' }); } catch (e) {} } }
+  /* v117: 특수 블록 생성/변신 — 짧고 쫀득한 탄성 스케일 0.7 → 1.25 → 1.0 + 금빛 글로우 */
+  if (opt.born) for (const idx of opt.born) {
+    const tile = cellEl(idx).querySelector('.m3-tile'); if (!tile) continue;
+    try { tile.classList.remove('sp-born'); void tile.offsetWidth; tile.classList.add('sp-born'); } catch (e) {}
+    setTimeout(() => { try { tile.classList.remove('sp-born'); } catch (e) {} }, 560 * (M3._slow || 1));
+    if (tile.animate) { try { tile.animate([
+      { transform: 'scale(0.7) rotate(-6deg)', offset: 0 },
+      { transform: 'scale(1.25) rotate(4deg)', offset: 0.55 },
+      { transform: 'scale(0.94) rotate(-1deg)', offset: 0.78 },
+      { transform: 'scale(1) rotate(0)', offset: 1 }
+    ], { duration: 300, easing: 'cubic-bezier(.3,1.55,.5,1)' }); } catch (e) {} }
+  }
   if (opt.pop) for (const idx of opt.pop) { const tile = cellEl(idx).querySelector('.m3-tile'); if (tile) tile.classList.add('pop'); }
   if (opt.specialFx) for (const idx of opt.specialFx) { const tile = cellEl(idx).querySelector('.m3-tile'); if (tile) tile.classList.add('blast'); }
   if (opt.shake) for (const idx of opt.shake) { const el = cellEl(idx); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
@@ -294,13 +484,18 @@ function updateHud(){
   const ft = $('#m3FeverTxt'); if (ft) { const txt = feverOn ? ('FEVER TIME! ×2 · ' + M3.feverT.toFixed(1) + '초') : (M3.fever >= 100 ? 'FEVER 준비 완료!' : '콤보로 충전! ' + Math.round(M3.fever || 0) + '%'); if (ft.textContent !== txt) ft.textContent = txt; }
   const hint = $('#m3Hint');
   if (hint) {
-    /* v96(#43580): 하단 안내는 12px 1줄 컴팩트 — 말줄임 0 (짧고 읽기 좋게) */
+    /* v96(#43580): 하단 안내는 12px 1줄 컴팩트 — 말줄임 0 (짧고 읽기 좋게)
+       v117(#58397): 기본 규칙 문구('4개=로켓 …')는 거대 흰 바 → 숨기고 '?' 도움말 시트로 이동.
+       동적 안내(마지막 한 수·이동 5 이하·구출)만 슬림 크림 알약으로 표시 */
     let txt = M3.rescue ? '철창 옆 매치·특수 간식으로 구출!' : '4개=로켓 · L/T=폭탄 · 5개=무지개 · 2×2=프로펠러';
-    if (!M3.over && M3.moves === 1) txt = '마지막 한 수! 목표를 채우면 클리어!';
-    else if (!M3.over && M3.moves <= 5) txt = '이동 ' + M3.moves + '번 남았어요! 콤보로 몰아치세요!';
+    let dyn = !!M3.rescue;
+    if (!M3.over && M3.moves === 1) { txt = '마지막 한 수! 목표를 채우면 클리어!'; dyn = true; }
+    else if (!M3.over && M3.moves <= 5) { txt = '이동 ' + M3.moves + '번 남았어요! 콤보로 몰아치세요!'; dyn = true; }
+    hint.classList.toggle('m3-rule-hide', !dyn);
     if (hint.textContent !== txt) hint.textContent = txt;
   }
   const board = $('#m3Board'); if (board) board.classList.toggle('win-pulse', !!M3.over && M3.won);
+  try { syncMatch3V59Layout(); } catch (e) {}
 }
 /* v96(#43580): 매치-3 세로 흐름 자동 맞춤 — 삼성 인터넷 짧은 뷰포트(390×700)에서도
    상단 HUD → 목표칩 줄 → 8×8 보드 → 1줄 안내 → 힌트 보기 버튼이 8~10px 간격으로 겹침 0.
@@ -321,7 +516,7 @@ function fitMatch3Board(){
   for (const el of hud.children) {
     if (el === wrap) continue;
     if (el.offsetParent === null) continue; /* display:none 부모(숨긴 구형 HUD 칩) 제외 */
-    const s = getComputedStyle(el); if (s.display === 'none' || s.position === 'absolute') continue;
+    const s = getComputedStyle(el); if (s.display === 'none' || s.position === 'absolute' || s.position === 'fixed') continue;
     otherH += el.offsetHeight; others++;
   }
   const availH = H - pT - pB - gap * others - otherH - chromeH;
@@ -332,8 +527,121 @@ function fitMatch3Board(){
   M3._fitKey = key;
   board.style.setProperty('--m3sz', size + 'px');
 }
+/* ---------------- v117: v59 초슬림 HUD 밴드 실측 · 불투명 콤보 스티커 POP · '?' 도움말 시트 ---------------- */
+function syncMatch3V59Layout(){
+  try {
+    const hud = document.getElementById('v59Hud'); const ap = document.getElementById('arcadePlay');
+    if (!hud || !ap || !ap.classList.contains('v59') || hud.getAttribute('data-game') !== 'match3') return;
+    const lv = hud.querySelector('.v59-lv'), chips = hud.querySelector('.v59-chips'), center = hud.querySelector('.v59-center');
+    if (!lv || !chips || !center) return;
+    const hr = hud.getBoundingClientRect(); if (hr.width < 120) return;
+    const lr = lv.getBoundingClientRect(), cr = chips.getBoundingClientRect();
+    if (lr.width < 1 || cr.width < 1) return;
+    const gap = 8;
+    const l = Math.max(0, Math.round(lr.right - hr.left + gap));
+    const r = Math.max(0, Math.round(hr.right - cr.left + gap));
+    const avail = Math.max(48, Math.round((cr.left - lr.right) - gap * 2));
+    const big = center.querySelector('b'); const txt = big ? (big.textContent || '') : '';
+    /* '이동 32' 글자 폭 근사: 한글 1em · 숫자 0.58em · 공백 0.3em */
+    let em = 0; for (let i = 0; i < txt.length; i++) { const ch = txt.charAt(i); em += /\s/.test(ch) ? 0.3 : (/[0-9]/.test(ch) ? 0.58 : 1); }
+    if (!em) em = 3.4;
+    const fs = Math.max(14, Math.min(26, Math.floor(avail / em)));
+    const k = l + ':' + r + ':' + fs;
+    if (hud._m3cK !== k) {
+      hud._m3cK = k;
+      hud.style.setProperty('--m3c-l', l + 'px'); hud.style.setProperty('--m3c-r', r + 'px'); hud.style.setProperty('--m3c-fs', fs + 'px');
+    }
+  } catch (e) {}
+}
+function m3PopLayer(){
+  const hud = $('#match3Hud'); if (!hud) return null;
+  let layer = hud.querySelector('.m3-pop-layer');
+  if (!layer) { layer = document.createElement('div'); layer.className = 'm3-pop-layer'; hud.appendChild(layer); }
+  return layer;
+}
+function m3ComboPopPos(){
+  const hud = $('#match3Hud'), board = $('#m3Board');
+  if (!hud || !board) return { x: 195, y: 120 };
+  const hr = hud.getBoundingClientRect(), br = board.getBoundingClientRect();
+  if (hr.width < 10 || br.width < 10) return { x: (hr.width || 390) / 2, y: 120 };
+  /* 목표 줄(← 행) 바로 아래 · 보드 첫 줄 위 — 전용 여백 레인 중앙 */
+  return { x: Math.round(br.left - hr.left + br.width / 2), y: Math.round(Math.max(24, br.top - hr.top - 17)) };
+}
+let _m3ComboEl = null, _m3ComboKey = '', _m3ComboT = 0;
+function showComboPop(chain){
+  chain = Math.max(2, chain | 0);
+  const now = Date.now(); const key = 'combo:' + chain;
+  if (_m3ComboKey === key && now - _m3ComboT < 140) { M3._popSkips = (M3._popSkips || 0) + 1; return null; }
+  _m3ComboKey = key; _m3ComboT = now;
+  const layer = m3PopLayer(); if (!layer) return null;
+  try { layer.querySelectorAll('.m3-combo-pop').forEach(n => n.remove()); } catch (e) {}
+  if (_m3ComboEl) { try { _m3ComboEl.remove(); } catch (e) {} _m3ComboEl = null; }
+  const sub = chain >= 5 ? '불꽃 연쇄!' : chain >= 3 ? '연쇄 폭발!' : '';
+  const el = document.createElement('div');
+  el.className = 'm3-combo-pop c' + Math.min(6, chain) + (chain >= 5 ? ' hot' : '');
+  el.setAttribute('role', 'status');
+  el.innerHTML = '<b class="m3-cp-main">COMBO <i>×</i>' + chain + '</b>' + (sub ? '<span class="m3-cp-sub">' + sub + '</span>' : '');
+  const pos = m3ComboPopPos();
+  el.style.left = pos.x + 'px'; el.style.top = pos.y + 'px';
+  layer.appendChild(el); _m3ComboEl = el;
+  setTimeout(() => { try { el.remove(); } catch (e) {} if (_m3ComboEl === el) _m3ComboEl = null; }, 760 * (M3._slow || 1));
+  return el;
+}
+function clearComboPop(){ try { if (_m3ComboEl) _m3ComboEl.remove(); } catch (e) {} _m3ComboEl = null; _m3ComboKey = ''; _m3ComboT = 0; }
+const M3_HELP_ROWS = [['row', '4개 일직선', '가로·세로 로켓'], ['bomb', 'L·T 모양', '3×3 폭탄'], ['rainbow', '5개 일직선', '무지개 간식'], ['prop', '2×2 네모', '프로펠러']];
+function m3HelpIcon(sp){
+  const q = M3Q;
+  if (sp === 'row') return 'assets/minigames/v100/m3-rocket-h.png' + q;
+  if (sp === 'bomb') return 'assets/minigames/v100/m3-bomb.png' + q;
+  if (sp === 'rainbow') return 'assets/minigames/v100/m3-rainbow.png' + q;
+  return 'assets/artpack/boosters-a/orbit_blade.webp' + q;
+}
+function ensureM3HelpUI(){
+  try {
+    const hud = $('#match3Hud'); if (!hud) return;
+    let act = document.getElementById('m3Actions');
+    if (!act) { act = document.createElement('div'); act.id = 'm3Actions'; act.className = 'm3-actions'; hud.appendChild(act); }
+    const hintBtn = document.getElementById('m3HintBtn');
+    if (hintBtn && hintBtn.parentNode !== act) act.appendChild(hintBtn);
+    let hb = document.getElementById('m3HelpBtn');
+    if (!hb) {
+      hb = document.createElement('button'); hb.type = 'button'; hb.id = 'm3HelpBtn'; hb.className = 'm3-help-btn';
+      hb.setAttribute('aria-label', '특수 간식 도움말'); hb.textContent = '?';
+      act.appendChild(hb);
+    } else if (hb.parentNode !== act) act.appendChild(hb);
+    if (hb && !hb._m3Bound) {
+      hb._m3Bound = true;
+      hb.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleM3Help(); });
+    }
+    let sheet = document.getElementById('m3HelpSheet');
+    if (!sheet) {
+      sheet = document.createElement('div'); sheet.id = 'm3HelpSheet'; sheet.className = 'm3-help-sheet';
+      sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', '특수 간식 도움말'); sheet.setAttribute('aria-hidden', 'true');
+      const rows = M3_HELP_ROWS.map(r => '<div class="m3-help-row"><i class="m3-help-ico"><img src="' + m3HelpIcon(r[0]) + '" alt="" draggable="false"></i><span class="m3-help-tx"><b>' + r[1] + '</b><em>' + r[2] + '</em></span></div>').join('');
+      sheet.innerHTML = '<div class="m3-help-head"><b>특수 간식</b><button type="button" class="m3-help-x" aria-label="도움말 닫기">✕</button></div>' +
+        '<div class="m3-help-grid">' + rows + '</div>' +
+        '<p class="m3-help-tip">특수 간식끼리 서로 바꾸면 한 번에 크게 터져요!</p>';
+      const ap = $('#arcadePlay') || document.body; ap.appendChild(sheet);
+      sheet.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); closeM3Help(); });
+    }
+  } catch (e) {}
+}
+function openM3Help(){
+  const s = document.getElementById('m3HelpSheet'); if (!s) return;
+  s.classList.add('on'); s.setAttribute('aria-hidden', 'false');
+  clearTimeout(M3._helpT); M3._helpT = setTimeout(closeM3Help, 5000);
+}
+function closeM3Help(){
+  const s = document.getElementById('m3HelpSheet'); if (!s) return;
+  s.classList.remove('on'); s.setAttribute('aria-hidden', 'true');
+  clearTimeout(M3._helpT); M3._helpT = 0;
+}
+function toggleM3Help(){ const s = document.getElementById('m3HelpSheet'); if (!s) return; if (s.classList.contains('on')) closeM3Help(); else openM3Help(); }
 function floatAt(idx, text, cls){
   const layer = $('#m3Float'); const wrap = $('.m3-wrap'); const c = cellCenter(idx); if (!layer || !wrap || !c) return;
+  /* v117: 불투명 딥틸 알약 + 같은 종류(score/sp)는 동시 1개만 — 겹침·반투명 뭉개짐 0 */
+  const token = (cls || '').trim().split(/\s+/)[0];
+  if (token) { try { layer.querySelectorAll('.m3-fl.' + token).forEach(n => n.remove()); } catch (e) {} }
   /* v57: #m3Float(absolute inset0, .m3-wrap 기준) — .m3-fl 은 absolute 로 셀 중심 위에 정확히 띄운다 (backdrop-filter containing block 영향 제거) */
   const el = document.createElement('span'); el.className = 'm3-fl ' + (cls || ''); el.textContent = text;
   el.style.left = c.x + 'px'; el.style.top = (c.y - c.sz * 0.08) + 'px';
@@ -391,6 +699,24 @@ function fxGhost(idx, color){
   const el = document.createElement('i'); el.className = 'm3-ghost'; el.style.left = c.x + 'px'; el.style.top = c.y + 'px'; el.style.setProperty('--gc', color);
   const size = c.sz * 1.05; el.style.width = size + 'px'; el.style.height = size + 'px';
   fx.appendChild(el); setTimeout(() => { try { el.remove(); } catch (e) {} }, 480 * (M3._slow || 1));
+}
+/* v117(변신·발동 강화): 반짝임 별 파티클 — 황금 별이 회전하며 사방으로 튀어나간다 */
+function fxStars(idx, color, count){
+  const fx = fxLayer(); const c = cellCenter(idx); if (!fx || !c) return;
+  const n = count || 8;
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement('i'); d.className = 'm3-star';
+    d.style.left = c.x + 'px'; d.style.top = c.y + 'px';
+    d.style.setProperty('--sc', i % 3 === 0 ? '#FFFFFF' : (color || '#FFE066'));
+    const ang = (Math.PI * 2 * i / n) + Math.random() * 0.8, dist = c.sz * (0.5 + Math.random() * 0.6);
+    const dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist;
+    d.style.setProperty('--dx', dx.toFixed(1) + 'px'); d.style.setProperty('--dy', dy.toFixed(1) + 'px');
+    d.style.setProperty('--dx2', (dx * 1.25).toFixed(1) + 'px'); d.style.setProperty('--dy2', (dy * 1.25).toFixed(1) + 'px');
+    const ss = Math.max(7, c.sz * (0.2 + Math.random() * 0.14));
+    d.style.width = ss.toFixed(1) + 'px'; d.style.height = ss.toFixed(1) + 'px';
+    d.style.animationDelay = (Math.random() * 60).toFixed(0) + 'ms';
+    fx.appendChild(d); setTimeout(() => { try { d.remove(); } catch (e) {} }, 640 * (M3._slow || 1));
+  }
 }
 function fxZap(color, fromAbove){
   const fx = fxLayer(); const m = boardMetrics(); if (!fx || !m) return;
@@ -699,13 +1025,16 @@ W.startMatch3 = function(stage){
   const fl = $('#m3Float'); if (fl) fl.innerHTML = '';
   /* v57: 새 판 시작 시 모든 셀 강제 재렌더 (이전 판의 pop/blast 잔상 제거) */
   if (M3.cells && M3.cells.length) for (const el of M3.cells) { if (el) { el.setAttribute('data-k', ''); el.innerHTML = ''; } }
+  try { closeM3Help(); } catch (e) {}
+  try { clearComboPop(); } catch (e) {}
+  try { const pl = m3PopLayer(); if (pl) pl.innerHTML = ''; } catch (e) {}
   renderBoard(); updateHud();
   /* v96(#43580): 표시 직후 레이아웃 실측 → 보드 크기 자동 클램프 (폰트 로드 후 1회 재측정) */
-  M3._fitKey = ''; try { requestAnimationFrame(fitMatch3Board); setTimeout(fitMatch3Board, 90); } catch (e) {}
+  M3._fitKey = ''; try { requestAnimationFrame(function(){ try { syncMatch3V59Layout(); fitMatch3Board(); } catch (e) {} }); setTimeout(function(){ try { syncMatch3V59Layout(); fitMatch3Board(); } catch (e) {} }, 90); } catch (e) {}
   try { Sfx().uiOpen && Sfx().uiOpen(); Sfx().annStart && Sfx().annStart(); } catch (e) {}
   return { ok: true, stage: M3.stage, moves: M3.moves, goals: M3.goals.map(g => ({ t: g.t, need: g.need })) };
 };
-W.stopMatch3 = function(){ M3.runId++; M3.active = false; M3.busy = false; M3.sel = null; M3._hintT = 0; M3._idleT = 0; try { clearAutoHint(); } catch (e) {} try { if (W.m3RescueClear) W.m3RescueClear(); } catch (e) {} };
+W.stopMatch3 = function(){ M3.runId++; M3.active = false; M3.busy = false; M3.sel = null; M3._hintT = 0; M3._idleT = 0; try { clearAutoHint(); } catch (e) {} try { closeM3Help(); } catch (e) {} try { clearComboPop(); } catch (e) {} try { if (W.m3RescueClear) W.m3RescueClear(); } catch (e) {} };
 
 /* ---------------- 콤보 해소 (매치 → 특수 → 낙하 → 재매치) ---------------- */
 function goalNeededTypes(){ const need = {}; for (const g of (M3.goals || [])) { const r = g.need - g.got; if (r > 0) need[g.t] = (need[g.t] || 0) + r; } return need; }
@@ -815,6 +1144,8 @@ async function resolveCascades(runId, initial){
       for (const i of specialsAct) {
         const sp = M3.grid[i].sp; const col = TART[M3.grid[i].t % TART.length].c;
         const rr = (i / N) | 0, cc = i % N;
+        /* v117: 특수 발동 순간 반짝임 별 + 탄성 팝(.blast) */
+        try { fxStars(i, sp === 'rainbow' ? '#FF8AD0' : sp === 'bomb' ? '#FFE066' : '#BFF0FF', 9); } catch (e) {}
         if (sp === 'row') {
           fxBeam(i, 'h', '#5FD0FF'); fxBeam(i, 'h', '#FFFFFF');
           for (let x = 0; x < N; x += 3) fxBurst(rr * N + x, col, 5, 0.95);
@@ -845,10 +1176,9 @@ async function resolveCascades(runId, initial){
       if (specialsAct.length && quake) fxQuake(quake >= 2 ? 'md' : 'sm');
       clearArr.forEach((i, k) => { const _c = TART[M3.grid[i].t % TART.length].c; if (k % 2 === 0 || clearArr.length < 6) fxBurst(i, _c, clearArr.length > 12 ? 5 : 7); if (k % 2 === 0) fxGhost(i, _c); });
       if (M3.chain >= 2) {
-        /* v104(#56344·#56363): COMBO ×N — 이중 스티커 POP 글씨(없으면 기존 배너 폴백). v112: 340ms 쿨다운 + 같은 연쇄 중복 차단 */
-        const _csub = M3.chain >= 5 ? '불꽃 연쇄!' : M3.chain >= 3 ? '연쇄 폭발!' : '';
-        m3Pop('COMBO ×' + M3.chain, _csub, 'combo', null, 'combo c' + Math.min(6, M3.chain) + (M3.chain >= 5 ? ' hot' : ''), { key: 'combo:' + M3.chain, minGap: POP_MIN_GAP });
-        /* v79: 연쇄 타격감 — COMBO 배너 팝에 맞춘 짧은 보드 미세 쉐이크 */
+        /* v117(#58397·#58407): 반투명 CPL_POP 중앙 덮개 제거 → 불투명 스티커 1개만 목표 줄↔보드 사이 여백 레인에 팝 */
+        try { showComboPop(M3.chain); } catch (e) {}
+        /* v79: 연쇄 타격감 — 콤보 스티커 팝에 맞춘 짧은 보드 미세 쉐이크 */
         fxQuake(M3.chain >= 4 ? 'md' : 'sm');
       }
       /* v112: 5연속 콤보 도달 → 피버 자동 폭발 연출(한 수당 1회) */
@@ -865,11 +1195,14 @@ async function resolveCascades(runId, initial){
     for (const cr of creates) {
       const c = M3.grid[cr.idx]; if (!c) continue; c.sp = cr.sp; if (cr.sp === 'rainbow') c.rainbowT = null; M3.specialsMade++; gain += 120;
       floatAt(cr.idx, cr.sp === 'rainbow' ? '무지개 간식!' : cr.sp === 'bomb' ? '폭탄 간식!' : cr.sp === 'prop' ? '프로펠러 간식!' : '로켓 간식!', 'sp');
+      /* v117: 생성/변신 순간 반짝임 별 파티클 */
+      try { fxStars(cr.idx, cr.sp === 'rainbow' ? '#FF8AD0' : cr.sp === 'bomb' ? '#FFE066' : cr.sp === 'prop' ? '#FFE87A' : '#BFF0FF', 10); } catch (e) {}
     }
     M3.score += gain; M3.combo = M3.chain;
     if (clearArr.length) {
       const ci = clearArr[Math.floor(clearArr.length / 2)];
-      floatAt(ci, '+' + gain + (M3.chain >= 2 ? '  콤보×' + M3.chain : ''), M3.chain >= 2 ? 'combo' : '');
+      /* v117: '+50 콤보!' 반투명 덧글 제거 — 점수만 불투명 알약 1개 (콤보 수치는 위 스티커가 담당) */
+      floatAt(ci, '+' + gain, 'sc');
     }
     // v9.5 (#39964): 특수 타일 생성 시 — 주변 매치 칸들이 타깃 칸으로 쏙 빨려 들어갔다가(merge pull) → 흰빛 플래시 + 팝 + 충격파!
     if (creates.length) {
@@ -1107,6 +1440,7 @@ async function sugarCrush(runId){
   for (let k = 0; k < n; k++) { const c = M3.grid[free[k]]; if (!c) continue; c.sp = kinds[k % kinds.length]; if (c.sp === 'rainbow') c.rainbowT = null; made.push(free[k]); M3.specialsMade++; }
   fxBanner('SUGAR CRUSH!', 'fever');
   try { Sfx().m3Special && Sfx().m3Special(); Sfx().m3Combo && Sfx().m3Combo(8); } catch (e) {}
+  for (const i of made) { try { fxStars(i, '#FFE066', 9); } catch (e) {} }
   renderBoard({ born: made });
   await wait(220); if (M3.runId !== runId) return 0;
   const clearSet = new Set(made);
@@ -1123,6 +1457,7 @@ async function sugarCrush(runId){
 }
 async function match3Win(runId){
   M3.busy = true; M3.over = true; M3.won = true;
+  try { closeM3Help(); clearComboPop(); } catch (e) {}
   // v50(#48746): Sugar Crush — 남은 이동 수를 특수 블록으로 변환해 연쇄 보너스 폭발
   let scBonus = 0;
   if (M3.moves > 0) { try { scBonus = await sugarCrush(runId); } catch (e) {} if (M3.runId !== runId) return; if (scBonus > 0) { M3.moves = 0; floatCenter('슈가 크러시! +' + scBonus + '!'); await wait(300); if (M3.runId !== runId) return; } }
@@ -1144,6 +1479,7 @@ async function match3Win(runId){
 }
 async function match3Lose(runId){
   M3.busy = true; M3.over = true; M3.won = false;
+  try { closeM3Help(); clearComboPop(); } catch (e) {}
   floatCenter(goalsRemain() <= 2 ? '한 끗 차이! 거의 다 됐어요!' : '이동을 모두 썼어요!');
   updateHud();
   try { Sfx().error && Sfx().error(); } catch (e) {}
@@ -1181,7 +1517,7 @@ function showAutoHint(){
     clearAutoHint(); M3._autoHintPair = pair.slice();
     for (const i of pair) { const el = cellEl(i); el.classList.add('suggested', 'm3-auto-hint'); }
     M3._autoHintN = (M3._autoHintN || 0) + 1;
-    const hint = $('#m3Hint'); if (hint) hint.textContent = '힌트: 반짝이는 두 간식을 바꿔 보세요!';
+    const hint = $('#m3Hint'); if (hint) { hint.classList.remove('m3-rule-hide'); hint.textContent = '힌트: 반짝이는 두 간식을 바꿔 보세요!'; }
     return true;
   } catch (e) { return false; }
 }
@@ -1190,7 +1526,11 @@ W.updateMatch3 = function(dt){
   /* v96(#43580): 구출 패널·리사이즈로 가용 높이가 바뀌면 보드 크기 갱신 (0.35초 간격, 값 같으면 no-op) */
   if (M3._fitT == null) M3._fitT = 0;
   M3._fitT -= dt;
-  if (M3._fitT <= 0) { M3._fitT = 0.35; try { fitMatch3Board(); } catch (e) {} }
+  if (M3._fitT <= 0) { M3._fitT = 0.35; try { fitMatch3Board(); syncMatch3V59Layout(); } catch (e) {} }
+  /* v117: 점수/피버 칩 폭이 바뀌면 '이동 N' 밴드 실측 재동기화 (0.15s) */
+  if (M3._v59T == null) M3._v59T = 0;
+  M3._v59T -= dt;
+  if (M3._v59T <= 0) { M3._v59T = 0.15; try { syncMatch3V59Layout(); } catch (e) {} }
   /* v83: 무입력 4.5초마다 자동 힌트 (busy·종료 상태 제외) */
   if (!M3.over && !M3.busy) {
     M3._idleT = (M3._idleT || 0) + dt;
@@ -1233,7 +1573,13 @@ W.match3Debug = {
   stageCfg: function(n){ return D.match3Stage(n == null ? M3.stage : n); },
   feverBurst: fxFeverBurst, popGate: popGate, popReset: popReset,
   popState: function(){ return { last: M3._lastPop || null, skips: M3._popSkips || 0 }; },
-  toast: m3Toast, css112: V112_M3_CSS,
+  toast: m3Toast, css112: V112_M3_CSS, css117: V117_M3_CSS,
+  /* v117 QA: 애니팡식 팝·도움말 시트·v59 밴드 동기화·별 파티클 검증용 */
+  comboPop: showComboPop, comboPopClear: clearComboPop, comboPopEl: function(){ return _m3ComboEl; },
+  fxStars: fxStars, helpOpen: openM3Help, helpClose: closeM3Help, helpToggle: toggleM3Help,
+  helpEl: function(){ return document.getElementById('m3HelpSheet'); },
+  actionsEl: function(){ return document.getElementById('m3Actions'); },
+  syncV59: syncMatch3V59Layout, setMoves: function(n){ M3.moves = Math.max(0, n | 0); updateHud(); },
   resolve: function(initial){ return resolveCascades(M3.runId, initial || new Set()); },
   setGrid: function(arr){ M3.grid = arr.map(c => c ? { t: (c.t != null ? c.t : c), sp: c.sp || 0 } : null); }
 };
@@ -1243,10 +1589,11 @@ function bind(){
   try { ensurePopText(); } catch (e) {}
   try { injectV104Match3Style(); } catch (e) {}
   try { injectV112Match3Style(); } catch (e) {}
+  try { injectV117Match3Style(); } catch (e) {}
   const board = $('#m3Board');
   if (board && !board._m3Bound) {
     board._m3Bound = true; let downIdx = null, downT = 0, downX = 0, downY = 0, swiped = false;
-    board.addEventListener('pointerdown', (e) => { const c = e.target.closest('.m3-cell'); if (!c) return; downIdx = +c.getAttribute('data-idx'); downT = performance.now(); downX = e.clientX; downY = e.clientY; swiped = false; M3._idleT = 0; clearAutoHint(); });
+    board.addEventListener('pointerdown', (e) => { const c = e.target.closest('.m3-cell'); if (!c) return; try { if (M3._helpT) closeM3Help(); } catch (er) {} downIdx = +c.getAttribute('data-idx'); downT = performance.now(); downX = e.clientX; downY = e.clientY; swiped = false; M3._idleT = 0; clearAutoHint(); });
     // v9.5 (#39927): 스와이프 교환 — 18px 이상 끌면 그 방향 이웃 칸과 즉시 애니메이션 교환 (무효면 탄성 되돌림)
     board.addEventListener('pointermove', (e) => {
       if (downIdx == null || swiped || M3.busy || M3.over) return;
@@ -1273,9 +1620,11 @@ function bind(){
     const t = e.target;
     if (!t.closest) return;
     if (t.closest('#m3Exit')) { try { Sfx().click && Sfx().click(); } catch (er) {} if (UI.arcade && UI.arcade.exitGameToField) UI.arcade.exitGameToField(); return; }
+    if (t.closest('#m3HelpBtn') || t.closest('#m3HelpSheet')) return;
+    if (M3._helpT) closeM3Help();
   });
   /* v96(#43580): 초기 안내도 1줄 컴팩트 문구로 — 리사이즈 시 보드 크기 재계산 */
-  { const h0 = $('#m3Hint'); if (h0) h0.textContent = '4개=로켓 · L/T=폭탄 · 5개=무지개 · 2×2=프로펠러'; }
+  { const h0 = $('#m3Hint'); if (h0) { h0.textContent = '4개=로켓 · L/T=폭탄 · 5개=무지개 · 2×2=프로펠러'; h0.classList.add('m3-rule-hide'); } }
   if (!window._m3FitBound) {
     window._m3FitBound = true;
     window.addEventListener('resize', () => { M3._fitKey = ''; try { fitMatch3Board(); } catch (e) {} });
@@ -1290,6 +1639,8 @@ function bind(){
       if (cell && e.detail === 0) onTap(Number(cell.dataset.idx));
     });
   }
+  /* v117(#58397): 힌트 보기 + '?' 도움말 버튼 한 줄(#m3Actions) · 도움말 시트 */
+  try { ensureM3HelpUI(); } catch (e) {}
   const hintBtn = $('#m3HintBtn');
   if (hintBtn && !hintBtn._m3Bound) {
     hintBtn._m3Bound = true;
@@ -1298,7 +1649,7 @@ function bind(){
       const pair = W.match3FindMove(); if (!pair) return;
       M3.sel = null; M3._idleT = 0; clearAutoHint(); renderBoard();
       for (const i of pair) cellEl(i).classList.add('suggested');
-      $('#m3Hint').textContent = '표시된 두 간식을 바꿔 보세요';
+      { const _h = $('#m3Hint'); if (_h) { _h.classList.remove('m3-rule-hide'); _h.textContent = '표시된 두 간식을 바꿔 보세요'; } }
       try { fitMatch3Board(); } catch (e) {}
     });
   }
@@ -1306,5 +1657,6 @@ function bind(){
 
 injectV104Match3Style();
 injectV112Match3Style();
+injectV117Match3Style();
 D.match3Bind = bind;
 })(window.CPL);

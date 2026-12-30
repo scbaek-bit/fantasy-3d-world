@@ -1,6 +1,6 @@
 /* 🐾 큐브 펫 랜드 (CUBE PET LAND) v114 — 신규 모듈 런타임 연결 (window.CPL.V114WIRE)
    · 오락실 허브 상단에 '주사위 파크' · '랭킹' 진입 버튼 주입 (CPL_PARK · CPL_RANKING)
-   · 본게임 우상단 랭킹 버튼(#btnArena 자리 · ?v=116 중복 통합) → 통합 랭킹 시트 (petland.js 클릭이 이 모듈의 openRank 호출)
+   · 본게임 우상단 랭킹 버튼(#btnArena 자리 · ?v=117 중복 통합) → 통합 랭킹 시트 (petland.js 클릭이 이 모듈의 openRank 호출)
    · 아쿠아 랭킹 칩([data-v59rank])은 petland-arcade-ui.js 에서 CPL_RANKING.open('aqua') 우선으로 연결
    · 어떤 모듈이 없어도 예외 0 (전부 옵셔널 가드) */
 (function (root) {
@@ -13,9 +13,9 @@ function AUI() { try { return root.CPL && root.CPL.UI && root.CPL.UI.arcade; } c
 function hubLinksHtml() {
   return '<div class="v114-hub-links">' +
     '<button type="button" class="v114-hub-link" id="v114ParkBtn" aria-label="주사위 파크 열기">' +
-      '<img src="assets/artpack/mechanics/candy.webp?v=116" alt="" draggable="false"><span>주사위 파크</span></button>' +
+      '<img src="assets/artpack/mechanics/candy.webp?v=117" alt="" draggable="false"><span>주사위 파크</span></button>' +
     '<button type="button" class="v114-hub-link" id="v114RankBtn" aria-label="통합 랭킹 열기">' +
-      '<img src="assets/artpack/milestones/champion_medal.webp?v=116" alt="" draggable="false"><span>랭킹</span></button>' +
+      '<img src="assets/artpack/milestones/champion_medal.webp?v=117" alt="" draggable="false"><span>랭킹</span></button>' +
   '</div>';
 }
 function injectHubLinks() {

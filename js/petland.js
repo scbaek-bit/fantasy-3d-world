@@ -463,7 +463,7 @@ function bindUI(){
     if (W.cycleGuide) { const t = W.cycleGuide(); }
   });
   $('#petRing').addEventListener('click', () => { sfxClick(); if (UI.openPetStatus) UI.openPetStatus(); else { const l = D.leader(); UI.openCodex(l ? l.key : null); } });
-  /* ?v=116: 우상단 금색 버튼(#btnArena 자리) = 통합 랭킹 1개 버튼 — 결투장은 전체 메뉴(#hmArena) 타일로 이동 */
+  /* ?v=117: 우상단 금색 버튼(#btnArena 자리) = 통합 랭킹 1개 버튼 — 결투장은 전체 메뉴(#hmArena) 타일로 이동 */
   $('#btnArena').addEventListener('click', () => { sfxClick(); if (window.CPL_V114WIRE && window.CPL_V114WIRE.openRank && window.CPL_V114WIRE.openRank('codex')) return; if (app.mode === 'field') enterArena(null); });
   { const _hmArena = $('#hmArena'); if (_hmArena) _hmArena.addEventListener('click', () => { sfxClick(); try { UI.closeHudMenu && UI.closeHudMenu(true); } catch (e) {} try { UI.nav && UI.nav.drop('hudMenu'); } catch (e) {} if (app.mode === 'field') enterArena(null); }); }
   { const _hmRank = $('#hmRank'); if (_hmRank) _hmRank.addEventListener('click', () => { sfxClick(); try { UI.closeHudMenu && UI.closeHudMenu(true); } catch (e) {} try { UI.nav && UI.nav.drop('hudMenu'); } catch (e) {} if (window.CPL_V114WIRE && window.CPL_V114WIRE.openRank) window.CPL_V114WIRE.openRank('codex'); }); }

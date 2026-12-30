@@ -98,80 +98,179 @@ function extraChips(gid, a, g, ag, def){
   return s;
 }
 
+/* ================================================================ v117 테마 · 소품 1:1 매핑 (모든 경로는 저장소 실파일 확인 완료)
+   #58263·#43704·#43720: 예전에는 gid 해시로 6바이옴(숲/사막/설원/늪/화산/하늘)을 순환해 아쿠아·서바이벌 밑에
+   용암·대장간·화산 소품이 나오는 버그가 있었다. 이제 5게임 각각의 실제 테마 에셋만 1:1로 쓴다. */
+V98.THEMES = {
+  aqua: {
+    ko: '아쿠아 먹방', place: '산호초 바다', deep: '#0B4A6B', accent: '#12A6D8',
+    bg: 'assets/artpack/backgrounds/aquarium.webp',
+    icon: 'assets/artpack/survival-aqua/gold.webp',
+    props: ['assets/artpack/extras/shell.webp', 'assets/artpack/survival-aqua/pearl.webp', 'assets/artpack/survival-aqua/bubble.webp', 'assets/artpack/survival-aqua/fish-blue_tang.webp'],
+    pool: ['assets/artpack/extras/shell.webp', 'assets/artpack/survival-aqua/pearl.webp', 'assets/artpack/survival-aqua/bubble.webp', 'assets/artpack/survival-aqua/fish-clownfish.webp', 'assets/artpack/survival-aqua/fish-blue_tang.webp', 'assets/artpack/suika/fish.webp'],
+    chapters: ['산호초 초입', '진주 조개마을', '해초 숲길', '난파선 해구', '심해 발광굴', '바다 왕좌']
+  },
+  survival: {
+    ko: '펫 서바이벌', place: '숲의 수호대', deep: '#14532D', accent: '#2F9E58',
+    bg: 'assets/artpack/backgrounds/survival.webp',
+    icon: 'assets/artpack/map-props/forest_shrine.webp',
+    props: ['assets/artpack/map-props/forest_mushroom.webp', 'assets/artpack/map-props/forest_tree.webp', 'assets/artpack/map-props/forest_shrine.webp', 'assets/artpack/map-props/forest_cottage.webp'],
+    pool: ['assets/artpack/map-props/forest_mushroom.webp', 'assets/artpack/map-props/forest_tree.webp', 'assets/artpack/map-props/forest_shrine.webp', 'assets/artpack/map-props/forest_cottage.webp', 'assets/artpack/map-props/forest_bridge.webp', 'assets/artpack/map-props/forest_stall.webp'],
+    chapters: ['숲의 입구', '버섯 언덕', '고목 다리', '숲의 신전', '달빛 개울', '수호대 성채']
+  },
+  rush: {
+    ko: '펫 러시', place: '성문 전령', deep: '#7A2E12', accent: '#E86800',
+    bg: 'assets/artpack/backgrounds/rush.webp',
+    icon: 'assets/artpack/map-props/sky_gate.webp',
+    props: ['assets/artpack/map-props/sky_gate.webp', 'assets/items/p1-tiers/legendary-shield.webp', 'assets/artpack/extras/crown.webp', 'assets/artpack/milestones/quest_board.webp'],
+    pool: ['assets/artpack/map-props/sky_gate.webp', 'assets/items/p1-tiers/legendary-shield.webp', 'assets/artpack/extras/crown.webp', 'assets/artpack/milestones/quest_board.webp', 'assets/artpack/milestones/exploration_flag.webp', 'assets/heroes/portrait/knight.webp'],
+    chapters: ['왕성 앞 광장', '방패 병영', '깃발의 거리', '기사의 대로', '성벽 회랑', '왕좌의 탑']
+  },
+  match3: {
+    ko: '매치-3', place: '별빛 디저트 공방', deep: '#7A1F4E', accent: '#FF3D9C',
+    bg: 'assets/artpack/backgrounds/match3.webp',
+    icon: 'assets/artpack/mechanics/cupcake.webp',
+    props: ['assets/artpack/mechanics/candy.webp', 'assets/artpack/mechanics/lollipop.webp', 'assets/artpack/mechanics/macaron.webp', 'assets/artpack/mechanics/cupcake.webp'],
+    pool: ['assets/artpack/mechanics/candy.webp', 'assets/artpack/mechanics/lollipop.webp', 'assets/artpack/mechanics/macaron.webp', 'assets/artpack/mechanics/cupcake.webp', 'assets/artpack/mechanics/donut.webp', 'assets/artpack/mechanics/cookie.webp'],
+    chapters: ['사탕 가게', '마카롱 골목', '컵케이크 오븐', '초콜릿 공방', '도넛 광장', '무지개 베이커리']
+  },
+  tileking: {
+    ko: '타일 킹', place: '고대 도감 보관소', deep: '#2B2470', accent: '#7A3AD8',
+    bg: 'assets/artpack/backgrounds/tileking.webp',
+    icon: 'assets/minigames/tile-moonflower.png',
+    props: ['assets/minigames/tile-moonflower.png', 'assets/minigames/tile-cat.png', 'assets/minigames/tile-lantern.png', 'assets/minigames/v100-extra/tile-crown.png'],
+    pool: ['assets/minigames/tile-moonflower.png', 'assets/minigames/tile-cat.png', 'assets/minigames/tile-lantern.png', 'assets/minigames/v100-extra/tile-crown.png', 'assets/artpack/extras/watering.webp', 'assets/artpack/extras/clover.webp'],
+    chapters: ['달빛 정원문', '고양이 등불길', '달꽃 온실', '도감 보관소', '크라운 연못', '타일 신전']
+  }
+};
+V98.THEME_IDS = ['tileking', 'aqua', 'rush', 'survival', 'match3'];
+V98.themeFor = function(gid){ return (V98.THEMES && V98.THEMES[gid]) || null; };
+
+/* 주사위 파크 아이콘 — 사탕(🍬) 대신 3D풍 주사위 (금지: 단색 선 아이콘) */
+V98.DICE_SVG = '<svg class="v117-die" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="v117DieG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF7"/><stop offset="1" stop-color="#EFE0C4"/></linearGradient></defs><rect x="3.6" y="3.6" width="24.8" height="24.8" rx="7.4" fill="url(#v117DieG)" stroke="#1E5B52" stroke-width="2.8"/><path d="M8.4 8.6 Q16 5.8 23.6 8.6" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity=".9"/><circle cx="10.6" cy="10.6" r="2.25" fill="#1E5B52"/><circle cx="21.4" cy="10.6" r="2.25" fill="#1E5B52"/><circle cx="16" cy="16" r="2.25" fill="#1E5B52"/><circle cx="10.6" cy="21.4" r="2.25" fill="#1E5B52"/><circle cx="21.4" cy="21.4" r="2.25" fill="#1E5B52"/></svg>';
+V98.MAP_ICO = '<img class="v117-mapico" src="assets/ui/menu-map.png?v=117" alt="" draggable="false">';
+
+/* ================================================================ v117 허브 CSS — 기본 접힘 · 1행 상단 · 1쌍 버튼
+   (style-v98-hub.css / v101-ds / v109-clean / v112·v114 폴리시를 덮지 않고, 런타임 <style> 로 마지막에 덧댄다) */
+V98.HUB_CSS = [
+'html body #arcadeHubModal #arcadeBody.v117-hub{ gap:10px!important; padding:10px 12px 16px!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .v98-toprow{ display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:8px!important; width:100%!important; margin:0!important; padding:0!important; box-sizing:border-box!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .v98-toprow .v98-top-btn{ -webkit-appearance:none!important; appearance:none!important; display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:7px!important; width:100%!important; height:46px!important; min-height:46px!important; padding:0 10px!important; margin:0!important; border:0!important; border-radius:14px!important; background:#F1EDE6!important; background-image:none!important; box-shadow:none!important; color:#1E5B52!important; font-family:var(--cln-font)!important; font-size:13.5px!important; font-weight:900!important; line-height:1!important; letter-spacing:0!important; white-space:nowrap!important; cursor:pointer!important; box-sizing:border-box!important; -webkit-tap-highlight-color:transparent!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .v98-toprow .v98-top-btn:active{ transform:scale(.97)!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .v98-toprow .v98-top-btn .v117-die{ width:26px!important; height:26px!important; min-width:26px!important; flex:0 0 26px!important; display:block!important; filter:drop-shadow(0 2px 2px rgba(24,44,42,.18))!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .v98-toprow .v98-top-btn > img{ width:24px!important; height:24px!important; min-width:24px!important; flex:0 0 24px!important; object-fit:contain!important; display:block!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .v98-list{ display:flex!important; flex-direction:column!important; gap:8px!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row{ display:grid!important; grid-template-columns:minmax(0,1fr)!important; column-gap:0!important; row-gap:7px!important; align-items:center!important; padding:9px!important; border-radius:18px!important; background:#F3EFE8!important; background-image:none!important; border:0!important; box-shadow:none!important; color:#232B2E!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row.open{ box-shadow:inset 0 0 0 2px #1E5B52!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-main{ grid-column:1 / -1!important; display:grid!important; grid-template-columns:64px minmax(0,1fr)!important; gap:10px!important; align-items:center!important; min-width:0!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-thumb{ position:relative!important; width:64px!important; height:64px!important; border-radius:14px!important; border:0!important; box-shadow:none!important; background:#E7E1D8!important; overflow:hidden!important; padding:0!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-thumb img{ width:100%!important; height:100%!important; object-fit:cover!important; border-radius:14px!important; display:block!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-thumb-stars{ position:absolute!important; top:4px!important; right:4px!important; background:rgba(23,32,34,.72)!important; color:#fff!important; border:0!important; border-radius:999px!important; padding:2px 6px!important; font-size:11.5px!important; font-weight:800!important; line-height:1.2!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-info{ -webkit-appearance:none!important; appearance:none!important; display:flex!important; flex-direction:column!important; align-items:flex-start!important; justify-content:center!important; gap:3px!important; min-width:0!important; width:100%!important; margin:0!important; padding:0!important; border:0!important; background:transparent!important; box-shadow:none!important; text-align:left!important; font-family:var(--cln-font)!important; color:#232B2E!important; cursor:pointer!important; -webkit-tap-highlight-color:transparent!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-titlerow{ display:flex!important; align-items:center!important; gap:6px!important; min-width:0!important; max-width:100%!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-badge, html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-badge[class*="b-"]{ display:block!important; max-width:100%!important; padding:0!important; margin:0!important; background:none!important; background-image:none!important; border:0!important; box-shadow:none!important; border-radius:0!important; color:#1E5B52!important; font-family:var(--cln-font)!important; font-weight:900!important; font-size:16px!important; line-height:1.2!important; letter-spacing:-.3px!important; white-space:nowrap!important; overflow:hidden!important; text-overflow:ellipsis!important; text-shadow:none!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-badge > span::before, html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-badge > span::after{ content:none!important; display:none!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-sub{ display:flex!important; align-items:center!important; gap:5px!important; min-width:0!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-qtag{ display:inline-block!important; padding:0!important; margin:0!important; background:transparent!important; border:0!important; color:#6E787C!important; font-style:normal!important; font-weight:800!important; font-size:11.5px!important; line-height:1.3!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-en{ display:none!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v117-caret{ display:inline-block!important; width:6px!important; height:6px!important; margin-left:2px!important; border-right:1.8px solid #9AA3A6!important; border-bottom:1.8px solid #9AA3A6!important; transform:rotate(45deg) translateY(-1px)!important; transition:transform .18s ease,border-color .18s ease!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row.open .v117-caret{ transform:rotate(-135deg) translateY(-1px)!important; border-color:#0F766E!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-chips{ display:flex!important; flex-wrap:wrap!important; align-items:center!important; gap:0 5px!important; margin:1px 0 0!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-chips .v98-chip{ display:inline-flex!important; align-items:center!important; gap:2px!important; padding:0!important; margin:0!important; background:transparent!important; border:0!important; box-shadow:none!important; border-radius:0!important; font-family:var(--cln-font)!important; font-size:11px!important; font-weight:800!important; line-height:1.35!important; white-space:nowrap!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-chips .v98-chip + .v98-chip::before{ content:"·"!important; margin-right:4px!important; color:#B4ADA0!important; font-weight:800!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-chips .ch-best{ color:#0F766E!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-chips .ch-star{ color:#A85E00!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-act{ grid-column:1 / -1!important; display:grid!important; grid-template-columns:minmax(0,1fr) 76px!important; align-items:center!important; gap:8px!important; margin:0!important; width:100%!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-play{ grid-column:auto!important; grid-row:auto!important; flex:none!important; display:flex!important; align-items:center!important; justify-content:center!important; width:100%!important; height:42px!important; min-height:42px!important; max-height:42px!important; padding:0 8px!important; margin:0!important; border:0!important; border-radius:13px!important; background:#109386!important; background-image:none!important; color:#fff!important; font-family:var(--cln-font)!important; font-size:13.5px!important; font-weight:900!important; line-height:1!important; letter-spacing:-.2px!important; white-space:nowrap!important; box-shadow:0 2px 0 #095C55!important; text-shadow:none!important; cursor:pointer!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-play:active{ transform:translateY(2px)!important; box-shadow:0 0 0 #095C55!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-map-btn{ grid-column:auto!important; grid-row:auto!important; -webkit-appearance:none!important; appearance:none!important; display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:4px!important; width:100%!important; height:42px!important; min-height:42px!important; max-height:42px!important; padding:0 8px!important; margin:0!important; border:0!important; border-radius:11px!important; background:#FCFAF7!important; background-image:none!important; box-shadow:none!important; color:#0F766E!important; font-family:var(--cln-font)!important; font-size:12px!important; font-weight:800!important; line-height:1!important; white-space:nowrap!important; cursor:pointer!important; -webkit-tap-highlight-color:transparent!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-map-btn .v117-mapico{ width:17px!important; height:17px!important; min-width:17px!important; object-fit:contain!important; display:block!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-map-btn:active{ transform:scale(.96)!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-detail{ grid-column:1 / -1!important; display:none!important; flex-direction:column!important; gap:8px!important; margin:0!important; padding:10px 0 0!important; border-top:1px solid #ECE7DF!important; text-align:left!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row.open .v98-detail{ display:flex!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v117-theme{ display:flex!important; align-items:center!important; justify-content:space-between!important; gap:10px!important; padding:11px 12px!important; border-radius:14px!important; background:#F1EDE6!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v117-theme-tx{ flex:1 1 auto!important; min-width:0!important; display:flex!important; flex-direction:column!important; gap:2px!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v117-theme-tx b{ display:block!important; margin:0!important; font-family:var(--cln-font)!important; font-size:15.5px!important; font-weight:900!important; line-height:1.2!important; color:#1E5B52!important; white-space:normal!important; word-break:keep-all!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v117-theme-tx small{ display:block!important; font-size:11.5px!important; font-weight:800!important; color:#0F766E!important; line-height:1.3!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v117-theme-tx p{ margin:2px 0 0!important; font-size:12px!important; font-weight:600!important; line-height:1.45!important; color:#4B5558!important; white-space:normal!important; word-break:keep-all!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v117-theme-ico{ flex:0 0 52px!important; width:52px!important; height:52px!important; object-fit:contain!important; background:transparent!important; background-image:none!important; border:0!important; border-radius:0!important; box-shadow:none!important; filter:drop-shadow(0 2px 3px rgba(24,44,42,.18))!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v117-props{ display:flex!important; align-items:flex-end!important; justify-content:space-around!important; gap:6px!important; padding:2px 4px 0!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v117-props img{ flex:1 1 0!important; min-width:0!important; width:46px!important; height:46px!important; max-width:54px!important; object-fit:contain!important; display:block!important; filter:drop-shadow(0 2px 3px rgba(24,44,42,.16))!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-desc{ margin:0!important; font-size:12px!important; line-height:1.5!important; font-weight:600!important; color:#4B5558!important; word-break:keep-all!important; }',
+'/* v96 보상·패스 바 — 상단 1행을 해치지 않게 목록 아래 조용한 보조 블록으로 내린다 */',
+'html body #arcadeHubModal #arcadeBody.v117-hub #v96HubBar{ display:flex!important; flex-direction:column!important; gap:8px!important; margin:2px 0 0!important; padding:10px!important; border-radius:16px!important; background:#F1EDE6!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub #v96HubBar .v96-meta-chips{ display:flex!important; justify-content:center!important; gap:8px!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub #v96HubBar .v96-meta-chips span{ background:#FAF8F4!important; color:#232B2E!important; border:0!important; border-radius:999px!important; box-shadow:none!important; font-weight:700!important; font-size:11.5px!important; padding:4px 10px!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub #v96HubBar .v96-hubbtns{ display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:6px!important; }',
+'html body #arcadeHubModal #arcadeBody.v117-hub #v96HubBar .v96-hbtn{ display:flex!important; align-items:center!important; justify-content:center!important; min-height:38px!important; height:38px!important; padding:0 6px!important; border-radius:11px!important; background:#FAF8F4!important; color:#1E5B52!important; font-weight:800!important; font-size:11.5px!important; white-space:nowrap!important; overflow:hidden!important; text-overflow:ellipsis!important; box-shadow:none!important; border:0!important; }',
+'@media (max-width:340px){ html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-act{ grid-template-columns:minmax(0,1fr) 68px!important; } html body #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v98-play{ font-size:12.5px!important; } }'
+].join('\n');
+V98.installHubStyle = function(){
+  try {
+    if (document.getElementById('v117HubStyle')) return;
+    const st = document.createElement('style'); st.id = 'v117HubStyle'; st.textContent = V98.HUB_CSS;
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) {}
+};
+V98.installHubStyle();
+
 V98.rowHtml = function(gid, a, g){
   const def = D.ARCADE_GAMES[gid]; const ag = a.games[gid];
   if (!def || !ag) return '';
   const meta = V98.META[gid] || { short: def.ko, tag: '미니게임', icon: 'gamepad' };
   const stars = Object.values(ag.stars || {}).reduce((x, y) => x + y, 0);
-  const bestReal = ag.best || 0; /* v84: 30 초과 최고 도달 기록 */
+  const bestReal = ag.best || 0;
   const best = clamp(bestReal, 0, 30);
   const unlockedMax = Math.min(30, 1 + Object.keys(ag.stars || {}).filter(k => (ag.stars[k] || 0) > 0).reduce((mx, k) => Math.max(mx, +k), 0));
-  const stage = bestReal >= 30 ? bestReal + 1 : Math.max(1, unlockedMax); /* v84: 30 클리어 후엔 31단계 계속 */
-  const campaign = D.Campaign && D.Campaign.page(gid, 1, ag);
-  const stages = campaign && campaign.length ? campaign : Array.from({length:30},(_,i)=>({stage:i+1,stars:ag.stars[i+1]||0,available:i+1<=unlockedMax}));
-  const location = D.Campaign && D.Campaign.profile(gid);
-  /* v10.6: P1-14 캠페인 밖의 독립 슬롯 게임(아쿠아 먹방)은 자체 탐험 지도 헤드를 쓴다 */
-  const custom = V98.CUSTOM_ROUTE && V98.CUSTOM_ROUTE[gid];
-  /* v114(#57835): 옛 3열 사각 노드·겹침 소품·세로 딥틸 선의 허브 탐험 지도 → 43685 미니게임 단계 로드맵(동화풍 챕터 카드·곡선 점선 길·원형 노드)으로 1톤 통일.
-     허브 카드 펼침에는 챕터 소개 + 대표 3D 소품 + '30단계 지도 열기' 버튼만 두고, 실제 30단계 지도는 v101 로드맵 모달 1곳에서 연다. */
-  const LM_SETS = [
-    ['forest_cottage', 'forest_shrine', 'forest_mushroom', 'forest_bridge', 'forest_stall', 'forest_tree'],
-    ['desert_arch', 'desert_oasis', 'desert_obelisk', 'desert_cactus', 'desert_tent', 'desert_rock'],
-    ['snow_cabin', 'snow_bridge', 'snow_shrine', 'snow_fir', 'snow_ice', 'snow_pond'],
-    ['swamp_hut', 'swamp_boardwalk', 'swamp_lantern', 'swamp_mangrove', 'swamp_ruins', 'swamp_pond'],
-    ['volcano_smith', 'volcano_bridge', 'volcano_shrine', 'volcano_rock', 'volcano_vent', 'volcano_pool'],
-    ['sky_gate', 'sky_arch', 'sky_island', 'sky_tower', 'sky_stairs', 'sky_windmill']
-  ];
-  let _lmi = 0; try { for (let ci = 0; ci < gid.length; ci++) _lmi += gid.charCodeAt(ci); } catch (e) {}
-  const LM = LM_SETS[((_lmi % LM_SETS.length) + LM_SETS.length) % LM_SETS.length];
+  const stage = bestReal >= 30 ? bestReal + 1 : Math.max(1, unlockedMax);
   const clearedN = Object.values(ag.stars || {}).filter(n => n > 0).length;
-  const routeTitle = custom ? custom.place : (location ? location.place : def.ko);
-  const routeSub = custom ? custom.sub : ('첫 친구의 숲 · ' + clearedN + '/30 클리어');
+  const custom = V98.CUSTOM_ROUTE && V98.CUSTOM_ROUTE[gid];
+  const location = D.Campaign && D.Campaign.profile(gid);
+  const TH = V98.themeFor(gid) || {};
+  const routeTitle = TH.place || (custom ? custom.place : (location ? location.place : def.ko));
+  const routeSub = def.ko + ' · ' + clearedN + '/30 클리어';
   const routeStory = custom && custom.humor ? custom.humor : (location ? location.humor : def.desc);
-  const routeIcon = custom && custom.icon ? custom.icon : 'assets/artpack/map-props/forest_shrine.webp';
-  const propHtml = LM.slice(0, 4).map(n => '<img src="assets/artpack/map-props/' + n + '.webp?v=37" alt="" draggable="false">').join('');
-  const stagesHtml = '<div class="route-heading v114-route-head"><div><b>' + esc(routeTitle) + '</b><small>' + esc(routeSub) + '</small>' + (routeStory ? '<p class="route-story">' + esc(routeStory) + '</p>' : '') + '</div><img src="' + routeIcon + '?v=37" width="54" height="54" alt=""></div>' +
-    '<div class="v114-route-props" aria-hidden="true">' + propHtml + '</div>' +
-    '<button type="button" class="v114-route-open" data-v101-roadmap="' + gid + '">' + esc(def.ko) + ' 30단계 지도 열기</button>';
+  const routeIcon = TH.icon || (custom && custom.icon ? custom.icon : 'assets/artpack/map-props/forest_shrine.webp');
+  const props4 = (TH.props || []).map(src => '<img src="' + src + '?v=117" alt="" draggable="false" loading="lazy">').join('');
   /* v46(#47333): 서바이벌 맵 3종 글라스 칩 (속삭임 숲 · 황금 사막 · 달빛 유적) */
   const curMap = (D.game.survivalMap && W.SV_THEMES && W.SV_THEMES[D.game.survivalMap]) ? D.game.survivalMap : 'forest';
   const mapChips = (W.SV_THEME_ORDER || ['forest', 'desert', 'ruins']).map(k => { const th = (W.SV_THEMES && W.SV_THEMES[k]) || { ko: k, col: '#7FF3BF', sub: '' }; return '<button type="button" class="arc-sv-map' + (k === curMap ? ' on' : '') + '" data-sv-map="' + k + '" style="--mc:' + th.col + '" title="' + esc(th.sub || th.ko) + '">' + esc(th.ko) + '</button>'; }).join('');
   const modeBtns = gid === 'survival' ? '<div class="arc-sv-modes"><span>모드</span><button type="button" data-sv-mode="quick" class="on">3분 빠른 판</button><button type="button" data-sv-mode="regular">15분 정규 끝판</button><button type="button" data-sv-mode="infinite">무한 모드</button></div>' + '<div class="arc-sv-modes arc-sv-maps"><span>맵</span>' + mapChips + '</div>' + svShopEntry() : '';
   const extras = extraChips(gid, a, g, ag, def);
   const thumb = V98.THUMB_BASE + (V98.THUMB[gid] || (gid + '.png'));
+  const playLbl = gid === 'aqua' ? '헤엄치기' : gid === 'survival' ? '준비하기' : bestReal >= 30 ? stage + '단계 계속' : stage + '단계 시작';
   return '<section class="arc-card v98-row g-' + gid + '" data-game="' + gid + '">' +
     '<div class="v98-main">' +
       '<button type="button" class="v98-thumb" data-arc-start="' + gid + '" data-stage="' + stage + '" aria-label="' + esc(def.ko) + ' 플레이">' +
-        '<img src="' + thumb + '" alt="' + esc(def.ko) + ' 실제 플레이 미리보기" width="256" height="256" loading="lazy" decoding="async">' +
+        '<img src="' + thumb + '?v=117" alt="' + esc(def.ko) + ' 실제 플레이 미리보기" width="136" height="136" loading="lazy" decoding="async">' +
         '<span class="v98-thumb-stars">★ ' + stars + '</span>' +
-        '<span class="v98-thumb-play" aria-hidden="true">' + IC.gamepad + '</span>' +
       '</button>' +
-      '<div class="v98-info">' +
-        '<div class="v98-titlerow"><span class="v98-badge b-' + gid + '"><span>' + esc(meta.short) + '</span></span></div>' +
-        '<div class="v98-sub"><em class="v98-qtag">' + esc(meta.tag) + '</em><span class="v98-en">' + esc(def.en) + '</span></div>' +
-        '<div class="v98-chips">' +
-          '<span class="ac-chip v98-chip ch-best">' + UI.icon('trophy') + (bestReal > 0 ? '최고 ' + bestReal + '단계' : '첫 도전!') + '</span>' +
-          '<span class="ac-chip v98-chip ch-star">' + UI.icon('star') + stars + '/90</span>' +
-          '<span class="ac-chip v98-chip ch-cnt">' + UI.icon(meta.icon) + esc(def.counterKo) + ' ' + D.arcadeCounter(gid) + '</span>' +
-        '</div>' +
-      '</div>' +
+      '<button type="button" class="v98-info v117-toggle" aria-expanded="false" aria-label="' + esc(def.ko) + ' 소개 펼치기">' +
+        '<span class="v98-titlerow"><span class="v98-badge b-' + gid + '"><span>' + esc(meta.short) + '</span></span></span>' +
+        '<span class="v98-sub"><em class="v98-qtag">' + esc(meta.tag) + '</em><i class="v117-caret" aria-hidden="true"></i></span>' +
+        '<span class="v98-chips">' +
+          '<span class="v98-chip ch-best">' + (bestReal > 0 ? '최고 ' + bestReal + '단계' : '첫 도전!') + '</span>' +
+          '<span class="v98-chip ch-star">★ ' + stars + '/90</span>' +
+        '</span>' +
+      '</button>' +
     '</div>' +
     '<div class="v98-act">' +
-      '<button type="button" class="arc-play-btn v98-play" data-arc-start="' + gid + '" data-stage="' + stage + '">' + (gid === 'aqua' ? '헤엄치기' : gid === 'survival' ? '준비하기' : bestReal >= 30 ? stage + '단계 계속' : stage + '단계 시작') + '</button>' +
-      '<button type="button" class="arc-toggle-stages v98-more" aria-expanded="false">' + UI.icon('next') + '<span class="v98-more-lbl">단계 펼치기</span></button>' +
+      '<button type="button" class="arc-play-btn v98-play" data-arc-start="' + gid + '" data-stage="' + stage + '">' + playLbl + '</button>' +
+      '<button type="button" class="v98-map-btn" data-v101-roadmap="' + gid + '" aria-label="' + esc(def.ko) + ' 단계 지도 열기">' + V98.MAP_ICO + '<span>지도</span></button>' +
     '</div>' +
     '<div class="v98-detail">' +
+      '<div class="v117-theme"><div class="v117-theme-tx"><b>' + esc(routeTitle) + '</b><small>' + esc(routeSub) + '</small>' + (routeStory ? '<p>' + esc(routeStory) + '</p>' : '') + '</div><img class="v117-theme-ico" src="' + routeIcon + '?v=117" width="52" height="52" alt="" draggable="false"></div>' +
+      (props4 ? '<div class="v117-props" aria-hidden="true">' + props4 + '</div>' : '') +
       '<p class="v98-desc">' + esc(def.desc) + '</p>' +
       (extras ? '<div class="ac-meta">' + extras + '</div>' : '') +
       modeBtns + pityBlock(gid) +
     '</div>' +
-    '<div class="arc-stages">' + stagesHtml + '</div>' +
   '</section>';
 };
 
 function renderListHub(body){
   if (!body) return;
-  const g = D.game; const a = g && g.arcade; if (!a) return; const m = a.master; const h = D.arcadeHotInfo();
+  const g = D.game; const a = g && g.arcade; if (!a) return;
   /* v10.5 (#43799 승철님 "헬릭스 점프 그냥 빼자"): 허브 카드 목록에서만 헬릭스 숨김 — 내부 데이터·진행도·직접 실행(arcadeStart('helix'))은 그대로 보존 */
   /* v10.10(?v=41 승철님 "수박 게임은 빼자"): 허브 목록에서만 수박게임(suika) 제거 — 데이터·파일·직접 실행 경로는 보존 */
   /* v10.12(?v=43 사람 확정 — 오락실 허브 5종 집중): 타일 킹 · 아쿠아 먹방 · 펫 러시 · 펫 서바이벌 · 펫 간식 매치-3 만 노출.
@@ -183,16 +282,16 @@ function renderListHub(body){
   const EXTRA_HUB = (V98.EXTRA_HUB_GAMES || []).filter(id => D.ARCADE_GAME_ORDER.indexOf(id) < 0 && HIDDEN_HUB_GAMES.indexOf(id) < 0);
   const order = D.ARCADE_GAME_ORDER.filter(id => HIDDEN_HUB_GAMES.indexOf(id) < 0).concat(EXTRA_HUB)
     .sort((x, y) => { const ix = HUB_FIVE.indexOf(x), iy = HUB_FIVE.indexOf(y); return (ix < 0 ? 99 : ix) - (iy < 0 ? 99 : iy); });
-  const totalStars = order.reduce((n, gid) => n + Object.values(a.games[gid].stars || {}).reduce((x, y) => x + y, 0), 0);
-  const hotOn = h.active;
+  body.classList.add('v117-hub');
+  /* v117(#58263·#43704): 상단 중복(마스터 카드·상시/핫타임 모드 버튼·5종 미니게임/그림 힌트) 제거 → 주사위 파크 · 랭킹 1행만.
+     게임 카드는 모두 기본 접힘 — [플레이] + [지도] 1쌍, 제목을 누르면 소개·테마 소품·천장이 펼쳐진다. */
   body.innerHTML =
-    '<div class="arc-top v98-top">' +
-      '<div class="arc-master">' + UI.icon('trophy') + '<div><b>오락실 마스터 Lv.' + m.lv + '</b><span>모든 미니게임 코인 +' + Math.round((D.arcadeMasterBonus() - 1) * 100) + '% · 총 ★ ' + totalStars + '/' + (order.length * 90) + '</span><div class="arc-xp"><i id="arcMasterFill" style="width:' + Math.min(100, Math.round(m.xp / D.arcadeMasterNeed(m.lv) * 100)) + '%"></i></div></div></div>' +
-      '<div id="arcHotChip" class="arc-hot ' + (hotOn ? 'on' : '') + '">' + (hotOn ? UI.icon('flame') + '<b>핫타임 ×2 진행 중!</b><span>' + fmtTime(h.endsIn) + ' 남음</span>' : UI.icon('moon') + '<b>상시 모드</b><span>다음 핫타임 ' + fmtTime(h.nextIn) + '</span>') + '</div>' +
+    '<div class="v98-toprow v114-hub-links">' +
+      '<button type="button" class="v114-hub-link v98-top-btn v98-park" id="v114ParkBtn" aria-label="주사위 파크 열기">' + V98.DICE_SVG + '<span>주사위 파크</span></button>' +
+      '<button type="button" class="v114-hub-link v98-top-btn v98-rank" id="v114RankBtn" aria-label="통합 랭킹 열기"><img src="assets/artpack/milestones/champion_medal.webp?v=117" alt="" draggable="false"><span>랭킹</span></button>' +
     '</div>' +
-    '<div class="arc-mode-row v98-mode-row"><span>플레이 모드</span><button type="button" class="arc-mode ' + (!AUI.hubMode.hotMode ? 'on' : '') + '" data-arc-mode="normal">' + UI.icon('gamepad') + '상시 플레이</button><button type="button" class="arc-mode ' + (AUI.hubMode.hotMode ? 'on' : '') + '" data-arc-mode="hot">' + UI.icon('flame') + '핫타임 ×2' + (hotOn ? ' <em>ON</em>' : ' <em>꺼짐</em>') + '</button></div>' +
-    '<div class="v98-listhead"><span class="v98-count"><b>' + order.length + '종</b> 미니게임</span><span class="v98-lhint">그림을 눌러 시작하세요</span></div>' +
     '<div class="v98-list">' + order.map(gid => V98.rowHtml(gid, a, g)).join('') + '</div>';
+  /* v96 상단 보상·패스 바(#v96HubBar)는 기능 보존을 위해 목록 아래 보조 블록으로 그대로 붙인다 (V98.renderHub 래퍼가 재부착) */
 }
 
 /* 기존 renderHub 체인(v9.6 상단 액션 바 #v96HubBar 포함)을 보존한 채 목록형 허브로 교체 */
@@ -203,29 +302,29 @@ AUI.renderHub = function(){
   const body = $('#arcadeBody'); if (!body) return;
   try { bar = body.querySelector('#v96HubBar'); if (bar && bar.parentNode) bar.parentNode.removeChild(bar); } catch (e) { bar = null; }
   try { renderListHub(body); } catch (e) {}
-  try {
-    if (bar) {
-      const top = body.querySelector('.arc-top');
-      if (top && top.parentNode) top.parentNode.insertBefore(bar, top.nextSibling);
-      else body.insertBefore(bar, body.firstChild);
-    }
-  } catch (e) {}
+  try { if (bar) body.appendChild(bar); } catch (e) {}
 };
 
-/* 펼침 버튼 aria-expanded/라벨 동기화 (기존 위임 토글은 그대로 동작) */
+/* 제목/정보 탭 = 카드 소개 펼침·접힘 (기본 접힘) */
 document.addEventListener('click', (e) => {
   try {
-    const btn = e.target && e.target.closest ? e.target.closest('.v98-more') : null;
-    if (!btn) return;
-    /* v10.6: 라벨 span을 정확히 잡는다 (.ico 스팬을 덮어써 '접/기' 2줄로 깨지던 버그) — 펼침: 지도 접기 ▴ / 접힘: 탐험 지도 */
-    const card = btn.closest('.arc-card'); const lbl = btn.querySelector('.v98-more-lbl') || btn.querySelector('span:last-child');
-    setTimeout(() => {
-      const open = !!(card && card.classList.contains('open'));
-      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      if (lbl) lbl.textContent = open ? '단계 접기 ▴' : '단계 펼치기';
-    }, 0);
+    const tg = e.target && e.target.closest ? e.target.closest('.v117-toggle') : null;
+    if (!tg) return;
+    const card = tg.closest('.arc-card'); if (!card) return;
+    e.preventDefault();
+    const open = card.classList.toggle('open');
+    card.querySelectorAll('.v117-toggle').forEach(b => b.setAttribute('aria-expanded', open ? 'true' : 'false'));
   } catch (er) {}
-});
+}, false);
+/* v114-wire 미로드 시 폴백 (로드되면 v114-wire 의 문서 클릭 핸들러가 처리) */
+document.addEventListener('click', (e) => {
+  try {
+    if (window.CPL_V114WIRE) return;
+    const t = e.target; if (!t || !t.closest) return;
+    if (t.closest('#v114ParkBtn')) { e.preventDefault(); if (window.CPL_PARK && window.CPL_PARK.open) window.CPL_PARK.open('dice'); return; }
+    if (t.closest('#v114RankBtn')) { e.preventDefault(); if (window.CPL_RANKING && window.CPL_RANKING.open) window.CPL_RANKING.open('codex'); return; }
+  } catch (er) {}
+}, false);
 
 /* ================================================================ 3) 테스트/검증 API */
 V98.api = {
@@ -240,6 +339,8 @@ V98.api = {
     const rows = Array.from(document.querySelectorAll('#arcadeBody .v98-row'));
     return {
       count: rows.length,
+      topRow: Array.from(document.querySelectorAll('#arcadeBody .v98-toprow .v98-top-btn')).map(b => (b.textContent || '').trim()),
+      rows: rows.map(x => ({ g: x.getAttribute('data-game'), open: x.classList.contains('open'), props: Array.from(x.querySelectorAll('.v117-props img')).map(im => im.getAttribute('data-src') || im.getAttribute('src') || ''), play: !!x.querySelector('.v98-play'), map: !!x.querySelector('.v98-map-btn[data-v101-roadmap]') })),
       thumbs: rows.map(x => { const im = x.querySelector('.v98-thumb img'); return { g: x.getAttribute('data-game'), src: im ? im.getAttribute('src') : null, ok: !!(im && im.complete && im.naturalWidth > 0), badge: (x.querySelector('.v98-badge span') || {}).textContent || '', play: !!x.querySelector('.v98-play'), playH: x.querySelector('.v98-play') ? Math.round(x.querySelector('.v98-play').getBoundingClientRect().height) : 0 }; }),
       tag: (document.querySelector('.v98-count') || {}).textContent || ''
     };
