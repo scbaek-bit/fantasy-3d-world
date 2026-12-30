@@ -1,0 +1,7814 @@
+{
+  "schema": "fantasy3d.monster-pack/v1",
+  "generatedAt": "2026-12-30T12:05:49+09:00",
+  "branch": "dev/pickle-v120-monster-pack",
+  "base": {
+    "branch": "main",
+    "commit": "d7db869cb0ac199c4f64defd51eaa6501d9cbc2d",
+    "version": "?v=118"
+  },
+  "purpose": "Quaternius Ultimate Monsters (CC0 1.0) — 50 fully animated cartoon monsters (Big 16 / Blob 17 / Flying 17, 40 distinct characters) for replacing pet + mob + boss models in CUBE PET LAND ?v=120. Asset-only branch: no JS/CSS touched.",
+  "license": {
+    "name": "CC0 1.0 Universal (Public Domain Dedication)",
+    "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "author": "Quaternius (https://quaternius.com)",
+    "commercialUse": true,
+    "attributionRequired": false,
+    "verifiedFrom": [
+      "https://quaternius.com/packs/ultimatemonsters.html — 페이지에 CC0 1.0 링크(creativecommons.org/publicdomain/zero/1.0/) + \"free to use in personal and commercial projects\"",
+      "https://poly.pizza/bundle/Ultimate-Monsters-Bundle-5oyGWAmOB6 — \"50 Monsters with attack, death, running, walking, and many more animations ... Licence: Public Domain (CC0)\"",
+      "https://github.com/Papyszoo/CC0-Public-Domain-Models — packs/quaternius-ultimate-monsters/pack.json: \"license\": \"CC0\""
+    ]
+  },
+  "source": {
+    "packName": "Ultimate Monsters (Quaternius, October 2022)",
+    "officialPage": "https://quaternius.com/packs/ultimatemonsters.html",
+    "officialDriveFolder": "https://drive.google.com/drive/folders/18m4KpzpEzhC9wl7jzr6dUc0N8Jozr79C",
+    "officialDriveStatus": "2026-12-30 조회: 폴더 목록(Big/Blob/Flying → Blends·FBX·glTF·OBJ + Atlas_Monsters.png·License.txt)은 읽혔으나 파일 다운로드는 \"Google Drive - Quota exceeded / Too many users have viewed or downloaded this file recently\" 로 차단(다른 엔드포인트 drive.usercontent.google.com 도 동일).",
+    "originalFilesRetrievedFrom": [
+      "https://github.com/mlflabs/brain — assets/Ultimate Monsters/{Big,Blob,Flying}/glTF/*.gltf (50 files, 원본 Blender 3.3 Khronos glTF Blender I/O v1.7.33 그대로 · buffer + Atlas_Monsters PNG 임베드)",
+      "교차 확인(동일 바이트 크기): https://github.com/mPhpMaster/wavebreak-godot-game assets/quaternius/{big,blob,flying}/*.gltf · https://github.com/Curio2560/cozy-space-game assets/monsters/gltf/{big,blob,flying}/*.gltf"
+    ],
+    "staticMirrorCrossCheck": "https://github.com/Papyszoo/CC0-Public-Domain-Models packs/quaternius-ultimate-monsters (40 static, non-animated GLBs — 애니메이션/스킨 없음. 이름 확인용으로만 씀)",
+    "retrievedAt": "2026-12-30 (KST)",
+    "retrievedFileCount": 50,
+    "retrievedBytes": 32100000
+  },
+  "processing": {
+    "tool": "gltf-transform v4.5.1 (@gltf-transform/cli + core/functions)",
+    "full": "optimize --compress false --texture-compress false --flatten false --join false --instance false --palette false --simplify false (표준 glTF 2.0 · 확장 0 · 원본 14/9/8개 클립 전부 보존 · 리샘플/중복제거/prune) — glTF(JSON+base64) → 자체완결 GLB",
+    "lite": "핵심 클립만 유지(아래 liteClips) + resample/dedup/prune + KHR_mesh_quantization (quantizePosition 14 · Normal 10 · Texcoord 12 · Weight 8 · Generic 12). 확장 1개(KHR_mesh_quantization, three.js GLTFLoader 지원 확인됨: lib/GLTFLoader.js 에 KHR_mesh_quantization 존재)",
+    "liteClips": {
+      "big": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Punch",
+        "Weapon",
+        "Death",
+        "HitReact"
+      ],
+      "blob": [
+        "Idle",
+        "Walk",
+        "Bite_Front",
+        "Death",
+        "HitRecieve",
+        "Jump",
+        "Dance"
+      ],
+      "flying": [
+        "Flying_Idle",
+        "Fast_Flying",
+        "Headbutt",
+        "Punch",
+        "Death",
+        "HitReact"
+      ]
+    },
+    "textures": "원본 9KB Atlas_Monsters PNG 그대로 (재압축/재인코딩 없음)"
+  },
+  "validation": {
+    "tool": "Khronos glTF-Validator (@gltf-validator)",
+    "filesChecked": 100,
+    "errors": 0,
+    "warnings": {
+      "NODE_SKINNED_MESH_NON_ROOT": "Blender 원본 glTF 그대로의 경고(스킨드 메시가 루트가 아님) — three.js 동작 영향 없음, 원본에도 동일",
+      "IMAGE_FEATURES_UNSUPPORTED": "임베드 PNG 의 비표준 색공간 메타데이터 경고 — 렌더링 영향 없음"
+    }
+  },
+  "naming": {
+    "id": "<category>/<snake_case>  예: big/orc",
+    "full": "assets/models/monsters/<category>/<id>.glb — 모든 원본 클립 보존(펫·보스·연출용)",
+    "lite": "assets/models/monsters/<category>/<id>_lite.glb — 모바일 60fps 기본 스폰용(핵심 6~7클립 + 양자화)",
+    "sourceName": "원본 파일명 (예: BlueDemon → big/blue_demon)"
+  },
+  "animMap": {
+    "big": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "run": "Run",
+      "attack": "Punch",
+      "attackAlt": "Weapon",
+      "death": "Death",
+      "hit": "HitReact",
+      "jump": "Jump",
+      "duck": "Duck",
+      "wave": "Wave",
+      "cheer": "Yes",
+      "refuse": "No",
+      "jumpIdle": "Jump_Idle",
+      "jumpLand": "Jump_Land"
+    },
+    "blob": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "run": "Walk",
+      "attack": "Bite_Front",
+      "death": "Death",
+      "hit": "HitRecieve",
+      "jump": "Jump",
+      "dance": "Dance",
+      "cheer": "Yes",
+      "refuse": "No"
+    },
+    "flying": {
+      "idle": "Flying_Idle",
+      "fly": "Fast_Flying",
+      "walk": "Flying_Idle",
+      "run": "Fast_Flying",
+      "attack": "Headbutt",
+      "attackAlt": "Punch",
+      "death": "Death",
+      "hit": "HitReact",
+      "cheer": "Yes",
+      "refuse": "No"
+    }
+  },
+  "heightPolicy": {
+    "note": "suggestedScale = targetHeight / full.height(bbox Y 크기). model.scale.setScalar(suggestedScale) 후 model.position.y = groundOffsetY 로 두면 최저 정점이 y=0 에 접지한다. 비행형(flying)은 bbox.min.y > 0 로 공중 높이가 구워져 있으므로 groundOffsetY 를 그대로 쓰면 지면에 내려앉는다 — 비행 높이는 group.position.y = 원하는 고도(hoverM) 로 별도 제어할 것.",
+    "targetHeights": {
+      "pet": 1.0,
+      "flyer": 1.5,
+      "mob(big)": 2.2,
+      "mob(blob)": 1.4,
+      "boss(big/flying)": 2.8,
+      "boss(blob)": 2.6
+    },
+    "existingGameReference": "js/petland-wild-v93.js ROLE_H = { warrior: 1.25, rogue: 1.08, archer: 1.05, boss: 1.9 } — 기존 몹보다 크게(빅 몹 2.2m·보스 2.8m) 잡은 제안값. 승철님 \"몹들도 너무 작고\" 피드백 반영."
+  },
+  "totals": {
+    "distinctCharacters": 40,
+    "files": 100,
+    "fullBytes": 15213940,
+    "liteBytes": 9733236,
+    "byCategory": {
+      "big": {
+        "models": 16,
+        "fullBytes": 8853928,
+        "liteBytes": 5286636,
+        "roles": {
+          "boss": 4,
+          "mob": 12
+        }
+      },
+      "blob": {
+        "models": 17,
+        "fullBytes": 2009588,
+        "liteBytes": 1315520,
+        "roles": {
+          "boss": 1,
+          "mob": 6,
+          "pet": 10
+        }
+      },
+      "flying": {
+        "models": 17,
+        "fullBytes": 4350424,
+        "liteBytes": 3131080,
+        "roles": {
+          "boss": 5,
+          "flyer": 12
+        }
+      }
+    }
+  },
+  "monsters": [
+    {
+      "id": "big/alien",
+      "category": "big",
+      "sourceName": "Alien",
+      "nameKo": "빅 에일리언",
+      "suggestedRole": "mob",
+      "roleNote": "몹 후보 — 필드 순찰·전투",
+      "notes": "",
+      "targetHeight": 2.2,
+      "suggestedScale": 0.6202,
+      "groundOffsetY": 0.0019,
+      "full": {
+        "path": "assets/models/monsters/big/alien.glb",
+        "bytes": 580480,
+        "sha256": "a436fbe2c2e14544bbf6d8359f288e7f50bd52db25350fc3dd51d6093426c8bd",
+        "triangles": 7676,
+        "vertices": 4227,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 14,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "Duck",
+            "duration": 1.67
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.37
+          },
+          {
+            "name": "Jump_Idle",
+            "duration": 0.5
+          },
+          {
+            "name": "Jump_Land",
+            "duration": 0.37
+          },
+          {
+            "name": "No",
+            "duration": 1.67
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Wave",
+            "duration": 1.67
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          },
+          {
+            "name": "Yes",
+            "duration": 1.67
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.325,
+            -0.003,
+            -0.665
+          ],
+          "max": [
+            2.325,
+            3.543,
+            0.823
+          ]
+        },
+        "size": [
+          4.649,
+          3.547,
+          1.488
+        ],
+        "height": 3.547,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/big/alien_lite.glb",
+        "bytes": 348952,
+        "sha256": "5b02e18141a3d411b05afb3e1e2b1b60555477e5774e403672954c0d23af1b5f",
+        "triangles": 7676,
+        "vertices": 4227,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -24999.0,
+            -10485.0
+          ],
+          "max": [
+            32767.0,
+            24999.0,
+            10485.0
+          ]
+        },
+        "size": [
+          65534.0,
+          49998.0,
+          20970.0
+        ],
+        "height": 49998.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "big/birb",
+      "category": "big",
+      "sourceName": "Birb",
+      "nameKo": "빅 버브",
+      "suggestedRole": "mob",
+      "roleNote": "몹 후보 — 필드 순찰·전투",
+      "notes": "",
+      "targetHeight": 2.2,
+      "suggestedScale": 0.6611,
+      "groundOffsetY": 0.002,
+      "full": {
+        "path": "assets/models/monsters/big/birb.glb",
+        "bytes": 525964,
+        "sha256": "ed3e63ac078cef9409572ad3cb5a4a35d411efec570bf4deb4767e1baa64fc09",
+        "triangles": 5704,
+        "vertices": 3396,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 14,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "Duck",
+            "duration": 1.67
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.37
+          },
+          {
+            "name": "Jump_Idle",
+            "duration": 0.5
+          },
+          {
+            "name": "Jump_Land",
+            "duration": 0.37
+          },
+          {
+            "name": "No",
+            "duration": 1.67
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Wave",
+            "duration": 1.67
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          },
+          {
+            "name": "Yes",
+            "duration": 1.67
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.325,
+            -0.003,
+            -0.649
+          ],
+          "max": [
+            2.325,
+            3.325,
+            1.001
+          ]
+        },
+        "size": [
+          4.649,
+          3.328,
+          1.65
+        ],
+        "height": 3.328,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/big/birb_lite.glb",
+        "bytes": 314052,
+        "sha256": "0e350e4786dacd550f9cd339fe86baa6f22e0742af219d87c7c72fb92a1f27ff",
+        "triangles": 5704,
+        "vertices": 3396,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -23454.0,
+            -11629.0
+          ],
+          "max": [
+            32767.0,
+            23454.0,
+            11629.0
+          ]
+        },
+        "size": [
+          65534.0,
+          46908.0,
+          23258.0
+        ],
+        "height": 46908.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "big/blue_demon",
+      "category": "big",
+      "sourceName": "BlueDemon",
+      "nameKo": "블루 데몬",
+      "suggestedRole": "boss",
+      "roleNote": "보스 후보 — 캠프/던전 보스·진화 최종형",
+      "notes": "",
+      "targetHeight": 2.8,
+      "suggestedScale": 0.9856,
+      "groundOffsetY": 0.0069,
+      "full": {
+        "path": "assets/models/monsters/big/blue_demon.glb",
+        "bytes": 512576,
+        "sha256": "9db8c47bc313fc3a2ffc0406f947ee9e6e751b0186ac455ea9bdf14a892312b7",
+        "triangles": 5800,
+        "vertices": 3324,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 14,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "Duck",
+            "duration": 1.67
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.37
+          },
+          {
+            "name": "Jump_Idle",
+            "duration": 0.5
+          },
+          {
+            "name": "Jump_Land",
+            "duration": 0.37
+          },
+          {
+            "name": "No",
+            "duration": 1.67
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Wave",
+            "duration": 1.67
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          },
+          {
+            "name": "Yes",
+            "duration": 1.67
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.314,
+            -0.007,
+            -0.619
+          ],
+          "max": [
+            2.314,
+            2.833,
+            1.537
+          ]
+        },
+        "size": [
+          4.628,
+          2.841,
+          2.157
+        ],
+        "height": 2.841,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/big/blue_demon_lite.glb",
+        "bytes": 303188,
+        "sha256": "8d007a3ea8cc8b2079443d654d015b851aa73ffe8b98717ef39dde5d6e230d2b",
+        "triangles": 5800,
+        "vertices": 3324,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -20110.0,
+            -15265.0
+          ],
+          "max": [
+            32767.0,
+            20110.0,
+            15265.0
+          ]
+        },
+        "size": [
+          65534.0,
+          40220.0,
+          30530.0
+        ],
+        "height": 40220.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "big/bunny",
+      "category": "big",
+      "sourceName": "Bunny",
+      "nameKo": "빅 바니",
+      "suggestedRole": "mob",
+      "roleNote": "몹 후보 — 필드 순찰·전투",
+      "notes": "",
+      "targetHeight": 2.2,
+      "suggestedScale": 0.6388,
+      "groundOffsetY": 0.0026,
+      "full": {
+        "path": "assets/models/monsters/big/bunny.glb",
+        "bytes": 659312,
+        "sha256": "df9811be746db03183cd3835377e48de602cecf051acd79be288f3ce26027195",
+        "triangles": 8284,
+        "vertices": 4754,
+        "primitives": 2,
+        "meshes": 2,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 49,
+        "clipCount": 14,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "Duck",
+            "duration": 1.67
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.37
+          },
+          {
+            "name": "Jump_Idle",
+            "duration": 0.5
+          },
+          {
+            "name": "Jump_Land",
+            "duration": 0.37
+          },
+          {
+            "name": "No",
+            "duration": 1.67
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Wave",
+            "duration": 1.67
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          },
+          {
+            "name": "Yes",
+            "duration": 1.67
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.325,
+            -0.004,
+            -0.79
+          ],
+          "max": [
+            2.466,
+            3.44,
+            1.02
+          ]
+        },
+        "size": [
+          4.791,
+          3.444,
+          1.81
+        ],
+        "height": 3.444,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/big/bunny_lite.glb",
+        "bytes": 392532,
+        "sha256": "44b58ddcd0f1288129e9c506cef51769742d9bf28c4bd809ebb95efb9953fe3b",
+        "triangles": 8284,
+        "vertices": 4754,
+        "primitives": 2,
+        "meshes": 2,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 49,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -24274.0,
+            -32767.0
+          ],
+          "max": [
+            32767.0,
+            24274.0,
+            32767.0
+          ]
+        },
+        "size": [
+          65534.0,
+          48548.0,
+          65534.0
+        ],
+        "height": 48548.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "big/cactoro",
+      "category": "big",
+      "sourceName": "Cactoro",
+      "nameKo": "빅 캑토로",
+      "suggestedRole": "mob",
+      "roleNote": "몹 후보 — 필드 순찰·전투",
+      "notes": "",
+      "targetHeight": 2.2,
+      "suggestedScale": 0.556,
+      "groundOffsetY": 0.0017,
+      "full": {
+        "path": "assets/models/monsters/big/cactoro.glb",
+        "bytes": 553456,
+        "sha256": "bff908959499f633fbeb57f36e1a2799015aac308e855808ccf3ffb8b0bcbd81",
+        "triangles": 6398,
+        "vertices": 3866,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 14,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "Duck",
+            "duration": 1.67
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.37
+          },
+          {
+            "name": "Jump_Idle",
+            "duration": 0.5
+          },
+          {
+            "name": "Jump_Land",
+            "duration": 0.37
+          },
+          {
+            "name": "No",
+            "duration": 1.67
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Wave",
+            "duration": 1.67
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          },
+          {
+            "name": "Yes",
+            "duration": 1.67
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.325,
+            -0.003,
+            -0.852
+          ],
+          "max": [
+            2.325,
+            3.954,
+            1.284
+          ]
+        },
+        "size": [
+          4.649,
+          3.957,
+          2.136
+        ],
+        "height": 3.957,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/big/cactoro_lite.glb",
+        "bytes": 331000,
+        "sha256": "18202c231360056bba1007a8225122e6d22f5d0ae93cade1f79e1bb669bfd349",
+        "triangles": 6398,
+        "vertices": 3866,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -27891.0,
+            -15057.0
+          ],
+          "max": [
+            32767.0,
+            27891.0,
+            15057.0
+          ]
+        },
+        "size": [
+          65534.0,
+          55782.0,
+          30114.0
+        ],
+        "height": 55782.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "big/demon",
+      "category": "big",
+      "sourceName": "Demon",
+      "nameKo": "레드 데몬",
+      "suggestedRole": "boss",
+      "roleNote": "보스 후보 — 캠프/던전 보스·진화 최종형",
+      "notes": "",
+      "targetHeight": 2.8,
+      "suggestedScale": 0.8974,
+      "groundOffsetY": 0.0135,
+      "full": {
+        "path": "assets/models/monsters/big/demon.glb",
+        "bytes": 567128,
+        "sha256": "5d590ff64cf24412971db37ff07e6edcbeff4258c97db43dee01c3c3087c18dd",
+        "triangles": 6712,
+        "vertices": 4261,
+        "primitives": 2,
+        "meshes": 2,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 14,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "Duck",
+            "duration": 1.67
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.37
+          },
+          {
+            "name": "Jump_Idle",
+            "duration": 0.5
+          },
+          {
+            "name": "Jump_Land",
+            "duration": 0.37
+          },
+          {
+            "name": "No",
+            "duration": 1.67
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Wave",
+            "duration": 1.67
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          },
+          {
+            "name": "Yes",
+            "duration": 1.67
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.328,
+            -0.015,
+            -1.33
+          ],
+          "max": [
+            2.328,
+            3.105,
+            0.99
+          ]
+        },
+        "size": [
+          4.656,
+          3.12,
+          2.32
+        ],
+        "height": 3.12,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/big/demon_lite.glb",
+        "bytes": 338224,
+        "sha256": "f45b6d2bbaf2838052486ddbc7ff16b2dee0269414c74d13024a3dc3f11c6c7b",
+        "triangles": 6712,
+        "vertices": 4261,
+        "primitives": 2,
+        "meshes": 2,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -21962.0,
+            -32767.0
+          ],
+          "max": [
+            32767.0,
+            21962.0,
+            32767.0
+          ]
+        },
+        "size": [
+          65534.0,
+          43924.0,
+          65534.0
+        ],
+        "height": 43924.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "big/dino",
+      "category": "big",
+      "sourceName": "Dino",
+      "nameKo": "빅 디노",
+      "suggestedRole": "mob",
+      "roleNote": "몹 후보 — 필드 순찰·전투",
+      "notes": "",
+      "targetHeight": 2.2,
+      "suggestedScale": 0.682,
+      "groundOffsetY": 0.002,
+      "full": {
+        "path": "assets/models/monsters/big/dino.glb",
+        "bytes": 517144,
+        "sha256": "13e25e9229d222ee250193e3d18280d0b5c8063c5b3337277a9fa5eec8a41c5e",
+        "triangles": 5414,
+        "vertices": 3266,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 14,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "Duck",
+            "duration": 1.67
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.37
+          },
+          {
+            "name": "Jump_Idle",
+            "duration": 0.5
+          },
+          {
+            "name": "Jump_Land",
+            "duration": 0.37
+          },
+          {
+            "name": "No",
+            "duration": 1.67
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Wave",
+            "duration": 1.67
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          },
+          {
+            "name": "Yes",
+            "duration": 1.67
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.325,
+            -0.003,
+            -0.875
+          ],
+          "max": [
+            2.325,
+            3.223,
+            1.044
+          ]
+        },
+        "size": [
+          4.649,
+          3.226,
+          1.919
+        ],
+        "height": 3.226,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/big/dino_lite.glb",
+        "bytes": 308796,
+        "sha256": "c2a9ecc5a13f0a540802a434e9e955a6a053bbcd56549a893eacfde159d41074",
+        "triangles": 5414,
+        "vertices": 3266,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -22738.0,
+            -13521.0
+          ],
+          "max": [
+            32767.0,
+            22738.0,
+            13521.0
+          ]
+        },
+        "size": [
+          65534.0,
+          45476.0,
+          27042.0
+        ],
+        "height": 45476.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "big/fish",
+      "category": "big",
+      "sourceName": "Fish",
+      "nameKo": "빅 피시",
+      "suggestedRole": "mob",
+      "roleNote": "몹 후보 — 필드 순찰·전투",
+      "notes": "",
+      "targetHeight": 2.2,
+      "suggestedScale": 0.5859,
+      "groundOffsetY": 0.0018,
+      "full": {
+        "path": "assets/models/monsters/big/fish.glb",
+        "bytes": 554680,
+        "sha256": "dbb49c7c650ec84938c2cd9a368956ba411b73c937cbac6955be5935152ffe56",
+        "triangles": 6854,
+        "vertices": 3816,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 14,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "Duck",
+            "duration": 1.67
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.37
+          },
+          {
+            "name": "Jump_Idle",
+            "duration": 0.5
+          },
+          {
+            "name": "Jump_Land",
+            "duration": 0.37
+          },
+          {
+            "name": "No",
+            "duration": 1.67
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Wave",
+            "duration": 1.67
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          },
+          {
+            "name": "Yes",
+            "duration": 1.67
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.331,
+            -0.003,
+            -1.288
+          ],
+          "max": [
+            2.331,
+            3.752,
+            1.076
+          ]
+        },
+        "size": [
+          4.662,
+          3.755,
+          2.364
+        ],
+        "height": 3.755,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/big/fish_lite.glb",
+        "bytes": 332920,
+        "sha256": "c3d63fd7a47f4819def08e5fac7db15d291428e9fe2e77bd64af9a068f724953",
+        "triangles": 6854,
+        "vertices": 3816,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -26395.0,
+            -16614.0
+          ],
+          "max": [
+            32767.0,
+            26395.0,
+            16614.0
+          ]
+        },
+        "size": [
+          65534.0,
+          52790.0,
+          33228.0
+        ],
+        "height": 52790.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "big/frog",
+      "category": "big",
+      "sourceName": "Frog",
+      "nameKo": "빅 프로그",
+      "suggestedRole": "mob",
+      "roleNote": "몹 후보 — 필드 순찰·전투",
+      "notes": "",
+      "targetHeight": 2.2,
+      "suggestedScale": 0.8163,
+      "groundOffsetY": 0.0122,
+      "full": {
+        "path": "assets/models/monsters/big/frog.glb",
+        "bytes": 488664,
+        "sha256": "ea7a11d11f5bcb171207654b5aad42a7bceffa10df142419e04110a6dce2cc6a",
+        "triangles": 5016,
+        "vertices": 2763,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 14,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "Duck",
+            "duration": 1.67
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.37
+          },
+          {
+            "name": "Jump_Idle",
+            "duration": 0.5
+          },
+          {
+            "name": "Jump_Land",
+            "duration": 0.37
+          },
+          {
+            "name": "No",
+            "duration": 1.67
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Wave",
+            "duration": 1.67
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          },
+          {
+            "name": "Yes",
+            "duration": 1.67
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.325,
+            -0.015,
+            -0.582
+          ],
+          "max": [
+            2.325,
+            2.681,
+            0.974
+          ]
+        },
+        "size": [
+          4.649,
+          2.695,
+          1.556
+        ],
+        "height": 2.695,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/big/frog_lite.glb",
+        "bytes": 292620,
+        "sha256": "b3204e3e920b2815575dafe6c0134085b9d0b26fb163ac248b0b42480f6228fe",
+        "triangles": 5016,
+        "vertices": 2763,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -18998.0,
+            -10969.0
+          ],
+          "max": [
+            32767.0,
+            18998.0,
+            10969.0
+          ]
+        },
+        "size": [
+          65534.0,
+          37996.0,
+          21938.0
+        ],
+        "height": 37996.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "big/monkroose",
+      "category": "big",
+      "sourceName": "Monkroose",
+      "nameKo": "몽크루스",
+      "suggestedRole": "mob",
+      "roleNote": "몹 후보 — 필드 순찰·전투",
+      "notes": "",
+      "targetHeight": 2.2,
+      "suggestedScale": 0.737,
+      "groundOffsetY": 0.0022,
+      "full": {
+        "path": "assets/models/monsters/big/monkroose.glb",
+        "bytes": 531976,
+        "sha256": "8d051373e973ebf33deb3735376410e2f83659d1e16771b63a24fa413f27637b",
+        "triangles": 5824,
+        "vertices": 3495,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 14,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "Duck",
+            "duration": 1.67
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.37
+          },
+          {
+            "name": "Jump_Idle",
+            "duration": 0.5
+          },
+          {
+            "name": "Jump_Land",
+            "duration": 0.37
+          },
+          {
+            "name": "No",
+            "duration": 1.67
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Wave",
+            "duration": 1.67
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          },
+          {
+            "name": "Yes",
+            "duration": 1.67
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.325,
+            -0.003,
+            -0.77
+          ],
+          "max": [
+            2.325,
+            2.982,
+            0.723
+          ]
+        },
+        "size": [
+          4.649,
+          2.985,
+          1.493
+        ],
+        "height": 2.985,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/big/monkroose_lite.glb",
+        "bytes": 317892,
+        "sha256": "fd25ad0650120d087fb8ce196b324419f4c52322a279a9fdda3ae2aa07299508",
+        "triangles": 5824,
+        "vertices": 3495,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -21038.0,
+            -10525.0
+          ],
+          "max": [
+            32767.0,
+            21038.0,
+            10525.0
+          ]
+        },
+        "size": [
+          65534.0,
+          42076.0,
+          21050.0
+        ],
+        "height": 42076.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "big/mushroom_king",
+      "category": "big",
+      "sourceName": "MushroomKing",
+      "nameKo": "머시룸 킹",
+      "suggestedRole": "boss",
+      "roleNote": "보스 후보 — 캠프/던전 보스·진화 최종형",
+      "notes": "",
+      "targetHeight": 2.8,
+      "suggestedScale": 0.7758,
+      "groundOffsetY": 0.0085,
+      "full": {
+        "path": "assets/models/monsters/big/mushroom_king.glb",
+        "bytes": 527684,
+        "sha256": "2a28bcb95060c4fc1dcf8332abe80a111b1b673b0a4724625b71823a517a8785",
+        "triangles": 6044,
+        "vertices": 3499,
+        "primitives": 2,
+        "meshes": 2,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 14,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "Duck",
+            "duration": 1.67
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.37
+          },
+          {
+            "name": "Jump_Idle",
+            "duration": 0.5
+          },
+          {
+            "name": "Jump_Land",
+            "duration": 0.37
+          },
+          {
+            "name": "No",
+            "duration": 1.67
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Wave",
+            "duration": 1.67
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          },
+          {
+            "name": "Yes",
+            "duration": 1.67
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.324,
+            -0.011,
+            -0.877
+          ],
+          "max": [
+            2.324,
+            3.598,
+            1.179
+          ]
+        },
+        "size": [
+          4.648,
+          3.609,
+          2.056
+        ],
+        "height": 3.609,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/big/mushroom_king_lite.glb",
+        "bytes": 316900,
+        "sha256": "c2c756e43748f0cb7086dd0166a81ab3fad5cc5220f1a52f3f83db73d40e1559",
+        "triangles": 6044,
+        "vertices": 3499,
+        "primitives": 2,
+        "meshes": 2,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -25439.0,
+            -32767.0
+          ],
+          "max": [
+            32767.0,
+            25439.0,
+            32767.0
+          ]
+        },
+        "size": [
+          65534.0,
+          50878.0,
+          65534.0
+        ],
+        "height": 50878.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "big/ninja",
+      "category": "big",
+      "sourceName": "Ninja",
+      "nameKo": "빅 닌자",
+      "suggestedRole": "mob",
+      "roleNote": "몹 후보 — 필드 순찰·전투",
+      "notes": "",
+      "targetHeight": 2.2,
+      "suggestedScale": 0.7282,
+      "groundOffsetY": 0.0102,
+      "full": {
+        "path": "assets/models/monsters/big/ninja.glb",
+        "bytes": 540000,
+        "sha256": "36e2a93fff2b79f868d4bb330df6b3d7ae26c6209157c3b7d5613783df9054a8",
+        "triangles": 5964,
+        "vertices": 3832,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 14,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "Duck",
+            "duration": 1.67
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.37
+          },
+          {
+            "name": "Jump_Idle",
+            "duration": 0.5
+          },
+          {
+            "name": "Jump_Land",
+            "duration": 0.37
+          },
+          {
+            "name": "No",
+            "duration": 1.67
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Wave",
+            "duration": 1.67
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          },
+          {
+            "name": "Yes",
+            "duration": 1.67
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.325,
+            -0.014,
+            -0.788
+          ],
+          "max": [
+            2.325,
+            3.007,
+            2.262
+          ]
+        },
+        "size": [
+          4.649,
+          3.021,
+          3.049
+        ],
+        "height": 3.021,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/big/ninja_lite.glb",
+        "bytes": 318088,
+        "sha256": "ae289e24b7f10b06f079bf986580bc6c7cb0b7b4538d372c19d87e21edb1b004",
+        "triangles": 5964,
+        "vertices": 3832,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -21294.0,
+            -21494.0
+          ],
+          "max": [
+            32767.0,
+            21294.0,
+            21494.0
+          ]
+        },
+        "size": [
+          65534.0,
+          42588.0,
+          42988.0
+        ],
+        "height": 42588.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "big/orc",
+      "category": "big",
+      "sourceName": "Orc",
+      "nameKo": "빅 오크",
+      "suggestedRole": "mob",
+      "roleNote": "몹 후보 — 필드 순찰·전투",
+      "notes": "",
+      "targetHeight": 2.2,
+      "suggestedScale": 0.6856,
+      "groundOffsetY": 0.0089,
+      "full": {
+        "path": "assets/models/monsters/big/orc.glb",
+        "bytes": 578932,
+        "sha256": "9a10a8e2bacccb07d6c7f2dd562b72277c00068e68b271058fd0f877c6283a29",
+        "triangles": 7344,
+        "vertices": 4412,
+        "primitives": 2,
+        "meshes": 2,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 14,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "Duck",
+            "duration": 1.67
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.37
+          },
+          {
+            "name": "Jump_Idle",
+            "duration": 0.5
+          },
+          {
+            "name": "Jump_Land",
+            "duration": 0.37
+          },
+          {
+            "name": "No",
+            "duration": 1.67
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Wave",
+            "duration": 1.67
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          },
+          {
+            "name": "Yes",
+            "duration": 1.67
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.363,
+            -0.013,
+            -0.723
+          ],
+          "max": [
+            2.322,
+            3.195,
+            1.148
+          ]
+        },
+        "size": [
+          4.685,
+          3.209,
+          1.871
+        ],
+        "height": 3.209,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/big/orc_lite.glb",
+        "bytes": 346720,
+        "sha256": "e9ad420e16b0ffddb8de00ea63e1c6d3b6923ef1969df113914532e27285e9b0",
+        "triangles": 7344,
+        "vertices": 4412,
+        "primitives": 2,
+        "meshes": 2,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -22442.0,
+            -32767.0
+          ],
+          "max": [
+            32767.0,
+            22442.0,
+            32767.0
+          ]
+        },
+        "size": [
+          65534.0,
+          44884.0,
+          65534.0
+        ],
+        "height": 44884.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "big/orc_skull",
+      "category": "big",
+      "sourceName": "Orc_Skull",
+      "nameKo": "오크 스컬",
+      "suggestedRole": "boss",
+      "roleNote": "보스 후보 — 캠프/던전 보스·진화 최종형",
+      "notes": "",
+      "targetHeight": 2.8,
+      "suggestedScale": 0.8568,
+      "groundOffsetY": 0.0111,
+      "full": {
+        "path": "assets/models/monsters/big/orc_skull.glb",
+        "bytes": 583612,
+        "sha256": "6e9f91e6fe59845402b525bbb3dcc9525bcb99b08c5f467330522043aea01bf0",
+        "triangles": 7364,
+        "vertices": 4504,
+        "primitives": 2,
+        "meshes": 2,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 14,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "Duck",
+            "duration": 1.67
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.37
+          },
+          {
+            "name": "Jump_Idle",
+            "duration": 0.5
+          },
+          {
+            "name": "Jump_Land",
+            "duration": 0.37
+          },
+          {
+            "name": "No",
+            "duration": 1.67
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Wave",
+            "duration": 1.67
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          },
+          {
+            "name": "Yes",
+            "duration": 1.67
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.344,
+            -0.013,
+            -0.651
+          ],
+          "max": [
+            2.344,
+            3.255,
+            1.21
+          ]
+        },
+        "size": [
+          4.688,
+          3.268,
+          1.861
+        ],
+        "height": 3.268,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/big/orc_skull_lite.glb",
+        "bytes": 349304,
+        "sha256": "5c55c0d80adb7b129ca1f7463686424863615b448a2beac6ad833e732d3b8f20",
+        "triangles": 7364,
+        "vertices": 4504,
+        "primitives": 2,
+        "meshes": 2,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -22842.0,
+            -32767.0
+          ],
+          "max": [
+            32767.0,
+            22842.0,
+            32767.0
+          ]
+        },
+        "size": [
+          65534.0,
+          45684.0,
+          65534.0
+        ],
+        "height": 45684.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "big/tribal",
+      "category": "big",
+      "sourceName": "Tribal",
+      "nameKo": "트라이벌",
+      "suggestedRole": "mob",
+      "roleNote": "몹 후보 — 필드 순찰·전투",
+      "notes": "",
+      "targetHeight": 2.2,
+      "suggestedScale": 0.5599,
+      "groundOffsetY": -0.0022,
+      "full": {
+        "path": "assets/models/monsters/big/tribal.glb",
+        "bytes": 603052,
+        "sha256": "54d9b17fd9ac9b9ce73b5232daa88832b1dbff4bac82d861c93be901620599b1",
+        "triangles": 6620,
+        "vertices": 4792,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 14,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "Duck",
+            "duration": 1.67
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.37
+          },
+          {
+            "name": "Jump_Idle",
+            "duration": 0.5
+          },
+          {
+            "name": "Jump_Land",
+            "duration": 0.37
+          },
+          {
+            "name": "No",
+            "duration": 1.67
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Wave",
+            "duration": 1.67
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          },
+          {
+            "name": "Yes",
+            "duration": 1.67
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.325,
+            0.004,
+            -0.649
+          ],
+          "max": [
+            2.325,
+            3.933,
+            0.711
+          ]
+        },
+        "size": [
+          4.649,
+          3.929,
+          1.359
+        ],
+        "height": 3.929,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/big/tribal_lite.glb",
+        "bytes": 358472,
+        "sha256": "5ffb4275a822466c850647cf77f8e6c965ab1aace1279aa87e83b07bc6d883b4",
+        "triangles": 6620,
+        "vertices": 4792,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -27691.0,
+            -9581.0
+          ],
+          "max": [
+            32767.0,
+            27691.0,
+            9581.0
+          ]
+        },
+        "size": [
+          65534.0,
+          55382.0,
+          19162.0
+        ],
+        "height": 55382.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "big/yeti",
+      "category": "big",
+      "sourceName": "Yeti",
+      "nameKo": "빅 예티",
+      "suggestedRole": "mob",
+      "roleNote": "몹 후보 — 필드 순찰·전투",
+      "notes": "설원 지역 보스 대체 후보",
+      "targetHeight": 2.2,
+      "suggestedScale": 0.7779,
+      "groundOffsetY": 0.0086,
+      "full": {
+        "path": "assets/models/monsters/big/yeti.glb",
+        "bytes": 529268,
+        "sha256": "079d8493f7fbc0cecc872cc7077969e0ee85ff2aede9913be722b32d1ebdc032",
+        "triangles": 6094,
+        "vertices": 3415,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 14,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "Duck",
+            "duration": 1.67
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.37
+          },
+          {
+            "name": "Jump_Idle",
+            "duration": 0.5
+          },
+          {
+            "name": "Jump_Land",
+            "duration": 0.37
+          },
+          {
+            "name": "No",
+            "duration": 1.67
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Wave",
+            "duration": 1.67
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          },
+          {
+            "name": "Yes",
+            "duration": 1.67
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.325,
+            -0.011,
+            -0.645
+          ],
+          "max": [
+            2.325,
+            2.817,
+            0.827
+          ]
+        },
+        "size": [
+          4.649,
+          2.828,
+          1.472
+        ],
+        "height": 2.828,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/big/yeti_lite.glb",
+        "bytes": 316976,
+        "sha256": "a2bc738343518ca0f9ce81126349041177aac40a7652cd56c400a3a1bba99f54",
+        "triangles": 6094,
+        "vertices": 3415,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.77
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.6
+          },
+          {
+            "name": "Idle",
+            "duration": 1.0
+          },
+          {
+            "name": "Punch",
+            "duration": 0.87
+          },
+          {
+            "name": "Run",
+            "duration": 0.57
+          },
+          {
+            "name": "Walk",
+            "duration": 1.0
+          },
+          {
+            "name": "Weapon",
+            "duration": 0.87
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -19934.0,
+            -10377.0
+          ],
+          "max": [
+            32767.0,
+            19934.0,
+            10377.0
+          ]
+        },
+        "size": [
+          65534.0,
+          39868.0,
+          20754.0
+        ],
+        "height": 39868.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "blob/alien",
+      "category": "blob",
+      "sourceName": "Alien",
+      "nameKo": "미니 에일리언",
+      "suggestedRole": "mob",
+      "roleNote": "몹 후보 — 필드 순찰·전투",
+      "notes": "",
+      "targetHeight": 1.4,
+      "suggestedScale": 0.4317,
+      "groundOffsetY": -0.0073,
+      "full": {
+        "path": "assets/models/monsters/blob/alien.glb",
+        "bytes": 120620,
+        "sha256": "6da1cfb235c885b7cb44d3c823522ceed5bab62e14c074addb4c863526f31d27",
+        "triangles": 2616,
+        "vertices": 1485,
+        "primitives": 2,
+        "meshes": 2,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 9,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "No",
+            "duration": 1.0
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          },
+          {
+            "name": "Yes",
+            "duration": 0.97
+          }
+        ],
+        "bbox": {
+          "min": [
+            -1.935,
+            0.017,
+            -1.27
+          ],
+          "max": [
+            1.935,
+            3.26,
+            0.671
+          ]
+        },
+        "size": [
+          3.869,
+          3.243,
+          1.941
+        ],
+        "height": 3.243,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/blob/alien_lite.glb",
+        "bytes": 79832,
+        "sha256": "9557284cfa1c1f6ded1a154ec78b9e547bf3949019be6b377b885f96520f13fd",
+        "triangles": 2616,
+        "vertices": 1485,
+        "primitives": 2,
+        "meshes": 2,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -32279.0,
+            -32767.0
+          ],
+          "max": [
+            32767.0,
+            32279.0,
+            32767.0
+          ]
+        },
+        "size": [
+          65534.0,
+          64558.0,
+          65534.0
+        ],
+        "height": 64558.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "blob/birb",
+      "category": "blob",
+      "sourceName": "Birb",
+      "nameKo": "미니 버브",
+      "suggestedRole": "pet",
+      "roleNote": "펫 후보 — 수집·진화·카페 동반",
+      "notes": "",
+      "targetHeight": 1.0,
+      "suggestedScale": 0.3828,
+      "groundOffsetY": 0.0122,
+      "full": {
+        "path": "assets/models/monsters/blob/birb.glb",
+        "bytes": 159788,
+        "sha256": "41d0e0e22bac65fa909dab2cbc405bacaaa1a836252e9e14c8c522004ae28995",
+        "triangles": 3164,
+        "vertices": 2196,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 9,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "No",
+            "duration": 1.0
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          },
+          {
+            "name": "Yes",
+            "duration": 0.97
+          }
+        ],
+        "bbox": {
+          "min": [
+            -1.398,
+            -0.032,
+            -0.743
+          ],
+          "max": [
+            1.398,
+            2.581,
+            2.014
+          ]
+        },
+        "size": [
+          2.795,
+          2.612,
+          2.757
+        ],
+        "height": 2.612,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/blob/birb_lite.glb",
+        "bytes": 101536,
+        "sha256": "9ca33e213d9e2a26b13a9af91343ea85d3ace5231aba1a958ed72630e87f0f84",
+        "triangles": 3164,
+        "vertices": 2196,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -30627.0,
+            -32315.0
+          ],
+          "max": [
+            32767.0,
+            30627.0,
+            32315.0
+          ]
+        },
+        "size": [
+          65534.0,
+          61254.0,
+          64630.0
+        ],
+        "height": 61254.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "blob/cactoro",
+      "category": "blob",
+      "sourceName": "Cactoro",
+      "nameKo": "캑토로 블롭",
+      "suggestedRole": "mob",
+      "roleNote": "몹 후보 — 필드 순찰·전투",
+      "notes": "",
+      "targetHeight": 1.4,
+      "suggestedScale": 0.3917,
+      "groundOffsetY": 0.0,
+      "full": {
+        "path": "assets/models/monsters/blob/cactoro.glb",
+        "bytes": 128556,
+        "sha256": "861c68b85af2590ba0b78feb47ce957aca1f35abf4946e13bea1b1f77d2216ac",
+        "triangles": 2388,
+        "vertices": 1666,
+        "primitives": 2,
+        "meshes": 2,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 9,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "No",
+            "duration": 1.0
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          },
+          {
+            "name": "Yes",
+            "duration": 0.97
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.093,
+            -0.0,
+            -1.754
+          ],
+          "max": [
+            1.981,
+            3.574,
+            1.915
+          ]
+        },
+        "size": [
+          4.074,
+          3.574,
+          3.669
+        ],
+        "height": 3.574,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/blob/cactoro_lite.glb",
+        "bytes": 83536,
+        "sha256": "5fe56ca6ead40e0b20f9b512e6cb7580d6d076d1db9addda8cde64979aaad362",
+        "triangles": 2388,
+        "vertices": 1666,
+        "primitives": 2,
+        "meshes": 2,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -24330.0,
+            -32767.0
+          ],
+          "max": [
+            32767.0,
+            24330.0,
+            32767.0
+          ]
+        },
+        "size": [
+          65534.0,
+          48660.0,
+          65534.0
+        ],
+        "height": 48660.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "blob/cat",
+      "category": "blob",
+      "sourceName": "Cat",
+      "nameKo": "캣",
+      "suggestedRole": "pet",
+      "roleNote": "펫 후보 — 수집·진화·카페 동반",
+      "notes": "",
+      "targetHeight": 1.0,
+      "suggestedScale": 0.5144,
+      "groundOffsetY": 0.0098,
+      "full": {
+        "path": "assets/models/monsters/blob/cat.glb",
+        "bytes": 103960,
+        "sha256": "d18dddc6b61dfd5d6f7c0e504209485df21e3127fad88b46b1a345b272fd650f",
+        "triangles": 1772,
+        "vertices": 1283,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 9,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "No",
+            "duration": 1.0
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          },
+          {
+            "name": "Yes",
+            "duration": 0.97
+          }
+        ],
+        "bbox": {
+          "min": [
+            -1.05,
+            -0.019,
+            -0.815
+          ],
+          "max": [
+            1.05,
+            1.925,
+            0.908
+          ]
+        },
+        "size": [
+          2.099,
+          1.944,
+          1.724
+        ],
+        "height": 1.944,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/blob/cat_lite.glb",
+        "bytes": 67616,
+        "sha256": "27622acfee90bc4db0a21a7f9ef8fd78bcfb611f490108efaeb8366b8c838430",
+        "triangles": 1772,
+        "vertices": 1283,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -30335.0,
+            -26903.0
+          ],
+          "max": [
+            32767.0,
+            30335.0,
+            26903.0
+          ]
+        },
+        "size": [
+          65534.0,
+          60670.0,
+          53806.0
+        ],
+        "height": 60670.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "blob/chicken",
+      "category": "blob",
+      "sourceName": "Chicken",
+      "nameKo": "치킨",
+      "suggestedRole": "pet",
+      "roleNote": "펫 후보 — 수집·진화·카페 동반",
+      "notes": "",
+      "targetHeight": 1.0,
+      "suggestedScale": 0.4261,
+      "groundOffsetY": 0.0026,
+      "full": {
+        "path": "assets/models/monsters/blob/chicken.glb",
+        "bytes": 132020,
+        "sha256": "e6f4a2a80e3f9b84da3fc48210e4ee07af5262906e7ecbb63f3e119a829ccf3c",
+        "triangles": 2904,
+        "vertices": 1692,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 9,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "No",
+            "duration": 1.0
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          },
+          {
+            "name": "Yes",
+            "duration": 0.97
+          }
+        ],
+        "bbox": {
+          "min": [
+            -1.175,
+            -0.006,
+            -0.802
+          ],
+          "max": [
+            1.175,
+            2.341,
+            1.3
+          ]
+        },
+        "size": [
+          2.349,
+          2.347,
+          2.102
+        ],
+        "height": 2.347,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/blob/chicken_lite.glb",
+        "bytes": 85868,
+        "sha256": "8b1281324a704c2f05bbdae0b0d4abb50d54c6a6a74a051ed1e5a167a1402ca6",
+        "triangles": 2904,
+        "vertices": 1692,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -32739.0,
+            -29319.0
+          ],
+          "max": [
+            32767.0,
+            32739.0,
+            29319.0
+          ]
+        },
+        "size": [
+          65534.0,
+          65478.0,
+          58638.0
+        ],
+        "height": 65478.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "blob/dog",
+      "category": "blob",
+      "sourceName": "Dog",
+      "nameKo": "독",
+      "suggestedRole": "pet",
+      "roleNote": "펫 후보 — 수집·진화·카페 동반",
+      "notes": "",
+      "targetHeight": 1.0,
+      "suggestedScale": 0.547,
+      "groundOffsetY": 0.0104,
+      "full": {
+        "path": "assets/models/monsters/blob/dog.glb",
+        "bytes": 78792,
+        "sha256": "650b37c11961bb29e6dfde717102d26e34f44e7090efcb0375c4c4399a3bc0e1",
+        "triangles": 1392,
+        "vertices": 843,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 9,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "No",
+            "duration": 1.0
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          },
+          {
+            "name": "Yes",
+            "duration": 0.97
+          }
+        ],
+        "bbox": {
+          "min": [
+            -1.068,
+            -0.019,
+            -0.813
+          ],
+          "max": [
+            1.068,
+            1.809,
+            0.908
+          ]
+        },
+        "size": [
+          2.136,
+          1.828,
+          1.721
+        ],
+        "height": 1.828,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/blob/dog_lite.glb",
+        "bytes": 53008,
+        "sha256": "1e279107bcdb8e44e94da8e1e9d4e765a65ae9c6403f2810b448d28af423a7c2",
+        "triangles": 1392,
+        "vertices": 843,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -28043.0,
+            -26411.0
+          ],
+          "max": [
+            32767.0,
+            28043.0,
+            26411.0
+          ]
+        },
+        "size": [
+          65534.0,
+          56086.0,
+          52822.0
+        ],
+        "height": 56086.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "blob/fish",
+      "category": "blob",
+      "sourceName": "Fish",
+      "nameKo": "피시 블롭",
+      "suggestedRole": "pet",
+      "roleNote": "펫 후보 — 수집·진화·카페 동반",
+      "notes": "",
+      "targetHeight": 1.0,
+      "suggestedScale": 0.3662,
+      "groundOffsetY": -0.0062,
+      "full": {
+        "path": "assets/models/monsters/blob/fish.glb",
+        "bytes": 150296,
+        "sha256": "35cea112eae50a7056bc32904eab72419e60fe90e75583da15f32d65e0f3a058",
+        "triangles": 3346,
+        "vertices": 1956,
+        "primitives": 3,
+        "meshes": 3,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 9,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "No",
+            "duration": 1.0
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          },
+          {
+            "name": "Yes",
+            "duration": 0.97
+          }
+        ],
+        "bbox": {
+          "min": [
+            -1.398,
+            0.017,
+            -1.467
+          ],
+          "max": [
+            1.398,
+            2.748,
+            1.356
+          ]
+        },
+        "size": [
+          2.795,
+          2.731,
+          2.823
+        ],
+        "height": 2.731,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/blob/fish_lite.glb",
+        "bytes": 98600,
+        "sha256": "f1c5910baf4be8cd5aad44ab00e8c9277a03ed2c5fad1e4e2dde24382d049106",
+        "triangles": 3346,
+        "vertices": 1956,
+        "primitives": 3,
+        "meshes": 3,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -31703.0,
+            -32767.0
+          ],
+          "max": [
+            32767.0,
+            31703.0,
+            32767.0
+          ]
+        },
+        "size": [
+          65534.0,
+          63406.0,
+          65534.0
+        ],
+        "height": 63406.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "blob/green_blob",
+      "category": "blob",
+      "sourceName": "GreenBlob",
+      "nameKo": "그린 블롭",
+      "suggestedRole": "pet",
+      "roleNote": "펫 후보 — 수집·진화·카페 동반",
+      "notes": "",
+      "targetHeight": 1.0,
+      "suggestedScale": 0.5397,
+      "groundOffsetY": 0.0065,
+      "full": {
+        "path": "assets/models/monsters/blob/green_blob.glb",
+        "bytes": 82280,
+        "sha256": "68ad2377643542092527191e0560def9187e5e31224da7813351d49d5940061d",
+        "triangles": 1520,
+        "vertices": 878,
+        "primitives": 2,
+        "meshes": 2,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 9,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "No",
+            "duration": 1.0
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          },
+          {
+            "name": "Yes",
+            "duration": 0.97
+          }
+        ],
+        "bbox": {
+          "min": [
+            -1.048,
+            -0.012,
+            -1.059
+          ],
+          "max": [
+            1.201,
+            1.841,
+            1.136
+          ]
+        },
+        "size": [
+          2.249,
+          1.853,
+          2.195
+        ],
+        "height": 1.853,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/blob/green_blob_lite.glb",
+        "bytes": 56064,
+        "sha256": "878e10fcb0ea3205d4f96bc5ac3462570496df4404bbb48316003a690c3f4495",
+        "triangles": 1520,
+        "vertices": 878,
+        "primitives": 2,
+        "meshes": 2,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -32319.0,
+            -32767.0
+          ],
+          "max": [
+            32767.0,
+            32319.0,
+            32767.0
+          ]
+        },
+        "size": [
+          65534.0,
+          64638.0,
+          65534.0
+        ],
+        "height": 64638.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "blob/green_spiky_blob",
+      "category": "blob",
+      "sourceName": "GreenSpikyBlob",
+      "nameKo": "스파이키 블롭",
+      "suggestedRole": "mob",
+      "roleNote": "몹 후보 — 필드 순찰·전투",
+      "notes": "",
+      "targetHeight": 1.4,
+      "suggestedScale": 0.3379,
+      "groundOffsetY": 0.0179,
+      "full": {
+        "path": "assets/models/monsters/blob/green_spiky_blob.glb",
+        "bytes": 205552,
+        "sha256": "8927870f0c22cde3c73a35994b3303ca6fa3c14e15be5a548fd888717dbe1569",
+        "triangles": 4888,
+        "vertices": 2858,
+        "primitives": 2,
+        "meshes": 2,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 9,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "No",
+            "duration": 1.0
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          },
+          {
+            "name": "Yes",
+            "duration": 0.97
+          }
+        ],
+        "bbox": {
+          "min": [
+            -1.75,
+            -0.053,
+            -2.3
+          ],
+          "max": [
+            1.75,
+            4.09,
+            1.858
+          ]
+        },
+        "size": [
+          3.5,
+          4.143,
+          4.159
+        ],
+        "height": 4.143,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/blob/green_spiky_blob_lite.glb",
+        "bytes": 131928,
+        "sha256": "9e43665ff90d4da8d93fa870a6455e1f3ecdf08f4e5b5bc910f2154523726a91",
+        "triangles": 4888,
+        "vertices": 2858,
+        "primitives": 2,
+        "meshes": 2,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32503.0,
+            -32767.0,
+            -32767.0
+          ],
+          "max": [
+            32503.0,
+            32767.0,
+            32767.0
+          ]
+        },
+        "size": [
+          65006.0,
+          65534.0,
+          65534.0
+        ],
+        "height": 65534.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "blob/mushnub",
+      "category": "blob",
+      "sourceName": "Mushnub",
+      "nameKo": "머쉬넙",
+      "suggestedRole": "pet",
+      "roleNote": "펫 후보 — 수집·진화·카페 동반",
+      "notes": "",
+      "targetHeight": 1.0,
+      "suggestedScale": 0.3034,
+      "groundOffsetY": 0.0155,
+      "full": {
+        "path": "assets/models/monsters/blob/mushnub.glb",
+        "bytes": 71884,
+        "sha256": "24272343b2e41283b2c69a04db3fcb1bc3782b05c81b081ec821f12d81664c51",
+        "triangles": 1248,
+        "vertices": 721,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 9,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "No",
+            "duration": 1.0
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          },
+          {
+            "name": "Yes",
+            "duration": 0.97
+          }
+        ],
+        "bbox": {
+          "min": [
+            -1.376,
+            -0.051,
+            -1.376
+          ],
+          "max": [
+            1.376,
+            3.245,
+            1.376
+          ]
+        },
+        "size": [
+          2.751,
+          3.296,
+          2.751
+        ],
+        "height": 3.296,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/blob/mushnub_lite.glb",
+        "bytes": 49032,
+        "sha256": "b805f7c8a55ffd5051771c79fa05bfbf32851f5ed9b7f8322efaac634a7df93a",
+        "triangles": 1248,
+        "vertices": 721,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          }
+        ],
+        "bbox": {
+          "min": [
+            -27351.0,
+            -32767.0,
+            -27351.0
+          ],
+          "max": [
+            27351.0,
+            32767.0,
+            27351.0
+          ]
+        },
+        "size": [
+          54702.0,
+          65534.0,
+          54702.0
+        ],
+        "height": 65534.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "blob/mushnub_evolved",
+      "category": "blob",
+      "sourceName": "Mushnub_Evolved",
+      "nameKo": "머쉬넙 에볼브",
+      "suggestedRole": "boss",
+      "roleNote": "보스 후보 — 캠프/던전 보스·진화 최종형",
+      "notes": "",
+      "targetHeight": 2.6,
+      "suggestedScale": 0.5894,
+      "groundOffsetY": 0.036,
+      "full": {
+        "path": "assets/models/monsters/blob/mushnub_evolved.glb",
+        "bytes": 155028,
+        "sha256": "64ceafff3842c9aa995e4bd54b2804ca22c5e69a2489b2156d5f3cd2f6784f5c",
+        "triangles": 3072,
+        "vertices": 2079,
+        "primitives": 3,
+        "meshes": 3,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 9,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "No",
+            "duration": 1.0
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          },
+          {
+            "name": "Yes",
+            "duration": 0.97
+          }
+        ],
+        "bbox": {
+          "min": [
+            -1.699,
+            -0.061,
+            -1.699
+          ],
+          "max": [
+            1.703,
+            4.35,
+            1.822
+          ]
+        },
+        "size": [
+          3.402,
+          4.411,
+          3.52
+        ],
+        "height": 4.411,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/blob/mushnub_evolved_lite.glb",
+        "bytes": 100384,
+        "sha256": "a5af66a2f370a31f3addf148d36afcfbbf6eb2de3634c2e0b24eb261d912e27f",
+        "triangles": 3072,
+        "vertices": 2079,
+        "primitives": 3,
+        "meshes": 3,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -32767.0,
+            -26151.0
+          ],
+          "max": [
+            32767.0,
+            32767.0,
+            26151.0
+          ]
+        },
+        "size": [
+          65534.0,
+          65534.0,
+          52302.0
+        ],
+        "height": 65534.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "blob/ninja",
+      "category": "blob",
+      "sourceName": "Ninja",
+      "nameKo": "닌자 블롭",
+      "suggestedRole": "mob",
+      "roleNote": "몹 후보 — 필드 순찰·전투",
+      "notes": "",
+      "targetHeight": 1.4,
+      "suggestedScale": 0.465,
+      "groundOffsetY": 0.1051,
+      "full": {
+        "path": "assets/models/monsters/blob/ninja.glb",
+        "bytes": 108832,
+        "sha256": "af07af86f8ac0a79d0b376e3913117b3559bd3747956dcfdc312f8ef3796e10c",
+        "triangles": 2160,
+        "vertices": 1332,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 9,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "No",
+            "duration": 1.0
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          },
+          {
+            "name": "Yes",
+            "duration": 0.97
+          }
+        ],
+        "bbox": {
+          "min": [
+            -1.155,
+            -0.226,
+            -1.27
+          ],
+          "max": [
+            1.327,
+            2.785,
+            1.394
+          ]
+        },
+        "size": [
+          2.483,
+          3.011,
+          2.663
+        ],
+        "height": 3.011,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/blob/ninja_lite.glb",
+        "bytes": 71324,
+        "sha256": "3455ded80b6f4eb318a2bc7163b7e8bab6218881bcdd693ad274cd86637a329e",
+        "triangles": 2160,
+        "vertices": 1332,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          }
+        ],
+        "bbox": {
+          "min": [
+            -27023.0,
+            -32767.0,
+            -28987.0
+          ],
+          "max": [
+            27023.0,
+            32767.0,
+            28987.0
+          ]
+        },
+        "size": [
+          54046.0,
+          65534.0,
+          57974.0
+        ],
+        "height": 65534.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "blob/orc",
+      "category": "blob",
+      "sourceName": "Orc",
+      "nameKo": "오크 블롭",
+      "suggestedRole": "mob",
+      "roleNote": "몹 후보 — 필드 순찰·전투",
+      "notes": "",
+      "targetHeight": 1.4,
+      "suggestedScale": 0.5965,
+      "groundOffsetY": 0.0036,
+      "full": {
+        "path": "assets/models/monsters/blob/orc.glb",
+        "bytes": 132484,
+        "sha256": "eb683e8ef39bd826fbe11bf2590d0867986bb77fa399f374def026a40788c229",
+        "triangles": 2296,
+        "vertices": 1771,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 9,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "No",
+            "duration": 1.0
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          },
+          {
+            "name": "Yes",
+            "duration": 0.97
+          }
+        ],
+        "bbox": {
+          "min": [
+            -1.259,
+            -0.006,
+            -0.802
+          ],
+          "max": [
+            1.379,
+            2.341,
+            0.852
+          ]
+        },
+        "size": [
+          2.638,
+          2.347,
+          1.653
+        ],
+        "height": 2.347,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/blob/orc_lite.glb",
+        "bytes": 84424,
+        "sha256": "ed0167e3f98731b1971da3ada78841f6daaa38e6712733321ddbfb1af6ef0be2",
+        "triangles": 2296,
+        "vertices": 1771,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -29159.0,
+            -20538.0
+          ],
+          "max": [
+            32767.0,
+            29159.0,
+            20538.0
+          ]
+        },
+        "size": [
+          65534.0,
+          58318.0,
+          41076.0
+        ],
+        "height": 58318.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "blob/pigeon",
+      "category": "blob",
+      "sourceName": "Pigeon",
+      "nameKo": "피전",
+      "suggestedRole": "pet",
+      "roleNote": "펫 후보 — 수집·진화·카페 동반",
+      "notes": "",
+      "targetHeight": 1.0,
+      "suggestedScale": 0.5549,
+      "groundOffsetY": -0.0022,
+      "full": {
+        "path": "assets/models/monsters/blob/pigeon.glb",
+        "bytes": 106128,
+        "sha256": "3ee9e8066e1d49de89c037288683cc68357c5c076cb8f72c4c09c5aeeeef78d3",
+        "triangles": 2184,
+        "vertices": 1277,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 9,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "No",
+            "duration": 1.0
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          },
+          {
+            "name": "Yes",
+            "duration": 0.97
+          }
+        ],
+        "bbox": {
+          "min": [
+            -1.175,
+            0.004,
+            -0.802
+          ],
+          "max": [
+            1.175,
+            1.806,
+            1.21
+          ]
+        },
+        "size": [
+          2.349,
+          1.802,
+          2.012
+        ],
+        "height": 1.802,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/blob/pigeon_lite.glb",
+        "bytes": 69928,
+        "sha256": "d69d9fc4bb0c49020c04e0d5b7787055d241d06a87851b128c28a9ff7708dcde",
+        "triangles": 2184,
+        "vertices": 1277,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -25143.0,
+            -28059.0
+          ],
+          "max": [
+            32767.0,
+            25143.0,
+            28059.0
+          ]
+        },
+        "size": [
+          65534.0,
+          50286.0,
+          56118.0
+        ],
+        "height": 50286.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "blob/pink_blob",
+      "category": "blob",
+      "sourceName": "PinkBlob",
+      "nameKo": "핑크 블롭",
+      "suggestedRole": "pet",
+      "roleNote": "펫 후보 — 수집·진화·카페 동반",
+      "notes": "",
+      "targetHeight": 1.0,
+      "suggestedScale": 0.4978,
+      "groundOffsetY": 0.0383,
+      "full": {
+        "path": "assets/models/monsters/blob/pink_blob.glb",
+        "bytes": 64200,
+        "sha256": "aecf015c3baf71006bec6a5700d41a2f1fa71bc8b64d72f876b3750401402700",
+        "triangles": 1030,
+        "vertices": 587,
+        "primitives": 2,
+        "meshes": 2,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 9,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "No",
+            "duration": 1.0
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          },
+          {
+            "name": "Yes",
+            "duration": 0.97
+          }
+        ],
+        "bbox": {
+          "min": [
+            -0.917,
+            -0.077,
+            -0.947
+          ],
+          "max": [
+            0.917,
+            1.932,
+            0.791
+          ]
+        },
+        "size": [
+          1.834,
+          2.009,
+          1.738
+        ],
+        "height": 2.009,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/blob/pink_blob_lite.glb",
+        "bytes": 44976,
+        "sha256": "b2c28f7dbf84ef25374b79a195e1381a8e0fcb91ab5985fa441eb7d624e8fffb",
+        "triangles": 1030,
+        "vertices": 587,
+        "primitives": 2,
+        "meshes": 2,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -32767.0,
+            -28355.0
+          ],
+          "max": [
+            32767.0,
+            32767.0,
+            28355.0
+          ]
+        },
+        "size": [
+          65534.0,
+          65534.0,
+          56710.0
+        ],
+        "height": 65534.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "blob/wizard",
+      "category": "blob",
+      "sourceName": "Wizard",
+      "nameKo": "위자드 블롭",
+      "suggestedRole": "pet",
+      "roleNote": "펫 후보 — 수집·진화·카페 동반",
+      "notes": "",
+      "targetHeight": 1.0,
+      "suggestedScale": 0.3845,
+      "groundOffsetY": 0.0,
+      "full": {
+        "path": "assets/models/monsters/blob/wizard.glb",
+        "bytes": 93140,
+        "sha256": "0a2f5d4b0d2c92d03b995630e3e3af8851fc942f224ae09454bc6427be550788",
+        "triangles": 1674,
+        "vertices": 1069,
+        "primitives": 2,
+        "meshes": 2,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 9,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "No",
+            "duration": 1.0
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          },
+          {
+            "name": "Yes",
+            "duration": 0.97
+          }
+        ],
+        "bbox": {
+          "min": [
+            -1.162,
+            -0.0,
+            -1.231
+          ],
+          "max": [
+            1.168,
+            2.601,
+            1.079
+          ]
+        },
+        "size": [
+          2.33,
+          2.601,
+          2.309
+        ],
+        "height": 2.601,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/blob/wizard_lite.glb",
+        "bytes": 62340,
+        "sha256": "836976f32bfb9b83ee9375b2cc266c65195a07920dcdac6d0ef348c13e3bb73d",
+        "triangles": 1674,
+        "vertices": 1069,
+        "primitives": 2,
+        "meshes": 2,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -29791.0,
+            -32767.0
+          ],
+          "max": [
+            32767.0,
+            29791.0,
+            32767.0
+          ]
+        },
+        "size": [
+          65534.0,
+          59582.0,
+          65534.0
+        ],
+        "height": 59582.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "blob/yeti",
+      "category": "blob",
+      "sourceName": "Yeti",
+      "nameKo": "예티 블롭",
+      "suggestedRole": "mob",
+      "roleNote": "몹 후보 — 필드 순찰·전투",
+      "notes": "",
+      "targetHeight": 1.4,
+      "suggestedScale": 0.5745,
+      "groundOffsetY": 0.0132,
+      "full": {
+        "path": "assets/models/monsters/blob/yeti.glb",
+        "bytes": 116028,
+        "sha256": "414a585da4a8efd1535d268b2bc4d350db9691c5195515b34439a9864c8f4d14",
+        "triangles": 2136,
+        "vertices": 1473,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 9,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "No",
+            "duration": 1.0
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          },
+          {
+            "name": "Yes",
+            "duration": 0.97
+          }
+        ],
+        "bbox": {
+          "min": [
+            -1.274,
+            -0.023,
+            -1.273
+          ],
+          "max": [
+            1.274,
+            2.414,
+            1.319
+          ]
+        },
+        "size": [
+          2.547,
+          2.437,
+          2.592
+        ],
+        "height": 2.437,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/blob/yeti_lite.glb",
+        "bytes": 75124,
+        "sha256": "784c1cbfd3ba5bf4ed1627119897ff66a72b29be13f1d4d38d4dc0f3bf6fa876",
+        "triangles": 2136,
+        "vertices": 1473,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 4,
+        "clipCount": 7,
+        "animations": [
+          {
+            "name": "Bite_Front",
+            "duration": 0.4
+          },
+          {
+            "name": "Dance",
+            "duration": 0.67
+          },
+          {
+            "name": "Death",
+            "duration": 0.37
+          },
+          {
+            "name": "HitRecieve",
+            "duration": 0.3
+          },
+          {
+            "name": "Idle",
+            "duration": 2.0
+          },
+          {
+            "name": "Jump",
+            "duration": 0.43
+          },
+          {
+            "name": "Walk",
+            "duration": 0.43
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32199.0,
+            -30795.0,
+            -32767.0
+          ],
+          "max": [
+            32199.0,
+            30795.0,
+            32767.0
+          ]
+        },
+        "size": [
+          64398.0,
+          61590.0,
+          65534.0
+        ],
+        "height": 61590.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "flying/alpaking",
+      "category": "flying",
+      "sourceName": "Alpaking",
+      "nameKo": "알파킹",
+      "suggestedRole": "flyer",
+      "roleNote": "비행 몹 후보 — 공중 순찰·서바이벌",
+      "notes": "",
+      "targetHeight": 1.5,
+      "suggestedScale": 0.7013,
+      "groundOffsetY": -0.817,
+      "full": {
+        "path": "assets/models/monsters/flying/alpaking.glb",
+        "bytes": 153496,
+        "sha256": "ff4ad8a1c5ee8dbc6c3f4c4db6ea9f4349cef151aa81204c8061d030cd0c25c3",
+        "triangles": 2508,
+        "vertices": 1339,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 13,
+        "clipCount": 8,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "No",
+            "duration": 1.17
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          },
+          {
+            "name": "Yes",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.152,
+            1.165,
+            -1.972
+          ],
+          "max": [
+            2.152,
+            3.304,
+            0.266
+          ]
+        },
+        "size": [
+          4.304,
+          2.139,
+          2.238
+        ],
+        "height": 2.139,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/flying/alpaking_lite.glb",
+        "bytes": 113516,
+        "sha256": "2981c40e445bc014aced6f2af5babe57da7564c4554372619cde6472d84c5e64",
+        "triangles": 2508,
+        "vertices": 1339,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 13,
+        "clipCount": 6,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -16285.0,
+            -17042.0
+          ],
+          "max": [
+            32767.0,
+            16285.0,
+            17042.0
+          ]
+        },
+        "size": [
+          65534.0,
+          32570.0,
+          34084.0
+        ],
+        "height": 32570.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "flying/alpaking_evolved",
+      "category": "flying",
+      "sourceName": "Alpaking_Evolved",
+      "nameKo": "알파킹 에볼브",
+      "suggestedRole": "boss",
+      "roleNote": "보스 후보 — 캠프/던전 보스·진화 최종형",
+      "notes": "",
+      "targetHeight": 2.8,
+      "suggestedScale": 0.8772,
+      "groundOffsetY": -0.4737,
+      "full": {
+        "path": "assets/models/monsters/flying/alpaking_evolved.glb",
+        "bytes": 259448,
+        "sha256": "99c80b450331737e8b0dda0086b24b3c8844202956766930af7529dbb0abf885",
+        "triangles": 4684,
+        "vertices": 3128,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 13,
+        "clipCount": 8,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "No",
+            "duration": 1.17
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          },
+          {
+            "name": "Yes",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.152,
+            0.54,
+            -2.14
+          ],
+          "max": [
+            2.152,
+            3.731,
+            0.833
+          ]
+        },
+        "size": [
+          4.304,
+          3.192,
+          2.973
+        ],
+        "height": 3.192,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/flying/alpaking_evolved_lite.glb",
+        "bytes": 176532,
+        "sha256": "ccd2cb70bb35f4b749e1b8e3c1886af990d4893e9f06028bd09bc5a8a5ecc9f9",
+        "triangles": 4684,
+        "vertices": 3128,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 13,
+        "clipCount": 6,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -24302.0,
+            -22634.0
+          ],
+          "max": [
+            32767.0,
+            24302.0,
+            22634.0
+          ]
+        },
+        "size": [
+          65534.0,
+          48604.0,
+          45268.0
+        ],
+        "height": 48604.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "flying/armabee",
+      "category": "flying",
+      "sourceName": "Armabee",
+      "nameKo": "아마비",
+      "suggestedRole": "flyer",
+      "roleNote": "비행 몹 후보 — 공중 순찰·서바이벌",
+      "notes": "",
+      "targetHeight": 1.5,
+      "suggestedScale": 0.7953,
+      "groundOffsetY": -0.9464,
+      "full": {
+        "path": "assets/models/monsters/flying/armabee.glb",
+        "bytes": 148000,
+        "sha256": "efa1b4ed20adfed50e776e78c2bc41561eef31dd0ee805e008bdd87a85a020a2",
+        "triangles": 2280,
+        "vertices": 1260,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 13,
+        "clipCount": 8,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "No",
+            "duration": 1.17
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          },
+          {
+            "name": "Yes",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.152,
+            1.19,
+            -1.378
+          ],
+          "max": [
+            2.152,
+            3.076,
+            0.681
+          ]
+        },
+        "size": [
+          4.304,
+          1.886,
+          2.059
+        ],
+        "height": 1.886,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/flying/armabee_lite.glb",
+        "bytes": 109920,
+        "sha256": "381633882660023a14db27a9cf9f22cd553156ebd5ec21705b4126174347e1ca",
+        "triangles": 2280,
+        "vertices": 1260,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 13,
+        "clipCount": 6,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -14361.0,
+            -15677.0
+          ],
+          "max": [
+            32767.0,
+            14361.0,
+            15677.0
+          ]
+        },
+        "size": [
+          65534.0,
+          28722.0,
+          31354.0
+        ],
+        "height": 28722.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "flying/armabee_evolved",
+      "category": "flying",
+      "sourceName": "Armabee_Evolved",
+      "nameKo": "아마비 에볼브",
+      "suggestedRole": "boss",
+      "roleNote": "보스 후보 — 캠프/던전 보스·진화 최종형",
+      "notes": "",
+      "targetHeight": 2.8,
+      "suggestedScale": 1.3096,
+      "groundOffsetY": -1.0739,
+      "full": {
+        "path": "assets/models/monsters/flying/armabee_evolved.glb",
+        "bytes": 193160,
+        "sha256": "c609868e80458a052a6b6998d855f068cd55083b9a57b79b5c8d13e64e0bbf86",
+        "triangles": 3200,
+        "vertices": 2022,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 13,
+        "clipCount": 8,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "No",
+            "duration": 1.17
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          },
+          {
+            "name": "Yes",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.152,
+            0.82,
+            -1.378
+          ],
+          "max": [
+            2.152,
+            2.958,
+            0.668
+          ]
+        },
+        "size": [
+          4.304,
+          2.138,
+          2.046
+        ],
+        "height": 2.138,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/flying/armabee_evolved_lite.glb",
+        "bytes": 136792,
+        "sha256": "09a703717f1cc2c353e139734dd2bb6a4cfb65580cbf6783a915c388c350579f",
+        "triangles": 3200,
+        "vertices": 2022,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 13,
+        "clipCount": 6,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -16277.0,
+            -15577.0
+          ],
+          "max": [
+            32767.0,
+            16277.0,
+            15577.0
+          ]
+        },
+        "size": [
+          65534.0,
+          32554.0,
+          31154.0
+        ],
+        "height": 32554.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "flying/demon",
+      "category": "flying",
+      "sourceName": "Demon",
+      "nameKo": "플라잉 데몬",
+      "suggestedRole": "flyer",
+      "roleNote": "비행 몹 후보 — 공중 순찰·서바이벌",
+      "notes": "원본 파일에 Flying_Idle 클립 1개만 포함(미러 원본 그대로) — 정지 비행 몹 전용",
+      "targetHeight": 1.5,
+      "suggestedScale": 0.895,
+      "groundOffsetY": -1.0185,
+      "full": {
+        "path": "assets/models/monsters/flying/demon.glb",
+        "bytes": 220796,
+        "sha256": "53b50f74db437ba0fc0a69bb66247d68af6d58fc84931da7114631e7355d4808",
+        "triangles": 4784,
+        "vertices": 2886,
+        "primitives": 3,
+        "meshes": 3,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 1,
+        "animations": [
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.736,
+            1.138,
+            -1.43
+          ],
+          "max": [
+            2.736,
+            2.814,
+            0.634
+          ]
+        },
+        "size": [
+          5.472,
+          1.676,
+          2.064
+        ],
+        "height": 1.676,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/flying/demon_lite.glb",
+        "bytes": 157640,
+        "sha256": "5e0589b7ff82e20213f24cf7f677d01b2991dc852e247a0c81b51619d362cbda",
+        "triangles": 4784,
+        "vertices": 2886,
+        "primitives": 3,
+        "meshes": 3,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 1,
+        "animations": [
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -32303.0,
+            -32767.0
+          ],
+          "max": [
+            32767.0,
+            32303.0,
+            32767.0
+          ]
+        },
+        "size": [
+          65534.0,
+          64606.0,
+          65534.0
+        ],
+        "height": 64606.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "flying/dragon",
+      "category": "flying",
+      "sourceName": "Dragon",
+      "nameKo": "드래곤",
+      "suggestedRole": "flyer",
+      "roleNote": "비행 몹 후보 — 공중 순찰·서바이벌",
+      "notes": "",
+      "targetHeight": 1.5,
+      "suggestedScale": 0.9734,
+      "groundOffsetY": -1.5574,
+      "full": {
+        "path": "assets/models/monsters/flying/dragon.glb",
+        "bytes": 245412,
+        "sha256": "a42ec017f4a3abb525886ad22ef3a056db5863d116d9a51e5c4b307e5b3a962b",
+        "triangles": 4562,
+        "vertices": 2870,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 13,
+        "clipCount": 8,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "No",
+            "duration": 1.17
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          },
+          {
+            "name": "Yes",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.191,
+            1.6,
+            -1.43
+          ],
+          "max": [
+            2.191,
+            3.14,
+            1.0
+          ]
+        },
+        "size": [
+          4.382,
+          1.541,
+          2.43
+        ],
+        "height": 1.541,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/flying/dragon_lite.glb",
+        "bytes": 168700,
+        "sha256": "20b02d5a959df0a61f42fd80a53a22237d8d4d93ab3a62776fbd19bbec727658",
+        "triangles": 4562,
+        "vertices": 2870,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 13,
+        "clipCount": 6,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -11521.0,
+            -18170.0
+          ],
+          "max": [
+            32767.0,
+            11521.0,
+            18170.0
+          ]
+        },
+        "size": [
+          65534.0,
+          23042.0,
+          36340.0
+        ],
+        "height": 23042.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "flying/dragon_evolved",
+      "category": "flying",
+      "sourceName": "Dragon_Evolved",
+      "nameKo": "드래곤 에볼브",
+      "suggestedRole": "boss",
+      "roleNote": "보스 후보 — 캠프/던전 보스·진화 최종형",
+      "notes": "",
+      "targetHeight": 2.8,
+      "suggestedScale": 0.9797,
+      "groundOffsetY": -0.2939,
+      "full": {
+        "path": "assets/models/monsters/flying/dragon_evolved.glb",
+        "bytes": 488452,
+        "sha256": "340cbd6fe591d29319b1444fc33e0161a169d4afe26faada394739a55a35093d",
+        "triangles": 7440,
+        "vertices": 4437,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 46,
+        "clipCount": 8,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.5
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.5
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.67
+          },
+          {
+            "name": "No",
+            "duration": 1.17
+          },
+          {
+            "name": "Punch",
+            "duration": 1.33
+          },
+          {
+            "name": "Yes",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.738,
+            0.3,
+            -1.431
+          ],
+          "max": [
+            2.738,
+            3.158,
+            0.985
+          ]
+        },
+        "size": [
+          5.475,
+          2.858,
+          2.416
+        ],
+        "height": 2.858,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/flying/dragon_evolved_lite.glb",
+        "bytes": 348716,
+        "sha256": "b3b1faa069a7e3b3aceb3ffd06d4cdd68d6b7e48d0b2010ddade08b6ea49d8d3",
+        "triangles": 7440,
+        "vertices": 4437,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 46,
+        "clipCount": 6,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.5
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.5
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.67
+          },
+          {
+            "name": "Punch",
+            "duration": 1.33
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -17102.0,
+            -14457.0
+          ],
+          "max": [
+            32767.0,
+            17102.0,
+            14457.0
+          ]
+        },
+        "size": [
+          65534.0,
+          34204.0,
+          28914.0
+        ],
+        "height": 34204.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "flying/ghost",
+      "category": "flying",
+      "sourceName": "Ghost",
+      "nameKo": "고스트",
+      "suggestedRole": "flyer",
+      "roleNote": "비행 몹 후보 — 공중 순찰·서바이벌",
+      "notes": "",
+      "targetHeight": 1.5,
+      "suggestedScale": 0.4837,
+      "groundOffsetY": -0.1354,
+      "full": {
+        "path": "assets/models/monsters/flying/ghost.glb",
+        "bytes": 267324,
+        "sha256": "195d51fa83e6301bd82a61ab7999525875000b818dab8c51ea3d56d5bdd95e5f",
+        "triangles": 3192,
+        "vertices": 1837,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 38,
+        "clipCount": 8,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "No",
+            "duration": 1.17
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          },
+          {
+            "name": "Yes",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.764,
+            0.28,
+            -0.625
+          ],
+          "max": [
+            2.736,
+            3.381,
+            0.611
+          ]
+        },
+        "size": [
+          5.5,
+          3.101,
+          1.236
+        ],
+        "height": 3.101,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/flying/ghost_lite.glb",
+        "bytes": 204564,
+        "sha256": "14cc08fb6d6ed02911f0771f80cc31e19130963351bc2434abb93e288d44ac88",
+        "triangles": 3192,
+        "vertices": 1837,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 38,
+        "clipCount": 6,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -18474.0,
+            -7364.0
+          ],
+          "max": [
+            32767.0,
+            18474.0,
+            7364.0
+          ]
+        },
+        "size": [
+          65534.0,
+          36948.0,
+          14728.0
+        ],
+        "height": 36948.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "flying/ghost_skull",
+      "category": "flying",
+      "sourceName": "Ghost_Skull",
+      "nameKo": "고스트 스컬",
+      "suggestedRole": "flyer",
+      "roleNote": "비행 몹 후보 — 공중 순찰·서바이벌",
+      "notes": "",
+      "targetHeight": 1.5,
+      "suggestedScale": 0.4837,
+      "groundOffsetY": -0.1369,
+      "full": {
+        "path": "assets/models/monsters/flying/ghost_skull.glb",
+        "bytes": 296736,
+        "sha256": "1f58cdb963dab2f7543e51c25e07ea1eb93fea75fd4d29f6b957b4908ff0408d",
+        "triangles": 3146,
+        "vertices": 2408,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 38,
+        "clipCount": 8,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "No",
+            "duration": 1.17
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          },
+          {
+            "name": "Yes",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.764,
+            0.283,
+            -0.849
+          ],
+          "max": [
+            2.736,
+            3.384,
+            0.685
+          ]
+        },
+        "size": [
+          5.5,
+          3.101,
+          1.534
+        ],
+        "height": 3.101,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/flying/ghost_skull_lite.glb",
+        "bytes": 220272,
+        "sha256": "65e815d1f1a0ff3740f174c86a2b664e861616565ed8d0fc18aec82568343299",
+        "triangles": 3146,
+        "vertices": 2408,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 38,
+        "clipCount": 6,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -18474.0,
+            -9141.0
+          ],
+          "max": [
+            32767.0,
+            18474.0,
+            9141.0
+          ]
+        },
+        "size": [
+          65534.0,
+          36948.0,
+          18282.0
+        ],
+        "height": 36948.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "flying/glub",
+      "category": "flying",
+      "sourceName": "Glub",
+      "nameKo": "글럽",
+      "suggestedRole": "flyer",
+      "roleNote": "비행 몹 후보 — 공중 순찰·서바이벌",
+      "notes": "",
+      "targetHeight": 1.5,
+      "suggestedScale": 0.638,
+      "groundOffsetY": -0.8785,
+      "full": {
+        "path": "assets/models/monsters/flying/glub.glb",
+        "bytes": 156464,
+        "sha256": "02acad8cfdc1d40670f65110682c53083ac9240859d1aee1536c42c79b00b41f",
+        "triangles": 2528,
+        "vertices": 1394,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 13,
+        "clipCount": 8,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "No",
+            "duration": 1.17
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          },
+          {
+            "name": "Yes",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.152,
+            1.377,
+            -1.378
+          ],
+          "max": [
+            2.152,
+            3.728,
+            0.793
+          ]
+        },
+        "size": [
+          4.304,
+          2.351,
+          2.171
+        ],
+        "height": 2.351,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/flying/glub_lite.glb",
+        "bytes": 115168,
+        "sha256": "cf1e2ca7aaaac009518a3724d4730f258b1c3651f51c6b9c834dfa011620d65f",
+        "triangles": 2528,
+        "vertices": 1394,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 13,
+        "clipCount": 6,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -17898.0,
+            -16530.0
+          ],
+          "max": [
+            32767.0,
+            17898.0,
+            16530.0
+          ]
+        },
+        "size": [
+          65534.0,
+          35796.0,
+          33060.0
+        ],
+        "height": 35796.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "flying/glub_evolved",
+      "category": "flying",
+      "sourceName": "Glub_Evolved",
+      "nameKo": "글럽 에볼브",
+      "suggestedRole": "boss",
+      "roleNote": "보스 후보 — 캠프/던전 보스·진화 최종형",
+      "notes": "",
+      "targetHeight": 2.8,
+      "suggestedScale": 0.7553,
+      "groundOffsetY": -0.3958,
+      "full": {
+        "path": "assets/models/monsters/flying/glub_evolved.glb",
+        "bytes": 221572,
+        "sha256": "d25b79f58cf78d897c3464fa9729385523a65caef11f2904e6cfc5ac7e0bbcae",
+        "triangles": 4452,
+        "vertices": 2426,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 13,
+        "clipCount": 8,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "No",
+            "duration": 1.17
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          },
+          {
+            "name": "Yes",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.152,
+            0.524,
+            -1.378
+          ],
+          "max": [
+            2.152,
+            4.231,
+            0.63
+          ]
+        },
+        "size": [
+          4.304,
+          3.707,
+          2.008
+        ],
+        "height": 3.707,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/flying/glub_evolved_lite.glb",
+        "bytes": 155512,
+        "sha256": "da8853d28f07e082c722f578899379e245f34909dd2d0050d54e9f988c82fffd",
+        "triangles": 4452,
+        "vertices": 2426,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 13,
+        "clipCount": 6,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -28227.0,
+            -15289.0
+          ],
+          "max": [
+            32767.0,
+            28227.0,
+            15289.0
+          ]
+        },
+        "size": [
+          65534.0,
+          56454.0,
+          30578.0
+        ],
+        "height": 56454.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "flying/goleling",
+      "category": "flying",
+      "sourceName": "Goleling",
+      "nameKo": "골렐링",
+      "suggestedRole": "flyer",
+      "roleNote": "비행 몹 후보 — 공중 순찰·서바이벌",
+      "notes": "",
+      "targetHeight": 1.5,
+      "suggestedScale": 0.9665,
+      "groundOffsetY": -1.4391,
+      "full": {
+        "path": "assets/models/monsters/flying/goleling.glb",
+        "bytes": 213820,
+        "sha256": "7e9e1c348c481a5560ac04ea6081f439f8998a62ec5bff169c102c9c1ea53ae8",
+        "triangles": 3696,
+        "vertices": 2362,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 13,
+        "clipCount": 8,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "No",
+            "duration": 1.17
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          },
+          {
+            "name": "Yes",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.191,
+            1.489,
+            -1.43
+          ],
+          "max": [
+            2.191,
+            3.041,
+            0.512
+          ]
+        },
+        "size": [
+          4.382,
+          1.552,
+          1.942
+        ],
+        "height": 1.552,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/flying/goleling_lite.glb",
+        "bytes": 149292,
+        "sha256": "3a1ed3407cb1564755f871b97ec0c38ce5031072978171eb85bdd17ef38fe0b7",
+        "triangles": 3696,
+        "vertices": 2362,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 13,
+        "clipCount": 6,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -11605.0,
+            -14521.0
+          ],
+          "max": [
+            32767.0,
+            11605.0,
+            14521.0
+          ]
+        },
+        "size": [
+          65534.0,
+          23210.0,
+          29042.0
+        ],
+        "height": 23210.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "flying/goleling_evolved",
+      "category": "flying",
+      "sourceName": "Goleling_Evolved",
+      "nameKo": "골렐링 에볼브",
+      "suggestedRole": "boss",
+      "roleNote": "보스 후보 — 캠프/던전 보스·진화 최종형",
+      "notes": "",
+      "targetHeight": 2.8,
+      "suggestedScale": 1.0903,
+      "groundOffsetY": -1.352,
+      "full": {
+        "path": "assets/models/monsters/flying/goleling_evolved.glb",
+        "bytes": 295784,
+        "sha256": "e27e86ca038fd42c6e2d53dc138b34161aba5dae457a7a37ed7414e24125ab62",
+        "triangles": 5864,
+        "vertices": 3688,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 13,
+        "clipCount": 8,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "No",
+            "duration": 1.17
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          },
+          {
+            "name": "Yes",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.191,
+            1.24,
+            -1.43
+          ],
+          "max": [
+            2.191,
+            3.808,
+            0.756
+          ]
+        },
+        "size": [
+          4.382,
+          2.568,
+          2.186
+        ],
+        "height": 2.568,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/flying/goleling_evolved_lite.glb",
+        "bytes": 199436,
+        "sha256": "28c182cd945fa3b079b3efa3cd5728bac420b5b128a5c190ec28d07faa7c4ef7",
+        "triangles": 5864,
+        "vertices": 3688,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 13,
+        "clipCount": 6,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -19206.0,
+            -16349.0
+          ],
+          "max": [
+            32767.0,
+            19206.0,
+            16349.0
+          ]
+        },
+        "size": [
+          65534.0,
+          38412.0,
+          32698.0
+        ],
+        "height": 38412.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "flying/hywirl",
+      "category": "flying",
+      "sourceName": "Hywirl",
+      "nameKo": "하이웜",
+      "suggestedRole": "flyer",
+      "roleNote": "비행 몹 후보 — 공중 순찰·서바이벌",
+      "notes": "",
+      "targetHeight": 1.5,
+      "suggestedScale": 0.5464,
+      "groundOffsetY": -0.0148,
+      "full": {
+        "path": "assets/models/monsters/flying/hywirl.glb",
+        "bytes": 264008,
+        "sha256": "7f1788aefdccfc771b2d2bd9074a70ca072f12759e4e5970673628840f77d549",
+        "triangles": 3296,
+        "vertices": 1759,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 38,
+        "clipCount": 8,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "No",
+            "duration": 1.17
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          },
+          {
+            "name": "Yes",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.772,
+            0.027,
+            -0.966
+          ],
+          "max": [
+            2.772,
+            2.772,
+            0.801
+          ]
+        },
+        "size": [
+          5.543,
+          2.745,
+          1.768
+        ],
+        "height": 2.745,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/flying/hywirl_lite.glb",
+        "bytes": 203116,
+        "sha256": "dee18784d191d6075c31f67555401a68a64dd08097297d4216dd38be09f2da92",
+        "triangles": 3296,
+        "vertices": 1759,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 38,
+        "clipCount": 6,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -16225.0,
+            -10449.0
+          ],
+          "max": [
+            32767.0,
+            16225.0,
+            10449.0
+          ]
+        },
+        "size": [
+          65534.0,
+          32450.0,
+          20898.0
+        ],
+        "height": 32450.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "flying/pigeon",
+      "category": "flying",
+      "sourceName": "Pigeon",
+      "nameKo": "플라잉 피전",
+      "suggestedRole": "flyer",
+      "roleNote": "비행 몹 후보 — 공중 순찰·서바이벌",
+      "notes": "",
+      "targetHeight": 1.5,
+      "suggestedScale": 1.0949,
+      "groundOffsetY": -1.7157,
+      "full": {
+        "path": "assets/models/monsters/flying/pigeon.glb",
+        "bytes": 201112,
+        "sha256": "e915ce46efd0bce19ee4a000447310a50bc89e7e8bbb0d4fda94f0dd34053d17",
+        "triangles": 3512,
+        "vertices": 2139,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 13,
+        "clipCount": 8,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "No",
+            "duration": 1.17
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          },
+          {
+            "name": "Yes",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.067,
+            1.567,
+            -1.252
+          ],
+          "max": [
+            2.067,
+            2.937,
+            0.92
+          ]
+        },
+        "size": [
+          4.135,
+          1.37,
+          2.172
+        ],
+        "height": 1.37,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/flying/pigeon_lite.glb",
+        "bytes": 141944,
+        "sha256": "7d4307d3604f8e21124100d6f521c71577a0fa0e7f4c494b3c1e93dc17e9f577",
+        "triangles": 3512,
+        "vertices": 2139,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 13,
+        "clipCount": 6,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -10857.0,
+            -17210.0
+          ],
+          "max": [
+            32767.0,
+            10857.0,
+            17210.0
+          ]
+        },
+        "size": [
+          65534.0,
+          21714.0,
+          34420.0
+        ],
+        "height": 21714.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "flying/squidle",
+      "category": "flying",
+      "sourceName": "Squidle",
+      "nameKo": "스퀴들",
+      "suggestedRole": "flyer",
+      "roleNote": "비행 몹 후보 — 공중 순찰·서바이벌",
+      "notes": "",
+      "targetHeight": 1.5,
+      "suggestedScale": 0.7549,
+      "groundOffsetY": -0.7504,
+      "full": {
+        "path": "assets/models/monsters/flying/squidle.glb",
+        "bytes": 356936,
+        "sha256": "087cd983a17549bf1291789af48fb0dabd9758172f63ba06d69011de7cfc851b",
+        "triangles": 4880,
+        "vertices": 2943,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 8,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "No",
+            "duration": 1.17
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          },
+          {
+            "name": "Yes",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.736,
+            0.994,
+            -1.43
+          ],
+          "max": [
+            2.736,
+            2.981,
+            0.692
+          ]
+        },
+        "size": [
+          5.472,
+          1.987,
+          2.123
+        ],
+        "height": 1.987,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/flying/squidle_lite.glb",
+        "bytes": 265480,
+        "sha256": "3ee60cbf0e29e791ba9e846964033c875f08926f991705ab39a6b8d2a5fa61bf",
+        "triangles": 4880,
+        "vertices": 2943,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 43,
+        "clipCount": 6,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -11897.0,
+            -12713.0
+          ],
+          "max": [
+            32767.0,
+            11897.0,
+            12713.0
+          ]
+        },
+        "size": [
+          65534.0,
+          23794.0,
+          25426.0
+        ],
+        "height": 23794.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    },
+    {
+      "id": "flying/tribal",
+      "category": "flying",
+      "sourceName": "Tribal",
+      "nameKo": "플라잉 트라이벌",
+      "suggestedRole": "flyer",
+      "roleNote": "비행 몹 후보 — 공중 순찰·서바이벌",
+      "notes": "",
+      "targetHeight": 1.5,
+      "suggestedScale": 0.3651,
+      "groundOffsetY": -0.1201,
+      "full": {
+        "path": "assets/models/monsters/flying/tribal.glb",
+        "bytes": 367904,
+        "sha256": "5473efd470c362d1227192da29aee85fbdac63530cd677be4a8cb76b66093a3d",
+        "triangles": 5252,
+        "vertices": 3531,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 38,
+        "clipCount": 8,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "No",
+            "duration": 1.17
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          },
+          {
+            "name": "Yes",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -2.75,
+            0.329,
+            -0.85
+          ],
+          "max": [
+            2.75,
+            4.437,
+            0.527
+          ]
+        },
+        "size": [
+          5.5,
+          4.108,
+          1.377
+        ],
+        "height": 4.108,
+        "extensionsUsed": []
+      },
+      "lite": {
+        "path": "assets/models/monsters/flying/tribal_lite.glb",
+        "bytes": 264480,
+        "sha256": "1889266b0b06a45b1b474cb48bb189389d04ab02962712a59de06d9dd5317ebe",
+        "triangles": 5252,
+        "vertices": 3531,
+        "primitives": 1,
+        "meshes": 1,
+        "materials": 1,
+        "textures": 1,
+        "images": 1,
+        "skinned": true,
+        "skinJoints": 38,
+        "clipCount": 6,
+        "animations": [
+          {
+            "name": "Death",
+            "duration": 0.67
+          },
+          {
+            "name": "Fast_Flying",
+            "duration": 0.83
+          },
+          {
+            "name": "Flying_Idle",
+            "duration": 1.17
+          },
+          {
+            "name": "Headbutt",
+            "duration": 1.17
+          },
+          {
+            "name": "HitReact",
+            "duration": 0.47
+          },
+          {
+            "name": "Punch",
+            "duration": 1.17
+          }
+        ],
+        "bbox": {
+          "min": [
+            -32767.0,
+            -24474.0,
+            -8205.0
+          ],
+          "max": [
+            32767.0,
+            24474.0,
+            8205.0
+          ]
+        },
+        "size": [
+          65534.0,
+          48948.0,
+          16410.0
+        ],
+        "height": 48948.0,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      }
+    }
+  ]
+}
