@@ -1030,5 +1030,174 @@
    "ko": "닉네임 변경권",
    "currentAsset": "assets/minigames/v100-extra/item-ticket-name.png"
   }
- ]
+ ],
+ "customIcons": {
+  "count": 12,
+  "source": "AI-generated custom set (images CLI) in the exact style of this 48-icon pack, 2026-12-30, ?v=123 parallel",
+  "style": "flat vector chibi — bold clean black outlines, bright saturated colors, simple 2-tone cel-shading + 1 glossy highlight; 128x128 RGBA transparent PNG, content max dim 108px (84%) centered, corner alpha 0",
+  "sizes": {
+   "128": "12/12 (all custom icons)"
+  },
+  "files": "128/<id>.png",
+  "contactSheet": "downloads/v123-chibi-custom12-grid.png",
+  "items": [
+   {
+    "id": "potion",
+    "ko": "회복 물약",
+    "en": "Ruby Healing Potion",
+    "category": "custom",
+    "file128": "128/potion.png",
+    "bytes128": 15351,
+    "roles": [
+     "결투장 간식 회복 #arenaHeal",
+     "치유 스킬 KIND_ICON.heal",
+     "REWARD_META.potions",
+     "던전 물약 드롭"
+    ]
+   },
+   {
+    "id": "mp_potion",
+    "ko": "마나 물약",
+    "en": "Sapphire Mana Potion",
+    "category": "custom",
+    "file128": "128/mp_potion.png",
+    "bytes128": 14845,
+    "roles": [
+     "REWARD/상점 마나 물약",
+     "기력 회복"
+    ]
+   },
+   {
+    "id": "snack",
+    "ko": "펫 간식",
+    "en": "Pet Bone Biscuit Snack",
+    "category": "custom",
+    "file128": "128/snack.png",
+    "bytes128": 10734,
+    "roles": [
+     "본게임 #btnContext '간식 주기'",
+     "REWARD_META.snacks",
+     "오락실 보드 2칸",
+     "카페/펫 먹이"
+    ]
+   },
+   {
+    "id": "barrier_shield",
+    "ko": "마법 보호막",
+    "en": "Magic Barrier Shield Bubble",
+    "category": "custom",
+    "file128": "128/barrier_shield.png",
+    "bytes128": 18947,
+    "roles": [
+     "REWARD_META.charms 수호 부적",
+     "ASSET.shield(함정 방패)",
+     "GRANT_ORDER.shields"
+    ]
+   },
+   {
+    "id": "arcade_ticket",
+    "ko": "오락실 티켓",
+    "en": "Arcade Admission Ticket",
+    "category": "custom",
+    "file128": "128/arcade_ticket.png",
+    "bytes128": 15460,
+    "roles": [
+     "REWARD_META.arcadeTickets",
+     "오락실 입장권",
+     "가방"
+    ]
+   },
+   {
+    "id": "gacha_ticket",
+    "ko": "뽑기권",
+    "en": "Gacha Ticket",
+    "category": "custom",
+    "file128": "128/gacha_ticket.png",
+    "bytes128": 15596,
+    "roles": [
+     "REWARD_META.gachaTickets",
+     "오락실 보드 7칸",
+     "뽑기"
+    ]
+   },
+   {
+    "id": "gem",
+    "ko": "보석",
+    "en": "Cut Diamond Gem",
+    "category": "custom",
+    "file128": "128/gem.png",
+    "bytes128": 15133,
+    "roles": [
+     "REWARD_META.gems",
+     "7일 출석 보상",
+     "상점"
+    ]
+   },
+   {
+    "id": "coin",
+    "ko": "코인",
+    "en": "Gold Star Coin",
+    "category": "custom",
+    "file128": "128/coin.png",
+    "bytes128": 21740,
+    "roles": [
+     "재화바 코인",
+     "REWARD_META.coins",
+     "오락실 보드 1칸",
+     "상점 가격표"
+    ]
+   },
+   {
+    "id": "egg",
+    "ko": "펫 알",
+    "en": "Spotted Pet Egg",
+    "category": "custom",
+    "file128": "128/egg.png",
+    "bytes128": 13519,
+    "roles": [
+     "REWARD_META.egg",
+     "5일 출석",
+     "펫 부화 알"
+    ]
+   },
+   {
+    "id": "evo_candy",
+    "ko": "진화 사탕",
+    "en": "Rainbow Swirl Evolution Candy",
+    "category": "custom",
+    "file128": "128/evo_candy.png",
+    "bytes128": 13657,
+    "roles": [
+     "REWARD_META.treats",
+     "오락실 보상 p1 '진화 사탕 ×5'",
+     "진화"
+    ]
+   },
+   {
+    "id": "trophy",
+    "ko": "트로피",
+    "en": "Golden Winner Trophy",
+    "category": "custom",
+    "file128": "128/trophy.png",
+    "bytes128": 16414,
+    "roles": [
+     "결투장 우승/결과 엠블럼",
+     "랭킹",
+     "하단 메뉴 결투장"
+    ]
+   },
+   {
+    "id": "paw",
+    "ko": "펫 발바닥",
+    "en": "Cute Paw Jelly",
+    "category": "custom",
+    "file128": "128/paw.png",
+    "bytes128": 19546,
+    "roles": [
+     "펫 메뉴/도감 목록",
+     "펫 레벨 표시"
+    ]
+   }
+  ]
+ }
 }
