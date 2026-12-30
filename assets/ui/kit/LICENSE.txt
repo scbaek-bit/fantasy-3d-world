@@ -1,0 +1,178 @@
+assets/ui/kit — 라이선스 원문 및 출처·다운로드 기록
+『큐브 펫 랜드』 ?v=126 · 2026-12-30 (KST) · 브랜치 dev/pickle-v126-real-uikit
+
+모든 후보는 itch.io 공식 페이지에서 2026-12-30에 직접 내려받았다. (성명가격 0원 / "No thanks, just take me to the downloads" 경로, 로그인 불필요)
+원본 zip 파일은 workspace downloads/ 에 그대로 보존되어 있다.
+
+[A] Cartoon UI Pack: Free Sample
+  제작자: StationSupply
+  공식 URL: https://stationsupply.itch.io/cartoon-ui-pack-free-sample
+  원본 zip: downloads/Cartoon-UI-Pack-FREE-SAMPLE-v1.0.zip  (3,647,324 bytes)  sha256 eab03663b6aa4f528237270743904a47b25bf2ddacf23b61fa01505c20a439db
+  받은 파일: 146개 에셋(폴더 전체 153개) · 3.46 MB
+  라이선스: StationSupply Cartoon UI Pack Free Sample License
+    - 상업 웹게임 사용: 가능 · 출처표시: optional · 에셋 자체 재배포/재판매: 금지
+    - AI 고지: AI Assisted — Graphics, Code (AI 이미지 생성 아트를 코드로 정리·합성)
+    - 라이선스 파일: assets/ui/kit/cartoon-jelly/LICENSE.txt
+    - 풀버전: Small $10 / Medium $20 / Big $40 (itch 페이지 store)
+
+[B] Casual Mobile Icons & Candy UI — Free Starter Pack
+  제작자: ParkEusung
+  공식 URL: https://parkeusung.itch.io/casual-mobile-free-starter
+  원본 zip: downloads/Casual-Mobile-Free-Starter-v1.0.zip  (2,589,678 bytes)  sha256 6909aeeeed4409659eda24093271ae70bf18dce73e9b62bc73e576fe13e7c2cd
+  받은 파일: 29개 에셋(폴더 전체 32개) · 2.47 MB
+  라이선스: CC0 1.0 Universal (Public Domain)
+    - 상업 웹게임 사용: 가능 · 출처표시: none required · 재배포: 허용(CC0)
+    - AI 고지: 페이지에 AI 고지 없음(원본 제작 표기)
+    - 라이선스 파일: assets/ui/kit/candy-3d/LICENSE.txt
+    - 풀버전: Full Pack $7.99 → $3.99 (세일, 49 아이콘 + 19종 9-slice 캔디 UI) https://parkeusung.itch.io/casual-mobile-icons-ui-kit
+
+[C] UI Pack 2D — Game UI Kit (FREE sample, 26 of 328)
+  제작자: ADLq Studio
+  공식 URL: https://adielfru.itch.io/cartoon-game-ui-kit
+  원본 zip: downloads/UIPack2D_FreeSample.zip  (399,355 bytes)  sha256 63df8f29d7860b4f38efe0b8108a84aaef0802f1ccedf67e16ab0a6a89026837
+  받은 파일: 27개 에셋(폴더 전체 28개) · 0.38 MB
+  라이선스: ADLq Studio UI Pack 2D Free Sample License
+    - 상업 웹게임 사용: 가능 · 출처표시: optional · 에셋 자체 재배포/재판매: 금지
+    - AI 고지: AI Assisted — 코드(Python)로 절차 생성(이미지 모델 아님), 시각 검수
+    - 라이선스 파일: assets/ui/kit/ui-pack-2d/README.txt
+    - 풀버전: Full kit $4.99 → $3.49 (328 스프라이트, 6색 버튼·32 아이콘·6패널 등) https://adielfru.itch.io/cartoon-game-ui-kit
+
+[D] Pastel Pop UI Kit v1.0 (+ Pastel Pop Icons v1.0)
+  제작자: NibStudio
+  공식 URL: https://nibstudio.itch.io/pastel-pop-ui-kit  /  https://nibstudio.itch.io/pastel-pop-icons
+  원본 zip: downloads/PastelPop_UI_Kit_v1.0.zip  (17,729,322 bytes)  sha256 1e4b5c857db7c44ab9e003a0f1bd82c7bc5720cebc4fc7a67c8726765362a492
+  원본 zip: downloads/PastelPop_Icons_v1.0.zip  (1,082,183 bytes)  sha256 e53ce2ca5be78ac8c734fe8f8ec2ff663cdb5bc2081c107ea514894b987bca16
+  받은 파일: 1653개 에셋(폴더 전체 1829개) · 5.43 MB
+  라이선스: NibStudio Pastel Pop Free License (UI Kit + Icons)
+    - 상업 웹게임 사용: 가능 · 출처표시: optional · 에셋 자체 재배포/재판매: 금지
+    - AI 고지: No generative AI (코드 벡터 드로잉)
+    - 라이선스 파일: assets/ui/kit/pastel-pop/LICENSE.txt
+    - 풀버전: 전체 무료(857 컴포넌트 + 133 아이콘)
+
+==============================================================================
+
+■■ A. StationSupply — Cartoon UI Pack: Free Sample — LICENSE ■■
+Cartoon UI Pack: free sample: License (StationSupply)
+
+You may:
+- Use these assets, as-is or modified (recoloured, resized, re-exported), in games, apps, websites and other products you make, including commercial ones, any number of projects, and ship them inside those products.
+- Use them in client work, provided the client receives them only as part of the finished product.
+- Credit is appreciated but not required.
+
+You may not:
+- Resell, sublicense, share, upload or otherwise redistribute the assets themselves, in original or modified form, as a standalone asset pack, UI kit, template, or in any product whose main value is the assets (including open-source repositories that contain the raw files).
+- Use the assets to train machine-learning models.
+
+Ownership stays with StationSupply. The assets are provided "as is" without warranty of any kind; StationSupply is not liable for any damages arising from their use.
+
+■■ B. ParkEusung — Casual Mobile Icons & Candy UI Free Starter Pack — LICENSE (CC0 1.0) ■■
+=====================================================================
+ CASUAL MOBILE ICONS & CANDY UI - FREE STARTER PACK  (v1.0)
+ LICENSE
+=====================================================================
+CC0 1.0 Universal (CC0 1.0) Public Domain Dedication
+
+The creator of this pack dedicates the assets in this FREE Starter
+Pack (icons and UI images) to the public domain by waiving all
+rights worldwide under copyright law.
+
+YOU MAY
+- Use the files in personal and commercial projects - games, apps,
+  websites, videos, streams and tabletop projects - royalty-free and
+  without credit.
+- Modify, recolor, crop, scale and combine them.
+- Share, redistribute and repackage them in any way.
+
+NO ATTRIBUTION IS REQUIRED.
+(A credit such as "Casual Mobile - Free Starter Pack" is appreciated
+ but optional.)
+
+NOTES
+- This CC0 dedication applies to the files in this FREE Starter Pack
+  only. The paid Full Pack is sold under its own license (see the
+  store page).
+- The files are provided "AS IS", without warranty of any kind.
+  The creator is not liable for any damages arising from their use.
+=====================================================================
+
+■■ C. ADLq Studio — UI Pack 2D FREE sample — LICENSE (README.txt 발췌) ■■
+UI PACK 2D - GAME UI KIT (Cartoon Game UI Kit): FREE SAMPLE  (26 of 328 sprites)
+by ADLq Studio - full kit: https://adielfru.itch.io/cartoon-game-ui-kit
+
+WHAT IS IN THIS SAMPLE
+- Buttons/Wide: green wide button (360x120) in 4 states: normal, hover, pressed, disabled. No text baked in.
+- IconButtons/Round: play, settings, home, close on round buttons (128x128), normal + pressed.
+- Icons/Color: play, pause, settings, home, close, sound, star, coin (128x128).
+- Panels: blue window panel (512x512), made for 9-slicing with 64 px borders.
+- Bars: bar frame + green fill (place the fill inside the frame at offset 16,9; crop its width, or 9-slice it with a 20 px left/right border;
+  frame 9-slice border 32).
+- Ribbons: yellow title ribbon.  Stars: full + empty rating star.
+The preview image (FreeSample_preview.png) is a level-complete popup built only from these files.
+Its labels use the DejaVu Sans Bold font, which is not included.
+
+HOW TO USE
+- Godot 4: NinePatchRect for the panel and bar (patch margins 64 / 32); TextureButton with
+  texture_normal / texture_hover / texture_pressed / texture_disabled for the buttons.
+- Unity: Texture Type = Sprite (2D and UI); Sprite Editor > Border = 64 (panel) / 32 (bar);
+  Image Type = Sliced; Button > Transition = Sprite Swap for the pressed/hover/disabled sprites.
+- Any engine that reads PNG (GameMaker, Construct, Phaser, web).
+
+WHAT THE FULL KIT INCLUDES (328 sprites, 302 more than this sample)
+- 96 buttons: wide, small, round and square in 6 colours, 4 states each
+- 128 icon buttons: all 32 icons on round and square buttons
+- 64 icons: 32 icons, white and coloured
+- 6 panels (the other 5 colours too) + tooltip, bar fills in 6 colours, switch / checkbox / radio, slider (track, fill, knob),
+  5 ribbons, notification badges, tabs (active / inactive)
+
+LICENSE (free sample)
+Free to use in unlimited personal and commercial projects; modify freely.
+Do not resell or redistribute the files themselves. Credit (ADLq Studio) appreciated, not required.
+Made with AI assistance: every element is drawn procedurally in code (Python), not by an image model, and checked visually.
+
+■■ D. NibStudio — Pastel Pop UI Kit v1.0 + Pastel Pop Icons v1.0 — LICENSE ■■
+=== Pastel Pop UI Kit v1.0 ===
+Pastel Pop UI Kit - Licence
+Copyright (c) 2026 https://nibstudio.itch.io/
+
+This asset pack is free.
+
+YOU MAY
+- Use the assets in any number of personal and commercial projects: games, apps, websites, videos,
+  prototypes and game jam entries.
+- Change them: recolour, resize, crop, edit and combine them with other art.
+- Ship them inside your finished project.
+
+YOU MAY NOT
+- Sell, resell or redistribute the assets themselves, on their own or as part of another asset pack,
+  UI kit, icon set or template, whether changed or unchanged, paid or free.
+  (Sharing the pack's itch.io link is always welcome.)
+
+CREDIT
+Credit is appreciated but not required. If you would like to credit, you can write:
+    "Pastel Pop UI Kit by https://nibstudio.itch.io/"
+
+The assets are provided "as is", without warranty of any kind.
+
+
+=== Pastel Pop Icons v1.0 ===
+Pastel Pop Icons - Licence
+Copyright (c) 2026 https://nibstudio.itch.io/
+
+This asset pack is free.
+
+YOU MAY
+- Use the assets in any number of personal and commercial projects: games, apps, websites, videos,
+  prototypes and game jam entries.
+- Change them: recolour, resize, crop, edit and combine them with other art.
+- Ship them inside your finished project.
+
+YOU MAY NOT
+- Sell, resell or redistribute the assets themselves, on their own or as part of another asset pack,
+  UI kit, icon set or template, whether changed or unchanged, paid or free.
+  (Sharing the pack's itch.io link is always welcome.)
+
+CREDIT
+Credit is appreciated but not required. If you would like to credit, you can write:
+    "Pastel Pop Icons by https://nibstudio.itch.io/"
+
+The assets are provided "as is", without warranty of any kind.

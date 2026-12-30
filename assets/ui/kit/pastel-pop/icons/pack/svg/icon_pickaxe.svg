@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="1104 1798 32 32">
+	<title>pp_icons</title>
+	<g id="x1_pickaxe">
+		<g id="x1_pickaxe--icon_pickaxe_1">
+			<g id="x1_pickaxe">
+				<path id="x1_pickaxe--icon_pickaxe_1_1.outline" d="M1116.14,1809.4 L1128.03,1823.58" fill="none" stroke="#191919" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+				<path id="x1_pickaxe--icon_pickaxe_1_2.outline" d="M1116.14,1809.4 L1128.03,1823.58" fill="none" stroke="#e8b98f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+				<path id="x1_pickaxe--icon_pickaxe_1_3.fill" d="M1108.76,1820.82 C1108.76,1820.82 1108.2,1814.48 1108.79,1812.31 C1109.34,1810.3 1111.33,1806.91 1112.93,1805.57 C1114.53,1804.23 1118.2,1802.86 1120.28,1802.67 C1122.52,1802.46 1128.67,1804.11 1128.67,1804.11 L1116.46,1809.79 L1108.76,1820.82 Z" fill="#c9cdd6"/>
+				<path id="x1_pickaxe--icon_pickaxe_1_3.outline" d="M1108.76,1820.82 C1108.76,1820.82 1108.2,1814.48 1108.79,1812.31 C1109.34,1810.3 1111.33,1806.91 1112.93,1805.57 C1114.53,1804.23 1118.2,1802.86 1120.28,1802.67 C1122.52,1802.46 1128.67,1804.11 1128.67,1804.11 L1116.46,1809.79 L1108.76,1820.82 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+			</g>
+		</g>
+	</g>
+</svg>

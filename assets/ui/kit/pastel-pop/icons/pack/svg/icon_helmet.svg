@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="1192 1798 32 32">
+	<title>pp_icons</title>
+	<g id="x1_helmet">
+		<path id="x1_helmet--icon_helmet_1.fill" d="M1196.5,1819 C1196.5,1819 1195.95,1811.03 1198,1808 C1200.16,1804.81 1204.15,1802 1208,1802 C1211.85,1802 1215.84,1804.81 1218,1808 C1220.05,1811.03 1219.5,1819 1219.5,1819 L1196.5,1819 Z" fill="#c9cdd6"/>
+		<path id="x1_helmet--icon_helmet_1.outline" d="M1196.5,1819 C1196.5,1819 1195.95,1811.03 1198,1808 C1200.16,1804.81 1204.15,1802 1208,1802 C1211.85,1802 1215.84,1804.81 1218,1808 C1220.05,1811.03 1219.5,1819 1219.5,1819 L1196.5,1819 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_helmet--icon_helmet_2.fill" d="M1195.5,1819 C1195.5,1817.8 1196.3,1817 1197.5,1817 L1218.5,1817 C1219.7,1817 1220.5,1817.8 1220.5,1819 L1220.5,1821 C1220.5,1822.2 1219.7,1823 1218.5,1823 L1197.5,1823 C1196.3,1823 1195.5,1822.2 1195.5,1821 Z" fill="#ffdb9b"/>
+		<path id="x1_helmet--icon_helmet_2.outline" d="M1195.5,1819 C1195.5,1817.8 1196.3,1817 1197.5,1817 L1218.5,1817 C1219.7,1817 1220.5,1817.8 1220.5,1819 L1220.5,1821 C1220.5,1822.2 1219.7,1823 1218.5,1823 L1197.5,1823 C1196.3,1823 1195.5,1822.2 1195.5,1821 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_helmet--icon_helmet_3.outline" d="M1208,1803 L1208,1817" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+	</g>
+</svg>

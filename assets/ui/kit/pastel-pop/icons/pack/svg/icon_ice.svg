@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="884 1666 32 32">
+	<title>pp_icons</title>
+	<g id="x1_ice">
+		<path id="x1_ice--icon_ice_1.fill" d="M899,1669.58 C899.6,1669.23 900.4,1669.23 901,1669.58 L910.26,1674.92 C910.86,1675.27 911.26,1675.96 911.26,1676.65 L911.26,1687.35 C911.26,1688.04 910.86,1688.73 910.26,1689.08 L901,1694.42 C900.4,1694.77 899.6,1694.77 899,1694.42 L889.74,1689.08 C889.14,1688.73 888.74,1688.04 888.74,1687.35 L888.74,1676.65 C888.74,1675.96 889.14,1675.27 889.74,1674.92 Z" fill="#ddeaf1"/>
+		<path id="x1_ice--icon_ice_1.outline" d="M899,1669.58 C899.6,1669.23 900.4,1669.23 901,1669.58 L910.26,1674.92 C910.86,1675.27 911.26,1675.96 911.26,1676.65 L911.26,1687.35 C911.26,1688.04 910.86,1688.73 910.26,1689.08 L901,1694.42 C900.4,1694.77 899.6,1694.77 899,1694.42 L889.74,1689.08 C889.14,1688.73 888.74,1688.04 888.74,1687.35 L888.74,1676.65 C888.74,1675.96 889.14,1675.27 889.74,1674.92 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_ice--icon_ice_2.outline" d="M900,1674.5 L900,1689.5" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_ice--icon_ice_3.outline" d="M893.5,1678.25 L906.5,1685.75" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_ice--icon_ice_4.outline" d="M906.5,1678.25 L893.5,1685.75" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+	</g>
+</svg>

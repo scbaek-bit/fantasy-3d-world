@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="1456 1710 32 32">
+	<title>pp_icons</title>
+	<g id="x1_language">
+		<path id="x1_language--icon_language_1.fill" d="M1459,1718 C1459,1716.2 1460.2,1715 1462,1715 L1473,1715 C1474.8,1715 1476,1716.2 1476,1718 L1476,1726 C1476,1727.8 1474.8,1729 1473,1729 L1462,1729 C1460.2,1729 1459,1727.8 1459,1726 Z" fill="#c6c2fa"/>
+		<path id="x1_language--icon_language_1.outline" d="M1459,1718 C1459,1716.2 1460.2,1715 1462,1715 L1473,1715 C1474.8,1715 1476,1716.2 1476,1718 L1476,1726 C1476,1727.8 1474.8,1729 1473,1729 L1462,1729 C1460.2,1729 1459,1727.8 1459,1726 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_language--icon_language_2.fill" d="M1468,1726 C1468,1724.2 1469.2,1723 1471,1723 L1482,1723 C1483.8,1723 1485,1724.2 1485,1726 L1485,1734 C1485,1735.8 1483.8,1737 1482,1737 L1471,1737 C1469.2,1737 1468,1735.8 1468,1734 Z" fill="#ffdb9b"/>
+		<path id="x1_language--icon_language_2.outline" d="M1468,1726 C1468,1724.2 1469.2,1723 1471,1723 L1482,1723 C1483.8,1723 1485,1724.2 1485,1726 L1485,1734 C1485,1735.8 1483.8,1737 1482,1737 L1471,1737 C1469.2,1737 1468,1735.8 1468,1734 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_language--icon_language_3.outline" d="M1472.5,1733 L1476.5,1726.5 L1480.5,1733" fill="none" stroke="#191919" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_language--icon_language_4.outline" d="M1463.5,1719.5 L1471.5,1719.5" fill="none" stroke="#191919" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_language--icon_language_5.outline" d="M1467.5,1719.5 L1465,1725" fill="none" stroke="#191919" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+	</g>
+</svg>

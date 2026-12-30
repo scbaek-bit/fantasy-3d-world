@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="1060 1798 32 32">
+	<title>pp_icons</title>
+	<g id="x1_hammer">
+		<g id="x1_hammer--icon_hammer_1">
+			<g id="x1_hammer">
+				<path id="x1_hammer--icon_hammer_1_1.outline" d="M1073.43,1810.94 L1083.71,1823.19" fill="none" stroke="#191919" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+				<path id="x1_hammer--icon_hammer_1_2.outline" d="M1073.43,1810.94 L1083.71,1823.19" fill="none" stroke="#e8b98f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+				<path id="x1_hammer--icon_hammer_1_3.fill" d="M1062.68,1812.12 C1061.91,1811.21 1062.01,1810.08 1062.92,1809.31 L1073.65,1800.31 C1074.57,1799.54 1075.7,1799.64 1076.47,1800.55 L1079.04,1803.62 C1079.81,1804.54 1079.71,1805.66 1078.79,1806.44 L1068.07,1815.44 C1067.15,1816.21 1066.02,1816.11 1065.25,1815.19 Z" fill="#c9cdd6"/>
+				<path id="x1_hammer--icon_hammer_1_3.outline" d="M1062.68,1812.12 C1061.91,1811.21 1062.01,1810.08 1062.92,1809.31 L1073.65,1800.31 C1074.57,1799.54 1075.7,1799.64 1076.47,1800.55 L1079.04,1803.62 C1079.81,1804.54 1079.71,1805.66 1078.79,1806.44 L1068.07,1815.44 C1067.15,1816.21 1066.02,1816.11 1065.25,1815.19 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+			</g>
+		</g>
+	</g>
+</svg>

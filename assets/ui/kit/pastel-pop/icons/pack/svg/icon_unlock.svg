@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="884 1710 32 32">
+	<title>pp_icons</title>
+	<g id="x1_unlock">
+		<path id="x1_unlock--icon_unlock_1.outline" d="M901,1723 C901,1723 900.26,1719.79 901,1718.5 C902.23,1716.38 904.05,1713.5 906.5,1713.5 C908.95,1713.5 910.55,1716.52 912,1718.5 C912.49,1719.17 912,1721 912,1721" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_unlock--icon_unlock_2.fill" d="M888,1727.5 C888,1725.4 889.4,1724 891.5,1724 L904.5,1724 C906.6,1724 908,1725.4 908,1727.5 L908,1735.5 C908,1737.6 906.6,1739 904.5,1739 L891.5,1739 C889.4,1739 888,1737.6 888,1735.5 Z" fill="#ffdb9b"/>
+		<path id="x1_unlock--icon_unlock_2.outline" d="M888,1727.5 C888,1725.4 889.4,1724 891.5,1724 L904.5,1724 C906.6,1724 908,1725.4 908,1727.5 L908,1735.5 C908,1737.6 906.6,1739 904.5,1739 L891.5,1739 C889.4,1739 888,1737.6 888,1735.5 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_unlock--icon_unlock_3.fill" d="M898,1728.3 C899.22,1728.3 900.2,1729.28 900.2,1730.5 C900.2,1731.72 899.22,1732.7 898,1732.7 C896.78,1732.7 895.8,1731.72 895.8,1730.5 C895.8,1729.28 896.78,1728.3 898,1728.3 Z" fill="#191919"/>
+		<path id="x1_unlock--icon_unlock_4.outline" d="M898,1731 L898,1735" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+	</g>
+</svg>

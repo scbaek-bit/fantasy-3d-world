@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="444 1754 32 32">
+	<title>pp_icons</title>
+	<g id="x1_mouse">
+		<path id="x1_mouse--icon_mouse_1.fill" d="M452.5,1765 C452.5,1760.5 455.5,1757.5 460,1757.5 L460,1757.5 C464.5,1757.5 467.5,1760.5 467.5,1765 L467.5,1775 C467.5,1779.5 464.5,1782.5 460,1782.5 L460,1782.5 C455.5,1782.5 452.5,1779.5 452.5,1775 Z" fill="#ffffff"/>
+		<path id="x1_mouse--icon_mouse_1.outline" d="M452.5,1765 C452.5,1760.5 455.5,1757.5 460,1757.5 L460,1757.5 C464.5,1757.5 467.5,1760.5 467.5,1765 L467.5,1775 C467.5,1779.5 464.5,1782.5 460,1782.5 L460,1782.5 C455.5,1782.5 452.5,1779.5 452.5,1775 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_mouse--icon_mouse_2.outline" d="M453,1767 L467,1767" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_mouse--icon_mouse_3.outline" d="M460,1758 L460,1767" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_mouse--icon_mouse_4.fill" d="M458.5,1762 C458.5,1761.1 459.1,1760.5 460,1760.5 L460,1760.5 C460.9,1760.5 461.5,1761.1 461.5,1762 L461.5,1763.5 C461.5,1764.4 460.9,1765 460,1765 L460,1765 C459.1,1765 458.5,1764.4 458.5,1763.5 Z" fill="#c6c2fa"/>
+		<path id="x1_mouse--icon_mouse_4.outline" d="M458.5,1762 C458.5,1761.1 459.1,1760.5 460,1760.5 L460,1760.5 C460.9,1760.5 461.5,1761.1 461.5,1762 L461.5,1763.5 C461.5,1764.4 460.9,1765 460,1765 L460,1765 C459.1,1765 458.5,1764.4 458.5,1763.5 Z" fill="none" stroke="#191919" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+	</g>
+</svg>

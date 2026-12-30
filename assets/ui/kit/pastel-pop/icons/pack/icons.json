@@ -1,0 +1,1598 @@
+[
+ {
+  "name": "icon_home",
+  "category": "Navigation",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_back",
+  "category": "Navigation",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_forward",
+  "category": "Navigation",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_close",
+  "category": "Navigation",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_menu",
+  "category": "Navigation",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_search",
+  "category": "Navigation",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_settings",
+  "category": "Navigation",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_profile",
+  "category": "Navigation",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_more",
+  "category": "Navigation",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_expand",
+  "category": "Navigation",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_collapse",
+  "category": "Navigation",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_heart",
+  "category": "Gameplay",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_heart_empty",
+  "category": "Gameplay",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_shield",
+  "category": "Gameplay",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_sword",
+  "category": "Gameplay",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_bow",
+  "category": "Gameplay",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_target",
+  "category": "Gameplay",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_lightning",
+  "category": "Gameplay",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_fire",
+  "category": "Gameplay",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_ice",
+  "category": "Gameplay",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_poison",
+  "category": "Gameplay",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_speed",
+  "category": "Gameplay",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_strength",
+  "category": "Gameplay",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_magic",
+  "category": "Gameplay",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_skill",
+  "category": "Gameplay",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_backpack",
+  "category": "Gameplay",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_map",
+  "category": "Gameplay",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_compass",
+  "category": "Gameplay",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_bomb",
+  "category": "Gameplay",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_skull",
+  "category": "Gameplay",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_magnet",
+  "category": "Gameplay",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_coin",
+  "category": "Economy",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_gem",
+  "category": "Economy",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_wallet",
+  "category": "Economy",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_shop",
+  "category": "Economy",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_cart",
+  "category": "Economy",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_gift",
+  "category": "Economy",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_chest",
+  "category": "Economy",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_price_tag",
+  "category": "Economy",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_upgrade",
+  "category": "Economy",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_purchase",
+  "category": "Economy",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_sell",
+  "category": "Economy",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_trade",
+  "category": "Economy",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_ticket",
+  "category": "Economy",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_video_ad",
+  "category": "Economy",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_star",
+  "category": "Progression",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_star_empty",
+  "category": "Progression",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_trophy",
+  "category": "Progression",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_medal",
+  "category": "Progression",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_crown",
+  "category": "Progression",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_experience",
+  "category": "Progression",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_level_up",
+  "category": "Progression",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_lock",
+  "category": "Progression",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_unlock",
+  "category": "Progression",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_achievement",
+  "category": "Progression",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_rank",
+  "category": "Progression",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_flag",
+  "category": "Progression",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_friends",
+  "category": "Social",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_chat",
+  "category": "Social",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_message",
+  "category": "Social",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_leaderboard",
+  "category": "Social",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_team",
+  "category": "Social",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_invite",
+  "category": "Social",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_share",
+  "category": "Social",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_like",
+  "category": "Social",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_notification",
+  "category": "Social",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_language",
+  "category": "Social",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_play",
+  "category": "Controls",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_pause",
+  "category": "Controls",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_stop",
+  "category": "Controls",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_restart",
+  "category": "Controls",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_volume",
+  "category": "Controls",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_mute",
+  "category": "Controls",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_music",
+  "category": "Controls",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_microphone",
+  "category": "Controls",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_keyboard",
+  "category": "Controls",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_controller",
+  "category": "Controls",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_mouse",
+  "category": "Controls",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_fullscreen",
+  "category": "Controls",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_exit",
+  "category": "Controls",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_check",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_warning",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_error",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_info",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_help",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_plus",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_minus",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_refresh",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_save",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_delete",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_edit",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_filter",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_sort",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_download",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_upload",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_calendar",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_clock",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_hourglass",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_camera",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_image",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_link",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_globe",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_bookmark",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_eye",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_eye_off",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_wifi",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_battery",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_location",
+  "category": "Utility",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_character",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_monster",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_potion",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_book",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_scroll",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_key",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_door",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_plant",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_tree",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_stone",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_wood",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_food",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_resource",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_sun",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_moon",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_dice",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_puzzle",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_hammer",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_pickaxe",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_ring",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_helmet",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_boot",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_fish",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_mushroom",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ },
+ {
+  "name": "icon_anvil",
+  "category": "World",
+  "grid_px": 32,
+  "png_sizes": [
+   24,
+   32,
+   48,
+   64,
+   96
+  ]
+ }
+]

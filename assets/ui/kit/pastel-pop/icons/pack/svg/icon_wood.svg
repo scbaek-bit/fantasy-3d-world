@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="752 1798 32 32">
+	<title>pp_icons</title>
+	<g id="x1_wood">
+		<path id="x1_wood--icon_wood_1.fill" d="M755.5,1811 C755.5,1809.8 756.3,1809 757.5,1809 L775.5,1809 C776.7,1809 777.5,1809.8 777.5,1811 L777.5,1820 C777.5,1821.2 776.7,1822 775.5,1822 L757.5,1822 C756.3,1822 755.5,1821.2 755.5,1820 Z" fill="#e8b98f"/>
+		<path id="x1_wood--icon_wood_1.outline" d="M755.5,1811 C755.5,1809.8 756.3,1809 757.5,1809 L775.5,1809 C776.7,1809 777.5,1809.8 777.5,1811 L777.5,1820 C777.5,1821.2 776.7,1822 775.5,1822 L757.5,1822 C756.3,1822 755.5,1821.2 755.5,1820 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_wood--icon_wood_2.fill" d="M776.5,1809 C778.99,1809 781,1811.91 781,1815.5 C781,1819.09 778.99,1822 776.5,1822 C774.01,1822 772,1819.09 772,1815.5 C772,1811.91 774.01,1809 776.5,1809 Z" fill="#ffc8a8"/>
+		<path id="x1_wood--icon_wood_2.outline" d="M776.5,1809 C778.99,1809 781,1811.91 781,1815.5 C781,1819.09 778.99,1822 776.5,1822 C774.01,1822 772,1819.09 772,1815.5 C772,1811.91 774.01,1809 776.5,1809 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_wood--icon_wood_3.outline" d="M776.5,1812.5 C777.49,1812.5 778.3,1813.84 778.3,1815.5 C778.3,1817.16 777.49,1818.5 776.5,1818.5 C775.51,1818.5 774.7,1817.16 774.7,1815.5 C774.7,1813.84 775.51,1812.5 776.5,1812.5 Z" fill="none" stroke="#191919" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_wood--icon_wood_4.outline" d="M759,1813 L767,1813" fill="none" stroke="#191919" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_wood--icon_wood_5.outline" d="M762,1818 L770,1818" fill="none" stroke="#191919" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+	</g>
+</svg>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="928 1754 32 32">
+	<title>pp_icons</title>
+	<g id="x1_save">
+		<path id="x1_save--icon_save_1.fill" d="M932,1761 C932,1759.2 933.2,1758 935,1758 L949.76,1758 C950.5,1758 951.35,1758.35 951.88,1758.88 L955.12,1762.12 C955.65,1762.65 956,1763.5 956,1764.24 L956,1779 C956,1780.8 954.8,1782 953,1782 L935,1782 C933.2,1782 932,1780.8 932,1779 Z" fill="#c6c2fa"/>
+		<path id="x1_save--icon_save_1.outline" d="M932,1761 C932,1759.2 933.2,1758 935,1758 L949.76,1758 C950.5,1758 951.35,1758.35 951.88,1758.88 L955.12,1762.12 C955.65,1762.65 956,1763.5 956,1764.24 L956,1779 C956,1780.8 954.8,1782 953,1782 L935,1782 C933.2,1782 932,1780.8 932,1779 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_save--icon_save_2.fill" d="M937,1758 L949,1758 L949,1763.5 C949,1764.4 948.4,1765 947.5,1765 L938.5,1765 C937.6,1765 937,1764.4 937,1763.5 Z" fill="#ffffff"/>
+		<path id="x1_save--icon_save_2.outline" d="M937,1758 L949,1758 L949,1763.5 C949,1764.4 948.4,1765 947.5,1765 L938.5,1765 C937.6,1765 937,1764.4 937,1763.5 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_save--icon_save_3.fill" d="M936,1773 C936,1771.8 936.8,1771 938,1771 L950,1771 C951.2,1771 952,1771.8 952,1773 L952,1782 L936,1782 Z" fill="#ffffff"/>
+		<path id="x1_save--icon_save_3.outline" d="M936,1773 C936,1771.8 936.8,1771 938,1771 L950,1771 C951.2,1771 952,1771.8 952,1773 L952,1782 L936,1782 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+	</g>
+</svg>

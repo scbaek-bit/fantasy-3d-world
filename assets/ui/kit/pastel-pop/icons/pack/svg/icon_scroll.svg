@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="488 1798 32 32">
+	<title>pp_icons</title>
+	<g id="x1_scroll">
+		<path id="x1_scroll--icon_scroll_1.fill" d="M496,1805 C496,1804.4 496.4,1804 497,1804 L511,1804 C511.6,1804 512,1804.4 512,1805 L512,1823 C512,1823.6 511.6,1824 511,1824 L497,1824 C496.4,1824 496,1823.6 496,1823 Z" fill="#fff9ed"/>
+		<path id="x1_scroll--icon_scroll_1.outline" d="M496,1805 C496,1804.4 496.4,1804 497,1804 L511,1804 C511.6,1804 512,1804.4 512,1805 L512,1823 C512,1823.6 511.6,1824 511,1824 L497,1824 C496.4,1824 496,1823.6 496,1823 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_scroll--icon_scroll_2.fill" d="M493,1804 C493,1802.5 494,1801.5 495.5,1801.5 L512.5,1801.5 C514,1801.5 515,1802.5 515,1804 L515,1804 C515,1805.5 514,1806.5 512.5,1806.5 L495.5,1806.5 C494,1806.5 493,1805.5 493,1804 Z" fill="#ffc8a8"/>
+		<path id="x1_scroll--icon_scroll_2.outline" d="M493,1804 C493,1802.5 494,1801.5 495.5,1801.5 L512.5,1801.5 C514,1801.5 515,1802.5 515,1804 L515,1804 C515,1805.5 514,1806.5 512.5,1806.5 L495.5,1806.5 C494,1806.5 493,1805.5 493,1804 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_scroll--icon_scroll_3.fill" d="M493,1824 C493,1822.5 494,1821.5 495.5,1821.5 L512.5,1821.5 C514,1821.5 515,1822.5 515,1824 L515,1824 C515,1825.5 514,1826.5 512.5,1826.5 L495.5,1826.5 C494,1826.5 493,1825.5 493,1824 Z" fill="#ffc8a8"/>
+		<path id="x1_scroll--icon_scroll_3.outline" d="M493,1824 C493,1822.5 494,1821.5 495.5,1821.5 L512.5,1821.5 C514,1821.5 515,1822.5 515,1824 L515,1824 C515,1825.5 514,1826.5 512.5,1826.5 L495.5,1826.5 C494,1826.5 493,1825.5 493,1824 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_scroll--icon_scroll_4.outline" d="M499.5,1810 L508.5,1810" fill="none" stroke="#191919" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_scroll--icon_scroll_5.outline" d="M499.5,1814 L508.5,1814" fill="none" stroke="#191919" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_scroll--icon_scroll_6.outline" d="M499.5,1818 L508.5,1818" fill="none" stroke="#191919" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+	</g>
+</svg>

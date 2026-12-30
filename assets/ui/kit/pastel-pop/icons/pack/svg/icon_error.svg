@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="664 1754 32 32">
+	<title>pp_icons</title>
+	<g id="x1_error">
+		<path id="x1_error--icon_error_1.fill" d="M680,1757.5 C686.9,1757.5 692.5,1763.1 692.5,1770 C692.5,1776.9 686.9,1782.5 680,1782.5 C673.1,1782.5 667.5,1776.9 667.5,1770 C667.5,1763.1 673.1,1757.5 680,1757.5 Z" fill="#f48d93"/>
+		<path id="x1_error--icon_error_1.outline" d="M680,1757.5 C686.9,1757.5 692.5,1763.1 692.5,1770 C692.5,1776.9 686.9,1782.5 680,1782.5 C673.1,1782.5 667.5,1776.9 667.5,1770 C667.5,1763.1 673.1,1757.5 680,1757.5 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_error--icon_error_2.outline" d="M680,1763 L680,1771.5" fill="none" stroke="#191919" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_error--icon_error_3.fill" d="M680,1774.8 C680.94,1774.8 681.7,1775.56 681.7,1776.5 C681.7,1777.44 680.94,1778.2 680,1778.2 C679.06,1778.2 678.3,1777.44 678.3,1776.5 C678.3,1775.56 679.06,1774.8 680,1774.8 Z" fill="#191919"/>
+	</g>
+</svg>

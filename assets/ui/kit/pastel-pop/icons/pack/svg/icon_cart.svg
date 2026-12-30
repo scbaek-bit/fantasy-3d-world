@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="92 1710 32 32">
+	<title>pp_icons</title>
+	<g id="x1_cart">
+		<path id="x1_cart--icon_cart_1.outline" d="M95,1716 L99,1716 L102,1731 L117,1731" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_cart--icon_cart_2.fill" d="M100.36,1720.79 C100.14,1719.72 100.73,1719 101.83,1719 L118.03,1719 C119.21,1719 119.79,1719.76 119.47,1720.9 L117.81,1726.9 C117.62,1727.56 117.04,1728 116.36,1728 L103.03,1728 C102.29,1728 101.7,1727.52 101.56,1726.79 Z" fill="#ffdb9b"/>
+		<path id="x1_cart--icon_cart_2.outline" d="M100.36,1720.79 C100.14,1719.72 100.73,1719 101.83,1719 L118.03,1719 C119.21,1719 119.79,1719.76 119.47,1720.9 L117.81,1726.9 C117.62,1727.56 117.04,1728 116.36,1728 L103.03,1728 C102.29,1728 101.7,1727.52 101.56,1726.79 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_cart--icon_cart_3.fill" d="M104,1733 C105.38,1733 106.5,1734.12 106.5,1735.5 C106.5,1736.88 105.38,1738 104,1738 C102.62,1738 101.5,1736.88 101.5,1735.5 C101.5,1734.12 102.62,1733 104,1733 Z" fill="#ffffff"/>
+		<path id="x1_cart--icon_cart_3.outline" d="M104,1733 C105.38,1733 106.5,1734.12 106.5,1735.5 C106.5,1736.88 105.38,1738 104,1738 C102.62,1738 101.5,1736.88 101.5,1735.5 C101.5,1734.12 102.62,1733 104,1733 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_cart--icon_cart_4.fill" d="M115,1733 C116.38,1733 117.5,1734.12 117.5,1735.5 C117.5,1736.88 116.38,1738 115,1738 C113.62,1738 112.5,1736.88 112.5,1735.5 C112.5,1734.12 113.62,1733 115,1733 Z" fill="#ffffff"/>
+		<path id="x1_cart--icon_cart_4.outline" d="M115,1733 C116.38,1733 117.5,1734.12 117.5,1735.5 C117.5,1736.88 116.38,1738 115,1738 C113.62,1738 112.5,1736.88 112.5,1735.5 C112.5,1734.12 113.62,1733 115,1733 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+	</g>
+</svg>

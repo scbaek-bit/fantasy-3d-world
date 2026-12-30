@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="356 1666 32 32">
+	<title>pp_icons</title>
+	<g id="x1_profile">
+		<path id="x1_profile--icon_profile_1.fill" d="M363.5,1688.5 C363.5,1684.9 365.9,1682.5 369.5,1682.5 L374.5,1682.5 C378.1,1682.5 380.5,1684.9 380.5,1688.5 L380.5,1692 C380.5,1693.5 379.5,1694.5 378,1694.5 L366,1694.5 C364.5,1694.5 363.5,1693.5 363.5,1692 Z" fill="#c6c2fa"/>
+		<path id="x1_profile--icon_profile_1.outline" d="M363.5,1688.5 C363.5,1684.9 365.9,1682.5 369.5,1682.5 L374.5,1682.5 C378.1,1682.5 380.5,1684.9 380.5,1688.5 L380.5,1692 C380.5,1693.5 379.5,1694.5 378,1694.5 L366,1694.5 C364.5,1694.5 363.5,1693.5 363.5,1692 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_profile--icon_profile_2.fill" d="M372,1670.5 C375.04,1670.5 377.5,1672.96 377.5,1676 C377.5,1679.04 375.04,1681.5 372,1681.5 C368.96,1681.5 366.5,1679.04 366.5,1676 C366.5,1672.96 368.96,1670.5 372,1670.5 Z" fill="#ffc8a8"/>
+		<path id="x1_profile--icon_profile_2.outline" d="M372,1670.5 C375.04,1670.5 377.5,1672.96 377.5,1676 C377.5,1679.04 375.04,1681.5 372,1681.5 C368.96,1681.5 366.5,1679.04 366.5,1676 C366.5,1672.96 368.96,1670.5 372,1670.5 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+	</g>
+</svg>

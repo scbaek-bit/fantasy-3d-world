@@ -1,0 +1,263 @@
+{
+  "pack": "Casual Mobile Icons & Candy UI - Free Starter Pack",
+  "version": "1.0",
+  "license": "CC0 1.0 Universal (public domain) - free for personal and commercial use",
+  "upgrade_links": {
+    "full_pack_7.99": "https://parkeusung.itch.io/casual-mobile-icons-ui-kit",
+    "gumroad_full_pack": "https://redfinkl.gumroad.com/l/casual-mobile-icons-ui-kit"
+  },
+  "icons": [
+    {
+      "name": "gold_coin",
+      "title": "Gold Coin",
+      "category": "Currency & Rewards",
+      "files": [
+        "icons_256/gold_coin.png",
+        "icons_128/gold_coin.png"
+      ],
+      "size_256": [
+        256,
+        256
+      ],
+      "size_128": [
+        128,
+        128
+      ]
+    },
+    {
+      "name": "diamond_gem",
+      "title": "Diamond Gem",
+      "category": "Currency & Rewards",
+      "files": [
+        "icons_256/diamond_gem.png",
+        "icons_128/diamond_gem.png"
+      ],
+      "size_256": [
+        256,
+        256
+      ],
+      "size_128": [
+        128,
+        128
+      ]
+    },
+    {
+      "name": "star",
+      "title": "Star",
+      "category": "Currency & Rewards",
+      "files": [
+        "icons_256/star.png",
+        "icons_128/star.png"
+      ],
+      "size_256": [
+        256,
+        256
+      ],
+      "size_128": [
+        128,
+        128
+      ]
+    },
+    {
+      "name": "heart_life",
+      "title": "Heart Life",
+      "category": "Currency & Rewards",
+      "files": [
+        "icons_256/heart_life.png",
+        "icons_128/heart_life.png"
+      ],
+      "size_256": [
+        256,
+        256
+      ],
+      "size_128": [
+        128,
+        128
+      ]
+    },
+    {
+      "name": "treasure_chest",
+      "title": "Treasure Chest",
+      "category": "Currency & Rewards",
+      "files": [
+        "icons_256/treasure_chest.png",
+        "icons_128/treasure_chest.png"
+      ],
+      "size_256": [
+        256,
+        256
+      ],
+      "size_128": [
+        128,
+        128
+      ]
+    },
+    {
+      "name": "gift_box",
+      "title": "Gift Box",
+      "category": "Currency & Rewards",
+      "files": [
+        "icons_256/gift_box.png",
+        "icons_128/gift_box.png"
+      ],
+      "size_256": [
+        256,
+        256
+      ],
+      "size_128": [
+        128,
+        128
+      ]
+    },
+    {
+      "name": "trophy",
+      "title": "Trophy",
+      "category": "Currency & Rewards",
+      "files": [
+        "icons_256/trophy.png",
+        "icons_128/trophy.png"
+      ],
+      "size_256": [
+        256,
+        256
+      ],
+      "size_128": [
+        128,
+        128
+      ]
+    },
+    {
+      "name": "bomb",
+      "title": "Bomb",
+      "category": "Boosters & Items",
+      "files": [
+        "icons_256/bomb.png",
+        "icons_128/bomb.png"
+      ],
+      "size_256": [
+        256,
+        256
+      ],
+      "size_128": [
+        128,
+        128
+      ]
+    },
+    {
+      "name": "rocket",
+      "title": "Rocket",
+      "category": "Boosters & Items",
+      "files": [
+        "icons_256/rocket.png",
+        "icons_128/rocket.png"
+      ],
+      "size_256": [
+        256,
+        256
+      ],
+      "size_128": [
+        128,
+        128
+      ]
+    },
+    {
+      "name": "hammer",
+      "title": "Hammer",
+      "category": "Boosters & Items",
+      "files": [
+        "icons_256/hammer.png",
+        "icons_128/hammer.png"
+      ],
+      "size_256": [
+        256,
+        256
+      ],
+      "size_128": [
+        128,
+        128
+      ]
+    },
+    {
+      "name": "potion",
+      "title": "Potion",
+      "category": "Boosters & Items",
+      "files": [
+        "icons_256/potion.png",
+        "icons_128/potion.png"
+      ],
+      "size_256": [
+        256,
+        256
+      ],
+      "size_128": [
+        128,
+        128
+      ]
+    },
+    {
+      "name": "shop_cart",
+      "title": "Shop Cart",
+      "category": "UI & System",
+      "files": [
+        "icons_256/shop_cart.png",
+        "icons_128/shop_cart.png"
+      ],
+      "size_256": [
+        256,
+        256
+      ],
+      "size_128": [
+        128,
+        128
+      ]
+    }
+  ],
+  "ui_9slice": [
+    {
+      "file": "ui_9slice/panel_glossy_cream_9slice.png",
+      "size": [
+        360,
+        360
+      ],
+      "nine_slice_margin_px": {
+        "left": 128,
+        "top": 128,
+        "right": 128,
+        "bottom": 128
+      },
+      "description": "Warm cream glossy panel with amber rim (9-slice); dark text reads well"
+    },
+    {
+      "file": "ui_9slice/panel_popup_9slice.png",
+      "size": [
+        440,
+        440
+      ],
+      "nine_slice_margin_px": {
+        "left": 152,
+        "top": 152,
+        "right": 152,
+        "bottom": 152
+      },
+      "description": "Candy-violet glossy popup frame with flat cream content area (9-slice)"
+    },
+    {
+      "file": "ui_9slice/button_green.png",
+      "size": [
+        480,
+        160
+      ],
+      "horizontal_slice_margin_lr_px": 104,
+      "description": "Blank green candy 3D button (3-slice horizontally); add your own label"
+    },
+    {
+      "file": "ui_9slice/bar_hp_full.png",
+      "size": [
+        512,
+        128
+      ],
+      "frame_horizontal_slice_margin_lr_px": 72,
+      "description": "Pre-composed HP gauge bar (capsule frame + green striped fill); stretch horizontally"
+    }
+  ]
+}

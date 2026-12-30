@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="136 1798 32 32">
+	<title>pp_icons</title>
+	<g id="x1_eye_off">
+		<path id="x1_eye_off--icon_eye_off_1.fill" d="M139,1814 C139,1814 147.83,1805 152,1805 C156.17,1805 165,1814 165,1814 C165,1814 156.17,1823 152,1823 C147.83,1823 139,1814 139,1814 Z" fill="#ededed"/>
+		<path id="x1_eye_off--icon_eye_off_1.outline" d="M139,1814 C139,1814 147.83,1805 152,1805 C156.17,1805 165,1814 165,1814 C165,1814 156.17,1823 152,1823 C147.83,1823 139,1814 139,1814 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_eye_off--icon_eye_off_2.fill" d="M152,1809 C154.76,1809 157,1811.24 157,1814 C157,1816.76 154.76,1819 152,1819 C149.24,1819 147,1816.76 147,1814 C147,1811.24 149.24,1809 152,1809 Z" fill="#ededed"/>
+		<path id="x1_eye_off--icon_eye_off_2.outline" d="M152,1809 C154.76,1809 157,1811.24 157,1814 C157,1816.76 154.76,1819 152,1819 C149.24,1819 147,1816.76 147,1814 C147,1811.24 149.24,1809 152,1809 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_eye_off--icon_eye_off_3.outline" d="M141,1803 L163,1825" fill="none" stroke="#191919" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_eye_off--icon_eye_off_4.outline" d="M141,1803 L163,1825" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+	</g>
+</svg>

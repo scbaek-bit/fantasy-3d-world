@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="356 1710 32 32">
+	<title>pp_icons</title>
+	<g id="x1_sell">
+		<path id="x1_sell--icon_sell_1.fill" d="M369,1719.5 C374.25,1719.5 378.5,1723.75 378.5,1729 C378.5,1734.25 374.25,1738.5 369,1738.5 C363.75,1738.5 359.5,1734.25 359.5,1729 C359.5,1723.75 363.75,1719.5 369,1719.5 Z" fill="#ffdb9b"/>
+		<path id="x1_sell--icon_sell_1.outline" d="M369,1719.5 C374.25,1719.5 378.5,1723.75 378.5,1729 C378.5,1734.25 374.25,1738.5 369,1738.5 C363.75,1738.5 359.5,1734.25 359.5,1729 C359.5,1723.75 363.75,1719.5 369,1719.5 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_sell--icon_sell_2.outline" d="M369,1723.5 C372.04,1723.5 374.5,1725.96 374.5,1729 C374.5,1732.04 372.04,1734.5 369,1734.5 C365.96,1734.5 363.5,1732.04 363.5,1729 C363.5,1725.96 365.96,1723.5 369,1723.5 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_sell--icon_sell_3.outline" d="M376,1722 L382.5,1715.5" fill="none" stroke="#191919" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_sell--icon_sell_4.outline" d="M376,1722 L382.5,1715.5" fill="none" stroke="#83be9c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_sell--icon_sell_5.fill" d="M379.21,1715.71 C378.18,1714.68 378.47,1714 379.91,1714 L383,1714 C383.6,1714 384,1714.4 384,1715 L384,1718.09 C384,1719.53 383.32,1719.82 382.29,1718.79 Z" fill="#83be9c"/>
+		<path id="x1_sell--icon_sell_5.outline" d="M379.21,1715.71 C378.18,1714.68 378.47,1714 379.91,1714 L383,1714 C383.6,1714 384,1714.4 384,1715 L384,1718.09 C384,1719.53 383.32,1719.82 382.29,1718.79 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+	</g>
+</svg>

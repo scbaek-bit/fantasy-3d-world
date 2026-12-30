@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="752 1666 32 32">
+	<title>pp_icons</title>
+	<g id="x1_target">
+		<path id="x1_target--icon_target_1.fill" d="M768,1669.5 C774.9,1669.5 780.5,1675.1 780.5,1682 C780.5,1688.9 774.9,1694.5 768,1694.5 C761.1,1694.5 755.5,1688.9 755.5,1682 C755.5,1675.1 761.1,1669.5 768,1669.5 Z" fill="#f48d93"/>
+		<path id="x1_target--icon_target_1.outline" d="M768,1669.5 C774.9,1669.5 780.5,1675.1 780.5,1682 C780.5,1688.9 774.9,1694.5 768,1694.5 C761.1,1694.5 755.5,1688.9 755.5,1682 C755.5,1675.1 761.1,1669.5 768,1669.5 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_target--icon_target_2.fill" d="M768,1673.8 C772.53,1673.8 776.2,1677.47 776.2,1682 C776.2,1686.53 772.53,1690.2 768,1690.2 C763.47,1690.2 759.8,1686.53 759.8,1682 C759.8,1677.47 763.47,1673.8 768,1673.8 Z" fill="#ffffff"/>
+		<path id="x1_target--icon_target_2.outline" d="M768,1673.8 C772.53,1673.8 776.2,1677.47 776.2,1682 C776.2,1686.53 772.53,1690.2 768,1690.2 C763.47,1690.2 759.8,1686.53 759.8,1682 C759.8,1677.47 763.47,1673.8 768,1673.8 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_target--icon_target_3.fill" d="M768,1678 C770.21,1678 772,1679.79 772,1682 C772,1684.21 770.21,1686 768,1686 C765.79,1686 764,1684.21 764,1682 C764,1679.79 765.79,1678 768,1678 Z" fill="#f48d93"/>
+		<path id="x1_target--icon_target_3.outline" d="M768,1678 C770.21,1678 772,1679.79 772,1682 C772,1684.21 770.21,1686 768,1686 C765.79,1686 764,1684.21 764,1682 C764,1679.79 765.79,1678 768,1678 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+	</g>
+</svg>

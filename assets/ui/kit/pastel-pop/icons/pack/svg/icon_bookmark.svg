@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="48 1798 32 32">
+	<title>pp_icons</title>
+	<g id="x1_bookmark">
+		<path id="x1_bookmark--icon_bookmark_1.fill" d="M56,1804.5 C56,1803 57,1802 58.5,1802 L69.5,1802 C71,1802 72,1803 72,1804.5 L72,1823 C72,1824.8 71.04,1825.28 69.6,1824.2 L64.6,1820.45 C64.24,1820.18 63.76,1820.18 63.4,1820.45 L58.4,1824.2 C56.96,1825.28 56,1824.8 56,1823 Z" fill="#f48d93"/>
+		<path id="x1_bookmark--icon_bookmark_1.outline" d="M56,1804.5 C56,1803 57,1802 58.5,1802 L69.5,1802 C71,1802 72,1803 72,1804.5 L72,1823 C72,1824.8 71.04,1825.28 69.6,1824.2 L64.6,1820.45 C64.24,1820.18 63.76,1820.18 63.4,1820.45 L58.4,1824.2 C56.96,1825.28 56,1824.8 56,1823 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+	</g>
+</svg>

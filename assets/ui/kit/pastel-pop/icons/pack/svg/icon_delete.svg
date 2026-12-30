@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="972 1754 32 32">
+	<title>pp_icons</title>
+	<g id="x1_delete">
+		<path id="x1_delete--icon_delete_1.fill" d="M979,1763 L997,1763 L995.24,1779.76 C995.09,1781.1 994.1,1782 992.75,1782 L983.25,1782 C981.9,1782 980.91,1781.1 980.76,1779.76 Z" fill="#f48d93"/>
+		<path id="x1_delete--icon_delete_1.outline" d="M979,1763 L997,1763 L995.24,1779.76 C995.09,1781.1 994.1,1782 992.75,1782 L983.25,1782 C981.9,1782 980.91,1781.1 980.76,1779.76 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_delete--icon_delete_2.outline" d="M976,1762.5 L1000,1762.5" fill="none" stroke="#191919" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_delete--icon_delete_3.outline" d="M984,1762 C984,1762 984.18,1758.65 984.5,1758.5 C985.13,1758.21 990.87,1758.21 991.5,1758.5 C991.82,1758.65 992,1762 992,1762" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_delete--icon_delete_4.outline" d="M985,1768 L985,1777" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_delete--icon_delete_5.outline" d="M991,1768 L991,1777" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+	</g>
+</svg>

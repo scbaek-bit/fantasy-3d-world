@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="444 1798 32 32">
+	<title>pp_icons</title>
+	<g id="x1_book">
+		<path id="x1_book--icon_book_1.fill" d="M450,1804 C450,1802.8 450.8,1802 452,1802 L467.5,1802 C469.6,1802 471,1803.4 471,1805.5 L471,1822.5 C471,1824.6 469.6,1826 467.5,1826 L452,1826 C450.8,1826 450,1825.2 450,1824 Z" fill="#c6c2fa"/>
+		<path id="x1_book--icon_book_1.outline" d="M450,1804 C450,1802.8 450.8,1802 452,1802 L467.5,1802 C469.6,1802 471,1803.4 471,1805.5 L471,1822.5 C471,1824.6 469.6,1826 467.5,1826 L452,1826 C450.8,1826 450,1825.2 450,1824 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_book--icon_book_2.fill" d="M450,1821 L471,1821 L471,1824 C471,1825.2 470.2,1826 469,1826 L452,1826 C450.8,1826 450,1825.2 450,1824 Z" fill="#ffffff"/>
+		<path id="x1_book--icon_book_2.outline" d="M450,1821 L471,1821 L471,1824 C471,1825.2 470.2,1826 469,1826 L452,1826 C450.8,1826 450,1825.2 450,1824 Z" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_book--icon_book_3.outline" d="M454,1802.5 L454,1820.5" fill="none" stroke="#191919" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+		<path id="x1_book--icon_book_4.fill" d="M458,1808 C458,1807.4 458.4,1807 459,1807 L466,1807 C466.6,1807 467,1807.4 467,1808 L467,1810 C467,1810.6 466.6,1811 466,1811 L459,1811 C458.4,1811 458,1810.6 458,1810 Z" fill="#ffffff"/>
+		<path id="x1_book--icon_book_4.outline" d="M458,1808 C458,1807.4 458.4,1807 459,1807 L466,1807 C466.6,1807 467,1807.4 467,1808 L467,1810 C467,1810.6 466.6,1811 466,1811 L459,1811 C458.4,1811 458,1810.6 458,1810 Z" fill="none" stroke="#191919" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+	</g>
+</svg>
