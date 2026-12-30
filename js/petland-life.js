@@ -697,12 +697,277 @@ UI.renderMenu = function(){
     '</div></div>';
 };
 
-/* ================================================================ 5) 이벤트 바인딩 (카페 툴바 · 편집 · 상점 · 전체화면) */
+/* ================================================================ 5.5) v117: 카페 메뉴 다이어트 — 인기 3종 → 전투 버프 · 진화 사탕 직결
+   사용자 피드백(#58313) "카페도 메뉴 선택 과하고 창 ㅠㅠ 그리고 왜 팔아야하는지 그리고 그냥 음식 주는것도 의미없고"
+   · 12종 메뉴 보드·설명을 접고, 최상단에 인기 3종 카드만: ①공격 +20% 요리 ②이동/쿨타임 음료 ③진화 사탕 교환
+   · 먹이기/교환이 실제 전투(필드·던전·결투장·서바이벌)에 반영 — 음식이 곧 성장·버프라는 걸 배지 1줄로 즉시 이해 */
+const CT3_MS = 180000;          // 버프 3분
+const CT3_CANDY_COST = 40;      // 손님 팁(코인) 40 → 진화 사탕 +1
+const CT3_ATK_MUL = 1.2;        // 공격 +20%
+const CT3_SPD_MUL = 1.12;       // 이동 +12%
+const CT3_CD_MUL = 0.9;         // 쿨타임 -10%
+const TOP3 = W.cafeTop3 = { open: false, atkOn: false, spdOn: false, html: '' };
+const CT3_ART = {
+  atk: (typeof SHOP_DISH_FB !== 'undefined' && SHOP_DISH_FB.golden) || 'assets/artpack/extras/sandwich.webp',
+  spd: (typeof SHOP_DISH_FB !== 'undefined' && SHOP_DISH_FB.moon) || 'assets/artpack/rig/cream_bowl.webp',
+  candy: 'assets/minigames/v100-extra/item-evo-candy.png'
+};
+function ct3Store(){
+  const g = D.game; if (!g.cafeBuff || typeof g.cafeBuff !== 'object') g.cafeBuff = { atkUntil: 0, spdUntil: 0 };
+  const b = g.cafeBuff;
+  if (typeof b.atkUntil !== 'number' || !isFinite(b.atkUntil)) b.atkUntil = 0;
+  if (typeof b.spdUntil !== 'number' || !isFinite(b.spdUntil)) b.spdUntil = 0;
+  return b;
+}
+W.cafeBuffLeft = function(kind){ try { const b = ct3Store(); return Math.max(0, (b[kind + 'Until'] || 0) - Date.now()); } catch (e) { return 0; } };
+W.cafeBuffOn = function(kind){ return W.cafeBuffLeft(kind) > 0; };
+function ct3Fmt(ms){ const s = Math.max(1, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+function ct3Grant(kind){
+  const b = ct3Store(); const key = kind + 'Until'; const now = Date.now();
+  b[key] = Math.min(now + CT3_MS * 2, Math.max(now, b[key] || 0) + CT3_MS); // 최대 2회분(6분)까지 누적
+  try { D.save && D.save(); } catch (e) {}
+  ct3Tick(true);
+  return b[key] - now;
+}
+/* 이동속도: 필드·던전 플레이어 moveSpeed 에 배율 적용(해제 시 원복) */
+function ct3ApplyMove(on){
+  const ps = [];
+  try { if (W.field && W.field.player) ps.push(W.field.player); } catch (e) {}
+  try { if (W.dungeon && W.dungeon.player) ps.push(W.dungeon.player); } catch (e) {}
+  for (let i = 0; i < ps.length; i++) {
+    const p = ps[i]; if (!p) continue;
+    try {
+      const cur = (typeof p.moveSpeed === 'number' && p.moveSpeed > 0) ? p.moveSpeed : null;
+      if (on) {
+        if (!(p._ct3Base > 0)) p._ct3Base = cur || 7.4;
+        else if (cur && Math.abs(cur - p._ct3Base) > 1e-6 && Math.abs(cur - p._ct3Base * CT3_SPD_MUL) > 1e-6) p._ct3Base = cur; // 장비 교체 등 외부 변경 추종
+        p.moveSpeed = +(p._ct3Base * CT3_SPD_MUL).toFixed(3);
+      } else if (p._ct3Base > 0) { p.moveSpeed = p._ct3Base; delete p._ct3Base; }
+    } catch (e) {}
+  }
+}
+/* 공격 +20%: 최외곽 래퍼로 장착 장비·스킬 래퍼(v95·v105) 계산 뒤에 곱한다 (적재 순서 때문에 지연 설치) */
+function ct3HookHeroGear(){
+  const hg = W.heroGear;
+  if (typeof hg !== 'function' || hg._ct3Buff) return;
+  const wr = function(){
+    const g = hg.apply(this, arguments);
+    try { if (g && typeof g.atk === 'number' && g.atk > 0 && W.cafeBuffOn('atk')) { g.atk = Math.max(1, Math.round(g.atk * CT3_ATK_MUL)); g.ct3AtkBuff = true; } } catch (e) {}
+    return g;
+  };
+  wr._ct3Buff = true; W.heroGear = wr;
+}
+/* 쿨타임 -10%: 스킬 발동 성공 직후 남은 쿨다운을 10% 줄인다 */
+function ct3HookSkills(){
+  try {
+    const hf = W.heroFieldSkill;
+    if (typeof hf === 'function' && !hf._ct3Buff) {
+      const wr = function(){ const r = hf.apply(this, arguments); try { if (r && r.ok && W.cafeBuffOn('spd') && W.field && typeof W.field.skillCd === 'number' && W.field.skillCd > 0) W.field.skillCd = +(W.field.skillCd * CT3_CD_MUL).toFixed(2); } catch (e) {} return r; };
+      wr._ct3Buff = true; W.heroFieldSkill = wr;
+    }
+  } catch (e) {}
+  try {
+    const df = W.dungeonForceSkill;
+    if (typeof df === 'function' && !df._ct3Buff) {
+      const wr = function(){ const r = df.apply(this, arguments); try { if (r && r.ok && W.cafeBuffOn('spd') && W.dungeon && typeof W.dungeon.skillCd === 'number' && W.dungeon.skillCd > 0) W.dungeon.skillCd = +(W.dungeon.skillCd * CT3_CD_MUL).toFixed(2); } catch (e) {} return r; };
+      wr._ct3Buff = true; W.dungeonForceSkill = wr;
+    }
+  } catch (e) {}
+}
+/* 버프 1초 틱 — 만료·이동속도·서바이벌 클래스 배율 반영 + 카페 카드 갱신 */
+function ct3Tick(force){
+  let atk = false, spd = false;
+  try { const b = ct3Store(); const now = Date.now(); atk = (b.atkUntil || 0) > now; spd = (b.spdUntil || 0) > now; if (!atk && b.atkUntil) b.atkUntil = 0; if (!spd && b.spdUntil) b.spdUntil = 0; } catch (e) {}
+  ct3HookHeroGear(); ct3HookSkills();
+  ct3ApplyMove(spd);
+  try {
+    const Sv = W.arcade && W.arcade.sv;
+    if (Sv && Sv.classMod) {
+      if (atk) { if (Sv.classMod._ct3Base == null) Sv.classMod._ct3Base = (typeof Sv.classMod.dmg === 'number' ? Sv.classMod.dmg : 1); Sv.classMod.dmg = Sv.classMod._ct3Base * CT3_ATK_MUL; }
+      else if (Sv.classMod._ct3Base != null) { Sv.classMod.dmg = Sv.classMod._ct3Base; delete Sv.classMod._ct3Base; }
+    }
+  } catch (e) {}
+  const changed = (atk !== TOP3.atkOn) || (spd !== TOP3.spdOn);
+  TOP3.atkOn = atk; TOP3.spdOn = spd;
+  if (force || changed || (D.app && D.app.mode === 'cafe')) ct3Render();
+  return { atk: atk, spd: spd, atkLeft: W.cafeBuffLeft('atk'), spdLeft: W.cafeBuffLeft('spd') };
+}
+/* ---------------- 인기 3종 카드 (카페 최상단) ---------------- */
+function ct3Style(){
+  if (typeof document === 'undefined' || !document.createElement || document.getElementById('ct3Style')) return;
+  const css = [
+    '#cafeTop3{ position:absolute; left:12px; right:12px; top:calc(env(safe-area-inset-top,0px) + 146px); z-index:74; display:none; flex-direction:column; gap:6px; padding:8px 9px 9px; border-radius:18px; background:#FAF8F4; box-shadow:0 6px 18px rgba(24,44,42,.14); pointer-events:auto; }',
+    'body.mode-cafe #cafeTop3{ display:flex; }',
+    'body.cafe-editing #cafeTop3{ display:none !important; }',
+    '#cafeTop3 .ct3-h{ display:flex; align-items:center; gap:6px; min-height:20px; }',
+    '#cafeTop3 .ct3-h > b{ flex:none; font-size:12px; font-weight:800; color:#0F766E; }',
+    '#cafeTop3 .ct3-h > span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; font-weight:600; color:#6E787C; }',
+    '#cafeTop3 .ct3-more{ flex:none; font-size:12px; font-weight:800; color:#0F766E; background:#E6F5F3; border:0; border-radius:999px; padding:4px 9px; min-height:26px; }',
+    '#cafeTop3 .ct3-row{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; }',
+    '#cafeTop3 .ct3-card{ display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 5px 7px; border:0; border-radius:14px; background:#fff; box-shadow:0 2px 6px rgba(24,44,42,.10); color:#232B2E; font-family:inherit; }',
+    '#cafeTop3 .ct3-card.on{ box-shadow:inset 0 0 0 1.6px #0F766E, 0 2px 6px rgba(24,44,42,.12); }',
+    '#cafeTop3 .ct3-card:active{ transform:translateY(1px); }',
+    '#cafeTop3 .ct3-ic{ width:30px; height:30px; object-fit:contain; display:block; }',
+    '#cafeTop3 .ct3-name{ font-size:12px; font-weight:800; color:#232B2E; white-space:nowrap; }',
+    '#cafeTop3 .ct3-badge{ width:100%; min-height:30px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.25; font-weight:700; color:#0F766E; background:#E6F5F3; border-radius:8px; padding:2px 4px; word-break:keep-all; }',
+    '#cafeTop3 .ct3-card.atk .ct3-badge{ color:#B4520A; background:#FFF1E2; }',
+    '#cafeTop3 .ct3-card.candy .ct3-badge{ color:#7A5C00; background:#FFF7DE; }',
+    '#cafeTop3 .ct3-act{ font-size:12px; font-weight:700; color:#6E787C; white-space:nowrap; }',
+    '#cafeTop3 .ct3-card.off .ct3-act{ color:#9AA3A6; }',
+    /* VIP 손님 카드가 떠 있을 때는 아래로 비켜 겹침 0 */
+    '#cafeTop3.vip{ top:calc(env(safe-area-inset-top,0px) + 208px); }',
+    '#cafeUI.cafe-vip-on.cafe-menu-open #cafeMenuBoard{ top:calc(env(safe-area-inset-top,0px) + 376px) !important; }',
+    /* 12종 메뉴 보드 = 하단 보조 섹션(기본 접힘) · 두꺼운 검정 테두리 제거 */
+    '#cafeMenuBoard{ display:none !important; border:0 !important; background:#FAF8F4 !important; box-shadow:0 6px 18px rgba(24,44,42,.14) !important; border-radius:18px !important; top:calc(env(safe-area-inset-top,0px) + 320px) !important; padding:7px 8px !important; }',
+    '#cafeUI.cafe-menu-open #cafeMenuBoard{ display:flex !important; }',
+    '#cafeMenuBoard .cm-item{ width:56px !important; }',
+    '#cafeMenuBoard .cm-item img{ width:44px !important; height:44px !important; filter:none !important; }',
+    '#cafeMenuBoard .cm-item b{ font-size:12px !important; color:#232B2E !important; font-weight:700 !important; }',
+    '@media (orientation:landscape) and (max-height:560px){ #cafeTop3{ top:calc(env(safe-area-inset-top,0px) + 104px); } #cafeTop3 .ct3-ic{ width:24px; height:24px; } #cafeMenuBoard{ top:calc(env(safe-area-inset-top,0px) + 268px) !important; } }'
+  ].join('\n');
+  const st = document.createElement('style'); st.id = 'ct3Style'; st.textContent = css;
+  try { (document.head || document.body).appendChild(st); } catch (e) {}
+}
+function ct3Render(){
+  let el = null; try { el = document.getElementById('cafeTop3'); } catch (e) {}
+  if (!el) return;
+  const g = D.game || {};
+  try {
+    const vip = document.getElementById('cafeVip'); const vipOn = !!(vip && vip.classList && vip.classList.contains('on'));
+    if (el.classList) el.classList.toggle('vip', vipOn);
+    const cf = document.getElementById('cafeUI'); if (cf && cf.classList) cf.classList.toggle('cafe-vip-on', vipOn);
+  } catch (e) {}
+  const atkL = W.cafeBuffLeft('atk'), spdL = W.cafeBuffLeft('spd');
+  const dG = (g.dishes && g.dishes.golden) || 0, dM = (g.dishes && g.dishes.moon) || 0;
+  const coins = g.coins || 0, treats = g.treats || 0;
+  const html = '<div class="ct3-h"><b>오늘의 인기 3</b><span>손님 팁 → 진화 사탕 · 먹이면 바로 전투 버프</span>' +
+    '<button type="button" class="ct3-more" id="cafeTop3More" aria-expanded="' + (TOP3.open ? 'true' : 'false') + '">' + (TOP3.open ? '전체 메뉴 접기 ▴' : '전체 메뉴 보기 ▾') + '</button></div>' +
+    '<div class="ct3-row">' +
+      '<button type="button" class="ct3-card atk' + (atkL > 0 ? ' on' : '') + (dG > 0 ? '' : ' off') + '" data-top3="atk" aria-label="황금버거 먹이기 · 전투 공격 +20% 3분">' +
+        '<img class="ct3-ic" src="' + CT3_ART.atk + '" alt="" draggable="false"><b class="ct3-name">황금버거</b>' +
+        '<span class="ct3-badge">' + (atkL > 0 ? '공격 +20% · ' + ct3Fmt(atkL) + ' 남음' : '전투 공격 +20% · 3분') + '</span>' +
+        '<span class="ct3-act">' + (dG > 0 ? '먹이기 · 보유 ' + dG : '상점에서 구매') + '</span></button>' +
+      '<button type="button" class="ct3-card spd' + (spdL > 0 ? ' on' : '') + (dM > 0 ? '' : ' off') + '" data-top3="spd" aria-label="달빛 수프 먹이기 · 이동 +12% 쿨타임 -10% 3분">' +
+        '<img class="ct3-ic" src="' + CT3_ART.spd + '" alt="" draggable="false"><b class="ct3-name">달빛 수프</b>' +
+        '<span class="ct3-badge">' + (spdL > 0 ? '이동 +12% · ' + ct3Fmt(spdL) + ' 남음' : '이동 +12% · 쿨타임 -10% (3분)') + '</span>' +
+        '<span class="ct3-act">' + (dM > 0 ? '먹이기 · 보유 ' + dM : '상점에서 구매') + '</span></button>' +
+      '<button type="button" class="ct3-card candy' + (coins >= CT3_CANDY_COST ? '' : ' off') + '" data-top3="candy" aria-label="팁으로 진화 사탕 교환">' +
+        '<img class="ct3-ic" src="' + CT3_ART.candy + '" alt="" draggable="false"><b class="ct3-name">진화 사탕</b>' +
+        '<span class="ct3-badge">진화 사탕 +1 (Lv·오라)<br>보유 ' + treats + '</span>' +
+        '<span class="ct3-act">' + (coins >= CT3_CANDY_COST ? '팁 ' + CT3_CANDY_COST + ' → +1' : '팁 부족 (' + coins + '/' + CT3_CANDY_COST + ')') + '</span></button>' +
+    '</div>';
+  if (TOP3.html === html) return;
+  TOP3.html = html; el.innerHTML = html;
+}
+function ct3Mount(){
+  try { ct3Style(); } catch (e) {}
+  let cafe = null, el = null;
+  try { cafe = document.getElementById('cafeUI'); el = document.getElementById('cafeTop3'); } catch (e) {}
+  if (!cafe) return null;
+  if (!el) {
+    el = document.createElement('div'); el.id = 'cafeTop3'; el.className = 'cafe-top3'; el.setAttribute('aria-label', '오늘의 인기 메뉴 3종');
+    const top = cafe.querySelector ? cafe.querySelector('.cafe-top') : null;
+    if (top && top.parentNode) top.parentNode.insertBefore(el, top.nextSibling); else cafe.appendChild(el);
+  }
+  TOP3.html = '';
+  ct3Render();
+  return el;
+}
+W.cafeTop3Mount = ct3Mount;
+W.cafeTop3Toggle = function(open){
+  TOP3.open = (open == null) ? !TOP3.open : !!open;
+  try { const cf = document.getElementById('cafeUI'); if (cf && cf.classList) cf.classList.toggle('cafe-menu-open', TOP3.open); } catch (e) {}
+  TOP3.html = ''; ct3Render();
+  return TOP3.open;
+};
+/* 카드 탭 — ①요리 먹이기(공격 버프) ②음료 먹이기(이동·쿨 버프) ③팁→진화 사탕 */
+W.cafeTop3Act = function(kind){
+  const g = D.game || {};
+  try { Sfx().click && Sfx().click(); } catch (e) {}
+  if (kind === 'atk' || kind === 'spd') {
+    const dish = kind === 'atk' ? 'golden' : 'moon';
+    const uid = UI.cafeTarget || (D.leader() && D.leader().uid);
+    if (!uid || !D.petByUid(uid)) { UI.toast('먼저 광장에서 첫 친구를 만들어요!', 'warn'); return { ok: false, reason: 'nopet' }; }
+    if (((g.dishes && g.dishes[dish]) || 0) <= 0) {
+      UI.toast((dish === 'golden' ? '황금버거' : '달빛 수프') + '가 없어요 — 상점 음식 탭에서 구매!', 'warn');
+      try { W.openShop('dish'); } catch (e) {}
+      return { ok: false, reason: 'empty', dish: dish };
+    }
+    return UI.feedClick(dish);
+  }
+  if (kind === 'candy') {
+    if ((g.coins || 0) < CT3_CANDY_COST) { UI.toast('팁이 부족해요 — 손님에게 메뉴를 서빙해 팁을 모아요!', 'warn'); return { ok: false, reason: 'coins' }; }
+    g.coins -= CT3_CANDY_COST; g.treats = (g.treats || 0) + 1;
+    try { D.save(); } catch (e) {}
+    try { UI.refreshHud && UI.refreshHud(); } catch (e) {}
+    try { Sfx().coin && Sfx().coin(); } catch (e) {}
+    UI.toast('진화 사탕 +1! 도감에서 펫에게 주면 Lv·오라가 자라요.', 'good');
+    TOP3.html = ''; ct3Render();
+    return { ok: true, treats: g.treats, coins: g.coins };
+  }
+  return { ok: false, reason: 'kind' };
+};
+W.cafeTop3State = function(){
+  return { open: !!TOP3.open, atk: W.cafeBuffOn('atk'), spd: W.cafeBuffOn('spd'), atkLeft: W.cafeBuffLeft('atk'), spdLeft: W.cafeBuffLeft('spd'),
+    candyCost: CT3_CANDY_COST, treats: (D.game && D.game.treats) || 0, coins: (D.game && D.game.coins) || 0, html: TOP3.html };
+};
+/* 먹이기 → 실제 전투 버프 부여 (기존 경로·기존 기능 그대로 유지) */
+try {
+  const _cf = W.cafeFeed;
+  if (typeof _cf === 'function' && !_cf._ct3Buff) {
+    const wr = function(uid, dishId){
+      const r = _cf.apply(this, arguments);
+      try {
+        if (r && r.ok) {
+          if (dishId === 'golden') { const left = ct3Grant('atk'); UI.toast('전투 공격 +20% · ' + Math.round(left / 60000) + '분! (황금버거)', 'good'); }
+          else if (dishId === 'moon') { const left = ct3Grant('spd'); UI.toast('이동 +12% · 쿨타임 -10% · ' + Math.round(left / 60000) + '분! (달빛 수프)', 'good'); }
+          TOP3.html = ''; ct3Render();
+        }
+      } catch (e) {}
+      return r;
+    };
+    wr._ct3Buff = true; W.cafeFeed = wr;
+  }
+} catch (e) {}
+/* 결투장 펫 공격력에도 적용 — D.petAtk 는 이 파일 이후 petland-v96-core.js 에서 다시 래핑되므로,
+   로드 완료 후(부팅 타이밍) 최외곽에 한 번 더 설치해 v96 컬러·티어 배율 계산 뒤에 버프를 곱한다 */
+try {
+  const _pa = D.petAtk;
+  if (typeof _pa === 'function' && !_pa._ct3Buff) {
+    const wr = function(ent){ let v = _pa.apply(this, arguments); try { if (typeof v === 'number' && v > 0 && W.cafeBuffOn('atk')) v = Math.max(1, Math.round(v * CT3_ATK_MUL)); } catch (e) {} return v; };
+    wr._ct3Buff = true; D.petAtk = wr;
+  }
+} catch (e) {}
+/* v96-core 적재 후 재래핑 — 캔버스/폰트 프리로드나 부팅 흐름에서 petAtk 가 교체돼도 최외곽 유지 */
+try { if (typeof document !== 'undefined' && document.createElement && document.addEventListener) { const _domReady = () => { try { const pa = D.petAtk; if (typeof pa === 'function' && !pa._ct3Buff) { const wr2 = function(ent){ let v = pa.apply(this, arguments); try { if (typeof v === 'number' && v > 0 && W.cafeBuffOn('atk')) v = Math.max(1, Math.round(v * CT3_ATK_MUL)); } catch (e) {} return v; }; wr2._ct3Buff = true; D.petAtk = wr2; } } catch (e) {} }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _domReady, { once: true }); else setTimeout(_domReady, 0); } } catch (e) {}
+/* 서바이벌 진입 직후 버프 배율 반영 */
+try {
+  const _as = W.arcadeStart;
+  if (typeof _as === 'function' && !_as._ct3Buff) {
+    const wr = function(){ const r = _as.apply(this, arguments); try { ct3Tick(true); } catch (e) {} return r; };
+    wr._ct3Buff = true; W.arcadeStart = wr;
+  }
+} catch (e) {}
+/* 카페 입장 시 카드 재장착 */
+try {
+  const _ai = W.cafeAIInit;
+  if (typeof _ai === 'function' && !_ai._ct3Buff) {
+    const wr = function(){ const r = _ai.apply(this, arguments); try { ct3Mount(); ct3Tick(true); } catch (e) {} return r; };
+    wr._ct3Buff = true; W.cafeAIInit = wr;
+  }
+} catch (e) {}
+try { ct3Mount(); } catch (e) {}
+try { if (typeof setInterval === 'function') setInterval(function(){ try { ct3Tick(false); } catch (e) {} }, 1000); } catch (e) {}
+
+/* ================================================================ 6) 이벤트 바인딩 (카페 툴바 · 편집 · 상점 · 전체화면) */
 W.bindLife = function(){
   W.bindShop(); bindCafeInput();
+  try { ct3Mount(); } catch (e) {}
   document.addEventListener('fullscreenchange', () => { if (D.UI.renderMenu && $('#menuModal') && $('#menuModal').classList.contains('open')) D.UI.renderMenu(); });
   document.addEventListener('click', (e) => {
     const t = e.target;
+    if (t.closest('#cafeTop3More')) { W.cafeTop3Toggle(); return; }
+    const ct3 = t.closest('[data-top3]'); if (ct3) { W.cafeTop3Act(ct3.getAttribute('data-top3')); return; }
     if (t.closest('#cafeShopBtn')) { try { Sfx().click && Sfx().click(); } catch (er) {} W.openShop('all'); return; }
     if (t.closest('#cafeEditBtn')) { if (AI.edit) { W.cafeEditExit(); } else { W.cafeEditEnter(); UI.toast('꾸미기 모드 · 가구를 탭해 선택하고 드래그해 옮기세요!', 'good'); } return; }
     if (t.closest('#cafeFoodBtn')) { const b = $('.cafe-bottom'); if (b) b.classList.toggle('open'); return; }
