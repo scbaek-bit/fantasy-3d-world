@@ -173,7 +173,7 @@ const V117_M3_CSS = [
   '  will-change: transform, opacity; transform-origin: 50% 50%;',
   '  animation: m3ComboStickerV117 .76s cubic-bezier(.25,1.4,.4,1) both !important;',
   '}',
-  V117_M3_SEL + ' .m3-combo-pop .m3-cp-main { font-size: 16px !important; font-weight: 900 !important; line-height: 1 !important; letter-spacing: 0 !important; color: #FFFFFF !important; text-shadow: 0 1.5px 0 rgba(90,16,30,.55) !important; -webkit-text-stroke: 0 !important; }',
+  V117_M3_SEL + ' .m3-combo-pop .m3-cp-main { font-size: 16px !important; font-weight: 900 !important; line-height: 1 !important; letter-spacing: .06em !important; color: #FFFFFF !important; text-shadow: 0 1.5px 0 rgba(90,16,30,.55) !important; -webkit-text-stroke: 0 !important; }',
   V117_M3_SEL + ' .m3-combo-pop .m3-cp-main i { font-style: normal !important; color: #FFE066 !important; }',
   V117_M3_SEL + ' .m3-combo-pop .m3-cp-sub { font-size: 11px !important; font-weight: 900 !important; line-height: 1 !important; color: #1E5B52 !important; background: #FCFAF7 !important; border-radius: 999px !important; padding: 3px 7px !important; text-shadow: none !important; }',
   V117_M3_SEL + ' .m3-combo-pop.c3 .m3-cp-main { font-size: 18px !important; }',

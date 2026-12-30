@@ -606,6 +606,19 @@ function rushGrowCol(p){
   const r = Math.round(c[0]), g = Math.round(c[1]), b = Math.round(c[2]);
   return { r: r, g: g, b: b, hex: (r << 16) | (g << 8) | b, css: 'rgb(' + r + ',' + g + ',' + b + ')' };
 }
+/* v123(#60153): 게이트 숫자·라벨도 글자별 자간(+0.08em) 수동 배치 + 외곽선 슬림 — '×2'·'+5' 글자끼리 뭉개짐 0 */
+function rushTrackedText(x, txt, cx, cy, fs, strokeW, strokeCol, fill, track){
+  const arr = (typeof Array.from === 'function') ? Array.from(String(txt)) : String(txt).split('');
+  const gap = fs * (track == null ? 0.08 : track), ws = []; let total = 0, i;
+  for (i = 0; i < arr.length; i++) { const w = x.measureText(arr[i]).width; ws.push(w); total += w + (i < arr.length - 1 ? gap : 0); }
+  let ax = cx - total / 2; const xs = [];
+  for (i = 0; i < arr.length; i++) { xs.push(ax); ax += ws[i] + gap; }
+  const ta = x.textAlign; x.textAlign = 'left';
+  if (strokeW > 0) { x.lineWidth = strokeW; x.strokeStyle = strokeCol; for (i = 0; i < arr.length; i++) x.strokeText(arr[i], xs[i], cy); }
+  if (fill != null) { x.fillStyle = fill; for (i = 0; i < arr.length; i++) x.fillText(arr[i], xs[i], cy); }
+  x.textAlign = ta;
+  return total;
+}
 /* v99(#55578): 게이트 카드 → 투명 에너지 벽 위 발광 숫자판(512×576 유지 · 배경 투명 · 흰 숫자 + 진한 외곽선 + 네온 글로우) */
 function rushGateDraw(x, W0, H0, kind, val, wid, opt){
   opt = opt || {}; const K = W0 / 160; /* 512×576 = 160×184 × 3.2 */
@@ -617,12 +630,10 @@ function rushGateDraw(x, W0, H0, kind, val, wid, opt){
     rg.addColorStop(0, 'rgba(255,244,190,0.72)'); rg.addColorStop(0.5, 'rgba(255,196,58,0.34)'); rg.addColorStop(1, 'rgba(255,150,0,0)');
     x.fillStyle = rg; x.fillRect(0, 0, W0, H0);
     x.font = "900 " + Math.round(34 * K) + "px 'Jalnan', 'Fredoka', sans-serif";
-    x.lineWidth = 14 * K; x.strokeStyle = 'rgba(58,34,8,.95)'; x.strokeText('무기!', W0 / 2, 40 * K);
-    x.fillStyle = '#fff6c8'; x.fillText('무기!', W0 / 2, 40 * K);
+    rushTrackedText(x, '무기!', W0 / 2, 40 * K, 34 * K, 9 * K, 'rgba(58,34,8,.95)', '#fff6c8', 0.06);
     const nfs = Math.round((wp.ko && wp.ko.length >= 5 ? 20 : 24) * K);
     x.font = "900 " + nfs + "px 'Jalnan', 'Fredoka', sans-serif";
-    x.lineWidth = 11 * K; x.strokeStyle = 'rgba(58,34,8,.95)'; x.strokeText(wp.ko, W0 / 2, 158 * K);
-    x.fillStyle = '#ffffff'; x.fillText(wp.ko, W0 / 2, 158 * K);
+    rushTrackedText(x, wp.ko, W0 / 2, 158 * K, nfs, 7 * K, 'rgba(58,34,8,.95)', '#ffffff', 0.06);
     if (wp.art) {
       const rec = rushArtRec(wp.art);
       const drawArt = function(){
@@ -665,10 +676,10 @@ function rushGateDraw(x, W0, H0, kind, val, wid, opt){
   /* v111(#43659): 게이트 숫자(+5/-3/×2) 가독성 — 숫자 뒤에 짙은 남색 후광을 깔아 밝은 하늘·석재·몬스터 위에서도 또렷 */
   { const dg = x.createRadialGradient(W0 / 2, ty, fs * 0.15, W0 / 2, ty, W0 * 0.52); dg.addColorStop(0, 'rgba(4,12,34,.58)'); dg.addColorStop(0.58, 'rgba(4,12,34,.30)'); dg.addColorStop(1, 'rgba(4,12,34,0)'); x.fillStyle = dg; x.fillRect(0, ty - H0 * 0.36, W0, H0 * 0.72); }
   x.save(); x.shadowColor = grow ? gcol.css : (isMul ? '#ffe066' : (good ? '#7fd8ff' : '#ff6a50')); x.shadowBlur = 26 * K;
-  x.lineWidth = 20 * K; x.strokeStyle = 'rgba(4,12,34,.96)'; x.strokeText(txt, W0 / 2, ty); x.restore();
-  x.lineWidth = 11 * K; x.strokeStyle = 'rgba(4,12,34,.96)'; x.strokeText(txt, W0 / 2, ty);
+  rushTrackedText(x, txt, W0 / 2, ty, fs, 16 * K, 'rgba(4,12,34,.96)', null, 0.09); x.restore();
+  rushTrackedText(x, txt, W0 / 2, ty, fs, 9 * K, 'rgba(4,12,34,.96)', null, 0.09);
   const fg = x.createLinearGradient(0, ty - fs * 0.5, 0, ty + fs * 0.5); fg.addColorStop(0, '#ffffff'); fg.addColorStop(0.58, '#ffffff'); fg.addColorStop(1, grow ? (gk > 0.5 ? '#dff3ff' : '#fff0d8') : (flipped ? '#fff0a8' : '#dbeeff'));
-  x.fillStyle = fg; x.fillText(txt, W0 / 2, ty);
+  x.fillStyle = fg; rushTrackedText(x, txt, W0 / 2, ty, fs, 0, null, fg, 0.09);
   if (grow) {
     const cw = W0 - 52 * K; const cfrac = gk;
     x.fillStyle = 'rgba(10,8,24,.74)'; x.fillRect(26 * K, H0 - 48 * K, cw, 20 * K);

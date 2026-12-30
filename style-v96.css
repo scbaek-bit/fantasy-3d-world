@@ -491,14 +491,14 @@ body.mode-arcade #arcadePlay { background:#1F4FA8; }
 /* ================================================================ 적 · 보스 HP 바 오버레이 */
 .v96-hpbars { position:fixed; inset:0; pointer-events:none; z-index:95; display:none; }
 .v96-hpbar { position:absolute; left:0; top:0; display:flex; flex-direction:column; align-items:center; gap:1px; will-change:transform; }
-.v96-hpbar .hb-name { font-family:'Jalnan','Jua',sans-serif; font-size:12px; color:#FFF3B0; -webkit-text-stroke:3px #1A1C20; paint-order:stroke fill; white-space:nowrap; line-height:1; }
+.v96-hpbar .hb-name { font-family:'Jalnan','Jua',sans-serif; font-size:12px; color:#FFF3B0; -webkit-text-stroke:1.8px #1A1C20; paint-order:stroke fill; white-space:nowrap; line-height:1; letter-spacing:.04em; }
 .v96-hpbar .hb-track { position:relative; width:38px; height:7px; background:#1A1C20; border:2px solid #1A1C20; border-radius:999px; overflow:hidden; box-shadow:0 1px 0 rgba(0,0,0,.4); }
 .v96-hpbar .hb-track i { display:block; height:100%; background:linear-gradient(90deg,#3DAD4A,#8FF0A0 60%,#FFC83D); border-radius:999px; transition:width .12s linear; }
 .v96-hpbar.elite .hb-track { width:52px; height:9px; }
 .v96-hpbar.elite .hb-track i { background:linear-gradient(90deg,#FF8000,#FFC83D); }
 .v96-hpbar.boss .hb-track { width:96px; height:12px; border-width:3px; box-shadow:0 0 10px rgba(255,61,156,.8), 0 2px 0 #1A1C20; }
 .v96-hpbar.boss .hb-track i { background:linear-gradient(90deg,#E8232E,#FF8000 55%,#FFC83D); }
-.v96-hpbar.boss .hb-name { font-size:14px; color:#fff; -webkit-text-stroke:4px #1A1C20; }
+.v96-hpbar.boss .hb-name { font-size:14px; color:#fff; -webkit-text-stroke:2.2px #1A1C20; }
 .v96-hpbar.boss .hb-track em { position:absolute; left:50%; top:-1px; bottom:-1px; width:2px; background:#fff; opacity:.85; }
 .v96-hpbar.low .hb-track { animation:v96HpPulse .45s ease-in-out infinite alternate; }
 @keyframes v96HpPulse { from{box-shadow:0 0 0 rgba(232,35,46,0)} to{box-shadow:0 0 12px 2px rgba(232,35,46,.95)} }

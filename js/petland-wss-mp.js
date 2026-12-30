@@ -15,7 +15,7 @@
    · 브로커 순서(?v=117): Coreflux 443(primary) → Shiftr 443 → EMQX 8084 → HiveMQ 8884 — 전 기기가 같은 1순위 브로커에서 만난다
    · 레인(LANES) 여러 개를 동시에 구독하는 확장도 지원 — 받은 메시지는 mid 로 중복 제거(de-dupe)
    · window.CPL_WSS_MP.status() 로 실시간 상태 노출, #mpStatus · #v103PubPill 배지 "공용 N번 · M/8명"
-   ※ index.html 한 줄 추가로 활성화 : <script src="js/petland-wss-mp.js?v=122"></script> (petland-v105.js 뒤)
+   ※ index.html 한 줄 추가로 활성화 : <script src="js/petland-wss-mp.js?v=123"></script> (petland-v105.js 뒤)
 */
 (function(){
 'use strict';

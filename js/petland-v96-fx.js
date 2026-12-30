@@ -77,9 +77,16 @@ function ensureLoop(){
       const _px = Math.max(48 + _tw / 2, Math.min(window.innerWidth - 48 - _tw / 2, tx.x));
       const _py = Math.max(44, tx.y - u * 46);
       ctx.translate(_px, _py); ctx.scale(pop, pop); ctx.rotate(tx.rot || 0);
-      ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(5, _fs * 0.26); ctx.strokeStyle = '#241407'; ctx.strokeText(tx.text, 0, 0);
+      /* v123(#60153): Canvas 팝업 글씨 자간 +0.07em 수동 배치 + 외곽선 슬림화(.26em→.18em) — 글자끼리 겹침 0 */
+      var _t = String(tx.text), _n = _t.length, _gap = _fs * 0.07, _cw = [], _xs = [], _ws = 0, _i;
+      for (_i = 0; _i < _n; _i++) { var _w = ctx.measureText(_t.charAt(_i)).width; _cw.push(_w); _ws += _w + (_i < _n - 1 ? _gap : 0); }
+      var _cx0 = -_ws / 2; ctx.textAlign = 'left';
+      for (_i = 0; _i < _n; _i++) { _xs.push(_cx0); _cx0 += _cw[_i] + _gap; }
+      ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3.5, _fs * 0.18); ctx.strokeStyle = '#241407';
+      for (_i = 0; _i < _n; _i++) ctx.strokeText(_t.charAt(_i), _xs[_i], 0);
       ctx.shadowColor = 'rgba(10,12,8,.42)'; ctx.shadowBlur = Math.max(3, _fs * 0.16); ctx.shadowOffsetY = Math.max(2, _fs * 0.09);
-      ctx.fillStyle = tx.color || '#FFC83D'; ctx.fillText(tx.text, 0, 0);
+      ctx.fillStyle = tx.color || '#FFC83D';
+      for (_i = 0; _i < _n; _i++) ctx.fillText(_t.charAt(_i), _xs[_i], 0);
       ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
       ctx.restore();
     }

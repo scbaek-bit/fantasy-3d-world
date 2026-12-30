@@ -20,7 +20,7 @@
         CPL_HAPTICS?.play('loot' | 'victory') · CPL_POP?.show(...) · CPL.UI.toast 안전 옵셔널 연동
 
    【index.html 1줄 통합】 (petland-v110.js 다음 줄)
-     <script src="js/petland-retention.js?v=122"></script>
+     <script src="js/petland-retention.js?v=123"></script>
 
    【이벤트 연결 예시 — 호출만 하면 진행도·레드닷이 자동】
      몬스터 처치      → CPL_RETENTION.track('monsterKill', 1)
