@@ -1,6 +1,5 @@
 /* v117 오락실 허브 · S자 단계 지도 — Node(jsdom) 검증 */
-/* 실행: node tests/v117-hub-roadmap.test.js  (jsdom 필요 — NODE_PATH 로 공유 node_modules 지정)
-   검증: 허브 기본 접힘·상단 1행·[플레이]+[지도] 1쌍 · 5게임 테마 소품 1:1(실파일) · S자 지도 노드/소품 겹침 0 · v114-wire 공존 */
+/* 실행: node tests/v117-hub-roadmap.test.js  (jsdom 필요 — CPL_TEST_NODE_MODULES 또는 공유 node_modules) */
 process.env.NODE_PATH = process.env.CPL_TEST_NODE_MODULES || '/workspace/.tools/test/node_modules';
 require('module').Module._initPaths();
 const fs = require('fs');
@@ -167,7 +166,7 @@ tg.click(); ok(!rows[1].classList.contains('open') && tg.getAttribute('aria-expa
 const st = doc.getElementById('v117HubStyle'); ok(!!st && /v98-toprow/.test(st.textContent) && /v98-map-btn/.test(st.textContent), 'v117 hub style injected');
 ok(/grid-template-columns:minmax\(0,1fr\) 76px/.test(st.textContent), 'act row is a side-by-side [플레이][지도] pair (no stacked column)');
 ok(!/\.v98-act\{[^}]*flex-direction:column/.test(st.textContent), 'no stacked (2층) action column in v117 css');
-ok(/\.v98-play\{[^}]*height:44px/.test(st.textContent) && /\.v98-map-btn\{[^}]*height:44px/.test(st.textContent), 'play/map same 44px height in one row');
+ok(/\.v98-play\{[^}]*height:42px/.test(st.textContent) && /\.v98-map-btn\{[^}]*height:42px/.test(st.textContent), 'play/map same 42px height in one row');
 ok(/\.v117-die\{/.test(st.textContent), 'dice icon style present');
 /* api */
 const apiHub = V98.api.hub(); eq(apiHub.count, 5, 'V98.api.hub count'); eq(apiHub.topRow.join('|'), '주사위 파크|랭킹', 'api hub topRow');
