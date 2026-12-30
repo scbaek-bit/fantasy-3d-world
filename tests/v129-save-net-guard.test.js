@@ -36,9 +36,16 @@ function makeStore(seed) {
   };
   return store;
 }
+/* v136: 리텐션 테스트 시계 고정 — 실제 날짜(2026-12-31 이후)에 따라 미션 롤·출석 판정이 바뀌지 않도록 기준일 고정 */
+const RET_NOW = Date.UTC(2026, 11, 30, 3, 0, 0); /* 2026-12-30 12:00 KST */
+function fixedDate(ms) {
+  function VmDate(...a) { return a.length ? new Date(...a) : new Date(ms); }
+  VmDate.now = () => ms; VmDate.UTC = Date.UTC; VmDate.parse = Date.parse; VmDate.prototype = Date.prototype;
+  return VmDate;
+}
 function loadRetention(store) {
   const sandbox = {
-    console, localStorage: store,
+    console, localStorage: store, Date: fixedDate(RET_NOW),
     setTimeout() { return 1; }, clearTimeout() { },
     addEventListener() { }, removeEventListener() { }
   };
@@ -284,17 +291,17 @@ function loadAudio(opts) {
     ok('claimedEpisodes 상한 20', cur5.comeback.claimedEpisodes.length === 20, cur5.comeback.claimedEpisodes.length);
 
     // 1-g) 데이터 덮어쓰기/초기화 사고 방지 — 저장 실패(quota) 시 원본 보존 · 예외 0
-    const goodRaw = JSON.stringify({ v: 1, attendance: { streak: 3, lastClaimDate: '2026-12-30', totalClaims: 3, cycle: 1 }, createdAt: 100, lastSeenAt: Date.now() - 1000 });
+    const goodRaw = JSON.stringify({ v: 1, attendance: { streak: 3, lastClaimDate: '2026-12-30', totalClaims: 3, cycle: 1 }, createdAt: 100, lastSeenAt: RET_NOW - 1000 });
     const st6 = makeStore({ 'cpl-retention-v1': goodRaw });
     st6._throwSet = true;
     const r6 = loadRetention(st6);
-    const b6 = r6.api.begin(Date.now(), true);
-    const t6 = r6.api.track('monsterKill', 3, Date.now());
-    const cl6 = r6.api.claimAttendance(Date.now());
+    const b6 = r6.api.begin(RET_NOW, true);
+    const t6 = r6.api.track('monsterKill', 3, RET_NOW);
+    const cl6 = r6.api.claimAttendance(RET_NOW);
     ok('저장 실패(quota) 중에도 예외 0 · API 정상 응답', !r6.err && b6 && typeof t6.changed === 'number' && cl6 && typeof cl6.ok === 'boolean', { t: t6 && t6.changed, cl: cl6 && cl6.reason });
     ok('저장 실패 시 기존 저장 원문 무손상(덮어쓰기 0)', st6._map['cpl-retention-v1'] === goodRaw);
     st6._throwSet = false;
-    const okSave = r6.api.touch(Date.now() + 1000);
+    const okSave = r6.api.touch(RET_NOW + 1000);
     ok('저장 복구 후 정상 저장', okSave && JSON.parse(st6._map['cpl-retention-v1']).attendance.streak === 3);
 
     // 1-h) localStorage 접근 자체가 예외를 던져도 예외 0
@@ -310,19 +317,19 @@ function loadAudio(opts) {
     ok("리텐션은 게임 SAVE_KEY('cube-pet-land-v37-save')를 읽지도 쓰지도 않음", !touchedKeys.has('cube-pet-land-v37-save'), [...touchedKeys]);
 
     // 1-j) 기기 시계 되돌림 가드 — lastSeenAt 을 뒤로 당기지 않음
-    const futureT = Date.now() + 10 * 24 * 3600 * 1000;
+    const futureT = RET_NOW + 10 * 24 * 3600 * 1000;
     const st8 = makeStore({ 'cpl-retention-v1': JSON.stringify({ v: 1, createdAt: 100, lastSeenAt: futureT, lastActiveDate: '2027-01-09', attendance: { streak: 1, lastClaimDate: '2027-01-09', totalClaims: 1, cycle: 1 } }) });
     const r8 = loadRetention(st8);
-    r8.api.begin(Date.now(), false);
+    r8.api.begin(RET_NOW, false);
     const cur8 = r8.api._inspect();
     ok('시계 되돌림 시 lastSeenAt·lastActiveDate 유지(기록 유실 0)', cur8.lastSeenAt === futureT && cur8.lastActiveDate === '2027-01-09', { lastSeenAt: cur8.lastSeenAt === futureT, lastActiveDate: cur8.lastActiveDate });
-    const attState8 = r8.api.attendanceState(Date.now());
+    const attState8 = r8.api.attendanceState(RET_NOW);
     ok('시계 되돌림 중 출석 수령 불가(rollback 잠금)', attState8.rollback === true && attState8.claimable === false, { rollback: attState8.rollback, claimable: attState8.claimable });
 
     // 1-k) 정상 세이브 → 정상 복원 왕복
     const st9 = makeStore({});
     const r9 = loadRetention(st9);
-    const now9 = Date.now();
+    const now9 = RET_NOW;
     r9.api.claimAttendance(now9, { silent: true });
     r9.api.track('monsterKill', 5, now9);
     const cur9 = r9.api._inspect();
