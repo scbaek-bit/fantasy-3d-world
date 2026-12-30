@@ -1,0 +1,1203 @@
+{
+ "schema": "fantasy3d.chibi-icon-pack/v1",
+ "pack": "FREE 48 Chibi Weapons & Armor Icons",
+ "packVersion": "1.1",
+ "author": "Antahonist",
+ "source": "https://antahonist.itch.io/48-chibi-weapons-armor-icons",
+ "sourceZip": "48-chibi-weapons-armor-icons.zip",
+ "sourceZipBytes": 13097531,
+ "sourceZipSha256": "b06b1512980f3ca7939057d1a5bf8f6763f0858451190ac0363cd64326e4bdb7",
+ "downloadedAt": "2026-12-30",
+ "license": {
+  "commercialUse": true,
+  "modify": true,
+  "attributionRequired": false,
+  "redistributeAssetsAsFiles": false,
+  "summary": "개인·상업 프로젝트 무제한 사용/수정 가능, 출처 표기 의무 없음. 에셋 파일 자체의 재배포·재판매·타 팩 포함은 금지.",
+  "licenseFile": "LICENSE-antahonist.txt"
+ },
+ "style": "flat vector chibi — bold clean outlines, saturated colors, simple cel-shaded cartoon shading; square transparent PNG",
+ "sizes": {
+  "128": "48/48 (all icons)",
+  "256": "3 representative icons only: sword, round_shield, magic_staff"
+ },
+ "counts": {
+  "total": 48,
+  "melee": 16,
+  "ranged_magic": 16,
+  "armor": 16,
+  "files128": 48,
+  "files256": 3
+ },
+ "categories": {
+  "melee": "근접 무기",
+  "ranged_magic": "원거리·마법 무기",
+  "armor": "방어구·방패"
+ },
+ "icons": [
+  {
+   "id": "sword",
+   "ko": "검",
+   "en": "Sword",
+   "category": "melee",
+   "file128": "128/sword.png",
+   "bytes128": 13495,
+   "file256": "256/sword.png",
+   "bytes256": 42233,
+   "roles": [
+    "본게임 공격(전사)",
+    "결투장 공격",
+    "상점 한손검"
+   ]
+  },
+  {
+   "id": "longsword",
+   "ko": "롱소드",
+   "en": "Longsword",
+   "category": "melee",
+   "file128": "128/longsword.png",
+   "bytes128": 11454,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "양손 대검",
+    "흑기사 공격"
+   ]
+  },
+  {
+   "id": "dagger",
+   "ko": "단검",
+   "en": "Dagger",
+   "category": "melee",
+   "file128": "128/dagger.png",
+   "bytes128": 11727,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "로그·뱀파이어 공격"
+   ]
+  },
+  {
+   "id": "axe",
+   "ko": "손도끼",
+   "en": "Axe",
+   "category": "melee",
+   "file128": "128/axe.png",
+   "bytes128": 10414,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "버서커 초반 공격"
+   ]
+  },
+  {
+   "id": "battle_axe",
+   "ko": "배틀액스",
+   "en": "Battle Axe",
+   "category": "melee",
+   "file128": "128/battle_axe.png",
+   "bytes128": 14790,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "버서커 공격·회전 베기"
+   ]
+  },
+  {
+   "id": "mace",
+   "ko": "메이스",
+   "en": "Mace",
+   "category": "melee",
+   "file128": "128/mace.png",
+   "bytes128": 11251,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "둔기 무기",
+    "성기사 후보"
+   ]
+  },
+  {
+   "id": "warhammer",
+   "ko": "대전망치",
+   "en": "Warhammer",
+   "category": "melee",
+   "file128": "128/warhammer.png",
+   "bytes128": 14206,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "성기사 공격·심판의 빛"
+   ]
+  },
+  {
+   "id": "spear",
+   "ko": "창",
+   "en": "Spear",
+   "category": "melee",
+   "file128": "128/spear.png",
+   "bytes128": 6395,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "창 계열 무기",
+    "결투장 돌진 대체 후보"
+   ]
+  },
+  {
+   "id": "halberd",
+   "ko": "할버드",
+   "en": "Halberd",
+   "category": "melee",
+   "file128": "128/halberd.png",
+   "bytes128": 10367,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "양손 미늘창"
+   ]
+  },
+  {
+   "id": "rapier",
+   "ko": "레이피어",
+   "en": "Rapier",
+   "category": "melee",
+   "file128": "128/rapier.png",
+   "bytes128": 7674,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "날렵한 한손검"
+   ]
+  },
+  {
+   "id": "scimitar",
+   "ko": "시미터",
+   "en": "Scimitar",
+   "category": "melee",
+   "file128": "128/scimitar.png",
+   "bytes128": 10545,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "곡도 무기"
+   ]
+  },
+  {
+   "id": "katana",
+   "ko": "카타나",
+   "en": "Katana",
+   "category": "melee",
+   "file128": "128/katana.png",
+   "bytes128": 8373,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "닌자 공격·필살"
+   ]
+  },
+  {
+   "id": "war_pick",
+   "ko": "전쟁 곡괭이",
+   "en": "War Pick",
+   "category": "melee",
+   "file128": "128/war_pick.png",
+   "bytes128": 14327,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "관통 도구·무기"
+   ]
+  },
+  {
+   "id": "flail",
+   "ko": "플레일",
+   "en": "Flail",
+   "category": "melee",
+   "file128": "128/flail.png",
+   "bytes128": 12601,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "도리깨 중량 무기"
+   ]
+  },
+  {
+   "id": "war_scythe",
+   "ko": "대낫",
+   "en": "War Scythe",
+   "category": "melee",
+   "file128": "128/war_scythe.png",
+   "bytes128": 9298,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "사신·암흑 계열"
+   ]
+  },
+  {
+   "id": "dual_daggers",
+   "ko": "쌍단검",
+   "en": "Dual Daggers",
+   "category": "melee",
+   "file128": "128/dual_daggers.png",
+   "bytes128": 17426,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "로그·그림자 연격",
+    "닌자 수리검 폭풍"
+   ]
+  },
+  {
+   "id": "bow",
+   "ko": "활",
+   "en": "Bow",
+   "category": "ranged_magic",
+   "file128": "128/bow.png",
+   "bytes128": 12334,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "궁수 클래스 아이콘"
+   ]
+  },
+  {
+   "id": "crossbow",
+   "ko": "석궁",
+   "en": "Crossbow",
+   "category": "ranged_magic",
+   "file128": "128/crossbow.png",
+   "bytes128": 20821,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "궁수 공격"
+   ]
+  },
+  {
+   "id": "longbow",
+   "ko": "장궁",
+   "en": "Longbow",
+   "category": "ranged_magic",
+   "file128": "128/longbow.png",
+   "bytes128": 12794,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "궁수 장비 후보"
+   ]
+  },
+  {
+   "id": "quiver_of_arrows",
+   "ko": "화살통",
+   "en": "Quiver of Arrows",
+   "category": "ranged_magic",
+   "file128": "128/quiver_of_arrows.png",
+   "bytes128": 19276,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "궁수 스킬(화살 폭풍)"
+   ]
+  },
+  {
+   "id": "throwing_knife",
+   "ko": "투척 단검",
+   "en": "Throwing Knife",
+   "category": "ranged_magic",
+   "file128": "128/throwing_knife.png",
+   "bytes128": 5440,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "닌자·로그 투척 스킬"
+   ]
+  },
+  {
+   "id": "sling",
+   "ko": "슬링",
+   "en": "Sling",
+   "category": "ranged_magic",
+   "file128": "128/sling.png",
+   "bytes128": 14520,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "돌팔매 원거리 무기"
+   ]
+  },
+  {
+   "id": "magic_wand",
+   "ko": "마법 완드",
+   "en": "Magic Wand",
+   "category": "ranged_magic",
+   "file128": "128/magic_wand.png",
+   "bytes128": 4956,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "마법사·마녀·드루이드·사제 공격"
+   ]
+  },
+  {
+   "id": "magic_staff",
+   "ko": "마법 스태프",
+   "en": "Magic Staff",
+   "category": "ranged_magic",
+   "file128": "128/magic_staff.png",
+   "bytes128": 10053,
+   "file256": "256/magic_staff.png",
+   "bytes256": 31977,
+   "roles": [
+    "마법사 공격(대표)",
+    "드루이드 스킬"
+   ]
+  },
+  {
+   "id": "spell_tome",
+   "ko": "마법서",
+   "en": "Spell Tome",
+   "category": "ranged_magic",
+   "file128": "128/spell_tome.png",
+   "bytes128": 24267,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "마법 스킬",
+    "사제 축복",
+    "도감 책 대체 후보"
+   ]
+  },
+  {
+   "id": "crystal_orb",
+   "ko": "수정구",
+   "en": "Crystal Orb",
+   "category": "ranged_magic",
+   "file128": "128/crystal_orb.png",
+   "bytes128": 23563,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "마녀 스킬",
+    "결투장 기술 대체 후보"
+   ]
+  },
+  {
+   "id": "fire_staff",
+   "ko": "화염 지팡이",
+   "en": "Fire Staff",
+   "category": "ranged_magic",
+   "file128": "128/fire_staff.png",
+   "bytes128": 14609,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "불 속성 스킬(유성 낙하 등)"
+   ]
+  },
+  {
+   "id": "ice_wand",
+   "ko": "얼음 완드",
+   "en": "Ice Wand",
+   "category": "ranged_magic",
+   "file128": "128/ice_wand.png",
+   "bytes128": 10503,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "얼음 속성 스킬"
+   ]
+  },
+  {
+   "id": "lightning_rod",
+   "ko": "번개 막대",
+   "en": "Lightning Rod",
+   "category": "ranged_magic",
+   "file128": "128/lightning_rod.png",
+   "bytes128": 14095,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "번개 속성 스킬",
+    "결투장 기술(기술!)"
+   ]
+  },
+  {
+   "id": "boomerang",
+   "ko": "부메랑",
+   "en": "Boomerang",
+   "category": "ranged_magic",
+   "file128": "128/boomerang.png",
+   "bytes128": 14373,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "투척 무기"
+   ]
+  },
+  {
+   "id": "javelin",
+   "ko": "투창",
+   "en": "Javelin",
+   "category": "ranged_magic",
+   "file128": "128/javelin.png",
+   "bytes128": 8052,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "결투장 돌진(돌진!)"
+   ]
+  },
+  {
+   "id": "blowgun",
+   "ko": "대롱",
+   "en": "Blowgun",
+   "category": "ranged_magic",
+   "file128": "128/blowgun.png",
+   "bytes128": 11921,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "독·원거리 무기"
+   ]
+  },
+  {
+   "id": "round_shield",
+   "ko": "원형 방패",
+   "en": "Round Shield",
+   "category": "armor",
+   "file128": "128/round_shield.png",
+   "bytes128": 26606,
+   "file256": "256/round_shield.png",
+   "bytes256": 87226,
+   "roles": [
+    "방패 강타(전사 스킬)",
+    "방어·파링"
+   ]
+  },
+  {
+   "id": "kite_shield",
+   "ko": "카이트 방패",
+   "en": "Kite Shield",
+   "category": "armor",
+   "file128": "128/kite_shield.png",
+   "bytes128": 21795,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "성기사 방패"
+   ]
+  },
+  {
+   "id": "tower_shield",
+   "ko": "타워 방패",
+   "en": "Tower Shield",
+   "category": "armor",
+   "file128": "128/tower_shield.png",
+   "bytes128": 18264,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "탱커 방패"
+   ]
+  },
+  {
+   "id": "knight_helmet",
+   "ko": "기사 투구",
+   "en": "Knight Helmet",
+   "category": "armor",
+   "file128": "128/knight_helmet.png",
+   "bytes128": 25547,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "기사 장비·투구"
+   ]
+  },
+  {
+   "id": "winged_helmet",
+   "ko": "날개 투구",
+   "en": "Winged Helmet",
+   "category": "armor",
+   "file128": "128/winged_helmet.png",
+   "bytes128": 25118,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "본게임 점프 버튼 후보",
+    "신속 장비"
+   ]
+  },
+  {
+   "id": "guard_helmet",
+   "ko": "경비 투구",
+   "en": "Guard Helmet",
+   "category": "armor",
+   "file128": "128/guard_helmet.png",
+   "bytes128": 22157,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "투구 장비"
+   ]
+  },
+  {
+   "id": "chest_plate_armor",
+   "ko": "판금 갑옷",
+   "en": "Chest Plate Armor",
+   "category": "armor",
+   "file128": "128/chest_plate_armor.png",
+   "bytes128": 27931,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "방어구·상점"
+   ]
+  },
+  {
+   "id": "leather_armor",
+   "ko": "가죽 갑옷",
+   "en": "Leather Armor",
+   "category": "armor",
+   "file128": "128/leather_armor.png",
+   "bytes128": 21885,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "방어구·상점"
+   ]
+  },
+  {
+   "id": "gauntlets",
+   "ko": "강철 장갑",
+   "en": "Gauntlets",
+   "category": "armor",
+   "file128": "128/gauntlets.png",
+   "bytes128": 25774,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "장갑 장비"
+   ]
+  },
+  {
+   "id": "armored_boots",
+   "ko": "강철 부츠",
+   "en": "Armored Boots",
+   "category": "armor",
+   "file128": "128/armored_boots.png",
+   "bytes128": 23789,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "본게임 회피 버튼",
+    "결투장 회피(회피!)"
+   ]
+  },
+  {
+   "id": "cloak",
+   "ko": "망토",
+   "en": "Cloak",
+   "category": "armor",
+   "file128": "128/cloak.png",
+   "bytes128": 22425,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "은신·방어 외형"
+   ]
+  },
+  {
+   "id": "cape",
+   "ko": "케이프",
+   "en": "Cape",
+   "category": "armor",
+   "file128": "128/cape.png",
+   "bytes128": 14652,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "꾸미기·외형"
+   ]
+  },
+  {
+   "id": "belt",
+   "ko": "벨트",
+   "en": "Belt",
+   "category": "armor",
+   "file128": "128/belt.png",
+   "bytes128": 17010,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "허리 장비"
+   ]
+  },
+  {
+   "id": "magic_ring",
+   "ko": "마법 반지",
+   "en": "Magic Ring",
+   "category": "armor",
+   "file128": "128/magic_ring.png",
+   "bytes128": 18933,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "반지 액세서리"
+   ]
+  },
+  {
+   "id": "amulet",
+   "ko": "부적 목걸이",
+   "en": "Amulet",
+   "category": "armor",
+   "file128": "128/amulet.png",
+   "bytes128": 16514,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "부적(charm) 대체 후보"
+   ]
+  },
+  {
+   "id": "bracers",
+   "ko": "팔보호대",
+   "en": "Bracers",
+   "category": "armor",
+   "file128": "128/bracers.png",
+   "bytes128": 20441,
+   "file256": null,
+   "bytes256": null,
+   "roles": [
+    "팔 장비"
+   ]
+  }
+ ],
+ "gameSlots": [
+  {
+   "slot": "hud.btnAttack — 본게임 공격 버튼 (#btnAttack)",
+   "current": "클래스별 D.COMBAT_ART[cls].attack (js/petland-v92.js:271) — starter-iron-sword.webp 등",
+   "chibiByClass": {
+    "knight": "sword",
+    "barbarian": "battle_axe",
+    "mage": "magic_staff",
+    "rogue": "dual_daggers",
+    "ranger": "crossbow",
+    "paladin": "warhammer",
+    "ninja": "katana",
+    "witch": "magic_wand",
+    "blackknight": "longsword",
+    "vampire": "dagger",
+    "druid": "magic_staff",
+    "cleric": "magic_wand"
+   }
+  },
+  {
+   "slot": "hud.btnSkill — 본게임 스킬 버튼 (#btnSkill)",
+   "current": "클래스별 D.COMBAT_ART[cls].skill (shield-bash/bolt-volley/meteor.webp 등) + v105 KIND_ICON(dash/nova/volley/heal)",
+   "chibiByClass": {
+    "knight": "round_shield",
+    "barbarian": "battle_axe",
+    "mage": "fire_staff",
+    "rogue": "dual_daggers",
+    "ranger": "quiver_of_arrows",
+    "paladin": "warhammer",
+    "ninja": "throwing_knife",
+    "witch": "crystal_orb",
+    "blackknight": "longsword",
+    "vampire": "dagger",
+    "druid": "magic_staff",
+    "cleric": "spell_tome"
+   },
+   "chibiByKind": {
+    "nova": "round_shield",
+    "dash": "armored_boots",
+    "volley": "quiver_of_arrows",
+    "heal": null
+   },
+   "missing": "heal(치유 스킬) → healing_potion.webp 자리, 팩에 물약 없음"
+  },
+  {
+   "slot": "hud.btnDodge — 본게임 회피 버튼 (#btnDodge)",
+   "current": "assets/ui/combat/dodge.webp",
+   "chibi": "armored_boots",
+   "alt": [
+    "cloak"
+   ]
+  },
+  {
+   "slot": "hud.btnJump — 본게임 점프 버튼 (#btnJump)",
+   "current": "assets/ui/combat/jump.webp",
+   "chibi": "winged_helmet",
+   "alt": [
+    "cape"
+   ]
+  },
+  {
+   "slot": "hud.btnContext — 상황 동작 버튼 (#btnContext, \"간식 주기\")",
+   "current": "텍스트 라벨만",
+   "chibi": null,
+   "missing": "snack(펫 간식)"
+  },
+  {
+   "slot": "arena.arenaAttack — 결투장 공격! (#arenaAttack)",
+   "current": "assets/items/p1/starter-iron-sword.webp",
+   "chibi": "sword"
+  },
+  {
+   "slot": "arena.arenaSkill — 결투장 기술! (#arenaSkill)",
+   "current": "assets/artpack/boosters-a/lightning_orb.webp",
+   "chibi": "lightning_rod",
+   "alt": [
+    "crystal_orb",
+    "spell_tome"
+   ]
+  },
+  {
+   "slot": "arena.arenaDash — 결투장 회피! (#arenaDash)",
+   "current": "assets/ui/combat/dodge.webp",
+   "chibi": "armored_boots"
+  },
+  {
+   "slot": "arena.arenaHeal — 결투장 간식 회복 (#arenaHeal)",
+   "current": "assets/artpack/boosters-a/healing_potion.webp",
+   "chibi": null,
+   "missing": "potion(회복 물약)"
+  },
+  {
+   "slot": "arena.arenaSwap — 결투장 교체 (#arenaSwap)",
+   "current": "assets/artpack/boosters-a/puzzle_swap.webp",
+   "chibi": null,
+   "missing": "swap(교체 화살표)"
+  },
+  {
+   "slot": "arena.arenaRush — 결투장 응원 돌진! (#arenaRush)",
+   "current": "assets/ui/combat/bolt-volley.webp",
+   "chibi": "javelin",
+   "alt": [
+    "spear",
+    "quiver_of_arrows"
+   ]
+  },
+  {
+   "slot": "hero.classIcon — 모험가 12클래스 선택/표시 (D.HERO_CLASSES[cls].icon)",
+   "current": "GIcons 단색 SVG id: sword/axe/staff/dagger/bow (js/petland-hero.js:11-15)",
+   "chibiByClass": {
+    "knight": "sword",
+    "barbarian": "battle_axe",
+    "mage": "magic_staff",
+    "rogue": "dual_daggers",
+    "ranger": "bow",
+    "paladin": "warhammer",
+    "ninja": "katana",
+    "witch": "magic_wand",
+    "blackknight": "longsword",
+    "vampire": "dagger",
+    "druid": "magic_staff",
+    "cleric": "spell_tome"
+   }
+  },
+  {
+   "slot": "equip.weapon — 상점/장비 무기 아이콘 후보",
+   "current": "assets/items/p1/*.webp · assets/artpack/survival-aqua/*.webp",
+   "chibiPool": [
+    "sword",
+    "longsword",
+    "dagger",
+    "axe",
+    "battle_axe",
+    "mace",
+    "warhammer",
+    "spear",
+    "halberd",
+    "rapier",
+    "scimitar",
+    "katana",
+    "war_pick",
+    "flail",
+    "war_scythe",
+    "dual_daggers",
+    "bow",
+    "crossbow",
+    "longbow",
+    "quiver_of_arrows",
+    "throwing_knife",
+    "sling",
+    "magic_wand",
+    "magic_staff",
+    "spell_tome",
+    "crystal_orb",
+    "fire_staff",
+    "ice_wand",
+    "lightning_rod",
+    "boomerang",
+    "javelin",
+    "blowgun"
+   ]
+  },
+  {
+   "slot": "equip.armor — 상점/장비 방어구 아이콘 후보",
+   "current": "assets/items/p1/*.webp",
+   "chibiPool": [
+    "round_shield",
+    "kite_shield",
+    "tower_shield",
+    "knight_helmet",
+    "winged_helmet",
+    "guard_helmet",
+    "chest_plate_armor",
+    "leather_armor",
+    "gauntlets",
+    "armored_boots",
+    "cloak",
+    "cape",
+    "belt",
+    "magic_ring",
+    "amulet",
+    "bracers"
+   ]
+  },
+  {
+   "slot": "skill.element — 속성 스킬 아이콘 (불/얼음/번개/마법)",
+   "current": "GIcons fire/ice/lightning/orb (단색 선 SVG, 영구 규칙상 사용 축소)",
+   "chibiPool": [
+    "fire_staff",
+    "ice_wand",
+    "lightning_rod",
+    "crystal_orb",
+    "spell_tome"
+   ]
+  },
+  {
+   "slot": "hud.unifiedButtons — 통합 액션 버튼 (u-atk / u-skill / u-dodge / u-jump)",
+   "current": "assets/ui/unified/u-atk.png · u-skill.png · u-dodge.png · u-jump.png (v120+ 통합 PNG 버튼)",
+   "chibi": "sword / round_shield / armored_boots / winged_helmet",
+   "note": "기존 통합 PNG 버튼과 경쟁 — 교체 시 CSS 1:1 대조 + 실기기 확인 필요 (이번 브랜치는 JS/CSS 무수정)"
+  }
+ ],
+ "missingFromPack": [
+  {
+   "id": "potion",
+   "ko": "회복 물약",
+   "suggestedFile": "potion.png",
+   "usage": "결투장 간식 회복 #arenaHeal, 치유 스킬 KIND_ICON.heal, REWARD_META.potions, 던전 물약 드롭, 가방 퀵슬롯 v105Qpotion — 현재 assets/artpack/boosters-a/healing_potion.webp · assets/minigames/v100-extra/item-hp-potion.png"
+  },
+  {
+   "id": "mp_potion",
+   "ko": "기력/마나 물약",
+   "suggestedFile": "mp_potion.png",
+   "usage": "REWARD/상점 item-mp-potion.png (js/petland-v100.js:91, petland-v105.js:282) — 현재 assets/minigames/v100-extra/item-mp-potion.png"
+  },
+  {
+   "id": "snack",
+   "ko": "펫 간식",
+   "suggestedFile": "snack.png",
+   "usage": "본게임 #btnContext \"간식 주기\", REWARD_META.snacks, 오락실 보드 2칸, 카페/펫 먹이 — 현재 assets/artpack/suika/snack.webp"
+  },
+  {
+   "id": "barrier_shield",
+   "ko": "보호막/배리어",
+   "suggestedFile": "barrier_shield.png",
+   "usage": "REWARD_META.charms 수호 부적, ASSET.shield(함정 방패), GRANT_ORDER.shields — 현재 assets/artpack/boosters-a/shield_bubble.webp (팩의 방패 3종은 금속 방패라 대체 불가)"
+  },
+  {
+   "id": "arcade_ticket",
+   "ko": "오락실 티켓",
+   "suggestedFile": "arcade_ticket.png",
+   "usage": "REWARD_META.arcadeTickets, 오락실 입장권, 가방 — 현재 assets/minigames/v100-extra/item-arcade-ticket.png"
+  },
+  {
+   "id": "gacha_ticket",
+   "ko": "뽑기권",
+   "suggestedFile": "gacha_ticket.png",
+   "usage": "REWARD_META.gachaTickets, 오락실 보드 7칸, 뽑기 — 현재 assets/artpack/boosters-a/star_ticket.webp"
+  },
+  {
+   "id": "gem",
+   "ko": "보석",
+   "suggestedFile": "gem.png",
+   "usage": "REWARD_META.gems, 7일 출석 보상, 상점 — 현재 assets/minigames/v100-extra/item-gem-pack.png"
+  },
+  {
+   "id": "coin",
+   "ko": "코인",
+   "suggestedFile": "coin.png",
+   "usage": "재화바 코인, REWARD_META.coins, 오락실 보드 1칸, 상점 가격표 — 현재 assets/minigames/v100-extra/item-coin-bag.png"
+  },
+  {
+   "id": "egg",
+   "ko": "펫 알",
+   "suggestedFile": "egg.png",
+   "usage": "REWARD_META.egg, 5일 출석, 3D 아쿠아 알 8종(u-aqua-egg*.webp)과 구분되는 펫 부화 알 — 현재 assets/minigames/v100-extra/item-pet-egg.png"
+  },
+  {
+   "id": "evo_candy",
+   "ko": "진화 사탕",
+   "suggestedFile": "evo_candy.png",
+   "usage": "REWARD_META.treats, 오락실 보상 p1 \"진화 사탕 ×5\", 진화 — 현재 assets/minigames/v100-extra/item-evo-candy.png"
+  },
+  {
+   "id": "gold_evo_candy",
+   "ko": "황금 진화 사탕",
+   "suggestedFile": "gold_evo_candy.png",
+   "usage": "REWARD_META.evoGold, 7일 출석, 오락실 보상 — 현재 assets/minigames/v100-extra/item-gold-evo-candy.png"
+  },
+  {
+   "id": "trophy",
+   "ko": "트로피",
+   "suggestedFile": "trophy.png",
+   "usage": "결투장 우승/결과 엠블럼, 랭킹, 하단 메뉴 결투장 — 현재 assets/artpack/milestones/grand_trophy.webp · GIcons trophy"
+  },
+  {
+   "id": "paw",
+   "ko": "펫 발바닥",
+   "suggestedFile": "paw.png",
+   "usage": "펫 메뉴/도감 목록/펫 레벨 표시 — 현재 GIcons paw(단색 SVG)"
+  },
+  {
+   "id": "codex_book",
+   "ko": "도감 책",
+   "suggestedFile": "codex_book.png",
+   "usage": "도감 탭·도감 카드 (팩의 spell_tome은 주문서라 별도 구분 추천) — 현재 assets/ui/hud-icons/hud-codex-128.webp · GIcons codex"
+  },
+  {
+   "id": "cafe_burger",
+   "ko": "카페 황금버거",
+   "suggestedFile": "cafe_burger.png",
+   "usage": "카페 주문/메뉴 UI — 현재 2D 아이콘 없음(3D GLB assets/cook/food_burger.glb만 존재)"
+  },
+  {
+   "id": "cafe_spicy_grill",
+   "ko": "카페 매운 구이",
+   "suggestedFile": "cafe_spicy_grill.png",
+   "usage": "카페 주문/메뉴 UI — 현재 2D 아이콘 없음(assets/cook/food_stew.glb만 존재)"
+  },
+  {
+   "id": "cafe_moon_soup",
+   "ko": "카페 달빛 수프",
+   "suggestedFile": "cafe_moon_soup.png",
+   "usage": "카페 주문/메뉴 UI — 현재 2D 아이콘 없음(assets/cook/stew_bowl.glb만 존재)"
+  },
+  {
+   "id": "dice",
+   "ko": "주사위",
+   "suggestedFile": "dice.png",
+   "usage": "오락실 보드 주사위(현재 CSS cssDie만), 주사위 보너스·구매(DICE_BUY_COST) — 현재 2D 아이콘 없음"
+  },
+  {
+   "id": "swap",
+   "ko": "교체",
+   "suggestedFile": "swap.png",
+   "usage": "결투장 교체! #arenaSwap — 현재 assets/artpack/boosters-a/puzzle_swap.webp"
+  },
+  {
+   "id": "heart_hp",
+   "ko": "체력(하트)",
+   "suggestedFile": "heart_hp.png",
+   "usage": "HUD HP 바·회복 표시 — 현재 GIcons heart(단색 SVG) · survival-aqua/heart.webp"
+  },
+  {
+   "id": "star_xp",
+   "ko": "경험치 별",
+   "suggestedFile": "star_xp.png",
+   "usage": "경험치/레벨업·미션 별 — 현재 GIcons star(단색 SVG) · assets/artpack/suika/star.webp"
+  }
+ ],
+ "optionalMissing": [
+  {
+   "id": "upgrade_stone",
+   "ko": "강화 주문서/스톤",
+   "currentAsset": "assets/minigames/v100-extra/item-upgrade-stone.png"
+  },
+  {
+   "id": "gold_key",
+   "ko": "황금 열쇠",
+   "currentAsset": "assets/minigames/v100-extra/item-gold-key.png"
+  },
+  {
+   "id": "treasure_map",
+   "ko": "보물지도",
+   "currentAsset": "assets/minigames/v100-extra/item-treasure-map.png"
+  },
+  {
+   "id": "class_change_ticket",
+   "ko": "클래스 변경권",
+   "currentAsset": "assets/minigames/v100-extra/item-ticket-class.png"
+  },
+  {
+   "id": "name_change_ticket",
+   "ko": "닉네임 변경권",
+   "currentAsset": "assets/minigames/v100-extra/item-ticket-name.png"
+  }
+ ],
+ "customIcons": {
+  "count": 12,
+  "source": "AI-generated custom set (images CLI) in the exact style of this 48-icon pack, 2026-12-30, ?v=123 parallel",
+  "style": "flat vector chibi — bold clean black outlines, bright saturated colors, simple 2-tone cel-shading + 1 glossy highlight; 128x128 RGBA transparent PNG, content max dim 108px (84%) centered, corner alpha 0",
+  "sizes": {
+   "128": "12/12 (all custom icons)"
+  },
+  "files": "128/<id>.png",
+  "contactSheet": "downloads/v123-chibi-custom12-grid.png",
+  "items": [
+   {
+    "id": "potion",
+    "ko": "회복 물약",
+    "en": "Ruby Healing Potion",
+    "category": "custom",
+    "file128": "128/potion.png",
+    "bytes128": 15351,
+    "roles": [
+     "결투장 간식 회복 #arenaHeal",
+     "치유 스킬 KIND_ICON.heal",
+     "REWARD_META.potions",
+     "던전 물약 드롭"
+    ]
+   },
+   {
+    "id": "mp_potion",
+    "ko": "마나 물약",
+    "en": "Sapphire Mana Potion",
+    "category": "custom",
+    "file128": "128/mp_potion.png",
+    "bytes128": 14845,
+    "roles": [
+     "REWARD/상점 마나 물약",
+     "기력 회복"
+    ]
+   },
+   {
+    "id": "snack",
+    "ko": "펫 간식",
+    "en": "Pet Bone Biscuit Snack",
+    "category": "custom",
+    "file128": "128/snack.png",
+    "bytes128": 10734,
+    "roles": [
+     "본게임 #btnContext '간식 주기'",
+     "REWARD_META.snacks",
+     "오락실 보드 2칸",
+     "카페/펫 먹이"
+    ]
+   },
+   {
+    "id": "barrier_shield",
+    "ko": "마법 보호막",
+    "en": "Magic Barrier Shield Bubble",
+    "category": "custom",
+    "file128": "128/barrier_shield.png",
+    "bytes128": 18947,
+    "roles": [
+     "REWARD_META.charms 수호 부적",
+     "ASSET.shield(함정 방패)",
+     "GRANT_ORDER.shields"
+    ]
+   },
+   {
+    "id": "arcade_ticket",
+    "ko": "오락실 티켓",
+    "en": "Arcade Admission Ticket",
+    "category": "custom",
+    "file128": "128/arcade_ticket.png",
+    "bytes128": 15460,
+    "roles": [
+     "REWARD_META.arcadeTickets",
+     "오락실 입장권",
+     "가방"
+    ]
+   },
+   {
+    "id": "gacha_ticket",
+    "ko": "뽑기권",
+    "en": "Gacha Ticket",
+    "category": "custom",
+    "file128": "128/gacha_ticket.png",
+    "bytes128": 15596,
+    "roles": [
+     "REWARD_META.gachaTickets",
+     "오락실 보드 7칸",
+     "뽑기"
+    ]
+   },
+   {
+    "id": "gem",
+    "ko": "보석",
+    "en": "Cut Diamond Gem",
+    "category": "custom",
+    "file128": "128/gem.png",
+    "bytes128": 15133,
+    "roles": [
+     "REWARD_META.gems",
+     "7일 출석 보상",
+     "상점"
+    ]
+   },
+   {
+    "id": "coin",
+    "ko": "코인",
+    "en": "Gold Star Coin",
+    "category": "custom",
+    "file128": "128/coin.png",
+    "bytes128": 21740,
+    "roles": [
+     "재화바 코인",
+     "REWARD_META.coins",
+     "오락실 보드 1칸",
+     "상점 가격표"
+    ]
+   },
+   {
+    "id": "egg",
+    "ko": "펫 알",
+    "en": "Spotted Pet Egg",
+    "category": "custom",
+    "file128": "128/egg.png",
+    "bytes128": 13519,
+    "roles": [
+     "REWARD_META.egg",
+     "5일 출석",
+     "펫 부화 알"
+    ]
+   },
+   {
+    "id": "evo_candy",
+    "ko": "진화 사탕",
+    "en": "Rainbow Swirl Evolution Candy",
+    "category": "custom",
+    "file128": "128/evo_candy.png",
+    "bytes128": 13657,
+    "roles": [
+     "REWARD_META.treats",
+     "오락실 보상 p1 '진화 사탕 ×5'",
+     "진화"
+    ]
+   },
+   {
+    "id": "trophy",
+    "ko": "트로피",
+    "en": "Golden Winner Trophy",
+    "category": "custom",
+    "file128": "128/trophy.png",
+    "bytes128": 16414,
+    "roles": [
+     "결투장 우승/결과 엠블럼",
+     "랭킹",
+     "하단 메뉴 결투장"
+    ]
+   },
+   {
+    "id": "paw",
+    "ko": "펫 발바닥",
+    "en": "Cute Paw Jelly",
+    "category": "custom",
+    "file128": "128/paw.png",
+    "bytes128": 19546,
+    "roles": [
+     "펫 메뉴/도감 목록",
+     "펫 레벨 표시"
+    ]
+   }
+  ]
+ }
+}
