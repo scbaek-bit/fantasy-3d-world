@@ -53,6 +53,8 @@ html body:is(.mode-field,.mode-dungeon) #hudTR .v9-iconbtn .hot-badge {
   border-radius: 999px !important; border: 0 !important; box-shadow: none !important;
   background: var(--u118-teal) !important; color: #FFFFFF !important;
 }
+/* 우상단 도구 7버튼 — 인접 버튼 최소 8px 간격 (44px 셀 + 8px 갭) */
+html body:is(.mode-field,.mode-dungeon) #hudTR .v9-tr-tools { gap: 8px !important; }
 /* 대표 펫 링도 같은 다크 60% 1톤 */
 html body:is(.mode-field,.mode-dungeon) #hudTR #petRing.v9-petring {
   background: rgba(10, 16, 24, .60) !important; background-image: none !important;
