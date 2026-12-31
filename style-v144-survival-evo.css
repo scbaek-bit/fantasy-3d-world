@@ -413,7 +413,7 @@ html body #svDraft#svDraft #svDraftCards .sv-card {
   background: #F3EFE8 !important; background-image: none !important;
   border: 1.5px solid rgba(16, 147, 134, .16) !important;
 }
-html body #svDraft#svDraft #svDraftCards .sv-card:first-child { background: #E9F6F3 !important; box-shadow: inset 0 0 0 2px #109386 !important; }
+/* v160(#68163): 첫 카드만 미리 활성(:first-child) 표시하던 규칙 제거 — 3장 전부 동등한 기본 상태(탭할 때만 :active 강조) */
 html body #svDraft#svDraft #svDraftCards .sv-card.k-evo { background: #FFF3D1 !important; box-shadow: inset 0 0 0 2px #F0A22A !important; }
 /* 타입 배지 (order -1 · 맨 위) — 높이 22 고정 */
 html body #svDraft#svDraft #svDraftCards .sv-card em {
@@ -521,3 +521,67 @@ html body #arcadeResult#arcadeResult .res-card.survival .v96-unified .vu-chip.ex
 html body #arcadeResult#arcadeResult .res-card.survival .v96-unified .vu-chip > i img { display: block !important; width: 22px !important; height: 22px !important; object-fit: contain !important; }
 html body #arcadeResult#arcadeResult .res-card.survival .v96-unified .vu-chip b { min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; line-height: 1.25 !important; }
 html body #arcadeResult#arcadeResult .res-card.survival .v96-unified .vu-chip > span { display: block !important; margin: 0 !important; line-height: 1.2 !important; }
+
+/* ================================================================ v160 (#44188·#44190·#44192·#44194·#68163)
+   ① LEVEL UP! 가독성 — 크림 카드(#F3EFE8) 위에 다크 고딕 규칙(vs-classic 흰 글씨·연금 헤더)이 침범해 글씨가 사라지던 문제 → 고대비 잉크색
+   ② 첫 카드(:first-child) 미리 활성 제거 — 3장 전부 동등한 기본 상태, 누를 때(:active)만 강조
+   ③ 카드 하단 두꺼운 검정 줄(box-shadow 4px) → 얇은 라인
+   ④ #svDraft 터치 수신(.arc-hud pointer-events:none 상속 차단 — 터치가 캔버스로 빠져 조합식 목록이 스크롤되지 않던 원인)
+   ⑤ 조합식 펼침(svf-open) — #svDraftEvo 박스 내부만 스크롤 · 모달 전체는 잠금(overscroll-behavior:contain) → 하단 칩 충돌·안드로이드 바운스 0 */
+
+/* ④ 터치 수신 — 레벨업 모달은 화면 전체를 덮으므로 터치를 직접 받는다 */
+html body #svDraft#svDraft { pointer-events: auto !important; }
+
+/* ①②③ 카드 3장 — 동등한 기본 상태 · 고대비 잉크 · 얇은 라인 */
+html body #svDraft#svDraft #svDraftCards .sv-card,
+html body #svDraft#svDraft #svDraftCards .sv-card:first-child {
+  background: #F3EFE8 !important; background-image: none !important;
+  border: 1px solid rgba(42, 33, 24, .16) !important;
+  box-shadow: 0 1px 0 rgba(42, 33, 24, .20), inset 0 1px 0 rgba(255, 255, 255, .78) !important;
+}
+html body #svDraft#svDraft #svDraftCards .sv-card.k-evo {
+  background: #FFF3D1 !important; background-image: none !important;
+  border-color: rgba(240, 162, 42, .55) !important;
+  box-shadow: inset 0 0 0 2px #F0A22A, 0 1px 0 rgba(42, 33, 24, .20) !important;
+}
+html body #svDraft#svDraft #svDraftCards .sv-card:active {
+  background: #FFF7DE !important;
+  box-shadow: inset 0 0 0 2px #0F8A7C, 0 1px 0 rgba(42, 33, 24, .20) !important;
+  transform: scale(.975) !important;
+}
+html body #svDraft#svDraft #svDraftCards .sv-card b { color: #2A2118 !important; text-shadow: none !important; }
+html body #svDraft#svDraft #svDraftCards .sv-card > span:not(.svc-ico) { color: #4A3B2C !important; }
+html body #svDraft#svDraft #svDraftCards .sv-card em { text-shadow: none !important; }
+html body #svDraft#svDraft #svDraftCards .sv-card.k-pup em { background: #5A3FB8 !important; color: #FFFFFF !important; }
+html body #svDraft#svDraft #svDraftCards .sv-card.k-wup em,
+html body #svDraft#svDraft #svDraftCards .sv-card.k-wnew em { background: #D8B15B !important; color: #2A1B00 !important; }
+/* 카드 수치 칩 라벨·연산자 — 크림 카드 위 4.5:1 이상 */
+html body #svDraft#svDraft #svDraftCards .sv-card .svc-stat .svc-k { color: #1F544E !important; }
+html body #svDraft#svDraft #svDraftCards .sv-card .svc-evo .svc-op { color: #4B2FA8 !important; }
+
+/* ① 진화 조합식 헤더 — 연한 노랑/연보라(1.3:1) → 딥틸·다크브론즈 잉크 */
+html body #svDraft#svDraft #svDraftEvo .svf-head span { color: #0F5C55 !important; }
+html body #svDraft#svDraft #svDraftEvo .svf-head em { color: #6B4C12 !important; }
+html body #svDraft#svDraft #svDraftEvo .svf-more { color: #F2D58A !important; background: #2A2148 !important; }
+/* 접힌 조합식 칩 연산자 */
+html body #svDraft#svDraft #svDraftEvo .svf-chip i { color: #3F4C50 !important; }
+/* 펼친 상세 목록 — 본문/설명/보유 배지 */
+html body #svDraft#svDraft #svDraftEvo .svf-row b { color: #232B2E !important; }
+html body #svDraft#svDraft #svDraftEvo .svf-row b em { color: #0F5C55 !important; }
+html body #svDraft#svDraft #svDraftEvo .svf-row small,
+html body #svDraft#svDraft #svDraftEvo .svf-row i { color: #3F4C50 !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-ol { color: #445155 !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-ol.on { color: #0B6E65 !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-ol.evo { color: #6A3A00 !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-ready { color: #5A2600 !important; }
+
+/* ⑤ 조합식 펼침 — #svDraftEvo 단일 스크롤 박스(내부 터치 스크롤) · 모달 전체 스크롤 잠금(바운스·칩 충돌 0) */
+html body #svDraft#svDraft.svf-open { overflow-y: hidden !important; overscroll-behavior: none !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo {
+  overflow-y: auto !important; overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch !important; touch-action: pan-y !important; overscroll-behavior: contain !important;
+  pointer-events: auto !important;
+}
+html body #svDraft#svDraft.svf-open #svDraftEvo#svDraftEvo { min-height: 0 !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-detail { pointer-events: auto !important; }
+html body #svDraft#svDraft.svf-open #svDraftMore { display: none !important; }

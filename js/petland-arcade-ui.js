@@ -130,11 +130,40 @@ function evoStrip(){
   const rows = list.map(e => '<div class="svf-row" data-evo-row="' + e.wid + '"><span class="svf-icons">' + svImg(e.wid, 'svf-ic') + '<i>+</i>' + svImg(e.pid, 'svf-ic') + '<i>=</i>' + svImg(e.wid, 'svf-ic ev', true) + '</span><span class="svf-txt"><b>' + esc(e.ko) + ' + ' + esc(e.pko) + ' = <em>' + esc(e.name) + '</em></b><small>' + esc(e.desc) + '</small></span></div>').join('');
   return '<div class="svf-head"><span>진화 조합식</span><em>무기 Lv.3 + 짝꿍 Lv.2</em><button type="button" class="svf-more" aria-expanded="false">더보기 ▾</button></div><div class="svf-grid">' + chips + '</div><div class="svf-detail" hidden>' + rows + '</div>';
 }
+/* v160(#44188·#44190·#44192): LEVEL UP! 조합식 더보기 — 박스(#svDraftEvo) 안에서만 터치 스크롤되고
+   모달 전체(#svDraft)는 넘치지 않게 맞춘다. 펼침 중에는 하단 '▼ 아래로 스크롤' 칩을 내리고, 펼칠 때 스크롤을 맨 위로. */
+AUI.svSyncDraftEvoLayout = function(resetScroll){
+  try {
+    const draft = document.getElementById('svDraft'), evo = document.getElementById('svDraftEvo'); if (!draft || !evo) return null;
+    const detail = evo.querySelector('.svf-detail'); const open = !!(detail && !detail.hasAttribute('hidden'));
+    const hint = document.getElementById('svDraftMore');
+    if (!open) {
+      draft.classList.remove('svf-open'); evo.style.removeProperty('max-height'); evo.style.removeProperty('height');
+      draft.classList.remove('has-more'); if (hint) hint.classList.remove('on');
+      return { open: false };
+    }
+    draft.classList.add('svf-open');
+    if (hint) hint.classList.remove('on');
+    draft.classList.remove('has-more');
+    evo.style.removeProperty('max-height');
+    /* 펴진 상태에서 모달 안에 남는 높이 = 모달 - (머리말 + 카드 3장 + 여백) — 그 안에서 evo 가 스크롤된다 */
+    const cs = getComputedStyle(draft);
+    const padT = parseFloat(cs.paddingTop) || 0, padB = parseFloat(cs.paddingBottom) || 0;
+    const head = draft.querySelector('.svd-head'), cards = document.getElementById('svDraftCards');
+    const used = (head ? head.offsetHeight : 0) + (cards ? cards.offsetHeight : 0) + padT + padB + 18;
+    const avail = Math.max(120, Math.floor(draft.clientHeight - used));
+    const half = Math.ceil(draft.clientHeight * 0.5);
+    evo.style.setProperty('max-height', Math.min(avail, half) + 'px', 'important');
+    if (resetScroll) { try { evo.scrollTop = 0; } catch (e) {} }
+    return { open: true, maxH: evo.style.maxHeight, sh: evo.scrollHeight, ch: evo.clientHeight };
+  } catch (e) { return null; }
+};
 AUI.bindEvoStrip = function(){
   const de = $('#svDraftEvo'); if (!de) return;
   const more = de.querySelector('.svf-more'), detail = de.querySelector('.svf-detail');
-  if (more && detail && !more._bound) { more._bound = true; more.addEventListener('click', () => { const willOpen = detail.hasAttribute('hidden'); if (willOpen) detail.removeAttribute('hidden'); else detail.setAttribute('hidden', ''); more.setAttribute('aria-expanded', willOpen ? 'true' : 'false'); more.textContent = willOpen ? '접기 ▴' : '더보기 ▾'; }); }
-  de.querySelectorAll('.svf-chip').forEach(ch => { if (ch._bound) return; ch._bound = true; ch.addEventListener('click', () => { if (!detail) return; detail.removeAttribute('hidden'); if (more) { more.setAttribute('aria-expanded', 'true'); more.textContent = '접기 ▴'; } const row = detail.querySelector('[data-evo-row="' + ch.getAttribute('data-evo-wid') + '"]'); if (row && row.scrollIntoView) { try { row.scrollIntoView({ block: 'nearest' }); } catch (e) {} } row && (row.classList.add('hot'), setTimeout(() => row.classList.remove('hot'), 900)); }); });
+  if (more && detail && !more._bound) { more._bound = true; more.addEventListener('click', () => { const willOpen = detail.hasAttribute('hidden'); if (willOpen) detail.removeAttribute('hidden'); else detail.setAttribute('hidden', ''); more.setAttribute('aria-expanded', willOpen ? 'true' : 'false'); more.textContent = willOpen ? '접기 ▴' : '더보기 ▾'; AUI.svSyncDraftEvoLayout(true); }); }
+  if (!AUI._svEvoResizeBound) { AUI._svEvoResizeBound = true; window.addEventListener('resize', () => { try { AUI.svSyncDraftEvoLayout(false); } catch (e) {} }, { passive: true }); }
+  de.querySelectorAll('.svf-chip').forEach(ch => { if (ch._bound) return; ch._bound = true; ch.addEventListener('click', () => { if (!detail) return; detail.removeAttribute('hidden'); if (more) { more.setAttribute('aria-expanded', 'true'); more.textContent = '접기 ▴'; } AUI.svSyncDraftEvoLayout(true); const row = detail.querySelector('[data-evo-row="' + ch.getAttribute('data-evo-wid') + '"]'); if (row && row.scrollIntoView) { try { row.scrollIntoView({ block: 'nearest' }); } catch (e) {} } row && (row.classList.add('hot'), setTimeout(() => row.classList.remove('hot'), 900)); }); });
 };
 /* v53: 영구 강화 메타 패널 — 준비 화면·결과창 공용 (생존 골드 · 보유 강화 · 다음 추천 · 강화 상점 버튼) */
 const SV_UP_ART = { atk: 'survival-aqua/power', hp: 'survival-aqua/heart', regen: 'boosters-a/healing_potion', spd: 'survival-aqua/boots', magnet: 'survival-aqua/magnet', cd: 'survival-aqua/gauntlet', proj: 'survival-aqua/orb', xp: 'survival-aqua/eye' };
@@ -531,7 +560,7 @@ AUI.renderSurvivalHud = function(sv){
   const wh = $('#svWeapons');
   if (wh) {
     /* v50(#48698): 27px 칸에 겹치지 않는 레벨 배지(1/2/3) — 진화는 골드 ★ */
-    const pip = (lv, evo, kind) => evo ? '<b class="sv-lv ' + kind + '-lv evo-lv">★</b>' : '<b class="sv-lv ' + kind + '-lv">' + Math.max(1, Math.min(3, lv | 0)) + '</b>';
+    const pip = (lv, evo, kind) => evo ? '<b class="sv-lv ' + kind + '-lv evo-lv">★</b>' : '<b class="sv-lv ' + kind + '-lv">' + Math.max(1, Math.min(kind === 'p' ? 5 : 3, lv | 0)) + '</b>'; /* v160(#68153): 자석 문장 패시브 5단계 표시 */
     let html = '';
     for (let i = 0; i < 6; i++) { const w = sv.weapons[i]; if (w) { const def = W.SV_WEAPONS[w.id] || {}; const pv = def.evo ? (sv.passives[def.evo.passive] || 0) : 0; const ready = !!(def.evo && w.lvl >= 3 && !w.evolved && pv >= 2); html += '<span class="sv-sq w' + (w.evolved ? ' evo' : '') + (ready ? ' ready' : '') + '" data-wid="' + w.id + '" title="' + esc(w.ko) + '">' + svImg(w.id, 'sv-ic-w', !!w.evolved) + pip(w.lvl, !!w.evolved, 'w') + (ready ? '<em class="sv-star">★</em>' : '') + (w.evolved ? '<em class="sv-evo-tag">EVO</em>' : '') + '</span>'; } else html += '<span class="sv-sq empty"></span>'; }
     const pids = Object.keys(sv.passives || {});
@@ -548,6 +577,7 @@ AUI.renderSurvivalHud = function(sv){
     if (AUI.svDraftKey !== key) {
       AUI.svDraftKey = key; draft.classList.add('on');
       const de = $('#svDraftEvo'); if (de) { de.innerHTML = evoStrip(); AUI.bindEvoStrip(); }
+      try { draft.classList.remove('svf-open'); if (de) de.style.removeProperty('max-height'); } catch (eL) {}
       $('#svDraftCards').innerHTML = sv.draft.map((c, i) => '<button type="button" class="sv-card k-' + c.kind + (c.pair ? ' pair' : '') + '" data-sv-card="' + i + '"><span class="svc-ico">' + (c.kind === 'evo' ? svImg(c.wid, '', true) : c.wid ? svImg(c.wid) : c.pid ? svImg(c.pid) : UI.icon('spark')) + '</span>' + (c.pair ? '<i class="sv-pair">진화 짝꿍!</i>' : '') + '<b>' + esc(c.title) + '</b><span>' + esc(c.desc) + '</span><em>' + (c.kind === 'evo' ? '진화!' : c.kind === 'pup' ? '패시브' : '무기') + '</em></button>').join('');
       try { Sfx().cardShow && Sfx().cardShow(); } catch (e) {}
     }
@@ -579,7 +609,7 @@ AUI.renderSurvivalHud = function(sv){
   const bn = $('#svBanner'); if (bn) { const b = (_bnHide || sv.evoBanner) ? null : sv.banner; /* v91: 진화 배너와 동시 노출 금지(1개만) */ if (b) { bn.className = 'sv-banner on ' + (b.kind || ''); const b1 = bn.querySelector('b'), b2 = bn.querySelector('span'); if (b1 && b1.textContent !== b.text) b1.textContent = b.text; if (b2 && b2.textContent !== b.sub) b2.textContent = b.sub; if (b.kind === 'chapter') { try { bn.setAttribute('data-ch', String(b.idx != null ? b.idx : (sv.chapterIdx != null ? sv.chapterIdx : ''))); } catch (e) {} } } else bn.className = 'sv-banner'; }
   const eb = $('#svEvoBanner'); if (eb) { const b = _bnHide ? null : sv.evoBanner; if (b) { eb.className = 'sv-evobanner on'; const b1 = eb.querySelector('b'), b2 = eb.querySelector('span'); if (b1 && b1.textContent !== b.text) b1.textContent = b.text; if (b2 && b2.textContent !== b.name) b2.textContent = b.name; } else eb.className = 'sv-evobanner'; }
   // v53: LEVEL UP 더보기 펼침 시 하단 페이드 + 스크롤 힌트
-  { const dEl = $('#svDraft'); const hint = $('#svDraftMore'); if (dEl) { const more = dEl.classList.contains('on') && dEl.scrollHeight > dEl.clientHeight + 6 && (dEl.scrollTop + dEl.clientHeight < dEl.scrollHeight - 8); dEl.classList.toggle('has-more', !!more); if (hint) hint.classList.toggle('on', !!more); if (!dEl._sbBound) { dEl._sbBound = true; dEl.addEventListener('scroll', () => { const m2 = dEl.scrollHeight > dEl.clientHeight + 6 && (dEl.scrollTop + dEl.clientHeight < dEl.scrollHeight - 8); dEl.classList.toggle('has-more', m2); if (hint) hint.classList.toggle('on', m2); }, { passive: true }); } } }
+  { const dEl = $('#svDraft'); const hint = $('#svDraftMore'); if (dEl) { const more = dEl.classList.contains('on') && !dEl.classList.contains('svf-open') && dEl.scrollHeight > dEl.clientHeight + 6 && (dEl.scrollTop + dEl.clientHeight < dEl.scrollHeight - 8); dEl.classList.toggle('has-more', !!more); if (hint) hint.classList.toggle('on', !!more); if (!dEl._sbBound) { dEl._sbBound = true; dEl.addEventListener('scroll', () => { const m2 = dEl.scrollHeight > dEl.clientHeight + 6 && (dEl.scrollTop + dEl.clientHeight < dEl.scrollHeight - 8); dEl.classList.toggle('has-more', m2); if (hint) hint.classList.toggle('on', m2); }, { passive: true }); } } }
   // 3분 클리어 이어가기 제안
   const offer = $('#svOffer');
   if (sv.paused === 'offer' && sv.offer) { offer.classList.add('on'); } else offer.classList.remove('on');
