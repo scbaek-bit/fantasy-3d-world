@@ -537,8 +537,10 @@ window.CPL = window.CPL || {};
     if (!(D.app && D.app.mode === 'cafe')) {
       if (F.active || F.k > 0) { W.cafe3dFocusExit(); F.uid = null; F.k = 0; }
       if (diet.panel) W.cafeDiet.set(null);
+      try { if (VR.active) { VR.pendingClear = true; VR.holdPanel = true; finishVipReaction(); } } catch (e) {}
       return;
     }
+    try { watchCookNode(); } catch (e) {}
     const cam = Cf.cam;
     const okT = ensureTemps();
     /* 1) 원래 카페 카메라(이번 프레임 계산값) 저장 */
@@ -601,6 +603,10 @@ window.CPL = window.CPL || {};
 
     /* 6) 주문 배지 겹침 정리 */
     PLOG.badgeShift = declutterBadges();
+
+    /* 7) v151 — 대접! 미니게임 4단계 옵저버 + VIP 손님 기쁨/시무룩 반응 진행 */
+    try { updateVipReaction(dt); } catch (e) {}
+    try { watchCookNode(); } catch (e) {}
   }
 
   /* 카페 입장(초기화) — 열려 있던 패널·포커스·리액션 전부 리셋 */
@@ -676,4 +682,721 @@ window.CPL = window.CPL || {};
     RX.t += dt; const p = clamp(RX.t / RX.dur, 0, 1);
     return { act: RX.act, p: p, pose: cafe3dPose(RX.act, p) };
   };
+
+  /* ================================================================ 7) ?v=151 병렬 6 — 실기기 44114 · 44116 · 44118 · #67008 · #67020 · #67032
+     카페 전용 파일(petland-cafe-3d.js · style-v144-cafe.css)만 수정 — 마지막 로드 스크립트로 W/UI 를 감싼다. */
+
+  /* ---------------- 7-1) 가구 GLB 로더 복구 (#67032)
+     v121 몬스터 통합(1b7c8ee)에서 W.loadAll 의 `D.FURNITURE.forEach(... W.ASSETS.furn[f.id] = g)` 줄이 빠졌다.
+     → W.ASSETS.furn[id] 가 없어 W.rebuildCafeFurniture 가 전부 return (배치해도 3D 메쉬 0)
+     → W.bakeThumbs 도 가구 썸네일을 못 구워 트레이가 같은 집 이모지로만 표시. 여기서 복구한다. */
+  const FURN_LOAD = { started: false, settled: false, total: 0, done: 0, failed: 0 };
+  function furnAssetMap() {
+    if (!W.ASSETS) W.ASSETS = { pets: {}, furn: {}, kk: {}, vfx: {}, hero: null };
+    if (!W.ASSETS.furn) W.ASSETS.furn = {};
+    return W.ASSETS.furn;
+  }
+  function onFurnitureAssetsReady() {
+    FURN_LOAD.settled = true;
+    try { if (typeof W.bakeThumbs === 'function') W.bakeThumbs(); } catch (e) {}
+    try {
+      if (W.cafe && W.cafe.furnGroup && typeof W.rebuildCafeFurniture === 'function') {
+        const sel = (UI && UI._cafeSelSlot) || (W.cafeAI && W.cafeAI.editSel && W.cafeAI.editSel.slot) || null;
+        W.rebuildCafeFurniture();
+        if (sel && typeof W.cafeEditReselect === 'function') W.cafeEditReselect(sel);
+      }
+    } catch (e) {}
+    try { if (typeof UI.cafeTrayRender === 'function' && document.getElementById('cafeTray')) UI.cafeTrayRender(); } catch (e) {}
+  }
+  function loadCafeFurnitureAssets() {
+    if (FURN_LOAD.started) return FURN_LOAD;
+    FURN_LOAD.started = true;
+    try {
+      const list = (D.FURNITURE || []); const T = window.THREE; const map = furnAssetMap();
+      FURN_LOAD.total = list.length;
+      if (!list.length) { FURN_LOAD.settled = true; return FURN_LOAD; }
+      if (!T || typeof T.GLTFLoader !== 'function') { FURN_LOAD.settled = true; return FURN_LOAD; }
+      const loader = new T.GLTFLoader();
+      const finish = (f, g) => {
+        if (g) map[f.id] = g; else FURN_LOAD.failed++;
+        FURN_LOAD.done++;
+        if (FURN_LOAD.done >= FURN_LOAD.total) onFurnitureAssetsReady();
+      };
+      list.forEach(f => {
+        if (!f || !f.id) return;
+        if (map[f.id]) { FURN_LOAD.done++; if (FURN_LOAD.done >= FURN_LOAD.total) onFurnitureAssetsReady(); return; }
+        try { loader.load(f.file, g => finish(f, g), undefined, () => finish(f, null)); } catch (e) { finish(f, null); }
+      });
+    } catch (e) { FURN_LOAD.settled = true; }
+    return FURN_LOAD;
+  }
+  W.cafe151FurnitureLoad = loadCafeFurnitureAssets;
+  W.cafe151FurnitureLoadState = function () { return Object.assign({}, FURN_LOAD, { assets: Object.keys(furnAssetMap()).length }); };
+
+  /* ---------------- 7-2) 가구 원하는 위치 배치 · 이동 · 자동 배치 (#67032) */
+  const PLACE = { pending: null, snap: 0.5, bx: 6.0, bzMin: -4.2, bzMax: 4.4 };
+  const FURN_R = {
+    rug: 1.3, chair: 0.45, table: 0.62, plant: 0.45, lamp: 0.42, burger: 0.45, shelf: 0.62, counter: 0.78,
+    sofa: 0.86, bed: 1.0, books: 0.68, ptable: 0.48, cushion: 0.34, stove: 0.68, armchair: 0.78,
+    gtable: 0.62, sweet: 0.45, treatstand: 0.68, melonpot: 0.42, molehill: 0.34
+  };
+  function furnRadius(id) { return FURN_R[id] || 0.5; }
+  function snapCoord(x, z) {
+    const nx = Number(x), nz = Number(z);
+    const sx = Math.max(-PLACE.bx, Math.min(PLACE.bx, Math.round((isFinite(nx) ? nx : 0) / PLACE.snap) * PLACE.snap));
+    const sz = Math.max(PLACE.bzMin, Math.min(PLACE.bzMax, Math.round((isFinite(nz) ? nz : 0) / PLACE.snap) * PLACE.snap));
+    return { x: +sx.toFixed(2), z: +sz.toFixed(2) };
+  }
+  function furnSlotsOf() { const g = D.game || (D.game = {}); if (!g.furnSlots || typeof g.furnSlots !== 'object') g.furnSlots = {}; if (!g.furniturePos || typeof g.furniturePos !== 'object') g.furniturePos = {}; if (!g.furnitureRot || typeof g.furnitureRot !== 'object') g.furnitureRot = {}; return g; }
+  function firstFreeSlotFor(kind) {
+    const g = furnSlotsOf(); const arr = (kind === 'floor' ? D.FLOOR_SLOTS : D.CORNER_SLOTS) || []; const pre = kind === 'floor' ? 'f' : 'c';
+    for (let i = 0; i < arr.length; i++) { const k = pre + i; if (!g.furnSlots[k]) return k; }
+    return null;
+  }
+  function afterFurnitureChange(slot, newId) {
+    /* 빈 슬롯에 남은 옛 좌표·회전 정리 (보관·이동 뒤 새 가구가 옛 자리로 튀지 않게) */
+    try {
+      const g = D.game || {}; const S = g.furnSlots || {};
+      if (g.furniturePos) Object.keys(g.furniturePos).forEach(k => { if (!S[k]) delete g.furniturePos[k]; });
+      if (g.furnitureRot) Object.keys(g.furnitureRot).forEach(k => { if (!S[k]) delete g.furnitureRot[k]; });
+    } catch (e) {}
+    try { if (typeof W.rebuildCafeFurniture === 'function') W.rebuildCafeFurniture(newId || null); } catch (e) {}
+    try { if (slot && typeof W.cafeEditReselect === 'function') W.cafeEditReselect(slot); } catch (e) {}
+    try { if (typeof W.cafeAIRequery === 'function') W.cafeAIRequery(); } catch (e) {}
+    try { if (D.save) D.save(); } catch (e) {}
+    try {
+      const Cf = W.cafe; const fm = Cf && Cf.furnMeshes && Cf.furnMeshes.find(m => m.slot === slot);
+      if (Cf && Cf.fx && Cf.fx.ring && fm && fm.wrap && fm.wrap.position) Cf.fx.ring(fm.wrap.position.x, fm.wrap.position.z, { color: 0xffe033, r0: 0.3, r1: 1.4, life: 0.45 });
+    } catch (e) {}
+    try { if (typeof UI.cafeTraySync === 'function') UI.cafeTraySync(); } catch (e) {}
+  }
+  function placeFurnitureAt(id, x, z) {
+    const g = furnSlotsOf(); const f = (D.FURN_BY_ID || {})[id];
+    if (!f) return { ok: false, reason: 'unknown' };
+    const n = g.furniture && g.furniture[id] ? (g.furniture[id].n || 0) : 0;
+    const placed = Object.values(g.furnSlots || {}).filter(v => v === id).length;
+    if (placed >= n) { try { UI.toast('모두 배치 중이에요! 「상점」에서 더 살 수 있어요.', 'warn'); } catch (e) {} return { ok: false, reason: 'placed' }; }
+    const slot = firstFreeSlotFor(f.kind);
+    if (!slot) { try { UI.toast((f.kind === 'floor' ? '바닥' : '코너') + ' 자리가 가득 찼어요!', 'warn'); } catch (e) {} return { ok: false, reason: 'full' }; }
+    const sc = snapCoord(x, z);
+    g.furnSlots[slot] = id; g.furniturePos[slot] = { x: sc.x, z: sc.z };
+    afterFurnitureChange(slot, id);
+    return { ok: true, slot: slot, id: id, x: sc.x, z: sc.z };
+  }
+  function beginPlaceFurniture(id) {
+    const g = furnSlotsOf(); const f = (D.FURN_BY_ID || {})[id];
+    if (!f) return { ok: false, reason: 'unknown' };
+    const n = g.furniture && g.furniture[id] ? (g.furniture[id].n || 0) : 0;
+    const placed = Object.values(g.furnSlots || {}).filter(v => v === id).length;
+    if (placed >= n) { try { UI.toast('모두 배치 중이에요! 「상점」에서 더 살 수 있어요.', 'warn'); } catch (e) {} return { ok: false, reason: 'placed' }; }
+    if (!firstFreeSlotFor(f.kind)) { try { UI.toast((f.kind === 'floor' ? '바닥' : '코너') + ' 자리가 가득 찼어요!', 'warn'); } catch (e) {} return { ok: false, reason: 'full' }; }
+    PLACE.pending = id;
+    try { if (W.cafeAI && W.cafeAI.editSel) W.cafeAI.editSel = null; } catch (e) {}
+    try { if (UI._cafeSelSlot !== undefined) UI._cafeSelSlot = null; } catch (e) {}
+    try { UI.toast('「' + f.ko + '」 놓을 바닥을 탭하세요!', 'good'); } catch (e) {}
+    try { if (typeof UI.cafeTraySync === 'function') UI.cafeTraySync(); } catch (e) {}
+    syncTrayHighlight();
+    return { ok: true, pending: true, id: id };
+  }
+  function moveSelectedFurnitureTo(x, z) {
+    const g = furnSlotsOf(); const A = W.cafeAI; const sel = A && A.editSel; const slot = sel && sel.slot ? sel.slot : null;
+    if (!slot) return { ok: false, reason: 'nosel' };
+    const id = g.furnSlots[slot]; if (!id) return { ok: false, reason: 'empty' };
+    const sc = snapCoord(x, z);
+    g.furniturePos[slot] = { x: sc.x, z: sc.z };
+    afterFurnitureChange(slot, null);
+    return { ok: true, slot: slot, id: id, x: sc.x, z: sc.z };
+  }
+  /* 자동 배치 — 보유 가구 전부를 중앙(바닥) 격자 + 벽면(코너) 자리에 겹침 0 으로 정렬 */
+  function autoArrangeFurniture() {
+    const g = furnSlotsOf();
+    const owned = [];
+    (D.FURNITURE || []).forEach(f => {
+      const o = (g.furniture && g.furniture[f.id]) || null; const n = o ? (o.n || 0) : 0;
+      for (let i = 0; i < n; i++) owned.push(f);
+    });
+    const floorItems = owned.filter(f => f.kind === 'floor').sort((a, b) => furnRadius(b.id) - furnRadius(a.id)).slice(0, (D.FLOOR_SLOTS || []).length || 10);
+    const cornerItems = owned.filter(f => f.kind !== 'floor').sort((a, b) => furnRadius(b.id) - furnRadius(a.id)).slice(0, (D.CORNER_SLOTS || []).length || 6);
+    /* 바닥 격자 (0.5m 스냅 · 방 경계 안) — 중앙에서 가까운 순 */
+    const floorSpots = [];
+    const xs = [-4.5, -3.0, -1.5, 0, 1.5, 3.0, 4.5], zs = [-4.0, -2.5, -1.0, 0.5, 2.0, 3.5];
+    xs.forEach(x => zs.forEach(z => floorSpots.push([x, z])));
+    floorSpots.sort((a, b) => Math.hypot(a[0], a[1] - 0.5) - Math.hypot(b[0], b[1] - 0.5));
+    /* 코너(벽면) 자리 — 좌우 번갈아(원본 CORNER_SLOTS baseRot 부호와 일치) · 0.5m 격자에 이미 정렬된 좌표 */
+    const cornerSpots = [[-6.0, -4.0], [6.0, -4.0], [-6.0, -1.0], [6.0, -1.0], [-6.0, 2.0], [6.0, 2.0], [-6.0, 4.0], [6.0, 4.0]];
+    const newSlots = {}, newPos = {}, placed = [];
+    const assign = (items, spots, prefix) => {
+      let si = 0;
+      for (let k = 0; k < items.length; k++) {
+        const f = items[k]; const r = furnRadius(f.id); let pick = null;
+        for (let i = 0; i < spots.length; i++) {
+          const sc = snapCoord(spots[i][0], spots[i][1]);
+          let hit = false;
+          for (let j = 0; j < placed.length; j++) { const p = placed[j]; if (Math.hypot(p.x - sc.x, p.z - sc.z) < p.r + r + 0.12) { hit = true; break; } }
+          if (!hit) { pick = sc; break; }
+        }
+        if (!pick) continue;
+        const key = prefix + si; si++;
+        newSlots[key] = f.id; newPos[key] = { x: pick.x, z: pick.z };
+        placed.push({ x: pick.x, z: pick.z, r: r, id: f.id, slot: key });
+      }
+    };
+    assign(floorItems, floorSpots, 'f');
+    assign(cornerItems, cornerSpots, 'c');
+    g.furnSlots = newSlots; g.furniturePos = newPos; g.furnitureRot = {};
+    PLACE.pending = null;
+    try { if (W.cafeAI) W.cafeAI.editSel = null; } catch (e) {}
+    try { if (UI._cafeSelSlot !== undefined) UI._cafeSelSlot = null; } catch (e) {}
+    afterFurnitureChange(null, null);
+    try { if (typeof UI.cafeTrayRender === 'function') UI.cafeTrayRender(); } catch (e) {}
+    const total = floorItems.length + cornerItems.length; const left = Math.max(0, owned.length - total);
+    try { UI.toast(left ? ('가구 ' + total + '개 자동 배치! 자리가 부족해 ' + left + '개는 보관 중이에요.') : ('가구 ' + total + '개를 자동으로 배치했어요!'), left ? 'warn' : 'good'); } catch (e) {}
+    /* 겹침 검증(테스트/디버그용) */
+    let overlaps = 0;
+    for (let i = 0; i < placed.length; i++) for (let j = i + 1; j < placed.length; j++) {
+      if (Math.hypot(placed[i].x - placed[j].x, placed[i].z - placed[j].z) < placed[i].r + placed[j].r) overlaps++;
+    }
+    return { ok: true, placed: placed.length, left: left, overlaps: overlaps, slots: Object.assign({}, newSlots), pos: Object.assign({}, newPos) };
+  }
+  /* 캔버스 탭 — 바닥 좌표(레이캐스트 y=0 평면) → 격자 스냅 + 경계 클램프 */
+  let _flRay = null, _flNdc = null, _flPt = null, _flPlane = null;
+  function cafe151FloorPoint(clientX, clientY) {
+    try {
+      const T = window.THREE; const Cf = W.cafe; const cv = W.canvas || (Cf && Cf.canvas);
+      if (!T || !Cf || !Cf.cam || !cv || !cv.getBoundingClientRect) return null;
+      const r = cv.getBoundingClientRect(); if (!r || !(r.width > 0) || !(r.height > 0)) return null;
+      if (!_flRay) { _flRay = new T.Raycaster(); _flNdc = new T.Vector2(); _flPt = new T.Vector3(); _flPlane = new T.Plane(new T.Vector3(0, 1, 0), 0); }
+      _flNdc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+      _flRay.setFromCamera(_flNdc, Cf.cam);
+      if (_flRay.ray.intersectPlane(_flPlane, _flPt)) return { x: _flPt.x, z: _flPt.z };
+    } catch (e) {}
+    return null;
+  }
+  function cafe151FurnitureHit(clientX, clientY) {
+    try {
+      const T = window.THREE; const Cf = W.cafe; const cv = W.canvas || (Cf && Cf.canvas);
+      if (!T || !Cf || !Cf.cam || !cv || !Cf.furnMeshes || !Cf.furnMeshes.length) return false;
+      const r = cv.getBoundingClientRect(); if (!r || !(r.width > 0) || !(r.height > 0)) return false;
+      if (!_flRay) { _flRay = new T.Raycaster(); _flNdc = new T.Vector2(); _flPt = new T.Vector3(); _flPlane = new T.Plane(new T.Vector3(0, 1, 0), 0); }
+      _flNdc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+      _flRay.setFromCamera(_flNdc, Cf.cam);
+      const targets = [];
+      Cf.furnMeshes.forEach(fm => { if (fm && fm.wrap && fm.wrap.traverse) fm.wrap.traverse(o => { if (o && o.isMesh) targets.push(o); }); });
+      if (!targets.length) return false;
+      return _flRay.intersectObjects(targets, false).length > 0;
+    } catch (e) { return false; }
+  }
+  function handleCafe151CanvasTap(clientX, clientY) {
+    if (!(D.app && D.app.mode === 'cafe')) return false;
+    const A = W.cafeAI || null; const editSel = !!(A && A.edit && A.editSel);
+    if (!PLACE.pending && !editSel) return false;
+    const pt = cafe151FloorPoint(clientX, clientY); if (!pt) return false;
+    if (PLACE.pending) {
+      const id = PLACE.pending; PLACE.pending = null; syncTrayHighlight();
+      const r = placeFurnitureAt(id, pt.x, pt.z);
+      if (r.ok) { try { UI.toast('「' + ((D.FURN_BY_ID || {})[id] ? D.FURN_BY_ID[id].ko : '가구') + '」 배치 완료!', 'good'); } catch (e) {} }
+      return true;
+    }
+    if (cafe151FurnitureHit(clientX, clientY)) return false;   /* 가구 자체 탭 = life.js 가 선택만 */
+    const r = moveSelectedFurnitureTo(pt.x, pt.z);
+    if (r.ok) { try { UI.toast('가구 위치를 옮겼어요!', 'good'); } catch (e) {} }
+    return !!r.ok;
+  }
+  (function bindCafe151Tap() {
+    try {
+      const cv = W.canvas; if (!cv || typeof cv.addEventListener !== 'function') return;
+      let tap = null;
+      cv.addEventListener('pointerdown', (e) => { try { if (!(D.app && D.app.mode === 'cafe')) { tap = null; return; } tap = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }; } catch (er) {} });
+      cv.addEventListener('pointermove', (e) => { if (!tap || e.pointerId !== tap.id) return; try { if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 8) tap.moved = true; } catch (er) {} });
+      cv.addEventListener('pointercancel', (e) => { if (tap && e.pointerId === tap.id) tap = null; });
+      cv.addEventListener('pointerup', (e) => {
+        if (!tap || e.pointerId !== tap.id) return; const moved = tap.moved; tap = null;
+        if (moved) return;
+        try { handleCafe151CanvasTap(e.clientX, e.clientY); } catch (er) {}
+      });
+    } catch (e) {}
+  })();
+
+  /* ---------------- 7-3) 가구 트레이 강화 (#67020) — 가구별 고유 아이콘 · 배지 · 자동 배치 버튼 */
+  const FURN_ICON = {
+    rug: 'assets/artpack/extras/pillow.webp', chair: 'assets/artpack/map-props/forest_stall.webp', table: 'assets/artpack/extras/tea.webp',
+    plant: 'assets/artpack/map-props/desert_cactus.webp', lamp: 'assets/artpack/map-props/swamp_lantern.webp', burger: 'assets/artpack/extras/sandwich.webp',
+    shelf: 'assets/artpack/suika/mug.webp', counter: 'assets/artpack/map-props/volcano_smith.webp', sofa: 'assets/artpack/suika/slipper.webp',
+    bed: 'assets/artpack/map-props/snow_cabin.webp', books: 'assets/artpack/suika/book.webp', ptable: 'assets/artpack/extras/latte.webp',
+    cushion: 'assets/artpack/suika/snack.webp', stove: 'assets/artpack/extras/croissant.webp', armchair: 'assets/artpack/map-props/forest_cottage.webp',
+    gtable: 'assets/artpack/suika/cake.webp', sweet: 'assets/artpack/suika/teacup.webp', treatstand: 'assets/artpack/mechanics/cupcake.webp',
+    melonpot: 'assets/artpack/suika/watermelon_king.webp', molehill: 'assets/artpack/map-props/swamp_hut.webp'
+  };
+  function furnIconSrc(id) {
+    const baked = (W.assetThumb && W.assetThumb('furn:' + id)) || '';
+    if (baked) return { src: baked, baked: true };
+    const f = FURN_ICON[id]; return f ? { src: f + '?v=151', baked: false } : { src: '', baked: false };
+  }
+  function ensureAutoPlaceBtn() {
+    try {
+      const acts = document.querySelector('#cafeTray .ct-actions'); if (!acts) return;
+      if (document.getElementById('cafeAutoPlaceBtn')) return;
+      const b = document.createElement('button'); b.type = 'button'; b.id = 'cafeAutoPlaceBtn'; b.className = 'ct-auto';
+      b.setAttribute('aria-label', '보유 가구 자동 배치'); b.textContent = '자동 배치';
+      acts.insertBefore(b, acts.firstChild);
+    } catch (e) {}
+  }
+  function syncTrayHighlight() {
+    try {
+      const cards = document.querySelectorAll('#cafeTrayList .ct-card[data-ct-place]');
+      for (let i = 0; i < cards.length; i++) {
+        const card = cards[i]; const id = card.getAttribute('data-ct-place');
+        if (!card.classList) continue;
+        if (PLACE.pending && PLACE.pending === id) card.classList.add('pending'); else card.classList.remove('pending');
+      }
+    } catch (e) {}
+  }
+  function enhanceCafeTray() {
+    try {
+      const tray = document.getElementById('cafeTray'); if (!tray) return;
+      ensureAutoPlaceBtn();
+      const cards = tray.querySelectorAll('#cafeTrayList .ct-card[data-ct-place]');
+      for (let i = 0; i < cards.length; i++) {
+        const card = cards[i]; const id = card.getAttribute('data-ct-place');
+        if (!id) continue;
+        const ic = furnIconSrc(id); if (!ic.src) continue;
+        let img = card.querySelector('img');
+        const ph = card.querySelector('.ct-ph');
+        if (!img) {
+          img = document.createElement('img'); img.alt = ''; img.draggable = false; img.className = 'ct-ic';
+          if (ph && ph.parentNode) ph.parentNode.replaceChild(img, ph); else card.insertBefore(img, card.firstChild);
+        }
+        img.classList.add('ct-ic');
+        if (img.getAttribute('data-ct-icon') !== id || img.getAttribute('src') !== ic.src) {
+          img.setAttribute('data-ct-icon', id); img.setAttribute('src', ic.src);
+          if (ic.baked) img.setAttribute('data-ct-baked', '1'); else img.removeAttribute('data-ct-baked');
+        }
+      }
+      /* 배달(배지) 텍스트가 비면 원래대로 되돌림 */
+      const badges = tray.querySelectorAll('.ct-card .ct-badge');
+      for (let i = 0; i < badges.length; i++) { const b = badges[i]; if (!String(b.textContent || '').trim()) b.textContent = '배치 1'; }
+      syncTrayHighlight();
+      /* 진행 중 배치 안내 문구 */
+      if (PLACE.pending) {
+        const hint = document.getElementById('cafeTrayHint'); const f = (D.FURN_BY_ID || {})[PLACE.pending];
+        if (hint && f) hint.textContent = '「' + f.ko + '」 놓을 바닥을 탭하세요!';
+      }
+    } catch (e) {}
+  }
+  W.cafe151EnhanceTray = enhanceCafeTray;
+  const _origTrayRender = UI.cafeTrayRender;
+  if (typeof _origTrayRender === 'function') {
+    UI.cafeTrayRender = function () {
+      const r = _origTrayRender.apply(this, arguments);
+      try { enhanceCafeTray(); } catch (e) {}
+      return r;
+    };
+  }
+  const _origTraySync = UI.cafeTraySync;
+  if (typeof _origTraySync === 'function') {
+    UI.cafeTraySync = function () {
+      const r = _origTraySync.apply(this, arguments);
+      try { enhanceCafeTray(); } catch (e) {}
+      return r;
+    };
+  }
+  /* 보관(store) — 빈 슬롯에 남는 좌표·회전 제거 */
+  const _origStore151 = W.cafeEditStore;
+  if (typeof _origStore151 === 'function') {
+    W.cafeEditStore = function () {
+      const sel = W.cafeAI && W.cafeAI.editSel; const slot = sel && sel.slot ? sel.slot : null;
+      const r = _origStore151.apply(this, arguments);
+      if (r && slot) {
+        try { const g = D.game || {}; if (g.furniturePos) delete g.furniturePos[slot]; if (g.furnitureRot) delete g.furnitureRot[slot]; } catch (e) {}
+      }
+      return r;
+    };
+  }
+  /* 드래그 이동(cafeMoveSelected) — 잡고 놓은 바닥 좌표(스냅)를 furniturePos 로 반영 · 옛 슬롯 좌표 정리 */
+  const _origMoveSelected151 = W.cafeMoveSelected;
+  if (typeof _origMoveSelected151 === 'function') {
+    W.cafeMoveSelected = function (slotIdx) {
+      const g = D.game || {}; const sel = W.cafeAI && W.cafeAI.editSel; const from = sel && sel.slot ? sel.slot : null;
+      const drag = W.cafeAI && W.cafeAI._dragPos; const id = from ? (g.furnSlots || {})[from] : null;
+      const r = _origMoveSelected151.apply(this, arguments);
+      if (r && from && id) {
+        try {
+          const f = (D.FURN_BY_ID || {})[id]; const to = (f && f.kind === 'floor' ? 'f' : 'c') + slotIdx;
+          if (g.furniturePos) { delete g.furniturePos[from]; if (drag) g.furniturePos[to] = snapCoord(drag.x, drag.z); else if (from !== to) delete g.furniturePos[to]; }
+          if (g.furnitureRot && from !== to) delete g.furnitureRot[from];
+          if (typeof W.rebuildCafeFurniture === 'function') W.rebuildCafeFurniture();
+          if (typeof W.cafeEditReselect === 'function') W.cafeEditReselect(to);
+          try { if (D.save) D.save(); } catch (e) {}
+        } catch (e) {}
+      }
+      return r;
+    };
+  }
+  /* 카드 탭 → 배치 모드(바닥 탭으로 원하는 위치) · 자동 배치 버튼 */
+  if (typeof UI.cafeTrayPlaceOwned === 'function') {
+    UI.cafeTrayPlaceOwned = function (id) { return beginPlaceFurniture(id); };
+  }
+  try {
+    const api = window.FANTASY && window.FANTASY.api;
+    if (api && api.cafePlaceOwned) api.cafePlaceOwned = function (id, x, z) { return (x == null || z == null) ? (beginPlaceFurniture(id)) : placeFurnitureAt(id, x, z); };
+  } catch (e) {}
+  try {
+    document.addEventListener('click', (e) => {
+      const t = e.target; if (!t || !t.closest) return;
+      if (t.closest('#cafeAutoPlaceBtn')) { try { Sfx().click && Sfx().click(); } catch (er) {} autoArrangeFurniture(); return; }
+    });
+  } catch (e) {}
+
+  W.cafe151Snap = snapCoord;
+  W.cafe151FurnRadius = furnRadius;
+  W.cafe151BeginPlace = beginPlaceFurniture;
+  W.cafe151PlaceAt = placeFurnitureAt;
+  W.cafe151MoveSelectedTo = moveSelectedFurnitureTo;
+  W.cafe151AutoArrange = autoArrangeFurniture;
+  W.cafe151Pending = function () { return PLACE.pending; };
+  W.cafe151SetPending = function (v) { PLACE.pending = v || null; try { syncTrayHighlight(); } catch (e) {} };
+  W.cafe151Tap = handleCafe151CanvasTap;
+
+
+  /* ---------------- 7-4) 대접! 미니게임 — 음식 아이콘 · 4단계(prep/play/success/fail) · 판정 라벨 5칸 (#66996) */
+  const DISH_ICON = {
+    golden: { file: 'burger_gold.png', ko: '황금버거' },
+    spicy: { file: 'spicy_grill.png', ko: '매운 구이' },
+    moon: { file: 'soup_bowl.png', ko: '달빛 수프' },
+    candy: { file: 'evo_candy.png', ko: '진화 사탕' }
+  };
+  const COOK_PREP_MS = 420;
+  const CK = { sig: null, stage: '', timer: 0, note: '', observed: null, mo: null };
+  function cookDishKey(target) {
+    if (!target) return 'golden';
+    if (target.kind === 'candy') return 'candy';
+    return DISH_ICON[target.dish] ? target.dish : 'golden';
+  }
+  function ensureCookDom(el) {
+    if (!el || !el.querySelector) return;
+    const head = el.querySelector('.cck-head');
+    if (head && !head.querySelector('.cck-dish-wrap')) {
+      const w = document.createElement('span'); w.className = 'cck-dish-wrap';
+      w.innerHTML = '<img class="cck-dish" alt=""><span class="cck-steam"><i></i><i></i><i></i></span>';
+      head.insertBefore(w, head.firstChild);
+    }
+    const legend = el.querySelector('.cck-legend');
+    if (legend && legend.querySelectorAll('.cck-lg').length !== 5) {
+      /* 바로 위 존과 1:1 정렬: 회색(0~18·82~100)=살짝 탐… · 민트(18~39·61~82)=좋아! · 중앙 골드(39~61)=완벽! ✨ */
+      legend.innerHTML = '<span class="cck-lg x">살짝 탐…</span><span class="cck-lg m">좋아!</span><span class="cck-lg g">완벽! ✨</span><span class="cck-lg m">좋아!</span><span class="cck-lg x">살짝 탐…</span>';
+    }
+    if (!el.querySelector('.cck-note')) {
+      const n = document.createElement('div'); n.className = 'cck-note'; n.id = 'cckNote'; el.appendChild(n);
+    }
+  }
+  function applyCookDish(el, target) {
+    try {
+      const key = cookDishKey(target); const d = DISH_ICON[key] || DISH_ICON.golden;
+      const img = el.querySelector('.cck-dish'); if (!img) return;
+      const src = 'assets/icons/chibi/128/' + d.file + '?v=151';
+      if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+      img.alt = d.ko;
+      img.setAttribute('data-dish', key);
+      el.setAttribute('data-dish', key);
+    } catch (e) {}
+  }
+  function setCookStage(el, name) {
+    try {
+      if (el && el.classList) {
+        ['stage-prep', 'stage-play', 'stage-success', 'stage-fail'].forEach(c => el.classList.remove(c));
+        if (name) el.classList.add('stage-' + name);
+        if (name !== 'success' && name !== 'fail') el.classList.remove('cck-ok', 'cck-bad');
+      }
+      CK.stage = name || '';
+    } catch (e) {}
+  }
+  function resetCookFx(el) {
+    try { clearTimeout(CK.timer); CK.timer = 0; } catch (e) {}
+    try {
+      if (el && el.querySelectorAll) {
+        const sm = el.querySelectorAll('.cck-smoke'); for (let i = 0; i < sm.length; i++) { try { sm[i].remove(); } catch (er) {} }
+        const note = el.querySelector('.cck-note'); if (note) note.textContent = '';
+        el.classList.remove('cck-play', 'cck-ok', 'cck-bad');
+      }
+    } catch (e) {}
+  }
+  function spawnCookSmoke(el) {
+    try {
+      for (let i = 0; i < 6; i++) {
+        const s = document.createElement('i'); s.className = 'cck-smoke';
+        s.style.setProperty('--sx', ((i - 2.5) * 16 + (Math.random() * 8 - 4)).toFixed(1) + 'px');
+        s.style.setProperty('--sy', (-22 - Math.random() * 26).toFixed(1) + 'px');
+        s.style.animationDelay = (i * 40) + 'ms';
+        el.appendChild(s);
+        setTimeout(() => { try { s.remove(); } catch (er) {} }, 900 + i * 40);
+      }
+    } catch (e) {}
+  }
+  function cookSigOf(el) {
+    const cls = el && el.classList ? el.classList : null;
+    if (!cls) return '0|0|';
+    const on = cls.contains('on') ? 1 : 0, done = cls.contains('done') ? 1 : 0;
+    const grade = cls.contains('perfect') ? 'perfect' : cls.contains('good') ? 'good' : cls.contains('miss') ? 'miss' : '';
+    return on + '|' + done + '|' + grade;
+  }
+  function onCookSig(el, sig) {
+    if (sig === CK.sig) return;
+    CK.sig = sig;
+    const cls = el.classList;
+    const on = cls.contains('on'), done = cls.contains('done');
+    const grade = cls.contains('perfect') ? 'perfect' : cls.contains('good') ? 'good' : cls.contains('miss') ? 'miss' : '';
+    if (!on && !done) { resetCookFx(el); setCookStage(el, ''); try { const hint = el.querySelector('.cck-hint'); if (hint) hint.textContent = '골드 존에서 탭!'; } catch (e) {} return; }
+    if (done && grade) {
+      resetCookFx(el);
+      const ok = grade === 'perfect' || grade === 'good';
+      setCookStage(el, ok ? 'success' : 'fail');
+      el.classList.add(ok ? 'cck-ok' : 'cck-bad');
+      try { const hint = el.querySelector('.cck-hint'); if (hint) hint.textContent = '골드 존에서 탭!'; } catch (e) {}
+      const note = el.querySelector('.cck-note');
+      if (note) note.textContent = grade === 'perfect' ? '완벽하게 완성! ✨ 팁 보너스!' : grade === 'good' ? '맛있게 완성! 👍' : '살짝 탔어요… 아쉬워요!';
+      if (!ok) spawnCookSmoke(el);
+      return;
+    }
+    if (on && !done) {
+      CK.timer && clearTimeout(CK.timer);
+      ensureCookDom(el);
+      const st = (typeof W.cafeCookState === 'function') ? W.cafeCookState() : null;
+      applyCookDish(el, st && st.target);
+      const note = el.querySelector('.cck-note'); if (note) note.textContent = '';
+      setCookStage(el, 'prep');
+      try { const hint = el.querySelector('.cck-hint'); if (hint) hint.textContent = '준비...'; } catch (e) {}
+      CK.timer = setTimeout(function () {
+        try {
+          CK.timer = 0;
+          if (el.classList.contains('on') && !el.classList.contains('done') && !el.classList.contains('perfect') && !el.classList.contains('good') && !el.classList.contains('miss')) {
+            setCookStage(el, 'play');
+            const hint = el.querySelector('.cck-hint'); if (hint) hint.textContent = '골드 존에서 탭!';
+            el.classList.add('cck-play');
+          }
+        } catch (e) {}
+      }, COOK_PREP_MS);
+    }
+  }
+  function watchCookNode() {
+    try {
+      let el = document.getElementById('cafeCook'); if (!el) return false;
+      if (CK.observed === el) return true;
+      CK.observed = el; CK.sig = null; CK.stage = '';
+      try { if (CK.mo) CK.mo.disconnect(); } catch (e) {}
+      if (el.querySelector && el.querySelector('.cck-head')) ensureCookDom(el);
+      try {
+        if (typeof MutationObserver === 'function') {
+          CK.mo = new MutationObserver(function () { try { onCookSig(el, cookSigOf(el)); } catch (e) {} });
+          CK.mo.observe(el, { attributes: true, attributeFilter: ['class'] });
+        }
+      } catch (e) {}
+      onCookSig(el, cookSigOf(el));
+      return true;
+    } catch (e) { return false; }
+  }
+  W.cafe151WatchCook = watchCookNode;
+  W.cafe151CookState = function () { return { stage: CK.stage, sig: CK.sig, prepMs: COOK_PREP_MS }; };
+
+  /* ---------------- 7-5) 카페 말풍선 ↔ +코인 팝 겹침 0 (44116) — updateEmotes 뒤 화면 좌표 기준으로 팝을 말풍선 위로 */
+  function shiftFloatElementY(el, dy) {
+    try {
+      const tf = String(el.style.transform || '');
+      const re = /^(translate\(-50%,\s*-50%\)\s*translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px\s*\))(\s*scale\([^)]*\))?\s*$/;
+      const m = re.exec(tf); if (!m) return false;
+      const ny = Math.round(parseFloat(m[3]) + dy);
+      el.style.transform = 'translate(-50%,-50%) translate(' + m[2] + 'px,' + ny + 'px)' + (m[4] || '');
+      return true;
+    } catch (e) { return false; }
+  }
+  function declutterCafePopups() {
+    try {
+      const B = UI._bubbles || []; const Fs = UI._floats || [];
+      if (!B.length || !Fs.length) return 0;
+      const brects = [];
+      for (let i = 0; i < B.length; i++) { const el = B[i] && B[i].el; if (!el || !el.getBoundingClientRect) continue; const r = el.getBoundingClientRect(); if (r && r.width > 0 && r.height > 0) brects.push(r); }
+      if (!brects.length) return 0;
+      let moved = 0;
+      for (let i = 0; i < Fs.length; i++) {
+        const f = Fs[i]; const el = f && f.el; if (!el || !el.style || !el.getBoundingClientRect) continue;
+        const r = el.getBoundingClientRect(); if (!(r && r.width > 0 && r.height > 0)) continue;
+        let need = 0;
+        for (let k = 0; k < brects.length; k++) {
+          const b = brects[k];
+          if (r.left < b.right + 4 && r.right > b.left - 4 && r.top < b.bottom + 4 && r.bottom > b.top - 4) {
+            const dyc = (b.top - 4) - r.bottom;   /* 음수 = 위로 이동할 거리 */
+            if (dyc < need) need = dyc;
+          }
+        }
+        if (need < 0) { if (shiftFloatElementY(el, need)) moved++; }
+      }
+      return moved;
+    } catch (e) { return 0; }
+  }
+  W.cafe3dDeclutterPopups = declutterCafePopups;
+  const _origUpdateEmotes = UI.updateEmotes;
+  if (typeof _origUpdateEmotes === 'function') {
+    UI.updateEmotes = function (dt) {
+      const r = _origUpdateEmotes.apply(this, arguments);
+      try { if (D.app && D.app.mode === 'cafe') PLOG.popShift = declutterCafePopups(); } catch (e) {}
+      return r;
+    };
+  }
+
+  /* ---------------- 7-6) VIP 손님 썸네일 = 판다/여우/펭귄 동물 아트 (#67020 ④) · 기쁨/시무룩 3D+카드 반응 (#67008) */
+  const VIP_GUEST_ART = {
+    panda: 'assets/artpack/suika/pineapple_panda.webp',
+    fox: 'assets/artpack/suika/apple_fox.webp',
+    penguin: 'assets/artpack/suika/blueberry_penguin.webp'
+  };
+  function vipGuestArtSrc(key) { const a = VIP_GUEST_ART[key]; return a ? (a + '?v=151') : ''; }
+  function applyVipGuestArt() {
+    try {
+      const el = document.getElementById('cafeVip'); if (!el || !el.classList || !el.classList.contains('on')) return;
+      const g = D.game; const v = g && g.vip && g.vip.active; if (!v) return;
+      const src = vipGuestArtSrc(v.guest); if (!src) return;
+      const img = el.querySelector('img'); if (!img) return;
+      if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+      img.alt = v.name || 'VIP 손님';
+      img.classList.add('vip-guest-art');
+    } catch (e) {}
+  }
+  const VR = { active: false, kind: '', t: 0, dur: 0, guest: null, pet: null, base: null, baseRy: 0, line: '', holdClear: false, holdPanel: false, pendingClear: false, joyN: 0, upsetN: 0 };
+  function applyVipCardReaction() {
+    try {
+      const el = document.getElementById('cafeVip'); if (!el || !el.classList) return;
+      if (!VR.active) { el.classList.remove('cafe-vip-react', 'cafe-react-joy', 'cafe-react-upset'); try { el.removeAttribute('data-react-line'); } catch (e) {} return; }
+      el.classList.add('cafe-vip-react');
+      if (VR.kind === 'joy') { el.classList.add('cafe-react-joy'); el.classList.remove('cafe-react-upset'); }
+      else { el.classList.add('cafe-react-upset'); el.classList.remove('cafe-react-joy'); }
+      try { el.setAttribute('data-react-line', VR.line); } catch (e) {}
+    } catch (e) {}
+  }
+  function startVipReaction(grade, guest, done) {
+    const joy = grade !== 'miss';
+    VR.active = true; VR.kind = joy ? 'joy' : 'upset'; VR.t = 0; VR.dur = joy ? 1.25 : 1.05;
+    VR.guest = guest || null;
+    VR.pet = (W.cafe && W.cafe.vipPet) || null;
+    VR.holdClear = !!done && !!VR.pet; VR.pendingClear = false;
+    VR.holdPanel = !!done;
+    VR.line = joy ? (grade === 'perfect' ? '최고예요! 단골 할래요!' : '맛있어요! 고마워요~') : '으악 살짝 탔잖아요!';
+    if (joy) VR.joyN++; else VR.upsetN++;
+    const g = VR.pet && VR.pet.group;
+    if (g) {
+      try {
+        VR.baseRy = (g.rotation && typeof g.rotation.y === 'number') ? g.rotation.y : 0;
+        VR.base = { x: (g.position && g.position.x) || -3.9, z: (g.position && g.position.z) || -2.9 };
+      } catch (e) { VR.base = null; VR.baseRy = 0; }
+    } else VR.base = null;
+    const Cf = W.cafe;
+    const px = VR.base ? VR.base.x : -3.9, pz = VR.base ? VR.base.z : -2.9;
+    const ph = (VR.pet && VR.pet.height) || 0.95;
+    if (joy) {
+      /* 머리 위 하트 + 반짝이 + 음표 (같은 틱에 호출 — UI.emoteAt 자리 겹침 억제에 안 걸리게 살짝씩 흩어 배치) */
+      try { if (UI.emoteAt && Cf && Cf.cam) UI.emoteAt('heart', px, ph + 0.35, pz, Cf.cam, 1.35); } catch (e) {}
+      try { if (UI.emoteAt && Cf && Cf.cam) UI.emoteAt('star', px + 0.34, ph + 0.58, pz, Cf.cam, 1.35); } catch (e) {}
+      try { if (UI.emoteAt && Cf && Cf.cam) UI.emoteAt('music', px - 0.34, ph + 0.52, pz, Cf.cam, 1.35); } catch (e) {}
+      try { if (Cf && Cf.fx && Cf.fx.burst) Cf.fx.burst(px, ph + 0.25, pz, { color: 0xffd45e, count: 14, speed: 2.0, up: 2.6, size: 0.26, life: 0.7, tex: 'star_06' }); } catch (e) {}
+    } else {
+      /* 머리 위 화남 마크 + 땀방울 */
+      try { if (UI.emoteAt && Cf && Cf.cam) UI.emoteAt('anger', px, ph + 0.35, pz, Cf.cam, 1.3); } catch (e) {}
+      try { if (UI.emoteAt && Cf && Cf.cam) UI.emoteAt('drop', px + 0.32, ph + 0.55, pz, Cf.cam, 1.3); } catch (e) {}
+      try { if (Cf && Cf.fx && Cf.fx.burst) Cf.fx.burst(px, ph + 0.25, pz, { color: 0x8a7f76, count: 10, speed: 0.9, up: 1.4, size: 0.34, life: 0.8, tex: 'smoke_03' }); } catch (e) {}
+    }
+    applyVipCardReaction();
+    return VR;
+  }
+  function finishVipReaction() {
+    const pet = VR.pet; const g = pet && pet.group; const b = VR.base;
+    if (g && b) {
+      try {
+        g.position.set(b.x, 0, b.z);
+        g.rotation.set(0, VR.baseRy || 0, 0);
+        g.scale.set(1, 1, 1);
+      } catch (e) {}
+    }
+    const pendClear = VR.pendingClear, pendHome = VR.holdPanel;
+    VR.active = false; VR.pendingClear = false; VR.holdClear = false; VR.holdPanel = false; VR.pet = null;
+    try { const el = document.getElementById('cafeVip'); if (el && el.classList) { el.classList.remove('cafe-vip-react', 'cafe-react-joy', 'cafe-react-upset'); try { el.removeAttribute('data-react-line'); } catch (e) {} } } catch (e) {}
+    if (pendClear) { try { if (typeof _origVipClear === 'function') _origVipClear.call(W); } catch (e) {} }
+    if (pendHome) { try { if (typeof _origUpdateVipPanel === 'function') _origUpdateVipPanel.call(UI); } catch (e) {} }
+  }
+  function updateVipReaction(dt) {
+    if (!VR.active) return;
+    VR.t += dt;
+    const p = clamp(VR.t / VR.dur, 0, 1);
+    const g = VR.pet && VR.pet.group;
+    if (g) {
+      try {
+        if (VR.kind === 'joy') {
+          const hop = Math.abs(Math.sin(p * Math.PI * 2.5));
+          g.position.y = hop * 0.55;
+          g.rotation.y = (VR.baseRy || 0) + Math.sin(p * Math.PI * 2) * 0.9 + p * Math.PI * 2;
+          g.rotation.z = Math.sin(p * Math.PI * 3) * 0.08;
+          const s = 1 + 0.06 * Math.sin(p * Math.PI * 5);
+          g.scale.set(s, 1 + 0.08 * hop, s);
+        } else {
+          const damp = 1 - p * 0.4;
+          const dip = Math.sin(Math.min(1, p * 2) * Math.PI * 0.5);
+          g.rotation.z = Math.sin(p * Math.PI * 2 * 6) * 0.16 * damp;
+          g.rotation.x = 0.12 * dip;
+          g.position.y = -0.07 * dip;
+          g.scale.set(1, 1 - 0.07 * dip, 1);
+        }
+      } catch (e) {}
+    }
+    if (VR.t >= VR.dur) finishVipReaction();
+  }
+  /* D.vipServe 래핑 — 요리 미니게임('대접!') 판정 직후 등급을 붙잡아 손님 반응 시작 */
+  const _origVipServe = D.vipServe;
+  if (typeof _origVipServe === 'function') {
+    D.vipServe = function (dishId) {
+      let cook = null;
+      try { const cs = (typeof W.cafeCookState === 'function') ? W.cafeCookState() : null; if (cs && cs.open && cs.resolved && cs.grade && cs.target && cs.target.kind === 'vip') cook = cs; } catch (e) {}
+      let guest = null;
+      try { const v0 = D.game && D.game.vip && D.game.vip.active; if (v0) guest = { key: v0.guest, name: v0.name }; } catch (e) {}
+      const r = _origVipServe.apply(this, arguments);
+      if (cook && r && r.ok) { try { startVipReaction(cook.grade, guest, !!r.done); } catch (e) {} }
+      return r;
+    };
+  }
+  /* 완료(done)로 VIP 가 떠나는 순간에도 반응이 끝날 때까지 3D 손님·카드를 잠시 붙잡는다 */
+  const _origVipClear = W.cafeVipClear;
+  if (typeof _origVipClear === 'function') {
+    W.cafeVipClear = function () {
+      if (VR.active && VR.holdClear && W.cafe && W.cafe.vipPet) { VR.pendingClear = true; return null; }
+      return _origVipClear.apply(this, arguments);
+    };
+  }
+  const _origUpdateVipPanel = UI.updateVipPanel;
+  if (typeof _origUpdateVipPanel === 'function') {
+    UI.updateVipPanel = function () {
+      if (VR.active && VR.holdPanel) { try { applyVipCardReaction(); } catch (e) {} return; }
+      const r = _origUpdateVipPanel.apply(this, arguments);
+      try { applyVipGuestArt(); if (VR.active) applyVipCardReaction(); } catch (e) {}
+      return r;
+    };
+  }
+  const _origPoke151 = UI.poke;
+  if (typeof _origPoke151 === 'function') {
+    UI.poke = function (o) {
+      const r = _origPoke151.apply(this, arguments);
+      try {
+        const key = o && o.key; const src = key ? vipGuestArtSrc(key) : '';
+        if (src) {
+          const im = document.getElementById('pokeImg'); if (im) { im.setAttribute('src', src); im.classList.add('vip-guest-art'); }
+          const nm = document.getElementById('pokeName'); if (nm && o && o.name) nm.textContent = o.name;
+        }
+      } catch (e) {}
+      return r;
+    };
+  }
+  W.cafe3dReactState = function () {
+    return { active: VR.active, kind: VR.kind, t: +VR.t.toFixed(3), dur: VR.dur, line: VR.line, holdClear: VR.holdClear, holdPanel: VR.holdPanel, pendingClear: VR.pendingClear, joyN: VR.joyN, upsetN: VR.upsetN };
+  };
+  W.cafe151VipGuestArt = function (key) { return vipGuestArtSrc(key); };
+
+  /* 가구 GLB 로딩 시작 (카페 씬 빌드·배치보다 먼저 — 도착하면 rebuild·bakeThumbs 재실행) */
+  try { loadCafeFurnitureAssets(); } catch (e) {}
+  try { watchCookNode(); } catch (e) {}
+
 })(window.CPL);

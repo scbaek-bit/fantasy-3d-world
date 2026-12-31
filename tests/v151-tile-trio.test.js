@@ -357,7 +357,7 @@ section('F. 44093 하단 부스터 4종 시인성 — 웜크림 46px 원 + 딥�
   ok(/width: 46px !important;/.test(rule) && /height: 46px !important;/.test(rule) && /border-radius: 50% !important;/.test(rule), 'booster buttons enlarged back to 46px circles');
   ok(/background: #FFF8EC !important;/.test(rule) && /#FFFDF8 0%, #F7E9D2 100%/.test(rule), 'booster buttons bright warm-cream fill (#FFF8EC gradient)');
   ok(/box-shadow: 0 3px 10px rgba\(8, 10, 36, \.46\)/.test(rule), 'booster buttons get soft dark-navy drop shadow for contrast on the moonlit plaza');
-  ok(/\.v96-tkbtn\.v96-tkbtn \.tk-ico \{ width: 26px !important; height: 26px !important;/.test(css), 'booster icons 26px inside 46px circle');
+  ok(/\.v96-tkbtn\.v96-tkbtn \.tk-ico \{ width: 28px !important; height: 28px !important; flex: 0 0 28px !important;/.test(css), 'booster icons 28px inside 46px circle (60.9% PASS)');
   ok(/\.v96-tkbtn\.v96-tkbtn i \{ top: -4px !important; right: -5px !important; min-width: 18px !important; height: 18px !important;/.test(css) && /background: #1E5B52 !important; color: #FFF8EC !important;/.test(css), 'count badges: 18px deep-teal pills with cream digits + cream border');
   ok(/\.v96-tkbtn\.on \{ background: #1E5B52 !important;/.test(css), 'active "on" state = deep teal fill');
   /* 특이도 비교: v151 셀렉터 ID 수 > v120 슬림 셀렉터 ID 수 */

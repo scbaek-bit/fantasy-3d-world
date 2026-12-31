@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 ?v=150 — 실제 3D GLB 무기·보조 장착 (12클래스 × w0/w1/w2/s0/s1 = 60슬롯 · GLB 60/60 · 프로시저럴 0)
+/* 🐾 큐브 펫 랜드 ?v=151 — 실제 3D GLB 무기·보조 장착 (12클래스 × w0/w1/w2/s0/s1 = 60슬롯 · GLB 60/60 · 프로시저럴 0)
    출처: assets/models/weapons/manifest.json (schema fantasy3d.weapons-pack/v1 · Quaternius·KayKit CC0 161종)
    · GLTFLoader 캐시 로딩 → 손뼈(handslotr/l)에 정규화(maxDim=카테고리 길이 m, 그립 피벗 원점) 부착
    · v133 legend8 8슬롯(delta) 반영: knight_s1 황금 갑옷 · barbarian_s1 불사조 방패 · rogue_w2 바람 쌍단검 · paladin_w2 성스러운 망치 · witch_w2 별 마법봉 · blackknight_w1 심연의 낫 · vampire_s0 천사 반지
@@ -9,7 +9,7 @@ window.CPL = window.CPL || {};
 (function(D){
 'use strict';
 var THREE = window.THREE; var W = D.W = D.W || {};
-var V = '?v=150', BASE = 'assets/models/weapons/', ICON_BASE = 'assets/icons/weapons3d/128/';
+var V = '?v=151', BASE = 'assets/models/weapons/', ICON_BASE = 'assets/icons/weapons3d/128/';
 var SLOTS = {
     knight: { w0:{"g": "medieval_weapons_pack/Sword.glb", "c": "검", "n": "낡은 철검", "m": "높음"}, w1:{"g": "kaykit_weapon_bits/sword_e.glb", "c": "검", "n": "단단한 롱소드", "m": "높음"}, w2:{"g": "medieval_weapons_pack/Sword_Golden.glb", "c": "검", "n": "드래곤 블레이드", "m": "중간"}, s0:{"g": "medieval_weapons_pack/Shield_Round.glb", "c": "방패", "n": "나무 원형 방패", "m": "높음"}, s1:{"g": "rpg_items_pack/Armor_Golden.glb", "c": "방어구", "n": "영웅의 황금 갑옷", "m": "중간"} },
     barbarian: { w0:{"g": "kaykit_weapon_bits/axe_a.glb", "c": "도끼", "n": "견습생 도끼", "m": "높음"}, w1:{"g": "medieval_weapons_pack/Axe_Small.glb", "c": "도끼", "n": "전투 도끼", "m": "높음"}, w2:{"g": "kaykit_weapon_bits/halberd.glb", "c": "창", "n": "전설의 할버드", "m": "높음"}, s0:{"g": "medieval_weapons_pack/Shield_Round_2.glb", "c": "방패", "n": "가죽 목제 방패", "m": "높음"}, s1:{"g": "kaykit_weapon_bits/shield_b.glb", "c": "방패", "n": "불사조 방패", "m": "중간"} },

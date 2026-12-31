@@ -127,7 +127,7 @@ console.log('\n[0] 문법 · 부트스트랩 · 무접촉 경계');
   catch (e) { syn = false; err = String(e && e.message || e); }
   ok('petland-aqua-traits.js · petland-v108-aqua3d.js 문법 오류 0', syn, err);
   ok('aqua3d 부트스트랩이 새 모듈·CSS 를 자동 주입 (js/petland-aqua-traits.js · style-v144-aqua-traits.css)',
-    /petland-aqua-traits\.js\?v=150/.test(S108) && /style-v144-aqua-traits\.css\?v=150/.test(S108) && /data-aqua-traits/.test(S108));
+    /petland-aqua-traits\.js\?v=151/.test(S108) && /style-v144-aqua-traits\.css\?v=151/.test(S108) && /data-aqua-traits/.test(S108));
   ok('index.html 무접촉 — aqua-traits 참조 없음(로드는 aqua3d 부트스트랩이 단독 담당)', !/aqua-traits/.test(INDEX));
   ok('v106 무접촉 — 이름표 밀착 간격 8px 로직 그대로(gapLog: 8 * css2logY · topY - _gapLog)',
     /gapLog: 8 \* css2logY/.test(S106) && /topY != null\) \? \(c\.topY - _gapLog - ph \/ 2\)/.test(S106));
@@ -388,7 +388,7 @@ console.log('\n[E] CSS 규격(안여백·keep-all·#0F766E) · 3D 썸네일 규�
   Object.values(AT.TRAITS).forEach(t => used.add(t.icon)); AT.STAGES.forEach(s => { if (s.icon) used.add(s.icon); });
   const missing = Array.from(used).filter(id => !fs.existsSync(path.join(ROOT, 'assets/icons/chibi/128/' + id + '.png')));
   ok('특성·단계 아이콘 전부 기존 치비 PNG 재사용 (신규 AI 이미지 0 · 누락 0) — ' + Array.from(used).join(', '), missing.length === 0 && used.size === 8, { used: Array.from(used), missing });
-  ok('새 파일에 ?v=142 잔재 없음(캐시버스터 v144 · v143 배포 일괄치환과 충돌 없음)', !/\?v=142/.test(SAT) && !/\?v=142/.test(CSS) && /\?v=150/.test(SAT));
+  ok('새 파일에 ?v=142 잔재 없음(캐시버스터 v144 · v143 배포 일괄치환과 충돌 없음)', !/\?v=142/.test(SAT) && !/\?v=142/.test(CSS) && /\?v=151/.test(SAT));
 
   /* 모듈 로드 전후 이름표 배치·기하 완전 동일 */
   const h0 = makeContext(52, { module: false });
@@ -420,7 +420,7 @@ console.log('\n[F] 물고기 선택 모달 v2 — 3D 물고기 렌더 100% · �
   const html = ov ? ov.innerHTML : '';
   const thBlocks = html.match(/<span class="aqpk-th"[^>]*>[\s\S]*?<\/span>/g) || [];
   const thImgs = (html.match(/<img class="aq-th3d" src="([^"]+)"/g) || []).map(s => (s.match(/src="([^"]+)"/) || [])[1]);
-  ok('카드 15장 전부 3D 물고기 렌더(webp) 썸네일 — ' + thImgs.length + '개 · 전부 assets/artpack/survival-aqua/fish-*.webp', thImgs.length === 15 && thImgs.every(u => /^assets\/artpack\/survival-aqua\/fish-[a-z_]+\.webp\?v=150$/.test(u)), { n: thImgs.length });
+  ok('카드 15장 전부 3D 물고기 렌더(webp) 썸네일 — ' + thImgs.length + '개 · 전부 assets/artpack/survival-aqua/fish-*.webp', thImgs.length === 15 && thImgs.every(u => /^assets\/artpack\/survival-aqua\/fish-[a-z_]+\.webp\?v=151$/.test(u)), { n: thImgs.length });
   ok('#aquaFishPick 카드에 2D 치비 물고기 그림 0개 — aq-cb 클래스 0 · 썸네일 영역(.aqpk-th)에 assets/icons/chibi 0', (html.match(/aq-cb/g) || []).length === 0 && thBlocks.length === 15 && thBlocks.every(b => !/assets\/icons\/chibi/.test(b)));
   const covered = ['clownfish', 'turtle', 'puffer', 'jelly', 'shark', 'whale_shark', 'seahorse'];
   ok('기존 2D 치비로 덮여 있던 7종도 3D 렌더로 교체 — 흰동가리=fish-clownfish · 바다거북=fish-turtle · 복어=fish-puffer · 해파리=fish-jelly · 상어=fish-shark · 고래상어=fish-shark · 해마=fish-butterfly',
@@ -497,7 +497,7 @@ console.log('\n[G] HUD 보강 — 미니 리더보드(3D 아이콘 5행+스크�
     { rank: 1, name: '동글동글', isPlayer: false, cm: 41 }, { rank: 2, name: '나', isPlayer: true, cm: 33 }, { rank: 3, name: '상어조아', isPlayer: false, cm: 30 }
   ], rivals: [{ name: '동글동글', art: 'blue_tang' }, { name: '상어조아', art: 'shark' }] };
   const rh = AT.rankRowsHtml(stR);
-  ok('리더보드 행 HTML — 행마다 3D 물고기 아이콘(webp) + 순위 + 닉네임 + cm · 내 행 .me + 내 물고기(범고래=fish-shark)', (rh.match(/class="aqrm-row/g) || []).length === 3 && /<img class="aqrm-ic" src="assets\/artpack\/survival-aqua\/fish-blue_tang\.webp\?v=150"/.test(rh) && /fish-shark\.webp/.test(rh) && /class="aqrm-row me"[^]*?<span>나<\/span>[^]*?<em>33cm<\/em>/.test(rh) && /aqrm-ic/.test(rh) && !/assets\/icons\/chibi/.test(rh), { sample: rh.slice(0, 230) });
+  ok('리더보드 행 HTML — 행마다 3D 물고기 아이콘(webp) + 순위 + 닉네임 + cm · 내 행 .me + 내 물고기(범고래=fish-shark)', (rh.match(/class="aqrm-row/g) || []).length === 3 && /<img class="aqrm-ic" src="assets\/artpack\/survival-aqua\/fish-blue_tang\.webp\?v=151"/.test(rh) && /fish-shark\.webp/.test(rh) && /class="aqrm-row me"[^]*?<span>나<\/span>[^]*?<em>33cm<\/em>/.test(rh) && /aqrm-ic/.test(rh) && !/assets\/icons\/chibi/.test(rh), { sample: rh.slice(0, 230) });
   ok('리더보드에 2D 치비 이미지 0개 — 전부 3D 렌더 webp', !/chibi/.test(rh) && (rh.match(/\.webp/g) || []).length === 3);
 
   /* --- 리더보드 CSS — 반투명 rgba(15,23,42,.48) · 폭 126px · 우측 8px · 5행 높이 100px 내부 스크롤 · own 행 강조 · text-box-trim none --- */

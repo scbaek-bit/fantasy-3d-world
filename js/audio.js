@@ -67,7 +67,7 @@ window.GameAudio = (function(){
   const bgmEls = {}; const BGM_FILES = { plaza: 'kn-bgm-plaza.ogg', cafe: 'kn-bgm-cafe.ogg', arena: 'kn-bgm-dungeon.ogg', arcade: 'kn-bgm-arcade.ogg', night: 'bgm-mystic.ogg' };
   // v9.5 (#39826): 존별 BGM — plaza/forest/lake/citadel/dungeon/cafe/arena/arcade (+night)
   /* v111: 장면·바이옴별 BGM 무드 — snow(글로켄슈필·윈드벨) · aqua(수중 아르페지오) · rush/survival(업템포 펄스) */
-  const MOOD_ALIAS = { day: 'plaza', plaza: 'plaza', forest: 'forest', lake: 'lake', citadel: 'citadel', dungeon: 'dungeon', cafe: 'cafe', arena: 'arena', arcade: 'arcade', casino: 'arcade', night: 'night', snow: 'snow', snowfield: 'snow', frost: 'snow', aqua: 'aqua', underwater: 'aqua', mg_aqua: 'aqua', rush: 'mg_rush', survival: 'mg_survival' };
+  const MOOD_ALIAS = { day: 'plaza', plaza: 'plaza', forest: 'forest', lake: 'lake', citadel: 'citadel', dungeon: 'dungeon', cafe: 'cafe', arena: 'arena', arcade: 'arcade', casino: 'arcade', night: 'night', snow: 'snow', snowfield: 'snow', frost: 'snow', aqua: 'aqua', underwater: 'aqua', mg_aqua: 'aqua', rush: 'mg_rush', survival: 'mg_survival', /* v152(#66941): 마을 안전 구역(village) ↔ 몬스터 구역(danger) */ village: 'village', safe: 'village', danger: 'danger', field: 'danger', combat: 'danger' };
   let bgmVol = 0.34;
   /* v7.3 다이내믹 BGM: 마을 ↔ 전투 ↔ 보스 (1.2초 크로스페이드 + 절차적 리듬 레이어) */
   let combatMode = 'none', combatBus = null, bossBus = null, seqStep = 0, seqNext = 0;
@@ -404,6 +404,28 @@ window.GameAudio = (function(){
         [[0, 78, 1.5], [1.5, 81, 0.5], [2, 85, 2]], [[0, 88, 2], [2, 85, 1], [3, 81, 1]], [[0, 80, 2], [2, 85, 1], [3, 83, 1]], [[0, 83, 2], [2, 86, 1], [3, 83, 1]],
         [[0, 79, 2], [2, 83, 1], [3, 88, 1]], [[0, 81, 2], [2, 86, 2]], [[0, 88, 2], [2, 81, 1], [3, 85, 1]], [[0, 78, 4]]
       ]
+    },
+    /* v152(#66941): 마을 안전 구역 — 평화롭고 포근한 마을 멜로디 (G 장조 · 74BPM · 오르골+우쿨렐레, 퍼커션 0) */
+    village: {
+      name: '포근한 마을', bpm: 74, bars: 16, beatPerBar: 4, cutoff: 3100, padVol: 0.056, padType: 'triangle', bassVol: 0.07, arpVol: 0.03, arpDiv: 2, arpPattern: [0, 1, 2, 3, 2, 1, 2, 3], melVol: 0.05, swing: 0.08, musicBox: true, ukulele: true,
+      chords: [[55, 'maj7'], [52, 'm7'], [48, 'maj7'], [50, '7sus'], [55, 'maj9'], [52, 'm7'], [57, 'm7'], [50, '7sus'], [55, 'maj7'], [52, 'm7'], [48, 'maj7'], [50, 'six'], [57, 'm7'], [52, 'm7'], [48, 'maj7'], [50, 'add9']],
+      melody: [
+        [[0, 74, 1.5], [1.5, 79, 0.5], [2, 78, 1], [3, 74, 1]], [[0, 76, 1], [1, 74, 1], [2, 71, 2]], [[0, 72, 1.5], [1.5, 76, 0.5], [2, 74, 1], [3, 72, 1]], [[0, 74, 2.5], [3, 76, 0.5], [3.5, 74, 0.5]],
+        [[0, 79, 1], [1, 83, 0.5], [1.5, 81, 0.5], [2, 78, 1], [3, 79, 1]], [[0, 81, 1.5], [1.5, 78, 0.5], [2, 76, 2]], [[0, 74, 1], [1, 76, 1], [2, 79, 1.5], [3.5, 76, 0.5]], [[0, 74, 2], [2, 71, 1], [3, 74, 1]],
+        [[0, 71, 1], [1, 74, 1], [2, 79, 1], [3, 78, 1]], [[0, 76, 1.5], [1.5, 74, 0.5], [2, 71, 2]], [[0, 72, 1], [1, 76, 1], [2, 79, 1.5], [3.5, 76, 0.5]], [[0, 78, 1], [1, 76, 0.5], [1.5, 74, 0.5], [2, 72, 1.5], [3.5, 74, 0.5]],
+        [[0, 76, 1], [1, 74, 1], [2, 72, 1], [3, 69, 1]], [[0, 71, 1], [1, 74, 1], [2, 76, 2]], [[0, 79, 1.5], [1.5, 76, 0.5], [2, 74, 1], [3, 72, 1]], [[0, 74, 2], [2, 71, 1], [3, 69, 1]]
+      ]
+    },
+    /* v152(#66941): 마을 밖 몬스터 구역 — 긴장감 있는 탐험/전투 리듬 (D 단조 · 116BPM · 16분 오스티나토 + 펄스 베이스 + 드럼) */
+    danger: {
+      name: '위험한 몬스터 구역', bpm: 116, bars: 16, beatPerBar: 4, cutoff: 2400, padVol: 0.038, padType: 'triangle', bassVol: 0.112, arpVol: 0.034, arpDiv: 4, arpPattern: [0, 0, 1, 0, 2, 0, 1, 0, 0, 0, 1, 0, 3, 0, 2, 1], melVol: 0.046, swing: 0, perc: 'tense', pulse: true,
+      chords: [[50, 'm7'], [50, 'm7'], [46, 'maj7'], [46, 'maj7'], [50, 'm7'], [50, 'm7'], [48, 'maj7'], [57, 'maj'], [50, 'm7'], [50, 'm7'], [46, 'maj7'], [46, 'maj7'], [53, 'maj'], [55, 'm7'], [57, '7sus'], [57, 'maj']],
+      melody: [
+        [[0, 74, 0.75], [0.75, 74, 0.25], [1, 77, 1], [2, 76, 0.5], [2.5, 74, 0.5], [3, 72, 1]], [[0, 74, 1.5], [1.5, 72, 0.5], [2, 69, 2]], [[0, 70, 1], [1, 74, 1], [2, 77, 1.5], [3.5, 74, 0.5]], [[0, 72, 1], [1, 74, 1], [2, 70, 2]],
+        [[0, 74, 0.75], [0.75, 74, 0.25], [1, 77, 1], [2, 79, 0.5], [2.5, 77, 0.5], [3, 74, 1]], [[0, 76, 1], [1, 74, 0.5], [1.5, 72, 0.5], [2, 69, 2]], [[0, 72, 1], [1, 76, 1], [2, 79, 1], [3, 76, 1]], [[0, 73, 1.5], [1.5, 76, 0.5], [2, 81, 2]],
+        [[0, 81, 1], [1, 79, 0.5], [1.5, 77, 0.5], [2, 74, 1], [3, 77, 1]], [[0, 74, 1.5], [1.5, 76, 0.5], [2, 77, 2]], [[0, 74, 1], [1, 77, 1], [2, 79, 1.5], [3.5, 77, 0.5]], [[0, 74, 2], [2, 70, 2]],
+        [[0, 72, 1], [1, 77, 1], [2, 81, 1.5], [3.5, 79, 0.5]], [[0, 79, 1], [1, 77, 1], [2, 74, 2]], [[0, 76, 1], [1, 74, 1], [2, 72, 1], [3, 69, 1]], [[0, 73, 2], [2, 69, 1], [3, 73, 1]]
+      ]
     }
   };
 
@@ -522,8 +544,12 @@ window.GameAudio = (function(){
     bgmEngine.bus = null; bgmEngine.song = null; bgmEngine.filt = null; bgmEngine.mood = null; bgmEngine.started = false; bgmEngine.fading = []; bgmEngine.fastIn = false;
   }
 
-  const bgmEngine = { song: null, mood: null, bus: null, filt: null, nextT: 0, bar: 0, barsPlayed: 0, started: false, fading: [], xfadeIn: 1.35, xfadeOut: 1.15, fastIn: false };
+  const bgmEngine = { song: null, mood: null, bus: null, filt: null, nextT: 0, bar: 0, barsPlayed: 0, started: false, fading: [], xfadeIn: 1.35, xfadeOut: 1.15, fastIn: false, switches: 0, lastFade: null };
   const BGM_FAST_IN = 0.45; /* v148(#65831): 미니게임 진입 즉시 재생 — 1회성 fastIn 페이드인(초) */
+  /* v152(#66941): 구역(마을 village ↔ 몬스터 구역 danger ↔ 던전 dungeon ↔ 밤 night) 전환은 0.6~1.0s 짧은 크로스페이드 — 나머지 전환은 기존 1.35s/1.15s 유지 */
+  const BGM_ZONE_XFADE_IN = 0.8, BGM_ZONE_XFADE_OUT = 0.7;
+  const BGM_ZONE_MOODS = { village: 1, danger: 1, dungeon: 1, night: 1 };
+  const BGM_BASE_XFADE_IN = 1.35, BGM_BASE_XFADE_OUT = 1.15;
 
   /* v111: 크로스페이드 버스 — filt → env(페이드 인/아웃 0..1) → vol(목표 음량) → musicGain.
      기존에는 매 tick gain.value 를 덮어써 페이드 인이 사라졌다 → env/vol 분리로 끊김 없는 전환 */
@@ -562,8 +588,11 @@ window.GameAudio = (function(){
     if (!ctx || !musicGain) return;
     const song = BGM_SONGS[mood]; if (!song) return;
     const t = ctx.currentTime;
+    const prevMood = bgmEngine.mood;
     /* v148(#65831): minigameMood 가 켠 fastIn 1회성 플래그 → 0.45초 빠른 페이드인(일반 전환은 1.35초 유지) */
     const xfIn = bgmEngine.fastIn ? BGM_FAST_IN : bgmEngine.xfadeIn; bgmEngine.fastIn = false;
+    /* v152(#66941): 전환 기록 — bgmTick 이 구역 전환에서만 xfadeIn/xfadeOut 을 0.8/0.7 로 잠시 낮춰 둔다 */
+    bgmEngine.lastFade = { in: xfIn, out: bgmEngine.xfadeOut, zone: (prevMood && BGM_ZONE_MOODS[prevMood] && BGM_ZONE_MOODS[mood]) ? 1 : 0 };
     // 이전 곡은 1.15초 페이드아웃 · 새 곡은 1.35초 페이드인 → 두 곡이 겹치며 부드럽게 크로스페이드
     if (bgmEngine.bus) {
       const old = bgmEngine.bus;
@@ -582,6 +611,7 @@ window.GameAudio = (function(){
       const g = bus.gain.gain; g.setValueAtTime(0.0001, t); g.exponentialRampToValueAtTime(1, t + xfIn);
     } catch (e) {}
     bgmEngine.nextT = t + 0.08; bgmEngine.bar = 0; bgmEngine.barsPlayed = 0; bgmEngine.started = true;
+    bgmEngine.switches = (bgmEngine.switches || 0) + 1;
   }
   /* v111: bgmTone/bgmSlide/bgmNoise — 위치 인자 · 객체/배열 할당 0 (GC 0 지향) */
   function bgmTone(t, type, freq, dur, atk, rel, vol, detune){
@@ -725,6 +755,17 @@ window.GameAudio = (function(){
       bgmNoise(start + beat * 1, 'highpass', 6800, 0.7, 0.035, 0.014);
       bgmNoise(start + beat * 3, 'highpass', 6800, 0.7, 0.035, 0.014);
       bgmNoise(start + beat * 3.5, 'highpass', 7800, 0.7, 0.02, 0.008);
+    } else if (song.perc === 'tense') {
+      /* v152(#66941): 몬스터 구역 — 낮은 드럼 펄스(쿵) + 오프비트 하이햇 + 2마디마다 경고 드럼 */
+      bgmSlide(start, 'sine', 88, 44, 0.16, 0.004, 0.1, 0.11);
+      bgmSlide(start + beat * 2, 'sine', 84, 42, 0.14, 0.004, 0.1, 0.085);
+      if (!light) {
+        bgmNoise(start + beat * 0.5, 'highpass', 6200, 0.8, 0.03, 0.011);
+        bgmNoise(start + beat * 1.5, 'highpass', 6200, 0.8, 0.03, 0.012);
+        bgmNoise(start + beat * 2.5, 'highpass', 6200, 0.8, 0.03, 0.011);
+        bgmNoise(start + beat * 3.5, 'highpass', 6600, 0.8, 0.03, 0.012);
+        if ((barIdx & 1) === 1) { bgmSlide(start + beat * 3, 'sine', 70, 38, 0.2, 0.005, 0.14, 0.07); bgmNoise(start + beat * 3, 'bandpass', 1800, 1.2, 0.08, 0.02); }
+      }
     }
   }
   /* v111: iOS 백그라운드 복귀 시 suspended/interrupted 컨텍스트 안전 재개 */
@@ -744,7 +785,13 @@ window.GameAudio = (function(){
     if (bgmMood === 'silent') { if (bgmEngine.bus) bgmStopAll(80); return; }
     const mood = MOOD_ALIAS[bgmMood] || 'plaza';
     const want = BGM_SONGS[mood] ? mood : 'plaza';
-    if (bgmEngine.mood !== want) bgmSwitch(want);
+    if (bgmEngine.mood !== want) {
+      /* v152(#66941): 구역 간 전환은 0.8s/0.7s 크로스페이드 — 전환이 끝나면 기본값(1.35/1.15)으로 되돌린다 */
+      const _zoneX = !!(bgmEngine.mood && BGM_ZONE_MOODS[bgmEngine.mood] && BGM_ZONE_MOODS[want]) && !bgmEngine.fastIn;
+      if (_zoneX) { bgmEngine.xfadeIn = BGM_ZONE_XFADE_IN; bgmEngine.xfadeOut = BGM_ZONE_XFADE_OUT; }
+      bgmSwitch(want);
+      if (_zoneX) { bgmEngine.xfadeIn = BGM_BASE_XFADE_IN; bgmEngine.xfadeOut = BGM_BASE_XFADE_OUT; }
+    }
     if (!bgmEngine.song || !bgmEngine.bus) return;
     // 볼륨 반영 (BGM 슬라이더 · 음소거 · 볼륨 0) — env 페이드 인/아웃은 건드리지 않고 vol 버스만 0.25초 램프
     const target = _bgmApplyVolume();
@@ -1149,7 +1196,7 @@ window.GameAudio = (function(){
     getMood(){ return bgmMood; },
     stopAllBgm(ms){ bgmStopAll(ms); bgmMood = 'silent'; return true; },
     minigameMood(id){ const k = MOOD_ALIAS['mg_' + id] ? 'mg_' + id : 'arcade'; bgmStopAll(120); bgmEngine.nextT = 0; bgmEngine.fastIn = true; bgmMood = k; ensureBgm(); if (unlocked) bgmStarted = true; try { bgmTick(); } catch (e) {} return k; },
-    status(){ return { hasAC: !!(window.AudioContext || window.webkitAudioContext), unlocked, muted, bgmMood, state: ctx ? ctx.state : null, sfxVoices: _sfxActive(), sfxCap: SFX_MAX_VOICES, bgmLight: BGM_LIGHT, sfxAudioHidden: _audioHidden, voiceCount: _voiceCount, clashCount: _clashCount, annCount: _annCount, buffers: buffers ? Object.keys(buffers).reduce((n, k) => n + buffers[k].length, 0) : 0, pending: totalCount - loadedCount, volumes: { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }, sfxGain: sfxGain ? +sfxGain.gain.value.toFixed(3) : null, musicGain: musicGain ? +musicGain.gain.value.toFixed(3) : null, masterGain: master ? +master.gain.value.toFixed(3) : null, bgmElDay: 0, bgmElNight: 0, bgm: { engine: 'procedural-v92', mood: bgmEngine.mood, name: bgmEngine.song ? bgmEngine.song.name : null, bars: bgmEngine.song ? bgmEngine.song.bars : 0, bpm: bgmEngine.song ? bgmEngine.song.bpm : 0, loopSec: bgmEngine.song ? +(bgmEngine.song.bars * 4 * 60 / bgmEngine.song.bpm).toFixed(1) : 0, bar: bgmEngine.bar, barsPlayed: bgmEngine.barsPlayed, scheduled: !!bgmEngine.bus, gain: bgmEngine.bus ? +(bgmEngine.bus.gain.gain.value * bgmEngine.bus.vol.gain.value).toFixed(3) : 0, env: bgmEngine.bus ? +bgmEngine.bus.gain.gain.value.toFixed(3) : 0, cutoff: bgmEngine.song ? bgmEngine.song.cutoff : 0, xfadeIn: bgmEngine.xfadeIn, xfadeOut: bgmEngine.xfadeOut } }; },
+    status(){ return { hasAC: !!(window.AudioContext || window.webkitAudioContext), unlocked, muted, bgmMood, state: ctx ? ctx.state : null, sfxVoices: _sfxActive(), sfxCap: SFX_MAX_VOICES, bgmLight: BGM_LIGHT, sfxAudioHidden: _audioHidden, voiceCount: _voiceCount, clashCount: _clashCount, annCount: _annCount, buffers: buffers ? Object.keys(buffers).reduce((n, k) => n + buffers[k].length, 0) : 0, pending: totalCount - loadedCount, volumes: { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }, sfxGain: sfxGain ? +sfxGain.gain.value.toFixed(3) : null, musicGain: musicGain ? +musicGain.gain.value.toFixed(3) : null, masterGain: master ? +master.gain.value.toFixed(3) : null, bgmElDay: 0, bgmElNight: 0, bgm: { engine: 'procedural-v92', mood: bgmEngine.mood, name: bgmEngine.song ? bgmEngine.song.name : null, bars: bgmEngine.song ? bgmEngine.song.bars : 0, bpm: bgmEngine.song ? bgmEngine.song.bpm : 0, loopSec: bgmEngine.song ? +(bgmEngine.song.bars * 4 * 60 / bgmEngine.song.bpm).toFixed(1) : 0, bar: bgmEngine.bar, barsPlayed: bgmEngine.barsPlayed, scheduled: !!bgmEngine.bus, gain: bgmEngine.bus ? +(bgmEngine.bus.gain.gain.value * bgmEngine.bus.vol.gain.value).toFixed(3) : 0, env: bgmEngine.bus ? +bgmEngine.bus.gain.gain.value.toFixed(3) : 0, cutoff: bgmEngine.song ? bgmEngine.song.cutoff : 0, xfadeIn: bgmEngine.xfadeIn, xfadeOut: bgmEngine.xfadeOut, switches: bgmEngine.switches || 0, lastFade: bgmEngine.lastFade || null } }; },
     click(){ if (!playBuf('click', { vol: 0.55, wet: 0.1 })) tone({ freq: 420, to: 240, type: 'sine', cutoff: 1500, dur: 0.07, vol: 0.1, wet: 0.12 }); },
     whoosh(i, weapon){
       const rate = 2.0 - (i || 0) * 0.16;
@@ -1390,7 +1437,7 @@ window.GameAudio = (function(){
     bowShot(){ if (!playBuf('swing', { vol: 0.5, rate: 1.7, wet: 0.12 })) noise({ type: 'highpass', f0: 2400, f1: 5200, q: 1.1, dur: 0.1, vol: 0.1, attack: 0.01, wet: 0.16 }); },
     moleTap(){ const f = 560; tone({ freq: f, to: f * 1.6, type: 'triangle', cutoff: 3600, dur: 0.08, vol: 0.14, attack: 0.003, wet: 0.18 }); noise({ type: 'lowpass', f0: 1200, f1: 260, dur: 0.06, vol: 0.14, wet: 0.08 }); },
     isRunning(){ return !!(ctx && ctx.state === 'running' && unlocked); },
-    bgmInfo(){ return { started: bgmStarted, running: !!(ctx && ctx.state === 'running'), unlocked, paused: false, engine: 'procedural-v95', mood: bgmEngine.mood, moodReq: bgmMood, name: bgmEngine.song ? bgmEngine.song.name : null, bars: bgmEngine.song ? bgmEngine.song.bars : 0, loopSec: bgmEngine.song ? +(bgmEngine.song.bars * 4 * 60 / bgmEngine.song.bpm).toFixed(1) : 0, bar: bgmEngine.bar, barsPlayed: bgmEngine.barsPlayed, gain: bgmEngine.bus ? +(bgmEngine.bus.gain.gain.value * bgmEngine.bus.vol.gain.value).toFixed(3) : 0, env: bgmEngine.bus ? +bgmEngine.bus.gain.gain.value.toFixed(3) : 0, cutoff: bgmEngine.song ? bgmEngine.song.cutoff : 0, xfadeIn: bgmEngine.xfadeIn, xfadeOut: bgmEngine.xfadeOut }; },
+    bgmInfo(){ return { started: bgmStarted, running: !!(ctx && ctx.state === 'running'), unlocked, paused: false, engine: 'procedural-v95', mood: bgmEngine.mood, moodReq: bgmMood, name: bgmEngine.song ? bgmEngine.song.name : null, bars: bgmEngine.song ? bgmEngine.song.bars : 0, loopSec: bgmEngine.song ? +(bgmEngine.song.bars * 4 * 60 / bgmEngine.song.bpm).toFixed(1) : 0, bar: bgmEngine.bar, barsPlayed: bgmEngine.barsPlayed, gain: bgmEngine.bus ? +(bgmEngine.bus.gain.gain.value * bgmEngine.bus.vol.gain.value).toFixed(3) : 0, env: bgmEngine.bus ? +bgmEngine.bus.gain.gain.value.toFixed(3) : 0, cutoff: bgmEngine.song ? bgmEngine.song.cutoff : 0, xfadeIn: bgmEngine.xfadeIn, xfadeOut: bgmEngine.xfadeOut, switches: bgmEngine.switches || 0, lastFade: bgmEngine.lastFade || null }; },
     bgmSongs(){ const o = {}; Object.keys(BGM_SONGS).forEach(k => { const s2 = BGM_SONGS[k]; o[k] = { name: s2.name, bpm: s2.bpm, bars: s2.bars, loopSec: +(s2.bars * 4 * 60 / s2.bpm).toFixed(1), chords: s2.chords.length, melodyBars: s2.melody.length, cutoff: s2.cutoff || 0, layers: ['musicBox', 'ukulele', 'harp', 'pedal', 'heartbeat', 'glock', 'windBell', 'underwater', 'pulse', 'perc'].filter(f => f === 'perc' ? !!s2.perc : !!s2[f]) }; }); return o; },
     /* v111: 테스트·디버그용 — 무드 별칭 표 */
     moodAliases(){ return Object.assign({}, MOOD_ALIAS); },

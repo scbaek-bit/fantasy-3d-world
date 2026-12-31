@@ -1,5 +1,6 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=150 — 펫 서바이벌 '몬스터 웨이브!' 보스·진화 카드·초반 템포 강화
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=151 — 펫 서바이벌 '몬스터 웨이브!' 보스·진화 카드·초반 템포 강화
    · style-v144-survival-evo.css · js/petland-v144-survival-evo.js (신규 파일 2개)
+   · v151(#66596·#66618·#66628): 진화 조합식 행 보유 현황 배지(evoOwned·decorateEvoList) · 보스 교전 BOSS! 시간 무제한 타이머(v59 모델 래핑) · 왕 출현 2초 전 예고
    · petland-arcade.js · petland-arcade-ui.js · petland-v106-games.js 무접촉 — 로드 후
      UI.arcade.renderSurvivalHud 를 런타임 래핑해 DOM 만 보강한다(원본 동작 100% 보존).
    · 신규 이미지 0장 — 기존 survival-aqua WebP · chibi PNG 아이콘만 재사용.
@@ -17,7 +18,7 @@ window.CPL = window.CPL || {};
 (function (D) {
   'use strict';
   var W = D.W = D.W || {};
-  var V = '?v=150';
+  var V = '?v=151';
   var UI = D.UI = D.UI || {};
   var AUI = UI.arcade = UI.arcade || {};
   var ART_BASE = 'assets/artpack/survival-aqua/';
@@ -42,6 +43,101 @@ window.CPL = window.CPL || {};
     clover: [['드랍', '+18%'], ['치명', '+6%']]
   };
   var PICK_LABEL = { magnet: '전체 젬 흡입!', bomb: '주변 폭발!', heal: '체력 회복!' };
+
+  /* v151(#66618·#66628): 보스 교전 = BOSS! (시간 무제한) — v59 슬림 HUD 모델을 런타임 래핑해 타이머 자리를 'BOSS!' 로 */
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function fmtClock(t) { t = Math.max(0, Math.floor(+t || 0)); return pad2(Math.floor(t / 60)) + ':' + pad2(t % 60); }
+  function patchV59Model(m) {
+    if (!m || m.game !== 'survival') return m;
+    var sv = null;
+    try { var hud = (W.arcadeHud && W.arcadeHud()) || {}; sv = hud.survival || null; } catch (e) { sv = null; }
+    if (!sv) return m;
+    if (sv.bossMode) {
+      m.big = 'BOSS!';
+      m.alert = true;
+      var fin = !!(sv.boss && (sv.boss.final || (sv.boss.name && sv.boss.name.indexOf('왕') >= 0)));
+      m.sub = fin ? '시간 무제한 · 왕을 쓰러뜨려라!' : '시간 무제한 · 보스를 쓰러뜨려라!';
+    } else if (sv.survT != null) {
+      m.big = fmtClock(sv.survT);
+      m.alert = false;
+    }
+    return m;
+  }
+  function installV59() {
+    if (!AUI || !AUI.v59 || typeof AUI.v59.model !== 'function') return false;
+    if (AUI.v59._svV151) return true;
+    var orig = AUI.v59.model;
+    AUI.v59.model = function (gid) {
+      var m = orig.apply(this, arguments);
+      try { return patchV59Model(m); } catch (e) { return m; }
+    };
+    AUI.v59._svV151 = true;
+    return true;
+  }
+  function patchLegacyTimer(sv) {
+    var tm = document.getElementById('svTimer'); var hudEl = document.getElementById('survivalHud');
+    if (hudEl) hudEl.classList.toggle('sv-bossmode', !!(sv && sv.bossMode));
+    if (tm && sv && sv.bossMode && tm.textContent !== 'BOSS!') tm.textContent = 'BOSS!';
+  }
+
+  /* v151(#66596): 진화 조합식 — 내 보유 현황(무기/짝꿍 Lv.X · 진화 가능/완료) 계산 + 행 DOM 보강 */
+  function evoOwned(sv) {
+    var list = W.SV_EVO_LIST || [];
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i]; if (!e) continue;
+      var ow = ownedWeapon(sv, e.wid);
+      var wl = ow ? (ow.lvl | 0) : 0, wev = !!(ow && ow.evolved);
+      var pl = (sv && sv.passives && sv.passives[e.pid]) || 0;
+      var ready = !wev && wl >= 3 && pl >= 2;
+      out.push({
+        wid: e.wid, pid: e.pid, name: e.name,
+        wOwned: !!ow, wLvl: wl, wEvolved: wev,
+        pOwned: pl > 0, pLvl: pl,
+        wText: wev ? '진화 완료' : (ow ? '보유 Lv.' + wl : '미보유'),
+        pText: pl > 0 ? '짝꿍 Lv.' + pl : '짝꿍 미보유',
+        ready: ready, done: wev
+      });
+    }
+    return out;
+  }
+  function decorateEvoList(sv) {
+    var de = document.getElementById('svDraftEvo'); if (!de) return 0;
+    var rows = de.querySelectorAll ? de.querySelectorAll('.svf-row') : null;
+    var info = evoOwned(sv), by = {};
+    for (var i = 0; i < info.length; i++) by[info[i].wid] = info[i];
+    var chips = de.querySelectorAll ? de.querySelectorAll('.svf-chip') : null;
+    if (chips && chips.length) {
+      for (var c = 0; c < chips.length; c++) {
+        var ch = chips[c]; var cwid = ch.getAttribute ? ch.getAttribute('data-evo-wid') : null; var co = cwid ? by[cwid] : null;
+        if (!co) continue;
+        ch.classList.toggle('own', !!(co.wOwned || co.pOwned));
+        ch.classList.toggle('ready', !!co.ready);
+        ch.classList.toggle('done', !!co.done);
+      }
+    }
+    if (!rows || !rows.length) return 0;
+    var n = 0;
+    for (var j = 0; j < rows.length; j++) {
+      var row = rows[j]; var wid = row.getAttribute ? row.getAttribute('data-evo-row') : null; var o = wid ? by[wid] : null; if (!o) continue;
+      if (row.getAttribute('data-svfo') === '1') continue;
+      row.setAttribute('data-svfo', '1');
+      n++;
+      var tx = (row.querySelector && row.querySelector('.svf-txt')) || row;
+      var box = document.createElement('span'); box.className = 'svf-own';
+      var w = document.createElement('em'); w.className = 'svf-ol ' + (o.wEvolved ? 'evo' : o.wOwned ? 'on' : 'off') + ' w';
+      w.textContent = o.wText; box.appendChild(w);
+      var p = document.createElement('em'); p.className = 'svf-ol ' + (o.pOwned ? 'on' : 'off') + ' p';
+      p.textContent = o.pText; box.appendChild(p);
+      if (o.ready) { var r = document.createElement('em'); r.className = 'svf-ready'; r.textContent = '진화 가능!'; box.appendChild(r); }
+      tx.appendChild(box);
+      if (o.ready) row.classList.add('is-ready');
+      else if (o.done) row.classList.add('is-evo');
+      else if (o.wOwned && o.pOwned) row.classList.add('is-both');
+      else if (o.wOwned || o.pOwned) row.classList.add('is-part');
+    }
+    return n;
+  }
 
   function nowMs() {
     try { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); }
@@ -381,7 +477,12 @@ window.CPL = window.CPL || {};
         st.decoKey = key;
         decorateDraft(sv);
       }
+      /* v151(#66596): 진화 조합식 행에도 내 보유(무기/짝꿍 Lv.X · 진화 가능!) 표시 */
+      try { decorateEvoList(sv); } catch (eEv) {}
     } else { st.decoKey = null; }
+
+    /* v151(#66618·#66628): 보스 교전 = BOSS! 타이머 */
+    try { patchLegacyTimer(sv); } catch (eTm) {}
 
     /* ② 보스 등장 경고 띠 */
     var boss = sv.boss;
@@ -395,6 +496,13 @@ window.CPL = window.CPL || {};
        경고 띠를 'pre' 모드로 먼저 띄워 박동 강조 + 남은 초 카운트다운(보스 스폰 시 기존 경고 띠가 이어받는다) */
     var liveS = (W.arcade && W.arcade.active === 'survival') ? W.arcade.sv : null;
     var preN = (!boss && !modalOpen && !sv.over && liveS && !liveS.boss && !liveS.over && !liveS.paused && +liveS.bossT > 0 && +liveS.bossT <= 2.0) ? Math.max(1, Math.ceil(+liveS.bossT)) : 0;
+    /* v151(#66618·#66628): 왕(최종 보스) 출현 2초 전 예고 — 3분 도전 2:28 · 10분 정규 9:58 (제한 시간 도달 시 왕 소환) */
+    var _preBossN = preN;
+    if (!(preN > 0) && !boss && !modalOpen && !sv.over && !sv.timeUp && (sv.mode === 'quick' || sv.mode === 'regular')) {
+      var _kingAt = sv.mode === 'quick' ? Math.max(1, (+sv.limit || 180) - 30) : (+sv.limit || 600);
+      var _kingEta = _kingAt - (+sv.survT != null ? +sv.survT : (+sv.t || 0));
+      if (_kingEta > 0 && _kingEta <= 2.0) preN = Math.max(1, Math.ceil(_kingEta));
+    }
     if (warn) {
       if (preN > 0) {
         var _pk = warn.querySelector('.svbw-kick'), _pt = warn.querySelector('.svbw-title'), _pn = warn.querySelector('.svbw-name');
@@ -402,6 +510,12 @@ window.CPL = window.CPL || {};
         if (_pt) _pt.textContent = '보스 출현 임박!';
         if (_pn) _pn.textContent = preN + '초 후 등장 — 준비하세요!';
         warn.classList.remove('final'); warn.classList.add('on', 'pre');
+        if (_preBossN <= 0) { /* v151(#66618·#66628): 왕(최종 보스) 예고 — 문구·크림슨 골드만 교체 */
+          if (_pk) _pk.textContent = 'FINAL WARNING';
+          if (_pt) _pt.textContent = '왕 출현 임박!';
+          if (_pn) _pn.textContent = preN + '초 후 왕 등장 — 준비하세요!';
+          warn.classList.add('final');
+        }
         try { warn.setAttribute('data-pre', String(preN)); } catch (eP0) {}
         st.warnUntil = Math.max(st.warnUntil || 0, now + 300);
       } else if (warn.classList.contains('pre')) {
@@ -454,6 +568,7 @@ window.CPL = window.CPL || {};
       return r;
     };
     st.installed = true;
+    try { installV59(); } catch (eV59) {}
     return true;
   }
 
@@ -465,6 +580,11 @@ window.CPL = window.CPL || {};
     PASSIVE_CHIPS: PASSIVE_CHIPS,
     statChips: statChips,
     evoHint: evoHint,
+    evoOwned: evoOwned,
+    decorateEvoList: decorateEvoList,
+    fmtClock: fmtClock,
+    patchV59Model: patchV59Model,
+    installV59: installV59,
     artName: artName,
     decorateDraft: decorateDraft,
     afterRender: afterRender,

@@ -652,12 +652,12 @@ function aqSpThumbHtml(spId, opt){
     const fxc = []; if (vd && vd.thumbFx) fxc.push(vd.thumbFx); if (opt.locked) fxc.push('grayscale(1) opacity(.35)');
     const stc = []; if (fxc.length) stc.push('filter:' + fxc.join(' '));
     if (vd && opt.variant !== 'common' && !opt.locked && opt.ring) stc.push('box-shadow:0 0 0 2px ' + vd.ring);
-    return '<img class="aq-cb" src="assets/icons/chibi/128/' + d.cb + '.png' + (D.CHIBI && D.CHIBI.v ? D.CHIBI.v : '?v=150') + '" alt="" draggable="false"' + (stc.length ? ' style="' + stc.join(';') + '"' : '') + '>';
+    return '<img class="aq-cb" src="assets/icons/chibi/128/' + d.cb + '.png' + (D.CHIBI && D.CHIBI.v ? D.CHIBI.v : '?v=151') + '" alt="" draggable="false"' + (stc.length ? ' style="' + stc.join(';') + '"' : '') + '>';
   }
   if (d.fb) st.push('background:radial-gradient(circle at 32% 28%, #FFFFFF 0%, #EAF7FF 52%, #CFE9F5 100%)');
   if (fx.length) st.push('filter:' + fx.join(' '));
   if (vd && opt.variant !== 'common' && !opt.locked && opt.ring) st.push('box-shadow:0 0 0 2px ' + vd.ring);
-  return '<img src="' + AQ_SPECIES_IMG_BASE + d.img + '.webp?v=150" alt="" draggable="false"' + (st.length ? ' style="' + st.join(';') + '"' : '') + '>';
+  return '<img src="' + AQ_SPECIES_IMG_BASE + d.img + '.webp?v=151" alt="" draggable="false"' + (st.length ? ' style="' + st.join(';') + '"' : '') + '>';
 }
 function aqSpeciesOwned(G){ const a = (G && G.aquaSkins) || []; const seen = {}; let n = 0; for (let i = 0; i < a.length; i++) { const k = aqCollNorm(a[i]); if (k && !seen[k]) { seen[k] = 1; n++; } } return n; }
 /* 장착 키(컬렉션 키) → 종 id / 변종 / 표시명 */
@@ -690,7 +690,13 @@ const AQ_EGG_TIERS = {
   rainbow: { ko: '무지개 신화 알', cost: 200, egg: 'u-aqua-egg-rainbow.webp', tint: '',                                                        desc: '전체 +35% · 변종 희귀 12% · 전설 48% · 신화 40%',                   stat: { pct: 35, all: true,  label: '전체 +35%' }, odds: { epic: 0.85, legendary: 0.15 },                          vodds: { common: 0.00, rare: 0.12, legendary: 0.48, mythic: 0.40 } }
 };
 const AQ_EGG_KEYS = ['normal', 'coral', 'pearl', 'deep', 'volcano', 'glacier', 'gold', 'rainbow'];
-const AQ_EGG = { tier: 'normal', tab: 'hatch', amt: '1', vfilter: 'all', last: null };
+const AQ_EGG = { tier: 'normal', tab: 'hatch', amt: '1', vfilter: 'all', last: null, mergeSel: [], mergeLast: null, _mode: 'hatch', _burst: false, _t2: null, _capSig: null };
+/* v151(#66532·#66542): 알까기 뽑기대 + 중복 물고기 3→1 상위 등급 랜덤 합성 — 데이터/상태 (SAVE_KEY·SAVE_VERSION 불변, 기존 세이브의 game.arcade 안에만 쌓는다) */
+const AQ_EGG_GRADE_ORDER = ['common', 'rare', 'epic', 'legendary'];
+const AQ_EGG_GRADE_NEXT = { common: 'rare', rare: 'epic', epic: 'legendary', legendary: 'legendary' };
+const AQ_MERGE_NEED = 3;
+const AQ_MERGE_VODDS = { common: 0.58, rare: 0.28, legendary: 0.11, mythic: 0.03 };
+const AQ_MERGE_REFUND = 60;
 /* v73(#53175): 알 등급 능력치 누적·적용 헬퍼 — G.eggBuf.pct(성장·속도·XP%) 에 쌓고 G.stats(기본 강화 × 알 보너스)에 즉시 반영 */
 const AQ_STAT_KEYS = ['growth', 'speed', 'xpMul'];
 const AQ_STAT_KO = { growth: '성장', speed: '속도', xpMul: 'XP' };
@@ -838,6 +844,132 @@ D.aquaStage = function(n){
 /* ================================================================ 2) 상태 */
 const AQ = { G: null };
 let AQ_KEY = null, AQ_KEYUP = null, AQ_BOUND = false, AQ_RESIZE = false;
+
+/* ================================================================ v151(#66532·#66542) 알 뽑기대 확률표 · 중복 수량(aquaCounts) · 3→1 상위 등급 합성
+   · aquaCounts: 컬렉션 키(fishId_variant) → 보유 수량. 기존 aquaSkins/aquaHatched 와 호환 —
+     카운트가 없는 유저는 기존 보유 1마리씩(부화 기록이 있으면 그 수)으로 시드하고, 중복 뽑기마다 +1 누적한다.
+   · 중복 재료 = 보유 2마리 이상인 물고기의 복사본(마지막 1마리는 남겨 도감이 사라지지 않는다 · 출전 물고기는 1마리 보호).
+   · 같은 등급 중복 3마리 → 한 단계 위 등급(일반→희귀→영웅→전설) 랜덤 1마리 확정! 전설은 전설 재합성 또는 코인 환급. */
+function aqEggOddsLine(tier){
+  const T = AQ_EGG_TIERS[tier] || AQ_EGG_TIERS.normal; const o = T.odds || {};
+  return AQ_EGG_GRADE_ORDER.map(function(g){
+    const gd = AQ_SPECIES_GRADE[g] || { ko: g };
+    const pct = Math.round((o[g] || 0) * 1000) / 10;
+    return gd.ko + ' ' + pct + '%';
+  }).join(' · ');
+}
+function aqEggOddsSum(tier){ const T = AQ_EGG_TIERS[tier] || AQ_EGG_TIERS.normal; const o = T.odds || {}; let s = 0; AQ_EGG_GRADE_ORDER.forEach(function(g){ s += (o[g] || 0); }); return s; }
+function aqArcadeFile(){ try { D.game = D.game || {}; D.game.arcade = D.game.arcade || {}; return D.game.arcade; } catch (e) { return {}; } }
+function aqCounts(){
+  const a = aqArcadeFile();
+  if (!a.aquaCounts || typeof a.aquaCounts !== 'object') a.aquaCounts = {};
+  const c = a.aquaCounts;
+  /* 새 키만 시드 — 이미 수량이 있는 키(합성으로 0 이 된 키 포함)는 건드리지 않는다 */
+  const seeds = {};
+  const note = function(k, n){ const nk = aqCollNorm(k); if (!nk) return; const v = Math.max(1, n | 0); if (!seeds[nk] || v > seeds[nk]) seeds[nk] = v; };
+  if (Array.isArray(a.aquaSkins)) { for (let i = 0; i < a.aquaSkins.length; i++) note(a.aquaSkins[i], 1); }
+  if (a.aquaHatched && typeof a.aquaHatched === 'object') { for (const k in a.aquaHatched) { if (Object.prototype.hasOwnProperty.call(a.aquaHatched, k) && +a.aquaHatched[k] > 0) note(k, +a.aquaHatched[k]); } }
+  if (a.aquaSkin) note(a.aquaSkin, 1);
+  ['aquaCollection', 'aquaUnlocked', 'aquaEggs', 'aquaOwned', 'aquaFish'].forEach(function(f){
+    const src = a[f]; if (!src) return;
+    if (Array.isArray(src)) { for (let i = 0; i < src.length; i++) note(src[i], 1); }
+    else if (typeof src === 'string') note(src, 1);
+    else if (typeof src === 'object') { for (const k in src) { if (Object.prototype.hasOwnProperty.call(src, k) && src[k] !== false && src[k] != null) note(k, 1); } }
+  });
+  try { if (AQ.G && Array.isArray(AQ.G.aquaSkins)) { for (let i = 0; i < AQ.G.aquaSkins.length; i++) note(AQ.G.aquaSkins[i], 1); } } catch (e) {}
+  for (const k in seeds) { if (Object.prototype.hasOwnProperty.call(seeds, k) && (typeof c[k] !== 'number' || !isFinite(c[k]))) c[k] = seeds[k]; }
+  return c;
+}
+function aqCountOf(key){ const k = aqCollNorm(key); if (!k) return 0; const c = aqCounts(); return Math.max(0, c[k] | 0); }
+function aqMergeGradeOf(key){ const p = aqCollParse(key); if (!p) return null; const sp = AQ_FISH_SPECIES[p.fishId]; return sp ? sp.grade : null; }
+function aqMergeGradeKo(g){ return (AQ_SPECIES_GRADE[g] || {}).ko || g || ''; }
+function aqMergeEquippedKey(){ try { return aqCollNorm((D.game && D.game.arcade && D.game.arcade.aquaSkin) || (AQ.G && AQ.G.aquaSkin)); } catch (e) { return null; } }
+function aqMergeIsProtected(key){
+  const k = aqCollNorm(key); if (!k) return false;
+  let run = null; try { run = aqCollNorm(AQ.G && AQ.G.runSkin); } catch (e) {}
+  return k === aqMergeEquippedKey() || k === run; /* 출전 물고기·이번 판 물고기는 마지막 1마리 보호 */
+}
+function aqMergeKeyLimit(key){
+  const k = aqCollNorm(key); if (!k) return 0;
+  const cnt = aqCountOf(k);
+  if (cnt < 2) return 0; /* 중복(2마리 이상)만 재료 — 처음 얻은 1마리는 도감에 남긴다 */
+  return aqMergeIsProtected(k) ? Math.max(0, cnt - 1) : cnt;
+}
+function aqMergeSelGrade(){
+  for (let i = 0; i < AQ_EGG.mergeSel.length; i++) { const g = aqMergeGradeOf(AQ_EGG.mergeSel[i]); if (g) return g; }
+  return null;
+}
+function aqMergeSelValid(){
+  const used = {}; const out = [];
+  let grade = null;
+  for (let i = 0; i < AQ_EGG.mergeSel.length && out.length < AQ_MERGE_NEED; i++) {
+    const nk = aqCollNorm(AQ_EGG.mergeSel[i]); if (!nk) continue;
+    const g = aqMergeGradeOf(nk); if (!g) continue;
+    if (grade && g !== grade) continue;
+    const lim = aqMergeKeyLimit(nk);
+    if ((used[nk] || 0) + 1 > lim) continue;
+    if (!grade) grade = g;
+    used[nk] = (used[nk] || 0) + 1; out.push(nk);
+  }
+  AQ_EGG.mergeSel = out;
+  return out;
+}
+function aqMergeGradeAvail(grade){
+  const cts = aqCounts(); let n = 0;
+  for (const k in cts) {
+    if (!Object.prototype.hasOwnProperty.call(cts, k)) continue;
+    if (aqMergeGradeOf(k) !== grade) continue;
+    n += aqMergeKeyLimit(k);
+  }
+  return n;
+}
+function aqMergeAutoPriority(){ return ['epic', 'rare', 'common', 'legendary']; } /* 상위 등급 승격이 가장 큰 영웅→전설 먼저, 전설은 마지막 */
+function aqMergeAuto(){
+  const cts = aqCounts(); const pr = aqMergeAutoPriority();
+  AQ_EGG.mergeSel = [];
+  let g = null;
+  for (let i = 0; i < pr.length; i++) { if (aqMergeGradeAvail(pr[i]) >= AQ_MERGE_NEED) { g = pr[i]; break; } }
+  if (!g) return AQ_EGG.mergeSel.slice();
+  /* 중복이 많은 물고기부터 채워 3마리 */
+  const keys = Object.keys(cts).filter(function(k){ return aqMergeGradeOf(k) === g && aqMergeKeyLimit(k) > 0; });
+  keys.sort(function(a, b){ const d = aqMergeKeyLimit(b) - aqMergeKeyLimit(a); if (d) return d; const ia = AQ_SPECIES_ORDER.indexOf(aqCollBase(a)), ib = AQ_SPECIES_ORDER.indexOf(aqCollBase(b)); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || (a < b ? -1 : a > b ? 1 : 0); });
+  let guard = 0;
+  while (AQ_EGG.mergeSel.length < AQ_MERGE_NEED && guard++ < 64) {
+    let added = false;
+    for (let i = 0; i < keys.length && AQ_EGG.mergeSel.length < AQ_MERGE_NEED; i++) {
+      const k = keys[i]; const used = AQ_EGG.mergeSel.filter(function(x){ return x === k; }).length;
+      if (used < aqMergeKeyLimit(k)) { AQ_EGG.mergeSel.push(k); added = true; }
+    }
+    if (!added) break;
+  }
+  return AQ_EGG.mergeSel.slice();
+}
+function aqMergePick(key){
+  const k = aqCollNorm(key); if (!k) return null;
+  const lim = aqMergeKeyLimit(k); if (lim < 1) return null;
+  aqMergeSelValid();
+  const g = aqMergeGradeOf(k);
+  const cur = AQ_EGG.mergeSel.filter(function(x){ return x === k; }).length;
+  if (cur > 0 && (cur >= lim || AQ_EGG.mergeSel.length >= AQ_MERGE_NEED)) {
+    /* 한도/3개가 찼을 때 다시 누르면 1개 해제 */
+    for (let i = AQ_EGG.mergeSel.length - 1; i >= 0; i--) { if (AQ_EGG.mergeSel[i] === k) { AQ_EGG.mergeSel.splice(i, 1); break; } }
+    return AQ_EGG.mergeSel.slice();
+  }
+  if (AQ_EGG.mergeSel.length && aqMergeSelGrade() !== g) AQ_EGG.mergeSel = []; /* 다른 등급 → 새로 시작 */
+  if (AQ_EGG.mergeSel.length >= AQ_MERGE_NEED) return AQ_EGG.mergeSel.slice();
+  AQ_EGG.mergeSel.push(k);
+  return AQ_EGG.mergeSel.slice();
+}
+function aqMergeRollVariant(){
+  let roll = Math.random(), acc = 0, last = 'common';
+  for (let i = 0; i < AQ_VARIANT_ORDER.length; i++) { const v = AQ_VARIANT_ORDER[i]; const w = AQ_MERGE_VODDS[v] || 0; if (w <= 0) continue; last = v; acc += w; if (roll <= acc) return v; }
+  return last; /* 부동소수점 합 보정 */
+}
+function aqMergeState(){
+  const sel = aqMergeSelValid(); const selGrade = aqMergeSelGrade();
+  const avail = {}; AQ_EGG_GRADE_ORDER.forEach(function(g){ avail[g] = aqMergeGradeAvail(g); });
+  return { sel: sel.slice(), selGrade: selGrade, toGrade: selGrade ? (AQ_EGG_GRADE_NEXT[selGrade] || selGrade) : null, ready: sel.length === AQ_MERGE_NEED, avail: avail, last: AQ_EGG.mergeLast ? Object.assign({}, AQ_EGG.mergeLast) : null };
+}
 
 function aqScreen(G, wx, wy){
   return [(wx - G.camX) * G.scale + AQW / 2, (wy - G.camY) * G.scale + AQH / 2];
@@ -2563,7 +2695,8 @@ function aqPickOwned(){
      알까기(부화 기록)·도감·해금 등 모든 보유 저장 키 + 현재 판(G.aquaSkins) + 장착(aquaSkin)을 합집합 + 중복 제거(단일 정규화 기준). */
   try {
     const out = [];
-    const add = (v) => { const k = aqCollNorm(v); if (k && out.indexOf(k) < 0) out.push(k); };
+    let cts = null; try { cts = aqCounts(); } catch (eC) { cts = null; } /* v151: 합성으로 수량 0 이 된 키는 보유에서 제외 */
+    const add = (v) => { const k = aqCollNorm(v); if (!k) return; if (cts && cts[k] === 0) return; if (out.indexOf(k) < 0) out.push(k); };
     const addMany = (src) => {
       if (!src) return;
       if (Array.isArray(src)) { for (let i = 0; i < src.length; i++) add(src[i]); }
@@ -2571,9 +2704,10 @@ function aqPickOwned(){
       else if (typeof src === 'object') { for (const k2 in src) { if (Object.prototype.hasOwnProperty.call(src, k2)) { if (src[k2] === false || src[k2] == null) continue; add(k2); } } }
     };
     const a = (D.game && D.game.arcade) ? D.game.arcade : {};
+    if (cts) { for (const k2 in cts) { if (Object.prototype.hasOwnProperty.call(cts, k2) && +cts[k2] > 0) add(k2); } }
     addMany(a.aquaSkins); addMany(a.aquaHatched); addMany(a.aquaCollection); addMany(a.aquaUnlocked); addMany(a.aquaEggs); addMany(a.aquaOwned); addMany(a.aquaFish); add(a.aquaSkin);
     try { if (AQ.G && AQ.G.aquaSkins) addMany(AQ.G.aquaSkins); } catch (eG) {}
-    if (out.indexOf('clownfish_common') < 0) out.unshift('clownfish_common');
+    if (out.indexOf('clownfish_common') < 0 && !(cts && cts['clownfish_common'] === 0)) out.unshift('clownfish_common');
     return out;
   } catch (e) { return ['clownfish_common']; }
 }
@@ -3517,6 +3651,122 @@ function aqSyncBots(G, immediate){
   }
   return n;
 }
+/* ================================================================ v151(#66532·#66542): 알까기 뽑기대·3단계 부화 연출·합치기 탭 CSS — JS <style> 1장에 함께 주입(파일 무접촉)
+   평면 라인원 0 — 반지름 50% 테두리 원을 쓰지 않고, 라디얼 글로우·원뿔 빛살(conic-gradient 마스크)·파편(clip-path)로만 만든다. */
+const AQ_V151_EGG_CSS = [
+  /* 탭 4개: 알까기 · 내 물고기 · 합치기 · 랭킹 */
+  'html body #aquaEggModal .aeg-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }',
+  'html body #aquaEggModal .aeg-tab { padding: 0 1px !important; font-size: 10.5px !important; gap: 2px !important; }',
+  'html body #aquaEggModal .aeg-tab img { width: 15px !important; height: 15px !important; }',
+  /* 뽑기대 무대 */
+  'html body #aquaEggModal .aeg-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 4px 0 6px; padding: 10px 10px 8px; border-radius: 20px; background: radial-gradient(120% 100% at 50% 0%, #DDF9F2 0%, #F2FBF8 52%, #FFFFFF 100%); box-shadow: inset 0 -3px 0 rgba(13,122,112,.08); overflow: hidden; }',
+  'html body #aquaEggModal .aeg-stage::before { content: ""; position: absolute; left: 50%; top: 44px; width: 176px; height: 176px; transform: translateX(-50%); border-radius: 999px; background: radial-gradient(closest-side, rgba(64,224,208,.55) 0%, rgba(64,224,208,.22) 42%, rgba(64,224,208,0) 74%); animation: aegV151Glow 2.2s ease-in-out infinite; pointer-events: none; }',
+  'html body #aquaEggModal .aeg-stage[data-tier="volcano"]::before, html body #aquaEggModal .aeg-stage[data-tier="gold"]::before, html body #aquaEggModal .aeg-stage[data-tier="rainbow"]::before { background: radial-gradient(closest-side, rgba(255,196,84,.6) 0%, rgba(255,196,84,.22) 42%, rgba(255,196,84,0) 74%); }',
+  'html body #aquaEggModal .aeg-capsule { position: relative; z-index: 1; width: 104px; height: 104px; display: flex; align-items: center; justify-content: center; }',
+  'html body #aquaEggModal .aeg-capsule-egg { width: 88px; height: 88px; display: flex; align-items: center; justify-content: center; animation: aegV151Float 2.4s ease-in-out infinite; filter: drop-shadow(0 10px 12px rgba(8,60,52,.24)); }',
+  'html body #aquaEggModal .aeg-capsule-egg img { width: 88px; height: 88px; object-fit: contain; display: block; }',
+  'html body #aquaEggModal .aeg-capsule-shine { position: absolute; left: 50%; top: -14px; width: 18px; height: 132px; margin-left: -40px; background: linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.9) 50%, rgba(255,255,255,0) 100%); transform: rotate(22deg); opacity: 0; animation: aegV151Shine 2.8s ease-in-out infinite; pointer-events: none; }',
+  'html body #aquaEggModal .aeg-spark { position: absolute; z-index: 1; width: 11px; height: 11px; background: #FFE27A; clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%); animation: aegV151Spark 1.5s ease-in-out infinite; pointer-events: none; }',
+  'html body #aquaEggModal .aeg-spark.k0 { left: 22%; top: 26%; }',
+  'html body #aquaEggModal .aeg-spark.k1 { left: 76%; top: 20%; width: 8px; height: 8px; background: #8FF3E6; animation-delay: .35s; }',
+  'html body #aquaEggModal .aeg-spark.k2 { left: 68%; top: 58%; animation-delay: .7s; }',
+  'html body #aquaEggModal .aeg-spark.k3 { left: 28%; top: 56%; width: 8px; height: 8px; background: #8FF3E6; animation-delay: 1.05s; }',
+  'html body #aquaEggModal .aeg-stage-name { position: relative; z-index: 1; font-size: 15px; font-weight: 900; color: #0B3B34; line-height: 1.2; }',
+  'html body #aquaEggModal .aeg-odds { position: relative; z-index: 1; display: block; max-width: 100%; font-size: 10.5px; font-weight: 900; color: #0E5C53; line-height: 1.35; padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,.86); white-space: nowrap; }',
+  'html body #aquaEggModal .aeg-stage-cost { position: relative; z-index: 1; font-style: normal; font-size: 11px; font-weight: 900; color: #B4520A; line-height: 1.2; }',
+  /* 등급 칩 4×2 (카드 목록 → 컴팩트 캡슐 칩) */
+  'html body #aquaEggModal .aeg-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 4px !important; }',
+  'html body #aquaEggModal .aeg-tier { padding: 4px 2px 5px !important; gap: 1px !important; border-radius: 12px !important; align-items: center !important; box-shadow: 0 2px 0 rgba(24,44,42,.10) !important; }',
+  'html body #aquaEggModal .aeg-tier small { display: none !important; }',
+  'html body #aquaEggModal .aeg-tier .aeg-egg { width: 26px !important; height: 26px !important; margin: 0 auto !important; }',
+  'html body #aquaEggModal .aeg-tier .aeg-egg img { width: 26px !important; height: 26px !important; }',
+  'html body #aquaEggModal .aeg-tier b { font-size: 10.5px !important; line-height: 1.15 !important; white-space: nowrap !important; letter-spacing: -0.02em; }',
+  'html body #aquaEggModal .aeg-tier em.price { height: 17px !important; padding: 0 6px !important; font-size: 9.5px !important; }',
+  'html body #aquaEggModal .aeg-tier.on { box-shadow: 0 0 0 2px #0D7A70 inset, 0 2px 0 #0D7A70 !important; }',
+  'html body #aquaEggModal .aeg-actions .aeg-hatch { background: linear-gradient(180deg, #12A092 0%, #0D7A70 100%) !important; }',
+  /* 부화 연출 3단계 — ① 흔들림+금 ② 섬광·빛살·파편 ③ 결과 */
+  'html body #aquaEggModal .aeg-play { background: radial-gradient(120% 80% at 50% 20%, #FFFFFF 0%, #F4FBF9 42%, #FAF8F4 100%) !important; }',
+  'html body #aquaEggModal .aeg-play > .aeg-play-eggs, html body #aquaEggModal .aeg-play > .aeg-play-msg, html body #aquaEggModal .aeg-play > .aeg-play-res, html body #aquaEggModal .aeg-play > .aeg-play-ok { position: relative; z-index: 2; }',
+  'html body #aquaEggModal .aeg-skip { z-index: 5 !important; }',
+  'html body #aquaEggModal .aeg-fx { position: absolute !important; inset: 0 !important; z-index: 4 !important; pointer-events: none; overflow: hidden; }',
+  'html body #aquaEggModal .aeg-flash { position: absolute; left: 50%; top: 42%; width: 360px; height: 360px; margin: -180px 0 0 -180px; background: radial-gradient(closest-side, #FFFFFF 0%, #FFF7C2 34%, rgba(255,226,122,0) 72%); opacity: 0; }',
+  'html body #aquaEggModal .aeg-rays { position: absolute; left: 50%; top: 42%; width: 420px; height: 420px; margin: -210px 0 0 -210px; background: repeating-conic-gradient(from 0deg, rgba(255,214,92,.9) 0deg 7deg, rgba(255,214,92,0) 7deg 22deg); -webkit-mask-image: radial-gradient(closest-side, transparent 16%, #000 38%, transparent 74%); mask-image: radial-gradient(closest-side, transparent 16%, #000 38%, transparent 74%); opacity: 0; }',
+  'html body #aquaEggModal .aeg-shards { position: absolute; left: 50%; top: 42%; width: 0; height: 0; display: block; }',
+  'html body #aquaEggModal .aeg-shards i { position: absolute; left: -6px; top: -6px; width: 12px; height: 14px; background: linear-gradient(135deg, #FFF8D6 0%, #FFE27A 50%, #F2A53C 100%); clip-path: polygon(50% 0%, 100% 58%, 64% 100%, 0% 72%, 20% 22%); opacity: 0; }',
+  'html body #aquaEggModal .aeg-shards i:nth-child(3n+1) { background: linear-gradient(135deg, #FFFFFF 0%, #9FF3E6 55%, #2FBEAE 100%); }',
+  'html body #aquaEggModal .aeg-shards i:nth-child(3n+2) { background: linear-gradient(135deg, #FFF6CF 0%, #FFD76A 52%, #E9A93A 100%); }',
+  'html body #aquaEggModal .aeg-play[data-stage="burst"] .aeg-flash { animation: aegV151Flash .42s ease-out both; }',
+  'html body #aquaEggModal .aeg-play[data-stage="burst"] .aeg-rays { animation: aegV151Rays .5s ease-out both; }',
+  'html body #aquaEggModal .aeg-play[data-stage="burst"] .aeg-shards i { animation: aegV151Shard .44s cubic-bezier(.2,.7,.3,1) both; animation-delay: calc(var(--d, 0) * 18ms); }',
+  'html body #aquaEggModal .aeg-play[data-stage="burst"] .aeg-play-eggs { opacity: 0; transform: scale(1.1); transition: opacity .1s ease, transform .22s ease; }',
+  'html body #aquaEggModal .aeg-play-egg { position: relative; }',
+  'html body #aquaEggModal .aeg-play-egg.big { width: 122px; height: 122px; }',
+  'html body #aquaEggModal .aeg-play-egg.big img { width: 122px; height: 122px; animation: aegV151Shake .32s ease-in-out infinite; transform-origin: 50% 88%; }',
+  'html body #aquaEggModal .aeg-play-egg:not(.big) img { animation: aegV151Shake .32s ease-in-out infinite; transform-origin: 50% 88%; }',
+  'html body #aquaEggModal .aeg-crack { position: absolute; left: 50%; top: 18%; width: 42px; height: 64%; transform: translateX(-50%); background: #1E3A36; clip-path: polygon(48% 0%, 58% 18%, 42% 32%, 60% 50%, 44% 66%, 56% 82%, 48% 100%, 62% 80%, 50% 64%, 66% 48%, 48% 30%, 62% 16%); opacity: 0; animation: aegV151Crack .55s ease-in-out .22s forwards; pointer-events: none; }',
+  'html body #aquaEggModal .aeg-play-egg.big .aeg-crack { width: 58px; }',
+  /* 결과 카드 — 등급 배지·NEW!·중복 +1 */
+  'html body #aquaEggModal .aeg-rc-th { position: relative; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; }',
+  'html body #aquaEggModal .aeg-rc-th .aeg-grade { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); font-style: normal; font-size: 9.5px; font-weight: 900; color: #FFFFFF; line-height: 1.3; padding: 1px 7px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 4px rgba(10,24,36,.24); }',
+  'html body #aquaEggModal .aeg-rc.single .aeg-rc-th .aeg-grade { font-size: 11px; padding: 2px 9px; bottom: -8px; }',
+  'html body #aquaEggModal .aeg-rc.merged { background: linear-gradient(180deg, #FFF9E8 0%, #FFFFFF 100%); border-color: #E8B84A; }',
+  'html body #aquaEggModal .aeg-rc .nw.new { display: inline-block; animation: aegV151NewPop .6s cubic-bezier(.2,.9,.3,1.2) both; transform-origin: 0 50%; }',
+  'html body #aquaEggModal .aeg-rc.new { box-shadow: 0 0 0 2px rgba(232,184,74,.45) inset; }',
+  /* 합치기 탭 */
+  'html body #aquaEggModal .aeg-mhead { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 6px; }',
+  'html body #aquaEggModal .aeg-mhead b { font-size: 14px; font-weight: 900; color: #0D7A70; line-height: 1.25; }',
+  'html body #aquaEggModal .aeg-mhead span { font-size: 11px; font-weight: 800; color: #5C6B68; line-height: 1.35; word-break: keep-all; }',
+  'html body #aquaEggModal .aeg-mgrades { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-bottom: 6px; }',
+  'html body #aquaEggModal .aeg-mgrade { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 2px; border-radius: 12px; background: #F1F6F5; font-style: normal; }',
+  'html body #aquaEggModal .aeg-mgrade em { font-style: normal; font-size: 10.5px; font-weight: 900; color: var(--gc, #1E5B52); line-height: 1.25; }',
+  'html body #aquaEggModal .aeg-mgrade b { font-size: 12px; font-weight: 900; color: #1E5B52; font-variant-numeric: tabular-nums; line-height: 1.2; }',
+  'html body #aquaEggModal .aeg-mgrade.full { background: #E3FBF5; box-shadow: inset 0 0 0 1.5px #0D7A70; }',
+  'html body #aquaEggModal .aeg-mslots { display: flex; align-items: center; gap: 4px; margin: 2px 0 4px; }',
+  'html body #aquaEggModal .aeg-mslot { flex: 0 0 40px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #F1F6F5; border: 1.5px dashed rgba(30,91,82,.24); font-size: 15px; font-weight: 900; color: #8A9693; box-sizing: border-box; }',
+  'html body #aquaEggModal .aeg-mslot.on { background: #FFFFFF; border: 1.5px solid #0D7A70; }',
+  'html body #aquaEggModal .aeg-mslot img { width: 32px; height: 32px; object-fit: contain; display: block; }',
+  'html body #aquaEggModal .aeg-mslot.arr { flex: 0 0 auto; width: auto; border: 0; background: transparent; padding: 0 1px; font-size: 13px; color: #0D7A70; }',
+  'html body #aquaEggModal .aeg-mauto { margin-left: auto; height: 32px; padding: 0 9px; border-radius: 999px; border: 1.5px solid #0D7A70; background: #FFFFFF; color: #0D7A70; font-family: inherit; font-weight: 900; font-size: 10.5px; cursor: pointer; white-space: nowrap; }',
+  'html body #aquaEggModal .aeg-mclear { height: 32px; padding: 0 8px; border-radius: 999px; border: 1.5px solid rgba(30,91,82,.22); background: #FFFFFF; color: #5C6B68; font-family: inherit; font-weight: 900; font-size: 10.5px; cursor: pointer; white-space: nowrap; }',
+  'html body #aquaEggModal .aeg-mstatus { margin: 3px 0 5px; padding: 6px 9px; border-radius: 12px; background: #FFF7E0; color: #8A5A00; font-size: 11.5px; font-weight: 900; line-height: 1.3; text-align: center; }',
+  'html body #aquaEggModal .aeg-mstatus.ready { background: #E3FBF5; color: #0B5E55; }',
+  'html body #aquaEggModal .aeg-merge-btn { width: 100%; min-height: 42px; border: 0; border-radius: 999px; background: #0D7A70; color: #FFFFFF; font-family: inherit; font-weight: 900; font-size: 14px; cursor: pointer; box-shadow: 0 3px 0 #085A52; }',
+  'html body #aquaEggModal .aeg-merge-btn:disabled { background: #B9C7C4; box-shadow: 0 3px 0 #9AA9A6; cursor: default; }',
+  'html body #aquaEggModal .aeg-refund-btn { margin-top: 5px; width: 100%; min-height: 36px; border: 0; border-radius: 999px; background: #FFF3D0; color: #8A5A00; font-family: inherit; font-weight: 900; font-size: 12px; cursor: pointer; box-shadow: 0 2px 0 #E3C06A; }',
+  'html body #aquaEggModal .aeg-refund-btn[hidden] { display: none !important; }',
+  'html body #aquaEggModal .aeg-mnote { margin-top: 5px; font-size: 10.5px; font-weight: 800; color: #6A7A76; line-height: 1.35; text-align: center; word-break: keep-all; }',
+  'html body #aquaEggModal .aeg-mgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }',
+  'html body #aquaEggModal .aeg-mcard { display: flex; align-items: center; gap: 6px; padding: 6px 7px; border-radius: 13px; border: 1.5px solid rgba(30,91,82,.16); background: #FFFFFF; text-align: left; font-family: inherit; cursor: pointer; min-width: 0; }',
+  'html body #aquaEggModal .aeg-mcard.on { border-color: #0D7A70; background: #EFFFFB; box-shadow: 0 2px 0 #0D7A70; }',
+  'html body #aquaEggModal .aeg-mcard:disabled { opacity: .5; cursor: default; }',
+  'html body #aquaEggModal .aeg-mcard img { flex: 0 0 auto; width: 34px; height: 34px; object-fit: contain; display: block; border-radius: 999px; background: rgba(255,255,255,.86); }',
+  'html body #aquaEggModal .aeg-mcard .tx { display: flex; flex-direction: column; min-width: 0; gap: 1px; flex: 1 1 auto; }',
+  'html body #aquaEggModal .aeg-mcard b { font-size: 11px; font-weight: 900; color: #232B2E; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }',
+  'html body #aquaEggModal .aeg-mcard small { font-size: 10px; font-weight: 800; color: #5C6B68; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }',
+  'html body #aquaEggModal .aeg-mcard em { font-style: normal; font-size: 10px; font-weight: 900; color: #B4520A; line-height: 1.2; }',
+  'html body #aquaEggModal .aeg-mcard em.sel { color: #0D7A70; }',
+  'html body #aquaEggModal .aeg-mempty { grid-column: 1 / -1; padding: 10px; border-radius: 13px; background: #F1F6F5; color: #5C6B68; font-size: 11.5px; font-weight: 800; text-align: center; line-height: 1.4; word-break: keep-all; }',
+  /* 합성 연출 — 3마리가 가운데로 모여 빛남 */
+  'html body #aquaEggModal .aeg-mmerge { display: flex; align-items: center; justify-content: center; gap: 4px; }',
+  'html body #aquaEggModal .aeg-mmat { width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; animation: aegV151MergeIn .66s cubic-bezier(.3,.7,.3,1) both; }',
+  'html body #aquaEggModal .aeg-mmat img { width: 56px; height: 56px; object-fit: contain; display: block; }',
+  'html body #aquaEggModal .aeg-mmat.m0 { --mx: 30px; animation-delay: 0s; }',
+  'html body #aquaEggModal .aeg-mmat.m1 { --mx: 0px; animation-delay: .05s; }',
+  'html body #aquaEggModal .aeg-mmat.m2 { --mx: -30px; animation-delay: .1s; }',
+  'html body #aquaEggModal .aeg-mplus { font-size: 17px; font-weight: 900; color: #0D7A70; }',
+  /* 키프레임 — 라인원 없이 글로우·빛살·파편만 */
+  '@keyframes aegV151Glow { 0%, 100% { opacity: .72; transform: translateX(-50%) scale(1); } 50% { opacity: 1; transform: translateX(-50%) scale(1.12); } }',
+  '@keyframes aegV151Float { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }',
+  '@keyframes aegV151Shine { 0%, 55% { opacity: 0; margin-left: -70px; } 70% { opacity: .85; margin-left: -8px; } 85% { opacity: 0; margin-left: 54px; } 100% { opacity: 0; margin-left: 54px; } }',
+  '@keyframes aegV151Spark { 0%, 100% { opacity: .15; transform: scale(.6) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(45deg); } }',
+  '@keyframes aegV151Shake { 0%, 100% { transform: rotate(-7deg) translateY(0) scale(1); } 25% { transform: rotate(8deg) translateY(-4px) scale(1.02); } 50% { transform: rotate(-6deg) translateY(0) scale(.99); } 75% { transform: rotate(9deg) translateY(-5px) scale(1.03); } }',
+  '@keyframes aegV151Crack { 0% { opacity: 0; transform: translateX(-50%) scaleY(.15); } 60% { opacity: .92; transform: translateX(-50%) scaleY(1); } 100% { opacity: .88; transform: translateX(-50%) scaleY(1); } }',
+  '@keyframes aegV151Flash { 0% { opacity: 0; transform: scale(.5); } 30% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.28); } }',
+  '@keyframes aegV151Rays { 0% { opacity: 0; transform: scale(.35) rotate(0deg); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.15) rotate(38deg); } }',
+  '@keyframes aegV151Shard { 0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(.5); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--rot, 90deg)) scale(1); } }',
+  '@keyframes aegV151NewPop { 0% { opacity: .2; transform: scale(.7); } 55% { transform: scale(1.12); } 100% { opacity: 1; transform: scale(1); } }',
+  '@keyframes aegV151MergeIn { 0% { opacity: 1; transform: translateX(var(--mx, 0px)) translateY(0) scale(1); } 68% { opacity: .95; transform: translateX(0) translateY(0) scale(.64) rotate(-8deg); } 100% { opacity: .12; transform: translateX(0) translateY(0) scale(.34); } }'
+].join('\n');
 /* ================================================================ 4-b-2) v116: 아쿠아 전용 CSS — 허용 파일 2개 제한 때문에 JS 에서 <style> 1장 주입
    ① #58534 하단 좌·우 UI 맞바꿈: 부스트(READY) ↔ 알까기 · 아쿠아 N번 방
    ② #58275·#58289 알까기 모달: 완전 불투명 #FAF8F4/#FFFFFF · 알 카드 가운데 정렬 + 하단 가격 알약 · 탭 1줄
@@ -3619,7 +3869,7 @@ const AQ_V116_CSS = [
   'html body #aquaEggModal .aeg-sticky { position: sticky !important; top: 0 !important; z-index: 7 !important; margin: 0 -12px 2px !important; padding: 10px 12px 6px !important; background: #FAF8F4 !important; background-color: #FAF8F4 !important; opacity: 1 !important; border-bottom: 1px solid rgba(30, 91, 82, .14) !important; box-shadow: 0 4px 8px -6px rgba(15, 23, 42, .18) !important; box-sizing: border-box !important; }',
   'html body #aquaEggModal .aeg-sticky .aeg-head { margin-bottom: 2px !important; }',
   'html body #aquaEggModal .aeg-sticky .aeg-tabs { margin: 4px 0 0 !important; }'
-].join('\n');
+].join('\n') + '\n' + AQ_V151_EGG_CSS;
 function aqInjectCss(){
   try {
     if (typeof document === 'undefined' || !document) return false;
@@ -3669,7 +3919,7 @@ function aqRoomBuild(root){
   if (!root) return;
   if (!root.querySelector('#aquaRoomBar')) {
     const bar = document.createElement('div'); bar.id = 'aquaRoomBar';
-    bar.innerHTML = '<button type="button" id="aquaRoomBtn" class="aq-pill" aria-label="아쿠아 실시간 방"><img class="aqr-3d" src="assets/icons/chibi/128/users_party.png?v=150" alt="" draggable="false"><span>아쿠아 1번 · 1/8명</span></button>';
+    bar.innerHTML = '<button type="button" id="aquaRoomBtn" class="aq-pill" aria-label="아쿠아 실시간 방"><img class="aqr-3d" src="assets/icons/chibi/128/users_party.png?v=151" alt="" draggable="false"><span>아쿠아 1번 · 1/8명</span></button>';
     const md = document.createElement('div'); md.id = 'aquaRoomModal'; md.setAttribute('aria-hidden', 'true');
     md.innerHTML =
       '<div class="aqr-card" role="dialog" aria-label="3D 아쿠아 실시간 8인 방">' +
@@ -3707,7 +3957,9 @@ function aqEggIsOpen(){ try { const md = document.getElementById('aquaEggModal')
 /* v71(#52766): 알까기 모달 닫기 + 열림 클래스(body.aeg-open) 정리 — HUD·버튼이 모달 위로 새지 않게 */
 function aqEggClose(){
   try { if (AQ_EGG._t1) { clearTimeout(AQ_EGG._t1); AQ_EGG._t1 = null; } } catch (e) {}
-  try { const pl = document.getElementById('aegPlay'); if (pl) { pl.hidden = true; pl.classList.remove('reveal'); } AQ_EGG._revealed = false; } catch (e) {}
+  try { if (AQ_EGG._t2) { clearTimeout(AQ_EGG._t2); AQ_EGG._t2 = null; } } catch (e) {}
+  AQ_EGG._burst = false; AQ_EGG._mode = 'hatch';
+  try { const pl = document.getElementById('aegPlay'); if (pl) { pl.hidden = true; pl.classList.remove('reveal'); aqEggStage(pl, 'idle'); } AQ_EGG._revealed = false; } catch (e) {}
   try { const md = document.getElementById('aquaEggModal'); if (md) { md.classList.remove('open'); md.setAttribute('aria-hidden', 'true'); } } catch (e) {}
   try { document.body.classList.remove('aeg-open'); } catch (e) {}
   try { aqEggSetPause(false); } catch (e) {}
@@ -3720,7 +3972,7 @@ function aqEggAmtN(G, tier, amt){
 }
 function aqEggOpen(tab){
   const md = document.getElementById('aquaEggModal'); if (!md) return false;
-  AQ_EGG.tab = (tab === 'fish' || tab === 'rank' || tab === 'hatch') ? tab : 'hatch';
+  AQ_EGG.tab = (tab === 'fish' || tab === 'rank' || tab === 'merge' || tab === 'hatch') ? tab : 'hatch';
   aqEggRender();
   md.classList.add('open'); md.setAttribute('aria-hidden', 'false');
   try { document.body.classList.add('aeg-open'); } catch (e) {}
@@ -3736,6 +3988,7 @@ function aqEggBuild(root){
     const bar = document.createElement('div'); bar.id = 'aquaEggBar';
     bar.innerHTML = '<button type="button" id="aquaEggBtn" class="aq-pill" aria-label="알까기 부화"><span class="egg-ico"><img src="' + aqEggIcon('normal') + '" alt="" draggable="false"></span><span>알까기</span><em id="aquaEggCount">코인 0</em></button>';
     const md = document.createElement('div'); md.id = 'aquaEggModal'; md.setAttribute('aria-hidden', 'true');
+    const _bt = AQ_EGG_TIERS[AQ_EGG.tier] ? AQ_EGG.tier : 'normal', _btT = AQ_EGG_TIERS[_bt];
     md.innerHTML =
       '<div class="aeg-card" role="dialog" aria-label="알까기 · 내 물고기">' +
         /* v150(#66491): 헤더 + 탭 줄을 .aeg-sticky 로 묶어 스크롤 중에도 상단 고정 */
@@ -3750,12 +4003,22 @@ function aqEggBuild(root){
         '<div class="aeg-tabs" role="tablist" aria-label="알까기 메뉴">' +
           '<button type="button" class="aeg-tab on" role="tab" aria-selected="true" data-aeg-tab="hatch"><img src="' + aqEggIcon('normal') + '" alt="" draggable="false"><span>알까기</span></button>' +
           /* v116(#58275): 탭 잘림 완치 — '내 물고기' 1줄 라벨만(개수는 상단 정보 스트립에 그대로 표시) */
-          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="fish"><img src="assets/icons/chibi/128/fish_clown.png?v=150" alt="" draggable="false"><span>내 물고기</span></button>' +
-          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="rank"><img src="' + 'assets/icons/chibi/128/star_gold.png?v=150" alt="" draggable="false"><span>랭킹</span></button>' +
+          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="fish"><img src="assets/icons/chibi/128/fish_clown.png?v=151" alt="" draggable="false"><span>내 물고기</span></button>' +
+          /* v151(#66542): 중복 물고기 3→1 상위 등급 랜덤 합성 탭 */
+          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="merge"><img src="assets/icons/chibi/128/upgrade_stone.png?v=151" alt="" draggable="false"><span>합치기</span></button>' +
+          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="rank"><img src="' + 'assets/icons/chibi/128/star_gold.png?v=151" alt="" draggable="false"><span>랭킹</span></button>' +
         '</div>' +
         '</div>' +
         '<div class="aeg-pane" data-aeg-pane="hatch">' +
-          '<div class="aeg-grid">' + Object.keys(AQ_EGG_TIERS).map(k => { const t = AQ_EGG_TIERS[k]; const toks = String(t.desc).split(' · ').map((s2, i2, a2) => '<span class="aeg-odd">' + _aegEsc(s2) + (i2 < a2.length - 1 ? ' ·' : '') + '</span>').join(''); return '<button type="button" class="aeg-tier' + (k === AQ_EGG.tier ? ' on' : '') + '" data-aeg-tier="' + k + '"><span class="aeg-egg">' + aqEggImg(k) + '</span><b>' + t.ko + '</b><small>' + toks + '</small><em class="price">코인 ' + t.cost + '</em></button>'; }).join('') + '</div>' +
+          /* v151(#66532): 대놓고 고르는 카드 목록 → 빛나는 알 캡슐 뽑기대(무대) + 등급 칩 + 투명한 확률 1줄 */
+          '<div class="aeg-stage" id="aegStage" data-tier="' + _bt + '">' +
+            '<span class="aeg-spark k0" aria-hidden="true"></span><span class="aeg-spark k1" aria-hidden="true"></span><span class="aeg-spark k2" aria-hidden="true"></span><span class="aeg-spark k3" aria-hidden="true"></span>' +
+            '<div class="aeg-capsule"><span class="aeg-capsule-egg" id="aegCapsuleEgg">' + aqEggImg(_bt) + '</span><i class="aeg-capsule-shine" aria-hidden="true"></i></div>' +
+            '<b class="aeg-stage-name" id="aegStageName">' + _aegEsc(_btT.ko) + '</b>' +
+            '<small class="aeg-odds" id="aegOdds">' + _aegEsc(aqEggOddsLine(_bt)) + '</small>' +
+            '<em class="aeg-stage-cost" id="aegStageCost">1회 코인 ' + _btT.cost + '</em>' +
+          '</div>' +
+          '<div class="aeg-grid" id="aegTierGrid">' + Object.keys(AQ_EGG_TIERS).map(k => { const t = AQ_EGG_TIERS[k]; const toks = String(t.desc).split(' · ').map((s2, i2, a2) => '<span class="aeg-odd">' + _aegEsc(s2) + (i2 < a2.length - 1 ? ' ·' : '') + '</span>').join(''); return '<button type="button" class="aeg-tier' + (k === AQ_EGG.tier ? ' on' : '') + '" data-aeg-tier="' + k + '"><span class="aeg-egg">' + aqEggImg(k) + '</span><b>' + t.ko + '</b><small>' + toks + '</small><em class="price">코인 ' + t.cost + '</em></button>'; }).join('') + '</div>' +
           '<div class="aeg-result" id="aegResult"></div>' +
           /* v135(#43840): 4개 알 카드를 컴팩트 2×2(한 화면)로 압축하고, 1× · 5× · 전체 + 딥틸 '알 까기!' 버튼을 하단 고정(스크롤 없이 항상 노출) */
           '<div class="aeg-actions" id="aegActions">' +
@@ -3772,11 +4035,15 @@ function aqEggBuild(root){
           '<div class="aeg-fish" id="aegFish"></div>' +
           '<div class="aeg-tip">해금한 물고기·변종 카드를 누르면 바로 출전 선택(장착)돼요 — 3D 모델과 속도·XP·성장 능력치가 즉시 적용되고 다음 판·다시 도전에도 그 물고기로 출전해요. 잠긴 물고기는 알을 까서 부화시키세요!</div>' +
         '</div>' +
+        '<div class="aeg-pane" data-aeg-pane="merge" hidden>' +
+          '<div class="aeg-merge" id="aegMerge"></div>' +
+        '</div>' +
         '<div class="aeg-pane" data-aeg-pane="rank" hidden>' +
           '<div class="aeg-rank" id="aegRank"></div>' +
         '</div>' +
-        /* v93(#55026): 알 부화 연출 + 우상단 스킵 */
+        /* v93(#55026): 알 부화 연출 + 우상단 스킵 — v151: ① 흔들림+금 ② 섬광·빛살·파편 ③ 결과 카드 */
         '<div class="aeg-play" id="aegPlay" hidden>' +
+          '<div class="aeg-fx" aria-hidden="true"><i class="aeg-flash"></i><i class="aeg-rays"></i><span class="aeg-shards" id="aegShards"></span></div>' +
           '<button type="button" class="aeg-skip" id="aegSkip">' + UI.icon('play') + '스킵</button>' +
           '<div class="aeg-play-eggs" id="aegPlayEggs"></div>' +
           '<div class="aeg-play-msg" id="aegPlayMsg">알이 흔들흔들…</div>' +
@@ -3795,6 +4062,12 @@ function aqEggBuild(root){
       const am = e.target.closest('[data-aeg-amt]'); if (am) { AQ_EGG.amt = am.getAttribute('data-aeg-amt') || '1'; aqEggRender(); try { V96.sfx('select'); } catch (er) {} return; }
       const vf = e.target.closest('[data-aeg-vf]'); if (vf) { AQ_EGG.vfilter = vf.getAttribute('data-aeg-vf') || 'all'; aqEggRender(); try { V96.sfx('select'); } catch (er) {} return; }
       if (e.target.closest('#aegHatchBtn')) { aqEggDoHatch(); return; }
+      /* v151(#66542): 합치기 탭 — 자동 선택 · 비우기 · 재료 카드 · 합치기 · 전설 코인 환급 */
+      if (e.target.closest('#aegMergeAuto')) { aqMergeAuto(); aqEggRender(); try { V96.sfx('select'); } catch (er) {} return; }
+      if (e.target.closest('#aegMergeClear')) { AQ_EGG.mergeSel = []; aqEggRender(); return; }
+      if (e.target.closest('#aegMergeBtn')) { aqEggMergeDo(); return; }
+      if (e.target.closest('#aegMergeRefund')) { aqEggMergeRefund(); return; }
+      const mk = e.target.closest('[data-aeg-mkey]'); if (mk) { aqMergePick(mk.getAttribute('data-aeg-mkey')); aqEggRender(); try { V96.sfx('select'); } catch (er) {} return; }
       const sb = e.target.closest('[data-aeg-equip]'); if (sb) { aqEggEquip(sb.getAttribute('data-aeg-equip')); return; }
     });
   }
@@ -3832,12 +4105,13 @@ function aqFishCardsHtml(G){
       if (vf !== 'all' && vf !== vk) return;
       const vd = AQ_VARIANTS[vk]; const key = k + '_' + vk;
       const has = own.indexOf(key) >= 0; const eq = eqKey === key; const _running = !!(G && G.active && !G.over);
+      const _cnt = has ? aqCountOf(key) : 0; /* v151(#66542): 보유 수량 표시(중복 뽑기 누적) */
       const statLine = aqBonusStatLine(aqCollBonusTotals(key));
       const ring = vd.ring || '#8FA29D';
       h += '<button type="button" class="aeg-fcard' + (has ? ' own' : ' locked') + (eq ? ' equipped' : '') + '"' + (has ? ' data-aeg-equip="' + key + '"' : ' disabled') + (has && vk !== 'common' ? ' style="border-color:' + ring + '"' : '') + '>' +
         aqSpThumbHtml(k, { variant: vk, locked: !has, ring: true }) +
         '<span class="tx"><b>' + (eq ? UI.icon('check') + ' ' : '') + _aegEsc(vd.prefix + sp.ko) + '</b>' +
-        '<small class="gr" style="color:' + (has ? vd.col : '#8A9693') + '">' + _aegEsc(vd.ko) + (has ? '' : ' · 잠김') + '</small>' +
+        '<small class="gr" style="color:' + (has ? vd.col : '#8A9693') + '">' + _aegEsc(vd.ko) + (has ? (_cnt > 1 ? ' · 보유 ×' + _cnt : '') : ' · 잠김') + '</small>' +
         '<small class="st">' + _aegEsc(has ? statLine : '알에서 부화') + '</small>' +
         (has ? '<span class="cta">' + (eq ? UI.icon('check') + '출전 중' : (_running ? '다음 판에 출전' : '탭해서 출전')) + '</span>' : '') +
         '</span></button>';
@@ -3860,6 +4134,13 @@ function aqEggRender(){
   /* v103(#55892): 선택한 알 아이콘·필터를 하단 버튼·헤더에도 반영 */
   { const bi = document.querySelector('#aquaEggBtn .egg-ico img'); if (bi) { const s0 = aqEggIcon(tk); if (bi.getAttribute('src') !== s0) bi.setAttribute('src', s0); const f0 = aqEggFilter(tk); bi.style.filter = f0 ? (f0 + ' drop-shadow(0 1px 2px rgba(0,0,0,.28))') : ''; }
     const hi = document.querySelector('#aquaEggModal .aeg-egg-hd'); if (hi) { const s1 = aqEggIcon(tk); if (hi.getAttribute('src') !== s1) hi.setAttribute('src', s1); hi.style.filter = aqEggFilter(tk); } }
+  /* v151(#66532): 뽑기대 무대 — 선택한 알 캡슐·확률 1줄·1회 코인 갱신 */
+  { const cap = document.getElementById('aegCapsuleEgg');
+    if (cap) { if (AQ_EGG._capSig !== tk) { AQ_EGG._capSig = tk; const f1 = aqEggFilter(tk); cap.innerHTML = '<img src="' + aqEggIcon(tk) + '" alt="" draggable="false"' + (f1 ? ' style="filter:' + f1 + ' drop-shadow(0 8px 12px rgba(8,60,52,.24))"' : '') + '>'; } }
+    const stg = document.getElementById('aegStage'); if (stg && stg.setAttribute && stg.getAttribute('data-tier') !== tk) stg.setAttribute('data-tier', tk);
+    setT('aegStageName', T.ko || '알');
+    setT('aegOdds', aqEggOddsLine(tk));
+    setT('aegStageCost', (T.stat && T.stat.label ? T.stat.label + ' · ' : '') + '1회 코인 ' + T.cost); }
   /* 탭 상태 반영 */
   const tab = AQ_EGG.tab || 'hatch';
   md.querySelectorAll('[data-aeg-tab]').forEach(b => { const on = (b.getAttribute('data-aeg-tab') || 'hatch') === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
@@ -3870,12 +4151,18 @@ function aqEggRender(){
   if (hb) {
     const n = aqEggAmtN(G, tk, AQ_EGG.amt || '1');
     hb.disabled = n < 1;
-    hb.textContent = n < 1 ? ('코인 부족 · 필요 ' + T.cost) : ('알 까기! (코인 ' + (T.cost * n) + ' · ' + n + '개)');
+    hb.textContent = n < 1 ? ('코인 부족 · 필요 ' + T.cost) : ('코인 뽑기! (코인 ' + (T.cost * n) + ' · ' + n + '개)');
   }
   const wrapF = document.getElementById('aegFish');
   if (wrapF) {
     const h = aqFishCardsHtml(G);
     if (wrapF.innerHTML !== h) wrapF.innerHTML = h;
+  }
+  /* v151(#66542): 합치기 탭 — 같은 등급 중복 3→1 상위 등급 랜덤 */
+  const wrapM = document.getElementById('aegMerge');
+  if (wrapM) {
+    const hm = aqMergePaneHtml();
+    if (wrapM.innerHTML !== hm) wrapM.innerHTML = hm;
   }
   const wrapR = document.getElementById('aegRank');
   if (wrapR) {
@@ -3909,6 +4196,7 @@ function aqEggDoHatch(){
   if (n < 1) { try { V96.sfx('err'); } catch (e) {} if (res) res.innerHTML = '<b>코인이 부족해요!</b><span>필요 코인 ' + T.cost + ' · 보유 ' + (G.coins || 0) + ' — 진주알을 먹거나 상대를 삼키면 코인이 쌓여요.</span>'; return null; }
   G.coins -= T.cost * n;
   const skins = G.aquaSkins || (G.aquaSkins = []);
+  const cts = aqCounts(); /* v151(#66542): 중복 물고기 보유 수량 카운트 — 뽑을 때마다 +1 누적 */
   const results = [];
   for (let i = 0; i < n; i++) {
     /* v93(#53175·#55037): 알 등급 실제 능력치 즉시 누적 + 등급 확률로 실제 3D 물고기 1종 부화
@@ -3918,17 +4206,20 @@ function aqEggDoHatch(){
     const vk = aqEggRollVariant(tk);
     const key = pick + '_' + vk;
     const def = AQ_FISH_SPECIES[pick]; const vd = AQ_VARIANTS[vk] || AQ_VARIANTS.common;
-    const isNew = skins.indexOf(key) < 0;
-    if (isNew) skins.push(key);
+    const prevCount = cts[key] | 0;
+    const isNew = skins.indexOf(key) < 0 && prevCount < 1;
+    if (skins.indexOf(key) < 0) skins.push(key);
+    cts[key] = prevCount + 1;
+    const gd = AQ_SPECIES_GRADE[def.grade] || { ko: '', col: '#5C6B68', ring: '#8FA29D' };
     G.rareN = (G.rareN || 0) + 1; /* v146(#65465): 부화 결과는 보유 목록에만 추가 — 이번 판 출전 물고기(G.aquaSkin·runSkin)는 바꾸지 않는다(크기만 성장) */
     let buffNote = '';
     if (!isNew) { const keys = ['speed', 'growth', 'xp']; const bk = keys[(Math.random() * keys.length) | 0]; G.eggBuf = G.eggBuf || { speed: 0, growth: 0, xp: 0 }; G.eggBuf[bk] = Math.max(G.eggBuf[bk] || 0, 12); buffNote = AQ_HATCH_BUFFS[bk].ko + ' 12초'; }
-    results.push({ sp: pick, variant: vk, key: key, ko: def.ko, name: aqCollLabel(key), vko: vd.ko, grade: def.grade, gradeKo: vd.ko, col: vd.col || '#1E5B52', ring: vd.ring || '#1E5B52', isNew: isNew, buffNote: buffNote, tier: tk, tierKo: T.ko, statLine: aqEggStatLine(sg), statPct: sg.pct, statAll: !!sg.all, statKeys: sg.keys.slice(), statsAfter: Object.assign({}, G.stats), bonus: def.bonus, bonusTotals: aqCollBonusTotals(key) });
+    results.push({ sp: pick, variant: vk, key: key, ko: def.ko, name: aqCollLabel(key), vko: vd.ko, grade: def.grade, gradeKey: def.grade, gradeKo: gd.ko, gradeCol: gd.col, gradeRing: gd.ring, col: vd.col || '#1E5B52', ring: vd.ring || '#1E5B52', isNew: isNew, count: cts[key], dup: !isNew, dupN: isNew ? 0 : Math.max(1, cts[key] - 1), buffNote: buffNote, tier: tk, tierKo: T.ko, statLine: aqEggStatLine(sg), statPct: sg.pct, statAll: !!sg.all, statKeys: sg.keys.slice(), statsAfter: Object.assign({}, G.stats), bonus: def.bonus, bonusTotals: aqCollBonusTotals(key) });
   }
   aqApplyEggStats(G); /* v146: 알 등급 누적 능력치(+pct)만 반영 — 출전 물고기(runSkin)는 그대로 */
   G.stats = G.stats || { growth: 1, speed: 1, xpMul: 1 };
   const _pvk146 = aqPlayerVisK(G) || 1; if (G.eff > 0) G.size = G.eff / _pvk146; G._pvk = _pvk146; G._pEff = G.eff; G.cm = aqCmOf(G._pEff);
-  try { const a = D.game.arcade; a.aquaSkins = skins.slice(); a.aquaHatched = a.aquaHatched || {}; results.forEach(r => { a.aquaHatched[r.key] = (a.aquaHatched[r.key] || 0) + 1; }); a.aquaHatchTotal = (a.aquaHatchTotal || 0) + n; if (D.save) D.save(); } catch (e) {}
+  try { const a = D.game.arcade; a.aquaSkins = skins.slice(); a.aquaCounts = cts; a.aquaHatched = a.aquaHatched || {}; results.forEach(r => { a.aquaHatched[r.key] = (a.aquaHatched[r.key] || 0) + 1; }); a.aquaHatchTotal = (a.aquaHatchTotal || 0) + n; if (D.save) D.save(); } catch (e) {}
   G.hatchN = (G.hatchN || 0) + n; AQ_EGG.last = results.length === 1 ? results[0] : results;
   if (res) res.innerHTML = '';
   try { V96.sfx('fever'); V96.haptic && V96.haptic([14, 26, 14]); } catch (e) {}
@@ -3936,41 +4227,76 @@ function aqEggDoHatch(){
   aqEggRender();
   return results.length === 1 ? results[0] : results;
 }
+function aqEggStage(el, st){ try { if (!el) return; if (el.dataset) el.dataset.stage = st; if (el.setAttribute) el.setAttribute('data-stage', st); } catch (e) {} }
 function aqEggPlayShow(tk, results){
   const el = document.getElementById('aegPlay'); if (!el) return;
+  AQ_EGG._mode = 'hatch'; AQ_EGG._burst = false;
   AQ_EGG._res = results; AQ_EGG._revealed = false;
   el.hidden = false; el.classList.remove('reveal');
+  aqEggStage(el, 'shake');
+  const single = results.length === 1;
   const eggs = document.getElementById('aegPlayEggs');
-  if (eggs) eggs.innerHTML = results.map((r, i) => '<span class="aeg-play-egg s' + (i % 3) + '">' + aqEggImg(tk) + '</span>').join('');
-  const msg = document.getElementById('aegPlayMsg'); if (msg) msg.textContent = results.length > 1 ? results.length + '개의 알이 흔들흔들…' : '알이 흔들흔들…';
+  if (eggs) eggs.innerHTML = results.map((r, i) => '<span class="aeg-play-egg' + (single ? ' big' : '') + ' s' + (i % 3) + '">' + aqEggImg(tk) + '<i class="aeg-crack" aria-hidden="true"></i></span>').join('');
+  const msg = document.getElementById('aegPlayMsg'); if (msg) msg.textContent = results.length > 1 ? results.length + '개의 알이 흔들흔들… 금이 가고 있어요!' : '알이 흔들흔들… 금이 가고 있어요!';
+  const sh = document.getElementById('aegShards'); if (sh) sh.innerHTML = '';
   const ok = document.getElementById('aegPlayOk'); if (ok) ok.hidden = true;
   const sk = document.getElementById('aegSkip'); if (sk) sk.hidden = false;
   const resEl = document.getElementById('aegPlayRes'); if (resEl) resEl.innerHTML = '';
-  if (AQ_EGG._t1) clearTimeout(AQ_EGG._t1);
-  AQ_EGG._t1 = setTimeout(() => { AQ_EGG._t1 = null; aqEggReveal(); }, results.length > 1 ? 1300 : 1500);
+  if (AQ_EGG._t1) { clearTimeout(AQ_EGG._t1); AQ_EGG._t1 = null; }
+  if (AQ_EGG._t2) { clearTimeout(AQ_EGG._t2); AQ_EGG._t2 = null; }
+  /* v151(#66532): 3단계 부화 연출 — ① 흔들림+금 → ② 섬광·빛살·파편 → ③ 결과 카드 */
+  AQ_EGG._t1 = setTimeout(() => { AQ_EGG._t1 = null; aqEggBurst(); }, results.length > 1 ? 900 : 1050);
+}
+function aqEggBurst(){
+  const el = document.getElementById('aegPlay'); if (!el || el.hidden) return;
+  if (AQ_EGG._revealed || AQ_EGG._burst) return;
+  AQ_EGG._burst = true;
+  if (AQ_EGG._t1) { clearTimeout(AQ_EGG._t1); AQ_EGG._t1 = null; }
+  aqEggStage(el, 'burst');
+  const sh = document.getElementById('aegShards');
+  if (sh) {
+    let s = ''; const N = 12;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * 360 + (i % 3) * 7; const d = 68 + (i % 4) * 24;
+      const dx = Math.round(Math.cos(a * Math.PI / 180) * d), dy = Math.round(Math.sin(a * Math.PI / 180) * d);
+      s += '<i style="--dx:' + dx + 'px;--dy:' + dy + 'px;--rot:' + ((i * 67) % 360) + 'deg;--d:' + (i % 3) + '"></i>';
+    }
+    sh.innerHTML = s;
+  }
+  const sk = document.getElementById('aegSkip'); if (sk) sk.hidden = true;
+  try { V96.sfx('select'); V96.haptic && V96.haptic([8, 18, 26]); } catch (e) {}
+  if (AQ_EGG._t2) { clearTimeout(AQ_EGG._t2); AQ_EGG._t2 = null; }
+  AQ_EGG._t2 = setTimeout(() => { AQ_EGG._t2 = null; aqEggReveal(); }, 430);
 }
 function aqEggReveal(){
   const el = document.getElementById('aegPlay'); if (!el || el.hidden) return;
   if (AQ_EGG._t1) { clearTimeout(AQ_EGG._t1); AQ_EGG._t1 = null; }
+  if (AQ_EGG._t2) { clearTimeout(AQ_EGG._t2); AQ_EGG._t2 = null; }
   if (AQ_EGG._revealed) return;
-  AQ_EGG._revealed = true;
+  AQ_EGG._revealed = true; AQ_EGG._burst = false;
+  aqEggStage(el, 'reveal');
   try { const S = window.GameAudio || {}; if (S.eggHatch) S.eggHatch(); } catch (e) {} /* v111: 알까기 부화 팡파르 */
-  const results = AQ_EGG._res || [];
+  const results = AQ_EGG._res || []; const merged = AQ_EGG._mode === 'merge';
   const resEl = document.getElementById('aegPlayRes');
   if (resEl) {
     const single = results.length === 1;
     /* v95(#55293): 빈 상단 여백에 '부화 결과! (N마리)' 1줄 제목 — 기존 색·글꼴 상속 + 인라인만 사용 (arcade-play.css 무수정) */
-    let h = '<div class="aeg-res-title" style="width:100%;text-align:center;font-size:16px;font-weight:900;color:#1E5B52;line-height:1.2;letter-spacing:-0.01em;white-space:nowrap;">부화 결과! <span style="color:#B4520A;">(' + results.length + '마리)</span></div>';
+    let h = '<div class="aeg-res-title" style="width:100%;text-align:center;font-size:16px;font-weight:900;color:#1E5B52;line-height:1.2;letter-spacing:-0.01em;white-space:nowrap;">' + (merged ? '합성 성공!' : '부화 결과!') + ' <span style="color:#B4520A;">(' + results.length + '마리)</span></div>';
     h += '<div class="aeg-resgrid' + (single ? ' single' : '') + '">';
     results.forEach(r => {
       const bn = aqBonusShort(r.bonusTotals || aqCollBonusTotals(r.key || (r.sp + '_' + (r.variant || 'common'))));
-      h += '<div class="aeg-rc' + (r.isNew ? ' new' : '') + (single ? ' single' : '') + '"' + (r.variant && r.variant !== 'common' ? ' style="border-color:' + r.ring + '"' : '') + '>' +
-        aqSpThumbHtml(r.sp, { variant: r.variant || 'common', ring: true }) +
+      const gko = r.gradeKo || (AQ_SPECIES_GRADE[r.grade] || {}).ko || '';
+      const gcol = r.gradeCol || (AQ_SPECIES_GRADE[r.grade] || {}).col || '#5C6B68';
+      h += '<div class="aeg-rc' + (r.isNew ? ' new' : '') + (single ? ' single' : '') + (r.merged ? ' merged' : '') + '"' + (r.variant && r.variant !== 'common' ? ' style="border-color:' + r.ring + '"' : '') + '>' +
+        '<span class="aeg-rc-th">' + aqSpThumbHtml(r.sp, { variant: r.variant || 'common', ring: true }) + (gko ? '<em class="aeg-grade" style="background:' + gcol + '">' + _aegEsc(gko) + '</em>' : '') + '</span>' +
         '<span class="tx"><b>' + _aegEsc(r.name || r.ko) + '</b>' +
-        '<small style="color:' + r.col + '">' + _aegEsc(r.vko || r.gradeKo) + ' · ' + _aegEsc(r.tierKo) + '</small>' +
+        '<small style="color:' + r.col + '">' + _aegEsc(r.vko || '') + (r.tierKo ? ' · ' + _aegEsc(r.tierKo) : '') + '</small>' +
         '<small>' + _aegEsc(bn) + '</small>' +
         (r.statLine ? '<small class="st" style="color:#0F5E55;font-weight:900">알 능력치: ' + _aegEsc(r.statLine) + '</small>' : '') +
-        '<small class="nw" style="color:' + (r.isNew ? '#B4520A' : '#1E5B52') + '">' + (r.isNew ? 'NEW! 새 물고기 · 다음 판에 출전!' : '이미 보유 · ' + _aegEsc(r.buffNote || '다음 판에 출전')) + '</small></span></div>';
+        (r.isNew
+          ? '<small class="nw new" style="color:#B4520A">' + (r.merged ? 'NEW! 새 물고기 획득! 다음 판에 출전!' : 'NEW! 새 물고기 · 다음 판에 출전!') + '</small>'
+          : '<small class="nw dup" style="color:#1E5B52">중복 +1! (보유 ' + (r.count || 2) + '마리) · ' + _aegEsc(r.buffNote || '다음 판에 출전') + '</small>') +
+        '</span></div>';
     });
     h += '</div>';
     resEl.innerHTML = h;
@@ -3984,8 +4310,164 @@ function aqEggPlayClose(){
   const el = document.getElementById('aegPlay'); if (!el) return;
   if (!AQ_EGG._revealed) { aqEggReveal(); return; }
   if (AQ_EGG._t1) { clearTimeout(AQ_EGG._t1); AQ_EGG._t1 = null; }
-  el.hidden = true; el.classList.remove('reveal'); AQ_EGG._revealed = false;
+  if (AQ_EGG._t2) { clearTimeout(AQ_EGG._t2); AQ_EGG._t2 = null; }
+  el.hidden = true; el.classList.remove('reveal'); aqEggStage(el, 'idle'); AQ_EGG._revealed = false; AQ_EGG._mode = 'hatch'; AQ_EGG._burst = false;
   aqEggRender();
+}
+/* ================================================================ v151(#66542): 중복 물고기 3→1 상위 등급 랜덤 합성 UI·연출 */
+function aqMergePaneHtml(){
+  const cts = aqCounts();
+  const sel = aqMergeSelValid();
+  const selGrade = aqMergeSelGrade();
+  const avail = {}; AQ_EGG_GRADE_ORDER.forEach(function(g){ avail[g] = aqMergeGradeAvail(g); });
+  const bestAvail = Math.min(AQ_MERGE_NEED, Math.max.apply(null, AQ_EGG_GRADE_ORDER.map(function(g){ return avail[g]; })));
+  const ready = sel.length === AQ_MERGE_NEED;
+  const toGrade = selGrade ? (AQ_EGG_GRADE_NEXT[selGrade] || selGrade) : null;
+  const legendReady = ready && selGrade === 'legendary';
+  let h = '';
+  h += '<div class="aeg-mhead"><b>중복 3 → 1 · 상위 등급 랜덤!</b><span>같은 등급 중복 물고기 3마리를 합치면 한 단계 위 등급 물고기 1마리를 확정 획득!</span></div>';
+  h += '<div class="aeg-mgrades">';
+  AQ_EGG_GRADE_ORDER.forEach(function(g){ const gd = AQ_SPECIES_GRADE[g] || { ko: g, col: '#1E5B52' }; const av = avail[g];
+    h += '<i class="aeg-mgrade' + (av >= AQ_MERGE_NEED ? ' full' : '') + '" style="--gc:' + (gd.col || '#1E5B52') + '"><em>' + _aegEsc(gd.ko) + '</em><b>' + Math.min(AQ_MERGE_NEED, av) + '/' + AQ_MERGE_NEED + '</b></i>'; });
+  h += '</div>';
+  h += '<div class="aeg-mslots">';
+  for (let i = 0; i < AQ_MERGE_NEED; i++) {
+    const k = sel[i];
+    if (k) { const p = aqCollParse(k); h += '<span class="aeg-mslot on">' + (p ? aqSpThumbHtml(p.fishId, { variant: p.variant, ring: false }) : '') + '</span>'; }
+    else h += '<span class="aeg-mslot">+</span>';
+  }
+  h += '<span class="aeg-mslot arr" aria-hidden="true">→</span>';
+  h += '<button type="button" class="aeg-mauto" id="aegMergeAuto">자동 선택</button>';
+  h += '<button type="button" class="aeg-mclear" id="aegMergeClear">비우기</button>';
+  h += '</div>';
+  if (ready) {
+    h += '<div class="aeg-mstatus ready" id="aegMergeStatus">준비 완료! ' + _aegEsc(aqMergeGradeKo(selGrade)) + ' 3마리 → ' + _aegEsc(aqMergeGradeKo(toGrade)) + ' 랜덤 1마리' + (legendReady ? ' (전설 재합성)' : ' 확정!') + '</div>';
+  } else if (sel.length > 0) {
+    h += '<div class="aeg-mstatus" id="aegMergeStatus">같은 등급 ' + sel.length + '/' + AQ_MERGE_NEED + ' 모으면 합칠 수 있어요</div>';
+  } else if (bestAvail < AQ_MERGE_NEED) {
+    h += '<div class="aeg-mstatus" id="aegMergeStatus">같은 등급 ' + bestAvail + '/' + AQ_MERGE_NEED + ' 모으면 합칠 수 있어요</div>';
+  } else {
+    h += '<div class="aeg-mstatus" id="aegMergeStatus">자동 선택을 누르거나 아래 중복 물고기 3마리를 탭해 고르세요!</div>';
+  }
+  h += '<button type="button" class="aeg-merge-btn" id="aegMergeBtn"' + (ready ? '' : ' disabled') + '>' + (legendReady ? '전설 재합성!' : '합치기!') + '</button>';
+  h += '<button type="button" class="aeg-refund-btn" id="aegMergeRefund"' + (legendReady ? '' : ' hidden') + '>또는 코인 +' + AQ_MERGE_REFUND + ' 환급</button>';
+  h += '<div class="aeg-mnote">최고 등급(전설) 중복은 전설 1마리 재합성 또는 코인 ' + AQ_MERGE_REFUND + ' 환급! · 일반→희귀→영웅→전설 순서로 승급!</div>';
+  /* 재료 카드 — 보유 2마리 이상인 중복 물고기 (등급 높은 순 · 보유 많은 순) */
+  const keys = Object.keys(cts).filter(function(k){ return (cts[k] | 0) >= 2 && aqCollParse(k); });
+  keys.sort(function(a, b){
+    const ga = AQ_SPECIES_GRADE[aqMergeGradeOf(a)] ? AQ_SPECIES_GRADE[aqMergeGradeOf(a)].order : 0, gb = AQ_SPECIES_GRADE[aqMergeGradeOf(b)] ? AQ_SPECIES_GRADE[aqMergeGradeOf(b)].order : 0;
+    const d0 = ga - gb; if (d0) return d0;
+    const d1 = (cts[b] | 0) - (cts[a] | 0); if (d1) return d1;
+    const ia = AQ_SPECIES_ORDER.indexOf(aqCollBase(a)), ib = AQ_SPECIES_ORDER.indexOf(aqCollBase(b));
+    const cv = aqCollVar(a), dv = aqCollVar(b);
+    return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || (cv < dv ? -1 : cv > dv ? 1 : 0);
+  });
+  h += '<div class="aeg-mgrid" id="aegMergeGrid">';
+  if (!keys.length) {
+    h += '<div class="aeg-mempty">아직 중복 물고기가 없어요 — 알을 뽑아서 같은 물고기가 2마리 이상 나오면 합칠 수 있어요!</div>';
+  } else {
+    keys.forEach(function(k){
+      const p = aqCollParse(k); const sp = AQ_FISH_SPECIES[p.fishId]; const vd = AQ_VARIANTS[p.variant] || AQ_VARIANTS.common; const gd = AQ_SPECIES_GRADE[sp.grade] || {};
+      const lim = aqMergeKeyLimit(k); const used = sel.filter(function(x){ return x === k; }).length;
+      h += '<button type="button" class="aeg-mcard' + (used ? ' on' : '') + '" data-aeg-mkey="' + _aegEsc(k) + '"' + (lim < 1 ? ' disabled' : '') + '>' +
+        aqSpThumbHtml(p.fishId, { variant: p.variant, ring: true }) +
+        '<span class="tx"><b>' + _aegEsc(vd.prefix + sp.ko) + '</b>' +
+        '<small style="color:' + (gd.col || '#5C6B68') + '">' + _aegEsc(gd.ko || '') + ' · 보유 ×' + (cts[k] | 0) + '</small>' +
+        '<em class="' + (used ? 'sel' : '') + '">' + (used ? '선택 ' + used + '/' + lim : '선택 가능 ' + lim) + '</em></span></button>';
+    });
+  }
+  h += '</div>';
+  h += '<div class="aeg-tip">재료 3마리는 차감되고, 결과는 한 단계 위 등급(일반→희귀→영웅→전설) 중 무작위 1마리 확정! 처음 보는 물고기는 NEW! 로 도감에 등록돼요.</div>';
+  return h;
+}
+function aqMergeConsume(sel){
+  const cts = aqCounts();
+  const used = {};
+  for (let i = 0; i < sel.length; i++) {
+    const k = sel[i]; if (!k) return false;
+    used[k] = (used[k] || 0) + 1;
+    if (used[k] > aqMergeKeyLimit(k)) return false; /* 한도 초과 — 차감 전에 차단 */
+  }
+  const a = aqArcadeFile(); const G = AQ.G;
+  for (const k in used) {
+    cts[k] = Math.max(0, (cts[k] | 0) - used[k]);
+    if (cts[k] <= 0) {
+      /* 중복 소진 — 보유 목록에서 제거(수량 0 은 aqPickOwned 가 제외 · 부화 기록은 남는다) */
+      try { if (Array.isArray(a.aquaSkins)) { const i = a.aquaSkins.indexOf(k); if (i >= 0) a.aquaSkins.splice(i, 1); } } catch (e) {}
+      try { if (G && Array.isArray(G.aquaSkins)) { const i = G.aquaSkins.indexOf(k); if (i >= 0) G.aquaSkins.splice(i, 1); } } catch (e) {}
+    }
+  }
+  a.aquaCounts = cts;
+  return true;
+}
+function aqEggMergeDo(){
+  const G = AQ.G; if (!G || G.over) return null;
+  const sel = aqMergeSelValid();
+  if (sel.length !== AQ_MERGE_NEED) { try { V96.sfx('err'); } catch (e) {} return null; }
+  const fromGrade = aqMergeGradeOf(sel[0]);
+  if (!fromGrade || sel.some(function(k){ return aqMergeGradeOf(k) !== fromGrade; })) { try { V96.sfx('err'); } catch (e) {} return null; }
+  if (!aqMergeConsume(sel)) { try { V96.sfx('err'); } catch (e) {} return null; }
+  const cts = aqCounts(); const a = aqArcadeFile();
+  const toGrade = AQ_EGG_GRADE_NEXT[fromGrade] || fromGrade;
+  const pool = AQ_SPECIES_ORDER.filter(function(k){ return AQ_FISH_SPECIES[k].grade === toGrade; });
+  const pick = pool.length ? pool[(Math.random() * pool.length) | 0] : 'clownfish';
+  const vk = aqMergeRollVariant();
+  const key = pick + '_' + vk;
+  const def = AQ_FISH_SPECIES[pick]; const vd = AQ_VARIANTS[vk] || AQ_VARIANTS.common;
+  const gd = AQ_SPECIES_GRADE[def.grade] || { ko: '', col: '#5C6B68', ring: '#8FA29D' };
+  const prevCount = cts[key] | 0;
+  const isNew = prevCount < 1;
+  if (!Array.isArray(a.aquaSkins)) a.aquaSkins = Array.isArray(G.aquaSkins) ? G.aquaSkins.slice() : [];
+  if (!Array.isArray(G.aquaSkins)) G.aquaSkins = a.aquaSkins.slice();
+  if (a.aquaSkins.indexOf(key) < 0) a.aquaSkins.push(key);
+  if (G.aquaSkins.indexOf(key) < 0) G.aquaSkins.push(key);
+  cts[key] = prevCount + 1;
+  a.aquaCounts = cts;
+  a.aquaMergeN = (a.aquaMergeN || 0) + 1;
+  if (D.save) D.save();
+  const res = { sp: pick, variant: vk, key: key, ko: def.ko, name: aqCollLabel(key), vko: vd.ko, grade: def.grade, gradeKey: def.grade, gradeKo: gd.ko, gradeCol: gd.col, gradeRing: gd.ring, col: vd.col || '#1E5B52', ring: vd.ring || '#1E5B52', isNew: isNew, count: cts[key], dup: !isNew, dupN: isNew ? 0 : Math.max(1, cts[key] - 1), merged: true, tier: 'merge', tierKo: '합성', fromGrade: fromGrade, fromGradeKo: aqMergeGradeKo(fromGrade), toGrade: toGrade, toGradeKo: aqMergeGradeKo(toGrade), mats: sel.slice(), statLine: '', statPct: 0, statAll: false, statKeys: [], bonus: def.bonus, bonusTotals: aqCollBonusTotals(key), buffNote: '다음 판부터 고를 수 있어요' };
+  AQ_EGG.mergeLast = res; AQ_EGG.mergeSel = [];
+  try { V96.sfx('fever'); V96.haptic && V96.haptic([14, 26, 14]); } catch (e) {}
+  aqMergePlayShow(sel, res);
+  aqEggRender();
+  return res;
+}
+function aqEggMergeRefund(){
+  const G = AQ.G; if (!G) return null;
+  const sel = aqMergeSelValid();
+  if (sel.length !== AQ_MERGE_NEED) return null;
+  if (aqMergeSelGrade() !== 'legendary') return null;
+  if (!aqMergeConsume(sel)) return null;
+  const cts = aqCounts(); const a = aqArcadeFile(); a.aquaCounts = cts;
+  G.coins = (G.coins || 0) + AQ_MERGE_REFUND;
+  AQ_EGG.mergeSel = [];
+  if (D.save) D.save();
+  try { V96.sfx('select'); } catch (e) {}
+  try { aqToast(G, '전설 중복 3마리 → 코인 +' + AQ_MERGE_REFUND + ' 환급!', '#FFE066', 1.8); } catch (e) {}
+  aqEggRender();
+  return { refund: AQ_MERGE_REFUND, coins: G.coins, mats: sel.slice() };
+}
+function aqMergePlayShow(mats, res){
+  const el = document.getElementById('aegPlay'); if (!el) return;
+  AQ_EGG._mode = 'merge'; AQ_EGG._burst = false;
+  AQ_EGG._res = [res]; AQ_EGG._revealed = false;
+  el.hidden = false; el.classList.remove('reveal');
+  aqEggStage(el, 'merge');
+  const eggs = document.getElementById('aegPlayEggs');
+  if (eggs) {
+    let m = '<div class="aeg-mmerge">';
+    for (let i = 0; i < mats.length; i++) { const p = aqCollParse(mats[i]); if (!p) continue; m += '<span class="aeg-mmat m' + i + '">' + aqSpThumbHtml(p.fishId, { variant: p.variant, ring: false }) + '</span>'; }
+    m += '<span class="aeg-mplus" aria-hidden="true">→</span></div>';
+    eggs.innerHTML = m;
+  }
+  const msg = document.getElementById('aegPlayMsg'); if (msg) msg.textContent = '같은 등급 3마리를 합성하는 중…';
+  const sh = document.getElementById('aegShards'); if (sh) sh.innerHTML = '';
+  const ok = document.getElementById('aegPlayOk'); if (ok) ok.hidden = true;
+  const sk = document.getElementById('aegSkip'); if (sk) sk.hidden = false;
+  const resEl = document.getElementById('aegPlayRes'); if (resEl) resEl.innerHTML = '';
+  if (AQ_EGG._t1) { clearTimeout(AQ_EGG._t1); AQ_EGG._t1 = null; }
+  if (AQ_EGG._t2) { clearTimeout(AQ_EGG._t2); AQ_EGG._t2 = null; }
+  AQ_EGG._t1 = setTimeout(() => { AQ_EGG._t1 = null; aqEggBurst(); }, 680);
 }
 function aqEggEquip(sk){
   const G = AQ.G; if (!G) return null;
@@ -4016,7 +4498,7 @@ W.aquaState = function(){
     eggHatch: G.eggHatch ? { kind: G.eggHatch.kind, key: G.eggHatch.key, ko: G.eggHatch.ko, desc: G.eggHatch.desc, statLine: G.eggHatch.statLine || null, totalLine: G.eggHatch.totalLine || null, tier: G.eggHatch.tier || null, t: +G.eggHatch.t.toFixed(2), dur: G.eggHatch.dur } : null, eggBuf: Object.assign({}, G.eggBuf || {}), eggPct: Object.assign({}, (G.eggBuf && G.eggBuf.pct) || { growth: 0, speed: 0, xpMul: 0 }), eggTierN: Object.assign({}, (G.eggBuf && G.eggBuf.tierN) || {}), hatchN: G.hatchN || 0, rareN: G.rareN || 0,
     aquaSkin: G.aquaSkin || null, aquaSkins: (G.aquaSkins || []).slice(), variant: G.variantInfo ? Object.assign({}, G.variantInfo, { bonusPct: Object.assign({}, G.variantInfo.bonusPct) }) : null,
     speed: { lvScale: +(G.speedScale || aqSpeedScale(G.lv)).toFixed(3), curve: +(G.spdCurve || 0).toFixed(3), maxSpd: +(G.maxSpd || 0).toFixed(1) },
-    eggUi: { btn: !!document.getElementById('aquaEggBtn'), modalOpen: !!(document.getElementById('aquaEggModal') && document.getElementById('aquaEggModal').classList.contains('open')), tab: AQ_EGG.tab || 'hatch', amt: AQ_EGG.amt || '1', vfilter: AQ_EGG.vfilter || 'all', bodyAegOpen: !!(document.body && document.body.classList.contains('aeg-open')), tier: AQ_EGG.tier, last: AQ_EGG.last, canN: AQ.G ? Math.floor((AQ.G.coins || 0) / ((AQ_EGG_TIERS[AQ_EGG.tier] || AQ_EGG_TIERS.normal).cost)) : 0, owned: aqSpeciesOwned(AQ.G), total: AQ_COLLECTION_TOTAL, speciesTotal: AQ_SPECIES_TOTAL, equipped: (AQ.G && AQ.G.aquaSkin) || null, play: !!(document.getElementById('aegPlay') && !document.getElementById('aegPlay').hidden), revealed: !!AQ_EGG._revealed, hatched: (D.game && D.game.arcade && D.game.arcade.aquaHatched) || {}, tiers: Object.keys(AQ_EGG_TIERS).map(k => ({ k: k, ko: AQ_EGG_TIERS[k].ko, cost: AQ_EGG_TIERS[k].cost, desc: AQ_EGG_TIERS[k].desc, stat: Object.assign({}, AQ_EGG_TIERS[k].stat), odds: Object.assign({}, AQ_EGG_TIERS[k].odds), vodds: Object.assign({}, AQ_EGG_TIERS[k].vodds || {}), filter: AQ_EGG_TIERS[k].tint || '' })) }, rares: G.foods.filter(f => f.gold && !f.dead).map(f => ({ x: Math.round(f.x), y: Math.round(f.y), rainbow: !!f.rainbow, xp: f.xp })),
+    eggUi: { btn: !!document.getElementById('aquaEggBtn'), modalOpen: !!(document.getElementById('aquaEggModal') && document.getElementById('aquaEggModal').classList.contains('open')), tab: AQ_EGG.tab || 'hatch', amt: AQ_EGG.amt || '1', vfilter: AQ_EGG.vfilter || 'all', bodyAegOpen: !!(document.body && document.body.classList.contains('aeg-open')), tier: AQ_EGG.tier, last: AQ_EGG.last, canN: AQ.G ? Math.floor((AQ.G.coins || 0) / ((AQ_EGG_TIERS[AQ_EGG.tier] || AQ_EGG_TIERS.normal).cost)) : 0, owned: aqSpeciesOwned(AQ.G), total: AQ_COLLECTION_TOTAL, speciesTotal: AQ_SPECIES_TOTAL, equipped: (AQ.G && AQ.G.aquaSkin) || null, play: !!(document.getElementById('aegPlay') && !document.getElementById('aegPlay').hidden), revealed: !!AQ_EGG._revealed, stage: (function(){ try { const el = document.getElementById('aegPlay'); return (el && el.dataset && el.dataset.stage) || null; } catch (e) { return null; } })(), mode: AQ_EGG._mode || 'hatch', merge: aqMergeState(), counts: (function(){ try { return Object.assign({}, aqCounts()); } catch (e) { return {}; } })(), hatched: (D.game && D.game.arcade && D.game.arcade.aquaHatched) || {}, tiers: Object.keys(AQ_EGG_TIERS).map(k => ({ k: k, ko: AQ_EGG_TIERS[k].ko, cost: AQ_EGG_TIERS[k].cost, desc: AQ_EGG_TIERS[k].desc, stat: Object.assign({}, AQ_EGG_TIERS[k].stat), odds: Object.assign({}, AQ_EGG_TIERS[k].odds), vodds: Object.assign({}, AQ_EGG_TIERS[k].vodds || {}), filter: AQ_EGG_TIERS[k].tint || '' })) }, rares: G.foods.filter(f => f.gold && !f.dead).map(f => ({ x: Math.round(f.x), y: Math.round(f.y), rainbow: !!f.rainbow, xp: f.xp })),
     lv: G.lv, prevLv: G.prevLv || 1, xp: G.xp, xpNeed: aqNeed(G.lv), size: +G.size.toFixed(1), eff: +(G._pEff || aqPlayerEff(G)).toFixed(1), cm: G.cm, score: G.score,
     hidden: !!G.hidden, hideId: G.hideId || null, hideKind: G.hideKind || null, hiddenOpacity: AQ_HIDDEN_OPACITY, covers: AQ_COVERS.length, coverList: AQ_COVERS.map(c => ({ id: c.id, kind: c.kind, x: c.x, y: c.y, r: c.r, safeMaxCm: c.safeMaxCm })), meshLen: +aqMeshLenOfEff(G._pEff || aqPlayerEff(G)).toFixed(3),
     /* v127(#58565): 성장 scale 팝 상태 — 3D 메시 확대 탄성 검증용 */
@@ -4081,7 +4563,9 @@ V106.aquaFishPick = { show: aqFishPickShow, choose: aqFishPickChoose, start: aqF
 V106.aquaCss = AQ_V116_CSS;
 V106.aquaUi = {
   injectCss: aqInjectCss, bonusStatLine: aqBonusStatLine, equipBarHtml: aqEquipBarHtml, fishCardsHtml: aqFishCardsHtml,
-  rankMiniHtml: aqRankMiniHtml, rankMiniRows: aqRankMiniRows, rankMiniCss: function(){ return AQ_V116_CSS; }
+  rankMiniHtml: aqRankMiniHtml, rankMiniRows: aqRankMiniRows, rankMiniCss: function(){ return AQ_V116_CSS; },
+  /* v151(#66532·#66542): 뽑기대·합치기 검증용 노출 */
+  v151Css: function(){ return AQ_V151_EGG_CSS; }, mergePaneHtml: aqMergePaneHtml, oddsLine: aqEggOddsLine, oddsSum: aqEggOddsSum
 };
 
 /* v114(#57745·#57748): 4등급 변종 + 45종 컬렉션 단일 기준 — v108(3D 메시 변색) · 테스트 공용 */
@@ -4195,6 +4679,19 @@ V106.aquaDebug = {
   rollVariant(tier){ return aqEggRollVariant(tier || 'normal'); }, rollSpecies(tier){ return aqEggRollSpecies(tier || 'normal'); },
   eggPick(tier){ if (AQ_EGG_TIERS[tier]) AQ_EGG.tier = tier; return AQ_EGG.tier; },
   eggHatch(tier){ if (AQ_EGG_TIERS[tier]) AQ_EGG.tier = tier; return aqEggDoHatch(); },
+  /* v151(#66532·#66542): 뽑기대 확률표·3단계 연출·중복 수량·3→1 상위 등급 합성 검증 헬퍼 */
+  eggOdds(tier){ return aqEggOddsLine(tier || AQ_EGG.tier); },
+  eggStage(){ try { const el = document.getElementById('aegPlay'); return { mode: AQ_EGG._mode || null, stage: (el && el.dataset) ? (el.dataset.stage || null) : null, revealed: !!AQ_EGG._revealed, burst: !!AQ_EGG._burst }; } catch (e) { return null; } },
+  eggBurst(){ aqEggBurst(); return this.eggStage(); },
+  counts(){ try { return Object.assign({}, aqCounts()); } catch (e) { return {}; } },
+  countOf(k){ return aqCountOf(k); },
+  mergePaneHtml(){ return aqMergePaneHtml(); },
+  mergePick(k){ return aqMergePick(k); },
+  mergeAuto(){ return aqMergeAuto(); },
+  mergeClear(){ AQ_EGG.mergeSel = []; return AQ_EGG.mergeSel.slice(); },
+  mergeDo(){ return aqEggMergeDo(); },
+  mergeRefund(){ return aqEggMergeRefund(); },
+  mergeState(){ return aqMergeState(); },
   eggEquip(sk){ return aqEggEquip(sk); },
   eggStats(){ const G = AQ.G; if (!G) return null; const eb = aqEggBufInit(G); return { pct: Object.assign({}, eb.pct), tierN: Object.assign({}, eb.tierN), stats: Object.assign({}, G.stats), base: aqBaseStats(G) }; },
   /* v73(#53201): 표시명 ↔ 3D GLB 1:1 검증 — 먹이종 이름/모델, 라이벌 이름/아트/모델, 레벨별 플레이어 이름/모델 */
@@ -4241,7 +4738,7 @@ try {
         const meta = (AQ._lastEnd && (AQ._lastEnd.outcome === 'settle' || AQ._lastEnd.outcome === 'clear' || AQ._lastEnd.outcome === 'eaten')) ? AQ._lastEnd : { outcome: (res.outcome === 'settle' || res.outcome === 'clear' || res.outcome === 'eaten') ? res.outcome : (res.win ? 'clear' : 'eaten'), lv: 0, cm: 0, rank: 0, total: 0, survival: 0, goalLv: 0, eatenBy: '', goalMet: !!res.win };
         const oc = meta.outcome;
         /* v81: 엠블럼도 결과와 1:1 — 클리어=3D 트로피 · 기록 정산=3D 기록판 · 삼켜짐=3D 깃털 */
-        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=150'; }
+        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=151'; }
         card.classList.add('aqua');
         card.classList.toggle('win', oc === 'clear'); card.classList.toggle('lose', oc !== 'clear');
         card.classList.toggle('settle', oc === 'settle'); card.classList.toggle('eaten', oc === 'eaten');

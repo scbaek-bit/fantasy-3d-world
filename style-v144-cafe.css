@@ -336,3 +336,481 @@ html body.mode-cafe #cafeTop3.collapsed .ct3-bar .ct3-chev .ico.chibi-ico {
   height: 14px !important;
   flex: 0 0 14px !important;
 }
+
+/* ================================================================
+   ?v=151 병렬 6 — 실기기 44114 · 44116 · 44118 (#66996 · #67008 · #67020 · #67032)
+   ----------------------------------------------------------------
+   ① 손님 자막(#v96Npc)을 하단 좌측 검정 배너 → 상단 웜크림/딥틸 1줄 칩
+      (top safe+186px · 하단 카드·음식 바·도구 0px² · 인기3 펼침/꾸미기 중엔 숨김)
+   ② 하단 음식 바(.cafe-bottom.open) ↔ 우측 도구 3버튼(.cafe-tools) 수직 레인 분리
+      · 도구 열을 음식 바 위(bottom safe+92px)로 올리고 · 음식 바 1줄에 꽉 맞춤(잘림 0)
+   ③ 인기 3 코너 칩 ↔ OPEN 간판 여백 — VIP 카드가 뜰 때 top 208 → 226px
+   ④ 대접! 미니게임 — 판정 라벨 5칸(좌우 회색=살짝 탐… / 민트=좋아! / 중앙 골드=완벽! ✨)
+      · 음식 치비 아이콘 56px · 준비(prep)/진행(play)/성공(success)/실패(fail) 4단계
+   ⑤ 카페 말풍선(.bubble3d) · +코인 팝(.float3d) — 웜크림/딥틸 톤 통일
+   ⑥ VIP 카드 기쁨(황금 하이라이트) / 시무룩(붉은 틴트 + 흔들림) 반응
+   ⑦ 가구 트레이 — 100% 불투명 웜크림(#FAF5EA) · 배치 배지 카드 안쪽(top 6/right 6) 잘림 0
+      · 같은 집 이모지 → 가구별 고유 아이콘 · 카페 패널 유리 비침 0 (플랫 웜크림)
+   ================================================================ */
+
+/* ---------------------------------------------------------------- ① 손님 자막 토스트(#v96Npc) — 상단 웜크림/딥틸 1줄 칩 */
+html body.mode-cafe #v96Npc.v96-npc {
+  position: fixed !important;
+  left: 12px !important;
+  right: 12px !important;
+  top: calc(env(safe-area-inset-top, 0px) + 186px) !important;
+  bottom: auto !important;
+  margin: 0 auto !important;
+  width: fit-content !important;
+  max-width: calc(100vw - 24px) !important;
+  height: auto !important;
+  box-sizing: border-box !important;
+  padding: 5px 12px !important;
+  border: 1px solid rgba(15, 95, 88, .18) !important;
+  border-radius: 999px !important;
+  background: rgba(250, 248, 244, .97) !important;
+  background-image: none !important;
+  color: #0F5F58 !important;
+  box-shadow: 0 3px 10px rgba(24, 44, 42, .16) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 16px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  word-break: keep-all !important;
+  text-align: center !important;
+  text-shadow: none !important;
+  transform: translateY(-6px) !important;
+  transition: opacity .22s ease, transform .22s ease !important;
+  z-index: 139 !important;
+  pointer-events: none !important;
+  opacity: 0;
+}
+html body.mode-cafe #v96Npc.v96-npc.on {
+  opacity: 1 !important;
+  transform: translateY(0) !important;
+}
+/* 인기 3 펼침·꾸미기 중엔 자막 칩 숨김 (카드/트레이 위 겹침 0) */
+html body.mode-cafe:has(#cafeUI.cafe-menu-open) #v96Npc.v96-npc,
+html body.mode-cafe.cafe-editing #v96Npc.v96-npc {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------------- ② 하단 음식 바 ↔ 우측 도구 3버튼 수직 레인 분리 */
+html body.mode-cafe #cafeUI:has(.cafe-bottom.open) .cafe-tools {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 92px) !important;
+}
+/* 음식 바 1줄 — 좁은 폭(350px)에서도 왼쪽 대상 카드·3버튼 전부 안 잘리게 */
+html body.mode-cafe #cafeUI .cafe-feed {
+  gap: 3px !important;
+  padding: 5px 5px !important;
+  min-width: 0 !important;
+  overflow: visible !important;
+}
+html body.mode-cafe #cafeUI .cafe-feed .feed-target {
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+  gap: 3px !important;
+  padding: 2px 6px 2px 2px !important;
+}
+html body.mode-cafe #cafeUI .cafe-feed .feed-target img {
+  width: 26px !important;
+  height: 26px !important;
+}
+html body.mode-cafe #cafeUI .cafe-feed .feed-target span { min-width: 0 !important; }
+html body.mode-cafe #cafeUI .cafe-feed .feed-target b {
+  display: block !important;
+  max-width: 118px !important;
+  font-size: 11px !important;
+  line-height: 1.25 !important;
+  letter-spacing: -.2px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html body.mode-cafe #cafeUI .cafe-feed .feed-target small {
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+}
+html body.mode-cafe #cafeUI .cafe-feed .dish-btn {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  gap: 0 !important;
+  padding: 5px 2px !important;
+  justify-content: center !important;
+}
+html body.mode-cafe #cafeUI .cafe-feed .dish-btn b {
+  font-size: 11px !important;
+  line-height: 1.25 !important;
+  letter-spacing: -.2px !important;
+  max-width: 100% !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html body.mode-cafe #cafeUI .cafe-feed .dish-btn small {
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+}
+
+/* ---------------------------------------------------------------- ③ 인기 3 코너 칩 ↔ OPEN 간판 — VIP 카드가 뜰 때 208 → 226px */
+html body.mode-cafe #cafeUI:has(#cafeVip.on) #cafeTop3.collapsed {
+  top: calc(env(safe-area-inset-top, 0px) + 226px) !important;
+}
+
+/* ---------------------------------------------------------------- ④ 대접! 미니게임 — 음식 아이콘 · 4단계 · 판정 라벨 5칸 정렬 */
+html body.mode-cafe #cafeCook .cck-head { gap: 8px !important; }
+html body.mode-cafe #cafeCook .cck-dish-wrap {
+  position: relative !important;
+  flex: none !important;
+  width: 56px !important;
+  height: 56px !important;
+  display: grid !important;
+  place-items: center !important;
+}
+html body.mode-cafe #cafeCook .cck-dish {
+  width: 56px !important;
+  height: 56px !important;
+  object-fit: contain !important;
+  display: block !important;
+  filter: drop-shadow(0 3px 4px rgba(24, 44, 42, .18)) !important;
+  transform-origin: 50% 60% !important;
+}
+html body.mode-cafe #cafeCook .cck-steam {
+  position: absolute !important;
+  left: 50% !important;
+  top: -4px !important;
+  width: 34px !important;
+  height: 18px !important;
+  margin-left: -17px !important;
+  pointer-events: none !important;
+}
+html body.mode-cafe #cafeCook .cck-steam i {
+  position: absolute !important;
+  bottom: 0 !important;
+  width: 5px !important;
+  height: 5px !important;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, .95) !important;
+  box-shadow: 0 0 4px rgba(15, 95, 88, .25) !important;
+  opacity: 0 !important;
+}
+html body.mode-cafe #cafeCook .cck-steam i:nth-child(1) { left: 3px !important; animation: cckSteam 1.1s ease-out infinite !important; }
+html body.mode-cafe #cafeCook .cck-steam i:nth-child(2) { left: 14px !important; animation: cckSteam 1.1s ease-out .35s infinite !important; }
+html body.mode-cafe #cafeCook .cck-steam i:nth-child(3) { left: 25px !important; animation: cckSteam 1.1s ease-out .7s infinite !important; }
+@keyframes cckSteam {
+  0% { opacity: 0; transform: translateY(2px) scale(.6); }
+  25% { opacity: .95; }
+  100% { opacity: 0; transform: translateY(-14px) scale(1.5); }
+}
+
+/* ① 준비(prep) — 짧은 요리 등장 바운스 + 김 모락모락 + "준비..." */
+html body.mode-cafe #cafeCook.stage-prep {
+  box-shadow: 0 0 0 2px rgba(255, 200, 61, .55), 0 8px 24px rgba(24, 44, 42, .20) !important;
+}
+html body.mode-cafe #cafeCook.stage-prep .cck-dish {
+  animation: cckDishPrep .42s cubic-bezier(.2, 1.6, .4, 1) both !important;
+}
+@keyframes cckDishPrep {
+  0% { transform: translateY(-10px) scale(.7); opacity: .2; }
+  55% { transform: translateY(2px) scale(1.12); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+
+/* ② 진행(play) — 타이밍 바 이동 중 음식 들썩 + 발광 + 골드 존 호흡 */
+html body.mode-cafe #cafeCook.stage-play .cck-dish {
+  animation: cckDishBob .5s ease-in-out infinite alternate !important;
+  filter: drop-shadow(0 0 6px rgba(255, 200, 61, .65)) drop-shadow(0 3px 4px rgba(24, 44, 42, .18)) !important;
+}
+@keyframes cckDishBob {
+  from { transform: translateY(0) rotate(-2deg) scale(1); }
+  to { transform: translateY(-3px) rotate(2deg) scale(1.04); }
+}
+html body.mode-cafe #cafeCook.stage-play .cck-zone.gold {
+  animation: cckGoldPulse .7s ease-in-out infinite alternate !important;
+}
+@keyframes cckGoldPulse {
+  from { box-shadow: inset 0 0 0 1px rgba(180, 120, 0, .28); }
+  to { box-shadow: inset 0 0 0 2px rgba(180, 120, 0, .55), 0 0 8px rgba(255, 200, 61, .55); }
+}
+
+/* ③ 성공(success) — 완성 요리 확대 + 황금 후광 (황금 스파크·팝은 아래 v144 규칙과 함께) */
+html body.mode-cafe #cafeCook.stage-success .cck-dish {
+  animation: cckDishDone .55s cubic-bezier(.2, 1.7, .4, 1) both !important;
+}
+@keyframes cckDishDone {
+  0% { transform: scale(.85); }
+  55% { transform: scale(1.28) rotate(-4deg); }
+  100% { transform: scale(1.12); }
+}
+html body.mode-cafe #cafeCook.stage-success .cck-dish-wrap::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, rgba(255, 222, 120, .7) 0%, rgba(255, 200, 61, .25) 45%, rgba(255, 200, 61, 0) 72%);
+  animation: cckDishHalo .7s ease-out both;
+  pointer-events: none;
+}
+@keyframes cckDishHalo {
+  0% { transform: scale(.5); opacity: 0; }
+  45% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1.3); opacity: 0; }
+}
+html body.mode-cafe #cafeCook.stage-success .cck-note { color: #0F766E !important; }
+
+/* ④ 실패(fail) — 어두운 틴트 + 좌우 흔들림 + 연기 CSS 파티클 + "살짝 탔어요 / 아쉬워요!" */
+html body.mode-cafe #cafeCook.stage-fail {
+  background: #F4EFE6 !important;
+  box-shadow: 0 0 0 2px rgba(178, 58, 42, .28), 0 8px 24px rgba(24, 44, 42, .20) !important;
+  animation: cckFailShake .42s ease-in-out 2 both !important;
+}
+@keyframes cckFailShake {
+  0%, 100% { translate: 0 0; }
+  20% { translate: -6px 0; }
+  40% { translate: 6px 0; }
+  60% { translate: -4px 0; }
+  80% { translate: 4px 0; }
+}
+html body.mode-cafe #cafeCook.stage-fail .cck-dish {
+  animation: cckDishFall .4s ease-out both !important;
+  filter: grayscale(.55) brightness(.82) drop-shadow(0 3px 4px rgba(24, 44, 42, .20)) !important;
+}
+@keyframes cckDishFall {
+  0% { transform: scale(1.05) rotate(0deg); }
+  100% { transform: translateY(3px) scale(.94) rotate(8deg); }
+}
+html body.mode-cafe #cafeCook .cck-smoke {
+  position: absolute !important;
+  left: 50% !important;
+  top: 24px !important;
+  width: 14px !important;
+  height: 14px !important;
+  margin: -7px 0 0 -7px !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle, rgba(120, 112, 104, .55) 0%, rgba(120, 112, 104, 0) 70%) !important;
+  pointer-events: none !important;
+  animation: cckSmoke .8s ease-out forwards !important;
+}
+@keyframes cckSmoke {
+  0% { opacity: .9; transform: translate(0, 0) scale(.5); }
+  100% { opacity: 0; transform: translate(var(--sx, 0px), var(--sy, -34px)) scale(1.8); }
+}
+html body.mode-cafe #cafeCook.stage-fail .cck-note { color: #B23A2A !important; }
+
+/* 결과 보조 문구 (성공: 완성 안내 / 실패: 살짝 탔어요·아쉬워요) */
+html body.mode-cafe #cafeCook .cck-note {
+  display: none;
+  margin-top: -2px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #0F5F58;
+  word-break: keep-all;
+}
+html body.mode-cafe #cafeCook.done .cck-note { display: block; }
+
+/* 판정 라벨 — 바로 위 존과 1:1 정렬 (회색 18% | 민트 21% | 골드 22% | 민트 21% | 회색 18%) */
+html body.mode-cafe #cafeCook:not(.done) .cck-legend {
+  display: grid !important;
+  grid-template-columns: 18% 21% 22% 21% 18% !important;
+  align-items: center !important;
+  justify-content: stretch !important;
+  gap: 0 !important;
+}
+html body.mode-cafe #cafeCook .cck-legend .cck-lg {
+  display: block !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -.2px !important;
+}
+html body.mode-cafe #cafeCook .cck-legend .cck-lg.g { color: #B4520A !important; }
+html body.mode-cafe #cafeCook .cck-legend .cck-lg.m { color: #0F766E !important; }
+html body.mode-cafe #cafeCook .cck-legend .cck-lg.x { color: #8A9498 !important; }
+
+/* ---------------------------------------------------------------- ⑤ 카페 말풍선 · +코인 팝 — 웜크림/딥틸 톤 */
+html body.mode-cafe #emoteLayer .bubble3d {
+  background: #FAF8F4 !important;
+  color: #0F5F58 !important;
+  border: 0 !important;
+  box-shadow: 0 3px 10px rgba(24, 44, 42, .16) !important;
+  font-weight: 800 !important;
+}
+html body.mode-cafe #emoteLayer .bubble3d::after { border-top-color: #FAF8F4 !important; }
+html body.mode-cafe #emoteLayer .float3d {
+  color: #0F5F58 !important;
+  -webkit-text-stroke: 3px #FAF8F4 !important;
+  text-shadow: 0 2px 0 rgba(24, 44, 42, .18) !important;
+}
+
+/* ---------------------------------------------------------------- ⑥ VIP 카드 기쁨 / 시무룩 반응 (#67008) */
+html body.mode-cafe #cafeVip.cafe-vip-react.cafe-react-joy {
+  background: #FFF8E2 !important;
+  box-shadow: 0 0 0 2px #FFD45E, 0 6px 18px rgba(255, 196, 60, .45) !important;
+  animation: vipJoyPop .5s cubic-bezier(.2, 1.5, .4, 1) both;
+}
+@keyframes vipJoyPop {
+  0% { transform: translateX(-50%) scale(.96); }
+  55% { transform: translateX(-50%) scale(1.04); }
+  100% { transform: translateX(-50%) scale(1); }
+}
+html body.mode-cafe #cafeVip.cafe-vip-react.cafe-react-upset {
+  background: #FFEFEA !important;
+  box-shadow: 0 0 0 2px #E4584B, 0 6px 18px rgba(180, 60, 40, .28) !important;
+  animation: vipUpsetShake .42s ease-in-out 2 both;
+}
+@keyframes vipUpsetShake {
+  0%, 100% { translate: 0 0; }
+  20% { translate: -5px 0; }
+  40% { translate: 5px 0; }
+  60% { translate: -3px 0; }
+  80% { translate: 3px 0; }
+}
+html body.mode-cafe #cafeVip.cafe-vip-react::after {
+  content: attr(data-react-line);
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translate(-50%, 6px);
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #FAF8F4;
+  color: #0F5F58;
+  border: 1px solid rgba(15, 95, 88, .18);
+  box-shadow: 0 3px 10px rgba(24, 44, 42, .16);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 3;
+}
+html body.mode-cafe #cafeVip.cafe-vip-react.cafe-react-upset::after {
+  background: #FFF1EC;
+  color: #B23A2A;
+  border-color: rgba(178, 58, 42, .28);
+}
+
+/* ---------------------------------------------------------------- ⑦ 카페 패널 — 유리 비침 0 (플랫 웜크림 100% 불투명) */
+html body.mode-cafe .cafe-top.glass,
+html body.mode-cafe .cafe-next.glass,
+html body.mode-cafe .cafe-vip.glass,
+html body.mode-cafe .cafe-feed.glass,
+html body.mode-cafe .cafe-furn.glass,
+html body.mode-cafe .cafe-editbar.glass,
+html body.mode-cafe .v9-cafe .glass {
+  background: #FAF8F4 !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* 우측 도구 3버튼(상점·꾸미기·음식) — 반투명 유리 → 플랫 웜크림 */
+html body.mode-cafe .cafe-tools .cp-btn {
+  background: #FAF8F4 !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* ---------------------------------------------------------------- ⑧ 가구 트레이 (#67020) — 100% 불투명 웜크림 · 배지 내부 배치 · 가구별 아이콘 */
+html body.mode-cafe #cafeTray.cafe-tray,
+html body.mode-cafe .cafe-tray {
+  background: #FAF5EA !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 1px solid rgba(15, 95, 88, .16) !important;
+  box-shadow: 0 -6px 24px rgba(24, 44, 42, .18) !important;
+}
+html body.mode-cafe #cafeTray .ct-head b { color: #0F5F58 !important; }
+html body.mode-cafe #cafeTray .ct-head span { color: #5F6B6E !important; opacity: 1 !important; }
+html body.mode-cafe #cafeTray .ct-list { padding: 6px 4px 8px !important; }
+html body.mode-cafe #cafeTray .ct-card {
+  background: #FFFDF8 !important;
+  color: #232B2E !important;
+  border: 1px solid rgba(15, 95, 88, .16) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 2px 6px rgba(24, 44, 42, .10) !important;
+  padding: 8px 4px 8px !important;
+  overflow: visible !important;
+}
+/* 배치 배지가 카드 안쪽 상단/우상단(6px) 안전 여백에 들어가도록 카드 위쪽 여백 확보 — 잘림 0 */
+html body.mode-cafe #cafeTray .ct-card:has(.ct-badge) { padding-top: 28px !important; }
+html body.mode-cafe #cafeTray .ct-card.full { opacity: 1 !important; }
+html body.mode-cafe #cafeTray .ct-card.full b { color: #6E787C !important; }
+html body.mode-cafe #cafeTray .ct-card.full small { color: #8A9498 !important; }
+html body.mode-cafe #cafeTray .ct-card > img,
+html body.mode-cafe #cafeTray .ct-card .ct-ic {
+  width: 52px !important;
+  height: 52px !important;
+  object-fit: contain !important;
+  display: block !important;
+}
+html body.mode-cafe #cafeTray .ct-card .ct-badge {
+  position: absolute !important;
+  top: 6px !important;
+  right: 6px !important;
+  left: auto !important;
+  bottom: auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  max-width: calc(100% - 12px) !important;
+  padding: 3px 6px !important;
+  border: 1px solid #FFFFFF !important;
+  border-radius: 999px !important;
+  background: #2F9E78 !important;
+  color: #FFFFFF !important;
+  font-size: 10px !important;
+  font-style: normal !important;
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+  z-index: 2 !important;
+}
+html body.mode-cafe #cafeTray .ct-card b { color: #232B2E !important; font-size: 12px !important; line-height: 1.25 !important; max-width: 74px !important; }
+html body.mode-cafe #cafeTray .ct-card small { color: #5F6B6E !important; font-size: 11px !important; line-height: 1.25 !important; }
+html body.mode-cafe #cafeTray .ct-card.pending {
+  box-shadow: 0 0 0 2px #0F766E, 0 2px 6px rgba(24, 44, 42, .12) !important;
+}
+html body.mode-cafe #cafeTray .ct-actions button,
+html body.mode-cafe #cafeTray .ct-shop {
+  background: #FFFFFF !important;
+  color: #0F5F58 !important;
+  border: 1px solid rgba(15, 95, 88, .16) !important;
+  border-radius: 12px !important;
+  min-height: 40px !important;
+  padding: 9px 10px !important;
+  line-height: 1.25 !important;
+  font-weight: 800 !important;
+  box-shadow: none !important;
+}
+html body.mode-cafe #cafeTray .ct-actions #cafeTrayDone {
+  background: #0F766E !important;
+  color: #FFFFFF !important;
+  border-color: #0F766E !important;
+}
+html body.mode-cafe #cafeTray .ct-actions #cafeAutoPlaceBtn {
+  background: #FFF7DE !important;
+  color: #7A5C00 !important;
+  border-color: rgba(232, 184, 74, .6) !important;
+}
+html body.mode-cafe #cafeTray .ct-actions button:disabled { opacity: .45 !important; }
+html body.mode-cafe #cafeTray .ct-empty { color: #3A4448 !important; }
+html body.mode-cafe #cafeTray .ct-empty button {
+  background: #0F766E !important;
+  color: #FFFFFF !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  padding: 8px 14px !important;
+  line-height: 1.25 !important;
+  font-weight: 800 !important;
+}

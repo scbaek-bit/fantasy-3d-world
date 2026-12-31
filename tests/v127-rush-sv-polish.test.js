@@ -386,25 +386,29 @@ console.log('=== [7] 서바이벌 0~60초 시뮬 — 첫 레벨업 · 레벨업 
 }
 
 /* ================================================================ [8] 서바이벌 보스 스폰 타이밍 */
-console.log('=== [8] 서바이벌 보스 타이밍 — 3분 90초 / 10분·무한 120초 / 격파 후 2분 주기 / 2:30 이어가기 ===');
+console.log('=== [8] 서바이벌 보스 타이밍 — 3분 90초 / 10분·무한 120초 / 격파 후 2분 주기 / 2:30 왕 출현(BOSS! 시간 무제한) ===');
 {
-  /* 8-A: 3분 — 첫 보스 정확히 90초, 2:30(150초) 이어가기 제안 */
+  /* 8-A: 3분 — 첫 보스 정확히 90초 → 격파 → 2:30(survT 150)에 왕(최종 보스) 출현 · BOSS! 시간 무제한 → 왕 격파 = 클리어 */
   const env = makeEnv(2); const { D, W, DBG } = env; const v = DBG.v127;
   W.arcadeStart('survival', 1, { mode: 'quick', cls: 'knight' }); DBG.svGod(true);
   let S = W.arcade.sv;
-  const b1 = runSurvival(env, 92, { god: true, onOffer: 'infinite' });
+  const b1 = runSurvival(env, 92, { god: true });
   ok(b1.bosses.length >= 1 && Math.abs(b1.bosses[0].t - 90) <= 0.2, '3분 모드 첫 보스 90.0초', b1.bosses[0]);
   ok(b1.bosses[0].final === false && b1.bosses[0].hp > 1000, '3분 첫 보스 = 중간 보스 · 레벨 스케일 HP', { hp: b1.bosses[0].hp, final: b1.bosses[0].final });
-  /* 보스 격파 → 다음 보스 타이머 70초(160초) → 150초 이어가기 제안 → 무한 이어가기 → 160초 두 번째 보스 */
+  /* 보스 격파 → 생존 타이머 재개 → 2:30(survT 150)에 왕 소환(자동 클리어 없음) */
   DBG.svKills(); /* 살아있는 적·보스 일괄 처치 */
   ok(S.boss === null && S.bossKills >= 1, '보스 격파 처리', { bossKills: S.bossKills });
-  const b2 = runSurvival(env, 152, { god: true, onOffer: 'infinite' });
-  ok(b2.offer && Math.abs(b2.offer.t - 150) <= 0.2 && b2.offer.mode === 'quick' && b2.offer.limit === 180, '2:30(150초) 이어가기 제안 정시', b2.offer);
-  ok(b2.offer && b2.offer.after && b2.offer.after.mode === 'infinite' && b2.offer.after.limit === 99999, '이어가기 → 무한 모드(limit 99999)', b2.offer && b2.offer.after);
-  ok(S.mode === 'infinite' && W.arcade.mode === 'infinite' && S.limit === 99999, 'S.mode·AR.mode 둘 다 infinite 동기화', { s: S.mode, ar: W.arcade.mode });
-  ok(b2.bosses.length === 0, '150초 이전 두 번째 보스 없음(격파 후 70초 대기)', b2.bosses);
-  const b3 = runSurvival(env, 162, { god: true });
-  ok(b3.bosses.length >= 1 && Math.abs(b3.bosses[0].t - 160) <= 0.25, '격파 후 두 번째 보스 160초(2분 주기 시작점)', b3.bosses[0] && b3.bosses[0].t);
+  ok(S.bossHold > 1.5 && Math.abs(S.survT - (S.t - S.bossHold)) < 0.01 && S.survT < S.t, '#66628 보스 교전(약 2초) 동안 생존 타이머 정지 — survT = t - bossHold', { t: +S.t.toFixed(2), survT: +S.survT.toFixed(2), hold: +S.bossHold.toFixed(2) });
+  const b2 = runSurvival(env, 153, { god: true });
+  ok(b2.bosses.length >= 1 && b2.bosses[0].final === true && Math.abs(b2.bosses[0].t - 152) <= 0.35, '#66618 2:30(survT 150)에 왕(최종 보스) 출현 — 실경과 152초(격파 교전 2초 정지)', b2.bosses[0]);
+  ok(S.timeUp === true && !!S.boss && S.bossFinal === true && S.bossName === '최종 보스 · 수호자 왕', '왕 소환 상태 · 최종 보스 · 수호자 왕', { timeUp: S.timeUp, name: S.bossName });
+  ok(S.over === false && S.won === false && !S.result && S.paused !== 'offer', '#66618 시간 경과만으로는 클리어되지 않는다(이어가기 팝업·자동 클리어 폐지)', { over: S.over, won: S.won, paused: S.paused });
+  /* 왕 교전 중엔 타이머 정지(BOSS! 시간 무제한) → 왕 격파 = 클리어 */
+  const _sv0 = S.survT, _h0 = S.bossHold;
+  runSurvival(env, 155, { god: true });
+  ok(!!S.boss && Math.abs(S.survT - _sv0) < 0.05 && S.bossHold > _h0 + 1.5, '#66628 왕 교전 중엔 생존 타이머 정지(BOSS! 시간 무제한)', { survT: +S.survT.toFixed(2), hold: +S.bossHold.toFixed(2) });
+  DBG.svKills();
+  ok(S.over === true && S.won === true && !!S.result && S.result.win === true, '#66618 왕을 직접 격파 → 클리어 정산(win)', S.result && { win: S.result.win, stars: S.result.stars });
   /* 8-B: 10분 정규·무한 — 첫 보스 120초(2:00), 격파 후 2분 주기(240초) */
   const env2 = makeEnv(4); const { W: W2, DBG: DBG2 } = env2;
   W2.arcadeStart('survival', 1, { mode: 'regular', cls: 'knight' }); DBG2.svGod(true);
@@ -431,8 +435,10 @@ console.log('=== [9] 모드 유지(10분·무한 재도전) + bestScore 기록 +
   let S = W.arcade.sv;
   ok(W.arcade.mode === 'regular' && S.mode === 'regular' && S.limit === 600, '10분 정규 시작(limit 600 · AR.mode regular)', { ar: W.arcade.mode, limit: S.limit });
   DBG.svSetTime(599.99); DBG.svStep(2, 0.016, 0, 0);
+  ok(S.over === false && S.won === false && S.timeUp === true && !!S.boss && S.bossFinal === true, '#66618 600초 도달 → 자동 클리어 없음 · 왕(최종 보스) 출현', { over: S.over, timeUp: S.timeUp, name: S.bossName });
+  DBG.svKills(); /* 왕 격파 → 클리어 */
   const res = S.result;
-  ok(S.over === true && S.won === true && !!res, '600초 도달 → 클리어 정산', res && { win: res.win, stage: res.stage });
+  ok(S.over === true && S.won === true && !!res, '600초 도달 + 왕 격파 → 클리어 정산', res && { win: res.win, stage: res.stage });
   ok(res.mode === 'regular' && W.arcade.mode === 'regular', '결과·AR.mode regular 유지', { res: res.mode, ar: W.arcade.mode });
   ok(res.bestScore === D.game.arcade.games.survival.bestScore && res.bestScore >= 0, 'bestScore 저장 = 결과 bestScore', D.game.arcade.games.survival.bestScore);
   AUI.showResult(res, 'survival');
@@ -444,12 +450,12 @@ console.log('=== [9] 모드 유지(10분·무한 재도전) + bestScore 기록 +
   el.querySelector('[data-res-again]').click();
   ok(calls.length === 1 && calls[0].mode === 'regular' && calls[0].stage === 4, "'한 번 더' → enterArcade(survival, 4, mode regular)", calls[0]);
   ok(W.arcade.sv.mode === 'regular' && W.arcade.sv.limit === 600 && W.arcade.sv.stage === 4, '재도전 새 판: regular · limit 600 · stage 4 유지', { mode: W.arcade.sv.mode, limit: W.arcade.sv.limit, stage: W.arcade.sv.stage });
-  /* 9-B: 3분 → 2:30 이어가기 infinite → 사망 → '한 번 더' infinite 유지 + bestScore */
+  /* 9-B: 3분 2:30 → 왕 출현(BOSS! 시간 무제한) · 무한 모드 사망 → '한 번 더' infinite 유지 + bestScore */
   W.arcadeStart('survival', 4, { mode: 'quick', cls: 'knight' }); DBG.svGod(true); S = W.arcade.sv;
   DBG.svSetTime(149.99); DBG.svStep(2, 0.016, 0, 0);
-  ok(S.paused === 'offer' && S.offer && S.offer.mode === 'quick', '3분 2:30 이어가기 제안', S.offer);
-  const cr = W.arcadeSurvivalContinue('infinite');
-  ok(cr && cr.ok && S.mode === 'infinite' && S.limit === 99999 && W.arcade.mode === 'infinite' && S.paused === null, '이어가기 → infinite · limit 99999 · 일시정지 해제', cr);
+  ok(S.timeUp === true && !!S.boss && S.bossFinal === true && S.bossName === '최종 보스 · 수호자 왕' && S.paused !== 'offer', '#66618 3분 2:30 → 왕 출현 · BOSS! 시간 무제한(이어가기 팝업 대체)', { timeUp: S.timeUp, name: S.bossName, paused: S.paused });
+  W.arcadeStart('survival', 4, { mode: 'infinite', cls: 'knight' }); DBG.svGod(true); S = W.arcade.sv;
+  ok(S.mode === 'infinite' && S.limit === 99999 && W.arcade.mode === 'infinite' && S.paused === null, '무한 모드 시작(limit 99999)', { s: S.mode, ar: W.arcade.mode });
   S.kills = 333; /* 처치 수 기록 확인용 */
   D.game.arcade.buffTickets = 0;
   S.player.god = false; S.player.iframe = 0; S.player.hp = 1;

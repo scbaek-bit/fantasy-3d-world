@@ -1,5 +1,5 @@
 /* ================================================================
-   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=150 — style-v144-survival-evo.css
+   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=151 — style-v144-survival-evo.css
    펫 서바이벌 '몬스터 웨이브!' — 보스 등장 경고 띠 · 웨이브 전환 · 보스 HP 바 ·
    레벨업 3택 카드 핵심 수치/진화 짝 칩 · 정예/보물 상자/황금 몹 알림 뱃지
    (신규 CSS 1개 + js/petland-v144-survival-evo.js 1개 · 기존 파일 무접촉)
@@ -380,3 +380,144 @@ html body #svChest .sv-jackpot { font-size: 17px !important; font-weight: 900 !i
 html body #svChest .sv-jackpot.hot { color: #B45309 !important; }
 html body #svChest .sv-evolved { font-size: 22px !important; font-weight: 900 !important; }
 html body #svChest .sv-chest-result { background: #FCFAF7 !important; }
+
+/* ================================================================ v151 (#66584 · #66596 · #66609 · #66650)
+   ① LEVEL UP! 3택 — 100% 불투명 웜크림(#FAF5EA) · 카드 3장 행 수평 1:1 정렬 · '진화 짝꿍!' 배지 잘림 0 · 조합식 7번째 균등 정렬
+   ② 진화 조합식 — 컨테이너 자체 내부 스크롤(max-height 44vh) + 보유 현황(무기/짝꿍 Lv.X · 진화 가능! 금빛)
+   ③ 결과창 — 100% 불투명 웜크림 · '모험가 EXP' 별 1개(치비 .ico 숨김 → 3D 별 ::before 하나) · 칩 안에 가둠 · 버튼 위 여백
+   ================================================================ */
+
+/* ①-1 레벨업 모달 바탕 — 반투명 글라스 제거: 뒤 FEVER · 190/190 · 상단 HUD 비침 0 */
+html body #svDraft#svDraft#svDraft.sv-draft.on {
+  background: rgba(8, 24, 22, .92) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body #svDraft#svDraft #svDraftCards#svDraftCards,
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo {
+  background: #FAF5EA !important; background-image: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  border: 0 !important;
+}
+
+/* ①-2 카드 3장 — grid 3열 stretch(같은 높이) · 행마다 고정 높이로 1:1 수평 정렬 */
+html body #svDraft#svDraft #svDraftCards#svDraftCards {
+  display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  align-items: stretch !important; justify-content: center !important; gap: 9px !important;
+  padding: 10px 14px 16px !important;
+}
+html body #svDraft#svDraft #svDraftCards .sv-card {
+  position: relative !important;
+  display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-start !important;
+  width: 100% !important; max-width: none !important; min-width: 0 !important; height: 100% !important; min-height: 0 !important; max-height: none !important;
+  padding: 30px 7px 10px !important; gap: 4px !important; overflow: hidden !important; box-sizing: border-box !important;
+  background: #F3EFE8 !important; background-image: none !important;
+  border: 1.5px solid rgba(16, 147, 134, .16) !important;
+}
+html body #svDraft#svDraft #svDraftCards .sv-card:first-child { background: #E9F6F3 !important; box-shadow: inset 0 0 0 2px #109386 !important; }
+html body #svDraft#svDraft #svDraftCards .sv-card.k-evo { background: #FFF3D1 !important; box-shadow: inset 0 0 0 2px #F0A22A !important; }
+/* 타입 배지 (order -1 · 맨 위) — 높이 22 고정 */
+html body #svDraft#svDraft #svDraftCards .sv-card em {
+  order: -1 !important; flex: 0 0 auto !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  height: 22px !important; margin: 0 !important; padding: 0 10px !important;
+  font-size: 11px !important; line-height: 1 !important; border-radius: 999px !important; white-space: nowrap !important;
+}
+/* '진화 짝꿍!' 배지 — 카드 안쪽 top 6px 중앙 고정 (padding-top 30 안에 들어가 상단 잘림 0px) */
+html body #svDraft#svDraft #svDraftCards .sv-card .sv-pair {
+  position: absolute !important; top: 6px !important; left: 50% !important; transform: translateX(-50%) !important;
+  margin: 0 !important; order: 0 !important; z-index: 2 !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  height: 20px !important; padding: 0 9px !important; border-radius: 999px !important;
+  font-style: normal !important; font-size: 10.5px !important; font-weight: 900 !important; line-height: 1 !important; white-space: nowrap !important;
+  background: linear-gradient(180deg, #FF6B57 0%, #E2402A 100%) !important; color: #fff !important;
+  border: 1.5px solid rgba(255, 255, 255, .92) !important; box-shadow: 0 1px 2px rgba(90, 20, 0, .32) !important;
+}
+/* 행 고정 높이 — 아이콘 54 · 제목 2줄 31 · 수치 칩 2행 55 · 진화 칩 46 */
+html body #svDraft#svDraft #svDraftCards .sv-card .svc-ico { flex: 0 0 54px !important; width: 54px !important; height: 54px !important; margin: 0 !important; }
+html body #svDraft#svDraft #svDraftCards .sv-card .svc-ico img { width: 52px !important; height: 52px !important; }
+html body #svDraft#svDraft #svDraftCards .sv-card b {
+  flex: 0 0 auto !important; display: flex !important; align-items: center !important; justify-content: center !important;
+  min-height: 31px !important; width: 100% !important; text-align: center !important;
+  font-size: 12px !important; line-height: 1.28 !important; word-break: keep-all !important;
+}
+html body #svDraft#svDraft #svDraftCards .sv-card .svc-chips { flex: 0 0 auto !important; min-height: 55px !important; justify-content: flex-start !important; margin-top: 0 !important; }
+html body #svDraft#svDraft #svDraftCards .sv-card .svc-chips .svc-stat { height: 26px !important; box-sizing: border-box !important; }
+html body #svDraft#svDraft #svDraftCards .sv-card .svc-evo { flex: 0 0 auto !important; min-height: 46px !important; justify-content: center !important; max-width: 100% !important; }
+
+/* ②-1 진화 조합식 컨테이너 — 자체 내부 스크롤 고정(펼쳐도 상단이 화면 밖으로 밀리지 않는다) + 헤더 sticky */
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo {
+  max-height: 44vh !important; overflow-y: auto !important; overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; touch-action: pan-y !important;
+  padding: 10px 14px 8px !important;
+  scrollbar-width: thin; scrollbar-color: rgba(13, 122, 112, .45) transparent;
+}
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo::-webkit-scrollbar { width: 6px !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo::-webkit-scrollbar-thumb { background: rgba(13, 122, 112, .45) !important; border-radius: 999px !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-head {
+  position: sticky !important; top: 0 !important; z-index: 3 !important;
+  background: #FAF5EA !important; padding: 2px 0 6px !important; margin: 0 !important;
+}
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-detail { max-height: none !important; overflow: visible !important; flex: 0 0 auto !important; }
+/* ②-2 접힌 조합식 7칩 — 2열 균등, 홀수 마지막(7번째)은 가운데 정렬(같은 폭) */
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 5px 6px !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-chip:last-child:nth-child(odd) { grid-column: 1 / -1 !important; justify-self: center !important; width: calc(50% - 3px) !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-chip.own { background: #E3F5F2 !important; box-shadow: inset 0 0 0 1.5px rgba(13, 122, 112, .35) !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-chip.ready { background: #FFF3C2 !important; box-shadow: inset 0 0 0 2px #F0A22A !important; }
+/* ②-3 조합식 행 보유 현황 배지 — 보유 Lv.X(틸) · 미보유(회색) · 진화 완료(골드) · 진화 가능!(강조 금빛) */
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-own { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 4px !important; margin-top: 3px !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-ol {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  height: 20px !important; padding: 0 8px !important; border-radius: 999px !important; border: 0 !important;
+  font-size: 11px !important; font-weight: 900 !important; font-style: normal !important; line-height: 1 !important; white-space: nowrap !important; letter-spacing: 0 !important;
+  background: #EAE5DB !important; color: #8A9498 !important;
+}
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-ol.on { background: #D9F3EE !important; color: #0B6E65 !important; box-shadow: inset 0 0 0 1px rgba(13, 122, 112, .35) !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-ol.evo { background: linear-gradient(180deg, #FFF3C2 0%, #FFD86B 100%) !important; color: #6A3A00 !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-ready {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  height: 20px !important; padding: 0 8px !important; border-radius: 999px !important;
+  font-size: 11px !important; font-weight: 900 !important; font-style: normal !important; line-height: 1 !important; white-space: nowrap !important;
+  background: linear-gradient(180deg, #FFE066 0%, #FFB02E 100%) !important; color: #5A2600 !important;
+  box-shadow: 0 0 0 1.5px #F0A22A, 0 2px 6px rgba(255, 150, 30, .45) !important;
+}
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row.is-ready { background: #FFF7DF !important; box-shadow: inset 0 0 0 2px #F0A22A !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row.is-evo { background: #EAF7F4 !important; box-shadow: inset 0 0 0 2px #109386 !important; }
+
+/* ②-4 펼침(상세 목록) 상태 — 44vh 스크롤 박스 + 카드 3장이 한 화면에 들어오도록 머리말만 살짝 압축(잘림 0) */
+html body #svDraft#svDraft.sv-draft.on:has(#svDraftEvo .svf-detail:not([hidden])) { padding-top: max(20px, calc(env(safe-area-inset-top, 0px) + 8px)) !important; }
+html body #svDraft#svDraft:has(#svDraftEvo .svf-detail:not([hidden])) .svd-head b { font-size: 28px !important; }
+html body #svDraft#svDraft:has(#svDraftEvo .svf-detail:not([hidden])) .svd-head { padding: 2px 16px 4px !important; }
+@media (max-height: 720px) {
+  html body #svDraft#svDraft #svDraftEvo#svDraftEvo { max-height: 34vh !important; }
+  html body #svDraft#svDraft #svDraftCards .sv-card { padding: 28px 7px 8px !important; }
+}
+
+/* ③ 결과창 — 100% 불투명 웜크림 · 뒤 HUD(Lv.X) 비침 0 · '모험가 EXP' 별 1개만 · 버튼 위 여백 */
+html body #arcadeResult#arcadeResult { background: rgba(8, 24, 22, .86) !important; }
+html body #arcadeResult#arcadeResult .res-card,
+html body #arcadeResult#arcadeResult .res-card.survival,
+html body #arcadeResult#arcadeResult .res-card.v96-fever-card {
+  background: #FAF5EA !important; background-image: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body #arcadeResult#arcadeResult .res-card.survival .res-btns { position: relative !important; z-index: 2 !important; margin-top: 8px !important; }
+html body #arcadeResult#arcadeResult .res-card.survival .v96-unified .vu-chip {
+  display: grid !important; grid-template-columns: 26px minmax(0, 1fr) !important; grid-template-rows: auto auto !important;
+  align-items: center !important; gap: 1px 6px !important;
+  min-height: 44px !important; max-height: none !important; padding: 6px 9px !important; overflow: hidden !important; box-sizing: border-box !important;
+}
+html body #arcadeResult#arcadeResult .res-card.survival .v96-unified .vu-chip > i {
+  display: flex !important; align-items: center !important; justify-content: center !important;
+  grid-row: 1 / span 2 !important; align-self: center !important;
+  width: 24px !important; height: 24px !important; margin: 0 !important; overflow: hidden !important;
+  background: transparent !important; border-radius: 0 !important;
+}
+/* '모험가 EXP' 칩 별 — 치비 .ico(star_gold PNG) + svg + img 숨김 → 3D 별 ::before 하나만 (별 2개가 세로로 쌓여 버튼을 덮던 겹침 원천 차단) */
+html body #arcadeResult#arcadeResult .res-card.survival .v96-unified .vu-chip.exp > i > .ico,
+html body #arcadeResult#arcadeResult .res-card.survival .v96-unified .vu-chip.exp > i > .ico *,
+html body #arcadeResult#arcadeResult .res-card.survival .v96-unified .vu-chip.exp > i svg,
+html body #arcadeResult#arcadeResult .res-card.survival .v96-unified .vu-chip.exp > i img { display: none !important; }
+html body #arcadeResult#arcadeResult .res-card.survival .v96-unified .vu-chip.exp > i::before { content: '' !important; display: block !important; width: 22px !important; height: 22px !important; flex: 0 0 22px !important; }
+html body #arcadeResult#arcadeResult .res-card.survival .v96-unified .vu-chip > i img { display: block !important; width: 22px !important; height: 22px !important; object-fit: contain !important; }
+html body #arcadeResult#arcadeResult .res-card.survival .v96-unified .vu-chip b { min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; line-height: 1.25 !important; }
+html body #arcadeResult#arcadeResult .res-card.survival .v96-unified .vu-chip > span { display: block !important; margin: 0 !important; line-height: 1.2 !important; }

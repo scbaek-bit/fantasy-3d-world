@@ -1,5 +1,5 @@
 /* ================================================================
-   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=150 — style-v148-sv-horde.css
+   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=151 — style-v148-sv-horde.css
    몬스터 웨이브! 실기기 44012 4건 + 몹 수 유지 60fps·저사양
    ① 상단 HUD 3분할 그리드 (Lv | 타이머 | 처치·골드) — 360/390px 겹침 구조적 0px²
    ② 보물 상자·정예 알림 뱃지 ↔ 적 HP 바 레이어 z-index 역전 수정 (뱃지가 HP 바에 가리던 문제)
@@ -113,3 +113,15 @@ html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-sv-modes.arc-sv-map
   width: 100% !important; min-width: 0 !important; justify-content: center !important;
   white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
 }
+
+/* ================================================================ v151(#66618 · #66628) — 서바이벌 BOSS! (시간 무제한) 타이머
+   보스가 살아있는 동안(v59 모델 alert) 상단 타이머 자리에 'BOSS!' — 붉은-금빛 발광 + 박동. 보스를 쓰러뜨리면 타이머 재개 */
+html body #arcadePlay.v59 #v59Hud#v59Hud#v59Hud[data-game="survival"] .v59-center b.low {
+  color: #FFE066 !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: 0 2px 0 #7A0E1C, 0 0 10px rgba(255, 90, 50, .95), 0 0 20px rgba(255, 170, 60, .7) !important;
+  animation: sv151BossPulse .42s ease-in-out infinite alternate !important;
+}
+@keyframes sv151BossPulse { from { transform: scale(1); } to { transform: scale(1.07); } }
+html body #arcadePlay.v59 #v59Hud#v59Hud#v59Hud[data-game="survival"] .v59-center b.low + span { color: #FFF3B0 !important; text-shadow: 0 1px 0 #5A0A14, 0 0 6px rgba(120, 20, 10, .9) !important; }
+html body #arcadePlay #survivalHud#survivalHud.sv-bossmode #svTimer { color: #FFE066 !important; text-shadow: 0 1px 0 #7A0E1C, 0 0 8px rgba(255, 120, 50, .8) !important; }

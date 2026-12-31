@@ -1169,10 +1169,10 @@ html body #codexModal .v96-charcard .vc-pips i{
 html body #codexModal .v96-charcard .vc-pips i.on{ opacity:1!important; box-shadow:0 0 0 1px rgba(255,255,255,.9)!important; }
 
 /* ---- 9) 펫 타일 킹 하단 도구 4종 3D 컬러 아이콘 ---- */
-html body #arcadePlay #tileHud .v96-tkbtn .tk-ico{ width:26px!important; height:26px!important; flex:0 0 auto!important; display:inline-flex!important; align-items:center!important; justify-content:center!important; overflow:visible!important; }
+html body #arcadePlay #tileHud .v96-tkbtn .tk-ico{ width:28px!important; height:28px!important; flex:0 0 auto!important; display:inline-flex!important; align-items:center!important; justify-content:center!important; overflow:visible!important; }
 html body #arcadePlay #tileHud .v96-tkbtn .tk-ico svg{ display:none!important; }
 html body #arcadePlay #tileHud .v96-tkbtn .tk-ico img.tk-img{
-  width:26px!important; height:26px!important; object-fit:contain!important; display:block!important; pointer-events:none!important;
+  width:28px!important; height:28px!important; object-fit:contain!important; display:block!important; pointer-events:none!important;
   filter:drop-shadow(0 2px 2px rgba(40,30,60,.22))!important;
 }
 html body #arcadePlay #tileHud .v96-tkbtn{ gap:3px!important; padding:0 2px!important; }
@@ -3904,6 +3904,9 @@ html body #arcadeResult .res-card .v96-unified .vu-chip { padding: 6px 9px !impo
 html body #arcadeResult .res-card .v96-unified .vu-chip b { color: #2A2724 !important; font-size: 12.5px !important; }
 html body #arcadeResult .res-card .v96-unified .vu-chip span { color: #6B665E !important; font-size: 11.5px !important; }
 html body #arcadeResult .res-card .v96-unified .vu-chip.exp > i { background: transparent !important; }
+/* v151 통합: 결과창 EXP 칩 이중 별 전역 제거 — 치비 별(.ico)+svg/img 은 숨기고 ::before 3D 별 하나만 (survival·rush·m3·aqua 공통) */
+html body #arcadeResult .res-card .vu-chip.exp > i > .ico,
+html body #arcadeResult .res-card .vu-chip.exp > i > .ico * { display: none !important; }
 html body #arcadeResult .res-card .svu-panel { background: #F1EDE6 !important; border: 0 !important; box-shadow: none !important; }
 html body #arcadeResult .res-card .svu-panel .svu-chip { background: #FAF8F4 !important; }
 /* 버튼 — 전부 동일 높이 44 · 동일 radius 14 · 립/그림자/테두리 0 · 뉴트럴 타일 / 주 버튼 1개만 딥 틸 #0F766E (다시 도전) */
