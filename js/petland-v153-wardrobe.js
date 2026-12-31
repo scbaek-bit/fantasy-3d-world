@@ -397,7 +397,7 @@ function iconSvg(id, slot) {
 var stats = {
   opens: 0, closes: 0, equips: 0, unequips: 0, tabChanges: 0, broadcasts: 0,
   saves: 0, saveFails: 0, juice: 0, juiceErrors: 0, kaykitErrors: 0, catalogHits: 0,
-  listenerErrors: 0, errors: 0, boots: 0, renders: 0, syncs: 0
+  listenerErrors: 0, errors: 0, boots: 0, renders: 0, syncs: 0, feedbacks: 0
 };
 var activeTab = 'weapon';
 var _bound = false;
@@ -666,6 +666,31 @@ function subscribe(fn) {
 }
 
 /* ================================================================ 4) 장착 / 해제 / 탭 */
+/* v157: 가벼운 인라인 피드백 — 푸터 자리 위에 1.8초 표시(레이아웃 변화 0 · aria-live polite) */
+var _fbTimer = null;
+function feedback(msg, kind) {
+  var doc = root.document;
+  var fb = doc && doc.getElementById ? doc.getElementById('v153WdFeedback') : null;
+  if (!fb) return false;
+  try {
+    if (_fbTimer) { try { clearTimeout(_fbTimer); } catch (e) {} _fbTimer = null; }
+    fb.textContent = msg == null ? '' : String(msg);
+    fb.setAttribute('data-kind', kind || 'equip');
+    if (!msg) { fb.classList.remove('show'); return false; }
+    fb.classList.add('show');
+    stats.feedbacks++;
+    _fbTimer = setTimeout(function () {
+      _fbTimer = null;
+      try { fb.classList.remove('show'); } catch (e) {}
+    }, 1800);
+    return true;
+  } catch (e) { stats.errors++; return false; }
+}
+function clearFeedback() {
+  if (_fbTimer) { try { clearTimeout(_fbTimer); } catch (e) {} _fbTimer = null; }
+  try { feedback('', 'equip'); } catch (e) {}
+}
+
 function syncBodyAttrs(doc) {
   doc = doc || root.document;
   var body = doc && doc.body;
@@ -703,7 +728,8 @@ function equip(slot, id) {
   refreshUi();
   var detail = broadcast('equip', s, key, item, prev);
   notifyListeners(detail);
-  if (changed) { stats.equips++; juice('upgrade'); }
+  if (changed) { stats.equips++; juice('upgrade'); feedback('✓ ' + item.name + ' 장착 완료', 'equip'); }
+  else feedback('이미 장착 중 — ' + item.name, 'info');
   return {
     ok: true, action: 'equip', slot: s, id: key, item: item,
     changed: changed, saved: saved, equipped: getEquipped(), detail: detail
@@ -726,6 +752,8 @@ function unequip(slot) {
   notifyListeners(detail);
   stats.unequips++;
   juice('uiClick');
+  var prevItem = getItem(s, prev);
+  feedback('✓ ' + (prevItem ? prevItem.name : '장착') + ' 해제 완료', 'unequip');
   return { ok: true, action: 'unequip', slot: s, id: null, prev: prev, changed: true, saved: saved, equipped: getEquipped(), detail: detail };
 }
 
@@ -744,6 +772,7 @@ function unequipAll() {
   notifyListeners(detail);
   stats.unequips++;
   juice('uiClick');
+  feedback('✓ 전체 장착 해제 완료', 'unequip');
   return { ok: true, action: 'unequip-all', changed: true, saved: saved, equipped: getEquipped(), detail: detail };
 }
 
@@ -802,7 +831,10 @@ function modalHTML() {
         '<button type="button" id="v153WdUnequip" class="v153-wd-unequip" data-slot="weapon" aria-disabled="true" disabled>장착 해제</button>' +
       '</div>' +
       '<div class="v153-wd-grid" id="v153WdGrid" role="list" aria-label="장착 목록"></div>' +
-      '<p class="v153-wd-foot" id="v153WdFoot">KayKit Adventurers (CC0) · 무기 12 · 방패 9 · 액세서리 6 — 고르면 바로 저장되고 3D 모험가에 적용돼요</p>' +
+      '<p class="v153-wd-foot" id="v153WdFoot">' +
+        '<span class="v153-wd-footbase" id="v153WdFootBase">KayKit Adventurers (CC0) · 무기 12 · 방패 9 · 액세서리 6 — 고르면 바로 저장되고 3D 모험가에 적용돼요</span>' +
+        '<span class="v153-wd-feedback" id="v153WdFeedback" role="status" aria-live="polite"></span>' +
+      '</p>' +
     '</div>';
 }
 
@@ -879,7 +911,7 @@ function renderGrid() {
       '<span class="v153-wd-ico" aria-hidden="true">' + iconSvg(it.id, it.slot) + '</span>' +
       '<span class="v153-wd-name">' + esc(it.name) + '</span>' +
       '<span class="v153-wd-sub">' + esc(it.en) + '</span>' +
-      (on ? '<span class="v153-wd-check" aria-hidden="true">장착중</span>' : '') +
+      (on ? '<span class="v153-wd-check" aria-hidden="true">장착 중</span>' : '') +
       '</button>';
   }
   grid.innerHTML = html;
@@ -934,6 +966,7 @@ function close() {
   m.classList.remove('open');
   m.setAttribute('aria-hidden', 'true');
   if (was) stats.closes++;
+  try { clearFeedback(); } catch (e) {}
   return was;
 }
 
@@ -1080,6 +1113,8 @@ var API = {
   renderTabs: renderTabs,
   renderSummary: renderSummary,
   renderGrid: renderGrid,
+  feedback: feedback,
+  clearFeedback: clearFeedback,
   open: open,
   close: close,
   toggle: toggle,

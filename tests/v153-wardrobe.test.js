@@ -189,7 +189,11 @@ function contrast(a, b) { const la = lum(a), lb = lum(b); return (Math.max(la, l
   ok('장착 카드 100% 불투명 — background #FCFAF7 · rgba 0 · border-radius 14px', /background:\s*#FCFAF7 !important;/.test(cardRule) && !/background:[^;]*rgba/.test(cardRule) && /border-radius:\s*14px !important;/.test(cardRule));
   ok('현재 장착 카드 골드 림 — .equipped border #E0A020 · 배경 #FFF6DA · 골드 box-shadow',
     /\.v153-wd-card\.equipped \{[\s\S]*?background:\s*#FFF6DA !important;[\s\S]*?border-color:\s*#E0A020 !important;[\s\S]*?box-shadow:\s*0 0 0 2px #F7D774, 0 3px 0 #B97C10 !important;/.test(CSS));
-  ok('장착중 배지 — #E0A020 / #3A2600 대비 ≥ 4.5', /\.v153-wd-check \{[\s\S]*?background:\s*#E0A020 !important;[\s\S]*?color:\s*#3A2600 !important;/.test(CSS) && contrast('#3A2600', '#E0A020') >= 4.5, contrast('#3A2600', '#E0A020').toFixed(2));
+  ok('장착 중 배지 — #E0A020 / #3A2600 대비 ≥ 4.5', /\.v153-wd-check \{[\s\S]*?background:\s*#E0A020 !important;[\s\S]*?color:\s*#3A2600 !important;/.test(CSS) && contrast('#3A2600', '#E0A020') >= 4.5, contrast('#3A2600', '#E0A020').toFixed(2));
+  ok('v157 인라인 피드백 — #v153WdFeedback role=status aria-live polite · 푸터 위 겹침(높이 변화 0) · 딥틸 #0B5F59 대비 ≥ 4.5',
+    /id="v153WdFeedback" role="status" aria-live="polite"/.test(MOD) && /\.v153-wd-feedback \{[\s\S]*?position:\s*absolute !important;[\s\S]*?color:\s*#0B5F59 !important;/.test(CSS) && contrast('#0B5F59', '#FFF9EF') >= 4.5, contrast('#0B5F59', '#FFF9EF').toFixed(2));
+  ok('v157 가로 844×390 3행 무클리핑 — 카드 min-height 58px · 배지 우상단 absolute(이름 가림 0) · 여백 압축',
+    /\.v153-wd-card \{ min-height: 58px !important;/.test(landBlock) && /\.v153-wd-check \{ position:\s*absolute !important; top: 3px !important; right: 3px !important;/.test(landBlock) && /\.v153-wd-head \{ padding: 5px 12px !important;/.test(landBlock));
   ok('푸터 보조 글자 #5E6A6E / #FFF9EF 대비 ≥ 4.5', /\.v153-wd-foot \{[\s\S]*?color:\s*#5E6A6E !important;/.test(CSS) && contrast('#5E6A6E', '#FFF9EF') >= 4.5, contrast('#5E6A6E', '#FFF9EF').toFixed(2));
 
   /* 평면 링/라인원 0 */
@@ -392,10 +396,12 @@ function finishCatalog() {
     ok('cpl:wardrobe 이벤트 1건 — action equip · slot weapon · id · item.name · equipped', events.length === 1 && events[0].action === 'equip' && events[0].slot === 'weapon' && events[0].id === 'sword_1handed' && events[0].item.name === '한손 검' && events[0].equipped.weapon === 'sword_1handed' && events[0].source === 'wardrobe');
     ok('SfxJuice.upgrade 1회 호출', sfx.calls.filter(x => x === 'upgrade').length === 1);
     const card1 = doc.querySelector('#v153WdGrid .v153-wd-card[data-id="sword_1handed"]');
-    ok('장착 카드 골드 림 클래스 — .equipped · aria-pressed true · 장착중 배지 · aria-label 장착 중',
-      card1.classList.contains('equipped') && card1.getAttribute('aria-pressed') === 'true' && !!card1.querySelector('.v153-wd-check') && card1.querySelector('.v153-wd-check').textContent === '장착중' && /장착 중/.test(card1.getAttribute('aria-label')));
+    ok('장착 카드 골드 림 클래스 — .equipped · aria-pressed true · 장착 중 배지 · aria-label 장착 중',
+      card1.classList.contains('equipped') && card1.getAttribute('aria-pressed') === 'true' && !!card1.querySelector('.v153-wd-check') && card1.querySelector('.v153-wd-check').textContent === '장착 중' && /장착 중/.test(card1.getAttribute('aria-label')));
     ok('비장착 카드 — .equipped 없음 · aria-pressed false', !doc.querySelector('#v153WdGrid .v153-wd-card[data-id="dagger"]').classList.contains('equipped') && doc.querySelector('#v153WdGrid .v153-wd-card[data-id="dagger"]').getAttribute('aria-pressed') === 'false');
     ok('요약 갱신 — "무기 · 한손 검" · 장착 해제 enabled', doc.getElementById('v153WdEqText').textContent === '무기 · 한손 검' && doc.getElementById('v153WdUnequip').disabled === false && doc.getElementById('v153WdUnequip').getAttribute('aria-disabled') === 'false');
+    const fb = doc.getElementById('v153WdFeedback');
+    ok('v157 장착 인라인 피드백 — "✓ 한손 검 장착 완료" · .show · data-kind equip', !!fb && fb.textContent === '✓ 한손 검 장착 완료' && fb.classList.contains('show') && fb.getAttribute('data-kind') === 'equip' && API.stats.feedbacks > 0);
 
     /* 방패·액세서리 장착 */
     API.equip('shield', 'shield_round');
@@ -427,6 +433,7 @@ function finishCatalog() {
     /* 해제 */
     const un = API.unequip('weapon');
     ok('unequip weapon — changed true · isEmpty null · uiClick 1회', un.ok === true && un.action === 'unequip' && un.changed === true && un.prev === 'sword_1handed' && D.game.wardrobe.weapon === null && sfx.calls.filter(x => x === 'uiClick').length === 1);
+    ok('v157 해제 인라인 피드백 — "✓ 한손 검 해제 완료" · data-kind unequip', doc.getElementById('v153WdFeedback').textContent === '✓ 한손 검 해제 완료' && doc.getElementById('v153WdFeedback').getAttribute('data-kind') === 'unequip');
     ok('해제 후 — body weapon none · data-v153-wardrobe on(남은 슬롯) · 이벤트 action unequip · prev', doc.body.getAttribute('data-v153-weapon') === 'none' && doc.body.getAttribute('data-v153-wardrobe') === 'on' && events[events.length - 1].action === 'unequip' && events[events.length - 1].id === null && events[events.length - 1].prev === 'sword_1handed');
     const unEmpty = API.unequip('weapon');
     ok('빈 슬롯 해제 — changed false · 이벤트/소리 증가 0', unEmpty.ok === true && unEmpty.changed === false && events[events.length - 1].action === 'unequip');
@@ -608,6 +615,7 @@ function finishCatalog() {
     doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'a', bubbles: true }));
     ok('다른 키 — 모달 유지', API.isOpen() === true);
     API.close();
+    ok('v157 닫기 시 피드백 초기화 — 텍스트 빈 값 · .show 없음', doc.getElementById('v153WdFeedback').textContent === '' && !doc.getElementById('v153WdFeedback').classList.contains('show'));
 
     /* 카드 클릭은 aria-pressed/aria-label 로 장착 상태 표현 */
     API.open({ tab: 'shield' });
