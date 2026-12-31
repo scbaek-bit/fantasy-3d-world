@@ -30,7 +30,7 @@ window.CPL = window.CPL || {};
   if (D.AquaTraits && D.AquaTraits.__v144) return;
 
   var CSS_ID = 'aquaTraitsCss';
-  var CSS_HREF = 'style-v144-aqua-traits.css?v=145';
+  var CSS_HREF = 'style-v144-aqua-traits.css?v=146';
   var CHIBI_BASE = 'assets/icons/chibi/128/';
   var FISH_BASE = 'assets/artpack/survival-aqua/';
   var BADGE_MS = 2200;
@@ -193,13 +193,13 @@ window.CPL = window.CPL || {};
     var sp = speciesObj(); var s = sp && sp[spId];
     return (s && s.img) || 'fish-clownfish';
   }
-  function fish3dSrc(spId) { return FISH_BASE + spImgOf(spId) + '.webp?v=145'; }
+  function fish3dSrc(spId) { return FISH_BASE + spImgOf(spId) + '.webp?v=146'; }
   /* 3D 물고기 렌더 썸네일 — v106 thumbHtml 은 일부 종을 2D 치비로 덮으므로 카드에서는 전부 webp 렌더로 통일 */
   function thumbHtml3d(spId, variant) {
     var vv = api().aquaVariants || {}; var sp = (vv.species || {})[spId] || {}; var defs = vv.defs || {}; var vd = defs[variant] || defs.common || {};
     var fx = []; if (sp.fx) fx.push(sp.fx); if (vd.thumbFx) fx.push(vd.thumbFx);
     var st = []; if (fx.length) st.push('filter:' + fx.join(' '));
-    return '<img class="aq-th3d" src="' + esc(FISH_BASE + (sp.img || 'fish-clownfish') + '.webp?v=145') + '" alt="" draggable="false"' + (st.length ? ' style="' + st.join(';') + '"' : '') + '>';
+    return '<img class="aq-th3d" src="' + esc(FISH_BASE + (sp.img || 'fish-clownfish') + '.webp?v=146') + '" alt="" draggable="false"' + (st.length ? ' style="' + st.join(';') + '"' : '') + '>';
   }
   function pickHtml(sel) {
     var V = api(); var vv = V.aquaVariants, pk = V.aquaFishPick, vu = V.aquaUi;
@@ -710,6 +710,8 @@ window.CPL = window.CPL || {};
       /* 기본 리더보드 펼침(1~5위 보임) — 사용자가 − / 랭킹 알약으로 접으면 이 판에서는 다시 열지 않는다 */
       try { if (rt && typeof rt.rankOpen === 'function') rt.rankOpen(true); } catch (e) {}
     }
+    /* v146(#65518): 로딩 커튼(#aquaCurtain)이 걷히기 전에는 HUD·왕관·배지를 하나도 그리지 않는다(아래 HUD 직전에서 처리) */
+    var _loading = !!(st.curtain && st.curtain.el && !st.curtain.off);
     RUN.st = st;
     var dtRaw = Math.max(0, Math.min(1.0, t - RUN.lastT)); var dt = newRun ? 0 : dtRaw; RUN.lastT = t;
     /* 치어 크기 visK 자가 보정 — 엔진 내부 visK(3D 로딩·스킨에 따라 변함)와 state.pVisK 가 잠시 달라도 1~2폴링이면 수렴 */
@@ -740,7 +742,7 @@ window.CPL = window.CPL || {};
     var tr = traitForKey(st.aquaSkin);
     var added = 0;
     var fz = st.frenzy || {};
-    if (tr && tr.mod && tr.mod.frenzy && !fz.active && !(fz.cd > 0) && dt > 0) {
+    if (tr && tr.mod && tr.mod.frenzy && !fz.active && !(fz.cd > 0) && dt > 0 && !_loading) {
       RUN.frenzyAcc += dt * FRENZY_BASE_PER_SEC * (tr.mod.frenzy / 100);
       if (RUN.frenzyAcc >= 0.04 && rt && typeof rt.addFz === 'function') {
         var amt = RUN.frenzyAcc; RUN.frenzyAcc = 0;
@@ -765,6 +767,13 @@ window.CPL = window.CPL || {};
       }
     } catch (e) {}
 
+    /* v146(#65518): 로딩 커튼(#aquaCurtain)이 걷히기 전에는 HUD·왕관·배지를 하나도 그리지 않는다 — 커튼 위로 새던
+       '먹이 폭주까지 남은 시간' 카운트다운 · 행운/XP 슬림 바 · 이름표 위 별(왕관) 제거. 위의 봇 치어 크기 동기화·치어 크기 강제는 그대로 돌아간다 */
+    if (_loading) {
+      RUN.fc = null; RUN.fcText = '__reset__'; RUN.luckText = '__reset__'; RUN.xpText = '__reset__'; RUN.slimCls = 0; RUN.danger = null;
+      setCrown(0); hideHudDom();
+      return { event: null, added: 0, stage: RUN.stageIdx, trait: null, running: true, loading: true, botAdjust: botN };
+    }
     /* [E] HUD DOM — 카운트다운 · 슬림 바 · 위험 감지 · 리더보드 */
     updateHudDom(st, dt);
     updateRankMini(st);

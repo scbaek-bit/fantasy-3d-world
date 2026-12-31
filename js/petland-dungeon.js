@@ -525,7 +525,7 @@ const MOB_ROLES = {
   /* v121: Quaternius Ultimate Monsters (CC0 1.0) — 해골·인물형 몹 100% 제거, manifest targetHeight 기준 (blob 1.4m · flying 1.5m · big 2.2m · 정예 2.8m) */
   minion:  { src: 'blob/green_blob',        ko: '그린 블롭',   hp: 36, spd: 2.6, dmg: 6,  h: 1.4, teleT: 0.46, teleCol: 0xff4a3a, teleR: 1.9 },
   warrior: { src: 'big/orc',                ko: '빅 오크',     hp: 48, spd: 2.2, dmg: 9,  h: 2.2, teleT: 0.56, teleCol: 0xff5a2a, teleR: 2.15 },
-  rogue:   { src: 'blob/ninja',             ko: '닌자 블롭',   hp: 40, spd: 3.1, dmg: 7,  h: 1.4, teleT: 0.34, teleCol: 0xffd23a, teleR: 1.55 },
+  rogue:   { src: 'blob/alien',             ko: '미니 에일리언', hp: 40, spd: 3.1, dmg: 7,  h: 1.4, teleT: 0.34, teleCol: 0xffd23a, teleR: 1.55 }, /* v146(#65537): blob/ninja 영구 제외 */
   mage:    { src: 'flying/squidle',         ko: '스퀴들 술사', hp: 38, spd: 2.0, dmg: 8,  h: 1.5, ranged: true, teleT: 0.66, teleCol: 0xa64dff, teleR: 2.6 },
   elite:   { src: 'big/orc_skull',          ko: '붉은눈 오크 스컬', hp: 96, spd: 2.4, dmg: 13, h: 2.8, elite: true, teleT: 0.72, teleCol: 0xff2a1a, teleR: 2.45 },
   bomber:  { src: 'blob/green_spiky_blob',  ko: '자폭 스파이키', hp: 26, spd: 3.4, dmg: 8,  h: 1.4, teleT: 0.4, teleCol: 0xff8a2a, teleR: 1.7 }

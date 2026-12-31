@@ -85,11 +85,11 @@ try {
 
 /* ---------------- ④ 아이템 PNG 연동 (교환소 · 상점 변경권 · 가방 · 결과 카드) ---------------- */
 const ITEM_PNG = {
-  coin: 'assets/icons/chibi/128/coin.png?v=145', candy: 'assets/icons/chibi/128/evo_candy.png?v=145', gacha: 'assets/icons/chibi/128/gacha_ticket.png?v=145', egg: 'assets/icons/chibi/128/egg.png?v=145',
-  scroll: 'assets/icons/chibi/128/upgrade_stone.png?v=145', decor: 'assets/icons/chibi/128/furniture_gift.png?v=145', goldcandy: 'assets/icons/chibi/128/gold_candy.png?v=145', legendgear: 'assets/icons/chibi/128/dragon_blade.png?v=145',
-  clsChange: 'assets/icons/chibi/128/ticket_class.png?v=145', nameChange: 'assets/icons/chibi/128/ticket_name.png?v=145',
-  spicy_grill: 'assets/icons/chibi/128/spicy_grill.png?v=145', buff_ticket: 'assets/icons/chibi/128/buff_ticket.png?v=145', aura_shard: 'assets/icons/chibi/128/aura_shard.png?v=145',
-  potion: 'assets/icons/chibi/128/potion.png?v=145', mpPotion: 'assets/icons/chibi/128/mp_potion.png?v=145', treasure: 'v100-extra/item-treasure-map', gem: 'assets/icons/chibi/128/gem.png?v=145'
+  coin: 'assets/icons/chibi/128/coin.png?v=146', candy: 'assets/icons/chibi/128/evo_candy.png?v=146', gacha: 'assets/icons/chibi/128/gacha_ticket.png?v=146', egg: 'assets/icons/chibi/128/egg.png?v=146',
+  scroll: 'assets/icons/chibi/128/upgrade_stone.png?v=146', decor: 'assets/icons/chibi/128/furniture_gift.png?v=146', goldcandy: 'assets/icons/chibi/128/gold_candy.png?v=146', legendgear: 'assets/icons/chibi/128/dragon_blade.png?v=146',
+  clsChange: 'assets/icons/chibi/128/ticket_class.png?v=146', nameChange: 'assets/icons/chibi/128/ticket_name.png?v=146',
+  spicy_grill: 'assets/icons/chibi/128/spicy_grill.png?v=146', buff_ticket: 'assets/icons/chibi/128/buff_ticket.png?v=146', aura_shard: 'assets/icons/chibi/128/aura_shard.png?v=146',
+  potion: 'assets/icons/chibi/128/potion.png?v=146', mpPotion: 'assets/icons/chibi/128/mp_potion.png?v=146', treasure: 'v100-extra/item-treasure-map', gem: 'assets/icons/chibi/128/gem.png?v=146'
 };
 function decorateItems(root){
   if (!root) return;
@@ -119,7 +119,7 @@ try {
     const res = $('#arcadeResult'); if (!res || !res.classList.contains('on')) return;
     res.querySelectorAll('.res-reward span, .res-rewards span, .res-row span').forEach(sp => {
       if (sp.querySelector('img.v100-rw-img')) return; const t = sp.textContent || '';
-      let p = null; if (/코인/.test(t)) p = 'assets/icons/chibi/128/coin.png?v=145'; else if (/진화\s*사탕/.test(t)) p = 'assets/icons/chibi/128/evo_candy.png?v=145'; else if (/티켓/.test(t)) p = 'assets/icons/chibi/128/arcade_ticket.png?v=145'; else if (/보석/.test(t)) p = 'assets/icons/chibi/128/gem.png?v=145'; else if (/뽑기권/.test(t)) p = 'assets/icons/chibi/128/gacha_ticket.png?v=145'; else if (/포션|체력/.test(t)) p = 'assets/icons/chibi/128/potion.png?v=145';
+      let p = null; if (/코인/.test(t)) p = 'assets/icons/chibi/128/coin.png?v=146'; else if (/진화\s*사탕/.test(t)) p = 'assets/icons/chibi/128/evo_candy.png?v=146'; else if (/티켓/.test(t)) p = 'assets/icons/chibi/128/arcade_ticket.png?v=146'; else if (/보석/.test(t)) p = 'assets/icons/chibi/128/gem.png?v=146'; else if (/뽑기권/.test(t)) p = 'assets/icons/chibi/128/gacha_ticket.png?v=146'; else if (/포션|체력/.test(t)) p = 'assets/icons/chibi/128/potion.png?v=146';
       if (p) { sp.insertAdjacentHTML('afterbegin', '<img class="v100-rw-img" src="' + MG(p) + '" alt="">'); }
     });
   });
@@ -127,10 +127,10 @@ try {
 } catch (e) {}
 
 /* ---------------- ⑤ 카페 12종 메뉴 보드 ---------------- */
-/* v133: 카페 메뉴 12종 전면 치비화 — assets/ 전체 경로(?v=145)라 MG(p) 그대로 통과 */
+/* v133: 카페 메뉴 12종 전면 치비화 — assets/ 전체 경로(?v=146)라 MG(p) 그대로 통과 */
 const CAFE_MENU = [
-  ['assets/icons/chibi/128/cafe_latte.png?v=145', '라떼'], ['assets/icons/chibi/128/cafe_cake.png?v=145', '케이크'], ['assets/icons/chibi/128/cafe_waffle.png?v=145', '와플'], ['assets/icons/chibi/128/cafe_parfait.png?v=145', '파르페'], ['assets/icons/chibi/128/cafe_tea.png?v=145', '티'], ['assets/icons/chibi/128/cafe_croissant.png?v=145', '크루아상'],
-  ['assets/icons/chibi/128/cafe_macchiato.png?v=145', '마키아또'], ['assets/icons/chibi/128/icecream_cone.png?v=145', '아이스크림'], ['assets/icons/chibi/128/cafe_muffin.png?v=145', '머핀'], ['assets/icons/chibi/128/cafe_bubbletea.png?v=145', '버블티'], ['assets/icons/chibi/128/cafe_pudding.png?v=145', '푸딩'], ['assets/icons/chibi/128/cafe_sandwich.png?v=145', '샌드위치']
+  ['assets/icons/chibi/128/cafe_latte.png?v=146', '라떼'], ['assets/icons/chibi/128/cafe_cake.png?v=146', '케이크'], ['assets/icons/chibi/128/cafe_waffle.png?v=146', '와플'], ['assets/icons/chibi/128/cafe_parfait.png?v=146', '파르페'], ['assets/icons/chibi/128/cafe_tea.png?v=146', '티'], ['assets/icons/chibi/128/cafe_croissant.png?v=146', '크루아상'],
+  ['assets/icons/chibi/128/cafe_macchiato.png?v=146', '마키아또'], ['assets/icons/chibi/128/icecream_cone.png?v=146', '아이스크림'], ['assets/icons/chibi/128/cafe_muffin.png?v=146', '머핀'], ['assets/icons/chibi/128/cafe_bubbletea.png?v=146', '버블티'], ['assets/icons/chibi/128/cafe_pudding.png?v=146', '푸딩'], ['assets/icons/chibi/128/cafe_sandwich.png?v=146', '샌드위치']
 ];
 (function initCafeMenu(){
   const cafe = $('#cafeUI'); if (!cafe || $('#cafeMenuBoard')) return;

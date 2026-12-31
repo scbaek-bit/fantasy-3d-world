@@ -70,7 +70,7 @@ D.PET_MON = {
   pig: 'blob/pink_blob', cow: 'blob/yeti', fish: 'blob/fish', crab: 'blob/cactoro',
   fox: 'flying/alpaking', deer: 'flying/hywirl', penguin: 'blob/pigeon', bee: 'flying/armabee',
   beaver: 'blob/orc', koala: 'blob/mushnub', hog: 'blob/green_spiky_blob', parrot: 'flying/pigeon',
-  caterpillar: 'blob/green_blob', monkey: 'blob/ninja', giraffe: 'flying/goleling', elephant: 'blob/alien',
+  caterpillar: 'blob/green_blob', monkey: 'blob/orc', giraffe: 'flying/goleling', elephant: 'blob/alien', /* v146(#65537): monkey blob/ninja → blob/orc (검정 둥근 캐릭터 영구 제외) */
   lion: 'flying/dragon', panda: 'blob/wizard', tiger: 'flying/dragon_evolved', polar: 'blob/mushnub_evolved'
 };
 D.PET_KEYS.forEach((k, i) => { const p = D.PETS[k]; p.key = k; p.no = i + 1; p.mon = D.PET_MON[k] || null; p.file = p.mon ? ('assets/models/monsters/' + p.mon + '_lite.glb') : ('assets/pets/' + k + '.glb'); });

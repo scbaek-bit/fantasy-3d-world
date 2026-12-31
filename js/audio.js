@@ -197,16 +197,26 @@ window.GameAudio = (function(){
   /* v129: AudioContext.resume()/suspend() 안전 호출 — 미지원 · undefined 반환 · 동기 예외 · 거부(Promise) 모두 무해
      (첫 터치 전 · iOS 인터럽션 · 모바일 절전 복귀에서 예외 0)
      v141: resume() Promise 가 진행 중이면 중복 호출하지 않는다 — 복귀·첫 터치(pointerdown·touchstart·click…)가
-     한꺼번에 들어와도 resume 요청 1건만 유지(Pending Promise 누수 0). 완료/실패 시 해제되어 다음 복귀에서 재시도. */
+     한꺼번에 들어와도 resume 요청 1건만 유지(Pending Promise 누수 0). 완료/실패 시 해제되어 다음 복귀에서 재시도.
+     v146(#65250): 모바일 WebView·삼성 인터넷에서 resume() Promise 가 resolve/reject 없이 묶여도 락이 영구 고착되지 않게
+      ① 1.5초 초과한 pending 은 stale 해제 후 재시도  ② 유저 제스처(force: _wake·unlock)는 비-제스처 pending 락을 밀어내고 재시도.
+      같은 제스처에서 겹치는 6개 이벤트(pointerdown·touchstart·touchend·mousedown·click·keydown)는 제스처 pending 1건으로 합친다. */
   let _resumePending = null;
-  function safeResume(){
+  const RESUME_PENDING_TTL_MS = 1500;
+  function safeResume(force){
     try {
       if (!ctx || typeof ctx.resume !== 'function') return false;
       if (ctx.state === 'running') { _resumePending = null; return true; }
-      if (_resumePending && _resumePending.state === ctx.state) return true;
+      const now = Date.now();
+      if (_resumePending) {
+        const same = _resumePending.state === ctx.state;
+        const stale = (now - (_resumePending.at || 0)) > RESUME_PENDING_TTL_MS;
+        const supersede = !!force && !_resumePending.gesture; /* 유저 제스처는 비-제스처 대기 락을 무시하고 재시도 */
+        if (same && !stale && !supersede) return true;
+      }
       const p = ctx.resume();
       if (p && typeof p.then === 'function' && Object.prototype.toString.call(p) === '[object Promise]') {
-        const token = { p: p, state: ctx.state };
+        const token = { p: p, state: ctx.state, at: now, gesture: !!force };
         _resumePending = token;
         const clear = () => { if (_resumePending === token) _resumePending = null; };
         try { p.then(clear, clear); } catch (e) { clear(); }
@@ -1039,15 +1049,27 @@ window.GameAudio = (function(){
   function unlock(){
     ensure();
     ensureCombatBuses();
-    safeResume();
+    safeResume(true); /* v146: 유저 제스처 — 비-제스처 pending 락을 밀어내고 반드시 재시도 */
     if (!unlocked) { unlocked = true; loadBuffers(); ensureBgm(); }
     if (!bgmStarted) bgmStarted = true;
     safePlay(bgmDay);
+    if (ctx && ctx.state === 'running') { try { bgmTick(); } catch (e) {} }
     return ctx;
   }
   /* v7.9: 첫 터치 어디서든(타이틀·크리에이터 포함) AudioContext 를 확실히 깨운다 */
   try {
-    const _wake = () => { _audioHidden = false; try { ensure(); safeResume(); if (!unlocked) { unlocked = true; loadBuffers(); ensureBgm(); } } catch (e) {} };
+    const _wake = () => {
+      _audioHidden = false;
+      try {
+        ensure(); safeResume(true);
+        if (!unlocked) { unlocked = true; loadBuffers(); ensureBgm(); }
+        /* v146(#65250): 첫 터치가 타이틀 소리 버튼·시작하기가 아니어도(오프닝 건너뛰기·타이틀 드래그 등)
+           BGM 스케줄러를 깨운다 — 예전에는 bgmStarted 가 꺼진 채 남아 타이틀 음악이 영영 안 나왔다.
+           (startTitle 이 호출되지 않는 재방문 세션 · 저사양 오프닝 스킵 · 첫 터치 경로 전부 커버) */
+        if (!bgmStarted) bgmStarted = true;
+        if (ctx && ctx.state === 'running') { try { bgmTick(); } catch (e) {} }
+      } catch (e) {}
+    };
     ['pointerdown','touchstart','touchend','mousedown','click','keydown'].forEach(ev => window.addEventListener(ev, _wake, { passive: true, capture: true }));
   } catch (e) {}
   /* v111: iOS Safari — 탭 숨김/이탈(pagehide) 시 스케줄 정지 + 컨텍스트 suspend, 복귀 시 안전 재개(resume) */
@@ -1286,7 +1308,7 @@ window.GameAudio = (function(){
     whistle(){ tone({ freq: 880, to: 1650, type: 'sine', cutoff: 3200, dur: 0.16, vol: 0.11, wet: 0.2 }); tone({ freq: 1320, to: 660, type: 'sine', cutoff: 2800, dur: 0.18, vol: 0.09, delay: 0.13, wet: 0.2 }); },
     thud(){ v135Punch({ freq: 110, to: 36, vol: 1.15, mid: 700, attack: 260, attackTo: 150, dur: 0.2 }); noise({ type: 'lowpass', f0: 520, f1: 70, q: 0.8, dur: 0.34, vol: 0.4, attack: 0.003, wet: 0.14 }); tone({ freq: 96, to: 34, type: 'sine', cutoff: 240, dur: 0.4, vol: 0.42, attack: 0.004, wet: 0.12 }); noise({ type: 'highpass', f0: 5200, f1: 8600, q: 0.8, dur: 0.07, vol: 0.09, attack: 0.001, wet: 0.18 }); },
     /* ---- v7.5: 타이틀 BGM (첫 터치 즉시 재생 · 차단 여부 확인) ---- */
-    startTitle(){ ensure(); ensureBgm(); if (!bgmStarted) bgmStarted = true; safeResume(); safePlay(bgmDay); return !!(ctx && ctx.state === 'running'); },
+    startTitle(){ ensure(); ensureBgm(); if (!bgmStarted) bgmStarted = true; safeResume(); safePlay(bgmDay); if (ctx && ctx.state === 'running') { try { bgmTick(); } catch (e) {} } return !!(ctx && ctx.state === 'running'); },
     /* ---- v9.1 오락실 · 카지노 · 디지털 · UI 사운드 ---- */
     uiSelect(){ if (!playBuf('uiSelect', { vol: 0.55, wet: 0.08 })) tone({ freq: 660, to: 880, type: 'triangle', cutoff: 3200, dur: 0.07, vol: 0.08 }); },
     uiConfirm(){ if (!playBuf('uiConfirm', { vol: 0.6, wet: 0.1 })) chime([659.25, 880], 0.07, 0.05, 0.4); },

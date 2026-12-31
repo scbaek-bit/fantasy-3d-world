@@ -1,0 +1,87 @@
+/* ============================================================================
+   ✨ 팡팡 펫 월드 (PANGPANG PET WORLD) — style-v146-opening.css · ?v=146
+   v146 병렬 3 (#65237): 오프닝 컷신 풀블리드 — 위아래 딥틸 레터박스 바 100% 제거
+   · 3D 캔버스(#scene)가 100vw × 100dvh 끝까지 꽉 차게 (상단/하단 띠 배경 0)
+   · 일시정지 / 건너뛰기 = 배경 띠 없는 반투명 플로팅 알약
+     top: max(12px, env(safe-area-inset-top) + 10px)
+   · 진행선 = bottom: max(12px, env(safe-area-inset-bottom) + 10px) 의 4px 얇은 반투명 라인
+   · 자막 카드 = 하단 진행선 위에 떠 있는 딥틸 60% 글라스 (v105 톤 유지)
+   ========================================================================== */
+
+/* ── 1) 레터박스 바 완전 제거 + 3D 캔버스 풀블리드 ─────────────────────── */
+html body #v96Cutscene .cut-letterbox{ display: none !important; }
+html body #v96Cutscene{ background: transparent !important; }
+html body.cutting #scene{
+  position: fixed !important; inset: 0 !important;
+  width: 100vw !important; height: 100vh !important; height: 100dvh !important;
+  display: block !important;
+}
+/* 비네트 — 어둡게 조이던 딥틸 50% → 가장자리만 은은하게 (햇살 왕국 색 유지) */
+html body #v96Cutscene .cut-vignette{
+  box-shadow: inset 0 0 110px 14px rgba(14, 44, 38, .24) !important;
+}
+
+/* ── 2) 상단 플로팅 알약 (배경 띠 없음 · 38px 반투명) ──────────────────── */
+html body #v96Cutscene .cut-topbar{
+  position: absolute !important; left: 0 !important; right: 0 !important;
+  top: max(12px, calc(env(safe-area-inset-top, 0px) + 10px)) !important;
+  display: flex !important; align-items: center !important; justify-content: space-between !important;
+  gap: 8px; padding: 0 14px !important; background: none !important; z-index: 8 !important;
+  pointer-events: none;
+}
+html body #v96Cutscene .cut-topbar .cut-pause,
+html body #v96Cutscene .cut-topbar .cut-skip{
+  position: static !important; pointer-events: auto; cursor: pointer;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 6px;
+  height: 38px !important; min-height: 38px !important; padding: 0 16px !important;
+  border-radius: 999px !important;
+  background: rgba(16, 46, 42, .44) !important;
+  border: 1.5px solid rgba(255, 255, 255, .62) !important;
+  color: #FFFDF7 !important;
+  font-family: 'Jalnan', 'YGJalnan', '여기어때 잘난체', 'Jua', sans-serif !important;
+  font-size: 13px !important; font-weight: 800 !important; line-height: 1 !important; letter-spacing: .01em;
+  box-shadow: 0 3px 10px rgba(8, 28, 26, .26) !important;
+  -webkit-appearance: none; appearance: none;
+  text-shadow: 0 1px 2px rgba(8, 28, 26, .45) !important;
+  transition: background .15s ease, transform .12s ease;
+}
+html body #v96Cutscene .cut-topbar .cut-pause:hover,
+html body #v96Cutscene .cut-topbar .cut-skip:hover{ background: rgba(16, 46, 42, .62) !important; }
+html body #v96Cutscene .cut-topbar .cut-pause:active,
+html body #v96Cutscene .cut-topbar .cut-skip:active{ transform: translateY(1px); }
+html body #v96Cutscene .cut-topbar .cut-pause:focus-visible,
+html body #v96Cutscene .cut-topbar .cut-skip:focus-visible{ outline: 2px solid #FFE08A; outline-offset: 2px; }
+/* 일시정지 눌림 상태 → '계속 보기' 골드 알약 */
+html body #v96Cutscene .cut-topbar .cut-pause[aria-pressed="true"]{
+  background: rgba(255, 200, 61, .9) !important; color: #21453C !important;
+  border-color: #FFF4CF !important; text-shadow: none !important;
+}
+
+/* ── 3) 하단 진행선 — 4px 얇은 반투명 플로팅 라인 ──────────────────────── */
+html body #v96Cutscene .cut-progress{
+  position: absolute !important; left: 50% !important; transform: translateX(-50%) !important;
+  bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) + 10px)) !important;
+  width: min(84vw, 640px) !important; height: 4px !important;
+  border: 0 !important; border-radius: 999px !important; overflow: hidden !important; z-index: 7 !important;
+  background: rgba(16, 46, 42, .40) !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .32), 0 2px 6px rgba(8, 28, 26, .22) !important;
+}
+html body #v96Cutscene .cut-progress i{
+  display: block; height: 100%; width: 0; border-radius: 999px !important;
+  background: linear-gradient(90deg, #FFF3BE 0%, #FFE08A 45%, #FFC83D 100%) !important;
+  box-shadow: 0 0 6px rgba(255, 224, 138, .7);
+}
+
+/* ── 4) 자막 카드 — 진행선 위에 떠 있는 딥틸 60% 글라스 ────────────────── */
+html body #v96Cutscene .cut-caption{
+  position: absolute !important; left: 50% !important; transform: translateX(-50%) !important;
+  bottom: max(34px, calc(env(safe-area-inset-bottom, 0px) + 32px)) !important;
+  width: max-content; max-width: min(90vw, 540px) !important;
+  padding: 12px 18px 13px !important; box-sizing: border-box;
+  background: rgba(20, 62, 56, .58) !important;
+  border: 1px solid rgba(255, 255, 255, .22) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 8px 22px rgba(8, 28, 26, .22) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body #v96Cutscene .cut-caption[hidden]{ display: none !important; }

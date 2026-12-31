@@ -13,9 +13,9 @@ function AUI() { try { return root.CPL && root.CPL.UI && root.CPL.UI.arcade; } c
 function hubLinksHtml() {
   return '<div class="v114-hub-links">' +
     '<button type="button" class="v114-hub-link" id="v114ParkBtn" aria-label="주사위 파크 열기">' +
-      '<img src="assets/artpack/mechanics/candy.webp?v=145" alt="" draggable="false"><span>주사위 파크</span></button>' +
+      '<img src="assets/artpack/mechanics/candy.webp?v=146" alt="" draggable="false"><span>주사위 파크</span></button>' +
     '<button type="button" class="v114-hub-link" id="v114RankBtn" aria-label="통합 랭킹 열기">' +
-      '<img src="assets/icons/chibi/128/crown_rank.png?v=145" alt="" draggable="false"><span>랭킹</span></button>' +
+      '<img src="assets/icons/chibi/128/crown_rank.png?v=146" alt="" draggable="false"><span>랭킹</span></button>' +
   '</div>';
 }
 function injectHubLinks() {

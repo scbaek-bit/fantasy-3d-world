@@ -4,7 +4,7 @@
    ② 우상단 `오락실` 아이콘 왕관 → 3D 아케이드 캐비닛 (assets/ui/unified/u-arcade-cabinet.webp)
    ③ (v60) 메뉴 아이콘 9종 단일 규칙 ::before 42px 중앙 · background-size:68% (구 22/23.5/25.5/30px 개별 보정 제거)
    ④ 플로팅 `콤보 4!` · 데미지 숫자 · #comboHud — 여기어때 잘난체(Jalnan) + 다크 브라운 외곽선
-   ⑤ 전체화면 버튼 전수 3D 클레이 `menu-fullscreen.png` (+ 알파 바운딩 64~70% · ← 버튼과 같은 유리 톤)
+   ⑤ 전체화면 버튼 전수 단색 라인 SVG (v146: 옛 3D 클레이 PNG 제거 — 소리 버튼과 같은 stroke/두께/크기 · ← 버튼과 같은 유리 톤)
    ⑥ 모험가 선택 — 스탯 라벨 상단 잘림 방지(스크롤 스냅·패딩 정렬) · 이름 오류 흔들림/붉은 링
    ========================================================================== */
 
@@ -129,7 +129,9 @@ html body #comboHud b, html body #comboHud em{
 }
 html body #comboHud b{ text-shadow:0 2px 0 rgba(36,20,7,.85), 0 1px 3px rgba(6,28,36,.55); }
 
-/* ================================================================ ⑤ 전체화면 버튼 전수 — 3D 클레이 확장 아이콘 */
+/* ================================================================ ⑤ 전체화면 버튼 전수 — 소리 버튼(#titleMusic)과 동일한 단색 라인 SVG (v146)
+   · 아이콘은 js/petland-fullscreen.js 가 인라인 <svg> 로 주입 (켜짐 ↘↖ / 꺼짐 ↗↙)
+   · stroke currentColor · 굵기 2 · 둥근 끝 · 18px — #titleMusic svg 와 같은 규격 */
 html body .gds-full-btn{
   width:46px !important; height:46px !important; min-height:0 !important; padding:0 !important; gap:0 !important;
   justify-content:center !important; align-items:center !important;
@@ -137,13 +139,17 @@ html body .gds-full-btn{
 }
 html body .gds-full-btn [data-fs-label]{ display:none !important; }
 html body .gds-full-btn .gds-full-icon{
-  width:34px !important; height:34px !important; flex:none !important;
-  background:url('assets/ui/menu-fullscreen.png') center/contain no-repeat !important;
-  background-color:transparent !important;
-  filter:drop-shadow(0 1px 2px rgba(6,28,36,.28));
+  display:flex !important; align-items:center !important; justify-content:center !important;
+  width:18px !important; height:18px !important; flex:none !important;
+  background:none !important; background-image:none !important;
+  color:var(--cln-char,#232B2E) !important;
+  filter:none !important;
 }
+html body .gds-full-btn .gds-full-icon svg{
+  display:block !important; width:18px !important; height:18px !important; color:inherit !important;
+}
+html body .gds-full-btn.on .gds-full-icon{ color:var(--cln-teal-d,#0D7A70) !important; }
 html body #crFullscreen.cr-full{ width:44px !important; height:44px !important; border-radius:16px !important; }
-html body #crFullscreen.cr-full .gds-full-icon{ width:33px !important; height:33px !important; }
 html body .gds-title-toolbar .gds-icon-button{ border-radius:16px !important; }
 
 /* ================================================================ ⑥ 모험가 선택 — 상단 잘림 방지 + 이름 오류 피드백 */

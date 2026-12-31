@@ -92,7 +92,16 @@ UI.toast = function(text, cls, opts){
   UI._toastEl = el;
   requestAnimationFrame(() => el.classList.add('on'));
   const _dur = (opts && opts.duration > 0) ? opts.duration : 2600;
-  setTimeout(() => { el.classList.remove('on'); setTimeout(() => { try { el.remove(); } catch (e) {} if (compact) try { layer.classList.remove('has-cmp'); } catch (e) {} }, 320); }, _dur);
+  /* v146(#65295): 새 토스트가 뜨면 이전 토스트의 숨김 타이머는 무효 — 화면에는 항상 최신 1개만 */
+  const _seq = (UI._toastSeq = (UI._toastSeq || 0) + 1);
+  setTimeout(() => {
+    if (_seq !== UI._toastSeq || el !== UI._toastEl) return;
+    el.classList.remove('on');
+    setTimeout(() => {
+      try { el.remove(); } catch (e) {}
+      if (compact && _seq === UI._toastSeq) try { layer.classList.remove('has-cmp'); } catch (e) {}
+    }, 320);
+  }, _dur);
 };
 
 
@@ -351,7 +360,7 @@ UI.renderBag = function(){
      v131까지는 hg.icon 5키 매핑이라 신규 7클래스(성기사·닌자·마녀·흑기사·드루이드·사제)가 엉뚱한 무기를 보여 줬다. */
   const _hcls = (g.hero && g.hero.cls) || 'knight';
   const _weq = (hg && hg.equipWeapon) || (_hcls + '_w0');
-  let wpn3d = D.equipIconSrc ? D.equipIconSrc(_weq) : ('assets/icons/chibi/128/' + (D.equipIcon ? D.equipIcon(_weq) : 'sword') + '.png?v=145');
+  let wpn3d = D.equipIconSrc ? D.equipIconSrc(_weq) : ('assets/icons/chibi/128/' + (D.equipIcon ? D.equipIcon(_weq) : 'sword') + '.png?v=146');
   /* v124: 등급별 3D 무기 webp → 모험가 클래스 무기 치비 PNG 1종으로 통일 (그림체 100% 일치) */
   const heroHtml = hg ? '<div class="bag-sec"><h4>모험가 · 장비</h4><div class="bag-hero"><span class="bh-ico"><img class="bh-wpn-3d" src="' + wpn3d + '" alt="" draggable="false"></span><div class="bh-info"><b>' + hg.ko + ' <em>Lv.' + hg.gearLv + '</em></b><small>' + esc(hg.weapon) + ' · ATK <b>' + hg.atk + '</b>' + heroDeltaHtml + ' · 사거리 ' + hg.range + 'm</small></div><div class="bh-btns"><button type="button" class="v9-btn small solid" id="bagAutoEquipBtn">' + (UI.icon ? UI.icon('spark') : '') + '최적 장착</button><button type="button" class="v9-btn small" id="bagHeroBtn">' + (UI.icon ? UI.icon('swap') : '') + '변경</button></div></div></div>' : '';
   const a = g.arcade || {};
@@ -367,7 +376,7 @@ UI.renderBag = function(){
       '<div class="bag-item">' + (UI.icon ? UI.icon('wave') : '') + '<b>버프 티켓</b><span>' + (a.buffTickets || 0) + '</span></div>' +
       '<div class="bag-item">' + (UI.icon ? UI.icon('aura') : '') + '<b>전설 오라 조각</b><span>' + (a.shards || 0) + '</span></div>' +
     '</div></div>' +
-    '<div class="bag-sec"><h4>결투장 트로피</h4><div class="bag-trophies">' + D.CUPS.map(c => '<div class="bag-trophy cup-' + c.id + (g.trophies[c.id] ? ' on' : '') + '"><i class="bag-trophy-ico"><img src="assets/icons/chibi/128/trophy.png?v=145" alt="" draggable="false"></i><b>' + c.ko + '</b><small>' + (g.trophies[c.id] ? '우승 ' + (g.cupsWon[c.id] || 1) + '회' : '미획득') + '</small></div>').join('') + '</div></div>';
+    '<div class="bag-sec"><h4>결투장 트로피</h4><div class="bag-trophies">' + D.CUPS.map(c => '<div class="bag-trophy cup-' + c.id + (g.trophies[c.id] ? ' on' : '') + '"><i class="bag-trophy-ico"><img src="assets/icons/chibi/128/trophy.png?v=146" alt="" draggable="false"></i><b>' + c.ko + '</b><small>' + (g.trophies[c.id] ? '우승 ' + (g.cupsWon[c.id] || 1) + '회' : '미획득') + '</small></div>').join('') + '</div></div>';
 };
 
 /* ------------------------------------------------------------------ 설정 모달 */

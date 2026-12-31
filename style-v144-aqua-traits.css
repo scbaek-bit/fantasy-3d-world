@@ -47,14 +47,18 @@ html body #aquaFishPick .aqpk-th img { width: 100%; height: 100%; object-fit: co
 html body #aquaFishPick .aqpk-tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 html body #aquaFishPick .aqpk-tx b { font-size: 12px; font-weight: 900; line-height: 1.3; color: #1E3A36; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html body #aquaFishPick .aqpk-tx small { font-size: 10px; font-weight: 800; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* 선택 체크 — #0F766E 원형 배지에 흰 ✓ */
+/* 선택 체크 — #0F766E 원형 배지에 흰 ✓ · v146(#65499): 카드 모서리 밖(-6px)에 걸쳐 잘리던 것 → 카드 안쪽(6px)으로 */
 html body #aquaFishPick .aqpk-ck {
-  position: absolute; right: -6px; top: -6px; width: 20px; height: 20px; box-sizing: border-box;
+  position: absolute; right: 6px; top: 6px; width: 18px; height: 18px; box-sizing: border-box;
   display: flex; align-items: center; justify-content: center;
   border-radius: 50%; background: #0F766E; border: 2px solid #FFFFFF;
-  color: #FFFFFF; font-style: normal; font-size: 11px; font-weight: 900; line-height: 1;
+  color: #FFFFFF; font-style: normal; font-size: 10.5px; font-weight: 900; line-height: 1;
   box-shadow: 0 1px 3px rgba(0, 0, 0, .28);
 }
+/* 배지가 카드 안에 들어온 만큼 선택 카드의 이름줄 오른쪽을 비워 글자·배지 겹침 0 */
+html body #aquaFishPick .aqpk-card.on .aqpk-top { padding-right: 21px; }
+/* v146(#65499): 보유 물고기가 1마리(1/204)일 때 왼쪽에만 붙어 빈 칸이 남지 않게 가로 풀폭 정렬 */
+html body #aquaFishPick .aqpk-grid > .aqpk-card:only-child { grid-column: 1 / -1; }
 /* 고유 특성 칩 — 1줄 · 칩 안여백 5/10 · line-height 1.25 */
 html body #aquaFishPick .aqpk-tr {
   display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; max-width: 100%; box-sizing: border-box;
@@ -76,6 +80,10 @@ html body #aquaFishPick .aqpk-go:active { transform: translateY(1px); box-shadow
 /* ================================================================ [C] 몸집 성장 배지 · 이름표 위 왕관/별 */
 #aqTraitsFx { position: fixed; inset: 0; z-index: 89; pointer-events: none; font-family: 'Jalnan', sans-serif; text-box-trim: none; }
 #aqTraitsFx, #aqTraitsFx * { text-box-trim: none !important; text-edge: normal !important; }
+/* v146(#65518): 로딩 커튼이 떠 있는 동안 HUD 오버레이(카운트다운·슬림 바·왕관 별)가 커튼 위로 새지 않게 완전히 숨김 */
+html body:has(#aquaCurtain:not(.off)) #aqTraitsFx { display: none !important; }
+/* v146(#65518): 로딩 중에는 조이스틱 안내 코치마크(#poke · .v9-poke)도 커튼 위로 뜨지 않는다 */
+html body:has(#aquaCurtain:not(.off)) #poke, html body:has(#aquaCurtain:not(.off)) .v9-poke { display: none !important; }
 #aqTraitsFx .aqsc {
   position: absolute; left: 0; top: 0; width: 17px; height: 17px; object-fit: contain;
   transform: translate(-50%, -100%); transform-origin: 50% 100%;

@@ -162,3 +162,11 @@ const idle = mixer.clipAction(byName[AM.idle]).play();
 - `manifest.json` 의 `bytes`·`sha256` 전 항목이 실제 파일과 일치 확인.
 - 재현: 원본 glTF → `gltf-transform v4.5.1 optimize`(압축·플래튼·조인·인스턴스·팔레트·심플리파이 모두 off) → 풀 GLB. 라이트는 핵심 클립만 남기고 `resample→dedup→prune→quantize→dedup→prune`.
 - 미검증(이 트랙 범위 밖): 실제 기기 60fps/드로우콜, 브라우저 로딩(노브라우저 트랙이라 구조 검증만). 통합 단계 `?v=120` 에서 실기기 확인 필요.
+
+## 10. 영구 제외 — `blob/ninja` (닌자 블롭, v146 `#65537`)
+
+- 승철님 지시 `#65537`(스샷 `43993` 팡팡 러시!): **"저 이상하게 생각하게 생긴 둥근 캐릭터 검정색 아예 전게임에서 안나오게해"**.
+- 스샷의 검정 둥근 몹 = **`blob/ninja`** (닌자 블롭 · `assets/models/monsters/blob/ninja_lite.glb`) — 팡팡 러시! `scout`(정찰·26마리 풀 · tint `0x8fe6ff` 16%)로 상시 출현하던 몹. *(같은 팡팡 러시! 화면의 노란 벌레형 비행 몹은 `flying/squidle` 술사 · 보라/갈색 용은 `big/dino` · `big/tribal` 브루트).*
+- 처리: `js/petland-v121-monsters.js` 에 **`MON_BANNED = { 'blob/ninja': 1 }` · `MON_SUB = { 'blob/ninja': 'blob/alien' }`** 를 추가해 `META`(로드 목록)에서 삭제하고, `monClone/monMeta/monName/monPath/monIds` 가 전부 대체 몬스터 **`blob/alien`**(미니 에일리언)을 돌려준다 → GLB 자체를 요청·사용하지 않음.
+- 로스터 직접 치환: 팡팡 러시! `scout`(arcade.js) · 몬스터 웨이브! `SV_ROLES.rogue`(arcade.js · 라벨 '미니 에일리언') · 던전 `rogue`(dungeon.js) · 필드 `forest`/`snow` rogue(wild-v93.js) · 펫 원숭이 `PET_MON.monkey`(data.js → `blob/orc`).
+- 남은 `blob/ninja` 문자열은 이 카탈로그·제외 표·주석뿐 — `tests/v146-aqua-rush-fix.test.js` [G] 가 전 JS 를 스캔해 값으로 쓰는 곳 0건을 검증.

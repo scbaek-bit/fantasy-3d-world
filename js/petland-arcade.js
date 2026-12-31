@@ -598,7 +598,7 @@ const _RUSH_GLB = {};
 function rushLoadGLB(rel, ok, fail){
   try {
     const VW = D.V134W || W.V134W; if (!VW || !rel) { fail && fail(); return; }
-    const url = 'assets/models/weapons/' + rel + (VW.VERSION || '?v=145');
+    const url = 'assets/models/weapons/' + rel + (VW.VERSION || '?v=146');
     const rec = _RUSH_GLB[url];
     if (rec && rec.ok) { ok(rec.gltf); return; }
     if (rec) { rec.waiting.push([ok, fail]); return; }
@@ -897,7 +897,7 @@ function rush143HudEnsure(){
       hud = document.createElement('div'); hud.id = 'rush143Hud'; hud.setAttribute('aria-hidden', 'true');
       hud.innerHTML =
         '<div class="r143-chip" id="rushWpnChip" aria-hidden="true" data-tier="1">' +
-          '<span class="r143-ico" aria-hidden="true"><img id="rushWpnIcon" alt="" draggable="false" src="assets/icons/weapons3d/128/rogue_w0.png?v=145"></span>' +
+          '<span class="r143-ico" aria-hidden="true"><img id="rushWpnIcon" alt="" draggable="false" src="assets/icons/weapons3d/128/rogue_w0.png?v=146"></span>' +
           '<span class="r143-txt" aria-hidden="true"><b id="rushWpnLv" aria-hidden="true">Lv.1 낡은 단검</b><span class="r143-sub" aria-hidden="true"><i id="rushWpnFire" aria-hidden="true">화력 ×1.0</i><span class="r143-stars" id="rushWpnStars" aria-hidden="true"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></span></span></span>' +
         '</div>' +
         '<div class="r143-evo" id="rushEvoBanner" aria-hidden="true" data-tier="1"><small aria-hidden="true">무기 진화!</small><b aria-hidden="true">Lv.2 쌍검</b></div>' +
@@ -929,7 +929,7 @@ function rush143HudSync(R, force){
     const aw = (R.wLv || 0) > 0 ? ' ×' + (1 + R.wLv * RUSH_AWAKEN_DMG).toFixed(2) : '';
     const lvTxt = 'Lv.' + tier + ' ' + (wp ? wp.ko : '낡은 단검') + aw;
     if (force || S.lv !== lvTxt) { S.lv = lvTxt; if (E.lv) E.lv.textContent = lvTxt; }
-    const iconSrc = (wp && wp.art ? wp.art : 'assets/icons/weapons3d/128/rogue_w0.png') + '?v=145';
+    const iconSrc = (wp && wp.art ? wp.art : 'assets/icons/weapons3d/128/rogue_w0.png') + '?v=146';
     if (force || S.icon !== iconSrc) { S.icon = iconSrc; if (E.icon) E.icon.setAttribute('src', iconSrc); }
     const hTxt = '화력 ×' + rushFirepowerH(R).toFixed(1);
     if (force || S.h !== hTxt) { S.h = hTxt; if (E.fire) E.fire.textContent = hTxt; }
@@ -2953,7 +2953,7 @@ function rushBuildEnemyPool(sc){
      졸개 blob 1.4m · 정찰 blob 1.25m · 원거리 flying 1.5m · 중형 big 2.75m (기존 랩터 떼 +35~45% 확대 비율 유지) */
   const monDefs = [
     ['grunt',  'blob/cactoro',          36, 1.4,  null,     0],
-    ['scout',  'blob/ninja',            26, 1.25, 0x8fe6ff, 0.16],
+    ['scout',  'blob/alien',            26, 1.25, 0x8fe6ff, 0.16], /* v146(#65537): 검정 둥근 blob/ninja 영구 제외 → 미니 에일리언 */
     ['caster', 'flying/squidle',        10, 1.5,  null,     0],
     ['brute',  'big/dino',              12, 2.75, null,     0],
     ['brute',  'big/tribal',            10, 2.75, null,     0]
@@ -3852,11 +3852,8 @@ function updateRush(dt, input){
     else { const hop = Math.abs(Math.sin(t * 10)) * 0.16; R.leader.group.position.set(R.squadX, hop, 0.6 + _rc); R.leader.group.rotation.y = Math.PI; R.leader.setState('run'); R.leader.play('run', { timeScale: 1.3 }); R.leader.update(dt); }
     /* v56(기준표 §14-3): 무적 깜빡임 + 붉은 무적 링 · 무기 티어 오라 */
     R.leader.group.visible = !((R.invulnT || 0) > 0 && (Math.floor(R.invulnT * 14) % 2) === 0);
-    /* v111(#43659): 주인공 발밑 밝은 원형 링 — 맥박치는 골드 코어 + 은은한 백광 글로우 */
-    if (R.leaderRing) {
-      const lrOn = !!R.leader.group.visible && !R.over; R.leaderRing.visible = lrOn;
-      if (lrOn) { R.leaderRing.position.set(R.squadX, 0.075, RUSH_V_LEADER_Z); const _lrs = (1 + 0.05 * Math.sin(t * 7)) * (1 + 0.14 * rushSquadOverflowK(R.squadN) + 0.28 * rushSquadPulseK(R)); R.leaderRing.scale.set(_lrs, 1, _lrs); if (R.leaderRingCore) R.leaderRingCore.material.opacity = 0.82 + 0.12 * Math.sin(t * 7); if (R.leaderRingGlow) R.leaderRingGlow.material.opacity = 0.34 + 0.13 * Math.sin(t * 7 + 1); } /* v120: 초과 분대·게이트 순간 리더 링도 함께 부푼다 */
-    }
+    /* v146(#65537): 발밑 노란 평면 링 제거 — 43993 실기기 스샷에서 "노란 원판"으로 보이던 리더 링을 항상 숨긴다 */
+    if (R.leaderRing) { R.leaderRing.visible = false; }
     if (R.invulnRing) { const on = (R.invulnT || 0) > 0; R.invulnRing.visible = on; if (on) { R.invulnRing.position.set(R.squadX, 0.1, 0.7); const rs = 1 + 0.1 * Math.sin(t * 22); R.invulnRing.scale.set(rs, rs, rs); R.invulnRing.material.opacity = 0.5 + 0.35 * Math.sin(t * 26); } }
     if (R.weaponAura) { const wp = R.weapon ? RUSH_WEAPONS[R.weapon] : null; R.weaponAura.visible = !!wp; if (wp) { R.weaponAura.position.set(R.squadX, 0.95 + Math.abs(Math.sin(t * 10)) * 0.08, 0.7); const ws = 2.95 + 0.26 * Math.sin(t * 8); R.weaponAura.scale.set(ws, ws, 1); } }
   }
@@ -4127,7 +4124,7 @@ const SV_ROLES = {
   /* v121: Quaternius Ultimate Monsters (CC0 1.0) — 해골 100% 제거 · manifest targetHeight (blob 1.4m · flying 1.5m · big 2.2m · 보스 6.4m 거대 유지) */
   minion:  { src: 'blob/green_blob',       hp: 0.9, spd: [2.1, 2.65], dmg: 9,  h: 1.4, pool: 18, label: '그린 블롭', tint: 0x6fd6c4, tintK: 0.30 },
   warrior: { src: 'big/orc',               hp: 2.3, spd: [1.4, 1.78], dmg: 14, h: 2.2, pool: 12, label: '빅 오크', tint: 0xd8a45a, tintK: 0.30 },
-  rogue:   { src: 'blob/ninja',            hp: 1.5, spd: [2.78, 3.45], dmg: 12, h: 1.4, pool: 10, label: '닌자 블롭', tint: 0x9a5cf0, tintK: 0.34 },
+  rogue:   { src: 'blob/alien',            hp: 1.5, spd: [2.78, 3.45], dmg: 12, h: 1.4, pool: 10, label: '미니 에일리언', tint: 0x9a5cf0, tintK: 0.34 }, /* v146(#65537): blob/ninja 영구 제외 → 미니 에일리언 */
   mage:    { src: 'flying/squidle',        hp: 1.7, spd: [1.22, 1.44], dmg: 10, h: 1.5, pool: 6,  label: '스퀴들 술사', ranged: true, tint: 0xb06cff, tintK: 0.30, glow: 0xb06cff },
   bomber:  { src: 'blob/green_spiky_blob', hp: 1.2, spd: [2.66, 3.3], dmg: 12, h: 1.4, pool: 8,  label: '불안정 스파이키', tint: 0xff5a2e, tintK: 0.62, glow: 0xff4a1e, volatile: true },
   boss:    { src: 'big/orc_skull',         hp: 22,  spd: [1.12, 1.28], dmg: 23, h: 6.4, pool: 2,  label: '거대 오크 왕', boss: true, tint: 0xd03a2a, tintK: 0.40, glow: 0xff2a2a } /* v51(기준표 §1): h=6.4m = 플레이어 1.84m의 3.5× 거대 보스 */

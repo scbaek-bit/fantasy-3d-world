@@ -27,24 +27,25 @@ const BG = fs.existsSync(path.join(ROOT, BG_PATH)) ? fs.readFileSync(path.join(R
 console.log('\n=== [A] 파일 · 로드 순서 · 무접촉 ===');
 ok('style-v145-loading.css 존재', exists('style-v145-loading.css'));
 ok('assets/ui/loading-bg-v145.webp 존재', BG.length > 0, BG.length);
-ok('index.html: style-v145-loading.css?v=145 — v144 CSS 뒤 · head 안 (통합 순서: v144-cafe → loading → emblem-title)', /<link rel="stylesheet" href="style-v144-cafe\.css\?v=145">\s*<link rel="stylesheet" href="style-v145-loading\.css\?v=145">\s*<link rel="stylesheet" href="style-v145-emblem-title\.css\?v=145">\s*<\/head>/.test(HTML));
+ok('index.html: style-v145-loading.css?v=146 — v144 CSS 뒤 · head 안 (통합 순서: v144-cafe → loading → emblem-title → v146-opening)', /<link rel="stylesheet" href="style-v144-cafe\.css\?v=146">\s*<link rel="stylesheet" href="style-v145-loading\.css\?v=146">\s*<link rel="stylesheet" href="style-v145-emblem-title\.css\?v=146">\s*(?:<link rel="stylesheet" href="style-v146-opening\.css\?v=146">\s*)?<\/head>/.test(HTML));
 ok('index.html: style-v145-loading.css 링크 1회만', (HTML.match(/style-v145-loading\.css/g) || []).length === 1);
 ok('통합 머지: v145 엠블럼 타이틀 · v145 카페 칩과 공존 — style-v145-loading.css 는 #loading 전용 (타이틀·카페 선택자 0)',
   exists('style-v145-emblem-title.css') && exists('js/petland-v145-title-emblem.js') && CSS.includes('#loading') && !/#titleScr|#cafeTop3|mode-cafe|btnStart/.test(CSS));
 ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)',
   read('js/petland-v96-core.js').includes("D.SAVE_KEY = 'cube-pet-land-v37-save'") && read('js/petland-v96-core.js').includes('D.SAVE_VERSION = 37'));
 
-console.log('\n=== [B] 배경 일러스트 webp — 9:16 · 경량 ≤ 250KB ===');
+console.log('\n=== [B] 배경 일러스트 webp — 원본 672×1454 · 경량 ≤ 250KB ===');
 ok('webp 매직 헤더 (RIFF … WEBP / VP8 )', BG.length > 32 && BG.toString('ascii', 0, 4) === 'RIFF' && BG.toString('ascii', 8, 12) === 'WEBP' && BG.toString('ascii', 12, 16) === 'VP8 ');
 {
   const i = BG.indexOf(Buffer.from([0x9d, 0x01, 0x2a]));
   let w = 0, h = 0;
   if (i >= 0) { w = BG.readUInt16LE(i + 3) & 0x3fff; h = BG.readUInt16LE(i + 5) & 0x3fff; }
-  ok('해상도 720×1280 (세로 9:16)', w === 720 && h === 1280, { w, h });
+  ok('해상도 672×1454 (원본 비율 100% · v145 720×1280 가로 눌림 18% 제거)', w === 672 && h === 1454, { w, h, ratio: +(w / h).toFixed(4) });
   ok('용량 ≤ 250KB 경량 webp', BG.length > 0 && BG.length <= 250 * 1024, (BG.length / 1024).toFixed(1) + ' KB');
 }
 ok('CSS: 풀블리드 배경 — loading-bg-v145.webp · cover · no-repeat', /html body #loading \.gds-loading-art \{[\s\S]*?url\("assets\/ui\/loading-bg-v145\.webp"\) center center \/ cover no-repeat !important;/.test(CSS));
-ok('자산: loading-bg-v145.webp = 사용자 승인 로우폴리 3D 펫 + 햇살 왕국 (99,136 B · 720×1280)', BG.length === 99136 && (() => { const i = BG.indexOf(Buffer.from([0x9d, 0x01, 0x2a])); return i >= 0 && (BG.readUInt16LE(i + 3) & 0x3fff) === 720 && (BG.readUInt16LE(i + 5) & 0x3fff) === 1280; })());
+ok('CSS: 배경 비율 보존 — background-size: cover · center · 100% 100% 강제 늘림 0 (#65425)', CSS.includes('background-size: cover !important;') && CSS.includes('background-position: center center !important;') && !/background-size:\s*100%\s+100%/.test(CSS));
+ok('자산: loading-bg-v145.webp = 사용자 원본 672×1454 무왜곡 (115,626 B · v146 #65425)', BG.length === 115626 && (() => { const i = BG.indexOf(Buffer.from([0x9d, 0x01, 0x2a])); return i >= 0 && (BG.readUInt16LE(i + 3) & 0x3fff) === 672 && (BG.readUInt16LE(i + 5) & 0x3fff) === 1454; })());
 ok('CSS: v109 흐린 아트(opacity .20) 덮어쓰기 — opacity 1 · filter none !important', CSS.includes('opacity: 1 !important;') && CSS.includes('filter: none !important;'));
 ok('CSS: v109 평면 시트 배경(#loading.gds-loading background var(--cln-sheet) !important) 덮어씀 — html body #loading.gds-loading 에 !important 배경', /html body #loading\.gds-loading \{[\s\S]*?background: #0b2026 !important;/.test(CSS) && CSS109.includes('html body #loading.gds-loading{ background:var(--cln-sheet)!important;'));
 ok('CSS: 배경 위 딥틸 비네트만 (허연 발광·white glow 없음)', CSS.includes('radial-gradient(120% 70% at 50% 50%, rgba(6, 22, 28, 0) 42%, rgba(6, 22, 28, .34) 100%)') && !/rgba\(255, ?255, ?255, ?\.[3-9]/.test(CSS));
@@ -63,6 +64,7 @@ ok('CSS: 퍼센트 골드 #FFD66B · 22px · tabular-nums', /html body #loadPerc
 ok('CSS: 팁 word-break: keep-all · 중앙 정렬 · 1줄 높이 예약', /html body #loadTip \{[\s\S]*?word-break: keep-all !important;[\s\S]*?text-align: center !important;/.test(CSS) && CSS.includes('min-height: calc(1 * 1.45em) !important;'));
 ok('CSS: 반응형 — 360×640(max-width 374px) · 짧은 화면(max-height 590px) · 가로(max-height 430px)', CSS.includes('@media (max-width: 374px)') && CSS.includes('@media (max-height: 590px)') && CSS.includes('@media (max-height: 430px)'));
 ok('CSS: 우상단 전체화면 버튼 상태 바 아래 안전 여백 (max(48px, env + 18px))', CSS.includes('top: max(48px, calc(env(safe-area-inset-top, 0px) + 18px)) !important;') && CSS.includes('z-index: 3 !important;'));
+ok('CSS: 로딩 전체화면 버튼 — 타이틀과 같은 딥틸 유리 rgba(10,56,62,0.88) + 골드 림 #E5BE66 + 크림골드 아이콘 #FFE7A3 (#65447)', CSS.includes('background: rgba(10, 56, 62, 0.88) !important;') && CSS.includes('border: 1.5px solid #E5BE66 !important;') && CSS.includes('color: #FFE7A3 !important;') && /html body #loading #loadFullscreen\.gds-full-btn \.gds-full-icon \{[\s\S]*?stroke='%23FFE7A3'/.test(CSS) && CSS.includes('html body #loading #loadFullscreen.gds-full-btn .gds-full-icon svg'));
 
 console.log('\n=== [D] 기존 로딩 훅 100% 보존 (실제 ID) ===');
 const IDS = ['loading', 'loadFullscreen', 'loadSub', 'loadPercent', 'loadProgress', 'loadFill', 'loadTip', 'loadRetry'];

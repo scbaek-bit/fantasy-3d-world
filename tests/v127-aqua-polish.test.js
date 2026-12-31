@@ -260,17 +260,18 @@ console.log('\n[3] 알 8종 — 카드 표기 ↔ 실제 능력치/확률 1:1');
     }
     if (after.tierN[t.k] !== 1) { statOk = false; statErr.push(t.k + ' tierN=' + after.tierN[t.k]); }
     if (r.statPct !== t.stat.pct) { statOk = false; statErr.push(t.k + ' result statPct=' + r.statPct); }
-    /* 표시 능력치(종+변종) ↔ 실제 G.stats 공식 1:1 */
-    const bt = r.bonusTotals;
+    /* v146(#65465): 표시 능력치(종+변종) ↔ 실제 G.stats 공식 1:1 — 이번 판 출전 물고기(runSkin, 고정)의 보너스 기준 */
+    const bt = g.D.V106.aquaVariants.bonus(dbg.state().aquaSkin);
     const expG = +soft(1 * (1 + after.pct.growth / 100) * (1 + bt.growth / 100), 0.85).toFixed(4);
     const expS = +soft(1 * (1 + after.pct.speed / 100) * (1 + bt.speed / 100), 0.55).toFixed(4);
     const expX = +soft(1 * (1 + after.pct.xpMul / 100) * (1 + bt.xpMul / 100), 1.0).toFixed(4);
     if (!near(after.stats.growth, expG, 1e-4) || !near(after.stats.speed, expS, 1e-4) || !near(after.stats.xpMul, expX, 1e-4)) {
       statOk = false; statErr.push(t.k + ' stats ' + JSON.stringify(after.stats) + ' expected ' + JSON.stringify({ growth: expG, speed: expS, xpMul: expX }));
     }
-    /* 부화 결과가 착용되어 variantInfo.bonusPct 가 같은 숫자 */
+    /* v146(#65465): 부화 결과는 보유 목록에만 추가 — 이번 판 출전 물고기(runSkin)는 끝까지 고정(변신 0) */
     const vKey = r.key;
-    if (dbg.state().aquaSkin !== vKey) { statOk = false; statErr.push(t.k + ' equipped ' + dbg.state().aquaSkin + ' ≠ ' + vKey); }
+    if (dbg.state().aquaSkin !== 'clownfish_common') { statOk = false; statErr.push(t.k + ' run fish changed ' + dbg.state().aquaSkin + ' ≠ clownfish_common'); }
+    if (dbg.state().aquaSkins.indexOf(vKey) < 0) { statOk = false; statErr.push(t.k + ' hatched fish not owned ' + vKey); }
     const vi = dbg.state().variant;
     if (!vi || vi.bonusPct.speed !== bt.speed || vi.bonusPct.growth !== bt.growth || vi.bonusPct.xpMul !== bt.xpMul) { statOk = false; statErr.push(t.k + ' variantInfo mismatch ' + JSON.stringify(vi && vi.bonusPct) + ' vs ' + JSON.stringify(bt)); }
     /* 부화 결과 카드 HTML 에 알 능력치 줄이 실제로 렌더되는지 */

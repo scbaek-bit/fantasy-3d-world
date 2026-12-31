@@ -47,6 +47,8 @@ const W2X = (x) => (x - AWW / 2) * S;
 const W2Y = (y) => (AWH / 2 - y) * S; /* v10.9: 2D 화면 위(logical y 작음)=수면 쪽(높은 world Y), 아래=해저 */
 /* v115: cm ↔ 3D 메시 크기 단일 함수 — v106(표시 cm·포식 판정)과 같은 식(eff × 3 × S). 플레이어·AI·친구·먹이 전부 이걸 쓴다 */
 function fishLenOf(effPx){ try { if (V106 && V106.aquaRel && V106.aquaRel.meshLenOfEff) return V106.aquaRel.meshLenOfEff(effPx); } catch (e) {} return Math.max(0, +effPx || 0) * 3 * S; }
+/* v146(#65465): 바다 배율(치어 출발 정합) — v106 AQ_SEA_K 와 1:1. 먹이·특수 아이템 3D 크기에 곱한다 */
+function seaKNow(){ try { return (V106 && V106.aquaRel && typeof V106.aquaRel.seaK === 'function') ? (V106.aquaRel.seaK() || 1) : 1; } catch (e) { return 1; } }
 
 /* v60(#51274): 아트키 ↔ 모델 1:1 — 인덱스·스테이지(seed)에 따라 다른 종으로 바뀌던 대체 목록 제거.
    jelly → golly_reef/jellyfish · turtle → golly_reef/sea_turtle (cute_fish 팩에 같은 종이 없어 golly_reef GLB 를
@@ -1332,7 +1334,9 @@ function frame(dt){
   const _skinVar = _skinInfo ? _skinInfo.variant : 'common';
   const _spG = (_skinBase && SP_GLB[_skinBase] && A3.fishSrc[SP_GLB[_skinBase]]) ? _skinBase : null;
   const wantVar = _spG ? _skinVar : 'common';
-  const wantArt = _spG ? ('sp_' + _spG) : playerArtFor(G.lv); A3.playerWantArt = wantArt; A3.playerSpecies = _spG; A3.playerVariant = wantVar; A3.playerVarKey = _skinInfo && _spG ? (_spG + '_' + _skinVar) : null;
+  /* v146(#65465): "크기만 커져야해 변하는게 아니라" — 고른 종의 GLB 가 아직 없을 때 레벨별 티어 물고기(흰동가리→파랑돔→…→대왕상어)로
+     변신하던 폴백을 제거. 선택 종 템플릿이 도착하면 그 종으로 1회 바뀔 뿐, 레벨을 타고 종이 바뀌지 않는다 */
+  const wantArt = _spG ? ('sp_' + _spG) : playerArtFor(1); A3.playerWantArt = wantArt; A3.playerSpecies = _spG; A3.playerVariant = wantVar; A3.playerVarKey = _skinInfo && _spG ? (_spG + '_' + _skinVar) : null;
   const _wantFile = fishFileFor(wantArt, 0);
   /* v135(#43838): '나' 물고기 사라짐 원천 방지 — (1) 새 엔티티를 먼저 만들고 성공했을 때만 교체(실패 시 기존 유지)
      (2) 템플릿 객체가 바뀌면(늦게 로드된 전설 GLB 등) 재교체 (3) 템플릿이 아직 없으면 선택한 종을 유지하고 절대 dispose 하지 않는다 */
@@ -1513,7 +1517,7 @@ function frame(dt){
       else if (kind === 'shield') { /* v103(#55892): 방패 거품 — 초록 반투명 거품 + 흰 핵 */ ssc = 0.8; sm.sphere.visible = false; sm.egg.visible = false; sm.box.visible = false; if (sm.shield) { sm.shield.visible = true; sm.shield.scale.setScalar(1 + 0.05 * Math.sin(t * 4 + f.phase)); } if (sm.shieldCore) { sm.shieldCore.visible = true; sm.shieldCore.scale.setScalar(1 + 0.1 * Math.sin(t * 6 + f.phase)); } sm.halo.material.color.setHex(0x8ce690); sm.halo.material.opacity = 0.62 + 0.2 * Math.sin(t * 4 + f.phase); sm.halo.scale.setScalar(2.7); }
       else if (kind === 'star') { /* v103(#55892): 별가사리 — 5각 황금 별 */ ssc = 0.68; sm.sphere.visible = false; sm.egg.visible = false; sm.box.visible = false; if (sm.star) { sm.star.visible = true; sm.star.rotation.z = Math.sin(t * 2.1 + f.phase) * 0.35 + t * 0.7; sm.star.scale.setScalar(1 + 0.08 * Math.sin(t * 5 + f.phase)); } sm.halo.material.color.setHex(0xffd45e); sm.halo.material.opacity = 0.72 + 0.22 * Math.sin(t * 5 + f.phase); sm.halo.scale.setScalar(2.6); }
       else { ssc = 0.52; sm.sphere.visible = false; sm.egg.visible = false; sm.box.visible = true; sm.halo.material.color.setHex(0xffc83a); sm.halo.material.opacity = 0.6 + 0.25 * Math.sin(t * 4 + f.phase); sm.halo.scale.setScalar(2.2); sm.box.rotation.y = Math.sin(t * 1.6 + f.phase) * 0.45; sm.box.rotation.z = Math.sin(t * 2.1) * 0.08; }
-      sm.g.position.set(swx, swy + Math.sin(t * 3 + f.phase) * 0.07, 0); sm.g.scale.setScalar(ssc);
+      sm.g.position.set(swx, swy + Math.sin(t * 3 + f.phase) * 0.07, 0); sm.g.scale.setScalar(ssc * seaKNow()); /* v146(#65465): 특수 아이템도 바다 배율 1:1 */
       continue;
     }
     seenFoods.add(f);
@@ -1528,12 +1532,15 @@ function frame(dt){
       ent.file = file; ent.sizePx = f.r; ent.yaw = Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2; ent.pitch = 0; ent.bankRoll = 0;
       /* v120(#59620): 종(f.sk)마다 visK 가 달라도 화면 크기 = 기존 타입 기준 eff(표시 cm) 1:1 — 종만 바뀌고 크기 밸런스는 그대로 */
       const _bArr = FISH_MAP[f.gold ? 'gold' : f.type]; const _bK = (_bArr && A3.fishSrc[_bArr[0]] && A3.fishSrc[_bArr[0]].visK) || 1;
-      ent.root.scale.setScalar(fishLenOf(f.r * _bK)); scene.add(ent.root);
+      ent.bK = _bK; /* v146(#65465): 바다 배율(seaK)을 매 프레임 곱해 크기 갱신 */
+      ent.root.scale.setScalar(fishLenOf(f.r * _bK * seaKNow())); scene.add(ent.root);
       if (f.gold || f.fzGold) { try { const rtex = f.rainbow ? (A3.rainbowTex || (A3.rainbowTex = mkRainbowTex())) : (A3.auraTex || null); const gs = new THREE.Sprite(new THREE.SpriteMaterial({ map: rtex, color: f.rainbow ? 0xffffff : (f.sapphire ? 0x66d0ff : (f.fzGold ? 0xffe066 : 0xffd84a)), transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); gs.scale.setScalar(f.rainbow ? 2.5 : (f.fzGold ? 1.7 : 1.95)); gs.position.y = 0; ent.root.add(gs); ent.goldAura = gs; } catch (e) {} }
       A3.foodEnts.set(f, ent);
     }
     if (ent.vis !== vis) { ent.vis = vis; ent.root.visible = vis; }
     if (!vis) continue;
+    /* v146(#65465): 치어 출발 바다 배율 — 표시 cm(aqFoodEff)과 3D 메시 크기 1:1 */
+    { const _fe = f.r * (ent.bK || 1) * seaKNow(); if (!(Math.abs((ent._fe || 0) - _fe) < 0.01)) { ent._fe = _fe; ent.root.scale.setScalar(fishLenOf(_fe)); } }
     ent.root.position.set(wx, wy + Math.sin(t * 3 + f.phase) * 0.09, 0);
     const spd = Math.hypot(f.vx || 0, f.vy || 0);
     swimTilt(ent, f.vx || 0, f.vy || 0, dt, { t: t + (f.phase || 0) * 0.3, k: 0.95, sizeK: 0.9, moveTh: 4 });
@@ -1789,7 +1796,7 @@ V108.aqua3D.visKFor = function(art, seed){ try { const k = fishFileFor(art || 'c
 /* v135: visK 가 '최종값'인지 — 3D 가동 중엔 템플릿이 실제로 로드된 뒤에만 true (로드 전 visK=1 로 봇 시작 크기를 고정하지 않게) */
 V108.aqua3D.visKReady = function(art, seed){ try { if (!A3.active) return true; const k = fishFileFor(art || 'clown', seed || 0); return !!(k && A3.fishSrc[k]); } catch (e) { return true; } };
 V108.aqua3D.biomeFor = biomeFor; V108.aqua3D.BIOMES = BIOMES;
-V108.aqua3D.playerVisKFor = function(lv, sp){ try { const art = (sp && SP_GLB[sp] && A3.fishSrc[SP_GLB[sp]]) ? ('sp_' + sp) : playerArtFor(lv || 1); const k = fishFileFor(art, 0); return (k && A3.fishSrc[k] && A3.fishSrc[k].visK) || 1; } catch (e) { return 1; } };
+V108.aqua3D.playerVisKFor = function(lv, sp){ try { const art = (sp && SP_GLB[sp] && A3.fishSrc[SP_GLB[sp]]) ? ('sp_' + sp) : playerArtFor(1); const k = fishFileFor(art, 0); return (k && A3.fishSrc[k] && A3.fishSrc[k].visK) || 1; } catch (e) { return 1; } };
 /* v73(#53201): 아트키 → 실제 3D GLB 키 1:1 조회 (이름·모델 일치 검증용) */
 V108.aqua3D.modelFor = function(art, seed){ try { return fishFileFor(art || 'clown', seed || 0); } catch (e) { return null; } };
 V108.aqua3D.fishMap = function(){ try { return JSON.parse(JSON.stringify(FISH_MAP)); } catch (e) { return null; } };
@@ -1831,7 +1838,7 @@ V108.aquaDebug = {
   projCss(wx, wy, wz, cam, rect){ return aq3dProjCss(wx, wy, wz, cam, rect); },
   /* v52(#14): 종별 몸집 보정 visK 노출 — 포식 판정을 시각 크기와 1:1 일치 */
   visKFor(art, seed){ try { const k = fishFileFor(art || 'clown', seed || 0); return (k && A3.fishSrc[k] && A3.fishSrc[k].visK) || 1; } catch (e) { return 1; } },
-  playerVisKFor(lv, sp){ try { const art = (sp && SP_GLB[sp] && A3.fishSrc[SP_GLB[sp]]) ? ('sp_' + sp) : playerArtFor(lv || 1); const k = fishFileFor(art, 0); return (k && A3.fishSrc[k] && A3.fishSrc[k].visK) || 1; } catch (e) { return 1; } },
+  playerVisKFor(lv, sp){ try { const art = (sp && SP_GLB[sp] && A3.fishSrc[SP_GLB[sp]]) ? ('sp_' + sp) : playerArtFor(1); const k = fishFileFor(art, 0); return (k && A3.fishSrc[k] && A3.fishSrc[k].visK) || 1; } catch (e) { return 1; } },
   modelFor(art, seed){ try { return fishFileFor(art || 'clown', seed || 0); } catch (e) { return null; } },
   fishMap(){ try { return JSON.parse(JSON.stringify(FISH_MAP)); } catch (e) { return null; } },
   /* v114: 변종 3D 재질 단위 검증용 */
@@ -1872,11 +1879,11 @@ V108.aquaDebug = {
     if (typeof document === 'undefined' || !document || !document.head || !document.head.appendChild) return;
     var q = (typeof document.querySelector === 'function') ? document.querySelector.bind(document) : null;
     if (!q || !q('link[data-aqua-traits]')) {
-      var lk = document.createElement('link'); lk.id = 'aquaTraitsCss'; lk.rel = 'stylesheet'; lk.href = 'style-v144-aqua-traits.css?v=145';
+      var lk = document.createElement('link'); lk.id = 'aquaTraitsCss'; lk.rel = 'stylesheet'; lk.href = 'style-v144-aqua-traits.css?v=146';
       lk.setAttribute('data-aqua-traits', '1'); document.head.appendChild(lk);
     }
     if (!q || !q('script[data-aqua-traits]')) {
-      var sc = document.createElement('script'); sc.src = 'js/petland-aqua-traits.js?v=145';
+      var sc = document.createElement('script'); sc.src = 'js/petland-aqua-traits.js?v=146';
       sc.setAttribute('data-aqua-traits', '1'); sc.async = true; document.head.appendChild(sc);
     }
   } catch (e) {}

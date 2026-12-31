@@ -29,12 +29,12 @@ const LANDMARKS = { citadel: { x: 0, z: -84, r: 14 }, lake: { x: -66, z: 56, r: 
 const REGION_ROSTER = {
   citadel: { warrior: 'big/orc',     rogue: 'blob/alien',             archer: 'flying/ghost',          boss: 'big/orc_skull' },
   patrol:  { warrior: 'big/cactoro', rogue: 'blob/green_spiky_blob',  archer: 'flying/ghost_skull',    boss: 'big/mushroom_king' },
-  forest:  { warrior: 'big/frog',    rogue: 'blob/ninja',             archer: 'flying/ghost',          boss: 'big/demon' },
+  forest:  { warrior: 'big/frog',    rogue: 'blob/alien',            archer: 'flying/ghost',          boss: 'big/demon' }, /* v146(#65537): blob/ninja 영구 제외 */
   meadow:  { warrior: 'big/bunny',   rogue: 'blob/cactoro',           archer: 'flying/armabee_evolved', boss: 'big/blue_demon' },
   wraith:  { warrior: 'blob/yeti',   rogue: 'big/ninja',              archer: 'flying/ghost_skull',    boss: 'flying/ghost' },
   shore:   { warrior: 'big/fish',    rogue: 'big/frog',               archer: 'flying/squidle',        boss: 'big/alien' },
   tide:    { warrior: 'blob/green_blob', rogue: 'big/fish',           archer: 'flying/glub',           boss: 'flying/squidle' },
-  snow:    { warrior: 'big/yeti',    rogue: 'blob/ninja',             archer: 'flying/goleling',       boss: 'big/yeti' }   /* v90: 서리 설원 로스터 */
+  snow:    { warrior: 'big/yeti',    rogue: 'blob/alien',            archer: 'flying/goleling',       boss: 'big/yeti' }   /* v90: 서리 설원 로스터 · v146(#65537): blob/ninja 영구 제외 */
 };
 const CAMP_REGION = ['citadel', 'patrol', 'forest', 'meadow', 'wraith', 'patrol', 'wraith', 'forest', 'wraith', 'shore', 'tide', 'citadel', 'citadel', 'patrol', 'snow'];
 const FOE_HOVER = {}; /* v121: 비행형은 몬스터 모델 자체 부양 높이(baked) 사용 */

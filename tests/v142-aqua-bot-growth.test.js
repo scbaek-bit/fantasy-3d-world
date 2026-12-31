@@ -106,16 +106,21 @@ function smartPilot(dbg, w) {
   let tx = px, ty = py, bestScore = -1e9, has = false;
   let fleeX = 0, fleeY = 0, fleeN = 0;
   for (const r of w.rivals) { const d = Math.hypot(r.x - px, r.y - py); const threat = r.cm > pcm && (r.chase || r.tKind === 'player' || r.dash || r.evadeT > 0 || d < 260); if (threat && d < 460) { const wgt = 1 + (460 - d) / 460; fleeX += (px - r.x) / (d || 1) * wgt; fleeY += (py - r.y) / (d || 1) * wgt; fleeN++; } }
+  /* v146(#65465): 나보다 큰 먹이 물고기에게 닿으면 잡아먹힌다 — 사람처럼 큰 물고기는 피하고 그 주변 먹이는 건너뛴다 */
+  const bigs = [];
+  for (const f of w.foods) { if (f.sp || !(f.cm > pcm)) continue; bigs.push(f); const d = Math.hypot(f.x - px, f.y - py); if (d < 380) { const wgt = 1 + (380 - d) / 380; fleeX += (px - f.x) / (d || 1) * wgt * 2.4; fleeY += (py - f.y) / (d || 1) * wgt * 2.4; fleeN++; } }
   for (const f of w.foods) {
     let val; const d = Math.hypot(f.x - px, f.y - py);
     if (f.sp === 'pellet') continue;
     if (f.sp) { if (f.sp === 'egg' || f.sp === 'chest' || f.sp === 'shell' || f.sp === 'star' || f.sp === 'shield') val = (f.xp + 30) / (d + 120); else continue; }
     else if (f.cm < pcm) { val = (f.xp + 4) / (d + 60); } else continue;
+    let risky = false; for (const b of bigs) { if (Math.hypot(b.x - f.x, b.y - f.y) < 170) { risky = true; break; } }
+    if (risky) continue;
     if (val > bestScore) { bestScore = val; tx = f.x; ty = f.y; has = true; }
   }
   if (!fleeN) for (const r of w.rivals) { if (r.cm * 1.35 < pcm) { const d = Math.hypot(r.x - px, r.y - py); const val = 60 / (d + 140); if (val > bestScore) { bestScore = val; tx = r.x; ty = r.y; has = true; } } }
   let dx = tx - px, dy = ty - py; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
-  if (fleeN) { const fl = Math.hypot(fleeX, fleeY) || 1; dx = fleeX / fl * 0.85 + dx * 0.15; dy = fleeY / fl * 0.85 + dy * 0.15; }
+  if (fleeN) { const fl = Math.hypot(fleeX, fleeY) || 1; dx = fleeX / fl * 0.95 + dx * 0.05; dy = fleeY / fl * 0.95 + dy * 0.05; }
   dbg.setKeys(has || fleeN ? keysFor(dx, dy) : {});
 }
 

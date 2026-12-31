@@ -2,6 +2,10 @@
 (function(D){
 'use strict';
 const selector='#loadFullscreen,#frontFullscreen,#crFullscreen,#optFullscreenTop,#optFullscreen';
+/* v146: 로딩·타이틀 전체화면 버튼 아이콘 — 소리 버튼(#titleMusic)과 같은 단색 라인 SVG
+   (viewBox 24 · stroke currentColor · 굵기 2 · 둥근 끝). 켜짐=↘↖ 접기 / 꺼짐=↗↙ 펼치기 */
+const SVG_EXPAND='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+const SVG_COLLAPSE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
 let pending=false,noticeTimer=0;
 const active=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
 const isIOS=()=>/iP(hone|ad|od)/.test(String(navigator.userAgent||''))||(navigator.platform==='MacIntel'&&(navigator.maxTouchPoints||0)>1);
@@ -15,6 +19,8 @@ function sync(){
   b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',on?'전체화면 끄기':'전체화면 보기');
   b.classList.toggle('on',on);
   const label=b.querySelector('[data-fs-label]');if(label)label.textContent=on?'전체화면 끄기':'전체화면';
+  const ico=b.querySelector('.gds-full-icon');
+  if(ico&&ico.getAttribute('data-fs-state')!==String(on)){ico.innerHTML=on?SVG_COLLAPSE:SVG_EXPAND;ico.setAttribute('data-fs-state',String(on));}
   if(b.id==='optFullscreen'&&!needsGuide())b.textContent=on?'전체화면 끄기':'전체화면 켜기';
  }
  return on;
@@ -32,8 +38,8 @@ function ensureGuideCss(){
   '#fsIosGuide .fs-ios-card{width:min(360px,100%);background:#FCFAF7;border-radius:24px;padding:20px 18px 16px;box-shadow:0 18px 44px rgba(0,0,0,.34);color:#1E5B52;font-family:\'Jalnan\',\'Jua\',\'Noto Sans KR\',sans-serif;transform:translateY(14px);transition:transform .2s cubic-bezier(.2,.9,.3,1);box-sizing:border-box}'+
   '#fsIosGuide.on .fs-ios-card{transform:none}'+
   '#fsIosGuide .fs-ios-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}'+
-  '#fsIosGuide .fs-ios-ico{width:44px;height:44px;flex:0 0 44px;border-radius:14px;background:#EAF2EF;display:flex;align-items:center;justify-content:center}'+
-  '#fsIosGuide .fs-ios-ico img{width:30px;height:30px;object-fit:contain}'+
+  '#fsIosGuide .fs-ios-ico{width:44px;height:44px;flex:0 0 44px;border-radius:14px;background:#EAF2EF;color:#1E5B52;display:flex;align-items:center;justify-content:center}'+
+  '#fsIosGuide .fs-ios-ico svg{width:26px;height:26px;display:block}'+
   '#fsIosGuide .fs-ios-head b{display:block;font-size:16px;font-weight:900;line-height:1.28;color:#16332E;word-break:keep-all}'+
   '#fsIosGuide .fs-ios-head small{display:block;margin-top:3px;font-size:12px;font-weight:700;color:#5E736F;line-height:1.3}'+
   '#fsIosGuide ol{margin:0 0 12px;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}'+
@@ -54,7 +60,7 @@ function showIosGuide(){
   const g=document.createElement('div');g.id='fsIosGuide';g.setAttribute('role','dialog');g.setAttribute('aria-modal','true');g.setAttribute('aria-label','홈 화면에 추가 안내');
   g.innerHTML=
    '<div class="fs-ios-card">'+
-    '<div class="fs-ios-head"><span class="fs-ios-ico" aria-hidden="true"><img src="assets/ui/menu-fullscreen.png?v=106" alt="" draggable="false"></span>'+
+    '<div class="fs-ios-head"><span class="fs-ios-ico" aria-hidden="true">'+SVG_EXPAND+'</span>'+
      '<div><b>아이폰은 홈 화면에 추가하면 전체화면!</b><small>사파리 전체화면 버튼 대신 이 방법을 써 주세요</small></div></div>'+
     '<ol>'+
      '<li><i>1</i><span>사파리 아래쪽 <b>공유(⬆️)</b> 버튼을 누르세요</span></li>'+

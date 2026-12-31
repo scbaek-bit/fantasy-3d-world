@@ -1,5 +1,5 @@
 /* ================================================================
-   🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=145 — 병렬 C
+   🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=146 — 병렬 C
    다중 액티브 스킬 3슬롯 + 궁극기(ULT) + 12클래스 고유 3D 모션 HUD · 메인 하단 전면 재정렬
 
    ⓪ 실기기 #64054 "메인 하단 좀 ㅠㅠ 너라면 쓰기 편해?? 화살표도 위치 어긋나고" — 정석 모바일 액션 RPG(디아블로 이모탈 · 원신 모바일 · 가디언 테일즈)
@@ -186,100 +186,117 @@ html body #v105Quick .v105-qslot .v105-qbuff {
 html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qslot.on-buff .v105-qbuff,
 html body #v105Quick .v105-qslot.on-buff .v105-qbuff { display: flex !important; }
 
-/* ---------------------------------------------------------------- ③ 우하단 #actionCluster — 평타 중심 엄지 호 (7버튼) */
+/* ---------------------------------------------------------------- ③ 우하단 #actionCluster — v146 엄지 원호 다이얼 (#65316 · #65343)
+   · 공격(64) = 우하단 엄지 휴식 위치 앵커 · 나머지 5+1 버튼이 반지름 R≈86~88 원호에 시계 눈금처럼 감싼다
+     (반시계) 회피(아래 코너) · 점프(1시) · 함성(12시) · 돌진(10시 반) · 강타(9시) → 심판 ULT(아크 맨 위 골드, R≈138)
+   · v144 인라인 SVG 실루엣 폐기 → v143 치비/게임 PNG(::before) 62~65% 정중앙 복원 · 상단 이름 pill 0 · 하단 MP/ULT 캡슐 1개만
+   · 클러스터는 bottom 0 기준 → right/bottom px 이 화면 우하단 모서리 그대로 (390x844 · 360x640 동일 · 겹침 0) */
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster {
   position: fixed !important;
-  left: auto !important; top: auto !important; right: 0 !important; bottom: 12px !important;
-  width: 240px !important; height: 290px !important;
+  left: auto !important; top: auto !important; right: 0 !important; bottom: 0 !important;
+  width: 240px !important; height: 340px !important;
   margin: 0 !important; padding: 0 !important;
-  transform: none !important;
-  pointer-events: none !important;
+  transform: none !important; pointer-events: none !important;
   z-index: 40 !important;
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster > * { pointer-events: auto !important; }
 
-/* 공통 원형 · 웜크림 1톤 (v122 4버튼 톤 유지) */
+/* 공통 원형 · 웜크림 1톤 */
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster :is(#btnAttack,#btnSkill,#btnSkill2,#btnSkill3,#btnUlt,#btnDodge,#btnJump) {
   position: absolute !important;
   left: auto !important; top: auto !important;
   margin: 0 !important; padding: 0 !important; box-sizing: border-box !important;
-  background: rgba(255, 250, 240, .90) !important; background-image: none !important;
+  background: rgba(255, 250, 240, .92) !important; background-image: none !important;
   border: 0 !important; outline: 0 !important; border-radius: 50% !important;
-  box-shadow: 0 2px 6px rgba(20, 40, 40, .20) !important;
+  box-shadow: 0 2px 6px rgba(20, 40, 40, .22) !important;
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   color: #0F766E !important; filter: none !important; animation: none !important;
-  overflow: visible !important;
-  z-index: 1 !important;
+  overflow: visible !important; z-index: 1 !important;
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster :is(#btnAttack,#btnSkill,#btnSkill2,#btnSkill3,#btnUlt,#btnDodge,#btnJump):active { transform: scale(.94) !important; }
-/* ::before 아이콘 — 지름의 62% 정중앙 (게이트 60~66% · 중심 오차 0) */
+/* ::before 아이콘 — 치비/게임 PNG 정중앙 (버튼 지름의 62~65%) */
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster :is(#btnAttack,#btnSkill,#btnSkill2,#btnSkill3,#btnUlt,#btnDodge,#btnJump)::before {
   content: '' !important; position: absolute !important; left: 50% !important; top: 50% !important;
   transform: translate(-50%, -50%) !important;
-  display: block !important; pointer-events: none !important;
+  display: block !important; pointer-events: none !important; z-index: 2 !important;
   background-position: center !important; background-size: contain !important; background-repeat: no-repeat !important;
-  background-color: transparent !important; filter: none !important;
+  background-color: transparent !important; filter: drop-shadow(0 1px 1px rgba(20, 40, 40, .22)) !important;
 }
-/* 주 평타 84 — 우하단 (right 8 · bottom 12) */
+/* 위치·크기 — 화면 우하단(right/bottom) 기준 px
+   공격 64 (38,100) · 회피 42 (46,32) · 점프 42 (6,185) · 함성 40 (58,200) · 돌진 40 (108,178) · 강타 44 (132,128) · 심판 46 (70,245) */
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack {
-  right: 8px !important; bottom: 12px !important; width: 84px !important; height: 84px !important;
+  right: 38px !important; bottom: 100px !important; width: 64px !important; height: 64px !important;
 }
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack::before { width: 52px !important; height: 52px !important; }
-/* ① 주 스킬 58 — 평타 바로 위 (right 35 · bottom 105) */
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill {
-  right: 35px !important; bottom: 105px !important; width: 58px !important; height: 58px !important;
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack[data-art]::before {
+  width: 41px !important; height: 41px !important;
+  background-image: var(--v134-attack-icon, url('assets/icons/chibi/128/sword.png?v=146')) !important;
+  background-size: contain !important;
 }
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill::before {
-  width: 36px !important; height: 36px !important;
-  background-image: var(--v143-ico, var(--v125-skill-icon, url('assets/icons/chibi/128/kite_shield.png?v=145'))) !important;
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnDodge {
+  right: 46px !important; bottom: 32px !important; width: 42px !important; height: 42px !important;
 }
-/* ② 보조 스킬 50 — ① 왼쪽 (right 107 · bottom 109) */
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill2 {
-  right: 107px !important; bottom: 109px !important; width: 50px !important; height: 50px !important;
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnDodge[data-art]::before {
+  width: 27px !important; height: 27px !important;
+  background-image: url('assets/icons/chibi/128/armored_boots.png?v=146') !important;
+  background-size: contain !important;
 }
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill2::before {
-  width: 31px !important; height: 31px !important;
-  background-image: var(--v143-ico, url('assets/icons/chibi/128/bolt_energy.png?v=145')) !important;
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump {
+  right: 6px !important; bottom: 185px !important; width: 42px !important; height: 42px !important;
 }
-/* ③ 보조 스킬 50 — ② 왼쪽 위 (right 153 · bottom 167) */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump[data-art]::before {
+  width: 27px !important; height: 27px !important;
+  background-image: url('assets/icons/chibi/128/jump_spring.png?v=146') !important;
+  background-size: contain !important;
+}
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill3 {
-  right: 153px !important; bottom: 167px !important; width: 50px !important; height: 50px !important;
+  right: 58px !important; bottom: 200px !important; width: 40px !important; height: 40px !important;
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill3::before {
-  width: 31px !important; height: 31px !important;
-  background-image: var(--v143-ico, url('assets/icons/chibi/128/sparkle_pop.png?v=145')) !important;
+  width: 26px !important; height: 26px !important;
+  background-image: var(--v143-ico, url('assets/icons/chibi/128/sparkle_pop.png?v=146')) !important;
 }
-/* 궁극기 62 — ①② 위 (right 85 · bottom 163) */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill2 {
+  right: 108px !important; bottom: 178px !important; width: 40px !important; height: 40px !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill2::before {
+  width: 26px !important; height: 26px !important;
+  background-image: var(--v143-ico, url('assets/icons/chibi/128/bolt_energy.png?v=146')) !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill {
+  right: 132px !important; bottom: 128px !important; width: 44px !important; height: 44px !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill[data-art]::before {
+  width: 28px !important; height: 28px !important;
+  background-image: var(--v143-ico, var(--v125-skill-icon, url('assets/icons/chibi/128/kite_shield.png?v=146'))) !important;
+  background-size: contain !important;
+}
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt {
-  right: 85px !important; bottom: 163px !important; width: 62px !important; height: 62px !important;
+  right: 70px !important; bottom: 245px !important; width: 46px !important; height: 46px !important;
+  background: #FFF6E2 !important;
+  box-shadow: 0 2px 6px rgba(20, 40, 40, .22), 0 0 0 2px rgba(232, 163, 23, .92) !important;
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt::before {
-  width: 38px !important; height: 38px !important;
-  background-image: var(--v143-ico, url('assets/icons/chibi/128/holy_hammer.png?v=145')) !important;
+  width: 30px !important; height: 30px !important;
+  background-image: var(--v143-ico, url('assets/icons/chibi/128/holy_hammer.png?v=146')) !important;
 }
-/* 회피 50 — 평타 위 오른쪽 (right 21 · bottom 171) */
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnDodge {
-  right: 21px !important; bottom: 171px !important; width: 50px !important; height: 50px !important;
-}
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnDodge::before { width: 31px !important; height: 31px !important; }
-/* 점프 48 — 엄지 호 안쪽 ③ 바로 위 (right 160 · bottom 224 · ③ 과 7px 여유) — #43931 중앙 부양 제거 */
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump {
-  right: 160px !important; bottom: 224px !important; width: 48px !important; height: 48px !important;
-}
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump::before { width: 30px !important; height: 30px !important; }
 
-/* 쿨타임 · MP 딤 · 비용 pill */
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster :is(#btnSkill2,#btnSkill3,#btnUlt):not(.ready)::after {
+/* 쿨타임 · MP 부족 — 아이콘 ::before dim (v144 실루엣 규칙 대체) · 쿨 숫자는 아이콘 위 */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill:not(.ready)::before { opacity: .5 !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill.lowmp::before { opacity: .38 !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster :is(#btnSkill2,#btnSkill3):not(.ready)::before { opacity: .45 !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster :is(#btnSkill2,#btnSkill3).lowmp::before { opacity: .36 !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt:not(.ready)::before { opacity: .5 !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt.lowmp::before { opacity: .38 !important; }
+/* 보조 스킬 쿨 부채꼴 (::after) */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster :is(#btnSkill2,#btnSkill3):not(.ready)::after {
   content: "" !important; position: absolute !important; inset: 0 !important; border-radius: 50% !important;
   background: conic-gradient(rgba(10, 16, 24, .55) var(--gds-cd, 0%), rgba(10, 16, 24, .12) 0) !important;
-  pointer-events: none !important; z-index: 1 !important;
+  pointer-events: none !important; z-index: 3 !important;
 }
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster :is(#btnSkill2,#btnSkill3):not(.ready)::before { opacity: .55 !important; }
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster :is(#btnSkill2,#btnSkill3).lowmp::before { opacity: .38 !important; filter: grayscale(.45) !important; }
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster :is(#btnSkill2,#btnSkill3).ready { box-shadow: 0 2px 6px rgba(20, 40, 40, .20), inset 0 0 0 2px rgba(15, 118, 110, .38) !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster :is(#btnSkill2,#btnSkill3).ready {
+  box-shadow: 0 2px 6px rgba(20, 40, 40, .20), inset 0 0 0 2px rgba(15, 118, 110, .34) !important;
+}
 /* 궁극기 — MP 가득(ready) 이면 금빛 회전광, 부족하면 dim */
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt:not(.ready)::before { opacity: .5 !important; }
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt.lowmp::before { opacity: .38 !important; filter: grayscale(.45) !important; }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt.ready {
   box-shadow: 0 2px 6px rgba(20, 40, 40, .20), 0 0 0 2px rgba(255, 176, 32, .95), 0 0 12px rgba(255, 176, 32, .6) !important;
 }
@@ -298,35 +315,48 @@ html body #hud #actionCluster #btnUlt .v143-ult-ring {
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.2px), #000 calc(100% - 2.8px)) !important;
   mask: radial-gradient(farthest-side, transparent calc(100% - 3.2px), #000 calc(100% - 2.8px)) !important;
 }
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster :is(#btnSkill2,#btnSkill3,#btnUlt) .gds-combat-count:not(:empty) {
-  display: grid !important; place-items: center !important; position: absolute !important; inset: 0 !important; z-index: 2 !important;
-  color: #FAF8F4 !important; font-size: 14px !important; font-weight: 900 !important; line-height: 1 !important;
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster :is(#btnSkill,#btnSkill2,#btnSkill3,#btnUlt) .gds-combat-count:not(:empty) {
+  display: grid !important; place-items: center !important; position: absolute !important; inset: 0 !important; z-index: 4 !important;
+  color: #FAF8F4 !important; font-size: 13px !important; font-weight: 900 !important; line-height: 1 !important;
   text-shadow: 0 1px 2px rgba(6, 20, 26, .9) !important; pointer-events: none !important;
 }
-/* 비용 pill (② ③ · ULT) — 버튼 하단 중앙, aria-hidden 장식 */
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v143-cost {
-  position: absolute !important; left: 50% !important; bottom: 2px !important; transform: translateX(-50%) !important; z-index: 3 !important;
+/* 비용 캡슐 (MP · ULT) — 원 하단 가장자리 초소형 1개만 (상단 이름 pill 없음) */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v143-cost,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #skillMpCost {
+  position: absolute !important; left: 50% !important; bottom: 1px !important; transform: translateX(-50%) !important; z-index: 4 !important;
   display: inline-flex !important; align-items: center !important; justify-content: center !important;
   height: 11px !important; min-height: 11px !important; padding: 0 4px !important; margin: 0 !important; box-sizing: border-box !important;
-  border-radius: 999px !important; background: rgba(252, 250, 247, .95) !important; color: #1B6FAF !important;
-  font-family: 'Jalnan', 'yg-jalnan', sans-serif !important; font-size: 7.5px !important; font-weight: 900 !important; line-height: 1.4 !important;
+  border-radius: 999px !important; background: rgba(252, 250, 247, .96) !important; color: #1B6FAF !important;
+  font-family: 'Jalnan', 'yg-jalnan', '여기어때 잘난체', sans-serif !important; font-size: 7.5px !important; font-weight: 900 !important; line-height: 1.25 !important;
   letter-spacing: 0 !important; white-space: nowrap !important; pointer-events: none !important;
-  box-shadow: 0 1px 3px rgba(15, 60, 55, .22) !important; text-shadow: none !important;
+  box-shadow: 0 1px 2px rgba(15, 60, 55, .22) !important; text-shadow: none !important;
 }
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v143-cost.short { background: #FFE3E0 !important; color: #C0392B !important; }
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #ultTag { color: #8A5A00 !important; background: rgba(255, 238, 204, .96) !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v143-cost.short,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #skillMpCost.short { background: #FFE3E0 !important; color: #C0392B !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #ultTag { color: #8A5A00 !important; background: rgba(255, 238, 204, .97) !important; }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #ultTag.short { background: #ECE6DA !important; color: #7C7466 !important; }
+/* 하단 초소형 라벨 — 공격·점프·회피 (v109 필드 숨김을 덮어씀 · 버튼 사각형 안쪽) */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster :is(#btnAttack,#btnJump,#btnDodge) .act-tag {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  position: absolute !important; left: 50% !important; top: auto !important; bottom: 1px !important;
+  transform: translateX(-50%) !important; z-index: 4 !important;
+  height: 11px !important; min-height: 11px !important; padding: 0 5px !important; margin: 0 !important; box-sizing: border-box !important;
+  border-radius: 999px !important; background: #0F766E !important; color: #FFF9EF !important; border: 0 !important; box-shadow: none !important;
+  font-family: 'Jalnan', 'yg-jalnan', '여기어때 잘난체', sans-serif !important; font-size: 8px !important; font-weight: 900 !important; line-height: 1.25 !important;
+  letter-spacing: -.1px !important; white-space: nowrap !important; word-break: keep-all !important; text-shadow: none !important; pointer-events: none !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill .act-tag { display: none !important; }
 
-/* 왼손 반전(hand-swap) — 클러스터를 왼쪽 아래로 거울 이동 */
+/* 왼손 반전(hand-swap) — 오른쪽 기준 좌표를 왼쪽으로 그대로 거울 이동 */
 html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster { right: auto !important; left: 0 !important; }
 html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster :is(#btnAttack,#btnSkill,#btnSkill2,#btnSkill3,#btnUlt,#btnDodge,#btnJump) { right: auto !important; }
-html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack { left: 8px !important; }
-html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill { left: 35px !important; }
-html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill2 { left: 107px !important; }
-html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill3 { left: 153px !important; }
-html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt { left: 85px !important; }
-html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnDodge { left: 21px !important; }
-html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump { left: 160px !important; }
+html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack { left: 38px !important; }
+html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill { left: 132px !important; }
+html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill2 { left: 108px !important; }
+html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill3 { left: 58px !important; }
+html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt { left: 70px !important; }
+html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnDodge { left: 46px !important; }
+html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump { left: 6px !important; }
 html body.hand-swap:is(.mode-field,.mode-dungeon) #v105Quick { left: 12px !important; }
 
 /* ---------------------------------------------------------------- ④ 궁극기 시네마틱 (aria-hidden 장식) */

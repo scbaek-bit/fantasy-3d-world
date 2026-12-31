@@ -30,10 +30,18 @@ Object.keys(TABLE).forEach(id => {
 
 W.MON_TABLE = TABLE;
 W.MON_ANIM = ANIM;
-W.monMeta = function(id){ return META[id] || null; };
+/* v146(#65537): 영구 제외 몬스터 — "이상하게 생긴 검정색 둥근 캐릭터 아예 전 게임에서 안 나오게"(blob/ninja = 닌자 블롭).
+   · 모든 로스터(러시 정찰 · 몬스터 웨이브 로그 · 던전 도적 · 필드 rogue · 펫 원숭이)는 MON_SUB 를 거쳐 대체 몬스터(미니 에일리언)로 바뀐다
+   · 로드 목록(META 키)과 펫 별칭에서도 빼 버려 GLB 자체를 요청·사용하지 않는다(영구 제외) */
+const MON_BANNED = { 'blob/ninja': 1 };
+const MON_SUB = { 'blob/ninja': 'blob/alien' };
+function monSub(id){ return (id && MON_SUB[id]) ? MON_SUB[id] : id; }
+Object.keys(MON_BANNED).forEach(id => { delete META[id]; });
+W.MON_BANNED = MON_BANNED; W.MON_SUB = MON_SUB; W.monSub = monSub;
+W.monMeta = function(id){ return META[monSub(id)] || null; };
 W.monIds = function(){ return Object.keys(META); };
-W.monName = function(id){ return (META[id] && META[id].ko) || id; };
-W.monPath = function(id){ return 'assets/models/monsters/' + id + '_lite.glb'; };
+W.monName = function(id){ var _m = META[monSub(id)]; return (_m && _m.ko) || monSub(id); };
+W.monPath = function(id){ return 'assets/models/monsters/' + monSub(id) + '_lite.glb'; };
 
 /* 모든 몬스터 lite GLB 로드 작업을 W.loadAll jobs 에 추가 */
 W.monLoadJobs = function(loader, jobs){
@@ -60,6 +68,7 @@ W.monAliasPets = function(){
 
 /* 공통 몬스터 클론 — 몹 · 보스 · 레이드 · 카페 손님 · 가이드 요정 */
 W.monClone = function(id, opt){
+  id = monSub(id); /* v146(#65537): 영구 제외 몬스터는 대체 몬스터로 */
   opt = opt || {};
   const meta = META[id]; const g = W.ASSETS && W.ASSETS.mon && W.ASSETS.mon[id];
   if (!meta || !g || !g.scene) return null;

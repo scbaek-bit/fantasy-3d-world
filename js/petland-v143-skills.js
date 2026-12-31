@@ -1,4 +1,4 @@
-/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=145 — 병렬 C: 다중 액티브 스킬 3슬롯 + 궁극기 + 12클래스 고유 3D 모션
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=146 — 병렬 C: 다중 액티브 스킬 3슬롯 + 궁극기 + 12클래스 고유 3D 모션
    ────────────────────────────────────────────────────────────────────────────────
    ① 액티브 스킬 슬롯 3개(①②③) + 궁극기(ULT) — 12클래스 전부
       · 저장: D.game.hero.skills = ['sig','dash','nova'] (additive · 로드 시 기본값 보충)
@@ -22,7 +22,7 @@ window.CPL = window.CPL || {};
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const CHIBI = 'assets/icons/chibi/128/';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const VER = '?v=145';
+  const VER = '?v=146';
 
   /* ================================================================ 0) 수치 규칙
      sig 피해 = 기존 유지(hero.js starterFieldAction 3.84×) · dash/nova 2.2× · volley 1.5××3 · heal 20%+넉백 · ULT 8.0× + 범위 5.5m */
@@ -53,19 +53,8 @@ window.CPL = window.CPL || {};
     cleric:      { sig: 'star_gold',     volley: 'sparkle_pop', heal: 'heart_hp',      ult: 'spell_tome' }     /* 천상의 축복 · 축복의 빛 · 치유의 기도 · 대축복 */
   };
 
-  /* v144(#64537): 우하단 액션 버튼 7종 = 깔끔한 인라인 SVG 액션 실루엣(원신·브롤·디아블로 이모탈식) — 스킬 6타입 공통 매핑 */
-  /* v144(#64537): 액션 실루엣 — FILL 전용(속성 stroke 없음 · v109 CSS 가 버튼 svg 에 stroke 를 강제하므로 style-v144 가 stroke:none) */
-  const SIL = {
-    attack: '<path d="M44 4 22.5 32.5 15.5 25.5Z"/><path d="M27 33.7 23.7 37 11 24.3 14.3 21Z"/><path d="M18.2 35.2 14.6 31.6 6.6 39.6 10.2 43.2Z"/><circle cx="8.2" cy="41.6" r="2.6"/><circle cx="16.6" cy="33.2" r="2.6"/>',
-    jump: '<path d="M33 3.6 45 15.6H38.3V29H27.7V15.6H21Z"/><circle cx="15.8" cy="25.2" r="6"/><path d="M8.4 34.4c0-3.6 3.4-4.6 7.6-4.6s7.6 1 7.6 4.6v4.2c0 2.2-1.4 3.4-3.6 3.4H12c-2.2 0-3.6-1.2-3.6-3.4Z"/><path d="M10.8 42.4 7.2 46.8h6zM21.2 42.4l3.6 4.4h-6z"/><ellipse cx="15.6" cy="46.6" rx="10.6" ry="1.4" opacity=".32"/>',
-    dodge: '<rect x="1.5" y="13.2" width="13" height="3.9" rx="1.95"/><rect x="6" y="22" width="11" height="3.9" rx="1.95"/><rect x="1.5" y="30.8" width="13" height="3.9" rx="1.95"/><circle cx="30.4" cy="24" r="11.4"/><path fill="#FFF9EF" d="M22.6 28.6C25.2 19.4 34.4 17.4 39.6 23.6 36.2 20.4 27.6 21.4 25.4 29.2Z"/><path fill="#FFF9EF" d="M25.4 20.2C27.8 17.6 32.4 17.4 35.2 20.0 32.8 18.6 28.8 18.8 26.8 21.4Z" opacity=".9"/>',
-    dash: '<rect x="1.5" y="14" width="10" height="4" rx="2"/><rect x="5" y="22" width="8" height="4" rx="2"/><rect x="1.5" y="30" width="10" height="4" rx="2"/><rect x="14" y="13.05" width="20.5" height="7.4" rx="3.7" transform="rotate(45 24.25 16.75)"/><rect x="14" y="27.55" width="20.5" height="7.4" rx="3.7" transform="rotate(-45 24.25 31.25)"/><rect x="27" y="13.05" width="20.5" height="7.4" rx="3.7" transform="rotate(45 37.25 16.75)"/><rect x="27" y="27.55" width="20.5" height="7.4" rx="3.7" transform="rotate(-45 37.25 31.25)"/>',
-    sig: '<path d="M24 10 39 15.4V24.6C39 33.4 32.6 39.2 24 43 15.4 39.2 9 33.4 9 24.6V15.4Z"/><path fill="#FFF9EF" d="M21.4 17.6h5.2v5h5v5.2h-5v6h-5.2v-6h-5v-5.2h5z"/><rect x="22.3" y="1.4" width="3.4" height="6.4" rx="1.7"/><rect x="12.6" y="3" width="5.6" height="3.2" rx="1.6" transform="rotate(45 15.4 4.6)"/><rect x="29.8" y="3" width="5.6" height="3.2" rx="1.6" transform="rotate(-45 32.6 4.6)"/>',
-    nova: '<path d="M13 15.4a8.6 8.6 0 1 0 0 17.2 8.6 8.6 0 0 0 0-17.2Zm0 8.6 10.8-5.2a11.4 11.4 0 0 1 0 10.4Z" fill-rule="evenodd"/><circle cx="12.4" cy="19.4" r="1.7" fill="#FFF9EF"/><path d="M27.9 15.6A15.4 15.4 0 0 1 27.9 32.4L24.5 30.2A11.4 11.4 0 0 0 24.5 17.8Z"/><path d="M33.3 8.5A23 23 0 0 1 33.3 39.5L30.3 36.8A19 19 0 0 0 30.3 11.2Z"/><path d="M39.6 2.8A30.6 30.6 0 0 1 39.6 45.2L36.8 42.4A26.6 26.6 0 0 0 36.8 5.6Z"/>',
-    volley: '<rect x="0.8" y="9.8" width="29.4" height="4.4" rx="2.2"/><path d="M23 4.4 33.6 12 23 19.6Z"/><rect x="6.8" y="21.8" width="29.4" height="4.4" rx="2.2"/><path d="M29 16.4 39.6 24 29 31.6Z"/><rect x="0.8" y="33.8" width="29.4" height="4.4" rx="2.2"/><path d="M23 28.4 33.6 36 23 43.6Z"/>',
-    heal: '<path d="M24 42.6C10.4 33 4.2 24.8 4.2 16.8 4.2 9.6 9.4 5.4 15.2 5.4c3.8 0 6.8 1.8 8.8 5.2 2-3.4 5-5.2 8.8-5.2 5.8 0 11 4.2 11 11.4 0 8-6.2 16.2-19.8 25.8Z"/><path fill="#FFF9EF" d="M21.4 14.4h5.2v6h6v5.2h-6v6h-5.2v-6h-6v-5.2h6z"/>',
-    ult: '<rect x="21.4" y="1.2" width="5.2" height="8" rx="2"/><rect x="10.4" y="8" width="27.2" height="5.4" rx="2.7"/><path d="M19.2 15.2h9.6v14.4L24 45 19.2 29.6Z"/><rect x="3.9" y="17" width="3.4" height="24" rx="1.7"/><rect x="40.7" y="17" width="3.4" height="24" rx="1.7"/><rect x="2.2" y="8.8" width="4.4" height="2.9" rx="1.45" transform="rotate(45 4.4 10.25)"/><rect x="5.4" y="8.8" width="4.4" height="2.9" rx="1.45" transform="rotate(-45 7.6 10.25)"/><rect x="37.8" y="8.8" width="4.4" height="2.9" rx="1.45" transform="rotate(45 40 10.25)"/><rect x="41" y="8.8" width="4.4" height="2.9" rx="1.45" transform="rotate(-45 43.2 10.25)"/>'
-  };
+  /* v146(#65295·#65316·#65343): v144 인라인 SVG 실루엣 폐기 — v143 치비/게임 PNG 아이콘(::before)과 엄지 원호 다이얼로 롤백.
+     아이콘은 CSS 변수 --v143-ico(① ~ ⑦) · --v134-attack-icon(공격) · --v125-skill-icon(①) 가 그대로 담당한다. */
   const KIND_SHORT = { sig: '강타', dash: '돌진', nova: '함성', volley: '연사', heal: '치유', ult: '심판' };
 
   /* ================================================================ 1) 12클래스 × 스킬 세트 (모션 = 보유 KayKit 클립만) */
@@ -417,17 +406,10 @@ window.CPL = window.CPL || {};
 
   /* ================================================================ 6) HUD 동기화 */
   const HUD = [
-    { btn: 'btnSkill', cd: 'skillCdTxt', cost: 'skillMpCost', name: 'skillName', sil: 'skillSil', slot: 0 },
-    { btn: 'btnSkill2', cd: 'skillCdTxt2', cost: 'skillMpCost2', name: 'skillName2', sil: 'skillSil2', slot: 1 },
-    { btn: 'btnSkill3', cd: 'skillCdTxt3', cost: 'skillMpCost3', name: 'skillName3', sil: 'skillSil3', slot: 2 }
+    { btn: 'btnSkill', cd: 'skillCdTxt', cost: 'skillMpCost', slot: 0 },
+    { btn: 'btnSkill2', cd: 'skillCdTxt2', cost: 'skillMpCost2', slot: 1 },
+    { btn: 'btnSkill3', cd: 'skillCdTxt3', cost: 'skillMpCost3', slot: 2 }
   ];
-  /* v144: 버튼 실루엣은 스킬 타입(kind) 1:1 — sig 방패 강타 · dash 질주 화살 · nova 함성 파동 · volley 화살 세례 · heal 회복 · ult 심판 대검 */
-  function setSil(el, kind, btn) {
-    try {
-      if (el && el.getAttribute && btn && btn.getAttribute('data-sil') !== kind) { el.innerHTML = SIL[kind] || SIL.sig; }
-      if (btn && btn.setAttribute && kind && btn.getAttribute('data-sil') !== kind) btn.setAttribute('data-sil', kind);
-    } catch (e) {}
-  }
   function setTxt(el, v) { if (el && el.textContent !== v) el.textContent = v; }
   function setVar(el, k, v) { try { if (el && el.style && el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v); } catch (e) {} }
   function toggle(el, c, on) { try { if (el && el.classList.contains(c) !== !!on) el.classList.toggle(c, !!on); } catch (e) {} }
@@ -442,8 +424,6 @@ window.CPL = window.CPL || {};
         const label = def.ko + ' · 길게 눌러 스킬 편성';
         if (btn.getAttribute('aria-label') !== label) { btn.setAttribute('aria-label', label); btn.title = def.ko; }
         setVar(btn, '--v143-ico', 'url("' + CHIBI + def.icon + '.png' + VER + '")');
-        setTxt(document.getElementById(cfg.name), def.short);
-        setSil(document.getElementById(cfg.sil), def.kind, btn);
         const cd = (Fd && inField) ? cdOf(Fd, cfg.slot) : 0;
         const ready = cd <= 0;
         const mpOk = mp >= def.mp - 1e-6;
@@ -462,8 +442,6 @@ window.CPL = window.CPL || {};
         const ulabel = ud.ko + ' · 궁극기 (MP 가득 시 발동)';
         if (ub.getAttribute('aria-label') !== ulabel) { ub.setAttribute('aria-label', ulabel); ub.title = ud.ko; }
         setVar(ub, '--v143-ico', 'url("' + CHIBI + ud.icon + '.png' + VER + '")');
-        setTxt(document.getElementById('ultName'), ud.short);
-        setSil(document.getElementById('ultSil'), 'ult', ub);
         const ucd = (Fd && inField) ? ultCdOf(Fd) : 0;
         const charged = mp >= ud.mp - 1e-6;
         const uReady = ucd <= 0 && charged;

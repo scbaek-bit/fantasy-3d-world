@@ -1,8 +1,11 @@
 /* ============================================================================
-   🖼️ 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=145 — style-v145-loading.css (마지막 로드)
+   🖼️ 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=146 — style-v145-loading.css (마지막 로드)
    병렬 3 — 로딩 화면 전면 리뉴얼: 햇살 왕국·펫 일러스트 + 정중앙 로딩 바
+   v146 병렬 7 (#65425 · #65447) — 무왜곡 원본 배경 비율 복구 + 딥틸/골드 전체화면 버튼
    ----------------------------------------------------------------------------
-   ① 풀블리드 일러스트 배경 — assets/ui/loading-bg-v145.webp (720×1280, 9:16)
+   ① 풀블리드 일러스트 배경 — assets/ui/loading-bg-v145.webp (672×1454, 원본 비율 100%)
+      · v145 의 720×1280 억지 리사이즈(18% 가로 눌림) → 사용자 원본 672×1454 무손실로 교체
+      · background-size: cover · position: center — 화면 비율에 맞춰 잘라 보일 뿐 절대 찌그러지지 않음
       · 기존 v109 평면 시트 + 20% 흐린 아트(opacity .20) 덮어쓰기 제거 → 선명 100%
       · 딥틸 #0b2026 + 골드 : D · 클린 엠블럼 톤
    ② 로딩 카드 = 화면 정중앙 (left 50% / top 50% / translate(-50%, -50%))
@@ -34,6 +37,9 @@ html body #loading .gds-loading-art {
   opacity: 1 !important;
   filter: none !important;
   background: #0b2026 url("assets/ui/loading-bg-v145.webp") center center / cover no-repeat !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
   pointer-events: none !important;
 }
 /* 배경 위 얇은 딥틸 비네트 — 카드 가독성만 살짝 (허연 발광 0) */
@@ -53,6 +59,41 @@ html body #loading #loadFullscreen.gds-load-full {
   top: max(48px, calc(env(safe-area-inset-top, 0px) + 18px)) !important;
   right: calc(14px + env(safe-area-inset-right, 0px)) !important;
   z-index: 3 !important;
+}
+/* v146(#65447): 로딩 전체화면 버튼 — 타이틀과 동일한 딥틸 유리 + 얇은 골드 림 #E5BE66 + 크림/골드 아이콘 #FFE7A3 */
+html body #loading #loadFullscreen.gds-full-btn {
+  box-sizing: border-box !important;
+  background: rgba(10, 56, 62, 0.88) !important;
+  background-image: none !important;
+  border: 1.5px solid #E5BE66 !important;
+  border-radius: 16px !important;
+  color: #FFE7A3 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 231, 163, .22), 0 3px 0 rgba(6, 32, 37, .85), 0 6px 14px rgba(3, 14, 20, .38) !important;
+  -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important;
+  transition: transform .1s ease, background .15s ease, border-color .15s ease !important;
+}
+html body #loading #loadFullscreen.gds-full-btn:hover,
+html body #loading #loadFullscreen.gds-full-btn:focus-visible {
+  background: rgba(15, 75, 83, 0.94) !important; border-color: #F5D17A !important;
+}
+html body #loading #loadFullscreen.gds-full-btn:active {
+  transform: translateY(2px) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 231, 163, .18), 0 1px 0 rgba(6, 32, 37, .85), 0 2px 6px rgba(3, 14, 20, .34) !important;
+}
+/* 전체화면 아이콘 — 살구색 클레이 PNG 대신 크림골드 라인 SVG (펼침 ↗↙ · 18px)
+   v146 전체화면 라인 SVG 트랙과 합쳤을 때는 인라인 SVG(:has(svg))만 보이도록 배경을 끈다 */
+html body #loading #loadFullscreen.gds-full-btn .gds-full-icon {
+  width: 18px !important; height: 18px !important; flex: none !important;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFE7A3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='15 3 21 3 21 9'/%3E%3Cpolyline points='9 21 3 21 3 15'/%3E%3Cline x1='21' y1='3' x2='14' y2='10'/%3E%3Cline x1='3' y1='21' x2='10' y2='14'/%3E%3C/svg%3E") center / contain no-repeat !important;
+  background-color: transparent !important;
+  filter: drop-shadow(0 1px 1px rgba(3, 14, 20, .55)) !important;
+}
+html body #loading #loadFullscreen.gds-full-btn .gds-full-icon:has(svg) {
+  background: none !important; filter: none !important;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+}
+html body #loading #loadFullscreen.gds-full-btn .gds-full-icon svg {
+  display: block !important; width: 18px !important; height: 18px !important; color: #FFE7A3 !important;
 }
 
 /* ================================================================ ② 정중앙 로딩 카드 */

@@ -291,10 +291,10 @@ console.log('\n[6] 급부스트 회피 — 천적이 코앞이면 짧게 가속�
   g.step(1);
   const r1 = dbg.rival(0); const st1 = g.state();
   ok('천적이 fleeR 안 → evadeT 발동 · evades +1 · tKind=flee', r1.evadeT > 0 && r1.evadeT <= 1.5 && st1.human.evades === 1 && r1.tKind === 'flee', { evadeT: r1.evadeT, evades: st1.human.evades, tKind: r1.tKind });
-  g.step(30);
+  g.step(45); /* v146: 시작 방향에 따라 U턴(40% 속도)이 걸리면 0.5초로는 아직 가속 중 — 0.75초(+45프레임) 안에 급가속을 확인 */
   const r2 = dbg.rival(0);
-  ok('0.5초 뒤 속도 급가속(> 110px/s · 유유자적 기본 ≈92)', r2.speed > 110, { speed: r2.speed, evadeT: r2.evadeT });
-  g.step(120);
+  ok('0.75초 안에 속도 급가속(> 110px/s · 유유자적 기본 ≈92)', r2.speed > 110, { speed: r2.speed, evadeT: r2.evadeT });
+  g.step(105);
   const r3 = dbg.rival(0); const st3 = g.state();
   ok('2.5초 뒤 회피 종료·쿨다운 유지(재발동 0) · 거리 벌어짐(> 260)', r3.evadeT === 0 && r3.evadeCd > 0 && st3.human.evades === 1 && Math.hypot(r3.x - 9000, r3.y - 5250) > 260, { evadeT: r3.evadeT, evadeCd: r3.evadeCd, dist: +Math.hypot(r3.x - 9000, r3.y - 5250).toFixed(1), evades: st3.human.evades });
 }

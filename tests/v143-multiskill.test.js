@@ -128,34 +128,39 @@ console.log('\n=== [D] style-v143-multiskill.css — 하단 재정렬 · 겹침 
     /#v105Quick \.v105-qslot img \{\s*width: 26px !important; height: 26px !important;/.test(CSS) &&
     CSS.indexOf('overflow: visible !important; cursor: pointer !important; touch-action: manipulation !important;') >= 0);
   ok('퀵슬롯 위치 — left max(132px, 50% - 66px) · bottom 66px (v144: 하단 네비 안전 +10 · heroHud 바로 위 · 조이스틱 우측)', CSS.indexOf('left: max(132px, calc(50% - 66px)) !important;') >= 0 && CSS.indexOf('bottom: calc(env(safe-area-inset-bottom, 0px) + 66px + var(--v118-vvbot, 0px)) !important;') >= 0);
-  /* ② heroHud: 하단 중앙 카드 168×32 · bottom 6 · translateX(-50%) */
-  ok('heroHud 하단 중앙 카드 — fixed · left 50% translateX(-50%) · bottom max(32px, safe-area+26px)(v144 안전 상향) · 168×32 · padding 4px 8px · radius 16',
+  /* ② heroHud: v146 슬림 카드 148×26 · bottom max(30px, safe+24) (v143 기본 168×32 위에 v144 가 덮어씀) */
+  ok('heroHud 하단 중앙 카드 — fixed · left 50% translateX(-50%) · v146 슬림 148×26 · bottom max(30px, safe-area+24px) · padding 3px 6px · radius 13',
     CSS.indexOf('left: 50% !important; right: auto !important; top: auto !important;') >= 0 && CSS.indexOf('transform: translateX(-50%) !important;') >= 0 &&
-    CSS144.indexOf('bottom: max(32px, calc(env(safe-area-inset-bottom, 0px) + 26px)) !important;') >= 0 &&
-    CSS.indexOf('width: 168px !important; max-width: 168px !important; min-width: 168px !important;') >= 0 &&
-    CSS.indexOf('height: 32px !important; min-height: 32px !important; max-height: 32px !important;') >= 0 &&
-    CSS.indexOf('padding: 4px 8px !important; margin: 0 !important; box-sizing: border-box !important;') >= 0);
+    CSS144.indexOf('bottom: max(30px, calc(env(safe-area-inset-bottom, 0px) + 24px)) !important;') >= 0 &&
+    CSS144.indexOf('width: 148px !important; max-width: 148px !important; min-width: 148px !important;') >= 0 &&
+    CSS144.indexOf('height: 26px !important; min-height: 26px !important; max-height: 26px !important;') >= 0 &&
+    CSS144.indexOf('padding: 3px 6px !important;') >= 0 && CSS144.indexOf('border-radius: 13px !important;') >= 0);
   ok('heroHud HP/MP 2단 바 유지 — HP 5px · MP 3px · bars 9px gap 1 · HP 잔상 .32s · 25% 펄스(v142HpPulse)',
     CSS.indexOf('height: 5px !important;') >= 0 && CSS.indexOf('height: 3px !important;') >= 0 && CSS.indexOf('gap: 1px !important; width: 100% !important; height: 9px !important;') >= 0 && CSS.indexOf('transition: width .32s ease-out .05s;') >= 0 && CSS.indexOf('#heroHud.low-hp .hh-bars i.hh-hp { animation: v142HpPulse .78s ease-in-out infinite !important; }') >= 0);
-  /* ③ actionCluster 엄지 안쪽 호(v144) — CSS 실수치 파싱 → 390×844 / 360×640 겹침 0 검산 */
-  const ac = CSS144.match(/#hud #actionCluster \{\s*right: 0 !important; bottom: (\d+)px !important;\s*width: (\d+)px !important; height: (\d+)px !important;/);
-  ok('actionCluster 우하단 고정 240×300 · bottom 26 (v144: 하단 네비 안전 +14)', !!ac && +ac[1] === 26 && +ac[2] === 240 && +ac[3] === 300);
-  const btnRE = (id) => CSS144.match(new RegExp('#actionCluster #' + id + ' \\{ right: (\\d+)px !important; bottom: (\\d+)px !important; width: (\\d+)px !important; height: (\\d+)px !important;'));
-  const silRE = (id) => CSS144.match(new RegExp('#actionCluster #' + id + ' \\.v144-sil \\{ --v144-sil: (\\d+)px; \\}'));
+  /* ③ actionCluster v146 엄지 원호 다이얼 — CSS 실수치 파싱 → 390×844 / 360×640 겹침 0 검산 */
+  const ac = CSS144.match(/#hud #actionCluster \{\s*right: 0 !important; bottom: (\d+)(?:px)? !important;\s*width: (\d+)px !important; height: (\d+)px !important;/);
+  ok('actionCluster 우하단 고정 240×340 · bottom 0 (v146: 좌표 = 화면 우하단 모서리 기준)', !!ac && +ac[1] === 0 && +ac[2] === 240 && +ac[3] === 340);
+  const btnRE = (id) => CSS.match(new RegExp('#actionCluster #' + id + ' \\{\\s*right: (\\d+)px !important; bottom: (\\d+)px !important; width: (\\d+)px !important; height: (\\d+)px !important;'));
+  const silRE = (id) => CSS.match(new RegExp('#actionCluster #' + id + '(?:\\[data-art\\])?::before \\{\\s*width: (\\d+)px !important; height: (\\d+)px !important;'));
   const ids = ['btnAttack', 'btnSkill', 'btnSkill2', 'btnSkill3', 'btnUlt', 'btnDodge', 'btnJump'];
   const L = {}; let parseOK = true;
-  for (const id of ids) { const m = btnRE(id); const b = silRE(id); if (!m || !b) { parseOK = false; continue; } L[id] = { right: +m[1], bottom: +m[2], d: +m[3], h: +m[4], iw: +b[1], ih: +b[1] }; }
-  ok('7버튼 위치·크기·실루엣 SVG 크기 규칙 파싱 (v144 CSS)', parseOK, Object.keys(L).length);
-  ok('모든 버튼 정원(width == height) · 실루엣 정사각', Object.values(L).every((v) => v.d === v.h && v.iw === v.ih));
-  ok('실루엣 비율 60~66% 정중앙 (게이트 허용 59~67%) — 7버튼 전부', Object.keys(L).every((id) => { const r = L[id].iw / L[id].d; return r >= 0.60 && r <= 0.66; }), Object.keys(L).map((id) => id + ' ' + (L[id].iw / L[id].d * 100).toFixed(1) + '%'));
-  ok('v144: ::before 치비 PNG 폐기(content none) · 실루엣 SVG 50%/50% translate(-50%,-52%)', /#actionCluster :is\(#btnAttack,#btnSkill,#btnSkill2,#btnSkill3,#btnUlt,#btnDodge,#btnJump\)::before \{\s*content: none !important; display: none !important;/.test(CSS144) && CSS144.indexOf('.v144-sil {\n  position: absolute !important; left: 50% !important; top: 50% !important; transform: translate(-50%, -52%) !important;') >= 0);
+  for (const id of ids) { const m = btnRE(id); const b = silRE(id); if (!m || !b) { parseOK = false; continue; } L[id] = { right: +m[1], bottom: +m[2], d: +m[3], h: +m[4], iw: +b[1], ih: +b[2] }; }
+  ok('7버튼 위치·크기·치비 PNG ::before 크기 규칙 파싱 (v146 CSS)', parseOK, Object.keys(L).length);
+  ok('모든 버튼 정원(width == height) · 아이콘 박스 정사각', Object.values(L).every((v) => v.d === v.h && v.iw === v.ih));
+  ok('치비 PNG 아이콘 비율 60~66% 정중앙 (게이트 허용 59~67%) — 7버튼 전부', Object.keys(L).every((id) => { const r = L[id].iw / L[id].d; return r >= 0.60 && r <= 0.66; }), Object.keys(L).map((id) => id + ' ' + (L[id].iw / L[id].d * 100).toFixed(1) + '%'));
+  ok('v146: 인라인 SVG 실루엣 폐기 · 치비/게임 PNG ::before 복원 (content \'\' · translate(-50%,-50%) · contain)',
+    !/v144-sil|\.v144-name|id="skillSil|id="ultSil|id="dodgeSil|id="jumpSil|id="attackSil/.test(HTML) && !/v144-sil/.test(CSS144) &&
+    /#actionCluster :is\(#btnAttack,#btnSkill,#btnSkill2,#btnSkill3,#btnUlt,#btnDodge,#btnJump\)::before \{\s*content: '' !important; position: absolute !important; left: 50% !important; top: 50% !important;\s*transform: translate\(-50%, -50%\) !important;/.test(CSS) &&
+    CSS.indexOf("background-image: var(--v134-attack-icon, url('assets/icons/chibi/128/sword.png?v=146')) !important;") >= 0 &&
+    CSS.indexOf("assets/icons/chibi/128/armored_boots.png?v=146") >= 0 && CSS.indexOf("assets/icons/chibi/128/jump_spring.png?v=146") >= 0 &&
+    CSS.indexOf('var(--v143-ico, url(\'assets/icons/chibi/128/sparkle_pop.png?v=146\'))') >= 0 && CSS.indexOf('var(--v143-ico, var(--v125-skill-icon,') >= 0);
   ok('버튼 공통 overflow visible (충전 링 · 회전광이 잘리지 않게 — 게이트 clip 0)', /animation: none !important;\s*overflow: visible !important;\s*z-index: 1 !important;/.test(CSS));
-  /* 기하 검산 — CSS 에서 읽은 실수치로 직접 계산 (v144: 물약 bottom 66 · heroHud bottom 32 · 조이스틱 bottom 68) */
-  const acBot = +ac[1]; /* actionCluster bottom 오프셋 */
+  /* 기하 검산 — CSS 에서 읽은 실수치로 직접 계산 (v146: 물약 36px · bottom 60 / heroHud 148×26 · bottom 30 / 조이스틱 112) */
+  const acBot = +ac[1]; /* actionCluster bottom 오프셋 = 0 */
   const obst = (W, H) => ({
-    quick: { x1: 132, x2: 264, y1: H - 66 - 42, y2: H - 66 },
-    hero: { x1: (W - 168) / 2, x2: (W + 168) / 2, y1: H - 32 - 32, y2: H - 32 },
-    joy: { x1: 18, x2: 126, y1: H - 176, y2: H - 68 }
+    quick: { x1: Math.max(132, W / 2 - 57), x2: Math.max(132, W / 2 - 57) + 114, y1: H - 60 - 36, y2: H - 60 },
+    hero: { x1: (W - 148) / 2, x2: (W + 148) / 2, y1: H - 30 - 26, y2: H - 30 },
+    joy: { x1: 16, x2: 128, y1: H - 178, y2: H - 66 }
   });
   let geomOK = true; const gbad = [];
   for (const [W, H] of [[390, 844], [360, 640]]) {
@@ -185,12 +190,25 @@ console.log('\n=== [D] style-v143-multiskill.css — 하단 재정렬 · 겹침 
     }
   }
   ok('버튼 사이 최소 간격 ≥ 5px (손가락 오탭 방지)', minGap >= 5, +minGap.toFixed(1) + 'px ' + pair);
-  ok('평타 74 > 궁극기 54 > ① 50 > 회피·점프 46 > ②③ 44 크기 위계(슬림)', L.btnAttack.d > L.btnUlt.d && L.btnUlt.d > L.btnSkill.d && L.btnSkill.d > L.btnDodge.d && L.btnDodge.d === L.btnJump.d && L.btnJump.d > L.btnSkill2.d && L.btnSkill2.d === L.btnSkill3.d);
-  ok('엄지 안쪽 호: 회피(right 4·bottom 88)·점프(right 56·bottom 89)가 평타 바로 위 · 바깥 호: ULT(4·139) ①(67·142) ②(8·199) ③(62·199)',
-    L.btnDodge.right === 4 && L.btnDodge.bottom === 88 && L.btnJump.right === 56 && L.btnJump.bottom === 89 && L.btnUlt.right === 4 && L.btnUlt.bottom === 139 && L.btnSkill.right === 67 && L.btnSkill.bottom === 142 && L.btnSkill2.right === 8 && L.btnSkill2.bottom === 199 && L.btnSkill3.right === 62 && L.btnSkill3.bottom === 199);
-  ok('쿨 부채꼴(② ③ ULT not ready ::after) · MP 딤(::before opacity .38) · ULT ready 회전광(v143UltSpin 1.5s) · 충전 링(.v143-ult-ring)',
+  ok('v146 크기 위계(컴팩트) — 공격 64 > 심판 46 > 강타 44 > 회피·점프 42 > 돌진·함성 40', L.btnAttack.d > L.btnUlt.d && L.btnUlt.d > L.btnSkill.d && L.btnSkill.d > L.btnDodge.d && L.btnDodge.d === L.btnJump.d && L.btnJump.d > L.btnSkill2.d && L.btnSkill2.d === L.btnSkill3.d);
+  /* 엄지 원호 다이얼 — 공격 중심 앵커, 5버튼이 같은 반지름(R≈86~88) 원호 + ULT 바깥 위(≈138) */
+  const cen = (id, W, H) => ({ x: W - L[id].right - L[id].d / 2, y: H - L[id].bottom - L[id].d / 2 });
+  { const W = 390, H = 844; const A = cen('btnAttack', W, H); const R = {}; for (const id of ids) if (id !== 'btnAttack') R[id] = Math.hypot(cen(id, W, H).x - A.x, cen(id, W, H).y - A.y);
+    const ring = ['btnDodge', 'btnJump', 'btnSkill3', 'btnSkill2', 'btnSkill'];
+    ok('엄지 원호: 회피·점프·함성·돌진·강타 5버튼 반지름 R≈86~88 원호 (편차 ≤ 6px) · 심판 ULT 는 바깥 위(R≈138) 골드 강조',
+      ring.every((id) => Math.abs(R[id] - 86) <= 8) && R.btnUlt > R.btnSkill3 + 20 && R.btnUlt >= 130 && R.btnUlt <= 145,
+      Object.keys(R).map((id) => id + ' R' + R[id].toFixed(1)).join(' · '));
+    const ang = (id) => Math.atan2(A.y - cen(id, W, H).y, cen(id, W, H).x - A.x) * 180 / Math.PI;
+    const aD = ang('btnDodge'), aJ = ang('btnJump'), aN3 = ang('btnSkill3'), aN2 = ang('btnSkill2'), aN1 = ang('btnSkill');
+    ok('시계 방향 순서: 회피(아래 코너) → 점프(1시) → 함성(12시) → 돌진(10시반) → 강타(9시) · ULT 맨 위',
+      aD < -60 && aJ > 40 && aJ < 80 && aN3 > aJ && aN3 < 110 && aN2 > aN3 && aN2 < 150 && aN1 > aN2 && aN1 < 180 && ang('btnUlt') > 85 && ang('btnUlt') < 115,
+      [aD, aJ, aN3, aN2, aN1, ang('btnUlt')].map((v) => v.toFixed(0)).join('/'));
+    ok('평타 앵커 right 38 · bottom 100 / 회피 46·32 / 점프 6·185 / 함성 58·200 / 돌진 108·178 / 강타 132·128 / 심판 70·245',
+      L.btnAttack.right === 38 && L.btnAttack.bottom === 100 && L.btnDodge.right === 46 && L.btnDodge.bottom === 32 && L.btnJump.right === 6 && L.btnJump.bottom === 185 && L.btnSkill3.right === 58 && L.btnSkill3.bottom === 200 && L.btnSkill2.right === 108 && L.btnSkill2.bottom === 178 && L.btnSkill.right === 132 && L.btnSkill.bottom === 128 && L.btnUlt.right === 70 && L.btnUlt.bottom === 245);
+  }
+  ok('쿨 부채꼴(② ③ not ready ::after) · MP 딤(::before opacity) · ULT ready 회전광(v143UltSpin 1.5s) · 충전 링(.v143-ult-ring)',
     CSS.indexOf('conic-gradient(rgba(10, 16, 24, .55) var(--gds-cd, 0%), rgba(10, 16, 24, .12) 0) !important;') >= 0 &&
-    CSS.indexOf('#btnSkill2,#btnSkill3).lowmp::before { opacity: .38 !important;') >= 0 &&
+    CSS.indexOf('#btnSkill2,#btnSkill3).lowmp::before { opacity: .36 !important;') >= 0 &&
     CSS.indexOf('@keyframes v143UltSpin') >= 0 && CSS.indexOf('animation: v143UltSpin 1.5s linear infinite !important;') >= 0 &&
     CSS.indexOf('conic-gradient(#FFB020 var(--v143-charge, 0%), rgba(255, 255, 255, .42) 0) !important;') >= 0);
   ok('시네마틱 #v143UltFx — 기본 display none · z-index 25(HUD z30 뒤 · 월드 앞) · .on 시 상하 40px 바 · 비네트 · 이름 30px', CSS.indexOf('html body #v143UltFx { position: fixed !important; inset: 0 !important; pointer-events: none !important; z-index: 25 !important; display: none; }') >= 0 && CSS.indexOf('#v143UltFx.on .v143-cine.top { top: 0; height: 40px; opacity: .82; }') >= 0 && CSS.indexOf('#v143UltFx.on .v143-cine.bot { bottom: 0; height: 40px; opacity: .82; }') >= 0 && CSS.indexOf('#v143UltFx.on .v143-ult-vig { opacity: .9; }') >= 0);
