@@ -4,7 +4,7 @@
    신규 독립 모듈 — 기존 JS/CSS/index.html 무접촉. index.html 에 이 스크립트 1줄만 붙이면 끝난다.
 
    하는 일 (3가지)
-     ① 스타일 자동 주입   — <link id="v152LandscapeCss" rel="stylesheet" href="style-v152-landscape.css?v=157"> 를
+     ① 스타일 자동 주입   — <link id="v152LandscapeCss" rel="stylesheet" href="style-v152-landscape.css?v=158"> 를
                             <head> 끝에 1회만 추가한다(중복 주입 0 — id · data 속성 · 모듈 전역 플래그 3중 가드).
      ② html.is-landscape — (orientation: landscape) and (max-height: 560px) 일 때만 <html> 에 is-landscape 클래스 토글.
                             CSS 의 모든 규칙이 `@media (...) { html.is-landscape ... }` 이중 가드라 세로·데스크톱 영향 0.
@@ -25,7 +25,7 @@
 
   var VERSION = 152;
   var CSS_ID = 'v152LandscapeCss';
-  var CSS_HREF = 'style-v152-landscape.css?v=157';
+  var CSS_HREF = 'style-v152-landscape.css?v=158';
   var QUERY = '(orientation: landscape) and (max-height: 560px)';
   var MAX_H = 560;
   var HTML_CLASS = 'is-landscape';

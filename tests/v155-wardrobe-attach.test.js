@@ -56,9 +56,9 @@ console.log('\n[0] 문법·파일·보존');
   ok('node --check — 신규 모듈·테스트 2파일 통과', syn, err);
   ok('신규 독립 모듈 2파일 존재 — js · tests', fs.existsSync(P(MOD_PATH)) && fs.existsSync(P(TEST_PATH)));
   ok('모듈 크기 — ' + MOD.split('\n').length + '줄', MOD.length > 9000, { chars: MOD.length });
-  ok('index.html 주입 — v155-wardrobe-attach.js?v=157 정확히 1줄 · wardrobe 바로 다음 줄',
-    (HTML.match(/petland-v155-wardrobe-attach\.js\?v=157/g) || []).length === 1 &&
-    HTML.indexOf('<script src="js/petland-v153-wardrobe.js?v=157"></script>\n<script src="js/petland-v155-wardrobe-attach.js?v=157"></script>') > 0 &&
+  ok('index.html 주입 — v155-wardrobe-attach.js?v=158 정확히 1줄 · wardrobe 바로 다음 줄',
+    (HTML.match(/petland-v155-wardrobe-attach\.js\?v=158/g) || []).length === 1 &&
+    HTML.indexOf('<script src="js/petland-v153-wardrobe.js?v=158"></script>\n<script src="js/petland-v155-wardrobe-attach.js?v=158"></script>') > 0 &&
     HTML.indexOf('petland-v153-wardrobe.js') < HTML.indexOf('petland-v155-wardrobe-attach.js') &&
     HTML.indexOf('petland-v155-wardrobe-attach.js') < HTML.indexOf('js/petland-arcade.js'));
   ok('SAVE_KEY 불변 — cube-pet-land-v24-save · cube-pet-land-v37-save', /D\.SAVE_KEY = 'cube-pet-land-v24-save';/.test(DATA) && /D\.SAVE_KEY = 'cube-pet-land-v37-save';/.test(read('js/petland-v96-core.js')));
@@ -73,11 +73,15 @@ console.log('\n[0] 문법·파일·보존');
     const allowed = new Set(['index.html', MOD_PATH, TEST_PATH,
       'js/petland-v153-wardrobe.js', 'js/petland-v96-games-b.js', 'style-v152-landscape.css', 'style-v153-wardrobe.css',
       'style-v153-match-tile-skins.css', 'tests/v151-tile-trio.test.js', 'tests/v153-wardrobe.test.js',
-      'tests/v153-mobile-perf.test.js', 'tests/v153-perf-fixes.test.js']);
+      'tests/v153-mobile-perf.test.js', 'tests/v153-perf-fixes.test.js',
+      /* v158 통합: 병렬1(WorldHub 테마 월드 무드)·병렬2(FunLoop 7일 출석 보드) 소유 파일 */ 
+      'js/petland-v153-kaykit-worlds.js', 'tests/v158-world-mood.test.js',
+      'js/petland-v152-fun-loop.js', 'style-v152-fun-loop.css', 'tests/v152-fun-loop.test.js',
+      'tests/v155-wardrobe-attach.test.js']);
     const onlyBump = (f) => {
       const old = spawnSync('git', ['-C', ROOT, 'show', BASE_COMMIT + ':' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       if (old.status !== 0) return false;
-      return old.stdout.replace(/\?v=154/g, '?v=157') === read(f);
+      return old.stdout.replace(/\?v=154/g, '?v=158') === read(f);
     };
     const intruders = diffList.filter(f => !allowed.has(f) && !onlyBump(f));
     diffOk = diffList.length > 0 && intruders.length === 0;

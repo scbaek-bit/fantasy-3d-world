@@ -1,5 +1,5 @@
 /* ================================================================
-   ?v=157 — 360×640 초소형 화면 「보물 뽑기」(#gachaModal) 찌그러짐 완치
+   ?v=158 — 360×640 초소형 화면 「보물 뽑기」(#gachaModal) 찌그러짐 완치
 
    v139 실측(tests/ui-box-gate.js, 360×640):
      · #gachaStage scrollHeight 161 > clientHeight 45 → y+116 clip

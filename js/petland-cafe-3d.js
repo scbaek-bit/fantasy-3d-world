@@ -683,7 +683,7 @@ window.CPL = window.CPL || {};
     return { act: RX.act, p: p, pose: cafe3dPose(RX.act, p) };
   };
 
-  /* ================================================================ 7) ?v=157 병렬 6 — 실기기 44114 · 44116 · 44118 · #67008 · #67020 · #67032
+  /* ================================================================ 7) ?v=158 병렬 6 — 실기기 44114 · 44116 · 44118 · #67008 · #67020 · #67032
      카페 전용 파일(petland-cafe-3d.js · style-v144-cafe.css)만 수정 — 마지막 로드 스크립트로 W/UI 를 감싼다. */
 
   /* ---------------- 7-1) 가구 GLB 로더 복구 (#67032)
@@ -930,7 +930,7 @@ window.CPL = window.CPL || {};
   function furnIconSrc(id) {
     const baked = (W.assetThumb && W.assetThumb('furn:' + id)) || '';
     if (baked) return { src: baked, baked: true };
-    const f = FURN_ICON[id]; return f ? { src: f + '?v=157', baked: false } : { src: '', baked: false };
+    const f = FURN_ICON[id]; return f ? { src: f + '?v=158', baked: false } : { src: '', baked: false };
   }
   function ensureAutoPlaceBtn() {
     try {
@@ -1093,7 +1093,7 @@ window.CPL = window.CPL || {};
     try {
       const key = cookDishKey(target); const d = DISH_ICON[key] || DISH_ICON.golden;
       const img = el.querySelector('.cck-dish'); if (!img) return;
-      const src = 'assets/icons/chibi/128/' + d.file + '?v=157';
+      const src = 'assets/icons/chibi/128/' + d.file + '?v=158';
       if (img.getAttribute('src') !== src) img.setAttribute('src', src);
       img.alt = d.ko;
       img.setAttribute('data-dish', key);
@@ -1248,7 +1248,7 @@ window.CPL = window.CPL || {};
     fox: 'assets/artpack/suika/apple_fox.webp',
     penguin: 'assets/artpack/suika/blueberry_penguin.webp'
   };
-  function vipGuestArtSrc(key) { const a = VIP_GUEST_ART[key]; return a ? (a + '?v=157') : ''; }
+  function vipGuestArtSrc(key) { const a = VIP_GUEST_ART[key]; return a ? (a + '?v=158') : ''; }
   function applyVipGuestArt() {
     try {
       const el = document.getElementById('cafeVip'); if (!el || !el.classList || !el.classList.contains('on')) return;
