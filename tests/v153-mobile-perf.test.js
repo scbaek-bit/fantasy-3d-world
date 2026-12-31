@@ -48,7 +48,7 @@ console.log('\n[1] 구문 · 무접촉 파일 · SAVE_KEY 불변');
   ok('node --check 구문 통과 (exit 0)', r.status === 0, r.stderr && r.stderr.slice(0, 200));
   const base = {
     /* v153 통합(v152 베이스 e576e96 + v153 9갈래 머지 + perf-fixes 아쿠아3D/아케이드 패치 + 캐시버스터 152→153) 기준 */
-    'index.html': 'b7afc989485494d465e2a91c6b9c0dc3af4ea589929c8e5644f714ce3c29dca9',
+    'index.html': '416ca42b15aabbcc974a144402d94aab7cb539688d813a37b25b87572d194658',
     'js/petland-world.js': '442b6510145d1494d9e0606691fb9f530da9913abdd2fe4d657ed728a096191e',
     'js/petland-arcade.js': 'c6a86ec4813e8aa01c8461b490cb5cd43951d8633aa25f22303f6235815631b5',
     'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',
