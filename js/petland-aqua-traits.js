@@ -30,7 +30,7 @@ window.CPL = window.CPL || {};
   if (D.AquaTraits && D.AquaTraits.__v144) return;
 
   var CSS_ID = 'aquaTraitsCss';
-  var CSS_HREF = 'style-v144-aqua-traits.css?v=148';
+  var CSS_HREF = 'style-v144-aqua-traits.css?v=149';
   var CHIBI_BASE = 'assets/icons/chibi/128/';
   var FISH_BASE = 'assets/artpack/survival-aqua/';
   var BADGE_MS = 2200;
@@ -193,13 +193,13 @@ window.CPL = window.CPL || {};
     var sp = speciesObj(); var s = sp && sp[spId];
     return (s && s.img) || 'fish-clownfish';
   }
-  function fish3dSrc(spId) { return FISH_BASE + spImgOf(spId) + '.webp?v=148'; }
+  function fish3dSrc(spId) { return FISH_BASE + spImgOf(spId) + '.webp?v=149'; }
   /* 3D 물고기 렌더 썸네일 — v106 thumbHtml 은 일부 종을 2D 치비로 덮으므로 카드에서는 전부 webp 렌더로 통일 */
   function thumbHtml3d(spId, variant) {
     var vv = api().aquaVariants || {}; var sp = (vv.species || {})[spId] || {}; var defs = vv.defs || {}; var vd = defs[variant] || defs.common || {};
     var fx = []; if (sp.fx) fx.push(sp.fx); if (vd.thumbFx) fx.push(vd.thumbFx);
     var st = []; if (fx.length) st.push('filter:' + fx.join(' '));
-    return '<img class="aq-th3d" src="' + esc(FISH_BASE + (sp.img || 'fish-clownfish') + '.webp?v=148') + '" alt="" draggable="false"' + (st.length ? ' style="' + st.join(';') + '"' : '') + '>';
+    return '<img class="aq-th3d" src="' + esc(FISH_BASE + (sp.img || 'fish-clownfish') + '.webp?v=149') + '" alt="" draggable="false"' + (st.length ? ' style="' + st.join(';') + '"' : '') + '>';
   }
   function pickHtml(sel) {
     var V = api(); var vv = V.aquaVariants, pk = V.aquaFishPick, vu = V.aquaUi;
@@ -638,6 +638,19 @@ window.CPL = window.CPL || {};
       }
     } catch (e) {}
   }
+  /* v149: 로딩 커튼(#aquaCurtain) 중 선치환 — #aqRankMini 헤더 원본 HTML 의 <button id="aqrmClose" class="aqrm-x">✕</button>
+     (18×18 · 브라우저 기본 padding 5)는 커튼이 걷힌 직후 첫 10Hz 폴링 전까지 노출되어 ✕→− 깜빡임과
+     ui-box-gate(aqua dark) padding 5 위반을 만들었다. tick() 이 _loading 인 동안에도 이 멱등 함수로
+     decorateRankHead() 를 먼저 적용해 두면 커튼이 걷히는 순간부터 이미 − 스팬이다. 이미 바뀌었으면 무동작. */
+  function predecorateRankHead() {
+    try {
+      if (typeof document === 'undefined' || !document || !document.getElementById) return false;
+      var el = document.getElementById('aqRankMini'); if (!el) return false;
+      var xb = el.querySelector ? el.querySelector('#aqrmClose') : null;
+      if (xb && xb.tagName === 'BUTTON') { decorateRankHead(el); return true; }
+    } catch (e) {}
+    return false;
+  }
   function updateRankMini(st) {
     try {
       if (!st || st.active === false || st.over) return;
@@ -815,6 +828,9 @@ window.CPL = window.CPL || {};
     if (_loading) {
       RUN.fc = null; RUN.fcText = '__reset__'; RUN.luckText = '__reset__'; RUN.xpText = '__reset__'; RUN.slimCls = 0; RUN.danger = null;
       setCrown(0); hideHudDom();
+      /* v149: 커튼이 떠 있는 동안에도 순위 헤더의 ✕ 버튼은 즉시 − 스팬으로 선치환(멱등) — 커튼이 걷힌 직후
+         게이트 레이스(padding 5 · 18×18 원본 버튼)와 ✕→− 깜빡임을 동시에 제거한다. HUD·보드·칩은 계속 그리지 않는다. */
+      predecorateRankHead();
       return { event: null, added: 0, stage: RUN.stageIdx, trait: null, running: true, loading: true, botAdjust: botN };
     }
     /* [E] HUD DOM — 카운트다운 · 슬림 바 · 위험 감지 · 리더보드 */

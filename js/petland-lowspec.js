@@ -23,7 +23,7 @@
       · disposeObject(obj): geometry / material / 각종 map / ShaderMaterial uniforms / SkinnedMesh boneTexture 안전 재귀 해제
       · 힙 압박(performance.memory) 은 1.0 위에서만(1.25·1.5 → 1.0) 1단계 하향 — 선명 하한 아래로 내리지 않음 · 매 프레임 경로 할당 0(고정 Float64Array 링 버퍼)
    4) 진단: window.CPL_LOWSPEC.status() → { tier, dpr, minDpr, avgFps, shadowOn, particleScale, reason, ... }
-   통합(1줄): <script src="js/petland-lowspec.js?v=148"></script> 를 petland-world.js <script> 바로 다음에 추가 */
+   통합(1줄): <script src="js/petland-lowspec.js?v=149"></script> 를 petland-world.js <script> 바로 다음에 추가 */
 window.CPL = window.CPL || {};
 (function (D) {
 'use strict';
@@ -48,6 +48,10 @@ var TIER_BASE_IDX = { ultra: 2, low: 2, mid: 4, high: 6 };     /* v144: 등급�
 var TIER_MAX_IDX  = { ultra: 2, low: 2, mid: 4, high: 6 };     /* v144: 등급별 상향 상한(초기값, syncDprCaps 가 기기별로 갱신) */
 /* v144: 모바일 그림자 스로틀 설정 — 매 프레임 shadow pass 를 막고 mobileMs 주기로만 갱신 */
 var SHADOW_THROTTLE = { enabled: true, mobileMs: 100 };
+/* v149: 저사양/저FPS 그림자 갱신 주기 — low/ultra·비상 DPR·지속 저FPS 에서는 4Hz(250ms)로 절감 */
+var SHADOW_LOW_MS = 250;
+/* v149: 그림자 맵 해상도 상한 — 지속 저FPS 시 high 1024 → 512 (1/4 픽셀) 로 낮췄다가 회복 시 원복 */
+var SHADOW_LOW_SIZE = 512;
 var TIER_VIEW     = { ultra: 0.6, low: 0.8, mid: 1, high: 1 };  /* 안개·카메라 far 배율(원경 컬링) */
 var TIER_DECO     = { ultra: 0.5, low: 0.75, mid: 1, high: 1 }; /* 2D 캔버스 효과·장식 밀도 배율 */
 var ULTRA_PRESET  = { dpr: 1.0, shadow: false, shadowSize: 256, particle: 0.4 }; /* v114: DPR 1.0 선명 하한 */
@@ -63,7 +67,17 @@ var TUNE = {
   sampleCap: 512,
   skyFarGuard: 245,        /* 하늘 돔(반지름 220) 클리핑 방지 최소 far */
   memCheckMs: 5000,
-  memPressure: 0.88
+  memPressure: 0.88,
+  /* v149: DRS 상향 회복 히스테리시스 — 내려간 뒤 다시 빠르면 바로 올렸다가 또 내려가는 떨림(flap) 방지.
+     상향 직후 flapWindowMs 안에 다시 하향되면 flapCount+1 → 다음 상향 요구 시간이 flapHoldStepMs 씩 늘어난다(최대 flapHoldMaxMs). */
+  flapWindowMs: 12000,
+  flapHoldStepMs: 6000,
+  flapHoldMaxMs: 24000,
+  /* v149: 지속 저FPS 상태(그림자 스로틀·해상도·FX 풀 50% 캡에 사용) — 진입/회복 모두 유예 시간으로 히스테리시스 */
+  lowFpsTh: 42,
+  lowFpsRecover: 52,
+  lowFpsEnterMs: 2500,
+  lowFpsExitMs: 4000
 };
 /* 저사양 GPU 패턴: Adreno 3xx/4xx/50x · Mali-4xx/T7xx/T8xx/G31/G51 · PowerVR · SwiftShader(소프트웨어) */
 var GPU_LOW_RE = /(adreno[^0-9]{0,6}(?:3\d\d|4\d\d|50\d))|(mali[-\s]?4\d\d)|(mali[-\s]?t[78]\d\d)|(mali[-\s]?g(?:31|51)\b)|(powervr)|(swiftshader)|(llvmpipe)|(softpipe)|(basic render)/i;
@@ -93,7 +107,16 @@ var S = {
   degraded: false,         /* v114: true = 선명 하한(1.0) 아래로 내려간 비상 상태(0.90/0.85) */
   anisoApplied: false,     /* v126: high 텍스처 anisotropy 1회 적용 완료 여부 */
   anisoTarget: 0,          /* v126: 적용한 anisotropy 값 */
-  anisoCount: 0            /* v126: anisotropy 를 올린 텍스처 수 */
+  anisoCount: 0,           /* v126: anisotropy 를 올린 텍스처 수 */
+  lastUpAt: -1e9,          /* v149: 마지막 DRS 상향 시각(떨림 판정) */
+  flapCount: 0,            /* v149: 상향 직후 재하향 횟수 — 회복 요구 시간 연장 */
+  lowFps: false,           /* v149: 지속 저FPS 상태(히스테리시스) */
+  lowFpsSince: 0,
+  goodFpsSince: 0,
+  lowFpsSteps: 0,
+  shadowInterval: 0,       /* v149: 현재 그림자 갱신 주기(ms) */
+  shadowResBase: 0,        /* v149: 그림자 해상도 캡 적용 전 원본 */
+  shadowResCap: 0          /* v149: 적용한 그림자 해상도 캡 */
 };
 /* FPS 링 버퍼 — 매 프레임 할당 0 (GC 가드) */
 var tsBuf = new Float64Array(TUNE.sampleCap);
@@ -244,26 +267,57 @@ function syncDprCaps() {
   return { mobile: mobile, highIdx: hIdx, midIdx: mIdx, dprMaxHigh: DPR_MAX_HIGH, dprMaxMid: DPR_MAX_MID };
 }
 /* v144: 모바일 그림자 스로틀 — renderer.shadowMap.autoUpdate=false + 10Hz needsUpdate
-   (씬 전환 첫 프레임 · W._shadowDirty 시 즉시 갱신, 데스크톱은 기존 매 프레임 유지) */
+   (씬 전환 첫 프레임 · W._shadowDirty 시 즉시 갱신, 데스크톱은 기존 매 프레임 유지)
+   v149: low/ultra·비상 DPR(degraded)·지속 저FPS(lowFps) 에서는 4Hz(250ms)로 추가 절감 — 데스크톱 고사양 정상 상태는 그대로 매 프레임(autoUpdate true) */
 var shadowState = { lastScene: null, lastUpdateAt: 0, applied: false, updates: 0, skipped: 0 };
+function shadowIntervalMs() {
+  var low = (S.tier === 'low' || S.tier === 'ultra') || S.degraded || S.lowFps;
+  return low ? SHADOW_LOW_MS : SHADOW_THROTTLE.mobileMs;
+}
 function shadowThrottle(r, scene, now) {
   try {
     if (!SHADOW_THROTTLE.enabled) return;
     var sm = r && r.shadowMap; if (!sm || !sm.enabled) return;
-    if (!isMobileDevice()) {
+    var wantThrottle = isMobileDevice() || S.tier === 'low' || S.tier === 'ultra' || S.degraded || S.lowFps;
+    if (!wantThrottle) {
       if (shadowState.applied && sm.autoUpdate === false) { sm.autoUpdate = true; shadowState.applied = false; }
+      S.shadowInterval = 0;
       return;
     }
     if (sm.autoUpdate !== false) sm.autoUpdate = false;
     shadowState.applied = true;
+    S.shadowInterval = shadowIntervalMs();
     var force = (scene !== shadowState.lastScene) || (W && W._shadowDirty);
-    if (force || (now - shadowState.lastUpdateAt) >= SHADOW_THROTTLE.mobileMs) {
+    if (force || (now - shadowState.lastUpdateAt) >= S.shadowInterval) {
       sm.needsUpdate = true;
       shadowState.lastUpdateAt = now;
       shadowState.updates++;
       if (scene !== shadowState.lastScene) shadowState.lastScene = scene;
     } else {
       shadowState.skipped++;
+    }
+  } catch (e) {}
+}
+/* v149: 그림자 맵 해상도 절감 — 지속 저FPS(mid/high)에서 512 상한으로 낮추고, 회복 시 원복 (전환 때만 비용 발생) */
+function applyShadowResCap() {
+  try {
+    if (!W) return;
+    var need = S.lowFps && (S.tier === 'mid' || S.tier === 'high');
+    if (need) {
+      if (!S.shadowResBase) S.shadowResBase = W.shadowSize || 1024;
+      if (S.shadowResBase > SHADOW_LOW_SIZE) {
+        if (W.shadowSize !== SHADOW_LOW_SIZE) {
+          W.shadowSize = SHADOW_LOW_SIZE;
+          if (typeof W.applyShadowSize === 'function') W.applyShadowSize();
+        }
+        S.shadowResCap = SHADOW_LOW_SIZE;
+      }
+    } else if (S.shadowResBase) {
+      if (W.shadowSize !== S.shadowResBase) {
+        W.shadowSize = S.shadowResBase;
+        if (typeof W.applyShadowSize === 'function') W.applyShadowSize();
+      }
+      S.shadowResBase = 0; S.shadowResCap = 0;
     }
   } catch (e) {}
 }
@@ -281,11 +335,13 @@ function applyDpr() {
 function composeReason() {
   S.reason = S.hwReason + (S.lastDrsReason ? ' | DRS: ' + S.lastDrsReason : '');
 }
-function resetWindow() { tsHead = 0; tsLen = 0; S.highSince = 0; S.severeSince = 0; }
+function resetWindow() { tsHead = 0; tsLen = 0; S.highSince = 0; S.severeSince = 0; S.lowFpsSince = 0; S.goodFpsSince = 0; }
 function syncDegraded() { S.degraded = S.stepIdx < CRISP_IDX; }
 
 function stepDown(now, avg, kind, label) {
   if (S.stepIdx <= 0) return false;   /* 0.85 하한(비상 최저) */
+  /* v149: 상향 직후 flapWindowMs 안에 다시 내려가면 떨림(flap)으로 보고 다음 회복 요구 시간을 늘린다 */
+  if (S.lastUpAt > -1e8 && (now - S.lastUpAt) < TUNE.flapWindowMs && S.flapCount < 3) S.flapCount++;
   var from = DPR_STEPS[S.stepIdx];
   S.stepIdx -= 1;
   S.lastChangeAt = now; S.drsChanges++; resetWindow(); S.lastRenderAt = now;
@@ -304,8 +360,8 @@ function stepUp(now, avg) {
   if (S.stepIdx >= maxIdx) return false;
   var from = DPR_STEPS[S.stepIdx];
   S.stepIdx += 1;
-  S.lastChangeAt = now; S.drsChanges++; resetWindow(); S.lastRenderAt = now;
-  S.lastDrsReason = '2초 평균 ' + fmt1(avg) + 'fps ≥ ' + TUNE.highFps + ' ' + Math.round(TUNE.highHoldMs / 1000) + '초 지속 → DPR ' + from + '→' + DPR_STEPS[S.stepIdx];
+  S.lastChangeAt = now; S.lastUpAt = now; S.drsChanges++; resetWindow(); S.lastRenderAt = now;
+  S.lastDrsReason = '2초 평균 ' + fmt1(avg) + 'fps ≥ ' + TUNE.highFps + ' ' + Math.round(recoverHoldMs() / 1000) + '초 지속 → DPR ' + from + '→' + DPR_STEPS[S.stepIdx];
   syncDegraded();
   composeReason();
   syncCaps();
@@ -316,6 +372,29 @@ function stepUp(now, avg) {
 /* v114 DRS 규칙
    · 하향은 오직 <25fps 가 5초 연속 이어질 때만 1단계씩 — 1.25/1.5 → 1.0(선명 하한) → 0.90 → 0.85
    · 상향은 ≥56fps 6초 연속 + 쿨다운 경과 → 1단계(등급 최대까지) */
+/* v149: 회복(상향) 요구 시간 — 떨림 횟수에 따라 6초 → 12초 → 18초 → 24초(상한) */
+function recoverHoldMs() {
+  return Math.min(TUNE.flapHoldMaxMs, TUNE.highHoldMs + (S.flapCount || 0) * TUNE.flapHoldStepMs);
+}
+/* v149: 지속 저FPS 상태 — 평균 <42fps 가 2.5초 이어지면 ON, ≥52fps 가 4초 이어지면 OFF (중간 구간 동결) */
+function updateLowFps(now, avg) {
+  if (avg < TUNE.lowFpsTh) {
+    if (!S.lowFpsSince) S.lowFpsSince = now;
+    S.goodFpsSince = 0;
+    if (!S.lowFps && (now - S.lowFpsSince) >= TUNE.lowFpsEnterMs) {
+      S.lowFps = true; S.lowFpsSteps++;
+      applyShadowResCap(); syncCaps();
+    }
+  } else if (avg >= TUNE.lowFpsRecover) {
+    if (!S.goodFpsSince) S.goodFpsSince = now;
+    S.lowFpsSince = 0;
+    if (S.lowFps && (now - S.goodFpsSince) >= TUNE.lowFpsExitMs) {
+      S.lowFps = false;
+      applyShadowResCap(); syncCaps();
+    }
+  } else { S.lowFpsSince = 0; S.goodFpsSince = 0; }
+}
+
 function evaluateDrs(now, avg) {
   var maxIdx = (TIER_MAX_IDX[S.tier] != null) ? TIER_MAX_IDX[S.tier] : S.stepIdx;
   if (avg >= TUNE.highFps) { if (!S.highSince) S.highSince = now; } else S.highSince = 0;
@@ -329,7 +408,9 @@ function evaluateDrs(now, avg) {
     return;
   }
   S.severeSince = 0;
-  if (S.stepIdx < maxIdx && S.highSince && (now - S.highSince) >= TUNE.highHoldMs && since >= TUNE.cooldownMs) {
+  /* v149: flapWindowMs 동안 ≥56fps 가 안정적으로 유지되면 떨림 횟수 초기화 */
+  if (S.flapCount > 0 && S.highSince && (now - S.highSince) >= TUNE.flapWindowMs) S.flapCount = 0;
+  if (S.stepIdx < maxIdx && S.highSince && (now - S.highSince) >= recoverHoldMs() && since >= TUNE.cooldownMs) {
     stepUp(now, avg);
   }
 }
@@ -355,7 +436,9 @@ function pushFrame(now) {
   if (span < TUNE.evalMinSpanMs) return;
   var avg = (tsLen - 1) * 1000 / span;
   S.avgFps = fmt1(avg);
-  if (!S.drsActive || S.hidden) return;
+  if (S.hidden) return;
+  updateLowFps(now, avg);   /* v149: 수동 고정 등급에서도 지속 저FPS 감지(그림자·FX 캡) */
+  if (!S.drsActive) return;
   evaluateDrs(now, avg);
 }
 
@@ -468,6 +551,10 @@ function syncCaps() {
     W.dprCap = DPR_STEPS[S.stepIdx];                 /* 아쿠아3D·서바이벌 등 다른 렌더러도 같은 상한 사용 */
     W.decoScale = TIER_DECO[S.tier] != null ? TIER_DECO[S.tier] : 1;
     W.fxScale = W.decoScale;
+    /* v149: 저사양/비상/지속 저FPS → FX 풀·파티클 상한 50% (게임성·몹 수는 그대로) */
+    var lowPool = (S.tier === 'low' || S.tier === 'ultra') || S.degraded || S.lowFps;
+    W.fxPoolScale = lowPool ? 0.5 : 1;
+    W.lowFps = !!S.lowFps;
   } catch (e) {}
 }
 function enforceGuards() {
@@ -477,6 +564,10 @@ function enforceGuards() {
     /* 그림자 가드: 그림자 OFF 등급(ultra·low)에서 다른 코드(예: 아케이드 루프)가 다시 켜면 즉시 차단 */
     if (preset && preset.shadow === false && r.shadowMap && r.shadowMap.enabled) {
       r.shadowMap.enabled = false; W._shadowDirty = true;
+    }
+    /* v149: 모바일은 PCFSoft(2)/VSM(3) 금지 — PCF(1) 상한 고정 (아쿠아3D 등 타 모듈이 PCFSoft 로 덮어써도 복구) */
+    if (r.shadowMap && typeof r.shadowMap.type === 'number' && r.shadowMap.type > 1 && isMobileDevice()) {
+      r.shadowMap.type = 1; W._shadowDirty = true;
     }
     /* 픽셀비 가드: 외부 코드가 목표보다 '높게' 되돌린 경우만 복구(서바이벌 자체 하향 스케일은 존중) */
     var target = computeTargetPr();
@@ -555,6 +646,10 @@ function setQuality(q) {
   S.drsActive = (mode === 'auto');
   S.lastChangeAt = -1e9;
   S.drsChanges = 0; S.lastDrsReason = ''; S.lastMemCheck = 0;
+  /* v149: 등급 변경 시 떨림·저FPS·그림자 해상도 캡 상태 초기화(원본 setQuality 가 프리셋 shadowSize 를 다시 적용) */
+  S.lastUpAt = -1e9; S.flapCount = 0;
+  S.lowFps = false; S.lowFpsSince = 0; S.goodFpsSince = 0;
+  S.shadowInterval = 0; S.shadowResBase = 0; S.shadowResCap = 0;
   resetWindow(); S.lastRenderAt = 0;
   syncDegraded();
   composeReason();
@@ -670,7 +765,13 @@ function status() {
     dprMaxHigh: DPR_MAX_HIGH,
     dprMaxMid: DPR_MAX_MID,
     mobile: isMobileDevice(),
-    shadowThrottle: { applied: !!shadowState.applied, intervalMs: SHADOW_THROTTLE.mobileMs, updates: shadowState.updates, skipped: shadowState.skipped },
+    shadowThrottle: { applied: !!shadowState.applied, intervalMs: S.shadowInterval || SHADOW_THROTTLE.mobileMs, mobileMs: SHADOW_THROTTLE.mobileMs, lowMs: SHADOW_LOW_MS, updates: shadowState.updates, skipped: shadowState.skipped },
+    lowFps: !!S.lowFps,
+    lowFpsSteps: S.lowFpsSteps,
+    flapCount: S.flapCount || 0,
+    recoverHoldMs: recoverHoldMs(),
+    shadowResCap: S.shadowResCap || 0,
+    fxPoolScale: (W && W.fxPoolScale != null) ? W.fxPoolScale : 1,
     anisoApplied: !!S.anisoApplied,
     anisoTarget: S.anisoTarget,
     anisoCount: S.anisoCount,
@@ -712,8 +813,9 @@ var API = {
     TUNE: TUNE, DPR_STEPS: DPR_STEPS, DPR_MIN_CRISP: DPR_MIN_CRISP, CRISP_IDX: CRISP_IDX,
     get DPR_MAX_HIGH() { return DPR_MAX_HIGH; }, get DPR_MAX_MID() { return DPR_MAX_MID; },
     DPR_MAX_HIGH_MOBILE: DPR_MAX_HIGH_MOBILE, DPR_MAX_HIGH_DESKTOP: DPR_MAX_HIGH_DESKTOP,
-    SHADOW_THROTTLE: SHADOW_THROTTLE, shadowState: shadowState,
+    SHADOW_THROTTLE: SHADOW_THROTTLE, SHADOW_LOW_MS: SHADOW_LOW_MS, SHADOW_LOW_SIZE: SHADOW_LOW_SIZE, shadowState: shadowState,
     dprIdxOf: dprIdxOf, isMobileDevice: isMobileDevice, syncDprCaps: syncDprCaps, shadowThrottle: shadowThrottle,
+    shadowIntervalMs: shadowIntervalMs, applyShadowResCap: applyShadowResCap, updateLowFps: updateLowFps, recoverHoldMs: recoverHoldMs,
     TIER_BASE_IDX: TIER_BASE_IDX, TIER_MAX_IDX: TIER_MAX_IDX,
     TIER_VIEW: TIER_VIEW, TIER_DECO: TIER_DECO, ULTRA_PRESET: ULTRA_PRESET, GPU_LOW_RE: GPU_LOW_RE,
     detectHardware: detectHardware, collectEnv: collectEnv, state: S, normMode: normMode,

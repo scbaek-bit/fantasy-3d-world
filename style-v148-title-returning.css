@@ -1,5 +1,5 @@
 /* ============================================================================
-   👑 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=148 — style-v148-title-returning.css (마지막 로드)
+   👑 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=149 — style-v148-title-returning.css (마지막 로드)
    v148 병렬 1 — 실기기 44001: 저장 있는 유저(이어하기) 타이틀 슬림 재설계 + 초기 스플래시 녹색 바탕(#65720)
    ----------------------------------------------------------------------------
    문제(승철님 실기기 44001 · 삼성 인터넷 주소창+하단 바 포함 실가시 높이 ≈ 700px):
@@ -99,11 +99,13 @@ html body #titleScr #titleProgress::before {
 }
 
 /* ③-a 주 버튼 `이어하기 →` / `시작하기!` — #66063 플랫 슬림(46px · radius 14)
-   과한 장식(두꺼운 황금 립 · 내부 이중 테두리 · 광택 스윕 · 코너 다이아 4개) 전부 제거 → 좌 보조 버튼과 100% 같은 패밀리 */
+   과한 장식(두꺼운 황금 립 · 내부 이중 테두리 · 광택 스윕 · 코너 다이아 4개) 전부 제거 → 좌 보조 버튼과 100% 같은 패밀리
+   v149: 저장 유저 그리드의 2번째 열(실측 247.9px)을 260px 고정폭이 좌우 6px씩 넘어 `처음부터 시작`과 간격이 3~4.5px 로
+   빠듯하던 것을 width:100%(열 폭 그대로)로 맞춰 — 양쪽 바깥 여백 대칭 · `처음부터 시작`(margin-right 8px) 과 정확히 8px 간격 */
 html body .gds-title #btnStart.title-start.gds-action {
   grid-row: 2 !important; grid-column: 2 !important; justify-self: center !important;
   box-sizing: border-box !important;
-  width: min(260px, 78vw) !important; max-width: 100% !important;
+  width: 100% !important; max-width: 100% !important;
   height: 46px !important; min-height: 0 !important; padding: 0 18px !important;
   border-radius: 14px !important;
   background: #0F555D !important; background-image: none !important;
@@ -187,9 +189,11 @@ html body #titleScr #titleReplay.gds-text-action:focus-visible { color: #FFE7A3 
 html body #titleScr #titleReplay.gds-text-action:focus-visible { outline: 2px solid #FFE7A3 !important; outline-offset: 2px !important; }
 html body #titleScr #titleReplay.gds-text-action:active::before { background: rgba(15, 60, 78, .78) !important; }
 
-/* ③-d 신규 유저(`시작하기!` 하나뿐) — 같은 48px 컴팩트 버튼을 정중앙에 */
+/* ③-d 신규 유저(`시작하기!` 하나뿐) — 같은 48px 컴팩트 버튼을 정중앙에
+   v149: 이 상태는 grid-column 1 / -1(메뉴 전체 폭)이라 width:100% 를 그대로 두면 370px 로 늘어난다 → 기존 컴팩트 폭 유지 */
 html body #titleScr .gds-title-menu:has(#btnTitleReset[hidden]) #btnStart.title-start.gds-action {
   grid-row: 1 !important; grid-column: 1 / -1 !important;
+  width: min(260px, 78vw) !important;
 }
 html body #titleScr .gds-title-menu:has(#btnTitleReset[hidden]) .gds-title-secondary { grid-row: 2 !important; }
 

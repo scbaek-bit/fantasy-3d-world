@@ -307,6 +307,31 @@ function prepReefTemplate(gltf, key){
    GollyGames 해마·문어·해파리·만타가오리·거북·상어·앤젤/복어/줄무늬/물고기 떼 GLB 는 전부 'idle' 클립을 갖고 있지만
    prepReefTemplate 이 정적 병합 메시로 만들어 클립이 버려졌다 → 해마가 수직으로 딱 멈춰 서 보이던 문제.
    해마를 포함한 REEF_CREATURES 는 prepFishTemplate(애니메이션 보존) 엔티티 + AnimationMixer 로 스폰한다. */
+/* v149: 해마 시인성 — 켈프·해초와 비슷한 톤 속에서 옅게 묻히던 해마를 1.22× 확대 + 따뜻한 산호/골드 발광(emissive)으로
+   한눈에 띄게 (새 에셋 0 · 템플릿 재질을 클론해 다른 크리처에 번지지 않는다) */
+const SEAHORSE_SCALE = 1.22;
+const SEAHORSE_TINT = { emissive: 0xFF9A4D, intensity: 0.42, color: 0xFFC27A, colorMix: 0.18 };
+function critterScaleFor(name, k){ return name === 'seahorse' ? k * SEAHORSE_SCALE : k; }
+function applyCritterTint(name, root){
+  if (name !== 'seahorse' || !root || !root.traverse) return 0;
+  let n = 0;
+  try {
+    const em = new THREE.Color(SEAHORSE_TINT.emissive), warm = new THREE.Color(SEAHORSE_TINT.color);
+    root.traverse(o => {
+      if (!(o.isMesh || o.isSkinnedMesh) || !o.material) return;
+      const tint = (m) => {
+        if (!m || m.name === 'Eyes' || _eyeRe.test(m.name || '') || !m.emissive) return m;
+        const c = m.clone(); /* 해마 전용 재질 — 템플릿(공유) 재질의 색·발광은 그대로 둔다 */
+        c.emissive = em.clone(); c.emissiveIntensity = SEAHORSE_TINT.intensity;
+        if (c.color) c.color.lerp(warm, SEAHORSE_TINT.colorMix);
+        n++;
+        return c;
+      };
+      o.material = Array.isArray(o.material) ? o.material.map(tint) : tint(o.material);
+    });
+  } catch (e) {}
+  return n;
+}
 function spawnCritter(name, x, y, z, sc, opts, reefTpl){
   try {
     const ft = A3.fishSrc[name]; if (!ft || !A3.scene) return null;
@@ -316,14 +341,15 @@ function spawnCritter(name, x, y, z, sc, opts, reefTpl){
     const dims = ft.dims || [1, 1, 1];
     const normMax = Math.max(0.001, dims[0], dims[1] * 1.15, dims[2]);
     const k = (Math.max(raw[0], raw[1], raw[2]) * (sc || 1)) / normMax;
-    ent.root.scale.setScalar(k);
+    ent.root.scale.setScalar(critterScaleFor(name, k));
+    const tintN = applyCritterTint(name, ent.root); /* v149: 해마만 따뜻한 산호/골드 발광 */
     ent.root.position.set(x, y, z);
     const ry = opts.ry != null ? opts.ry : 0;
     ent.root.rotation.y = ry;
     ent.root.traverse(o => { if (o.isMesh || o.isSkinnedMesh) o.frustumCulled = false; });
     A3.scene.add(ent.root);
     const kind = opts.crit || 'drift';
-    const rec = { o: ent.root, ent: ent, name: name, kind: kind, x0: x, y0: y, z0: z, ph: opts.ph || (A3.creatures.length * 0.9), amp: opts.amp || 2.4, yaw: ry, animRate: name === 'seahorse' ? 1.25 : (name === 'octopus' ? 0.85 : 1.0) };
+    const rec = { o: ent.root, ent: ent, name: name, kind: kind, x0: x, y0: y, z0: z, ph: opts.ph || (A3.creatures.length * 0.9), amp: opts.amp || 2.4, yaw: ry, animRate: name === 'seahorse' ? 1.25 : (name === 'octopus' ? 0.85 : 1.0), tint: tintN };
     /* 기본 idle 클립을 즉시 재생 — 첫 프레임부터 살아 있게 */
     try { const sn = ent.acts && (ent.acts['idle'] || ent.acts['Idle'] || ent.acts['Swimming_Normal'] || Object.values(ent.acts)[0]); if (sn) { sn.reset(); sn.setLoop(THREE.LoopRepeat, Infinity); sn.play(); ent.cur = 'idle'; ent.mixer.update(0); } } catch (eA) {}
     A3.creatures.push(rec);
@@ -2025,7 +2051,10 @@ V108.aquaDebug = {
   lastCtxLost(){ try { return !!(A3._lastCtx && A3._lastCtx.isContextLost && A3._lastCtx.isContextLost()); } catch (e) { return null; } },
   /* v148(#65816): 살아 움직이는 해양 생물(해마 등) · 방패 돔 검증용 프로브 */
   critters(){ try { return (A3.creatures || []).map(c => ({ name: c.name || '', kind: c.kind || '', hasEnt: !!c.ent, mixerTime: c.ent && c.ent.mixer ? +c.ent.mixer.time.toFixed(3) : 0, clip: c.ent ? c.ent.cur : null, scale: c.o ? +c.o.scale.x.toFixed(3) : 0, y: c.o ? +c.o.position.y.toFixed(3) : 0, rz: c.o ? +c.o.rotation.z.toFixed(3) : 0, x: c.o ? +c.o.position.x.toFixed(3) : 0 })); } catch (e) { return []; } },
-  shieldProbe(){ try { const d = A3.shieldDome; return { dome: !!d, visible: !!(d && d.mesh.visible), on: !!A3.shieldOn, radius: d ? +(d.mesh.scale.x || 0).toFixed(3) : 0, pos: d ? [+d.mesh.position.x.toFixed(2), +d.mesh.position.y.toFixed(2)] : null, shards: (A3.shieldShards || []).filter(s => s.on).length, geom: d && d.mesh.geometry ? d.mesh.geometry.type : null }; } catch (e) { return { err: String(e && e.message || e) }; } }
+  shieldProbe(){ try { const d = A3.shieldDome; return { dome: !!d, visible: !!(d && d.mesh.visible), on: !!A3.shieldOn, radius: d ? +(d.mesh.scale.x || 0).toFixed(3) : 0, pos: d ? [+d.mesh.position.x.toFixed(2), +d.mesh.position.y.toFixed(2)] : null, shards: (A3.shieldShards || []).filter(s => s.on).length, geom: d && d.mesh.geometry ? d.mesh.geometry.type : null }; } catch (e) { return { err: String(e && e.message || e) }; } },
+  /* v149: 해마 시인성(스케일 1.22× + 산호/골드 발광) 단위 검증용 프로브 */
+  seahorseLook(){ try { return { scale: SEAHORSE_SCALE, emissive: '#' + new THREE.Color(SEAHORSE_TINT.emissive).getHexString(), intensity: SEAHORSE_TINT.intensity, color: '#' + new THREE.Color(SEAHORSE_TINT.color).getHexString(), colorMix: SEAHORSE_TINT.colorMix }; } catch (e) { return { err: String(e && e.message || e) }; } },
+  critterProbe(name, x, y, z, sc){ try { const n = name || 'seahorse'; return spawnCritter(n, x == null ? 0 : x, y == null ? 4 : y, z == null ? -2.6 : z, sc == null ? 2.4 : sc, { ry: 0 }, A3.reefSrc[n] || null); } catch (e) { return null; } }
 };
 })(window.CPL);
 
@@ -2038,11 +2067,11 @@ V108.aquaDebug = {
     if (typeof document === 'undefined' || !document || !document.head || !document.head.appendChild) return;
     var q = (typeof document.querySelector === 'function') ? document.querySelector.bind(document) : null;
     if (!q || !q('link[data-aqua-traits]')) {
-      var lk = document.createElement('link'); lk.id = 'aquaTraitsCss'; lk.rel = 'stylesheet'; lk.href = 'style-v144-aqua-traits.css?v=148';
+      var lk = document.createElement('link'); lk.id = 'aquaTraitsCss'; lk.rel = 'stylesheet'; lk.href = 'style-v144-aqua-traits.css?v=149';
       lk.setAttribute('data-aqua-traits', '1'); document.head.appendChild(lk);
     }
     if (!q || !q('script[data-aqua-traits]')) {
-      var sc = document.createElement('script'); sc.src = 'js/petland-aqua-traits.js?v=148';
+      var sc = document.createElement('script'); sc.src = 'js/petland-aqua-traits.js?v=149';
       sc.setAttribute('data-aqua-traits', '1'); sc.async = true; document.head.appendChild(sc);
     }
   } catch (e) {}

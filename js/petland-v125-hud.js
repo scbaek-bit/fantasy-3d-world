@@ -1,4 +1,4 @@
-/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=148 — HUD 아이콘 매칭 · 오락실 허브 스크롤 보정
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=149 — HUD 아이콘 매칭 · 오락실 허브 스크롤 보정
    1) #btnSkill — 실제 장착 스킬(V105.equipped)의 아이콘을 그대로 반영 (나무 방패/엉뚱한 아이콘 0)
    2) 결투장 — 공격=펫 발바닥(paw), 기술=현재 펫 속성 기술(불꽃·물결·나뭇잎·번개·바위), 돌진=javelin, 회피=armored_boots
    3) 오락실 허브 — 카드를 펼쳤을 때 설명·천장 문구가 잘리지 않게 스크롤을 맞춘다 (상단 sticky 행은 유지) */
@@ -7,7 +7,7 @@ window.CPL = window.CPL || {};
   'use strict';
   var D = window.CPL.D || {};
   var BASE = 'assets/icons/chibi/128/';
-  var V = '?v=148';
+  var V = '?v=149';
   function url(id) { return 'url("' + BASE + id + '.png' + V + '")'; }
   function src(id) { return BASE + id + '.png' + V; }
 
@@ -112,19 +112,40 @@ window.CPL = window.CPL || {};
     }, false);
   } catch (e) {}
 
-  /* ---------------- 4) v142 통합 보정 — 펼친 HUD 카드 아래로 필드 토스트 밀기 ----------------
+  /* ---------------- 4) v142 통합 보정 — HUD 열 아래로 필드 토스트 밀기 ----------------
      펼친 카드(.v9-tl-col) 높이는 뷰포트마다 달라(360×640 261.5px · 390×844 241px) 실측으로 --v142-toast-top 을 정한다.
-     레이드 배너(#fieldRaidBanner.on)가 보이면 그 아래로도 내린다. */
+     레이드 배너(#fieldRaidBanner.on)가 보이면 그 아래로도 내린다.
+     v149(#44059): chips-collapsed(기본값)일 때는 이 계산을 건너뛰어 CSS 고정값 162px 에 머물렀고,
+       돌발 레이드 배너(top 196px · 높이 33px)가 토스트 위에 정면으로 겹쳤다.
+       → 접힘 상태도 hudTL/hudTR bottom + 12px(= 162px) 로 계산하고, 배너가 보이면 배너 아래(팝 scale 1.06 여유 포함 ≥8px)로 내린다. */
   var lastToastTop = '';
   function placeFieldToast() {
     try {
       var body = document.body;
-      if (!body || !body.classList.contains('mode-field') || body.classList.contains('chips-collapsed')) return;
-      var col = document.querySelector('#hudTL .v9-tl-col'); if (!col) return;
-      var cb = col.getBoundingClientRect(); if (!(cb.height > 1)) return;
-      var top = Math.round(cb.bottom) + 8;
+      if (!body || !body.classList.contains('mode-field')) return;
+      var collapsed = body.classList.contains('chips-collapsed');
+      var top = 0;
+      if (!collapsed) {
+        var col = document.querySelector('#hudTL .v9-tl-col'); if (!col) return;
+        var cb = col.getBoundingClientRect(); if (!(cb.height > 1)) return;
+        top = Math.round(cb.bottom) + 8;
+      } else {
+        var hb = 0;
+        ['hudTL', 'hudTR'].forEach(function (id) {
+          var n = document.getElementById(id); if (!n) return;
+          var cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden') return;
+          var b = n.getBoundingClientRect(); if (b && b.height > 1) hb = Math.max(hb, Math.round(b.bottom));
+        });
+        if (!(hb > 0)) return;
+        top = hb + 12;
+      }
       var bn = document.getElementById('fieldRaidBanner');
-      if (bn && bn.classList && bn.classList.contains('on')) { var rb = bn.getBoundingClientRect(); if (rb.height > 1 && rb.bottom + 8 > top) top = Math.round(rb.bottom) + 8; }
+      if (bn && bn.classList && bn.classList.contains('on')) {
+        var rb = bn.getBoundingClientRect();
+        /* .on.spawn 팝(frbPop: scale 1→1.06)로 아래쪽이 ~1px 더 내려온다 — 10px 여유로 실간격 ≥ 8px */
+        var bBot = Math.max(rb.bottom, (parseFloat(getComputedStyle(bn).top) || 0) + (bn.offsetHeight || 0));
+        if (bBot > 1 && bBot + 10 > top) top = Math.round(bBot) + 10;
+      }
       var val = top + 'px';
       if (val === lastToastTop) return;
       lastToastTop = val;

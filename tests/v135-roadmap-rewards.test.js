@@ -72,15 +72,15 @@ ok(!!V101 && !!RMV, 'V101/V101.rm exported');
     ok(out.html.indexOf('클리어 보상') >= 0, gid + ': label 클리어 보상');
     ok(out.html.indexOf(fresh1[gid]) >= 0, gid + ': stage 1 min coin ' + fresh1[gid]);
     ok(out.html.indexOf('티켓 2~4') >= 0, gid + ': ticket 1+★ (2~4)');
-    ok(/assets\/icons\/chibi\/128\/coin\.png\?v=148/.test(out.html), gid + ': chibi coin icon');
-    ok(/assets\/icons\/chibi\/128\/arcade_ticket\.png\?v=148/.test(out.html), gid + ': chibi arcade_ticket icon');
+    ok(/assets\/icons\/chibi\/128\/coin\.png\?v=149/.test(out.html), gid + ': chibi coin icon');
+    ok(/assets\/icons\/chibi\/128\/arcade_ticket\.png\?v=149/.test(out.html), gid + ': chibi arcade_ticket icon');
     ok(exists('assets/icons/chibi/128/coin.png') && exists('assets/icons/chibi/128/arcade_ticket.png'), gid + ': icons exist on disk');
     /* 보상 줄은 플레이 버튼보다 위 */
     const foot = out.html.slice(out.html.indexOf('v101-rm-foot'));
     ok(foot.indexOf('v135-rm-rw') >= 0 && foot.indexOf('v135-rm-rw') < foot.indexOf('v101-rm-play'), gid + ': reward line sits directly above the play button');
   });
   ok(V101.roadmapHtml('tileking').html.indexOf('사탕 1~4') >= 0, 'tileking: candy 1~4 (★1=1 · ★2=2 · ★3=4)');
-  ok(/evo_candy\.png\?v=148/.test(V101.roadmapHtml('aqua').html), 'aqua: chibi evo_candy icon');
+  ok(/evo_candy\.png\?v=149/.test(V101.roadmapHtml('aqua').html), 'aqua: chibi evo_candy icon');
   ok(V101.roadmapHtml('rush').html.indexOf('버프티켓 +1') >= 0, 'rush: 3★ buff ticket +1');
   ok(V101.roadmapHtml('survival').html.indexOf('희귀 펫') >= 0, 'survival: rare pet guaranteed');
   ok(V101.roadmapHtml('match3').html.indexOf('사탕 1~4') >= 0, 'match3: candy 1~4');

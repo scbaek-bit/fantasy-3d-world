@@ -100,6 +100,10 @@ console.log('\n[A] 팡팡 러시! 데미지 팝 — 상단 HUD(#rushWpnChip rect
   const floats = UI._floats;
   const chip = doc.getElementById('rushWpnChip');
   const parseXY = (t) => { const m = /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(t || ''); return m ? [+m[1], +m[2]] : null; };
+  /* v149: flaky 안정화 — 데미지 팝 좌우 랜덤 드리프트(dx ∈ [-1,1) × 14px × sin(uπ)) 로 첫 프레임 x 가 ±1.76px 흔들려
+     단언이 가끔 299 vs 301 로 실패했다. (1) Math.random 을 고정 시드로 고정하고 (2) 아래 x 단언은 ±2px 허용한다. */
+  let _seed = 20261231 >>> 0;
+  win.Math.random = () => { _seed = (_seed * 1664525 + 1013904223) >>> 0; return _seed / 4294967296; };
   /* 칩 중심(301,278) 으로 투영되는 월드 좌표 — NDC x=0.5436 · y=0.3412 */
   const WX = 5.436, WY = 3.412;
   const CHIP = { left: 222, top: 254, right: 380, bottom: 302, width: 158, height: 48 };
@@ -147,8 +151,8 @@ console.log('\n[A] 팡팡 러시! 데미지 팝 — 상단 HUD(#rushWpnChip rect
   const f2 = floats[floats.length - 1];
   UI.updateEmotes(0.016);
   const p2 = parseXY(f2.el.style.transform);
-  ok('러시 화면이 아니면(arcadePlay 없음) 클램프 0 — 팝이 투영 지점 그대로(≈278, 첫 프레임 상승분만)',
-    !!p2 && p2[1] > 270 && p2[1] <= 280 && near(p2[0], 301, 1), p2);
+  ok('러시 화면이 아니면(arcadePlay 없음) 클램프 0 — 팝이 투영 지점 그대로(≈278, 첫 프레임 상승분만 · 좌우 랜덤 드리프트 ±2px 허용)',
+    !!p2 && p2[1] > 270 && p2[1] <= 280 && near(p2[0], 301, 2), p2);
   try { dom.window.close(); } catch (e) {}
 }
 

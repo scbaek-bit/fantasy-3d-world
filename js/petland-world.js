@@ -549,27 +549,33 @@ W.cloneGltf = function(gltf, opt){
 };
 
 
-/* 그림자 맵 수동 갱신 (gate 4: static shadowMap.autoUpdate=false + 주기적 needsUpdate) */
+/* 그림자 맵 수동 갱신 (gate 4: static shadowMap.autoUpdate=false + 주기적 needsUpdate)
+   v149: low/ultra·지속 저FPS(W.lowFps) 에서는 0.11s → 0.25s(4Hz)로 절감 */
 W.tickShadow = function(light, dt){
   if (!light || !light.shadow) return;
+  const _iv = (W.quality === 'low' || W.quality === 'ultra' || W.lowFps === true) ? 0.25 : 0.11;
   light.userData._st = (light.userData._st || 0) + dt;
-  if (light.userData._st > 0.11) { light.userData._st = 0; try { light.shadow.needsUpdate = true; } catch (e) {} }
+  if (light.userData._st > _iv) { light.userData._st = 0; try { light.shadow.needsUpdate = true; } catch (e) {} }
   if (W._shadowDirty) { W._shadowDirty = false; try { light.shadow.needsUpdate = true; } catch (e) {} }
 };
 
 /* ================================================================== 공용 FX (스프라이트 버스트 · 링) */
 W.createFX = function(scene){
   const pool = []; const rings = [];   /* v143: rings 는 호환용 빈 배열 — 평면 링 이펙트는 폐지 */
+  /* v149: 저사양/저FPS → 스프라이트 FX 풀 110→55 (50%) · 생성량 최대 50% (광장·던전·결투장 공통) */
+  const fxLow = () => { try { return (W.quality === 'low' || W.quality === 'ultra') || (W.particleScale != null && W.particleScale <= 0.5) || W.lowFps === true || (W.autoFps != null && W.autoFps > 0 && W.autoFps < 42); } catch (e) { return false; } };
+  const fxPoolMax = () => fxLow() ? 55 : 110;
   const fx = {
     burst(x, y, z, o){
       o = o || {};
       // v9.5 (#36222): 흰 사각형 금지 — 절차적 소프트 글로우/스타 CanvasTexture 우선 (외부 텍스처 실패해도 모양 보장)
       const tex = W.vfxTex ? W.vfxTex(o.tex || 'star_01') : (W.ASSETS.vfx[o.tex || 'star_01'] || W.ASSETS.vfx.circle_03);
-      const n = Math.max(1, Math.round((o.count || 10) * (W.particleScale != null ? W.particleScale : 1)));
+      const _psW = Math.min(W.particleScale != null ? W.particleScale : 1, fxLow() ? 0.5 : 1);
+      const n = Math.max(1, Math.round((o.count || 10) * _psW));
       for (let i = 0; i < n; i++) {
         let p = pool.find(q => !q.active);
         if (!p) {
-          if (pool.length >= 110) return;
+          if (pool.length >= fxPoolMax()) return;
           const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
           scene.add(sp); p = { sp, active: false }; pool.push(p);
         }
@@ -603,7 +609,7 @@ W.createFX = function(scene){
       const tex = W.vfxTex ? W.vfxTex(o.tex || 'spark_01') : (W.ASSETS.vfx[o.tex || 'spark_01'] || W.ASSETS.vfx.circle_03);
       let p = pool.find(q => !q.active);
       if (!p) {
-        if (pool.length >= 110) return;
+        if (pool.length >= fxPoolMax()) return;
         const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
         scene.add(sp); p = { sp, active: false }; pool.push(p);
       }
@@ -2843,20 +2849,20 @@ const C = W.cafe = {
 };
 
 /* v87(?v=87): 내 카페 상호작용 · 시각 활력 — 주문 대기 배지/말풍선 · 탭 서빙 · +코인 팝 & 가벼운 팡파르 */
-/* v133: 손님 주문 배지 12종도 카페 메뉴 보드와 같은 치비 PNG(?v=148) 1세트 */
+/* v133: 손님 주문 배지 12종도 카페 메뉴 보드와 같은 치비 PNG(?v=149) 1세트 */
 const CAFE_ORDERS = [
-  { ko: '라떼',      img: 'assets/icons/chibi/128/cafe_latte.png?v=148',      pay: 10 },
-  { ko: '케이크',    img: 'assets/icons/chibi/128/cafe_cake.png?v=148',       pay: 12 },
-  { ko: '와플',      img: 'assets/icons/chibi/128/cafe_waffle.png?v=148',     pay: 12 },
-  { ko: '파르페',    img: 'assets/icons/chibi/128/cafe_parfait.png?v=148',    pay: 14 },
-  { ko: '티',        img: 'assets/icons/chibi/128/cafe_tea.png?v=148',        pay: 10 },
-  { ko: '크루아상',  img: 'assets/icons/chibi/128/cafe_croissant.png?v=148',  pay: 11 },
-  { ko: '마키아또',  img: 'assets/icons/chibi/128/cafe_macchiato.png?v=148', pay: 13 },
-  { ko: '아이스크림', img: 'assets/icons/chibi/128/icecream_cone.png?v=148', pay: 11 },
-  { ko: '머핀',      img: 'assets/icons/chibi/128/cafe_muffin.png?v=148',    pay: 11 },
-  { ko: '버블티',    img: 'assets/icons/chibi/128/cafe_bubbletea.png?v=148',      pay: 13 },
-  { ko: '푸딩',      img: 'assets/icons/chibi/128/cafe_pudding.png?v=148',   pay: 12 },
-  { ko: '샌드위치',  img: 'assets/icons/chibi/128/cafe_sandwich.png?v=148',  pay: 14 }
+  { ko: '라떼',      img: 'assets/icons/chibi/128/cafe_latte.png?v=149',      pay: 10 },
+  { ko: '케이크',    img: 'assets/icons/chibi/128/cafe_cake.png?v=149',       pay: 12 },
+  { ko: '와플',      img: 'assets/icons/chibi/128/cafe_waffle.png?v=149',     pay: 12 },
+  { ko: '파르페',    img: 'assets/icons/chibi/128/cafe_parfait.png?v=149',    pay: 14 },
+  { ko: '티',        img: 'assets/icons/chibi/128/cafe_tea.png?v=149',        pay: 10 },
+  { ko: '크루아상',  img: 'assets/icons/chibi/128/cafe_croissant.png?v=149',  pay: 11 },
+  { ko: '마키아또',  img: 'assets/icons/chibi/128/cafe_macchiato.png?v=149', pay: 13 },
+  { ko: '아이스크림', img: 'assets/icons/chibi/128/icecream_cone.png?v=149', pay: 11 },
+  { ko: '머핀',      img: 'assets/icons/chibi/128/cafe_muffin.png?v=149',    pay: 11 },
+  { ko: '버블티',    img: 'assets/icons/chibi/128/cafe_bubbletea.png?v=149',      pay: 13 },
+  { ko: '푸딩',      img: 'assets/icons/chibi/128/cafe_pudding.png?v=149',   pay: 12 },
+  { ko: '샌드위치',  img: 'assets/icons/chibi/128/cafe_sandwich.png?v=149',  pay: 14 }
 ];
 let _cafeTipSndT = 0;
 const _cafeV3 = new THREE.Vector3();

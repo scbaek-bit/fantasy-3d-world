@@ -11,7 +11,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=148'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=149'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -146,13 +146,13 @@ function svUpPanelHtml(mode){
     const canUp = !!info.aff;
     const stat = !info.next ? '모든 강화 완료' : (canUp ? '보유 ' + sg + '골드 · 업글 가능' : '보유 ' + sg + '골드 · ' + Math.max(0, (info.next.cost - sg)) + '골드 부족');
     return '<button type="button" class="svu-shop-btn svp-shop-one" data-svprep-shop="1" aria-label="강화 상점 열기 · ' + esc(stat) + '">' +
-      '<img src="assets/icons/chibi/128/gold_hammer.png?v=148" alt="" draggable="false"><b>강화 상점</b><span>(' + esc(stat) + ')</span></button>';
+      '<img src="assets/icons/chibi/128/gold_hammer.png?v=149" alt="" draggable="false"><b>강화 상점</b><span>(' + esc(stat) + ')</span></button>';
   }
   const chips = list.map(u => { const lv = up[u.id] || 0; const src = 'assets/artpack/' + (SV_UP_ART[u.id] || 'survival-aqua/orb') + '.webp' + AV;
     return '<span class="svu-chip' + (lv > 0 ? ' on' : '') + '" data-up="' + u.id + '" title="' + esc(u.ko + ' Lv.' + lv + ' / ' + u.max + ' · ' + u.desc) + '"><img class="svu-ic" src="' + src + '" alt="" draggable="false"><b>' + esc(SV_UP_SHORT[u.id] || u.ko) + '</b><em>Lv.' + lv + '</em></span>'; }).join('');
   const nx = info.aff || info.next;
   const nextTxt = nx ? (info.aff ? '지금 살 수 있어요 · ' + nx.ko + ' Lv.' + (nx.lv + 1) + ' (' + nx.cost + '골드)' : '다음 강화 · ' + nx.ko + ' Lv.' + (nx.lv + 1) + ' (' + nx.cost + '골드 · ' + (nx.cost - sg) + ' 부족)') : '모든 영구 강화 완료!';
-  return '<div class="svu-row"><span class="svu-gold"><img src="assets/artpack/boosters-a/bonus_coins.webp' + AV + '" alt="" draggable="false">생존 골드 <b>' + sg + '</b></span><button type="button" class="svu-shop-btn" data-' + (mode || 'sv') + '-shop="1"><img src="assets/icons/chibi/128/gold_hammer.png?v=148" alt="" draggable="false">강화 상점</button></div>' +
+  return '<div class="svu-row"><span class="svu-gold"><img src="assets/artpack/boosters-a/bonus_coins.webp' + AV + '" alt="" draggable="false">생존 골드 <b>' + sg + '</b></span><button type="button" class="svu-shop-btn" data-' + (mode || 'sv') + '-shop="1"><img src="assets/icons/chibi/128/gold_hammer.png?v=149" alt="" draggable="false">강화 상점</button></div>' +
     '<div class="svu-chips">' + chips + '</div>' +
     '<div class="svu-next' + (info.aff ? ' can' : '') + '">' + esc(nextTxt) + '</div>';
 }
@@ -228,7 +228,10 @@ AUI.openSurvivalPrep = function(stage, opts){
   AUI.svPrep = { stage: stage || 1, opts: opts };
   const body = $('#svPrepBody'); if (!body) return;
   try { ensureSvPrepV117Style(); ensureSvPrepV127Style(); } catch (e) {}
-  const S = W.SV_STARTERS || {}; const cur = D.game.survivalCls || (D.game.hero || {}).cls || 'knight';
+  /* v149(#66231): 카드를 누르면 확인 버튼 없이 바로 출전하는 화면 — 이전 선택(D.game.survivalCls)에 .on 활성 테두리를 미리 켜 두면
+     "이미 골라져 있다"는 오해를 준다. 전원 똑같이 깨끗한 동등 선택 카드로 통일(.on 강조 제거). 이전 선택 저장(D.game.survivalCls)과
+     출전 클래스 결정 로직은 그대로 둔다. */
+  const S = W.SV_STARTERS || {};
   /* v10.9(?v=40, #46438): 동그란 선 아이콘 → 실제 일러스트 PNG
      v114(#57872): 무기/스킬 아이콘 8종을 몰아내고 12클래스 전원 실제 3D GLB 캐릭터 초상화(assets/heroes/portrait/<cls>.webp)로 통일 */
   const SVP_ART = { knight: 'assets/heroes/portrait/knight.webp', mage: 'assets/heroes/portrait/mage.webp', ranger: 'assets/heroes/portrait/ranger.webp', barbarian: 'assets/heroes/portrait/barbarian.webp', rogue: 'assets/heroes/portrait/rogue.webp', paladin: 'assets/heroes/portrait/paladin.webp', ninja: 'assets/heroes/portrait/ninja.webp', witch: 'assets/heroes/portrait/witch.webp', blackknight: 'assets/heroes/portrait/blackknight.webp', vampire: 'assets/heroes/portrait/vampire.webp', druid: 'assets/heroes/portrait/druid.webp', cleric: 'assets/heroes/portrait/cleric.webp' };
@@ -248,10 +251,11 @@ AUI.openSurvivalPrep = function(stage, opts){
     '<div class="arc-sv-modes arc-sv-maps svp-maps"><span>바이옴</span>' + _mapChips + '<em class="svp-map-sub" id="svpMapSub">' + esc(_mapSubTxt) + '</em></div>' +
     '<div class="svp-up" id="svpUpPanel">' + svUpPanelHtml('svprep') + '</div>' +
     '<div class="svp-grid">' +
-    Object.keys(S).map(k => { const st = S[k]; const c = D.HERO_CLASSES[k] || {}; const on = k === cur;
+    Object.keys(S).map(k => { const st = S[k]; const c = D.HERO_CLASSES[k] || {};
       const art = SVP_ART[k] ? '<img class="svp-img" src="' + SVP_ART[k] + AV + '" alt="" draggable="false" onerror="this.style.display=\'none\'">' : svImg(st.weapon, 'svp-img');
       /* v117(#58446·43722): 3줄씩 깨지던 카드 → 이름 + 스킬 1줄 + 핵심 수치 1줄(말줄임) */
-      return '<button type="button" class="svp-card' + (on ? ' on' : '') + '" data-sv-pick="' + k + '" style="--hc:' + (c.color || '#ffd45e') + '">' +
+      /* v149(#66231): 카드 .on 활성 테두리 제거 — 모든 클래스 카드는 동등한 기본 테두리만 */
+      return '<button type="button" class="svp-card" data-sv-pick="' + k + '" style="--hc:' + (c.color || '#ffd45e') + '">' +
         '<span class="svp-art" style="--hc:' + (c.color || '#ffd45e') + '">' + art + '</span>' +
         '<span class="svp-tx"><b>' + esc(st.ko) + '</b>' +
         '<span class="svp-weapon">' + esc(st.wname) + '</span></span>' +

@@ -1,4 +1,4 @@
-/* 🐾 팡팡 펫 월드 ?v=148 — True-3D 오픈소스 VFX 전면 적용 (평면 링 0 · 실제 3D 무기 GLB 투사체 · 볼륨 빔 · 24fps 프랙탈 번개 · 3D 아크 리본 · 사면체 파편)
+/* 🐾 팡팡 펫 월드 ?v=149 — True-3D 오픈소스 VFX 전면 적용 (평면 링 0 · 실제 3D 무기 GLB 투사체 · 볼륨 빔 · 24fps 프랙탈 번개 · 3D 아크 리본 · 사면체 파편)
    ────────────────────────────────────────────────────────────────────────────────
    참고한 MIT 오픈소스 기법을 외부 의존 0 으로 직접 구현 (CDN 추가 0 · 기존 CC0 GLB 만 사용)
      · bgbg108555/vfx3d-arsenal (MIT) — RibbonTrail3D · SlashArc3D · GpuSparkPool3D  → 평면 마법진/링 0
@@ -50,6 +50,26 @@ var V = D.V144VFX = {
   _scene: null
 };
 W.V144VFX = V;
+/* v149: 저사양/저FPS 시 True-3D VFX 동시 상한 50% 캡 (충격파 6→3 · 낙뢰 8→4 · 파편 72→36 · 궁극기 2→1)
+   생성량(파편·충격파 아크)도 절반으로 — 파편 최소 1개·충격파 아크 최소 1개로 타격감 유지 */
+function _lowFx() {
+  try {
+    if (W.lowspec === true) return true;
+    if (W.quality === 'low' || W.quality === 'ultra') return true;
+    if (W.particleScale != null && W.particleScale <= 0.5) return true;
+    if (W.autoFps != null && W.autoFps > 0 && W.autoFps < 42) return true;
+    if (W.lowFps === true) return true;
+  } catch (e) {}
+  return false;
+}
+function _capOf(name) {
+  var b = V.caps[name] != null ? V.caps[name] : 0;
+  if (!_lowFx() || b <= 1) return b;
+  return Math.max(1, Math.ceil(b * 0.5));
+}
+V.effectiveCaps = function () {
+  return { shocks: _capOf('shocks'), strikes: _capOf('strikes'), shards: _capOf('shards'), ults: _capOf('ults'), low: _lowFx() };
+};
 
 /* ================================================================ 무기 메타 — 회전 속도·꼬리 색·모드 (키 매핑 전수) */
 V.WEAPON_META = {
@@ -595,13 +615,14 @@ V.createSparkBurst = function (pos, color, count) {
   var scene = (pos && pos.scene) ? pos.scene : V._scene;
   if (!scene) return 0;
   var n = Math.max(1, Math.min(24, Math.round(count == null ? 8 : +count)));
+  if (_lowFx()) n = Math.max(1, Math.ceil(n * 0.5));   /* v149: 저사양/저FPS → 사면체 파편 50% 캡 */
   var col = color != null ? color : 0xffe4a0;
   var made = 0, i;
   for (i = 0; i < n; i++) {
     var s = null;
     for (var k = 0; k < _shardPool.length; k++) if (!_shardPool[k].active) { s = _shardPool[k]; break; }
     if (!s) {
-      if (_shardPool.length >= V.caps.shards) { s = _shardPool.shift(); _shardPool.push(s); _shardRelease(s); }
+      if (_shardPool.length >= _capOf('shards')) { s = _shardPool.shift(); _shardPool.push(s); _shardRelease(s); }
       else { s = { mesh: new T.Mesh(_shardGeo(T), _shardMat(T, col)), active: false }; _shardPool.push(s); }
     }
     s.active = true; s.scene = scene;
@@ -618,7 +639,7 @@ V.createSparkBurst = function (pos, color, count) {
     s.vr = 8 + Math.random() * 8;
     V.shards.push(s); made++;
   }
-  while (V.shards.length > V.caps.shards) { _shardRelease(V.shards.shift()); }
+  while (V.shards.length > _capOf('shards')) { _shardRelease(V.shards.shift()); }
   V.plays.spark++; _log('spark');
   return made;
 };
@@ -628,13 +649,14 @@ V.shockwave = function (scene, x, z, o) {
   o = o || {};
   var T = _THREE(); if (!scene || !T || !T.BufferGeometry) return null;
   V._scene = scene;
-  if (V.shocks.length >= V.caps.shocks) return null;
+  if (V.shocks.length >= _capOf('shocks')) return null;
   var col = o.color != null ? o.color : 0xffe08a;
   var r1 = Math.max(0.5, _num(o.r1, 2.0)), r0 = Math.max(0.05, _num(o.r0, 0.2));
   var life = Math.max(0.16, Math.min(0.68, _num(o.life, 0.42)));
   var y = o.y != null ? _num(o.y, 0.55) : 0.55;
   var op = o.opacity != null ? _num(o.opacity, 0.95) : 0.95;
   var n = r1 >= 3.2 ? 4 : r1 >= 1.4 ? 3 : 2;
+  if (_lowFx()) n = Math.max(1, Math.ceil(n * 0.5));   /* v149: 저사양/저FPS → 아크 리본 50% 캡 */
   var baseYaw = Math.random() * TAU;
   var rec = { kind: 'shock', parts: [], scene: scene, t: 0, life: life, r0: r0, r1: r1, color: col, op: op };
   for (var i = 0; i < n; i++) {
@@ -657,7 +679,7 @@ V.strike = function (scene, a, b, o) {
   o = o || {};
   var T = _THREE(); if (!scene || !T || !T.BufferGeometry) return null;
   V._scene = scene;
-  if (V.strikes.length >= V.caps.strikes) return null;
+  if (V.strikes.length >= _capOf('strikes')) return null;
   var mesh = V.createLightningStrip(a, b, o);
   if (!mesh) return null;
   scene.add(mesh);
@@ -831,7 +853,7 @@ V.ultimate = function (scene, o) {
   o = o || {};
   var T = _THREE(); if (!scene || !T) return null;
   V._scene = scene;
-  while (V.ults.length >= V.caps.ults) { _disposeUlt(V.ults.shift()); }
+  while (V.ults.length >= _capOf('ults')) { _disposeUlt(V.ults.shift()); }
   var parts = _buildUlt(T, scene, o);
   var rec = { kind: 'ultimate', cls: o.cls || 'knight', ko: o.ko || '', parts: parts, scene: scene, t: 0, life: _num(o.life, 1.12), x: o.x || 0, z: o.z || 0, seedT: 0 };
   V.ults.push(rec); V.plays.ult++; _log('ult');

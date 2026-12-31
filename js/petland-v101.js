@@ -508,7 +508,7 @@ const RW_IMG = {
   crown: 'assets/icons/chibi/128/crown_rank.png', trophy: 'assets/icons/chibi/128/trophy.png', star: 'assets/icons/chibi/128/star_gold.png'
 };
 const RW_PITY_ICO = { candy: 'candy', arcadeTicket: 'ticket', ticket: 'ticket', trophy: 'trophy', crown: 'crown', shop: 'shop', box: 'box', aura: 'aura', coin: 'coin', gem: 'gem' };
-RMV.rwImg = function(k){ const src = RW_IMG[k] || RW_IMG.star; return '<img src="' + src + '?v=148" alt="" draggable="false">'; };
+RMV.rwImg = function(k){ const src = RW_IMG[k] || RW_IMG.star; return '<img src="' + src + '?v=149" alt="" draggable="false">'; };
 RMV.pityIco = function(iconKey){ return RW_PITY_ICO[iconKey] || 'star'; };
 RMV.shortRwLabel = function(label){ return String(label == null ? '' : label).replace(/\s*「[^」]*」\s*/g, ' ').replace(/\s+/g, ' ').trim(); };
 RMV.CHEST_AT = [10, 30, 50];
@@ -592,7 +592,7 @@ function chestPopHtml(gid, th){
     const opened = x.done;
     const ico = opened ? ('assets/artpack/milestones/' + (RMV.CHEST_ICON[x.th] || 'forest_chest.webp')) : 'assets/items/p1/wooden-chest.webp';
     rows += '<div class="v135-rm-cpop-row ' + state + (x.th === sel.th ? ' sel' : '') + '" data-th="' + x.th + '">' +
-      '<img class="v135-rm-cpop-chest" src="' + ico + '?v=148" alt="" draggable="false">' +
+      '<img class="v135-rm-cpop-chest" src="' + ico + '?v=149" alt="" draggable="false">' +
       '<div class="v135-rm-cpop-tx"><b>' + x.th + ' 별 상자</b><span>' + esc(x.rw ? x.rw.label : '') + '</span></div>' +
       '<em class="v135-rm-cpop-st">' + (x.claimed ? '획득!' : (x.left > 0 ? x.left + '개 남음' : '열림!')) + '</em></div>';
   });
@@ -710,7 +710,7 @@ function roadmapHtml(gid){
     bands += '<g class="v117-rm-ch" data-ch="' + c.i + '" data-biome="' + BM.id + '">' +
       '<g clip-path="url(#v117RmClip' + c.i + ')">' +
         '<rect x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" fill="' + BM.chip + '"/>' +
-        '<image class="v117-rm-bg" href="' + BM.bg + '?v=148" x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" preserveAspectRatio="xMidYMid slice"/>' +
+        '<image class="v117-rm-bg" href="' + BM.bg + '?v=149" x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" preserveAspectRatio="xMidYMid slice"/>' +
         '<rect class="v117-rm-motif" x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" fill="url(#v117Motif' + c.i + ')" opacity=".42"/>' +
         '<rect x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" fill="url(#v117Shade)"/>' +
       '</g>' +
@@ -747,7 +747,7 @@ function roadmapHtml(gid){
   '</g>';
   /* 3) 길 밖 여백 소품 */
   let propsSvg = '';
-  L.chapters.forEach(c => { (c.props || []).forEach(p => { propsSvg += '<image class="v117-rm-prop" href="' + p.src + '?v=148" x="' + r1(p.x - p.size / 2) + '" y="' + r1(p.y - p.size / 2) + '" width="' + p.size + '" height="' + p.size + '" preserveAspectRatio="xMidYMid meet"/>'; }); });
+  L.chapters.forEach(c => { (c.props || []).forEach(p => { propsSvg += '<image class="v117-rm-prop" href="' + p.src + '?v=149" x="' + r1(p.x - p.size / 2) + '" y="' + r1(p.y - p.size / 2) + '" width="' + p.size + '" height="' + p.size + '" preserveAspectRatio="xMidYMid meet"/>'; }); });
   /* 4) 챕터 라벨 칩(챕터 팔레트 색) + 별 마일스톤 상자(10/30/50) */
   let chipsSvg = '';
   L.chapters.forEach(c => {
@@ -760,7 +760,7 @@ function roadmapHtml(gid){
       const icon = done ? ('assets/artpack/milestones/' + (RMV.CHEST_ICON[ch.th] || 'forest_chest.webp')) : 'assets/items/p1/wooden-chest.webp';
       chipsSvg += '<g class="v117-rm-chest' + (done ? ' done' : '') + '" data-th="' + ch.th + '" data-rm-chest="' + ch.th + '" role="button" tabindex="0" aria-label="' + ch.th + ' 별 상자 보상 보기">' +
         '<rect x="' + ch.x + '" y="' + r1(ch.y) + '" width="' + ch.w + '" height="' + ch.h + '" rx="12" fill="' + (done ? 'rgba(255,252,245,.97)' : 'rgba(16,32,34,.58)') + '"/>' +
-        '<image href="' + icon + '?v=148" x="' + (ch.x + 4) + '" y="' + r1(ch.y + 2) + '" width="20" height="20" preserveAspectRatio="xMidYMid meet"' + (done ? '' : ' opacity=".85"') + '/>' +
+        '<image href="' + icon + '?v=149" x="' + (ch.x + 4) + '" y="' + r1(ch.y + 2) + '" width="20" height="20" preserveAspectRatio="xMidYMid meet"' + (done ? '' : ' opacity=".85"') + '/>' +
         '<text x="' + (ch.x + 27) + '" y="' + r1(ch.y + 16.4) + '" font-family="var(--cln-font)" font-size="10.5" font-weight="900" fill="' + (done ? BM.deep : '#FFFFFF') + '">' + ch.th + ' 별</text>' +
         '<text class="v117-chest-go" x="' + (ch.x + ch.w - 10) + '" y="' + r1(ch.y + 16.2) + '" text-anchor="middle" font-family="var(--cln-font)" font-size="11" font-weight="900" fill="' + (done ? BM.deep : '#FFFFFF') + '" opacity=".72">›</text></g>';
     }
@@ -788,7 +788,7 @@ function roadmapHtml(gid){
     }
     if (lock) {
       /* v131: 선형 자물쇠 SVG → 치비 lock_gold PNG */
-      nodeSvg += '<image class="v117-node-lock" href="assets/icons/chibi/128/lock_gold.png?v=148" x="-10.5" y="-13.5" width="21" height="21" preserveAspectRatio="xMidYMid meet"/>';
+      nodeSvg += '<image class="v117-node-lock" href="assets/icons/chibi/128/lock_gold.png?v=149" x="-10.5" y="-13.5" width="21" height="21" preserveAspectRatio="xMidYMid meet"/>';
       nodeSvg += '<text y="12.6" text-anchor="middle" font-size="7.6" font-weight="800" fill="rgba(255,255,255,.85)" font-family="var(--cln-font)">' + p.n + '</text>';
     } else {
       nodeSvg += '<text y="' + (cur ? '5.9' : '5.2') + '" text-anchor="middle" font-size="' + (cur ? '16.5' : '13.8') + '" font-weight="900" fill="' + (cur ? BM.deep : '#1E2A2E') + '" font-family="var(--cln-font)">' + p.n + '</text>';
@@ -820,7 +820,7 @@ function roadmapHtml(gid){
   svg += '</svg>';
   /* 상단 요약 알약 — 보유 3D 컬러 아이콘 (별·트로피·사탕) */
   const RM_ICO = { star: 'assets/artpack/suika/star.webp', trophy: 'assets/icons/chibi/128/trophy.png', candy: 'assets/icons/chibi/128/evo_candy.png' };
-  const rico = (k) => '<span class="ico rm-ic rm-ic-' + k + '" aria-hidden="true"><img src="' + RM_ICO[k] + '?v=148" alt="" draggable="false"></span>';
+  const rico = (k) => '<span class="ico rm-ic rm-ic-' + k + '" aria-hidden="true"><img src="' + RM_ICO[k] + '?v=149" alt="" draggable="false"></span>';
   const rwM = RMV.clearReward(gid, playNext);
   const rwChips = rwM.chips.map(function(c){
     return '<span class="v135-rm-chip v135-rm-chip-' + c.k + '"' + (c.title ? ' title="' + esc(c.title) + '"' : '') + '>' + RMV.rwImg(c.k) + esc(c.txt) + '</span>';
@@ -890,11 +890,18 @@ try {
 
 /* ================================================================ 6) 몬스터 웨이브! — 조합식/버프 (v10.5: arcade-ui.evoStrip 이 초슬림 조합식+더보기 소유) */
 
-/* ================================================================ 7) 몬스터 웨이브! — 무기 아이콘(MASTER-ARTPACK-08 survival-aqua) ↔ 3D 투사체 1:1 매칭 */
+/* ================================================================ 7) 몬스터 웨이브! — v149: 2D 아이템 아이콘 공중 스프라이트 전면 폐기 → 진짜 3D 궤적·리본·스파크
+   #66252 "채찍 날아가는거 하아 ㅡㅡ 무슨 아이템 아이콘 그대로 날리냐"
+   · v10.5 는 MASTER-ARTPACK-08 2D 아이템 아이콘(.webp)을 공중에 그대로 띄워 투사체·궤도·채찍·번개를 대신 그렸다 → 전면 폐기.
+   · 무기 2D 아이콘 스프라이트 0: 화염구(boltPool) · 쌍도끼(axePool) · 화살(projMesh) · 성검(holySteel/holyGold) · 오라(spinOrbs·오로라)는
+     petland-arcade.js 의 기존 3D 풀이 그대로 보이도록 v101 이 더 이상 숨기지 않는다.
+   · v149 신규 True-3D:
+       - 채찍: 뻗는 방향 곡선 3D 채찍 리본(뱅크드 테이퍼드 · 0.09s 휘둘러짐 → 0.22s 페이드) + 끝단 금빛 스냅 스파크(사면체 파편 + 방향성 옥타헤드론)
+       - 번개 사슬: 체인 링크마다 24fps 프랙탈 3D 번개 스트립(CPL.V144VFX.strike) — 플레이어 → 적1 → 적2 …
+       - 얼음창 · 단검: CPL.V144VFX 3D 무기 배치(빙결 크리스털 · 단검 InstancedMesh) — 2D 아이콘 대신 실제 3D 모델이 회전 비행
+       - 초승달 부메랑: 3D 초승달 리본 메시(토러스 아크) 고속 회전 비행
+   · 지상에 놓인 버프 음식 픽업(황금 붕어빵 · 매운 구이 · 달빛 수프)만 2D 스프라이트 유지(날아다니는 무기 아이콘이 아님). */
 const V101_ARTPACK = {
-  sword: 'assets/artpack/survival-aqua/sword.webp', axe: 'assets/artpack/survival-aqua/axe.webp', fireball: 'assets/artpack/survival-aqua/fireball.webp', dagger: 'assets/artpack/survival-aqua/dagger.webp', arrow: 'assets/artpack/survival-aqua/arrow.webp', aura: 'assets/artpack/survival-aqua/aura.webp',
-  whip: 'assets/artpack/survival-aqua/whip.webp', lightning: 'assets/artpack/survival-aqua/lightning.webp', ice_lance: 'assets/artpack/survival-aqua/ice_lance.webp', boomerang: 'assets/artpack/survival-aqua/boomerang.webp',
-  celestial_sword: 'assets/artpack/survival-aqua/celestial_sword.webp', typhoon_axes: 'assets/artpack/survival-aqua/typhoon_axes.webp', hellfire_meteor: 'assets/artpack/survival-aqua/hellfire_meteor.webp', thousand_daggers: 'assets/artpack/survival-aqua/thousand_daggers.webp', starlight_bow: 'assets/artpack/survival-aqua/starlight_bow.webp', sanctuary_barrier: 'assets/artpack/survival-aqua/sanctuary_barrier.webp',
   'food-golden': 'assets/minigames/bungeo-golden.png', 'food-spicy': 'assets/artpack/mechanics/burnt_pastry.webp', 'food-soup': 'assets/artpack/extras/tea.webp'
 };
 function v101Tex(name){
@@ -919,93 +926,238 @@ function v101SpritePool(S, key, n){
   }
   return S._v101[key];
 }
-function v101SurvivalVisuals(){
-  const S = W.arcade && W.arcade.sv; if (!S || !S.scene || !S.cfg) return;
-  const t = S.t; const P = S.player;
-  /* 기존 3D 오브(운석·도끼·오라 구슬) → MASTER-ARTPACK-08 클레이 WebP 스프라이트로 교체 */
-  if (S.boltPool) S.boltPool.forEach(q => { if (q.g.visible) q.g.visible = false; });
-  if (S.axePool) S.axePool.forEach(q => { if (q.visible) q.visible = false; });
-  if (S.spinOrbs) S.spinOrbs.forEach(q => { if (q.visible) q.visible = false; });
-  if (!S.projectiles) return;
-  const used = {};
-  const take = (key, idx) => { used[key] = Math.max(used[key] || 0, idx + 1); return v101SpritePool(S, key, Math.max(12, idx + 1))[idx]; };
-  const hideAllAfter = (key, n) => { const pool = S._v101 && S._v101[key]; if (pool) for (let i = n; i < pool.length; i++) if (pool[i].visible) pool[i].visible = false; };
-  const counters = {};
-  const next = (key) => { counters[key] = (counters[key] || 0); return counters[key]++; };
-  const evolved = (wid) => !!(S.weapons || []).some(w => w.id === wid && w.evolved);
-  for (const pr of S.projectiles) {
-    if (pr.kind === 'bolt') {
-      const key = evolved('bolt') ? 'hellfire_meteor' : 'fireball'; const i = next(key); const sp = take(key, i); if (!sp) continue;
-      sp.visible = true; sp.position.set(pr.x, 0.95 + Math.sin(t * 12 + i) * 0.05, pr.z); const sc = pr.splash > 1.5 ? 1.5 : (pr.splash > 0 ? 1.05 : 0.8); sp.scale.set(sc, sc, sc);
-      sp.material.color.setHex(0xffffff); sp.material.rotation = Math.sin(t * 6 + i) * 0.15;
-    } else if (pr.kind === 'boom') {
-      const isBoomerang = pr.sub === 'boomerang'; const key = isBoomerang ? 'boomerang' : (evolved('boom') ? 'typhoon_axes' : 'axe');
-      const copies = isBoomerang ? 1 : 2;
-      for (let k = 0; k < copies; k++) { const i = next(key); const sp = take(key, i); if (!sp) continue;
-        const u = Math.min(1, pr.dist / Math.max(0.01, pr.maxD)); const arcY = Math.sin(u * Math.PI) * 1.35 + 0.45;
-        sp.visible = true; const side = k ? 0.34 : -0.34; sp.position.set(pr.x + Math.cos(pr.ang) * side, arcY, pr.z - Math.sin(pr.ang) * side);
-        const sc = isBoomerang ? 0.95 : (evolved('boom') ? 1.55 : 1.1); sp.scale.set(sc * (k ? -1 : 1), sc, sc);
-        sp.material.rotation = (t * 14 + i) * (k ? -1 : 1); sp.material.color.setHex(0xffffff);
-      }
-    } else if (pr.kind === 'straight') {
-      let key, sc; if (pr.sub === 'arrow') { key = evolved('arrow') ? 'starlight_bow' : 'arrow'; sc = evolved('arrow') ? 1.5 : 1.0; }
-      else if (pr.sub === 'ice') { key = 'ice_lance'; sc = 1.15; }
-      else { key = evolved('daggerfan') ? 'thousand_daggers' : 'dagger'; sc = evolved('daggerfan') ? 1.15 : 0.78; }
-      const i = next(key); const sp = take(key, i); if (!sp) continue;
-      const ang = Math.atan2(pr.vx, pr.vz);
-      sp.visible = true; sp.position.set(pr.x, 0.86, pr.z); sp.scale.set(sc, sc, sc); sp.material.rotation = ang + Math.PI; sp.material.color.setHex(0xffffff);
+
+/* ---------- v149 True-3D 채찍 리본 (뻗는 방향 곡선 리본 · 0.09s 휘둘러짐 → 0.22s 페이드) ---------- */
+const V149_WHIP = { life: 0.22, stretch: 0.09, fadeFrom: 0.115, segs: 14, pool: [], active: [], plays: 0, snaps: 0, maxActive: 6 };
+const V149_WHIP_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+const V149_WHIP_FS = [
+  'uniform vec3 uColor; uniform float uOpacity; varying vec2 vUv;',
+  'void main(){',
+  '  float edge = 1.0 - abs(vUv.y * 2.0 - 1.0);',
+  '  float core = pow(max(edge, 0.0), 3.0);',
+  '  float tip = smoothstep(0.72, 1.0, vUv.x);',
+  '  vec3 col = mix(uColor * 1.5, vec3(1.0), clamp(core * 0.85 + tip * 0.35, 0.0, 1.0));',
+  '  float a = (0.14 + 0.86 * pow(max(edge, 0.0), 1.25)) * uOpacity * (0.35 + 0.65 * vUv.x);',
+  '  if (a < 0.004) discard;',
+  '  gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));',
+  '}'
+].join('\n');
+function v149WhipMakeMesh(){
+  try {
+    const T = THREE; if (!T || !T.BufferGeometry) return null;
+    const N = V149_WHIP.segs; const pos = new Float32Array((N + 1) * 2 * 3), uv = new Float32Array((N + 1) * 2 * 2), idx = [];
+    for (let i = 0; i <= N; i++) { const u = i / N; uv[i * 4] = u; uv[i * 4 + 1] = 0; uv[i * 4 + 2] = u; uv[i * 4 + 3] = 1; }
+    for (let i = 0; i < N; i++) { const a0 = i * 2; idx.push(a0, a0 + 2, a0 + 1, a0 + 1, a0 + 2, a0 + 3); }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    const mat = new T.ShaderMaterial({
+      uniforms: { uColor: { value: new T.Color(0x7fe6ff) }, uOpacity: { value: 1 } },
+      vertexShader: V149_WHIP_VS, fragmentShader: V149_WHIP_FS,
+      transparent: true, depthWrite: false, depthTest: true, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false
+    });
+    const mesh = new T.Mesh(geo, mat);
+    mesh.frustumCulled = false; mesh.renderOrder = 8; mesh.name = 'CPL_V149_WhipRibbon'; mesh.visible = false;
+    mesh.userData = { isV149WhipRibbon: true, kind: 'whip-ribbon', segs: N };
+    return mesh;
+  } catch (e) { return null; }
+}
+/* 리본 정점 갱신 — 손잡이(y)에서 뻗는 방향(ang)으로 head 만큼 휘둘러 나간다. 가로 곡선 + 끝단 후크 + 뱅크드 폭(3D) */
+function v149WhipRibbon(mesh, e, head){
+  const T = THREE; if (!mesh || !mesh.geometry) return;
+  const N = V149_WHIP.segs; const pos = mesh.geometry.attributes.position; if (!pos) return;
+  const ux = Math.sin(e.ang), uz = Math.cos(e.ang);          /* 채찍이 뻗는 축 */
+  const sx = Math.cos(e.ang), sz = -Math.sin(e.ang);         /* 가로(휘어지는) 축 */
+  const bank = e.evolved ? 0.72 : 0.58; const cb = Math.cos(bank), sb = Math.sin(bank);
+  /* 폭 방향 = 위(y) 를 가로축 둘레로 bank 만큼 기울인 입체 띠 — 평면 빌보드가 아니라 어느 카메라 각도에서도 두께가 보인다 */
+  const bx = sx * sb, by = cb, bz = sz * sb;
+  const Len = e.len * Math.max(0.02, head);
+  for (let i = 0; i <= N; i++) {
+    const u = i / N; const d = Len * u;
+    const curve = Math.sin(u * Math.PI * 0.95) * e.bend + Math.pow(u, 4) * e.hook;   /* 가로로 활처럼 휘었다가 끝이 살짝 말리는 스냅 */
+    const cx = e.x + ux * d + sx * curve;
+    const cz = e.z + uz * d + sz * curve;
+    const cy = e.y + 0.34 * Math.sin(u * Math.PI) - 0.22 * u * u + Math.sin(u * 10 + e.t * 38) * 0.035 * u;  /* 떠올랐다 내려앉는 궤적 + 살아있는 흔들림 */
+    const env = Math.min(1, u * 6) * Math.pow(1 - u, 0.8);  /* 손잡이에서 두꺼워져 끝에서 뾰족하게 */
+    const hw = e.width * env * 0.5;
+    pos.setXYZ(i * 2, cx + bx * hw, cy + by * hw, cz + bz * hw);
+    pos.setXYZ(i * 2 + 1, cx - bx * hw, cy - by * hw, cz - bz * hw);
+  }
+  pos.needsUpdate = true;
+  try { mesh.geometry.computeBoundingSphere(); } catch (err) {}
+}
+/* v149 채찍 발사 훅 — petland-arcade.js 채찍 분기에서 호출 (뻗는 방향·길이·좌우 1:1) */
+W.svWhipLash = function(S, o){
+  if (!S || !S.scene || !o) return null;
+  try {
+    let mesh = V149_WHIP.pool.pop();
+    if (!mesh) mesh = v149WhipMakeMesh();
+    if (!mesh) return null;
+    if (mesh.parent !== S.scene) S.scene.add(mesh);
+    const evolved = !!o.evolved;
+    const e = {
+      mesh: mesh, scene: S.scene, t: 0, x: +o.x || 0, z: +o.z || 0, y: o.y != null ? +o.y : 0.98, ang: +o.ang || 0,
+      len: Math.max(1.6, +o.len || 4.4), width: evolved ? 0.34 : 0.26,
+      bend: (o.side || 1) * (evolved ? 0.92 : 0.8), hook: (o.side || 1) * (evolved ? 0.78 : 0.62),
+      col: o.color != null ? o.color : 0x7fe6ff, evolved: evolved, snapped: false, hits: o.hits || 0
+    };
+    mesh.visible = true; mesh.material.uniforms.uColor.value.setHex(e.col); mesh.material.uniforms.uOpacity.value = 0.95;
+    v149WhipRibbon(mesh, e, 0.06);
+    V149_WHIP.active.push(e); V149_WHIP.plays++;
+    while (V149_WHIP.active.length > V149_WHIP.maxActive) { const old = V149_WHIP.active.shift(); if (old.mesh) { old.mesh.visible = false; V149_WHIP.pool.push(old.mesh); } }
+    return e;
+  } catch (err) { return null; }
+};
+function v149WhipTick(S, dt){
+  const arr = V149_WHIP.active; if (!arr.length) return;
+  const V = D.V144VFX, V3 = D.V143VFX;
+  for (let i = arr.length - 1; i >= 0; i--) {
+    const e = arr[i];
+    if (e.scene !== S.scene) { /* 다른 판의 잔여 리본 — 새 판 scene 으로 재부착하지 않고 회수 */ if (e.mesh) e.mesh.visible = false; V149_WHIP.pool.push(e.mesh); arr.splice(i, 1); continue; }
+    e.t += dt;
+    if (e.t >= V149_WHIP.life) { if (e.mesh) e.mesh.visible = false; V149_WHIP.pool.push(e.mesh); arr.splice(i, 1); continue; }
+    const headRaw = Math.min(1, e.t / V149_WHIP.stretch);
+    const head = 1 - Math.pow(1 - headRaw, 3);          /* 빠르게 휘둘러지며 끝에서 스냅 */
+    v149WhipRibbon(e.mesh, e, head);
+    const fade = e.t <= V149_WHIP.fadeFrom ? 1 : Math.max(0, 1 - (e.t - V149_WHIP.fadeFrom) / (V149_WHIP.life - V149_WHIP.fadeFrom));
+    e.mesh.material.uniforms.uOpacity.value = 0.95 * fade;
+    if (!e.snapped && headRaw >= 1) {
+      e.snapped = true; V149_WHIP.snaps++;
+      const ux = Math.sin(e.ang), uz = Math.cos(e.ang), sx = Math.cos(e.ang), sz = -Math.sin(e.ang);
+      const curve = Math.sin(Math.PI * 0.95) * e.bend + e.hook;
+      const tx = e.x + ux * e.len + sx * curve, tz = e.z + uz * e.len + sz * curve, ty = Math.max(0.35, e.y - 0.22);
+      /* 끝단 금빛 스냅 스파크 — 3D 사면체 파편(CPL.V144VFX) + 방향성 옥타헤드론(CPL.V143VFX) + 별빛 */
+      if (V && V.createSparkBurst) V.createSparkBurst({ x: tx, y: ty, z: tz, scene: S.scene }, 0xffe066, e.evolved ? 10 : 7);
+      if (V3 && V3.sparks) V3.sparks(S.scene, tx, ty, tz, { count: e.evolved ? 8 : 5, color: 0xffd45e, dirX: ux, dirZ: uz, speed: 0.85, up: 1.1, life: 0.18, spread: 1.2 });
+      if (S.fx && S.fx.burst) S.fx.burst(tx, ty, tz, { color: 0xffe9a8, count: e.hits ? 6 : 4, speed: 2.4, up: 1.3, size: 0.26, life: 0.22, tex: 'star_08' });
+      if (V && V.shockwave && e.evolved) { try { V.shockwave(S.scene, tx, tz, { color: 0xffe066, r0: 0.15, r1: 1.15, life: 0.2, opacity: 0.75, y: ty }); } catch (er) {} }
     }
   }
-  ['hellfire_meteor', 'fireball', 'typhoon_axes', 'axe', 'boomerang', 'starlight_bow', 'arrow', 'thousand_daggers', 'dagger', 'ice_lance'].forEach(k => hideAllAfter(k, counters[k] || 0));
-  /* 달빛 오라 → aura / sanctuary_barrier 아이콘이 궤도 회전 */
-  const aw = (S.weapons || []).find(q => q.id === 'aura');
-  if (aw) {
-    const ar = (W.SV_WEAPONS.aura.r[aw.lvl - 1] * (aw.evolved ? 1.6 : 1) * ((S.classMod && S.classMod.aura) || 1)) * 0.62;
-    const key = aw.evolved ? 'sanctuary_barrier' : 'aura'; const n = 3 + (aw.evolved ? 2 : 0);
-    for (let i = 0; i < 12; i++) { const sp = take(key, i); if (!sp) break; if (i >= n) { sp.visible = false; continue; } const a = t * 1.9 + i * (TAU / 5); sp.visible = true; sp.position.set(P.x + Math.cos(a) * ar, 0.72 + Math.sin(t * 4 + i) * 0.14, P.z + Math.sin(a) * ar); const sc = aw.evolved ? 1.15 : 0.8; sp.scale.set(sc, sc, sc); sp.material.color.setHex(0xffffff); sp.material.rotation = t * 2 + i; }
-    hideAllAfter(key, n);
+}
+
+/* ---------- v149 True-3D 번개 사슬 — 체인 링크마다 24fps 프랙탈 스트립 (CPL.V144VFX.strike) ---------- */
+function v149Lightning3D(S){
+  const zaps = S.zaps; if (!zaps || !zaps.length) return 0;
+  const V = D.V144VFX; if (!V || !V.strike) return 0;
+  const P = S.player || { x: 0, z: 0 }; let made = 0;
+  for (let i = 0; i < zaps.length; i++) {
+    const z = zaps[i]; if (!z || z._v149) continue; z._v149 = 1;
+    const fx = z.fx != null ? z.fx : P.x, fz = z.fz != null ? z.fz : P.z;
+    const seed = (((S.kills || 0) * 31 + i * 17 + Math.floor((S.t || 0) * 10)) | 0) + 7;
+    const rec = V.strike(S.scene, { x: fx, y: 1.32, z: fz }, { x: z.x, y: 1.02, z: z.z }, { color: z.col != null ? z.col : 0xffe84a, width: 0.30, amp: 0.22, life: 0.24, seed: seed, sparks: 4 });
+    if (rec) made++;
   }
-  ['aura', 'sanctuary_barrier'].forEach(k => { if (!aw || (aw.evolved ? k !== 'sanctuary_barrier' : k !== 'aura')) hideAllAfter(k, counters[k] || 0); });
-  /* 회전 성검 → 베기 동안 sword / celestial_sword 아이콘이 함께 회전 */
-  const holyW = (S.weapons || []).find(q => q.id === 'holy');
-  const swKey = holyW && holyW.evolved ? 'celestial_sword' : 'sword';
-  const sword = take(swKey, 0);
-  if (sword) {
-    if (holyW && S.slashes && S.slashes.length) {
-      const q = S.slashes[0]; const u = clamp(q.t / q.max, 0, 1); const rng = (W.SV_WEAPONS.holy.r[(holyW.lvl - 1)] || 3.4);
-      sword.visible = true; const ang = P.face + (u - 0.5) * 2.2; sword.position.set(P.x + Math.sin(ang) * 1.5, 1.0, P.z + Math.cos(ang) * 1.5);
-      const sc = holyW.evolved ? 1.5 : 1.05; sword.scale.set(sc, sc, sc); sword.material.rotation = -ang; sword.material.color.setHex(0xffffff);
-    } else if (sword.visible) sword.visible = false;
+  return made;
+}
+
+/* ---------- v149 True-3D 직선 투사체 (얼음창 · 단검) — CPL.V144VFX 3D 무기 배치(InstancedMesh) ---------- */
+const _V149_M = { m: null, q: null, e: null, p: null, s: null };
+function v149Straight3D(S, t){
+  const V = D.V144VFX; if (!V || !V.getWeaponBatch) return 0;
+  if (!_V149_M.m) _V149_M.m = { m: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(), p: new THREE.Vector3(), s: new THREE.Vector3() };
+  const m4 = _V149_M.m.m, q4 = _V149_M.m.q, e4 = _V149_M.m.e, p4 = _V149_M.m.p, s4 = _V149_M.m.s;
+  const bs = S._v149Batch || (S._v149Batch = { ice: null, dagger: null });
+  const cur = S._v149Cur || (S._v149Cur = []); cur.length = 0;
+  let pushed = 0; const projs = S.projectiles || [];
+  for (let i = 0; i < projs.length; i++) {
+    const pr = projs[i]; if (pr.kind !== 'straight') continue;
+    const key = pr.sub === 'ice' ? 'ice' : (pr.sub === 'dagger' ? 'dagger' : null); if (!key) continue;
+    let b = bs[key];
+    if (!b) { b = V.getWeaponBatch(key, 128, S.scene); if (!b || !b.push) continue; if (b.begin) b.begin(t); bs[key] = b; cur.push(key); }
+    const meta = (V.WEAPON_META && V.WEAPON_META[key]) || {};
+    const ang = Math.atan2(pr.vx || 0, pr.vz || 0);
+    const spin = meta.spinZ != null ? meta.spinZ : 22;
+    e4.set(Math.sin(t * 3.1 + i) * 0.2, ang, t * spin + i * 1.7); q4.setFromEuler(e4);
+    const sc = (meta.scale || 1) * (key === 'ice' ? 1.05 : 1.0) * (pr.size > 1 ? 1.1 : 1);
+    p4.set(pr.x, 0.94, pr.z); s4.set(sc, sc, sc); m4.compose(p4, q4, s4);
+    if (b.push(m4)) pushed++;
   }
-  hideAllAfter(swKey === 'sword' ? 'celestial_sword' : 'sword', 0);
-  /* v10.5: 채찍 · 번개 사슬 · 신규 아이콘 이펙트 */
-  const whipW = (S.weapons || []).find(q => q.id === 'whip');
-  if (whipW && whipW.cdT > (W.SV_WEAPONS.whip.cd[Math.min(2, whipW.lvl - 1)] * 0.62)) {
-    const i = next('whip'); const sp = take('whip', i);
-    if (sp) { sp.visible = true; const rng = W.SV_WEAPONS.whip.r[Math.min(2, whipW.lvl - 1)]; sp.position.set(P.x + Math.sin(P.face) * rng * 0.55, 0.95, P.z + Math.cos(P.face) * rng * 0.55); const sc = 1.0 + 0.5 * (1 - whipW.cdT / (W.SV_WEAPONS.whip.cd[Math.min(2, whipW.lvl - 1)] || 1)); sp.scale.set(sc * 1.3, sc * 0.8, sc); sp.material.rotation = -P.face + Math.PI / 2 + Math.sin(t * 40) * 0.3; sp.material.color.setHex(0xffffff); }
-  } else hideAllAfter('whip', 0);
-  if (S.zaps && S.zaps.length) {
-    for (let i = 0; i < S.zaps.length; i++) { const z = S.zaps[i]; const sp = take('lightning', i); if (!sp) break; sp.visible = true; sp.position.set(z.x, 1.15 + Math.sin(t * 20 + i) * 0.08, z.z); const sc = 0.9 + 0.5 * (1 - z.t / 0.24); sp.scale.set(sc, sc, sc); sp.material.rotation = (i * 1.7) % 6.28; sp.material.opacity = Math.min(1, z.t / 0.1); }
+  for (let i = 0; i < cur.length; i++) { const b = bs[cur[i]]; if (b && b.commit) b.commit(t); }
+  const prev = S._v149Prev || (S._v149Prev = []);
+  for (let i = 0; i < prev.length; i++) { const k = prev[i]; if (cur.indexOf(k) >= 0) continue; const b = bs[k]; if (b && b.begin) { b.begin(t); if (b.commit) b.commit(t); } }
+  S._v149Prev = cur.slice();
+  return pushed;
+}
+
+/* ---------- v149 True-3D 초승달 부메랑 — 토러스 아크 3D 메시 고속 회전 비행 (2D 부메랑 아이콘 폐기) ---------- */
+function v149BoomerangPool(S){
+  if (S._v149Boom) return S._v149Boom;
+  const out = [];
+  try {
+    const T = THREE; if (!T || !T.TorusGeometry) return null;
+    const geo = new T.TorusGeometry(0.36, 0.075, 6, 18, Math.PI * 1.18);
+    geo.rotateX(Math.PI / 2);                          /* 초승달을 수평면에 눕힌다 */
+    const matMain = new T.MeshLambertMaterial({ color: 0x7fe0c8, emissive: 0x1f8f74, emissiveIntensity: 0.9 });
+    const matEdge = new T.MeshBasicMaterial({ color: 0xeafff8, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false });
+    for (let i = 0; i < 12; i++) {
+      const g = new T.Group(); g.name = 'CPL_V149_Boomerang';
+      const b1 = new T.Mesh(geo, matMain); g.add(b1);
+      const b2 = new T.Mesh(geo, matEdge); b2.scale.setScalar(1.22); b2.position.y = 0.01; g.add(b2);
+      g.visible = false; g.userData = { isV149Boomerang: true };
+      S.scene.add(g); out.push(g);
+    }
+  } catch (e) { return null; }
+  S._v149Boom = out; return out;
+}
+function v149Boomerang3D(S, t){
+  const pool = v149BoomerangPool(S); if (!pool) return 0;
+  let n = 0; const projs = S.projectiles || [];
+  for (let i = 0; i < projs.length; i++) {
+    const pr = projs[i]; if (pr.kind !== 'boom' || pr.sub !== 'boomerang' || n >= pool.length) continue;
+    const g = pool[n++]; const u = Math.min(1, (pr.dist || 0) / Math.max(0.01, pr.maxD || 1));
+    const arcY = Math.sin(u * Math.PI) * 1.35 + 0.45;
+    g.visible = true; g.position.set(pr.x, arcY, pr.z);
+    g.rotation.set(0.14, t * 17 + n * 1.3, Math.sin(t * 9 + n) * 0.16);
+    g.scale.setScalar(1.1);
   }
-  hideAllAfter('lightning', (S.zaps || []).length);
-  if (S._v101 && S._v101.lightning) S._v101.lightning.forEach(sp => { if (sp.visible) sp.material.opacity = 1; });
-  /* v10.5: 버프 음식 픽업 스프라이트 (황금 붕어빵 · 매운 구이 · 달빛 수프) */
+  for (let i = n; i < pool.length; i++) if (pool[i].visible) pool[i].visible = false;
+  return n;
+}
+
+function v101SurvivalVisuals(dt){
+  const S = W.arcade && W.arcade.sv; if (!S || !S.scene || !S.cfg) return;
+  const t = S.t; const P = S.player; const step = dt == null ? 0.016 : Math.max(0, Math.min(0.1, +dt || 0));
+  /* v149: 더 이상 3D 풀(boltPool·axePool·spinOrbs·holySteel)을 숨기지 않는다 — 2D 아이콘 스프라이트가 진짜 3D 를 가리던 코드 제거 */
+  const V = D.V144VFX;
+  S._v149NoBox = !!(V && V.getWeaponBatch);          /* 얼음창·단검은 projMesh 상자 대신 3D 무기 배치로 (arcade.js svUpdateModels 가 참조) */
+  if (S.projectiles) {
+    try { v149Straight3D(S, t); } catch (e) {}
+    try { v149Boomerang3D(S, t); } catch (e) {}
+  }
+  try { v149Lightning3D(S); } catch (e) {}
+  try { v149WhipTick(S, step); } catch (e) {}
+  /* v10.5: 버프 음식 픽업 스프라이트 (황금 붕어빵 · 매운 구이 · 달빛 수프) — 지상 픽업만 유지 */
   const foods = S.foods || [];
-  ['golden', 'spicy', 'soup'].forEach((kind, ki) => {
-    let cnt = 0; for (const f of foods) if (f.kind === kind) cnt++;
-    for (let i = 0; i < cnt; i++) { const sp = take('food-' + kind, i); if (!sp) continue; sp.visible = true; sp.position.set(foods.filter(f => f.kind === kind)[i].x, 0.62 + Math.sin(t * 4 + i * 1.3) * 0.12, foods.filter(f => f.kind === kind)[i].z); const sc = 1.25 + 0.08 * Math.sin(t * 6 + i); sp.scale.set(sc, sc, sc); sp.material.color.setHex(0xffffff); sp.material.opacity = 1; sp.material.rotation = Math.sin(t * 3 + i) * 0.12; }
-    hideAllAfter('food-' + kind, cnt);
+  ['golden', 'spicy', 'soup'].forEach((kind) => {
+    const key = 'food-' + kind; const list = [];
+    for (let i = 0; i < foods.length; i++) if (foods[i].kind === kind) list.push(foods[i]);
+    for (let i = 0; i < list.length; i++) {
+      const sp = v101SpritePool(S, key, Math.max(8, i + 1))[i]; if (!sp) continue;
+      sp.visible = true; sp.position.set(list[i].x, 0.62 + Math.sin(t * 4 + i * 1.3) * 0.12, list[i].z);
+      const sc = 1.25 + 0.08 * Math.sin(t * 6 + i); sp.scale.set(sc, sc, sc); sp.material.color.setHex(0xffffff); sp.material.opacity = 1; sp.material.rotation = Math.sin(t * 3 + i) * 0.12;
+    }
+    const pool = S._v101 && S._v101[key];
+    if (pool) for (let i = list.length; i < pool.length; i++) if (pool[i].visible) pool[i].visible = false;
   });
 }
 try {
   const _arcadeUpdate = W.updateArcade;
   W.updateArcade = function(dt, input){
     const r = _arcadeUpdate.apply(this, arguments);
-    try { if (W.arcade && W.arcade.active === 'survival') v101SurvivalVisuals(); } catch (e) {}
+    try { if (W.arcade && W.arcade.active === 'survival') v101SurvivalVisuals(dt); } catch (e) {}
     return r;
   };
 } catch (e) {}
 V101.svVisuals = v101SurvivalVisuals;
+V101.v149 = {
+  artpack: V101_ARTPACK, whip: V149_WHIP,
+  state: function(){
+    return { whipActive: V149_WHIP.active.length, whipPlays: V149_WHIP.plays, whipSnaps: V149_WHIP.snaps, whipPool: V149_WHIP.pool.length,
+      whipLife: V149_WHIP.life, whipStretch: V149_WHIP.stretch, artpackKeys: Object.keys(V101_ARTPACK),
+      weaponArtpackKeys: Object.keys(V101_ARTPACK).filter(k => k.indexOf('food-') !== 0) };
+  }
+};
 
 /* ================================================================ 8) 레이디얼 스킬 선택기 (스킬 버튼 → 부채꼴 팬아웃) */
 (function initRadialSkill(){

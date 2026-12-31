@@ -309,6 +309,23 @@ function startGame(gameId, stage, opts){
   return { ok: true, game: gameId, stage };
 }
 W.arcadeStart = startGame;
+/* v149(#44059): 미니게임 → 광장 복귀 시 게임 HUD 의 `.on` 잔류가 본게임 HUD 를 통째로 숨기던 버그.
+   아쿠아를 나가도 #aquaHud.on 이 그대로 남아, style-v144-aqua-traits.css 의
+   `html body:has(#aquaHud.on) #hudTL, #hudTR, #hudBottom, #heroHud, #v105Quick { display:none !important }` 가
+   광장(mode-field)에서도 계속 매치돼 상단 메뉴·HP/MP·공격/스킬·물약이 전부 사라졌다(실기기 44059).
+   → 퇴장하는 모든 경로(뒤로가기·일시정지·결과창 '광장으로'·오락실 허브·ESC)가 지나는 W.arcadeQuit 에서
+     게임 HUD 상태(.on)를 전부 내리고, body 의 아쿠아 클래스와 #arcadePlay 의 게임 식별 속성까지 지운다. */
+function arcadeClearLeakedHud(){
+  try {
+    if (typeof document === 'undefined' || !document || !document.querySelectorAll) return false;
+    document.querySelectorAll('.arc-hud.on').forEach(e => { try { e.classList.remove('on'); } catch (e2) {} }); /* #aquaHud·#rushHud·#survivalHud·#match3Hud·#tileHud·#tetrisHud … */
+    const _ap = document.getElementById('arcadePlay');
+    if (_ap) { _ap.removeAttribute('data-game'); _ap.removeAttribute('data-m3ch'); _ap.removeAttribute('data-tkch'); }
+    if (document.body && document.body.classList) document.body.classList.remove('cpl-aqua-on');
+    return true;
+  } catch (e) { return false; }
+}
+W.arcadeClearLeakedHud = arcadeClearLeakedHud;
 W.arcadeQuit = function(){
   rushV111Cleanup(); /* v111: 콤보 배지·토스트 예약 클래스 정리 */
   const wasSv = AR.active === 'survival';
@@ -329,6 +346,7 @@ W.arcadeQuit = function(){
   AR._touch = false; AR.input = { x: 0, z: 0 };
   D.UI.arcade?.resumeArcade?.();
   AR.active = null; AR.paused = false; AR.lastResult = null; AR.floats = [];
+  try { arcadeClearLeakedHud(); } catch (e) {}
   try { const S = Sfx(); if (S.stopAllBgm) S.stopAllBgm(120); if (S.setMood) S.setMood('day'); } catch (e) {}
   return true;
 };
@@ -598,7 +616,7 @@ const _RUSH_GLB = {};
 function rushLoadGLB(rel, ok, fail){
   try {
     const VW = D.V134W || W.V134W; if (!VW || !rel) { fail && fail(); return; }
-    const url = 'assets/models/weapons/' + rel + (VW.VERSION || '?v=148');
+    const url = 'assets/models/weapons/' + rel + (VW.VERSION || '?v=149');
     const rec = _RUSH_GLB[url];
     if (rec && rec.ok) { ok(rec.gltf); return; }
     if (rec) { rec.waiting.push([ok, fail]); return; }
@@ -762,6 +780,8 @@ const SV_GEM_MERGE_R = 1.1;        /* 근접 병합 반경(m) */
 const SV_GEM_MERGE_T_HIGH = 0.22;  /* 병합 주기(초) */
 const SV_GEM_MERGE_T_LOW = 0.35;
 const SV_LOW_DPR_FLOOR = 0.45;     /* 저사양 동적 해상도 하한(기존 0.5) */
+/* v149: 동적 DPR 절대 하한 — 승수(mul) 하한과 별개로 실제 픽셀비는 이 값 아래로 내려가지 않게(읽을 수 있는 최소 해상도 보장) */
+const SV_SAFE_MIN_DPR = 0.7;
 
 /* 저사양 폰 판정 — 그래픽 등급 low/ultra · 파티클 0.5× 이하 · 자동 FPS <42 · 서바이벌 동적 DPR 0.8 미만 */
 function svLowSpec(S){
@@ -989,7 +1009,7 @@ function rush143HudEnsure(){
       hud = document.createElement('div'); hud.id = 'rush143Hud'; hud.setAttribute('aria-hidden', 'true');
       hud.innerHTML =
         '<div class="r143-chip" id="rushWpnChip" aria-hidden="true" data-tier="1">' +
-          '<span class="r143-ico" aria-hidden="true"><img id="rushWpnIcon" alt="" draggable="false" src="assets/icons/weapons3d/128/rogue_w0.png?v=148"></span>' +
+          '<span class="r143-ico" aria-hidden="true"><img id="rushWpnIcon" alt="" draggable="false" src="assets/icons/weapons3d/128/rogue_w0.png?v=149"></span>' +
           '<span class="r143-txt" aria-hidden="true"><b id="rushWpnLv" aria-hidden="true">Lv.1 낡은 단검</b><span class="r143-sub" aria-hidden="true"><i id="rushWpnFire" aria-hidden="true">화력 ×1.0</i><span class="r143-stars" id="rushWpnStars" aria-hidden="true"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></span></span></span>' +
         '</div>' +
         '<div class="r143-evo" id="rushEvoBanner" aria-hidden="true" data-tier="1"><small aria-hidden="true">무기 진화!</small><b aria-hidden="true">Lv.2 쌍검</b></div>' +
@@ -1021,7 +1041,7 @@ function rush143HudSync(R, force){
     const aw = (R.wLv || 0) > 0 ? ' ×' + (1 + R.wLv * RUSH_AWAKEN_DMG).toFixed(2) : '';
     const lvTxt = 'Lv.' + tier + ' ' + (wp ? wp.ko : '낡은 단검') + aw;
     if (force || S.lv !== lvTxt) { S.lv = lvTxt; if (E.lv) E.lv.textContent = lvTxt; }
-    const iconSrc = (wp && wp.art ? wp.art : 'assets/icons/weapons3d/128/rogue_w0.png') + '?v=148';
+    const iconSrc = (wp && wp.art ? wp.art : 'assets/icons/weapons3d/128/rogue_w0.png') + '?v=149';
     if (force || S.icon !== iconSrc) { S.icon = iconSrc; if (E.icon) E.icon.setAttribute('src', iconSrc); }
     const hTxt = '화력 ×' + rushFirepowerH(R).toFixed(1);
     if (force || S.h !== hTxt) { S.h = hTxt; if (E.fire) E.fire.textContent = hTxt; }
@@ -4466,7 +4486,7 @@ function startSurvival(stage, mode, opts){
   S.killCombo = 0; S.evoFxT = 0; S.atkAnimT = 0; S.weaponAlt = false; S._lastBoomT = 0; S._v96rage = false; S._projHad = true;
   /* v88: FEVER 게이지/지속 · 연속 처치 콤보 · 보스 직전 경고 */
   S.fever = 0; S.feverT = 0; S.feverCount = 0; S.feverCombo = 0; S.feverComboT = 0; S.preBossWarned = false; S._feverFxT = 0;
-  S._dmgNumT = 0; S._qMul = 1; S._qAcc = 0; S._qN = 0; S._qLast = 0; try { W.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, (W.quality === 'low' || W.quality === 'ultra') ? 1 : W.dprCap || 1.5)); S._basePr = W.renderer.getPixelRatio(); } catch (e) {} /* v90: 모바일 1.5 · 데스크톱 2.0 DPR 캡 */
+  S._dmgNumT = 0; S._qMul = 1; S._qAcc = 0; S._qN = 0; S._qLast = 0; S._qDownAt = 0; S._qFastAcc = 0; try { W.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, (W.quality === 'low' || W.quality === 'ultra') ? 1 : W.dprCap || 1.5)); S._basePr = W.renderer.getPixelRatio(); } catch (e) {} /* v90: 모바일 1.5 · 데스크톱 2.0 DPR 캡 */
   S.waveT = 13; S.waveN = 0; S.breaks = 0; /* v114(#57883): 첫 웨이브 11→13초 (초반 여유) */
   /* v108(#56344): 돌발 보너스 몹 타이머 · 30초 웨이브 클라이맥스 · 진화 히트스톱 */
   S.hitstopT = 0; S.bonusMobT = rnd(22, 30); S.bonusMob = null; S.bonusMobsKilled = 0; S.bonusFlip = 0; S.bonusLog = null;
@@ -6191,7 +6211,8 @@ function svPullGem(g, P){
   const back = 1.9 + ((Math.abs(g.x * 7.3 + g.z * 3.1) % 1) * 0.8); /* v98(#55494): pop-out 튕김 폭 축소 */
   g.pvx = bx * back + (-bz) * 0.85 * side; g.pvz = bz * back + bx * 0.85 * side;
 }
-/* v44 최적화: 적 수·실측 프레임 시간에 따른 적응형 렌더 해상도(DPR) — 히스테리시스로 한 단계씩만 조정 */
+/* v44 최적화: 적 수·실측 프레임 시간에 따른 적응형 렌더 해상도(DPR) — 히스테리시스로 한 단계씩만 조정
+   v149: 하향 직후 1.6초는 상향 잠금(그 뒤에도 0.6초 연속 빠를 때만 1.08× 회복) + 실제 픽셀비 절대 하한 SV_SAFE_MIN_DPR(0.7) */
 function svAdaptQuality(dt, S){
   try {
     if (!S._basePr || dt <= 0) return;
@@ -6201,15 +6222,27 @@ function svAdaptQuality(dt, S){
     S._qLast = now;
     /* v148 저사양: 8프레임 평균 26ms(38fps)만 넘거나 적 36마리 초과 시 바로 한 단계 하향 · 하한 0.45까지 안전 허용 */
     if (S._qN >= 36 || (S._qN >= 8 && S._qAcc / S._qN > (low ? 26 : 46))) {
-      const avg = S._qAcc / S._qN; S._qAcc = 0; S._qN = 0;
+      const avg = S._qAcc / S._qN; const spanMs = S._qAcc; S._qAcc = 0; S._qN = 0;
       const alive = (S._aliveCount || 0);
       let mul = S._qMul || 1;
       const floor = low ? SV_LOW_DPR_FLOOR : 0.5;
       const slowMs = low ? 24 : 30, fastMs = low ? 17.5 : 19;
       const aliveHi = low ? 36 : 46, aliveLo = low ? 22 : 28;
-      if ((avg > slowMs || alive > aliveHi) && mul > floor) mul = Math.max(floor, mul * (low ? 0.84 : 0.86));
-      else if (avg < fastMs && alive < aliveLo && mul < 1) mul = Math.min(1, mul * 1.08);
-      if (Math.abs(mul - (S._qMul || 1)) > 0.01) { S._qMul = mul; W.renderer.setPixelRatio(S._basePr * mul); }
+      if ((avg > slowMs || alive > aliveHi) && mul > floor) {
+        mul = Math.max(floor, mul * (low ? 0.84 : 0.86));
+        S._qDownAt = now; S._qFastAcc = 0;   /* v149: 하향 직후 상향 잠금 */
+      } else if (avg < fastMs && alive < aliveLo && mul < 1) {
+        /* v149 회복 히스테리시스 — 하향 직후 1.6초, 그 뒤에도 0.6초 연속 빠를 때만 1단계 상향 */
+        S._qFastAcc = (S._qFastAcc || 0) + spanMs;
+        const downAge = S._qDownAt ? (now - S._qDownAt) : 1e9;
+        if (S._qFastAcc >= (downAge < 1600 ? 1600 : 600)) { mul = Math.min(1, mul * 1.08); S._qFastAcc = 0; }
+      } else S._qFastAcc = 0;
+      if (Math.abs(mul - (S._qMul || 1)) > 0.01) {
+        S._qMul = mul;
+        /* v149 하한 안전 — 승수 하한과 별개로 실제 픽셀비는 SV_SAFE_MIN_DPR(0.7) 이상 보장 */
+        const pr = Math.max(SV_SAFE_MIN_DPR, S._basePr * mul);
+        W.renderer.setPixelRatio(pr);
+      }
     }
   } catch (e) {}
 }
@@ -6463,6 +6496,8 @@ function updateSurvival(dt, input){
         if (D.Sakuga && S.scene) {
           W.svSak(S.scene, 'slash_horizontal', { x: P.x + ux * _len * 0.52, y: 0.96, z: P.z + uz * _len * 0.52, pal: ev ? 'impact_amber' : 'azure_steel', size: _len * 1.12, dir: baseA, cam: S.cam, add: true });
         }
+        /* v149(#66252): 2D 채찍 아이콘 스프라이트 폐기 → 진짜 3D 채찍 리본(뻗는 방향 곡선 · 0.22s) + 끝단 금빛 스냅 스파크 (v101 구현) */
+        if (typeof W.svWhipLash === 'function') { try { W.svWhipLash(S, { x: P.x, z: P.z, ang: baseA, len: _len, side: sgn, evolved: ev, color: _cols[1], hits: _wHits, y: 0.98 }); } catch (e) {} }
         /* 적중 스파크 — 초승달 중앙을 따라 튀는 별빛 */
         if (S.fx) {
           const mx = P.x + ux * _len * 0.62, mz = P.z + uz * _len * 0.62;
@@ -6476,7 +6511,7 @@ function updateSurvival(dt, input){
       if (first) {
         const chain = [first]; const maxN = 2 + w.lvl + (S.extraProj || 0);
         while (chain.length < maxN) { let best = null, bd = 4.6; for (const e of S.enemies) { if (!e.alive || chain.indexOf(e) >= 0) continue; let d2 = 1e9; for (const c of chain) { const dd = Math.hypot(c.x - e.x, c.z - e.z); if (dd < d2) d2 = dd; } if (d2 < bd) { bd = d2; best = e; } } if (!best) break; chain.push(best); }
-        let dmg2 = lvlDmg; for (const e of chain) { svDamageEnemy(e, dmg2, def.col); dmg2 = Math.round(dmg2 * 0.86); S.zaps.push({ x: e.x, z: e.z, t: 0.24 }); if (S.fx) svShock144(S, e.x, e.z, { color: def.col, r0: 0.2, r1: 1.9, life: 0.24, opacity: 0.9 }); }
+        let dmg2 = lvlDmg, _pfx = P.x, _pfz = P.z; for (const e of chain) { svDamageEnemy(e, dmg2, def.col); dmg2 = Math.round(dmg2 * 0.86); /* v149: 번개 2D 아이콘 폐기 → 체인 링크 시작/끝 좌표를 남겨 3D 프랙탈 스트립(CPL.V144VFX.strike)이 잇는다 */ S.zaps.push({ x: e.x, z: e.z, t: 0.24, fx: _pfx, fz: _pfz, col: def.col }); _pfx = e.x; _pfz = e.z; if (S.fx) svShock144(S, e.x, e.z, { color: def.col, r0: 0.2, r1: 1.9, life: 0.24, opacity: 0.9 }); }
         if (D.Sakuga && S.scene) W.svSak(S.scene, 'thrust_pierce', { x: chain[0].x, y: 1.1, z: chain[0].z, pal: 'impact_amber', size: 4.2, dir: Math.atan2(chain[0].x - P.x, chain[0].z - P.z), cam: S.cam, add: true });
       } else if (S.fx) { /* 대상 없음 */ }
     } else if (w.id === 'ice') {
@@ -6823,7 +6858,7 @@ function svUpdateModels(dt){
   // 직선 투사체(단검·화살) 비주얼
   if (S.projMesh) {
     const _sc = svScratch(); const m4 = _sc.m4, q4 = _sc.q4, p4 = _sc.p4, s4 = _sc.s4, e4 = _sc.e4, col = _sc.col; let pi = 0;
-    for (const pr of S.projectiles) { if (pr.kind !== 'straight' || pi >= S.projCap) continue; const ang = Math.atan2(pr.vx, pr.vz); e4.set(pr.sub === 'arrow' ? 0 : 0.6, ang, 0); q4.setFromEuler(e4); p4.set(pr.x, 0.95, pr.z); s4.set(pr.sub === 'arrow' ? 0.62 : 0.4, 0.48, pr.sub === 'arrow' ? 2.3 : 2.1); m4.compose(p4, q4, s4); S.projMesh.setMatrixAt(pi, m4); col.setHex(pr.col); try { S.projMesh.setColorAt(pi, col); } catch (er) {} pi++; }
+    for (const pr of S.projectiles) { if (pr.kind !== 'straight' || pi >= S.projCap) continue; /* v149: 얼음창·단검은 2D 아이콘 폐기 → CPL.V144VFX 3D 무기 배치가 그리므로 사각 발광 상자 생략 */ if (S._v149NoBox && (pr.sub === 'ice' || pr.sub === 'dagger')) continue; const ang = Math.atan2(pr.vx, pr.vz); e4.set(pr.sub === 'arrow' ? 0 : 0.6, ang, 0); q4.setFromEuler(e4); p4.set(pr.x, 0.95, pr.z); s4.set(pr.sub === 'arrow' ? 0.62 : 0.4, 0.48, pr.sub === 'arrow' ? 2.3 : 2.1); m4.compose(p4, q4, s4); S.projMesh.setMatrixAt(pi, m4); col.setHex(pr.col); try { S.projMesh.setColorAt(pi, col); } catch (er) {} pi++; }
     if (pi > 0 || S._projHad) { // v10.8: 직선 투사체가 없을 때는 인스턴스 갱신 스킵 (마지막 1회만 초기화)
       for (let k = pi; k < S.projCap; k++) { p4.set(0, -80, 0); q4.identity(); s4.set(1, 1, 1); m4.compose(p4, q4, s4); S.projMesh.setMatrixAt(k, m4); }
       S.projMesh.instanceMatrix.needsUpdate = true; if (pi > 0 && S.projMesh.instanceColor) S.projMesh.instanceColor.needsUpdate = true;
@@ -7223,7 +7258,8 @@ W.arcadeDebug = {
   v148: {
     magnetBase: SV_MAGNET_BASE, magnetLvGain: SV_MAGNET_LV_GAIN, magnetLvCap: SV_MAGNET_LV_CAP,
     gemCapHigh: SV_GEM_ALIVE_CAP_HIGH, gemCapLow: SV_GEM_ALIVE_CAP_LOW, coinCapHigh: SV_COIN_ALIVE_CAP_HIGH, coinCapLow: SV_COIN_ALIVE_CAP_LOW,
-    mergeR: SV_GEM_MERGE_R, mergeTHigh: SV_GEM_MERGE_T_HIGH, mergeTLow: SV_GEM_MERGE_T_LOW, lowDprFloor: SV_LOW_DPR_FLOOR,
+    mergeR: SV_GEM_MERGE_R, mergeTHigh: SV_GEM_MERGE_T_HIGH, mergeTLow: SV_GEM_MERGE_T_LOW, lowDprFloor: SV_LOW_DPR_FLOOR, safeMinDpr: SV_SAFE_MIN_DPR,
+    adaptQuality: svAdaptQuality,
     magnetR(){ return svMagnetR(AR.sv); },
     magnetRAt(pat){ pat = pat || {}; const o = { hawk: pat.hawk || 0, magnet: pat.magnet || 0 }; return svMagnetR({ player: { lvl: pat.lvl || 1 }, passives: o, classMod: { magnet: 0.35 * (pat.magnetUp || 0) } }); },
     lowSpec(){ return svLowSpec(AR.sv); },

@@ -1254,10 +1254,14 @@ function buildFurnitureInterior(){
 
 /* ---------------------------------------------------------------- 이펙트 시스템 (v4: 3단 검기·스파크·충격파·포효 빔) */
 const FX = { puffs: [], bursts: [], rings: [], slashes: [], orbs: [], beams: [], icons: [], after: [] };
+/* v149: 저사양(그래픽 낮음 · 파티클 0.5× 이하 · 지속 저FPS) → 파티클 생성량·풀 상한 50% 캡 (몬스터 수·공격 판정·타격감은 그대로) */
+function _fxLow(){ try { const q = (typeof GAME !== 'undefined' && GAME) ? GAME.gfx : null; if (q === 'low') return true; const Wd = window.CPL && window.CPL.W; if (Wd && (Wd.fxPoolScale != null && Wd.fxPoolScale <= 0.5)) return true; if (Wd && Wd.lowFps === true) return true; } catch (e) {} return false; }
+function _fxCap(){ return _fxLow() ? 0.5 : 1; }
+function _fxTrim(arr, cap, dispose){ while (arr.length > cap) { const it = arr.shift(); try { dispose(it); } catch (e) {} } }
 
 function spawnPuff(x, y, z, opt){
   opt = opt || {};
-  const n = opt.count || 1;
+  const n = Math.max(1, Math.round((opt.count || 1) * _fxCap()));
   for (let i = 0; i < n; i++) {
     const mat = new THREE.SpriteMaterial({ map: (opt.tex || TEX.dust), color: opt.color || 0xf6ead2, transparent: true, opacity: opt.opacity || 0.55, depthWrite: false });
     const s = new THREE.Sprite(mat);
@@ -1265,10 +1269,11 @@ function spawnPuff(x, y, z, opt){
     const sc = (opt.size || 0.35) * rand(0.8, 1.2); s.scale.setScalar(sc); scene.add(s);
     FX.puffs.push({ s, life: 0, dur: opt.dur || 0.5, sc0: sc, sc1: sc * (opt.grow || 2.4), vy: opt.vy != null ? opt.vy : 0.4, vx: rand(-0.5, 0.5), vz: rand(-0.5, 0.5), op: opt.opacity || 0.55 });
   }
+  _fxTrim(FX.puffs, _fxLow() ? 60 : 120, p => { scene.remove(p.s); if (p.s.material) p.s.material.dispose(); });
 }
 function spawnBurst(x, y, z, color, opt){
   opt = opt || {};
-  const n = opt.count || 18;
+  const n = Math.max(2, Math.round((opt.count || 18) * _fxCap()));
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(n * 3), vel = [];
   for (let i = 0; i < n; i++) {
@@ -1280,6 +1285,7 @@ function spawnBurst(x, y, z, color, opt){
   const mat = new THREE.PointsMaterial({ map: (opt.tex || TEX.spark), color: color || 0xfff0b0, size: opt.size || 0.26, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
   const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; scene.add(pts);
   FX.bursts.push({ pts, vel, life: 0, dur: opt.dur || 0.45, size: opt.size || 0.26, grav: opt.grav == null ? 7.5 : opt.grav });
+  _fxTrim(FX.bursts, _fxLow() ? 24 : 48, b => { scene.remove(b.pts); b.pts.geometry.dispose(); b.pts.material.dispose(); });
 }
 function spawnRing(x, z, opt){
   opt = opt || {};
@@ -1288,6 +1294,7 @@ function spawnRing(x, z, opt){
   const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.set(x, opt.y != null ? opt.y : 0.08, z);
   m.scale.setScalar(opt.r0 || 0.5); scene.add(m);
   FX.rings.push({ m, life: 0, dur: opt.dur || 0.45, r0: opt.r0 || 0.5, r1: opt.r1 || 2.4, op: opt.opacity || 0.9 });
+  _fxTrim(FX.rings, _fxLow() ? 16 : 32, r => { scene.remove(r.m); r.m.geometry.dispose(); r.m.material.dispose(); });
 }
 function spawnBeam(x, z, color, opt){
   opt = opt || {};
@@ -1368,7 +1375,7 @@ function spawnSlash(cfg){
   }
 }
 function spawnFan(x, y, z, dir, color, count){
-  const n = count || 16;
+  const n = Math.max(2, Math.round((count || 16) * _fxCap()));
   const geo = new THREE.BufferGeometry(); const pos = new Float32Array(n * 3), vel = [];
   for (let i = 0; i < n; i++) {
     pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
@@ -6982,6 +6989,8 @@ function checkZone(){
 }
 function frame(){
   requestAnimationFrame(frame);
+  /* v149: 백그라운드 탭 — 업데이트·렌더 스킵(복귀 시 clock 델타는 아래 0.05 클램프로 폭주 방지) */
+  if (typeof document !== 'undefined' && document.hidden) return;
   const realDt = Math.min(clock.getDelta(), 0.05);
   let dt = realDt;
   if (hitstop > 0) { hitstop -= realDt; dt = realDt * 0.05; }

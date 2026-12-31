@@ -1,5 +1,5 @@
 /* ============================================================================
-   🌟 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=148 — style-v144-title-hud.css (마지막 로드)
+   🌟 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=149 — style-v144-title-hud.css (마지막 로드)
    v146 (#65283 · #65291 · #65295 · #65316 · #65343 · #65374) —
    ⓐ 타이틀 3D 로고 자리 · ⓑ 본게임 HUD 누수 가드 · ⓒ v144 인라인 SVG 실루엣 폐기 → 치비 PNG + 엄지 원호 다이얼
    ⓓ 메인 HUD 20% 슬림(미니맵 48 · 상단 원형 34 · 지역 알약 34 · 물약 36 · HP/MP 148×26)
@@ -196,7 +196,9 @@ html body:is(.mode-field,.mode-dungeon) #hud#hud #hudTR#hudTR #petRing .pr-lv {
    max-width(340)가 아니라 컨테이너 반폭(≈167px)으로 줄바꿈 → 긴 문장이 3줄로 접혀 22px 안에서 글리프가 겹쳤다.
    수정: width:max-content(최대 화면폭-20) + height:auto + line-height 1.32 · 한 번에 1개(UI.toast 가 이전 토스트 즉시 제거) */
 html body.mode-field #toastLayer {
-  top: calc(env(safe-area-inset-top, 0px) + 162px) !important;
+  /* v149(#44059): 기본 162px 은 그대로 두고, JS(petland-v125-hud.js placeFieldToast)가 계산한
+     --v142-toast-top(접힘 = hudTL/TR bottom+12 · 돌발 레이드 배너가 보이면 배너 bottom+10)을 우선 적용 */
+  top: var(--v142-toast-top, calc(env(safe-area-inset-top, 0px) + 162px)) !important;
   width: calc(100vw - 20px) !important; max-width: 370px !important;
 }
 html body.mode-field #toastLayer .v9-toast {

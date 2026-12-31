@@ -28,9 +28,25 @@ var V = D.V143VFX = {
 function _log(kind) { var a = V._events[kind]; a.push(Date.now()); if (a.length > 96) a.shift(); }
 function _recent(kind) { var a = V._events[kind], now = Date.now(), n = 0; for (var i = 0; i < a.length; i++) if (now - a[i] <= 5000) n++; return n; }
 function _lowSpec() {
-  try { if (W.lowspec) return true; if (D.game && D.game.settings && D.game.settings.gfx === 'low') return true; } catch (e) {}
+  try {
+    if (W.lowspec) return true;
+    if (W.quality === 'low' || W.quality === 'ultra') return true;
+    if (W.particleScale != null && W.particleScale <= 0.5) return true;
+    if (W.autoFps != null && W.autoFps > 0 && W.autoFps < 42) return true;
+    if (W.lowFps === true) return true;
+    if (D.game && D.game.settings && D.game.settings.gfx === 'low') return true;
+  } catch (e) {}
   return false;
 }
+/* v149: 저사양/저FPS 시 동시 VFX 상한 50% 캡 (리본 4→2 · 스파크 16→8 · 임팩트 8→4 · 마커 6→3) — 타격감은 Sakuga·스파크 최소치로 유지 */
+function _cap(name) {
+  var base = (V.caps && V.caps[name]) || 0;
+  if (!_lowSpec() || base <= 1) return base;
+  return Math.max(1, Math.ceil(base * 0.5));
+}
+V.effectiveCaps = function () {
+  return { ribbon: _cap('ribbon'), impact: _cap('impact'), spark: _cap('spark'), marker: _cap('marker'), low: _lowSpec() };
+};
 function _three() { return (typeof window !== 'undefined' && window.THREE) ? window.THREE : null; }
 function _sceneAlive(scene) { return !!(scene && scene.isScene !== false); }
 
@@ -187,7 +203,7 @@ V.slash = function (scene, o) {
   group.position.set(+o.x || 0, o.y != null ? +o.y : 1.04, +o.z || 0);
   group.rotation.y = +o.facing || 0;
   scene.add(group);
-  while (V.ribbons.length >= V.caps.ribbon) _killRibbon(0);
+  while (V.ribbons.length >= _cap('ribbon')) _killRibbon(0);
   var rec = { kind: kind, group: group, mesh: mesh, meshes: 1, geo: geo, mat: mat, scene: scene, t: 0, life: life, sweepDur: life * 0.42, owner: o.owner || null, head: 0 };
   V.ribbons.push(rec);
   V.plays.ribbon++; _log('ribbon');
@@ -205,8 +221,11 @@ V.sparks = function (scene, x, y, z, o) {
   o = o || {};
   var THREE = _three(); if (!scene || !THREE || !THREE.OctahedronGeometry) return 0;
   if (!_sparkGeo) _sparkGeo = new THREE.OctahedronGeometry(0.085, 0);
-  var n = Math.max(1, Math.round((o.count || 12) * (W.particleScale != null ? W.particleScale : 1)));
-  n = Math.min(n, V.caps.spark);
+  var _ps = (W.particleScale != null ? W.particleScale : 1);
+  if (_lowSpec()) _ps = Math.min(_ps, 0.5);   /* v149: 저사양/저FPS → 스파크 생성량 최대 50% */
+  var n = Math.max(1, Math.round((o.count || 12) * _ps));
+  var sparkCap = _cap('spark');
+  n = Math.min(n, sparkCap);
   var color = o.color != null ? o.color : 0xffe4a0;
   var dirGiven = (o.dirX != null || o.dirZ != null);
   var baseAng = dirGiven ? Math.atan2(+o.dirX || 0, +o.dirZ || 0) : 0;
@@ -219,7 +238,7 @@ V.sparks = function (scene, x, y, z, o) {
     var p = null, j;
     for (j = 0; j < _sparkPool.length; j++) if (!_sparkPool[j].active) { p = _sparkPool[j]; break; }
     if (!p) {
-      if (_sparkPool.length >= V.caps.spark * 2) { p = _sparkPool[0]; _sparkRelease(p); }
+      if (_sparkPool.length >= sparkCap * 2) { p = _sparkPool[0]; _sparkRelease(p); }
       else { p = { mesh: new THREE.Mesh(_sparkGeo, _sparkMat(THREE, color)), active: false }; _sparkPool.push(p); }
     }
     p.active = true; p.scene = scene;
@@ -233,7 +252,7 @@ V.sparks = function (scene, x, y, z, o) {
     p.mesh.rotation.set(Math.random() * 3, Math.random() * 3, 0);
     V._sparks.push(p); made++;
   }
-  while (V._sparks.length > V.caps.spark) { var old = V._sparks.shift(); _sparkRelease(old); }
+  while (V._sparks.length > sparkCap) { var old = V._sparks.shift(); _sparkRelease(old); }
   V.plays.spark++; _log('spark');
   return made;
 };
@@ -311,7 +330,7 @@ function _disposeImpact(rec) {
   try { if (!rec.group) { if (rec.geo) rec.geo.dispose(); if (rec.mat) rec.mat.dispose(); } } catch (e) {}
 }
 function _pushImpact(rec) {
-  while (V.impacts.length >= V.caps.impact) _evictImpact();
+  while (V.impacts.length >= _cap('impact')) _evictImpact();
   V.impacts.push(rec); V.plays.impact++; _log('impact');
 }
 
@@ -447,7 +466,7 @@ V.marker = function (scene, x, z, o) {
   var mat = new THREE.MeshBasicMaterial({ color: o.color != null ? o.color : 0xffc24d, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
   var m = new THREE.Mesh(_markerGeometry(THREE), mat); m.position.set(+x || 0, 0.045, +z || 0); m.scale.set(r, 1, r); m.renderOrder = 3; m.name = 'CPL_MarkBracket';
   scene.add(m);
-  while (V.markers.length >= V.caps.marker) { var old = V.markers.shift(); _killMarker(old); }
+  while (V.markers.length >= _cap('marker')) { var old = V.markers.shift(); _killMarker(old); }
   var rec = { mesh: m, mat: mat, scene: scene, t: 0, life: o.life != null ? +o.life : 0.6, owner: o.owner || null };
   V.markers.push(rec);
   V.plays.marker++; _log('marker');

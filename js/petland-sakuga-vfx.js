@@ -92,6 +92,20 @@ function baseTex(sheet){
 }
 function metaFor(effect, pal){ const id = effect + '__' + normPal(pal); return META[id] ? { id: id, m: META[id] } : null; }
 const SAK = D.Sakuga = window.Sakuga = { effect: [], cap: 30, loadedSheets: 0, total: Object.keys(META).length, META: META, plays: 0 };
+/* v149: 저사양/저FPS 시 Sakuga 동시 효과 수 상한 50% 캡 (30→15) — 타격 순간의 핵심 이펙트는 그대로 유지 */
+function _sakLow(){
+  try {
+    const W = D.W || (window.CPL && window.CPL.W) || {};
+    if (W.lowspec === true) return true;
+    if (W.quality === 'low' || W.quality === 'ultra') return true;
+    if (W.particleScale != null && W.particleScale <= 0.5) return true;
+    if (W.autoFps != null && W.autoFps > 0 && W.autoFps < 42) return true;
+    if (W.lowFps === true) return true;
+  } catch (e) {}
+  return false;
+}
+function sakCap(){ return _sakLow() ? Math.max(1, Math.ceil(SAK.cap * 0.5)) : SAK.cap; }
+SAK.sakCap = sakCap; SAK._sakLow = _sakLow;
 /* v59 (?v=59 #51128): 공격 방향 ↔ 이펙트 방향 1:1 — 스프라이트 원화가 향하는 로컬 각도(rad, +X=0, CCW) */
 const AIM = { slash_horizontal: 0, thrust_pierce: 0, slash_cross: Math.PI / 4, slash_rising: Math.PI / 2, slash_overhead: -Math.PI / 2, dash_burst: 0 };
 const _sv0 = new THREE.Vector3(), _sv1 = new THREE.Vector3();
@@ -111,6 +125,8 @@ let _raf = null, _last = 0;
 function frameOffset(e, fr){ const base = fr * e.spanU; return e.mirror ? base + e.spanU - e.insetU : base + e.insetU; }
 function kick(){ if (_raf) return; _last = (typeof performance !== 'undefined' ? performance.now() : Date.now()); _raf = requestAnimationFrame(step); }
 function step(ts){
+  /* v149: 백그라운드 탭 — Sakuga rAF 정지(불필요한 플립북·텍스처 갱신 0). 복귀 시 visibilitychange 가 재개 */
+  if (typeof document !== 'undefined' && document.hidden) { _raf = null; return; }
   const dt = Math.min(0.05, Math.max(0.001, (ts - _last) / 1000)); _last = ts;
   const arr = SAK.effect; let alive = 0;
   for (let i = arr.length - 1; i >= 0; i--) {
@@ -135,6 +151,8 @@ function step(ts){
   }
   if (alive > 0) _raf = requestAnimationFrame(step); else _raf = null;
 }
+SAK._step = step; SAK._kick = kick;
+try { if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', function(){ if (!document.hidden && SAK.effect.length) kick(); }); } catch (e) {}
 /* 핵심 재생: scene 에 Sprite(빌보드) 1장을 만들고 24fps 플립북으로 재생 */
 SAK.play = function(scene, effect, o){
   try {
@@ -145,7 +163,7 @@ SAK.play = function(scene, effect, o){
     if (!hit) { hit = metaFor(effect, 'impact_amber') || metaFor(effect, 'stone_dust') || metaFor(effect, 'azure_steel'); }
     if (!hit) return null;
     const m = hit.m; const [, , , fw, fh, frames, fps, loop, sheet] = m;
-    while (SAK.effect.length >= SAK.cap) {
+    while (SAK.effect.length >= sakCap()) {
       const q = SAK.effect.shift(); try { if (q.scene) q.scene.remove(q.sprite); q.mat.dispose(); q.map.dispose(); } catch (er) {}
       try { if (q.glowSp && q.scene) q.scene.remove(q.glowSp); if (q.glowMat) q.glowMat.dispose(); if (q.glowMap) q.glowMap.dispose(); } catch (er) {}
       try { if (q.rimSp && q.scene) q.scene.remove(q.rimSp); if (q.rimMat) q.rimMat.dispose(); if (q.rimMap) q.rimMap.dispose(); } catch (er) {}
