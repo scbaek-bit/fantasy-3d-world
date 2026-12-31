@@ -72,37 +72,37 @@ for (var ti = 0; ti < TABS.length; ti++) TAB_BY_ID[TABS[ti].id] = TABS[ti];
    무기 12 · 방패 9 · 액세서리 6. 카탈로그가 없거나 미로드여도 이 목록으로 완전 동작한다. */
 var STATIC_BY_SLOT = {
   weapon: [
-    { id: 'sword_1handed',       name: '한손 검',        en: 'Sword 1handed',       emoji: '🗡️', file: 'adventurers/sword_1handed.gltf' },
+    { id: 'sword_1handed',       name: '한손 검',        en: 'Sword 1handed',       emoji: '⚔️', file: 'adventurers/sword_1handed.gltf' },
     { id: 'sword_2handed',       name: '양손 검',        en: 'Sword 2handed',       emoji: '⚔️', file: 'adventurers/sword_2handed.gltf' },
-    { id: 'sword_2handed_color', name: '양손 검 · 컬러', en: 'Sword 2handed Color', emoji: '🌈', file: 'adventurers/sword_2handed_color.gltf' },
-    { id: 'axe_1handed',         name: '한손 도끼',      en: 'Axe 1handed',         emoji: '🪓', file: 'adventurers/axe_1handed.gltf' },
-    { id: 'axe_2handed',         name: '양손 도끼',      en: 'Axe 2handed',         emoji: '🪓', file: 'adventurers/axe_2handed.gltf' },
-    { id: 'dagger',              name: '단검',           en: 'Dagger',              emoji: '🔪', file: 'adventurers/dagger.gltf' },
-    { id: 'crossbow_1handed',    name: '한손 석궁',      en: 'Crossbow 1handed',    emoji: '🏹', file: 'adventurers/crossbow_1handed.gltf' },
-    { id: 'crossbow_2handed',    name: '양손 석궁',      en: 'Crossbow 2handed',    emoji: '🎯', file: 'adventurers/crossbow_2handed.gltf' },
-    { id: 'staff',               name: '마법 지팡이',    en: 'Staff',               emoji: '🪄', file: 'adventurers/staff.gltf' },
-    { id: 'wand',                name: '완드',           en: 'Wand',                emoji: '✨', file: 'adventurers/wand.gltf' },
-    { id: 'arrow',               name: '화살',           en: 'Arrow',               emoji: '🪶', file: 'adventurers/arrow.gltf' },
-    { id: 'arrow_bundle',        name: '화살 묶음',      en: 'Arrow Bundle',        emoji: '📦', file: 'adventurers/arrow_bundle.gltf' }
+    { id: 'sword_2handed_color', name: '양손 검 · 컬러', en: 'Sword 2handed Color', emoji: '⚔️', file: 'adventurers/sword_2handed_color.gltf' },
+    { id: 'axe_1handed',         name: '한손 도끼',      en: 'Axe 1handed',         emoji: '⚔️', file: 'adventurers/axe_1handed.gltf' },
+    { id: 'axe_2handed',         name: '양손 도끼',      en: 'Axe 2handed',         emoji: '⚔️', file: 'adventurers/axe_2handed.gltf' },
+    { id: 'dagger',              name: '단검',           en: 'Dagger',              emoji: '⚔️', file: 'adventurers/dagger.gltf' },
+    { id: 'crossbow_1handed',    name: '한손 석궁',      en: 'Crossbow 1handed',    emoji: '⚔️', file: 'adventurers/crossbow_1handed.gltf' },
+    { id: 'crossbow_2handed',    name: '양손 석궁',      en: 'Crossbow 2handed',    emoji: '⚔️', file: 'adventurers/crossbow_2handed.gltf' },
+    { id: 'staff',               name: '마법 지팡이',    en: 'Staff',               emoji: '⚔️', file: 'adventurers/staff.gltf' },
+    { id: 'wand',                name: '완드',           en: 'Wand',                emoji: '⚔️', file: 'adventurers/wand.gltf' },
+    { id: 'arrow',               name: '화살',           en: 'Arrow',               emoji: '⚔️', file: 'adventurers/arrow.gltf' },
+    { id: 'arrow_bundle',        name: '화살 묶음',      en: 'Arrow Bundle',        emoji: '⚔️', file: 'adventurers/arrow_bundle.gltf' }
   ],
   shield: [
     { id: 'shield_badge',           name: '배지 방패',        en: 'Shield Badge',           emoji: '🛡️', file: 'adventurers/shield_badge.gltf' },
-    { id: 'shield_badge_color',     name: '배지 방패 · 컬러', en: 'Shield Badge Color',     emoji: '🎨', file: 'adventurers/shield_badge_color.gltf' },
-    { id: 'shield_round',           name: '원형 방패',        en: 'Shield Round',           emoji: '🛞', file: 'adventurers/shield_round.gltf' },
-    { id: 'shield_round_barbarian', name: '야만 원형 방패',   en: 'Shield Round Barbarian', emoji: '🪖', file: 'adventurers/shield_round_barbarian.gltf' },
-    { id: 'shield_round_color',     name: '원형 방패 · 컬러', en: 'Shield Round Color',     emoji: '🌈', file: 'adventurers/shield_round_color.gltf' },
-    { id: 'shield_spikes',          name: '가시 방패',        en: 'Shield Spikes',          emoji: '🌵', file: 'adventurers/shield_spikes.gltf' },
-    { id: 'shield_spikes_color',    name: '가시 방패 · 컬러', en: 'Shield Spikes Color',    emoji: '✨', file: 'adventurers/shield_spikes_color.gltf' },
-    { id: 'shield_square',          name: '사각 방패',        en: 'Shield Square',          emoji: '🟦', file: 'adventurers/shield_square.gltf' },
-    { id: 'shield_square_color',    name: '사각 방패 · 컬러', en: 'Shield Square Color',    emoji: '🔷', file: 'adventurers/shield_square_color.gltf' }
+    { id: 'shield_badge_color',     name: '배지 방패 · 컬러', en: 'Shield Badge Color',     emoji: '🛡️', file: 'adventurers/shield_badge_color.gltf' },
+    { id: 'shield_round',           name: '원형 방패',        en: 'Shield Round',           emoji: '🛡️', file: 'adventurers/shield_round.gltf' },
+    { id: 'shield_round_barbarian', name: '야만 원형 방패',   en: 'Shield Round Barbarian', emoji: '🛡️', file: 'adventurers/shield_round_barbarian.gltf' },
+    { id: 'shield_round_color',     name: '원형 방패 · 컬러', en: 'Shield Round Color',     emoji: '🛡️', file: 'adventurers/shield_round_color.gltf' },
+    { id: 'shield_spikes',          name: '가시 방패',        en: 'Shield Spikes',          emoji: '🛡️', file: 'adventurers/shield_spikes.gltf' },
+    { id: 'shield_spikes_color',    name: '가시 방패 · 컬러', en: 'Shield Spikes Color',    emoji: '🛡️', file: 'adventurers/shield_spikes_color.gltf' },
+    { id: 'shield_square',          name: '사각 방패',        en: 'Shield Square',          emoji: '🛡️', file: 'adventurers/shield_square.gltf' },
+    { id: 'shield_square_color',    name: '사각 방패 · 컬러', en: 'Shield Square Color',    emoji: '🛡️', file: 'adventurers/shield_square_color.gltf' }
   ],
   accessory: [
     { id: 'quiver',           name: '화살통',        en: 'Quiver',           emoji: '🎒', file: 'adventurers/quiver.gltf' },
-    { id: 'spellbook_closed', name: '마법서 · 닫힘', en: 'Spellbook Closed', emoji: '📕', file: 'adventurers/spellbook_closed.gltf' },
-    { id: 'spellbook_open',   name: '마법서 · 펼침', en: 'Spellbook Open',   emoji: '📖', file: 'adventurers/spellbook_open.gltf' },
-    { id: 'smokebomb',        name: '연막탄',        en: 'Smokebomb',        emoji: '💣', file: 'adventurers/smokebomb.gltf' },
-    { id: 'mug_empty',        name: '빈 머그컵',     en: 'Mug Empty',        emoji: '🥛', file: 'adventurers/mug_empty.gltf' },
-    { id: 'mug_full',         name: '가득 찬 머그컵', en: 'Mug Full',        emoji: '🍺', file: 'adventurers/mug_full.gltf' }
+    { id: 'spellbook_closed', name: '마법서 · 닫힘', en: 'Spellbook Closed', emoji: '🎒', file: 'adventurers/spellbook_closed.gltf' },
+    { id: 'spellbook_open',   name: '마법서 · 펼침', en: 'Spellbook Open',   emoji: '🎒', file: 'adventurers/spellbook_open.gltf' },
+    { id: 'smokebomb',        name: '연막탄',        en: 'Smokebomb',        emoji: '🎒', file: 'adventurers/smokebomb.gltf' },
+    { id: 'mug_empty',        name: '빈 머그컵',     en: 'Mug Empty',        emoji: '🎒', file: 'adventurers/mug_empty.gltf' },
+    { id: 'mug_full',         name: '가득 찬 머그컵', en: 'Mug Full',        emoji: '🎒', file: 'adventurers/mug_full.gltf' }
   ]
 };
 
@@ -116,6 +116,283 @@ for (var si = 0; si < SLOTS.length; si++) {
     STATIC_BY_ID[arr[ai].id] = { slot: sK, base: arr[ai] };
   }
 }
+
+/* ================================================================ 0-b) v156 고유 벡터 아이콘 세트 (27종 + 탭 3종)
+   이전 이모지 대용(🌈·📦·✨·🪶·🎯·🛞·🎨·🌵·🪖·🟦·🔷 등)을 전면 교체.
+   단일 팔레트 — 딥틸(#0F766E/#0B5F59/#3BB3A5) · 골드(#F4B63F/#FFD874/#B97C10) ·
+   우드(#A9713E/#7A4E28/#C98F58) · 실버(#F2F7F8/#CFDBDE/#A9BCC0/#6E8489).
+   <circle> 0 (평면 링 금지 규칙) · 48×48 viewBox · 아이템별 고유 실루엣 27종. */
+var WD_ICONS = {
+  /* ── 무기 12 ── */
+  sword_1handed: '<g transform="rotate(-45 24 24)">' +
+    '<polygon points="24,2 28.5,11 19.5,11" fill="#F2F7F8"/>' +
+    '<rect x="19.5" y="10" width="9" height="18" fill="#CFDBDE"/>' +
+    '<rect x="21.2" y="10" width="2.6" height="17" fill="#F2F7F8" stroke="none"/>' +
+    '<rect x="13" y="27" width="22" height="5" rx="2" fill="#F4B63F"/>' +
+    '<rect x="20.5" y="32" width="7" height="9" fill="#A9713E"/>' +
+    '<rect x="20.5" y="35.5" width="7" height="1.6" fill="#7A4E28" stroke="none"/>' +
+    '<rect x="18.5" y="40" width="11" height="5" rx="2" fill="#FFD874"/>' +
+    '</g>',
+  sword_2handed: '<polygon points="24,1 31,6 31,29 24,33 17,29 17,6" fill="#CFDBDE"/>' +
+    '<polygon points="24,1 31,6 31,29 24,33" fill="#A9BCC0" stroke="none"/>' +
+    '<rect x="23" y="8" width="2" height="20" fill="#6E8489" stroke="none"/>' +
+    '<rect x="9" y="27" width="30" height="5" rx="2" fill="#F4B63F"/>' +
+    '<rect x="20.5" y="32" width="7" height="10" fill="#7A4E28"/>' +
+    '<line x1="20.5" y1="35.5" x2="27.5" y2="35.5" stroke="#C98F58" stroke-width="1.4"/>' +
+    '<line x1="20.5" y1="39" x2="27.5" y2="39" stroke="#C98F58" stroke-width="1.4"/>' +
+    '<polygon points="24,41 29,44 24,47 19,44" fill="#FFD874"/>',
+  sword_2handed_color: '<polygon points="24,1 31,5 32,28 24,33 16,28 17,5" fill="#0F766E"/>' +
+    '<polygon points="24,1 31,5 32,28 24,33" fill="#0B5F59" stroke="none"/>' +
+    '<polygon points="24,4 27,7 27,25 24,30 21,25 21,7" fill="#3BB3A5" stroke="none"/>' +
+    '<path d="M6 28 L17 25 L31 25 L42 28 L44 34 L33 32 L24 35 L15 32 L4 34 Z" fill="#F4B63F"/>' +
+    '<polygon points="24,27 28,31 24,35 20,31" fill="#FFF3D6"/>' +
+    '<rect x="20.5" y="34" width="7" height="8" fill="#7A4E28"/>' +
+    '<polygon points="24,41 29,44 24,47 19,44" fill="#FFD874"/>',
+  axe_1handed: '<g transform="rotate(20 24 24)">' +
+    '<rect x="21.5" y="9" width="5" height="36" rx="2" fill="#A9713E"/>' +
+    '<rect x="21.5" y="9" width="2" height="36" fill="#C98F58" stroke="none"/>' +
+    '<path d="M26 5 L35 4 Q44 12 42 24 Q39 30 33 30 L26 23 Z" fill="#CFDBDE"/>' +
+    '<path d="M19 9 L26 7 L26 22 L19 20 Z" fill="#A9BCC0"/>' +
+    '<path d="M37 7 Q42 15 39 27" fill="none" stroke="#F2F7F8" stroke-width="2.4"/>' +
+    '<rect x="20" y="38" width="8" height="4" rx="1.5" fill="#F4B63F"/>' +
+    '</g>',
+  axe_2handed: '<rect x="22" y="9" width="4.5" height="37" rx="2" fill="#7A4E28"/>' +
+    '<rect x="22" y="9" width="1.8" height="37" fill="#A9713E" stroke="none"/>' +
+    '<polygon points="21,9 9,4 5,13 5,20 9,26 21,23" fill="#CFDBDE"/>' +
+    '<polygon points="27,9 39,4 43,13 43,20 39,26 27,23" fill="#CFDBDE"/>' +
+    '<path d="M9 5 L6 13 L6 20 L9 25" fill="none" stroke="#F2F7F8" stroke-width="2.2"/>' +
+    '<path d="M39 5 L42 13 L42 20 L39 25" fill="none" stroke="#F2F7F8" stroke-width="2.2"/>' +
+    '<rect x="19.5" y="12" width="9.5" height="7" rx="2" fill="#F4B63F"/>' +
+    '<rect x="20.5" y="41" width="7.5" height="4.5" rx="1.5" fill="#F4B63F"/>',
+  dagger: '<g transform="rotate(-45 24 24)">' +
+    '<polygon points="24,6 29,17 27.5,27 20.5,27 19,17" fill="#CFDBDE"/>' +
+    '<polygon points="24,6 29,17 27.5,27 24,27" fill="#A9BCC0" stroke="none"/>' +
+    '<rect x="15" y="26" width="18" height="4.5" rx="2" fill="#F4B63F"/>' +
+    '<rect x="21" y="30.5" width="6" height="9" rx="1.5" fill="#0F766E"/>' +
+    '<line x1="21" y1="34" x2="27" y2="34" stroke="#FFD874" stroke-width="1.6"/>' +
+    '<polygon points="24,39.5 28,42.5 24,46 20,42.5" fill="#FFD874"/>' +
+    '</g>',
+  crossbow_1handed: '<rect x="21" y="13" width="6" height="31" rx="2" fill="#A9713E"/>' +
+    '<rect x="21" y="13" width="2.2" height="31" fill="#C98F58" stroke="none"/>' +
+    '<path d="M4 12 L21 17 L27 17 L44 12 L44 18 L27 23 L21 23 L4 18 Z" fill="#CFDBDE"/>' +
+    '<rect x="2.5" y="10.5" width="4" height="9" rx="1.5" fill="#F4B63F"/>' +
+    '<rect x="41.5" y="10.5" width="4" height="9" rx="1.5" fill="#F4B63F"/>' +
+    '<line x1="5" y1="15" x2="24" y2="29" stroke="#FFF3D6" stroke-width="1.5"/>' +
+    '<line x1="43" y1="15" x2="24" y2="29" stroke="#FFF3D6" stroke-width="1.5"/>' +
+    '<polygon points="24,3 29,12 19,12" fill="#F2F7F8"/>' +
+    '<rect x="22.6" y="10" width="2.8" height="20" fill="#FFD874"/>' +
+    '<rect x="19" y="30" width="10" height="4.5" rx="1.5" fill="#F4B63F"/>' +
+    '<rect x="19.5" y="39" width="9" height="5" rx="1.5" fill="#7A4E28"/>',
+  crossbow_2handed: '<path d="M19 16 L29 16 L28 36 L33 45 L15 45 L20 36 Z" fill="#7A4E28"/>' +
+    '<path d="M2 12 L15 19 L24 15 L33 19 L46 12 L46 19 L33 26 L24 21 L15 26 L2 19 Z" fill="#CFDBDE"/>' +
+    '<rect x="1" y="10" width="4" height="11" rx="1.5" fill="#F4B63F"/>' +
+    '<rect x="43" y="10" width="4" height="11" rx="1.5" fill="#F4B63F"/>' +
+    '<line x1="3" y1="16" x2="24" y2="30" stroke="#FFF3D6" stroke-width="1.5"/>' +
+    '<line x1="45" y1="16" x2="24" y2="30" stroke="#FFF3D6" stroke-width="1.5"/>' +
+    '<polygon points="24,3 29.5,12 18.5,12" fill="#F2F7F8"/>' +
+    '<rect x="22.5" y="10" width="3" height="23" fill="#FFD874"/>' +
+    '<rect x="19" y="30" width="10" height="4.5" rx="1.5" fill="#F4B63F"/>' +
+    '<rect x="18" y="38" width="12" height="5" rx="1.5" fill="#A9713E"/>' +
+    '<rect x="13" y="27" width="4" height="6" rx="1.5" fill="#0F766E"/>' +
+    '<rect x="31" y="27" width="4" height="6" rx="1.5" fill="#0F766E"/>',
+  staff: '<rect x="22" y="20" width="4" height="24" rx="2" fill="#A9713E"/>' +
+    '<rect x="22" y="20" width="1.6" height="24" fill="#C98F58" stroke="none"/>' +
+    '<polygon points="24,2 31,10 24,19 17,10" fill="#3BB3A5"/>' +
+    '<polygon points="24,2 31,10 24,19" fill="#0F766E" stroke="none"/>' +
+    '<polygon points="24,5 28,10 24,15 20,10" fill="#BFF3EA" stroke="none"/>' +
+    '<rect x="19" y="18" width="10" height="4" rx="2" fill="#F4B63F"/>' +
+    '<rect x="20.5" y="41" width="7" height="4.5" rx="1.5" fill="#FFD874"/>',
+  wand: '<g transform="rotate(32 24 24)">' +
+    '<polygon points="24,1.5 26.2,6.9 32.1,7.4 27.6,11.2 29,16.9 24,13.8 19,16.9 20.4,11.2 15.9,7.4 21.8,6.9" fill="#FFD874"/>' +
+    '<rect x="22.3" y="16" width="3.4" height="24" rx="1.5" fill="#C98F58"/>' +
+    '<rect x="20.5" y="16" width="7" height="3" rx="1.5" fill="#F4B63F"/>' +
+    '<rect x="22.3" y="25" width="3.4" height="3" fill="#0F766E" stroke="none"/>' +
+    '<rect x="22.3" y="33" width="3.4" height="3" fill="#0F766E" stroke="none"/>' +
+    '</g>' +
+    '<polygon points="38,10 39,12.6 41.6,13.6 39,14.6 38,17.2 37,14.6 34.4,13.6 37,12.6" fill="#F4B63F"/>' +
+    '<polygon points="11,22 11.8,23.8 13.6,24.6 11.8,25.4 11,27.2 10.2,25.4 8.4,24.6 10.2,23.8" fill="#0F766E"/>',
+  arrow: '<g transform="rotate(-45 24 24)">' +
+    '<polygon points="24,3 30,14 18,14" fill="#CFDBDE"/>' +
+    '<polygon points="24,3 30,14 24,14" fill="#A9BCC0" stroke="none"/>' +
+    '<rect x="22.8" y="13" width="2.4" height="29" fill="#C98F58"/>' +
+    '<polygon points="22.8,32 15,37 15,42 22.8,39" fill="#0F766E"/>' +
+    '<polygon points="25.2,32 33,37 33,42 25.2,39" fill="#0F766E"/>' +
+    '<rect x="21.5" y="30" width="5" height="2.5" rx="1" fill="#F4B63F"/>' +
+    '</g>',
+  arrow_bundle: '<rect x="16.5" y="12" width="2.6" height="30" fill="#C98F58"/>' +
+    '<rect x="22.7" y="10" width="2.6" height="32" fill="#A9713E"/>' +
+    '<rect x="28.9" y="12" width="2.6" height="30" fill="#C98F58"/>' +
+    '<polygon points="17.8,3 21.5,13 14.1,13" fill="#CFDBDE"/>' +
+    '<polygon points="24,1 28,12 20,12" fill="#F2F7F8"/>' +
+    '<polygon points="30.2,3 33.9,13 26.5,13" fill="#CFDBDE"/>' +
+    '<polygon points="16.5,38 11,42 11,45 16.5,43" fill="#0F766E"/>' +
+    '<polygon points="31.5,38 37,42 37,45 31.5,43" fill="#0F766E"/>' +
+    '<rect x="13" y="23" width="22" height="5" rx="2" fill="#F4B63F"/>' +
+    '<rect x="13" y="29.5" width="22" height="3" rx="1.5" fill="#0B5F59"/>',
+
+  /* ── 방패 9 ── */
+  shield_badge: '<path d="M24 4 L41 9 V23 C41 33 33 40 24 45 C15 40 7 33 7 23 V9 Z" fill="#F4B63F"/>' +
+    '<path d="M24 8 L37 12 V23 C37 31 31 37 24 41 C17 37 11 31 11 23 V12 Z" fill="#CFDBDE"/>' +
+    '<polygon points="24,15 32,24 24,33 16,24" fill="#0F766E"/>' +
+    '<polygon points="24,19 28.5,24 24,29 19.5,24" fill="#F4B63F"/>' +
+    '<polygon points="24,22 26,24 24,26 22,24" fill="#FFF3D6" stroke="none"/>',
+  shield_badge_color: '<path d="M24 2 L14 6 L5 4 L9 12 L16 11 Z" fill="#FFD874"/>' +
+    '<path d="M24 2 L34 6 L43 4 L39 12 L32 11 Z" fill="#FFD874"/>' +
+    '<path d="M24 7 L41 11 V25 C41 34 33 40 24 44 C15 40 7 34 7 25 V11 Z" fill="#F4B63F"/>' +
+    '<path d="M24 11 L37 14 V25 C37 32 31 37 24 40 C17 37 11 32 11 25 V14 Z" fill="#0F766E"/>' +
+    '<polygon points="24,17 30,24 24,31 18,24" fill="#FFD874"/>' +
+    '<polygon points="24,21 27,24 24,27 21,24" fill="#FFF3D6" stroke="none"/>',
+  shield_round: '<polygon points="44,24 41.3,34 34,41.3 24,44 14,41.3 6.7,34 4,24 6.7,14 14,6.7 24,4 34,6.7 41.3,14" fill="#0F766E"/>' +
+    '<polygon points="39.5,24 37.4,31.8 31.8,37.4 24,39.5 16.3,37.4 10.6,31.8 8.5,24 10.6,16.2 16.2,10.6 24,8.5 31.8,10.6 37.4,16.2" fill="#A9713E"/>' +
+    '<line x1="15.5" y1="14" x2="15.5" y2="34" stroke="#7A4E28" stroke-width="1.4"/>' +
+    '<line x1="32.5" y1="14" x2="32.5" y2="34" stroke="#7A4E28" stroke-width="1.4"/>' +
+    '<line x1="24" y1="9.5" x2="24" y2="38.5" stroke="#7A4E28" stroke-width="1.4"/>' +
+    '<polygon points="24,15 33,24 24,33 15,24" fill="#F4B63F"/>' +
+    '<polygon points="24,19 29,24 24,29 19,24" fill="#CFDBDE"/>',
+  shield_round_barbarian: '<polygon points="40.7,20.8 47,24 40.7,27.2" fill="#CFDBDE"/>' +
+    '<polygon points="38.1,33.5 40.3,40.3 33.5,38.1" fill="#CFDBDE"/>' +
+    '<polygon points="27.2,40.7 24,47 20.8,40.7" fill="#CFDBDE"/>' +
+    '<polygon points="14.5,38.1 7.7,40.3 9.9,33.5" fill="#CFDBDE"/>' +
+    '<polygon points="7.3,27.2 1,24 7.3,20.8" fill="#CFDBDE"/>' +
+    '<polygon points="9.9,14.5 7.7,7.7 14.5,9.9" fill="#CFDBDE"/>' +
+    '<polygon points="20.8,7.3 24,1 27.2,7.3" fill="#CFDBDE"/>' +
+    '<polygon points="33.5,9.9 40.3,7.7 38.1,14.5" fill="#CFDBDE"/>' +
+    '<polygon points="41,24 38.7,32.5 32.5,38.7 24,41 15.5,38.7 9.3,32.5 7,24 9.3,15.5 15.5,9.3 24,7 32.5,9.3 38.7,15.5" fill="#6E8489"/>' +
+    '<polygon points="37,24 35.3,30.5 30.5,35.3 24,37 17.5,35.3 12.7,30.5 11,24 12.7,17.5 17.5,12.7 24,11 30.5,12.7 35.3,17.5" fill="#7A4E28"/>' +
+    '<rect x="23.2" y="12" width="1.6" height="24" fill="#5B3A1E" stroke="none"/>' +
+    '<polygon points="24,15 32,24 24,33 16,24" fill="#F4B63F"/>' +
+    '<polygon points="24,19 28,24 24,29 20,24" fill="#FFF3D6"/>',
+  shield_round_color: '<polygon points="24,0.5 28,5.5 24,9.5 20,5.5" fill="#FFD874"/>' +
+    '<polygon points="44,24 41.3,34 34,41.3 24,44 14,41.3 6.7,34 4,24 6.7,14 14,6.7 24,4 34,6.7 41.3,14" fill="#F4B63F"/>' +
+    '<polygon points="39.5,24 37.4,31.8 31.8,37.4 24,39.5 16.3,37.4 10.6,31.8 8.5,24 10.6,16.2 16.2,10.6 24,8.5 31.8,10.6 37.4,16.2" fill="#0F766E"/>' +
+    '<rect x="22.5" y="9.5" width="3" height="29" fill="#FFD874"/>' +
+    '<rect x="9.5" y="22.5" width="29" height="3" fill="#FFD874"/>' +
+    '<polygon points="24,16 32,24 24,32 16,24" fill="#FFD874"/>' +
+    '<polygon points="24,20 28,24 24,28 20,24" fill="#FFF3D6"/>' +
+    '<polygon points="17,43 20,45 23,44 20,47" fill="#0F766E"/>' +
+    '<polygon points="31,43 28,45 25,44 28,47" fill="#0F766E"/>',
+  shield_spikes: '<polygon points="10,11 13,2 17,10" fill="#F2F7F8"/>' +
+    '<polygon points="19,9 24,0 29,9" fill="#F2F7F8"/>' +
+    '<polygon points="31,10 35,2 38,11" fill="#F2F7F8"/>' +
+    '<path d="M10 10 L24 13 L38 10 L40 26 C38 35 31 40 24 44 C17 40 10 35 8 26 Z" fill="#CFDBDE"/>' +
+    '<path d="M14 15 L24 17 L34 15 L35 26 C34 32 30 36 24 40 C18 36 14 32 13 26 Z" fill="#A9BCC0" stroke="none"/>' +
+    '<polygon points="24,19 30,26 24,33 18,26" fill="#0F766E"/>' +
+    '<polygon points="24,23 27,26 24,29 21,26" fill="#FFD874"/>',
+  shield_spikes_color: '<polygon points="9,15 2,19 9,23" fill="#FFD874"/>' +
+    '<polygon points="39,15 46,19 39,23" fill="#FFD874"/>' +
+    '<polygon points="9,27 3,31 9,35" fill="#FFD874"/>' +
+    '<polygon points="39,27 45,31 39,35" fill="#FFD874"/>' +
+    '<path d="M24 5 L39 10 L39 25 C39 33 32 39 24 43 C16 39 9 33 9 25 L9 10 Z" fill="#F4B63F"/>' +
+    '<path d="M24 9 L35 13 V25 C35 31 30 36 24 39 C18 36 13 31 13 25 V13 Z" fill="#0F766E"/>' +
+    '<polygon points="24,16 31,24 24,32 17,24" fill="#FFD874"/>' +
+    '<polygon points="24,20 27.5,24 24,28 20.5,24" fill="#FFF3D6" stroke="none"/>',
+  shield_square: '<rect x="13" y="5" width="22" height="38" rx="4" fill="#CFDBDE"/>' +
+    '<rect x="13" y="5" width="22" height="7" rx="3" fill="#F4B63F"/>' +
+    '<rect x="13" y="36" width="22" height="7" rx="3" fill="#F4B63F"/>' +
+    '<rect x="22.3" y="11" width="3.4" height="26" fill="#F4B63F"/>' +
+    '<polygon points="24,17 31,24 24,31 17,24" fill="#0F766E"/>' +
+    '<polygon points="24,21 27,24 24,27 21,24" fill="#FFF3D6" stroke="none"/>' +
+    '<polygon points="17,9 19,7 21,9 19,11" fill="#FFF3D6" stroke="none"/>' +
+    '<polygon points="27,39 29,37 31,39 29,41" fill="#FFF3D6" stroke="none"/>',
+  shield_square_color: '<polygon points="14,5 34,5 39,24 24,45 9,24" fill="#F4B63F"/>' +
+    '<polygon points="17,9 31,9 34.5,23 24,38.5 13.5,23" fill="#0F766E"/>' +
+    '<polygon points="24,9 24,38.5 13.5,23 17,9" fill="#0B5F59" stroke="none"/>' +
+    '<polygon points="24,15 31,24 24,33 17,24" fill="#FFD874"/>' +
+    '<polygon points="24,20 27.5,24 24,28 20.5,24" fill="#FFF3D6" stroke="none"/>',
+
+  /* ── 장식(액세서리) 6 ── */
+  quiver: '<g transform="rotate(16 24 24)">' +
+    '<line x1="19.5" y1="16" x2="19" y2="5" stroke="#C98F58" stroke-width="2.4"/>' +
+    '<line x1="24" y1="16" x2="24" y2="4" stroke="#A9713E" stroke-width="2.4"/>' +
+    '<line x1="28.5" y1="16" x2="29" y2="5" stroke="#C98F58" stroke-width="2.4"/>' +
+    '<polygon points="19,4 13.5,2 13.5,8 19,10" fill="#0F766E"/>' +
+    '<polygon points="24,3 18.5,1 18.5,7 24,9" fill="#3BB3A5"/>' +
+    '<polygon points="29,4 34.5,2 34.5,8 29,10" fill="#0F766E"/>' +
+    '<path d="M14 16 L34 16 L29 45 L19 45 Z" fill="#A9713E"/>' +
+    '<path d="M14 16 L26 16 L25 20 L15 20 Z" fill="#7A4E28"/>' +
+    '<rect x="13" y="14" width="22" height="4" rx="1.5" fill="#F4B63F"/>' +
+    '<rect x="15" y="29" width="18" height="4" rx="1.5" fill="#F4B63F"/>' +
+    '<rect x="17" y="37" width="15" height="3" rx="1.5" fill="#0B5F59"/>' +
+    '</g>',
+  spellbook_closed: '<rect x="35" y="8" width="5" height="32" rx="1.5" fill="#FFF3D6"/>' +
+    '<rect x="10" y="5" width="28" height="38" rx="4" fill="#0F766E"/>' +
+    '<rect x="10" y="5" width="7" height="38" rx="3" fill="#0B5F59"/>' +
+    '<polygon points="30,5 38,5 38,13" fill="#F4B63F"/>' +
+    '<polygon points="30,43 38,43 38,35" fill="#F4B63F"/>' +
+    '<polygon points="24,16 31,24 24,32 17,24" fill="#FFD874"/>' +
+    '<polygon points="24,20 27.5,24 24,28 20.5,24" fill="#FFF3D6" stroke="none"/>' +
+    '<rect x="33" y="21" width="10" height="6" rx="2" fill="#F4B63F"/>' +
+    '<polygon points="38,22.5 40.5,24 38,25.5 35.5,24" fill="#0F766E" stroke="none"/>',
+  spellbook_open: '<polygon points="24,14 5,10 5,38 24,43" fill="#0B5F59"/>' +
+    '<polygon points="24,14 43,10 43,38 24,43" fill="#0B5F59"/>' +
+    '<polygon points="24,12 8,9 8,36 24,40" fill="#FFF3D6"/>' +
+    '<polygon points="24,12 40,9 40,36 24,40" fill="#F2E9D2"/>' +
+    '<line x1="24" y1="12" x2="24" y2="40" stroke="#F4B63F" stroke-width="2.4"/>' +
+    '<line x1="11" y1="16" x2="20" y2="18" stroke="#0F766E" stroke-width="1.6"/>' +
+    '<line x1="11" y1="22" x2="20" y2="24" stroke="#0F766E" stroke-width="1.6"/>' +
+    '<line x1="11" y1="28" x2="20" y2="30" stroke="#0F766E" stroke-width="1.6"/>' +
+    '<line x1="28" y1="18" x2="37" y2="16" stroke="#0F766E" stroke-width="1.6"/>' +
+    '<line x1="28" y1="24" x2="37" y2="22" stroke="#0F766E" stroke-width="1.6"/>' +
+    '<line x1="28" y1="30" x2="37" y2="28" stroke="#0F766E" stroke-width="1.6"/>' +
+    '<polygon points="24,1 27,5 24,9 21,5" fill="#3BB3A5"/>' +
+    '<polygon points="38,3 39.2,5 41.2,5.6 39.2,6.4 38,8.4 36.8,6.4 34.8,5.6 36.8,5" fill="#F4B63F"/>' +
+    '<polygon points="10,3 11,4.8 12.8,5.4 11,6.2 10,8 9,6.2 7.2,5.4 9,4.8" fill="#F4B63F"/>',
+  smokebomb: '<path d="M24 13 C34 13 41 20 41 29 C41 38 34 44 24 44 C14 44 7 38 7 29 C7 20 14 13 24 13 Z" fill="#263238"/>' +
+    '<path d="M14 25 C15 20 18 17 23 16 C19 19 17 22 16 27 Z" fill="#3BB3A5" stroke="none"/>' +
+    '<rect x="19" y="8" width="10" height="6" rx="1.5" fill="#6E8489"/>' +
+    '<path d="M24 8 C26 5 30 6 31 2" fill="none" stroke="#F4B63F" stroke-width="2.4"/>' +
+    '<polygon points="33,0.5 34.2,3.3 37,4.5 34.2,5.7 33,8.5 31.8,5.7 29,4.5 31.8,3.3" fill="#FFD874"/>',
+  mug_empty: '<path d="M33 18 H37 Q42 18 42 23 V31 Q42 36 37 36 H33" fill="none" stroke="#1F2933" stroke-width="6"/>' +
+    '<path d="M33 18 H37 Q42 18 42 23 V31 Q42 36 37 36 H33" fill="none" stroke="#A9713E" stroke-width="3.2"/>' +
+    '<rect x="12" y="13" width="22" height="29" rx="3" fill="#A9713E"/>' +
+    '<line x1="19" y1="15" x2="19" y2="40" stroke="#7A4E28" stroke-width="1.4"/>' +
+    '<line x1="27" y1="15" x2="27" y2="40" stroke="#7A4E28" stroke-width="1.4"/>' +
+    '<rect x="12" y="14" width="22" height="4.5" fill="#F4B63F"/>' +
+    '<rect x="12" y="35" width="22" height="4.5" fill="#F4B63F"/>' +
+    '<rect x="15" y="14" width="16" height="3.5" rx="1.5" fill="#5B3A1E"/>' +
+    '<polygon points="23,22 28,27 23,32 18,27" fill="#0F766E"/>',
+  mug_full: '<path d="M34 19 H38 Q43 19 43 24 V31 Q43 36 38 36 H34" fill="none" stroke="#1F2933" stroke-width="6"/>' +
+    '<path d="M34 19 H38 Q43 19 43 24 V31 Q43 36 38 36 H34" fill="none" stroke="#A9713E" stroke-width="3.2"/>' +
+    '<rect x="11" y="14" width="24" height="29" rx="3" fill="#A9713E"/>' +
+    '<line x1="18" y1="16" x2="18" y2="41" stroke="#7A4E28" stroke-width="1.4"/>' +
+    '<line x1="27" y1="16" x2="27" y2="41" stroke="#7A4E28" stroke-width="1.4"/>' +
+    '<rect x="11" y="34" width="24" height="4.5" fill="#F4B63F"/>' +
+    '<rect x="11" y="15" width="24" height="4" fill="#F4B63F"/>' +
+    '<rect x="13" y="15" width="20" height="3" fill="#E0A020" stroke="none"/>' +
+    '<path d="M9 14 Q7 8 13 8 Q15 3 21 6 Q26 1 31 6 Q37 5 37 11 Q38 14 35 15 Z" fill="#FFF3D6"/>' +
+    '<path d="M14 10 Q16 8 18 9" fill="none" stroke="#E0C98A" stroke-width="1.4"/>' +
+    '<polygon points="23,22 29,28 23,34 17,28" fill="#0F766E"/>' +
+    '<polygon points="23,25.5 26,28 23,30.5 20,28" fill="#FFD874"/>',
+
+  /* ── 탭 3 (무기 · 방패 · 장식) ── */
+  tab_weapon: '<g transform="rotate(-45 24 24)">' +
+    '<polygon points="24,2 29,12 19,12" fill="#F2F7F8"/>' +
+    '<rect x="19" y="11" width="10" height="17" fill="#F2F7F8"/>' +
+    '<rect x="22" y="11" width="2" height="16" fill="#A9BCC0" stroke="none"/>' +
+    '<rect x="12" y="26" width="24" height="6" rx="2.5" fill="#F4B63F"/>' +
+    '<rect x="20" y="32" width="8" height="9" fill="#7A4E28"/>' +
+    '<rect x="18" y="40" width="12" height="6" rx="2.5" fill="#FFD874"/>' +
+    '</g>',
+  tab_shield: '<path d="M24 4 L41 9 V23 C41 33 33 40 24 45 C15 40 7 33 7 23 V9 Z" fill="#F4B63F"/>' +
+    '<path d="M24 8 L37 12 V23 C37 31 31 37 24 41 C17 37 11 31 11 23 V12 Z" fill="#CFDBDE"/>' +
+    '<polygon points="24,16 31,24 24,32 17,24" fill="#0F766E"/>',
+  tab_accessory: '<path d="M17 15 Q17 5 24 5 Q31 5 31 15" fill="none" stroke="#1F2933" stroke-width="5"/>' +
+    '<path d="M17 15 Q17 5 24 5 Q31 5 31 15" fill="none" stroke="#F4B63F" stroke-width="2.4"/>' +
+    '<rect x="10" y="14" width="28" height="29" rx="6" fill="#A9713E"/>' +
+    '<path d="M10 20 Q10 14 16 14 H32 Q38 14 38 20 V24 H10 Z" fill="#7A4E28"/>' +
+    '<rect x="20" y="22" width="8" height="7" rx="2" fill="#F4B63F"/>' +
+    '<polygon points="24,34 30,39 24,44 18,39" fill="#0F766E"/>'
+};
+
+function hasIcon(id) { return own(WD_ICONS, String(id)); }
+function iconSvg(id, slot) {
+  var key = String(id == null ? '' : id);
+  if (!own(WD_ICONS, key)) key = own(WD_ICONS, 'tab_' + slot) ? 'tab_' + slot : '';
+  if (!key) return '';
+  return '<svg class="v153-wd-svg" viewBox="0 0 48 48" width="32" height="32" aria-hidden="true" focusable="false">' +
+    '<g stroke="#1F2933" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">' + WD_ICONS[key] + '</g></svg>';
+}
+
 
 var stats = {
   opens: 0, closes: 0, equips: 0, unequips: 0, tabChanges: 0, broadcasts: 0,
@@ -558,7 +835,7 @@ function renderTabs() {
     html += '<button type="button" class="v153-wd-tab' + (on ? ' active' : '') + '" data-tab="' + t.id + '"' +
       ' role="tab" id="v153WdTab-' + t.id + '" aria-selected="' + (on ? 'true' : 'false') + '"' +
       ' aria-controls="v153WdGrid" tabindex="' + (on ? '0' : '-1') + '">' +
-      '<span class="v153-wd-tabemoji" aria-hidden="true">' + t.emoji + '</span>' +
+      '<span class="v153-wd-tabemoji" aria-hidden="true">' + iconSvg('tab_' + t.id, t.id) + '</span>' +
       '<span class="v153-wd-tablabel">' + esc(t.label) + '</span>' +
       '<span class="v153-wd-count">' + (c[t.id] || 0) + '</span>' +
       '</button>';
@@ -599,7 +876,7 @@ function renderGrid() {
       ' role="listitem" data-slot="' + esc(it.slot) + '" data-id="' + esc(it.id) + '"' +
       ' aria-pressed="' + (on ? 'true' : 'false') + '"' +
       ' aria-label="' + esc(it.name + (on ? ' — 장착 중, 다시 누르면 해제' : ' — 장착')) + '">' +
-      '<span class="v153-wd-ico" aria-hidden="true">' + esc(it.emoji) + '</span>' +
+      '<span class="v153-wd-ico" aria-hidden="true">' + iconSvg(it.id, it.slot) + '</span>' +
       '<span class="v153-wd-name">' + esc(it.name) + '</span>' +
       '<span class="v153-wd-sub">' + esc(it.en) + '</span>' +
       (on ? '<span class="v153-wd-check" aria-hidden="true">장착중</span>' : '') +
@@ -775,6 +1052,7 @@ var API = {
   TABS: TABS,
   stats: stats,
   tabIds: tabIds,
+  iconSvg: iconSvg,
   itemsFor: itemsFor,
   items: itemsFor,
   getItem: getItem,

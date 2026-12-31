@@ -166,7 +166,8 @@ html body #v153WardrobeModal .v153-wd-tab {
   touch-action: manipulation !important;
   -webkit-tap-highlight-color: transparent !important;
 }
-html body #v153WardrobeModal .v153-wd-tabemoji { font-size: 15px !important; line-height: 1 !important; flex: 0 0 auto !important; }
+html body #v153WardrobeModal .v153-wd-tabemoji { font-size: 15px !important; line-height: 1 !important; flex: 0 0 auto !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 17px !important; height: 17px !important; }
+html body #v153WardrobeModal .v153-wd-tabemoji svg { display: block !important; width: 17px !important; height: 17px !important; }
 html body #v153WardrobeModal .v153-wd-tablabel { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 html body #v153WardrobeModal .v153-wd-count {
   flex: 0 0 auto !important;
@@ -326,6 +327,7 @@ html body #v153WardrobeModal .v153-wd-ico {
   line-height: 1 !important;
   text-shadow: none !important;
 }
+html body #v153WardrobeModal .v153-wd-ico svg { display: block !important; width: 32px !important; height: 32px !important; }
 html body #v153WardrobeModal .v153-wd-name {
   display: block !important;
   width: 100% !important;
@@ -413,6 +415,9 @@ html body #v153WardrobeModal .v153-wd-foot {
   }
   html body #v153WardrobeModal .v153-wd-card { min-height: 68px !important; padding: 6px 4px 5px !important; border-radius: 12px !important; gap: 3px !important; }
   html body #v153WardrobeModal .v153-wd-ico { width: 32px !important; height: 32px !important; font-size: 18px !important; border-radius: 10px !important; }
+  html body #v153WardrobeModal .v153-wd-ico svg { width: 26px !important; height: 26px !important; }
+  html body #v153WardrobeModal .v153-wd-tabemoji { width: 15px !important; height: 15px !important; }
+  html body #v153WardrobeModal .v153-wd-tabemoji svg { width: 15px !important; height: 15px !important; }
   html body #v153WardrobeModal .v153-wd-foot { padding: 5px 12px 7px !important; }
 }
 
