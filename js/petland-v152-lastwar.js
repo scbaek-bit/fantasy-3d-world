@@ -9,8 +9,9 @@
      ① 숫자 배럴/타이어 장벽 — 좌/우 레인에 HP 숫자 3D 판(25 → 10K 스케일) · 쏴서 HP 0 → 뒤 게이트 해방
         (+1 아군 / ATK +150% / 연사 ×2 / +코인). 안 부수고 지나가면 충돌 피해, 반대 레인으로 피하면 무피해.
      ② 우측 세로 진행도 바(0→100% · 상단 보스 마크 · 하단 출발 · 내 펫 아이콘 이동) + NEW BEST! + 코인 100% 보존.
-     ③ 로비 4종 영구 업그레이드 머신(연사 파랑 #2563EB · 공격력 빨강 #DC2626 · 수익 주황 #EA580C · 시작 분대원 보라 #7C3AED)
-        — 구매 가능 초록 버튼 하이라이트 + 구매 직후 "공격력 UP! +X DPS" 팝업.
+     ③ 로비 4종 영구 업그레이드 머신 — v160 리뉴얼: 소프트 팔레트(연사 #4A78D0 · 공격력 #D06A57 · 수익 #C98A2E · 시작 분대원 #7C65C9)
+        · 카드별 정확 지표(발사속도/공격력/수익 배율/분대원) · 한글 전용 · 구매 가능 시 딥틸 #167C6E(분대원 웜골드 #D99326) 버튼 + 구매 직후 "공격력 UP! +X DPS" 팝업.
+        · 펼침 카드 안 [전체 지도][▶ 바로 플레이] 바로 아래에 배치 — 카드 헤더·시작 버튼·보드가 한 화면에 함께 보인다.
      ④ 감금 영웅(HELP!) 구출 — 코스 46% 측면 우리를 쏴서 부수면 빅 웨폰 영웅 합류(+5 분대 · ATK ×2 · 3D 영웅 추격).
      ⑤ 막판 거대 보스 「LAST WAR 워로드」 — 75%부터 HP 바 노출 · 압박 돌진(3회 돌파 시 분대 붕괴)
         → 도달 전 녹이면 VICTORY! + 별 1~3 + 대량 보상, 실패해도 NEW BEST! + 코인 보존 + 바로 강화 유도.
@@ -36,21 +37,26 @@ function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
 function rnd(a, b) { return a + Math.random() * (b - a); }
 function nowMs() { try { return (root.performance && root.performance.now) ? root.performance.now() : Date.now(); } catch (e) { return Date.now(); } }
 
+/* v160 리뉴얼: 원색 100% 채도 → 채도 35~50% 소프트 팔레트 (accent / tint / ink).
+   --lwc(강조) · --lwTint(카드 상단 소프트 틴트) · --lwInk(틴트 위 글자) */
 var COL = {
-  cream: '#FCFAF7', paper: '#F3EFE8', teal: '#1E5B52', tealDark: '#123B38', ink: '#1F2933', sub: '#6E787C',
-  gold: '#F4B63F', green: '#16A34A', hp: '#E84545',
-  blue: '#2563EB', red: '#DC2626', orange: '#EA580C', purple: '#7C3AED'
+  cream: '#FFF9EE', paper: '#F3EFE8', teal: '#1E5B52', tealDark: '#123B38', ink: '#1F2933', sub: '#6E787C',
+  gold: '#D99326', green: '#167C6E', hp: '#E84545',
+  blue: '#4A78D0', blueTint: '#EAF1FB', blueInk: '#2B58A8',
+  red: '#D06A57', redTint: '#FCECE8', redInk: '#B04632',
+  orange: '#C98A2E', orangeTint: '#FBF1DF', orangeInk: '#94600F',
+  purple: '#7C65C9', purpleTint: '#F0ECFA', purpleInk: '#593F9E'
 };
 
 /* ================================================================ 1) 4종 영구 업그레이드 정의 */
 var UPGRADES = [
-  { id: 'rate',  ko: '연사',      en: 'FIRE RATE', color: COL.blue,   ic: 'rate',  cur: 'coins',  curKo: '코인', max: 10, base: 35, growth: 1.42, per: 0.08,
+  { id: 'rate',  ko: '연사',      en: 'FIRE RATE', color: COL.blue,   tint: COL.blueTint,   ink: COL.blueInk,   statKo: '발사속도', ic: 'rate',  cur: 'coins',  curKo: '코인', max: 10, base: 35, growth: 1.42, per: 0.08,
     desc: '초당 발사수 +8% / Lv' },
-  { id: 'atk',   ko: '공격력',    en: 'DAMAGE',    color: COL.red,    ic: 'atk',   cur: 'coins',  curKo: '코인', max: 10, base: 40, growth: 1.45, per: 0.10,
+  { id: 'atk',   ko: '공격력',    en: 'DAMAGE',    color: COL.red,    tint: COL.redTint,    ink: COL.redInk,    statKo: '공격력',   ic: 'atk',   cur: 'coins',  curKo: '코인', max: 10, base: 40, growth: 1.45, per: 0.10,
     desc: '탄 데미지 +10% / Lv' },
-  { id: 'rev',   ko: '수익',      en: 'REVENUE',   color: COL.orange, ic: 'rev',   cur: 'coins',  curKo: '코인', max: 10, base: 30, growth: 1.40, per: 0.15,
+  { id: 'rev',   ko: '수익',      en: 'REVENUE',   color: COL.orange, tint: COL.orangeTint, ink: COL.orangeInk, statKo: '수익 배율', ic: 'rev',   cur: 'coins',  curKo: '코인', max: 10, base: 30, growth: 1.40, per: 0.15,
     desc: '처치·장벽 코인 +15% / Lv' },
-  { id: 'squad', ko: '시작 분대원', en: 'SOLDIER',   color: COL.purple, ic: 'squad', cur: 'treats', curKo: '진화 사탕', max: 5, base: 1, growth: 1, step: 1, linear: true, per: 1,
+  { id: 'squad', ko: '시작 분대원', en: 'SOLDIER',   color: COL.purple, tint: COL.purpleTint, ink: COL.purpleInk, statKo: '분대원',   ic: 'squad', cur: 'treats', curKo: '진화 사탕', max: 5, base: 1, growth: 1, step: 1, linear: true, per: 1,
     desc: '시작 아군 +1명 / Lv' }
 ];
 var UP_BY_ID = {};
@@ -108,6 +114,13 @@ function effText(id, lv) {
   if (id === 'rev') return '코인 수익 +' + Math.round(u.per * lv * 100) + '% → +' + Math.round(u.per * (lv + 1) * 100) + '%';
   if (id === 'squad') return '시작 아군 ' + (1 + lv) + '명 → ' + (2 + lv) + '명';
   return '';
+}
+/* v160: 카드별 현재 지표 — 전 카드 "DPS 5" 중복 표기 제거, 카드에 맞는 값만 정확히 표시 */
+function statValue(id, lv) {
+  var u = UP_BY_ID[id]; if (!u) return { ko: '', val: '' };
+  lv = Math.max(0, Math.min(u.max, Math.floor(num(lv, 0))));
+  if (id === 'squad') return { ko: u.statKo, val: (1 + lv) + '명' };
+  return { ko: u.statKo, val: '×' + (1 + u.per * lv).toFixed(2) };
 }
 
 /* 장벽 HP — 스테이지 1의 25 에서 스테이지 30의 ~10K 까지 (idx 는 판 안 순번) */
@@ -1113,17 +1126,17 @@ function boardHtml() {
     var pips = '';
     for (var p = 0; p < u.max; p++) pips += '<i' + (p < lv ? ' class="on"' : '') + '></i>';
     var btn = max ? '완료' : (u.cur === 'coins' ? ('코인 ' + c) : ('사탕 ' + c));
-    var dpsNow = estimateDps(st.lv);
-    cards += '<div class="lw-card' + (max ? ' max' : (can ? ' can' : '')) + '" data-lw-card="' + u.id + '" style="--lwc:' + u.color + '">' +
-      '<div class="lw-card-hd"><span class="lw-ic">' + ICONS[u.ic] + '</span><b>' + u.ko + '</b><em>' + u.en + '</em></div>' +
-      '<div class="lw-num"><b class="lw-lv">Lv.' + lv + '</b><span class="lw-dps">DPS ' + dpsNow + '</span></div>' +
+    var sv = statValue(u.id, lv);
+    cards += '<div class="lw-card' + (max ? ' max' : (can ? ' can' : '')) + '" data-lw-card="' + u.id + '" style="--lwc:' + u.color + ';--lwTint:' + u.tint + ';--lwInk:' + u.ink + '">' +
+      '<div class="lw-card-hd"><span class="lw-ic">' + ICONS[u.ic] + '</span><b>' + u.ko + '</b></div>' +
+      '<div class="lw-num"><b class="lw-lv">Lv.' + lv + '</b><span class="lw-stat"><i>' + sv.ko + '</i><b>' + sv.val + '</b></span></div>' +
       '<div class="lw-pips">' + pips + '</div>' +
       '<small class="lw-eff">' + effText(u.id, lv) + '</small>' +
       '<button type="button" class="lw-buy' + (can ? ' can' : '') + '" data-lw-buy="' + u.id + '"' + (can ? '' : ' disabled') + '>' + btn + '</button>' +
       '</div>';
   }
   return '<div class="lw-board" data-lw-board="1">' +
-    '<div class="lw-board-head"><b>LAST WAR 강화</b><span class="lw-wallet">' +
+    '<div class="lw-board-head"><span class="lw-title"><b>LAST WAR 강화</b><i class="lw-badge">영구 강화</i></span><span class="lw-wallet">' +
       '<i class="lw-w-coin"><img src="assets/icons/chibi/128/coin.png" alt="" draggable="false">코인 ' + fmtNum(coins) + '</i>' +
       '<i class="lw-w-candy"><img src="assets/icons/chibi/128/evo_candy.png" alt="" draggable="false">사탕 ' + fmtNum(treats) + '</i>' +
     '</span></div>' +
@@ -1138,6 +1151,16 @@ function injectHub() {
     if (body.querySelector('.lw-board-wrap[data-lw-where="hub"]')) return true;
     var w = doc.createElement('div'); w.className = 'lw-board-wrap hub'; w.setAttribute('data-lw-where', 'hub');
     w.innerHTML = boardHtml();
+    /* v160: 펼침 카드 안 [전체 지도][▶ 바로 플레이] 바로 아래에 배치 —
+       카드 헤더 · 시작 버튼 · 영구 강화 보드가 한 화면에 함께 들어온다 */
+    var roll = card.querySelector('.v98-detail .v120-roll') || card.querySelector('.v120-roll');
+    if (roll) {
+      w.className = 'lw-board-wrap hub in-card';
+      var sel = roll.querySelector('.v120-sel');
+      if (sel && sel.parentNode === roll) roll.insertBefore(w, sel.nextSibling);
+      else roll.insertBefore(w, roll.firstChild);
+      return true;
+    }
     card.parentNode.insertBefore(w, card.nextSibling);
     return true;
   } catch (e) { return false; }
@@ -1206,7 +1229,7 @@ function injectCss() {
   try {
     if (doc.getElementById('lwStyle')) return true;
     if (doc.querySelector && doc.querySelector('link[href*="style-v152-lastwar.css"]')) return true;
-    var l = doc.createElement('link'); l.id = 'lwStyle'; l.rel = 'stylesheet'; l.href = 'style-v152-lastwar.css?v=150';
+    var l = doc.createElement('link'); l.id = 'lwStyle'; l.rel = 'stylesheet'; l.href = 'style-v152-lastwar.css?v=160';
     doc.head.appendChild(l); return true;
   } catch (e) { return false; }
 }
@@ -1340,7 +1363,7 @@ var V = {
   COL: COL, UPGRADES: UPGRADES, REWARD_CYCLE: REWARD_CYCLE.slice(), REWARD_META: REWARD_META,
   BARRIER_FRACS: BARRIER_FRACS.slice(), RESCUE_FRAC: RESCUE_FRAC, BOSS_FRAC: BOSS_FRAC,
   BARRIER_HALF_W: BARRIER_HALF_W, BARRIER_LANE_X: BARRIER_LANE_X, RESCUE_X: RESCUE_X, BOSS_HALF_W: BOSS_HALF_W,
-  cost: cost, maxLv: maxLv, upgradeEffect: upgradeEffect, estimateDps: estimateDps, popupText: popupText, effText: effText,
+  cost: cost, maxLv: maxLv, upgradeEffect: upgradeEffect, estimateDps: estimateDps, popupText: popupText, effText: effText, statValue: statValue,
   barrierHP: barrierHP, fmtHP: fmtHP, fmtNum: fmtNum, rewardOf: rewardOf, barrierXOf: barrierXOf,
   rescueHP: rescueHP, bossHP: bossHP, starsFor: starsFor, pctOf: pctOf, starGlyphs: starGlyphs,
   state: ensure, canBuy: canBuy, buy: buy, applyReward: applyReward,

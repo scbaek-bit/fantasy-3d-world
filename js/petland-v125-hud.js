@@ -98,9 +98,13 @@ window.CPL = window.CPL || {};
       if (cr.bottom > br.bottom - gap) {
         var row = body.querySelector('.v98-toprow');
         var stickBottom = row ? row.getBoundingClientRect().bottom : br.top;
-        var maxUp = Math.max(0, cr.top - stickBottom - 8);
+        /* v160(#67981): 펼친 카드가 남은 화면보다 길면 헤드를 고정 탭 바 바로 아래(2px 겹침)에 맞춘다 —
+           직전 카드 꼬리가 고정 바 밑으로 살짝 비치는 23px 틈 0 */
+        var maxUp = Math.max(0, cr.top - stickBottom);
         var need = cr.bottom - br.bottom + gap;
-        body.scrollTop = Math.round(body.scrollTop + Math.min(need, maxUp));
+        var up = Math.min(need, maxUp);
+        if (need >= maxUp && maxUp > 0) up = maxUp + 2;
+        body.scrollTop = Math.round(body.scrollTop + up);
       }
     } catch (e) {}
   }
@@ -108,7 +112,8 @@ window.CPL = window.CPL || {};
     document.addEventListener('click', function (ev) {
       var t = ev.target && ev.target.closest ? ev.target.closest('#arcadeBody .v98-row') : null;
       if (!t) return;
-      setTimeout(revealCard, 320);
+      /* v160: 펼침 transition(.24s)이 느린 기기에서도 끝난 뒤 한 번 더 맞춤(멱등 · 이미 맞으면 0 이동) */
+      setTimeout(function () { revealCard(); setTimeout(revealCard, 420); }, 320);
     }, false);
   } catch (e) {}
 
