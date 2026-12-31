@@ -614,6 +614,45 @@ window.CPL = window.CPL || {};
       const r = _origAIInit.apply(this, arguments);
       try { diet.panel = null; dietAttr(); if (W.cafeTop3State && W.cafeTop3State().open && W.cafeTop3Toggle) W.cafeTop3Toggle(false); } catch (e) {}
       try { W.renderCafePetCard(); } catch (e) {}
+      try { syncTop3Chip(); } catch (e) {}
+      return r;
+    };
+  }
+
+  /* ================================================================ 6) v145(#64984): 접힌 '오늘의 인기 3 · 메뉴' 바 → 초경량 코너 칩
+     · 접힌 상태(.collapsed)의 라벨만 '인기 3' 으로 — 펼친 카드(TOP3.open)와 life.js 마크업·동작은 그대로
+     · life.js 가 접기/펼치기·재진입 때 innerHTML 을 다시 그리므로 #cafeTop3 DOM 을 감시해 라벨을 되돌린다 */
+  const CHIP_LABEL = '인기 3';
+  const CHIP_ARIA = '인기 3 · 메뉴 펼치기';
+  let _chipObsEl = null;
+  function syncTop3Chip() {
+    let el = null; try { el = document.getElementById('cafeTop3'); } catch (e) {}
+    if (!el || !el.querySelector) return false;
+    if (el !== _chipObsEl) {
+      _chipObsEl = el;
+      try {
+        if (typeof MutationObserver === 'function') {
+          new MutationObserver(() => { try { syncTop3Chip(); } catch (e) {} }).observe(el, { childList: true });
+        }
+      } catch (e) {}
+    }
+    let b = null; try { b = el.querySelector('.ct3-bar b'); } catch (e) {}
+    if (!b) return false;
+    const btn = b.parentElement;
+    let changed = false;
+    if (b.textContent !== CHIP_LABEL) { b.textContent = CHIP_LABEL; changed = true; }
+    if (btn && btn.getAttribute && btn.getAttribute('aria-label') !== CHIP_ARIA) { btn.setAttribute('aria-label', CHIP_ARIA); changed = true; }
+    if (btn && btn.classList && !btn.classList.contains('ct3-chip')) btn.classList.add('ct3-chip');
+    return changed;
+  }
+  W.cafe3dChipLabel = CHIP_LABEL;
+  W.cafe3dSyncChip = syncTop3Chip;
+  try { syncTop3Chip(); } catch (e) {}
+  const _origTop3Toggle = W.cafeTop3Toggle;
+  if (typeof _origTop3Toggle === 'function') {
+    W.cafeTop3Toggle = function () {
+      const r = _origTop3Toggle.apply(this, arguments);
+      try { syncTop3Chip(); } catch (e) {}
       return r;
     };
   }

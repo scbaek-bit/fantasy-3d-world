@@ -1,0 +1,144 @@
+/* ============================================================================
+   👑 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=145 — style-v145-emblem-title.css (마지막 로드)
+   병렬 1 — D · 클린 엠블럼 타이틀 · 골드 시작 버튼 · 상단 바 안전 여백 · 풍경 살리기
+   ----------------------------------------------------------------------------
+   ① 타이틀 로고: v144 흐릿한 파스텔 3D 압출 글자 → 사용자 확정 D · 클린 엠블럼
+      (assets/ui/title-emblem-v145.webp · 투명 배경 · 딥틸 방패 + 골드 왕관)
+      · 미세한 숨쉬기 + 기울기 패럴랙스(--v145-rx/--v145-ry, petland-v145-title-emblem.js)
+      · 깔끔한 다크 드롭 섀도만 — 허연 발광/블룸 0
+   ② 우상단 전체화면 · 소리 → 갤럭시 상단 상태 바(배터리 88%) 아래 안전 여백
+      top: max(48px, env(safe-area-inset-top) + 18px)
+   ③ `시작하기!` — 엠블럼에 어울리는 탱글한 골드/앰버 3D 입체 버튼
+      (두꺼운 다크 골드 하단 베벨 0 5px 0 · 0 8px 0 · 윗면 광택 · 탭 스쿼시)
+   ④ 하단 어두운 그라데이션 최소화 — 풍경(하늘·언덕·성·아케이드·펫)이 살아 있게
+   ========================================================================== */
+
+/* ================================================================ ① 타이틀 엠블럼 로고 */
+html body #titleScr .gds-brand.title-logo-wrap {
+  visibility: visible !important; opacity: 1 !important; pointer-events: none !important;
+  width: min(68vw, 300px) !important; max-width: none !important;
+  min-height: 0 !important; margin: 30px auto 0 !important; padding: 0 !important; gap: 0 !important;
+  align-items: center !important; justify-content: center !important;
+  perspective: 560px; perspective-origin: 50% 42%;
+}
+html body #titleScr .title-logo-wrap .gds-brand-heading {
+  margin: 0 !important; padding: 0 !important; line-height: 0 !important; width: 100% !important; max-width: none !important;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+  transform-style: preserve-3d;
+}
+html body #titleScr .title-emblem {
+  display: block !important; width: 100% !important; height: auto !important;
+  max-width: none !important; max-height: none !important; object-fit: contain;
+  transform-origin: 50% 58%;
+  filter: drop-shadow(0 3px 2px rgba(5, 16, 30, .58)) drop-shadow(0 10px 16px rgba(5, 16, 30, .44));
+  animation: v145EmblemIdle 5.2s ease-in-out infinite;
+  will-change: transform;
+  -webkit-user-drag: none; user-select: none;
+}
+/* 엠블럼 아래 세계관 리본 — 「햇살 왕국 · 펫들의 놀이터」 (오프닝 3.8초에 슬라이드 업) */
+html body #titleScr .title-motto {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  margin-top: 7px !important; padding: 4px 13px !important; border-radius: 999px !important;
+  background: rgba(9, 34, 56, .80) !important; color: #FFF2C8 !important;
+  border: 1px solid rgba(255, 207, 90, .78) !important;
+  font-family: 'Jalnan', 'YGJalnan', '여기어때 잘난체', sans-serif !important;
+  font-size: 12px !important; font-weight: 400 !important; line-height: 1.35 !important; letter-spacing: .04em !important;
+  white-space: nowrap; text-shadow: none !important; visibility: visible !important; opacity: 1;
+  box-shadow: 0 3px 9px rgba(4, 16, 30, .38) !important;
+  animation: v145MottoIdle 5.2s ease-in-out infinite;
+}
+@keyframes v145MottoIdle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
+html body #titleScr.pp-on .title-motto { opacity: 0; animation: v145MottoIn .42s cubic-bezier(.2, 1.35, .4, 1) 3.8s both; }
+html body #titleScr.pp-on.pp-low .title-motto { opacity: 1 !important; animation: none !important; }
+@keyframes v145MottoIn { 0% { opacity: 0; transform: translateY(10px) scale(.9); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+
+/* 숨쉬기 + 포인터 기울기 패럴랙스 (CSS 변수는 petland-v145-title-emblem.js 가 갱신) */
+@keyframes v145EmblemIdle {
+  0%, 100% {
+    transform: translateY(0) rotateX(calc(var(--v145-rx, 0deg) + 1.4deg)) rotateY(calc(var(--v145-ry, 0deg) - 2.2deg)) rotateZ(-0.7deg) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) rotateX(calc(var(--v145-rx, 0deg) - 1.0deg)) rotateY(calc(var(--v145-ry, 0deg) + 2.2deg)) rotateZ(0.7deg) scale(1.018);
+  }
+}
+/* 오프닝 5.4초 — 2.2초 「팡!」에 엠블럼이 통통 튀어나온다 (v143 오프닝 타임라인과 동기화) */
+html body #titleScr.pp-on .gds-brand.title-logo-wrap { visibility: visible !important; opacity: 1 !important; }
+html body #titleScr.pp-on .title-emblem {
+  opacity: 0;
+  animation: v145EmblemPop .66s cubic-bezier(.2, 1.45, .36, 1) 2.2s both;
+}
+html body #titleScr.pp-on.pp-low .title-emblem { opacity: 1 !important; animation: none !important; transform: none; }
+@keyframes v145EmblemPop {
+  0% { opacity: 0; transform: translateY(-26px) rotateX(-62deg) scale(.42); }
+  58% { opacity: 1; transform: translateY(5px) rotateX(8deg) scale(1.07); }
+  82% { transform: translateY(-2px) rotateX(-2deg) scale(.985); }
+  100% { opacity: 1; transform: translateY(0) rotateX(0deg) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body #titleScr .title-emblem { animation: none !important; transform: none !important; }
+  html body #titleScr .title-motto { animation: none !important; }
+  html body #titleScr.pp-on .title-emblem { opacity: 1 !important; animation: none !important; transform: none !important; }
+}
+
+/* ================================================================ ② 우상단 전체화면 · 소리 — 상태 바 아래 안전 여백 */
+html body #titleScr .gds-title-toolbar {
+  top: max(48px, calc(env(safe-area-inset-top, 0px) + 18px)) !important;
+  right: calc(14px + env(safe-area-inset-right, 0px)) !important;
+  gap: 8px !important;
+  z-index: 3 !important;
+}
+
+/* ================================================================ ③ `시작하기!` — 탱글한 골드/앰버 3D 입체 버튼 */
+html body .gds-title #btnStart.title-start.gds-action {
+  position: relative !important; overflow: hidden !important;
+  background: linear-gradient(180deg, #FFF3B0 0%, #FFD54A 28%, #FFB017 62%, #EE8A00 100%) !important;
+  border: 0 !important; border-radius: 20px !important;
+  min-height: 0 !important; height: 62px !important; padding: 0 22px !important;
+  display: flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important;
+  color: #46230A !important;
+  font-family: 'Jalnan', 'YGJalnan', '여기어때 잘난체', 'Jua', sans-serif !important;
+  font-size: 25px !important; font-weight: 400 !important; letter-spacing: .01em !important; line-height: 1 !important;
+  text-shadow: 0 1px 0 rgba(255, 248, 210, .88) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  box-shadow: inset 0 2px 0 rgba(255, 253, 230, .90), inset 0 -4px 0 rgba(176, 92, 0, .36),
+              0 5px 0 #9A5406, 0 8px 0 #6E3A03, 0 13px 18px rgba(12, 8, 0, .42) !important;
+  transition: transform .1s ease, box-shadow .1s ease, filter .15s ease !important;
+}
+html body .gds-title #btnStart.title-start.gds-action::before {
+  content: ""; position: absolute; left: 12px; right: 12px; top: 4px; height: 44%; border-radius: 16px 16px 50% 50% / 12px 12px 100% 100%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .66), rgba(255, 255, 255, .05));
+  pointer-events: none;
+}
+html body .gds-title #btnStart.title-start.gds-action > * { position: relative; z-index: 1; }
+html body .gds-title #btnStart.title-start.gds-action .gds-arrow {
+  color: #6E3A03 !important; font-size: 21px !important; line-height: 1 !important;
+  text-shadow: none !important; transform: translateY(-1px);
+}
+html body .gds-title #btnStart.title-start.gds-action:hover,
+html body .gds-title #btnStart.title-start.gds-action:focus-visible {
+  background: linear-gradient(180deg, #FFF8C8 0%, #FFE070 28%, #FFC22E 62%, #F79A0A 100%) !important;
+  border: 0 !important; filter: brightness(1.03) saturate(1.04);
+}
+html body .gds-title #btnStart.title-start.gds-action:active {
+  transform: translateY(4px) scale(.985) !important;
+  box-shadow: inset 0 2px 0 rgba(255, 253, 230, .72), inset 0 -2px 0 rgba(176, 92, 0, .30),
+              0 1px 0 #9A5406, 0 3px 0 #6E3A03, 0 5px 8px rgba(12, 8, 0, .36) !important;
+  background: linear-gradient(180deg, #FFE680 0%, #FFC22E 34%, #F59A0B 72%, #E07F00 100%) !important;
+}
+html body .gds-title #btnStart.title-start.gds-action:disabled { opacity: .55 !important; filter: saturate(.65); }
+html body.mode-title #titleScr #btnStart.pp-pulse { transform-origin: 50% 55%; }
+
+/* ================================================================ ④ 하단 그라데이션 최소화 — 풍경이 살아 있게 */
+html body #titleScr[data-scene="live"] .gds-title-shade {
+  background: linear-gradient(180deg, rgba(6, 20, 44, .30) 0%, rgba(6, 20, 44, .10) 11%, rgba(6, 20, 44, 0) 23%, rgba(6, 20, 44, 0) 66%, rgba(6, 20, 44, .08) 83%, rgba(6, 20, 44, .26) 100%) !important;
+}
+html body #titleScr .gds-title-secondary { margin-top: 8px !important; }
+html body #titleScr .gds-version { text-shadow: 0 1px 3px rgba(6, 18, 34, .75) !important; }
+html body #titleScr .gds-text-action { text-shadow: 0 1px 6px rgba(6, 18, 34, .70) !important; }
+html body #titleScr .title-reset { text-shadow: 0 1px 6px rgba(6, 18, 34, .70) !important; }
+
+/* 짧은 화면(360×640) — 엠블럼·버튼이 서로 겹치지 않게 살짝 조인다 */
+@media (max-height: 680px) and (max-aspect-ratio: 4/5) {
+  html body #titleScr .gds-brand.title-logo-wrap { width: min(64vw, 260px) !important; margin-top: 26px !important; }
+  html body .gds-title #btnStart.title-start.gds-action { height: 58px !important; font-size: 23px !important; }
+}

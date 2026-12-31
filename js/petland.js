@@ -450,7 +450,7 @@ function bindUI(){
     if (trYes) trYes.addEventListener('click', (e) => {
       e.preventDefault(); e.stopPropagation(); sfxClick(); closeM();
       try { D.reset(); } catch (er) {}
-      try { document.getElementById('titleStartLabel').textContent = '모험 시작'; } catch (er) {}
+      try { document.getElementById('titleStartLabel').textContent = '시작하기!'; } catch (er) {}
       const tp = document.getElementById('titleProfile'); if (tp) tp.hidden = true;
       const rp = document.getElementById('titleReplay'); if (rp) rp.hidden = true;
       if (trBtn) trBtn.hidden = true;

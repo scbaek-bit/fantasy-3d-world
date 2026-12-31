@@ -28,7 +28,7 @@ function ready(){
   if(state!=='loading')return false;
   progress(1,'준비 완료'); state='title';
   const g=D.game||{}, returning=!!g.creatorDone, hero=g.hero||{}, cls=(D.HERO_CLASSES||{})[hero.cls];
-  const title=$('titleStartLabel'); if(title)title.textContent=returning?'이어하기':'모험 시작';
+  const title=$('titleStartLabel'); if(title)title.textContent=returning?'이어하기':'시작하기!';
   const profile=$('titleProfile');if(profile)profile.hidden=!returning;
   const player=$('titlePlayer');if(player)player.textContent=(g.playerName||D.DEFAULT_PLAYER_NAME||'큐비')+' · '+(cls?cls.ko:'모험가');
   const summary=$('titleProgress');if(summary)summary.textContent='Lv.'+(hero.lvl||1)+' · 펫 '+(typeof D.codexCount==='function'?D.codexCount():(g.captured||[]).length)+'/'+(D.PET_TOTAL||24);

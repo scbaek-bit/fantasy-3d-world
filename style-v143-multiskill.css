@@ -1,5 +1,5 @@
 /* ================================================================
-   🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=144 — 병렬 C
+   🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=145 — 병렬 C
    다중 액티브 스킬 3슬롯 + 궁극기(ULT) + 12클래스 고유 3D 모션 HUD · 메인 하단 전면 재정렬
 
    ⓪ 실기기 #64054 "메인 하단 좀 ㅠㅠ 너라면 쓰기 편해?? 화살표도 위치 어긋나고" — 정석 모바일 액션 RPG(디아블로 이모탈 · 원신 모바일 · 가디언 테일즈)
@@ -231,7 +231,7 @@ html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill {
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill::before {
   width: 36px !important; height: 36px !important;
-  background-image: var(--v143-ico, var(--v125-skill-icon, url('assets/icons/chibi/128/kite_shield.png?v=144'))) !important;
+  background-image: var(--v143-ico, var(--v125-skill-icon, url('assets/icons/chibi/128/kite_shield.png?v=145'))) !important;
 }
 /* ② 보조 스킬 50 — ① 왼쪽 (right 107 · bottom 109) */
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill2 {
@@ -239,7 +239,7 @@ html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill2 {
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill2::before {
   width: 31px !important; height: 31px !important;
-  background-image: var(--v143-ico, url('assets/icons/chibi/128/bolt_energy.png?v=144')) !important;
+  background-image: var(--v143-ico, url('assets/icons/chibi/128/bolt_energy.png?v=145')) !important;
 }
 /* ③ 보조 스킬 50 — ② 왼쪽 위 (right 153 · bottom 167) */
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill3 {
@@ -247,7 +247,7 @@ html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill3 {
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill3::before {
   width: 31px !important; height: 31px !important;
-  background-image: var(--v143-ico, url('assets/icons/chibi/128/sparkle_pop.png?v=144')) !important;
+  background-image: var(--v143-ico, url('assets/icons/chibi/128/sparkle_pop.png?v=145')) !important;
 }
 /* 궁극기 62 — ①② 위 (right 85 · bottom 163) */
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt {
@@ -255,7 +255,7 @@ html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt {
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt::before {
   width: 38px !important; height: 38px !important;
-  background-image: var(--v143-ico, url('assets/icons/chibi/128/holy_hammer.png?v=144')) !important;
+  background-image: var(--v143-ico, url('assets/icons/chibi/128/holy_hammer.png?v=145')) !important;
 }
 /* 회피 50 — 평타 위 오른쪽 (right 21 · bottom 171) */
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnDodge {

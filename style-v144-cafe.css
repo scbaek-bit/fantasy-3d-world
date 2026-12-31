@@ -267,3 +267,72 @@ html body #cafePetCard.cafe-dock .cd-act[data-pet-act="play"] { background: #EAF
   65% { opacity: 1; }
   100% { opacity: 0; transform: translate(var(--dx, 40px), var(--dy, -40px)) scale(1.15) rotate(var(--r, 120deg)); }
 }
+
+/* ---------------------------------------------------------------- ⑥ v145(#64984) 접힌 '오늘의 인기 3 · 메뉴' 바 → 우측 상단 초경량 반투명 미니 칩
+   실기기 #64984 "오늘의 인기메뉴 무거워 보여 ㅠㅠ"
+   · 접힘(.collapsed): 화면 가로를 꽉 채우던 바를 폐지 → 우측 상단 여백의 작은 반투명 칩('인기 3 ⌄' · 32px · fit-content)
+     → 창가·조명·3D 펫이 그대로 노출된다. 탭하면 기존 인기 3 + 전체 메뉴 카드가 그대로 펼쳐진다(펼침·VIP 이동·펫 포커스·편집 숨김은 기존 규칙 유지)
+   · 글자 '인기 3' · aria-label · .ct3-chip 클래스는 petland-cafe-3d.js 가 동기화
+   · 칩 안여백 6/12 · line-height 1.25 = 배지·칩 기준(5/10 · 1.25) 충족 */
+html body.mode-cafe #cafeTop3.collapsed {
+  left: auto !important;
+  right: 12px !important;
+  width: fit-content !important;
+  max-width: calc(100vw - 24px) !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  align-items: flex-end !important;
+}
+/* VIP 카드(#cafeVip.on)가 뜨는 순간 — life.js 의 .vip 클래스 갱신(1초 틱)을 기다리지 않고 바로 아래(208px)로 비켜 겹침 0 */
+html body.mode-cafe #cafeUI:has(#cafeVip.on) #cafeTop3.collapsed { top: calc(env(safe-area-inset-top, 0px) + 208px) !important; }
+html body.mode-cafe #cafeTop3.collapsed .ct3-bar,
+html body.mode-cafe #cafeTop3.collapsed .ct3-bar.ct3-chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  width: auto !important;
+  min-height: 32px !important;
+  height: 32px !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 6px 12px !important;
+  border: 1px solid rgba(15, 95, 88, .18) !important;
+  border-radius: 999px !important;
+  background: rgba(255, 253, 248, .86) !important;
+  background-image: none !important;
+  box-shadow: 0 2px 6px rgba(24, 44, 42, .10) !important;
+  color: #0F766E !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -.1px !important;
+  white-space: nowrap !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.mode-cafe #cafeTop3.collapsed .ct3-bar b {
+  display: inline-block !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+  color: #0F766E !important;
+  white-space: nowrap !important;
+}
+html body.mode-cafe #cafeTop3.collapsed .ct3-bar .ct3-chev {
+  flex: none !important;
+  width: 16px !important;
+  height: 16px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+html body.mode-cafe #cafeTop3.collapsed .ct3-bar .ct3-chev .ico.chibi-ico {
+  width: 14px !important;
+  height: 14px !important;
+  flex: 0 0 14px !important;
+}

@@ -1,7 +1,7 @@
 /* v144 병렬 7 — 오락실 파크 3D 리뉴얼(43933 주사위 보드 · 43935 캡슐 뽑기) + 43937 오락실 허브 마감
    실행: node tests/v144-arcade-park.test.js   (Node + jsdom · 브라우저/WebGL 미사용)
    검증:
-   A. node --check · index.html 로드(style-v144-park.css 최후미 링크 · park 스크립트 ?v=144) · 세이브 키 무접촉
+   A. node --check · index.html 로드(style-v144-park.css 최후미 링크 · park 스크립트 ?v=145) · 세이브 키 무접촉
    B. 주사위 보드(43933) — 12칸 전부 아이콘 존재(빈 8번 칸 dice_park.png 복구) · 5×3 슬림 보드(1화면 고정 수납)
       · 코너 랜드마크 4칸 · 중앙 공원 무대 · 트랙 입체 3겹
    C. 진짜 3D 주사위 — CSS 정육면체 6면(preserve-3d · translateZ 28) · CUBE_FINAL 마주보는 면 합 7 · 포물선+3축 회전+2회 바운스
@@ -39,10 +39,10 @@ console.log('\n=== [A] node --check · index.html 로드 · 세이브 키 무접
   try { execFileSync(process.execPath, ['--check', P('js/petland-arcade-park.js')], { stdio: 'pipe' }); }
   catch (e) { okAll = false; msg = String(e.stderr || e).slice(0, 200); }
   ok('node --check petland-arcade-park.js', okAll, msg);
-  const iCss = HTML.indexOf('style-v144-park.css?v=144');
+  const iCss = HTML.indexOf('style-v144-park.css?v=145');
   const iPrev = HTML.indexOf('style-v143-multiskill.css?v=');
-  ok('index.html 이 style-v144-park.css?v=144 를 style-v143-multiskill.css 뒤에 링크', iCss > 0 && iCss > iPrev);
-  ok('index.html 이 js/petland-arcade-park.js?v=144 로드', HTML.indexOf('js/petland-arcade-park.js?v=144') > 0);
+  ok('index.html 이 style-v144-park.css?v=145 를 style-v143-multiskill.css 뒤에 링크', iCss > 0 && iCss > iPrev);
+  ok('index.html 이 js/petland-arcade-park.js?v=145 로드', HTML.indexOf('js/petland-arcade-park.js?v=145') > 0);
   ok('CSS 는 외부 style-v144-park.css 로 이동 (JS 인라인 <style> 주입 0)', JS.indexOf('cplParkStyle') < 0 && !/var CSS = \[/.test(JS) && CSS.indexOf('#cplArcadePark') >= 0);
   ok('세이브 키/버전 무접촉 — cube-pet-land-v37-save · SAVE_VERSION 문자열 없음', JS.indexOf('cube-pet-land-v37-save') < 0 && JS.indexOf('SAVE_VERSION') < 0);
   ok('전용 저장 키 유지 (cpl-arcade-park-v1)', JS.indexOf("STORE_KEY = 'cpl-arcade-park-v1'") > 0);
@@ -56,7 +56,7 @@ console.log('\n=== [B] 주사위 보드 43933 — 12칸 아이콘 · 슬림 보�
   const tileIcons = tileBlock.match(/icon: ([^,]+),/g) || [];
   ok('TILES 12칸 전부 icon 지정 (빈 icon \'\' 0)', tileIcons.length === 12 && tileBlock.indexOf("icon: ''") < 0, tileIcons.length);
   ok('8번 칸(황금 주사위) = dice_park.png 치비 아이콘 + gold', /no: 8,[^\n]*icon: ASSET\.dice, gold: true/.test(tileBlock));
-  ok('ASSET.dice = assets/icons/chibi/128/dice_park.png?v=144', JS.indexOf("dice:        'assets/icons/chibi/128/dice_park.png?v=144'") > 0);
+  ok('ASSET.dice = assets/icons/chibi/128/dice_park.png?v=145', JS.indexOf("dice:        'assets/icons/chibi/128/dice_park.png?v=145'") > 0);
   ok('찬스! 주사위/황금 주사위 칸도 dice_park.png 아이콘', /id: 'dice',[^\n]*icon: ASSET\.dice/.test(JS) && /id: 'goldDice',[^\n]*icon: ASSET\.dice, gold: true/.test(JS));
   ok('nodeIconHTML — icon 우선 렌더 (빈 칸 0)', /function nodeIconHTML\(t\) \{\s*if \(t\.icon\) return imgTag\(t\.icon\);/.test(JS));
   ok('보드 5×3 슬림 링 — VB 340×250 (padding-top 73.529% = 358px 폭에서 263px 높이)', JS.indexOf('var VB_W = 340, VB_H = 250;') > 0 && CSS.indexOf('padding-top:73.529%') > 0);

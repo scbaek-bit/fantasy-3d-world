@@ -13,48 +13,51 @@ function ok(name, cond, detail) {
   if (cond) { PASS++; OK.push('  PASS ' + name + (detail !== undefined ? ' ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : '')); }
   else { FAIL++; FAILS.push(name + ' → ' + (detail !== undefined ? JSON.stringify(detail) : '')); console.log('  FAIL ' + name + ' ' + (detail !== undefined ? JSON.stringify(detail) : '')); }
 }
-const HTML = read('index.html'), CSS144 = read('style-v144-title-hud.css'), CSS143 = read('style-v143-multiskill.css');
+const HTML = read('index.html'), CSS144 = read('style-v144-title-hud.css'), CSS143 = read('style-v143-multiskill.css'), CSS145 = read('style-v145-emblem-title.css');
 const FRONT = read('js/petland-frontend.js'), WORLD = read('js/petland-world.js'), PET = read('js/petland.js');
-const SKILLS = read('js/petland-v143-skills.js'), T3D = read('js/petland-v144-title3d.js'), V119 = read('js/petland-v119-hud.js');
+const SKILLS = read('js/petland-v143-skills.js'), T145 = read('js/petland-v145-title-emblem.js'), V119 = read('js/petland-v119-hud.js');
 const CHILD = require('child_process');
 
 console.log('\n=== [A] 문법 · 로드 순서 ===');
-for (const f of ['js/petland-v144-title3d.js', 'js/petland-v143-skills.js', 'js/petland-world.js', 'js/petland.js', 'js/petland-frontend.js', 'js/petland-v119-hud.js']) {
+for (const f of ['js/petland-v145-title-emblem.js', 'js/petland-v143-skills.js', 'js/petland-world.js', 'js/petland.js', 'js/petland-frontend.js', 'js/petland-v119-hud.js']) {
   let okc = true, err = '';
   try { CHILD.execFileSync(process.execPath, ['--check', path.join(ROOT, f)], { stdio: 'pipe' }); } catch (e) { okc = false; err = String(e.stderr || e).slice(0, 120); }
   ok('node --check ' + f, okc, okc ? undefined : err);
 }
-ok('index.html: style-v144-title-hud.css?v=144 가 마지막 CSS', /style-v144-title-hud\.css\?v=144"><\/head>|style-v144-title-hud\.css\?v=144">\s*<\/head>/.test(HTML) || (HTML.indexOf('style-v144-title-hud.css?v=144') > HTML.lastIndexOf('style-v143-multiskill.css?v=144') && HTML.indexOf('style-v144-title-hud.css?v=144') < HTML.indexOf('</head>')));
-ok('index.html: js/petland-v144-title3d.js?v=144 로드', /<script src="js\/petland-v144-title3d\.js\?v=144"><\/script>/.test(HTML));
+ok('index.html: style-v144-title-hud.css 이후 style-v145-emblem-title.css?v=145 가 마지막 CSS', HTML.indexOf('style-v144-title-hud.css?v=145') > HTML.indexOf('style-v143-multiskill.css?v=145') && HTML.indexOf('style-v145-emblem-title.css?v=145') > HTML.indexOf('style-v144-title-hud.css?v=145') && HTML.indexOf('style-v145-emblem-title.css?v=145') < HTML.indexOf('</head>'));
+ok('index.html: v145 — js/petland-v145-title-emblem.js?v=145 로드 · v144 3D 압출 로고 제거', /<script src="js\/petland-v145-title-emblem\.js\?v=145"><\/script>/.test(HTML) && !/petland-v144-title3d/.test(HTML) && !require('fs').existsSync(path.join(ROOT, 'js/petland-v144-title3d.js')));
 ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', read('js/petland-v96-core.js').includes("D.SAVE_KEY = 'cube-pet-land-v37-save'") && read('js/petland-v96-core.js').includes('D.SAVE_VERSION = 37'));
 /* 무접촉 파일이 index.html 에 새로 스크립트로 끼지 않았는지 (기존 로드만) */
 /* v144 통합 머지: 다른 병렬 트랙(v144-true3d-vfx·survival 등)도 함께 로드된다 — 이 트랙은 v144-title3d 만 추가했고, 무접촉 파일 스크립트가 중복 주입되지 않았는지 확인 */
 { const _src = [...HTML.matchAll(/<script src="([^"?]+)/g)].map(m => m[1]);
-  ok('통합 로드: v144-title3d 1회 · 스크립트 src 중복 0 (무접촉 트랙 파일 중복 주입 없음)', _src.filter(s => s === 'js/petland-v144-title3d.js').length === 1 && new Set(_src).size === _src.length, { n: _src.length }); }
+  ok('통합 로드: v145-title-emblem 1회 · 스크립트 src 중복 0 (무접촉 트랙 파일 중복 주입 없음)', _src.filter(s => s === 'js/petland-v145-title-emblem.js').length === 1 && new Set(_src).size === _src.length, { n: _src.length }); }
 
 console.log('\n=== [B] 타이틀 — 일러스트 보기 제거 · 평면 로고 숨김 · 3D 로고 모듈 ===');
 ok('index.html: 일러스트 보기 버튼(#titleScene) 완전 삭제', !/id="titleScene"/.test(HTML) && !HTML.includes('일러스트 보기'));
 ok('index.html: 오프닝 다시 보기(#titleReplay)만 남음', /<div class="gds-title-secondary"><button id="titleReplay" class="gds-text-action" type="button" hidden>오프닝 다시 보기<\/button><\/div>/.test(HTML));
 ok('petland-frontend.js: toggleScene 제거 · Front.live 항상 true(호환)', !/toggleScene/.test(FRONT) && /get live\(\)\{return true;\}/.test(FRONT) && !/titleScene/.test(FRONT));
-ok('index.html: 평면 로고 title-logo.webp img 제거(타이틀) — 남은 건 로딩 화면 뿐', (HTML.match(/assets\/brand\/title-logo\.webp/g) || []).length === 1 && !/titleScr[\s\S]{0,400}title-logo\.webp/.test(HTML));
-ok('CSS: 타이틀 평면 로고 wrap visibility hidden + 자리(min-height) 예약', CSS144.includes('#titleScr .title-logo-wrap {\n  visibility: hidden !important; opacity: 0 !important;') && CSS144.includes('min-height: calc(min(34vw, 470px) * 0.527) !important;') && CSS144.includes('min-height: calc(min(86vw, 380px) * 0.527) !important;'));
-ok('CSS: 오프닝 평면 CSS 로고(#openingScr .pp-logo) 숨김', /#openingScr \.pp-logo,\s*html body #titleScr #openingScr \.pp-logo \* \{ display: none !important; \}/.test(CSS144));
-ok('petland-v144-title3d.js: Three.js 3D 입체 로고 구현 (Extrude·bevel·Shape·marching squares)', ['new THREE.ExtrudeGeometry(', 'bevelEnabled: true', 'bevelThickness: BEVEL_T', 'new THREE.Shape(', 'function traceLoops(', 'function shapesFromCanvas(', 'function buildPillMesh(', 'CanvasTexture', 'THREE.Sprite', 'starGeometry', 'DirectionalLight'].every((k) => T3D.includes(k)));
-ok('3D 로고: 두께 56 (DEPTH 34 + 베벨 11×2) · 글자 줄 2개 + 한글 리본', T3D.includes('const DEPTH = 34, BEVEL_T = 11, BEVEL_S = 6;') && T3D.includes("const LINE1 = 'PANGPANG', LINE2 = 'PET WORLD';") && T3D.includes("const PILL_TEXT = '팡팡 펫 월드';"));
-ok('3D 로고: W.updateTitle 래핑(무접촉) · 별도 씬 렌더 패스(조명 누수 0) · 로고 전용 조명 3개', T3D.includes('_origUpdateTitle = W.updateTitle;') && T3D.includes('function wrapRender(renderer)') && T3D.includes("ls.name = 'v144-title3d-scene'") && (T3D.match(/DirectionalLight\(/g) || []).length >= 2 && T3D.includes('HemisphereLight(0xfff8ec, 0x3a4a86, 0.55)'));
-ok('3D 로고: 카메라 앵커(8m 앞 · 화면 비율 0.86/0.36) · 패럴랙스 기울기 · 오프닝 타임라인 동기화', T3D.includes('const D0 = 8.0;') && T3D.includes('const widthFrac = port ? 0.86 : 0.36;') && T3D.includes('grp.quaternion.copy(cam.quaternion);') && T3D.includes('const TL = (op && op.TL) ||') && T3D.includes('TL.IMPACT0') && T3D.includes('TL.SUB0'));
-ok('3D 로고: 저사양·모션최소화(op.mode) 정적 표시 · 컷신(V96.cut) 중 숨김 · 타이틀 아니면 숨김', T3D.includes('const intro = playing && !low;') && T3D.includes('D.V96 && D.V96.cut && D.V96.cut.active') && T3D.includes("app.mode === 'title'"));
-ok('3D 로고: 외곽선 음수면적=외곽 · 구멍 분류(마칭 테이블 뒤집힘 수정)', T3D.includes('if (area < 0) outers.push({ pts: pts, area: -area, holes: [] });'));
-ok('CSS: 타이틀 셰이드 — 초록 #15281f 제거 · 네이비 rgba(8,22,46) 그라데이션', /#titleScr\[data-scene="live"\] \.gds-title-shade \{\s*background: linear-gradient\(90deg, rgba\(8,22,46,\.70\)/.test(CSS144) && /#titleScr\[data-scene="live"\] \.gds-title-shade \{\s*background: linear-gradient\(180deg, rgba\(8,22,46,\.40\)/.test(CSS144));
+ok('index.html: 평면 로고 title-logo.webp img 제거(타이틀·로딩 모두 D · 클린 엠블럼 title-emblem-v145.webp 로 통일 — 0회)', (HTML.match(/assets\/brand\/title-logo\.webp/g) || []).length === 0 && !/titleScr[\s\S]{0,400}title-logo\.webp/.test(HTML) && (HTML.match(/assets\/ui\/title-emblem-v145\.webp/g) || []).length === 2);
+ok('CSS: 오프닝 평면 CSS 로고(#openingScr .pp-logo) 숨김 (v144 유지)', /#openingScr \.pp-logo,\s*html body #titleScr #openingScr \.pp-logo \* \{ display: none !important; \}/.test(CSS144));
+/* v145: 타이틀 로고 = 사용자 확정 D · 클린 엠블럼 (assets/ui/title-emblem-v145.webp) — 평면/3D 압출 글자 로고 대체 */
+ok('index.html: 타이틀 엠블럼 img #titleEmblem — title-emblem-v145.webp · 808×549 · alt', /<img id="titleEmblem" class="title-emblem" src="assets\/ui\/title-emblem-v145\.webp" alt="PANGPANG PET WORLD — 팡팡 펫 월드" width="808" height="549"/.test(HTML));
+ok('index.html: 엠블럼 아래 세계관 리본 .title-motto — 햇살 왕국 · 펫들의 놀이터', /<span class="title-motto" aria-hidden="true">햇살 왕국 · 펫들의 놀이터<\/span>/.test(HTML));
+ok('엠블럼 자산 존재: assets/ui/title-emblem-v145.webp (RGBA 투명 분리 · 808×549)', (() => { try { const st = require('fs').statSync(path.join(ROOT, 'assets/ui/title-emblem-v145.webp')); const b = require('fs').readFileSync(path.join(ROOT, 'assets/ui/title-emblem-v145.webp')).slice(0, 16).toString('latin1'); return st.size > 20000 && st.size < 300000 && b.startsWith('RIFF') && b.includes('WEBP'); } catch (e) { return false; } })());
+ok('CSS145: 엠블럼 표시 — title-logo-wrap visibility visible · title-emblem 폭 100% · 다크 드롭 섀도 2겹 · 허연 발광/블룸 0', CSS145.includes('html body #titleScr .gds-brand.title-logo-wrap {\n  visibility: visible !important; opacity: 1 !important;') && CSS145.includes('html body #titleScr .title-emblem {\n  display: block !important; width: 100% !important;') && CSS145.includes('filter: drop-shadow(0 3px 2px rgba(5, 16, 30, .58)) drop-shadow(0 10px 16px rgba(5, 16, 30, .44));') && !/text-shadow:[^;]*title-emblem|blur\(.*title-emblem/.test(CSS145) && !CSS145.includes('mix-blend-mode') && !CSS145.includes('AdditiveBlending'));
+ok('CSS145: 숨쉬기 + 기울기 패럴랙스(v145EmblemIdle · --v145-rx/--v145-ry) · 오프닝 2.2초 팝(v145EmblemPop)', CSS145.includes('@keyframes v145EmblemIdle') && CSS145.includes('rotateY(calc(var(--v145-ry, 0deg)') && CSS145.includes('rotateX(calc(var(--v145-rx, 0deg)') && CSS145.includes('animation: v145EmblemPop .66s cubic-bezier(.2, 1.45, .36, 1) 2.2s both;') && CSS145.includes('html body #titleScr.pp-on.pp-low .title-emblem { opacity: 1 !important; animation: none !important; transform: none; }'));
+ok('petland-v145-title-emblem.js: 기울기 패럴랙스(±3°/±4.5° · 0.08 lerp) · 타이틀 아니면 리셋 · 무접촉(래핑 없음)', T145.includes('const MAXY = 3.0, MAXX = 4.5;') && T145.includes('st.cx += (st.tx - st.cx) * 0.08;') && T145.includes("app.mode === 'title'") && T145.includes('--v145-ry') && T145.includes('--v145-rx') && !/_origUpdateTitle|W\.updateTitle\s*=/.test(T145));
+ok('CSS145: 우상단 전체화면·소리 — 상태 바 아래 안전 여백 top: max(48px, env(safe-area-inset-top) + 18px)', CSS145.includes('top: max(48px, calc(env(safe-area-inset-top, 0px) + 18px)) !important;') && CSS145.includes('right: calc(14px + env(safe-area-inset-right, 0px)) !important;'));
+ok('CSS145: 시작하기! — 골드/앰버 3D 입체 버튼 (0 5px 0 #9A5406 · 0 8px 0 #6E3A03 · 탭 스쿼시)', CSS145.includes('0 5px 0 #9A5406, 0 8px 0 #6E3A03, 0 13px 18px rgba(12, 8, 0, .42) !important;') && CSS145.includes('transform: translateY(4px) scale(.985) !important;') && CSS145.includes('html body .gds-title #btnStart.title-start.gds-action {') && /시작하기!/.test(HTML) && FRONT.includes("returning?'이어하기':'시작하기!'") && PET.includes("textContent = '시작하기!'"));
+ok('CSS145: 하단 어두운 그라데이션 최소화(투명 23%~66% 구간) · 셰이드', CSS145.includes('rgba(6, 20, 44, 0) 23%, rgba(6, 20, 44, 0) 66%') && CSS145.includes('rgba(6, 20, 44, .30) 0%'));
+ok('CSS145: 짧은 화면(360×640) 엠블럼/버튼 축소 규칙', CSS145.includes('@media (max-height: 680px) and (max-aspect-ratio: 4/5)') && CSS145.includes('width: min(64vw, 260px) !important; margin-top: 26px !important;'));
 
-console.log('\n=== [C] 선명 색감 — 안개·노출·조명·하늘 (petland-world.js) ===');
-ok('타이틀 안개: 0xd9e4cf(26,110) → 0xbfe2ff(46,230)', WORLD.includes('sc.fog = new THREE.Fog(0xbfe2ff, 46, 230);') && !WORLD.includes('new THREE.Fog(0xd9e4cf, 26, 110)'));
-ok('타이틀 하늘: 0x2a86e0/0x7ec8ff/0xdff2ff · 태양 1.12 · 반구 0.30 · 노출 1.0', WORLD.includes('sc.add(makeSky([0x2a86e0, 0x7ec8ff, 0xdff2ff]));') && WORLD.includes('new THREE.DirectionalLight(0xfff2d6, 1.12)') && WORLD.includes('new THREE.HemisphereLight(0xd6ecff, 0x86c070, 0.30)') && WORLD.includes('renderer.toneMappingExposure = 1.0;'));
+console.log('\n=== [C] 선명 색감 — 필드 유지 · 타이틀은 v145 히어로 앵글(맑은 하늘·언덕·성·오락실) ===');
 ok('필드 안개: 0xd6ecff(54,172) → 0x9ed1ff(104,430)', WORLD.includes('sc.fog = new THREE.Fog(0x9ed1ff, 104, 430);') && !WORLD.includes('new THREE.Fog(0xd6ecff, 54, 172)'));
 ok('필드 하늘: 0x2a86e0/0x7ec8ff/0xd8efff · 주광 1.62 · 반구 0.30', WORLD.includes('sc.add(makeSky([0x2a86e0, 0x7ec8ff, 0xd8efff]));') && WORLD.includes('new THREE.DirectionalLight(0xfff4dc, 1.62)') && WORLD.includes('new THREE.HemisphereLight(0xd8ecff, 0x84b866, 0.30)'));
 ok('필드 시간대 갱신: 낮 안개 near 104 / far 430 · 밤 60/250 · 노출 1.0 · 일몰 0.99 · 밤 0.94', WORLD.includes('Fd.scene.fog.near = lerp(lerp(104, 90, duskAmt), 60, na); Fd.scene.fog.far = lerp(lerp(430, 330, duskAmt), 250, na);') && WORLD.includes('renderer.toneMappingExposure = lerp(lerp(1.0, 0.99, duskAmt), 0.94, na);'));
 ok('필드 낮 안개색 rgb(0.62, 0.82, 1.0) · 주광 낮 1.62/일몰 1.22 · 하늘광 0.30→0.21', WORLD.includes('const fr = lerp(lerp(0.62, 1.0, duskAmt * 0.8), 0.11, na), fg = lerp(lerp(0.82, 0.62, duskAmt * 0.85), 0.17, na), fb = lerp(lerp(1.0, 0.40, duskAmt * 0.85), 0.32, na)') && WORLD.includes('Fd.sun.intensity = lerp(lerp(1.62, 1.22, duskAmt), 0.34, na);') && WORLD.includes('Fd.hemi.intensity = lerp(0.30, 0.21, na);'));
-ok('분수대 과노출 해소: 필드 stone 0xc8bca0/0xa79b80 · 타이틀 0xb9ac90/0x978a6f', WORLD.includes('color: 0xc8bca0') && WORLD.includes('color: 0xa79b80') && WORLD.includes('color: 0xb9ac90') && WORLD.includes('color: 0x978a6f'));
+ok('분수대 과노출 해소: 필드 stone 0xc8bca0/0xa79b80 · 타이틀 v145 sRGB 변환 stone 0xb5aa92/0x91866f', WORLD.includes('color: 0xc8bca0') && WORLD.includes('color: 0xa79b80') && WORLD.includes('srgb(0xb5aa92)') && WORLD.includes('srgb(0x91866f)') && WORLD.includes('const srgb = (hex) =>'));
+ok('타이틀 안개·하늘: Fog(0xc4e6ff, 82, 240) · makeSky([0x1b6fdb, 0x63b7ff, 0xdff2ff]) · 주광 0.90 · 반구 0.34', WORLD.includes('sc.fog = new THREE.Fog(0xc4e6ff, 82, 240);') && WORLD.includes('sc.add(makeSky([0x1b6fdb, 0x63b7ff, 0xdff2ff]));') && WORLD.includes('new THREE.DirectionalLight(0xfff0cc, 0.90)') && WORLD.includes('new THREE.HemisphereLight(0xdcefff, 0x5f9e46, 0.34)'));
+ok('타이틀 노출 1.0 고정 · 컷신 중 숨김 없음', WORLD.includes('if (!(D.V96 && D.V96.cut && D.V96.cut.active)) renderer.toneMappingExposure = 1.0;'));
 ok('카메라 프레이밍: 시선 목표를 화면-아래로 내려 주인공을 42~48%로 (portrait 1.36 · 가로 1.30)', /const _ho = portrait \? 1\.36 : 1\.30;/.test(WORLD) && WORLD.includes('Fd.cam.lookAt(p.x + Math.sin(Fd.camYaw) * _sp * _ho, 1.25 - _cp * _ho, p.z + Math.cos(Fd.camYaw) * _sp * _ho);'));
 
 console.log('\n=== [D] 액션 실루엣 7종 (인라인 SVG · 딥틸 #0F766E / ULT #B45309) ===');

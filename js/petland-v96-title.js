@@ -1,4 +1,4 @@
-/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v9.7 — 라이브 클로즈업 타이틀 (펫 10+마리가 넓찍한 3열 무대에서 간격 있게 + 로고를 가리지 않는 배틀 말풍선 + FX.boom 퍼프) */
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v9.7 — 라이브 클로즈업 타이틀 (v145: 세로는 낮은 히어로 앵글 위 전경 3열 펫 무대 · 가로는 넓은 3열 · 로고를 가리지 않는 말풍선) */
 window.CPL = window.CPL || {};
 (function(D){
 'use strict';
@@ -23,33 +23,53 @@ function canBubbleAt(T, x, y, z){
   for (const e of (UI._emotes || [])) { if (!e || e.t > e.dur - 0.1) continue; const q = screenOf(T, e.x, e.y, e.z); if (q && Math.abs(q.x - p.x) < 54 && Math.abs(q.y - p.y) < 70) return false; }
   return true;
 }
-/* 3열 무대 배치: 넓게 펼쳐 겹침 0 · 카메라 쪽/대각선으로 장난스럽게 */
+/* v145: 전경 히어로 무대 — 세로: 앞줄 3 · 가운데 5 · 뒤 6 (시작하기! 버튼 바로 위) / 가로: 기존 3열 */
 function applyFormation(T){
   const asp = window.innerWidth / window.innerHeight;
   const key = Math.round(asp * 100) + 'x' + T.pets.length; if (formKey === key) return; formKey = key;
   const n = T.pets.length; if (!n) return;
-  const big = [], small = [];
-  T.pets.forEach((p, i) => ((p.pet && p.pet.height >= 0.70) || i < 5 ? big : small).push(p));
   const land = asp > 1.15;
-  const kx = land ? clamp(asp / 0.62, 1.15, 2.4) : 1;
-  const rows = [
-    { arr: big, z: 0.95, spread: land ? 0.80 : 0.77 },
-    { arr: small.slice(4), z: 1.64, spread: land ? 0.82 : 0.81 },
-    { arr: small.slice(0, 4), z: 2.36, spread: land ? 0.88 : 0.87 }
-  ];
-  const total = big.length + small.length;
-  if (total <= 11) { rows[1].arr = small.slice(2, 6); rows[2].arr = small.slice(0, 2); rows[0].arr = big.concat(small.slice(6)); }
-  rows.forEach((r, ri) => {
-    r.n = r.arr.length;
-    r.arr.forEach((p, j) => {
-      const c = j - (r.n - 1) / 2;
-      p.x = c * r.spread * kx; p.z = r.z;
-      p.rx = 0.05 + (j % 2) * 0.04; p.rz = 0.05;
-      p.hop = 0.12 + (j % 3) * 0.03;
-      p.ry = (j % 2 ? 0.34 : -0.34) + (ri === 1 ? 0.04 : 0);
-      p.spar = false;
+  if (!land) {
+    const kx = clamp(asp / 0.462, 1, 1.9);
+    const rows = [
+      { idx: [0, 1, 2], z: 6.3, spread: 0.72 * kx },
+      { idx: [3, 4, 5, 6, 7], z: 3.9, spread: 0.70 * kx },
+      { idx: [8, 9, 10, 11, 12, 13], z: 1.5, spread: 0.66 * kx }
+    ];
+    rows.forEach((r, ri) => {
+      const arr = r.idx.map(i => T.pets[i]).filter(Boolean);
+      arr.forEach((p, j) => {
+        const c = j - (arr.length - 1) / 2;
+        p.x = c * r.spread; p.z = r.z + (j % 2 ? 0.06 : -0.04);
+        p.rx = 0.07 + (j % 2) * 0.03; p.rz = 0.07;
+        p.hop = 0.13 + (j % 3) * 0.035;
+        p.ry = (j % 2 ? 0.22 : -0.22) + (ri === 1 ? 0.05 : 0);
+        p.spar = false;
+      });
     });
-  });
+  } else {
+    const big = [], small = [];
+    T.pets.forEach((p, i) => ((p.pet && p.pet.height >= 0.70) || i < 5 ? big : small).push(p));
+    const kx = clamp(asp / 0.62, 1.15, 2.4);
+    const rows = [
+      { arr: big, z: 0.95, spread: land ? 0.80 : 0.77 },
+      { arr: small.slice(4), z: 1.64, spread: land ? 0.82 : 0.81 },
+      { arr: small.slice(0, 4), z: 2.36, spread: land ? 0.88 : 0.87 }
+    ];
+    const total = big.length + small.length;
+    if (total <= 11) { rows[1].arr = small.slice(2, 6); rows[2].arr = small.slice(0, 2); rows[0].arr = big.concat(small.slice(6)); }
+    rows.forEach((r, ri) => {
+      r.n = r.arr.length;
+      r.arr.forEach((p, j) => {
+        const c = j - (r.n - 1) / 2;
+        p.x = c * r.spread * kx; p.z = r.z;
+        p.rx = 0.05 + (j % 2) * 0.04; p.rz = 0.05;
+        p.hop = 0.12 + (j % 3) * 0.03;
+        p.ry = (j % 2 ? 0.34 : -0.34) + (ri === 1 ? 0.04 : 0);
+        p.spar = false;
+      });
+    });
+  }
   try { (UI._bubbles || []).forEach(b => { try { b.el.remove(); } catch (e) {} }); if (UI._bubbles) UI._bubbles.length = 0; } catch (e) {}
   formed = true;
 }
@@ -76,10 +96,9 @@ W.updateTitle = function(dt){
     if (D.app.mode !== 'title' || (V96.cut && V96.cut.active)) { if(T.cam.filmOffset){T.cam.filmOffset=0;T.cam.updateProjectionMatrix();} return; }
     if (!formed || formKey !== (Math.round(window.innerWidth / window.innerHeight * 100) + 'x' + T.pets.length)) applyFormation(T);
     const t = T.t; const asp = window.innerWidth / window.innerHeight; const land = asp > 1.15;
-    T.cam.filmOffset = land ? -T.cam.getFilmWidth() * 0.16 : 0;
-    T.cam.fov = land ? 40 : 46; T.cam.aspect = asp; T.cam.updateProjectionMatrix();
-    if (land) { T.cam.position.set(Math.sin(t * 0.5) * 0.22, 3.22 + Math.sin(t * 0.9) * 0.06, 6.85 + Math.cos(t * 0.4) * 0.12); T.cam.lookAt(0.02 + Math.sin(t * 0.3) * 0.06, 0.62, 1.62); }
-    else { T.cam.position.set(Math.sin(t * 0.45) * 0.16, 6.35 + Math.sin(t * 0.9) * 0.05, 10.6 + Math.cos(t * 0.4) * 0.10); T.cam.lookAt(0, 0.95, 1.60); }
+    /* v145: 카메라(낮은 히어로 앵글 · 가로는 기존 구도)는 W.titleCamera 한 곳에서 계산 */
+    if (typeof W.titleCamera === 'function') W.titleCamera(T, t);
+    else { T.cam.fov = land ? 40 : 46; T.cam.aspect = asp; T.cam.updateProjectionMatrix(); T.cam.position.set(Math.sin(t * 0.45) * 0.16, 3.2, 9.4); T.cam.lookAt(0, 1.2, 0.9); }
     // 배틀 밴트 말풍선 (읽기 좋게 · 로고/서로 겹침 0)
     bT -= dt;
     if (bT <= 0 && T.pets && T.pets.length) {

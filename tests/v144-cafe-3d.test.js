@@ -10,7 +10,8 @@
      ⑦ 카메라 클로즈업 목표점(camTarget) · lerp 블렌드 코드 · 포커스 진입/복귀
      ⑧ 슬림 하단 액션 독 HTML (게이지 4 · 버튼 5 · × 닫기 · 대사 칩) · 상호작용 5종 + 클립 매핑
      ⑨ 중복 팝업 정리 — 코인 팝 1개씩 · 말풍선 1개 · 주문 배지 겹침 0
-     ⑩ updateCafe 래퍼 실주행 — 리액션 완료·파티클 발사·cafeAIInit 리셋 */
+     ⑩ updateCafe 래퍼 실주행 — 리액션 완료·파티클 발사·cafeAIInit 리셋
+     ⑪ v145(#64984) 접힌 '오늘의 인기 3 · 메뉴' 바 → 우측 상단 초경량 반투명 코너 칩('인기 3 ⌄') */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -50,13 +51,13 @@ console.log('=== [2] index.html — style-v144-cafe.css · petland-cafe-3d.js ==
   const iCss = html.indexOf('style-v144-cafe.css');
   ok(iPrev > 0 && iCss > iPrev, 'style-v144-cafe.css 가 style-v143-multiskill.css 다음', { iPrev, iCss });
   const headEnd = html.indexOf('</head>');
-  ok(iCss > 0 && iCss < headEnd && html.lastIndexOf('<link', iCss) > html.lastIndexOf('<link', iPrev) && html.indexOf('<link', iCss + 1) === -1, 'style-v144-cafe.css 가 마지막 <link>');
-  ok(/style-v144-cafe\.css\?v=144/.test(html), 'style-v144-cafe.css?v=144 캐시버스터');
+  { const _rest = [...html.slice(iCss + 1).matchAll(/<link[^>]*href="([^"]+)"/g)].map(m => m[1]); ok(iCss > 0 && iCss < headEnd && html.lastIndexOf('<link', iCss) > html.lastIndexOf('<link', iPrev) && _rest.length === 2 && _rest[0].startsWith('style-v145-loading.css') && _rest[1].startsWith('style-v145-emblem-title.css'), 'style-v144-cafe.css 뒤 v145 <link> 는 style-v145-loading.css → style-v145-emblem-title.css 2개만 (통합 순서)', _rest); }
+  ok(/style-v144-cafe\.css\?v=145/.test(html), 'style-v144-cafe.css?v=145 캐시버스터');
   const iOpen = html.indexOf('js/petland-v143-opening.js');
   const iMod = html.indexOf('js/petland-cafe-3d.js');
   ok(iOpen > 0 && iMod > iOpen, 'petland-cafe-3d.js 가 petland-v143-opening.js 다음(마지막 스크립트)', { iOpen, iMod });
   ok(iMod > 0 && html.indexOf('<script', iMod + 1) === -1 && html.indexOf('</body>', iMod) > 0, 'petland-cafe-3d.js 가 마지막 <script> (기존 W/UI 래핑 최외곽)');
-  ok(/js\/petland-cafe-3d\.js\?v=144/.test(html), 'petland-cafe-3d.js?v=144 캐시버스터');
+  ok(/js\/petland-cafe-3d\.js\?v=145/.test(html), 'petland-cafe-3d.js?v=145 캐시버스터');
   /* life.js 훅 — 선택/해제 · 요리 독점 · 토글 독점 · 음식 버튼 독점 */
   const life = fs.readFileSync(LIFE, 'utf8');
   ok(/W\.cafeSelect = function\(uid\)\{ AI\.selected = uid; try \{ if \(W\.cafe3dFocusEnter\) W\.cafe3dFocusEnter\(uid\); \}/.test(life), 'life.js — cafeSelect → cafe3dFocusEnter 훅');
@@ -462,6 +463,64 @@ console.log('=== [4] 배타 패널 상태 — 한 번에 패널 1개만 ===');
     W.cafeAIInit();
     ok(log.origAIInit === 1 && W.cafe3dState().focus === false && !doc.body.classList.contains('cafe-pet-focus'), 'cafeAIInit 래퍼 — 포커스·리액션 리셋 + 원본 호출');
     ok(W.cafeDiet.panel === null && !doc.body.classList.contains('cafe-toasting'), 'cafeAIInit 래퍼 — 패널·토스트 상태 리셋');
+    try { win.close(); } catch (e) {}
+  }
+
+  /* ---------------- [11] v145(#64984) 인기 3 접힘 바 → 우측 상단 초경량 코너 칩 ---------------- */
+  console.log('=== [11] v145 — 인기 3 접힘 바 → 우측 상단 초경량 반투명 코너 칩 ===');
+  {
+    /* CSS — 접힘만 우측 상단 fit-content 반투명 칩 · 펼침/포커스 규칙 유지 */
+    ok(/html body\.mode-cafe #cafeTop3\.collapsed \{ left: auto !important; right: 12px !important; width: fit-content !important;/.test(flat), '⑥ 접힘 = 우측 12px · fit-content (가로 꽉 찬 바 폐지)');
+    const wrapRule = (flat.match(/html body\.mode-cafe #cafeTop3\.collapsed \{([^}]*)\}/) || [])[1] || '';
+    ok(/padding: 0 !important;/.test(wrapRule) && /background: transparent !important;/.test(wrapRule) && /box-shadow: none !important;/.test(wrapRule), '⑥ 접힘 래퍼는 투명·무그림자 (배경은 버튼 칩만)');
+    ok(!/display:/.test(wrapRule), '⑥ 접힘 규칙이 display 를 건드리지 않음 (펫 포커스 display:none !important 유지)');
+    const barRule = (flat.match(/html body\.mode-cafe #cafeTop3\.collapsed \.ct3-bar, html body\.mode-cafe #cafeTop3\.collapsed \.ct3-bar\.ct3-chip \{([^}]*)\}/) || [])[1] || '';
+    ok(/min-height: 32px !important; height: 32px !important;/.test(barRule), '⑥ 미니 칩 높이 32px');
+    ok(/padding: 6px 12px !important;/.test(barRule), '⑥ 미니 칩 안여백 6/12');
+    ok(/border: 1px solid rgba\(15, 95, 88, \.18\) !important;/.test(barRule), '⑥ 얇은 1px 테두리');
+    ok(/background: rgba\(255, 253, 248, \.86\) !important;/.test(barRule), '⑥ 반투명 웜크림 rgba(255,253,248,.86)');
+    ok(/box-shadow: 0 2px 6px rgba\(24, 44, 42, \.10\) !important;/.test(barRule), '⑥ 그림자 최소화(0 2px 6px)');
+    ok(/line-height: 1\.25 !important;/.test(barRule), '⑥ line-height 1.25 (배지·칩 기준 ≥1.25)');
+    ok(/backdrop-filter: none !important;/.test(barRule), '⑥ backdrop-filter 0 (저사양 성능 규칙 유지)');
+    ok(/html body\.mode-cafe #cafeUI:has\(#cafeVip\.on\) #cafeTop3\.collapsed \{ top: calc\(env\(safe-area-inset-top, 0px\) \+ 208px\) !important; \}/.test(flat), '⑥ VIP 카드(#cafeVip.on)가 뜨면 1초 틱을 기다리지 않고 바로 208px 아래로 비켜 겹침 0');
+    ok(/html body\.mode-cafe #cafeTop3\.collapsed \.ct3-bar \.ct3-chev \{ flex: none !important; width: 16px !important; height: 16px !important; border-radius: 0 !important; background: transparent !important; \}/.test(flat), '⑥ ⌄ 배경 원 제거(16px)');
+    ok(/html body\.mode-cafe #cafeTop3\.collapsed \.ct3-bar \.ct3-chev \.ico\.chibi-ico \{ width: 14px !important; height: 14px !important;/.test(flat), '⑥ ⌄ 아이콘 14px');
+    /* 이 파일의 #cafeTop3 규칙 = 펫 포커스 숨김 + 접힘 칩(.collapsed) 뿐 — 펼친 카드는 life.js 기존 레이아웃 그대로 */
+    const cssCore = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    const top3Sel = (cssCore.match(/[^{}]+\{/g) || []).map(s => s.trim()).filter(s => s.includes('#cafeTop3'));
+    ok(top3Sel.length >= 2 && top3Sel.every(s => s.includes('.collapsed') || s.includes('.cafe-pet-focus')), '#cafeTop3 규칙은 접힘 칩·펫 포커스 숨김에만 적용(펼침 무변경)', top3Sel.length);
+    ok(/html body\.cafe-pet-focus #cafeTop3,/.test(flat), '⑥ 펫 포커스 자동 숨김 그대로');
+    const life2 = fs.readFileSync(LIFE, 'utf8');
+    ok(/class="ct3-bar" id="cafeTop3More"/.test(life2) && /오늘의 인기 3 · 메뉴/.test(life2), '⑥ life.js 접힘 바 원본 마크업 유지(수정 파일 한정)');
+  }
+  {
+    const E = buildEnv(); const { win, W, UI } = E; const doc = win.document;
+    const top3 = doc.getElementById('cafeTop3');
+    ok(typeof W.cafe3dSyncChip === 'function' && W.cafe3dChipLabel === '인기 3', 'W.cafe3dSyncChip 노출 · 라벨 = 인기 3');
+    const barHtml = '<button type="button" class="ct3-bar" id="cafeTop3More" aria-expanded="false" aria-label="오늘의 인기 3 메뉴 펼치기"><b>오늘의 인기 3 · 메뉴</b><span class="ct3-chev">' + UI.icon('chevron_up', 'rot180') + '</span></button>';
+    top3.classList.add('collapsed');
+    top3.innerHTML = barHtml;
+    const c1 = W.cafe3dSyncChip();
+    const b = top3.querySelector('.ct3-bar b'), btn = top3.querySelector('.ct3-bar');
+    ok(c1 === true && b.textContent === '인기 3', '접힌 바 라벨 → "인기 3"', b.textContent);
+    ok(btn.classList.contains('ct3-chip') && btn.getAttribute('aria-label') === '인기 3 · 메뉴 펼치기', '버튼 ct3-chip 클래스 + aria-label 갱신');
+    ok(W.cafe3dSyncChip() === false && b.textContent === '인기 3', '두 번째 호출은 변경 없음(false · 멱등)');
+    /* life.js 가 접기/펼치기·재진입 때 innerHTML 을 다시 그려도 감시자가 라벨·클래스를 되돌린다 */
+    top3.innerHTML = barHtml;
+    await sleep(10);
+    ok(top3.querySelector('.ct3-bar b').textContent === '인기 3' && top3.querySelector('.ct3-bar').classList.contains('ct3-chip'), '재렌더 → 감시자가 라벨·클래스 재적용');
+    /* 펼친 카드에는 손대지 않는다 */
+    top3.classList.remove('collapsed');
+    top3.innerHTML = '<div class="ct3-h"><b>오늘의 인기 3</b><button type="button" class="ct3-more" id="cafeTop3More">전체 메뉴 접기</button></div><div class="ct3-row"></div>';
+    await sleep(10);
+    ok(W.cafe3dSyncChip() === false && /오늘의 인기 3<\/b>/.test(top3.innerHTML) && !top3.querySelector('.ct3-chip'), '펼친 카드(TOP3.open) 마크업은 그대로');
+    /* cafeTop3Toggle 래퍼 — 원본 그대로 호출 + 라벨 동기화 */
+    top3.classList.add('collapsed');
+    top3.innerHTML = barHtml;
+    const n0 = E.log.toggles.length;
+    W.cafeTop3Toggle();
+    ok(E.log.toggles.length === n0 + 1 && top3.querySelector('.ct3-bar b').textContent === '인기 3', 'cafeTop3Toggle 래퍼 — 원본 호출 유지 + 라벨 동기화');
+    ok(E.log.toggles[E.log.toggles.length - 1] === true, 'cafeTop3Toggle 반환/동작 그대로(true)');
     try { win.close(); } catch (e) {}
   }
 

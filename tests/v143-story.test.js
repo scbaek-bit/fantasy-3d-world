@@ -50,7 +50,7 @@ console.log('\n=== [A] node --check · 파일 · index.html 1줄 배선 ===');
   ok('CSS link 는 style-v142-combat-juice.css 뒤 · </head> 앞', l142 >= 0 && li > l142 && li < headEnd);
   const si = HTML.indexOf('petland-v143-story.js'), s134 = HTML.indexOf('petland-v134-weapons3d.js'), bodyEnd = HTML.indexOf('</body>');
   ok('JS script 는 petland-v134-weapons3d.js 뒤 · </body> 앞 (맨끝)', s134 >= 0 && si > s134 && si < bodyEnd);
-  ok('link/script 모두 ?v=144 캐시버스터', /\?v=144"/.test(linkTags[0] || '') && /\?v=144"/.test(scriptTags[0] || ''));
+  ok('link/script 모두 ?v=145 캐시버스터', /\?v=145"/.test(linkTags[0] || '') && /\?v=145"/.test(scriptTags[0] || ''));
   ok('index.html 나머지 줄 무접촉 (추가된 줄 수 = 2)', (() => {
     const lines = HTML.split('\n'); const extra = lines.filter(l => /v143-story/.test(l)); return extra.length === 2;
   })());
@@ -111,7 +111,7 @@ const apiB = envB.api;
   ok('API 노출 — window.CPL.V143Story · CPL_V143STORY', !!apiB && envB.w.CPL_V143STORY === apiB && apiB.__installed === true);
   ok('총 5장 · VERSION/TOTAL', apiB.TOTAL === 5 && apiB.CHAPTERS.length === 5 && apiB.VERSION === '143.0.1', apiB.VERSION);
   const CH = apiB.CHAPTERS;
-  ok('1~5장 제목 정확', eq(CH.map(c => c.title), ['팡팡 광장의 첫 친구', '바람 부는 들판', '디저트 카페 & 오락실 대소동', '고대 대성당 던전', '별빛 결전']), CH.map(c => c.title));
+  ok('1~5장 제목 정확', eq(CH.map(c => c.title), ['햇살 왕국의 왕관 엠블럼', '바람 부는 초록 언덕', '디저트 카페 & 오락실 아케이드', '고대 대성당 던전', '별빛 결전']), CH.map(c => c.title));
   ok('장 번호/표기 1장~5장 · id 1..5 · key 유일', eq(CH.map(c => c.id), [1, 2, 3, 4, 5]) && eq(CH.map(c => c.no), ['1장', '2장', '3장', '4장', '5장']) && new Set(CH.map(c => c.key)).size === 5);
   ok('장별 부제·장소 존재', CH.every(c => typeof c.subtitle === 'string' && c.subtitle.length >= 6 && typeof c.place === 'string' && c.place.length >= 2));
   ok('장별 오프닝 지문 2줄 · 클리어 지문 2줄', CH.every(c => Array.isArray(c.open) && c.open.length === 2 && c.open.every(l => typeof l === 'string' && l.trim().length >= 8) && Array.isArray(c.clear) && c.clear.length === 2 && c.clear.every(l => typeof l === 'string' && l.trim().length >= 8)));
@@ -198,8 +198,8 @@ console.log('\n=== [D] 보상 수령 — 지급 · 중복 보상 차단 · 5장 
   g.captured = [pet(1), pet(2, 'cat')]; g.nextUid = 3; g.feeds = 1;
   const before = { coins: g.coins, treats: g.treats, tickets: g.arcade.tickets };
   const r = api.claim(1, g);
-  ok('1장 claim 성공 (ok) · cleared [1] · cur 2 · next 2 「바람 부는 들판」',
-    r.ok === true && eq(g.chapter.cleared, [1]) && g.chapter.cur === 2 && r.next === 2 && r.nextTitle === '바람 부는 들판' && r.allCleared === false);
+  ok('1장 claim 성공 (ok) · cleared [1] · cur 2 · next 2 「바람 부는 초록 언덕」',
+    r.ok === true && eq(g.chapter.cleared, [1]) && g.chapter.cur === 2 && r.next === 2 && r.nextTitle === '바람 부는 초록 언덕' && r.allCleared === false);
   ok('1장 보상 지급: 코인 +150 · 진화 사탕 +1 · 칭호 「광장의 첫 친구」',
     g.coins === before.coins + 150 && g.treats === before.treats + 1 && r.granted.length === 3 && r.granted[2].kind === 'title' && r.granted[2].label === '칭호 「광장의 첫 친구」' && r.titleName === '광장의 첫 친구');
   ok('지급 후 상태: 1장 cleared · 2장 unlocked/isCurrent', api.status(1, g).cleared === true && api.status(2, g).unlocked === true && api.status(2, g).isCurrent === true && api.state(g).cur === 2);
@@ -251,18 +251,18 @@ console.log('\n=== [E] 현재 챕터 1줄 요약 API — summary · summaryLine 
   const doc = w.document;
   const g = baseSave(D); D.game = g;
   const s0 = api.summary(g);
-  ok('summary 기본 — 1장 · 목표 0/3 · line "1장 팡팡 광장의 첫 친구 · 목표 0/3"',
-    s0.cur === 1 && s0.no === '1장' && s0.title === '팡팡 광장의 첫 친구' && s0.done === 0 && s0.total === 3 && s0.claimable === false && s0.line === '1장 팡팡 광장의 첫 친구 · 목표 0/3', s0.line);
+  ok('summary 기본 — 1장 · 목표 0/3 · line "1장 햇살 왕국의 왕관 엠블럼 · 목표 0/3"',
+    s0.cur === 1 && s0.no === '1장' && s0.title === '햇살 왕국의 왕관 엠블럼' && s0.done === 0 && s0.total === 3 && s0.claimable === false && s0.line === '1장 햇살 왕국의 왕관 엠블럼 · 목표 0/3', s0.line);
   ok('summaryLine() = summary().line', api.summaryLine(g) === s0.line);
   g.captured = [pet(1), pet(2, 'cat')]; g.feeds = 1;
   const s1 = api.summary(g);
   ok('목표 달성 시 summary: 목표 3/3 · claimable true', s1.done === 3 && s1.claimable === true && /목표 3\/3$/.test(s1.line) && s1.percent === 100, s1.line);
   api.claim(1, g);
   const s2 = api.summary(g);
-  ok('claim 후 summary: 2장 바람 부는 들판 · 목표 0/3 · 칭호 "광장의 첫 친구"',
-    s2.cur === 2 && s2.no === '2장' && s2.title === '바람 부는 들판' && s2.line === '2장 바람 부는 들판 · 목표 0/3' && s2.titleName === '광장의 첫 친구', s2.line);
+  ok('claim 후 summary: 2장 바람 부는 초록 언덕 · 목표 0/3 · 칭호 "광장의 첫 친구"',
+    s2.cur === 2 && s2.no === '2장' && s2.title === '바람 부는 초록 언덕' && s2.line === '2장 바람 부는 초록 언덕 · 목표 0/3' && s2.titleName === '광장의 첫 친구', s2.line);
   const card = api.cardHTML(g);
-  ok('cardHTML: .v143st-mini · data-v143st-open · 2장 제목 · 진행도 표기', /class="v143st-mini"/.test(card) && /data-v143st-open="1"/.test(card) && card.includes('바람 부는 들판') && card.includes('목표 0/3') && card.includes('v143st-mini-prog'));
+  ok('cardHTML: .v143st-mini · data-v143st-open · 2장 제목 · 진행도 표기', /class="v143st-mini"/.test(card) && /data-v143st-open="1"/.test(card) && card.includes('바람 부는 초록 언덕') && card.includes('목표 0/3') && card.includes('v143st-mini-prog'));
   const host = doc.createElement('div'); host.id = 'v143CardHost'; doc.body.appendChild(host);
   const mounted = api.mountCard('#v143CardHost', g);
   const btn = host.querySelector('[data-v143st-open]');
@@ -297,8 +297,8 @@ console.log('\n=== [F] 스토리 진행 모달 — open/close/select · 카드 �
   ok('진행 스트립 5노드 (1장 is-cur · 2~5장 is-locked)', steps.length === 5 && steps[0].classList.contains('is-cur') && steps[1].classList.contains('is-locked') && steps[4].classList.contains('is-locked'));
   ok('스트립 노드에 1장 텍스트 · 잠긴 노드 lock 아이콘', steps[0].textContent.includes('1장') && !!steps[1].querySelector('img[src*="lock_gold"]'));
   const card = layer.querySelector('.v143st-card');
-  ok('현재 장 카드: 1장 · 제목 · 부제 · "보상 받기" 배지', !!card && card.querySelector('.v143st-bno').textContent === '1장' && card.querySelector('.v143st-ctitle').textContent === '팡팡 광장의 첫 친구' && card.querySelector('.v143st-csub').textContent.length > 0 && card.querySelector('.v143st-bstate').textContent === '보상 받기');
-  ok('카드 배너 이미지 1장 (cover) + 로드 경로', (() => { const im = card.querySelector('.v143st-banner img'); return !!im && /assets\/images\/roadmap\/.+\.webp\?v=144$/.test(im.getAttribute('src')); })());
+  ok('현재 장 카드: 1장 · 제목 · 부제 · "보상 받기" 배지', !!card && card.querySelector('.v143st-bno').textContent === '1장' && card.querySelector('.v143st-ctitle').textContent === '햇살 왕국의 왕관 엠블럼' && card.querySelector('.v143st-csub').textContent.length > 0 && card.querySelector('.v143st-bstate').textContent === '보상 받기');
+  ok('카드 배너 이미지 1장 (cover) + 로드 경로', (() => { const im = card.querySelector('.v143st-banner img'); return !!im && /assets\/images\/roadmap\/.+\.webp\?v=145$/.test(im.getAttribute('src')); })());
   ok('오프닝 지문 2줄', card.querySelectorAll('.v143st-quote p').length === 2);
   const goals = card.querySelectorAll('.v143st-goal');
   ok('목표 체크리스트 3개 전부 완료 표시 (is-done + check 아이콘)', goals.length === 3 && [...goals].every(li => li.classList.contains('is-done') && !!li.querySelector('img[src*="check_ok"]')));
@@ -314,7 +314,7 @@ console.log('\n=== [F] 스토리 진행 모달 — open/close/select · 카드 �
   ok('보상 받기 클릭 → 지급 · cleared [1] · cur 2 · 저장', g.coins === coins0 + 150 && g.treats === treats0 + 1 && eq(g.chapter.cleared, [1]) && g.chapter.cur === 2);
   const rw = layer.querySelector('#v143StoryReward');
   ok('장 클리어 보상 모달 표시 (.v143st-reward.is-on) · 보상 3줄', !!rw && rw.classList.contains('is-on') && rw.querySelectorAll('.v143st-rw-list li').length === 3);
-  ok('보상 모달 문구: "1장 클리어!" · 다음 장 「바람 부는 들판」 잠금 해제!', rw.querySelector('.v143st-rw-kick').textContent === '1장 클리어!' && /다음 장 「바람 부는 들판」 잠금 해제!/.test(rw.querySelector('.v143st-rw-next').textContent));
+  ok('보상 모달 문구: "1장 클리어!" · 다음 장 「바람 부는 초록 언덕」 잠금 해제!', rw.querySelector('.v143st-rw-kick').textContent === '1장 클리어!' && /다음 장 「바람 부는 초록 언덕」 잠금 해제!/.test(rw.querySelector('.v143st-rw-next').textContent));
   ok('보상 모달 칭호 줄 강조(is-title)', !!rw.querySelector('.v143st-rw-list li.is-title') && rw.querySelector('.v143st-rw-list li.is-title').textContent.includes('광장의 첫 친구'));
   /* 좋아! → 닫힘 · 카드가 완료 상태로 다시 그려짐 */
   rw.querySelector('[data-v143st-ok]').dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
@@ -333,7 +333,7 @@ console.log('\n=== [F] 스토리 진행 모달 — open/close/select · 카드 �
   ok('select(2) → 2장 카드 (진행 중 · 목표 0/3 · 대기 버튼 비활성)', (() => {
     api.select(2); const c = layer.querySelector('.v143st-card');
     const wait = c.querySelector('.v143st-claim.is-wait');
-    return c.querySelector('.v143st-ctitle').textContent === '바람 부는 들판' && c.querySelector('.v143st-bstate').textContent === '목표 0/3' && !!wait && wait.disabled === true && wait.textContent.includes('남은 목표 3개');
+    return c.querySelector('.v143st-ctitle').textContent === '바람 부는 초록 언덕' && c.querySelector('.v143st-bstate').textContent === '목표 0/3' && !!wait && wait.disabled === true && wait.textContent.includes('남은 목표 3개');
   })());
   ok('select(99) / select(0) → false (예외 0)', api.select(99) === false && api.select(0) === false);
   /* 닫기: X 버튼 · 딤 클릭 · Escape */
@@ -345,12 +345,12 @@ console.log('\n=== [F] 스토리 진행 모달 — open/close/select · 카드 �
   ok('Escape → 닫힘', api.isOpen() === false);
   /* open(2) 지정 열기 */
   api.open(2);
-  ok('open(2) → 2장 카드로 열림', api.isOpen() === true && layer.querySelector('.v143st-card .v143st-ctitle').textContent === '바람 부는 들판');
+  ok('open(2) → 2장 카드로 열림', api.isOpen() === true && layer.querySelector('.v143st-card .v143st-ctitle').textContent === '바람 부는 초록 언덕');
   api.close();
   /* 미니 카드 클릭 → 열기 (재삽입 후) */
   const host = doc.createElement('div'); doc.body.appendChild(host); api.mountCard(host);
   host.querySelector('[data-v143st-open]').dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
-  ok('mountCard 재삽입 카드 클릭 → 현재 장(2장)으로 모달 열림', api.isOpen() === true && layer.querySelector('.v143st-card .v143st-ctitle').textContent === '바람 부는 들판');
+  ok('mountCard 재삽입 카드 클릭 → 현재 장(2장)으로 모달 열림', api.isOpen() === true && layer.querySelector('.v143st-card .v143st-ctitle').textContent === '바람 부는 초록 언덕');
   api.close();
   ok('close() 후에도 레이어 재사용 (중복 생성 0)', doc.querySelectorAll('#v143StoryLayer').length === 1);
 }

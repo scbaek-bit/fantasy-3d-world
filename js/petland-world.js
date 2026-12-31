@@ -245,7 +245,7 @@ W.loadAll = function(onProgress){
   [['knight', 'assets/heroes/knight.glb'], ['barbarian', 'assets/heroes/barbarian.glb'], ['mage', 'assets/heroes/mage.glb'], ['rogue', 'assets/heroes/rogue_hooded.glb'], ['ranger', 'assets/heroes/rogue.glb']].forEach(([cls, file]) => jobs.push({ label: 'hero ' + cls, run: () => loadGLB(loader, file).then(g => { W.ASSETS.heroes[cls] = g; if (cls === 'knight') W.ASSETS.hero = g; }) }));
   jobs.push({ label: 'arch', run: () => loadGLB(loader, 'assets/hall/arch_gate.glb').then(g => { W.ASSETS.arch = g; }) });
   // KayKit 소품 (kk-pack.js base64) — 무대 소품만
-  const KK_NEED = ['building_tavern_green', 'building_windmill_green', 'tree_single_a', 'hills_a_trees', 'column', 'pillar', 'banner_red', 'barrel_large', 'crate_a_big', 'torch_lit', 'torch_mounted', 'flag_green', 'sack', 'chest_gold', 'bush', /* v9.9 던전 소품 */ 'crates_stacked', 'pillar_decorated', 'rubble_large', 'candle_lit', 'weaponrack', /* v58(#43338 · #43340): 풍경 소품 — 수레·천막·우물·제재소·상자 */ 'wheelbarrow', 'tent', 'building_well_green', 'building_lumbermill_green', 'chest'];
+  const KK_NEED = ['building_tavern_green', 'building_windmill_green', 'building_castle_green', 'building_market_green', 'tree_single_a', 'hills_a_trees', 'column', 'pillar', 'banner_red', 'barrel_large', 'crate_a_big', 'torch_lit', 'torch_mounted', 'flag_green', 'sack', 'chest_gold', 'bush', /* v9.9 던전 소품 */ 'crates_stacked', 'pillar_decorated', 'rubble_large', 'candle_lit', 'weaponrack', /* v58(#43338 · #43340): 풍경 소품 — 수레·천막·우물·제재소·상자 */ 'wheelbarrow', 'tent', 'building_well_green', 'building_lumbermill_green', 'chest'];
   KK_NEED.forEach(n => {
     if (window.GLB_DATA && window.GLB_DATA['kk/' + n]) jobs.push({ label: 'kk ' + n, run: () => parseGLB(loader, window.GLB_DATA['kk/' + n]).then(g => { W.ASSETS.kk[n] = g; }) });
   });
@@ -662,98 +662,185 @@ function addCloudLayer(scene, n, yMin, yMax, rad, scale){
   scene.add(grp); return grp;
 }
 
-/* ================================================================== 타이틀 무대 */
+/* ================================================================== 타이틀 무대 — v145 햇살 왕국 히어로 앵글 */
 W.title = { scene: null, cam: null, pets: [], t: 0 };
-W.buildTitleScene = function(){
-  const T = W.title;
+W.TITLE_V145 = {
+  /* 낮은 히어로 앵글: 맑은 하늘·뭉게구름·초록 언덕·먼 성·오락실 아케이드 + 전경 3열 펫 */
+  camZ: 13.0, camY: 1.8, fov: 50, lookZ: -4.0,
+  /* 지평선 위치: 390×844(asp .462) ≈ 47% · 360×640(asp .5625) ≈ 41% — 짧은 화면에선 살짝 내려다본다 */
+  pitchRad: function (asp) { const k = Math.max(0, Math.min(1, (asp - 0.46) / 0.10)); return (1.26 + 2.7 * k) * Math.PI / 180; }
+};
+W.titleCamera = function (T, t) {
+  if (!T || !T.cam) return;
+  const asp = window.innerWidth / Math.max(1, window.innerHeight);
+  const land = asp > 1.15;
+  if (land) {
+    /* 가로/데스크톱 — 기존 좌측 정렬 구도 유지(로고 좌측 · 펫 중앙) */
+    T.cam.filmOffset = -T.cam.getFilmWidth() * 0.16;
+    T.cam.fov = 40; T.cam.aspect = asp; T.cam.updateProjectionMatrix();
+    T.cam.position.set(Math.sin(t * 0.5) * 0.22, 3.22 + Math.sin(t * 0.9) * 0.06, 6.85 + Math.cos(t * 0.4) * 0.12);
+    T.cam.lookAt(0.02 + Math.sin(t * 0.3) * 0.06, 0.62, 1.62);
+    return;
+  }
+  const V = W.TITLE_V145; const pitch = V.pitchRad(asp);
+  T.cam.filmOffset = 0;
+  T.cam.fov = V.fov; T.cam.aspect = asp; T.cam.updateProjectionMatrix();
+  const pz = V.camZ + Math.cos(t * 0.42) * 0.06, py = V.camY + Math.sin(t * 0.7) * 0.03;
+  T.cam.position.set(Math.sin(t * 0.42) * 0.14, py, pz);
+  T.cam.lookAt(Math.sin(t * 0.3) * 0.12, V.camY - Math.tan(pitch) * (V.camZ - V.lookZ), V.lookZ);
+};
+
+W.buildTitleScene = function () {
+  const T = W.title; T.pets = [];
   const sc = new THREE.Scene(); T.scene = sc;
-  /* v144(#64398): 뿌연 옛날 톤 제거 — 안개를 멀리 밀고 하늘을 쨍한 하늘색으로 */
-  sc.fog = new THREE.Fog(0xbfe2ff, 46, 230);
+  /* v145: 뿌연 회색·과노출 제거 — 맑은 파란 하늘 + 뭉게구름 + 초록 언덕 + 성·오락실 아케이드 */
+  sc.fog = new THREE.Fog(0xc4e6ff, 82, 240);
   if (W.envTex) sc.environment = W.envTex;
-  sc.add(makeSky([0x2a86e0, 0x7ec8ff, 0xdff2ff]));
-  addClouds(sc, 7, 16, 30, 55);
-  const hemi = new THREE.HemisphereLight(0xd6ecff, 0x86c070, 0.30); sc.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff2d6, 1.12); sun.position.set(-5, 10, 6); sun.castShadow = true;
-  sun.shadow.mapSize.set(W.shadowSize, W.shadowSize); sun.shadow.camera.left = -12; sun.shadow.camera.right = 12; sun.shadow.camera.top = 14; sun.shadow.camera.bottom = -8; sun.shadow.camera.near = 1; sun.shadow.camera.far = 40; sun.shadow.bias = -0.0012; sun.shadow.normalBias = 0.03;
-  sc.add(sun);
-  const cam = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 260);
+  sc.add(makeSky([0x1b6fdb, 0x63b7ff, 0xdff2ff]));
+  const hemi = new THREE.HemisphereLight(0xdcefff, 0x5f9e46, 0.34); sc.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff0cc, 0.90); sun.position.set(-6.5, 12, 8); sun.castShadow = true;
+  sun.shadow.mapSize.set(W.shadowSize, W.shadowSize); sun.shadow.camera.left = -11; sun.shadow.camera.right = 11; sun.shadow.camera.top = 12; sun.shadow.camera.bottom = -9; sun.shadow.camera.near = 1; sun.shadow.camera.far = 44; sun.shadow.bias = -0.0012; sun.shadow.normalBias = 0.03;
+  sun.target.position.set(0, 0, 4); sc.add(sun); sc.add(sun.target);
+  const cam = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 320);
   T.cam = cam; T.sun = sun;
-  // 땅: 잔디 + 광장 코블
-  const grass = new THREE.Mesh(new THREE.CircleGeometry(60, 48), new THREE.MeshStandardMaterial({ map: W.tex.grass, roughness: 0.95, envMapIntensity: 0.35 }));
+
+  /* r149(legacy 색관리): hex 를 sRGB→linear 로 변환해야 화면에 원하는 채도로 나온다 */
+  const srgb = (hex) => { const c = new THREE.Color(hex); try { if (c.convertSRGBToLinear) c.convertSRGBToLinear(); } catch (e) {} return c; };
+  /* ---- 하늘: 뭉게구름 ---- */
+  const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }); cloudMat.toneMapped = false; /* ACES 압축 없이 순백 */
+  const cloudGeo = new THREE.SphereGeometry(1, 10, 8);
+  const puffCloud = (x, y, z, s, seed) => {
+    const g = new THREE.Group();
+    const lobes = [[0, 0, 0, 1.25], [-1.15, -0.16, 0.1, 0.9], [1.2, -0.14, -0.05, 0.95], [-0.5, 0.42, 0.05, 0.82], [0.55, 0.36, 0.12, 0.78], [1.9, -0.3, 0, 0.62], [-1.85, -0.3, 0, 0.58]];
+    lobes.forEach((L, i) => { const m = new THREE.Mesh(cloudGeo, cloudMat); m.position.set(L[0] * (1 + 0.12 * Math.sin(seed + i)), L[1], L[2]); m.scale.set(L[3] * 1.38, L[3] * 0.82, L[3] * 0.9); g.add(m); });
+    g.position.set(x, y, z); g.scale.setScalar(s); g.rotation.y = (seed % 1) * 0.5 - 0.25; sc.add(g); return g;
+  };
+  T.clouds = [];
+  /* 먼 하늘 뭉게구름(엠블럼 위·옆) + 지평선 근처 작은 구름 */
+  [[-7.0, 6.3, -42, 1.7, 0.4], [7.2, 6.0, -43, 1.6, 1.3], [-7.2, 31.0, -72, 2.2, 2.1],
+   [6.6, 31.5, -74, 2.4, 0.9], [0.6, 34.0, -84, 2.6, 2.7], [-12.8, 16.4, -52, 1.3, 1.8],
+   [12.8, 16.0, -52, 1.3, 0.2], [16.5, 26.0, -80, 2.2, 0.6], [-17.5, 25.0, -80, 2.2, 1.5]
+  ].forEach(c => T.clouds.push(puffCloud(c[0], c[1], c[2], c[3], c[4])));
+
+  /* ---- 초록 들판(바닥) + 먼 언덕 ---- */
+  const grass = new THREE.Mesh(new THREE.CircleGeometry(150, 56), new THREE.MeshStandardMaterial({ map: W.tex.grass, color: srgb(0xb4df98), roughness: 0.96, envMapIntensity: 0.16 }));
   grass.rotation.x = -Math.PI / 2; grass.receiveShadow = true; sc.add(grass);
-  const cob = new THREE.Mesh(new THREE.CircleGeometry(11, 48), new THREE.MeshStandardMaterial({ map: W.tex.cobble, roughness: 0.86, envMapIntensity: 0.35 }));
-  cob.rotation.x = -Math.PI / 2; cob.position.set(0, 0.02, -0.4); cob.receiveShadow = true; sc.add(cob);
-  // 분수 (돌 대야 + 물 + 기둥 + 위 대야 + 물줄기)
-  const stone = new THREE.MeshStandardMaterial({ color: 0xb9ac90, roughness: 0.86, metalness: 0.02 });
-  const stoneDark = new THREE.MeshStandardMaterial({ color: 0x978a6f, roughness: 0.88 });
+  const hillGeo = new THREE.SphereGeometry(1, 22, 14);
+  const hillMat = [0x6cc44e, 0x5cb340, 0x7cd05c, 0x4ea338].map(c => new THREE.MeshStandardMaterial({ color: srgb(c), roughness: 1, envMapIntensity: 0.12 }));
+  const hill = (x, y, z, sx, sy, sz, ci) => { const m = new THREE.Mesh(hillGeo, hillMat[ci % hillMat.length]); m.position.set(x, y, z); m.scale.set(sx, sy, sz); sc.add(m); return m; };
+  hill(-16, -3.2, -58, 24, 8.2, 10, 0); hill(14, -3.4, -62, 26, 8.8, 11, 1);
+  hill(0, -4.0, -68, 30, 9.4, 10, 2); hill(-6, -2.2, -36, 12, 4.4, 7, 1);
+  hill(7.5, -2.4, -34, 12, 4.8, 7, 0); hill(1.5, -1.7, -24, 9, 2.9, 5, 2);
+  hill(-8.5, -1.5, -16, 6.5, 2.2, 4.5, 0); hill(8.6, -1.5, -15, 6.4, 2.1, 4.4, 1);
+
+  /* 잔디 밝은 길 — 광장에서 들판·성으로 이어지는 길 */
+  const pathMat = new THREE.MeshStandardMaterial({ color: srgb(0xf0dfae), roughness: 0.95, envMapIntensity: 0.16 });
+  [[0.4, -8.2, 2.0, 0.62], [-0.9, -15.5, 1.35, 0.5], [-2.2, -24, 1.0, 0.36]].forEach(p => {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(1, 30), pathMat); m.rotation.x = -Math.PI / 2; m.scale.set(p[2], p[3], 1); m.position.set(p[0], 0.03, p[1]); m.receiveShadow = true; sc.add(m);
+  });
+
+  /* ---- 광장 바닥(코블) + 분수 ---- */
+  const cob = new THREE.Mesh(new THREE.CircleGeometry(8.6, 56), new THREE.MeshStandardMaterial({ map: W.tex.cobble, roughness: 0.88, envMapIntensity: 0.22 }));
+  cob.rotation.x = -Math.PI / 2; cob.position.set(0, 0.02, 3.2); cob.receiveShadow = true; sc.add(cob);
+  const stone = new THREE.MeshStandardMaterial({ color: srgb(0xb5aa92), roughness: 0.92, metalness: 0.02, envMapIntensity: 0.22 });
+  const stoneDark = new THREE.MeshStandardMaterial({ color: srgb(0x91866f), roughness: 0.94, envMapIntensity: 0.2 });
   const F = new THREE.Group(); F.position.set(0, 0, -1.6);
   const basin = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 2.08, 0.52, 28), stone); basin.position.y = 0.26; basin.castShadow = true; basin.receiveShadow = true; F.add(basin);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.11, 10, 32), stoneDark); rim.rotation.x = Math.PI / 2; rim.position.y = 0.54; F.add(rim);
-  const water = new THREE.Mesh(new THREE.CircleGeometry(1.82, 32), new THREE.MeshStandardMaterial({ color: 0x3fb0e6, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.92, envMapIntensity: 1.2 }));
-  water.rotation.x = -Math.PI / 2; water.position.y = 0.5; F.add(water);
+  const water = new THREE.Mesh(new THREE.CircleGeometry(1.82, 32), new THREE.MeshStandardMaterial({ color: srgb(0x2aa6e0), roughness: 0.14, metalness: 0.1, transparent: true, opacity: 0.95, envMapIntensity: 0.85 })); water.rotation.x = -Math.PI / 2; water.position.y = 0.5; F.add(water);
   const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 1.25, 14), stone); stem.position.y = 1.05; stem.castShadow = true; F.add(stem);
   const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.42, 0.3, 20), stone); bowl.position.y = 1.72; bowl.castShadow = true; F.add(bowl);
   const top = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10), stoneDark); top.position.y = 2.02; F.add(top);
   sc.add(F);
   T.fountain = { water, jet: [] };
-  // 물줄기 파티클
-  for (let i = 0; i < 46; i++) {
-    const d = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 5), new THREE.MeshBasicMaterial({ color: 0xd8f4ff, transparent: true, opacity: 0.85 }));
+  for (let i = 0; i < 40; i++) {
+    const d = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 5), new THREE.MeshBasicMaterial({ color: 0xd6f2ff, transparent: true, opacity: 0.8 }));
     d.position.set(0, 2.05, -1.6); sc.add(d); T.fountain.jet.push({ m: d, t: Math.random(), a: Math.random() * TAU, sp: 0.7 + Math.random() * 0.5 });
   }
-  // KayKit 소품
+
+  /* ---- 풍경 건물·나무 (KayKit) ---- */
   const K = W.ASSETS.kk;
-  const put = (name, x, z, opt) => { try { if (!K[name]) return; const o = W.cloneGltf(K[name], opt || {}); o.model.position.x = x; o.model.position.z = z; sc.add(o.model); return o.model; } catch (e) { return null; } };
-  put('building_tavern_green', -4.7, -5.4, { h: 3.9, ry: 0.55, center: true });
-  put('tree_single_a', 4.9, -4.6, { h: 3.4, ry: 0.4, center: true });
-  put('tree_single_a', -6.2, -1.8, { h: 2.6, ry: 1.6, center: true });
-  // v9.4: 광장 바로 북쪽을 가리던 수목 제거 → 해골 성채 관문이 광장에서 정면으로 보이도록 옆쪽으로 비켜 심음
-  put('hills_a_trees', -17.5, -11.5, { h: 4.6, ry: 0.2, center: true, shadow: false });
-  put('column', -2.9, -0.9, { h: 2.5, center: true });
-  put('column', 2.9, -0.9, { h: 2.5, center: true });
-  put('banner_red', -4.0, -2.4, { h: 2.2, center: true });
-  put('barrel_large', 4.6, -1.2, { h: 1.0, ry: 0.5, center: true });
-  put('crate_a_big', 5.4, -2.4, { h: 0.95, ry: 0.2, center: true });
-  // 타이틀 팡팡 펫 14종 — 광장을 뛰어놀며 장난치고 스파링하는 활기찬 무대 (v9.2)
+  const putAt = (name, x, y, z, opt) => { try { if (!K[name]) return null; const o = W.cloneGltf(K[name], opt || {}); o.model.position.set(x, y, z); sc.add(o.model); return o.model; } catch (e) { return null; } };
+  putAt('building_castle_green', -2.6, 0.1, -46, { h: 7.4, ry: 0.06, center: true, shadow: false });     /* 먼 성 — 지평선 실루엣 */
+  putAt('building_windmill_green', -5.9, 0.1, -30, { h: 7.0, ry: 0.32, center: true, shadow: false });   /* 왼쪽 중경 풍차 */
+  putAt('building_market_green', 4.5, 0, -17.5, { h: 4.8, ry: -0.22, center: true, shadow: false });      /* 오른쪽 오락실 아케이드 */
+  putAt('hills_a_trees', -12.5, 0, -30, { h: 5.2, ry: 0.2, center: true, shadow: false });
+  putAt('hills_a_trees', 12.0, 0, -32, { h: 5.4, ry: 1.2, center: true, shadow: false });
+  putAt('tree_single_a', -4.15, 0, -13.6, { h: 3.9, ry: 0.4, center: true, shadow: false });
+  putAt('tree_single_a', 3.45, 0, -12.2, { h: 3.3, ry: 1.6, center: true, shadow: false });
+  putAt('tree_single_a', -3.9, 0, -8.6, { h: 2.7, ry: 2.4, center: true, shadow: false });
+  putAt('tree_single_a', 2.3, 0, -22.5, { h: 3.6, ry: 0.9, center: true, shadow: false });
+
+  /* 오락실 마퀴 간판 — 'ARCADE' 네온 (CanvasTexture) */
+  try {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+    const x = c.getContext('2d');
+    x.fillStyle = '#12204a'; x.fillRect(0, 0, 512, 128);
+    const gr = x.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#2a4b9c'); gr.addColorStop(1, '#0d1a3e');
+    x.fillStyle = gr; x.fillRect(0, 0, 512, 128);
+    x.strokeStyle = '#ffd24a'; x.lineWidth = 10; x.strokeRect(8, 8, 496, 112);
+    x.font = '400 76px "Luckiest Guy","Jalnan","YGJalnan",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.lineWidth = 10; x.lineJoin = 'round'; x.strokeStyle = '#0c1636'; x.strokeText('ARCADE', 256, 68);
+    const tg = x.createLinearGradient(0, 26, 0, 102); tg.addColorStop(0, '#fff6c2'); tg.addColorStop(0.5, '#ffd24a'); tg.addColorStop(1, '#ff8a2a');
+    x.fillStyle = tg; x.fillText('ARCADE', 256, 68);
+    for (let i = 0; i < 9; i++) { x.beginPath(); x.arc(30 + i * 56.5, 18, 5.5, 0, 6.29); x.fillStyle = i % 2 ? '#7cf2ff' : '#ff86c6'; x.fill(); x.beginPath(); x.arc(30 + i * 56.5, 110, 5.5, 0, 6.29); x.fill(); }
+    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 1.0), new THREE.MeshBasicMaterial({ map: tex, transparent: true, fog: false }));
+    sign.position.set(4.3, 3.05, -15.5); sign.rotation.y = -0.16; sc.add(sign);
+    T.arcadeSign = sign;
+  } catch (e) {}
+
+  /* ---- 꽃밭 (InstancedMesh · 잔디 위 작은 꽃 점) ---- */
+  try {
+    const fN = 96; const fGeo = new THREE.SphereGeometry(1, 6, 5);
+    const fMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, envMapIntensity: 0.2 });
+    const flowers = new THREE.InstancedMesh(fGeo, fMat, fN); flowers.frustumCulled = false;
+    const fCols = [0xff6b8a, 0xffd93d, 0xffffff, 0xff9f43, 0xc084fc, 0x7cc8ff];
+    const m4f = new THREE.Matrix4(), q4f = new THREE.Quaternion(), p4f = new THREE.Vector3(), s4f = new THREE.Vector3();
+    const rng = D._rng(14501);
+    for (let i = 0; i < fN; i++) {
+      let fx, fz;
+      if (i < 44) { /* 광장 바깥 잔디 테두리 */
+        const a = (i / 44) * TAU, rr = 9.1 + rng() * 2.6; fx = Math.cos(a) * rr; fz = 3.2 + Math.sin(a) * rr;
+      } else { /* 앞쪽 들판(카메라 쪽으로 보이는 완충 지대) */
+        const a = rng() * TAU, rr = 9.5 + rng() * 7.5; fx = Math.cos(a) * rr * 0.9; fz = 2.0 + Math.sin(a) * rr * 0.55 - 4.0;
+      }
+      const sc1 = 0.085 + rng() * 0.07;
+      p4f.set(fx, 0.09 + sc1 * 0.6, fz); s4f.set(sc1, sc1 * 0.72, sc1); q4f.identity(); m4f.compose(p4f, q4f, s4f); flowers.setMatrixAt(i, m4f);
+      try { flowers.setColorAt(i, srgb(fCols[i % fCols.length])); } catch (e) {}
+    }
+    if (flowers.instanceColor) flowers.instanceColor.needsUpdate = true;
+    sc.add(flowers); T.flowers = flowers;
+  } catch (e) {}
+
+  /* ---- 타이틀 펫 14종 — 전경 3열(앞 4 · 가운데 5 · 뒤 5), 시작하기! 버튼 바로 위에서 논다 ---- */
+  /* 앞줄 3(고양이·토끼·강아지) · 가운데 5 · 뒤 6 — 앞줄이 화면을 꽉 채우지 않게 크기·간격을 조절 */
   const layout = [
-    ['cat', -2.95, 0.95, 0.3, 1], ['bunny', -1.45, 0.82, 0.1, 0], ['chick', 0.15, 0.78, -0.2, 1], ['fox', 1.7, 0.86, -0.3, 0], ['dog', 3.15, 1.02, -0.5, 1],
-    ['penguin', -3.2, 2.05, 0.5, 0], ['pig', -1.7, 1.92, 0.2, 1], ['cow', -0.05, 2.02, 0.0, 0], ['deer', 1.55, 1.95, -0.1, 1], ['panda', 3.05, 2.15, -0.4, 0],
-    ['bee', -2.35, 3.2, 0.3, 1], ['crab', -0.75, 3.3, 0.1, 0], ['tiger', 0.85, 3.28, -0.2, 1], ['koala', 2.35, 3.35, -0.3, 0]
+    ['cat', -0.72, 6.3, 0.20, 0.60], ['bunny', 0, 6.3, -0.10, 0.58], ['fox', 0.72, 6.3, 0.14, 0.58], ['dog', -1.45, 3.9, -0.18, 0.52],
+    ['chick', -0.70, 3.9, 0.28, 0.50], ['penguin', 0, 3.9, -0.06, 0.52], ['pig', 0.70, 3.9, 0.08, 0.50], ['cow', 1.45, 3.9, -0.22, 0.52],
+    ['deer', -1.65, 1.5, 0.16, 0.44], ['panda', -0.99, 1.5, 0.24, 0.44], ['bee', -0.33, 1.5, -0.14, 0.42], ['crab', 0.33, 1.5, 0.04, 0.44],
+    ['tiger', 0.99, 1.5, -0.18, 0.44], ['koala', 1.65, 1.5, 0.12, 0.44]
   ];
-  T.pets = [];
-  const SB = ['내 간식!', '비켜!', '야호!', '졸려…', '덤벼!', '한 판!', '최고!', '냠냠'];
-  layout.forEach(([key, x, z, ry, spar], i) => {
-    const pet = W.makePet(key, { height: i < 5 ? 0.74 : 0.62, rarityScale: 1 });
+  const SB = ['냠냠!', '야호!', '신난다!', '최고!', '내 간식!', '한 판 붙자!', '이리 와!', '두근두근'];
+  layout.forEach(([key, x, z, ry, h], i) => {
+    const pet = W.makePet(key, { height: h, rarityScale: 1 });
     if (!pet) return;
     pet.group.position.set(x, 0, z); pet.group.rotation.y = ry;
     const d = W.addPetDecor(pet, (D.PETS[key].rarity === 'rare' || D.PETS[key].rarity === 'legendary' || D.PETS[key].rarity === 'mythic') ? 'rare' : 'common', 'none');
     if (d && d.ring) d.ring.visible = false;
     W.addContactShadow(pet, 0.44, 0.9);
     sc.add(pet.group);
-    T.pets.push({ pet, key, x, z, ry, ph: i * 1.13, spd: 0.5 + (i % 4) * 0.13, rx: 0.28 + (i % 3) * 0.16, rz: 0.2 + (i % 2) * 0.14, hop: 0.16 + (i % 3) * 0.05, spar: !!spar, pair: (i + 1) % layout.length, rate: 6.2 + (i % 3) * 0.9, emoteAt: 1.6 + (i % 5) * 0.6, line: SB[i % SB.length], flip: 0, sq: 0 });
+    T.pets.push({ pet, key, x, z, ry, h, ph: i * 1.13, spd: 0.5 + (i % 4) * 0.13, rx: 0.10, rz: 0.10, hop: 0.16 + (i % 3) * 0.05, spar: false, pair: (i + 1) % layout.length, rate: 6.4 + (i % 3) * 0.9, emoteAt: 1.2 + (i % 5) * 0.5, line: SB[i % SB.length], flip: 0, sq: 0, act: '' });
   });
-  // 축하 색종이 (InstancedMesh) + 가랜드 깃발 + 등불
-  const cN = 20; const cGeo = new THREE.PlaneGeometry(0.11, 0.075);
+
+  /* ---- 축하 색종이 (InstancedMesh) — 밝은 축제 색 ---- */
+  const cN = 26; const cGeo = new THREE.PlaneGeometry(0.10, 0.07);
   const conf = new THREE.InstancedMesh(cGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }), cN); conf.frustumCulled = false;
   T.confetti = { mesh: conf, data: [] };
-  const cCols = [0xd7b47a, 0xe9d8a5, 0x92b7a0, 0xb8c9b7];
-  for (let i = 0; i < cN; i++) { const a = Math.random() * TAU, r = 1.2 + Math.random() * 5.2; T.confetti.data.push({ x: Math.cos(a) * r, z: -1.4 + Math.sin(a) * r * 0.8, y0: 1.2 + Math.random() * 5.5, sp: 0.22 + Math.random() * 0.3, ph: Math.random() * 6, rx: Math.random() * 6, ry: Math.random() * 6 }); try { conf.setColorAt(i, new THREE.Color(cCols[i % cCols.length])); } catch (e) {} }
+  const cCols = [0xffd24a, 0xff7a6b, 0x2ec4b6, 0xffffff, 0xff9ad5, 0x7cc8ff];
+  for (let i = 0; i < cN; i++) { const a = Math.random() * TAU, r = 1.2 + Math.random() * 4.2; T.confetti.data.push({ x: Math.cos(a) * r * 0.9, z: 3.4 + Math.sin(a) * r * 0.7, y0: 1.2 + Math.random() * 5.6, sp: 0.22 + Math.random() * 0.3, ph: Math.random() * 6, rx: Math.random() * 6, ry: Math.random() * 6 }); try { conf.setColorAt(i, srgb(cCols[i % cCols.length])); } catch (e) {} }
   if (conf.instanceColor) conf.instanceColor.needsUpdate = true; sc.add(conf);
-  // 가랜드 깃발 줄 (분수 뒤 → 좌우 기둥) + 색색 등불
-  const flagCols = [0xaf694c, 0xd3ae70, 0x769e8e, 0x7e9f90];
-  for (let side = -1; side <= 1; side += 2) {
-    for (let k = 0; k < 7; k++) {
-      const u = k / 6; const fx2 = side * (1.2 + u * 3.8), fy = 3.35 + Math.sin(u * Math.PI) * 0.45 - u * 0.15, fz = -3.6 - u * 0.4;
-      const fl = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 3), new THREE.MeshStandardMaterial({ color: flagCols[k % 5], roughness: 0.7 })); fl.position.set(fx2, fy, fz); fl.rotation.x = Math.PI; sc.add(fl);
-    }
-  }
   T.lanterns = [];
-  [[-3.4, -2.9], [3.4, -2.9], [-4.4, 0.6], [4.4, 0.6]].forEach(([lx, lz], i) => {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.6, 6), new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.8 })); post.position.set(lx, 1.3, lz); sc.add(post);
-    const lam = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), new THREE.MeshStandardMaterial({ color: 0xffe08a, emissive: 0xffb400, emissiveIntensity: 0.9, roughness: 0.4 })); lam.position.set(lx, 2.7, lz); sc.add(lam);
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || W.ASSETS.vfx.circle_03, color: 0xffd45e, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.set(lx, 2.7, lz); glow.scale.setScalar(1.6); sc.add(glow);
-    T.lanterns.push({ lam, glow, ph: i * 1.4 });
-  });
   return sc;
 };
 W.titleEmote = function(kind, x, y, z){ try { if (D.UI && D.UI.emoteAt) D.UI.emoteAt(kind, x, y, z, W.title.cam, 1.25); } catch (e) {} };
@@ -764,47 +851,64 @@ W.updateTitle = function(dt){
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3(1, 1, 1), e4 = new THREE.Euler();
   for (let i = 0; i < T.pets.length; i++) {
     const p = T.pets[i]; const pet = p.pet;
-    // 행동 사이클: 돌아다니기 → 재주넘기 → 스파링 → 꾸벅 졸기
-    const cyc = (t * 0.9 + p.ph * 1.7) % p.rate;
-    const act = cyc < 2.1 ? 'roam' : cyc < 2.9 ? 'trick' : cyc < 4.1 && p.spar ? 'spar' : cyc < 5.0 ? 'sleep' : 'roam';
+    /* v145: 신나는 놀이 사이클 — 뛰어놀기 → 구르기/빙글 돌기 → 공중제비 → 춤추기 (졸기는 없다 · 하트/음표/별) */
+    const cyc = (t * 0.82 + p.ph * 1.7) % p.rate;
+    const act = cyc < 1.8 ? 'roam' : cyc < 2.7 ? (i % 2 === 0 ? 'roll' : 'spin') : cyc < 3.4 ? 'trick' : cyc < 4.3 ? 'dance' : 'roam';
     const a = t * p.spd + p.ph;
     let x = p.x + Math.cos(a) * p.rx, z = p.z + Math.sin(a * 0.8 + p.ph) * p.rz;
     let y = Math.abs(Math.sin(t * 3.0 + p.ph)) * p.hop;
-    let ry = p.ry + Math.sin(t * 1.3 + p.ph) * 0.5;
+    let ry = p.ry + Math.sin(t * 1.3 + p.ph) * 0.42;
     let rx = 0, rz = Math.sin(t * 2.7 + p.ph) * 0.06, sx = 1, sy = 1, sz = 1;
-    if (act === 'trick') {
-      const u = (cyc - 2.1) / 0.8; y = Math.sin(u * Math.PI) * 0.62; rx = u * Math.PI * 2; sx = 1.06; sy = 1.06; sz = 1.06;
-      if (p.flip !== 1) { p.flip = 1; W.titleEmote(i % 2 ? 'music' : 'star', x, y + 0.95, z); }
-    } else { p.flip = 0; }
-    if (act === 'spar') {
-      const q = T.pets[p.pair % T.pets.length]; const mx = (p.x + q.x) / 2, mz = (p.z + q.z) / 2; const u = (cyc - 2.9) / 1.2;
-      x = x + (mx - x) * Math.sin(u * Math.PI) * 0.8; z = z + (mz - z) * Math.sin(u * Math.PI) * 0.8;
-      const bump = Math.abs(Math.sin(u * Math.PI * 3)); sx = 1 + bump * 0.22; sy = 1 - bump * 0.16; sz = 1 + bump * 0.1; rz += Math.sin(u * Math.PI * 6) * 0.22; ry = Math.atan2(mx - p.x, mz - p.z);
-      if (p.emoteAt > 0 && u > 0.35 && u < 0.5) { p.emoteAt = -1; W.titleEmote('anger', x, y + 0.95, z); W.titleBubble('덤벼!', x, y + 1.4, z); }
-    } else if (p.emoteAt === -1) p.emoteAt = 2.5;
-    if (act === 'sleep') {
-      const u = (cyc - 4.1) / 0.9; y = 0.02; sy = 1 - Math.sin(u * Math.PI) * 0.2; sx = 1 + Math.sin(u * Math.PI) * 0.12; sz = sx; rz = Math.sin(t * 1.1) * 0.12; ry = p.ry;
-      if (p.emoteAt > 0) { p.emoteAt = -2; W.titleEmote('sleep', x, y + 0.9, z); W.titleBubble('졸려…', x, y + 1.4, z); }
-    } else if (p.emoteAt === -2) p.emoteAt = 2.0;
+    if (act === 'roll') {
+      /* 옆으로 데굴데굴 구르기 */
+      const u = (cyc - 1.8) / 0.9, dir = (i % 4 < 2 ? 1 : -1);
+      x += dir * Math.sin(u * Math.PI) * 0.26; y = Math.abs(Math.sin(u * Math.PI * 2)) * 0.14;
+      rz = dir * u * Math.PI * 2; ry = p.ry; rx = 0; sy = 1;
+    } else if (act === 'spin') {
+      /* 빙글빙글 점프 회전 */
+      const u = (cyc - 1.8) / 0.9; y = Math.sin(u * Math.PI) * 0.52; ry = p.ry + u * Math.PI * 2; rz = Math.sin(u * Math.PI) * 0.10;
+      sx = sy = sz = 1 + 0.07 * Math.sin(u * Math.PI);
+    } else if (act === 'trick') {
+      /* 공중제비 (앞으로 한 바퀴) */
+      const u = (cyc - 2.7) / 0.7; y = Math.sin(u * Math.PI) * 0.58; rx = u * Math.PI * 2; sx = sy = sz = 1.05; ry = p.ry;
+    } else if (act === 'dance') {
+      /* 엉덩이 실룩실룩 춤 */
+      const u = (cyc - 3.4) / 0.9, w = Math.sin(u * Math.PI * 4);
+      rz = w * 0.24; ry = p.ry + Math.sin(u * Math.PI * 2) * 0.55; y = Math.abs(Math.sin(u * Math.PI * 2)) * 0.20;
+      sx = 1 + 0.05 * w; sy = 1 - 0.045 * w; sz = sx;
+    }
+    /* 동작이 바뀌는 순간 이모트(하트·음표·별) 한 번 — 같은 펫 이모트가 겹쳐 쌓이지 않게 0.6초 간격 */
+    p.emoT = (p.emoT || 0) - dt;
+    if (p.act !== act) {
+      p.act = act;
+      if (p.emoT <= 0) {
+        p.emoT = 0.6;
+        if (act === 'roll') W.titleEmote(i % 2 ? 'music' : 'star', x, y + 0.90, z);
+        else if (act === 'spin') W.titleEmote(i % 3 === 0 ? 'heart' : 'music', x, y + 0.90, z);
+        else if (act === 'trick') W.titleEmote(i % 2 ? 'heart' : 'star', x, y + 0.95, z);
+        else if (act === 'dance') W.titleEmote(i % 3 === 0 ? 'heart' : (i % 3 === 1 ? 'music' : 'faceHappy'), x, y + 0.92, z);
+      }
+    }
+    /* 뛰어놀 때는 가끔 말풍선 (v96.titleBubble 이 로고·겹침을 막아 준다) */
     p.emoteAt -= dt;
-    if (act === 'roam' && p.emoteAt <= 0) {
-      p.emoteAt = 3.4 + (i % 4) * 0.7;
+    if (act === 'roam' && p.emoteAt <= 0 && p.emoT <= 0) {
+      p.emoteAt = 3.0 + (i % 4) * 0.6; p.emoT = 0.6;
       W.titleEmote(['heart', 'star', 'faceHappy', 'music', 'exclamation'][i % 5], x, y + 0.95, z);
       if (i % 2 === 0) W.titleBubble(p.line, x, y + 1.42, z);
     }
     pet.group.position.set(x, y, z); pet.group.rotation.set(rx, ry, rz); pet.group.scale.set(sx, sy, sz);
     pet.update(dt); W.spinPetDecor(pet, t + i);
   }
-  // 색종이: 위에서 하늘하늘 떨어지며 회전
+  /* 색종이: 위에서 하늘하늘 떨어지며 회전 */
   if (T.confetti) {
-    const c = T.confetti; for (let i = 0; i < c.data.length; i++) { const d = c.data[i]; const y = 6.8 - ((t * d.sp + d.y0) % 6.8) + 0.15; const x = d.x + Math.sin(t * 0.9 + d.ph) * 0.5, z = d.z + Math.cos(t * 0.7 + d.ph) * 0.35;
+    const c = T.confetti; for (let i = 0; i < c.data.length; i++) { const d = c.data[i]; const y = 6.9 - ((t * d.sp + d.y0) % 6.9) + 0.15; const x = d.x + Math.sin(t * 0.9 + d.ph) * 0.45, z = d.z + Math.cos(t * 0.7 + d.ph) * 0.3;
       e4.set(t * 1.3 + d.rx, t * 1.1 + d.ry, t * 0.8 + d.ph); q4.setFromEuler(e4); p4.set(x, y, z); s4.set(1, 1, 1); m4.compose(p4, q4, s4); c.mesh.setMatrixAt(i, m4); }
     c.mesh.instanceMatrix.needsUpdate = true;
   }
-  if (T.lanterns) for (const L of T.lanterns) { const k = 0.75 + 0.25 * Math.sin(t * 3 + L.ph); L.lam.material.emissiveIntensity = 0.6 + 0.5 * k; L.glow.material.opacity = 0.35 + 0.3 * k; L.glow.scale.setScalar(1.4 + 0.35 * k); }
-  // 분수 물줄기
+  if (T.lanterns && T.lanterns.length) for (const L of T.lanterns) { const k = 0.75 + 0.25 * Math.sin(t * 3 + L.ph); L.lam.material.emissiveIntensity = 0.6 + 0.5 * k; L.glow.material.opacity = 0.35 + 0.3 * k; L.glow.scale.setScalar(1.4 + 0.35 * k); }
+  /* 분수 물줄기 */
   if (T.fountain) {
-    T.fountain.water.material.opacity = 0.82 + 0.08 * Math.sin(t * 2.4);
+    T.fountain.water.material.opacity = 0.86 + 0.06 * Math.sin(t * 2.4);
     for (let i = 0; i < T.fountain.jet.length; i++) {
       const j = T.fountain.jet[i]; j.t += dt * 0.9 * j.sp; if (j.t > 1) { j.t -= 1; j.a = Math.random() * TAU; }
       const u = j.t; const r = (0.15 + u * 1.55); const yy = 2.06 + Math.sin(u * Math.PI) * 0.5 - u * 0.5;
@@ -812,15 +916,9 @@ W.updateTitle = function(dt){
       j.m.material.opacity = 0.8 * (1 - u * 0.6);
     }
   }
-  // 카메라 (세로는 좁게, 가로는 살짝 뒤로)
-  const asp = window.innerWidth / window.innerHeight;
-  const portrait = asp < 0.85;
-  const dist = portrait ? 15.6 : 9.4;
-  const camY = portrait ? 2.9 : 2.4;
-  T.cam.fov = portrait ? 46 : 40; T.cam.aspect = asp; T.cam.updateProjectionMatrix();
-  T.cam.position.set(Math.sin(t * 0.22) * 0.35, camY + Math.sin(t * 0.5) * 0.06, dist);
-  T.cam.lookAt(0, portrait ? 1.35 : 1.2, portrait ? 0.75 : 0.45);
-  /* v144(#64398): 타이틀 노출 고정(컷신 중에는 컷신 값 유지) */
+  /* 카메라 — 낮은 히어로 앵글(맑은 하늘·언덕·성·오락실) · 전경 3열 펫 */
+  try { W.titleCamera(T, t); } catch (e) {}
+  /* 타이틀 노출 고정(컷신 중에는 컷신 값 유지) */
   try { if (!(D.V96 && D.V96.cut && D.V96.cut.active)) renderer.toneMappingExposure = 1.0; } catch (e) {}
 };
 
@@ -2745,20 +2843,20 @@ const C = W.cafe = {
 };
 
 /* v87(?v=87): 내 카페 상호작용 · 시각 활력 — 주문 대기 배지/말풍선 · 탭 서빙 · +코인 팝 & 가벼운 팡파르 */
-/* v133: 손님 주문 배지 12종도 카페 메뉴 보드와 같은 치비 PNG(?v=144) 1세트 */
+/* v133: 손님 주문 배지 12종도 카페 메뉴 보드와 같은 치비 PNG(?v=145) 1세트 */
 const CAFE_ORDERS = [
-  { ko: '라떼',      img: 'assets/icons/chibi/128/cafe_latte.png?v=144',      pay: 10 },
-  { ko: '케이크',    img: 'assets/icons/chibi/128/cafe_cake.png?v=144',       pay: 12 },
-  { ko: '와플',      img: 'assets/icons/chibi/128/cafe_waffle.png?v=144',     pay: 12 },
-  { ko: '파르페',    img: 'assets/icons/chibi/128/cafe_parfait.png?v=144',    pay: 14 },
-  { ko: '티',        img: 'assets/icons/chibi/128/cafe_tea.png?v=144',        pay: 10 },
-  { ko: '크루아상',  img: 'assets/icons/chibi/128/cafe_croissant.png?v=144',  pay: 11 },
-  { ko: '마키아또',  img: 'assets/icons/chibi/128/cafe_macchiato.png?v=144', pay: 13 },
-  { ko: '아이스크림', img: 'assets/icons/chibi/128/icecream_cone.png?v=144', pay: 11 },
-  { ko: '머핀',      img: 'assets/icons/chibi/128/cafe_muffin.png?v=144',    pay: 11 },
-  { ko: '버블티',    img: 'assets/icons/chibi/128/cafe_bubbletea.png?v=144',      pay: 13 },
-  { ko: '푸딩',      img: 'assets/icons/chibi/128/cafe_pudding.png?v=144',   pay: 12 },
-  { ko: '샌드위치',  img: 'assets/icons/chibi/128/cafe_sandwich.png?v=144',  pay: 14 }
+  { ko: '라떼',      img: 'assets/icons/chibi/128/cafe_latte.png?v=145',      pay: 10 },
+  { ko: '케이크',    img: 'assets/icons/chibi/128/cafe_cake.png?v=145',       pay: 12 },
+  { ko: '와플',      img: 'assets/icons/chibi/128/cafe_waffle.png?v=145',     pay: 12 },
+  { ko: '파르페',    img: 'assets/icons/chibi/128/cafe_parfait.png?v=145',    pay: 14 },
+  { ko: '티',        img: 'assets/icons/chibi/128/cafe_tea.png?v=145',        pay: 10 },
+  { ko: '크루아상',  img: 'assets/icons/chibi/128/cafe_croissant.png?v=145',  pay: 11 },
+  { ko: '마키아또',  img: 'assets/icons/chibi/128/cafe_macchiato.png?v=145', pay: 13 },
+  { ko: '아이스크림', img: 'assets/icons/chibi/128/icecream_cone.png?v=145', pay: 11 },
+  { ko: '머핀',      img: 'assets/icons/chibi/128/cafe_muffin.png?v=145',    pay: 11 },
+  { ko: '버블티',    img: 'assets/icons/chibi/128/cafe_bubbletea.png?v=145',      pay: 13 },
+  { ko: '푸딩',      img: 'assets/icons/chibi/128/cafe_pudding.png?v=145',   pay: 12 },
+  { ko: '샌드위치',  img: 'assets/icons/chibi/128/cafe_sandwich.png?v=145',  pay: 14 }
 ];
 let _cafeTipSndT = 0;
 const _cafeV3 = new THREE.Vector3();

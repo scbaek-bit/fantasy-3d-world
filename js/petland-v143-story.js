@@ -1,7 +1,7 @@
-/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v143 병렬 E — 스토리 1~5장 아크 · 진행 · 보상 모듈
+/* 👑 팡팡 펫 월드 (PANGPANG PET WORLD) v145 — 스토리 1~5장 아크 · 진행 · 보상 모듈
    ────────────────────────────────────────────────────────────────────────────────
-   설계 문서: docs/PANGPANG-REBRAND-PLAN-v143.md §3 (스토리 1~5장 아크)
-   · 5장 아크 데이터: 1장 팡팡 광장의 첫 친구 → 2장 바람 부는 들판 → 3장 디저트 카페 & 오락실 대소동
+   v145 세계관 동기화: 왕관 엠블럼 · 햇살 왕국 · 펫들의 놀이터 · 오락실 아케이드 모험
+   · 5장 아크 데이터: 1장 햇살 왕국의 왕관 엠블럼 → 2장 바람 부는 초록 언덕 → 3장 디저트 카페 & 오락실 아케이드
      → 4장 고대 대성당 던전 → 5장 별빛 결전 (장별 제목·부제·오프닝 2줄·클리어 2줄·목표 체크리스트·보상)
    · Additive 세이브: SAVE_KEY 'cube-pet-land-v37-save' · SAVE_VERSION 37 불변.
      기존 저장 객체에 chapter:{ cur, cleared } 필드만 안전하게 추가(없으면 기본값, 이상값 정규화).
@@ -81,18 +81,18 @@ function titleRewardOf(def){
 var CHAPTERS = [
   {
     id: 1, key: 'plaza', no: '1장',
-    title: '팡팡 광장의 첫 친구',
-    subtitle: '팡팡 광장 · 모든 모험이 시작되는 곳',
-    place: '팡팡 광장',
+    title: '햇살 왕국의 왕관 엠블럼',
+    subtitle: '햇살 왕국 · 펫들의 놀이터가 시작되는 광장',
+    place: '햇살 왕국 · 팡팡 광장',
     img: 'assets/images/roadmap/rush-01-castle-plaza.webp',
     icon: ICON + 'home_plaza.png',
     open: [
-      '안녕! 나는 큐비야. 여기가 모든 친구들이 모이는 팡팡 광장이야.',
+      '왕관 엠블럼이 반짝! 여기는 펫들과 모험가가 함께 노는 햇살 왕국이야.',
       '광장 옆 야생 펫에게 간식을 주면 첫 친구가 돼 줄지도 몰라!'
     ],
     clear: [
-      '첫 친구가 생겼어! 이제 광장 곳곳을 함께 걸어 다닐 수 있어.',
-      '다음은 바람 부는 들판 — 결투장과 첫 보스가 우리를 기다리고 있어!'
+      '첫 친구가 생겼어! 이제 햇살 왕국 곳곳을 함께 걸어 다닐 수 있어.',
+      '다음은 바람 부는 초록 언덕 — 결투장과 첫 보스가 우리를 기다리고 있어!'
     ],
     goals: [
       { id: 'friend', text: '야생 펫에게 간식 주기 → 첫 친구 만들기', check: function(g){ return petCount(g) >= 1; } },
@@ -107,18 +107,18 @@ var CHAPTERS = [
   },
   {
     id: 2, key: 'field', no: '2장',
-    title: '바람 부는 들판',
-    subtitle: '들판 · 200×200m 초원 너머로',
-    place: '바람 부는 들판',
+    title: '바람 부는 초록 언덕',
+    subtitle: '초록 언덕 · 200×200m 햇살 들판 너머로',
+    place: '바람 부는 초록 언덕',
     img: 'assets/images/roadmap/ch1-meadow.webp',
     icon: ICON + 'map_pin.png',
     open: [
-      '광장을 벗어나니 바람이 부는 넓은 들판이 펼쳐졌어.',
-      '들판에는 결투장과 왕도깨비버섯이 지키는 첫 필드 보스가 기다려!'
+      '햇살 왕국 밖으로 나오니 바람이 부는 넓은 초록 언덕이 펼쳐졌어.',
+      '언덕에는 결투장과 왕도깨비버섯이 지키는 첫 필드 보스가 기다려!'
     ],
     clear: [
-      '브론즈 컵의 트로피를 들어 올렸어! 들판의 친구들도 우리 편이 됐어.',
-      '이제 달콤한 디저트 향이 솔솔 나는 카페와 오락실로 가 볼까?'
+      '브론즈 컵의 트로피를 들어 올렸어! 언덕의 펫들도 우리 편이 됐어.',
+      '이제 달콤한 디저트 향이 솔솔 나는 카페와 오락실 아케이드로 가 볼까?'
     ],
     goals: [
       { id: 'bronze',  text: '결투장 브론즈 컵 1승', check: function(g){ return bronzeWon(g); } },
@@ -134,14 +134,14 @@ var CHAPTERS = [
   },
   {
     id: 3, key: 'cafe', no: '3장',
-    title: '디저트 카페 & 오락실 대소동',
-    subtitle: '카페 & 오락실 · 달콤함과 소동이 가득',
-    place: '디저트 카페 · 오락실',
+    title: '디저트 카페 & 오락실 아케이드',
+    subtitle: '카페 & 오락실 아케이드 · 달콤함과 소동이 가득',
+    place: '디저트 카페 · 오락실 아케이드',
     img: 'assets/images/roadmap/match3-01-candy-shop.webp',
     icon: ICON + 'cafe_cake.png',
     open: [
       '달콤한 디저트 향이 솔솔~ 카페 손님들이 벌써 줄을 서 있네!',
-      '오락실 불빛도 반짝반짝! 오늘은 어느 게임부터 해 볼까?'
+      '오락실 아케이드 불빛도 반짝반짝! 오늘은 어느 게임부터 해 볼까?'
     ],
     clear: [
       '카페에 우리만의 자리가 생겼어! 손님도 펭귄 셰프도 엄지 척!',
@@ -162,7 +162,7 @@ var CHAPTERS = [
   {
     id: 4, key: 'dungeon', no: '4장',
     title: '고대 대성당 던전',
-    subtitle: '던전 · 170×211m 깊은 지하 성당',
+    subtitle: '던전 · 170×211m 햇살 왕국 아래 잠든 지하 성당',
     place: '고대 대성당 던전',
     img: 'assets/images/roadmap/tileking-06-tile-temple.webp',
     icon: ICON + 'chest_treasure.png',
@@ -172,7 +172,7 @@ var CHAPTERS = [
     ],
     clear: [
       '대성당의 수호자를 쓰러뜨렸어! 빛나는 희귀 보물이 쏟아진다.',
-      '하늘 너머에서 별빛의 종소리가 들려. 마지막 여정이 기다리고 있어!'
+      '하늘 너머 별구름 성채에서 별빛의 종소리가 들려. 마지막 여정이 기다리고 있어!'
     ],
     goals: [
       { id: 'boss',    text: '던전 1층 보스 격파', check: function(g){ return dungeonBoss(g); } },
@@ -189,17 +189,17 @@ var CHAPTERS = [
   {
     id: 5, key: 'star', no: '5장',
     title: '별빛 결전',
-    subtitle: '별구름 성채 · 밤하늘 너머 마지막 싸움',
+    subtitle: '별구름 성채 · 햇살 왕국의 밤하늘 너머 마지막 싸움',
     place: '별빛 너머 · 별구름 성채',
     img: 'assets/images/roadmap/ch6-sky-castle.webp',
     icon: ICON + 'star_gold.png',
     open: [
-      '별빛의 종이 울리지 않으면 밤하늘의 별이 하나씩 사라진대.',
-      '별을 삼킨 그림자 왕이 기다린다. 3페이즈 격전 — 우리가 별빛을 되찾자!'
+      '별빛의 종이 울리지 않으면 햇살 왕국의 밤하늘 별이 하나씩 사라진대.',
+      '별을 삼킨 그림자 왕이 기다린다. 3페이즈 격전 — 왕관 엠블럼의 힘으로 별빛을 되찾자!'
     ],
     clear: [
       '별빛의 종이 다시 울렸어! 밤하늘 가득 별이 쏟아진다.',
-      '별을 삼킨 그림자 왕은 물러갔고, 팡팡 펫 월드에 평화가 돌아왔어. 축제를 즐겨!'
+      '별을 삼킨 그림자 왕은 물러갔고, 햇살 왕국과 펫들의 놀이터에 평화가 돌아왔어. 축제를 즐겨!'
     ],
     goals: [
       { id: 'bell',   text: '별빛의 종 되찾기 — 던전 5스테이지 돌파', check: function(g){ return dungeonCleared(g) >= 5; } },
@@ -375,7 +375,7 @@ function cardHTML(g){
   var s = summary(g); if (!s) return '';
   var prog = (s.cleared || s.allCleared) ? '완료' : ('목표 ' + s.done + '/' + s.total);
   return '<button type="button" class="v143st-mini" data-v143st-open="1" aria-label="스토리 진행 열기 — ' + esc(s.line) + '">' +
-    '<img class="v143st-mini-ic" src="' + esc(s.icon) + '?v=144" alt="" draggable="false">' +
+    '<img class="v143st-mini-ic" src="' + esc(s.icon) + '?v=145" alt="" draggable="false">' +
     '<span class="v143st-mini-txt"><b>' + esc(s.no) + '</b> ' + esc(s.title) + '</span>' +
     '<span class="v143st-mini-prog' + (s.claimable ? ' is-claim' : '') + '">' + esc(prog) + '</span>' +
   '</button>';
@@ -398,20 +398,20 @@ function badgeOf(s){
   return { cls: 'is-cur', txt: '목표 ' + s.done + '/' + s.total };
 }
 function dotOf(s){
-  if (s.cleared) return '<img src="' + ICON + 'check_ok.png?v=144" alt="" draggable="false">';
+  if (s.cleared) return '<img src="' + ICON + 'check_ok.png?v=145" alt="" draggable="false">';
   if (s.unlocked) return '<b>' + s.id + '</b>';
-  return '<img src="' + ICON + 'lock_gold.png?v=144" alt="" draggable="false">';
+  return '<img src="' + ICON + 'lock_gold.png?v=145" alt="" draggable="false">';
 }
 function cardHtml(def, s){
   var b = badgeOf(s);
   var h = '<article class="v143st-card ' + b.cls + '" data-v143st-card="' + def.id + '">' +
-    '<div class="v143st-banner"><img src="' + esc(def.img) + '?v=144" alt="" draggable="false">' +
+    '<div class="v143st-banner"><img src="' + esc(def.img) + '?v=145" alt="" draggable="false">' +
       '<span class="v143st-bno">' + esc(def.no) + '</span><span class="v143st-bstate">' + esc(b.txt) + '</span></div>' +
     '<div class="v143st-cardbody">' +
       '<h3 class="v143st-ctitle">' + esc(def.title) + '</h3>' +
       '<p class="v143st-csub">' + esc(def.subtitle) + '</p>';
   if (!s.unlocked) {
-    h += '<div class="v143st-locknote"><img src="' + ICON + 'lock_gold.png?v=144" alt="" draggable="false">' +
+    h += '<div class="v143st-locknote"><img src="' + ICON + 'lock_gold.png?v=145" alt="" draggable="false">' +
       '<span>' + esc((def.id - 1) + '장 「' + CHAPTERS[def.id - 2].title + '」을 먼저 클리어하면 열려요!') + '</span></div>' +
       '</div></article>';
     return h;
@@ -421,18 +421,18 @@ function cardHtml(def, s){
   h += '<div class="v143st-sec"><span class="v143st-seclab">목표 <b>' + s.done + '/' + s.total + '</b></span><ul class="v143st-goals">' +
     s.goals.map(function(gl){
       return '<li class="v143st-goal' + (gl.done ? ' is-done' : '') + '">' +
-        '<span class="v143st-goal-ic" aria-hidden="true">' + (gl.done ? '<img src="' + ICON + 'check_ok.png?v=144" alt="" draggable="false">' : '') + '</span>' +
+        '<span class="v143st-goal-ic" aria-hidden="true">' + (gl.done ? '<img src="' + ICON + 'check_ok.png?v=145" alt="" draggable="false">' : '') + '</span>' +
         '<span class="v143st-goal-tx">' + esc(gl.text) + '</span></li>';
     }).join('') + '</ul></div>';
   h += '<div class="v143st-sec"><span class="v143st-seclab">클리어 보상</span><div class="v143st-rews">' +
     s.rewards.map(function(r){
       return '<span class="v143st-rew' + (r.kind === 'title' ? ' is-title' : '') + '">' +
-        '<img src="' + esc(r.icon) + '?v=144" alt="" draggable="false">' + esc(r.label) + '</span>';
+        '<img src="' + esc(r.icon) + '?v=145" alt="" draggable="false">' + esc(r.label) + '</span>';
     }).join('') + '</div></div>';
   if (s.cleared) {
     h += '<div class="v143st-sec"><span class="v143st-seclab">클리어</span><div class="v143st-quote is-clear">' +
       def.clear.map(function(l){ return '<p>' + esc(l) + '</p>'; }).join('') + '</div></div>';
-    h += '<div class="v143st-done-note"><img src="' + ICON + 'check_ok.png?v=144" alt="" draggable="false">' +
+    h += '<div class="v143st-done-note"><img src="' + ICON + 'check_ok.png?v=145" alt="" draggable="false">' +
       '<span>이 장은 완료했어요' + (s.titleName ? ' · 칭호 「' + esc(s.titleName) + '」 획득' : '') + '</span></div>';
   } else if (s.claimable) {
     h += '<button type="button" class="v143st-claim" data-v143st-claim="' + def.id + '">보상 받기</button>';
@@ -456,7 +456,7 @@ function ensureLayer(){
       '<div class="v143st-grip" aria-hidden="true"></div>' +
       '<header class="v143st-head">' +
         '<div class="v143st-headtxt"><span class="v143st-kicker">스토리 아크 · 1~5장</span><h2 class="v143st-title">팡팡 펫 월드 스토리</h2></div>' +
-        '<button type="button" class="v143st-x" data-v143st-close="1" aria-label="스토리 닫기"><img src="' + ICON + 'close_x.png?v=144" alt="" draggable="false"></button>' +
+        '<button type="button" class="v143st-x" data-v143st-close="1" aria-label="스토리 닫기"><img src="' + ICON + 'close_x.png?v=145" alt="" draggable="false"></button>' +
       '</header>' +
       '<div class="v143st-strip" id="v143StoryStrip" aria-label="장 진행도"></div>' +
       '<div class="v143st-body" id="v143StoryBody"></div>' +
@@ -501,7 +501,7 @@ function showReward(res){
   if (typeof document === 'undefined') return false;
   var rw = document.getElementById('v143StoryReward'); if (!rw) return false;
   var list = res.granted.map(function(x){
-    return '<li' + (x.kind === 'title' ? ' class="is-title"' : '') + '><img src="' + esc(x.icon) + '?v=144" alt="" draggable="false"><span>' + esc(x.label) + '</span></li>';
+    return '<li' + (x.kind === 'title' ? ' class="is-title"' : '') + '><img src="' + esc(x.icon) + '?v=145" alt="" draggable="false"><span>' + esc(x.label) + '</span></li>';
   }).join('');
   var nextTxt = res.allCleared ? '별빛의 종을 되찾았어요! 5장 올 클리어 — 축제가 시작돼요!' : ('다음 장 「' + res.nextTitle + '」 잠금 해제!');
   rw.innerHTML = '<div class="v143st-rw-panel" role="alertdialog" aria-label="장 클리어 보상">' +
