@@ -541,9 +541,9 @@ html.is-landscape body #arcadePlay.v59#arcadePlay.v59 #lwProg .lw-prog-start {
 }
 html.is-landscape body #arcadePlay.v59#arcadePlay.v59 #lwProg .lw-prog-start svg { width: 11px !important; height: 11px !important; }
 html.is-landscape body #arcadePlay.v59#arcadePlay.v59 #lwProg .lw-prog-pct { font-size: 10px !important; padding: 1px 4px !important; }
-/* 러시 COMBO 배지 — 우측 진행도 바와 겹치지 않게 가로모드에서는 좌측(뒤로가기·무기 칩 아래)으로 */
+/* 러시 COMBO 배지 — v160: 우측 진행도 바 충돌을 없애기 위해 세로·가로 모두 좌하단 OVERDRIVE 위로 고정 */
 html.is-landscape body #arcadePlay#arcadePlay #rushComboBadge.v96-rushcombo.on {
-  right: auto !important; left: 8px !important; top: 184px !important;
+  right: auto !important; left: 8px !important; top: auto !important; bottom: 102px !important; /* 가로모드 .v59-fever bottom 66 + 높이 26 + 간격 10 = 102 */
 }
 /* 오버드라이브 바 — 20px 고정으로 2px 잘림 → 내용 높이만큼(auto, 최소 26px) — 러시·서바이벌 공통 */
 html.is-landscape body #arcadePlay.v59:is([data-game="rush"],[data-game="survival"])#arcadePlay.v59:is([data-game="rush"],[data-game="survival"]) #v59Hud .v59-fever {
@@ -553,6 +553,15 @@ html.is-landscape body #arcadePlay.v59:is([data-game="rush"],[data-game="surviva
 html.is-landscape body #arcadePlay.v59#arcadePlay.v59 #v59Hud .v59-slot.wpill {
   width: auto !important; height: auto !important;
 }
+/* v160(44164·44202) 가로모드 추가 보정
+   · 보스 바: 우측 상단 그대로(세로 레이아웃과 달리 좌상단 무기 칩과 안 겹침) · ▾ 버튼(800~)·진행도 바(798~)를 안 덮게 오른쪽 48px·폭 300px
+   · 보너스 게이지: 중심 상단 25% (WAVE 배지·보스 바와 겹침) → 66% (OVERDRIVE 위 6px) */
+html.is-landscape body #arcadePlay[data-game="rush"]#arcadePlay #lwBossBar {
+  top: calc(var(--safe, 8px) + 46px) !important; right: 48px !important; left: auto !important; transform: none !important; width: min(52vw, 300px) !important;
+}
+html.is-landscape body #arcadePlay[data-game="rush"]#arcadePlay#arcadePlay #rush143Hud#rush143Hud #rushBonusGauge { top: 58% !important; }
+/* 가로모드에서는 토스트를 보스 바 아래로 내릴 필요 없음 — 보스 바는 우측 상단 · 토스트는 중앙 r2+56 */
+html.is-landscape body #arcadePlay[data-game="rush"]#arcadePlay#arcadePlay #arcadeFloatLayer { top: calc(var(--hud-r2, 92px) + 56px) !important; }
 
 /* ================================================================ 8) v154 병렬 2 — 가로 844×390 잔여 0/0 (aqua · tileking)
    ① 오션 먹방! — 우측 세로 적층 재배치 (서로 겹침 0 · 화면 안)

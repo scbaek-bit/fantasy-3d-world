@@ -119,6 +119,20 @@ const RUSH_V_ROWS = [2, 4, 6, 8, 8];           /* 주인공 뒤 V자 후방 대�
 const RUSH_V_GAP_X = 1.16, RUSH_V_Z0 = 1.38, RUSH_V_GAP_Z = 0.68, RUSH_V_SLANT_Z = 0.15, RUSH_V_LEADER_Z = 0.70; /* v135: 대형 좌우 +14%·앞뒤 확대 — 작아진 쫄병이 겹치지 않고 다리를 채우되 마지막 열은 화면 안(z≈-4.0) */
 const RUSH_ELITE_STEP = 8;                     /* 29명(리더+28) 초과부터 8명마다 정예 황금 쫄병 1명 승격 */
 const RUSH_SQUAD_PULSE_DUR = 0.55;             /* 게이트 통과 순간 군단 팽창 펄스 길이(초) */
+/* v160 밸런스(44202): 분대·화력 소프트캡 — 16명까지 ×배율 그대로, 44명부터 ×배율 가산분 25%만 반영 · 추가 인원 배율은 8명까지 100% 이후 35% · 연사 하한 0.07s */
+const RUSH_SQUAD_SOFT = 16;
+const RUSH_SQUAD_SOFT_FULL = 44;
+const RUSH_SQUAD_SOFT_MIN_K = 0.25;
+const RUSH_FIRE_CD_FLOOR = 0.07;
+const RUSH_EXTRA_SOFT = 8;
+const RUSH_EXTRA_SOFT_K = 0.35;
+function rushSoftExtra(extra){ const e = Math.max(0, +extra || 0); return e <= RUSH_EXTRA_SOFT ? e : RUSH_EXTRA_SOFT + (e - RUSH_EXTRA_SOFT) * RUSH_EXTRA_SOFT_K; }
+function rushSquadGainK(before){
+  const b = Math.max(0, +before || 0);
+  if (b < RUSH_SQUAD_SOFT) return 1;
+  const t = clamp((b - RUSH_SQUAD_SOFT) / Math.max(1, RUSH_SQUAD_SOFT_FULL - RUSH_SQUAD_SOFT), 0, 1);
+  return 1 - (1 - RUSH_SQUAD_SOFT_MIN_K) * t;
+}
 const RUSH_COMBO_TIERS = [10, 30, 50, 100, 250];             /* 골드 → 오렌지 → 파이어 레드 → 무지개 테두리/황금 글로우 → 무지개 */
 const RUSH_COMBO_TIER_NAMES = ['tile', 'gold', 'orange', 'fire', 'fire-rainbow', 'rainbow'];
 const RUSH_COMBO_PUNCH_DUR = 0.18, RUSH_COMBO_PUNCH_K = 0.22; /* 타격마다 1.0 → 1.22× → 탄성 감쇠 */
@@ -147,13 +161,14 @@ function rushSquadVOffset(i, nDraw){
   const z = RUSH_V_LEADER_Z - RUSH_V_Z0 - row * RUSH_V_GAP_Z - Math.abs(ox) * RUSH_V_SLANT_Z; /* 항상 리더(z=+.70)보다 뒤(음수) */
   return { ox: ox, z: z, row: row, col: idx };
 }
-/* v120(#59502): 분대 게이트 연산 순수 함수 — ×배율도 숫자 그대로 곱하고, 140 캡에 걸리는지(capped)를 함께 돌려준다 */
+/* v120(#59502): 분대 게이트 연산 순수 함수 — ×배율도 숫자 그대로 곱하고, 140 캡에 걸리는지(capped)를 함께 돌려준다
+   v160(44202): ×배율 소프트캡 — 16명 이상부터 ×가산분에 rushSquadGainK(1→0.25)를 곱해 폭주를 막는다(16명 미만은 기존 그대로) */
 function rushGateApplySquad(squadN, kind, val, gain, flipped){
   const before = Math.max(0, Math.round(+squadN || 0));
   const v = Math.max(0, Math.round(+val || 0));
   let raw = before;
   if (kind === 'add') raw = before + v;
-  else if (kind === 'mul') raw = before * v;
+  else if (kind === 'mul') { const full = before * v; const k = rushSquadGainK(before); raw = k >= 1 ? full : Math.round(before + (full - before) * k); }
   else if (kind === 'sub') raw = before - v;
   else if (kind === 'div') raw = Math.floor(before / Math.max(1, v));
   else if (kind === 'grow') raw = before + (flipped ? (gain != null ? Math.round(+gain || 0) : v + 1) : -v);
@@ -202,26 +217,28 @@ function rushVolleySpec(R, vis, noPulse){
   const streams = Math.max(1, Math.min(RUSH_MAX_STREAMS, n + stageBonus + (od ? 2 : 0)));
   const cols = Math.max(1, Math.min(RUSH_MAX_STREAMS, n + (streams > n ? 1 : 0)));
   const extra = Math.max(0, n - streams);
-  const extraDmg = 1 + extra * 0.14, extraRate = 1 + extra * 0.05, extraSpd = 1 + extra * 0.02;
-  const lvK = 1 + (((R && R.lv) || 1) - 1) * 0.09, wK = 1 + ((R && R.wLv) || 0) * 0.24;
+  const extraEff = rushSoftExtra(extra); /* v160: 추가 인원 배율 소프트캡(13명 초과 8명까지 100% → 이후 35%) */
+  const extraDmg = 1 + extraEff * 0.14, extraRate = 1 + extraEff * 0.05, extraSpd = 1 + extra * 0.02;
+  const _lvN = Math.max(0, (((R && R.lv) || 1) - 1));
+  const lvK = 1 + Math.min(9, _lvN) * 0.09 + Math.max(0, _lvN - 9) * 0.03, wK = 1 + ((R && R.wLv) || 0) * 0.24; /* v160: lv 10 초과 성장은 +3%/Lv 로 완화 */
   const v = vis || (R && R.weapon ? (RUSH_WEAPONS[R.weapon] || RUSH_BVIS._default) : RUSH_BVIS._default);
   const streamK = Math.max(1, Math.sqrt(streams / 2.7));
   const pulseK = noPulse ? 1 : rushRatePulseK(R);
-  const fireCd = Math.max(0.04, (0.12 * streamK * pulseK) / ((v.cdMul || 0.60) * lvK * wK * extraRate * stageRate));
-  return { n: n, od: od, stage: stage, stageBonus: stageBonus, stageRate: stageRate, cols: cols, streams: streams, extra: extra, extraDmg: extraDmg, extraRate: extraRate, extraSpd: extraSpd, lvK: lvK, wK: wK, streamK: streamK, pulseK: pulseK, fireCd: fireCd, gapX: rushStreamGapX(cols) };
+  const fireCd = Math.max(RUSH_FIRE_CD_FLOOR, (0.12 * streamK * pulseK) / ((v.cdMul || 0.60) * lvK * wK * extraRate * stageRate));
+  return { n: n, od: od, stage: stage, stageBonus: stageBonus, stageRate: stageRate, cols: cols, streams: streams, extra: extra, extraEff: extraEff, extraDmg: extraDmg, extraRate: extraRate, extraSpd: extraSpd, lvK: lvK, wK: wK, streamK: streamK, pulseK: pulseK, fireCd: fireCd, gapX: rushStreamGapX(cols) };
 }
 /* v127 PURE HELPERS (2) END */
 /* v111 PURE HELPERS END */
 const RUSH_V111_CSS = [
-  /* ① 토스트(무기 강화!…) ↔ 우측 COMBO 배지 완전 분리 — 배지 켜짐 시 우측 124px 예약 + 좌측 정렬(≥16px 간격) */
-  'html body #arcadeFloatLayer.rush-combo-on{padding-left:12px!important;padding-right:124px!important;justify-content:flex-start!important;box-sizing:border-box!important;}',
+  /* v160: COMBO 배지가 우측 → 좌하단(OVERDRIVE 위)로 이동해 좌우 토스트 예약 제거 — 중앙 정렬 유지 */
+  'html body #arcadeFloatLayer.rush-combo-on{padding-left:12px!important;padding-right:12px!important;justify-content:center!important;box-sizing:border-box!important;}',
   'html body #arcadeFloatLayer.rush-combo-on span,html body #arcadeFloatLayer.rush-combo-on span.af-big,html body #arcadeFloatLayer.rush-combo-on span.af-sm{max-width:100%!important;}',
   /* ② 몬스터·보스 이름표(트리케라톱스 등) Y 오프셋 상향 — 게이트 숫자(+5/-3/×2)와 겹침 0 */
   'html body #v96HpBars.rush-hp .v96-hpbar.elite{margin-top:-18px!important;}',
   'html body #v96HpBars.rush-hp .v96-hpbar.boss{margin-top:-12px!important;}',
   'html body #v96HpBars.rush-hp .v96-hpbar .hb-name{text-shadow:0 2px 0 rgba(42,26,20,.85)!important;}',
   /* ③ 콤보 배지 리뉴얼 — 딥틸(5+) → 골드(10+) → 오렌지(30+) → 파이어 레드(50+) → 불꽃+무지개 테두리/황금 글로우(100+) → 무지개(250+) */
-  'html body #arcadePlay #rushComboBadge.v96-rushcombo{position:absolute;right:12px;top:calc(max(10px, env(safe-area-inset-top,0px)) + 120px);z-index:97;flex-direction:column;align-items:center;justify-content:center;padding:5px 13px 4px!important;border:0!important;border-radius:18px!important;pointer-events:none;overflow:visible;transform-origin:50% 58%;will-change:transform,filter;animation:none!important;background:linear-gradient(180deg,#35B8A8 0%,#16817A 52%,#0A4E4B 100%)!important;box-shadow:0 3px 0 #063734,inset 0 2px 0 rgba(255,255,255,.38)!important;}',
+  'html body #arcadePlay #rushComboBadge.v96-rushcombo{position:absolute;left:12px!important;right:auto!important;top:auto!important;bottom:calc(var(--v59-bot, 58px) + 58px)!important;z-index:97;flex-direction:column;align-items:center;justify-content:center;padding:5px 13px 4px!important;border:0!important;border-radius:18px!important;pointer-events:none;overflow:visible;transform-origin:50% 58%;will-change:transform,filter;animation:none!important;background:linear-gradient(180deg,#35B8A8 0%,#16817A 52%,#0A4E4B 100%)!important;box-shadow:0 3px 0 #063734,inset 0 2px 0 rgba(255,255,255,.38)!important;}',
   'html body #arcadePlay #rushComboBadge.v96-rushcombo::before{content:"";position:absolute;left:7px;top:5px;width:15px;height:7px;border-radius:50%;background:rgba(255,255,255,.78);transform:rotate(-28deg);pointer-events:none;}',
   'html body #arcadePlay #rushComboBadge.v96-rushcombo::after{content:"";position:absolute;right:-8px;top:-10px;width:18px;height:18px;background:radial-gradient(circle at 50% 50%,#FFFBE0 0 22%,#FFD23A 48%,rgba(255,180,30,0) 72%);clip-path:polygon(50% 0%,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0% 50%,40% 40%);opacity:0;transform:scale(.6);pointer-events:none;}',
   'html body #arcadePlay #rushComboBadge.v96-rushcombo b{position:relative;z-index:2;font-family:"Lilita One","Jalnan","여기어때 잘난체",sans-serif!important;font-size:29px!important;line-height:1!important;font-weight:900!important;color:#fff!important;-webkit-text-stroke:3px #14181c!important;paint-order:stroke fill!important;text-shadow:0 2px 0 #14181c,0 3px 2px rgba(12,14,18,.5)!important;}',
@@ -447,7 +464,7 @@ const RUSH_BOSS_DODGE_COINS = 20;
    · 무기 게이트는 랜덤 교체가 아니라 '다음 티어 진화' — 통과 순간 V134W 3D GLB·발사체·사운드·이펙트가 한 번에 바뀐다
    · cdMul = 연사 배율(클수록 빠름) · glb/cat = assets/models/weapons/ 기존 60종 GLB 재사용 · art = 3D→2D 128 PNG 아이콘 */
 const RUSH_WEAPONS = {
-  dagger:    { ko: '낡은 단검',     tier: 1, col: 0x9fe8ff, hi: 0xffffff, rim: 0x0b4a8a, kind: 'dagger',        spd: 40,  cdMul: 0.58, dmg: 0.5, hitR: 0.50, pellets: 1, spread: 0, life: 1.6,  trail: 0.30, kbK: 0.8, pierce: 0,  art: 'assets/icons/weapons3d/128/rogue_w0.png',       glb: 'kaykit_weapon_bits/dagger_a.glb',        cat: '단검',   icon: 'rogue_w0',       tierCol: '#8fdcff' },
+  dagger:    { ko: '낡은 단검',     tier: 1, col: 0x5fe0ff, hi: 0xffffff, rim: 0x2fb8ff, kind: 'dagger',        spd: 40,  cdMul: 0.58, dmg: 0.5, hitR: 0.50, pellets: 1, spread: 0, life: 1.6,  trail: 0.30, kbK: 0.8, pierce: 0,  art: 'assets/icons/weapons3d/128/rogue_w0.png',       glb: 'kaykit_weapon_bits/dagger_a.glb',        cat: '단검',   icon: 'rogue_w0',       tierCol: '#8fdcff' },
   twin:      { ko: '쌍검',          tier: 2, col: 0x7fd0ff, hi: 0xffffff, rim: 0x0d2f6a, kind: 'twin',          spd: 52,  cdMul: 0.72, dmg: 1.0, hitR: 0.56, pellets: 1, spread: 0, life: 1.5,  trail: 0.40, kbK: 1.0, pierce: 1,  art: 'assets/icons/weapons3d/128/rogue_w2.png',       glb: 'kaykit_weapon_bits/sword_c.glb',         glbL: 'kaykit_weapon_bits/dagger_b.glb', cat: '검', catL: '단검', icon: 'rogue_w2', tierCol: '#4fb6ff' },
   flame:     { ko: '화염 대검',     tier: 3, col: 0xff7a2a, hi: 0xfff0b0, rim: 0x7a1c00, kind: 'flamecrescent', spd: 56,  cdMul: 0.66, dmg: 1.8, hitR: 0.95, pellets: 1, spread: 0, life: 1.25, trail: 0.75, kbK: 1.3, pierce: 3, splash: 2.4, burn: 3.0, burnDps: 0.3, art: 'assets/icons/weapons3d/128/blackknight_w0.png', glb: 'medieval_weapons_pack/Sword_Big.glb',    cat: '검',     glow: 0xff5a10, icon: 'blackknight_w0', tierCol: '#ff8a3c' },
   thunder:   { ko: '번개 포격',     tier: 4, col: 0xffe84a, hi: 0xffffff, rim: 0x6e5400, kind: 'thunder',       spd: 80,  cdMul: 0.95, dmg: 2.6, hitR: 0.60, pellets: 1, spread: 0, life: 1.1,  trail: 0.80, kbK: 0.9, pierce: 2, chain: 3, chainR: 4.2, boltEvery: 4, art: 'assets/icons/weapons3d/128/mage_w0.png', glb: 'kaykit_weapon_bits/staff_a.glb',         cat: '지팡이', glow: 0xffe84a, icon: 'mage_w0',        tierCol: '#ffe84a' },
@@ -746,7 +763,8 @@ function rushApplyWeaponLook(){
    · 모드: model = 실제 GLB 메시 InstancedMesh 배치 + 리본 꼬리(+화염 아크 리본) · lightning = 24fps 프랙탈 번개 스트립 · beam = 3겹 볼륨 레이저
    · 평면 링(링 지오메트리 · fx.ring 원형 충격파)은 전부 3D 아크 리본 방사 + 사면체 파편(shockwave)으로 라우팅 → 전투 평면 링 0 */
 const RUSH_V144_KIND_MODE = {
-  dagger: { mode: 'model', key: 'dagger' },
+  /* v160(44168): 낡은 단검 탄환 = 거대 GLB 모델이 바닥에 묻히던 흰 삼각형 → 발광 3D 단검 인스턴스(청록 코어·발광 림·예광탄 트레일·헤일로)로 전환 */
+  dagger: { mode: 'inst', key: null },
   twin: { mode: 'model', key: 'twin' },
   flamecrescent: { mode: 'model', key: 'flame' },
   thunder: { mode: 'lightning', key: 'thunder' },
@@ -763,7 +781,7 @@ function rush144VisualOf(b){
   if (b.vmode) return b.vmode === 'inst' ? null : { mode: b.vmode, key: b.vkey || 'dagger' };
   const k = b.kind || 'orb';
   if (k === 'odray') return null;
-  const m = RUSH_V144_KIND_MODE[k]; if (m) return m;
+  const m = RUSH_V144_KIND_MODE[k]; if (m) return m.mode === 'inst' ? null : m;
   if (RUSH_V144_KIT_MODE[k]) return RUSH_V144_KIT_MODE[k];
   return null;
 }
@@ -1021,7 +1039,7 @@ function rushFirepowerH(R){
     const vis = (R && R.weapon) ? (RUSH_WEAPONS[R.weapon] || RUSH_BVIS._default) : RUSH_BVIS._default;
     const _sp = rushVolleySpec(R, vis, true);
     const eff = (vis.pierce ? 1 + Math.min(2, vis.pierce) * 0.14 : 1) + (vis.splash ? 0.4 : 0) + (vis.chain ? 0.35 : 0);
-    const h = _sp.streams * (vis.dmg || 1) * (1 + _sp.extra * 0.14) * eff / Math.max(0.02, _sp.fireCd);
+    const h = _sp.streams * (vis.dmg || 1) * _sp.extraDmg * eff / Math.max(0.02, _sp.fireCd);
     return Math.max(0.1, h / 2.5); /* 기준 = 1스테이지 Lv.1 낡은 단검 1명 (0.5피해 ÷ 0.2s) → ×1.0 */
   } catch (e) { return 1; }
 }
@@ -1363,7 +1381,7 @@ function spawnWaveEvent(it){
       if (openIdx[c]) continue;
       const x = -4.0 + c * 1.6;
       const e = rushSpawnEnemy(((c + r) % 4 === 0) ? 'scout' : 'grunt', RUSH_SPAWN_Z + 8 - r * 3.4, x);
-      if (e) { e.waveId = waveId; e.waveRow = r; live++; }
+      if (e) { e.waveId = waveId; e.waveRow = r; e.maxHp = Math.max(1, Math.round(e.maxHp * 0.55)); e.hp = e.maxHp; live++; } /* v160: 웨이브는 2.5초 제한 — 기준 HP 55%로 보정 */
     }
     wave.rows.push({ r: r, live: live, startT: null, resolved: false });
   }
@@ -1418,6 +1436,16 @@ function spawnRushEvent(it){
   else if (it.kind === 'bonuswall') spawnBonusWall(it);
 }
 
+/* v160(44202): LAST WAR 장벽 해방 ATK +150% · 영구 공격력 강화(atkK·atkMult)를 실제 화력에 반영 — 적·통·보스 HP가 실전 DPS를 따라간다 */
+function rushLiveAtkBoost(){
+  try {
+    const LW = (typeof window !== 'undefined' && window.LastWar) || (D && D.LASTWAR) || null;
+    const s = LW && LW.snapshot ? LW.snapshot() : null;
+    if (!s || s.on === false) return 1;
+    const a = (+s.atkK || 1) * (+s.atkMult || 1);
+    return Math.max(1, Math.min(24, a));
+  } catch (e) { return 1; }
+}
 /* v51(기준표 §7-C): 예상 분대 DPS — 보스 HP = 이 DPS × 12~18초 자동 산출 */
 function rushSquadDps(R){
   try {
@@ -1428,7 +1456,7 @@ function rushSquadDps(R){
     const _sp = rushVolleySpec(R, vis, true);
     const streams = _sp.streams, extra = _sp.extra, fireCd = _sp.fireCd;
     const per = vis.pellets || 1;
-    const dmgK = (1 + ((R.lv || 1) - 1) * 0.05) * (1 + (R.wLv || 0) * 0.12) * (1 + extra * 0.14);
+    const dmgK = (1 + ((R.lv || 1) - 1) * 0.05) * (1 + (R.wLv || 0) * 0.12) * _sp.extraDmg; /* v160: 소프트캡 반영 extraDmg 사용 */
     let dps = streams * per * (vis.dmg || 1) * dmgK / Math.max(0.02, fireCd);
     /* v143 — 진화 티어별 실효 DPS 보정 (화상·광역·연쇄·관통) */
     if (R.weapon === 'dagger') dps *= 0.9;
@@ -1436,6 +1464,7 @@ function rushSquadDps(R){
     else if (R.weapon === 'flame') dps *= 1.32;
     else if (R.weapon === 'thunder') dps *= 1.28;
     else if (R.weapon === 'laserbeam') dps *= 1.18;
+    dps *= rushLiveAtkBoost(); /* v160: LAST WAR 공격력 배율(장벽 해방 ATK +150% · 영구 강화)까지 포함한 실제 화력 — 적·통·보스 HP 산출 공용 */
     return Math.max(8, Math.round(dps));
   } catch (e) { return 24; }
 }
@@ -1446,7 +1475,7 @@ function rushSquadDps(R){
 const RUSH_BVIS = { _default: { kind: 'orb', col: 0x4dffcf, hi: 0xffffff, rim: 0x075247, spd: 38, cdMul: 0.60, dmg: 1.0, hitR: 0.72, trail: 0.36 } }; /* v84(#54541): Lv.1 기본 단발 · v120(#59502): 하늘파랑 → 밝은 민트/화이트 에너지 볼트 */
 const RUSH_BULLET_KINDS = ['orb', 'axe', 'crescent', 'rocket', 'needle', 'arrow', 'star', 'pellet', 'beam', 'shard', 'bolt', 'odray', 'dagger', 'twin', 'flamecrescent', 'thunder', 'laserbeam']; /* v143: 진화 무기 5종 발사체 추가 */ /* v84: 빙결 창·번개 사슬 추가 · v100(#55738): odray = OVERDRIVE 슬림 발광 빔 */
 /* v120(#59502): 탄환 공용 발광 헤일로(빌보드) — 종류별 광휘 지름(m)과 앞쪽 오프셋(긴 빔은 머리 쪽에 붙임) */
-const RUSH_BULLET_HALO = { orb: 1.05, needle: 0.95, pellet: 0.62, crescent: 1.45, rocket: 1.35, shard: 1.0, bolt: 1.15, axe: 1.35, beam: 1.55, star: 0.85, arrow: 0.95, odray: 1.5, dagger: 0.85, twin: 1.2, flamecrescent: 1.6, thunder: 1.15, laserbeam: 1.55 };
+const RUSH_BULLET_HALO = { orb: 1.05, needle: 0.95, pellet: 0.62, crescent: 1.45, rocket: 1.35, shard: 1.0, bolt: 1.15, axe: 1.35, beam: 1.55, star: 0.85, arrow: 0.95, odray: 1.5, dagger: 1.3, twin: 1.2, flamecrescent: 1.6, thunder: 1.15, laserbeam: 1.55 };
 const RUSH_BULLET_HALO_Z = { beam: -1.35, laserbeam: -1.55 };
 /* v120(#59502): 지오메트리 병합(비인덱스 position/normal/uv) — 연사 '골드 이중 볼트' 지오메트리용 */
 function rushMergeGeos(list){
@@ -1709,7 +1738,9 @@ function rushGateLayout(g){
    · evolve: 파랑 다음 티어 진화(Lv↑) vs 빨강 +5 분대 — 첫 게이트(gi<=2)는 무조건 통과되도록 파랑이 넓다
    · choice: 안전한 파랑 두 장(+2/+3·×2) · grow: 성장형 벽 vs 빨강 함정 */
 function rushGateObjs(it, R, rng, stage){
-  const mkGood = () => rng() < 0.5 ? { kind: 'add', val: 2 + Math.floor(rng() * (3 + stage * 0.3)) } : { kind: 'mul', val: stage >= 8 && rng() < 0.35 ? 3 : 2 };
+  /* v160(44202): ×배율 게이트 희소화 — 초반 46% → 3~5스테이지 36% → 6+ 26% · ×3 는 22%(기존 35%) */
+  const mulP = stage >= 6 ? 0.26 : stage >= 3 ? 0.36 : 0.46;
+  const mkGood = () => rng() < mulP ? { kind: 'mul', val: stage >= 8 && rng() < 0.22 ? 3 : 2 } : { kind: 'add', val: 2 + Math.floor(rng() * (3 + stage * 0.3)) };
   const mkBad = () => rng() < 0.5 ? { kind: 'sub', val: 1 + Math.floor(rng() * (2 + stage * 0.15)) } : { kind: 'div', val: 2 };
   const mkEvolve = () => {
     const cur = (R && R.wTier) || 1; const key = (R && R.weapon) || 'dagger';
@@ -2011,7 +2042,7 @@ function spawnBarrelRow(it){
   const gapB = n === 3 ? 0.42 : 0.52;
   const rowW = n * lenB + (n - 1) * gapB;
   const dart = rushSquadDps(R);
-  const lowCap = 22 + (stage - 1) * 5, highCap = 90 + (stage - 1) * 18;
+  const lowCap = Math.max(24, Math.round(dart * 2.2)), highCap = Math.max(60, Math.round(dart * 7.3)); /* v160: 고정 캡(22/90+) → 실전 DPS 비례 — 낮은 통 1.4~2.6초 · 대박 통 5.5~9.5초 유지 */
   let tiers = [];
   if (first) tiers = [0, 0];
   else if (n === 2) tiers = rng() < 0.5 ? [0, 1] : [1, 0]; /* 낮은 HP 빠른 보상 vs 높은 HP 대박 통 동시 선택 */
@@ -2566,7 +2597,14 @@ function buildRushScene(){
       star: { core: new THREE.IcosahedronGeometry(0.14, 0), rim: new THREE.IcosahedronGeometry(0.215, 0), tail: mkTail(0.115, 1.55) },
       arrow: { core: mkDiamond(0.24, 0.92), rim: mkRimmed(0.36, 0.88, -0.025, mkDiamond), tail: mkTail(0.11, 1.95) },
       /* v143 — 진화 무기 발사체 5종: 단검 투척 · 교차 쌍검 · 화염 대검 참격 · 번개 사슬 · 관통 레이저 빔 */
-      dagger: { core: mkDiamond(0.20, 0.86), rim: mkRimmed(0.31, 0.82, -0.025, mkDiamond), tail: mkTail(0.10, 1.70) },
+      dagger: (function(){
+        /* v160(44168): 바닥에 묻히던 흰 삼각형 조각 → 3D 발광 단검(검신+가드+그립 병합) + 청록 외곽 발광 림 + 정상 블렌딩 예광탄 테일 */
+        return { core: mkRushSwordGeo(0.92, 0), rim: mkRushSwordGeo(1.16, -0.035), tail: mkTail(0.20, 2.65), mats: {
+          core: new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x0f7fd8, emissiveIntensity: 0.95, toneMapped: false }),
+          rim: new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: 0.92, depthWrite: false, blending: THREE.AdditiveBlending }),
+          tail: new THREE.MeshBasicMaterial({ color: 0xffffff, map: _bTailTex, transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })
+        } };
+      })(),
       twin: (function(){ const blade = (k) => { const a = mkRushSwordGeo(k, 0); a.rotateZ(0.40); const b = mkRushSwordGeo(k, 0); b.rotateZ(-0.40); const m = rushMergeGeos([a, b]); try { a.dispose(); b.dispose(); } catch (e) {} return m; };
         return { core: blade(0.56), rim: blade(0.70), tail: mkTail(0.16, 1.90), mats: {
           core: new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x1e66c8, emissiveIntensity: 0.55, toneMapped: false }),
@@ -2976,6 +3014,7 @@ function updateRushInstances(dt){
       else if (kind === 'bolt' || kind === 'thunder') { e4.set(0, 0, Math.sin(t * 10 + i) * 0.16); q4.setFromEuler(e4); s4.set(1, 1, 1); }
       else if (kind === 'twin' || kind === 'flamecrescent') { e4.set(Math.sin(t * 2.4 + i * 0.7) * 0.18, Math.sin(t * 1.9 + i * 1.3) * 0.1, t * 15 + i * 1.9); q4.setFromEuler(e4); const wv = 1 + 0.06 * Math.sin(t * 14 + i); s4.set(wv, wv, wv); }
       else if (kind === 'laserbeam') { q4.identity(); const lp = 1 + 0.08 * Math.sin(t * 34 + i * 1.7); s4.set(lp, lp, 1); }
+      else if (kind === 'dagger') { e4.set(Math.sin(t * 2.8 + i * 0.7) * 0.16, 0, t * 20 + i * 1.9); q4.setFromEuler(e4); const dwv = 1 + 0.05 * Math.sin(t * 16 + i); s4.set(dwv, dwv, dwv); } /* v160: 발광 3D 단검 롤 회전 */
       else if (kind === 'star') { e4.set(0, 0, t * 5 + i); q4.setFromEuler(e4); s4.set(1, 1, 1); }
       else if (kind === 'odray') { q4.identity(); const op = 1 + 0.1 * Math.sin(t * 26 + i * 1.3); s4.set(1, 1, op); }
       else { q4.identity(); s4.set(1, 1, 1); }
@@ -3150,8 +3189,11 @@ function rushSpawnEnemy(role, z, x, opt){
   const cfg = R.cfg; const prog = R.progress || 0;
   const e = R.enemies.find(q => !q.alive) || (R.enemies.length < R.enemyCap ? (R.enemies.push({ alive: true }) && R.enemies[R.enemies.length - 1]) : null);
   if (!e) { ep.active = false; ep.group.visible = false; return null; }
-  const _squadHpK = 1 + Math.min(0.45, Math.max(0, (R.squadN || 1) - 1) * 0.006); /* v135: 분대가 커진 만큼 적 체력도 쫄깃하게(최대 +45%) */
-  const hpScale = (cfg.enemyHp || 1) * (0.62 + 0.66 * prog) * 1.18 * _squadHpK; /* v98(#55525): 1명 시작 — 초반 적 HP 완화(후반은 동일 1.28) */
+  /* v160(44202): 후반 HP 스케일링 — 적 체력을 '현재 실전 분대 DPS × 역할별 처치 시간'에 묶어 화력 성장과 무관하게 항상 0.2~1.2초 긴장감 유지.
+     기존 하드캡(grunt 30 · brute 70)은 화력 ×300에서 적이 스폰 전에 녹는 원인이었다. */
+  const _hpDps = rushSquadDps(R);
+  const _hpProg = 0.78 + 0.44 * prog;
+  const _hpBase = Math.max(1, _hpDps * _hpProg);
   const isB = role === 'brute';
   e.alive = true; e.x = x != null ? x : rnd(-4.2, 4.2); e.z = z; e.role = role; e.ep = ep; e.ph = rnd(0, 6); e.hitT = 0; e.kb = 0; e.chargeT = 0; e.charged = false; e.elite = false;
   /* v100(#55629·#55693): 거대 보스 생존 중에는 보스 몸통 뒤에 가려지는 중앙 대신 좌우 플랭크(|x-B.x| ≥ 2.45m)로 분산 */
@@ -3161,18 +3203,19 @@ function rushSpawnEnemy(role, z, x, opt){
     if (Math.abs(e.x - R.boss.x) < 2.3) e.x = clamp(R.boss.x - _sd * rnd(2.45, 3.4), -4.35, 4.35);
   }
   e.shotCd = 99; e.role = role; e.burnT = 0; e.burnDmg = 0; e.burnTick = 0.5; e.waveId = 0; e.waveRow = -1;
+  const _ehpK = cfg.enemyHp || 1;
   if (isB) {
-    e.maxHp = Math.max(4, Math.round(Math.min(70, (8 + R.stage * 0.6) * hpScale)));
+    e.maxHp = Math.max(4, Math.round(_hpBase * 1.15 * _ehpK));
     e.spd = rnd(1.3, 1.7) + R.stage * 0.01; e.steal = 2.5; /* v117: 2.5×9% ≈ 22.5% */
-    if (opt.elite || Math.random() < Math.min(0.3, 0.1 + R.stage * 0.01)) { e.elite = true; e.maxHp = Math.round(Math.min(110, e.maxHp * 1.8)); e.steal = 3.5; } /* v117: 정예 ≈ 31.5% */
+    if (opt.elite || Math.random() < Math.min(0.3, 0.1 + R.stage * 0.01)) { e.elite = true; e.maxHp = Math.round(e.maxHp * 1.8); e.steal = 3.5; } /* v117: 정예 ≈ 31.5% */
   } else if (role === 'scout') {
-    e.maxHp = Math.max(1, Math.round(Math.min(16, (1.0 + R.stage * 0.09) * hpScale)));
+    e.maxHp = Math.max(1, Math.round(_hpBase * 0.16 * _ehpK));
     e.spd = rnd(3.35, 4.15) + R.stage * 0.03; e.steal = 1;
   } else if (role === 'caster') {
-    e.maxHp = Math.max(2, Math.round(Math.min(28, (2.4 + R.stage * 0.18) * hpScale)));
+    e.maxHp = Math.max(2, Math.round(_hpBase * 0.42 * _ehpK));
     e.spd = rnd(1.05, 1.35); e.steal = 2; e.shotCd = R.stage <= 1 ? rnd(2.0, 3.2) : R.stage === 2 ? rnd(1.5, 2.6) : rnd(1.05, 2.1); /* v79(#54052·43451): S.1 초반 첫 발사 완화 */
   } else {
-    e.maxHp = Math.max(1, Math.round(Math.min(30, (1.7 + R.stage * 0.15) * hpScale)));
+    e.maxHp = Math.max(1, Math.round(_hpBase * 0.30 * _ehpK));
     e.spd = rnd(2.05, 2.85) + R.stage * 0.02; e.steal = 1;
   }
   e.hp = e.maxHp;
@@ -3686,7 +3729,8 @@ function updateRush(dt, input){
       } else if (h.kind === 'barrel') { if (Math.abs(R.squadX - h.x) < 0.78) { h.passed = true; explodeBarrel(h); } }
       else if (h.kind === 'oak') { if (Math.abs(R.squadX - h.x) < h.halfLen + 0.06) { h.passed = true; shatterOak(h, false); } } /* v99(#55578): 못 깬 통에 부딫히면 보상 없이 깨짐 */
     }
-    if (h.z > 8) { disposeHazard(h); R.hazards.splice(i, 1); }
+    /* v160(44168): 지나간 오크통은 분대 뒤(z>1.1)에서 즉시 걷어 — 카메라 앞 우하단에 반투명 기사 원형 아이콘(+2) 잔상이 남지 않는다 */
+    if (h.z > (h.kind === 'oak' ? 1.1 : 8)) { disposeHazard(h); R.hazards.splice(i, 1); }
   }
   // 연쇄 폭발 예약
   if (R.chain && R.chain.length) for (let i = R.chain.length - 1; i >= 0; i--) { const c = R.chain[i]; c.t -= dt; if (c.t <= 0) { R.chain.splice(i, 1); if (c.h && c.h.alive) { if (c.h.bomb) detonateBombBarrel(c.h); else explodeBarrel(c.h); } } }
@@ -7320,6 +7364,14 @@ W.arcadeDebug = {
   },
   /* v111(#43659): POP 별 가림·콤보 리뉴얼·분대 시각 캡 — 순수 로직 유닛 테스트 훅 */
   /* v127: 팡팡 러시!·몬스터 웨이브! 최종 손맛·밸런스 — 순수 훅 */
+  /* v160(44202 감사) — 분대·화력 소프트캡 검증 훅 */
+  v160: {
+    squadSoft: RUSH_SQUAD_SOFT, squadSoftFull: RUSH_SQUAD_SOFT_FULL, squadSoftMinK: RUSH_SQUAD_SOFT_MIN_K,
+    fireCdFloor: RUSH_FIRE_CD_FLOOR, extraSoft: RUSH_EXTRA_SOFT, extraSoftK: RUSH_EXTRA_SOFT_K,
+    softExtra: rushSoftExtra, squadGainK: rushSquadGainK, liveAtkBoost: rushLiveAtkBoost,
+    dps: rushSquadDps, firepower: rushFirepowerH,
+    enemyDps(){ const R = AR.rush; return R ? rushSquadDps(R) : null; }
+  },
   v127: {
     squadCap: RUSH_SQUAD_CAP, visCap: RUSH_SQUAD_VIS_CAP, ratePulseDur: RUSH_RATE_PULSE_DUR, ratePulseKConst: RUSH_RATE_PULSE_K,
     gateApply: rushGateApplySquad, volleySpec: rushVolleySpec, ratePulseK: rushRatePulseK, dps: rushSquadDps,

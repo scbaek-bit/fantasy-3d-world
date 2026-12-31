@@ -164,7 +164,9 @@ console.log('=== [2] 러시 — 분대 게이트 연산 · RUSH_SQUAD_CAP(140) �
   let r = v.gateApply(7, 'mul', 2, 0, false);
   ok(r.before === 7 && r.after === 14 && r.capped === false, '×2 게이트 7 → 14', r);
   r = v.gateApply(100, 'mul', 2, 0, false);
-  ok(r.raw === 200 && r.after === 140 && r.capped === true, '×2 캡 초과 100 → raw 200 · after 140 · capped', r);
+  ok(r.raw === 125 && r.after === 125 && r.capped === false, 'v160 분대 ×배율 소프트캡: 100 ×2 → 125 (×가산분 25%만)', r);
+  r = v.gateApply(130, 'mul', 2, 0, false);
+  ok(r.raw === 163 && r.after === 140 && r.capped === true, '소프트캡 130 ×2 → raw 163 · after 140 · capped', r);
   r = v.gateApply(138, 'add', 5, 0, false);
   ok(r.raw === 143 && r.after === 140 && r.capped === true, '+5 캡 초과 138 → 140 capped', r);
   r = v.gateApply(140, 'mul', 3, 0, false);
@@ -253,9 +255,9 @@ console.log('=== [3] 러시 실전 — +/× 게이트 통과: 분대·펄스·�
   ok(R.squadN === 19, '+5 게이트 통과: 14 → 19', R.squadN);
   ok(R.rushRateT > 0.55 && R.rushRateT <= 0.66, '+게이트 연사 펄스 0.66초(1.1×0.6)', +R.rushRateT.toFixed(3));
   ok(/\+5!.*14 → 19/.test(W.arcadeHud().floats.map(f => f.text).join('|')), '+게이트 토스트 "14 → 19"', W.arcadeHud().floats.map(f => f.text));
-  /* 캡: 100 → ×2 = 140 + MAX! */
-  p = passGate('mul', 2, 100);
-  ok(R.squadN === 140 && R.bestSquad >= 140, '캡 초과 ×2: 100 → 140 (RUSH_SQUAD_CAP)', R.squadN);
+  /* 캡: 130 → ×2 = 소프트캡 163 → 140 + MAX! (v160: 100 ×2 는 125 로 소프트캡) */
+  p = passGate('mul', 2, 130);
+  ok(R.squadN === 140 && R.bestSquad >= 140, '캡 초과 ×2: 130 → 140 (RUSH_SQUAD_CAP)', R.squadN);
   ok(/MAX!/.test(W.arcadeHud().floats.map(f => f.text).join('|')), '캡 도달 토스트에 MAX! 표기', W.arcadeHud().floats.map(f => f.text));
   DBG.rushStep(2, 0.016, 0);
   ok(R.squadN === 140 && DBG.v127.eliteCount(R.squadN) === 14 && R._squadDrawn === 28, '140명 유지 · 정예 황금 14명 · 쫄병 28명 표시', R.squadN + '/' + DBG.v127.eliteCount(R.squadN) + '/' + R._squadDrawn);

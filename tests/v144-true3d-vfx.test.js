@@ -298,8 +298,9 @@ function makeEnv(seed) {
   ok('러시 시작 → v144Ready true · 정예 8종 템플릿 = 손에 든 3D 무기(held)', R.v144Ready === true && V.templates.axe && DBG.v144.src().axe === 'held:axe' && DBG.v144.src().rapid === 'held:rapid' && DBG.v144.src().laser === 'held:laser' && Object.keys(V.templates).length >= 8, DBG.v144.src());
   ok('러시 씬: RingGeometry 0 (전부 3D Torus/아크로 교체)', (() => { let n = 0; R.scene.traverse(o => { if (o.geometry && o.geometry.type === 'RingGeometry') n++; }); return n === 0; })());
 
-  /* tiers: 각 무기로 한 번 쏘고 → 살아있는 탄의 vmode/vkey · 배치 활성 상태 확인 */
-  const tierExpect = { dagger: { mode: 'model', key: 'dagger' }, twin: { mode: 'model', key: 'twin' }, flame: { mode: 'model', key: 'flame' }, thunder: { mode: 'lightning', key: 'thunder' }, laserbeam: { mode: 'beam', key: 'laserbeam' } };
+  /* tiers: 각 무기로 한 번 쏘고 → 살아있는 탄의 vmode/vkey · 배치 활성 상태 확인
+     v160(44168): dagger 는 GLB 모델 흰 삼각형 → 발광 3D 단검 인스턴스 레이어(inst)로 전환 */
+  const tierExpect = { dagger: { mode: 'inst', key: null }, twin: { mode: 'model', key: 'twin' }, flame: { mode: 'model', key: 'flame' }, thunder: { mode: 'lightning', key: 'thunder' }, laserbeam: { mode: 'beam', key: 'laserbeam' } };
   for (const wid of ['dagger', 'twin', 'flame', 'thunder', 'laserbeam']) {
     DBG.v143.clearEvents(); DBG.rushClearGates(); DBG.rushClearHazards(); DBG.rushClearEnemies();
     DBG.rushSetSquad(4); DBG.rushSetWeapon(wid); R.odT = 0; R.rushRateT = 0; R.evoBoostShots = 0; R.roc = 0; R.fireCd = 0;
@@ -308,6 +309,12 @@ function makeEnv(seed) {
     const alive = R.bullets.filter(b => b.alive);
     const ex = tierExpect[wid];
     const vis = alive.map(b => DBG.v144.visualOf(b));
+    if (ex.mode === 'inst') {
+      /* v160: dagger — 발광 3D 단검 인스턴스 레이어가 그리고, v144 모델 배치는 비활성(중복 0) */
+      const lay = R.bulletLayers.dagger;
+      ok('Lv dagger → v160 발광 3D 단검 인스턴스 레이어(core count ' + (lay && lay.core.count) + ') · v144 모델 시각 0', alive.length >= 1 && alive.every(b => b.kind === 'dagger') && vis.every(v => !v) && lay && lay.core.count >= 1 && lay.tail.count >= 1, { alive: alive.length, core: lay && lay.core.count });
+      continue;
+    }
     const match = alive.length >= 1 && vis.every(v => v && v.mode === ex.mode && v.key === ex.key);
     const batch = DBG.v144.batch(ex.key);
     ok('Lv ' + wid + ' → 1:1 ' + ex.mode + ':' + ex.key + ' 배치 활성(count ' + (batch && batch.count) + ')', match && batch && batch.mode === ex.mode && batch.count >= 1, batch && { mode: batch.mode, count: batch.count, layers: batch.layers, geom: batch.geom.slice(0, 5), roles: batch.roles.slice(0, 5) });
@@ -337,9 +344,11 @@ function makeEnv(seed) {
     for (const k of ['rapid', 'shotgun', 'holy', 'fire', 'ice', 'lightning', 'axe', 'laser']) {
       const g = V2.createSpinningWeaponProj(k); if (!g || !g.userData.isV144WeaponProj || g.userData.key !== k) okk = false;
     }
-    for (const k of ['dagger', 'twin', 'flamecrescent', 'thunder', 'laserbeam', 'axe', 'bolt', 'rocket', 'beam', 'shard', 'needle', 'pellet', 'arrow', 'star', 'orb']) {
+    for (const k of ['twin', 'flamecrescent', 'thunder', 'laserbeam', 'axe', 'bolt', 'rocket', 'beam', 'shard', 'needle', 'pellet', 'arrow', 'star', 'orb']) {
       const v = DBG.v144.visualOf({ kind: k }); if (!v || !v.mode || !v.key) okk = false;
     }
+    /* v160: dagger 는 inst(발광 3D 단검 인스턴스 레이어) — v144 모델 키 없음이 정상 */
+    if (DBG.v144.visualOf({ kind: 'dagger' }) !== null) okk = false;
     return okk;
   })());
   ok('odray(OVERDRIVE) 는 기존 슬림 발광 빔(inst) 유지', (() => { const v = DBG.v144.visForStream(0, 'dagger', true); return v.mode === 'inst'; })());
