@@ -552,14 +552,17 @@ function tkCanvasH(){
   return Math.max(560, Math.round(420 * sh / sw));
 }
 function tkMeasure(G, H){
-  /* v67(#52419): 캔버스·←/▾ 버튼의 실제 CSS 위치 — 레이아웃이 바뀌면(첫 페인트·전환·리사이즈) tkXf 가 다시 계산하도록 서명으로 돌려준다 */
-  let sc = 0.866, cvTop = TK_CV_TOP, btnBot = TK_BTN_BOT;
-  try { const cr = G.cv.getBoundingClientRect(); if (cr.height > 20) { sc = cr.height / H; cvTop = cr.top; } } catch (e) {}
+  /* v67(#52419): 캔버스·←/▾ 버튼의 실제 CSS 위치 — 레이아웃이 바뀌면(첫 페인트·전환·리사이즈) tkXf 가 다시 계산하도록 서명으로 돌려준다
+     v155: 가로모드(1열 그리드)처럼 캔버스가 ←/▾ 버튼과 가로로 겹치지 않으면 그 버튼 높이를 topSafe 에 반영하지 않는다
+     — 보드가 버튼과 실제로 가로로 겹칠 때(세로 모드·좁은 캔버스)만 btnBot 을 올린다 */
+  let sc = 0.866, cvTop = TK_CV_TOP, btnBot = 0, cr = null;
+  try { cr = G.cv.getBoundingClientRect(); if (cr.height > 20) { sc = cr.height / H; cvTop = cr.top; } } catch (e) {}
   try {
     const qm = document.querySelector('#v59Hud .v59-more'), qb = document.querySelector('#v59Hud .v59-back');
     const rb = qb && qb.getBoundingClientRect(), rm = qm && qm.getBoundingClientRect();
-    if (rb && rb.height > 8) btnBot = Math.max(btnBot, rb.bottom);
-    if (rm && rm.height > 8) btnBot = Math.max(btnBot, rm.bottom);
+    const hits = (r) => !!(r && r.height > 8 && (!cr || cr.width < 20 || (r.right > cr.left + 2 && r.left < cr.right - 2)));
+    if (rb && hits(rb)) btnBot = Math.max(btnBot, rb.bottom);
+    if (rm && hits(rm)) btnBot = Math.max(btnBot, rm.bottom);
   } catch (e) {}
   return { sc: sc, cvTop: cvTop, btnBot: btnBot };
 }

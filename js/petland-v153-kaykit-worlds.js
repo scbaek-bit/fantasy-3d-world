@@ -930,8 +930,11 @@ function hookFieldBuild() {
     var wrapped = function () {
       var r = orig.apply(this, arguments);
       try {
-        var t = currentThemeId;
         var scNow = resolveScene();
+        /* v155: 새로고침 복원 — 부팅 시 첫 buildFieldScene 은 D.load 이후라 저장 테마(worldHub.theme)가 gameTheme() 에 있다.
+           currentThemeId 는 아직 'plaza' 이므로 비어 있으면 gameTheme() 에서 이어받아 3D 테마 월드를 되살린다. */
+        var t = currentThemeId;
+        if (!t || t === 'plaza') t = gameTheme();
         if (t && t !== 'plaza' && (!current || (scNow && current.scene !== scNow))) {
           applyTheme(t, { force: true, source: 'scene-rebuild' });
         }

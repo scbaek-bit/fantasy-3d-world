@@ -49,7 +49,7 @@ var D = root.CPL = root.CPL || {};
 var VERSION = 153;
 var NAME = 'Wardrobe';
 var STYLE_ID = 'v153-wardrobe-css';
-var CSS_HREF = 'style-v153-wardrobe.css?v=154';
+var CSS_HREF = 'style-v153-wardrobe.css?v=155';
 var MODAL_ID = 'v153WardrobeModal';
 var SUBKEY = 'wardrobe';
 var PACK_ID = 'adventurers';
@@ -61,7 +61,8 @@ var SLOT_KO = { weapon: '무기', shield: '방패', accessory: '액세서리' };
 var TABS = [
   { id: 'weapon', label: '무기', emoji: '⚔️' },
   { id: 'shield', label: '방패', emoji: '🛡️' },
-  { id: 'accessory', label: '액세서리', emoji: '🎒' }
+  /* v155: 탭 버튼 라벨은 「장식」(360·390 폭 모두 … 없이 한 줄) — 슬롯 이름(SLOT_KO)은 「액세서리」 그대로 */
+  { id: 'accessory', label: '장식', full: '액세서리', emoji: '🎒' }
 ];
 var TAB_BY_ID = {};
 for (var ti = 0; ti < TABS.length; ti++) TAB_BY_ID[TABS[ti].id] = TABS[ti];

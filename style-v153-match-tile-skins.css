@@ -367,7 +367,7 @@ html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-c
 html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-chip b { color: #5A3818 !important; text-shadow: none !important; }
 html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-center b { color: #4A2A12 !important; text-shadow: 0 1px 0 rgba(255, 248, 234, .85) !important; }
 html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-center b.low { color: #C2413B !important; }
-html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-center span { color: #7A5F42 !important; text-shadow: none !important; }
+html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-center span { color: #5A4326 !important; text-shadow: none !important; } /* v155: 세로 부제도 가로와 같은 #5A4326 로 또렷하게 */
 html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-back,
 html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-more {
   background-color: #FFF8EA !important; background-image: none !important;

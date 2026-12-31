@@ -412,6 +412,32 @@ section('G. 회귀 — 반칸 겹침 레이아웃에서도 모든 단계가 히�
   }
 }
 
+/* =========================================================================================
+   H. v155 병렬 1 — 가로모드 보드 확대 (되먹임 수축 회귀 방지)
+     원인: 가로 2열 그리드 + .v96-stage { margin-inline: auto } → stage 폭이 캔버스 폭에 종속 +
+           tkCanvasH() 가 stage 비율로 논리높이를 키우는 되먹임으로 캔버스 60px · H=2862 수축.
+     수정: 타일 트리오 가로 1열 그리드(전체 폭 stage) + ←/▾ 버튼 가로 비겹침 시 topSafe 미반영.
+   ========================================================================================= */
+section('H. v155 가로모드 보드 확대 — 되먹임 수축 회귀 방지');
+{
+  const landCss = read('style-v152-landscape.css');
+  ok(!/#tileHud \.v96-stage \{[^}]*margin-inline:\s*auto/.test(landCss), 'v155: 가로 타일 트리오 .v96-stage 에 margin-inline:auto 되먹임 제거');
+  ok(/grid-template-columns:\s*minmax\(0, 1fr\) !important;[\s\S]*?grid-template-areas:\s*"stage" !important;/.test(landCss), 'v155: 타일 트리오 가로 1열 그리드(grid-areas "stage") 존재');
+  ok(/\[data-game="tileking"\] #tileHud#tileHud \.v96-foot \{\s*position:\s*absolute !important;/.test(landCss), 'v155: 가로 도구 5버튼은 .v96-foot absolute 좌하단 고정');
+  ok(/const hits = \(r\) => !!\(r && r\.height > 8 && \(!cr \|\| cr\.width < 20 \|\| \(r\.right > cr\.left \+ 2 && r\.left < cr\.right - 2\)\)\);/.test(tkSrc), 'v155: tkMeasure — 캔버스와 가로로 겹치지 않는 ←/▾ 버튼은 topSafe(btnBot) 에 반영 안 함');
+  ok(/let sc = 0\.866, cvTop = TK_CV_TOP, btnBot = 0, cr = null;/.test(tkSrc), 'v155: tkMeasure btnBot 기본값 0 (측정 실패·비겹침 시 topSafe 바닥 70)');
+  /* 실측 지오메트리: 캔버스 276×368(420×560) · 가로 버튼 비겹침(btnBot 0) · cvTop 11 → 보드 약 227px (기존 60px) */
+  const inst = h.start(1); const G = inst.G;
+  G._geom = null; G.H = 560; G._meas = { sc: 368 / 560, cvTop: 11, btnBot: 0 };
+  const xf = T.tkXf();
+  const boardCss = xf.K * 261 * (368 / 560);
+  ok(boardCss >= 210 && boardCss <= 245, 'v155: 844×390 가로 보드 CSS 크기 ' + boardCss.toFixed(1) + 'px (기존 약 60px 대비 약 3.7배)');
+  ok(xf.K >= 1.2 && xf.K <= 1.42 + 1e-9, 'v155: 보드 배율 K=' + xf.K.toFixed(3) + ' (상한 1.42)');
+  ok(xf.boardTop >= 69 && xf.boardTop < 80, 'v155: 보드 상단 논리 y=' + xf.boardTop.toFixed(1) + ' — 타이머·단계 부제(상단 중앙) 아래에서 시작');
+  ok(xf.boardBottom <= xf.ty + xf.Kt * 397 - 5, 'v155: 보드 하단이 임시 5칸 트레이 위에 머문다');
+  ok(Math.abs(xf.ox + xf.K * 261 / 2 - 210) < 1, 'v155: 보드가 캔버스 가로 중앙 (center ' + (xf.ox + xf.K * 261 / 2).toFixed(1) + ')');
+}
+
 /* ---------- 종료 ---------- */
 console.log('\nRESULT PASS ' + pass + ' / FAIL ' + fail);
 if (fail) { console.log('FAILED:\n - ' + fails.join('\n - ')); process.exit(1); }
