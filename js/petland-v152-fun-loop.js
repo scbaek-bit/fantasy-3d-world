@@ -1,4 +1,4 @@
-/* 🎉 v152 병렬 10 — 전 게임 재미 요소: 연속 콤보 피버 팝 · 오늘의 미니 3미션 · 깜짝 보물상자 (window.FunLoop)
+/* 🎉 v152 병렬 10 + v158 병렬 2 — 전 게임 재미 요소: 연속 콤보 피버 팝 · 오늘의 미니 3미션 · 깜짝 보물상자 · 7일 연속 출석 체크 보드 (window.FunLoop)
    ────────────────────────────────────────────────────────────────────────────────────────────
    독립 모듈 — 기존 JS/CSS/index.html 무접촉! (신규 js/petland-v152-fun-loop.js + style-v152-fun-loop.css + tests/v152-fun-loop.test.js)
    저장은 D.game.funLoop 하위 키만 사용한다. SAVE_KEY · SAVE_VERSION 불변(기존 세이브 스키마 무수정).
@@ -25,13 +25,20 @@
         · 미니게임 클리어(minigame 25%) · 보스 처치(boss 35%) · 집 방문 완료(visit 30%) · 야생(wild 20%) 확률 → 언제나 20~35%.
         · 당첨 시 +코인(30~80) 50% / +간식(1~3) 35% / +티켓(1) 15% 랜덤 보상 → D.game 반영 + D.save() + 팝.
         · 2번째 인자 { rng } 로 난수 주입 가능(테스트 결정론).
+   ■ 4) v158 병렬 2 — 7일 연속 출석 체크 보드 (D.game.funLoop.attendance)
+        · 1일 1회 수령 · 1~7일차 코인/간식/진화 사탕(treats) 보상 · 7일차 특별 보상(코인+간식+진화 사탕+황금 진화 사탕 1, 전용 연출).
+        · 같은 날 중복 수령 완벽 차단(reason 'already') · 시계 역행 차단('clock') · 하루 건너뛰면 연속 리셋(1일차부터) · 7일 완주 후 다음 날 새 사이클(1일차).
+        · 값은 D.game.funLoop.attendance = { v, streak, lastClaimDate, totalClaims, cycles, bestStreak } 에만 기록 · _preLoad 보호(_save 가드) 동일.
+        · 미션 카드(#flCard) 안에 '오늘의 미션 | 출석 7일' 2탭 토글 — 기본 탭 '오늘의 미션' 100% 보존, 출석 탭에 4+3 보드.
+        · 보상 수령 시 window.SfxJuice?.uiClick · upgrade 안전 호출(없거나 던져도 성공).
    ■ 표현 규칙 — 평면 라인원/스프라이트 0개(인라인 SVG 원 0 · 캔버스 2D 0), 치비 PNG 아이콘 + 100% 불투명 웜크림(#FFF9EF) · 딥틸(#0F766E/#0B5F59) · 골드(#F2C96B/#F4B63F) 1톤.
 
      공개 API — window.FunLoop (별칭 CPL.FunLoop · CPL.V152FunLoop)
        version · name · STYLE_ID · CSS_HREF · LAYOUT · COMBO_MILESTONES · SURPRISE_CHANCE · REWARD · POP_MS
        defaultFunLoop() · dateStr(ts?) · dayNumber(dateStr) · missionsFor(dateStr) · ensureState(now?) · missionViews(now?) · getMissions(now?) · state()
        recordCombo(n, opts?) · notify(type, n?, meta?, opts?) · report(별칭)
-       claimMission(idOrIndex) · claimNext() · openCard() · closeCard() · toggleCard()
+       claimMission(idOrIndex) · claimNext() · openCard(tab?) · closeCard() · toggleCard() · setTab(tab)
+       ATTENDANCE_CYCLE(7) · ATTENDANCE_DAYS · defaultAttendance() · ensureAttendance(now?) · attendanceState(now?) · attendanceViews(now?) · claimAttendance(now?)
        rollSurpriseBox(source, opts?) · pollWild()
        chipRect(vw, vh, opt?) · popRect(vw, vh, opt?) · cardRect(vw, vh, opt?) · overlapArea(a, b) · resolveTop(o)
        installCss(doc?) · ensureDom() · updateUI() · placeUI() · bindEvents() · showPop(text, kind?, duration?) · hidePop() · tick(now?) · stop() · boot() · hookDataApi()
@@ -76,6 +83,18 @@ var SURPRISE_ALIAS = {
   mob: 'wild', wildkill: 'wild', field: 'wild'
 };
 var REWARD = { coinMin: 30, coinMax: 80, snackMin: 1, snackMax: 3, ticketMin: 1, ticketMax: 1, coinCut: 0.50, snackCut: 0.85 };
+
+/* v158 병렬 2 — 7일 연속 출석 체크 보드. 1일 1회 수령 · 1~7일차 코인/간식/진화 사탕 · 7일차 특별 보상 */
+var ATTENDANCE_CYCLE = 7;
+var ATTENDANCE_DAYS = [
+  { day: 1, coins: 30,  snacks: 1, treats: 0, evoGold: 0, icon: 'coin',       main: '코인 30',  sub: '간식 1',      grand: false, pop: '출석 1일차! 코인 +30' },
+  { day: 2, coins: 45,  snacks: 1, treats: 0, evoGold: 0, icon: 'coin',       main: '코인 45',  sub: '간식 1',      grand: false, pop: '출석 2일차! 코인 +45' },
+  { day: 3, coins: 50,  snacks: 0, treats: 1, evoGold: 0, icon: 'evo_candy',  main: '코인 50',  sub: '사탕 1',      grand: false, pop: '출석 3일차! 코인 +50' },
+  { day: 4, coins: 70,  snacks: 2, treats: 0, evoGold: 0, icon: 'coin',       main: '코인 70',  sub: '간식 2',      grand: false, pop: '출석 4일차! 코인 +70' },
+  { day: 5, coins: 60,  snacks: 0, treats: 2, evoGold: 0, icon: 'evo_candy',  main: '사탕 2',   sub: '코인 60',     grand: false, pop: '출석 5일차! 사탕 +2' },
+  { day: 6, coins: 100, snacks: 0, treats: 2, evoGold: 0, icon: 'evo_candy',  main: '코인 100', sub: '사탕 2',      grand: false, pop: '출석 6일차! 코인 +100' },
+  { day: 7, coins: 150, snacks: 3, treats: 3, evoGold: 1, icon: 'gold_candy', main: '특별 보상', sub: '황금사탕 1', grand: true,  pop: '7일차 특별 보상!' }
+];
 
 /* 오늘의 미니 3미션 — 슬롯(play · cafe · social)별 풀, 날짜로 자동 회전 */
 var MISSION_POOL = {
@@ -141,7 +160,7 @@ function dayNumber(dateStrIn) {
 
 /* ================================================================ 2) 상태 · 미션 정의 */
 function defaultFunLoop() {
-  return { v: 1, date: '', missions: [], bestCombo: 0, claimedTotal: 0, coinsTotal: 0, boxes: 0 };
+  return { v: 1, date: '', missions: [], bestCombo: 0, claimedTotal: 0, coinsTotal: 0, boxes: 0, attendance: defaultAttendance() };
 }
 
 function rewardLabel(r) {
@@ -149,7 +168,48 @@ function rewardLabel(r) {
   var parts = [];
   if (r.coins) parts.push('코인 +' + r.coins);
   if (r.snacks) parts.push('간식 +' + r.snacks);
+  if (r.treats) parts.push('진화 사탕 +' + r.treats);
+  if (r.evoGold) parts.push('황금 진화 사탕 +' + r.evoGold);
   return parts.join(' · ');
+}
+(function () { for (var i = 0; i < ATTENDANCE_DAYS.length; i++) ATTENDANCE_DAYS[i].label = rewardLabel(ATTENDANCE_DAYS[i]); })();
+
+/* 7일 출석 상태 기본값 · 정규화 (D.game.funLoop.attendance 하위 키만) */
+function defaultAttendance() {
+  return { v: 1, streak: 0, lastClaimDate: '', totalClaims: 0, cycles: 0, bestStreak: 0 };
+}
+function _isDateStr(v) { return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && dayNumber(v) > 0; }
+function _intIn(v, lo, hi, d) {
+  var n = Math.floor(_num(v, d));
+  if (!isFinite(n)) n = d;
+  if (n < lo) n = lo;
+  if (hi != null && n > hi) n = hi;
+  return n;
+}
+/* 날짜 전환 동기화 — 하루 건너뛰면 연속 리셋 · 7일 완주 후 다음 날 새 사이클 · 시계 역행은 무변화(수령 차단) */
+function syncAttendance(s, today) {
+  var a = s.attendance, changed = false;
+  if (!a || typeof a !== 'object' || Array.isArray(a)) { a = s.attendance = defaultAttendance(); changed = true; }
+  if (typeof a.v !== 'number') { a.v = 1; changed = true; }
+  if (!_isDateStr(a.lastClaimDate)) {
+    if (a.lastClaimDate !== '') { a.lastClaimDate = ''; changed = true; }
+    if (a.streak !== 0) { a.streak = 0; changed = true; }
+  }
+  var st = _intIn(a.streak, 0, ATTENDANCE_CYCLE, 0);
+  if (st !== a.streak) { a.streak = st; changed = true; }
+  var tc = _intIn(a.totalClaims, 0, null, 0);
+  if (tc !== a.totalClaims) { a.totalClaims = tc; changed = true; }
+  var cy = _intIn(a.cycles, 0, null, 0);
+  if (cy !== a.cycles) { a.cycles = cy; changed = true; }
+  var bs = _intIn(a.bestStreak, 0, ATTENDANCE_CYCLE, 0);
+  if (bs !== a.bestStreak) { a.bestStreak = bs; changed = true; }
+  if (a.lastClaimDate) {
+    var diff = dayNumber(today) - dayNumber(a.lastClaimDate);
+    if (diff >= 2 && a.streak !== 0) { a.streak = 0; changed = true; }
+    else if (diff === 1 && a.streak >= ATTENDANCE_CYCLE) { a.streak = 0; changed = true; }
+  }
+  if (a.streak > a.bestStreak) { a.bestStreak = a.streak; changed = true; }
+  return changed;
 }
 
 /* 날짜 → 오늘의 3미션 정의 (결정론적 자동 회전 · 풀 3×2×3 = 18조합, 36일 주기) */
@@ -189,6 +249,7 @@ function ensureState(now) {
   s.claimedTotal = Math.max(0, Math.floor(Number(s.claimedTotal) || 0));
   s.coinsTotal = Math.max(0, Math.floor(Number(s.coinsTotal) || 0));
   s.boxes = Math.max(0, Math.floor(Number(s.boxes) || 0));
+  var attChanged = syncAttendance(s, today);
   var defs = missionsFor(today);
   if (s.date !== today) {
     s.date = today;
@@ -196,7 +257,7 @@ function ensureState(now) {
     try { stats.resets++; } catch (e) {}
     _save();
     uiChanged = true;
-    return { reset: true, s: s, today: today };
+    return { reset: true, s: s, today: today, attChanged: attChanged };
   }
   var old = Array.isArray(s.missions) ? s.missions : [];
   var byId = {};
@@ -211,7 +272,8 @@ function ensureState(now) {
     next.push({ id: d.id, progress: p, claimed: c });
   }
   if (changed) { s.missions = next; uiChanged = true; }
-  return { reset: false, s: s, today: today };
+  if (attChanged) { uiChanged = true; _save(); }
+  return { reset: false, s: s, today: today, attChanged: attChanged };
 }
 
 function missionViews(now) {
@@ -241,6 +303,7 @@ function counts() {
 var stats = {
   booted: 0, comboGrants: 0, comboCoins: 0, missionClaims: 0, missionCoins: 0,
   missionSnacks: 0, boxesRolled: 0, boxesHit: 0, boxCoins: 0, boxSnacks: 0, boxTickets: 0,
+  attendanceClaims: 0, attendanceCoins: 0, attendanceSnacks: 0, attendanceTreats: 0, attendanceEvoGold: 0,
   resets: 0, notifies: 0, popShows: 0, errors: 0
 };
 var comboRun = { count: 0, granted: {}, lastAt: -1e9, lastGrantAt: {} };
@@ -430,6 +493,92 @@ function claimNext() {
     var v = missionViews();
     for (var i = 0; i < v.length; i++) if (v[i].done && !v[i].claimed) return claimMission(i);
     return { ok: false, reason: 'none' };
+  } catch (e) { stats.errors++; return { ok: false, reason: 'error' }; }
+}
+
+/* ================================================================ 5b) v158 병렬 2 — 7일 연속 출석 체크 보드 */
+function ensureAttendance(now) {
+  try {
+    var es = ensureState(now);
+    if (!es || !es.s) return null;
+    return es.s.attendance || null;
+  } catch (e) { stats.errors++; return null; }
+}
+
+/* 출석 보드 뷰 — 1~7일차 각 셀 상태(done/today/locked) + 오늘 수령 가능 여부 */
+function attendanceState(now) {
+  try {
+    var es = ensureState(now); if (!es || !es.s) return null;
+    var a = es.s.attendance, today = es.today;
+    var tn = dayNumber(today), ln = a.lastClaimDate ? dayNumber(a.lastClaimDate) : 0;
+    var clockBlocked = !!(a.lastClaimDate && tn < ln);
+    var claimedToday = (a.lastClaimDate === today);
+    var canClaim = !clockBlocked && !claimedToday && a.streak < ATTENDANCE_CYCLE;
+    var todayDay = canClaim ? a.streak + 1 : 0;
+    var days = [];
+    for (var i = 0; i < ATTENDANCE_DAYS.length; i++) {
+      var d = ATTENDANCE_DAYS[i];
+      var st = d.day <= a.streak ? 'done' : ((canClaim && d.day === todayDay) ? 'today' : 'locked');
+      days.push({
+        day: d.day, coins: d.coins, snacks: d.snacks, treats: d.treats, evoGold: d.evoGold,
+        icon: d.icon, main: d.main, sub: d.sub, grand: !!d.grand, label: d.label, state: st
+      });
+    }
+    return {
+      date: today, streak: a.streak, bestStreak: a.bestStreak, totalClaims: a.totalClaims, cycles: a.cycles,
+      lastClaimDate: a.lastClaimDate, claimedToday: claimedToday, clockBlocked: clockBlocked,
+      canClaim: canClaim, claimable: canClaim, todayDay: todayDay, days: days
+    };
+  } catch (e) { stats.errors++; return null; }
+}
+
+function claimAttendance(now) {
+  try {
+    var es = ensureState(now == null ? _now() : now);
+    if (!es || !es.s) return { ok: false, reason: 'nostate' };
+    var g = _game(); if (!g) return { ok: false, reason: 'nostate' };
+    var s = es.s, a = s.attendance, today = es.today;
+    /* 중복 수령 완벽 차단 — 오늘 이미 받았으면 거절 */
+    if (a.lastClaimDate === today) {
+      return { ok: false, reason: 'already', day: a.streak, streak: a.streak, claimedToday: true, reward: null, coins: 0, label: null };
+    }
+    /* 시계 역행 방어 — 마지막 수령일보다 과거 날짜면 거절 */
+    if (a.lastClaimDate && dayNumber(today) < dayNumber(a.lastClaimDate)) {
+      return { ok: false, reason: 'clock', day: 0, streak: a.streak, claimedToday: false, reward: null, coins: 0, label: null };
+    }
+    if (a.streak >= ATTENDANCE_CYCLE) {
+      return { ok: false, reason: 'cycleDone', day: a.streak, streak: a.streak, claimedToday: false, reward: null, coins: 0, label: null };
+    }
+    var day = a.streak + 1;
+    var def = ATTENDANCE_DAYS[day - 1];
+    var reward = { coins: def.coins || 0, snacks: def.snacks || 0, treats: def.treats || 0, evoGold: def.evoGold || 0 };
+    if (reward.coins) { var c = Number(g.coins); g.coins = (isFinite(c) ? c : 0) + reward.coins; }
+    if (reward.snacks) { var sn = Number(g.snacks); g.snacks = (isFinite(sn) ? sn : 0) + reward.snacks; }
+    if (reward.treats) { var tr = Number(g.treats); g.treats = (isFinite(tr) ? tr : 0) + reward.treats; }
+    if (reward.evoGold) { var eg = Number(g.evoGold); g.evoGold = (isFinite(eg) ? eg : 0) + reward.evoGold; }
+    a.streak = day;
+    a.lastClaimDate = today;
+    a.totalClaims = (Number(a.totalClaims) || 0) + 1;
+    if (a.streak > a.bestStreak) a.bestStreak = a.streak;
+    if (day >= ATTENDANCE_CYCLE) a.cycles = (Number(a.cycles) || 0) + 1;
+    stats.attendanceClaims++;
+    stats.attendanceCoins += reward.coins;
+    stats.attendanceSnacks += reward.snacks;
+    stats.attendanceTreats += reward.treats;
+    stats.attendanceEvoGold += reward.evoGold;
+    _save();
+    _refreshHud();
+    playSfx('uiClick');
+    playSfx('upgrade');
+    var label = def.pop || ('출석 ' + day + '일차!');
+    showPop(label, def.grand ? 'box' : 'claim', def.grand ? POP_MS + 500 : POP_MS);
+    uiChanged = true;
+    try { updateUI(); placeUI(); } catch (e) {}
+    return {
+      ok: true, day: day, grand: !!def.grand, reward: reward, rewardLabel: def.label, label: label,
+      streak: a.streak, totalClaims: a.totalClaims, cycles: a.cycles, claimedToday: true,
+      nextDay: day >= ATTENDANCE_CYCLE ? 1 : day + 1
+    };
   } catch (e) { stats.errors++; return { ok: false, reason: 'error' }; }
 }
 
@@ -662,6 +811,7 @@ function installCss(doc) {
 
 var chipEl = null, popEl = null, popTxEl = null, popIcoEl = null, cardEl = null, cardBodyEl = null;
 var cardOpen = false, domBound = false;
+var cardTab = 'missions';   /* v158 병렬 2 — 'missions' | 'attendance' 2탭 */
 var _lastCardKey = '';
 
 var POP_ICON = { combo: 'flame_hot', claim: 'check_ok', box: 'chest_treasure', mission: 'sparkle_pop', reward: 'star_gold' };
@@ -731,9 +881,13 @@ function bindDomEvents() {
       cardEl.addEventListener('click', function (ev) {
         try {
           var t = ev.target;
-          var cb = t && t.closest ? t.closest('[data-fl-claim]') : null;
+          if (!t || !t.closest) return;
+          var tb = t.closest('[data-fl-tab]');
+          if (tb) { ev.preventDefault(); ev.stopPropagation(); setTab(tb.getAttribute('data-fl-tab')); return; }
+          if (t.closest('[data-fl-att]')) { ev.preventDefault(); ev.stopPropagation(); claimAttendance(); return; }
+          var cb = t.closest('[data-fl-claim]');
           if (cb) { ev.preventDefault(); ev.stopPropagation(); claimMission(cb.getAttribute('data-fl-claim')); return; }
-          if (t && t.closest && t.closest('#flClose')) { ev.preventDefault(); ev.stopPropagation(); closeCard(); }
+          if (t.closest('#flClose')) { ev.preventDefault(); ev.stopPropagation(); closeCard(); }
         } catch (e) { stats.errors++; }
       });
     }
@@ -804,7 +958,19 @@ function chipTextNow() {
   return '미션 ' + c.claimed + '/' + c.total;
 }
 
-function cardHTML(views) {
+function tabsHTML(av) {
+  var dot = (av && av.canClaim) ? '<i class="v152-fl-tabdot" aria-hidden="true"></i>' : '';
+  var onM = cardTab === 'missions', onA = cardTab === 'attendance';
+  return '<div class="v152-fl-head">' +
+      '<div class="v152-fl-tabs" role="tablist" aria-label="펀 루프">' +
+        '<button type="button" class="v152-fl-tab' + (onM ? ' on' : '') + '" data-fl-tab="missions" role="tab" aria-selected="' + (onM ? 'true' : 'false') + '">오늘의 미션</button>' +
+        '<button type="button" class="v152-fl-tab' + (onA ? ' on' : '') + '" data-fl-tab="attendance" role="tab" aria-selected="' + (onA ? 'true' : 'false') + '">출석 7일' + dot + '</button>' +
+      '</div>' +
+      '<button type="button" class="v152-fl-x" id="flClose" aria-label="미션 카드 닫기">✕</button>' +
+    '</div>';
+}
+
+function cardHTML(views, av) {
   var rows = '';
   for (var i = 0; i < views.length; i++) {
     var v = views[i];
@@ -825,10 +991,55 @@ function cardHTML(views) {
         state +
       '</div>';
   }
-  return '<div class="v152-fl-head"><b class="v152-fl-h">오늘의 미션</b><span class="v152-fl-hsub">매일 자동 회전</span>' +
-      '<button type="button" class="v152-fl-x" id="flClose" aria-label="미션 카드 닫기">✕</button></div>' +
+  return tabsHTML(av) +
       '<div class="v152-fl-rows">' + rows + '</div>' +
       '<div class="v152-fl-foot">완료하면 <b>받기!</b> 로 코인 · 간식 보상</div>';
+}
+
+/* v158 병렬 2 — 7일 연속 출석 보드 (4+3 그리드 · 오늘 셀/버튼 수령 · 7일차 특별 보상) */
+function attendanceHTML(av) {
+  if (!av) av = attendanceState();
+  if (!av) return '';
+  var cells = '';
+  for (var i = 0; i < av.days.length; i++) {
+    var d = av.days[i];
+    var cls = 'v152-fl-att-cell ' + (d.state === 'done' ? 'done' : (d.state === 'today' ? 'ready' : 'locked')) + (d.grand ? ' grand' : '');
+    var inner =
+      '<span class="v152-fl-att-day">' + d.day + '일차</span>' +
+      '<span class="v152-fl-att-ico" aria-hidden="true">' + iconImg(d.icon) + '</span>' +
+      '<b class="v152-fl-att-main">' + _esc(d.main) + '</b>' +
+      '<span class="v152-fl-att-sub">' + _esc(d.sub) + '</span>';
+    if (d.state === 'done') inner += '<span class="v152-fl-att-stamp" aria-hidden="true">' + iconImg('check_ok') + '</span>';
+    var aria = _esc('출석 ' + d.day + '일차 — ' + d.label + (d.state === 'done' ? ' (수령 완료)' : (d.state === 'today' ? ' (오늘 받기)' : '')));
+    if (d.state === 'today') cells += '<button type="button" class="' + cls + '" data-att-day="' + d.day + '" data-fl-att="claim" aria-label="' + aria + '">' + inner + '</button>';
+    else cells += '<div class="' + cls + '" data-att-day="' + d.day + '" aria-label="' + aria + '">' + inner + '</div>';
+  }
+  var statusText;
+  if (av.clockBlocked) statusText = '날짜 확인 필요';
+  else if (av.claimedToday) statusText = av.streak >= ATTENDANCE_CYCLE ? '7일 완주!' : '오늘 출석 완료';
+  else if (av.canClaim) statusText = '오늘 ' + av.todayDay + '일차';
+  else statusText = '출석 준비';
+  var foot;
+  if (av.canClaim) {
+    var dd = ATTENDANCE_DAYS[av.todayDay - 1];
+    foot = '<button type="button" class="v152-fl-att-btn" data-fl-att="claim">' +
+      iconImg(dd.icon) + '<span>' + (dd.grand ? '7일차 특별 보상 받기!' : '오늘 ' + av.todayDay + '일차 보상 받기!') + '</span></button>';
+  } else if (av.claimedToday) {
+    foot = '<div class="v152-fl-att-done">' + iconImg('check_ok') + '<span>' + (av.streak >= ATTENDANCE_CYCLE ? '7일 완주! 내일 1일차 새 사이클' : '내일 ' + (av.streak + 1) + '일차 보상 준비!') + '</span></div>';
+  } else if (av.clockBlocked) {
+    foot = '<div class="v152-fl-att-done">' + iconImg('timer_watch') + '<span>날짜가 바뀌면 다시 받을 수 있어요</span></div>';
+  } else {
+    foot = '<div class="v152-fl-att-done">' + iconImg('timer_watch') + '<span>오늘 보상 준비 중</span></div>';
+  }
+  return tabsHTML(av) +
+    '<div class="v152-fl-att">' +
+      '<div class="v152-fl-att-top">' +
+        '<b class="v152-fl-att-streak">' + iconImg('timer_watch') + '<span>연속 <em>' + av.streak + '일</em> 출석</span></b>' +
+        '<span class="v152-fl-att-status">' + _esc(statusText) + '</span>' +
+      '</div>' +
+      '<div class="v152-fl-att-grid">' + cells + '</div>' +
+      '<div class="v152-fl-att-foot">' + foot + '</div>' +
+    '</div>';
 }
 
 function updateUI() {
@@ -852,7 +1063,8 @@ function updateUI() {
       }
     }
     if (cardEl && cardOpen) {
-      var html = cardHTML(v);
+      var av = attendanceState();
+      var html = (cardTab === 'attendance') ? attendanceHTML(av) : cardHTML(v, av);
       if (_lastCardKey !== html) { _lastCardKey = html; cardEl.innerHTML = html; }
     }
     uiChanged = false;
@@ -860,10 +1072,11 @@ function updateUI() {
   } catch (e) { stats.errors++; return false; }
 }
 
-function openCard() {
+function openCard(tab) {
   try {
     ensureState(); ensureDom();
     if (!cardEl) return false;
+    if (tab === 'attendance' || tab === 'missions') cardTab = tab;
     cardOpen = true;
     _lastCardKey = '';
     updateUI();
@@ -879,6 +1092,17 @@ function closeCard() {
   try { if (cardEl) { cardEl.classList.remove('open'); cardEl.setAttribute('aria-hidden', 'true'); } } catch (e) {}
 }
 function toggleCard() { if (cardOpen) { closeCard(); return false; } return openCard(); }
+/* 오늘의 미션 | 출석 7일 2탭 전환 */
+function setTab(tab) {
+  try {
+    var nt = (tab === 'attendance') ? 'attendance' : 'missions';
+    if (cardTab === nt) return cardTab;
+    cardTab = nt; _lastCardKey = '';
+    playSfx('uiClick');
+    try { updateUI(); placeUI(); } catch (e) {}
+    return cardTab;
+  } catch (e) { stats.errors++; return cardTab; }
+}
 
 /* ---- 실측 배치: 상단 HUD·토스트·배너 아래 +8 · 액션 버튼/던전 배지 위로는 숨김 ---- */
 function _rectOf(el) {
@@ -1033,6 +1257,12 @@ function snapshot() {
     combo: { count: comboRun.count, granted: Object.keys(comboRun.granted) },
     pop: { on: pop.on, text: pop.text, kind: pop.kind, until: pop.until, queued: pop.queue.length },
     place: { top: place.top, visible: place.visible, popTop: place.popTop, land: !!place.land },
+    tab: cardTab,
+    attendance: (function () {
+      var a = attendanceState();
+      if (!a) return null;
+      return { date: a.date, streak: a.streak, bestStreak: a.bestStreak, totalClaims: a.totalClaims, cycles: a.cycles, lastClaimDate: a.lastClaimDate, claimedToday: a.claimedToday, claimable: a.canClaim, todayDay: a.todayDay, days: a.days.length };
+    })(),
     stats: stats
   };
 }
@@ -1041,11 +1271,13 @@ var API = {
   version: VERSION, name: NAME, STYLE_ID: STYLE_ID, CSS_HREF: CSS_HREF,
   LAYOUT: LAYOUT, COMBO_MILESTONES: COMBO_MILESTONES, SURPRISE_CHANCE: SURPRISE_CHANCE, SURPRISE_ALIAS: SURPRISE_ALIAS,
   REWARD: REWARD, POP_MS: POP_MS, TICK_MS: TICK_MS, MISSION_POOL: MISSION_POOL,
-  defaultFunLoop: defaultFunLoop, dateStr: dateStr, dayNumber: dayNumber, missionsFor: missionsFor,
+  ATTENDANCE_CYCLE: ATTENDANCE_CYCLE, ATTENDANCE_DAYS: ATTENDANCE_DAYS,
+  defaultFunLoop: defaultFunLoop, defaultAttendance: defaultAttendance, dateStr: dateStr, dayNumber: dayNumber, missionsFor: missionsFor,
   ensureState: ensureState, missionViews: missionViews, getMissions: missionViews, state: snapshot, counts: counts,
+  ensureAttendance: ensureAttendance, attendanceState: attendanceState, attendanceViews: attendanceState, claimAttendance: claimAttendance,
   recordCombo: recordCombo, notify: notify, report: notify,
   claimMission: claimMission, claimNext: claimNext,
-  openCard: openCard, closeCard: closeCard, toggleCard: toggleCard,
+  openCard: openCard, closeCard: closeCard, toggleCard: toggleCard, setTab: setTab,
   rollSurpriseBox: rollSurpriseBox, pollWild: pollWild,
   isLandscapeWh: isLandscapeWh, chipRect: chipRect, popRect: popRect, cardRect: cardRect, overlapArea: overlapArea, resolveTop: resolveTop,
   installCss: installCss, ensureDom: ensureDom, updateUI: updateUI, placeUI: placeUI, bindEvents: bindEvents,
