@@ -290,7 +290,7 @@ html body #v153WardrobeModal .v153-wd-card {
   align-items: center !important;
   justify-content: flex-start !important;
   gap: 4px !important;
-  min-height: 92px !important;
+  min-height: 82px !important;
   margin: 0 !important;
   padding: 8px 5px 7px !important;
   background: #FCFAF7 !important;
@@ -338,16 +338,9 @@ html body #v153WardrobeModal .v153-wd-name {
   overflow: hidden !important;
   text-overflow: ellipsis !important;
 }
+/* v155: 영문 부제(Sword 1handed …)는 카드 폭에서 잘려 보였다 → 한국어 이름만 남기고 숨김 */
 html body #v153WardrobeModal .v153-wd-sub {
-  display: block !important;
-  width: 100% !important;
-  color: #5E6A6E !important;
-  font-size: 12px !important;
-  font-weight: 700 !important;
-  line-height: 1.15 !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
+  display: none !important;
 }
 html body #v153WardrobeModal .v153-wd-check {
   display: inline-block !important;
@@ -418,7 +411,7 @@ html body #v153WardrobeModal .v153-wd-foot {
     overflow-y: auto !important;
     min-height: 0 !important;
   }
-  html body #v153WardrobeModal .v153-wd-card { min-height: 78px !important; padding: 6px 4px 5px !important; border-radius: 12px !important; gap: 3px !important; }
+  html body #v153WardrobeModal .v153-wd-card { min-height: 68px !important; padding: 6px 4px 5px !important; border-radius: 12px !important; gap: 3px !important; }
   html body #v153WardrobeModal .v153-wd-ico { width: 32px !important; height: 32px !important; font-size: 18px !important; border-radius: 10px !important; }
   html body #v153WardrobeModal .v153-wd-foot { padding: 5px 12px 7px !important; }
 }
