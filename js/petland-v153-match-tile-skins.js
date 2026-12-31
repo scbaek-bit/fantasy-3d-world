@@ -20,6 +20,12 @@
         · 하단 부스터 우드 버튼 통일 + 힌트(#v153TkHint) — 같은 간식 3개 완성 후보를 황금 사각
           마크(.v153-tk-hint-mark)로 강조 (2초 자동 해제 · 다시 누르면 해제)
    ■ 3) 가로모드/세로모드 안전 — landscape(max-height 660)에서 리본·독·게이지 숨김 (CSS max-height 가드)
+   ■ 4) v160 병렬 7 — 스위트 팡팡! 모던 캔디 리뉴얼 + 타일 트리오! 완치
+        · 스위트 팡팡! 은 CSS 전면 교체(밝은 웜크림/화이트 카드 + 파스텔 포인트 1톤 #FF7B9C)
+        · 타일 트리오! 상단 FEVER 바·경고 알약을 캔버스 → DOM 밴드(#v160TkTop, 고정 52px)로 이동
+          (세로 모드: row1 S.1·칩 / row2 ← ▾ · 01:16 / row3 FEVER·경고 → 타이머↔FEVER↔점수 겹침 0px²)
+        · `빈칸 N` 배지를 캔버스 → DOM 필(.v160-tk-free · 임시 5칸 왼쪽 행 중앙)로 이동
+        · 캔버스는 root.__TK_V160_DOM_TOP / root.__TK_V160_DOM_FREE 가 켜지면 해당 그림을 건너뛴다
    ■ 공개 API — window.MatchTileSkins (별칭 CPL.MatchTileSkins · CPL.V153MatchTileSkins)
         installCss · boot · shutdown · tick · decorateMatch3 · decorateTileking · leaveGame
         showM3Combo(chain, opts) · clearM3Combo · computeM3Stars
@@ -49,7 +55,7 @@ var M3_COMBO_GAP_MS = 140;
 var S = {
   booted: false, timer: null, observer: null, game: null, canvasRect: null,
   m3: { stage: 0, charges: {}, armed: null, comboKey: '', comboT: 0, comboTimer: null },
-  tk: { hintOn: false, hintUntil: 0, hintIds: null, layoutKey: '', marksKey: '', danger: false, filled: -1 },
+  tk: { hintOn: false, hintUntil: 0, hintIds: null, layoutKey: '', marksKey: '', danger: false, filled: -1, freeLast: -1, freePos: '', feverKey: '', warnKey: '', topOn: null },
   stats: { m3Decorated: 0, tkDecorated: 0, combos: 0, sfxCalls: 0, sfxErrors: 0, boosterFires: 0, dangerOn: 0, dangerOff: 0, hints: 0, errors: 0 }
 };
 
@@ -61,6 +67,8 @@ function getW() { var C = root.CPL = root.CPL || {}; return C.W || (C.W = {}); }
 function getM3() { try { var W = getW(); return (W.arcade && W.arcade.m3) || null; } catch (e) { return null; } }
 function getTileState() { try { var W = getW(); return (typeof W.tileState === 'function') ? W.tileState() : null; } catch (e) { return null; } }
 function getMatch3State() { try { var W = getW(); return (typeof W.match3State === 'function') ? W.match3State() : null; } catch (e) { return null; } }
+function isLandscape() { try { if (root.matchMedia && root.matchMedia('(orientation: landscape)').matches) return true; } catch (e) {} try { return !!(doc && doc.documentElement && doc.documentElement.classList.contains('is-landscape')); } catch (e) { return false; } }
+function markTkDirty() { try { var C = root.CPL || {}; var V = C.D && C.D.V96; var R = V && V.rt; if (R && R.G && R.G.id === 'tileking') R.G._dirty = true; } catch (e) {} }
 
 /* ================================================================ 0) CSS 주입 (index.html 무접촉) */
 function installCss(d) {
@@ -359,11 +367,26 @@ function decorateTileking() {
     var html = '';
     for (var i = 0; i < TILEKING_SLOT_COUNT; i++) html += '<i class="v153-tk-slot" data-slot="' + i + '"></i>';
     html += '<div class="v153-tk-hintlayer"></div><div class="v153-tk-danger" id="v153TkDanger" role="status">' + DANGER_TEXT + '</div>';
+    html += '<div class="v160-tk-free" id="v160TkFree" role="status">빈칸 ' + TILEKING_SLOT_COUNT + '</div>';
     ov.innerHTML = html;
     ap.appendChild(ov);
     S.stats.tkDecorated++;
+  } else if (!byId('v160TkFree')) {
+    var ov0 = byId('v153TkOverlay'); if (ov0) { var fe = doc.createElement('div'); fe.className = 'v160-tk-free'; fe.id = 'v160TkFree'; fe.setAttribute('role', 'status'); fe.textContent = '빈칸 ' + TILEKING_SLOT_COUNT; ov0.appendChild(fe); }
   }
-  S.tk.layoutKey = ''; S.tk.marksKey = ''; S.tk.filled = -1;
+  /* v160: 상단 DOM 밴드 (FEVER 바 + 경고 알약) — #v59Hud 안. 캔버스 상단 그리기는 세로 모드에서 끈다 */
+  var vh = byId('v59Hud');
+  if (vh && !byId('v160TkTop')) {
+    var top = doc.createElement('div'); top.id = 'v160TkTop'; top.className = 'v160-tk-top'; top.setAttribute('aria-hidden', 'true');
+    top.innerHTML = '<div class="v160-tk-fever" id="v160TkFever" hidden><em>FEVER</em><span class="v160-tk-fever-track"><i id="v160TkFeverFill"></i></span><b id="v160TkFeverTxt">0%</b></div>' +
+      '<div class="v160-tk-warn" id="v160TkWarn">빈칸 2칸! 같은 3개를 모으세요</div>';
+    vh.appendChild(top);
+  }
+  /* 캔버스 그리기 스위치 — 세로 모드에서만 상단 밴드를 DOM 이 담당 (가로 모드는 기존 캔버스 레이아웃 유지) */
+  var wantTop = !isLandscape();
+  root.__TK_V160_DOM_FREE = true;
+  if (root.__TK_V160_DOM_TOP !== wantTop) { root.__TK_V160_DOM_TOP = wantTop; markTkDirty(); }
+  S.tk.layoutKey = ''; S.tk.marksKey = ''; S.tk.filled = -1; S.tk.freePos = ''; S.tk.feverKey = ''; S.tk.warnKey = '';
   return true;
 }
 
@@ -515,7 +538,67 @@ function updateTileking() {
     if (nowMs() > S.tk.hintUntil) clearTilekingHint();
     else renderTilekingHint(state, ov, H);
   }
+  /* v160: 상단 FEVER 바·경고 알약(DOM) · 빈칸 N 필 정렬 */
+  try { updateTkTop(state); updateTkFree(state, ov); } catch (e) { S.stats.errors++; }
   return state;
+}
+
+/* v160: 타일 트리오 상단 DOM 밴드(FEVER 바 · 경고 알약) — 캔버스 대신 DOM 이라 세이프에어리어를 그대로 따른다 */
+function updateTkTop(state) {
+  var top = byId('v160TkTop'); if (!top) return;
+  if (!state || !state.active || state.over) { resetTkTop(); return; }
+  var ft = +state.feverT || 0, fp = +state.feverPts || 0;
+  var pct = ft > 0 ? Math.min(100, ft / 5 * 100) : Math.max(0, Math.min(100, fp));
+  var showFever = ft > 0 || fp > 0.5;
+  var fEl = byId('v160TkFever'), fill = byId('v160TkFeverFill'), txt = byId('v160TkFeverTxt');
+  if (fEl) {
+    if (fEl.hidden === showFever) fEl.hidden = !showFever;
+    if (showFever) {
+      var w = (Math.round(pct * 10) / 10) + '%';
+      if (fill && fill.style.width !== w) fill.style.width = w;
+      var t = ft > 0 ? ('×2 · ' + ft.toFixed(1) + '초') : (Math.round(pct) + '%');
+      if (txt && txt.textContent !== t) txt.textContent = t;
+      fEl.classList.toggle('on', ft > 0);
+    }
+  }
+  var free = (state.trayFree != null) ? (state.trayFree | 0) : (TILEKING_SLOT_COUNT - ((state.tray && state.tray.length) || 0));
+  var wEl = byId('v160TkWarn');
+  if (wEl) {
+    var warnOn = free <= 2;
+    var wTxt = free <= 1 ? '마지막 한 칸! 다음 타일이면 꽉 참' : '빈칸 2칸! 같은 3개를 모으세요';
+    var key = warnOn ? (free + '|' + wTxt) : 'off';
+    if (key !== S.tk.warnKey) {
+      S.tk.warnKey = key;
+      wEl.classList.toggle('on', warnOn);
+      wEl.classList.toggle('warn2', warnOn && free === 2);
+      if (wEl.textContent !== wTxt) wEl.textContent = wTxt;
+    }
+  }
+}
+function resetTkTop() {
+  var fEl = byId('v160TkFever'); if (fEl && !fEl.hidden) fEl.hidden = true;
+  var wEl = byId('v160TkWarn'); if (wEl && wEl.classList.contains('on')) wEl.classList.remove('on');
+  S.tk.warnKey = '';
+}
+
+/* v160: `빈칸 N` — 캔버스 배지 대신 DOM 필(임시 5칸 왼쪽 · 행 중앙 · translate(-100%,-50%)) */
+function updateTkFree(state, ov) {
+  var el = byId('v160TkFree'); if (!el || !ov) return;
+  var free = (state.trayFree != null) ? (state.trayFree | 0) : (TILEKING_SLOT_COUNT - ((state.tray && state.tray.length) || 0));
+  if (free !== S.tk.freeLast) {
+    S.tk.freeLast = free;
+    el.textContent = '빈칸 ' + free;
+    el.classList.toggle('warn2', free <= 2 && free > 1);
+    el.classList.toggle('danger', free <= 1);
+  }
+  var g = state.geom || null, rr = (state.raiseRects && state.raiseRects.length) ? state.raiseRects[0] : null;
+  if (g && rr && g.H) {
+    var Kt = +g.Kt || 1.16, tx = +g.tx || 0, ty = +g.ty || 0;
+    var lx = round2(((tx + Kt * rr.x) / 420 * 100) - 1.6);
+    var ly = round2((ty + Kt * (rr.y + rr.h / 2)) / g.H * 100);
+    var pk = lx + '|' + ly;
+    if (pk !== S.tk.freePos) { S.tk.freePos = pk; el.style.left = lx + '%'; el.style.top = ly + '%'; }
+  }
 }
 
 function hideTkOverlay(ov) {
@@ -526,6 +609,7 @@ function hideTkOverlay(ov) {
     ov.style.display = 'none';
   }
   S.tk.danger = false; S.tk.filled = -1; S.tk.layoutKey = ''; S.tk.marksKey = '';
+  S.tk.freeLast = -1; S.tk.freePos = ''; try { resetTkTop(); } catch (e) {}
   if (S.tk.hintOn) { S.tk.hintOn = false; S.tk.hintIds = null; var btn = byId('v153TkHint'); if (btn) btn.classList.remove('on'); }
 }
 
@@ -540,7 +624,10 @@ function leaveGame() {
   clearTilekingHint();
   var ov = byId('v153TkOverlay'); if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
   var hb = byId('v153TkHint'); if (hb && hb.parentNode) hb.parentNode.removeChild(hb);
+  var tp = byId('v160TkTop'); if (tp && tp.parentNode) tp.parentNode.removeChild(tp);
+  if (root.__TK_V160_DOM_TOP || root.__TK_V160_DOM_FREE) { root.__TK_V160_DOM_TOP = false; root.__TK_V160_DOM_FREE = false; markTkDirty(); }
   S.tk.danger = false; S.tk.filled = -1; S.tk.layoutKey = ''; S.tk.marksKey = ''; S.tk.hintUntil = 0;
+  S.tk.freeLast = -1; S.tk.freePos = ''; S.tk.feverKey = ''; S.tk.warnKey = '';
   S.game = null;
 }
 
@@ -594,6 +681,7 @@ var api = {
   armM3Booster: armM3Booster, fireM3Booster: fireM3Booster, boosterCells: boosterCells,
   getM3Charges: function () { return copy(S.m3.charges); }, resetM3Charges: resetM3Charges,
   traySlotsPct: traySlotsPct, dangerAnchorPct: dangerAnchorPct, tkDanger: tkDanger, tkHintSet: tkHintSet,
+  updateTkTop: updateTkTop, updateTkFree: updateTkFree,
   toggleTilekingHint: toggleTilekingHint, clearTilekingHint: clearTilekingHint, renderTilekingHint: renderTilekingHint,
   _setCanvasRect: function (r) { S.canvasRect = r || null; },
   _state: function () {

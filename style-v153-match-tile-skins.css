@@ -1,124 +1,123 @@
 /* ============================================================================
-   👑 큐브 펫 랜드 v153 병렬 2 — 스위트 팡팡!(Royal Match) · 타일 트리오!(Tile Master)
-   장르 정석 UI 스킨 (독립 CSS · 기존 파일 무접촉 · data-game 스코프 격리)
+   🍬 v160 병렬 7 — 스위트 팡팡!(44170 모던 캔디 리뉴얼) · 타일 트리오!(44172·44174 완치)
+   (v153 병렬 2 스킨 자리를 그대로 이어받는 독립 CSS · 기존 파일 무접촉 · data-game 스코프 격리)
    ────────────────────────────────────────────────────────────────────────────
-   · 스위트 팡팡!  `#arcadePlay[data-game="match3"]`
-       로열 딥블루(#142B6B) + 앤티크 골드(#C9A34E) 리본 헤더 · 남은 이동수 골드 배지 ·
-       별 1/2/3 진행 게이지 · 100% 불투명 우드/골드 보드 프레임 · 하단 3D 부스터 독 ·
-       콤보 팝 배지(.v153-m3-combo)
-   · 타일 트리오!  `#arcadePlay[data-game="tileking"]`
-       따뜻한 내추럴 우드 & 아이보리 젠 톤 · 7슬롯 우드 트레이 홈(입체 음각) ·
-       6/7 위험 시 빨간 테두리 펄스 + "위험! 1칸 남음" 배지 · 우드 부스터 버튼 통일 ·
-       힌트 강조 마크(.v153-tk-hint-mark)
-   · 가로모드(landscape · max-height 660px)에서는 장식 리본·독·게이지를 숨겨
+   ■ 스위트 팡팡!  `#arcadePlay[data-game="match3"]` — 밝고 말랑한 모던 캔디 UI
+       · 짙은 남색 빗금 헤더 · 두꺼운 갈색 다중 우드 프레임 · 모든 알약/버튼 금테 전부 제거
+       · 투명감 있는 밝은 웜크림/화이트 카드 + 부드러운 파스텔 포인트 1톤(#FF7B9C)
+       · 깔끔한 얇은 라운드 프레임 + 정돈된 웜 화이트 부스터 독(하단 4종)
+       · 보드/타일은 GPU transform 전용 모션(리플로우 0) · 저비용 그림자(필터 최소)
+   ■ 타일 트리오!  `#arcadePlay[data-game="tileking"]` — 클린 웜크림 + 딥틸 1톤
+       · 상단 01:16 타이머 ↔ FEVER 바 ↔ 점수 칩 충돌 0px² (FEVER·경고는 DOM 상단 밴드로 이동)
+       · 하단 5버튼: 갈색 원형 베벨/금테 제거 → 웜크림/화이트 플랫 라운드 버튼 + 선명한 아이콘
+       · `빈칸 N` 배지: 캔버스 → DOM 필(임시 5칸 왼쪽 · 행 중앙 정렬 · 트레이 테두리와 겹침 0)
+   ■ 상세 정보 모달  `#arcadePlay[data-game="tileking"] #v59InfoDrawer`
+       · 100% 불투명 카드(뒤 보드·타일·빈칸 비침 0) · 내부 스크롤(overscroll-behavior: contain)
+       · `계속하기` 하단 고정
+   ■ 가로모드(landscape · max-height 660px)에서는 장식 리본·독·게이지를 숨기고
      style-v152-landscape.css 와 겹침 0 (0px²) — max-height 안전 가드 포함.
    각 규칙은 반드시 [data-game="match3"] 또는 [data-game="tileking"] 로만 스코프된다.
    ============================================================================ */
 
-/* ================================================================ 1) 스위트 팡팡! — 로열 딥블루 + 앤티크 골드 */
+/* ================================================================ 1) 스위트 팡팡! — 밝고 말랑한 모던 캔디 */
 
-/* 로열 리본 배경 (헤더 밴드) — 100% 불투명 */
-html body #arcadePlay[data-game="match3"].v153-m3 .v153-m3-ribbon {
+/* 상단 웜크림 페이드 밴드 (빗금·금테·딥블루 전부 제거 — 배경 위에 부드럽게 사라지는 밝은 유리 세척) */
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"].v153-m3 .v153-m3-ribbon {
   position: absolute !important; left: 0 !important; right: 0 !important; top: 0 !important;
-  height: calc(var(--v59-top, 0px) + 166px) !important;
-  max-height: calc(var(--v59-top, 0px) + 166px) !important;
+  height: calc(var(--v59-top, 0px) + 150px) !important;
+  max-height: calc(var(--v59-top, 0px) + 150px) !important;
   z-index: 92 !important; pointer-events: none !important; display: block !important;
-  border-radius: 0 0 24px 24px !important;
-  background-color: #142B6B !important;
-  background-image: linear-gradient(180deg, #1E3F9E 0%, #163176 46%, #0C1B4A 100%) !important;
-  border-bottom: 3px solid #C9A34E !important;
-  box-shadow: 0 4px 0 #8A6A2A, 0 10px 22px rgba(4, 10, 30, .42), inset 0 2px 0 rgba(255, 255, 255, .18) !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  background-image: linear-gradient(180deg, rgba(255, 252, 247, .96) 0%, rgba(255, 251, 244, .88) 48%, rgba(255, 250, 243, .52) 76%, rgba(255, 250, 243, 0) 100%) !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
   overflow: hidden !important;
 }
-html body #arcadePlay[data-game="match3"].v153-m3 .v153-m3-ribbon::before {
-  content: "" !important; position: absolute !important; inset: 0 !important; border-radius: 0 0 24px 24px !important;
-  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, .045) 0 8px, rgba(255, 255, 255, 0) 8px 16px) !important;
-  pointer-events: none !important;
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"].v153-m3 .v153-m3-ribbon::before,
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"].v153-m3 .v153-m3-ribbon::after { content: none !important; display: none !important; }
+
+/* 상단 진행 바 — 파스텔 스트로베리 필 */
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-bar {
+  background: rgba(255, 255, 255, .62) !important; height: 6px !important;
 }
-html body #arcadePlay[data-game="match3"].v153-m3 .v153-m3-ribbon::after {
-  content: "" !important; position: absolute !important; left: 10px !important; right: 10px !important; bottom: 5px !important;
-  height: 3px !important; border-radius: 2px !important;
-  background-image: linear-gradient(90deg, #8A6A2A 0%, #F2D48A 22%, #C9A34E 50%, #F2D48A 78%, #8A6A2A 100%) !important;
-  pointer-events: none !important;
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-bar b {
+  background-image: linear-gradient(90deg, #FFC6D4 0%, #FF7B9C 100%) !important;
+  box-shadow: 0 0 6px rgba(255, 123, 156, .45) !important;
 }
 
-/* 상단 진행 바 · 스테이지 골드 배지 · 칩 · 남은 이동수 배지 · 목표 리본 */
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v59-bar {
-  background: #0A173F !important; height: 6px !important;
-}
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v59-bar b {
-  background-image: linear-gradient(90deg, #C9A34E 0%, #FFE9A0 50%, #C9A34E 100%) !important;
-  box-shadow: 0 0 8px rgba(255, 216, 107, .7) !important;
-}
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v59-lv {
-  background-color: #E3BC5E !important;
-  background-image: linear-gradient(180deg, #FFE9A0 0%, #E3BC5E 48%, #C9A34E 100%) !important;
-  color: #142B6B !important; border: 1.5px solid #8A6A2A !important;
-  box-shadow: 0 2px 0 #6B4E1C, 0 4px 10px rgba(4, 10, 30, .4), inset 0 1px 0 rgba(255, 255, 255, .65) !important;
+/* 스테이지 배지 · 칩 · 남은 이동수 알약 · 뒤로가기/더보기 — 웜 화이트 카드 + 코코아 글자 */
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-lv {
+  background-color: #FFFFFF !important;
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #FFF2E9 100%) !important;
+  color: #5A3E2B !important; border: 1.5px solid #FFE3D5 !important;
+  box-shadow: 0 2px 7px rgba(160, 104, 74, .14), inset 0 1px 0 #FFFFFF !important;
   text-shadow: none !important;
 }
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v59-chip {
-  background-color: #12275C !important; background-image: linear-gradient(180deg, #1B367E 0%, #12275C 100%) !important;
-  border: 1.5px solid #C9A34E !important;
-  box-shadow: 0 2px 0 #071334, inset 0 1px 0 rgba(255, 255, 255, .12) !important;
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-chip {
+  background-color: #FFFFFF !important; background-image: none !important;
+  border: 1px solid #FFE6D9 !important;
+  box-shadow: 0 2px 7px rgba(160, 104, 74, .12) !important;
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v59-chip em { color: #B9C7EA !important; text-shadow: none !important; }
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v59-chip b { color: #FFE9A8 !important; text-shadow: none !important; }
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v59-center b {
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-chip em { color: #9A7B66 !important; text-shadow: none !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-chip b { color: #5A3E2B !important; text-shadow: none !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-center b {
   display: inline-flex !important; align-items: center !important; justify-content: center !important;
   min-height: 36px !important; padding: 2px 16px !important; box-sizing: border-box !important;
   font-size: var(--m3c-fs, 26px) !important; line-height: 1.04 !important;
-  color: #FFE9A8 !important; text-shadow: 0 1px 0 rgba(7, 19, 52, .85) !important;
-  background-color: #163176 !important;
-  background-image: linear-gradient(180deg, #2A54B8 0%, #163272 58%, #0C1E4E 100%) !important;
-  border: 2px solid #E7C46A !important; border-radius: 999px !important;
-  box-shadow: 0 3px 0 #071334, 0 6px 14px rgba(4, 10, 30, .45), inset 0 2px 0 rgba(255, 255, 255, .28) !important;
+  color: #5A3E2B !important; text-shadow: none !important;
+  background-color: #FFFFFF !important;
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #FFF0E6 100%) !important;
+  border: 1.5px solid #FFD8CA !important; border-radius: 999px !important;
+  box-shadow: 0 3px 10px rgba(160, 104, 74, .16), inset 0 1px 0 #FFFFFF !important;
 }
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v59-center b.low {
-  color: #FFF4DC !important; border-color: #FFD0C8 !important;
-  background-color: #B01F2E !important;
-  background-image: linear-gradient(180deg, #FF6B5E 0%, #C2313B 55%, #8A1622 100%) !important;
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-center b.low {
+  color: #FFFFFF !important; border-color: #FFB0C2 !important;
+  background-color: #FF7B9C !important;
+  background-image: linear-gradient(180deg, #FF9CB6 0%, #FF6C90 100%) !important;
   animation: v153M3MovesLow .56s ease-in-out infinite alternate !important;
 }
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v59-center span {
-  color: #F3E3B0 !important; text-shadow: 0 1px 2px rgba(4, 10, 30, .85) !important;
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-center span {
+  color: #93705C !important; text-shadow: none !important;
 }
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v59-back,
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v59-more {
-  background-color: #163176 !important;
-  background-image: linear-gradient(180deg, #2A54B8 0%, #142B6B 60%, #0C1B4A 100%) !important;
-  border: 1.5px solid #C9A34E !important; color: #FFE9A8 !important;
-  box-shadow: 0 2px 0 #071334, 0 4px 10px rgba(4, 10, 30, .4), inset 0 1px 0 rgba(255, 255, 255, .2) !important;
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-back,
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-more {
+  background-color: #FFFFFF !important; background-image: none !important;
+  border: 1.5px solid #FFE3D5 !important; color: #7A5540 !important;
+  box-shadow: 0 2px 8px rgba(160, 104, 74, .14) !important;
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v59-back svg,
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v59-more svg {
-  color: #FFE9A8 !important; filter: drop-shadow(0 1px 1.5px rgba(4, 10, 30, .6)) !important;
+/* ← 는 v125 치비 뒤로 화살표 PNG 를 그대로 쓴다(배경 none 으로 지워지지 않게 다시 지정) */
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-back {
+  background-image: url('assets/icons/chibi/128/back_arrow.png?v=159') !important;
+  background-size: 20px 20px !important; background-position: center !important; background-repeat: no-repeat !important;
 }
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v59-slots .m3-goal {
-  background-color: #12275C !important;
-  background-image: linear-gradient(180deg, #1B367E 0%, #12275C 100%) !important;
-  border: 1.5px solid #C9A34E !important;
-  box-shadow: 0 2px 0 #071334, inset 0 1px 0 rgba(255, 255, 255, .14) !important;
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-back svg,
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-more svg {
+  color: #7A5540 !important; filter: none !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-slots .m3-goal {
+  background-color: #FFFFFF !important; background-image: none !important;
+  border: 1px solid #FFE6D9 !important;
+  box-shadow: 0 2px 7px rgba(160, 104, 74, .12) !important;
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v59-slots .m3-goal .m3-goal-ico {
-  background: #0A173F !important; border: 1px solid #C9A34E !important; border-radius: 8px !important;
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-slots .m3-goal .m3-goal-ico {
+  background: #FFF1E6 !important; border: 0 !important; border-radius: 999px !important;
 }
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v59-slots .m3-goal b { color: #FFE9A8 !important; }
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v59-slots .m3-goal small { color: #C7D2F0 !important; }
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v59-slots .m3-goal.done {
-  background-color: #E3BC5E !important;
-  background-image: linear-gradient(180deg, #FFE9A0 0%, #C9A34E 100%) !important;
-  border-color: #FFF3C4 !important;
-  box-shadow: 0 2px 0 #6B4E1C !important;
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-slots .m3-goal b { color: #5A3E2B !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-slots .m3-goal small { color: #A58B78 !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-slots .m3-goal.done {
+  background-color: #FFE6EC !important; background-image: none !important;
+  border-color: #FF9DB4 !important;
+  box-shadow: 0 2px 8px rgba(210, 78, 116, .18) !important;
 }
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v59-slots .m3-goal.done b,
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v59-slots .m3-goal.done small { color: #142B6B !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-slots .m3-goal.done b,
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-slots .m3-goal.done small { color: #C2456A !important; }
 
-/* 별 1/2/3 진행 게이지 */
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v153-m3-stars {
+/* 별 1/2/3 진행 게이지 — 파스텔 트랙 + 스트로베리 채움 */
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v153-m3-stars {
   position: absolute !important;
   left: var(--m3c-l, 60px) !important; right: var(--m3c-r, 150px) !important;
   top: calc(var(--hud-r1, 16px) + 75px) !important; /* v154: 이동 알약(4+41.8+4)+STAGE 1(18.2) 아래 7px 간격 — 겹침 0 */
@@ -126,64 +125,60 @@ html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v153-m3-s
   display: flex !important; align-items: center !important; justify-content: center !important; gap: 3px !important;
   pointer-events: none !important; z-index: 2 !important;
 }
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v153-m3-stars .v153-m3-star {
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v153-m3-stars .v153-m3-star {
   font-style: normal !important; font-size: 11px !important; line-height: 1 !important;
-  color: #5B6FA8 !important; text-shadow: 0 1px 0 #071334 !important;
+  color: #C39E86 !important; text-shadow: none !important;
   flex: 0 0 auto !important; width: 12px !important; text-align: center !important;
 }
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v153-m3-stars .v153-m3-star.on {
-  color: #FFD86B !important; filter: drop-shadow(0 0 4px rgba(255, 216, 107, .9)) !important;
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v153-m3-stars .v153-m3-star.on {
+  color: #FF7B9C !important; filter: drop-shadow(0 0 3px rgba(255, 123, 156, .55)) !important;
 }
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v153-m3-stars .v153-m3-star-track {
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v153-m3-stars .v153-m3-star-track {
   position: relative !important; flex: 1 1 auto !important; height: 6px !important; max-height: 6px !important;
-  margin-left: 3px !important; border-radius: 3px !important; overflow: hidden !important;
-  background: #0A173F !important; border: 1px solid #C9A34E !important;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .5) !important;
+  margin-left: 3px !important; border-radius: 999px !important; overflow: hidden !important;
+  background: #FFEFE4 !important; border: 1px solid #FFDCCB !important;
+  box-shadow: inset 0 1px 2px rgba(180, 120, 90, .14) !important;
 }
-html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v153-m3-stars .v153-m3-star-track i {
-  display: block !important; height: 100% !important; width: 0%; border-radius: 2px !important;
-  background-image: linear-gradient(90deg, #C9A34E 0%, #FFE9A0 50%, #C9A34E 100%) !important;
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v153-m3-stars .v153-m3-star-track i {
+  display: block !important; height: 100% !important; width: 0%; border-radius: 999px !important;
+  background-image: linear-gradient(90deg, #FFB8CB 0%, #FF7B9C 100%) !important;
 }
 /* v154: 별 게이지가 내려온 만큼 목표 칩·뒤로가기 줄도 18px 내려 게이지(12px)와 겹침 0 — 세로에서만 */
 @media (orientation: portrait) and (max-width: 849px) {
-  html body #arcadePlay.v59[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-slots,
-  html body #arcadePlay.v59[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-back {
+  html body #arcadePlay.v59#arcadePlay.v59[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-slots,
+  html body #arcadePlay.v59#arcadePlay.v59[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-back {
     top: calc(var(--hud-r2) + 18px) !important;
   }
 }
 
-/* 우드/골드 보드 프레임 — 100% 불투명 · 평면 링 0 */
+/* 보드 — 밝은 웜 화이트 카드 + 얇은 라운드 프레임 (우드·금테·3중 립 전부 제거) */
 html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud.on .m3-wrap.m3-wrap {
-  background-color: #5A3418 !important;
-  background-image:
-    repeating-linear-gradient(90deg, rgba(255, 220, 160, .05) 0 2px, rgba(0, 0, 0, 0) 2px 9px),
-    linear-gradient(180deg, #8A5A2E 0%, #6B4226 40%, #4A2A14 100%) !important;
-  border: 3px solid #D9B45C !important;
-  border-radius: 22px !important;
+  background-color: #FFFDF9 !important;
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #FFF7EE 100%) !important;
+  border: 1.5px solid #FFEEE0 !important;
+  border-radius: 26px !important;
   box-shadow:
-    0 5px 0 #2E1808,
-    0 10px 0 #B9923E,
-    0 14px 26px rgba(4, 10, 30, .45),
-    inset 0 2px 0 rgba(255, 236, 180, .45),
-    inset 0 -4px 0 rgba(0, 0, 0, .28) !important;
+    0 6px 20px rgba(150, 96, 70, .16),
+    0 1px 0 #FFFFFF,
+    inset 0 1px 0 #FFFFFF !important;
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
-  padding: 9px !important; opacity: 1 !important;
+  padding: 10px !important; opacity: 1 !important;
 }
 html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board {
-  background-color: #3A2210 !important;
-  background-image: linear-gradient(180deg, #4A2C14 0%, #2E1A0A 100%) !important;
-  border: 2px solid #C9A34E !important;
-  border-radius: 14px !important;
+  background-color: #FFF3E4 !important;
+  background-image: linear-gradient(180deg, #FFF6EA 0%, #FFEEDC 100%) !important;
+  border: 0 !important;
+  border-radius: 18px !important;
   padding: 6px !important; gap: 3px !important;
-  box-shadow: inset 0 3px 6px rgba(0, 0, 0, .55), inset 0 -1px 0 rgba(255, 220, 160, .18) !important;
+  box-shadow: inset 0 2px 5px rgba(186, 132, 100, .18), inset 0 -1px 0 #FFFFFF !important;
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
 html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell.m3-cell {
-  background-color: #F6E7C6 !important;
-  background-image: linear-gradient(180deg, #FBF1D8 0%, #EFD9AC 100%) !important;
-  border: 1px solid #C9A34E !important;
-  border-radius: 9px !important;
-  box-shadow: inset 0 -2px 0 rgba(122, 82, 34, .28), inset 0 1px 0 rgba(255, 255, 255, .65) !important;
+  background-color: #FFFFFF !important;
+  background-image: none !important;
+  border: 1px solid #FFEFE2 !important;
+  border-radius: 12px !important;
+  box-shadow: inset 0 -2px 0 rgba(196, 142, 112, .14), 0 1px 0 #FFFFFF !important;
 }
 html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell.m3-cell:nth-child(16n + 1),
 html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell.m3-cell:nth-child(16n + 3),
@@ -193,101 +188,121 @@ html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match
 html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell.m3-cell:nth-child(16n + 12),
 html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell.m3-cell:nth-child(16n + 14),
 html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell.m3-cell:nth-child(16n + 16) {
-  background-color: #E7CF9E !important;
-  background-image: linear-gradient(180deg, #EFDDB5 0%, #DFC48C 100%) !important;
+  background-color: #FFF7EC !important;
+  background-image: none !important;
 }
 html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell.m3-cell.empty {
-  background-color: #2A1708 !important; background-image: none !important;
-  border-color: #4A2C14 !important;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, .6) !important;
+  background-color: #FFF9F1 !important; background-image: none !important;
+  border-color: #FFEFE2 !important;
+  box-shadow: inset 0 2px 3px rgba(186, 132, 100, .16) !important;
 }
 html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell.m3-cell:is(.sel, .suggested) {
-  background-color: #FFF3C4 !important; background-image: linear-gradient(180deg, #FFFBE6 0%, #FFE9A0 100%) !important;
-  outline: 3px solid #F2C94C !important; outline-offset: -2px !important;
-  box-shadow: inset 0 0 0 2px #142B6B !important;
+  background-color: #FFF1F5 !important; background-image: none !important;
+  outline: 3px solid #FF7B9C !important; outline-offset: -2px !important;
+  box-shadow: inset 0 0 0 2px #FFFFFF !important;
 }
 
-/* 하단 안내 · 힌트 · 도움말 버튼 — 로열 딥블루 + 골드 */
+/* 타일 — 무거운 drop-shadow 필터 제거(애니메이션 프레임 재래스터 0) · GPU transform 전용 */
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell .m3-tile {
+  filter: none !important;
+  transition: none !important;
+  will-change: transform !important;
+  backface-visibility: hidden !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell .m3-tile .m3-candy-img {
+  filter: none !important;
+  transition: none !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell .m3-tile:is(.sp-row,.sp-col,.sp-bomb,.sp-rainbow,.sp-prop) {
+  filter: drop-shadow(0 0 5px rgba(255, 186, 84, .75)) !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell.sel .m3-tile {
+  transform: scale(1.08) !important;
+}
+
+/* 하단 안내 · 힌트 보기 · 도움말 — 웜 화이트 카드 */
 html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Hint.m3-hint,
 html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud.on #m3Hint.m3-hint {
-  background-color: #12275C !important; background-image: linear-gradient(180deg, #1B367E 0%, #12275C 100%) !important;
-  color: #FFE9A8 !important; border: 1px solid #C9A34E !important;
-  box-shadow: 0 2px 8px rgba(4, 10, 30, .35) !important; text-shadow: none !important;
+  background-color: #FFFFFF !important; background-image: none !important;
+  color: #7A5540 !important; border: 1px solid #FFE6D9 !important;
+  box-shadow: 0 2px 8px rgba(160, 104, 74, .12) !important; text-shadow: none !important;
 }
 html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Actions #m3HintBtn {
-  background-color: #163176 !important;
-  background-image: linear-gradient(180deg, #2A54B8 0%, #163272 58%, #0C1E4E 100%) !important;
-  color: #FFE9A8 !important; border: 1.5px solid #C9A34E !important; border-radius: 999px !important;
-  box-shadow: 0 3px 0 #071334, 0 5px 12px rgba(4, 10, 30, .4), inset 0 1px 0 rgba(255, 255, 255, .22) !important;
+  background-color: #FF7B9C !important;
+  background-image: linear-gradient(180deg, #FF96B1 0%, #FF6C90 100%) !important;
+  color: #FFFFFF !important; border: 0 !important; border-radius: 999px !important;
+  box-shadow: 0 3px 10px rgba(210, 78, 116, .32), inset 0 1px 0 rgba(255, 255, 255, .45) !important;
   text-shadow: none !important;
 }
 html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Actions #m3HintBtn:active {
-  transform: translateY(2px) !important; box-shadow: 0 1px 0 #071334 !important;
+  transform: translateY(1px) !important; box-shadow: 0 1px 5px rgba(210, 78, 116, .28) !important;
 }
 html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Actions #m3HelpBtn {
-  background-color: #163176 !important;
-  background-image: linear-gradient(180deg, #2A54B8 0%, #142B6B 60%, #0C1B4A 100%) !important;
-  color: #FFE9A8 !important; border: 1.5px solid #C9A34E !important;
-  box-shadow: 0 2px 0 #071334, inset 0 1px 0 rgba(255, 255, 255, .2) !important;
+  background-color: #FFFFFF !important; background-image: none !important;
+  color: #7A5540 !important; border: 1.5px solid #FFE3D5 !important;
+  box-shadow: 0 2px 8px rgba(160, 104, 74, .14) !important;
 }
 
-/* 하단 둥근 3D 스타일 부스터 독 (망치 · 가로 로켓 · 세로 로켓 · 미러볼) */
-html body #arcadePlay[data-game="match3"] #match3Hud #v153M3Dock.v153-m3-dock {
+/* 하단 정돈된 부스터 독 (망치 · 가로 로켓 · 세로 로켓 · 미러볼) — 웜 화이트 캡슐 + 말랑 버튼 */
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #v153M3Dock.v153-m3-dock {
   position: relative !important; flex: 0 0 auto !important;
   display: flex !important; align-items: center !important; justify-content: center !important; gap: 10px !important;
   align-self: center !important; margin: 0 auto !important;
   height: 60px !important; max-height: 60px !important; min-height: 60px !important;
-  padding: 4px 14px !important; box-sizing: border-box !important;
+  padding: 4px 12px !important; box-sizing: border-box !important;
   border-radius: 999px !important;
-  background-color: #12275C !important;
-  background-image: linear-gradient(180deg, #1E3F9E 0%, #142B6B 55%, #0C1B4A 100%) !important;
-  border: 2px solid #C9A34E !important;
-  box-shadow: 0 3px 0 #071334, 0 8px 16px rgba(4, 10, 30, .42), inset 0 2px 0 rgba(255, 255, 255, .18) !important;
+  background-color: #FFFDF9 !important;
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #FFF4EA 100%) !important;
+  border: 1px solid #FFE8DA !important;
+  box-shadow: 0 6px 16px rgba(150, 96, 70, .16), inset 0 1px 0 #FFFFFF !important;
   z-index: 96 !important; pointer-events: auto !important;
 }
-html body #arcadePlay[data-game="match3"] #match3Hud #v153M3Dock.v153-m3-dock .v153-m3-booster {
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #v153M3Dock.v153-m3-dock .v153-m3-booster {
   position: relative !important; flex: 0 0 46px !important;
   width: 46px !important; height: 46px !important; min-width: 46px !important; min-height: 46px !important; max-width: 46px !important; max-height: 46px !important;
   padding: 0 !important; margin: 0 !important; box-sizing: border-box !important;
-  border-radius: 50% !important; border: 2px solid #8A6A2A !important;
+  border-radius: 50% !important; border: 1.5px solid #FFE1D2 !important;
   display: inline-flex !important; align-items: center !important; justify-content: center !important;
   cursor: pointer !important; pointer-events: auto !important; overflow: visible !important;
-  background-color: #2A54B8 !important;
-  background-image: radial-gradient(circle at 34% 26%, #5C8AE8 0%, #2A54B8 42%, #163272 74%, #0C1E4E 100%) !important;
-  box-shadow: 0 3px 0 #071334, 0 6px 12px rgba(4, 10, 30, .45), inset 0 2px 1px rgba(255, 255, 255, .45), inset 0 -3px 2px rgba(0, 0, 0, .35) !important;
+  background-color: #FFFFFF !important;
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #FFF1E6 100%) !important;
+  box-shadow: 0 3px 8px rgba(150, 96, 70, .16), inset 0 1px 0 #FFFFFF !important;
   -webkit-tap-highlight-color: transparent !important; touch-action: manipulation !important;
+  transition: transform .12s cubic-bezier(.3, 1.4, .5, 1) !important;
 }
-html body #arcadePlay[data-game="match3"] #match3Hud #v153M3Dock.v153-m3-dock .v153-m3-booster .v153-m3-bs-ico {
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #v153M3Dock.v153-m3-dock .v153-m3-booster .v153-m3-bs-ico {
   width: 30px !important; height: 30px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;
   pointer-events: none !important;
 }
-html body #arcadePlay[data-game="match3"] #match3Hud #v153M3Dock.v153-m3-dock .v153-m3-booster .v153-m3-bs-ico img {
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #v153M3Dock.v153-m3-dock .v153-m3-booster .v153-m3-bs-ico img {
   width: 30px !important; height: 30px !important; object-fit: contain !important; display: block !important;
-  pointer-events: none !important; filter: drop-shadow(0 2px 2px rgba(4, 10, 30, .55)) !important;
+  pointer-events: none !important; filter: none !important;
 }
-html body #arcadePlay[data-game="match3"] #match3Hud #v153M3Dock.v153-m3-dock .v153-m3-booster .v153-m3-bs-count {
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #v153M3Dock.v153-m3-dock .v153-m3-booster .v153-m3-bs-count {
   position: absolute !important; right: -4px !important; top: -4px !important;
   min-width: 18px !important; height: 18px !important; padding: 0 4px !important; box-sizing: border-box !important;
   display: inline-flex !important; align-items: center !important; justify-content: center !important;
-  border-radius: 999px !important; border: 1.5px solid #142B6B !important;
-  background-color: #E3BC5E !important; background-image: linear-gradient(180deg, #FFE9A0 0%, #C9A34E 100%) !important;
-  color: #142B6B !important; font: 900 11px/1 'Jalnan', sans-serif !important;
-  box-shadow: 0 1px 3px rgba(4, 10, 30, .5) !important;
+  border-radius: 999px !important; border: 1.5px solid #FFFFFF !important;
+  background-color: #FF7B9C !important; background-image: none !important;
+  color: #FFFFFF !important; font: 900 11px/1 'Jalnan', sans-serif !important;
+  box-shadow: 0 1px 3px rgba(210, 78, 116, .35) !important;
 }
-html body #arcadePlay[data-game="match3"] #match3Hud #v153M3Dock.v153-m3-dock .v153-m3-booster.empty {
-  opacity: .42 !important; filter: grayscale(.5) !important; cursor: default !important;
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #v153M3Dock.v153-m3-dock .v153-m3-booster.empty {
+  opacity: .44 !important; filter: grayscale(.6) !important; cursor: default !important;
 }
-html body #arcadePlay[data-game="match3"] #match3Hud #v153M3Dock.v153-m3-dock .v153-m3-booster.armed {
-  border-color: #FFF3C4 !important;
-  filter: drop-shadow(0 0 8px rgba(255, 216, 107, .95)) !important;
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #v153M3Dock.v153-m3-dock .v153-m3-booster.armed {
+  border-color: #FF7B9C !important;
+  background-color: #FFF1F5 !important;
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #FFE7EE 100%) !important;
+  box-shadow: 0 0 0 3px rgba(255, 123, 156, .28), 0 4px 12px rgba(210, 78, 116, .28), inset 0 1px 0 #FFFFFF !important;
   animation: v153M3ArmedPulse .6s ease-in-out infinite alternate !important;
 }
-html body #arcadePlay[data-game="match3"] #match3Hud #v153M3Dock.v153-m3-dock .v153-m3-booster:active {
-  transform: translateY(2px) !important;
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #v153M3Dock.v153-m3-dock .v153-m3-booster:active {
+  transform: translateY(1px) scale(.95) !important;
 }
 
-/* 콤보/특수 매치 팝 배지 (window.MatchTileSkins.showM3Combo) */
-html body #arcadePlay[data-game="match3"] #match3Hud .v153-m3-combo-layer {
+/* 콤보/특수 매치 팝 배지 — 웜 화이트 알약 + 스트로베리 글자 */
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud .v153-m3-combo-layer {
   position: absolute !important; inset: 0 !important; pointer-events: none !important;
   z-index: 97 !important; overflow: visible !important;
 }
@@ -295,22 +310,22 @@ html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match
   position: absolute !important; transform: translate(-50%, -50%) !important;
   display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 6px !important;
   height: 32px !important; max-height: 32px !important; padding: 0 14px !important; box-sizing: border-box !important;
-  border-radius: 999px !important; border: 2px solid #FFD86B !important;
-  background-color: #142B6B !important;
-  background-image: linear-gradient(180deg, #2A54B8 0%, #142B6B 55%, #0C1B4A 100%) !important;
-  color: #FFE9A8 !important;
-  box-shadow: 0 3px 0 #071334, 0 6px 14px rgba(4, 10, 30, .4) !important;
+  border-radius: 999px !important; border: 1.5px solid #FFB8CB !important;
+  background-color: #FFFFFF !important;
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #FFF1F5 100%) !important;
+  color: #D24E74 !important;
+  box-shadow: 0 4px 12px rgba(210, 78, 116, .22) !important;
   font-family: 'Jalnan', 'yg-jalnan', sans-serif !important; font-weight: 900 !important; font-size: 16px !important; line-height: 1 !important;
   white-space: nowrap !important; pointer-events: none !important; opacity: 1 !important;
   animation: v153M3ComboPop .76s cubic-bezier(.25, 1.4, .4, 1) both !important;
   will-change: transform, opacity !important;
 }
-html body #arcadePlay[data-game="match3"] #match3Hud .v153-m3-combo b {
-  color: #FFE9A8 !important; font-size: 17px !important; font-weight: 900 !important; line-height: 1 !important; text-shadow: 0 1px 0 rgba(7, 19, 52, .8) !important;
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud .v153-m3-combo b {
+  color: #D24E74 !important; font-size: 17px !important; font-weight: 900 !important; line-height: 1 !important; text-shadow: none !important;
 }
-html body #arcadePlay[data-game="match3"] #match3Hud .v153-m3-combo span {
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud .v153-m3-combo span {
   font-size: 11px !important; font-weight: 900 !important; line-height: 1 !important;
-  color: #142B6B !important; background: #FFE9A0 !important; border-radius: 999px !important; padding: 3px 7px !important;
+  color: #FFFFFF !important; background: #FF7B9C !important; border-radius: 999px !important; padding: 3px 7px !important;
 }
 @keyframes v153M3ComboPop {
   0% { transform: translate(-50%, -50%) scale(.7) rotate(-5deg); opacity: 0; }
@@ -320,173 +335,370 @@ html body #arcadePlay[data-game="match3"] #match3Hud .v153-m3-combo span {
   100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 0; }
 }
 @keyframes v153M3ArmedPulse {
-  from { filter: drop-shadow(0 0 4px rgba(255, 216, 107, .7)); }
-  to { filter: drop-shadow(0 0 12px rgba(255, 216, 107, 1)); }
+  from { transform: scale(1); }
+  to { transform: scale(1.07); }
 }
 @keyframes v153M3MovesLow {
   from { transform: scale(1); filter: brightness(1); }
-  to { transform: scale(1.06); filter: brightness(1.15); }
+  to { transform: scale(1.06); filter: brightness(1.12); }
 }
 
-/* ================================================================ 2) 타일 트리오! — 내추럴 우드 & 아이보리 젠 */
+/* ================================================================ 2) 타일 트리오! — 클린 웜크림 + 딥틸 1톤 */
 
-html body #arcadePlay[data-game="tileking"].v153-tk {
-  background-color: #E9D9BC !important;
-  background-image: radial-gradient(ellipse at 50% 34%, #FBF3E2 0%, #EFDFC2 46%, #DCC096 76%, #C39C6C 100%) !important;
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"].v153-tk {
+  background-color: #FBF5EA !important;
+  background-image: radial-gradient(ellipse at 50% 30%, #FFFEFB 0%, #FDF7EC 46%, #F8ECDA 78%, #F1E1CB 100%) !important;
   background-size: auto !important; background-position: center !important;
 }
 html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud .v96-screen {
-  background-color: #F4E9D6 !important;
-  background-image:
-    repeating-linear-gradient(90deg, rgba(139, 94, 52, .035) 0 2px, rgba(139, 94, 52, 0) 2px 8px),
-    linear-gradient(180deg, #FBF4E6 0%, #F2E4CB 52%, #E8D5B5 100%) !important;
+  background-color: #FDF8EF !important;
+  background-image: linear-gradient(180deg, #FFFEFB 0%, #FDF6EA 52%, #F9EEDD 100%) !important;
   max-height: 100dvh !important; overflow: hidden !important;
 }
-html body #arcadePlay[data-game="tileking"] #tileHud .v96-stage {
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud .v96-stage {
   background: transparent !important; background-image: none !important;
 }
 
-/* 상단 스테이지/남은 패 칩 간결 정리 — 우드 배지 + 아이보리 칩 */
-html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-bar { background: #E3D2B4 !important; }
-html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-bar b {
-  background-image: linear-gradient(90deg, #8A5A2E 0%, #C99458 50%, #8A5A2E 100%) !important; box-shadow: none !important;
+/* 상단 HUD — 얇은 카드 · 딥틸 1톤 (3D 립/금테/그라데이션 제거) */
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-bar { background: rgba(30, 91, 82, .12) !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-bar b {
+  background: linear-gradient(90deg, #3FBFA9 0%, #1E7A6B 100%) !important; box-shadow: none !important;
 }
-html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-lv {
-  background-color: #A66E38 !important;
-  background-image: linear-gradient(180deg, #C89458 0%, #A66E38 50%, #7E4E22 100%) !important;
-  color: #FFF4DC !important; border: 1.5px solid #5C3818 !important;
-  box-shadow: 0 2px 0 #4A2A12, inset 0 1px 0 rgba(255, 236, 196, .5) !important; text-shadow: none !important;
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-lv {
+  background-color: #1E5B52 !important; background-image: none !important;
+  color: #FFFFFF !important; border: 0 !important;
+  box-shadow: 0 2px 6px rgba(22, 69, 63, .18) !important; text-shadow: none !important;
 }
-html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-chip {
-  height: 24px !important; padding: 0 8px !important; gap: 4px !important;
-  background-color: #FFF8EA !important; background-image: none !important;
-  border: 1.5px solid #C9A36B !important; box-shadow: 0 2px 0 #C9A36B !important;
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-chip {
+  background-color: #FFFFFF !important; background-image: none !important;
+  border: 1px solid #EADBC8 !important; box-shadow: 0 2px 6px rgba(120, 86, 52, .08) !important;
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
-html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-chip em { color: #7A5A36 !important; font-size: 11px !important; text-shadow: none !important; }
-html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-chip b { color: #5A3818 !important; text-shadow: none !important; }
-html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-center b { color: #4A2A12 !important; text-shadow: 0 1px 0 rgba(255, 248, 234, .85) !important; }
-html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-center b.low { color: #C2413B !important; }
-html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-center span { color: #5A4326 !important; text-shadow: none !important; } /* v155: 세로 부제도 가로와 같은 #5A4326 로 또렷하게 */
-html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-back,
-html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-more {
-  background-color: #FFF8EA !important; background-image: none !important;
-  border: 1.5px solid #C9A36B !important; color: #6B4226 !important;
-  box-shadow: 0 2px 0 #C9A36B !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-chip em { color: #8B7A6B !important; text-shadow: none !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-chip b { color: #1E5B52 !important; text-shadow: none !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-center b { color: #1E5B52 !important; text-shadow: none !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-center b.low { color: #E84545 !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-center span { color: #5C6B68 !important; text-shadow: none !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-back,
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-more {
+  background-color: #FFFFFF !important; background-image: none !important;
+  border: 1px solid #EADBC8 !important; color: #1E5B52 !important;
+  box-shadow: 0 2px 6px rgba(120, 86, 52, .10) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
-html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-back svg,
-html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-more svg { color: #6B4226 !important; filter: none !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-back {
+  background-image: url('assets/icons/chibi/128/back_arrow.png?v=159') !important;
+  background-size: 21px 21px !important; background-position: center !important; background-repeat: no-repeat !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-back svg,
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-more svg { color: #1E5B52 !important; filter: none !important; }
 
-/* 하단 우드 부스터 버튼 통일 (되돌리기 · 섞기 · 힌트 포함 전 버튼) */
+/* ── v160: 타일 트리오 상단 HUD 세로 3줄 고정 (세로 모드)
+      row1 safe+14  : S.1  ·  점수/타일 칩
+      row2 safe+50  : ← ▾  ·  01:16 타이머 + 단계 부제
+      row3 safe+96  : FEVER 바(20) + 경고 알약(24) — #v160TkTop (고정 높이 52px)
+   → 타이머 ↔ FEVER 바 ↔ 점수 칩 서로 다른 줄 = 겹침 0px² (세이프에어리어 유무 무관) */
+@media (orientation: portrait) {
+  html body #arcadePlay#arcadePlay.v59#arcadePlay.v59[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-lv,
+  html body #arcadePlay#arcadePlay.v59#arcadePlay.v59[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-chips {
+    top: calc(var(--v59-top) + 14px) !important;
+  }
+  html body #arcadePlay#arcadePlay.v59#arcadePlay.v59[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-back,
+  html body #arcadePlay#arcadePlay.v59#arcadePlay.v59[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-slots {
+    top: calc(var(--v59-top) + 50px) !important;
+  }
+  html body #arcadePlay#arcadePlay.v59#arcadePlay.v59[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-back {
+    left: 12px !important; width: 38px !important; height: 38px !important; min-width: 38px !important; min-height: 38px !important; max-width: 38px !important; max-height: 38px !important;
+    padding: 0 !important; border-radius: 50% !important;
+  }
+  html body #arcadePlay#arcadePlay.v59#arcadePlay.v59[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-slots {
+    left: 58px !important; height: 38px !important; align-items: center !important;
+  }
+  html body #arcadePlay#arcadePlay.v59#arcadePlay.v59[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-slots .v59-more {
+    width: 38px !important; height: 38px !important; min-width: 38px !important; min-height: 38px !important; max-width: 38px !important; max-height: 38px !important;
+    padding: 0 !important; border-radius: 50% !important;
+  }
+  html body #arcadePlay#arcadePlay.v59#arcadePlay.v59[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-center {
+    top: calc(var(--v59-top) + 46px) !important; gap: 1px !important;
+    max-width: calc(100vw - 140px) !important;
+  }
+  html body #arcadePlay#arcadePlay.v59#arcadePlay.v59[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-center b {
+    font-size: 28px !important; line-height: 1.04 !important;
+  }
+  html body #arcadePlay#arcadePlay.v59#arcadePlay.v59[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-center span {
+    font-size: 12px !important; line-height: 1.25 !important; max-width: 100% !important;
+  }
+  html body #arcadePlay#arcadePlay.v59#arcadePlay.v59[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] #v160TkTop {
+    display: flex !important;
+  }
+}
+
+/* v160 타일 트리오 상단 DOM 밴드 (FEVER 바 + 경고 알약) — 캔버스 대신 DOM 이라 세이프에어리어를 그대로 따른다 */
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] #v160TkTop {
+  position: absolute !important; left: 0 !important; right: 0 !important;
+  top: calc(var(--v59-top) + 110px) !important; /* 실측: .v59-center(타이머+부제) 하단 = safe+105.1px → 5px 간격 */
+  height: 52px !important; min-height: 52px !important; max-height: 52px !important;
+  display: none; flex-direction: column !important; align-items: center !important; justify-content: flex-start !important; gap: 4px !important;
+  pointer-events: none !important; box-sizing: border-box !important; z-index: 3 !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] #v160TkTop .v160-tk-fever {
+  flex: 0 0 20px !important; width: 172px !important; height: 20px !important; max-height: 20px !important;
+  box-sizing: border-box !important; padding: 0 8px !important;
+  display: flex !important; align-items: center !important; gap: 6px !important;
+  border-radius: 999px !important;
+  background-color: #FFFFFF !important; border: 1px solid #F1DFC9 !important;
+  box-shadow: 0 2px 6px rgba(120, 86, 52, .10) !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] #v160TkTop .v160-tk-fever[hidden] { display: none !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] #v160TkTop .v160-tk-fever em {
+  font: 900 10.5px/1 'Jalnan', 'yg-jalnan', sans-serif !important; font-style: normal !important; color: #1E5B52 !important;
+  white-space: nowrap !important; letter-spacing: 0 !important; text-shadow: none !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] #v160TkTop .v160-tk-fever .v160-tk-fever-track {
+  flex: 1 1 auto !important; height: 8px !important; border-radius: 999px !important; overflow: hidden !important;
+  background: #FBEEDC !important; box-shadow: inset 0 1px 1px rgba(140, 100, 60, .12) !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] #v160TkTop .v160-tk-fever .v160-tk-fever-track i {
+  display: block !important; height: 100% !important; width: 0%; border-radius: 999px !important;
+  background: linear-gradient(90deg, #FFD07A 0%, #FFA63D 100%) !important;
+  transition: width .16s linear !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] #v160TkTop .v160-tk-fever b {
+  font: 900 10.5px/1 'Jalnan', 'yg-jalnan', sans-serif !important; color: #A85B12 !important;
+  white-space: nowrap !important; min-width: 28px !important; text-align: right !important; text-shadow: none !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] #v160TkTop .v160-tk-fever.on {
+  background-color: #FFF4DC !important; border-color: #FFC24B !important;
+  box-shadow: 0 0 12px rgba(255, 190, 70, .55) !important;
+  animation: v153TkDangerPulse .5s ease-in-out infinite alternate !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] #v160TkTop .v160-tk-fever.on em,
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] #v160TkTop .v160-tk-fever.on b { color: #8A4A10 !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] #v160TkTop .v160-tk-warn {
+  flex: 0 0 24px !important; height: 24px !important; max-height: 24px !important; padding: 0 12px !important; box-sizing: border-box !important;
+  display: none !important; align-items: center !important; justify-content: center !important;
+  border-radius: 999px !important; border: 1.5px solid #FFFFFF !important;
+  background: #E84545 !important; color: #FFFFFF !important;
+  font: 800 12.5px/1 'Jalnan', 'yg-jalnan', sans-serif !important; white-space: nowrap !important;
+  box-shadow: 0 2px 8px rgba(150, 30, 30, .28) !important; text-shadow: none !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] #v160TkTop .v160-tk-warn.warn2 { background: #F59E0B !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] #v160TkTop .v160-tk-warn.on { display: inline-flex !important; }
+
+/* 하단 5버튼 — 웜크림/화이트 플랫 라운드 + 선명한 아이콘 (원형 베벨·금테·3D 립 제거) */
 html body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud#tileHud .v96-tkbtn.v96-tkbtn {
-  flex: 0 0 46px !important; width: 46px !important; min-width: 46px !important; max-width: 46px !important;
-  height: 46px !important; min-height: 46px !important; max-height: 46px !important;
+  flex: 0 0 48px !important; width: 48px !important; min-width: 48px !important; max-width: 48px !important;
+  height: 48px !important; min-height: 48px !important; max-height: 48px !important;
   padding: 0 !important; box-sizing: border-box !important;
-  border-radius: 50% !important; border: 2px solid #5C3818 !important;
-  background-color: #A66E38 !important;
-  background-image: linear-gradient(180deg, #D6A56A 0%, #B47A42 46%, #7E4E22 100%) !important;
-  box-shadow: 0 3px 0 #4A2A12, 0 6px 12px rgba(60, 34, 12, .35), inset 0 2px 0 rgba(255, 236, 196, .55), inset 0 -3px 0 rgba(60, 30, 8, .3) !important;
+  border-radius: 16px !important; border: 1px solid #F0E1CD !important;
+  background-color: #FFFFFF !important;
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #FFF7EC 100%) !important;
+  box-shadow: 0 2px 8px rgba(120, 86, 52, .12) !important;
   opacity: 1 !important; filter: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   gap: 0 !important;
+  transition: transform .12s cubic-bezier(.3, 1.4, .5, 1) !important;
 }
 html body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud#tileHud .v96-tkbtn.v96-tkbtn .tk-ico {
-  width: 28px !important; height: 28px !important; flex: 0 0 28px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  width: 30px !important; height: 30px !important; flex: 0 0 30px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;
 }
 html body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud#tileHud .v96-tkbtn.v96-tkbtn .tk-ico img.tk-img {
-  width: 28px !important; height: 28px !important; object-fit: contain !important;
-  filter: drop-shadow(0 1px 1.5px rgba(40, 20, 4, .55)) brightness(1.04) !important;
+  width: 30px !important; height: 30px !important; object-fit: contain !important;
+  filter: none !important;
 }
 html body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud#tileHud .v96-tkbtn.v96-tkbtn i {
   top: -4px !important; right: -5px !important; min-width: 18px !important; height: 18px !important; min-height: 18px !important;
   padding: 0 4px !important; border-radius: 999px !important;
-  background: #4A2A12 !important; color: #FFE9C4 !important; border: 1.5px solid #FFE9C4 !important;
-  box-shadow: 0 1px 3px rgba(40, 20, 4, .4) !important; font: 900 10.5px/15px 'Jalnan', sans-serif !important;
+  background: #1E5B52 !important; color: #FFFFFF !important; border: 1.5px solid #FFFFFF !important;
+  box-shadow: 0 1px 3px rgba(22, 69, 63, .22) !important; font: 900 10.5px/15px 'Jalnan', sans-serif !important;
 }
 html body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud#tileHud .v96-tkbtn.v96-tkbtn.on {
-  background-color: #5A3418 !important; background-image: linear-gradient(180deg, #8A5A2E 0%, #5A3418 100%) !important;
-  border-color: #FFE9C4 !important; color: #FFE9C4 !important;
+  background-color: #E4F3F0 !important; background-image: none !important;
+  border-color: #1E5B52 !important; color: #1E5B52 !important;
+  box-shadow: 0 0 0 2px rgba(30, 91, 82, .16), 0 2px 8px rgba(22, 69, 63, .14) !important;
 }
 html body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud#tileHud .v96-tkbtn.v96-tkbtn.on i {
-  background: #FFE9C4 !important; color: #4A2A12 !important; border-color: #4A2A12 !important;
+  background: #FFFFFF !important; color: #1E5B52 !important; border-color: #1E5B52 !important;
 }
 html body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud#tileHud .v96-tkbtn.v96-tkbtn.off {
-  opacity: .4 !important; filter: none !important;
+  opacity: .4 !important; filter: grayscale(.5) !important;
 }
 html body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud#tileHud .v96-tkbtn.v96-tkbtn:active {
-  transform: translateY(2px) !important; box-shadow: 0 1px 0 #4A2A12 !important;
+  transform: translateY(1px) scale(.95) !important; box-shadow: 0 1px 4px rgba(120, 86, 52, .10) !important;
 }
 
-/* 7슬롯 우드 트레이 홈(입체 음각) 오버레이 */
-html body #arcadePlay[data-game="tileking"] .v153-tk-overlay {
+/* 7슬롯 트레이 홈 오버레이 — 옅은 딥틸 라인 (두꺼운 우드 음각 제거) */
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overlay {
   position: fixed !important; z-index: 90 !important; pointer-events: none !important;
   display: block !important; overflow: visible !important; max-height: 100dvh !important;
 }
-html body #arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-slot {
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-slot {
   position: absolute !important; box-sizing: border-box !important;
-  border-radius: 10px !important;
-  border: 2px solid rgba(92, 56, 24, .85) !important;
+  border-radius: 11px !important;
+  border: 1.5px solid rgba(30, 91, 82, .30) !important;
   background: transparent !important;
-  box-shadow: inset 0 2px 3px rgba(60, 34, 12, .45), inset 0 -1px 0 rgba(255, 236, 196, .4) !important;
+  box-shadow: inset 0 1px 2px rgba(120, 90, 60, .10) !important;
   pointer-events: none !important;
 }
-html body #arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-slot.is-filled {
-  border-color: #5C3818 !important;
-  box-shadow: inset 0 2px 4px rgba(40, 20, 4, .55), 0 1px 0 rgba(255, 236, 196, .5) !important;
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-slot.is-filled {
+  border-color: rgba(30, 91, 82, .52) !important;
+  box-shadow: inset 0 1px 2px rgba(22, 69, 63, .16) !important;
 }
-html body #arcadePlay[data-game="tileking"] .v153-tk-overlay.is-danger .v153-tk-slot {
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overlay.is-danger .v153-tk-slot {
   border-color: #E84545 !important;
-  box-shadow: inset 0 2px 3px rgba(120, 16, 16, .45), 0 0 8px rgba(232, 69, 69, .75) !important;
+  box-shadow: inset 0 1px 2px rgba(120, 16, 16, .30), 0 0 6px rgba(232, 69, 69, .55) !important;
   animation: v153TkDangerPulse .7s ease-in-out infinite alternate !important;
 }
-html body #arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-danger {
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-danger {
   position: absolute !important; left: 50% !important; top: 0%; transform: translate(-50%, -100%) translateY(-4px) !important;
   display: none !important; align-items: center !important; justify-content: center !important;
   height: 24px !important; max-height: 24px !important; padding: 0 12px !important; box-sizing: border-box !important;
-  border-radius: 999px !important; border: 2px solid #FFF4DC !important;
-  background-color: #E84545 !important; background-image: linear-gradient(180deg, #FF6B5E 0%, #D23636 100%) !important;
-  color: #FFF4DC !important; font: 900 12px/1 'Jalnan', 'yg-jalnan', sans-serif !important; white-space: nowrap !important;
-  box-shadow: 0 2px 0 #8A1C1C, 0 4px 10px rgba(40, 8, 8, .45) !important; z-index: 2 !important;
+  border-radius: 999px !important; border: 1.5px solid #FFFFFF !important;
+  background-color: #E84545 !important; background-image: none !important;
+  color: #FFFFFF !important; font: 900 12px/1 'Jalnan', 'yg-jalnan', sans-serif !important; white-space: nowrap !important;
+  box-shadow: 0 2px 8px rgba(150, 30, 30, .28) !important; z-index: 2 !important;
   pointer-events: none !important;
 }
-html body #arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-danger.on {
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-danger.on {
   display: inline-flex !important;
   animation: v153TkDangerPulse .6s ease-in-out infinite alternate !important;
 }
+/* v160: `빈칸 N` 배지 — 캔버스 대신 DOM 필(임시 5칸 왼쪽 · 행 중앙 정렬 · 트레이 테두리와 겹침 0) */
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overlay .v160-tk-free {
+  position: absolute !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  height: 24px !important; max-height: 24px !important; padding: 0 9px !important; box-sizing: border-box !important;
+  border-radius: 999px !important; border: 1px solid rgba(30, 91, 82, .28) !important;
+  background-color: #FFFFFF !important; color: #1E5B52 !important;
+  font: 800 12px/1 'Jalnan', 'yg-jalnan', sans-serif !important; white-space: nowrap !important; letter-spacing: 0 !important;
+  box-shadow: 0 2px 6px rgba(120, 86, 52, .10) !important; pointer-events: none !important;
+  transform: translate(-100%, -50%) !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overlay .v160-tk-free.warn2 {
+  background-color: #F59E0B !important; border-color: #FFFFFF !important; color: #FFFFFF !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overlay .v160-tk-free.danger {
+  background-color: #E84545 !important; border-color: #FFFFFF !important; color: #FFFFFF !important;
+}
 /* 힌트 강조 마크 (무료 타일 위 황금 사각 글로우) */
-html body #arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-hintlayer {
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-hintlayer {
   position: absolute !important; inset: 0 !important; pointer-events: none !important;
 }
-html body #arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-hint-mark {
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-hint-mark {
   position: absolute !important; box-sizing: border-box !important; border-radius: 12px !important;
-  border: 2.5px solid #FFD45E !important; background: rgba(255, 212, 94, .16) !important;
-  box-shadow: 0 0 12px rgba(255, 212, 94, .85), inset 0 0 8px rgba(255, 212, 94, .5) !important;
+  border: 2.5px solid #FFC24B !important; background: rgba(255, 210, 94, .16) !important;
+  box-shadow: 0 0 10px rgba(255, 194, 75, .7), inset 0 0 6px rgba(255, 210, 94, .45) !important;
   pointer-events: none !important;
   animation: v153TkHintPulse .7s ease-in-out infinite alternate !important;
 }
 @keyframes v153TkDangerPulse {
-  from { filter: brightness(1); }
-  to { filter: brightness(1.3) drop-shadow(0 0 6px rgba(232, 69, 69, .9)); }
+  from { transform: scale(1); filter: brightness(1); }
+  to { transform: scale(1.04); filter: brightness(1.12); }
 }
 @keyframes v153TkHintPulse {
   from { opacity: .62; transform: scale(.97); }
   to { opacity: 1; transform: scale(1.03); }
 }
 
-/* ================================================================ 3) 가로모드 안전 가드 — 겹침 0 (0px²)
-   · 가로(landscape) 전 높이 + 데스크톱 넓은 화면(min-width 850)에서는 장식 리본·별 게이지를 숨긴다
-     (데스크톱 그리드 레이아웃에서 세로 중앙 보드 위로 리본이 겹치는 것을 원천 차단).
+/* ================================================================ 3) 타일 트리오! · 상세 정보 모달 (44174)
+     100% 불투명 카드 · 내부 스크롤 · 계속하기 하단 고정 */
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer {
+  background: rgba(46, 34, 24, .46) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59-info-sheet {
+  background-color: #FFFDF9 !important;
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #FFF7EE 100%) !important;
+  opacity: 1 !important;
+  border: 0 !important; border-radius: 26px 26px 0 0 !important;
+  box-shadow: 0 -10px 30px rgba(80, 50, 30, .22) !important;
+  color: #5A4433 !important;
+  max-height: min(90dvh, calc(100dvh - 16px)) !important;
+  overflow: hidden !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59-info-head {
+  background: #FFFDF9 !important; border-bottom: 1px solid #F6E7D7 !important;
+  padding: 16px 14px 12px 18px !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59-info-ttl small { color: #1E7A6B !important; text-shadow: none !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59-info-ttl h3 { color: #3F2E20 !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59-info-close {
+  background-color: #FFF3E7 !important; background-image: none !important;
+  border: 1px solid #F1E2D1 !important; color: #7A5B45 !important;
+  box-shadow: none !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59-info-close svg { color: #7A5B45 !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59-info-body {
+  flex: 1 1 auto !important; min-height: 0 !important;
+  overflow-y: auto !important; overscroll-behavior: contain !important; -webkit-overflow-scrolling: touch !important;
+  touch-action: pan-y !important; padding: 6px 14px 16px !important;
+  display: flex !important; flex-direction: column !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59-info-body > * { flex: 0 0 auto !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59-info-foot {
+  flex: 0 0 auto !important;
+  background: #FFFDF9 !important; border-top: 1px solid #F6E7D7 !important;
+  padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59-info-resume {
+  width: 100% !important; height: 48px !important; border-radius: 16px !important; border: 0 !important;
+  background-color: #1E7A6B !important;
+  background-image: linear-gradient(180deg, #2AA391 0%, #1E7A6B 100%) !important;
+  color: #FFFFFF !important; font: 900 16px/1 'Jalnan', sans-serif !important;
+  box-shadow: 0 3px 0 #14554B, 0 6px 14px rgba(22, 69, 63, .22) !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59-info-resume:active {
+  transform: translateY(2px) !important; box-shadow: 0 1px 0 #14554B !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59m-stats { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 6px !important; margin-top: 8px !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59m-stat {
+  display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 3px !important; min-width: 0 !important;
+  padding: 9px 4px !important; border-radius: 16px !important;
+  background: #FFF6EC !important; border: 1px solid #F6E7D7 !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59m-stat em { font: 700 12px/1.1 'Jalnan', sans-serif !important; font-style: normal !important; color: #8A7563 !important; white-space: nowrap !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59m-stat b { font: 900 14.5px/1.15 'Jalnan', sans-serif !important; color: #1E7A6B !important; white-space: nowrap !important; max-width: 100% !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59m-sec-t { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 8px !important; margin: 14px 0 7px !important; font: 900 13.5px/1 'Jalnan', sans-serif !important; color: #3F2E20 !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59m-sec-t em { font-style: normal !important; font-weight: 700 !important; font-size: 12px !important; color: #A08C7A !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59m-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6px !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59m-item {
+  display: flex !important; align-items: center !important; gap: 8px !important; min-width: 0 !important; padding: 7px 9px 7px 6px !important; border-radius: 16px !important;
+  background: #FFFDF9 !important; border: 1px solid #F3E5D5 !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59m-item img { filter: none !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59m-item b { font: 800 12.5px/1.2 'Jalnan', sans-serif !important; color: #3F2E20 !important; flex: 1 1 auto !important; min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59m-item i { font-style: normal !important; font: 900 12px/1 'Jalnan', sans-serif !important; color: #C4577C !important; flex: 0 0 auto !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59m-row {
+  display: flex !important; align-items: center !important; gap: 9px !important; padding: 8px 10px !important; margin-bottom: 6px !important; border-radius: 16px !important;
+  background: #FFFDF9 !important; border: 1px solid #F3E5D5 !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59m-row-lb b { font: 800 12.5px/1.2 'Jalnan', sans-serif !important; color: #3F2E20 !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59m-row-lb em { font-style: normal !important; font: 700 12px/1.25 'Jalnan', sans-serif !important; color: #8A7563 !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59m-empty { color: #A08C7A !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59m-note {
+  font: 700 12.5px/1.6 'Jalnan', sans-serif !important; color: #5A4433 !important;
+  padding: 10px 12px !important; border-radius: 16px !important;
+  background: #FFF4E8 !important; border: 1px solid #F6E7D7 !important;
+  word-break: keep-all !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59m-note.goal { color: #1E5B52 !important; background: #EAF6F3 !important; border-color: #CDE9E3 !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59m-mini { background: #F6E7D7 !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer .v59m-mini i { background: linear-gradient(90deg, #3FBFA9 0%, #1E7A6B 100%) !important; }
+
+/* ================================================================ 4) 가로모드 안전 가드 — 겹침 0 (0px²)
+   · 가로(landscape) 전 높이 + 데스크톱 넓은 화면(min-width 850)에서는 장식 리본·별 게이지를 숨긴다.
    · 그 아래 max-height 660 가로 가드에서 부스터 독과 보드/스크린 높이를 추가로 잠근다. */
 @media (orientation: landscape), (min-width: 850px) {
-  html body #arcadePlay[data-game="match3"].v153-m3 .v153-m3-ribbon { display: none !important; }
-  html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v153-m3-stars { display: none !important; }
+  html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"].v153-m3 .v153-m3-ribbon { display: none !important; }
+  html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v153-m3-stars { display: none !important; }
+  html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] #v160TkTop { display: none !important; }
 }
 @media (orientation: landscape) and (max-height: 660px) {
-  html body #arcadePlay[data-game="match3"].v153-m3 .v153-m3-ribbon { display: none !important; }
-  html body #arcadePlay[data-game="match3"] #match3Hud #v153M3Dock.v153-m3-dock { display: none !important; }
-  html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v153-m3-stars { display: none !important; }
-  html body #arcadePlay[data-game="match3"] #match3Hud#match3Hud .m3-wrap.m3-wrap { max-height: calc(100dvh - 12px) !important; }
-  /* v154 가로모드 — 보드(오른쪽 열·하단 정렬: 상단 칩 줄 아래 42px 부터) ↔ HUD·힌트·버튼(왼쪽 열) 완전 분리, 겹침 0 */
-  html body #arcadePlay[data-game="match3"] #match3Hud#match3Hud.on {
+  html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"].v153-m3 .v153-m3-ribbon { display: none !important; }
+  html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #v153M3Dock.v153-m3-dock { display: none !important; }
+  html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v153-m3-stars { display: none !important; }
+  html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud .m3-wrap.m3-wrap { max-height: calc(100dvh - 12px) !important; }
+  /* v154 가로모드 — 보드(오른쪽 열·하단 정렬) ↔ HUD·힌트·버튼(왼쪽 열) 완전 분리, 겹침 0 */
+  html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud.on {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) auto !important;
     grid-template-rows: minmax(0, 1fr) auto auto !important;
@@ -498,20 +710,20 @@ html body #arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-hint-mark 
     padding: 8px 10px !important;
     overflow: hidden !important;
   }
-  html body #arcadePlay[data-game="match3"] #match3Hud#match3Hud.on .m3-wrap.m3-wrap {
+  html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud.on .m3-wrap.m3-wrap {
     grid-column: 2 !important; grid-row: 1 / span 3 !important;
     align-self: end !important; justify-self: end !important;
     max-height: none !important;
   }
-  html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud.on #m3Board#m3Board {
+  html body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud.on #m3Board#m3Board {
     width: min(calc(100dvh - 74px), 44vw, 420px) !important;
   }
-  html body #arcadePlay.v59[data-game="match3"] #v59Hud[data-game="match3"] .v59-center {
+  html body #arcadePlay.v59#arcadePlay.v59[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-center {
     left: 60px !important; right: auto !important; transform: none !important;
     align-items: flex-start !important; text-align: left !important;
     width: auto !important; max-width: none !important;
   }
-  html body #arcadePlay.v59[data-game="match3"] #match3Hud#match3Hud.on #m3Hint.m3-hint {
+  html body #arcadePlay.v59#arcadePlay.v59[data-game="match3"] #match3Hud#match3Hud.on #m3Hint.m3-hint {
     position: static !important; left: auto !important; right: auto !important; top: auto !important; bottom: auto !important; transform: none !important;
     display: block !important;
     grid-column: 1 !important; grid-row: 2 !important;
@@ -520,20 +732,20 @@ html body #arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-hint-mark 
     max-height: none !important; overflow: visible !important;
     white-space: normal !important; word-break: keep-all !important;
   }
-  html body #arcadePlay.v59[data-game="match3"] #match3Hud#match3Hud.on #m3Actions #m3HintBtn {
+  html body #arcadePlay.v59#arcadePlay.v59[data-game="match3"] #match3Hud#match3Hud.on #m3Actions #m3HintBtn {
     position: static !important; left: auto !important; right: auto !important; top: auto !important; bottom: auto !important; transform: none !important;
     grid-column: 1 !important; grid-row: 3 !important;
     align-self: end !important; justify-self: center !important;
     margin: 0 !important; height: 38px !important; min-height: 38px !important;
   }
-  html body #arcadePlay.v59[data-game="match3"] #match3Hud#match3Hud.on #m3Actions #m3HelpBtn {
+  html body #arcadePlay.v59#arcadePlay.v59[data-game="match3"] #match3Hud#match3Hud.on #m3Actions #m3HelpBtn {
     grid-column: 1 !important; grid-row: 1 !important;
     align-self: start !important; justify-self: end !important;
     margin: 0 !important;
   }
-  html body #arcadePlay[data-game="tileking"] #tileHud#tileHud .v96-screen { max-height: 100dvh !important; }
-  html body #arcadePlay[data-game="tileking"] .v153-tk-overlay { max-height: 100dvh !important; }
-  html body #arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-danger { height: 20px !important; max-height: 20px !important; font-size: 11px !important; }
+  html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud .v96-screen { max-height: 100dvh !important; }
+  html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overlay { max-height: 100dvh !important; }
+  html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-danger { height: 20px !important; max-height: 20px !important; font-size: 11px !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   html body #arcadePlay[data-game="match3"] .v153-m3-combo,
@@ -541,5 +753,6 @@ html body #arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-hint-mark 
   html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v59-center b.low,
   html body #arcadePlay[data-game="tileking"] .v153-tk-overlay.is-danger .v153-tk-slot,
   html body #arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-danger.on,
-  html body #arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-hint-mark { animation-duration: .01s !important; }
+  html body #arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-hint-mark,
+  html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] #v160TkTop .v160-tk-fever.on { animation-duration: .01s !important; }
 }

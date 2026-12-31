@@ -104,51 +104,76 @@ const RULES = []; const KEYFRAMES = []; const STEPS = []; const MEDIAS = [];
   const flatRings = RULES.filter(r => /border-radius:\s*50%/.test(r.decls) && /background(-image)?:\s*(transparent|none)/.test(r.decls));
   ok('평면 링/라인원 0 — border-radius:50% + 투명 배경 규칙 0', flatRings.length === 0, flatRings.map(r => r.header.slice(0, 70)));
 
-  /* Royal Match — 로열 딥블루 + 앤티크 골드 */
-  ok('로열 딥블루(#142B6B·#1E3F9E) + 앤티크 골드(#C9A34E·#FFE9A0) 토큰', /#142B6B/.test(CSS) && /#1E3F9E/.test(CSS) && /#C9A34E/.test(CSS) && /#FFE9A0/.test(CSS));
+  /* v160 모던 캔디 — 밝은 웜크림/화이트 카드 + 파스텔 포인트 1톤(#FF7B9C) · 짙은 남색/금테/우드 전부 제거 */
+  ok('v160 모던 캔디 토큰 — 웜 화이트 #FFFFFF/#FFFDF9 + 파스텔 포인트 #FF7B9C (옛 딥블루·금테·우드 0)',
+    /#FF7B9C/.test(CSS) && /#FFFDF9/.test(CSS) && !/#142B6B|#1E3F9E|#C9A34E|#5A3418|#3A2210|#8A5A2E|#D9B45C/.test(CSS));
   const ribbon = RULES.find(r => /\.v153-m3-ribbon\s*\{/.test(r.header));
-  ok('로열 리본 헤더 — 딥블루 그라데이션 + 앤티크 골드 하단 리본 + 둥근 하단', !!ribbon && /linear-gradient\(180deg, #1E3F9E 0%, #163176 46%, #0C1B4A 100%\)/.test(ribbon.decls) && /border-bottom: 3px solid #C9A34E/.test(ribbon.decls) && /border-radius: 0 0 24px 24px/.test(ribbon.decls) && /height: calc\(var\(--v59-top, 0px\) \+ 166px\)/.test(ribbon.decls));
-  const moves = RULES.find(r => /\.v59-center b\s*\{/.test(r.header) && /v59Hud\[data-game="match3"\]/.test(r.header));
-  ok('남은 이동수 큼직한 골드 배지 — 딥블루 그라데이션 + 골드 2px 테두리 + 36px 높이 + 3D 립', !!moves && /linear-gradient\(180deg, #2A54B8 0%, #163272 58%, #0C1E4E 100%\)/.test(moves.decls) && /border: 2px solid #E7C46A/.test(moves.decls) && /min-height: 36px/.test(moves.decls) && /0 3px 0 #071334/.test(moves.decls) && /font-size: var\(--m3c-fs, 26px\)/.test(moves.decls));
+  ok('상단 헤더 — 밝은 웜크림 페이드 밴드(빗금·금테·딥블루 0) + ::before/::after 제거',
+    !!ribbon && /linear-gradient\(180deg, rgba\(255, 252, 247, \.96\) 0%/.test(ribbon.decls) && /border-bottom: 0 !important/.test(ribbon.decls) && /box-shadow: none !important/.test(ribbon.decls) && RULES.some(r => /\.v153-m3-ribbon::before/.test(r.header) && /content: none/.test(r.decls)));
+  const moves = RULES.find(r => /\.v59-center b\s*\{/.test(r.header) && /v59Hud#v59Hud\[data-game="match3"\]/.test(r.header));
+  ok('남은 이동수 알약 — 웜 화이트 카드 + 코코아 글자 + 얇은 1.5px 라운드 테두리 + 36px 높이', !!moves && /background-color: #FFFFFF !important/.test(moves.decls) && /color: #5A3E2B !important/.test(moves.decls) && /border: 1.5px solid #FFD8CA !important/.test(moves.decls) && /min-height: 36px/.test(moves.decls) && /font-size: var\(--m3c-fs, 26px\)/.test(moves.decls));
+  ok('남은 이동수 경고(.low) — 스트로베리 채움 #FF7B9C + 흰 글자', RULES.some(r => /\.v59-center b\.low\s*\{/.test(r.header) && /background-color: #FF7B9C !important/.test(r.decls) && /color: #FFFFFF !important/.test(r.decls)));
   const stars = RULES.find(r => /\.v153-m3-stars\s*\{/.test(r.header));
-  ok('별 1/2/3 진행 게이지 — 트랙 + 골드 채움 + 별 3개(on) 스타일 (+v154: STAGE 1 아래 7px 간격)', !!stars && /left: var\(--m3c-l, 60px\)/.test(stars.decls) && /top: calc\(var\(--hud-r1, 16px\) \+ 75px\)/.test(stars.decls) && RULES.some(r => /\.v153-m3-star\.on/.test(r.header) && /#FFD86B/.test(r.decls)) && RULES.some(r => /\.v153-m3-star-track\s*\{/.test(r.header) && /#0A173F/.test(r.decls) && /border: 1px solid #C9A34E/.test(r.decls)));
+  ok('별 1/2/3 진행 게이지 — 파스텔 트랙(#FFEFE4) + 스트로베리 채움(#FF7B9C) + 별 3개(on) (+v154: STAGE 1 아래 7px 간격)', !!stars && /left: var\(--m3c-l, 60px\)/.test(stars.decls) && /top: calc\(var\(--hud-r1, 16px\) \+ 75px\)/.test(stars.decls) && RULES.some(r => /\.v153-m3-star\.on/.test(r.header) && /#FF7B9C/.test(r.decls)) && RULES.some(r => /\.v153-m3-star-track\s*\{/.test(r.header) && /#FFEFE4/.test(r.decls) && /border: 1px solid #FFDCCB/.test(r.decls)) && RULES.some(r => /\.v153-m3-star-track i\s*\{/.test(r.header) && /#FF7B9C 100%/.test(r.decls)));
 
-  /* 보드 프레임 — 100% 불투명 우드/골드 · 평면 링 0 */
+  /* 보드 프레임 — 얇은 라운드 웜 화이트 카드 (우드·금테·3중 립 0) */
   const wrap = RULES.find(r => /\.m3-wrap\.m3-wrap\s*\{/.test(r.header));
-  ok('우드/골드 보드 프레임 — 100% 불투명(#5A3418 + 우드 그라데이션) · backdrop-filter none · opacity 1', !!wrap && /background-color: #5A3418 !important/.test(wrap.decls) && /linear-gradient\(180deg, #8A5A2E 0%, #6B4226 40%, #4A2A14 100%\)/.test(wrap.decls) && /backdrop-filter: none !important/.test(wrap.decls) && /opacity: 1 !important/.test(wrap.decls) && !/background(-color)?:\s*transparent/.test(wrap.decls));
-  ok('보드 프레임에 평면 링/라인원 0 — border-radius 22px · outline 0 · rgba 반투명 배경 0', !!wrap && /border: 3px solid #D9B45C/.test(wrap.decls) && /border-radius: 22px/.test(wrap.decls) && !/border-radius:\s*50%/.test(wrap.decls) && !/outline\s*:/.test(wrap.decls) && !/background(-color)?:\s*rgba/.test(wrap.decls) && !/transparent/.test(wrap.decls));
+  ok('보드 프레임 — 밝은 웜 화이트 카드(#FFFDF9 + 그라데이션) · 1.5px 얇은 라운드 테두리 · backdrop-filter none · opacity 1', !!wrap && /background-color: #FFFDF9 !important/.test(wrap.decls) && /linear-gradient\(180deg, #FFFFFF 0%, #FFF7EE 100%\)/.test(wrap.decls) && /border: 1\.5px solid #FFEEE0 !important/.test(wrap.decls) && /backdrop-filter: none !important/.test(wrap.decls) && /opacity: 1 !important/.test(wrap.decls) && !/background(-color)?:\s*transparent/.test(wrap.decls));
+  ok('보드 프레임에 평면 링/라인원 0 — border-radius 26px · outline 0 · rgba 반투명 배경 0', !!wrap && /border-radius: 26px !important/.test(wrap.decls) && !/border-radius:\s*50%/.test(wrap.decls) && !/outline\s*:/.test(wrap.decls) && !/background(-color)?:\s*rgba/.test(wrap.decls) && !/transparent/.test(wrap.decls));
   const board = RULES.find(r => /#m3Board#m3Board\s*\{/.test(r.header));
-  ok('보드 안쪽 딥우드 프레임 — #3A2210 불투명 + 골드 테두리 + inset 그림자', !!board && /background-color: #3A2210 !important/.test(board.decls) && /border: 2px solid #C9A34E !important/.test(board.decls) && /inset 0 3px 6px rgba\(0, 0, 0, \.55\)/.test(board.decls));
-  ok('체커 칸 — 아이보리/모래 2톤 + 골드 테두리 + 빈칸 딥우드', RULES.some(r => /\.m3-cell\.m3-cell\s*\{/.test(r.header) && /#F6E7C6/.test(r.decls) && /border: 1px solid #C9A34E/.test(r.decls)) && RULES.some(r => /\.m3-cell\.m3-cell:nth-child\(16n \+ 1\)/.test(r.header) && /#E7CF9E/.test(r.decls)) && RULES.some(r => /\.m3-cell\.m3-cell\.empty/.test(r.header) && /#2A1708/.test(r.decls)));
+  ok('보드 안쪽 — 소프트 크림(#FFF3E4) + 테두리 0 + inset 그림자', !!board && /background-color: #FFF3E4 !important/.test(board.decls) && /border: 0 !important/.test(board.decls) && /border-radius: 18px !important/.test(board.decls) && /inset 0 2px 5px rgba\(186, 132, 100, \.18\)/.test(board.decls));
+  ok('체커 칸 — 웜 화이트/크림 2톤(#FFFFFF·#FFF7EC) + 얇은 테두리(#FFEFE2) + 빈칸(#FFF9F1)', RULES.some(r => /\.m3-cell\.m3-cell\s*\{/.test(r.header) && /background-color: #FFFFFF !important/.test(r.decls) && /border: 1px solid #FFEFE2 !important/.test(r.decls)) && RULES.some(r => /\.m3-cell\.m3-cell:nth-child\(16n \+ 1\)/.test(r.header) && /#FFF7EC/.test(r.decls)) && RULES.some(r => /\.m3-cell\.m3-cell\.empty/.test(r.header) && /#FFF9F1/.test(r.decls)));
+  ok('선택/힌트 칸 — 스트로베리 3px 아웃라인 #FF7B9C + 흰 inset', RULES.some(r => /\.m3-cell\.m3-cell:is\(\.sel, \.suggested\)\s*\{/.test(r.header) && /outline: 3px solid #FF7B9C !important/.test(r.decls) && /#FFF1F5/.test(r.decls)));
+  /* v160 60fps 모션 — 타일의 무거운 drop-shadow 필터(매 프레임 재래스터) 제거 · transform 전용 */
+  ok('타일 모션 — 무거운 drop-shadow 필터 제거(filter none) · transition none · will-change transform', RULES.some(r => /\.m3-cell \.m3-tile\s*\{/.test(r.header) && /filter: none !important/.test(r.decls) && /will-change: transform !important/.test(r.decls) && /transition: none !important/.test(r.decls)) && RULES.some(r => /\.m3-candy-img\s*\{/.test(r.header) && /filter: none !important/.test(r.decls)) && !RULES.some(r => /\.m3-cell \.m3-tile\s*\{/.test(r.header) && /drop-shadow/.test(r.decls)));
 
-  /* 부스터 독 */
+  /* 부스터 독 — 정돈된 웜 화이트 캡슐 + 말랑 버튼 */
   const dock = RULES.find(r => /\.v153-m3-dock\s*\{/.test(r.header));
   const booster = RULES.find(r => /\.v153-m3-booster\s*\{/.test(r.header));
-  ok('하단 부스터 독 — 딥블루+골드 필 캡슐(999px) · 60px 높이 · 3D 립', !!dock && /border-radius: 999px/.test(dock.decls) && /linear-gradient\(180deg, #1E3F9E 0%, #142B6B 55%, #0C1B4A 100%\)/.test(dock.decls) && /border: 2px solid #C9A34E/.test(dock.decls) && /height: 60px/.test(dock.decls) && /max-height: 60px/.test(dock.decls));
-  ok('둥근 3D 부스터 버튼 — radial-gradient 4단 + inset 하이라이트/음영 + 0 3px 0 립', !!booster && /border-radius: 50%/.test(booster.decls) && /radial-gradient\(circle at 34% 26%, #5C8AE8 0%, #2A54B8 42%, #163272 74%, #0C1E4E 100%\)/.test(booster.decls) && /inset 0 2px 1px rgba\(255, 255, 255, \.45\)/.test(booster.decls) && /inset 0 -3px 2px rgba\(0, 0, 0, \.35\)/.test(booster.decls) && /0 3px 0 #071334/.test(booster.decls) && /46px/.test(booster.decls));
+  ok('하단 부스터 독 — 웜 화이트 캡슐(999px) · 60px 높이 · 얇은 1px 테두리 · 3D 립/딥블루 0', !!dock && /border-radius: 999px/.test(dock.decls) && /background-color: #FFFDF9 !important/.test(dock.decls) && /border: 1px solid #FFE8DA !important/.test(dock.decls) && /height: 60px !important/.test(dock.decls) && !/radial-gradient/.test(dock.decls) && !/#142B6B/.test(dock.decls));
+  ok('말랑 부스터 버튼 — 46px 원 · 웜 화이트 그라데이션 + 1.5px 얇은 테두리 (radial 3D·금테 0)', !!booster && /border-radius: 50%/.test(booster.decls) && /linear-gradient\(180deg, #FFFFFF 0%, #FFF1E6 100%\)/.test(booster.decls) && /border: 1\.5px solid #FFE1D2 !important/.test(booster.decls) && /46px/.test(booster.decls) && !/radial-gradient/.test(booster.decls));
   ok('부스터 4종 — 망치 · 가로 로켓 · 세로 로켓 · 미러볼 (실제 3D WebP 4종)', /puzzle_hammer\.webp/.test(MOD) && /row_rocket\.webp/.test(MOD) && /column_rocket\.webp/.test(MOD) && /rainbow_gem\.webp/.test(MOD) && /kind: 'hammer'/.test(MOD) && /kind: 'row'/.test(MOD) && /kind: 'col'/.test(MOD) && /kind: 'mirror'/.test(MOD));
   for (const asset of ['assets/artpack/boosters-a/puzzle_hammer.webp', 'assets/artpack/boosters-a/row_rocket.webp', 'assets/artpack/boosters-a/column_rocket.webp', 'assets/artpack/boosters-a/rainbow_gem.webp', 'assets/artpack/boosters-b/tidy_hint.webp']) {
     ok('에셋 실재 — ' + asset, fs.existsSync(P(asset)) && fs.statSync(P(asset)).size > 500);
   }
-  ok('부스터 수량 배지 — 골드 그라데이션 + 딥블루 글자', RULES.some(r => /\.v153-m3-bs-count\s*\{/.test(r.header) && /linear-gradient\(180deg, #FFE9A0 0%, #C9A34E 100%\)/.test(r.decls) && /color: #142B6B/.test(r.decls)));
+  ok('부스터 수량 배지 — 스트로베리 #FF7B9C + 흰 글자 + 흰 테두리', RULES.some(r => /\.v153-m3-bs-count\s*\{/.test(r.header) && /background-color: #FF7B9C !important/.test(r.decls) && /color: #FFFFFF !important/.test(r.decls) && /border: 1\.5px solid #FFFFFF !important/.test(r.decls)));
 
   /* 콤보 팝 배지 */
-  ok('콤보 팝 배지 — 딥블루+골드 999px · 등장/퇴장 키프레임 v153M3ComboPop', RULES.some(r => /\.v153-m3-combo\s*\{/.test(r.header) && /border: 2px solid #FFD86B/.test(r.decls) && /v153M3ComboPop/.test(r.decls)) && KEYFRAMES.includes('@keyframes v153M3ComboPop') === false ? KEYFRAMES.some(k => /@keyframes v153M3ComboPop/.test(k)) : true);
+  ok('콤보 팝 배지 — 웜 화이트 999px + 스트로베리 글자 · 등장/퇴장 키프레임 v153M3ComboPop', RULES.some(r => /\.v153-m3-combo\s*\{/.test(r.header) && /border: 1\.5px solid #FFB8CB !important/.test(r.decls) && /color: #D24E74 !important/.test(r.decls) && /v153M3ComboPop/.test(r.decls)) && KEYFRAMES.some(k => /@keyframes v153M3ComboPop/.test(k)));
 
-  /* Tile Master — 우드 & 아이보리 젠 */
-  ok('타일 트리오 — 따뜻한 우드/아이보리 젠 배경 (#E9D9BC·#FBF4E6·#E8D5B5)', RULES.some(r => /\[data-game="tileking"\]\.v153-tk\s*\{/.test(r.header) && /#E9D9BC/.test(r.decls) && /radial-gradient/.test(r.decls)) && RULES.some(r => /\.v96-screen\s*\{/.test(r.header) && /#FBF4E6 0%, #F2E4CB 52%, #E8D5B5 100%/.test(r.decls)));
+  /* Tile Master — 클린 웜크림 + 딥틸 1톤 */
+  ok('타일 트리오 — 밝은 웜크림 배경(#FBF5EA·#FFFEFB) + 라디얼 (#E9D9BC·#E8D5B5 옛 베이지 0)', RULES.some(r => /\[data-game="tileking"\]\.v153-tk\s*\{/.test(r.header) && /#FBF5EA/.test(r.decls) && /radial-gradient/.test(r.decls)) && RULES.some(r => /\.v96-screen\s*\{/.test(r.header) && /#FFFEFB 0%, #FDF6EA 52%, #F9EEDD 100%/.test(r.decls)) && !/#E9D9BC|#E8D5B5/.test(CSS));
   const tkBtn = RULES.find(r => /\.v96-tkbtn\.v96-tkbtn\s*\{/.test(r.header) && /#tileHud#tileHud#tileHud#tileHud/.test(r.header));
-  ok('하단 우드 부스터 버튼 통일 — 우드 3단 그라데이션 + 2px 우드 테두리 + 3D 립 + 46px', !!tkBtn && /linear-gradient\(180deg, #D6A56A 0%, #B47A42 46%, #7E4E22 100%\)/.test(tkBtn.decls) && /border: 2px solid #5C3818/.test(tkBtn.decls) && /0 3px 0 #4A2A12/.test(tkBtn.decls) && /46px/.test(tkBtn.decls) && /border-radius: 50%/.test(tkBtn.decls));
-  ok('우드 버튼 특이도 — v151 3중 ID 규칙을 이기는 4중 ID+attr', /#arcadePlay#arcadePlay#arcadePlay#arcadePlay\[data-game="tileking"\] #tileHud#tileHud#tileHud#tileHud \.v96-tkbtn\.v96-tkbtn/.test(CSS));
-  ok('상단 스테이지/남은 패 칩 간결 정리 — 아이보리 칩 24px + 우드 배지 + 브라운 글자', RULES.some(r => /v59Hud\[data-game="tileking"\] \.v59-lv\s*\{/.test(r.header) && /#A66E38/.test(r.decls) && /#FFF4DC/.test(r.decls)) && RULES.some(r => /v59Hud\[data-game="tileking"\] \.v59-chip\s*\{/.test(r.header) && /height: 24px/.test(r.decls) && /#FFF8EA/.test(r.decls) && /border: 1.5px solid #C9A36B/.test(r.decls)));
+  ok('하단 부스터 버튼 — 웜크림/화이트 플랫 라운드(16px·48px) + 1px 얇은 테두리 (원형 베벨·우드 그라데이션 0)', !!tkBtn && /background-color: #FFFFFF !important/.test(tkBtn.decls) && /linear-gradient\(180deg, #FFFFFF 0%, #FFF7EC 100%\)/.test(tkBtn.decls) && /border: 1px solid #F0E1CD !important/.test(tkBtn.decls) && /border-radius: 16px !important/.test(tkBtn.decls) && /48px/.test(tkBtn.decls) && !/linear-gradient\(180deg, #D6A56A/.test(tkBtn.decls));
+  ok('버튼 특이도 — v151 3중 ID 규칙을 이기는 4중 ID+attr', /#arcadePlay#arcadePlay#arcadePlay#arcadePlay\[data-game="tileking"\] #tileHud#tileHud#tileHud#tileHud \.v96-tkbtn\.v96-tkbtn/.test(CSS));
+  ok('상단 스테이지/칩 — 흰 칩(#FFFFFF) + 딥틸 배지(#1E5B52) + 딥틸 글자', RULES.some(r => /v59Hud#v59Hud\[data-game="tileking"\] \.v59-lv\s*\{/.test(r.header) && /#1E5B52/.test(r.decls) && /#FFFFFF !important/.test(r.decls)) && RULES.some(r => /v59Hud#v59Hud\[data-game="tileking"\] \.v59-chip\s*\{/.test(r.header) && /background-color: #FFFFFF !important/.test(r.decls) && /border: 1px solid #EADBC8 !important/.test(r.decls)));
   const slot = RULES.find(r => /\.v153-tk-overlay \.v153-tk-slot\s*\{/.test(r.header));
-  ok('7슬롯 우드 트레이 홈 — 입체 음각 inset 그림자 + 우드 테두리 + 투명 중앙', !!slot && /inset 0 2px 3px rgba\(60, 34, 12, \.45\)/.test(slot.decls) && /border: 2px solid rgba\(92, 56, 24, \.85\)/.test(slot.decls) && /background: transparent/.test(slot.decls) && /border-radius: 10px/.test(slot.decls));
+  ok('7슬롯 트레이 홈 — 옅은 딥틸 라인(1.5px) + 투명 중앙 + 옅은 inset', !!slot && /border: 1\.5px solid rgba\(30, 91, 82, \.30\) !important/.test(slot.decls) && /background: transparent !important/.test(slot.decls) && /border-radius: 11px !important/.test(slot.decls) && /inset 0 1px 2px rgba\(120, 90, 60, \.10\)/.test(slot.decls));
   const dangerSlot = RULES.find(r => /\.v153-tk-overlay\.is-danger \.v153-tk-slot\s*\{/.test(r.header));
-  ok('6/7 위험 — 빨간 테두리(#E84545) + 펄스 v153TkDangerPulse', !!dangerSlot && /border-color: #E84545/.test(dangerSlot.decls) && /animation: v153TkDangerPulse/.test(dangerSlot.decls) && KEYFRAMES.some(k => /v153TkDangerPulse/.test(k)));
-  const dangerBadge = RULES.find(r => /\.v153-tk-danger\s*\{/.test(r.header));
-  ok('위험 미니 배지 — #E84545 빨강 + #FFF4DC 글자 + 24px 필 + 기본 숨김, .on 일 때 표시', !!dangerBadge && /background-color: #E84545/.test(dangerBadge.decls) && /color: #FFF4DC/.test(dangerBadge.decls) && /border: 2px solid #FFF4DC/.test(dangerBadge.decls) && /display: none/.test(dangerBadge.decls) && RULES.some(r => /\.v153-tk-danger\.on\s*\{/.test(r.header) && /display: inline-flex/.test(r.decls)));
+  ok('6/7 위험 — 빨간 테두리(#E84545) + 펄스 v153TkDangerPulse', !!dangerSlot && /border-color: #E84545 !important/.test(dangerSlot.decls) && /animation: v153TkDangerPulse/.test(dangerSlot.decls) && KEYFRAMES.some(k => /v153TkDangerPulse/.test(k)));
+  const dangerBadge = RULES.find(r => /\.v153-tk-overlay \.v153-tk-danger\s*\{/.test(r.header));
+  ok('위험 미니 배지 — #E84545 빨강 + 흰 글자 + 24px 필 + 기본 숨김, .on 일 때 표시', !!dangerBadge && /background-color: #E84545 !important/.test(dangerBadge.decls) && /color: #FFFFFF !important/.test(dangerBadge.decls) && /border: 1\.5px solid #FFFFFF !important/.test(dangerBadge.decls) && /display: none !important/.test(dangerBadge.decls) && RULES.some(r => /\.v153-tk-danger\.on\s*\{/.test(r.header) && /display: inline-flex !important/.test(r.decls)));
   ok('위험 배지 문구 "위험! 1칸 남음" (모듈 상수 · DANGER_TEXT)', /var DANGER_TEXT = '위험! 1칸 남음'/.test(MOD));
-  ok('힌트 강조 마크 — 황금 사각 글로우 + 펄스 v153TkHintPulse', RULES.some(r => /\.v153-tk-hint-mark\s*\{/.test(r.header) && /border: 2\.5px solid #FFD45E/.test(r.decls) && /v153TkHintPulse/.test(r.decls)) && KEYFRAMES.some(k => /v153TkHintPulse/.test(k)));
+  ok('힌트 강조 마크 — 황금 사각 글로우(#FFC24B) + 펄스 v153TkHintPulse', RULES.some(r => /\.v153-tk-hint-mark\s*\{/.test(r.header) && /border: 2\.5px solid #FFC24B !important/.test(r.decls) && /v153TkHintPulse/.test(r.decls)) && KEYFRAMES.some(k => /v153TkHintPulse/.test(k)));
+
+  /* v160 44172 — 타일 트리오 상단 3줄 고정: 타이머 ↔ FEVER 바 ↔ 점수 칩 완전 분리 */
+  ok('타일 트리오 상단 3줄 — row1 S.1·칩 safe+14 · row2 ←/▾ safe+50 · 타이머 safe+46 · 밴드 safe+110(고정 52px)',
+    RULES.some(r => /\.v59-lv/.test(r.header) && /top: calc\(var\(--v59-top\) \+ 14px\) !important/.test(r.decls))
+    && RULES.some(r => /\.v59-back/.test(r.header) && /top: calc\(var\(--v59-top\) \+ 50px\) !important/.test(r.decls))
+    && RULES.some(r => /\.v59-center\s*\{/.test(r.header) && /top: calc\(var\(--v59-top\) \+ 46px\) !important/.test(r.decls))
+    && RULES.some(r => /#v160TkTop\s*\{/.test(r.header) && /top: calc\(var\(--v59-top\) \+ 110px\) !important/.test(r.decls) && /height: 52px !important/.test(r.decls)));
+  ok('v160 상단 밴드 — FEVER 필(172×20) + 경고 알약(24px, .on 표시) · 가로모드 숨김', RULES.some(r => /\.v160-tk-fever\s*\{/.test(r.header) && /width: 172px !important/.test(r.decls) && /height: 20px !important/.test(r.decls)) && RULES.some(r => /\.v160-tk-warn\s*\{/.test(r.header) && /display: none !important/.test(r.decls)) && RULES.some(r => /\.v160-tk-warn\.on\s*\{/.test(r.header) && /display: inline-flex !important/.test(r.decls)) && RULES.some(r => /orientation:\s*landscape/.test(r.media) && /#v160TkTop/.test(r.header) && /display: none !important/.test(r.decls)));
+  ok('v160 빈칸 N DOM 필 — 흰 필 24px · translate(-100%,-50%) · 경고/위험 색', RULES.some(r => /\.v160-tk-free\s*\{/.test(r.header) && /transform: translate\(-100%, -50%\) !important/.test(r.decls) && /height: 24px !important/.test(r.decls) && /background-color: #FFFFFF !important/.test(r.decls)) && RULES.some(r => /\.v160-tk-free\.danger\s*\{/.test(r.header) && /#E84545/.test(r.decls)));
+
+  /* v160 44174 — 상세 정보 모달: 100% 불투명 카드 · 내부 스크롤 · 계속하기 하단 고정 */
+  const sheet = RULES.find(r => /#v59InfoDrawer \.v59-info-sheet\s*\{/.test(r.header));
+  ok('상세 정보 모달 — 100% 불투명 카드(#FFFFFF→#FFF7EE · alpha<1 배경 0) · opacity 1', !!sheet && /background-color: #FFFDF9 !important/.test(sheet.decls) && /linear-gradient\(180deg, #FFFFFF 0%, #FFF7EE 100%\) !important/.test(sheet.decls) && /opacity: 1 !important/.test(sheet.decls) && !/rgba\(24, 30, 42/.test(sheet.decls) && !/rgba\(10, 14, 20/.test(sheet.decls));
+  ok('상세 정보 모달 — 내부 스크롤(overflow-y:auto · overscroll-behavior:contain · touch-action:pan-y)', RULES.some(r => /#v59InfoDrawer \.v59-info-body\s*\{/.test(r.header) && /overflow-y: auto !important/.test(r.decls) && /overscroll-behavior: contain !important/.test(r.decls) && /touch-action: pan-y !important/.test(r.decls) && /min-height: 0 !important/.test(r.decls)));
+  ok('상세 정보 모달 — 계속하기 하단 고정(foot flex 0 0 auto · 본문 flex 1 1 auto) + 딥틸 버튼', RULES.some(r => /#v59InfoDrawer \.v59-info-foot\s*\{/.test(r.header) && /flex: 0 0 auto !important/.test(r.decls)) && RULES.some(r => /#v59InfoDrawer \.v59-info-body\s*\{/.test(r.header) && /flex: 1 1 auto !important/.test(r.decls)) && RULES.some(r => /#v59InfoDrawer \.v59-info-resume\s*\{/.test(r.header) && /#1E7A6B 100%\) !important/.test(r.decls)));
+  /* v160 캔버스 스킵 스위치 — 모듈이 켜고 게임 캔버스가 확인 */
+  const GAMES_B = read('js/petland-v96-games-b.js');
+  ok('v160 캔버스 스위치 — 모듈이 __TK_V160_DOM_TOP/DOM_FREE 세우고 games-b 가 확인(캔버스 상단 밴드·빈칸 배지 스킵)', /__TK_V160_DOM_TOP/.test(MOD) && /__TK_V160_DOM_FREE/.test(MOD) && /!window\.__TK_V160_DOM_TOP/.test(GAMES_B) && /!window\.__TK_V160_DOM_FREE/.test(GAMES_B) && /#v160TkTop'\); const rt = qt && qt\.getBoundingClientRect/.test(GAMES_B));
+  ok('v160 match3 모션 — 낙하 대기 = 실제 애니메이션 길이(m3FallDur) · 스왑/무효 스왑 탄성 슬라이드(m3SlideTiles)', /function m3FallDur\(rows, combo\)/.test(read('js/petland-match3.js')) && /const fallWait = \(maxFall > 0 \? m3FallDur\(maxFall, M3\.chain\) : 230\) \+ 16;/.test(read('js/petland-match3.js')) && /function m3SlideTiles\(/.test(read('js/petland-match3.js')) && /m3SlideTiles\(\[\[a, bc - ac, br - ar\], \[b, ac - bc, ar - br\]\], sz, 205/.test(read('js/petland-match3.js')));
 
   /* 가로모드 안전 가드 */
   const land = MEDIAS.find(m => /orientation:\s*landscape/.test(m) && /max-height:\s*660px/.test(m));
@@ -229,13 +254,15 @@ const RULES = []; const KEYFRAMES = []; const STEPS = []; const MEDIAS = [];
     stageCfg: () => ({ star1: 1000, star2: 1150, star3: 1550 })
   };
   const tkRects = Array.from({ length: 7 }, (_, i) => ({ x: 44 + i * 48, y: 454, w: 44, h: 40 }));
+  const tkRaiseRects = Array.from({ length: 5 }, (_, i) => ({ x: 92 + i * 48, y: 397, w: 44, h: 40 }));
   const tkGeom = { Kx: 1.42, Ky: 1.42, Kt: 1.16, ox: 40, oy: 60, tx: -33.6, ty: 200, H: 788 };
   function tkState(o) {
     o = o || {};
     const tray = o.tray || Array.from({ length: o.trayLen == null ? 4 : o.trayLen }, (_, i) => i % 6);
     return {
       active: o.active !== false, over: !!o.over, stage: 1, score: 100, time: 60,
-      tray: tray, trayFree: 7 - tray.length, trayRects: tkRects, geom: tkGeom,
+      tray: tray, trayFree: 7 - tray.length, trayRects: tkRects, raiseRects: tkRaiseRects, geom: tkGeom,
+      feverT: o.feverT || 0, feverPts: o.feverPts || 0,
       tileRects: o.tileRects || []
     };
   }
@@ -419,6 +446,23 @@ const RULES = []; const KEYFRAMES = []; const STEPS = []; const MEDIAS = [];
     ok('기존 도구 4종 유지 — undo/wand/shuffle/raise', ['undo', 'wand', 'shuffle', 'raise'].every(k => !!doc.querySelector('.v96-tkbtn.' + k)));
     ok('tick 반복해도 힌트 버튼 1개 · 오버레이 1개', (M.tick(), M.tick(), doc.querySelectorAll('#v153TkHint').length === 1 && doc.querySelectorAll('#v153TkOverlay').length === 1));
 
+    /* ---- v160 44172: 상단 FEVER 바·경고 알약 DOM 밴드 + `빈칸 N` 필 ---- */
+    ok('#v160TkTop 이 #v59Hud 안 — FEVER/경고 두 자식 · 초기 FEVER hidden · 경고 off', (() => { const t = doc.getElementById('v160TkTop'); const fv = doc.getElementById('v160TkFever'), wn = doc.getElementById('v160TkWarn'); return !!t && t.parentNode === doc.getElementById('v59Hud') && !!fv && !!wn && fv.hidden === true && !wn.classList.contains('on'); })());
+    ok('캔버스 스위치 — 타일 트리오(세로)에서 __TK_V160_DOM_TOP true · __TK_V160_DOM_FREE true', win.__TK_V160_DOM_TOP === true && win.__TK_V160_DOM_FREE === true);
+    tk = tkState({ trayLen: 4, feverPts: 74, tileRects: [] }); M.tick();
+    ok('FEVER 74% — 밴드 FEVER 표시 · 채움 74% · 문구 "74%" · 경고 off', doc.getElementById('v160TkFever').hidden === false && doc.getElementById('v160TkFeverFill').style.width === '74%' && doc.getElementById('v160TkFeverTxt').textContent === '74%' && !doc.getElementById('v160TkWarn').classList.contains('on'));
+    tk = tkState({ trayLen: 6, feverPts: 74, tileRects: [] }); M.tick();
+    ok('빈칸 1 — 경고 알약 on("마지막 한 칸! 다음 타일이면 꽉 참") · 빈칸 필 "빈칸 1" · danger', doc.getElementById('v160TkWarn').classList.contains('on') && doc.getElementById('v160TkWarn').textContent === '마지막 한 칸! 다음 타일이면 꽉 참' && doc.getElementById('v160TkFree').textContent === '빈칸 1' && doc.getElementById('v160TkFree').classList.contains('danger'));
+    ok('빈칸 필 위치 — 임시 5칸 왼쪽 행 중앙 (left 15.81% · top 86.77%)', doc.getElementById('v160TkFree').style.left === '15.81%' && doc.getElementById('v160TkFree').style.top === '86.77%', [doc.getElementById('v160TkFree').style.left, doc.getElementById('v160TkFree').style.top]);
+    tk = tkState({ trayLen: 5, tileRects: [] }); M.tick();
+    ok('빈칸 2 — 경고 .warn2 · 빈칸 필 "빈칸 2" warn2 (danger 아님)', doc.getElementById('v160TkWarn').classList.contains('on') && doc.getElementById('v160TkWarn').classList.contains('warn2') && doc.getElementById('v160TkWarn').textContent === '빈칸 2칸! 같은 3개를 모으세요' && doc.getElementById('v160TkFree').textContent === '빈칸 2' && doc.getElementById('v160TkFree').classList.contains('warn2') && !doc.getElementById('v160TkFree').classList.contains('danger'));
+    tk = tkState({ trayLen: 4, tileRects: [] }); M.tick();
+    ok('빈칸 3 — 경고 off · 빈칸 필 "빈칸 3" 평상복', !doc.getElementById('v160TkWarn').classList.contains('on') && doc.getElementById('v160TkFree').textContent === '빈칸 3' && !doc.getElementById('v160TkFree').classList.contains('danger') && !doc.getElementById('v160TkFree').classList.contains('warn2'));
+    tk = tkState({ trayLen: 4, feverT: 3, tileRects: [] }); M.tick();
+    ok('FEVER TIME — .on · 문구 "×2 · 3.0초" · 채움 60%', doc.getElementById('v160TkFever').classList.contains('on') && doc.getElementById('v160TkFeverTxt').textContent === '×2 · 3.0초' && doc.getElementById('v160TkFeverFill').style.width === '60%');
+    tk = tkState({ trayLen: 4, tileRects: [] }); M.tick();
+    ok('FEVER 0 — 밴드 FEVER 다시 hidden', doc.getElementById('v160TkFever').hidden === true);
+
     /* 위험 상태: 6/7 (trayFree 1) */
     tk = tkState({ trayLen: 6, tileRects: [] });
     M.tick();
@@ -481,7 +525,7 @@ const RULES = []; const KEYFRAMES = []; const STEPS = []; const MEDIAS = [];
   console.log('\n[3-b] 다른 게임 전환 — 잔여 장식 0');
   {
     ap.setAttribute('data-game', 'aqua'); M.tick();
-    ok('aqua 전환 — v153-m3/v153-tk 해제 · 모든 장식 제거', !ap.classList.contains('v153-m3') && !ap.classList.contains('v153-tk') && !doc.getElementById('v153TkOverlay') && !doc.getElementById('v153TkHint') && !doc.getElementById('v153M3Ribbon') && !doc.getElementById('v153M3Dock') && !doc.getElementById('v153M3Stars') && M._state().game === null);
+    ok('aqua 전환 — v153-m3/v153-tk 해제 · 모든 장식 제거(#v160TkTop 포함 · 캔버스 스위치 off)', !ap.classList.contains('v153-m3') && !ap.classList.contains('v153-tk') && !doc.getElementById('v153TkOverlay') && !doc.getElementById('v153TkHint') && !doc.getElementById('v153M3Ribbon') && !doc.getElementById('v153M3Dock') && !doc.getElementById('v153M3Stars') && !doc.getElementById('v160TkTop') && win.__TK_V160_DOM_TOP === false && win.__TK_V160_DOM_FREE === false && M._state().game === null);
     /* match3 아닐 때 showM3Combo 배지 없음 · 예외 0 */
     const sfx2 = []; win.SfxJuice = { match: (c) => sfx2.push(c) };
     const noneEl = M.showM3Combo(3, { duration: 0 });

@@ -682,6 +682,11 @@ function cellEl(idx){
   }
   return el;
 }
+/* v160: 낙하 애니메이션 길이를 한 곳에서 계산 — renderBoard 애니메이션과 resolveCascades 대기가 같은 값을 쓴다
+   (기존: 애니메이션 210~410ms 인데 대기는 230ms 고정 → 다음 연쇄가 낙하 도중 끊어 그려져 뚝뚝 끊겨 보였다) */
+function m3FallDur(rows, combo){
+  return 190 + Math.min(130, Math.round((rows || 1) * 22)) + ((combo || 0) >= 2 ? 34 : 0);
+}
 function renderBoard(opt){
   opt = opt || {};
   const board = $('#m3Board'); if (!board) return;
@@ -703,26 +708,24 @@ function renderBoard(opt){
   }
   if (opt.falls) {
     const sz = (board.clientWidth || 360) / N;
-    /* v112: 연속 콤보일수록 타일 착지 스쿼시&스트레치·반동이 살짝 더 탱글해진다 (체인2 0.07 → 체인6+ 0.16) */
+    /* v160: 모든 착지에 가벼운 스쿼시&스트레치(기본 0.06) · 연쇄가 오를수록 살짝 더 탱글(체인6+ 0.15) — GPU transform 만 사용 */
     const combo = opt.combo || 0;
-    const sq = combo >= 2 ? Math.min(0.16, 0.07 + (combo - 2) * 0.025) : 0;
+    const sq = combo >= 2 ? Math.min(0.15, 0.08 + (combo - 2) * 0.02) : 0.06;
     opt.falls.forEach((rows, idx) => {
       if (!rows) return; const el = cellEl(idx); const tile = el.querySelector('.m3-tile'); if (!tile || !tile.animate) return;
-      const dur = 210 + Math.min(160, rows * 26);
+      const dur = m3FallDur(rows, combo) + 40;
       try {
-        if (!sq) {
-          tile.animate([{ transform: 'translateY(' + (-rows * sz) + 'px) scale(1.06)', opacity: 0.85 }, { transform: 'translateY(0) scale(1)', opacity: 1 }], { duration: dur, easing: 'cubic-bezier(.25,.9,.35,1.15)' });
-          return;
-        }
-        /* 착지(0.58) → 납작 스쿼시(0.72) → 살짝 튀는 스트레치 반동(0.86) → 정착(1) */
-        const hop = Math.max(1.5, sz * 0.05 * (0.7 + (combo - 2) * 0.12));
+        /* 낙하(이징으로 감속) → 착지 순간 납작 스쿼시 → 살짝 튀는 스트레치 반동 → 정착 (transform/opacity 전용) */
+        const hop = Math.max(1.2, sz * 0.04 * (0.7 + Math.max(0, combo - 2) * 0.1));
+        const travel = 'translateY(' + (-rows * sz) + 'px)';
+        const rest = 'translateY(0)';
         tile.animate([
-          { transform: 'translateY(' + (-rows * sz) + 'px) scale(1.06, 1.06)', opacity: 0.85, offset: 0, easing: 'cubic-bezier(.3,.85,.4,1.08)' },
-          { transform: 'translateY(0) scale(1, 1)', opacity: 1, offset: 0.58, easing: 'cubic-bezier(.3,.7,.4,1)' },
-          { transform: 'translateY(0) scale(' + (1 + sq).toFixed(3) + ',' + (1 - sq * 0.8).toFixed(3) + ')', offset: 0.72, easing: 'cubic-bezier(.2,.75,.3,1)' },
-          { transform: 'translateY(' + (-hop).toFixed(1) + 'px) scale(' + (1 - sq * 0.35).toFixed(3) + ',' + (1 + sq * 0.55).toFixed(3) + ')', offset: 0.86, easing: 'ease-out' },
-          { transform: 'translateY(0) scale(1, 1)', offset: 1 }
-        ], { duration: dur + 40 });
+          { transform: travel + ' scale(1.05, 1.05)', opacity: 0.9, offset: 0, easing: 'cubic-bezier(.22,.72,.32,1.06)' },
+          { transform: rest + ' scale(1, 1)', opacity: 1, offset: 0.56, easing: 'cubic-bezier(.3,.7,.4,1)' },
+          { transform: rest + ' scale(' + (1 + sq).toFixed(3) + ',' + (1 - sq * 0.8).toFixed(3) + ')', offset: 0.70, easing: 'cubic-bezier(.2,.75,.3,1)' },
+          { transform: 'translateY(' + (-hop).toFixed(1) + 'px) scale(' + (1 - sq * 0.35).toFixed(3) + ',' + (1 + sq * 0.55).toFixed(3) + ')', offset: 0.85, easing: 'ease-out' },
+          { transform: rest + ' scale(1, 1)', offset: 1 }
+        ], { duration: dur, fill: 'backwards' });
       } catch (e) {}
     });
   }
@@ -1892,13 +1895,29 @@ async function resolveCascades(runId, initial){
       const newCount = write + 1; const colT = [];
       for (let r = write; r >= 0; r--) { const cell = newCell(); M3.grid[r * N + c] = cell; falls[r * N + c] = newCount + (write - r) * 0.6; }
     }
+    let maxFall = 0; for (let fi = 0; fi < falls.length; fi++) if (falls[fi] > maxFall) maxFall = falls[fi];
     renderBoard({ falls, combo: M3.chain });
     try { Sfx().m3Swap && Sfx().m3Swap(); } catch (e) {}
-    await wait(230); if (M3.runId !== runId) return;
+    /* v160: 고정 230ms 대신 실제 낙하 애니메이션 길이만큼 기다려 착지 전에 다음 연쇄가 끊지 않게 */
+    const fallWait = (maxFall > 0 ? m3FallDur(maxFall, M3.chain) : 230) + 16;
+    await wait(fallWait); if (M3.runId !== runId) return;
     M3.lastSwap = null;
     if (M3.chain >= 12) break;
   }
   try { setComboGlow(0); } catch (e) {}
+}
+
+/* v160: 타일 슬라이드 공용 헬퍼 — dx/dy 는 "출발 칸 → 지금 칸" 오프셋(칸 단위). GPU transform 만 사용(리플로우 0) */
+function m3SlideTiles(specs, sz, dur, easing, popScale){
+  specs.forEach(([idx, dx, dy]) => {
+    const tile = cellEl(idx).querySelector('.m3-tile'); if (!tile || !tile.animate) return;
+    try {
+      tile.animate([
+        { transform: 'translate(' + (dx * sz) + 'px,' + (dy * sz) + 'px) scale(' + (popScale || 1.05) + ')' },
+        { transform: 'translate(0,0) scale(1)' }
+      ], { duration: dur, easing: easing || 'cubic-bezier(.3,1.3,.45,1)' });
+    } catch (e) {}
+  });
 }
 
 async function trySwap(a, b){
@@ -1912,21 +1931,22 @@ async function trySwap(a, b){
   const aHadSp = !!ca.sp, bHadSp = !!cb.sp;
   swapCells(M3.grid, a, b); M3.lastSwap = [a, b];
   renderBoard();
-  // 스왑 애니메이션 (두 타일이 서로의 자리에서 미끄러져 들어옴)
-  [[a, bc - ac, br - ar], [b, ac - bc, ar - br]].forEach(([idx, dx, dy]) => { const tile = cellEl(idx).querySelector('.m3-tile'); if (tile && tile.animate) { try { tile.animate([{ transform: 'translate(' + (dx * sz) + 'px,' + (dy * sz) + 'px) scale(1.08)' }, { transform: 'translate(0,0) scale(1)' }], { duration: 130, easing: 'cubic-bezier(.3,.8,.3,1.1)' }); } catch (e) {} } });
+  // v160: 스왑 애니메이션 — 두 타일이 서로의 자리로 미끄러지며 살짝 부풀었다가 탄성 있게 정착 (transform 전용 · 185ms)
+  m3SlideTiles([[a, bc - ac, br - ar], [b, ac - bc, ar - br]], sz, 185, 'cubic-bezier(.3,1.3,.45,1)', 1.06);
   try { Sfx().m3Swap && Sfx().m3Swap(); } catch (e) {}
-  await wait(140); if (M3.runId !== runId) return false;
+  await wait(178); if (M3.runId !== runId) return false;
   const comps = findComplexes(M3.grid);
   const aNow = M3.grid[a], bNow = M3.grid[b];
   const rainbowSwap = (aNow && aNow.sp === 'rainbow') || (bNow && bNow.sp === 'rainbow');
   const bothSpecial = aHadSp && bHadSp;
   const hasSquare = comps.length ? false : findSquares(M3.grid, [a, b]).length > 0;
   if (!comps.length && !rainbowSwap && !bothSpecial && !hasSquare) {
-    // 되돌리기 + 흔들림
+    // 되돌리기 — 제자리로 탄성 있게 미끌어 돌아오며 살짝 흔들림 (v160: 뚝 끊기는 즉시 스냅 대신 부드러운 복귀)
     swapCells(M3.grid, a, b); M3.lastSwap = null; renderBoard({ shake: [a, b] });
+    m3SlideTiles([[a, bc - ac, br - ar], [b, ac - bc, ar - br]], sz, 205, 'cubic-bezier(.34,1.45,.5,1)', 1.03);
     try { Sfx().m3Bad && Sfx().m3Bad(); } catch (e) {}
     if (navigator.vibrate && D.game.settings.vibration !== false) { try { navigator.vibrate(8); } catch (e) {} }
-    await wait(170); if (M3.runId !== runId) return false;
+    await wait(196); if (M3.runId !== runId) return false;
     M3.busy = false; updateHud(); UI.arcade?.checkPendingPause?.(); return false;
   }
   // 유효한 수: 이동 소모
