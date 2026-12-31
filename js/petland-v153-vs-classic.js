@@ -25,7 +25,7 @@ window.CPL = window.CPL || {};
   var MINUTE = 60;
   var SLOT_MAX = 6;          /* 무기 6칸 · 패시브 6칸 */
   var CHIP_MS = 1800;        /* 웨이브 전환 칩 1.8초 페이드 */
-  var AV = '?v=156';
+  var AV = '?v=157';
   var ART_BASE = 'assets/artpack/survival-aqua/';
   var BOOST_BASE = 'assets/artpack/boosters-a/';
   var PNG_BASE = 'assets/minigames/';
