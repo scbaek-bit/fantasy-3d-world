@@ -289,6 +289,50 @@ html body #v153WorldModal .v153-wh-close:active {
   box-shadow: none !important;
 }
 
+/* v154: 헤더 「🧥 옷장」 진입 버튼 — ✕ 왼쪽 컴팩트 크림 알약 (딥틸 글자 대비 ≥ 4.5) */
+html body #v153WorldModal .v153-wh-wardrobe {
+  flex: 0 0 auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  width: auto !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  max-height: 36px !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  box-sizing: border-box !important;
+  border: 2px solid #0B5F59 !important;
+  border-radius: 12px !important;
+  background: #FFF9EF !important;
+  background-image: none !important;
+  box-shadow: 0 2px 0 #0B5F59 !important;
+  color: #0B5F59 !important;
+  font-family: 'Jalnan', 'yg-jalnan', 'Jua', sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -.01em !important;
+  white-space: nowrap !important;
+  text-shadow: none !important;
+  filter: none !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  touch-action: manipulation !important;
+  -webkit-tap-highlight-color: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  z-index: 2 !important;
+}
+html body #v153WorldModal .v153-wh-wardrobe:active {
+  transform: translateY(1px) !important;
+  background: #E6F5F3 !important;
+  box-shadow: none !important;
+}
+
 /* 월드 카드 그리드 — 2열(세로) · 3열(가로) · 100% 불투명 웜크림 */
 html body #v153WorldModal .v153-wh-grid {
   flex: 1 1 auto !important;
@@ -505,6 +549,7 @@ html body #v153WorldModal .v153-wh-foot {
     border-radius: 10px !important;
   }
   html body #v153WorldModal .v153-wh-close svg { width: 16px !important; height: 16px !important; }
+  html body #v153WorldModal .v153-wh-wardrobe { height: 32px !important; min-height: 32px !important; max-height: 32px !important; padding: 0 10px !important; font-size: 12px !important; }
   html body #v153WorldModal .v153-wh-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 8px !important;
@@ -537,5 +582,10 @@ html body #v153WorldModal .v153-wh-foot {
   html body #v153WorldTint.v153-wh-tint {
     animation: none !important;
     transition: none !important;
+  }
+  html body #v153WorldModal .v153-wh-wardrobe,
+  html body #v153WorldModal .v153-wh-close {
+    transition: none !important;
+    animation: none !important;
   }
 }

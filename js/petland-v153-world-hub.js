@@ -57,7 +57,7 @@ var D = root.CPL = root.CPL || {};
 var VERSION = 153;
 var NAME = 'WorldHub';
 var STYLE_ID = 'v153-world-hub-css';
-var CSS_HREF = 'style-v153-world-hub.css?v=153';
+var CSS_HREF = 'style-v153-world-hub.css?v=154';
 var MODAL_ID = 'v153WorldModal';
 var BTN_ID = 'v153WorldBtn';
 var TINT_ID = 'v153WorldTint';
@@ -370,6 +370,7 @@ function modalHTML() {
           '<span class="v153-wh-kicker">GAME WORLD HUB</span>' +
           '<h2 class="v153-wh-title" id="v153WhTitle">게임 속 세상</h2>' +
         '</div>' +
+        '<button type="button" id="v153WhWardrobe" class="v153-wh-wardrobe" aria-label="모험가 옷장 열기">🧥 옷장</button>' +
         '<button type="button" id="v153WhClose" class="v153-wh-close" aria-label="닫기">' + SVG_X + '</button>' +
       '</header>' +
       '<div class="v153-wh-grid" id="v153WhGrid" role="list" aria-label="월드 목록"></div>' +
@@ -746,6 +747,12 @@ function bindEvents() {
     modal.onclick = function (e) {
       var t = e && e.target;
       if (t === modal) { close(); return; }
+      if (t && t.closest && t.closest('#v153WhWardrobe')) {
+        /* v154: 옷장 진입 버튼 — 월드 허브를 닫고 모험가 옷장 모달을 연다 */
+        var wd = root.Wardrobe || (D && D.Wardrobe) || (root.CPL && root.CPL.Wardrobe);
+        if (wd && typeof wd.open === 'function') { close(); wd.open(); }
+        return;
+      }
       if (t && t.closest && t.closest('#v153WhClose')) { close(); return; }
       var card = t && t.closest ? t.closest('.v153-wh-card[data-world]') : null;
       if (card) { enterWorld(card.getAttribute('data-world')); return; }

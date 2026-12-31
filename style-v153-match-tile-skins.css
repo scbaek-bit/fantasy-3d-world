@@ -121,7 +121,7 @@ html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v59-slots
 html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v153-m3-stars {
   position: absolute !important;
   left: var(--m3c-l, 60px) !important; right: var(--m3c-r, 150px) !important;
-  top: calc(var(--hud-r1, 16px) + 58px) !important;
+  top: calc(var(--hud-r1, 16px) + 75px) !important; /* v154: 이동 알약(4+41.8+4)+STAGE 1(18.2) 아래 7px 간격 — 겹침 0 */
   height: 12px !important; max-height: 14px !important;
   display: flex !important; align-items: center !important; justify-content: center !important; gap: 3px !important;
   pointer-events: none !important; z-index: 2 !important;
@@ -143,6 +143,13 @@ html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v153-m3-s
 html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v153-m3-stars .v153-m3-star-track i {
   display: block !important; height: 100% !important; width: 0%; border-radius: 2px !important;
   background-image: linear-gradient(90deg, #C9A34E 0%, #FFE9A0 50%, #C9A34E 100%) !important;
+}
+/* v154: 별 게이지가 내려온 만큼 목표 칩·뒤로가기 줄도 18px 내려 게이지(12px)와 겹침 0 — 세로에서만 */
+@media (orientation: portrait) and (max-width: 849px) {
+  html body #arcadePlay.v59[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-slots,
+  html body #arcadePlay.v59[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-back {
+    top: calc(var(--hud-r2) + 18px) !important;
+  }
 }
 
 /* 우드/골드 보드 프레임 — 100% 불투명 · 평면 링 0 */
@@ -470,14 +477,60 @@ html body #arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-hint-mark 
      (데스크톱 그리드 레이아웃에서 세로 중앙 보드 위로 리본이 겹치는 것을 원천 차단).
    · 그 아래 max-height 660 가로 가드에서 부스터 독과 보드/스크린 높이를 추가로 잠근다. */
 @media (orientation: landscape), (min-width: 850px) {
-  html body #arcadePlay[data-game="match3"] .v153-m3-ribbon { display: none !important; }
+  html body #arcadePlay[data-game="match3"].v153-m3 .v153-m3-ribbon { display: none !important; }
   html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v153-m3-stars { display: none !important; }
 }
 @media (orientation: landscape) and (max-height: 660px) {
-  html body #arcadePlay[data-game="match3"] .v153-m3-ribbon { display: none !important; }
+  html body #arcadePlay[data-game="match3"].v153-m3 .v153-m3-ribbon { display: none !important; }
   html body #arcadePlay[data-game="match3"] #match3Hud #v153M3Dock.v153-m3-dock { display: none !important; }
   html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v153-m3-stars { display: none !important; }
   html body #arcadePlay[data-game="match3"] #match3Hud#match3Hud .m3-wrap.m3-wrap { max-height: calc(100dvh - 12px) !important; }
+  /* v154 가로모드 — 보드(오른쪽 열·하단 정렬: 상단 칩 줄 아래 42px 부터) ↔ HUD·힌트·버튼(왼쪽 열) 완전 분리, 겹침 0 */
+  html body #arcadePlay[data-game="match3"] #match3Hud#match3Hud.on {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    grid-template-rows: minmax(0, 1fr) auto auto !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    justify-items: center !important;
+    align-content: stretch !important;
+    gap: 8px 10px !important;
+    padding: 8px 10px !important;
+    overflow: hidden !important;
+  }
+  html body #arcadePlay[data-game="match3"] #match3Hud#match3Hud.on .m3-wrap.m3-wrap {
+    grid-column: 2 !important; grid-row: 1 / span 3 !important;
+    align-self: end !important; justify-self: end !important;
+    max-height: none !important;
+  }
+  html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud.on #m3Board#m3Board {
+    width: min(calc(100dvh - 74px), 44vw, 420px) !important;
+  }
+  html body #arcadePlay.v59[data-game="match3"] #v59Hud[data-game="match3"] .v59-center {
+    left: 60px !important; right: auto !important; transform: none !important;
+    align-items: flex-start !important; text-align: left !important;
+    width: auto !important; max-width: none !important;
+  }
+  html body #arcadePlay.v59[data-game="match3"] #match3Hud#match3Hud.on #m3Hint.m3-hint {
+    position: static !important; left: auto !important; right: auto !important; top: auto !important; bottom: auto !important; transform: none !important;
+    display: block !important;
+    grid-column: 1 !important; grid-row: 2 !important;
+    align-self: end !important; justify-self: center !important;
+    width: auto !important; max-width: 100% !important; margin: 0 !important;
+    max-height: none !important; overflow: visible !important;
+    white-space: normal !important; word-break: keep-all !important;
+  }
+  html body #arcadePlay.v59[data-game="match3"] #match3Hud#match3Hud.on #m3Actions #m3HintBtn {
+    position: static !important; left: auto !important; right: auto !important; top: auto !important; bottom: auto !important; transform: none !important;
+    grid-column: 1 !important; grid-row: 3 !important;
+    align-self: end !important; justify-self: center !important;
+    margin: 0 !important; height: 38px !important; min-height: 38px !important;
+  }
+  html body #arcadePlay.v59[data-game="match3"] #match3Hud#match3Hud.on #m3Actions #m3HelpBtn {
+    grid-column: 1 !important; grid-row: 1 !important;
+    align-self: start !important; justify-self: end !important;
+    margin: 0 !important;
+  }
   html body #arcadePlay[data-game="tileking"] #tileHud#tileHud .v96-screen { max-height: 100dvh !important; }
   html body #arcadePlay[data-game="tileking"] .v153-tk-overlay { max-height: 100dvh !important; }
   html body #arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-danger { height: 20px !important; max-height: 20px !important; font-size: 11px !important; }

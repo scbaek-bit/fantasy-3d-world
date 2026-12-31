@@ -111,7 +111,7 @@ const RULES = []; const KEYFRAMES = []; const STEPS = []; const MEDIAS = [];
   const moves = RULES.find(r => /\.v59-center b\s*\{/.test(r.header) && /v59Hud\[data-game="match3"\]/.test(r.header));
   ok('남은 이동수 큼직한 골드 배지 — 딥블루 그라데이션 + 골드 2px 테두리 + 36px 높이 + 3D 립', !!moves && /linear-gradient\(180deg, #2A54B8 0%, #163272 58%, #0C1E4E 100%\)/.test(moves.decls) && /border: 2px solid #E7C46A/.test(moves.decls) && /min-height: 36px/.test(moves.decls) && /0 3px 0 #071334/.test(moves.decls) && /font-size: var\(--m3c-fs, 26px\)/.test(moves.decls));
   const stars = RULES.find(r => /\.v153-m3-stars\s*\{/.test(r.header));
-  ok('별 1/2/3 진행 게이지 — 트랙 + 골드 채움 + 별 3개(on) 스타일', !!stars && /left: var\(--m3c-l, 60px\)/.test(stars.decls) && /top: calc\(var\(--hud-r1, 16px\) \+ 58px\)/.test(stars.decls) && RULES.some(r => /\.v153-m3-star\.on/.test(r.header) && /#FFD86B/.test(r.decls)) && RULES.some(r => /\.v153-m3-star-track\s*\{/.test(r.header) && /#0A173F/.test(r.decls) && /border: 1px solid #C9A34E/.test(r.decls)));
+  ok('별 1/2/3 진행 게이지 — 트랙 + 골드 채움 + 별 3개(on) 스타일 (+v154: STAGE 1 아래 7px 간격)', !!stars && /left: var\(--m3c-l, 60px\)/.test(stars.decls) && /top: calc\(var\(--hud-r1, 16px\) \+ 75px\)/.test(stars.decls) && RULES.some(r => /\.v153-m3-star\.on/.test(r.header) && /#FFD86B/.test(r.decls)) && RULES.some(r => /\.v153-m3-star-track\s*\{/.test(r.header) && /#0A173F/.test(r.decls) && /border: 1px solid #C9A34E/.test(r.decls)));
 
   /* 보드 프레임 — 100% 불투명 우드/골드 · 평면 링 0 */
   const wrap = RULES.find(r => /\.m3-wrap\.m3-wrap\s*\{/.test(r.header));
@@ -159,6 +159,9 @@ const RULES = []; const KEYFRAMES = []; const STEPS = []; const MEDIAS = [];
   const landAny = RULES.filter(r => /orientation:\s*landscape/.test(r.media) && !/max-height/.test(r.media));
   ok('가로 전 높이·데스크톱(min-width 850) 가드 — 리본·별 게이지 숨김', landAny.some(r => /\.v153-m3-ribbon\s*\{/.test(r.header) && /display: none/.test(r.decls)) && landAny.some(r => /\.v153-m3-stars\s*\{/.test(r.header) && /display: none/.test(r.decls)) && landAny.some(r => /min-width:\s*850px/.test(r.media)));
   ok('style-v152-landscape 와 충돌 0 — is-landscape 셀렉터 미사용', !/is-landscape/.test(CSS));
+  /* v154: 세로 STAGE 1↔별 게이지 간격 · 가로 보드/HUD 분리 */
+  ok('v154 세로 — 별 게이지 +75px · 목표 칩/뒤로가기 줄 +18px (portrait)', RULES.some(r => /orientation:\s*portrait/.test(r.media) && /\.v59-slots/.test(r.header) && /top: calc\(var\(--hud-r2\) \+ 18px\)/.test(r.decls)) && RULES.some(r => /orientation:\s*portrait/.test(r.media) && /\.v59-back/.test(r.header) && /top: calc\(var\(--hud-r2\) \+ 18px\)/.test(r.decls)));
+  ok('v154 가로 — 보드 오른쪽 열 · 힌트/버튼 왼쪽 열(겹침 0 규칙)', landRules.some(r => /#match3Hud#match3Hud\.on/.test(r.header) && /grid-template-columns: minmax\(0, 1fr\) auto/.test(r.decls)) && landRules.some(r => /#m3Hint\.m3-hint/.test(r.header) && /position: static/.test(r.decls)) && landRules.some(r => /#m3HintBtn/.test(r.header) && /position: static/.test(r.decls)));
   ok('reduced-motion — 애니메이션 즉시 종료 규칙', MEDIAS.some(m => /prefers-reduced-motion:\s*reduce/.test(m)) && RULES.some(r => /prefers-reduced-motion/.test(r.media) && /animation-duration:\s*\.01s/.test(r.decls)));
 }
 
@@ -210,7 +213,7 @@ const RULES = []; const KEYFRAMES = []; const STEPS = []; const MEDIAS = [];
   ok('DANGER_TEXT = "위험! 1칸 남음"', M.DANGER_TEXT === '위험! 1칸 남음');
   ok('부스터 4종 정의 — hammer/row/col/mirror (3/2/2/1)', M.M3_BOOSTERS.map(b => b.kind).join(',') === 'hammer,row,col,mirror' && M.M3_BOOSTERS.map(b => b.charges).join(',') === '3,2,2,1');
   const l1 = M.installCss(doc);
-  ok('installCss — <link id=v153-match-tile-skins-css> 1회 주입 · href 일치', !!l1 && l1.id === 'v153-match-tile-skins-css' && /style-v153-match-tile-skins\.css\?v=153/.test(l1.getAttribute('href')) && doc.querySelectorAll('link[href*="style-v153-match-tile-skins.css"]').length === 1);
+  ok('installCss — <link id=v153-match-tile-skins-css> 1회 주입 · href 일치', !!l1 && l1.id === 'v153-match-tile-skins-css' && /style-v153-match-tile-skins\.css\?v=154/.test(l1.getAttribute('href')) && doc.querySelectorAll('link[href*="style-v153-match-tile-skins.css"]').length === 1);
   const l2 = M.installCss(doc);
   ok('installCss 중복 주입 0', l1 === l2 && doc.querySelectorAll('link[href*="style-v153-match-tile-skins.css"]').length === 1);
 

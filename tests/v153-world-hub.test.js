@@ -94,10 +94,10 @@ console.log('\n[0] 문법·파일·보존');
   ok('SAVE_KEY 불변 — cube-pet-land-v24-save', new RegExp("D\\.SAVE_KEY = '" + SAVE_KEY + "';").test(DATA) && !/cube-pet-land-v/.test(MOD));
   ok('SAVE_VERSION 불변 — 24', new RegExp('D\\.SAVE_VERSION = ' + SAVE_VERSION + ';').test(DATA) && !/SAVE_VERSION\s*=/.test(MOD));
   ok('모듈은 localStorage 직접 접근 0 — 저장은 전부 D.save() 경유', !/localStorage/.test(MOD));
-  ok('index.html 주입 — v153-world-hub.js?v=153 1줄 (kaykit-catalog 뒤 · kaykit-worlds 앞) — v153 통합 단계',
-    (HTML.match(/petland-v153-world-hub\.js\?v=153/g) || []).length === 1 &&
-    HTML.indexOf('js/petland-v153-kaykit-catalog.js') < HTML.indexOf('js/petland-v153-world-hub.js?v=153') &&
-    HTML.indexOf('js/petland-v153-world-hub.js?v=153') < HTML.indexOf('js/petland-v153-kaykit-worlds.js'));
+  ok('index.html 주입 — v153-world-hub.js?v=154 1줄 (kaykit-catalog 뒤 · kaykit-worlds 앞) — v153 통합 단계',
+    (HTML.match(/petland-v153-world-hub\.js\?v=154/g) || []).length === 1 &&
+    HTML.indexOf('js/petland-v153-kaykit-catalog.js') < HTML.indexOf('js/petland-v153-world-hub.js?v=154') &&
+    HTML.indexOf('js/petland-v153-world-hub.js?v=154') < HTML.indexOf('js/petland-v153-kaykit-worlds.js'));
   ok('모듈 — 백그라운드 setInterval 0(상시 타이머 없음)', !/setInterval/.test(MOD));
 }
 
@@ -174,9 +174,9 @@ const W1 = bootWorld({});
 const E1 = W1.API, D1 = W1.D, win1 = W1.win, doc1 = W1.doc;
 {
   ok('공개 API — window.WorldHub · CPL.WorldHub · CPL.V153WorldHub 동일 · version 153', !!E1 && win1.WorldHub === E1 && D1.WorldHub === E1 && D1.V153WorldHub === E1 && E1.version === 153 && E1.name === 'WorldHub');
-  ok('CSS 자동 주입 1회 — <link id="v153-world-hub-css"> style-v153-world-hub.css?v=153', (() => {
+  ok('CSS 자동 주입 1회 — <link id="v153-world-hub-css"> style-v153-world-hub.css?v=154', (() => {
     const links = doc1.querySelectorAll('link[data-v153-wh]');
-    return links.length === 1 && links[0].id === 'v153-world-hub-css' && links[0].rel === 'stylesheet' && /style-v153-world-hub\.css\?v=153$/.test(links[0].href);
+    return links.length === 1 && links[0].id === 'v153-world-hub-css' && links[0].rel === 'stylesheet' && /style-v153-world-hub\.css\?v=154$/.test(links[0].href);
   })());
   E1.boot(); E1.boot();
   ok('재부팅 멱등 — CSS 링크 1개 · 버튼/모달/틴트 각 1개', doc1.querySelectorAll('link[data-v153-wh]').length === 1 && doc1.querySelectorAll('#v153WorldBtn').length === 1 && doc1.querySelectorAll('#v153WorldModal').length === 1 && doc1.querySelectorAll('#v153WorldTint').length === 1);
@@ -451,6 +451,19 @@ console.log('\n[6] 모달 열림/닫힘 · 카드 6장 · ✕/배경/Escape · �
   /* ✕ 버튼 · 배경 클릭 · Escape */
   EE.open(); dE.getElementById('v153WhClose').click();
   ok('✕ 버튼 클릭 — 모달 닫힘', EE.isOpen() === false);
+  /* v154: 헤더 「🧥 옷장」 진입 버튼 → Wardrobe.open() */
+  ok('v154 헤더 「🧥 옷장」 버튼 — #v153WhWardrobe · .v153-wh-wardrobe · 헤더 안', (() => {
+    const wb = modal.querySelector('#v153WhWardrobe');
+    return !!wb && wb.classList.contains('v153-wh-wardrobe') && wb.textContent.indexOf('옷장') >= 0 && /옷장/.test(wb.getAttribute('aria-label') || '') && !!wb.closest('.v153-wh-head');
+  })());
+  ok('v154 옷장 버튼 클릭 — 월드 허브 닫힘 + Wardrobe.open() 1회 호출', (() => {
+    let opens = 0;
+    wE.Wardrobe = { open() { opens++; } };
+    EE.open(); dE.getElementById('v153WhWardrobe').click();
+    const res = EE.isOpen() === false && opens === 1;
+    delete wE.Wardrobe;
+    return res;
+  })());
   EE.open(); modal.dispatchEvent(new wE.MouseEvent('click', { bubbles: true }));
   ok('배경(모달 바깥) 클릭 — 닫힘', EE.isOpen() === false);
   EE.open(); modal.querySelector('.v153-wh-sheet').dispatchEvent(new wE.MouseEvent('click', { bubbles: true }));

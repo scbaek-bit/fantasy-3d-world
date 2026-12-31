@@ -487,7 +487,7 @@ html.is-landscape body #arcadePlay.v59#arcadePlay.v59 {
   --hud-bottom-gap: 4px !important;
 }
 html.is-landscape body #arcadePlay.v59#arcadePlay.v59 #v59Hud .v59-center b { font-size: 26px !important; }
-html.is-landscape body #arcadePlay.v59#arcadePlay.v59 #v59Hud .v59-center span { font-size: 11px !important; }
+html.is-landscape body #arcadePlay.v59#arcadePlay.v59 #v59Hud .v59-center span { font-size: 11px !important; line-height: 1.5 !important; /* v154: 11px 잘난체 잉크 높이 15px > lh 13.2px 로 부제 2px 잘림 → 16.5px */ }
 html.is-landscape body #arcadePlay.v59#arcadePlay.v59 #v59Hud .v59-lv { height: 24px !important; font-size: 12.5px !important; padding: 0 9px !important; }
 html.is-landscape body #arcadePlay.v59#arcadePlay.v59 #v59Hud .v59-chip { height: 24px !important; padding: 0 5px !important; }
 html.is-landscape body #arcadePlay.v59#arcadePlay.v59 #v59Hud .v59-slot { width: 32px !important; height: 32px !important; border-radius: 10px !important; }
@@ -543,12 +543,50 @@ html.is-landscape body #arcadePlay.v59#arcadePlay.v59 #lwProg .lw-prog-pct { fon
 html.is-landscape body #arcadePlay#arcadePlay #rushComboBadge.v96-rushcombo.on {
   right: auto !important; left: 8px !important; top: 184px !important;
 }
-/* 오버드라이브 바 — 20px 고정으로 2px 잘림 → 내용 높이만큼(auto, 최소 26px) */
-html.is-landscape body #arcadePlay.v59[data-game="rush"]#arcadePlay.v59[data-game="rush"] #v59Hud .v59-fever {
-  height: auto !important; min-height: 26px !important;
+/* 오버드라이브 바 — 20px 고정으로 2px 잘림 → 내용 높이만큼(auto, 최소 26px) — 러시·서바이벌 공통 */
+html.is-landscape body #arcadePlay.v59:is([data-game="rush"],[data-game="survival"])#arcadePlay.v59:is([data-game="rush"],[data-game="survival"]) #v59Hud .v59-fever {
+  height: auto !important; min-height: 26px !important; line-height: 1.25 !important;
 }
 /* 무기 알약(.wpill) — 32px 정사각 축소가 글자·안여백을 깨던 것 → 내용 폭(auto) 유지(칩 안여백 5/10·line-height 1.25) */
 html.is-landscape body #arcadePlay.v59#arcadePlay.v59 #v59Hud .v59-slot.wpill {
   width: auto !important; height: auto !important;
+}
+
+/* ================================================================ 8) v154 병렬 2 — 가로 844×390 잔여 0/0 (aqua · tileking)
+   ① 오션 먹방! — 우측 세로 적층 재배치 (서로 겹침 0 · 화면 안)
+      · 상단 HUD(FRENZY 바 하단 111px) 바로 아래: 미니 리더보드 top 115px · 목록 3행(60px, 내부 스크롤로 4~10위 계속)
+      · 그 아래: 행운/XP 슬림 바 bottom +100px (부스트 원 top = H-96 위로 4px 간격)
+      · 부스트 원(56px · right 10 · bottom 40)은 v152 그대로
+      → 390 높이: 리더보드 115~204 · 슬림 바 238.8~290 · 부스트 294~350 (겹침 0)
+      → 360 높이: 리더보드 115~204 · 슬림 바 208.8~260 · 부스트 264~320 (겹침 0) */
+html.is-landscape body #aqRankMini {
+  top: calc(env(safe-area-inset-top, 0px) + 115px) !important;
+}
+html.is-landscape body #aqRankMini .aqrm-list {
+  max-height: min(60px, calc(100dvh - 300px)) !important;
+}
+html.is-landscape body #aqTraitsFx .aqsl {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 100px) !important;
+}
+
+/* ② 타일 트리오! — 하단 도구 5버튼(46px×5 + gap 14 = 286)이 가로모드 좌열 280px 을 넘어
+   7px 가로 잘림 + 44px 행을 5px 세로 잘림(버튼 46px·뱃지 -4px) → 40px 원 · gap 8 · 중앙 정렬,
+   뱃지가 잘리지 않게 .v96-foot overflow visible (부모 .v96-screen 이 화면 안을 클립) */
+html.is-landscape body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud#tileHud .v96-foot.v96-foot {
+  overflow: visible !important;
+}
+html.is-landscape body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud#tileHud .v96-foot .v96-tkitems {
+  display: flex !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: center !important;
+  gap: 8px !important; width: 100% !important; max-width: 100% !important; padding: 0 !important; box-sizing: border-box !important;
+}
+html.is-landscape body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud#tileHud .v96-foot .v96-tkbtn.v96-tkbtn {
+  flex: 0 0 40px !important; width: 40px !important; min-width: 40px !important; max-width: 40px !important;
+  height: 40px !important; min-height: 40px !important; max-height: 40px !important;
+}
+html.is-landscape body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud#tileHud .v96-foot .v96-tkbtn.v96-tkbtn .tk-ico {
+  width: 24px !important; height: 24px !important; flex: 0 0 24px !important;
+}
+html.is-landscape body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud#tileHud .v96-foot .v96-tkbtn.v96-tkbtn .tk-ico img.tk-img {
+  width: 24px !important; height: 24px !important;
 }
 }

@@ -2175,6 +2175,8 @@ function showAutoHint(){
     for (const i of pair) { const el = cellEl(i); el.classList.add('suggested', 'm3-auto-hint'); }
     M3._autoHintN = (M3._autoHintN || 0) + 1;
     const hint = $('#m3Hint'); if (hint) { hint.classList.remove('m3-rule-hide'); hint.textContent = '힌트: 반짝이는 두 간식을 바꿔 보세요!'; }
+    /* v154: 자동 힌트 알약이 나타난 만큼 보드를 즉시 재-fit — 360×640 스냅 순간 overflow 잘림 0 */
+    try { fitMatch3Board(); } catch (e) {}
     return true;
   } catch (e) { return false; }
 }
