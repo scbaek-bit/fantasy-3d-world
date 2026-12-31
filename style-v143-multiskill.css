@@ -1,5 +1,5 @@
 /* ================================================================
-   🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=143 — 병렬 C
+   🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=144 — 병렬 C
    다중 액티브 스킬 3슬롯 + 궁극기(ULT) + 12클래스 고유 3D 모션 HUD · 메인 하단 전면 재정렬
 
    ⓪ 실기기 #64054 "메인 하단 좀 ㅠㅠ 너라면 쓰기 편해?? 화살표도 위치 어긋나고" — 정석 모바일 액션 RPG(디아블로 이모탈 · 원신 모바일 · 가디언 테일즈)
@@ -105,12 +105,12 @@ html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud .hh-bars i.hh-xp { 
 html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud.low-hp .hh-bars i.hh-hp { animation: v142HpPulse .78s ease-in-out infinite !important; }
 
 /* ---------------------------------------------------------------- ② 전투 퀵슬롯 — 세로 서랍 · ⌄ 화살표 제거 → 슬림 가로 1줄 3칸 (원탭 즉시) */
-html body:is(.mode-field,.mode-dungeon) #v105Quick,
-html body #v105Quick {
+/* v144(#43947): 셀렉터를 필드·던전으로 한정 — 오락실·미니게임·카페·결투장·타이틀에서 물약 3칸이 새어 나오던 원인 제거 */
+html body:is(.mode-field,.mode-dungeon) #v105Quick {
   position: fixed !important;
   left: max(132px, calc(50% - 66px)) !important; right: auto !important;
   transform: none !important;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 56px + var(--v118-vvbot, 0px)) !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 66px + var(--v118-vvbot, 0px)) !important; /* v144: 하단 네비 안전 +10 */
   display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important;
   gap: 0 !important; width: 132px !important; height: 42px !important;
   padding: 0 !important; margin: 0 !important;
@@ -231,7 +231,7 @@ html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill {
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill::before {
   width: 36px !important; height: 36px !important;
-  background-image: var(--v143-ico, var(--v125-skill-icon, url('assets/icons/chibi/128/kite_shield.png?v=143'))) !important;
+  background-image: var(--v143-ico, var(--v125-skill-icon, url('assets/icons/chibi/128/kite_shield.png?v=144'))) !important;
 }
 /* ② 보조 스킬 50 — ① 왼쪽 (right 107 · bottom 109) */
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill2 {
@@ -239,7 +239,7 @@ html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill2 {
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill2::before {
   width: 31px !important; height: 31px !important;
-  background-image: var(--v143-ico, url('assets/icons/chibi/128/bolt_energy.png?v=143')) !important;
+  background-image: var(--v143-ico, url('assets/icons/chibi/128/bolt_energy.png?v=144')) !important;
 }
 /* ③ 보조 스킬 50 — ② 왼쪽 위 (right 153 · bottom 167) */
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill3 {
@@ -247,7 +247,7 @@ html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill3 {
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill3::before {
   width: 31px !important; height: 31px !important;
-  background-image: var(--v143-ico, url('assets/icons/chibi/128/sparkle_pop.png?v=143')) !important;
+  background-image: var(--v143-ico, url('assets/icons/chibi/128/sparkle_pop.png?v=144')) !important;
 }
 /* 궁극기 62 — ①② 위 (right 85 · bottom 163) */
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt {
@@ -255,7 +255,7 @@ html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt {
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt::before {
   width: 38px !important; height: 38px !important;
-  background-image: var(--v143-ico, url('assets/icons/chibi/128/holy_hammer.png?v=143')) !important;
+  background-image: var(--v143-ico, url('assets/icons/chibi/128/holy_hammer.png?v=144')) !important;
 }
 /* 회피 50 — 평타 위 오른쪽 (right 21 · bottom 171) */
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnDodge {

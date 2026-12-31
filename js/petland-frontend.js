@@ -2,7 +2,7 @@
 (function(D){
 'use strict';
 const $=id=>document.getElementById(id);
-let state='loading', percent=0, live=true; /* v143: 타이틀 기본 배경 = 라이브 3D 광장 (일러스트 보기는 토글) */
+let state='loading', percent=0, live=true; /* v144: 타이틀 배경은 항상 라이브 3D 광장 — '일러스트 보기' 토글 제거(Front.live 는 호환용 true 고정) */
 function label(text){ const el=$('loadSub'); if(el && el.textContent!==text)el.textContent=text; }
 function titleHidden(hidden){
   const el=$('titleScr'); if(!el)return;
@@ -42,22 +42,15 @@ function ready(){
 function hideLoading(){ const l=$('loading');if(l && state==='title'){l.classList.add('done');l.setAttribute('aria-hidden','true');l.inert=true;} }
 function start(){ state='started';const el=$('titleScr');if(el)el.classList.add('done');titleHidden(true); }
 function modal(hidden){ if(state==='title')titleHidden(hidden); }
-function toggleScene(){
-  if(state!=='title')return false;
-  live=!live;const el=$('titleScr');if(el)el.dataset.scene=live?'live':'art';
-  const b=$('titleScene');if(b){b.textContent=live?'일러스트 보기':'3D 광장 보기';b.setAttribute('aria-pressed',String(live));}
-  return live;
-}
 function replay(){
   if(state!=='title'||!D.V96||!D.V96.openCutscene||!D.game?.flags?.cutsceneSeen)return false;
   return D.V96.openCutscene(()=>{modal(false);});
 }
 $('loadRetry')?.addEventListener('click',()=>window.location.reload());
-$('titleScene')?.addEventListener('click',toggleScene);
 $('titleReplay')?.addEventListener('click',()=>{if(replay())modal(true);});
 // Uncaught startup script errors must not leave an endless 0% spinner.
 window.addEventListener('error',e=>{
   if(state==='loading'&&(e.error||(e.target&&e.target.tagName==='SCRIPT')))fail(D.bootBlockedReason||'게임 시작 중 오류가 발생했어요. 새로고침 후 다시 시도해 주세요.');
 },true);
-D.Front=Object.freeze({progress,fail,ready,hideLoading,start,modal,replay,toggleScene,get live(){return live;},get state(){return state;}});
+D.Front=Object.freeze({progress,fail,ready,hideLoading,start,modal,replay,get live(){return true;},get state(){return state;}});
 })(window.CPL);

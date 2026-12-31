@@ -1,0 +1,355 @@
+/* ================================================================
+   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=144 — style-v144-survival-evo.css
+   펫 서바이벌 '몬스터 웨이브!' — 보스 등장 경고 띠 · 웨이브 전환 · 보스 HP 바 ·
+   레벨업 3택 카드 핵심 수치/진화 짝 칩 · 정예/보물 상자/황금 몹 알림 뱃지
+   (신규 CSS 1개 + js/petland-v144-survival-evo.js 1개 · 기존 파일 무접촉)
+
+   좌표 근거 — 390×844 실측(style-v105-hud --hud-r* · style-v138-sweep-zero 배너 190) 기준
+     · v59 상단 HUD : Lv/칩·타이머 r1 16~97 · ← 104~136 (r2+4·40) · 슬롯 148~184 (r3·36)
+     · 플로트 알약  : 118~146 (top 118 + 28)
+     · 배너/진화배너: 190~224 (v138 서바이벌 배너 top 190 + 34)
+     · 보스 경고 띠 : 234~290  → ←(136) 아래 98px · 슬롯(184) 아래 50px · 플로트(146) 아래 88px · 배너(224) 아래 10px (0px² 비겹침)
+     · 알림 뱃지    : 300~       → 경고 띠(290) 아래 10px · 우측 정렬(right 10)
+     · 보스 HP 바   : #svBoss.on bottom = var(--v59-bot) + 53 (v142) — 위치/높이 불변, 색·링만 강화
+     (safe-area-inset-top 은 --v59-top = env(safe-area-inset-top) 로 모든 좌표에 동일 가산)
+   ================================================================ */
+
+/* ----------------------------------------------------------------
+   ① 레벨업 3택 카드 — 핵심 수치 칩 · 진화 짝 조합식 칩
+   ---------------------------------------------------------------- */
+/* 일반 수치/설명 문구로 대체되는 원본 desc 만 숨김 (아이콘 래퍼 .svc-ico 는 유지) */
+html body #svDraftCards .sv-card.svc-no-desc > span:not(.svc-ico) {
+  display: none !important;
+}
+
+html body #svDraftCards .sv-card .svc-chips {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 3px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  margin-top: 1px !important;
+}
+
+html body #svDraftCards .sv-card .svc-stat {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 5px 9px !important;
+  border-radius: 999px !important;
+  background: rgba(13, 122, 112, .10) !important;
+  border: 1px solid rgba(13, 122, 112, .18) !important;
+  font-family: 'Jalnan', 'yg-jalnan', sans-serif !important;
+  line-height: 1.28 !important;
+  white-space: nowrap !important;
+  -webkit-text-box-trim: none !important;
+  text-box-trim: none !important;
+}
+html body #svDraftCards .sv-card .svc-stat .svc-k {
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  color: #3C6F68 !important;
+  letter-spacing: 0 !important;
+  word-break: keep-all !important;
+  line-height: 1.28 !important;
+}
+html body #svDraftCards .sv-card .svc-stat .svc-v {
+  font-size: 11px !important;
+  font-weight: 900 !important;
+  color: #0B6E65 !important;
+  letter-spacing: 0 !important;
+  line-height: 1.28 !important;
+}
+/* 진화 카드(황금) — 수치 칩도 골드 톤 */
+html body #svDraftCards .sv-card.k-evo .svc-stat {
+  background: rgba(240, 162, 42, .16) !important;
+  border-color: rgba(240, 162, 42, .40) !important;
+}
+html body #svDraftCards .sv-card.k-evo .svc-stat .svc-k { color: #7A4A00 !important; }
+html body #svDraftCards .sv-card.k-evo .svc-stat .svc-v { color: #6A3A00 !important; }
+
+/* 진화 짝 조합식 칩 — [무기]+[패시브]=[진화] 아이콘 3개 + 짧은 문구 */
+html body #svDraftCards .sv-card .svc-evo {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 2px !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 4px 7px !important;
+  border-radius: 12px !important;
+  background: rgba(124, 77, 255, .08) !important;
+  border: 1px solid rgba(124, 77, 255, .22) !important;
+  font-family: 'Jalnan', 'yg-jalnan', sans-serif !important;
+  -webkit-text-box-trim: none !important;
+  text-box-trim: none !important;
+}
+html body #svDraftCards .sv-card .svc-evo .svc-eq {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  line-height: 1 !important;
+}
+html body #svDraftCards .sv-card .svc-evo .svc-ic {
+  width: 16px !important;
+  height: 16px !important;
+  display: block !important;
+  flex: 0 0 auto !important;
+  object-fit: contain !important;
+  filter: drop-shadow(0 1px 1px rgba(40, 50, 40, .18)) !important;
+}
+html body #svDraftCards .sv-card .svc-evo .svc-op {
+  font-size: 10px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  color: #7C4DFF !important;
+}
+html body #svDraftCards .sv-card .svc-evo .svc-tx {
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+  letter-spacing: 0 !important;
+  color: #5B3BB5 !important;
+  word-break: keep-all !important;
+  white-space: nowrap !important;
+  max-width: 100% !important;
+}
+/* 진화 가능! — 골드 강조 */
+html body #svDraftCards .sv-card .svc-evo.r-ready,
+html body #svDraftCards .sv-card .svc-evo.r-evo {
+  background: linear-gradient(180deg, #FFF3C2 0%, #FFD86B 100%) !important;
+  border-color: #F0A22A !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75), 0 2px 8px rgba(255, 170, 40, .32) !important;
+}
+html body #svDraftCards .sv-card .svc-evo.r-ready .svc-tx,
+html body #svDraftCards .sv-card .svc-evo.r-evo .svc-tx { color: #6A3A00 !important; }
+html body #svDraftCards .sv-card .svc-evo.r-ready .svc-op,
+html body #svDraftCards .sv-card .svc-evo.r-evo .svc-op { color: #A35A00 !important; }
+
+/* ----------------------------------------------------------------
+   ② 보스 등장 경고 띠 — WARNING · 보스 출현! + 보스 이름
+   ---------------------------------------------------------------- */
+html body #arcadePlay #svBossWarn.sv-boss-warn {
+  position: fixed !important;
+  left: 50% !important;
+  top: calc(var(--v59-top, env(safe-area-inset-top, 0px)) + 234px) !important;
+  transform: translateX(-50%) !important;
+  display: none !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  box-sizing: border-box !important;
+  width: max-content !important;
+  max-width: calc(100vw - 24px) !important;
+  padding: 8px 16px 7px !important;
+  border-radius: 16px !important;
+  border: 1.5px solid #FFD45E !important;
+  background: linear-gradient(180deg, #7A0E1C 0%, #C81E32 55%, #8E1020 100%) !important;
+  box-shadow: 0 0 0 2px rgba(255, 212, 94, .30), 0 0 22px rgba(255, 60, 60, .52), 0 6px 16px rgba(0, 0, 0, .42) !important;
+  font-family: 'Jalnan', 'yg-jalnan', sans-serif !important;
+  pointer-events: none !important;
+  z-index: 94 !important;
+  -webkit-text-box-trim: none !important;
+  text-box-trim: none !important;
+}
+html body #arcadePlay #svBossWarn.sv-boss-warn.on {
+  display: flex !important;
+  animation: v144BossWarnIn .22s ease-out both !important;
+}
+html body #arcadePlay #svBossWarn .svbw-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+}
+html body #arcadePlay #svBossWarn .svbw-kick {
+  box-sizing: border-box !important;
+  padding: 3px 8px !important;
+  border-radius: 7px !important;
+  background: #FFD45E !important;
+  color: #6A1200 !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+  letter-spacing: .6px !important;
+  line-height: 1.25 !important;
+  white-space: nowrap !important;
+}
+html body #arcadePlay #svBossWarn .svbw-sep {
+  font-size: 13px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  color: rgba(255, 214, 102, .92) !important;
+}
+html body #arcadePlay #svBossWarn .svbw-title {
+  font-size: 16px !important;
+  font-weight: 900 !important;
+  line-height: 1.25 !important;
+  letter-spacing: 0 !important;
+  color: #FFF6DE !important;
+  text-shadow: 0 2px 0 rgba(60, 6, 10, .6) !important;
+  white-space: nowrap !important;
+  word-break: keep-all !important;
+}
+html body #arcadePlay #svBossWarn .svbw-name {
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0 !important;
+  color: #FFE9B8 !important;
+  white-space: nowrap !important;
+  word-break: keep-all !important;
+}
+/* 최종 보스 — 크림슨+골드 */
+html body #arcadePlay #svBossWarn.final {
+  border-color: #FFE066 !important;
+  background: linear-gradient(180deg, #3E0A2E 0%, #7C1030 48%, #4A0B3A 100%) !important;
+  box-shadow: 0 0 0 2px rgba(255, 224, 102, .44), 0 0 26px rgba(255, 70, 90, .62), 0 6px 16px rgba(0, 0, 0, .45) !important;
+}
+html body #arcadePlay #svBossWarn.final .svbw-kick {
+  background: #FF8A5E !important;
+  color: #3A0A08 !important;
+}
+html body #arcadePlay #svBossWarn.final .svbw-name { color: #FFE3A6 !important; }
+
+@keyframes v144BossWarnIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(-10px) scale(.94); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+
+/* ----------------------------------------------------------------
+   ③ 웨이브 전환 배너 (.sv-banner.wave) — 앰버 링 · 골드 타이틀 · 글로우 펄스
+   ---------------------------------------------------------------- */
+html body #arcadePlay .sv-banner.wave.on {
+  border-color: rgba(255, 214, 102, .92) !important;
+  background: rgba(13, 74, 66, .94) !important;
+  animation: v144WaveGlow 1.1s ease-in-out infinite alternate !important;
+}
+html body #arcadePlay .sv-banner.wave.on b { color: #FFF3C4 !important; }
+html body #arcadePlay .sv-banner.wave.on span { color: rgba(255, 240, 200, .88) !important; }
+@keyframes v144WaveGlow {
+  from { box-shadow: 0 4px 14px rgba(12, 32, 28, .30), 0 0 0 2px rgba(255, 196, 64, .16), 0 0 10px rgba(255, 170, 50, .28); }
+  to   { box-shadow: 0 4px 14px rgba(12, 32, 28, .30), 0 0 0 2px rgba(255, 196, 64, .30), 0 0 22px rgba(255, 170, 50, .55); }
+}
+
+/* ----------------------------------------------------------------
+   ④ 보스 HP 바 — 빨강→금빛 필 · 금빛 링/글로우 (위치·높이는 v142 그대로)
+   ---------------------------------------------------------------- */
+html body #arcadePlay.v59[data-game="survival"] #svBoss#svBoss.on {
+  border: 1.5px solid rgba(255, 205, 110, .92) !important;
+  background: linear-gradient(180deg, rgba(52, 10, 14, .86), rgba(20, 8, 12, .80)) !important;
+  box-shadow: 0 0 0 1px rgba(255, 212, 94, .30), 0 0 14px rgba(255, 90, 60, .45), 0 3px 10px rgba(0, 0, 0, .45) !important;
+}
+html body #arcadePlay.v59[data-game="survival"] #svBoss#svBoss .bar {
+  background: rgba(255, 255, 255, .16) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35) !important;
+}
+html body #arcadePlay.v59[data-game="survival"] #svBoss#svBoss .bar i {
+  background: linear-gradient(90deg, #E02B2B 0%, #FF6A3D 55%, #FFD45E 100%) !important;
+  box-shadow: 0 0 8px rgba(255, 150, 60, .75) !important;
+}
+html body #arcadePlay.v59[data-game="survival"] #svBoss#svBoss b {
+  color: #FFE2A6 !important;
+  text-shadow: 0 1px 0 rgba(60, 6, 10, .8) !important;
+}
+html body #arcadePlay.v59[data-game="survival"] #svBoss#svBoss span:last-child { color: #FFF6E0 !important; }
+html body #arcadePlay.v59[data-game="survival"] #svBoss#svBoss.final {
+  border-color: #FFE066 !important;
+  box-shadow: 0 0 0 1px rgba(255, 224, 102, .45), 0 0 18px rgba(255, 80, 80, .60), 0 3px 10px rgba(0, 0, 0, .45) !important;
+}
+html body #arcadePlay.v59[data-game="survival"] #svBoss#svBoss.final .bar i {
+  background: linear-gradient(90deg, #7A0F2A 0%, #E84545 38%, #FFB43A 72%, #FFE066 100%) !important;
+}
+
+/* ----------------------------------------------------------------
+   ⑤ 정예 · 보물 상자 · 황금 몹 알림 뱃지 스택 (우측 정렬 · 최대 3 · 2.4초)
+   ---------------------------------------------------------------- */
+html body #arcadePlay #svNotiLayer.sv-noti-layer {
+  position: fixed !important;
+  right: 10px !important;
+  top: calc(var(--v59-top, env(safe-area-inset-top, 0px)) + 300px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-end !important;
+  gap: 6px !important;
+  max-width: calc(100vw - 20px) !important;
+  pointer-events: none !important;
+  z-index: 94 !important;
+}
+html body #arcadePlay #svNotiLayer.sv-noti-layer.is-hidden { display: none !important; }
+html body #arcadePlay #svNotiLayer .sv-noti {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  box-sizing: border-box !important;
+  max-width: 100% !important;
+  padding: 5px 10px 5px 6px !important;
+  border-radius: 999px !important;
+  background: rgba(10, 16, 24, .74) !important;
+  border: 1.5px solid rgba(255, 212, 94, .55) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .36) !important;
+  font-family: 'Jalnan', 'yg-jalnan', sans-serif !important;
+  -webkit-text-box-trim: none !important;
+  text-box-trim: none !important;
+  animation: v144NotiIn .22s ease-out both !important;
+}
+html body #arcadePlay #svNotiLayer .sv-ni-img {
+  width: 22px !important;
+  height: 22px !important;
+  flex: 0 0 auto !important;
+  display: block !important;
+  object-fit: contain !important;
+}
+html body #arcadePlay #svNotiLayer .sv-ni-col {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 1px !important;
+  min-width: 0 !important;
+}
+html body #arcadePlay #svNotiLayer .sv-ni-k {
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+  letter-spacing: .2px !important;
+  color: rgba(255, 226, 122, .92) !important;
+  white-space: nowrap !important;
+}
+html body #arcadePlay #svNotiLayer .sv-ni-tx {
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 1.3 !important;
+  color: #FCFAF7 !important;
+  white-space: nowrap !important;
+  word-break: keep-all !important;
+}
+html body #arcadePlay #svNotiLayer .sv-ni-v {
+  margin-left: 2px !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  line-height: 1.25 !important;
+  color: #FFE27A !important;
+  white-space: nowrap !important;
+}
+html body #arcadePlay #svNotiLayer .sv-noti.tone-elite { border-color: rgba(186, 140, 255, .78) !important; }
+html body #arcadePlay #svNotiLayer .sv-noti.tone-elite .sv-ni-k { color: #D9C2FF !important; }
+html body #arcadePlay #svNotiLayer .sv-noti.tone-chest { border-color: rgba(255, 212, 94, .88) !important; }
+html body #arcadePlay #svNotiLayer .sv-noti.tone-chest .sv-ni-k { color: #FFE27A !important; }
+
+@keyframes v144NotiIn {
+  from { opacity: 0; transform: translateY(-6px) scale(.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 서바이벌 플레이 중에만 표시 — 게임 종료·다른 미니게임 진입 시 잔상 0 */
+html body #arcadePlay:not(.show) #svBossWarn,
+html body #arcadePlay:not(.show) #svNotiLayer,
+html body #arcadePlay:not([data-game="survival"]) #svBossWarn,
+html body #arcadePlay:not([data-game="survival"]) #svNotiLayer {
+  display: none !important;
+}

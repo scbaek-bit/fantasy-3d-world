@@ -2248,7 +2248,8 @@ W.createCreatorPreview = function(canvas){
     }
   }
   try {
-    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+    /* v144: 크리에이터 미리보기는 rAF 연속 렌더(toDataURL 캡처 없음) → preserveDrawingBuffer:false 로 모바일 TBDR 비용 제거 */
+    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, preserveDrawingBuffer: false });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
     scene = new THREE.Scene();
     if (W.envTex) scene.environment = W.envTex;

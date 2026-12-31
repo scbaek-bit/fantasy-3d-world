@@ -527,6 +527,8 @@ const TK_SAFE_BOT = 10;    /* v96(#43582): 타일 아래 글로우 끝 ↔ 임�
 const TK_GLOW_PAD = 6;     /* v96(#43582): 타일 아래 글로우 여백 설계값(보드 확대 여유 확보) */
 const TK_BTN_BOT = 88;     /* ←/▾ 버튼 하단 기본값(CSS px — 실측 불가 시 폴백) */
 const TK_CV_TOP = 11.5;    /* 캔버스 상단 기본값(CSS px — 실측 불가 시 폴백) */
+const TK_PULSE_W = 4.4;    /* v144: 트레이 6/7 위험 테두리 경고 펄스 각속도 — 0.7Hz(2π×0.7≈4.4 rad/s) 부드러운 호흡 */
+const TK_COMBO_TIER_COL = ['#FFF8EC', '#F4B63F', '#FFB020', '#FF6B3D']; /* v144: +COMBO! 배지 테두리 단계색 (1~4+) */
 function tkCanvasH(){
   const st = document.querySelector('#tileHud .v96-stage'); if (!st) return 788;
   const sw = st.clientWidth - 6, sh = st.clientHeight - 6; if (sw < 10 || sh < 10) return 788;
@@ -728,7 +730,8 @@ function tileStart(stage){
   const cv = V96.mountCanvas(root, W_, H_);
   const G = TK.G = { id: 'tileking', active: true, t: 0, stage, cfg, chapter: tkCh, root, cv, W: W_, H: H_, over: false, won: false, score: 0, time: cfg.time, tiles: [], tray: [], items: { undo: 3, wand: 1, shuffle: 1, raise: 1 }, history: [], combo: 0, bestCombo: 0, fly: [], pops: [], parts: [], res: null, seq: !!cfg.seq, raiseSlots: [], raiseToks: [], raiseFree: 1, raiseCost: 20, raiseUsed: 0, raiseT: 0, trayPend: [], trayTok: [], trayPop: [], _tokSeq: 0,
     /* v82: 연쇄 콤보 윈도우·피버 게이지·도구 발동 플래시·콤보 배지 */ comboT: 0, feverT: 0, feverPts: 0, feverN: 0, toolFx: null, toolUse: 0, lastTool: null, comboFx: null,
-    /* v89: 황금 보물 타일(3개 세트) · 5의 배수 보너스 판 */ trayGold: [], raiseGold: [], goldIds: [], goldType: -1, goldDone: 0, goldMatched: 0, goldCoins: 0, lastGoldTool: null, goldFx: null, bonusStage: (stage % 5 === 0), bonusCoins: 0 };
+    /* v89: 황금 보물 타일(3개 세트) · 5의 배수 보너스 판 */ trayGold: [], raiseGold: [], goldIds: [], goldType: -1, goldDone: 0, goldMatched: 0, goldCoins: 0, lastGoldTool: null, goldFx: null, bonusStage: (stage % 5 === 0), bonusCoins: 0,
+    /* v144: 3매치 합체 비행·도구 슬롯 피드백·섞기 스윕·되돌리기 고스트 비행 */ trayMatchFx: null, toolSlotFx: null, shuffleFx: null, undoFly: null };
   tkBuild(G);
   if (TK.observer) TK.observer.disconnect();
   TK.observer = new ResizeObserver(() => {
@@ -802,7 +805,9 @@ function tkRaiseToggle(){
       if (_rtoks.length) { for (const h of G.history) { const k2 = _rtoks.indexOf(h.tok); if (k2 >= 0) h.tok = _newToks[k2]; } }
       G.tray = G.raiseSlots.concat(G.tray); G.raiseSlots = []; G.trayGold = (G.raiseGold || []).slice(0, _n).concat(G.trayGold); while (G.trayGold.length < G.tray.length) G.trayGold.push(false); G.raiseGold = [];
       const _pend = G.trayPend || []; const _pop = G.trayPop || []; const _tok = G.trayTok || [];
-      G.trayPend = new Array(_n).fill(false).concat(_pend); G.trayTok = _newToks.concat(_tok); G.trayPop = new Array(_n).fill(0.7).concat(_pop); G.raiseToks = []; }
+      G.trayPend = new Array(_n).fill(false).concat(_pend); G.trayTok = _newToks.concat(_tok); G.trayPop = new Array(_n).fill(0.7).concat(_pop); G.raiseToks = [];
+      /* v144: 다시 내리기 — 내려앉은 트레이 슬롯 위로 위쪽 꺾쇠 피드백 */
+      try { G.toolSlotFx = { kind: 'raise', t: 0, dur: 0.42, slots: Array.from({ length: _n }, function(_, _i){ return _i; }), area: 'tray' }; } catch (e) {} }
     G.raiseT = 0.26;
     V96.sfx('action:tilePick'); V96.haptic(8); tkToolJuice(G, 'raise', { label: '다시 내렸어요!', x: 210, y: tkRaisePopY() }); tkSync(G); return;
   }
@@ -815,6 +820,8 @@ function tkRaiseToggle(){
   tkGoldArr(G); G.raiseSlots = G.tray.splice(0, take); G.raiseGold = G.trayGold.splice(0, take); G.raiseT = 0.3; G.raiseUsed++;
   /* v127: 올린 타일의 토큰·대기열도 함께 분리 (트레이 배열과 길이 1:1 유지) */
   G.raiseToks = (G.trayTok || []).splice(0, take); (G.trayPend || []).splice(0, take); (G.trayPop || []).splice(0, take);
+  /* v144: 올리기 — 올라간 임시 보관 슬롯에 상승 꺾쇠 피드백 */
+  try { G.toolSlotFx = { kind: 'raise', t: 0, dur: 0.42, slots: Array.from({ length: take }, function(_, _i){ return _i; }), area: 'raise' }; } catch (e) {}
   V96.haptic(8); tkToolJuice(G, 'raise', { x: 210, y: tkRaisePopY() }); G.pops.push({ x: 210, y: tkRaisePopY(), text: '쏙!', c: '#0F766E', t: 0, dur: 0.6 });
   tkSync(G);
 }
@@ -869,6 +876,16 @@ function tkItem(kind){
     }
     if (!last) { V96.sfx('err'); tkSync(G); return; }
     tkGoldArr(G);
+    /* v144: 되돌리기 시각 피드백 — 비워진 트레이 슬롯 딥틸 링 + 타일이 보드 제자리로 날아가는 고스트 비행 */
+    try {
+      const _tr0 = tkTrayRects(); const _xf0 = tkXf(); const _slotIdx = ri >= 0 ? ri : idx;
+      const _rslot = ri >= 0 ? tkRaiseRects()[ri] : _tr0[idx];
+      if (ri >= 0 ? G.raiseSlots[ri] != null : idx >= 0) G.toolSlotFx = { kind: 'undo', t: 0, dur: 0.42, slots: [_slotIdx], area: ri >= 0 ? 'raise' : 'tray' };
+      if (_rslot && last.tile) {
+        const _lr = tkLayout(G, last.tile);
+        G.undoFly = { t: 0, dur: 0.34, type: last.trayEntry, x0: _xf0.tx + _xf0.Kt * (_rslot.x + 23), y0: _xf0.ty + _xf0.Kt * (_rslot.y + 23), x1: _xf0.ox + _xf0.Kx * (_lr.x + 23), y1: _xf0.oy + _xf0.Ky * (_lr.y + 23) };
+      }
+    } catch (e) {}
     if (idx >= 0) { if (G.trayPend && G.trayPend[idx]) { const _tk0 = G.trayTok[idx]; G.fly = G.fly.filter(f => f.tok !== _tk0); }
       G.tray.splice(idx, 1); G.trayGold.splice(idx, 1); if (G.trayPend) { G.trayPend.splice(idx, 1); G.trayTok.splice(idx, 1); G.trayPop.splice(idx, 1); } }
     else if (ri >= 0) { G.raiseSlots.splice(ri, 1); if (G.raiseToks) G.raiseToks.splice(ri, 1); if (G.raiseGold && ri < G.raiseGold.length) G.raiseGold.splice(ri, 1); }
@@ -877,13 +894,15 @@ function tkItem(kind){
     // 트레이에서 가장 많은 같은 타입 3개 제거(없으면 3개 모두 반짝 제거)
     const cnt = {}; G.tray.forEach(t => cnt[t] = (cnt[t] || 0) + 1);
     let best = -1, bn = 0; Object.keys(cnt).forEach(k => { if (cnt[k] > bn) { bn = cnt[k]; best = +k; } });
-    let removed = 0; const _rmToks = [];
+    let removed = 0; const _rmToks = []; const _rmSlots = [];
     tkGoldArr(G);
     /* v127: 지운 타일의 토큰을 전부 기록(착지 여부 무관) — 비행 취소·되돌리기 기록 정리 공용 */
-    const _rmAt = (i) => { if (G.trayTok) _rmToks.push(G.trayTok[i]); if (G.trayPend) { G.trayPend.splice(i, 1); G.trayTok.splice(i, 1); G.trayPop.splice(i, 1); } G.tray.splice(i, 1); G.trayGold.splice(i, 1); };
+    const _rmAt = (i) => { _rmSlots.push(i); if (G.trayTok) _rmToks.push(G.trayTok[i]); if (G.trayPend) { G.trayPend.splice(i, 1); G.trayTok.splice(i, 1); G.trayPop.splice(i, 1); } G.tray.splice(i, 1); G.trayGold.splice(i, 1); };
     if (bn >= 3) { for (let i = G.tray.length - 1; i >= 0 && removed < 3; i--) { if (G.tray[i] === best) { _rmAt(i); removed++; } } }
     else { removed = Math.min(3, G.tray.length); for (let k0 = 0; k0 < removed; k0++) _rmAt(0); }
     if (!removed) { V96.sfx('err'); return; }
+    /* v144: 마법봉(유도 자석) 발동 — 비워진 슬롯 3칸에 허니 스파크가 튄다 */
+    try { G.toolSlotFx = { kind: 'wand', t: 0, dur: 0.46, slots: _rmSlots.slice(), area: 'tray' }; } catch (e) {}
     if (_rmToks.length) G.fly = G.fly.filter(f => _rmToks.indexOf(f.tok) < 0);
     /* v127: 마법봉으로 지운 타일의 되돌리기 기록 제거 — 유령 타일 복원 방지 */
     if (_rmToks.length) G.history = G.history.filter(h => !(h.tok != null && _rmToks.indexOf(h.tok) >= 0));
@@ -897,7 +916,10 @@ function tkItem(kind){
     G.goldIds = []; G.goldType = -1;
     { const byT = {}; alive.forEach(t => (byT[t.type] = byT[t.type] || []).push(t)); const ks = Object.keys(byT).filter(k => byT[k].length >= 3);
       if (ks.length) { const k = ks[(Math.random() * ks.length) | 0]; const pick = byT[k].slice(0, 3); pick.forEach(t => { t.gold = true; t.blind = false; }); G.goldIds = pick.map(t => t.id); G.goldType = +k; } }
-    G.items.shuffle--; V96.haptic(10); tkToolJuice(G, 'shuffle', { x: 210, y: 230 });
+    G.items.shuffle--; V96.haptic(10);
+    /* v144: 섞기 — 보드를 가로지르는 빛 스윕 + 트레이 슬롯 사선 글린트 */
+    try { G.toolSlotFx = { kind: 'shuffle', t: 0, dur: 0.42, slots: G.tray.map(function(_, _i){ return _i; }), area: 'tray' }; G.shuffleFx = { t: 0, dur: 0.36 }; } catch (e) {}
+    tkToolJuice(G, 'shuffle', { x: 210, y: 230 });
   }
   tkSync(G);
   if (G.tray.length >= 7) tkLoseCheck(G);
@@ -1017,9 +1039,11 @@ function tkResolveTray(G){
     const cnt = {}; G.tray.forEach(t => cnt[t] = (cnt[t] || 0) + 1); const mk = Object.keys(cnt).find(k => cnt[k] >= 3); if (mk != null) matchedTy = +mk;
   }
   if (matchedTy >= 0) {
-    const ty = matchedTy; tkGoldArr(G); let _goldN = 0;
-    if (G.seq) { for (let _gi = matchedAt; _gi < matchedAt + 3; _gi++) if (G.trayGold[_gi]) _goldN++; G.tray.splice(matchedAt, 3); G.trayGold.splice(matchedAt, 3); if (G.trayPend) { G.trayPend.splice(matchedAt, 3); G.trayTok.splice(matchedAt, 3); G.trayPop.splice(matchedAt, 3); } }
-    else { let rm = 0; for (let i = G.tray.length - 1; i >= 0 && rm < 3; i--) { if (G.tray[i] === ty) { if (G.trayGold[i]) _goldN++; G.tray.splice(i, 1); G.trayGold.splice(i, 1); if (G.trayPend) { G.trayPend.splice(i, 1); G.trayTok.splice(i, 1); G.trayPop.splice(i, 1); } rm++; } } }
+    const ty = matchedTy; tkGoldArr(G); let _goldN = 0; const _mSlots = []; /* v144: 합체 비행이 시작될 트레이 슬롯 기록 */
+    if (G.seq) { for (let _gi = matchedAt; _gi < matchedAt + 3; _gi++) { if (G.trayGold[_gi]) _goldN++; _mSlots.push(_gi); } G.tray.splice(matchedAt, 3); G.trayGold.splice(matchedAt, 3); if (G.trayPend) { G.trayPend.splice(matchedAt, 3); G.trayTok.splice(matchedAt, 3); G.trayPop.splice(matchedAt, 3); } }
+    else { let rm = 0; for (let i = G.tray.length - 1; i >= 0 && rm < 3; i--) { if (G.tray[i] === ty) { if (G.trayGold[i]) _goldN++; _mSlots.push(i); G.tray.splice(i, 1); G.trayGold.splice(i, 1); if (G.trayPend) { G.trayPend.splice(i, 1); G.trayTok.splice(i, 1); G.trayPop.splice(i, 1); } rm++; } } _mSlots.sort(function(a, b){ return a - b; }); }
+    /* v144: 3매치 순간 — 트레이 3장이 가운데 슬롯으로 날아가 합체 스파크 (합체 연출 시작) */
+    G.trayMatchFx = { t: 0, dur: 0.44, slots: _mSlots.slice(), type: ty, goldN: _goldN, combo: (G.combo || 0) + 1 };
     /* v82: 연쇄 3매칭 콤보·피버 손맛 — 3초 콤보 윈도우 · 2/3/4콤보 배너 상승 · 콤보 게이지 100%에서 5초 점수 ×2 피버 */
     /* v104(#56344): 연속 제거 콤보 유지 3.5초 · 5연속마다 셔플 무료 +1 + 보너스 점수 */
     G.combo++; G.bestCombo = Math.max(G.bestCombo, G.combo); G.comboT = 3.5;
@@ -1052,7 +1076,9 @@ function tkResolveTray(G){
     }
     G.comboFx = { t: 0, dur: 0.95, n: G.combo, gain: _gain, col: TK_TYPES[ty].c, fever: G.feverT > 0 };
     V96.sfx('action:tileMatch', G.combo+1); V96.haptic(G.combo >= 3 ? [14, 22, 16] : 16); V96.confetti(G.root, Math.min(14, 8 + G.combo * 2), ['#FCFAF7', '#1E5B52', '#F4B63F']); /* v94: DESIGN-RULES 1톤 · 콘페티 ≤14 */
-    try { const tr0 = tkTrayRects(); const xf = tkXf(); const lx = xf.tx + xf.Kt * (tr0[3].x + 23), ly = xf.ty + xf.Kt * 478; const cr = G.cv.getBoundingClientRect(); D.FX.boom({ x: (cr.left + lx / G.W * cr.width), y: (cr.top + ly / G.H * cr.height), intensity: G.combo >= 4 ? 1.8 : G.combo >= 2 ? 1.4 : 1.0, text: G.combo >= 2 ? '' : '매치!', color: G.feverT > 0 ? '#FFE066' : TK_TYPES[ty].c, sound: 'boom', spread: G.combo >= 2 ? 1.0 : 0.8 }); /* v82: 2콤보+ 문구는 캔버스 comboFx(콤보 ×N)가 단독 표시 — 이중 겹침 제거 */ } catch (e) {}
+    /* v144: 오디오 연동 — 기존 GameAudio.m3Combo 만 안전 호출 (3콤보 이상 계단식 화음 · audio.js 무접촉) */
+    try { const _GA = window.GameAudio; if (_GA && G.combo >= 3 && typeof _GA.m3Combo === 'function') _GA.m3Combo(Math.min(8, G.combo)); } catch (e) {}
+    try { const tr0 = tkTrayRects(); const xf = tkXf(); const lx = xf.tx + xf.Kt * (tr0[3].x + 23), ly = xf.ty + xf.Kt * 478; const cr = G.cv.getBoundingClientRect(); D.FX.boom({ x: (cr.left + lx / G.W * cr.width), y: (cr.top + ly / G.H * cr.height), intensity: G.combo >= 4 ? 1.8 : G.combo >= 2 ? 1.4 : 1.0, text: '', color: G.feverT > 0 ? '#FFE066' : TK_TYPES[ty].c, sound: 'boom', spread: G.combo >= 2 ? 1.0 : 0.8 }); /* v144: 팝업 문구는 캔버스 +COMBO! 배지가 단독 표시 — 중복 '매치!' 스티커 제거(합체 스파크 가림 0) */ } catch (e) {}
     if (G.combo >= 4) V96.banner(G.root, 'FEVER COMBO ×' + G.combo + '!', 'fever');
     else if (G.combo === 3) V96.banner(G.root, 'TRIPLE COMBO ×3!', 'fever');
     else if (G.combo === 2) V96.banner(G.root, 'DOUBLE COMBO ×2!', '');
@@ -1094,6 +1120,8 @@ function tileStep(dt){
   if (G.toolFx) { G.toolFx.t += dt; if (G.toolFx.t >= G.toolFx.dur) G.toolFx = null; }
   if (G.comboFx) { G.comboFx.t += dt; if (G.comboFx.t >= G.comboFx.dur) G.comboFx = null; }
   if (G.goldFx) { G.goldFx.t += dt; if (G.goldFx.t >= G.goldFx.dur) G.goldFx = null; }
+  /* v144: 3매치 합체 비행 · 도구 슬롯 피드백 · 섞기 스윕 · 되돌리기 고스트 타이머 */
+  for (const _fk of ['trayMatchFx', 'toolSlotFx', 'shuffleFx', 'undoFly']) { const _fx = G[_fk]; if (_fx) { _fx.t += dt; if (_fx.t >= _fx.dur) G[_fk] = null; } }
   for (const p of G.parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.grav != null ? p.grav : 340) * dt; } G.parts = G.parts.filter(p => p.life > 0);
   for (const t of G.tiles) { if (t.pop > 0) t.pop = Math.max(0, t.pop - dt * 2); if (t.shakeT > 0) t.shakeT = Math.max(0, t.shakeT - dt); if (t.revealT > 0) t.revealT = Math.max(0, t.revealT - dt); }
   if (G.raiseT > 0) G.raiseT = Math.max(0, G.raiseT - dt);
@@ -1208,7 +1236,10 @@ function tileDraw(){
      v113(#57602): 슬림한 1줄 홈(groove) — 슬롯 높이 48→40, 빈 칸은 은은한 음각 홈 · 타일은 40px 로 살짝 줄여 중앙 보드에 70% 집중 */
   const tr = tkTrayRects();
   /* v127: 트레이 7칸 경고 — 5칸 사용(빈칸 2)=허니골드 테두리, 6칸 사용(빈칸 1)=레드 테두리 + 마지막 빈 슬롯 펄스 링 */
-  const _tfree = 7 - G.tray.length, _twarn = _tfree <= 2, _tdanger = _tfree <= 1, _tpulse = 0.5 + 0.5 * Math.sin(G.t * 9);
+  /* v144: 위험 펄스 0.7Hz(TK_PULSE_W) — 정신 사납지 않게 진폭도 완만하게 */
+  const _tfree = 7 - G.tray.length, _twarn = _tfree <= 2, _tdanger = _tfree <= 1, _tpulse = 0.5 + 0.5 * Math.sin(G.t * TK_PULSE_W);
+  /* v144: 트레이 6/7칸 위험 — 트레이 블록 전체를 감싸는 미세 레드 테두리 호흡 (0.7Hz) */
+  if (_tdanger) { x.save(); x.globalAlpha = 0.16 + 0.20 * _tpulse; V96.rr(x, 33, 453, 354, 50, 14); x.lineWidth = 2; x.strokeStyle = '#E84545'; x.stroke(); x.restore(); }
   for (let i = 0; i < 7; i++) {
     const r = tr[i]; const _pend = i < G.tray.length && G.trayPend && G.trayPend[i]; const _row = i < G.tray.length && !_pend;
     const gx = r.x + 1, gy = r.y + 5, gw = 44, gh = 38;
@@ -1216,12 +1247,44 @@ function tileDraw(){
     x.lineWidth = _row && _twarn ? 2.2 : 1.3;
     x.strokeStyle = _row ? (_tdanger ? '#E84545' : _twarn ? '#F59E0B' : 'rgba(15,118,110,.42)') : (_tdanger ? 'rgba(232,69,69,.95)' : _twarn ? 'rgba(245,158,11,.95)' : 'rgba(255,248,236,.62)');
     x.stroke();
-    if (_tdanger && i >= G.tray.length) { x.save(); x.globalAlpha = 0.40 + 0.60 * _tpulse; V96.rr(x, gx - 1.5, gy - 1.5, gw + 3, gh + 3, 12); x.lineWidth = 2.4; x.strokeStyle = '#E84545'; x.stroke(); x.restore(); }
+    if (_tdanger && i >= G.tray.length) { x.save(); x.globalAlpha = 0.42 + 0.38 * _tpulse; V96.rr(x, gx - 1.5, gy - 1.5, gw + 3, gh + 3, 12); x.lineWidth = 2.4; x.strokeStyle = '#E84545'; x.stroke(); x.restore(); }
     if (_pend) { x.save(); x.globalAlpha = 0.5; x.fillStyle = 'rgba(15,118,110,.18)'; x.beginPath(); x.arc(r.x + 23, r.y + 24, 5, 0, TAU); x.fill(); x.restore(); }
     if (_row) { const pv = G.trayPop ? (G.trayPop[i] || 0) : 0; x.save(); if (pv > 0) { const s2 = 1 + 0.20 * Math.sin(pv * Math.PI); x.translate(r.x + 23, r.y + 24); x.scale(s2, s2); x.translate(-(r.x + 23), -(r.y + 24)); } const fimg = spr.faceTray[G.tray[i] % NT]; if (fimg) x.drawImage(fimg, gx + 2, gy, 40, 40); x.restore(); if (G.trayGold && G.trayGold[i]) { x.save(); x.lineWidth = 2.2; x.strokeStyle = '#F4B63F'; V96.rr(x, gx + 1, gy + 1, gw - 2, gh - 2, 10); x.stroke(); x.restore(); } }
   }
   /* v10.8: 트레이 위 임시 보관 5칸 (위로 올리기) — v94: 점선 얇게 · 안내 문구 제거 */
   { const rs = tkRaiseRects(); for (let i = 0; i < rs.length; i++) { const r = rs[i]; const has = i < G.raiseSlots.length; x.save(); V96.rr(x, r.x, r.y, r.w, r.h, 11); if (has) { x.fillStyle = '#FFFDF9'; x.fill(); x.lineWidth = 1.4; x.strokeStyle = 'rgba(30,91,82,.42)'; x.stroke(); } else { x.fillStyle = 'rgba(252,250,247,.52)'; x.fill(); x.setLineDash([4, 4]); x.lineWidth = 1.4; x.strokeStyle = 'rgba(30,91,82,.26)'; x.stroke(); } x.restore(); if (has) { const fimg = spr.faceRaise[G.raiseSlots[i] % NT]; if (fimg) x.drawImage(fimg, r.x, r.y, 46, 46); } } }
+  /* v144: 3매치 합체 비행 — 터진 트레이 3장이 가운데 슬롯으로 날아가 합체 스파크 */
+  if (G.trayMatchFx) {
+    const mf = G.trayMatchFx; const u = clamp(mf.t / mf.dur, 0, 1);
+    const mcx = tr[3].x + 23, mcy = tr[3].y + 24;
+    const fimg = spr.faceTray[mf.type % NT];
+    for (let k = 0; k < mf.slots.length; k++) {
+      const r = tr[mf.slots[k]] || tr[3];
+      const p = clamp((u - k * 0.05) / 0.52, 0, 1); const e = p * p * (3 - 2 * p);
+      const cx = r.x + 23 + (mcx - (r.x + 23)) * e, cy = r.y + 24 + (mcy - (r.y + 24)) * e - Math.sin(p * Math.PI) * 10;
+      const sc = 1 - 0.45 * e;
+      if (fimg) { x.save(); x.globalAlpha = 1 - 0.2 * e; x.translate(cx, cy); x.rotate((k - 1) * 0.38 * e); x.scale(sc, sc); x.drawImage(fimg, -23, -23, 46, 46); x.restore(); }
+    }
+    const su = clamp((u - 0.42) / 0.58, 0, 1);
+    if (su > 0) {
+      x.save(); x.globalAlpha = 1 - su; x.strokeStyle = '#FFE066'; x.lineWidth = 3; x.lineCap = 'round';
+      for (let k = 0; k < 8; k++) { const ang = (k / 8) * TAU + 0.2; const r0 = 8 + 34 * su, r1 = r0 + 13 * (1 - su * 0.4); x.beginPath(); x.moveTo(mcx + Math.cos(ang) * r0, mcy + Math.sin(ang) * r0); x.lineTo(mcx + Math.cos(ang) * r1, mcy + Math.sin(ang) * r1); x.stroke(); }
+      x.restore();
+      x.save(); x.globalAlpha = (1 - su) * 0.9; x.strokeStyle = '#FFF8EC'; x.lineWidth = 3.4; x.beginPath(); x.arc(mcx, mcy, 10 + 38 * su, 0, TAU); x.stroke(); x.restore();
+    }
+  }
+  /* v144: 도구 사용 시 짧은 슬롯 피드백 — 되돌리기 링 · 마법봉(유도 자석) 스파크 · 섞기 사선 글린트 · 올리기 꺾쇠 */
+  if (G.toolSlotFx) {
+    const sf = G.toolSlotFx; const u = clamp(sf.t / sf.dur, 0, 1); const a = 1 - u;
+    const rects2 = sf.area === 'raise' ? tkRaiseRects() : tkTrayRects();
+    for (let _s = 0; _s < sf.slots.length; _s++) {
+      const r = rects2[sf.slots[_s]]; if (!r) continue; const cx = r.x + r.w / 2, cy = r.y + (sf.area === 'raise' ? r.h / 2 : 24);
+      if (sf.kind === 'undo') { x.save(); x.globalAlpha = a; x.strokeStyle = '#1E5B52'; x.lineWidth = 2.6; x.beginPath(); x.arc(cx, cy, 14 + 16 * u, 0, TAU); x.stroke(); x.restore(); }
+      else if (sf.kind === 'wand') { x.save(); x.globalAlpha = a; x.fillStyle = '#F4B63F'; for (let k = 0; k < 4; k++) { const ang = k * Math.PI / 2 + u * 2.2; const rr2 = 5 + 18 * u; x.beginPath(); x.arc(cx + Math.cos(ang) * rr2, cy + Math.sin(ang) * rr2, Math.max(1.5, 3.4 * (1 - u * 0.5)), 0, TAU); x.fill(); } x.restore(); }
+      else if (sf.kind === 'shuffle') { x.save(); x.globalAlpha = a * 0.9; x.strokeStyle = '#F59E0B'; x.lineWidth = 2.2; x.beginPath(); x.moveTo(cx - 15 + 30 * u, cy - 16); x.lineTo(cx - 27 + 30 * u, cy + 16); x.stroke(); x.restore(); }
+      else if (sf.kind === 'raise') { x.save(); x.globalAlpha = a; x.strokeStyle = '#1E5B52'; x.lineWidth = 2.6; x.lineCap = 'round'; x.beginPath(); x.moveTo(cx - 9, cy + 5); x.lineTo(cx, cy - 5); x.lineTo(cx + 9, cy + 5); x.stroke(); x.restore(); }
+    }
+  }
   x.restore(); /* 트레이 변환 끝 */
   /* v113: 빈 칸 배지 — 트레이 위 우측 작은 표시(v127: 웜크림/딥틸 1톤, 경고 시 허니골드·레드) */
   { const _free = 7 - G.tray.length; const _pw = 58, _ph = 20, _px = 358, _py = G.H - 92;
@@ -1232,29 +1295,53 @@ function tileDraw(){
   /* v127: 보드 위 빈 띠(세이프 탑 70 논리px 위)에 트레이 임박 경고 배지 — 보드 타일은 절대 가리지 않는다 */
   { const _free = 7 - G.tray.length;
     if (_free <= 2) {
-      const _danger = _free <= 1; const _pulse = 0.5 + 0.5 * Math.sin(G.t * 9);
+      const _danger = _free <= 1; const _pulse = 0.5 + 0.5 * Math.sin(G.t * TK_PULSE_W);
       const _txt = _danger ? '마지막 한 칸! 다음 타일이면 꽉 참' : '빈칸 2칸! 같은 3개를 모으세요';
       x.save(); x.font = "800 14px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
       let _tw = 190; try { const _mw = x.measureText(_txt); if (_mw && _mw.width) _tw = Math.max(170, Math.min(400, Math.ceil(_mw.width) + 30)); } catch (e) {}
       const _bx = 210 - _tw / 2, _by = 14, _bh = 30;
-      x.globalAlpha = _danger ? (0.80 + 0.20 * _pulse) : 1;
+      x.globalAlpha = _danger ? (0.84 + 0.16 * _pulse) : 1;
       V96.rr(x, _bx, _by, _tw, _bh, 15); x.fillStyle = _danger ? '#E84545' : '#F59E0B'; x.fill();
       x.lineWidth = _danger ? 2.6 : 1.8; x.strokeStyle = '#FFF8EC'; x.stroke();
       x.globalAlpha = 1; x.fillStyle = '#FFF8EC'; x.fillText(_txt, 210, _by + _bh / 2 + 0.5); x.restore();
     } }
+  /* v144: 연속 매치 피버 바 — 매치가 이어질수록 차오르는 게이지 (보드 위 세이프 밴드 y 46..62, 타일 안 가림) */
+  {
+    const _fp = G.feverT > 0 ? clamp(G.feverT / 5, 0, 1) * 100 : clamp(G.feverPts || 0, 0, 100);
+    if (_fp > 0.5 || G.feverT > 0) {
+      const _bw = 196, _bh = 16, _bx = 210 - _bw / 2, _by = 46; /* y 46..62 — 경고 알약(14..44) 아래·보드 타일(>=70) 위 */
+      x.save();
+      V96.rr(x, _bx, _by, _bw, _bh, 8); x.fillStyle = '#FFF8EC'; x.fill();
+      x.lineWidth = 1.6; x.strokeStyle = G.feverT > 0 ? '#F4B63F' : 'rgba(15,118,110,.55)'; x.stroke();
+      const _fw = Math.max(6, (_bw - 4) * _fp / 100);
+      V96.rr(x, _bx + 2, _by + 2, _fw, _bh - 4, 6); x.fillStyle = G.feverT > 0 ? '#F4B63F' : '#F59E0B'; x.fill();
+      x.font = "800 10px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillStyle = G.feverT > 0 ? '#7A2E05' : '#0F766E';
+      const _ftxt = G.feverT > 0 ? ('FEVER ×2  ' + G.feverT.toFixed(1) + '초') : ('FEVER ' + Math.round(_fp) + '%');
+      x.fillText(_ftxt, 210, _by + _bh / 2 + 0.5);
+      x.restore();
+    }
+  }
   /* v94: 도구 발동 — 화면 전체 라디얼 플래시 제거, 얇은 링 1개만 */
   if (G.toolFx) {
     const tf = G.toolFx; const u = clamp(tf.t / tf.dur, 0, 1); const col = tf.kind === 'wand' || tf.kind === 'shuffle' || tf.kind === 'fever' ? '#F4B63F' : '#1E5B52'; const cy0 = tf.kind === 'raise' ? tkRaisePopY() : tkTrayCy();
     x.save(); x.globalAlpha = 0.85 * (1 - u); x.lineWidth = 4 * (1 - u * 0.5) + 1.2; x.strokeStyle = col; x.beginPath(); x.arc(210, cy0, 34 + 200 * (1 - Math.pow(1 - u, 2.4)), 0, TAU); x.stroke(); x.restore();
   }
   if (G.comboFx) {
-    const cf = G.comboFx; const u = clamp(cf.t / cf.dur, 0, 1); const pop = u < 0.2 ? 0.7 + (u / 0.2) * 0.3 : 1.0 - Math.min(0.12, (u - 0.2) * 0.24); const y0 = tkTrayCy() - 112 - u * 26;
-    x.save(); x.globalAlpha = clamp(1 - u * u, 0, 1); x.translate(210, y0); x.scale(pop, pop); x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.font = "800 19px 'Jalnan', sans-serif";
-    const _ct = cf.n >= 2 ? ('콤보 ×' + cf.n + (cf.fever ? ' FEVER' : '')) : '매치!';
-    /* v111(#57317): 밝은 보드 위 캔버스 글씨 — 흰 외곽선/그림자 제거, 선명한 딥틸 #1E5B52 단색 */
-    x.fillStyle = '#1E5B52'; x.fillText(_ct, 0, 0); x.restore();
-    if (cf.gain) { x.save(); x.globalAlpha = clamp(1 - u, 0, 1); x.textAlign = 'center'; x.font = "800 14px 'Jalnan', sans-serif"; x.fillStyle = '#1A2B29'; x.fillText('+' + cf.gain, 210, y0 + 24 - u * 14); x.restore(); }
+    /* v144: 3매치 팝업 배지 — 딥틸 알약(+COMBO!) · 콤보가 오를수록 테두리가 허니골드→앰버→코랄로 뜨거워진다 */
+    const cf = G.comboFx; const u = clamp(cf.t / cf.dur, 0, 1); const pop = u < 0.16 ? 0.62 + (u / 0.16) * 0.46 : 1.0 - Math.min(0.1, (u - 0.16) * 0.2); const y0 = tkTrayCy() - 108 - u * 30;
+    const tier = cf.n >= 4 ? 4 : cf.n >= 3 ? 3 : cf.n >= 2 ? 2 : 1;
+    const _main = '+COMBO!'; const _mul = cf.n >= 2 ? ('×' + cf.n) : '';
+    x.save(); x.globalAlpha = clamp(1 - u * u, 0, 1); x.translate(210, y0); x.scale(pop, pop); x.textBaseline = 'middle';
+    x.font = "800 17px 'Jalnan', sans-serif"; x.textAlign = 'left';
+    const _wm = (x.measureText ? x.measureText(_main).width : 78), _wx = _mul ? ((x.measureText ? x.measureText(_mul).width : 22) + 6) : 0;
+    const _bw = Math.ceil(_wm + _wx + 28), _bh = 30;
+    V96.rr(x, -_bw / 2, -_bh / 2, _bw, _bh, 15); x.fillStyle = tier >= 2 ? '#0F766E' : '#1E5B52'; x.fill();
+    x.lineWidth = tier >= 3 ? 2.6 : 2; x.strokeStyle = TK_COMBO_TIER_COL[tier - 1]; x.stroke();
+    x.fillStyle = '#FFF8EC'; x.fillText(_main, -_bw / 2 + 14, 0.5);
+    if (_mul) { x.fillStyle = '#FFE066'; x.fillText(_mul, -_bw / 2 + 14 + _wm + 6, 0.5); }
+    x.restore();
+    if (cf.gain) { x.save(); x.globalAlpha = clamp(1 - u, 0, 1); x.textAlign = 'center'; x.font = "800 14px 'Jalnan', sans-serif"; x.fillStyle = '#1A2B29'; x.fillText('+' + cf.gain, 210, y0 + 26 - u * 14); x.restore(); }
   }
   if (G.goldFx) {
     const gf = G.goldFx; const gu = clamp(gf.t / gf.dur, 0, 1); const gPop = gu < 0.18 ? 0.7 + (gu / 0.18) * 0.3 : 1.0 - Math.min(0.1, (gu - 0.18) * 0.3); const gy = 232 - gu * 22;
@@ -1262,6 +1349,21 @@ function tileDraw(){
     x.font = "800 18px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.fillStyle = '#1E5B52'; x.fillText('황금 보물 +' + gf.coins, 0, 0); x.restore();
     if (gu < 0.7) { x.save(); x.globalAlpha = (1 - gu / 0.7) * 0.6; x.strokeStyle = '#F4B63F'; x.lineWidth = 4; x.beginPath(); x.arc(210, 300, 40 + gu * 200, 0, TAU); x.stroke(); x.restore(); }
+  }
+  /* v144: 섞기 — 보드를 가로지르는 웜크림 빛 스윕 */
+  if (G.shuffleFx) {
+    const sh = G.shuffleFx; const u = clamp(sh.t / sh.dur, 0, 1);
+    const bx0 = xf.ox, bx1 = xf.ox + xf.K * 420, bTop = xf.boardTop, bBot = xf.boardBottom;
+    const cx0 = bx0 + (bx1 - bx0) * (u * 1.35 - 0.2);
+    x.save(); x.globalAlpha = Math.max(0, 0.34 * (1 - Math.abs(u - 0.5) * 1.5)); x.fillStyle = '#FFF8EC';
+    x.beginPath(); x.moveTo(cx0 - 24, bTop); x.lineTo(cx0 + 22, bTop); x.lineTo(cx0 + 54, bBot); x.lineTo(cx0 + 8, bBot); x.closePath(); x.fill(); x.restore();
+  }
+  /* v144: 되돌리기 — 타일이 보드 제자리로 포물선 복귀하는 고스트 비행 */
+  if (G.undoFly) {
+    const uf = G.undoFly; const u = clamp(uf.t / uf.dur, 0, 1); const eu = 1 - Math.pow(1 - u, 3);
+    const px = uf.x0 + (uf.x1 - uf.x0) * eu, py = uf.y0 + (uf.y1 - uf.y0) * eu - Math.sin(u * Math.PI) * 40 * xf.Kt;
+    const fs2 = xf.Kt * (1.0 + 0.22 * Math.sin(u * Math.PI)); const uimg = uf.type != null ? spr.faceFly[uf.type % NT] : null;
+    if (uimg) { x.save(); x.globalAlpha = 1 - u * 0.25; x.translate(px, py); x.rotate(-u * 0.9); x.scale(fs2, fs2); x.drawImage(uimg, -20, -20, 40, 40); x.restore(); }
   }
   /* v94(#55196): 날아가는 타일 — 베이크 스프라이트 + easeOutCubic 보간(60fps 매끈) */
   for (const f of G.fly) {

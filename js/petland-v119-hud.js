@@ -1,4 +1,4 @@
-/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=143 — HUD 접기/펼치기 보조
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=144 — HUD 접기/펼치기 보조
    #59440: 우상단 도구 그리드 끝(메뉴 옆)에 슬림 26px 원형 토글(#trToggle)을 추가.
    · 접힘(기본): 핵심(오락실 · 전체 메뉴 · 토글) + 대표 펫 링만 — 랭킹·카페·가방·전체화면·설정 숨김
    · 펼침: 7개 도구 전부 + 토글
@@ -36,7 +36,18 @@
     apply();
     try { var s = window.GameAudio; s && s.click && s.click(); } catch (e) {}
   }
+  /* v144(#64398): 우상단 9아이콘 서랍이 화면 오른쪽을 너무 차지 → v144 첫 실행에 한 번 '기본 접힘'으로 되돌린다(이후 사용자 선택 유지) */
+  function ensureV144Collapsed() {
+    try {
+      var LS = 'pp-v144-tr-collapsed';
+      if (localStorage.getItem(LS) === '1') return;
+      var p = pref();
+      if (p) { p.trCollapsed = true; try { var D = window.CPL.D; D.save && D.save(); } catch (e) {} }
+      localStorage.setItem(LS, '1');
+    } catch (e) {}
+  }
   function ensure() {
+    ensureV144Collapsed();
     var tools = document.querySelector('#hudTR .v9-tr-tools');
     if (!tools) return;
     var b = document.getElementById('trToggle');

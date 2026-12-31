@@ -1862,3 +1862,22 @@ V108.aquaDebug = {
   lastCtxLost(){ try { return !!(A3._lastCtx && A3._lastCtx.isContextLost && A3._lastCtx.isContextLost()); } catch (e) { return null; } }
 };
 })(window.CPL);
+
+/* v144 병렬 3: 『오션 먹방!』 물고기 고유 특성 · 몸집 성장 배지 모듈 자동 로드 — 아쿠아 전용.
+   petland-v106-games.js · index.html 무접촉을 지키기 위해, index.html 이 이미 로드하는 아쿠아 전용 파일(이 파일)이
+   js/petland-aqua-traits.js 와 style-v144-aqua-traits.css 를 스스로 주입한다(공개 API CPL.V106.aqua* 만 사용). */
+(function(){
+  try {
+    if (window.__CPL_AQUA_TRAITS_BOOT__) return; window.__CPL_AQUA_TRAITS_BOOT__ = true;
+    if (typeof document === 'undefined' || !document || !document.head || !document.head.appendChild) return;
+    var q = (typeof document.querySelector === 'function') ? document.querySelector.bind(document) : null;
+    if (!q || !q('link[data-aqua-traits]')) {
+      var lk = document.createElement('link'); lk.id = 'aquaTraitsCss'; lk.rel = 'stylesheet'; lk.href = 'style-v144-aqua-traits.css?v=144';
+      lk.setAttribute('data-aqua-traits', '1'); document.head.appendChild(lk);
+    }
+    if (!q || !q('script[data-aqua-traits]')) {
+      var sc = document.createElement('script'); sc.src = 'js/petland-aqua-traits.js?v=144';
+      sc.setAttribute('data-aqua-traits', '1'); sc.async = true; document.head.appendChild(sc);
+    }
+  } catch (e) {}
+})();

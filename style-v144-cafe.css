@@ -1,0 +1,269 @@
+/* ================================================================
+   🐾 팡팡 펫 월드 v144 — 『펫 카페』 전면 다이어트 & 3D 펫 클로즈업·리액션
+   실기기 #43953 "하아 복잡 하다 복잡해 효과도 구리고"
+   실기기 #43957 "시비 재롱등 아니 보여야 보는거지 반응도 하아 진짜 아니 여기 그냥 텍스트 게임이야????"
+   ----------------------------------------------------------------
+   ① 본게임 물약 3칸(#v105Quick) 카페 스코프 100% 숨김
+   ② 검정 하단 토스트 폐지 → 상단 얇은 밝은 칩 1개(26px · 1줄 · keep-all · 1.6s)
+   ③ 한 번에 패널 1개만(배타 상태) — 펫 포커스 중 상단/하단 패널 전부 비움
+   ④ 거대 흰 정보 카드 → 맨 아래 슬림 액션 독(max-height 28vh · 중앙 3D 펫 절대 안 가림)
+   ⑤ 요리 '완벽!' 황금 스파크 + 팝 스케일
+   ================================================================ */
+
+/* ---------------------------------------------------------------- ① 본게임 물약 3칸 — 카페에서 100% 숨김 (안전 CSS 가드) */
+html body.mode-cafe #v105Quick,
+html body.mode-cafe #v105Quick * {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* ---------------------------------------------------------------- ② 카페 토스트 — 상단 얇은 밝은 칩 1개 (하단 메뉴 절대 안 가림)
+   · 자리: safe + 68px (cafe-top 아래 ~ cafe-vip(96px) 위 26px 칩 → 68+26=94 < 96, 겹침 0)
+   · 토스트가 떠 있는 동안 cafeNext(68~92)는 잠시 비워 '한 자리엔 1칩'만 (JS: body.cafe-toasting) */
+html body.mode-cafe #toastLayer {
+  top: calc(env(safe-area-inset-top, 0px) + 68px) !important;
+  bottom: auto !important;
+  left: 50% !important; right: auto !important;
+  transform: translateX(-50%) !important;
+  width: auto !important;
+  max-width: calc(100vw - 24px) !important;
+  align-items: center !important;
+  justify-content: center !important;
+  pointer-events: none !important;
+  z-index: 140 !important;
+}
+html body.mode-cafe #toastLayer .v9-toast,
+html body.mode-cafe #toastLayer .v9-toast.on {
+  position: static !important; left: auto !important; top: auto !important;
+  transform: none !important;
+  display: block !important;
+  width: auto !important;
+  max-width: calc(100vw - 24px) !important;
+  height: 26px !important;
+  min-height: 26px !important;
+  max-height: 26px !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 5px 12px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: rgba(250, 248, 244, .97) !important;
+  background-image: none !important;
+  color: #0F5F58 !important;
+  box-shadow: 0 3px 10px rgba(24, 44, 42, .16) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  font-size: 12px !important; font-weight: 800 !important;
+  line-height: 16px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  word-break: keep-all !important;
+  text-align: center !important;
+  text-shadow: none !important;
+  opacity: 0;
+  transition: opacity .18s ease !important;
+}
+html body.mode-cafe #toastLayer .v9-toast.on { opacity: 1 !important; }
+html body.mode-cafe #toastLayer .v9-toast.good { color: #0F5F58 !important; }
+html body.mode-cafe #toastLayer .v9-toast.warn { color: #B23A2A !important; }
+html body.mode-cafe #toastLayer .v9-toast.skip-note { padding: 5px 12px !important; }
+html body.mode-cafe #toastLayer .v9-toast .vt-ico { display: none !important; }
+html body.mode-cafe #toastLayer .v9-toast .vt-tx { white-space: nowrap !important; }
+html body.mode-cafe.cafe-toasting #cafeNext { visibility: hidden !important; }
+
+/* ---------------------------------------------------------------- ③ 배타 패널 — 펫 포커스 중 중앙·하단 다른 패널 전부 비움 */
+html body.cafe-pet-focus #cafeTop3,
+html body.cafe-pet-focus #cafeMenuBoard,
+html body.cafe-pet-focus #cafeOrderLayer,
+html body.cafe-pet-focus .cafe-bottom,
+html body.cafe-pet-focus .cafe-tools,
+html body.cafe-pet-focus #v96Npc,
+html body.cafe-pet-focus #v96Retort {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+/* 펫 포커스 중에는 상단 '오늘의 인기 3·메뉴' 바도 잠시 숨김 — 3D 펫 무대만 남긴다 */
+html body.cafe-pet-focus #cafeNext { opacity: .0; pointer-events: none !important; }
+
+/* ---------------------------------------------------------------- ④ 슬림 하단 액션 독 (맨 아래 고정 · max-height 28vh · 중앙 3D 펫 절대 안 가림) */
+html body #cafePetCard.cafe-dock {
+  display: none;
+  position: absolute;
+  left: 8px; right: 8px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+  max-width: 420px;
+  margin: 0 auto;
+  max-height: 28vh;
+  box-sizing: border-box;
+  padding: 8px 8px 8px !important;
+  border: 0 !important;
+  border-radius: 20px !important;
+  background: rgba(250, 248, 244, .97) !important;
+  background-image: none !important;
+  color: #232B2E !important;
+  box-shadow: 0 6px 20px rgba(24, 44, 42, .20) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  z-index: 96;
+  animation: cdUp .2s ease-out;
+}
+html body #cafePetCard.cafe-dock.on { display: block !important; }
+@keyframes cdUp { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* 짧은 대사 — 독 바로 위 작은 1줄 칩 */
+html body #cafePetCard.cafe-dock .cd-line {
+  margin: 0 0 6px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: #E6F5F3;
+  color: #0F5F58;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: keep-all;
+}
+
+/* 상단 1줄 — 이름/Lv/성격·기분 % + 초소형 게이지 4개(2×2) + × 닫기 */
+html body #cafePetCard.cafe-dock .cd-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+}
+html body #cafePetCard.cafe-dock .cd-id {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: 4px;
+  line-height: 1.25;
+  overflow: hidden;
+}
+html body #cafePetCard.cafe-dock .cd-id b { flex: none; font-size: 14px; font-weight: 900; color: #232B2E; white-space: nowrap; }
+html body #cafePetCard.cafe-dock .cd-id em { flex: none; font-style: normal; font-size: 11px; font-weight: 800; color: #0F766E; white-space: nowrap; }
+html body #cafePetCard.cafe-dock .cd-id span { flex: 1 1 auto; min-width: 0; font-size: 11px; font-weight: 700; color: #6E787C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body #cafePetCard.cafe-dock .cd-needs {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 62px 62px;
+  gap: 3px 6px;
+}
+html body #cafePetCard.cafe-dock .cd-need { display: flex; align-items: center; gap: 3px; min-width: 0; }
+html body #cafePetCard.cafe-dock .cd-need span { flex: none; font-size: 10px; font-weight: 800; color: #6E787C; line-height: 1.25; white-space: nowrap; }
+html body #cafePetCard.cafe-dock .cd-need i { flex: 1 1 auto; min-width: 0; height: 5px; border-radius: 999px; background: rgba(24, 44, 42, .12); overflow: hidden; display: block; }
+html body #cafePetCard.cafe-dock .cd-need em { display: block; height: 100%; border-radius: 999px; background: #ff9a5c; }
+html body #cafePetCard.cafe-dock .cd-need.fun em { background: #ffd23f; }
+html body #cafePetCard.cafe-dock .cd-need.social em { background: #5bb8f0; }
+html body #cafePetCard.cafe-dock .cd-need.energy em { background: #6fd67c; }
+html body #cafePetCard.cafe-dock .cd-close {
+  flex: none;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: 0 !important;
+  background: #ECEDEA !important;
+  color: #232B2E !important;
+  display: grid; place-items: center;
+  padding: 0;
+  box-shadow: none !important;
+}
+html body #cafePetCard.cafe-dock .cd-close svg { width: 13px; height: 13px; display: block; }
+
+/* 하단 슬림 버튼 5종 — 1줄 3개 + 2줄 2개(칸 꽉 채움) · 최소 40px · 안여백 9/14 */
+html body #cafePetCard.cafe-dock .cd-acts {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 7px;
+}
+html body #cafePetCard.cafe-dock .cd-act {
+  grid-column: span 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 9px 14px;
+  box-sizing: border-box;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: #FFFFFF !important;
+  color: #232B2E !important;
+  box-shadow: 0 2px 6px rgba(24, 44, 42, .12) !important;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 900;
+  line-height: 1.25;
+  white-space: nowrap;
+  word-break: keep-all;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+html body #cafePetCard.cafe-dock .cd-act:nth-child(4),
+html body #cafePetCard.cafe-dock .cd-act:nth-child(5) { grid-column: span 3; }
+html body #cafePetCard.cafe-dock .cd-act .ico {
+  flex: none;
+  width: 16px; height: 16px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+html body #cafePetCard.cafe-dock .cd-act .ico img,
+html body #cafePetCard.cafe-dock .cd-act .ico svg { width: 16px; height: 16px; display: block; }
+html body #cafePetCard.cafe-dock .cd-act:active { transform: translateY(1px) scale(.97); }
+html body #cafePetCard.cafe-dock .cd-act[data-pet-act="tease"] { background: #FFF1EC !important; color: #B23A2A !important; }
+html body #cafePetCard.cafe-dock .cd-act[data-pet-act="pet"] { background: #FFEFF5 !important; color: #B23A6A !important; }
+html body #cafePetCard.cafe-dock .cd-act[data-pet-act="snack"] { background: #FFF7DE !important; color: #7A5C00 !important; }
+html body #cafePetCard.cafe-dock .cd-act[data-pet-act="trick"] { background: #EAF7FF !important; color: #0B5F86 !important; }
+html body #cafePetCard.cafe-dock .cd-act[data-pet-act="play"] { background: #EAF9F1 !important; color: #0F6B46 !important; }
+
+/* 좁은 화면(≤360px) — 독 글씨·칸을 살짝 조인다 */
+@media (max-width: 360px) {
+  html body #cafePetCard.cafe-dock .cd-needs { grid-template-columns: 58px 58px; gap: 3px 4px; }
+  html body #cafePetCard.cafe-dock .cd-act { font-size: 12px; padding: 9px 10px; gap: 3px; }
+}
+
+/* ---------------------------------------------------------------- ⑤ 요리 '완벽!' — 황금 스파크 + 팝 스케일 */
+#cafeCook .cck-res { position: relative; }
+#cafeCook.done.perfect .cck-res { animation: cckPopBig .5s cubic-bezier(.2, 1.7, .4, 1) both; }
+#cafeCook.done.perfect .cck-res::before {
+  content: '';
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 190px; height: 64px;
+  margin: -32px 0 0 -95px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(255, 218, 110, .55) 0%, rgba(255, 200, 61, .25) 45%, rgba(255, 200, 61, 0) 72%);
+  pointer-events: none;
+  z-index: -1;
+  animation: cckHalo .55s ease-out both;
+}
+@keyframes cckHalo {
+  0% { transform: scale(.4); opacity: 0; }
+  45% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1.25); opacity: 0; }
+}
+@keyframes cckPopBig {
+  0% { transform: scale(.5); opacity: 0; }
+  55% { transform: scale(1.32); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+#cafeCook .cck-spark {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 12px; height: 12px;
+  margin: -6px 0 0 -6px;
+  pointer-events: none;
+  opacity: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #FFF6C4 0%, #FFC83D 45%, rgba(255, 200, 61, 0) 72%);
+  animation: cckSpark .62s ease-out forwards;
+}
+@keyframes cckSpark {
+  0% { opacity: 1; transform: translate(0, 0) scale(.4) rotate(0deg); }
+  65% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx, 40px), var(--dy, -40px)) scale(1.15) rotate(var(--r, 120deg)); }
+}

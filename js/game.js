@@ -57,10 +57,12 @@ canvas.addEventListener('webglcontextrestored', () => {
   } catch (err) {}
 }, false);
 const GFX = { shadows: true, pixelRatio: Math.min(window.devicePixelRatio || 1, 1.75) };
+/* v144: 모바일(터치·초상 화면)은 그림자를 PCFShadowMap · 1024 상한으로 — PCFSoft(3×3) 는 데스크톱 High 전용 */
+const MOBILE_GFX = (() => { try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (window.innerWidth || 0) < 900; } catch (e) { return (window.innerWidth || 0) < 900; } })();
 renderer.setPixelRatio(GFX.pixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = MOBILE_GFX ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
@@ -9326,12 +9328,12 @@ function applyGfxQuality(){
   GFX.pixelRatio = pr; try { renderer.setPixelRatio(pr); } catch (e) {}
   const shadows = q !== 'low';
   GFX.shadows = shadows; renderer.shadowMap.enabled = shadows; sun.castShadow = shadows;
-  try { renderer.shadowMap.type = q === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; } catch (e) {}
+  try { renderer.shadowMap.type = (q === 'high' && !MOBILE_GFX) ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; } catch (e) {}
   const bs = q === 'high' ? 48 : 34;
   try {
     if (sun.shadow) {
       sun.shadow.camera.left = -bs; sun.shadow.camera.right = bs; sun.shadow.camera.top = bs; sun.shadow.camera.bottom = -bs; sun.shadow.camera.updateProjectionMatrix();
-      const ms = q === 'low' ? 1024 : 2048; sun.shadow.mapSize.set(ms, ms);
+      const ms = (q === 'low' || MOBILE_GFX) ? 1024 : 2048; sun.shadow.mapSize.set(ms, ms);
       if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
     }
   } catch (e) {}
@@ -11602,7 +11604,8 @@ let _portRA = null, _portScene = null, _portCam = null;
 function v79PortraitRenderer(){
   if (_portRA) return _portRA;
   try {
-    _portRA = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    /* v144: preserveDrawingBuffer:false — toDataURL 은 ra.render 직후 같은 태스크에서 동기 수행 */
+    _portRA = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
     _portRA.setPixelRatio(1); _portRA.setSize(160, 160, false); _portRA.outputEncoding = THREE.sRGBEncoding;
     _portScene = new THREE.Scene();
     const hemi = new THREE.HemisphereLight(0xffffff, 0x8a94a8, 1.05); _portScene.add(hemi);

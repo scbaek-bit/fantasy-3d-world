@@ -30,11 +30,20 @@ else { injectThree(); setTimeout(injectThree, 1800); }
 /* ---------------- 2D 오버레이 파티클 엔진 ---------------- */
 const FX = D.FX = window.FX = { parts: [], texts: [], rings: [] };
 let cv = null, ctx = null, raf = null, dpr = 1;
+/* v144: 모바일 60fps — 풀스크린 2D 오버레이 캔버스 DPR 상한을 모바일 1.5 / 데스크톱 2 로 나눈다.
+   2.0 → 1.5 면 픽셀 수 1.78배 감소(오버드로우 44% 절감). */
+const DPR_CAP_MOBILE = 1.5, DPR_CAP_DESKTOP = 2;
+function overlayDprCap(){
+  try {
+    const mobile = !!(W && W.isMobile) || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (window.innerWidth || 0) < 900;
+    return mobile ? DPR_CAP_MOBILE : DPR_CAP_DESKTOP;
+  } catch (e) { return DPR_CAP_DESKTOP; }
+}
 function layer(){
   if (cv && document.body.contains(cv)) return;
   cv = document.createElement('canvas'); cv.id = 'fxBoomLayer'; cv.className = 'fx-boom-layer'; cv.setAttribute('aria-hidden', 'true');
   document.body.appendChild(cv);
-  const fit = () => { dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(window.innerWidth * dpr); cv.height = Math.round(window.innerHeight * dpr); cv.style.width = window.innerWidth + 'px'; cv.style.height = window.innerHeight + 'px'; };
+  const fit = () => { dpr = Math.min(overlayDprCap(), window.devicePixelRatio || 1); cv.width = Math.round(window.innerWidth * dpr); cv.height = Math.round(window.innerHeight * dpr); cv.style.width = window.innerWidth + 'px'; cv.style.height = window.innerHeight + 'px'; };
   fit(); window.addEventListener('resize', fit);
 }
 function ensureLoop(){
@@ -89,6 +98,9 @@ function ensureLoop(){
   raf = requestAnimationFrame(step);
 }
 const PALETTE = ['#FFC83D', '#FF3D9C', '#3DE0FF', '#3DAD4A', '#FF8000', '#9C3DE8', '#E8232E', '#FFF8E8'];
+/* v144: 진단용 — 오버레이 캔버스 DPR 상한/실값(테스트·실측) */
+FX._overlayDprCap = overlayDprCap;
+FX._overlayDpr = function(){ return dpr; };
 function microShake(ms){
   try {
     const targets = [document.querySelector('#arcadePlay .v96-stage'), document.querySelector('#arcadePlay .v9-arcade-stage'), document.body];

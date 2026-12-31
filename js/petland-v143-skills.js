@@ -1,4 +1,4 @@
-/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=143 — 병렬 C: 다중 액티브 스킬 3슬롯 + 궁극기 + 12클래스 고유 3D 모션
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=144 — 병렬 C: 다중 액티브 스킬 3슬롯 + 궁극기 + 12클래스 고유 3D 모션
    ────────────────────────────────────────────────────────────────────────────────
    ① 액티브 스킬 슬롯 3개(①②③) + 궁극기(ULT) — 12클래스 전부
       · 저장: D.game.hero.skills = ['sig','dash','nova'] (additive · 로드 시 기본값 보충)
@@ -22,7 +22,7 @@ window.CPL = window.CPL || {};
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const CHIBI = 'assets/icons/chibi/128/';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const VER = '?v=143';
+  const VER = '?v=144';
 
   /* ================================================================ 0) 수치 규칙
      sig 피해 = 기존 유지(hero.js starterFieldAction 3.84×) · dash/nova 2.2× · volley 1.5××3 · heal 20%+넉백 · ULT 8.0× + 범위 5.5m */
@@ -53,79 +53,94 @@ window.CPL = window.CPL || {};
     cleric:      { sig: 'star_gold',     volley: 'sparkle_pop', heal: 'heart_hp',      ult: 'spell_tome' }     /* 천상의 축복 · 축복의 빛 · 치유의 기도 · 대축복 */
   };
 
+  /* v144(#64537): 우하단 액션 버튼 7종 = 깔끔한 인라인 SVG 액션 실루엣(원신·브롤·디아블로 이모탈식) — 스킬 6타입 공통 매핑 */
+  /* v144(#64537): 액션 실루엣 — FILL 전용(속성 stroke 없음 · v109 CSS 가 버튼 svg 에 stroke 를 강제하므로 style-v144 가 stroke:none) */
+  const SIL = {
+    attack: '<path d="M44 4 22.5 32.5 15.5 25.5Z"/><path d="M27 33.7 23.7 37 11 24.3 14.3 21Z"/><path d="M18.2 35.2 14.6 31.6 6.6 39.6 10.2 43.2Z"/><circle cx="8.2" cy="41.6" r="2.6"/><circle cx="16.6" cy="33.2" r="2.6"/>',
+    jump: '<path d="M33 3.6 45 15.6H38.3V29H27.7V15.6H21Z"/><circle cx="15.8" cy="25.2" r="6"/><path d="M8.4 34.4c0-3.6 3.4-4.6 7.6-4.6s7.6 1 7.6 4.6v4.2c0 2.2-1.4 3.4-3.6 3.4H12c-2.2 0-3.6-1.2-3.6-3.4Z"/><path d="M10.8 42.4 7.2 46.8h6zM21.2 42.4l3.6 4.4h-6z"/><ellipse cx="15.6" cy="46.6" rx="10.6" ry="1.4" opacity=".32"/>',
+    dodge: '<rect x="1.5" y="13.2" width="13" height="3.9" rx="1.95"/><rect x="6" y="22" width="11" height="3.9" rx="1.95"/><rect x="1.5" y="30.8" width="13" height="3.9" rx="1.95"/><circle cx="30.4" cy="24" r="11.4"/><path fill="#FFF9EF" d="M22.6 28.6C25.2 19.4 34.4 17.4 39.6 23.6 36.2 20.4 27.6 21.4 25.4 29.2Z"/><path fill="#FFF9EF" d="M25.4 20.2C27.8 17.6 32.4 17.4 35.2 20.0 32.8 18.6 28.8 18.8 26.8 21.4Z" opacity=".9"/>',
+    dash: '<rect x="1.5" y="14" width="10" height="4" rx="2"/><rect x="5" y="22" width="8" height="4" rx="2"/><rect x="1.5" y="30" width="10" height="4" rx="2"/><rect x="14" y="13.05" width="20.5" height="7.4" rx="3.7" transform="rotate(45 24.25 16.75)"/><rect x="14" y="27.55" width="20.5" height="7.4" rx="3.7" transform="rotate(-45 24.25 31.25)"/><rect x="27" y="13.05" width="20.5" height="7.4" rx="3.7" transform="rotate(45 37.25 16.75)"/><rect x="27" y="27.55" width="20.5" height="7.4" rx="3.7" transform="rotate(-45 37.25 31.25)"/>',
+    sig: '<path d="M24 10 39 15.4V24.6C39 33.4 32.6 39.2 24 43 15.4 39.2 9 33.4 9 24.6V15.4Z"/><path fill="#FFF9EF" d="M21.4 17.6h5.2v5h5v5.2h-5v6h-5.2v-6h-5v-5.2h5z"/><rect x="22.3" y="1.4" width="3.4" height="6.4" rx="1.7"/><rect x="12.6" y="3" width="5.6" height="3.2" rx="1.6" transform="rotate(45 15.4 4.6)"/><rect x="29.8" y="3" width="5.6" height="3.2" rx="1.6" transform="rotate(-45 32.6 4.6)"/>',
+    nova: '<path d="M13 15.4a8.6 8.6 0 1 0 0 17.2 8.6 8.6 0 0 0 0-17.2Zm0 8.6 10.8-5.2a11.4 11.4 0 0 1 0 10.4Z" fill-rule="evenodd"/><circle cx="12.4" cy="19.4" r="1.7" fill="#FFF9EF"/><path d="M27.9 15.6A15.4 15.4 0 0 1 27.9 32.4L24.5 30.2A11.4 11.4 0 0 0 24.5 17.8Z"/><path d="M33.3 8.5A23 23 0 0 1 33.3 39.5L30.3 36.8A19 19 0 0 0 30.3 11.2Z"/><path d="M39.6 2.8A30.6 30.6 0 0 1 39.6 45.2L36.8 42.4A26.6 26.6 0 0 0 36.8 5.6Z"/>',
+    volley: '<rect x="0.8" y="9.8" width="29.4" height="4.4" rx="2.2"/><path d="M23 4.4 33.6 12 23 19.6Z"/><rect x="6.8" y="21.8" width="29.4" height="4.4" rx="2.2"/><path d="M29 16.4 39.6 24 29 31.6Z"/><rect x="0.8" y="33.8" width="29.4" height="4.4" rx="2.2"/><path d="M23 28.4 33.6 36 23 43.6Z"/>',
+    heal: '<path d="M24 42.6C10.4 33 4.2 24.8 4.2 16.8 4.2 9.6 9.4 5.4 15.2 5.4c3.8 0 6.8 1.8 8.8 5.2 2-3.4 5-5.2 8.8-5.2 5.8 0 11 4.2 11 11.4 0 8-6.2 16.2-19.8 25.8Z"/><path fill="#FFF9EF" d="M21.4 14.4h5.2v6h6v5.2h-6v6h-5.2v-6h-6v-5.2h6z"/>',
+    ult: '<rect x="21.4" y="1.2" width="5.2" height="8" rx="2"/><rect x="10.4" y="8" width="27.2" height="5.4" rx="2.7"/><path d="M19.2 15.2h9.6v14.4L24 45 19.2 29.6Z"/><rect x="3.9" y="17" width="3.4" height="24" rx="1.7"/><rect x="40.7" y="17" width="3.4" height="24" rx="1.7"/><rect x="2.2" y="8.8" width="4.4" height="2.9" rx="1.45" transform="rotate(45 4.4 10.25)"/><rect x="5.4" y="8.8" width="4.4" height="2.9" rx="1.45" transform="rotate(-45 7.6 10.25)"/><rect x="37.8" y="8.8" width="4.4" height="2.9" rx="1.45" transform="rotate(45 40 10.25)"/><rect x="41" y="8.8" width="4.4" height="2.9" rx="1.45" transform="rotate(-45 43.2 10.25)"/>'
+  };
+  const KIND_SHORT = { sig: '강타', dash: '돌진', nova: '함성', volley: '연사', heal: '치유', ult: '심판' };
+
   /* ================================================================ 1) 12클래스 × 스킬 세트 (모션 = 보유 KayKit 클립만) */
   const CLASS_SKILLS = {
     knight: {
-      sig:  { ko: '방패 강타',   desc: '방패로 전방을 강타 — 전방 3m 충격파', motion: '1H_Melee_Attack_Chop', pal: 'azure_steel' },
-      dash: { ko: '질풍 돌진',   desc: '전방으로 돌진해 지나가는 적을 베어 넘깁니다.', motion: 'Dodge_Forward', pal: 'azure_steel' },
-      nova: { ko: '수호의 함성', desc: '주변 360° 적을 밀쳐내는 강한 충격파를 퍼뜨립니다.', motion: 'Cheer', pal: 'azure_steel' },
-      ult:  { ko: '성십자 심판', desc: '성스러운 십자 참격으로 전방을 대폭발시킵니다.', motion: '1H_Melee_Attack_Slice_Horizontal', icon: 'angel_ring', pal: 'impact_amber' }
+      sig:  { ko: '방패 강타', short: '강타',   desc: '방패로 전방을 강타 — 전방 3m 충격파', motion: '1H_Melee_Attack_Chop', pal: 'azure_steel' },
+      dash: { ko: '질풍 돌진', short: '돌진',   desc: '전방으로 돌진해 지나가는 적을 베어 넘깁니다.', motion: 'Dodge_Forward', pal: 'azure_steel' },
+      nova: { ko: '수호의 함성', short: '함성', desc: '주변 360° 적을 밀쳐내는 강한 충격파를 퍼뜨립니다.', motion: 'Cheer', pal: 'azure_steel' },
+      ult:  { ko: '성십자 심판', short: '심판', desc: '성스러운 십자 참격으로 전방을 대폭발시킵니다.', motion: '1H_Melee_Attack_Slice_Horizontal', icon: 'angel_ring', pal: 'impact_amber' }
     },
     barbarian: {
-      sig:  { ko: '회전 베기',   desc: '주변 360° 광역 회전 참격 + 거대한 밀치기', motion: '2H_Melee_Attack_Spin', pal: 'crimson_fury' },
-      nova: { ko: '대지 강타',   desc: '도약 후 내리쳐 주변 360° 적을 한 번에 날려버립니다.', motion: '2H_Melee_Attack_Chop', pal: 'crimson_fury' },
-      dash: { ko: '광폭 돌진',   desc: '앞으로 내달리며 지나가는 길의 모든 적을 밀어냅니다.', motion: 'Dodge_Forward', pal: 'crimson_fury' },
-      ult:  { ko: '폭풍 회오리', desc: '모든 것을 삼키는 회오리 참격 — 대지를 불태웁니다.', motion: '2H_Melee_Attack_Spin', icon: 'flame_hot', pal: 'crimson_fury' }
+      sig:  { ko: '회전 베기', short: '회전',   desc: '주변 360° 광역 회전 참격 + 거대한 밀치기', motion: '2H_Melee_Attack_Spin', pal: 'crimson_fury' },
+      nova: { ko: '대지 강타', short: '대지',   desc: '도약 후 내리쳐 주변 360° 적을 한 번에 날려버립니다.', motion: '2H_Melee_Attack_Chop', pal: 'crimson_fury' },
+      dash: { ko: '광폭 돌진', short: '돌진',   desc: '앞으로 내달리며 지나가는 길의 모든 적을 밀어냅니다.', motion: 'Dodge_Forward', pal: 'crimson_fury' },
+      ult:  { ko: '폭풍 회오리', short: '폭풍', desc: '모든 것을 삼키는 회오리 참격 — 대지를 불태웁니다.', motion: '2H_Melee_Attack_Spin', icon: 'flame_hot', pal: 'crimson_fury' }
     },
     mage: {
-      sig:    { ko: '유성 낙하', desc: '전방에 유성 3연 폭발 — 넓은 범위 마법 피해', motion: 'Spellcast_Raise', pal: 'void_violet' },
-      volley: { ko: '불꽃 세례', desc: '전방 먼 곳까지 3연속 폭발을 일으켜 적을 휩쓸어요.', motion: 'Spellcast_Shoot', pal: 'void_violet' },
-      nova:   { ko: '마력 폭발', desc: '주변 360°에 마력을 폭발시켜 적을 밀쳐냅니다.', motion: 'Spellcasting', pal: 'void_violet' },
-      ult:    { ko: '별의 심판', desc: '거대한 유성이 전장을 쓸어버립니다.', motion: 'Spellcast_Raise', icon: 'star_wand', pal: 'void_violet' }
+      sig:    { ko: '유성 낙하', short: '유성', desc: '전방에 유성 3연 폭발 — 넓은 범위 마법 피해', motion: 'Spellcast_Raise', pal: 'void_violet' },
+      volley: { ko: '불꽃 세례', short: '불꽃', desc: '전방 먼 곳까지 3연속 폭발을 일으켜 적을 휩쓸어요.', motion: 'Spellcast_Shoot', pal: 'void_violet' },
+      nova:   { ko: '마력 폭발', short: '폭발', desc: '주변 360°에 마력을 폭발시켜 적을 밀쳐냅니다.', motion: 'Spellcasting', pal: 'void_violet' },
+      ult:    { ko: '별의 심판', short: '심판', desc: '거대한 유성이 전장을 쓸어버립니다.', motion: 'Spellcast_Raise', icon: 'star_wand', pal: 'void_violet' }
     },
     rogue: {
-      sig:  { ko: '그림자 돌진', desc: '그림자 속으로 순간 돌진 — 지나간 자리를 연격!', motion: '1H_Melee_Attack_Stab', pal: 'impact_amber' },
-      dash: { ko: '그림자 연격', desc: '그림자처럼 파고들어 지나가는 적을 빠르게 베어 넘깁니다.', motion: 'Dodge_Forward', pal: 'impact_amber' },
-      nova: { ko: '칼날 폭풍',   desc: '주변 360°에 칼날을 휘둘러 적을 모두 베어냅니다.', motion: '2H_Melee_Attack_Spin', pal: 'impact_amber' },
-      ult:  { ko: '천 개의 칼날', desc: '십자 참격이 연달아 폭발합니다.', motion: '1H_Melee_Attack_Slice_Diagonal', icon: 'throwing_knife', pal: 'impact_amber' }
+      sig:  { ko: '그림자 돌진', short: '그림자', desc: '그림자 속으로 순간 돌진 — 지나간 자리를 연격!', motion: '1H_Melee_Attack_Stab', pal: 'impact_amber' },
+      dash: { ko: '그림자 연격', short: '연격', desc: '그림자처럼 파고들어 지나가는 적을 빠르게 베어 넘깁니다.', motion: 'Dodge_Forward', pal: 'impact_amber' },
+      nova: { ko: '칼날 폭풍', short: '폭풍',   desc: '주변 360°에 칼날을 휘둘러 적을 모두 베어냅니다.', motion: '2H_Melee_Attack_Spin', pal: 'impact_amber' },
+      ult:  { ko: '천 개의 칼날', short: '칼날비', desc: '십자 참격이 연달아 폭발합니다.', motion: '1H_Melee_Attack_Slice_Diagonal', icon: 'throwing_knife', pal: 'impact_amber' }
     },
     ranger: {
-      sig:    { ko: '연속 화살', desc: '전방 부채꼴 5연 화살 폭풍!', motion: 'Spellcast_Shoot', pal: 'azure_steel' },
-      volley: { ko: '화살 폭풍', desc: '전방 먼 곳까지 화살을 쏟아내 3연속으로 꿰뚫습니다.', motion: 'Spellcast_Shoot', pal: 'azure_steel' },
-      heal:   { ko: '바람의 가호', desc: '체력을 20% 회복하고 주변 적을 바람으로 밀쳐냅니다.', motion: 'Cheer', pal: 'azure_steel' },
-      ult:    { ko: '화살 비',   desc: '하늘에서 화살 12발이 쏟아집니다.', motion: 'Spellcast_Raise', icon: 'quiver_of_arrows', pal: 'azure_steel' }
+      sig:    { ko: '연속 화살', short: '연사', desc: '전방 부채꼴 5연 화살 폭풍!', motion: 'Spellcast_Shoot', pal: 'azure_steel' },
+      volley: { ko: '화살 폭풍', short: '화살', desc: '전방 먼 곳까지 화살을 쏟아내 3연속으로 꿰뚫습니다.', motion: 'Spellcast_Shoot', pal: 'azure_steel' },
+      heal:   { ko: '바람의 가호', short: '가호', desc: '체력을 20% 회복하고 주변 적을 바람으로 밀쳐냅니다.', motion: 'Cheer', pal: 'azure_steel' },
+      ult:    { ko: '화살 비', short: '화살비',   desc: '하늘에서 화살 12발이 쏟아집니다.', motion: 'Spellcast_Raise', icon: 'quiver_of_arrows', pal: 'azure_steel' }
     },
     paladin: {
-      sig:  { ko: '성광 쇄도',   desc: '성광과 함께 돌진해 전방을 정화합니다.', motion: '2H_Melee_Attack_Chop', pal: 'impact_amber' },
-      dash: { ko: '성스러운 돌진', desc: '성광과 함께 돌진해 지나가는 적을 정화합니다.', motion: 'Dodge_Forward', pal: 'impact_amber' },
-      nova: { ko: '심판의 빛',   desc: '주변 360°에 심판의 빛을 터뜨려 적을 물리칩니다.', motion: 'Cheer', pal: 'impact_amber' },
-      ult:  { ko: '천상의 심판', desc: '천상의 빛기둥이 적을 내리칩니다.', motion: '2H_Melee_Attack_Chop', icon: 'holy_hammer', pal: 'impact_amber' }
+      sig:  { ko: '성광 쇄도', short: '성광',   desc: '성광과 함께 돌진해 전방을 정화합니다.', motion: '2H_Melee_Attack_Chop', pal: 'impact_amber' },
+      dash: { ko: '성스러운 돌진', short: '돌진', desc: '성광과 함께 돌진해 지나가는 적을 정화합니다.', motion: 'Dodge_Forward', pal: 'impact_amber' },
+      nova: { ko: '심판의 빛', short: '심판',   desc: '주변 360°에 심판의 빛을 터뜨려 적을 물리칩니다.', motion: 'Cheer', pal: 'impact_amber' },
+      ult:  { ko: '천상의 심판', short: '천상', desc: '천상의 빛기둥이 적을 내리칩니다.', motion: '2H_Melee_Attack_Chop', icon: 'holy_hammer', pal: 'impact_amber' }
     },
     ninja: {
-      sig:  { ko: '연옥 수리검', desc: '전방으로 수리검을 던져 적을 베어 넘깁니다.', motion: '1H_Melee_Attack_Stab', pal: 'impact_amber' },
-      dash: { ko: '순간 참격',   desc: '잔상을 남기며 돌진해 지나가는 적을 베어 넘깁니다.', motion: 'Dodge_Forward', pal: 'impact_amber' },
-      nova: { ko: '수리검 폭풍', desc: '주변 360°로 수리검을 뿌려 적을 한 번에 베어냅니다.', motion: '1H_Melee_Attack_Slice_Horizontal', pal: 'impact_amber' },
-      ult:  { ko: '연옥 폭풍',   desc: '연옥의 회전 참격이 전장을 휩씁니다.', motion: '2H_Melee_Attack_Spin', icon: 'katana', pal: 'impact_amber' }
+      sig:  { ko: '연옥 수리검', short: '수리검', desc: '전방으로 수리검을 던져 적을 베어 넘깁니다.', motion: '1H_Melee_Attack_Stab', pal: 'impact_amber' },
+      dash: { ko: '순간 참격', short: '참격',   desc: '잔상을 남기며 돌진해 지나가는 적을 베어 넘깁니다.', motion: 'Dodge_Forward', pal: 'impact_amber' },
+      nova: { ko: '수리검 폭풍', short: '폭풍', desc: '주변 360°로 수리검을 뿌려 적을 한 번에 베어냅니다.', motion: '1H_Melee_Attack_Slice_Horizontal', pal: 'impact_amber' },
+      ult:  { ko: '연옥 폭풍', short: '연옥',   desc: '연옥의 회전 참격이 전장을 휩씁니다.', motion: '2H_Melee_Attack_Spin', icon: 'katana', pal: 'impact_amber' }
     },
     witch: {
-      sig:    { ko: '별빛 소나기', desc: '전방에 별빛이 쏟아져 적을 태웁니다.', motion: 'Spellcast_Raise', pal: 'void_violet' },
-      volley: { ko: '별빛 세례',  desc: '전방 먼 곳까지 별빛이 쏟아져 3연속 폭발합니다.', motion: 'Spellcast_Shoot', pal: 'void_violet' },
-      nova:   { ko: '저주 폭발',  desc: '주변 360°에 저주의 충격파를 터뜨립니다.', motion: 'Spellcasting', pal: 'void_violet' },
-      ult:    { ko: '별의 노래',  desc: '별빛 유성이 쏟아지고 번개가 내리칩니다.', motion: 'Spellcast_Raise', icon: 'moon_night', pal: 'void_violet' }
+      sig:    { ko: '별빛 소나기', short: '별빛', desc: '전방에 별빛이 쏟아져 적을 태웁니다.', motion: 'Spellcast_Raise', pal: 'void_violet' },
+      volley: { ko: '별빛 세례', short: '세례',  desc: '전방 먼 곳까지 별빛이 쏟아져 3연속 폭발합니다.', motion: 'Spellcast_Shoot', pal: 'void_violet' },
+      nova:   { ko: '저주 폭발', short: '저주',  desc: '주변 360°에 저주의 충격파를 터뜨립니다.', motion: 'Spellcasting', pal: 'void_violet' },
+      ult:    { ko: '별의 노래', short: '노래',  desc: '별빛 유성이 쏟아지고 번개가 내리칩니다.', motion: 'Spellcast_Raise', icon: 'moon_night', pal: 'void_violet' }
     },
     blackknight: {
-      sig:  { ko: '심연 강타',   desc: '어둠을 두르고 내리쳐 전방을 부숩니다.', motion: '2H_Melee_Attack_Chop', pal: 'void_violet' },
-      dash: { ko: '심연 돌격',   desc: '어둠을 두르고 돌진해 지나가는 적을 짓밟습니다.', motion: 'Dodge_Forward', pal: 'void_violet' },
-      nova: { ko: '공포의 파동', desc: '주변 360°에 공포의 충격파를 퍼뜨립니다.', motion: '2H_Melee_Attack_Spin', pal: 'void_violet' },
-      ult:  { ko: '심연의 낙하', desc: '심연의 대검이 대지를 가릅니다.', motion: '2H_Melee_Attack_Slice', icon: 'war_scythe', pal: 'void_violet' }
+      sig:  { ko: '심연 강타', short: '강타',   desc: '어둠을 두르고 내리쳐 전방을 부숩니다.', motion: '2H_Melee_Attack_Chop', pal: 'void_violet' },
+      dash: { ko: '심연 돌격', short: '돌격',   desc: '어둠을 두르고 돌진해 지나가는 적을 짓밟습니다.', motion: 'Dodge_Forward', pal: 'void_violet' },
+      nova: { ko: '공포의 파동', short: '파동', desc: '주변 360°에 공포의 충격파를 퍼뜨립니다.', motion: '2H_Melee_Attack_Spin', pal: 'void_violet' },
+      ult:  { ko: '심연의 낙하', short: '낙하', desc: '심연의 대검이 대지를 가릅니다.', motion: '2H_Melee_Attack_Slice', icon: 'war_scythe', pal: 'void_violet' }
     },
     vampire: {
-      sig:  { ko: '붉은 만찬',   desc: '붉은 참격으로 적의 기력을 빼앗습니다.', motion: '1H_Melee_Attack_Stab', pal: 'crimson_fury' },
-      dash: { ko: '박쥐 돌진',   desc: '박쥐 떼로 흩어져 돌진하며 지나가는 적의 기력을 빼앗습니다.', motion: 'Dodge_Forward', pal: 'crimson_fury' },
-      nova: { ko: '피의 폭발',   desc: '주변 360°에 붉은 충격파를 터뜨립니다.', motion: 'Cheer', pal: 'crimson_fury' },
-      ult:  { ko: '핏빛 월광',   desc: '붉은 달빛이 적을 삼킵니다.', motion: '1H_Melee_Attack_Slice_Horizontal', icon: 'heart_hp', pal: 'crimson_fury' }
+      sig:  { ko: '붉은 만찬', short: '만찬',   desc: '붉은 참격으로 적의 기력을 빼앗습니다.', motion: '1H_Melee_Attack_Stab', pal: 'crimson_fury' },
+      dash: { ko: '박쥐 돌진', short: '돌진',   desc: '박쥐 떼로 흩어져 돌진하며 지나가는 적의 기력을 빼앗습니다.', motion: 'Dodge_Forward', pal: 'crimson_fury' },
+      nova: { ko: '피의 폭발', short: '폭발',   desc: '주변 360°에 붉은 충격파를 터뜨립니다.', motion: 'Cheer', pal: 'crimson_fury' },
+      ult:  { ko: '핏빛 월광', short: '월광',   desc: '붉은 달빛이 적을 삼킵니다.', motion: '1H_Melee_Attack_Slice_Horizontal', icon: 'heart_hp', pal: 'crimson_fury' }
     },
     druid: {
-      sig:    { ko: '대지의 가시', desc: '전방에 가시가 솟아나 적을 꿰뚫습니다.', motion: 'Spellcast_Shoot', pal: 'azure_steel' },
-      volley: { ko: '가시 세례',  desc: '전방 먼 곳까지 가시가 솟아나 3연속으로 적을 꿰뚫습니다.', motion: 'Spellcast_Raise', pal: 'azure_steel' },
-      heal:   { ko: '자연의 치유', desc: '체력을 20% 회복하고 주변 적을 가시로 밀쳐냅니다.', motion: 'Cheer', pal: 'azure_steel' },
-      ult:    { ko: '세계수의 분노', desc: '대지가 갈라지고 세계수의 빛이 솟습니다.', motion: 'Spellcast_Raise', icon: 'emerald_shield', pal: 'azure_steel' }
+      sig:    { ko: '대지의 가시', short: '가시', desc: '전방에 가시가 솟아나 적을 꿰뚫습니다.', motion: 'Spellcast_Shoot', pal: 'azure_steel' },
+      volley: { ko: '가시 세례', short: '세례',  desc: '전방 먼 곳까지 가시가 솟아나 3연속으로 적을 꿰뚫습니다.', motion: 'Spellcast_Raise', pal: 'azure_steel' },
+      heal:   { ko: '자연의 치유', short: '치유', desc: '체력을 20% 회복하고 주변 적을 가시로 밀쳐냅니다.', motion: 'Cheer', pal: 'azure_steel' },
+      ult:    { ko: '세계수의 분노', short: '분노', desc: '대지가 갈라지고 세계수의 빛이 솟습니다.', motion: 'Spellcast_Raise', icon: 'emerald_shield', pal: 'azure_steel' }
     },
     cleric: {
-      sig:    { ko: '천상의 축복', desc: '하늘의 빛으로 적을 정화합니다.', motion: 'Spellcast_Raise', pal: 'impact_amber' },
-      volley: { ko: '축복의 빛',  desc: '전방 먼 곳까지 빛이 쏟아져 3연속 폭발합니다.', motion: 'Spellcast_Shoot', pal: 'impact_amber' },
-      heal:   { ko: '치유의 기도', desc: '체력을 20% 회복하고 주변 적을 빛으로 정화합니다.', motion: 'Cheer', pal: 'impact_amber' },
-      ult:    { ko: '대축복',     desc: '거대한 빛기둥이 전장을 감쌉니다.', motion: 'Spellcast_Raise', icon: 'spell_tome', pal: 'impact_amber' }
+      sig:    { ko: '천상의 축복', short: '축복', desc: '하늘의 빛으로 적을 정화합니다.', motion: 'Spellcast_Raise', pal: 'impact_amber' },
+      volley: { ko: '축복의 빛', short: '빛',  desc: '전방 먼 곳까지 빛이 쏟아져 3연속 폭발합니다.', motion: 'Spellcast_Shoot', pal: 'impact_amber' },
+      heal:   { ko: '치유의 기도', short: '치유', desc: '체력을 20% 회복하고 주변 적을 빛으로 정화합니다.', motion: 'Cheer', pal: 'impact_amber' },
+      ult:    { ko: '대축복', short: '대축복',     desc: '거대한 빛기둥이 전장을 감쌉니다.', motion: 'Spellcast_Raise', icon: 'spell_tome', pal: 'impact_amber' }
     }
   };
   const DEFAULT_SLOTS = {
@@ -171,7 +186,8 @@ window.CPL = window.CPL || {};
     if (k === 'sig') icon = ci || (D.SKILL_ICON && D.SKILL_ICON[cls]) || 'longsword';
     else if (k === 'ult') icon = ci || raw.icon || 'holy_hammer';
     else icon = ci || raw.icon || KIND_ICON[k] || 'sparkle_pop';
-    return { id: k, kind: k, ko: raw.ko, desc: raw.desc || '', motion: raw.motion || '1H_Melee_Attack_Chop', pal: raw.pal || null, icon: icon, mp: base.mp, cd: base.cd, mult: base.mult, slot: slot };
+    const short = raw.short || KIND_SHORT[k] || String(raw.ko || '').slice(0, 2);
+    return { id: k, kind: k, ko: raw.ko, short: short, desc: raw.desc || '', motion: raw.motion || '1H_Melee_Attack_Chop', pal: raw.pal || null, icon: icon, mp: base.mp, cd: base.cd, mult: base.mult, slot: slot };
   }
   function slotDef(cls, i) { return makeDef(cls, heroSkills(cls)[i] || 'sig', i); }
   function ultDef(cls) { return makeDef(cls, 'ult', 'ult'); }
@@ -209,6 +225,14 @@ window.CPL = window.CPL || {};
     } catch (e) {}
   }
   function burst(Fd, x, y, z, o) { try { if (Fd && Fd.fx && Fd.fx.burst) Fd.fx.burst(x, y, z, o); } catch (e) {} }
+  /* v144 — 궁극기 True-3D 연출(CPL.V144VFX): 3겹 볼륨 빛기둥 + 입체 십자 + 24fps 프랙탈 낙뢰 + 3D 아크 리본 + 사면체 파편 — 0.9~1.15초 선명 · 평면 링 0 */
+  function ultVfx(Fd, cls, def, p, col) {
+    try {
+      const V14 = D.V144VFX;
+      if (!V14 || !V14.ultimate || !Fd || !Fd.scene) return null;
+      return V14.ultimate(Fd.scene, { cls: cls, x: p.x, z: p.z, facing: p.facing || 0, color: col, ko: def ? def.ko : '' });
+    } catch (e) { return null; }
+  }
   function floatTxt(txt, x, y, z, col, big) { try { if (UI.floatTextWorld) UI.floatTextWorld(txt, x, y, z, col, W.field && W.field.cam, { big: !!big, dur: 0.95 }); } catch (e) {} }
   function rgbaOf(hex, a) { const r = (hex >> 16) & 255, g = (hex >> 8) & 255, b = hex & 255; return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')'; }
   function ultOverlay(def, cls) {
@@ -359,6 +383,8 @@ window.CPL = window.CPL || {};
     applyMotion(h, def.motion, 0.7);
     h._atkT = 0.7;
     ultOverlay(def, cls);
+    /* v144 — 12직업 궁극기 전용 True-3D 이펙트를 월드 scene 에 0.9~1.2초간 표시(평면 링 0) */
+    try { ultVfx(Fd, cls, def, p, col); } catch (e) {}
     if (!reduced) {
       try {
         const prev = Fd.camDist; const base = prev == null ? 13.6 : prev;
@@ -391,10 +417,17 @@ window.CPL = window.CPL || {};
 
   /* ================================================================ 6) HUD 동기화 */
   const HUD = [
-    { btn: 'btnSkill', cd: 'skillCdTxt', cost: 'skillMpCost', slot: 0 },
-    { btn: 'btnSkill2', cd: 'skillCdTxt2', cost: 'skillMpCost2', slot: 1 },
-    { btn: 'btnSkill3', cd: 'skillCdTxt3', cost: 'skillMpCost3', slot: 2 }
+    { btn: 'btnSkill', cd: 'skillCdTxt', cost: 'skillMpCost', name: 'skillName', sil: 'skillSil', slot: 0 },
+    { btn: 'btnSkill2', cd: 'skillCdTxt2', cost: 'skillMpCost2', name: 'skillName2', sil: 'skillSil2', slot: 1 },
+    { btn: 'btnSkill3', cd: 'skillCdTxt3', cost: 'skillMpCost3', name: 'skillName3', sil: 'skillSil3', slot: 2 }
   ];
+  /* v144: 버튼 실루엣은 스킬 타입(kind) 1:1 — sig 방패 강타 · dash 질주 화살 · nova 함성 파동 · volley 화살 세례 · heal 회복 · ult 심판 대검 */
+  function setSil(el, kind, btn) {
+    try {
+      if (el && el.getAttribute && btn && btn.getAttribute('data-sil') !== kind) { el.innerHTML = SIL[kind] || SIL.sig; }
+      if (btn && btn.setAttribute && kind && btn.getAttribute('data-sil') !== kind) btn.setAttribute('data-sil', kind);
+    } catch (e) {}
+  }
   function setTxt(el, v) { if (el && el.textContent !== v) el.textContent = v; }
   function setVar(el, k, v) { try { if (el && el.style && el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v); } catch (e) {} }
   function toggle(el, c, on) { try { if (el && el.classList.contains(c) !== !!on) el.classList.toggle(c, !!on); } catch (e) {} }
@@ -409,6 +442,8 @@ window.CPL = window.CPL || {};
         const label = def.ko + ' · 길게 눌러 스킬 편성';
         if (btn.getAttribute('aria-label') !== label) { btn.setAttribute('aria-label', label); btn.title = def.ko; }
         setVar(btn, '--v143-ico', 'url("' + CHIBI + def.icon + '.png' + VER + '")');
+        setTxt(document.getElementById(cfg.name), def.short);
+        setSil(document.getElementById(cfg.sil), def.kind, btn);
         const cd = (Fd && inField) ? cdOf(Fd, cfg.slot) : 0;
         const ready = cd <= 0;
         const mpOk = mp >= def.mp - 1e-6;
@@ -427,6 +462,8 @@ window.CPL = window.CPL || {};
         const ulabel = ud.ko + ' · 궁극기 (MP 가득 시 발동)';
         if (ub.getAttribute('aria-label') !== ulabel) { ub.setAttribute('aria-label', ulabel); ub.title = ud.ko; }
         setVar(ub, '--v143-ico', 'url("' + CHIBI + ud.icon + '.png' + VER + '")');
+        setTxt(document.getElementById('ultName'), ud.short);
+        setSil(document.getElementById('ultSil'), 'ult', ub);
         const ucd = (Fd && inField) ? ultCdOf(Fd) : 0;
         const charged = mp >= ud.mp - 1e-6;
         const uReady = ucd <= 0 && charged;
@@ -446,6 +483,8 @@ window.CPL = window.CPL || {};
   let _syncT = 0;
   function tick(dt) {
     dt = Math.min(0.06, dt || 0.016);
+    /* v144 — 필드에서도 궁극기 True-3D 연출(빛기둥·십자·낙뢰·아크·파편)이 0.9~1.2초 진행·페이드·정리되도록 매 프레임 갱신 */
+    try { const V14 = D.V144VFX; if (V14 && V14.update) V14.update(dt); } catch (e) {}
     const Fd = W.field;
     if (Fd && D.app && D.app.mode === 'field') {
       const cds = cdsArr(Fd);

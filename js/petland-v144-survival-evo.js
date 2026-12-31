@@ -1,0 +1,465 @@
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=144 — 펫 서바이벌 '몬스터 웨이브!' 보스·진화 카드·초반 템포 강화
+   · style-v144-survival-evo.css · js/petland-v144-survival-evo.js (신규 파일 2개)
+   · petland-arcade.js · petland-arcade-ui.js · petland-v106-games.js 무접촉 — 로드 후
+     UI.arcade.renderSurvivalHud 를 런타임 래핑해 DOM 만 보강한다(원본 동작 100% 보존).
+   · 신규 이미지 0장 — 기존 survival-aqua WebP · chibi PNG 아이콘만 재사용.
+
+   ① 레벨업 3택 카드 — 짧은 핵심 수치 칩(피해 +88% · 범위 +33% · 피해 +16% …)
+      + 진화 짝 조합식 칩([무기]+[패시브]=[진화] 아이콘 3개 · '진화 가능!' / 짝 이름)
+   ② 보스 등장 경고 띠 — 'WARNING · 보스 출현!' + 보스 이름(중간/최종) · 앰버/크림슨 리본
+      · 실측 상단 HUD(← y104~136 · 슬롯 y148~184 · 플로트 y118~146 · 배너 y190~224)와 0px² 비겹침 — y = safe + 234px
+   ③ 웨이브 전환 배너(.sv-banner.wave) — 앰버 링 · 골드 타이틀 · 글로우 펄스 (CSS)
+   ④ 보스 HP 바(#svBoss) — 빨강→금빛 그라데이션 필 · 금빛 링/글로우 · 최종 보스 크림슨+골드
+   ⑤ 초반 템포 알림 뱃지(#svNotiLayer) — 정예 등장/정예 격파 · 보물 상자(남은 시간) ·
+      황금 몹/보물 상자 몹 등장 · 보너스 획득(코인 +N) — 우측 상단 정돈 스택(최대 3 · 2.4초)
+*/
+window.CPL = window.CPL || {};
+(function (D) {
+  'use strict';
+  var W = D.W = D.W || {};
+  var V = '?v=144';
+  var UI = D.UI = D.UI || {};
+  var AUI = UI.arcade = UI.arcade || {};
+  var ART_BASE = 'assets/artpack/survival-aqua/';
+  var CHIBI_BASE = 'assets/icons/chibi/128/';
+
+  var WARN_MS = 2600;      /* 보스 경고 띠 노출 */
+  var NOTI_MS = 2400;      /* 알림 뱃지 1개 체류 */
+  var NOTI_MAX = 3;        /* 동시 최대 3개 */
+  var WARN_TOP = 234;      /* safe-area + 234px — ←(104~136) · 슬롯(148~184) · 플로트(118~146) · 배너(190~224) 아래 10px */
+  var NOTI_TOP = 300;      /* safe-area + 300px — 경고 띠(y234~290) 아래 10px · 우측 정렬(right 10) */
+  var RIBBON_EST_H = 56;   /* 경고 띠 실측 높이(55.3px — 패딩 8+7 · 1행 20 · 간격 2 · 2행 16.3 · 테두리 3 ≈ 56) */
+
+  /* 패시브 1줄 핵심 수치 칩 (SV_PASSIVES.desc 를 카드 폭 99px 안에 들어오는 짧은 칩으로) */
+  var PASSIVE_CHIPS = {
+    might: [['피해', '+16%']],
+    wind: [['이동', '+8%']],
+    blast: [['범위', '+12%']],
+    swift: [['쿨', '-9%']],
+    hawk: [['자석', '+0.75m'], ['치명', '+7%']],
+    life: [['최대HP', '+15'], ['회복', '+0.4/s']],
+    magnet: [['자석', '+1.3m'], ['젬', '청소']],
+    clover: [['드랍', '+18%'], ['치명', '+6%']]
+  };
+  var PICK_LABEL = { magnet: '전체 젬 흡입!', bomb: '주변 폭발!', heal: '체력 회복!' };
+
+  function nowMs() {
+    try { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); }
+    catch (e) { return Date.now(); }
+  }
+  function num1(v) { return String(Math.round(v * 10) / 10); }
+  function pct(from, to) {
+    if (!(from > 0) || !(to > 0)) return '';
+    var d = Math.round((to / from - 1) * 100);
+    return (d >= 0 ? '+' : '') + d + '%';
+  }
+  function weaponsDef() { return W.SV_WEAPONS || {}; }
+  function passivesDef() { return W.SV_PASSIVES || {}; }
+  function ownedWeapon(sv, id) {
+    var ws = (sv && sv.weapons) || [];
+    for (var i = 0; i < ws.length; i++) if (ws[i] && ws[i].id === id) return ws[i];
+    return null;
+  }
+
+  /* ---------------------------------------------------------------- ① 카드 핵심 수치 */
+  function statChips(card, sv) {
+    var out = [];
+    if (!card) return out;
+    var defs = weaponsDef();
+    if (card.kind === 'wup') {
+      var def = defs[card.wid]; if (!def) return out;
+      var own = ownedWeapon(sv, card.wid);
+      var cur = own ? (own.lvl | 0) : 1;
+      if (!own) { var m = /Lv\.(\d+)/.exec(card.title || ''); if (m) cur = Math.max(1, (+m[1]) - 1); }
+      var ci = Math.max(0, Math.min(2, cur - 1));
+      var ni = Math.max(0, Math.min(2, cur));       /* 다음 레벨 = 0-index cur */
+      if (def.dmg && def.dmg[ni] != null && def.dmg[ci] != null) out.push({ k: '피해', v: pct(def.dmg[ci], def.dmg[ni]) });
+      if (def.r && def.r[ni] != null && def.r[ci] != null) out.push({ k: '범위', v: pct(def.r[ci], def.r[ni]) });
+    } else if (card.kind === 'wnew') {
+      var d2 = defs[card.wid]; if (!d2) return out;
+      if (d2.dmg && d2.dmg[0] != null) out.push({ k: '피해', v: String(d2.dmg[0]) });
+      if (d2.r && d2.r[0] != null) out.push({ k: '범위', v: num1(d2.r[0]) + 'm' });
+    } else if (card.kind === 'pup') {
+      var arr = PASSIVE_CHIPS[card.pid];
+      if (arr) for (var i = 0; i < arr.length; i++) out.push({ k: arr[i][0], v: arr[i][1] });
+    } else if (card.kind === 'evo') {
+      out.push({ k: '진화', v: '각성' });
+    }
+    return out;
+  }
+
+  /* ---------------------------------------------------------------- ① 진화 짝 힌트 */
+  function evoHint(card, sv) {
+    if (!card) return null;
+    var defs = weaponsDef(), pds = passivesDef();
+    if (card.kind === 'evo') {
+      var ed = defs[card.wid]; if (!ed || !ed.evo) return null;
+      return { state: 'evo', wid: card.wid, pid: ed.evo.passive, text: '진화 완성!', evoName: ed.evo.name };
+    }
+    var wid = null, pid = null, state = 'pair', text = '';
+    if (card.kind === 'wup' || card.kind === 'wnew') {
+      var def = defs[card.wid]; if (!def || !def.evo) return null;
+      wid = card.wid; pid = def.evo.passive;
+      var pLv = (sv && sv.passives && sv.passives[pid]) || 0;
+      var own = ownedWeapon(sv, wid);
+      var wl = own ? (own.lvl | 0) : 1;
+      var after = card.kind === 'wup' ? Math.min(3, wl + 1) : 1;
+      var ready = card.kind === 'wup' && after >= 3 && pLv >= 2 && !(own && own.evolved);
+      state = ready ? 'ready' : 'pair';
+      text = ready ? '진화 가능!' : ((pds[pid] && pds[pid].ko) || pid);
+      return { state: state, wid: wid, pid: pid, text: text, evoName: def.evo.name };
+    }
+    if (card.kind === 'pup') {
+      pid = card.pid;
+      var owned = null, anyW = null;
+      for (var k in defs) {
+        var dd = defs[k]; if (!dd || !dd.evo || dd.evo.passive !== pid) continue;
+        if (!anyW) anyW = k;
+        var ow = ownedWeapon(sv, k);
+        if (ow && !ow.evolved) {
+          if (!owned || (ow.lvl | 0) > owned.lvl) owned = { id: k, lvl: ow.lvl | 0 };
+        }
+      }
+      wid = owned ? owned.id : anyW;
+      if (!wid) return null;                         /* magnet · clover — 진화 무기 없음 */
+      var pcur = (sv && sv.passives && sv.passives[pid]) || 0;
+      var ow2 = ownedWeapon(sv, wid);
+      var rdy = !!(ow2 && (ow2.lvl | 0) >= 3 && !ow2.evolved && (pcur + 1) >= 2);
+      state = rdy ? 'ready' : 'pair';
+      text = rdy ? '진화 가능!' : (defs[wid].ko || wid);
+      return { state: state, wid: wid, pid: pid, text: text, evoName: defs[wid].evo.name };
+    }
+    return null;
+  }
+
+  /* ---------------------------------------------------------------- 아이콘 URL (기존 에셋만) */
+  function artName(id, evolved) {
+    var m = evolved ? (W.SV_ART_EVO && W.SV_ART_EVO[id]) : (W.SV_ART && W.SV_ART[id]);
+    if (m) return m;
+    return W.SV_ART && W.SV_ART.holy ? W.SV_ART.holy : 'sword';
+  }
+  function fallbackUrl(id) {
+    var p = W.SV_PNG && W.SV_PNG[id];
+    return p ? ('assets/minigames/' + p + '.png' + V) : '';
+  }
+  function makeArtImg(id, evolved, cls) {
+    var img = document.createElement('img');
+    img.className = cls || '';
+    img.alt = '';
+    img.draggable = false;
+    img.setAttribute('aria-hidden', 'true');
+    img.src = ART_BASE + artName(id, evolved) + '.webp' + V;
+    var fb = fallbackUrl(id);
+    if (fb) img.onerror = function () { this.onerror = null; this.src = fb; };
+    return img;
+  }
+
+  /* ---------------------------------------------------------------- ① 카드 DOM 보강 */
+  function buildEvoHintDom(hint) {
+    var box = document.createElement('div');
+    box.className = 'svc-evo r-' + hint.state + (hint.state === 'ready' ? ' is-ready' : '');
+    box.setAttribute('data-evo', hint.wid + ':' + hint.pid);
+    var eq = document.createElement('div');
+    eq.className = 'svc-eq';
+    if (hint.state === 'evo') {
+      eq.appendChild(makeArtImg(hint.wid, true, 'svc-ic evc'));
+    } else {
+      eq.appendChild(makeArtImg(hint.wid, false, 'svc-ic'));
+      var o1 = document.createElement('div'); o1.className = 'svc-op'; o1.textContent = '+'; eq.appendChild(o1);
+      eq.appendChild(makeArtImg(hint.pid, false, 'svc-ic'));
+      var o2 = document.createElement('div'); o2.className = 'svc-op'; o2.textContent = '='; eq.appendChild(o2);
+      eq.appendChild(makeArtImg(hint.wid, true, 'svc-ic evc'));
+    }
+    box.appendChild(eq);
+    var tx = document.createElement('div');
+    tx.className = 'svc-tx';
+    tx.textContent = hint.text || '';
+    box.appendChild(tx);
+    return box;
+  }
+  function decorateDraft(sv) {
+    var wrap = document.getElementById('svDraftCards'); if (!wrap) return 0;
+    var cards = sv.draft || [];
+    var btns = wrap.querySelectorAll('.sv-card');
+    var n = 0;
+    for (var i = 0; i < btns.length; i++) {
+      var btn = btns[i]; var c = cards[i]; if (!c) continue;
+      if (btn.getAttribute('data-svc') === '1') continue;
+      btn.setAttribute('data-svc', '1');
+      n++;
+      var em = (btn.lastElementChild && btn.lastElementChild.tagName === 'EM') ? btn.lastElementChild : null;
+      if (c.kind !== 'evo') btn.classList.add('svc-no-desc');
+      var chips = statChips(c, sv);
+      if (chips.length) {
+        var box = document.createElement('div'); box.className = 'svc-chips';
+        for (var j = 0; j < chips.length; j++) {
+          var st = document.createElement('div'); st.className = 'svc-stat';
+          var k = document.createElement('div'); k.className = 'svc-k'; k.textContent = chips[j].k;
+          var v = document.createElement('div'); v.className = 'svc-v'; v.textContent = chips[j].v;
+          st.appendChild(k); st.appendChild(v); box.appendChild(st);
+        }
+        btn.insertBefore(box, em);
+      }
+      var hint = evoHint(c, sv);
+      if (hint) btn.insertBefore(buildEvoHintDom(hint), em);
+    }
+    return n;
+  }
+
+  /* ---------------------------------------------------------------- ② 보스 경고 띠 */
+  var warnEl = null;
+  function ensureBossWarn() {
+    if (warnEl && warnEl.isConnected) return warnEl;
+    var play = document.getElementById('arcadePlay'); if (!play) return null;
+    warnEl = document.createElement('div');
+    warnEl.id = 'svBossWarn';
+    warnEl.className = 'sv-boss-warn';
+    warnEl.setAttribute('role', 'status');
+    warnEl.setAttribute('aria-live', 'assertive');
+    var top = document.createElement('div'); top.className = 'svbw-top';
+    var kick = document.createElement('div'); kick.className = 'svbw-kick'; kick.textContent = 'WARNING';
+    var sep = document.createElement('div'); sep.className = 'svbw-sep'; sep.textContent = '·';
+    var title = document.createElement('div'); title.className = 'svbw-title'; title.textContent = '보스 출현!';
+    top.appendChild(kick); top.appendChild(sep); top.appendChild(title);
+    var name = document.createElement('div'); name.className = 'svbw-name';
+    warnEl.appendChild(top); warnEl.appendChild(name);
+    play.appendChild(warnEl);
+    return warnEl;
+  }
+  function showBossWarn(sv) {
+    var el = ensureBossWarn(); if (!el) return;
+    var boss = sv.boss || {}; var fin = !!boss.final;
+    var kick = el.querySelector('.svbw-kick');
+    var title = el.querySelector('.svbw-title');
+    var name = el.querySelector('.svbw-name');
+    if (kick) kick.textContent = fin ? 'FINAL WARNING' : 'WARNING';
+    if (title) title.textContent = '보스 출현!';
+    if (name) name.textContent = boss.name || (fin ? '최종 보스' : '보스');
+    el.classList.toggle('final', fin);
+    el.classList.add('on');
+    st.warnUntil = nowMs() + WARN_MS;
+  }
+  function hideBossWarn() {
+    if (warnEl) { warnEl.classList.remove('on'); warnEl.classList.remove('final'); }
+  }
+
+  /* ---------------------------------------------------------------- ⑤ 알림 뱃지 스택 */
+  var notiLayer = null;
+  function ensureNotiLayer() {
+    if (notiLayer && notiLayer.isConnected) return notiLayer;
+    var play = document.getElementById('arcadePlay'); if (!play) return null;
+    notiLayer = document.createElement('div');
+    notiLayer.id = 'svNotiLayer';
+    notiLayer.className = 'sv-noti-layer';
+    notiLayer.setAttribute('aria-live', 'polite');
+    play.appendChild(notiLayer);
+    return notiLayer;
+  }
+  function buildNotiEl(o) {
+    var el = document.createElement('div');
+    el.className = 'sv-noti tone-' + (o.tone || 'gold');
+    var img = document.createElement('img');
+    img.className = 'sv-ni-img'; img.alt = ''; img.draggable = false;
+    img.setAttribute('aria-hidden', 'true');
+    img.src = CHIBI_BASE + o.icon + V;
+    var col = document.createElement('div'); col.className = 'sv-ni-col';
+    var k = document.createElement('div'); k.className = 'sv-ni-k'; k.textContent = o.kicker || '';
+    var tx = document.createElement('div'); tx.className = 'sv-ni-tx'; tx.textContent = o.text || '';
+    col.appendChild(k); col.appendChild(tx);
+    el.appendChild(img); el.appendChild(col);
+    if (o.value != null) {
+      var v = document.createElement('div'); v.className = 'sv-ni-v'; v.textContent = o.value; el.appendChild(v);
+    }
+    return el;
+  }
+  function addNoti(o, now) {
+    var layer = ensureNotiLayer(); if (!layer) return null;
+    var el = buildNotiEl(o);
+    el._exp = now + (o.ms || NOTI_MS);
+    layer.appendChild(el);
+    st.notis.push(el);
+    while (st.notis.length > NOTI_MAX) {
+      var old = st.notis.shift();
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+    }
+    return el;
+  }
+  function clearNotis() {
+    if (notiLayer) { while (notiLayer.firstChild) notiLayer.removeChild(notiLayer.firstChild); }
+    st.notis.length = 0;
+    st.chestEl = null;
+  }
+  function expireNotis(now) {
+    for (var i = st.notis.length - 1; i >= 0; i--) {
+      var n = st.notis[i];
+      if (!n) { st.notis.splice(i, 1); continue; }
+      if (!n.isConnected) { st.notis.splice(i, 1); continue; }
+      if (now >= n._exp) {
+        if (n.parentNode) n.parentNode.removeChild(n);
+        st.notis.splice(i, 1);
+      }
+    }
+  }
+  /* 보물 상자 — 상자가 있는 동안 우측 맨 위에 남은 초 카운트다운 (— 떨어지면 사라짐) */
+  function updateChestNoti(sv, now) {
+    var layer = ensureNotiLayer(); if (!layer) return;
+    var c = sv.chest;
+    var show = !!(c && c.t > 0 && !sv.paused && !sv.over);
+    if (show) {
+      if (!st.chestEl || !st.chestEl.isConnected) {
+        st.chestEl = buildNotiEl({ tone: 'chest', icon: 'chest_treasure.png', kicker: '보물 상자', text: '열기까지', value: '' });
+        st.chestEl.classList.add('sv-noti-live');
+        layer.insertBefore(st.chestEl, layer.firstChild);
+      }
+      var v = st.chestEl.querySelector('.sv-ni-v');
+      var txt = Math.max(0, Math.ceil(c.t)) + '초';
+      if (v && v.textContent !== txt) v.textContent = txt;
+    } else if (st.chestEl) {
+      if (st.chestEl.parentNode) st.chestEl.parentNode.removeChild(st.chestEl);
+      st.chestEl = null;
+    }
+  }
+
+  /* ---------------------------------------------------------------- 상태 */
+  var st = {
+    installed: false, lastT: -1, decoKey: null,
+    bossKey: null, warnUntil: 0,
+    eliteSet: (typeof Set === 'function') ? new Set() : null,
+    eliteList: [],
+    bonusOn: false, bonusKills: null,
+    notis: [], chestEl: null
+  };
+  function resetRunState() {
+    st.decoKey = null; st.bossKey = null; st.warnUntil = 0;
+    if (st.eliteSet) st.eliteSet.clear();
+    st.eliteList.length = 0;
+    st.bonusOn = false; st.bonusKills = null;
+    hideBossWarn();
+    clearNotis();
+  }
+
+  function trackElites(live, now) {
+    if (!st.eliteSet) return;
+    var es = (live && live.enemies) || [];
+    for (var i = 0; i < es.length; i++) {
+      var e = es[i];
+      if (!e || !e.alive || !e.elite || e.golden || e.boss) continue;
+      if (!st.eliteSet.has(e)) {
+        st.eliteSet.add(e); st.eliteList.push(e);
+        addNoti({ tone: 'elite', icon: 'crown_rank.png', kicker: 'ELITE', text: '정예 몬스터 등장!' }, now);
+      }
+    }
+    for (var j = st.eliteList.length - 1; j >= 0; j--) {
+      var q = st.eliteList[j];
+      if (q && !q.alive) {
+        st.eliteList.splice(j, 1); st.eliteSet.delete(q);
+        addNoti({ tone: 'elite', icon: 'trophy.png', kicker: 'ELITE 처치', text: '정예 격파! 보너스 골드' }, now);
+      }
+    }
+  }
+
+  /* ---------------------------------------------------------------- renderSurvivalHud 래퍼 */
+  function afterRender(sv) {
+    var now = nowMs();
+    if (!sv) { hideBossWarn(); return; }
+    var t = +sv.t || 0;
+    if (st.lastT < 0 || t < st.lastT - 0.5) {
+      resetRunState();
+      st.lastT = t;
+      st.bonusKills = (sv.bonusMobsKilled != null) ? sv.bonusMobsKilled : 0;
+      st.bonusOn = !!sv.bonusMob;
+    } else { st.lastT = t; }
+
+    /* ① 레벨업 3택 카드 — 원본이 innerHTML 을 새로 그린 순간에만 1회 보강 */
+    if (sv.paused === 'draft' && sv.draft && sv.draft.length) {
+      var key = (sv.levelups || 0) + ':' + sv.draft.map(function (c) { return c.kind + (c.wid || c.pid || ''); }).join(',');
+      var wrap = document.getElementById('svDraftCards');
+      var first = wrap && wrap.firstElementChild;
+      if (st.decoKey !== key || (first && first.getAttribute('data-svc') !== '1')) {
+        st.decoKey = key;
+        decorateDraft(sv);
+      }
+    } else { st.decoKey = null; }
+
+    /* ② 보스 등장 경고 띠 */
+    var boss = sv.boss;
+    if (boss) {
+      var bkey = (sv.bossKills || 0) + '|' + (boss.name || '') + '|' + Math.round(boss.maxHp || 0);
+      if (bkey !== st.bossKey) { st.bossKey = bkey; showBossWarn(sv); }
+    } else { st.bossKey = null; }
+    var modalOpen = sv.paused === 'draft' || sv.paused === 'chest' || sv.paused === 'offer';
+    var warn = ensureBossWarn();
+    if (warn) {
+      var keep = warn.classList.contains('on') && !sv.over && !modalOpen && now < st.warnUntil;
+      if (!keep && warn.classList.contains('on')) warn.classList.remove('on');
+    }
+    var layer0 = ensureNotiLayer();
+    if (layer0) layer0.classList.toggle('is-hidden', modalOpen && !sv.over);
+
+    /* ⑤ 알림 뱃지 — 모달·종료 중에는 새로 띄우지 않는다 */
+    if (sv.over) { clearNotis(); hideBossWarn(); return; }
+    var paused = !!sv.paused;
+    if (!paused) {
+      var live = (W.arcade && W.arcade.active === 'survival') ? W.arcade.sv : null;
+      /* 정예 등장/격파 */
+      if (live) trackElites(live, now);
+      /* 돌발 보너스 몹(황금 몹 / 보물 상자 몹) 등장 */
+      var bm = sv.bonusMob;
+      if (bm && !st.bonusOn) {
+        st.bonusOn = true;
+        if (bm.kind === 'chest') addNoti({ tone: 'gold', icon: 'chest_treasure.png', kicker: '보너스', text: '보물 상자 몹 등장!' }, now);
+        else addNoti({ tone: 'gold', icon: 'star_gold.png', kicker: '보너스', text: '황금 몹 등장!' }, now);
+      } else if (!bm) st.bonusOn = false;
+      /* 보너스 획득 (코인 +N) */
+      var bk = sv.bonusMobsKilled || 0;
+      if (st.bonusKills == null) st.bonusKills = bk;
+      if (bk > st.bonusKills && sv.bonusLast) {
+        st.bonusKills = bk;
+        var bl = sv.bonusLast;
+        addNoti({ tone: 'gold', icon: 'coin.png', kicker: '보너스 획득!', text: PICK_LABEL[bl.pick] || '보너스!', value: '+' + (bl.coins || 0) + ' 코인' }, now);
+      } else if (bk > st.bonusKills) st.bonusKills = bk;
+    }
+    /* 보물 상자 카운트다운 뱃지 (상시 유지) */
+    updateChestNoti(sv, now);
+    /* 만료 정리 */
+    expireNotis(now);
+  }
+
+  function install() {
+    if (st.installed) return true;
+    if (!AUI || typeof AUI.renderSurvivalHud !== 'function') return false;
+    var orig = AUI.renderSurvivalHud;
+    AUI.renderSurvivalHud = function (sv) {
+      var r = orig.apply(this, arguments);
+      try { afterRender(sv); } catch (e) {}
+      return r;
+    };
+    st.installed = true;
+    return true;
+  }
+
+  /* ---------------------------------------------------------------- 검증/디버그 훅 */
+  var API = {
+    version: 'v144',
+    WARN_MS: WARN_MS, NOTI_MS: NOTI_MS, NOTI_MAX: NOTI_MAX,
+    WARN_TOP: WARN_TOP, NOTI_TOP: NOTI_TOP, RIBBON_EST_H: RIBBON_EST_H,
+    PASSIVE_CHIPS: PASSIVE_CHIPS,
+    statChips: statChips,
+    evoHint: evoHint,
+    artName: artName,
+    decorateDraft: decorateDraft,
+    afterRender: afterRender,
+    state: st,
+    reset: function () { resetRunState(); st.lastT = -1; },
+    install: install,
+    installed: function () { return st.installed; }
+  };
+  W.V144 = API;
+  try { W.arcadeDebug = W.arcadeDebug || {}; W.arcadeDebug.v144 = API; } catch (e) {}
+
+  if (typeof document !== 'undefined') {
+    if (!install()) {
+      try { window.addEventListener('DOMContentLoaded', function () { install(); }); } catch (e) {}
+    }
+  }
+})(window.CPL);

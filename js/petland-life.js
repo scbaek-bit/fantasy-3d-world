@@ -15,7 +15,8 @@ let _tr = null, _ts = null, _tc = null;
 function thumbRig(){
   if (_tr) return;
   const c = document.createElement('canvas'); c.width = 128; c.height = 128;
-  _tr = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  /* v144: preserveDrawingBuffer:false — readPixels/toDataURL 은 _tr.render 직후 같은 태스크에서 동기 수행 */
+  _tr = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: false });
   _tr.setPixelRatio(1); _tr.setSize(128, 128, false); _tr.outputEncoding = THREE.sRGBEncoding; _tr.toneMapping = THREE.ACESFilmicToneMapping; _tr.toneMappingExposure = 1.15;
   _ts = new THREE.Scene(); if (W.envTex) _ts.environment = W.envTex;
   _ts.add(new THREE.HemisphereLight(0xffffff, 0x9fb8a8, 1.0));
@@ -188,11 +189,11 @@ const SHOP = W.shopUI = { open: false, tab: 'all', sort: 'pop' };
 const SHOP_ART = 'assets/artpack/';
 /* v132: 상점 '장비 강화' 12클래스 = 각 클래스 전설(상위) 장비 아이콘 1:1 (D.equipIcon(id+'_w2')) */
 const SHOP_GEAR_ART = {
-  knight: 'assets/icons/chibi/128/dragon_blade.png?v=143', barbarian: 'assets/icons/chibi/128/halberd.png?v=143', mage: 'assets/icons/chibi/128/phoenix_staff.png?v=143', rogue: 'assets/icons/chibi/128/wind_dagger.png?v=143',
-  ranger: 'assets/icons/chibi/128/thunder_bow.png?v=143', paladin: 'assets/icons/chibi/128/holy_hammer.png?v=143', ninja: 'assets/icons/chibi/128/blowgun.png?v=143', witch: 'assets/icons/chibi/128/star_wand.png?v=143',
-  blackknight: 'assets/icons/chibi/128/frost_spear.png?v=143', vampire: 'assets/icons/chibi/128/dagger.png?v=143', druid: 'assets/icons/chibi/128/crystal_orb.png?v=143', cleric: 'assets/icons/chibi/128/spell_tome.png?v=143'
+  knight: 'assets/icons/chibi/128/dragon_blade.png?v=144', barbarian: 'assets/icons/chibi/128/halberd.png?v=144', mage: 'assets/icons/chibi/128/phoenix_staff.png?v=144', rogue: 'assets/icons/chibi/128/wind_dagger.png?v=144',
+  ranger: 'assets/icons/chibi/128/thunder_bow.png?v=144', paladin: 'assets/icons/chibi/128/holy_hammer.png?v=144', ninja: 'assets/icons/chibi/128/blowgun.png?v=144', witch: 'assets/icons/chibi/128/star_wand.png?v=144',
+  blackknight: 'assets/icons/chibi/128/frost_spear.png?v=144', vampire: 'assets/icons/chibi/128/dagger.png?v=144', druid: 'assets/icons/chibi/128/crystal_orb.png?v=144', cleric: 'assets/icons/chibi/128/spell_tome.png?v=144'
 };
-const SHOP_TICKET_ART = { clsChange: 'assets/icons/chibi/128/ticket_class.png?v=143', nameChange: 'assets/icons/chibi/128/ticket_name.png?v=143' };
+const SHOP_TICKET_ART = { clsChange: 'assets/icons/chibi/128/ticket_class.png?v=144', nameChange: 'assets/icons/chibi/128/ticket_name.png?v=144' };
 const SHOP_FURN_FB = {
   rug: SHOP_ART + 'extras/pillow.webp', chair: SHOP_ART + 'map-props/forest_stall.webp', table: SHOP_ART + 'extras/tea.webp', plant: SHOP_ART + 'map-props/desert_cactus.webp',
   lamp: SHOP_ART + 'map-props/swamp_lantern.webp', burger: SHOP_ART + 'extras/sandwich.webp', shelf: SHOP_ART + 'map-props/forest_stall.webp', counter: SHOP_ART + 'map-props/volcano_smith.webp',
@@ -200,9 +201,9 @@ const SHOP_FURN_FB = {
   cushion: SHOP_ART + 'extras/pillow.webp', stove: SHOP_ART + 'extras/croissant.webp', armchair: SHOP_ART + 'map-props/forest_cottage.webp', gtable: SHOP_ART + 'suika/cake.webp',
   sweet: SHOP_ART + 'suika/teacup.webp', treatstand: SHOP_ART + 'mechanics/cupcake.webp', melonpot: SHOP_ART + 'suika/watermelon_king.webp', molehill: SHOP_ART + 'map-props/swamp_hut.webp'
 };
-const SHOP_DISH_FB = { golden: 'assets/icons/chibi/128/burger_gold.png?v=143', spicy: 'assets/icons/chibi/128/spicy_grill.png?v=143', moon: 'assets/icons/chibi/128/soup_bowl.png?v=143' };
-const SHOP_FB = { furn: SHOP_ART + 'extras/pillow.webp', dish: 'assets/icons/chibi/128/spicy_grill.png?v=143', gear: 'assets/icons/chibi/128/sword.png', ticket: 'assets/icons/chibi/128/ticket_class.png?v=143' };
-function shopFb(kind, id){ return kind === 'gear' ? (D.equipIconSrc ? D.equipIconSrc(id + '_w2') : (D.equipIcon ? ('assets/icons/chibi/128/' + D.equipIcon(id + '_w2') + '.png?v=143') : (SHOP_GEAR_ART[id] || SHOP_FB.gear))) : kind === 'ticket' ? (SHOP_TICKET_ART[id] || SHOP_FB.ticket) : kind === 'furn' ? (SHOP_FURN_FB[id] || SHOP_FB.furn) : kind === 'dish' ? (SHOP_DISH_FB[id] || SHOP_FB.dish) : SHOP_FB.gear; }
+const SHOP_DISH_FB = { golden: 'assets/icons/chibi/128/burger_gold.png?v=144', spicy: 'assets/icons/chibi/128/spicy_grill.png?v=144', moon: 'assets/icons/chibi/128/soup_bowl.png?v=144' };
+const SHOP_FB = { furn: SHOP_ART + 'extras/pillow.webp', dish: 'assets/icons/chibi/128/spicy_grill.png?v=144', gear: 'assets/icons/chibi/128/sword.png', ticket: 'assets/icons/chibi/128/ticket_class.png?v=144' };
+function shopFb(kind, id){ return kind === 'gear' ? (D.equipIconSrc ? D.equipIconSrc(id + '_w2') : (D.equipIcon ? ('assets/icons/chibi/128/' + D.equipIcon(id + '_w2') + '.png?v=144') : (SHOP_GEAR_ART[id] || SHOP_FB.gear))) : kind === 'ticket' ? (SHOP_TICKET_ART[id] || SHOP_FB.ticket) : kind === 'furn' ? (SHOP_FURN_FB[id] || SHOP_FB.furn) : kind === 'dish' ? (SHOP_DISH_FB[id] || SHOP_FB.dish) : SHOP_FB.gear; }
 function thumbHtml(kind, id){
   const fb = shopFb(kind, id);
   /* 무기·변경권은 정적 아이콘 고정(런타임 bake 의존 0) — v133: 음식 3종도 치비 PNG 고정(카페·가방과 같은 화풍), 가구만 실제 3D 썸네일 우선 + 정적 3D 폴백 */
@@ -349,8 +350,9 @@ const CHATTER = D.PET_CHATTER = {
 function pick(a){ return a[(Math.random() * a.length) | 0]; }
 
 const AI = W.cafeAI = { pets: [], skeleton: null, skeletonT: 0, selected: null, edit: false, editSel: null, preview: null, dragged: null, cam: { yaw: 0, pitch: 0.19, dist: 11.6, tx: 0, tz: 0 }, chatterT: 9 };
-W.cafeSelect = function(uid){ AI.selected = uid; W.renderCafePetCard(); return true; };
-W.cafeDeselect = function(){ AI.selected = null; W.renderCafePetCard(); return true; };
+/* v144(#43957): 펫 터치 → 3D 클로즈업 포커스 + 배타 패널(인기 3·메뉴·주문 말풍선 자동 비움) */
+W.cafeSelect = function(uid){ AI.selected = uid; try { if (W.cafe3dFocusEnter) W.cafe3dFocusEnter(uid); } catch (e) {} try { if (W.cafeDiet) W.cafeDiet.note('pet', true); } catch (e) {} W.renderCafePetCard(); return true; };
+W.cafeDeselect = function(){ AI.selected = null; try { if (W.cafe3dFocusExit) W.cafe3dFocusExit(); } catch (e) {} try { if (W.cafeDiet) W.cafeDiet.note('pet', false); } catch (e) {} W.renderCafePetCard(); return true; };
 /* v78(#41782): 일반 모드에서 가구를 탭하면 톡 튀며 이름·레벨 안내 (살아있는 공간 인터랙션) */
 W.cafeTapFurn = function(slot){
   const Cf = W.cafe; const fm = Cf && Cf.furnMeshes && Cf.furnMeshes.find(f => f.slot === slot); if (!fm) return null;
@@ -551,7 +553,7 @@ W.cafeInteract = function(uid, act){
   return res;
 };
 /* ---------------- 카페 미니 작업: 툴바 · 카메라 · 가구 편집 · 레이캐스트 ---------------- */
-W.cafeEditEnter = function(){ AI.edit = true; AI.editSel = null; document.body.classList.add('cafe-editing'); const bar = $('#cafeEditBar'); if (bar) bar.classList.add('on'); };
+W.cafeEditEnter = function(){ try { if (W.cafeDiet) W.cafeDiet.close(); } catch (e) {} AI.edit = true; AI.editSel = null; document.body.classList.add('cafe-editing'); const bar = $('#cafeEditBar'); if (bar) bar.classList.add('on'); };
 W.cafeEditExit = function(){ AI.edit = false; AI.editSel = null; document.body.classList.remove('cafe-editing'); const bar = $('#cafeEditBar'); if (bar) bar.classList.remove('on'); if (AI.preview) { AI.preview.visible = false; } };
 W.cafeEditRotate = function(){
   const g = D.game; const s = AI.editSel; if (!s) { UI.toast('먼저 배치된 가구를 탭해 선택하세요.', 'warn'); return false; }
@@ -711,9 +713,9 @@ const CT3_SPD_MUL = 1.12;       // 이동 +12%
 const CT3_CD_MUL = 0.9;         // 쿨타임 -10%
 const TOP3 = W.cafeTop3 = { open: false, atkOn: false, spdOn: false, html: '' };
 const CT3_ART = {
-  atk: 'assets/icons/chibi/128/burger_gold.png?v=143',
-  spd: 'assets/icons/chibi/128/soup_bowl.png?v=143',
-  candy: 'assets/icons/chibi/128/evo_candy.png?v=143'
+  atk: 'assets/icons/chibi/128/burger_gold.png?v=144',
+  spd: 'assets/icons/chibi/128/soup_bowl.png?v=144',
+  candy: 'assets/icons/chibi/128/evo_candy.png?v=144'
 };
 /* v119: 카드 아이콘 = 실제 게임 3D 음식 썸네일(bakeThumbs 'dish:*') 우선 · 황금버거는 🍔 로 일치 */
 function ct3IconHtml(kind){
@@ -906,7 +908,11 @@ function ct3Mount(){
 }
 W.cafeTop3Mount = ct3Mount;
 W.cafeTop3Toggle = function(open){
-  TOP3.open = (open == null) ? !TOP3.open : !!open;
+  const next = (open == null) ? !TOP3.open : !!open;
+  /* v144(#43953): 배타 패널 — 인기 3 펼치면 펫 독·음식 트레이·주문 말풍선은 닫힘 */
+  if (next) { try { if (W.cafeDiet) W.cafeDiet.set('top3'); } catch (e) {} }
+  TOP3.open = next;
+  try { if (!next && W.cafeDiet && W.cafeDiet.panel === 'top3') W.cafeDiet.note('top3', false); } catch (e) {}
   try { const cf = document.getElementById('cafeUI'); if (cf && cf.classList) cf.classList.toggle('cafe-menu-open', TOP3.open); } catch (e) {}
   TOP3.html = ''; ct3Render();
   return TOP3.open;
@@ -959,6 +965,8 @@ function cookLoop(){
 }
 function cookOpen(target){
   if (COOK.open) return { ok: false, reason: 'busy' };
+  /* v144(#43953): 요리 미니게임 시작 → 인기 3·전체 메뉴·음식 트레이·펫 독 자동 접힘 (한 번에 패널 1개) */
+  try { if (W.cafeDiet) W.cafeDiet.set('cook'); } catch (e) {}
   COOK.open = true; COOK.target = target; COOK.grade = ''; COOK.resolved = false;
   COOK.t0 = cookNow(); COOK.pos = 0;
   try { if (COOK.closeTimer) { clearTimeout(COOK.closeTimer); COOK.closeTimer = 0; } } catch (e) {}
@@ -992,6 +1000,8 @@ function cookResolve(grade, timeout){
   const label = grade === 'perfect' ? '완벽! ✨' : grade === 'good' ? '좋아!' : '살짝 탐…';
   if (el) el.classList.add('done', grade);
   if (res) res.textContent = label + (timeout ? ' (시간 초과)' : '');
+  /* v144(#43953): 요리 성공(완벽!) → 황금 스파크 파티클 + 팝 스케일 */
+  if (grade === 'perfect' && el) { try { cckSparks(el); } catch (e) {} }
   try { if (grade === 'perfect') { Sfx().jingleWin && Sfx().jingleWin(); try { UI.evoFlash && UI.evoFlash(); } catch (er) {} } else if (grade === 'good') { Sfx().harvest && Sfx().harvest(); } else { Sfx().fail && Sfx().fail(); } } catch (e) {}
   let out = null;
   try { out = cookApply(COOK.target, grade); } catch (e) { try { console.warn && console.warn('cookApply', e); } catch (er) {} }
@@ -999,9 +1009,25 @@ function cookResolve(grade, timeout){
     COOK.closeTimer = setTimeout(function(){
       COOK.open = false; COOK.resolved = false; COOK.closeTimer = 0;
       const e2 = document.getElementById('cafeCook'); if (e2) e2.classList.remove('on', 'done', 'perfect', 'good', 'miss');
+      try { if (W.cafeDiet && W.cafeDiet.panel === 'cook') W.cafeDiet.note('cook', false); } catch (e) {}
     }, grade === 'perfect' ? 1100 : 900);
   } catch (e) {}
   return { ok: true, grade: grade, timeout: !!timeout, result: out };
+}
+/* v144: '완벽!' 황금 스파크 DOM 파티클 (순수 CSS 키프레임 — 이미지 0) */
+function cckSparks(el){
+  try {
+    const box = el.querySelector('.cck-res') || el;
+    for (let i = 0; i < 12; i++) {
+      const s = document.createElement('i'); s.className = 'cck-spark';
+      s.style.setProperty('--dx', ((Math.random() * 2 - 1) * 96).toFixed(1) + 'px');
+      s.style.setProperty('--dy', (-30 - Math.random() * 52).toFixed(1) + 'px');
+      s.style.setProperty('--r', (Math.random() * 360 | 0) + 'deg');
+      s.style.animationDelay = (i * 16) + 'ms';
+      box.appendChild(s);
+      setTimeout(function () { try { s.remove(); } catch (e) {} }, 760 + i * 20);
+    }
+  } catch (e) {}
 }
 function cookApply(target, grade){
   const g = D.game || {};
@@ -1017,9 +1043,10 @@ function cookApply(target, grade){
       try { D.save(); } catch (e) {}
       try { UI.refreshHud && UI.refreshHud(); } catch (e) {}
       const nm = dish === 'golden' ? '황금버거' : dish === 'moon' ? '달빛 수프' : '매운 구이';
-      const eff = (target.kind === 'atk' ? '공격 +20%' : '이동 +12% · 쿨 −10%') + ' · ' + ct3Fmt(W.cafeBuffLeft(target.kind));
+      /* v144(#43953): 카페 토스트 = 상단 1줄 칩 → 문구를 짧게 압축 */
+      const eff = (target.kind === 'atk' ? '공격 +20% ' : '이동 +12% ') + ct3Fmt(W.cafeBuffLeft(target.kind));
       const res = grade === 'perfect' ? '완벽! ✨ ' : grade === 'good' ? '좋아! ' : '살짝 탐… ';
-      UI.toast(res + nm + ' — ' + eff + (grade === 'miss' ? ' (기본 절반)' : '') + ' · 팁 +' + tip, grade === 'miss' ? 'warn' : 'good');
+      UI.toast(res + nm + ' ' + eff + ' · 팁 +' + tip + (grade === 'miss' ? ' (절반)' : ''), grade === 'miss' ? 'warn' : 'good');
     }
     TOP3.html = ''; ct3Render();
     return r;
@@ -1035,9 +1062,9 @@ function cookApply(target, grade){
     try { D.save(); } catch (e) {}
     try { Sfx().coin && Sfx().coin(); } catch (e) {}
     try { UI.refreshHud && UI.refreshHud(); } catch (e) {}
-    const msg = grade === 'perfect' ? '완벽! ✨ 진화 사탕 +1 · 게이지 +50% 보너스' + (bonus ? ' · 추가 진화 사탕 +1!' : '')
+    const msg = grade === 'perfect' ? '완벽! ✨ 진화 사탕 +1 · 게이지 +50%' + (bonus ? ' · 추가 +1!' : '')
       : grade === 'good' ? '좋아! 진화 사탕 +1'
-      : '살짝 탐… 게이지 +50%만 적립 (팁 ' + CT3_CANDY_COST + ' 소모)';
+      : '살짝 탐… 게이지 +50% (팁 ' + CT3_CANDY_COST + ' 소모)';
     UI.toast(msg + ' · 보유 ' + g.treats, grade === 'miss' ? 'warn' : 'good');
     TOP3.html = ''; ct3Render();
     return { ok: true, treats: g.treats, coins: g.coins, gauge: g.candyGauge || 0, grade: grade, bonus: bonus };
@@ -1079,7 +1106,7 @@ function cookApply(target, grade){
       } else if (grade !== 'perfect') { COOK.vipCombo = 0; }
       if (!COOK.comboShown) {
         const res = grade === 'perfect' ? '완벽! ✨ ' : grade === 'good' ? '좋아! ' : '살짝 탐… ';
-        UI.toast(res + target.name + ' 대접' + (r.done ? ' 완료!' : ' ' + r.served + '/' + r.need) + ' · 팁 +' + delta + ' 코인', grade === 'miss' ? 'warn' : 'good');
+        UI.toast(res + target.name + ' 대접' + (r.done ? ' 완료!' : ' ' + r.served + '/' + r.need) + ' · 팁 +' + delta, grade === 'miss' ? 'warn' : 'good');
       }
       COOK.comboShown = false;
     }
@@ -1189,9 +1216,9 @@ W.bindLife = function(){
     if (t.closest('#cafeCook')) { W.cafeCookTap(); return; }
     if (t.closest('#cafeTop3More')) { W.cafeTop3Toggle(); return; }
     const ct3 = t.closest('[data-top3]'); if (ct3) { W.cafeTop3Act(ct3.getAttribute('data-top3')); return; }
-    if (t.closest('#cafeShopBtn')) { try { Sfx().click && Sfx().click(); } catch (er) {} W.openShop('all'); return; }
-    if (t.closest('#cafeEditBtn')) { if (AI.edit) { W.cafeEditExit(); } else { W.cafeEditEnter(); UI.toast('꾸미기 모드 · 가구를 탭해 선택하고 드래그해 옮기세요!', 'good'); } return; }
-    if (t.closest('#cafeFoodBtn')) { const b = $('.cafe-bottom'); if (b) b.classList.toggle('open'); return; }
+    if (t.closest('#cafeShopBtn')) { try { if (W.cafeDiet) W.cafeDiet.close(); } catch (er) {} try { Sfx().click && Sfx().click(); } catch (er) {} W.openShop('all'); return; }
+    if (t.closest('#cafeEditBtn')) { if (AI.edit) { W.cafeEditExit(); } else { W.cafeEditEnter(); UI.toast('꾸미기 모드 · 가구를 탭해 옮기세요!', 'good'); } return; }
+    if (t.closest('#cafeFoodBtn')) { const b = $('.cafe-bottom'); if (b) { const willOpen = !b.classList.contains('open'); if (willOpen) { try { if (W.cafeDiet) W.cafeDiet.set('food'); } catch (er) {} b.classList.add('open'); } else { b.classList.remove('open'); try { if (W.cafeDiet) W.cafeDiet.note('food', false); } catch (er) {} } } return; }
     if (t.closest('#cafeRotBtn')) { W.cafeEditRotate(); return; }
     if (t.closest('#cafeStoreBtn')) { W.cafeEditStore(); return; }
     if (t.closest('#cafeEditDone')) { W.cafeEditExit(); return; }

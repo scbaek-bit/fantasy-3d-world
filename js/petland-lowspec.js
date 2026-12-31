@@ -10,9 +10,11 @@
       · <25fps 가 5초 연속 이어지는 '진짜 저사양'일 때만 단계적 하향: 1.0 → 0.90 → 0.85 (그 아래 없음)
       · ≥56fps 6초 연속 → 1단계 상향(등급 최대까지 복귀) · 실제 값이 바뀔 때만 renderer.setPixelRatio 호출
       · ★ v126 DPR 사다리 [0.85, 0.90, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5]
-        - high(수동 고정·고사양 자동): min(devicePixelRatio || 2, 2.5) 즉시 적용 · 수동 고정 시 DRS 정지
-        - mid(수동·중급 자동): min(devicePixelRatio || 1.5, 1.75) — 선명도 대폭 개선 + 발열 억제
+        - v144 모바일 60fps 상한: high = 모바일 1.75 / 데스크톱 2.0 · mid = 1.5 (모바일·데스크톱 공통)
+        - high(수동 고정·고사양 자동): min(devicePixelRatio, 모바일 1.75 · 데스크톱 2.0) 즉시 적용 · 수동 고정 시 DRS 정지
+        - mid(수동·중급 자동): min(devicePixelRatio || 1.5, 1.5) — 모바일 필레이트·발열 억제
         - low / ultra: 기존 1.0 하한 유지(프리셋은 1.0, 0.85 는 자동 DRS 의 <25fps 5초 비상 단계에서만)
+        - v144 모바일 그림자 스로틀: shadowMap.autoUpdate=false + 10Hz needsUpdate(씬 전환·dirty 시 즉시) — 매 프레임 shadow pass 제거
       · W.setQuality('auto'|'low'|'mid'|'high'|'ultra', 별칭 'medium') 완전 호환
       · 수동 고정(low/mid/high/ultra) 시 DRS 자동 정지 — setGraphics 수동 제어 100% 유지
       · ★ v126 high 텍스처 선명도: renderer.capabilities.getMaxAnisotropy() 확인 → W.tex·W.shadowTex 의 anisotropy = Math.min(8, max) 1회 적용(헬퍼, 실패해도 무해)
@@ -21,13 +23,13 @@
       · disposeObject(obj): geometry / material / 각종 map / ShaderMaterial uniforms / SkinnedMesh boneTexture 안전 재귀 해제
       · 힙 압박(performance.memory) 은 1.0 위에서만(1.25·1.5 → 1.0) 1단계 하향 — 선명 하한 아래로 내리지 않음 · 매 프레임 경로 할당 0(고정 Float64Array 링 버퍼)
    4) 진단: window.CPL_LOWSPEC.status() → { tier, dpr, minDpr, avgFps, shadowOn, particleScale, reason, ... }
-   통합(1줄): <script src="js/petland-lowspec.js?v=143"></script> 를 petland-world.js <script> 바로 다음에 추가 */
+   통합(1줄): <script src="js/petland-lowspec.js?v=144"></script> 를 petland-world.js <script> 바로 다음에 추가 */
 window.CPL = window.CPL || {};
 (function (D) {
 'use strict';
 if (window.CPL_LOWSPEC && window.CPL_LOWSPEC.ready) return; /* 중복 로드 가드(이중 래핑 방지) */
 
-var VERSION = 'v126-lowspec-high-sharp-1';
+var VERSION = 'v144-lowspec-mobile-60fps-1';
 var W = D.W;
 
 /* ---------- 상수 (테스트/튜닝용으로 _internals 에도 노출) ---------- */
@@ -38,10 +40,14 @@ var W = D.W;
 var DPR_STEPS = [0.85, 0.90, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5];  /* DRS 사다리(오름차순 인덱스 0..7) */
 var CRISP_IDX = 2;                                             /* index 2 = DPR 1.0 — 실기기 선명 하한 */
 var DPR_MIN_CRISP = DPR_STEPS[CRISP_IDX];
-var DPR_MAX_HIGH = 2.5;                                        /* v126: '높음' 상한 — min(devicePixelRatio || 2, 2.5) */
-var DPR_MAX_MID = 1.75;                                        /* v126: '중간' 상한 — min(devicePixelRatio || 1.5, 1.75) */
-var TIER_BASE_IDX = { ultra: 2, low: 2, mid: 5, high: 7 };     /* 등급별 시작 DPR 단계 — ultra·low 1.0 · mid 1.75 · high 2.5 */
-var TIER_MAX_IDX  = { ultra: 2, low: 2, mid: 5, high: 7 };     /* 등급별 상향 상한(ultra·low 최대 1.0) */
+var DPR_MAX_HIGH_MOBILE = 1.75;                                /* v144: 모바일 '높음' 상한 — TBDR(Adreno/Mali) 필레이트·발열 절감 */
+var DPR_MAX_HIGH_DESKTOP = 2.0;                                /* v144: 데스크톱 '높음' 상한 — 2.5 → 2.0 */
+var DPR_MAX_HIGH = DPR_MAX_HIGH_DESKTOP;                       /* v144: 현재 기기의 '높음' 상한 (syncDprCaps 가 모바일 1.75 / 데스크톱 2.0 로 갱신) */
+var DPR_MAX_MID = 1.5;                                         /* v144: '중간' 상한 — 1.75 → 1.5 (모바일 60fps 우선) */
+var TIER_BASE_IDX = { ultra: 2, low: 2, mid: 4, high: 6 };     /* v144: 등급별 시작 DPR — ultra·low 1.0 · mid 1.5 · high 데스크톱 2.0 (모바일 1.75 는 syncDprCaps) */
+var TIER_MAX_IDX  = { ultra: 2, low: 2, mid: 4, high: 6 };     /* v144: 등급별 상향 상한(초기값, syncDprCaps 가 기기별로 갱신) */
+/* v144: 모바일 그림자 스로틀 설정 — 매 프레임 shadow pass 를 막고 mobileMs 주기로만 갱신 */
+var SHADOW_THROTTLE = { enabled: true, mobileMs: 100 };
 var TIER_VIEW     = { ultra: 0.6, low: 0.8, mid: 1, high: 1 };  /* 안개·카메라 far 배율(원경 컬링) */
 var TIER_DECO     = { ultra: 0.5, low: 0.75, mid: 1, high: 1 }; /* 2D 캔버스 효과·장식 밀도 배율 */
 var ULTRA_PRESET  = { dpr: 1.0, shadow: false, shadowSize: 256, particle: 0.4 }; /* v114: DPR 1.0 선명 하한 */
@@ -216,6 +222,50 @@ function computeTargetPr() {
 }
 function currentPr() {
   try { var r = W.renderer; return (r && typeof r.getPixelRatio === 'function') ? (+r.getPixelRatio() || 0) : 0; } catch (e) { return 0; }
+}
+/* v144: DPR 값 → 사다리 인덱스(같거나 큰 첫 단계) */
+function dprIdxOf(v) {
+  for (var i = 0; i < DPR_STEPS.length; i++) { if (DPR_STEPS[i] >= v - 1e-6) return i; }
+  return DPR_STEPS.length - 1;
+}
+/* v144: 모바일 기기 여부 — 하드웨어 감지 결과 우선, 없으면 petland-world 의 W.isMobile */
+function isMobileDevice() {
+  if (S.hw && typeof S.hw.mobile === 'boolean') return S.hw.mobile;
+  return !!(W && W.isMobile);
+}
+/* v144: 기기별 DPR 상한 표를 갱신 — 모바일 high 1.75(idx 5) · 데스크톱 high 2.0(idx 6) · mid 1.5(idx 4) */
+function syncDprCaps() {
+  var mobile = isMobileDevice();
+  DPR_MAX_HIGH = mobile ? DPR_MAX_HIGH_MOBILE : DPR_MAX_HIGH_DESKTOP;
+  DPR_MAX_MID = 1.5;
+  var hIdx = dprIdxOf(DPR_MAX_HIGH), mIdx = dprIdxOf(DPR_MAX_MID);
+  TIER_BASE_IDX.high = hIdx; TIER_MAX_IDX.high = hIdx;
+  TIER_BASE_IDX.mid = mIdx; TIER_MAX_IDX.mid = mIdx;
+  return { mobile: mobile, highIdx: hIdx, midIdx: mIdx, dprMaxHigh: DPR_MAX_HIGH, dprMaxMid: DPR_MAX_MID };
+}
+/* v144: 모바일 그림자 스로틀 — renderer.shadowMap.autoUpdate=false + 10Hz needsUpdate
+   (씬 전환 첫 프레임 · W._shadowDirty 시 즉시 갱신, 데스크톱은 기존 매 프레임 유지) */
+var shadowState = { lastScene: null, lastUpdateAt: 0, applied: false, updates: 0, skipped: 0 };
+function shadowThrottle(r, scene, now) {
+  try {
+    if (!SHADOW_THROTTLE.enabled) return;
+    var sm = r && r.shadowMap; if (!sm || !sm.enabled) return;
+    if (!isMobileDevice()) {
+      if (shadowState.applied && sm.autoUpdate === false) { sm.autoUpdate = true; shadowState.applied = false; }
+      return;
+    }
+    if (sm.autoUpdate !== false) sm.autoUpdate = false;
+    shadowState.applied = true;
+    var force = (scene !== shadowState.lastScene) || (W && W._shadowDirty);
+    if (force || (now - shadowState.lastUpdateAt) >= SHADOW_THROTTLE.mobileMs) {
+      sm.needsUpdate = true;
+      shadowState.lastUpdateAt = now;
+      shadowState.updates++;
+      if (scene !== shadowState.lastScene) shadowState.lastScene = scene;
+    } else {
+      shadowState.skipped++;
+    }
+  } catch (e) {}
 }
 /* 실제 값이 달라질 때만 setPixelRatio 호출(불필요한 리사이즈·프레임 드랍 방지) */
 function applyDpr() {
@@ -467,6 +517,7 @@ function lowRender(r, scene, camera, orig) {
     enforceGuards();
     if (scene) applyViewBudget(scene, camera);
     memoryGuard(now);
+    shadowThrottle(r, scene, now);
     pushFrame(now);
   } catch (e) { /* 최적화 모듈 오류가 렌더를 멈추면 안 됨 */ }
   return orig.call(r, scene, camera);
@@ -499,6 +550,7 @@ function setQuality(q) {
 
   S.mode = mode;
   S.tier = tier;
+  syncDprCaps();
   S.stepIdx = (TIER_BASE_IDX[tier] != null) ? TIER_BASE_IDX[tier] : CRISP_IDX;
   S.drsActive = (mode === 'auto');
   S.lastChangeAt = -1e9;
@@ -615,6 +667,10 @@ function status() {
     minDpr: DPR_MIN_CRISP,
     crispFloor: DPR_MIN_CRISP,
     maxDpr: (TIER_MAX_IDX[S.tier] != null) ? DPR_STEPS[TIER_MAX_IDX[S.tier]] : DPR_STEPS[S.stepIdx],
+    dprMaxHigh: DPR_MAX_HIGH,
+    dprMaxMid: DPR_MAX_MID,
+    mobile: isMobileDevice(),
+    shadowThrottle: { applied: !!shadowState.applied, intervalMs: SHADOW_THROTTLE.mobileMs, updates: shadowState.updates, skipped: shadowState.skipped },
     anisoApplied: !!S.anisoApplied,
     anisoTarget: S.anisoTarget,
     anisoCount: S.anisoCount,
@@ -641,6 +697,7 @@ function refreshHardware() {
   S.hw = detectHardware(collectEnv());
   S.hwReason = S.hw.reason;
   composeReason();
+  syncDprCaps();
   return S.hw;
 }
 
@@ -653,7 +710,10 @@ var API = {
   setQuality: function (q) { return (W && typeof W.setQuality === 'function') ? W.setQuality(q) : null; },
   _internals: {
     TUNE: TUNE, DPR_STEPS: DPR_STEPS, DPR_MIN_CRISP: DPR_MIN_CRISP, CRISP_IDX: CRISP_IDX,
-    DPR_MAX_HIGH: DPR_MAX_HIGH, DPR_MAX_MID: DPR_MAX_MID,
+    get DPR_MAX_HIGH() { return DPR_MAX_HIGH; }, get DPR_MAX_MID() { return DPR_MAX_MID; },
+    DPR_MAX_HIGH_MOBILE: DPR_MAX_HIGH_MOBILE, DPR_MAX_HIGH_DESKTOP: DPR_MAX_HIGH_DESKTOP,
+    SHADOW_THROTTLE: SHADOW_THROTTLE, shadowState: shadowState,
+    dprIdxOf: dprIdxOf, isMobileDevice: isMobileDevice, syncDprCaps: syncDprCaps, shadowThrottle: shadowThrottle,
     TIER_BASE_IDX: TIER_BASE_IDX, TIER_MAX_IDX: TIER_MAX_IDX,
     TIER_VIEW: TIER_VIEW, TIER_DECO: TIER_DECO, ULTRA_PRESET: ULTRA_PRESET, GPU_LOW_RE: GPU_LOW_RE,
     detectHardware: detectHardware, collectEnv: collectEnv, state: S, normMode: normMode,
@@ -674,6 +734,7 @@ function init() {
 
   S.hw = detectHardware(collectEnv());
   S.hwReason = S.hw.reason;
+  syncDprCaps();
   S.hidden = !!(typeof document !== 'undefined' && document.hidden);
 
   /* 원본 setQuality 저장 후 래핑 */

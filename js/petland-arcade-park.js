@@ -1,4 +1,6 @@
-/* 🎪 팡팡 펫 월드 (PANGPANG PET WORLD) v11.4 — 오락실 파크 (window.CPL_PARK)
+/* 🎪 팡팡 펫 월드 (PANGPANG PET WORLD) v14.4 — 오락실 파크 (window.CPL_PARK)
+   · v144: 5×3 슬림 보드(1화면 고정 수납) + CSS 3D 정육면체 주사위 던지기 + 입체 캡슐 머신 3단계 개봉
+   · 스타일은 style-v144-park.css (index.html 링크) — JS 인라인 CSS 주입 없음
    ---------------------------------------------------------------------------------------
    주사위 12칸 순환 보드 + 오락실 캡슐 뽑기(가챠) 미니 허브 — 기존 파일(index.html · CSS · JS) 무접촉.
    · 저장: localStorage 'cpl-arcade-park-v1' 전용 키 (깨진 데이터 자동 복구 · 모든 DOM/API 부재 시 예외 0)
@@ -31,7 +33,7 @@
         플랫 × · 터치 44px+ · tabular-nums · 세로 선/갈색 네모 박스 0 · 3D 컬러 아이콘만 사용
 
    【index.html 1줄 통합】 (petland-haptics.js 다음 줄)
-     <script src="js/petland-arcade-park.js?v=143"></script>
+     <script src="js/petland-arcade-park.js?v=144"></script>
 
    【호출 예시】
      오락실 파크 열기      → CPL_PARK.open('dice')  ·  CPL_PARK.open('gacha')  ·  CPL_PARK.close()
@@ -42,7 +44,7 @@
 if (!root) return;
 if (root.CPL_PARK && root.CPL_PARK.__installed) return; /* 중복 로드 멱등 */
 
-var VERSION = '114';
+var VERSION = '144';
 var SCHEMA = 1;
 var STORE_KEY = 'cpl-arcade-park-v1';
 var TZ_MS = 9 * 3600 * 1000;
@@ -65,23 +67,24 @@ var LOG_MAX = 10;
 
 /* ---- 3D 컬러 아이콘 (단색 선 SVG 0 · 전부 기존 게임 에셋) ---- */
 var ASSET = {
-  coin:        'assets/icons/chibi/128/coin.png?v=143',
-  snack:       'assets/icons/chibi/128/snack.png?v=143',
-  potion:      'assets/icons/chibi/128/potion.png?v=143',
+  coin:        'assets/icons/chibi/128/coin.png?v=144',
+  snack:       'assets/icons/chibi/128/snack.png?v=144',
+  potion:      'assets/icons/chibi/128/potion.png?v=144',
   arrowLeft:   'assets/artpack/mechanics/arrow_left.webp',
   arcade:      'assets/ui/unified/u-arcade-cabinet.webp',
   clover:      'assets/artpack/extras/clover.webp',
   reverse:     'assets/artpack/boosters-b/reverse.webp',
-  ticket:      'assets/icons/chibi/128/gacha_ticket.png?v=143',
+  ticket:      'assets/icons/chibi/128/gacha_ticket.png?v=144',
   chance:      'assets/artpack/boosters-a/wild_cube.webp',
   bomb:        'assets/artpack/mechanics/bomb_skull.webp',
-  shield:      'assets/icons/chibi/128/barrier_shield.png?v=143',
+  shield:      'assets/icons/chibi/128/barrier_shield.png?v=144',
   crown:       'assets/artpack/extras/crown.webp',
-  candy:       'assets/icons/chibi/128/evo_candy.png?v=143',
-  evoGold:     'assets/icons/chibi/128/gold_candy.png?v=143',
+  candy:       'assets/icons/chibi/128/evo_candy.png?v=144',
+  evoGold:     'assets/icons/chibi/128/gold_candy.png?v=144',
   double:      'assets/artpack/boosters-a/double_point.webp',
-  egg:         'assets/icons/chibi/128/egg.png?v=143',
-  arcadeTicket:'assets/icons/chibi/128/arcade_ticket.png?v=143',
+  dice:        'assets/icons/chibi/128/dice_park.png?v=144',
+  egg:         'assets/icons/chibi/128/egg.png?v=144',
+  arcadeTicket:'assets/icons/chibi/128/arcade_ticket.png?v=144',
   propCottage: 'assets/artpack/map-props/forest_cottage.webp',
   propStall:   'assets/artpack/map-props/forest_stall.webp',
   propShrine:  'assets/artpack/map-props/forest_shrine.webp',
@@ -108,30 +111,40 @@ var TILES = [
   { no: 5,  id: 'charm',     kind: 'reward',  name: '수호 부적',      sub: '부적 +1',                     icon: ASSET.clover,   grant: { charms: 1 } },
   { no: 6,  id: 'trapSlide', kind: 'trap',    name: '미끄럼틀 -3칸!', sub: '함정 · 방패로 막아요',         icon: ASSET.reverse,  trap: { back: 3 } },
   { no: 7,  id: 'ticket',    kind: 'reward',  name: '황금 뽑기 티켓', sub: '뽑기 티켓 +1',                 icon: ASSET.ticket,   grant: { tickets: 1 } },
-  { no: 8,  id: 'goldDice',  kind: 'item',    name: '황금 주사위',    sub: '원하는 1~6 눈 지정!',          icon: '', cssDie: true,   grant: { goldenDice: 1 } },
+  { no: 8,  id: 'goldDice',  kind: 'item',    name: '황금 주사위',    sub: '원하는 1~6 눈 지정!',          icon: ASSET.dice, gold: true, grant: { goldenDice: 1 } },
   { no: 9,  id: 'chance',    kind: 'chance',  name: '찬스!',          sub: '무슨 보상이 나올까?',          icon: ASSET.chance },
   { no: 10, id: 'trapCoin',  kind: 'trap',    name: '코인 떨구기!',    sub: '동전 줍기 / 떨구기 · 방패로 방어', icon: ASSET.bomb,   trap: { coins: 40, lucky: 25 } },
   { no: 11, id: 'shield',    kind: 'item',    name: '함정 방패',      sub: '함정 1회 자동 방어',           icon: ASSET.shield,   grant: { shields: 1 } },
   { no: 12, id: 'jackpot',   kind: 'jackpot', name: '대박 잭팟!',     sub: '코인 +500 · 티켓 +1 · 사탕 +2', icon: ASSET.crown,   grant: { coins: 500, tickets: 1, treats: 2 } }
 ];
 
-/* ---- 12개 노드 좌표 (viewBox 340 × 392) — 4×4 고리 모양 순환 ---- */
+/* ---- 12개 노드 좌표 (viewBox 340 × 250) — 5×3 슬림 링 순환 (1화면 고정 수납 · 43933) ----
+   1~5 바닥 줄(왼→오) · 6 오른쪽 가운데 · 7~11 위 줄(오→왼) · 12 왼쪽 가운데 · 코너 4칸 = 랜드마크 타일 */
 var NODE_POS = [
-  { x: 44,  y: 316 }, { x: 128, y: 316 }, { x: 212, y: 316 }, { x: 296, y: 316 },
-  { x: 296, y: 236 }, { x: 296, y: 156 }, { x: 296, y: 76  }, { x: 212, y: 76  },
-  { x: 128, y: 76  }, { x: 44,  y: 76  }, { x: 44,  y: 156 }, { x: 44,  y: 236 }
+  { x: 44,  y: 191 }, { x: 107, y: 191 }, { x: 170, y: 191 }, { x: 233, y: 191 }, { x: 296, y: 191 },
+  { x: 296, y: 125 },
+  { x: 296, y: 59  }, { x: 233, y: 59  }, { x: 170, y: 59  }, { x: 107, y: 59  }, { x: 44,  y: 59  },
+  { x: 44,  y: 125 }
 ];
-var VB_W = 340, VB_H = 392;
+var CORNERS = { 0: 1, 4: 1, 6: 1, 10: 1 };   /* 1·5·7·11 코너 랜드마크 */
+var VB_W = 340, VB_H = 250;
+/* 3D 정육면체 (f1 앞·f6 뒤·f3 오른쪽·f4 왼쪽·f5 위·f2 아래) — 결과 눈을 앞으로 보여 주는 최종 회전각(deg) */
+var CUBE_FINAL = { 1: [0, 0], 2: [90, 0], 3: [0, -90], 4: [0, 90], 5: [-90, 0], 6: [0, 180] };
+var CUBE_TILT = [-12, 16];   /* 정지·안착 시 살짝 기울여 입체감 (앞면은 그대로 읽힘) */
+function cubeRestTransform(v) {
+  var f = CUBE_FINAL[v] || CUBE_FINAL[1];
+  return 'rotateX(' + (f[0] + CUBE_TILT[0]) + 'deg) rotateY(' + (f[1] + CUBE_TILT[1]) + 'deg)';
+}
 
 /* ---- 찬스! 확률 테이블 (가중치 · 합 102) ---- */
 var CHANCE_TABLE = [
   { id: 'coin',     w: 20, label: '황금 코인 자루!',     icon: ASSET.coin,   grant: { coins: 150 } },
   { id: 'double',   w: 14, label: '다음 칸 2배 카드!',   icon: ASSET.double, grant: { doubleCards: 1 } },
   { id: 'snack',    w: 14, label: '간식 보따리!',        icon: ASSET.snack,  grant: { snacks: 3, potions: 1 } },
-  { id: 'dice',     w: 12, label: '주사위 선물!',        icon: '', cssDie: true, grant: { dice: 2 } },
+  { id: 'dice',     w: 12, label: '주사위 선물!',        icon: ASSET.dice, grant: { dice: 2 } },
   { id: 'ticket',   w: 12, label: '뽑기 티켓 발견!',     icon: ASSET.ticket, grant: { tickets: 1 } },
   { id: 'charm',    w: 10, label: '행운의 부적!',        icon: ASSET.clover, grant: { charms: 1 } },
-  { id: 'goldDice', w: 8,  label: '황금 주사위 획득!',   icon: '', cssDie: true, gold: true, grant: { goldenDice: 1 } },
+  { id: 'goldDice', w: 8,  label: '황금 주사위 획득!',   icon: ASSET.dice, gold: true, grant: { goldenDice: 1 } },
   { id: 'treats',   w: 8,  label: '진화 사탕 주머니!',   icon: ASSET.candy,  grant: { treats: 2 } },
   { id: 'evoGold',  w: 4,  label: '대박! 황금 진화 사탕!', icon: ASSET.evoGold, grant: { evoGold: 1 } }
 ];
@@ -775,6 +788,8 @@ var gachaAnimColor = CAP_COLORS[0];
 var gachaOpenState = false;
 var gachaAnnounced = false;
 var lastDieFace = 5;
+var lastDieGold = false;
+var gachaPhase = null;   /* 'shuffle' | 'out' | 'open' */
 
 function addTimer(fn, ms) {
   var id = root.setTimeout(function () { try { fn(); } catch (e) {} }, ms);
@@ -794,190 +809,8 @@ function prefersReduced() {
 }
 function canAnimate() { return !!(doc && root.requestAnimationFrame && !prefersReduced()); }
 
-/* ================================================================ 7) 상용 동화풍 1톤 UI CSS (prefix pk-) */
-var CSS = [
-  '#cplArcadePark.pk-ov{position:fixed;inset:0;z-index:410;margin:0;padding:0;background:rgba(18,26,24,.58);display:flex;align-items:flex-end;justify-content:center;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;text-shadow:none;}',
-  '#cplArcadePark .pk-sheet{width:100%;max-width:460px;max-height:94vh;max-height:94dvh;margin:0;background:#FAF8F4;color:#1F2933;border:0;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;text-shadow:none;font-family:inherit;font-size:14px;line-height:1.35;text-align:left;}',
-  '#cplArcadePark .pk-sheet *,#cplArcadePark .pk-sheet *::before,#cplArcadePark .pk-sheet *::after{box-sizing:border-box;border:0;text-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;}',
-  '#cplArcadePark button{font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;appearance:none;-webkit-appearance:none;background:transparent;color:inherit;margin:0;padding:0;border:0;text-shadow:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;-webkit-tap-highlight-color:transparent;}',
-  '#cplArcadePark button:focus-visible{outline:2px solid #1E5B52;outline-offset:2px;}',
-  '#cplArcadePark img{max-width:100%;}',
-  /* 헤더 · 탭 */
-  '#cplArcadePark .pk-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 16px 8px;background:#FAF8F4;flex-shrink:0;}',
-  '#cplArcadePark .pk-titlewrap{min-width:0;display:flex;flex-direction:column;}',
-  '#cplArcadePark .pk-title{margin:0;font-size:19px;line-height:1.2;font-weight:800;color:#1F2933;letter-spacing:-.01em;white-space:nowrap;}',
-  '#cplArcadePark .pk-sub{margin:4px 0 0;font-size:12px;line-height:1.3;color:#6E787C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
-  '#cplArcadePark .pk-x{min-width:44px;min-height:44px;width:44px;height:44px;border-radius:12px;background:transparent;color:#1F2933;font-size:26px;line-height:1;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}',
-  '#cplArcadePark .pk-x:active{background:#F3EFE8;}',
-  '#cplArcadePark .pk-tabs{display:flex;gap:6px;margin:0 16px 8px;padding:4px;background:#F3EFE8;border-radius:14px;flex-shrink:0;}',
-  '#cplArcadePark .pk-tab{flex:1;min-height:44px;border-radius:11px;background:transparent;color:#6E787C;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;}',
-  '#cplArcadePark .pk-tab.is-on{background:#1E5B52;color:#FAF8F4;}',
-  '#cplArcadePark .pk-tab img{width:20px;height:20px;object-fit:contain;display:block;flex-shrink:0;}',
-  '#cplArcadePark .pk-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:4px 16px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;}',
-  '#cplArcadePark .pk-panel{display:none;flex-direction:column;gap:10px;}',
-  '#cplArcadePark .pk-panel.is-on{display:flex;}',
-  /* 지갑 칩 */
-  '#cplArcadePark .pk-wallet{display:flex;gap:6px;flex-wrap:nowrap;overflow:hidden;flex-shrink:0;}',
-  '#cplArcadePark .pk-wchip{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;min-height:36px;padding:0 4px;border-radius:12px;background:#F3EFE8;font-size:12px;font-weight:800;color:#1F2933;white-space:nowrap;font-variant-numeric:tabular-nums;overflow:hidden;}',
-  '#cplArcadePark .pk-wchip img{width:20px;height:20px;object-fit:contain;display:block;flex-shrink:0;}',
-  '#cplArcadePark .pk-wchip b{overflow:hidden;text-overflow:ellipsis;font-weight:800;}',
-  /* 주사위 보드 (43685 챕터 카드 톤) */
-  '#cplArcadePark .pk-board-wrap{position:relative;width:100%;flex-shrink:0;}',
-  '#cplArcadePark .pk-board{position:relative;width:100%;height:0;padding-top:115.294%;border-radius:20px;background:#63C56E;background:linear-gradient(180deg,#B9F27E 0%,#63C56E 46%,#2F9E58 100%);overflow:hidden;}',
-  '#cplArcadePark .pk-board-svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block;}',
-  '#cplArcadePark .pk-prop{filter:drop-shadow(0 2px 1.6px rgba(10,28,26,.30));}',
-  '#cplArcadePark .pk-board-chip{position:absolute;left:10px;top:9px;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.94);color:#14532D;font-size:12px;font-weight:900;white-space:nowrap;box-shadow:0 2px 4px rgba(10,30,26,.18);z-index:3;}',
-  '#cplArcadePark .pk-board-chip small{font-size:12px;font-weight:800;opacity:.62;font-variant-numeric:tabular-nums;}',
-  '#cplArcadePark .pk-board-laps{position:absolute;right:10px;top:9px;display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.94);color:#14532D;font-size:12px;font-weight:900;white-space:nowrap;box-shadow:0 2px 4px rgba(10,30,26,.18);font-variant-numeric:tabular-nums;z-index:3;}',
-  '#cplArcadePark .pk-board-foot{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:inline-flex;align-items:center;height:24px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.90);color:#14532D;font-size:12px;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums;z-index:3;}',
-  '#cplArcadePark .pk-node{position:absolute;width:48px;height:48px;border-radius:50%;background:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:translate(-50%,-50%);box-shadow:inset 0 0 0 2.5px var(--ring,#0D9488),0 2px 5px rgba(10,40,34,.22);z-index:2;pointer-events:none;}',
-  '#cplArcadePark .pk-node img{width:24px;height:24px;object-fit:contain;display:block;pointer-events:none;}',
-  '#cplArcadePark .pk-node .pk-no{font-size:11px;line-height:1;font-weight:900;color:#1E5B52;font-variant-numeric:tabular-nums;margin-top:1px;}',
-  '#cplArcadePark .pk-node.is-trap{--ring:#E0524A;background:#FFF5F3;}',
-  '#cplArcadePark .pk-node.is-jackpot{--ring:#F0A81E;background:#FFF9E8;}',
-  '#cplArcadePark .pk-node.is-chance{--ring:#1E5B52;}',
-  '#cplArcadePark .pk-node.is-cur{--ring:#0D9488;box-shadow:inset 0 0 0 3px #0D9488,0 2px 5px rgba(10,40,34,.22);}',
-  '#cplArcadePark .pk-curring{display:none;position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;pointer-events:none;}',
-  '#cplArcadePark .pk-node.is-cur .pk-curring{display:block;animation:pkSpin 9s linear infinite;}',
-  '@keyframes pkSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}',
-  '#cplArcadePark .pk-node.is-land{animation:pkLand .42s cubic-bezier(.34,1.56,.64,1);}',
-  '@keyframes pkLand{0%{transform:translate(-50%,-50%) scale(1)}45%{transform:translate(-50%,-50%) scale(1.2)}100%{transform:translate(-50%,-50%) scale(1)}}',
-  /* 펫 토큰 */
-  '#cplArcadePark .pk-token{position:absolute;width:34px;height:34px;border-radius:50%;background:#FFFFFF;transform:translate(-50%,-50%);box-shadow:inset 0 0 0 2.4px #0D9488,0 3px 6px rgba(8,30,26,.32);z-index:4;display:flex;align-items:center;justify-content:center;pointer-events:none;}',
-  '#cplArcadePark .pk-token img.pk-token-face{width:28px;height:28px;border-radius:50%;object-fit:cover;display:block;}',
-  '#cplArcadePark .pk-token .pk-token-crown{position:absolute;left:50%;top:-15px;width:18px;height:18px;margin-left:-9px;object-fit:contain;display:block;}',
-  '#cplArcadePark .pk-token-dot{width:12px;height:12px;border-radius:50%;background:#1E5B52;display:block;}',
-  /* 결과 카드 */
-  '#cplArcadePark .pk-result{position:absolute;left:50%;top:50%;width:80%;max-width:272px;transform:translate(-50%,-50%);background:#FAF8F4;border-radius:18px;padding:14px 14px 12px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;z-index:8;box-shadow:0 10px 28px rgba(8,26,24,.38);animation:pkResultIn .28s cubic-bezier(.34,1.56,.64,1) both;}',
-  '#cplArcadePark .pk-result[hidden]{display:none;}',
-  '@keyframes pkResultIn{0%{transform:translate(-50%,-50%) scale(.78);opacity:0}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}',
-  '#cplArcadePark .pk-result-ico{width:56px;height:56px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#F3EFE8;flex-shrink:0;}',
-  '#cplArcadePark .pk-result-ico img{width:40px;height:40px;object-fit:contain;display:block;}',
-  '#cplArcadePark .pk-result-kicker{font-size:12px;font-weight:900;color:#1E5B52;letter-spacing:.02em;line-height:1.2;}',
-  '#cplArcadePark .pk-result.is-bad .pk-result-kicker{color:#C43F38;}',
-  '#cplArcadePark .pk-result.is-jackpot .pk-result-kicker{color:#8A5A00;}',
-  '#cplArcadePark .pk-result-title{margin:0;font-size:15px;line-height:1.25;font-weight:900;color:#1F2933;word-break:keep-all;}',
-  '#cplArcadePark .pk-result-lines{display:flex;flex-direction:column;gap:1px;font-size:13px;font-weight:800;color:#1F2933;font-variant-numeric:tabular-nums;line-height:1.3;}',
-  '#cplArcadePark .pk-result-double{font-size:12px;font-weight:900;color:#8A5A00;background:#FBEFCF;border-radius:999px;padding:3px 9px;line-height:1.2;}',
-  '#cplArcadePark .pk-result-ok{width:100%;min-height:44px;margin-top:4px;border-radius:14px;background:#1E5B52;color:#FAF8F4;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;}',
-  '#cplArcadePark .pk-result-ok:active{background:#16453F;}',
-  /* 주사위 액션 */
-  '#cplArcadePark .pk-actions{display:flex;flex-direction:column;gap:8px;}',
-  '#cplArcadePark .pk-roll{width:100%;min-height:54px;border-radius:16px;background:#1E5B52;color:#FAF8F4;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 14px;flex-shrink:0;}',
-  '#cplArcadePark .pk-roll:active{background:#16453F;}',
-  '#cplArcadePark .pk-roll.is-off{background:#E4DFD5;color:#6E787C;cursor:default;}',
-  '#cplArcadePark .pk-roll small{font-size:12px;font-weight:800;color:rgba(250,248,244,.86);font-variant-numeric:tabular-nums;white-space:nowrap;}',
-  '#cplArcadePark .pk-roll.is-off small{color:#6E787C;}',
-  '#cplArcadePark .pk-roll.is-busy{background:#16453F;}',
-  '#cplArcadePark .pk-subrow{display:flex;gap:8px;}',
-  '#cplArcadePark .pk-ghost{flex:1;min-width:0;min-height:48px;border-radius:14px;background:#E6F5F3;color:#1E5B52;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;white-space:nowrap;flex-shrink:0;}',
-  '#cplArcadePark .pk-ghost:active{background:#D5ECE8;}',
-  '#cplArcadePark .pk-ghost.is-off{background:#F3EFE8;color:#6E787C;cursor:default;}',
-  '#cplArcadePark .pk-ghost img{width:22px;height:22px;object-fit:contain;display:block;flex-shrink:0;}',
-  '#cplArcadePark .pk-ghost small{font-size:12px;font-weight:800;opacity:.78;font-variant-numeric:tabular-nums;}',
-  '#cplArcadePark .pk-goldgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;background:#F3EFE8;border-radius:14px;padding:8px;}',
-  '#cplArcadePark .pk-goldnum{min-height:48px;border-radius:12px;background:#FAF8F4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#1E5B52;font-size:13px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1;}',
-  '#cplArcadePark .pk-goldnum:active{background:#E6F5F3;}',
-  '#cplArcadePark .pk-goldnum b{font-size:16px;font-weight:900;color:#1E5B52;}',
-  '#cplArcadePark .pk-goldnum small{font-size:11px;font-weight:800;color:#6E787C;line-height:1;}',
-  /* 내 아이템 */
-  '#cplArcadePark .pk-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}',
-  '#cplArcadePark .pk-item{background:#F3EFE8;border-radius:14px;padding:8px 4px 7px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;min-height:82px;}',
-  '#cplArcadePark .pk-item-ico{width:28px;height:28px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}',
-  '#cplArcadePark .pk-item-ico img{width:26px;height:26px;object-fit:contain;display:block;}',
-  '#cplArcadePark .pk-item b{font-size:12px;font-weight:900;color:#1F2933;line-height:1.15;white-space:nowrap;}',
-  '#cplArcadePark .pk-item span{font-size:12px;font-weight:800;color:#6E787C;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap;}',
-  '#cplArcadePark .pk-item.is-has{background:#E6F5F3;}',
-  '#cplArcadePark .pk-item.is-has span{color:#1E5B52;}',
-  '#cplArcadePark .pk-hint{margin:0;font-size:12px;line-height:1.4;color:#6E787C;text-align:center;word-break:keep-all;}',
-  '#cplArcadePark .pk-last{margin:0;font-size:12px;line-height:1.3;color:#1F2933;background:#F3EFE8;border-radius:12px;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;}',
-  /* 주사위 그래픽 */
-  '#cplArcadePark .pk-die{position:relative;display:inline-block;flex-shrink:0;border-radius:24%;background:#FAF8F4;box-shadow:inset 0 0 0 2px #1E5B52,inset 0 -2px 0 rgba(30,91,82,.16);}',
-  '#cplArcadePark .pk-die i{position:absolute;width:16%;height:16%;border-radius:50%;background:#1E5B52;transform:translate(-50%,-50%);display:block;}',
-  '#cplArcadePark .pk-die.is-gold{background:#FFD46A;box-shadow:inset 0 0 0 2px #D99A1E,inset 0 -2px 0 rgba(160,100,0,.22);}',
-  '#cplArcadePark .pk-die.is-gold i{background:#7A4400;}',
-  '#cplArcadePark .pk-die.pk-die-sm{width:26px;height:26px;}',
-  '#cplArcadePark .pk-die.pk-die-md{width:34px;height:34px;}',
-  '#cplArcadePark .pk-die.pk-die-lg{width:44px;height:44px;}',
-  '#cplArcadePark .pk-die.is-rolling{animation:pkDieShake .16s linear infinite;}',
-  '#cplArcadePark .pk-die.is-pop{animation:pkDiePop .32s cubic-bezier(.34,1.56,.64,1);}',
-  '@keyframes pkDieShake{0%{transform:rotate(-12deg) scale(1.06)}50%{transform:rotate(12deg) scale(.94)}100%{transform:rotate(-12deg) scale(1.06)}}',
-  '@keyframes pkDiePop{0%{transform:scale(1.34)}60%{transform:scale(.94)}100%{transform:scale(1)}}',
-  /* 캡슐 뽑기 머신 */
-  '#cplArcadePark .pk-machine-card{position:relative;border-radius:20px;background:#F6B96E;background:linear-gradient(180deg,#FFE7B8 0%,#F6B96E 100%);padding:14px 14px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;overflow:hidden;flex-shrink:0;}',
-  '#cplArcadePark .pk-mchip{position:absolute;left:10px;top:9px;display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.94);color:#7A4400;font-size:12px;font-weight:900;white-space:nowrap;box-shadow:0 2px 4px rgba(90,50,10,.18);z-index:5;}',
-  '#cplArcadePark .pk-machine{position:relative;width:196px;height:226px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;margin-top:16px;}',
-  '#cplArcadePark .pk-machine.is-shake{animation:pkMachShake .42s ease-in-out;}',
-  '@keyframes pkMachShake{0%,100%{transform:translate(0,0) rotate(0deg)}20%{transform:translate(-3px,1px) rotate(-1.6deg)}40%{transform:translate(3px,-1px) rotate(1.6deg)}60%{transform:translate(-2px,1px) rotate(-1deg)}80%{transform:translate(2px,0) rotate(1deg)}}',
-  '#cplArcadePark .pk-dome{position:relative;width:170px;height:170px;border-radius:50%;background:rgba(255,255,255,.48);box-shadow:inset 0 0 0 4px rgba(255,255,255,.72),inset 0 -10px 0 rgba(30,91,82,.10),0 4px 10px rgba(80,50,10,.18);overflow:hidden;flex-shrink:0;}',
-  '#cplArcadePark .pk-dome::after{content:"";position:absolute;left:24px;top:16px;width:52px;height:26px;border-radius:50%;background:rgba(255,255,255,.72);transform:rotate(-28deg);pointer-events:none;}',
-  '#cplArcadePark .pk-capdot{position:absolute;border-radius:50%;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12);display:block;}',
-  '#cplArcadePark .pk-capdot::after{content:"";position:absolute;left:22%;top:16%;width:32%;height:18%;border-radius:50%;background:rgba(255,255,255,.7);transform:rotate(-24deg);}',
-  '#cplArcadePark .pk-base{position:relative;width:196px;height:62px;margin-top:-14px;border-radius:16px 16px 22px 22px;background:#1E5B52;box-shadow:inset 0 -6px 0 #16453F;display:block;z-index:2;flex-shrink:0;}',
-  '#cplArcadePark .pk-knob{position:absolute;left:16px;top:14px;width:26px;height:26px;border-radius:50%;background:#F4B63F;box-shadow:inset 0 -3px 0 #C98A14;display:block;}',
-  '#cplArcadePark .pk-chute{position:absolute;left:50%;bottom:11px;width:64px;height:15px;margin-left:-32px;border-radius:999px;background:#FAF8F4;box-shadow:inset 0 2px 0 rgba(16,40,36,.35);display:block;}',
-  '#cplArcadePark .pk-capsule-stage{position:relative;width:100%;min-height:98px;display:flex;align-items:center;justify-content:center;padding:4px 0 2px;flex-shrink:0;}',
-  '#cplArcadePark .pk-stage-hint{margin:0;font-size:12px;font-weight:800;color:#7A5A2E;text-align:center;line-height:1.45;word-break:keep-all;}',
-  '#cplArcadePark .pk-cap{position:absolute;left:50%;top:0;width:74px;height:74px;z-index:3;transform:translateX(-50%);}',
-  '#cplArcadePark .pk-cap.pk-cap-roll{animation:pkCapDrop .8s cubic-bezier(.32,.72,.42,1) both;}',
-  '@keyframes pkCapDrop{0%{transform:translate(-50%,-88px) rotate(0deg) scale(.86);opacity:0}12%{opacity:1}45%{transform:translate(-50%,4px) rotate(170deg) scale(1)}60%{transform:translate(-50%,-16px) rotate(205deg)}74%{transform:translate(-50%,4px) rotate(230deg)}86%{transform:translate(-50%,-5px) rotate(238deg)}100%{transform:translate(-50%,0) rotate(242deg)}}',
-  '#cplArcadePark .pk-cap-top,#cplArcadePark .pk-cap-bot{position:absolute;left:0;width:74px;height:37px;display:block;transition:transform .42s cubic-bezier(.34,1.56,.64,1),opacity .42s ease;}',
-  '#cplArcadePark .pk-cap-top{top:0;border-radius:37px 37px 0 0;background:var(--cc,#FF6B6B);}',
-  '#cplArcadePark .pk-cap-bot{bottom:0;border-radius:0 0 37px 37px;background:var(--cc2,#FFB8B8);}',
-  '#cplArcadePark .pk-cap-shine{position:absolute;left:14px;top:9px;width:20px;height:11px;border-radius:50%;background:rgba(255,255,255,.72);transform:rotate(-26deg);display:block;}',
-  '#cplArcadePark .pk-cap.is-open .pk-cap-top{transform:translate(-30px,-38px) rotate(-42deg);opacity:0;}',
-  '#cplArcadePark .pk-cap.is-open .pk-cap-bot{transform:translate(26px,34px) rotate(34deg);opacity:0;}',
-  '#cplArcadePark .pk-burst{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;box-shadow:0 0 0 0 rgba(255,255,255,.92);animation:pkBurst .5s ease-out both;pointer-events:none;display:block;z-index:2;}',
-  '@keyframes pkBurst{0%{box-shadow:0 0 0 0 rgba(255,255,255,.92);opacity:1}100%{box-shadow:0 0 0 34px rgba(255,255,255,0);opacity:0}}',
-  '#cplArcadePark .pk-reveal{display:flex;align-items:center;gap:10px;width:100%;background:#FAF8F4;border-radius:16px;padding:10px 12px;box-shadow:0 4px 12px rgba(90,50,10,.16);animation:pkRevealIn .34s cubic-bezier(.34,1.56,.64,1) both;}',
-  '@keyframes pkRevealIn{0%{transform:scale(.72);opacity:0}100%{transform:scale(1);opacity:1}}',
-  '#cplArcadePark .pk-reveal-ico{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--rl,#E9E4DA);}',
-  '#cplArcadePark .pk-reveal-ico img{width:38px;height:38px;object-fit:contain;display:block;}',
-  '#cplArcadePark .pk-reveal-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}',
-  '#cplArcadePark .pk-reveal-tier{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:900;color:var(--rc,#4A5559);letter-spacing:.02em;line-height:1.2;font-variant-numeric:tabular-nums;}',
-  '#cplArcadePark .pk-reveal-tier i{width:8px;height:8px;border-radius:50%;display:block;flex-shrink:0;}',
-  '#cplArcadePark .pk-reveal-label{margin:0;font-size:14px;line-height:1.25;font-weight:900;color:#1F2933;word-break:keep-all;}',
-  '#cplArcadePark .pk-pull-main{width:100%;min-height:52px;border-radius:16px;background:#1E5B52;color:#FAF8F4;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;flex-shrink:0;}',
-  '#cplArcadePark .pk-pull-main:active{background:#16453F;}',
-  '#cplArcadePark .pk-pull-main.is-off{background:#E4DFD5;color:#6E787C;cursor:default;}',
-  '#cplArcadePark .pk-pull-alt{width:100%;min-height:44px;border-radius:14px;background:#FAF8F4;color:#1E5B52;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:inset 0 0 0 1.5px rgba(30,91,82,.22);flex-shrink:0;}',
-  '#cplArcadePark .pk-pull-alt:active{background:#E6F5F3;}',
-  '#cplArcadePark .pk-pull-alt.is-off{color:#6E787C;background:#F3EFE8;box-shadow:inset 0 0 0 1.5px rgba(110,120,124,.16);cursor:default;}',
-  '#cplArcadePark .pk-pull-main img,#cplArcadePark .pk-pull-alt img{width:22px;height:22px;object-fit:contain;display:block;flex-shrink:0;}',
-  '#cplArcadePark .pk-pull-main small,#cplArcadePark .pk-pull-alt small{font-size:12px;font-weight:800;opacity:.82;font-variant-numeric:tabular-nums;white-space:nowrap;}',
-  '#cplArcadePark .pk-skip{position:absolute;right:10px;top:8px;min-height:44px;padding:0 14px;border-radius:999px;background:#FAF8F4;color:#1E5B52;font-size:13px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(80,50,10,.2);z-index:6;}',
-  '#cplArcadePark .pk-skip[hidden]{display:none;}',
-  /* 확률표 · 최근 뽑기 */
-  '#cplArcadePark .pk-card{background:#F3EFE8;border-radius:16px;padding:12px;flex-shrink:0;}',
-  '#cplArcadePark .pk-sec-title{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 6px;}',
-  '#cplArcadePark .pk-sec-title b{font-size:14px;font-weight:800;color:#1F2933;white-space:nowrap;}',
-  '#cplArcadePark .pk-sec-title span{font-size:12px;color:#6E787C;text-align:right;}',
-  '#cplArcadePark .pk-rate{display:flex;align-items:center;gap:8px;background:#FAF8F4;border-radius:12px;padding:8px 10px;margin-top:6px;min-height:44px;}',
-  '#cplArcadePark .pk-rate i{width:10px;height:10px;border-radius:50%;flex-shrink:0;display:block;}',
-  '#cplArcadePark .pk-rate b{font-size:13px;font-weight:900;color:#1F2933;width:30px;flex-shrink:0;white-space:nowrap;}',
-  '#cplArcadePark .pk-rate em{font-style:normal;font-size:13px;font-weight:900;color:#1F2933;width:40px;text-align:right;flex-shrink:0;font-variant-numeric:tabular-nums;white-space:nowrap;}',
-  '#cplArcadePark .pk-rate small{flex:1;min-width:0;font-size:12px;line-height:1.25;color:#6E787C;word-break:keep-all;}',
-  '#cplArcadePark .pk-empty{margin:0;font-size:12px;line-height:1.4;color:#6E787C;text-align:center;padding:6px 4px;word-break:keep-all;}',
-  '#cplArcadePark .pk-recent-list{display:flex;flex-direction:column;gap:6px;}',
-  '#cplArcadePark .pk-hrow{display:flex;align-items:center;gap:6px;background:#FAF8F4;border-radius:10px;padding:7px 10px;font-size:12px;font-weight:800;color:#1F2933;min-height:34px;font-variant-numeric:tabular-nums;}',
-  '#cplArcadePark .pk-hrow i{width:8px;height:8px;border-radius:50%;flex-shrink:0;display:block;}',
-  '#cplArcadePark .pk-hrow b{flex-shrink:0;font-weight:900;}',
-  '#cplArcadePark .pk-hrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;color:#3A464B;}'
-].join('\n');
-
-function injectStyle() {
-  try {
-    if (!doc) return;
-    if (doc.getElementById('cplParkStyle')) return;
-    var head = doc.head || doc.getElementsByTagName('head')[0];
-    if (!head) return;
-    var st = doc.createElement('style');
-    st.id = 'cplParkStyle';
-    st.type = 'text/css';
-    st.appendChild(doc.createTextNode(CSS));
-    head.appendChild(st);
-  } catch (e) {}
-}
+/* ================================================================ 7) 스타일 — 신규 style-v144-park.css (index.html 링크 · 중복 주입 0) */
+function injectStyle() { /* v144: CSS 는 style-v144-park.css 로 이동 — JS 인라인 <style> 주입 없음 */ }
 
 /* ================================================================ 8) HTML 빌더 */
 function pctPx(v, total) { return (v / total * 100).toFixed(3); }
@@ -1003,65 +836,74 @@ function portraitUrl() {
   } catch (e) {}
   return '';
 }
-function loopPathD() {
-  var d = 'M' + NODE_POS[0].x + ' ' + NODE_POS[0].y;
-  var cx = 170, cy = 196;
-  for (var i = 0; i < BOARD_SIZE; i++) {
-    var a = NODE_POS[i], b = NODE_POS[(i + 1) % BOARD_SIZE];
-    var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-    var dx = mx - cx, dy = my - cy;
-    var len = Math.sqrt(dx * dx + dy * dy) || 1;
-    var bx = mx + dx / len * 6, by = my + dy / len * 6;
-    d += ' Q' + bx.toFixed(1) + ' ' + by.toFixed(1) + ' ' + b.x + ' ' + b.y;
-  }
-  return d;
+function trackPathD() {
+  var p = NODE_POS;
+  var d = 'M' + p[0].x + ' ' + p[0].y;
+  for (var i = 1; i < BOARD_SIZE; i++) d += ' L' + p[i].x + ' ' + p[i].y;
+  return d + ' Z';
 }
-/* 상단 챕터 카드 배경 + 곡선 점선 길 + map-props 소품 (43685 톤) */
+/* 보드 바닥 — 중앙 공원 무대 + 입체 3겹 트랙 길 + 소품 4종 (43933) */
 function boardSVG() {
-  var d = loopPathD();
+  var d = trackPathD();
   var s = '<svg class="pk-board-svg" viewBox="0 0 ' + VB_W + ' ' + VB_H + '" aria-hidden="true" focusable="false">';
-  s += '<ellipse cx="170" cy="334" rx="176" ry="44" fill="#FFFFFF" opacity=".10"/>';
-  s += '<circle cx="302" cy="42" r="48" fill="#FFFFFF" opacity=".10"/>';
-  s += '<circle cx="38" cy="336" r="40" fill="#FFFFFF" opacity=".08"/>';
-  s += '<path d="' + d + '" fill="none" stroke="rgba(8,26,26,.22)" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/>';
-  s += '<path d="' + d + '" fill="none" stroke="#FFE7B0" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>';
-  s += '<path d="' + d + '" fill="none" stroke="#FFF7DE" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>';
-  s += '<path d="' + d + '" fill="none" stroke="#C9852E" stroke-width="3.2" stroke-dasharray="1 10" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>';
+  s += '<circle cx="318" cy="34" r="34" fill="#FFFFFF" opacity=".10"/>';
+  s += '<circle cx="20" cy="224" r="30" fill="#FFFFFF" opacity=".08"/>';
+  s += '<circle cx="170" cy="14" r="16" fill="#FFFFFF" opacity=".07"/>';
+  /* 중앙 공원 무대 바닥 (3D 주사위가 안착하는 무대) */
+  s += '<ellipse cx="170" cy="128" rx="92" ry="40" fill="#0B3E28" opacity=".30"/>';
+  s += '<ellipse cx="170" cy="124" rx="90" ry="37" fill="#1E5B52"/>';
+  s += '<ellipse cx="170" cy="121" rx="82" ry="31" fill="#2B7A6E"/>';
+  s += '<ellipse cx="170" cy="119" rx="70" ry="24" fill="#35907F" opacity=".85"/>';
+  s += '<ellipse cx="170" cy="124" rx="90" ry="37" fill="none" stroke="#FFD46A" stroke-width="2.4" opacity=".9"/>';
+  /* 트랙 길 — 그림자 + 옆면 + 크림 상판 + 중앙 점선 */
+  s += '<path d="' + d + '" transform="translate(0,3.6)" fill="none" stroke="rgba(8,34,22,.32)" stroke-width="27" stroke-linejoin="round" stroke-linecap="round"/>';
+  s += '<path d="' + d + '" fill="none" stroke="#B9772A" stroke-width="25" stroke-linejoin="round" stroke-linecap="round"/>';
+  s += '<path d="' + d + '" fill="none" stroke="#FFE7B0" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/>';
+  s += '<path d="' + d + '" fill="none" stroke="#FFF9E6" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>';
+  s += '<path d="' + d + '" fill="none" stroke="#C9852E" stroke-width="3" stroke-dasharray="1 10" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>';
   var props = [
-    [ASSET.propTree, 234, 138, 36], [ASSET.propMushroom, 106, 138, 36],
-    [ASSET.propCottage, 170, 150, 58], [ASSET.propStall, 114, 226, 44],
-    [ASSET.propShrine, 226, 226, 44], [ASSET.propBridge, 170, 250, 50]
+    [ASSET.propTree, 97, 97, 30], [ASSET.propMushroom, 243, 97, 30],
+    [ASSET.propStall, 100, 151, 31], [ASSET.propShrine, 240, 151, 31]
   ];
   for (var i = 0; i < props.length; i++) {
     var p = props[i], sz = p[3];
-    s += '<image class="pk-prop" href="' + props[i][0] + '" x="' + (p[1] - sz / 2) + '" y="' + (p[2] - sz / 2) + '" width="' + sz + '" height="' + sz + '" preserveAspectRatio="xMidYMid meet"/>';
+    s += '<image class="pk-prop" href="' + p[0] + '" x="' + (p[1] - sz / 2) + '" y="' + (p[2] - sz / 2) + '" width="' + sz + '" height="' + sz + '" preserveAspectRatio="xMidYMid meet"/>';
   }
   s += '</svg>';
   return s;
 }
 function nodeIconHTML(t) {
-  if (t.cssDie) return dieHTML(5, 'node', true);
-  return imgTag(t.icon);
+  if (t.icon) return imgTag(t.icon);
+  if (t.cssDie) return dieHTML(5, 'node', !!t.gold);
+  return '';
+}
+function cubeHTML(gold) {
+  var faces = '';
+  for (var f = 1; f <= 6; f++) faces += '<span class="pk-face pk-f' + f + '">' + diePips(f) + '</span>';
+  return '<div class="pk-die-stage" id="pkDieStage" aria-hidden="true">' +
+    '<span class="pk-die-shadow" id="pkDieShadow"></span>' +
+    '<div class="pk-die3d" id="pkDie3d"><div class="pk-cube' + (gold ? ' is-gold' : '') + '" id="pkCube" style="transform:' + cubeRestTransform(lastDieFace) + '">' + faces + '</div></div>' +
+    '<span class="pk-sparks" id="pkSparks"></span>' +
+  '</div>';
 }
 function boardHTML() {
   var s = '<div class="pk-board" id="pkBoard" role="img" aria-label="오락실 파크 주사위 보드 12칸">';
   s += boardSVG();
-  s += '<div class="pk-board-chip">오락실 파크 <small>1~12</small></div>';
   s += '<div class="pk-board-laps">완주 ' + state.laps + '바퀴</div>';
   s += '<div class="pk-board-foot">한 바퀴 완주 보너스 코인 +' + LAP_BONUS_COINS + '</div>';
   for (var i = 0; i < BOARD_SIZE; i++) {
     var t = TILES[i], p = NODE_POS[i];
-    var cls = 'pk-node' + (t.kind === 'trap' ? ' is-trap' : t.kind === 'jackpot' ? ' is-jackpot' : t.kind === 'chance' ? ' is-chance' : '') + (i === state.pos ? ' is-cur' : '');
-    s += '<div class="' + cls + '" data-node="' + i + '" style="left:' + pctPx(p.x, VB_W) + '%;top:' + pctPx(p.y, VB_H) + '%;">' +
-      '<svg class="pk-curring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-dasharray="4.5 5"></circle></svg>' +
+    var cls = 'pk-node' + (t.kind === 'trap' ? ' is-trap' : t.kind === 'jackpot' ? ' is-jackpot' : t.kind === 'chance' ? ' is-chance' : '') + (t.gold ? ' is-gold' : '') + (CORNERS[i] ? ' is-corner' : '') + (i === state.pos ? ' is-cur' : '');
+    s += '<div class="' + cls + '" data-node="' + i + '" style="left:' + pctPx(p.x, VB_W) + '%;top:' + pctPx(p.y, VB_H) + '%;" aria-label="' + t.no + '번 ' + esc(t.name) + '">' +
       nodeIconHTML(t) + '<span class="pk-no">' + t.no + '</span></div>';
   }
   var pp = portraitUrl();
   var tp = NODE_POS[state.pos];
-  s += '<div class="pk-token" id="pkToken" style="left:' + pctPx(tp.x, VB_W) + '%;top:' + pctPx(tp.y, VB_H) + '%;">' +
+  s += '<div class="pk-token is-idle" id="pkToken" style="left:' + pctPx(tp.x, VB_W) + '%;top:' + pctPx(tp.y, VB_H) + '%;">' +
     imgTag(ASSET.crown, 'pk-token-crown') +
     (pp ? imgTag(pp, 'pk-token-face') : '<span class="pk-token-dot"></span>') +
     '</div>';
+  s += cubeHTML(!!lastDieGold);
   s += '</div>';
   return s;
 }
@@ -1142,7 +984,7 @@ function dicePanelHTML() {
   s += '<div class="pk-board-wrap">' + boardHTML() + '<div class="pk-result" id="pkResult" hidden></div></div>';
   s += '<div class="pk-actions">';
   s += '<button type="button" class="pk-roll' + (canRoll ? '' : ' is-off') + (uiBusy && uiMode === 'dice' ? ' is-busy' : '') + '" data-pk="roll" aria-label="주사위 굴리기">' +
-    dieHTML(lastDieFace, 'md', false, 'pkRollDie') + '<span>주사위 굴리기</span><small>보유 ' + state.dice + '개</small></button>';
+    dieHTML(lastDieFace, 'md', false, 'pkRollDie') + '<span>주사위 굴리기!</span><small>보유 ' + state.dice + '개</small></button>';
   s += '<div class="pk-subrow">' +
     '<button type="button" class="pk-ghost' + (canGold ? '' : ' is-off') + '" data-pk="golden" aria-label="황금 주사위로 눈 지정하기">' + dieHTML(6, 'sm', true) + '<span>황금 주사위</span><small>×' + state.goldenDice + '</small></button>' +
     '<button type="button" class="pk-ghost' + (buying.ok ? '' : ' is-off') + '" data-pk="buy-dice" aria-label="코인 ' + DICE_BUY_COST + '으로 주사위 1개 충전">' + imgTag(ASSET.coin) + '<span>주사위 +1</span><small>' + DICE_BUY_COST + ' 코인</small></button>' +
@@ -1160,18 +1002,32 @@ function canBuyDice() {
   if (walletGet('coins') < DICE_BUY_COST) return { ok: false, reason: 'coins' };
   return { ok: true };
 }
+var DOME_BALLS = [
+  { x: 42,  y: 34,  s: 38, c: 0 }, { x: 92,  y: 36,  s: 34, c: 1 }, { x: 64,  y: 26,  s: 28, c: 2 },
+  { x: 24,  y: 72,  s: 34, c: 3 }, { x: 108, y: 66,  s: 33, c: 4 }, { x: 50,  y: 92,  s: 35, c: 5 },
+  { x: 88,  y: 90,  s: 36, c: 0 }, { x: 62,  y: 62,  s: 38, c: 3 }, { x: 100, y: 94,  s: 28, c: 1 },
+  { x: 40,  y: 106, s: 28, c: 2 }
+];
+var BALL_COLORS = [
+  ['#FF7B7B', '#FFC1C1', '#C94A4A'], ['#FFC83D', '#FFEBA6', '#C98A14'], ['#5BC8F2', '#C4EEFB', '#2A86B5'],
+  ['#5CC98A', '#BEEBCF', '#2E8B57'], ['#B58CF0', '#E2D2FB', '#7A4BC4'], ['#FF8FB1', '#FFD0DE', '#C94A78']
+];
 function machineHTML() {
-  var dots = [
-    ['#FF6B6B', 42, 44, 40], ['#FFB703', 92, 32, 38], ['#4CC9F0', 60, 90, 42],
-    ['#52B788', 108, 78, 36], ['#B388EB', 18, 88, 34], ['#FF8FAB', 72, 126, 34]
-  ];
-  var shaking = (uiBusy && uiMode === 'gacha');
-  var s = '<div class="pk-machine' + (shaking ? ' is-shake' : '') + '" id="pkMachine" aria-hidden="true"><div class="pk-dome">';
-  for (var i = 0; i < dots.length; i++) {
-    var d = dots[i];
-    s += '<span class="pk-capdot" style="left:' + d[1] + 'px;top:' + d[2] + 'px;width:' + d[3] + 'px;height:' + d[3] + 'px;background:' + d[0] + ';"></span>';
+  var busyNow = (uiBusy && uiMode === 'gacha');
+  var s = '<div class="pk-machine' + (busyNow ? ' is-shake' : '') + '" id="pkMachine" aria-hidden="true"><div class="pk-dome' + (busyNow ? ' is-shuffle' : '') + '" id="pkDome"><span class="pk-dome-shine"></span>';
+  for (var i = 0; i < DOME_BALLS.length; i++) {
+    var b = DOME_BALLS[i], cc = BALL_COLORS[b.c];
+    s += '<span class="pk-ball" style="left:' + b.x + 'px;top:' + b.y + 'px;width:' + b.s + 'px;height:' + b.s + 'px;--c1:' + cc[0] + ';--c2:' + cc[1] + ';--c3:' + cc[2] + ';--jx:' + (i % 2 ? 4 : -4) + 'px;--jy:' + (i % 3 ? -5 : -3) + 'px;animation-delay:' + (i * 0.045).toFixed(2) + 's;"></span>';
   }
-  s += '</div><div class="pk-base"><span class="pk-knob"></span><span class="pk-chute"></span></div></div>';
+  s += '</div><div class="pk-base">' +
+    '<span class="pk-roof" aria-hidden="true"></span>' +
+    '<span class="pk-rim" aria-hidden="true"></span>' +
+    '<span class="pk-badge" aria-hidden="true">PLAY!</span>' +
+    '<span class="pk-slot" aria-hidden="true"></span>' +
+    '<span class="pk-chute" aria-hidden="true"><i class="pk-chute-glass"></i></span>' +
+    '<span class="pk-dial' + (busyNow ? ' is-spin' : '') + '" id="pkDial" aria-hidden="true"><i class="pk-dial-hub"></i></span>' +
+    '<span class="pk-lever' + (busyNow ? ' is-pull' : '') + '" id="pkLever"><i class="pk-lever-arm"></i><i class="pk-lever-knob"></i></span>' +
+    '</div></div>';
   return s;
 }
 function revealIconHTML(res) {
@@ -1191,14 +1047,14 @@ function revealHTML(res) {
 function stageHTML() {
   if (uiBusy && uiMode === 'gacha') {
     var cc = gachaAnimColor || CAP_COLORS[0];
+    var cls = 'pk-cap' + (gachaOpenState ? ' is-open' : (gachaPhase === 'out' ? ' pk-cap-roll' : ' pk-cap-wait'));
     return '<div class="pk-capsule-stage" id="pkStage">' +
-      '<div class="pk-cap' + (gachaOpenState ? ' is-open' : ' pk-cap-roll') + '" id="pkCap" style="--cc:' + cc[0] + ';--cc2:' + cc[1] + ';">' +
+      '<div class="' + cls + '" id="pkCap" style="--cc:' + cc[0] + ';--cc2:' + cc[1] + ';">' +
       '<span class="pk-cap-top"><i class="pk-cap-shine"></i></span><span class="pk-cap-bot"></span></div>' +
-      (gachaOpenState && lastReveal ? '<i class="pk-burst"></i>' + revealHTML(lastReveal) : '') +
       '</div>';
   }
   if (lastReveal) return '<div class="pk-capsule-stage" id="pkStage">' + revealHTML(lastReveal) + '</div>';
-  return '<div class="pk-capsule-stage" id="pkStage"><p class="pk-stage-hint">레버를 눌러 캡슐을 뽑아요!<br>투명 캡슐 안에 무슨 보상이 들었을까요?</p></div>';
+  return '<div class="pk-capsule-stage" id="pkStage"><p class="pk-stage-hint">손잡이를 돌려 캡슐을 뽑아요!<br>유리 돔 안 캡슐 중 어떤 보상이 나올까요?</p></div>';
 }
 function gachaPanelHTML() {
   var tickets = walletGet('tickets'), coins = walletGet('coins');
@@ -1215,8 +1071,11 @@ function gachaPanelHTML() {
   s += '<button type="button" class="pk-skip" data-pk="skip"' + ((uiBusy && uiMode === 'gacha') ? '' : ' hidden') + '>건너뛰기</button>';
   s += machineHTML();
   s += stageHTML();
-  s += '<button type="button" class="pk-pull-main' + (canTicket ? '' : ' is-off') + '" data-pk="pull" data-pay="ticket" aria-label="티켓 1장으로 캡슐 뽑기">' + imgTag(ASSET.ticket) + '<span>티켓 1장으로 뽑기</span><small>보유 ' + fmt(tickets) + '</small></button>';
-  s += '<button type="button" class="pk-pull-alt' + (canCoin ? '' : ' is-off') + '" data-pk="pull" data-pay="coin" aria-label="코인 ' + GACHA_COIN_COST + '으로 캡슐 뽑기">' + imgTag(ASSET.coin) + '<span>코인 ' + GACHA_COIN_COST + '으로 뽑기</span><small>보유 ' + fmt(coins) + '</small></button>';
+  /* 버튼 위계 — 티켓(골드 메인 CTA) 우선, 티켓이 없으면 코인 버튼이 메인으로 자동 승격 */
+  var coinLead = !canTicket && canCoin;
+  var flagHtml = '<em class="pk-pull-flag">추천</em>';
+  s += '<button type="button" class="pk-pull-main' + (canTicket ? ' is-lead' : ' is-off') + '" data-pk="pull" data-pay="ticket" aria-label="티켓 1장으로 1회 뽑기' + (canTicket ? ' (추천)' : ' — 티켓 없음') + '">' + imgTag(ASSET.ticket) + '<span class="pk-pull-lbl"><b>1회 뽑기!</b><small>티켓 1장 · 보유 ' + fmt(tickets) + '</small></span>' + (canTicket ? flagHtml : '') + '</button>';
+  s += '<button type="button" class="pk-pull-alt' + (coinLead ? ' is-lead' : (canCoin ? ' is-sub' : ' is-off')) + '" data-pk="pull" data-pay="coin" aria-label="코인 ' + GACHA_COIN_COST + '으로 1회 뽑기' + (coinLead ? ' (추천)' : '') + '">' + imgTag(ASSET.coin) + '<span class="pk-pull-lbl"><b>코인 ' + GACHA_COIN_COST + '으로 뽑기</b><small>보유 ' + fmt(coins) + '</small></span>' + (coinLead ? flagHtml : '') + '</button>';
   s += '</section>';
   /* 정직 확률표 */
   s += '<section class="pk-card" aria-label="정직 확률표"><div class="pk-sec-title"><b>정직 확률표</b><span>뽑을 때마다 같은 확률</span></div>';
@@ -1353,7 +1212,7 @@ function open(tab, t) {
 function close() {
   try { if (uiMode === 'gacha' && gachaAnimRes && !lastReveal) lastReveal = gachaAnimRes; } catch (e) {}
   clearTimers();
-  uiBusy = false; animLock = false; uiMode = null; goldenOpen = false; shownResult = null;
+  uiBusy = false; animLock = false; uiMode = null; goldenOpen = false; shownResult = null; gachaPhase = null;
   try { if (doc && doc.removeEventListener) doc.removeEventListener('keydown', onKeyDown); } catch (e) {}
   try {
     var el = overlay;
@@ -1465,26 +1324,138 @@ function finishDiceAnim(res) {
   renderGacha();
   announceResult(res);
 }
+function spawnSparksAt(vx, vy, n, palette) {
+  try {
+    if (!doc) return;
+    var board = doc.getElementById('pkBoard'); if (!board) return;
+    var layer = doc.createElement('span');
+    layer.className = 'pk-sparks';
+    layer.style.left = pctPx(vx, VB_W) + '%';
+    layer.style.top = pctPx(vy, VB_H) + '%';
+    var pal = palette || ['#FFE066', '#FFFFFF', '#7FE3C4', '#FFB703'];
+    for (var i = 0; i < n; i++) {
+      var ang = (Math.PI * 2 * i / n) + (Math.random() * 0.5);
+      var dist = 17 + Math.random() * 15;
+      var sp = doc.createElement('i');
+      sp.className = 'pk-spark';
+      sp.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
+      sp.style.setProperty('--dy', (Math.sin(ang) * dist - 6).toFixed(1) + 'px');
+      sp.style.setProperty('--sr', Math.round(120 + Math.random() * 240) + 'deg');
+      sp.style.setProperty('--sc', pal[i % pal.length]);
+      layer.appendChild(sp);
+    }
+    board.appendChild(layer);
+    addTimer(function () { try { if (layer.parentNode) layer.parentNode.removeChild(layer); } catch (e) {} }, 620);
+  } catch (e) {}
+}
+function boardPopAt(vx, vy, text) {
+  try {
+    if (!doc || !text) return;
+    var board = doc.getElementById('pkBoard'); if (!board) return;
+    var pop = doc.createElement('span');
+    pop.className = 'pk-hop-pop';
+    pop.textContent = String(text);
+    pop.style.left = pctPx(vx, VB_W) + '%';
+    pop.style.top = (pctPx(vy, VB_H) - 4) + '%';
+    board.appendChild(pop);
+    addTimer(function () { try { if (pop.parentNode) pop.parentNode.removeChild(pop); } catch (e) {} }, 780);
+  } catch (e) {}
+}
+/* 진짜 3D 정육면체 주사위 던지기 — 포물선 상승 → 3축 회전 → 2회 바운스 → 결과 눈 안착 + 착지 스파크 + 보드 미세 셰이크 */
 function startDiceAnim(res) {
   if (!canAnimate()) { finishDiceAnim(res); return; }
   clearTimers();
   uiBusy = true; animLock = true; uiMode = 'dice';
-  var die = null;
-  try { die = doc.getElementById('pkRollDie'); } catch (e) {}
-  if (die) { try { die.className = 'pk-die pk-die-md is-rolling'; } catch (e) {} }
+  lastDieGold = !!res.golden;
+  renderDice();
   sfx('roll'); haptic('tap');
-  var fid = root.setInterval(function () {
-    try { if (die) die.innerHTML = diePips(1 + Math.floor(Math.random() * 6)); } catch (e) {}
-  }, 65);
-  intervals.push(fid);
-  addTimer(function () {
-    try { root.clearInterval(fid); } catch (e) {}
+  var cube = null, d3 = null, shadow = null, board = null;
+  try {
+    cube = doc.getElementById('pkCube');
+    d3 = doc.getElementById('pkDie3d');
+    shadow = doc.getElementById('pkDieShadow');
+    board = doc.getElementById('pkBoard');
+  } catch (e) {}
+  if (!cube || !d3 || !root.requestAnimationFrame) { addTimer(function () { hopStart(res); }, 120); return; }
+  var fin = CUBE_FINAL[res.value] || CUBE_FINAL[1];
+  var turnX = 1 + Math.floor(Math.random() * 2), turnY = 1 + Math.floor(Math.random() * 2);
+  var rxF = fin[0] + CUBE_TILT[0] + 360 * turnX, ryF = fin[1] + CUBE_TILT[1] + 360 * turnY;
+  var rx = rxF - 360 * (turnX + 1), ry = ryF - 360 * (turnY + 1);
+  var rz0 = (Math.random() < 0.5 ? -1 : 1) * (360 + Math.floor(Math.random() * 2) * 360);
+  var FLY = 520, B1 = 150, B2 = 110, SET = 70;
+  var H = 78, H1 = 24, H2 = 9;
+  var t0 = null, bounced = 0, finished = false;
+  var raf = root.requestAnimationFrame;
+  var palette = res.golden ? ['#FFE066', '#FFF6C9', '#FFB703', '#FFFFFF'] : ['#FFE066', '#FFFFFF', '#7FE3C4', '#FFB703'];
+  function ease(p) { return 1 - Math.pow(1 - p, 3); }
+  function sparks(n) {
     try {
-      if (die) { die.className = 'pk-die pk-die-md is-pop'; die.innerHTML = diePips(res.value); }
+      var layer = doc.getElementById('pkSparks'); if (!layer) return;
+      layer.innerHTML = '';
+      for (var i = 0; i < n; i++) {
+        var ang = Math.PI + (Math.PI * i / Math.max(1, n - 1));
+        var dist = 20 + Math.random() * 14;
+        var sp = doc.createElement('i');
+        sp.className = 'pk-spark';
+        sp.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
+        sp.style.setProperty('--dy', (Math.sin(ang) * dist * 0.7).toFixed(1) + 'px');
+        sp.style.setProperty('--sr', Math.round(120 + Math.random() * 240) + 'deg');
+        sp.style.setProperty('--sc', palette[i % palette.length]);
+        layer.appendChild(sp);
+      }
+      addTimer(function () { try { layer.innerHTML = ''; } catch (e) {} }, 600);
     } catch (e) {}
-    sfx('pop');
-    hopStart(res);
-  }, 520);
+  }
+  function bump() {
+    try { if (board) { board.classList.remove('is-shake'); void board.offsetWidth; board.classList.add('is-shake'); } } catch (e) {}
+  }
+  function done() {
+    if (finished) return;
+    finished = true;
+    try {
+      cube.style.transform = 'rotateX(' + (fin[0] + CUBE_TILT[0]) + 'deg) rotateY(' + (fin[1] + CUBE_TILT[1]) + 'deg)';
+      d3.style.transform = 'translate(0px,0px) scale(1,1)';
+      if (shadow) { shadow.style.transform = 'scale(1)'; shadow.style.opacity = '1'; }
+    } catch (e) {}
+    addTimer(function () { hopStart(res); }, 80);
+  }
+  function frame(ts) {
+    if (finished) return;
+    if (!t0) t0 = ts;
+    var el = ts - t0, p, y, sc = 1;
+    if (el < FLY) {
+      p = el / FLY;
+      y = -H * 4 * p * (1 - p);
+      sc = 0.62 + 0.38 * Math.min(1, p * 2.4);
+      var e = ease(p);
+      cube.style.transform = 'rotateZ(' + (rz0 * (1 - e)).toFixed(1) + 'deg) rotateX(' + (rx + (rxF - rx) * e).toFixed(1) + 'deg) rotateY(' + (ry + (ryF - ry) * e).toFixed(1) + 'deg)';
+      d3.style.transform = 'translate(0px,' + y.toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')';
+      if (shadow) {
+        var k = Math.min(1, -y / H);
+        shadow.style.transform = 'scale(' + (1 - 0.42 * k).toFixed(3) + ',1)';
+        shadow.style.opacity = (1 - 0.5 * k).toFixed(2);
+      }
+    } else if (el < FLY + B1) {
+      if (bounced === 0) { bounced = 1; bump(); sparks(6); sfx('step'); haptic('tap'); }
+      p = (el - FLY) / B1;
+      y = -H1 * 4 * p * (1 - p);
+      cube.style.transform = 'rotateX(' + rxF + 'deg) rotateY(' + ryF + 'deg) rotateZ(' + (10 * (1 - p) * Math.sin(p * Math.PI)).toFixed(1) + 'deg)';
+      d3.style.transform = 'translate(0px,' + y.toFixed(1) + 'px) scale(1)';
+    } else if (el < FLY + B1 + B2) {
+      if (bounced === 1) { bounced = 2; bump(); sparks(4); }
+      p = (el - FLY - B1) / B2;
+      y = -H2 * 4 * p * (1 - p);
+      cube.style.transform = 'rotateX(' + rxF + 'deg) rotateY(' + ryF + 'deg) rotateZ(' + (5 * (1 - p) * Math.sin(p * Math.PI)).toFixed(1) + 'deg)';
+      d3.style.transform = 'translate(0px,' + y.toFixed(1) + 'px) scale(1)';
+    } else if (el < FLY + B1 + B2 + SET) {
+      p = (el - FLY - B1 - B2) / SET;
+      var sq = 1 - 0.12 * Math.sin(p * Math.PI);
+      cube.style.transform = 'rotateX(' + rxF + 'deg) rotateY(' + ryF + 'deg) rotateZ(0deg)';
+      d3.style.transform = 'translate(0px,0px) scale(' + (2 - sq).toFixed(3) + ',' + sq.toFixed(3) + ')';
+    } else { done(); return; }
+    rafId = raf(frame);
+  }
+  rafId = raf(frame);
 }
 function hopQueue(res) {
   var q = [];
@@ -1499,6 +1470,7 @@ function hopStart(res) {
   var board = null, token = null;
   try { board = doc.getElementById('pkBoard'); token = doc.getElementById('pkToken'); } catch (e) {}
   if (!board || !token || !root.requestAnimationFrame) { finishDiceAnim(res); return; }
+  try { token.classList.remove('is-idle'); token.style.animation = 'none'; } catch (e) {}
   var q = hopQueue(res);
   var idx = 0;
   var prev = res.from;
@@ -1543,7 +1515,15 @@ function hopStart(res) {
         var last = board.querySelector('[data-node="' + state.pos + '"]');
         if (last) { last.classList.remove('is-land'); void last.offsetWidth; last.classList.add('is-land'); }
       } catch (e) {}
-      addTimer(function () { finishDiceAnim(res); }, 90);
+      try { token.classList.add('is-idle'); } catch (e) {}
+      /* 도착 팝(+코인 등) + 스파크 */
+      try {
+        var ld = res.landing || {};
+        var pop = ld.popText || (ld.lines && ld.lines[0]) || (ld.tile && ld.tile.name) || '';
+        boardPopAt(NODE_POS[state.pos].x, NODE_POS[state.pos].y, pop);
+        spawnSparksAt(NODE_POS[state.pos].x, NODE_POS[state.pos].y, 8);
+      } catch (e) {}
+      addTimer(function () { finishDiceAnim(res); }, 420);
       return;
     }
     var to = q[idx++];
@@ -1580,35 +1560,54 @@ function announceGacha(res) {
 }
 function finishGachaAnim(res) {
   clearTimers();
-  uiBusy = false; animLock = false; uiMode = null;
+  uiBusy = false; animLock = false; uiMode = null; gachaPhase = null;
   lastReveal = res;
   renderGacha();
   renderDice();
 }
+/* 캡슐 3단계 개봉 — ① 레버 회전·돔 캡슐 뒤섞임 → ② 등급색 캡슐이 슈트로 굴러 나와 확대 → ③ 반갈라짐 + 빛기둥·파편 폭죽 + 보상 팝 */
 function startGachaAnim(res) {
   if (!canAnimate()) {
-    lastReveal = res; uiBusy = false; animLock = false; uiMode = null;
+    lastReveal = res; uiBusy = false; animLock = false; uiMode = null; gachaPhase = null;
     renderGacha(); renderDice();
     announceGacha(res);
     return;
   }
   clearTimers();
   uiBusy = true; animLock = true; uiMode = 'gacha';
-  gachaOpenState = false; gachaAnnounced = false;
+  gachaOpenState = false; gachaPhase = 'shuffle'; gachaAnnounced = false;
   gachaAnimRes = res;
   gachaAnimColor = capColorsFor(res.tier);
   lastReveal = null;
   renderGacha();
-  var mach = null; try { mach = doc.getElementById('pkMachine'); if (mach) mach.classList.add('is-shake'); } catch (e) {}
   sfx('casinoSpin'); haptic('tap');
   addTimer(function () {
     if (!uiBusy || uiMode !== 'gacha') return;
-    gachaOpenState = true;
+    gachaPhase = 'out';
     try {
-      var m2 = doc.getElementById('pkMachine'); if (m2) m2.classList.remove('is-shake');
-      var cap = doc.getElementById('pkCap'); if (cap) cap.classList.add('is-open');
+      var cap = doc.getElementById('pkCap');
+      if (cap) { cap.classList.remove('pk-cap-wait'); cap.classList.add('pk-cap-roll'); }
+      var dome = doc.getElementById('pkDome'); if (dome) dome.classList.remove('is-shuffle');
+      var mach = doc.getElementById('pkMachine'); if (mach) mach.classList.remove('is-shake');
+    } catch (e) {}
+    sfx('pop');
+  }, 640);
+  addTimer(function () {
+    if (!uiBusy || uiMode !== 'gacha') return;
+    gachaPhase = 'open'; gachaOpenState = true;
+    try {
+      var cap2 = doc.getElementById('pkCap'); if (cap2) cap2.classList.add('is-open');
       var stage = doc.getElementById('pkStage');
-      if (stage) stage.insertAdjacentHTML('beforeend', '<i class="pk-burst"></i>' + revealHTML(res));
+      if (stage) {
+        var cc = gachaAnimColor || CAP_COLORS[0];
+        var fx = '<i class="pk-beam" style="--bc:' + cc[1] + ';"></i>';
+        for (var i = 0; i < 10; i++) {
+          var ang = (Math.PI * 2 * i / 10) + 0.2;
+          var dist = 30 + (i % 3) * 10;
+          fx += '<i class="pk-shard" style="--dx:' + (Math.cos(ang) * dist).toFixed(1) + 'px;--dy:' + (Math.sin(ang) * dist - 8).toFixed(1) + 'px;--sr:' + (120 + i * 40) + 'deg;--sc:' + (i % 2 ? cc[0] : '#FFE066') + ';animation-delay:' + (i * 0.012).toFixed(3) + 's;"></i>';
+        }
+        stage.insertAdjacentHTML('beforeend', fx + revealHTML(res));
+      }
     } catch (e) {}
     try {
       if (res.tier === 'legend') { haptic('victory'); sfx('casinoWin', 3); popText('전설!', shortLabel(res), 'crit'); }
@@ -1617,8 +1616,8 @@ function startGachaAnim(res) {
       else { haptic('loot'); sfx('pop'); }
     } catch (e) {}
     gachaAnnounced = true;
-  }, 820);
-  addTimer(function () { if (uiBusy && uiMode === 'gacha') finishGachaAnim(res); }, 1500);
+  }, 1210);
+  addTimer(function () { if (uiBusy && uiMode === 'gacha') finishGachaAnim(res); }, 1850);
 }
 function skipGachaAnim() {
   if (!uiBusy || uiMode !== 'gacha' || !gachaAnimRes) return false;

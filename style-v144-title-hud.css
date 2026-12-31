@@ -1,0 +1,171 @@
+/* ============================================================================
+   🌟 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=144 — style-v144-title-hud.css (마지막 로드)
+   병렬 5 — 진짜 3D 타이틀 · 선명 색감 · 엄지 안쪽 HUD · 액션 실루엣 · 물약 누수 가드
+   ----------------------------------------------------------------------------
+   ① 타이틀: 평면 로고(title-logo.webp·오프닝 CSS 로고) 숨김 → WebGL 3D 입체 로고
+      (js/petland-v144-title3d.js)가 같은 자리를 차지한다 · '일러스트 보기' 삭제
+   ② 뿌연 초록 셰이드 → 얇은 네이비 그라데이션(하늘·광장이 쨍하게 보이도록)
+   ③ #43947: 본게임 전용 하단 HUD(물약 3칸 · HP/MP 바 · 액션 클러스터 · 하단 바)는
+      필드·던전에서만 — 오락실/미니게임 · 카페 · 결투장 · 타이틀에서 100% 숨김
+   ④ #64398/#64453/#64465/#64480/#64493: 우하단 액션 클러스터 전면 재배치
+      · 안드로이드 3버튼 네비 바 안전 여백(heroHud bottom max(32px, safe+26px) · 물약 bottom 66 · 조이스틱 68)
+      · 엄지 안쪽 호: 평타(74) 바로 위에 회피(46)·점프(46), 바깥쪽에 ULT(54)·①(50)·②(44)·③(44)
+      · 크기 ~10~14% 슬림 · ::before 치비 PNG 제거 → 인라인 SVG 액션 실루엣(#64537)
+      · 미니 라벨: 점프·회피·공격(하단) / 강타·돌진·함성·심판(상단) + MP·ULT pill(하단)
+   ⑤ 우상단 접힘 기본: 오락실·가방·전체메뉴·토글 + 대표 펫 링 (4원 + 링)
+   ========================================================================== */
+
+/* ================================================================ ① 타이틀 — 3D 로고 자리 · 평면 로고 숨김 */
+html body #titleScr .title-logo-wrap {
+  visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
+  width: min(34vw, 470px) !important; max-width: none !important;
+  min-height: calc(min(34vw, 470px) * 0.527) !important; margin: 0 !important;
+}
+@media (max-aspect-ratio: 4/5) {
+  html body #titleScr .title-logo-wrap {
+    width: min(86vw, 380px) !important;
+    min-height: calc(min(86vw, 380px) * 0.527) !important;
+    margin: 0 auto !important;
+  }
+}
+/* 오프닝 오버레이의 평면 CSS 로고(글자 span)는 숨긴다 — 3D 로고가 같은 타임라인에 맞춰 등장 */
+html body #titleScr #openingScr .pp-logo,
+html body #titleScr #openingScr .pp-logo * { display: none !important; }
+/* 타이틀 셰이드 — 칙칙한 초록 안개 대신 얇은 네이비(상·하단만 살짝) */
+html body #titleScr[data-scene="live"] .gds-title-shade {
+  background: linear-gradient(90deg, rgba(8,22,46,.70) 0%, rgba(8,22,46,.38) 24%, rgba(8,22,46,.10) 46%, rgba(8,22,46,0) 68%) !important;
+}
+@media (max-aspect-ratio: 4/5) {
+  html body #titleScr[data-scene="live"] .gds-title-shade {
+    background: linear-gradient(180deg, rgba(8,22,46,.40) 0%, rgba(8,22,46,.12) 13%, rgba(8,22,46,0) 26%, rgba(8,22,46,0) 60%, rgba(8,22,46,.50) 84%, rgba(6,16,36,.90) 100%) !important;
+  }
+}
+html body #titleScr .gds-title-secondary { justify-content: center !important; }
+
+/* ================================================================ ② #43947 — 본게임 하단 HUD 누수 가드 (필드·던전 전용) */
+html body:not(.mode-field):not(.mode-dungeon) #v105Quick,
+html body:not(.mode-field):not(.mode-dungeon) #v105Quick *,
+html body:not(.mode-field):not(.mode-dungeon) #heroHud,
+html body:not(.mode-field):not(.mode-dungeon) #actionCluster,
+html body:not(.mode-field):not(.mode-dungeon) #hudBottom { display: none !important; }
+
+/* ================================================================ ③ 하단 네비 바 안전 여백 (3버튼 ||| ○ <) */
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud,
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL .v9-tl-col > #heroHud,
+html body:is(.mode-field,.mode-dungeon) #hudTL .v9-tl-col > #heroHud {
+  bottom: max(32px, calc(env(safe-area-inset-bottom, 0px) + 26px)) !important;
+}
+
+/* ================================================================ ④ 우하단 액션 클러스터 — 엄지 안쪽 호 · 슬림 실루엣 */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster {
+  right: 0 !important; bottom: 26px !important;
+  width: 240px !important; height: 300px !important;
+}
+/* ::before 치비 PNG 아이콘 폐기 — 인라인 SVG 실루엣(.v144-sil)만 표시 */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster :is(#btnAttack,#btnSkill,#btnSkill2,#btnSkill3,#btnUlt,#btnDodge,#btnJump)::before {
+  content: none !important; display: none !important; background-image: none !important; width: 0 !important; height: 0 !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .gds-combat-art { display: none !important; }
+
+/* 실루엣 SVG — 딥틸(#0F766E) / ULT 황금(#B45309) · 지름의 61~63% 정중앙 */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v144-sil {
+  position: absolute !important; left: 50% !important; top: 50% !important; transform: translate(-50%, -52%) !important;
+  display: block !important; width: var(--v144-sil, 28px) !important; height: var(--v144-sil, 28px) !important;
+  min-width: 0 !important; max-width: none !important; pointer-events: none !important; z-index: 2 !important; flex: none !important;
+  fill: currentColor !important; color: inherit !important; filter: none !important; opacity: 1;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack { right: 8px !important; bottom: 8px !important; width: 74px !important; height: 74px !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack .v144-sil { --v144-sil: 46px; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnDodge { right: 4px !important; bottom: 88px !important; width: 46px !important; height: 46px !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnDodge .v144-sil { --v144-sil: 28px; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump { right: 56px !important; bottom: 89px !important; width: 46px !important; height: 46px !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump .v144-sil { --v144-sil: 28px; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt { right: 4px !important; bottom: 139px !important; width: 54px !important; height: 54px !important; color: #B45309 !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt .v144-sil { --v144-sil: 33px; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill { right: 67px !important; bottom: 142px !important; width: 50px !important; height: 50px !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill .v144-sil { --v144-sil: 31px; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill2 { right: 8px !important; bottom: 199px !important; width: 44px !important; height: 44px !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill2 .v144-sil { --v144-sil: 27px; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill3 { right: 62px !important; bottom: 199px !important; width: 44px !important; height: 44px !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill3 .v144-sil { --v144-sil: 27px; }
+/* 상황 버튼(간식 주기 등) — 클러스터 맨 위, 라벨 pill 과 5px 여유 */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnContext {
+  right: 4px !important; bottom: 252px !important; left: auto !important; top: auto !important;
+  height: 38px !important; min-height: 38px !important; max-width: 232px !important;
+}
+
+/* 상단 미니 이름 배지 — 강타 · 돌진 · 함성 · 심판 (버튼 사각형 안쪽 → 이웃 버튼 겹침 0) */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster .v144-name {
+  position: absolute !important; left: 50% !important; top: 0 !important; transform: translateX(-50%) !important; z-index: 4 !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  height: 13px !important; min-height: 13px !important; padding: 0 5px !important; margin: 0 !important; box-sizing: border-box !important;
+  border-radius: 999px !important; background: #0F766E !important; color: #FFF9EF !important;
+  font-family: 'Jalnan', 'yg-jalnan', '여기어때 잘난체', sans-serif !important; font-size: 9px !important; font-weight: 900 !important; line-height: 1.25 !important;
+  letter-spacing: -.1px !important; white-space: nowrap !important; word-break: keep-all !important;
+  text-shadow: none !important; box-shadow: none !important; pointer-events: none !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt .v144-name { background: #B45309 !important; color: #FFF6E0 !important; }
+/* 하단 미니 라벨 — 공격 · 점프 · 회피 (v109 필드 숨김 덮어씀) */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack .act-tag,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump .act-tag,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnDodge .act-tag {
+  display: inline-flex !important; position: absolute !important; left: 50% !important; top: auto !important; bottom: 1px !important;
+  transform: translateX(-50%) !important; z-index: 4 !important;
+  align-items: center !important; justify-content: center !important;
+  height: 13px !important; min-height: 13px !important; padding: 0 5px !important; margin: 0 !important; box-sizing: border-box !important;
+  border-radius: 999px !important; background: #0F766E !important; color: #FFF9EF !important; border: 0 !important; box-shadow: none !important;
+  font-family: 'Jalnan', 'yg-jalnan', '여기어때 잘난체', sans-serif !important; font-size: 9px !important; font-weight: 900 !important; line-height: 1.25 !important;
+  letter-spacing: -.1px !important; white-space: nowrap !important; word-break: keep-all !important; text-shadow: none !important; pointer-events: none !important;
+}
+/* 하단 비용 pill(MP 20 / MP 25 / MP 40 / ULT) — 버튼 안쪽 13px 슬림 pill 로 통일 */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill #skillMpCost,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill2 #skillMpCost2,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill3 #skillMpCost3,
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt #ultTag {
+  position: absolute !important; left: 50% !important; top: auto !important; bottom: 1px !important; transform: translateX(-50%) !important; z-index: 4 !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  height: 13px !important; min-height: 13px !important; padding: 0 5px !important; margin: 0 !important; box-sizing: border-box !important;
+  border-radius: 999px !important; background: rgba(252, 250, 247, .97) !important; color: #1B6FAF !important;
+  font-family: 'Jalnan', 'yg-jalnan', '여기어때 잘난체', sans-serif !important; font-size: 9px !important; font-weight: 900 !important; line-height: 1.25 !important;
+  letter-spacing: -.1px !important; white-space: nowrap !important; word-break: keep-all !important;
+  box-shadow: 0 1px 3px rgba(15, 60, 55, .22) !important; text-shadow: none !important; pointer-events: none !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt #ultTag { background: #FFEECC !important; color: #8A5A00 !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt #ultTag.short { background: #ECE6DA !important; color: #7C7466 !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill #skillMpCost.short { background: #FFE3E0 !important; color: #C0392B !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster :is(#btnSkill2,#btnSkill3) .v143-cost.short { background: #FFE3E0 !important; color: #C0392B !important; }
+
+/* v109 가 필드에서 `.v9-act > svg { display:none · width 22~34px · stroke:#fff · stroke-width:1.6px }` 로 덮어쓰는 옛 SVG 규칙을 id 3개 특이도로 전부 무효화 (v144 실루엣은 FILL 전용) */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster :is(#btnAttack,#btnSkill,#btnSkill2,#btnSkill3,#btnUlt,#btnDodge,#btnJump) > svg.v144-sil {
+  display: block !important; color: #0F766E !important; opacity: 1 !important;
+  width: var(--v144-sil, 28px) !important; height: var(--v144-sil, 28px) !important;
+  stroke: none !important; fill: currentColor !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt > svg.v144-sil { color: #B45309 !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster :is(#btnAttack,#btnSkill,#btnSkill2,#btnSkill3,#btnUlt,#btnDodge,#btnJump) > svg.v144-sil * { stroke: none !important; stroke-width: 0 !important; }
+
+/* 쿨타임 · MP 부족 — 실루엣 dim (::before 규칙 대체) · 쿨 숫자는 실루엣 위 */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill:not(.ready) .v144-sil { opacity: .5 !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill.lowmp .v144-sil { opacity: .38 !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster :is(#btnSkill2,#btnSkill3):not(.ready) .v144-sil { opacity: .45 !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster :is(#btnSkill2,#btnSkill3).lowmp .v144-sil { opacity: .36 !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt:not(.ready) .v144-sil { opacity: .5 !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt.lowmp .v144-sil { opacity: .38 !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster :is(#btnSkill,#btnSkill2,#btnSkill3,#btnUlt) .gds-combat-count:not(:empty) { z-index: 5 !important; }
+
+/* 왼손 반전(hand-swap) — 오른쪽 기준 좌표를 왼쪽으로 그대로 거울 이동 */
+html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack { left: 8px !important; right: auto !important; }
+html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnDodge { left: 4px !important; right: auto !important; }
+html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump { left: 56px !important; right: auto !important; }
+html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt { left: 4px !important; right: auto !important; }
+html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill { left: 67px !important; right: auto !important; }
+html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill2 { left: 8px !important; right: auto !important; }
+html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill3 { left: 62px !important; right: auto !important; }
+html body.hand-swap:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnContext { left: 4px !important; right: auto !important; }
+
+/* 온보딩 말풍선(#poke) — 새 클러스터 상단(269) · 상황 버튼 표시 시(316) 위로 */
+html body.mode-field #poke { --guide-clearance: 284px !important; }
+html body.mode-field:has(#btnContext.show) #poke { --guide-clearance: 328px !important; }
+
+/* ================================================================ ⑤ 우상단 접힘 기본 — 핵심(오락실·가방·전체메뉴·토글)만 */
+html body:is(.mode-field,.mode-dungeon).tr-collapsed #hud #hudTR #btnBag { display: inline-flex !important; }

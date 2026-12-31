@@ -478,7 +478,8 @@ let _pr = null, _prScene = null, _prCam = null;
 function initPortraitRig(){
   if (_pr) return;
   const c = document.createElement('canvas'); c.width = 192; c.height = 192;
-  _pr = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  /* v144: 모바일 TBDR(Adreno/Mali) 최적화를 막는 preserveDrawingBuffer 제거 — 캡처(readPixels/toDataURL)는 render 직후 같은 태스크에서 동기 수행 */
+  _pr = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: false });
   _pr.setPixelRatio(1); _pr.setSize(192, 192, false);
   _pr.outputEncoding = THREE.sRGBEncoding; _pr.toneMapping = THREE.ACESFilmicToneMapping; _pr.toneMappingExposure = 1.1;
   _prScene = new THREE.Scene();
@@ -666,12 +667,13 @@ W.title = { scene: null, cam: null, pets: [], t: 0 };
 W.buildTitleScene = function(){
   const T = W.title;
   const sc = new THREE.Scene(); T.scene = sc;
-  sc.fog = new THREE.Fog(0xd9e4cf, 26, 110);
+  /* v144(#64398): 뿌연 옛날 톤 제거 — 안개를 멀리 밀고 하늘을 쨍한 하늘색으로 */
+  sc.fog = new THREE.Fog(0xbfe2ff, 46, 230);
   if (W.envTex) sc.environment = W.envTex;
-  sc.add(makeSky([0x608b9b, 0xb5d3c6, 0xffe8bd]));
+  sc.add(makeSky([0x2a86e0, 0x7ec8ff, 0xdff2ff]));
   addClouds(sc, 7, 16, 30, 55);
-  const hemi = new THREE.HemisphereLight(0xdff2ff, 0x8cc47a, 0.46); sc.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff0cf, 1.05); sun.position.set(-5, 10, 6); sun.castShadow = true;
+  const hemi = new THREE.HemisphereLight(0xd6ecff, 0x86c070, 0.30); sc.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff2d6, 1.12); sun.position.set(-5, 10, 6); sun.castShadow = true;
   sun.shadow.mapSize.set(W.shadowSize, W.shadowSize); sun.shadow.camera.left = -12; sun.shadow.camera.right = 12; sun.shadow.camera.top = 14; sun.shadow.camera.bottom = -8; sun.shadow.camera.near = 1; sun.shadow.camera.far = 40; sun.shadow.bias = -0.0012; sun.shadow.normalBias = 0.03;
   sc.add(sun);
   const cam = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 260);
@@ -682,8 +684,8 @@ W.buildTitleScene = function(){
   const cob = new THREE.Mesh(new THREE.CircleGeometry(11, 48), new THREE.MeshStandardMaterial({ map: W.tex.cobble, roughness: 0.86, envMapIntensity: 0.35 }));
   cob.rotation.x = -Math.PI / 2; cob.position.set(0, 0.02, -0.4); cob.receiveShadow = true; sc.add(cob);
   // 분수 (돌 대야 + 물 + 기둥 + 위 대야 + 물줄기)
-  const stone = new THREE.MeshStandardMaterial({ color: 0xe4dccb, roughness: 0.78, metalness: 0.02 });
-  const stoneDark = new THREE.MeshStandardMaterial({ color: 0xc9c0ab, roughness: 0.82 });
+  const stone = new THREE.MeshStandardMaterial({ color: 0xb9ac90, roughness: 0.86, metalness: 0.02 });
+  const stoneDark = new THREE.MeshStandardMaterial({ color: 0x978a6f, roughness: 0.88 });
   const F = new THREE.Group(); F.position.set(0, 0, -1.6);
   const basin = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 2.08, 0.52, 28), stone); basin.position.y = 0.26; basin.castShadow = true; basin.receiveShadow = true; F.add(basin);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.11, 10, 32), stoneDark); rim.rotation.x = Math.PI / 2; rim.position.y = 0.54; F.add(rim);
@@ -818,6 +820,8 @@ W.updateTitle = function(dt){
   T.cam.fov = portrait ? 46 : 40; T.cam.aspect = asp; T.cam.updateProjectionMatrix();
   T.cam.position.set(Math.sin(t * 0.22) * 0.35, camY + Math.sin(t * 0.5) * 0.06, dist);
   T.cam.lookAt(0, portrait ? 1.35 : 1.2, portrait ? 0.75 : 0.45);
+  /* v144(#64398): 타이틀 노출 고정(컷신 중에는 컷신 값 유지) */
+  try { if (!(D.V96 && D.V96.cut && D.V96.cut.active)) renderer.toneMappingExposure = 1.0; } catch (e) {}
 };
 
 /* ================================================================== 필드(광장) 월드 — v9.1 광활 맵 (반경 ±62) */
@@ -848,18 +852,19 @@ W.buildFieldScene = function(){
   const Fd = F;
   Fd.occluders = []; /* v82: 카메라 가림 페이드 목록을 put() 소품 등록 전에 먼저 준비 — 그동안 put 나무·기둥·건물은 push 예외로 누락됐다 */
   const sc = new THREE.Scene(); Fd.scene = sc;
-  sc.fog = new THREE.Fog(0xd6ecff, 54, 172);
+  /* v144(#64398): 거리 안개를 멀리(104→430)로 밀고 하늘색 안개로 교체 — 가까이 덮던 뿌연 흰 안개 제거 */
+  sc.fog = new THREE.Fog(0x9ed1ff, 104, 430);
   if (W.envTex) sc.environment = W.envTex;
-  sc.add(makeSky([0x4aa8ee, 0xa8e0ff, 0xfff4dd]));
+  sc.add(makeSky([0x2a86e0, 0x7ec8ff, 0xd8efff]));
   Fd.sky = sc.children[sc.children.length - 1];
   addClouds(sc, 7, 20, 38, 80);
   Fd.farClouds = addCloudLayer(sc, 10, 34, 68, 150, 7);
   /* v58: 풍경 소품(우물·천막·제재소·수레·상자) 자리 — 랜덤 수목·바위·풀이 겹치지 않게 먼저 예약 */
   Fd.v58Props = [[-15.8, 10.6, 2.4], [33.4, -20.2, 2.2], [38.2, -30.2, 5.0], [22.5, -21.0, 1.6], [36.3, -26.3, 1.6], [30.6, -18.8, 1.3]];
-  Fd.hemi = new THREE.HemisphereLight(0xfff4e2, 0x86b86a, 0.22); sc.add(Fd.hemi);
-  Fd.amb = new THREE.AmbientLight(0xfff6e8, 0.015); sc.add(Fd.amb);
+  Fd.hemi = new THREE.HemisphereLight(0xd8ecff, 0x84b866, 0.30); sc.add(Fd.hemi);
+  Fd.amb = new THREE.AmbientLight(0xfff6e8, 0.02); sc.add(Fd.amb);
   /* v58(#43338 · #43340): 실시간 방향광 그림자 — 저녁 전 태양 고도 45°로 길고 선명한 그림자, 태양이 히어로를 따라다닌다 (좌우 ±20m · 2048) */
-  const sun = new THREE.DirectionalLight(0xfff0cc, 1.38); sun.position.set(-22, 26, 14); sun.castShadow = true; /* v81: 주광 +13% · ambient 낮춤 = 명암 대비 ↑ */
+  const sun = new THREE.DirectionalLight(0xfff4dc, 1.62); sun.position.set(-22, 26, 14); sun.castShadow = true; /* v81: 주광 +13% · v144(#64398): 주광·하늘광 대비 ↑ = 쨍한 색감 */
   sun.shadow.mapSize.set(W.shadowSize, W.shadowSize); const sc2 = 20; sun.shadow.camera.left = -sc2; sun.shadow.camera.right = sc2; sun.shadow.camera.top = sc2; sun.shadow.camera.bottom = -sc2; sun.shadow.camera.near = 1; sun.shadow.camera.far = 100; sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03;
   try { sun.shadow.autoUpdate = true; sun.shadow.needsUpdate = true; } catch (e) {}
   sc.add(sun); sc.add(sun.target); Fd.sun = sun;
@@ -910,8 +915,8 @@ W.buildFieldScene = function(){
   curvePath([[8.6, 2.0], [10.4, -1.2], [8.4, -4.4]], 1.5);
 
   /* ---- 분수 (필드) ---- */
-  const stone = new THREE.MeshStandardMaterial({ color: 0xd9cfba, roughness: 0.8, envMapIntensity: 0.4 });
-  const stoneDark = new THREE.MeshStandardMaterial({ color: 0xbdb199, roughness: 0.84, envMapIntensity: 0.4 });
+  const stone = new THREE.MeshStandardMaterial({ color: 0xc8bca0, roughness: 0.86, envMapIntensity: 0.35 });
+  const stoneDark = new THREE.MeshStandardMaterial({ color: 0xa79b80, roughness: 0.88, envMapIntensity: 0.35 });
   const fo = Fd.FOUNTAIN; const FX = new THREE.Group(); FX.position.set(fo.x, 0, fo.z);
   const basin = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 2.0, 0.5, 26), stone); basin.position.y = 0.25; basin.castShadow = true; basin.receiveShadow = true; FX.add(basin);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(1.85, 0.1, 10, 30), stoneDark); rim.rotation.x = Math.PI / 2; rim.position.y = 0.52; FX.add(rim);
@@ -1982,7 +1987,7 @@ W.updateField = function(dt, input){
     hemiSkyD: new THREE.Color(0xfff4e2), hemiSkyS: new THREE.Color(0xffc49a), hemiSkyN: new THREE.Color(0x5a70a8),
     hemiGndD: new THREE.Color(0x86b86a), hemiGndS: new THREE.Color(0x6a5a4a), hemiGndN: new THREE.Color(0x2c3a44),
     ambD: new THREE.Color(0xfff6e8), ambN: new THREE.Color(0x9ab0ff),
-    skyTopD: new THREE.Color(0x4aa8ee), skyMidD: new THREE.Color(0xa8e0ff), skyBotD: new THREE.Color(0xfff4dd),
+    skyTopD: new THREE.Color(0x2a86e0), skyMidD: new THREE.Color(0x7ec8ff), skyBotD: new THREE.Color(0xd8efff),
     skyTopK: new THREE.Color(0x0c1636), skyMidK: new THREE.Color(0x1e315f), skyBotK: new THREE.Color(0x283c62),
     skyTopS: new THREE.Color(0x6a4a9c), skyMidS: new THREE.Color(0xff9666), skyBotS: new THREE.Color(0xffd49a),
     c: new THREE.Color(), c2: new THREE.Color()
@@ -1990,9 +1995,9 @@ W.updateField = function(dt, input){
   /* v88: 태양/달이 시간에 따라 하늘을 가로지른다 (아침 동쪽 → 정오 남중 → 저녁 서쪽 → 밤 달빛) */
   const sa = (nt - 0.30) * Math.PI * 2; const sunOx = -22 * Math.cos(sa) + 14 * Math.sin(sa), sunOz = 22 * Math.sin(sa) + 14 * Math.cos(sa);
   const sunOy = lerp(26, 19, na) * (0.82 + 0.18 * Math.max(0, Math.cos(sa)));
-  Fd.sun.intensity = lerp(lerp(1.38, 1.10, duskAmt), 0.34, na);
+  Fd.sun.intensity = lerp(lerp(1.62, 1.22, duskAmt), 0.34, na);
   Fd.sun.color.copy(TOD.sunDay).lerp(TOD.sunDusk, duskAmt * 0.9).lerp(TOD.sunNight, na);
-  Fd.hemi.intensity = lerp(0.22, 0.21, na);
+  Fd.hemi.intensity = lerp(0.30, 0.21, na);
   Fd.hemi.color.copy(TOD.hemiSkyD).lerp(TOD.hemiSkyS, duskAmt * 0.8).lerp(TOD.hemiSkyN, na);
   Fd.hemi.groundColor.copy(TOD.hemiGndD).lerp(TOD.hemiGndS, duskAmt * 0.6).lerp(TOD.hemiGndN, na);
   Fd.amb.intensity = lerp(0.015, 0.04, na); Fd.amb.color.copy(TOD.ambD).lerp(TOD.ambN, na);
@@ -2003,9 +2008,9 @@ W.updateField = function(dt, input){
     su.bot.value.copy(TOD.skyBotD).lerp(TOD.skyBotK, na).lerp(TOD.skyBotS, duskAmt * 0.9 * (1 - na * 0.45));
   }
   /* 안개 색온도: 낮 연하늘 → 저녁 복숭아 → 밤 남청 */
-  { const fr = lerp(lerp(0.84, 1.0, duskAmt * 0.8), 0.12, na), fg = lerp(lerp(0.93, 0.66, duskAmt * 0.85), 0.17, na), fb = lerp(lerp(1.0, 0.52, duskAmt * 0.85), 0.32, na); Fd.scene.fog.color.setRGB(fr, fg, fb); }
-  Fd.scene.fog.near = lerp(54, 36, na); Fd.scene.fog.far = lerp(172, 122, na);
-  renderer.toneMappingExposure = lerp(lerp(1.06, 1.03, duskAmt), 0.96, na);
+  { const fr = lerp(lerp(0.62, 1.0, duskAmt * 0.8), 0.11, na), fg = lerp(lerp(0.82, 0.62, duskAmt * 0.85), 0.17, na), fb = lerp(lerp(1.0, 0.40, duskAmt * 0.85), 0.32, na); Fd.scene.fog.color.setRGB(fr, fg, fb); }
+  Fd.scene.fog.near = lerp(lerp(104, 90, duskAmt), 60, na); Fd.scene.fog.far = lerp(lerp(430, 330, duskAmt), 250, na);
+  renderer.toneMappingExposure = lerp(lerp(1.0, 0.99, duskAmt), 0.94, na);
   /* v58: 실시간 그림자 — 태양·그림자 카메라가 히어로를 따라다니며 하루 동안 천천히 회전 */
   if (Fd.sun && Fd.sun.shadow) { Fd.sun.position.set(p.x + sunOx, sunOy, p.z + sunOz); Fd.sun.target.position.set(p.x, 0, p.z); Fd.sun.target.updateMatrixWorld(); }
   /* v88: 가로등·부두 등불 밤 점등 (낮엔 은은 → 밤엔 환하게 + 은은한 깜빡임) */
@@ -2347,7 +2352,8 @@ W.updateField = function(dt, input){
   const cz = p.z + Math.cos(Fd.camYaw) * Math.cos(cpitch) * cdist;
   const kk = Math.min(1, dt * 8);
   Fd.cam.position.x = lerp(Fd.cam.position.x, cx, kk); Fd.cam.position.y = lerp(Fd.cam.position.y, cy, kk); Fd.cam.position.z = lerp(Fd.cam.position.z, cz, kk);
-  Fd.cam.lookAt(p.x, 1.25, p.z);
+  /* v144(#64398): 주인공을 화면 세로 42~48% 지점(중앙 위)으로 — 시선 목표를 화면-아래 방향(카메라 쪽)으로 살짝 내림 */
+  { const _ho = portrait ? 1.36 : 1.30; const _sp = Math.sin(cpitch), _cp = Math.cos(cpitch); Fd.cam.lookAt(p.x + Math.sin(Fd.camYaw) * _sp * _ho, 1.25 - _cp * _ho, p.z + Math.cos(Fd.camYaw) * _sp * _ho); }
   if (Fd.kick > 0) { Fd.kick = Math.max(0, Fd.kick - rawDt * 3.2); Fd.cam.position.x += (Fd.kickX || 0) * Fd.kick * 2.4; Fd.cam.position.z += (Fd.kickZ || 0) * Fd.kick * 2.4; }
   try { if (W.updateRocks) W.updateRocks(rawDt || dt); } catch (e) {}
   /* v10.8(#41579): 매 프레임(저비용) 카메라→히어로 시야를 가리는 오브젝트를 부드럽게 0.50 반투명 페이드 */
@@ -2739,20 +2745,20 @@ const C = W.cafe = {
 };
 
 /* v87(?v=87): 내 카페 상호작용 · 시각 활력 — 주문 대기 배지/말풍선 · 탭 서빙 · +코인 팝 & 가벼운 팡파르 */
-/* v133: 손님 주문 배지 12종도 카페 메뉴 보드와 같은 치비 PNG(?v=143) 1세트 */
+/* v133: 손님 주문 배지 12종도 카페 메뉴 보드와 같은 치비 PNG(?v=144) 1세트 */
 const CAFE_ORDERS = [
-  { ko: '라떼',      img: 'assets/icons/chibi/128/cafe_latte.png?v=143',      pay: 10 },
-  { ko: '케이크',    img: 'assets/icons/chibi/128/cafe_cake.png?v=143',       pay: 12 },
-  { ko: '와플',      img: 'assets/icons/chibi/128/cafe_waffle.png?v=143',     pay: 12 },
-  { ko: '파르페',    img: 'assets/icons/chibi/128/cafe_parfait.png?v=143',    pay: 14 },
-  { ko: '티',        img: 'assets/icons/chibi/128/cafe_tea.png?v=143',        pay: 10 },
-  { ko: '크루아상',  img: 'assets/icons/chibi/128/cafe_croissant.png?v=143',  pay: 11 },
-  { ko: '마키아또',  img: 'assets/icons/chibi/128/cafe_macchiato.png?v=143', pay: 13 },
-  { ko: '아이스크림', img: 'assets/icons/chibi/128/icecream_cone.png?v=143', pay: 11 },
-  { ko: '머핀',      img: 'assets/icons/chibi/128/cafe_muffin.png?v=143',    pay: 11 },
-  { ko: '버블티',    img: 'assets/icons/chibi/128/cafe_bubbletea.png?v=143',      pay: 13 },
-  { ko: '푸딩',      img: 'assets/icons/chibi/128/cafe_pudding.png?v=143',   pay: 12 },
-  { ko: '샌드위치',  img: 'assets/icons/chibi/128/cafe_sandwich.png?v=143',  pay: 14 }
+  { ko: '라떼',      img: 'assets/icons/chibi/128/cafe_latte.png?v=144',      pay: 10 },
+  { ko: '케이크',    img: 'assets/icons/chibi/128/cafe_cake.png?v=144',       pay: 12 },
+  { ko: '와플',      img: 'assets/icons/chibi/128/cafe_waffle.png?v=144',     pay: 12 },
+  { ko: '파르페',    img: 'assets/icons/chibi/128/cafe_parfait.png?v=144',    pay: 14 },
+  { ko: '티',        img: 'assets/icons/chibi/128/cafe_tea.png?v=144',        pay: 10 },
+  { ko: '크루아상',  img: 'assets/icons/chibi/128/cafe_croissant.png?v=144',  pay: 11 },
+  { ko: '마키아또',  img: 'assets/icons/chibi/128/cafe_macchiato.png?v=144', pay: 13 },
+  { ko: '아이스크림', img: 'assets/icons/chibi/128/icecream_cone.png?v=144', pay: 11 },
+  { ko: '머핀',      img: 'assets/icons/chibi/128/cafe_muffin.png?v=144',    pay: 11 },
+  { ko: '버블티',    img: 'assets/icons/chibi/128/cafe_bubbletea.png?v=144',      pay: 13 },
+  { ko: '푸딩',      img: 'assets/icons/chibi/128/cafe_pudding.png?v=144',   pay: 12 },
+  { ko: '샌드위치',  img: 'assets/icons/chibi/128/cafe_sandwich.png?v=144',  pay: 14 }
 ];
 let _cafeTipSndT = 0;
 const _cafeV3 = new THREE.Vector3();

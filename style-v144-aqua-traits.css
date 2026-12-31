@@ -1,0 +1,243 @@
+/* 🐾 큐브 펫 랜드 — v144 병렬 3: 『오션 먹방!』 물고기 고유 특성 · 성장 배지 · 미니 리더보드 · 치어 출발 (style-v144-aqua-traits.css)
+   · js/petland-aqua-traits.js 가 로드하는 아쿠아 전용 스타일. index.html 무접촉 — petland-v108-aqua3d.js 끝 부트스트랩이 주입.
+   · 안여백 규격(ui-box-gate SPEC): 패널 14/16 · 카드 10/12 · 버튼 9/14(높이 ≥38) · 칩 5/10(line-height ≥1.25) · word-break: keep-all.
+   · 선택 카드 강조 = #0F766E 테두리 + ✓ 체크. 시작 버튼은 스크롤 밖 고정 수납. 썸네일은 100% 3D 물고기 렌더(webp). */
+
+/* ================================================================ [B] 물고기 선택 모달 */
+html body #aquaFishPick { padding: 12px; }
+html body #aquaFishPick .aqpk-card-w {
+  display: flex; flex-direction: column; align-items: stretch;
+  width: min(368px, 100%); max-height: 88dvh; overflow: hidden;
+  padding: 14px 16px 14px; box-sizing: border-box;
+  background: #FAF8F4; border-radius: 24px; box-shadow: 0 18px 48px rgba(10, 24, 36, .36);
+  font-family: 'Jalnan', sans-serif; color: #232B2E; word-break: keep-all;
+}
+html body #aquaFishPick .aqpk-head { flex: 0 0 auto; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+html body #aquaFishPick .aqpk-head b { font-size: 17px; font-weight: 900; line-height: 1.3; color: #0F766E; letter-spacing: -0.01em; word-break: keep-all; }
+html body #aquaFishPick .aqpk-head span { flex: 0 0 auto; font-size: 12px; font-weight: 800; line-height: 1.3; color: #5C6B68; white-space: nowrap; }
+html body #aquaFishPick .aqpk-tip { flex: 0 0 auto; margin: 4px 0 8px; font-size: 12px; font-weight: 700; color: #5C6B68; line-height: 1.45; word-break: keep-all; }
+html body #aquaFishPick .aqpk-tip b { color: #0F766E; font-weight: 900; }
+
+/* 그리드만 스크롤 — 시작 버튼은 항상 스크롤 밖에 고정된다 */
+html body #aquaFishPick .aqpk-grid {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: max-content; align-content: start; gap: 8px; align-items: start;
+  padding: 2px 2px 4px; scrollbar-width: thin;
+}
+html body #aquaFishPick .aqpk-card {
+  position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 5px;
+  min-width: 0; padding: 10px 12px; box-sizing: border-box;
+  /* style-v109-clean.css 의 전역 button border 0 !important 리셋을 이기려면 !important 필수 */
+  border-radius: 16px; border: 2px solid rgba(13, 122, 112, .16) !important; background: #FFFFFF;
+  text-align: left; cursor: pointer; font-family: inherit; color: #232B2E;
+  -webkit-tap-highlight-color: transparent; transition: border-color .12s ease, background-color .12s ease, box-shadow .12s ease;
+}
+html body #aquaFishPick .aqpk-card:active { transform: translateY(1px); }
+html body #aquaFishPick .aqpk-card.on {
+  border-color: #0F766E !important; background: #ECFDF9;
+  box-shadow: 0 0 0 2px rgba(15, 118, 110, .16), 0 2px 0 #0F766E;
+}
+html body #aquaFishPick .aqpk-top { display: flex; align-items: center; gap: 7px; min-width: 0; width: 100%; }
+html body #aquaFishPick .aqpk-th {
+  position: relative; flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 32% 28%, #FFFFFF 0%, #EAF7FF 52%, #CFE9F5 100%);
+}
+html body #aquaFishPick .aqpk-th img { width: 100%; height: 100%; object-fit: contain; }
+html body #aquaFishPick .aqpk-tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+html body #aquaFishPick .aqpk-tx b { font-size: 12px; font-weight: 900; line-height: 1.3; color: #1E3A36; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body #aquaFishPick .aqpk-tx small { font-size: 10px; font-weight: 800; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 선택 체크 — #0F766E 원형 배지에 흰 ✓ */
+html body #aquaFishPick .aqpk-ck {
+  position: absolute; right: -6px; top: -6px; width: 20px; height: 20px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: #0F766E; border: 2px solid #FFFFFF;
+  color: #FFFFFF; font-style: normal; font-size: 11px; font-weight: 900; line-height: 1;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .28);
+}
+/* 고유 특성 칩 — 1줄 · 칩 안여백 5/10 · line-height 1.25 */
+html body #aquaFishPick .aqpk-tr {
+  display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; max-width: 100%; box-sizing: border-box;
+  padding: 5px 10px; border-radius: 999px;
+  font-size: 10px; font-weight: 900; line-height: 1.25; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden;
+}
+html body #aquaFishPick .aqpk-tr > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+html body #aquaFishPick .aqpk-tr-ic { flex: 0 0 auto; width: 13px; height: 13px; object-fit: contain; }
+html body #aquaFishPick .aqpk-stat { display: block; font-style: normal; font-size: 9.5px; font-weight: 800; color: #5C6B68; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+
+html body #aquaFishPick .aqpk-go {
+  flex: 0 0 auto; width: 100%; margin-top: 10px; min-height: 50px; padding: 9px 14px; box-sizing: border-box;
+  border: 0; border-radius: 999px; background: #0F766E; color: #FFFFFF;
+  font-family: inherit; font-weight: 900; font-size: 15px; line-height: 1.25; letter-spacing: -0.01em;
+  cursor: pointer; box-shadow: 0 4px 0 #085A52; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+html body #aquaFishPick .aqpk-go:active { transform: translateY(1px); box-shadow: 0 3px 0 #085A52; }
+
+/* ================================================================ [C] 몸집 성장 배지 · 이름표 위 왕관/별 */
+#aqTraitsFx { position: fixed; inset: 0; z-index: 89; pointer-events: none; font-family: 'Jalnan', sans-serif; text-box-trim: none; }
+#aqTraitsFx, #aqTraitsFx * { text-box-trim: none !important; text-edge: normal !important; }
+#aqTraitsFx .aqsc {
+  position: absolute; left: 0; top: 0; width: 17px; height: 17px; object-fit: contain;
+  transform: translate(-50%, -100%); transform-origin: 50% 100%;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45));
+  animation: aqscBob 1.6s ease-in-out infinite; will-change: transform, left, top;
+}
+#aqTraitsFx .aqsc.s1 { width: 15px; height: 15px; }
+#aqTraitsFx .aqsc.s2 { width: 17px; height: 17px; }
+#aqTraitsFx .aqsc.s3 { width: 19px; height: 19px; filter: drop-shadow(0 0 4px rgba(255, 214, 64, .85)) drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
+#aqTraitsFx .aqsc.s4 { width: 23px; height: 23px; filter: drop-shadow(0 0 5px rgba(255, 214, 64, .95)) drop-shadow(0 0 2px rgba(160, 110, 255, .9)); }
+@keyframes aqscBob {
+  0%, 100% { transform: translate(-50%, -100%) translateY(0); }
+  50% { transform: translate(-50%, -100%) translateY(-2px); }
+}
+/* 배지 — 상단 중앙 왼쪽 영역(카운트다운 147px 아래 · 미니 리더보드 오른쪽 134px 예약과 비겹침) */
+#aqTraitsFx .aqsb {
+  position: absolute; left: calc((100vw - 134px) / 2); top: calc(env(safe-area-inset-top, 0px) + 176px);
+  transform: translateX(-50%) scale(.86);
+  display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 154px); box-sizing: border-box;
+  padding: 7px 14px; border-radius: 999px; background: #FFF7E0; border: 2px solid #F4B63F;
+  box-shadow: 0 8px 24px rgba(10, 24, 36, .28);
+  opacity: 0; visibility: hidden; white-space: nowrap;
+  transition: opacity .16s ease, transform .16s ease;
+}
+#aqTraitsFx .aqsb.s1 { background: #E9FBF5; border-color: #0F766E; }
+#aqTraitsFx .aqsb.s2 { background: #E8F3FF; border-color: #1E78B8; }
+#aqTraitsFx .aqsb.s3 { background: #FFF1DF; border-color: #D97706; }
+#aqTraitsFx .aqsb.s4 { background: linear-gradient(180deg, #F5EEFF, #FFF3C4); border-color: #9C6BFF; }
+#aqTraitsFx .aqsb.show { opacity: 1; visibility: visible; transform: translateX(-50%) scale(1); animation: aqsbPop 2.2s ease forwards; }
+#aqTraitsFx .aqsb-ic { flex: 0 0 auto; width: 24px; height: 24px; object-fit: contain; }
+#aqTraitsFx .aqsb-tx { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; line-height: 1.25; }
+#aqTraitsFx .aqsb-tx b { font-size: 14px; font-weight: 900; color: #5A3200; letter-spacing: -0.01em; word-break: keep-all; }
+#aqTraitsFx .aqsb-tx small { font-size: 11px; font-weight: 800; color: #8A5A12; word-break: keep-all; }
+@keyframes aqsbPop {
+  0% { opacity: 0; transform: translateX(-50%) scale(.82); }
+  10% { opacity: 1; transform: translateX(-50%) scale(1.05); }
+  18% { transform: translateX(-50%) scale(1); }
+  82% { opacity: 1; transform: translateX(-50%) scale(1); }
+  100% { opacity: 0; transform: translateX(-50%) scale(.96) translateY(-6px); }
+}
+
+/* ================================================================ [E-1] 먹이 폭주 카운트다운 — 상단 중앙(왼쪽 영역) · 흰 글씨 + 진한 외곽선 */
+#aqTraitsFx .aqfc {
+  position: fixed; left: calc((100vw - 134px) / 2); top: calc(env(safe-area-inset-top, 0px) + 147px);
+  transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  font-family: 'Jalnan', 'yg-jalnan', sans-serif; font-size: 13px; font-weight: 900; line-height: 1.3; letter-spacing: -0.01em;
+  color: #FFFFFF; -webkit-text-stroke: 3px rgba(6, 24, 40, .92); paint-order: stroke fill;
+  text-shadow: 0 2px 0 rgba(6, 24, 40, .5);
+  opacity: 0; visibility: hidden;
+}
+#aqTraitsFx .aqfc.on { opacity: 1; visibility: visible; }
+#aqTraitsFx .aqfc.act { color: #FFE066; }
+
+/* ================================================================ [E-2] 위험 감지 — 가장자리 붉은/주황 펄스 + 방향 `!` 화살표 */
+#aqTraitsFx .aqdp {
+  position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .16s ease;
+  box-shadow: inset 0 0 46px 12px rgba(255, 92, 44, .58), inset 0 0 0 3px rgba(255, 140, 60, .36);
+}
+#aqTraitsFx .aqdp.on { opacity: 1; animation: aqdPulse .85s ease-in-out infinite; }
+@keyframes aqdPulse { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+#aqTraitsFx .aqda { position: fixed; left: 0; top: 0; width: 34px; height: 34px; transform: translate(-50%, -50%) rotate(var(--deg, 0deg)); pointer-events: none; opacity: 0; transition: opacity .12s ease; }
+#aqTraitsFx .aqda.on { opacity: 1; }
+#aqTraitsFx .aqda-tri { position: absolute; right: -10px; top: 50%; margin-top: -9px; width: 0; height: 0; border-top: 9px solid transparent; border-bottom: 9px solid transparent; border-left: 14px solid #FF6A3A; filter: drop-shadow(0 0 6px rgba(255, 90, 40, .8)); }
+#aqTraitsFx .aqda b {
+  position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; box-sizing: border-box;
+  transform: rotate(calc(-1 * var(--deg, 0deg)));
+  display: flex; align-items: center; justify-content: center; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #FF8A4C, #E11D2E 72%); border: 2.5px solid #FFFFFF;
+  color: #FFFFFF; font: 900 19px/1 'Jalnan', sans-serif; text-shadow: 0 1px 0 rgba(80, 0, 0, .5);
+  box-shadow: 0 0 14px rgba(255, 90, 40, .9);
+}
+
+/* ================================================================ [E-3] 미니 리더보드 #aqRankMini 재스타일 (v106 DOM 박스 · 게이트 스코프 안)
+   기본 5행(20px×5=100px)만 보이고 내부 스크롤로 6~10위 확인 · 내 행 노랑 강조 · − 로 접기 */
+html body #aqRankMini {
+  position: fixed !important; left: auto !important; right: 8px !important; top: calc(env(safe-area-inset-top, 0px) + 144px) !important;
+  width: 126px !important; max-width: 126px !important; z-index: 95 !important; box-sizing: border-box !important;
+  padding: 3px 0 4px !important; margin: 0 !important; overflow: hidden !important;
+  display: block !important; pointer-events: auto !important;
+  background: rgba(15, 23, 42, 0.48) !important; border: 1px solid rgba(255, 255, 255, .16) !important; border-radius: 11px !important;
+  box-shadow: 0 6px 16px rgba(4, 12, 24, .26) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  font-family: 'Jalnan', 'yg-jalnan', sans-serif !important; color: #F1F7FF !important;
+  text-box-trim: none !important; text-edge: normal !important; word-break: keep-all !important;
+}
+html body #aqRankMini.collapsed { display: none !important; }
+html body #aqRankMini * { text-box-trim: none !important; text-edge: normal !important; box-sizing: border-box !important; }
+html body #aqRankMini .aqrm-head {
+  display: flex !important; align-items: center !important; justify-content: space-between !important;
+  height: 20px !important; padding: 0 4px 0 8px !important; margin: 0 !important; background: transparent !important; border: 0 !important;
+}
+html body #aqRankMini .aqrm-title { font-size: 10px !important; font-weight: 900 !important; line-height: 1.2 !important; color: #EAF6FF !important; letter-spacing: -0.01em !important; white-space: nowrap !important; }
+html body #aqRankMini .aqrm-x {
+  display: flex !important; align-items: center !important; justify-content: center !important;
+  width: 18px !important; height: 18px !important; min-height: 0 !important; min-width: 0 !important; padding: 0 !important; margin: 0 !important;
+  border-radius: 50% !important; border: 0 !important; background: rgba(255, 255, 255, .16) !important; color: #EAF6FF !important;
+  font-family: 'Jalnan', sans-serif !important; font-size: 12px !important; font-weight: 900 !important; line-height: 1 !important; cursor: pointer !important;
+}
+html body #aqRankMini .aqrm-list {
+  max-height: 100px !important; height: auto !important; overflow-y: auto !important; overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; touch-action: pan-y !important;
+  padding: 0 !important; margin: 0 !important; scrollbar-width: thin !important; scrollbar-color: rgba(255, 255, 255, .36) transparent !important;
+}
+html body #aqRankMini .aqrm-list::-webkit-scrollbar { width: 3px !important; }
+html body #aqRankMini .aqrm-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .4) !important; border-radius: 2px !important; }
+html body #aqRankMini .aqrm-list::-webkit-scrollbar-track { background: transparent !important; }
+html body #aqRankMini .aqrm-row {
+  display: flex !important; align-items: center !important; gap: 2px !important; height: 20px !important;
+  padding: 0 5px 0 3px !important; margin: 0 !important; border-radius: 0 !important; background: transparent !important;
+  color: #F1F7FF !important; font-size: 10px !important; font-weight: 800 !important; line-height: 20px !important; white-space: nowrap !important;
+}
+html body #aqRankMini .aqrm-row > b { flex: 0 0 11px !important; width: 11px !important; text-align: right !important; font-family: 'Jalnan', sans-serif !important; font-size: 10px !important; font-weight: 900 !important; line-height: 20px !important; color: #9FE6FF !important; }
+html body #aqRankMini .aqrm-row > img.aqrm-ic { flex: 0 0 13px !important; width: 13px !important; height: 13px !important; object-fit: contain !important; border-radius: 0 !important; background: transparent !important; border: 0 !important; }
+html body #aqRankMini .aqrm-row > span { flex: 1 1 auto !important; min-width: 0 !important; overflow: visible !important; text-overflow: clip !important; font-size: 10px !important; font-weight: 800 !important; line-height: 20px !important; color: inherit !important; text-align: left !important; }
+html body #aqRankMini .aqrm-row > em { flex: 0 0 auto !important; font-style: normal !important; font-family: 'Jalnan', sans-serif !important; font-size: 9.5px !important; font-weight: 800 !important; line-height: 20px !important; color: #BFE8FF !important; }
+html body #aqRankMini .aqrm-row.me { background: rgba(255, 224, 102, .24) !important; color: #FFE9A6 !important; box-shadow: inset 2px 0 0 #FFE066 !important; }
+html body #aqRankMini .aqrm-row.me > b { color: #FFE066 !important; }
+html body #aqRankMini .aqrm-row.me > em { color: #FFE9A6 !important; }
+
+/* ================================================================ [E-4] 하단 슬림 바 — 행운 100% · XP 배율 (부스트 왼쪽 · 알까기/방 버튼 오른쪽 사이) */
+#aqTraitsFx .aqsl {
+  position: fixed; left: 84px; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); width: 152px;
+  box-sizing: border-box; padding: 4px 8px 5px; border-radius: 12px;
+  background: rgba(15, 23, 42, 0.48); border: 1px solid rgba(255, 255, 255, .16);
+  display: flex; flex-direction: column; gap: 2px; opacity: 0; visibility: hidden;
+}
+#aqTraitsFx .aqsl.on { opacity: 1; visibility: visible; }
+#aqTraitsFx .aqsl-row { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 10.5px; font-weight: 800; line-height: 1.25; color: #EAF6FF; white-space: nowrap; }
+#aqTraitsFx .aqsl-row > span { color: #D7E9F7; }
+#aqTraitsFx .aqsl-row > b { font-weight: 900; color: #FFE887; }
+#aqTraitsFx .aqsl-track { display: block; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .16); overflow: hidden; }
+#aqTraitsFx .aqsl-track > b { display: block; height: 100%; width: 30%; border-radius: 2px; background: linear-gradient(90deg, #5FD4FF, #7CF5C4); }
+
+/* ================================================================ [E-5] 아쿠아 중 본게임 HUD(물약 퀵바 · #heroHud · 필드 HUD) 100% 숨김 가드
+   — body.mode-field 가 남아 있는 경우(v143 실기기 43947)에도 절대 새어 나오지 않게 한다 */
+html body.mode-arcade #v105Quick, html body.mode-arcade #v105Quick *, html body.mode-arcade #v105Quick[role="group"], html body.mode-arcade #v105Quick[role="group"] *,
+html body.mode-arcade #heroHud, html body.mode-arcade #heroHud.glass, html body.mode-arcade #hud #hudTL #heroHud.glass,
+html body.mode-arcade #hudTL, html body.mode-arcade #hudTR, html body.mode-arcade #hudBottom,
+html body.cpl-aqua-on #v105Quick, html body.cpl-aqua-on #v105Quick *, html body.cpl-aqua-on #v105Quick[role="group"], html body.cpl-aqua-on #v105Quick[role="group"] *,
+html body.cpl-aqua-on #heroHud, html body.cpl-aqua-on #heroHud.glass, html body.cpl-aqua-on #hud #hudTL #heroHud.glass,
+html body.cpl-aqua-on #hudTL, html body.cpl-aqua-on #hudTR, html body.cpl-aqua-on #hudBottom,
+html body:has(#arcadePlay.show) #v105Quick, html body:has(#arcadePlay.show) #v105Quick *, html body:has(#arcadePlay.show) #v105Quick[role="group"], html body:has(#arcadePlay.show) #v105Quick[role="group"] *,
+html body:has(#arcadePlay.show) #heroHud, html body:has(#arcadePlay.show) #heroHud.glass, html body:has(#arcadePlay.show) #hud #hudTL #heroHud.glass,
+html body:has(#arcadePlay.show) #hudTL, html body:has(#arcadePlay.show) #hudTR, html body:has(#arcadePlay.show) #hudBottom,
+html body:has(#aquaHud.on) #v105Quick, html body:has(#aquaHud.on) #v105Quick *, html body:has(#aquaHud.on) #v105Quick[role="group"], html body:has(#aquaHud.on) #v105Quick[role="group"] *,
+html body:has(#aquaHud.on) #heroHud, html body:has(#aquaHud.on) #heroHud.glass, html body:has(#aquaHud.on) #hud #hudTL #heroHud.glass,
+html body:has(#aquaHud.on) #hudTL, html body:has(#aquaHud.on) #hudTR, html body:has(#aquaHud.on) #hudBottom,
+html body:has(#arcadePlay[data-game="aqua"].show) #v105Quick, html body:has(#arcadePlay[data-game="aqua"].show) #v105Quick *, html body:has(#arcadePlay[data-game="aqua"].show) #v105Quick[role="group"], html body:has(#arcadePlay[data-game="aqua"].show) #v105Quick[role="group"] *,
+html body:has(#arcadePlay[data-game="aqua"].show) #heroHud, html body:has(#arcadePlay[data-game="aqua"].show) #heroHud.glass, html body:has(#arcadePlay[data-game="aqua"].show) #hud #hudTL #heroHud.glass,
+html body:has(#arcadePlay[data-game="aqua"].show) #hudTL, html body:has(#arcadePlay[data-game="aqua"].show) #hudTR, html body:has(#arcadePlay[data-game="aqua"].show) #hudBottom {
+  display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #aqTraitsFx .aqsc { animation: none; }
+  #aqTraitsFx .aqsb.show { animation-duration: .01s; }
+  #aqTraitsFx .aqdp.on { animation: none; }
+}
+
+/* ================================================================ [F] v144 통합 마감 — 물고기 선택 창(#aquaFishPick)이 열려 있는 동안
+   상단 TIP 알약(#cplFtueTip, '초록=먹이')이 선택 창 제목 줄 위에 겹치지 않도록 숨긴다.
+   · v106 선택 창은 class "open" 을 붙이고, 혹시 "on" 을 쓰는 경로가 있어도 함께 막는다. */
+html body:has(#aquaFishPick.open) #cplFtueTip,
+html body:has(#aquaFishPick.on) #cplFtueTip {
+  display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
+}
