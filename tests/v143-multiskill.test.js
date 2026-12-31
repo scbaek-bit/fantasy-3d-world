@@ -151,9 +151,9 @@ console.log('\n=== [D] style-v143-multiskill.css — 하단 재정렬 · 겹침 
   ok('v146: 인라인 SVG 실루엣 폐기 · 치비/게임 PNG ::before 복원 (content \'\' · translate(-50%,-50%) · contain)',
     !/v144-sil|\.v144-name|id="skillSil|id="ultSil|id="dodgeSil|id="jumpSil|id="attackSil/.test(HTML) && !/v144-sil/.test(CSS144) &&
     /#actionCluster :is\(#btnAttack,#btnSkill,#btnSkill2,#btnSkill3,#btnUlt,#btnDodge,#btnJump\)::before \{\s*content: '' !important; position: absolute !important; left: 50% !important; top: 50% !important;\s*transform: translate\(-50%, -50%\) !important;/.test(CSS) &&
-    CSS.indexOf("background-image: var(--v134-attack-icon, url('assets/icons/chibi/128/sword.png?v=152')) !important;") >= 0 &&
-    CSS.indexOf("assets/icons/chibi/128/armored_boots.png?v=152") >= 0 && CSS.indexOf("assets/icons/chibi/128/jump_spring.png?v=152") >= 0 &&
-    CSS.indexOf('var(--v143-ico, url(\'assets/icons/chibi/128/sparkle_pop.png?v=152\'))') >= 0 && CSS.indexOf('var(--v143-ico, var(--v125-skill-icon,') >= 0);
+    CSS.indexOf("background-image: var(--v134-attack-icon, url('assets/icons/chibi/128/sword.png?v=153')) !important;") >= 0 &&
+    CSS.indexOf("assets/icons/chibi/128/armored_boots.png?v=153") >= 0 && CSS.indexOf("assets/icons/chibi/128/jump_spring.png?v=153") >= 0 &&
+    CSS.indexOf('var(--v143-ico, url(\'assets/icons/chibi/128/sparkle_pop.png?v=153\'))') >= 0 && CSS.indexOf('var(--v143-ico, var(--v125-skill-icon,') >= 0);
   ok('버튼 공통 overflow visible (충전 링 · 회전광이 잘리지 않게 — 게이트 clip 0)', /animation: none !important;\s*overflow: visible !important;\s*z-index: 1 !important;/.test(CSS));
   /* 기하 검산 — CSS 에서 읽은 실수치로 직접 계산 (v146: 물약 36px · bottom 60 / heroHud 148×26 · bottom 30 / 조이스틱 112) */
   const acBot = +ac[1]; /* actionCluster bottom 오프셋 = 0 */

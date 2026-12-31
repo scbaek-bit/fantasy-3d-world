@@ -1,0 +1,533 @@
+/* 🌊☕ 큐브 펫 랜드 — v153 병렬 5: 『오션 먹방!』(Roblox Fish Eat Fish) 딥오션 아쿠아 글래스 + 『카페』(Animal Crossing / 캐주얼 타이쿤) 우드 & 버터크림 정석 UI 스킨
+   ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   ■ 독립 확장 스킨 — js/petland-v153-aqua-cafe-skins.js 가 <link id="v153-aqua-cafe-skins-css"> 로 1회 주입. 기존 파일 무접촉 · index.html 무접촉.
+   ■ 스코프 100% 격리
+        · 오션 먹방!  →  [data-game="aqua"] 가 셀렉터에 반드시 들어간다 (#arcadePlay.v59 #v59Hud[data-game="aqua"] · body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx)
+        · 카페        →  html body.mode-cafe #cafeUI ... (카페 화면 안에서만)
+        · 다른 게임(match3·rush·survival·tileking·suika …)에는 한 줄도 닿지 않는다.
+   ■ 절대 불변 (v148 · v151 0px² 좌표 잠금)
+        · 오션 하단 4요소 — 부스트 원(66px · 우하단 18px) · 행운/XP 슬림 바(.aqsl · right 12 · bottom 92 · width 152) · 알까기(#aquaEggBar 좌하단) · 친구 방(#aquaRoomBar 좌하단)
+          → 이 파일은 그 4요소의 position/left/right/top/bottom/width/height/padding 을 한 줄도 덮지 않는다. 배경·테두리(inset shadow)·색·타이포·그림자만.
+        · 먹이 폭주 카운트다운(.aqfc) 은 top(147px)·left(중앙 정렬) 그대로 — 칩 모양/색만 (padding 5/10 은 칩 안여백 규격 · 위치 불변).
+          접힌 1위 칩(#aqRankChip) 은 right/top/height 그대로 — 크라운은 ::before 장식.
+        · 카페 — #cafeUI 안 패널·#cafeTop3('인기 3 ⌄')·.cafe-tools·#cafeTray·#vipServeBtn 의 위치·크기·안여백을 한 줄도 바꾸지 않는다.
+          우드 테두리는 border-width 가 아니라 inset box-shadow 링(레이아웃 0px 변화), VIP 어닝은 #cafeVip::before 장식.
+   ■ 100% 불투명 (뒤 3D 화면 비침 0 · backdrop-filter blur 0) · 평면 링/라인원 0 · 애니메이션은 transform/opacity/filter 만
+   ──────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* ================================================================
+   A) 오션 먹방! — 딥오션 #072C40 · 아쿠아 #28C5D6 (고대비 판독성: 흰/시안 글자 · 골드 값)
+   ================================================================ */
+
+/* ---- A-1. v59Hud 상단: 레벨 골드 알약 · 진행 바 · 랭킹/크기 칩 · 버프 슬롯 · FRENZY 바 · 원형 버튼 ---- */
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-bar {
+  background: rgba(4, 26, 40, .74) !important;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-bar b {
+  background: linear-gradient(90deg, #28C5D6 0%, #7FF3FF 46%, #FFE27A 100%) !important;
+  box-shadow: 0 0 8px rgba(40, 197, 214, .78) !important;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-lv {
+  background: linear-gradient(180deg, #FFE98A 0%, #FFD04A 52%, #F5A81C 100%) !important;
+  color: #3B2500 !important;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 246, 200, .72), 0 2px 0 rgba(120, 70, 0, .55), 0 4px 10px rgba(3, 18, 30, .42) !important;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-chip,
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-slot.buff {
+  background: linear-gradient(180deg, #0B4159 0%, #072C40 100%) !important;
+  background-color: #072C40 !important;
+  box-shadow: inset 0 0 0 1.5px rgba(40, 197, 214, .62), inset 0 1px 0 rgba(127, 243, 255, .26), 0 2px 8px rgba(3, 18, 30, .42) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-chip em {
+  color: #9FE3F2 !important;
+  text-shadow: 0 1px 2px rgba(3, 18, 30, .72) !important;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-chip b {
+  color: #FFE27A !important;
+  text-shadow: 0 1px 2px rgba(3, 18, 30, .72) !important;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-slot.buff b {
+  color: #D6F4FB !important;
+  text-shadow: 0 1px 2px rgba(3, 18, 30, .72) !important;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-slot.buff i {
+  color: #7FF3FF !important;
+  text-shadow: 0 1px 2px rgba(3, 18, 30, .72) !important;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-center b {
+  color: #FFFFFF !important;
+  text-shadow: 0 1.5px 0 #072C40, 0 0 3px rgba(4, 30, 44, .96), 0 3px 10px rgba(2, 16, 26, .7) !important;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-center span {
+  color: #CFF3FA !important;
+  text-shadow: 0 1px 2px rgba(3, 18, 30, .92), 0 0 6px rgba(3, 18, 30, .6) !important;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-back,
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-more {
+  background: linear-gradient(180deg, #0C4660 0%, #072C40 100%) !important;
+  color: #EAFBFF !important;
+  box-shadow: inset 0 0 0 1.5px rgba(40, 197, 214, .62), 0 4px 12px rgba(3, 18, 30, .45) !important;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-fever {
+  background: linear-gradient(180deg, #0A3D55 0%, #072C40 100%) !important;
+  background-color: #072C40 !important;
+  box-shadow: inset 0 0 0 1.5px rgba(40, 197, 214, .58), 0 2px 8px rgba(3, 18, 30, .42) !important;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-fever em {
+  color: #7FF3FF !important;
+  text-shadow: 0 1px 2px rgba(3, 18, 30, .72) !important;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-fever b {
+  color: #FFE27A !important;
+  text-shadow: 0 1px 2px rgba(3, 18, 30, .72) !important;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-fever .v59-fever-track {
+  background: rgba(40, 197, 214, .22) !important;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-fever .v59-fever-track i {
+  background: linear-gradient(90deg, #28C5D6 0%, #7FF3FF 100%) !important;
+  box-shadow: 0 0 6px rgba(40, 197, 214, .6) !important;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-fever.on {
+  background: linear-gradient(90deg, #8A5A00 0%, #FFB020 58%, #FFE066 100%) !important;
+  box-shadow: inset 0 0 0 1.5px #FFF6C8, 0 0 16px rgba(255, 210, 70, .8) !important;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-fever.on em,
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-fever.on b {
+  color: #3A1E00 !important;
+  text-shadow: none !important;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-fever.on .v59-fever-track {
+  background: rgba(60, 30, 0, .45) !important;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-fever.on .v59-fever-track i {
+  background: linear-gradient(90deg, #FFFFFF 0%, #FFE066 100%) !important;
+}
+
+/* 부스트 원(66px · 우하단 18px) — 크기·위치는 기존 그대로, 안쪽 원판·글자색만 딥오션으로 */
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-boost::before {
+  background: radial-gradient(circle at 50% 36%, #0E4A64 0%, #072C40 74%) !important;
+  border-color: rgba(40, 197, 214, .55) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-boost span {
+  color: #D6F4FB !important;
+}
+html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-boost b {
+  color: #7FF3FF !important;
+}
+
+/* ---- A-2. 좌하단 알까기 · 친구 방 버튼 (위치·크기 불변 · 배경/링/글자색만) ---- */
+html body #arcadePlay.v59[data-game="aqua"] #aquaHud #aquaRoomBtn,
+html body #arcadePlay.v59[data-game="aqua"] #aquaHud #aquaEggBtn {
+  background: linear-gradient(180deg, #0B4159 0%, #072C40 100%) !important;
+  color: #EAFBFF !important;
+  box-shadow: inset 0 0 0 1.5px rgba(40, 197, 214, .6), 0 4px 12px rgba(3, 18, 30, .45) !important;
+}
+html body #arcadePlay.v59[data-game="aqua"] #aquaHud #aquaEggBtn em {
+  color: #FFE27A !important;
+}
+
+/* ================================================================
+   B) #aqTraitsFx 오버레이 (body 직속) — aqua 가 .show 로 떠 있을 때만
+      먹이 폭주 카운트다운 칩 · 접힌 1위 크라운 칩 · 미니 리더보드 · 행운/XP 슬림 바
+   ================================================================ */
+
+/* ---- B-1. 먹이 폭주 카운트다운 — 골드/시안 칩 (top 147 · 중앙 정렬 불변, padding 으로 칩 모양만) ---- */
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqfc.on {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: #FFE9A6;
+  -webkit-text-stroke: 0;
+  text-shadow: 0 1px 1px rgba(3, 18, 30, .72);
+  background: linear-gradient(180deg, #0D4C66 0%, #072C40 100%);
+  box-shadow: inset 0 0 0 1.5px #28C5D6, inset 0 1px 0 rgba(127, 243, 255, .34), 0 2px 8px rgba(3, 18, 30, .46);
+  white-space: nowrap;
+}
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqfc.on.act {
+  color: #3A2200;
+  -webkit-text-stroke: 0;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .45);
+  background: linear-gradient(180deg, #FFE98A 0%, #FFD04A 52%, #F5A81C 100%);
+  box-shadow: inset 0 0 0 1.5px #FFF6C8, 0 0 14px rgba(255, 210, 70, .62), 0 2px 8px rgba(3, 18, 30, .46);
+  animation: v153AqFrenzyPulse .8s ease-in-out infinite alternate;
+}
+
+/* ---- B-2. 접힌 「1위」 리더보드 — 크라운 슬림 칩 (right/top/height 불변 · 크라운은 ::before 장식) ---- */
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx #aqRankChip {
+  gap: 5px;
+  overflow: visible !important;
+}
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx #aqRankChip.on {
+  background: linear-gradient(180deg, #0D4C66 0%, #072C40 100%) !important;
+  color: #F2FBFD !important;
+  box-shadow: inset 0 0 0 1.5px #28C5D6, inset 0 1px 0 rgba(127, 243, 255, .34), 0 3px 10px rgba(3, 18, 30, .46) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx #aqRankChip::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  background: url('assets/icons/chibi/128/crown_rank.png?v=151') center / contain no-repeat;
+  filter: drop-shadow(0 1px 2px rgba(3, 18, 30, .55));
+  transform: rotate(-12deg);
+  pointer-events: none;
+  animation: v153AqCrownBob 1.8s ease-in-out infinite;
+}
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx #aqRankChip > b {
+  color: #FFD86B !important;
+}
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx #aqRankChip .aqrc-nm {
+  color: #EAFBFF !important;
+}
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx #aqRankChip > em {
+  color: #7FF3FF !important;
+}
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx #aqRankChip .aqrc-caret {
+  color: #9FE3F2 !important;
+}
+
+/* ---- B-3. 미니 리더보드 (#aqRankMini) — 딥오션 아쿠아 글래스 (위치·폭 불변) ---- */
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqRankMini {
+  background: linear-gradient(180deg, #0C425B 0%, #072C40 100%) !important;
+  border-color: rgba(40, 197, 214, .55) !important;
+  box-shadow: inset 0 0 0 1px rgba(40, 197, 214, .32), 0 6px 16px rgba(3, 18, 30, .44) !important;
+  color: #EAFBFF !important;
+}
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqRankMini .aqrm-title {
+  color: #7FF3FF !important;
+}
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqRankMini .aqrm-x {
+  background: rgba(40, 197, 214, .24) !important;
+  color: #EAFBFF !important;
+}
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqRankMini .aqrm-row > b {
+  color: #7FF3FF !important;
+}
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqRankMini .aqrm-row > em {
+  color: #9FE3F2 !important;
+}
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqRankMini .aqrm-row.me {
+  background: rgba(255, 217, 107, .2) !important;
+  color: #FFE9A6 !important;
+  box-shadow: inset 2px 0 0 #FFD86B !important;
+}
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqRankMini .aqrm-row.me > b {
+  color: #FFD86B !important;
+}
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqRankMini .aqrm-row.me > em {
+  color: #FFE9A6 !important;
+}
+
+/* ---- B-4. 행운 / XP 배율 두 줄 컬러 게이지 바 (.aqsl) — 기존 right 12 · bottom 92 · width 152 그대로! ----
+   · 이 블록은 .aqsl 의 position/left/right/top/bottom/width/height/padding/margin 을 건드리지 않는다 (v148 0px² 잠금)
+   · 행운 트랙(#v153AqLuckTrack)은 JS 가 첫 번째 .aqsl-row 바로 뒤에 <i> 로 끼워 넣는다 — 기존 #aqXpFill 참조 무효화 0
+   · 색: 행운 = 시안→민트 / XP 배율 = 허니골드→골드 */
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqsl {
+  background: linear-gradient(180deg, #0B4058 0%, #072C40 100%) !important;
+  border-color: rgba(40, 197, 214, .62) !important;
+  box-shadow: inset 0 0 0 1px rgba(40, 197, 214, .34), 0 3px 10px rgba(3, 18, 30, .42) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqsl .aqsl-row {
+  color: #EAFBFF !important;
+}
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqsl .aqsl-row > span {
+  color: #BFEAF5 !important;
+}
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqsl .aqsl-row > b {
+  color: #FFE27A !important;
+}
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqsl .aqsl-row > b#aqLuckVal {
+  color: #7FF3D6 !important;
+}
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqsl .aqsl-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(40, 197, 214, .2) !important;
+  box-shadow: inset 0 0 0 1px rgba(40, 197, 214, .32);
+  overflow: hidden;
+}
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqsl .aqsl-track > b#aqXpFill {
+  border-radius: 999px;
+  background: linear-gradient(90deg, #FFB020 0%, #FFE27A 100%) !important;
+  box-shadow: 0 0 6px rgba(255, 210, 70, .5);
+}
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqsl .v153-aq-luck-track {
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(40, 197, 214, .2);
+  box-shadow: inset 0 0 0 1px rgba(40, 197, 214, .32);
+  overflow: hidden;
+}
+html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqsl .v153-aq-luck-track > b {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #28C5D6 0%, #7FF3D6 100%);
+  box-shadow: 0 0 6px rgba(40, 197, 214, .55);
+}
+
+/* ================================================================
+   C) 카페 — 우드 #5B3B22 + 버터크림 #FFF8EC (100% 불투명 · blur 0 · Animal Crossing 풍 카운터 보드)
+      모든 셀렉터: html body.mode-cafe #cafeUI ... — 위치·크기·안여백 무접촉
+   ================================================================ */
+
+/* ---- C-1. 카운터 보드 패널 (유리 → 버터크림 100% 불투명 + 우드 inset 링) ---- */
+html body.mode-cafe #cafeUI .glass {
+  background: #FFF8EC !important;
+  background-image: none !important;
+  color: #3E2614 !important;
+  box-shadow: inset 0 0 0 1.5px #5B3B22, 0 4px 12px rgba(91, 59, 34, .22) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.mode-cafe #cafeUI .cafe-top::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 0;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(90deg, #8A5A32 0%, #5B3B22 100%);
+  pointer-events: none;
+}
+html body.mode-cafe #cafeUI .cafe-top .v9-back#cafeExit {
+  background: #FFF3D6 !important;
+  color: #5B3B22 !important;
+  box-shadow: inset 0 0 0 1.5px #5B3B22, 0 2px 6px rgba(91, 59, 34, .16) !important;
+}
+html body.mode-cafe #cafeUI .cafe-top .cafe-stat small {
+  color: #7A5A3A !important;
+}
+html body.mode-cafe #cafeUI .cafe-top .cafe-stat b {
+  color: #3E2614 !important;
+}
+html body.mode-cafe #cafeUI #cafeCharm {
+  color: #B4520A !important;
+}
+html body.mode-cafe #cafeUI #cafeTips {
+  color: #B9791A !important;
+}
+html body.mode-cafe #cafeUI #cafeNext.cafe-next {
+  background: #FFF8EC !important;
+  color: #5B3B22 !important;
+}
+
+/* ---- C-2. VIP 카드 — 상단 어닝 스트라이프(::before) + 허니골드 대접! 입체 립 ---- */
+html body.mode-cafe #cafeUI #cafeVip.on::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 6px;
+  border-radius: 16px 16px 4px 4px;
+  background: repeating-linear-gradient(90deg, #F2B441 0px, #F2B441 8px, #FFF3D6 8px, #FFF3D6 16px);
+  box-shadow: 0 1px 0 rgba(91, 59, 34, .28);
+  pointer-events: none;
+}
+html body.mode-cafe #cafeUI #cafeVip .vip-info b {
+  color: #3E2614 !important;
+}
+html body.mode-cafe #cafeUI #cafeVip .vip-info b em {
+  background: #C8781F !important;
+  color: #FFF8EC !important;
+}
+html body.mode-cafe #cafeUI #cafeVip .vip-info span {
+  color: #7A5A3A !important;
+}
+html body.mode-cafe #cafeUI #cafeVip .vip-info span i {
+  color: #B4520A !important;
+}
+html body.mode-cafe #cafeUI #cafeVip .vip-bar {
+  background: rgba(91, 59, 34, .16) !important;
+}
+html body.mode-cafe #cafeUI #cafeVip .vip-bar i {
+  background: linear-gradient(90deg, #FFB020 0%, #FFE27A 100%) !important;
+}
+html body.mode-cafe #cafeUI #cafeVip #vipServeBtn.vip-serve {
+  background: linear-gradient(180deg, #FFE889 0%, #FFC93F 52%, #F2A51F 100%) !important;
+  background-image: linear-gradient(180deg, #FFE889 0%, #FFC93F 52%, #F2A51F 100%) !important;
+  color: #4A2A00 !important;
+  border-color: #B9791A !important;
+  box-shadow: 0 3px 0 #A86A12, inset 0 1px 0 rgba(255, 255, 255, .75), 0 4px 10px rgba(168, 106, 18, .28) !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .45) !important;
+}
+html body.mode-cafe #cafeUI #cafeVip #vipServeBtn.vip-serve:active {
+  box-shadow: 0 1px 0 #A86A12, inset 0 1px 0 rgba(255, 255, 255, .6) !important;
+  transform: translateY(2px);
+}
+
+/* ---- C-3. 우측 도구 3버튼 (상점 · 꾸미기 · 음식) — 버터크림 + 우드 링 ---- */
+html body.mode-cafe #cafeUI .cafe-tools .cp-btn {
+  background: #FFF8EC !important;
+  background-image: none !important;
+  color: #5B3B22 !important;
+  box-shadow: inset 0 0 0 1.5px #5B3B22, 0 2px 0 #C9A77E !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* ---- C-4. 음식 바 (대상 카드 · 음식 버튼) — 버터크림 타일 ---- */
+html body.mode-cafe #cafeUI .cafe-feed .feed-target {
+  background: #FFF1D6 !important;
+  box-shadow: inset 0 0 0 1px #5B3B22 !important;
+  color: #3E2614 !important;
+}
+html body.mode-cafe #cafeUI .cafe-feed .feed-target b {
+  color: #3E2614 !important;
+}
+html body.mode-cafe #cafeUI .cafe-feed .feed-target small {
+  color: #7A5A3A !important;
+}
+html body.mode-cafe #cafeUI .cafe-feed .dish-btn {
+  background: #FFFDF7 !important;
+  color: #3E2614 !important;
+}
+html body.mode-cafe #cafeUI .cafe-feed .dish-btn b {
+  color: #3E2614 !important;
+}
+html body.mode-cafe #cafeUI .cafe-feed .dish-btn small {
+  color: #7A5A3A !important;
+}
+
+/* ---- C-5. 인기 3 칩·카드 · 메뉴판 — 버터크림 + 우드 (top/height/padding 불변) ---- */
+/* 접힘(.collapsed)은 컨테이너가 투명(fit-content 칩 래퍼)이므로 펼침 카드(#cafeTop3:not(.collapsed))에만 카운터 보드 바탕 */
+html body.mode-cafe #cafeUI #cafeTop3:not(.collapsed) {
+  background: #FFF8EC !important;
+  box-shadow: inset 0 0 0 1.5px #5B3B22, 0 6px 18px rgba(91, 59, 34, .18) !important;
+}
+html body.mode-cafe #cafeUI #cafeTop3.collapsed .ct3-bar {
+  background: #FFF8EC !important;
+  border-color: #5B3B22 !important;
+  color: #5B3B22 !important;
+  box-shadow: 0 2px 0 #D9B98F, 0 2px 6px rgba(91, 59, 34, .14) !important;
+}
+html body.mode-cafe #cafeUI #cafeTop3.collapsed .ct3-bar b {
+  color: #5B3B22 !important;
+}
+html body.mode-cafe #cafeUI #cafeTop3 .ct3-h > b {
+  color: #5B3B22 !important;
+}
+html body.mode-cafe #cafeUI #cafeTop3 .ct3-card {
+  background: #FFFDF7 !important;
+  box-shadow: inset 0 0 0 1px #D9B98F, 0 2px 6px rgba(91, 59, 34, .12) !important;
+}
+html body.mode-cafe #cafeUI #cafeTop3 .ct3-card.on {
+  box-shadow: inset 0 0 0 2px #C8781F, 0 2px 6px rgba(91, 59, 34, .14) !important;
+}
+html body.mode-cafe #cafeUI #cafeMenuBoard {
+  background: #FFF8EC !important;
+  box-shadow: inset 0 0 0 1.5px #5B3B22, 0 4px 12px rgba(91, 59, 34, .16) !important;
+}
+html body.mode-cafe #cafeUI #cafeMenuBoard .cm-item b {
+  color: #3E2614 !important;
+}
+
+/* ---- C-6. 가구 트레이 — 버터크림 100% 불투명 + 우드 테두리 + 우드 탭 강조 ---- */
+html body.mode-cafe #cafeUI #cafeTray.cafe-tray {
+  background: #FFF8EC !important;
+  background-image: none !important;
+  border-color: #5B3B22 !important;
+  box-shadow: inset 0 0 0 1.5px #5B3B22, 0 -6px 24px rgba(91, 59, 34, .2) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.mode-cafe #cafeUI #cafeTray .ct-head b {
+  color: #FFF8EC !important;
+  background: #5B3B22 !important;
+  border-radius: 9px 9px 4px 4px !important;
+  box-shadow: 0 0 0 4px #5B3B22, 0 2px 0 4px #3E2614 !important;
+  text-shadow: 0 1px 0 rgba(30, 16, 6, .4);
+}
+html body.mode-cafe #cafeUI #cafeTray .ct-head span {
+  color: #7A5A3A !important;
+}
+html body.mode-cafe #cafeUI #cafeTray .ct-card {
+  background: #FFFDF7 !important;
+  color: #3E2614 !important;
+  border-color: #5B3B22 !important;
+  box-shadow: 0 2px 0 #D9B98F, 0 3px 6px rgba(91, 59, 34, .16) !important;
+}
+html body.mode-cafe #cafeUI #cafeTray .ct-card b {
+  color: #3E2614 !important;
+}
+html body.mode-cafe #cafeUI #cafeTray .ct-card small {
+  color: #7A5A3A !important;
+}
+html body.mode-cafe #cafeUI #cafeTray .ct-card.pending {
+  box-shadow: 0 0 0 2px #F2B441, 0 2px 6px rgba(91, 59, 34, .18) !important;
+}
+html body.mode-cafe #cafeUI #cafeTray .ct-actions button,
+html body.mode-cafe #cafeUI #cafeTray .ct-shop {
+  background: #FFF8EC !important;
+  color: #5B3B22 !important;
+  border-color: #5B3B22 !important;
+  box-shadow: 0 2px 0 #C9A77E !important;
+}
+html body.mode-cafe #cafeUI #cafeTray .ct-actions #cafeTrayDone {
+  background: linear-gradient(180deg, #FFE889 0%, #FFC93F 52%, #F2A51F 100%) !important;
+  color: #4A2A00 !important;
+  border-color: #B9791A !important;
+  box-shadow: 0 2px 0 #A86A12 !important;
+}
+html body.mode-cafe #cafeUI #cafeTray .ct-actions #cafeAutoPlaceBtn {
+  background: #FFF3D6 !important;
+  color: #7A4A00 !important;
+  border-color: #E8B84A !important;
+}
+
+/* ================================================================
+   D) 애니메이션 (transform · opacity · filter 만) + reduced-motion + 가로모드 안전 가드
+   ================================================================ */
+@keyframes v153AqCrownBob {
+  0%, 100% { transform: rotate(-12deg) translateY(0); }
+  50% { transform: rotate(-12deg) translateY(-1.5px); }
+}
+@keyframes v153AqFrenzyPulse {
+  0% { filter: brightness(1); }
+  100% { filter: brightness(1.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx #aqRankChip::before { animation: none; }
+  html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqfc.on.act { animation-duration: .01s; animation-iteration-count: 1; }
+}
+
+/* 가로모드 · 낮은 높이 — 장식만 줄인다 (좌표 이동 0 · style-v152-landscape.css 의 .is-landscape 와 충돌 0) */
+@media (orientation: landscape) and (max-height: 560px) {
+  html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqfc.on {
+    padding: 3px 8px;
+    font-size: 11px;
+  }
+  html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx #aqRankChip::before {
+    width: 15px;
+    height: 15px;
+    top: -7px;
+  }
+  html body.mode-cafe #cafeUI #cafeVip.on::before {
+    height: 4px;
+  }
+  html body.mode-cafe #cafeUI #cafeTray .ct-head b {
+    box-shadow: 0 0 0 3px #5B3B22 !important;
+  }
+}

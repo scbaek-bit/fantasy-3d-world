@@ -45,6 +45,31 @@ const ELEM_COL = { fire: 0xff8a4c, moon: 0x8fd3ff, gold: 0xffd45e, leaf: 0x8ce69
 function arcadeFloat(text, color, big){ /* v103(#43637): 동시 1개만 — 이전 문구 교체(게이트 시야 가림 0) */ AR._fid = (AR._fid || 0) + 1; AR.floats.length = 0; AR.floats.push({ id: AR._fid, text: String(text), color: color || '#ffe033', big: !!big, t: 0 }); }
 AR.floats = [];
 
+/* v153 병렬6: 모바일 GPU 병목 패치 헬퍼 — js/petland-v153-perf-fixes.js(window.CPL.PERF_FIXES) 위임 + 안전 폴백 */
+function _pfFixes(){ try { return (window.CPL && window.CPL.PERF_FIXES) || null; } catch (e) { return null; } }
+function arAnisoCap(){
+  try { const pf = _pfFixes(); if (pf && typeof pf.anisotropyCap === 'function') return pf.anisotropyCap(W.renderer); } catch (e) {}
+  try { const rr = W && W.renderer; const maxAniso = (rr && rr.capabilities && typeof rr.capabilities.getMaxAnisotropy === 'function' ? rr.capabilities.getMaxAnisotropy() : 0) || 4; return Math.min(4, maxAniso); } catch (e) { return 4; }
+}
+let _arShLastAt = -1e9;
+function arArcadeShadow(rr, quality){
+  try { const pf = _pfFixes(); if (pf && typeof pf.applyArcadeShadow === 'function') return pf.applyArcadeShadow(rr, quality, { mobile: !!(W && W.isMobile) }); } catch (e) {}
+  try {
+    if (!rr || !rr.shadowMap) return null;
+    const sm = rr.shadowMap;
+    const isMob = !!(W && W.isMobile);
+    if (isMob || quality === 'low' || quality === 'ultra') {
+      sm.autoUpdate = false;
+      if (typeof sm.type === 'number' && sm.type > 1) sm.type = 1; /* PCFShadowMap */
+      const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      if (now - _arShLastAt >= 250) { sm.needsUpdate = true; _arShLastAt = now; }
+      return null;
+    }
+    sm.autoUpdate = true;
+  } catch (e) {}
+  return null;
+}
+
 /* v104(#56333·#56440): 이중 스티커 POP 글씨 — 크리·연쇄 폭파·분대 +N·보스 격파 순간 팡! */
 function rushPop(text, sub, kind, wx, wy, wz){
   try {
@@ -616,7 +641,7 @@ const _RUSH_GLB = {};
 function rushLoadGLB(rel, ok, fail){
   try {
     const VW = D.V134W || W.V134W; if (!VW || !rel) { fail && fail(); return; }
-    const url = 'assets/models/weapons/' + rel + (VW.VERSION || '?v=152');
+    const url = 'assets/models/weapons/' + rel + (VW.VERSION || '?v=153');
     const rec = _RUSH_GLB[url];
     if (rec && rec.ok) { ok(rec.gltf); return; }
     if (rec) { rec.waiting.push([ok, fail]); return; }
@@ -1009,7 +1034,7 @@ function rush143HudEnsure(){
       hud = document.createElement('div'); hud.id = 'rush143Hud'; hud.setAttribute('aria-hidden', 'true');
       hud.innerHTML =
         '<div class="r143-chip" id="rushWpnChip" aria-hidden="true" data-tier="1">' +
-          '<span class="r143-ico" aria-hidden="true"><img id="rushWpnIcon" alt="" draggable="false" src="assets/icons/weapons3d/128/rogue_w0.png?v=152"></span>' +
+          '<span class="r143-ico" aria-hidden="true"><img id="rushWpnIcon" alt="" draggable="false" src="assets/icons/weapons3d/128/rogue_w0.png?v=153"></span>' +
           '<span class="r143-txt" aria-hidden="true"><b id="rushWpnLv" aria-hidden="true">Lv.1 낡은 단검</b><span class="r143-sub" aria-hidden="true"><i id="rushWpnFire" aria-hidden="true">화력 ×1.0</i><span class="r143-stars" id="rushWpnStars" aria-hidden="true"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></span></span></span>' +
         '</div>' +
         '<div class="r143-evo" id="rushEvoBanner" aria-hidden="true" data-tier="1"><small aria-hidden="true">무기 진화!</small><b aria-hidden="true">Lv.2 쌍검</b></div>' +
@@ -1041,7 +1066,7 @@ function rush143HudSync(R, force){
     const aw = (R.wLv || 0) > 0 ? ' ×' + (1 + R.wLv * RUSH_AWAKEN_DMG).toFixed(2) : '';
     const lvTxt = 'Lv.' + tier + ' ' + (wp ? wp.ko : '낡은 단검') + aw;
     if (force || S.lv !== lvTxt) { S.lv = lvTxt; if (E.lv) E.lv.textContent = lvTxt; }
-    const iconSrc = (wp && wp.art ? wp.art : 'assets/icons/weapons3d/128/rogue_w0.png') + '?v=152';
+    const iconSrc = (wp && wp.art ? wp.art : 'assets/icons/weapons3d/128/rogue_w0.png') + '?v=153';
     if (force || S.icon !== iconSrc) { S.icon = iconSrc; if (E.icon) E.icon.setAttribute('src', iconSrc); }
     const hTxt = '화력 ×' + rushFirepowerH(R).toFixed(1);
     if (force || S.h !== hTxt) { S.h = hTxt; if (E.fire) E.fire.textContent = hTxt; }
@@ -1887,7 +1912,7 @@ function rushRewardTex(rw){
   x.lineJoin = 'round'; x.textAlign = 'center'; x.textBaseline = 'middle';
   const artPath = RUSH_ICON_ART[rw.kind] || RUSH_ICON_ART.weapon;
   const rec = rushArtRec(artPath);
-  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = arAnisoCap(); /* v153 병렬6: 8 하드코딩 → Math.min(4, maxAniso) */
   const paint = function(){
     x.clearRect(0, 0, 256, 256);
     const S = 168, ox = 128, oy = 108;
@@ -1918,7 +1943,7 @@ function rushBombTex(label){
   const c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d');
   x.lineJoin = 'round'; x.textAlign = 'center'; x.textBaseline = 'middle';
   const artPath = RUSH_ICON_ART.bomb; const rec = rushArtRec(artPath);
-  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = arAnisoCap(); /* v153 병렬6: 8 하드코딩 → Math.min(4, maxAniso) */
   const paint = function(){
     x.clearRect(0, 0, 256, 256);
     const S = 176, ox = 128, oy = 106;
@@ -7090,8 +7115,8 @@ W.updateArcade = function(dt, input){
   else if (AR.active === 'suika') { AR.t += dt; if (W.updateSuika) W.updateSuika(dt); }
   else if (AR.active === 'mole') { AR.t += dt; if (W.updateMole) W.updateMole(dt); }
   AR.floats.forEach(f => f.t += dt); for (let i = AR.floats.length - 1; i >= 0; i--) if (AR.floats[i].t > 1.8) AR.floats.splice(i, 1);
-  if (AR.active === 'rush' && AR.rush.scene) { try { const rr = W.renderer; rr.outputEncoding = THREE.sRGBEncoding; rr.toneMapping = THREE.ACESFilmicToneMapping; rr.toneMappingExposure = (AR.rush.biome && AR.rush.biome.expo) || 1.06; /* v84: 바이옴별 노출 */ if (W.quality !== 'low' && rr.shadowMap) { rr.shadowMap.enabled = true; rr.shadowMap.autoUpdate = true; } } catch (e) {} W.renderer.render(AR.rush.scene, AR.rush.cam); }
-  else if (AR.active === 'survival' && AR.sv.scene) { try { const rr = W.renderer; rr.outputEncoding = THREE.sRGBEncoding; rr.toneMapping = THREE.ACESFilmicToneMapping; rr.toneMappingExposure = 1.02; if (W.quality !== 'low' && W.quality !== 'ultra' && rr.shadowMap) { rr.shadowMap.enabled = true; rr.shadowMap.autoUpdate = true; } } catch (e) {} W.renderer.render(AR.sv.scene, AR.sv.cam); }
+  if (AR.active === 'rush' && AR.rush.scene) { try { const rr = W.renderer; rr.outputEncoding = THREE.sRGBEncoding; rr.toneMapping = THREE.ACESFilmicToneMapping; rr.toneMappingExposure = (AR.rush.biome && AR.rush.biome.expo) || 1.06; /* v84: 바이옴별 노출 */ if (W.quality !== 'low' && rr.shadowMap) { rr.shadowMap.enabled = true; arArcadeShadow(rr, W.quality); /* v153 병렬6: 매 프레임 autoUpdate=true 제거 → 모바일·low/ultra autoUpdate=false + 4Hz 1회성 갱신 */ } } catch (e) {} W.renderer.render(AR.rush.scene, AR.rush.cam); }
+  else if (AR.active === 'survival' && AR.sv.scene) { try { const rr = W.renderer; rr.outputEncoding = THREE.sRGBEncoding; rr.toneMapping = THREE.ACESFilmicToneMapping; rr.toneMappingExposure = 1.02; if (W.quality !== 'low' && W.quality !== 'ultra' && rr.shadowMap) { rr.shadowMap.enabled = true; arArcadeShadow(rr, W.quality); /* v153 병렬6: 매 프레임 autoUpdate=true 제거 → 모바일·low/ultra autoUpdate=false + 4Hz 1회성 갱신 */ } } catch (e) {} W.renderer.render(AR.sv.scene, AR.sv.cam); }
 };
 W.arcadeHud = function(){
   const out = { active: AR.active, floats: AR.floats.map(f => ({ id: f.id || 0, text: f.text, color: f.color, big: f.big, t: +f.t.toFixed(2) })) };

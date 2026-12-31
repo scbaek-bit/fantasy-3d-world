@@ -159,7 +159,7 @@ section('=== [E] #66767/#66770 타이틀 버튼 — 화살표 제거·치비 검
 {
   const m = HTML.match(/<button id="btnStart"[^>]*>([\s\S]*?)<\/button>/);
   const inner = m ? m[1] : '';
-  ok('#btnStart 앞쪽에 치비 검 아이콘(gds-start-ico · sword.png) + 라벨 순서 유지', /<span class="gds-start-ico"[^>]*><img src="assets\/icons\/chibi\/128\/sword\.png\?v=152"[^>]*><\/span><span id="titleStartLabel">시작하기!<\/span>/.test(inner), inner);
+  ok('#btnStart 앞쪽에 치비 검 아이콘(gds-start-ico · sword.png) + 라벨 순서 유지', /<span class="gds-start-ico"[^>]*><img src="assets\/icons\/chibi\/128\/sword\.png\?v=153"[^>]*><\/span><span id="titleStartLabel">시작하기!<\/span>/.test(inner), inner);
   ok('sword.png 실존', exists(CHIBI + 'sword.png'));
   ok('CSS: `.gds-arrow` 화살표 숨김(display none) · `.gds-start-ico` 22px', /\.gds-arrow\s*\{\s*display:\s*none !important;/.test(CSS148) && /\.gds-start-ico\s*\{[^}]*width:\s*22px !important; height:\s*22px !important/.test(CSS148) && /\.gds-start-ico img\s*\{[^}]*width:\s*22px !important; height:\s*22px !important/.test(CSS148));
   ok('CSS: `.pp-pulse` 애니메이션 제거(animation: none) · JS(open) pp-pulse 추가 0', /#titleScr #btnStart\.pp-pulse\s*\{\s*animation:\s*none !important;\s*\}/.test(CSS148) && !/classList\.add\('pp-pulse'\)/.test(OPENING));
@@ -193,8 +193,8 @@ section('=== [F] #66802 가방 갑옷 직업 매칭 (petland-v95.js) ===');
     ok('paladin 황금 판금 · barbarian 야수 가죽 · rogue 그림자 가죽 · vampire 핏빛 망토(cape)', /황금/.test(map.paladin.name) && map.paladin.icon === 'golden_armor' && /야수/.test(map.barbarian.name) && map.barbarian.icon === 'leather_armor' && /그림자/.test(map.rogue.name) && /가죽/.test(map.rogue.name) && /핏빛/.test(map.vampire.name) && map.vampire.icon === 'cape');
   }
   ok('armorInfo(cls) — st.cls(현재 캐릭터) 기준 폴백 knight', V95.includes('function armorInfo(cls){') && V95.includes("D.CLASS_ARMOR = CLASS_ARMOR;"));
-  ok('armorCard() — 직업 갑옷 이름·설명·아이콘·테마 칩(data-armor-theme) 렌더', V95.includes("const st = W.equipState(); const on = st.armorOn; const ar = armorInfo(st.cls);") && V95.includes("data-armor-cls=\"' + esc(st.cls) + '\">") && V95.includes("src=\"assets/icons/chibi/128/' + ar.icon + '.png?v=152\"") && V95.includes('data-armor-theme="') && V95.includes('esc(ar.name)') && V95.includes('esc(ar.desc)') && V95.includes('eq-armor-chip'));
-  ok('착용 토스트(2곳) · autoEquipBest · equipHtml 폴백 모두 armorInfo 사용', (V95.match(/armorInfo\(st\.cls\)\.name/g) || []).length === 2 && V95.includes('changed.push(armorInfo(cls).name)') && V95.includes("armorInfo(cls).icon + '.png?v=152'"));
+  ok('armorCard() — 직업 갑옷 이름·설명·아이콘·테마 칩(data-armor-theme) 렌더', V95.includes("const st = W.equipState(); const on = st.armorOn; const ar = armorInfo(st.cls);") && V95.includes("data-armor-cls=\"' + esc(st.cls) + '\">") && V95.includes("src=\"assets/icons/chibi/128/' + ar.icon + '.png?v=153\"") && V95.includes('data-armor-theme="') && V95.includes('esc(ar.name)') && V95.includes('esc(ar.desc)') && V95.includes('eq-armor-chip'));
+  ok('착용 토스트(2곳) · autoEquipBest · equipHtml 폴백 모두 armorInfo 사용', (V95.match(/armorInfo\(st\.cls\)\.name/g) || []).length === 2 && V95.includes('changed.push(armorInfo(cls).name)') && V95.includes("armorInfo(cls).icon + '.png?v=153'"));
   ok("비주석 코드에 하드코딩 '여행자 튜닉' 잔존 0", stripComments(V95).indexOf('여행자 튜닉') < 0);
 }
 

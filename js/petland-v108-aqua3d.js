@@ -979,21 +979,28 @@ function updateShieldEffects(wx, wy, R, on, dt, t){
   }
 }
 
+/* v153 병렬6: 모바일 GPU 병목 패치 헬퍼 — js/petland-v153-perf-fixes.js(window.CPL.PERF_FIXES)가 있으면 위임, 없으면 안전 폴백 */
+function _perfFixes(){ try { return (window.CPL && window.CPL.PERF_FIXES) || null; } catch (e) { return null; } }
+function _aquaIsMobile(){ try { const pf = _perfFixes(); if (pf && typeof pf.isMobileDevice === 'function') return !!pf.isMobileDevice(W); } catch (e) {} return !!(W && W.isMobile); }
 function buildScene(G){
   const root = G.root;
   const stage = root.querySelector('.v96-stage') || root;
   const cv = document.createElement('canvas'); cv.className = 'v108-aq3d'; cv.setAttribute('aria-hidden', 'true');
   stage.insertBefore(cv, stage.firstChild);
   let renderer;
+  const _isMob = _aquaIsMobile();
+  const _aqOpts = (function(){ try { const pf = _perfFixes(); if (pf && typeof pf.aquaRendererOptions === 'function') { const o = pf.aquaRendererOptions(_isMob); return { antialias: !!o.antialias, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }; } } catch (e) {} return { antialias: !_isMob, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }; })();
   try {
-    renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+    /* v153 병렬6: preserveDrawingBuffer true→false(아쿠아 캔버스 readback 0곳 검증) · 모바일 antialias 끔(MSAA 백버퍼 절감) */
+    renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: _aqOpts.antialias, alpha: _aqOpts.alpha, powerPreference: _aqOpts.powerPreference, preserveDrawingBuffer: _aqOpts.preserveDrawingBuffer });
   } catch (e) { try { cv.parentNode && cv.parentNode.removeChild(cv); } catch (er) {} A3.failed = true; A3.reason = 'webgl'; A3.webglDead = true; return false; }
   if (!renderer || (renderer.getContext && renderer.getContext().isContextLost && renderer.getContext().isContextLost())) { try { cv.parentNode && cv.parentNode.removeChild(cv); } catch (er) {} A3.failed = true; A3.reason = 'webgl-lost'; return false; }
   const Wp = Math.max(320, window.innerWidth || 390), Hp = Math.max(480, window.innerHeight || 844);
-  const dpr = Math.min(W.dprCap || 2, window.devicePixelRatio || 1, 1700 / Math.max(Wp, Hp)); /* v90: 모바일 1.5 캡 */
+  const _dprBase = Math.min(W.dprCap || 2, window.devicePixelRatio || 1, 1700 / Math.max(Wp, Hp)); /* v90: 모바일 1.5 캡 → v153: 모바일 상한 1.75 */
+  const dpr = (function(){ try { const pf = _perfFixes(); if (pf && typeof pf.dprCap === 'function') return pf.dprCap(_dprBase, _isMob); } catch (e) {} return Math.min(_dprBase, _isMob ? 1.75 : 2); })();
   renderer.setPixelRatio(dpr); renderer.setSize(Wp, Hp, false);
   A3._w = Wp; A3._h = Hp; A3._dpr = dpr;
-  try { renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.06; /* v66(#52295): 본게임 43338 ACES + 그림자 */ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; } catch (e) {}
+  try { renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.06; /* v66(#52295): 본게임 43338 ACES + 그림자 */ renderer.shadowMap.enabled = true; renderer.shadowMap.type = (function(){ try { const pf = _perfFixes(); if (pf && typeof pf.aquaShadowType === 'function') return pf.aquaShadowType(THREE, _isMob); } catch (e) {} return _isMob ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; })(); /* v153 병렬6: 모바일 PCFShadowMap */ } catch (e) {}
   A3.renderer = renderer; A3.canvas = cv;
   A3.perf.acc = 0; A3.perf.n = 0; A3.perf.ms = 16.7; A3.perf.dprMul = 1; A3.lastT = 0;
   const gen = A3.gen;
@@ -1013,7 +1020,7 @@ function buildScene(G){
   /* ① 툰 명암 전용 조명 — 외곽선/림라이트 없음. 하늘광 + 위쪽 태양광만 (3단계 셀 명암이 또렷하게) */
   const hemi = new THREE.HemisphereLight(0xfff6ed, 0x82b4ef, 0.50); scene.add(hemi); A3.hemi = hemi;
   const sun = new THREE.DirectionalLight(0xfff3d6, 1.30); sun.position.set(4.5, 16, 10); sun.castShadow = true;
-  try { sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.left = -16; sun.shadow.camera.right = 16; sun.shadow.camera.top = 12; sun.shadow.camera.bottom = -10; sun.shadow.camera.near = 1; sun.shadow.camera.far = 46; sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03; } catch (e) {}
+  try { const _sms = (function(){ try { const pf = _perfFixes(); if (pf && typeof pf.shadowMapSize === 'function') return pf.shadowMapSize(_isMob); } catch (e) {} return _isMob ? 512 : 1024; })(); /* v153 병렬6: 모바일 512 · 데스크톱 1024 */ sun.shadow.mapSize.set(_sms, _sms); sun.shadow.camera.left = -16; sun.shadow.camera.right = 16; sun.shadow.camera.top = 12; sun.shadow.camera.bottom = -10; sun.shadow.camera.near = 1; sun.shadow.camera.far = 46; sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03; } catch (e) {}
   scene.add(sun); scene.add(sun.target); sun.target.position.set(0, -2, 0); try { sun.target.updateMatrixWorld(); } catch (e) {} A3.sun = sun;
   const cam = new THREE.PerspectiveCamera(38, Wp / Hp, 0.1, 140); A3.cam = cam; scene.add(cam);
 
@@ -1342,7 +1349,8 @@ function frame(dt){
   }
   /* --- 화면 크기/논리해상도 동기화 --- */
   const Wp = Math.max(200, window.innerWidth || 390), Hp = Math.max(300, window.innerHeight || 844);
-  const baseDpr = Math.min(W.dprCap || 2, window.devicePixelRatio || 1, 1700 / Math.max(Wp, Hp)); /* v90: 모바일 1.5 캡 */
+  const _baseDprRaw = Math.min(W.dprCap || 2, window.devicePixelRatio || 1, 1700 / Math.max(Wp, Hp)); /* v90: 모바일 1.5 캡 → v153: 모바일 상한 1.75 */
+  const baseDpr = (function(){ try { const pf = _perfFixes(); if (pf && typeof pf.dprCap === 'function') return pf.dprCap(_baseDprRaw, _aquaIsMobile()); } catch (e) {} return Math.min(_baseDprRaw, _aquaIsMobile() ? 1.75 : 2); })();
   const dpr = Math.max(Math.min(0.9, baseDpr), baseDpr * P.dprMul);
   if (A3._w !== Wp || A3._h !== Hp || Math.abs((A3._dpr || 0) - dpr) > 0.012) {
     A3._w = Wp; A3._h = Hp; A3._dpr = dpr;
@@ -2071,11 +2079,11 @@ V108.aquaDebug = {
     if (typeof document === 'undefined' || !document || !document.head || !document.head.appendChild) return;
     var q = (typeof document.querySelector === 'function') ? document.querySelector.bind(document) : null;
     if (!q || !q('link[data-aqua-traits]')) {
-      var lk = document.createElement('link'); lk.id = 'aquaTraitsCss'; lk.rel = 'stylesheet'; lk.href = 'style-v144-aqua-traits.css?v=152';
+      var lk = document.createElement('link'); lk.id = 'aquaTraitsCss'; lk.rel = 'stylesheet'; lk.href = 'style-v144-aqua-traits.css?v=153';
       lk.setAttribute('data-aqua-traits', '1'); document.head.appendChild(lk);
     }
     if (!q || !q('script[data-aqua-traits]')) {
-      var sc = document.createElement('script'); sc.src = 'js/petland-aqua-traits.js?v=152';
+      var sc = document.createElement('script'); sc.src = 'js/petland-aqua-traits.js?v=153';
       sc.setAttribute('data-aqua-traits', '1'); sc.async = true; document.head.appendChild(sc);
     }
   } catch (e) {}

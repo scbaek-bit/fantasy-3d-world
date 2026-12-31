@@ -1,0 +1,944 @@
+/* 🗺️ 큐브 펫 랜드 v153 병렬 7 — 로블록스식 「게임 속 세상」 월드 포탈 허브 (독립 모듈 · 기존 파일 무접촉)
+   ────────────────────────────────────────────────────────────────────────────────────────────
+   사용자 비전 #67426: "로블록스 처럼 나중에는 그런 게임 방식으로 확장할거야 게임속 세상"
+
+   ■ 1) 테마 월드 6종 레지스트리 — window.WorldHub.WORLDS
+        plaza    햇살 광장   🌞  기본 홈 (필드 · 광장)
+        forest   에메랄드 숲  🌲  KayKit forest 105모델  (미리보기 · 테마 색감)
+        medieval 중세 왕국   🏰  KayKit medieval 159모델 (미리보기 · 테마 색감)
+        city     모던 시티   🏙️  KayKit city 41모델      (미리보기 · 테마 색감)
+        arcade   오락실 파크  🕹️  5대 장르 정석 미니게임 허브 → UI.arcade.openHub()
+        aqua     오션 먹방   🐠  심해 아쿠아 → 오션 먹방! 미니게임
+        각 월드: id · name · emoji · accentColor · desc · kaykitTheme · status('ready'|'preview') · badge · enter()
+
+   ■ 2) 「게임 속 세상」 월드 선택 모달 — open() / close() / toggle()
+        · #v153WorldModal.v9-modal (기존 .v9-modal.open → worldBlocked() 가 뒤쪽 3D rAF 를 자동 스킵)
+        · 100% 불투명 웜크림(#FFF9EF) / 딥틸(#0F766E) 카드 · 상단 고정(sticky) 헤더 + ✕ 인라인 SVG 닫기
+        · 월드 카드 2열(세로) · 가로모드(max-height 560px) 3열 · 카드마다 현재 테마 'current' 표시
+        · KayKitCatalog 연동 준비 상태: "3D 에셋 105종 준비됨" (카탈로그 있으면 실제 counts.total,
+          없거나 예외면 정적 상수 105/159/41 로 안전 폴백 · loadCatalog() 는 조용히 prime)
+        · 선택 시 안전 이동
+            plaza/forest/medieval/city → (다른 모드면 exit* 로 복귀) + 광장 스폰(0, 5.6) + 테마 뱃지/배경 색감
+            arcade → 오락실 허브(UI.arcade.openHub) · aqua → 오션 먹방!(UI.arcade.startFromHub('aqua', stage))
+            실패 시 무해 폴백(버튼 클릭 → 없으면 ok:false, 저장/이벤트 없음)
+        · 선택 성공 시: D.game.worldHub 하위 키(theme·lastWorld·visited·lastAt·v) 저장
+          (SAVE_KEY · SAVE_VERSION 불변 · D.defaultGame/D.load/D.reset 안전 래핑)
+        · window 로 'cpl:world' CustomEvent 브로드캐스트(detail = id/world/theme/name/emoji/accent/
+          kaykitTheme/status/action/mode/at/source)
+        · FunLoop.notify('visit', 1, { world, via:'worldHub' }) 안전 연동 (없거나 던져도 무해 no-op)
+        · 테마 배경 색감: #v153WorldTint (fixed inset 0 · pointer-events none · 가장자리 틴트 alpha ≤ .14)
+
+   ■ 3) 우상단 미니 월드 진입 버튼 — #v153WorldBtn
+        · body 직속(fixed) · #hudTR 안에 넣지 않는다 · 포커스 가능한 실제 <button>
+        · 모드는 CSS 로만: body.mode-field 일 때만 표시 · 모달(.v9-modal.open 등)·미니게임
+          (#arcadePlay.show · #arcadeResult.show · #svDraft.show 등)·HUD 편집 시 자동 숨김
+        · 0px² — 순수 기하 모델(candidateSlots · modelObstacles · chooseSlot · overlapArea) +
+          실행 중 실측(placeUI: getBoundingClientRect)으로 #hudTR · #v152mhCtx · #v152FunChip(#flMini) 과
+          간격 ≥ 8px 인 슬롯을 고른다. 슬롯이 없으면 겹치지 않고 숨긴다(noslot).
+            세로  P1 오른쪽(FunLoop 칩 왼쪽 옆) → P2 왼쪽 → P3 FunLoop 칩 아래 → 숨김
+            가로(max-height 560px)  L1 상단 중앙 → L2 우측 상단 아래 → L3 좌측 상단 아래 → 숨김
+        · 평면 링/라인원 0개 — border-radius:50% · 999px · <circle> · RingGeometry 0
+
+     공개 API — window.WorldHub (별칭 CPL.WorldHub · CPL.V153WorldHub)
+       version · name · STYLE_ID · CSS_HREF · MODAL_ID · BTN_ID · TINT_ID · LAYOUT · GAP
+       WORLDS · WORLD_BY_ID · worldIds() · getWorld(id)
+       defaultWorldHubState() · ensureState() · getTheme() · applyTheme(id, silent) · restoreTheme()
+       kaykitInfo(world) · kaykitCount(theme) · primeKaykit()
+       open(opts?) · close() · toggle() · isOpen() · renderCards() · refreshButton() · syncButton()
+       shouldShow(env) · enterWorld(id, opts?) · go(id, opts?) (별칭)
+       layoutMode(vw, vh) · candidateSlots(vw, vh) · modelObstacles(vw, vh, present?) ·
+       btnRect(vw, vh, present?) · chooseSlot(vw, vh, obstacles?) · overlapArea(a, b) · placeUI()
+       installCss(doc?) · ensureDom(doc?) · bindEvents() · hookDataApi() · boot() · stats
+   ──────────────────────────────────────────────────────────────────────────────────────────── */
+(function (root) {
+'use strict';
+
+var D = root.CPL = root.CPL || {};
+var VERSION = 153;
+var NAME = 'WorldHub';
+var STYLE_ID = 'v153-world-hub-css';
+var CSS_HREF = 'style-v153-world-hub.css?v=153';
+var MODAL_ID = 'v153WorldModal';
+var BTN_ID = 'v153WorldBtn';
+var TINT_ID = 'v153WorldTint';
+var SUBKEY = 'worldHub';
+var STATE_V = 1;
+var GAP = 8;                    /* 상단 HUD·칩과 최소 간격(px) — chooseSlot 이 장애물을 GAP 만큼 부풀려 검사 */
+var PLAZA_SPAWN = { x: 0, z: 5.6, facing: Math.PI };
+
+/* ================================================================ 0) 기하 상수 — style-v153-world-hub.css 와 1:1 */
+var LAYOUT = {
+  /* 버튼 크기 (세로 / 가로) */
+  pW: 84, pH: 32, lW: 112, lH: 28,
+  /* 세로 슬롯 기본값 — FunLoop 미니 칩(right 12 · top 216 · 84×28)의 왼쪽 옆 (right 104 = 12+84+8) */
+  pTop: 216, pRight: 104, pLeft: 8, pBelowTop: 252,
+  /* 가로(max-height 560px) 슬롯 */
+  lTop: 4, lLeft: 8, lRight: 8, lAltTop: 44, lAlt2Top: 112, lMidW: 112,
+  /* 기존 HUD 실측 모델 (#hudTR · #hudTL · #v152mhCtx · #v152FunChip/#flMini) */
+  hudTR:    { right: 12, top: 10, w: 94,  h: 194 },   /* 세로 2열 44px × 4행 + gap 6 */
+  hudTL:    { left: 0,   top: 10, w: 200, h: 190 },   /* 세로 좌상단(미니맵+칩) 보수적 최대 */
+  funChip:  { right: 12, top: 216, w: 84, h: 28 },    /* 세로 FunLoop 칩 */
+  mh:       { right: 8,  w: 232, h: 52, bottomMin: 302, bottomMax: 356, vhGap: 356 }, /* #v152mhCtx */
+  landHudTL:{ left: 8,  top: 4, w: 255, h: 38 },      /* 가로 슬림 HUD (v152 가로모드) */
+  landHudTR:{ right: 8, top: 4, w: 252, h: 32 },
+  landHero: { left: 8,  top: 46, w: 132, h: 22 },
+  landFun:  { left: 8,  top: 76, w: 84, h: 28 }
+};
+
+/* ================================================================ 1) 월드 레지스트리 (6종) */
+var WORLDS = [
+  {
+    id: 'plaza', name: '햇살 광장', emoji: '🌞', accentColor: '#E0A020',
+    desc: '햇살 가득한 기본 홈 광장',
+    kaykitTheme: null, kaykitCount: 0,
+    status: 'ready', badge: '기본 홈', kind: 'field',
+    enter: function (opts) { return enterWorld('plaza', opts); }
+  },
+  {
+    id: 'forest', name: '에메랄드 숲', emoji: '🌲', accentColor: '#2F8F5B',
+    desc: '초록 숲 · KayKit 자연 팩',
+    kaykitTheme: 'forest', kaykitCount: 105,
+    status: 'preview', badge: '미리보기', kind: 'field',
+    enter: function (opts) { return enterWorld('forest', opts); }
+  },
+  {
+    id: 'medieval', name: '중세 왕국', emoji: '🏰', accentColor: '#6B4FA8',
+    desc: '육각 타일 중세 마을 · 성과 시장',
+    kaykitTheme: 'medieval', kaykitCount: 159,
+    status: 'preview', badge: '미리보기', kind: 'field',
+    enter: function (opts) { return enterWorld('medieval', opts); }
+  },
+  {
+    id: 'city', name: '모던 시티', emoji: '🏙️', accentColor: '#3B7DD8',
+    desc: '현대 건물과 도로 블록 도심',
+    kaykitTheme: 'city', kaykitCount: 41,
+    status: 'preview', badge: '미리보기', kind: 'field',
+    enter: function (opts) { return enterWorld('city', opts); }
+  },
+  {
+    id: 'arcade', name: '오락실 파크', emoji: '🕹️', accentColor: '#E8703D',
+    desc: '5대 장르 미니게임 오락실 허브',
+    kaykitTheme: null, kaykitCount: 0,
+    status: 'ready', badge: '미니게임 허브', kind: 'arcade',
+    enter: function (opts) { return enterWorld('arcade', opts); }
+  },
+  {
+    id: 'aqua', name: '오션 먹방', emoji: '🐠', accentColor: '#12A6D8',
+    desc: '심해 아쿠아에서 먹고 크기',
+    kaykitTheme: null, kaykitCount: 0,
+    status: 'ready', badge: '심해 아쿠아', kind: 'aqua',
+    enter: function (opts) { return enterWorld('aqua', opts); }
+  }
+];
+var WORLD_BY_ID = {};
+for (var wi = 0; wi < WORLDS.length; wi++) WORLD_BY_ID[WORLDS[wi].id] = WORLDS[wi];
+var FIELD_IDS = { plaza: 1, forest: 1, medieval: 1, city: 1 };
+
+var stats = {
+  opens: 0, closes: 0, enters: 0, broadcasts: 0, funLoopNotify: 0,
+  saved: 0, placed: 0, slotHidden: 0, kaykitErrors: 0, errors: 0, boots: 0
+};
+var currentThemeId = 'plaza';
+var _loaded = false;
+var _booted = false;
+var _bound = false;
+
+function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+function num(v, d) { var n = +v; return isFinite(n) ? n : d; }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+  });
+}
+
+function worldIds() { var a = []; for (var i = 0; i < WORLDS.length; i++) a.push(WORLDS[i].id); return a; }
+function getWorld(id) { return (id != null && own(WORLD_BY_ID, String(id))) ? WORLD_BY_ID[String(id)] : null; }
+
+/* ================================================================ 2) 세이브 — D.game.worldHub 하위 키만 (SAVE_KEY/SAVE_VERSION 불변) */
+function defaultWorldHubState() {
+  return { v: STATE_V, theme: 'plaza', lastWorld: 'plaza', visited: [], lastAt: 0 };
+}
+function _preLoad() { return !_loaded && typeof D.load === 'function'; }
+
+function ensureState() {
+  var g = null;
+  try { g = D.game; } catch (e) {}
+  if (!g || typeof g !== 'object') return defaultWorldHubState();
+  var s = g[SUBKEY];
+  if (!s || typeof s !== 'object' || Array.isArray(s)) s = g[SUBKEY] = defaultWorldHubState();
+  if (typeof s.theme !== 'string' || !FIELD_IDS[s.theme]) s.theme = 'plaza';
+  if (typeof s.lastWorld !== 'string' || !own(WORLD_BY_ID, s.lastWorld)) s.lastWorld = s.theme;
+  if (!Array.isArray(s.visited)) s.visited = [];
+  var clean = [];
+  for (var i = 0; i < s.visited.length; i++) {
+    var id = s.visited[i];
+    if (typeof id === 'string' && own(WORLD_BY_ID, id) && clean.indexOf(id) < 0) clean.push(id);
+  }
+  s.visited = clean;
+  if (typeof s.lastAt !== 'number' || !isFinite(s.lastAt)) s.lastAt = 0;
+  if (typeof s.v !== 'number' || !isFinite(s.v)) s.v = STATE_V;
+  return s;
+}
+
+function persist() {
+  if (_preLoad()) return false;
+  try {
+    if (typeof D.save === 'function') {
+      var ok = D.save();
+      if (ok) stats.saved++;
+      return !!ok;
+    }
+  } catch (e) { stats.errors++; }
+  return false;
+}
+
+function getTheme() {
+  try {
+    var g = D.game;
+    var s = g && g[SUBKEY];
+    if (s && typeof s.theme === 'string' && FIELD_IDS[s.theme]) return s.theme;
+  } catch (e) {}
+  return currentThemeId;
+}
+
+/* ================================================================ 3) KayKitCatalog 연동 준비 상태 (유/무 폴백) */
+function kaykitInfo(world) {
+  if (!world) return { ready: false, count: 0, text: '', source: 'none', note: '' };
+  var note = world.kind === 'arcade' ? '미니게임 5종' : world.kind === 'aqua' ? '심해 아쿠아' : '기본 홈';
+  if (!world.kaykitTheme) {
+    return { ready: false, count: 0, text: '', source: 'none', note: note, theme: null };
+  }
+  var count = num(world.kaykitCount, 0);
+  var source = 'static';
+  var KC = root.KayKitCatalog;
+  if (KC && typeof KC.getTheme === 'function') {
+    try {
+      var t = KC.getTheme(world.kaykitTheme);
+      var c = t ? num((t.counts && t.counts.total) != null ? t.counts.total : (t.models && t.models.length), 0) : 0;
+      if (c > 0) { count = c; source = 'catalog'; }
+      else if (typeof KC.isReady === 'function' && !KC.isReady()) source = 'catalog-pending';
+    } catch (e) { stats.kaykitErrors++; }
+  }
+  return {
+    ready: count > 0, count: count, theme: world.kaykitTheme, source: source,
+    text: '3D 에셋 ' + count + '종 준비됨', note: ''
+  };
+}
+function kaykitCount(theme) {
+  var w = null;
+  for (var i = 0; i < WORLDS.length; i++) if (WORLDS[i].kaykitTheme === theme) w = WORLDS[i];
+  if (!w) return 0;
+  return kaykitInfo(w).count;
+}
+function primeKaykit() {
+  var KC = root.KayKitCatalog;
+  if (!KC) return false;
+  try {
+    if (typeof KC.isReady === 'function' && KC.isReady()) return true;
+    if (typeof KC.loadCatalog === 'function') {
+      var p = KC.loadCatalog();
+      if (p && typeof p.then === 'function') {
+        try { p.then(function () { try { if (isOpen()) renderCards(); } catch (e) {} }, function () {}); } catch (e) {}
+      }
+    }
+  } catch (e) { stats.kaykitErrors++; }
+  return false;
+}
+
+/* ================================================================ 4) 테마 적용 — 뱃지 · 배경 색감 */
+function applyTheme(id, silent) {
+  var w = getWorld(id);
+  if (!w || w.kind !== 'field') return false;
+  currentThemeId = w.id;
+  var doc = root.document;
+  try {
+    if (doc && doc.body && doc.body.setAttribute) doc.body.setAttribute('data-v153-world', w.id);
+    var de = doc && doc.documentElement;
+    if (de && de.style && typeof de.style.setProperty === 'function') de.style.setProperty('--v153-world-accent', w.accentColor);
+    var tint = doc && doc.getElementById ? doc.getElementById(TINT_ID) : null;
+    if (tint) tint.setAttribute('data-world', w.id);
+  } catch (e) { stats.errors++; }
+  refreshButton();
+  if (!silent) { /* 조용한 복원 외에는 추가 효과 없음(틴트는 CSS 전환) */ }
+  return true;
+}
+function restoreTheme() {
+  var t = getTheme();
+  return applyTheme(t, true);
+}
+
+/* ================================================================ 5) 순수 기하 — 0px² 슬롯 선택 모델 */
+function overlapArea(a, b) {
+  if (!a || !b) return 0;
+  var ax2 = a.x + a.w, ay2 = a.y + a.h, bx2 = b.x + b.w, by2 = b.y + b.h;
+  var w = Math.min(ax2, bx2) - Math.max(a.x, b.x);
+  var h = Math.min(ay2, by2) - Math.max(a.y, b.y);
+  return (w > 0 && h > 0) ? w * h : 0;
+}
+function inflate(r, g) { return { x: r.x - g, y: r.y - g, w: r.w + 2 * g, h: r.h + 2 * g }; }
+function layoutMode(vw, vh) {
+  return (vw > vh && vh <= 560) ? 'landscape' : 'portrait';
+}
+function mhCtxRect(vw, vh) {
+  var m = LAYOUT.mh;
+  var bottom = clamp(vh - m.vhGap, m.bottomMin, m.bottomMax);
+  return { x: vw - m.right - m.w, y: vh - bottom - m.h, w: m.w, h: m.h };
+}
+function candidateSlots(vw, vh) {
+  var L = [], mode = layoutMode(vw, vh);
+  if (mode === 'landscape') {
+    L.push({ id: 'l-center', rect: { x: Math.round((vw - LAYOUT.lW) / 2), y: LAYOUT.lTop, w: LAYOUT.lW, h: LAYOUT.lH } });
+    L.push({ id: 'l-right',  rect: { x: vw - LAYOUT.lRight - LAYOUT.lW, y: LAYOUT.lAltTop, w: LAYOUT.lW, h: LAYOUT.lH } });
+    L.push({ id: 'l-left',   rect: { x: LAYOUT.lLeft, y: LAYOUT.lAlt2Top, w: LAYOUT.lW, h: LAYOUT.lH } });
+  } else {
+    L.push({ id: 'p-right-chip', rect: { x: vw - LAYOUT.pRight - LAYOUT.pW, y: LAYOUT.pTop, w: LAYOUT.pW, h: LAYOUT.pH } });
+    L.push({ id: 'p-left-chip',  rect: { x: LAYOUT.pLeft, y: LAYOUT.pTop, w: LAYOUT.pW, h: LAYOUT.pH } });
+    L.push({ id: 'p-below-chip', rect: { x: vw - LAYOUT.funChip.right - LAYOUT.pW, y: LAYOUT.pBelowTop, w: LAYOUT.pW, h: LAYOUT.pH } });
+  }
+  return L;
+}
+/* present: { hudTR, hudTL, heroHud, funChip, mhCtx } — 기본은 전부 표시(가장 보수적) */
+function modelObstacles(vw, vh, present) {
+  var p = present || {};
+  var on = function (k) { return p[k] !== false; };
+  var out = [], mode = layoutMode(vw, vh);
+  if (mode === 'landscape') {
+    if (on('hudTL')) out.push({ name: 'hudTL', x: LAYOUT.landHudTL.left, y: LAYOUT.landHudTL.top, w: LAYOUT.landHudTL.w, h: LAYOUT.landHudTL.h });
+    if (on('hudTR')) out.push({ name: 'hudTR', x: vw - LAYOUT.landHudTR.right - LAYOUT.landHudTR.w, y: LAYOUT.landHudTR.top, w: LAYOUT.landHudTR.w, h: LAYOUT.landHudTR.h });
+    if (on('heroHud')) out.push({ name: 'heroHud', x: LAYOUT.landHero.left, y: LAYOUT.landHero.top, w: LAYOUT.landHero.w, h: LAYOUT.landHero.h });
+    if (on('funChip')) out.push({ name: 'v152FunChip', x: LAYOUT.landFun.left, y: LAYOUT.landFun.top, w: LAYOUT.landFun.w, h: LAYOUT.landFun.h });
+  } else {
+    if (on('hudTR')) out.push({ name: 'hudTR', x: vw - LAYOUT.hudTR.right - LAYOUT.hudTR.w, y: LAYOUT.hudTR.top, w: LAYOUT.hudTR.w, h: LAYOUT.hudTR.h });
+    if (on('hudTL')) out.push({ name: 'hudTL', x: LAYOUT.hudTL.left, y: LAYOUT.hudTL.top, w: LAYOUT.hudTL.w, h: LAYOUT.hudTL.h });
+    if (on('funChip')) out.push({ name: 'v152FunChip', x: vw - LAYOUT.funChip.right - LAYOUT.funChip.w, y: LAYOUT.funChip.top, w: LAYOUT.funChip.w, h: LAYOUT.funChip.h });
+  }
+  if (on('mhCtx')) { var r = mhCtxRect(vw, vh); r.name = 'v152mhCtx'; out.push(r); }
+  return out;
+}
+/* 후보 슬롯을 순서대로 검사 → 모든 장애물과 GAP 이상 떨어진 첫 슬롯. 없으면 null(숨김). */
+function chooseSlot(vw, vh, obstacles) {
+  var slots = candidateSlots(vw, vh), obs = obstacles || [];
+  for (var i = 0; i < slots.length; i++) {
+    var r = slots[i].rect;
+    if (r.x < 4 || r.y < 2 || r.x + r.w > vw - 4 || r.y + r.h > vh - 2) continue;
+    var ok = true;
+    for (var j = 0; j < obs.length; j++) {
+      var o = obs[j];
+      if (overlapArea(r, inflate(o, GAP)) > 0.5) { ok = false; break; }
+    }
+    if (ok) return { id: slots[i].id, rect: { x: r.x, y: r.y, w: r.w, h: r.h } };
+  }
+  return null;
+}
+function btnRect(vw, vh, present) {
+  var c = chooseSlot(vw, vh, modelObstacles(vw, vh, present));
+  return c ? c.rect : null;
+}
+
+/* ================================================================ 6) 표시 규칙 (순수) */
+function shouldShow(env) {
+  env = env || {};
+  if (env.mode !== 'field') return false;
+  if (env.modalOpen || env.arcadePlay || env.arcadeResult || env.hudMenuOpen || env.hudEdit) return false;
+  return true;
+}
+
+/* ================================================================ 7) DOM — CSS 자동 주입 · 버튼 · 모달 · 틴트 */
+function installCss(doc) {
+  doc = doc || root.document;
+  if (!doc || !doc.head) return null;
+  var ex = doc.getElementById(STYLE_ID) || (doc.querySelector ? doc.querySelector('link[data-v153-wh]') : null);
+  if (ex) return ex;
+  var link = doc.createElement('link');
+  link.rel = 'stylesheet';
+  link.id = STYLE_ID;
+  link.href = CSS_HREF;
+  link.setAttribute('data-v153-wh', '1');
+  doc.head.appendChild(link);
+  return link;
+}
+
+var SVG_X = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">' +
+  '<path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+
+function modalHTML() {
+  return '' +
+    '<div class="v153-wh-sheet" id="v153WhSheet" role="dialog" aria-modal="true" aria-labelledby="v153WhTitle">' +
+      '<header class="v153-wh-head">' +
+        '<div class="v153-wh-titlewrap">' +
+          '<span class="v153-wh-kicker">GAME WORLD HUB</span>' +
+          '<h2 class="v153-wh-title" id="v153WhTitle">게임 속 세상</h2>' +
+        '</div>' +
+        '<button type="button" id="v153WhClose" class="v153-wh-close" aria-label="닫기">' + SVG_X + '</button>' +
+      '</header>' +
+      '<div class="v153-wh-grid" id="v153WhGrid" role="list" aria-label="월드 목록"></div>' +
+      '<p class="v153-wh-foot" id="v153WhFoot">월드를 고르면 바로 이동해요 · 3D 에셋 KayKit (CC0)</p>' +
+    '</div>';
+}
+
+function ensureDom(doc) {
+  doc = doc || root.document;
+  if (!doc || !doc.body) return null;
+  installCss(doc);
+
+  var btn = doc.getElementById(BTN_ID);
+  if (!btn) {
+    btn = doc.createElement('button');
+    btn.type = 'button';
+    btn.id = BTN_ID;
+    btn.className = 'v153-wh-btn v153-wh-off';
+    btn.setAttribute('aria-haspopup', 'dialog');
+    btn.setAttribute('aria-label', '게임 속 세상 — 월드 허브 열기');
+    btn.innerHTML = '<span class="v153-wh-emoji" aria-hidden="true">🌞</span><span class="v153-wh-label">월드</span>';
+    doc.body.appendChild(btn);
+  }
+
+  var modal = doc.getElementById(MODAL_ID);
+  if (!modal) {
+    modal = doc.createElement('div');
+    modal.id = MODAL_ID;
+    modal.className = 'v9-modal v153-wh-modal';
+    modal.setAttribute('aria-hidden', 'true');
+    modal.innerHTML = modalHTML();
+    doc.body.appendChild(modal);
+  }
+
+  var tint = doc.getElementById(TINT_ID);
+  if (!tint) {
+    tint = doc.createElement('div');
+    tint.id = TINT_ID;
+    tint.className = 'v153-wh-tint';
+    tint.setAttribute('aria-hidden', 'true');
+    tint.setAttribute('data-world', getTheme());
+    doc.body.appendChild(tint);
+  }
+  return { btn: btn, modal: modal, tint: tint };
+}
+
+function refreshButton() {
+  var doc = root.document;
+  if (!doc || !doc.getElementById) return false;
+  var btn = doc.getElementById(BTN_ID);
+  if (!btn) return false;
+  var w = getWorld(getTheme()) || WORLDS[0];
+  var emo = btn.querySelector ? btn.querySelector('.v153-wh-emoji') : null;
+  if (emo && emo.textContent !== w.emoji) emo.textContent = w.emoji;
+  btn.setAttribute('data-world', w.id);
+  btn.setAttribute('aria-label', '게임 속 세상 — 지금 ' + w.name + ' · 월드 허브 열기');
+  return true;
+}
+
+function renderCards() {
+  var doc = root.document;
+  var grid = doc && doc.getElementById ? doc.getElementById('v153WhGrid') : null;
+  if (!grid) return false;
+  var cur = getTheme();
+  var html = '';
+  for (var i = 0; i < WORLDS.length; i++) {
+    var w = WORLDS[i];
+    var kk = kaykitInfo(w);
+    var isCur = w.id === cur;
+    var meta = kk.text ? '<span class="v153-wh-kk">' + esc(kk.text) + '</span>'
+                       : '<span class="v153-wh-kk note">' + esc(kk.note) + '</span>';
+    html += '<button type="button" class="v153-wh-card' + (isCur ? ' current' : '') + '" role="listitem"' +
+      ' data-world="' + w.id + '" style="--v153-c:' + w.accentColor + '"' +
+      (isCur ? ' aria-current="true"' : '') + ' aria-label="' + esc(w.name + ' — ' + w.desc) + '">' +
+      '<span class="v153-wh-ico" aria-hidden="true">' + w.emoji + '</span>' +
+      '<span class="v153-wh-info">' +
+        '<span class="v153-wh-nameline"><b class="v153-wh-name">' + esc(w.name) + '</b>' +
+          '<span class="v153-wh-tag ' + (w.status === 'preview' ? 'preview' : 'ready') + '">' + esc(w.badge) + '</span></span>' +
+        '<span class="v153-wh-desc">' + esc(w.desc) + '</span>' +
+        meta +
+      '</span>' +
+    '</button>';
+  }
+  grid.innerHTML = html;
+  return true;
+}
+
+function isOpen() {
+  var doc = root.document;
+  var m = doc && doc.getElementById ? doc.getElementById(MODAL_ID) : null;
+  return !!(m && m.classList && m.classList.contains('open'));
+}
+function open(opts) {
+  ensureDom();
+  var doc = root.document;
+  var m = doc && doc.getElementById ? doc.getElementById(MODAL_ID) : null;
+  if (!m) return false;
+  renderCards();
+  m.classList.add('open');
+  m.setAttribute('aria-hidden', 'false');
+  stats.opens++;
+  primeKaykit();
+  syncButton();
+  if (!opts || opts.focus !== false) {
+    try {
+      var first = m.querySelector ? m.querySelector('.v153-wh-card') : null;
+      if (first && typeof first.focus === 'function') first.focus();
+    } catch (e) {}
+  }
+  return true;
+}
+function close() {
+  var doc = root.document;
+  var m = doc && doc.getElementById ? doc.getElementById(MODAL_ID) : null;
+  if (!m) return false;
+  var was = m.classList.contains('open');
+  m.classList.remove('open');
+  m.setAttribute('aria-hidden', 'true');
+  if (was) stats.closes++;
+  syncButton();
+  return was;
+}
+function toggle() { return isOpen() ? (close(), false) : open(); }
+
+function syncButton() {
+  var doc = root.document;
+  if (!doc || !doc.getElementById) return false;
+  var btn = doc.getElementById(BTN_ID);
+  if (!btn) return false;
+  var body = doc.body;
+  var env = {
+    mode: (D.app && D.app.mode) ? D.app.mode : ((body && body.classList && body.classList.contains('mode-field')) ? 'field' : 'boot'),
+    modalOpen: !!(doc.querySelector && doc.querySelector('.v9-modal.open, .v96-modal.open')),
+    arcadePlay: !!(doc.querySelector && doc.querySelector('#arcadePlay.show')),
+    arcadeResult: !!(doc.querySelector && doc.querySelector('#arcadeResult.show')),
+    hudMenuOpen: !!(doc.querySelector && doc.querySelector('#hudMenu.open')),
+    hudEdit: !!(body && body.classList && body.classList.contains('hud-edit'))
+  };
+  var known = (env.mode === 'field' || env.mode === 'arcade' || env.mode === 'cafe' || env.mode === 'arena' || env.mode === 'dungeon');
+  if (!known) { btn.classList.remove('v153-wh-off'); return false; }   /* boot/title: CSS(body:not(.mode-field)) 에 맡김 */
+  var show = shouldShow(env) && !btn.classList.contains('v153-wh-noslot');
+  btn.classList.toggle('v153-wh-off', !show);
+  return show;
+}
+
+/* ================================================================ 8) 실행 중 실측 배치 (placeUI) */
+function _isVisible(doc, el) {
+  if (!el) return false;
+  try {
+    var cs = root.getComputedStyle ? root.getComputedStyle(el) : null;
+    if (cs) {
+      if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+      if (cs.opacity !== '' && cs.opacity != null && +cs.opacity < 0.05) return false;
+    }
+  } catch (e) {}
+  return true;
+}
+function _rectOf(el) {
+  try {
+    var r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+    if (!r || !(r.width > 0) || !(r.height > 0)) return null;
+    return { x: r.left, y: r.top, w: r.width, h: r.height };
+  } catch (e) { return null; }
+}
+/* 실측 레이아웃이 있으면(브라우저) 장애물 rect 배열, 없으면(jsdom) null → CSS 기본값 사용 */
+function measureObstacles(doc) {
+  if (!doc || !doc.getElementById) return null;
+  var hudTR = doc.getElementById('hudTR');
+  var probe = _rectOf(hudTR);
+  if (!probe) return null;
+  var out = [];
+  var seen = [];
+  var sels = ['#hudTR', '#hudTL', '#v152mhCtx', '#flMini', '#v152FunChip', '.v152-fl-chip'];
+  for (var i = 0; i < sels.length; i++) {
+    var list = [];
+    try { var el = doc.querySelector(sels[i]); if (el) list.push(el); } catch (e) {}
+    for (var j = 0; j < list.length; j++) {
+      var e2 = list[j];
+      if (seen.indexOf(e2) >= 0) continue;
+      seen.push(e2);
+      if (e2.id === BTN_ID || !_isVisible(doc, e2)) continue;
+      var r = _rectOf(e2);
+      if (r) out.push(r);
+    }
+  }
+  return out;
+}
+function _setImp(el, prop, val) { try { el.style.setProperty(prop, val, 'important'); } catch (e) {} }
+function _clrImp(el, prop) { try { el.style.removeProperty(prop); } catch (e) {} }
+
+function placeUI() {
+  var doc = root.document;
+  var btn = doc && doc.getElementById ? doc.getElementById(BTN_ID) : null;
+  if (!btn) return null;
+  var vw = num(root.innerWidth, 0), vh = num(root.innerHeight, 0);
+  if (vw < 1 || vh < 1) return null;
+  var mode = layoutMode(vw, vh);
+  btn.classList.toggle('v153-wh-land', mode === 'landscape');
+  _clrImp(btn, 'left'); _clrImp(btn, 'right'); _clrImp(btn, 'top'); _clrImp(btn, 'bottom');
+  var obs = measureObstacles(doc);
+  if (!obs) { btn.classList.remove('v153-wh-noslot'); btn.removeAttribute('data-slot'); return null; } /* jsdom: CSS 기본 슬롯 */
+  var choice = chooseSlot(vw, vh, obs);
+  if (!choice) {
+    btn.classList.add('v153-wh-noslot');
+    btn.removeAttribute('data-slot');
+    stats.slotHidden++;
+    syncButton();
+    return null;
+  }
+  btn.classList.remove('v153-wh-noslot');
+  btn.setAttribute('data-slot', choice.id);
+  _setImp(btn, 'left', choice.rect.x + 'px');
+  _setImp(btn, 'top', choice.rect.y + 'px');
+  _setImp(btn, 'right', 'auto');
+  _setImp(btn, 'bottom', 'auto');
+  stats.placed++;
+  syncButton();
+  return choice;
+}
+
+/* ================================================================ 9) 월드 이동 — 기존 모드/구역으로 안전 이동 */
+function leaveToField(mode) {
+  var app = D.app || {};
+  try {
+    if (mode === 'arcade') {
+      try { if (D.UI && D.UI.arcade && typeof D.UI.arcade.closeHub === 'function') D.UI.arcade.closeHub(true); } catch (e) {}
+      try { if (typeof app.exitArcade === 'function') app.exitArcade(false); } catch (e) {}
+    } else if (mode === 'cafe') {
+      try { if (typeof app.exitCafe === 'function') app.exitCafe(true); } catch (e) {}
+    } else if (mode === 'arena') {
+      try { if (typeof app.exitArena === 'function') app.exitArena(true); } catch (e) {}
+    } else if (mode === 'dungeon') {
+      try { if (typeof app.exitDungeon === 'function') app.exitDungeon(true); } catch (e) {}
+    }
+  } catch (e) { stats.errors++; }
+}
+function enterFieldWorld(w, res) {
+  var app = D.app;
+  var mode = (app && app.mode) || '';
+  if (mode && mode !== 'field') { leaveToField(mode); res.leftMode = mode; }
+  var moved = false;
+  try {
+    var f = D.W && D.W.field;
+    if (f && f.player) {
+      f.player.x = PLAZA_SPAWN.x; f.player.z = PLAZA_SPAWN.z; f.player.y = 0;
+      f.player.vx = 0; f.player.vz = 0; f.player.vy = 0; f.player.facing = PLAZA_SPAWN.facing;
+      moved = true;
+    }
+    if (D.W && typeof D.W.resetFieldCameraAndBasis === 'function') D.W.resetFieldCameraAndBasis();
+    else if (D.W && typeof D.W.resetCam === 'function') D.W.resetCam();
+  } catch (e) { stats.errors++; }
+  res.action = 'plaza';
+  res.moved = moved;
+  res.ok = true;
+  return res;
+}
+function enterArcadeWorld(w, res) {
+  res.action = 'arcadeHub';
+  var A = D.UI && D.UI.arcade;
+  if (A && typeof A.openHub === 'function') {
+    try { A.openHub(); res.ok = true; res.via = 'openHub'; return res; } catch (e) { stats.errors++; }
+  }
+  var doc = root.document;
+  var btn = doc && doc.getElementById ? doc.getElementById('btnArcade') : null;
+  if (btn && typeof btn.click === 'function') {
+    try { btn.click(); res.ok = true; res.via = 'button'; return res; } catch (e) { stats.errors++; }
+  }
+  res.ok = false; res.reason = 'arcade-unavailable';
+  return res;
+}
+function enterAquaWorld(w, res) {
+  res.action = 'aqua';
+  var stage = 1;
+  try {
+    var ag = D.game && D.game.arcade && D.game.arcade.games && D.game.arcade.games.aqua;
+    if (ag && ag.best) stage = clamp(ag.best | 0, 1, 30);
+  } catch (e) {}
+  res.stage = stage;
+  var A = D.UI && D.UI.arcade;
+  if (A && typeof A.startFromHub === 'function') {
+    try {
+      A.startFromHub('aqua', stage, { mode: 'quick', hot: !!(A.hubMode && A.hubMode.hotMode) });
+      res.ok = true; res.via = 'startFromHub'; return res;
+    } catch (e) { stats.errors++; }
+  }
+  if (D.app && typeof D.app.enterArcade === 'function' && D.ARCADE_GAMES && D.ARCADE_GAMES.aqua) {
+    try { D.app.enterArcade('aqua', stage, {}); res.ok = true; res.via = 'enterArcade'; return res; } catch (e) { stats.errors++; }
+  }
+  if (A && typeof A.openHub === 'function') {
+    try { A.openHub(); res.ok = true; res.via = 'hub-fallback'; res.action = 'arcadeHub'; return res; } catch (e) { stats.errors++; }
+  }
+  res.ok = false; res.reason = 'aqua-unavailable';
+  return res;
+}
+
+function broadcast(w, res) {
+  var detail = {
+    id: w.id, world: w.id, theme: getTheme(), name: w.name, emoji: w.emoji,
+    accent: w.accentColor, kaykitTheme: w.kaykitTheme, status: w.status,
+    action: res.action || '', via: res.via || '', mode: (D.app && D.app.mode) || '',
+    at: Date.now(), source: 'worldHub'
+  };
+  try {
+    var ev = null;
+    if (typeof root.CustomEvent === 'function') {
+      try { ev = new root.CustomEvent('cpl:world', { detail: detail }); } catch (e) { ev = null; }
+    }
+    if (!ev && root.document && typeof root.document.createEvent === 'function') {
+      ev = root.document.createEvent('CustomEvent');
+      ev.initCustomEvent('cpl:world', false, false, detail);
+    }
+    if (!ev) ev = { type: 'cpl:world', detail: detail };
+    if (typeof root.dispatchEvent === 'function') root.dispatchEvent(ev);
+    stats.broadcasts++;
+  } catch (e) { stats.errors++; }
+  return detail;
+}
+function notifyFunLoop(w) {
+  try {
+    var FL = root.FunLoop || D.FunLoop;
+    if (FL && typeof FL.notify === 'function') {
+      FL.notify('visit', 1, { world: w.id, via: 'worldHub' });
+      stats.funLoopNotify++;
+    }
+  } catch (e) { stats.errors++; }
+}
+
+function enterWorld(id, opts) {
+  opts = opts || {};
+  var w = getWorld(id);
+  if (!w) return { ok: false, id: id, reason: 'unknown-world' };
+  if (isOpen()) close();
+  var res = { ok: true, id: w.id, action: 'plaza', moved: false, via: 'field' };
+  if (w.kind === 'arcade') res = enterArcadeWorld(w, res);
+  else if (w.kind === 'aqua') res = enterAquaWorld(w, res);
+  else res = enterFieldWorld(w, res);
+  if (!res.ok) return res;
+
+  var st = ensureState();
+  st.lastWorld = w.id;
+  st.lastAt = Date.now();
+  if (w.kind === 'field') st.theme = w.id;
+  if (st.visited.indexOf(w.id) < 0) st.visited.push(w.id);
+  if (w.kind === 'field') applyTheme(w.id, !!opts.silent);
+  res.saved = persist();
+  res.theme = getTheme();
+  res.mode = (D.app && D.app.mode) || '';
+  res.detail = broadcast(w, res);
+  notifyFunLoop(w);
+  if (!opts.silent && w.kind === 'field' && D.UI && typeof D.UI.toast === 'function') {
+    try {
+      D.UI.toast(w.emoji + ' ' + w.name + (w.status === 'preview' ? ' — 미리보기 테마 적용!' : ' — 광장으로 이동!'), 'good');
+    } catch (e) {}
+  }
+  refreshButton();
+  syncButton();
+  stats.enters++;
+  return res;
+}
+function go(id, opts) { return enterWorld(id, opts); }
+
+/* ================================================================ 10) 이벤트 바인딩 */
+function bindEvents() {
+  if (_bound) return true;
+  var doc = root.document;
+  if (!doc) return false;
+  ensureDom(doc);
+  var btn = doc.getElementById(BTN_ID);
+  var modal = doc.getElementById(MODAL_ID);
+  if (btn) {
+    btn.onclick = function (e) { if (e && e.preventDefault) e.preventDefault(); toggle(); return false; };
+  }
+  if (modal) {
+    modal.onclick = function (e) {
+      var t = e && e.target;
+      if (t === modal) { close(); return; }
+      if (t && t.closest && t.closest('#v153WhClose')) { close(); return; }
+      var card = t && t.closest ? t.closest('.v153-wh-card[data-world]') : null;
+      if (card) { enterWorld(card.getAttribute('data-world')); return; }
+    };
+  }
+  try {
+    doc.addEventListener('keydown', function (e) {
+      if (!isOpen()) return;
+      var k = e && (e.key || e.keyCode);
+      if (k === 'Escape' || k === 'Esc' || k === 27) { close(); if (e.preventDefault) e.preventDefault(); }
+    });
+  } catch (e) {}
+  try {
+    root.addEventListener('resize', function () { placeUI(); });
+    root.addEventListener('orientationchange', function () { placeUI(); });
+    if (doc.addEventListener) doc.addEventListener('visibilitychange', function () { if (!doc.hidden) { syncButton(); } });
+  } catch (e) {}
+  _bound = true;
+  return true;
+}
+
+/* ================================================================ 11) UI 훅 — 필드 진입/모드 전환/문맥 버튼 변화 때만 재배치 (스로틀) */
+var _placeAt = 0, _ctxAt = 0, _ctxMhShown = false;
+function onHudRefresh() {
+  try {
+    syncButton();
+    var now = Date.now();
+    if (now - _placeAt > 250) { _placeAt = now; placeUI(); }
+  } catch (e) {}
+}
+function onContextTick() {
+  var now = Date.now();
+  if (now - _ctxAt < 400) return;
+  _ctxAt = now;
+  try {
+    var doc = root.document;
+    var el = doc && doc.querySelector ? doc.querySelector('#v152mhCtx') : null;
+    var shown = !!(el && el.classList && el.classList.contains('show'));
+    if (shown !== _ctxMhShown) { _ctxMhShown = shown; placeUI(); }
+  } catch (e) {}
+}
+function hookUI() {
+  try {
+    if (D.UI && typeof D.UI.refreshHud === 'function') {
+      hookOnce(D.UI, 'refreshHud', function (orig) {
+        return function () {
+          var r = orig.apply(this, arguments);
+          onHudRefresh();
+          return r;
+        };
+      });
+    }
+    if (D.UI && typeof D.UI.updateContextLabel === 'function') {
+      hookOnce(D.UI, 'updateContextLabel', function (orig) {
+        return function () {
+          var r = orig.apply(this, arguments);
+          onContextTick();
+          return r;
+        };
+      });
+    }
+    return true;
+  } catch (e) { stats.errors++; return false; }
+}
+
+/* ================================================================ 12) 데이터 훅 (defaultGame · load · reset — 중복 래핑 0) */
+function hookOnce(obj, key, wrap) {
+  if (!obj || typeof obj[key] !== 'function') return false;
+  if (obj[key].__v153whHooked) return true;
+  var orig = obj[key];
+  var wrapped = wrap(orig);
+  wrapped.__v153whHooked = true;
+  wrapped.__v153whOrig = orig;
+  obj[key] = wrapped;
+  return true;
+}
+function hookDataApi() {
+  try {
+    hookOnce(D, 'defaultGame', function (orig) {
+      return function () {
+        var g = orig.apply(this, arguments);
+        try {
+          if (g && typeof g === 'object' && (!g[SUBKEY] || typeof g[SUBKEY] !== 'object' || Array.isArray(g[SUBKEY]))) {
+            g[SUBKEY] = defaultWorldHubState();
+          }
+        } catch (e) { stats.errors++; }
+        return g;
+      };
+    });
+    hookOnce(D, 'load', function (orig) {
+      return function () {
+        var ok = orig.apply(this, arguments);
+        try {
+          _loaded = true;
+          ensureState();
+          restoreTheme();
+        } catch (e) { stats.errors++; }
+        return ok;
+      };
+    });
+    hookOnce(D, 'reset', function (orig) {
+      return function () {
+        var r = orig.apply(this, arguments);
+        try { currentThemeId = 'plaza'; ensureState(); applyTheme('plaza', true); refreshButton(); } catch (e) { stats.errors++; }
+        return r;
+      };
+    });
+    return true;
+  } catch (e) { stats.errors++; return false; }
+}
+
+/* ================================================================ 13) 부팅 */
+function boot() {
+  hookDataApi();
+  hookUI();
+  installCss();
+  ensureDom();
+  bindEvents();
+  try { restoreTheme(); } catch (e) {}
+  try { refreshButton(); } catch (e) {}
+  try { syncButton(); } catch (e) {}
+  try { placeUI(); } catch (e) {}
+  primeKaykit();
+  if (!_booted) { _booted = true; stats.boots++; }
+  return true;
+}
+
+/* ================================================================ 14) 공개 API */
+var API = {
+  version: VERSION,
+  name: NAME,
+  STYLE_ID: STYLE_ID,
+  CSS_HREF: CSS_HREF,
+  MODAL_ID: MODAL_ID,
+  BTN_ID: BTN_ID,
+  TINT_ID: TINT_ID,
+  LAYOUT: LAYOUT,
+  GAP: GAP,
+  PLAZA_SPAWN: PLAZA_SPAWN,
+  WORLDS: WORLDS,
+  WORLD_BY_ID: WORLD_BY_ID,
+  stats: stats,
+  worldIds: worldIds,
+  getWorld: getWorld,
+  defaultWorldHubState: defaultWorldHubState,
+  ensureState: ensureState,
+  getTheme: getTheme,
+  applyTheme: applyTheme,
+  restoreTheme: restoreTheme,
+  kaykitInfo: kaykitInfo,
+  kaykitCount: kaykitCount,
+  primeKaykit: primeKaykit,
+  overlapArea: overlapArea,
+  inflate: inflate,
+  layoutMode: layoutMode,
+  candidateSlots: candidateSlots,
+  modelObstacles: modelObstacles,
+  chooseSlot: chooseSlot,
+  btnRect: btnRect,
+  shouldShow: shouldShow,
+  installCss: installCss,
+  ensureDom: ensureDom,
+  renderCards: renderCards,
+  refreshButton: refreshButton,
+  syncButton: syncButton,
+  placeUI: placeUI,
+  measureObstacles: measureObstacles,
+  open: open,
+  close: close,
+  toggle: toggle,
+  isOpen: isOpen,
+  enterWorld: enterWorld,
+  go: go,
+  bindEvents: bindEvents,
+  hookDataApi: hookDataApi,
+  hookUI: hookUI,
+  boot: boot
+};
+root.WorldHub = API;
+D.WorldHub = API;
+D.V153WorldHub = API;
+
+try { hookUI(); } catch (e) {}
+
+try { hookDataApi(); } catch (e) {}
+
+/* ---- 자동 부팅 (DOM 준비 후) ---- */
+try {
+  var doc0 = root.document;
+  if (doc0) {
+    if (doc0.readyState === 'loading') doc0.addEventListener('DOMContentLoaded', function () { boot(); });
+    else boot();
+  }
+} catch (e) {}
+
+})(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this));

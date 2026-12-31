@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 ?v=152 통합 픽스 — (1) 삼성 인터넷 다크 모드 강제 반전 차단 (2) 본게임 4버튼 아이콘 62~66% 통일 · 점프 jump_spring · 공격=장착 무기 3D · 스킬=직업 스킬 아이콘
+/* 🐾 큐브 펫 랜드 ?v=153 통합 픽스 — (1) 삼성 인터넷 다크 모드 강제 반전 차단 (2) 본게임 4버튼 아이콘 62~66% 통일 · 점프 jump_spring · 공격=장착 무기 3D · 스킬=직업 스킬 아이콘
    (3) 접힘 알약 ⌃ 정렬 (4) 여기어때 잘난체 박스 안여백·정렬 (5) 카페 말풍선 z-index 안전 */
 
 /* ================================================================ 1) 다크 모드 강제 반전 차단 (#62322) */
@@ -31,10 +31,10 @@ html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump[data-art]::
   left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important;
   background-size: contain !important; background-position: center center !important; background-repeat: no-repeat !important;
 }
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack[data-art]::before { background-image: var(--v134-attack-icon, url('assets/icons/chibi/128/sword.png?v=152')) !important; }
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill[data-art]::before { background-image: var(--v125-skill-icon, url('assets/icons/chibi/128/fire_staff.png?v=152')) !important; }
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnDodge[data-art]::before { background-image: url('assets/icons/chibi/128/armored_boots.png?v=152') !important; }
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump[data-art]::before { background-image: url('assets/icons/chibi/128/jump_spring.png?v=152') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack[data-art]::before { background-image: var(--v134-attack-icon, url('assets/icons/chibi/128/sword.png?v=153')) !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill[data-art]::before { background-image: var(--v125-skill-icon, url('assets/icons/chibi/128/fire_staff.png?v=153')) !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnDodge[data-art]::before { background-image: url('assets/icons/chibi/128/armored_boots.png?v=153') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump[data-art]::before { background-image: url('assets/icons/chibi/128/jump_spring.png?v=153') !important; }
 
 /* ================================================================ 3) 접힘 알약 — 지역 칩 · ⌃ 토글 정중앙 정렬 (#62322-3) */
 html body:is(.mode-field,.mode-dungeon).chips-collapsed:not(.hud-edit) #hud #hudTL .v9-tl-col { height: 44px !important; }

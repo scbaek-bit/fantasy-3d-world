@@ -1,4 +1,4 @@
-/* ?v=152 — 치비 156종 풀세트(신규 35종: core8 · cafe11 · fish8 · legend8) + 카페 12종 전면 치비화 · ITEM_PNG 8종 · 아쿠아 물고기 8종 · 전설 장비 8종 · 오락실 허브 타이포 여유
+/* ?v=153 — 치비 156종 풀세트(신규 35종: core8 · cafe11 · fish8 · legend8) + 카페 12종 전면 치비화 · ITEM_PNG 8종 · 아쿠아 물고기 8종 · 전설 장비 8종 · 오락실 허브 타이포 여유
    실행: node tests/v133-chibi-156.test.js   (브라우저 0 · Node 단독) */
 'use strict';
 const fs = require('fs');
@@ -76,9 +76,9 @@ for (const id of NEW35) {
 }
 const allIds = new Set(fs.readdirSync(ICON_DIR).filter(f => f.endsWith('.png')).map(f => f.slice(0, -4)));
 
-console.log('\n=== ③ UI.icon MAP (?v=152) ===');
+console.log('\n=== ③ UI.icon MAP (?v=153) ===');
 const chibi = fs.readFileSync(path.join(ROOT, 'js/petland-v124-chibi.js'), 'utf8');
-ok("petland-v124-chibi.js V = '?v=152'", /var V = '\?v=152'/.test(chibi));
+ok("petland-v124-chibi.js V = '?v=153'", /var V = '\?v=153'/.test(chibi));
 ok('wave → buff_ticket', /(^|[ ,{])wave:\s*'buff_ticket'/.test(chibi) && !/wave:\s*'gacha_ticket'/.test(chibi));
 ok('aura → aura_shard', /(^|[ ,{])aura:\s*'aura_shard'/.test(chibi) && !/aura:\s*'crystal_orb'/.test(chibi));
 for (const k of ['gold_candy', 'goldcandy', 'spicy_grill', 'buff_ticket', 'aura_shard', 'upgrade_stone', 'scroll', 'furniture_gift', 'ticket_class', 'ticket_name', 'icecream_cone', 'cafe_latte', 'cafe_bubbletea', 'cafe_sandwich', 'fish_clown', 'crab_red', 'shadow_scythe', 'phoenix_shield', 'golden_armor']) {
@@ -92,8 +92,8 @@ const world = fs.readFileSync(path.join(ROOT, 'js/petland-world.js'), 'utf8');
 const cafeIds = ['cafe_latte', 'cafe_cake', 'cafe_waffle', 'cafe_parfait', 'cafe_tea', 'cafe_croissant', 'cafe_macchiato', 'icecream_cone', 'cafe_muffin', 'cafe_bubbletea', 'cafe_pudding', 'cafe_sandwich'];
 const cafeKo = ['라떼', '케이크', '와플', '파르페', '티', '크루아상', '마키아또', '아이스크림', '머핀', '버블티', '푸딩', '샌드위치'];
 cafeIds.forEach((id, i) => {
-  ok('CAFE_MENU ' + id + ' ?v=152', v100.indexOf('assets/icons/chibi/128/' + id + '.png?v=152') > 0, id);
-  ok('CAFE_ORDERS img ' + id + ' ?v=152', world.indexOf("img: 'assets/icons/chibi/128/" + id + ".png?v=152'") > 0, id);
+  ok('CAFE_MENU ' + id + ' ?v=153', v100.indexOf('assets/icons/chibi/128/' + id + '.png?v=153') > 0, id);
+  ok('CAFE_ORDERS img ' + id + ' ?v=153', world.indexOf("img: 'assets/icons/chibi/128/" + id + ".png?v=153'") > 0, id);
 });
 ok('CAFE_MENU 12칸 ko 유지', cafeKo.every(k => v100.indexOf("', '" + k + "']") > 0));
 ok("world 주문 배지 '?v=87' 결합 제거", world.indexOf("v.order.img + '?v=87'") < 0 && world.indexOf('const src = v.order.img;') > 0);
@@ -103,20 +103,20 @@ for (const f of ['js/petland-v100.js', 'js/petland-world.js', 'js/petland-life.j
 }
 
 console.log('\n=== ⑤ ITEM_PNG 8종 + 소비처 정합 ===');
-ok("ITEM_PNG.scroll → upgrade_stone.png?v=152", v100.indexOf("scroll: 'assets/icons/chibi/128/upgrade_stone.png?v=152'") > 0);
-ok("ITEM_PNG.decor → furniture_gift.png?v=152", v100.indexOf("decor: 'assets/icons/chibi/128/furniture_gift.png?v=152'") > 0);
-ok("ITEM_PNG.goldcandy → gold_candy.png?v=152", v100.indexOf("goldcandy: 'assets/icons/chibi/128/gold_candy.png?v=152'") > 0);
-ok("ITEM_PNG.clsChange → ticket_class.png?v=152", v100.indexOf("clsChange: 'assets/icons/chibi/128/ticket_class.png?v=152'") > 0);
-ok("ITEM_PNG.nameChange → ticket_name.png?v=152", v100.indexOf("nameChange: 'assets/icons/chibi/128/ticket_name.png?v=152'") > 0);
-for (const k of ['spicy_grill', 'buff_ticket', 'aura_shard']) ok('ITEM_PNG.' + k + ' 추가', v100.indexOf(k + ": 'assets/icons/chibi/128/" + k + ".png?v=152'") > 0);
+ok("ITEM_PNG.scroll → upgrade_stone.png?v=153", v100.indexOf("scroll: 'assets/icons/chibi/128/upgrade_stone.png?v=153'") > 0);
+ok("ITEM_PNG.decor → furniture_gift.png?v=153", v100.indexOf("decor: 'assets/icons/chibi/128/furniture_gift.png?v=153'") > 0);
+ok("ITEM_PNG.goldcandy → gold_candy.png?v=153", v100.indexOf("goldcandy: 'assets/icons/chibi/128/gold_candy.png?v=153'") > 0);
+ok("ITEM_PNG.clsChange → ticket_class.png?v=153", v100.indexOf("clsChange: 'assets/icons/chibi/128/ticket_class.png?v=153'") > 0);
+ok("ITEM_PNG.nameChange → ticket_name.png?v=153", v100.indexOf("nameChange: 'assets/icons/chibi/128/ticket_name.png?v=153'") > 0);
+for (const k of ['spicy_grill', 'buff_ticket', 'aura_shard']) ok('ITEM_PNG.' + k + ' 추가', v100.indexOf(k + ": 'assets/icons/chibi/128/" + k + ".png?v=153'") > 0);
 const oldItem = /item-upgrade-stone|item-gem-pack|item-gold-evo-candy|item-ticket-class|item-ticket-name/;
 for (const f of ['js/petland-v100.js', 'js/petland-life.js', 'js/petland-v96-meta.js', 'js/petland-v105.js', 'js/petland-arcade-park.js', 'js/petland-retention.js', 'index.html']) {
   ok('구 아이템 경로 잔존 0 ' + f, !oldItem.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
 }
 const life = fs.readFileSync(path.join(ROOT, 'js/petland-life.js'), 'utf8');
-ok('SHOP_TICKET_ART chibi 2종', life.indexOf("clsChange: 'assets/icons/chibi/128/ticket_class.png?v=152'") > 0 && life.indexOf("nameChange: 'assets/icons/chibi/128/ticket_name.png?v=152'") > 0);
-ok('SHOP_FB.ticket chibi', /ticket: 'assets\/icons\/chibi\/128\/ticket_class\.png\?v=152'/.test(life));
-ok('SHOP_DISH_FB 3종 chibi', ['burger_gold', 'spicy_grill', 'soup_bowl'].every(id => life.indexOf("'" + 'assets/icons/chibi/128/' + id + ".png?v=152'") > 0 || life.indexOf("'assets/icons/chibi/128/" + id + ".png?v=152'") > 0));
+ok('SHOP_TICKET_ART chibi 2종', life.indexOf("clsChange: 'assets/icons/chibi/128/ticket_class.png?v=153'") > 0 && life.indexOf("nameChange: 'assets/icons/chibi/128/ticket_name.png?v=153'") > 0);
+ok('SHOP_FB.ticket chibi', /ticket: 'assets\/icons\/chibi\/128\/ticket_class\.png\?v=153'/.test(life));
+ok('SHOP_DISH_FB 3종 chibi', ['burger_gold', 'spicy_grill', 'soup_bowl'].every(id => life.indexOf("'" + 'assets/icons/chibi/128/' + id + ".png?v=153'") > 0 || life.indexOf("'assets/icons/chibi/128/" + id + ".png?v=153'") > 0));
 ok("thumbHtml dish = 치비 고정", /kind === 'gear' \|\| kind === 'ticket' \|\| kind === 'dish'/.test(life));
 ok('SHOP_GEAR_ART legend8 반영(rogue wind_dagger · paladin holy_hammer · witch star_wand)', life.indexOf('wind_dagger.png') > 0 && life.indexOf('holy_hammer.png') > 0 && life.indexOf('star_wand.png') > 0);
 const ui = fs.readFileSync(path.join(ROOT, 'js/petland-ui.js'), 'utf8');
@@ -124,20 +124,20 @@ ok("ui.js 황금 사탕 = UI.icon('gold_candy') 2곳", (ui.match(/UI\.icon\('gol
 ok("ui.js 가방 요리 spicy→spicy_grill", /spicy: 'spicy_grill'/.test(ui));
 const codex = fs.readFileSync(path.join(ROOT, 'js/petland-v96-codex.js'), 'utf8');
 ok("codex 황금 사탕 = UI.icon('gold_candy')", codex.indexOf("UI.icon('gold_candy')") > 0 && codex.indexOf("UI.icon('crown')") < 0);
-ok('codex crab 폴백 = crab_red.png?v=152', codex.indexOf("crab: 'assets/icons/chibi/128/crab_red.png?v=152'") > 0);
+ok('codex crab 폴백 = crab_red.png?v=153', codex.indexOf("crab: 'assets/icons/chibi/128/crab_red.png?v=153'") > 0);
 const v96m = fs.readFileSync(path.join(ROOT, 'js/petland-v96-meta.js'), 'utf8');
-ok('I3.crown = gold_candy.png?v=152', /crown: 'assets\/icons\/chibi\/128\/gold_candy\.png\?v=152'/.test(v96m));
-ok('I3.scroll = upgrade_stone.png?v=152', /scroll: 'assets\/icons\/chibi\/128\/upgrade_stone\.png\?v=152'/.test(v96m));
-ok('I3.furniture = furniture_gift.png?v=152 + decor icon furniture', /furniture: 'assets\/icons\/chibi\/128\/furniture_gift\.png\?v=152'/.test(v96m) && v96m.indexOf("ko: '진귀 카페 가구',  icon: 'furniture'") > 0);
-ok('_LG_IMG[6] = gold_candy.png?v=152', v96m.indexOf("6: 'assets/icons/chibi/128/gold_candy.png?v=152'") > 0);
+ok('I3.crown = gold_candy.png?v=153', /crown: 'assets\/icons\/chibi\/128\/gold_candy\.png\?v=153'/.test(v96m));
+ok('I3.scroll = upgrade_stone.png?v=153', /scroll: 'assets\/icons\/chibi\/128\/upgrade_stone\.png\?v=153'/.test(v96m));
+ok('I3.furniture = furniture_gift.png?v=153 + decor icon furniture', /furniture: 'assets\/icons\/chibi\/128\/furniture_gift\.png\?v=153'/.test(v96m) && v96m.indexOf("ko: '진귀 카페 가구',  icon: 'furniture'") > 0);
+ok('_LG_IMG[6] = gold_candy.png?v=153', v96m.indexOf("6: 'assets/icons/chibi/128/gold_candy.png?v=153'") > 0);
 const v105 = fs.readFileSync(path.join(ROOT, 'js/petland-v105.js'), 'utf8');
-ok('LOOT_DEF scroll/goldcandy chibi', v105.indexOf("scroll:    { icon: 'assets/icons/chibi/128/upgrade_stone.png?v=152'") > 0 && v105.indexOf("goldcandy: { icon: 'assets/icons/chibi/128/gold_candy.png?v=152'") > 0);
-ok('arcade-park evoGold chibi', fs.readFileSync(path.join(ROOT, 'js/petland-arcade-park.js'), 'utf8').indexOf("evoGold:     'assets/icons/chibi/128/gold_candy.png?v=152'") > 0);
-ok('retention evoGold chibi', fs.readFileSync(path.join(ROOT, 'js/petland-retention.js'), 'utf8').indexOf("icon: 'assets/icons/chibi/128/gold_candy.png?v=152'") > 0);
+ok('LOOT_DEF scroll/goldcandy chibi', v105.indexOf("scroll:    { icon: 'assets/icons/chibi/128/upgrade_stone.png?v=153'") > 0 && v105.indexOf("goldcandy: { icon: 'assets/icons/chibi/128/gold_candy.png?v=153'") > 0);
+ok('arcade-park evoGold chibi', fs.readFileSync(path.join(ROOT, 'js/petland-arcade-park.js'), 'utf8').indexOf("evoGold:     'assets/icons/chibi/128/gold_candy.png?v=153'") > 0);
+ok('retention evoGold chibi', fs.readFileSync(path.join(ROOT, 'js/petland-retention.js'), 'utf8').indexOf("icon: 'assets/icons/chibi/128/gold_candy.png?v=153'") > 0);
 const css109 = fs.readFileSync(path.join(ROOT, 'style-v109-clean.css'), 'utf8');
-ok('가방 ::before 황금 사탕 = gold_candy.png?v=152', css109.indexOf("bag-item:nth-child(3)::before{ background-image:url('assets/icons/chibi/128/gold_candy.png?v=152'); }") > 0);
-ok('가방 ::before 버프 티켓 = buff_ticket.png?v=152', css109.indexOf("bag-item:nth-child(8)::before{ background-image:url('assets/icons/chibi/128/buff_ticket.png?v=152'); }") > 0);
-ok('가방 ::before 전설 오라 = aura_shard.png?v=152', css109.indexOf("bag-item:nth-child(9)::before{ background-image:url('assets/icons/chibi/128/aura_shard.png?v=152'); }") > 0);
+ok('가방 ::before 황금 사탕 = gold_candy.png?v=153', css109.indexOf("bag-item:nth-child(3)::before{ background-image:url('assets/icons/chibi/128/gold_candy.png?v=153'); }") > 0);
+ok('가방 ::before 버프 티켓 = buff_ticket.png?v=153', css109.indexOf("bag-item:nth-child(8)::before{ background-image:url('assets/icons/chibi/128/buff_ticket.png?v=153'); }") > 0);
+ok('가방 ::before 전설 오라 = aura_shard.png?v=153', css109.indexOf("bag-item:nth-child(9)::before{ background-image:url('assets/icons/chibi/128/aura_shard.png?v=153'); }") > 0);
 ok('가방 ::before 구 crown/festival_ticket/gem 잔존 0', css109.indexOf("bag-item:nth-child(3)::before{ background-image:url('assets/artpack/extras/crown.webp')") < 0 && css109.indexOf('festival_ticket.webp') < 0 && css109.indexOf("nth-child(9)::before{ background-image:url('assets/icons/chibi/128/gem.png") < 0);
 
 console.log('\n=== ⑥ legend8 — EQUIP_ART 전설·신화 장비 8종 1:1 ===');
@@ -155,7 +155,7 @@ console.log('\n=== ⑦ fish8 — 3D 아쿠아 도감·순위·허브 소품 ==='
 const v106 = fs.readFileSync(path.join(ROOT, 'js/petland-v106-games.js'), 'utf8');
 ok('AQ_CHIBI 7종 매핑', /const AQ_CHIBI = \{ clownfish: 'fish_clown', puffer: 'fish_puffer', turtle: 'sea_turtle', whale_shark: 'whale_cute', seahorse: 'seahorse_gold', jelly: 'jellyfish_pink', shark: 'shark_mini' \}/.test(v106));
 ok('aqSpThumbHtml cb 치비 분기', /if \(d\.cb\) \{/.test(v106) && v106.indexOf("assets/icons/chibi/128/' + d.cb + '.png'") > 0);
-ok('내 물고기 탭 = fish_clown.png?v=152', v106.indexOf('assets/icons/chibi/128/fish_clown.png?v=152') > 0);
+ok('내 물고기 탭 = fish_clown.png?v=153', v106.indexOf('assets/icons/chibi/128/fish_clown.png?v=153') > 0);
 const hub = fs.readFileSync(path.join(ROOT, 'js/petland-v98-hub.js'), 'utf8');
 ok('허브 아쿠아 props 에 fish8 포함(4종+)', ['fish_clown', 'fish_puffer', 'sea_turtle', 'crab_red'].every(id => hub.indexOf('chibi/128/' + id + '.png') > 0));
 ok('허브 아쿠아 pool 에 fish8 8종 전부', FISH8.every(id => hub.indexOf('chibi/128/' + id + '.png') > 0));
@@ -170,9 +170,9 @@ ok('별 줄 line-height 1.35', /\.v98-chips \.v98-chip\{ line-height:1\.35!impor
 ok('카드 헤더 세로 gap 4px', /\.v98-info\{ gap:4px!important; \}/.test(hub));
 ok('테마 블록 제목·부제목 gap 4px · line-height 1.35', /\.v117-theme-tx\{ gap:4px!important; \}/.test(hub) && /\.v117-theme-tx b\{ line-height:1\.35!important; \}/.test(hub) && /\.v117-theme-tx small\{ line-height:1\.35!important; \}/.test(hub));
 
-console.log('\n=== ⑨ 캐시버스터 ?v=152 · ?v=132 잔존 0 · SAVE_KEY 불변 ===');
+console.log('\n=== ⑨ 캐시버스터 ?v=153 · ?v=132 잔존 0 · SAVE_KEY 불변 ===');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-ok('index.html ?v=152 100+ · ?v=132 0', (html.match(/\?v=152/g) || []).length > 100 && html.indexOf('?v=132') < 0, [(html.match(/\?v=152/g) || []).length, html.indexOf('?v=132')]);
+ok('index.html ?v=153 100+ · ?v=132 0', (html.match(/\?v=153/g) || []).length > 100 && html.indexOf('?v=132') < 0, [(html.match(/\?v=153/g) || []).length, html.indexOf('?v=132')]);
 const stale = [];
 (function walk(d) {
   for (const f of fs.readdirSync(d)) {
@@ -196,7 +196,7 @@ ok('코드가 참조하는 치비 PNG 전부 실존', [...refs].every(id => allI
 const core = fs.readFileSync(path.join(ROOT, 'js/petland-v96-core.js'), 'utf8');
 ok("SAVE_KEY = 'cube-pet-land-v37-save' 불변", /D\.SAVE_KEY = 'cube-pet-land-v37-save'/.test(core));
 const v125 = fs.readFileSync(path.join(ROOT, 'js/petland-v125-hud.js'), 'utf8');
-ok("petland-v125-hud.js V = '?v=152'", /var V = '\?v=152'/.test(v125));
+ok("petland-v125-hud.js V = '?v=153'", /var V = '\?v=153'/.test(v125));
 
 console.log('\n==================================================');
 console.log('v133 chibi 156-set — PASS ' + PASS + ' · FAIL ' + FAIL);

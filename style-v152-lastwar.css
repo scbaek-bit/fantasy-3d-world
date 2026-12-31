@@ -47,7 +47,8 @@ html body #arcadePlay #lwProg.on { display: flex; }
   box-shadow: 0 0 0 2px #F8FAFC, 0 2px 0 rgba(0, 0, 0, .3);
 }
 #lwProg .lw-newbest {
-  position: absolute; right: 52px; top: 0; display: none; font-size: 12px; font-weight: 900; line-height: 1.2;
+  /* v153 통합 마감: 우측 해골 마크와 닿지 않게 왼쪽으로 8px 여유(52→60px) */
+  position: absolute; right: 60px; top: 0; display: none; font-size: 12px; font-weight: 900; line-height: 1.2;
   color: #0F172A; background: #FDE047; border: 2px solid #0F172A; border-radius: 999px; padding: 3px 9px; white-space: nowrap;
   box-shadow: 0 2px 0 rgba(0, 0, 0, .3); transform: rotate(-5deg);
 }
@@ -91,20 +92,25 @@ html body #arcadePlay #lwBossBar.on { display: flex; }
 /* ================================================================ ③ 팝업 — 해방 게이트 · 구출 · 충돌 · VICTORY */
 html body #arcadePlay #lwFx { position: absolute; inset: 0; z-index: 97; display: none; pointer-events: none; }
 html body #arcadePlay #lwFx.on { display: block; }
+/* v153 통합 마감: #lwFx 는 #arcadePlay(z 88) 안의 스태킹 컨텍스트라 내부 z-index 로는
+   body 직속 적 HP 라벨 레이어(.v96-hpbars.rush-hp z 91)를 이길 수 없다.
+   팝업(.lw-pop)이 떠 있는 동안에만 HP 라벨 레이어를 #arcadePlay 아래(87)로 내려
+   '정예 빅 디노' 같은 세계 라벨이 배너 위에 비침/겹침 없게 차단한다. */
+html body:has(#arcadePlay #lwFx .lw-pop) .v96-hpbars.rush-hp { z-index: 87 !important; }
 #lwFx .lw-pop {
-  position: absolute; left: 50%; top: 27%; transform: translate(-50%, -50%);
+  position: absolute; left: 50%; top: 27%; transform: translate(-50%, -50%); z-index: 98;
   display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center;
   animation: lwPopUp 1.5s ease-out both; font-family: 'Jalnan', '여기어때 잘난체', sans-serif;
 }
 #lwFx .lw-pop:nth-child(2) { top: 35%; }
 #lwFx .lw-pop:nth-child(3) { top: 43%; }
 #lwFx .lw-pop b {
-  font-size: 20px; font-weight: 900; line-height: 1.15; color: #0F172A; background: #F8FAFC;
+  font-size: 20px; font-weight: 900; line-height: 1.15; color: #0F172A; background: #F8FAFC; background-color: #F8FAFC;
   padding: 5px 15px; border-radius: 14px; white-space: nowrap;
   box-shadow: 0 0 0 3px var(--pc, #1E5B52), 0 0 0 5.5px #0F172A, 0 5px 0 rgba(0, 0, 0, .28);
 }
 #lwFx .lw-pop span {
-  font-size: 12px; font-weight: 800; line-height: 1.25; color: #F8FAFC; background: #0F172A;
+  font-size: 12px; font-weight: 800; line-height: 1.25; color: #F8FAFC; background: #0F172A; background-color: #0F172A;
   padding: 2px 10px; border-radius: 999px; white-space: nowrap; max-width: 86vw; overflow: hidden; text-overflow: ellipsis;
   box-shadow: 0 0 0 2px #F8FAFC;
 }
