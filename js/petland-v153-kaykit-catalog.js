@@ -187,17 +187,25 @@
 
   /* ------------------------------------------------------------------ GLTFLoader 캐시 로더 */
   function asEntry(a, b) {
-    if (a && typeof a === 'object') return (a.key && own(index.models, a.key)) ? index.models[a.key] : a;
+    if (a && typeof a === 'object') {
+      if (a.key && own(index.models, a.key)) return index.models[a.key];
+      /* v155: 옷장 아이템({slot,id,file,...})처럼 key 없이 id 만 가진 객체도 카탈로그 항목으로 해석 */
+      if (a.id != null && catalog) {
+        var hit = (a.pack ? getModel(a.pack, a.id) : null) || getModel(a.id);
+        if (hit) return hit;
+      }
+      return a;
+    }
     if (b !== undefined && b !== null) return getModel(a, b);
     return getModel(a);
   }
 
   function loadModel(a, b, opts) {
     var entry = asEntry(a, b);
-    if (!entry || !entry.file || !entry.key) {
-      return Promise.reject(new Error('KayKitCatalog: unknown model ' + (typeof a === 'object' ? JSON.stringify(a && a.key) : a + (b !== undefined && b !== null ? '/' + b : ''))));
+    if (!entry || !entry.file) {
+      return Promise.reject(new Error('KayKitCatalog: unknown model ' + (typeof a === 'object' ? JSON.stringify(a && (a.key || a.id) || null) : a + (b !== undefined && b !== null ? '/' + b : ''))));
     }
-    var key = entry.key;
+    var key = entry.key || ('file:' + entry.file);
     if (cache[key]) { stats.cacheHits++; return cache[key]; }
     var url = ROOT_DIR + entry.file + ((opts && opts.version) ? ('?v=' + opts.version) : '');
     var p = new Promise(function (resolve, reject) {
