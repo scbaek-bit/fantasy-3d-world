@@ -1027,7 +1027,7 @@ const V104_TK_CSS = [
   'html.v104tk body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-chip em { color: #1A2B29 !important; text-shadow: none !important; }',
   'html.v104tk body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-chip b { color: #1E5B52 !important; text-shadow: none !important; }',
   'html.v104tk body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-lv { text-shadow: none !important; }',
-  'html.v104tk body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-center span { color: #FFFFFF !important; text-shadow: none !important; }',
+  'html.v104tk body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-center span { color: #5A4326 !important; text-shadow: none !important; }', /* v155: 크림 배경에서 흰 글씨로 묻히던 세로 부제를 가로와 같은 #5A4326 로 */
   'html.v104tk body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-center b,',
   'html.v104tk body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-center b.low { text-shadow: 0 1px 2px rgba(8, 12, 30, .55) !important; }',
   /* ================= v151(#44093): 타일 트리오! 리뉴얼 CSS =================

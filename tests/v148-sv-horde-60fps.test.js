@@ -39,7 +39,7 @@ console.log('=== [1] node --check · SAVE_KEY/VERSION · index.html 링크 ===')
   const story = read('js/petland-v143-story.js');
   ok(story.indexOf("SAVE_KEY = 'cube-pet-land-v37-save'") >= 0 && story.indexOf('SAVE_VERSION = 37') >= 0, 'SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save / 37)');
   const html = read('index.html');
-  const iPark = html.indexOf('style-v144-park.css?v=154'), iNew = html.indexOf('style-v148-sv-horde.css?v=154'), iCafe = html.indexOf('style-v144-cafe.css?v=154');
+  const iPark = html.indexOf('style-v144-park.css?v=155'), iNew = html.indexOf('style-v148-sv-horde.css?v=155'), iCafe = html.indexOf('style-v144-cafe.css?v=155');
   ok(iNew > iPark && iNew < iCafe && iNew < html.indexOf('</head>'), 'index.html — style-v148-sv-horde.css 가 v144-park 뒤 · v144-cafe 앞', { iPark, iNew, iCafe });
   ok((html.match(/style-v148-sv-horde\.css/g) || []).length === 1, 'style-v148-sv-horde.css 링크 정확히 1회');
   const rest = [...html.slice(iCafe + 1).matchAll(/<link[^>]*href="([^"]+)"/g)].map(m => m[1]);

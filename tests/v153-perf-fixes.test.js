@@ -115,9 +115,9 @@ section('[1] 구문 · index.html 로드 순서 · SAVE_KEY/SAVE_VERSION 불변 
   const iPF = HTML.indexOf('js/petland-v153-perf-fixes.js');
   const iArc = HTML.indexOf('js/petland-arcade.js');
   ok('index.html 로드 순서 — mobile-perf → perf-fixes → arcade', iMP > 0 && iPF > iMP && iArc > iPF);
-  ok('index.html 캐시버스터 ?v=154 · 각 1회',
-    (HTML.match(/petland-v153-mobile-perf\.js\?v=154/g) || []).length === 1 &&
-    (HTML.match(/petland-v153-perf-fixes\.js\?v=154/g) || []).length === 1);
+  ok('index.html 캐시버스터 ?v=155 · 각 1회',
+    (HTML.match(/petland-v153-mobile-perf\.js\?v=155/g) || []).length === 1 &&
+    (HTML.match(/petland-v153-perf-fixes\.js\?v=155/g) || []).length === 1);
   const icafe = HTML.indexOf('js/petland-cafe-3d.js');
   const after = [...HTML.slice(icafe + 1).matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1].split('?')[0]);
   /* v153 통합: v152 에서 cafe-3d 뒤에 dungeon-entrance + v152 6줄이 붙어 로드 목록이 7줄이 됐다 */
@@ -134,16 +134,16 @@ section('[1] 구문 · index.html 로드 순서 · SAVE_KEY/SAVE_VERSION 불변 
     !/SAVE_KEY\s*=|SAVE_VERSION\s*=/.test(MOD + AQ + ARC));
 
   const untouched = {
-    /* v154 통합(v153 라이브 05f7849 + v154 병렬1·2 + 캐시버스터 153→154) 기준 해시 — world·lowspec·v143-story 는 캐시버스터 승격으로 변경 */
-    'js/petland-world.js': 'b9b88880d04cdd1de010b1adfb3929462f0eebfb793bc0898e43427d5db87977',
-    'js/petland-lowspec.js': '4402eeaf9ef73055a2a000da64110b7bf7fdeb018308a5593b7c27a7494ae082',
+    /* v155 통합(v154 라이브 f53f249 + v155 병렬1·2·3 + 캐시버스터 154→155) 기준 해시 — world·lowspec·v143-story 는 캐시버스터 승격으로 변경 */
+    'js/petland-world.js': '2ab7e8ec4352d4fb0a6bce71445212b9be24f739bedddfd66463279912653264',
+    'js/petland-lowspec.js': '70c6a844d036d46b7f5ac23864559ead2621ca2c8b0d79d49feffc02fa089025',
     'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',
     'js/petland-v96-core.js': '7fbf79bfb5ffaec7873a2b7aaafdb2f8e27107a0604ccbe155f2175a4126330c',
-    'js/petland-v143-story.js': '6e675f2e5710f7884ce2d565a66644287267624b4441282c0ddb3dcba8094257'
+    'js/petland-v143-story.js': '627f55b666d3732011b4b31039d29b98ed8e11c79be2632606d79914bf182460'
   };
   const bad = [];
   for (const f of Object.keys(untouched)) if (sha(f) !== untouched[f]) bad.push(f);
-  ok('무접촉 파일 5종 해시 = v154 통합 기준과 동일 (world·lowspec·data·core·story)', bad.length === 0, bad);
+  ok('무접촉 파일 5종 해시 = v155 통합 기준과 동일 (world·lowspec·data·core·story)', bad.length === 0, bad);
   ok('petland-v153-mobile-perf.js = 9352133 과 동일 블롭 (sha256)', sha('js/petland-v153-mobile-perf.js') === MOB_PERF_SHA);
   ok('petland-v153-mobile-perf.js 는 compileAsync 미사용 (r149 안전 규칙 유지)', !/\.compileAsync\s*\(/.test(MP_SRC));
 }

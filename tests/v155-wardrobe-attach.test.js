@@ -58,7 +58,7 @@ console.log('\n[0] 문법·파일·보존');
   ok('모듈 크기 — ' + MOD.split('\n').length + '줄', MOD.length > 9000, { chars: MOD.length });
   ok('index.html 주입 — v155-wardrobe-attach.js?v=155 정확히 1줄 · wardrobe 바로 다음 줄',
     (HTML.match(/petland-v155-wardrobe-attach\.js\?v=155/g) || []).length === 1 &&
-    HTML.indexOf('<script src="js/petland-v153-wardrobe.js?v=154"></script>\n<script src="js/petland-v155-wardrobe-attach.js?v=155"></script>') > 0 &&
+    HTML.indexOf('<script src="js/petland-v153-wardrobe.js?v=155"></script>\n<script src="js/petland-v155-wardrobe-attach.js?v=155"></script>') > 0 &&
     HTML.indexOf('petland-v153-wardrobe.js') < HTML.indexOf('petland-v155-wardrobe-attach.js') &&
     HTML.indexOf('petland-v155-wardrobe-attach.js') < HTML.indexOf('js/petland-arcade.js'));
   ok('SAVE_KEY 불변 — cube-pet-land-v24-save · cube-pet-land-v37-save', /D\.SAVE_KEY = 'cube-pet-land-v24-save';/.test(DATA) && /D\.SAVE_KEY = 'cube-pet-land-v37-save';/.test(read('js/petland-v96-core.js')));
@@ -68,10 +68,22 @@ console.log('\n[0] 문법·파일·보존');
   try {
     const r = spawnSync('git', ['-C', ROOT, 'diff', '--name-only', BASE_COMMIT], { encoding: 'utf8' });
     diffList = String(r.stdout || '').split('\n').filter(Boolean);
-    const allowed = new Set(['index.html', MOD_PATH, TEST_PATH]);
-    diffOk = diffList.length > 0 && diffList.every(f => allowed.has(f));
+    /* v155 통합 기준: 병렬1(ea33c96) 소유 파일과 캐시버스터 ?v=154→155 승격만 된 파일은 허용,
+       그 외 파일은 병렬3이 내용을 건드리지 않았다(기준 b9afc99 대비 ?v=154→155 치환 외 동일). */
+    const allowed = new Set(['index.html', MOD_PATH, TEST_PATH,
+      'js/petland-v153-wardrobe.js', 'js/petland-v96-games-b.js', 'style-v152-landscape.css', 'style-v153-wardrobe.css',
+      'style-v153-match-tile-skins.css', 'tests/v151-tile-trio.test.js', 'tests/v153-wardrobe.test.js',
+      'tests/v153-mobile-perf.test.js', 'tests/v153-perf-fixes.test.js']);
+    const onlyBump = (f) => {
+      const old = spawnSync('git', ['-C', ROOT, 'show', BASE_COMMIT + ':' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+      if (old.status !== 0) return false;
+      return old.stdout.replace(/\?v=154/g, '?v=155') === read(f);
+    };
+    const intruders = diffList.filter(f => !allowed.has(f) && !onlyBump(f));
+    diffOk = diffList.length > 0 && intruders.length === 0;
+    diffList = intruders.length ? intruders : (diffList.length + ' files · 병렬1·캐시버스터 승격 외 병렬3 침범 0');
   } catch (e) { diffOk = false; diffList = [String(e)]; }
-  ok('기준 b9afc99 대비 변경 파일 = index.html + 신규 2파일뿐 (병렬1·2 무접촉 · style-v152-landscape/wardrobe/css 무수정)', diffOk, diffList);
+  ok('기준 b9afc99 대비 — 병렬3 변경은 index.html + 신규 2파일뿐 (병렬1·2·캐시버스터 승격 외 침범 0)', diffOk, diffList);
   ok('보호 파일 문자열 참조 0 — style-v152-landscape.css · petland-v153-wardrobe.js · style-v153-wardrobe.css 미기록',
     !/style-v152-landscape\.css|style-v153-wardrobe\.css|petland-v153-wardrobe\.js/.test(MOD_CODE));
 }
