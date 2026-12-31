@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=141 — HUD 아이콘 매칭 · 오락실 허브 스크롤 보정
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=142 — HUD 아이콘 매칭 · 오락실 허브 스크롤 보정
    1) #btnSkill — 실제 장착 스킬(V105.equipped)의 아이콘을 그대로 반영 (나무 방패/엉뚱한 아이콘 0)
    2) 결투장 — 공격=펫 발바닥(paw), 기술=현재 펫 속성 기술(불꽃·물결·나뭇잎·번개·바위), 돌진=javelin, 회피=armored_boots
    3) 오락실 허브 — 카드를 펼쳤을 때 설명·천장 문구가 잘리지 않게 스크롤을 맞춘다 (상단 sticky 행은 유지) */
@@ -7,14 +7,25 @@ window.CPL = window.CPL || {};
   'use strict';
   var D = window.CPL.D || {};
   var BASE = 'assets/icons/chibi/128/';
-  var V = '?v=141';
+  var V = '?v=142';
   function url(id) { return 'url("' + BASE + id + '.png' + V + '")'; }
   function src(id) { return BASE + id + '.png' + V; }
 
   /* ---------------- 1) 본게임 스킬 버튼 = 장착 스킬 아이콘 ---------------- */
   var lastKey = '';
+  /* v142(#63539): D.SKILL_ICON.knight = 'barrier_shield' 는 이름과 달리 파란 구슬 PNG — 옆 퀵슬롯 수호 부적(같은 파일)과 똑같이 보여
+     기사 스킬 '방패 강타' 가 MP 구슬로 오인됐다. 기사 스킬은 실제 기사 방패 아이콘 kite_shield 로 1:1 매칭.
+     v134-weapons3d.js 는 다른 병렬 작업과 충돌을 피해 무접촉 — 로드 후 런타임으로 맵을 고정한다. */
+  function patchSkillIconMap() {
+    try {
+      var d = window.CPL.D; if (!d || !d.SKILL_ICON) return false;
+      if (d.SKILL_ICON.knight !== 'kite_shield') { d.SKILL_ICON.knight = 'kite_shield'; lastKey = ''; return true; }
+    } catch (e) {}
+    return false;
+  }
   function syncSkillBtn(force) {
     try {
+      patchSkillIconMap();
       var btn = document.getElementById('btnSkill'); if (!btn) return;
       var g = (window.CPL.D && window.CPL.D.game) || {}; var h = g.hero || {};
       var cls = h.cls || 'knight';
@@ -101,8 +112,29 @@ window.CPL = window.CPL || {};
     }, false);
   } catch (e) {}
 
+  /* ---------------- 4) v142 통합 보정 — 펼친 HUD 카드 아래로 필드 토스트 밀기 ----------------
+     펼친 카드(.v9-tl-col) 높이는 뷰포트마다 달라(360×640 261.5px · 390×844 241px) 실측으로 --v142-toast-top 을 정한다.
+     레이드 배너(#fieldRaidBanner.on)가 보이면 그 아래로도 내린다. */
+  var lastToastTop = '';
+  function placeFieldToast() {
+    try {
+      var body = document.body;
+      if (!body || !body.classList.contains('mode-field') || body.classList.contains('chips-collapsed')) return;
+      var col = document.querySelector('#hudTL .v9-tl-col'); if (!col) return;
+      var cb = col.getBoundingClientRect(); if (!(cb.height > 1)) return;
+      var top = Math.round(cb.bottom) + 8;
+      var bn = document.getElementById('fieldRaidBanner');
+      if (bn && bn.classList && bn.classList.contains('on')) { var rb = bn.getBoundingClientRect(); if (rb.height > 1 && rb.bottom + 8 > top) top = Math.round(rb.bottom) + 8; }
+      var val = top + 'px';
+      if (val === lastToastTop) return;
+      lastToastTop = val;
+      document.documentElement.style.setProperty('--v142-toast-top', val);
+    } catch (e) {}
+  }
+
   function tick() {
     syncSkillBtn(false);
+    placeFieldToast();
     try { if (window.CPL.D && window.CPL.D.app && window.CPL.D.app.mode === 'arena') syncArenaIcons(false); } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { syncSkillBtn(true); });
@@ -110,5 +142,5 @@ window.CPL = window.CPL || {};
   setInterval(tick, 350);
   setTimeout(function () { syncSkillBtn(true); syncArenaIcons(true); }, 1200);
   setTimeout(function () { syncSkillBtn(true); syncArenaIcons(true); }, 2600);
-  window.CPL.V125 = { syncSkillBtn: syncSkillBtn, syncArenaIcons: syncArenaIcons, revealCard: revealCard, ARCH_SKILL: ARCH_SKILL };
+  window.CPL.V125 = { syncSkillBtn: syncSkillBtn, syncArenaIcons: syncArenaIcons, revealCard: revealCard, ARCH_SKILL: ARCH_SKILL, patchSkillIconMap: patchSkillIconMap, placeFieldToast: placeFieldToast };
 })();

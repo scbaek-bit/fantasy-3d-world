@@ -1,4 +1,4 @@
-/* ?v=141 — 3D 무기·RPG GLB 161종 팩 + 본게임 영웅 3D GLB 무기 장착 + 1:1 3D 아이콘 60장(60/60 완성) + 4버튼 64%·jump_spring·다크모드 안전 단위 테스트
+/* ?v=142 — 3D 무기·RPG GLB 161종 팩 + 본게임 영웅 3D GLB 무기 장착 + 1:1 3D 아이콘 60장(60/60 완성 · v142 불일치 0) + 4버튼 64%·jump_spring·다크모드 안전 단위 테스트
    실행: node tests/v134-weapons-3d.test.js   (브라우저 0 · Node 단독) */
 'use strict';
 const fs = require('fs');
@@ -83,7 +83,7 @@ ok('GLTFLoader 확장 등록(EXT_texture_webp/KHR_mesh_quantization)', (function
   return /EXT_texture_webp|KHR_texture_basisu/.test(gl) && /KHR_mesh_quantization/.test(gl);
 })());
 
-console.log('\n=== ② 60슬롯(12클래스×5) 매핑 — 60/60 GLB 완성 (v141 마지막 4슬롯 ASM 조립·틴트) ===');
+console.log('\n=== ② 60슬롯(12클래스×5) 매핑 — 60/60 GLB 완성 · v142 불일치 0 (마지막 2슬롯 ASM 해소) ===');
 let n60 = 0, nGlb = 0, nNone = 0; const noneList = [], badG = [];
 for (const c of CLASSES) {
   ok('클래스 ' + c, !!SLOTS[c]);
@@ -102,15 +102,31 @@ ok('v141 ranger_s1 하늘 날개 부츠 = fistweapon_a_stacked.glb · 신발', S
 ok('v141 ninja_s1 월영 두건 = Armor_Leather.glb · 망토', SLOTS.ninja.s1.g === 'rpg_items_pack/Armor_Leather.glb' && SLOTS.ninja.s1.c === '망토', SLOTS.ninja.s1);
 ok('v141 druid_s1 고대 숲의 띠 = Ring1.glb · 허리띠', SLOTS.druid.s1.g === 'rpg_items_pack/Ring1.glb' && SLOTS.druid.s1.c === '허리띠', SLOTS.druid.s1);
 const ASM = vm.runInNewContext('(' + MOD_SRC.match(/var ASM = (\{[\s\S]*?\n\});/)[1] + ')');
-ok('v141 ASM 4슬롯 조립 정의', Object.keys(ASM).sort().join(',') === 'druid_s1,ninja_s1,ranger_s0,ranger_s1', Object.keys(ASM));
+ok('v141+v142 ASM 6슬롯 조립 정의', Object.keys(ASM).sort().join(',') === 'cleric_w0,druid_s0,druid_s1,ninja_s1,ranger_s0,ranger_s1', Object.keys(ASM));
 ok('ASM ranger_s0 = Pouch + Arrow×3', ASM.ranger_s0.parts.length === 4 && ASM.ranger_s0.parts[0].g === 'rpg_items_pack/Pouch.glb' && ASM.ranger_s0.parts.filter(p => p.g === 'rpg_items_pack/Arrow.glb').length === 3);
 ok('ASM ranger_s1 = 하늘색 텍스처 리컬러(rc)', ASM.ranger_s1.parts.length === 1 && ASM.ranger_s1.parts[0].rc === 0x58b6f0, ASM.ranger_s1);
 ok('ASM ninja_s1 = Armor_Leather 초록 틴트 + Coin 브로치', ASM.ninja_s1.parts.length === 2 && ASM.ninja_s1.parts[0].mat.Brown === 0x0a2e1c && ASM.ninja_s1.parts[1].g === 'rpg_items_pack/Coin.glb');
 ok('ASM druid_s1 = Ring1 가죽 틴트 + Coin 버클', ASM.druid_s1.parts.length === 2 && ASM.druid_s1.parts[0].mat.Golden === 0x3a1c0c && ASM.druid_s1.parts[1].g === 'rpg_items_pack/Coin.glb');
+ok('v142 druid_s0 나뭇잎 관 = Crown 숲초록 틴트 + Crystal2 잎날×4', (function () { const s = SLOTS.druid.s0, a = ASM.druid_s0; return s.g === 'rpg_items_pack/Crown.glb' && s.c === '기타' && s.n === '나뭇잎 관' && s.m === '높음' && !!a && a.parts.length === 5 && a.parts[0].g === 'rpg_items_pack/Crown.glb' && a.parts[0].mat.Gold === 0x2a8440 && a.parts.slice(1).every(p => p.g === 'rpg_items_pack/Crystal2.glb' && p.mat && p.mat.Pink != null) && a.parts.slice(1).filter(p => p.mat.Pink === 0x46a841).length === 2 && a.parts.slice(1).filter(p => p.mat.Pink === 0x5cbc4a).length === 2; })(), { s: SLOTS.druid.s0, a: ASM.druid_s0 });
+ok('v142 cleric_w0 축복의 홀 = staff_b 금빛 텍스처 리컬러(rc)', (function () { const s = SLOTS.cleric.w0, a = ASM.cleric_w0; return s.g === 'kaykit_weapon_bits/staff_b.glb' && s.c === '지팡이' && s.n === '축복의 홀' && s.m === '중간' && !!a && a.parts.length === 1 && a.parts[0].g === 'kaykit_weapon_bits/staff_b.glb' && a.parts[0].rc === 0xffe07a; })(), { s: SLOTS.cleric.w0, a: ASM.cleric_w0 });
 ok('ASM 부품 GLB 전부 실존', Object.keys(ASM).every(k => ASM[k].parts.every(p => fs.existsSync(path.join(WEAP, p.g)))));
 ok('ASM 카테고리 CAT 등록', ['화살통', '신발', '망토', '허리띠'].every(k => new RegExp("'" + k + "':\\s*\\{ len:").test(MOD_SRC)));
 ok('buildInstance ASM parts 경로 + 리컬러 함수', /def\.parts/.test(MOD_SRC) && /function recolorMap/.test(MOD_SRC) && /loadMany/.test(MOD_SRC));
 ok('모든 GLB 슬롯 파일 존재', badG.length === 0, badG.slice(0, 5));
+/* v142 — 불일치 0 (SLOTS · manifest classMapping · matchCounts · iconRenderPlan · v142Delta 5중 일치) */
+const slotMatch = {}; const cntAll = { '높음': 0, '중간': 0, '불일치': 0 }, cntW = { '높음': 0, '중간': 0, '불일치': 0 };
+for (const c of CLASSES) for (const k of SLOT_KEYS) { const m = SLOTS[c][k].m; slotMatch[c + '_' + k] = m; cntAll[m] = (cntAll[m] || 0) + 1; if (k[0] === 'w') cntW[m] = (cntW[m] || 0) + 1; }
+ok('v142 SLOTS 불일치 0슬롯', cntAll['불일치'] === 0 && Object.keys(slotMatch).every(id => slotMatch[id] !== '불일치'), { slotMatch });
+ok('v142 SLOTS 일치 분포 높음 26 · 중간 34 · 불일치 0', cntAll['높음'] === 26 && cntAll['중간'] === 34 && cntAll['불일치'] === 0, cntAll);
+ok('v142 무기 36슬롯 일치 분포 높음 17 · 중간 19 · 불일치 0', cntW['높음'] === 17 && cntW['중간'] === 19 && cntW['불일치'] === 0, cntW);
+const CM = manifest.classMapping.slots;
+ok('manifest classMapping 60슬롯', Array.isArray(CM) && CM.length === 60, CM && CM.length);
+ok('manifest classMapping match = SLOTS.m 60/60 동기화', CM.every(s => slotMatch[s.slotId] === s.match), CM.filter(s => slotMatch[s.slotId] !== s.match).map(s => s.slotId + ':' + s.match + '≠' + slotMatch[s.slotId]));
+ok('manifest matchCounts 불일치 0 · 높음 26 · 중간 34', manifest.classMapping.matchCounts['불일치'] === 0 && manifest.classMapping.matchCounts['높음'] === cntAll['높음'] && manifest.classMapping.matchCounts['중간'] === cntAll['중간'], manifest.classMapping.matchCounts);
+ok('manifest weaponOnlyMatchCounts 불일치 0 · 높음 17 · 중간 19', manifest.classMapping.weaponOnlyMatchCounts['불일치'] === 0 && manifest.classMapping.weaponOnlyMatchCounts['높음'] === cntW['높음'] && manifest.classMapping.weaponOnlyMatchCounts['중간'] === cntW['중간'], manifest.classMapping.weaponOnlyMatchCounts);
+const outs60 = manifest.iconRenderPlan.outputs;
+ok('iconRenderPlan outputs 60장 · asm 표시 = ASM 6슬롯', outs60.length === 60 && outs60.filter(o => o.asm).map(o => o.slotId).sort().join(',') === Object.keys(ASM).sort().join(','), outs60.filter(o => o.asm).map(o => o.slotId));
+ok('manifest v142Delta 2슬롯(불일치 0) 기록', !!manifest.v142Delta && manifest.v142Delta.slots.map(s => s.slotId).sort().join(',') === 'cleric_w0,druid_s0' && manifest.v142Delta.matchCounts['불일치'] === 0 && manifest.v142Delta.slots.every(s => s.asm === true && slotMatch[s.slotId] === s.match), manifest.v142Delta && manifest.v142Delta.matchCounts);
 ok('legend8 델타 반영 — knight_s1=Armor_Golden', SLOTS.knight.s1.g === 'rpg_items_pack/Armor_Golden.glb', SLOTS.knight.s1);
 ok('legend8 델타 — barbarian_s1=shield_b', SLOTS.barbarian.s1.g === 'kaykit_weapon_bits/shield_b.glb', SLOTS.barbarian.s1);
 ok('legend8 델타 — paladin_w2=Hammer_Double_Golden', SLOTS.paladin.w2.g === 'rpg_items_pack/Hammer_Double_Golden.glb', SLOTS.paladin.w2);
@@ -136,6 +152,12 @@ for (const c of CLASSES) for (const k of SLOT_KEYS) {
 ok('3D 아이콘 60장 존재·품질(128 RGBA·모서리 투명·정중앙·잉크 80~120)', icN === 60 && icBad.length === 0, { icN, icBad: icBad.slice(0, 5) });
 ok('아이콘 폴더 PNG 수 정확히 60', fs.readdirSync(IC).filter(f => f.endsWith('.png')).length === 60);
 ok('v141 신규 4장(ranger_s0/s1·ninja_s1·druid_s1) PNG 실존', ['ranger_s0', 'ranger_s1', 'ninja_s1', 'druid_s1'].every(s => fs.existsSync(path.join(IC, s + '.png'))));
+ok('v142 재렌더 2장(druid_s0·cleric_w0) PNG 실존', ['druid_s0', 'cleric_w0'].every(s => fs.existsSync(path.join(IC, s + '.png'))));
+(function () { function hueStat(img) { const { w, h, rgba } = img; let n = 0, green = 0, gold = 0; for (let i = 0; i < w * h; i++) { if (rgba[i * 4 + 3] <= 200) continue; const r = rgba[i * 4], g = rgba[i * 4 + 1], b = rgba[i * 4 + 2]; n++; if (g > r * 1.08 && g > b * 1.08) green++; if (r >= g * 0.95 && g > b * 1.15) gold++; } return { n, green: n ? +(green / n).toFixed(3) : 0, gold: n ? +(gold / n).toFixed(3) : 0 }; }
+  const hD = hueStat(decodePNG(fs.readFileSync(path.join(IC, 'druid_s0.png')))), hC = hueStat(decodePNG(fs.readFileSync(path.join(IC, 'cleric_w0.png'))));
+  ok('v142 druid_s0 아이콘 = 잎초록 우세(≥60%)', hD.n >= 2000 && hD.green >= 0.60, hD);
+  ok('v142 cleric_w0 아이콘 = 금빛 우세(≥85%)', hC.n >= 800 && hC.gold >= 0.85, hC);
+})();
 
 console.log('\n=== ④ 모듈 계약 — GLTFLoader 캐시 · Liquid 틴트 · 폴백 · equipIconSrc · SKILL_ICON 12 ===');
 ok('loadGLB 캐시 구현', /loadGLB/.test(MOD_SRC) && /GLTFLoader/.test(MOD_SRC) && /cache\[/.test(MOD_SRC));
@@ -143,9 +165,9 @@ ok('Potion Liquid_* 런타임 틴트', /Liquid_/.test(MOD_SRC) && /_Filled/.test
 ok('Glass 반투명(_Filled)', /Glass/.test(MOD_SRC));
 ok('suggestedScale/maxDim 정규화(카테고리 길이)', /maxDim/.test(MOD_SRC) && /CAT\.len|CAT\[/.test(MOD_SRC));
 ok('GLB 실패 시 프로시저럴 폴백(무중단 catch)', /catch \(e\)|catch\(e\)/.test(MOD_SRC) && /fallback|폴백|procedural/i.test(MOD_SRC));
-ok('D.equipIconSrc → weapons3d/128/<id>.png?v=141', /equipIconSrc/.test(MOD_SRC) && /assets\/icons\/weapons3d\/128\//.test(MOD_SRC) && /v=134|VERSION/.test(MOD_SRC));
+ok('D.equipIconSrc → weapons3d/128/<id>.png?v=142', /equipIconSrc/.test(MOD_SRC) && /assets\/icons\/weapons3d\/128\//.test(MOD_SRC) && /v=134|VERSION/.test(MOD_SRC));
 ok('petland-hero.js가 V134W.equip 호출', /V134W\.equip/.test(fs.readFileSync(path.join(ROOT, 'js/petland-hero.js'), 'utf8')));
-ok('index.html에 v134 모듈 로드', /petland-v134-weapons3d\.js\?v=141/.test(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')));
+ok('index.html에 v134 모듈 로드', /petland-v134-weapons3d\.js\?v=142/.test(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')));
 /* SKILL_ICON 12 */
 const sm = MOD_SRC.match(/var SKILL_ICON = (\{[\s\S]*?\n\});/);
 ok('SKILL_ICON 정의', !!sm);
@@ -158,18 +180,18 @@ if (sm) {
   ok('스킬 아이콘 = 무기/검 아님(방패·불·별 등)', pairs.every(p => !/sword|dagger|katana|longsword|blade/.test(p[1])), pairs.map(p => p[1]));
 }
 
-console.log('\n=== ⑤ ?v=141 승격 · 점프 스프링 · 다크모드 메타 · SAVE_KEY 불변 ===');
+console.log('\n=== ⑤ ?v=142 승격 · 점프 스프링 · 다크모드 메타 · SAVE_KEY 불변 ===');
 const HTML = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 ok('index ?v=133 잔존 0', (HTML.match(/\?v=133/g) || []).length === 0);
-ok('index ?v=141 일괄 승격', (HTML.match(/\?v=141/g) || []).length >= 120, (HTML.match(/\?v=141/g) || []).length);
+ok('index ?v=142 일괄 승격', (HTML.match(/\?v=142/g) || []).length >= 120, (HTML.match(/\?v=142/g) || []).length);
 ok('index <meta color-scheme light only>', /<meta name="color-scheme" content="light only">/.test(HTML));
-ok('index style-v134-fixes.css?v=141', /style-v134-fixes\.css\?v=141/.test(HTML));
-ok('index btnJump jump_spring.png?v=141', /id="btnJump"[^>]*>\s*<img[^>]*jump_spring\.png\?v=141/.test(HTML));
-ok('index btnAttack 기본 sword.png (스킬과 구분)', /id="btnAttack"[^>]*>\s*<img[^>]*sword\.png\?v=141/.test(HTML));
+ok('index style-v134-fixes.css?v=142', /style-v134-fixes\.css\?v=142/.test(HTML));
+ok('index btnJump jump_spring.png?v=142', /id="btnJump"[^>]*>\s*<img[^>]*jump_spring\.png\?v=142/.test(HTML));
+ok('index btnAttack 기본 sword.png (스킬과 구분)', /id="btnAttack"[^>]*>\s*<img[^>]*sword\.png\?v=142/.test(HTML));
 const CJS = fs.readFileSync(path.join(ROOT, 'style-v134-fixes.css'), 'utf8');
 ok('CSS color-scheme light only (html/body)', /:root, html, body \{ color-scheme: light only !important; \}/.test(CJS));
 ok('CSS 4버튼 ::before 64% + data-art 특이도', (CJS.match(/#btn(Attack|Skill|Dodge|Jump)\[data-art\]::before/g) || []).length >= 8);
-ok('CSS 공격=var(--v134-attack-icon) · 점프=jump_spring', /--v134-attack-icon/.test(CJS) && /#btnJump\[data-art\]::before \{ background-image: url\('assets\/icons\/chibi\/128\/jump_spring\.png\?v=141'\)/.test(CJS));
+ok('CSS 공격=var(--v134-attack-icon) · 점프=jump_spring', /--v134-attack-icon/.test(CJS) && /#btnJump\[data-art\]::before \{ background-image: url\('assets\/icons\/chibi\/128\/jump_spring\.png\?v=142'\)/.test(CJS));
 ok('CSS 접힘 알약 ⌃ 정렬 규칙', /chips-collapsed.*#chipsToggle/s.test(CJS));
 const LIFE = fs.readFileSync(path.join(ROOT, 'js/petland-life.js'), 'utf8');
 ok('카페 인기 3 기본 접힘(.collapsed · ct3-bar)', /cafeTop3\.collapsed/.test(LIFE) && /ct3-bar/.test(LIFE) && /오늘의 인기 3 · 메뉴/.test(LIFE));
@@ -182,6 +204,7 @@ ok('chibi manifest custom 109 · totalAll 157', chM.counts ? (chM.counts.custom 
 ok('SAVE_KEY cube-pet-land-v37-save 불변', /var SAVE_KEY = 'cube-pet-land-v37-save';/.test(fs.readFileSync(path.join(ROOT, 'js/petland-ranking.js'), 'utf8')));
 ok('v134-aqua-human-ai 테스트 파일 존재', fs.existsSync(path.join(ROOT, 'tests/v134-aqua-human-ai.test.js')));
 
+console.log('\n3D 무기 60/60 GLB · 1:1 3D 아이콘 60장 · 불일치 ' + cntAll['불일치'] + ' · 높음 ' + cntAll['높음'] + ' / 중간 ' + cntAll['중간'] + ' · 무기 36슬롯 불일치 ' + cntW['불일치']);
 console.log('\n===============================');
 console.log(FAIL ? ('FAIL ' + FAIL + ' / PASS ' + PASS) : ('ALL PASS ' + PASS));
 if (FAIL) { console.log('FAILS:', FAILS.slice(0, 20)); process.exit(1); }

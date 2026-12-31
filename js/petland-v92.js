@@ -118,13 +118,28 @@ UI.navCloseOverlay = function(){
 
 /* ====================================================================== 2) 월드 플로팅 텍스트 · 말풍선 (DOM, z-index 낮음) */
 UI._floats = []; UI._bubbles = [];
+/* v142: 연타로 같은 자리 숫자가 겹칠 때 미세 분산 오프셋(px) — 84×46px 안에 최근 0.36초 팝이 있으면 다음 칸으로 */
+const FLOAT_SPREAD = [[0, 0], [34, -8], [-34, -8], [18, -32], [-18, -32], [52, -8], [-52, -8]];
 UI.floatTextWorld = function(text, x, y, z, color, cam, opt){
   opt = opt || {};
   const layer = $('#emoteLayer'); if (!layer || !cam) return;
   /* v80(§16): 크리티컬은 crit 클래스(골드/오렌지 강조) · 포물선 상승용 좌우 드리프트 dx 부여 */
   const el = document.createElement('div'); el.className = 'float3d' + (opt.big ? ' big' : '') + (opt.crit ? ' crit' : ''); el.textContent = text;
   el.style.color = color || '#fff3c4'; layer.appendChild(el);
-  UI._floats.push({ el, x, y, z, cam, t: 0, dur: opt.dur || 0.85, crit: !!opt.crit, dx: ((Math.random() * 2) - 1) * (opt.drift != null ? opt.drift : 1) });
+  let spx = 0, spy = 0, s0x = null, s0y = null;
+  try {
+    const v = UI._v3 || (UI._v3 = new window.THREE.Vector3());
+    v.set(x, y, z).project(cam);
+    const Wd = window.innerWidth || 390, Hd = window.innerHeight || 700;
+    s0x = (v.x * 0.5 + 0.5) * Wd; s0y = (-v.y * 0.5 + 0.5) * Hd;
+    let cnt = 0;
+    for (let i = UI._floats.length - 1; i >= 0; i--) {
+      const o = UI._floats[i]; if (!(o.t < 0.36) || o._sx == null || o._sy == null) continue;
+      if (Math.abs(o._sx - s0x) < 84 && Math.abs(o._sy - s0y) < 46) cnt++;
+    }
+    const sp = FLOAT_SPREAD[cnt % FLOAT_SPREAD.length]; spx = sp[0]; spy = sp[1];
+  } catch (e) {}
+  UI._floats.push({ el, x, y, z, cam, t: 0, dur: opt.dur || 0.85, crit: !!opt.crit, dx: ((Math.random() * 2) - 1) * (opt.drift != null ? opt.drift : 1), spx: spx, spy: spy, _sx: s0x, _sy: s0y });
   if (UI._floats.length > 24) { const f = UI._floats.shift(); try { f.el.remove(); } catch (e) {} }
 };
 UI.bubbleAt = function(text, x, y, z, cam, dur){
@@ -146,7 +161,9 @@ UI.updateEmotes = function(dt){
     /* v91(?v=92): 보상 플로팅 텍스트가 화면 좌우·상하 밖으로 잘리지 않게 가장자리 클램프 */
     if (!f._hw) { f._hw = Math.min(Wd * 0.34, (f.el.offsetWidth || 80) / 2 + 8); f._hh = (f.el.offsetHeight || 24) / 2 + 6; }
     const _sx0 = (v.x * 0.5 + 0.5) * Wd, _sy0 = (-v.y * 0.5 + 0.5) * Hd;
-    const sx = Math.min(Wd - f._hw, Math.max(f._hw, _sx0)), sy = Math.min(Hd - f._hh - 70, Math.max(Hd * 0.09 + f._hh, _sy0));
+    f._sx = _sx0; f._sy = _sy0;
+    /* v142: 연타 겹침 방지 — 같은 자리에 최근 팝이 있었으면 미세 분산 오프셋을 더해 분리 */
+    const sx = Math.min(Wd - f._hw, Math.max(f._hw, _sx0 + (f.spx || 0))), sy = Math.min(Hd - f._hh - 70, Math.max(Hd * 0.09 + f._hh, _sy0 + (f.spy || 0)));
     /* v80(§16): 스케일 팝 1.45×→1.0× (0.16s ease-out) · 포물선 상승(위로 솟았다가 살짝 가라앉음) · 좌우 드리프트 */
     const _pu = Math.min(1, f.t / 0.16); const _ps = 1 + ((f.crit ? 0.55 : 0.45) * Math.pow(1 - _pu, 2));
     const _ay = f.crit ? (70 * u - 36 * u * u) : (48 * u - 14 * u * u);
@@ -291,7 +308,7 @@ function updateCombatArt(cls,def){
   let wid=cls+'_w0'; try{ const st=W.equipState?W.equipState():null; if(st&&st.equip&&st.equip.weapon) wid=st.equip.weapon; }catch(e){}
   const wsrc=atk.dataset.artClass===cls&&atk.dataset.artWeapon===wid?null:((D.equipIconSrc?D.equipIconSrc(wid):(art&&art.attack))||(art&&art.attack));
   const skIconId=(D.SKILL_ICON&&D.SKILL_ICON[cls])||null;
-  const ssrc=skIconId?('assets/icons/chibi/128/'+skIconId+'.png?v=141'):(art&&art.skill);
+  const ssrc=skIconId?('assets/icons/chibi/128/'+skIconId+'.png?v=142'):(art&&art.skill);
   const key=cls+'|'+wsrc+'|'+ssrc;
   if(atk.dataset.artKey!==key){
     atk.dataset.artKey=key; atk.dataset.artClass=cls; atk.dataset.artWeapon=wid;
@@ -312,7 +329,23 @@ UI.updateHeroStatus = function(){
   _setTxt($('#heroHpNum'), Math.round(hp) + ' / ' + Math.max(1, Math.round(maxHp)));
   const hf = $('#heroHpFill'); if (hf) { const w = Math.round(clamp(hp / Math.max(1, maxHp), 0, 1) * 100) + '%'; if (hf.style.width !== w) hf.style.width = w; }
   const xf = $('#heroXpFill'); if (xf) { const w = Math.round(clamp(xp / need, 0, 1) * 100) + '%'; if (xf.style.width !== w) xf.style.width = w; }
-  const hh = $('#heroHud'); if (hh) hh.setAttribute('data-cls', cls);
+  /* v142: HP 잔상(딜레이 드레인) — 피해를 입으면 밝은 잔상이 0.32초 늦게 따라 줄고(피격감), 회복하면 잔상도 즉시 찪다 */
+  const _hpPct = Math.round(clamp(hp / Math.max(1, maxHp), 0, 1) * 100);
+  const hg = $('#heroHpGhost');
+  if (hg) {
+    const _prevPct = (UI._hpGhostPct == null) ? _hpPct : UI._hpGhostPct;
+    const _hw = _hpPct + '%';
+    if (_hpPct >= _prevPct) { hg.style.transition = 'none'; hg.style.width = _hw; }
+    else { hg.style.transition = ''; hg.style.width = _hw; }
+    UI._hpGhostPct = _hpPct;
+  }
+  /* v142: MP 바 · 수치 — V105.mp() 실데이터(없으면 maxMp 기본값) 연동 */
+  let _mp = 0, _mx = 0;
+  try { if (D.V105 && D.V105.mp) { _mp = D.V105.mp(); _mx = D.V105.maxMp(); } } catch (e) {}
+  if (!(_mx > 0)) _mx = 60;
+  const mf = $('#heroMpFill'); if (mf) { const w = Math.round(clamp(_mp / Math.max(1, _mx), 0, 1) * 100) + '%'; if (mf.style.width !== w) mf.style.width = w; }
+  _setTxt($('#heroMpNum'), 'MP ' + Math.round(_mp) + '/' + Math.round(_mx));
+  const hh = $('#heroHud'); if (hh) { hh.setAttribute('data-cls', cls); const _low = (hp / Math.max(1, maxHp)) < 0.25 && hp > 0; if (hh.classList.contains('low-hp') !== _low) hh.classList.toggle('low-hp', _low); }
   updateCombatArt(cls,cd);
   const dungeon = D.app?.mode === 'dungeon';
   const combat = dungeon ? W.dungeon : W.field;
@@ -329,6 +362,12 @@ UI.updateHeroStatus = function(){
     const w = pct + '%'; if (sf.style.width !== w) sf.style.width = w;
     const ready = cd0 <= 0; if (sb.classList.contains('ready') !== ready) sb.classList.toggle('ready', ready);
     sb.style.setProperty('--gds-cd',(100-pct)+'%');
+    /* v142: MP 부족 시 숨기지 않고 dim(lowmp) — 스킬 버튼에 작은 MP 소모량 상시 표기(평타=0) */
+    const _mpNow = (D.V105 && D.V105.mp) ? D.V105.mp() : 0;
+    const _mpCost = (D.V105 && D.V105.SKILL_MP_COST) || 0;
+    const _lowMp = ready && _mpNow < _mpCost;
+    if (sb.classList.contains('lowmp') !== _lowMp) sb.classList.toggle('lowmp', _lowMp);
+    const mc = $('#skillMpCost'); if (mc) { _setTxt(mc, 'MP ' + _mpCost); if (mc.classList.contains('short') !== (_mpNow < _mpCost)) mc.classList.toggle('short', _mpNow < _mpCost); }
     const cdTxt = ready ? '' : Math.ceil(cd0).toString(); _setTxt($('#skillCdTxt'), cdTxt);
   }
   // 대표 펫 HP 바 (작은 막대)
@@ -965,7 +1004,7 @@ function creatorRunNameCheck(){
 const CREATOR_GUARD_MS = 450; let creatorOpenedAt = 0; UI._creatorOpenedAt = 0;
 const creatorGuard = () => performance.now() - UI._creatorOpenedAt < CREATOR_GUARD_MS;
 // v85: 캐릭터 선택 무기 아이콘 — 단색 선 SVG 제거, 12클래스 3D WebP 무기(D.COMBAT_ART.attack)로 통일
-const crWeaponIcon=c=>{const _wa=(D.equipIconSrc?D.equipIconSrc(c.cls+'_w0'):((D.COMBAT_ART&&D.COMBAT_ART[c.cls]&&D.COMBAT_ART[c.cls].attack)?(D.COMBAT_ART[c.cls].attack+'?v=141'):''));return _wa?'<img class="cr-wpn-3d" src="'+_wa+'" alt="" draggable="false">':(UI.icon?UI.icon(c.icon||'sword'):'');};
+const crWeaponIcon=c=>{const _wa=(D.equipIconSrc?D.equipIconSrc(c.cls+'_w0'):((D.COMBAT_ART&&D.COMBAT_ART[c.cls]&&D.COMBAT_ART[c.cls].attack)?(D.COMBAT_ART[c.cls].attack+'?v=142'):''));return _wa?'<img class="cr-wpn-3d" src="'+_wa+'" alt="" draggable="false">':(UI.icon?UI.icon(c.icon||'sword'):'');};
 /* v54(#49984): 12클래스 전부 3D 컬러 메달리온 아트 (기존 스타터 3 + 신규 9) — 단색 선 SVG 금지 */
 const CR_CLASS_ART = Object.assign({}, D.STARTER_PORTRAITS || {}, {
   barbarian:'assets/artpack/survival-aqua/typhoon_axes.webp',

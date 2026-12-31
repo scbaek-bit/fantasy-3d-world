@@ -1,14 +1,15 @@
-/* 🐾 큐브 펫 랜드 ?v=141 — 실제 3D GLB 무기·보조 장착 (12클래스 × w0/w1/w2/s0/s1 = 60슬롯 · GLB 60/60 · 프로시저럴 0)
+/* 🐾 큐브 펫 랜드 ?v=142 — 실제 3D GLB 무기·보조 장착 (12클래스 × w0/w1/w2/s0/s1 = 60슬롯 · GLB 60/60 · 프로시저럴 0)
    출처: assets/models/weapons/manifest.json (schema fantasy3d.weapons-pack/v1 · Quaternius·KayKit CC0 161종)
    · GLTFLoader 캐시 로딩 → 손뼈(handslotr/l)에 정규화(maxDim=카테고리 길이 m, 그립 피벗 원점) 부착
    · v133 legend8 8슬롯(delta) 반영: knight_s1 황금 갑옷 · barbarian_s1 불사조 방패 · rogue_w2 바람 쌍단검 · paladin_w2 성스러운 망치 · witch_w2 별 마법봉 · blackknight_w1 심연의 낫 · vampire_s0 천사 반지
    · v141 마지막 4슬롯(60/60) — 기존 161 GLB 를 조립/틴트 변형(ASM)으로 채움: ranger_s0 화살통=Pouch+Arrow×3 · ranger_s1 하늘 날개 부츠=fistweapon_a_stacked 하늘색 리컬러 · ninja_s1 월영 두건=Armor_Leather 초록 틴트+Coin 브로치 · druid_s1 고대 숲의 띠=Ring1 가죽 틴트+Coin 버클
+   · v142 마지막 불일치 2슬롯 해소(60/60 불일치 0) — druid_s0 나뭇잎 관 = Crown 숲초록 틴트(#2a8440) + Crystal2 잎날×4(#46a841·#5cbc4a) ASM · cleric_w0 축복의 홀 = staff_b 금빛 텍스처 리컬러(#ffe07a) ASM
    · PotionN_Filled: Liquid_* 재질 런타임 틴트 + Glass 반투명 · 로딩 실패 시 기존 프로시저럴 폴백(무중단) */
 window.CPL = window.CPL || {};
 (function(D){
 'use strict';
 var THREE = window.THREE; var W = D.W = D.W || {};
-var V = '?v=141', BASE = 'assets/models/weapons/', ICON_BASE = 'assets/icons/weapons3d/128/';
+var V = '?v=142', BASE = 'assets/models/weapons/', ICON_BASE = 'assets/icons/weapons3d/128/';
 var SLOTS = {
     knight: { w0:{"g": "medieval_weapons_pack/Sword.glb", "c": "검", "n": "낡은 철검", "m": "높음"}, w1:{"g": "kaykit_weapon_bits/sword_e.glb", "c": "검", "n": "단단한 롱소드", "m": "높음"}, w2:{"g": "medieval_weapons_pack/Sword_Golden.glb", "c": "검", "n": "드래곤 블레이드", "m": "중간"}, s0:{"g": "medieval_weapons_pack/Shield_Round.glb", "c": "방패", "n": "나무 원형 방패", "m": "높음"}, s1:{"g": "rpg_items_pack/Armor_Golden.glb", "c": "방어구", "n": "영웅의 황금 갑옷", "m": "중간"} },
     barbarian: { w0:{"g": "kaykit_weapon_bits/axe_a.glb", "c": "도끼", "n": "견습생 도끼", "m": "높음"}, w1:{"g": "medieval_weapons_pack/Axe_Small.glb", "c": "도끼", "n": "전투 도끼", "m": "높음"}, w2:{"g": "kaykit_weapon_bits/halberd.glb", "c": "창", "n": "전설의 할버드", "m": "높음"}, s0:{"g": "medieval_weapons_pack/Shield_Round_2.glb", "c": "방패", "n": "가죽 목제 방패", "m": "높음"}, s1:{"g": "kaykit_weapon_bits/shield_b.glb", "c": "방패", "n": "불사조 방패", "m": "중간"} },
@@ -20,8 +21,8 @@ var SLOTS = {
     witch: { w0:{"g": "kaykit_weapon_bits/staff_a.glb", "c": "지팡이", "n": "별빛 빗자루", "m": "중간"}, w1:{"g": "kaykit_weapon_bits/wand_a.glb", "c": "완드", "n": "번개 마법봉", "m": "중간"}, w2:{"g": "kaykit_weapon_bits/wand_a.glb", "c": "완드", "n": "별 마법봉", "m": "중간"}, s0:{"g": "rpg_items_pack/Necklace2.glb", "c": "목걸이", "n": "마법 부적", "m": "높음"}, s1:{"g": "rpg_items_pack/Book4_Closed.glb", "c": "책", "n": "별빛 마도서", "m": "중간"} },
     blackknight: { w0:{"g": "medieval_weapons_pack/Sword_Big.glb", "c": "검", "n": "심연의 대검", "m": "중간"}, w1:{"g": "medieval_weapons_pack/Scythe.glb", "c": "낫", "n": "심연의 낫", "m": "높음"}, w2:{"g": "medieval_weapons_pack/Spear.glb", "c": "창", "n": "심연의 서리창", "m": "중간"}, s0:{"g": "medieval_weapons_pack/Shield_Heater_2.glb", "c": "방패", "n": "흑철 방패", "m": "중간"}, s1:{"g": "rpg_items_pack/Armor_Black.glb", "c": "방어구", "n": "심연의 흉갑", "m": "중간"} },
     vampire: { w0:{"g": "kaykit_weapon_bits/fistweapon_b_stacked.glb", "c": "장갑", "n": "붉은 발톱", "m": "중간"}, w1:{"g": "rpg_items_pack/Glove.glb", "c": "장갑", "n": "핏빛 팔보호대", "m": "중간"}, w2:{"g": "medieval_weapons_pack/Dagger.glb", "c": "단검", "n": "혈월 단검", "m": "높음"}, s0:{"g": "rpg_items_pack/Ring4.glb", "c": "반지", "n": "천사 반지", "m": "중간"}, s1:{"g": "rpg_items_pack/Potion1_Filled.glb", "c": "포션", "n": "붉은 달 엘릭서", "m": "중간"} },
-    druid: { w0:{"g": "kaykit_weapon_bits/staff_b.glb", "c": "지팡이", "n": "고대 자연 지팡이", "m": "중간"}, w1:{"g": "kaykit_weapon_bits/spear_a.glb", "c": "창", "n": "대지의 창", "m": "높음"}, w2:{"g": "rpg_items_pack/Crystal3.glb", "c": "수정", "n": "세계수 수정구", "m": "중간"}, s0:{"g": "rpg_items_pack/Crown.glb", "c": "기타", "n": "나뭇잎 관", "m": "불일치"}, s1:{"g": "rpg_items_pack/Ring1.glb", "c": "허리띠", "n": "고대 숲의 띠", "m": "중간"} },
-    cleric: { w0:{"g": "kaykit_weapon_bits/staff_b.glb", "c": "지팡이", "n": "축복의 홀", "m": "불일치"}, w1:{"g": "kaykit_weapon_bits/wand_a.glb", "c": "완드", "n": "축복의 마법봉", "m": "중간"}, w2:{"g": "rpg_items_pack/Book2_Closed.glb", "c": "책", "n": "천상의 성서", "m": "높음"}, s0:{"g": "rpg_items_pack/Book1_Closed.glb", "c": "책", "n": "기도서", "m": "높음"}, s1:{"g": "rpg_items_pack/Book3_Closed.glb", "c": "책", "n": "축복의 성서", "m": "높음"} }
+    druid: { w0:{"g": "kaykit_weapon_bits/staff_b.glb", "c": "지팡이", "n": "고대 자연 지팡이", "m": "중간"}, w1:{"g": "kaykit_weapon_bits/spear_a.glb", "c": "창", "n": "대지의 창", "m": "높음"}, w2:{"g": "rpg_items_pack/Crystal3.glb", "c": "수정", "n": "세계수 수정구", "m": "중간"}, s0:{"g": "rpg_items_pack/Crown.glb", "c": "기타", "n": "나뭇잎 관", "m": "높음"}, s1:{"g": "rpg_items_pack/Ring1.glb", "c": "허리띠", "n": "고대 숲의 띠", "m": "중간"} },
+    cleric: { w0:{"g": "kaykit_weapon_bits/staff_b.glb", "c": "지팡이", "n": "축복의 홀", "m": "중간"}, w1:{"g": "kaykit_weapon_bits/wand_a.glb", "c": "완드", "n": "축복의 마법봉", "m": "중간"}, w2:{"g": "rpg_items_pack/Book2_Closed.glb", "c": "책", "n": "천상의 성서", "m": "높음"}, s0:{"g": "rpg_items_pack/Book1_Closed.glb", "c": "책", "n": "기도서", "m": "높음"}, s1:{"g": "rpg_items_pack/Book3_Closed.glb", "c": "책", "n": "축복의 성서", "m": "높음"} }
 };
 
 /* 카테고리별 정규화 — len: 월드 목표 최대변(m) · grip: 손잡이 위치(긴 축 min→max 비율) */
@@ -61,7 +62,16 @@ var ASM = {
   ] },
   ranger_s1: { parts: [ { g: 'kaykit_weapon_bits/fistweapon_a_stacked.glb', rc: 0x58b6f0 } ] },
   ninja_s1: { parts: [ { g: 'rpg_items_pack/Armor_Leather.glb', mat: { 'Brown': 0x0a2e1c } }, { g: 'rpg_items_pack/Coin.glb', p: [0, 0.05, 0.30], s: 0.24 } ] },
-  druid_s1: { parts: [ { g: 'rpg_items_pack/Ring1.glb', r: [-65.89, 0, 0], mat: { 'Golden': 0x3a1c0c } }, { g: 'rpg_items_pack/Coin.glb', p: [0, -0.13, 0.33], s: 0.30 } ] }
+  druid_s1: { parts: [ { g: 'rpg_items_pack/Ring1.glb', r: [-65.89, 0, 0], mat: { 'Golden': 0x3a1c0c } }, { g: 'rpg_items_pack/Coin.glb', p: [0, -0.13, 0.33], s: 0.30 } ] },
+  /* v142 — 마지막 불일치 2슬롯 해소 */
+  druid_s0: { parts: [ /* 나뭇잎 관: 금관을 숲초록으로 물들이고 Crystal2 잎날 4장을 관 위에 꽂은 조립 */
+    { g: 'rpg_items_pack/Crown.glb', mat: { 'Gold': 0x2a8440 } },
+    { g: 'rpg_items_pack/Crystal2.glb', p: [-0.30, 0.36, 0.0], r: [0, 0, 40], s: 0.34, mat: { 'Pink': 0x46a841 } },
+    { g: 'rpg_items_pack/Crystal2.glb', p: [0.30, 0.36, 0.0], r: [0, 0, -40], s: 0.34, mat: { 'Pink': 0x46a841 } },
+    { g: 'rpg_items_pack/Crystal2.glb', p: [-0.11, 0.46, 0.06], r: [0, 0, 14], s: 0.30, mat: { 'Pink': 0x5cbc4a } },
+    { g: 'rpg_items_pack/Crystal2.glb', p: [0.11, 0.46, 0.06], r: [0, 0, -14], s: 0.30, mat: { 'Pink': 0x5cbc4a } }
+  ] },
+  cleric_w0: { parts: [ { g: 'kaykit_weapon_bits/staff_b.glb', rc: 0xffe07a } ] } /* 축복의 홀: 수정 지팡이를 금빛 텍스처 리컬러 */
 };
 var LIQ_HEX = { Red: 0xe53935, Yellow: 0xfdd835, Green: 0x43a047, Magenta: 0xd81b60, Cyan: 0x26c6da };
 /* 손에 드는 보조 장비 — 나머지는 몸(chest/head)에 부착 */

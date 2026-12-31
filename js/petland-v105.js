@@ -17,6 +17,16 @@ const Sfx = () => window.GameAudio || {};
 V.potions = function(){ const g = D.game; if (!g) return 0; if (typeof g.potions !== 'number') g.potions = 5; return g.potions; };
 V.charms = function(){ const g = D.game; if (!g) return 0; if (typeof g.charms !== 'number') g.charms = 2; return g.charms; };
 V.snacks = function(){ const g = D.game; return g && g.snacks ? g.snacks : 0; };
+/* v142: MP(마력) — 저장 스키마를 건드리지 않는다.
+   hero.mp / hero.maxMp 가 실제 세이브에 있으면 그 값을 쓰고, 없으면 런타임 기본값(V._mp, 세션 한정)을 쓴다.
+   스킬 사용 시 SKILL_MP_COST 만큼 소모 · 시간 경과로 자연 회복(MP_REGEN/s) · 파란 물약(useMpPotion)으로 즉시 회복 */
+V.MP_MAX = 60; V.SKILL_MP_COST = 20; V.MP_REGEN = 6; V.MP_POTION_HEAL = 30; V.MP_POTION_DEFAULT = 2;
+V.maxMp = function(){ try { const h = D.game && D.game.hero; if (h && typeof h.maxMp === 'number' && h.maxMp > 0 && isFinite(h.maxMp)) return Math.round(h.maxMp); } catch (e) {} return V.MP_MAX; };
+V.mp = function(){ try { const h = D.game && D.game.hero; if (h && typeof h.mp === 'number' && isFinite(h.mp)) return Math.max(0, Math.min(V.maxMp(), h.mp)); } catch (e) {} if (V._mp == null) V._mp = V.maxMp(); return Math.max(0, Math.min(V.maxMp(), V._mp)); };
+V.setMp = function(v){ const n = Math.max(0, Math.min(V.maxMp(), +v || 0)); try { const h = D.game && D.game.hero; if (h && typeof h.mp === 'number') { h.mp = n; return n; } } catch (e) {} V._mp = n; return n; };
+V.addMp = function(n){ return V.setMp(V.mp() + (+n || 0)); };
+V.mpPotions = function(){ try { const g = D.game; if (g && typeof g.mpPotions === 'number' && isFinite(g.mpPotions)) return Math.max(0, g.mpPotions); } catch (e) {} if (V._mpPot == null) V._mpPot = V.MP_POTION_DEFAULT; return V._mpPot; };
+V.setMpPotions = function(n){ n = Math.max(0, Math.round(+n || 0)); try { const g = D.game; if (g && typeof g.mpPotions === 'number') { g.mpPotions = n; return n; } } catch (e) {} V._mpPot = n; return n; };
 
 function combatState(){
   const mode = D.app && D.app.mode;
@@ -29,7 +39,7 @@ function saveSoon(){ if (_saveTimer) return; _saveTimer = setTimeout(() => { _sa
 function toast(msg, kind){ try { UI.toast && UI.toast(msg, kind || 'good'); } catch (e) {} }
 
 /* ================================================================ 1) 전투 퀵슬롯 */
-V._potCd = 0; V._potCdMax = 1.0; V._snackCd = 0; V._snackCdMax = 0.8; V.charmT = 0;
+V._potCd = 0; V._potCdMax = 1.0; V._snackCd = 0; V._snackCdMax = 0.8; V._mpCd = 0; V._mpCdMax = 0.6; V.charmT = 0;
 /* v122(#59878): 접기/펼치기 — 접힘(기본)=슬림 [물약 아이콘 + ⌃] 컴팩트 토글 1개 · 펼침=하단 HP 바 바로 위 가로 3칸 · 마지막 상태 localStorage 저장 */
 const QS_OPEN_KEY = 'cpl-v122-qslot-open';
 V.quickOpen = function(){ try { return localStorage.getItem(QS_OPEN_KEY) === '1'; } catch (e) { return false; } };
@@ -46,34 +56,34 @@ function buildQuickBar(){
   const el = document.createElement('div'); el.id = 'v105Quick'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', '전투 퀵슬롯');
   el.innerHTML =
     '<div class="v105-qlist" id="v105QList">' +
-      '<button type="button" class="v105-qslot" id="v105Qpotion" aria-label="회복 물약 즉시 사용 (HP +50)"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/potion.png?v=141" alt="" draggable="false"><b class="v105-qn" id="v105QpN">×5</b><span class="v105-ql">물약</span></button>' +
-      '<button type="button" class="v105-qslot" id="v105Qsnack" aria-label="펫 간식 주기"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/snack.png?v=141" alt="" draggable="false"><b class="v105-qn" id="v105QsN">×0</b><span class="v105-ql">간식</span></button>' +
-      '<button type="button" class="v105-qslot" id="v105Qcharm" aria-label="수호 부적 사용 (15초 피해 -50%)"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/barrier_shield.png?v=141" alt="" draggable="false"><b class="v105-qn" id="v105QcN">×0</b><span class="v105-ql">부적</span><span class="v105-qbuff" id="v105QcBuff"></span></button>' +
+      '<button type="button" class="v105-qslot" id="v105Qpotion" aria-label="회복 물약 즉시 사용 (HP +50)"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/potion.png?v=142" alt="" draggable="false"><b class="v105-qn" id="v105QpN">×5</b><span class="v105-ql">물약</span></button>' +
+      '<button type="button" class="v105-qslot" id="v105Qsnack" aria-label="펫 간식 주기"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/snack.png?v=142" alt="" draggable="false"><b class="v105-qn" id="v105QsN">×0</b><span class="v105-ql">간식</span></button>' +
+      '<button type="button" class="v105-qslot" id="v105Qmp" aria-label="마력 물약 즉시 사용 (MP +30)"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/mp_potion.png?v=142" alt="" draggable="false"><b class="v105-qn" id="v105QmN">×0</b><span class="v105-ql">마력</span><span class="v105-qbuff" id="v105QmBuff"></span></button>' +
     '</div>' +
     '<button type="button" class="v105-qtoggle" id="v105QToggle" aria-label="전투 퀵슬롯 펼치기" aria-expanded="false" aria-controls="v105QList">' +
-      '<img src="assets/icons/chibi/128/potion.png?v=141" alt="" draggable="false">' +
+      '<img src="assets/icons/chibi/128/potion.png?v=142" alt="" draggable="false">' +
       '<svg class="v105-qchev" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 6 8 10.8 12.8 6"/></svg>' +
     '</button>';
   document.body.appendChild(el);
   const bind = (id, fn) => { const b = el.querySelector(id); if (b) b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); try { Sfx().unlock && Sfx().unlock(); } catch (er) {} fn(); }); };
   bind('#v105Qpotion', () => V.usePotion());
   bind('#v105Qsnack', () => V.useSnack());
-  bind('#v105Qcharm', () => V.useCharm());
+  bind('#v105Qmp', () => V.useMpPotion());
   bind('#v105QToggle', () => V.toggleQuick());
   V.applyQuickOpen();
   V.refreshQuickBar(true);
 }
 V.refreshQuickBar = function(force){
   const g = D.game; if (!g) return;
-  const qp = $('#v105QpN'), qs = $('#v105QsN'), qc = $('#v105QcN');
+  const qp = $('#v105QpN'), qs = $('#v105QsN'), qm = $('#v105QmN');
   const pot = V.potions(), sn = V.snacks()
   if (qp) qp.textContent = '×' + pot;
   if (qs) qs.textContent = '×' + sn;
-  if (qc) qc.textContent = '×' + V.charms();
-  const bp = $('#v105Qpotion'), bs = $('#v105Qsnack'), bc = $('#v105Qcharm');
+  if (qm) qm.textContent = '×' + V.mpPotions();
+  const bp = $('#v105Qpotion'), bs = $('#v105Qsnack'), bm = $('#v105Qmp');
   if (bp) { bp.classList.toggle('empty', pot <= 0); bp.classList.toggle('cool', V._potCd > 0); bp.style.setProperty('--p', String(Math.round((V._potCd / V._potCdMax) * 100))); }
   if (bs) { bs.classList.toggle('empty', sn <= 0); bs.classList.toggle('cool', V._snackCd > 0); bs.style.setProperty('--p', String(Math.round((V._snackCd / V._snackCdMax) * 100))); }
-  if (bc) { bc.classList.toggle('empty', V.charms() <= 0 && V.charmT <= 0); bc.classList.toggle('on-buff', V.charmT > 0); const cb = $('#v105QcBuff'); if (cb) cb.textContent = V.charmT > 0 ? Math.ceil(V.charmT) + 's' : ''; }
+  if (bm) { bm.classList.toggle('empty', V.mpPotions() <= 0); bm.classList.toggle('cool', V._mpCd > 0); bm.style.setProperty('--p', String(Math.round((V._mpCd / V._mpCdMax) * 100))); const mb = $('#v105QmBuff'); if (mb) mb.textContent = ''; }
 };
 
 V.usePotion = function(){
@@ -127,6 +137,26 @@ V.useCharm = function(){
   return { ok: true, t: 15 };
 };
 
+/* v142: 마력 물약(파란 물약) — MP 를 즉시 회복 */
+V.useMpPotion = function(){
+  const cs = combatState(); if (!cs) return { ok: false, reason: 'mode' };
+  const have = V.mpPotions();
+  if (have <= 0) { toast('마력 물약이 없어요 — 몬스터·바위를 쓰러뜨려 드롭을 주워 보세요!', 'warn'); try { Sfx().error && Sfx().error(); } catch (e) {} return { ok: false, reason: 'empty' }; }
+  if (V._mpCd > 0) return { ok: false, reason: 'cd' };
+  const p = cs.p; const before = V.mp(), max = V.maxMp();
+  if (before >= max - 0.5) { toast('이미 마력이 가득해요', 'warn'); return { ok: false, reason: 'full' }; }
+  V.setMp(before + V.MP_POTION_HEAL); const got = Math.round(V.mp() - before);
+  V.setMpPotions(have - 1); V._mpCd = V._mpCdMax = 0.6;
+  try { cs.fx && cs.fx.ring(p.x, p.z, { color: 0x4FC3FF, r0: 0.3, r1: 1.8, life: 0.45, opacity: 0.92 }); cs.fx && cs.fx.burst(p.x, 1.15, p.z, { color: 0x9BE3FF, count: 14, speed: 1.8, up: 2.6, size: 0.22, life: 0.55, tex: 'star_08' }); } catch (e) {}
+  try { UI.floatTextWorld && UI.floatTextWorld('+' + got + ' MP', p.x, 2.35, p.z, '#7FD8FF', cs.cam, { dur: 0.9 }); } catch (e) {}
+  try { window.CPL_POP && window.CPL_POP.show('+' + got + ' MP', '마력 물약', 'combo', window.innerWidth * 0.5, window.innerHeight * 0.44); } catch (e) {}
+  try { Sfx().potionDrink && Sfx().potionDrink(); } catch (e) {}
+  try { UI.updateHeroStatus && UI.updateHeroStatus(); } catch (e) {}
+  const bm = $('#v105Qmp'); if (bm) { bm.classList.remove('pop'); void bm.offsetWidth; bm.classList.add('pop'); }
+  V.refreshQuickBar(); saveSoon();
+  return { ok: true, heal: got, mp: Math.round(V.mp()), left: V.mpPotions() };
+};
+
 /* 수호 부적 — 받는 피해 -50% */
 try {
   const _hdt = W.heroDamageTaken;
@@ -153,7 +183,7 @@ V.poolFor = function(cls){
   const cd = (D.HERO_CLASSES && D.HERO_CLASSES[cls]) || D.HERO_CLASSES.knight;
   const art = (D.COMBAT_ART && D.COMBAT_ART[cls]) || {};
   /* v134(#62395): 고유 스킬 아이콘 = 직업 스킬명·동작에서 유추 가능한 치비 아이콘 1:1 (D.SKILL_ICON, 칼 금지) */
-  const _sigIcon = (D.SKILL_ICON && D.SKILL_ICON[cls]) ? ('assets/icons/chibi/128/' + D.SKILL_ICON[cls] + '.png?v=141') : (art.skill || KIND_ICON.nova);
+  const _sigIcon = (D.SKILL_ICON && D.SKILL_ICON[cls]) ? ('assets/icons/chibi/128/' + D.SKILL_ICON[cls] + '.png?v=142') : (art.skill || KIND_ICON.nova);
   const list = [{ id: 'sig', kind: 'sig', ko: cd.skill, desc: cd.skillDesc || '클래스 고유 스킬', icon: _sigIcon, cd: 6.0 }];
   (SKILL_EXTRA[cls] || SKILL_EXTRA.knight).forEach(s => list.push({ id: s.id, kind: s.id, ko: s.ko, desc: s.desc, icon: KIND_ICON[s.id] || KIND_ICON.nova, cd: 6.0 }));
   return list;
@@ -190,6 +220,8 @@ function castPoolSkill(Fd, h, g, sk){
   Fd.skillCd = 6.0; Fd.skillName = sk.ko; Fd.skillShotT = 0.35;
   try { W.faceNearestEnemy && W.faceNearestEnemy(5.5); } catch (e) {}
   try { const action = h.attack && h.attack({ dur: 0.62, skill: true }); h._atkT = (action && (action.duration || action.release)) || 0.55; } catch (e) { h._atkT = 0.5; }
+  /* v142: 스킬 스윙 소리 — 무기 키 전달 */
+  try { Sfx().whoosh && Sfx().whoosh(2, W.audioWeaponKey ? W.audioWeaponKey(h) : ''); } catch (e) {}
   const fwdx = Math.sin(p.facing), fwdz = Math.cos(p.facing);
   const scope = { g, skill: true, seen: new Set(), dmg: Math.round(g.atk * 3.1) };
   let hits = 0;
@@ -222,22 +254,37 @@ function castPoolSkill(Fd, h, g, sk){
     try { UI.floatTextWorld && UI.floatTextWorld('+' + heal, p.x, 2.4, p.z, '#7CE86A', Fd.cam, { big: true, dur: 0.9 }); } catch (e) {}
     try { Sfx().rest && Sfx().rest(); } catch (e) {}
   }
-  Fd.kick = 0.45; Fd.flashI = 0.28;
+  Fd.kick = 0.45; Fd.flashI = Math.max(Fd.flashI || 0, 0.28);
+  /* v142: 적중한 스킬은 히트스톱·스케일 펀치·타격음(hit)까지 한 벌로 */
+  if (hits > 0) {
+    Fd.hitstop = Math.max(Fd.hitstop || 0, 0.05);
+    try { h._hitPunch = Math.max(h._hitPunch || 0, 0.16); h._hitPunchT = 0.12; } catch (e) {}
+    try { Sfx().hit && Sfx().hit(true, 2, 'flesh', 3, W.audioWeaponKey ? W.audioWeaponKey(h) : ''); } catch (e) {}
+  }
   try { UI.floatTextWorld && UI.floatTextWorld('★ ' + sk.ko + '!', p.x, 2.2, p.z, '#ffe033', Fd.cam, { big: true, dur: 1.0 }); } catch (e) {}
   try { const xp = D.addHeroXp(6); if (xp && xp.ups > 0) toast('모험가 레벨 업! Lv.' + xp.lvl, 'good'); } catch (e) {}
   try { Sfx().ult && Sfx().ult(); Sfx().spell && Sfx().spell(); } catch (e) {}
   try { UI.updateHeroStatus && UI.updateHeroStatus(); } catch (e) {}
   return { ok: true, skill: sk.ko, cls, cd: 6, kind: sk.kind, hits };
 }
-/* W.heroFieldSkill — 장착 스킬이 'sig'(클래스 고유)면 기존 구현, 아니면 풀 스킬 발동 */
+/* W.heroFieldSkill — 장착 스킬이 'sig'(클래스 고유)면 기존 구현, 아니면 풀 스킬 발동
+   v142: 쓸 때마다 MP(SKILL_MP_COST) 소모 — 부족하면 캐스팅 없이 거부(버튼은 dim 상태로 유지) */
 try {
   const _hfs = W.heroFieldSkill;
   if (_hfs) W.heroFieldSkill = function(){
     try {
       const Fd = W.field; const h = Fd && Fd.hero; if (!h || !D.app || D.app.mode !== 'field') return { ok: false };
       const g = W.heroGear(); const sk = V.equipped(g.cls);
-      if (!sk || sk.kind === 'sig') return _hfs.apply(this, arguments);
-      return castPoolSkill(Fd, h, g, sk);
+      const cost = V.SKILL_MP_COST;
+      if (V.mp() < cost) {
+        try { toast('마력(MP)이 부족해요! (' + Math.round(V.mp()) + '/' + cost + ')', 'warn'); Sfx().error && Sfx().error(); UI.updateHeroStatus && UI.updateHeroStatus(); } catch (e) {}
+        return { ok: false, reason: 'mp', cost: cost, mp: Math.round(V.mp()) };
+      }
+      let r;
+      if (!sk || sk.kind === 'sig') r = _hfs.apply(this, arguments);
+      else r = castPoolSkill(Fd, h, g, sk);
+      if (r && r.ok) { V.setMp(V.mp() - cost); try { UI.updateHeroStatus && UI.updateHeroStatus(); } catch (e) {} }
+      return r;
     } catch (e) { console.warn('[v105 skill]', e); return { ok: false }; }
   };
 } catch (e) {}
@@ -301,9 +348,9 @@ const LOOT_DEF = {
   coin:      { icon: 'assets/icons/chibi/128/coin.png',                          rarity: 'common', col: 0xFFD23A, popCol: '#FFD43B', nm: '' },
   treat:     { icon: 'assets/icons/chibi/128/evo_candy.png',          rarity: 'rare',   col: 0x6FD3FF, popCol: '#8FE6FF', nm: '사탕' },
   potion:    { icon: 'assets/icons/chibi/128/potion.png',           rarity: 'rare',   col: 0x59E08A, popCol: '#7CE86A', nm: '물약' },
-  scroll:    { icon: 'assets/icons/chibi/128/upgrade_stone.png?v=141',      rarity: 'rare',   col: 0x8FD3FF, popCol: '#A8DEFF', nm: '주문서' },
-  charm:     { icon: 'assets/icons/chibi/128/barrier_shield.png',            rarity: 'epic',   col: 0xC08CFF, popCol: '#D6B0FF', nm: '부적' },
-  goldcandy: { icon: 'assets/icons/chibi/128/gold_candy.png?v=141',     rarity: 'legend', col: 0xFFC83D, popCol: '#FFD43B', nm: '황금 사탕' },
+  scroll:    { icon: 'assets/icons/chibi/128/upgrade_stone.png?v=142',      rarity: 'rare',   col: 0x8FD3FF, popCol: '#A8DEFF', nm: '주문서' },
+  charm:     { icon: 'assets/icons/chibi/128/amulet.png',            rarity: 'epic',   col: 0xC08CFF, popCol: '#D6B0FF', nm: '부적' },
+  goldcandy: { icon: 'assets/icons/chibi/128/gold_candy.png?v=142',     rarity: 'legend', col: 0xFFC83D, popCol: '#FFD43B', nm: '황금 사탕' },
   dinoegg:   { icon: 'assets/icons/chibi/128/egg.png',            rarity: 'legend', col: 0xFFC83D, popCol: '#FFD43B', nm: '공룡 알' }, /* v110: 설원 수호자 전설 황금 빛기둥 드랍 */
   gear:      { icon: 'assets/icons/chibi/128/longsword.png',              rarity: 'legend', col: 0xFFC83D, popCol: '#FFE27A', nm: '장비' }
 };
@@ -711,6 +758,9 @@ V.tick = function(dt){
   dt = Math.min(0.06, dt || 0.016);
   if (V._potCd > 0) V._potCd = Math.max(0, V._potCd - dt);
   if (V._snackCd > 0) V._snackCd = Math.max(0, V._snackCd - dt);
+  if (V._mpCd > 0) V._mpCd = Math.max(0, V._mpCd - dt);
+  /* v142: MP 자연 회복 — 필드·던전에서 초당 MP_REGEN */
+  try { if (D.app && (D.app.mode === 'field' || D.app.mode === 'dungeon')) { const m = V.mp(); if (m < V.maxMp()) V.setMp(m + V.MP_REGEN * dt); } } catch (e) {}
   if (V.charmT > 0) {
     V.charmT = Math.max(0, V.charmT - dt);
     _charmFxT -= dt;
@@ -725,7 +775,7 @@ V.tick = function(dt){
   updateLootPops();
   try { V.updateChatBubbles(dt); } catch (e) {}
   _hudT -= dt;
-  if (_hudT <= 0) { _hudT = 0.12; V.refreshQuickBar(); }
+  if (_hudT <= 0) { _hudT = 0.12; V.refreshQuickBar(); try { UI.updateHeroStatus && UI.updateHeroStatus(); } catch (e) {} }
 };
 try {
   const _ue = UI.updateEmotes;

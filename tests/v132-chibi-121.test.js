@@ -1,5 +1,5 @@
-/* ?v=141 — 치비 121종(신규 31종) + 오락실 허브 보상 줄 아이콘 이중 겹침 완치 · 오락실 티켓 의미 불일치 · 카페 빈칸 · 알 부화 랭킹 별
-   + 보조/무기 티어별 1:1 매칭(희귀·전설 8종 포함) · 캐시버스터 ?v=141
+/* ?v=142 — 치비 121종(신규 31종) + 오락실 허브 보상 줄 아이콘 이중 겹침 완치 · 오락실 티켓 의미 불일치 · 카페 빈칸 · 알 부화 랭킹 별
+   + 보조/무기 티어별 1:1 매칭(희귀·전설 8종 포함) · 캐시버스터 ?v=142
    실행: node tests/v132-chibi-121.test.js   (브라우저 0 · Node 단독) */
 'use strict';
 const fs = require('fs');
@@ -84,7 +84,7 @@ const MAPWANT = { check: 'check_ok', play: 'play_btn', next: 'next_arrow', timer
   spark: 'sparkle_pop', flame: 'flame_hot', gear: 'settings_gear', volume: 'sound_on', chat: 'chat_bubble', box: 'gift_box', heart: 'heart_hp', music: 'music_note', shop: 'shop_bag',
   map: 'map_pin', cup: 'cafe_cup', bolt: 'bolt_energy', spin: 'refresh_retry', replay: 'refresh_retry', lock: 'lock_gold', dice: 'dice_park', crown: 'crown_rank', book: 'book_dex', help: 'help_q' };
 for (const [k, v] of Object.entries(MAPWANT)) ok('MAP ' + k + '→' + v, new RegExp('(^|[ ,{])' + k + ":\\s*'" + v + "'").test(chibi));
-ok("petland-v124-chibi.js V = '?v=141'", /var V = '\?v=141'/.test(chibi));
+ok("petland-v124-chibi.js V = '?v=142'", /var V = '\?v=142'/.test(chibi));
 ok('MAP 치비 id 전부 실존', [...chibi.matchAll(/([A-Za-z_][A-Za-z0-9_]*):\s*'([a-z_0-9]+)'/g)].map(m => m[2]).every(id => allIds.has(id)), [...chibi.matchAll(/([A-Za-z_][A-Za-z0-9_]*):\s*'([a-z_0-9]+)'/g)].map(m => m[2]).filter(id => !allIds.has(id)));
 
 const arcui = fs.readFileSync(path.join(ROOT, 'js/petland-arcade-ui.js'), 'utf8');
@@ -101,9 +101,9 @@ console.log('\n=== ④ 카페 빈칸 · 알 부화 랭킹 별 · 아쿠아 ===')
 const life = fs.readFileSync(path.join(ROOT, 'js/petland-life.js'), 'utf8');
 ok("life: UI.icon('anger') · UI.icon('music') 호출 유지 + MAP 이 받음", /UI\.icon\('anger'\)/.test(life) && /UI\.icon\('music'\)/.test(life) && /anger: 'anger_mark'/.test(chibi) && /music: 'music_note'/.test(chibi));
 const v106 = fs.readFileSync(path.join(ROOT, 'js/petland-v106-games.js'), 'utf8');
-ok('알 부화 랭킹 탭 = chibi star_gold.png?v=141 (artpack webp 0)', /aeg-tab="rank"[^>]*><img src="' \+ 'assets\/icons\/chibi\/128\/star_gold\.png\?v=141"/.test(v106) && v106.indexOf("star_gold.webp?v=") < 0);
+ok('알 부화 랭킹 탭 = chibi star_gold.png?v=142 (artpack webp 0)', /aeg-tab="rank"[^>]*><img src="' \+ 'assets\/icons\/chibi\/128\/star_gold\.png\?v=142"/.test(v106) && v106.indexOf("star_gold.webp?v=") < 0);
 ok('아쿠아 상단 경과시간 = UI.icon(timer)', /aqTag[\s\S]{0,120}UI\.icon\('timer'\)/.test(v106) && /tgEl\.innerHTML = UI\.icon\('timer'\)/.test(v106));
-ok('아쿠아 실시간 방 = users_party.png?v=141', v106.indexOf('chibi/128/users_party.png?v=141') > 0);
+ok('아쿠아 실시간 방 = users_party.png?v=142', v106.indexOf('chibi/128/users_party.png?v=142') > 0);
 ok('아쿠아 알 부화 ✓ = UI.icon(check)', (v106.match(/UI\.icon\('check'\)/g) || []).length >= 2);
 ok('아쿠아 스킵 버튼 = UI.icon(play)', /id="aegSkip">' \+ UI\.icon\('play'\)/.test(v106));
 const v96m = fs.readFileSync(path.join(ROOT, 'js/petland-v96-meta.js'), 'utf8');
@@ -123,7 +123,7 @@ const gear8 = ['dragon_blade', 'frost_spear', 'thunder_bow', 'phoenix_staff', 'e
 ok('신규 8종 전부 장비 매칭', gear8.every(id => eqIcons.has(id) || v95.indexOf('royal_crown_helm.png') > 0), gear8.filter(id => !eqIcons.has(id)));
 ok('미사용 48팩 무기·방어구 17종 이상 매칭', ['axe', 'halberd', 'rapier', 'scimitar', 'longbow', 'ice_wand', 'lightning_rod', 'blowgun', 'knight_helmet', 'guard_helmet', 'chest_plate_armor', 'gauntlets', 'cloak', 'cape', 'belt', 'magic_ring', 'bracers', 'amulet', 'tower_shield', 'kite_shield', 'emerald_shield'].filter(id => eqIcons.has(id)).length >= 17);
 ok('v95: _CS round_shield 폴백 제거 · D.equipIcon 사용', v95.indexOf("const _CS = { knight: 'round_shield'") < 0 && /D\.equipIcon\(e\.id\)/.test(v95));
-ok('보조 섹션 헤더 = royal_crown_helm.png?v=141', v95.indexOf('chibi/128/royal_crown_helm.png?v=141') > 0);
+ok('보조 섹션 헤더 = royal_crown_helm.png?v=142', v95.indexOf('chibi/128/royal_crown_helm.png?v=142') > 0);
 const ui = fs.readFileSync(path.join(ROOT, 'js/petland-ui.js'), 'utf8');
 ok('가방 헤더 BAG_WPN_3D 5키 매핑 제거 → D.equipIcon(장착 무기)', ui.indexOf('const BAG_WPN_3D') < 0 && /D\.equipIcon\(_weq\)/.test(ui));
 ok('가방 간식 = UI.icon(snack) (ICON.snack 선 SVG 우회 제거)', ui.indexOf("'<div class=\"bag-item\">' + (UI.icon ? UI.icon('snack') : ICON.snack)") > 0 || /\+\s*UI\.icon\('snack'\)\s*\+\s*'<b>간식<\/b>'/.test(ui));
@@ -131,12 +131,12 @@ ok('shopFb(gear) = D.equipIconSrc(_w2) 3D 아이콘(치비 D.equipIcon 폴백) �
 const codex = fs.readFileSync(path.join(ROOT, 'js/petland-v96-codex.js'), 'utf8');
 ok('도감 장비 탭 cxGearArt = D.equipIcon(e.id)', /if \(D\.equipIcon\) return 'assets\/icons\/chibi\/128\/' \+ D\.equipIcon\(e\.id\)/.test(codex));
 const v100 = fs.readFileSync(path.join(ROOT, 'js/petland-v100.js'), 'utf8');
-ok('교환소 전설 장비 = dragon_blade.png?v=141', v100.indexOf("legendgear: 'assets/icons/chibi/128/dragon_blade.png?v=141'") > 0);
+ok('교환소 전설 장비 = dragon_blade.png?v=142', v100.indexOf("legendgear: 'assets/icons/chibi/128/dragon_blade.png?v=142'") > 0);
 ok('패스 · 유출 0: 오락실 티켓 자리에 gacha_ticket 오류 없음', v96m.indexOf("label: '오락실 티켓 +3', icon: 'ticket'") < 0);
 
-console.log('\n=== ⑥ 캐시버스터 ?v=141 · ?v=131 잔존 0 · 참조 전부 실존 · SAVE_KEY ===');
+console.log('\n=== ⑥ 캐시버스터 ?v=142 · ?v=131 잔존 0 · 참조 전부 실존 · SAVE_KEY ===');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-ok('index.html ?v=141 100+ · ?v=131 0', (html.match(/\?v=141/g) || []).length > 100 && html.indexOf('?v=131') < 0, [(html.match(/\?v=141/g) || []).length, (html.match(/\?v=131/g) || []).length]);
+ok('index.html ?v=142 100+ · ?v=131 0', (html.match(/\?v=142/g) || []).length > 100 && html.indexOf('?v=131') < 0, [(html.match(/\?v=142/g) || []).length, (html.match(/\?v=131/g) || []).length]);
 const stale = [];
 (function walk(d) {
   for (const f of fs.readdirSync(d)) {
@@ -160,7 +160,7 @@ ok('코드가 참조하는 치비 PNG 전부 실존', [...refs].every(id => allI
 const core = fs.readFileSync(path.join(ROOT, 'js/petland-v96-core.js'), 'utf8');
 ok("SAVE_KEY = 'cube-pet-land-v37-save' 불변", /D\.SAVE_KEY = 'cube-pet-land-v37-save'/.test(core));
 const v125 = fs.readFileSync(path.join(ROOT, 'js/petland-v125-hud.js'), 'utf8');
-ok("petland-v125-hud.js V = '?v=141'", /var V = '\?v=141'/.test(v125));
+ok("petland-v125-hud.js V = '?v=142'", /var V = '\?v=142'/.test(v125));
 
 console.log('\n==================================================');
 console.log('v132 chibi 121-set — PASS ' + PASS + ' · FAIL ' + FAIL);

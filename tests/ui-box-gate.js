@@ -8,14 +8,14 @@
  * 실행 예:
  *   node tests/ui-box-gate.js
  *   GATE_URL="https://scbaek-bit.github.io/fantasy-3d-world/?v=133" node tests/ui-box-gate.js
- *   GATE_URL="http://127.0.0.1:8765/index.html?v=141" GATE_VIEWPORTS=390x844 GATE_SCHEMES=light node tests/ui-box-gate.js
+ *   GATE_URL="http://127.0.0.1:8765/index.html?v=142" GATE_VIEWPORTS=390x844 GATE_SCHEMES=light node tests/ui-box-gate.js
  *   GATE_STATES=title,main-collapsed GATE_JSON=/tmp/ui-gate.json node tests/ui-box-gate.js
  *
  * 환경 변수:
  *   GATE_URL        대상 URL (기본: 라이브 https://scbaek-bit.github.io/fantasy-3d-world/)
  *   GATE_VIEWPORTS  "390x844,360x640" (기본)
  *   GATE_SCHEMES    "light,dark" (기본 — colorScheme 에뮬레이션 둘 다)
- *   GATE_STATES     상태 목록 필터 (기본: title,first-run,main-collapsed,toast,main-expanded,hud-menu,settings,arcade-hub,gacha,roadmap / 선택: cafe,cafe-npc,rush,arena,match3,tileking,survival,aqua,hud-expanded-ftue)
+ *   GATE_STATES     상태 목록 필터 (기본: title,first-run,main-collapsed,toast,main-expanded,hud-menu,settings,arcade-hub,gacha,roadmap / 선택: cafe,cafe-npc,rush,arena,match3,tileking,survival,aqua,hud-expanded-ftue,rush-boss,survival-boss)
  *   GATE_JSON       결과 JSON 저장 경로 (선택)
  *   GATE_SHOTS      스크린샷 저장 디렉터리 (선택; 있으면 상태별 PNG 저장)
  *   CPL_TEST_NODE_MODULES  공유 node_modules (기본 /workspace/.tools/test/node_modules)
@@ -562,6 +562,9 @@ const STATE_SCOPES = {
   'tileking':       ['#arcadePlay', '#cplFtueTip'],
   'survival':       ['#arcadePlay', '#cplFtueTip'],
   'aqua':           ['#arcadePlay', '#cplFtueTip'],
+  /* v142: 보스 HP 바 실전 상태 — 펫 러시 보스 바(#rushBoss) ↔ 상단 부제, 펫 서바이벌 보스 바(#svBoss) ↔ FEVER·HP 바 비겹침 영구 검증 */
+  'rush-boss':      ['#arcadePlay', '#cplFtueTip'],
+  'survival-boss':  ['#arcadePlay', '#cplFtueTip'],
   'arena':          ['#hud', '#arenaUI'],
   /* v141: 펼친 HUD 카드 + FTUE 진행 행(건너뛰기 칩) — 실기기 43895 (위 모서리·칩 겹침·코인 간격) */
   'hud-expanded-ftue': ['#hud', '#v105Quick'],
@@ -706,10 +709,10 @@ async function runConfig(browser, cfg, states, url, shotsDir) {
     console.log(line);
   }
 
-  const FIELD_STATES = ['first-run', 'main-collapsed', 'main-expanded', 'hud-menu', 'settings', 'arcade-hub', 'gacha', 'roadmap', 'cafe', 'rush', 'arena', 'match3', 'tileking', 'survival', 'aqua', 'hud-expanded-ftue'];
+  const FIELD_STATES = ['first-run', 'main-collapsed', 'main-expanded', 'hud-menu', 'settings', 'arcade-hub', 'gacha', 'roadmap', 'cafe', 'rush', 'arena', 'match3', 'tileking', 'survival', 'aqua', 'hud-expanded-ftue', 'rush-boss', 'survival-boss'];
   const needField = FIELD_STATES.some(s => want.has(s));
-  const needAfterFirst = ['main-collapsed', 'main-expanded', 'hud-menu', 'settings', 'arcade-hub', 'gacha', 'roadmap', 'cafe', 'rush', 'arena', 'match3', 'tileking', 'survival', 'aqua', 'hud-expanded-ftue'].some(s => want.has(s));
-  const needLater = ['arcade-hub', 'gacha', 'roadmap', 'cafe', 'rush', 'arena', 'match3', 'tileking', 'survival', 'aqua'].some(s => want.has(s));
+  const needAfterFirst = ['main-collapsed', 'main-expanded', 'hud-menu', 'settings', 'arcade-hub', 'gacha', 'roadmap', 'cafe', 'rush', 'arena', 'match3', 'tileking', 'survival', 'aqua', 'hud-expanded-ftue', 'rush-boss', 'survival-boss'].some(s => want.has(s));
+  const needLater = ['arcade-hub', 'gacha', 'roadmap', 'cafe', 'rush', 'arena', 'match3', 'tileking', 'survival', 'aqua', 'rush-boss', 'survival-boss'].some(s => want.has(s));
 
   try {
     await boot(page, url);
@@ -765,13 +768,21 @@ async function runConfig(browser, cfg, states, url, shotsDir) {
       }
     }
 
-    /* 4. 본게임 펼침 (우상단 + 좌상단 칩 + 퀵슬롯) */
+    /* 4. 본게임 펼침 (우상단 + 좌상단 칩 + 퀵슬롯) — v142: 펼친 카드 위로 필드 토스트가 겹치지 않는지도 상시 검사(결정론)
+       (v142 통합 보정: 토스트 layer 는 펼친 카드 bottom + 8px — `--v142-toast-top`, petland-v125-hud.js tick) */
     if (want.has('main-expanded')) {
       await J(page, () => { const b = document.getElementById('trToggle'); if (b) b.click(); });
       await sleep(page, 420);
       await J(page, () => { const b = document.getElementById('chipsToggle'); if (b) b.click(); });
-      await sleep(page, 420);
+      await sleep(page, 600);
+      await J(page, () => { try { CPL.UI.toast('UI 품질 게이트 토스트', 'good'); } catch (e) {} });
+      await sleep(page, 380);
       await snap('main-expanded');
+      for (let i = 0; i < 14; i++) {
+        const still = await J(page, () => [...document.querySelectorAll('#toastLayer .v9-toast')].some(t => +getComputedStyle(t).opacity > 0.05));
+        if (!still) break;
+        await sleep(page, 250);
+      }
     }
 
     /* 5. 전체 메뉴 (HUD 드로어) */
@@ -900,12 +911,16 @@ async function runConfig(browser, cfg, states, url, shotsDir) {
       await skipFtueAndPoke(page);
     }
 
-    /* 9. 펫 러시 (오락실 미니게임) */
+    /* 9. 펫 러시 (오락실 미니게임) — v142(#63727): 콤보 배지 + 좌상단 플로팅 토스트(+30 ×3) 동시 표시 상태 검증 */
     if (want.has('rush')) {
       await J(page, () => { try { FANTASY.api.arcadeStart('rush', 1); } catch (e) {} });
       const inRush = await waitFor(page, () => { const a = document.getElementById('arcadePlay'); return a && a.classList.contains('show') && (window.CPL && CPL.app && CPL.app.mode === 'arcade'); }, 15000);
       if (!inRush) setupIssues.push('펫 러시 진입 실패');
-      await sleep(page, 4500);
+      await sleep(page, 4200);
+      await J(page, () => { try { if (document.querySelector('#cplFtueTip.on')) document.getElementById('cplFtueTip').classList.remove('on'); } catch (e) {} });
+      /* v142: 콤보 5+ 배지(.rush-combo-on → 플로트좌측 정렬) + 데미지 플로트(+30 ×3)를 결정적으로 표시 */
+      await J(page, () => { try { const A = window.CPL && CPL.W && CPL.W.arcade; const R = A && A.rush; if (R) { R.combo = 12; R.comboT = 8; } if (A) { A.floats.length = 0; A.floats.push({ id: 990001, text: '+30 ×3', color: '#ffe066', big: true, t: 0 }); } } catch (e) {} });
+      await sleep(page, 500);
       await snap('rush');
       await J(page, () => { try { FANTASY.api.arcadeQuit(false); } catch (e) {} });
       await sleep(page, 900);
@@ -935,6 +950,41 @@ async function runConfig(browser, cfg, states, url, shotsDir) {
       if (gid === 'survival') await waitFor(page, () => !document.querySelector('#svBanner.on'), 9000);
       await sleep(page, gid === 'aqua' ? 1800 : 1200);
       await snap(gid);
+      await J(page, () => { try { FANTASY.api.arcadeQuit(false); } catch (e) {} });
+      await sleep(page, 900);
+      await skipFtueAndPoke(page);
+    }
+
+    /* 9-C. v142: 보스 HP 바 실전 상태 — 펫 러시 · 펫 서바이벌 (보스 바 ↔ 부제·FEVER·HP 비겹침 영구 검증) */
+    if (want.has('rush-boss')) {
+      await closeOpenModals(page);
+      await J(page, () => { try { FANTASY.api.arcadeStart('rush', 1); } catch (e) {} });
+      const inRushB = await waitFor(page, () => { const a = document.getElementById('arcadePlay'); return !!(a && a.classList.contains('show') && window.CPL && CPL.app && CPL.app.mode === 'arcade' && a.getAttribute('data-game') === 'rush'); }, 15000);
+      if (!inRushB) setupIssues.push('펫 러시(보스) 진입 실패');
+      await sleep(page, 4200);
+      await waitFor(page, () => !document.querySelector('#cplFtueTip.on'), 2500);
+      await J(page, () => { try { const R = CPL.W && CPL.W.arcade && CPL.W.arcade.rush; if (R && R.cfg) R.traveled = R.cfg.length * 0.94; } catch (e) {} });
+      const rushBossOn = await waitFor(page, () => { const b = document.getElementById('rushBoss'); return !!(b && b.classList.contains('on')); }, 18000);
+      if (!rushBossOn) setupIssues.push('펫 러시 보스 등장 실패');
+      await sleep(page, 900);
+      await snap('rush-boss');
+      await J(page, () => { try { FANTASY.api.arcadeQuit(false); } catch (e) {} });
+      await sleep(page, 900);
+      await skipFtueAndPoke(page);
+    }
+    if (want.has('survival-boss')) {
+      await closeOpenModals(page);
+      await J(page, () => { try { FANTASY.api.arcadeStart('survival', 1); } catch (e) {} });
+      const inSvB = await waitFor(page, () => { const p = document.getElementById('arcadePlay'); const h = document.getElementById('survivalHud'); return !!(p && p.classList.contains('show') && p.getAttribute('data-game') === 'survival' && h && h.classList.contains('on')); }, 15000);
+      if (!inSvB) setupIssues.push('펫 서바이벌(보스) 진입 실패');
+      await sleep(page, 4200);
+      await waitFor(page, () => !document.querySelector('#cplFtueTip.on'), 2500);
+      await waitFor(page, () => !document.querySelector('#svBanner.on'), 6000);
+      await J(page, () => { try { const S = CPL.W && CPL.W.arcade && CPL.W.arcade.sv; if (S) { S.t = Math.max(S.t, 20); S.preBossWarned = true; S.bossT = 0.05; } } catch (e) {} });
+      const svBossOn = await waitFor(page, () => { const b = document.getElementById('svBoss'); return !!(b && b.classList.contains('on')); }, 12000);
+      if (!svBossOn) setupIssues.push('펫 서바이벌 보스 등장 실패');
+      await sleep(page, 900);
+      await snap('survival-boss');
       await J(page, () => { try { FANTASY.api.arcadeQuit(false); } catch (e) {} });
       await sleep(page, 900);
       await skipFtueAndPoke(page);

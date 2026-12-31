@@ -5392,13 +5392,15 @@
     "icon": "guard_helmet",
     "iconDesc": "날개 달린 강철 투구",
     "glb": "assets/models/weapons/rpg_items_pack/Crown.glb",
-    "match": "불일치",
-    "note": "이파리 관 없음 → 금관 대체. 아이콘은 날개 강철 투구",
+    "match": "높음",
+    "note": "v142: Crown.glb를 숲초록(#2a8440)으로 틴트 + Crystal2.glb 잎날 4장(#46a841·#5cbc4a)을 관 위에 꽂은 ASM 조립 — 이파리 관. 치비 아이콘(guard_helmet)은 v134에서 3D 렌더 아이콘으로 교체 완료",
     "category": "기타",
-    "modelNameKo": "황금 왕관",
-    "silhouette": "뾰족한 황금 왕관",
+    "modelNameKo": "나뭇잎 관 조립(숲초록 왕관 + 잎날×4)",
+    "silhouette": "숲초록 왕관 + 위로 뻗은 연초록 잎날 4장",
     "mainColors": [
-     "#c69a45"
+     "#2a8440",
+     "#46a841",
+     "#5cbc4a"
     ]
    },
    {
@@ -5427,15 +5429,13 @@
     "icon": "spell_tome",
     "iconDesc": "갈색 표지+금 룬 책",
     "glb": "assets/models/weapons/kaykit_weapon_bits/staff_b.glb",
-    "match": "불일치",
-    "note": "아이콘 자체가 책(spell_tome)이라 3D 홀(지팡이)과 근본 불일치 → v134에서 GLB 렌더 아이콘 교체 권장",
+    "match": "중간",
+    "note": "v142: staff_b.glb(황금 수정 지팡이)를 금빛(#ffe07a) 텍스처 리컬러 ASM — 축복의 홀(전체 금빛 홀). 치비 책 아이콘(spell_tome)은 v134에서 3D 렌더 아이콘으로 교체 완료",
     "category": "지팡이",
-    "modelNameKo": "황금 수정 지팡이",
-    "silhouette": "황금 결정 머리 + 푸른 깃 장식 + 나무 자루",
+    "modelNameKo": "금빛 축복의 홀(금빛 리컬러 수정 지팡이)",
+    "silhouette": "전체가 금빛인 수정 머리 지팡이 + 날개 장식",
     "mainColors": [
-     "#8c6934",
-     "#732d03",
-     "#6c5329"
+     "#ffe07a"
     ]
    },
    {
@@ -5510,14 +5510,14 @@
    }
   ],
   "matchCounts": {
-   "높음": 25,
-   "중간": 33,
-   "불일치": 2
+   "높음": 26,
+   "중간": 34,
+   "불일치": 0
   },
   "weaponOnlyMatchCounts": {
    "높음": 17,
-   "중간": 18,
-   "불일치": 1
+   "중간": 19,
+   "불일치": 0
   }
  },
  "v133Delta": {
@@ -5711,7 +5711,8 @@
    "KayKit 재질은 EXT_texture_webp 텍스처를 r149 GLTFLoader가 디코드(브라우저 WebP 지원 전제 — 실기기 안드로이드 WebView·iOS 14+ OK).",
    "헤드리스(SwiftShader) 렌더는 빈 프레임/검은 바닥 아티팩트가 있으므로 실제 GPU 브라우저에서 1회 생성해 PNG를 커밋하는 방식 권장(런타임 부담 0).",
    "출력 경로 제안: assets/icons/weapons3d/128/<cls>_<slot>.png (60장) + 256/ 60장. 생성 후 알파 bounding box가 캔버스의 60~88%인지, 투명 코너 4점 alpha=0인지 자동 검증.",
-   "v141: 마지막 4슬롯(ranger_s0/s1·ninja_s1·druid_s1)은 단일 GLB가 아니라 ASM 조립/틴트(v141Delta.slots 참조) — 아이콘 렌더 스크립트도 같은 부품 위치·회전(도)·틴트·리컬러를 적용하고 카메라 rot ranger_s0 [14,6,-24] · ranger_s1 [55,25,-15] · ninja_s1 [16,8,0] · druid_s1 [18,0,0] (yaw,pitch,roll)로 렌더."
+   "v141: 마지막 4슬롯(ranger_s0/s1·ninja_s1·druid_s1)은 단일 GLB가 아니라 ASM 조립/틴트(v141Delta.slots 참조) — 아이콘 렌더 스크립트도 같은 부품 위치·회전(도)·틴트·리컬러를 적용하고 카메라 rot ranger_s0 [14,6,-24] · ranger_s1 [55,25,-15] · ninja_s1 [16,8,0] · druid_s1 [18,0,0] (yaw,pitch,roll)로 렌더.",
+   "v142: druid_s0(나뭇잎 관 = Crown 숲초록 틴트 + Crystal2 잎날×4 · rot [20,8,0]) · cleric_w0(축복의 홀 = staff_b 금빛 리컬러 #ffe07a · rot [40,8,-36]) ASM 렌더 — v142Delta.slots 참조."
   ],
   "outputs": [
    {
@@ -5962,12 +5963,14 @@
    {
     "slotId": "druid_s0",
     "glb": "assets/models/weapons/rpg_items_pack/Crown.glb",
-    "out": "assets/icons/weapons3d/128/druid_s0.png"
+    "out": "assets/icons/weapons3d/128/druid_s0.png",
+    "asm": true
    },
    {
     "slotId": "cleric_w0",
     "glb": "assets/models/weapons/kaykit_weapon_bits/staff_b.glb",
-    "out": "assets/icons/weapons3d/128/cleric_w0.png"
+    "out": "assets/icons/weapons3d/128/cleric_w0.png",
+    "asm": true
    },
    {
     "slotId": "cleric_w1",
@@ -6170,6 +6173,136 @@
      }
     ],
     "note": "v141: Ring1.glb를 가죽 갈색(#3a1c0c) 틴트·눕혀 띠 고리로 + Coin.glb 금 버클로 ASM 조립 — 벨트 GLB 대체"
+   }
+  ]
+ },
+ "v142Delta": {
+  "basis": "v142 병렬 4 — 3D 무기 마지막 불일치 2슬롯 해소 (60/60 불일치 0)",
+  "coverage": "60/60 (100%) · 불일치 0 · 프로시저럴 폴백 0",
+  "matchCounts": {
+   "높음": 26,
+   "중간": 34,
+   "불일치": 0
+  },
+  "weaponOnlyMatchCounts": {
+   "높음": 17,
+   "중간": 19,
+   "불일치": 0
+  },
+  "iconRenderRot": {
+   "druid_s0": [
+    20,
+    8,
+    0
+   ],
+   "cleric_w0": [
+    40,
+    8,
+    -36
+   ]
+  },
+  "slots": [
+   {
+    "slotId": "druid_s0",
+    "itemName": "나뭇잎 관",
+    "icon": "guard_helmet",
+    "glb": "assets/models/weapons/rpg_items_pack/Crown.glb",
+    "category": "기타",
+    "match": "높음",
+    "asm": true,
+    "parts": [
+     {
+      "g": "rpg_items_pack/Crown.glb",
+      "mat": {
+       "Gold": "#2a8440"
+      }
+     },
+     {
+      "g": "rpg_items_pack/Crystal2.glb",
+      "p": [
+       -0.3,
+       0.36,
+       0.0
+      ],
+      "r": [
+       0,
+       0,
+       40
+      ],
+      "s": 0.34,
+      "mat": {
+       "Pink": "#46a841"
+      }
+     },
+     {
+      "g": "rpg_items_pack/Crystal2.glb",
+      "p": [
+       0.3,
+       0.36,
+       0.0
+      ],
+      "r": [
+       0,
+       0,
+       -40
+      ],
+      "s": 0.34,
+      "mat": {
+       "Pink": "#46a841"
+      }
+     },
+     {
+      "g": "rpg_items_pack/Crystal2.glb",
+      "p": [
+       -0.11,
+       0.46,
+       0.06
+      ],
+      "r": [
+       0,
+       0,
+       14
+      ],
+      "s": 0.3,
+      "mat": {
+       "Pink": "#5cbc4a"
+      }
+     },
+     {
+      "g": "rpg_items_pack/Crystal2.glb",
+      "p": [
+       0.11,
+       0.46,
+       0.06
+      ],
+      "r": [
+       0,
+       0,
+       -14
+      ],
+      "s": 0.3,
+      "mat": {
+       "Pink": "#5cbc4a"
+      }
+     }
+    ],
+    "note": "v142: Crown.glb를 숲초록(#2a8440)으로 틴트 + Crystal2.glb(분홍 수정 → 잎초록 틴트) 잎날 4장을 관 위에 꽂은 ASM 조립 — 나뭇잎 관(이파리 관)."
+   },
+   {
+    "slotId": "cleric_w0",
+    "itemName": "축복의 홀",
+    "icon": "spell_tome",
+    "glb": "assets/models/weapons/kaykit_weapon_bits/staff_b.glb",
+    "category": "지팡이",
+    "match": "중간",
+    "asm": true,
+    "parts": [
+     {
+      "g": "kaykit_weapon_bits/staff_b.glb",
+      "rc": "#ffe07a"
+     }
+    ],
+    "note": "v142: staff_b.glb(황금 수정 지팡이) 텍스처를 금빛(#ffe07a)으로 리컬러한 ASM — 축복의 홀. mage_w2·druid_w0 와 같은 원본 지팡이지만 전체 금빛으로 차별화."
    }
   ]
  }

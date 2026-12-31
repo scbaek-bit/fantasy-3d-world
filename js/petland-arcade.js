@@ -55,7 +55,16 @@ function rushPop(text, sub, kind, wx, wy, wz){
       const v = rushPop._v.set(wx, wy != null ? wy : 1.8, wz != null ? wz : 0).project(R.cam);
       if (v.z <= 1) { x = (v.x * 0.5 + 0.5) * window.innerWidth; y = (-v.y * 0.5 + 0.5) * window.innerHeight; }
     }
-    return P.show(text, sub, kind || 'combo', x, y);
+    /* v142(#63727): 게이트 통과 팝(+N / 분대 a→b · ×N)은 동시 1쌍만 — 새 팝이 오면 이전 게이트 팝을
+       즉시 교체해 영웅 위에 +1 / 분대 6→7 / +3 / 분대 3→6 이 수직으로 쌓이던 것을 없엔다.
+       (크리·연쇄·회피 팝은 sub 에 '→' 가 없어 그대로 pop-text 자체 규칙을 따른다) */
+    const isGatePop = !!(sub && /→/.test(String(sub)));
+    if (isGatePop) {
+      try { const olds = document.querySelectorAll('#cplPopLayer .cplpop.rush-gatepop'); for (let i = 0; i < olds.length; i++) { try { olds[i].remove(); } catch (e) {} } } catch (e) {}
+    }
+    const el = P.show(text, sub, kind || 'combo', x, y);
+    if (el && isGatePop) { try { el.classList.add('rush-gatepop'); } catch (e) {} }
+    return el;
   } catch (e) { return null; }
 }
 
@@ -1343,7 +1352,12 @@ function rushOdAura(R){
   } catch (e) {}
   return R.odAura;
 }
-function rushStartLv(stage){ /* v94(?v=94 밸런스): 스테이지별 시작 화력 하한 — 시작 레벨 = 스테이지(최대 30). S.8=8 · S.10=10 */ return Math.min(30, Math.max(1, stage | 0)); }
+function rushStartLv(stage){ /* v94(?v=94 밸런스): 스테이지별 시작 화력 하한 — 시작 레벨 = 스테이지(최대 30)
+  v142(#63659 승철님 "러시도 처음엔 약하게 시작해야하고"): 시작 레벨을 스테이지 절반(올림)으로 낮춘다 —
+  S.1=1 · S.5=3 · S.10=5 · S.30=15. 초반엔 얇게 시작해 게이트(+ · × · 무기)를 지날수록 눈앞에서 불어나는
+  체감 커브를 어느 스테이지에서도 유지한다. (시작 연사·줄기 스펙 자체는 rushVolleySpec 그대로) */
+  return Math.min(30, Math.max(1, Math.ceil((stage | 0) / 2)));
+}
 function startRush(stage){
   buildRushScene();
   ensureRushV111Style(); /* v111(#43659): 콤보 배지 리뉴얼·토스트 분리·이름표 상향 스타일 */

@@ -90,9 +90,12 @@ function starSvg(i){
     '<ellipse cx="37" cy="37" rx="9" ry="4.6" fill="#FFFDF6" transform="rotate(-32 37 37)"/>' +
     '</svg>';
 }
-function pickSize(text){
+/* v142: kind 별 크기 위계 — crit(강타) > levelup > combo > boom > hit > dodge(회복·버프) */
+var KIND_SCALE = { hit: 1.0, crit: 1.12, combo: 1.08, dodge: 0.96, boom: 1.04, levelup: 1.16 };
+function pickSize(text, kind){
   var vw = (typeof window !== 'undefined' && window.innerWidth) || 390;
   var s = Math.round(vw * 0.088); s = Math.max(24, Math.min(46, s));
+  s = Math.round(s * (KIND_SCALE[kind] || 1));
   var n = String(text || '').length;
   if (n > 8) s = Math.round(s * Math.max(0.6, 1 - (n - 8) * 0.05));
   if (n > 16) s = Math.round(s * 0.82);
@@ -114,7 +117,7 @@ function show(text, sub, kind, x, y){
   inject();
   var layer = ensureLayer(); if (!layer) return null;
   var k = KIND[kind] ? kind : 'hit';
-  var s = String(text), fs = pickSize(s);
+  var s = String(text), fs = pickSize(s, k);
   var el = document.createElement('div');
   el.className = 'cplpop'; el.setAttribute('data-kind', k); el.setAttribute('aria-hidden', 'true');
   var inn = document.createElement('div'); inn.className = 'cplp-in'; inn.style.fontSize = fs + 'px';
@@ -164,6 +167,19 @@ function show(text, sub, kind, x, y){
     up = py - (h + hit.h) / 2 * 0.94 - 4;
     if (up >= hh) py = up; else { dn = py + (h + hit.h) / 2 * 0.94 + 4; py = Math.min(vh - hh, dn); }
     py = Math.max(hh, Math.min(vh - hh, py));
+  }
+  /* v142: 위·아래로 피할 자리가 없으면(화면 끝) 좌우로 미세 분산 — 네 번째 이후 팝이 뭉개지지 않게 */
+  if (tries === 3) {
+    hit = null;
+    for (i = 0; i < active.length; i++) {
+      o = active[i]; rec = o._pop; if (!rec || tnow - rec.t > 360) continue;
+      if (Math.abs(px - rec.x) < (w + rec.w) / 2 * 0.66 && Math.abs(py - rec.y) < (h + rec.h) / 2 * 0.78) { hit = rec; break; }
+    }
+    if (hit) {
+      var altX = (uid % 2 === 0) ? 1 : -1, sxStep = (w + hit.w) / 2 * 0.72;
+      var mx = px + altX * sxStep;
+      px = (mx >= hw && mx <= vw - hw) ? mx : Math.max(hw, Math.min(vw - hw, px - altX * sxStep));
+    }
   }
   el.style.left = px.toFixed(1) + 'px'; el.style.top = py.toFixed(1) + 'px'; el.style.visibility = '';
   el._pop = { t: tnow, x: px, y: py, w: w, h: h, text: s, kind: k };

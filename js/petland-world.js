@@ -1740,7 +1740,19 @@ W.spawnWildPets = function(){
   D.dungeonWilds().forEach(w => addWild(w.key, w.x, w.z, false, true));
 };
 
-/* 동반 펫 (파티 최대 3) */
+/* v142: 동행 펫 3마리 포메이션 — 좌우 날개(0·1번) + 바깥쪽 후미(2번). 가운데 통로(side 0)를 비워 카메라–주인공 시선을 가리지 않고, 슬롯 간 최소 1.2m 로 몸이 겹치지 않는다 */
+W.PARTY_FORM = [
+  { back: 1.22, side: -0.92 },
+  { back: 1.22, side: 0.92 },
+  { back: 2.06, side: -1.78 }
+];
+W.PARTY_SEP = 0.72;
+W.partyFormation = function(slot, facing, px, pz){
+  var n = W.PARTY_FORM.length; var f = W.PARTY_FORM[(((slot | 0) % n) + n) % n];
+  var sf = Math.sin(facing || 0), cf = Math.cos(facing || 0);
+  return { x: px - sf * f.back + cf * f.side, z: pz - cf * f.back - sf * f.side, back: f.back, side: f.side };
+};
+/* 동행 펫 (파티 최대 3) */
 W.spawnPartyPets = function(){
   const Fd = F; const sc = Fd.scene; if (!sc) return;
   Fd.party.forEach(p => { try { sc.remove(p.pet.group); p.pet.dispose(); } catch (e) {} });
@@ -2129,6 +2141,8 @@ W.updateField = function(dt, input){
   }
   /* v83: 피격 붉은 비네트 플래시 — hurtFlashT 에 비례해 opacity 구동(은은한 테두리) */
   { let _hv = Fd._hurtVigEl; if (!_hv || !_hv.isConnected) _hv = Fd._hurtVigEl = document.getElementById('fieldHurtVig'); if (_hv) { const _ho = Fd.hurtFlashT > 0 ? Math.min(1, Fd.hurtFlashT / 0.3) : 0; const _ps = _ho ? _ho.toFixed(2) : '0'; if (_hv.style.opacity !== _ps) _hv.style.opacity = _ps; } }
+  /* v142: 스킬·피니셔 적중 섬광 — flashI 를 부드러운 따뜻한 광으로 구동(최대 0.18 · 화면 섬광 금지 원칙 준수) */
+  { let _ff = Fd._flashEl; if (!_ff || !_ff.isConnected) _ff = Fd._flashEl = document.getElementById('fieldFlash'); if (_ff) { const _fo = (Fd.flashI || 0) > 0 ? Math.min(0.18, Fd.flashI * 0.55) : 0; const _fs = _fo ? _fo.toFixed(2) : '0'; if (_ff.style.opacity !== _fs) _ff.style.opacity = _fs; } }
   try { if (W.updateDashGhosts) W.updateDashGhosts(rawDt); } catch (e) {}
   // 무기 스윙 아크 메시 (0.22초 페이드)
   if (Fd._slashes && Fd._slashes.length) {
@@ -2138,14 +2152,20 @@ W.updateField = function(dt, input){
       sl.m.material.opacity = 0.85 * (1 - u * u); sl.m.rotation.z += sl.spin * rawDt * 8; sl.m.scale.setScalar(0.72 + u * 0.5);
     }
   }
-  // 동반 펫 따라오기 (FSM run/idle)
+  // 동반 펫 따라오기 (FSM run/idle) — v142: 3마리 포메이션(좌우 날개 + 바깥 후미, 가운데 통로 비움) + 펫끼리 겹침 방지
   for (let i = 0; i < Fd.party.length; i++) {
-    const q = Fd.party[i]; const back = i === 0 ? 1.2 : 1.75; const side = i === 0 ? -0.62 : (i === 1 ? 0.78 : 0);
-    const tx = p.x - Math.sin(p.facing) * back + Math.cos(p.facing) * side;
-    const tz = p.z - Math.cos(p.facing) * back - Math.sin(p.facing) * side;
+    const q = Fd.party[i]; const _pf = W.partyFormation(i, p.facing, p.x, p.z);
+    const tx = _pf.x, tz = _pf.z;
     const dx = tx - q.x, dz = tz - q.z; const dist = Math.hypot(dx, dz);
     let spd = 0;
     if (dist > 0.35) { const k = Math.min(dist, (2.6 + dist * 4.2) * dt); q.x += dx / dist * k; q.z += dz / dist * k; if (W.pushOutSolid) { const po = W.pushOutSolid(q.x, q.z, 0.3); q.x = po[0]; q.z = po[1]; } spd = k / Math.max(0.001, dt); }
+    /* v142: 펫끼리 최소 간격(PARTY_SEP) 유지 — 서로 0.72m 안으로 붙지 않게 밀어냄 */
+    for (let j = 0; j < Fd.party.length; j++) {
+      if (j === i) continue; const o = Fd.party[j]; const ox = q.x - o.x, oz = q.z - o.z; const od = Math.hypot(ox, oz);
+      if (od > 0.001 && od < W.PARTY_SEP) { const push = (W.PARTY_SEP - od) * 0.5; q.x += ox / od * push; q.z += oz / od * push; }
+    }
+    /* 주인공 몸과도 0.8m 이상 띄운다 */
+    { const hx = q.x - p.x, hz = q.z - p.z; const hd = Math.hypot(hx, hz); if (hd > 0.001 && hd < 0.8) { q.x = p.x + hx / hd * 0.8; q.z = p.z + hz / hd * 0.8; } }
     const hop = Math.abs(Math.sin(t * (dist > 0.5 ? 8.2 : 3.2) + q.ph)) * (dist > 0.5 ? 0.2 : 0.05);
     q.pet.group.position.set(q.x, hop, q.z);
     const face = Math.atan2(dx, dz); let dd = (dist > 0.5 ? face : p.facing) - q.pet.group.rotation.y;
@@ -2722,20 +2742,20 @@ const C = W.cafe = {
 };
 
 /* v87(?v=87): 내 카페 상호작용 · 시각 활력 — 주문 대기 배지/말풍선 · 탭 서빙 · +코인 팝 & 가벼운 팡파르 */
-/* v133: 손님 주문 배지 12종도 카페 메뉴 보드와 같은 치비 PNG(?v=141) 1세트 */
+/* v133: 손님 주문 배지 12종도 카페 메뉴 보드와 같은 치비 PNG(?v=142) 1세트 */
 const CAFE_ORDERS = [
-  { ko: '라떼',      img: 'assets/icons/chibi/128/cafe_latte.png?v=141',      pay: 10 },
-  { ko: '케이크',    img: 'assets/icons/chibi/128/cafe_cake.png?v=141',       pay: 12 },
-  { ko: '와플',      img: 'assets/icons/chibi/128/cafe_waffle.png?v=141',     pay: 12 },
-  { ko: '파르페',    img: 'assets/icons/chibi/128/cafe_parfait.png?v=141',    pay: 14 },
-  { ko: '티',        img: 'assets/icons/chibi/128/cafe_tea.png?v=141',        pay: 10 },
-  { ko: '크루아상',  img: 'assets/icons/chibi/128/cafe_croissant.png?v=141',  pay: 11 },
-  { ko: '마키아또',  img: 'assets/icons/chibi/128/cafe_macchiato.png?v=141', pay: 13 },
-  { ko: '아이스크림', img: 'assets/icons/chibi/128/icecream_cone.png?v=141', pay: 11 },
-  { ko: '머핀',      img: 'assets/icons/chibi/128/cafe_muffin.png?v=141',    pay: 11 },
-  { ko: '버블티',    img: 'assets/icons/chibi/128/cafe_bubbletea.png?v=141',      pay: 13 },
-  { ko: '푸딩',      img: 'assets/icons/chibi/128/cafe_pudding.png?v=141',   pay: 12 },
-  { ko: '샌드위치',  img: 'assets/icons/chibi/128/cafe_sandwich.png?v=141',  pay: 14 }
+  { ko: '라떼',      img: 'assets/icons/chibi/128/cafe_latte.png?v=142',      pay: 10 },
+  { ko: '케이크',    img: 'assets/icons/chibi/128/cafe_cake.png?v=142',       pay: 12 },
+  { ko: '와플',      img: 'assets/icons/chibi/128/cafe_waffle.png?v=142',     pay: 12 },
+  { ko: '파르페',    img: 'assets/icons/chibi/128/cafe_parfait.png?v=142',    pay: 14 },
+  { ko: '티',        img: 'assets/icons/chibi/128/cafe_tea.png?v=142',        pay: 10 },
+  { ko: '크루아상',  img: 'assets/icons/chibi/128/cafe_croissant.png?v=142',  pay: 11 },
+  { ko: '마키아또',  img: 'assets/icons/chibi/128/cafe_macchiato.png?v=142', pay: 13 },
+  { ko: '아이스크림', img: 'assets/icons/chibi/128/icecream_cone.png?v=142', pay: 11 },
+  { ko: '머핀',      img: 'assets/icons/chibi/128/cafe_muffin.png?v=142',    pay: 11 },
+  { ko: '버블티',    img: 'assets/icons/chibi/128/cafe_bubbletea.png?v=142',      pay: 13 },
+  { ko: '푸딩',      img: 'assets/icons/chibi/128/cafe_pudding.png?v=142',   pay: 12 },
+  { ko: '샌드위치',  img: 'assets/icons/chibi/128/cafe_sandwich.png?v=142',  pay: 14 }
 ];
 let _cafeTipSndT = 0;
 const _cafeV3 = new THREE.Vector3();

@@ -486,6 +486,19 @@ function _beginSwing(api, opt) {
 }
 
 /* ---------- CPL_HAPTICS · CPL_POP 안전 옵셔널 연동 ---------- */
+/* v142: audio.js impact()/whoosh() 가 무기별 레이어를 고를 수 있게 _weaponKey → audio.js 키로 바꿔 넘긴다 */
+var AUDIO_WEAPON = { sword: 'sword_1handed', dagger: 'dagger', heavy: 'axe_2handed', staff: 'staff', bow: '', fist: '' };
+function _audioWeapon(h) {
+  try { var wk = (h && h._weaponKey) || 'sword'; return Object.prototype.hasOwnProperty.call(AUDIO_WEAPON, wk) ? AUDIO_WEAPON[wk] : ''; } catch (e) { return ''; }
+}
+W.audioWeaponKey = function(h){ return _audioWeapon(h); };
+var HIT_PUNCH_T = 0.12;
+/* v142: 적중 순간 모션 루트 스케일 펀치(1 + amp) — 남은 시간 t 에 비례해 줄어든다. 순수 함수로 노출(테스트용) */
+function _hitPunchMul(amp, t) {
+  var k = Math.max(0, Math.min(1, (t || 0) / HIT_PUNCH_T));
+  return 1 + Math.max(0, amp || 0) * k;
+}
+W.hitPunchMul = _hitPunchMul;
 function _hapticsPlay(kind) {
   try { if (typeof window !== 'undefined' && window.CPL_HAPTICS && typeof window.CPL_HAPTICS.play === 'function') { if (window.CPL_HAPTICS.play(kind)) return true; } } catch (e) {}
   try { if (D.game && D.game.settings && D.game.settings.vibration !== false && typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(kind === 'crit' ? 22 : kind === 'hit' ? 12 : 8); } catch (e) {}
@@ -681,6 +694,13 @@ function _heroMotionTick(api, dt) {
     }
   } catch (e) {}
   var mr = api._mr;
+  /* v142: 적중 스케일 펀치 — impact() 가 _hitPunch/_hitPunchT 를 채우면 모션 루트에 잠깐 부푼 스케일을 더한다 */
+  var _pk = 0;
+  if ((api._hitPunchT || 0) > 0) {
+    api._hitPunchT = Math.max(0, api._hitPunchT - dt);
+    _pk = _hitPunchMul(api._hitPunch || 0, api._hitPunchT);
+    if (api._hitPunchT <= 0) api._hitPunch = 0;
+  }
   if (mr && mr.node) {
     var sw = api._swing;
     if (sw) {
@@ -689,10 +709,15 @@ function _heroMotionTick(api, dt) {
       if (u >= 1) { _resetMotionRoot(mr); api._mrDirty = false; api._swing = null; }
       else {
         _applyMotionRoot(mr, comboPose(sw, u));
+        if (_pk > 1) { var _pm = _pk; mr.node.scale.set(mr.node.scale.x * _pm, mr.node.scale.y * _pm, mr.node.scale.z * _pm); }
         api._mrDirty = true;
         if (sw.impactAt && !sw.impactDone && u >= sw.impactAt) { sw.impactDone = true; _spawnCombo3Impact(api, sw); }
       }
-    } else if (api._mrDirty) { _resetMotionRoot(mr); api._mrDirty = false; }
+    } else if (api._mrDirty || _pk > 1) {
+      _resetMotionRoot(mr);
+      if (_pk > 1) { mr.node.scale.set(mr.bs * _pk, mr.bs * _pk, mr.bs * _pk); }
+      api._mrDirty = false;
+    }
   }
   if (!api._previewMode) _tickShake(api, dt);
   _tickHeroFx(api, dt);   /* 캐릭터 미리보기에서도 생성된 VFX 는 수명대로 반드시 정리 */
@@ -1730,7 +1755,8 @@ function _ensureComboBadge(){
   try {
     if (!document.getElementById('v108ComboCss')) {
       const st = document.createElement('style'); st.id = 'v108ComboCss';
-      st.textContent = '@keyframes v108ComboPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.45) rotate(-8deg)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.22) rotate(3deg)}34%{transform:translate(-50%,-50%) scale(1) rotate(0)}78%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}100%{opacity:0;transform:translate(-50%,-64%) scale(.92)}}#v108ComboBadge{position:fixed;left:50%;top:25%;z-index:88;pointer-events:none;opacity:0;font-family:\'Jalnan\',sans-serif;font-weight:800;font-size:34px;line-height:1;letter-spacing:-.02em;color:#FFE033;text-align:center;white-space:nowrap;-webkit-text-stroke:2px #231508;text-shadow:0 4px 0 #231508,0 0 18px rgba(255,224,51,.65)}#v108ComboBadge.fin{color:#FF6A3D;font-size:40px;text-shadow:0 4px 0 #231508,0 0 24px rgba(255,106,61,.85)}#v108ComboBadge .fin2{display:block;font-size:.62em;color:#FFF7E0;margin-top:4px} #v108ComboBadge.go{animation:v108ComboPop .82s cubic-bezier(.2,.9,.3,1.15) forwards}';
+      /* v142: 콤보 배지도 팝업과 같은 웜톤 스티커(#FCD34D→#FB7185 · 외과선 #5A4634 · 그림자 #4A3728) + 크기 위계(보통 28 / 피니셔 32) 로 통일 — 플로팅 숫자(16~24)보다 한 단계 위 */
+      st.textContent = '@keyframes v108ComboPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.45) rotate(-8deg)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.22) rotate(3deg)}34%{transform:translate(-50%,-50%) scale(1) rotate(0)}78%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}100%{opacity:0;transform:translate(-50%,-64%) scale(.92)}}#v108ComboBadge{position:fixed;left:50%;top:25%;z-index:88;pointer-events:none;opacity:0;font-family:\'Jalnan\',sans-serif;font-weight:800;font-size:28px;line-height:1;letter-spacing:-.02em;color:#FCD34D;text-align:center;white-space:nowrap;-webkit-text-stroke:4px #5A4634;paint-order:stroke fill;text-shadow:0 3px 0 #4A3728,0 0 14px rgba(252,211,77,.55)}#v108ComboBadge.fin{color:#FB7185;font-size:32px;text-shadow:0 3px 0 #4A3728,0 0 18px rgba(251,113,133,.7)}#v108ComboBadge .fin2{display:block;font-size:.62em;color:#FFF8EC;margin-top:4px} #v108ComboBadge.go{animation:v108ComboPop .82s cubic-bezier(.2,.9,.3,1.15) forwards}';
       document.head.appendChild(st);
     }
     const el = document.createElement('div'); el.id = 'v108ComboBadge'; el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el); window._v108ComboEl = el; return el;
@@ -1939,6 +1965,11 @@ function _heroFieldCommit(Fd, h, g, p){
   if(!isRanged){p.vx += Math.sin(p.facing) * (finisher ? 2.6 : 1.5); p.vz += Math.cos(p.facing) * (finisher ? 2.6 : 1.5);}
   if (finisher && _hitAny) { try { _heroFinisherFieldJuice(Fd, h, p, g, _hitAny, false); } catch (e) {} }
   if (_hitAny) Fd.hitstop = Math.max(Fd.hitstop || 0, finisher ? 0.04 : 0.022);
+  /* v142: 적중 순간 짧은 섬광 + 모션 루트 스케일 펀치(피니셔·스킬일수록 묵직) */
+  if (_hitAny) {
+    Fd.flashI = Math.max(Fd.flashI || 0, finisher ? 0.20 : 0.08);
+    try { h._hitPunch = Math.max(h._hitPunch || 0, finisher ? 0.12 : 0.06); h._hitPunchT = 0.12; } catch (e) {}
+  }
   Fd.kick = Math.max(Fd.kick || 0, finisher ? 0.34 : 0.18); Fd.kickX = Math.sin(p.facing) * 0.14; Fd.kickZ = Math.cos(p.facing) * 0.14; Fd.kickDir = Fd.kickX >= 0 ? 1 : -1;
   Fd.heroSquash = h.nativeRig ? 0 : finisher ? 0.55 : 0.32; Fd.heroSquashDir = 1;
   const dmg = Math.round(g.atk * (finisher ? 1.6 : 1) * (0.9 + Math.random() * 0.2));
@@ -1956,7 +1987,7 @@ function _heroFieldCommit(Fd, h, g, p){
     _heroFloat(_rockRes.broke ? '바위 쾅!' : ('돌 ' + (_rockRes.hp != null ? _rockRes.hp : 1) + '/3'), '#d8e0ea');
   }
   if (_rockRes) { Fd.hitstop = Math.max(Fd.hitstop || 0, _rockRes.broke ? 0.05 : 0.02); _haptic(_rockRes.broke ? 18 : 8); }
-  try { Sfx && Sfx.unlock && Sfx.unlock(); Sfx && Sfx.whoosh && Sfx.whoosh(finisher ? 2 : 0, h.kind); if (_hitAny) Sfx && Sfx.hit && Sfx.hit(finisher); } catch (e) {}
+  try { Sfx && Sfx.unlock && Sfx.unlock(); Sfx && Sfx.whoosh && Sfx.whoosh(finisher ? 2 : 0, _audioWeapon(h)); if (_hitAny) Sfx && Sfx.hit && Sfx.hit(!!finisher, finisher ? 2 : 0, 'flesh', Fd.combo, _audioWeapon(h)); } catch (e) {}
   _hapticsPlay(_hitAny ? (finisher ? 'crit' : 'hit') : 'tap');
   const xp = D.addHeroXp(finisher ? 3 : 1);
   if (_hitAny) { try { W.showComboBadge(Fd.combo, finisher); } catch (e) {} }
@@ -2014,17 +2045,20 @@ function starterFieldAction(Fd,h,g,skill){
       D.Sakuga.hit(Fd.scene, _hx, 1.05, _hz, { crit: skill || fin, pal: _pal, size: skill ? 3.2 : fin ? 2.6 : 1.25 });
     } } catch (e) {}
     Fd.hitstop=Math.max(Fd.hitstop||0,skill?.05:fin?.04:.022);
+    /* v142: 적중 순간 짧은 섬광 + 모션 루트 스케일 펀치 */
+    Fd.flashI=Math.max(Fd.flashI||0,skill?0.30:fin?0.20:0.08);
+    try{h._hitPunch=Math.max(h._hitPunch||0,skill?0.16:fin?0.12:0.06);h._hitPunchT=0.12;}catch(e){}
     /* v114: 3연타 피니시 — 적 넉백 바운스 + 그라운드 슬램 + 마이크로 쉐이크 + CPL_POP 스티커 */
     if (skill || fin) { try { const _fxX = (hit.contact && hit.contact.x != null) ? hit.contact.x : p.x + Math.sin(p.facing) * 1.2, _fxZ = (hit.contact && hit.contact.z != null) ? hit.contact.z : p.z + Math.cos(p.facing) * 1.2; _heroFinisherFieldJuice(Fd, h, p, g, { x: _fxX, z: _fxZ }, skill); } catch (e) {} }
     /* v80: 강타·스킬 바닥 충격파 링(Expanding Ring Decal) + 접지 먼지 퍼프 — 타격점 바닥에 2겹 링 */
     if (skill || fin) { try { const _rc = skill ? (g.cls === 'mage' ? 0xb08cff : g.cls === 'ranger' ? 0x7fe0c0 : g.cls === 'barbarian' ? 0xff9a7a : g.cls === 'rogue' ? 0x8ce690 : 0xbfe0ff) : 0xffe08a; if (Fd.fx) { const _rx = (hit.contact && hit.contact.x != null) ? hit.contact.x : p.x + Math.sin(p.facing) * 1.2, _rz = (hit.contact && hit.contact.z != null) ? hit.contact.z : p.z + Math.cos(p.facing) * 1.2; Fd.fx.ring(_rx, _rz, { color: _rc, r0: 0.45, r1: skill ? 3.4 : 2.2, life: skill ? 0.5 : 0.36, opacity: 0.95 }); Fd.fx.ring(_rx, _rz, { color: 0xffffff, r0: 0.25, r1: skill ? 2.4 : 1.5, life: skill ? 0.38 : 0.28, opacity: 0.7 }); Fd.fx.burst(_rx, 0.16, _rz, { color: 0xf2e7cf, count: skill ? 12 : 6, speed: 2.6, up: 1.2, size: 0.3, life: 0.45, tex: 'smoke_03' }); } } catch (e) {} }
     Fd.kick=Math.max(Fd.kick||0,skill?.40:fin?.30:.16);Fd.kickX=Math.sin(p.facing)*.14;Fd.kickZ=Math.cos(p.facing)*.14;
-    try{window.GameAudio?.hit?.(skill||fin);}catch(e){}_hapticsPlay(skill||fin?'crit':'hit');
+    try{const _ga=window.GameAudio;if(_ga&&_ga.hit)_ga.hit(!!(skill||fin),skill?2:(fin?2:0),'flesh',chain,_audioWeapon(h));}catch(e){}_hapticsPlay(skill||fin?'crit':'hit');
     return hit.contact;
   }
   const onRelease=()=>{
     if(!active())return;
-    try{if(g.cls==='mage'&&!unarmed)window.GameAudio?.spell?.();else window.GameAudio?.whoosh?.(skill?2:0,h.kind);}catch(e){}
+    try{if(g.cls==='mage'&&!unarmed)window.GameAudio?.spell?.();else window.GameAudio?.whoosh?.(skill?2:0,_audioWeapon(h));}catch(e){}
     if(g.cls==='knight'||unarmed){
       /* v69(#50299): 맨손이면 궁수·마법사도 근접 주먹 섹터 타격 */
       const a=h.group.rotation.y,dx=Math.sin(a),dz=Math.cos(a);

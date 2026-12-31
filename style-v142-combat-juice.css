@@ -1,0 +1,131 @@
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v142 — 본게임 전투 타격감 · HP/MP 2단 바 · 스킬/퀵슬롯 · 레이드 배너 마감
+   ① 플로팅 데미지 숫자 크기 위계(절제 유지: 최대 24px) + 웜톤 외곽선
+   ② v142 필드 적중 섬광(#fieldFlash) — 스킬·피니셔 적중 순간만 부드러운 광(최대 0.18)
+   ③ 하단 영웅 HUD: HP(빨강 5px) + MP(파랑 3px) 2단 바 · HP 잔상 딜레이 드레인(.32s) · HP<25% 경고 펄스
+      · 수치 pill: HP `142 / 218` · MP `MP 60/60` — 전체 높이 22px 유지(기존 heroHud 풋프린트 동일, 겹침 0)
+   ④ 스킬 버튼: 쿨타임/MP 부족 시 dim 유지 · 부채꼴 쿨타임 + 중앙 숫자 + 작은 MP 소모량(`MP 20`) 상시 표기
+   ⑤ 퀵슬롯 ×N 배지 우하단 고정 정렬
+   ⑥ 돌발 레이드 배너: HUD 열 바로 아래로 자동 배치(JS --v142-frb-top) · 문구는 Jua(북/초 획 또렷) — 북동쪽 · 66초
+   ※ arcade-play.css 의 `:not(#v91)` 절제 규칙과 v125 HUD 규칙보다 뒤에 로드되는 같은/높은 특이도 셀렉터로만 덮는다. */
+
+/* ① 필드·던전 · 아레나 플로팅 텍스트 크기 위계 */
+html body:not(#v91) #emoteLayer .float3d, html body:not(#v91) .float3d {
+  font-size: 16px !important;
+  -webkit-text-stroke: 3px #3A2A1E !important;
+  paint-order: stroke fill !important;
+  text-shadow: 0 2px 0 rgba(58, 42, 30, .88) !important;
+  max-width: 62vw !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; letter-spacing: 0 !important;
+}
+html body:not(#v91) #emoteLayer .float3d.big, html body:not(#v91) .float3d.big {
+  font-size: 20px !important;
+  -webkit-text-stroke: 3.5px #3A2A1E !important;
+  text-shadow: 0 3px 0 rgba(58, 42, 30, .88) !important;
+}
+html body:not(#v91) #emoteLayer .float3d.crit, html body:not(#v91) .float3d.crit {
+  font-size: 24px !important;
+  color: #FFB020 !important;
+  -webkit-text-stroke: 4px #4A2E16 !important;
+  text-shadow: 0 3px 0 #4A2E16, 0 0 12px rgba(255, 176, 32, .8) !important;
+}
+
+/* ② v142 필드 적중 섬광 — 필드에서만, 은은한 따뜻한 광(불투명도는 JS: min(0.18, flashI * 0.55)) */
+html body #fieldFlash {
+  position: fixed !important; inset: 0 !important; pointer-events: none !important; z-index: 91 !important; opacity: 0;
+  background: radial-gradient(ellipse at 50% 54%, rgba(255, 246, 214, .95) 0%, rgba(255, 232, 160, .45) 44%, rgba(255, 232, 160, 0) 76%) !important;
+}
+html body:not(.mode-field) #fieldFlash { display: none !important; }
+
+/* ③ 하단 영웅 HUD — HP(빨강 5px) + MP(파랑 3px) 2단 바 · 수치 3종 pill (높이 22px 유지) */
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud { gap: 1px !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud .hh-top { height: 12px !important; gap: 3px !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud #heroLv {
+  height: 12px !important; min-height: 12px !important; padding: 0 5px !important;
+  font-size: 9px !important; line-height: 1 !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud #heroHpNum {
+  height: 12px !important; min-height: 12px !important; padding: 0 5px !important;
+  font-size: 9px !important; line-height: 1 !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud #heroMpNum {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  height: 12px !important; min-height: 12px !important; padding: 0 5px !important; margin: 0 !important;
+  border-radius: 999px !important; background: var(--v125-cream) !important; color: #1B6FAF !important;
+  font-size: 9px !important; font-weight: 900 !important; line-height: 1 !important; letter-spacing: 0 !important;
+  text-shadow: none !important; box-shadow: var(--v125-sh-sm) !important;
+  font-variant-numeric: tabular-nums !important; white-space: nowrap !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud .hh-bars {
+  display: flex !important; flex-direction: column !important; justify-content: flex-start !important;
+  gap: 1px !important; width: 100% !important; height: 9px !important;
+  margin: 0 !important; padding: 0 !important; background: transparent !important; border: 0 !important; box-sizing: border-box !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud .hh-bars i.hh-hp {
+  position: relative !important; display: block !important; width: 100% !important; height: 5px !important;
+  margin: 0 !important; border-radius: 999px !important; background: var(--v125-cream) !important; border: 0 !important;
+  overflow: hidden !important; box-shadow: var(--v125-sh-sm) !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud .hh-bars i.hh-mp {
+  display: block !important; width: 100% !important; height: 3px !important;
+  margin: 0 !important; border-radius: 999px !important; background: var(--v125-cream) !important; border: 0 !important;
+  overflow: hidden !important; box-shadow: var(--v125-sh-sm) !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud .hh-bars i.hh-mp em,
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud #heroMpFill {
+  display: block !important; height: 100% !important; border-radius: 999px !important;
+  background: linear-gradient(180deg, #7EC8FF, #3E97E8) !important; box-shadow: none !important;
+}
+/* HP 잔상(딜레이 드레인) — 피해를 입으면 밝은 잔상이 0.32초 늦게 따라 줄어든다(JS 가 width 를 맞춤) */
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud .hh-bars i.hh-hp #heroHpGhost {
+  position: absolute !important; left: 0 !important; top: 0 !important; display: block !important;
+  height: 100% !important; width: 100%; border-radius: 999px !important;
+  background: #FFE3A6 !important; box-shadow: none !important;
+  transition: width .32s ease-out .05s; z-index: 0 !important; pointer-events: none !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud .hh-bars i.hh-hp #heroHpFill { position: relative !important; z-index: 1 !important; }
+/* HP < 25% 경고 펄스 */
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud.low-hp .hh-bars i.hh-hp { animation: v142HpPulse .78s ease-in-out infinite !important; }
+@keyframes v142HpPulse {
+  0%, 100% { box-shadow: var(--v125-sh-sm); }
+  50% { box-shadow: 0 0 0 2px rgba(232, 69, 69, .9), 0 0 10px rgba(232, 69, 69, .65); }
+}
+
+/* ④ 스킬 버튼 — 작은 MP 소모량 상시 표기 · MP 부족(lowmp)·쿨타임은 숨기지 않고 dim */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill #skillMpCost {
+  position: absolute !important; left: 50% !important; bottom: 2px !important; transform: translateX(-50%) !important; z-index: 3 !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  height: 12px !important; min-height: 12px !important; padding: 0 5px !important; margin: 0 !important; box-sizing: border-box !important;
+  border-radius: 999px !important; background: rgba(252, 250, 247, .95) !important; color: #1B6FAF !important;
+  font-family: 'Jalnan', 'yg-jalnan', sans-serif !important; font-size: 8px !important; font-weight: 900 !important; line-height: 1.5 !important;
+  letter-spacing: 0 !important; white-space: nowrap !important; pointer-events: none !important;
+  box-shadow: 0 1px 3px rgba(15, 60, 55, .22) !important; text-shadow: none !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill #skillMpCost.short { background: #FFE3E0 !important; color: #C0392B !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill:not(.ready)::before { opacity: .55 !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill.lowmp::before { opacity: .38 !important; filter: grayscale(.35) !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill.lowmp { box-shadow: var(--v125-sh), inset 0 0 0 2px rgba(27, 111, 175, .45) !important; }
+
+/* ⑤ 퀵슬롯 ×N 배지 — 우하단 모서리 고정(16×16 · 다음 칸 침범 0) */
+html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qslot .v105-qn,
+html body #v105Quick .v105-qslot .v105-qn {
+  right: -2px !important; bottom: -3px !important;
+  min-width: 16px !important; height: 16px !important; width: auto !important;
+  padding: 0 3px !important; border-radius: 999px !important;
+  font-size: 9.5px !important; line-height: 1 !important; letter-spacing: 0 !important;
+}
+
+/* ⑥ 돌발 레이드 배너 — HUD 열 바로 아래로 자동 배치(JS: --v142-frb-top) · 문구는 Jua 로 북/초 획을 또렷하게 */
+html body #fieldRaidBanner { top: var(--v142-frb-top, calc(env(safe-area-inset-top, 0px) + 196px)) !important; }
+html body #fieldRaidBanner .frb-kicker,
+html body #fieldRaidBanner b,
+html body #fieldRaidBanner em {
+  font-family: 'Jua', 'Noto Sans KR', sans-serif !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+}
+
+/* ⑦ v142 통합 보정 — 펼친 HUD 카드(.v9-tl-col) 아래로 필드 토스트 밀기
+   v118 규칙(top = max(24px, safe+10px)+200px = 224px)은 카드가 200px 이하이던 시절 기준.
+   지금 펼친 카드는 360×640 261.5px · 390×844 241px 이라, 펼친 상태에서 뜬 필드 토스트(모험가 레벨 업 등)가
+   카드·VIP 칩 위에 겹쳤다(0px² 게이트 실측). v125-hud.js tick 이 카드 bottom+8(레이드 배너가 보이면 그 아래)을
+   --v142-toast-top 으로 넣는다. */
+html body.mode-field:not(.chips-collapsed) #hud #toastLayer { top: var(--v142-toast-top, 292px) !important; }

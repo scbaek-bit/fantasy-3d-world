@@ -1,4 +1,4 @@
-/* ?v=141 — 치비 90종 풀세트(신규 22종) + 점프 42px + HUD 토글/닫기/뒤로가기/도움말/카페/오락실/지도 + WSS 중복 닉네임 가드
+/* ?v=142 — 치비 90종 풀세트(신규 22종) + 점프 42px + HUD 토글/닫기/뒤로가기/도움말/카페/오락실/지도 + WSS 중복 닉네임 가드
    실행: node tests/v131-chibi-90.test.js   (브라우저 0 · Node 단독) */
 'use strict';
 const fs = require('fs');
@@ -76,49 +76,49 @@ for (const id of NEW22) {
 
 console.log('\n=== ③ CSS — 점프 42px · 닫기 close_x · 토글 chevron 180° · 도움말/뒤로가기/지도핀 ===');
 const css = fs.readFileSync(path.join(ROOT, 'style-v125-hud.css'), 'utf8');
-ok('#btnJump::before 42px · jump_up.png?v=141 · background-size 42px', /#btnJump::before\s*\{[^}]*width:\s*42px !important;[^}]*height:\s*42px !important;[^}]*jump_up\.png\?v=141[^}]*background-size:\s*42px 42px !important/.test(css));
+ok('#btnJump::before 42px · jump_up.png?v=142 · background-size 42px', /#btnJump::before\s*\{[^}]*width:\s*42px !important;[^}]*height:\s*42px !important;[^}]*jump_up\.png\?v=142[^}]*background-size:\s*42px 42px !important/.test(css));
 ok('점프 30px 규칙 잔존 0', !/#btnJump::before\s*\{[^}]*width:\s*30px/.test(css));
-ok('모달 닫기 ::before = close_x.png?v=141 · 22px', /background-image:\s*url\('assets\/icons\/chibi\/128\/close_x\.png\?v=141'\) !important;\s*background-size:\s*22px 22px !important/.test(css));
+ok('모달 닫기 ::before = close_x.png?v=142 · 22px', /background-image:\s*url\('assets\/icons\/chibi\/128\/close_x\.png\?v=142'\) !important;\s*background-size:\s*22px 22px !important/.test(css));
 ok('닫기 배경치수 22px · --v125-svg-x 제거', css.indexOf('--v125-svg-x') < 0);
 ok('data:image/svg+xml 0 (딥틸 선 SVG 완전 0)', (css.match(/data:image\/svg\+xml/g) || []).length === 0);
-ok('#chipsToggle::before = chevron_up.png · 펼침 180°', /#chipsToggle::before\s*\{[^}]*chevron_up\.png\?v=141/.test(css) && /:not\(\.chips-collapsed\)[^{]*#chipsToggle::before\s*\{[^}]*rotate\(180deg\)/.test(css));
+ok('#chipsToggle::before = chevron_up.png · 펼침 180°', /#chipsToggle::before\s*\{[^}]*chevron_up\.png\?v=142/.test(css) && /:not\(\.chips-collapsed\)[^{]*#chipsToggle::before\s*\{[^}]*rotate\(180deg\)/.test(css));
 ok('#chipsToggle 인라인 svg 숨김', /#chipsToggle svg\.v118-chev\s*\{\s*display:\s*none !important;/.test(css));
-ok('#trToggle::before = chevron_up.png · 펼침(:not(.tr-collapsed)) 180°', /#trToggle::before\s*\{[^}]*chevron_up\.png\?v=141/.test(css) && /:not\(\.tr-collapsed\)[^{]*#trToggle::before\s*\{[^}]*rotate\(180deg\)/.test(css));
+ok('#trToggle::before = chevron_up.png · 펼침(:not(.tr-collapsed)) 180°', /#trToggle::before\s*\{[^}]*chevron_up\.png\?v=142/.test(css) && /:not\(\.tr-collapsed\)[^{]*#trToggle::before\s*\{[^}]*rotate\(180deg\)/.test(css));
 ok('#trToggle svg 저장 숨김', /#trToggle svg\.v119-chev\s*\{\s*display:\s*none !important;/.test(css));
-ok('매치-3 도움말 = help_q.png 28px', /#m3HelpBtn\s*\{[^}]*help_q\.png\?v=141[^}]*28px 28px/.test(css));
-ok('미니게임 뒤로가기 pill ::before = back_arrow.png', /#arenaExit,#cafeExit,#dungeonExit,#arcadeQuitBtn,#pdExit,#svExit,#m3Exit,#suikaExit,#moleExit,\.v96-exit\)::before\s*\{[^}]*back_arrow\.png\?v=141/.test(css));
-ok('오락실 인게임 원형 ← = back_arrow.png', /#v59Hud#v59Hud \.v59-back\s*\{[^}]*back_arrow\.png\?v=141/.test(css));
-ok('지역 칩 ::before = map_pin.png 18px', /#zoneChip::before\s*\{[^}]*map_pin\.png\?v=141[^}]*18px 18px/.test(css));
-ok('오락실 주사위 파크 ::before = dice_park.png 24px', /#v114ParkBtn::before\s*\{[^}]*dice_park\.png\?v=141/.test(css));
+ok('매치-3 도움말 = help_q.png 28px', /#m3HelpBtn\s*\{[^}]*help_q\.png\?v=142[^}]*28px 28px/.test(css));
+ok('미니게임 뒤로가기 pill ::before = back_arrow.png', /#arenaExit,#cafeExit,#dungeonExit,#arcadeQuitBtn,#pdExit,#svExit,#m3Exit,#suikaExit,#moleExit,\.v96-exit\)::before\s*\{[^}]*back_arrow\.png\?v=142/.test(css));
+ok('오락실 인게임 원형 ← = back_arrow.png', /#v59Hud#v59Hud \.v59-back\s*\{[^}]*back_arrow\.png\?v=142/.test(css));
+ok('지역 칩 ::before = map_pin.png 18px', /#zoneChip::before\s*\{[^}]*map_pin\.png\?v=142[^}]*18px 18px/.test(css));
+ok('오락실 주사위 파크 ::before = dice_park.png 24px', /#v114ParkBtn::before\s*\{[^}]*dice_park\.png\?v=142/.test(css));
 ok('스토리 미션 아이콘 스타일 .v96-storyico', /\.v96-storyico\s*\{[^}]*width:\s*17px !important/.test(css));
-const usedFiles = [...css.matchAll(/assets\/icons\/chibi\/128\/([a-z_0-9]+)\.png\?v=141/g)].map(m => m[1]);
+const usedFiles = [...css.matchAll(/assets\/icons\/chibi\/128\/([a-z_0-9]+)\.png\?v=142/g)].map(m => m[1]);
 ok('CSS 치비 참조 파일 전부 실존', usedFiles.every(f => fs.existsSync(path.join(ICON_DIR, f + '.png'))), usedFiles.filter(f => !fs.existsSync(path.join(ICON_DIR, f + '.png'))));
 
 console.log('\n=== ④ index.html — 카페컵/핫타임/뒤로가기 글리프/보물상자 ===');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-ok('#vipChip img = cafe_cup.png?v=141', /id="vipChip"[^>]*><img[^>]*src="assets\/icons\/chibi\/128\/cafe_cup\.png\?v=141"/.test(html));
-ok('#eventChip img = flame_hot.png?v=141', /id="eventChip"[^>]*><img[^>]*src="assets\/icons\/chibi\/128\/flame_hot\.png\?v=141"/.test(html));
+ok('#vipChip img = cafe_cup.png?v=142', /id="vipChip"[^>]*><img[^>]*src="assets\/icons\/chibi\/128\/cafe_cup\.png\?v=142"/.test(html));
+ok('#eventChip img = flame_hot.png?v=142', /id="eventChip"[^>]*><img[^>]*src="assets\/icons\/chibi\/128\/flame_hot\.png\?v=142"/.test(html));
 for (const id of ['arenaExit', 'cafeExit', 'dungeonExit', 'arcadeQuitBtn', 'pdExit', 'svExit', 'm3Exit', 'suikaExit', 'moleExit']) {
   const m = html.match(new RegExp('id="' + id + '"[^>]*>([^<]*)<'));
   ok('#' + id + ' ← 글리프 제거', !!m && m[1].indexOf('←') < 0, m && m[1]);
 }
-ok('gacha 보물상자 = chest_treasure.png?v=141', html.indexOf('chest_treasure.png?v=141') > 0);
-ok('cafe 상점 버튼 = shop_bag.png?v=141', html.indexOf('shop_bag.png?v=141') > 0);
-ok('index.html ?v=141 100+ · ?v=131 0', (html.match(/\?v=141/g) || []).length > 100 && html.indexOf('?v=131') < 0, (html.match(/\?v=141/g) || []).length);
+ok('gacha 보물상자 = chest_treasure.png?v=142', html.indexOf('chest_treasure.png?v=142') > 0);
+ok('cafe 상점 버튼 = shop_bag.png?v=142', html.indexOf('shop_bag.png?v=142') > 0);
+ok('index.html ?v=142 100+ · ?v=131 0', (html.match(/\?v=142/g) || []).length > 100 && html.indexOf('?v=131') < 0, (html.match(/\?v=142/g) || []).length);
 
 console.log('\n=== ⑤ JS — 카페/오락실/지도/스토리 + 중복 닉네임 자동 구분 ===');
 const life = fs.readFileSync(path.join(ROOT, 'js/petland-life.js'), 'utf8');
-ok('카페 인기3 = burger_gold · soup_bowl · evo_candy (v131)', /atk: 'assets\/icons\/chibi\/128\/burger_gold\.png\?v=141'/.test(life) && /spd: 'assets\/icons\/chibi\/128\/soup_bowl\.png\?v=141'/.test(life) && /candy: 'assets\/icons\/chibi\/128\/evo_candy\.png\?v=141'/.test(life));
+ok('카페 인기3 = burger_gold · soup_bowl · evo_candy (v131)', /atk: 'assets\/icons\/chibi\/128\/burger_gold\.png\?v=142'/.test(life) && /spd: 'assets\/icons\/chibi\/128\/soup_bowl\.png\?v=142'/.test(life) && /candy: 'assets\/icons\/chibi\/128\/evo_candy\.png\?v=142'/.test(life));
 ok('ct3IconHtml 치비 PNG 반환 (이모지 🍔 제거)', /function ct3IconHtml\(kind\)\{[\s\S]{0,300}return '<img class="ct3-ic" src="' \+ src/.test(life) && life.indexOf("ct3-emoji\">🍔") < 0);
 const hub = fs.readFileSync(path.join(ROOT, 'js/petland-v98-hub.js'), 'utf8');
-ok('허브 랭킹 = crown_rank.png?v=141', hub.indexOf('crown_rank.png?v=141') > 0 && hub.indexOf('trophy.png?v=141" alt="" draggable="false"><span>랭킹') < 0);
+ok('허브 랭킹 = crown_rank.png?v=142', hub.indexOf('crown_rank.png?v=142') > 0 && hub.indexOf('trophy.png?v=142" alt="" draggable="false"><span>랭킹') < 0);
 const wire = fs.readFileSync(path.join(ROOT, 'js/petland-v114-wire.js'), 'utf8');
-ok('허브 링크 폴백 랭킹 = crown_rank.png?v=141', wire.indexOf('crown_rank.png?v=141') > 0);
+ok('허브 링크 폴백 랭킹 = crown_rank.png?v=142', wire.indexOf('crown_rank.png?v=142') > 0);
 const v101 = fs.readFileSync(path.join(ROOT, 'js/petland-v101.js'), 'utf8');
-ok('단계 지도 잠금 노드 = lock_gold.png?v=141 <image>', /class="v117-node-lock" href="assets\/icons\/chibi\/128\/lock_gold\.png\?v=141"/.test(v101));
+ok('단계 지도 잠금 노드 = lock_gold.png?v=142 <image>', /class="v117-node-lock" href="assets\/icons\/chibi\/128\/lock_gold\.png\?v=142"/.test(v101));
 ok('단계 지도 선형 자물쇠 SVG 제거', v101.indexOf('<rect x="-5.4" y="-1.4" width="10.8" height="8" rx="2.2"/>') < 0);
 const sai = fs.readFileSync(path.join(ROOT, 'js/petland-story-ai.js'), 'utf8');
-ok('스토리 미션 칩 = arcade_machine.png?v=141 (🎬 제거)', sai.indexOf('arcade_machine.png?v=141') > 0 && !/'🎬 ' \+ short/.test(sai));
+ok('스토리 미션 칩 = arcade_machine.png?v=142 (🎬 제거)', sai.indexOf('arcade_machine.png?v=142') > 0 && !/'🎬 ' \+ short/.test(sai));
 const chibi = fs.readFileSync(path.join(ROOT, 'js/petland-v124-chibi.js'), 'utf8');
 ok('UI.icon MAP lock→lock_gold · close→close_x', /lock: 'lock_gold', close: 'close_x'/.test(chibi));
 const v92 = fs.readFileSync(path.join(ROOT, 'js/petland-v92.js'), 'utf8');
@@ -141,7 +141,7 @@ ok('?v=130 잔존 0 (preview·tests 제외)', stale.length === 0, stale.slice(0,
 const core = fs.readFileSync(path.join(ROOT, 'js/petland-v96-core.js'), 'utf8');
 ok("SAVE_KEY = 'cube-pet-land-v37-save' 불변", /D\.SAVE_KEY = 'cube-pet-land-v37-save'/.test(core));
 const v125 = fs.readFileSync(path.join(ROOT, 'js/petland-v125-hud.js'), 'utf8');
-ok("petland-v125-hud.js V = '?v=141'", /var V = '\?v=141'/.test(v125));
+ok("petland-v125-hud.js V = '?v=142'", /var V = '\?v=142'/.test(v125));
 
 console.log('\n==================================================');
 console.log('v131 chibi 90-set — PASS ' + PASS + ' · FAIL ' + FAIL);

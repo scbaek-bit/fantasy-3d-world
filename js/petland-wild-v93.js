@@ -377,7 +377,10 @@ function spawnMob(role, x, z, hx, hz, src){
   P.role = role; P.spd = role === 'boss' ? 2.6 : role === 'rogue' ? 4.6 : 3.0 + (role === 'warrior' ? 0.2 : 0.7); P.dmg = role === 'boss' ? 16 : role === 'warrior' ? 10 : 7;
   return P;
 }
-function floatAt(text, x, y, z, color, big, crit){ try { if (UI.floatTextWorld && W.field.cam) UI.floatTextWorld(text, x + (Math.random() - 0.5) * (big ? 0.5 : 1.7), y + (Math.random() - 0.5) * (big ? 0.5 : 0.9), z, color || '#fff3c4', W.field.cam, { dur: crit ? 0.95 : 0.8, big: !!big, crit: !!crit }); } catch (e) {} }
+/* v142: 플로팅 숫자 미세 분산 — 연타로 같은 자리에 숫자가 겹치지 않게 5칸 황금각 순환 오프셋(무작위 난사 제거) */
+const FLT_SPREAD = [[0, 0], [0.55, 0.26], [-0.55, 0.26], [0.32, -0.20], [-0.32, -0.20]];
+let _fltSeq = 0;
+function floatAt(text, x, y, z, color, big, crit){ try { if (UI.floatTextWorld && W.field.cam) { const _sp = FLT_SPREAD[(_fltSeq++) % FLT_SPREAD.length], _k = big ? 0.6 : 1; UI.floatTextWorld(text, x + _sp[0] * _k, y + _sp[1] * _k, z, color || '#FFF8EC', W.field.cam, { dur: crit ? 0.95 : 0.8, big: !!big, crit: !!crit }); } } catch (e) {} }
 
 /* ================================================================ v88 — 돌발 레이드: 황금 보물 슬라임 (필드 광장 외곽) + 황금 빛기둥 + 슬림 이벤트 배너 */
 const RAID_SPOTS = [[0, -25, '북쪽'], [26, -13, '북동쪽'], [-24, 8, '서쪽'], [4, 24, '남쪽'], [18, -19, '북동쪽'], [-19, -17, '북서쪽']];
@@ -425,7 +428,15 @@ function raidBannerInGame(){
   } catch (e) {}
   return false;
 }
-function raidBannerApply(){ const R = WILD.raid; const el = R && R.bannerEl; if (!el) return; if ((D.app && D.app.mode && D.app.mode !== 'field') || raidBannerInGame() || R.bannerDismissed) { el.className = 'field-raid-banner'; return; } /* 필드 밖(던전·오락실)에서는 배지 숨김 */ el.className = R.bannerCls || 'field-raid-banner'; el.innerHTML = R.bannerHtml || ''; }
+/* v142(#63539): 레이드 배너 위치를 HUD 열(좌상단 정보 칸 · 우상단 도구) 바로 아래로 자동 계산 — 우측 펼전 순서를 가리지 않는다 */
+function raidBannerPlace(el){
+  try {
+    var top = 196;
+    ['hudTL', 'hudTR'].forEach(function(id){ var n = document.getElementById(id); if (!n) return; try { var cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden') return; } catch (e) {} var b = n.getBoundingClientRect(); if (b && b.height > 1) top = Math.max(top, Math.round(b.bottom) + 8); });
+    el.style.setProperty('--v142-frb-top', top + 'px');
+  } catch (e) {}
+}
+function raidBannerApply(){ const R = WILD.raid; const el = R && R.bannerEl; if (!el) return; if ((D.app && D.app.mode && D.app.mode !== 'field') || raidBannerInGame() || R.bannerDismissed) { el.className = 'field-raid-banner'; return; } /* 필드 밖(던전·오락실)에서는 배지 숨김 */ raidBannerPlace(el); el.className = R.bannerCls || 'field-raid-banner'; el.innerHTML = R.bannerHtml || ''; }
 function raidBannerHide(){ const R = WILD.raid; const el = R && R.bannerEl; if (el) el.className = 'field-raid-banner'; }
 function raidBannerDismiss(){ const R = WILD.raid; if (!R) return; R.bannerDismissed = true; R.bannerT = 0; raidBannerClear(); raidBannerHide(); }
 function raidBannerSet(cls, html){
@@ -792,7 +803,9 @@ function hitMob(M, dmg, opt){
   try { if (W.lockTarget) { const _cur = W.getLockedTarget ? W.getLockedTarget('field') : null; if (!_cur || _cur === M) W.lockTarget('field', M); } } catch (e) {}
   M.hp -= dmg; flash(M.m, 0.09); M.sqT = 0.13; M.sqAmt = crit ? 0.36 : 0.22; M.state = 'chase';
   const dx = M.x - P.x, dz = M.z - P.z; const dd = Math.hypot(dx, dz) || 1; const kb = opt.kb != null ? opt.kb : 1.0; M.x += dx / dd * kb; M.z += dz / dd * kb;
-  floatAt((crit ? '★' : '') + dmg, M.x, 1.75, M.z, crit ? '#FFB020' : '#ffffff', crit, crit);
+  floatAt((crit ? '★' : '') + dmg, M.x, 1.75, M.z, crit ? '#FFB020' : '#FFF8EC', crit, crit);
+  /* v142: 적 피격 레이어 — 같은 프레임 다중 타격에 보이스가 쏠리지 않게 90ms 스로틀 */
+  try { if (Sfx().monsterHurt) { const _hn = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); if (_hn - (hitMob._hurtSfxAt || -1e9) > 90) { hitMob._hurtSfxAt = _hn; Sfx().monsterHurt(); } } } catch (e) {}
   if (Fd.fx && Math.random() < 0.6) Fd.fx.burst(M.x, 1.0, M.z, { color: 0xfff0d8, count: crit ? 6 : 3, speed: 2.0, up: 1.6, size: 0.22, life: 0.32, tex: 'smoke_03' });
   if (M.hp <= 0) killMob(M);
   return { dmg, crit };

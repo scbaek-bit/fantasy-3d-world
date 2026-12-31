@@ -2,7 +2,8 @@
 
 > `?v=134` 병렬 트랙 `dev/pickle-v134-weapons-3d-pack` 산출물. **에셋 전용 브랜치(JS/CSS 무수정)** — `main` `a5deb7ff5c`(`?v=132`)에서 분기.
 > **v141 병렬 2 (`dev/pickle-v141-weapons-60-complete`)**: 마지막 4슬롯(ranger_s0/s1·ninja_s1·druid_s1)을 기존 161 GLB 의 ASM 조립·틴트/리컬러로 채워 **60/60(100%)** 완성 — §9.
-> 기계 판독용: `assets/models/weapons/manifest.json` (`schema: fantasy3d.weapons-pack/v1`, v141 `v141Delta`·`iconRenderPlan.outputs` 60장).
+> **v142 병렬 4 (`dev/pickle-v142-weapons-zero-mismatch`)**: 마지막 불일치 2슬롯(`druid_s0` 나뭇잎 관 · `cleric_w0` 축복의 홀)을 기존 161 GLB 의 ASM 조립·리컬러로 해소 → **60/60 불일치 0** — §10.
+> 기계 판독용: `assets/models/weapons/manifest.json` (`schema: fantasy3d.weapons-pack/v1`, v141 `v141Delta` · v142 `v142Delta` · `iconRenderPlan.outputs` 60장).
 
 ## 1. 한 줄 요약
 
@@ -12,7 +13,7 @@
 - `kaykit_weapon_bits`: **31개 · 918.1 KB** · 트라이앵글 22,149 · 텍스처 31
 - 위치: `assets/models/weapons/{medieval_weapons_pack,rpg_items_pack,kaykit_weapon_bits}/` + `manifest.json` + `CREDITS.md`
 - **주요 11카테고리 전부 확보**: 포션 22 · 검 14 · 도끼 10 · 활 10 · 방패 8 · 망치 7 · 단검 6 · 창 3 · 지팡이 2 · 낫 1 · 완드 1
-- **12클래스 × 5슬롯(60) 매핑 제안**: GLB 배정 55슬롯(92%) · 아이콘↔모델 일치 **높음 25 / 중간 28 / 불일치 7** (무기 w0·w1·w2 36슬롯만 보면 높음 17 / 중간 18 / 불일치 1) → **v141: 나머지 4슬롯 ASM 조립 추가 = GLB 60/60(100%) · 3D 아이콘 60장 · 높음 25 / 중간 33 / 불일치 2 (§9)**
+- **12클래스 × 5슬롯(60) 매핑 제안**: GLB 배정 55슬롯(92%) · 아이콘↔모델 일치 **높음 25 / 중간 28 / 불일치 7** (무기 w0·w1·w2 36슬롯만 보면 높음 17 / 중간 18 / 불일치 1) → **v141: 나머지 4슬롯 ASM 조립 추가 = GLB 60/60(100%) · 3D 아이콘 60장 · 높음 25 / 중간 33 / 불일치 2 (§9)** → **v142: druid_s0 나뭇잎 관·cleric_w0 축복의 홀 ASM 해소 = 높음 26 / 중간 34 / 불일치 0 (§10)**
 - 최대 파일 `rpg_items_pack/Backpack.glb` 212 KB · 평균 40 KB · 최대 트라이앵글 3,960(Backpack)·2,878(Potion6_Filled) → **모바일 예산 여유**
 - 승철님 추가 지시(`#62238`·`#62241`) 반영: ②~⑥절에 **실루엣/주색상·치비 아이콘 일치도·GLB→128 PNG 직접 렌더 권장 카메라/모델 목록** 수록
 
@@ -448,7 +449,7 @@
 
 ## 9. v141 — 마지막 4슬롯 60/60 완성 (기존 161 GLB ASM 조립·틴트, 새 에셋 0)
 
-> `?v=141` 병렬 2 (`dev/pickle-v141-weapons-60-complete`) — `js/petland-v134-weapons3d.js` 의 `ASM` 맵 · `assets/models/weapons/manifest.json` `v141Delta` · 아이콘 4장 추가 렌더(§6-1 렌더러, headless Chromium WebGL) → **GLB 슬롯 60/60 · 1:1 3D 아이콘 60장 · 프로시저럴 폴백 0**.
+> `?v=142` 병렬 2 (`dev/pickle-v141-weapons-60-complete`) — `js/petland-v134-weapons3d.js` 의 `ASM` 맵 · `assets/models/weapons/manifest.json` `v141Delta` · 아이콘 4장 추가 렌더(§6-1 렌더러, headless Chromium WebGL) → **GLB 슬롯 60/60 · 1:1 3D 아이콘 60장 · 프로시저럴 폴백 0**.
 
 | 슬롯 | 장비명 | 치비 아이콘(대체 전) | ASM 조립(기존 GLB 부품) | 틴트/리컬러 | 아이콘 카메라 rot (yaw, pitch, roll) | 일치도 |
 |---|---|---|---|---|---|---|
@@ -463,3 +464,18 @@
 - 결과: GLB 배정 **60/60(100%)** · 3D 아이콘 **60장**(128×128 RGBA) · 일치 **높음 25 / 중간 33 / 불일치 2**.
 - 남은 불일치 2슬롯: `druid_s0`(이파리 관 대신 `Crown.glb` 금관) · `cleric_w0`(책 아이콘에 3D 홀 `staff_b.glb`).
 - 검증: `node tests/v134-weapons-3d.test.js` → **ALL PASS 77** (GLB 60/60 · 3D 아이콘 60장 품질 게이트 · ASM 4슬롯 · manifest 161 불변 · `SAVE_KEY` 불변).
+
+## 10. v142 — 마지막 불일치 2슬롯 해소 (60/60 · 불일치 0)
+
+> `?v=142` 기반 병렬 4 (`dev/pickle-v142-weapons-zero-mismatch`, `main` 무접촉) — `js/petland-v134-weapons3d.js` 의 `ASM` 맵에 2슬롯 추가 · `assets/models/weapons/manifest.json` `v142Delta` · 아이콘 2장 재렌더(§6-1 렌더러, headless Chromium WebGL) → **GLB 슬롯 60/60 · 1:1 3D 아이콘 60장 · 불일치 0**.
+
+| 슬롯 | 장비명 | v141까지(불일치 원인) | ASM 조립(기존 GLB 부품) | 틴트/리컬러 | 아이콘 카메라 rot (yaw, pitch, roll) | 일치도 |
+|---|---|---|---|---|---|---|
+| `druid_s0` | 나뭇잎 관 | `rpg_items_pack/Crown.glb` 금관 단독(치비 아이콘은 `guard_helmet` 투구) | `rpg_items_pack/Crown.glb`(관 몸체) + `rpg_items_pack/Crystal2.glb`×4(잎날 — 좌우 p [±0.30, 0.36, 0] · r [0, 0, ±40°] · s 0.34 / 가운데 p [±0.11, 0.46, 0.06] · r [0, 0, ±14°] · s 0.30) | Crown `Gold→#2a8440`(숲초록) · Crystal2 `Pink→#46a841`(좌우 잎)·`#5cbc4a`(가운데 잎) | [20, 8, 0] | 🟢 높음 |
+| `cleric_w0` | 축복의 홀 | `kaykit_weapon_bits/staff_b.glb`(mage_w2·druid_w0와 동일한 파란 수정 지팡이 — 치비 아이콘은 `spell_tome` 책) | `kaykit_weapon_bits/staff_b.glb`(단독 · 전체 금빛 리컬러) | 텍스처 리컬러 `#ffe07a` (휘도 보존 luminance remap `0.38+0.80·l`) | [40, 8, −36] | 🟡 중간 |
+
+- `druid_s0`: 금관(`Crown`)을 숲초록으로 틴트하고, 분홍 수정(`Crystal2`) 4장을 잎초록으로 틴트해 관 위에 잎날처럼 꽂아 **이파리 관(나뭇잎 관)** 으로 조립했다. 새 AI 이미지·새 GLB 0개.
+- `cleric_w0`: `mage_w2`·`druid_w0`와 같은 `staff_b.glb`를 그대로 쓰면 아이콘·3D가 똑같아져 `불일치`로 남아 있었다. 텍스처를 금빛 `#ffe07a`로 리컬러해 **전체 금빛 홀(축복의 홀)** 로 차별화하고, 치비 책 아이콘(`spell_tome`) 대신 1:1 3D 렌더 아이콘으로 교체했다.
+- 결과: GLB 배정 **60/60(100%)** · 3D 아이콘 **60장**(128×128 RGBA) · 일치 **높음 26 / 중간 34 / 불일치 0** (무기 36슬롯만: 높음 17 / 중간 19 / 불일치 0).
+- 검증: `node tests/v134-weapons-3d.test.js` → **ALL PASS** (GLB 60/60 · 3D 아이콘 60장 품질 게이트 · ASM 6슬롯 · 불일치 0 · manifest 161 불변 · `SAVE_KEY` 불변).
+- 재현 스크립트: `/workspace/scratch/v142-weapons/{specs_final.json, render_final.py, runtime_smoke.py, build_grid.py}` · 원본 512 렌더 `raw512/` · 이전(v141) 아이콘 `before/`.

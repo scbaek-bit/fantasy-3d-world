@@ -388,9 +388,11 @@ console.log('\n[C] 3분(180s) 헤드리스 시뮬 — 공정 출발 · 130cm 돌
   ok('봇 4성향 모두 3분 내내 활동(이동·멈칫·회피·말풍선 이벤트 발생)', Object.keys(per).length === 4 && Object.values(per).every(p => p.dist > 15000 && p.hang >= 5 && p.evade >= 1 && p.chat >= 1), per);
   ok('성향 차이 — 은신형(hider)이 가장 많이 숨는다(은신 프레임 최대)', per.hider && per.hider.hid > per.hunter.hid && per.hider.hid > per.glutton.hid, { hid: { hider: per.hider.hid, hunter: per.hunter.hid, glutton: per.glutton.hid, drifter: per.drifter.hid } });
   ok('성향 차이 — 유유자적형(drifter)이 가장 느긋하게 적게 이동', per.drifter && per.drifter.dist <= per.glutton.dist + 200 && per.drifter.dist < per.hunter.dist, { dist: { drifter: per.drifter.dist, glutton: per.glutton.dist, hunter: per.hunter.dist, hider: per.hider.dist } });
-  /* 관찰: 일반 봇의 성장 — 넓은 바다(18000×10000) 대비 탐지 반경(foodR 200~560)이 좁아 3분간 사실상 성장 0 */
-  note('봇 성장 실측(밸런스 결함 후보)', { botMaxLvAll, botLvUpsTotal: botLvUps, botDeathsAvg: +(botDeaths / 27).toFixed(1), perTraitMaxCm: Object.fromEntries(Object.entries(per).map(([k, v]) => [k, v.maxCm])) });
-  ok('발견(밸런스): 일반 봇 9마리는 3분 동안 레벨업이 0~1회(사실상 33~40cm 고정) — 성장 경쟁이 성립하지 않음', botLvUps <= 3 && botMaxLvAll <= 2, { botLvUpsTotal: botLvUps, botMaxLvAll });
+  /* v142: 살아 숨쉬는 바다 — foodR 확장(900~1400) + 봇 주변(플레이어 시야 밖) 자연 리필로
+     일반 봇도 실제로 먹이를 쫓아 먹고 자란다(3분에 Lv.2~10+ · 50~150cm+ 분포) */
+  note('봇 성장 실측(v142)', { botMaxLvAll, botLvUpsTotal: botLvUps, botDeathsAvg: +(botDeaths / 27).toFixed(1), perTraitMaxCm: Object.fromEntries(Object.entries(per).map(([k, v]) => [k, v.maxCm])), perTraitLvUps: Object.fromEntries(Object.entries(per).map(([k, v]) => [k, v.lvUps])) });
+  ok('v142: 일반 봇이 3분 동안 실제로 성장(레벨업 누적 ' + botLvUps + '회 · 최고 Lv.' + botMaxLvAll + ') — 성장 경쟁 성립', botLvUps >= 30 && botMaxLvAll >= 8, { botLvUpsTotal: botLvUps, botMaxLvAll });
+  ok('v142: 4성향 모두 3분 안에 50cm 이상 성장(성향별 최고 cm)', Object.values(per).every(p => p.maxCm >= 50), Object.fromEntries(Object.entries(per).map(([k, v]) => [k, v.maxCm])));
 
   /* C-5) 자석 없는 포식 — 평소 자동 흡입 0 · 별가사리/FRENZY 입앞만 */
   {
