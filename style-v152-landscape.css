@@ -501,7 +501,9 @@ html.is-landscape body #arcadePlay#arcadePlay #match3Hud.on #m3Board {
 }
 html.is-landscape body #arcadePlay#arcadePlay #match3Hud.on #m3Hint { max-height: 40px !important; overflow-y: auto !important; }
 html.is-landscape body #arcadePlay#arcadePlay #tileHud .v96-screen { max-height: 100dvh !important; }
-html.is-landscape body #arcadePlay#arcadePlay #tileHud .v96-stage { max-height: calc(100dvh - 16px) !important; margin-inline: auto !important; }
+/* v155 병렬 1: 가로 타일 트리오 — .v96-stage 에 margin-inline:auto 를 걸면 캔버스 폭이 그리드 열 폭을 정하는
+   되먹임(캔버스 60px 최소폭 → H 2862)으로 보드가 60px 로 쪼그라들었다 → §9 에서 1열 그리드로 고정 */
+html.is-landscape body #arcadePlay#arcadePlay #tileHud .v96-stage { max-height: calc(100dvh - 16px) !important; }
 /* 펫도쿠 · 수박 · 두더지 — 보드/캔버스 중앙 + 좌우 컨트롤 여백 */
 html.is-landscape body #arcadePlay#arcadePlay #petdokuHud .pd-wrap { width: min(78vh, 56vw, 340px) !important; }
 html.is-landscape body #arcadePlay#arcadePlay #suikaHud .sk-screen,
@@ -588,5 +590,51 @@ html.is-landscape body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="t
 }
 html.is-landscape body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud#tileHud .v96-foot .v96-tkbtn.v96-tkbtn .tk-ico img.tk-img {
   width: 24px !important; height: 24px !important;
+}
+
+/* ================================================================ 9) v155 병렬 1 — 타일 트리오! 가로 보드 확대 (약 60px → 약 227px · 타일 약 40px)
+   원인: 가로 2열 그리드(좌 297px HUD열 · 우 1fr stage열)에서 .v96-stage { margin-inline: auto } 가
+        stage 폭을 캔버스 폭에 맞춰 줄이고, tkCanvasH() 가 stage 비율로 캔버스 논리높이를 다시 키우는
+        되먹임으로 캔버스가 최소폭 60px · H=2862 까지 수축 → 보드 60px.
+   수정: 가로 타일 트리오는 1열 그리드(전체 폭 stage) — 캔버스 276×368(논리 420×560) 이 화면 중앙에 놓이고
+        하단 도구 5버튼은 좌하단 고정, 상단 중앙 타이머·단계 부제는 1줄로 압축(보드 상단 y≈57 아래로 겹침 0). */
+html.is-landscape body #arcadePlay#arcadePlay#arcadePlay.v59[data-game="tileking"] #tileHud#tileHud .v96-screen {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+  grid-template-areas: "stage" !important;
+  position: relative !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  padding: 8px 9px !important;
+  gap: 0 !important;
+  overflow: hidden !important;
+}
+html.is-landscape body #arcadePlay#arcadePlay#arcadePlay.v59[data-game="tileking"] #tileHud#tileHud .v96-stage {
+  grid-area: stage !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+}
+html.is-landscape body #arcadePlay#arcadePlay#arcadePlay.v59[data-game="tileking"] #tileHud#tileHud .v96-foot {
+  position: absolute !important;
+  left: 10px !important;
+  bottom: 10px !important;
+  width: 280px !important;
+  max-width: 280px !important;
+  margin: 0 !important;
+  z-index: 6 !important;
+}
+/* 가로 타일 트리오 상단 중앙 타이머·단계 부제 — 보드(상단 y≈57)와 겹치지 않게 1줄 높이로 압축 */
+html.is-landscape body #arcadePlay.v59#arcadePlay.v59[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-center {
+  top: calc(var(--v59-top) + 2px) !important; gap: 0 !important;
+}
+html.is-landscape body #arcadePlay.v59#arcadePlay.v59[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-center b {
+  font-size: 24px !important; line-height: 1 !important; padding: 1px 0 !important;
+}
+html.is-landscape body #arcadePlay.v59#arcadePlay.v59[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-center span {
+  font-size: 11px !important; line-height: 1.25 !important; color: #5A4326 !important; text-shadow: none !important;
 }
 }

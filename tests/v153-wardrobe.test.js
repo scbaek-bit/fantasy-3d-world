@@ -161,7 +161,8 @@ function contrast(a, b) { const la = lum(a), lb = lum(b); return (Math.max(la, l
   ok('✕ 닫기 — 인라인 SVG path(M6 6l12 12...) · <circle> 0 · 36×36 버튼',
     /class="v153-wd-close"[^>]*>\s*' \+ SVG_X/.test(MOD) && /M6 6l12 12M18 6L6 18/.test(MOD) && !/<circle/.test(MOD_CODE) && /\.v153-wd-close \{[\s\S]*?width:\s*36px !important;/.test(CSS));
 
-  ok('탭 3개 — 무기 · 방패 · 액세서리 라벨', /label:\s*'무기'/.test(MOD) && /label:\s*'방패'/.test(MOD) && /label:\s*'액세서리'/.test(MOD));
+  ok('탭 3개 — 무기 · 방패 · 장식 라벨 (v155: 액세서리 탭은 「장식」 — 슬롯 이름은 액세서리 유지)', /label:\s*'무기'/.test(MOD) && /label:\s*'방패'/.test(MOD) && /label:\s*'장식'/.test(MOD) && /SLOT_KO = \{ weapon: '무기', shield: '방패', accessory: '액세서리' \}/.test(MOD));
+  ok('카드 영문 부제 숨김 — .v153-wd-sub display none (v155: 잘린 영문 부제 제거)', /html body #v153WardrobeModal \.v153-wd-sub \{\s*display:\s*none !important;\s*\}/.test(CSS));
   const tabRule = (CSS.match(/html body #v153WardrobeModal \.v153-wd-tab \{[\s\S]*?\n\}/) || [''])[0];
   ok('탭 비활성 #F1EADB / 글자 #3D4A4F · 최소 높이 40px · 대비 ≥ 4.5', /background:\s*#F1EADB !important;/.test(tabRule) && /color:\s*#3D4A4F !important;/.test(tabRule) && contrast('#3D4A4F', '#F1EADB') >= 4.5, contrast('#3D4A4F', '#F1EADB').toFixed(2));
   ok('탭 활성 .active 딥틸 #0F766E / 웜크림 #FFF9EF', /\.v153-wd-tab\.active \{[\s\S]*?background:\s*#0F766E !important;[\s\S]*?color:\s*#FFF9EF !important;/.test(CSS));
