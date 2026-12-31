@@ -157,7 +157,7 @@ body:not(.mode-field) #v105ChatLayer .v105-chatb { display: none; }
 
 #v105MiniFeed{
   position: fixed; z-index: 45; display: flex; flex-direction: column; gap: 4px; pointer-events: none;
-  max-width: 58vw; font-family: 'Jalnan', 'yg-jalnan', '여기어때 잘난체', sans-serif;
+  max-width: 58vw; overflow: hidden; font-family: 'Jalnan', 'yg-jalnan', '여기어때 잘난체', sans-serif;
 }
 #v105MiniFeed .v105-feed-row{
   display: inline-flex; align-items: baseline; gap: 5px; max-width: 100%;
@@ -166,7 +166,7 @@ body:not(.mode-field) #v105ChatLayer .v105-chatb { display: none; }
   box-shadow: 0 2px 8px rgba(6,28,36,.25); animation: v105FeedIn .18s ease-out both;
 }
 #v105MiniFeed .v105-feed-row b{ color: #8FF0DC; font-weight: 900; flex: 0 0 auto; }
-#v105MiniFeed .v105-feed-row span{ overflow: hidden; text-overflow: ellipsis; }
+#v105MiniFeed .v105-feed-row span{ min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #v105MiniFeed .v105-feed-row.me b{ color: #FFE27A; }
 #v105MiniFeed .v105-feed-row.out{ opacity: 0; transition: opacity .5s ease; }
 body:has(#chatDrawer.open) #v105MiniFeed { display: none; }

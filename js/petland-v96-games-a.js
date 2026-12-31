@@ -53,8 +53,9 @@ V96.bindTap = function(cv, W_, H_, onDown, onMove, onUp){
   cv.addEventListener('pointerup', (e) => { if (RT.onUp) { const p = pt(e); RT.onUp(p.x, p.y, e); } });
   cv.addEventListener('pointercancel', (e) => { if (RT.onUp) { const p = pt(e); RT.onUp(p.x, p.y, e); } });
 };
-V96.ctxOf = function(cv, W_, H_){
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+V96.ctxOf = function(cv, W_, H_, capDpr){
+  /* v151: 선택 4번째 인자 capDpr — 게임별 DPR 상한(기본 2, 타일 트리오는 1.5) */
+  const dpr = Math.min(capDpr || 2, window.devicePixelRatio || 1);
   const pw = Math.round(W_ * dpr), ph = Math.round(H_ * dpr);
   if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
   const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); return x;

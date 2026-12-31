@@ -273,7 +273,7 @@ W.autoEquipBest = function(){
   const changed = [];
   const bw = bestOf('weapon'); if (bw && eq.weapon !== bw.id) { eq.weapon = bw.id; changed.push(bw.ko); }
   const bs = bestOf('shield'); if (bs && eq.shield !== bs.id) { eq.shield = bs.id; changed.push(bs.ko); }
-  if (h.armorOn === false) { h.armorOn = true; changed.push('여행자 튜닉'); }
+  if (h.armorOn === false) { h.armorOn = true; changed.push(armorInfo(cls).name); }
   h.equip = eq;
   if (changed.length) { D.save(); refreshHeroNow(); }
   const after = W.equipState(); const a0 = Object.assign({}, after.stats);
@@ -347,7 +347,7 @@ W.heroGear = function(){
 /* ---------------- 가방 UI: 장비 탭 ---------------- */
 /* v65(#52187): 가방 탭에 3D 아이콘 — 소지품=가방 토큰 · 장비=검 (장비 창은 가방 아이콘 안으로 통합) */
 const _bagTabIco = (kind) => kind === 'equip'
-  ? '<img class="bag-tab-ico" src="assets/icons/chibi/128/sword.png?v=149" alt="" draggable="false">'
+  ? '<img class="bag-tab-ico" src="assets/icons/chibi/128/sword.png?v=150" alt="" draggable="false">'
   : '<img class="bag-tab-ico" src="assets/ui/hud-icons/hud-bag-128.webp" alt="" draggable="false">';
 const _bagTabsHtml = (active) => '<div class="bag-tabs"><button type="button" class="bag-tab' + (active !== 'equip' ? ' on' : '') + '" data-bag-tab="items">' + _bagTabIco('items') + '소지품</button><button type="button" class="bag-tab' + (active === 'equip' ? ' on' : '') + '" data-bag-tab="equip">' + _bagTabIco('equip') + '장비</button></div>';
 UI._bagTab = 'items';
@@ -362,13 +362,35 @@ UI.renderBag = function(){
   }
   body.innerHTML = _bagTabsHtml('equip') + equipHtml();
 };
+/* ---------------- v151(#66802): 직업별 갑옷 1:1 매칭 ----------------
+   전 직업 공통 하드코딩('여행자 튜닉' + 갈색 천 아이콘)을 현재 캐릭터 직업(D.game.hero.cls)의
+   실제 3D 갑옷 이름·설명·테마 칩·치비 아이콘으로 교체 — 12클래스 전부. */
+const CLASS_ARMOR = {
+  knight:      { name: '강철 판금 갑옷',   theme: '강철',   ink: '#5f7fa6', soft: '#e7eef7', icon: 'chest_plate_armor', desc: '강철 판금과 붉은 망토 — 정면에서 버텨 내는 묵직한 방어' },
+  barbarian:   { name: '야수 가죽 갑옷',   theme: '야수',   ink: '#a2632c', soft: '#f7ead9', icon: 'leather_armor',     desc: '짐승 가죽을 두른 야성 — 부딪힐수록 단단해지는 방어' },
+  mage:        { name: '별빛 로브',        theme: '별빛',   ink: '#7a5cd6', soft: '#efeafc', icon: 'cloak',             desc: '별가루가 흐르는 로브 — 마법사를 감싸는 가벼운 수호' },
+  rogue:       { name: '그림자 가죽옷',    theme: '그림자', ink: '#4f6170', soft: '#e6ecf0', icon: 'leather_armor',     desc: '그림자에 녹아드는 가죽옷 — 소리 없이 몸을 지켜요' },
+  ranger:      { name: '숲 가죽 튜닉',     theme: '숲',     ink: '#3f8a55', soft: '#e4f3e8', icon: 'cloak',             desc: '숲의 이끼빛 가죽 튜닉 — 바람과 나뭇잎을 닮은 방어' },
+  paladin:     { name: '황금 성기사 판금', theme: '성광',   ink: '#b5851a', soft: '#fbf1d6', icon: 'golden_armor',      desc: '태양 문양 황금 판금 — 성광으로 감싸는 성스러운 방어' },
+  ninja:       { name: '그림자 닌자 복',   theme: '그림자', ink: '#414a63', soft: '#e5e8f1', icon: 'cloak',             desc: '어둠에 스며드는 닌자 복 — 잔상처럼 빠르게 지켜요' },
+  witch:       { name: '별빛 마녀 로브',   theme: '별빛',   ink: '#9a4fd0', soft: '#f4e8fb', icon: 'cloak',             desc: '별가루 자락이 흐르는 로브 — 저주를 비껴 내는 수호' },
+  blackknight: { name: '심연 흑철 판금',   theme: '심연',   ink: '#5b4b96', soft: '#ebe7f8', icon: 'chest_plate_armor', desc: '칠흑 흑철 판금 — 심연의 어둠이 감싸는 중갑' },
+  vampire:     { name: '핏빛 귀족 망토',   theme: '핏빛',   ink: '#a83244', soft: '#fae6e9', icon: 'cape',              desc: '핏빛 안감의 귀족 망토 — 어둠 속에서 우아하게 지켜요' },
+  druid:       { name: '대자연 잎새 로브', theme: '자연',   ink: '#4a8f52', soft: '#e7f3e6', icon: 'cloak',             desc: '이끼와 이파리가 얽힌 로브 — 숲이 감싸 주는 방어' },
+  cleric:      { name: '축복의 사제 예복', theme: '축복',   ink: '#b08a2e', soft: '#f9f0d8', icon: 'golden_armor',      desc: '성광 자수가 놓인 예복 — 축복으로 감싸는 방어' }
+};
+D.CLASS_ARMOR = CLASS_ARMOR;
+function armorInfo(cls){
+  const c = cls || (D.game && D.game.hero && D.game.hero.cls) || 'knight';
+  return CLASS_ARMOR[c] || CLASS_ARMOR.knight;
+}
 function armorCard(){
-  const st = W.equipState(); const on = st.armorOn;
-  return '<div class="eq-card r-common armor' + (on ? ' equipped' : '') + '" data-eq-card="armor">' +
-    '<span class="eq-thumb"><img class="chibi-eq-ic" src="assets/icons/chibi/128/leather_armor.png?v=149" alt="" draggable="false"></span>' +
-    '<div class="eq-info"><b>여행자 튜닉</b><span class="eq-rar r-common">기본 갑옷</span>' +
+  const st = W.equipState(); const on = st.armorOn; const ar = armorInfo(st.cls);
+  return '<div class="eq-card r-common armor' + (on ? ' equipped' : '') + '" data-eq-card="armor" data-armor-cls="' + esc(st.cls) + '">' +
+    '<span class="eq-thumb"><img class="chibi-eq-ic" src="assets/icons/chibi/128/' + ar.icon + '.png?v=150" alt="" draggable="false"></span>' +
+    '<div class="eq-info"><b>' + esc(ar.name) + '</b><span class="eq-rar r-common eq-armor-chip" data-armor-theme="' + esc(ar.theme) + '" style="color:' + ar.ink + ' !important; background:' + ar.soft + ' !important; border-color:' + ar.ink + ' !important;">' + esc(ar.theme) + '</span>' +
     '<small><span class="eq-delta">' + (on ? '방어 +6 · 체력 +20' : '해제됨 · 가벼운 기본 옷 차림') + '</span></small>' +
-    '<small>' + (on ? '몸을 지키는 가벼운 천 갑옷' : '갑옷을 벗고 가볍게 — 3D 모델도 기본 옷으로 바뀌어요') + '</small></div>' +
+    '<small>' + (on ? esc(ar.desc) : '갑옷을 벗고 가볍게 — 3D 모델도 기본 옷으로 바뀌어요') + '</small></div>' +
     '<button type="button" class="eq-act' + (on ? ' off' : '') + '" data-armor-toggle="1">' + (on ? '해제' : '착용') + '</button></div>';
 }
 function equipHtml(){
@@ -378,7 +400,7 @@ function equipHtml(){
     const eq = st.equip[e.slot] === e.id; const owned = st.owned(e.id); const lv = D.equipLv(e.id); const R = EQ_RARY[e.rarity] || EQ_RARY.common;
     /* v132: 슬롯·티어별 1:1 치비 아이콘 (D.equipIcon) — 보조 9클래스가 전부 round_shield 로 뜨던 오류 완치 */
     /* v134: 장비 아이콘 = 실제 손에 든 3D GLB 무기·보조 1:1 렌더 PNG (D.equipIconSrc) · v141: 60/60 전 슬롯 3D 아이콘(폴백 0) */
-    const thumb = (e.slot === 'weapon' || e.slot === 'shield') ? (D.equipIconSrc ? D.equipIconSrc(e.id) : ('assets/icons/chibi/128/' + D.equipIcon(e.id) + '.png?v=149')) : ('assets/icons/chibi/128/leather_armor.png?v=149');
+    const thumb = (e.slot === 'weapon' || e.slot === 'shield') ? (D.equipIconSrc ? D.equipIconSrc(e.id) : ('assets/icons/chibi/128/' + D.equipIcon(e.id) + '.png?v=150')) : ('assets/icons/chibi/128/' + armorInfo(cls).icon + '.png?v=150');
     const b = D.equipBonus(e.id);
     const deltas = [];
     if (b.atk) deltas.push('공격 +' + b.atk);
@@ -409,7 +431,7 @@ function equipHtml(){
     '</div>' +
     '<div class="eq-section"><h5>' + (UI.icon ? UI.icon('armor') : '') + '갑옷 <em>벗으면 가벼운 기본 옷 차림으로 바뀌어요</em></h5><div class="eq-grid">' + armorCard() + '</div></div>' +
     '<div class="eq-section"><h5>' + (UI.icon ? UI.icon('sword') : '') + '무기 <em>해제하면 기본 공격력의 40%로 싸워요</em></h5><div class="eq-grid">' + items.filter(e => e.slot === 'weapon').map(card).join('') + '</div></div>' +
-    '<div class="eq-section"><h5><img class="chibi-eq-ic eq-h-ic" src="assets/icons/chibi/128/royal_crown_helm.png?v=149" alt="" draggable="false">보조 장비 <em>방패·투구·부적으로 방어와 체력을 올려요</em></h5><div class="eq-grid">' + items.filter(e => e.slot === 'shield').map(card).join('') + '</div></div>' +
+    '<div class="eq-section"><h5><img class="chibi-eq-ic eq-h-ic" src="assets/icons/chibi/128/royal_crown_helm.png?v=150" alt="" draggable="false">보조 장비 <em>방패·투구·부적으로 방어와 체력을 올려요</em></h5><div class="eq-grid">' + items.filter(e => e.slot === 'shield').map(card).join('') + '</div></div>' +
     '<div class="eq-foot"><span class="eq-stat" style="flex:1;display:flex;justify-content:center;gap:6px;align-items:center">' + (UI.icon ? UI.icon('coin') : '') + '보유 코인 <b>' + (g.coins || 0) + '</b></span></div>';
 }
 /* v70(#52749): 가방 모달 안에서 바로 보이는 결과 토스트 — 전역 토스트(#toastLayer)는 모달 열림 시 숨김·#hud 스택 아래라 모달 안에 직접 띄운다 */
@@ -446,7 +468,7 @@ document.addEventListener('click', (e) => {
   const tg = t.closest('[data-eq-toggle]'); if (tg) {
     const id = tg.getAttribute('data-eq-toggle'); const st = W.equipState(); const e = D.EQUIPS_BY_ID[id];
     const b0 = Object.assign({}, st.stats);
-    if (e.slot === 'armor') { const on = !st.armorOn; const r = W.setArmorOn(on); if (r && r.ok) { const dd = eqDeltaText(b0, r.stats); UI.toast((on ? '여행자 튜닉 착용! 방어 ' + r.stats.def : '갑옷 해제 · 가벼운 기본 옷 차림 (방어 ' + r.stats.def + ')') + (dd ? ' · ' + dd : ''), 'good'); } UI.renderBag(); UI.refreshHud && UI.refreshHud(); return; }
+    if (e.slot === 'armor') { const on = !st.armorOn; const r = W.setArmorOn(on); if (r && r.ok) { const dd = eqDeltaText(b0, r.stats); UI.toast((on ? armorInfo(st.cls).name + ' 착용! 방어 ' + r.stats.def : '갑옷 해제 · 가벼운 기본 옷 차림 (방어 ' + r.stats.def + ')') + (dd ? ' · ' + dd : ''), 'good'); } UI.renderBag(); UI.refreshHud && UI.refreshHud(); return; }
     const wasOn = st.equip[e.slot] === id;
     const r = wasOn ? W.unequipItem(e.slot) : W.equipItem(id);
     if (r && r.ok) { const dd = eqDeltaText(b0, r.stats); UI.toast((wasOn ? (e.slot === 'weapon' ? e.ko + ' 해제 · 맨손 (ATK ' + r.stats.atk + ')' : e.ko + ' 해제 · 왼손 비움 (방어 ' + r.stats.def + ')') : e.ko + ' 장착! ATK ' + r.stats.atk) + (dd ? ' · ' + dd : ''), 'good'); } else if (r && r.reason === 'locked') UI.toast('먼저 구매해야 해요 (코인 ' + e.cost + ')', 'warn');
@@ -454,7 +476,7 @@ document.addEventListener('click', (e) => {
   }
   const arTg = t.closest('[data-armor-toggle]'); if (arTg) {
     const st = W.equipState(); const on = !st.armorOn; const b0 = Object.assign({}, st.stats); const r = W.setArmorOn(on);
-    if (r && r.ok) { const dd = eqDeltaText(b0, r.stats); UI.toast((on ? '여행자 튜닉 착용! 방어 ' + r.stats.def : '갑옷 해제 · 가벼운 기본 옷 차림 (방어 ' + r.stats.def + ')') + (dd ? ' · ' + dd : ''), 'good'); }
+    if (r && r.ok) { const dd = eqDeltaText(b0, r.stats); UI.toast((on ? armorInfo(st.cls).name + ' 착용! 방어 ' + r.stats.def : '갑옷 해제 · 가벼운 기본 옷 차림 (방어 ' + r.stats.def + ')') + (dd ? ' · ' + dd : ''), 'good'); }
     UI.renderBag(); UI.refreshHud && UI.refreshHud(); return;
   }
   const by = t.closest('[data-eq-buy]'); if (by) {
@@ -535,9 +557,10 @@ const _MOB_LINES_HIT = ['크악!', '아야!', '간다!', '덤벼!', '으르렁!'
 const _MOB_LINES_LOW = ['살려줘…!', '버틸 수가 없어…', '으악 도망쳐!'];
 const _MOB_LINES_DIE = ['크윽…', '으악…!', '꺄악…'];
 const _MOB_LINES_SPOT = ['누구냐!', '침입자다!', '여긴 못 들어와!'];
-UI.say = function(key, text, x, y, z, cam, dur){
+UI.say = function(key, text, x, y, z, cam, dur, alive){
   try {
     if (D.game.settings && D.game.settings.showBubbles === false) return false;
+    if (UI.worldBubblesBlocked && UI.worldBubblesBlocked()) return false; /* v150(#44069): 모달 열림 중 말풍선 금지 */
     UI._sayLast = UI._sayLast || {}; const now = performance.now(); const _dgMode = !!(D.app && D.app.mode === 'dungeon');
     if (UI._sayLast[key] && now - UI._sayLast[key] < (_dgMode ? 4200 : 11000)) return false;
     /* v10.5: 필드에서는 펫 말풍선 동시 1개만 (기존 3개 → 화면 밖 잘림 방지) */
@@ -545,7 +568,7 @@ UI.say = function(key, text, x, y, z, cam, dur){
     if (_fieldMode) { (UI._bubbles || []).forEach(b => { try { b.el.remove(); } catch (e) {} }); UI._bubbles.length = 0; }
     else if ((UI._bubbles || []).length >= (_dgMode ? 4 : 3)) return false;
     if (!cam || !UI.bubbleAt) return false;
-    UI._sayLast[key] = now; UI.bubbleAt(String(text).slice(0, 22), x, y, z, cam, dur || 1.8); return true;
+    UI._sayLast[key] = now; UI.bubbleAt(String(text).slice(0, 22), x, y, z, cam, dur || 1.8, alive); return true;
   } catch (e) { return false; }
 };
 W.say = UI.say;
@@ -570,7 +593,7 @@ setInterval(() => {
     // 2) 가까운 야생 펫 (놀이/간식)
     if (Fd.wild && Fd.wild.length && Math.random() < 0.6) {
       const w = Fd.wild.filter(q => q.pet && q.pet.group && q.pet.group.visible && Math.hypot(q.x - P.x, q.z - P.z) < 12)[0];
-      if (w) UI.say('pet:' + w.key, _PET_LINES[(Math.random() * _PET_LINES.length) | 0], w.x, 1.9, w.z, cam, 1.9);
+      if (w) UI.say('pet:' + w.key, _PET_LINES[(Math.random() * _PET_LINES.length) | 0], w.x, 1.9, w.z, cam, 1.9, function(){ return !!(w.pet && w.pet.group && w.pet.group.visible && w.pet.group.parent); });
     }
   } catch (e) {}
 }, 2200);

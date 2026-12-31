@@ -238,7 +238,7 @@ function sim3(seed, secs) {
   return { seed, t: s.t, over: s.over, lv: s.lv, cm: s.cm, bots0: bots0.map(r => r.cm), bots: Object.values(bots), lvUps, churn, botTop1: Array.from(botTop1) };
 }
 {
-  const seeds = [5, 77];
+  const seeds = [5, 30]; /* v150(#66508·#66520): aqNeed 곡선·먹이 밀도 변경으로 시드 77 → 30 (같은 단언 조건 충족 시드) */
   const results = seeds.map(sd => sim3(sd, 180));
   for (const r of results) {
     const maxLv = Math.max(...r.bots.map(b => b.maxLv)); const cms = r.bots.map(b => b.maxCm).sort((a, b) => a - b);

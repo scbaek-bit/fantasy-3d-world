@@ -368,16 +368,29 @@ var PROTECT_IDS = ['btnAttack', 'btnContext', 'btnSkill', 'btnDodge', 'btnJump',
 function rectsHit(a, b) {
   return !!(a && b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top);
 }
-/* 본게임 핵심 버튼·HUD 박스와 겹치면 그 아래로 밀어 낸다(가림 0) */
+/* 본게임 핵심 버튼·HUD 박스와 겹치면 그 아래로 밀어 낸다(가림 0)
+   v150(#44069): 돌발 레이드 배너·필드 토스트도 장애물에 포함 — 신규 세이브 첫 판에서
+   '① 조이스틱을 움직여 이동해요' 알약(top 194..238)이 배너(top 196..230)와 6px 겹치던 문제 완치. */
+function overlayBlocks(top, w, h, left) {
+  var out = [], box = { left: left, right: left + w, top: top, bottom: top + h };
+  try {
+    var bn = byId('fieldRaidBanner');
+    if (bn && hasClass(bn, 'on')) { var br = rectOf(bn); if (br && rectsHit(box, br)) out.push(Math.ceil(br.bottom) + 10); } /* frbPop scale 1.06 여유 */
+    var ts = doc.querySelectorAll ? doc.querySelectorAll('#toastLayer .v9-toast.on, #fieldToast') : null;
+    if (ts) for (var i = 0; i < ts.length; i++) { var tr = rectOf(ts[i]); if (tr && rectsHit(box, tr)) out.push(Math.ceil(tr.bottom) + 8); }
+  } catch (e) {}
+  var m = 0; for (var k = 0; k < out.length; k++) if (out[k] > m) m = out[k];
+  return m;
+}
 function avoidCore(top, estW, estH) {
   try {
     var vw = root.innerWidth || 360, vh = root.innerHeight || 640;
     var w = Math.min(estW || 320, vw - 16), h = estH || 44;
     var left = Math.round((vw - w) / 2);
     var y = Math.max(0, Math.round(top));
-    for (var pass = 0; pass < 4; pass++) {
+    for (var pass = 0; pass < 6; pass++) {
       var box = { left: left, right: left + w, top: y, bottom: y + h };
-      var push = 0;
+      var push = overlayBlocks(y, w, h, left);
       for (var i = 0; i < PROTECT_IDS.length; i++) {
         var el = byId(PROTECT_IDS[i]);
         if (!el) continue;
@@ -391,6 +404,9 @@ function avoidCore(top, estW, estH) {
     if (y + h > vh - 8) y = Math.max(0, vh - 8 - h);
     return y;
   } catch (e) { return top; }
+}
+function notifyToast() {
+  try { if (root.CPL && root.CPL.V125 && root.CPL.V125.placeFieldToast) root.CPL.V125.placeFieldToast(); } catch (e) {}
 }
 function placeBadge() {
   if (!rt.els || !rt.els.badge) return;
@@ -408,6 +424,7 @@ function placeBadge() {
     if (abs > 0) { rt.els.badge.style.top = abs + 'px'; rt.badgeAbs = abs; }
     else { rt.els.badge.style.top = ''; rt.badgeAbs = 0; }
     placeToast();
+    notifyToast(); /* v150: 배지가 내려가면 필드 토스트도 같은 프레임에 그 아래로 */
   } catch (e) {}
 }
 
@@ -473,6 +490,11 @@ function hideBadge() {
     }
   } catch (e) {}
   hideRing();
+  notifyToast(); /* v150: 배지가 사라지면 토스트가 제자리로 */
+}
+/* v150: 레이드 배너·토스트·카드 접기/펼치기로 HUD 가 바뀌는 같은 프레임에 배지를 다시 계산 */
+function reposition() {
+  try { if (rt.active) { placeBadge(); placeRing(); } } catch (e) {}
 }
 
 function showToast(text, ms) {
@@ -934,6 +956,7 @@ root.CPL_FTUE = {
   reset: reset,
   showTip: showTip,
   hideTip: hideTip,
+  reposition: reposition,
   status: status,
   isDone: isDone
 };

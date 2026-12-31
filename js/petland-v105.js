@@ -56,12 +56,12 @@ function buildQuickBar(){
   const el = document.createElement('div'); el.id = 'v105Quick'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', '전투 퀵슬롯');
   el.innerHTML =
     '<div class="v105-qlist" id="v105QList">' +
-      '<button type="button" class="v105-qslot" id="v105Qpotion" aria-label="회복 물약 즉시 사용 (HP +50)"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/potion.png?v=149" alt="" draggable="false"><b class="v105-qn" id="v105QpN">×5</b><span class="v105-ql">물약</span></button>' +
-      '<button type="button" class="v105-qslot" id="v105Qsnack" aria-label="펫 간식 주기"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/snack.png?v=149" alt="" draggable="false"><b class="v105-qn" id="v105QsN">×0</b><span class="v105-ql">간식</span></button>' +
-      '<button type="button" class="v105-qslot" id="v105Qmp" aria-label="마력 물약 즉시 사용 (MP +30)"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/mp_potion.png?v=149" alt="" draggable="false"><b class="v105-qn" id="v105QmN">×0</b><span class="v105-ql">마력</span><span class="v105-qbuff" id="v105QmBuff"></span></button>' +
+      '<button type="button" class="v105-qslot" id="v105Qpotion" aria-label="회복 물약 즉시 사용 (HP +50)"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/potion.png?v=150" alt="" draggable="false"><b class="v105-qn" id="v105QpN">×5</b><span class="v105-ql">물약</span></button>' +
+      '<button type="button" class="v105-qslot" id="v105Qsnack" aria-label="펫 간식 주기"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/snack.png?v=150" alt="" draggable="false"><b class="v105-qn" id="v105QsN">×0</b><span class="v105-ql">간식</span></button>' +
+      '<button type="button" class="v105-qslot" id="v105Qmp" aria-label="마력 물약 즉시 사용 (MP +30)"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/mp_potion.png?v=150" alt="" draggable="false"><b class="v105-qn" id="v105QmN">×0</b><span class="v105-ql">마력</span><span class="v105-qbuff" id="v105QmBuff"></span></button>' +
     '</div>' +
     '<button type="button" class="v105-qtoggle" id="v105QToggle" aria-label="전투 퀵슬롯 펼치기" aria-expanded="false" aria-controls="v105QList">' +
-      '<img src="assets/icons/chibi/128/potion.png?v=149" alt="" draggable="false">' +
+      '<img src="assets/icons/chibi/128/potion.png?v=150" alt="" draggable="false">' +
       '<svg class="v105-qchev" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 6 8 10.8 12.8 6"/></svg>' +
     '</button>';
   document.body.appendChild(el);
@@ -183,7 +183,7 @@ V.poolFor = function(cls){
   const cd = (D.HERO_CLASSES && D.HERO_CLASSES[cls]) || D.HERO_CLASSES.knight;
   const art = (D.COMBAT_ART && D.COMBAT_ART[cls]) || {};
   /* v134(#62395): 고유 스킬 아이콘 = 직업 스킬명·동작에서 유추 가능한 치비 아이콘 1:1 (D.SKILL_ICON, 칼 금지) */
-  const _sigIcon = (D.SKILL_ICON && D.SKILL_ICON[cls]) ? ('assets/icons/chibi/128/' + D.SKILL_ICON[cls] + '.png?v=149') : (art.skill || KIND_ICON.nova);
+  const _sigIcon = (D.SKILL_ICON && D.SKILL_ICON[cls]) ? ('assets/icons/chibi/128/' + D.SKILL_ICON[cls] + '.png?v=150') : (art.skill || KIND_ICON.nova);
   const list = [{ id: 'sig', kind: 'sig', ko: cd.skill, desc: cd.skillDesc || '클래스 고유 스킬', icon: _sigIcon, cd: 6.0 }];
   (SKILL_EXTRA[cls] || SKILL_EXTRA.knight).forEach(s => list.push({ id: s.id, kind: s.id, ko: s.ko, desc: s.desc, icon: KIND_ICON[s.id] || KIND_ICON.nova, cd: 6.0 }));
   return list;
@@ -348,9 +348,9 @@ const LOOT_DEF = {
   coin:      { icon: 'assets/icons/chibi/128/coin.png',                          rarity: 'common', col: 0xFFD23A, popCol: '#FFD43B', nm: '' },
   treat:     { icon: 'assets/icons/chibi/128/evo_candy.png',          rarity: 'rare',   col: 0x6FD3FF, popCol: '#8FE6FF', nm: '사탕' },
   potion:    { icon: 'assets/icons/chibi/128/potion.png',           rarity: 'rare',   col: 0x59E08A, popCol: '#7CE86A', nm: '물약' },
-  scroll:    { icon: 'assets/icons/chibi/128/upgrade_stone.png?v=149',      rarity: 'rare',   col: 0x8FD3FF, popCol: '#A8DEFF', nm: '주문서' },
+  scroll:    { icon: 'assets/icons/chibi/128/upgrade_stone.png?v=150',      rarity: 'rare',   col: 0x8FD3FF, popCol: '#A8DEFF', nm: '주문서' },
   charm:     { icon: 'assets/icons/chibi/128/amulet.png',            rarity: 'epic',   col: 0xC08CFF, popCol: '#D6B0FF', nm: '부적' },
-  goldcandy: { icon: 'assets/icons/chibi/128/gold_candy.png?v=149',     rarity: 'legend', col: 0xFFC83D, popCol: '#FFD43B', nm: '황금 사탕' },
+  goldcandy: { icon: 'assets/icons/chibi/128/gold_candy.png?v=150',     rarity: 'legend', col: 0xFFC83D, popCol: '#FFD43B', nm: '황금 사탕' },
   dinoegg:   { icon: 'assets/icons/chibi/128/egg.png',            rarity: 'legend', col: 0xFFC83D, popCol: '#FFD43B', nm: '공룡 알' }, /* v110: 설원 수호자 전설 황금 빛기둥 드랍 */
   gear:      { icon: 'assets/icons/chibi/128/longsword.png',              rarity: 'legend', col: 0xFFC83D, popCol: '#FFE27A', nm: '장비' }
 };
@@ -608,6 +608,7 @@ V.chatBubble = function(who, text, opt){
   opt = opt || {}; text = String(text == null ? '' : text).replace(/\s+/g, ' ').trim(); if (!text) return;
   try {
     if (D.app && D.app.mode !== 'field') return;            /* 3D 말풍선은 필드에서만 */
+    if (worldBlocked()) return;                              /* v150(#44069): 모달·시트·미니게임 위로 말풍선이 뚫고 나오지 않는다 */
     const layer = chatLayer(); const id = opt.id || 'me';
     for (let i = CHAT.bubbles.length - 1; i >= 0; i--) if (CHAT.bubbles[i].id === id) { try { CHAT.bubbles[i].el.remove(); } catch (e) {} CHAT.bubbles.splice(i, 1); }
     const el = document.createElement('div'); el.className = 'v105-chatb';
@@ -618,32 +619,60 @@ V.chatBubble = function(who, text, opt){
     try { if (W.fairyHide) W.fairyHide(); } catch (e) {} /* v106: 채팅 말풍선이 뜨면 ✦ 강아지가 기다려! 즉시 숨김 */
   } catch (e) {}
 };
+/* v150(#44069): 모달·시트·미니게임·드로어가 열려 있으면 월드 말풍선을 그리지 않는다(JS 안전망 — CSS :has 규칙과 이중) */
+function worldBlocked(){
+  try {
+    if (UI && UI.worldBubblesBlocked) return !!UI.worldBubblesBlocked();
+    return !!document.querySelector('#arcadePlay.show, .v9-modal.open, .v9-modal[aria-hidden="false"], .sheet.open, .modal.open, #arenaUI.show, #creatorScr.open, #hudMenu.open, #chatDrawer.open');
+  } catch (e) { return false; }
+}
 V.updateChatBubbles = function(dt){
   const list = CHAT.bubbles; if (!list.length) return;
   const Fd = W.field; const cam = Fd && Fd.cam; if (!cam) return;
-  const MP = W.multiplayer; const Wd = window.innerWidth, Hd = window.innerHeight;
+  const MP = W.multiplayer; const Wd = window.innerWidth || 390, Hd = window.innerHeight || 844;
   const v = V._v3 || (V._v3 = new THREE.Vector3());
-  const placed = []; /* v106: 프레임 내 배치된 말풍선 — 겹치면 Y 오프셋으로 분리 */
+  const blocked = worldBlocked();
+  const placed = []; /* v150: 프레임 내 배치된 말풍선 사각형 — AABB 로 겹침 0px²(간격 ≥ 6px) 분리 */
+  const hideB = function(b){ try { b.el.style.opacity = '0'; b.el.style.visibility = 'hidden'; } catch (e) {} };
   for (let i = list.length - 1; i >= 0; i--) {
     const b = list[i]; b.t += dt;
     if (b.t >= b.dur) { try { b.el.remove(); } catch (e) {} list.splice(i, 1); continue; }
+    if (blocked) { hideB(b); continue; }
     let x = b.x, z = b.z;
     if (b.trackMe && Fd && Fd.player) { x = Fd.player.x; z = Fd.player.z; }
-    else if (b.peerId && MP && MP.peers && MP.peers[b.peerId] && MP.peers[b.peerId].x != null) { x = MP.peers[b.peerId].x; z = MP.peers[b.peerId].z; }
-    if (x == null) { b.el.style.opacity = '0'; continue; }
-    v.set(x, b.y, z).project(cam);
-    let sx = (v.x * 0.5 + 0.5) * Wd, sy = (-v.y * 0.5 + 0.5) * Hd;
-    sx = clamp(sx, 86, Wd - 86); sy = clamp(sy, 74, Hd * 0.7);
-    /* v106: 말풍선 겹침 방지 — 캐릭터당 1개 유지 + 화면에서 겹치면 위로 48px 씩 오프셋 분리 */
-    for (let k = 0; k < placed.length; k++) {
-      const o = placed[k];
-      if (Math.abs(o.sx - sx) < 150 && Math.abs(o.sy - sy) < 46) { sy = o.sy - 48; if (sy < 26) sy = o.sy + 48; }
+    else if (b.peerId) {
+      const pe = MP && MP.peers && MP.peers[b.peerId];
+      if (!pe || pe.x == null) { hideB(b); continue; } /* 대상 이탈/제거 → 유령 말풍선 금지 */
+      x = pe.x; z = pe.z;
     }
-    placed.push({ sx: sx, sy: sy });
+    if (x == null) { hideB(b); continue; }
+    v.set(x, b.y, z).project(cam);
+    const rx = (v.x * 0.5 + 0.5) * Wd, ry = (-v.y * 0.5 + 0.5) * Hd;
+    /* v150: 카메라 뒤(z ≥ 1 또는 z ≤ -1) · 화면 밖(빈 공간) → 말풍선을 끄고 끌어오지 않는다 */
+    if (!(v.z < 1 && v.z > -1) || !isFinite(rx) || !isFinite(ry) || rx < 2 || rx > Wd - 2 || ry < 2 || ry > Hd - 2) { hideB(b); continue; }
+    let sx = clamp(rx, 86, Wd - 86), sy = clamp(ry, 74, Hd * 0.7);
+    const bw = (b.el.offsetWidth || 110), bh = (b.el.offsetHeight || 40);
+    const hw = bw / 2, hh = bh;
+    /* v150: 말풍선끼리 겹치지 않게 위로 밀기(부족하면 아래로) — 6px 간격, 자리 없으면 숨김 */
+    let ok = false;
+    for (let pass = 0; pass < 6 && !ok; pass++) {
+      let hit = null;
+      for (let k = 0; k < placed.length; k++) {
+        const o = placed[k];
+        if (sx + hw > o.left - 6 && sx - hw < o.right + 6 && sy > o.top - 6 && sy - hh < o.bottom + 6) { hit = o; break; }
+      }
+      if (!hit) { ok = true; break; }
+      sy = hit.top - 6;
+      if (sy - hh < 26) sy = hit.bottom + 6 + hh;
+      if (sy > Hd * 0.7 || sy - hh < 20) { ok = false; break; }
+    }
+    if (!ok) { hideB(b); continue; }
+    placed.push({ left: sx - hw, right: sx + hw, top: sy - hh, bottom: sy });
     const pop = 1 + 0.14 * Math.sin(Math.min(1, b.t / 0.2) * Math.PI);
     const out = b.t > b.dur - 0.5 ? (b.dur - b.t) / 0.5 : 1;
+    b.el.style.visibility = 'visible';
     b.el.style.transform = 'translate(-50%,-100%) translate(' + sx.toFixed(0) + 'px,' + sy.toFixed(0) + 'px) scale(' + (pop * out).toFixed(3) + ')';
-    b.el.style.opacity = (v.z < 1 ? Math.min(1, b.t / 0.12) * out : 0).toFixed(2);
+    b.el.style.opacity = (Math.min(1, b.t / 0.12) * out).toFixed(2);
   }
 };
 
@@ -652,25 +681,71 @@ function ensureFeed(){ let f = document.getElementById('v105MiniFeed'); if (!f) 
    기본 위치는 좌측 버튼(#codexChip 아래 = anchor.bottom + 8px).
    상단 카드(#hudTL .v9-tl-col)가 펼쳐져 내려와 있으면 그 아래(카드 bottom + 8px)로 내려서
    '알림 …님이 공용 방에 들어왔어요!' 가 펼친 카드 5행(광장 N · M/8명 ↔ 코인·간식) 위를 덮지 않게 한다 (겹침 0px²).
-   접힘(.chips-collapsed)일 때는 카드가 위에 있어 기존 위치 그대로. */
+   접힘(.chips-collapsed)일 때는 카드가 위에 있어 기존 위치 그대로.
+   v150(#44069·v149-live-return-from-aqua.png): 아쿠아에서 광장으로 돌아오는 순간(#hudTL 이 display:none 이던 프레임)에는
+   #codexChip/#chatBtn 사각형이 0×0 이라 anchor.bottom(0)+8 = 8px → 맨 위 좌측 모서리에 알림이 떠서 미니맵·칩을 덮었다.
+   → 0크기 anchor 는 버리고, 보이는 HUD(#hudTL/#hudTR) 아래로 폴백. 아무것도 못 재면 숨겨 두고 다시 배치한다.
+   → 그리고 #hudTL·#hudTR·#heroHud·토스트(#toastLayer .v9-toast/#fieldToast)·#fieldRaidBanner·FTUE 알약(#cplFtueBadge 등)과
+     교차하면 그 아래로 내려(min-gap 8px) 접힘/펼침 × 레이드 on/off × FTUE on/off 전 조합 겹침 0px². */
 V.feedPlace = function(box){
   try {
     box = box || document.getElementById('v105MiniFeed');
-    if (!box || !box.children || !box.children.length) return null;
+    if (!box || !box.children || !box.children.length) { V._feedPending = false; return null; }
     const btn = document.getElementById('chatBtn'); const cx = document.getElementById('codexChip');
-    const anchor = cx && cx.getBoundingClientRect().height > 0 ? cx.getBoundingClientRect() : (btn ? btn.getBoundingClientRect() : null);
-    if (!anchor) return null;
-    const left = 10; let top = Math.round(anchor.bottom + 8);
+    const rr = function(n){ try { return n && n.getBoundingClientRect ? n.getBoundingClientRect() : null; } catch (e) { return null; } };
+    const vis = function(r){ return !!(r && r.width > 1 && r.height > 1 && isFinite(r.top) && isFinite(r.bottom)); };
+    const cxr = rr(cx), btr = rr(btn);
+    const anchor = vis(cxr) ? cxr : (vis(btr) ? btr : null);
+    const left = 10;
+    const anchorTop = function(anchor){ let top = Math.round(anchor.bottom + 8); return top; };
+    let top = anchor ? anchorTop(anchor) : -1;
     const bc = document.body;
     const collapsed = !!(bc && bc.classList && bc.classList.contains('chips-collapsed'));
-    if (!collapsed) {
-      const card = document.querySelector('#hudTL .v9-tl-col');
-      const cr = card && card.getBoundingClientRect ? card.getBoundingClientRect() : null;
-      if (cr && cr.width > 1 && cr.height > 1 && cr.bottom + 8 > top) top = Math.ceil(cr.bottom) + 8;
+    const card = document.querySelector('#hudTL .v9-tl-col');
+    const cr = rr(card);
+    if (!collapsed && vis(cr) && cr.bottom + 8 > top) top = Math.ceil(cr.bottom) + 8;
+    const tl = document.getElementById('hudTL'), tr = document.getElementById('hudTR');
+    if (top < 0) {
+      /* anchor 를 못 잴 때(숨김·전환 프레임)는 보이는 상단 HUD 아래로 — 0+8=8px 맨 위 좌측 금지 */
+      let hb = 0;
+      [tl, tr].forEach(function(n){ const r = rr(n); if (vis(r)) hb = Math.max(hb, Math.round(r.bottom)); });
+      if (hb > 0) top = hb + 8;
     }
-    const hd = window.innerHeight || 844;
-    if (top > hd - 40) top = hd - 40;
+    if (top < 0) { box.style.left = '-999px'; V._feedPending = true; return null; }
+    const vw = window.innerWidth || 390, hd = window.innerHeight || 844;
+    const n = box.children.length || 1;
+    /* 말줄임 CSS 한 줄 = 12px×1.2 + 패딩 8 = 22.4 · gap 4 · 최대 폭 58vw */
+    const fw = Math.round(vw * 0.58);
+    const fh = Math.round(n * 22.4 + Math.max(0, n - 1) * 4);
+    const obs = [];
+    [tl, tr, document.getElementById('heroHud'), document.getElementById('fieldRaidBanner'), document.getElementById('fieldToast')].forEach(function(el){
+      if (!el) return;
+      if (el.id === 'fieldRaidBanner' && el.classList && !el.classList.contains('on')) return;
+      const r = rr(el); if (vis(r)) obs.push(r);
+    });
+    try {
+      const toasts = document.querySelectorAll('#toastLayer .v9-toast');
+      for (let i = 0; i < toasts.length; i++) { const r = rr(toasts[i]); if (vis(r) && !(toasts[i].classList && toasts[i].classList.contains('off'))) obs.push(r); }
+      const ftue = document.querySelectorAll('#cplFtueBadge.on, #cplFtueToast.on, #cplFtueTip.on');
+      for (let i = 0; i < ftue.length; i++) { const r = rr(ftue[i]); if (vis(r)) obs.push(r); }
+    } catch (e) {}
+    /* 겹치면 장애물 bottom + 8 로 내린다(최대 8회). 화면 밖으로 밀리면 이번엔 숨김 */
+    for (let pass = 0; pass < 8; pass++) {
+      const fb = { left: left, right: left + fw, top: top, bottom: top + fh };
+      let push = 0;
+      for (let i = 0; i < obs.length; i++) {
+        const o = obs[i];
+        if (fb.left < o.right + 8 && fb.right + 8 > o.left && fb.top < o.bottom + 8 && fb.bottom + 8 > o.top) {
+          const p = Math.round(o.bottom) + 8; if (p > push) push = p;
+        }
+      }
+      if (!push) break;
+      top = push;
+      if (top + fh > hd - 8) { top = -1; break; }
+    }
+    if (top < 0) { box.style.left = '-999px'; V._feedPending = true; return null; }
     box.style.left = left + 'px'; box.style.top = top + 'px';
+    V._feedPending = false;
     return { left: left, top: top };
   } catch (e) { return null; }
 };
@@ -708,6 +783,14 @@ try {
   }, true);
   window.addEventListener('resize', function () { try { V.feedPlace(); } catch (e2) {} });
   window.addEventListener('orientationchange', function () { setTimeout(function () { try { V.feedPlace(); } catch (e2) {} }, 160); });
+  /* v150: HUD 가 늦게 보이거나(미니게임 복귀) 배너·토스트·FTUE가 바뀌면 떠 있는 알림을 0.35s 안에 재배치 */
+  setInterval(function () {
+    try {
+      const f = document.getElementById('v105MiniFeed');
+      if (!f) return;
+      if (V._feedPending || (f.children && f.children.length)) V.feedPlace(f);
+    } catch (e2) {}
+  }, 350);
 } catch (e) {}
 
 /* 내가 보낸 채팅 — 즉시 에코 */

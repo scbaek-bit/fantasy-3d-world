@@ -10,9 +10,9 @@
       · <25fps 가 5초 연속 이어지는 '진짜 저사양'일 때만 단계적 하향: 1.0 → 0.90 → 0.85 (그 아래 없음)
       · ≥56fps 6초 연속 → 1단계 상향(등급 최대까지 복귀) · 실제 값이 바뀔 때만 renderer.setPixelRatio 호출
       · ★ v126 DPR 사다리 [0.85, 0.90, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5]
-        - v144 모바일 60fps 상한: high = 모바일 1.75 / 데스크톱 2.0 · mid = 1.5 (모바일·데스크톱 공통)
-        - high(수동 고정·고사양 자동): min(devicePixelRatio, 모바일 1.75 · 데스크톱 2.0) 즉시 적용 · 수동 고정 시 DRS 정지
-        - mid(수동·중급 자동): min(devicePixelRatio || 1.5, 1.5) — 모바일 필레이트·발열 억제
+        - v151(#66638) 모바일 화질 복구: high = 모바일 2.25 / 데스크톱 2.0 · mid = 1.75 (모바일·데스크톱 공통)
+        - high(수동 고정·고사양 자동): min(devicePixelRatio, 모바일 2.25 · 데스크톱 2.0) 즉시 적용 · 수동 고정 시 DRS 정지
+        - mid(수동·중급 자동): min(devicePixelRatio || 1.75, 1.75) — v151: 1.5→1.75 선명도 복구
         - low / ultra: 기존 1.0 하한 유지(프리셋은 1.0, 0.85 는 자동 DRS 의 <25fps 5초 비상 단계에서만)
         - v144 모바일 그림자 스로틀: shadowMap.autoUpdate=false + 10Hz needsUpdate(씬 전환·dirty 시 즉시) — 매 프레임 shadow pass 제거
       · W.setQuality('auto'|'low'|'mid'|'high'|'ultra', 별칭 'medium') 완전 호환
@@ -23,7 +23,7 @@
       · disposeObject(obj): geometry / material / 각종 map / ShaderMaterial uniforms / SkinnedMesh boneTexture 안전 재귀 해제
       · 힙 압박(performance.memory) 은 1.0 위에서만(1.25·1.5 → 1.0) 1단계 하향 — 선명 하한 아래로 내리지 않음 · 매 프레임 경로 할당 0(고정 Float64Array 링 버퍼)
    4) 진단: window.CPL_LOWSPEC.status() → { tier, dpr, minDpr, avgFps, shadowOn, particleScale, reason, ... }
-   통합(1줄): <script src="js/petland-lowspec.js?v=149"></script> 를 petland-world.js <script> 바로 다음에 추가 */
+   통합(1줄): <script src="js/petland-lowspec.js?v=150"></script> 를 petland-world.js <script> 바로 다음에 추가 */
 window.CPL = window.CPL || {};
 (function (D) {
 'use strict';
@@ -40,10 +40,10 @@ var W = D.W;
 var DPR_STEPS = [0.85, 0.90, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5];  /* DRS 사다리(오름차순 인덱스 0..7) */
 var CRISP_IDX = 2;                                             /* index 2 = DPR 1.0 — 실기기 선명 하한 */
 var DPR_MIN_CRISP = DPR_STEPS[CRISP_IDX];
-var DPR_MAX_HIGH_MOBILE = 1.75;                                /* v144: 모바일 '높음' 상한 — TBDR(Adreno/Mali) 필레이트·발열 절감 */
+var DPR_MAX_HIGH_MOBILE = 2.25;                                /* v151(#66638): 모바일 '높음' 상한 1.75→2.25 — 최신 갤럭시(QHD+ 2.625) 선명도 복구 */
 var DPR_MAX_HIGH_DESKTOP = 2.0;                                /* v144: 데스크톱 '높음' 상한 — 2.5 → 2.0 */
-var DPR_MAX_HIGH = DPR_MAX_HIGH_DESKTOP;                       /* v144: 현재 기기의 '높음' 상한 (syncDprCaps 가 모바일 1.75 / 데스크톱 2.0 로 갱신) */
-var DPR_MAX_MID = 1.5;                                         /* v144: '중간' 상한 — 1.75 → 1.5 (모바일 60fps 우선) */
+var DPR_MAX_HIGH = DPR_MAX_HIGH_DESKTOP;                       /* v144: 현재 기기의 '높음' 상한 (syncDprCaps 가 모바일 2.25 / 데스크톱 2.0 로 갱신) */
+var DPR_MAX_MID = 1.75;                                        /* v151(#66638): '중간' 상한 1.5→1.75 — 뿌옇던 모바일 화질 복구 */
 var TIER_BASE_IDX = { ultra: 2, low: 2, mid: 4, high: 6 };     /* v144: 등급별 시작 DPR — ultra·low 1.0 · mid 1.5 · high 데스크톱 2.0 (모바일 1.75 는 syncDprCaps) */
 var TIER_MAX_IDX  = { ultra: 2, low: 2, mid: 4, high: 6 };     /* v144: 등급별 상향 상한(초기값, syncDprCaps 가 기기별로 갱신) */
 /* v144: 모바일 그림자 스로틀 설정 — 매 프레임 shadow pass 를 막고 mobileMs 주기로만 갱신 */
@@ -256,11 +256,11 @@ function isMobileDevice() {
   if (S.hw && typeof S.hw.mobile === 'boolean') return S.hw.mobile;
   return !!(W && W.isMobile);
 }
-/* v144: 기기별 DPR 상한 표를 갱신 — 모바일 high 1.75(idx 5) · 데스크톱 high 2.0(idx 6) · mid 1.5(idx 4) */
+/* v151(#66638): 기기별 DPR 상한 표를 갱신 — 모바일 high 2.25(idx 7, 상한 2.25) · 데스크톱 high 2.0(idx 6) · mid 1.75(idx 5) */
 function syncDprCaps() {
   var mobile = isMobileDevice();
   DPR_MAX_HIGH = mobile ? DPR_MAX_HIGH_MOBILE : DPR_MAX_HIGH_DESKTOP;
-  DPR_MAX_MID = 1.5;
+  DPR_MAX_MID = 1.75;   /* v151: 1.5 → 1.75 */
   var hIdx = dprIdxOf(DPR_MAX_HIGH), mIdx = dprIdxOf(DPR_MAX_MID);
   TIER_BASE_IDX.high = hIdx; TIER_MAX_IDX.high = hIdx;
   TIER_BASE_IDX.mid = mIdx; TIER_MAX_IDX.mid = mIdx;
@@ -548,7 +548,11 @@ function applyViewBudget(scene, camera) {
 /* ================================================================== 4) 가드들 */
 function syncCaps() {
   try {
-    W.dprCap = DPR_STEPS[S.stepIdx];                 /* 아쿠아3D·서바이벌 등 다른 렌더러도 같은 상한 사용 */
+    /* v151(#66638): W.dprCap 도 등급 상한(모바일 high 2.25 · mid 1.75)으로 캡 — 아쿠아3D·서바이벌이 사다리 2.5 를 그대로 쓰지 않게 */
+    var dprCapNow = DPR_STEPS[S.stepIdx];
+    if (S.tier === 'high' && dprCapNow > DPR_MAX_HIGH) dprCapNow = DPR_MAX_HIGH;
+    else if (S.tier === 'mid' && dprCapNow > DPR_MAX_MID) dprCapNow = DPR_MAX_MID;
+    W.dprCap = dprCapNow;                 /* 아쿠아3D·서바이벌 등 다른 렌더러도 같은 상한 사용 */
     W.decoScale = TIER_DECO[S.tier] != null ? TIER_DECO[S.tier] : 1;
     W.fxScale = W.decoScale;
     /* v149: 저사양/비상/지속 저FPS → FX 풀·파티클 상한 50% (게임성·몹 수는 그대로) */
@@ -751,17 +755,25 @@ function disposeObject(obj, opts) {
 function status() {
   var preset = (W && W.QUALITY_PRESETS && W.QUALITY_PRESETS[S.tier]) || {};
   var r = (W && W.renderer) || {};
+  /* v151: 사다리 인덱스 값이 등급 상한(모바일 high 2.25)보다 크면 상한으로 보고 */
+  var stepD = DPR_STEPS[S.stepIdx];
+  if (S.tier === 'high' && stepD > DPR_MAX_HIGH) stepD = DPR_MAX_HIGH;
+  else if (S.tier === 'mid' && stepD > DPR_MAX_MID) stepD = DPR_MAX_MID;
+  var maxIdx = (TIER_MAX_IDX[S.tier] != null) ? TIER_MAX_IDX[S.tier] : S.stepIdx;
+  var maxD = DPR_STEPS[maxIdx];
+  if (S.tier === 'high' && maxD > DPR_MAX_HIGH) maxD = DPR_MAX_HIGH;
+  else if (S.tier === 'mid' && maxD > DPR_MAX_MID) maxD = DPR_MAX_MID;
   return {
     version: VERSION,
     ready: !!S.ready,
     tier: S.tier,
     mode: S.mode,
     dpr: Math.round(currentPr() * 1000) / 1000,
-    dprStep: DPR_STEPS[S.stepIdx],
+    dprStep: stepD,
     dprIndex: S.stepIdx,
     minDpr: DPR_MIN_CRISP,
     crispFloor: DPR_MIN_CRISP,
-    maxDpr: (TIER_MAX_IDX[S.tier] != null) ? DPR_STEPS[TIER_MAX_IDX[S.tier]] : DPR_STEPS[S.stepIdx],
+    maxDpr: maxD,
     dprMaxHigh: DPR_MAX_HIGH,
     dprMaxMid: DPR_MAX_MID,
     mobile: isMobileDevice(),

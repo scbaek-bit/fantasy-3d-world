@@ -965,10 +965,11 @@ W.buildFieldScene = function(){
   Fd.farClouds = addCloudLayer(sc, 10, 34, 68, 150, 7);
   /* v58: 풍경 소품(우물·천막·제재소·수레·상자) 자리 — 랜덤 수목·바위·풀이 겹치지 않게 먼저 예약 */
   Fd.v58Props = [[-15.8, 10.6, 2.4], [33.4, -20.2, 2.2], [38.2, -30.2, 5.0], [22.5, -21.0, 1.6], [36.3, -26.3, 1.6], [30.6, -18.8, 1.3]];
-  Fd.hemi = new THREE.HemisphereLight(0xd8ecff, 0x84b866, 0.30); sc.add(Fd.hemi);
+  /* v151(#66779): 전체 과노출 완치 — 주광 1.62→1.20 · 반구 바닥광 0x84b866→0x5e8a54(차분한 자연 녹색) */
+  Fd.hemi = new THREE.HemisphereLight(0xd8ecff, 0x5e8a54, 0.30); sc.add(Fd.hemi);
   Fd.amb = new THREE.AmbientLight(0xfff6e8, 0.02); sc.add(Fd.amb);
   /* v58(#43338 · #43340): 실시간 방향광 그림자 — 저녁 전 태양 고도 45°로 길고 선명한 그림자, 태양이 히어로를 따라다닌다 (좌우 ±20m · 2048) */
-  const sun = new THREE.DirectionalLight(0xfff4dc, 1.62); sun.position.set(-22, 26, 14); sun.castShadow = true; /* v81: 주광 +13% · v144(#64398): 주광·하늘광 대비 ↑ = 쨍한 색감 */
+  const sun = new THREE.DirectionalLight(0xfff4dc, 1.20); sun.position.set(-22, 26, 14); sun.castShadow = true; /* v81: 주광 +13% · v144(#64398): 주광·하늘광 대비 ↑ = 쨍한 색감 · v151(#66779): 1.62→1.20 과노출 제거(그림자·대비 복구) */
   sun.shadow.mapSize.set(W.shadowSize, W.shadowSize); const sc2 = 20; sun.shadow.camera.left = -sc2; sun.shadow.camera.right = sc2; sun.shadow.camera.top = sc2; sun.shadow.camera.bottom = -sc2; sun.shadow.camera.near = 1; sun.shadow.camera.far = 100; sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03;
   try { sun.shadow.autoUpdate = true; sun.shadow.needsUpdate = true; } catch (e) {}
   sc.add(sun); sc.add(sun.target); Fd.sun = sun;
@@ -1060,7 +1061,8 @@ W.buildFieldScene = function(){
 
   /* ---- 달빛 연못 v10.5: 움직이는 툰 워터 셰이더 + 자연석/자갈 테두리 + 수련 잎·연꽃 + 아늑한 난간·등불 나무 부두 ---- */
   const pd = Fd.POND;
-  const pondUni = { uTime: { value: 0 }, uNight: { value: 0 }, uDeep: { value: new THREE.Color(0x178fa0) }, uMid: { value: new THREE.Color(0x45cdbc) }, uShallow: { value: new THREE.Color(0xb2f2da) }, uFoam: { value: new THREE.Color(0xffffff) }, uGold: { value: new THREE.Color(0xffefb8) } };
+  /* v151(#66779): 우윳빛 물 복구 — 맑고 깊은 사파이어/에메랄드 (0x178fa0/0x45cdbc/0xb2f2da/0xffffff → 0x0b5c78/0x1594a8/0x48c2b8/0xdaf3ee) */
+  const pondUni = { uTime: { value: 0 }, uNight: { value: 0 }, uDeep: { value: new THREE.Color(0x0b5c78) }, uMid: { value: new THREE.Color(0x1594a8) }, uShallow: { value: new THREE.Color(0x48c2b8) }, uFoam: { value: new THREE.Color(0xdaf3ee) }, uGold: { value: new THREE.Color(0xffefb8) } };
   const pondMat = new THREE.ShaderMaterial({
     uniforms: pondUni, transparent: false, depthWrite: true, side: THREE.FrontSide,
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -1077,15 +1079,15 @@ W.buildFieldScene = function(){
       '  float w1 = sin(r * 25.0 - uTime * 1.65 + sin(ang * 5.0 + uTime * 0.55) * 0.9);',
       '  float w2 = sin(r * 15.0 - uTime * 1.05 + ang * 3.0 + sw * 0.4);',
       '  float band = smoothstep(0.66, 0.9, w1 * 0.55 + w2 * 0.45);',
-      '  col = mix(col, mix(uShallow, uFoam, 0.6), band * 0.44);',
+      '  col = mix(col, mix(uShallow, uFoam, 0.45), band * 0.38);', /* v151: 과백색 물결 완화 */
       '  float foamZone = smoothstep(0.845, 0.895, r) * (1.0 - smoothstep(0.972, 0.998, r));',
       '  float foamWave = sin(ang * 30.0 + uTime * 1.8 + sin(ang * 7.0 + uTime * 0.8) * 1.7);',
       '  float foam = foamZone * smoothstep(0.18, 0.5, foamWave + 0.28 * sin(ang * 11.0 - uTime * 2.4));',
-      '  col = mix(col, uFoam, clamp(foam, 0.0, 1.0) * 0.94);',
+      '  col = mix(col, uFoam, clamp(foam, 0.0, 1.0) * 0.78);', /* v151: 거품 과백색 0.94→0.78 */
       '  vec2 gp = floor(vUv * 44.0);',
       '  float sp = hash(gp + floor(uTime * 1.35 + hash(gp) * 3.0));',
       '  float tw = step(0.965, sp) * smoothstep(0.18, 0.82, noise(vUv * 15.0 + vec2(uTime * 0.32, -uTime * 0.2)));',
-      '  col = mix(col, uGold, tw * (0.55 + 0.45 * uNight));',
+      '  col = mix(col, uGold, tw * (0.62 + 0.42 * uNight));', /* v151: 수면 반짝임·대비 살리기 */
       '  col = mix(col, vec3(0.86, 0.94, 1.0), uNight * smoothstep(0.32, 0.48, r) * (1.0 - smoothstep(0.48, 0.66, r)) * 0.26);',
       '  col *= mix(1.0, 0.80, smoothstep(0.92, 1.0, r));',
       '  gl_FragColor = vec4(col, 1.0);',
@@ -2089,7 +2091,7 @@ W.updateField = function(dt, input){
   const TOD = Fd._tod || (Fd._tod = {
     sunDay: new THREE.Color(0xfff0cc), sunDusk: new THREE.Color(0xffa25e), sunNight: new THREE.Color(0x9db8ff),
     hemiSkyD: new THREE.Color(0xfff4e2), hemiSkyS: new THREE.Color(0xffc49a), hemiSkyN: new THREE.Color(0x5a70a8),
-    hemiGndD: new THREE.Color(0x86b86a), hemiGndS: new THREE.Color(0x6a5a4a), hemiGndN: new THREE.Color(0x2c3a44),
+    hemiGndD: new THREE.Color(0x5e8a54), hemiGndS: new THREE.Color(0x6a5a4a), hemiGndN: new THREE.Color(0x2c3a44), /* v151: 바닥 반사광 차분한 자연 녹색 */
     ambD: new THREE.Color(0xfff6e8), ambN: new THREE.Color(0x9ab0ff),
     skyTopD: new THREE.Color(0x2a86e0), skyMidD: new THREE.Color(0x7ec8ff), skyBotD: new THREE.Color(0xd8efff),
     skyTopK: new THREE.Color(0x0c1636), skyMidK: new THREE.Color(0x1e315f), skyBotK: new THREE.Color(0x283c62),
@@ -2099,7 +2101,7 @@ W.updateField = function(dt, input){
   /* v88: 태양/달이 시간에 따라 하늘을 가로지른다 (아침 동쪽 → 정오 남중 → 저녁 서쪽 → 밤 달빛) */
   const sa = (nt - 0.30) * Math.PI * 2; const sunOx = -22 * Math.cos(sa) + 14 * Math.sin(sa), sunOz = 22 * Math.sin(sa) + 14 * Math.cos(sa);
   const sunOy = lerp(26, 19, na) * (0.82 + 0.18 * Math.max(0, Math.cos(sa)));
-  Fd.sun.intensity = lerp(lerp(1.62, 1.22, duskAmt), 0.34, na);
+  Fd.sun.intensity = lerp(lerp(1.20, 0.92, duskAmt), 0.34, na); /* v151(#66779): 낮 1.62→1.20 · 일몰 1.22→0.92 과노출 제거 */
   Fd.sun.color.copy(TOD.sunDay).lerp(TOD.sunDusk, duskAmt * 0.9).lerp(TOD.sunNight, na);
   Fd.hemi.intensity = lerp(0.30, 0.21, na);
   Fd.hemi.color.copy(TOD.hemiSkyD).lerp(TOD.hemiSkyS, duskAmt * 0.8).lerp(TOD.hemiSkyN, na);
@@ -2849,20 +2851,20 @@ const C = W.cafe = {
 };
 
 /* v87(?v=87): 내 카페 상호작용 · 시각 활력 — 주문 대기 배지/말풍선 · 탭 서빙 · +코인 팝 & 가벼운 팡파르 */
-/* v133: 손님 주문 배지 12종도 카페 메뉴 보드와 같은 치비 PNG(?v=149) 1세트 */
+/* v133: 손님 주문 배지 12종도 카페 메뉴 보드와 같은 치비 PNG(?v=150) 1세트 */
 const CAFE_ORDERS = [
-  { ko: '라떼',      img: 'assets/icons/chibi/128/cafe_latte.png?v=149',      pay: 10 },
-  { ko: '케이크',    img: 'assets/icons/chibi/128/cafe_cake.png?v=149',       pay: 12 },
-  { ko: '와플',      img: 'assets/icons/chibi/128/cafe_waffle.png?v=149',     pay: 12 },
-  { ko: '파르페',    img: 'assets/icons/chibi/128/cafe_parfait.png?v=149',    pay: 14 },
-  { ko: '티',        img: 'assets/icons/chibi/128/cafe_tea.png?v=149',        pay: 10 },
-  { ko: '크루아상',  img: 'assets/icons/chibi/128/cafe_croissant.png?v=149',  pay: 11 },
-  { ko: '마키아또',  img: 'assets/icons/chibi/128/cafe_macchiato.png?v=149', pay: 13 },
-  { ko: '아이스크림', img: 'assets/icons/chibi/128/icecream_cone.png?v=149', pay: 11 },
-  { ko: '머핀',      img: 'assets/icons/chibi/128/cafe_muffin.png?v=149',    pay: 11 },
-  { ko: '버블티',    img: 'assets/icons/chibi/128/cafe_bubbletea.png?v=149',      pay: 13 },
-  { ko: '푸딩',      img: 'assets/icons/chibi/128/cafe_pudding.png?v=149',   pay: 12 },
-  { ko: '샌드위치',  img: 'assets/icons/chibi/128/cafe_sandwich.png?v=149',  pay: 14 }
+  { ko: '라떼',      img: 'assets/icons/chibi/128/cafe_latte.png?v=150',      pay: 10 },
+  { ko: '케이크',    img: 'assets/icons/chibi/128/cafe_cake.png?v=150',       pay: 12 },
+  { ko: '와플',      img: 'assets/icons/chibi/128/cafe_waffle.png?v=150',     pay: 12 },
+  { ko: '파르페',    img: 'assets/icons/chibi/128/cafe_parfait.png?v=150',    pay: 14 },
+  { ko: '티',        img: 'assets/icons/chibi/128/cafe_tea.png?v=150',        pay: 10 },
+  { ko: '크루아상',  img: 'assets/icons/chibi/128/cafe_croissant.png?v=150',  pay: 11 },
+  { ko: '마키아또',  img: 'assets/icons/chibi/128/cafe_macchiato.png?v=150', pay: 13 },
+  { ko: '아이스크림', img: 'assets/icons/chibi/128/icecream_cone.png?v=150', pay: 11 },
+  { ko: '머핀',      img: 'assets/icons/chibi/128/cafe_muffin.png?v=150',    pay: 11 },
+  { ko: '버블티',    img: 'assets/icons/chibi/128/cafe_bubbletea.png?v=150',      pay: 13 },
+  { ko: '푸딩',      img: 'assets/icons/chibi/128/cafe_pudding.png?v=150',   pay: 12 },
+  { ko: '샌드위치',  img: 'assets/icons/chibi/128/cafe_sandwich.png?v=150',  pay: 14 }
 ];
 let _cafeTipSndT = 0;
 const _cafeV3 = new THREE.Vector3();
@@ -3440,9 +3442,11 @@ W.buildArenaScene = function(){
   const snGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || W.ASSETS.vfx.circle_03, color: 0xffd45e, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); snGlow.scale.setScalar(1.9); snackG.add(snCore); snackG.add(snGlow); snackG.visible = false; sc.add(snackG); Ar.snackMesh = snackG;
   const padG = new THREE.Group();
   const padBase = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.3, 0.12, 24), new THREE.MeshStandardMaterial({ color: 0x63c7f5, roughness: 0.5, transparent: true, opacity: 0.75, emissive: 0x1b6fa8, emissiveIntensity: 0.4 })); padBase.position.y = 0.08; padG.add(padBase);
-  const padRing = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.08, 24, 1, 0, Math.PI * 1.5), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, side: THREE.DoubleSide })); padRing.rotation.x = -Math.PI / 2; padRing.position.y = 0.16; padG.add(padRing);
+  /* v150: 2D 평면 링 → 입체 3D Torus 아크(굵기 0.09m 관) — 3/4 원호 게이지 그대로 */
+  const padRing = new THREE.Mesh(new THREE.TorusGeometry(0.99, 0.09, 6, 24, Math.PI * 1.5), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, side: THREE.DoubleSide })); padRing.rotation.x = -Math.PI / 2; padRing.position.y = 0.16; padG.add(padRing);
   padG.visible = false; sc.add(padG); Ar.padMesh = padG; Ar.padRing = padRing;
-  const shockMesh = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.7, 36), new THREE.MeshBasicMaterial({ color: 0xff4a3a, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }));
+  /* v150: 낙하 충격 예고 — 2D 평면 링(1.1~1.7) → 입체 3D Torus 충격 고리(관 굵기 0.2m · 바깥 반지름 1.6m) */
+  const shockMesh = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.2, 8, 44), new THREE.MeshBasicMaterial({ color: 0xff4a3a, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }));
   shockMesh.rotation.x = -Math.PI / 2; shockMesh.position.y = 0.06; shockMesh.visible = false; sc.add(shockMesh); Ar.shockMesh = shockMesh;
 
   Ar.fx = W.createFX(sc);

@@ -134,11 +134,11 @@ console.log('\n[1] 성장 정체 해제 — Lv.30 상한 0 · 끝없는 성장 �
   let needMono = true, same = true;
   for (let lv = 1; lv <= 80; lv++) {
     if (lv >= 2 && !(dbg.need(lv) >= dbg.need(lv - 1))) needMono = false;
-    if (lv <= 15) { const k = lv - 1; if (dbg.need(lv) !== Math.round(320 + 130 * k + 5.0 * k * k)) same = false; }
+    if (lv <= 15) { const k = lv - 1; if (dbg.need(lv) !== Math.round(200 + 84 * k + 7.2 * k * k)) same = false; } /* v150(#66508): 초반 완화 */
     if (dbg.rivalNeed(lv) !== dbg.need(lv)) same = false;
   }
   ok('aqNeed 1~80레벨 단조 · 1~15 기존 곡선 유지 · aqRivalNeed == aqNeed', needMono && same, { n15: dbg.need(15), n30: dbg.need(30), n60: dbg.need(60) });
-  ok('aqNeed Lv.16+ 선형 (+185/레벨)', dbg.need(30) - dbg.need(29) === 185 && dbg.need(60) - dbg.need(59) === 185, { d29: dbg.need(30) - dbg.need(29) });
+  ok('aqNeed Lv.16+ 2차 곡선 — 래level 당 증가폭이 점점 커진다(많이 커질수록 천천히)', (dbg.need(16) - dbg.need(15)) > 0 && (dbg.need(30) - dbg.need(29)) > (dbg.need(16) - dbg.need(15)) && (dbg.need(60) - dbg.need(59)) > (dbg.need(30) - dbg.need(29)) && dbg.need(30) === Math.round(2700 + 320 * 15 + 16 * 15 * 15), { d15: dbg.need(16) - dbg.need(15), d29: dbg.need(30) - dbg.need(29), d59: dbg.need(60) - dbg.need(59) });
   ok('레벨 상한(30) 제거 — 소스에 lv < 30 루프 0', !/G\.lv < 30/.test(S106) && !/r\.lv < 30/.test(S106) && /G\.lv < 999/.test(S106) && /r\.lv < 999/.test(S106));
   /* 실제 게임: XP 폭탄 → Lv.30 초과 · cm 계속 성장 */
   dbg.grantXp(400000);

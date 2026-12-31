@@ -162,11 +162,15 @@ function patternGrid() { const g = []; for (let r = 0; r < 8; r++) for (let c = 
     ok(/\.m3-chain-3 #m3Board \{ border-radius: 16px !important; animation: m3BoardGlow3V144/.test(css144), '3-combo: board honey glow animation (m3BoardGlow3V144)');
     ok(/\.m3-chain-4 #m3Board \{ border-radius: 16px !important; animation: m3BoardGlow4V144/.test(css144), '4-combo+: board orange glow animation (m3BoardGlow4V144)');
     ok(/@keyframes m3BoardGlow3V144[\s\S]*?box-shadow: 0 0 0 3px rgba\(245,158,11/.test(css144) && /@keyframes m3BoardGlow4V144[\s\S]*?box-shadow: 0 0 0 4px rgba\(255,107,61/.test(css144), 'board glow keyframes pulse box-shadow (no layout shift)');
-    /* ③ 하트 · 십자 · 3중 파동 */
+    /* ③ 하트 · 십자 · (v151) 3중 파동 = 메가 버스트 */
     ok(/\.m3-heart \{ position: absolute !important;[\s\S]*?animation: m3HeartFlyV144/.test(css144) && /@keyframes m3HeartFlyV144/.test(css144), 'heart particle CSS (.m3-heart + m3HeartFlyV144)');
     ok(/\.m3-cross \{ position: absolute !important;[\s\S]*?--cc, #5FD0FF/.test(css144), 'cross wave base CSS uses --cc color');
     ok(/\.m3-cross\.h \{ animation: m3CrossWaveHV144/.test(css144) && /\.m3-cross\.v \{[^}]*animation: m3CrossWaveVV144/.test(css144), 'cross wave h/v animations');
-    ok(/\.m3-shock\.ring3 \{ border-width: 3px !important; animation: m3Shock3V144/.test(css144) && /@keyframes m3Shock3V144/.test(css144), '3rd shock ring (.m3-shock.ring3 + m3Shock3V144)');
+    /* v151(#66704): 확대 라인원(.m3-shock.ring3) 제거 → 메가 버스트 CSS로 교체 */
+    const css151 = dbg.css151 || '';
+    ok(typeof css151 === 'string' && css151.length > 500 && !!doc.getElementById('v151Match3Style') && doc.documentElement.classList.contains('v151m3'), 'v151 style injected (style#v151Match3Style + html.v151m3)');
+    ok(/\.m3-core \{[\s\S]*?m3CoreFlashV151/.test(css151) && /\.m3-xflare i \{[\s\S]*?m3XFlareV151/.test(css151) && /\.m3-confetti \{[\s\S]*?m3ConfettiFlyV151/.test(css151) && /\.m3-diamond \{[\s\S]*?m3DiamondSpinV151/.test(css151) && /m3TileBounceV151/.test(css151), 'v151 VFX CSS: 섬광 코어·십자 빛살·컨페티·다이아·타일 바운스');
+    ok(!/\.m3-shock/.test(css144) && !/\.m3-shock/.test(css151) && !/ring2|ring3|ripple/.test(css151), 'v151: 라인원(.m3-shock·ring·ripple) CSS 규칙 0');
     /* ④ 이동 5회 이하 빨강 알약 + 펄스 */
     ok(/#v59Hud\[data-game="match3"\] \.v59-center b\.low \{[^}]*background: #C2413B !important;[\s\S]*?animation: m3MovesPulseV144/.test(css144), 'v59 이동 N pill turns red (#C2413B) with pulse when low');
     ok(/\.v59-center b\.low \{[^}]*margin-bottom: 7px !important;/.test(css144) && /\.v59-center b\.low \{[^}]*box-shadow: 0 2px 0 4px #C2413B, 0 2px 0 6px #FFF8EC/.test(css144), 'low pill shadow offset down (+2px) & margin-bottom 7px keeps STAGE subtitle clear');
@@ -228,12 +232,12 @@ function patternGrid() { const g = []; for (let r = 0; r < 8; r++) for (let c = 
     ok(cross[0].style.getPropertyValue('--cc') === '#5FD0FF', 'cross wave carries --cc color');
     ok(h.W.match3State().crossWaves === cw0 + 1, 'crossWaves counter +1');
 
-    /* B5. 3중 폭발 파동 */
-    const r30 = h.W.match3State().ring3Waves;
-    d.fxRing3(27, '#FFE033', 3.2);
-    const r3 = h.doc.querySelector('.m3-shock.ring3');
-    ok(r3 !== null, 'fxRing3 spawns .m3-shock.ring3');
-    ok(h.W.match3State().ring3Waves === r30 + 1, 'ring3Waves counter +1');
+    /* B5. (v151) 3중 폭발 파동 → 메가 버스트 — 확대 라인원 0, 섬광 코어·십자 빛살·컨페티·다이아로 대체 */
+    const r30 = h.W.match3State().megaBursts;
+    d.fxMegaBurst(27, '#FFE033', 3.2);
+    ok(h.doc.querySelector('.m3-xflare') !== null && h.doc.querySelector('.m3-core') !== null && h.doc.querySelector('.m3-confetti') !== null && h.doc.querySelector('.m3-diamond') !== null, 'fxMegaBurst spawns .m3-core / .m3-xflare / .m3-confetti / .m3-diamond');
+    ok(h.doc.querySelectorAll('.m3-shock').length === 0, 'no flat ring (.m3-shock) spawned by fxMegaBurst');
+    ok(h.W.match3State().megaBursts === r30 + 1, 'megaBursts counter +1');
 
     /* B6. 로켓 발동 — 십자 파동 + 히트스톱(<=40ms) */
     {
@@ -256,7 +260,7 @@ function patternGrid() { const g = []; for (let r = 0; r < 8; r++) for (let c = 
       await dd.resolve(new Set([27]));
       const st = hh.W.match3State();
       ok(st.cleared - b.cleared >= 13, 'bomb clears 3x3 + spikes (>=13) :: ' + (st.cleared - b.cleared));
-      ok(st.ring3Waves - b.ring3Waves >= 1, 'bomb activation fires 3rd explosion wave (fxRing3)');
+      ok(st.megaBursts - b.megaBursts >= 1, 'bomb activation fires mega burst (fxMegaBurst) — no ring');
       ok(st.lastHitstop <= 40 && st.lastHitstop >= 24, 'bomb activation hitstop capped at 40ms :: ' + st.lastHitstop);
     }
     /* B8. 4줄 매치 → 로켓 '생성' 순간에도 십자 파동 + 짧은 히트스톱 (v144: 생성 포함) */
@@ -292,7 +296,7 @@ function patternGrid() { const g = []; for (let r = 0; r < 8; r++) for (let c = 
       const st = hh.W.match3State();
       ok(st.specialsMade - b.specialsMade >= 1, '2x2 square creates a special (propeller)');
       ok(st.grid.some(c => c && c.sp === 'prop'), 'propeller special tile exists on board after 2x2 match');
-      ok(st.ring3Waves - b.ring3Waves >= 1, 'propeller creation fires explosion wave (fxRing3)');
+      ok(st.megaBursts - b.megaBursts >= 1, 'propeller creation fires mega burst (fxMegaBurst) — no ring');
     }
     /* B10. 남은 이동 5회 이하 — 빨강 알약 클래스 */
     {
@@ -315,7 +319,7 @@ function patternGrid() { const g = []; for (let r = 0; r < 8; r++) for (let c = 
     ok(/fxHearts\(_ca, M3\.chain >= 4 \? '#FF5C7A' : '#FF7A8C'/.test(m3src) && /setComboGlow\(M3\.chain\)/.test(m3src), 'resolveCascades fires hearts/stars + setComboGlow on chain>=2');
     ok(/Math\.min\(40, 14 \+ M3\.chain \* 4 \+ \(specialsAct\.length \? 10 : 0\) \+ \(creates\.length \? 8 : 0\)\)/.test(m3src), 'hitstop formula includes creates & caps at 40ms');
     ok(/if \(specialsAct\.length \|\| creates\.length \|\| M3\.chain >= 3\)/.test(m3src), 'hitstop condition includes creates');
-    ok(/fxCrossWave\(i, '#5FD0FF'\)/.test(m3src) && /fxRing3\(i, '#FFE033', 3\.8\)/.test(m3src), 'special activation branches call cross wave / 3rd ring');
+    ok(/fxCrossWave\(i, '#5FD0FF'\)/.test(m3src) && /fxMegaBurst\(i, '#FFE033', 3\.8\)/.test(m3src), 'special activation branches call cross wave / mega burst (v151)');
     ok(/setComboGlow\(0\)/.test(m3src), 'resolveCascades clears combo glow after chain ends');
   }
 
@@ -448,7 +452,8 @@ function patternGrid() { const g = []; for (let r = 0; r < 8; r++) for (let c = 
       const hl2 = helpers(inst); const g2 = G();
       const countFree = {}; g2.tiles.filter(t => !t.gone && t.free).forEach(t => countFree[t.type] = (countFree[t.type] || 0) + 1);
       const xs = Object.keys(countFree).map(Number).filter(k => countFree[k] >= 3);
-      const x = xs[0], y = Object.keys(countFree).map(Number).find(k => k !== x);
+      /* v151: 오밀조밀 반칸 겹침 레이아웃에서는 자유 타일이 최상층 중심으로 몰린다 — [x,y,x,y,x] 트레이를 만들려면 y 도 최소 2장 자유여야 한다 */
+      const x = xs[0], y = Object.keys(countFree).map(Number).find(k => k !== x && countFree[k] >= 2);
       if (x !== undefined && y !== undefined) {
         hl2.tapPred(t => t.type === x); hl2.tapPred(t => t.type === y); hl2.tapPred(t => t.type === x); hl2.tapPred(t => t.type === y); hl2.tapPred(t => t.type === x);
         T.tkItem('wand');

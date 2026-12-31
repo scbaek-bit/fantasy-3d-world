@@ -5,8 +5,8 @@
      B. 정적 게이트 — 상시 렌더러 preserveDrawingBuffer:true 0 · v144 스로틀 상수 · 모바일 PCFShadowMap · shadow mapSize 상한
         · v96-fx 오버레이 DPR 상한 · SAVE_KEY/SAVE_VERSION 불변 · 무접촉 파일 존재
      C. petland-lowspec 실동작 (Node vm, 가짜 렌더러):
-        모바일 high DPR 1.75 상한 · mid 1.5 상한 · 데스크톱 high 2.0·mid 1.5 · low/ultra 1.0 + 그림자 OFF 유지
-        DRS 자동 하향(<25fps 5초) → 1.75→1.5 · 자동 상향(≥56fps 6초) → 1.75 복귀 (기존 로직 보존)
+        [v151 #66638 갱신] 모바일 high DPR 2.25 상한 · mid 1.75 상한 · 데스크톱 high 2.0·mid 1.75 · low/ultra 1.0 + 그림자 OFF 유지
+        DRS 자동 하향(<25fps 5초) → 2.25→2.0 · 자동 상향(≥56fps 6초) → 2.25 복귀 (기존 로직 보존)
         모바일 그림자 스로틀 — 첫 프레임/씬 전환 즉시, 이후 100ms 주기(60fps 6프레임 중 1회), 데스크톱은 autoUpdate 유지
      D. petland-v96-fx 오버레이 캔버스 DPR — 모바일 1.5(585×1266) · 데스크톱 2.0 · 리사이즈 후에도 상한 유지
 */
@@ -66,7 +66,7 @@ section('=== [B] 정적 게이트 — preserveDrawingBuffer · 모바일 그림�
   ok('game.js: 모바일 shadow mapSize 2048 → 1024 상한', SRC.game.indexOf("const ms = (q === 'low' || MOBILE_GFX) ? 1024 : 2048;") >= 0);
   const qp = SRC.world.match(/W\.QUALITY_PRESETS = \{([\s\S]*?)\};/);
   ok('QUALITY_PRESETS 존재 · high shadowSize 1024 이하', !!qp && /high:\s*\{\s*dpr:\s*1\.5,\s*shadow:\s*true,\s*shadowSize:\s*1024/.test(qp[1]));
-  ok('lowspec: v144 모바일 DPR 상수 (1.75 / 2.0 / 1.5)', SRC.lowspec.indexOf('var DPR_MAX_HIGH_MOBILE = 1.75;') >= 0 && SRC.lowspec.indexOf('var DPR_MAX_HIGH_DESKTOP = 2.0;') >= 0 && SRC.lowspec.indexOf('var DPR_MAX_MID = 1.5;') >= 0);
+  ok('lowspec: v151 모바일 DPR 상수 (2.25 / 2.0 / 1.75) — #66638 화질 복구', SRC.lowspec.indexOf('var DPR_MAX_HIGH_MOBILE = 2.25;') >= 0 && SRC.lowspec.indexOf('var DPR_MAX_HIGH_DESKTOP = 2.0;') >= 0 && SRC.lowspec.indexOf('var DPR_MAX_MID = 1.75;') >= 0);
   ok('lowspec: DPR 사다리 8단계 보존 [0.85 … 2.5]', SRC.lowspec.indexOf('var DPR_STEPS = [0.85, 0.90, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5];') >= 0);
   ok('lowspec: 그림자 스로틀 상수 (100ms) · shadowThrottle 배선', SRC.lowspec.indexOf('var SHADOW_THROTTLE = { enabled: true, mobileMs: 100 };') >= 0 && SRC.lowspec.indexOf('shadowThrottle(r, scene, now);') >= 0);
   ok('v96-fx: 모바일 오버레이 DPR 상한 1.5 상수 · Math.min(overlayDprCap(), devicePixelRatio)', SRC.fx.indexOf('const DPR_CAP_MOBILE = 1.5, DPR_CAP_DESKTOP = 2;') >= 0 && SRC.fx.indexOf('dpr = Math.min(overlayDprCap(), window.devicePixelRatio || 1);') >= 0);
@@ -142,13 +142,13 @@ section('=== [C] petland-lowspec — 모바일/데스크톱 DPR 상한 · DRS �
   ok('모바일: lowspec 로드·ready', !!mob.API && mob.API.ready === true, mob.API && mob.API.version);
   const st = mob.API.status();
   ok('모바일 high 자동 감지 (Adreno 730·8코어·8GB)', st.tier === 'high' && st.mobile === true, { tier: st.tier, reason: st.reason });
-  ok('모바일 high DPR 1.75 상한 (raw 2.625 → 1.75)', st.dpr === 1.75 && st.maxDpr === 1.75 && mob.renderer.getPixelRatio() === 1.75 && st.dprMaxHigh === 1.75, { dpr: st.dpr, maxDpr: st.maxDpr, pr: mob.renderer.getPixelRatio() });
+  ok('모바일 high DPR 2.25 상한 (raw 2.625 → 2.25 · v151 #66638)', st.dpr === 2.25 && st.maxDpr === 2.25 && mob.renderer.getPixelRatio() === 2.25 && st.dprMaxHigh === 2.25, { dpr: st.dpr, maxDpr: st.maxDpr, pr: mob.renderer.getPixelRatio() });
   ok('모바일 high: 그림자 ON 유지 · PCFShadowMap(타입 1) 유지', st.shadowOn === true && mob.sm.type === 1);
 
   /* ---- 모바일 mid ---- */
   const mres = mob.W.setQuality('mid');
   const stMid = mob.API.status();
-  ok('모바일 mid DPR 1.5 상한 (,,medium 별칭 동일)', mres.tier === 'mid' && stMid.dpr === 1.5 && stMid.maxDpr === 1.5 && stMid.dprMaxMid === 1.5, { dpr: stMid.dpr, maxDpr: stMid.maxDpr });
+  ok('모바일 mid DPR 1.75 상한 (,,medium 별칭 동일 · v151 #66638)', mres.tier === 'mid' && stMid.dpr === 1.75 && stMid.maxDpr === 1.75 && stMid.dprMaxMid === 1.75, { dpr: stMid.dpr, maxDpr: stMid.maxDpr });
   ok('모바일 mid: shadowSize 512 · DRS 정지(수동 고정)', mob.W.shadowSize === 512 && stMid.drsActive === false && stMid.shadowOn === true);
   const mres2 = mob.W.setQuality('medium');
   ok('medium 별칭 → mid (호환 유지)', mres2.tier === 'mid' && mres2.mode === 'mid');
@@ -168,22 +168,22 @@ section('=== [C] petland-lowspec — 모바일/데스크톱 DPR 상한 · DRS �
   const stD = dsk.API.status();
   ok('데스크톱 high: DPR 2.0 상한 (2.5 → 2.0, raw 3)', stD.tier === 'high' && stD.dpr === 2.0 && stD.maxDpr === 2.0 && stD.dprMaxHigh === 2.0 && dsk.renderer.getPixelRatio() === 2.0, { dpr: stD.dpr, maxDpr: stD.maxDpr });
   dsk.W.setQuality('mid');
-  ok('데스크톱 mid: DPR 1.5 상한', dsk.API.status().dpr === 1.5 && dsk.renderer.getPixelRatio() === 1.5);
+  ok('데스크톱 mid: DPR 1.75 상한 (v151 #66638)', dsk.API.status().dpr === 1.75 && dsk.renderer.getPixelRatio() === 1.75);
   dsk.W.setQuality('high');
   ok('데스크톱 high 복귀: DPR 2.0', dsk.renderer.getPixelRatio() === 2.0);
 
   /* ---- DRS 보존: 자동 하향 → 자동 상향 ---- */
   const drs = makeLowspecEnv({ mobile: true, dpr: 2.625 });
   drs.W.setQuality('auto');
-  ok('DRS auto 시작: 1.75 · drsActive', drs.API.status().dpr === 1.75 && drs.API.status().drsActive === true);
+  ok('DRS auto 시작: 2.25 · drsActive (v151 #66638)', drs.API.status().dpr === 2.25 && drs.API.status().drsActive === true);
   drs.frames(Math.round(4500 / 50), 50);           /* 20fps × 4.5초 — 아직 5초 미만 → 하향 없음 */
-  ok('DRS: <25fps 4.5초만으로는 하향 없음 (1.75 유지)', drs.renderer.getPixelRatio() === 1.75 && drs.API.status().drsChanges === 0, drs.API.status().lastDrsReason);
+  ok('DRS: <25fps 4.5초만으로는 하향 없음 (2.25 유지)', drs.renderer.getPixelRatio() === 2.25 && drs.API.status().drsChanges === 0, drs.API.status().lastDrsReason);
   drs.frames(Math.round(2000 / 50), 50);           /* 누적 6.5초 <25fps → 1단계 하향 */
   const stDown = drs.API.status();
-  ok('DRS: <25fps 5초 연속 → 1.75→1.5 1단계 하향', drs.renderer.getPixelRatio() === 1.5 && stDown.drsChanges === 1 && stDown.dpr === 1.5, { pr: drs.renderer.getPixelRatio(), drsChanges: stDown.drsChanges, why: stDown.lastDrsReason });
+  ok('DRS: <25fps 5초 연속 → 2.25→2.0 1단계 하향', drs.renderer.getPixelRatio() === 2.0 && stDown.drsChanges === 1 && stDown.dpr === 2.0, { pr: drs.renderer.getPixelRatio(), drsChanges: stDown.drsChanges, why: stDown.lastDrsReason });
   drs.frames(Math.round(9000 / 17), 17);           /* 60fps 9초 — ≥56fps 6초 + 쿨다운 4초 → 1단계 상향 */
   const stUp = drs.API.status();
-  ok('DRS: ≥56fps 6초 지속 → 1.75 복귀 (상한 = 모바일 1.75)', drs.renderer.getPixelRatio() === 1.75 && stUp.drsChanges === 2 && stUp.maxDpr === 1.75, { pr: drs.renderer.getPixelRatio(), drsChanges: stUp.drsChanges, why: stUp.lastDrsReason });
+  ok('DRS: ≥56fps 6초 지속 → 2.25 복귀 (상한 = 모바일 2.25)', drs.renderer.getPixelRatio() === 2.25 && stUp.drsChanges === 2 && stUp.maxDpr === 2.25, { pr: drs.renderer.getPixelRatio(), drsChanges: stUp.drsChanges, why: stUp.lastDrsReason });
 
   /* ---- 그림자 스로틀 (모바일) ---- */
   const sh = makeLowspecEnv({ mobile: true, dpr: 2.625 });

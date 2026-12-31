@@ -213,7 +213,7 @@ function stubBoard(h) {
     const css = h.debug.css135 || '';
     ok(!!h.doc.getElementById('v135Match3Style'), 'V135 매치-3 스타일 주입(v135Match3Style)', !!h.doc.getElementById('v135Match3Style'));
     ok(/\.m3-sprinkle\s*\{/.test(css) && /@keyframes m3SprinkleFlyV135/.test(css) && /m3-goal-fly/.test(css) && /@keyframes m3GoalHitV135/.test(css) && /m3ComboAuraV135/.test(css), 'CSS: 스프링클·미션 비행·목표 톡·콤보 아우라 키프레임');
-    ok(/data-chain="6"/.test(css) && /\.m3-shock\.ring2/.test(css), 'CSS: 콤보 체인 6 강조 · 2겹 충격파 링');
+    ok(/data-chain="6"/.test(css) && /\.m3-confetti/.test(h.debug.css151 || ''), 'CSS: 콤보 체인 6 강조 · (v151) 설탕 컨페티 CSS');
     ok(!/#000000|#18181b|#181c28|#8b5cf6|#c026d3/.test(css), 'CSS 금지 색(검정·네온보라) 0');
   }
   /* C2. 캔디 폭발 파티클 + 링 2겹 + 스프링클 */
@@ -228,7 +228,8 @@ function stubBoard(h) {
     let multicol = new Set(); for (const s of spr) multicol.add(s.style.getPropertyValue('--sc'));
     ok(multicol.size >= 2 && spr[0].style.getPropertyValue('--dx') !== '' && spr[0].style.getPropertyValue('--rot') !== '', '스프링클 색상 2종+ · 회전/포물선 변수(--dx·--rot)', [...multicol]);
     ok(doc.querySelectorAll('.m3-star').length > 0, '별 파티클(.m3-star) 생성');
-    ok(doc.querySelectorAll('.m3-shock').length >= 2 && doc.querySelectorAll('.m3-shock.ring2').length === 1, '충격파 링 2겹(기본 + .ring2)', { all: doc.querySelectorAll('.m3-shock').length, ring2: doc.querySelectorAll('.m3-shock.ring2').length });
+    ok(doc.querySelectorAll('.m3-core').length >= 1 && doc.querySelectorAll('.m3-xflare').length >= 1 && doc.querySelectorAll('.m3-confetti').length > 0 && doc.querySelectorAll('.m3-diamond').length > 0, 'v151 캔디 폭발: 섬광 코어·십자 빛살·설탕 컨페티·다이아 생성', { core: doc.querySelectorAll('.m3-core').length, xf: doc.querySelectorAll('.m3-xflare').length, conf: doc.querySelectorAll('.m3-confetti').length });
+    ok(doc.querySelectorAll('.m3-shock').length === 0, '평면 라인원(.m3-shock) 0개', doc.querySelectorAll('.m3-shock').length);
     /* 가벼운 power(<0.7) 는 부하 제한 모드 */
     const before = doc.querySelectorAll('.m3-star').length;
     h.debug.fxCandyPop(20, '#45c9ff', { power: 0.55 });
@@ -281,7 +282,7 @@ function stubBoard(h) {
     g[27] = { t: 1, sp: 'bomb' }; d.setGrid(g);
     const p = d.resolve(new Set([27]));
     await new Promise(r2 => setTimeout(r2, 30));
-    ok(h.doc.querySelectorAll('.m3-sprinkle').length > 0 && h.doc.querySelectorAll('.m3-shock.ring2').length > 0, '폭탄 발동 중 스프링클 + 2겹 충격파 링 등장');
+    ok(h.doc.querySelectorAll('.m3-sprinkle').length > 0 && h.doc.querySelectorAll('.m3-confetti').length > 0 && h.doc.querySelectorAll('.m3-xflare').length > 0 && h.doc.querySelectorAll('.m3-shock').length === 0, '폭탄 발동 중 스프링클 + 컨페티 + 십자 빛살 등장 (라인원 0)');
     ok(!!h.doc.querySelector('.m3-flash'), '폭탄 발동 컬러 섬광(.m3-flash) 등장');
     await p;
   }

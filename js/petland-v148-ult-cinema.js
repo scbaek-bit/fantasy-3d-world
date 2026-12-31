@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 ?v=149 — 병렬 2: 특수기술(ULT) 3단계 시네마틱 연출 + 상단 HP/MP 바 정렬 보조
+/* 🐾 큐브 펫 랜드 ?v=150 — 병렬 2: 특수기술(ULT) 3단계 시네마틱 연출 + 상단 HP/MP 바 정렬 보조
    ────────────────────────────────────────────────────────────────────────────────
    승철님 실기기 피드백(#65734): "특수기술 너무 빨리 끝나고 무슨 행동도 없이 십자가 나오고 땡 —
    다른 게임 참고좀 해서 멋지게 나오게해"
@@ -234,7 +234,13 @@ window.CPL = window.CPL || {};
     if (rec.applyMotion) rec.applyMotion(h, clip, 0.26);
     try { h._atkT = Math.max(h._atkT || 0, TL.total - TL.windupMotionAt + 0.04); } catch (e) {}
     sfx('whoosh', 1, rec.weaponKey || '');
-    if (rec.burst) rec.burst(rec.Fd, rec.x, 0.14, rec.z, { color: 0xfff2c4, count: 8, speed: 1.6, up: 1.4, size: 0.24, life: 0.32, tex: 'smoke_03' });
+    if (rec.burst) {
+      rec.burst(rec.Fd, rec.x, 0.14, rec.z, { color: 0xfff2c4, count: 8, speed: 1.6, up: 1.4, size: 0.24, life: 0.32, tex: 'smoke_03' });
+      /* v151(#66734): 전조 차징 — 이펙트 팩 스파크·소용돌이·마법진을 모아 바친다 */
+      rec.burst(rec.Fd, rec.x, 0.9, rec.z, { color: 0xfff2c4, count: 8, speed: 1.9, up: 1.2, size: 0.3, life: 0.4, tex: 'spark_04' });
+      rec.burst(rec.Fd, rec.x, 1.3, rec.z, { color: rec.color, count: 5, speed: 1.4, up: 0.8, size: 0.42, life: 0.5, tex: 'twirl_01' });
+      rec.burst(rec.Fd, rec.x, 1.6, rec.z, { color: 0xfff4c2, count: 4, speed: 0.9, up: 0.6, size: 0.52, life: 0.45, tex: 'magic_02' });
+    }
   }
 
   function impact(rec) {
@@ -245,7 +251,7 @@ window.CPL = window.CPL || {};
     rec.trauma = 1;                                        /* trauma² 쉐이크 시작점 */
     Fd.hitstop = Math.max(Fd.hitstop || 0, TL.hitstop);    /* 0.08s 히트스탑 */
     Fd.flashI = Math.max(Fd.flashI || 0, 0.5);
-    Fd.kick = Math.max(Fd.kick || 0, 0.85);
+    Fd.kick = Math.max(Fd.kick || 0, 1.15);                             /* v151: 카메라 펀치 강화 */
     Fd.heroSquash = Math.max(Fd.heroSquash || 0, 0.9); Fd.heroSquashDir = -1;
     if (rec.applyMotion) rec.applyMotion(h, def.motion || '1H_Melee_Attack_Chop', 0.18);
     try { h._atkT = Math.max(h._atkT || 0, TL.total - TL.impactAt + 0.04); } catch (e) {}
@@ -261,6 +267,8 @@ window.CPL = window.CPL || {};
     if (V && scene) {
       /* 12직업 True-3D — 3겹 볼륨 빛기둥 · 입체 십자 · 24fps 낙뢰 · 아크 리본 · 사면체 파편 (0.78s: 폭발 0.15s + 여운에 서서히 페이드아웃) */
       try { if (typeof V.ultimate === 'function') V.ultimate(scene, { cls: rec.cls, x: x, z: z, facing: facing, color: rec.color, ko: rec.ko || '', life: 0.78 }); } catch (e) {}
+      /* v151(#66734): 바닥 마법 균열·섬광(V143VFX) — ULT 이펙트 팩 총동원 (다른 모듈 미탑재 시 skip) */
+      try { var V3 = D.V143VFX; if (V3 && typeof V3.impact === 'function') { V3.impact(scene, 'crack', x, z, { color: rec.accent, r: rec.heroKnight ? 3.4 : 2.9, pal: rec.pal, life: 1.0, debris: 10 }); if (rec.heroKnight) V3.impact(scene, 'lightning', x + fwdx * 1.2, z + fwdz * 1.2, { color: 0xfff4c2, pal: rec.pal, top: 7.5 }); } } catch (e) {}
       /* 3D 아크 리본 충격파 (평면 링 0) */
       try { if (typeof V.shockwave === 'function') V.shockwave(scene, x, z, { color: rec.accent, r0: 0.45, r1: rec.heroKnight ? 4.4 : 3.8, life: 0.46, y: 0.5 }); } catch (e) {}
       try { if (typeof V.createSparkBurst === 'function') { V.createSparkBurst({ x: x, y: 1.0, z: z, scene: scene }, rec.accent, 22); V.createSparkBurst({ x: x + fwdx * 1.1, y: 1.5, z: z + fwdz * 1.1, scene: scene }, 0xfff4c2, 14); } } catch (e) {}
@@ -289,7 +297,13 @@ window.CPL = window.CPL || {};
     if (rec.burst) {
       rec.burst(Fd, x, 1.0, z, { color: rec.color, count: 34, speed: 5.0, up: 3.0, size: 0.36, life: 0.7, tex: 'star_01' });
       rec.burst(Fd, x + fwdx * 1.4, 1.1, z + fwdz * 1.4, { color: 0xfff2c4, count: 22, speed: 4.4, up: 2.6, size: 0.32, life: 0.6, tex: 'star_06' });
+      /* v151(#66734): 이펙트 팩 총동원 — 플레어 섬광·마법진 룬·스파크·별가루 추가층 */
+      rec.burst(Fd, x, 0.5, z, { color: 0xfff4c2, count: 12, speed: 3.2, up: 1.4, size: 0.5, life: 0.6, tex: 'flare_01' });
+      rec.burst(Fd, x, 2.2, z, { color: rec.accent, count: 8, speed: 1.2, up: 3.4, size: 0.42, life: 0.7, tex: 'magic_01' });
+      rec.burst(Fd, x, 3.0, z, { color: 0xffe9a8, count: 10, speed: 2.4, up: 2.0, size: 0.3, life: 0.65, tex: 'spark_01' });
     }
+    /* v151: 임팩트 뒤 후속 카메라 펀치(0.10s) — 다층 펀치감 */
+    if (rec.later) rec.later(0.10, function () { try { Fd.kick = Math.max(Fd.kick || 0, 0.65); } catch (e) {} });
     /* 묵직한 타격 사운드 */
     sfx('hit', true, 3, 'flesh', 3);
     sfx('thud');
@@ -297,12 +311,13 @@ window.CPL = window.CPL || {};
     setOverlayClass('v148-recovery', false);
     /* 불티가 서서히 흩어지는 여운 3파 (0.62 / 0.78 / 0.92s) */
     if (rec.burst && rec.later) {
+      var emberFx = ['star_08', 'star_05', 'magic_02', 'trace_01'];
       var ember = function (k) {
         return function () {
-          try { rec.burst(rec.Fd, x + (k - 1) * 0.7, 1.0 + k * 0.45, z + (k % 2 ? 0.3 : -0.3), { color: 0xffe9a8, count: 10, speed: 1.5, up: 2.6, size: 0.26, life: 0.55, tex: 'star_08' }); } catch (e) {}
+          try { rec.burst(rec.Fd, x + (k - 1) * 0.7, 1.0 + k * 0.45, z + (k % 2 ? 0.3 : -0.3), { color: 0xffe9a8, count: 10, speed: 1.5, up: 2.6, size: 0.26, life: 0.55, tex: emberFx[k % emberFx.length] }); } catch (e) {}
         };
       };
-      rec.later(0.62, ember(0)); rec.later(0.78, ember(1)); rec.later(0.92, ember(2));
+      rec.later(0.62, ember(0)); rec.later(0.70, ember(3)); rec.later(0.78, ember(1)); rec.later(0.92, ember(2));
     }
   }
 
@@ -431,9 +446,17 @@ window.CPL = window.CPL || {};
     if (h && h.group) {
       var p = U.poseAt(rec.t, rec.jumpH, rec.reduced);
       try {
+        var g = h.group;
+        /* v151(#66734): 프레임 누적 방지 — 월드 루프가 매 프레임 그룹을 리셋하지 않는 경로에서도 poseAt 이 절대 포즈가 되도록
+           직전에 내가 얹은 값이 그대로 남아 있으면 기준값으로 되돌린 뒤 다시 얹는다(정상 월드 루프에서는 매 프레임 리셋되므로 no-op) */
+        if (rec._posePrev && g.position.y === rec._posePrev.y && g.scale.x === rec._posePrev.sx && g.scale.y === rec._posePrev.sy && g.scale.z === rec._posePrev.sz && g.rotation.x === rec._posePrev.rx) {
+          g.position.y = rec._poseBase.y; g.scale.x = rec._poseBase.sx; g.scale.y = rec._poseBase.sy; g.scale.z = rec._poseBase.sz; g.rotation.x = rec._poseBase.rx;
+        }
+        rec._poseBase = { y: g.position.y, sx: g.scale.x, sy: g.scale.y, sz: g.scale.z, rx: g.rotation.x };
         h.group.position.y += p.lift;
         h.group.scale.x *= p.sx; h.group.scale.y *= p.sy; h.group.scale.z *= p.sx;
         h.group.rotation.x += p.lean;
+        rec._posePrev = { y: g.position.y, sx: g.scale.x, sy: g.scale.y, sz: g.scale.z, rx: g.rotation.x };
         if (h.group.visible === false) h.group.visible = true;   /* 무적 깜빡임으로 영웅이 사라지지 않게 */
       } catch (e) {}
     }

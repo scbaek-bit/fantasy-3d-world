@@ -1,4 +1,4 @@
-/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=149 — HUD 아이콘 매칭 · 오락실 허브 스크롤 보정
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=150 — HUD 아이콘 매칭 · 오락실 허브 스크롤 보정
    1) #btnSkill — 실제 장착 스킬(V105.equipped)의 아이콘을 그대로 반영 (나무 방패/엉뚱한 아이콘 0)
    2) 결투장 — 공격=펫 발바닥(paw), 기술=현재 펫 속성 기술(불꽃·물결·나뭇잎·번개·바위), 돌진=javelin, 회피=armored_boots
    3) 오락실 허브 — 카드를 펼쳤을 때 설명·천장 문구가 잘리지 않게 스크롤을 맞춘다 (상단 sticky 행은 유지) */
@@ -7,7 +7,7 @@ window.CPL = window.CPL || {};
   'use strict';
   var D = window.CPL.D || {};
   var BASE = 'assets/icons/chibi/128/';
-  var V = '?v=149';
+  var V = '?v=150';
   function url(id) { return 'url("' + BASE + id + '.png' + V + '")'; }
   function src(id) { return BASE + id + '.png' + V; }
 
@@ -145,6 +145,12 @@ window.CPL = window.CPL || {};
         /* .on.spawn 팝(frbPop: scale 1→1.06)로 아래쪽이 ~1px 더 내려온다 — 10px 여유로 실간격 ≥ 8px */
         var bBot = Math.max(rb.bottom, (parseFloat(getComputedStyle(bn).top) || 0) + (bn.offsetHeight || 0));
         if (bBot > 1 && bBot + 10 > top) top = Math.round(bBot) + 10;
+      }
+      /* v150(#44069): FTUE 알약(#cplFtueBadge.on)이 배너 아래 자리에 있으면 토스트는 그 아래로 — 배지·토스트·배너 3단 비겹침 */
+      var fb = document.getElementById('cplFtueBadge');
+      if (fb && fb.classList && fb.classList.contains('on')) {
+        var fr = fb.getBoundingClientRect();
+        if (fr && fr.width > 1 && fr.height > 1 && top < fr.bottom + 8 && top + 44 > fr.top - 8) top = Math.round(fr.bottom) + 8;
       }
       var val = top + 'px';
       if (val === lastToastTop) return;

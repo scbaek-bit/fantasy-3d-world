@@ -30,7 +30,7 @@ window.CPL = window.CPL || {};
   if (D.AquaTraits && D.AquaTraits.__v144) return;
 
   var CSS_ID = 'aquaTraitsCss';
-  var CSS_HREF = 'style-v144-aqua-traits.css?v=149';
+  var CSS_HREF = 'style-v144-aqua-traits.css?v=150';
   var CHIBI_BASE = 'assets/icons/chibi/128/';
   var FISH_BASE = 'assets/artpack/survival-aqua/';
   var BADGE_MS = 2200;
@@ -193,13 +193,13 @@ window.CPL = window.CPL || {};
     var sp = speciesObj(); var s = sp && sp[spId];
     return (s && s.img) || 'fish-clownfish';
   }
-  function fish3dSrc(spId) { return FISH_BASE + spImgOf(spId) + '.webp?v=149'; }
+  function fish3dSrc(spId) { return FISH_BASE + spImgOf(spId) + '.webp?v=150'; }
   /* 3D 물고기 렌더 썸네일 — v106 thumbHtml 은 일부 종을 2D 치비로 덮으므로 카드에서는 전부 webp 렌더로 통일 */
   function thumbHtml3d(spId, variant) {
     var vv = api().aquaVariants || {}; var sp = (vv.species || {})[spId] || {}; var defs = vv.defs || {}; var vd = defs[variant] || defs.common || {};
     var fx = []; if (sp.fx) fx.push(sp.fx); if (vd.thumbFx) fx.push(vd.thumbFx);
     var st = []; if (fx.length) st.push('filter:' + fx.join(' '));
-    return '<img class="aq-th3d" src="' + esc(FISH_BASE + (sp.img || 'fish-clownfish') + '.webp?v=149') + '" alt="" draggable="false"' + (st.length ? ' style="' + st.join(';') + '"' : '') + '>';
+    return '<img class="aq-th3d" src="' + esc(FISH_BASE + (sp.img || 'fish-clownfish') + '.webp?v=150') + '" alt="" draggable="false"' + (st.length ? ' style="' + st.join(';') + '"' : '') + '>';
   }
   function pickHtml(sel) {
     var V = api(); var vv = V.aquaVariants, pk = V.aquaFishPick, vu = V.aquaUi;
@@ -237,10 +237,28 @@ window.CPL = window.CPL || {};
         '</button>';
     }
     var goKo = (typeof vv.label === 'function' ? vv.label(eq) : '흰동가리');
+    /* v150(#66451 · 44075): "처음 선택에 왜 한마리만 선택돼 내가 가지고 있는거 선택 가능해야지" —
+       보유 물고기는 전부 탭 선택 가능(위 cards)하고, 미보유 물고기는 카드 아래쪽에 잠금(흐림 · 🔒 알까기/도감 해금)으로 보여
+       왜 적은지 · 어떻게 더 얻는지 바로 알 수 있게 한다. (v144 테스트의 보유 카드 수 계약을 깨지 않도록 잠금 카드는 별도 클래스) */
+    var ownedSet = {}; for (var oi = 0; oi < own.length; oi++) ownedSet[own[oi]] = 1;
+    var lockedCards = '', lockedN = 0;
+    var spKeys = Object.keys(vv.species || {});
+    for (var li = 0; li < spKeys.length && lockedN < 6; li++) {
+      var lk = spKeys[li] + '_common'; if (ownedSet[lk]) continue;
+      var lsp = vv.species[spKeys[li]]; if (!lsp) continue;
+      var lgr = (grades[lsp.grade] || {}).ko || '알까기';
+      lockedCards += '<button type="button" class="aqpk-card locked" data-aqpk-lock="' + esc(lk) + '" disabled aria-disabled="true">' +
+        '<span class="aqpk-top">' +
+          '<span class="aqpk-lth"><img class="aqpk-limg" src="' + esc(fish3dSrc(spKeys[li])) + '" alt="" draggable="false"></span>' +
+          '<span class="aqpk-tx"><b>' + esc(lsp.ko) + '</b><span class="aqpk-ld">🔒 알까기/도감 해금</span></span>' +
+        '</span></button>';
+      lockedN++;
+    }
+    var lockedBlock = lockedCards ? ('<div class="aqpk-lockh">🔒 아직 없는 물고기 — 알 까기 · 도감에서 해금 (' + own.length + '/' + total + ' 보유)</div>' + lockedCards) : '';
     return '<div class="aqpk-card-w aqpk-v144" role="dialog" aria-label="출전 물고기 선택">' +
       '<div class="aqpk-head"><b>어떤 물고기로 출발할까요?</b><span>내 물고기 ' + own.length + '/' + total + '</span></div>' +
-      '<p class="aqpk-tip">탭해서 고르고 출발! — 고른 물고기만의 <b>고유 특성</b>이 적용되고, 아주 작은 <b>치어</b>로 시작해 쑥쑥 자라요.</p>' +
-      '<div class="aqpk-grid" id="aqpkGrid">' + cards + '</div>' +
+      '<p class="aqpk-tip">탭해서 고르고 출발! — 고른 물고기만의 <b>고유 특성</b>이 적용되고, 아주 작은 <b>치어</b>로 시작해 쑥쑥 자라요. 보유 물고기는 모두 선택할 수 있고, <b>🔒 잠긴 물고기</b>는 알 까기·도감으로 해금해요.</p>' +
+      '<div class="aqpk-grid" id="aqpkGrid">' + cards + lockedBlock + '</div>' +
       '<button type="button" class="aqpk-go" id="aqpkGo">시작하기! · ' + esc(goKo) + '</button>' +
       '</div>';
   }

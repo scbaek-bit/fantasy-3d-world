@@ -284,7 +284,8 @@ function runTimeline(ts, ov){
   }, TL.START0));
   timers.push(setTimeout(function(){
     if (!playing || !btn) return;
-    btn.classList.add('pp-pulse');
+    /* v151(#66767·#66770): pp-pulse 제거 — 타이틀 버튼 차분 고정 */
+    btn.classList.remove('pp-pulse');
   }, TL.PULSE_AT));
 
   /* 5.40 종료 → 타이틀 완성 상태로 크로스페이드 */
@@ -341,7 +342,8 @@ function stopWatchers(){
 }
 function pulseAfterIdle(){
   const btn = $('btnStart');
-  if (btn && !reduced()) btn.classList.add('pp-pulse');
+  /* v151(#66767·#66770): pp-pulse 제거 — 계속 커졌다 작아지던 타이틀 버튼 애니메이션 폐지 */
+  if (btn) btn.classList.remove('pp-pulse');
 }
 function markIdle(){
   const rp = $('titleReplay'); if (rp) rp.hidden = false;
@@ -357,7 +359,7 @@ function finish(){
   ts.classList.remove('pp-on', 'pp-start', 'pp-low');
   ts.classList.add('pp-brand-in');
   setTimeout(function(){ ts.classList.remove('pp-brand-in'); }, 420);
-  if (btn) { btn.classList.remove('pp-pulse'); if (lastMode !== 'reduce') btn.classList.add('pp-pulse'); }
+  if (btn) btn.classList.remove('pp-pulse'); /* v151: pp-pulse 폐지 */
   if (ov) {
     ov.classList.add('pp-out');
     setTimeout(function(){

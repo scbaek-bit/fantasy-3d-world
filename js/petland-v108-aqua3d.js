@@ -1374,6 +1374,8 @@ function frame(dt){
   const H = (viewH * Math.cos(CAM_PITCH)) / (2 * Math.tan(fovRad / 2));   /* z=0 평면까지의 거리 */
   const camYOff = Math.min(H * Math.sin(CAM_PITCH), 5.4);                /* 카메라가 수면(SURF_Y) 위로 올라가지 않게 캡 */
   let cx = (G.camX - AWW / 2) * S; let cy = (AWH / 2 - G.camY) * S;
+  /* v150(#66552): 카메라 좌표 NaN/Infinity 방어 — 물고기·카메라가 화면 밖으로 튀지 않게 */
+  if (!isFinite(cx) || !isFinite(cy)) { cx = 0; cy = (TANK_TOP + TANK_BOT) / 2; try { G.camX = AWW / 2; G.camY = AWH / 2 - cy / S; } catch (eC) {} }
   {
     /* v116(#58484·#58546): 하단 여유 FLOOR_LOOK — 카메라 중심이 수조 바닥 아래로 viewH×0.16 더 내려가 해저 모래가 화면 하단에 보인다 (v106 aqCamLimits 와 1:1) */
     const half = viewH / 2; const loY = TANK_BOT + half - viewH * FLOOR_LOOK, hiY = TANK_TOP - half;
@@ -1418,7 +1420,7 @@ function frame(dt){
     /* v89: FRENZY 황금 수조 빛 DOM 오버레이 (screen 합성) */
     try {
       if (!A3.fzGlowEl || !A3.fzGlowEl.parentNode) { const st0 = A3.canvas && A3.canvas.parentNode; if (st0) { const el0 = document.createElement('div'); el0.className = 'a3-fz-glow'; el0.setAttribute('aria-hidden', 'true'); st0.appendChild(el0); A3.fzGlowEl = el0; } }
-      if (A3.fzGlowEl) A3.fzGlowEl.style.opacity = (Math.max(0, Math.min(1, fz)) * 0.16).toFixed(3); /* v91: 화면 전체 노랑 → 은은한 가장자리 틴트(≤0.16) */
+      if (A3.fzGlowEl) { const _fzOp = (Math.max(0, Math.min(1, fz)) * 0.16).toFixed(3); if (A3._fzOp !== _fzOp) { A3._fzOp = _fzOp; A3.fzGlowEl.style.opacity = _fzOp; } } /* v91: 화면 전체 노랑 → 은은한 가장자리 틴트(≤0.16) · v150: 값이 바뀔 때만 DOM 쓰기 */
     } catch (e3) {}
     const bm = A3.biome;
     if (bm) {
@@ -1460,11 +1462,13 @@ function frame(dt){
   /* --- 환경 애니메이션 (① 툰 명암 수조) --- */
   if (A3.rayMat) A3.rayMat.opacity = (0.032 + 0.014 * Math.sin(t * 0.9) + 0.006 * Math.sin(t * 2.7)) + 0.018 * (A3.fzAmt || 0); /* v80: 햇빛 기둥 미세 변조 · v91 FRENZY 광선 절제 */
   /* v80(§16): 수면 갓레이/코스틱 반짝임 — 수면 부근 트윙클 스프라이트 */
-  if (A3.surfSparkles) for (let i = 0; i < A3.surfSparkles.length; i++) { const q = A3.surfSparkles[i]; const tw = Math.sin(t * q.spd * 2.2 + q.ph); const on = tw > 0.15; q.sp.visible = on; if (on) { q.sp.material.opacity = (tw - 0.15) * 0.85; q.sp.position.x = q.x0 + Math.sin(t * 0.4 + q.ph) * 0.6; } }
+  /* v150: 화면 밖 장식(수면 반짝임·켈프·기포·코스틱·크리처)은 갱신·렌더 스킵 — 저사양 폰 FPS↑ (off-screen culling) */
+  if (A3.surfSparkles) for (let i = 0; i < A3.surfSparkles.length; i++) { const q = A3.surfSparkles[i]; if (q.x0 < cx - hx - 2 || q.x0 > cx + hx + 2) { if (q.sp.visible) q.sp.visible = false; continue; } const tw = Math.sin(t * q.spd * 2.2 + q.ph); const on = tw > 0.15; q.sp.visible = on; if (on) { q.sp.material.opacity = (tw - 0.15) * 0.85; q.sp.position.x = q.x0 + Math.sin(t * 0.4 + q.ph) * 0.6; } }
   for (let i = 0; i < A3.rays.length; i++) { const r = A3.rays[i]; r.rotation.z = Math.sin(t * 0.35 + i * 1.1) * 0.035 + (r.userData && r.userData.rz || 0); }
-  for (let i = 0; i < A3.kelps.length; i++) { const k = A3.kelps[i]; k.o.rotation.z = Math.sin(t * 1.05 + k.ph) * k.amp; k.o.rotation.x = Math.cos(t * 0.8 + k.ph) * k.amp * 0.55; }
+  for (let i = 0; i < A3.kelps.length; i++) { const k = A3.kelps[i]; const _kx = k.o.position.x, _ky = k.o.position.y; const _kIn = (_kx > cx - hx - 4 && _kx < cx + hx + 4 && _ky > cy - hy - 4 && _ky < cy + hy + 4); if (k.o.visible !== _kIn) k.o.visible = _kIn; if (!_kIn) continue; k.o.rotation.z = Math.sin(t * 1.05 + k.ph) * k.amp; k.o.rotation.x = Math.cos(t * 0.8 + k.ph) * k.amp * 0.55; }
   for (let i = 0; i < (A3.creatures || []).length; i++) {
     const c = A3.creatures[i]; const o = c.o; if (!o) continue;
+    { const _mx = Math.abs(c.amp || 0) + 6.2; const _cx0 = (c.x0 != null ? c.x0 : o.position.x), _cy0 = (c.y0 != null ? c.y0 : o.position.y); const _cIn = (_cx0 > cx - hx - _mx && _cx0 < cx + hx + _mx && _cy0 > cy - hy - 4.5 && _cy0 < cy + hy + 4.5); if (o.visible !== _cIn) o.visible = _cIn; if (!_cIn) continue; }
     if (c.ent && c.ent.mixer) { try { c.ent.mixer.update(dt * (c.animRate || 1)); } catch (eM) {} }
     const a = t * 0.16 + c.ph;
     if (c.kind === 'swimX') {
@@ -1488,8 +1492,8 @@ function frame(dt){
       if (c.ent) o.rotation.y = c.yaw + Math.sin(t * 0.5 + c.ph) * 0.16;
     }
   }
-  for (let i = 0; i < (A3.bubbleCols || []).length; i++) { const b = A3.bubbleCols[i]; b.o.position.y = b.y0 + Math.sin(t * 0.8 + b.ph) * 0.07; }
-  for (let i = 0; i < A3.caustics.length; i++) { const c = A3.caustics[i]; c.m.position.x = c.bx + Math.sin(t * 0.3 + c.ph) * 0.8; c.m.position.z = c.bz + Math.cos(t * 0.25 + c.ph) * 0.5; c.m.material.opacity = 0.2 + 0.11 * Math.sin(t * 1.5 + c.ph); c.m.rotation.z = t * 0.07 + c.ph; }
+  for (let i = 0; i < (A3.bubbleCols || []).length; i++) { const b = A3.bubbleCols[i]; const _bx = b.o.position.x; const _bIn = (_bx > cx - hx - 3 && _bx < cx + hx + 3); if (b.o.visible !== _bIn) b.o.visible = _bIn; if (!_bIn) continue; b.o.position.y = b.y0 + Math.sin(t * 0.8 + b.ph) * 0.07; }
+  for (let i = 0; i < A3.caustics.length; i++) { const c = A3.caustics[i]; const _caIn = (c.bx > cx - hx - 4 && c.bx < cx + hx + 4 && c.bz > cy - hy - 4 && c.bz < cy + hy + 4); if (c.m.visible !== _caIn) c.m.visible = _caIn; if (!_caIn) continue; c.m.position.x = c.bx + Math.sin(t * 0.3 + c.ph) * 0.8; c.m.position.z = c.bz + Math.cos(t * 0.25 + c.ph) * 0.5; c.m.material.opacity = 0.2 + 0.11 * Math.sin(t * 1.5 + c.ph); c.m.rotation.z = t * 0.07 + c.ph; }
   if (A3.surface) {
     const pa = A3.surface.geometry.attributes.position, base = A3.surfaceBase;
     if (pa && base) { for (let i = 0; i < pa.count; i++) { const lx = base[i * 3], lz = base[i * 3 + 1]; pa.setZ(i, Math.sin(lx * 0.42 + t * 1.6) * 0.28 + Math.cos(lz * 0.5 + t * 1.15) * 0.2); } pa.needsUpdate = true; }
@@ -2067,11 +2071,11 @@ V108.aquaDebug = {
     if (typeof document === 'undefined' || !document || !document.head || !document.head.appendChild) return;
     var q = (typeof document.querySelector === 'function') ? document.querySelector.bind(document) : null;
     if (!q || !q('link[data-aqua-traits]')) {
-      var lk = document.createElement('link'); lk.id = 'aquaTraitsCss'; lk.rel = 'stylesheet'; lk.href = 'style-v144-aqua-traits.css?v=149';
+      var lk = document.createElement('link'); lk.id = 'aquaTraitsCss'; lk.rel = 'stylesheet'; lk.href = 'style-v144-aqua-traits.css?v=150';
       lk.setAttribute('data-aqua-traits', '1'); document.head.appendChild(lk);
     }
     if (!q || !q('script[data-aqua-traits]')) {
-      var sc = document.createElement('script'); sc.src = 'js/petland-aqua-traits.js?v=149';
+      var sc = document.createElement('script'); sc.src = 'js/petland-aqua-traits.js?v=150';
       sc.setAttribute('data-aqua-traits', '1'); sc.async = true; document.head.appendChild(sc);
     }
   } catch (e) {}

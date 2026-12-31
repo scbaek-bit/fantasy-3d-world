@@ -616,7 +616,7 @@ const _RUSH_GLB = {};
 function rushLoadGLB(rel, ok, fail){
   try {
     const VW = D.V134W || W.V134W; if (!VW || !rel) { fail && fail(); return; }
-    const url = 'assets/models/weapons/' + rel + (VW.VERSION || '?v=149');
+    const url = 'assets/models/weapons/' + rel + (VW.VERSION || '?v=150');
     const rec = _RUSH_GLB[url];
     if (rec && rec.ok) { ok(rec.gltf); return; }
     if (rec) { rec.waiting.push([ok, fail]); return; }
@@ -1009,7 +1009,7 @@ function rush143HudEnsure(){
       hud = document.createElement('div'); hud.id = 'rush143Hud'; hud.setAttribute('aria-hidden', 'true');
       hud.innerHTML =
         '<div class="r143-chip" id="rushWpnChip" aria-hidden="true" data-tier="1">' +
-          '<span class="r143-ico" aria-hidden="true"><img id="rushWpnIcon" alt="" draggable="false" src="assets/icons/weapons3d/128/rogue_w0.png?v=149"></span>' +
+          '<span class="r143-ico" aria-hidden="true"><img id="rushWpnIcon" alt="" draggable="false" src="assets/icons/weapons3d/128/rogue_w0.png?v=150"></span>' +
           '<span class="r143-txt" aria-hidden="true"><b id="rushWpnLv" aria-hidden="true">Lv.1 낡은 단검</b><span class="r143-sub" aria-hidden="true"><i id="rushWpnFire" aria-hidden="true">화력 ×1.0</i><span class="r143-stars" id="rushWpnStars" aria-hidden="true"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></span></span></span>' +
         '</div>' +
         '<div class="r143-evo" id="rushEvoBanner" aria-hidden="true" data-tier="1"><small aria-hidden="true">무기 진화!</small><b aria-hidden="true">Lv.2 쌍검</b></div>' +
@@ -1041,7 +1041,7 @@ function rush143HudSync(R, force){
     const aw = (R.wLv || 0) > 0 ? ' ×' + (1 + R.wLv * RUSH_AWAKEN_DMG).toFixed(2) : '';
     const lvTxt = 'Lv.' + tier + ' ' + (wp ? wp.ko : '낡은 단검') + aw;
     if (force || S.lv !== lvTxt) { S.lv = lvTxt; if (E.lv) E.lv.textContent = lvTxt; }
-    const iconSrc = (wp && wp.art ? wp.art : 'assets/icons/weapons3d/128/rogue_w0.png') + '?v=149';
+    const iconSrc = (wp && wp.art ? wp.art : 'assets/icons/weapons3d/128/rogue_w0.png') + '?v=150';
     if (force || S.icon !== iconSrc) { S.icon = iconSrc; if (E.icon) E.icon.setAttribute('src', iconSrc); }
     const hTxt = '화력 ×' + rushFirepowerH(R).toFixed(1);
     if (force || S.h !== hTxt) { S.h = hTxt; if (E.fire) E.fire.textContent = hTxt; }
@@ -1123,8 +1123,8 @@ function rushEvolveRush(R, hit){
     }
     R.gateFlash = 0.6; R.gateFlashCol = wp.tierCol || '#ffe066'; R.hitstop = Math.max(R.hitstop || 0, 0.06);
     R.gateGuardT = Math.max(R.gateGuardT || 0, 1.0); R.squadPulseT = RUSH_SQUAD_PULSE_DUR * 1.2; try { rushHudSquadPop(true); } catch (e) {} if (R.fireCd > 0.02) R.fireCd = 0.02;
-    /* 첫 3발은 강화 크기 1.25× */
-    R.evoBoostShots = 3;
+    /* 첫 3발은 강화 크기 1.25× · v150: 진화 직후 첫 1발은 강조 펄스(더 굵게 + 총구 충격파 1회) */
+    R.evoBoostShots = 3; R.evoPulseShot = 1;
     try { const _s = Sfx(); if (_s.weaponEvolve) _s.weaponEvolve(wp.tier); else { if (_s.gateGood) _s.gateGood(); setTimeout(function(){ try { if (_s.jingleJackpot) _s.jingleJackpot(); else if (_s.victory) _s.victory(); } catch (e) {} }, 120); } } catch (e) {}
     try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([24, 30, 40]); } catch (e) {}
     try { rushAddOd(R, 20); } catch (e) {}
@@ -1134,7 +1134,7 @@ function rushEvolveRush(R, hit){
     if ((R.wLv || 0) < RUSH_AWAKEN_MAX) R.wLv = (R.wLv || 0) + 1;
     R.lv = Math.min(30, (R.lv || 1) + 1); R.wTier = Math.max(4, R.wTier || 4);
     const wp = RUSH_WEAPONS[R.weapon] || RUSH_WEAPONS.thunder;
-    R.evoFxT = RUSH_EVO_ANIM * 0.8; R.evoTier = 4; R.evoName = wp.ko + ' 각성'; R.evoZoomT = 0.22; R.evoN = (R.evoN || 0) + 1; R.evoBoostShots = 3;
+    R.evoFxT = RUSH_EVO_ANIM * 0.8; R.evoTier = 4; R.evoName = wp.ko + ' 각성'; R.evoZoomT = 0.22; R.evoN = (R.evoN || 0) + 1; R.evoBoostShots = 3; R.evoPulseShot = 1;
     rushApplyWeaponLook();
     rushEvolveBannerShow(R, 4, '각성 ×' + R.wLv, '무기 각성 강화!');
     arcadeFloat('각성 강화! ' + wp.ko + ' ×' + R.wLv, wp.tierCol || '#ffe066', true);
@@ -1534,6 +1534,9 @@ function rushGateDraw(x, W0, H0, kind, val, wid, opt){
   const ty = grow ? H0 * 0.43 : H0 * 0.5;
   /* v111(#43659): 게이트 숫자(+5/-3/×2) 가독성 — 숫자 뒤에 짙은 남색 후광을 깔아 밝은 하늘·석재·몬스터 위에서도 또렷 */
   { const dg = x.createRadialGradient(W0 / 2, ty, fs * 0.15, W0 / 2, ty, W0 * 0.52); dg.addColorStop(0, 'rgba(4,12,34,.58)'); dg.addColorStop(0.58, 'rgba(4,12,34,.30)'); dg.addColorStop(1, 'rgba(4,12,34,0)'); x.fillStyle = dg; x.fillRect(0, ty - H0 * 0.36, W0, H0 * 0.72); }
+  /* v150: 대결 게이트 숫자 대비 강화 — 밝은 하늘·석재·몬스터 위에서도 또렷하게 짙은 남색 판(plaque)을 숫자 뒤에 깐다 */
+  try { const _dig = String(txt).length; const _plw = Math.min(W0 - 14 * K, fs * (0.60 + 0.62 * _dig) + 30 * K), _plh = Math.min(H0 * 0.52, fs * 1.34), _plx = W0 / 2 - _plw / 2, _ply = ty - _plh / 2;
+    x.save(); x.fillStyle = 'rgba(6,14,32,.84)'; x.fillRect(_plx, _ply, _plw, _plh); x.strokeStyle = 'rgba(255,255,255,.34)'; x.lineWidth = 3.5 * K; x.strokeRect(_plx, _ply, _plw, _plh); x.restore(); } catch (ePl) {}
   x.save(); x.shadowColor = grow ? gcol.css : (isMul ? '#ffe066' : (good ? '#7fd8ff' : '#ff6a50')); x.shadowBlur = 26 * K;
   rushTrackedText(x, txt, W0 / 2, ty, fs, 16 * K, 'rgba(4,12,34,.96)', null, 0.09); x.restore();
   rushTrackedText(x, txt, W0 / 2, ty, fs, 9 * K, 'rgba(4,12,34,.96)', null, 0.09);
@@ -2249,7 +2252,7 @@ function startRush(stage){
   R.bestSquad = R.squadN;
   /* v143 — 무기 진화 사다리 시작: 모든 판은 Lv1 낡은 단검 고정(초반 약함 → 게이트·보상 통에서 확정 진화) */
   R.weapon = 'dagger'; R.wTier = 1; R.wLv = 0; R.weaponName = RUSH_WEAPONS.dagger.ko;
-  R.evoFxT = 0; R.evoSlowT = 0; R.evoZoomT = 0; R.evoTier = 1; R.evoName = null; R.evoN = 0; R.evoBoostShots = 0; R.evoBeamT = 0;
+  R.evoFxT = 0; R.evoSlowT = 0; R.evoZoomT = 0; R.evoTier = 1; R.evoName = null; R.evoN = 0; R.evoBoostShots = 0; R.evoPulseShot = 0; R.evoPulseT = 0; R.evoBeamT = 0;
   R.gatePassN = 0; R.reviveLeft = 1; R.reviveN = 0; R.deathT = 0; R.bonusMult = 1; R.bonusCoins = 0; R.crisisK = 0; R.lastStandT = null; R.lastStandSlowT = 0; R.lastStandZoomT = 0; R.crisisBannerT = null;
   R.thunderN = 0; R.thunderPillars = 0; R.sawHits = 0; R.waveCleared = 0; R.waveFailed = 0; R.waveCount = 0;
   /* v88: OVERDRIVE 게이지/지속/보너스 코인 */
@@ -3682,6 +3685,7 @@ function updateRush(dt, input){
     const _cTail = _odOn ? 0xffd23a : vis.col, _cHi = _odOn ? 0xfff6c8 : (vis.hi != null ? vis.hi : 0xffffff), _cRim = _odOn ? 0x6b3d00 : (vis.rim != null ? vis.rim : 0x222222);
     const per = vis.pellets || 1;
     const _gapX = _vs.gapX || RUSH_SQUAD_GAP_X; /* v135: 줄기가 10줄 넘으면 간격을 압축해 다리 안(±4.4m)에 유지 */
+    const _pulseV = (R.evoPulseShot > 0); /* v150: 무기 진화 직후 첫 1발 강조 펄스 */
     for (let s = 0; s < streams; s++) {
       const _sc = s % cols;
       const ox = R.squadX + (_sc - (cols - 1) / 2) * _gapX;
@@ -3700,12 +3704,14 @@ function updateRush(dt, input){
         b.kbK = vis.kbK || 1; b.freeze = vis.freeze || 0; b.chain = vis.chain || 0; b.chainR = vis.chainR || 0; b._chained = false; /* v84: 넉백·빙결·번개 사슬 */
         b.burn = vis.burn || 0; b.burnDps = vis.burnDps || 0; b.burnDmg = vis.burn ? Math.max(0.3, Math.round((b.dmg || 1) * (vis.burnDps || 0.3) * 10) / 10) : 0; /* v143: 화염 대검 화상 3초 */
         b.vx = per > 1 ? (pi - (per - 1) / 2) * (vis.spread || 0.12) * (vis.spd || 40) : 0;
+        b.evoPulse = (_pulseV && s === 0 && pi === 0) ? 1 : 0; if (b.evoPulse) b.sk = (b.sk || 1) + 0.55; /* v150: 진화 첫 1발 굵은 강조 탄 */
       }
     }
     /* v99(#55578): 총구 머즐 플래시 — 발사 순간 짧고 쨍한 불꽃 콘(줄기마다) · v120(#59502): 무기 티어 색 그대로(기본 민트·연사 골드·레이저 바이올렛·화염 주황) + 큰 총구는 콘 확대 */
     { const _mc = _odOn ? 0xffc23a : (_cTail != null ? _cTail : 0xffb52a);
       const _mBig = streams > 2 || vis.kind === 'rocket' || vis.kind === 'beam' || vis.kind === 'crescent' || vis.kind === 'axe';
       for (let s = 0; s < streams; s++) { const _sc2 = s % cols; const mox = R.squadX + (_sc2 - (cols - 1) / 2) * _gapX; rushMuzzle(mox, 1.04, -0.76, _mc, _mBig); } }
+    if (_pulseV) { R.evoPulseShot = 0; R.evoPulseT = 0.35; try { rush144Shock(R, R.squadX || 0, -0.55, { color: vis.col != null ? vis.col : 0xffffff, r0: 0.25, r1: 3.0, life: 0.32, opacity: 0.95 }); } catch (eP) {} }
     if (R.evoBoostShots > 0) R.evoBoostShots--;
     /* v143 — 번개 포격: 매 4발마다 낙뢰 기둥(전방 광역 번개) */
     if (vis.kind === 'thunder' && !_odOn) { R.thunderN = (R.thunderN || 0) + 1; if ((R.thunderN % (vis.boltEvery || 4)) === 0) rushThunderPillar(R, vis); }
@@ -4486,7 +4492,7 @@ function startSurvival(stage, mode, opts){
   S.killCombo = 0; S.evoFxT = 0; S.atkAnimT = 0; S.weaponAlt = false; S._lastBoomT = 0; S._v96rage = false; S._projHad = true;
   /* v88: FEVER 게이지/지속 · 연속 처치 콤보 · 보스 직전 경고 */
   S.fever = 0; S.feverT = 0; S.feverCount = 0; S.feverCombo = 0; S.feverComboT = 0; S.preBossWarned = false; S._feverFxT = 0;
-  S._dmgNumT = 0; S._qMul = 1; S._qAcc = 0; S._qN = 0; S._qLast = 0; S._qDownAt = 0; S._qFastAcc = 0; try { W.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, (W.quality === 'low' || W.quality === 'ultra') ? 1 : W.dprCap || 1.5)); S._basePr = W.renderer.getPixelRatio(); } catch (e) {} /* v90: 모바일 1.5 · 데스크톱 2.0 DPR 캡 */
+  S._dmgNumT = 0; S._qMul = 1; S._qAcc = 0; S._qN = 0; S._qLast = 0; S._qDownAt = 0; S._qFastAcc = 0; try { W.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, W.quality === 'low' ? 1 : (W.dprCap || 2.25))); S._basePr = W.renderer.getPixelRatio(); } catch (e) {} /* v90: 모바일 1.5 · 데스크톱 2.0 DPR 캡 · v151: ultra DPR 1 강제 제거(low 만 1 · 기본 2.25) */
   S.waveT = 13; S.waveN = 0; S.breaks = 0; /* v114(#57883): 첫 웨이브 11→13초 (초반 여유) */
   /* v108(#56344): 돌발 보너스 몹 타이머 · 30초 웨이브 클라이맥스 · 진화 히트스톱 */
   S.hitstopT = 0; S.bonusMobT = rnd(22, 30); S.bonusMob = null; S.bonusMobsKilled = 0; S.bonusFlip = 0; S.bonusLog = null;

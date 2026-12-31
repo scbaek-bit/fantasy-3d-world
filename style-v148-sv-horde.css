@@ -1,5 +1,5 @@
 /* ================================================================
-   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=149 — style-v148-sv-horde.css
+   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=150 — style-v148-sv-horde.css
    몬스터 웨이브! 실기기 44012 4건 + 몹 수 유지 60fps·저사양
    ① 상단 HUD 3분할 그리드 (Lv | 타이머 | 처치·골드) — 360/390px 겹침 구조적 0px²
    ② 보물 상자·정예 알림 뱃지 ↔ 적 HP 바 레이어 z-index 역전 수정 (뱃지가 HP 바에 가리던 문제)
@@ -83,3 +83,33 @@ html body .v96-hpbars.survival-hp .v96-hpbar.mob .hb-track {
 html body .v96-hpbars.survival-hp .v96-hpbar.mob .hb-track i { border-radius: 999px !important; }
 html body .v96-hpbars.survival-hp .v96-hpbar.elite .hb-track { width: 44px !important; height: 7px !important; }
 html body .v96-hpbars.survival-hp .v96-hpbar.boss .hb-track { width: 88px !important; height: 10px !important; }
+
+/* ================================================================ v150(#66387 · 44073) 오락실 허브 — sticky 바 위쪽 틈 0 · 100% 불투명 웜크림 · 맵 칩 3×2
+   원인: v144-park 의 #arcadeBody.v117-hub 상단 10px 페이드 마스크 + v136 의 padding-top:6px 때문에
+   sticky 「주사위 파크 | 랭킹」 줄 위 10px 로 스크롤되는 카드가 비쳐 보였고, 맵 칩 6개가 2/3/1 로 흩어졌다 */
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub {
+  -webkit-mask-image: none !important; mask-image: none !important;
+  scroll-padding-top: 0 !important;
+}
+html body #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub {
+  padding-top: 0 !important;
+}
+html body #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .v98-toprow {
+  position: sticky !important; top: 0 !important; z-index: 9 !important;
+  margin: 0 !important;
+  background: #FCFAF7 !important; background-color: #FCFAF7 !important;
+  opacity: 1 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  border-radius: 0 0 12px 12px !important;
+  box-shadow: 0 1px 0 rgba(30, 91, 82, .16), 0 6px 10px -8px rgba(15, 23, 42, .28) !important;
+}
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-sv-modes.arc-sv-maps {
+  display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 5px !important; align-items: stretch !important;
+}
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-sv-modes.arc-sv-maps > span {
+  grid-column: 1 / -1; white-space: nowrap;
+}
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-sv-modes.arc-sv-maps button {
+  width: 100% !important; min-width: 0 !important; justify-content: center !important;
+  white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+}

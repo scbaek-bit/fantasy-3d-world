@@ -39,11 +39,11 @@ console.log('=== [1] node --check · SAVE_KEY/VERSION · index.html 링크 ===')
   const story = read('js/petland-v143-story.js');
   ok(story.indexOf("SAVE_KEY = 'cube-pet-land-v37-save'") >= 0 && story.indexOf('SAVE_VERSION = 37') >= 0, 'SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save / 37)');
   const html = read('index.html');
-  const iPark = html.indexOf('style-v144-park.css?v=149'), iNew = html.indexOf('style-v148-sv-horde.css?v=149'), iCafe = html.indexOf('style-v144-cafe.css?v=149');
+  const iPark = html.indexOf('style-v144-park.css?v=150'), iNew = html.indexOf('style-v148-sv-horde.css?v=150'), iCafe = html.indexOf('style-v144-cafe.css?v=150');
   ok(iNew > iPark && iNew < iCafe && iNew < html.indexOf('</head>'), 'index.html — style-v148-sv-horde.css 가 v144-park 뒤 · v144-cafe 앞', { iPark, iNew, iCafe });
   ok((html.match(/style-v148-sv-horde\.css/g) || []).length === 1, 'style-v148-sv-horde.css 링크 정확히 1회');
   const rest = [...html.slice(iCafe + 1).matchAll(/<link[^>]*href="([^"]+)"/g)].map(m => m[1]);
-  ok((rest.length === 3 || rest.length === 4) && rest[0].startsWith('style-v145-loading.css') && rest[1].startsWith('style-v145-emblem-title.css') && rest[2].startsWith('style-v146-opening.css') && (rest.length === 3 || rest[3].startsWith('style-v148-title-returning.css')), 'v144-cafe 뒤 기존 링크 순서 보존(v145-loading → v145-emblem → v146-opening → [v148-title-returning])', rest);
+  ok((rest.length >= 3 && rest.length <= 5) && rest[0].startsWith('style-v145-loading.css') && rest[1].startsWith('style-v145-emblem-title.css') && rest[2].startsWith('style-v146-opening.css') && (rest.length === 3 || rest[3].startsWith('style-v148-title-returning.css')) && (rest.length < 5 || rest[4].startsWith('style-v151-dungeon.css')), 'v144-cafe 뒤 기존 링크 순서 보존(v145-loading → v145-emblem → v146-opening → [v148-title-returning])', rest);
   ok(read('style-v148-sv-horde.css').indexOf('v148') >= 0 && fs.existsSync(P('style-v148-sv-horde.css')), 'style-v148-sv-horde.css 존재');
 }
 
@@ -290,7 +290,7 @@ console.log('=== [7] 저사양 판정 · svSak 게이팅 · DPR 하한 0.45 ==='
 
   const arcSrc = read('js/petland-arcade.js');
   ok(v.lowDprFloor === 0.45 && /const SV_LOW_DPR_FLOOR = 0\.45;/.test(arcSrc) && /const floor = low \? SV_LOW_DPR_FLOOR : 0\.5;/.test(arcSrc) && /const slowMs = low \? 24 : 30, fastMs = low \? 17\.5 : 19;/.test(arcSrc), '동적 DPR — 저사양 하한 0.45 · 하향 임계 24ms(기존 30ms) · 상향 17.5ms');
-  ok(/\(W\.quality === 'low' \|\| W\.quality === 'ultra'\) \? 1 : W\.dprCap \|\| 1\.5/.test(arcSrc), '시작 DPR — low/ultra 1.0 캡');
+  ok(/W\.quality === 'low' \? 1 : \(W\.dprCap \|\| 2\.25\)/.test(arcSrc), '시작 DPR — low 1.0 캡 · ultra 는 dprCap(2.25) 사용 (v151: ultra 1 강제 제거)');
   ok(/if \(_low && i > 0\) \{ if \(rb\.visible\) rb\.visible = false; continue; \}/.test(arcSrc) && /if \(_low && \(i % 2\)\) \{ if \(sp\.visible\) sp\.visible = false; continue; \}/.test(arcSrc), '아우라 — 저사양 리본 3→1겹 · 별가루 18→9개');
   ok(/_lowF \? 3 : 1/.test(arcSrc) && /const _lowM = svLowSpec\(S\);/.test(arcSrc) && /_lowM \? 0\.045 : 0\.033/.test(arcSrc), '반딧불 3프레임 1회 · 모델 애니메이션 저사양 16마리 초과 시 0.045s 격프레임');
   ok(/\(_low \? 0\.5 : 1\)\).*speed: Math\.max\(1\.6, r1 \* 1\.1\)/.test(arcSrc) && /if \(S && S\._shockLowT && _n - S\._shockLowT < 90\) return null;/.test(arcSrc), 'svShock144 — 저사양 90ms 스로틀 · 버스트 0.5×');

@@ -461,7 +461,7 @@ console.log('\n=== [L] 퀵슬롯 3종 — HP 빨간 물약 · 간식(뼈) · MP 
   ok('아이콘 3종 파일 실존 — 붉은 물약 · 뼈 간식 · 파란 물약 (서로 다른 파일)', ['potion', 'snack', 'mp_potion'].every(n => fs.existsSync(P('assets/icons/chibi/128/' + n + '.png'))) && new Set(['potion', 'snack', 'mp_potion'].map(n => fs.statSync(P('assets/icons/chibi/128/' + n + '.png')).size)).size === 3);
   ok('CSS: ×N 배지 16×16 우하단 고정(right -2 · bottom -3 · 9.5px) — 다음 슬롯 침범 0', CSS.indexOf('#v105Quick .v105-qslot .v105-qn {\n  right: -2px !important; bottom: -3px !important;\n  min-width: 16px !important; height: 16px !important; width: auto !important;') >= 0 && CSS.indexOf('font-size: 9.5px !important; line-height: 1 !important;') >= 0);
   ok('refreshQuickBar: v105QmN = ×mpPotions · empty/cool 토글', V105.indexOf("if (qm) qm.textContent = '×' + V.mpPotions();") >= 0 && V105.indexOf("bm.classList.toggle('empty', V.mpPotions() <= 0); bm.classList.toggle('cool', V._mpCd > 0);") >= 0);
-  ok('charm 아이콘은 부적(amulet)으로 — v124-chibi charm→amulet · retention charms→amulet', fs.readFileSync(P('js/petland-v124-chibi.js'), 'utf8').indexOf("charm: 'amulet'") >= 0 && fs.readFileSync(P('js/petland-retention.js'), 'utf8').indexOf("icon: 'assets/icons/chibi/128/amulet.png?v=149'") >= 0);
+  ok('charm 아이콘은 부적(amulet)으로 — v124-chibi charm→amulet · retention charms→amulet', fs.readFileSync(P('js/petland-v124-chibi.js'), 'utf8').indexOf("charm: 'amulet'") >= 0 && fs.readFileSync(P('js/petland-retention.js'), 'utf8').indexOf("icon: 'assets/icons/chibi/128/amulet.png?v=150'") >= 0);
 }
 
 /* ================================================================ M) 돌발 레이드 배너 — HUD 비겹침 + 문구 획 (#63539) */

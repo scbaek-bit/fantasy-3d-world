@@ -47,7 +47,7 @@ const EDITED = ['js/petland-lowspec.js', 'js/petland-v96-fx.js', 'js/petland-v14
   ok('무접촉 파일 존재 (v108-aqua3d · v147 테스트)', ['js/petland-v108-aqua3d.js', 'tests/v147-aqua-rush-polish.test.js'].every(f => fs.existsSync(P(f))));
   const LS = read('js/petland-lowspec.js');
   ok('lowspec v149 상수 — SHADOW_LOW_MS 250 · SHADOW_LOW_SIZE 512 · flapWindowMs 12000 · lowFpsTh 42', LS.indexOf('var SHADOW_LOW_MS = 250;') >= 0 && LS.indexOf('var SHADOW_LOW_SIZE = 512;') >= 0 && LS.indexOf('flapWindowMs: 12000') >= 0 && LS.indexOf('lowFpsTh: 42') >= 0);
-  ok('lowspec v144 문자열 계약 보존 (SHADOW_THROTTLE · DPR_STEPS · 모바일 상한 상수)', LS.indexOf('var SHADOW_THROTTLE = { enabled: true, mobileMs: 100 };') >= 0 && LS.indexOf('var DPR_STEPS = [0.85, 0.90, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5];') >= 0 && LS.indexOf('var DPR_MAX_HIGH_MOBILE = 1.75;') >= 0);
+  ok('lowspec v144 문자열 계약 보존 (SHADOW_THROTTLE · DPR_STEPS · 모바일 상한 상수)', LS.indexOf('var SHADOW_THROTTLE = { enabled: true, mobileMs: 100 };') >= 0 && LS.indexOf('var DPR_STEPS = [0.85, 0.90, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5];') >= 0 && LS.indexOf('var DPR_MAX_HIGH_MOBILE = 2.25;') >= 0); /* v151 #66638: 1.75 → 2.25 */
   const ARC = read('js/petland-arcade.js');
   ok('arcade — SV_LOW_DPR_FLOOR 0.45 유지 · SV_SAFE_MIN_DPR 0.7 추가 · 하향 잠금 1600ms', ARC.indexOf('const SV_LOW_DPR_FLOOR = 0.45;') >= 0 && ARC.indexOf('const SV_SAFE_MIN_DPR = 0.7;') >= 0 && ARC.indexOf('downAge < 1600 ? 1600 : 600') >= 0);
 }
@@ -121,18 +121,18 @@ section('=== [B] petland-lowspec — DRS 회복 히스테리시스 · 비상 하
   /* ---- 1) 회복 히스테리시스(flap 방지) ---- */
   const drs = makeLowspecEnv({ mobile: true, dpr: 2.625 });
   drs.W.setQuality('auto');
-  ok('auto 시작 — 모바일 high DPR 1.75', drs.renderer.getPixelRatio() === 1.75 && drs.API.status().drsActive === true);
-  drs.frames(Math.round(7000 / 50), 50);           /* 20fps 7초 → <25fps 5초 연속 → 1.75→1.5 */
-  ok('1차 하향 — 20fps 7초 후 1.5 · drsChanges 1 · flapCount 0', drs.renderer.getPixelRatio() === 1.5 && drs.API.status().drsChanges === 1 && drs.API.status().flapCount === 0, drs.API.status().lastDrsReason);
+  ok('auto 시작 — 모바일 high DPR 2.25 (v151 #66638)', drs.renderer.getPixelRatio() === 2.25 && drs.API.status().drsActive === true);
+  drs.frames(Math.round(7000 / 50), 50);           /* 20fps 7초 → <25fps 5초 연속 → 2.25→2.0 */
+  ok('1차 하향 — 20fps 7초 후 2.0 · drsChanges 1 · flapCount 0', drs.renderer.getPixelRatio() === 2.0 && drs.API.status().drsChanges === 1 && drs.API.status().flapCount === 0, drs.API.status().lastDrsReason);
   drs.frames(Math.round(8000 / 17), 17);           /* 60fps 8초 → 약 7초 시점에 6초 지속 + 쿨다운 → 1.75 복귀(첫 회복은 6초) */
-  ok('첫 회복 — 60fps 8초 후 1.75 복귀 · drsChanges 2 · recoverHoldMs 6000', drs.renderer.getPixelRatio() === 1.75 && drs.API.status().drsChanges === 2 && drs.API.status().recoverHoldMs === 6000, drs.API.status().lastDrsReason);
+  ok('첫 회복 — 60fps 8초 후 2.25 복귀 · drsChanges 2 · recoverHoldMs 6000', drs.renderer.getPixelRatio() === 2.25 && drs.API.status().drsChanges === 2 && drs.API.status().recoverHoldMs === 6000, drs.API.status().lastDrsReason);
   drs.frames(Math.round(7000 / 50), 50);           /* 상향 후 7초(< flapWindow 12초) 만에 다시 20fps → 하향 + flapCount 1 */
   const stF = drs.API.status();
-  ok('떨림 감지 — 상향 12초 내 재하향 → 1.5 · flapCount 1 · 회복 요구 12초로 연장', drs.renderer.getPixelRatio() === 1.5 && stF.drsChanges === 3 && stF.flapCount === 1 && stF.recoverHoldMs === 12000, { pr: drs.renderer.getPixelRatio(), flap: stF.flapCount, hold: stF.recoverHoldMs });
+  ok('떨림 감지 — 상향 12초 내 재하향 → 2.0 · flapCount 1 · 회복 요구 12초로 연장', drs.renderer.getPixelRatio() === 2.0 && stF.drsChanges === 3 && stF.flapCount === 1 && stF.recoverHoldMs === 12000, { pr: drs.renderer.getPixelRatio(), flap: stF.flapCount, hold: stF.recoverHoldMs });
   drs.frames(Math.round(7000 / 17), 17);           /* 60fps 7초 — 종전(6초)이라면 올라갔을 시간이지만 안 올라감 */
-  ok('연장된 회복 — 60fps 7초로는 상향 안 함(1.5 유지 · drsChanges 3)', drs.renderer.getPixelRatio() === 1.5 && drs.API.status().drsChanges === 3, drs.API.status().lastDrsReason);
+  ok('연장된 회복 — 60fps 7초로는 상향 안 함(2.0 유지 · drsChanges 3)', drs.renderer.getPixelRatio() === 2.0 && drs.API.status().drsChanges === 3, drs.API.status().lastDrsReason);
   drs.frames(Math.round(8000 / 17), 17);           /* 누적 15초 → 12초 지속 + 쿨다운 → 상향 */
-  ok('12초 지속 후 회복 — 1.75 복귀 · drsChanges 4', drs.renderer.getPixelRatio() === 1.75 && drs.API.status().drsChanges === 4, drs.API.status().lastDrsReason);
+  ok('12초 지속 후 회복 — 2.25 복귀 · drsChanges 4', drs.renderer.getPixelRatio() === 2.25 && drs.API.status().drsChanges === 4, drs.API.status().lastDrsReason);
 
   /* ---- 2) DRS 비상 하한 0.85 ---- */
   const deep = makeLowspecEnv({ mobile: true, dpr: 2.625 });
@@ -140,7 +140,7 @@ section('=== [B] petland-lowspec — DRS 회복 히스테리시스 · 비상 하
   const seenPr = [];
   for (let k = 0; k < 10; k++) { deep.frames(Math.round(7000 / 50), 50); seenPr.push(deep.renderer.getPixelRatio()); }
   const stDeep = deep.API.status();
-  ok('비상 하향 — 1.75→1.5→1.25→1.0→0.90→0.85 아래로 안 내려감', stDeep.dprStep === 0.85 && stDeep.dprIndex === 0 && seenPr.every(v => v >= 0.85 - 1e-9) && seenPr.indexOf(0.85) >= 0 && stDeep.degraded === true, seenPr);
+  ok('비상 하향 — 2.25→2.0→1.75→1.5→1.25→1.0→0.90→0.85 아래로 안 내려감', stDeep.dprStep === 0.85 && stDeep.dprIndex === 0 && seenPr.every(v => v >= 0.85 - 1e-9) && seenPr.indexOf(0.85) >= 0 && stDeep.degraded === true, seenPr);
   deep.frames(Math.round(7000 / 50), 50);
   ok('하한 고정 — 더 느려도 0.85 유지', deep.renderer.getPixelRatio() === 0.85);
 

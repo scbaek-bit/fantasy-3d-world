@@ -175,12 +175,19 @@ UI.floatTextWorld = function(text, x, y, z, color, cam, opt){
   UI._floats.push({ el, x, y, z, cam, t: 0, dur: opt.dur || 0.85, crit: !!opt.crit, dx: ((Math.random() * 2) - 1) * (opt.drift != null ? opt.drift : 1), spx: spx, spy: spy, _sx: s0x, _sy: s0y });
   if (UI._floats.length > 24) { const f = UI._floats.shift(); try { f.el.remove(); } catch (e) {} }
 };
-UI.bubbleAt = function(text, x, y, z, cam, dur){
+/* v150(#44069): 모달·시트·미니게임·메뉴·채팅 드로어가 열려 있으면 월드 말풍선을 전부 끈다.
+   월드 말풍선 레이어는 #hud(쌓임 30) 바깥의 body 자식이라 모달(도감·오락실 허브 등) 위로 뚫고 나왔다 */
+UI.BUBBLE_BLOCK_SEL = '#arcadePlay.show, .v9-modal.open, .v9-modal[aria-hidden="false"], .sheet.open, .modal.open, #arenaUI.show, #creatorScr.open, #hudMenu.open, #chatDrawer.open';
+UI.worldBubblesBlocked = function(){
+  try { return !!document.querySelector(UI.BUBBLE_BLOCK_SEL); } catch (e) { return false; }
+};
+UI.bubbleAt = function(text, x, y, z, cam, dur, alive){
   const layer = $('#emoteLayer'); if (!layer || !cam) return;
+  try { if (UI.worldBubblesBlocked()) return; } catch (e) {} /* v150: 모달 열림 중 생성 금지 */
   /* v10.5: 필드 펫 말풍선은 동시 1개만 (새 말풍선이 이전 것을 대체) */
   if (D.app && D.app.mode === 'field' && UI._bubbles.length) { for (const ob of UI._bubbles) { try { ob.el.remove(); } catch (e) {} } UI._bubbles.length = 0; }
-  const el = document.createElement('div'); el.className = 'bubble3d'; el.textContent = text; layer.appendChild(el);
-  UI._bubbles.push({ el, x, y, z, cam, t: 0, dur: dur || 1.8 });
+  const el = document.createElement('div'); el.className = 'bubble3d'; el.textContent = text; el.style.visibility = 'hidden'; el.style.opacity = '0'; layer.appendChild(el);
+  UI._bubbles.push({ el, x, y, z, cam, t: 0, dur: dur || 1.8, alive: typeof alive === 'function' ? alive : null });
   if (UI._bubbles.length > 10) { const b = UI._bubbles.shift(); try { b.el.remove(); } catch (e) {} }
 };
 const _origUpdateEmotes = UI.updateEmotes;
@@ -215,21 +222,48 @@ UI.updateEmotes = function(dt){
     f.el.style.transform = 'translate(-50%,-50%) translate(' + _fx.toFixed(0) + 'px,' + _fy.toFixed(0) + 'px) scale(' + _ps.toFixed(2) + ')';
     f.el.style.opacity = (v.z < 1 ? Math.max(0, 1 - u * u) : 0).toFixed(2);
   }
+  const _bubBlocked = (function(){ try { return !!(UI.worldBubblesBlocked && UI.worldBubblesBlocked()); } catch (e) { return false; } })();
+  const _bubPlaced = []; /* v150: 프레임 내 놓인 말풍선 사각형 — 겹침 0px²(간격 ≥ 6px) */
   for (let i = UI._bubbles.length - 1; i >= 0; i--) {
     const b = UI._bubbles[i]; b.t += dt; if (b.t >= b.dur) { try { b.el.remove(); } catch (e) {} UI._bubbles.splice(i, 1); continue; }
-    v.set(b.x, b.y, b.z).project(b.cam); let sx = (v.x * 0.5 + 0.5) * Wd, sy = (-v.y * 0.5 + 0.5) * Hd;
+    if (_bubBlocked || !b.cam || (b.alive && !b.alive())) { b.el.style.opacity = '0'; b.el.style.visibility = 'hidden'; continue; } /* v150: 모달 열림 · 대상 소실 */
+    v.set(b.x, b.y, b.z).project(b.cam);
+    const _rx = (v.x * 0.5 + 0.5) * Wd, _ry = (-v.y * 0.5 + 0.5) * Hd;
+    /* v150(#44069): 카메라 뒤(z ≥ 1 / z ≤ -1)·화면 밖(빈 바닥 위 유령 말풍선 '배고파아…')·NaN → 띄우지 않고 즉시 숨김 */
+    if (!(v.z < 1 && v.z > -1) || !isFinite(_rx) || !isFinite(_ry) || _rx < 2 || _rx > Wd - 2 || _ry < 2 || _ry > Hd - 2) {
+      b.el.style.opacity = '0'; b.el.style.visibility = 'hidden'; continue;
+    }
+    let sx = _rx, sy = _ry;
     /* v10.5: 화면 밖 말풍선 잘림 방지 — 화면 폭 12%~88% · 높이 10%~80% 클램프 */
     /* v10.6: 필드·던전에서는 하단 HUD 액션 클러스터(회피·점프·공격) 위로 — 말풍선 bottom 이 화면 바닥에서 210px 이상 */
-    const _bw = (b.el.offsetWidth || 120) * 0.6 + 8, _bh = (b.el.offsetHeight || 40) + 8;
+    const _bwFull = (b.el.offsetWidth || 120), _bhFull = (b.el.offsetHeight || 40);
+    const _bw = _bwFull * 0.6 + 8, _bh = _bhFull + 8;
     const _bmode = (D.app && D.app.mode) || '';
     const _bmaxY = (_bmode === 'field' || _bmode === 'dungeon') ? Math.min(Hd * 0.80, Hd - 210) : Hd * 0.80;
     let _bminY = Hd * 0.10 + _bh;
     /* v134: 카페 말풍선(어서 오세요, 주인님!)이 인기 3 카드·메뉴판을 스치지 않게 그 아래로 클램프 */
     if (_bmode === 'cafe') { try { let bot = 0; const ct = document.getElementById('cafeTop3'); if (ct && ct.offsetParent) bot = Math.max(bot, ct.getBoundingClientRect().bottom); const mb = document.getElementById('cafeMenuBoard'); if (mb && mb.offsetParent) bot = Math.max(bot, mb.getBoundingClientRect().bottom); if (bot > 0) _bminY = Math.max(_bminY, bot + _bh + 12); } catch (e) {} }
     sx = Math.min(Wd - _bw, Math.max(_bw, sx)); sy = Math.min(_bmaxY, Math.max(_bminY, sy));
+    /* v150: 말풍선끼리 겹침 0 — 이미 놓인 말풍선과 부딪히면 6px 위로 밀고(위가 막히면 아래로), 자리가 없으면 숨김 */
+    const _hw = _bwFull / 2, _hh = _bhFull;
+    let _ok = false;
+    for (let pass = 0; pass < 6 && !_ok; pass++) {
+      let hit = null;
+      for (let k = 0; k < _bubPlaced.length; k++) {
+        const p = _bubPlaced[k];
+        if (sx + _hw > p.left - 6 && sx - _hw < p.right + 6 && sy > p.top - 6 && sy - _hh < p.bottom + 6) { hit = p; break; }
+      }
+      if (!hit) { _ok = true; break; }
+      sy = hit.top - 6;
+      if (sy - _hh < _bminY - _bh + 8) sy = hit.bottom + 6 + _hh;
+      if (sy > _bmaxY || sy - _hh < 8) { _ok = false; break; }
+    }
+    if (!_ok) { b.el.style.opacity = '0'; b.el.style.visibility = 'hidden'; continue; }
+    _bubPlaced.push({ left: sx - _hw, right: sx + _hw, top: sy - _hh, bottom: sy });
     const pop = 1 + 0.18 * Math.sin(Math.min(1, b.t / 0.2) * Math.PI); const out = b.t > b.dur - 0.25 ? (b.dur - b.t) / 0.25 : 1;
+    b.el.style.visibility = 'visible';
     b.el.style.transform = 'translate(-50%,-100%) translate(' + sx.toFixed(0) + 'px,' + sy.toFixed(0) + 'px) scale(' + (pop * out).toFixed(2) + ')';
-    b.el.style.opacity = (v.z < 1 ? Math.min(1, b.t / 0.1) * out : 0).toFixed(2);
+    b.el.style.opacity = (Math.min(1, b.t / 0.1) * out).toFixed(2);
   }
 };
 
@@ -352,7 +386,7 @@ function updateCombatArt(cls,def){
   let wid=cls+'_w0'; try{ const st=W.equipState?W.equipState():null; if(st&&st.equip&&st.equip.weapon) wid=st.equip.weapon; }catch(e){}
   const wsrc=atk.dataset.artClass===cls&&atk.dataset.artWeapon===wid?null:((D.equipIconSrc?D.equipIconSrc(wid):(art&&art.attack))||(art&&art.attack));
   const skIconId=(D.SKILL_ICON&&D.SKILL_ICON[cls])||null;
-  const ssrc=skIconId?('assets/icons/chibi/128/'+skIconId+'.png?v=149'):(art&&art.skill);
+  const ssrc=skIconId?('assets/icons/chibi/128/'+skIconId+'.png?v=150'):(art&&art.skill);
   const key=cls+'|'+wsrc+'|'+ssrc;
   if(atk.dataset.artKey!==key){
     atk.dataset.artKey=key; atk.dataset.artClass=cls; atk.dataset.artWeapon=wid;
@@ -1048,7 +1082,7 @@ function creatorRunNameCheck(){
 const CREATOR_GUARD_MS = 450; let creatorOpenedAt = 0; UI._creatorOpenedAt = 0;
 const creatorGuard = () => performance.now() - UI._creatorOpenedAt < CREATOR_GUARD_MS;
 // v85: 캐릭터 선택 무기 아이콘 — 단색 선 SVG 제거, 12클래스 3D WebP 무기(D.COMBAT_ART.attack)로 통일
-const crWeaponIcon=c=>{const _wa=(D.equipIconSrc?D.equipIconSrc(c.cls+'_w0'):((D.COMBAT_ART&&D.COMBAT_ART[c.cls]&&D.COMBAT_ART[c.cls].attack)?(D.COMBAT_ART[c.cls].attack+'?v=149'):''));return _wa?'<img class="cr-wpn-3d" src="'+_wa+'" alt="" draggable="false">':(UI.icon?UI.icon(c.icon||'sword'):'');};
+const crWeaponIcon=c=>{const _wa=(D.equipIconSrc?D.equipIconSrc(c.cls+'_w0'):((D.COMBAT_ART&&D.COMBAT_ART[c.cls]&&D.COMBAT_ART[c.cls].attack)?(D.COMBAT_ART[c.cls].attack+'?v=150'):''));return _wa?'<img class="cr-wpn-3d" src="'+_wa+'" alt="" draggable="false">':(UI.icon?UI.icon(c.icon||'sword'):'');};
 /* v54(#49984): 12클래스 전부 3D 컬러 메달리온 아트 (기존 스타터 3 + 신규 9) — 단색 선 SVG 금지 */
 const CR_CLASS_ART = Object.assign({}, D.STARTER_PORTRAITS || {}, {
   barbarian:'assets/artpack/survival-aqua/typhoon_axes.webp',

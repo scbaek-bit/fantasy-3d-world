@@ -510,17 +510,27 @@ D.tileKingStage = function(n){
 function tkTileSize(){ return 46; }
 /* v66(#52272·43375): 타일 트리오! 화면 꽉 채우기 — ① 상단 보드 확대 + 좌우 꽉 차게
    ② 임시 5칸 + 7칸 트레이(1.16×)는 하단 도구 바 바로 위에 고정 — 보드/트레이 사이 빈 구멍 0
-   ③ 남는 세로 높이는 행 간격(rowStep)으로 분산(56~80 자동) — 히트 판정도 같은 변환으로 1:1
-   v67(#52419): 보드가 ←/▾ 버튼과 임시 5칸에 너무 붙던 문제 — Kx·Ky를 살짝 줄이고
-   ←/▾ 아래 20px · 임시 5칸 위 16px(타일 아래로 비치는 노란 글로우 13·Ky 논리px 포함) 호흡 여백을
-   남긴 안전창 안에 보드를 세로 가운데 정렬. 안전창은 캔버스·버튼 실측(CSS)에서 역산 */
-const TK_K = 1.25;         /* 보드 가로 확대율(3층) */
-const TK_K4 = 1.20;        /* 보드 가로 확대율(4층 — 좌우 잘림 0) */
-const TK_KY = 1.29;        /* 보드 세로 확대율(3층) */
-const TK_KY4 = 1.27;       /* 보드 세로 확대율(4층) */
+   ③ (v151 폐지) 남는 세로 높이를 행 간격(rowStep 56~80)으로 늘이던 방식 → 오밀조밀 48 고정·바닥 정렬로 교체
+   v67(#52419): 보드가 ←/▾ 버튼과 임시 5칸에 너무 붙던 문제 — 안전창(topSafe/botLoose)은 그대로 유지 */
+/* v151(#44093·#66704): 타일 트리오! 리뉴얼 — ① 5×5 오밀조밀(같은 층 48 간격·홀수 층 반칸 23 지그재그 겹침)
+   ② 하단 두 트레이(임시 5칸·7칸) 공용 슬롯 상자 1종(44×40·r11·간격 4) 100% 통일
+   ③ 타일 더미를 트레이 위에 바닥 정렬 → 위쪽 달빛 광장(달·아치·폭포) 여백 확보
+   ④ 정지 프레임 재드로우 0(더티/애니메이션 게이팅) · 타일 캔버스 DPR 상한 1.5 · 베이크 스프라이트 유지 */
+const TK_TILE = 46;        /* 타일 한 변(논리 px) */
+const TK_STEP = 48;        /* 같은 층 이웃 타일 간격 = 타일 46 + 숨 2 — 오밀조밀 */
+const TK_HALF = 23;        /* 홀수 층 반칸(0.5 타일) 오프셋 — 층별 지그재그 겹침 */
+const TK_BOARD_W = 4 * TK_STEP + TK_TILE + TK_HALF; /* 261 논리 px — 더미 한 변(5×5 + 반칸 오프셋) */
+const TK_KMAX = 1.42;      /* 더미 최대 확대율 — 좌우 여백 ≥ 24 논리 px(420-24=396 / 261 ≈ 1.517 상한) */
+const TK_DPR_CAP = 1.5;    /* v151: 타일 캔버스 DPR 상한 — 420 논리폭 × 1.5 = 630px (2.0 대비 픽셀 44%↓) */
+const TK_SLOT_W = 44;      /* v151: 두 트레이 공용 슬롯 상자 — 가로 44 */
+const TK_SLOT_H = 40;      /* v151: 두 트레이 공용 슬롯 상자 — 세로 40 (7칸·5칸 100% 동일) */
+const TK_SLOT_GAP = 4;     /* v151: 두 트레이 공용 슬롯 간격 4 */
+const TK_SLOT_R = 11;      /* v151: 두 트레이 공용 모서리 반지름 11 */
+const TK_TRAY_Y = 454;     /* 7칸 트레이 상단(논리 y) */
+const TK_TRAY_BLOCK_H = TK_TRAY_Y + TK_SLOT_H; /* 494 — 트레이 블록 바닥(ty 계산 기준) */
 const TK_KT = 1.16;        /* 하단 트레이(임시 5칸 + 7칸) 균일 확대율 */
 const TK_TRAY_BOT = 6;     /* v111(#57317): 하단 여백 압축 — 트레이 바닥 ↔ 캔버스 하단 6 논리px(≈4.8 CSS px, 구 8) */
-const TK_RAISE_Y = 397;    /* v111(#57317): 임시 5칸 상단(논리 y) — 7칸 트레이 상단 454 와 11 논리px×1.16 ≈ 10.2 CSS px 간격(구 392 = 14.9px), 하단 10/8px 촘촘 스택 */
+const TK_RAISE_Y = 397;    /* v151: 임시 5칸 상단(논리 y) — 슬롯 40 높이 · 7칸 트레이(454)와 17 논리px 간격 */
 const TK_FLY_DUR = 0.155;  /* v79(#54063·43453): 타일 비행·매치 대기 0.28s → 0.155s (1.8× 빠르게, 연타 즉각 반응) */
 const TK_SAFE_TOP = 8;     /* v96(#43582): ←/▾ 버튼 아래 여백 8px — 보드 확대 여유 확보 */
 const TK_SAFE_BOT = 10;    /* v96(#43582): 타일 아래 글로우 끝 ↔ 임시 5칸 위 최소 호흡 여백(CSS px) */
@@ -529,6 +539,13 @@ const TK_BTN_BOT = 88;     /* ←/▾ 버튼 하단 기본값(CSS px — 실측 
 const TK_CV_TOP = 11.5;    /* 캔버스 상단 기본값(CSS px — 실측 불가 시 폴백) */
 const TK_PULSE_W = 4.4;    /* v144: 트레이 6/7 위험 테두리 경고 펄스 각속도 — 0.7Hz(2π×0.7≈4.4 rad/s) 부드러운 호흡 */
 const TK_COMBO_TIER_COL = ['#FFF8EC', '#F4B63F', '#FFB020', '#FF6B3D']; /* v144: +COMBO! 배지 테두리 단계색 (1~4+) */
+/* v151(#66704): 4각 반짝 별(스파크·플레어) 경로 — 평면 원형 링 대신 쓰는 공용 조각. 호출부가 fill()/stroke() 결정 */
+function tkSpark4(x, cx, cy, r, rot){
+  const ir = r * 0.34; const a0 = rot || 0;
+  x.beginPath();
+  for (let i = 0; i < 8; i++) { const an = a0 + i * Math.PI / 4; const rad = (i & 1) ? ir : r; const px = cx + Math.cos(an) * rad, py = cy + Math.sin(an) * rad; if (i === 0) x.moveTo(px, py); else x.lineTo(px, py); }
+  x.closePath();
+}
 function tkCanvasH(){
   const st = document.querySelector('#tileHud .v96-stage'); if (!st) return 788;
   const sw = st.clientWidth - 6, sh = st.clientHeight - 6; if (sw < 10 || sh < 10) return 788;
@@ -551,53 +568,39 @@ function tkXf(){
   if (G && !G._meas && G.cv) G._meas = tkMeasure(G, H); /* v94(#55196): 매 프레임 getBoundingClientRect 측정 제거 — 레이아웃이 바뀔 때만 실측 */
   const m = (G && G._meas) || { sc: 0.866, cvTop: TK_CV_TOP, btnBot: TK_BTN_BOT };
   if (G && G._geom && G._geom.H === H && G._geom.L === L && Math.abs(G._geom.m.sc - m.sc) < 1e-4 && Math.abs(G._geom.m.cvTop - m.cvTop) < 0.6 && Math.abs(G._geom.m.btnBot - m.btnBot) < 0.6) return G._geom;
-  const Kx0 = L === 4 ? TK_K4 : TK_K, Ky0 = L === 4 ? TK_KY4 : TK_KY, Kt = TK_KT;
-  /* v96(#43582): 보드 실제 높이 기준 = 타일 높이 46 + 행 간격 4·rs + 층 오프셋 Lpad.
-     oy 는 32(첫 행 오프셋)만 빼므로, 아래층으로 내려앉는 층 오프셋 l*22 는 높이에 그대로 들어가야 한다.
-     (v96 브랜치가 이 44(2층×22)를 이중 계산으로 보고 뺀 탓에 하단 타일이 임시 5칸 위로 27px 파고들었음 → 통합 검수에서 복원) */
-  const BH0 = 46;
-  const RS_MIN = 46;  /* v96: 최소 행 간격 56→46 (타일 46 높이와 맞닿음 — 짧은 뷰포트에서도 K 유지) */
-  const ty = (H - TK_TRAY_BOT) - Kt * 502, tx = (420 - 420 * Kt) / 2;
-  const raiseTop = ty + Kt * TK_RAISE_Y;                            /* v74(#53330): 임시 5칸 상단 397 — 트레이와 11px 간격 */
+  const Kt = TK_KT;
+  const ty = (H - TK_TRAY_BOT) - Kt * TK_TRAY_BLOCK_H, tx = (420 - 420 * Kt) / 2;
+  const raiseTop = ty + Kt * TK_RAISE_Y;                            /* 임시 5칸 상단 */
   const sc = m.sc, cvTop = m.cvTop, btnBot = m.btnBot;
-  const Lpad = (L - 1) * 22;                                         /* 3층 44 · 4층 66 —최상층(l=L-1)의 아래 오프셋까지 포함 */
   const topSafe = Math.max(70, (btnBot + TK_SAFE_TOP - cvTop) / sc); /* 논리 y: 보드 최상단(타일 윗변) */
-  const botLoose = Math.max(topSafe + 120, raiseTop - (TK_SAFE_BOT + 2) / sc - TK_GLOW_PAD * Ky0); /* 논리 y: 타일 아랫변(1차) */
-  const avail1 = botLoose - topSafe;
-  /* v72(#53066): 세로 여유가 줄어도(삼성 인터넷 주소창·상태바) 가로·세로 같은 K 하나로 — 타일 1:1 정사각 고정.
-     예전엔 Kx(1.25)와 Ky(축소)를 따로 써서 세로가 줄면 타일이 가로로 납작하게 찌그러졌다. */
-  let K = Math.min(Kx0, Ky0);
-  let rowStep = (avail1 / K - BH0 - Lpad) / 4;                       /* 설계 높이 46+4·rs+Lpad */
-  if (rowStep > 80) rowStep = 80;
-  if (rowStep < RS_MIN) { rowStep = RS_MIN; const fitK = avail1 / (BH0 + 4 * RS_MIN + Lpad); if (fitK < K) K = Math.max(0.8, fitK); }
-  /* v72: 실제 균일 K 기준으로 글로우 여백을 다시 계산(2차 보정) → ←/▾ 아래 8px · 임시 5칸 위 10px 유지 */
-  const avail = Math.max(topSafe + 120, raiseTop - (TK_SAFE_BOT + 2) / sc - TK_GLOW_PAD * K) - topSafe;
-  let rs = (avail / K - BH0 - Lpad) / 4;
-  if (rs > 80) rs = 80;
-  if (rs < RS_MIN) { rs = RS_MIN; const fitK2 = avail / (BH0 + 4 * RS_MIN + Lpad); if (fitK2 < K) K = Math.max(0.8, fitK2); }
-  rowStep = rs;
-  const ox = (420 - 420 * K) / 2;
-  const boardH = K * (BH0 + 4 * rowStep + Lpad);
-  const boardTop = topSafe + Math.max(0, (avail - boardH) / 2);     /* 안전창 안 세로 가운데 정렬 */
-  const oy = boardTop - K * 32;
-  const o = { H: H, L: L, K: K, Kx: K, Ky: K, Kt: Kt, ox: ox, oy: oy, tx: tx, ty: ty, rowStep: rowStep, trayBottom: H - TK_TRAY_BOT, boardTop: boardTop, boardBottom: boardTop + boardH, m: { sc: sc, cvTop: cvTop, btnBot: btnBot } };
+  const botLooseOf = (k) => Math.max(topSafe + 80, raiseTop - (TK_SAFE_BOT + 2) / sc - TK_GLOW_PAD * k);
+  /* v151(#44093): 더미 크기는 5×5 오밀조밀 고정(TK_BOARD_W) — 세로로 늘려 채우지 않는다.
+     가로·최대 확대율 상한(TK_KMAX) 안에서 정사각 K 하나(타일 1:1 유지) · 세로가 모자랄 때만 축소. */
+  let K = Math.min(TK_KMAX, (420 - 24) / TK_BOARD_W);
+  for (let i = 0; i < 3; i++) { const av = botLooseOf(K) - topSafe; if (av >= K * TK_BOARD_W) break; K = Math.max(0.8, av / TK_BOARD_W); }
+  const botLoose = botLooseOf(K);
+  const boardW = K * TK_BOARD_W, boardH = boardW;
+  const boardTop = Math.max(topSafe, botLoose - boardH);            /* 트레이 위에 바닥 정렬 — 남는 위쪽은 달빛 광장 여백 */
+  const ox = (420 - boardW) / 2, oy = boardTop;
+  const o = { H: H, L: L, K: K, Kx: K, Ky: K, Kt: Kt, ox: ox, oy: oy, tx: tx, ty: ty, rowStep: TK_STEP, trayBottom: H - TK_TRAY_BOT, boardTop: boardTop, boardBottom: boardTop + boardH, m: { sc: sc, cvTop: cvTop, btnBot: btnBot } };
   if (G) G._geom = o;
   return o;
 }
-function tkTrayCy(){ const g = tkXf(); return g.ty + g.Kt * 478; }       /* 논리 y: 7칸 트레이 한가운데 */
+function tkTrayCy(){ const g = tkXf(); return g.ty + g.Kt * (TK_TRAY_Y + TK_SLOT_H / 2); }       /* 논리 y: 7칸 트레이 한가운데(474) */
 function tkRaisePopY(){ const g = tkXf(); return g.ty + g.Kt * (TK_RAISE_Y - 4); }    /* 논리 y: 임시 5칸 위쪽 */
 function tkRelayout(G){
   if (!G || !G.cv) return;
   const nh = tkCanvasH();
-  G._geom = null; /* v67(#52419): 캔버스·버튼 실측 위치가 바뀌면(리사이즈·첫 페인트) 안전창도 다시 계산 */
+  G._geom = null; G._dirty = true; /* v67(#52419): 캔버스·버튼 실측 위치가 바뀌면(리사이즈·첫 페인트) 안전창도 다시 계산 */
   if (nh !== G.H) { G.H = nh; try { G.cv.style.aspectRatio = G.W + ' / ' + G.H; } catch (e) {} try { tkRecompute(G); } catch (e) {} }
   V96.fitCanvas(G.cv, G.W, G.H);
   G._meas = tkMeasure(G, G.H); /* v94: 실측 캐시 갱신 */
 }
 function tkLayout(G, tile){
-  // 레이어별 오프셋 — 위층일수록 비스듬히 겹침 (v66: 세로 행 간격은 화면 높이에 맞춰 자동 확장)
-  const rs = tkXf().rowStep;
-  return { x: (G.cfg.layers === 4 ? 42 : 53) + tile.c * 56 + tile.l * 22, y: 32 + tile.r * rs + tile.l * 22, w: 46, h: 46 };
+  /* v151(#44093): 같은 층은 48 간격(타일 46 + 숨 2) 오밀조밀 · 홀수 층은 반칸(23) 딱 겹침 —
+     좌표는 보드 원점(0,0) 기준이고 ox/oy·K 변환이 화면 안에 아래 바닥 정렬로 놓는다 */
+  const off = (tile.l & 1) ? TK_HALF : 0;
+  return { x: tile.c * TK_STEP + off, y: tile.r * TK_STEP + off, w: TK_TILE, h: TK_TILE };
 }
 function tkOverlap(a, b){ return !(a.x + a.w <= b.x + 2 || b.x + b.w <= a.x + 2 || a.y + a.h <= b.y + 2 || b.y + b.h <= a.y + 2); }
 function tkRecompute(G){
@@ -633,6 +636,9 @@ function tkBuild(G){
     layers[2] = n - layers[0] - layers[1];
   }
   const cells = Array.from({length:25}, (_, i) => [Math.floor(i/5), i%5]);
+  /* v151(#44093): 오밀조밀 — 가운데부터 채우는 중심 우선 순서(약간의 난수 지터)로 각 층의 칸을 고른다.
+     위층일수록 가운데에 몰려 피라미드처럼 촘촘하고, 빈 칸은 가장자리로만 생긴다 */
+  const centerOrder = () => cells.map(c => ({ r: c[0], c: c[1], d: (c[0] - 2) * (c[0] - 2) + (c[1] - 2) * (c[1] - 2) + rng() * 1.6 })).sort((a, b) => a.d - b.d).map(o => [o.r, o.c]);
   const groups = shuffle(Array.from({length: n / 3}, (_, i) => i % cfg.types));
   // Build a legal top-to-bottom removal order.
   const counts = [];
@@ -648,12 +654,12 @@ function tkBuild(G){
   }
   const tiles = [];
   for (let l = L - 1; l >= 0; l--) {
-    for (const [r,c] of shuffle(cells).slice(0,layers[l])) {
+    for (const [r,c] of centerOrder().slice(0,layers[l])) {
       const id = tiles.length;
       tiles.push({id, type:counts[id], l, r, c, gone:false, free:false, pop:0, blind:false, revealT:0});
     }
   }
-  G.tiles = tiles; tkRecompute(G);
+  G.tiles = tiles; G._order = tiles.slice().sort((a, b) => a.l - b.l || a.r - b.r || a.c - b.c); tkRecompute(G);
   /* v10.9: 5스테이지+ — 가려진 아래층 타일 일부를 뒤집힌 ? 블라인드 타일로 (자유가 되면 자동 공개) */
   if (cfg.blind) {
     for (const t of tiles) { if (t.l < L - 1 && !t.free && rng() < 0.6) { t.blind = true; t.revealT = 0; } }
@@ -771,10 +777,11 @@ function tileStart(stage){
   tkSync(G);
   if (G.bonusStage) { try { V96.banner(G.root, '보너스 판! 클리어 코인 ×2', 'fever'); V96.confetti(G.root, 30, ['#FFE066', '#FFF3A8', '#FFB23A', '#FFFFFF']); } catch (e) {} }
 }
-function tkTrayRects(){ /* v66: 트레이 블록 설계 좌표(420폭 기준) — 그릴 때·히트 판정 모두 트레이 변환(균일 Kt)을 거친다 */ const w = 46, gap = 4; const x0 = (420 - (7 * w + 6 * gap)) / 2; return Array.from({ length: 7 }, (_, i) => ({ x: x0 + i * (w + gap), y: 454, w, h: 48 })); }
+function tkTrayRects(){ /* v66: 트레이 블록 설계 좌표(420폭 기준) — 그릴 때·히트 판정 모두 트레이 변환(균일 Kt)을 거친다
+  v151(#44093): 임시 5칸과 같은 공용 슬롯 상자(44×40·r11·간격 4) — 두 줄 크기 100% 동일 */ const w = TK_SLOT_W, gap = TK_SLOT_GAP; const x0 = (420 - (7 * w + 6 * gap)) / 2; return Array.from({ length: 7 }, (_, i) => ({ x: x0 + i * (w + gap), y: TK_TRAY_Y, w: w, h: TK_SLOT_H })); }
 /* v10.8(#45153): 트레이 위 임시 보관 — v10.9(?v=40): 3칸 → 5칸 확장 (420px 캔버스에 가지런히) */
 const TK_RAISE_MAX = 5;
-function tkRaiseRects(){ const w = 46, gap = 6; const x0 = (420 - (TK_RAISE_MAX * w + (TK_RAISE_MAX - 1) * gap)) / 2; return Array.from({ length: TK_RAISE_MAX }, (_, i) => ({ x: x0 + i * (w + gap), y: TK_RAISE_Y, w, h: 46 })); }
+function tkRaiseRects(){ /* v151(#44093): 7칸 트레이와 공용 슬롯 상자(44×40·r11·간격 4) — 가로·세로·모서리 완전 통일 */ const w = TK_SLOT_W, gap = TK_SLOT_GAP; const x0 = (420 - (TK_RAISE_MAX * w + (TK_RAISE_MAX - 1) * gap)) / 2; return Array.from({ length: TK_RAISE_MAX }, (_, i) => ({ x: x0 + i * (w + gap), y: TK_RAISE_Y, w: w, h: TK_SLOT_H })); }
 /* v82: 도구 4종(되돌리기·마법봉·섞기·올리기) 발동 쥬스 — 전용 토스트 + 컬러 섬광/확산 링(toolFx) + 색종이 + 파티클 + 효과음 */
 const TK_TOOL_STYLE = {
   undo:    { label: '되돌리기!',   cols: ['#7FE0FF', '#B8F0FF', '#FFFFFF'],       sfx: 'cancel', conf: 14, n: 16 },
@@ -826,6 +833,7 @@ function tkRaiseToggle(){
   tkSync(G);
 }
 function tkSync(G){
+  G._dirty = true; /* v151: 상태 변화 = 다음 프레임 1회만 캔버스 재드로우 */
   const root = G.root; const cleared = G.tiles.filter(t => t.gone).length;
   const free = 7 - G.tray.length;
   const foot = root.querySelector('.v96-foot');
@@ -883,7 +891,7 @@ function tkItem(kind){
       if (ri >= 0 ? G.raiseSlots[ri] != null : idx >= 0) G.toolSlotFx = { kind: 'undo', t: 0, dur: 0.42, slots: [_slotIdx], area: ri >= 0 ? 'raise' : 'tray' };
       if (_rslot && last.tile) {
         const _lr = tkLayout(G, last.tile);
-        G.undoFly = { t: 0, dur: 0.34, type: last.trayEntry, x0: _xf0.tx + _xf0.Kt * (_rslot.x + 23), y0: _xf0.ty + _xf0.Kt * (_rslot.y + 23), x1: _xf0.ox + _xf0.Kx * (_lr.x + 23), y1: _xf0.oy + _xf0.Ky * (_lr.y + 23) };
+        G.undoFly = { t: 0, dur: 0.34, type: last.trayEntry, x0: _xf0.tx + _xf0.Kt * (_rslot.x + _rslot.w / 2), y0: _xf0.ty + _xf0.Kt * (_rslot.y + _rslot.h / 2), x1: _xf0.ox + _xf0.Kx * (_lr.x + 23), y1: _xf0.oy + _xf0.Ky * (_lr.y + 23) };
       }
     } catch (e) {}
     if (idx >= 0) { if (G.trayPend && G.trayPend[idx]) { const _tk0 = G.trayTok[idx]; G.fly = G.fly.filter(f => f.tok !== _tk0); }
@@ -953,7 +961,7 @@ function tileTap(lx, ly){
   const _tok = ++G._tokSeq;
   tkGoldArr(G); G.tray.push(hit.type); G.trayGold.push(!!hit.gold); G.trayPend.push(true); G.trayTok.push(_tok); G.trayPop.push(0);
   G.history.push({ tile: hit, trayEntry: hit.type, tok: _tok });
-  const r0 = tkLayout(G, hit); const _slotR = tkTrayRects()[G.tray.length - 1]; G.fly.push({ type: hit.type, gold: !!hit.gold, x0: xf.ox + xf.Kx * (r0.x + 23), y0: xf.oy + xf.Ky * (r0.y + 23), x1: xf.tx + xf.Kt * (_slotR.x + 23), y1: xf.ty + xf.Kt * 478, t: 0, dur: TK_FLY_DUR, tok: _tok, pc: 0 });
+  const r0 = tkLayout(G, hit); const _slotR = tkTrayRects()[G.tray.length - 1]; G.fly.push({ type: hit.type, gold: !!hit.gold, x0: xf.ox + xf.Kx * (r0.x + 23), y0: xf.oy + xf.Ky * (r0.y + 23), x1: xf.tx + xf.Kt * (_slotR.x + _slotR.w / 2), y1: xf.ty + xf.Kt * (_slotR.y + _slotR.h / 2), t: 0, dur: TK_FLY_DUR, tok: _tok, pc: 0 });
   G.tapPops = (G.tapPops || 0) + 1; /* v104(#56344): 타일 클릭 팝 탄성 카운트 */
   tkRecompute(G); G.score += 10; V96.sfx('action:tilePick'); V96.haptic(6);
   if (G._revealedN > 0) { G._revealedN = 0; try { V96.sfx('flip'); } catch (e) {} }
@@ -1018,7 +1026,21 @@ const V104_TK_CSS = [
   'html.v104tk body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-lv { text-shadow: none !important; }',
   'html.v104tk body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-center span { color: #FFFFFF !important; text-shadow: none !important; }',
   'html.v104tk body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-center b,',
-  'html.v104tk body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-center b.low { text-shadow: 0 1px 2px rgba(8, 12, 30, .55) !important; }'
+  'html.v104tk body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-center b.low { text-shadow: 0 1px 2px rgba(8, 12, 30, .55) !important; }',
+  /* ================= v151(#44093): 타일 트리오! 리뉴얼 CSS =================
+     ① 두 트레이(5칸·7칸) 공용 슬롯 상자 토큰 — JS TK_SLOT_W/H/R/GAP 과 1:1 (가로 44 · 세로 40 · r11 · 간격 4)
+     ② 44093: 배경에 묻혀 보이던 하단 부스터 4종 → 밝은 웜크림 46px 원 + 딥틸 배지로 시인성 회복
+        (v120 슬림 32px rgba(16,24,32,.30) 을 ID 3중 반복 셀렉터로 정확히 이긴다) */
+  'html.v104tk body #arcadePlay.v59 #tileHud { --tk-slot-w: 44px; --tk-slot-h: 40px; --tk-slot-r: 11px; --tk-slot-gap: 4px; }',
+  'html body #arcadePlay#arcadePlay#arcadePlay.v59 #tileHud#tileHud#tileHud .v96-tkitems { gap: 14px !important; }',
+  'html body #arcadePlay#arcadePlay#arcadePlay.v59 #tileHud#tileHud#tileHud .v96-tkbtn { flex: 0 0 46px !important; width: 46px !important; min-width: 46px !important; max-width: 46px !important; height: 46px !important; min-height: 46px !important; max-height: 46px !important; border-radius: 50% !important; border: 0 !important; background: #FFF8EC !important; background-image: linear-gradient(180deg, #FFFDF8 0%, #F7E9D2 100%) !important; box-shadow: 0 3px 10px rgba(8, 10, 36, .46), inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -2px 0 rgba(30, 91, 82, .16) !important; opacity: 1 !important; filter: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }',
+  'html body #arcadePlay#arcadePlay#arcadePlay.v59 #tileHud#tileHud#tileHud .v96-tkbtn.v96-tkbtn .tk-ico { width: 26px !important; height: 26px !important; flex: 0 0 26px !important; }',
+  'html body #arcadePlay#arcadePlay#arcadePlay.v59 #tileHud#tileHud#tileHud .v96-tkbtn.v96-tkbtn .tk-ico img.tk-img { width: 26px !important; height: 26px !important; filter: drop-shadow(0 1px 1.5px rgba(12, 22, 34, .42)) !important; }',
+  'html body #arcadePlay#arcadePlay#arcadePlay.v59 #tileHud#tileHud#tileHud .v96-tkbtn.v96-tkbtn i { top: -4px !important; right: -5px !important; min-width: 18px !important; height: 18px !important; min-height: 18px !important; padding: 0 4px !important; border-radius: 999px !important; background: #1E5B52 !important; color: #FFF8EC !important; border: 1.5px solid #FFF8EC !important; box-shadow: 0 2px 5px rgba(8, 10, 36, .35) !important; font: 900 10.5px/15px \'Jalnan\', sans-serif !important; }',
+  'html body #arcadePlay#arcadePlay#arcadePlay.v59 #tileHud#tileHud#tileHud .v96-tkbtn.on { background: #1E5B52 !important; background-image: none !important; }',
+  'html body #arcadePlay#arcadePlay#arcadePlay.v59 #tileHud#tileHud#tileHud .v96-tkbtn.on i { background: #FFF8EC !important; color: #1E5B52 !important; border-color: #1E5B52 !important; }',
+  'html body #arcadePlay#arcadePlay#arcadePlay.v59 #tileHud#tileHud#tileHud .v96-tkbtn.off { opacity: .42 !important; filter: none !important; }',
+  'html body #arcadePlay#arcadePlay#arcadePlay.v59 #tileHud#tileHud#tileHud .v96-tkbtn:active { background: #F3E2C8 !important; box-shadow: 0 1px 4px rgba(8, 10, 36, .40), inset 0 1px 0 rgba(255, 255, 255, .9) !important; }'
 ].join('\n');
 function injectV104TileKingStyle(){
   try {
@@ -1078,7 +1100,7 @@ function tkResolveTray(G){
     V96.sfx('action:tileMatch', G.combo+1); V96.haptic(G.combo >= 3 ? [14, 22, 16] : 16); V96.confetti(G.root, Math.min(14, 8 + G.combo * 2), ['#FCFAF7', '#1E5B52', '#F4B63F']); /* v94: DESIGN-RULES 1톤 · 콘페티 ≤14 */
     /* v144: 오디오 연동 — 기존 GameAudio.m3Combo 만 안전 호출 (3콤보 이상 계단식 화음 · audio.js 무접촉) */
     try { const _GA = window.GameAudio; if (_GA && G.combo >= 3 && typeof _GA.m3Combo === 'function') _GA.m3Combo(Math.min(8, G.combo)); } catch (e) {}
-    try { const tr0 = tkTrayRects(); const xf = tkXf(); const lx = xf.tx + xf.Kt * (tr0[3].x + 23), ly = xf.ty + xf.Kt * 478; const cr = G.cv.getBoundingClientRect(); D.FX.boom({ x: (cr.left + lx / G.W * cr.width), y: (cr.top + ly / G.H * cr.height), intensity: G.combo >= 4 ? 1.8 : G.combo >= 2 ? 1.4 : 1.0, text: '', color: G.feverT > 0 ? '#FFE066' : TK_TYPES[ty].c, sound: 'boom', spread: G.combo >= 2 ? 1.0 : 0.8 }); /* v144: 팝업 문구는 캔버스 +COMBO! 배지가 단독 표시 — 중복 '매치!' 스티커 제거(합체 스파크 가림 0) */ } catch (e) {}
+    try { const tr0 = tkTrayRects(); const xf = tkXf(); const lx = xf.tx + xf.Kt * (tr0[3].x + tr0[3].w / 2), ly = tkTrayCy(); const cr = G.cv.getBoundingClientRect(); D.FX.boom({ x: (cr.left + lx / G.W * cr.width), y: (cr.top + ly / G.H * cr.height), intensity: G.combo >= 4 ? 1.8 : G.combo >= 2 ? 1.4 : 1.0, text: '', color: G.feverT > 0 ? '#FFE066' : TK_TYPES[ty].c, sound: 'boom', spread: G.combo >= 2 ? 1.0 : 0.8, shake: false }); /* v144: 팝업 문구는 캔버스 +COMBO! 배지가 단독 표시 — 중복 '매치!' 스티커 제거(합체 스파크 가림 0) */ } catch (e) {}
     if (G.combo >= 4) V96.banner(G.root, 'FEVER COMBO ×' + G.combo + '!', 'fever');
     else if (G.combo === 3) V96.banner(G.root, 'TRIPLE COMBO ×3!', 'fever');
     else if (G.combo === 2) V96.banner(G.root, 'DOUBLE COMBO ×2!', '');
@@ -1107,6 +1129,19 @@ function tkResolveTray(G){
   // 모든 무료 타일이 사라졌는데 남았으면? (없어야 함) — 안전장치
   if (left > 0 && !G.tiles.some(t => !t.gone && t.free)) { V96.end('tileking', G, { win: false, stage: G.stage, stars: 0, coins: 10 + G.stage * 2, xp: 8 + G.stage, score: G.score, maxCombo: G.bestCombo }); }
 }
+/* v151(#44093): 타일 트리오! 속도 — 턴제 퍼즐이라 정지 중에는 캔버스를 다시 그리지 않는다.
+   비행·파티클·팝·도구/콤보/피버·합체·위험 펄스 같은 애니메이션이 있을 때만 매 프레임 재드로우,
+   60fps 풀캔버스(630×~1000+) 클리어·42장 drawImage 반복을 없질어 CPU/GPU 체감을 크게 낮춘다. */
+function tkAnimating(G){
+  if (!G) return false;
+  if (G.fly.length || G.parts.length || G.pops.length) return true;
+  if (G.toolFx || G.comboFx || G.goldFx || G.trayMatchFx || G.toolSlotFx || G.shuffleFx || G.undoFly) return true;
+  if (G.trayPop) { for (let i = 0; i < G.trayPop.length; i++) if (G.trayPop[i] > 0) return true; }
+  if (G.raiseT > 0 || G.feverT > 0) return true;
+  if (7 - G.tray.length <= 2) return true; /* 빈칸 2칸 이하 — 트레이 경고 호흡 펄스가 계속 돈다 */
+  for (let i = 0; i < G.tiles.length; i++) { const t = G.tiles[i]; if (t.pop > 0 || t.shakeT > 0 || t.revealT > 0) return true; }
+  return false;
+}
 function tileStep(dt){
   const G = TK.G; if (!G || !G.active) return;
   if (!(dt > 0)) dt = 0.016; else if (dt > 0.05) dt = 0.05; /* v94(#55196): dt 클램프 <= 0.05s — 프레임 튐에도 비행 보간 일정 */
@@ -1126,7 +1161,10 @@ function tileStep(dt){
   for (const t of G.tiles) { if (t.pop > 0) t.pop = Math.max(0, t.pop - dt * 2); if (t.shakeT > 0) t.shakeT = Math.max(0, t.shakeT - dt); if (t.revealT > 0) t.revealT = Math.max(0, t.revealT - dt); }
   if (G.raiseT > 0) G.raiseT = Math.max(0, G.raiseT - dt);
   for (const q of G.pops) q.t += dt; G.pops = G.pops.filter(q => q.t < q.dur);
-  tileDraw();
+  /* v151: 더티 · 애니메이션 · 직전 프레임 애니 중 하나면 1회 재드로우 — 정지 상태 재드로우 0 */
+  const _anim = tkAnimating(G);
+  if (_anim || G._wasAnim || G._dirty) { G._dirty = false; tileDraw(); }
+  G._wasAnim = _anim;
   if (G.displaySecond !== Math.ceil(G.time)) { G.displaySecond = Math.ceil(G.time); tkSync(G); }
 }
 /* v10.0: 24종 타일 — 기존 12 + v100-extra 12 (cherry/shell/key/crown/mushroom/acorn/feather/compass/potion/gem/clover/snowflake) */
@@ -1197,7 +1235,7 @@ function tkBakeFaceCv(r, ty){ return tkBakeCv(46, 46, function(x){ tkFace(x, 23,
 function tkBake(G){
   const NT = Math.max(1, Math.min(TK_TYPES.length, Math.max((G.cfg && G.cfg.types) || 5, 1)));
   const spr = { tile: [[], []], dim: [[], []], faceTray: [], faceRaise: [], faceFly: [], blind: null, blindDim: null };
-  for (let ty = 0; ty < NT; ty++) { spr.tile[0].push(tkBakeTileCv(ty, false)); spr.tile[1].push(tkBakeTileCv(ty, true)); spr.dim[0].push(tkBakeTileCv(ty, false, true)); spr.dim[1].push(tkBakeTileCv(ty, true, true)); spr.faceTray.push(tkBakeFaceCv(17, ty)); spr.faceRaise.push(tkBakeFaceCv(16, ty)); spr.faceFly.push(tkBakeFaceCv(20, ty)); }
+  for (let ty = 0; ty < NT; ty++) { spr.tile[0].push(tkBakeTileCv(ty, false)); spr.tile[1].push(tkBakeTileCv(ty, true)); spr.dim[0].push(tkBakeTileCv(ty, false, true)); spr.dim[1].push(tkBakeTileCv(ty, true, true)); spr.faceTray.push(tkBakeFaceCv(17, ty)); spr.faceRaise.push(tkBakeFaceCv(17, ty)); spr.faceFly.push(tkBakeFaceCv(20, ty)); }
   spr.blind = tkBakeBlindCv(false); spr.blindDim = tkBakeBlindCv(true); G._spr = spr;
   /* 스프라이트 이미지가 아직 안 받아졌으면 로드되는 순간 한 번만 다시 베이크 */
   try {
@@ -1205,7 +1243,7 @@ function tkBake(G){
   } catch (e) {}
 }
 function tileDraw(){
-  const G = TK.G; if (!G) return; const x = V96.ctxOf(G.cv, G.W, G.H); x.clearRect(0, 0, G.W, G.H);
+  const G = TK.G; if (!G) return; const x = V96.ctxOf(G.cv, G.W, G.H, TK_DPR_CAP); x.clearRect(0, 0, G.W, G.H);
   if (!G._spr) tkBake(G); const spr = G._spr; const NT = spr.tile[0].length;
   /* v94(#55196): 피버 — 화면 전체 노란 덮개/발광 테두리 → 위·아래 가장자리 골드 틴트(≤0.16)만 */
   if (G.feverT > 0) {
@@ -1216,19 +1254,25 @@ function tileDraw(){
   /* v94: 보드·트레이 모두 베이크 스프라이트 drawImage 1회 — 히트 판정은 기존 tkXf 변환 그대로 */
   const xf = tkXf();
   x.save(); x.translate(xf.ox, xf.oy); x.scale(xf.Kx, xf.Ky);
-  const list = G.tiles.filter(t => !t.gone).sort((a, b) => a.l - b.l || a.r - b.r || a.c - b.c);
-  for (const t of list) {
+  /* v151(#44093·#66704): 정지 화면 재드로우 0 — 정렬 순서는 1회 캐시(매 프레임 filter/sort 제거),
+     평범한 타일은 save/restore 없이 drawImage 1회, 집을 수 있는 타일 글로우는 sin 진동 없는 고정 광 */
+  if (!G._order) G._order = G.tiles.slice().sort((a, b) => a.l - b.l || a.r - b.r || a.c - b.c);
+  const list = G._order;
+  x.fillStyle = 'rgba(30,91,82,.16)';
+  for (let _li = 0; _li < list.length; _li++) {
+    const t = list[_li]; if (t.gone) continue;
     const r = tkLayout(G, t); const dim = !t.free; const tyi = t.type % NT;
-    if (!dim) { x.save(); x.globalAlpha = 0.30 + 0.18 * Math.sin(G.t * 4 + t.id) + (t.revealT > 0 ? t.revealT * 1.4 : 0); x.fillStyle = 'rgba(30,91,82,.16)'; x.beginPath(); x.ellipse(r.x + 23, r.y + 53, 23, 6, 0, 0, TAU); x.fill(); x.restore(); }
-    x.save(); if (t.shakeT > 0) x.translate(Math.sin(G.t * 80) * 6 * t.shakeT, 0);
-    x.globalAlpha = 1; /* v111(#57317): 가려진 타일도 완전 불투명(opacity 1) — 반투명 0.56 제거, 뒤 배경 비침 0 · 딤 스프라이트로 눌림 표현 */
-    if (t.pop > 0) { x.translate(r.x + 23, r.y + 23); x.scale(1 + t.pop * 0.22, 1 + t.pop * 0.22); x.translate(-(r.x + 23), -(r.y + 23)); }
-    /* v10.9: 뒤집힘 공개 애니메이션 — 가로로 접혔다가 톡 튀며 앞면 공개 */
-    if (t.revealT > 0) { const u = 1 - t.revealT / 0.34; let flipX = Math.abs(Math.cos(u * Math.PI)); if (flipX < 0.12) flipX = 0.12; x.translate(r.x + 23, r.y + 23); x.scale(flipX, 1 + Math.sin(u * Math.PI) * 0.12); x.translate(-(r.x + 23), -(r.y + 23)); }
+    if (!dim) { x.globalAlpha = t.revealT > 0 ? Math.min(1, 0.36 + t.revealT * 1.4) : 0.36; x.beginPath(); x.ellipse(r.x + 23, r.y + 53, 23, 6, 0, 0, TAU); x.fill(); x.globalAlpha = 1; }
     /* v111: 눌린(가려진) 타일은 쿨그레이 딤 스프라이트 · 바로 집을 수 있는 최상단 타일은 100% 밝은 #FFFDF9 + 3D 그림자 유지 */
     const img = t.blind ? (dim ? spr.blindDim : spr.blind) : dim ? (t.gold ? spr.dim[1][tyi] : spr.dim[0][tyi]) : (t.gold ? spr.tile[1][tyi] : spr.tile[0][tyi]);
-    if (img) x.drawImage(img, r.x - TK_BAKE_PAD, r.y - TK_BAKE_PAD, TK_BAKE_BOX, TK_BAKE_BOX);
-    x.restore();
+    if (!img) continue;
+    if (t.shakeT > 0 || t.pop > 0 || t.revealT > 0) {
+      x.save(); if (t.shakeT > 0) x.translate(Math.sin(G.t * 80) * 6 * t.shakeT, 0);
+      if (t.pop > 0) { x.translate(r.x + 23, r.y + 23); x.scale(1 + t.pop * 0.22, 1 + t.pop * 0.22); x.translate(-(r.x + 23), -(r.y + 23)); }
+      /* v10.9: 뒤집힘 공개 애니메이션 — 가로로 접혔다가 톡 튀며 앞면 공개 */
+      if (t.revealT > 0) { const u = 1 - t.revealT / 0.34; let flipX = Math.abs(Math.cos(u * Math.PI)); if (flipX < 0.12) flipX = 0.12; x.translate(r.x + 23, r.y + 23); x.scale(flipX, 1 + Math.sin(u * Math.PI) * 0.12); x.translate(-(r.x + 23), -(r.y + 23)); }
+      x.drawImage(img, r.x - TK_BAKE_PAD, r.y - TK_BAKE_PAD, TK_BAKE_BOX, TK_BAKE_BOX); x.restore();
+    } else x.drawImage(img, r.x - TK_BAKE_PAD, r.y - TK_BAKE_PAD, TK_BAKE_BOX, TK_BAKE_BOX);
   }
   x.restore(); /* 보드 변환 끝 */
   x.save(); x.translate(xf.tx, xf.ty); x.scale(xf.Kt, xf.Kt); /* 하단 트레이 블록 */
@@ -1239,48 +1283,53 @@ function tileDraw(){
   /* v144: 위험 펄스 0.7Hz(TK_PULSE_W) — 정신 사납지 않게 진폭도 완만하게 */
   const _tfree = 7 - G.tray.length, _twarn = _tfree <= 2, _tdanger = _tfree <= 1, _tpulse = 0.5 + 0.5 * Math.sin(G.t * TK_PULSE_W);
   /* v144: 트레이 6/7칸 위험 — 트레이 블록 전체를 감싸는 미세 레드 테두리 호흡 (0.7Hz) */
-  if (_tdanger) { x.save(); x.globalAlpha = 0.16 + 0.20 * _tpulse; V96.rr(x, 33, 453, 354, 50, 14); x.lineWidth = 2; x.strokeStyle = '#E84545'; x.stroke(); x.restore(); }
+  if (_tdanger) { x.save(); x.globalAlpha = 0.16 + 0.20 * _tpulse; V96.rr(x, tr[0].x - 4, tr[0].y - 4, (tr[6].x + tr[6].w) - tr[0].x + 8, tr[0].h + 8, 14); x.lineWidth = 2; x.strokeStyle = '#E84545'; x.stroke(); x.restore(); }
   for (let i = 0; i < 7; i++) {
     const r = tr[i]; const _pend = i < G.tray.length && G.trayPend && G.trayPend[i]; const _row = i < G.tray.length && !_pend;
-    const gx = r.x + 1, gy = r.y + 5, gw = 44, gh = 38;
-    V96.rr(x, gx, gy, gw, gh, 11); x.fillStyle = _row ? '#FFF8EC' : (_twarn ? (_tdanger ? 'rgba(232,69,69,.22)' : 'rgba(245,158,11,.20)') : 'rgba(255,248,236,.44)'); x.fill();
+    /* v151(#44093): 슬롯 상자 = r.x/r.y/44/40/모서리 11 — 임시 5칸과 가로·세로·모서리 100% 같은 상자 */
+    V96.rr(x, r.x, r.y, r.w, r.h, TK_SLOT_R); x.fillStyle = _row ? '#FFF8EC' : (_twarn ? (_tdanger ? 'rgba(232,69,69,.22)' : 'rgba(245,158,11,.20)') : 'rgba(255,248,236,.44)'); x.fill();
     x.lineWidth = _row && _twarn ? 2.2 : 1.3;
     x.strokeStyle = _row ? (_tdanger ? '#E84545' : _twarn ? '#F59E0B' : 'rgba(15,118,110,.42)') : (_tdanger ? 'rgba(232,69,69,.95)' : _twarn ? 'rgba(245,158,11,.95)' : 'rgba(255,248,236,.62)');
     x.stroke();
-    if (_tdanger && i >= G.tray.length) { x.save(); x.globalAlpha = 0.42 + 0.38 * _tpulse; V96.rr(x, gx - 1.5, gy - 1.5, gw + 3, gh + 3, 12); x.lineWidth = 2.4; x.strokeStyle = '#E84545'; x.stroke(); x.restore(); }
-    if (_pend) { x.save(); x.globalAlpha = 0.5; x.fillStyle = 'rgba(15,118,110,.18)'; x.beginPath(); x.arc(r.x + 23, r.y + 24, 5, 0, TAU); x.fill(); x.restore(); }
-    if (_row) { const pv = G.trayPop ? (G.trayPop[i] || 0) : 0; x.save(); if (pv > 0) { const s2 = 1 + 0.20 * Math.sin(pv * Math.PI); x.translate(r.x + 23, r.y + 24); x.scale(s2, s2); x.translate(-(r.x + 23), -(r.y + 24)); } const fimg = spr.faceTray[G.tray[i] % NT]; if (fimg) x.drawImage(fimg, gx + 2, gy, 40, 40); x.restore(); if (G.trayGold && G.trayGold[i]) { x.save(); x.lineWidth = 2.2; x.strokeStyle = '#F4B63F'; V96.rr(x, gx + 1, gy + 1, gw - 2, gh - 2, 10); x.stroke(); x.restore(); } }
+    if (_tdanger && i >= G.tray.length) { x.save(); x.globalAlpha = 0.42 + 0.38 * _tpulse; V96.rr(x, r.x - 1.5, r.y - 1.5, r.w + 3, r.h + 3, 12); x.lineWidth = 2.4; x.strokeStyle = '#E84545'; x.stroke(); x.restore(); }
+    if (_pend) { x.save(); x.globalAlpha = 0.55; x.fillStyle = 'rgba(15,118,110,.22)'; tkSpark4(x, r.x + r.w / 2, r.y + r.h / 2, 5.5, 0); x.fill(); x.restore(); }
+    if (_row) { const pv = G.trayPop ? (G.trayPop[i] || 0) : 0; x.save(); if (pv > 0) { const s2 = 1 + 0.20 * Math.sin(pv * Math.PI); x.translate(r.x + 22, r.y + 20); x.scale(s2, s2); x.translate(-(r.x + 22), -(r.y + 20)); } const fimg = spr.faceTray[G.tray[i] % NT]; if (fimg) x.drawImage(fimg, r.x + 2, r.y, 40, 40); x.restore(); if (G.trayGold && G.trayGold[i]) { x.save(); x.lineWidth = 2.2; x.strokeStyle = '#F4B63F'; V96.rr(x, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 10); x.stroke(); x.restore(); } }
   }
-  /* v10.8: 트레이 위 임시 보관 5칸 (위로 올리기) — v94: 점선 얇게 · 안내 문구 제거 */
-  { const rs = tkRaiseRects(); for (let i = 0; i < rs.length; i++) { const r = rs[i]; const has = i < G.raiseSlots.length; x.save(); V96.rr(x, r.x, r.y, r.w, r.h, 11); if (has) { x.fillStyle = '#FFFDF9'; x.fill(); x.lineWidth = 1.4; x.strokeStyle = 'rgba(30,91,82,.42)'; x.stroke(); } else { x.fillStyle = 'rgba(252,250,247,.52)'; x.fill(); x.setLineDash([4, 4]); x.lineWidth = 1.4; x.strokeStyle = 'rgba(30,91,82,.26)'; x.stroke(); } x.restore(); if (has) { const fimg = spr.faceRaise[G.raiseSlots[i] % NT]; if (fimg) x.drawImage(fimg, r.x, r.y, 46, 46); } } }
+  /* v10.8: 트레이 위 임시 보관 5칸 (위로 올리기) — v151: 7칸 트레이와 같은 슬롯 상자(44×40·r11) */
+  { const rs = tkRaiseRects(); for (let i = 0; i < rs.length; i++) { const r = rs[i]; const has = i < G.raiseSlots.length; x.save(); V96.rr(x, r.x, r.y, r.w, r.h, TK_SLOT_R); if (has) { x.fillStyle = '#FFFDF9'; x.fill(); x.lineWidth = 1.4; x.strokeStyle = 'rgba(30,91,82,.42)'; x.stroke(); } else { x.fillStyle = 'rgba(252,250,247,.52)'; x.fill(); x.setLineDash([4, 4]); x.lineWidth = 1.4; x.strokeStyle = 'rgba(30,91,82,.26)'; x.stroke(); } x.restore(); if (has) { const fimg = spr.faceRaise[G.raiseSlots[i] % NT]; if (fimg) x.drawImage(fimg, r.x + 2, r.y, 40, 40); } } }
   /* v144: 3매치 합체 비행 — 터진 트레이 3장이 가운데 슬롯으로 날아가 합체 스파크 */
   if (G.trayMatchFx) {
     const mf = G.trayMatchFx; const u = clamp(mf.t / mf.dur, 0, 1);
-    const mcx = tr[3].x + 23, mcy = tr[3].y + 24;
+    const mcx = tr[3].x + tr[3].w / 2, mcy = tr[3].y + tr[3].h / 2;
     const fimg = spr.faceTray[mf.type % NT];
     for (let k = 0; k < mf.slots.length; k++) {
-      const r = tr[mf.slots[k]] || tr[3];
+      const r = tr[mf.slots[k]] || tr[3]; const sx0 = r.x + r.w / 2, sy0 = r.y + r.h / 2;
       const p = clamp((u - k * 0.05) / 0.52, 0, 1); const e = p * p * (3 - 2 * p);
-      const cx = r.x + 23 + (mcx - (r.x + 23)) * e, cy = r.y + 24 + (mcy - (r.y + 24)) * e - Math.sin(p * Math.PI) * 10;
+      const cx = sx0 + (mcx - sx0) * e, cy = sy0 + (mcy - sy0) * e - Math.sin(p * Math.PI) * 10;
       const sc = 1 - 0.45 * e;
       if (fimg) { x.save(); x.globalAlpha = 1 - 0.2 * e; x.translate(cx, cy); x.rotate((k - 1) * 0.38 * e); x.scale(sc, sc); x.drawImage(fimg, -23, -23, 46, 46); x.restore(); }
     }
     const su = clamp((u - 0.42) / 0.58, 0, 1);
     if (su > 0) {
+      /* v151(#66704): 평면 원형 링 제거 → 8방향 빛살 + 4각 별 플레어 + 튀는 별 스파크 폭발 */
       x.save(); x.globalAlpha = 1 - su; x.strokeStyle = '#FFE066'; x.lineWidth = 3; x.lineCap = 'round';
       for (let k = 0; k < 8; k++) { const ang = (k / 8) * TAU + 0.2; const r0 = 8 + 34 * su, r1 = r0 + 13 * (1 - su * 0.4); x.beginPath(); x.moveTo(mcx + Math.cos(ang) * r0, mcy + Math.sin(ang) * r0); x.lineTo(mcx + Math.cos(ang) * r1, mcy + Math.sin(ang) * r1); x.stroke(); }
       x.restore();
-      x.save(); x.globalAlpha = (1 - su) * 0.9; x.strokeStyle = '#FFF8EC'; x.lineWidth = 3.4; x.beginPath(); x.arc(mcx, mcy, 10 + 38 * su, 0, TAU); x.stroke(); x.restore();
+      x.save(); x.globalAlpha = (1 - su) * 0.95;
+      x.fillStyle = '#FFF8EC'; tkSpark4(x, mcx, mcy, 26 * (1 - su * 0.35) + 6, su * 0.9); x.fill();
+      x.fillStyle = '#FFE066';
+      for (let k = 0; k < 6; k++) { const ang = (k / 6) * TAU + 0.5; const rr3 = 14 + 30 * su; tkSpark4(x, mcx + Math.cos(ang) * rr3, mcy + Math.sin(ang) * rr3, 7.5 * (1 - su * 0.5), ang + su * 2.2); x.fill(); }
+      x.restore();
     }
   }
-  /* v144: 도구 사용 시 짧은 슬롯 피드백 — 되돌리기 링 · 마법봉(유도 자석) 스파크 · 섞기 사선 글린트 · 올리기 꺾쇠 */
+  /* v144: 도구 사용 시 짧은 슬롯 피드백 — 되돌리기 별 플레어 · 마법봉 별 스파크 · 섞기 사선 글린트 · 올리기 꺾쇠 */
   if (G.toolSlotFx) {
     const sf = G.toolSlotFx; const u = clamp(sf.t / sf.dur, 0, 1); const a = 1 - u;
     const rects2 = sf.area === 'raise' ? tkRaiseRects() : tkTrayRects();
     for (let _s = 0; _s < sf.slots.length; _s++) {
-      const r = rects2[sf.slots[_s]]; if (!r) continue; const cx = r.x + r.w / 2, cy = r.y + (sf.area === 'raise' ? r.h / 2 : 24);
-      if (sf.kind === 'undo') { x.save(); x.globalAlpha = a; x.strokeStyle = '#1E5B52'; x.lineWidth = 2.6; x.beginPath(); x.arc(cx, cy, 14 + 16 * u, 0, TAU); x.stroke(); x.restore(); }
-      else if (sf.kind === 'wand') { x.save(); x.globalAlpha = a; x.fillStyle = '#F4B63F'; for (let k = 0; k < 4; k++) { const ang = k * Math.PI / 2 + u * 2.2; const rr2 = 5 + 18 * u; x.beginPath(); x.arc(cx + Math.cos(ang) * rr2, cy + Math.sin(ang) * rr2, Math.max(1.5, 3.4 * (1 - u * 0.5)), 0, TAU); x.fill(); } x.restore(); }
+      const r = rects2[sf.slots[_s]]; if (!r) continue; const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+      if (sf.kind === 'undo') { /* v151(#66704): 확대 원형 링 제거 → 4각 별 플레어(딥틸 2.6px 외곽) */ x.save(); x.globalAlpha = a; x.strokeStyle = '#1E5B52'; x.lineWidth = 2.6; tkSpark4(x, cx, cy, 12 + 14 * u, u * 1.2); x.stroke(); x.restore(); }
+      else if (sf.kind === 'wand') { x.save(); x.globalAlpha = a; x.fillStyle = '#F4B63F'; for (let k = 0; k < 4; k++) { const ang = k * Math.PI / 2 + u * 2.2; const rr2 = 5 + 18 * u; tkSpark4(x, cx + Math.cos(ang) * rr2, cy + Math.sin(ang) * rr2, Math.max(2.4, 5.6 * (1 - u * 0.5)), ang + u * 1.5); x.fill(); } x.restore(); }
       else if (sf.kind === 'shuffle') { x.save(); x.globalAlpha = a * 0.9; x.strokeStyle = '#F59E0B'; x.lineWidth = 2.2; x.beginPath(); x.moveTo(cx - 15 + 30 * u, cy - 16); x.lineTo(cx - 27 + 30 * u, cy + 16); x.stroke(); x.restore(); }
       else if (sf.kind === 'raise') { x.save(); x.globalAlpha = a; x.strokeStyle = '#1E5B52'; x.lineWidth = 2.6; x.lineCap = 'round'; x.beginPath(); x.moveTo(cx - 9, cy + 5); x.lineTo(cx, cy - 5); x.lineTo(cx + 9, cy + 5); x.stroke(); x.restore(); }
     }
@@ -1322,10 +1371,18 @@ function tileDraw(){
       x.restore();
     }
   }
-  /* v94: 도구 발동 — 화면 전체 라디얼 플래시 제거, 얇은 링 1개만 */
+  /* v151(#66704): 도구 발동 — 평면 원형 링 폐지 → 사방으로 뻗는 빛살 + 4각 별 플레어 + 튀는 별 폭발 */
   if (G.toolFx) {
     const tf = G.toolFx; const u = clamp(tf.t / tf.dur, 0, 1); const col = tf.kind === 'wand' || tf.kind === 'shuffle' || tf.kind === 'fever' ? '#F4B63F' : '#1E5B52'; const cy0 = tf.kind === 'raise' ? tkRaisePopY() : tkTrayCy();
-    x.save(); x.globalAlpha = 0.85 * (1 - u); x.lineWidth = 4 * (1 - u * 0.5) + 1.2; x.strokeStyle = col; x.beginPath(); x.arc(210, cy0, 34 + 200 * (1 - Math.pow(1 - u, 2.4)), 0, TAU); x.stroke(); x.restore();
+    const eo = 1 - Math.pow(1 - u, 2.4);
+    x.save(); x.globalAlpha = 0.9 * (1 - u);
+    x.strokeStyle = col; x.lineWidth = 3.2 * (1 - u * 0.6) + 0.8; x.lineCap = 'round';
+    for (let k = 0; k < 8; k++) { const ang = (k / 8) * TAU + 0.25; const r0 = 26 + 150 * eo, r1 = r0 + 26 * (1 - u * 0.5) + 8; x.beginPath(); x.moveTo(210 + Math.cos(ang) * r0, cy0 + Math.sin(ang) * r0); x.lineTo(210 + Math.cos(ang) * r1, cy0 + Math.sin(ang) * r1); x.stroke(); }
+    x.fillStyle = col; tkSpark4(x, 210, cy0, 46 * (1 - u * 0.45) + 8, u * 0.8); x.fill();
+    x.fillStyle = '#FFF8EC'; tkSpark4(x, 210, cy0, 22 * (1 - u * 0.5) + 4, u * 0.8 + Math.PI / 4); x.fill();
+    x.fillStyle = col;
+    for (let k = 0; k < 10; k++) { const ang = (k / 10) * TAU + 0.1; const rr3 = 34 + 170 * eo; tkSpark4(x, 210 + Math.cos(ang) * rr3, cy0 + Math.sin(ang) * rr3, 9 * (1 - u * 0.55) + 2, ang + u * 3); x.fill(); }
+    x.restore();
   }
   if (G.comboFx) {
     /* v144: 3매치 팝업 배지 — 딥틸 알약(+COMBO!) · 콤보가 오를수록 테두리가 허니골드→앰버→코랄로 뜨거워진다 */
@@ -1348,7 +1405,7 @@ function tileDraw(){
     x.save(); x.globalAlpha = clamp(1 - gu * gu, 0, 1); x.translate(210, gy); x.scale(gPop, gPop); x.textAlign = 'center'; x.textBaseline = 'middle';
     x.font = "800 18px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.fillStyle = '#1E5B52'; x.fillText('황금 보물 +' + gf.coins, 0, 0); x.restore();
-    if (gu < 0.7) { x.save(); x.globalAlpha = (1 - gu / 0.7) * 0.6; x.strokeStyle = '#F4B63F'; x.lineWidth = 4; x.beginPath(); x.arc(210, 300, 40 + gu * 200, 0, TAU); x.stroke(); x.restore(); }
+    if (gu < 0.7) { /* v151(#66704): 원형 링 폐지 → 황금 별 폭발(8방향 별 + 중심 플레어) */ const gu2 = gu / 0.7; x.save(); x.globalAlpha = (1 - gu2) * 0.85; x.fillStyle = '#F4B63F'; for (let k = 0; k < 8; k++) { const ang = (k / 8) * TAU + 0.3; const rr3 = 30 + 150 * gu2; tkSpark4(x, 210 + Math.cos(ang) * rr3, 300 + Math.sin(ang) * rr3, 10 * (1 - gu2 * 0.5) + 2, ang + gu2 * 2.5); x.fill(); } tkSpark4(x, 210, 300, 40 * (1 - gu2 * 0.4) + 8, gu2); x.fill(); x.restore(); }
   }
   /* v144: 섞기 — 보드를 가로지르는 웜크림 빛 스윕 */
   if (G.shuffleFx) {
@@ -1368,7 +1425,7 @@ function tileDraw(){
   /* v94(#55196): 날아가는 타일 — 베이크 스프라이트 + easeOutCubic 보간(60fps 매끈) */
   for (const f of G.fly) {
     const _du = f.dur || TK_FLY_DUR; const u = clamp(f.t / _du, 0, 1); const _fi = (f.tok != null && G.trayTok) ? G.trayTok.indexOf(f.tok) : -1; let _tx = f.x1;
-    if (_fi >= 0) { const _rr2 = tr[_fi]; if (_rr2) _tx = xf.tx + xf.Kt * (_rr2.x + 23); }
+    if (_fi >= 0) { const _rr2 = tr[_fi]; if (_rr2) _tx = xf.tx + xf.Kt * (_rr2.x + _rr2.w / 2); }
     const eu = 1 - Math.pow(1 - u, 3);
     const px = f.x0 + (_tx - f.x0) * eu, py = f.y0 + (f.y1 - f.y0) * eu - Math.sin(u * Math.PI) * 40 * xf.Kt;
     x.save(); x.globalAlpha = 1 - u * 0.06; /* v104(#56344): 타일 클릭 순간 쫀득한 팝 탄성 1.0 → 1.14 → 1.0 (0.12초) */ const _tPop = f.pc != null ? Math.sin(clamp(f.pc / 0.12, 0, 1) * Math.PI) : 0; const fs = (1 + 0.08 * Math.sin(u * Math.PI) + 0.14 * _tPop) * xf.Kt; x.translate(px, py); x.scale(fs, fs);
@@ -1376,7 +1433,7 @@ function tileDraw(){
     if (fimg) x.drawImage(fimg, -TK_BAKE_PAD - 23, -TK_BAKE_PAD - 23, TK_BAKE_BOX, TK_BAKE_BOX);
     x.restore();
   }
-  for (const p of G.parts) { x.globalAlpha = clamp(p.life / p.max, 0, 1); x.fillStyle = p.c; x.beginPath(); x.arc(p.x, p.y, p.r * xf.Kt, 0, TAU); x.fill(); } x.globalAlpha = 1;
+  for (const p of G.parts) { x.globalAlpha = clamp(p.life / p.max, 0, 1); x.fillStyle = p.c; tkSpark4(x, p.x, p.y, p.r * xf.Kt * 1.7, p.life * 9 + (p.r || 1)); x.fill(); } x.globalAlpha = 1;
   for (const q of G.pops) { const u = q.t / q.dur; x.save(); x.globalAlpha = clamp(1 - u * u, 0, 1); x.font = "800 20px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.fillStyle = q.c || '#1E5B52'; x.fillText(q.text, q.x, q.y - u * 24); x.restore(); }
 }
 /* v10.1: 막힌 타일 '톡!' 둔탁 거절음 */

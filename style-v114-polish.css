@@ -33,6 +33,13 @@ html body:has(.v9-modal[aria-hidden="false"]) :is(#cplFtueBadge, #cplFtueRing, #
 /* 모달(오락실 허브 · 미니게임 단계 · 출전 준비 · 도감 등)가 열려 있으면 돌발 레이드 배너가 모달 위를 가리지 않는다 */
 html body:has(.v9-modal.open) #fieldRaidBanner,
 html body:has(.v9-modal[aria-hidden="false"]) #fieldRaidBanner { display: none !important; }
+/* v150(#44069): 오락실 허브(#arcadeHubModal.open)·어떤 모달/시트/미니게임/메뉴/채팅 드로어가 열려 있을 때
+   월드 말풍선을 100% 숨김. #v105ChatLayer(z-index 64)·#emoteLayer(z-index 30, body 자식)은
+   #hud(z-index 30) 안의 모달보다 위에 있어 '큐비2 / 캐캬' 말풍선이 모달 가운데를 뚫고 나왔다. */
+html body:has(#arcadeHubModal.open, .v9-modal.open, .v9-modal[aria-hidden="false"], .sheet.open, .modal.open, #arcadePlay.show, #arenaUI.show, #creatorScr.open, #hudMenu.open, #chatDrawer.open) :is(#v105ChatLayer, #emoteLayer, #bars),
+html body:has(#arcadeHubModal.open, .v9-modal.open, .v9-modal[aria-hidden="false"], .sheet.open, .modal.open, #arcadePlay.show, #arenaUI.show, #creatorScr.open, #hudMenu.open, #chatDrawer.open) :is(#v105ChatLayer .v105-chatb, #emoteLayer .bubble3d, #emoteLayer .pet-emote, #emoteLayer .fairy-say, #bars .bubble, #bars .wbub) {
+  display: none !important; opacity: 0 !important; visibility: hidden !important; pointer-events: none !important;
+}
 
 /* ---------------------------------------------------------------- ② 타일킹 시작 1회성 팁 — 1줄 슬림 + 1.5초 페이드 */
 html body #toastLayer:has(.v9-toast.tip-brief) { width: auto !important; max-width: calc(100vw - 24px) !important; }

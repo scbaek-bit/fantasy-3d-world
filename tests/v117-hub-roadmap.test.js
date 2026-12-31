@@ -194,9 +194,12 @@ rows.forEach(r => {
   ok(!r.querySelector('.arc-stages'), gid + ': old stages teaser removed');
   const act = r.querySelector('.v98-act');
   eq(act.children.length, 2, gid + ': act has play + map pair');
-  eq(act.children[1].className.indexOf('v98-map-btn') >= 0, true, gid + ': 2nd button is map');
-  ok(/지도/.test(act.children[1].textContent) && !/펼치기/.test(act.children[1].textContent), gid + ': map button label 지도');
-  ok(/menu-map\.png/.test(act.children[1].innerHTML), gid + ': map button uses 3D map icon');
+  /* v150(#66375 · 44071): "시작이 오른쪽에" — 좌측 보조 [전체 지도] · 우측 주 버튼 [▶ 바로 플레이] */
+  eq(act.children[0].className.indexOf('v98-map-btn') >= 0, true, gid + ': 1st (left) button is map');
+  eq(act.children[1].className.indexOf('v98-play') >= 0, true, gid + ': 2nd (right) button is play');
+  ok(/바로 플레이/.test(act.children[1].textContent), gid + ': play button on right');
+  ok(/지도/.test(act.children[0].textContent) && !/펼치기/.test(act.children[0].textContent), gid + ': map button label 지도');
+  ok(/menu-map\.png/.test(act.children[0].innerHTML), gid + ': map button uses 3D map icon');
   const props = [...r.querySelectorAll('.v117-props img')].map(im => (im.getAttribute('src') || '').split('?')[0]);
   eq(props.join('|'), V98.THEMES[gid].props.join('|'), gid + ': rendered props = theme props 1:1');
   const ico = r.querySelector('.v117-theme-ico');
@@ -336,7 +339,7 @@ const bgImages = [...svgEl.querySelectorAll('image.v117-rm-bg')];
 eq(bgImages.length, 6, '6 chapter bg images');
 const bgHrefs = bgImages.map(im => (im.getAttribute('href') || im.getAttribute('xlink:href') || ''));
 const AB = V98.gameBiomes('aqua');
-eq(bgHrefs.join('|'), AB.map(b => b.bg + '?v=149').join('|'), 'aqua roadmap chapter bg = 6 aqua-dedicated chapter illustrations (Ch.1→Ch.6)');
+eq(bgHrefs.join('|'), AB.map(b => b.bg + '?v=150').join('|'), 'aqua roadmap chapter bg = 6 aqua-dedicated chapter illustrations (Ch.1→Ch.6)');
 eq(new Set(bgHrefs).size, 6, 'aqua: 6/6 unique chapter background images');
 bgImages.forEach((im, i) => ok(exists(AB[i].bg), 'biome bg file exists on disk: ' + AB[i].bg));
 eq([...svgEl.querySelectorAll('.v117-rm-ch')].map(g => g.getAttribute('data-biome')).join(','), AB.map(b => b.id).join(','), 'chapter bands carry 6 distinct aqua biome ids');
@@ -400,7 +403,7 @@ ok(exists('assets/items/p1/wooden-chest.webp'), 'locked chest icon exists');
 ['aqua', 'survival', 'rush', 'match3', 'tileking'].forEach(gid => {
   const o = V101.roadmapHtml(gid);
   const GB = V98.gameBiomes(gid);
-  const want = GB.map(b => b.bg + '?v=149');
+  const want = GB.map(b => b.bg + '?v=150');
   want.forEach((w, i) => eq(o.html.split(w).length - 1, 1, gid + ': roadmap chapter ' + (i + 1) + ' uses biome bg ' + GB[i].id));
   ok(o.html.indexOf(V98.THEMES[gid].bg) < 0, gid + ': old single theme bg no longer repeated across chapters');
   ok(o.html.indexOf('volcano') < 0 && o.html.indexOf('desert_') < 0 && o.html.indexOf('smith') < 0, gid + ': roadmap has no volcano/desert props');
@@ -455,7 +458,7 @@ Object.keys(playExpect).forEach(gid => {
   mb.click();
   const mm = doc.getElementById('v101Roadmap');
   ok(!!mm && mm.classList.contains('open'), gid + ': 지도 opens roadmap');
-  const bgWant = V98.gameBiomes(gid).map(b => b.bg + '?v=149');
+  const bgWant = V98.gameBiomes(gid).map(b => b.bg + '?v=150');
   bgWant.forEach(w => eq(doc.getElementById('v101RmBody').innerHTML.split(w).length - 1, 1, gid + ': roadmap uses 6 distinct game-specific chapter bgs'));
   mm.classList.remove('open'); mm.setAttribute('aria-hidden', 'true');
 });
@@ -487,10 +490,11 @@ Object.keys(playExpect).forEach(gid => {
   ok(!!stChips[0].querySelector('.v120-stgck'), 'v120 hub: done chip has ✓ check mark');
   const actBtns = [...sel.querySelectorAll('.v98-act > *')];
   eq(actBtns.length, 2, 'v120 hub: bottom row has 2 buttons');
-  ok(actBtns[0].className.indexOf('v98-play') >= 0, 'v120 hub: first = play');
-  ok(/바로 플레이/.test(actBtns[0].textContent) && /▶/.test(actBtns[0].textContent), 'v120 hub: primary button label ▶ 바로 플레이 (got ' + actBtns[0].textContent.trim() + ')');
-  ok(actBtns[1].className.indexOf('v98-map-btn') >= 0, 'v120 hub: second = full map');
-  ok(/전체 지도/.test(actBtns[1].textContent.trim()), 'v120 hub: secondary button label 전체 지도 (got ' + actBtns[1].textContent.trim() + ')');
+  /* v150(#66375 · 44071): 좌측 [전체 지도] ↔ 우측 [▶ 바로 플레이] */
+  ok(actBtns[0].className.indexOf('v98-map-btn') >= 0, 'v120 hub: first (left) = full map');
+  ok(/전체 지도/.test(actBtns[0].textContent.trim()), 'v120 hub: secondary button label 전체 지도 (got ' + actBtns[0].textContent.trim() + ')');
+  ok(actBtns[1].className.indexOf('v98-play') >= 0, 'v120 hub: second (right) = play');
+  ok(/바로 플레이/.test(actBtns[1].textContent) && /▶/.test(actBtns[1].textContent), 'v120 hub: primary button label ▶ 바로 플레이 (got ' + actBtns[1].textContent.trim() + ')');
   const beforeChip = started.length;
   stChips[3].click(); eq(started.length, beforeChip, 'v120 hub: locked stage chip does not start');
   stChips[1].click(); eq(started.length, beforeChip + 1, 'v120 hub: unlocked stage chip starts that stage');

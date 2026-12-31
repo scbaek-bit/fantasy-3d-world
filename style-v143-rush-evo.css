@@ -308,7 +308,16 @@ html body #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#a
   height: 22px !important;
   border: 0 !important;
   border-radius: 0 !important;
-  background: transparent url('assets/icons/chibi/128/chevron_up.png?v=149') center / 22px 22px no-repeat !important;
+  background: transparent url('assets/icons/chibi/128/chevron_up.png?v=150') center / 22px 22px no-repeat !important;
   box-shadow: none !important;
   transform: none !important;
 }
+
+/* ================================================================ v150 — 무기 진화 피드백(겹침 0) · 게이트 숫자 대비 강화 */
+/* 진화 배너는 항상 다른 안내(보너스 게이지·위기/도박 배지)보다 위 레이어 — 배너가 떠 있는 0.62s 동안 아래 배지들을 숨겨 겹침 0 */
+html body #arcadePlay #rush143Hud #rushEvoBanner { z-index: 6; }
+html body #arcadePlay #rush143Hud:has(#rushEvoBanner.on) #rushBonusGauge,
+html body #arcadePlay #rush143Hud:has(#rushEvoBanner.on) #rushSideBadge {
+  opacity: 0 !important; visibility: hidden !important;
+}
+html body #arcadePlay #rush143Hud #rushWpnChip[data-tier="4"] .r143-ico img { filter: drop-shadow(0 0 6px rgba(255, 224, 80, .85)) drop-shadow(0 1px 2px rgba(0, 0, 0, .55)); }

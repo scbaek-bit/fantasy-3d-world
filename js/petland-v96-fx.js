@@ -83,7 +83,7 @@ function ensureLoop(){
       const sc = p.flash ? p.size * (0.55 + u * 1.15) : p.size * (p.pop ? (0.5 + Math.min(1, u * 5) * 0.8) : 1) * (1 - u * 0.55);
       ctx.save(); ctx.globalAlpha = clamp((1 - u) * 1.5, 0, 1); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
       if (p.kind === 'confetti') { ctx.fillStyle = p.color; ctx.fillRect(-sc / 2, -sc / 4, sc, sc / 2); }
-      else { const im = IMG[p.sprite]; if (im && im.complete && im.naturalWidth) { ctx.shadowColor = p.color; ctx.shadowBlur = 14; ctx.drawImage(im, -sc / 2, -sc / 2, sc, sc); if (p.color && p.tint) { ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = 0.35 * (1 - u); ctx.fillStyle = p.color; ctx.fillRect(-sc / 2, -sc / 2, sc, sc); } } else { ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(0, 0, sc * 0.3, 0, TAU); ctx.fill(); } }
+      else { const im = IMG[p.sprite]; if (im && im.complete && im.naturalWidth) { ctx.shadowColor = p.color; ctx.shadowBlur = 14; ctx.drawImage(im, -sc / 2, -sc / 2, sc, sc); if (p.color && p.tint) { ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = 0.35 * (1 - u); ctx.fillStyle = p.color; ctx.fillRect(-sc / 2, -sc / 2, sc, sc); } } else { ctx.fillStyle = p.color; ctx.fillRect(-sc * 0.21, -sc * 0.21, sc * 0.42, sc * 0.42); } }
       ctx.restore();
     }
     // 팝업 텍스트 (Jalnan, 외곽선 + 바운스)

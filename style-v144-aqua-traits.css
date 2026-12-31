@@ -284,3 +284,32 @@ html body:has(#arcadePlay.show[data-game="aqua"]) #cplFtueTip,
 html body:has(#aquaHud.on) #cplFtueTip {
   display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
 }
+
+/* ================================================================ v150(#66451 · 44075 · #66469 · #66407)
+   ① 물고기 선택창: 보유 카드 전부 선택 가능 · 미보유는 아래쪽 잠금 카드로 안내
+   ② 하단 좌우 맞바꿈(#66407): 부스트 우하단 ↔ 알까기·방 좌하단 · 행운/XP 슬림 바는 부스트 위(우측)
+   ③ 알까기 모달 열림 중 인게임 HUD(먹이폭주·슬림바·1위 칩·왕관 별) 관통 0 */
+html body #aquaFishPick .aqpk-card.locked {
+  opacity: .58 !important; filter: grayscale(.55); cursor: default !important;
+  background: #F1F6F5 !important; border-style: dashed !important; border-color: rgba(13, 122, 112, .22) !important;
+  box-shadow: none !important; padding: 8px 10px !important; gap: 4px !important;
+}
+html body #aquaFishPick .aqpk-card.locked:active { transform: none !important; }
+html body #aquaFishPick .aqpk-lth {
+  position: relative; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; background: #E8F1EF;
+}
+html body #aquaFishPick .aqpk-lth img { width: 100%; height: 100%; object-fit: contain; filter: grayscale(1) opacity(.55); }
+html body #aquaFishPick .aqpk-ld { font-size: 10px; font-weight: 900; color: #5C6B68; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body #aquaFishPick .aqpk-lockh {
+  grid-column: 1 / -1; margin: 4px 0 0; padding: 5px 10px; border-radius: 999px;
+  background: #F1F6F5; color: #4B5A58; font-size: 11px; font-weight: 900; line-height: 1.3; text-align: center; word-break: keep-all;
+}
+html body #aqTraitsFx .aqsl {
+  left: auto !important; right: max(12px, env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 92px) !important;
+}
+html body.aeg-open #aqTraitsFx, html body.aeg-open #aqTraitsFx *,
+html body:has(#aquaEggModal.open) #aqTraitsFx, html body:has(#aquaEggModal.open) #aqTraitsFx * {
+  display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
+}

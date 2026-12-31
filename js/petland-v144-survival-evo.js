@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=149 — 펫 서바이벌 '몬스터 웨이브!' 보스·진화 카드·초반 템포 강화
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=150 — 펫 서바이벌 '몬스터 웨이브!' 보스·진화 카드·초반 템포 강화
    · style-v144-survival-evo.css · js/petland-v144-survival-evo.js (신규 파일 2개)
    · petland-arcade.js · petland-arcade-ui.js · petland-v106-games.js 무접촉 — 로드 후
      UI.arcade.renderSurvivalHud 를 런타임 래핑해 DOM 만 보강한다(원본 동작 100% 보존).
@@ -17,7 +17,7 @@ window.CPL = window.CPL || {};
 (function (D) {
   'use strict';
   var W = D.W = D.W || {};
-  var V = '?v=149';
+  var V = '?v=150';
   var UI = D.UI = D.UI || {};
   var AUI = UI.arcade = UI.arcade || {};
   var ART_BASE = 'assets/artpack/survival-aqua/';
@@ -235,12 +235,14 @@ window.CPL = window.CPL || {};
     if (kick) kick.textContent = fin ? 'FINAL WARNING' : 'WARNING';
     if (title) title.textContent = '보스 출현!';
     if (name) name.textContent = boss.name || (fin ? '최종 보스' : '보스');
+    el.classList.remove('pre');
+    try { el.removeAttribute('data-pre'); } catch (eP) {}
     el.classList.toggle('final', fin);
     el.classList.add('on');
     st.warnUntil = nowMs() + WARN_MS;
   }
   function hideBossWarn() {
-    if (warnEl) { warnEl.classList.remove('on'); warnEl.classList.remove('final'); }
+    if (warnEl) { warnEl.classList.remove('on'); warnEl.classList.remove('final'); warnEl.classList.remove('pre'); try { warnEl.removeAttribute('data-pre'); } catch (eP) {} }
   }
 
   /* ---------------------------------------------------------------- ⑤ 알림 뱃지 스택 */
@@ -389,7 +391,24 @@ window.CPL = window.CPL || {};
     } else { st.bossKey = null; }
     var modalOpen = sv.paused === 'draft' || sv.paused === 'chest' || sv.paused === 'offer';
     var warn = ensureBossWarn();
+    /* ②-b v150: 보스 출현 2초 전 예고 — live bossT 가 0 < t <= 2 이고 아직 보스가 없으면
+       경고 띠를 'pre' 모드로 먼저 띄워 박동 강조 + 남은 초 카운트다운(보스 스폰 시 기존 경고 띠가 이어받는다) */
+    var liveS = (W.arcade && W.arcade.active === 'survival') ? W.arcade.sv : null;
+    var preN = (!boss && !modalOpen && !sv.over && liveS && !liveS.boss && !liveS.over && !liveS.paused && +liveS.bossT > 0 && +liveS.bossT <= 2.0) ? Math.max(1, Math.ceil(+liveS.bossT)) : 0;
     if (warn) {
+      if (preN > 0) {
+        var _pk = warn.querySelector('.svbw-kick'), _pt = warn.querySelector('.svbw-title'), _pn = warn.querySelector('.svbw-name');
+        if (_pk) _pk.textContent = 'WARNING';
+        if (_pt) _pt.textContent = '보스 출현 임박!';
+        if (_pn) _pn.textContent = preN + '초 후 등장 — 준비하세요!';
+        warn.classList.remove('final'); warn.classList.add('on', 'pre');
+        try { warn.setAttribute('data-pre', String(preN)); } catch (eP0) {}
+        st.warnUntil = Math.max(st.warnUntil || 0, now + 300);
+      } else if (warn.classList.contains('pre')) {
+        warn.classList.remove('pre'); warn.classList.remove('on');
+        try { warn.removeAttribute('data-pre'); } catch (eP1) {}
+        st.warnUntil = 0;
+      }
       var keep = warn.classList.contains('on') && !sv.over && !modalOpen && now < st.warnUntil;
       if (!keep && warn.classList.contains('on')) warn.classList.remove('on');
     }

@@ -56,7 +56,8 @@ html body #v143StoryLayer .v143st-x{
   background: #F1EDE6; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 html body #v143StoryLayer .v143st-x:active{ background: #E6F5F3; }
-html body #v143StoryLayer .v143st-x img{ width: 22px; height: 22px; object-fit: contain; display: block; }
+html body #v143StoryLayer .v143st-x img,
+html body #v143StoryLayer .v143st-x svg{ width: 22px; height: 22px; object-fit: contain; display: block; }
 
 /* ---- 1~5장 진행 스트립 ---- */
 html body #v143StoryLayer .v143st-strip{ flex: none; margin-top: 8px; }

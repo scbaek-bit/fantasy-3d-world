@@ -78,7 +78,9 @@ var RIB_FS = [
   '  float edge = 1.0 - vUv.y;',
   '  float core = pow(max(edge, 0.0), 4.0);',
   '  vec3 col = mix(uColor * 1.45, vec3(1.0), core);',
+  '  col += uColor * (0.5 * pow(max(edge, 0.0), 2.0));   /* v151(#66734): 검기 발광↑ — 궤적 외곽까지 색광이 살아나게 */',
   '  a *= 0.12 + 0.88 * pow(max(edge, 0.0), 1.35);',
+  '  a = clamp(a * 1.2 + 0.02, 0.0, 1.0);',
   '  a *= uOpacity;',
   '  if (a < 0.005) discard;',
   '  gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));',
@@ -173,8 +175,9 @@ V.slash = function (scene, o) {
   o = o || {};
   var THREE = _three(); if (!scene || !THREE || !THREE.BufferGeometry) return null;
   var kind = o.kind || 'h';
-  var size = Math.max(1.0, Math.min(4.4, +o.size || 2.2));
-  var width = Math.max(0.12, Math.min(0.95, o.width != null ? +o.width : size * 0.22));
+  /* v151(#66734): 3연타 동작·검기 확대 — 아크 크기 4.4→6.4 · 두께 0.95→1.5 상한 상향 */
+  var size = Math.max(1.0, Math.min(6.4, +o.size || 2.2));
+  var width = Math.max(0.12, Math.min(1.5, o.width != null ? +o.width : size * 0.22));
   var life = Math.max(0.12, Math.min(0.5, +o.life || 0.2));
   var color = o.color != null ? o.color : 0x8fd0ff;
   if (_lowSpec()) {

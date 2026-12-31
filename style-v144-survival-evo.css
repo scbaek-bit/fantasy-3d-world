@@ -1,5 +1,5 @@
 /* ================================================================
-   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=149 — style-v144-survival-evo.css
+   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=150 — style-v144-survival-evo.css
    펫 서바이벌 '몬스터 웨이브!' — 보스 등장 경고 띠 · 웨이브 전환 · 보스 HP 바 ·
    레벨업 3택 카드 핵심 수치/진화 짝 칩 · 정예/보물 상자/황금 몹 알림 뱃지
    (신규 CSS 1개 + js/petland-v144-survival-evo.js 1개 · 기존 파일 무접촉)
@@ -353,3 +353,30 @@ html body #arcadePlay:not([data-game="survival"]) #svBossWarn,
 html body #arcadePlay:not([data-game="survival"]) #svNotiLayer {
   display: none !important;
 }
+
+/* ================================================================ v150: 보스 출현 2초 전 예고 박동 강조 + 보물 상자 보상 카드/수치 가독성
+   (enemyCap 유지 — 몹 수는 그대로, 연출·가독성만 강화) */
+html body #arcadePlay #svBossWarn.sv-boss-warn.pre {
+  display: flex !important;
+  animation: v150BossPre .42s ease-in-out infinite alternate !important;
+  border-color: #FFE066 !important;
+  background: linear-gradient(180deg, #8E1020 0%, #D92638 52%, #A01024 100%) !important;
+  box-shadow: 0 0 0 2px rgba(255, 224, 102, .55), 0 0 26px rgba(255, 70, 70, .68), 0 6px 16px rgba(0, 0, 0, .45) !important;
+}
+@keyframes v150BossPre {
+  0% { transform: translateX(-50%) scale(1); }
+  100% { transform: translateX(-50%) scale(1.055); }
+}
+html body #arcadePlay #svBossWarn.pre .svbw-kick { background: #FF4D4F !important; color: #FFFFFF !important; }
+html body #arcadePlay #svBossWarn.pre .svbw-title { color: #FFF3B0 !important; }
+html body #arcadePlay #svBossWarn.pre .svbw-name { color: #FFFFFF !important; font-weight: 900 !important; font-size: 13.5px !important; }
+/* 보물 상자 보상 카드 — 이름·수치·부가 설명 가독성(수치 크게·굵게·고대비) */
+html body #svChest .sv-rw { font-size: 14px !important; font-weight: 900 !important; padding: 6px 13px !important; gap: 6px !important; line-height: 1.25 !important; }
+html body #svChest .sv-rw b { font-size: 14px !important; font-weight: 900 !important; color: #143A2E !important; }
+html body #svChest .sv-rw em { font-style: normal !important; font-size: 18px !important; font-weight: 900 !important; color: #C2410C !important; letter-spacing: -.01em !important; text-shadow: 0 1px 0 rgba(255, 255, 255, .7) !important; font-variant-numeric: tabular-nums !important; }
+html body #svChest .sv-rw small { font-size: 11.5px !important; font-weight: 800 !important; color: #4B5A58 !important; line-height: 1.25 !important; }
+html body #svChest .sv-rw img.sv-boost-ic { width: 22px !important; height: 22px !important; }
+html body #svChest .sv-jackpot { font-size: 17px !important; font-weight: 900 !important; color: #0D7A70 !important; }
+html body #svChest .sv-jackpot.hot { color: #B45309 !important; }
+html body #svChest .sv-evolved { font-size: 22px !important; font-weight: 900 !important; }
+html body #svChest .sv-chest-result { background: #FCFAF7 !important; }

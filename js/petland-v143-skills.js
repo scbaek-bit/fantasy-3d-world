@@ -1,4 +1,4 @@
-/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=149 — 병렬 C: 다중 액티브 스킬 3슬롯 + 궁극기 + 12클래스 고유 3D 모션
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=150 — 병렬 C: 다중 액티브 스킬 3슬롯 + 궁극기 + 12클래스 고유 3D 모션
    ────────────────────────────────────────────────────────────────────────────────
    ① 액티브 스킬 슬롯 3개(①②③) + 궁극기(ULT) — 12클래스 전부
       · 저장: D.game.hero.skills = ['sig','dash','nova'] (additive · 로드 시 기본값 보충)
@@ -22,7 +22,7 @@ window.CPL = window.CPL || {};
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const CHIBI = 'assets/icons/chibi/128/';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const VER = '?v=149';
+  const VER = '?v=150';
 
   /* ================================================================ 0) 수치 규칙
      sig 피해 = 기존 유지(hero.js starterFieldAction 3.84×) · dash/nova 2.2× · volley 1.5××3 · heal 20%+넉백 · ULT 8.0× + 범위 5.5m */
@@ -182,7 +182,14 @@ window.CPL = window.CPL || {};
   function ultDef(cls) { return makeDef(cls, 'ult', 'ult'); }
 
   /* ================================================================ 3) 쿨타임 · MP */
-  function holder() { const Fd = W.field; if (!Fd || !Fd.hero || !Fd.player) return null; return Fd; }
+  /* v151 (#66845): 던전 모드도 v143 스킬 홀더 — 광장 Fd(W.field) 와 던전 G(W.dungeon) 를 모드에 따라 라우팅 */
+  function modeOf() { return (D.app && D.app.mode) || ''; }
+  function holder() {
+    const mode = modeOf();
+    if (mode === 'dungeon') { const G = W.dungeon; if (!G || !G.hero || !G.player) return null; return G; }
+    const Fd = W.field; if (!Fd || !Fd.hero || !Fd.player) return null; return Fd;
+  }
+  function combatHolder() { const H = holder(); return H || W.field || null; }
   function cdsArr(Fd) { if (!Array.isArray(Fd._v143Cd)) Fd._v143Cd = [0, 0, 0]; return Fd._v143Cd; }
   function cdOf(Fd, i) { if (!Fd) return 0; if (i === 0) return Math.max(0, Fd.skillCd || 0); return Math.max(0, cdsArr(Fd)[i] || 0); }
   function setCd(Fd, i, v) { if (i === 0) Fd.skillCd = v; cdsArr(Fd)[i] = v; }
@@ -209,7 +216,7 @@ window.CPL = window.CPL || {};
   }
   function sak(opt) {
     try {
-      const Fd = W.field; if (!D.Sakuga || !Fd || !Fd.scene) return;
+      const Fd = combatHolder(); if (!D.Sakuga || !Fd || !Fd.scene) return;
       D.Sakuga.play(Fd.scene, opt.fx, { x: opt.x, y: opt.y == null ? 1.1 : opt.y, z: opt.z, pal: opt.pal, size: opt.size || 3, flip: !!opt.flip, rot: opt.rot || 0, dur: opt.dur, loop: !!opt.loop, fade: opt.fade !== false, follow: opt.follow || null });
     } catch (e) {}
   }
@@ -222,7 +229,7 @@ window.CPL = window.CPL || {};
       return V14.ultimate(Fd.scene, { cls: cls, x: p.x, z: p.z, facing: p.facing || 0, color: col, ko: def ? def.ko : '' });
     } catch (e) { return null; }
   }
-  function floatTxt(txt, x, y, z, col, big) { try { if (UI.floatTextWorld) UI.floatTextWorld(txt, x, y, z, col, W.field && W.field.cam, { big: !!big, dur: 0.95 }); } catch (e) {} }
+  function floatTxt(txt, x, y, z, col, big) { try { const H = combatHolder(); if (UI.floatTextWorld) UI.floatTextWorld(txt, x, y, z, col, H && H.cam, { big: !!big, dur: 0.95 }); } catch (e) {} }
   function rgbaOf(hex, a) { const r = (hex >> 16) & 255, g = (hex >> 8) & 255, b = hex & 255; return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')'; }
   function ultOverlay(def, cls) {
     try {
@@ -237,8 +244,10 @@ window.CPL = window.CPL || {};
 
   /* ================================================================ 5) 발동 */
   function cast(slot) {
+    const _mode = modeOf();
+    if (_mode !== 'field' && _mode !== 'dungeon') return { ok: false, reason: 'mode' };
     const Fd = holder(); const h = Fd && Fd.hero;
-    if (!h || !D.app || D.app.mode !== 'field') return { ok: false, reason: 'mode' };
+    if (!h) return { ok: false, reason: 'mode' };
     let g; try { g = W.heroGear(); } catch (e) { g = null; } if (!g) return { ok: false, reason: 'gear' };
     const cls = g.cls || clsOf();
     const isUlt = slot === 'ult';
@@ -248,6 +257,8 @@ window.CPL = window.CPL || {};
     if (cd > 0) return { ok: false, reason: 'cd', cd: +cd.toFixed(2), slot: slot };
     /* MP 부족 — 토스트 금지(버튼 dim + aria-disabled 로만 알린다) */
     if (mpNow() < def.mp - 1e-6) { try { syncHud(); } catch (e) {} return { ok: false, reason: 'mp', cost: def.mp, mp: Math.round(mpNow()), slot: slot }; }
+    /* v151 (#66845): 던전 모드 — 광장 전용 경로 대신 던전 직접 타격·MP·쿨·3D 이펙트 라우팅 */
+    if (_mode === 'dungeon') return castDungeon(Fd, h, g, cls, def, slot);
     if (idx === 0) return castSlot0(Fd, h, g, cls, def);
     /* 궁극기는 평타/스킬 모션을 끊고 즉시 발동(응답성) — 보조 스킬은 기존 규칙(공격 동작 중 거부) 유지 */
     if (h._atkT > 0 && !isUlt) return { ok: false, reason: 'attack_busy', slot: slot };
@@ -419,6 +430,154 @@ window.CPL = window.CPL || {};
     return { ok: true, slot: 'ult', skill: def.ko, kind: 'ult', cd: def.cd, mp: def.mp, motion: def.motion, reduced: reduced };
   }
 
+  /* ================================================================ 5-b) v151 (#66845): 던전 모드 스킬 라우팅
+     기존 v143 cast/useUlt/tick 은 광장 Fd(W.field) 전용이라 mode-dungeon 에서 완전히 무시됐다.
+     던전에서는 W.dungeonDealAoe 로 직접 타격(몹·보스) · MP 차감 · 쿨타임 · 3D 이펙트(V144·Sakuga·파티클) · 카메라 쉐이크까지 연결한다. */
+  function dgAoe(x, z, r, dmg, opts) {
+    try { return W.dungeonDealAoe ? W.dungeonDealAoe(x, z, r, dmg, opts || {}) : { mobs: 0, boss: false, total: 0 }; }
+    catch (e) { return { mobs: 0, boss: false, total: 0 }; }
+  }
+  function castDungeon(G, h, g, cls, def, slot) {
+    if (!G || G.state !== 'play' || !G.player || !G.scene) return { ok: false, reason: 'state' };
+    const p = G.player;
+    const isUlt = slot === 'ult';
+    const pal = def.pal || sakPal(cls);
+    const col = clsColor(cls);
+    const atk = g.atk || 12;
+    spendMp(def.mp);
+    if (isUlt) G._v143UltCd = def.cd; else setCd(G, slot | 0, def.cd);
+    G.skillName = def.ko;
+    try { W.faceNearestEnemy && W.faceNearestEnemy(isUlt ? 6.5 : 5.5); } catch (e) {}
+    const fwdx = Math.sin(p.facing || 0), fwdz = Math.cos(p.facing || 0);
+    if (isUlt) return castDungeonUlt(G, h, g, cls, def, pal, col, atk, fwdx, fwdz);
+    let hits = 0, dur = 0.6;
+    const hit = (x, z, r, mult, opts) => {
+      const res = dgAoe(x, z, r, Math.max(1, Math.round(atk * mult)), opts || {});
+      hits += (res.mobs || 0) + (res.boss ? 1 : 0);
+      return res;
+    };
+    if (def.kind === 'sig') {
+      dur = 0.55;
+      const ranged = (cls === 'mage' || cls === 'witch' || cls === 'cleric');
+      hit(p.x, p.z, ranged ? 6.0 : 5.2, KIND.sig.mult, { arc: 0.05, facing: p.facing || 0, color: col });
+      sak({ fx: cls === 'barbarian' ? 'ground_slam' : (cls === 'mage' || cls === 'witch' || cls === 'cleric') ? 'slash_spin' : 'slash_cross', x: p.x + fwdx * 2.0, y: 1.3, z: p.z + fwdz * 2.0, pal: pal, size: 6.0 });
+      sak({ fx: 'critical_hit', x: p.x + fwdx * 2.0, y: 1.6, z: p.z + fwdz * 2.0, pal: 'impact_amber', size: 4.2 });
+      burst(G, p.x + fwdx * 2.0, 1.2, p.z + fwdz * 2.0, { color: col, count: 24, speed: 4.4, up: 2.8, size: 0.38, life: 0.6, tex: 'star' });
+      G.camShake = Math.max(G.camShake || 0, 0.32);
+      G.heroSquash = 0.6; G.heroReactT = 0.35; G.heroReactKind = 'victory';
+    } else if (def.kind === 'dash') {
+      dur = 0.42;
+      hit(p.x, p.z, 2.6, KIND.dash.mult, { color: col });
+      const dist = 4.2, nx = p.x + fwdx * dist, nz = p.z + fwdz * dist;
+      if (G.canWalk && G.canWalk(nx, p.z)) p.x = nx;
+      if (G.canWalk && G.canWalk(p.x, nz)) p.z = nz;
+      G.dodgeT = Math.max(G.dodgeT || 0, 0.22);
+      try { if (W.spawnDashGhost) W.spawnDashGhost('dungeon', 2); } catch (e) {}
+      hit(p.x, p.z, 3.4, KIND.dash.mult, { color: col });
+      sak({ fx: 'dash_burst', x: p.x, y: 0.4, z: p.z, pal: 'stone_dust', size: 2.6, flip: fwdx < -0.08 });
+      sak({ fx: 'slash_cross', x: p.x + fwdx * 0.4, y: 1.2, z: p.z + fwdz * 0.4, pal: pal, size: 4.2, flip: fwdx < -0.08 });
+      burst(G, p.x, 1.0, p.z, { color: col, count: 22, speed: 3.4, up: 2.0, size: 0.3, life: 0.5, tex: 'star_08' });
+      G.hitstopT = Math.max(G.hitstopT || 0, 0.05);
+      G.camShake = Math.max(G.camShake || 0, 0.28);
+      G.heroSquash = 0.6; G.heroReactT = 0.25;
+    } else if (def.kind === 'nova') {
+      dur = 0.62;
+      hit(p.x, p.z, 4.4, KIND.nova.mult, { color: col, knock: 1.8 });
+      sak({ fx: 'ground_slam', x: p.x, y: 1.0, z: p.z, pal: pal, size: 5.4 });
+      burst(G, p.x, 1.0, p.z, { color: col, count: 26, speed: 4.2, up: 2.2, size: 0.34, life: 0.55, tex: 'star_01' });
+      G.hitstopT = Math.max(G.hitstopT || 0, 0.06);
+      G.camShake = Math.max(G.camShake || 0, 0.42);
+      G.heroSquash = 0.6; G.heroReactT = 0.4;
+    } else if (def.kind === 'volley') {
+      dur = 0.62;
+      [2.4, 4.6, 6.8].forEach((d, k) => {
+        const tx = p.x + fwdx * d, tz = p.z + fwdz * d;
+        later(k * 0.09, () => {
+          try { if (modeOf() !== 'dungeon' || W.dungeon !== G || G.state !== 'play') return; } catch (e) { return; }
+          const res = dgAoe(tx, tz, 2.6, Math.max(1, Math.round(atk * KIND.volley.mult)), { color: col });
+          hits += (res.mobs || 0) + (res.boss ? 1 : 0);
+          sak({ fx: cls === 'ranger' ? 'thrust_pierce' : 'slash_rising', x: tx, y: 1.2, z: tz, pal: pal, size: 3.0 });
+          burst(G, tx, 1.1, tz, { color: col, count: 14, speed: 2.8, up: 2.4, size: 0.3, life: 0.5, tex: 'star_06' });
+        });
+      });
+      G.hitstopT = Math.max(G.hitstopT || 0, 0.05);
+      G.camShake = Math.max(G.camShake || 0, 0.3);
+      G.heroReactT = 0.35;
+    } else if (def.kind === 'heal') {
+      dur = 0.6;
+      const heal = Math.ceil((p.maxHp || 100) * 0.2); p.hp = Math.min(p.maxHp, p.hp + heal);
+      dgAoe(p.x, p.z, 3.6, 0, { knock: 1.6 });
+      sak({ fx: 'charge_aura', x: p.x, y: 1.1, z: p.z, pal: 'impact_amber', size: 3.4, loop: true, dur: 0.7, fade: true });
+      burst(G, p.x, 1.2, p.z, { color: 0xA8F2A0, count: 20, speed: 2.2, up: 2.8, size: 0.3, life: 0.7, tex: 'star_08' });
+      floatTxt('+' + heal, p.x, 2.4, p.z, '#7CE86A', true);
+      try { Sfx().rest && Sfx().rest(); } catch (e) {}
+      G.heroReactT = 0.4; G.heroSquash = 0.5;
+    }
+    applyMotion(h, def.motion, dur);
+    h._atkT = Math.max(h._atkT || 0, dur);
+    if (hits > 0) {
+      try { h._hitPunch = Math.max(h._hitPunch || 0, 0.16); h._hitPunchT = 0.12; } catch (e) {}
+      try { Sfx().hit && Sfx().hit(true, 2, 'flesh', 3, W.audioWeaponKey ? W.audioWeaponKey(h) : ''); } catch (e) {}
+    }
+    try { Sfx().whoosh && Sfx().whoosh(2, W.audioWeaponKey ? W.audioWeaponKey(h) : ''); } catch (e) {}
+    try { if (def.kind !== 'heal') { Sfx().ult && Sfx().ult(); Sfx().spell && Sfx().spell(); } } catch (e) {}
+    try { if (D.game && D.game.settings && D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(def.kind === 'dash' ? 14 : 24); } catch (e) {}
+    floatTxt('★ ' + def.ko + '!', p.x, 2.2, p.z, '#ffe033', true);
+    try { UI.updateHeroStatus && UI.updateHeroStatus(); } catch (e) {}
+    try { syncHud(); } catch (e) {}
+    return { ok: true, slot: slot, skill: def.ko, kind: def.kind, cd: def.cd, mp: def.mp, motion: def.motion, hits: hits, mode: 'dungeon' };
+  }
+  function castDungeonUlt(G, h, g, cls, def, pal, col, atk, fwdx, fwdz) {
+    const p = G.player;
+    const reduced = prefersReduced();
+    let accent = col; try { const C = D.V148ULT && D.V148ULT.CLS_CFG && D.V148ULT.CLS_CFG[cls]; if (C && C.accent != null) accent = C.accent; } catch (e) {}
+    const dmgBase = Math.max(1, Math.round(atk * KIND.ult.mult));
+    const wave = (k) => {
+      try { if (modeOf() !== 'dungeon' || W.dungeon !== G || G.state !== 'play') return; } catch (e) { return; }
+      const d = k === 0 ? dmgBase : Math.max(1, Math.round(dmgBase * 0.32));
+      dgAoe(p.x + (k ? fwdx * 0.6 : 0), p.z + (k ? fwdz * 0.6 : 0), 5.5, d, { color: col });
+    };
+    G.dodgeT = Math.max(G.dodgeT || 0, 0.9);      /* 궁극기 무적 */
+    G.hitstopT = Math.max(G.hitstopT || 0, 0.04);
+    G.camShake = Math.max(G.camShake || 0, 0.35);
+    G.heroSquash = 0.7; G.heroReactT = 0.5; G.heroReactKind = 'victory';
+    applyMotion(h, def.motion, 0.7); h._atkT = Math.max(h._atkT || 0, 0.75);
+    ultOverlay(def, cls);
+    wave(0);
+    const impactAt = 0.38;
+    later(impactAt, () => {
+      try { if (modeOf() !== 'dungeon' || W.dungeon !== G || G.state !== 'play') return; } catch (e) { return; }
+      G.hitstopT = Math.max(G.hitstopT || 0, 0.08);
+      G.camShake = Math.max(G.camShake || 0, 0.8);
+      try {
+        const V = D.V144VFX;
+        if (V && G.scene) {
+          if (typeof V.ultimate === 'function') V.ultimate(G.scene, { cls: cls, x: p.x, z: p.z, facing: p.facing || 0, color: col, ko: def.ko || '', life: 0.86 });
+          if (typeof V.shockwave === 'function') V.shockwave(G.scene, p.x, p.z, { color: accent, r0: 0.5, r1: 5.2, life: 0.5, y: 0.5 });
+          if (typeof V.createSparkBurst === 'function') { V.createSparkBurst({ x: p.x, y: 1.0, z: p.z, scene: G.scene }, accent, 20); }
+          if (typeof V.strike === 'function' && (cls === 'knight' || cls === 'paladin' || cls === 'witch' || cls === 'cleric')) {
+            V.strike(G.scene, { x: p.x + 1.8, y: 9.4, z: p.z + fwdz * 0.6 }, { x: p.x + 1.8, y: 0.2, z: p.z + fwdz * 0.6 }, { color: accent, width: 0.3, amp: 0.2, life: 0.3, seed: 411 });
+            V.strike(G.scene, { x: p.x - 1.8, y: 9.4, z: p.z - fwdz * 0.6 }, { x: p.x - 1.8, y: 0.2, z: p.z - fwdz * 0.6 }, { color: 0xfff4c2, width: 0.26, amp: 0.2, life: 0.26, seed: 523 });
+          }
+        }
+      } catch (e) {}
+      sak({ fx: 'ko_finisher', x: p.x, y: 1.1, z: p.z, pal: pal, size: 7.0 });
+      sak({ fx: 'ground_slam', x: p.x, y: 0.6, z: p.z, pal: pal, size: 6.8 });
+      sak({ fx: 'slash_cross', x: p.x + fwdx * 1.6, y: 1.2, z: p.z + fwdz * 1.6, pal: pal, size: 5.4, flip: fwdx < -0.08 });
+      sak({ fx: 'critical_hit', x: p.x + fwdx * 1.2, y: 1.1, z: p.z + fwdz * 1.2, pal: 'impact_amber', size: 4.4 });
+      burst(G, p.x, 1.0, p.z, { color: col, count: 34, speed: 5.0, up: 3.0, size: 0.36, life: 0.7, tex: 'star_01' });
+      burst(G, p.x + fwdx * 1.4, 1.1, p.z + fwdz * 1.4, { color: 0xfff2c4, count: 22, speed: 4.4, up: 2.6, size: 0.32, life: 0.6, tex: 'star_06' });
+      try { Sfx().hit && Sfx().hit(true, 3, 'flesh', 3); Sfx().thud && Sfx().thud(); } catch (e) {}
+      try { if (navigator.vibrate && D.game && D.game.settings && D.game.settings.vibration !== false) navigator.vibrate([24, 30, 46]); } catch (e) {}
+    });
+    later(impactAt + 0.02, () => wave(1));
+    later(impactAt + 0.10, () => wave(2));
+    try { Sfx().spell && Sfx().spell(); } catch (e) {}
+    try { UI.updateHeroStatus && UI.updateHeroStatus(); } catch (e) {}
+    try { syncHud(); } catch (e) {}
+    return { ok: true, slot: 'ult', skill: def.ko, kind: 'ult', cd: def.cd, mp: def.mp, motion: def.motion, reduced: reduced, cinema: 151, mode: 'dungeon' };
+  }
+
   /* ================================================================ 6) HUD 동기화 */
   const HUD = [
     { btn: 'btnSkill', cd: 'skillCdTxt', cost: 'skillMpCost', slot: 0 },
@@ -431,7 +590,7 @@ window.CPL = window.CPL || {};
 
   function syncHud() {
     try {
-      const cls = clsOf(); const Fd = W.field; const inField = !!(D.app && D.app.mode === 'field');
+      const cls = clsOf(); const _mode = modeOf(); const Fd = (_mode === 'dungeon') ? (W.dungeon || null) : W.field; const inField = !!(_mode === 'field' || _mode === 'dungeon');
       const mp = mpNow();
       for (let i = 0; i < HUD.length; i++) {
         const cfg = HUD[i]; const btn = document.getElementById(cfg.btn); if (!btn) continue;
@@ -450,6 +609,8 @@ window.CPL = window.CPL || {};
         setTxt(document.getElementById(cfg.cd), ready ? '' : String(Math.ceil(cd)));
         const costEl = document.getElementById(cfg.cost);
         if (costEl) { setTxt(costEl, 'MP ' + def.mp); toggle(costEl, 'short', !mpOk); }
+        /* v151: 던전 슬롯① 쿨 부채꼴 — v92 의 던전 고정 6초 나눗셈 대신 실제 쿨(def.cd) 기준으로 덮어쓴다 */
+        if (cfg.slot === 0 && _mode === 'dungeon') { const sf = document.getElementById('skillFill'); if (sf) sf.style.width = pct + '%'; }
       }
       const ub = document.getElementById('btnUlt');
       if (ub) {
@@ -480,8 +641,9 @@ window.CPL = window.CPL || {};
     try { const C148 = D.V148ULT; if (C148 && C148.update && !C148.hold) C148.update(dt); } catch (e) {}
     /* v144 — 필드에서도 궁극기 True-3D 연출(빛기둥·십자·낙뢰·아크·파편)이 0.9~1.2초 진행·페이드·정리되도록 매 프레임 갱신 */
     try { const V14 = D.V144VFX; if (V14 && V14.update) V14.update(dt); } catch (e) {}
-    const Fd = W.field;
-    if (Fd && D.app && D.app.mode === 'field') {
+    const _tickMode = modeOf();
+    const Fd = (_tickMode === 'dungeon') ? W.dungeon : W.field;
+    if (Fd && (_tickMode === 'field' || _tickMode === 'dungeon')) {
       const cds = cdsArr(Fd);
       for (let i = 1; i < 3; i++) if (cds[i] > 0) cds[i] = Math.max(0, cds[i] - dt);
       if (Fd._v143UltCd > 0) Fd._v143UltCd = Math.max(0, Fd._v143UltCd - dt);
@@ -562,7 +724,7 @@ window.CPL = window.CPL || {};
       e.preventDefault(); e.stopPropagation(); cancel();
       if (longPress) { longPress = false; return; }
       try { Sfx().click && Sfx().click(); } catch (er) {}
-      if (D.app && D.app.mode === 'field') {
+      if (D.app && (D.app.mode === 'field' || D.app.mode === 'dungeon')) {
         try { cast(slot); } catch (er) {}
         try { UI.updateHeroStatus && UI.updateHeroStatus(); } catch (er) {}
       }
@@ -591,6 +753,18 @@ window.CPL = window.CPL || {};
       try { return cast(0); } catch (e) { try { console.warn('[v143 skill]', e); } catch (er) {} return { ok: false }; }
     };
     if (_innerHeroFieldSkill) W.heroFieldSkill._v143 = 1;
+  } catch (e) {}
+
+  /* ①-b v151 (#66845): 던전 스킬 버튼(① · R키) → v143 cast(0) (슬롯① def 기준 MP·쿨·모션·3D 이펙트) */
+  try {
+    const _innerDgSkill = W.dungeonForceSkill;
+    W.dungeonForceSkill = function () {
+      try {
+        if (D.app && D.app.mode === 'dungeon') return cast(0);
+        return _innerDgSkill ? _innerDgSkill.apply(this, arguments) : { ok: false, reason: 'mode' };
+      } catch (e) { return { ok: false, reason: 'error' }; }
+    };
+    W.dungeonForceSkill._v143 = 1;
   } catch (e) {}
 
   /* ② 장착 스킬 이름/쿨 = 슬롯① 기준 (v105 래퍼 위) */
@@ -655,9 +829,9 @@ window.CPL = window.CPL || {};
   V143.syncHud = syncHud;
   V143.tick = tick;
   V143.state = function () {
-    const cls = clsOf(); const Fd = W.field;
+    const cls = clsOf(); const _stMode = modeOf(); const Fd = (_stMode === 'dungeon') ? (W.dungeon || null) : W.field;
     return {
-      cls: cls, slots: heroSkills(cls).slice(),
+      mode: _stMode, cls: cls, slots: heroSkills(cls).slice(),
       cds: Fd ? [cdOf(Fd, 0), cdOf(Fd, 1), cdOf(Fd, 2)].map((v) => +v.toFixed(2)) : [0, 0, 0],
       ultCd: Fd ? +ultCdOf(Fd).toFixed(2) : 0,
       mp: Math.round(mpNow()), maxMp: Math.round(mpMax()),

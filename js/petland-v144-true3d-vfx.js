@@ -1,4 +1,4 @@
-/* 🐾 팡팡 펫 월드 ?v=149 — True-3D 오픈소스 VFX 전면 적용 (평면 링 0 · 실제 3D 무기 GLB 투사체 · 볼륨 빔 · 24fps 프랙탈 번개 · 3D 아크 리본 · 사면체 파편)
+/* 🐾 팡팡 펫 월드 ?v=150 — True-3D 오픈소스 VFX 전면 적용 (평면 링 0 · 실제 3D 무기 GLB 투사체 · 볼륨 빔 · 24fps 프랙탈 번개 · 3D 아크 리본 · 사면체 파편)
    ────────────────────────────────────────────────────────────────────────────────
    참고한 MIT 오픈소스 기법을 외부 의존 0 으로 직접 구현 (CDN 추가 0 · 기존 CC0 GLB 만 사용)
      · bgbg108555/vfx3d-arsenal (MIT) — RibbonTrail3D · SlashArc3D · GpuSparkPool3D  → 평면 마법진/링 0
@@ -738,6 +738,132 @@ function _ultCross(T, scene, x, y, z, color, size) {
   return g;
 }
 
+/* ================================================================ 8-a) v151(#66734) ULT 이펙트 팩 총동원 — Kenney Particle Pack(CC0) + Sakuga + 3D 토러스/빛살
+   실기기: "심판 기술 더 화려하게 ㅠㅠ 우리 이펙트 팩좀 다 쓰자"
+   → assets/vfx/kenney/*.webp · assets/kenney/particles/*.png (빛·불꽃·스파크·별·룬·소용돌이·연기·유성 꼬리) 를 궁극기에 다층으로 깐다:
+     빛기둥 섬광(flare_01/light_01) · 부유 룬(symbol_01/magic_04/magic_01) · 방사형 스파크(spark_07/spark_04) ·
+     떨어지는 유성(trace_02+star_06/08) · 여운 빛가루 · 3D 토러스 홀 3겹(TorusGeometry) · 방사형 3D 빛살(원뿔 12).
+   모두 빌보드 스프라이트 또는 3D 메시 — 평면 링·평면 판 0. V.update 가 페이드·궤도·낙하를 진행하고 0.78~1.12s 후 회수한다. */
+var _V144_WEBP = ['magic_04', 'symbol_01', 'twirl_03', 'spark_07', 'trace_02', 'flame_05', 'slash_02', 'smoke_06', 'dirt_01'];
+var _V144_TEX_ALL = ['light_01', 'flare_01', 'symbol_01', 'magic_04', 'magic_01', 'magic_02', 'twirl_03', 'twirl_01', 'star_01', 'star_03', 'star_05', 'star_06', 'star_08', 'spark_01', 'spark_02', 'spark_04', 'spark_07', 'trace_01', 'trace_02', 'slash_01', 'slash_02', 'flame_02', 'flame_05', 'smoke_03', 'smoke_06', 'dirt_01', 'window_01'];
+V.TEX_NAMES = _V144_TEX_ALL;
+V._texCache = {};
+V._texLoading = {};
+V.tex = function (name) {
+  if (!name) return null;
+  if (Object.prototype.hasOwnProperty.call(V._texCache, name)) return V._texCache[name] || null;
+  try { if (D.W && D.W.ASSETS && D.W.ASSETS.vfx && D.W.ASSETS.vfx[name]) { V._texCache[name] = D.W.ASSETS.vfx[name]; return V._texCache[name]; } } catch (e) {}
+  var T = _THREE();
+  if (typeof document === 'undefined' || !T || !T.TextureLoader) return null;   /* Node/무문서: 텍스처 없이 스프라이트 배치만 */
+  if (V._texLoading[name]) return null;
+  V._texLoading[name] = true;
+  try {
+    var isWebp = _V144_WEBP.indexOf(name) >= 0;
+    var url = isWebp ? ('assets/vfx/kenney/' + name + '.webp') : ('assets/kenney/particles/' + name + '.png');
+    new T.TextureLoader().load(url, function (tex) {
+      try { tex.encoding = T.sRGBEncoding; tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping; } catch (e) {}
+      V._texCache[name] = tex;
+    }, undefined, function () { V._texCache[name] = null; });
+  } catch (e) { return null; }
+  return null;
+};
+/* 클래스별 궁극기 팔레트 + 이펙트 팩 텍스처 매핑 (12직업 전수) */
+var ULT_FX_PRESET = {
+  knight:      { a: 0xffd23a, b: 0xfff4c2, runes: ['symbol_01', 'magic_04', 'magic_01'], sparks: ['spark_07', 'spark_04', 'star_01'], stars: ['star_06', 'star_08', 'star_05'], trail: 'trace_02', glow: 'light_01', flash: 'flare_01' },
+  paladin:     { a: 0xffe066, b: 0xfffbe0, runes: ['symbol_01', 'magic_04', 'magic_02'], sparks: ['spark_07', 'spark_04', 'star_05'], stars: ['star_06', 'star_08', 'star_03'], trail: 'trace_02', glow: 'light_01', flash: 'flare_01' },
+  barbarian:   { a: 0xff6a2a, b: 0xffd23a, runes: ['magic_01', 'twirl_01', 'magic_04', 'twirl_03'], sparks: ['spark_04', 'spark_07', 'flame_02', 'dirt_01'], stars: ['star_01', 'flame_05', 'smoke_06'], trail: 'flame_05', glow: 'flare_01', flash: 'flare_01' },
+  mage:        { a: 0x9a6bff, b: 0xd6b0ff, runes: ['magic_04', 'twirl_03', 'symbol_01', 'magic_01'], sparks: ['spark_07', 'spark_04', 'star_01', 'spark_02'], stars: ['star_06', 'star_08', 'star_03'], trail: 'trace_02', glow: 'light_01', flash: 'flare_01' },
+  rogue:       { a: 0xbfe4ff, b: 0xffffff, runes: ['slash_02', 'trace_02', 'twirl_03', 'symbol_01'], sparks: ['slash_01', 'spark_01', 'spark_07', 'spark_04'], stars: ['star_05', 'star_06', 'star_03'], trail: 'slash_02', glow: 'light_01', flash: 'flare_01' },
+  ranger:      { a: 0x3fb8ff, b: 0xd8f4ff, runes: ['symbol_01', 'trace_02', 'slash_02', 'trace_01'], sparks: ['spark_01', 'spark_04', 'spark_07', 'spark_02'], stars: ['star_03', 'star_06', 'star_05'], trail: 'trace_02', glow: 'light_01', flash: 'flare_01' },
+  ninja:       { a: 0xffb020, b: 0xffe84a, runes: ['slash_02', 'symbol_01', 'magic_04', 'twirl_03'], sparks: ['spark_07', 'spark_04', 'spark_01', 'spark_02'], stars: ['star_08', 'star_06', 'trace_01'], trail: 'slash_02', glow: 'light_01', flash: 'flare_01' },
+  witch:       { a: 0xb08cff, b: 0xf0e0ff, runes: ['magic_04', 'twirl_03', 'symbol_01', 'magic_01'], sparks: ['spark_07', 'spark_04', 'star_01', 'spark_02'], stars: ['star_06', 'star_08', 'star_03'], trail: 'trace_02', glow: 'light_01', flash: 'flare_01' },
+  blackknight: { a: 0x8a4bff, b: 0xd6b0ff, runes: ['magic_04', 'magic_01', 'symbol_01'], sparks: ['spark_04', 'spark_07', 'spark_01'], stars: ['star_08', 'star_06', 'star_03'], trail: 'trace_02', glow: 'light_01', flash: 'flare_01' },
+  vampire:     { a: 0xff3b4e, b: 0xff9ec4, runes: ['symbol_01', 'magic_04', 'magic_01'], sparks: ['spark_01', 'spark_04', 'spark_07'], stars: ['star_01', 'star_06', 'star_08'], trail: 'flame_05', glow: 'light_01', flash: 'flare_01' },
+  druid:       { a: 0x2fd67a, b: 0x7dff9a, runes: ['magic_01', 'symbol_01', 'magic_04', 'twirl_03'], sparks: ['spark_04', 'spark_01', 'spark_07', 'dirt_01'], stars: ['star_03', 'star_05', 'trace_01'], trail: 'trace_02', glow: 'light_01', flash: 'flare_01' },
+  cleric:      { a: 0xffe066, b: 0xfff4c2, runes: ['symbol_01', 'magic_04', 'magic_02'], sparks: ['spark_04', 'spark_07', 'star_05'], stars: ['star_06', 'star_08', 'star_03'], trail: 'trace_02', glow: 'light_01', flash: 'flare_01' }
+};
+V.ULT_FX_PRESET = ULT_FX_PRESET;
+function _ultSprite(T, scene, x, y, z, texName, color, size, info) {
+  var tex = V.tex(texName);
+  var mat = new T.SpriteMaterial({ map: tex || null, color: color != null ? color : 0xffffff, transparent: true, opacity: tex ? (info && info.opacity != null ? info.opacity : 0.9) : 0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false });
+  var sp = new T.Sprite(mat);
+  sp.position.set(x, y, z); sp.scale.set(size, size, 1); sp.renderOrder = 10; sp.frustumCulled = false;
+  var part = { role: 'sprite', tex: texName, baseSize: size, baseOpacity: info && info.opacity != null ? info.opacity : 0.9, waitTex: !tex };
+  for (var k in info) part[k] = info[k];
+  sp.userData.v144Part = part;
+  scene.add(sp);
+  return sp;
+}
+function _ultPack(T, scene, x, z, cls, col, ulife) {
+  var P = ULT_FX_PRESET[cls] || ULT_FX_PRESET.knight;
+  var out = [];
+  var low = _lowFx();
+  var n = function (v) { return low ? Math.max(1, Math.ceil(v * 0.5)) : v; };
+  var push = function (p) { if (p) out.push(p); };
+  var UF = Math.max(0.5, Math.min(1.2, +ulife || 1.12));
+  var r, s, m, d, q;
+  /* ① 빛기둥 섬광 — 기둥 밑·중단·상단 3겹 라이트/플레어 스프라이트 */
+  push(_ultSprite(T, scene, x, 0.9, z, P.flash, P.b, 5.4, { delay: 0, life: Math.min(0.34, UF * 0.5), grow: 0.9, shrink: 0.85, opacity: 0.95, spin: 0.6 }));
+  push(_ultSprite(T, scene, x, 3.4, z, P.glow, P.a, 4.6, { delay: 0.02, life: Math.min(0.62, UF * 0.8), grow: 0.5, shrink: 0.6, opacity: 0.8, rise: 0.5, spin: -0.5 }));
+  push(_ultSprite(T, scene, x, 5.6, z, P.glow, P.b, 3.2, { delay: 0.08, life: Math.min(0.5, UF * 0.66), grow: 0.4, shrink: 0.7, opacity: 0.7, rise: 0.9 }));
+  /* ② 부유 룬 — 빛기둥을 도는 6개 문장/마법진 룬 (상승하며 회전) */
+  var nr = n(6);
+  for (r = 0; r < nr; r++) {
+    var ang = (r / nr) * TAU + 0.4;
+    push(_ultSprite(T, scene, x + Math.cos(ang) * 1.9, 0.9, z + Math.sin(ang) * 1.9, P.runes[r % P.runes.length], r % 2 ? P.a : P.b, 1.15, { delay: 0.02 + r * 0.025, life: UF * 0.84, orbit: { r: 1.9 + (r % 2) * 0.5, w: (r % 2 ? -1 : 1) * (1.5 + r * 0.12), phase: ang, y0: 0.7, y1: 3.4 }, spin: (r % 2 ? -1.6 : 1.6), grow: 0.25, opacity: 0.92 }));
+  }
+  /* ③ 방사형 스파크 — 중심에서 사방으로 뻗는 8개 스파크 */
+  var ns = n(8);
+  for (s = 0; s < ns; s++) {
+    var sa = (s / ns) * TAU + 0.15;
+    push(_ultSprite(T, scene, x, 1.1, z, P.sparks[s % P.sparks.length], s % 3 === 0 ? 0xffffff : P.a, 1.05, { delay: 0.01 * (s % 3), life: Math.min(0.34, UF * 0.46), radial: { ang: sa, r0: 0.5, r1: (3.2 + (s % 2) * 0.9) * (low ? 0.75 : 1) }, y: 1.05 + (s % 3) * 0.35, spin: (s % 2 ? -1 : 1) * 5.2, grow: 0.5, shrink: 0.7, opacity: 0.95 }));
+  }
+  /* ④ 떨어지는 유성 — 하늘에서 내리꽂히는 별 + 유성 꼬리 */
+  var nm = n(5);
+  for (m = 0; m < nm; m++) {
+    var ma = (m / 5) * TAU + 0.8, mr = 0.9 + (m % 3) * 0.65;
+    var ox = Math.cos(ma) * mr, oz = Math.sin(ma) * mr;
+    var dl = 0.03 + m * 0.035;
+    push(_ultSprite(T, scene, x + ox, 9.0, z + oz, P.trail, P.a, 1.9, { delay: dl, life: 0.30, fall: { ox: ox, oz: oz, yTop: 9.0, yBot: 1.2 }, spin: 0.8, opacity: 0.85 }));
+    push(_ultSprite(T, scene, x + ox, 9.0, z + oz, P.stars[m % P.stars.length], P.b, 1.5, { delay: dl + 0.02, life: 0.30, fall: { ox: ox, oz: oz, yTop: 9.0, yBot: 0.45 }, spin: (m % 2 ? -1 : 1) * 3.4, opacity: 0.98 }));
+  }
+  /* ⑤ 여운 빛가루 — 바닥에서 천천히 떠오르는 별가루 */
+  var nd = n(12);
+  for (d = 0; d < nd; d++) {
+    var da = (d / nd) * TAU + (d % 2) * 0.24, dr = 0.6 + (d % 4) * 0.7;
+    push(_ultSprite(T, scene, x + Math.cos(da) * dr, 0.35, z + Math.sin(da) * dr, P.stars[d % P.stars.length], d % 3 === 0 ? P.b : P.a, 0.62 + (d % 3) * 0.16, { delay: 0.06 + (d % 6) * (UF * 0.11), life: UF * 0.6, rise: 1.4 + (d % 4) * 0.55, spin: (d % 2 ? -1 : 1) * 2.4, grow: 0.35, opacity: 0.9 }));
+  }
+  /* ⑥ 3D 토러스 홀 3겹 — 바닥·허리·상단을 감싸며 회전 (평면 링 금지 → TorusGeometry) */
+  var tori = [[2.3, 0.07, 0.28, 0.5, 0.8, 1.6], [1.6, 0.055, 1.5, 1.1, -0.6, 1.1], [1.15, 0.05, 3.2, 0.4, 0, 1.3]];
+  var nq = low ? 2 : tori.length;
+  for (q = 0; q < nq; q++) {
+    var td = tori[q];
+    var tor = new T.Mesh(new T.TorusGeometry(td[0], td[1], 8, 48), new T.MeshBasicMaterial({ color: q === 1 ? P.b : P.a, transparent: true, opacity: 0.78, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+    tor.rotation.x = Math.PI / 2 - 0.12;
+    tor.position.set(x, td[2], z); tor.renderOrder = 8; tor.frustumCulled = false;
+    tor.userData.v144Part = { role: 'torus', baseScale: 1, baseOpacity: 0.78, spinX: td[3], spinY: td[4], spinZ: td[5] };
+    scene.add(tor); push(tor);
+  }
+  /* ⑦ 방사형 빛살 — 중심에서 360° 퍼지는 3D 원뿔 빛살 12개 (그룹 회전) */
+  var rays = new T.Group(); rays.name = 'CPL_V144_UltRays'; rays.position.set(x, 0, z);
+  var rn = n(12), rlen = 4.2;
+  var rayMat = new T.MeshBasicMaterial({ color: P.a, transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, side: T.DoubleSide });
+  var UP = new T.Vector3(0, 1, 0);
+  for (var ri = 0; ri < rn; ri++) {
+    var ra = (ri / rn) * TAU;
+    var cone = new T.Mesh(new T.ConeGeometry(0.12 + (ri % 2) * 0.05, rlen * (ri % 2 ? 0.8 : 1), 5), rayMat);
+    var dir = new T.Vector3(Math.cos(ra), 0, Math.sin(ra));
+    cone.position.set(dir.x * (rlen * 0.5 + 0.4), 1.0, dir.z * (rlen * 0.5 + 0.4));
+    cone.quaternion.setFromUnitVectors(UP, dir);
+    cone.renderOrder = 7; cone.frustumCulled = false;
+    rays.add(cone);
+  }
+  rays.userData.v144Part = { role: 'ray', baseScale: 1, baseOpacity: 0.55, spinY: 0.9 };
+  scene.add(rays); push(rays);
+  V.plays.ultPack = (V.plays.ultPack || 0) + 1;
+  return out;
+}
+
 /* 직업별 궁극기 연출 구성 */
 function _buildUlt(T, scene, o) {
   var cls = o.cls || 'knight';
@@ -846,6 +972,8 @@ function _buildUlt(T, scene, o) {
       break;
     }
   }
+  /* v151(#66734): 이펙트 팩 총동원 — 클래스별 팔레트로 빛기둥 섬광·부유 룬·방사 스파크·유성/빛가루·3D 토러스 홀·방사 빛살을 다층으로 */
+  try { var pack = _ultPack(T, scene, x, z, cls, col, o && o.life); for (var pk = 0; pk < pack.length; pk++) parts.push(pack[pk]); } catch (e) {}
   return parts;
 }
 
@@ -864,7 +992,9 @@ function _disposeUlt(rec) {
   for (var i = 0; i < rec.parts.length; i++) {
     var p = rec.parts[i];
     try { if (p.parent) p.parent.remove(p); } catch (e) {}
-    try { p.traverse && p.traverse(function (o) { if (o.geometry && o.geometry !== _shardGeoCache) { try { o.geometry.dispose(); } catch (e) {} } if (o.material) { try { o.material.dispose(); } catch (e) {} } }); } catch (e) {}
+    try { p.traverse && p.traverse(function (o) { if (o.geometry && o.geometry !== _shardGeoCache && !o.isSprite) { try { o.geometry.dispose(); } catch (e) {} } if (o.material) { try { o.material.dispose(); } catch (e) {} } }); } catch (e) {}
+    /* v151: 스프라이트는 three 내부 공유 지오메트리를 쓰므로 geometry dispose 금지 — material 만 회수 */
+    if (p.isSprite && p.material) { try { p.material.dispose(); } catch (e) {} }
   }
   rec.parts.length = 0;
 }
@@ -1168,6 +1298,50 @@ V.update = function (dt) {
           try { p.userData.rebuild(info.a, info.b, 300 + ((tick2 * 97 + j * 31) % 997)); } catch (e) {}
         }
         try { p.material.uniforms.uOpacity.value = env * (0.72 + 0.28 * Math.sin(ul.t * 46)); } catch (e) {}
+      } else if (info.role === 'sprite') {
+        /* v151(#66734): 이펙트 팩 스프라이트 — 텍스처 지연 로드·페이드·궤도/낙하/상승/방사 운동 */
+        if (info.waitTex && p.material && !p.material.map) {
+          var tx = V.tex(info.tex);
+          if (tx) { p.material.map = tx; info.waitTex = false; p.material.needsUpdate = true; }
+        }
+        var st0 = info.delay || 0;
+        var pt = ul.t - st0;
+        var plife = info.life != null ? info.life : Math.max(0.12, ul.life - st0);
+        var pu = pt <= 0 ? 0 : Math.min(1, pt / plife);
+        /* 지연 스프라이트는 visible 은 그대로 두고 불투명도만 0 (테스트·문서 visible 검사와 호환) */
+        var denv = pt <= 0 ? 0 : _fadeEnv(pu, 0.08, 0.35);
+        if (!info.waitTex && p.material) p.material.opacity = Math.max(0, Math.min(1, info.baseOpacity * env * denv * (0.82 + 0.18 * Math.sin(ul.t * 22 + j * 1.9))));
+        if (pt <= 0) continue;
+        if (info.fall) {
+          var fl = info.fall;
+          p.position.set(ul.x + fl.ox + Math.sin(ul.t * 30 + j) * 0.05 * (1 - pu), fl.yTop + (fl.yBot - fl.yTop) * (pu * pu), ul.z + fl.oz);
+        } else if (info.orbit) {
+          var ob = info.orbit, oa = ob.phase + ob.w * ul.t;
+          p.position.set(ul.x + Math.cos(oa) * ob.r, ob.y0 + (ob.y1 - ob.y0) * pu, ul.z + Math.sin(oa) * ob.r);
+        } else if (info.radial) {
+          var rb = info.radial, rr = rb.r0 + (rb.r1 - rb.r0) * (1 - Math.pow(1 - pu, 2.4));
+          p.position.set(ul.x + Math.cos(rb.ang) * rr, info.y != null ? info.y : 1.1, ul.z + Math.sin(rb.ang) * rr);
+        } else if (info.rise) {
+          p.position.y += info.rise * dt;
+        }
+        if (info.spin && p.material) p.material.rotation += info.spin * dt;
+        var sc = info.baseSize * (1 + (info.grow || 0) * pu);
+        if (info.shrink) sc *= Math.max(0.12, 1 - info.shrink * pu);
+        p.scale.set(sc, sc, 1);
+      } else if (info.role === 'torus') {
+        /* v151: 3D 토러스 홀 — 회전·확장·페이드 (평면 링 아님) */
+        p.rotation.x = (info.rx || 0) + ul.t * (info.spinX || 0);
+        p.rotation.y = (info.ry || 0) + ul.t * (info.spinY || 0);
+        p.rotation.z = (info.rz || 0) + ul.t * (info.spinZ || 0);
+        var ts = (info.baseScale || 1) * (0.55 + 0.45 * grow) * (1 + 0.05 * Math.sin(ul.t * 18 + j));
+        p.scale.set(ts, ts, ts);
+        if (p.material) p.material.opacity = (info.baseOpacity != null ? info.baseOpacity : 0.78) * env;
+      } else if (info.role === 'ray') {
+        /* v151: 방사형 3D 빛살 그룹 — 회전 + 페이드 */
+        p.rotation.y = ul.t * (info.spinY || 0.9);
+        var rs = (info.baseScale || 1) * (0.6 + 0.4 * grow);
+        p.scale.set(rs, 1, rs);
+        for (var rj = 0; rj < p.children.length; rj++) { var rc = p.children[rj]; if (rc.material) rc.material.opacity = (info.baseOpacity != null ? info.baseOpacity : 0.55) * env; }
       }
     }
     if (uu >= 1) { _disposeUlt(ul); V.ults.splice(i, 1); }
@@ -1213,5 +1387,8 @@ V._buildArcGeo = _buildArcGeo;
 V._fallbackWeapon = _fallbackWeapon;
 V._lightningPoints = _lightningPoints;
 V._canonKey = _canonKey;
+V._ultPack = _ultPack;
+/* v151: 웹p 전용 Kenney 텍스처 선로드 (브라우저만 · 로드 전 ULT 가 나와도 스프라이트가 로드 후 표시된다) */
+try { if (typeof document !== 'undefined' && typeof setTimeout === 'function') setTimeout(function () { for (var ti = 0; ti < _V144_TEX_ALL.length; ti++) V.tex(_V144_TEX_ALL[ti]); }, 1400); } catch (e) {}
 
 })(window.CPL);

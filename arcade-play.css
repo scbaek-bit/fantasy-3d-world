@@ -1575,7 +1575,6 @@ html body #arcadePlay[data-game="match3"] #match3Hud #m3Moves.last { animation-d
 
 /* ⑦ 특수 블록 폭발 연출 — 빔 글로우 · 프로펠러 유도 궤적 · 착지 충격파 */
 html body #arcadePlay[data-game="match3"] .m3-beam { box-shadow: 0 0 22px 8px var(--bc, #5fd0ff), 0 0 8px 2px #fff !important; filter: saturate(1.25); }
-html body #arcadePlay[data-game="match3"] .m3-shock { border-width: 6px !important; filter: drop-shadow(0 0 8px currentColor); }
 html body #arcadePlay[data-game="match3"] .m3-arc { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; z-index: 7; filter: drop-shadow(0 0 6px #FFE87A); animation: m3ArcFade .54s ease-out forwards; }
 @keyframes m3ArcFade { 0% { opacity: 1; } 70% { opacity: .9; } 100% { opacity: 0; } }
 html body #arcadePlay[data-game="match3"] .m3-fly { position: absolute; pointer-events: none; z-index: 8; object-fit: contain; will-change: transform; filter: drop-shadow(0 0 8px #FFE87A) drop-shadow(0 2px 2px rgba(60, 30, 0, .4)); }

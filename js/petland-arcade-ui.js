@@ -11,8 +11,15 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=149'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=150'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
+
+/* v150(#66375): 출전 모달 초상화 로드 실패 시 같은 클래스 무기 아이콘으로 폴백(캐릭터 사라짐 0) */
+if (typeof window !== 'undefined' && !window.__svpArtFallback) {
+  window.__svpArtFallback = function(img){
+    try { if (!img || img.__svpFb) return; img.__svpFb = 1; img.onerror = null; var fb = img.getAttribute('data-fb'); if (fb) { img.style.display = ''; img.src = fb; } } catch (e) {}
+  };
+}
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
 Object.assign(IC, {
@@ -146,13 +153,13 @@ function svUpPanelHtml(mode){
     const canUp = !!info.aff;
     const stat = !info.next ? '모든 강화 완료' : (canUp ? '보유 ' + sg + '골드 · 업글 가능' : '보유 ' + sg + '골드 · ' + Math.max(0, (info.next.cost - sg)) + '골드 부족');
     return '<button type="button" class="svu-shop-btn svp-shop-one" data-svprep-shop="1" aria-label="강화 상점 열기 · ' + esc(stat) + '">' +
-      '<img src="assets/icons/chibi/128/gold_hammer.png?v=149" alt="" draggable="false"><b>강화 상점</b><span>(' + esc(stat) + ')</span></button>';
+      '<img src="assets/icons/chibi/128/gold_hammer.png?v=150" alt="" draggable="false"><b>강화 상점</b><span>(' + esc(stat) + ')</span></button>';
   }
   const chips = list.map(u => { const lv = up[u.id] || 0; const src = 'assets/artpack/' + (SV_UP_ART[u.id] || 'survival-aqua/orb') + '.webp' + AV;
     return '<span class="svu-chip' + (lv > 0 ? ' on' : '') + '" data-up="' + u.id + '" title="' + esc(u.ko + ' Lv.' + lv + ' / ' + u.max + ' · ' + u.desc) + '"><img class="svu-ic" src="' + src + '" alt="" draggable="false"><b>' + esc(SV_UP_SHORT[u.id] || u.ko) + '</b><em>Lv.' + lv + '</em></span>'; }).join('');
   const nx = info.aff || info.next;
   const nextTxt = nx ? (info.aff ? '지금 살 수 있어요 · ' + nx.ko + ' Lv.' + (nx.lv + 1) + ' (' + nx.cost + '골드)' : '다음 강화 · ' + nx.ko + ' Lv.' + (nx.lv + 1) + ' (' + nx.cost + '골드 · ' + (nx.cost - sg) + ' 부족)') : '모든 영구 강화 완료!';
-  return '<div class="svu-row"><span class="svu-gold"><img src="assets/artpack/boosters-a/bonus_coins.webp' + AV + '" alt="" draggable="false">생존 골드 <b>' + sg + '</b></span><button type="button" class="svu-shop-btn" data-' + (mode || 'sv') + '-shop="1"><img src="assets/icons/chibi/128/gold_hammer.png?v=149" alt="" draggable="false">강화 상점</button></div>' +
+  return '<div class="svu-row"><span class="svu-gold"><img src="assets/artpack/boosters-a/bonus_coins.webp' + AV + '" alt="" draggable="false">생존 골드 <b>' + sg + '</b></span><button type="button" class="svu-shop-btn" data-' + (mode || 'sv') + '-shop="1"><img src="assets/icons/chibi/128/gold_hammer.png?v=150" alt="" draggable="false">강화 상점</button></div>' +
     '<div class="svu-chips">' + chips + '</div>' +
     '<div class="svu-next' + (info.aff ? ' can' : '') + '">' + esc(nextTxt) + '</div>';
 }
@@ -218,7 +225,9 @@ function ensureSvPrepV117Style(){
       'html body #svPrepModal .svp-shop-one:active{transform:scale(.98)!important;}',
       'html body #svPrepModal .svp-shop-one img{width:20px!important;height:20px!important;object-fit:contain!important;flex:0 0 20px!important;}',
       'html body #svPrepModal .svp-shop-one b{font-weight:900!important;color:#fff!important;flex:0 0 auto!important;}',
-      'html body #svPrepModal .svp-shop-one span{font-weight:700!important;font-size:12px!important;color:rgba(255,255,255,.92)!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important;}'
+      'html body #svPrepModal .svp-shop-one span{font-weight:700!important;font-size:12px!important;color:rgba(255,255,255,.92)!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important;}',
+      'html body #svPrepModal .svp-card .svp-art{position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;flex:0 0 44px!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;}',
+      'html body #svPrepModal .svp-card .svp-art .svp-img{position:static!important;inset:auto!important;transform:none!important;flex:0 0 auto!important;width:44px!important;height:44px!important;min-width:44px!important;max-width:none!important;object-fit:contain!important;object-position:center!important;display:block!important;}',
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);
   } catch (e) {}
@@ -252,7 +261,10 @@ AUI.openSurvivalPrep = function(stage, opts){
     '<div class="svp-up" id="svpUpPanel">' + svUpPanelHtml('svprep') + '</div>' +
     '<div class="svp-grid">' +
     Object.keys(S).map(k => { const st = S[k]; const c = D.HERO_CLASSES[k] || {};
-      const art = SVP_ART[k] ? '<img class="svp-img" src="' + SVP_ART[k] + AV + '" alt="" draggable="false" onerror="this.style.display=\'none\'">' : svImg(st.weapon, 'svp-img');
+      /* v150(#66375 · 44071): 초상화 로드 실패·중단 시 캐릭터가 사라지던 문제 — display:none 대신 같은 클래스 무기 아이콘으로 폴백,
+         크기(width/height) 고정 + eager 디코딩 + 열 때 12장 전체 프리로드 */
+      const _fbArt = (window.SV_ART_URL = window.SV_ART_URL || {}); const _fbSrc = (function(){ try { const tmp = svImg(st.weapon, 'svp-thumbfb').match(/src="([^"]+)"/); return tmp ? tmp[1] : 'assets/icons/chibi/128/fish_clown.png' + AV; } catch (eF) { return 'assets/icons/chibi/128/fish_clown.png' + AV; } })();
+      const art = SVP_ART[k] ? '<img class="svp-img" src="' + SVP_ART[k] + AV + '" width="44" height="44" loading="eager" decoding="async" data-fb="' + _fbSrc + '" alt="" draggable="false" onerror="if(window.__svpArtFallback)window.__svpArtFallback(this);">' : svImg(st.weapon, 'svp-img');
       /* v117(#58446·43722): 3줄씩 깨지던 카드 → 이름 + 스킬 1줄 + 핵심 수치 1줄(말줄임) */
       /* v149(#66231): 카드 .on 활성 테두리 제거 — 모든 클래스 카드는 동등한 기본 테두리만 */
       return '<button type="button" class="svp-card" data-sv-pick="' + k + '" style="--hc:' + (c.color || '#ffd45e') + '">' +
@@ -262,6 +274,8 @@ AUI.openSurvivalPrep = function(stage, opts){
         '<em class="svp-stat" title="' + esc((SVP_SHORT[k] ? SVP_SHORT[k] + ' · ' : '') + st.bonus) + '">' + esc(SVP_STAT_V117[k] || st.bonus) + '</em>' +
         '</button>'; }).join('') + '</div>';
   try { body.scrollTop = 0; } catch (e) {}
+  /* v150: 초상화 12장 프리로드(열 때 즉시) — 첫 프레임 빈칸/깜빡임·중단 로드 0 */
+  try { Object.keys(SVP_ART).forEach(k => { try { const im = new Image(); im.src = SVP_ART[k] + AV; } catch (eI) {} }); } catch (eP2) {}
   const m = $('#svPrepModal'); if (m) { m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); }
   try { Sfx().open && Sfx().open(); } catch (e) {}
 };
@@ -1177,7 +1191,7 @@ UI._EMOTE_SVG = {
 UI.emoteAt = function(kind, x, y, z, cam, dur){
   const layer = $('#emoteLayer'); if (!layer || !cam) return;
   try { if (D.game && D.game.settings && D.game.settings.showBubbles === false) return; } catch (e) {}
-  try { if (document.querySelector('.v9-modal.open')) return; } catch (e) {}
+  try { if (UI.worldBubblesBlocked && UI.worldBubblesBlocked()) return; else if (document.querySelector('.v9-modal.open')) return; } catch (e) {}
   try { if (D.app && typeof D.app.mode === 'string' && D.app.mode !== 'title' && D.app.mode !== 'field' && D.app.mode !== 'cafe' && D.app.mode !== 'dungeon' && D.app.mode !== 'arena') return; } catch (e) {}
   const file = D.EMOTES[kind] || kind || 'exclamation';
   if (!SV_EMOTE_FILES.has(file)) return;   // 알 수 없는 감정은 그리지 않음
@@ -1194,13 +1208,18 @@ UI.emoteAt = function(kind, x, y, z, cam, dur){
 UI.updateEmotes = function(dt){
   const list = UI._emotes; if (!list || !list.length) return;
   const v = UI._v3 || (UI._v3 = new window.THREE.Vector3());
+  let _blk = false; try { _blk = !!(UI.worldBubblesBlocked && UI.worldBubblesBlocked()); } catch (e) {}
+  const _Wd = window.innerWidth || 390, _Hd = window.innerHeight || 844;
   for (let i = list.length - 1; i >= 0; i--) {
     const e = list[i]; e.t += dt; if (e.t >= e.dur) { try { e.img.remove(); } catch (er) {} list.splice(i, 1); continue; }
     v.set(e.x, e.y, e.z).project(e.cam);
-    const sx = (v.x * 0.5 + 0.5) * window.innerWidth, sy = (-v.y * 0.5 + 0.5) * window.innerHeight; e._sx = sx; e._sy = sy;
+    const sx = (v.x * 0.5 + 0.5) * _Wd, sy = (-v.y * 0.5 + 0.5) * _Hd; e._sx = sx; e._sy = sy;
+    /* v150(#44069): 모달 열림 · 카메라 뒤 · 화면 밖이면 이모트 아이콘도 끈다 */
+    if (_blk || !(v.z < 1 && v.z > -1) || !isFinite(sx) || !isFinite(sy) || sx < 0 || sx > _Wd || sy < 0 || sy > _Hd) { e.img.style.opacity = '0'; e.img.style.visibility = 'hidden'; continue; }
     const pop = 1 + 0.25 * Math.sin(Math.min(1, e.t / 0.25) * Math.PI); const out = e.t > e.dur - 0.3 ? (e.dur - e.t) / 0.3 : 1;
+    e.img.style.visibility = 'visible';
     e.img.style.transform = 'translate(-50%,-100%) translate(' + sx.toFixed(0) + 'px,' + (sy - 8 - Math.min(8, e.t * 8)).toFixed(0) + 'px) scale(' + (pop * out).toFixed(2) + ')';
-    e.img.style.opacity = (v.z < 1 && out > 0 ? Math.min(1, e.t / 0.12) * out : 0).toFixed(2);
+    e.img.style.opacity = (out > 0 ? Math.min(1, e.t / 0.12) * out : 0).toFixed(2);
   }
 };
 AUI.updateArenaFx = function(){

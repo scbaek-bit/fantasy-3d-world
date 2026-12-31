@@ -334,6 +334,25 @@ function _easeOut3(t){ t = _clamp01(t); return 1 - Math.pow(1 - t, 3); }
 function _easeInOut2(t){ t = _clamp01(t); return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
 function _seg01(u, a, b){ return _clamp01((u - a) / Math.max(1e-6, b - a)); }
 
+/* ================================================================ v151(#66734): 본게임 3연타 재설계 — '중간에 피하는 듯한' 동작 교정
+   실기기 제보: "본게임 연속기가 무슨 중간에 왜 피하는거 같아 그리고 동작도 좀 크게…"
+   원인(수치 확인): ① 3타 comboPose 가 공중 도약(0.62m)+360° 회전을 넣었는데 대부분의 3타 클립(1H_Melee_Attack_Chop 등)은 'Spin' 이 아니라
+     spin=1 로 들어와 → 회피 구르기 같은 공중 회전이 됐다. ② 2타 '올려베기' 가 pitch −0.30(뒤로 젖힘)+y +0.26(홉)+yaw +0.58(45° 틀기)로
+     뒤로 피하는 동작처럼 보였다. ③ 스윙 중 실제 전진(step-in)이 없어 GLB 클립 windup(hips z −0.18m 뒤로 당김)이 매 타수 '뒤로 빠지는' 인상을 줬다.
+     ④ 궤적 폭(±0.98rad)·스쿼시(0.07)·히트스톱(0.022s)이 작아 호쾌함이 부족했다.
+   교정: 3연타 모두 발은 땅에(공중 홉·360° 회전 0), 상체는 항상 앞으로 실리고, 타수마다 앞으로 step-in + 큰 회전 + 명확한 히트스톱. */
+var COMBO_STEP_IN = { 1: 0.34, 2: 0.46, 3: 0.82, skill: 0.55, rangedMul: 0.25 };
+var COMBO_HITSTOP = { 1: 0.045, 2: 0.06, 3: 0.10, skill: 0.105 };
+var COMBO_BIG = { 1: 1.35, 2: 1.35, 3: 1.35, skill: 1.55 };
+W.ComboStepIn = COMBO_STEP_IN; W.ComboHitstop = COMBO_HITSTOP; W.ComboPoseBig = COMBO_BIG;
+function comboStepDist(type, step, kind){
+  var d = 0;
+  if (type === 'skill') d = COMBO_STEP_IN.skill;
+  else if (type === 'atk') d = step >= 3 ? COMBO_STEP_IN[3] : (step === 2 ? COMBO_STEP_IN[2] : COMBO_STEP_IN[1]);
+  if (kind === 'magic' || kind === 'bolt') d *= COMBO_STEP_IN.rangedMul;
+  return d;
+}
+
 /* 스윙 타임라인(u 0..1) → 절차적 포즈 { yaw, pitch, roll, y, sx, sy, sz }. 브라우저 없이 수치 검증 가능한 순수 함수 */
 function comboPose(sw, u) {
   var pose = { yaw: 0, pitch: 0, roll: 0, y: 0, sx: 1, sy: 1, sz: 1 };
@@ -356,70 +375,84 @@ function comboPose(sw, u) {
   var variant = sw.variant || 'slash';
   var ranged = kind === 'magic' || kind === 'bolt';
   var step = sw.step || 1;
-  var big = sw.type === 'skill' ? 1.22 : 1;
+  var big = sw.type === 'skill' ? COMBO_BIG.skill : (COMBO_BIG[step] || COMBO_BIG[1]);
   if (step <= 1) {
-    /* 1타 가로베기 — 오른쪽으로 감았다가(yaw +) 왼쪽으로 크게 가로쓸기(yaw −) */
-    var w1 = _easeOut3(_seg01(u, 0, 0.28));
-    var s1 = _easeOut3(_seg01(u, 0.28, 0.58));
-    var r1 = _easeInOut2(_seg01(u, 0.58, 1));
-    var tw = (0.62 * w1 * (1 - s1) - 0.98 * s1) * (1 - r1) * big;
-    pose.yaw = ranged ? tw * 0.45 : tw;
-    pose.roll = (0.16 * w1 - 0.30 * s1) * (1 - r1) * big;
-    pose.pitch = (0.02 * w1 + 0.16 * s1) * (1 - r1);
-    pose.y = -0.05 * Math.sin(Math.PI * _seg01(u, 0, 0.5));
-    var st1 = Math.sin(Math.PI * s1) * 0.07;
-    pose.sy = 1 + st1; pose.sx = 1 - st1 * 0.6; pose.sz = 1 - st1 * 0.6;
+    /* 1타 가로베기 — 오른쪽으로 크게 감았다가(yaw +) 왼쪽으로 호쾌하게 가로쓸기(yaw −), 발은 땅, 상체는 앞으로 */
+    var w1 = _easeOut3(_seg01(u, 0, 0.26));
+    var s1 = _easeOut3(_seg01(u, 0.26, 0.56));
+    var r1 = _easeInOut2(_seg01(u, 0.56, 1));
+    var k1 = 1 - r1;
+    pose.yaw = (1.02 * w1 * (1 - s1) - 1.55 * s1) * k1 * big * (ranged ? 0.45 : 1);
+    pose.roll = (0.24 * w1 - 0.46 * s1) * k1 * big;
+    pose.pitch = (0.06 * w1 + 0.34 * s1) * k1 * big;                 /* 항상 앞으로(+): 뒤로 젖힘 0 */
+    pose.y = -0.10 * big * Math.sin(Math.PI * _seg01(u, 0, 0.72));    /* 앞으로 낮게 파고드는 딥 — 위로 뜨지 않는다 */
+    var st1 = Math.sin(Math.PI * s1) * 0.12 * big;
+    pose.sy = 1 + st1; pose.sx = 1 - st1 * 0.55; pose.sz = pose.sx;
     return pose;
   }
   if (step === 2) {
-    /* 2타 올려베기 / 찌르기(단검) — 웅크렸다가 위·앞으로 크게 쓸어올림 */
-    var w2 = _easeOut3(_seg01(u, 0, 0.30));
-    var s2 = _easeOut3(_seg01(u, 0.30, 0.60));
+    /* 2타 올려베기 / 찌르기(단검) — 발은 땅에, 상체를 앞으로 실으며 크게 쓸어올림(뒤로 젖힘·홉 0) */
+    var w2 = _easeOut3(_seg01(u, 0, 0.28));
+    var s2 = _easeOut3(_seg01(u, 0.28, 0.60));
     var r2 = _easeInOut2(_seg01(u, 0.60, 1));
-    var down = w2 * (1 - s2), up = s2, k2 = 1 - r2;
+    var k2 = 1 - r2, down = w2 * (1 - s2), up = s2;
     if (variant === 'thrust') {
-      pose.pitch = (0.28 * down * (1 - up) + 0.32 * Math.sin(Math.PI * s2) * k2) * big;
-      pose.yaw = (0.35 * down - 0.42 * up) * k2;
-      pose.y = -0.10 * down * (1 - up);
-      pose.sy = 1 + (0.06 * up - 0.10 * down) * k2;
-      pose.sx = 1 + (0.05 * down - 0.04 * up) * k2;
-      pose.sz = 1 + 0.12 * Math.sin(Math.PI * s2) * k2;
+      pose.pitch = (0.32 * down + 0.46 * up) * k2 * big;
+      pose.yaw = (0.62 * down - 0.86 * up) * k2 * big * (ranged ? 0.5 : 1);
+      pose.roll = (0.16 * down - 0.22 * up) * k2 * big;
+      pose.y = (-0.12 * down - 0.16 * up) * k2 * big;
+      pose.sy = 1 + (0.08 * up - 0.10 * down) * k2 * big;
+      pose.sx = 1 + (0.05 * down - 0.04 * up) * k2 * big;
+      pose.sz = 1 + 0.16 * Math.sin(Math.PI * s2) * k2 * big;
     } else {
-      pose.pitch = (0.34 * down - 0.30 * up) * k2 * big;
-      pose.roll = (-0.10 * down + 0.18 * up) * k2 * big;
-      pose.yaw = (-0.52 * down + 0.58 * up) * k2 * big * (ranged ? 0.55 : 1);
-      pose.y = (-0.17 * down + 0.26 * up) * k2 * big;
-      pose.sy = 1 + (-0.16 * down + 0.14 * up) * k2;
-      pose.sx = 1 + (0.10 * down - 0.08 * up) * k2;
+      pose.pitch = (0.44 * down + 0.26 * up) * k2 * big;            /* 항상 앞으로: 웅크림 → 앞으로 실린 올려베기 (뒤로 젖힘 0) */
+      pose.roll = (-0.22 * down + 0.44 * up) * k2 * big;
+      pose.yaw = (-0.98 * down + 1.12 * up) * k2 * big * (ranged ? 0.55 : 1);
+      pose.y = (-0.20 * down - 0.05 * up) * k2 * big;               /* 아래로만: 위로 홉 0 */
+      pose.sy = 1 + (-0.18 * down + 0.18 * up) * k2 * big;
+      pose.sx = 1 + (0.12 * down - 0.10 * up) * k2 * big;
       pose.sz = pose.sx;
     }
     return pose;
   }
-  /* 3타 회전/점프 강타 — 웅크려 점프 → 360° 회전(또는 원거리 호버) → 내려꽂기 쾅! */
-  var w3 = _easeOut3(_seg01(u, 0, 0.22));
-  var air = _seg01(u, 0.22, 0.62);
-  var land = _seg01(u, 0.62, 0.78);
-  var rec = _easeInOut2(_seg01(u, 0.62, 1));
-  var crouch = w3 * (1 - _easeOut3(air));
-  var jumpH = (ranged ? 0.34 : 0.62) * big;
-  if (u < 0.22) {
-    pose.y = -0.15 * crouch * big;
-    pose.pitch = 0.20 * crouch;
-    pose.sy = 1 - 0.17 * crouch; pose.sx = 1 + 0.11 * crouch; pose.sz = pose.sx;
-  } else if (u < 0.62) {
-    var arc = Math.sin(Math.PI * air);
-    pose.y = arc * jumpH;
-    pose.pitch = -0.26 * arc * big;
-    if (sw.spin !== 0) pose.yaw = Math.PI * 2 * (sw.spinMul || 1) * _easeInOut2(air);
-    var st3 = arc * 0.08;
-    pose.sy = 1 + st3; pose.sx = 1 - st3 * 0.5; pose.sz = pose.sx;
-  } else {
-    var k3 = (1 - _easeOut3(land)) * (1 - rec);
-    pose.pitch = 0.30 * k3 * big;
-    pose.sy = 1 - 0.24 * k3; pose.sx = 1 + 0.18 * k3; pose.sz = pose.sx;
+  /* 3타 — 실제 회전 클립(2H_Melee_Attack_Spin 등)만 지상 회전 보강, 나머지는 전진 내려꽂기 강타(공중 360° 회전·점프 제거) */
+  if (sw.spinClip) {
+    var w3s = _easeOut3(_seg01(u, 0, 0.22));
+    var hitS = _easeOut3(_seg01(u, 0.22, 0.58));
+    var recS = _easeInOut2(_seg01(u, 0.58, 1));
+    var kS = 1 - recS;
+    pose.y = (-0.16 * w3s * (1 - hitS) - 0.06 * hitS) * kS * big;
+    pose.pitch = (0.10 * w3s * (1 - hitS) + 0.30 * hitS) * kS * big;
+    pose.roll = 0.22 * Math.sin(Math.PI * hitS) * kS * big;
+    var stS = Math.sin(Math.PI * hitS) * 0.12 * big * kS;
+    pose.sy = 1 + stS; pose.sx = 1 - stS * 0.55; pose.sz = pose.sx;
+    return pose;
   }
+  /* 전진 내려꽂기 강타 — 무기를 위로 치켜들며 웅크렸다가(발은 땅) 앞으로 무겁게 내려꽂는다 */
+  var w3 = _easeOut3(_seg01(u, 0, 0.24));
+  var air = _seg01(u, 0.24, 0.58);
+  var hit = _easeOut3(air);
+  var rec3 = _easeInOut2(_seg01(u, 0.58, 1));
+  var k3 = 1 - rec3;
+  if (u < 0.24) {
+    pose.y = -0.20 * w3 * big;
+    pose.pitch = -0.22 * w3 * big;                                    /* 치켜드는 젖힘일 뿐 발은 땅(점프 0) */
+    pose.yaw = 0.35 * w3 * big * (ranged ? 0.5 : 1);
+    pose.roll = -0.10 * w3 * big;
+    pose.sy = 1 - 0.20 * w3 * big; pose.sx = 1 + 0.13 * w3 * big; pose.sz = pose.sx;
+    return pose;
+  }
+  var wind = 1 - hit;
+  var sq3 = (-0.20 * wind + Math.sin(Math.PI * air) * 0.16 - hit * 0.28) * k3 * big;
+  pose.y = (-0.20 - 0.04 * hit) * k3 * big;
+  pose.pitch = (-0.22 + 1.00 * hit) * k3 * big;                       /* 내려꽂을 때 +0.78×big 앞으로 */
+  pose.yaw = (0.35 - 0.77 * hit) * k3 * big * (ranged ? 0.5 : 1);
+  pose.roll = (-0.10 + 0.26 * hit) * k3 * big;
+  pose.sy = 1 + sq3; pose.sx = 1 - sq3 * 0.6; pose.sz = pose.sx;
   return pose;
 }
+W.comboPose = comboPose;
+W.comboStepDist = comboStepDist;
 
 /* ---------- 모션 루트(회전·점프·스쿼시 전담 노드) — 그룹(루프가 매 프레임 덮어씀)과 분리 ---------- */
 function _initMotionRuntime(api, node, baseY, baseScale) {
@@ -471,10 +504,16 @@ function _beginSwing(api, opt) {
   opt = opt || {};
   var dur = Math.max(0.12, opt.dur || 0.34);
   var isSkill = opt.type === 'skill';
+  var _swType = opt.type || 'atk';
   var sw = {
-    type: opt.type || 'atk', step: opt.step || 0, dur: dur, t: 0,
+    type: _swType, step: opt.step || 0, dur: dur, t: 0,
     kind: opt.kind || 'melee', variant: opt.variant || 'slash', motion: opt.motion || null,
     spin: opt.noSpin ? 0 : 1, spinMul: opt.spinMul || 1,
+    /* v151: 실제 회전 클립(2H_Melee_Attack_Spin 등)만 지상 회전 보강 — 비회전 클립에 공중 360° 회전을 씌우지 않는다 */
+    spinClip: /spin/i.test(String(opt.motion || '')),
+    /* v151: 스윙 중 앞으로 내딛는 거리(step-in, m) — _heroMotionTick 이 프레임마다 진행시킨다 (뒤로 되돌림 0) */
+    stepDist: (_swType === 'atk' || _swType === 'skill') ? comboStepDist(_swType, opt.step || 0, opt.kind || 'melee') : 0,
+    stepped: 0,
     impactAt: opt.impactAt != null ? opt.impactAt : ((isSkill || opt.step === 3) ? 0.62 : 0),
     impactDone: false, preview: !!opt.preview
   };
@@ -541,13 +580,23 @@ function _v143Slash(api, sw) {
     var fin = sw.step === 3 || sw.type === 'skill';
     if (wk === 'bow' && !fin) return;                 /* 궁수 일반 화살: 기존 3D 화살·트레이서가 궤적 담당 */
     if (wk === 'staff' && !fin) return;               /* 마법사 일반 투사체: 기존 마법탄이 담당 */
-    if (api.nativeRig && api.kind === 'melee' && !fin) return;   /* 기사 기본 스윙: 기존 실제 검신 궤적(CPL_SwordBladeTrail)이 리본 담당 */
+    /* v151(#66734): 기사·근접 네이티브 리그도 3D 검기 리본을 함께 그린다 — 동작이 커진 만큼 궤적도 호쾌하게 */
     var p = api.group.position; var range = 2.6;
     try { var gg = W.heroGear && W.heroGear(); if (gg && gg.range) range = gg.range; } catch (e) {}
-    var size = Math.max(1.5, Math.min(3.4, range * 0.74));
+    /* v151: 아크 길이·두께 확대 (기존 0.74×·0.2× → 1.16×+피니셔 가산·0.30×) */
+    var size = Math.max(2.4, Math.min(5.2, range * 1.16 + (fin ? 0.9 : 0.2)));
     var kind = fin ? 'cross' : (sw.step === 2 ? 'diag' : 'h');
     if (sw.type === 'skill' && (wk === 'heavy' || wk === 'staff')) kind = 'spin';
-    V.slash(scene, { x: p.x, y: (p.y || 0) + 1.04, z: p.z, facing: api.group.rotation.y || 0, kind: kind, color: _v143SlashColor(sw, cls), size: size, width: Math.max(0.26, size * 0.2), life: fin ? (sw.type === 'skill' ? 0.30 : 0.26) : 0.18, owner: api, pal: _v143Pal(cls) });
+    var yaw0 = (api.group.rotation && api.group.rotation.y) || 0;
+    var col0 = _v143SlashColor(sw, cls);
+    V.slash(scene, { x: p.x, y: (p.y || 0) + 1.04, z: p.z, facing: api.group.rotation.y || 0, kind: kind, color: col0, size: size, width: Math.max(0.46, size * 0.30), life: fin ? (sw.type === 'skill' ? 0.30 : 0.26) : 0.18, owner: api, pal: _v143Pal(cls) });
+    /* v151: 2겹 검기 — step-in 으로 앞으로 내딛은 지점에 더 크고 밝은 바깥 아크 한 겹 더 (저사양은 V.slash 내부 Sakuga 폴백으로 충분) */
+    var lowFx = false; try { lowFx = !!(V.effectiveCaps && V.effectiveCaps().low); } catch (e) {}
+    if (!lowFx) {
+      var fx2 = Math.sin(yaw0), fz2 = Math.cos(yaw0);
+      var ahead = fin ? 0.7 : 0.38;
+      V.slash(scene, { x: p.x + fx2 * ahead, y: (p.y || 0) + (fin ? 1.25 : 1.08), z: p.z + fz2 * ahead, facing: yaw0, kind: fin ? 'cross' : (sw.step === 2 ? 'diag' : 'h'), color: fin ? 0xfff4c2 : col0, size: size * 1.22, width: Math.max(0.6, size * 0.36), life: fin ? 0.40 : 0.26, owner: api, pal: _v143Pal(cls) });
+    }
   } catch (e) {}
 }
 function _spawnSparks(api, x, y, z, n, color) {
@@ -577,14 +626,14 @@ function _v143FinisherImpact(api, sw) {
     var V = D.V143VFX;
     if (V && V.impact) {
       if (big) {
-        if (cls === 'mage' || cls === 'witch' || cls === 'druid') V.impact(scene, 'fire', ix, iz, { color: col, h: 4.2, r: 1.2, pal: pal, owner: api });
-        else if (cls === 'paladin' || cls === 'cleric') { V.impact(scene, 'lightpillar', p.x, p.z, { color: 0xfff2c0, owner: api }); V.impact(scene, 'crack', ix, iz, { color: 0xffe08a, r: 2.4, pal: pal, owner: api }); }
-        else if (cls === 'barbarian') { V.impact(scene, 'fire', ix, iz, { color: 0xff9a7a, h: 3.8, r: 1.3, pal: 'crimson_fury', owner: api }); V.impact(scene, 'crack', ix, iz, { color: 0xffb347, r: 2.6, pal: 'crimson_fury', owner: api }); }
-        else V.impact(scene, 'crack', ix, iz, { color: col, r: 2.4, pal: pal, owner: api });
-      } else V.impact(scene, 'crack', ix, iz, { color: col, r: 1.9, pal: 'impact_amber', owner: api });
-      V.sparks(scene, ix, 0.55, iz, { count: big ? 16 : 12, color: col, dirX: dx, dirZ: dz, up: 3.0 });
-    } else _spawnSparks(api, p.x, 0.3, p.z, big ? 12 : 8, col);
-    if (!sw.preview) _startShake(api, big ? 0.34 : 0.24, big ? 0.18 : 0.13);
+        if (cls === 'mage' || cls === 'witch' || cls === 'druid') V.impact(scene, 'fire', ix, iz, { color: col, h: 5.2, r: 1.6, pal: pal, owner: api });
+        else if (cls === 'paladin' || cls === 'cleric') { V.impact(scene, 'lightpillar', p.x, p.z, { color: 0xfff2c0, owner: api }); V.impact(scene, 'crack', ix, iz, { color: 0xffe08a, r: 3.2, pal: pal, owner: api }); }
+        else if (cls === 'barbarian') { V.impact(scene, 'fire', ix, iz, { color: 0xff9a7a, h: 4.8, r: 1.7, pal: 'crimson_fury', owner: api }); V.impact(scene, 'crack', ix, iz, { color: 0xffb347, r: 3.2, pal: 'crimson_fury', owner: api }); }
+        else V.impact(scene, 'crack', ix, iz, { color: col, r: 3.2, pal: pal, owner: api });
+      } else V.impact(scene, 'crack', ix, iz, { color: col, r: 2.7, pal: 'impact_amber', owner: api });
+      V.sparks(scene, ix, 0.55, iz, { count: big ? 22 : 18, color: col, dirX: dx, dirZ: dz, up: 3.4 });
+    } else _spawnSparks(api, p.x, 0.3, p.z, big ? 18 : 14, col);
+    if (!sw.preview) _startShake(api, big ? 0.46 : 0.36, big ? 0.22 : 0.17);
   } catch (e) {}
 }
 function _tickHeroFx(api, dt) {
@@ -673,6 +722,29 @@ function _pollHurt(api) {
 }
 
 /* 매 프레임(hero.update 끝)에서 호출 — 피격 반동 → 스윙 포즈 → 임팩트 → 쉐이크 → VFX 갱신 */
+/* v151(#66734): 연속기 전진(step-in) — 스윙 진행률 u 에 따라 플레이어를 '앞으로만' 밀어 준다(뒤로 되돌림 0).
+   벽·장애물(canWalk)에서 멈추고, 던전은 G.canWalk · 필드는 W.canWalk + pushOutSolid 를 쓴다. */
+function _comboStepIn(api, sw, u) {
+  if (!(sw.stepDist > 0) || api._previewMode) return 0;
+  var endU = sw.impactAt > 0 ? sw.impactAt : 0.5;
+  var target = sw.stepDist * _easeOut3(_seg01(u, 0.05, endU));
+  var d = target - (sw.stepped || 0);
+  if (!(d > 0.0004)) return 0;
+  var cur = _currentHolder(); if (!cur || !cur.holder) return 0;
+  var p = cur.holder.player; if (!p || typeof p.x !== 'number' || typeof p.z !== 'number') return 0;
+  var yaw = (api.group && api.group.rotation && typeof api.group.rotation.y === 'number') ? api.group.rotation.y : (p.facing || 0);
+  var dx = Math.sin(yaw) * d, dz = Math.cos(yaw) * d;
+  var walk = cur.mode === 'dungeon' ? cur.holder.canWalk : W.canWalk;
+  var okx = true, okz = true;
+  if (typeof walk === 'function') { okx = !!walk(p.x + dx, p.z); okz = !!walk(p.x, p.z + dz); }
+  if (okx) p.x += dx;
+  if (okz) p.z += dz;
+  try { if (cur.mode === 'field' && typeof W.pushOutSolid === 'function') { var po = W.pushOutSolid(p.x, p.z, 0.42); if (po) { p.x = po[0]; p.z = po[1]; } } } catch (e) {}
+  sw.stepped = target;
+  return (okx ? Math.abs(dx) : 0) + (okz ? Math.abs(dz) : 0);
+}
+W._comboStepIn = _comboStepIn;
+
 function _heroMotionTick(api, dt) {
   if (!(dt > 0)) dt = 0;
   if (!api._previewMode) _pollHurt(api);
@@ -706,6 +778,7 @@ function _heroMotionTick(api, dt) {
       if (u >= 1) { _resetMotionRoot(mr); api._mrDirty = false; api._swing = null; }
       else {
         _applyMotionRoot(mr, comboPose(sw, u));
+        if (sw.stepDist > 0) _comboStepIn(api, sw, u);
         if (_pk > 1) { var _pm = _pk; mr.node.scale.set(mr.node.scale.x * _pm, mr.node.scale.y * _pm, mr.node.scale.z * _pm); }
         api._mrDirty = true;
         if (sw.impactAt && !sw.impactDone && u >= sw.impactAt) { sw.impactDone = true; _v143FinisherImpact(api, sw); }
@@ -1961,7 +2034,8 @@ function _heroFieldCommit(Fd, h, g, p){
   // 앞으로 돌진(스쿼시&스트레치) + 히트스톱 + 카메라 킥 — commit 프레임에 한꺼번에
   if(!isRanged){p.vx += Math.sin(p.facing) * (finisher ? 2.6 : 1.5); p.vz += Math.cos(p.facing) * (finisher ? 2.6 : 1.5);}
   if (finisher && _hitAny) { try { _heroFinisherFieldJuice(Fd, h, p, g, _hitAny, false); } catch (e) {} }
-  if (_hitAny) Fd.hitstop = Math.max(Fd.hitstop || 0, finisher ? 0.04 : 0.022);
+  /* v151(#66734): 타수별 명확한 타격 감속 — 1타 45ms · 2타 60ms · 3타(피니셔) 100ms */
+  if (_hitAny) Fd.hitstop = Math.max(Fd.hitstop || 0, finisher ? COMBO_HITSTOP[3] : ((Fd.combo === 2) ? COMBO_HITSTOP[2] : COMBO_HITSTOP[1]));
   /* v142: 적중 순간 짧은 섬광 + 모션 루트 스케일 펀치(피니셔·스킬일수록 묵직) */
   if (_hitAny) {
     Fd.flashI = Math.max(Fd.flashI || 0, finisher ? 0.20 : 0.08);
@@ -2042,6 +2116,8 @@ function starterFieldAction(Fd,h,g,skill){
       D.Sakuga.hit(Fd.scene, _hx, 1.05, _hz, { crit: skill || fin, pal: _pal, size: skill ? 3.2 : fin ? 2.6 : 1.25 });
     } } catch (e) {}
     Fd.hitstop=Math.max(Fd.hitstop||0,skill?.05:fin?.04:.022);
+    /* v151(#66734): 타수별 명확한 타격 감속 — 1타 45ms · 2타 60ms · 3타 100ms · 스킬 105ms (기존 하한 위에 가산) */
+    { const _hsHit = skill ? COMBO_HITSTOP.skill : (_cstep >= 3 ? COMBO_HITSTOP[3] : (_cstep === 2 ? COMBO_HITSTOP[2] : COMBO_HITSTOP[1])); Fd.hitstop=Math.max(Fd.hitstop||0,_hsHit); }
     /* v142: 적중 순간 짧은 섬광 + 모션 루트 스케일 펀치 */
     Fd.flashI=Math.max(Fd.flashI||0,skill?0.30:fin?0.20:0.08);
     try{h._hitPunch=Math.max(h._hitPunch||0,skill?0.16:fin?0.12:0.06);h._hitPunchT=0.12;}catch(e){}

@@ -201,17 +201,17 @@ console.log('\n[A] #65465 포식 판정 — 나보다 큰 물고기는 닿으면
 /* ================================================================ [B] 밀도 축소 */
 console.log('\n[B] #65465 밀도 축소 — 더 쾌적한 수족관');
 {
-  ok('소스 계약 — 시작 먹이 22 · 링 10 · 펠릿 8 · cap 56/36/28 · 보충 간격 0.16/0.42/0.6 · 펠릿 상한 10',
-    /for \(let i = 0; i < 22; i\+\+\) \{ const t = aqPickType\(G\)/.test(S106) && /for \(let i = 0; i < 10; i\+\+\) \{ const t = \['shrimp', 'clown', 'blue_tang', 'shrimp'\]\[i % 4\]/.test(S106) && /for \(let i = 0; i < 8; i\+\+\) aqSpawnSpecial\(G, 'pellet'\)/.test(S106) &&
-    /const cap = G\.frenzy \? 56 : \(_early \? 36 : 28\)/.test(S106) && /G\.spawnT = G\.frenzy \? 0\.16 : \(_early \? 0\.42 : 0\.6\)/.test(S106) && /if \(pc < 10\) aqSpawnSpecial\(G, 'pellet'\)/.test(S106));
+  ok('소스 계약 — 시작 먹이 33 · 링 12 · 펠릿 8 · cap 60/44/36 · 보충 간격 0.14/0.32/0.46 · 펠릿 상한 10 (v150 #66428 밀도 상향)',
+    /for \(let i = 0; i < 33; i\+\+\) \{ const t = aqPickType\(G\)/.test(S106) && /for \(let i = 0; i < 12; i\+\+\) \{ const t = \['shrimp', 'clown', 'blue_tang', 'shrimp'\]\[i % 4\]/.test(S106) && /for \(let i = 0; i < 8; i\+\+\) aqSpawnSpecial\(G, 'pellet'\)/.test(S106) &&
+    /const cap = G\.frenzy \? 60 : \(_early \? 44 : 36\)/.test(S106) && /G\.spawnT = G\.frenzy \? 0\.14 : \(_early \? 0\.32 : 0\.46\)/.test(S106) && /if \(pc < 10\) aqSpawnSpecial\(G, 'pellet'\)/.test(S106));
   const g = startGame(711, null, { module: false }); const dbg = g.dbg;
   const w = dbg.world();
   const ring0 = w.foods.filter(f => !f.sp).length, pel0 = w.foods.filter(f => f.sp === 'pellet').length;
-  ok('새 판 시작 화면 먹이 수 — 링 먹이 ≤ 32(22+10) · 펠릿 8 (v145: 68+12)', ring0 > 0 && ring0 <= 32 && pel0 === 8, { ring0, pel0, total: w.foods.length });
+  ok('새 판 시작 화면 먹이 수 — 링 먹이 ≤ 45(33+12) · 펠릿 8 (v150: 22+10 → 33+12 · v145: 68+12)', ring0 > 0 && ring0 <= 45 && pel0 === 8, { ring0, pel0, total: w.foods.length });
   /* 10초 무입력 자율 — 플레이어 주변(비야생) 먹이는 cap(36/28) 아래 유지 */
   for (let f = 0; f < 600; f++) { dbg.setKeys({}); g.step(1); }
   const wi = dbg.wildInfo();
-  ok('10초 자율 후 플레이어 주변 링 먹이 ≤ 36 (조기 cap) — 물고기가 화면을 뒤덮지 않는다', wi.ring <= 36, wi);
+  ok('10초 자율 후 플레이어 주변 링 먹이 ≤ 44 (조기 cap, v150 36→44) — 물고기가 화면을 뒤덮지 않는다', wi.ring <= 44, wi);
 }
 
 /* ================================================================ [C] 치어 바다 배율(seaK) */

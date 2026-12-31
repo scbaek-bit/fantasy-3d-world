@@ -266,18 +266,54 @@ W.onDungeonClear = function(res){
   const nextLine = nthKo ? '다음 ' + nf + '층 · ' + nthKo : '';
   const unlockLine = res.first ? '희귀·신화 야생 해금!' : '';
   const safe = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  cl.innerHTML = '<div class="res-card win"><div class="res-emblem"><i class="res-halo"></i>' + ic('trophy') + '</div>' +
-    '<span class="res-kicker">' + (thKo ? thKo + ' · ' : '') + fl + '층 수호자 격파!</span><h3 class="res-title">전설의 문이 열렸다!</h3>' +
-    (sumTxt ? '<p class="res-sub res-reward" style="font-weight:900">' + safe(sumTxt) + '</p>' : '') +
-    (res.pet && D.PETS[res.pet] ? '<div class="res-pet"><img src="' + W.portrait(res.pet) + '" alt=""><b>' + D.PETS[res.pet].ko + '</b><small>새 친구 합류!</small></div>' : '') +
-    (res.dinoPet && D.PETS[res.dinoPet] ? '<div class="res-pet"><img src="' + W.portrait(res.dinoPet) + '" alt=""><b>' + D.PETS[res.dinoPet].ko + '</b><small>공룡 보상 합류!</small></div>' : '') +
+  /* v151 (#66951·#66963): `던전 클리어!` 웜크림/딥틸 보상 카드 — 클리어 시간·콤보·골드·경험치·상자 보상 + [마을로] ↔ [다음 층 도전] */
+  const st = dg.clearStats || {};
+  const tsec = Number(st.time || 0);
+  const timeTxt = (st.time != null) ? (Math.floor(tsec / 60) + ':' + String(Math.round(tsec % 60)).padStart(2, '0')) : '';
+  const comboN = st.combo || st.bestCombo || dg.bestCombo || 0;
+  const xpN = Number(st.xp || 0);
+  const dgcChip = (ico, label, val) => '<span class="dgc-chip"><i class="dgc-ico" aria-hidden="true">' + ico + '</i><b>' + safe(label) + '</b><em>' + safe(val) + '</em></span>';
+  const chips = [];
+  if (res.coins) chips.push(dgcChip('🪙', '골드', '+' + res.coins));
+  if (xpN) chips.push(dgcChip('⭐', '경험치', '+' + xpN));
+  if (res.treats) chips.push(dgcChip('🍬', '진화 사탕', '+' + res.treats));
+  if (res.evoGold) chips.push(dgcChip('🌟', '황금 사탕', '+' + res.evoGold));
+  if (st.chests) chips.push(dgcChip('🎁', '보물 상자', st.chests + '개'));
+  if (!chips.length && sumTxt) chips.push(dgcChip('🎁', '보상', sumTxt));
+  cl.innerHTML = '<div class="res-card win dg-clear-card">' +
+    '<span class="res-kicker">' + safe((thKo ? thKo + ' · ' : '') + fl + '층 수호자의 대성당') + '</span>' +
+    '<h3 class="res-title">던전 클리어!</h3>' +
+    '<div class="dgc-meta">' + (timeTxt ? '<span class="dgc-met"><small>클리어 시간</small><b>' + timeTxt + '</b></span>' : '') +
+      (comboN ? '<span class="dgc-met"><small>최고 콤보</small><b>×' + comboN + '</b></span>' : '') +
+      '<span class="dgc-met"><small>층</small><b>' + fl + '층</b></span></div>' +
+    (chips.length ? '<div class="dgc-chips">' + chips.join('') + '</div>' : '') +
+    (res.pet && D.PETS[res.pet] ? '<div class="res-pet"><img src="' + W.portrait(res.pet) + '" alt=""><b>' + safe(D.PETS[res.pet].ko) + '</b><small>새 친구 합류!</small></div>' : '') +
+    (res.dinoPet && D.PETS[res.dinoPet] ? '<div class="res-pet"><img src="' + W.portrait(res.dinoPet) + '" alt=""><b>' + safe(D.PETS[res.dinoPet].ko) + '</b><small>공룡 보상 합류!</small></div>' : '') +
     ((nextLine || unlockLine) ? '<p class="res-sub">' + safe([nextLine, unlockLine].filter(Boolean).join(' · ')) + '</p>' : '') +
-    '<div class="res-btns"><button type="button" class="v9-btn solid alt" id="dgClearNext">다음 층 (' + nf + '층) ▼</button><button type="button" class="v9-btn" id="dgClearStay">계속 탐험</button><button type="button" class="v9-btn" id="dgClearExit">' + ic('home') + '광장으로</button></div></div>';
+    '<div class="res-btns"><button type="button" class="v9-btn" id="dgClearExit">' + ic('home') + '마을로</button><button type="button" class="v9-btn solid alt" id="dgClearNext">다음 층 도전 ▼</button><button type="button" class="v9-btn ghost" id="dgClearStay">계속 탐험 — 방 안에 머물기</button></div>' +
+    '<p class="dgc-portal-hint">빛나는 <b>마을 귀환 포탈</b>로 들어가도 마을로 돌아가요</p></div>';
   cl.classList.add('on');
-  const nx = $('#dgClearNext'); if (nx) nx.addEventListener('click', () => { descendFloor(nf); });
+  const nx = $('#dgClearNext'); if (nx) nx.addEventListener('click', () => { cl.classList.remove('on'); descendFloor(nf); });
   /* v84(#54497·#54510): '계속 탐험' 소프트락 완치 — 오버레이만 닫던 버그, state='play' 즉시 복구 */
-  const st = $('#dgClearStay'); if (st) st.addEventListener('click', () => { const g = W.dungeon; if (g && g.state === 'clear') g.state = 'play'; cl.classList.remove('on'); });
+  const stb = $('#dgClearStay'); if (stb) stb.addEventListener('click', () => { const g = W.dungeon; if (g && g.state === 'clear') g.state = 'play'; cl.classList.remove('on'); try { UI.toast && UI.toast('빛나는 마을 귀환 포탈로 들어가면 마을로 돌아가요!', 'good'); } catch (e) {} });
   const ex = $('#dgClearExit'); if (ex) ex.addEventListener('click', () => { cl.classList.remove('on'); exitDungeon(); });
+};
+/* v151 (#66951): 플레이어가 쓰러졌을 때 — 조용히 입구로 튕기지 않고 `쓰러졌어요` + [다시 도전] / [마을로] */
+W.onDungeonDown = function(info){
+  const cl = $('#dungeonClear'); if (!cl) return;
+  info = info || {};
+  const dg = W.dungeon || {};
+  const fl = Math.max(1, Number(info.floor || dg.floor || 1) || 1);
+  const thKo = (dg.theme && dg.theme.ko) || (W.dungeonThemeFor ? ((W.dungeonThemeFor(fl) || {}).ko || '') : '');
+  const safe = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  cl.innerHTML = '<div class="res-card lose dg-down-card">' +
+    '<span class="res-kicker">' + safe((thKo ? thKo + ' · ' : '') + fl + '층') + '</span>' +
+    '<h3 class="res-title">쓰러졌어요</h3>' +
+    '<p class="res-sub">던전 입구에서 다시 일어나 도전할 수 있어요.<br>다시 도전하면 보스가 조금 회복돼요.</p>' +
+    '<div class="res-btns"><button type="button" class="v9-btn" id="dgDownExit">마을로</button><button type="button" class="v9-btn solid alt" id="dgDownRetry">다시 도전</button></div></div>';
+  cl.classList.add('on');
+  const rt = $('#dgDownRetry'); if (rt) rt.addEventListener('click', () => { const r = W.dungeonRevive && W.dungeonRevive(); if (r && r.ok) cl.classList.remove('on'); });
+  const ex = $('#dgDownExit'); if (ex) ex.addEventListener('click', () => { cl.classList.remove('on'); exitDungeon(); });
 };
 
 /* ------------------------------------------------------------------ 조이스틱 · 키보드 */
@@ -639,13 +675,17 @@ function frame(ts){
     app._dgT = (app._dgT || 0) - dt;
     if (app._dgT <= 0) {
       app._dgT = 0.12; const ds = W.dungeonState();
-      const rm = document.getElementById('dungeonRoom'); if (rm && ds.roomType) { const _rr = (ds.rooms || []).find(r => r.id === ds.roomNow) || {}; const _bi = D.DUNGEON.biomes[ds.roomType] || {}; const _dth = W.dungeonThemeFor ? W.dungeonThemeFor(ds.floor || 1) : null; const _rtxt = (ds.floor ? ds.floor + '층 ' : '') + (_dth ? _dth.ko + ' · ' : '') + (_rr.ko || _bi.ko || '던전') + ' (' + (ds.roomNow + 1) + '/' + ds.roomCount + ')'; /* v84: 층·바이옴 배지 */
+      const rm = document.getElementById('dungeonRoom'); if (rm && ds.roomType) { const _rr = (ds.rooms || []).find(r => r.id === ds.roomNow) || {}; const _bi = D.DUNGEON.biomes[ds.roomType] || {}; const _dth = W.dungeonThemeFor ? W.dungeonThemeFor(ds.floor || 1) : null; const _rtxt = (ds.floor ? ds.floor + '층 ' : '') + (_rr.ko || _bi.ko || '던전') + ' ' + (ds.roomNow + 1) + '/' + ds.roomCount; /* v84: 층·바이옴 배지 */
         /* v52: 방 이름이 길면 잘림 대신 가로 스와이프 + 부드러운 마퀴로 전체를 읽을 수 있게 */
         if (rm.dataset.txt !== _rtxt) { rm.dataset.txt = _rtxt; rm.innerHTML = '<span></span>'; const _sp = rm.firstElementChild; if (_sp) _sp.textContent = _rtxt; rm.scrollLeft = 0; rm.classList.remove('mq'); requestAnimationFrame(() => { try { const sp2 = rm.firstElementChild; const ov = sp2 ? (sp2.scrollWidth - rm.clientWidth) : 0; if (ov > 2) { rm.style.setProperty('--dg-shift', (ov + 4) + 'px'); rm.classList.add('mq'); } } catch (e) {} }); }
       } // v9.5: miniboss/boss 방 이름 안전 표시
       const hf = document.getElementById('dungeonHpFill'); if (hf) hf.style.width = Math.max(0, Math.round(ds.player.hp / ds.player.maxHp * 100)) + '%';
       /* v51(41780): 194.74576271186442 / 252 14자리 소수점 → Math.round 정수 표시 */
       const ht = document.getElementById('dungeonHp'); if (ht) ht.textContent = Math.max(0, Math.round(ds.player.hp)) + ' / ' + Math.round(ds.player.maxHp);
+      /* v151 (#66845): 던전 MP 바 필수 표시 — V105 실데이터 */
+      const _dgMp = (D.V105 && D.V105.mp) ? D.V105.mp() : 0; const _dgMpMax = (D.V105 && D.V105.maxMp) ? D.V105.maxMp() : 60;
+      const dgMf = document.getElementById('dungeonMpFill'); if (dgMf) dgMf.style.width = Math.max(0, Math.min(100, Math.round(_dgMp / Math.max(1, _dgMpMax) * 100))) + '%';
+      const dgMt = document.getElementById('dungeonMp'); if (dgMt) dgMt.textContent = Math.round(_dgMp) + ' / ' + Math.round(_dgMpMax);
       if (UI.updateHeroStatus) UI.updateHeroStatus();
       updateComboHud(ds.combo || 0, (ds.comboT || 0) > 0, true);
       const bb = document.getElementById('dungeonBoss'); if (bb) { const on = ds.boss && ds.boss.alive && ds.boss.state !== 'sleep'; bb.classList.toggle('on', !!on); if (ds.boss) { const bf = document.getElementById('dungeonBossFill'); if (bf) bf.style.width = Math.round(ds.boss.hp / ds.boss.maxHp * 100) + '%'; const bt = document.getElementById('dungeonBossTxt'); if (bt) bt.textContent = Math.max(0, Math.round(ds.boss.hp)) + ' / ' + Math.round(ds.boss.maxHp); } }
