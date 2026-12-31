@@ -84,6 +84,9 @@ html body #aquaFishPick .aqpk-go:active { transform: translateY(1px); box-shadow
 html body:has(#aquaCurtain:not(.off)) #aqTraitsFx { display: none !important; }
 /* v146(#65518): 로딩 중에는 조이스틱 안내 코치마크(#poke · .v9-poke)도 커튼 위로 뜨지 않는다 */
 html body:has(#aquaCurtain:not(.off)) #poke, html body:has(#aquaCurtain:not(.off)) .v9-poke { display: none !important; }
+/* v147: 로딩 커튼이 걷히기 전에는 우상단 실시간 순위 박스(#aqRankMini)도 뜨지 않는다 — v144 aqua-traits 가 새 판 시작 시
+   rankOpen(true) 를 커튼 체크보다 먼저 호출해, 커튼 중 닫기 버튼(20×20 ✕)이 HUD 후보로 잡히던 360×640 게이트 패딩 위반 5건 해소 */
+html body:has(#aquaCurtain:not(.off)) #aqRankMini { display: none !important; }
 #aqTraitsFx .aqsc {
   position: absolute; left: 0; top: 0; width: 17px; height: 17px; object-fit: contain;
   transform: translate(-50%, -100%); transform-origin: 50% 100%;
@@ -247,5 +250,13 @@ html body:has(#arcadePlay[data-game="aqua"].show) #hudTL, html body:has(#arcadeP
    · v106 선택 창은 class "open" 을 붙이고, 혹시 "on" 을 쓰는 경로가 있어도 함께 막는다. */
 html body:has(#aquaFishPick.open) #cplFtueTip,
 html body:has(#aquaFishPick.on) #cplFtueTip {
+  display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
+}
+
+/* ================================================================ [G] v147 — 아쿠아 플레이 중 1줄 TIP 알약(#cplFtueTip) 숨김
+   · 상단 HUD(v59-lv·v59-chips·v59-center) 아래 생장/속도/XP 슬롯 줄(66~106)과 TIP(56~94)가 겹치던 실측 4쌍 해소.
+   · 아쿠아 조작 안내는 하단 코치마크(#poke)가 맡으므로 진행 중 TIP 은 띄우지 않는다(선택 창 열림 때 숨김 [F]와 같은 원칙). */
+html body:has(#arcadePlay.show[data-game="aqua"]) #cplFtueTip,
+html body:has(#aquaHud.on) #cplFtueTip {
   display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
 }

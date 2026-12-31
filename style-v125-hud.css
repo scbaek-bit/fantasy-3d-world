@@ -1,7 +1,7 @@
 /* ================================================================
-   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=146 — 본게임 HUD 웜크림·딥틸 1톤 리스킨
+   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=147 — 본게임 HUD 웜크림·딥틸 1톤 리스킨
    · 상단 지역 알약 · 좌측 채팅/도감 · 우상단 7버튼 + 접기 토글 · HP/레벨 · 조이스틱
-   · ?v=146 아이콘 100% 통일: 상단 원형 9개 + 우하단 4버튼 + 결투장 4버튼 = 치비 풀컬러 PNG 1세트
+   · ?v=147 아이콘 100% 통일: 상단 원형 9개 + 우하단 4버튼 + 결투장 4버튼 = 치비 풀컬러 PNG 1세트
      (오락실 게임기·트로피·발바닥 + v130 신규 7종 채팅·카페·가방·전체화면·설정·메뉴·점프) · 딥틸 선형 SVG 0
    · 상단 원형은 40px 원 안에 치비 PNG 30px 정중앙(잉크 최대변 25.3px ≈ 63%)
    · 오락실 허브: 보라 제거 → 딥틸 1톤 · 상단 2버튼 sticky · 잘림 0 · 하단 여백
@@ -64,7 +64,7 @@ html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hu
 html body:is(.mode-field,.mode-dungeon).chips-collapsed:not(.hud-edit) #hud #hudTL .v9-tl-col > .v9-chiprow #chipsToggle::before {
   content: '' !important; display: block !important;
   width: 26px !important; height: 26px !important;
-  background: transparent url('assets/icons/chibi/128/chevron_up.png?v=146') center / 26px 26px no-repeat !important;
+  background: transparent url('assets/icons/chibi/128/chevron_up.png?v=147') center / 26px 26px no-repeat !important;
   border-radius: 0 !important; border: 0 !important; box-shadow: none !important;
   opacity: 1 !important;
   transform: rotate(0deg) !important;
@@ -133,12 +133,12 @@ html body:is(.mode-field,.mode-dungeon) #hud #hudTL .v9-roundbtn::before {
   position: absolute !important; left: 50% !important; top: 50% !important;
   width: 34px !important; height: 34px !important; min-width: 34px !important; max-width: 34px !important;
   transform: translate(-50%, -50%) !important;
-  background-image: url('assets/icons/chibi/128/chat_bubble.png?v=146') !important;
+  background-image: url('assets/icons/chibi/128/chat_bubble.png?v=147') !important;
   background-size: 30px 30px !important; background-position: center !important; background-repeat: no-repeat !important;
   filter: none !important;
 }
 html body:is(.mode-field,.mode-dungeon) #hud #hudTL #codexChip.v9-roundbtn::before {
-  background-image: url('assets/icons/chibi/128/paw.png?v=146') !important;
+  background-image: url('assets/icons/chibi/128/paw.png?v=147') !important;
   background-size: 30px 30px !important;
 }
 
@@ -171,19 +171,19 @@ html body:is(.mode-field,.mode-dungeon) #hud #hudTR :is(#btnArcade,#btnArena,#bt
 }
 /* v130 치비 풀컬러 PNG 1세트 — 12종 전부 같은 상자(128)에서 잉크 최대변 108px(84%) 이므로 30px 박스 = 잉크 25.3px(63%) 정중앙 100% 균일 */
 html body:is(.mode-field,.mode-dungeon) #hud #hudTR #btnArcade::before {
-  background-image: url('assets/icons/chibi/128/arcade_machine.png?v=146') !important;
+  background-image: url('assets/icons/chibi/128/arcade_machine.png?v=147') !important;
   background-size: 30px 30px !important;
 }
 html body:is(.mode-field,.mode-dungeon) #hud #hudTR #btnArena::before {
-  background-image: url('assets/icons/chibi/128/trophy.png?v=146') !important;
+  background-image: url('assets/icons/chibi/128/trophy.png?v=147') !important;
   background-size: 30px 30px !important;
 }
-html body:is(.mode-field,.mode-dungeon) #hud #hudTR #btnCafe::before { background-image: url('assets/icons/chibi/128/cafe_cup.png?v=146') !important; background-size: 30px 30px !important; }
-html body:is(.mode-field,.mode-dungeon) #hud #hudTR #btnBag::before { background-image: url('assets/icons/chibi/128/bag_pack.png?v=146') !important; background-size: 30px 30px !important; }
-html body:is(.mode-field,.mode-dungeon) #hud #hudTR #optFullscreenTop::before { background-image: url('assets/icons/chibi/128/fullscreen_arrows.png?v=146') !important; background-size: 30px 30px !important; }
-html body:is(.mode-field,.mode-dungeon) #hud #hudTR #optFullscreenTop.on::before { background-image: url('assets/icons/chibi/128/fullscreen_arrows.png?v=146') !important; background-size: 30px 30px !important; }
-html body:is(.mode-field,.mode-dungeon) #hud #hudTR #btnMenu::before { background-image: url('assets/icons/chibi/128/settings_gear.png?v=146') !important; background-size: 30px 30px !important; }
-html body:is(.mode-field,.mode-dungeon) #hud #hudTR #btnHudMenu::before { background-image: url('assets/icons/chibi/128/menu_grid.png?v=146') !important; background-size: 30px 30px !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #hudTR #btnCafe::before { background-image: url('assets/icons/chibi/128/cafe_cup.png?v=147') !important; background-size: 30px 30px !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #hudTR #btnBag::before { background-image: url('assets/icons/chibi/128/bag_pack.png?v=147') !important; background-size: 30px 30px !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #hudTR #optFullscreenTop::before { background-image: url('assets/icons/chibi/128/fullscreen_arrows.png?v=147') !important; background-size: 30px 30px !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #hudTR #optFullscreenTop.on::before { background-image: url('assets/icons/chibi/128/fullscreen_arrows.png?v=147') !important; background-size: 30px 30px !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #hudTR #btnMenu::before { background-image: url('assets/icons/chibi/128/settings_gear.png?v=147') !important; background-size: 30px 30px !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #hudTR #btnHudMenu::before { background-image: url('assets/icons/chibi/128/menu_grid.png?v=147') !important; background-size: 30px 30px !important; }
 html body:is(.mode-field,.mode-dungeon) #hud #hudTR .v9-iconbtn .hot-badge {
   background: var(--v125-teal) !important; color: #FFF9EF !important;
   border: 1.5px solid #FFF9EF !important; box-shadow: none !important;
@@ -220,7 +220,7 @@ html body #hud #hudTR #trToggle::after {
 }
 html body #hud #hudTR #trToggle svg.v119-chev { display: none !important; }
 html body #hud #hudTR #trToggle::before {
-  background: var(--v125-cream) url('assets/icons/chibi/128/chevron_up.png?v=146') center / 24px 24px no-repeat !important;
+  background: var(--v125-cream) url('assets/icons/chibi/128/chevron_up.png?v=147') center / 24px 24px no-repeat !important;
   transition: transform .18s ease !important;
 }
 /* 펼침 상태(접힘 아님) = 아래로 180도 회전 */
@@ -316,14 +316,14 @@ html body #arenaUI.v9-arena .arena-acts .abtn.skill.ready b { color: var(--v125-
 /* v131: 점프 버튼 아이콘 30px → 42px (잉크 ~35px) — 회피 부츠·스킬·공격과 균형 */
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump::before {
   width: 42px !important; height: 42px !important;
-  background-image: url('assets/icons/chibi/128/jump_up.png?v=146') !important;
+  background-image: url('assets/icons/chibi/128/jump_up.png?v=147') !important;
   background-size: 42px 42px !important;
   background-position: center !important; background-repeat: no-repeat !important;
   filter: none !important;
 }
 /* 스킬 = 실제 장착 스킬 아이콘 (petland-v125-hud.js 가 주입하는 CSS 변수) */
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill[data-art]::before {
-  background-image: var(--v125-skill-icon, url('assets/icons/chibi/128/fire_staff.png?v=146')) !important;
+  background-image: var(--v125-skill-icon, url('assets/icons/chibi/128/fire_staff.png?v=147')) !important;
   filter: none !important;
 }
 html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qslot,
@@ -363,7 +363,7 @@ html body #cplRankSheet#cplRankSheet .cplrk-x.cplrk-x::before,
 html body #cplRetOverlay#cplRetOverlay .cpl-ret-close.cpl-ret-close::before,
 html body #arcadePlay#arcadePlay #m3HelpSheet#m3HelpSheet .m3-help-x.m3-help-x::before {
   width: 22px !important; height: 22px !important;
-  background-image: url('assets/icons/chibi/128/close_x.png?v=146') !important;
+  background-image: url('assets/icons/chibi/128/close_x.png?v=147') !important;
   background-size: 22px 22px !important; background-position: center !important; background-repeat: no-repeat !important;
 }
 
@@ -476,7 +476,7 @@ html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub #v96Hub
 html body #arcadeHubModal .sheet-head .sheet-band { width: 34px !important; height: 34px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; }
 html body #arcadeHubModal .sheet-head .sheet-band img.i3d { width: 32px !important; height: 32px !important; object-fit: contain !important; display: block !important; margin: 0 !important; border: 0 !important; }
 
-/* ================================================================ H) ?v=146 — 치비 90종 풀세트 마무리
+/* ================================================================ H) ?v=147 — 치비 90종 풀세트 마무리
    · 지역 칩 지도 핀 · 스토리 미션 오락실 게임기 · 도움말 ? · 미니게임 뒤로가기 · 오락실 주사위/랭킹 · 지도 잠금 */
 /* ① 좌상단 지역 칩(광장 · 1일차) 왼쪽 — 노란 마름모 → 치비 지도 핀 */
 html body:is(.mode-field,.mode-dungeon) #hud #hudTL .v9-chiprow #zoneChip::before {
@@ -485,7 +485,7 @@ html body:is(.mode-field,.mode-dungeon) #hud #hudTL .v9-chiprow #zoneChip::befor
   flex: 0 0 18px !important;
   border-radius: 0 !important;
   transform: none !important;
-  background: url('assets/icons/chibi/128/map_pin.png?v=146') center / 18px 18px no-repeat !important;
+  background: url('assets/icons/chibi/128/map_pin.png?v=147') center / 18px 18px no-repeat !important;
   box-shadow: none !important;
 }
 /* ② 스토리 미션 칩 — 🎬 이모지 대신 치비 오락실 게임기 */
@@ -500,7 +500,7 @@ html body .v96-storychip > span { display: inline !important; }
 html body #arcadePlay#arcadePlay #m3Actions #m3HelpBtn {
   font-size: 0 !important; color: transparent !important; text-shadow: none !important;
   background-color: #FFF9EF !important;
-  background-image: url('assets/icons/chibi/128/help_q.png?v=146') !important;
+  background-image: url('assets/icons/chibi/128/help_q.png?v=147') !important;
   background-size: 28px 28px !important; background-position: center !important; background-repeat: no-repeat !important;
 }
 /* ④ 미니게임 · 필드 ← 뒤로가기 pill — 글자 앞 치비 뒤로 화살표 (index.html 의 ← 글리프 제거) */
@@ -510,13 +510,13 @@ html body :is(#arenaExit,#cafeExit,#dungeonExit,#arcadeQuitBtn,#pdExit,#svExit,#
 html body :is(#arenaExit,#cafeExit,#dungeonExit,#arcadeQuitBtn,#pdExit,#svExit,#m3Exit,#suikaExit,#moleExit,.v96-exit)::before {
   content: '' !important; display: inline-block !important;
   width: 19px !important; height: 19px !important; flex: 0 0 19px !important;
-  background: url('assets/icons/chibi/128/back_arrow.png?v=146') center / 19px 19px no-repeat !important;
+  background: url('assets/icons/chibi/128/back_arrow.png?v=147') center / 19px 19px no-repeat !important;
   border: 0 !important; box-shadow: none !important;
 }
 /* ⑤ 오락실 인게임 원형 ← (일시정지 · 상세 메뉴) — 선 SVG 대신 치비 뒤로 화살표 */
 html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud .v59-back svg { display: none !important; }
 html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud .v59-back {
-  background-image: url('assets/icons/chibi/128/back_arrow.png?v=146') !important;
+  background-image: url('assets/icons/chibi/128/back_arrow.png?v=147') !important;
   background-size: 22px 22px !important; background-position: center !important; background-repeat: no-repeat !important;
 }
 /* ⑥ 오락실 허브 상단 — 주사위 파크(치비 주사위) · 랭킹(치비 왕관) */
@@ -524,19 +524,19 @@ html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody .v98-toprow #v11
 html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody .v98-toprow #v114ParkBtn::before {
   content: '' !important; display: block !important;
   width: 24px !important; height: 24px !important; flex: 0 0 24px !important;
-  background: url('assets/icons/chibi/128/dice_park.png?v=146') center / 24px 24px no-repeat !important;
+  background: url('assets/icons/chibi/128/dice_park.png?v=147') center / 24px 24px no-repeat !important;
   border: 0 !important; box-shadow: none !important;
 }
 /* ⑧ 설정 메뉴 — 소리 토글 · 다시 시작에 치비 아이콘 */
 html body #menuModal #optMute::before {
   content: '' !important; display: inline-block !important; width: 18px !important; height: 18px !important;
   vertical-align: -4px !important; margin-right: 4px !important;
-  background: url('assets/icons/chibi/128/sound_on.png?v=146') center / 18px 18px no-repeat !important;
+  background: url('assets/icons/chibi/128/sound_on.png?v=147') center / 18px 18px no-repeat !important;
 }
 html body #menuModal #optReset::before {
   content: '' !important; display: inline-block !important; width: 18px !important; height: 18px !important;
   vertical-align: -4px !important; margin-right: 4px !important;
-  background: url('assets/icons/chibi/128/refresh_retry.png?v=146') center / 18px 18px no-repeat !important;
+  background: url('assets/icons/chibi/128/refresh_retry.png?v=147') center / 18px 18px no-repeat !important;
 }
 /* ⑨ 오락실 허브·결투장 리그·단계 지도·서바이벌 출전/상점 닫기 — v120 의 4-ID 선형 ✕ 를 같은 특이도·뒤 순서로 덮어 치비 close_x */
 html body #arcadeHubModal#arcadeHubModal > .v9-sheet > .sheet-head > #arcadeClose#arcadeClose.v9-back::before,
@@ -545,14 +545,14 @@ html body #v101Roadmap#v101Roadmap > .v9-sheet.v101-rm-sheet > .sheet-head.v101-
 html body #svPrepModal#svPrepModal > .v9-sheet > .sheet-head > #svPrepClose#svPrepClose.v9-back::before,
 html body #svShopModal#svShopModal > .v9-sheet > .sheet-head > #svShopClose#svShopClose.v9-back::before {
   width: 22px !important; height: 22px !important;
-  background: url('assets/icons/chibi/128/close_x.png?v=146') center / 22px 22px no-repeat !important;
+  background: url('assets/icons/chibi/128/close_x.png?v=147') center / 22px 22px no-repeat !important;
   background-size: 22px 22px !important;
 }
 /* ⑩ 던전 나가기 pill — v120 의 4-ID 흰 ✕ 대신 치비 back_arrow */
 html body #dungeonUI#dungeonUI #dungeonExit#dungeonExit.v9-back::before {
   content: '' !important; display: inline-block !important;
   width: 19px !important; height: 19px !important; flex: 0 0 19px !important;
-  background: url('assets/icons/chibi/128/back_arrow.png?v=146') center / 19px 19px no-repeat !important;
+  background: url('assets/icons/chibi/128/back_arrow.png?v=147') center / 19px 19px no-repeat !important;
   background-size: 19px 19px !important;
   border: 0 !important; box-shadow: none !important;
 }

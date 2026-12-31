@@ -1600,8 +1600,9 @@ function frame(dt){
       rec.aura.material.opacity = _warn ? (0.62 + 0.28 * Math.sin(t * 18 + i)) : 0.9;
       rec.aura.scale.setScalar(_warn ? 3.1 : 3.6);
     } else {
+      /* v147: 큰 천적은 시야에 들어온 순간부터 붉은 오라가 펄스한다(기존 nearP<560 제한 제거 — 줌아웃한 고레벨에서도 일관) */
       rec.aura.material.color.setHex(0xff3018);
-      rec.aura.material.opacity = (bigger && nearP < 560) ? (0.42 + 0.18 * Math.sin(t * 7 + i)) : 0;
+      rec.aura.material.opacity = bigger ? (0.42 + 0.18 * Math.sin(t * 7 + i)) : 0;
       rec.aura.scale.setScalar(bigger ? 2.6 : 1.8);
     }
     if (r.squash > 0.05) setFishClip(ent, 'Attack', true, 0.05); else if (r.evadeT > 0 || spd > r.spd * 1.02) setFishClip(ent, 'Swimming_Fast'); else setFishClip(ent, 'Swimming_Normal');
@@ -1879,11 +1880,11 @@ V108.aquaDebug = {
     if (typeof document === 'undefined' || !document || !document.head || !document.head.appendChild) return;
     var q = (typeof document.querySelector === 'function') ? document.querySelector.bind(document) : null;
     if (!q || !q('link[data-aqua-traits]')) {
-      var lk = document.createElement('link'); lk.id = 'aquaTraitsCss'; lk.rel = 'stylesheet'; lk.href = 'style-v144-aqua-traits.css?v=146';
+      var lk = document.createElement('link'); lk.id = 'aquaTraitsCss'; lk.rel = 'stylesheet'; lk.href = 'style-v144-aqua-traits.css?v=147';
       lk.setAttribute('data-aqua-traits', '1'); document.head.appendChild(lk);
     }
     if (!q || !q('script[data-aqua-traits]')) {
-      var sc = document.createElement('script'); sc.src = 'js/petland-aqua-traits.js?v=146';
+      var sc = document.createElement('script'); sc.src = 'js/petland-aqua-traits.js?v=147';
       sc.setAttribute('data-aqua-traits', '1'); sc.async = true; document.head.appendChild(sc);
     }
   } catch (e) {}

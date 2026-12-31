@@ -27,7 +27,7 @@ const BG = fs.existsSync(path.join(ROOT, BG_PATH)) ? fs.readFileSync(path.join(R
 console.log('\n=== [A] 파일 · 로드 순서 · 무접촉 ===');
 ok('style-v145-loading.css 존재', exists('style-v145-loading.css'));
 ok('assets/ui/loading-bg-v145.webp 존재', BG.length > 0, BG.length);
-ok('index.html: style-v145-loading.css?v=146 — v144 CSS 뒤 · head 안 (통합 순서: v144-cafe → loading → emblem-title → v146-opening)', /<link rel="stylesheet" href="style-v144-cafe\.css\?v=146">\s*<link rel="stylesheet" href="style-v145-loading\.css\?v=146">\s*<link rel="stylesheet" href="style-v145-emblem-title\.css\?v=146">\s*(?:<link rel="stylesheet" href="style-v146-opening\.css\?v=146">\s*)?<\/head>/.test(HTML));
+ok('index.html: style-v145-loading.css?v=147 — v144 CSS 뒤 · head 안 (통합 순서: v144-cafe → loading → emblem-title → v146-opening)', /<link rel="stylesheet" href="style-v144-cafe\.css\?v=147">\s*<link rel="stylesheet" href="style-v145-loading\.css\?v=147">\s*<link rel="stylesheet" href="style-v145-emblem-title\.css\?v=147">\s*(?:<link rel="stylesheet" href="style-v146-opening\.css\?v=147">\s*)?<\/head>/.test(HTML));
 ok('index.html: style-v145-loading.css 링크 1회만', (HTML.match(/style-v145-loading\.css/g) || []).length === 1);
 ok('통합 머지: v145 엠블럼 타이틀 · v145 카페 칩과 공존 — style-v145-loading.css 는 #loading 전용 (타이틀·카페 선택자 0)',
   exists('style-v145-emblem-title.css') && exists('js/petland-v145-title-emblem.js') && CSS.includes('#loading') && !/#titleScr|#cafeTop3|mode-cafe|btnStart/.test(CSS));

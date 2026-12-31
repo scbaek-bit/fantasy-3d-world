@@ -67,6 +67,8 @@ V96.startLoop = function(id, G, step){
     if (!G.active || W.arcade.active !== id) { G._raf = null; return; }
     let dt = (ts - last) / 1000; last = ts; if (!(dt > 0)) dt = 0.016; if (dt > 0.05) dt = 0.05;
     if (W.arcade.paused) { G._raf = requestAnimationFrame(frame); return; }
+    /* v147: 포식 히트스탑 — 오션 먹방! 이 큰 한입 순간 세팅한 G.hitstopT(25~40ms) 동안 월드 스텝을 건너뛴다(화면은 그대로) */
+    if (G.hitstopT > 0) { G.hitstopT = Math.max(0, G.hitstopT - dt); G._raf = requestAnimationFrame(frame); return; }
     G.t += dt;
     try { if (G._forceEnd && !G.over) { const a = G._forceEnd; G._forceEnd = null; V96.end(id, G, Object.assign({ win: true, stage: G.stage || 1, stars: 3, coins: 120, xp: 24, score: 999, maxCombo: 5 }, a)); } else step(dt); } catch (e) { console.error('[v96 ' + id + ']', e); }
     G._raf = requestAnimationFrame(frame);

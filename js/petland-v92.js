@@ -120,6 +120,39 @@ UI.navCloseOverlay = function(){
 UI._floats = []; UI._bubbles = [];
 /* v142: 연타로 같은 자리 숫자가 겹칠 때 미세 분산 오프셋(px) — 84×46px 안에 최근 0.36초 팝이 있으면 다음 칸으로 */
 const FLOAT_SPREAD = [[0, 0], [34, -8], [-34, -8], [18, -32], [-18, -32], [52, -8], [-52, -8]];
+/* v147: 팡팡 러시! 데미지 팝 ↔ 상단 HUD 비겹침 — 팝 레이어 z-index 는 그대로 두고, 화면에 그릴 팝의 사각형이
+   상단 HUD 박스(우상단 무기 칩 #rushWpnChip 등) + 8px 안전 여백에 걸리면 아래(또는 안쪽)로 클램프한다. */
+const POP_HUD_PAD = 8;
+const POP_HUD_SEL = ['#rushWpnChip', '#rushComboBadge', '#rushWaveBadge', '#rushSideBadge', '#rushBonusGauge', '#rushEvoBanner', '#arcadeQuitBtn', '#rushHud > *', '#v59Hud .v59-lv', '#v59Hud .v59-chips', '#v59Hud .v59-center', '#v59Hud .v59-back', '#v59Hud .v59-slots', '#v59Hud .v59-more'];
+let _popHudBlk = { at: -1, list: [] };
+function popHudBlockers(){
+  let now = 0; try { now = (window.performance && performance.now) ? performance.now() : Date.now(); } catch (e) { now = 0; }
+  if (_popHudBlk.at >= 0 && now - _popHudBlk.at < 90) return _popHudBlk.list;
+  _popHudBlk.at = now;
+  const out = [];
+  try {
+    const ap = document.getElementById('arcadePlay');
+    if (ap && ap.classList && ap.classList.contains('show') && ap.getAttribute('data-game') === 'rush') {
+      const Hd0 = window.innerHeight || 844;
+      for (let i = 0; i < POP_HUD_SEL.length; i++) {
+        const nodes = document.querySelectorAll(POP_HUD_SEL[i]);
+        for (let k = 0; k < nodes.length; k++) {
+          const el = nodes[k]; if (!el || !el.getBoundingClientRect) continue;
+          const cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+          if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05)) continue;
+          const r = el.getBoundingClientRect();
+          if (!(r.width > 2 && r.height > 2)) continue;
+          if (r.top > Hd0 * 0.55) continue; /* 상단 HUD 안전 영역만 — 하단 바는 기존 클램프가 맡는다 */
+          out.push({ l: r.left, r: r.right, t: r.top, b: r.bottom });
+        }
+      }
+    }
+  } catch (e) {}
+  _popHudBlk.list = out;
+  return out;
+}
+UI._popHudBlockers = popHudBlockers;
+UI._popHudBlkReset = function(){ _popHudBlk.at = -1; _popHudBlk.list = []; };
 UI.floatTextWorld = function(text, x, y, z, color, cam, opt){
   opt = opt || {};
   const layer = $('#emoteLayer'); if (!layer || !cam) return;
@@ -168,7 +201,18 @@ UI.updateEmotes = function(dt){
     const _pu = Math.min(1, f.t / 0.16); const _ps = 1 + ((f.crit ? 0.55 : 0.45) * Math.pow(1 - _pu, 2));
     const _ay = f.crit ? (70 * u - 36 * u * u) : (48 * u - 14 * u * u);
     const _ax = (f.dx || 0) * 14 * Math.sin(u * Math.PI);
-    f.el.style.transform = 'translate(-50%,-50%) translate(' + (sx + _ax).toFixed(0) + 'px,' + (sy - _ay).toFixed(0) + 'px) scale(' + _ps.toFixed(2) + ')';
+    /* v147: 상단 HUD 안전 영역 — 팝 사각형이 HUD 박스 + 8px 에 걸리면 아래로, 아래가 막히면 안쪽(왼쪽)으로 클램프 */
+    let _fx = sx + _ax, _fy = sy - _ay;
+    const _blks = popHudBlockers();
+    for (let bi = 0; bi < _blks.length; bi++) {
+      const b = _blks[bi];
+      if (_fx + f._hw > b.l - POP_HUD_PAD && _fx - f._hw < b.r + POP_HUD_PAD && _fy + f._hh > b.t - POP_HUD_PAD && _fy - f._hh < b.b + POP_HUD_PAD) {
+        const _dn = b.b + POP_HUD_PAD + f._hh;
+        if (_dn <= Hd - f._hh - 70) _fy = _dn;
+        else _fx = Math.max(f._hw, b.l - POP_HUD_PAD - f._hw);
+      }
+    }
+    f.el.style.transform = 'translate(-50%,-50%) translate(' + _fx.toFixed(0) + 'px,' + _fy.toFixed(0) + 'px) scale(' + _ps.toFixed(2) + ')';
     f.el.style.opacity = (v.z < 1 ? Math.max(0, 1 - u * u) : 0).toFixed(2);
   }
   for (let i = UI._bubbles.length - 1; i >= 0; i--) {
@@ -308,7 +352,7 @@ function updateCombatArt(cls,def){
   let wid=cls+'_w0'; try{ const st=W.equipState?W.equipState():null; if(st&&st.equip&&st.equip.weapon) wid=st.equip.weapon; }catch(e){}
   const wsrc=atk.dataset.artClass===cls&&atk.dataset.artWeapon===wid?null:((D.equipIconSrc?D.equipIconSrc(wid):(art&&art.attack))||(art&&art.attack));
   const skIconId=(D.SKILL_ICON&&D.SKILL_ICON[cls])||null;
-  const ssrc=skIconId?('assets/icons/chibi/128/'+skIconId+'.png?v=146'):(art&&art.skill);
+  const ssrc=skIconId?('assets/icons/chibi/128/'+skIconId+'.png?v=147'):(art&&art.skill);
   const key=cls+'|'+wsrc+'|'+ssrc;
   if(atk.dataset.artKey!==key){
     atk.dataset.artKey=key; atk.dataset.artClass=cls; atk.dataset.artWeapon=wid;
@@ -1004,7 +1048,7 @@ function creatorRunNameCheck(){
 const CREATOR_GUARD_MS = 450; let creatorOpenedAt = 0; UI._creatorOpenedAt = 0;
 const creatorGuard = () => performance.now() - UI._creatorOpenedAt < CREATOR_GUARD_MS;
 // v85: 캐릭터 선택 무기 아이콘 — 단색 선 SVG 제거, 12클래스 3D WebP 무기(D.COMBAT_ART.attack)로 통일
-const crWeaponIcon=c=>{const _wa=(D.equipIconSrc?D.equipIconSrc(c.cls+'_w0'):((D.COMBAT_ART&&D.COMBAT_ART[c.cls]&&D.COMBAT_ART[c.cls].attack)?(D.COMBAT_ART[c.cls].attack+'?v=146'):''));return _wa?'<img class="cr-wpn-3d" src="'+_wa+'" alt="" draggable="false">':(UI.icon?UI.icon(c.icon||'sword'):'');};
+const crWeaponIcon=c=>{const _wa=(D.equipIconSrc?D.equipIconSrc(c.cls+'_w0'):((D.COMBAT_ART&&D.COMBAT_ART[c.cls]&&D.COMBAT_ART[c.cls].attack)?(D.COMBAT_ART[c.cls].attack+'?v=147'):''));return _wa?'<img class="cr-wpn-3d" src="'+_wa+'" alt="" draggable="false">':(UI.icon?UI.icon(c.icon||'sword'):'');};
 /* v54(#49984): 12클래스 전부 3D 컬러 메달리온 아트 (기존 스타터 3 + 신규 9) — 단색 선 SVG 금지 */
 const CR_CLASS_ART = Object.assign({}, D.STARTER_PORTRAITS || {}, {
   barbarian:'assets/artpack/survival-aqua/typhoon_axes.webp',

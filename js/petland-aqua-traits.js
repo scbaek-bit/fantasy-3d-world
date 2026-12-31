@@ -30,7 +30,7 @@ window.CPL = window.CPL || {};
   if (D.AquaTraits && D.AquaTraits.__v144) return;
 
   var CSS_ID = 'aquaTraitsCss';
-  var CSS_HREF = 'style-v144-aqua-traits.css?v=146';
+  var CSS_HREF = 'style-v144-aqua-traits.css?v=147';
   var CHIBI_BASE = 'assets/icons/chibi/128/';
   var FISH_BASE = 'assets/artpack/survival-aqua/';
   var BADGE_MS = 2200;
@@ -193,13 +193,13 @@ window.CPL = window.CPL || {};
     var sp = speciesObj(); var s = sp && sp[spId];
     return (s && s.img) || 'fish-clownfish';
   }
-  function fish3dSrc(spId) { return FISH_BASE + spImgOf(spId) + '.webp?v=146'; }
+  function fish3dSrc(spId) { return FISH_BASE + spImgOf(spId) + '.webp?v=147'; }
   /* 3D 물고기 렌더 썸네일 — v106 thumbHtml 은 일부 종을 2D 치비로 덮으므로 카드에서는 전부 webp 렌더로 통일 */
   function thumbHtml3d(spId, variant) {
     var vv = api().aquaVariants || {}; var sp = (vv.species || {})[spId] || {}; var defs = vv.defs || {}; var vd = defs[variant] || defs.common || {};
     var fx = []; if (sp.fx) fx.push(sp.fx); if (vd.thumbFx) fx.push(vd.thumbFx);
     var st = []; if (fx.length) st.push('filter:' + fx.join(' '));
-    return '<img class="aq-th3d" src="' + esc(FISH_BASE + (sp.img || 'fish-clownfish') + '.webp?v=146') + '" alt="" draggable="false"' + (st.length ? ' style="' + st.join(';') + '"' : '') + '>';
+    return '<img class="aq-th3d" src="' + esc(FISH_BASE + (sp.img || 'fish-clownfish') + '.webp?v=147') + '" alt="" draggable="false"' + (st.length ? ' style="' + st.join(';') + '"' : '') + '>';
   }
   function pickHtml(sel) {
     var V = api(); var vv = V.aquaVariants, pk = V.aquaFishPick, vu = V.aquaUi;
@@ -548,17 +548,23 @@ window.CPL = window.CPL || {};
   }
 
   /* ---- [E-2] 위험 감지 — 나보다 큰 물고기 근접 ---- */
+  /* v147: 시야 안에 들어온 큰 천적(otherCm > ownerCm)은 거리와 무관하게 감지 — 줌아웃한 고레벨에서도
+     경고 펄스·방향 화살표가 자연스럽게 켜진다. zoom.viewW/H 와 cam 이 없는 입력(테스트)은 기존 470px 반경만 쓴다 */
   function dangerInfo(st, radius) {
     var R = +radius > 0 ? +radius : DANGER_RADIUS;
     if (!st || st.active === false || st.over) return { threat: false, count: 0, nearest: null, list: [], radius: R, me: 0 };
     var me = +st.cm || 0; var px = (st.player && +st.player.x) || 0, py = (st.player && +st.player.y) || 0;
+    var z = st.zoom || {}; var vw = +z.viewW || 0, vh = +z.viewH || 0;
+    var cx = (st.cam && isFinite(+st.cam.x)) ? +st.cam.x : px, cy = (st.cam && isFinite(+st.cam.y)) ? +st.cam.y : py;
     var vs = st.rivals || []; var list = [];
     for (var i = 0; i < vs.length; i++) {
       var r = vs[i]; if (!r || !r.alive) continue;
       var rc = +r.cm || 0; if (!(rc > me)) continue;
       var dx = (+r.x || 0) - px, dy = (+r.y || 0) - py; var d = Math.sqrt(dx * dx + dy * dy);
-      if (!(d > 0.5) || d > R) continue;
-      list.push({ i: i, name: r.name || '', cm: rc, dist: +d.toFixed(1), rad: Math.atan2(dy, dx), deg: +(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1), intruder: !!r.intruder });
+      if (!(d > 0.5)) continue;
+      var inView = (vw > 0 && vh > 0) ? (Math.abs((+r.x || 0) - cx) <= vw / 2 + 36 && Math.abs((+r.y || 0) - cy) <= vh / 2 + 36) : false;
+      if (!(d <= R) && !inView) continue;
+      list.push({ i: i, name: r.name || '', cm: rc, dist: +d.toFixed(1), rad: Math.atan2(dy, dx), deg: +(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1), intruder: !!r.intruder, inView: inView });
     }
     list.sort(function (a, b) { return a.dist - b.dist; });
     return { threat: list.length > 0, count: list.length, nearest: list[0] || null, list: list.slice(0, 2), radius: R, me: me };
