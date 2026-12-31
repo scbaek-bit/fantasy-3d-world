@@ -368,6 +368,7 @@ html body #v153WardrobeModal .v153-wd-card.equipped .v153-wd-name { color: #3A26
 
 /* ================================================================ ⑥ 푸터 */
 html body #v153WardrobeModal .v153-wd-foot {
+  position: relative !important;
   flex: 0 0 auto !important;
   margin: 0 !important;
   padding: 9px 14px 12px !important;
@@ -380,6 +381,36 @@ html body #v153WardrobeModal .v153-wd-foot {
   text-align: center !important;
   text-shadow: none !important;
 }
+html body #v153WardrobeModal .v153-wd-footbase {
+  display: block !important;
+}
+/* v157: 장착/해제 인라인 피드백 — 푸터 자리 위에 겹쳐 표시(레이아웃 변화 0) · 딥틸 글자 대비 ≥ 4.5 */
+html body #v153WardrobeModal .v153-wd-feedback {
+  position: absolute !important;
+  inset: 1px 8px 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 6px !important;
+  background: #FFF9EF !important;
+  background-image: none !important;
+  color: #0B5F59 !important;
+  font-family: 'Jalnan', 'yg-jalnan', 'Jua', sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  line-height: 1.35 !important;
+  letter-spacing: -.01em !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  text-shadow: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity .14s ease !important;
+}
+html body #v153WardrobeModal .v153-wd-feedback.show { opacity: 1 !important; }
+html body #v153WardrobeModal .v153-wd-feedback[data-kind="unequip"] { color: #7A4A00 !important; }
 
 /* ================================================================ ⑦ 가로 모드 (orientation: landscape + max-height: 560px)
    — 시트 max-height calc(100dvh - 16px) · 그리드 4열 · 안전 스크롤 */
@@ -390,35 +421,37 @@ html body #v153WardrobeModal .v153-wd-foot {
     max-height: calc(100dvh - 16px) !important;
     border-radius: 16px !important;
   }
-  html body #v153WardrobeModal .v153-wd-head { padding: 6px 12px !important; gap: 8px !important; }
+  html body #v153WardrobeModal .v153-wd-head { padding: 5px 12px !important; gap: 8px !important; }
   html body #v153WardrobeModal .v153-wd-kicker { display: none !important; }
   html body #v153WardrobeModal .v153-wd-title { font-size: 16px !important; }
   html body #v153WardrobeModal .v153-wd-close {
-    width: 32px !important; min-width: 32px !important; max-width: 32px !important;
-    height: 32px !important; min-height: 32px !important; max-height: 32px !important;
+    width: 30px !important; min-width: 30px !important; max-width: 30px !important;
+    height: 30px !important; min-height: 30px !important; max-height: 30px !important;
     border-radius: 10px !important;
   }
-  html body #v153WardrobeModal .v153-wd-tabs { padding: 6px 12px 0 !important; gap: 5px !important; }
-  html body #v153WardrobeModal .v153-wd-tab { min-height: 34px !important; padding: 4px 4px !important; font-size: 12px !important; }
+  html body #v153WardrobeModal .v153-wd-tabs { padding: 4px 12px 0 !important; gap: 5px !important; }
+  html body #v153WardrobeModal .v153-wd-tab { min-height: 32px !important; padding: 3px 4px !important; font-size: 12px !important; }
   html body #v153WardrobeModal .v153-wd-eqbar {
-    margin: 6px 12px 0 !important;
-    padding: 5px 8px !important;
+    margin: 4px 12px 0 !important;
+    padding: 4px 8px !important;
     border-radius: 12px !important;
   }
-  html body #v153WardrobeModal .v153-wd-unequip { min-height: 30px !important; font-size: 12px !important; }
+  html body #v153WardrobeModal .v153-wd-unequip { min-height: 28px !important; font-size: 12px !important; }
   html body #v153WardrobeModal .v153-wd-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    gap: 6px !important;
-    margin: 6px 12px 0 !important;
+    gap: 5px !important;
+    margin: 4px 12px 0 !important;
+    padding: 0 2px 0 0 !important;
     overflow-y: auto !important;
     min-height: 0 !important;
   }
-  html body #v153WardrobeModal .v153-wd-card { min-height: 68px !important; padding: 6px 4px 5px !important; border-radius: 12px !important; gap: 3px !important; }
-  html body #v153WardrobeModal .v153-wd-ico { width: 32px !important; height: 32px !important; font-size: 18px !important; border-radius: 10px !important; }
-  html body #v153WardrobeModal .v153-wd-ico svg { width: 26px !important; height: 26px !important; }
+  html body #v153WardrobeModal .v153-wd-card { min-height: 58px !important; padding: 4px 4px 3px !important; border-radius: 12px !important; gap: 2px !important; }
+  html body #v153WardrobeModal .v153-wd-ico { width: 28px !important; height: 28px !important; font-size: 18px !important; border-radius: 9px !important; }
+  html body #v153WardrobeModal .v153-wd-ico svg { width: 24px !important; height: 24px !important; }
+  html body #v153WardrobeModal .v153-wd-check { position: absolute !important; top: 3px !important; right: 3px !important; margin: 0 !important; padding: 1px 5px !important; }
   html body #v153WardrobeModal .v153-wd-tabemoji { width: 15px !important; height: 15px !important; }
   html body #v153WardrobeModal .v153-wd-tabemoji svg { width: 15px !important; height: 15px !important; }
-  html body #v153WardrobeModal .v153-wd-foot { padding: 5px 12px 7px !important; }
+  html body #v153WardrobeModal .v153-wd-foot { padding: 4px 12px 6px !important; }
 }
 
 /* ================================================================ ⑧ 애니메이션 · 접근성 */
@@ -432,7 +465,8 @@ html body #v153WardrobeModal .v153-wd-foot {
   html body #v153WardrobeModal .v153-wd-card,
   html body #v153WardrobeModal .v153-wd-tab,
   html body #v153WardrobeModal .v153-wd-close,
-  html body #v153WardrobeModal .v153-wd-unequip {
+  html body #v153WardrobeModal .v153-wd-unequip,
+  html body #v153WardrobeModal .v153-wd-feedback {
     animation: none !important;
     transition: none !important;
   }
