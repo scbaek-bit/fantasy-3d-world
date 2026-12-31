@@ -170,8 +170,8 @@ html.is-landscape body:is(.mode-field,.mode-dungeon) #hud#hud #hudTR#hudTR :is(.
   width: 28px !important; height: 28px !important; min-width: 28px !important; min-height: 28px !important; max-height: 28px !important;
 }
 html.is-landscape body:is(.mode-field,.mode-dungeon) #hud#hud #hudTR#hudTR :is(#btnArcade,#btnArena,#btnCafe,#btnBag,#btnMenu,#btnHudMenu,#optFullscreenTop)::before {
-  width: 19px !important; height: 19px !important; min-width: 19px !important; max-width: 19px !important;
-  background-size: 19px 19px !important;
+  width: 17px !important; height: 17px !important; min-width: 17px !important; max-width: 17px !important;
+  background-size: 17px 17px !important;
 }
 html.is-landscape body:is(.mode-field,.mode-dungeon) #hud#hud #hudTR#hudTR #petRing.v9-petring {
   width: 28px !important; height: 28px !important; min-width: 28px !important;
@@ -511,4 +511,44 @@ html.is-landscape body #arcadePlay#arcadePlay #moleHud .mk-stage { margin: 0 aut
 html.is-landscape body #arcadePlay#arcadePlay #moleHud .mk-board { max-width: min(64vh, 46vw, 330px) !important; }
 html.is-landscape body #arcadePlay #arcadeQuitBtn.arcade-quit { top: 4px !important; left: 8px !important; padding: 4px 8px !important; font-size: 11px !important; }
 
+/* ================================================================ 7) v152 통합 보정 — 가로모드 아이콘 비율 60~66% + 팡팡 러시! 라스트워 HUD 0px² */
+/* 액션 클러스터 — scale(.85) 는 아이콘 ::before 비율·중심을 어긋나게 해(지름 대비 75%) 게이트 위반.
+   가로모드에서는 스케일 대신 원래 크기 그대로 두고(우하단 240×340 그대로 화면 안) 비율 계약을 유지한다. */
+html.is-landscape body:is(.mode-field,.mode-dungeon) #hud#hud #actionCluster#actionCluster {
+  transform: none !important;
+}
+/* 라스트워 우측 세로 진행도 바 — 상단 ▾(96~128)·우하단 무기 칩(254~)·콤보 배지 사이 130~252 띠에 컴팩트 배치 */
+html.is-landscape body #arcadePlay.v59#arcadePlay.v59 #lwProg {
+  top: 130px !important; bottom: auto !important; transform: none !important;
+  height: 122px !important; width: 42px !important; gap: 2px !important;
+}
+html.is-landscape body #arcadePlay.v59#arcadePlay.v59 #lwProg .lw-prog-boss {
+  width: 18px !important; height: 18px !important; flex-basis: 18px !important; border-radius: 6px !important;
+}
+html.is-landscape body #arcadePlay.v59#arcadePlay.v59 #lwProg .lw-prog-boss svg { width: 12px !important; height: 12px !important; }
+html.is-landscape body #arcadePlay.v59#arcadePlay.v59 #lwProg .lw-prog-crown svg { width: 9px !important; height: 9px !important; }
+html.is-landscape body #arcadePlay.v59#arcadePlay.v59 #lwProg .lw-prog-track {
+  width: 11px !important; min-height: 40px !important; margin: 11px 0 !important;
+}
+html.is-landscape body #arcadePlay.v59#arcadePlay.v59 #lwProg .lw-prog-pet {
+  width: 20px !important; height: 20px !important; margin-left: -10px !important; margin-bottom: -10px !important;
+}
+html.is-landscape body #arcadePlay.v59#arcadePlay.v59 #lwProg .lw-prog-pet img { width: 14px !important; height: 14px !important; }
+html.is-landscape body #arcadePlay.v59#arcadePlay.v59 #lwProg .lw-prog-start {
+  width: 16px !important; height: 16px !important; flex-basis: 16px !important; border-radius: 5px !important;
+}
+html.is-landscape body #arcadePlay.v59#arcadePlay.v59 #lwProg .lw-prog-start svg { width: 11px !important; height: 11px !important; }
+html.is-landscape body #arcadePlay.v59#arcadePlay.v59 #lwProg .lw-prog-pct { font-size: 10px !important; padding: 1px 4px !important; }
+/* 러시 COMBO 배지 — 우측 진행도 바와 겹치지 않게 가로모드에서는 좌측(뒤로가기·무기 칩 아래)으로 */
+html.is-landscape body #arcadePlay#arcadePlay #rushComboBadge.v96-rushcombo.on {
+  right: auto !important; left: 8px !important; top: 184px !important;
+}
+/* 오버드라이브 바 — 20px 고정으로 2px 잘림 → 내용 높이만큼(auto, 최소 26px) */
+html.is-landscape body #arcadePlay.v59[data-game="rush"]#arcadePlay.v59[data-game="rush"] #v59Hud .v59-fever {
+  height: auto !important; min-height: 26px !important;
+}
+/* 무기 알약(.wpill) — 32px 정사각 축소가 글자·안여백을 깨던 것 → 내용 폭(auto) 유지(칩 안여백 5/10·line-height 1.25) */
+html.is-landscape body #arcadePlay.v59#arcadePlay.v59 #v59Hud .v59-slot.wpill {
+  width: auto !important; height: auto !important;
+}
 }
