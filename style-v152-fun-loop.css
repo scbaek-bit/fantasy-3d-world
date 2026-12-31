@@ -10,6 +10,7 @@
        리워드 팝: 상단 중앙 · 최대폭 calc(100vw - 208px) → 우측 미니 칩과 ≥8px 이격 · 중앙 3D 시야 무가림
        미션 카드: 상단 중앙 · width min(300px, 100vw - 24px) · 상단 HUD 아래 · 화면 안으로 top 보정
        카드 내부: '오늘의 미션 | 출석 7일' 2탭 토글 (v158) — 출석 보드 4+3 그리드 · 가로(≤480px 높이) 컴팩트
+       카드 열림(v159): body.v152-fl-open — #v153WorldBtn · #flMini · #emoteLayer/#fairyBubble · #v105ChatLayer 숨김 · #hud 95 / #flCard 96 최상단
    ============================================================================ */
 
 html body {
@@ -450,6 +451,22 @@ html body #hud #flCard.v152-fl-card .v152-fl-att-done span { display: block !imp
   html body #hud #flCard.v152-fl-card .v152-fl-att-btn { min-height: 34px !important; padding: 6px 12px !important; }
   html body #hud #flCard.v152-fl-card .v152-fl-att-done { min-height: 34px !important; padding: 6px 10px !important; }
 }
+
+/* ================================================================ 3c) v159 병렬 1 — 미션/출석 카드 열림 중 겹침 0px² 완치 */
+/* 카드 열림(body.v152-fl-open, JS 가 openCard/closeCard 에서 토글) 중에는
+   좌측 월드 칩(#v153WorldBtn) · 우측 미션 칩(#flMini) · 말풍선/가이드 레이어(#emoteLayer · #v105ChatLayer)를
+   안전 숨김하고 #hud 를 최상단(95)으로 올려 어떤 레이어도 카드 위로 뚫고 나오지 못하게 한다. */
+html body.v152-fl-open #hud { z-index: 95 !important; }
+html body.v152-fl-open #hud #flCard.v152-fl-card { z-index: 96 !important; }
+html body.mode-field.v152-fl-open #hud:not(.hidden) #flMini.v152-fl-chip,
+html body.v152-fl-open #hud #flMini.v152-fl-chip { display: none !important; }
+html body.mode-field.v152-fl-open #v153WorldBtn.v153-wh-btn,
+html body.v152-fl-open #v153WorldBtn.v153-wh-btn { display: none !important; }
+html body.v152-fl-open #emoteLayer,
+html body.v152-fl-open #v105ChatLayer,
+html body.v152-fl-open #emoteLayer .fairy-say,
+html body.v152-fl-open #emoteLayer .bubble3d,
+html body.v152-fl-open #v105ChatLayer .v105-chatb { display: none !important; }
 
 /* ================================================================ 4) 모션 최소화 */
 @media (prefers-reduced-motion: reduce) {

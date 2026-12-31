@@ -15,6 +15,7 @@
      [11] v158 출석 수령 — 1일 1회·중복 차단(already)·시계 역행(clock)·날짜 전환(연속 유지/건너뛰기 리셋/7일 완주 새 사이클)·SfxJuice uiClick+upgrade 0예외
      [12] v158 출석 저장 복원 — _preLoad 보호(기존 세이브 무손상)·D.load 복원·구 세이브 호환·손상 값 정리
      [13] v158 출석 DOM(jsdom) — '오늘의 미션 | 출석 7일' 2탭 토글·보드 7셀·오늘 셀/버튼 수령·7일차 특별 보상·날짜 전환 + CSS 검증
+     [14] v159 병렬 1 — 카드 열림 중 body.v152-fl-open: #v153WorldBtn · #flMini · #emoteLayer/#fairyBubble · #v105ChatLayer 숨김 · #hud 95/카드 96 · 열기/닫기 동기화
 */
 'use strict';
 const fs = require('fs');
@@ -1136,6 +1137,80 @@ section('[13] v158 출석 DOM(jsdom) — 2탭 토글 · 출석 보드 7셀 · �
   ok('CSS 가로 컴팩트 — @media (orientation: landscape) and (max-height: 480px): 셀 min-height 54 · 아이콘 18 · 버튼 34', /@media \(orientation: landscape\) and \(max-height: 480px\)[\s\S]*?\.v152-fl-att-cell\s*\{[^}]*min-height:\s*54px !important/.test(CSS) && /@media \(orientation: landscape\) and \(max-height: 480px\)[\s\S]*?\.v152-fl-att-btn\s*\{[^}]*min-height:\s*34px !important/.test(CSS) && /@media \(orientation: landscape\) and \(max-height: 480px\)[\s\S]*?width:\s*18px !important; height:\s*18px !important/.test(CSS));
   ok('CSS reduced-motion — 출석 받기 버튼 포함 animation none', /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.v152-fl-att-btn\s*\{[^}]*animation:\s*none !important/.test(CSS));
   ok('모듈 — 인라인 SVG/canvas 0 · 출석 HTML 은 치비 PNG(iconImg)만 사용 · 탭 문구 "오늘의 미션"·"출석 7일"', !/<svg/i.test(MOD) && !/<circle/i.test(MOD) && !/<canvas/i.test(MOD) && /data-fl-tab="missions"/.test(MOD) && /data-fl-tab="attendance"/.test(MOD) && /출석 7일/.test(MOD) && /iconImg\(d\.icon\)/.test(MOD));
+}
+
+/* ================================================================ [14] v159 병렬 1 — 카드 열림 중 겹침 0px² */
+section('[14] v159 병렬 1 — 카드 열림 중 #v153WorldBtn · #flMini · #emoteLayer/#fairyBubble · #v105ChatLayer 0px² (body.v152-fl-open)');
+{
+  /* CSS 규칙 — 카드 열림 중 칩/월드버튼/말풍선 레이어 숨김 + 최상단 z-index */
+  ok('CSS — body.v152-fl-open #hud z-index 95 · #flCard z-index 96 (최상단)', /html body\.v152-fl-open #hud\s*\{[^}]*z-index:\s*95 !important/.test(CSS) && /html body\.v152-fl-open #hud #flCard\.v152-fl-card\s*\{[^}]*z-index:\s*96 !important/.test(CSS));
+  ok('CSS — 카드 열림 중 좌측 월드 칩 #v153WorldBtn 숨김(mode-field 특이도 ≥ 표시 규칙)', /html body\.mode-field\.v152-fl-open #v153WorldBtn\.v153-wh-btn,\s*html body\.v152-fl-open #v153WorldBtn\.v153-wh-btn\s*\{[^}]*display:\s*none !important/.test(CSS));
+  ok('CSS — 카드 열림 중 우측 미션 칩 #flMini 숨김', /html body\.mode-field\.v152-fl-open #hud:not\(\.hidden\) #flMini\.v152-fl-chip,\s*html body\.v152-fl-open #hud #flMini\.v152-fl-chip\s*\{[^}]*display:\s*none !important/.test(CSS));
+  ok('CSS — 카드 열림 중 말풍선/가이드 레이어 #emoteLayer · #v105ChatLayer · .fairy-say · .bubble3d · .v105-chatb 숨김', /\.fairy-say[\s\S]*?display:\s*none !important/.test(CSS.slice(CSS.indexOf('v152-fl-open #emoteLayer'))) && /html body\.v152-fl-open #emoteLayer,\s*html body\.v152-fl-open #v105ChatLayer,\s*html body\.v152-fl-open #emoteLayer \.fairy-say,\s*html body\.v152-fl-open #emoteLayer \.bubble3d,\s*html body\.v152-fl-open #v105ChatLayer \.v105-chatb\s*\{[^}]*display:\s*none !important/.test(CSS));
+  ok('모듈 — openCard 에서 body.v152-fl-open 부착 + W.fairyHide 호출 · closeCard 에서 해제 · FL_OPEN_BODY_CLASS 노출', /FL_OPEN_BODY_CLASS\s*=\s*'v152-fl-open'/.test(MOD) && /setCardOpenClass\(true\)/.test(MOD) && /setCardOpenClass\(false\)/.test(MOD) && /fairyHide/.test(MOD) && /FL_OPEN_BODY_CLASS: FL_OPEN_BODY_CLASS/.test(MOD));
+
+  /* jsdom — 열기/닫기/바깥탭/Escape/모달 로 동기화 */
+  const dom = new JSDOM(`<!doctype html><html><head></head><body class="mode-field">
+    <div id="hud">
+      <div id="toastLayer"></div>
+      <div id="fieldRaidBanner" class="field-raid-banner"></div>
+      <div id="hudTL"><div class="v9-mini-col"></div><div class="v9-tl-col"><div class="v9-chiprow"></div></div></div>
+      <div id="hudTR"><button type="button" id="petRing" class="v9-petring"></button><div class="v9-tr-tools"></div></div>
+      <div id="heroHud" class="v9-herohud glass"></div>
+      <div id="actionCluster">
+        <button type="button" id="btnUlt" class="v9-act sub skill ult"></button>
+        <button type="button" id="btnAttack" class="v9-act main"></button>
+        <button type="button" id="btnContext" class="v9-act ctx"></button>
+      </div>
+      <div id="joyBase" class="v9-joybase"></div>
+      <div id="codexModal" class="v9-modal" aria-hidden="true"></div>
+      <div id="arcadePlay"></div>
+      <div id="arcadeResult"></div>
+      <div id="hudMenu" class="v9-hudmenu"></div>
+    </div>
+    <button type="button" id="v153WorldBtn" class="v153-wh-btn"><span class="v153-wh-emoji">☀️</span><span class="v153-wh-label">월드</span></button>
+    <div id="emoteLayer"><div id="fairyBubble" class="fairy-say on" aria-hidden="false"><i class="fs-spark">✦</i><span class="fs-tx">강아지가 기다려!</span></div></div>
+    <div id="v105ChatLayer"></div>
+  </body></html>`, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://scbaek-bit.github.io/fantasy-3d-world/' });
+  const win = dom.window, doc = win.document, body = doc.body;
+  win.innerWidth = 390; win.innerHeight = 844;
+  const game = { coins: 100, snacks: 2, treats: 1, evoGold: 0, arcade: { tickets: 0 } };
+  const CPL = { game, save() { return true; }, UI: { refreshHud() {} } };
+  win.CPL = CPL;
+  win.SfxJuice = { uiClick() {}, upgrade() {} };
+  let fairyHidden = 0;
+  win.W = { fairyHide() { fairyHidden++; } };
+  win.eval(MOD);
+  const FL = CPL.FunLoop;
+  FL._setClock(function () { return D1231; });
+  if (doc.readyState === 'loading' && FL.stats.booted === 0) doc.dispatchEvent(new win.Event('DOMContentLoaded'));
+  if (FL.stats.booted === 0) FL.boot();
+  FL.ensureState(D1231); FL.updateUI(); FL.stop();
+  const chip = doc.getElementById('flMini'), cardEl = doc.getElementById('flCard');
+  const worldBtn = doc.getElementById('v153WorldBtn'), fairy = doc.getElementById('fairyBubble');
+  ok('초기 — body.v152-fl-open 없음(카드 닫힘) · 월드 버튼 · 말풍선 DOM 존재', !body.classList.contains('v152-fl-open') && FL.FL_OPEN_BODY_CLASS === 'v152-fl-open' && !!worldBtn && !!fairy && fairy.classList.contains('on'));
+  chip.click();
+  ok('카드 열림 — body.v152-fl-open 부착 · 카드 .open · W.fairyHide() 1회 호출', cardEl.classList.contains('open') && body.classList.contains('v152-fl-open') && fairyHidden === 1);
+  FL.setTab('attendance');
+  ok('출석 탭 전환 중 — body.v152-fl-open 유지', cardEl.classList.contains('open') && body.classList.contains('v152-fl-open'));
+  doc.getElementById('flClose').click();
+  ok('닫기 ✕ — body.v152-fl-open 해제', !cardEl.classList.contains('open') && !body.classList.contains('v152-fl-open'));
+  chip.click();
+  doc.body.dispatchEvent(new win.Event('pointerdown', { bubbles: true }));
+  ok('바깥 탭 닫힘 — body.v152-fl-open 해제', !cardEl.classList.contains('open') && !body.classList.contains('v152-fl-open'));
+  chip.click();
+  const esc = new win.Event('keydown', { bubbles: true }); esc.key = 'Escape'; doc.dispatchEvent(esc);
+  ok('Escape 닫힘 — body.v152-fl-open 해제', !cardEl.classList.contains('open') && !body.classList.contains('v152-fl-open'));
+  chip.click();
+  doc.getElementById('codexModal').classList.add('open'); doc.getElementById('codexModal').setAttribute('aria-hidden', 'false');
+  FL.tick(D1231 + 100);
+  ok('모달 열림 → tick 이 카드 닫고 body.v152-fl-open 해제', !cardEl.classList.contains('open') && !body.classList.contains('v152-fl-open'));
+  doc.getElementById('codexModal').classList.remove('open'); doc.getElementById('codexModal').setAttribute('aria-hidden', 'true');
+  FL.openCard('attendance');
+  const openClass = body.classList.contains('v152-fl-open');
+  FL.closeCard();
+  ok('openCard/closeCard 직접 — 클래스 부착/해제 · errors 0', openClass && !body.classList.contains('v152-fl-open') && FL.stats.errors === 0, FL.stats.errors);
+  dom.window.close();
 }
 
 /* ================================================================ 결과 */

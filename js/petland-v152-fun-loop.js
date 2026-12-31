@@ -813,6 +813,15 @@ var chipEl = null, popEl = null, popTxEl = null, popIcoEl = null, cardEl = null,
 var cardOpen = false, domBound = false;
 var cardTab = 'missions';   /* v158 병렬 2 — 'missions' | 'attendance' 2탭 */
 var _lastCardKey = '';
+var FL_OPEN_BODY_CLASS = 'v152-fl-open';   /* v159 병렬 1 — 카드 열림 중 body 클래스: 월드/미션 칩·말풍선 레이어 숨김(CSS) */
+
+function setCardOpenClass(on) {
+  try {
+    var doc = _doc(); if (!doc || !doc.body || !doc.body.classList) return false;
+    doc.body.classList.toggle(FL_OPEN_BODY_CLASS, !!on);
+    return true;
+  } catch (e) { stats.errors++; return false; }
+}
 
 var POP_ICON = { combo: 'flame_hot', claim: 'check_ok', box: 'chest_treasure', mission: 'sparkle_pop', reward: 'star_gold' };
 
@@ -1079,6 +1088,8 @@ function openCard(tab) {
     if (tab === 'attendance' || tab === 'missions') cardTab = tab;
     cardOpen = true;
     _lastCardKey = '';
+    setCardOpenClass(true);
+    try { var W = root.W || D.W; if (W && typeof W.fairyHide === 'function') W.fairyHide(); } catch (e) {}
     updateUI();
     cardEl.classList.add('open');
     cardEl.setAttribute('aria-hidden', 'false');
@@ -1089,6 +1100,7 @@ function openCard(tab) {
 }
 function closeCard() {
   cardOpen = false;
+  setCardOpenClass(false);
   try { if (cardEl) { cardEl.classList.remove('open'); cardEl.setAttribute('aria-hidden', 'true'); } } catch (e) {}
 }
 function toggleCard() { if (cardOpen) { closeCard(); return false; } return openCard(); }
@@ -1280,6 +1292,7 @@ var API = {
   openCard: openCard, closeCard: closeCard, toggleCard: toggleCard, setTab: setTab,
   rollSurpriseBox: rollSurpriseBox, pollWild: pollWild,
   isLandscapeWh: isLandscapeWh, chipRect: chipRect, popRect: popRect, cardRect: cardRect, overlapArea: overlapArea, resolveTop: resolveTop,
+  FL_OPEN_BODY_CLASS: FL_OPEN_BODY_CLASS,
   installCss: installCss, ensureDom: ensureDom, updateUI: updateUI, placeUI: placeUI, bindEvents: bindEvents,
   showPop: showPop, hidePop: hidePop, tick: tick, stop: stop, boot: boot, hookDataApi: hookDataApi,
   stats: stats,
