@@ -1,0 +1,215 @@
+/* ⚔️ v152 병렬 7 — 「팡팡 러시!」 라스트워 정석 업그레이드 (독립 CSS · 기존 style-*.css 무접촉 · 범위 = #arcadePlay / .lw-* 한정)
+   Roblox 「Last Warzone」 특유의 선명한 원색 고대비 보드 톤:
+   · 우측 세로 진행도 바(#lwProg) — 굵은 흰/딥슬레이트 외곽선 · 상단 해골+왕관 보스 마크 · 하단 출발 깃발 · 펫 마커 · % 실시간 숫자 · NEW BEST!
+   · 막판 거대 보스 HP 바(#lwBossBar) — 딥슬레이트 판 + 흰 굵은 테두리 + 큰 HP 숫자 + 돌진 경고
+   · 4색 영구 강화 보드(.lw-card) — 진한 파랑/빨강/주황/보라 상단 컬러 헤더 · 굵은 Lv/DPS 숫자 · 구매 가능 시 선명한 에메랄드 초록 버튼
+   · 팝업(#lwFx .lw-pop) — 해방 게이트 · HELP! 구출 · 배럴 충돌 · VICTORY!
+   강조 4색: #2563EB(연사) #DC2626(공격력) #EA580C(수익) #7C3AED(시작 분대원) / 에메랄드 버튼 #10B981 / 웜크림 #FCFAF7 */
+
+/* ================================================================ ① 우측 세로 진행도 바 (0% → 100%) */
+html body #arcadePlay #lwProg {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  height: min(44vh, 310px); width: 52px; z-index: 96; display: none; flex-direction: column; align-items: center; gap: 5px;
+  pointer-events: none; font-family: 'Jalnan', '여기어때 잘난체', sans-serif;
+}
+html body #arcadePlay #lwProg.on { display: flex; }
+#lwProg .lw-prog-boss {
+  position: relative; width: 34px; height: 34px; border-radius: 11px; flex: 0 0 34px; display: flex; align-items: center; justify-content: center;
+  background: #0F172A; color: #F8FAFC; box-shadow: 0 0 0 2.5px #F8FAFC, 0 0 0 4.5px #0F172A, 0 3px 0 rgba(0, 0, 0, .35);
+}
+#lwProg .lw-prog-crown { position: absolute; top: -7px; left: 50%; transform: translateX(-50%); color: #FBBF24; display: flex; filter: drop-shadow(0 1px 0 #0F172A); }
+#lwProg .lw-prog-start {
+  width: 28px; height: 28px; border-radius: 9px; flex: 0 0 28px; display: flex; align-items: center; justify-content: center;
+  background: #F8FAFC; color: #0F172A; box-shadow: 0 0 0 2.5px #0F172A, 0 2px 0 rgba(0, 0, 0, .25);
+}
+#lwProg .lw-prog-track {
+  position: relative; flex: 1 1 auto; width: 14px; min-height: 64px; border-radius: 999px;
+  background: #0F172A; box-shadow: 0 0 0 2.5px #F8FAFC, 0 0 0 5px #0F172A, 0 3px 8px rgba(0, 0, 0, .4); margin: 5px 0;
+}
+#lwProg .lw-prog-fill {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 0%; border-radius: 999px;
+  background: linear-gradient(180deg, #FDE047 0%, #FBBF24 45%, #F59E0B 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55); transition: height .12s linear;
+}
+#lwProg .lw-prog-tick { position: absolute; left: -2px; right: -2px; height: 2px; border-radius: 2px; background: rgba(248, 250, 252, .78); }
+#lwProg .lw-prog-tick.t25 { bottom: 25%; }
+#lwProg .lw-prog-tick.t50 { bottom: 50%; }
+#lwProg .lw-prog-tick.t75 { bottom: 75%; }
+#lwProg .lw-prog-pet {
+  position: absolute; left: 50%; bottom: 0%; width: 32px; height: 32px; margin-left: -16px; margin-bottom: -15px;
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: #F8FAFC; box-shadow: 0 0 0 2.5px #0F172A, 0 0 0 5px #FBBF24, 0 3px 7px rgba(0, 0, 0, .45); transition: bottom .12s linear;
+}
+#lwProg .lw-prog-pet img { width: 23px; height: 23px; object-fit: contain; display: block; }
+#lwProg .lw-prog-pct {
+  flex: 0 0 auto; font-size: 14px; font-weight: 900; line-height: 1.15; color: #F8FAFC; background: #0F172A;
+  padding: 2px 7px; border-radius: 999px; white-space: nowrap; font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px #F8FAFC, 0 2px 0 rgba(0, 0, 0, .3);
+}
+#lwProg .lw-newbest {
+  position: absolute; right: 52px; top: 0; display: none; font-size: 12px; font-weight: 900; line-height: 1.2;
+  color: #0F172A; background: #FDE047; border: 2px solid #0F172A; border-radius: 999px; padding: 3px 9px; white-space: nowrap;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .3); transform: rotate(-5deg);
+}
+#lwProg .lw-newbest.on { display: block; animation: lwBestPop .5s cubic-bezier(.2, 1.4, .4, 1) both, lwBestPulse .9s ease-in-out .5s infinite alternate; }
+@keyframes lwBestPop { 0% { transform: rotate(-5deg) scale(.4); opacity: 0; } 100% { transform: rotate(-5deg) scale(1); opacity: 1; } }
+@keyframes lwBestPulse { from { filter: brightness(1); } to { filter: brightness(1.12); } }
+
+/* ================================================================ ② 막판 거대 보스 HP 바 */
+html body #arcadePlay #lwBossBar {
+  position: absolute; left: 50%; top: calc(var(--safe, 8px) + 94px); transform: translateX(-50%);
+  width: min(90vw, 390px); z-index: 96; display: none; flex-direction: column; gap: 4px;
+  pointer-events: none; font-family: 'Jalnan', '여기어때 잘난체', sans-serif;
+}
+html body #arcadePlay #lwBossBar.on { display: flex; }
+#lwBossBar .lw-boss-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#lwBossBar .lw-boss-head b {
+  font-size: 12px; font-weight: 900; line-height: 1.2; color: #F8FAFC; background: #0F172A;
+  padding: 3px 10px; border-radius: 999px; box-shadow: 0 0 0 2.5px #F8FAFC, 0 0 0 4.5px #DC2626, 0 2px 0 rgba(0, 0, 0, .3); white-space: nowrap;
+}
+#lwBossBar .lw-boss-warn {
+  font-style: normal; font-size: 12px; font-weight: 900; line-height: 1.2; color: #F8FAFC; background: #334155;
+  padding: 3px 9px; border-radius: 999px; box-shadow: 0 0 0 2px #F8FAFC; white-space: nowrap;
+}
+#lwBossBar.warn .lw-boss-warn { background: #DC2626; animation: lwWarnBlink .28s steps(2, end) infinite alternate; }
+@keyframes lwWarnBlink { from { filter: brightness(1); } to { filter: brightness(1.35); } }
+#lwBossBar .lw-boss-bar {
+  height: 20px; border-radius: 999px; background: #0F172A; overflow: hidden;
+  box-shadow: 0 0 0 2.5px #F8FAFC, 0 0 0 5px #0F172A, 0 3px 8px rgba(0, 0, 0, .4);
+}
+#lwBossBar .lw-boss-fill {
+  display: block; height: 100%; width: 100%; border-radius: 999px;
+  background: linear-gradient(180deg, #F87171 0%, #DC2626 55%, #B91C1C 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .4); transition: width .12s linear;
+}
+#lwBossBar .lw-boss-hp {
+  align-self: center; font-size: 14px; font-weight: 900; line-height: 1.25; color: #F8FAFC; background: #0F172A;
+  padding: 2px 10px; border-radius: 999px; white-space: nowrap; font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px #F8FAFC, 0 2px 0 rgba(0, 0, 0, .3);
+}
+
+/* ================================================================ ③ 팝업 — 해방 게이트 · 구출 · 충돌 · VICTORY */
+html body #arcadePlay #lwFx { position: absolute; inset: 0; z-index: 97; display: none; pointer-events: none; }
+html body #arcadePlay #lwFx.on { display: block; }
+#lwFx .lw-pop {
+  position: absolute; left: 50%; top: 27%; transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center;
+  animation: lwPopUp 1.5s ease-out both; font-family: 'Jalnan', '여기어때 잘난체', sans-serif;
+}
+#lwFx .lw-pop:nth-child(2) { top: 35%; }
+#lwFx .lw-pop:nth-child(3) { top: 43%; }
+#lwFx .lw-pop b {
+  font-size: 20px; font-weight: 900; line-height: 1.15; color: #0F172A; background: #F8FAFC;
+  padding: 5px 15px; border-radius: 14px; white-space: nowrap;
+  box-shadow: 0 0 0 3px var(--pc, #1E5B52), 0 0 0 5.5px #0F172A, 0 5px 0 rgba(0, 0, 0, .28);
+}
+#lwFx .lw-pop span {
+  font-size: 12px; font-weight: 800; line-height: 1.25; color: #F8FAFC; background: #0F172A;
+  padding: 2px 10px; border-radius: 999px; white-space: nowrap; max-width: 86vw; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: 0 0 0 2px #F8FAFC;
+}
+#lwFx .lw-pop.victory { top: 30%; }
+#lwFx .lw-pop.victory b { font-size: 30px; letter-spacing: 1px; background: #FDE047; color: #0F172A; box-shadow: 0 0 0 3px #F59E0B, 0 0 0 5.5px #0F172A, 0 6px 0 rgba(0, 0, 0, .28); }
+@keyframes lwPopUp {
+  0% { opacity: 0; transform: translate(-50%, -30%) scale(.6); }
+  12% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+  22% { transform: translate(-50%, -50%) scale(1); }
+  78% { opacity: 1; transform: translate(-50%, -56%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -84%) scale(.96); }
+}
+
+/* ================================================================ ④ 로비 · 결과 4종 영구 강화 보드 (원색 헤더 + 굵은 숫자 + 에메랄드 버튼) */
+.lw-board-wrap { position: relative; margin: 8px 0 4px; font-family: 'Jalnan', '여기어때 잘난체', sans-serif; }
+.lw-board-wrap.hub { grid-column: 1 / -1; }
+.lw-board {
+  background: #FCFAF7; border-radius: 16px; padding: 10px 9px 12px;
+  box-shadow: inset 0 0 0 2px #0F172A, 0 5px 14px rgba(16, 44, 40, .16);
+}
+.lw-board-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0 2px 8px; flex-wrap: wrap; }
+.lw-board-head > b {
+  font-size: 14px; font-weight: 900; color: #F8FAFC; background: #0F172A; letter-spacing: .4px;
+  padding: 3px 10px; border-radius: 999px; box-shadow: 0 2px 0 rgba(0, 0, 0, .25);
+}
+.lw-wallet { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.lw-wallet i {
+  display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-size: 12px; font-weight: 800; line-height: 1.2;
+  color: #0F172A; background: #F3EFE8; border-radius: 999px; padding: 2px 8px 2px 4px; white-space: nowrap;
+  box-shadow: inset 0 0 0 1.5px #0F172A26;
+}
+.lw-wallet img { width: 18px; height: 18px; object-fit: contain; display: block; }
+.lw-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 720px) { .lw-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.lw-card {
+  position: relative; display: flex; flex-direction: column; gap: 5px; padding: 0 0 9px; border-radius: 14px;
+  background: #FFFFFF; min-width: 0; overflow: hidden;
+  box-shadow: inset 0 0 0 2px #0F172A, 0 3px 0 rgba(15, 23, 42, .16);
+}
+.lw-card.can { box-shadow: inset 0 0 0 2px #0F172A, 0 0 0 2.5px var(--lwc, #1E5B52), 0 3px 0 rgba(15, 23, 42, .2); }
+.lw-card.max { opacity: .88; }
+.lw-card-hd {
+  display: flex; align-items: center; gap: 6px; padding: 7px 8px 6px; min-width: 0;
+  background: var(--lwc, #1E5B52); color: #F8FAFC;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .22), inset 0 2px 0 rgba(255, 255, 255, .22);
+}
+.lw-ic { flex: 0 0 28px; width: 28px; height: 28px; border-radius: 9px; display: flex; align-items: center; justify-content: center; background: rgba(15, 23, 42, .35); color: #F8FAFC; box-shadow: inset 0 0 0 1.5px rgba(248, 250, 252, .55); }
+.lw-ic svg { display: block; width: 18px; height: 18px; }
+.lw-card-hd b { font-size: 14px; font-weight: 900; line-height: 1.15; color: #F8FAFC; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lw-card-hd em { font-style: normal; font-size: 12px; font-weight: 800; line-height: 1.1; color: rgba(248, 250, 252, .82); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1 1 auto; min-width: 0; text-align: right; letter-spacing: .2px; }
+.lw-num { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; padding: 5px 9px 0; }
+.lw-lv { font-size: 20px; font-weight: 900; line-height: 1; color: var(--lwc, #1E5B52); letter-spacing: -.3px; white-space: nowrap; }
+.lw-dps { font-size: 14px; font-weight: 900; line-height: 1; color: #0F172A; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lw-pips { display: flex; gap: 2px; padding: 0 9px; }
+.lw-pips i { flex: 1 1 0; min-width: 6px; height: 5px; border-radius: 999px; background: #E2E8F0; }
+.lw-pips i.on { background: var(--lwc, #1E5B52); }
+.lw-eff { display: block; padding: 0 9px; font-size: 12px; font-weight: 800; color: #334155; line-height: 1.25; word-break: keep-all; min-height: 30px; }
+.lw-buy {
+  -webkit-appearance: none; appearance: none; width: calc(100% - 16px); margin: 0 8px; min-height: 40px; padding: 6px 8px; border: 0; border-radius: 12px;
+  font-family: 'Jalnan', '여기어때 잘난체', sans-serif; font-size: 13px; font-weight: 900; color: #F8FAFC; background: #334155;
+  box-shadow: 0 3px 0 #0F172A; cursor: pointer; touch-action: manipulation; white-space: nowrap;
+}
+.lw-buy.can { background: #10B981; color: #052E1F; box-shadow: 0 3px 0 #047857, 0 0 0 2px #6EE7B7; animation: lwBuyGlow .9s ease-in-out infinite alternate; }
+@keyframes lwBuyGlow { from { filter: brightness(1); } to { filter: brightness(1.12); } }
+.lw-buy:disabled { background: #CBD5E1; color: #475569; box-shadow: 0 3px 0 #94A3B8; cursor: default; animation: none; }
+.lw-buy:active:not(:disabled) { transform: translateY(2px); }
+.lw-buy-pop {
+  position: absolute; left: 50%; top: -6px; transform: translate(-50%, -100%); z-index: 5; pointer-events: none;
+  font-size: 14px; font-weight: 900; line-height: 1.2; color: #052E1F; background: #ECFDF5; border-radius: 999px; padding: 6px 13px;
+  box-shadow: 0 0 0 2.5px #10B981, 0 0 0 5px #0F172A, 0 5px 12px rgba(0, 0, 0, .25); white-space: nowrap; animation: lwBuyPop 1.7s ease-out both;
+}
+@keyframes lwBuyPop {
+  0% { opacity: 0; transform: translate(-50%, -70%) scale(.7); }
+  14% { opacity: 1; transform: translate(-50%, -100%) scale(1.06); }
+  22% { transform: translate(-50%, -100%) scale(1); }
+  82% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -130%); }
+}
+.lw-res-victory {
+  text-align: center; font-size: 19px; font-weight: 900; line-height: 1.3; color: #0F172A; background: #FDE047; border-radius: 12px;
+  padding: 4px 10px; margin-bottom: 6px; box-shadow: inset 0 0 0 2.5px #0F172A, 0 3px 0 rgba(15, 23, 42, .25); letter-spacing: 1px;
+}
+.lw-res-newbest {
+  text-align: center; font-size: 13px; font-weight: 900; line-height: 1.3; color: #0F172A; background: #F8FAFC; border-radius: 999px;
+  padding: 3px 10px; margin-bottom: 6px; box-shadow: inset 0 0 0 2.5px #0F172A;
+}
+.lw-res-pct { text-align: center; font-size: 12px; font-weight: 800; line-height: 1.3; color: #334155; margin-bottom: 6px; }
+
+/* ================================================================ ⑤ 가로모드(짧은 높이) 컴팩트 */
+@media (orientation: landscape) and (max-height: 560px) {
+  html body #arcadePlay #lwProg { right: 4px; height: 42%; width: 42px; gap: 2px; }
+  #lwProg .lw-prog-boss { width: 26px; height: 26px; flex-basis: 26px; border-radius: 8px; }
+  #lwProg .lw-prog-boss svg { width: 17px; height: 17px; }
+  #lwProg .lw-prog-start { width: 23px; height: 23px; flex-basis: 23px; border-radius: 7px; }
+  #lwProg .lw-prog-pet { width: 25px; height: 25px; margin-left: -12.5px; margin-bottom: -11px; }
+  #lwProg .lw-prog-pet img { width: 18px; height: 18px; }
+  #lwProg .lw-prog-pct { font-size: 12px; padding: 1px 6px; }
+  html body #arcadePlay #lwBossBar { left: auto; right: 8px; top: calc(var(--safe, 8px) + 46px); transform: none; width: min(54vw, 320px); }
+  #lwBossBar .lw-boss-bar { height: 15px; }
+  #lwBossBar .lw-boss-hp { font-size: 12px; }
+  #lwFx .lw-pop b { font-size: 15px; padding: 4px 10px; }
+  #lwFx .lw-pop.victory b { font-size: 22px; }
+  .lw-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .lw-buy { min-height: 36px; }
+  .lw-lv { font-size: 16px; }
+  .lw-dps { font-size: 12px; }
+  .lw-eff { min-height: 24px; }
+}

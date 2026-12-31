@@ -1,0 +1,842 @@
+/* 🎉 v152 병렬 10 — 전 게임 재미 요소: 연속 콤보 피버 팝 · 오늘의 미니 3미션 · 깜짝 보물상자 (window.FunLoop)
+   실행: node tests/v152-fun-loop.test.js    (Node + jsdom + vm · Chromium 0)
+   검증:
+     [0] 문법 · 신규 3파일 · 기존 파일 무접촉(SAVE_KEY/SAVE_VERSION 불변)
+     [1] API · 상수 — window.FunLoop · 콤보 5/10/20/30 (+10/+25/+50/+80) · 확률 20~35% · 라벨
+     [2] 콤보 마일스톤 — 5/10/20/30 지급 · 같은 체인 중복 지급 0 · 이중 공급(이벤트+직접) 디듀프 · 체인 리셋 · 점프(1→12) 시 5·10 동시 지급 · 잘못된 입력 0예외 · cpl:combo 이벤트
+     [3] 오늘의 3미션 — 날짜별 자동 회전(18조합) · D.game.funLoop.date 일일 자동 리셋 · 진행·상한 · 완료/수령·중복 수령 0 · SfxJuice.upgrade() 0예외 가드 · claimNext
+     [4] 깜짝 보물상자 — 확률 20~35%(minigame 25 · boss 35 · visit 30 · wild 20) · 코인/간식/티켓 보상 범위 · 통계 분포(12만 회) · 별칭/잘못된 입력/rng 예외 0
+     [5] 런타임 훅 — D.arcadeResult(승리)·D.dungeonBossReward·D.placeFurniture(place)·W.cafeServeVisitor·W.cafeInteract·D.vipServe·W.wildState 폴링 · 중복 래핑 0 · 원본 반환 보존
+     [6] 저장 호환 — D.defaultGame 래핑으로 funLoop 기본값 · petland-data D.load 복사 라인 모사 시 funLoop 복원 · D.game 최상위 키 추가는 funLoop 1개뿐
+     [7] CSS — 불투명 웜크림/딥틸/골드 1톤 · 반투명 0 · backdrop-filter 0 · 평면 라인원(border-radius:50%) 0 · 인라인 SVG 0 · 치비 PNG 존재 · 칩 스펙(5/10 · line-height 1.25) · 모달 숨김 규칙
+     [8] 기하 0px² — 세로 5뷰포트(우측 칩 ↔ 상단 HUD ≤208 · 좌측 펼침 카드 · 액션/던전 배지) · 가로 4뷰포트(좌측 앵커) · 팝 ↔ 칩 8px 이격 · 카드 화면 안
+     [9] DOM(jsdom) — CSS 자동 주입 1회 · #hud 안 #flMini/#flPop/#flCard · "미션 0/3" → 카드 열림/닫힘 · 완료 시 받기! 황금 칩 → 탭 수령+팝+upgrade · 모달 중 팝 큐 · placeUI 실측/가로 전환/숨김
+*/
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const { execFileSync } = require('child_process');
+process.env.NODE_PATH = process.env.CPL_TEST_NODE_MODULES || '/workspace/.tools/test/node_modules';
+require('module').Module._initPaths();
+const { JSDOM } = require('jsdom');
+const ROOT = path.resolve(__dirname, '..');
+const P = (r) => path.join(ROOT, r);
+const read = (r) => fs.readFileSync(P(r), 'utf8');
+
+let PASS = 0, FAIL = 0; const FAILS = [];
+function ok(name, cond, detail) {
+  if (cond) { PASS++; console.log('  PASS', name, detail === undefined ? '' : (typeof detail === 'string' ? detail : JSON.stringify(detail))); }
+  else { FAIL++; FAILS.push(name + (detail === undefined ? '' : ' ' + JSON.stringify(detail))); console.log('  FAIL', name, detail === undefined ? '' : JSON.stringify(detail)); }
+}
+function section(t) { console.log('\n' + t); }
+const near = (a, b, eps) => Math.abs(a - b) <= (eps == null ? 1e-6 : eps);
+
+const MOD_PATH = 'js/petland-v152-fun-loop.js';
+const CSS_PATH = 'style-v152-fun-loop.css';
+const TEST_PATH = 'tests/v152-fun-loop.test.js';
+const MOD = read(MOD_PATH);
+const CSS = read(CSS_PATH);
+const CORE = read('js/petland-v96-core.js');
+
+/* ================================================================ [0] 문법 · 파일 · 불변 */
+section('[0] 문법 · 신규 3파일 · 기존 파일 무접촉');
+{
+  let syn = true, err = '';
+  for (const f of [MOD_PATH, TEST_PATH]) {
+    try { execFileSync(process.execPath, ['--check', P(f)], { stdio: 'pipe' }); }
+    catch (e) { syn = false; err = f + ': ' + String(e.stderr || e).slice(0, 200); }
+  }
+  ok('node --check — 모듈 · 테스트 2파일 통과', syn, err);
+  ok('신규 독립 3파일 존재 — js · style · tests', fs.existsSync(P(MOD_PATH)) && fs.existsSync(P(CSS_PATH)) && fs.existsSync(P(TEST_PATH)));
+  ok('모듈 크기 — js ' + MOD.split('\n').length + '줄(' + MOD.length + '자) · css ' + CSS.split('\n').length + '줄(' + CSS.length + '자)', MOD.length > 20000 && CSS.length > 6000);
+  ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE));
+  ok('모듈은 SAVE_KEY/SAVE_VERSION/localStorage 를 직접 다루지 않음 (D.game.funLoop 하위 키만)', !/D\.SAVE_KEY\s*=/.test(MOD) && !/D\.SAVE_VERSION\s*=/.test(MOD) && !/localStorage/.test(MOD) && !/cube-pet-land/.test(MOD));
+  ok('통합 주입 — index.html 에 js/petland-v152-fun-loop.js?v=152 1줄 (myhome-visit 뒤 · landscape 앞)', (() => { const h = read('index.html'); const a = h.indexOf('js/petland-v152-myhome-visit.js'); const b = h.indexOf('js/petland-v152-fun-loop.js?v=152'); const c = h.indexOf('js/petland-v152-landscape.js'); return a > 0 && b > a && c > b && (h.match(/petland-v152-fun-loop\.js/g) || []).length === 1; })());
+  ok('공개 별칭 — window.FunLoop · CPL.FunLoop · CPL.V152FunLoop', /D\.FunLoop = API;/.test(MOD) && /D\.V152FunLoop = API;/.test(MOD) && /root\.FunLoop = API;/.test(MOD));
+}
+
+/* ================================================================ 공용: 순수 vm 샌드박스 */
+function pureEnv(opts) {
+  opts = opts || {};
+  const clock = { now: opts.now != null ? opts.now : new Date(2026, 10, 3, 12, 0, 0).getTime() };
+  const game = opts.noGame ? null : (opts.game || { coins: 100, snacks: 2, arcade: { tickets: 0 } });
+  const state = { saved: 0, saveThrow: false, refresh: 0, sfx: [], sfxThrow: false, broadcast: 0 };
+  const listeners = {};
+  const sandbox = { console, Math, JSON, Date, Number, String, Object, Array, RegExp, isFinite, isNaN, parseInt, parseFloat };
+  sandbox.window = sandbox;
+  const D = opts.D || {};
+  if (opts.noGame) D.game = null; else D.game = game;
+  if (typeof D.save !== 'function') D.save = function () { if (state.saveThrow) throw new Error('save-fail'); state.saved++; return true; };
+  if (!D.UI) D.UI = { refreshHud() { state.refresh++; } };
+  sandbox.CPL = D;
+  if (opts.events) {
+    sandbox.addEventListener = function (t, f) { (listeners[t] = listeners[t] || []).push(f); };
+    sandbox.removeEventListener = function () {};
+    sandbox.dispatchEvent = function (ev) { (listeners[ev.type] || []).forEach((f) => { try { f(ev); } catch (e) {} }); return true; };
+  }
+  if (opts.sfx) {
+    sandbox.SfxJuice = { upgrade() { if (state.sfxThrow) { state.sfxThrow = false; throw new Error('sfx'); } state.sfx.push('upgrade'); } };
+  }
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(MOD, ctx, { filename: 'petland-v152-fun-loop.js' });
+  const FL = sandbox.FunLoop;
+  FL._setClock(function () { return clock.now; });
+  if (opts.events) FL.bindEvents();
+  if (opts.hook) FL.hookDataApi();
+  const emit = function (type, detail) { if (sandbox.dispatchEvent) sandbox.dispatchEvent({ type: type, detail: detail }); };
+  return { sandbox, D, FL, game, state, clock, listeners, emit, ctx };
+}
+const localTs = (y, m, d, hh) => new Date(y, m - 1, d, hh == null ? 12 : hh, 0, 0).getTime();
+const D1103 = localTs(2026, 11, 3);   /* clear3, furnish1, boss1 */
+const D1106 = localTs(2026, 11, 6);   /* clear3, serve2, heart1 */
+const D1111 = localTs(2026, 11, 11);  /* combo10, furnish1, pet2 */
+const D1231 = localTs(2026, 12, 31);  /* wild3, serve2, heart1 */
+
+/* ================================================================ [1] API · 상수 */
+section('[1] API · 상수 — window.FunLoop · 콤보 마일스톤 · 확률');
+{
+  const env = pureEnv({ events: true, sfx: true });
+  const FL = env.FL;
+  ok('window.FunLoop === CPL.FunLoop === CPL.V152FunLoop · version 152 · name FunLoop', !!FL && FL === env.sandbox.FunLoop && env.D.FunLoop === FL && env.D.V152FunLoop === FL && FL.version === 152 && FL.name === 'FunLoop');
+  ok('STYLE_ID · CSS_HREF', FL.STYLE_ID === 'v152-fun-loop-css' && FL.CSS_HREF === 'style-v152-fun-loop.css?v=152');
+  const need = ['recordCombo', 'notify', 'claimMission', 'claimNext', 'rollSurpriseBox', 'pollWild', 'missionsFor', 'ensureState', 'missionViews', 'state', 'chipRect', 'popRect', 'cardRect', 'overlapArea', 'resolveTop', 'installCss', 'tick', 'boot', 'openCard', 'closeCard'];
+  ok('필수 API ' + need.length + '종 전부 함수', need.every((k) => typeof FL[k] === 'function'), need.filter((k) => typeof FL[k] !== 'function'));
+  const M = FL.COMBO_MILESTONES;
+  ok('콤보 마일스톤 5 / 10 / 20 / 30 · +10 / +25 / +50 / +80 코인', M.length === 4 && M.map((m) => m.at).join(',') === '5,10,20,30' && M.map((m) => m.coins).join(',') === '10,25,50,80');
+  ok('콤보 라벨 — "5콤보! +10코인" · "10콤보 FEVER! +25코인" · "20콤보 FEVER! +50코인" · "30콤보 FEVER! +80코인"',
+    M[0].label === '5콤보! +10코인' && M[1].label === '10콤보 FEVER! +25코인' && M[2].label === '20콤보 FEVER! +50코인' && M[3].label === '30콤보 FEVER! +80코인' && M[1].fever === true && M[0].fever === false);
+  const CH = FL.SURPRISE_CHANCE;
+  ok('깜짝 상자 확률 — minigame .25 · boss .35 · visit .30 · wild .20 · default .20 (전부 20~35%)',
+    CH.minigame === 0.25 && CH.boss === 0.35 && CH.visit === 0.30 && CH.wild === 0.20 && CH['default'] === 0.20 && Object.keys(CH).every((k) => CH[k] >= 0.20 && CH[k] <= 0.35));
+  ok('보상 상수 — 코인 30~80 · 간식 1~3 · 티켓 1 · 코인 50% / 간식 ~85% / 티켓 나머지', FL.REWARD.coinMin === 30 && FL.REWARD.coinMax === 80 && FL.REWARD.snackMin === 1 && FL.REWARD.snackMax === 3 && FL.REWARD.ticketMin === 1 && FL.REWARD.coinCut === 0.5 && FL.REWARD.snackCut === 0.85);
+  ok('dateStr/ dayNumber — 2026-11-03 · 연속 날짜 +1', FL.dateStr(localTs(2026, 11, 3)) === '2026-11-03' && FL.dateStr(localTs(2026, 12, 31)) === '2026-12-31' && FL.dayNumber('2026-11-04') - FL.dayNumber('2026-11-03') === 1 && FL.dayNumber('bad') === 0);
+  ok('오늘의 미션 3개 — play/cafe/social 각 1개 · id 유일 · 보상 라벨', (() => {
+    const v = FL.missionsFor('2026-11-03');
+    return v.length === 3 && v.map((m) => m.kind).join(',') === 'play,cafe,social' && new Set(v.map((m) => m.id)).size === 3 && v.every((m) => m.goal >= 1 && m.reward.coins > 0 && m.reward.snacks >= 1 && /코인 \+/.test(m.rewardLabel) && /간식 \+/.test(m.rewardLabel));
+  })());
+}
+
+/* ================================================================ [2] 콤보 마일스톤 */
+section('[2] 콤보 마일스톤 — 지급 · 중복 지급 방어 · 체인 리셋 · cpl:combo 이벤트');
+{
+  const env = pureEnv({ events: true, sfx: true, now: D1103 });
+  const FL = env.FL, g = env.game;
+  const t0 = env.clock.now;
+  let r;
+  for (let n = 1; n <= 4; n++) r = FL.recordCombo(n);
+  ok('1~4콤보 — 지급 0 · 코인 100 유지', r.granted.length === 0 && r.milestone === null && g.coins === 100 && FL.stats.comboGrants === 0);
+  r = FL.recordCombo(5);
+  ok('5콤보 — +10코인 · 라벨 "5콤보! +10코인" · granted [5]', r.granted.join(',') === '5' && r.coins === 10 && r.label === '5콤보! +10코인' && g.coins === 110, r.label);
+  ok('5콤보 지급 시 D.save · SfxJuice.upgrade() · 팝 상태', env.state.saved >= 1 && env.state.sfx.length === 1 && FL.state().pop.text === '5콤보! +10코인' && FL.state().pop.on === true && FL.state().bestCombo === 5);
+  r = FL.recordCombo(5);
+  ok('같은 체인 5콤보 중복 호출 — 재지급 0 (코인 110 유지)', r.granted.length === 0 && r.coins === 0 && g.coins === 110);
+  for (let n = 6; n <= 9; n++) r = FL.recordCombo(n);
+  ok('6~9콤보 — 지급 0', r.granted.length === 0 && g.coins === 110);
+  r = FL.recordCombo(10);
+  ok('10콤보 FEVER! — +25코인 · granted [10]만(5 재지급 0) · 코인 135', r.granted.join(',') === '10' && r.coins === 25 && r.label === '10콤보 FEVER! +25코인' && g.coins === 135);
+  r = FL.recordCombo(20);
+  ok('20콤보 FEVER! — +50코인 (185)', r.granted.join(',') === '20' && r.coins === 50 && r.label === '20콤보 FEVER! +50코인' && g.coins === 185);
+  r = FL.recordCombo(30);
+  ok('30콤보 FEVER! — +80코인 (265)', r.granted.join(',') === '30' && r.coins === 80 && r.label === '30콤보 FEVER! +80코인' && g.coins === 265);
+  r = FL.recordCombo(31); const r45 = FL.recordCombo(45);
+  ok('31 · 45콤보 — 추가 지급 0 (최고 마일스톤 30)', r.granted.length === 0 && r45.granted.length === 0 && g.coins === 265);
+  ok('state().combo.granted — 같은 체인 5,10,20,30', ['5', '10', '20', '30'].every((k) => FL.state().combo.granted.indexOf(k) >= 0));
+  /* 체인 리셋(0) 후 디듀프(1.5초) 안에는 재지급 0 */
+  FL.recordCombo(0);
+  env.clock.now = t0 + 200;
+  for (let n = 1; n <= 5; n++) r = FL.recordCombo(n);
+  ok('리셋 직후 200ms 새 체인 5콤보 — 디듀프(1.5초) 로 재지급 0 · skippedDedupe ≥ 1', r.granted.length === 0 && r.skippedDedupe >= 1 && g.coins === 265, { skipped: r.skippedDedupe });
+  /* 디듀프 창 지난 새 체인 → 다시 지급 */
+  env.clock.now = t0 + 2000;
+  FL.recordCombo(1);
+  for (let n = 2; n <= 5; n++) r = FL.recordCombo(n);
+  ok('2초 뒤 새 체인 5콤보 — 다시 +10 지급 (275)', r.granted.join(',') === '5' && r.coins === 10 && g.coins === 275);
+  /* 2.6초 무입력 타임아웃 → 새 체인 */
+  FL.recordCombo(0);
+  env.clock.now = t0 + 2000 + 3000;
+  r = FL.recordCombo(5);
+  ok('2.6초 무입력 타임아웃 후 5콤보 — 새 체인으로 +10 지급 (285)', r.newRun === true && r.coins === 10 && g.coins === 285);
+  /* 점프 1 → 12 : 5 · 10 동시 지급 */
+  const e2 = pureEnv({ events: true, sfx: true, now: D1103 });
+  e2.FL.recordCombo(1);
+  r = e2.FL.recordCombo(12);
+  ok('1 → 12 점프 — 5·10 동시 지급 (+35, 라벨 10콤보 FEVER!)', r.granted.join(',') === '5,10' && r.coins === 35 && r.label === '10콤보 FEVER! +25코인' && e2.game.coins === 135);
+  /* 잘못된 입력 0예외 */
+  const e3 = pureEnv({ events: true, sfx: true, now: D1103 });
+  let bad = true, badRes = [];
+  for (const v of ['abc', NaN, null, undefined, {}, [], Infinity, -3, '  ']) {
+    try { const x = e3.FL.recordCombo(v); badRes.push(x); } catch (e) { bad = false; }
+  }
+  ok('잘못된 입력 9종 — 예외 0 · 코인 무변경 (ok:false 또는 reset)', bad && e3.game.coins === 100 && badRes[0].ok === false && badRes[1].ok === false && badRes[2].ok === false && badRes[8].ok === false);
+  ok('음수(-3) — 리셋 처리(ok:true · reset:true · n 0)', badRes[7].ok === true && badRes[7].reset === true && badRes[7].n === 0);
+  r = e3.FL.recordCombo('5');
+  ok('숫자 문자열 "5" — 정상 지급', r.ok === true && r.granted.join(',') === '5' && e3.game.coins === 110);
+  /* SfxJuice 예외 가드 */
+  const e4 = pureEnv({ sfx: true, now: D1103 });
+  e4.state.sfxThrow = true;
+  r = e4.FL.recordCombo(5);
+  ok('SfxJuice.upgrade() 가 던져도 지급 성공 · 예외 0', r.ok && r.granted.join(',') === '5' && e4.game.coins === 110 && e4.FL.stats.errors >= 1);
+  /* SfxJuice 없음 */
+  const e5 = pureEnv({ now: D1103 });
+  r = e5.FL.recordCombo(5);
+  ok('SfxJuice 없음 — 무해 no-op · 지급 성공', r.ok && e5.game.coins === 110);
+  /* 게임 없음 */
+  const e6 = pureEnv({ noGame: true, now: D1103 });
+  let noGameOk = true; try { r = e6.FL.recordCombo(5); } catch (e) { noGameOk = false; }
+  ok('D.game 없음 — 예외 0 · 결과 ok(지급만 0)', noGameOk && r.ok === true && r.coins === 0);
+  /* cpl:combo 이벤트 */
+  const e7 = pureEnv({ events: true, sfx: true, now: D1103 });
+  e7.emit('cpl:combo', { combo: 5 });
+  ok('cpl:combo {combo:5} — +10코인', e7.game.coins === 110);
+  e7.emit('cpl:combo', { combo: 5 });
+  ok('cpl:combo 같은 5 중복 — 재지급 0', e7.game.coins === 110);
+  e7.emit('cpl:combo', 10);
+  ok('cpl:combo 숫자 10 — +25코인 (135)', e7.game.coins === 135);
+  e7.emit('cpl:combo', { n: 20 });
+  ok('cpl:combo {n:20} — +50코인 (185)', e7.game.coins === 185);
+  e7.emit('cpl:combo', { count: 30 });
+  ok('cpl:combo {count:30} — +80코인 (265)', e7.game.coins === 265);
+  e7.emit('cpl:combo', { _src: 'sfxjuice', n: 4 });
+  ok('cpl:combo {_src:sfxjuice, n:4} — 감지(중복/오류 0)', e7.game.coins === 265);
+  e7.emit('cpl:combo', null); e7.emit('cpl:combo', { foo: 1 }); e7.emit('cpl:combo', '물음표');
+  ok('cpl:combo 이상한 detail — 예외 0 · 코인 유지', e7.game.coins === 265 && e7.FL.stats.errors === 0);
+  /* 이벤트+직접 호출 이중 공급 — 디듀프 */
+  const e8 = pureEnv({ events: true, sfx: true, now: D1103 });
+  for (let n = 1; n <= 5; n++) e8.emit('cpl:combo', { combo: n });
+  const afterEvt = e8.game.coins;
+  for (let n = 1; n <= 5; n++) e8.FL.recordCombo(n);
+  ok('이벤트 1..5 → 직접 1..5 이중 공급 — 5콤보 1회만 지급 (200ms 내 디듀프)', afterEvt === 110 && e8.game.coins === 110, { afterEvt, coins: e8.game.coins });
+  /* 팝 자동 소멸 */
+  const e9 = pureEnv({ now: D1103 });
+  e9.FL.recordCombo(5);
+  const p1 = e9.FL.state().pop;
+  e9.FL.tick(e9.clock.now + e9.FL.POP_MS + 50);
+  const p2 = e9.FL.state().pop;
+  ok('리워드 팝 — 표시 후 POP_MS 지나면 tick 에서 소멸', p1.on === true && p1.text === '5콤보! +10코인' && p2.on === false, { p1: p1.text, p2: p2.on });
+}
+
+/* ================================================================ [3] 오늘의 3미션 */
+section('[3] 오늘의 3미션 — 자동 회전 · 일일 리셋 · 진행/수령 · upgrade 0예외');
+{
+  /* 자동 회전 — 40일 */
+  const e0 = pureEnv({ now: D1103 });
+  const FL0 = e0.FL;
+  const sets = new Set(), uses = {}; let dayOk = true, idsOk = true;
+  for (let i = 0; i < 40; i++) {
+    const d = new Date(2026, 10, 1 + i, 12);
+    const ds = FL0.dateStr(d.getTime());
+    const v = FL0.missionsFor(ds);
+    const ids = v.map((m) => m.id);
+    if (v.length !== 3) dayOk = false;
+    if (new Set(ids).size !== 3) idsOk = false;
+    v.forEach((m) => { uses[m.id] = (uses[m.id] || 0) + 1; });
+    sets.add(ids.join(','));
+    if (FL0.missionsFor(ds).map((m) => m.id).join(',') !== ids.join(',')) dayOk = false;
+  }
+  ok('40일 연속 — 매일 3개 · id 중복 0 · 결정론적', dayOk && idsOk);
+  ok('자동 회전 — 40일에 ' + sets.size + '가지 조합(18조합 주기) · 풀 8종 전부 등장', sets.size >= 16 && Object.keys(uses).length === 8, { sets: sets.size, uses });
+  ok('미션 풀 8종 — clear3/wild3/combo10 · furnish1/serve2 · heart1/pet2/boss1', ['clear3', 'wild3', 'combo10', 'furnish1', 'serve2', 'heart1', 'pet2', 'boss1'].every((k) => uses[k] > 0));
+  ok('기준 날짜 확인 — 11-03 clear3,furnish1,boss1 · 11-11 combo10,furnish1,pet2 · 12-31 wild3,serve2,heart1',
+    FL0.missionsFor('2026-11-03').map((m) => m.id).join(',') === 'clear3,furnish1,boss1' && FL0.missionsFor('2026-11-11').map((m) => m.id).join(',') === 'combo10,furnish1,pet2' && FL0.missionsFor('2026-12-31').map((m) => m.id).join(',') === 'wild3,serve2,heart1');
+
+  /* 기본 상태 생성 · 저장 */
+  const env = pureEnv({ now: D1231, sfx: true });
+  const FL = env.FL, g = env.game;
+  FL.ensureState();
+  ok('D.game.funLoop 생성 — date · missions 3개(0/3, 미수령) · save 호출', !!g.funLoop && g.funLoop.date === '2026-12-31' && g.funLoop.missions.length === 3 && g.funLoop.missions.every((m) => m.progress === 0 && m.claimed === false) && env.state.saved >= 1 && env.state.refresh >= 0);
+  ok('state() — total 3 · claimed 0 · claimable 0 · 미션 뷰 3', (() => { const s = FL.state(); return s.total === 3 && s.claimedCount === 0 && s.claimableCount === 0 && s.missions.length === 3 && s.missions.every((m) => m.done === false); })());
+
+  /* 진행 — 오늘 미션이 아닌 type 은 무변화 */
+  let r = FL.notify('furnish', 1);
+  ok('오늘 미션에 없는 type(furnish) — changed 0 · progress 무변화', r.ok === true && r.changed.length === 0 && FL.state().missions.every((m) => m.progress === 0));
+  r = FL.notify('wildKill', 1);
+  ok('wildKill 1 — wild3 1/3 (newlyDone false)', r.changed.length === 1 && r.changed[0].id === 'wild3' && r.changed[0].to === 1 && r.newlyDone === false);
+  FL.notify('wildKill', 1);
+  ok('wildKill 2 — wild3 2/3 미완료 · claimable 0', FL.state().missions[0].progress === 2 && FL.state().claimableCount === 0);
+  r = FL.notify('wildKill', 1);
+  ok('wildKill 3 — wild3 완료(3/3) · newlyDone true · claimable 1', r.newlyDone === true && FL.state().missions[0].done === true && FL.state().claimableCount === 1);
+  r = FL.notify('wildKill', 5);
+  ok('완료 후 추가 wildKill — 상한 3 유지 · newlyDone false', r.changed.length === 0 && FL.state().missions[0].progress === 3);
+  ok('미션 완료 팝 — "미션 완료! 받기!"', FL.state().pop.text === '미션 완료! 받기!' && FL.state().pop.on === true);
+
+  /* 미완료 수령 차단 */
+  let c0 = g.coins;
+  r = FL.claimMission('serve2');
+  ok('미완료 미션 수령 — ok:false · reason notDone · 코인 무변경', r.ok === false && r.reason === 'notDone' && g.coins === c0);
+  r = FL.claimMission('없는미션');
+  ok('없는 미션 수령 — ok:false · reason no', r.ok === false && r.reason === 'no');
+  r = FL.claimNext();
+  ok('claimNext — 첫 완료 미션(wild3) 수령 · +60코인 +1간식', r.ok === true && r.id === 'wild3' && g.coins === c0 + 60 && g.snacks === 3, r);
+  const sfxAfterClaim = env.state.sfx.length;
+  ok('수령 — SfxJuice.upgrade() 호출 · refreshHud 호출 · save · 팝 "받기! 코인 +60 · 간식 +1"',
+    sfxAfterClaim >= 1 && env.state.refresh >= 1 && r.label === '받기! 코인 +60 · 간식 +1' && FL.state().pop.text === '받기! 코인 +60 · 간식 +1' && g.funLoop.claimedTotal === 1);
+  c0 = g.coins;
+  r = FL.claimMission('wild3');
+  ok('이미 수령한 미션 재수령 — ok:false · reason claimed · 코인 무변경(중복 수령 방어)', r.ok === false && r.reason === 'claimed' && g.coins === c0);
+  r = FL.notify('wildKill', 3);
+  ok('수령한 미션에 진행 알림 — 무변화', r.changed.length === 0 && g.coins === c0);
+  /* 나머지 2개 완료 → 3/3 */
+  FL.notify('cafeServe', 1); FL.notify('cafeServe', 1);
+  FL.notify('heart', 1);
+  ok('serve2(2) · heart1(1) 완료 → claimable 2 · done 3', FL.state().claimedCount === 1 && FL.state().doneCount === 3 && FL.state().claimableCount === 2);
+  r = FL.claimNext();
+  ok('claimNext 2번째 — serve2 (+65코인 +2간식)', r.ok === true && r.id === 'serve2' && r.reward.coins === 65 && r.reward.snacks === 2);
+  r = FL.claimNext();
+  ok('claimNext 3번째 — heart1 (+45코인 +1간식)', r.ok === true && r.id === 'heart1' && r.reward.coins === 45 && r.reward.snacks === 1);
+  r = FL.claimNext();
+  ok('claimNext — 더 받을 것 없음 ok:false · none', r.ok === false && r.reason === 'none');
+  ok('3미션 전부 수령 — claimed 3/3 · claimable 0 · claimedTotal 3 · stats.missionClaims 3', FL.state().claimedCount === 3 && FL.state().claimableCount === 0 && g.funLoop.claimedTotal === 3 && FL.stats.missionClaims === 3);
+  /* 노브 별칭 */
+  env.clock.now = D1111; const beforeAlias = { coins: 0, snacks: 0 };
+  /* 날짜 변경 → 일일 자동 리셋 확인 */
+  const pre = JSON.parse(JSON.stringify(g.funLoop));
+  FL.tick(env.clock.now);
+  const post = FL.state();
+  ok('날짜 변경(12-31 → 11-11) — 자동 리셋: date 새 날짜 · progress 0 · claimed false · resets 증가', pre.date === '2026-12-31' && post.date === '2026-11-11' && post.missions.every((m) => m.progress === 0 && m.claimed === false) && FL.stats.resets >= 2);
+  ok('리셋 후 미션 구성 — combo10,furnish1,pet2', post.missions.map((m) => m.id).join(',') === 'combo10,furnish1,pet2');
+  /* 새 날에도 다시 수령 가능 */
+  FL.recordCombo(10);
+  const afterCombo = FL.state().missions.find((m) => m.id === 'combo10');
+  ok('10콤보 달성 → combo10 미션 진행 1/1 완료', afterCombo.progress === 1 && afterCombo.done === true);
+  const coinsB = g.coins;
+  r = FL.claimMission('combo10');
+  ok('새 날 combo10 수령 — +60코인 +1간식 (전날 수령 기록과 무관)', r.ok === true && g.coins === coinsB + 60 && g.snacks >= 1);
+  /* 별칭 — boss1 이 있는 날 */
+  env.clock.now = D1103; FL.tick(env.clock.now);   /* clear3, furnish1, boss1 */
+  FL.notify('boss', 1);   /* bossKill 별칭 */
+  ok('notify 별칭 — boss → bossKill (boss1 완료)', FL.state().missions.find((m) => m.id === 'boss1').done === true);
+  FL.notify('furn', 1);
+  ok('notify 별칭 — furn → furnish (furnish1 완료)', FL.state().missions.find((m) => m.id === 'furnish1').done === true);
+  FL.notify('arcade', 1); FL.notify('minigameClear', 2);
+  ok('notify 별칭 — arcade → minigameClear · 누적 3/3 (clear3 완료)', FL.state().missions.find((m) => m.id === 'clear3').progress === 3 && FL.state().missions.find((m) => m.id === 'clear3').done === true);
+  /* SfxJuice 예외·부재 가드 */
+  const e2 = pureEnv({ sfx: true, now: D1103 });
+  e2.FL.notify('furnish', 1);
+  e2.state.sfxThrow = true;
+  r = e2.FL.claimMission('furnish1');
+  ok('SfxJuice.upgrade() 가 던져도 수령 성공 · 보상 적용 · 예외 0', r.ok === true && e2.game.coins === 150 && e2.game.snacks === 3);
+  const e3 = pureEnv({ now: D1103 });
+  e3.FL.notify('furnish', 1);
+  r = e3.FL.claimMission('furnish1');
+  ok('SfxJuice 없음 — 수령 성공(no-op)', r.ok === true && e3.game.coins === 150);
+  /* D.save 가 던져도 수령 성공 */
+  const e4 = pureEnv({ now: D1103 });
+  e4.FL.notify('furnish', 1);
+  e4.state.saveThrow = true;
+  r = e4.FL.claimMission('furnish1');
+  ok('D.save 가 던져도 수령 성공 · 예외 0', r.ok === true && e4.game.coins === 150);
+  /* 세이브 키 — funLoop 하위 키만 */
+  const e5 = pureEnv({ now: D1103 });
+  const baseKeys = Object.keys(e5.game).sort().join(',');
+  e5.FL.notify('furnish', 1); e5.FL.claimMission('furnish1'); e5.FL.recordCombo(5); e5.FL.rollSurpriseBox('minigame', { rng: () => 0.01 });
+  ok('D.game 최상위 키 — funLoop 하나만 추가(기존 스키마 불변)', Object.keys(e5.game).sort().join(',') === (baseKeys + ',funLoop').split(',').sort().join(',') && typeof e5.game.funLoop === 'object');
+  ok('저장 데이터에 funLoop 기록 — date · missions · claimedTotal · coinsTotal · boxes', (() => { const s = e5.game.funLoop; return s.date === '2026-11-03' && s.missions.length === 3 && s.claimedTotal === 1 && s.coinsTotal >= 60 && s.boxes >= 1; })());
+}
+
+/* ================================================================ [4] 깜짝 보물상자 */
+section('[4] 깜짝 보물상자 — 확률 20~35% · 코인/간식/티켓 보상 · 0예외');
+{
+  const seqRng = (arr) => { let i = 0; return () => (i < arr.length ? arr[i++] : 0.999); };
+  const env = pureEnv({ now: D1231, sfx: true });
+  const FL = env.FL, g = env.game;
+  let r = FL.rollSurpriseBox('minigame', { rng: () => 0.9 });
+  ok('minigame roll 0.9 ≥ 0.25 — 미당첨 · 코인 무변경', r.hit === false && r.chance === 0.25 && r.reward === null && g.coins === 100);
+  r = FL.rollSurpriseBox('minigame', { rng: () => 0.25 });
+  ok('minigame 경계 roll 0.25 — 미당첨(roll < chance)', r.hit === false);
+  r = FL.rollSurpriseBox('minigame', { rng: () => 0.2499 });
+  ok('minigame 경계 roll 0.2499 — 당첨', r.hit === true && r.applied === true);
+  /* 코인 보상 최소/최대 */
+  const e2 = pureEnv({ now: D1231 });
+  r = e2.FL.rollSurpriseBox('boss', { rng: seqRng([0.0, 0.0, 0.0]) });
+  ok('boss roll 0 — 코인 최소 30 · coins 100→130 · boxes 1 · 팝 "깜짝 보물상자! 코인 +30"', r.hit && r.source === 'boss' && r.chance === 0.35 && r.reward.kind === 'coin' && r.reward.amount === 30 && e2.game.coins === 130 && e2.game.funLoop.boxes === 1 && r.label === '깜짝 보물상자! 코인 +30' && e2.FL.state().pop.text === '깜짝 보물상자! 코인 +30');
+  r = e2.FL.rollSurpriseBox('boss', { rng: seqRng([0.0, 0.499, 0.999]) });
+  ok('boss 코인 최대 80 (coins 130→210)', r.hit && r.reward.kind === 'coin' && r.reward.amount === 80 && e2.game.coins === 210);
+  r = e2.FL.rollSurpriseBox('visit', { rng: seqRng([0.0, 0.5, 0.0]) });
+  ok('visit roll 0.5 — 간식 최소 1 (snacks 2→3) · chance 0.30', r.hit && r.source === 'visit' && r.chance === 0.30 && r.reward.kind === 'snack' && r.reward.amount === 1 && e2.game.snacks === 3);
+  r = e2.FL.rollSurpriseBox('visit', { rng: seqRng([0.0, 0.849, 0.999]) });
+  ok('visit roll 0.849 — 간식 최대 3 (snacks 3→6)', r.reward.kind === 'snack' && r.reward.amount === 3 && e2.game.snacks === 6);
+  r = e2.FL.rollSurpriseBox('wild', { rng: seqRng([0.0, 0.85, 0.0]) });
+  ok('wild roll 0.85 — 티켓 +1 · arcade.tickets 0→1 · chance 0.20', r.hit && r.source === 'wild' && r.chance === 0.20 && r.reward.kind === 'ticket' && r.reward.amount === 1 && e2.game.arcade.tickets === 1 && r.reward.label === '티켓 +1');
+  /* arcade 객체 없음 */
+  const e3 = pureEnv({ game: { coins: 10, snacks: 0 }, now: D1231 });
+  r = e3.FL.rollSurpriseBox('wild', { rng: seqRng([0.0, 0.99]) });
+  ok('arcade 객체 없음 — 티켓 보상 시 arcade.tickets 1 생성', r.hit && r.reward.kind === 'ticket' && e3.game.arcade && e3.game.arcade.tickets === 1);
+  /* 별칭 · 잘못된 입력 */
+  const e4 = pureEnv({ now: D1231 });
+  ok('source 별칭 — arcade→minigame · dungeon→boss · house→visit · mob→wild', e4.FL.rollSurpriseBox('arcade', { rng: () => 0.99 }).source === 'minigame' && e4.FL.rollSurpriseBox('dungeon', { rng: () => 0.99 }).source === 'boss' && e4.FL.rollSurpriseBox('house', { rng: () => 0.99 }).source === 'visit' && e4.FL.rollSurpriseBox('mob', { rng: () => 0.99 }).source === 'wild');
+  let badOk = true, bads = [];
+  for (const s of [null, undefined, '', 'nonsense', 123, {}]) {
+    try { bads.push(e4.FL.rollSurpriseBox(s, { rng: () => 0.99 })); } catch (e) { badOk = false; }
+  }
+  ok('잘못된 source 6종 — 예외 0 · default 확률 0.20 · 20~35% 범위', badOk && bads.every((b) => b.source === 'default' && b.chance === 0.20 && b.hit === false));
+  const e5 = pureEnv({ now: D1231 });
+  let rngThrow = true, rr;
+  try { rr = e5.FL.rollSurpriseBox('boss', { rng: () => { throw new Error('rng'); } }); } catch (e) { rngThrow = false; }
+  ok('rng 가 던져도 예외 0 — error 결과 반환', rngThrow && rr && rr.hit === false && rr.error === true);
+  const e6 = pureEnv({ noGame: true, now: D1231 });
+  r = e6.FL.rollSurpriseBox('boss', { rng: seqRng([0.0, 0.0, 0.0]) });
+  ok('D.game 없음 — 당첨 결과는 반환 · applied false · 예외 0', r.hit === true && r.reward.kind === 'coin' && r.applied === false);
+  /* 통계 — 12만 회 */
+  const e7 = pureEnv({ now: D1231 });
+  const FL7 = e7.FL;
+  const N = 30000, kinds = { coin: 0, snack: 0, ticket: 0 }, amt = { coin: [999, -1], snack: [999, -1], ticket: [999, -1] };
+  const srcChance = { minigame: 0.25, boss: 0.35, visit: 0.30, wild: 0.20 };
+  let stat = {};
+  for (const src of ['minigame', 'boss', 'visit', 'wild']) {
+    let hit = 0;
+    for (let i = 0; i < N; i++) {
+      const x = FL7.rollSurpriseBox(src);
+      if (x.hit) {
+        hit++; kinds[x.reward.kind]++;
+        const a = x.reward.amount; const b = amt[x.reward.kind];
+        if (a < b[0]) b[0] = a; if (a > b[1]) b[1] = a;
+      }
+    }
+    stat[src] = hit / N;
+  }
+  const unionHit = kinds.coin + kinds.snack + kinds.ticket;
+  ok('확률 실측 3만 회 × 4소스 — minigame ' + stat.minigame.toFixed(3) + ' · boss ' + stat.boss.toFixed(3) + ' · visit ' + stat.visit.toFixed(3) + ' · wild ' + stat.wild.toFixed(3),
+    Object.keys(srcChance).every((k) => Math.abs(stat[k] - srcChance[k]) <= 0.015));
+  ok('보상 분포(' + unionHit + '회) — 코인 ' + (kinds.coin / unionHit * 100).toFixed(1) + '% · 간식 ' + (kinds.snack / unionHit * 100).toFixed(1) + '% · 티켓 ' + (kinds.ticket / unionHit * 100).toFixed(1) + '%',
+    unionHit > 30000 && Math.abs(kinds.coin / unionHit - 0.50) <= 0.02 && Math.abs(kinds.snack / unionHit - 0.35) <= 0.02 && Math.abs(kinds.ticket / unionHit - 0.15) <= 0.015);
+  ok('보상 범위 — 코인 ' + amt.coin[0] + '~' + amt.coin[1] + ' · 간식 ' + amt.snack[0] + '~' + amt.snack[1] + ' · 티켓 ' + amt.ticket[0] + '~' + amt.ticket[1],
+    amt.coin[0] === 30 && amt.coin[1] === 80 && amt.snack[0] === 1 && amt.snack[1] === 3 && amt.ticket[0] === 1 && amt.ticket[1] === 1);
+  ok('통계 카운터 — boxesRolled 120000 · boxesHit = ' + unionHit + ' · 합계 일치', FL7.stats.boxesRolled === N * 4 && FL7.stats.boxesHit === unionHit && FL7.stats.boxCoins + FL7.stats.boxSnacks + FL7.stats.boxTickets > 0);
+}
+
+/* ================================================================ [5] 런타임 훅 (기존 함수 감싸기) */
+section('[5] 런타임 훅 — arcadeResult · dungeonBossReward · placeFurniture · cafeServe · cafeInteract · vipServe · wildState');
+{
+  const calls = [];
+  const D = {
+    defaultGame() { calls.push('defaultGame'); return { coins: 5, snacks: 1, arcade: { tickets: 0 } }; },
+    arcadeResult(gameId, res) { calls.push(['arcadeResult', gameId, !!res.win]); return { echoed: 'arcade:' + gameId, win: !!res.win }; },
+    dungeonBossReward(floor) { calls.push(['boss', floor]); return { echoed: 'boss:' + floor }; },
+    placeFurniture(id) { calls.push(['place', id]); return (id === 'fail') ? { ok: false } : (id === 'up') ? { ok: true, action: 'upgrade' } : { ok: true, action: 'place', id: id }; },
+    vipServe(dish) { calls.push(['vip', dish]); return (dish === 'done') ? { ok: true, done: { name: 'x' } } : { ok: true, served: 1 }; },
+    W: {
+      cafeServeVisitor(idx) { calls.push(['serve', idx]); return (idx === -1) ? { ok: false } : { ok: true, pay: 5 }; },
+      cafeInteract(uid, act) { calls.push(['interact', uid, act]); return (uid === 'no') ? { ok: false } : { ok: true, action: act }; },
+      wildState() { return { kills: wildKills }; }
+    }
+  };
+  let wildKills = 4;
+  const env = pureEnv({ D, now: D1103 });   /* clear3, furnish1, boss1 */
+  const FL = env.FL, g = env.game, W = D.W;
+  /* 모듈 평가 시 즉시 훅(hookDataApi)됨 — 래퍼의 원본(__v152flOrig)이 스텁 원본 */
+  const origArcade = D.arcadeResult && D.arcadeResult.__v152flOrig, origBoss = D.dungeonBossReward && D.dungeonBossReward.__v152flOrig, origPlace = D.placeFurniture && D.placeFurniture.__v152flOrig, origVip = D.vipServe && D.vipServe.__v152flOrig, origServe = W.cafeServeVisitor && W.cafeServeVisitor.__v152flOrig, origInteract = W.cafeInteract && W.cafeInteract.__v152flOrig, origDef = D.defaultGame && D.defaultGame.__v152flOrig;
+  FL.hookDataApi();
+  ok('훅 설치 — 7종 래핑 + 원본 보관(__v152fl · __v152flOrig)',
+    [D.defaultGame, D.arcadeResult, D.dungeonBossReward, D.placeFurniture, D.vipServe, W.cafeServeVisitor, W.cafeInteract].every((f) => f.__v152fl === true && typeof f.__v152flOrig === 'function') &&
+    typeof origArcade === 'function' && typeof origDef === 'function' && typeof origInteract === 'function');
+  FL.hookDataApi(); FL.hookDataApi();
+  ok('hookDataApi 중복 호출 — 재래핑 0 (래퍼 그대로)', D.arcadeResult.__v152flOrig === origArcade && D.defaultGame.__v152flOrig === origDef);
+  ok('D.arcadeResult 래퍼 1겹 — 중복 래핑 0', D.arcadeResult.__v152flOrig === origArcade && origArcade.__v152fl !== true && D.placeFurniture.__v152flOrig === origPlace && D.vipServe.__v152flOrig === origVip);
+  /* arcadeResult 승리 → clear3 진행 + 상자 roll */
+  const rolled0 = FL.stats.boxesRolled;
+  let out = D.arcadeResult('match3', { win: true });
+  ok('arcadeResult 승리 — 원본 반환 보존 · clear3 1/3 · 깜짝 상자 1회 roll', out && out.echoed === 'arcade:match3' && FL.state().missions.find((m) => m.id === 'clear3').progress === 1 && FL.stats.boxesRolled === rolled0 + 1);
+  out = D.arcadeResult('match3', { win: false });
+  ok('arcadeResult 패배 — 진행 0 · roll 0', out.echoed === 'arcade:match3' && FL.state().missions.find((m) => m.id === 'clear3').progress === 1 && FL.stats.boxesRolled === rolled0 + 1);
+  D.arcadeResult('rush', { win: true }); D.arcadeResult('suika', { win: true });
+  ok('arcadeResult 승리 3회 — clear3 3/3 완료 · roll 3회', FL.state().missions.find((m) => m.id === 'clear3').done === true && FL.stats.boxesRolled === rolled0 + 3);
+  /* boss */
+  const rb = FL.stats.boxesRolled;
+  out = D.dungeonBossReward(3);
+  ok('dungeonBossReward — 원본 반환 보존 · boss1 완료 · roll 1회', out.echoed === 'boss:3' && FL.state().missions.find((m) => m.id === 'boss1').done === true && FL.stats.boxesRolled === rb + 1);
+  /* placeFurniture */
+  out = D.placeFurniture('plant');
+  ok('placeFurniture place — furnish1 완료 · 반환 보존', out.ok === true && out.action === 'place' && FL.state().missions.find((m) => m.id === 'furnish1').done === true);
+  out = D.placeFurniture('up');
+  ok('placeFurniture upgrade — 진행 무변화', out.action === 'upgrade');
+  out = D.placeFurniture('fail');
+  ok('placeFurniture 실패 — ok:false 보존', out.ok === false);
+  /* cafeServe · cafeInteract — 날짜 변경(11-06: clear3, serve2, heart1) */
+  env.clock.now = D1106; FL.tick(env.clock.now);
+  out = W.cafeServeVisitor(0);
+  ok('cafeServeVisitor ok — serve2 1/2 · 반환 보존', out.ok === true && FL.state().missions.find((m) => m.id === 'serve2').progress === 1);
+  out = W.cafeServeVisitor(-1);
+  ok('cafeServeVisitor 실패 — 진행 무변화', out.ok === false && FL.state().missions.find((m) => m.id === 'serve2').progress === 1);
+  W.cafeServeVisitor(1);
+  ok('cafeServeVisitor 2번째 — serve2 완료', FL.state().missions.find((m) => m.id === 'serve2').done === true);
+  out = W.cafeInteract(1, 'pet');
+  ok('cafeInteract pet — heart1 완료 · 반환 보존', out.ok === true && FL.state().missions.find((m) => m.id === 'heart1').done === true);
+  /* petCare — 11-11: combo10, furnish1, pet2 */
+  env.clock.now = D1111; FL.tick(env.clock.now);
+  W.cafeInteract(1, 'play'); W.cafeInteract(1, 'snack');
+  ok('cafeInteract play·snack — petCare(pet2) 2/2 완료', FL.state().missions.find((m) => m.id === 'pet2').done === true);
+  W.cafeInteract('no', 'play');
+  ok('cafeInteract 실패 — 변화 없음', FL.state().missions.find((m) => m.id === 'pet2').progress === 2);
+  /* vipServe — vipServe 미션이 풀에 있는지? 풀에 없으므로 notify 만 단위 확인: state 변화 0 · 예외 0 */
+  out = D.vipServe('done');
+  ok('vipServe done — 반환 보존 · 오늘 풀에 없으면 진행 0 (예외 0)', out.ok === true && out.done && FL.stats.errors === 0);
+  /* pollWild — 11-06: serve2/heart1/clear3 (wild3 없음) → 12-31 로 이동 */
+  env.clock.now = D1231; FL.tick(env.clock.now);  /* 12-31: wild3, serve2, heart1 */
+  let pw = FL.pollWild();   /* baseline */
+  ok('pollWild 첫 호출 — 기준선 설정(delta 0)', pw.polled === true && pw.delta === 0 && FL.state().missions.find((m) => m.id === 'wild3').progress === 0);
+  wildKills = 7; pw = FL.pollWild();
+  ok('pollWild kills 4→7 — delta 3 → wild3 3/3 완료', pw.delta === 3 && FL.state().missions.find((m) => m.id === 'wild3').done === true);
+  pw = FL.pollWild();
+  ok('pollWild 변화 없음 — delta 0 · 상한 유지', pw.delta === 0 && FL.state().missions.find((m) => m.id === 'wild3').progress === 3);
+  const e2 = pureEnv({ now: D1231 });
+  ok('W.wildState 없음 — pollWild 안전(polled false · 예외 0)', e2.FL.pollWild().polled === false);
+  /* defaultGame 래핑 */
+  const dg = D.defaultGame();
+  ok('defaultGame 래핑 — funLoop 기본값 포함 · 호출마다 새 객체', !!dg.funLoop && dg.funLoop.date === '' && Array.isArray(dg.funLoop.missions) && dg.funLoop.missions.length === 0 && D.defaultGame().funLoop !== dg.funLoop);
+}
+
+/* ================================================================ [6] 저장 호환 — D.load 복사 라인 모사 */
+section('[6] 저장 호환 — D.load 가 funLoop 를 버리지 않는다 (defaultGame 래핑)');
+{
+  /* petland-data.js D.load 핵심 라인: const base = D.defaultGame(); Object.keys(base).forEach(k => { if (has(d,k)) base[k] = d[k]; }); D.game = base; */
+  function D_hasMarker(fn) { return typeof fn === 'function' && fn.__v152fl === true && typeof fn.__v152flOrig === 'function'; }
+  function makeEnvWithLoad() {
+    const store = { raw: null };
+    const D = {
+      defaultGame() { return { coins: 120, snacks: 5, arcade: { tickets: 0 } }; },
+      save() { store.raw = JSON.stringify(D.game); return true; },
+      load() {
+        const d = store.raw ? JSON.parse(store.raw) : null;
+        if (!d) return false;
+        const base = D.defaultGame();
+        Object.keys(base).forEach((k) => { if (Object.prototype.hasOwnProperty.call(d, k)) base[k] = d[k]; });
+        D.game = base; return true;
+      }
+    };
+    D.game = D.defaultGame();
+    const env = pureEnv({ D, now: D1103 });
+    env.FL.hookDataApi();
+    return { env, D, store };
+  }
+  const a = makeEnvWithLoad();
+  ok('모듈 평가 시 즉시 훅 — petland.js 보다 먼저 D.load 래핑 준비됨', D_hasMarker(a.D.load) && D_hasMarker(a.D.defaultGame));
+  /* 부팅 전(플레이어 세이브가 살아 있는 상태) — 절대 저장하지 않는다 */
+  const pre = makeEnvWithLoad();
+  pre.store.raw = JSON.stringify({ version: 37, coins: 777, funLoop: { v: 1, date: '2026-11-01', missions: [], claimedTotal: 0, coinsTotal: 0, bestCombo: 0, boxes: 0 } });
+  const rawBefore = pre.store.raw;
+  pre.env.FL.tick(pre.env.clock.now); pre.env.FL.ensureState(); pre.env.FL.updateUI();
+  ok('부팅 전(D.load 전) tick·ensureState — 기존 세이브 무손상(overwrite 0)', pre.store.raw === rawBefore && JSON.parse(pre.store.raw).coins === 777);
+  const hadNew = pre.D.load();   /* 이 테스트의 load 는 store.raw 를 그대로 복원하므로 had=true */
+  ok('D.load 래퍼 — 호출 후 loaded 표시 · 게임 로드', hadNew === true && pre.D.game.coins === 777);
+  /* 새 플레이어(저장 없음) 시나리오 */
+  const fresh = makeEnvWithLoad();
+  const hadFresh = fresh.D.load();
+  ok('D.load() false(새 플레이어) — funLoop 기본값 보장 · 아직 저장 안 함', hadFresh === false && !!fresh.D.game.funLoop && fresh.store.raw === null);
+  fresh.env.FL.tick(fresh.env.clock.now);
+  ok('D.load 후 tick — 이제 세이브 가능(funLoop 포함 저장)', !!fresh.store.raw && !!JSON.parse(fresh.store.raw).funLoop && JSON.parse(fresh.store.raw).funLoop.date === '2026-11-03');
+
+  a.D.load();   /* 실제 게임처럼 부트에서 D.load() 호출(저장 없음 → false) */
+  a.env.FL.notify('furnish', 1);
+  a.env.FL.claimMission('furnish1');
+  a.env.FL.recordCombo(10);
+  a.D.save();
+  const payload = JSON.parse(a.store.raw);
+  ok('저장 payload — 최상위 funLoop 키 존재(date/funLoop.missions/claimedTotal/coinsTotal)', payload && payload.funLoop && payload.funLoop.date === '2026-11-03' && payload.funLoop.missions[1].claimed === true && payload.coins === 185, payload && { coins: payload.coins, fl: payload.funLoop && payload.funLoop.date });
+  /* 같은 저장소로 새 세션 로드 */
+  const b = makeEnvWithLoad();
+  b.store.raw = a.store.raw;
+  const had = b.D.load();
+  ok('D.load 재현 — funLoop 복원(없으면 defaultGame 래핑으로 사라졌을 값)', had === true && !!b.D.game.funLoop && b.D.game.funLoop.date === '2026-11-03' && b.D.game.funLoop.missions[1].claimed === true && b.D.game.funLoop.claimedTotal === 1 && b.D.game.coins === 185);
+  const st = b.env.FL.state();
+  ok('복원 후 state — furnish1 수령 유지 · claimed 1/3 · coins 185', st.missions.find((m) => m.id === 'furnish1').claimed === true && st.claimedCount === 1 && b.D.game.coins === 185 && b.D.game.funLoop.date === '2026-11-03');
+  /* 다음 날 로드 → 리셋 */
+  b.env.clock.now = D1106; b.D.game.funLoop = b.D.game.funLoop; b.env.FL.tick(b.env.clock.now);
+  ok('다음 날 로드 후 tick — 일일 리셋(progress 0 · claimed false)', b.env.FL.state().date === '2026-11-06' && b.env.FL.state().claimedCount === 0 && b.env.FL.state().missions.every((m) => m.progress === 0 && !m.claimed));
+  /* 손상된 funLoop 값 정리 */
+  const c = makeEnvWithLoad();
+  c.D.game.funLoop = { date: 123, missions: 'oops', bestCombo: 'NaN', claimedTotal: null, boxes: 'x', coinsTotal: {} };
+  const es = c.env.FL.ensureState(D1103);
+  ok('손상된 funLoop — 날짜/미션 정리 · 숫자 필드 0/정수 복구 · 예외 0', es && c.D.game.funLoop.date === '2026-11-03' && c.D.game.funLoop.missions.length === 3 && c.D.game.funLoop.bestCombo === 0 && c.D.game.funLoop.claimedTotal === 0 && c.D.game.funLoop.boxes === 0);
+}
+
+/* ================================================================ [7] CSS — 1톤 · 불투명 · 스펙 */
+section('[7] CSS — 불투명 웜크림/딥틸/골드 1톤 · 평면 라인원 0 · 칩 스펙 · 숨김 규칙');
+{
+  ok('팔레트 — 웜크림 #FFF9EF · 딥틸 #0F766E/#0B5F59 · 골드 #FFE08A/#F4B63F/#E8B34A/#C9962F', ['#FFF9EF', '#0F766E', '#0B5F59', '#FFE08A', '#F4B63F', '#E8B34A', '#C9962F'].every((c) => CSS.indexOf(c) >= 0));
+  const bgs = [...CSS.matchAll(/background(?:-color)?\s*:\s*([^;!]+)/g)].map((m) => m[1].trim());
+  const badBg = bgs.filter((v) => /rgba?\(|transparent|hsla?\(/i.test(v));
+  ok('모든 background 선언 ' + bgs.length + '개 — rgba/transparent/hsl 0 (100% 불투명 hex · linear-gradient(hex) · none)', bgs.length >= 10 && badBg.length === 0, badBg.slice(0, 4));
+  const bfDecl = [...CSS.matchAll(/backdrop-filter\s*:\s*([^;!]+)/g)].map((m) => m[1].trim());
+  ok('backdrop-filter — blur/filter 금지(선언 ' + bfDecl.length + '개 전부 none)', bfDecl.length >= 6 && bfDecl.every((v) => v === 'none'), bfDecl);
+  ok('평면 라인원 0 — border-radius: 50% 없음 · 인라인 SVG 0 · canvas 0 · <circle 0', !/border-radius\s*:\s*50%/.test(CSS) && !/<svg/i.test(MOD) && !/<canvas/i.test(MOD) && !/<circle/i.test(MOD));
+  ok('치비 PNG 아이콘만 사용 — img 경로 assets/icons/chibi/128/*.png?v=152 & 실제 파일 존재', (() => {
+    const ids = ['target_aim', 'chest_treasure', 'check_ok', 'flame_hot', 'sparkle_pop', 'star_gold', 'arcade_machine', 'sword', 'furniture_gift', 'cafe_cup', 'heart_hp', 'paw', 'crown_rank'];
+    return ids.every((id) => fs.existsSync(P('assets/icons/chibi/128/' + id + '.png'))) && /assets\/icons\/chibi\/128\//.test(MOD) && /_chibi\(/.test(MOD) && /'target_aim'/.test(MOD);
+  })());
+  const chipRule = (CSS.match(/html body #hud #flMini\.v152-fl-chip\s*\{[^}]*\}/) || [''])[0];
+  ok('미니 칩 스펙(게이트 chip 규칙) — position fixed · right 12px · top var(--v152-fl-top) · padding 5px 10px · line-height 1.25 · font-size 11px',
+    /position:\s*fixed !important/.test(chipRule) && /right:\s*12px !important/.test(chipRule) && /top:\s*var\(--v152-fl-top\) !important/.test(chipRule) && /padding:\s*5px 10px !important/.test(chipRule) && /line-height:\s*1\.25 !important/.test(chipRule) && /font-size:\s*11px !important/.test(chipRule));
+  ok('미니 칩 — border-radius 999px · 테두리 1.5px 골드 · 100% 불투명 배경 #FFF9EF · backdrop-filter none', /border-radius:\s*999px !important/.test(chipRule) && /border:\s*1\.5px solid #E8B34A !important/.test(chipRule) && /background:\s*#FFF9EF !important/.test(chipRule) && /backdrop-filter:\s*none !important/.test(chipRule));
+  ok('미니 칩 클래스 토큰 chip — 게이트가 칩 규칙으로 검사', /v152-fl-chip v152-fl-mini/.test(MOD) && /classList\.toggle\('claim'/.test(MOD));
+  ok('가로 앵커 규칙 — .v152-fl-left { left: 8px · right: auto }', /#flMini\.v152-fl-chip\.v152-fl-left\s*\{[^}]*left:\s*8px !important;\s*right:\s*auto !important;/.test(CSS));
+  const popRule = (CSS.match(/html body #hud #flPop\.v152-fl-pop\s*\{[^}]*\}/) || [''])[0];
+  ok('팝 — 상단 중앙(left 50% · translateX(-50%)) · max-width calc(100vw - 208px) · 높이 32 · 불투명 #FFF9EF · 골드 2px',
+    /left:\s*50% !important/.test(popRule) && /translateX\(-50%\) !important/.test(popRule) && /max-width:\s*calc\(100vw - 208px\) !important/.test(popRule) && /height:\s*32px !important/.test(popRule) && /background:\s*#FFF9EF !important/.test(popRule) && /border:\s*2px solid #E8B34A !important/.test(popRule));
+  ok('팝 최대폭 상수 일치 — 2 × (right 12 + chipW 84 + gap 8) = 208', (() => { const e = pureEnv({}); const L = e.FL.LAYOUT; return 2 * (L.right + L.chipW + L.gap) === 208 && L.chipW === 84 && L.chipH === 28 && L.top === 216 && L.landTop === 76 && L.left === 8 && L.popH === 32 && L.cardW === 300; })());
+  const cardRule = (CSS.match(/html body #hud #flCard\.v152-fl-card\s*\{[^}]*\}/) || [''])[0];
+  ok('카드 — 불투명 #FFF9EF · 골드 2px · width min(300px, 100vw - 24px) · z-index 90 · pointer-events auto', /background:\s*#FFF9EF !important/.test(cardRule) && /border:\s*2px solid #E8B34A !important/.test(cardRule) && /width:\s*min\(300px, calc\(100vw - 24px\)\) !important/.test(cardRule) && /z-index:\s*90 !important/.test(cardRule) && /pointer-events:\s*auto !important/.test(cardRule));
+  ok('받기! 버튼(게이트 button 규칙) — min-height 38 · padding 9px 14px · 골드 #F4B63F · 12px', /\.v152-fl-claimbtn\s*\{[^}]*min-height:\s*38px !important;[^}]*padding:\s*9px 14px !important;/.test(CSS) && /background:\s*#F4B63F !important/.test(CSS) && /font-size:\s*12px !important/.test(CSS));
+  ok('닫기 ✕ 버튼 — 44×40 · 배경 #F3EDE2 (버튼 최소 높이 38·안여백 충족)', /\.v152-fl-x\s*\{[^}]*width:\s*44px !important;[^}]*height:\s*40px !important;[^}]*background:\s*#F3EDE2 !important/.test(CSS));
+  ok('표시 규칙 — 필드 + #hud:not(.hidden) 에서만 inline-flex/open/flex', /html body\.mode-field #hud:not\(\.hidden\) #flMini\.v152-fl-chip \{ display: inline-flex !important; \}/.test(CSS) && /html body\.mode-field #hud:not\(\.hidden\) #flPop\.v152-fl-pop\.on/.test(CSS) && /html body\.mode-field #hud:not\(\.hidden\) #flCard\.v152-fl-card\.open \{ display: block !important; \}/.test(CSS));
+  ok('모달·오락실·허브·HUD편집 중 숨김 규칙 — 칩/팝/카드 각각', ['.v9-modal.open', '.v9-modal[aria-hidden="false"]', '#arcadePlay.show', '#arcadeResult.show', '#hudMenu.open', 'html body.hud-edit'].every((sel) => CSS.indexOf('html body:has(' + sel + ')') >= 0 || CSS.indexOf(sel.slice(1) ? sel : sel) >= 0) && /#flMini\.v152-fl-chip\.v152-fl-mini[\s\S]*?display: none !important;/.test(CSS) && /#flPop\.v152-fl-pop\.on[\s\S]*?display: none !important;/.test(CSS) && /#flCard\.v152-fl-card\.open[\s\S]*?display: none !important;/.test(CSS));
+  ok('v152-fl-off 숨김 규칙이 표시 규칙 뒤에 있음', CSS.indexOf('#flMini.v152-fl-chip.v152-fl-off') > CSS.indexOf('html body.mode-field #hud:not(.hidden) #flMini.v152-fl-chip { display: inline-flex !important; }') && CSS.indexOf('#flPop.v152-fl-pop.v152-fl-off') > CSS.indexOf('html body.mode-field #hud:not(.hidden) #flPop.v152-fl-pop.on'));
+  ok('좁은 화면 팝 — ≤380px 11px & 아이콘 숨김(최대폭 152 안에 글씨 온전히)', /@media \(max-width: 380px\)\s*\{[\s\S]*?font-size:\s*11px !important;[\s\S]*?\.v152-fl-ico-img \{ display: none !important; \}/.test(CSS));
+  const kfPop = (CSS.match(/@keyframes v152FlPop\s*\{[\s\S]*?\n\}/) || [''])[0];
+  const kfClaim = (CSS.match(/@keyframes v152FlClaim[^\n]*\n/) || [''])[0];
+  ok('애니메이션 — v152FlPop(transform·opacity 만) · v152FlClaim(transform: scale 만)', /transform/.test(kfPop) && /opacity/.test(kfPop) && !/(left|top|width|height|box-shadow|background)\s*:/.test(kfPop) && /transform:\s*scale/.test(kfClaim));
+  ok('reduced-motion — 팝·칩·받기의 애니메이션 정지', /@media \(prefers-reduced-motion: reduce\)[\s\S]*?animation:\s*none !important/.test(CSS));
+  ok('word-break keep-all · nowrap 말줄임은 안전폭 안에서만 (title max-width·sub nowrap)', /word-break:\s*keep-all/.test(CSS) && /\.v152-fl-title\s*\{[^}]*overflow:\s*hidden !important; text-overflow:\s*ellipsis !important;/.test(CSS));
+}
+
+/* ================================================================ [8] 기하 0px² */
+section('[8] 기하 0px² — 세로 5뷰포트 · 가로 4뷰포트 · 팝↔칩 · 카드');
+{
+  const env = pureEnv({});
+  const FL = env.FL;
+  const rect = (x, y, w, h) => ({ x, y, w, h, r: x + w, b: y + h });
+  const VPS = [[390, 844], [360, 640], [412, 915], [375, 667], [360, 600]];
+  let geoOk = true, detail = [], hid = 0;
+  for (const [vw, vh] of VPS) {
+    /* 상단 HUD 실측 모델: TL(mini-col 12..60 + tl-col 68..68+w) · TR(right 12 · w 87 · bottom 208) */
+    const tlW = Math.min(194, vw - 193);            /* style-v141 펼침 카드 폭 194 / v109 max-width(100vw-193) */
+    const TL = rect(12, 36, 56 + tlW, 254);          /* 보수적: y 36..290 */
+    const TR = rect(vw - 99, 22, 87, 186);           /* y 22..208 */
+    const ultTop = vh - 245 - 46;                    /* btnUlt top */
+    const dgb = (() => { const b = Math.max(306, Math.min(vh - 316, 354)); return rect(vw - 10 - 212, vh - b - 62, 212, 62); })(); /* v152-de-badge */
+    const maxTop = Math.min(ultTop, dgb.y) - 8;
+    const res = FL.resolveTop({ base: 216, hudBottom: 208, h: 28, maxTop });
+    const chip = FL.chipRect(vw, vh, { top: res.top });
+    if (res.visible) {
+      const hits = [['TL펼침카드', TL], ['TR도구', TR], ['ULT', rect(vw - 116, ultTop, 46, 46)], ['던전배지', dgb]].filter(([n, b]) => FL.overlapArea(chip, b) > 0);
+      const inView = chip.x >= 0 && chip.y >= 0 && chip.r <= vw && chip.b <= vh;
+      const gapTL = chip.x - TL.r;
+      detail.push(vw + 'x' + vh + ' → top ' + res.top + ' · TL간격 ' + gapTL + ' · TR간격 ' + (chip.y - 208) + 'px');
+      if (hits.length || !inView || chip.y - 208 < 8 || gapTL < 8 || chip.x !== vw - 96 || chip.r !== vw - 12 || chip.h !== 28) geoOk = false;
+    } else {
+      hid++;
+      detail.push(vw + 'x' + vh + ' → 숨김(상단 216+28=244 > maxTop ' + maxTop + ')');
+      if (!(216 + 28 > maxTop)) geoOk = false;
+    }
+  }
+  ok('세로 5뷰포트(390×844 · 360×640 · 412×915 · 375×667 · 360×600) — 칩 ↔ 상단 HUD/좌측 펼침 카드/ULT/던전 배지 0px² · 화면 안 · TR 아래 ≥8px · 자기 자리 없으면(360×600 던전 배지) 겹치지 않고 숨김(' + hid + ')', geoOk, detail);
+  const c390 = FL.chipRect(390, 844);
+  ok('390×844 대표 좌표 — x 294..378 · y 216..244 · anchor right', c390.x === 294 && c390.r === 378 && c390.y === 216 && c390.b === 244 && c390.anchor === 'right', c390);
+  const c360 = FL.chipRect(360, 640);
+  ok('360×640 좌표 — x 264..348 · y 216..244 · 좌측 펼침 카드 오른쪽(235)과 29px 이격', c360.x === 264 && c360.r === 348 && 68 + Math.min(194, 360 - 193) === 235 && c360.x - 235 === 29);
+
+  /* 팝 ↔ 칩 8px 이격 · 중앙 3D 시야 무가림 */
+  let popOk = true, pdet = [];
+  for (const [vw, vh] of VPS) {
+    const chip = FL.chipRect(vw, vh);
+    const pop = FL.popRect(vw, vh, { w: vw });
+    const gap = chip.x - pop.r;
+    pdet.push(vw + 'x' + vh + ' pop ' + pop.x + '..' + pop.r + ' ↔ chip ' + chip.x + ' gap ' + gap);
+    if (gap !== 8 || pop.y !== 216 || pop.b !== 248 || pop.b >= vh * 0.45 || pop.x < 0 || pop.r > vw) popOk = false;
+  }
+  ok('팝(최대폭) — 상단 중앙 · 우측 미니 칩과 정확히 8px 이격 · 하단 248 < 화면 45%(중앙 3D 시야 무가림)', popOk, pdet);
+  ok('팝 최대폭 — 390→182 · 360→152 · 412→204', FL.popRect(390, 844, { w: 390 }).w === 182 && FL.popRect(360, 640, { w: 360 }).w === 152 && FL.popRect(412, 915, { w: 412 }).w === 204);
+
+  /* 카드 — 화면 안 · 중앙 · 최대 300 */
+  let cardOk = true, cdet = [];
+  for (const [vw, vh] of VPS) {
+    const c = FL.cardRect(vw, vh, { top: 216 });
+    cdet.push(vw + 'x' + vh + ' → ' + c.x + ',' + c.y + ' ' + c.w + '×' + c.h + ' bottom ' + c.b);
+    if (c.x < 0 || c.r > vw || c.y < 216 || c.b > vh - 8 || c.w !== Math.min(300, vw - 24)) cardOk = false;
+  }
+  ok('미션 카드 5뷰포트 — 화면 안(좌우 12 여백 · 아래 8 여백) · top 은 상단 HUD 아래/화면에 맞춰 보정 · 폭 min(300, 100vw-24)', cardOk, cdet);
+
+  /* resolveTop 단위 */
+  ok('resolveTop — hudBottom 208 → 216 · toastBottom 250 → 258 · bannerBottom 230 → 238 (최댓값+8)', FL.resolveTop({ base: 216, hudBottom: 208 }).top === 216 && FL.resolveTop({ base: 216, hudBottom: 208, toastBottom: 250 }).top === 258 && FL.resolveTop({ base: 216, hudBottom: 208, bannerBottom: 230 }).top === 238);
+  const rt = FL.resolveTop({ base: 216, hudBottom: 208, h: 28, maxTop: 244 });
+  const rt2 = FL.resolveTop({ base: 216, hudBottom: 208, h: 28, maxTop: 243 });
+  ok('resolveTop — maxTop 경계 244 → visible · 243 → visible=false(겹치지 않고 숨김)', rt.visible === true && rt2.visible === false, { rt: rt.visible, rt2: rt2.visible });
+  ok('resolveTop 가로 — minTop 8 · hudBottom 68 → top 76 · visible', (() => { const r = FL.resolveTop({ base: 8, minTop: 8, hudBottom: 68, h: 28, maxTop: 186 }); return r.top === 76 && r.visible === true; })());
+
+  /* 가로 4뷰포트 — 좌측 앵커(left 8 · top 76) · 0px² */
+  const LVPS = [[844, 390], [640, 360], [915, 412], [740, 360]];
+  let landOk = true, ldet = [];
+  for (const [vw, vh] of LVPS) {
+    const res = FL.resolveTop({ base: 8, minTop: 8, hudBottom: 68, h: 28, maxTop: (vh - 166) - 8 }); /* heroHud bottom 68 · joyBase top vh-166 */
+    const chip = FL.chipRect(vw, vh, { top: res.top });
+    /* 가로 레이아웃 실값(style-v152-landscape.css): TL 행 8..263,4..42 · heroHud 8..140,46..68 · TR 접힘 vw-132..vw-8,4..32 / 펼침 vw-284..vw-8,4..32
+       actionCluster 시각 vw-204..vw, vh-289..vh · joyBase 28..116,vh-166..vh-78 · quick vw/2-54..vw/2+54,vh-38..vh-4 · 토스트(중앙 w300) vw/2-150..vw/2+150,80..114 */
+    const blockers = [
+      ['TL행', rect(8, 4, 255, 38)], ['heroHud', rect(8, 46, 132, 22)],
+      ['TR접힘', rect(vw - 132, 4, 124, 28)], ['TR펼침', rect(vw - 284, 4, 276, 28)],
+      ['actionCluster', rect(vw - 204, vh - 289, 204, 289)], ['joyBase', rect(28, vh - 166, 88, 88)],
+      ['quick', rect(vw / 2 - 54, vh - 38, 108, 34)], ['toast300', rect(vw / 2 - 150, 80, 300, 34)]
+    ];
+    const hits = blockers.filter(([n, b]) => FL.overlapArea(chip, b) > 0).map((h) => h[0]);
+    const inView = chip.x >= 0 && chip.y >= 0 && chip.r <= vw && chip.b <= vh;
+    ldet.push(vw + 'x' + vh + ' → anchor ' + chip.anchor + ' x ' + chip.x + '..' + chip.r + ' y ' + chip.y + '..' + chip.b + (hits.length ? ' HIT ' + hits.join('/') : ''));
+    if (!res.visible || !inView || hits.length || chip.anchor !== 'left' || chip.x !== 8 || chip.r !== 92 || chip.y !== 76 || chip.b !== 104) landOk = false;
+  }
+  ok('가로 4뷰포트(844×390 · 640×360 · 915×412 · 740×360) — 좌측 앵커(8..92 × 76..104) · HUD/조이스틱/액션/퀵슬롯/토스트 0px² · 화면 안', landOk, ldet);
+  ok('가로 판별 — isLandscapeWh(844,390)=true · (390,844)=false · chipRect 자동 left 앵커', FL.isLandscapeWh(844, 390) === true && FL.isLandscapeWh(390, 844) === false && FL.chipRect(844, 390).anchor === 'left' && FL.chipRect(390, 844).anchor === 'right');
+}
+
+/* ================================================================ [9] DOM (jsdom) */
+section('[9] DOM(jsdom) — CSS 자동 주입 · 미니 칩/카드/팝 · 수령 · placeUI 실측');
+{
+  const dom = new JSDOM(`<!doctype html><html><head></head><body class="mode-field">
+    <div id="hud">
+      <div id="toastLayer"></div>
+      <div id="fieldRaidBanner" class="field-raid-banner"></div>
+      <div id="hudTL"><div class="v9-mini-col"></div><div class="v9-tl-col"><div class="v9-chiprow"></div></div></div>
+      <div id="hudTR"><button type="button" id="petRing" class="v9-petring"></button><div class="v9-tr-tools"></div></div>
+      <div id="heroHud" class="v9-herohud glass"></div>
+      <div id="actionCluster">
+        <button type="button" id="btnUlt" class="v9-act sub skill ult"></button>
+        <button type="button" id="btnAttack" class="v9-act main"></button>
+        <button type="button" id="btnContext" class="v9-act ctx v152-de-badge show" data-type="dungeon"></button>
+      </div>
+      <div id="joyBase" class="v9-joybase"></div>
+      <div id="codexModal" class="v9-modal" aria-hidden="true"></div>
+      <div id="arcadePlay"></div>
+      <div id="arcadeResult"></div>
+      <div id="hudMenu" class="v9-hudmenu"></div>
+    </div>
+  </body></html>`, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://scbaek-bit.github.io/fantasy-3d-world/' });
+  const win = dom.window, doc = win.document;
+  win.innerWidth = 390; win.innerHeight = 844;
+  const state = { saved: 0, refresh: 0, sfx: 0 };
+  const game = { coins: 100, snacks: 2, arcade: { tickets: 0 } };
+  const CPL = { game, save() { state.saved++; return true; }, UI: { refreshHud() { state.refresh++; } } };
+  win.CPL = CPL;
+  win.SfxJuice = { upgrade() { state.sfx++; } };
+  const fixed = D1231;  /* 12-31: wild3, serve2, heart1 */
+  win.eval(MOD);
+  const FL = CPL.FunLoop;
+  FL._setClock(function () { return fixed; });
+  if (doc.readyState === 'loading' && FL.stats.booted === 0) doc.dispatchEvent(new win.Event('DOMContentLoaded'));
+  if (FL.stats.booted === 0) FL.boot();
+  FL.ensureState(fixed); FL.updateUI();
+  FL.stop();  /* 테스트에서는 수동 tick */
+  ok('부팅 — stats.booted ≥ 1 · window.FunLoop 노출', FL.stats.booted >= 1 && win.FunLoop === FL);
+  const links = doc.querySelectorAll('link[data-v152-fl]');
+  ok('CSS 자동 주입 1회 — <link id="v152-fun-loop-css" href="style-v152-fun-loop.css?v=152"> · 재부팅 중복 0', links.length === 1 && links[0].id === 'v152-fun-loop-css' && /style-v152-fun-loop\.css\?v=152$/.test(links[0].href) && links[0].rel === 'stylesheet' && (FL.boot(), doc.querySelectorAll('link[data-v152-fl]').length === 1));
+  FL.stop();
+  const hud = doc.getElementById('hud');
+  const chip = doc.getElementById('flMini'), popEl = doc.getElementById('flPop'), cardEl = doc.getElementById('flCard');
+  ok('#hud 안에 #flMini(button.v152-fl-chip.v152-fl-mini) · #flPop · #flCard(aria-hidden true) 생성', !!chip && !!popEl && !!cardEl && chip.parentNode === hud && popEl.parentNode === hud && cardEl.parentNode === hud && chip.tagName === 'BUTTON' && chip.classList.contains('v152-fl-chip') && chip.classList.contains('v152-fl-mini') && cardEl.getAttribute('aria-hidden') === 'true');
+  ok('미니 칩 초기 — "미션 0/3" · target_aim 아이콘 · claim 클래스 없음', chip.textContent === '미션 0/3' && /target_aim\.png/.test(chip.innerHTML) && !chip.classList.contains('claim'));
+  ok('팝 초기 숨김 · role status · aria-hidden true', popEl.getAttribute('aria-hidden') === 'true' && !popEl.classList.contains('on') && popEl.getAttribute('role') === 'status');
+
+  /* 카드 열기/닫기 */
+  chip.click();
+  ok('미니 칩 탭 → 카드 열림(.open · aria-hidden false) · 3줄 · 닫기 ✕ · 받기 버튼 아직 없음', cardEl.classList.contains('open') && cardEl.getAttribute('aria-hidden') === 'false' && cardEl.querySelectorAll('.v152-fl-row').length === 3 && !!cardEl.querySelector('#flClose') && cardEl.querySelectorAll('.v152-fl-claimbtn').length === 0 && /야생 몹 3마리 처치/.test(cardEl.innerHTML) && /카페 손님 2명 대접하기/.test(cardEl.innerHTML) && /펫 쓰다듬기\(하트\) 1회/.test(cardEl.innerHTML), cardEl.textContent.slice(0, 80));
+  doc.getElementById('flClose').click();
+  ok('닫기 ✕ → 카드 닫힘', !cardEl.classList.contains('open') && cardEl.getAttribute('aria-hidden') === 'true');
+  chip.click();
+  ok('다시 탭 → 카드 열림', cardEl.classList.contains('open'));
+  const pd = new win.Event('pointerdown', { bubbles: true });
+  doc.body.dispatchEvent(pd);
+  ok('바깥 탭(document pointerdown) → 카드 닫힘', !cardEl.classList.contains('open'));
+  chip.click();
+  doc.dispatchEvent(new win.Event('keydown', { bubbles: true }));
+  /* Escape */
+  const esc = new win.Event('keydown', { bubbles: true }); esc.key = 'Escape'; doc.dispatchEvent(esc);
+  ok('Escape → 카드 닫힘', !cardEl.classList.contains('open'));
+
+  /* 미션 완료 → 받기! 황금 칩 */
+  FL.notify('wildKill', 3);
+  ok('wild3 완료 → 칩 "받기!" · claim 클래스 · chest_treasure 아이콘 · 팝 "미션 완료! 받기!"', chip.textContent === '받기!' && chip.classList.contains('claim') && /chest_treasure\.png/.test(chip.innerHTML) && popEl.classList.contains('on') && popEl.querySelector('.v152-fl-poptx').textContent === '미션 완료! 받기!');
+  chip.click();
+  const coinsAfter = game.coins;
+  ok('받기! 황금 칩 탭 → 즉시 수령: +60코인 +1간식 · SfxJuice.upgrade() 1회 · refreshHud · 팝 "받기! 코인 +60 · 간식 +1"',
+    coinsAfter === 160 && game.snacks === 3 && state.sfx === 1 && state.refresh >= 1 && popEl.querySelector('.v152-fl-poptx').textContent === '받기! 코인 +60 · 간식 +1' && chip.textContent === '미션 1/3' && !chip.classList.contains('claim'));
+  /* 팝 자동 소멸 */
+  const tNow = fixed;
+  FL.tick(tNow + FL.POP_MS + 100);
+  ok('POP_MS 경과 tick → 팝 숨김(.on 제거 · aria-hidden true)', !popEl.classList.contains('on') && popEl.getAttribute('aria-hidden') === 'true');
+
+  /* 카드에서 개별 받기 */
+  FL.notify('cafeServe', 2); FL.notify('heart', 1);
+  ok('serve2 · heart1 완료 → 칩 다시 "받기!" · claimable 2', chip.textContent === '받기!' && FL.state().claimableCount === 2);
+  chip.click();  /* claimable → serve2 직접 수령 */
+  ok('두 번째 받기! → serve2 수령 (+65코인 +2간식 · coins 225 · snacks 5 · sfx 2)', game.coins === 225 && game.snacks === 5 && state.sfx === 2 && chip.textContent === '받기!');
+  chip.click();  /* heart1 */
+  ok('세 번째 받기! → heart1 수령 (+45코인 +1간식 · coins 270 · snacks 6 · sfx 3)', game.coins === 270 && game.snacks === 6 && state.sfx === 3);
+  ok('3/3 전부 수령 — 칩 "미션 3/3" · alldone · check_ok 아이콘 · claim 없음', chip.textContent === '미션 3/3' && chip.classList.contains('alldone') && !chip.classList.contains('claim') && /check_ok\.png/.test(chip.innerHTML));
+  chip.click();
+  ok('전부 수령 후 미니 칩 탭 → 카드 열림(3줄 모두 "완료" · 받기 버튼 0)', cardEl.classList.contains('open') && cardEl.querySelectorAll('.v152-fl-claimbtn').length === 0 && cardEl.querySelectorAll('.v152-fl-state.done').length === 3);
+  doc.getElementById('flClose').click();
+
+  /* 콤보 팝 */
+  FL.recordCombo(1); FL.recordCombo(5);
+  ok('jsdom recordCombo(5) — 팝 "5콤보! +10코인" · on · coins 280', popEl.classList.contains('on') && popEl.querySelector('.v152-fl-poptx').textContent === '5콤보! +10코인' && game.coins === 280);
+  /* 깜짝 상자 팝 */
+  let seq = [0.0, 0.0, 0.0];
+  const boxRes = FL.rollSurpriseBox('minigame', { rng: () => seq.shift() });
+  ok('jsdom rollSurpriseBox 당첨 — 팝 "깜짝 보물상자! 코인 +30" · coins 310', boxRes.hit && game.coins === 310 && popEl.querySelector('.v152-fl-poptx').textContent === '깜짝 보물상자! 코인 +30');
+  FL.tick(fixed + 5000);
+  ok('tick 지연 → 팝 숨김', !popEl.classList.contains('on'));
+
+  /* 모달 열림 — 칩/팝 숨김 + 팝은 큐에 */
+  doc.getElementById('codexModal').classList.add('open'); doc.getElementById('codexModal').setAttribute('aria-hidden', 'false');
+  FL.showPop('모달 중 팝', 'reward');
+  ok('모달 열림 중 showPop — 지금 표시 0(.on 없음) · 큐 1', !popEl.classList.contains('on') && FL.state().pop.queued === 1);
+  doc.getElementById('codexModal').classList.remove('open'); doc.getElementById('codexModal').setAttribute('aria-hidden', 'true');
+  FL.tick(fixed + 5010);
+  ok('모달 닫힘 후 tick — 큐의 팝 표시', popEl.classList.contains('on') && popEl.querySelector('.v152-fl-poptx').textContent === '모달 중 팝' && FL.state().pop.queued === 0);
+  FL.tick(fixed + 5020 + FL.POP_MS);
+  /* mode-cafe 면 안 보임(큐) */
+  doc.body.classList.remove('mode-field'); doc.body.classList.add('mode-cafe');
+  FL.showPop('카페에선 안 보임', 'reward');
+  ok('mode-cafe — 팝 표시 0(큐로 보류)', !popEl.classList.contains('on') && FL.state().pop.queued === 1);
+  doc.body.classList.remove('mode-cafe'); doc.body.classList.add('mode-field');
+  FL.tick(fixed + 9000 + FL.POP_MS);
+  ok('field 복귀 — 큐 팝 표시', popEl.classList.contains('on') && popEl.querySelector('.v152-fl-poptx').textContent === '카페에선 안 보임');
+  FL.tick(fixed + 12000);
+  FL.tick(fixed + 30000);
+  ok('이후 tick — 팝 숨김', !popEl.classList.contains('on'));
+
+  /* placeUI 실측 — 펼침 카드(아래 290) · ULT top 553 → top 298 · visible */
+  const mkRect = (l, t, w, h) => ({ left: l, top: t, width: w, height: h, right: l + w, bottom: t + h, x: l, y: t });
+  doc.getElementById('hudTL').getBoundingClientRect = () => mkRect(12, 36, 250, 254);       /* bottom 290 */
+  doc.getElementById('hudTR').getBoundingClientRect = () => mkRect(291, 22, 87, 186);      /* bottom 208 */
+  doc.getElementById('btnUlt').getBoundingClientRect = () => mkRect(274, 553, 46, 46);
+  doc.getElementById('actionCluster').getBoundingClientRect = () => mkRect(150, 500, 240, 344);
+  doc.getElementById('btnContext').getBoundingClientRect = () => mkRect(168, 428, 212, 62); /* 던전 배지 top 428 */
+  doc.getElementById('joyBase').getBoundingClientRect = () => mkRect(18, 668, 108, 108);
+  win.innerWidth = 390; win.innerHeight = 844;
+  let pl = FL.placeUI();
+  ok('placeUI 세로(펼침 HUD 290) — top 298 (290+8) · visible · 가로 앵커 없음', pl.top === 298 && pl.visible === true && !chip.classList.contains('v152-fl-left') && !chip.classList.contains('v152-fl-off'), pl);
+  ok('placeUI 팝 top — 상단 HUD 아래(최대 298) · visible', pl.popTop === 298);
+  /* 좁은 화면 — 던전 배지 top 232 → maxTop 224 < 244 → 숨김 */
+  doc.getElementById('btnContext').getBoundingClientRect = () => mkRect(138, 232, 212, 62);
+  doc.getElementById('hudTL').getBoundingClientRect = () => mkRect(12, 36, 250, 140);        /* bottom 176 */
+  win.innerHeight = 600;
+  pl = FL.placeUI();
+  ok('placeUI 자리 없음 — 360×600 던전 배지 top 232 → maxTop 224 · 겹치지 않고 숨김(v152-fl-off) · top 216', pl.visible === false && chip.classList.contains('v152-fl-off') && pl.top === 216, pl);
+  /* 팝은 화면 안이므로 계속 보임 */
+  ok('placeUI 팝은 자리 있음(top 216 · visible)', FL.state().place.popTop === 216);
+  /* 가로 전환 */
+  doc.getElementById('btnContext').getBoundingClientRect = () => mkRect(0, 0, 0, 0);
+  win.innerWidth = 844; win.innerHeight = 390;
+  doc.getElementById('hudTL').getBoundingClientRect = () => mkRect(8, 4, 102, 38);   /* 가로: 미니 행 4..42 (heroHud 는 fixed 자식 46..68) */
+  doc.getElementById('hudTR').getBoundingClientRect = () => mkRect(712, 4, 124, 28);
+  doc.getElementById('heroHud').getBoundingClientRect = () => mkRect(8, 46, 132, 22);
+  doc.getElementById('joyBase').getBoundingClientRect = () => mkRect(28, 224, 88, 88);
+  doc.getElementById('actionCluster').getBoundingClientRect = () => mkRect(640, 101, 204, 289);
+  doc.getElementById('btnUlt').getBoundingClientRect = () => mkRect(0, 0, 0, 0);
+  pl = FL.placeUI();
+  ok('placeUI 가로(844×390) — v152-fl-left · top 76 (heroHud bottom 68+8) · visible · off 없음', pl.land === true && chip.classList.contains('v152-fl-left') && pl.top === 76 && pl.visible === true && !chip.classList.contains('v152-fl-off') && pl.popTop === 76, pl);  win.innerWidth = 390; win.innerHeight = 844;
+  doc.getElementById('heroHud').getBoundingClientRect = () => mkRect(132, 810, 132, 22);   /* 세로: heroHud 는 하단(fixed) — 상단 계산에 끼면 안 됨 */
+  doc.getElementById('hudTL').getBoundingClientRect = () => mkRect(12, 36, 250, 140);
+  doc.getElementById('hudTR').getBoundingClientRect = () => mkRect(291, 22, 87, 186);
+  doc.getElementById('btnUlt').getBoundingClientRect = () => mkRect(274, 553, 46, 46);
+  doc.getElementById('actionCluster').getBoundingClientRect = () => mkRect(150, 500, 240, 344);
+  pl = FL.placeUI();
+  ok('세로 복귀(390×844) — left 클래스 제거 · top 216 · visible', !chip.classList.contains('v152-fl-left') && pl.top === 216 && pl.visible === true && !chip.classList.contains('v152-fl-off'), pl);
+  ok('errors — DOM 테스트 중 예외 카운트 0', FL.stats.errors === 0, FL.stats.errors);
+  dom.window.close();
+}
+
+/* ================================================================ 결과 */
+console.log('\n============================================================');
+console.log('v152 펀 루프 테스트 — PASS ' + PASS + ' · FAIL ' + FAIL);
+if (FAIL) { console.log('실패 목록:'); FAILS.forEach((f) => console.log(' - ' + f)); }
+console.log('RESULT: ' + (FAIL === 0 ? 'PASS' : 'FAIL'));
+process.exit(FAIL ? 1 : 0);

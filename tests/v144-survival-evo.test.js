@@ -116,16 +116,16 @@ console.log('=== [2] index.html — style-v144 link · js/petland-v144 script ==
 {
   const html = fs.readFileSync(INDEX, 'utf8');
   const i142 = html.indexOf('style-v142-combat-juice.css');
-  const i144 = html.indexOf('style-v144-survival-evo.css?v=151');
+  const i144 = html.indexOf('style-v144-survival-evo.css?v=152');
   ok(i142 > 0 && i144 > i142, 'style-v144 링크가 style-v142-combat-juice 다음', { i142, i144 });
   /* v144 통합 머지: title-hud·park·cafe 스타일이 뒤에 이어진다 — v143 스타일들 뒤·</head> 앞이면 된다 */
   const i143mk = html.indexOf('style-v143-multiskill.css');
   ok(i143mk > 0 && i143mk < i144 && i144 < html.indexOf('</head>'), 'style-v144 링크가 v143 스타일들 뒤 · </head> 앞 (기존 링크 순서 유지)', { i143mk, i144 });
   const j134 = html.indexOf('js/petland-v134-weapons3d.js');
-  const j144 = html.indexOf('js/petland-v144-survival-evo.js?v=151');
+  const j144 = html.indexOf('js/petland-v144-survival-evo.js?v=152');
   ok(j134 > 0 && j144 > j134, 'petland-v144 스크립트가 petland-v134-weapons3d 다음(마지막 스크립트)');
   /* v144 통합 머지: title3d·cafe-3d 가 뒤에 이어진다 — v143-opening 뒤·</body> 앞이고 1회만 로드되면 된다 */
-  ok(j144 < html.indexOf('</body>') && (html.match(/js\/petland-v144-survival-evo\.js\?v=151/g) || []).length === 1, 'petland-v144 가 v143-opening 뒤 · </body> 앞 · 1회 로드 (통합 순서)', { j144 });
+  ok(j144 < html.indexOf('</body>') && (html.match(/js\/petland-v144-survival-evo\.js\?v=152/g) || []).length === 1, 'petland-v144 가 v143-opening 뒤 · </body> 앞 · 1회 로드 (통합 순서)', { j144 });
   /* 기존 무접촉 파일은 이 작업에서 변경하지 않는다 — 마크업 카운트 sanity */
   ok((html.match(/id="svBossWarn"/g) || []).length === 0 && (html.match(/id="svNotiLayer"/g) || []).length === 0, 'index.html 본문 마크업 무접촉(신규 요소는 JS 런타임 생성)');
 }
@@ -255,7 +255,7 @@ console.log('=== [5-A] 레벨업 3택 카드 보강 — 수치 칩 · 진화 조
   const e0 = c0.querySelector('.svc-evo');
   ok(!!e0 && e0.classList.contains('r-pair') && e0.querySelector('.svc-tx').textContent === '힘의 문장', '카드0 진화 짝 칩 — pair · "힘의 문장"', e0 && e0.querySelector('.svc-tx').textContent);
   const im0 = e0.querySelectorAll('.svc-ic');
-  ok(im0.length === 3 && /survival-aqua\/holy_slash\.webp\?v=151$/.test(im0[0].getAttribute('src')) && /survival-aqua\/power\.webp\?v=151$/.test(im0[1].getAttribute('src')) && /survival-aqua\/celestial_slash\.webp\?v=151$/.test(im0[2].getAttribute('src')), '카드0 조합식 아이콘 3개 — holy_slash + power = celestial_slash', Array.from(im0).map(x => x.getAttribute('src').split('/').pop()));
+  ok(im0.length === 3 && /survival-aqua\/holy_slash\.webp\?v=152$/.test(im0[0].getAttribute('src')) && /survival-aqua\/power\.webp\?v=152$/.test(im0[1].getAttribute('src')) && /survival-aqua\/celestial_slash\.webp\?v=152$/.test(im0[2].getAttribute('src')), '카드0 조합식 아이콘 3개 — holy_slash + power = celestial_slash', Array.from(im0).map(x => x.getAttribute('src').split('/').pop()));
   ok(c0.lastElementChild.tagName === 'EM' && c0.lastElementChild.textContent === '무기', '카드0 마지막 <em>무기</em> 유지(원본 구조 보존)');
   /* card 1 — pup blast */
   const c1 = cards[1];
@@ -267,7 +267,7 @@ console.log('=== [5-A] 레벨업 3택 카드 보강 — 수치 칩 · 진화 조
   const c2 = cards[2];
   const s2 = c2.querySelectorAll('.svc-stat');
   ok(s2.length === 2 && s2[0].textContent === '피해9' && s2[1].textContent === '범위3.2m', '카드2 신규 무기 수치 — 피해9 · 범위3.2m', Array.from(s2).map(x => x.textContent));
-  ok(c2.querySelector('.svc-evo .svc-tx').textContent === '힘의 문장' && /celestial_sword\.webp\?v=151$/.test(c2.querySelectorAll('.svc-evo .svc-ic')[2].getAttribute('src')), '카드2 신규 무기 진화 짝 — 힘의 문장 · 진화 아이콘 celestial_sword');
+  ok(c2.querySelector('.svc-evo .svc-tx').textContent === '힘의 문장' && /celestial_sword\.webp\?v=152$/.test(c2.querySelectorAll('.svc-evo .svc-ic')[2].getAttribute('src')), '카드2 신규 무기 진화 짝 — 힘의 문장 · 진화 아이콘 celestial_sword');
   /* 멱등 — 같은 초안에서 다시 render 해도 노드 재생성 0 */
   const ref0 = s0[0], refEvo = e0;
   render(env); render(env);
@@ -292,7 +292,7 @@ console.log('=== [5-A] 레벨업 3택 카드 보강 — 수치 칩 · 진화 조
   const ev = cards2[1];
   ok(!ev.classList.contains('svc-no-desc') && ev.querySelector('.svc-stat').textContent === '진화각성', '진화 카드 — desc 유지 · "진화 각성" 칩', ev.querySelector('.svc-stat').textContent);
   const eh = ev.querySelector('.svc-evo');
-  ok(eh.classList.contains('r-evo') && eh.querySelector('.svc-tx').textContent === '진화 완성!' && eh.querySelectorAll('.svc-ic').length === 1 && /celestial_slash\.webp\?v=151$/.test(eh.querySelector('.svc-ic').getAttribute('src')), '진화 카드 — r-evo "진화 완성!" · 진화 아이콘 1개');
+  ok(eh.classList.contains('r-evo') && eh.querySelector('.svc-tx').textContent === '진화 완성!' && eh.querySelectorAll('.svc-ic').length === 1 && /celestial_slash\.webp\?v=152$/.test(eh.querySelector('.svc-ic').getAttribute('src')), '진화 카드 — r-evo "진화 완성!" · 진화 아이콘 1개');
   ok(cards2[2].querySelector('.svc-evo').classList.contains('r-pair') && cards2[2].querySelector('.svc-evo .svc-tx').textContent === '성스러운 베기', '카드2 패시브(무기 Lv.2) → pair · "성스러운 베기"');
   /* 패시브 ready — 보유 무기 Lv.3 · 현재 Lv.1 */
   S.weapons = [{ id: 'holy', lvl: 3, evolved: false, cdT: 0 }]; S.passives = { might: 1 }; S.levelups = 3;
@@ -365,7 +365,7 @@ console.log('=== [5-C] 초반 템포 알림 뱃지 — 정예 등장/격파 · �
   render(env);
   let ns = notis();
   ok(ns.length === 1 && ns[0].classList.contains('tone-elite') && ns[0].querySelector('.sv-ni-k').textContent === 'ELITE' && ns[0].querySelector('.sv-ni-tx').textContent === '정예 몬스터 등장!', '정예 등장 → 뱃지 "ELITE · 정예 몬스터 등장!"', ns.map(x => x.textContent));
-  ok(/crown_rank\.png\?v=151$/.test(ns[0].querySelector('.sv-ni-img').getAttribute('src')), '정예 등장 아이콘 chibi crown_rank');
+  ok(/crown_rank\.png\?v=152$/.test(ns[0].querySelector('.sv-ni-img').getAttribute('src')), '정예 등장 아이콘 chibi crown_rank');
   /* 같은 정예 재렌더 — 중복 알림 0 */
   render(env); render(env);
   ok(notis().length === 1, '같은 정예 재렌더 — 중복 알림 0');
@@ -383,7 +383,7 @@ console.log('=== [5-C] 초반 템포 알림 뱃지 — 정예 등장/격파 · �
   render(env);
   let chestN = layer.querySelector('.sv-noti.tone-chest');
   ok(!!chestN && chestN.querySelector('.sv-ni-k').textContent === '보물 상자' && chestN.querySelector('.sv-ni-tx').textContent === '열기까지' && /^\d+초$/.test(chestN.querySelector('.sv-ni-v').textContent), '보물 상자 등장 → "보물 상자 · 열기까지 N초" 뱃지', chestN && chestN.textContent);
-  ok(/chest_treasure\.png\?v=151$/.test(chestN.querySelector('.sv-ni-img').getAttribute('src')), '보물 상자 뱃지 아이콘 chibi chest_treasure');
+  ok(/chest_treasure\.png\?v=152$/.test(chestN.querySelector('.sv-ni-img').getAttribute('src')), '보물 상자 뱃지 아이콘 chibi chest_treasure');
   const v1 = parseInt(chestN.querySelector('.sv-ni-v').textContent, 10);
   S.chest.t = 12.8; /* ~1.2초 경과와 동일(상자 픽업 방지 — updateStepping 없이) */
   render(env);
@@ -408,7 +408,7 @@ console.log('=== [5-C] 초반 템포 알림 뱃지 — 정예 등장/격파 · �
   ns = notis();
   const bN = ns.filter(x => x.querySelector('.sv-ni-k').textContent === '보너스 획득!')[0];
   ok(!!bN && /^\+\d+ 코인$/.test(bN.querySelector('.sv-ni-v').textContent) && ['전체 젬 흡입!', '주변 폭발!', '체력 회복!'].indexOf(bN.querySelector('.sv-ni-tx').textContent) >= 0, '보너스 획득 → "보너스 획득! · 효과 · +N 코인"', bN && bN.textContent);
-  ok(/coin\.png\?v=151$/.test(bN.querySelector('.sv-ni-img').getAttribute('src')), '보너스 획득 아이콘 chibi coin');
+  ok(/coin\.png\?v=152$/.test(bN.querySelector('.sv-ni-img').getAttribute('src')), '보너스 획득 아이콘 chibi coin');
   /* 최대 3개 캡 */
   env.advance(2600); render(env);
   for (let i = 0; i < 4; i++) DBG.svSpawnAt('warrior', 1 + i * 0.2, 1, { elite: true });

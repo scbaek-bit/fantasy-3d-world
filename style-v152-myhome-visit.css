@@ -1,0 +1,792 @@
+/* 🏠 큐브 펫 랜드 v152 병렬 9 — 마이홈 놀러 가기 · 하트 · 간식 선물 · 방명록 + '합치기' 탭 위 여백 8px 마감
+   ────────────────────────────────────────────────────────────────────────────────────────────
+   · 독립 스타일시트 — 기존 style-*.css · js · index.html 무수정.
+     js/petland-v152-myhome-visit.js 가 <link id="v152-myhome-visit-css"> 를 자동 주입한다.
+   · 구성
+       ① 컨텍스트 버튼 #v152mhCtx.v152mh-ctx — 웜크림 100% 불투명(#FFF8EC) + 딥틸(#0D7A70) 글씨
+          · 우하단 엄지 영역 위 고정(right 8px) · bottom clamp(302px, 100vh - 356px, 356px)
+          · ULT(top 291) · 액션 클러스터(340) · 상단 HUD(접힘 208 · 펼침 246) · 퀵슬롯(66..108) · 조이스틱 과 교차 0
+          · 기존 #btnContext.show 가 동시에 보이면 48px 위로 올려 겹침 0 (:has + 실행 가드 placeButton)
+          · 온보딩 말풍선 #poke 는 --guide-clearance 424px 로 올려 버튼 위에 표시
+       ② 방문 미니 모달 #v152mhModal.v9-modal — 하단 시트 · 100% 불투명 웜크림 카드(#FFF8EC) · backdrop-filter 0
+          · 상단 고정 헤더(.v152mh-head) — 집 아이콘 + 제목 + ✕ SVG 닫기(36×36)
+          · 본문(.v152mh-body)만 스크롤 · max-height 100dvh - 24px · safe-area 패딩
+       ③ v151-live-egg-merge.png 눈검수 — '합치기' 탭 첫 문단("중복 3 → 1 · 상위 등급 랜덤!") 위 8px 여백
+   · 색: Clean UI 플랫 톤(v125 기준) — 시트 #FFF8EC · 타일 #F3EFE8 · 딥틸 #0D7A70 · 글씨 #232B2E
+   · 애니메이션은 transform·opacity 합성 전용 + prefers-reduced-motion 정지
+   ──────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* ================================================================ ① 컨텍스트 버튼 — #v152mhCtx */
+html body #v152mhCtx.v152mh-ctx {
+  position: fixed !important;
+  right: 8px !important;
+  left: auto !important;
+  top: auto !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--v118-vvbot, 0px) + clamp(302px, calc(100vh - 356px), 356px)) !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 232px !important;
+  height: 52px !important;
+  min-height: 52px !important;
+  max-height: 52px !important;
+  margin: 0 !important;
+  padding: 0 10px 0 6px !important;
+  box-sizing: border-box !important;
+  display: none;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  border: 0 !important;
+  border-radius: 18px !important;
+  background-color: #FFF8EC !important;
+  background-image: none !important;
+  outline: 0 !important;
+  box-shadow: 0 3px 0 #D9CBB2, 0 8px 18px rgba(8, 40, 36, .22) !important;
+  color: #0B5B53 !important;
+  text-shadow: none !important;
+  filter: none !important;
+  transform: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color-scheme: light only !important;
+  font-family: 'Jalnan', 'yg-jalnan', 'Jua', sans-serif !important;
+  z-index: 96 !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  touch-action: manipulation !important;
+  -webkit-tap-highlight-color: transparent !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  isolation: isolate;
+  overflow: hidden;
+}
+html body #v152mhCtx.v152mh-ctx * { box-sizing: border-box !important; }
+
+/* 필드 모드에서만 표시 — 다른 모드(카페·던전·오락실 등)로 가면 CSS 만으로 즉시 숨김 */
+html body.mode-field #v152mhCtx.v152mh-ctx.show {
+  display: flex !important;
+  animation: v152mhCtxIn .2s ease-out !important;
+}
+html body.mode-field #v152mhCtx.v152mh-ctx.show:active {
+  transform: translateY(1px) scale(.98) !important;
+}
+@keyframes v152mhCtxIn {
+  0%   { opacity: 0; transform: translateY(8px) scale(.96); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* 기존 상황 버튼(#btnContext.show)이 같은 슬롯에 함께 뜨면 48px 위로 (겹침 0) */
+html body.mode-field:has(#btnContext.show) #v152mhCtx.v152mh-ctx.show {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--v118-vvbot, 0px) + 350px) !important;
+}
+/* 좌/우 손 반전 — 미러 배치 */
+html body.hand-swap #v152mhCtx.v152mh-ctx {
+  right: auto !important;
+  left: 8px !important;
+}
+
+/* 아이콘 — 치비 하우스 PNG 30px (단색 선 SVG 0) */
+html body #v152mhCtx.v152mh-ctx .v152mh-ctx-ico {
+  flex: 0 0 40px !important;
+  width: 40px !important;
+  height: 40px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 14px !important;
+  background-color: #FFF0D8 !important;
+  border: 1.5px solid #E9D7B4 !important;
+  overflow: hidden !important;
+}
+html body #v152mhCtx.v152mh-ctx .v152mh-ctx-ico img {
+  width: 32px !important;
+  height: 32px !important;
+  display: block !important;
+  object-fit: contain !important;
+  pointer-events: none !important;
+}
+html body #v152mhCtx.v152mh-ctx .v152mh-ctx-txt {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 1px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  text-align: left !important;
+}
+html body #v152mhCtx.v152mh-ctx .v152mh-ctx-title {
+  display: block !important;
+  max-width: 100% !important;
+  font-size: 13.5px !important;
+  font-weight: 900 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.2px !important;
+  color: #0B5B53 !important;
+  text-shadow: none !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html body #v152mhCtx.v152mh-ctx .v152mh-ctx-sub {
+  display: block !important;
+  max-width: 100% !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  line-height: 1.15 !important;
+  color: #6B5A3C !important;
+  text-shadow: none !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html body #v152mhCtx.v152mh-ctx .v152mh-ctx-chev {
+  flex: 0 0 12px !important;
+  width: 12px !important;
+  height: 12px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+html body #v152mhCtx.v152mh-ctx .v152mh-ctx-chev svg {
+  width: 12px !important;
+  height: 12px !important;
+  display: block !important;
+}
+
+/* 빈 집 — 한 톤 차분하게(웜크림은 유지) */
+html body #v152mhCtx.v152mh-ctx[data-kind="empty"] .v152mh-ctx-title { color: #6B5A3C !important; }
+html body #v152mhCtx.v152mh-ctx[data-kind="empty"] .v152mh-ctx-ico { background-color: #F3EFE8 !important; border-color: #E3DAC8 !important; }
+
+/* 온보딩 말풍선 #poke — 컨텍스트 버튼 위로 (기존 306 / 350 → 424 / 468) */
+html body.mode-field:has(#v152mhCtx.v152mh-ctx.show) #poke { --guide-clearance: 424px !important; }
+html body.mode-field:has(#v152mhCtx.v152mh-ctx.show):has(#btnContext.show) #poke { --guide-clearance: 478px !important; }
+
+/* ================================================================ ② 방문 미니 모달 — #v152mhModal */
+html body #v152mhModal.v9-modal {
+  z-index: 110 !important;
+  padding: 0 !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  background: rgba(14, 36, 33, .44) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color-scheme: light only !important;
+}
+
+html body #v152mhModal .v152mh-card {
+  width: min(100vw, 480px) !important;
+  max-width: 480px !important;
+  max-height: calc(100vh - 28px - env(safe-area-inset-top, 0px)) !important;
+  max-height: calc(100dvh - 28px - env(safe-area-inset-top, 0px)) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  /* 100% 불투명 웜크림 — backdrop-filter 0 */
+  background-color: #FFF8EC !important;
+  background-image: none !important;
+  color: #232B2E !important;
+  border: 0 !important;
+  border-radius: 28px 28px 0 0 !important;
+  box-shadow: 0 -10px 40px rgba(14, 44, 40, .24) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color-scheme: light only !important;
+  font-family: 'Jalnan', 'yg-jalnan', 'Jua', sans-serif !important;
+  outline: 0 !important;
+  animation: v152mhSheetIn .24s cubic-bezier(.2, .8, .2, 1) !important;
+}
+@keyframes v152mhSheetIn {
+  0%   { opacity: .4; transform: translateY(28px); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* 상단 고정 헤더 */
+html body #v152mhModal .v152mh-head {
+  flex: 0 0 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: max(12px, calc(env(safe-area-inset-top, 0px) + 8px)) 12px 10px 14px !important;
+  margin: 0 !important;
+  background-color: #FFF8EC !important;
+  border-bottom: 1px solid #ECE7DF !important;
+  box-sizing: border-box !important;
+  position: relative !important;
+  z-index: 2 !important;
+}
+html body #v152mhModal .v152mh-head-ico {
+  flex: 0 0 32px !important;
+  width: 32px !important;
+  height: 32px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 11px !important;
+  background-color: #FFF0D8 !important;
+  border: 1.5px solid #E9D7B4 !important;
+}
+html body #v152mhModal .v152mh-head-ico img {
+  width: 26px !important;
+  height: 26px !important;
+  display: block !important;
+  object-fit: contain !important;
+}
+html body #v152mhModal .v152mh-title {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  font-size: 17px !important;
+  font-weight: 900 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.3px !important;
+  color: #0B5B53 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html body #v152mhModal .v152mh-x {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  flex: 0 0 36px !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background-color: #F3EFE8 !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body #v152mhModal .v152mh-x:active { background-color: #E7E1D4 !important; }
+html body #v152mhModal .v152mh-x svg {
+  width: 16px !important;
+  height: 16px !important;
+  display: block !important;
+  pointer-events: none !important;
+}
+
+/* 스크롤 본문 */
+html body #v152mhModal .v152mh-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior: contain !important;
+  padding: 12px 14px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  box-sizing: border-box !important;
+}
+
+/* 배너 — 대표 펫 · 집 색상 테마 */
+html body #v152mhModal .v152mh-banner {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 12px 12px 12px 12px !important;
+  border-radius: 20px !important;
+  /* 집 색상 테마 — 인라인 --v152mh-roof / --v152mh-tint / --v152mh-wall (검증된 팔레트 HEX) */
+  border-top: 6px solid var(--v152mh-roof, #D9534F) !important;
+  background-color: #FFFDF8 !important;
+  background-image: linear-gradient(160deg, var(--v152mh-tint, #D9534F33) 0%, #FFFDF8 74%) !important;
+  box-sizing: border-box !important;
+}
+html body #v152mhModal .v152mh-avatar {
+  flex: 0 0 62px !important;
+  width: 62px !important;
+  height: 62px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 50% !important;
+  background-color: var(--v152mh-wall, #FFF0D8) !important;
+  border: 2px solid #FFFFFF !important;
+  box-shadow: 0 2px 0 rgba(13, 122, 112, .14) !important;
+  overflow: hidden !important;
+}
+html body #v152mhModal .v152mh-avatar img {
+  width: 54px !important;
+  height: 54px !important;
+  display: block !important;
+  object-fit: contain !important;
+}
+html body #v152mhModal .v152mh-btxt {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 3px !important;
+}
+html body #v152mhModal .v152mh-kind {
+  display: inline-block !important;
+  font-style: normal !important;
+  font-size: 10.5px !important;
+  font-weight: 900 !important;
+  line-height: 1.2 !important;
+  color: #FFFFFF !important;
+  background-color: #0D7A70 !important;
+  border-radius: 999px !important;
+  padding: 3px 9px !important;
+}
+html body #v152mhModal .v152mh-kind.k-peer { background-color: #3F6FB5 !important; }
+html body #v152mhModal .v152mh-kind.k-villager { background-color: #B86A1E !important; }
+html body #v152mhModal .v152mh-kind.k-empty { background-color: #6E787C !important; }
+html body #v152mhModal .v152mh-hname {
+  display: block !important;
+  max-width: 100% !important;
+  font-size: 18px !important;
+  font-weight: 900 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.3px !important;
+  color: #0B5B53 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html body #v152mhModal .v152mh-greet {
+  display: block !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+  color: #4A5254 !important;
+  word-break: keep-all !important;
+  overflow-wrap: anywhere !important;
+}
+
+/* 통계 3칸/2칸 */
+html body #v152mhModal .v152mh-stats {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+html body #v152mhModal .v152mh-stats.three { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+html body #v152mhModal .v152mh-stat {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+  padding: 8px 10px !important;
+  border-radius: 14px !important;
+  background-color: #F3EFE8 !important;
+  box-sizing: border-box !important;
+}
+html body #v152mhModal .v152mh-stat span {
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  color: #5C6B68 !important;
+  white-space: nowrap !important;
+}
+html body #v152mhModal .v152mh-stat b {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  font-size: 15px !important;
+  font-weight: 900 !important;
+  line-height: 1.2 !important;
+  color: #0B5B53 !important;
+  white-space: nowrap !important;
+}
+html body #v152mhModal .v152mh-inline-ico {
+  width: 15px !important;
+  height: 15px !important;
+  display: inline-block !important;
+  object-fit: contain !important;
+}
+
+/* 섹션 카드 */
+html body #v152mhModal .v152mh-sec {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 7px !important;
+  padding: 12px !important;
+  border-radius: 18px !important;
+  background-color: #FFFDF8 !important;
+  border: 1px solid #EFE8DA !important;
+  box-sizing: border-box !important;
+}
+html body #v152mhModal .v152mh-sec-t {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+  line-height: 1.25 !important;
+  color: #0B5B53 !important;
+}
+html body #v152mhModal .v152mh-sec-t img {
+  width: 18px !important;
+  height: 18px !important;
+  display: block !important;
+  object-fit: contain !important;
+  flex: 0 0 18px !important;
+}
+html body #v152mhModal .v152mh-sec-t em {
+  font-style: normal !important;
+  margin-left: auto !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  color: #6E787C !important;
+  white-space: nowrap !important;
+}
+html body #v152mhModal .v152mh-lbl {
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  color: #6E787C !important;
+  margin-top: 2px !important;
+}
+html body #v152mhModal .v152mh-input {
+  width: 100% !important;
+  height: 40px !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  box-sizing: border-box !important;
+  border: 1.5px solid #E3DAC8 !important;
+  border-radius: 12px !important;
+  background-color: #FFFFFF !important;
+  background-image: none !important;
+  color: #232B2E !important;
+  font-family: 'Jalnan', 'yg-jalnan', 'Jua', sans-serif !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  box-shadow: none !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  color-scheme: light only !important;
+}
+html body #v152mhModal .v152mh-input::placeholder { color: #9A9384 !important; font-weight: 700 !important; }
+html body #v152mhModal .v152mh-input:focus {
+  outline: none !important;
+  border-color: #0D7A70 !important;
+  box-shadow: 0 0 0 2px rgba(13, 122, 112, .18) !important;
+}
+
+/* 버튼 */
+html body #v152mhModal .v152mh-btn {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  min-height: 44px !important;
+  height: 44px !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  background-color: #F3EFE8 !important;
+  background-image: none !important;
+  color: #232B2E !important;
+  font-family: 'Jalnan', 'yg-jalnan', 'Jua', sans-serif !important;
+  font-size: 13.5px !important;
+  font-weight: 900 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.2px !important;
+  box-shadow: 0 2px 0 rgba(24, 44, 42, .10) !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+  touch-action: manipulation !important;
+  white-space: nowrap !important;
+}
+html body #v152mhModal .v152mh-btn:active { transform: translateY(1px) !important; }
+html body #v152mhModal .v152mh-btn.primary {
+  background-color: #0D7A70 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 3px 0 #085A52 !important;
+}
+html body #v152mhModal .v152mh-btn img {
+  width: 20px !important;
+  height: 20px !important;
+  display: block !important;
+  object-fit: contain !important;
+  flex: 0 0 20px !important;
+}
+html body #v152mhModal .v152mh-btn em {
+  font-style: normal !important;
+  font-size: 10.5px !important;
+  font-weight: 900 !important;
+  line-height: 1.1 !important;
+  padding: 3px 7px !important;
+  border-radius: 999px !important;
+  background-color: rgba(255, 255, 255, .92) !important;
+  color: #0D7A70 !important;
+  white-space: nowrap !important;
+}
+html body #v152mhModal .v152mh-btn:disabled {
+  background-color: #E9E2D3 !important;
+  color: #7C7566 !important;
+  box-shadow: none !important;
+  cursor: default !important;
+  opacity: 1 !important;
+}
+html body #v152mhModal .v152mh-btn:disabled em { background-color: #F7F3EA !important; color: #7C7566 !important; }
+html body #v152mhModal .v152mh-btn:disabled img { opacity: .55 !important; }
+
+/* 하트 · 선물 버튼 2열 — 두 줄(아이콘+제목 / 보상 칩) 56px 터치 타깃 */
+html body #v152mhModal .v152mh-acts {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+html body #v152mhModal .v152mh-acts .v152mh-btn {
+  height: 56px !important;
+  min-height: 56px !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  padding: 0 8px !important;
+}
+html body #v152mhModal .v152mh-btn-top {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+html body #v152mhModal .v152mh-btn-top span {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+html body #v152mhModal .v152mh-btn.like:not(:disabled) {
+  background-color: #FFE9E4 !important;
+  color: #9B2C1F !important;
+  box-shadow: 0 3px 0 #E9BFB4 !important;
+}
+html body #v152mhModal .v152mh-btn.like:not(:disabled) em { background-color: #FFFFFF !important; color: #9B2C1F !important; }
+html body #v152mhModal .v152mh-btn.gift:not(:disabled) {
+  background-color: #FFF1CF !important;
+  color: #7A4A08 !important;
+  box-shadow: 0 3px 0 #E5CD96 !important;
+}
+html body #v152mhModal .v152mh-btn.gift:not(:disabled) em { background-color: #FFFFFF !important; color: #7A4A08 !important; }
+html body #v152mhModal .v152mh-hint {
+  display: block !important;
+  padding: 0 4px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1.4 !important;
+  color: #5C6B68 !important;
+  word-break: keep-all !important;
+}
+
+/* 색상 스와치 */
+html body #v152mhModal .v152mh-swatches {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 7px !important;
+}
+html body #v152mhModal .v152mh-sw {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 50% !important;
+  border: 2px solid #FFFFFF !important;
+  box-shadow: 0 0 0 1.5px #D9D2C3 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+  box-sizing: border-box !important;
+}
+html body #v152mhModal .v152mh-sw.on {
+  box-shadow: 0 0 0 2.5px #0D7A70, 0 2px 6px rgba(8, 40, 36, .22) !important;
+}
+html body #v152mhModal .v152mh-sw svg {
+  width: 14px !important;
+  height: 14px !important;
+  display: block !important;
+  pointer-events: none !important;
+}
+
+/* 오늘 방문 기록 · 방명록 목록 */
+html body #v152mhModal .v152mh-log,
+html body #v152mhModal .v152mh-notes {
+  list-style: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+}
+html body #v152mhModal .v152mh-log li {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 6px 9px !important;
+  border-radius: 10px !important;
+  background-color: #F6F1E6 !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  line-height: 1.3 !important;
+  color: #3A4245 !important;
+  word-break: keep-all !important;
+}
+html body #v152mhModal .v152mh-log li time {
+  flex: 0 0 auto !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  color: #7A837F !important;
+}
+html body #v152mhModal .v152mh-log li.v152mh-none {
+  justify-content: center !important;
+  color: #6E787C !important;
+  font-weight: 700 !important;
+  background-color: #F6F1E6 !important;
+}
+html body #v152mhModal .v152mh-noterow {
+  display: flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+}
+html body #v152mhModal .v152mh-noterow .v152mh-input { flex: 1 1 auto !important; min-width: 0 !important; }
+html body #v152mhModal .v152mh-notebtn {
+  flex: 0 0 auto !important;
+  padding: 0 14px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+}
+html body #v152mhModal .v152mh-note {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  padding: 8px 10px !important;
+  border-radius: 12px !important;
+  background-color: #F6F1E6 !important;
+  box-sizing: border-box !important;
+}
+html body #v152mhModal .v152mh-note-h {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+html body #v152mhModal .v152mh-note-h b {
+  font-size: 11.5px !important;
+  font-weight: 900 !important;
+  color: #0B5B53 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html body #v152mhModal .v152mh-note-h em {
+  flex: 0 0 auto !important;
+  font-style: normal !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  color: #7A837F !important;
+  white-space: nowrap !important;
+}
+html body #v152mhModal .v152mh-note p {
+  margin: 0 !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+  color: #3A4245 !important;
+  word-break: break-word !important;
+  overflow-wrap: anywhere !important;
+}
+html body #v152mhModal .v152mh-nonotes {
+  padding: 8px 4px !important;
+  text-align: center !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: #6E787C !important;
+}
+
+/* 빈 집 안내 */
+html body #v152mhModal .v152mh-empty {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 18px 14px !important;
+  border-radius: 18px !important;
+  background-color: #FFFDF8 !important;
+  border: 1px solid #EFE8DA !important;
+  text-align: center !important;
+}
+html body #v152mhModal .v152mh-empty img {
+  width: 56px !important;
+  height: 56px !important;
+  display: block !important;
+  object-fit: contain !important;
+  filter: grayscale(.35) !important;
+}
+html body #v152mhModal .v152mh-empty b {
+  font-size: 15px !important;
+  font-weight: 900 !important;
+  color: #4A5254 !important;
+  line-height: 1.25 !important;
+}
+html body #v152mhModal .v152mh-empty p {
+  margin: 0 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  line-height: 1.4 !important;
+  color: #6E787C !important;
+  word-break: keep-all !important;
+}
+
+/* 상태 메시지 */
+html body #v152mhModal .v152mh-msg {
+  padding: 8px 12px !important;
+  border-radius: 12px !important;
+  background-color: #E6F5F3 !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  line-height: 1.3 !important;
+  color: #0B5B53 !important;
+  text-align: center !important;
+  word-break: keep-all !important;
+}
+html body #v152mhModal .v152mh-msg.warn {
+  background-color: #FDF0DC !important;
+  color: #8A4A08 !important;
+}
+html body #v152mhModal .v152mh-msg:empty { display: none !important; }
+
+/* ================================================================ ③ v151-live-egg-merge.png 눈검수 — '합치기' 탭 위 여백 8px */
+html body #aquaEggModal .aeg-pane[data-aeg-pane="merge"] > :first-child,
+html body #aquaEggModal .aeg-merge > :first-child,
+html body #aquaEggModal .aeg-merge-head,
+html body #aquaEggModal .aeg-mhead,
+html body #aquaEggModal .aeg-tab-body > :first-child {
+  margin-top: 8px !important;
+}
+
+/* ================================================================ ④ 접근성 — 움직임 최소화 */
+@media (prefers-reduced-motion: reduce) {
+  html body.mode-field #v152mhCtx.v152mh-ctx.show { animation: none !important; }
+  html body #v152mhModal .v152mh-card { animation: none !important; }
+}
+
+/* 좁은 화면(≤359px) — 버튼 폭만 살짝 축소 */
+@media (max-width: 359px) {
+  html body #v152mhCtx.v152mh-ctx { max-width: 214px !important; }
+}

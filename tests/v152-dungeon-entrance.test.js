@@ -359,9 +359,12 @@ console.log('\n[5] 보존 규칙 — 기존 파일 무수정');
   const list = touched.split('\n').filter(Boolean).sort();
   ok('기존 추적 파일 수정 0 — 브랜치 커밋 f27913b 는 신규 3파일만', list.length === 3 && allowed.slice().sort().every((f, i) => list[i] === f), list);
   ok('새 파일은 정확히 3개(모듈·CSS·테스트)만', fs.existsSync(P(MOD_PATH)) && fs.existsSync(P(CSS_PATH)) && fs.existsSync(P('tests/v152-dungeon-entrance.test.js')));
-  ok('index.html — 통합에서 모든 petland 스크립트 뒤(맨 끝)에 js/petland-v152-dungeon-entrance.js?v=151 1줄 주입 · 본체 마지막은 petland-cafe-3d.js', (() => {
-    const iMod = HTML.indexOf('js/petland-v152-dungeon-entrance.js?v=151'); const iCafe = HTML.indexOf('js/petland-cafe-3d.js');
-    return iMod > iCafe && iCafe > 0 && HTML.indexOf('<script', iMod + 1) === -1;
+  ok('index.html — petland-cafe-3d.js 뒤에 js/petland-v152-dungeon-entrance.js?v=152 주입 · 그 뒤 v152 통합 6줄(sfx-juice → village-expand → myhome-visit → lastwar → fun-loop → landscape) 순서 · </body> 직전까지', (() => {
+    const iMod = HTML.indexOf('js/petland-v152-dungeon-entrance.js?v=152'); const iCafe = HTML.indexOf('js/petland-cafe-3d.js');
+    const after = [...HTML.slice(iMod + 1).matchAll(/<script[^>]*src="([^"]+)"/g)].map(m => m[1].split('?')[0]);
+    const want = ['js/petland-v152-sfx-juice.js', 'js/petland-v152-village-expand.js', 'js/petland-v152-myhome-visit.js', 'js/petland-v152-lastwar.js', 'js/petland-v152-fun-loop.js', 'js/petland-v152-landscape.js'];
+    const iBody = HTML.indexOf('</body>', iMod);
+    return iMod > iCafe && iCafe > 0 && JSON.stringify(after) === JSON.stringify(want) && iBody > iMod && (HTML.slice(iMod + 1, iBody).match(/<script/g) || []).length === want.length;
   })());
   ok('SAVE_KEY · SAVE_VERSION 불변 — cube-pet-land-v37-save · 37', /D\.SAVE_KEY = 'cube-pet-land-v37-save';/.test(CORE) && /D\.SAVE_VERSION = 37;/.test(CORE));
   ok('모듈 — #btnContext 요소 교체 0(outerHTML·replaceWith·replaceChild 없음) · innerHTML 만 교체', !/btn\.outerHTML\s*=/.test(MOD) && !/replaceWith|replaceChild/.test(MOD) && /btn\.innerHTML = badgeHTML\(\)/.test(MOD));

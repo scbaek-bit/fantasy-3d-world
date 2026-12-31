@@ -1,4 +1,4 @@
-/* 🐾 팡팡 펫 월드 ?v=151 — True-3D 오픈소스 VFX 전면 적용 (평면 링 0 · 실제 3D 무기 GLB 투사체 · 볼륨 빔 · 24fps 프랙탈 번개 · 3D 아크 리본 · 사면체 파편)
+/* 🐾 팡팡 펫 월드 ?v=152 — True-3D 오픈소스 VFX 전면 적용 (평면 링 0 · 실제 3D 무기 GLB 투사체 · 볼륨 빔 · 24fps 프랙탈 번개 · 3D 아크 리본 · 사면체 파편)
    ────────────────────────────────────────────────────────────────────────────────
    참고한 MIT 오픈소스 기법을 외부 의존 0 으로 직접 구현 (CDN 추가 0 · 기존 CC0 GLB 만 사용)
      · bgbg108555/vfx3d-arsenal (MIT) — RibbonTrail3D · SlashArc3D · GpuSparkPool3D  → 평면 마법진/링 0
@@ -44,12 +44,36 @@ var V = D.V144VFX = {
   strikes: [],         /* 24fps 번개 낙뢰 */
   shards: [],          /* 3D 사면체 파편 풀 활성 목록 */
   ults: [],            /* 12직업 궁극기 True-3D 연출 */
-  plays: { arc: 0, lightning: 0, beam: 0, proj: 0, spark: 0, shock: 0, strike: 0, batch: 0, ult: 0 },
+  plays: { arc: 0, lightning: 0, beam: 0, proj: 0, spark: 0, shock: 0, strike: 0, batch: 0, ult: 0, lowpoly: 0 },
   caps: { shocks: 6, strikes: 8, shards: 72, ults: 2 },
-  _events: { arc: [], lightning: [], beam: [], proj: [], spark: [], shock: [], strike: [], ult: [] },
+  _events: { arc: [], lightning: [], beam: [], proj: [], spark: [], shock: [], strike: [], ult: [], lowpoly: [] },
   _scene: null
 };
 W.V144VFX = V;
+/* ================================================================ v152(#66917) LowPolyVFX 실전 연동 — 각진 로우폴리 3D 메쉬가 이펙트의 주인공
+   승철님: "이펙트 들이 2d 라서 뭔가 더 조화롭지 못하나?"
+   window.LowPolyVFX(공용 엔진)가 있으면 ULT 폭발을 3D 다면체 빛기둥(pillar) + 테마 폭발(burst) + 지면 가시(spikes)로 깔고,
+   평면 2D 스프라이트 팩은 짧은 코어 섬광만 남긴다. 엔진이 없으면 기존 연출 그대로(예외 0). */
+function _lowPoly() {
+  try {
+    var L = (typeof window !== 'undefined' && window.LowPolyVFX) ? window.LowPolyVFX : (D && D.LowPolyVFX);
+    if (!L) return null;
+    if (typeof L.burst !== 'function' || typeof L.pillar !== 'function' || typeof L.spikes !== 'function' || typeof L.update !== 'function' || typeof L.attach !== 'function') return null;
+    return L;
+  } catch (e) { return null; }
+}
+V._lowPoly = _lowPoly;
+/* 12직업 → LowPolyVFX 테마 8종 매핑 (기사·성기사·사제 holy · 버서커 fire · 마법사·마녀 arcane · 도적·닌자·암흑·뱀파 shadow · 레인저·드루이드 earth · 얼음 ice) */
+var ULT_LP_THEME = V.ULT_LP_THEME = {
+  knight: 'holy', paladin: 'holy', cleric: 'holy',
+  barbarian: 'fire',
+  mage: 'arcane', witch: 'arcane',
+  rogue: 'shadow', ninja: 'shadow', blackknight: 'shadow', vampire: 'shadow',
+  ranger: 'earth', druid: 'earth',
+  ice: 'ice'
+};
+function _lpThemeOf(cls) { return ULT_LP_THEME[cls] || 'holy'; }
+V._lpThemeOf = _lpThemeOf;
 /* v149: 저사양/저FPS 시 True-3D VFX 동시 상한 50% 캡 (충격파 6→3 · 낙뢰 8→4 · 파편 72→36 · 궁극기 2→1)
    생성량(파편·충격파 아크)도 절반으로 — 파편 최소 1개·충격파 아크 최소 1개로 타격감 유지 */
 function _lowFx() {
@@ -798,10 +822,17 @@ function _ultPack(T, scene, x, z, cls, col, ulife) {
   var P = ULT_FX_PRESET[cls] || ULT_FX_PRESET.knight;
   var out = [];
   var low = _lowFx();
+  var lpx = !!_lowPoly();     /* v152: LowPolyVFX 탑재 시 평면 스프라이트는 코어 섬광만 → 각진 3D 메쉬가 주인공 */
   var n = function (v) { return low ? Math.max(1, Math.ceil(v * 0.5)) : v; };
   var push = function (p) { if (p) out.push(p); };
   var UF = Math.max(0.5, Math.min(1.2, +ulife || 1.12));
   var r, s, m, d, q;
+  if (lpx) {
+    /* v152: 코어 섬광 2장만 — 바닥 플래시(짧게) + 상단 광휘, 불투명도 38~50%로 완화.
+       룬 6·방사 8·유성 10·빛가루 12(총 36장)는 LowPolyVFX.burst/spikes/pillar 3D 메쉬가 대신한다. */
+    push(_ultSprite(T, scene, x, 0.9, z, P.flash, P.b, 4.4, { delay: 0, life: Math.min(0.24, UF * 0.36), grow: 0.7, shrink: 0.85, opacity: 0.5, spin: 0.6 }));
+    push(_ultSprite(T, scene, x, 3.0, z, P.glow, P.a, 3.0, { delay: 0.02, life: Math.min(0.36, UF * 0.5), grow: 0.4, shrink: 0.7, opacity: 0.38, rise: 0.4, spin: -0.5 }));
+  } else {
   /* ① 빛기둥 섬광 — 기둥 밑·중단·상단 3겹 라이트/플레어 스프라이트 */
   push(_ultSprite(T, scene, x, 0.9, z, P.flash, P.b, 5.4, { delay: 0, life: Math.min(0.34, UF * 0.5), grow: 0.9, shrink: 0.85, opacity: 0.95, spin: 0.6 }));
   push(_ultSprite(T, scene, x, 3.4, z, P.glow, P.a, 4.6, { delay: 0.02, life: Math.min(0.62, UF * 0.8), grow: 0.5, shrink: 0.6, opacity: 0.8, rise: 0.5, spin: -0.5 }));
@@ -832,6 +863,7 @@ function _ultPack(T, scene, x, z, cls, col, ulife) {
   for (d = 0; d < nd; d++) {
     var da = (d / nd) * TAU + (d % 2) * 0.24, dr = 0.6 + (d % 4) * 0.7;
     push(_ultSprite(T, scene, x + Math.cos(da) * dr, 0.35, z + Math.sin(da) * dr, P.stars[d % P.stars.length], d % 3 === 0 ? P.b : P.a, 0.62 + (d % 3) * 0.16, { delay: 0.06 + (d % 6) * (UF * 0.11), life: UF * 0.6, rise: 1.4 + (d % 4) * 0.55, spin: (d % 2 ? -1 : 1) * 2.4, grow: 0.35, opacity: 0.9 }));
+  }
   }
   /* ⑥ 3D 토러스 홀 3겹 — 바닥·허리·상단을 감싸며 회전 (평면 링 금지 → TorusGeometry) */
   var tori = [[2.3, 0.07, 0.28, 0.5, 0.8, 1.6], [1.6, 0.055, 1.5, 1.1, -0.6, 1.1], [1.15, 0.05, 3.2, 0.4, 0, 1.3]];
@@ -977,13 +1009,44 @@ function _buildUlt(T, scene, o) {
   return parts;
 }
 
+/* ================================================================ v152(#66917) ULT 로우폴리 3D 메쉬 폭발 — LowPolyVFX 안전 연동 (없으면 null · 기존 연출 그대로)
+   직업별 테마의 7각 프레넬 빛기둥(pillar) + 테마 폭발(burst: 파편·불티·연기·가시) + 지면 가시 링(spikes) */
+function _ultLowPoly(scene, x, z, cls, col, ulife) {
+  var LP = _lowPoly(); if (!LP || !scene) return null;
+  var theme = _lpThemeOf(cls);
+  var TH = (LP.THEMES && LP.THEMES[theme]) || null;
+  var cols = (TH && TH.colors) || null;
+  var life = Math.max(0.45, Math.min(1.15, _num(ulife, 1.12)));
+  var c1 = (cols && cols[0] != null) ? cols[0] : (col != null ? col : 0xffd45e);
+  var out = { theme: theme, pillar: 0, burst: 0, spikes: 0, grouped: true };
+  try { LP.attach(scene); } catch (e) {}
+  try {
+    var p1 = LP.pillar({ x: x, y: 0.05, z: z }, { radius: 1.3, height: 7.2, life: life, color: c1, color2: 0xffffff, opacity: 0.82, segments: 7, spin: 0.6 });
+    if (p1) out.pillar++;
+  } catch (e) {}
+  try {
+    var b1 = LP.burst({ x: x, y: 0.15, z: z }, theme, { density: 1.25, size: 1.15, power: 1.15, life: Math.min(1.3, life + 0.15), groundY: 0 });
+    if (b1) out.burst = b1.total | 0;
+  } catch (e) {}
+  try {
+    out.spikes = LP.spikes({ x: x, y: 0, z: z }, { count: 8, radius: 2.6, height: 1.4, width: 1.1, life: 0.9, stagger: 0.16, colors: cols || [c1, 0xffffff], groundY: 0 }) | 0;
+  } catch (e) {}
+  V.plays.lowpoly = (V.plays.lowpoly || 0) + 1;
+  _log('lowpoly');
+  return out;
+}
+V._ultLowPoly = _ultLowPoly;
+
 V.ultimate = function (scene, o) {
   o = o || {};
   var T = _THREE(); if (!scene || !T) return null;
   V._scene = scene;
   while (V.ults.length >= _capOf('ults')) { _disposeUlt(V.ults.shift()); }
   var parts = _buildUlt(T, scene, o);
-  var rec = { kind: 'ultimate', cls: o.cls || 'knight', ko: o.ko || '', parts: parts, scene: scene, t: 0, life: _num(o.life, 1.12), x: o.x || 0, z: o.z || 0, seedT: 0 };
+  /* v152: LowPolyVFX 있으면 각진 3D 메쉬 폭발을 같이 쌓는다 (없으면 무해 no-op) */
+  var lp = null;
+  try { lp = _ultLowPoly(scene, o.x || 0, o.z || 0, o.cls || 'knight', o.color != null ? o.color : null, _num(o.life, 1.12)); } catch (e) {}
+  var rec = { kind: 'ultimate', cls: o.cls || 'knight', ko: o.ko || '', parts: parts, scene: scene, t: 0, life: _num(o.life, 1.12), x: o.x || 0, z: o.z || 0, seedT: 0, lowpoly: lp };
   V.ults.push(rec); V.plays.ult++; _log('ult');
   return rec;
 };
@@ -1207,6 +1270,8 @@ function _fadeEnv(u, inK, outK) {
 V.update = function (dt) {
   dt = +dt || 0; if (!(dt > 0)) return; if (dt > 0.1) dt = 0.1;
   var i, j;
+  /* v152: LowPolyVFX 프레임 진행(단일 틱 소유자) — v143 tick 이 필드·던전 모두에서 V144VFX.update 를 매 프레임 호출한다 */
+  try { var LPu = _lowPoly(); if (LPu) LPu.update(dt); } catch (e) {}
   /* 충격파 아크 — 바깥으로 확장 + 페이드 · 회전 */
   for (i = V.shocks.length - 1; i >= 0; i--) {
     var sh = V.shocks[i]; sh.t += dt;
@@ -1362,6 +1427,8 @@ V.clear = function (scene) {
   for (i = V.shards.length - 1; i >= 0; i--) if (!scene || V.shards[i].scene === scene) { _shardRelease(V.shards[i]); V.shards.splice(i, 1); }
   for (i = V.ults.length - 1; i >= 0; i--) if (!scene || V.ults[i].scene === scene) { _disposeUlt(V.ults[i]); V.ults.splice(i, 1); }
   for (var kk in V.batches) { var b = V.batches[kk]; if (b && (!scene || b.scene === scene)) { b.count = 0; for (var li = 0; li < b.layers.length; li++) { var m = b.layers[li].mesh; if (m) { m.count = 0; m.visible = false; } } } }
+  /* v152: LowPolyVFX 풀도 함께 회수 (다른 씬이면 엔진이 스스로 skip) */
+  try { var LPc = _lowPoly(); if (LPc && typeof LPc.clear === 'function') LPc.clear(scene); } catch (e) {}
 };
 
 V.stats = function () {
@@ -1378,6 +1445,7 @@ V.stats = function () {
     version: 144, shocks: V.shocks.length, strikes: V.strikes.length, shards: V.shards.length, ults: V.ults.length, ultParts: vShells,
     templates: Object.keys(V.templates), templateSrc: JSON.parse(JSON.stringify(V.templateSrc)),
     batches: batches, plays: JSON.parse(JSON.stringify(V.plays)),
+    lowpoly: { plays: V.plays.lowpoly || 0, themeMap: JSON.parse(JSON.stringify(ULT_LP_THEME)) },
     recent: { arc: _recent('arc'), lightning: _recent('lightning'), beam: _recent('beam'), shock: _recent('shock'), spark: _recent('spark'), ult: _recent('ult') }
   };
 };

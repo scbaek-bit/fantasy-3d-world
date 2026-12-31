@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 ?v=151 — 병렬 2: 특수기술(ULT) 3단계 시네마틱 연출 + 상단 HP/MP 바 정렬 보조
+/* 🐾 큐브 펫 랜드 ?v=152 — 병렬 2: 특수기술(ULT) 3단계 시네마틱 연출 + 상단 HP/MP 바 정렬 보조
    ────────────────────────────────────────────────────────────────────────────────
    승철님 실기기 피드백(#65734): "특수기술 너무 빨리 끝나고 무슨 행동도 없이 십자가 나오고 땡 —
    다른 게임 참고좀 해서 멋지게 나오게해"
@@ -141,6 +141,32 @@ window.CPL = window.CPL || {};
     try { var S = window.GameAudio || {}; if (typeof S[name] === 'function') return S[name](a, b, c, d, ''); } catch (e) {}
     return undefined;
   }
+
+  /* ================================================================ v152(#66917) LowPolyVFX — 각진 로우폴리 3D 메쉬 ULT 연출 (전조 빛기둥 · 폭발 가시 · 착지 먼지)
+     window.LowPolyVFX 가 없으면 전부 no-op(기존 연출 그대로 · 예외 0). */
+  function lowPoly() {
+    try {
+      var L = (typeof window !== 'undefined' && window.LowPolyVFX) ? window.LowPolyVFX : null;
+      if (!L) return null;
+      if (typeof L.pillar !== 'function' || typeof L.spikes !== 'function' || typeof L.smoke !== 'function' || typeof L.attach !== 'function') return null;
+      return L;
+    } catch (e) { return null; }
+  }
+  /* 12직업 → LowPolyVFX 테마 8종 매핑 (V144VFX.ULT_LP_THEME 과 동일 · 단독 로드 시에도 동작) */
+  var LP_THEME = U.LP_THEME = {
+    knight: 'holy', paladin: 'holy', cleric: 'holy',
+    barbarian: 'fire',
+    mage: 'arcane', witch: 'arcane',
+    rogue: 'shadow', ninja: 'shadow', blackknight: 'shadow', vampire: 'shadow',
+    ranger: 'earth', druid: 'earth',
+    ice: 'ice'
+  };
+  function lpTheme(cls) {
+    try { var V14 = D.V144VFX; if (V14 && V14.ULT_LP_THEME && V14.ULT_LP_THEME[cls]) return V14.ULT_LP_THEME[cls]; } catch (e) {}
+    return LP_THEME[cls] || 'holy';
+  }
+  U._lpTheme = lpTheme;
+  U._lowPoly = lowPoly;
 
   /* 3D 수렴 입자 (도약 전조) */
   var MOTE_N = 18;
@@ -287,6 +313,19 @@ window.CPL = window.CPL || {};
         addArc(rec, { radius: 3.2, width: 0.85, arc: 1.6, bank: 0.8, color: 0xffd23a, opacity: 0.85, twist: 0.3 }, { x: x, y: 2.4, z: z, rx: 0.2, ry: facing }, 0.36, 2.2);
       }
     }
+    /* v152: 폭발 프레임 — 3D 가시 링이 지면에서 솟고 각진 연기·파편이 퍼진다 (LowPolyVFX.burst 는 V144VFX.ultimate 가 담당) */
+    try {
+      var LPi = lowPoly();
+      if (LPi && scene) {
+        LPi.attach(scene);
+        var thi = lpTheme(rec.cls), THi = (LPi.THEMES && LPi.THEMES[thi]) || null;
+        var rr = rec.heroKnight ? 3.4 : 2.9;
+        var spi = LPi.spikes({ x: x, y: 0, z: z }, { count: 10, radius: rr, height: 1.45, width: 1.1, life: 0.85, stagger: 0.14, colors: (THi && THi.colors) || [rec.accent, 0xffffff], groundY: 0 }) | 0;
+        var smi = LPi.smoke({ x: x, y: 0.25, z: z }, { count: 6, size: 0.9, spread: 1.5, power: 1.2, life: 0.8, colors: (THi && THi.smoke) || [0xf2e7cf, 0xe0d2b4] }) | 0;
+        if (!rec._lp) rec._lp = { theme: thi, pillar: 0, sparks: 0, spikes: 0, smoke: 0 };
+        rec._lp.spikes += spi; rec._lp.smoke += smi;
+      }
+    } catch (e) {}
     /* Sakuga 마무리 스프라이트 — 임팩트 프레임에 */
     if (rec.sak) {
       rec.sak({ fx: 'ko_finisher', x: x, y: 1.1, z: z, pal: rec.pal, size: 7.0 });
@@ -331,6 +370,8 @@ window.CPL = window.CPL || {};
     try { h._atkT = Math.max(h._atkT || 0, TL.total - TL.landAt + 0.05); } catch (e) {}
     Fd.heroSquash = Math.max(Fd.heroSquash || 0, 1.0); Fd.heroSquashDir = -1;
     try { if (Fd.fx && Fd.fx.burst) Fd.fx.burst(rec.x, 0.12, rec.z, { color: 0xf2e7cf, count: 10, speed: 2.0, up: 0.7, size: 0.3, life: 0.45, tex: 'smoke_03' }); } catch (e) {}
+    /* v152: 착지 먼지 — 각진 로우폴리 연기 퍼프 */
+    try { var LPl = lowPoly(); if (LPl && Fd.scene) { LPl.attach(Fd.scene); var sml = LPl.smoke({ x: rec.x, y: 0.15, z: rec.z }, { count: 5, size: 0.55, spread: 1.0, power: 0.9, life: 0.55, colors: [0xf2e7cf, 0xd8cbb0] }) | 0; if (rec._lp) rec._lp.smoke += sml; } } catch (e) {}
     sfx('whoosh', 0, '');
     setOverlayClass('v148-impact', false);
     setOverlayClass('v148-recovery', true);
@@ -348,7 +389,7 @@ window.CPL = window.CPL || {};
     rec.extras.length = 0;
     removeMotes(rec);
     clearOverlay();
-    U.lastFinished = { cls: rec.cls, ko: rec.ko, t: aborted ? +rec.t.toFixed(3) : TL.total, aborted: !!aborted, stats: { impacts: rec.stats.impacts, extras: rec.stats.extras, strikes: rec.stats.strikes } };
+    U.lastFinished = { cls: rec.cls, ko: rec.ko, t: aborted ? +rec.t.toFixed(3) : TL.total, aborted: !!aborted, stats: { impacts: rec.stats.impacts, extras: rec.stats.extras, strikes: rec.stats.strikes, lp: rec._lp || null } };
     U.playsDone = (U.playsDone || 0) + 1;
   }
 
@@ -396,6 +437,18 @@ window.CPL = window.CPL || {};
     /* 전조 수렴 오라(Sakuga·히어로 추적) + 3D 수렴 입자 + 짧은 차징 사운드 */
     if (rec.sak) rec.sak({ fx: 'charge_aura', x: rec.x, y: 1.15, z: rec.z, pal: rec.pal, size: 3.8, loop: true, dur: 0.4, fade: true, follow: Fd.player });
     spawnMotes(rec);
+    /* v152: 전조(0.38s) — 3D 다면체 빛기둥이 발밑에서 차오르고, 각진 불티가 튀어 오른다 (평면 스프라이트 대신) */
+    try {
+      var LPb = lowPoly();
+      if (LPb && Fd.scene) {
+        LPb.attach(Fd.scene);
+        var th0 = lpTheme(cls), TH0 = (LPb.THEMES && LPb.THEMES[th0]) || null, cols0 = (TH0 && TH0.colors) || [cfg.accent, 0xffffff];
+        rec._lp = { theme: th0, pillar: 0, sparks: 0, spikes: 0, smoke: 0 };
+        var pv = LPb.pillar({ x: rec.x, y: 0.05, z: rec.z }, { radius: 0.78, height: rec.jumpH + 1.6, life: TL.impactAt + 0.08, color: cfg.accent, color2: 0xffffff, opacity: 0.72, segments: 7, spin: 0.85 });
+        if (pv) rec._lp.pillar++;
+        rec._lp.sparks += LPb.sparks({ x: rec.x, y: 0.3, z: rec.z }, { count: 10, size: 0.13, power: 0.55, speed: 0.7, life: 0.7, spread: 0.9, colors: cols0 }) | 0;
+      }
+    } catch (e) {}
     sfx('spell');
     try { Fd._v148Ult = rec; } catch (e) {}
     U.active = rec;
@@ -498,7 +551,7 @@ window.CPL = window.CPL || {};
     return {
       active: true, cls: r.cls, ko: r.ko, t: +r.t.toFixed(3), phase: r.phase, trauma: +r.trauma.toFixed(3),
       lift: +U.poseAt(r.t, r.jumpH, r.reduced).lift.toFixed(2), zoom: +(+r.Fd.camDist || r.zoom0).toFixed(3), jumpH: r.jumpH, pose: r.poseClip,
-      extras: r.extras.length, motes: r.motes.length, stats: { impacts: r.stats.impacts, extras: r.stats.extras, strikes: r.stats.strikes },
+      extras: r.extras.length, motes: r.motes.length, lp: r._lp || null, stats: { impacts: r.stats.impacts, extras: r.stats.extras, strikes: r.stats.strikes, lp: r._lp || null },
       plays: U.plays || 0, done: U.playsDone || 0
     };
   };

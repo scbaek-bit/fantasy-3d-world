@@ -50,6 +50,35 @@ const G = W.dungeon = {
   teleCue: null, rockBursts: [], flashFx: [], magicTexDisc: null, magicTexRing: null
 };
 
+/* ================================================================ v152(#66917): LowPolyVFX — 각진 로우폴리 3D 메쉬 이펙트
+   보스 강타·분노 폭발·함정 발동·보스 격파 순간에 3D 파편/가시/연기/빛기둥을 보태 평면 스프라이트와의 이질감을 없앤다.
+   window.LowPolyVFX 미탑재 시 null → 기존 연출 그대로(예외 0). 스폰 직전 attach(scene) 로 현재 던전 씬에 부착. */
+function dgLP(){
+  try {
+    const L = (typeof window !== 'undefined') ? window.LowPolyVFX : null;
+    if (!L) return null;
+    if (typeof L.burst !== 'function' || typeof L.spikes !== 'function' || typeof L.smoke !== 'function' || typeof L.attach !== 'function') return null;
+    return L;
+  } catch (e) { return null; }
+}
+/* 층 테마 6종 → LowPolyVFX 테마 8종 매핑 */
+const DG_LP_THEME = { stone: 'earth', desert: 'earth', frost: 'ice', swamp: 'poison', volcano: 'fire', sky: 'arcane' };
+function dgLpTheme(){ const k = (G.theme && G.theme.key) || 'stone'; return DG_LP_THEME[k] || 'earth'; }
+/* 보스 강타·분노 폭발 — 3D 테마 폭발 + 지면 가시 링 + 연기 */
+function dgLpGroundBlast(x, z, radius, kind){
+  const LP = dgLP(), sc = G.scene; if (!LP || !sc) return null;
+  const r = Math.max(1.2, +radius || 4.6);
+  const th = dgLpTheme(), TH = (LP.THEMES && LP.THEMES[th]) || null;
+  const cols = (TH && TH.colors) || [0xffc46a, 0xffffff], smk = (TH && TH.smoke) || [0x8a7a66, 0x6a5a4a];
+  const big = kind === 'rage';
+  LP.attach(sc);
+  const b = LP.burst({ x: x, y: 0.2, z: z }, th, { density: big ? 1.7 : 1.25, size: Math.min(2.4, 0.78 + r * 0.13) * (big ? 1.15 : 1), power: big ? 1.3 : 1.12, life: big ? 1.05 : 0.92, groundY: 0 });
+  const sp = LP.spikes({ x: x, y: 0, z: z }, { count: big ? 16 : 12, radius: Math.max(1.4, r * 0.72), height: big ? 1.7 : 1.35, width: 1.1, life: big ? 0.8 : 0.72, stagger: 0.14, colors: cols, groundY: 0 });
+  const sm = LP.smoke({ x: x, y: 0.3, z: z }, { count: big ? 10 : 8, size: Math.min(1.6, 0.7 + r * 0.09), spread: Math.min(3.2, r * 0.5), power: 1.25, life: 0.85, colors: smk });
+  G.lastLp = { where: kind || 'slam', theme: th, x: +(+x).toFixed(1), z: +(+z).toFixed(1), burst: b ? b.total | 0 : 0, spikes: sp | 0, smoke: sm | 0 };
+  return G.lastLp;
+}
+
 /* ================================================================ v151: Kenney 마법진 텍스처 데칼 (44106·44112·44110)
    평면 민무늬 원판·RingGeometry 를 대체하는 회전 마법진 — 캔버스에 룬 링·켄니 파티클(magic_01/circle_03)을 합성해 붉은 톤으로 물들인다. */
 function dgMagicCircleTex(kind){
@@ -1026,6 +1055,18 @@ W.dungeonHitBoss = function(dmg){
     if (G.fx) { for (let i = 0; i < 7; i++) G.fx.burst(B.x + rand2(-3, 3), 2.0 + Math.random() * 2, B.z + rand2(-3, 3), { color: [0xffd45e, 0xb08cff, 0x8fd3ff][i % 3], count: 22, speed: 4.6, up: 4.2, size: 0.46, life: 1.1, tex: 'star' }); }
     dgKenneyFlash(B.x, B.z, 7.5, { color: 0xffd45e });
     dgSpawnRockBurst(B.x, B.z, 7.2, { count: 20, h: 1.9, hot: false, life: 0.85 });
+    /* v152: LowPolyVFX — 보스 격파 순간 각진 3D 황금 폭발·지면 가시·연기·빛기둥 */
+    try {
+      const LPV = dgLP();
+      if (LPV && G.scene) {
+        LPV.attach(G.scene);
+        const b = LPV.burst({ x: B.x, y: 0.3, z: B.z }, 'holy', { density: 2.0, size: 1.9, power: 1.35, life: 1.15, groundY: 0 });
+        const sp = LPV.spikes({ x: B.x, y: 0, z: B.z }, { count: 18, radius: 6.4, height: 2.0, width: 1.2, life: 0.95, stagger: 0.16, colors: [0xffd45e, 0xfff4c2, 0xb08cff], groundY: 0 });
+        const sm = LPV.smoke({ x: B.x, y: 0.5, z: B.z }, { count: 12, size: 1.6, spread: 3.0, power: 1.4, life: 1.0, colors: [0xe8dcc0, 0xcbb894] });
+        const pl = LPV.pillar({ x: B.x, y: 0.05, z: B.z }, { radius: 1.5, height: 10.5, life: 1.0, color: 0xffd45e, color2: 0xfff4c2, opacity: 0.8, segments: 7, spin: 0.7 });
+        G.lastLp = { where: 'bossKill', theme: 'holy', x: +B.x.toFixed(1), z: +B.z.toFixed(1), burst: b ? b.total | 0 : 0, spikes: sp | 0, smoke: sm | 0, pillar: pl ? 1 : 0 };
+      }
+    } catch (e) {}
     try { if (window.GameAudio) { if (window.GameAudio.bossFanfare) window.GameAudio.bossFanfare(); else if (window.GameAudio.victory) window.GameAudio.victory(); } } catch (e) {}
     try { if (D.game && D.game.settings && D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate([30, 40, 70]); } catch (e) {}
     try { if (D.FX && D.FX.boom) D.FX.boom({ x: window.innerWidth / 2, y: window.innerHeight * 0.38, intensity: 0.8, color: '#F4B63F', kind: 'flare', sound: 'boom', spread: 0.55 }); } catch (e) {}
@@ -1450,6 +1491,8 @@ function dgUpdateRageWarn(G2, dt){
   /* v151: 평면 링 대신 3D 돌 가시 + Kenney 불꽃/스파크 스프라이트 + Sakuga */
   dgSpawnRockBurst(w.x, w.z, w.r, { count: 24, innerK: 0.12, hot: true, h: 1.7, life: 0.72 });
   dgKenneyFlash(w.x, w.z, w.r, { color: 0xff8a4a });
+  /* v152: LowPolyVFX — 분노 폭발에도 각진 3D 파편·가시·연기 */
+  try { dgLpGroundBlast(w.x, w.z, w.r, 'rage'); } catch (e) {}
   if (g.fx) { g.fx.burst(w.x, 1.4, w.z, { color: 0xff5a3a, count: 30, speed: 6.2, up: 3.4, size: 0.42, life: 0.7, tex: 'flame' }); }
   try { if (D.Sakuga && g.scene) { D.Sakuga.play(g.scene, 'ground_slam', { x: w.x, y: 1.4, z: w.z, pal: 'crimson_fury', size: w.r * 2.2 }); D.Sakuga.play(g.scene, 'impact_splash', { x: w.x, y: 1.2, z: w.z, pal: 'crimson_fury', size: w.r * 1.6 }); } } catch (e) {}
   try { window.GameAudio && window.GameAudio.thud && window.GameAudio.thud(); } catch (e) {}
@@ -1621,6 +1664,21 @@ function dgUpdateGimmicks(G2, dt, t, p){
       else if (tr.decal.visible) tr.decal.visible = false;
     }
     if (Math.abs(rise - tr.rise) > 0.015 || (rise === 0 && tr.rise !== 0)) { tr.rise = rise; dgSetTrapSpikes(tr, rise); }
+    /* v152: 함정 발동 — 가시가 솟는 순간(사이클당 1회) 가까운 함정에 각진 3D 파편·가시·먼지 */
+    if (activeOn && ph < tr.warnDur + tr.activeDur * 0.4 && tr._lpCycle !== cyc) {
+      tr._lpCycle = cyc;
+      try {
+        const LPt = dgLP();
+        if (LPt && G2.scene && Math.hypot(p.x - tr.x, p.z - tr.z) < 30) {
+          LPt.attach(G2.scene);
+          const th = dgLpTheme(), TH = (LPt.THEMES && LPt.THEMES[th]) || null;
+          const b = LPt.burst({ x: tr.x, y: 0.15, z: tr.z }, th, { density: 0.5, size: 0.7, power: 0.95, life: 0.6, groundY: 0 });
+          const sp = LPt.spikes({ x: tr.x, y: 0, z: tr.z }, { count: 8, radius: Math.max(0.6, (tr.r || 1.2) * 0.8), height: 1.15, width: 1.0, life: 0.5, stagger: 0.1, colors: (TH && TH.colors) || [0xb9a88f, 0xd8c8ae], groundY: 0 });
+          const sm = LPt.smoke({ x: tr.x, y: 0.15, z: tr.z }, { count: 4, size: 0.55, spread: 0.8, power: 0.9, life: 0.5, colors: (TH && TH.smoke) || [0x8a7a66] });
+          G2.lastLp = { where: 'trap', theme: th, x: +tr.x.toFixed(1), z: +tr.z.toFixed(1), burst: b ? b.total | 0 : 0, spikes: sp | 0, smoke: sm | 0, room: tr.room };
+        }
+      } catch (e) {}
+    }
     if (activeOn && rise > 0.3 && tr.hitCycle !== cyc && G2.state === 'play') {
       const d2 = Math.hypot(p.x - tr.x, p.z - tr.z);
       if (d2 < tr.r + 0.1 && !G2.dodgeT) {
@@ -1646,6 +1704,8 @@ function dgUpdateGimmicks(G2, dt, t, p){
 W.updateDungeon = function(dt, input){
   const G2 = G; if (!G2.scene || G2.state === 'idle') return;
   const _rdt = dt || 0;
+  /* v152: LowPolyVFX 프레임 진행 — 평소엔 v143 tick → V144VFX.update 가 단일 소유(중복 스텝 0). V144VFX 미탑재 시에만 여기서 보완 */
+  try { const LPx = dgLP(); const Vx = D.V144VFX; if (LPx && typeof LPx.update === 'function' && !(Vx && typeof Vx.update === 'function')) LPx.update(_rdt); } catch (e) {}
   /* v112: 짧은 히트스톱 — 남은 시간 동안 게임 시간을 0으로 얼려 모든 시뮬레이션·타이머를 잠시 멈춘다 (렌더는 유지) */
   if (G2.hitstopT > 0) { G2.hitstopT = Math.max(0, G2.hitstopT - _rdt); dt = 0; }
   /* v151: 보스 격파 0.8s 슬로모션 — 승리 연출이 끝나면 클리어 카드 + 귀환 포탈 */
@@ -1868,6 +1928,8 @@ W.updateDungeon = function(dt, input){
         /* v151 (44112·44110): 평면 원·흰 링 폭발 제거 → 3D 돌가시 솟음 + Kenney 불꽃/충격 스파이크 + Sakuga */
         dgSpawnRockBurst(B.tele.x, B.tele.z, B.tele.r || 4.6, { count: B.tele.inner ? 20 : 14, innerK: B.tele.inner ? (B.tele.inner / (B.tele.r || 4.6)) : 0, hot: true, h: 1.5, life: 0.62 });
         dgKenneyFlash(B.tele.x, B.tele.z, B.tele.r || 4.6, { color: 0xff8a4a });
+        /* v152: LowPolyVFX — 보스 강타 폭발에 각진 3D 파편·가시·연기 합류 (기존 돌가시·불꽃·Sakuga 위에 겹침) */
+        try { dgLpGroundBlast(B.tele.x, B.tele.z, B.tele.r || 4.6, 'slam'); } catch (e) {}
         try { if (D.Sakuga && G2.scene) { D.Sakuga.play(G2.scene, 'ground_slam', { x: B.tele.x, y: 1.4, z: B.tele.z, pal: 'crimson_fury', size: (B.tele.r || 4.6) * 2.1 }); D.Sakuga.play(G2.scene, 'impact_splash', { x: B.tele.x, y: 1.1, z: B.tele.z, pal: 'crimson_fury', size: (B.tele.r || 4.6) * 1.4 }); if (G2._bossAura) { D.Sakuga.remove(G2._bossAura); G2._bossAura = null; } } } catch (e) {}
         const distance = Math.hypot(p.x - B.tele.x, p.z - B.tele.z);
         const exposed = distance >= (B.tele.inner || 0) && distance < B.tele.r;
@@ -1983,12 +2045,15 @@ W.dungeonState = function(){
     minimap: !!document.getElementById('dungeonMinimap'),
     /* v151: 승리 연출·클리어 통계·귀환 포탈·쓰러짐 진단 */
     victory: G2.victory ? { t: +(G2.victory.t || 0).toFixed(2), dur: G2.victory.dur, shown: !!G2.victory.shown } : null,
-    clearStats: G2.clearStats || null, downInfo: G2.downInfo || null, slowmoT: +(G2.slowmoT || 0).toFixed(2),
+    clearStats: G2.clearStats || null, downInfo: G2.downInfo || null, slowmoT: +(G2.slowmoT || 0).toFixed(2), lowpoly: G2.lastLp || null,
     portal: G2.portal ? { active: !!G2.portal.active, visible: !!G2.portal.visible, x: +G2.portal.x.toFixed(1), z: +G2.portal.z.toFixed(1), r: G2.portal.r, used: !!G2.portal.used, hasGroup: !!G2.portal.group } : null,
     cam: W.dungeonCamInfo(), props: { braziers: G2.braziers ? G2.braziers.length : 0, skullPiles: G2.skulls || 0, total: G2.propCount || 0, pillars: G2.pillars ? G2.pillars.count : 0 }, cutaway: { walls: (G2.wallFadedIdx || []).length, pillars: (G2.pillarFadedIdx || []).length }
   };
 };
 W.dungeonTeleport = function(roomIdx){ const r = G.rooms[clamp(roomIdx | 0, 0, G.rooms.length - 1)]; if (!r) return null; G.player.x = r.x; G.player.z = r.z + (r.type === 'boss' ? 12 : 0); G.player.vx = 0; G.player.vz = 0; G.roomNow = r.id; G.rooms.forEach(q => { if (q.id === r.id) q.visited = true; }); return { x: G.player.x, z: G.player.z, type: r.type }; };
+/* v152: LowPolyVFX 실전 연동 QA 진입점 (테마 매핑 · 지면 폭발 헬퍼) */
+W.dungeonLpTheme = function(){ return dgLpTheme(); };
+W.dungeonLpBlast = function(x, z, r, kind){ return dgLpGroundBlast(x, z, r, kind); };
 /* v151: 테스트·QA 진입점 */
 W.dungeonTickVictory = function(dt){ try { return dgTickVictory(dt); } catch (e) { return null; } };
 W.dungeonPortalTick = function(){ try { return dgPortalTick(); } catch (e) { return { entered: false }; } };
