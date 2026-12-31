@@ -1,0 +1,135 @@
+/* ============================================================================
+   🐾 큐브 펫 랜드 ?v=148 — 병렬 2: HP/MP 바 상단 이동 & ULT 3단계 시네마틱
+   ────────────────────────────────────────────────────────────────────────────
+   ① 상단 HP/MP 바 (#heroHud) — 승철님 실기기 피드백 #65734 "hp mp바는 위에 광장 버튼 아래에"
+      · 접힘(.chips-collapsed): 상단 중앙 fixed · 📍 광장 알약(좌상단 카드) 바로 아래 — top 은 v148 모듈이
+        실측한 --v148-hp-top(카드 bottom + 4px) · 미측정 시 CSS fallback calc(safe-area + 알약 높이)
+      · 펼침(:not(.chips-collapsed)): 펼친 카드 안 2행(그리드 전폭) — 알약 바로 아래 · 겹침 0px²
+      · 크기·2단 바(HP 5px + MP 3px)는 v144/v143 그대로 유지
+   ② 펼친 상단 카드(#65750) — '공용 1번 · 2/8' → 초록 라이브 점 + '광장 1 · 2/8명' · 🪙 코인·🦴 간식과
+      같은 행(5행) 좌우 끝 · 수직 중앙 정렬(양쪽 align-self:center · 같은 높이 26px · nowrap)
+      · 카드 폭 min(206px, 100vw - 162px) — 390·360 모두 1줄 · 줄바꿈 0
+      · 행 재배치: 1 지역 알약 / 2 HP·MP 바 / 3 목표(+건너뛰기) / 4 미션 / 5 광장 인원 ↔ 코인·간식 / 6 VIP / 7 이벤트
+   ③ ULT 3단계 시네마틱(#v143UltFx.v148-cine) — 전조 0.38s → 폭발 0.15s+히트스탑 0.08s → 여운 0.65s
+      · 전조: 상하 시네마틱 바 58px 슬라이드 인 · 이름 34px · 비네트 상승
+      · 폭발(v148-impact): 비네트 풀 펄스 + 이름 순간 확대 (화면 흰 섬광 금지 — 비네트만)
+      · 여운(v148-recovery): 비네트 서서히 가라앉음 → 0.95s 바·이름 오프
+   ========================================================================== */
+
+/* ================================================================ ① 접힘 — 상단 중앙 HP/MP 바 (광장 알약 바로 아래) */
+html body:is(.mode-field,.mode-dungeon).chips-collapsed #hud #hudTL #heroHud,
+html body:is(.mode-field,.mode-dungeon).chips-collapsed #hud #hudTL .v9-tl-col > #heroHud,
+html body:is(.mode-field,.mode-dungeon).chips-collapsed #hudTL .v9-tl-col > #heroHud {
+  position: fixed !important;
+  left: 50% !important; right: auto !important;
+  top: var(--v148-hp-top, calc(max(22px, calc(env(safe-area-inset-top, 0px) + 8px)) + 48px)) !important;
+  bottom: auto !important;
+  transform: translateX(-50%) !important;
+  width: 148px !important; max-width: 148px !important; min-width: 148px !important;
+  height: 26px !important; min-height: 26px !important; max-height: 26px !important;
+  padding: 3px 6px !important; border-radius: 13px !important; gap: 1px !important;
+  z-index: 44 !important;
+}
+
+/* ================================================================ ② 펼침 — 카드 2행 전폭 HP/MP 바 (알약 바로 아래 · 정적 배치 = 겹침 0) */
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud #hudTL .v9-tl-col > #heroHud {
+  position: static !important;
+  left: auto !important; right: auto !important; top: auto !important; bottom: auto !important;
+  transform: none !important;
+  grid-column: 1 / -1 !important; grid-row: 2 !important;
+  justify-self: stretch !important; align-self: center !important;
+  display: flex !important; flex-direction: column !important; justify-content: center !important; align-items: stretch !important;
+  gap: 1px !important;
+  width: auto !important; max-width: none !important; min-width: 0 !important;
+  height: 26px !important; min-height: 26px !important; max-height: 26px !important;
+  margin: 0 10px !important; padding: 3px 8px !important;
+  box-sizing: border-box !important;
+  background: #FFFFFF !important; background-image: none !important;
+  border: 0 !important; border-radius: 13px !important;
+  box-shadow: 0 1px 2px rgba(20, 40, 40, .14) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  overflow: visible !important;
+  z-index: auto !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud #hudTL .v9-tl-col > #heroHud .hh-top {
+  justify-content: space-between !important;
+}
+
+/* 펼친 카드 폭 — 390·360 모두 5행(광장 인원 ↔ 코인·간식)이 1줄로 들어가는 폭 (우상단 버튼과 간격 유지) */
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud #hudTL .v9-tl-col {
+  width: min(206px, calc(100vw - 162px)) !important;
+  max-width: min(206px, calc(100vw - 162px)) !important;
+}
+
+/* 행 재배치 — 2행 HP/MP 바가 들어가며 뒤 행이 한 칸씩 내려간다 */
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud #hudTL .v9-tl-col > #questLine {
+  grid-column: 1 !important; grid-row: 3 !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud #hudTL .v9-tl-col > :is(#v96FtueSkip,#v96FtueResume) {
+  grid-column: 2 !important; grid-row: 3 !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud #hudTL .v9-tl-col > #v96StoryChip {
+  grid-column: 1 / -1 !important; grid-row: 4 !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud #hudTL .v9-tl-col > #infoChips > #vipChip {
+  grid-row: 6 !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud #hudTL .v9-tl-col > #infoChips > #eventChip {
+  grid-row: 7 !important;
+}
+
+/* ================================================================ ③ 5행 — 광장 인원(왼쪽) ↔ 코인·간식(오른쪽) 한 줄 수직 중앙 정렬 */
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #v103PubPill {
+  grid-column: 1 !important; grid-row: 5 !important;
+  justify-self: stretch !important; align-self: center !important;
+  display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; flex-wrap: nowrap !important;
+  gap: 5px !important;
+  height: 26px !important; min-height: 26px !important; max-height: 26px !important;
+  margin: 0 !important; padding: 0 4px 0 4px !important;
+  box-sizing: border-box !important;
+  background: transparent !important; background-image: none !important;
+  border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  color: #1F2937 !important; text-shadow: none !important;
+  font-family: 'Jalnan', 'yg-jalnan', '여기어때 잘난체', sans-serif !important;
+  font-size: 11px !important; font-weight: 800 !important; line-height: 1.25 !important; letter-spacing: 0 !important;
+  white-space: nowrap !important; overflow: visible !important; text-overflow: clip !important;
+}
+/* 초록 라이브 점 — '지금 이 광장에 접속 중' (장식: 배경색 점 · 이미지 아님) */
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #v103PubPill::before {
+  content: '' !important; display: inline-block !important; flex: 0 0 7px !important;
+  width: 7px !important; height: 7px !important; min-width: 7px !important;
+  margin: 0 !important; padding: 0 !important; border-radius: 50% !important;
+  background: #22C55E !important;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, .22) !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #coinChip {
+  grid-column: 2 !important; grid-row: 5 !important;
+  justify-self: end !important; align-self: center !important;
+  display: inline-flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-end !important; flex-wrap: nowrap !important;
+  gap: 6px !important;
+  height: 26px !important; min-height: 26px !important; max-height: 26px !important;
+  margin: 0 10px 0 4px !important; padding: 0 !important;
+  line-height: 1.25 !important;
+  box-sizing: border-box !important;
+  white-space: nowrap !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #coinChip .vc {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  height: 18px !important; min-height: 18px !important; max-height: 18px !important; padding: 0 !important; gap: 2px !important; line-height: 1 !important; white-space: nowrap !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #coinChip .vc img.i3d {
+  width: 16px !important; height: 16px !important; object-fit: contain !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #coinChip .vc b {
+  padding: 0 !important; line-height: 1 !important;
+}
+
+/* ================================================================ ④ ULT 3단계 시네마틱 — 바·이름·비네트 페이즈 (aria-hidden 장식 레이어) */
+html body #v143UltFx.v148-cine .v143-cine { transition: height .2s cubic-bezier(.16, .84, .3, 1), opacity .2s ease-out !important; }
+html body #v143UltFx.v148-cine.on .v143-cine.top { height: 58px !important; opacity: .88 !important; }
+html body #v143UltFx.v148-cine.on .v143-cine.bot { height: 58px !important; opacity: .88 !important; }
+html body #v143UltFx.v148-cine .v143-ult-name { font-size: 34px !important; letter-spacing: .02em !important; }
+html body #v143UltFx.v148-cine.on .v143-ult-name { transition: opacity .12s ease-out, transform .26s cubic-bezier(.2, 1.5, .4, 1) !important; }
+html body #v143UltFx.v148-impact .v143-ult-vig { opacity: 1 !important; transition: opacity .06s ease-out !important; }
+html body #v143UltFx.v148-impact .v143-ult-name { transform: translate(-50%, -50%) scale(1.14) !important; transition: transform .1s ease-out !important; }
+html body #v143UltFx.v148-recovery .v143-ult-vig { opacity: .5 !important; transition: opacity .5s ease-out !important; }

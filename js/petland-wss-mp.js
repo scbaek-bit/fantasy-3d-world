@@ -17,8 +17,8 @@
    · v129: 절전 복귀 재연결 보강(performance.now 가 잠든 시간을 건너뛰는 기기에서도 Date.now 벽시계로 stale 판정 → 즉시 재연결) ·
            악성 패킷 방어(JSON reviver 로 __proto__/constructor/prototype 키 제거 · 배열/과대 문자열 · 과대 MQTT 패킷·버퍼 상한 ·
            NaN/Infinity/±초과 좌표 클램프 · 미션/클래스 문자열 화이트리스트 · seen 맵 상한)
-   · window.CPL_WSS_MP.status() 로 실시간 상태 노출, #mpStatus · #v103PubPill 배지 "공용 N번 · M/8명"
-   ※ index.html 한 줄 추가로 활성화 : <script src="js/petland-wss-mp.js?v=147"></script> (petland-v105.js 뒤)
+   · window.CPL_WSS_MP.status() 로 실시간 상태 노출, #mpStatus · #v103PubPill 배지 "광장 N · M/8명" (v148: 라이브 점 + 1줄 정렬)
+   ※ index.html 한 줄 추가로 활성화 : <script src="js/petland-wss-mp.js?v=148"></script> (petland-v105.js 뒤)
 */
 (function(){
 'use strict';
@@ -779,11 +779,12 @@ function refreshUI(){
     var online = lanesOnline();
     var offline = inRoom && started && online === 0;
     var txt;
-    /* v112: 브로커가 끊긴 동안 배지를 '재연결 중…'으로 명확히 — 복구되면 onLaneUp → refreshUI 로 즉시 '공용 N번 · M/8명' 원복 */
+    /* v112: 브로커가 끊긴 동안 배지를 '재연결 중…'으로 명확히 — 복구되면 onLaneUp → refreshUI 로 즉시 '광장 N · M/8명' 원복 */
     /* v118(#59170): 펼침 카드 1행(코인·간식과 같은 행)에 말줄임 없이 들어가는 짧은 표기 */
-    if (offline) txt = room.mode === 'pub' ? ('공용 ' + room.idx + '번 · 재연결…') : ('방 ' + room.code + ' · 재연결…');
-    else if (room.mode === 'pub') txt = '공용 ' + room.idx + '번 · ' + total + '/' + CFG.MAX_ROOM;
-    else if (room.mode === 'room') txt = '방 ' + room.code + ' · ' + total + '/' + CFG.MAX_ROOM;
+    /* v148(#65750): '공용 1번 · 2/8' → 누구나 바로 읽히게 '광장 1 · 2/8명' (초록 라이브 점 + 좌우 1줄 수평 중앙 정렬) */
+    if (offline) txt = room.mode === 'pub' ? ('광장 ' + room.idx + ' · 재연결…') : ('방 ' + room.code + ' · 재연결…');
+    else if (room.mode === 'pub') txt = '광장 ' + room.idx + ' · ' + total + '/' + CFG.MAX_ROOM + '명';
+    else if (room.mode === 'room') txt = '방 ' + room.code + ' · ' + total + '/' + CFG.MAX_ROOM + '명';
     else if (online === 0 && started) txt = '재연결 중… — 혼자 가능';
     else txt = '혼자 플레이 중';
 
@@ -796,6 +797,8 @@ function refreshUI(){
     if (pill) {
       if (inRoom) {
         if (pill.textContent !== txt) pill.textContent = txt;
+        var pl = txt + ' 접속 중 · 누르면 멀티 메뉴';
+        if (pill.getAttribute('aria-label') !== pl) { pill.setAttribute('aria-label', pl); pill.title = '같은 광장에 접속 중인 모험가 (최대 ' + CFG.MAX_ROOM + '명) — 누르면 멀티 메뉴'; }
         if (pill.style.display === 'none') pill.style.display = '';
       } else if (pill.style.display !== 'none') { pill.style.display = 'none'; }
     }

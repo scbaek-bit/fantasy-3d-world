@@ -1,4 +1,4 @@
-/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=147 — 병렬 C: 다중 액티브 스킬 3슬롯 + 궁극기 + 12클래스 고유 3D 모션
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=148 — 병렬 C: 다중 액티브 스킬 3슬롯 + 궁극기 + 12클래스 고유 3D 모션
    ────────────────────────────────────────────────────────────────────────────────
    ① 액티브 스킬 슬롯 3개(①②③) + 궁극기(ULT) — 12클래스 전부
       · 저장: D.game.hero.skills = ['sig','dash','nova'] (additive · 로드 시 기본값 보충)
@@ -22,7 +22,7 @@ window.CPL = window.CPL || {};
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const CHIBI = 'assets/icons/chibi/128/';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const VER = '?v=147';
+  const VER = '?v=148';
 
   /* ================================================================ 0) 수치 규칙
      sig 피해 = 기존 유지(hero.js starterFieldAction 3.84×) · dash/nova 2.2× · volley 1.5××3 · heal 20%+넉백 · ULT 8.0× + 범위 5.5m */
@@ -210,7 +210,7 @@ window.CPL = window.CPL || {};
   function sak(opt) {
     try {
       const Fd = W.field; if (!D.Sakuga || !Fd || !Fd.scene) return;
-      D.Sakuga.play(Fd.scene, opt.fx, { x: opt.x, y: opt.y == null ? 1.1 : opt.y, z: opt.z, pal: opt.pal, size: opt.size || 3, flip: !!opt.flip, rot: opt.rot || 0, dur: opt.dur, loop: !!opt.loop, fade: opt.fade !== false });
+      D.Sakuga.play(Fd.scene, opt.fx, { x: opt.x, y: opt.y == null ? 1.1 : opt.y, z: opt.z, pal: opt.pal, size: opt.size || 3, flip: !!opt.flip, rot: opt.rot || 0, dur: opt.dur, loop: !!opt.loop, fade: opt.fade !== false, follow: opt.follow || null });
     } catch (e) {}
   }
   function burst(Fd, x, y, z, o) { try { if (Fd && Fd.fx && Fd.fx.burst) Fd.fx.burst(x, y, z, o); } catch (e) {} }
@@ -230,7 +230,8 @@ window.CPL = window.CPL || {};
       el.style.setProperty('--v143-ultc', rgbaOf(clsColor(cls), 0.62));
       const nm = document.getElementById('v143UltName'); if (nm) nm.textContent = def.ko;
       el.classList.add('on');
-      later(0.62, () => { try { el.classList.remove('on'); } catch (e) {} });
+      /* v148: 3단계 시네마틱(총 1.26s) — 시네마틱 바·이름은 0.95s 까지 (3D 여운·착지 포즈는 1.26s 까지) */
+      later(0.95, () => { try { el.classList.remove('on'); } catch (e) {} });
     } catch (e) {}
   }
 
@@ -362,7 +363,27 @@ window.CPL = window.CPL || {};
     Fd.skillName = def.ko;
     try { W.faceNearestEnemy && W.faceNearestEnemy(6.5); } catch (e) {}
     const fwdx = Math.sin(p.facing), fwdz = Math.cos(p.facing);
-    /* 발동 연출 0.45s — 월드 슬로우 · 무적 0.4s · 카메라 줌 -12% · 시네마틱 바/비네트 · 전용 3D 모션 */
+    const wave = (k) => {
+      try {
+        const sc = { g: g, skill: true, seen: new Set(), dmg: Math.round(g.atk * KIND.ult.mult * (k === 0 ? 1 : 0.32)) };
+        if (W.resolveStarterImpact) W.resolveStarterImpact(sc, { kind: 'area', x: p.x + (k ? fwdx * 0.6 : 0), z: p.z + (k ? fwdz * 0.6 : 0), range: 5.5 });
+      } catch (e) {}
+    };
+    /* v148 — 3단계 시네마틱(① 전조 0.38s → ② 폭발 0.15s + 히트스탑 0.08s → ③ 여운 홀드 0.65s = 1.26s) 모듈이 있으면 연출 전체를 위임 */
+    const CV = D.V148ULT;
+    if (CV && typeof CV.begin === 'function') {
+      try {
+        CV.begin({
+          Fd: Fd, hero: h, gear: g, cls: cls, def: def, x: p.x, z: p.z, facing: p.facing || 0,
+          color: col, pal: pal, reduced: reduced, wave: wave, sak: sak, burst: burst, floatTxt: floatTxt,
+          ultOverlay: ultOverlay, applyMotion: applyMotion, later: later,
+          weaponKey: (W.audioWeaponKey ? W.audioWeaponKey(h) : '')
+        });
+        try { UI.updateHeroStatus && UI.updateHeroStatus(); } catch (e) {}
+        return { ok: true, slot: 'ult', skill: def.ko, kind: 'ult', cd: def.cd, mp: def.mp, motion: def.motion, reduced: reduced, cinema: 148 };
+      } catch (e) { /* 시네마틱 실패 시 레거시 경로로 폴백 */ }
+    }
+    /* 이하 레거시(단독 로드·시네마틱 모듈 미탑재 폴백) — 발동 연출 0.45s — 월드 슬로우 · 무적 0.4s · 카메라 줌 -12% · 시네마틱 바/비네트 · 전용 3D 모션 */
     Fd.slowmoT = Math.max(Fd.slowmoT || 0, 0.26);
     Fd.invulnT = Math.max(Fd.invulnT || 0, 0.4);
     Fd.hitstop = Math.max(Fd.hitstop || 0, 0.08);
@@ -381,12 +402,6 @@ window.CPL = window.CPL || {};
         later(0.34, () => { try { Fd.camDist = prev; } catch (e) {} });
       } catch (e) {}
     }
-    const wave = (k) => {
-      try {
-        const sc = { g: g, skill: true, seen: new Set(), dmg: Math.round(g.atk * KIND.ult.mult * (k === 0 ? 1 : 0.32)) };
-        if (W.resolveStarterImpact) W.resolveStarterImpact(sc, { kind: 'area', x: p.x + (k ? fwdx * 0.6 : 0), z: p.z + (k ? fwdz * 0.6 : 0), range: 5.5 });
-      } catch (e) {}
-    };
     wave(0);
     later(0.16, () => wave(1));
     later(0.32, () => wave(2));
@@ -461,6 +476,8 @@ window.CPL = window.CPL || {};
   let _syncT = 0;
   function tick(dt) {
     dt = Math.min(0.06, dt || 0.016);
+    /* v148 — 궁극기 3단계 시네마틱 타임라인(전조 → 폭발 → 여운) 진행 */
+    try { const C148 = D.V148ULT; if (C148 && C148.update && !C148.hold) C148.update(dt); } catch (e) {}
     /* v144 — 필드에서도 궁극기 True-3D 연출(빛기둥·십자·낙뢰·아크·파편)이 0.9~1.2초 진행·페이드·정리되도록 매 프레임 갱신 */
     try { const V14 = D.V144VFX; if (V14 && V14.update) V14.update(dt); } catch (e) {}
     const Fd = W.field;

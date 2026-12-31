@@ -291,6 +291,8 @@ function prepReefTemplate(gltf, key){
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.setIndex(base > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
   geo.computeBoundingSphere(); geo.computeBoundingBox();
+  /* v148(#65816): 원본 GLB 크기 — REEF_CREATURES 를 애니메이션 엔티티로 스폰할 때 같은 월드 크기를 보존한다 */
+  const _bb = geo.boundingBox; const _raw = _bb ? [Math.max(0.001, _bb.max.x - _bb.min.x), Math.max(0.001, _bb.max.y - _bb.min.y), Math.max(0.001, _bb.max.z - _bb.min.z)] : [1, 1, 1];
   let mat;
   if (key === 'light_rays') {
     /* 햇빛 기둥: 발광 빔 (additive) — 툰 명암 대상 아님 */
@@ -299,7 +301,34 @@ function prepReefTemplate(gltf, key){
     mat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.62, metalness: 0.05 });
   }
   mat.name = key + (key === 'light_rays' ? '_ray' : '_toon');
-  return { geo: geo, mat: mat, draws: 1, tris: Math.round(tris), key: key };
+  return { geo: geo, mat: mat, draws: 1, tris: Math.round(tris), key: key, raw: _raw };
+}
+/* ================================================================ 3-b-2) v148(#65816): 살아 움직이는 해양 생물(REEF_CREATURES)
+   GollyGames 해마·문어·해파리·만타가오리·거북·상어·앤젤/복어/줄무늬/물고기 떼 GLB 는 전부 'idle' 클립을 갖고 있지만
+   prepReefTemplate 이 정적 병합 메시로 만들어 클립이 버려졌다 → 해마가 수직으로 딱 멈춰 서 보이던 문제.
+   해마를 포함한 REEF_CREATURES 는 prepFishTemplate(애니메이션 보존) 엔티티 + AnimationMixer 로 스폰한다. */
+function spawnCritter(name, x, y, z, sc, opts, reefTpl){
+  try {
+    const ft = A3.fishSrc[name]; if (!ft || !A3.scene) return null;
+    const ent = buildFishEntity(ft, { noEyes: true });
+    if (!ent || !ent.root) return null;
+    const raw = (reefTpl && reefTpl.raw) || [1, 1, 1];
+    const dims = ft.dims || [1, 1, 1];
+    const normMax = Math.max(0.001, dims[0], dims[1] * 1.15, dims[2]);
+    const k = (Math.max(raw[0], raw[1], raw[2]) * (sc || 1)) / normMax;
+    ent.root.scale.setScalar(k);
+    ent.root.position.set(x, y, z);
+    const ry = opts.ry != null ? opts.ry : 0;
+    ent.root.rotation.y = ry;
+    ent.root.traverse(o => { if (o.isMesh || o.isSkinnedMesh) o.frustumCulled = false; });
+    A3.scene.add(ent.root);
+    const kind = opts.crit || 'drift';
+    const rec = { o: ent.root, ent: ent, name: name, kind: kind, x0: x, y0: y, z0: z, ph: opts.ph || (A3.creatures.length * 0.9), amp: opts.amp || 2.4, yaw: ry, animRate: name === 'seahorse' ? 1.25 : (name === 'octopus' ? 0.85 : 1.0) };
+    /* 기본 idle 클립을 즉시 재생 — 첫 프레임부터 살아 있게 */
+    try { const sn = ent.acts && (ent.acts['idle'] || ent.acts['Idle'] || ent.acts['Swimming_Normal'] || Object.values(ent.acts)[0]); if (sn) { sn.reset(); sn.setLoop(THREE.LoopRepeat, Infinity); sn.play(); ent.cur = 'idle'; ent.mixer.update(0); } } catch (eA) {}
+    A3.creatures.push(rec);
+    return ent.root;
+  } catch (e) { return null; }
 }
 /* 인스턴스 스폰 (지오메트리·재질 공유) + 늦게 로드된 템플릿은 큐에 쌓아 로드되면 flush */
 function reefSpawn(a){
@@ -313,6 +342,13 @@ function reefSpawn(a){
     if (opts.sx != null || opts.sy != null) o.scale.set(sc * (opts.sx || 1), sc * (opts.sy || 1), sc * (opts.sx || 1)); else o.scale.setScalar(sc);
     if (name === 'kelp' && z < -3) o.scale.y *= 0.42 + 0.18 * Math.cos(x * 2);
     o.name = name;
+    /* v148(#65816): 해양 생물은 정적 병합 메시 대신 idle 클립이 살아 있는 엔티티로 */
+    if (opts.crit || name === 'seahorse' || name === 'octopus') {
+      if (REEF_CREATURES.indexOf(name) >= 0 && A3.fishSrc[name]) {
+        const _crit = spawnCritter(name, x, y, z, sc, opts, tpl);
+        if (_crit) return _crit;
+      }
+    }
     A3.scene.add(o); A3.occluders.push(o);
     if (opts.sway) A3.kelps.push({ o: o, ph: opts.ph != null ? opts.ph : (A3.occluders.length * 0.37) % 6.28, amp: opts.sway });
     if (opts.ray) { o.renderOrder = 2; A3.rayMat = tpl.mat; A3.rays.push(o); }
@@ -812,6 +848,110 @@ function mkFriendRing(scene, wx, wy){
   const ring = new THREE.Mesh(ringGeo, rm); ring.position.set(wx, wy, 0.3); if (scene) scene.add(ring);
   return ring;
 }
+/* ================================================================ 3-d) v148(#65816): 방패 거품 3D 보호막 돔
+   평면 2D 링 금지 — 입체 구체(THREE.SphereGeometry) 유리 돔: 시안(#4FF3FF) 프레넬 림 + 회전 빛줄기 + 미세 펄스.
+   G.shieldN > 0 인 동안만 표시하고, 0 이 되는 순간(깨짐·종료) 즉시 숨기고 짧은 파편 버스트 */
+function shieldShaderMat(){
+  return new THREE.ShaderMaterial({
+    uniforms: { uT: { value: 0 }, uPulse: { value: 1 }, uCol: { value: new THREE.Color(0x4FF3FF) } },
+    vertexShader: [
+      'varying vec3 vN; varying vec3 vV; varying vec3 vP;',
+      'void main(){',
+      '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+      '  vN = normalize(normalMatrix * normal);',
+      '  vV = normalize(-mv.xyz);',
+      '  vP = normalize(position);',
+      '  gl_Position = projectionMatrix * mv;',
+      '}'
+    ].join('\n'),
+    fragmentShader: [
+      'uniform float uT; uniform float uPulse; uniform vec3 uCol;',
+      'varying vec3 vN; varying vec3 vV; varying vec3 vP;',
+      'void main(){',
+      '  vec3 N = normalize(vN); vec3 V = normalize(vV);',
+      '  float ndv = abs(dot(N, V));',
+      '  float rim = pow(1.0 - ndv, 2.0);',
+      '  float ang = atan(vP.z, vP.x) + uT * 1.6;',
+      '  float band = pow(max(0.0, cos(ang * 2.0)), 14.0) * (0.35 + 0.65 * smoothstep(-0.7, 0.8, vP.y));',
+      '  float shine = pow(max(0.0, dot(N, normalize(vec3(0.45, 0.75, 0.5)))), 18.0);',
+      '  float a = (rim * 0.95 + band * 0.60 + shine * 0.60 + 0.10) * uPulse;',
+      '  gl_FragColor = vec4(uCol * (0.50 + rim * 1.05 + band * 0.95 + shine * 0.65), clamp(a, 0.0, 0.95));',
+      '}'
+    ].join('\n'),
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false
+  });
+}
+function ensureShieldDome(){
+  if (A3.shieldDome && A3.shieldDome.mesh && A3.shieldDome.mesh.parent === A3.scene) return A3.shieldDome;
+  if (!A3.scene || !THREE) return null;
+  try {
+    const geo = new THREE.SphereGeometry(1, 28, 18); A3.sessionGeo.push(geo);
+    const mat = shieldShaderMat(); A3.sessionMats.push(mat);
+    const mesh = new THREE.Mesh(geo, mat); mesh.visible = false; mesh.renderOrder = 6; mesh.frustumCulled = false; mesh.name = 'shieldDome';
+    /* 밝은 테두리 림 — 살짝 큰 뒷면 구체(Additive)가 돔 가장자리를 또렷하게 살린다 */
+    const rimMat = new THREE.MeshBasicMaterial({ color: 0xB8FBFF, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide, fog: false });
+    A3.sessionMats.push(rimMat);
+    const rim = new THREE.Mesh(geo, rimMat); rim.scale.setScalar(1.045); mesh.add(rim);
+    A3.scene.add(mesh);
+    A3.shieldDome = { mesh: mesh, mat: mat, rim: rim, rimMat: rimMat };
+    A3.shieldOn = false;
+  } catch (e) { A3.shieldDome = null; }
+  return A3.shieldDome;
+}
+function ensureShieldShards(){
+  if (A3.shieldShards && A3.shieldShards.length) return A3.shieldShards;
+  A3.shieldShards = [];
+  try {
+    const tex = A3.shieldShardTex || (A3.shieldShardTex = mkSparkTex());
+    for (let i = 0; i < 12; i++) {
+      const m = new THREE.SpriteMaterial({ map: tex, color: 0x7FF6FF, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+      A3.sessionMats.push(m);
+      const sp = new THREE.Sprite(m); sp.visible = false; sp.renderOrder = 7; A3.scene.add(sp);
+      A3.shieldShards.push({ sp: sp, vx: 0, vy: 0, t: 0, dur: 0.5, on: false });
+    }
+  } catch (e) {}
+  return A3.shieldShards;
+}
+function shieldBurst(wx, wy, R){
+  const list = ensureShieldShards(); if (!list) return 0;
+  for (let i = 0; i < list.length; i++) {
+    const s = list[i]; const a = (i / list.length) * Math.PI * 2 + (i % 3) * 0.21;
+    const rr = R * (0.72 + 0.10 * (i % 4));
+    s.sp.position.set(wx + Math.cos(a) * rr * 0.85, wy + Math.sin(a) * rr * 0.85, 0.28);
+    s.vx = Math.cos(a) * (0.9 + 0.35 * (i % 3)); s.vy = Math.sin(a) * (0.9 + 0.35 * (i % 3)) + 0.25;
+    s.t = 0; s.dur = 0.42 + 0.06 * (i % 4); s.on = true; s.sp.visible = true;
+    s.sp.scale.setScalar(Math.max(0.10, R * (0.34 + 0.08 * (i % 3))));
+    s.sp.material.opacity = 0.95; s.sp.material.color.setHex(i % 3 ? 0x7FF6FF : 0xD6FDFF);
+  }
+  return list.length;
+}
+function updateShieldEffects(wx, wy, R, on, dt, t){
+  const was = !!A3.shieldOn;
+  const d = on ? ensureShieldDome() : A3.shieldDome;
+  if (on) {
+    if (d) {
+      d.mesh.visible = true;
+      d.mesh.position.set(wx, wy, 0.16);
+      d.mesh.scale.setScalar(R * (1 + 0.035 * Math.sin(t * 4.2)));
+      d.mat.uniforms.uT.value = t; d.mat.uniforms.uPulse.value = 0.86 + 0.14 * Math.sin(t * 4.6);
+      d.rim.rotation.y = t * 1.25; d.rim.rotation.z = t * 0.6;
+      d.rimMat.opacity = 0.16 + 0.10 * Math.sin(t * 5.2);
+    }
+  } else if (d && d.mesh.visible) {
+    d.mesh.visible = false;
+    if (was) shieldBurst(wx, wy, R);
+  }
+  A3.shieldOn = on;
+  const list = A3.shieldShards || [];
+  for (let i = 0; i < list.length; i++) {
+    const s = list[i]; if (!s.on) continue;
+    s.t += dt; const u = s.t / s.dur;
+    if (u >= 1) { s.on = false; if (s.sp.visible) s.sp.visible = false; continue; }
+    s.sp.position.x += s.vx * dt; s.sp.position.y += s.vy * dt - 0.6 * dt * u;
+    s.sp.material.opacity = (1 - u) * (1 - u) * 0.95;
+    s.sp.scale.setScalar(Math.max(0.04, s.sp.scale.x * (1 - 0.55 * dt)));
+  }
+}
 
 function buildScene(G){
   const root = G.root;
@@ -1299,6 +1439,7 @@ function frame(dt){
   for (let i = 0; i < A3.kelps.length; i++) { const k = A3.kelps[i]; k.o.rotation.z = Math.sin(t * 1.05 + k.ph) * k.amp; k.o.rotation.x = Math.cos(t * 0.8 + k.ph) * k.amp * 0.55; }
   for (let i = 0; i < (A3.creatures || []).length; i++) {
     const c = A3.creatures[i]; const o = c.o; if (!o) continue;
+    if (c.ent && c.ent.mixer) { try { c.ent.mixer.update(dt * (c.animRate || 1)); } catch (eM) {} }
     const a = t * 0.16 + c.ph;
     if (c.kind === 'swimX') {
       o.position.x = c.x0 + Math.sin(a) * c.amp;
@@ -1307,10 +1448,18 @@ function frame(dt){
       let dy = ty - (c.yaw == null ? ty : c.yaw); while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
       c.yaw = (c.yaw == null ? ty : c.yaw + dy * Math.min(1, dt * 1.4));
       o.rotation.y = c.yaw; o.rotation.z = Math.sin(t * 0.55 + c.ph) * 0.05;
+    } else if (c.name === 'seahorse') {
+      /* v148(#65816): 해마 — 제자리 상하 부유(bob) + S자 기울기 + 미세 앞뒤 흔들림(꼬리·지느러미는 idle 클립이 펄럭임) */
+      o.position.y = c.y0 + Math.sin(t * 1.35 + c.ph) * 0.30 + Math.sin(t * 0.55 + c.ph) * 0.12;
+      o.position.x = c.x0 + Math.sin(t * 0.7 + c.ph) * 0.22;
+      o.rotation.z = Math.sin(t * 1.6 + c.ph) * 0.15;
+      o.rotation.x = Math.cos(t * 1.1 + c.ph) * 0.10;
+      o.rotation.y = c.yaw + Math.sin(t * 0.9 + c.ph) * 0.32;
     } else {
       o.position.y = c.y0 + Math.sin(t * 0.45 + c.ph) * 0.55;
       o.position.x = c.x0 + Math.sin(t * 0.2 + c.ph) * 0.5;
       o.rotation.z = Math.sin(t * 0.6 + c.ph) * 0.08;
+      if (c.ent) o.rotation.y = c.yaw + Math.sin(t * 0.5 + c.ph) * 0.16;
     }
   }
   for (let i = 0; i < (A3.bubbleCols || []).length; i++) { const b = A3.bubbleCols[i]; b.o.position.y = b.y0 + Math.sin(t * 0.8 + b.ph) * 0.07; }
@@ -1465,6 +1614,8 @@ function frame(dt){
         }
       }
     }
+    /* v148(#65816): 방패 거품 — 또렷한 3D 유리 보호막 돔(shieldN>0) · 깨지면 즉시 숨김 + 파편 버스트 */
+    try { updateShieldEffects(wx, wy + Math.sin(t * 2.4) * 0.05, Math.max(0.30, len * 1.08), (G.shieldN || 0) > 0, dt, t); } catch (eSh) {}
   }
 
   /* --- 먹이 물고기 --- */
@@ -1713,6 +1864,7 @@ function start(G, root){
   stop();
   A3.G = G; A3.root = root || G.root || null; A3.active = true; A3.ok = false; A3.frameNo = 0; A3.frames = 0; A3.lastEats = G.eats || 0; A3.chewT = 0; A3.fzAmt = 0; A3._fzWas = false;
   A3.playerEnt = null; A3.playerArt = null; A3.playerVar = null; A3.playerVarKey = null; A3.playerRing = null; A3.foodEnts = new Map(); A3.rivalEnts = []; A3.friendEnts = new Map(); A3.whale = null; A3.boat = null; A3.backdrop = null; A3.floor = null; A3.sessionMats = [];
+  A3.shieldDome = null; A3.shieldOn = false; A3.shieldShards = [];
   A3._hidVis = null; A3.hidden = false; A3.coverCount = 0;
   A3.failed = false; A3.reason = ''; A3.renderInfo = null;
   if (!THREE || !THREE.GLTFLoader) { A3.failed = true; A3.reason = 'no-three'; A3.active = false; return { ok: false, failed: true, reason: A3.reason }; }
@@ -1767,6 +1919,7 @@ function stop(){
   A3.rays = []; A3.caustics = []; A3.kelps = []; A3.bubblePool = []; A3.occluders = []; A3.hideSpots = []; A3.boat = null; A3.whale = null; A3.surface = null; A3.surfaceBase = null; A3.backdrop = null; A3.floor = null;
   A3.wavePool = []; A3.surfSparkles = [];
   A3.creatures = []; A3.bubbleCols = []; A3.pendingReef = {}; A3.rayMat = null;
+  A3.shieldDome = null; A3.shieldOn = false; A3.shieldShards = []; A3.shieldShardTex = null;
   A3.skinSprite = null; A3.skinKey = null; A3.skirt = null; A3._hidVis = null; A3.hidden = false; A3.coverCount = 0;
   A3.G = null; A3.root = null; A3._w = 0; A3._h = 0; A3._dpr = 0; A3.lastT = 0; A3.renderInfo = null; A3.vignette = null; A3.fzAmt = 0; A3._fzWas = false; try { if (A3.fzGlowEl && A3.fzGlowEl.parentNode) A3.fzGlowEl.parentNode.removeChild(A3.fzGlowEl); } catch (e) {} A3.fzGlowEl = null;
 }
@@ -1782,6 +1935,8 @@ function status(){
     ents: { player: !!pe, foods: A3.foodEnts ? A3.foodEnts.size : 0, specials: (A3.specialPool || []).filter(s => s.g && s.g.visible).length, rivals: (A3.rivalEnts || []).filter(r => r && r.ent && r.ent.root.visible).length, friends: A3.friendEnts ? A3.friendEnts.size : 0, school: (A3.school || []).length },
     school: (A3.school || []).length, godRays: A3.rays ? A3.rays.length : 0, caustics: A3.caustics ? A3.caustics.length : 0, kelps: A3.kelps ? A3.kelps.length : 0, reefObjects: A3.occluders ? A3.occluders.length : 0, hideSpots: A3.hideSpots ? A3.hideSpots.length : 0,
     player: pe ? { expr: A3.chewT > 0 ? 'chew' : 'normal', mood: 'normal', clip: pe.cur, yaw: +pe.yaw.toFixed(2), bank: +pe.bankRoll.toFixed(2), eyes: 'glb-iris', scale: +pe.root.scale.x.toFixed(3), art: A3.playerArt, species: A3.playerSpecies || null, variant: A3.playerVariant || null, file: pe.tpl ? pe.tpl.key : null, halo: !!(A3.skinSprite && A3.skinSprite.visible), haloOp: A3.skinSprite && A3.skinSprite.material ? +A3.skinSprite.material.opacity.toFixed(2) : null } : null,
+    shield: A3.shieldDome ? { visible: !!A3.shieldDome.mesh.visible, on: !!A3.shieldOn, scale: +(A3.shieldDome.mesh.scale.x || 0).toFixed(3), shards: (A3.shieldShards || []).filter(s => s.on).length } : { visible: false, on: !!A3.shieldOn, scale: 0, shards: (A3.shieldShards || []).filter(s => s.on).length },
+    critters: (A3.creatures || []).length, critterEnts: (A3.creatures || []).filter(c => c.ent).length, critterMix: (A3.creatures || []).filter(c => c.ent && c.ent.mixer && c.ent.mixer.time > 0).length,
     scared: A3.scared || 0, predators: A3.predators || 0, hidden: !!A3.hidden, hiddenOpacity: HIDDEN_OPACITY, growPopF: +(A3.growPopF || 1).toFixed(4), hideId: (A3.G && A3.G.hideId) || null, coverCount: A3.coverCount || 0, coverBuild: A3.coverBuild || null, playerRing: false /* v75(#53507): 발광 링 제거 */, waterSurface: !!A3.surface, boat: !!A3.boat, whale: !!A3.whale,
     eyeTex: [],
     expression: 'normal', skin: (A3.G && A3.G.aquaSkin) || null, rare: (A3.G && A3.G.rareN) || 0, frenzyAmt: +(A3.fzAmt || 0).toFixed(2), fzErr: A3.fzErr || null, light: (A3.sun ? { sun: A3.sun.color.getHexString(), sunI: +A3.sun.intensity.toFixed(2), fog: (A3.scene && A3.scene.fog) ? A3.scene.fog.color.getHexString() : null, bg: (A3.scene && A3.scene.background && A3.scene.background.getHexString) ? A3.scene.background.getHexString() : null } : null),
@@ -1867,7 +2022,10 @@ V108.aquaDebug = {
   fishLenOf(effPx){ return fishLenOf(effPx); },
   /* v135: 플레이어 3D 메시 실체 검증 — 루트 표시·재질 opacity·월드 바운딩 박스(가시 크기) */
   playerProbe(){ try { const pe = A3.playerEnt; if (!pe || !pe.root) return { ent: false }; const box = new THREE.Box3().setFromObject(pe.root); const sz = new THREE.Vector3(); box.getSize(sz); const mats = []; let meshes = 0; pe.root.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { meshes++; const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if (m) mats.push({ op: m.opacity == null ? null : +m.opacity.toFixed(2), tr: !!m.transparent, vis: m.visible !== false, name: m.name || '' }); }); } }); return { ent: true, inScene: !!(pe.root.parent === A3.scene), visible: pe.root.visible !== false, scale: +pe.root.scale.x.toFixed(4), box: [+sz.x.toFixed(3), +sz.y.toFixed(3), +sz.z.toFixed(3)], meshes: meshes, minOp: mats.length ? Math.min.apply(null, mats.map(m => m.op == null ? 1 : m.op)) : null, hidden: !!A3.hidden, hidVis: A3._hidVis, file: pe.tpl ? pe.tpl.key : null, clip: pe.cur || null }; } catch (e) { return { err: String(e && e.message || e) }; } },
-  lastCtxLost(){ try { return !!(A3._lastCtx && A3._lastCtx.isContextLost && A3._lastCtx.isContextLost()); } catch (e) { return null; } }
+  lastCtxLost(){ try { return !!(A3._lastCtx && A3._lastCtx.isContextLost && A3._lastCtx.isContextLost()); } catch (e) { return null; } },
+  /* v148(#65816): 살아 움직이는 해양 생물(해마 등) · 방패 돔 검증용 프로브 */
+  critters(){ try { return (A3.creatures || []).map(c => ({ name: c.name || '', kind: c.kind || '', hasEnt: !!c.ent, mixerTime: c.ent && c.ent.mixer ? +c.ent.mixer.time.toFixed(3) : 0, clip: c.ent ? c.ent.cur : null, scale: c.o ? +c.o.scale.x.toFixed(3) : 0, y: c.o ? +c.o.position.y.toFixed(3) : 0, rz: c.o ? +c.o.rotation.z.toFixed(3) : 0, x: c.o ? +c.o.position.x.toFixed(3) : 0 })); } catch (e) { return []; } },
+  shieldProbe(){ try { const d = A3.shieldDome; return { dome: !!d, visible: !!(d && d.mesh.visible), on: !!A3.shieldOn, radius: d ? +(d.mesh.scale.x || 0).toFixed(3) : 0, pos: d ? [+d.mesh.position.x.toFixed(2), +d.mesh.position.y.toFixed(2)] : null, shards: (A3.shieldShards || []).filter(s => s.on).length, geom: d && d.mesh.geometry ? d.mesh.geometry.type : null }; } catch (e) { return { err: String(e && e.message || e) }; } }
 };
 })(window.CPL);
 
@@ -1880,11 +2038,11 @@ V108.aquaDebug = {
     if (typeof document === 'undefined' || !document || !document.head || !document.head.appendChild) return;
     var q = (typeof document.querySelector === 'function') ? document.querySelector.bind(document) : null;
     if (!q || !q('link[data-aqua-traits]')) {
-      var lk = document.createElement('link'); lk.id = 'aquaTraitsCss'; lk.rel = 'stylesheet'; lk.href = 'style-v144-aqua-traits.css?v=147';
+      var lk = document.createElement('link'); lk.id = 'aquaTraitsCss'; lk.rel = 'stylesheet'; lk.href = 'style-v144-aqua-traits.css?v=148';
       lk.setAttribute('data-aqua-traits', '1'); document.head.appendChild(lk);
     }
     if (!q || !q('script[data-aqua-traits]')) {
-      var sc = document.createElement('script'); sc.src = 'js/petland-aqua-traits.js?v=147';
+      var sc = document.createElement('script'); sc.src = 'js/petland-aqua-traits.js?v=148';
       sc.setAttribute('data-aqua-traits', '1'); sc.async = true; document.head.appendChild(sc);
     }
   } catch (e) {}

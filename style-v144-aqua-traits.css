@@ -205,9 +205,33 @@ html body #aqRankMini .aqrm-row.me { background: rgba(255, 224, 102, .24) !impor
 html body #aqRankMini .aqrm-row.me > b { color: #FFE066 !important; }
 html body #aqRankMini .aqrm-row.me > em { color: #FFE9A6 !important; }
 
-/* ================================================================ [E-4] 하단 슬림 바 — 행운 100% · XP 배율 (부스트 왼쪽 · 알까기/방 버튼 오른쪽 사이) */
+/* ================================================================ [E-3b] v148(#65804): 접힌 순위 = 「1위」 1줄 슬림 칩
+   − 로 접으면 보드(#aqRankMini.collapsed)가 사라지는 대신, 우상단 같은 자리에 1위만 남는다 · 탭하면 1~5위 전체 보드로 즉시 복귀
+   (v144 의 #aqRankMini.collapsed { display:none } 는 그대로 — 칩은 JS(#aqRankChip)가 0.35s 마다 1위 행을 채운다) */
+#aqTraitsFx #aqRankChip {
+  position: fixed; right: max(8px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 144px);
+  z-index: 96; display: none; align-items: center; gap: 4px; box-sizing: border-box;
+  height: 30px; min-height: 30px; max-width: min(52vw, 176px); padding: 5px 10px !important; margin: 0 !important;
+  border: 0 !important; border-radius: 999px !important; background: rgba(15, 23, 42, .74) !important;
+  color: #F1F7FF !important; font-family: 'Jalnan', 'yg-jalnan', sans-serif !important; font-size: 11.5px !important; font-weight: 900 !important; line-height: 1.25 !important;
+  white-space: nowrap; overflow: hidden; pointer-events: auto; cursor: pointer; text-align: left;
+  box-shadow: 0 4px 12px rgba(4, 12, 24, .28); -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  word-break: keep-all; text-box-trim: none !important; text-edge: normal !important; -webkit-tap-highlight-color: transparent;
+}
+html body:has(#aqRankMini.collapsed) #aqTraitsFx #aqRankChip.on { display: inline-flex; }
+html body:has(#aquaCurtain:not(.off)) #aqTraitsFx #aqRankChip { display: none !important; }
+#aqTraitsFx #aqRankChip > b { flex: 0 0 auto; font-size: 11px; font-weight: 900; line-height: 1.25; color: #FFE066; }
+#aqTraitsFx #aqRankChip .aqrc-ic { flex: 0 0 16px; width: 16px; height: 16px; object-fit: contain; }
+#aqTraitsFx #aqRankChip .aqrc-nm { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+#aqTraitsFx #aqRankChip > em { flex: 0 0 auto; font-style: normal; font-size: 11px; font-weight: 900; line-height: 1.25; color: #9FE6FF; }
+#aqTraitsFx #aqRankChip .aqrc-caret { flex: 0 0 auto; font-style: normal; font-size: 10px; line-height: 1.25; color: #BFE8FF; margin-left: 1px; }
+
+/* ================================================================ [E-4] 하단 슬림 바 — 행운 100% · XP 배율
+   v148(#44008): 부스트 원(좌하단 · 66px · bottom 18px) 바로 위 8px 간격으로 적층 — 우하단 알까기/방 버튼과 가로 영역이 겹치지 않는다.
+   (실기기 44008: left 84px · width 152px → 오른쪽 끝 236px 가 360px 폰의 「아쿠아 1번 · 1/8명」 알약(x≈228~)과 정면 충돌) */
 #aqTraitsFx .aqsl {
-  position: fixed; left: 84px; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); width: 152px;
+  position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 92px);
+  width: 152px; max-width: calc(100vw - 24px);
   box-sizing: border-box; padding: 4px 8px 5px; border-radius: 12px;
   background: rgba(15, 23, 42, 0.48); border: 1px solid rgba(255, 255, 255, .16);
   display: flex; flex-direction: column; gap: 2px; opacity: 0; visibility: hidden;
@@ -253,9 +277,9 @@ html body:has(#aquaFishPick.on) #cplFtueTip {
   display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
 }
 
-/* ================================================================ [G] v147 — 아쿠아 플레이 중 1줄 TIP 알약(#cplFtueTip) 숨김
-   · 상단 HUD(v59-lv·v59-chips·v59-center) 아래 생장/속도/XP 슬롯 줄(66~106)과 TIP(56~94)가 겹치던 실측 4쌍 해소.
-   · 아쿠아 조작 안내는 하단 코치마크(#poke)가 맡으므로 진행 중 TIP 은 띄우지 않는다(선택 창 열림 때 숨김 [F]와 같은 원칙). */
+/* ================================================================ [G] v148(#44008): 아쿠아 플레이 중 1줄 온보딩 팁(#cplFtueTip) 숨김
+   상단 「① 조이스틱을 움직여… 건너뛰기」 칩이 우상단 「크기 14cm」 알약 위로 겹치던 문제(실기기 · v147 캡처 확인) —
+   조작 안내는 하단 코치마크가 담당하므로 플레이 중에는 띄우지 않는다(선택 창 숨김 규칙과 같은 원칙). */
 html body:has(#arcadePlay.show[data-game="aqua"]) #cplFtueTip,
 html body:has(#aquaHud.on) #cplFtueTip {
   display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;

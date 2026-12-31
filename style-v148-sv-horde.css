@@ -1,0 +1,85 @@
+/* ================================================================
+   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=148 — style-v148-sv-horde.css
+   몬스터 웨이브! 실기기 44012 4건 + 몹 수 유지 60fps·저사양
+   ① 상단 HUD 3분할 그리드 (Lv | 타이머 | 처치·골드) — 360/390px 겹침 구조적 0px²
+   ② 보물 상자·정예 알림 뱃지 ↔ 적 HP 바 레이어 z-index 역전 수정 (뱃지가 HP 바에 가리던 문제)
+   ③ 서바이벌 적 HP 바 슬림화 (개수 상한·최근 피격 우선은 petland-v96-boss.js)
+   ※ JS 수정 없이 CSS만으로: 기존 .v59-lv / .v59-center / .v59-chips 절대좌표를
+     #v59Hud[data-game="survival"].on 한 줄 그리드에 담아 서로 침범할 수 없게 한다.
+   ================================================================ */
+
+/* ---------------------------------------------------------------- ① 상단 HUD 그리드 */
+html body #arcadePlay.v59 #v59Hud#v59Hud[data-game="survival"].on {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) auto !important;
+  align-items: start !important;
+  column-gap: 4px !important;
+  padding: var(--hud-r1) 10px 0 12px !important;
+  box-sizing: border-box !important;
+}
+/* Lv.N — 1열 고정폭(auto) */
+html body #arcadePlay.v59 #v59Hud#v59Hud[data-game="survival"] .v59-lv {
+  position: static !important;
+  grid-column: 1 !important; grid-row: 1 !important;
+  justify-self: start !important; align-self: start !important;
+  left: auto !important; right: auto !important; top: auto !important;
+  margin: 0 !important;
+}
+/* 처치·골드 칩 2개 — 3열 끝 정렬 */
+html body #arcadePlay.v59 #v59Hud#v59Hud[data-game="survival"] .v59-chips {
+  position: static !important;
+  grid-column: 3 !important; grid-row: 1 !important;
+  justify-self: end !important; align-self: start !important;
+  left: auto !important; right: auto !important; top: auto !important;
+  margin: 0 !important;
+  gap: 3px !important;
+}
+/* 타이머 알약 — 남는 가운데 1fr 칸 안에서만 가운데 정렬 (양옆으로 절대 넘치지 않게 폭을 칸에 가둠) */
+html body #arcadePlay.v59 #v59Hud#v59Hud[data-game="survival"] .v59-center {
+  position: relative !important;
+  grid-column: 2 !important; grid-row: 1 !important;
+  justify-self: center !important; align-self: start !important;
+  left: auto !important; right: auto !important; top: auto !important;
+  transform: none !important;
+  width: auto !important; max-width: 100% !important; min-width: 0 !important;
+  padding: 4px 8px !important;
+  margin: 0 !important;
+}
+/* 타이머 숫자 — 뷰포트 폭에 맞춰 22~32px (360px에서 25.9px · 390px에서 28.1px · 444px+ 32px) */
+html body #arcadePlay.v59 #v59Hud#v59Hud[data-game="survival"] .v59-center b {
+  font-size: clamp(22px, 7.2vw, 32px) !important;
+  letter-spacing: 0 !important;
+}
+/* 챕터·맵 부제 — 알약 폭을 늘리지 않게 알약 아래 중앙에 절대 배치 (행 간격 r2=84px 안에 들어감) */
+html body #arcadePlay.v59 #v59Hud#v59Hud[data-game="survival"] .v59-center span {
+  position: absolute !important;
+  left: 50% !important; top: 100% !important;
+  transform: translateX(-50%) !important;
+  margin: 4px 0 0 0 !important;
+  max-width: calc(100vw - 24px) !important;
+}
+
+/* ---------------------------------------------------------------- ② 알림 뱃지 · 보스 경고 띠 ↔ HP 바 레이어 순서 */
+/* 적 HP 바(.v96-hpbars z-index 95)가 보물 상자 뱃지(94) 위에 그려져 '열기까지' 글씨를 덮던 문제 — 뱃지를 최상단으로 */
+html body #arcadePlay#arcadePlay #svNotiLayer.sv-noti-layer { z-index: 97 !important; }
+html body #arcadePlay#arcadePlay #svBossWarn.sv-boss-warn { z-index: 97 !important; }
+html body #arcadePlay#arcadePlay #svNotiLayer .sv-noti {
+  background: rgba(10, 16, 24, .92) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body #arcadePlay#arcadePlay #svNotiLayer .sv-noti.tone-chest { background: rgba(20, 15, 6, .94) !important; }
+/* 서바이벌 적 HP 바 레이어 — #v96HpBars 는 body 직속(z 95)이라 #arcadePlay(z 88) 안의 뱃지·HUD 보다 항상 위에 그려졌다.
+   #arcadePlay[data-game="survival"] 는 배경 transparent 이므로 레이어를 87(#arcadePlay 88 아래 · #scene 캔버스 위)로 내려
+   뱃지·상단 HUD·보스 바를 절대 가리지 않게 한다. */
+html body .v96-hpbars.survival-hp { z-index: 87 !important; }
+
+/* ---------------------------------------------------------------- ③ 서바이벌 잡몹 HP 바 슬림화 */
+html body .v96-hpbars.survival-hp .v96-hpbar.mob .hb-track {
+  width: 26px !important;
+  height: 5px !important;
+  border-width: 1.5px !important;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .32) !important;
+}
+html body .v96-hpbars.survival-hp .v96-hpbar.mob .hb-track i { border-radius: 999px !important; }
+html body .v96-hpbars.survival-hp .v96-hpbar.elite .hb-track { width: 44px !important; height: 7px !important; }
+html body .v96-hpbars.survival-hp .v96-hpbar.boss .hb-track { width: 88px !important; height: 10px !important; }

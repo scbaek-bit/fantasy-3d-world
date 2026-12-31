@@ -1,0 +1,201 @@
+/* ============================================================================
+   👑 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=148 — style-v148-title-returning.css (마지막 로드)
+   v148 병렬 1 — 실기기 44001: 저장 있는 유저(이어하기) 타이틀 슬림 재설계 + 초기 스플래시 녹색 바탕(#65720)
+   ----------------------------------------------------------------------------
+   문제(승철님 실기기 44001 · 삼성 인터넷 주소창+하단 바 포함 실가시 높이 ≈ 700px):
+     ① `이어하기 →` 62px 거대 버튼이 펫 얼굴/몸을 절반 이상 가림
+     ② `처음부터 시작` 투명 유리 외곽선 → 밝은 보도블록 바닥에 묻혀 글씨 안 보임
+     ③ `큐비2 · 전사 / Lv.1 · 펫 0/30` 칩 없이 펫 머리 위에 날글씨로 겹침
+     ④ 우상단 ↗↙/🔊 46×46 버튼이 살짝 큼
+     ⑤ 세 줄(이어하기·처음부터 시작·오프닝 다시 보기) 세로 스택 240px → 중앙 펫 통째로 가림
+   해결(엠블럼 D · 클린 엠블럼 · 딥틸+앤티크 골드 세트 정체성 100% 유지):
+     ① 엠블럼 폭 min(68vw,300) → min(60vw,264) · 위 여백 30 → 14px (중앙 공간 +36px)
+     ② 세이브 정보 = 리본/버튼 사이 한 줄 반투명 딥틸 미니 알약 (12px · `큐비2 · 전사 · Lv.1 · 펫 0/30`)
+     ③ 하단 메뉴 240px → ≈111px 그리드
+        · 1행(좌 `처음부터 시작` · 우 `이어하기 →`) — #66063 실기기 피드백으로 두 버튼을 **100% 동일 패밀리**의
+          플랫 슬림(46px · radius 14 · 1.5px 테두리 · 0 2px 0 립)으로 통일. `이어하기 →`의 두꺼운 황금 립 ·
+          내부 이중 테두리 · 광택 스윕 · 코너 다이아 4개는 전부 제거
+          · 좌 `처음부터 시작`: #FFF6E3 불투명 웜크림 · 1.5px #0E4B52 · 0 2px 0 rgba(9,54,59,.22) · #0E4B52 글씨
+          · 우 `이어하기 →`: #0F555D 딥틸 · 1.5px #D9B45B · 0 2px 0 #09363B · #FFF3CF 글씨
+        · 맨 아래 `오프닝 다시 보기` 12px 미니 반투명 칩(26px) — 두 버튼 전체 그룹 정중앙 아래
+        · 신규 유저(`시작하기!`)도 같은 46px 플랫 슬림 버튼 하나만 정중앙
+     ④ 우상단 ↗↙/🔊 46×46 → 38×38 (17% 축소 · 골드 림 유지 · 아이콘 15px)
+   스플래시(#65720 "스플래시 화면 녹색 바탕으로 시작하게"):
+     · manifest background_color/theme_color · <meta theme-color> · head 인라인 초기 배경 · #loading ·
+       .gds-loading-art(이미지 로드 전 바탕) 모두 햇살 왕국 잔디 녹색 #5A9E43
+       (loading-bg-v145.webp 하단 잔디 실측 #6D9A48~#85AD3F 의 중간 톤)
+     · color-scheme: light only 유지 (삼성 인터넷 다크 강제 반전 차단)
+   ========================================================================== */
+
+/* ================================================================ ⓪ 스플래시 녹색 바탕 */
+/* 로딩이 끝난 뒤의 기본 바탕은 기존 웜크림(#F5EFE4 · style-v134-fixes.css) 그대로 복원 */
+html:has(#loading.done),
+html:has(#loading.done) body { background-color: #F5EFE4 !important; }
+html body #loading.gds-loading {
+  background: #5A9E43 !important;
+  color-scheme: light only !important;
+}
+/* 배경 일러스트가 도착하기 전 0.1초 — 딥틸 대신 같은 잔디 녹색이 먼저 깔린다 */
+html body #loading .gds-loading-art {
+  background: #5A9E43 url("assets/ui/loading-bg-v145.webp") center center / cover no-repeat !important;
+}
+
+/* ================================================================ ① 엠블럼 — 살짝 위로 · 컴팩트 */
+html body #titleScr .gds-brand.title-logo-wrap {
+  width: min(60vw, 264px) !important;
+  margin: 18px auto 0 !important;
+}
+html body #titleScr .title-motto { margin-top: 5px !important; }
+
+/* ================================================================ ② 우상단 ↗↙ · 🔊 — 46×46 → 38×38 (17% 축소) */
+html body #titleScr .gds-title-toolbar { gap: 6px !important; }
+html body #titleScr .gds-title-toolbar .gds-full-btn,
+html body #titleScr .gds-title-toolbar .gds-icon-button {
+  width: 38px !important; height: 38px !important;
+  min-width: 38px !important; min-height: 38px !important; max-height: 38px !important;
+  padding: 0 !important;
+  border-radius: 13px !important;
+}
+html body #titleScr .gds-title-toolbar .gds-full-btn .gds-full-icon { width: 15px !important; height: 15px !important; }
+html body #titleScr .gds-title-toolbar .gds-full-btn .gds-full-icon svg { width: 15px !important; height: 15px !important; }
+html body #titleScr .gds-title-toolbar .gds-icon-button svg { width: 15px !important; height: 15px !important; }
+/* v136(#titleMusic svg 18px) 보다 뒤에서 15px 로 — 아이콘 여백 (38-15)/2 = 11.5px */
+html body #titleScr #titleMusic.gds-icon-button svg { width: 15px !important; height: 15px !important; }
+
+/* ================================================================ ③ 하단 메뉴 — 240px 3줄 스택 → ≈111px 그리드 */
+html body #titleScr .gds-title-menu {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) !important;
+  align-items: center !important; justify-items: center !important;
+  column-gap: 0 !important; row-gap: 6px !important;
+  width: calc(100vw - 20px) !important; max-width: 372px !important;
+  align-self: center !important; margin: 0 0 2px !important; padding: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* ② 세이브 정보 칩 — 펫 머리 위 날글씨 → 한 줄 반투명 딥틸 미니 알약 */
+html body #titleScr #titleProfile {
+  grid-row: 1 !important; grid-column: 1 / -1 !important; justify-self: center !important;
+  display: inline-flex !important; flex-direction: row !important; align-items: center !important; justify-content: center !important;
+  gap: 0 !important; width: auto !important; max-width: 100% !important; min-width: 0 !important;
+  margin: 0 !important; padding: 4px 13px !important; box-sizing: border-box !important;
+  border-radius: 999px !important;
+  background: rgba(9, 34, 56, .80) !important;
+  border: 1px solid rgba(255, 207, 90, .70) !important;
+  box-shadow: 0 2px 8px rgba(4, 16, 30, .36) !important;
+  color: #FFF2C8 !important;
+  font-family: 'Jalnan', 'YGJalnan', '여기어때 잘난체', 'Jua', sans-serif !important;
+  font-size: 12px !important; font-weight: 400 !important; line-height: 1.25 !important; letter-spacing: 0 !important;
+  white-space: nowrap !important; text-align: center !important; text-shadow: none !important;
+}
+html body #titleScr #titleProfile[hidden] { display: none !important; }
+html body #titleScr #titlePlayer {
+  font-weight: 400 !important; color: #FFF2C8 !important;
+  overflow-wrap: normal !important; white-space: nowrap !important;
+}
+html body #titleScr #titleProgress { color: #FFE7A3 !important; font-size: 12px !important; white-space: nowrap !important; }
+html body #titleScr #titleProgress::before {
+  content: "·"; margin: 0 5px 0 3px; color: rgba(255, 207, 90, .85); font-size: 12px !important;
+}
+
+/* ③-a 주 버튼 `이어하기 →` / `시작하기!` — #66063 플랫 슬림(46px · radius 14)
+   과한 장식(두꺼운 황금 립 · 내부 이중 테두리 · 광택 스윕 · 코너 다이아 4개) 전부 제거 → 좌 보조 버튼과 100% 같은 패밀리 */
+html body .gds-title #btnStart.title-start.gds-action {
+  grid-row: 2 !important; grid-column: 2 !important; justify-self: center !important;
+  box-sizing: border-box !important;
+  width: min(260px, 78vw) !important; max-width: 100% !important;
+  height: 46px !important; min-height: 0 !important; padding: 0 18px !important;
+  border-radius: 14px !important;
+  background: #0F555D !important; background-image: none !important;
+  border: 1.5px solid #D9B45B !important;
+  color: #FFF3CF !important;
+  font-size: 19px !important; line-height: 1 !important; gap: 7px !important;
+  text-shadow: 0 1px 0 rgba(4, 26, 30, .55) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  box-shadow: 0 2px 0 #09363B !important;
+}
+/* 광택 스윕(::before) · 내부 금선 + 코너 다이아(::after, url()) 완전 삭제 */
+html body .gds-title #btnStart.title-start.gds-action::before,
+html body .gds-title #btnStart.title-start.gds-action::after { content: none !important; display: none !important; background: none !important; border: 0 !important; }
+html body .gds-title #btnStart.title-start.gds-action .gds-arrow {
+  font-size: 18px !important; color: #F5D17A !important; transform: translateY(-1px) !important;
+  text-shadow: 0 1px 0 rgba(4, 26, 30, .55) !important;
+}
+html body .gds-title #btnStart.title-start.gds-action:hover,
+html body .gds-title #btnStart.title-start.gds-action:focus-visible {
+  background: #136068 !important; background-image: none !important; border-color: #E5BE66 !important; filter: none !important;
+}
+html body .gds-title #btnStart.title-start.gds-action:active {
+  transform: translateY(2px) !important; background: #0B464D !important; background-image: none !important;
+  box-shadow: 0 0 0 #09363B !important; filter: none !important;
+}
+
+/* ③-b 보조 버튼 `처음부터 시작` — 주 버튼과 100% 같은 패밀리(46px · radius 14 · 플랫)
+   투명 유리 금지 · 불투명 웜크림 #FFF6E3 + 1.5px 딥틸 테두리/글씨 #0E4B52 */
+html body #titleScr #btnTitleReset {
+  grid-row: 2 !important; grid-column: 1 !important; justify-self: end !important;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+  width: auto !important; max-width: none !important;
+  height: 46px !important; min-height: 46px !important; max-height: 46px !important;
+  padding: 0 16px !important; margin: 0 8px 0 0 !important; gap: 4px !important;
+  box-sizing: border-box !important;
+  border: 1.5px solid #0E4B52 !important; border-radius: 14px !important;
+  background: #FFF6E3 !important; background-image: none !important;
+  color: #0E4B52 !important;
+  font-family: 'Jalnan', 'YGJalnan', '여기어때 잘난체', 'Jua', sans-serif !important;
+  font-size: 13px !important; font-weight: 400 !important; letter-spacing: -.01em !important; line-height: 1.2 !important;
+  text-shadow: none !important; -webkit-text-stroke: 0 !important;
+  box-shadow: 0 2px 0 rgba(9, 54, 59, 0.22) !important;
+  white-space: nowrap !important;
+  transition: transform .1s ease, background .15s ease, box-shadow .1s ease !important;
+}
+html body #titleScr #btnTitleReset[hidden] { display: none !important; }
+html body #titleScr #btnTitleReset:hover { background: #FFFDF6 !important; }
+html body #titleScr #btnTitleReset:active {
+  transform: translateY(2px) !important; background: #F4E8CE !important;
+  box-shadow: 0 0 0 rgba(9, 54, 59, 0.22) !important;
+}
+html body #titleScr #btnTitleReset:focus-visible { outline: 3px solid #FFE7A3 !important; outline-offset: 2px !important; }
+
+/* ③-c `오프닝 다시 보기` — 맨 아래 12px 미니 반투명 칩 (26px · 알약은 ::before 로 그림) */
+html body #titleScr .gds-title-secondary {
+  grid-row: 3 !important; grid-column: 1 / -1 !important; justify-content: center !important;
+  margin-top: 0 !important; gap: 0 !important;
+}
+html body #titleScr .gds-title-secondary:has(#titleReplay[hidden]) { display: none !important; }
+html body #titleScr #titleReplay.gds-text-action {
+  position: relative !important; isolation: isolate !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  width: auto !important; height: 26px !important; min-height: 0 !important;
+  padding: 0 12px !important; margin: 0 !important;
+  background: none !important; background-image: none !important; border: 0 !important; box-shadow: none !important;
+  color: #FFF2C8 !important;
+  font-family: 'Jalnan', 'YGJalnan', '여기어때 잘난체', 'Jua', sans-serif !important;
+  font-size: 12px !important; font-weight: 400 !important; line-height: 1.3 !important; letter-spacing: .01em !important;
+  text-shadow: 0 1px 3px rgba(4, 16, 30, .90) !important; white-space: nowrap !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body #titleScr #titleReplay.gds-text-action[hidden] { display: none !important; }
+html body #titleScr #titleReplay.gds-text-action::before {
+  content: "" !important; position: absolute !important; inset: 0 !important; border-radius: 999px !important;
+  background: rgba(9, 34, 56, .62) !important; border: 1px solid rgba(255, 207, 90, .40) !important;
+  box-shadow: 0 2px 6px rgba(4, 16, 30, .28) !important;
+  z-index: -1 !important; pointer-events: none !important;
+}
+html body #titleScr #titleReplay.gds-text-action:hover,
+html body #titleScr #titleReplay.gds-text-action:focus-visible { color: #FFE7A3 !important; text-decoration: none !important; }
+html body #titleScr #titleReplay.gds-text-action:focus-visible { outline: 2px solid #FFE7A3 !important; outline-offset: 2px !important; }
+html body #titleScr #titleReplay.gds-text-action:active::before { background: rgba(15, 60, 78, .78) !important; }
+
+/* ③-d 신규 유저(`시작하기!` 하나뿐) — 같은 48px 컴팩트 버튼을 정중앙에 */
+html body #titleScr .gds-title-menu:has(#btnTitleReset[hidden]) #btnStart.title-start.gds-action {
+  grid-row: 1 !important; grid-column: 1 / -1 !important;
+}
+html body #titleScr .gds-title-menu:has(#btnTitleReset[hidden]) .gds-title-secondary { grid-row: 2 !important; }
+
+/* ================================================================ ④ 짧은 화면(360×640 · max-height 680) — 한 번 더 조인다 */
+@media (max-height: 680px) and (max-aspect-ratio: 4/5) {
+  html body #titleScr .gds-brand.title-logo-wrap { width: min(56vw, 232px) !important; margin-top: 12px !important; }
+  html body #titleScr .title-motto { margin-top: 4px !important; }
+  html body #titleScr.gds-title { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important; }
+}

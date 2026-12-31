@@ -7,6 +7,8 @@ const $ = (s) => document.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* v100(#55693): 팡팡 러시! 보스 체구 — 균일 4.2×(x=y=z 1:1:1) · 비균일 가로 확장 제거해 해골 찌그러짐 완치 · 머리 위 HP 바 높이 */
 const RUSH_BOSS_SIZE_V99 = 4.2, RUSH_BOSS_WIDE_V99 = 1.0, RUSH_BOSS_BAR_Y = 10.0; /* v104: T-Rex 8.4m 머리 위 */
+/* v148(#65879): 몬스터 웨이브! 적 HP 바 상한 — 몹 수(시원한 맛)는 그대로 두고 '검은 HP 바'만 보스 + 정예 + 최근 피격 상위 N마리로 제한(44012 화면 지저분함·DOM 갱신 병목 동시 해결) */
+const SV_BAR_CAP = 12, SV_BAR_CAP_LOW = 8, SV_BAR_ELITE_CAP = 4, SV_BAR_CROWD_X = 26, SV_BAR_CROWD_Y = 10, SV_BAR_TOP_SAFE = 190;
 
 /* 1) 던전 보스 HP 상향 + 2페이즈 */
 D.DUNGEON.bossHp = 150; D.DUNGEON.bossAtk = 9;
@@ -143,15 +145,34 @@ function tickBars(){
     const AR = W.arcade, gid = AR && AR.active;
     if (gid === 'survival' && AR.sv && AR.sv.enemies) {
       const S = AR.sv; const cam = S.cam;
+      /* v148: 보스(항상) + 정예(최대 4) + 피격 최근 상위 몹만 — 최대 12개(저사양·저FPS 8개). 몹 자체는 줄이지 않는다. */
+      const lowQ = !!(W.quality === 'low' || W.quality === 'ultra' || (W.particleScale != null && W.particleScale <= 0.5) || (S._qMul != null && S._qMul < 0.8) || (W.autoFps != null && W.autoFps > 0 && W.autoFps < 42));
+      const cap = lowQ ? SV_BAR_CAP_LOW : SV_BAR_CAP;
+      const mobs = []; let eliteN = 0;
       for (const e of S.enemies) {
         if (!e.alive) continue;
         const elite = e.elite || e.boss; const damaged = e.hp < e.maxHp;
         if (!elite && !damaged) continue;
-        if (Math.hypot(e.x - S.player.x, e.z - S.player.z) > 22) continue;
-        const pos = project(e.x, e.boss ? 3.35 : elite ? 2.05 : 1.7, e.z, cam);
-        pushBar(out, pos, e.hp, e.maxHp, e.boss ? 'boss' : elite ? 'elite' : 'mob', e.boss ? '거대 오크 왕' : elite ? '정예 몬스터' : (e.RT && e.RT.label) || '');
+        const ed = Math.hypot(e.x - S.player.x, e.z - S.player.z);
+        if (ed > 22) continue;
+        if (e.boss) {
+          if (out.length < cap) { const pos = project(e.x, 3.35, e.z, cam); if (pos) pushBar(out, pos, e.hp, e.maxHp, 'boss', '거대 오크 왕'); }
+        } else if (e.elite) {
+          if (eliteN < SV_BAR_ELITE_CAP && out.length < cap) { const pos = project(e.x, 2.05, e.z, cam); if (pos && pos.y >= SV_BAR_TOP_SAFE) { pushBar(out, pos, e.hp, e.maxHp, 'elite', '정예 몬스터'); eliteN++; } }
+        } else mobs.push(e);
         if (e.boss && !e._v96rage && e.hp / Math.max(1, e.maxHp) <= 0.5) { e._v96rage = true; try { e.spd *= 1.4; e._v96rageAt = S.t; } catch (er) {} rageBanner('보스 분노 폭주! 2페이즈'); }
         if (e.elite && !e._v96rage && e.hp / Math.max(1, e.maxHp) <= 0.45) { e._v96rage = true; try { e.spd *= 1.25; } catch (er) {} }
+      }
+      /* 몹 HP 바 — 최근 피격(_hitSeq) 우선 · 같으면 가까운 순 · 화면 상단 HUD(y<190)와 겹치는 위치·이미 뜬 바와 붙는 자리는 생략 */
+      mobs.sort((a, b) => ((b._hitSeq || 0) - (a._hitSeq || 0)) || (Math.hypot(a.x - S.player.x, a.z - S.player.z) - Math.hypot(b.x - S.player.x, b.z - S.player.z)));
+      for (let mi = 0; mi < mobs.length && out.length < cap; mi++) {
+        const e = mobs[mi];
+        const pos = project(e.x, 1.7, e.z, cam);
+        if (!pos || pos.y < SV_BAR_TOP_SAFE) continue;
+        let crowd = false;
+        for (let oi = 0; oi < out.length; oi++) { const o = out[oi]; if (o.kind === 'boss') continue; if (Math.abs(o.x - pos.x) < SV_BAR_CROWD_X && Math.abs(o.y - pos.y) < SV_BAR_CROWD_Y) { crowd = true; break; } }
+        if (crowd) continue;
+        pushBar(out, pos, e.hp, e.maxHp, 'mob', '');
       }
       const b = S.boss; if (b && b.alive && b.hp / Math.max(1, b.maxHp) <= 0.5 && !S._v96rage) { S._v96rage = true; rageBanner('보스 분노 폭주! 2페이즈'); }
       if (b && b.alive && b.hp / Math.max(1, b.maxHp) > 0.6) S._v96rage = false;
@@ -185,7 +206,12 @@ function tickBars(){
   // DOM 반영 — v10.11(?v=42): out 길이만큼 HP 바 풀을 실제로 생성(그동안 barFor 미호출로 아무 바도 안 떴음)
   try { while (out.length > pool.length) barFor(pool.length); } catch (e) {}
   /* v56(기준표 §14-4): 슬림 HP 바 스타일은 팡팡 러시!에서만 — 다른 모드 HP 바는 그대로 */
-  try { if (W.arcade && W.arcade.active === 'rush') ensureLayer().classList.add('rush-hp'); else if (layer) layer.classList.remove('rush-hp'); } catch (e) {}
+  /* v148: 서바이벌은 survival-hp 클래스 — body 직속 레이어(z 95)를 #arcadePlay(88) 아래 87 로 내려 뱃지·HUD를 가리지 않는다 */
+  try {
+    if (W.arcade && W.arcade.active === 'rush') { const l = ensureLayer(); l.classList.add('rush-hp'); l.classList.remove('survival-hp'); }
+    else if (W.arcade && W.arcade.active === 'survival') { const l = ensureLayer(); l.classList.add('survival-hp'); l.classList.remove('rush-hp'); }
+    else if (layer) { layer.classList.remove('rush-hp'); layer.classList.remove('survival-hp'); }
+  } catch (e) {}
   if (layer) {
     for (let i = 0; i < pool.length; i++) {
       const el = pool[i]; const b = out[i];
@@ -241,6 +267,8 @@ function weaponScale(S){ try { let mx = 1; for (const w of (S.weapons || [])) mx
 const _svSpawn = null;
 
 Object.assign(V96.api, {
+  svHpBars(){ return { cap: SV_BAR_CAP, capLow: SV_BAR_CAP_LOW, eliteCap: SV_BAR_ELITE_CAP, crowdX: SV_BAR_CROWD_X, crowdY: SV_BAR_CROWD_Y, topSafe: SV_BAR_TOP_SAFE, visible: pool.filter(e => e.style.display !== 'none').length, pool: pool.length }; },
+  tickBarsNow(){ try { tickBars(); } catch (e) {} return pool.filter(e => e.style.display !== 'none').length; },
   bossInfo(){ const AR = W.arcade; const out = {}; try { if (AR && AR.sv && AR.sv.boss) out.survival = { hp: Math.round(AR.sv.boss.hp), maxHp: AR.sv.boss.maxHp, rage: !!AR.sv.boss._v96rage || !!AR.sv._v96rage }; if (AR && AR.rush && AR.rush.boss) out.rush = { hp: AR.rush.boss.hp, maxHp: AR.rush.boss.maxHp, rage: !!AR.rush.boss._v96rage }; const ds = W.dungeonState ? W.dungeonState() : null; if (ds && ds.boss) out.dungeon = { hp: ds.boss.hp, maxHp: ds.boss.maxHp, state: ds.boss.state, rage: !!tickBars._dgRage }; } catch (e) {} out.hpBars = pool.filter(e => e.style.display !== 'none').length; out.barsDom = !!layer; return out; }
 });
 setTimeout(() => { try { if (window.FANTASY && window.FANTASY.api) Object.assign(window.FANTASY.api, V96.api); } catch (e) {} }, 0);

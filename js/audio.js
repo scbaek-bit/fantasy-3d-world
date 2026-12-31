@@ -508,7 +508,7 @@ window.GameAudio = (function(){
     try { setTimeout(function(){ try { old.filt.disconnect(); } catch (e) {} try { old.gain.disconnect(); } catch (e) {} try { if (old.vol) old.vol.disconnect(); } catch (e) {} }, Math.max(60, sec * 1000)); } catch (e) {}
   }
   function bgmStopAll(ms){
-    if (!ctx) { bgmEngine.bus = null; bgmEngine.song = null; bgmEngine.filt = null; bgmEngine.mood = null; bgmEngine.started = false; bgmEngine.fading = []; return; }
+    if (!ctx) { bgmEngine.bus = null; bgmEngine.song = null; bgmEngine.filt = null; bgmEngine.mood = null; bgmEngine.started = false; bgmEngine.fading = []; bgmEngine.fastIn = false; return; }
     const t = ctx.currentTime; const fade = ms == null ? 0.12 : Math.max(0.02, ms / 1000);
     if (bgmEngine.bus) {
       const old = bgmEngine.bus;
@@ -519,10 +519,11 @@ window.GameAudio = (function(){
       } catch (e) {}
       _bgmCloseLater(old, fade + 0.15);
     }
-    bgmEngine.bus = null; bgmEngine.song = null; bgmEngine.filt = null; bgmEngine.mood = null; bgmEngine.started = false; bgmEngine.fading = [];
+    bgmEngine.bus = null; bgmEngine.song = null; bgmEngine.filt = null; bgmEngine.mood = null; bgmEngine.started = false; bgmEngine.fading = []; bgmEngine.fastIn = false;
   }
 
-  const bgmEngine = { song: null, mood: null, bus: null, filt: null, nextT: 0, bar: 0, barsPlayed: 0, started: false, fading: [], xfadeIn: 1.35, xfadeOut: 1.15 };
+  const bgmEngine = { song: null, mood: null, bus: null, filt: null, nextT: 0, bar: 0, barsPlayed: 0, started: false, fading: [], xfadeIn: 1.35, xfadeOut: 1.15, fastIn: false };
+  const BGM_FAST_IN = 0.45; /* v148(#65831): 미니게임 진입 즉시 재생 — 1회성 fastIn 페이드인(초) */
 
   /* v111: 크로스페이드 버스 — filt → env(페이드 인/아웃 0..1) → vol(목표 음량) → musicGain.
      기존에는 매 tick gain.value 를 덮어써 페이드 인이 사라졌다 → env/vol 분리로 끊김 없는 전환 */
@@ -539,7 +540,8 @@ window.GameAudio = (function(){
   function _bgmTargetGain(){
     const mult = combatMode === 'none' ? 1 : 0.55;
     const nightMul = bgmEngine.mood === 'night' ? 0.95 : 1.0;
-    const v = Math.min(0.9, bgmVol * 1.55 * vol.bgm * 1.15 * mult) * nightMul;
+    /* v148(#65852): vol.bgm 은 musicGain 한 곳에서만 곱한다 — 여기서 또 곱해 vol.bgm²(기본 0.38 · 30% 설정 시 0.09)로 SFX보다 4~8배 작아지던 이중 곱셈 제거 */
+    const v = Math.min(0.9, bgmVol * 1.55 * 1.15 * mult) * nightMul;
     return v > 0.0001 ? v : 0.0001;
   }
   function _bgmApplyVolume(){
@@ -560,6 +562,8 @@ window.GameAudio = (function(){
     if (!ctx || !musicGain) return;
     const song = BGM_SONGS[mood]; if (!song) return;
     const t = ctx.currentTime;
+    /* v148(#65831): minigameMood 가 켠 fastIn 1회성 플래그 → 0.45초 빠른 페이드인(일반 전환은 1.35초 유지) */
+    const xfIn = bgmEngine.fastIn ? BGM_FAST_IN : bgmEngine.xfadeIn; bgmEngine.fastIn = false;
     // 이전 곡은 1.15초 페이드아웃 · 새 곡은 1.35초 페이드인 → 두 곡이 겹치며 부드럽게 크로스페이드
     if (bgmEngine.bus) {
       const old = bgmEngine.bus;
@@ -575,7 +579,7 @@ window.GameAudio = (function(){
     const target = _bgmTargetGain(); bus.target = target;
     try {
       bus.vol.gain.setValueAtTime(target, t);
-      const g = bus.gain.gain; g.setValueAtTime(0.0001, t); g.exponentialRampToValueAtTime(1, t + bgmEngine.xfadeIn);
+      const g = bus.gain.gain; g.setValueAtTime(0.0001, t); g.exponentialRampToValueAtTime(1, t + xfIn);
     } catch (e) {}
     bgmEngine.nextT = t + 0.08; bgmEngine.bar = 0; bgmEngine.barsPlayed = 0; bgmEngine.started = true;
   }
@@ -744,7 +748,7 @@ window.GameAudio = (function(){
     if (!bgmEngine.song || !bgmEngine.bus) return;
     // 볼륨 반영 (BGM 슬라이더 · 음소거 · 볼륨 0) — env 페이드 인/아웃은 건드리지 않고 vol 버스만 0.25초 램프
     const target = _bgmApplyVolume();
-    if (target < 0.004) return;
+    if (target * vol.bgm < 0.004) return; /* v148(#65852): 실효 BGM 음량(버스 목표 × musicGain) 0이면 스케줄 정지 — vol.bgm 0 에서 마디 낭비 0 */
     const now = ctx.currentTime; const song = bgmEngine.song; const beat = 60 / song.bpm; const barDur = beat * song.beatPerBar;
     if (bgmEngine.nextT < now - 0.2) bgmEngine.nextT = now + 0.06;
     let guard = 0;
@@ -1144,7 +1148,7 @@ window.GameAudio = (function(){
     setMood(m){ bgmMood = MOOD_ALIAS[m] ? MOOD_ALIAS[m] : 'plaza'; ensureBgm(); if (!bgmStarted && unlocked) bgmStarted = true; fadeBgm(); try { bgmTick(); } catch (e) {} },
     getMood(){ return bgmMood; },
     stopAllBgm(ms){ bgmStopAll(ms); bgmMood = 'silent'; return true; },
-    minigameMood(id){ const k = MOOD_ALIAS['mg_' + id] ? 'mg_' + id : 'arcade'; bgmStopAll(120); bgmMood = k; ensureBgm(); if (!bgmStarted && unlocked) bgmStarted = true; try { bgmTick(); } catch (e) {} return k; },
+    minigameMood(id){ const k = MOOD_ALIAS['mg_' + id] ? 'mg_' + id : 'arcade'; bgmStopAll(120); bgmEngine.nextT = 0; bgmEngine.fastIn = true; bgmMood = k; ensureBgm(); if (unlocked) bgmStarted = true; try { bgmTick(); } catch (e) {} return k; },
     status(){ return { hasAC: !!(window.AudioContext || window.webkitAudioContext), unlocked, muted, bgmMood, state: ctx ? ctx.state : null, sfxVoices: _sfxActive(), sfxCap: SFX_MAX_VOICES, bgmLight: BGM_LIGHT, sfxAudioHidden: _audioHidden, voiceCount: _voiceCount, clashCount: _clashCount, annCount: _annCount, buffers: buffers ? Object.keys(buffers).reduce((n, k) => n + buffers[k].length, 0) : 0, pending: totalCount - loadedCount, volumes: { bgm: vol.bgm, sfx: vol.sfx, voice: vol.voice }, sfxGain: sfxGain ? +sfxGain.gain.value.toFixed(3) : null, musicGain: musicGain ? +musicGain.gain.value.toFixed(3) : null, masterGain: master ? +master.gain.value.toFixed(3) : null, bgmElDay: 0, bgmElNight: 0, bgm: { engine: 'procedural-v92', mood: bgmEngine.mood, name: bgmEngine.song ? bgmEngine.song.name : null, bars: bgmEngine.song ? bgmEngine.song.bars : 0, bpm: bgmEngine.song ? bgmEngine.song.bpm : 0, loopSec: bgmEngine.song ? +(bgmEngine.song.bars * 4 * 60 / bgmEngine.song.bpm).toFixed(1) : 0, bar: bgmEngine.bar, barsPlayed: bgmEngine.barsPlayed, scheduled: !!bgmEngine.bus, gain: bgmEngine.bus ? +(bgmEngine.bus.gain.gain.value * bgmEngine.bus.vol.gain.value).toFixed(3) : 0, env: bgmEngine.bus ? +bgmEngine.bus.gain.gain.value.toFixed(3) : 0, cutoff: bgmEngine.song ? bgmEngine.song.cutoff : 0, xfadeIn: bgmEngine.xfadeIn, xfadeOut: bgmEngine.xfadeOut } }; },
     click(){ if (!playBuf('click', { vol: 0.55, wet: 0.1 })) tone({ freq: 420, to: 240, type: 'sine', cutoff: 1500, dur: 0.07, vol: 0.1, wet: 0.12 }); },
     whoosh(i, weapon){

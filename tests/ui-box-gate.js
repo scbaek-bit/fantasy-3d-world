@@ -8,7 +8,7 @@
  * 실행 예:
  *   node tests/ui-box-gate.js
  *   GATE_URL="https://scbaek-bit.github.io/fantasy-3d-world/?v=133" node tests/ui-box-gate.js
- *   GATE_URL="http://127.0.0.1:8765/index.html?v=147" GATE_VIEWPORTS=390x844 GATE_SCHEMES=light node tests/ui-box-gate.js
+ *   GATE_URL="http://127.0.0.1:8765/index.html?v=148" GATE_VIEWPORTS=390x844 GATE_SCHEMES=light node tests/ui-box-gate.js
  *   GATE_STATES=title,main-collapsed GATE_JSON=/tmp/ui-gate.json node tests/ui-box-gate.js
  *
  * 환경 변수:
@@ -561,7 +561,9 @@ const STATE_SCOPES = {
   'match3':         ['#arcadePlay', '#cplFtueTip'],
   'tileking':       ['#arcadePlay', '#cplFtueTip'],
   'survival':       ['#arcadePlay', '#cplFtueTip'],
-  'aqua':           ['#arcadePlay', '#cplFtueTip'],
+  /* v148(#44008·#65804): 아쿠아 하단 4요소(부스트 · 행운/XP 슬림 바 · 알까기 · 아쿠아 방) + 접힌 1위 칩까지 전쌍 검사 —
+     #aqSlimBar·#aqTraitsFx·#aqRankChip 은 #arcadePlay 바깥(body 직속)이라 명시적으로 포함해야 쌍 검사에 들어온다 */
+  'aqua':           ['#arcadePlay', '#cplFtueTip', '#aqTraitsFx', '#aqSlimBar', '#aquaRoomBtn', '#aqEggBtn', '#aqRankChip'],
   /* v142: 보스 HP 바 실전 상태 — 펫 러시 보스 바(#rushBoss) ↔ 상단 부제, 펫 서바이벌 보스 바(#svBoss) ↔ FEVER·HP 바 비겹침 영구 검증 */
   'rush-boss':      ['#arcadePlay', '#cplFtueTip'],
   'survival-boss':  ['#arcadePlay', '#cplFtueTip'],

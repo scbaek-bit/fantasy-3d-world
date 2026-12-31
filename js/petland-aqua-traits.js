@@ -30,7 +30,7 @@ window.CPL = window.CPL || {};
   if (D.AquaTraits && D.AquaTraits.__v144) return;
 
   var CSS_ID = 'aquaTraitsCss';
-  var CSS_HREF = 'style-v144-aqua-traits.css?v=147';
+  var CSS_HREF = 'style-v144-aqua-traits.css?v=148';
   var CHIBI_BASE = 'assets/icons/chibi/128/';
   var FISH_BASE = 'assets/artpack/survival-aqua/';
   var BADGE_MS = 2200;
@@ -193,13 +193,13 @@ window.CPL = window.CPL || {};
     var sp = speciesObj(); var s = sp && sp[spId];
     return (s && s.img) || 'fish-clownfish';
   }
-  function fish3dSrc(spId) { return FISH_BASE + spImgOf(spId) + '.webp?v=147'; }
+  function fish3dSrc(spId) { return FISH_BASE + spImgOf(spId) + '.webp?v=148'; }
   /* 3D 물고기 렌더 썸네일 — v106 thumbHtml 은 일부 종을 2D 치비로 덮으므로 카드에서는 전부 webp 렌더로 통일 */
   function thumbHtml3d(spId, variant) {
     var vv = api().aquaVariants || {}; var sp = (vv.species || {})[spId] || {}; var defs = vv.defs || {}; var vd = defs[variant] || defs.common || {};
     var fx = []; if (sp.fx) fx.push(sp.fx); if (vd.thumbFx) fx.push(vd.thumbFx);
     var st = []; if (fx.length) st.push('filter:' + fx.join(' '));
-    return '<img class="aq-th3d" src="' + esc(FISH_BASE + (sp.img || 'fish-clownfish') + '.webp?v=147') + '" alt="" draggable="false"' + (st.length ? ' style="' + st.join(';') + '"' : '') + '>';
+    return '<img class="aq-th3d" src="' + esc(FISH_BASE + (sp.img || 'fish-clownfish') + '.webp?v=148') + '" alt="" draggable="false"' + (st.length ? ' style="' + st.join(';') + '"' : '') + '>';
   }
   function pickHtml(sel) {
     var V = api(); var vv = V.aquaVariants, pk = V.aquaFishPick, vu = V.aquaUi;
@@ -411,7 +411,21 @@ window.CPL = window.CPL || {};
             '<div class="aqsl-row"><span>XP 배율</span><b id="aqXpMulVal">×1.0</b></div>';
         } catch (e) {}
       }
-      FX.root = root; FX.crown = crown; FX.badge = badge; FX.frenzyCd = fc; FX.pulse = pulse; FX.arrows = arrows; FX.slimBar = bar;
+      /* v148(#65804): 순위 접힘 상태 1위 1줄 슬림 칩 — 탭하면 전체 보드 복귀 */
+      var rchip = mkEl('button', 'aqRankChip', 'aqrc-pill', root);
+      if (rchip && rchip.setAttribute) {
+        try { rchip.setAttribute('type', 'button'); rchip.setAttribute('aria-label', '실시간 순위 펼치기'); } catch (e0) {}
+      }
+      if (rchip && !rchip._v148bind) {
+        rchip._v148bind = true;
+        try {
+          rchip.addEventListener('click', function (ev) {
+            try { ev.stopPropagation(); ev.preventDefault(); } catch (e1) {}
+            try { var rt = runtime(); if (rt && typeof rt.rankOpen === 'function') rt.rankOpen(true); } catch (e2) {}
+          });
+        } catch (e3) {}
+      }
+      FX.root = root; FX.crown = crown; FX.badge = badge; FX.frenzyCd = fc; FX.pulse = pulse; FX.arrows = arrows; FX.slimBar = bar; FX.rankChip = rchip;
       FX.luckVal = (bar && bar.querySelector) ? bar.querySelector('#aqLuckVal') : null;
       FX.xpMulVal = (bar && bar.querySelector) ? bar.querySelector('#aqXpMulVal') : null;
       FX.xpFill = (bar && bar.querySelector) ? bar.querySelector('#aqXpFill') : null;
@@ -463,7 +477,7 @@ window.CPL = window.CPL || {};
   var RUN = {
     running: false, key: null, prevCm: 0, stageIdx: 0, lastT: 0,
     frenzyAcc: 0, frenzyAdded: 0, pollTag: null, zoomEff: 1,
-    corr: { dx: 0, dy: 0 }, pollN: 0,
+    corr: { dx: 0, dy: 0 }, pollN: 0, rankChipHtml: '',
     st: null, botEff: {}, botName: {}, sizeApplied: null, vkEst: null,
     fzMem: { prevGauge: null, rate: null }, fc: null, danger: null
   };
@@ -595,6 +609,19 @@ window.CPL = window.CPL || {};
     }
     return out;
   }
+  /* v148(#65804): 접힌 순위 칩 HTML — 1위 한 줄(순위 · 3D 물고기 아이콘 · 닉네임 · cm · ⌄) */
+  function rankChipHtml(st) {
+    var rows = (st && st.allRanks) || []; var e = rows[0]; if (!e) return '';
+    var meKey = st.aquaSkin; var meP = parseKey(meKey); var meSp = (meP && meP.fishId) || 'clownfish';
+    var artBy = {}; var rv = st.rivals || [];
+    for (var i = 0; i < rv.length; i++) if (rv[i] && rv[i].name) artBy[rv[i].name] = rv[i].art;
+    var spId = e.isPlayer ? meSp : (RIVAL_ART_SPECIES[String(artBy[e.name] || '')] || 'clownfish');
+    return '<b>1위</b>' +
+      '<img class="aqrc-ic" src="' + esc(fish3dSrc(spId)) + '" alt="" draggable="false">' +
+      '<span class="aqrc-nm">' + esc(e.name || '') + '</span>' +
+      '<em>' + (e.cm || 0) + 'cm</em>' +
+      '<i class="aqrc-caret" aria-hidden="true">⌄</i>';
+  }
   var _rankMo = null, _rankMoList = null;
   function decorateRankHead(el) {
     try {
@@ -617,6 +644,15 @@ window.CPL = window.CPL || {};
       if (typeof document === 'undefined' || !document || !document.getElementById) return;
       var el = document.getElementById('aqRankMini'); if (!el) return;
       decorateRankHead(el);
+      /* v148(#65804): 접힘 상태에서 보일 1위 슬림 칩 내용·표시 갱신 (보드가 접혀도 칩은 계속 살아 있다) */
+      try {
+        var chip = FX.rankChip || document.getElementById('aqRankChip'); if (chip) {
+          FX.rankChip = chip;
+          var hc = rankChipHtml(st);
+          if (hc && RUN.rankChipHtml !== hc) { RUN.rankChipHtml = hc; chip.innerHTML = hc; }
+          if (chip.className !== 'aqrc-pill on') chip.className = 'aqrc-pill on';
+        }
+      } catch (eC) {}
       var list = null; try { list = el.querySelector ? el.querySelector('#aqrmList') : null; } catch (e) {}
       if (!list) return;
       var h = rankRowsHtml(st);
@@ -687,6 +723,7 @@ window.CPL = window.CPL || {};
     try { if (FX.pulse && FX.pulse.className !== 'aqdp') FX.pulse.className = 'aqdp'; } catch (e) {}
     try { for (var k = 0; k < (FX.arrows || []).length; k++) { var ar = FX.arrows[k]; if (ar && ar.className !== 'aqda') ar.className = 'aqda'; } } catch (e) {}
     try { if (FX.slimBar && FX.slimBar.className !== 'aqsl') { FX.slimBar.className = 'aqsl'; RUN.slimCls = 0; } } catch (e) {}
+    try { if (FX.rankChip && FX.rankChip.className !== 'aqrc-pill') FX.rankChip.className = 'aqrc-pill'; RUN.rankChipHtml = ''; } catch (e) {}
   }
   function setAquaOn(on) {
     try { if (typeof document !== 'undefined' && document && document.body && document.body.classList) document.body.classList.toggle('cpl-aqua-on', !!on); } catch (e) {}
@@ -943,7 +980,7 @@ window.CPL = window.CPL || {};
     pickHtml: pickHtml, enhanceOpen: enhanceOpen, enhancePickDom: enhancePickDom, isEnhanced: isEnhanced,
     pickClick: function (ev, ov) { return handlePickClick(ev, ov); }, selectInPlace: selectInPlace,
     tick: tick, poll: poll, showBadge: showBadge, setCrown: setCrown, placeCrown: placeCrown, crownPosNow: crownPosNow,
-    updateRankMini: updateRankMini, patchCanvasEatenText: patchCanvasEatenText,
+    updateRankMini: updateRankMini, rankChipHtml: rankChipHtml, patchCanvasEatenText: patchCanvasEatenText,
     resetRun: function () { RUN.running = false; RUN.key = null; RUN.lastT = 0; RUN.prevCm = 0; RUN.stageIdx = 0; RUN.frenzyAcc = 0; RUN.frenzyAdded = 0; RUN.pollTag = null; RUN.corr.dx = 0; RUN.corr.dy = 0; RUN.st = null; RUN.botEff = {}; RUN.botName = {}; RUN.sizeApplied = null; RUN.vkEst = null; RUN.fzMem = { prevGauge: null, rate: null }; RUN.fc = null; RUN.danger = null; },
     state: function () {
       return {
@@ -951,6 +988,7 @@ window.CPL = window.CPL || {};
         frenzyAcc: +RUN.frenzyAcc.toFixed(3), frenzyAdded: +RUN.frenzyAdded.toFixed(3),
         sizeApplied: RUN.sizeApplied ? Object.assign({}, RUN.sizeApplied) : null,
         fc: RUN.fc ? Object.assign({}, RUN.fc) : null, danger: RUN.danger ? { threat: !!RUN.danger.threat, count: RUN.danger.count, nearest: RUN.danger.nearest } : null,
+        rankChip: FX.rankChip ? { on: FX.rankChip.className === 'aqrc-pill on', html: FX.rankChip.innerHTML || '' } : null,
         badge: FX.badgeInfo ? { text: FX.badgeInfo.text, sub: FX.badgeInfo.sub, stage: FX.badgeInfo.stage, ko: FX.badgeInfo.ko, minCm: FX.badgeInfo.minCm, visible: !!FX.badgeInfo.visible, at: FX.badgeInfo.at } : null,
         crown: { shown: !!FX.crownShown, icon: FX.crownIcon, src: FX.crown ? (FX.crown.src || null) : null, left: FX.crown ? (FX.crown.style.left || null) : null, top: FX.crown ? (FX.crown.style.top || null) : null },
         poll: RUN.pollTag ? { cx: +RUN.pollTag.cx.toFixed(1), top: +RUN.pollTag.top.toFixed(1), k: +RUN.pollTag.k.toFixed(4) } : null,
