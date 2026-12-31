@@ -11,6 +11,13 @@
      city     🏙️ 모던 시티  — KayKitCatalog.loadTheme('city') → 빌딩 · 도로 · 자동차 · 가로등 · 신호등
      · arcade / aqua 등 필드 월드가 아닌 이벤트는 조용히 무시(현재 테마 유지).
 
+   ■ v158 테마 무드 — 테마 월드 전용 하늘·조명·안개 + 도착 1줄 토스트
+     · forest/medieval/city 진입 시 D.W.field 의 fog(color·near·far) · hemi(color·groundColor·intensity) ·
+       sun(color·intensity) 에 테마 색 틴트를 0.45초 lerp 로 부드럽게 입힌다(하루 시간대 TOD 계산 뒤에 덧입힘).
+     · 진입 직전 plaza 기본값을 100% 스냅샷 저장 → plaza 복귀 시 스냅샷 값 그대로 정확히 원복.
+     · 씬/라이트(D.W.field.scene.fog · hemi · sun)가 없으면 예외 없이 조용히 스킵. arcade/aqua 무시 유지.
+     · 도착 토스트 1줄: "🌲 에메랄드 숲에 도착했어요!" · "🏰 중세 왕국에 도착했어요!" · "🏙️ 모던 시티에 도착했어요!"
+
    ■ 외곽 안전 링 — 반경 24~44m (중심 거리). 안전지대(r 20) 안쪽 침범 0.
      충돌 회피(정적 + 동적 장애물):
        · 기존 15개 캠프 앵커(CAMP_DEFS, petland-wild-v93.js 와 1:1) — 여유 6.0m
@@ -59,6 +66,28 @@ var THEME_LABEL = {
   forest: { ko: '에메랄드 숲', emoji: '🌲' },
   medieval: { ko: '중세 왕국', emoji: '🏰' },
   city: { ko: '모던 시티', emoji: '🏙️' }
+};
+/* ================================================================ v158 테마 무드 정의 (색 틴트 = 배율 · TOD 색 위에 곱해 하루 시간대를 보존) */
+var MOOD_DUR = 0.45;                   /* 테마 전환 색 보간 시간(초) */
+var MOODS = {
+  forest: {
+    toast: '🌲 에메랄드 숲에 도착했어요!',
+    fog: [0.82, 1.06, 0.80], fogNear: 0.86, fogFar: 0.82,
+    hemiSky: [0.90, 1.05, 0.86], hemiGround: [0.86, 1.12, 0.84], hemiI: 1.08,
+    sun: [0.96, 1.02, 0.84], sunI: 1.03
+  },
+  medieval: {
+    toast: '🏰 중세 왕국에 도착했어요!',
+    fog: [1.36, 0.98, 0.62], fogNear: 0.90, fogFar: 0.78,
+    hemiSky: [1.16, 0.99, 0.78], hemiGround: [1.10, 0.97, 0.82], hemiI: 0.98,
+    sun: [1.10, 0.93, 0.72], sunI: 0.97
+  },
+  city: {
+    toast: '🏙️ 모던 시티에 도착했어요!',
+    fog: [0.80, 0.99, 1.10], fogNear: 1.06, fogFar: 1.08,
+    hemiSky: [0.86, 0.98, 1.10], hemiGround: [0.92, 0.98, 1.04], hemiI: 1.04,
+    sun: [0.94, 0.99, 1.06], sunI: 1.0
+  }
 };
 var CAMP_CLEAR = 6.0;                  /* 캠프 앵커 중심 → 소품 가장자리 최소 여유(m) */
 var PATH_CLEAR = 0.8;                  /* 흙길 가장자리 → 소품 가장자리 여유(m) */
@@ -222,7 +251,8 @@ var SEGMENTS = [];
 var stats = {
   boots: 0, binds: 0, hookBuilds: 0, events: 0, ignored: 0, applies: 0, teardown: 0,
   placed: 0, sharedMarked: 0, disposed: 0, skippedShared: 0, solidsAdded: 0, solidsRemoved: 0,
-  themeLoads: 0, extraLoads: 0, superseded: 0, errors: 0, blockedNoCatalog: 0
+  themeLoads: 0, extraLoads: 0, superseded: 0, errors: 0, blockedNoCatalog: 0,
+  moodEnters: 0, moodRestores: 0, moodSkips: 0, moodToasts: 0
 };
 var current = null;               /* { theme, group, placed, solids, scene, at } */
 var currentThemeId = 'plaza';
@@ -803,7 +833,7 @@ function applyPlaza(opts) {
   });
 }
 
-function applyTheme(themeId, opts) {
+function applyThemeCore(themeId, opts) {
   opts = opts || {};
   try {
     var theme = (themeId == null) ? '' : String(themeId);
@@ -877,6 +907,241 @@ function applyTheme(themeId, opts) {
   }
 }
 
+/* ================================================================ 8.5) v158 테마 무드 — 하늘·조명·안개 틴트 + plaza 스냅샷 원복 + 도착 토스트 */
+var MOOD_KEYS = ['fogR', 'fogG', 'fogB', 'fogNear', 'fogFar', 'hemiR', 'hemiG', 'hemiB', 'hemiGr', 'hemiGg', 'hemiGb', 'hemiI', 'sunR', 'sunG', 'sunB', 'sunI'];
+var mood = {
+  theme: 'plaza', active: false, prog: 1, from: null,
+  snapshot: null, refs: null, lastBase: null, lastOut: null, hookW: null,
+  transitions: 0, restores: 0, frames: 0, skips: 0, toasts: 0, errors: 0
+};
+
+function moodColorRGB(c, r, g, b) {
+  try { if (c && typeof c.setRGB === 'function') { c.setRGB(r, g, b); return; } } catch (e) {}
+  try { if (c) { c.r = r; c.g = g; c.b = b; } } catch (e2) {}
+}
+function readMoodValues(L) {
+  return {
+    fogR: +L.fog.color.r, fogG: +L.fog.color.g, fogB: +L.fog.color.b,
+    fogNear: +L.fog.near, fogFar: +L.fog.far,
+    hemiR: +L.hemi.color.r, hemiG: +L.hemi.color.g, hemiB: +L.hemi.color.b,
+    hemiGr: +L.hemi.groundColor.r, hemiGg: +L.hemi.groundColor.g, hemiGb: +L.hemi.groundColor.b,
+    hemiI: +L.hemi.intensity,
+    sunR: +L.sun.color.r, sunG: +L.sun.color.g, sunB: +L.sun.color.b,
+    sunI: +L.sun.intensity
+  };
+}
+function writeMoodValues(L, v) {
+  moodColorRGB(L.fog.color, v.fogR, v.fogG, v.fogB);
+  try { L.fog.near = v.fogNear; L.fog.far = v.fogFar; } catch (e) {}
+  moodColorRGB(L.hemi.color, v.hemiR, v.hemiG, v.hemiB);
+  moodColorRGB(L.hemi.groundColor, v.hemiGr, v.hemiGg, v.hemiGb);
+  try { L.hemi.intensity = v.hemiI; } catch (e2) {}
+  moodColorRGB(L.sun.color, v.sunR, v.sunG, v.sunB);
+  try { L.sun.intensity = v.sunI; } catch (e3) {}
+}
+/* D.W.field 의 현재 씬·안개·라이트 — 하나라도 없으면 null (조용히 스킵) */
+function fieldLights() {
+  try {
+    var f = D.W && D.W.field;
+    if (!f || !f.scene) return null;
+    var fog = f.scene.fog, hemi = f.hemi, sun = f.sun;
+    if (!fog || !fog.color || !hemi || !hemi.color || !hemi.groundColor || !sun || !sun.color) return null;
+    if (!isFinite(+fog.near) || !isFinite(+fog.far) || !isFinite(+hemi.intensity) || !isFinite(+sun.intensity)) return null;
+    var cols = [fog.color, hemi.color, hemi.groundColor, sun.color];
+    for (var i = 0; i < cols.length; i++) {
+      if (!isFinite(+cols[i].r) || !isFinite(+cols[i].g) || !isFinite(+cols[i].b)) return null;
+    }
+    return { scene: f.scene, fog: fog, hemi: hemi, sun: sun };
+  } catch (e) { return null; }
+}
+function sameMoodRefs(L) {
+  return !!(mood.refs && L && mood.refs.scene === L.scene && mood.refs.fog === L.fog && mood.refs.hemi === L.hemi && mood.refs.sun === L.sun);
+}
+function captureMoodSnapshot(L) {
+  return { scene: L.scene, fog: L.fog, hemi: L.hemi, sun: L.sun, values: readMoodValues(L) };
+}
+/* 기준값 읽기 — updateField 가 새로 써 주지 않았으면(직전에 우리가 쓴 값 그대로면) 저장해 둔 기준값을 쓴다(틴트 중첩 0) */
+function readMoodBase(L) {
+  var cur = readMoodValues(L);
+  if (!mood.lastOut || !mood.lastBase || !sameMoodRefs(L)) return cur;
+  var out = {};
+  for (var i = 0; i < MOOD_KEYS.length; i++) {
+    var k = MOOD_KEYS[i];
+    out[k] = (Math.abs(cur[k] - mood.lastOut[k]) < 1e-9) ? mood.lastBase[k] : cur[k];
+  }
+  return out;
+}
+function moodClampColor(v) { return v < 0 ? 0 : (v > 2 ? 2 : v); }
+function moodTargetValues(theme, base) {
+  var m = own(MOODS, theme) ? MOODS[theme] : null;
+  if (!m) return null;
+  var t = {
+    fogR: moodClampColor(base.fogR * m.fog[0]), fogG: moodClampColor(base.fogG * m.fog[1]), fogB: moodClampColor(base.fogB * m.fog[2]),
+    fogNear: Math.max(1, base.fogNear * m.fogNear), fogFar: Math.max(2, base.fogFar * m.fogFar),
+    hemiR: moodClampColor(base.hemiR * m.hemiSky[0]), hemiG: moodClampColor(base.hemiG * m.hemiSky[1]), hemiB: moodClampColor(base.hemiB * m.hemiSky[2]),
+    hemiGr: moodClampColor(base.hemiGr * m.hemiGround[0]), hemiGg: moodClampColor(base.hemiGg * m.hemiGround[1]), hemiGb: moodClampColor(base.hemiGb * m.hemiGround[2]),
+    hemiI: base.hemiI * m.hemiI,
+    sunR: moodClampColor(base.sunR * m.sun[0]), sunG: moodClampColor(base.sunG * m.sun[1]), sunB: moodClampColor(base.sunB * m.sun[2]),
+    sunI: base.sunI * m.sunI
+  };
+  if (t.fogFar <= t.fogNear) t.fogFar = t.fogNear + 1;
+  return t;
+}
+/* D.W.updateField 를 1회 래핑 — 하루 시간대(TOD) 계산 뒤에 테마 무드를 덧입힌다 */
+function ensureMoodHook() {
+  try {
+    var W = D.W;
+    if (!W || typeof W.updateField !== 'function') return false;
+    if (W.updateField.__v153kwMoodHooked) { mood.hookW = W; return true; }
+    var orig = W.updateField;
+    var wrapped = function (dt) {
+      var r = orig.apply(this, arguments);
+      try { tickMood(typeof dt === 'number' && isFinite(dt) ? dt : 0); } catch (e) { mood.errors++; }
+      return r;
+    };
+    wrapped.__v153kwMoodHooked = true;
+    wrapped.__v153kwMoodOrig = orig;
+    W.updateField = wrapped;
+    mood.hookW = W;
+    return true;
+  } catch (e2) { mood.errors++; return false; }
+}
+function moodHooked() {
+  try { return !!(D.W && D.W.updateField && D.W.updateField.__v153kwMoodHooked === true); } catch (e) { return false; }
+}
+/* 프레임 보간 — prog 0→1 을 0.45초에 걸쳐 lerp, prog 1 이후엔 매 프레임 목표 틴트 유지 */
+function tickMood(dt) {
+  if (!mood.active) return false;
+  var L = fieldLights();
+  if (!L) return false;
+  if (!sameMoodRefs(L)) {
+    /* 씬/라이트가 새로 만들어졌으면(새로고침 복원 등) 새 기준선으로 다시 스냅샷 */
+    mood.snapshot = captureMoodSnapshot(L);
+    mood.refs = { scene: L.scene, fog: L.fog, hemi: L.hemi, sun: L.sun };
+    mood.lastBase = null; mood.lastOut = null;
+    mood.from = readMoodValues(L);
+    mood.prog = 0;
+  }
+  var base = readMoodBase(L);
+  var target = moodTargetValues(mood.theme, base);
+  if (!target) return false;
+  if (mood.prog < 1) {
+    var step = (dt > 0 ? dt : 0) / MOOD_DUR;
+    mood.prog = Math.min(1, mood.prog + step);
+  }
+  var a = clamp(mood.prog, 0, 1);
+  var out = {}, i, k;
+  if (a >= 1 || !mood.from) {
+    for (i = 0; i < MOOD_KEYS.length; i++) { k = MOOD_KEYS[i]; out[k] = target[k]; }
+  } else {
+    for (i = 0; i < MOOD_KEYS.length; i++) { k = MOOD_KEYS[i]; out[k] = mood.from[k] + (target[k] - mood.from[k]) * a; }
+  }
+  writeMoodValues(L, out);
+  mood.lastBase = base; mood.lastOut = out;
+  mood.frames++;
+  return true;
+}
+function moodToastText(theme) {
+  var m = own(MOODS, theme) ? MOODS[theme] : null;
+  return (m && m.toast) || '';
+}
+function shouldToastMood(theme, opts) {
+  if (!theme || theme === 'plaza' || !moodToastText(theme)) return false;
+  if (opts && (opts.silent === true || opts.toast === false)) return false;
+  var src = String((opts && opts.source) || '');
+  if (src === 'boot' || src === 'scene-rebuild') return false;
+  return true;
+}
+function showMoodToast(theme) {
+  var text = moodToastText(theme);
+  if (!text) return false;
+  try {
+    var UI = D.UI;
+    if (UI && typeof UI.toast === 'function') {
+      UI.toast(text, 'good');
+      mood.toasts++; stats.moodToasts++;
+      return true;
+    }
+  } catch (e) { mood.errors++; }
+  return false;
+}
+/* 테마 진입 — plaza 기준값 스냅샷 후 0.45초 보간 시작 (+ 도착 토스트 1줄) */
+function startMood(theme, opts) {
+  opts = opts || {};
+  if (!theme || theme === 'plaza' || !own(MOODS, theme)) {
+    if (theme === 'plaza') stopMood();
+    return { ok: false, theme: theme || '', reason: 'no-mood' };
+  }
+  ensureMoodHook();
+  var toasted = false;
+  if (shouldToastMood(theme, opts)) toasted = showMoodToast(theme);
+  var L = fieldLights();
+  if (!L) {
+    mood.skips++; stats.moodSkips++;
+    return { ok: false, theme: theme, reason: 'no-lights', toast: toasted };
+  }
+  if (!sameMoodRefs(L)) {
+    mood.snapshot = captureMoodSnapshot(L);        /* plaza 기본 외형·조명·안개 값 100% 스냅샷 */
+    mood.refs = { scene: L.scene, fog: L.fog, hemi: L.hemi, sun: L.sun };
+    mood.lastBase = null; mood.lastOut = null;
+  } else if (!mood.snapshot) {
+    mood.snapshot = captureMoodSnapshot(L);
+  }
+  mood.from = readMoodValues(L);
+  mood.theme = theme;
+  mood.active = true;
+  mood.prog = 0;
+  mood.transitions++;
+  stats.moodEnters++;
+  var hooked = moodHooked();
+  if (!hooked) tickMood(MOOD_DUR);               /* updateField 훅이 없으면 즉시 적용 */
+  return { ok: true, theme: theme, toast: toasted, hooked: hooked, prog: mood.prog };
+}
+/* plaza 복귀 — 스냅샷 값 그대로 정확히 원복하고 무드 해제 */
+function stopMood() {
+  var restored = false;
+  if (mood.active || mood.snapshot) {
+    try {
+      var L = fieldLights();
+      if (L && mood.snapshot && sameMoodRefs(L)) {
+        writeMoodValues(L, mood.snapshot.values);
+        restored = true; mood.restores++; stats.moodRestores++;
+      }
+    } catch (e) { mood.errors++; }
+  }
+  mood.theme = 'plaza'; mood.active = false; mood.prog = 1; mood.from = null;
+  mood.snapshot = null; mood.refs = null; mood.lastBase = null; mood.lastOut = null;
+  return { ok: true, theme: 'plaza', restored: restored };
+}
+function moodInfo() {
+  return {
+    theme: mood.theme, active: mood.active, prog: round3(mood.prog), dur: MOOD_DUR,
+    hasSnapshot: !!mood.snapshot, hasLights: !!fieldLights(), hooked: moodHooked(),
+    transitions: mood.transitions, restores: mood.restores, frames: mood.frames, skips: mood.skips, toasts: mood.toasts, errors: mood.errors,
+    snapshot: mood.snapshot ? copy(mood.snapshot.values) : null
+  };
+}
+/* applyTheme 공개 래퍼 — 성공 시 무드 진입, plaza/실패(그룹 없음) 시 정확 원복 */
+function applyTheme(themeId, opts) {
+  var p;
+  try { p = applyThemeCore(themeId, opts); } catch (e) { p = Promise.resolve(fail('exception', themeId, { error: str(e) })); }
+  return Promise.resolve(p).then(function (r) {
+    try {
+      if (r && r.ok) {
+        if (r.theme && r.theme !== 'plaza') {
+          if (r.reused) ensureMoodHook();
+          else startMood(r.theme, opts || {});
+        } else if (r.theme === 'plaza') {
+          stopMood();
+        }
+      } else if (!current && (!mood.active || mood.theme !== 'plaza')) {
+        stopMood();
+      }
+    } catch (e2) { mood.errors++; }
+    return r;
+  });
+}
+
 function applyFromEvent(detail) {
   stats.events++;
   var d = detail || {};
@@ -930,6 +1195,7 @@ function hookFieldBuild() {
     var wrapped = function () {
       var r = orig.apply(this, arguments);
       try {
+        ensureMoodHook();
         var scNow = resolveScene();
         /* v155: 새로고침 복원 — 부팅 시 첫 buildFieldScene 은 D.load 이후라 저장 테마(worldHub.theme)가 gameTheme() 에 있다.
            currentThemeId 는 아직 'plaza' 이므로 비어 있으면 gameTheme() 에서 이어받아 3D 테마 월드를 되살린다. */
@@ -944,6 +1210,7 @@ function hookFieldBuild() {
     wrapped.__v153kwHooked = true;
     wrapped.__v153kwOrig = orig;
     W.buildFieldScene = wrapped;
+    try { ensureMoodHook(); } catch (e3) {}
     stats.hookBuilds++;
     return true;
   } catch (e2) { stats.errors++; return false; }
@@ -966,7 +1233,7 @@ function boot() {
 function currentTheme() { return currentThemeId; }
 function getGroup() { return current ? current.group : null; }
 function placedList() { return current ? current.placed.slice() : []; }
-function disposeCurrent() { seq++; return teardownCurrent(); }
+function disposeCurrent() { seq++; var td = teardownCurrent(); stopMood(); return td; }
 function inspect() {
   var g = current && current.group;
   var meshes = 0, lines = 0, sprites = 0, points = 0, rings = 0, geoms = 0, mats = 0, unshared = 0;
@@ -990,7 +1257,7 @@ function inspect() {
     version: VERSION, name: NAME, theme: currentThemeId, hasGroup: !!g, groupParented: !!(g && g.parent),
     placed: current ? current.placed.length : 0, cap: capFor(), lowSpec: isLowSpec(),
     meshes: meshes, lines: lines, sprites: sprites, points: points, rings: rings, geometries: geoms, materials: mats, unshared: unshared,
-    solids: current ? current.solids.length : 0, lastReason: lastReason, stats: copy(stats)
+    solids: current ? current.solids.length : 0, lastReason: lastReason, mood: moodInfo(), stats: copy(stats)
   };
 }
 
@@ -1002,6 +1269,8 @@ var API = {
   FIELD_THEMES: FIELD_THEMES.slice(), THEME_PACK: copy(THEME_PACK), THEME_LABEL: copy(THEME_LABEL),
   CAMP_ANCHORS: CAMP_ANCHORS, LANDMARKS: LANDMARKS, WILD_PET_SPOTS: WILD_PET_SPOTS, PATH_DEFS: PATH_DEFS, SEGMENTS: SEGMENTS,
   SIZES: SIZES, PLANS: PLANS,
+  MOOD_DUR: MOOD_DUR, MOODS: MOODS,
+  moodInfo: moodInfo, startMood: startMood, stopMood: stopMood, ensureMoodHook: ensureMoodHook,
   stats: stats,
   makeRng: makeRng, distToSegment: distToSegment, staticObstacles: staticObstacles, dynamicObstacles: dynamicObstacles,
   buildObstacles: buildObstacles, sizeOf: sizeOf, footprintOf: footprintOf, heightOf: heightOf, ringBounds: ringBounds,
