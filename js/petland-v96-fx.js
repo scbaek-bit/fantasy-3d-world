@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.6 — FX.boom() + Kenney Particle Pack (Calinou, CC0, 512×512 스무스 파티클)
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v9.6 — FX.boom() + Kenney Particle Pack (Calinou, CC0, 512×512 스무스 파티클)
    미니게임·전투·가챠·피버의 모든 '팡!' 순간을 위한 공용 고해상도 2D 오버레이 폭발 헬퍼 */
 window.CPL = window.CPL || {};
 (function(D){
@@ -45,21 +45,13 @@ function ensureLoop(){
     if (!ctx) { raf = null; return; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
     const alive = [];
-    // 충격파 링
-    for (const r of FX.rings) {
-      if (r.kind !== 'ring') continue; /* v10.1: 텍스트/파티클 혼입 방지 */
-      r.t += dt; if (r.t >= r.dur) continue; alive.push(r);
-      const u = r.t / r.dur; const rad = r.r0 + (r.r1 - r.r0) * (1 - Math.pow(1 - u, 2.2));
-      if (!(rad > 0)) continue; /* v10.1: NaN/음수 반지름 가드 */
-      ctx.save(); ctx.globalAlpha = (1 - u) * 0.95; ctx.lineWidth = Math.max(1, (r.w || 4) * (1 - u * 0.6)); ctx.strokeStyle = r.color; ctx.shadowColor = r.color; ctx.shadowBlur = 18;
-      ctx.beginPath(); ctx.arc(r.x, r.y, rad, 0, TAU); ctx.stroke(); ctx.restore();
-    }
+    /* v143: 2D 평면 충격파 링(ctx.arc stroke) 폐지 — 링은 그리지 않고 FX.rings 는 호환용 빈 배열로 유지 */
     // 스프라이트/색종이 파티클
     for (const p of FX.parts) {
       if (p.kind !== 'sprite' && p.kind !== 'confetti') continue;
       p.t += dt; if (p.t >= p.dur) continue; alive.push(p);
       const u = p.t / p.dur; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.grav * dt; p.vx *= (1 - p.drag * dt); p.rot += p.vr * dt;
-      const sc = p.size * (p.pop ? (0.5 + Math.min(1, u * 5) * 0.8) : 1) * (1 - u * 0.55);
+      const sc = p.flash ? p.size * (0.55 + u * 1.15) : p.size * (p.pop ? (0.5 + Math.min(1, u * 5) * 0.8) : 1) * (1 - u * 0.55);
       ctx.save(); ctx.globalAlpha = clamp((1 - u) * 1.5, 0, 1); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
       if (p.kind === 'confetti') { ctx.fillStyle = p.color; ctx.fillRect(-sc / 2, -sc / 4, sc, sc / 2); }
       else { const im = IMG[p.sprite]; if (im && im.complete && im.naturalWidth) { ctx.shadowColor = p.color; ctx.shadowBlur = 14; ctx.drawImage(im, -sc / 2, -sc / 2, sc, sc); if (p.color && p.tint) { ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = 0.35 * (1 - u); ctx.fillStyle = p.color; ctx.fillRect(-sc / 2, -sc / 2, sc, sc); } } else { ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(0, 0, sc * 0.3, 0, TAU); ctx.fill(); } }
@@ -114,10 +106,17 @@ FX.boom = function(o){
     const col = o.color || PALETTE[(Math.random() * PALETTE.length) | 0];
     const _ps = (W && W.particleScale != null) ? W.particleScale : 1; /* v106: 그래픽 등급별 파티클 0.5× / 0.8× / 1.0× */
     const n = Math.max(4, Math.round((12 + 10 * inten) * _ps));
-    // 충격파 링 2겹 (v82: o.tag — 아쿠아 레벨업 버스트처럼 결과 모달과 겹치면 안 되는 효과를 골라서 자동 정리)
+    // v143: 2D 충격파 링 2겹(캔버스 원호 stroke) 폐지 — 대신 별 스프라이트 임팩트 플래시 + 스파크 방사 버스트 (링 0)
+    // (v82: o.tag — 아쿠아 레벨업 버스트처럼 결과 모달과 겹치면 안 되는 효과를 골라서 자동 정리)
     const _tag = o.tag || null;
-    FX.rings.push({ kind: 'ring', x, y, r0: 8, r1: (52 + 40 * inten), w: 7 * inten, dur: 0.42, t: 0, color: col, tag: _tag });
-    FX.rings.push({ kind: 'ring', x, y, r0: 4, r1: (30 + 22 * inten), w: 4 * inten, dur: 0.3, t: 0, color: '#FFFFFF', tag: _tag });
+    if (_ps > 0.01) {
+      FX.parts.push({ kind: 'sprite', flash: true, sprite: 'flare_01', x, y, vx: 0, vy: 0, grav: 0, drag: 0, size: (64 + 44 * inten) * Math.max(0.6, _ps), rot: Math.random() * TAU, vr: 0, dur: 0.2, t: 0, color: col, pop: false, tint: true, tag: _tag });
+      const _sn = Math.max(4, Math.round((6 + 5 * inten) * _ps));
+      for (let k = 0; k < _sn; k++) {
+        const ka = (k / _sn) * TAU + 0.25, kr = (22 + 26 * inten) * 0.45;
+        FX.parts.push({ kind: 'sprite', sprite: k % 2 ? 'spark_01' : 'spark_02', x: x + Math.cos(ka) * kr, y: y + Math.sin(ka) * kr, vx: Math.cos(ka) * (150 + 95 * inten), vy: Math.sin(ka) * (150 + 95 * inten) - 18, grav: 70, drag: 2.6, size: 16 + 10 * inten, rot: ka, vr: (Math.random() - 0.5) * 8, dur: 0.26 + Math.random() * 0.08, t: 0, color: k % 2 ? col : '#FFF8E8', pop: true, tint: k % 2 === 0, tag: _tag });
+      }
+    }
     const sprites = o.kind === 'star' ? ['star_01', 'star_03', 'star_05', 'star_06'] : o.kind === 'flare' ? ['flare_01', 'light_01', 'spark_01', 'spark_02'] : ['star_01', 'star_03', 'spark_01', 'spark_02', 'spark_04', 'magic_01'];
     for (let i = 0; i < n; i++) {
       const a = (i / n) * TAU + Math.random() * 0.5; const sp = (120 + Math.random() * 240) * inten * (o.spread || 1);

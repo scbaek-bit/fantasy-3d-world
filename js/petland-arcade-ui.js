@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.1 — 오락실 UI · 하루정산 · 채팅 · 월드맵 · 모험가 · 멀티플레이 */
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v9.1 — 오락실 UI · 하루정산 · 채팅 · 월드맵 · 모험가 · 멀티플레이 */
 window.CPL = window.CPL || {};
 (function(D){
 'use strict';
@@ -11,7 +11,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=142'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=143'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 /* ---------------- 추가 아이콘 (일관된 라인 SVG, OS 이모지 금지) ---------------- */
 const IC = UI.ICON;
@@ -146,13 +146,13 @@ function svUpPanelHtml(mode){
     const canUp = !!info.aff;
     const stat = !info.next ? '모든 강화 완료' : (canUp ? '보유 ' + sg + '골드 · 업글 가능' : '보유 ' + sg + '골드 · ' + Math.max(0, (info.next.cost - sg)) + '골드 부족');
     return '<button type="button" class="svu-shop-btn svp-shop-one" data-svprep-shop="1" aria-label="강화 상점 열기 · ' + esc(stat) + '">' +
-      '<img src="assets/icons/chibi/128/gold_hammer.png?v=142" alt="" draggable="false"><b>강화 상점</b><span>(' + esc(stat) + ')</span></button>';
+      '<img src="assets/icons/chibi/128/gold_hammer.png?v=143" alt="" draggable="false"><b>강화 상점</b><span>(' + esc(stat) + ')</span></button>';
   }
   const chips = list.map(u => { const lv = up[u.id] || 0; const src = 'assets/artpack/' + (SV_UP_ART[u.id] || 'survival-aqua/orb') + '.webp' + AV;
     return '<span class="svu-chip' + (lv > 0 ? ' on' : '') + '" data-up="' + u.id + '" title="' + esc(u.ko + ' Lv.' + lv + ' / ' + u.max + ' · ' + u.desc) + '"><img class="svu-ic" src="' + src + '" alt="" draggable="false"><b>' + esc(SV_UP_SHORT[u.id] || u.ko) + '</b><em>Lv.' + lv + '</em></span>'; }).join('');
   const nx = info.aff || info.next;
   const nextTxt = nx ? (info.aff ? '지금 살 수 있어요 · ' + nx.ko + ' Lv.' + (nx.lv + 1) + ' (' + nx.cost + '골드)' : '다음 강화 · ' + nx.ko + ' Lv.' + (nx.lv + 1) + ' (' + nx.cost + '골드 · ' + (nx.cost - sg) + ' 부족)') : '모든 영구 강화 완료!';
-  return '<div class="svu-row"><span class="svu-gold"><img src="assets/artpack/boosters-a/bonus_coins.webp' + AV + '" alt="" draggable="false">생존 골드 <b>' + sg + '</b></span><button type="button" class="svu-shop-btn" data-' + (mode || 'sv') + '-shop="1"><img src="assets/icons/chibi/128/gold_hammer.png?v=142" alt="" draggable="false">강화 상점</button></div>' +
+  return '<div class="svu-row"><span class="svu-gold"><img src="assets/artpack/boosters-a/bonus_coins.webp' + AV + '" alt="" draggable="false">생존 골드 <b>' + sg + '</b></span><button type="button" class="svu-shop-btn" data-' + (mode || 'sv') + '-shop="1"><img src="assets/icons/chibi/128/gold_hammer.png?v=143" alt="" draggable="false">강화 상점</button></div>' +
     '<div class="svu-chips">' + chips + '</div>' +
     '<div class="svu-next' + (info.aff ? ' can' : '') + '">' + esc(nextTxt) + '</div>';
 }
@@ -381,7 +381,7 @@ AUI.renderPetdoku = function(){
     if (regDone && v !== 2) b.classList.add('dimreg');
     b.style.boxShadow = sh;
     b.setAttribute('data-r', r); b.setAttribute('data-c', c); b.setAttribute('aria-label', r + 1 + '행 ' + (c + 1) + '열');
-    b.innerHTML = v === 2 ? '<span class="pd-petwrap"><img src="' + W.portrait(pdPetKey(r, c)) + '" alt="큐브 펫">' + (regCount[reg] === 1 ? '<i class="pd-rcheck">✓</i>' : '') + '</span>' : v === 1 ? '<i class="pd-x">×</i>' : '<span class="pd-dot"></span>';
+    b.innerHTML = v === 2 ? '<span class="pd-petwrap"><img src="' + W.portrait(pdPetKey(r, c)) + '" alt="팡팡 펫">' + (regCount[reg] === 1 ? '<i class="pd-rcheck">✓</i>' : '') + '</span>' : v === 1 ? '<i class="pd-x">×</i>' : '<span class="pd-dot"></span>';
     if (p.cell && p.cell.r === r && p.cell.c === c && p.lastReason === 'conflict' && p.shakes) b.classList.add('shake');
     frag.appendChild(b);
   }
@@ -628,7 +628,7 @@ AUI.showResult = function(res, gameId){
     const label = typeof gr === 'string' ? gr : gr.label;
     const reward = def.pityRewards?.find(r => r.id === gr.id);
     if (_svr) return '<span class="grant-chip">' + (/EXP|경험/i.test(label) ? '<img class="grant-3d" src="assets/artpack/suika/star.webp' + AV + '" alt="" draggable="false">' : '') + esc(label) + '</span>';
-    /* v56(기준표 §11): 펫 러시 · 매치-3 결과 칩 — 단색 선 아이콘 대신 3D 글로시 이미지 */
+    /* v56(기준표 §11): 팡팡 러시! · 매치-3 결과 칩 — 단색 선 아이콘 대신 3D 글로시 이미지 */
     if (_rsh || _m3) return '<span class="grant-chip">' + (/EXP|경험/i.test(label) ? '<img class="v101-chip-ico" src="assets/artpack/suika/star.webp' + AV + '" alt="" draggable="false">' : '') + esc(label) + '</span>';
     /* v85: 전 게임 보상 칩 — 선 SVG → 3D 컬러 아이콘 */
     const _gl = String(label || ''); const _g3 = /진화 사탕|사탕/.test(_gl) ? 'assets/icons/chibi/128/evo_candy.png' : /티켓/.test(_gl) ? 'assets/icons/chibi/128/arcade_ticket.png' : /코인/.test(_gl) ? 'assets/icons/chibi/128/coin.png' : /보석/.test(_gl) ? 'assets/icons/chibi/128/gem.png' : 'assets/artpack/suika/star.webp';
@@ -639,7 +639,7 @@ AUI.showResult = function(res, gameId){
   try { ensureSvPrepV127Style(); } catch (e) {}
   const _svModeKo = (_svr && res.mode) ? ({ quick: '3분 도전', regular: '10분 정규', infinite: '무한 생존' }[res.mode] || null) : null;
   const _recLine = (res.newRecord && res.bestScore != null) ? ('신기록! ' + (_svr ? '최고 처치 ' : '최고 점수 ') + Math.round(res.bestScore).toLocaleString('ko-KR')) : '';
-  const _rushDetail = _rsh ? (res.bonusDetail || res.bonus || '') : ''; /* v127: 펫 러시 종료 보상 = 칩 1줄 + 보너스 상세 1줄 */
+  const _rushDetail = _rsh ? (res.bonusDetail || res.bonus || '') : ''; /* v127: 팡팡 러시! 종료 보상 = 칩 1줄 + 보너스 상세 1줄 */
   el.innerHTML = '<div role="dialog" aria-labelledby="arcadeOutcome" class="res-card ' + (win ? 'win' : 'lose') + (_svr ? ' survival' : '') + (_rsh ? ' rush' : '') + (_m3 ? ' m3' : '') + '">' +
     /* v85: 결과 엠블럼 — 타일킹 등 전 게임 3D 트로피/깃털 WebP (UI.icon('trophy') 선 SVG 제거) */
     '<div class="res-emblem" id="resEmblem"><i class="res-halo"></i><img class="res-emblem-img" src="assets/artpack/' + (_aq ? _aqEmblem : (win ? 'milestones/grand_trophy' : 'boosters-a/revival_feather')) + '.webp' + AV + '" alt="" draggable="false"></div>' +
@@ -1242,7 +1242,7 @@ AUI.updateArcadeUI = function(dt){
   // 플로팅 텍스트 (매 프레임 가벼운 DOM)
   const fl = $('#arcadeFloatLayer');
   if (fl) { /* v103(#43637): 거대 플로팅 나열 → 동시 1개 · 작은 1줄 알약(top safe+118px · 13px) — 도로·게이트 시야 100% 확보. id 가 바뀔 때만 innerHTML 갱신(매 프레임 churn 0) */ const _fls = hud.floats || []; const _last = _fls.length ? _fls[_fls.length - 1] : null; const _fh = _last ? '<span class="af-' + (_last.big ? 'big' : 'sm') + '" data-fid="' + (_last.id || 0) + '" style="color:' + _last.color + '">' + esc(_last.text) + '</span>' : ''; if (AUI._flHtml !== _fh) { AUI._flHtml = _fh; fl.innerHTML = _fh; } }
-  /* v56(기준표 §14-3): 펫 러시 피격 레드 비네트 플래시 — 감쇠가 빠르므로 10Hz 스로틀 밖에서 매 프레임 반영 */
+  /* v56(기준표 §14-3): 팡팡 러시! 피격 레드 비네트 플래시 — 감쇠가 빠르므로 10Hz 스로틀 밖에서 매 프레임 반영 */
   if (gid === 'rush') {
     const df = $('#rushDamageFlash'); const R = W.arcade.rush;
     if (df) {

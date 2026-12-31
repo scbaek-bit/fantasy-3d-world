@@ -1,11 +1,11 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.6 — 보스 밸런스 · 적/보스 HP 바 오버레이 · 50% 분노 2페이즈 · 난이도 커브 */
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v9.6 — 보스 밸런스 · 적/보스 HP 바 오버레이 · 50% 분노 2페이즈 · 난이도 커브 */
 window.CPL = window.CPL || {};
 (function(D){
 'use strict';
 const W = D.W, UI = D.UI, V96 = D.V96;
 const $ = (s) => document.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-/* v100(#55693): 펫 러시 보스 체구 — 균일 4.2×(x=y=z 1:1:1) · 비균일 가로 확장 제거해 해골 찌그러짐 완치 · 머리 위 HP 바 높이 */
+/* v100(#55693): 팡팡 러시! 보스 체구 — 균일 4.2×(x=y=z 1:1:1) · 비균일 가로 확장 제거해 해골 찌그러짐 완치 · 머리 위 HP 바 높이 */
 const RUSH_BOSS_SIZE_V99 = 4.2, RUSH_BOSS_WIDE_V99 = 1.0, RUSH_BOSS_BAR_Y = 10.0; /* v104: T-Rex 8.4m 머리 위 */
 
 /* 1) 던전 보스 HP 상향 + 2페이즈 */
@@ -157,7 +157,7 @@ function tickBars(){
       if (b && b.alive && b.hp / Math.max(1, b.maxHp) > 0.6) S._v96rage = false;
     } else if (gid === 'rush' && AR.rush && AR.rush.enemies) {
       const R = AR.rush; const cam = R.cam; const B = R.boss;
-      /* v10.11(?v=42): 펫 러시 모든 몬스터 머리 위 미니 HP 바 — 졸개 38px · 방패/돌진 중형·정예 52px */
+      /* v10.11(?v=42): 팡팡 러시! 모든 몬스터 머리 위 미니 HP 바 — 졸개 38px · 방패/돌진 중형·정예 52px */
       for (const e of R.enemies) {
         if (!e.alive || !e.maxHp) continue; if (e.z > 1.5 || e.z < -58) continue;
         /* v104: T-Rex 거구(앞 8.4m·뒤 9m) 뒤·몸통에 가려지는 졸개 HP 바는 숨김 — 보스 실루엣 깔끔 */
@@ -184,7 +184,7 @@ function tickBars(){
   } catch (e) {}
   // DOM 반영 — v10.11(?v=42): out 길이만큼 HP 바 풀을 실제로 생성(그동안 barFor 미호출로 아무 바도 안 떴음)
   try { while (out.length > pool.length) barFor(pool.length); } catch (e) {}
-  /* v56(기준표 §14-4): 슬림 HP 바 스타일은 펫 러시에서만 — 다른 모드 HP 바는 그대로 */
+  /* v56(기준표 §14-4): 슬림 HP 바 스타일은 팡팡 러시!에서만 — 다른 모드 HP 바는 그대로 */
   try { if (W.arcade && W.arcade.active === 'rush') ensureLayer().classList.add('rush-hp'); else if (layer) layer.classList.remove('rush-hp'); } catch (e) {}
   if (layer) {
     for (let i = 0; i < pool.length; i++) {

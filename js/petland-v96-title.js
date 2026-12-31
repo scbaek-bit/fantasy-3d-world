@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.7 — 라이브 클로즈업 타이틀 (펫 10+마리가 넓찍한 3열 무대에서 간격 있게 + 로고를 가리지 않는 배틀 말풍선 + FX.boom 퍼프) */
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v9.7 — 라이브 클로즈업 타이틀 (펫 10+마리가 넓찍한 3열 무대에서 간격 있게 + 로고를 가리지 않는 배틀 말풍선 + FX.boom 퍼프) */
 window.CPL = window.CPL || {};
 (function(D){
 'use strict';

@@ -1,5 +1,5 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.6 — 신규 미니게임 B
-   5) 펫 헬릭스 점프  6) 펫 정리 하우스  7) 펫 타일 킹 */
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v9.6 — 신규 미니게임 B
+   5) 펫 헬릭스 점프  6) 펫 정리 하우스  7) 타일 트리오! */
 window.CPL = window.CPL || {};
 (function(D){
 'use strict';
@@ -170,11 +170,11 @@ function helixDraw(){
   for (const o of rows) { const f = o.f; if (!f.passed) continue; const gx = cx + Math.cos(f.gap + G.rot) * R, gy = o.sy + Math.sin(f.gap + G.rot) * R * ryK; x.save(); x.globalAlpha = 0.8; for (let k = 0; k < 6; k++) { const a = k * 1.15 + o.i * 0.7; x.fillStyle = [HX_COL[f.hue], '#fff3b0', '#ff9ed0'][k % 3]; x.beginPath(); x.ellipse(gx + Math.cos(a) * (7 + k * 4.5), gy + Math.sin(a) * (3.5 + k * 2.2), 8 - k * 0.9, 4.5 - k * 0.4, a, 0, TAU); x.fill(); } x.restore(); }
   /* v10.1: FIRE SLAM 쐐기 파편 (부서진 조각이 튀어 오르며 회전) */
   for (const sh of G.shards) { const a = clamp(sh.life / sh.max, 0, 1); x.save(); x.globalAlpha = a; x.translate(sh.x, sh.y); x.rotate(sh.rot); x.fillStyle = sh.c; x.strokeStyle = 'rgba(24,14,52,.7)'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(-sh.s, sh.s * 0.4); x.lineTo(sh.s, sh.s * 0.25); x.lineTo(-sh.s * 0.2, -sh.s * 0.55); x.closePath(); x.fill(); x.stroke(); x.restore(); }
-  // 공 (광택 큐브 펫 오브) — 3D 구체 음영
+  // 공 (광택 팡팡 펫 오브) — 3D 구체 음영
   const bs = ballScreen;
   x.save();
   if (G.feverT > 0) { for (let k = 1; k <= 4; k++) { x.globalAlpha = 0.32 - k * 0.06; x.fillStyle = '#ff8000'; x.beginPath(); x.arc(cx, bs - k * 20, 28 - k * 4, 0, TAU); x.fill(); } x.globalAlpha = 1; }
-  /* v10.1: 밋밋한 노란 웃음 공 → 광택 큐브 펫(수박게임 꿀벌/병아리 오브) + 스쿼시-바운스 */
+  /* v10.1: 밋밋한 노란 웃음 공 → 광택 팡팡 펫(수박게임 꿀벌/병아리 오브) + 스쿼시-바운스 */
   const _orbIm = V96.mgImg(G.feverT > 0 ? 'suika-5' : 'suika-1');
   const sqz = clamp(1 - Math.abs(G.ball.vy || 0) / 2600, 0.80, 1.06);
   const wobble = Math.sin(G.t * 5) * 0.06; const tilt = clamp((G.rotV || 0) * 0.05, -0.3, 0.3);
@@ -491,7 +491,7 @@ W.startV96_tidy = tidyStart;
 W.tidyState = function(){ const G = TD.G; if (!G) return null; const its = G.items.filter(i => !i.gone); const cnt = {}; its.forEach(i => { cnt[i.spr] = (cnt[i.spr] | 0) + 1; }); return { active: !!G.active, stage: G.stage, score: G.score, time: +G.time.toFixed(1), over: G.over, won: G.won, boxes: G.boxes.slice(), setsDone: G.setsDone, sets: G.cfg.sets, triCheck: G.triCheck, tray: G.tray.map(e => ({ cat: e.cat, spr: e.spr })), trayMax: G.trayMax, helpLeft: G.helpLeft, need: G.cfg.need, itemCounts: cnt, items: its.map(i => ({ x: Math.round(i.x), y: Math.round(i.y), r: i.r, cat: i.cat, spr: i.spr, rot: +(i.rot || 0).toFixed(2), layer: i.layer || 0, free: i.free !== false })), layered: !!G.layered, maxLayer: G.maxLayer || 0, layers: its.reduce((o, i) => { const L = i.layer || 0; o[L] = (o[L] || 0) + 1; return o; }, {}), lockedCount: its.filter(i => i.free === false).length, freeCount: its.filter(i => i.free !== false).length, raise: { slots: G.raiseSlots.length, slotsSpr: G.raiseSlots.map(e => e.spr), freeLeft: G.raiseFree, cost: G.raiseCost, used: G.raiseUsed || 0, rects: tidyRaiseRects(G) }, allOnRug: its.every(i => i.y >= 300 && i.y <= 450 && i.x >= 55 && i.x <= 365) }; };
 W.stopV96_tidy = function(){ if (TD.G) { TD.G.active = false; TD.G._raf && cancelAnimationFrame(TD.G._raf); } };
 
-/* ================================================================ 7) 펫 타일 킹 (Triple Match) */
+/* ================================================================ 7) 타일 트리오! (Triple Match) */
 const TK = { G: null };
 const TK_TYPES = [
   { ko: '딸기 케이크', c: '#ffb86b', l: '#ffe2c0', d: '#a8642a', face: 'dog' }, { ko: '고양이', c: '#b79cff', l: '#e4d8ff', d: '#5a3fb8', face: 'cat' },
@@ -508,7 +508,7 @@ D.tileKingStage = function(n){
   return { n, types, tiles: groups * 3, time: Math.max(50, 70 + Math.max(0, 20 - n) - Math.floor(over / 4)), seed: 13100 + n * 97, seq: true, layers: hard ? 4 : 3, blind: hard };
 };
 function tkTileSize(){ return 46; }
-/* v66(#52272·43375): 타일 킹 화면 꽉 채우기 — ① 상단 보드 확대 + 좌우 꽉 차게
+/* v66(#52272·43375): 타일 트리오! 화면 꽉 채우기 — ① 상단 보드 확대 + 좌우 꽉 차게
    ② 임시 5칸 + 7칸 트레이(1.16×)는 하단 도구 바 바로 위에 고정 — 보드/트레이 사이 빈 구멍 0
    ③ 남는 세로 높이는 행 간격(rowStep)으로 분산(56~80 자동) — 히트 판정도 같은 변환으로 1:1
    v67(#52419): 보드가 ←/▾ 버튼과 임시 5칸에 너무 붙던 문제 — Kx·Ky를 살짝 줄이고
@@ -683,7 +683,7 @@ function tkGoldArr(G){
   if (G.trayGold.length > G.tray.length) G.trayGold.length = G.tray.length;
   return G.trayGold;
 }
-/* v79(?v=79): 펫 타일 킹 하단 도구 4종 — 정적 3D WebP 실재 경로(assets/ui/tileking-tools/) + 누락/빈 칸 방어 폴백(data-fb) */
+/* v79(?v=79): 타일 트리오! 하단 도구 4종 — 정적 3D WebP 실재 경로(assets/ui/tileking-tools/) + 누락/빈 칸 방어 폴백(data-fb) */
 const TK_TOOL_ART = {
   undo: { src: 'assets/ui/tileking-tools/tk-undo.webp?v=54', fb: 'assets/artpack/boosters-a/puzzle_undo.webp?v=54' },
   wand: { src: 'assets/ui/tileking-tools/tk-wand.webp?v=54', fb: 'assets/items/p1-tiers/rare-wand.webp?v=54' },
@@ -722,7 +722,7 @@ function tileStart(stage){
   const tkCh = tkChapterOf(stage);
   try { const apEl = document.getElementById('arcadePlay'); if (apEl) apEl.setAttribute('data-tkch', String(tkCh)); } catch (e) {}
   try { V96.bgImg('tileking-bg'); } catch (e) {}
-  const root = V96.mkHud('tileHud', '펫 타일 킹', '겹겹이 쌓인 젤리 타일 — 3개 모아 매치!', '');
+  const root = V96.mkHud('tileHud', '타일 트리오!', '겹겹이 쌓인 젤리 타일 — 3개 모아 매치!', '');
   try { root.setAttribute('data-tkch', String(tkCh)); } catch (e) {}
   const W_ = 420, H_ = tkCanvasH();
   const cv = V96.mountCanvas(root, W_, H_);
@@ -963,7 +963,7 @@ function tkPop(text, sub, kind){
     return true;
   } catch (e) { return false; }
 }
-/* ---------------- v104(#56495 · 43639): 펫 타일 킹 실기기 피드백 — 보드 매트 제거 · 도구 4종 불투명 #FAF8F4 통일 ---------------- */
+/* ---------------- v104(#56495 · 43639): 타일 트리오! 실기기 피드백 — 보드 매트 제거 · 도구 4종 불투명 #FAF8F4 통일 ---------------- */
 const V104_TK_CSS = [
   'html.v104tk body #arcadePlay[data-game="tileking"] #tileHud .v96-stage,',
   'html.v104tk body #arcadePlay.v59[data-game="tileking"] #tileHud .v96-stage { background: transparent !important; background-image: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }',

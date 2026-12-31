@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.6 — 신규 미니게임 A
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v9.6 — 신규 미니게임 A
    1) 펫 붕어빵 타이쿤  2) 펫 블럭 블라스트  3) 펫 애로우 이스케이프  4) 펫 포션 소트 */
 window.CPL = window.CPL || {};
 (function(D){

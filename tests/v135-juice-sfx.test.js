@@ -120,13 +120,13 @@ console.log('\n=== [B] 펫 러시 — 3D 성검 발사체 · 줄기 12 · 분대
   ok(sw && sw.lambert === true && sw.tail === true, '3D 검 Lambert 조명(회전하며 입체 음영) + 발광 트레일', { lambert: sw && sw.lambert, tail: sw && sw.tail });
   ok(sw && Math.abs(sw.zMin) > 0.9 && sw.zMax > 0.5, '검 끝 -Z 전방 · 손잡이 +Z 후방 정렬(원점 기준)', sw && { zMin: sw.zMin, zMax: sw.zMax });
   DBG.rushClearGates(); DBG.rushClearHazards(); DBG.rushClearEnemies();
-  DBG.rushSetSquad(14); DBG.rushSetWeapon('holy');
+  DBG.rushSetSquad(14); DBG.rushSetWeapon('flame'); /* v143: 관통 성검(holy) → 3D 무기 진화 4단계의 화염 대검(flamecrescent) */
   R.fireCd = 0; R.odT = 0; R.rushRateT = 0;
   for (const b of R.bullets) b.alive = false;
   DBG.rushStep(1, 0.016, 0);
   const alive = R.bullets.filter(b => b.alive);
-  const cres = alive.filter(b => b.kind === 'crescent');
-  ok(R.bulletStreams === 12 && alive.length === 12 && cres.length === 12, '분대 14: 12줄 일제사격 → 실제 crescent(3D 검) 탄 12발', { streams: R.bulletStreams, alive: alive.length, crescent: cres.length });
+  const cres = alive.filter(b => b.kind === 'flamecrescent');
+  ok(R.bulletStreams === 12 && alive.length === 12 && cres.length === 12, '분대 14: 12줄 일제사격 → 실제 flamecrescent(3D 대검) 탄 12발', { streams: R.bulletStreams, alive: alive.length, crescent: cres.length });
   let minOx = 1e9, maxOx2 = -1e9; for (const b of alive) { if (b.ox < minOx) minOx = b.ox; if (b.ox > maxOx2) maxOx2 = b.ox; }
   ok(maxOx2 - minOx <= 8.85 && maxOx2 - minOx >= 8.5, '12줄 좌우 폭 8.8m 이내(다리 ±4.62 안)', +(maxOx2 - minOx).toFixed(2));
   ok(R.bulletCap === 200, '탄환 풀 160 → 200 (12줄 고속 연사 대비)', R.bulletCap);

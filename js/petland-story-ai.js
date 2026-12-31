@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.6 — petland-story-ai.js
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v9.6 — petland-story-ai.js
    ZERO API KEY 클라이언트 사이드 스토리 AI: 티어별 막말 · 티키타카 · 받아치기 칩 · 채팅 키워드 · 상황 인식 NPC · 다이내믹 스토리 디렉터 */
 window.CPL = window.CPL || {};
 (function(D){
@@ -171,7 +171,7 @@ SAI.npcLine = function(){
   const aff = Object.values((g.storyAI && g.storyAI.affinity) || {}).sort((a, b) => b - a)[0] || 0;
   if (aff >= 5) cands.push('마을 아이: "그 펫이랑 엄청 친한가 봐! 호감도 ' + aff + '!"');
   if (g.shop && g.shop.loginDay >= 3) cands.push('출석 도우미: "연속 ' + g.shop.loginDay + '일째 출석! 대단해요!"');
-  if (!cands.length) cands.push('마을지기: "큐브 펫 랜드에 온 걸 환영해! 오락실 신작 7종이 열렸어!"');
+  if (!cands.length) cands.push('마을지기: "팡팡 펫 월드에 온 걸 환영해! 오락실 신작 5종이 열렸어!"');
   return pick(cands);
 };
 function npcTick(){
@@ -191,7 +191,7 @@ setInterval(npcTick, 2500);
 const QUESTS = [
   /* v88: 퀘스트 보상 체감 상향 — 코인·사탕·티켓 + 모험가 XP, 클리어 팝업/3D 팡파르/다음 미션 즉시 연결 */
   { id: 'q_arcade', ko: '오락실 신작에 도전!', chip: '오락실 신작 도전', desc: '신작 미니게임(붕어빵·블럭·애로우·포션·헬릭스·정리·타일) 중 1판 플레이', goal: 1, key: 'newgame', reward: { tickets: 4, coins: 150, xp: 12 } },
-  { id: 'q_match3', ko: '간식 매치-3 한 판!', chip: '매치-3 한 판', desc: '펫 간식 매치-3 미니게임 1판 클리어', goal: 1, key: 'match3win', reward: { treats: 3, coins: 120, xp: 12 } },
+  { id: 'q_match3', ko: '스위트 팡팡! 한 판!', chip: '스위트 팡팡!', desc: '스위트 팡팡! 미니게임 1판 클리어', goal: 1, key: 'match3win', reward: { treats: 3, coins: 120, xp: 12 } },
   { id: 'q_boom', ko: '콤보 폭발을 보여 줘!', chip: '콤보 폭발 ×2', desc: '미니게임에서 별 2개 이상 클리어 ×2', goal: 2, key: 'star2', reward: { tickets: 3, coins: 180, xp: 16 } },
   { id: 'q_feed', ko: '펫 간식 타임', chip: '간식 먹이기', desc: '받아치기 [간식] 또는 요리 먹이기 2회', goal: 2, key: 'feed', reward: { treats: 3, coins: 60, xp: 8 } },
   { id: 'q_tame', ko: '새로운 색 변종 친구!', chip: '색 변종 친구', desc: '야생 펫 포획 또는 색 변종 1마리 획득', goal: 1, key: 'tame', reward: { tickets: 4, coins: 100, xp: 12 } },
@@ -202,7 +202,7 @@ SAI.questRewardPopup = function(q, r, nextQ){
   try {
     let el = document.getElementById('questRewardPop');
     if (!el) { el = document.createElement('div'); el.id = 'questRewardPop'; el.className = 'quest-reward-pop'; el.setAttribute('aria-live', 'polite'); (document.getElementById('hud') || document.body).appendChild(el); }
-    const QV = '?v=142'; const chips = [];
+    const QV = '?v=143'; const chips = [];
     if (r.tickets) chips.push('<span class="qrp-chip t"><img src="assets/icons/chibi/128/arcade_ticket.png' + QV + '" alt="" draggable="false">티켓 +' + r.tickets + '</span>');
     if (r.coins) chips.push('<span class="qrp-chip c"><img src="assets/icons/chibi/128/coin.png' + QV + '" alt="" draggable="false">코인 +' + r.coins + '</span>');
     if (r.treats) chips.push('<span class="qrp-chip s"><img src="assets/icons/chibi/128/evo_candy.png' + QV + '" alt="" draggable="false">진화 사탕 +' + r.treats + '</span>');
@@ -285,7 +285,7 @@ SAI.renderQuest = function(flash){
     const short = q.chip || q.ko;
     const txt = S.questDone ? (short + ' 완료!') : (short + ' ' + Math.min(S.questStep || 0, q.goal) + '/' + q.goal);
     /* v131: 🎬 이모지 대신 치비 오락실 게임기 PNG */
-    if (chip._v131txt !== txt) { chip._v131txt = txt; chip.innerHTML = '<img class="v96-storyico" src="assets/icons/chibi/128/arcade_machine.png?v=142" alt="" draggable="false"><span>' + txt + '</span>'; }
+    if (chip._v131txt !== txt) { chip._v131txt = txt; chip.innerHTML = '<img class="v96-storyico" src="assets/icons/chibi/128/arcade_machine.png?v=143" alt="" draggable="false"><span>' + txt + '</span>'; }
     chip.classList.toggle('done', !!S.questDone);
     if (flash) { chip.classList.remove('flash'); void chip.offsetWidth; chip.classList.add('flash'); }
   } catch (e) {}
@@ -311,7 +311,7 @@ SAI.openDirector = function(){
 function buildStoryUi(){
   if ($('#v96StoryChip')) return;
   const hud = document.getElementById('hud') || document.body;
-  const chip = document.createElement('button'); chip.type = 'button'; chip.id = 'v96StoryChip'; chip.className = 'v96-storychip glass'; chip.innerHTML = '<img class="v96-storyico" src="assets/icons/chibi/128/arcade_machine.png?v=142" alt="" draggable="false"><span>스토리 미션</span>';
+  const chip = document.createElement('button'); chip.type = 'button'; chip.id = 'v96StoryChip'; chip.className = 'v96-storychip glass'; chip.innerHTML = '<img class="v96-storyico" src="assets/icons/chibi/128/arcade_machine.png?v=143" alt="" draggable="false"><span>스토리 미션</span>';
   const ql = $('#questLine'); if (ql && ql.parentNode) ql.parentNode.insertBefore(chip, ql.nextSibling); else hud.appendChild(chip);
   chip.addEventListener('click', () => SAI.openDirector());
   try { if (!D.game.storyAI.questId) SAI.pickQuest(); else SAI.renderQuest(); } catch (e) {}

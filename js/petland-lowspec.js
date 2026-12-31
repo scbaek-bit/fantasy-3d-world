@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v126 — 저사양·예산폰 60fps 최적화 모듈 (window.CPL_LOWSPEC) — 그래픽 '높음' DPR 2.5 선명화
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v126 — 저사양·예산폰 60fps 최적화 모듈 (window.CPL_LOWSPEC) — 그래픽 '높음' DPR 2.5 선명화
    petland-world.js 바로 다음에 드롭인(다른 파일 수정 0). 제공 기능:
    1) 하드웨어 자동 감지 → ultra(초절약) / low / mid / high 초기 등급
       · deviceMemory · hardwareConcurrency · iOS Safari · 저사양 GPU(Adreno 3xx/4xx/50x, Mali-4xx/T7xx/T8xx/G31/G51, PowerVR, SwiftShader)
@@ -21,7 +21,7 @@
       · disposeObject(obj): geometry / material / 각종 map / ShaderMaterial uniforms / SkinnedMesh boneTexture 안전 재귀 해제
       · 힙 압박(performance.memory) 은 1.0 위에서만(1.25·1.5 → 1.0) 1단계 하향 — 선명 하한 아래로 내리지 않음 · 매 프레임 경로 할당 0(고정 Float64Array 링 버퍼)
    4) 진단: window.CPL_LOWSPEC.status() → { tier, dpr, minDpr, avgFps, shadowOn, particleScale, reason, ... }
-   통합(1줄): <script src="js/petland-lowspec.js?v=142"></script> 를 petland-world.js <script> 바로 다음에 추가 */
+   통합(1줄): <script src="js/petland-lowspec.js?v=143"></script> 를 petland-world.js <script> 바로 다음에 추가 */
 window.CPL = window.CPL || {};
 (function (D) {
 'use strict';

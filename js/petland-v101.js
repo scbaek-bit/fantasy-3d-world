@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v10.1 — petland-v101.js
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v10.1 — petland-v101.js
    ① 동화풍 단일 UI 배선 보조 (월드맵 핀 · 오락실 로드맵 · 결과 카드 아이템 PNG)
    ② 전면 스테이지 로드맵 (S자 길 · 점프하는 펫 · 10/30/50 보물상자)
    ③ ← 나가기 → 오락실 허브 라우팅 통일 · 블럭 블라스트 문구 정리
@@ -508,7 +508,7 @@ const RW_IMG = {
   crown: 'assets/icons/chibi/128/crown_rank.png', trophy: 'assets/icons/chibi/128/trophy.png', star: 'assets/icons/chibi/128/star_gold.png'
 };
 const RW_PITY_ICO = { candy: 'candy', arcadeTicket: 'ticket', ticket: 'ticket', trophy: 'trophy', crown: 'crown', shop: 'shop', box: 'box', aura: 'aura', coin: 'coin', gem: 'gem' };
-RMV.rwImg = function(k){ const src = RW_IMG[k] || RW_IMG.star; return '<img src="' + src + '?v=142" alt="" draggable="false">'; };
+RMV.rwImg = function(k){ const src = RW_IMG[k] || RW_IMG.star; return '<img src="' + src + '?v=143" alt="" draggable="false">'; };
 RMV.pityIco = function(iconKey){ return RW_PITY_ICO[iconKey] || 'star'; };
 RMV.shortRwLabel = function(label){ return String(label == null ? '' : label).replace(/\s*「[^」]*」\s*/g, ' ').replace(/\s+/g, ' ').trim(); };
 RMV.CHEST_AT = [10, 30, 50];
@@ -592,7 +592,7 @@ function chestPopHtml(gid, th){
     const opened = x.done;
     const ico = opened ? ('assets/artpack/milestones/' + (RMV.CHEST_ICON[x.th] || 'forest_chest.webp')) : 'assets/items/p1/wooden-chest.webp';
     rows += '<div class="v135-rm-cpop-row ' + state + (x.th === sel.th ? ' sel' : '') + '" data-th="' + x.th + '">' +
-      '<img class="v135-rm-cpop-chest" src="' + ico + '?v=142" alt="" draggable="false">' +
+      '<img class="v135-rm-cpop-chest" src="' + ico + '?v=143" alt="" draggable="false">' +
       '<div class="v135-rm-cpop-tx"><b>' + x.th + ' 별 상자</b><span>' + esc(x.rw ? x.rw.label : '') + '</span></div>' +
       '<em class="v135-rm-cpop-st">' + (x.claimed ? '획득!' : (x.left > 0 ? x.left + '개 남음' : '열림!')) + '</em></div>';
   });
@@ -710,7 +710,7 @@ function roadmapHtml(gid){
     bands += '<g class="v117-rm-ch" data-ch="' + c.i + '" data-biome="' + BM.id + '">' +
       '<g clip-path="url(#v117RmClip' + c.i + ')">' +
         '<rect x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" fill="' + BM.chip + '"/>' +
-        '<image class="v117-rm-bg" href="' + BM.bg + '?v=142" x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" preserveAspectRatio="xMidYMid slice"/>' +
+        '<image class="v117-rm-bg" href="' + BM.bg + '?v=143" x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" preserveAspectRatio="xMidYMid slice"/>' +
         '<rect class="v117-rm-motif" x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" fill="url(#v117Motif' + c.i + ')" opacity=".42"/>' +
         '<rect x="' + G.PADX + '" y="' + r1(c.top) + '" width="' + G.BW + '" height="' + r1(c.h) + '" fill="url(#v117Shade)"/>' +
       '</g>' +
@@ -747,7 +747,7 @@ function roadmapHtml(gid){
   '</g>';
   /* 3) 길 밖 여백 소품 */
   let propsSvg = '';
-  L.chapters.forEach(c => { (c.props || []).forEach(p => { propsSvg += '<image class="v117-rm-prop" href="' + p.src + '?v=142" x="' + r1(p.x - p.size / 2) + '" y="' + r1(p.y - p.size / 2) + '" width="' + p.size + '" height="' + p.size + '" preserveAspectRatio="xMidYMid meet"/>'; }); });
+  L.chapters.forEach(c => { (c.props || []).forEach(p => { propsSvg += '<image class="v117-rm-prop" href="' + p.src + '?v=143" x="' + r1(p.x - p.size / 2) + '" y="' + r1(p.y - p.size / 2) + '" width="' + p.size + '" height="' + p.size + '" preserveAspectRatio="xMidYMid meet"/>'; }); });
   /* 4) 챕터 라벨 칩(챕터 팔레트 색) + 별 마일스톤 상자(10/30/50) */
   let chipsSvg = '';
   L.chapters.forEach(c => {
@@ -760,7 +760,7 @@ function roadmapHtml(gid){
       const icon = done ? ('assets/artpack/milestones/' + (RMV.CHEST_ICON[ch.th] || 'forest_chest.webp')) : 'assets/items/p1/wooden-chest.webp';
       chipsSvg += '<g class="v117-rm-chest' + (done ? ' done' : '') + '" data-th="' + ch.th + '" data-rm-chest="' + ch.th + '" role="button" tabindex="0" aria-label="' + ch.th + ' 별 상자 보상 보기">' +
         '<rect x="' + ch.x + '" y="' + r1(ch.y) + '" width="' + ch.w + '" height="' + ch.h + '" rx="12" fill="' + (done ? 'rgba(255,252,245,.97)' : 'rgba(16,32,34,.58)') + '"/>' +
-        '<image href="' + icon + '?v=142" x="' + (ch.x + 4) + '" y="' + r1(ch.y + 2) + '" width="20" height="20" preserveAspectRatio="xMidYMid meet"' + (done ? '' : ' opacity=".85"') + '/>' +
+        '<image href="' + icon + '?v=143" x="' + (ch.x + 4) + '" y="' + r1(ch.y + 2) + '" width="20" height="20" preserveAspectRatio="xMidYMid meet"' + (done ? '' : ' opacity=".85"') + '/>' +
         '<text x="' + (ch.x + 27) + '" y="' + r1(ch.y + 16.4) + '" font-family="var(--cln-font)" font-size="10.5" font-weight="900" fill="' + (done ? BM.deep : '#FFFFFF') + '">' + ch.th + ' 별</text>' +
         '<text class="v117-chest-go" x="' + (ch.x + ch.w - 10) + '" y="' + r1(ch.y + 16.2) + '" text-anchor="middle" font-family="var(--cln-font)" font-size="11" font-weight="900" fill="' + (done ? BM.deep : '#FFFFFF') + '" opacity=".72">›</text></g>';
     }
@@ -788,7 +788,7 @@ function roadmapHtml(gid){
     }
     if (lock) {
       /* v131: 선형 자물쇠 SVG → 치비 lock_gold PNG */
-      nodeSvg += '<image class="v117-node-lock" href="assets/icons/chibi/128/lock_gold.png?v=142" x="-10.5" y="-13.5" width="21" height="21" preserveAspectRatio="xMidYMid meet"/>';
+      nodeSvg += '<image class="v117-node-lock" href="assets/icons/chibi/128/lock_gold.png?v=143" x="-10.5" y="-13.5" width="21" height="21" preserveAspectRatio="xMidYMid meet"/>';
       nodeSvg += '<text y="12.6" text-anchor="middle" font-size="7.6" font-weight="800" fill="rgba(255,255,255,.85)" font-family="var(--cln-font)">' + p.n + '</text>';
     } else {
       nodeSvg += '<text y="' + (cur ? '5.9' : '5.2') + '" text-anchor="middle" font-size="' + (cur ? '16.5' : '13.8') + '" font-weight="900" fill="' + (cur ? BM.deep : '#1E2A2E') + '" font-family="var(--cln-font)">' + p.n + '</text>';
@@ -820,7 +820,7 @@ function roadmapHtml(gid){
   svg += '</svg>';
   /* 상단 요약 알약 — 보유 3D 컬러 아이콘 (별·트로피·사탕) */
   const RM_ICO = { star: 'assets/artpack/suika/star.webp', trophy: 'assets/icons/chibi/128/trophy.png', candy: 'assets/icons/chibi/128/evo_candy.png' };
-  const rico = (k) => '<span class="ico rm-ic rm-ic-' + k + '" aria-hidden="true"><img src="' + RM_ICO[k] + '?v=142" alt="" draggable="false"></span>';
+  const rico = (k) => '<span class="ico rm-ic rm-ic-' + k + '" aria-hidden="true"><img src="' + RM_ICO[k] + '?v=143" alt="" draggable="false"></span>';
   const rwM = RMV.clearReward(gid, playNext);
   const rwChips = rwM.chips.map(function(c){
     return '<span class="v135-rm-chip v135-rm-chip-' + c.k + '"' + (c.title ? ' title="' + esc(c.title) + '"' : '') + '>' + RMV.rwImg(c.k) + esc(c.txt) + '</span>';
@@ -888,9 +888,9 @@ try {
   if (D.V98 && D.V98.META && D.V98.META.blockblast) D.V98.META.blockblast.short = '블럭 블라스트';
 } catch (e) {}
 
-/* ================================================================ 6) 펫 서바이벌 — 조합식/버프 (v10.5: arcade-ui.evoStrip 이 초슬림 조합식+더보기 소유) */
+/* ================================================================ 6) 몬스터 웨이브! — 조합식/버프 (v10.5: arcade-ui.evoStrip 이 초슬림 조합식+더보기 소유) */
 
-/* ================================================================ 7) 펫 서바이벌 — 무기 아이콘(MASTER-ARTPACK-08 survival-aqua) ↔ 3D 투사체 1:1 매칭 */
+/* ================================================================ 7) 몬스터 웨이브! — 무기 아이콘(MASTER-ARTPACK-08 survival-aqua) ↔ 3D 투사체 1:1 매칭 */
 const V101_ARTPACK = {
   sword: 'assets/artpack/survival-aqua/sword.webp', axe: 'assets/artpack/survival-aqua/axe.webp', fireball: 'assets/artpack/survival-aqua/fireball.webp', dagger: 'assets/artpack/survival-aqua/dagger.webp', arrow: 'assets/artpack/survival-aqua/arrow.webp', aura: 'assets/artpack/survival-aqua/aura.webp',
   whip: 'assets/artpack/survival-aqua/whip.webp', lightning: 'assets/artpack/survival-aqua/lightning.webp', ice_lance: 'assets/artpack/survival-aqua/ice_lance.webp', boomerang: 'assets/artpack/survival-aqua/boomerang.webp',

@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.5 — 대성당급 거대 던전 (Diablo/Zelda 스케일)
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v9.5 — 대성당급 거대 던전 (Diablo/Zelda 스케일)
    총 범위 ~170×210m · 12개 연결 방 (28~36m 방 · 11m 회랑 · 19~22m 천장 · r36 보스 대성당) · InstancedMesh 벽/기둥/화로
    방마다 KayKit 스켈레톤 무리 + 보물 상자 + 미니보스 + 보스 수호자 · 전체 방 미니맵 */
 window.CPL = window.CPL || {};

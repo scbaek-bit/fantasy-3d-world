@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.3 — 오락실 신작 「펫 간식 매치-3」 (Royal Match 스타일)
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v9.3 — 오락실 신작 「스위트 팡팡!」 (Royal Match 스타일)
    8×8 보드 · 30단계 · 콤보 캐스케이드 · 4줄 로켓(row/col) · L/T 폭탄 · 5줄 무지개 간식 · 콤보/점수 · 목표 수집 */
 window.CPL = window.CPL || {};
 (function(D){

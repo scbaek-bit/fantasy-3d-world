@@ -436,7 +436,7 @@ console.log('=== [9] 모드 유지(10분·무한 재도전) + bestScore 기록 +
   ok(res.mode === 'regular' && W.arcade.mode === 'regular', '결과·AR.mode regular 유지', { res: res.mode, ar: W.arcade.mode });
   ok(res.bestScore === D.game.arcade.games.survival.bestScore && res.bestScore >= 0, 'bestScore 저장 = 결과 bestScore', D.game.arcade.games.survival.bestScore);
   AUI.showResult(res, 'survival');
-  ok(/10분 정규/.test(el.innerHTML) && /펫 서바이벌 · STAGE 4 · 10분 정규/.test(el.innerHTML), '결과 카드에 모드 표시(10분 정규)', (el.innerHTML.match(/res-kicker">([^<]*)/) || [])[1]);
+  ok(/10분 정규/.test(el.innerHTML) && /몬스터 웨이브! · STAGE 4 · 10분 정규/.test(el.innerHTML), '결과 카드에 모드 표시(10분 정규)', (el.innerHTML.match(/res-kicker">([^<]*)/) || [])[1]);
   ok(/생존 골드 \+/.test(el.innerHTML), '생존 골드 보상 칩 유지');
   const calls = [];
   D.app.enterArcade = (g, st, o) => { calls.push({ gid: g, stage: st, mode: o && o.mode }); W.arcadeStart(g, st, o || {}); return { ok: true }; };

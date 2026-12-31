@@ -1,0 +1,314 @@
+/* 🐾 큐브 펫 랜드 v143 병렬 D — 『팡팡 러시!』 3D 무기 진화 4단계 + 긴장감 게이트·함정·배수 벽 UI
+   --------------------------------------------------------------------------------
+   ① #rush143Hud (aria-hidden 장식 레이어 · pointer-events:none) — 러시 화면 전용
+      · 무기 칩(#rushWpnChip): 3D→2D 128 PNG 아이콘 + 「Lv.N 무기명」 + 티어 별 4개 + 「화력 ×N」 배지
+      · 진화 컷인 배너(#rushEvoBanner): 「무기 진화! Lv.N …」 상단 30% 슬라이드 인 (0.62s)
+      · RISK BREAKER · 도박 대박 · 위기 배지(#rushSideBadge) · WAVE 카운터(#rushWaveBadge)
+      · 보너스 벽 가로 게이지(#rushBonusGauge) · 위기 붉은 비네트(#rushCrisisVig · 0.6Hz 펄스)
+   ② 오락실 허브 펼침 화살표(.v120-caret) — 메인 HUD(#chipsToggle)와 동일한
+      치비 chevron_up.png 22×22 · 배경 원 없음 · 열림 0deg / 닫힘 rotate(180deg) · 투명 36×36 히트박스
+   ※ 새 레이어의 모든 요소는 aria-hidden="true" — 기존 v59 HUD 박스와 겹침 0(위치 분리) · 게이트 판정 제외 */
+
+/* ================================================================ ① 러시 v143 HUD 레이어 */
+html body #arcadePlay #rush143Hud {
+  position: absolute;
+  inset: 0;
+  z-index: 96;
+  display: none;
+  pointer-events: none;
+  font-family: 'Jalnan', 'yg-jalnan', 'Fredoka', sans-serif;
+  color: #fff;
+  -webkit-tap-highlight-color: transparent;
+}
+html body #arcadePlay[data-game="rush"] #rush143Hud.on { display: block; }
+html body #arcadePlay #rush143Hud > * { position: absolute; box-sizing: border-box; }
+
+/* 무기 칩 — 우측 COMBO 배지(top safe+120) 아래 · 우측 10px / top safe+186 · 136×48 */
+html body #arcadePlay #rush143Hud #rushWpnChip {
+  position: absolute;
+  right: 10px;
+  top: calc(max(10px, env(safe-area-inset-top, 0px)) + 244px); /* COMBO 배지(top safe+182 · 높이 ~58) 바로 아래 — 겹침 0 */
+  width: 158px;
+  height: 48px;
+  padding: 0 7px 0 6px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(12, 20, 30, .78) 0%, rgba(8, 14, 22, .86) 100%);
+  border: 1.5px solid rgba(143, 220, 255, .75);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .18);
+  transform-origin: 88% 50%;
+  will-change: transform;
+}
+html body #arcadePlay #rush143Hud #rushWpnChip[data-tier="1"] { border-color: #8fdcff; box-shadow: 0 3px 10px rgba(0, 0, 0, .38), 0 0 10px rgba(143, 220, 255, .35), inset 0 1px 0 rgba(255, 255, 255, .18); }
+html body #arcadePlay #rush143Hud #rushWpnChip[data-tier="2"] { border-color: #4fb6ff; box-shadow: 0 3px 10px rgba(0, 0, 0, .38), 0 0 12px rgba(79, 182, 255, .55), inset 0 1px 0 rgba(255, 255, 255, .2); }
+html body #arcadePlay #rush143Hud #rushWpnChip[data-tier="3"] { border-color: #ff9a4c; box-shadow: 0 3px 10px rgba(0, 0, 0, .38), 0 0 14px rgba(255, 138, 60, .62), inset 0 1px 0 rgba(255, 255, 255, .22); }
+html body #arcadePlay #rush143Hud #rushWpnChip[data-tier="4"] { border-color: #ffe84a; background: linear-gradient(180deg, rgba(40, 28, 8, .86) 0%, rgba(20, 12, 4, .92) 100%); box-shadow: 0 3px 10px rgba(0, 0, 0, .4), 0 0 16px rgba(255, 220, 80, .7), inset 0 1px 0 rgba(255, 255, 255, .24); }
+html body #arcadePlay #rush143Hud #rushWpnChip .r143-ico {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, .24) 0%, rgba(255, 255, 255, .04) 68%, rgba(0, 0, 0, 0) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+html body #arcadePlay #rush143Hud #rushWpnChip .r143-ico img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .55));
+}
+html body #arcadePlay #rush143Hud #rushWpnChip .r143-txt {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+}
+html body #arcadePlay #rush143Hud #rushWpnChip .r143-txt b {
+  display: block;
+  max-width: 100%;
+  font-size: 11.5px;
+  line-height: 1.25;
+  font-weight: 900;
+  letter-spacing: -.02em;
+  color: #FFFFFF;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .7);
+}
+html body #arcadePlay #rush143Hud #rushWpnChip .r143-sub {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+html body #arcadePlay #rush143Hud #rushWpnChip .r143-txt i {
+  display: block;
+  font-style: normal;
+  font-size: 10.5px;
+  line-height: 1.25;
+  font-weight: 900;
+  color: #FFE27A;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .7);
+}
+html body #arcadePlay #rush143Hud #rushWpnChip .r143-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+}
+html body #arcadePlay #rush143Hud #rushWpnChip .r143-stars i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  transform: rotate(45deg);
+  background: rgba(255, 255, 255, .22);
+}
+html body #arcadePlay #rush143Hud #rushWpnChip .r143-stars i.on { background: #FFD23A; box-shadow: 0 0 4px rgba(255, 210, 58, .9); }
+html body #arcadePlay #rush143Hud #rushWpnChip.punch { animation: r143ChipPunch .42s cubic-bezier(.2, 1.4, .35, 1) both; }
+@keyframes r143ChipPunch {
+  0% { transform: scale(1); }
+  28% { transform: scale(1.22) rotate(-2deg); filter: brightness(1.4); }
+  60% { transform: scale(.94) rotate(1deg); }
+  100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+}
+
+/* 진화 컷인 배너 — 상단 30% 슬라이드 인 (0.62s) */
+html body #arcadePlay #rush143Hud #rushEvoBanner {
+  left: 50%;
+  top: 30%;
+  transform: translate(-50%, -50%);
+  padding: 8px 20px 9px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  text-align: center;
+  white-space: nowrap;
+  background: linear-gradient(180deg, rgba(16, 28, 46, .94) 0%, rgba(8, 14, 28, .96) 100%);
+  border: 2px solid #8fdcff;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, .35), 0 0 22px rgba(143, 220, 255, .65), inset 0 1px 0 rgba(255, 255, 255, .3);
+  opacity: 0;
+  pointer-events: none;
+}
+html body #arcadePlay #rush143Hud #rushEvoBanner[data-tier="2"] { border-color: #4fb6ff; box-shadow: 0 6px 0 rgba(0, 0, 0, .35), 0 0 24px rgba(79, 182, 255, .7), inset 0 1px 0 rgba(255, 255, 255, .3); }
+html body #arcadePlay #rush143Hud #rushEvoBanner[data-tier="3"] { border-color: #ff9a4c; background: linear-gradient(180deg, rgba(48, 20, 6, .94) 0%, rgba(26, 8, 2, .96) 100%); box-shadow: 0 6px 0 rgba(0, 0, 0, .35), 0 0 26px rgba(255, 138, 60, .75), inset 0 1px 0 rgba(255, 255, 255, .32); }
+html body #arcadePlay #rush143Hud #rushEvoBanner[data-tier="4"] { border-color: #ffe84a; background: linear-gradient(180deg, rgba(44, 30, 6, .95) 0%, rgba(22, 12, 2, .97) 100%); box-shadow: 0 6px 0 rgba(0, 0, 0, .35), 0 0 28px rgba(255, 220, 80, .8), inset 0 1px 0 rgba(255, 255, 255, .34); }
+html body #arcadePlay #rush143Hud #rushEvoBanner small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.25;
+  font-weight: 900;
+  letter-spacing: .12em;
+  color: #BFE8FF;
+}
+html body #arcadePlay #rush143Hud #rushEvoBanner[data-tier="3"] small { color: #FFD0A0; }
+html body #arcadePlay #rush143Hud #rushEvoBanner[data-tier="4"] small { color: #FFF0A8; }
+html body #arcadePlay #rush143Hud #rushEvoBanner b {
+  display: block;
+  font-size: 26px;
+  line-height: 1.15;
+  font-weight: 900;
+  color: #FFFFFF;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .72), 0 0 12px rgba(255, 255, 255, .4);
+}
+html body #arcadePlay #rush143Hud #rushEvoBanner.on { animation: r143EvoIn .62s cubic-bezier(.2, 1.25, .3, 1) both; }
+@keyframes r143EvoIn {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.6) skewX(-8deg); }
+  18% { opacity: 1; transform: translate(-50%, -50%) scale(1.12) skewX(0deg); }
+  34% { transform: translate(-50%, -50%) scale(1) skewX(0deg); }
+  78% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -58%) scale(.96); }
+}
+
+/* RISK BREAKER · 도박 대박 · 위기 배지 */
+html body #arcadePlay #rush143Hud #rushSideBadge {
+  left: 50%;
+  top: 23%;
+  transform: translateX(-50%) scale(.82);
+  padding: 6px 14px;
+  border-radius: 999px;
+  display: block;
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 900;
+  letter-spacing: .02em;
+  text-align: center;
+  white-space: nowrap;
+  color: #2A1400;
+  background: linear-gradient(180deg, #FFE167 0%, #FFB21F 100%);
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 3px 0 rgba(90, 50, 0, .65), 0 0 14px rgba(255, 200, 60, .7);
+  opacity: 0;
+  transition: opacity .14s ease, transform .14s cubic-bezier(.2, 1.4, .35, 1);
+}
+html body #arcadePlay #rush143Hud #rushSideBadge.on { opacity: 1; transform: translateX(-50%) scale(1); }
+html body #arcadePlay #rush143Hud #rushSideBadge.gamble { background: linear-gradient(180deg, #FFD36A 0%, #FF8A2E 100%); color: #2A1000; box-shadow: 0 3px 0 rgba(90, 40, 0, .65), 0 0 16px rgba(255, 150, 50, .8); }
+html body #arcadePlay #rush143Hud #rushSideBadge.crisis { background: linear-gradient(180deg, #FF6A6A 0%, #D92D20 100%); color: #FFFFFF; box-shadow: 0 3px 0 rgba(90, 10, 10, .65), 0 0 16px rgba(255, 60, 60, .8); }
+
+/* WAVE 카운터 */
+html body #arcadePlay #rush143Hud #rushWaveBadge {
+  left: 50%;
+  top: calc(max(10px, env(safe-area-inset-top, 0px)) + 86px);
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  display: none;
+  font-size: 12px;
+  line-height: 1.25;
+  font-weight: 900;
+  letter-spacing: .06em;
+  color: #2A1400;
+  background: linear-gradient(180deg, #FFC45C 0%, #FF8A2E 100%);
+  border: 1.5px solid rgba(255, 255, 255, .9);
+  box-shadow: 0 2px 0 rgba(110, 50, 0, .6), 0 0 12px rgba(255, 140, 40, .6);
+  white-space: nowrap;
+}
+html body #arcadePlay #rush143Hud #rushWaveBadge.on { display: block; }
+
+/* 보너스 벽 가로 게이지 */
+html body #arcadePlay #rush143Hud #rushBonusGauge {
+  left: 50%;
+  top: 25%;
+  transform: translateX(-50%);
+  width: 232px;
+  padding: 7px 12px 8px;
+  border-radius: 14px;
+  display: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  background: rgba(10, 16, 24, .78);
+  border: 1.5px solid #FFD23A;
+  box-shadow: 0 3px 0 rgba(70, 44, 0, .6), 0 0 16px rgba(255, 210, 58, .55);
+}
+html body #arcadePlay #rush143Hud #rushBonusGauge.on { display: flex; }
+html body #arcadePlay #rush143Hud #rushBonusGauge span {
+  display: block;
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 900;
+  text-align: center;
+  color: #FFE27A;
+  white-space: nowrap;
+}
+html body #arcadePlay #rush143Hud #rushBonusGauge > i {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .18);
+  overflow: hidden;
+}
+html body #arcadePlay #rush143Hud #rushBonusGauge > i > b {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #FFB21F 0%, #FFE27A 55%, #FFFFFF 100%);
+  box-shadow: 0 0 8px rgba(255, 226, 122, .8);
+}
+
+/* 위기 붉은 비네트 — JS가 opacity 0.34±0.26 · 0.6Hz 펄스 (분대 20% 이하) */
+html body #arcadePlay #rush143Hud #rushCrisisVig {
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 64px 16px rgba(255, 40, 50, .92), inset 0 0 140px 40px rgba(200, 20, 30, .45);
+  transition: opacity .12s linear;
+}
+
+/* ================================================================ ② 오락실 허브 .v120-caret — 메인 HUD 화살표 1종 통일
+   · 메인 HUD(#chipsToggle)와 동일한 assets/icons/chibi/128/chevron_up.png
+   · 배경 원 없음 · 22×22 아이콘 · 열림 0deg / 닫힘 rotate(180deg) · 투명 36×36 히트박스 유지 */
+html body #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v120-caret,
+html body #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row.open .v120-caret {
+  position: absolute !important;
+  right: 0 !important;
+  top: 50% !important;
+  width: 36px !important;
+  height: 36px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: transparent !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  opacity: .92 !important;
+  transform: translateY(-50%) rotate(180deg) !important; /* 닫힘 = 아래(180°) */
+  transition: transform .22s ease, opacity .22s ease !important;
+}
+html body #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row.open .v120-caret {
+  opacity: 1 !important;
+  transform: translateY(-50%) rotate(0deg) !important; /* 열림 = 위(0°) — 메인 HUD 펼침과 동일 */
+}
+html body #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v120-caret::before,
+html body #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row.open .v120-caret::before {
+  content: '' !important;
+  display: block !important;
+  width: 22px !important;
+  height: 22px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent url('assets/icons/chibi/128/chevron_up.png?v=143') center / 22px 22px no-repeat !important;
+  box-shadow: none !important;
+  transform: none !important;
+}

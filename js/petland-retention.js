@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v11.3 — 상용 리텐션 엔진 (window.CPL_RETENTION)
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v11.3 — 상용 리텐션 엔진 (window.CPL_RETENTION)
    ---------------------------------------------------------------------------------------
    펫랜드 리텐션 루프를 한 파일로 독립 구현 — 기존 파일(index.html · CSS · JS) 무접촉.
    · 저장: localStorage 'cpl-retention-v1' 전용 키 (게임 세이브 cube-pet-land-v37-save 와 무관 · 깨진 데이터 자동 복구 · 예외 0)
@@ -22,7 +22,7 @@
         CPL_HAPTICS?.play('loot' | 'victory') · CPL_POP?.show(...) · CPL.UI.toast 안전 옵셔널 연동
 
    【index.html 1줄 통합】 (petland-v110.js 다음 줄)
-     <script src="js/petland-retention.js?v=142"></script>
+     <script src="js/petland-retention.js?v=143"></script>
 
    【이벤트 연결 예시 — 호출만 하면 진행도·레드닷이 자동】
      몬스터 처치      → CPL_RETENTION.track('monsterKill', 1)
@@ -115,16 +115,16 @@ function copyRewards(list) {
 
 /* ================================================================ 1) 보상 카탈로그 · 출석 · 복귀 · 미션 정의 */
 var REWARD_META = {
-  coins:         { short: '코인',     label: '코인',          unit: '개', icon: 'assets/icons/chibi/128/coin.png?v=142' },
-  snacks:        { short: '간식',     label: '펫 간식',       unit: '개', icon: 'assets/icons/chibi/128/snack.png?v=142' },
-  charms:        { short: '부적',     label: '수호 부적',     unit: '개', icon: 'assets/icons/chibi/128/amulet.png?v=142' },
-  egg:           { short: '펫 알',    label: '신비한 펫 알',  unit: '개', icon: 'assets/icons/chibi/128/egg.png?v=142' },
-  treats:        { short: '진화 사탕', label: '진화 사탕',    unit: '개', icon: 'assets/icons/chibi/128/evo_candy.png?v=142' },
-  gems:          { short: '보석',     label: '보석',          unit: '개', icon: 'assets/icons/chibi/128/gem.png?v=142' },
-  evoGold:       { short: '황금 사탕', label: '황금 진화 사탕', unit: '개', icon: 'assets/icons/chibi/128/gold_candy.png?v=142' },
-  arcadeTickets: { short: '오락실권', label: '오락실 티켓',   unit: '장', icon: 'assets/icons/chibi/128/arcade_ticket.png?v=142' },
-  gachaTickets:  { short: '뽑기권',   label: '뽑기권',        unit: '장', icon: 'assets/icons/chibi/128/gacha_ticket.png?v=142' },
-  potions:       { short: '물약',     label: '회복 물약',     unit: '개', icon: 'assets/icons/chibi/128/potion.png?v=142' }
+  coins:         { short: '코인',     label: '코인',          unit: '개', icon: 'assets/icons/chibi/128/coin.png?v=143' },
+  snacks:        { short: '간식',     label: '펫 간식',       unit: '개', icon: 'assets/icons/chibi/128/snack.png?v=143' },
+  charms:        { short: '부적',     label: '수호 부적',     unit: '개', icon: 'assets/icons/chibi/128/amulet.png?v=143' },
+  egg:           { short: '펫 알',    label: '신비한 펫 알',  unit: '개', icon: 'assets/icons/chibi/128/egg.png?v=143' },
+  treats:        { short: '진화 사탕', label: '진화 사탕',    unit: '개', icon: 'assets/icons/chibi/128/evo_candy.png?v=143' },
+  gems:          { short: '보석',     label: '보석',          unit: '개', icon: 'assets/icons/chibi/128/gem.png?v=143' },
+  evoGold:       { short: '황금 사탕', label: '황금 진화 사탕', unit: '개', icon: 'assets/icons/chibi/128/gold_candy.png?v=143' },
+  arcadeTickets: { short: '오락실권', label: '오락실 티켓',   unit: '장', icon: 'assets/icons/chibi/128/arcade_ticket.png?v=143' },
+  gachaTickets:  { short: '뽑기권',   label: '뽑기권',        unit: '장', icon: 'assets/icons/chibi/128/gacha_ticket.png?v=143' },
+  potions:       { short: '물약',     label: '회복 물약',     unit: '개', icon: 'assets/icons/chibi/128/potion.png?v=143' }
 };
 var REWARD_TYPES = Object.keys(REWARD_META);
 

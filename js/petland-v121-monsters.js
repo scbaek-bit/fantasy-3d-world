@@ -1,6 +1,6 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v12.1 — Quaternius Ultimate Monsters (CC0 1.0) 50종 통합
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v12.1 — Quaternius Ultimate Monsters (CC0 1.0) 50종 통합
    · 본게임 펫 24종 + 공룡 펫 6종 = 30종 모델 전면 교체 (ID·도감·세이브 100% 그대로, 3D 모델 매핑만 교체)
-   · 모든 미니게임(야생 · 던전 · 결투장 · 펫 러시 · 펫 서바이벌) 몹/보스 + 설원 수호자 + 황금 레이드 슬라임 + 카페 유령 손님
+   · 모든 미니게임(야생 · 던전 · 결투장 · 팡팡 러시! · 몬스터 웨이브!) 몹/보스 + 설원 수호자 + 황금 레이드 슬라임 + 카페 유령 손님
    · 주인공(내 캐릭터 5클래스)만 사람/기사 모델 그대로 유지
    · 에셋: assets/models/monsters/{big,blob,flying}/*_lite.glb (100% *_lite.glb 로드 — 모바일 로딩/메모리 보호)
    · 스케일 기준: manifest.json targetHeight (big 2.2m · blob 펫 1.0m/몹 1.4m · flying 1.5m · 보스 2.8m) — 거대 보스(던전·서바이벌·러시)는 기존 연출 배율 유지

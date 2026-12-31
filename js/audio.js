@@ -426,8 +426,8 @@ window.GameAudio = (function(){
       chords: [[60, 'maj'], [55, 'maj'], [57, 'm'], [53, 'maj'], [60, 'maj'], [55, 'maj'], [57, 'm'], [53, '7sus']],
       hook: [[0, 3, 2, 1], [2, 3, 1, 0], [0, 2, 3, 1], [3, 1, 2, -1]], rhythm: [R8b, R8, R8b, R8]
     },
-    rush: { // 펫 러시 — 질주하는 밝은 148BPM 16비트 아케이드
-      name: '펫 러시 질주', bpm: 148, cutoff: 4400, padType: 'triangle', padVol: 0.03, bassVol: 0.095, arpVol: 0.042, arpDiv: 4, arpPattern: [0, 2, 1, 3, 2, 1, 3, 2, 0, 2, 1, 3, 2, 3, 1, 2], melVol: 0.052, perc: 'arcade', swing: 0, pulse: true,
+    rush: { // 팡팡 러시! — 질주하는 밝은 148BPM 16비트 아케이드
+      name: '팡팡 러시 질주', bpm: 148, cutoff: 4400, padType: 'triangle', padVol: 0.03, bassVol: 0.095, arpVol: 0.042, arpDiv: 4, arpPattern: [0, 2, 1, 3, 2, 1, 3, 2, 0, 2, 1, 3, 2, 3, 1, 2], melVol: 0.052, perc: 'arcade', swing: 0, pulse: true,
       chords: [[60, 'maj'], [64, 'maj'], [57, 'm'], [55, 'maj'], [60, 'maj'], [64, 'maj'], [57, 'm'], [55, '7sus']],
       hook: [[0, 2, 3, 2], [1, 3, 2, 1], [0, 2, 1, 3], [2, 1, 0, -1]], rhythm: [R8b, R8, R8b, R8]
     },
@@ -436,13 +436,13 @@ window.GameAudio = (function(){
       chords: [[60, 'maj7'], [57, 'm7'], [53, 'maj9'], [55, 'add9'], [60, 'maj7'], [52, 'm7'], [53, 'maj7'], [55, '7sus']],
       hook: [[0, 1, 2, 3], [2, 3, 1, 0], [1, 2, 3, 2], [3, 2, 1, -1]], rhythm: [R4, R4d, R4, R4d]
     },
-    survival: { // 펫 서바이벌 — 어둠의 행진 132BPM 단조
-      name: '서바이벌 어둠의 행진', bpm: 138, cutoff: 3200, padType: 'triangle', padVol: 0.05, bassVol: 0.105, arpVol: 0.03, arpDiv: 4, arpPattern: [0, 1, 2, 1, 0, 2, 1, 2, 0, 1, 3, 1, 0, 2, 1, 2], melVol: 0.046, perc: 'arcade', swing: 0, pulse: true,
+    survival: { // 몬스터 웨이브! — 어둠의 행진 132BPM 단조
+      name: '몬스터 웨이브 어둠의 행진', bpm: 138, cutoff: 3200, padType: 'triangle', padVol: 0.05, bassVol: 0.105, arpVol: 0.03, arpDiv: 4, arpPattern: [0, 1, 2, 1, 0, 2, 1, 2, 0, 1, 3, 1, 0, 2, 1, 2], melVol: 0.046, perc: 'arcade', swing: 0, pulse: true,
       chords: [[50, 'm'], [46, 'm'], [48, 'maj'], [45, 'm'], [50, 'm'], [53, 'm'], [48, 'maj'], [45, '7sus']],
       hook: [[0, 2, 1, -1], [1, 2, 0, 2], [0, 1, 2, 1], [2, 1, 0, -1]], rhythm: [R4, R4d, R4, R6]
     },
-    match3: { // 매치-3 — 사탕처럼 달콤한 118BPM
-      name: '매치3 캔디 팝', bpm: 118, cutoff: 4000, padType: 'triangle', padVol: 0.038, bassVol: 0.085, arpVol: 0.04, arpDiv: 2, arpPattern: [0, 2, 1, 3, 2, 3, 1, 2], melVol: 0.05, swing: 0.07,
+    match3: { // 스위트 팡팡! — 사탕처럼 달콤한 118BPM
+      name: '스위트 팡팡 캔디 팝', bpm: 118, cutoff: 4000, padType: 'triangle', padVol: 0.038, bassVol: 0.085, arpVol: 0.04, arpDiv: 2, arpPattern: [0, 2, 1, 3, 2, 3, 1, 2], melVol: 0.05, swing: 0.07,
       chords: [[60, 'maj'], [55, 'maj'], [57, 'm7'], [53, 'maj7'], [60, 'six'], [52, 'm7'], [53, 'maj7'], [55, 'add9']],
       hook: [[0, 2, 1, 3], [2, 1, 2, 0], [1, 3, 2, 1], [3, 2, 1, -1]], rhythm: [R8b, R4d, R8, R4d]
     },
@@ -486,8 +486,8 @@ window.GameAudio = (function(){
       chords: [[53, 'maj7'], [50, 'm7'], [55, 'maj9'], [48, 'add9'], [53, 'maj7'], [52, 'm7'], [48, 'maj7'], [55, '7sus']],
       hook: [[0, 1, 2, 1], [2, 3, 2, -1], [1, 2, 3, 2], [3, 2, 1, 0]], rhythm: [R4d, R4, R4d, R4]
     },
-    tileking: { // 타일 킹 — 위엄 있는 궁정 108BPM
-      name: '타일 킹 궁정 행진', bpm: 108, cutoff: 3000, padType: 'sine', padVol: 0.048, bassVol: 0.088, arpVol: 0.034, arpDiv: 2, arpPattern: [0, 1, 2, 3, 2, 3, 1, 2], melVol: 0.05, swing: 0,
+    tileking: { // 타일 트리오! — 위엄 있는 궁정 108BPM
+      name: '타일 트리오 궁정 행진', bpm: 108, cutoff: 3000, padType: 'sine', padVol: 0.048, bassVol: 0.088, arpVol: 0.034, arpDiv: 2, arpPattern: [0, 1, 2, 3, 2, 3, 1, 2], melVol: 0.05, swing: 0,
       chords: [[60, 'maj'], [57, 'maj7'], [53, 'maj7'], [55, 'maj'], [60, 'maj'], [52, 'm7'], [53, 'maj'], [55, '7sus']],
       hook: [[0, 2, 3, 2], [1, 2, 3, 1], [0, 1, 2, 3], [3, 2, 1, 0]], rhythm: [R4, R4d, R4, R4]
     }

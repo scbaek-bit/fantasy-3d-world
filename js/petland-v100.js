@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v10.0 — petland-v100.js
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v10.0 — petland-v100.js
    ① 캔버스 폰트 전역 Jalnan 강제  ② 타이틀 잠금 + 전환 커튼  ③ v100 에셋 프리로드
    ④ 경품 교환소·상점 변경권·가방·결과 카드 아이템 PNG 연동  ⑤ 카페 12종 메뉴 보드
    ⑥ 월드 라벨 크리스프 pill  ⑦ 기타 마무리 */
@@ -33,7 +33,7 @@ try {
 /* ---------------- ② 타이틀 잠금 + 전환 커튼 ---------------- */
 (function initTitleAndCurtain(){
   const cur = document.createElement('div'); cur.id = 'v100Curtain'; cur.setAttribute('aria-hidden', 'true');
-  cur.innerHTML = '<div class="gds-front gds-brand gds-brand-small"><img class="gds-brand-name gds-brand-logo" src="assets/brand/title-logo.webp" alt="CUBE PET LAND" decoding="async"><span class="gds-brand-ko">큐브 펫 랜드</span></div>';
+  cur.innerHTML = '<div class="gds-front gds-brand gds-brand-small"><img class="gds-brand-name gds-brand-logo" src="assets/brand/title-logo.webp" alt="PANGPANG PET WORLD" decoding="async"><span class="gds-brand-ko">팡팡 펫 월드</span></div>';
   document.body.appendChild(cur);
   let offT = null;
   D.v100Curtain = {
@@ -85,11 +85,11 @@ try {
 
 /* ---------------- ④ 아이템 PNG 연동 (교환소 · 상점 변경권 · 가방 · 결과 카드) ---------------- */
 const ITEM_PNG = {
-  coin: 'assets/icons/chibi/128/coin.png?v=142', candy: 'assets/icons/chibi/128/evo_candy.png?v=142', gacha: 'assets/icons/chibi/128/gacha_ticket.png?v=142', egg: 'assets/icons/chibi/128/egg.png?v=142',
-  scroll: 'assets/icons/chibi/128/upgrade_stone.png?v=142', decor: 'assets/icons/chibi/128/furniture_gift.png?v=142', goldcandy: 'assets/icons/chibi/128/gold_candy.png?v=142', legendgear: 'assets/icons/chibi/128/dragon_blade.png?v=142',
-  clsChange: 'assets/icons/chibi/128/ticket_class.png?v=142', nameChange: 'assets/icons/chibi/128/ticket_name.png?v=142',
-  spicy_grill: 'assets/icons/chibi/128/spicy_grill.png?v=142', buff_ticket: 'assets/icons/chibi/128/buff_ticket.png?v=142', aura_shard: 'assets/icons/chibi/128/aura_shard.png?v=142',
-  potion: 'assets/icons/chibi/128/potion.png?v=142', mpPotion: 'assets/icons/chibi/128/mp_potion.png?v=142', treasure: 'v100-extra/item-treasure-map', gem: 'assets/icons/chibi/128/gem.png?v=142'
+  coin: 'assets/icons/chibi/128/coin.png?v=143', candy: 'assets/icons/chibi/128/evo_candy.png?v=143', gacha: 'assets/icons/chibi/128/gacha_ticket.png?v=143', egg: 'assets/icons/chibi/128/egg.png?v=143',
+  scroll: 'assets/icons/chibi/128/upgrade_stone.png?v=143', decor: 'assets/icons/chibi/128/furniture_gift.png?v=143', goldcandy: 'assets/icons/chibi/128/gold_candy.png?v=143', legendgear: 'assets/icons/chibi/128/dragon_blade.png?v=143',
+  clsChange: 'assets/icons/chibi/128/ticket_class.png?v=143', nameChange: 'assets/icons/chibi/128/ticket_name.png?v=143',
+  spicy_grill: 'assets/icons/chibi/128/spicy_grill.png?v=143', buff_ticket: 'assets/icons/chibi/128/buff_ticket.png?v=143', aura_shard: 'assets/icons/chibi/128/aura_shard.png?v=143',
+  potion: 'assets/icons/chibi/128/potion.png?v=143', mpPotion: 'assets/icons/chibi/128/mp_potion.png?v=143', treasure: 'v100-extra/item-treasure-map', gem: 'assets/icons/chibi/128/gem.png?v=143'
 };
 function decorateItems(root){
   if (!root) return;
@@ -119,7 +119,7 @@ try {
     const res = $('#arcadeResult'); if (!res || !res.classList.contains('on')) return;
     res.querySelectorAll('.res-reward span, .res-rewards span, .res-row span').forEach(sp => {
       if (sp.querySelector('img.v100-rw-img')) return; const t = sp.textContent || '';
-      let p = null; if (/코인/.test(t)) p = 'assets/icons/chibi/128/coin.png?v=142'; else if (/진화\s*사탕/.test(t)) p = 'assets/icons/chibi/128/evo_candy.png?v=142'; else if (/티켓/.test(t)) p = 'assets/icons/chibi/128/arcade_ticket.png?v=142'; else if (/보석/.test(t)) p = 'assets/icons/chibi/128/gem.png?v=142'; else if (/뽑기권/.test(t)) p = 'assets/icons/chibi/128/gacha_ticket.png?v=142'; else if (/포션|체력/.test(t)) p = 'assets/icons/chibi/128/potion.png?v=142';
+      let p = null; if (/코인/.test(t)) p = 'assets/icons/chibi/128/coin.png?v=143'; else if (/진화\s*사탕/.test(t)) p = 'assets/icons/chibi/128/evo_candy.png?v=143'; else if (/티켓/.test(t)) p = 'assets/icons/chibi/128/arcade_ticket.png?v=143'; else if (/보석/.test(t)) p = 'assets/icons/chibi/128/gem.png?v=143'; else if (/뽑기권/.test(t)) p = 'assets/icons/chibi/128/gacha_ticket.png?v=143'; else if (/포션|체력/.test(t)) p = 'assets/icons/chibi/128/potion.png?v=143';
       if (p) { sp.insertAdjacentHTML('afterbegin', '<img class="v100-rw-img" src="' + MG(p) + '" alt="">'); }
     });
   });
@@ -127,10 +127,10 @@ try {
 } catch (e) {}
 
 /* ---------------- ⑤ 카페 12종 메뉴 보드 ---------------- */
-/* v133: 카페 메뉴 12종 전면 치비화 — assets/ 전체 경로(?v=142)라 MG(p) 그대로 통과 */
+/* v133: 카페 메뉴 12종 전면 치비화 — assets/ 전체 경로(?v=143)라 MG(p) 그대로 통과 */
 const CAFE_MENU = [
-  ['assets/icons/chibi/128/cafe_latte.png?v=142', '라떼'], ['assets/icons/chibi/128/cafe_cake.png?v=142', '케이크'], ['assets/icons/chibi/128/cafe_waffle.png?v=142', '와플'], ['assets/icons/chibi/128/cafe_parfait.png?v=142', '파르페'], ['assets/icons/chibi/128/cafe_tea.png?v=142', '티'], ['assets/icons/chibi/128/cafe_croissant.png?v=142', '크루아상'],
-  ['assets/icons/chibi/128/cafe_macchiato.png?v=142', '마키아또'], ['assets/icons/chibi/128/icecream_cone.png?v=142', '아이스크림'], ['assets/icons/chibi/128/cafe_muffin.png?v=142', '머핀'], ['assets/icons/chibi/128/cafe_bubbletea.png?v=142', '버블티'], ['assets/icons/chibi/128/cafe_pudding.png?v=142', '푸딩'], ['assets/icons/chibi/128/cafe_sandwich.png?v=142', '샌드위치']
+  ['assets/icons/chibi/128/cafe_latte.png?v=143', '라떼'], ['assets/icons/chibi/128/cafe_cake.png?v=143', '케이크'], ['assets/icons/chibi/128/cafe_waffle.png?v=143', '와플'], ['assets/icons/chibi/128/cafe_parfait.png?v=143', '파르페'], ['assets/icons/chibi/128/cafe_tea.png?v=143', '티'], ['assets/icons/chibi/128/cafe_croissant.png?v=143', '크루아상'],
+  ['assets/icons/chibi/128/cafe_macchiato.png?v=143', '마키아또'], ['assets/icons/chibi/128/icecream_cone.png?v=143', '아이스크림'], ['assets/icons/chibi/128/cafe_muffin.png?v=143', '머핀'], ['assets/icons/chibi/128/cafe_bubbletea.png?v=143', '버블티'], ['assets/icons/chibi/128/cafe_pudding.png?v=143', '푸딩'], ['assets/icons/chibi/128/cafe_sandwich.png?v=143', '샌드위치']
 ];
 (function initCafeMenu(){
   const cafe = $('#cafeUI'); if (!cafe || $('#cafeMenuBoard')) return;

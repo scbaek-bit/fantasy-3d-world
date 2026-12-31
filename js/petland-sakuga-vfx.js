@@ -1,8 +1,8 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v10.20(?v=54) — Sakuga HD 애니 셀 전투 VFX 71종 (Anime Combat VFX — Sakuga Hit & Slash Kit v1.0)
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v10.20(?v=54) — Sakuga HD 애니 셀 전투 VFX 71종 (Anime Combat VFX — Sakuga Hit & Slash Kit v1.0)
    17 효과 × 4~5 색 = 71개 스프라이트 시트(24fps 플립북) · 경량 빌보드 재생기
    API: CPL.Sakuga.play(scene, effect, { x,y,z, pal, size, flip, rot, speed, opacity })
         CPL.Sakuga.hit(scene, x, y, z, { crit, heavy, pal })  · slash(scene, kind, x, y, z, face, { pal, size })
-    필드 · 던전 · 펫 서바이벌 · 펫 러시에서 단순 흰 부채꼴/원형 플래시를 1:1 대체한다. */
+    필드 · 던전 · 몬스터 웨이브! · 팡팡 러시!에서 단순 흰 부채꼴/원형 플래시를 1:1 대체한다. */
 window.CPL = window.CPL || {};
 (function(D){
 'use strict';

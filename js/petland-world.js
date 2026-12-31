@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.0 — 3D 월드 엔진 (타이틀 · 광장 · 카페 · 결투장) */
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v9.0 — 3D 월드 엔진 (타이틀 · 광장 · 카페 · 결투장) */
 window.CPL = window.CPL || {};
 (function(D){
 'use strict';
@@ -558,7 +558,7 @@ W.tickShadow = function(light, dt){
 
 /* ================================================================== 공용 FX (스프라이트 버스트 · 링) */
 W.createFX = function(scene){
-  const pool = []; const rings = [];
+  const pool = []; const rings = [];   /* v143: rings 는 호환용 빈 배열 — 평면 링 이펙트는 폐지 */
   const fx = {
     burst(x, y, z, o){
       o = o || {};
@@ -584,15 +584,17 @@ W.createFX = function(scene){
       }
     },
     ring(x, z, o){
+      /* v143: 평면 동그란 링 이펙트 폐지 — 큰 바닥 충격은 3D 균열 데칼(CPL.V143VFX), 작은 충격은 스파크 산개로 대체.
+         호출부(v105 스킬 · 월드 연출)는 그대로 두고 여기서만 링 없는 3D 임팩트로 바꾼다. */
       o = o || {};
-      let r = rings.find(q => !q.active);
-      if (!r) {
-        const m = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 36), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-        m.rotation.x = -Math.PI / 2; scene.add(m); r = { m, active: false }; rings.push(r);
-      }
-      r.active = true; r.m.visible = true; r.life = 0; r.max = o.life || 0.45; r.r0 = o.r0 || 0.3; r.r1 = o.r1 || 2.0; r.y = o.y != null ? o.y : 0.06;
-      r.m.material.color.setHex(o.color != null ? o.color : 0xffe08a); r.m.material.opacity = o.opacity != null ? o.opacity : 0.9;
-      r.m.position.set(x, r.y, z);
+      const col = o.color != null ? o.color : 0xffe08a; const r1 = o.r1 || 2.0; const life = o.life || 0.45;
+      try {
+        const V = D.V143VFX;
+        if (V && V.impact && r1 >= 2.8 && life <= 0.72) {
+          if (V.impact(scene, 'crack', x, z, { color: col, r: Math.min(2.2, 0.9 + r1 * 0.24), life: 1.2 + life * 1.6, debris: 6 })) return;
+        }
+      } catch (e) {}
+      fx.burst(x, 0.2, z, { color: col, count: Math.max(6, Math.round(6 + r1 * 3)), speed: Math.max(1.4, r1 * 1.05), up: 0.9, size: 0.24, life: life, tex: 'star_08', grav: 3.2 });
     },
     /* v80: 자석 스파클 라인 — 보석/코인에서 플레이어로 빨려가는 발광 스프라이트(같은 pool 재사용, 할당 0) */
     lure(x, y, z, tx, ty, tz, o){
@@ -629,13 +631,8 @@ W.createFX = function(scene){
         p.sp.scale.setScalar(p.size * (0.7 + u * 0.9));
         p.sp.material.rotation += p.spin * dt;
       }
-      for (let i = 0; i < rings.length; i++) {
-        const r = rings[i]; if (!r.active) continue;
-        r.life += dt; const u = r.life / r.max;
-        if (u >= 1) { r.active = false; r.m.visible = false; continue; }
-        const rad = lerp(r.r0, r.r1, 1 - Math.pow(1 - u, 2));
-        r.m.scale.setScalar(rad); r.m.material.opacity = 0.9 * (1 - u);
-      }
+      /* v143: 3D 전투 VFX(검기 리본·스파크·균열/불기둥/번개/유성)도 같은 프레임 dt 로 진행 */
+      try { if (D.V143VFX && D.V143VFX.update) D.V143VFX.update(dt); } catch (e) {}
     }
   };
   return fx;
@@ -715,7 +712,7 @@ W.buildTitleScene = function(){
   put('banner_red', -4.0, -2.4, { h: 2.2, center: true });
   put('barrel_large', 4.6, -1.2, { h: 1.0, ry: 0.5, center: true });
   put('crate_a_big', 5.4, -2.4, { h: 0.95, ry: 0.2, center: true });
-  // 타이틀 큐브 펫 14종 — 광장을 뛰어놀며 장난치고 스파링하는 활기찬 무대 (v9.2)
+  // 타이틀 팡팡 펫 14종 — 광장을 뛰어놀며 장난치고 스파링하는 활기찬 무대 (v9.2)
   const layout = [
     ['cat', -2.95, 0.95, 0.3, 1], ['bunny', -1.45, 0.82, 0.1, 0], ['chick', 0.15, 0.78, -0.2, 1], ['fox', 1.7, 0.86, -0.3, 0], ['dog', 3.15, 1.02, -0.5, 1],
     ['penguin', -3.2, 2.05, 0.5, 0], ['pig', -1.7, 1.92, 0.2, 1], ['cow', -0.05, 2.02, 0.0, 0], ['deer', 1.55, 1.95, -0.1, 1], ['panda', 3.05, 2.15, -0.4, 0],
@@ -1192,11 +1189,11 @@ W.buildFieldScene = function(){
   /* ---- v72(#53114): 광장 오락실 정리 — 실제로 열리는 5종만. '오락실 입구' 1개 + 각 게임기 1대씩(정확히 5대) · 중복 0 · 없는 게임 0 ----
      기존: 숨긴 미니게임(붕어빵·펫 버스 '준비 중') 부스 + 동쪽 3대 장식 오락기 + 북쪽 '오락실 게임기 줄' 2대 = 오락실 2곳·안 열리는 기계 다수 → 전부 제거하고 한 줄로 통합. */
   const ARCADE_FIVE = [
-    { id: 'm-survival', name: '펫 서바이벌',    game: 'survival', color: 0xE84545, neon: '#ff8a7a' },
-    { id: 'm-aqua',     name: '3D 아쿠아 먹방', game: 'aqua',     color: 0x12A6D8, neon: '#63f0ff' },
-    { id: 'm-rush',     name: '펫 러시',        game: 'rush',     color: 0x7a3fe0, neon: '#c8a8ff' },
-    { id: 'm-match3',   name: '매치-3',         game: 'match3',   color: 0xFF8A1E, neon: '#ffd45e' },
-    { id: 'm-tileking', name: '펫 타일 킹',     game: 'tileking', color: 0xFF3D9C, neon: '#ff6ad5' }
+    { id: 'm-survival', name: '몬스터 웨이브!', game: 'survival', color: 0xE84545, neon: '#ff8a7a' },
+    { id: 'm-aqua',     name: '오션 먹방!',     game: 'aqua',     color: 0x12A6D8, neon: '#63f0ff' },
+    { id: 'm-rush',     name: '팡팡 러시!',    game: 'rush',     color: 0x7a3fe0, neon: '#c8a8ff' },
+    { id: 'm-match3',   name: '스위트 팡팡!',   game: 'match3',   color: 0xFF8A1E, neon: '#ffd45e' },
+    { id: 'm-tileking', name: '타일 트리오!',   game: 'tileking', color: 0xFF3D9C, neon: '#ff6ad5' }
   ];
   /* 광장 북쪽 테두리(반지름 11.7m)를 따라 6칸 — 3번째 칸이 오락실 입구, 나머지 5칸이 게임기 (왼→오른쪽 = ARCADE_FIVE 순서) */
   const ARCADE_ROW = [
@@ -1722,7 +1719,7 @@ W.resolveFoeGltf = function(srcKey){
   return foes[srcKey] || sk[srcKey] || null;
 };
 
-/* 야생 큐브 펫 배치 (아직 친구가 되지 않은 친구들 + 던전 보스 해금 희귀/신화) */
+/* 야생 팡팡 펫 배치 (아직 친구가 되지 않은 친구들 + 던전 보스 해금 희귀/신화) */
 W.spawnWildPets = function(){
   const Fd = F; const sc = Fd.scene; if (!sc) return;
   Fd.wild.forEach(w => { try { sc.remove(w.pet.group); w.pet.dispose(); } catch (e) {} });
@@ -2742,20 +2739,20 @@ const C = W.cafe = {
 };
 
 /* v87(?v=87): 내 카페 상호작용 · 시각 활력 — 주문 대기 배지/말풍선 · 탭 서빙 · +코인 팝 & 가벼운 팡파르 */
-/* v133: 손님 주문 배지 12종도 카페 메뉴 보드와 같은 치비 PNG(?v=142) 1세트 */
+/* v133: 손님 주문 배지 12종도 카페 메뉴 보드와 같은 치비 PNG(?v=143) 1세트 */
 const CAFE_ORDERS = [
-  { ko: '라떼',      img: 'assets/icons/chibi/128/cafe_latte.png?v=142',      pay: 10 },
-  { ko: '케이크',    img: 'assets/icons/chibi/128/cafe_cake.png?v=142',       pay: 12 },
-  { ko: '와플',      img: 'assets/icons/chibi/128/cafe_waffle.png?v=142',     pay: 12 },
-  { ko: '파르페',    img: 'assets/icons/chibi/128/cafe_parfait.png?v=142',    pay: 14 },
-  { ko: '티',        img: 'assets/icons/chibi/128/cafe_tea.png?v=142',        pay: 10 },
-  { ko: '크루아상',  img: 'assets/icons/chibi/128/cafe_croissant.png?v=142',  pay: 11 },
-  { ko: '마키아또',  img: 'assets/icons/chibi/128/cafe_macchiato.png?v=142', pay: 13 },
-  { ko: '아이스크림', img: 'assets/icons/chibi/128/icecream_cone.png?v=142', pay: 11 },
-  { ko: '머핀',      img: 'assets/icons/chibi/128/cafe_muffin.png?v=142',    pay: 11 },
-  { ko: '버블티',    img: 'assets/icons/chibi/128/cafe_bubbletea.png?v=142',      pay: 13 },
-  { ko: '푸딩',      img: 'assets/icons/chibi/128/cafe_pudding.png?v=142',   pay: 12 },
-  { ko: '샌드위치',  img: 'assets/icons/chibi/128/cafe_sandwich.png?v=142',  pay: 14 }
+  { ko: '라떼',      img: 'assets/icons/chibi/128/cafe_latte.png?v=143',      pay: 10 },
+  { ko: '케이크',    img: 'assets/icons/chibi/128/cafe_cake.png?v=143',       pay: 12 },
+  { ko: '와플',      img: 'assets/icons/chibi/128/cafe_waffle.png?v=143',     pay: 12 },
+  { ko: '파르페',    img: 'assets/icons/chibi/128/cafe_parfait.png?v=143',    pay: 14 },
+  { ko: '티',        img: 'assets/icons/chibi/128/cafe_tea.png?v=143',        pay: 10 },
+  { ko: '크루아상',  img: 'assets/icons/chibi/128/cafe_croissant.png?v=143',  pay: 11 },
+  { ko: '마키아또',  img: 'assets/icons/chibi/128/cafe_macchiato.png?v=143', pay: 13 },
+  { ko: '아이스크림', img: 'assets/icons/chibi/128/icecream_cone.png?v=143', pay: 11 },
+  { ko: '머핀',      img: 'assets/icons/chibi/128/cafe_muffin.png?v=143',    pay: 11 },
+  { ko: '버블티',    img: 'assets/icons/chibi/128/cafe_bubbletea.png?v=143',      pay: 13 },
+  { ko: '푸딩',      img: 'assets/icons/chibi/128/cafe_pudding.png?v=143',   pay: 12 },
+  { ko: '샌드위치',  img: 'assets/icons/chibi/128/cafe_sandwich.png?v=143',  pay: 14 }
 ];
 let _cafeTipSndT = 0;
 const _cafeV3 = new THREE.Vector3();
@@ -3293,7 +3290,7 @@ W.buildArenaScene = function(){
   for (let i = 0; i < 28; i++) { const a = i / 28 * TAU; p4.set(Math.cos(a) * 10.0, 4.55, Math.sin(a) * 10.0); e4.set(Math.PI, a, 0); q4.setFromEuler(e4); m4.compose(p4, q4, s4); pens.setMatrixAt(i, m4); pens.setColorAt(i, new THREE.Color(penCols[i % 4])); }
   pens.instanceMatrix.needsUpdate = true; if (pens.instanceColor) pens.instanceColor.needsUpdate = true; sc.add(pens); Ar.pens = pens;
 
-  /* 관중 큐브 펫 (InstancedMesh 몸통 + 귀) */
+  /* 관중 팡팡 펫 (InstancedMesh 몸통 + 귀) */
   const crowdN = 84; const crowdData = []; const crng = D._rng(777);
   const crowdCols = [0xff8a3c, 0xffd43a, 0x3fb8ff, 0xff5fa8, 0x5fe06a, 0xa070ff, 0xff4a4a, 0xfff2c8, 0x2fe0c8, 0xffa25c];
   const cBodyGeo = new THREE.BoxGeometry(0.68, 0.64, 0.62);

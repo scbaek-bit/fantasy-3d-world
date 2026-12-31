@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.6 — KayKit 신규 7클래스 (총 12클래스 · 5스킨 = 60종)
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v9.6 — KayKit 신규 7클래스 (총 12클래스 · 5스킨 = 60종)
    출처: GeorgeQLe/assets-kaykit-3d-characters (CC0-1.0) — Mystery Monthly Series 4/5/6 + Adventurers 2.0 */
 window.CPL = window.CPL || {};
 (function(D){

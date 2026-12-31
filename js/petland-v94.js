@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.4 — 카페 꾸미기 가구 트레이 · v9.4 배선 · 검증 API */
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v9.4 — 카페 꾸미기 가구 트레이 · v9.4 배선 · 검증 API */
 window.CPL = window.CPL || {};
 (function(D){
 'use strict';

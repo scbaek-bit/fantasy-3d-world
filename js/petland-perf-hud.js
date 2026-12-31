@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v113 — 실기기 성능·누수 자동 감시 진단 HUD (window.CPL_PERF)
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v113 — 실기기 성능·누수 자동 감시 진단 HUD (window.CPL_PERF)
    petland-lowspec.js 바로 다음에 드롭인(다른 파일 수정 0 · 외부 CSS 0 · 인라인 스타일만). 제공 기능:
    1) 초경량 링버퍼 프로파일러(GC 0 · 프레임 영향 < 0.05ms)
       · 최근 120프레임: fps · avgMs(프레임 간격 평균) · p95Ms · maxMs · jankCount(>50ms) · longFrames(>100ms) · cpuAvgMs/cpuP95Ms(render 호출 CPU 시간)
@@ -23,7 +23,7 @@
      CPL_PERF.attach(renderer, name) 추가 렌더러(미니게임 등) 수동 계측
      CPL_PERF.configure({ leakWindowMs, leakThreshold, leakStreak, onLeak, hudRefreshMs, … })
      CPL_PERF.reset()
-   통합(1줄): <script src="js/petland-perf-hud.js?v=142"></script> 를 petland-lowspec.js <script> 바로 다음에 추가 */
+   통합(1줄): <script src="js/petland-perf-hud.js?v=143"></script> 를 petland-lowspec.js <script> 바로 다음에 추가 */
 window.CPL = window.CPL || {};
 (function (D) {
 'use strict';

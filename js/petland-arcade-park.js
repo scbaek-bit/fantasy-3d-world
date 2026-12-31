@@ -1,4 +1,4 @@
-/* 🎪 큐브 펫 랜드 (CUBE PET LAND) v11.4 — 오락실 파크 (window.CPL_PARK)
+/* 🎪 팡팡 펫 월드 (PANGPANG PET WORLD) v11.4 — 오락실 파크 (window.CPL_PARK)
    ---------------------------------------------------------------------------------------
    주사위 12칸 순환 보드 + 오락실 캡슐 뽑기(가챠) 미니 허브 — 기존 파일(index.html · CSS · JS) 무접촉.
    · 저장: localStorage 'cpl-arcade-park-v1' 전용 키 (깨진 데이터 자동 복구 · 모든 DOM/API 부재 시 예외 0)
@@ -31,7 +31,7 @@
         플랫 × · 터치 44px+ · tabular-nums · 세로 선/갈색 네모 박스 0 · 3D 컬러 아이콘만 사용
 
    【index.html 1줄 통합】 (petland-haptics.js 다음 줄)
-     <script src="js/petland-arcade-park.js?v=142"></script>
+     <script src="js/petland-arcade-park.js?v=143"></script>
 
    【호출 예시】
      오락실 파크 열기      → CPL_PARK.open('dice')  ·  CPL_PARK.open('gacha')  ·  CPL_PARK.close()
@@ -65,23 +65,23 @@ var LOG_MAX = 10;
 
 /* ---- 3D 컬러 아이콘 (단색 선 SVG 0 · 전부 기존 게임 에셋) ---- */
 var ASSET = {
-  coin:        'assets/icons/chibi/128/coin.png?v=142',
-  snack:       'assets/icons/chibi/128/snack.png?v=142',
-  potion:      'assets/icons/chibi/128/potion.png?v=142',
+  coin:        'assets/icons/chibi/128/coin.png?v=143',
+  snack:       'assets/icons/chibi/128/snack.png?v=143',
+  potion:      'assets/icons/chibi/128/potion.png?v=143',
   arrowLeft:   'assets/artpack/mechanics/arrow_left.webp',
   arcade:      'assets/ui/unified/u-arcade-cabinet.webp',
   clover:      'assets/artpack/extras/clover.webp',
   reverse:     'assets/artpack/boosters-b/reverse.webp',
-  ticket:      'assets/icons/chibi/128/gacha_ticket.png?v=142',
+  ticket:      'assets/icons/chibi/128/gacha_ticket.png?v=143',
   chance:      'assets/artpack/boosters-a/wild_cube.webp',
   bomb:        'assets/artpack/mechanics/bomb_skull.webp',
-  shield:      'assets/icons/chibi/128/barrier_shield.png?v=142',
+  shield:      'assets/icons/chibi/128/barrier_shield.png?v=143',
   crown:       'assets/artpack/extras/crown.webp',
-  candy:       'assets/icons/chibi/128/evo_candy.png?v=142',
-  evoGold:     'assets/icons/chibi/128/gold_candy.png?v=142',
+  candy:       'assets/icons/chibi/128/evo_candy.png?v=143',
+  evoGold:     'assets/icons/chibi/128/gold_candy.png?v=143',
   double:      'assets/artpack/boosters-a/double_point.webp',
-  egg:         'assets/icons/chibi/128/egg.png?v=142',
-  arcadeTicket:'assets/icons/chibi/128/arcade_ticket.png?v=142',
+  egg:         'assets/icons/chibi/128/egg.png?v=143',
+  arcadeTicket:'assets/icons/chibi/128/arcade_ticket.png?v=143',
   propCottage: 'assets/artpack/map-props/forest_cottage.webp',
   propStall:   'assets/artpack/map-props/forest_stall.webp',
   propShrine:  'assets/artpack/map-props/forest_shrine.webp',

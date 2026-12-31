@@ -1,8 +1,8 @@
-/* 🏆 큐브 펫 랜드 (CUBE PET LAND) v114 — 통합 랭킹 TOP 10 리더보드 (window.CPL_RANKING)
+/* 🏆 팡팡 펫 월드 (PANGPANG PET WORLD) v114 — 통합 랭킹 TOP 10 리더보드 (window.CPL_RANKING)
    -----------------------------------------------------------------------------------------------
    #57709 · #57712 — 경쟁심 폭발 상용 TOP 10 리더보드 (독립 모듈 · 다른 파일 무접촉 · 브라우저 API 없어도 예외 0)
 
-   · 탭 6종 : 종합/도감(codex) · 3D 아쿠아(aqua) · 펫 서바이벌(survival) · 펫 러시(rush) · 매치-3(match3) · 타일 킹(tileking)
+   · 탭 6종 : 종합/도감(codex) · 오션 먹방!(aqua) · 몬스터 웨이브!(survival) · 팡팡 러시!(rush) · 스위트 팡팡!(match3) · 타일 트리오!(tileking)
    · 탭별 TOP 10 : 1·2·3위 금/은/동 원형 배지 · 닉네임(한국/영문 캐주얼 시드) · Lv/기록 · 점수(tabular-nums)
                   · 주간 시즌(KST 월요일 시작, ISO 주차) 시드 → 주마다 자연스러운 순위 변동 + ▲/▼ 주간 변동폭
    · 내 실제 기록 자동 반영 : 게임 저장 데이터(CPL.game 또는 localStorage 'cube-pet-land-v37-save') + submitScore()
@@ -31,7 +31,7 @@
      VERSION · STORE_KEY · TABS
 
    index.html 통합 (1줄, </body> 직전 · petland-haptics.js 뒤):
-     <script src="js/petland-ranking.js?v=142"></script>
+     <script src="js/petland-ranking.js?v=143"></script>
 
    게임 코드 연결 예시(선택):
      CPL_RANKING.submitScore('rush', result.score, { stage: result.stage });
@@ -53,11 +53,11 @@ var SCORE_CAP = 999999999;
 /* ---------------- 탭 6종 (표시 순서 고정) ---------------- */
 var TABS = [
   { id: 'codex',    ko: '종합/도감',   unit: '점', crit: '도감 등록 + 영웅 Lv + 오락실 Lv', top: 4380, floor: 480,  decay: 0.855, step: 5,  lvMax: 30 },
-  { id: 'aqua',     ko: '3D 아쿠아',   unit: '점', crit: '3D 아쿠아 최고 점수',           top: 7860, floor: 980,  decay: 0.860, step: 10, lvMax: 30 },
-  { id: 'survival', ko: '펫 서바이벌', unit: '킬', crit: '펫 서바이벌 최다 처치',         top: 1180, floor: 44,   decay: 0.870, step: 1,  lvMax: 30 },
-  { id: 'rush',     ko: '펫 러시',     unit: '점', crit: '펫 러시 한 판 최고 점수',       top: 5980, floor: 480,  decay: 0.860, step: 10, lvMax: 30 },
-  { id: 'match3',   ko: '매치-3',      unit: '점', crit: '매치-3 한 판 최고 점수',        top: 9840, floor: 1120, decay: 0.865, step: 10, lvMax: 30 },
-  { id: 'tileking', ko: '타일 킹',     unit: '점', crit: '타일 킹 한 판 최고 점수',       top: 7420, floor: 760,  decay: 0.865, step: 10, lvMax: 30 }
+  { id: 'aqua',     ko: '오션 먹방!',  unit: '점', crit: '오션 먹방! 최고 점수',          top: 7860, floor: 980,  decay: 0.860, step: 10, lvMax: 30 },
+  { id: 'survival', ko: '몬스터 웨이브!', unit: '킬', crit: '몬스터 웨이브! 최다 처치',   top: 1180, floor: 44,   decay: 0.870, step: 1,  lvMax: 30 },
+  { id: 'rush',     ko: '팡팡 러시!',  unit: '점', crit: '팡팡 러시! 한 판 최고 점수',    top: 5980, floor: 480,  decay: 0.860, step: 10, lvMax: 30 },
+  { id: 'match3',   ko: '스위트 팡팡!', unit: '점', crit: '스위트 팡팡! 한 판 최고 점수', top: 9840, floor: 1120, decay: 0.865, step: 10, lvMax: 30 },
+  { id: 'tileking', ko: '타일 트리오!', unit: '점', crit: '타일 트리오! 한 판 최고 점수', top: 7420, floor: 760,  decay: 0.865, step: 10, lvMax: 30 }
 ];
 var TAB_BY_ID = {};
 (function(){ for (var i = 0; i < TABS.length; i++) TAB_BY_ID[TABS[i].id] = TABS[i]; })();
@@ -69,7 +69,8 @@ var TAB_ALIAS = {
   'survival': 'survival', '서바이벌': 'survival', '펫서바이벌': 'survival', '펫 서바이벌': 'survival', 'sv': 'survival',
   'rush': 'rush', '러시': 'rush', '펫러시': 'rush', '펫 러시': 'rush',
   'match3': 'match3', '매치3': 'match3', '매치-3': 'match3', '매치 3': 'match3', 'm3': 'match3',
-  'tileking': 'tileking', '타일킹': 'tileking', '타일 킹': 'tileking', 'tile': 'tileking', 'tk': 'tileking'
+  'tileking': 'tileking', '타일킹': 'tileking', '타일 킹': 'tileking', '타일 트리오': 'tileking', '타일 트리오!': 'tileking', 'tile': 'tileking', 'tk': 'tileking',
+  '오션 먹방': 'aqua', '오션 먹방!': 'aqua', '몬스터 웨이브': 'survival', '몬스터 웨이브!': 'survival', '팡팡 러시': 'rush', '팡팡 러시!': 'rush', '스위트 팡팡': 'match3', '스위트 팡팡!': 'match3'
 };
 
 /* ---------------- 실감 나는 한국/영문 캐주얼 닉네임 시드 (중복 0) ---------------- */

@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.0 — UI (HUD · 도감 · 결투장 · 카페 · 온보딩) */
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v9.0 — UI (HUD · 도감 · 결투장 · 카페 · 온보딩) */
 window.CPL = window.CPL || {};
 (function(D){
 'use strict';
@@ -158,7 +158,7 @@ UI.refreshHud = function(){
   const coin = $('#coinCount'); if (coin) coin.textContent = g.coins;
   const sn = $('#snackCount'); if (sn) sn.textContent = g.snacks;
   const st = D.currentStory();
-  const qt = $('#questText'); if (qt) qt.textContent = st ? st.short : '도감 ' + D.PET_KEYS.length + '/' + D.PET_KEYS.length + ' 완성! 큐브 펫 랜드 마스터!';
+  const qt = $('#questText'); if (qt) qt.textContent = st ? st.short : '도감 ' + D.PET_KEYS.length + '/' + D.PET_KEYS.length + ' 완성! 팡팡 펫 월드 마스터!';
   const ql = $('#questLine'); if (ql) ql.classList.toggle('done', !st);
   const lead = D.leader();
   const img0 = $('#petRingImg'); const lv0 = $('#petRingLv'); const arc0 = $('#petHpArc'); const ring0 = $('#petRing');
@@ -351,7 +351,7 @@ UI.renderBag = function(){
      v131까지는 hg.icon 5키 매핑이라 신규 7클래스(성기사·닌자·마녀·흑기사·드루이드·사제)가 엉뚱한 무기를 보여 줬다. */
   const _hcls = (g.hero && g.hero.cls) || 'knight';
   const _weq = (hg && hg.equipWeapon) || (_hcls + '_w0');
-  let wpn3d = D.equipIconSrc ? D.equipIconSrc(_weq) : ('assets/icons/chibi/128/' + (D.equipIcon ? D.equipIcon(_weq) : 'sword') + '.png?v=142');
+  let wpn3d = D.equipIconSrc ? D.equipIconSrc(_weq) : ('assets/icons/chibi/128/' + (D.equipIcon ? D.equipIcon(_weq) : 'sword') + '.png?v=143');
   /* v124: 등급별 3D 무기 webp → 모험가 클래스 무기 치비 PNG 1종으로 통일 (그림체 100% 일치) */
   const heroHtml = hg ? '<div class="bag-sec"><h4>모험가 · 장비</h4><div class="bag-hero"><span class="bh-ico"><img class="bh-wpn-3d" src="' + wpn3d + '" alt="" draggable="false"></span><div class="bh-info"><b>' + hg.ko + ' <em>Lv.' + hg.gearLv + '</em></b><small>' + esc(hg.weapon) + ' · ATK <b>' + hg.atk + '</b>' + heroDeltaHtml + ' · 사거리 ' + hg.range + 'm</small></div><div class="bh-btns"><button type="button" class="v9-btn small solid" id="bagAutoEquipBtn">' + (UI.icon ? UI.icon('spark') : '') + '최적 장착</button><button type="button" class="v9-btn small" id="bagHeroBtn">' + (UI.icon ? UI.icon('swap') : '') + '변경</button></div></div></div>' : '';
   const a = g.arcade || {};
@@ -367,7 +367,7 @@ UI.renderBag = function(){
       '<div class="bag-item">' + (UI.icon ? UI.icon('wave') : '') + '<b>버프 티켓</b><span>' + (a.buffTickets || 0) + '</span></div>' +
       '<div class="bag-item">' + (UI.icon ? UI.icon('aura') : '') + '<b>전설 오라 조각</b><span>' + (a.shards || 0) + '</span></div>' +
     '</div></div>' +
-    '<div class="bag-sec"><h4>결투장 트로피</h4><div class="bag-trophies">' + D.CUPS.map(c => '<div class="bag-trophy cup-' + c.id + (g.trophies[c.id] ? ' on' : '') + '"><i class="bag-trophy-ico"><img src="assets/icons/chibi/128/trophy.png?v=142" alt="" draggable="false"></i><b>' + c.ko + '</b><small>' + (g.trophies[c.id] ? '우승 ' + (g.cupsWon[c.id] || 1) + '회' : '미획득') + '</small></div>').join('') + '</div></div>';
+    '<div class="bag-sec"><h4>결투장 트로피</h4><div class="bag-trophies">' + D.CUPS.map(c => '<div class="bag-trophy cup-' + c.id + (g.trophies[c.id] ? ' on' : '') + '"><i class="bag-trophy-ico"><img src="assets/icons/chibi/128/trophy.png?v=143" alt="" draggable="false"></i><b>' + c.ko + '</b><small>' + (g.trophies[c.id] ? '우승 ' + (g.cupsWon[c.id] || 1) + '회' : '미획득') + '</small></div>').join('') + '</div></div>';
 };
 
 /* ------------------------------------------------------------------ 설정 모달 */
@@ -581,7 +581,7 @@ UI.feedClick = function(dishId){
     const cp = W.cafe.pets.find(x => x.uid === uid);
     if (cp) { cp.evoT = 1.4; cp.evoScale = 1.6; cp.flipT = 0.95; cp.flipY = 0; cp.auraPulse = 1.6; }
     if (W.cafe.fx) { W.cafe.fx.ring(cp ? cp.x : 0, cp ? cp.z : 0, { color: D.AURA[ent.aura || 'none'].color, r0: 0.3, r1: 3.0, life: 0.7 }); }
-    if (D.advanceStory('cafe')) D.pendingPoke = { key: ent.key, title: '큐브 펫 랜드 모험 완성!', text: '첫 친구 · 첫 결투 · 내 카페 꾸미기까지 해냈어요! 이제 도감 ' + D.PET_KEYS.length + '/' + D.PET_KEYS.length + '와 연승 기록에 도전해 봐요!' };
+    if (D.advanceStory('cafe')) D.pendingPoke = { key: ent.key, title: '팡팡 펫 월드 모험 완성!', text: '첫 친구 · 첫 결투 · 내 카페 꾸미기까지 해냈어요! 이제 도감 ' + D.PET_KEYS.length + '/' + D.PET_KEYS.length + '와 연승 기록에 도전해 봐요!' };
   }
   UI.updateCafeHud(); UI.refreshHud();
   return r;

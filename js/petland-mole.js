@@ -1,5 +1,5 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.5 — 오락실 신작 「펫 두더지 팡!」 (Whac-A-Mole fever arcade standard)
-   3×3 / 3×4 3D 두더지 굴 · 텔레그래프 흔들림 · 해골/황금 큐브 펫/폭탄 해골 · 망치 강타 VFX · 피버 콤보 바(×2/×3) · 30단계 */
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v9.5 — 오락실 신작 「펫 두더지 팡!」 (Whac-A-Mole fever arcade standard)
+   3×3 / 3×4 3D 두더지 굴 · 텔레그래프 흔들림 · 해골/황금 팡팡 펫/폭탄 해골 · 망치 강타 VFX · 피버 콤보 바(×2/×3) · 30단계 */
 window.CPL = window.CPL || {};
 (function(D){
 'use strict';
@@ -85,7 +85,7 @@ function setHoleClass(i, cls, type){
     const w = el.querySelector('.mole-window');
     if (w && !w.querySelector('.mole-crit.gold')) {
       const g = document.createElement('span'); g.className = 'mole-crit gold';
-      g.innerHTML = '<img src="' + MG('mole-gold-pet.png') + '" alt="황금 큐브 펫" draggable="false"><i class="gold-ring"></i>';
+      g.innerHTML = '<img src="' + MG('mole-gold-pet.png') + '" alt="황금 팡팡 펫" draggable="false"><i class="gold-ring"></i>';
       w.appendChild(g);
     }
   }
@@ -212,7 +212,7 @@ W.moleTap = function(i){
     if (ML.hearts <= 0) { finish(false, 'heart'); }
     return { ok: true, result: 'bomb', hearts: ML.hearts, score: ML.score };
   }
-  // 해골 / 황금 큐브 펫
+  // 해골 / 황금 팡팡 펫
   ML.combo++; ML.maxCombo = Math.max(ML.maxCombo, ML.combo);
   const mult = ML.combo >= 10 ? 3 : ML.combo >= 5 ? 2 : 1;
   let pts = BASE_PTS[h.type] * mult * (ML.feverT > 0 ? 2 : 1);

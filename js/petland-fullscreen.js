@@ -59,7 +59,7 @@ function showIosGuide(){
     '<ol>'+
      '<li><i>1</i><span>사파리 아래쪽 <b>공유(⬆️)</b> 버튼을 누르세요</span></li>'+
      '<li><i>2</i><span>목록에서 <b>홈 화면에 추가</b>를 선택하세요</span></li>'+
-     '<li><i>3</i><span>홈 화면의 <b>큐브 펫 랜드</b>를 누르면 주소창 없이 전체화면으로 열려요!</span></li>'+
+     '<li><i>3</i><span>홈 화면의 <b>팡팡 펫 월드</b>를 누르면 주소창 없이 전체화면으로 열려요!</span></li>'+
     '</ol>'+
     '<button type="button" class="fs-ios-ok" id="fsIosGuideOk">확인</button>'+
    '</div>';

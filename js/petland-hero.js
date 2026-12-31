@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.2 — 5개 모험가 클래스 · 초보 장비 세트 · 무기 성장 · 필드 액션(콤보/스킬/회피) */
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v9.2 — 5개 모험가 클래스 · 초보 장비 세트 · 무기 성장 · 필드 액션(콤보/스킬/회피) */
 window.CPL = window.CPL || {};
 (function(D){
 'use strict';
@@ -480,8 +480,8 @@ function _beginSwing(api, opt) {
   };
   api._swing = sw;
   api._lastSwingAt = _nowMs();
-  if (sw.type === 'atk' && !sw.preview) _spawnSlashArc(api, sw);
-  if (isSkill && !sw.preview) _spawnSlashArc(api, sw);
+  if (sw.type === 'atk' && !sw.preview) _v143Slash(api, sw);
+  if (isSkill && !sw.preview) _v143Slash(api, sw);
   return sw;
 }
 
@@ -524,60 +524,66 @@ function _popWorld(text, sub, kind, x, y, z, cam) {
   } catch (e) { return false; }
 }
 
-/* ---------- 히어로 로컬 VFX (링·스윙 궤적·스파크) — 모든 모드에서 동일하게 보이도록 ---------- */
-function _spawnSlashArc(api, sw) {
-  try {
-    var scene = api.group && api.group.parent;
-    if (!scene || !THREE || !THREE.RingGeometry) return;
-    var p = api.group.position;
-    var col = sw.type === 'skill' ? 0xffe066 : sw.step === 3 ? 0xffb347 : sw.step === 2 ? 0xffc24d : 0x8fd0ff;
-    var arc = sw.step === 3 || sw.type === 'skill' ? Math.PI * 2 : Math.PI * 1.3;
-    var geo = new THREE.RingGeometry(0.62, 1.0, 30, 1, sw.step === 3 || sw.type === 'skill' ? 0 : (-Math.PI / 2 - arc / 2), arc);
-    var mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.86, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
-    var mesh = new THREE.Mesh(geo, mat);
-    var holder = new THREE.Group();
-    holder.position.set(p.x, (p.y || 0) + 1.04, p.z);
-    holder.rotation.y = api.group.rotation.y || 0;
-    if (sw.step === 2 && sw.type !== 'skill') { mesh.rotation.y = Math.PI / 2; } else { mesh.rotation.x = -Math.PI / 2; }
-    holder.add(mesh); scene.add(holder);
-    api._motionFx.push({ kind: 'arc', holder: holder, mesh: mesh, geo: geo, mat: mat, t: 0, dur: sw.step === 3 ? 0.30 : 0.20, r0: sw.step === 3 ? 0.6 : 0.8, r1: sw.step === 3 ? 2.6 : 1.5, spin: sw.step === 1 ? -7 : (sw.step === 2 ? -4 : 6), op: 0.86 });
-  } catch (e) {}
+/* ---------- 히어로 로컬 VFX (v143: 평면 동그란 링 폐지 → 3D 검기 리본 · 방향성 스파크 · 환경 임팩트) ---------- */
+function _v143Scene(api){ try { return (api.group && api.group.parent) || null; } catch (e) { return null; } }
+function _v143SlashColor(sw, cls){
+  if (sw.type === 'skill') return 0xffe066;
+  if (sw.step === 3) return 0xffb347;
+  if (sw.step === 2) return 0xffc24d;
+  return cls === 'barbarian' ? 0xff9a7a : cls === 'rogue' || cls === 'ninja' || cls === 'vampire' ? 0x8ce690 : cls === 'mage' || cls === 'witch' || cls === 'blackknight' ? 0xb08cff : cls === 'ranger' ? 0x7fe0c0 : 0x8fd0ff;
 }
-function _addGroundRing(api, x, z, r1, color, op, dur) {
+function _v143Pal(cls){ try { return (D.Sakuga && D.Sakuga.palForClass) ? D.Sakuga.palForClass(cls) : 'azure_steel'; } catch (e) { return 'azure_steel'; } }
+/* v143: 평면 링 검기 제거 → CPL.V143VFX 3D 리본(스윕 테이퍼드 메시 + 흰 코어→스킬색 그라디언트) */
+function _v143Slash(api, sw) {
   try {
-    var scene = api.group && api.group.parent;
-    if (!scene || !THREE || !THREE.RingGeometry) return;
-    var geo = new THREE.RingGeometry(0.82, 1.0, 40);
-    geo.rotateX(-Math.PI / 2);
-    var mat = new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
-    var m = new THREE.Mesh(geo, mat);
-    m.position.set(x, 0.07, z); m.scale.set(0.4, 1, 0.4); m.renderOrder = 4;
-    scene.add(m);
-    api._motionFx.push({ kind: 'ring', mesh: m, geo: geo, mat: mat, t: 0, dur: dur, r0: 0.4, r1: r1, op: op });
+    var scene = _v143Scene(api); var V = D.V143VFX; if (!scene || !V || !V.slash) return;
+    var cls = api.cls || 'knight', wk = api._weaponKey || 'sword';
+    var fin = sw.step === 3 || sw.type === 'skill';
+    if (wk === 'bow' && !fin) return;                 /* 궁수 일반 화살: 기존 3D 화살·트레이서가 궤적 담당 */
+    if (wk === 'staff' && !fin) return;               /* 마법사 일반 투사체: 기존 마법탄이 담당 */
+    if (api.nativeRig && api.kind === 'melee' && !fin) return;   /* 기사 기본 스윙: 기존 실제 검신 궤적(CPL_SwordBladeTrail)이 리본 담당 */
+    var p = api.group.position; var range = 2.6;
+    try { var gg = W.heroGear && W.heroGear(); if (gg && gg.range) range = gg.range; } catch (e) {}
+    var size = Math.max(1.5, Math.min(3.4, range * 0.74));
+    var kind = fin ? 'cross' : (sw.step === 2 ? 'diag' : 'h');
+    if (sw.type === 'skill' && (wk === 'heavy' || wk === 'staff')) kind = 'spin';
+    V.slash(scene, { x: p.x, y: (p.y || 0) + 1.04, z: p.z, facing: api.group.rotation.y || 0, kind: kind, color: _v143SlashColor(sw, cls), size: size, width: Math.max(0.26, size * 0.2), life: fin ? (sw.type === 'skill' ? 0.30 : 0.26) : 0.18, owner: api, pal: _v143Pal(cls) });
   } catch (e) {}
 }
 function _spawnSparks(api, x, y, z, n, color) {
   try {
-    var scene = api.group && api.group.parent;
+    var scene = _v143Scene(api);
+    if (scene && D.V143VFX && D.V143VFX.sparks) { if (D.V143VFX.sparks(scene, x, y, z, { count: n, color: color })) return; }
     if (!scene || !THREE || !THREE.OctahedronGeometry) return;
     for (var i = 0; i < n; i++) {
       var a = (i / n) * Math.PI * 2 + Math.random() * 0.5;
-      var spd = 2.2 + Math.random() * 2.4;
+      var spd = 2.6 + Math.random() * 2.2;
       var geo = new THREE.OctahedronGeometry(0.085, 0);
       var mat = new THREE.MeshBasicMaterial({ color: i % 2 ? color : 0xfff3c4, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
       var m = new THREE.Mesh(geo, mat);
       m.position.set(x, y, z); scene.add(m);
-      api._motionFx.push({ kind: 'spark', mesh: m, geo: geo, mat: mat, t: 0, dur: 0.36 + Math.random() * 0.14, obj: { pos: { x: x, y: y, z: z }, vx: Math.cos(a) * spd, vy: 2.2 + Math.random() * 2.6, vz: Math.sin(a) * spd, size: 0.7 + Math.random() * 0.8 } });
+      api._motionFx.push({ kind: 'spark', mesh: m, geo: geo, mat: mat, t: 0, dur: 0.36 + Math.random() * 0.14, obj: { pos: { x: x, y: y, z: z }, vx: Math.cos(a) * spd, vy: 2.6 + Math.random() * 2.6, vz: Math.sin(a) * spd, size: 0.7 + Math.random() * 0.8 } });
     }
   } catch (e) {}
 }
-function _spawnCombo3Impact(api, sw) {
+/* v143: 3타 피니셔·스킬 임팩트 — 바닥 링 2겹 대신 3D 바닥 균열 데칼 + 불기둥/빛기둥 + 방향성 스파크 */
+function _v143FinisherImpact(api, sw) {
   try {
-    var scene = api.group && api.group.parent; if (!scene) return;
+    var scene = _v143Scene(api); if (!scene) return;
     var p = api.group.position; var big = sw.type === 'skill';
-    _addGroundRing(api, p.x, p.z, big ? 4.2 : 3.1, big ? 0xffe066 : 0xffc24d, big ? 0.95 : 0.92, big ? 0.46 : 0.38);
-    _addGroundRing(api, p.x, p.z, big ? 2.6 : 1.9, 0xffffff, 0.78, big ? 0.32 : 0.26);
-    _spawnSparks(api, p.x, 0.3, p.z, big ? 12 : 8, big ? 0xffe066 : 0xffc24d);
+    var cls = api.cls || 'knight'; var yaw = api.group.rotation.y || 0; var dx = Math.sin(yaw), dz = Math.cos(yaw);
+    var col = _v143SlashColor(sw, cls); var pal = _v143Pal(cls);
+    var ix = p.x + dx * (big ? 1.6 : 1.15), iz = p.z + dz * (big ? 1.6 : 1.15);
+    var V = D.V143VFX;
+    if (V && V.impact) {
+      if (big) {
+        if (cls === 'mage' || cls === 'witch' || cls === 'druid') V.impact(scene, 'fire', ix, iz, { color: col, h: 4.2, r: 1.2, pal: pal, owner: api });
+        else if (cls === 'paladin' || cls === 'cleric') { V.impact(scene, 'lightpillar', p.x, p.z, { color: 0xfff2c0, owner: api }); V.impact(scene, 'crack', ix, iz, { color: 0xffe08a, r: 2.4, pal: pal, owner: api }); }
+        else if (cls === 'barbarian') { V.impact(scene, 'fire', ix, iz, { color: 0xff9a7a, h: 3.8, r: 1.3, pal: 'crimson_fury', owner: api }); V.impact(scene, 'crack', ix, iz, { color: 0xffb347, r: 2.6, pal: 'crimson_fury', owner: api }); }
+        else V.impact(scene, 'crack', ix, iz, { color: col, r: 2.4, pal: pal, owner: api });
+      } else V.impact(scene, 'crack', ix, iz, { color: col, r: 1.9, pal: 'impact_amber', owner: api });
+      V.sparks(scene, ix, 0.55, iz, { count: big ? 16 : 12, color: col, dirX: dx, dirZ: dz, up: 3.0 });
+    } else _spawnSparks(api, p.x, 0.3, p.z, big ? 12 : 8, col);
     if (!sw.preview) _startShake(api, big ? 0.34 : 0.24, big ? 0.18 : 0.13);
   } catch (e) {}
 }
@@ -586,16 +592,7 @@ function _tickHeroFx(api, dt) {
   for (var i = fxList.length - 1; i >= 0; i--) {
     var fx = fxList[i]; fx.t += dt;
     var u = fx.dur > 0 ? Math.min(1, fx.t / fx.dur) : 1;
-    if (fx.kind === 'ring') {
-      var sc = fx.r0 + (fx.r1 - fx.r0) * _easeOut3(u);
-      fx.mesh.scale.set(sc, 1, sc);
-      fx.mat.opacity = fx.op * (1 - u * u);
-    } else if (fx.kind === 'arc') {
-      var sc2 = fx.r0 + (fx.r1 - fx.r0) * _easeOut3(u);
-      fx.mesh.scale.setScalar(sc2);
-      try { fx.mesh.rotation.z += fx.spin * dt; } catch (e) {}
-      fx.mat.opacity = fx.op * (1 - u * u);
-    } else if (fx.kind === 'spark') {
+    if (fx.kind === 'spark') {   /* v143: 'ring' · 'arc'(평면 링) 종류는 폐지 — 3D 리본/임팩트는 CPL.V143VFX 가 담당 */
       var o = fx.obj; o.pos.x += o.vx * dt; o.pos.y += o.vy * dt; o.pos.z += o.vz * dt; o.vy -= 11 * dt;
       fx.mesh.position.set(o.pos.x, Math.max(0.05, o.pos.y), o.pos.z);
       fx.mesh.rotation.x += dt * 9; fx.mesh.rotation.y += dt * 7;
@@ -711,7 +708,7 @@ function _heroMotionTick(api, dt) {
         _applyMotionRoot(mr, comboPose(sw, u));
         if (_pk > 1) { var _pm = _pk; mr.node.scale.set(mr.node.scale.x * _pm, mr.node.scale.y * _pm, mr.node.scale.z * _pm); }
         api._mrDirty = true;
-        if (sw.impactAt && !sw.impactDone && u >= sw.impactAt) { sw.impactDone = true; _spawnCombo3Impact(api, sw); }
+        if (sw.impactAt && !sw.impactDone && u >= sw.impactAt) { sw.impactDone = true; _v143FinisherImpact(api, sw); }
       }
     } else if (api._mrDirty || _pk > 1) {
       _resetMotionRoot(mr);
@@ -1125,7 +1122,7 @@ function nativeRigHero(cls,opt,g,gear){
         const tail=mesh(shot,new THREE.ConeGeometry(.19,.95,8),0xa46cff,.65,true);tail.position.y=.54;
         shot.position.copy(target).add(new THREE.Vector3(0,3+i*1.65,0));scene.add(shot);
         shots.push({shot,dir:new THREE.Vector3(0,-1,0),speed:9,life:(3+i*1.65)/9,t:0,land:target,onLand:event.onLand});
-        if(W.field?.fx)W.field.fx.ring(target.x,target.z,{color:0xc69bff,r0:1.9,r1:1.9,life:(3+i*1.65)/9});
+        if(D.V143VFX&&W.field?.scene)D.V143VFX.marker(W.field.scene,target.x,target.z,{color:0xc69bff,r:1.25,life:(3+i*1.65)/9});
       }return;
     }
     const angles=event.volley?[-.32,-.16,0,.16,.32]:[0];
@@ -1207,7 +1204,7 @@ function nativeRigHero(cls,opt,g,gear){
       tickEffects(dt);tickBladeTrail(dt);
       if(this._atkT>0){if(this._layer&&this._layer.on)this._layer.setMove(_curPlayerMoving(),_curPlayerSpeed());this._atkT-=dt;if(this._atkT<=0){this._atkT=0;shotEvent=null;if(this._layer&&this._layer.on)this._layer.off();/* v10.8(#45207): 공격 끝나고 이동 중이면 Idle 로 떠다니지 않고 즉시 Running_A 로 자연 연결 */const _sp=_curPlayerSpeed();this.play(_sp>0.8?'Running_A':'Idle');}}
       _heroMotionTick(this,dt);},
-    dispose(){disposed=true;_clearHeroFx(this);this._swing=null;if(this._mr)_resetMotionRoot(this._mr);if(bladeTrail){destroy(bladeTrail.mesh);bladeTrail=null;}if(charge){destroy(charge);charge=null;}for(const x of shots)clearShot(x);shots.length=0;for(const e of effects)destroy(e.root);effects.length=0;mixer.stopAllAction();mixer.uncacheRoot(model);for(const m of owned)m.dispose();for(const t of ownedTextures)t.dispose();for(const gg of ownedGeos)gg.dispose();},
+    dispose(){disposed=true;_clearHeroFx(this);try{if(D.V143VFX&&D.V143VFX.clearOwner)D.V143VFX.clearOwner(this);}catch(e){}this._swing=null;if(this._mr)_resetMotionRoot(this._mr);if(bladeTrail){destroy(bladeTrail.mesh);bladeTrail=null;}if(charge){destroy(charge);charge=null;}for(const x of shots)clearShot(x);shots.length=0;for(const e of effects)destroy(e.root);effects.length=0;mixer.stopAllAction();mixer.uncacheRoot(model);for(const m of owned)m.dispose();for(const t of ownedTextures)t.dispose();for(const gg of ownedGeos)gg.dispose();},
     inspect(){return {weapon:prop.name,offhand:shieldProp?.name||null,shot:!!shotEvent,bodyHeight:rawH*_fitBaseS,fitScale:_fitBaseS,visibleEquipment:[...boneR.children,...boneL.children].filter(x=>x.visible).map(x=>x.name),projectiles:shots.length,effects:effects.length,bladeTrailPoints:bladeTrail?.points.length||0,charging:!!charge,clothTextures:ownedTextures.size,attack:acts.Attack.getClip().name,attack2:acts.Attack2?acts.Attack2.getClip().name:null,attack3:acts.Attack3?acts.Attack3.getClip().name:null,skill:acts.Skill?acts.Skill.getClip().name:null,motions:Object.keys(acts),motionCount:Object.keys(acts).length,lastMotion:this._motion||null,combo3Step:(this._combo3?this._combo3.step:0),swing:(this._swing?{type:this._swing.type,step:this._swing.step}:null),motionFx:(this._motionFx||[]).length,weaponOn,armorOn,shieldOn,propVisible:prop.visible,shieldVisible:shieldProp?shieldProp.visible:null,hiddenArmorParts:(()=>{const out=[];model.traverse(o=>{if(o.name&&!o.visible&&/Helmet|Cape|Hat/.test(o.name))out.push(o.name);});return out;})(),casualPieces:(()=>{let n=0;model.traverse(o=>{if(o.userData&&o.userData.casualProxy&&(o.isMesh||o.isSkinnedMesh))n++;});return n;})(),hiddenBodyParts:(()=>{const out=[];model.traverse(o=>{if(o.name&&!o.visible&&/_(Body|ArmLeft|ArmRight|LegLeft|LegRight)$/.test(o.name))out.push(o.name);});return out;})()};}
   };
   _initMotionRuntime(api, fit, fit.position.y, fit.scale.y);
@@ -1620,7 +1617,7 @@ W.makeClassHero = function(cls, opt){
       if (this._atkT > 0) { if (this._layer && this._layer.on) this._layer.setMove(_curPlayerMoving(), _curPlayerSpeed()); this._atkT -= dt; if (this._atkT <= 0 && this.cur !== 'Idle' && this.cur !== 'Running_A' && this.cur !== 'Walking_A') { if (this._layer && this._layer.on) this._layer.off(); const _sp = _curPlayerSpeed(); this.play(_sp > 0.8 ? 'Running_A' : 'Idle'); } }
       _heroMotionTick(this, dt);
     },
-    dispose(){ _clearHeroFx(this); this._swing = null; if (this._mr) _resetMotionRoot(this._mr); try { mixer && mixer.stopAllAction && mixer.stopAllAction(); } catch (e) {} }
+    dispose(){ _clearHeroFx(this); try { if (D.V143VFX && D.V143VFX.clearOwner) D.V143VFX.clearOwner(this); } catch (e) {} this._swing = null; if (this._mr) _resetMotionRoot(this._mr); try { mixer && mixer.stopAllAction && mixer.stopAllAction(); } catch (e) {} }
   };
   _initMotionRuntime(api, motionRoot, 0, 1);
   /* v134: 실제 3D GLB 무기·보조 장착 (equipWeapon/equipShield → GLTFLoader 캐시 · 실패 시 기존 프로시저럴 폴백) */
@@ -1671,7 +1668,7 @@ W.heroFieldAttack = function(){
       for (let i = 0; i < 12; i++) { const a = p.facing + (Math.random() - 0.5) * 0.5; fx.burst(p.x + Math.sin(p.facing) * (0.5 + i * 0.4), 1.0, p.z + Math.cos(p.facing) * (0.5 + i * 0.4), { color: col, count: 1, speed: 0.4, up: 0.25, size: 0.26, life: 0.4, tex: 'star_06' }); }
     } else {
       const col = g.cls === 'barbarian' ? 0xff9a7a : 0xbfe0ff;
-      fx.ring(p.x + Math.sin(p.facing) * 1.2, p.z + Math.cos(p.facing) * 1.2, { color: col, r0: 0.4, r1: g.range, life: 0.35 });
+      if (D.V143VFX && Fd.scene) D.V143VFX.sparks(Fd.scene, p.x + Math.sin(p.facing) * 1.1, 1.0, p.z + Math.cos(p.facing) * 1.1, { count: 10, color: col, dirX: Math.sin(p.facing), dirZ: Math.cos(p.facing), up: 1.6 });
       fx.burst(p.x + Math.sin(p.facing) * 1.1, 1.0, p.z + Math.cos(p.facing) * 1.1, { color: col, count: 10, speed: 2.2, up: 1.4, size: 0.26, life: 0.4, tex: 'star_08' });
     }
   }
@@ -1698,20 +1695,20 @@ W.heroDungeonStrike = function(px, pz, bx, bz, state){
   } } catch (e) {}
   if (g.cls === 'barbarian') {
     if (d > g.range + 0.4) return null;
-    if (fx) { fx.ring(bx, bz, { color: 0xff9a7a, r0: 0.4, r1: g.range * 1.2, life: 0.35 }); fx.burst(bx, 1.4, bz, { color: 0xffb07a, count: 16, speed: 3.4, up: 2.6, size: 0.32, life: 0.5 }); }
+    if (fx) { if (D.V143VFX) D.V143VFX.impact(G.scene, 'fire', bx, bz, { color: 0xff9a7a, h: 3.2, r: Math.max(1.0, g.range * 0.42), pal: 'crimson_fury' }); fx.burst(bx, 1.4, bz, { color: 0xffb07a, count: 16, speed: 3.4, up: 2.6, size: 0.32, life: 0.5 }); }
     const B = G.boss; if (B) { const push = 0.9; const pushL = Math.hypot(B.x - px, B.z - pz) || 1; const nx = Math.min(Math.hypot(B.x, B.z), Math.hypot(B.x, B.z) + push) / Math.hypot(B.x, B.z); B.x = B.x + (B.x - px) / pushL * push; B.z = B.z + (B.z - pz) / pushL * push; }
     return { dmg: g.atk, cd: g.cd, text: '회전 베기!' };
   }
   if (g.cls === 'mage' && !_bare) {
     if (d > g.range) return null;
-    if (fx) { fx.burst(bx, 1.5, bz, { color: 0xb08cff, count: 14, speed: 2.8, up: 2.2, size: 0.32, life: 0.5, tex: 'star_06' }); fx.ring(bx, bz, { color: 0xb08cff, r0: 0.3, r1: 2.4, life: 0.35 }); }
+    if (fx) { fx.burst(bx, 1.5, bz, { color: 0xb08cff, count: 14, speed: 2.8, up: 2.2, size: 0.32, life: 0.5, tex: 'star_06' }); if (D.V143VFX) D.V143VFX.impact(G.scene, 'fire', bx, bz, { color: 0xb08cff, h: 2.8, r: 0.95, pal: 'void_violet' }); }
     for (let i = 0; i < 6; i++) { const t = i / 6; fx && fx.burst(px + (bx - px) * t, 1.1, pz + (bz - pz) * t, { color: 0xd0b8ff, count: 2, speed: 0.4, up: 0.3, size: 0.24, life: 0.4, tex: 'magic_01' }); }
     return { dmg: g.atk + 1, cd: g.cd, text: '마법탄!' };
   }
   if (g.cls === 'rogue') {
     if (d > g.range + 0.3) return null;
     const heavy = state.combo % 4 === 0;
-    if (heavy) { G.player.x = bx - Math.sin(ang) * 1.6; G.player.z = bz - Math.cos(ang) * 1.6; if (fx) { fx.ring(bx, bz, { color: 0x8ce690, r0: 0.3, r1: 2.4, life: 0.35 }); fx.burst(px, 1.0, pz, { color: 0x8ce690, count: 10, speed: 2.8, up: 1.8, size: 0.28, life: 0.4, tex: 'star_08' }); } }
+    if (heavy) { G.player.x = bx - Math.sin(ang) * 1.6; G.player.z = bz - Math.cos(ang) * 1.6; if (fx) { if (D.V143VFX) D.V143VFX.impact(G.scene, 'crack', bx, bz, { color: 0x8ce690, r: 1.6, pal: 'impact_amber' }); fx.burst(px, 1.0, pz, { color: 0x8ce690, count: 10, speed: 2.8, up: 1.8, size: 0.28, life: 0.4, tex: 'star_08' }); } }
     if (fx && !heavy) fx.burst(bx, 1.3, bz, { color: 0x8ce690, count: 6, speed: 2.2, up: 1.6, size: 0.24, life: 0.32, tex: 'star_08' });
     return { dmg: heavy ? Math.round(g.atk * 2.4) : g.atk, cd: g.cd, text: heavy ? '대시 강타!' : '' };
   }
@@ -1727,7 +1724,7 @@ W.heroDungeonStrike = function(px, pz, bx, bz, state){
   if (d > g.range + 0.4) return null;
   const kstep = ((Math.max(1, state.combo || 1)) - 1) % 3; const fin3 = kstep === 2; const second = kstep === 1;
   const _kcols = [0xbfe0ff, 0xffd28a, 0xff9a6a];
-  if (fx) { fx.burst(bx, 1.35, bz, { color: _kcols[kstep], count: fin3 ? 18 : second ? 12 : 8, speed: fin3 ? 3.4 : second ? 2.8 : 2.2, up: 1.8, size: 0.28, life: 0.4, tex: 'star_08' }); if (kstep > 0) fx.ring(bx, bz, { color: _kcols[kstep], r0: 0.3, r1: fin3 ? 2.8 : 2.0, life: 0.32 }); }
+  if (fx) { fx.burst(bx, 1.35, bz, { color: _kcols[kstep], count: fin3 ? 18 : second ? 12 : 8, speed: fin3 ? 3.4 : second ? 2.8 : 2.2, up: 1.8, size: 0.28, life: 0.4, tex: 'star_08' }); if (kstep > 0 && D.V143VFX) { if (fin3) D.V143VFX.impact(G.scene, 'crack', bx, bz, { color: _kcols[kstep], r: 1.9, pal: 'impact_amber' }); else D.V143VFX.sparks(G.scene, bx, 1.3, bz, { count: 10, color: _kcols[kstep], dirX: Math.sin(ang), dirZ: Math.cos(ang), up: 2.2 }); } }
   if (fin3) { try { if (G.hero) _startShake(G.hero, 0.24, 0.13); } catch (e) {} try { _popWorld('3연타!', '강타!', 'crit', bx, 1.9, bz, G.cam); } catch (e) {} try { _hapticsPlay('crit'); } catch (e) {} }
   else { try { _hapticsPlay('hit'); } catch (e) {} }
   return { dmg: fin3 ? Math.round(g.atk * 1.6) : second ? Math.round(g.atk * 1.2) : g.atk, cd: g.cd, text: fin3 ? '3연타 강타!' : second ? '2연격!' : '' };
@@ -1934,7 +1931,7 @@ function _heroFieldCommit(Fd, h, g, p){
   const col = g.cls === 'mage' ? 0xb08cff : g.cls === 'ranger' ? 0x7fe0c0 : g.cls === 'barbarian' ? 0xff9a7a : g.cls === 'rogue' ? 0x8ce690 : 0xbfe0ff;
   /* v69(#50299): 맨손 — 검기/마법진 대신 주먹 임팩트만 */
   if (unarmed) {
-    try { if (D.Sakuga && Fd.scene) { const _dx = Math.sin(p.facing), _dz = Math.cos(p.facing); const _hx = _hitAny ? _hitAny.x : p.x + _dx * Math.min(1.4, reach * 0.72), _hz = _hitAny ? _hitAny.z : p.z + _dz * Math.min(1.4, reach * 0.72); D.Sakuga.hit(Fd.scene, _hx, 1.18, _hz, { crit: finisher, pal: 'impact_amber', size: finisher ? 2.4 : 1.25 }); if (fx) { fx.ring(_hx, _hz, { color: 0xfff1c8, r0: 0.16, r1: finisher ? 1.9 : 1.15, life: 0.24 }); fx.burst(_hx, 1.2, _hz, { color: 0xffe4a0, count: finisher ? 14 : 8, speed: 2.4, up: 1.6, size: 0.21, life: 0.3, tex: 'star_08' }); } } } catch (e) {}
+    try { if (D.Sakuga && Fd.scene) { const _dx = Math.sin(p.facing), _dz = Math.cos(p.facing); const _hx = _hitAny ? _hitAny.x : p.x + _dx * Math.min(1.4, reach * 0.72), _hz = _hitAny ? _hitAny.z : p.z + _dz * Math.min(1.4, reach * 0.72); D.Sakuga.hit(Fd.scene, _hx, 1.18, _hz, { crit: finisher, pal: 'impact_amber', size: finisher ? 2.4 : 1.25 }); if (fx) { if (D.V143VFX) D.V143VFX.sparks(Fd.scene, _hx, 1.2, _hz, { count: finisher ? 14 : 8, color: 0xffe4a0, dirX: _dx, dirZ: _dz, up: 2.0 }); fx.burst(_hx, 1.2, _hz, { color: 0xffe4a0, count: finisher ? 14 : 8, speed: 2.4, up: 1.6, size: 0.21, life: 0.3, tex: 'star_08' }); } } } catch (e) {}
   } else try { if (D.Sakuga && Fd.scene) {
     const _pal = D.Sakuga.palForClass(g.cls); const _dx = Math.sin(p.facing), _dz = Math.cos(p.facing);
     const _stp = (Math.max(1, Fd.combo) - 1) % 3;
@@ -1951,12 +1948,12 @@ function _heroFieldCommit(Fd, h, g, p){
     } else if (isRanged) {
       const n = finisher ? 16 : 10;
       for (let i = 0; i < n; i++) { const a = p.facing + (Math.random() - 0.5) * (finisher ? 0.7 : 0.4); const dist = 0.6 + i * (g.range / n) * 0.95; fx.burst(p.x + Math.sin(a) * dist, 1.05 + (Math.random() - 0.5) * 0.2, p.z + Math.cos(a) * dist, { color: col, count: 1, speed: 0.5, up: 0.3, size: finisher ? 0.34 : 0.26, life: 0.42, tex: 'star_06' }); }
-      fx.ring(p.x + Math.sin(p.facing) * Math.min(g.range, 3.4), p.z + Math.cos(p.facing) * Math.min(g.range, 3.4), { color: col, r0: 0.3, r1: finisher ? 2.6 : 1.5, life: 0.34 });
+      if (finisher && D.V143VFX) D.V143VFX.impact(Fd.scene, 'crack', p.x + Math.sin(p.facing) * Math.min(g.range, 3.4), p.z + Math.cos(p.facing) * Math.min(g.range, 3.4), { color: col, r: 1.8, pal: 'impact_amber' });
     } else if(h.nativeRig&&h.kind==='melee'){
       if(_hitAny)fx.burst(_hitAny.x,1.05,_hitAny.z,{color:0xffe2a1,count:finisher?16:9,speed:2.4,up:1.5,size:.21,life:.32,tex:'star_08'});
     } else {
       /* v51: 단색 부채꼴 링 아크 제거 → 위 Sakuga 검기 플립북이 담당, 여기서는 잔광·스파크만 */
-      fx.ring(fx0, fz0, { color: col, r0: 0.35, r1: finisher ? g.range * 1.35 : g.range, life: 0.34 });
+      if (finisher && D.V143VFX) D.V143VFX.impact(Fd.scene, 'crack', fx0, fz0, { color: col, r: Math.max(1.6, (g.range || 2.6) * 0.7), pal: _v143Pal(g.cls) });
       fx.burst(fx0, 1.05, fz0, { color: col, count: finisher ? 20 : 10, speed: finisher ? 3.4 : 2.3, up: 1.6, size: finisher ? 0.34 : 0.26, life: 0.45, tex: 'star_08' });
       if (finisher) fx.burst(fx0, 0.5, fz0, { color: 0xffe08a, count: 8, speed: 2.2, up: 0.8, size: 0.3, life: 0.5, tex: 'smoke_03' });
     }
@@ -2027,7 +2024,7 @@ function starterFieldAction(Fd,h,g,skill){
       /* v69(#50299): 맨손 — 검기/마법진 없이 주먹 임팩트 링·스파크만 */
       try { const _cp = hit.contact || {}; const _hx0 = _cp.x != null ? _cp.x : p.x + Math.sin(p.facing) * Math.min(1.4, reach * 0.72), _hz0 = _cp.z != null ? _cp.z : p.z + Math.cos(p.facing) * Math.min(1.4, reach * 0.72);
         if (D.Sakuga && Fd.scene) D.Sakuga.hit(Fd.scene, _hx0, 1.18, _hz0, { crit: skill || fin, pal: 'impact_amber', size: skill ? 3.2 : fin ? 2.6 : 1.25 });
-        if (Fd.fx) { Fd.fx.ring(_hx0, _hz0, { color: 0xfff1c8, r0: 0.16, r1: skill ? 2.6 : fin ? 1.7 : 1.15, life: 0.24 }); Fd.fx.burst(_hx0, 1.2, _hz0, { color: 0xffe4a0, count: skill ? 16 : fin ? 12 : 8, speed: 2.4, up: 1.6, size: 0.21, life: 0.3, tex: 'star_08' }); }
+        if (Fd.fx) { if (D.V143VFX) D.V143VFX.sparks(Fd.scene, _hx0, 1.2, _hz0, { count: skill ? 16 : fin ? 12 : 8, color: 0xffe4a0, dirX: Math.sin(p.facing), dirZ: Math.cos(p.facing), up: 2.0 }); Fd.fx.burst(_hx0, 1.2, _hz0, { color: 0xffe4a0, count: skill ? 16 : fin ? 12 : 8, speed: 2.4, up: 1.6, size: 0.21, life: 0.3, tex: 'star_08' }); }
       } catch (e) {}
     } else try { if (D.Sakuga && Fd.scene) {
       const _pal = D.Sakuga.palForClass(g.cls); const _dx = Math.sin(p.facing), _dz = Math.cos(p.facing);
@@ -2051,7 +2048,7 @@ function starterFieldAction(Fd,h,g,skill){
     /* v114: 3연타 피니시 — 적 넉백 바운스 + 그라운드 슬램 + 마이크로 쉐이크 + CPL_POP 스티커 */
     if (skill || fin) { try { const _fxX = (hit.contact && hit.contact.x != null) ? hit.contact.x : p.x + Math.sin(p.facing) * 1.2, _fxZ = (hit.contact && hit.contact.z != null) ? hit.contact.z : p.z + Math.cos(p.facing) * 1.2; _heroFinisherFieldJuice(Fd, h, p, g, { x: _fxX, z: _fxZ }, skill); } catch (e) {} }
     /* v80: 강타·스킬 바닥 충격파 링(Expanding Ring Decal) + 접지 먼지 퍼프 — 타격점 바닥에 2겹 링 */
-    if (skill || fin) { try { const _rc = skill ? (g.cls === 'mage' ? 0xb08cff : g.cls === 'ranger' ? 0x7fe0c0 : g.cls === 'barbarian' ? 0xff9a7a : g.cls === 'rogue' ? 0x8ce690 : 0xbfe0ff) : 0xffe08a; if (Fd.fx) { const _rx = (hit.contact && hit.contact.x != null) ? hit.contact.x : p.x + Math.sin(p.facing) * 1.2, _rz = (hit.contact && hit.contact.z != null) ? hit.contact.z : p.z + Math.cos(p.facing) * 1.2; Fd.fx.ring(_rx, _rz, { color: _rc, r0: 0.45, r1: skill ? 3.4 : 2.2, life: skill ? 0.5 : 0.36, opacity: 0.95 }); Fd.fx.ring(_rx, _rz, { color: 0xffffff, r0: 0.25, r1: skill ? 2.4 : 1.5, life: skill ? 0.38 : 0.28, opacity: 0.7 }); Fd.fx.burst(_rx, 0.16, _rz, { color: 0xf2e7cf, count: skill ? 12 : 6, speed: 2.6, up: 1.2, size: 0.3, life: 0.45, tex: 'smoke_03' }); } } catch (e) {} }
+    if (skill || fin) { try { const _rc = skill ? (g.cls === 'mage' ? 0xb08cff : g.cls === 'ranger' ? 0x7fe0c0 : g.cls === 'barbarian' ? 0xff9a7a : g.cls === 'rogue' ? 0x8ce690 : 0xbfe0ff) : 0xffe08a; if (Fd.fx) { const _rx = (hit.contact && hit.contact.x != null) ? hit.contact.x : p.x + Math.sin(p.facing) * 1.2, _rz = (hit.contact && hit.contact.z != null) ? hit.contact.z : p.z + Math.cos(p.facing) * 1.2; if (D.V143VFX) { const _vpal = _v143Pal(g.cls); if (skill && (g.cls === 'mage' || g.cls === 'witch' || g.cls === 'druid')) D.V143VFX.impact(Fd.scene, 'fire', _rx, _rz, { color: _rc, h: 3.8, r: 1.2, pal: _vpal }); else if (skill && (g.cls === 'paladin' || g.cls === 'cleric')) { D.V143VFX.impact(Fd.scene, 'lightpillar', p.x, p.z, { color: 0xfff2c0 }); D.V143VFX.impact(Fd.scene, 'crack', _rx, _rz, { color: _rc, r: 2.3, pal: _vpal }); } else D.V143VFX.impact(Fd.scene, 'crack', _rx, _rz, { color: _rc, r: skill ? 2.4 : 1.8, pal: _vpal }); D.V143VFX.sparks(Fd.scene, _rx, 0.6, _rz, { count: skill ? 14 : 10, color: _rc, up: 2.8 }); } Fd.fx.burst(_rx, 0.16, _rz, { color: 0xf2e7cf, count: skill ? 12 : 6, speed: 2.6, up: 1.2, size: 0.3, life: 0.45, tex: 'smoke_03' }); } } catch (e) {} }
     Fd.kick=Math.max(Fd.kick||0,skill?.40:fin?.30:.16);Fd.kickX=Math.sin(p.facing)*.14;Fd.kickZ=Math.cos(p.facing)*.14;
     try{const _ga=window.GameAudio;if(_ga&&_ga.hit)_ga.hit(!!(skill||fin),skill?2:(fin?2:0),'flesh',chain,_audioWeapon(h));}catch(e){}_hapticsPlay(skill||fin?'crit':'hit');
     return hit.contact;
@@ -2062,7 +2059,7 @@ function starterFieldAction(Fd,h,g,skill){
     if(g.cls==='knight'||unarmed){
       /* v69(#50299): 맨손이면 궁수·마법사도 근접 주먹 섹터 타격 */
       const a=h.group.rotation.y,dx=Math.sin(a),dz=Math.cos(a);
-      if(skill&&g.cls==='knight'){Fd.dodgeT=.20;Fd.dodgeVX=dx*8;Fd.dodgeVZ=dz*8;Fd.fx?.ring(p.x+dx*1.5,p.z+dz*1.5,{color:0xffdf9a,r0:.35,r1:2.5,life:.35});}
+      if(skill&&g.cls==='knight'){Fd.dodgeT=.20;Fd.dodgeVX=dx*8;Fd.dodgeVZ=dz*8;if(D.V143VFX&&Fd.scene)D.V143VFX.impact(Fd.scene,'crack',p.x+dx*1.5,p.z+dz*1.5,{color:0xffdf9a,r:2.0,pal:'impact_amber'});}
       impact({kind:'sector',x:p.x,z:p.z,angle:a,range: unarmed ? (skill?3.4:reach) : (skill?4.0:reach), arc: (skill&&unarmed&&g.cls!=='knight') ? 1.3 : skill?1.05:1.0});
     }
   };
@@ -2122,16 +2119,16 @@ W.heroFieldSkill = function(){
   const fwdx = Math.sin(p.facing), fwdz = Math.cos(p.facing);
   if (g.cls === 'knight') {
     p.vx += fwdx * 9.5; p.vz += fwdz * 9.5; Fd.dodgeT = 0.24; Fd.dodgeVX = fwdx * 9.5; Fd.dodgeVZ = fwdz * 9.5;
-    if (fx) { fx.ring(p.x + fwdx * 2.0, p.z + fwdz * 2.0, { color: 0xbfe0ff, r0: 0.4, r1: 4.6, life: 0.5 }); fx.burst(p.x + fwdx * 2.0, 1.0, p.z + fwdz * 2.0, { color: 0xdfeeff, count: 26, speed: 3.6, up: 2.4, size: 0.34, life: 0.6, tex: 'star_08' }); }
+    if (fx) { if (D.V143VFX) { D.V143VFX.impact(Fd.scene, 'crack', p.x + fwdx * 2.0, p.z + fwdz * 2.0, { color: 0xbfe0ff, r: 2.6, pal: 'azure_steel' }); D.V143VFX.impact(Fd.scene, 'lightpillar', p.x, p.z, { color: 0xdfeeff, h: 5.0 }); } fx.burst(p.x + fwdx * 2.0, 1.0, p.z + fwdz * 2.0, { color: 0xdfeeff, count: 26, speed: 3.6, up: 2.4, size: 0.34, life: 0.6, tex: 'star_08' }); }
   } else if (g.cls === 'barbarian') {
-    for (let k = 0; k < 2; k++) if (fx) { fx.ring(p.x, p.z, { color: k ? 0xffd45e : col, r0: 0.5, r1: 4.6 - k * 1.2, life: 0.5 }); fx.burst(p.x, 1.0, p.z, { color: k ? 0xffd45e : col, count: 22, speed: 4.2, up: 2.0, size: 0.36, life: 0.6, tex: 'star_01' }); }
+    for (let k = 0; k < 2; k++) if (fx) { if (k === 0 && D.V143VFX) { D.V143VFX.impact(Fd.scene, 'fire', p.x, p.z, { color: col, h: 4.6, r: 1.5, pal: 'crimson_fury' }); D.V143VFX.impact(Fd.scene, 'crack', p.x, p.z, { color: 0xffd45e, r: 3.0, pal: 'crimson_fury' }); } fx.burst(p.x, 1.0, p.z, { color: k ? 0xffd45e : col, count: 22, speed: 4.2, up: 2.0, size: 0.36, life: 0.6, tex: 'star_01' }); }
   } else if (g.cls === 'mage') {
-    for (let k = 0; k < 3; k++) { const d = 2.2 + k * 2.0; if (fx) { fx.burst(p.x + fwdx * d, 1.2, p.z + fwdz * d, { color: col, count: 18, speed: 3.0, up: 2.8, size: 0.36, life: 0.65, tex: 'star_06' }); fx.ring(p.x + fwdx * d, p.z + fwdz * d, { color: 0xd0b8ff, r0: 0.4, r1: 2.8, life: 0.45 }); } }
+    for (let k = 0; k < 3; k++) { const d = 2.2 + k * 2.0; if (fx) { fx.burst(p.x + fwdx * d, 1.2, p.z + fwdz * d, { color: col, count: 18, speed: 3.0, up: 2.8, size: 0.36, life: 0.65, tex: 'star_06' }); if (D.V143VFX) D.V143VFX.impact(Fd.scene, 'meteor', p.x + fwdx * d, p.z + fwdz * d, { color: 0xb08cff, r: 1.7, pal: 'void_violet' }); } }
   } else if (g.cls === 'rogue') {
-    const dash = 3.4; if (fx) { fx.burst(p.x, 0.9, p.z, { color: 0x8ce690, count: 14, speed: 2.6, up: 1.8, size: 0.3, life: 0.5, tex: 'smoke_03' }); fx.ring(p.x + fwdx * dash, p.z + fwdz * dash, { color: 0x8ce690, r0: 0.3, r1: 3.2, life: 0.45 }); fx.burst(p.x + fwdx * dash, 1.0, p.z + fwdz * dash, { color: 0xd8ffd8, count: 22, speed: 3.6, up: 2.2, size: 0.32, life: 0.55, tex: 'star_08' }); }
+    const dash = 3.4; if (fx) { fx.burst(p.x, 0.9, p.z, { color: 0x8ce690, count: 14, speed: 2.6, up: 1.8, size: 0.3, life: 0.5, tex: 'smoke_03' }); if (D.V143VFX) D.V143VFX.impact(Fd.scene, 'crack', p.x + fwdx * dash, p.z + fwdz * dash, { color: 0x8ce690, r: 2.0, pal: 'impact_amber' }); fx.burst(p.x + fwdx * dash, 1.0, p.z + fwdz * dash, { color: 0xd8ffd8, count: 22, speed: 3.6, up: 2.2, size: 0.32, life: 0.55, tex: 'star_08' }); }
     Fd.dodgeT = 0.2; Fd.dodgeVX = fwdx * 17; Fd.dodgeVZ = fwdz * 17;
   } else {
-    for (let k = 0; k < 5; k++) { const a = p.facing + (k - 2) * 0.22; if (fx) { fx.burst(p.x + Math.sin(a) * 3.2, 1.05, p.z + Math.cos(a) * 3.2, { color: 0x7fe0c0, count: 6, speed: 1.6, up: 1.2, size: 0.3, life: 0.5, tex: 'star_06' }); fx.ring(p.x + Math.sin(a) * 3.0, p.z + Math.cos(a) * 3.0, { color: 0x7fe0c0, r0: 0.2, r1: 1.3, life: 0.32 }); } }
+    for (let k = 0; k < 5; k++) { const a = p.facing + (k - 2) * 0.22; if (fx) { fx.burst(p.x + Math.sin(a) * 3.2, 1.05, p.z + Math.cos(a) * 3.2, { color: 0x7fe0c0, count: 6, speed: 1.6, up: 1.2, size: 0.3, life: 0.5, tex: 'star_06' }); if (D.V143VFX) D.V143VFX.sparks(Fd.scene, p.x + Math.sin(a) * 3.0, 1.05, p.z + Math.cos(a) * 3.0, { count: 6, color: 0x7fe0c0, dirX: Math.sin(a), dirZ: Math.cos(a), up: 1.4 }); } }
   }
   Fd.hitstop = Math.max(Fd.hitstop || 0, 0.06); Fd.kick = 0.45; Fd.heroSquash = 0.6; Fd.heroSquashDir = -1;
   Fd.flashI = 0.35;
@@ -2204,7 +2201,7 @@ W.heroFieldDodge = function(){
   Fd.hero && Fd.hero.dash && Fd.hero.dash();
   /* v52: 360° 공중제비(rotX) 회전·visible/opacity 깜빡임 제거 → 반투명 잔상 고스트 + Sakuga dash_burst */
   try { W.spawnDashGhost('field', 2); } catch (e) {}
-  if (Fd.fx) { Fd.fx.burst(p.x, 0.2, p.z, { color: 0xf2e7cf, count: 10, speed: 1.6, up: 0.9, size: 0.3, life: 0.45, tex: 'smoke_03' }); Fd.fx.ring(p.x, p.z, { color: 0xffffff, r0: 0.25, r1: 1.3, life: 0.3 }); }
+  if (Fd.fx) { Fd.fx.burst(p.x, 0.2, p.z, { color: 0xf2e7cf, count: 10, speed: 1.6, up: 0.9, size: 0.3, life: 0.45, tex: 'smoke_03' }); if (D.V143VFX) D.V143VFX.sparks(Fd.scene, p.x, 0.25, p.z, { count: 5, color: 0xffffff, up: 1.2 }); }
   try { if (D.Sakuga && Fd.scene) D.Sakuga.play(Fd.scene, 'dash_burst', { x: p.x, y: 0.42, z: p.z, pal: 'stone_dust', size: 2.6, flip: dx < -0.08 }); } catch (e) {}
   try { Sfx && Sfx.roll && Sfx.roll(); } catch (e) {}
   _hapticsPlay('dodge');
@@ -2262,7 +2259,7 @@ W.createCreatorPreview = function(canvas){
     // 받침대
     const pad = new THREE.Mesh(new THREE.CylinderGeometry(.67,.73,.12,32), new THREE.MeshStandardMaterial({color:0x6d6449,roughness:.91,metalness:.06}));
     pad.position.y = -0.06; scene.add(pad); stageMeshes.push(pad);
-    const halo = new THREE.Mesh(new THREE.RingGeometry(.61,.65,48), new THREE.MeshBasicMaterial({ color: 0xc7aa6d, transparent: true, opacity: .70, side: THREE.DoubleSide }));
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(.63, .016, 6, 48), new THREE.MeshBasicMaterial({ color: 0xc7aa6d, transparent: true, opacity: .70, side: THREE.DoubleSide }));
     halo.rotation.x = -Math.PI / 2; halo.position.y = .003; scene.add(halo); stageMeshes.push(halo);
   } catch (e) { dispose(); }
   function resize(){

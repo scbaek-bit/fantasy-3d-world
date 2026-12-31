@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v10.6 — ?v=117
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v10.6 — ?v=117
    petland-wss-mp.js — 전 기기(PC · 안드로이드 · 아이폰 Safari · 같은 Wi-Fi · 5G/LTE) 8인 실시간 멀티 중계 어댑터
    · 공개 WSS(MQTT 3.1.1 over WebSocket) 브로커로 바로 연결 — NAT/헤어피닝/TURN/호스트 폰 절전 끊김 0
    · 외부 CDN·라이브러리 0 : 브라우저 내장 WebSocket + 자체 MQTT 3.1.1 바이너리 코덱(CONNECT/SUBSCRIBE/PUBLISH/PING/DISCONNECT)
@@ -18,7 +18,7 @@
            악성 패킷 방어(JSON reviver 로 __proto__/constructor/prototype 키 제거 · 배열/과대 문자열 · 과대 MQTT 패킷·버퍼 상한 ·
            NaN/Infinity/±초과 좌표 클램프 · 미션/클래스 문자열 화이트리스트 · seen 맵 상한)
    · window.CPL_WSS_MP.status() 로 실시간 상태 노출, #mpStatus · #v103PubPill 배지 "공용 N번 · M/8명"
-   ※ index.html 한 줄 추가로 활성화 : <script src="js/petland-wss-mp.js?v=142"></script> (petland-v105.js 뒤)
+   ※ index.html 한 줄 추가로 활성화 : <script src="js/petland-wss-mp.js?v=143"></script> (petland-v105.js 뒤)
 */
 (function(){
 'use strict';
@@ -1193,7 +1193,7 @@ window.CPL_WSS_MP = {
     _inject: function(text){ onAquaInbound({ msgs: 0, link: null }, String(text)); return Object.keys(AQUA.peers).length; },
     _state: AQUA
   },
-  /* v107: 오락실 4종(서바이벌·러시·매치-3·타일 킹) 실시간 점수 피드 (cpl-v1/score/<game>) */
+  /* v107: 오락실 4종(서바이벌·러시·매치-3·타일 트리오!) 실시간 점수 피드 (cpl-v1/score/<game>) */
   score: {
     join: function(game){ return scoreJoin(game); },
     leave: function(){ scoreLeave(); return true; },

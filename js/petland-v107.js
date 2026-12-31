@@ -1,9 +1,9 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v10.7 — ?v=117
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v10.7 — ?v=117
    petland-v107.js
    ① 본게임 희귀·전설 공룡 펫 6종 도감·획득 연계 — assets/pets/dinos/*.glb (Quaternius Animated Dinosaur Pack · CC0 1.0, ?v=104 로드분 그대로 재사용 · 용량 추가 0!)
       · 도감 D.PETS / D.PET_KEYS 에 추가 (기존 petland-data.js 무접촉)
       · 신비한 펫 알 부화(D.PET_KEYS 자동 포함) · 설원 수호자(서리 골렘) 보상 · 던전 보스 보상 · 희귀 스폰(D.DUNGEON_WILDS) 연결
-   ② 오락실 4종(서바이벌 · 러시 · 매치-3 · 타일 킹) 실시간 친구 점수 피드 — cpl-v1/score/<game>
+   ② 오락실 4종(몬스터 웨이브! · 팡팡 러시! · 스위트 팡팡! · 타일 트리오!) 실시간 친구 점수 피드 — cpl-v1/score/<game>
       · 60fps 솔로 플레이는 그대로, 0.4초 폴링으로 현재 점수만 가볍게 발신하고 친구 최고 기록을 1줄 토스트로 알림
 */
 window.CPL = window.CPL || {};
@@ -85,10 +85,10 @@ if (typeof D.dungeonBossReward === 'function' && !D._v107DgPatched) {
 
 /* ================================================================ 2) 오락실 4종 실시간 점수 피드 (cpl-v1/score/<game>) */
 const SCORE_GAMES = {
-  survival: { ko: '펫 서바이벌', short: '서바이벌', unit: '처치' },
-  rush:     { ko: '펫 러시',     short: '러시',     unit: '점' },
-  match3:   { ko: '매치-3',      short: '매치-3',   unit: '점' },
-  tileking: { ko: '펫 타일 킹',  short: '타일 킹',  unit: '점' }
+  survival: { ko: '몬스터 웨이브!', short: '몬스터 웨이브!', unit: '처치' },
+  rush:     { ko: '팡팡 러시!',  short: '팡팡 러시!', unit: '점' },
+  match3:   { ko: '스위트 팡팡!', short: '스위트 팡팡!', unit: '점' },
+  tileking: { ko: '타일 트리오!', short: '타일 트리오!', unit: '점' }
 };
 const BEST_KEY = 'cpl-v107-score-best';
 let bestMap = {};

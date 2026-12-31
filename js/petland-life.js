@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.1 — 생활: 유틸리티 AI 카페 · 자유 카메라 · 상점/플리마켓 · 3D 썸네일 · 설정 */
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v9.1 — 생활: 유틸리티 AI 카페 · 자유 카메라 · 상점/플리마켓 · 3D 썸네일 · 설정 */
 window.CPL = window.CPL || {};
 (function(D){
 'use strict';
@@ -188,11 +188,11 @@ const SHOP = W.shopUI = { open: false, tab: 'all', sort: 'pop' };
 const SHOP_ART = 'assets/artpack/';
 /* v132: 상점 '장비 강화' 12클래스 = 각 클래스 전설(상위) 장비 아이콘 1:1 (D.equipIcon(id+'_w2')) */
 const SHOP_GEAR_ART = {
-  knight: 'assets/icons/chibi/128/dragon_blade.png?v=142', barbarian: 'assets/icons/chibi/128/halberd.png?v=142', mage: 'assets/icons/chibi/128/phoenix_staff.png?v=142', rogue: 'assets/icons/chibi/128/wind_dagger.png?v=142',
-  ranger: 'assets/icons/chibi/128/thunder_bow.png?v=142', paladin: 'assets/icons/chibi/128/holy_hammer.png?v=142', ninja: 'assets/icons/chibi/128/blowgun.png?v=142', witch: 'assets/icons/chibi/128/star_wand.png?v=142',
-  blackknight: 'assets/icons/chibi/128/frost_spear.png?v=142', vampire: 'assets/icons/chibi/128/dagger.png?v=142', druid: 'assets/icons/chibi/128/crystal_orb.png?v=142', cleric: 'assets/icons/chibi/128/spell_tome.png?v=142'
+  knight: 'assets/icons/chibi/128/dragon_blade.png?v=143', barbarian: 'assets/icons/chibi/128/halberd.png?v=143', mage: 'assets/icons/chibi/128/phoenix_staff.png?v=143', rogue: 'assets/icons/chibi/128/wind_dagger.png?v=143',
+  ranger: 'assets/icons/chibi/128/thunder_bow.png?v=143', paladin: 'assets/icons/chibi/128/holy_hammer.png?v=143', ninja: 'assets/icons/chibi/128/blowgun.png?v=143', witch: 'assets/icons/chibi/128/star_wand.png?v=143',
+  blackknight: 'assets/icons/chibi/128/frost_spear.png?v=143', vampire: 'assets/icons/chibi/128/dagger.png?v=143', druid: 'assets/icons/chibi/128/crystal_orb.png?v=143', cleric: 'assets/icons/chibi/128/spell_tome.png?v=143'
 };
-const SHOP_TICKET_ART = { clsChange: 'assets/icons/chibi/128/ticket_class.png?v=142', nameChange: 'assets/icons/chibi/128/ticket_name.png?v=142' };
+const SHOP_TICKET_ART = { clsChange: 'assets/icons/chibi/128/ticket_class.png?v=143', nameChange: 'assets/icons/chibi/128/ticket_name.png?v=143' };
 const SHOP_FURN_FB = {
   rug: SHOP_ART + 'extras/pillow.webp', chair: SHOP_ART + 'map-props/forest_stall.webp', table: SHOP_ART + 'extras/tea.webp', plant: SHOP_ART + 'map-props/desert_cactus.webp',
   lamp: SHOP_ART + 'map-props/swamp_lantern.webp', burger: SHOP_ART + 'extras/sandwich.webp', shelf: SHOP_ART + 'map-props/forest_stall.webp', counter: SHOP_ART + 'map-props/volcano_smith.webp',
@@ -200,9 +200,9 @@ const SHOP_FURN_FB = {
   cushion: SHOP_ART + 'extras/pillow.webp', stove: SHOP_ART + 'extras/croissant.webp', armchair: SHOP_ART + 'map-props/forest_cottage.webp', gtable: SHOP_ART + 'suika/cake.webp',
   sweet: SHOP_ART + 'suika/teacup.webp', treatstand: SHOP_ART + 'mechanics/cupcake.webp', melonpot: SHOP_ART + 'suika/watermelon_king.webp', molehill: SHOP_ART + 'map-props/swamp_hut.webp'
 };
-const SHOP_DISH_FB = { golden: 'assets/icons/chibi/128/burger_gold.png?v=142', spicy: 'assets/icons/chibi/128/spicy_grill.png?v=142', moon: 'assets/icons/chibi/128/soup_bowl.png?v=142' };
-const SHOP_FB = { furn: SHOP_ART + 'extras/pillow.webp', dish: 'assets/icons/chibi/128/spicy_grill.png?v=142', gear: 'assets/icons/chibi/128/sword.png', ticket: 'assets/icons/chibi/128/ticket_class.png?v=142' };
-function shopFb(kind, id){ return kind === 'gear' ? (D.equipIconSrc ? D.equipIconSrc(id + '_w2') : (D.equipIcon ? ('assets/icons/chibi/128/' + D.equipIcon(id + '_w2') + '.png?v=142') : (SHOP_GEAR_ART[id] || SHOP_FB.gear))) : kind === 'ticket' ? (SHOP_TICKET_ART[id] || SHOP_FB.ticket) : kind === 'furn' ? (SHOP_FURN_FB[id] || SHOP_FB.furn) : kind === 'dish' ? (SHOP_DISH_FB[id] || SHOP_FB.dish) : SHOP_FB.gear; }
+const SHOP_DISH_FB = { golden: 'assets/icons/chibi/128/burger_gold.png?v=143', spicy: 'assets/icons/chibi/128/spicy_grill.png?v=143', moon: 'assets/icons/chibi/128/soup_bowl.png?v=143' };
+const SHOP_FB = { furn: SHOP_ART + 'extras/pillow.webp', dish: 'assets/icons/chibi/128/spicy_grill.png?v=143', gear: 'assets/icons/chibi/128/sword.png', ticket: 'assets/icons/chibi/128/ticket_class.png?v=143' };
+function shopFb(kind, id){ return kind === 'gear' ? (D.equipIconSrc ? D.equipIconSrc(id + '_w2') : (D.equipIcon ? ('assets/icons/chibi/128/' + D.equipIcon(id + '_w2') + '.png?v=143') : (SHOP_GEAR_ART[id] || SHOP_FB.gear))) : kind === 'ticket' ? (SHOP_TICKET_ART[id] || SHOP_FB.ticket) : kind === 'furn' ? (SHOP_FURN_FB[id] || SHOP_FB.furn) : kind === 'dish' ? (SHOP_DISH_FB[id] || SHOP_FB.dish) : SHOP_FB.gear; }
 function thumbHtml(kind, id){
   const fb = shopFb(kind, id);
   /* 무기·변경권은 정적 아이콘 고정(런타임 bake 의존 0) — v133: 음식 3종도 치비 PNG 고정(카페·가방과 같은 화풍), 가구만 실제 3D 썸네일 우선 + 정적 3D 폴백 */
@@ -711,9 +711,9 @@ const CT3_SPD_MUL = 1.12;       // 이동 +12%
 const CT3_CD_MUL = 0.9;         // 쿨타임 -10%
 const TOP3 = W.cafeTop3 = { open: false, atkOn: false, spdOn: false, html: '' };
 const CT3_ART = {
-  atk: 'assets/icons/chibi/128/burger_gold.png?v=142',
-  spd: 'assets/icons/chibi/128/soup_bowl.png?v=142',
-  candy: 'assets/icons/chibi/128/evo_candy.png?v=142'
+  atk: 'assets/icons/chibi/128/burger_gold.png?v=143',
+  spd: 'assets/icons/chibi/128/soup_bowl.png?v=143',
+  candy: 'assets/icons/chibi/128/evo_candy.png?v=143'
 };
 /* v119: 카드 아이콘 = 실제 게임 3D 음식 썸네일(bakeThumbs 'dish:*') 우선 · 황금버거는 🍔 로 일치 */
 function ct3IconHtml(kind){

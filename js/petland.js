@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.2 — 부트 · 입력(멀티터치 오빗/핀치) · 모드 전환 · 히스토리 내비 · 메인 루프 */
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v9.2 — 부트 · 입력(멀티터치 오빗/핀치) · 모드 전환 · 히스토리 내비 · 메인 루프 */
 window.CPL = window.CPL || {};
 (function(D){
 window.CPL.D = D;
@@ -289,8 +289,8 @@ function initJoy(){
   const rest = () => {
     const w = window.innerWidth, h = window.innerHeight;
     const swap = !!(D.game.hudPrefs && D.game.hudPrefs.handSwap);
-    /* v135(#62936): 본게임 조이스틱 bottom +22px 올림 — 엄지 조작감 개선 (22 → 44) */
-    const bottomM = 44;
+    /* v135(#62936): 본게임 조이스틱 bottom +22px 올림 — 엄지 조작감 개선 (22 → 44) · v143(#43931): 하단 네비 바(+12)만큼 더 올림 */
+    const bottomM = 56;
     base.classList.remove('on');
     base.style.left = Math.round((swap ? w - 72 : 72)) + 'px'; base.style.top = Math.round(h - bottomM - 54) + 'px';
     knob.style.transform = 'translate(-50%,-50%)';
@@ -710,7 +710,7 @@ function boot(){
         app.ready = true; app.last = performance.now();
         setTimeout(() => { hideLoading(); }, 180);
         requestAnimationFrame(frame);
-        console.log('[CUBE PET LAND] v' + D.VERSION + ' ready · pets 24 · portraits ' + Object.keys(W.PORTRAITS).length + ' · thumbs ' + Object.keys(W._thumbs || {}).length);
+        console.log('[PANGPANG PET WORLD] v' + D.VERSION + ' ready · pets 24 · portraits ' + Object.keys(W.PORTRAITS).length + ' · thumbs ' + Object.keys(W._thumbs || {}).length);
       });
     }).catch(bootError);
   } catch (e) {

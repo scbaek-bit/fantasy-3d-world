@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.3 — 닉네임 시스템(기본값·중복 번호·언제든 변경) · 프로필 메뉴 · v9.3 배선 */
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v9.3 — 닉네임 시스템(기본값·중복 번호·언제든 변경) · 프로필 메뉴 · v9.3 배선 */
 window.CPL = window.CPL || {};
 (function(D){
 'use strict';
@@ -15,7 +15,7 @@ UI.applyPlayerName = function(){
   const hh = $('#heroHud'); if (hh) hh.setAttribute('data-name', nm);
   const pr = $('#petRing'); // 대표 펫 설명에는 영향 없음
   const poke = $('#pokeName'); // 말풍선 이름은 펫 이름 유지
-  document.title = '큐브 펫 랜드 — ' + nm;
+  document.title = '팡팡 펫 월드 — ' + nm;
 };
 const _origRefreshHud93 = UI.refreshHud;
 UI.refreshHud = function(){ const r = _origRefreshHud93.apply(this, arguments); try { UI.applyPlayerName(); } catch (e) {} return r; };

@@ -2,7 +2,7 @@
 (function(D){
 'use strict';
 const $=id=>document.getElementById(id);
-let state='loading', percent=0, live=false;
+let state='loading', percent=0, live=true; /* v143: 타이틀 기본 배경 = 라이브 3D 광장 (일러스트 보기는 토글) */
 function label(text){ const el=$('loadSub'); if(el && el.textContent!==text)el.textContent=text; }
 function titleHidden(hidden){
   const el=$('titleScr'); if(!el)return;

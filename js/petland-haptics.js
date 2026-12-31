@@ -1,4 +1,4 @@
-/* 📳 큐브 펫 랜드 (CUBE PET LAND) v112 — 상용 햅틱·마이크로 쥬스 엔진 (window.CPL_HAPTICS)
+/* 📳 팡팡 펫 월드 (PANGPANG PET WORLD) v112 — 상용 햅틱·마이크로 쥬스 엔진 (window.CPL_HAPTICS)
    ---------------------------------------------------------------------------------------
    · Android Chrome/WebView : navigator.vibrate(pattern) 정밀 패턴 11종
    · iOS Safari · 데스크톱 · 헤드리스 : 조용한 no-op 폴백 — 어떤 환경에서도 예외 0

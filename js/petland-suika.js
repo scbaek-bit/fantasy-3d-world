@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.5 — 오락실 신작 「큐브 펫 수박게임」 (Suika Game standard)
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v9.5 — 오락실 신작 「펫 수박게임」 (Suika Game standard)
    캔버스 2D · 고정 서브스텝 원형 물리(8회 위치 보정 + 단일 속도 임펄스) · 합체 연쇄 콤보 · 스쿼시/스트레치 · 가산 합체 버스트 VFX · 위험선 2초 룰 */
 window.CPL = window.CPL || {};
 (function(D){

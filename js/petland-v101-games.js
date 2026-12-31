@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) v10.1 — petland-v101-games.js
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v10.1 — petland-v101-games.js
    ① 『펫 버스 탈출』 (Bus Jam, id 'arrow' 슬롯 업그레이드 · v101-busjam 13종 에셋)
    ② 『펫 테트리스』 (신규 id 'tetris' · 7-bag · 고스트 · NEXT · HOLD · 모바일 버튼) */
 window.CPL = window.CPL || {};
@@ -20,7 +20,7 @@ D.NEW_GAME_DEFS.tetris = {
   pity: [10, 30, 50], pityRewards: [
     { id: 'p1', label: '진화 사탕 ×5', icon: 'candy' },
     { id: 'p2', label: '오락실 티켓 ×10', icon: 'arcadeTicket' },
-    { id: 'p3', label: '신화 큐브 펫 확정!', icon: 'crown' }
+    { id: 'p3', label: '신화 팡팡 펫 확정!', icon: 'crown' }
   ]
 };
 D.ARCADE_GAMES.tetris = D.NEW_GAME_DEFS.tetris;
@@ -29,7 +29,7 @@ if (D.ARCADE_GAME_ORDER.indexOf('tetris') < 0) { const ai = D.ARCADE_GAME_ORDER.
 
 Object.assign(D.ARCADE_GAMES.arrow, {
   ko: '펫 버스 탈출', en: 'PET BUS JAM',
-  desc: '막힌 차량을 뚫고 출발! 정류장에 도착한 버스에 같은 색 큐브 펫 승객이 폴짝폴짝 타고 빵빵— 출발!'
+  desc: '막힌 차량을 뚫고 출발! 정류장에 도착한 버스에 같은 색 팡팡 펫 승객이 폴짝폴짝 타고 빵빵— 출발!'
 });
 try {
   const V98 = D.V98;
@@ -497,7 +497,7 @@ function ttLock(G){
   const rows = []; for (let r = 0; r < TT_ROWS; r++) { let full = true; for (let cc = 0; cc < TT_COLS; cc++) if (!G.board[r][cc]) { full = false; break; } if (full) rows.push(r); }
   if (rows.length) {
     G.clearing = { rows, t: 0.24 };
-    /* v10.4: 줄 완성 쾌감 — 섬광 스트릭 + 별가루 + 미세 흔들림 + 4줄 TETRIS! 팝 배너 + 큐브 펫 점프 */
+    /* v10.4: 줄 완성 쾌감 — 섬광 스트릭 + 별가루 + 미세 흔들림 + 4줄 TETRIS! 팝 배너 + 팡팡 펫 점프 */
     G.streaks = rows.map(r => ({ r, t: 0, dur: 0.34 }));
     G.shake = Math.min(0.34, 0.12 + rows.length * 0.07);
     G.petJump = 1; G.petSay = { text: rows.length >= 4 ? '신나요!!' : rows.length >= 2 ? '대박! 신나요!' : '신나요!', t: 0 };
@@ -647,7 +647,7 @@ function ttDraw(){
     if (i > 0) { x.save(); x.globalAlpha = 0.9; ttDrawPieceMini(x, G.next[i], 375, 138 + i * 44, 11); x.restore(); }
     else ttDrawPieceMini(x, G.next[i], 375, 111, 15);
   }
-  /* v10.4: 큐브 펫 마스코트 (tile-cat 실스프라이트) — NEXT 아래 빈 공간, 줄 지울 때 통통 점프 + '신나요!' */
+  /* v10.4: 팡팡 펫 마스코트 (tile-cat 실스프라이트) — NEXT 아래 빈 공간, 줄 지울 때 통통 점프 + '신나요!' */
   {
     const jump = Math.sin(clamp(G.petJump || 0, 0, 1) * Math.PI) * 16, bob = Math.sin(t * 2.4) * 2.5;
     x.save(); x.globalAlpha = 0.28; x.fillStyle = '#050818'; x.beginPath(); x.ellipse(375, 431, 25 - jump * 0.5, 5.5, 0, 0, TAU); x.fill(); x.restore();
