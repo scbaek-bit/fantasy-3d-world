@@ -290,7 +290,7 @@ function collectState(opts) {
 
   const padViol = [];
   const padChecked = { panel: 0, card: 0, button: 0, chip: 0 };
-  const CIRC = '.v9-roundbtn,.v9-iconbtn,.v9-chipbtn,.v9-petring,.v9-minimap,.v9-act,.abtn,.v59-back,.v59-more,.v96-tkbtn,.m3-help-btn';
+  const CIRC = '.v9-roundbtn,.v9-iconbtn,.v9-chipbtn,.v9-petring,.v9-minimap,.v9-act,.abtn,.v59-back,.v59-more,.v96-tkbtn,.m3-help-btn,.v153-m3-booster'; /* v153: 스위트 팡팡! 부스터 독 — v96-tkbtn 과 같은 46px 원형 3D 아이콘 버튼(아이콘 비율 검사 전용) */
   /* v139: v101-rm-badge = 로드맵 상단 제목 블록('타일 킹' + '달빛 정원문 · N단계 도전 중', 배경·테두리 없는 텍스트) — 칩이 아니다 */
   const CHIP_EXCLUDE = /(^|\s)(v98-badge|v98-qtag|v98-chips|v96-meta-chips|v120-stages|cplftue-badge|v9-chiprow|v101-rm-badge)(\s|$)/;
   /* v141: 칩 클래스 토큰 판정 — 기존 [class*="tag"] 이 'v96-stage'·'m3-stage'·'gacha-stage' 같은 스테이지
