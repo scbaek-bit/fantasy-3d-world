@@ -1,6 +1,6 @@
 # v150 병렬 2 — 전 게임 2D/구형 잔재 전수 스캔 & True-3D 마감
 
-> 브랜치 `dev/pickle-v150-zero-2d-remnants` · 기준 `652bf37a` (`?v=158`) · 로컬 커밋만 (main 푸시 없음)
+> 브랜치 `dev/pickle-v150-zero-2d-remnants` · 기준 `652bf37a` (`?v=159`) · 로컬 커밋만 (main 푸시 없음)
 > 테스트: `node tests/v150-zero-2d-remnants.test.js` → PASS 53 · FAIL 0
 > 스캔 범위: `index.html` 이 실제로 로드하는 js 72개(+ 동적 주입 `petland-aqua-traits.js`). `js/game.js`(구 v8 코드)는 **인덱스 미참조 = 미로드**라 결론에서 제외(참고 수치만 기록).
 
@@ -76,7 +76,7 @@
 
 | 문자열 | 로드 js/html/css | 비고 |
 |---|---|---|
-| `og-pangpang.png` | **0** (`index.html`·js·css) | 파일 삭제됨 · `og-pangpang-v146.jpg?v=158` 를 `og:image`·`twitter:image` 가 사용 |
+| `og-pangpang.png` | **0** (`index.html`·js·css) | 파일 삭제됨 · `og-pangpang-v146.jpg?v=159` 를 `og:image`·`twitter:image` 가 사용 |
 | `menu-fullscreen` | 3 (`style-v109-clean.css` 규칙 + 주석 2) | `assets/ui/menu-fullscreen.png` = **현행 전체화면 아이콘**(파일 존재, CSS `::before` 가 사용) — 제거 대상 아님 |
 | `blob/ninja` | 코드 값 **0** · 주석/제외 표만 | `petland-v121-monsters.js` `MON_BANNED`/`MON_SUB` 가드(→`blob/alien`)는 의도적 유지 · `petland-dungeon.js` 주석 1건 정리 완료 · `arcade.js`(3068·4239)·`petland-data.js:73`·`petland-wild-v93.js`(32·37) 주석은 병렬 파일이라 무접촉 · `v146-aqua-rush-fix` 테스트의 값 0 게이트 PASS |
 

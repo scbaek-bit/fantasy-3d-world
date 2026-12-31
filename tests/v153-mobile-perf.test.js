@@ -47,24 +47,24 @@ console.log('\n[1] 구문 · 무접촉 파일 · SAVE_KEY 불변');
   const r = cp.spawnSync(process.execPath, ['--check', MOD_PATH], { encoding: 'utf8' });
   ok('node --check 구문 통과 (exit 0)', r.status === 0, r.stderr && r.stderr.slice(0, 200));
   const base = {
-    /* v158 통합(v157 라이브 87e23fbe + v158 병렬1 333f275 + v158 병렬2 ffbf933 + 캐시버스터 157→158) 기준 */
-    'index.html': 'd12eafee8305490d35787498efd461948b93dd22efc618bebe9cd746dc6320a9',
-    'js/petland-world.js': 'bdae6387a0dde2a669945e28c62d2213968441cc6f7726124165699b090df9d1',
-    'js/petland-arcade.js': '424bcc86ee27e025477241f21c38d1f88c2b6788a0539b4ebe6482f759600ca4',
+    /* v159 통합(v158 라이브 da0bd2dd + v159 병렬1 a9e8435 + 캐시버스터 158→159) 기준 */
+    'index.html': '80cfe1c2b8bab1d04571da2d729023ee7505b5cb4ae6538e4e11c90adeefd562',
+    'js/petland-world.js': '558055db4574857460f087fd82f618bab72ec03050d40226c7d3224cf30dd113',
+    'js/petland-arcade.js': 'c563955646714b33a5050f17886d1033ac9feb7856c773fa2faced5c94a24d5c',
     'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',
-    'js/petland-lowspec.js': '564fccf32b5972cbd6ded388f920eca7b2bcae17a3eb095313b1960b08a7f8a5'
+    'js/petland-lowspec.js': '14b592c0081d56e31c914a14606e9e87e0de89b480a40bf5b343c4a66dc970b8'
   };
   let same = true; const bad = [];
   for (const f in base) if (sha(f) !== base[f]) { same = false; bad.push(f); }
-  ok('무접촉 5파일 해시 = v158 통합 기준과 동일 (world·arcade·index·data·lowspec)', same, bad);
+  ok('무접촉 5파일 해시 = v159 통합 기준과 동일 (world·arcade·index·data·lowspec)', same, bad);
   const data = fs.readFileSync(path.join(ROOT, 'js/petland-data.js'), 'utf8');
   ok('SAVE_KEY 불변 = cube-pet-land-v24-save', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v24-save'/.test(data));
   ok('SAVE_VERSION 불변 = 24', /D\.SAVE_VERSION\s*=\s*24\s*;/.test(data));
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  ok('index.html 에 신규 모듈 script 1줄 주입(?v=158 · dungeon 뒤 · arcade 앞) — v153 통합 단계',
-    (html.match(/petland-v153-mobile-perf\.js\?v=158/g) || []).length === 1 &&
-    html.indexOf('js/petland-dungeon.js') < html.indexOf('js/petland-v153-mobile-perf.js?v=158') &&
-    html.indexOf('js/petland-v153-mobile-perf.js?v=158') < html.indexOf('js/petland-arcade.js'));
+  ok('index.html 에 신규 모듈 script 1줄 주입(?v=159 · dungeon 뒤 · arcade 앞) — v153 통합 단계',
+    (html.match(/petland-v153-mobile-perf\.js\?v=159/g) || []).length === 1 &&
+    html.indexOf('js/petland-dungeon.js') < html.indexOf('js/petland-v153-mobile-perf.js?v=159') &&
+    html.indexOf('js/petland-v153-mobile-perf.js?v=159') < html.indexOf('js/petland-arcade.js'));
 }
 
 /* ================================================================ [2] API 표면 */

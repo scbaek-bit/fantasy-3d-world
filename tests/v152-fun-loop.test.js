@@ -57,7 +57,7 @@ section('[0] 문법 · 신규 3파일 · 기존 파일 무접촉');
   ok('모듈 크기 — js ' + MOD.split('\n').length + '줄(' + MOD.length + '자) · css ' + CSS.split('\n').length + '줄(' + CSS.length + '자)', MOD.length > 20000 && CSS.length > 6000);
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE));
   ok('모듈은 SAVE_KEY/SAVE_VERSION/localStorage 를 직접 다루지 않음 (D.game.funLoop 하위 키만)', !/D\.SAVE_KEY\s*=/.test(MOD) && !/D\.SAVE_VERSION\s*=/.test(MOD) && !/localStorage/.test(MOD) && !/cube-pet-land/.test(MOD));
-  ok('통합 주입 — index.html 에 js/petland-v152-fun-loop.js?v=158 1줄 (myhome-visit 뒤 · landscape 앞)', (() => { const h = read('index.html'); const a = h.indexOf('js/petland-v152-myhome-visit.js'); const b = h.indexOf('js/petland-v152-fun-loop.js?v=158'); const c = h.indexOf('js/petland-v152-landscape.js'); return a > 0 && b > a && c > b && (h.match(/petland-v152-fun-loop\.js/g) || []).length === 1; })());
+  ok('통합 주입 — index.html 에 js/petland-v152-fun-loop.js?v=159 1줄 (myhome-visit 뒤 · landscape 앞)', (() => { const h = read('index.html'); const a = h.indexOf('js/petland-v152-myhome-visit.js'); const b = h.indexOf('js/petland-v152-fun-loop.js?v=159'); const c = h.indexOf('js/petland-v152-landscape.js'); return a > 0 && b > a && c > b && (h.match(/petland-v152-fun-loop\.js/g) || []).length === 1; })());
   ok('공개 별칭 — window.FunLoop · CPL.FunLoop · CPL.V152FunLoop', /D\.FunLoop = API;/.test(MOD) && /D\.V152FunLoop = API;/.test(MOD) && /root\.FunLoop = API;/.test(MOD));
 }
 
@@ -104,7 +104,7 @@ section('[1] API · 상수 — window.FunLoop · 콤보 마일스톤 · 확률')
   const env = pureEnv({ events: true, sfx: true });
   const FL = env.FL;
   ok('window.FunLoop === CPL.FunLoop === CPL.V152FunLoop · version 152 · name FunLoop', !!FL && FL === env.sandbox.FunLoop && env.D.FunLoop === FL && env.D.V152FunLoop === FL && FL.version === 152 && FL.name === 'FunLoop');
-  ok('STYLE_ID · CSS_HREF', FL.STYLE_ID === 'v152-fun-loop-css' && FL.CSS_HREF === 'style-v152-fun-loop.css?v=158');
+  ok('STYLE_ID · CSS_HREF', FL.STYLE_ID === 'v152-fun-loop-css' && FL.CSS_HREF === 'style-v152-fun-loop.css?v=159');
   const need = ['recordCombo', 'notify', 'claimMission', 'claimNext', 'rollSurpriseBox', 'pollWild', 'missionsFor', 'ensureState', 'missionViews', 'state', 'chipRect', 'popRect', 'cardRect', 'overlapArea', 'resolveTop', 'installCss', 'tick', 'boot', 'openCard', 'closeCard'];
   ok('필수 API ' + need.length + '종 전부 함수', need.every((k) => typeof FL[k] === 'function'), need.filter((k) => typeof FL[k] !== 'function'));
   const M = FL.COMBO_MILESTONES;
@@ -565,7 +565,7 @@ section('[7] CSS — 불투명 웜크림/딥틸/골드 1톤 · 평면 라인원 
   const bfDecl = [...CSS.matchAll(/backdrop-filter\s*:\s*([^;!]+)/g)].map((m) => m[1].trim());
   ok('backdrop-filter — blur/filter 금지(선언 ' + bfDecl.length + '개 전부 none)', bfDecl.length >= 6 && bfDecl.every((v) => v === 'none'), bfDecl);
   ok('평면 라인원 0 — border-radius: 50% 없음 · 인라인 SVG 0 · canvas 0 · <circle 0', !/border-radius\s*:\s*50%/.test(CSS) && !/<svg/i.test(MOD) && !/<canvas/i.test(MOD) && !/<circle/i.test(MOD));
-  ok('치비 PNG 아이콘만 사용 — img 경로 assets/icons/chibi/128/*.png?v=158 & 실제 파일 존재', (() => {
+  ok('치비 PNG 아이콘만 사용 — img 경로 assets/icons/chibi/128/*.png?v=159 & 실제 파일 존재', (() => {
     const ids = ['target_aim', 'chest_treasure', 'check_ok', 'flame_hot', 'sparkle_pop', 'star_gold', 'arcade_machine', 'sword', 'furniture_gift', 'cafe_cup', 'heart_hp', 'paw', 'crown_rank'];
     return ids.every((id) => fs.existsSync(P('assets/icons/chibi/128/' + id + '.png'))) && /assets\/icons\/chibi\/128\//.test(MOD) && /_chibi\(/.test(MOD) && /'target_aim'/.test(MOD);
   })());
@@ -720,7 +720,7 @@ section('[9] DOM(jsdom) — CSS 자동 주입 · 미니 칩/카드/팝 · 수령
   FL.stop();  /* 테스트에서는 수동 tick */
   ok('부팅 — stats.booted ≥ 1 · window.FunLoop 노출', FL.stats.booted >= 1 && win.FunLoop === FL);
   const links = doc.querySelectorAll('link[data-v152-fl]');
-  ok('CSS 자동 주입 1회 — <link id="v152-fun-loop-css" href="style-v152-fun-loop.css?v=158"> · 재부팅 중복 0', links.length === 1 && links[0].id === 'v152-fun-loop-css' && /style-v152-fun-loop\.css\?v=158$/.test(links[0].href) && links[0].rel === 'stylesheet' && (FL.boot(), doc.querySelectorAll('link[data-v152-fl]').length === 1));
+  ok('CSS 자동 주입 1회 — <link id="v152-fun-loop-css" href="style-v152-fun-loop.css?v=159"> · 재부팅 중복 0', links.length === 1 && links[0].id === 'v152-fun-loop-css' && /style-v152-fun-loop\.css\?v=159$/.test(links[0].href) && links[0].rel === 'stylesheet' && (FL.boot(), doc.querySelectorAll('link[data-v152-fl]').length === 1));
   FL.stop();
   const hud = doc.getElementById('hud');
   const chip = doc.getElementById('flMini'), popEl = doc.getElementById('flPop'), cardEl = doc.getElementById('flCard');

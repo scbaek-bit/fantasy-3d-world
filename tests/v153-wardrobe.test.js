@@ -126,10 +126,10 @@ console.log('\n[0] 문법·파일·보존');
   ok('SAVE_KEY 불변 — cube-pet-land-v24-save', new RegExp("D\\.SAVE_KEY = '" + SAVE_KEY + "';").test(DATA) && !/cube-pet-land-v/.test(MOD));
   ok('SAVE_VERSION 불변 — 24', new RegExp('D\\.SAVE_VERSION = ' + SAVE_VERSION + ';').test(DATA) && !/SAVE_VERSION\s*=/.test(MOD));
   ok('모듈은 localStorage 직접 접근 0 — 저장은 전부 D.save() 경유', !/localStorage/.test(MOD));
-  ok('index.html 주입 — v153-wardrobe.js?v=158 1줄 (kaykit-worlds 뒤 · vs-classic 앞) — v153 통합 단계',
-    (HTML.match(/petland-v153-wardrobe\.js\?v=158/g) || []).length === 1 &&
-    HTML.indexOf('js/petland-v153-kaykit-worlds.js') < HTML.indexOf('js/petland-v153-wardrobe.js?v=158') &&
-    HTML.indexOf('js/petland-v153-wardrobe.js?v=158') < HTML.indexOf('js/petland-v153-vs-classic.js'));
+  ok('index.html 주입 — v153-wardrobe.js?v=159 1줄 (kaykit-worlds 뒤 · vs-classic 앞) — v153 통합 단계',
+    (HTML.match(/petland-v153-wardrobe\.js\?v=159/g) || []).length === 1 &&
+    HTML.indexOf('js/petland-v153-kaykit-worlds.js') < HTML.indexOf('js/petland-v153-wardrobe.js?v=159') &&
+    HTML.indexOf('js/petland-v153-wardrobe.js?v=159') < HTML.indexOf('js/petland-v153-vs-classic.js'));
   ok('모듈 — 백그라운드 setInterval 0(상시 타이머 없음)', !/setInterval/.test(MOD));
   ok('모듈 — console.log/alert 0', !/console\.(log|warn|error)|alert\(/.test(MOD_CODE));
   ok('세이브는 D.game.wardrobe 하위 키 — SUBKEY wardrobe · 직접 대입 없이 g[SUBKEY] 경유', /SUBKEY = 'wardrobe'/.test(MOD) && !/D\.game\.wardrobe\s*=/.test(MOD_CODE) && /g\[SUBKEY\]/.test(MOD_CODE));
@@ -225,7 +225,7 @@ console.log('\n[2] 레지스트리·API — TABS 3종 · 정적 27종(12/9/6) ·
   const W = bootWardrobe();
   const { win, doc, D, API } = W;
   ok('window.Wardrobe 공개 — 별칭 CPL.Wardrobe · CPL.V153Wardrobe 동일', !!API && win.CPL.Wardrobe === API && win.CPL.V153Wardrobe === API);
-  ok('version 153 · name Wardrobe · STYLE_ID · CSS_HREF(?v=158)', API.version === 153 && API.name === 'Wardrobe' && API.STYLE_ID === 'v153-wardrobe-css' && API.CSS_HREF === 'style-v153-wardrobe.css?v=158');
+  ok('version 153 · name Wardrobe · STYLE_ID · CSS_HREF(?v=159)', API.version === 153 && API.name === 'Wardrobe' && API.STYLE_ID === 'v153-wardrobe-css' && API.CSS_HREF === 'style-v153-wardrobe.css?v=159');
   ok('SLOTS 3종 — weapon · shield · accessory', JSON.stringify(API.SLOTS) === JSON.stringify(['weapon', 'shield', 'accessory']) && API.SLOT_KO.weapon === '무기' && API.SLOT_KO.shield === '방패' && API.SLOT_KO.accessory === '액세서리');
   ok('tabIds() 3탭 — 무기 · 방패 · 액세서리', JSON.stringify(API.tabIds()) === JSON.stringify(['weapon', 'shield', 'accessory']) && API.TABS.every(t => t.label && t.emoji));
 
@@ -262,7 +262,7 @@ console.log('\n[2] 레지스트리·API — TABS 3종 · 정적 27종(12/9/6) ·
 
   /* CSS 주입 1회 · DOM 골격 */
   const links = doc.querySelectorAll('link#v153-wardrobe-css');
-  ok('CSS 자동 주입 1회 — link#v153-wardrobe-css · href style-v153-wardrobe.css?v=158', links.length === 1 && links[0].getAttribute('href') === 'style-v153-wardrobe.css?v=158');
+  ok('CSS 자동 주입 1회 — link#v153-wardrobe-css · href style-v153-wardrobe.css?v=159', links.length === 1 && links[0].getAttribute('href') === 'style-v153-wardrobe.css?v=159');
   API.installCss(doc);
   ok('installCss 재호출 — 중복 주입 0', doc.querySelectorAll('link#v153-wardrobe-css').length === 1);
   const modal = doc.getElementById('v153WardrobeModal');

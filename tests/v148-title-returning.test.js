@@ -56,12 +56,12 @@ function decodeRGB(p) {
 
 console.log('\n=== [A] 불변 · 로드 순서 ===');
 ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', CORE.includes("D.SAVE_KEY = 'cube-pet-land-v37-save'") && CORE.includes('D.SAVE_VERSION = 37'));
-ok('style-v148-title-returning.css 존재 · index.html 마지막 CSS (v146-opening 뒤 · </head> 앞) · 링크 1회', exists('style-v148-title-returning.css') && HTML.indexOf('style-v148-title-returning.css?v=158') > HTML.indexOf('style-v146-opening.css?v=158') && HTML.indexOf('style-v148-title-returning.css?v=158') < HTML.indexOf('</head>') && (HTML.match(/style-v148-title-returning\.css/g) || []).length === 1);
+ok('style-v148-title-returning.css 존재 · index.html 마지막 CSS (v146-opening 뒤 · </head> 앞) · 링크 1회', exists('style-v148-title-returning.css') && HTML.indexOf('style-v148-title-returning.css?v=159') > HTML.indexOf('style-v146-opening.css?v=159') && HTML.indexOf('style-v148-title-returning.css?v=159') < HTML.indexOf('</head>') && (HTML.match(/style-v148-title-returning\.css/g) || []).length === 1);
 ok('CSS 중괄호 균형', (CSS.match(/\{/g) || []).length === (CSS.match(/\}/g) || []).length, [(CSS.match(/\{/g) || []).length, (CSS.match(/\}/g) || []).length]);
 
 console.log('\n=== [B] 스플래시 녹색 바탕 (#65720) ===');
 ok('index.html <meta name="theme-color" content="#5A9E43">', /<meta name="theme-color" content="#5A9E43">/.test(HTML));
-ok('index.html head 인라인 초기 배경 (#5A9E43) — 첫 스타일시트보다 먼저', /<style id="v148SplashBg">html,html body\{background:#5A9E43 !important\}<\/style>/.test(HTML) && HTML.indexOf('v148SplashBg') < HTML.indexOf('style.css?v=158'));
+ok('index.html head 인라인 초기 배경 (#5A9E43) — 첫 스타일시트보다 먼저', /<style id="v148SplashBg">html,html body\{background:#5A9E43 !important\}<\/style>/.test(HTML) && HTML.indexOf('v148SplashBg') < HTML.indexOf('style.css?v=159'));
 ok('manifest.json background_color · theme_color = #5A9E43', MAN.background_color === '#5A9E43' && MAN.theme_color === '#5A9E43', [MAN.background_color, MAN.theme_color]);
 ok('CSS: #loading.gds-loading 배경 #5A9E43 !important · color-scheme light only 유지', /html body #loading\.gds-loading \{\s*background: #5A9E43 !important;\s*color-scheme: light only !important;\s*\}/.test(CSS));
 ok('CSS: .gds-loading-art 이미지 로드 전 바탕 #5A9E43 + webp cover', /html body #loading \.gds-loading-art \{\s*background: #5A9E43 url\("assets\/ui\/loading-bg-v145\.webp"\) center center \/ cover no-repeat !important;\s*\}/.test(CSS));
