@@ -238,7 +238,7 @@ V98.biomeAt = function(stage, gid){
 
 /* 주사위 파크 아이콘 — 사탕(🍬) 대신 3D풍 주사위 (금지: 단색 선 아이콘) */
 V98.DICE_SVG = '<svg class="v117-die" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="v117DieG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF7"/><stop offset="1" stop-color="#EFE0C4"/></linearGradient></defs><rect x="3.6" y="3.6" width="24.8" height="24.8" rx="7.4" fill="url(#v117DieG)" stroke="#1E5B52" stroke-width="2.8"/><path d="M8.4 8.6 Q16 5.8 23.6 8.6" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity=".9"/><circle cx="10.6" cy="10.6" r="2.25" fill="#1E5B52"/><circle cx="21.4" cy="10.6" r="2.25" fill="#1E5B52"/><circle cx="16" cy="16" r="2.25" fill="#1E5B52"/><circle cx="10.6" cy="21.4" r="2.25" fill="#1E5B52"/><circle cx="21.4" cy="21.4" r="2.25" fill="#1E5B52"/></svg>';
-V98.MAP_ICO = '<img class="v117-mapico" src="assets/ui/menu-map.png?v=155" alt="" draggable="false">';
+V98.MAP_ICO = '<img class="v117-mapico" src="assets/ui/menu-map.png?v=156" alt="" draggable="false">';
 
 /* ================================================================ v117 허브 CSS — 기본 접힘 · 1행 상단 · 1쌍 버튼
    (style-v98-hub.css / v101-ds / v109-clean / v112·v114 폴리시를 덮지 않고, 런타임 <style> 로 마지막에 덧댄다) */
@@ -368,7 +368,7 @@ V98.rowHtml = function(gid, a, g){
   const routeSub = def.ko + ' · ' + clearedN + '/30 클리어';
   const routeStory = (V98.STORY && V98.STORY[gid]) || (custom && custom.humor ? custom.humor : (location ? location.humor : def.desc));
   const routeIcon = TH.icon || (custom && custom.icon ? custom.icon : 'assets/artpack/map-props/forest_shrine.webp');
-  const props4 = (TH.props || []).map(src => '<img src="' + src + '?v=155" alt="" draggable="false" loading="lazy">').join('');
+  const props4 = (TH.props || []).map(src => '<img src="' + src + '?v=156" alt="" draggable="false" loading="lazy">').join('');
   /* v46(#47333): 서바이벌 맵 3종 글라스 칩 (속삭임 숲 · 황금 사막 · 달빛 유적) */
   const curMap = (D.game.survivalMap && W.SV_THEMES && W.SV_THEMES[D.game.survivalMap]) ? D.game.survivalMap : 'forest';
   const mapChips = (W.SV_THEME_ORDER || ['forest', 'desert', 'ruins']).map(k => { const th = (W.SV_THEMES && W.SV_THEMES[k]) || { ko: k, col: '#7FF3BF', sub: '' }; return '<button type="button" class="arc-sv-map' + (k === curMap ? ' on' : '') + '" data-sv-map="' + k + '" style="--mc:' + th.col + '" title="' + esc(th.sub || th.ko) + '">' + esc(th.ko) + '</button>'; }).join('');
@@ -393,7 +393,7 @@ V98.rowHtml = function(gid, a, g){
   return '<section class="arc-card v98-row g-' + gid + '" data-game="' + gid + '" data-chapter="' + (chInfo.ch + 1) + '" style="--v120-acc:' + acc + '">' +
     '<div class="v98-main" data-v120-select="' + gid + '">' +
       '<div class="v98-thumb" role="img" aria-label="' + esc(def.ko) + ' 실제 플레이 미리보기">' +
-        '<img src="' + thumb + '?v=155" alt="' + esc(def.ko) + ' 실제 플레이 미리보기" width="136" height="136" loading="lazy" decoding="async">' +
+        '<img src="' + thumb + '?v=156" alt="' + esc(def.ko) + ' 실제 플레이 미리보기" width="136" height="136" loading="lazy" decoding="async">' +
         '<span class="v98-thumb-stars">★ ' + stars + '</span>' +
       '</div>' +
       '<button type="button" class="v98-info v117-toggle" aria-expanded="false" aria-label="' + esc(def.ko) + ' 단계 펼치기">' +
@@ -421,7 +421,7 @@ V98.rowHtml = function(gid, a, g){
         '</div>' +
       '</div>' +
       '<div class="v120-more">' +
-        '<div class="v117-theme"><div class="v117-theme-tx"><b>' + esc(routeTitle) + '</b><small>' + esc(routeSub) + '</small>' + (routeStory ? '<p>' + esc(routeStory) + '</p>' : '') + '</div><img class="v117-theme-ico" src="' + routeIcon + '?v=155" width="52" height="52" alt="" draggable="false"></div>' +
+        '<div class="v117-theme"><div class="v117-theme-tx"><b>' + esc(routeTitle) + '</b><small>' + esc(routeSub) + '</small>' + (routeStory ? '<p>' + esc(routeStory) + '</p>' : '') + '</div><img class="v117-theme-ico" src="' + routeIcon + '?v=156" width="52" height="52" alt="" draggable="false"></div>' +
         (props4 ? '<div class="v117-props" aria-hidden="true">' + props4 + '</div>' : '') +
         '<p class="v98-desc">' + esc((V98.DESC && V98.DESC[gid]) || def.desc) + '</p>' +
         (extras ? '<div class="ac-meta">' + extras + '</div>' : '') +
@@ -451,7 +451,7 @@ function renderListHub(body){
   body.innerHTML =
     '<div class="v98-toprow v114-hub-links">' +
       '<button type="button" class="v114-hub-link v98-top-btn v98-park" id="v114ParkBtn" aria-label="주사위 파크 열기">' + V98.DICE_SVG + '<span>주사위 파크</span></button>' +
-      '<button type="button" class="v114-hub-link v98-top-btn v98-rank" id="v114RankBtn" aria-label="통합 랭킹 열기"><img src="assets/icons/chibi/128/crown_rank.png?v=155" alt="" draggable="false"><span>랭킹</span></button>' +
+      '<button type="button" class="v114-hub-link v98-top-btn v98-rank" id="v114RankBtn" aria-label="통합 랭킹 열기"><img src="assets/icons/chibi/128/crown_rank.png?v=156" alt="" draggable="false"><span>랭킹</span></button>' +
     '</div>' +
     '<div class="v98-list">' + order.map(gid => V98.rowHtml(gid, a, g)).join('') + '</div>';
   V98._v120Open = null;

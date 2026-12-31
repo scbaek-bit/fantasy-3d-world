@@ -249,7 +249,7 @@ const RULES = []; const KEYFRAMES = []; const STEPS = []; const MEDIAS = [];
   ok('API 함수 전부 공개', ['installCss', 'boot', 'shutdown', 'tick', 'decorateAqua', 'decorateCafe', 'leaveAqua', 'leaveCafe', 'leaveGame', 'isAquaActive', 'isCafeActive', 'ensureAquaLuckTrack', 'syncLuckBar', 'parseLuckPct'].every(k => typeof M[k] === 'function'));
   ok('토큰 — AQUA #072C40/#28C5D6 · CAFE #5B3B22/#FFF8EC · CROWN crown_rank.png', M.AQUA_TOKENS.ocean === '#072C40' && M.AQUA_TOKENS.aqua === '#28C5D6' && M.CAFE_TOKENS.wood === '#5B3B22' && M.CAFE_TOKENS.cream === '#FFF8EC' && /crown_rank\.png/.test(M.CROWN_SRC));
   const l1 = M.installCss(doc);
-  ok('installCss — <link id=v153-aqua-cafe-skins-css> 1회 주입 · href 일치', !!l1 && l1.id === 'v153-aqua-cafe-skins-css' && /style-v153-aqua-cafe-skins\.css\?v=155/.test(l1.getAttribute('href')) && doc.querySelectorAll('link[href*="style-v153-aqua-cafe-skins.css"]').length === 1);
+  ok('installCss — <link id=v153-aqua-cafe-skins-css> 1회 주입 · href 일치', !!l1 && l1.id === 'v153-aqua-cafe-skins-css' && /style-v153-aqua-cafe-skins\.css\?v=156/.test(l1.getAttribute('href')) && doc.querySelectorAll('link[href*="style-v153-aqua-cafe-skins.css"]').length === 1);
   const l2 = M.installCss(doc);
   ok('installCss 중복 주입 0', l1 === l2 && doc.querySelectorAll('link[href*="style-v153-aqua-cafe-skins.css"]').length === 1);
 
