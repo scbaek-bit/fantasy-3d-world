@@ -11,6 +11,10 @@
      [7] CSS — 불투명 웜크림/딥틸/골드 1톤 · 반투명 0 · backdrop-filter 0 · 평면 라인원(border-radius:50%) 0 · 인라인 SVG 0 · 치비 PNG 존재 · 칩 스펙(5/10 · line-height 1.25) · 모달 숨김 규칙
      [8] 기하 0px² — 세로 5뷰포트(우측 칩 ↔ 상단 HUD ≤208 · 좌측 펼침 카드 · 액션/던전 배지) · 가로 4뷰포트(좌측 앵커) · 팝 ↔ 칩 8px 이격 · 카드 화면 안
      [9] DOM(jsdom) — CSS 자동 주입 1회 · #hud 안 #flMini/#flPop/#flCard · "미션 0/3" → 카드 열림/닫힘 · 완료 시 받기! 황금 칩 → 탭 수령+팝+upgrade · 모달 중 팝 큐 · placeUI 실측/가로 전환/숨김
+     [10] v158 출석 7일 — API·상수·1~7일차 보상·7일차 특별 보상·치비 아이콘·기본 상태
+     [11] v158 출석 수령 — 1일 1회·중복 차단(already)·시계 역행(clock)·날짜 전환(연속 유지/건너뛰기 리셋/7일 완주 새 사이클)·SfxJuice uiClick+upgrade 0예외
+     [12] v158 출석 저장 복원 — _preLoad 보호(기존 세이브 무손상)·D.load 복원·구 세이브 호환·손상 값 정리
+     [13] v158 출석 DOM(jsdom) — '오늘의 미션 | 출석 7일' 2탭 토글·보드 7셀·오늘 셀/버튼 수령·7일차 특별 보상·날짜 전환 + CSS 검증
 */
 'use strict';
 const fs = require('fs');
@@ -832,6 +836,306 @@ section('[9] DOM(jsdom) — CSS 자동 주입 · 미니 칩/카드/팝 · 수령
   ok('세로 복귀(390×844) — left 클래스 제거 · top 216 · visible', !chip.classList.contains('v152-fl-left') && pl.top === 216 && pl.visible === true && !chip.classList.contains('v152-fl-off'), pl);
   ok('errors — DOM 테스트 중 예외 카운트 0', FL.stats.errors === 0, FL.stats.errors);
   dom.window.close();
+}
+
+/* ================================================================ [10] v158 출석 7일 — API · 상수 */
+section('[10] v158 출석 7일 — API·상수·1~7일차 보상·7일차 특별 보상·기본 상태');
+{
+  const env = pureEnv({ events: true, sfx: true, now: D1103 });
+  const FL = env.FL, g = env.game;
+  ok('출석 상수 — ATTENDANCE_CYCLE 7 · ATTENDANCE_DAYS 7일차', FL.ATTENDANCE_CYCLE === 7 && Array.isArray(FL.ATTENDANCE_DAYS) && FL.ATTENDANCE_DAYS.length === 7 && FL.ATTENDANCE_DAYS.every((d, i) => d.day === i + 1));
+  const days = FL.ATTENDANCE_DAYS;
+  ok('1~7일차 보상 — 매일 코인 · 간식/진화 사탕(treats) 모두 등장 · 라벨/팝/아이콘/표기 완비', days.every((d) => d.coins > 0 && d.label && d.pop && d.icon && d.main && d.sub) && days.some((d) => d.snacks > 0) && days.some((d) => d.treats > 0));
+  ok('7일차 특별 보상 — grand · 코인 150 · 간식 3 · 진화 사탕 3 · 황금 진화 사탕 1 · gold_candy · 전용 팝', days[6].grand === true && days[6].coins === 150 && days[6].snacks === 3 && days[6].treats === 3 && days[6].evoGold === 1 && days[6].icon === 'gold_candy' && /특별/.test(days[6].pop) && /황금 진화 사탕 \+1/.test(days[6].label));
+  ok('일차별 라벨 — 1일차 "코인 +30 · 간식 +1" · 3일차 진화 사탕 +1 · 5일차 진화 사탕 +2 · 7일차 황금 진화 사탕 +1', days[0].label === '코인 +30 · 간식 +1' && /진화 사탕 \+1/.test(days[2].label) && /진화 사탕 \+2/.test(days[4].label) && /황금 진화 사탕 \+1/.test(days[6].label));
+  ok('출석 치비 PNG 아이콘 실존 — coin · evo_candy · gold_candy · timer_watch · check_ok + 일차별 아이콘 7종', ['coin', 'evo_candy', 'gold_candy', 'timer_watch', 'check_ok'].every((id) => fs.existsSync(P('assets/icons/chibi/128/' + id + '.png'))) && days.every((d) => fs.existsSync(P('assets/icons/chibi/128/' + d.icon + '.png'))) && /'gold_candy'/.test(MOD) && /iconImg\('timer_watch'\)/.test(MOD) && /iconImg\('check_ok'\)/.test(MOD) && !/_chibi\('timer_watch'\)/.test(MOD));
+  const d0 = FL.defaultAttendance();
+  ok('defaultAttendance() — { v:1, streak:0, lastClaimDate:"", totalClaims:0, cycles:0, bestStreak:0 }', d0.v === 1 && d0.streak === 0 && d0.lastClaimDate === '' && d0.totalClaims === 0 && d0.cycles === 0 && d0.bestStreak === 0);
+  ok('defaultFunLoop() — attendance 기본값 포함', !!FL.defaultFunLoop().attendance && FL.defaultFunLoop().attendance.streak === 0);
+  ok('필수 출석 API — ensureAttendance · attendanceState · attendanceViews · claimAttendance · setTab', ['ensureAttendance', 'attendanceState', 'attendanceViews', 'claimAttendance', 'setTab', 'defaultAttendance'].every((k) => typeof FL[k] === 'function') && FL.attendanceViews === FL.attendanceState);
+  const st = FL.attendanceState();
+  ok('ensureState — D.game.funLoop.attendance 생성 · date 2026-11-03 · streak 0 · canClaim · todayDay 1', !!g.funLoop.attendance && st.date === '2026-11-03' && st.streak === 0 && st.canClaim === true && st.claimedToday === false && st.todayDay === 1 && st.days.length === 7 && g.funLoop.attendance.lastClaimDate === '');
+  ok('보드 초기 상태 — 1일차 today · 2~7일차 locked · done 0', st.days[0].state === 'today' && st.days.slice(1).every((d) => d.state === 'locked') && st.days.every((d) => d.label && d.main && d.sub));
+  ok('state().attendance 요약 — streak 0 · claimable true · totalClaims 0 · cycles 0 · days 7', (() => { const s = FL.state().attendance; return !!s && s.streak === 0 && s.claimable === true && s.totalClaims === 0 && s.cycles === 0 && s.days === 7 && s.claimedToday === false; })());
+  ok('D.game 최상위 키 — funLoop 하나만 유지(attendance 는 funLoop 하위)', Object.keys(g).filter((k) => /attend|funLoop/i.test(k)).sort().join(',') === 'funLoop');
+}
+
+/* ================================================================ [11] v158 출석 수령 — 1일 1회·중복 차단·날짜 전환 */
+section('[11] v158 출석 수령 — 1일 1회 · 중복 차단 · 날짜 전환 · 7일 완주 · 새 사이클 · 리셋 · 0예외');
+{
+  const env = pureEnv({ events: true, sfx: true, now: D1103 });
+  const FL = env.FL, g = env.game;
+  g.treats = 1; g.evoGold = 0;
+  const clicks = [];
+  env.sandbox.SfxJuice.uiClick = () => { clicks.push('uiClick'); };
+
+  let r = FL.claimAttendance();
+  ok('1일차 수령 — ok · day 1 · 코인 +30 · 간식 +1 · treats 무변화 (130/3/1)', r.ok === true && r.day === 1 && r.grand === false && r.reward.coins === 30 && r.reward.snacks === 1 && r.reward.treats === 0 && r.reward.evoGold === 0 && g.coins === 130 && g.snacks === 3 && g.treats === 1);
+  ok('수령 시 저장 · refreshHud · SfxJuice.uiClick+upgrade · 팝 "출석 1일차! 코인 +30"', env.state.saved >= 1 && env.state.refresh >= 1 && clicks.join(',') === 'uiClick' && env.state.sfx.join(',') === 'upgrade' && FL.state().pop.text === '출석 1일차! 코인 +30' && FL.state().pop.on === true);
+  ok('attendance 저장 값 — streak 1 · lastClaimDate 2026-11-03 · totalClaims 1 · cycles 0 · bestStreak 1', g.funLoop.attendance.streak === 1 && g.funLoop.attendance.lastClaimDate === '2026-11-03' && g.funLoop.attendance.totalClaims === 1 && g.funLoop.attendance.cycles === 0 && g.funLoop.attendance.bestStreak === 1);
+  ok('1일차 수령 후 보드 — claimedToday · canClaim false · day1 done · day2~7 locked', (() => { const a = FL.attendanceState(); return a.claimedToday === true && a.canClaim === false && a.todayDay === 0 && a.days[0].state === 'done' && a.days.slice(1).every((d) => d.state === 'locked'); })());
+  /* 중복 수령 완벽 차단 */
+  const cA = g.coins, sA = g.snacks, tA = g.treats, sfxA = clicks.length;
+  r = FL.claimAttendance();
+  ok('같은 날 중복 수령 — ok:false · reason already · 보상 0 · 사운드/카운트 무증가', r.ok === false && r.reason === 'already' && r.reward === null && g.coins === cA && g.snacks === sA && g.treats === tA && clicks.length === sfxA && g.funLoop.attendance.totalClaims === 1);
+  FL.tick(env.clock.now + 500); FL.ensureState();
+  let blocked = 0;
+  for (let i = 0; i < 20; i++) { if (FL.claimAttendance().ok === false) blocked++; }
+  ok('같은 날 tick·ensureState 후 재수령 20회 — 20/20 차단(already) · 코인 130 유지', blocked === 20 && g.coins === 130 && g.snacks === 3 && g.funLoop.attendance.streak === 1);
+
+  /* 2~7일차 순차 수령 — 하루에 한 칸씩 */
+  let seqOk = true, seqDetail = [];
+  for (let d = 2; d <= 7; d++) {
+    env.clock.now = localTs(2026, 11, 2 + d);   /* 11-03 + (d-1)일 */
+    const av = FL.attendanceState();
+    if (!(av.canClaim && av.todayDay === d && av.streak === d - 1 && av.days[d - 2].state === 'done' && av.days[d - 1].state === 'today')) seqOk = false;
+    const res = FL.claimAttendance();
+    const def = FL.ATTENDANCE_DAYS[d - 1];
+    if (!(res.ok && res.day === d && res.grand === (d === 7) && res.reward.coins === def.coins && res.reward.snacks === def.snacks && res.reward.treats === def.treats && res.reward.evoGold === def.evoGold && res.streak === d && g.funLoop.attendance.streak === d && FL.state().pop.text === def.pop)) seqOk = false;
+    seqDetail.push(d + ':' + res.reward.coins + '/' + res.reward.snacks + '/' + res.reward.treats + '/' + res.reward.evoGold);
+    const again = FL.claimAttendance();
+    if (!(again.ok === false && again.reason === 'already')) seqOk = false;
+  }
+  ok('2~7일차 순차 수령 — 매일 1회 · streak 1→7 · 같은 날 재수령 6/6 차단 · 보상 정의·팝 일치', seqOk, seqDetail);
+  ok('7일 누적 보상 — 코인 100→605 · 간식 2→9 · 진화 사탕 1→9 · 황금 진화 사탕 0→1', g.coins === 605 && g.snacks === 9 && g.treats === 9 && g.evoGold === 1);
+  ok('통계 — attendanceClaims 7 · attendanceCoins 505 · attendanceSnacks 7 · attendanceTreats 8 · attendanceEvoGold 1', FL.stats.attendanceClaims === 7 && FL.stats.attendanceCoins === 505 && FL.stats.attendanceSnacks === 7 && FL.stats.attendanceTreats === 8 && FL.stats.attendanceEvoGold === 1);
+  ok('7일차 특별 보상 — grand · cycles 1 · bestStreak 7 · 팝 "7일차 특별 보상!" · 라벨 황금 진화 사탕 +1', g.funLoop.attendance.cycles === 1 && g.funLoop.attendance.bestStreak === 7 && g.funLoop.attendance.totalClaims === 7 && FL.state().pop.text === '7일차 특별 보상!' && /황금 진화 사탕 \+1/.test(FL.state().attendance && FL.ATTENDANCE_DAYS[6].label));
+  const st7 = FL.attendanceState();
+  ok('7일 완주 후 보드 — 7셀 모두 done · claimedToday · canClaim false · todayDay 0', st7.days.every((d) => d.state === 'done') && st7.claimedToday === true && st7.canClaim === false && st7.todayDay === 0);
+  r = FL.claimAttendance();
+  ok('7일차 당일 재수령 — already 차단 · cycles 1 유지 · 코인 605', r.ok === false && r.reason === 'already' && g.funLoop.attendance.cycles === 1 && g.coins === 605);
+
+  /* 7일 완주 다음 날 — 새 사이클 1일차 */
+  env.clock.now = localTs(2026, 11, 10);
+  const avNew = FL.attendanceState();
+  ok('7일 완주 다음 날 — 새 사이클: streak 0 · cycles 1 유지 · bestStreak 7 · 1일차 today 재개', avNew.streak === 0 && avNew.cycles === 1 && avNew.bestStreak === 7 && avNew.canClaim === true && avNew.todayDay === 1 && avNew.days[0].state === 'today' && avNew.days[6].state === 'locked');
+  r = FL.claimAttendance();
+  ok('새 사이클 1일차 수령 — +30코인 +1간식 (635/10) · totalClaims 8 · cycles 1 유지', r.ok === true && r.day === 1 && g.coins === 635 && g.snacks === 10 && g.funLoop.attendance.totalClaims === 8 && g.funLoop.attendance.cycles === 1);
+
+  /* 하루 건너뛰기 → 연속 리셋 */
+  const e2 = pureEnv({ events: true, sfx: true, now: D1103 });
+  const F2 = e2.FL, g2 = e2.game; g2.treats = 0; g2.evoGold = 0;
+  F2.claimAttendance();
+  e2.clock.now = localTs(2026, 11, 4);
+  let x = F2.claimAttendance();
+  ok('연속 2일(11-03 · 11-04) — streak 2 · totalClaims 2', x.ok === true && x.day === 2 && g2.funLoop.attendance.streak === 2 && g2.funLoop.attendance.totalClaims === 2);
+  e2.clock.now = localTs(2026, 11, 6);   /* 11-05 를 건너뜀 → 마지막 수령(11-04) 과 2일 차 */
+  const av3 = F2.attendanceState();
+  ok('하루 건너뛰기 — 연속 리셋: streak 0 · 1일차 today · bestStreak 2 유지 · 2일차 locked', av3.streak === 0 && av3.canClaim === true && av3.todayDay === 1 && av3.bestStreak === 2 && av3.days[0].state === 'today' && av3.days[1].state === 'locked' && g2.funLoop.attendance.streak === 0);
+  const coinsB2 = g2.coins;
+  x = F2.claimAttendance();
+  ok('건너뛴 뒤 수령 — 1일차 보상(+30/+1), 3일차 아님 · lastClaimDate 11-06', x.ok === true && x.day === 1 && g2.coins === coinsB2 + 30 && g2.funLoop.attendance.lastClaimDate === '2026-11-06' && g2.funLoop.attendance.streak === 1);
+
+  /* 시계 역행 — 수령 차단 */
+  e2.clock.now = localTs(2026, 11, 5);
+  const avC = F2.attendanceState();
+  const coinsC = g2.coins;
+  x = F2.claimAttendance();
+  ok('시계 역행 — canClaim false · clockBlocked · 수령 거절(clock) · 코인 무변화 · streak/lastClaimDate 보존', avC.canClaim === false && avC.clockBlocked === true && x.ok === false && x.reason === 'clock' && g2.coins === coinsC && g2.funLoop.attendance.streak === 1 && g2.funLoop.attendance.lastClaimDate === '2026-11-06');
+  e2.clock.now = localTs(2026, 11, 7);
+  x = F2.claimAttendance();
+  ok('시계 정상 복귀(11-07) — streak 1 유지 · 2일차 계속 수령 가능', x.ok === true && x.day === 2 && g2.funLoop.attendance.streak === 2);
+
+  /* 게임에 treats/evoGold/snacks 필드가 없어도 합산 생성 */
+  const e3 = pureEnv({ game: { coins: 0 }, now: D1103 });
+  let y = e3.FL.claimAttendance();
+  ok('게임에 snacks/treats 없음 — 1일차 수령 성공 · coins 30 · snacks 1 생성', y.ok === true && e3.game.coins === 30 && e3.game.snacks === 1);
+  e3.clock.now = localTs(2026, 11, 4); e3.FL.claimAttendance();
+  e3.clock.now = localTs(2026, 11, 5); y = e3.FL.claimAttendance();
+  ok('3일차 — treats 없음 → 진화 사탕 1 생성', y.ok === true && y.day === 3 && e3.game.treats === 1);
+  let allOk = true;
+  for (let d = 4; d <= 7; d++) { e3.clock.now = localTs(2026, 11, 2 + d); if (!e3.FL.claimAttendance().ok) allOk = false; }
+  ok('7일차 — evoGold 없음 → 황금 진화 사탕 1 생성 · 누적 treats 8 · snacks 7 · coins 505', allOk && e3.game.evoGold === 1 && e3.game.treats === 8 && e3.game.snacks === 7 && e3.game.coins === 505);
+
+  /* SfxJuice 부재/예외 · D.save 예외 · D.game 없음 */
+  const e4 = pureEnv({ now: D1103 });
+  const z4 = e4.FL.claimAttendance();
+  ok('SfxJuice 없음 — 수령 성공 · 예외 0 · 코인 130', z4.ok === true && e4.game.coins === 130 && e4.FL.stats.errors === 0);
+  const e5 = pureEnv({ sfx: true, now: D1103 });
+  e5.state.sfxThrow = true;
+  e5.sandbox.SfxJuice.uiClick = () => { throw new Error('uiClick'); };
+  const z5 = e5.FL.claimAttendance();
+  ok('SfxJuice.uiClick·upgrade 가 던져도 수령 성공 · 보상 적용 · 예외 0', z5.ok === true && e5.game.coins === 130 && e5.game.snacks === 3);
+  const e6 = pureEnv({ noGame: true, now: D1103 });
+  let noErr = true, z6;
+  try { z6 = e6.FL.claimAttendance(); } catch (e) { noErr = false; }
+  ok('D.game 없음 — claimAttendance 예외 0 · ok:false nostate', noErr && z6.ok === false && z6.reason === 'nostate');
+  const e7 = pureEnv({ now: D1103 });
+  e7.state.saveThrow = true;
+  const z7 = e7.FL.claimAttendance();
+  ok('D.save 가 던져도 수령 성공 · 보상 적용 · 예외 0', z7.ok === true && e7.game.coins === 130);
+}
+
+/* ================================================================ [12] v158 출석 저장 복원 · _preLoad 보호 */
+section('[12] v158 출석 저장 복원 — _preLoad 보호 · D.load 복원 · 구 세이브 호환 · 손상 값 정리');
+{
+  function makeEnvWithLoad(now) {
+    const store = { raw: null };
+    const D = {
+      defaultGame() { return { coins: 120, snacks: 5, treats: 1, evoGold: 0, arcade: { tickets: 0 } }; },
+      save() { store.raw = JSON.stringify(D.game); return true; },
+      load() {
+        const d = store.raw ? JSON.parse(store.raw) : null;
+        if (!d) return false;
+        const base = D.defaultGame();
+        Object.keys(base).forEach((k) => { if (Object.prototype.hasOwnProperty.call(d, k)) base[k] = d[k]; });
+        D.game = base; return true;
+      }
+    };
+    D.game = D.defaultGame();
+    const env = pureEnv({ D, now: now == null ? D1103 : now });
+    env.FL.hookDataApi();
+    return { env, D, store };
+  }
+  /* 1) D.load 전(부팅 순서) — 기존 세이브를 절대 덮어쓰지 않는다 */
+  const pre = makeEnvWithLoad(D1103);
+  pre.store.raw = JSON.stringify({ version: 37, coins: 777, snacks: 9, treats: 4, evoGold: 2, funLoop: { v: 1, date: '2026-11-03', missions: [], bestCombo: 0, claimedTotal: 0, coinsTotal: 0, boxes: 0, attendance: { v: 1, streak: 5, lastClaimDate: '2026-11-02', totalClaims: 5, cycles: 0, bestStreak: 5 } } });
+  const rawBefore = pre.store.raw;
+  pre.env.FL.tick(pre.env.clock.now); pre.env.FL.ensureState();
+  const preClaim = pre.env.FL.claimAttendance();   /* 메모리에서만 수령 — 저장 금지 구간 */
+  ok('_preLoad 보호 — D.load 전 tick·ensureState·claimAttendance 가 기존 세이브를 덮어쓰지 않음(overwrite 0)', pre.store.raw === rawBefore && JSON.parse(pre.store.raw).coins === 777 && preClaim.ok === true);
+  /* 2) D.load → 저장된 출석 복원 */
+  const had = pre.D.load();
+  const st = pre.env.FL.attendanceState();
+  ok('D.load 복원 — 저장된 출석(연속 5일 · lastClaimDate 11-02) 복원 · 오늘 6일차 수령 가능 · coins 777', had === true && pre.D.game.coins === 777 && pre.D.game.funLoop.attendance.streak === 5 && pre.D.game.funLoop.attendance.lastClaimDate === '2026-11-02' && st.streak === 5 && st.canClaim === true && st.todayDay === 6 && st.days[5].state === 'today' && st.days[4].state === 'done');
+  const rr = pre.env.FL.claimAttendance();
+  ok('복원 후 6일차 수령 — +100코인 · 진화 사탕 +2 · 저장 반영(streak 6)', rr.ok === true && rr.day === 6 && pre.D.game.coins === 877 && pre.D.game.treats === 6 && JSON.parse(pre.store.raw).funLoop.attendance.streak === 6);
+  /* 3) 같은 저장소로 새 세션 — 중복 차단 · 다음 날 7일차 */
+  const b = makeEnvWithLoad(D1103);
+  b.store.raw = pre.store.raw;
+  const hadB = b.D.load();
+  const dup = b.env.FL.claimAttendance();
+  ok('재로드 후 같은 날 중복 수령 — already 차단 · 복원된 streak 6 유지 · coins 877', hadB === true && b.D.game.funLoop.attendance.streak === 6 && b.D.game.funLoop.attendance.lastClaimDate === '2026-11-03' && dup.ok === false && dup.reason === 'already' && b.D.game.coins === 877);
+  b.env.clock.now = localTs(2026, 11, 4);
+  const next = b.env.FL.claimAttendance();
+  ok('다음 날(11-04) 7일차 특별 보상 — grand · evoGold 2→3 · cycles 1 · streak 7', next.ok === true && next.day === 7 && next.grand === true && b.D.game.evoGold === 3 && b.D.game.funLoop.attendance.cycles === 1 && b.D.game.funLoop.attendance.streak === 7);
+  /* 4) 구 세이브(funLoop 에 attendance 키 없음) */
+  const old = makeEnvWithLoad(D1103);
+  old.store.raw = JSON.stringify({ version: 37, coins: 500, snacks: 3, treats: 2, funLoop: { v: 1, date: '2026-11-03', missions: [], bestCombo: 0, claimedTotal: 0, coinsTotal: 0, boxes: 0 } });
+  const hadOld = old.D.load();
+  const oldSt = old.env.FL.attendanceState();
+  ok('구 세이브(attendance 없음) — 기본 출석 생성 · 기존 값 보존(coins 500 · treats 2) · 1일차 수령 가능', hadOld === true && old.D.game.coins === 500 && old.D.game.treats === 2 && !!oldSt && oldSt.streak === 0 && oldSt.canClaim === true && old.D.game.funLoop.attendance.lastClaimDate === '');
+  const oldClaim = old.env.FL.claimAttendance();
+  ok('구 세이브 1일차 수령 — +30코인 +1간식 · attendance 저장(streak 1)', oldClaim.ok === true && old.D.game.coins === 530 && old.D.game.snacks === 4 && JSON.parse(old.store.raw).funLoop.attendance.streak === 1);
+  /* 5) 이틀 지난 출석으로 로드 → 연속 리셋 */
+  const miss = makeEnvWithLoad(localTs(2026, 11, 5));
+  miss.store.raw = JSON.stringify({ version: 37, coins: 10, funLoop: { v: 1, date: '2026-11-05', missions: [], attendance: { v: 1, streak: 4, lastClaimDate: '2026-11-02', totalClaims: 4, cycles: 0, bestStreak: 4 } } });
+  miss.D.load();
+  const missSt = miss.env.FL.attendanceState();
+  ok('이틀 전(11-02) 출석으로 11-05 로드 — 연속 리셋(streak 0 · bestStreak 4 유지 · 1일차 today)', missSt.streak === 0 && missSt.bestStreak === 4 && missSt.canClaim === true && missSt.todayDay === 1 && miss.D.game.funLoop.attendance.streak === 0);
+  /* 6) 손상 값 정규화 */
+  const corrupt = makeEnvWithLoad(D1103);
+  corrupt.D.load();
+  corrupt.D.game.funLoop.attendance = { v: 'x', streak: 'abc', lastClaimDate: 12345, totalClaims: -5, cycles: 'NaN', bestStreak: 99 };
+  corrupt.env.FL.ensureState(D1103);
+  const at = corrupt.D.game.funLoop.attendance;
+  ok('손상된 attendance 정리 — streak 0 · lastClaimDate "" · totalClaims 0 · cycles 0 · bestStreak 7 클램프 · 예외 0', at.streak === 0 && at.lastClaimDate === '' && at.totalClaims === 0 && at.cycles === 0 && at.bestStreak === 7 && typeof at.v === 'number' && corrupt.env.FL.stats.errors === 0, at);
+  corrupt.D.game.funLoop.attendance = 'oops';
+  corrupt.env.FL.ensureState(D1103);
+  ok('attendance 가 문자열이면 — 기본값 객체로 교체 · 1일차 수령 가능', typeof corrupt.D.game.funLoop.attendance === 'object' && corrupt.D.game.funLoop.attendance.streak === 0 && corrupt.env.FL.attendanceState().canClaim === true);
+}
+
+/* ================================================================ [13] v158 출석 DOM(jsdom) + CSS */
+section('[13] v158 출석 DOM(jsdom) — 2탭 토글 · 출석 보드 7셀 · 오늘 셀/버튼 수령 · 7일차 특별 보상 · 날짜 전환 + CSS');
+{
+  const dom = new JSDOM(`<!doctype html><html><head></head><body class="mode-field">
+    <div id="hud">
+      <div id="toastLayer"></div>
+      <div id="fieldRaidBanner" class="field-raid-banner"></div>
+      <div id="hudTL"><div class="v9-mini-col"></div><div class="v9-tl-col"><div class="v9-chiprow"></div></div></div>
+      <div id="hudTR"><button type="button" id="petRing" class="v9-petring"></button><div class="v9-tr-tools"></div></div>
+      <div id="heroHud" class="v9-herohud glass"></div>
+      <div id="actionCluster">
+        <button type="button" id="btnUlt" class="v9-act sub skill ult"></button>
+        <button type="button" id="btnAttack" class="v9-act main"></button>
+        <button type="button" id="btnContext" class="v9-act ctx"></button>
+      </div>
+      <div id="joyBase" class="v9-joybase"></div>
+      <div id="codexModal" class="v9-modal" aria-hidden="true"></div>
+      <div id="arcadePlay"></div>
+      <div id="arcadeResult"></div>
+      <div id="hudMenu" class="v9-hudmenu"></div>
+    </div>
+  </body></html>`, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://scbaek-bit.github.io/fantasy-3d-world/' });
+  const win = dom.window, doc = win.document;
+  win.innerWidth = 390; win.innerHeight = 844;
+  const state = { saved: 0, refresh: 0, sfxUp: 0, sfxClick: 0 };
+  const game = { coins: 100, snacks: 2, treats: 1, evoGold: 0, arcade: { tickets: 0 } };
+  const CPL = { game, save() { state.saved++; return true; }, UI: { refreshHud() { state.refresh++; } } };
+  win.CPL = CPL;
+  win.SfxJuice = { uiClick() { state.sfxClick++; }, upgrade() { state.sfxUp++; } };
+  const clock = { now: D1231 };   /* 12-31: wild3, serve2, heart1 */
+  win.eval(MOD);
+  const FL = CPL.FunLoop;
+  FL._setClock(function () { return clock.now; });
+  if (doc.readyState === 'loading' && FL.stats.booted === 0) doc.dispatchEvent(new win.Event('DOMContentLoaded'));
+  if (FL.stats.booted === 0) FL.boot();
+  FL.ensureState(clock.now); FL.updateUI();
+  FL.stop();
+  const cardEl = doc.getElementById('flCard'), popEl = doc.getElementById('flPop'), chip = doc.getElementById('flMini');
+  const q = (sel) => cardEl.querySelector(sel), qa = (sel) => cardEl.querySelectorAll(sel);
+
+  /* 기본 탭 = 오늘의 미션 (기존 100% 보존) */
+  chip.click();
+  ok('카드 열림 — 기본 탭 "오늘의 미션" 활성 · 탭 2개("오늘의 미션" · "출석 7일") · 미션 3줄 · 출석 셀 0', cardEl.classList.contains('open') && qa('[data-fl-tab]').length === 2 && q('[data-fl-tab="missions"]').classList.contains('on') && q('[data-fl-tab="missions"]').getAttribute('aria-selected') === 'true' && !q('[data-fl-tab="attendance"]').classList.contains('on') && qa('.v152-fl-row').length === 3 && qa('.v152-fl-att-cell').length === 0 && q('[data-fl-tab="missions"]').textContent === '오늘의 미션' && /출석 7일/.test(q('[data-fl-tab="attendance"]').textContent));
+  ok('출석 미수령 표시 — 출석 7일 탭에 골드 점(.v152-fl-tabdot) · 미션 탭에는 점 없음', !!q('[data-fl-tab="attendance"] .v152-fl-tabdot') && !q('[data-fl-tab="missions"] .v152-fl-tabdot'));
+
+  /* 탭 전환 → 출석 보드 */
+  q('[data-fl-tab="attendance"]').click();
+  const attCells = qa('.v152-fl-att-cell');
+  ok('출석 탭 전환 — 출석 탭 on/aria-selected true · 미션 줄 0 · 보드 7셀(1~7일차)', q('[data-fl-tab="attendance"]').classList.contains('on') && q('[data-fl-tab="attendance"]').getAttribute('aria-selected') === 'true' && !q('[data-fl-tab="missions"]').classList.contains('on') && qa('.v152-fl-row').length === 0 && attCells.length === 7 && Array.from(attCells).every((c, i) => c.getAttribute('data-att-day') === String(i + 1) && /\d일차/.test(c.querySelector('.v152-fl-att-day').textContent)));
+  const streakTxt = q('.v152-fl-att-streak').textContent.replace(/\s+/g, ' ');
+  ok('출석 보드 초기 — 1일차 ready(버튼) · 2~7일차 locked · 연속 0일 · 상태 "오늘 1일차"', attCells[0].classList.contains('ready') && attCells[0].tagName === 'BUTTON' && attCells[0].getAttribute('data-fl-att') === 'claim' && Array.from(attCells).slice(1).every((c) => c.classList.contains('locked') && c.tagName === 'DIV') && /연속 0일 출석/.test(streakTxt) && q('.v152-fl-att-status').textContent === '오늘 1일차', streakTxt);
+  ok('출석 보드 1일차 셀 — 1일차 · coin 아이콘 · "코인 30" · "간식 1" · aria-label 전체 보상', /1일차/.test(attCells[0].querySelector('.v152-fl-att-day').textContent) && /coin\.png/.test(attCells[0].querySelector('.v152-fl-att-ico img').getAttribute('src')) && attCells[0].querySelector('.v152-fl-att-main').textContent === '코인 30' && attCells[0].querySelector('.v152-fl-att-sub').textContent === '간식 1' && /코인 \+30 · 간식 \+1/.test(attCells[0].getAttribute('aria-label')));
+  ok('출석 보드 7일차 셀 — grand · gold_candy · "특별 보상" · "황금사탕 1"', attCells[6].classList.contains('grand') && /gold_candy\.png/.test(attCells[6].querySelector('.v152-fl-att-ico img').getAttribute('src')) && attCells[6].querySelector('.v152-fl-att-main').textContent === '특별 보상' && attCells[6].querySelector('.v152-fl-att-sub').textContent === '황금사탕 1');
+  ok('상태 문구 "오늘 1일차" · 하단 골드 버튼 "오늘 1일차 보상 받기!" · 오늘 셀에도 수령 표시', q('.v152-fl-att-status').textContent === '오늘 1일차' && !!q('.v152-fl-att-btn') && /오늘 1일차 보상 받기!/.test(q('.v152-fl-att-btn').textContent) && /coin\.png/.test(q('.v152-fl-att-btn').innerHTML) && qa('[data-fl-att]').length === 2);
+
+  /* 수령 — 하단 버튼 */
+  const c0 = game.coins, s0 = game.snacks;
+  const sfxU0 = state.sfxUp, sfxC0 = state.sfxClick, saved0 = state.saved, ref0 = state.refresh;
+  q('.v152-fl-att-btn').click();
+  ok('하단 버튼 수령 — +30코인 +1간식 · SfxJuice.uiClick 1 + upgrade 1 · 저장 · refreshHud · 팝 "출석 1일차! 코인 +30"', game.coins === c0 + 30 && game.snacks === s0 + 1 && state.sfxUp === sfxU0 + 1 && state.sfxClick === sfxC0 + 1 && state.saved > saved0 && state.refresh > ref0 && popEl.classList.contains('on') && popEl.querySelector('.v152-fl-poptx').textContent === '출석 1일차! 코인 +30', { coins: game.coins, up: state.sfxUp - sfxU0, click: state.sfxClick - sfxC0 });
+  ok('수령 후 보드 — 1일차 done(체크 스탬프) · ready 0 · 하단 버튼 사라지고 완료 칩 "내일 2일차 보상 준비!" · 탭 점 사라짐', (() => { const cells2 = qa('.v152-fl-att-cell'); return cells2[0].classList.contains('done') && !!cells2[0].querySelector('.v152-fl-att-stamp img') && qa('.v152-fl-att-cell.ready').length === 0 && qa('.v152-fl-att-btn').length === 0 && !!q('.v152-fl-att-done') && /내일 2일차 보상 준비!/.test(q('.v152-fl-att-done').textContent) && !q('[data-fl-tab="attendance"] .v152-fl-tabdot'); })());
+  ok('수령 후 attendance 저장 확인 — streak 1 · lastClaimDate 2026-12-31 · totalClaims 1', game.funLoop.attendance.streak === 1 && game.funLoop.attendance.lastClaimDate === '2026-12-31' && game.funLoop.attendance.totalClaims === 1);
+  const sfxU1 = state.sfxUp, sfxC1 = state.sfxClick;
+  ok('수령 후 중복 호출 — already 차단 · 코인/사운드 무변화', FL.claimAttendance().reason === 'already' && game.coins === c0 + 30 && state.sfxUp === sfxU1 && state.sfxClick === sfxC1);
+
+  /* 다음 날 → 2일차 셀(버튼) 탭 수령 */
+  clock.now = localTs(2027, 1, 1);
+  FL.tick(clock.now);
+  ok('날짜 전환(2027-01-01) — 보드 갱신: 1일차 done · 2일차 ready 버튼 · 상태 "오늘 1일차" 아님 · 버튼 "오늘 2일차 보상 받기!" · 탭 점 복귀', (() => { const cells3 = qa('.v152-fl-att-cell'); return cardEl.classList.contains('open') && cells3.length === 7 && cells3[0].classList.contains('done') && cells3[1].classList.contains('ready') && cells3[1].tagName === 'BUTTON' && q('.v152-fl-att-status').textContent === '오늘 2일차' && /오늘 2일차 보상 받기!/.test(q('.v152-fl-att-btn').textContent) && !!q('[data-fl-tab="attendance"] .v152-fl-tabdot'); })());
+  const c1 = game.coins, s1 = game.snacks, sfxU2 = state.sfxUp, sfxC2 = state.sfxClick;
+  qa('.v152-fl-att-cell')[1].click();
+  ok('2일차 오늘 셀 탭 수령 — +45코인 +1간식 · uiClick +1/upgrade +1 · 팝 "출석 2일차! 코인 +45" · 2일차 done', game.coins === c1 + 45 && game.snacks === s1 + 1 && state.sfxUp === sfxU2 + 1 && state.sfxClick === sfxC2 + 1 && popEl.querySelector('.v152-fl-poptx').textContent === '출석 2일차! 코인 +45' && qa('.v152-fl-att-cell')[1].classList.contains('done') && game.funLoop.attendance.streak === 2);
+
+  /* 미션 탭 복귀 — 기존 미션 UI 그대로 */
+  q('[data-fl-tab="missions"]').click();
+  ok('미션 탭 복귀 — 미션 3줄 · 출석 셀 0 · 미션 탭 on · 미션 받기 버튼 0(초기 진행 0)', qa('.v152-fl-row').length === 3 && qa('.v152-fl-att-cell').length === 0 && q('[data-fl-tab="missions"]').classList.contains('on') && qa('.v152-fl-claimbtn').length === 0);
+  q('[data-fl-tab="attendance"]').click();
+  ok('출석 탭 재전환 — 보드 복귀(7셀 · 1·2일차 done)', qa('.v152-fl-att-cell').length === 7 && qa('.v152-fl-att-cell.done').length === 2);
+
+  /* 7일차 특별 보상 UI — streak 6 상태로 12-31 */
+  clock.now = D1231;
+  game.funLoop.attendance = { v: 1, streak: 6, lastClaimDate: '2026-12-30', totalClaims: 6, cycles: 0, bestStreak: 6 };
+  FL.tick(clock.now);
+  ok('6일 연속 후 7일차 — 7일차 셀 ready·grand · 버튼 "7일차 특별 보상 받기!" · gold_candy 아이콘', (() => { const cells4 = qa('.v152-fl-att-cell'); return cells4.length === 7 && cells4[6].classList.contains('ready') && cells4[6].classList.contains('grand') && /7일차 특별 보상 받기!/.test(q('.v152-fl-att-btn').textContent) && /gold_candy\.png/.test(q('.v152-fl-att-btn').innerHTML) && Array.from(cells4).slice(0, 6).every((c) => c.classList.contains('done')); })());
+  const c2 = game.coins, s2 = game.snacks, t2 = game.treats, sfxU3 = state.sfxUp, sfxC3 = state.sfxClick;
+  q('.v152-fl-att-btn').click();
+  ok('7일차 특별 보상 수령 — +150코인 +3간식 +3진화 사탕 +1황금 진화 사탕 · uiClick +1/upgrade +1 · 팝 "7일차 특별 보상!"', game.coins === c2 + 150 && game.snacks === s2 + 3 && game.treats === t2 + 3 && game.evoGold === 1 && state.sfxUp === sfxU3 + 1 && state.sfxClick === sfxC3 + 1 && popEl.querySelector('.v152-fl-poptx').textContent === '7일차 특별 보상!' && game.funLoop.attendance.cycles === 1 && game.funLoop.attendance.streak === 7);
+  ok('7일 완주 보드 — 7셀 모두 done · 완료 칩 "7일 완주! 내일 1일차 새 사이클" · 버튼 0 · 탭 점 없음', qa('.v152-fl-att-cell.done').length === 7 && qa('.v152-fl-att-btn').length === 0 && /7일 완주! 내일 1일차 새 사이클/.test(q('.v152-fl-att-done').textContent) && !q('[data-fl-tab="attendance"] .v152-fl-tabdot'));
+  ok('DOM 테스트 중 예외 — errors 0', FL.stats.errors === 0, FL.stats.errors);
+  dom.window.close();
+
+  /* CSS — 2탭 · 출석 보드 · 가로 컴팩트 · 1톤/평면 규칙 */
+  const tabRule = (CSS.match(/html body #hud #flCard\.v152-fl-card \.v152-fl-tab\s*\{[^}]*\}/) || [''])[0];
+  ok('CSS 탭 — 2탭 세그먼트(배경 #F3EDE2 · radius 12 · 탭 radius 9 · min-height 34 · nowrap) · 활성 탭 딥틸 #0F766E + 웜크림 #FFF9EF', /\.v152-fl-tabs\s*\{[^}]*border-radius:\s*12px !important;[^}]*background:\s*#F3EDE2 !important/.test(CSS) && /border-radius:\s*9px !important/.test(tabRule) && /min-height:\s*34px !important/.test(tabRule) && /white-space:\s*nowrap !important/.test(tabRule) && /\.v152-fl-tab\.on\s*\{[^}]*background:\s*#0F766E !important;[^}]*color:\s*#FFF9EF !important/.test(CSS));
+  const cellRule = (CSS.match(/html body #hud #flCard\.v152-fl-card \.v152-fl-att-cell\s*\{[^}]*\}/) || [''])[0];
+  ok('CSS 출석 셀 — 4+3 그리드(calc(25% - 3.75px) · flex-wrap wrap · gap 5) · radius 12 · 불투명 / backdrop-filter none', /flex:\s*0 0 calc\(25% - 3\.75px\) !important/.test(cellRule) && /\.v152-fl-att-grid\s*\{[^}]*flex-wrap:\s*wrap !important;[^}]*gap:\s*5px !important/.test(CSS) && /border-radius:\s*12px !important/.test(cellRule) && /backdrop-filter:\s*none !important/.test(cellRule));
+  ok('CSS 출석 상태 — done 딥틸 #E6F2EF/#0F766E · ready 골드 #FFF4D6/#E8B34A · grand #E8B34A', /\.v152-fl-att-cell\.done\s*\{[^}]*background:\s*#E6F2EF !important;\s*border-color:\s*#0F766E !important/.test(CSS) && /\.v152-fl-att-cell\.ready\s*\{[^}]*background:\s*#FFF4D6 !important;\s*border:\s*2px solid #E8B34A !important/.test(CSS) && /\.v152-fl-att-cell\.grand\s*\{[^}]*border-color:\s*#E8B34A !important/.test(CSS));
+  ok('CSS 출석 받기 버튼 — min-height 38 · padding 9px 14px · 골드 그라디언트 · 12px · v152FlClaim 애니메이션', /\.v152-fl-att-btn\s*\{[^}]*min-height:\s*38px !important;[^}]*padding:\s*9px 14px !important;[^}]*background:\s*#F4B63F !important;[^}]*font-size:\s*12px !important/.test(CSS) && /\.v152-fl-att-btn\s*\{[^}]*animation:\s*v152FlClaim/.test(CSS));
+  ok('CSS 가로 컴팩트 — @media (orientation: landscape) and (max-height: 480px): 셀 min-height 54 · 아이콘 18 · 버튼 34', /@media \(orientation: landscape\) and \(max-height: 480px\)[\s\S]*?\.v152-fl-att-cell\s*\{[^}]*min-height:\s*54px !important/.test(CSS) && /@media \(orientation: landscape\) and \(max-height: 480px\)[\s\S]*?\.v152-fl-att-btn\s*\{[^}]*min-height:\s*34px !important/.test(CSS) && /@media \(orientation: landscape\) and \(max-height: 480px\)[\s\S]*?width:\s*18px !important; height:\s*18px !important/.test(CSS));
+  ok('CSS reduced-motion — 출석 받기 버튼 포함 animation none', /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.v152-fl-att-btn\s*\{[^}]*animation:\s*none !important/.test(CSS));
+  ok('모듈 — 인라인 SVG/canvas 0 · 출석 HTML 은 치비 PNG(iconImg)만 사용 · 탭 문구 "오늘의 미션"·"출석 7일"', !/<svg/i.test(MOD) && !/<circle/i.test(MOD) && !/<canvas/i.test(MOD) && /data-fl-tab="missions"/.test(MOD) && /data-fl-tab="attendance"/.test(MOD) && /출석 7일/.test(MOD) && /iconImg\(d\.icon\)/.test(MOD));
 }
 
 /* ================================================================ 결과 */

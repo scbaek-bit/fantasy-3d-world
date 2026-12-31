@@ -1,5 +1,5 @@
 /* ============================================================================
-   🎉 v152 병렬 10 — 전 게임 재미 요소 UI (style-v152-fun-loop.css)
+   🎉 v152 병렬 10 + v158 병렬 2 — 전 게임 재미 요소 UI (style-v152-fun-loop.css)
    · js/petland-v152-fun-loop.js 가 <link id="v152-fun-loop-css"> 로 스스로 주입한다 (index.html 무접촉).
    · 100% 불투명 웜크림(#FFF9EF) · 딥틸(#0F766E/#0B5F59) · 골드(#FFE08A/#F4B63F/#E8B34A/#C9962F) 1톤.
    · 평면 라인원/스프라이트 0개 — 인라인 SVG 원 0 · 캔버스 2D 0 · 원형 테두리(border-radius 50%) 0. 치비 PNG 아이콘만 사용.
@@ -9,6 +9,7 @@
        가로 — 미니 칩: left 8 · top 76 (좌상단 HUD 아래 8px · 조이스틱 위)  [JS 가 .v152-fl-left 부여]
        리워드 팝: 상단 중앙 · 최대폭 calc(100vw - 208px) → 우측 미니 칩과 ≥8px 이격 · 중앙 3D 시야 무가림
        미션 카드: 상단 중앙 · width min(300px, 100vw - 24px) · 상단 HUD 아래 · 화면 안으로 top 보정
+       카드 내부: '오늘의 미션 | 출석 7일' 2탭 토글 (v158) — 출석 보드 4+3 그리드 · 가로(≤480px 높이) 컴팩트
    ============================================================================ */
 
 html body {
@@ -186,14 +187,38 @@ html body #hud #flCard.v152-fl-card .v152-fl-head {
   box-sizing: border-box !important; padding: 2px 0 6px !important;
   border-bottom: 1px solid #ECE3D2 !important;
 }
-html body #hud #flCard.v152-fl-card .v152-fl-h {
-  display: block !important; color: #0B5F59 !important;
-  font-size: 15px !important; font-weight: 900 !important; line-height: 1.25 !important; white-space: nowrap !important;
+/* v158 병렬 2 — '오늘의 미션 | 출석 7일' 2탭 (세그먼트 토글 · 딥틸 활성 · 웜크림/딥틸 1톤) */
+html body #hud #flCard.v152-fl-card .v152-fl-tabs {
+  flex: 1 1 auto !important; min-width: 0 !important;
+  display: flex !important; align-items: center !important; gap: 3px !important;
+  box-sizing: border-box !important; padding: 3px !important;
+  border-radius: 12px !important; background: #F3EDE2 !important; background-image: none !important;
 }
-html body #hud #flCard.v152-fl-card .v152-fl-hsub {
-  display: block !important; flex: 1 1 auto !important; min-width: 0 !important;
-  color: var(--v152-fl-mute) !important; font-size: 10.5px !important; font-weight: 800 !important; line-height: 1.25 !important;
-  white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+html body #hud #flCard.v152-fl-card .v152-fl-tab {
+  position: relative !important; flex: 1 1 0 !important; min-width: 0 !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  min-height: 34px !important; height: auto !important; max-height: none !important;
+  margin: 0 !important; padding: 6px 6px !important;
+  border: 0 !important; border-radius: 9px !important;
+  background: #F3EDE2 !important; background-image: none !important;
+  color: #0B5F59 !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  font-family: inherit !important; font-size: 11.5px !important; font-weight: 900 !important; line-height: 1.25 !important;
+  letter-spacing: -.01em !important; white-space: nowrap !important; overflow: visible !important; text-overflow: clip !important;
+  box-shadow: none !important; text-shadow: none !important; filter: none !important; opacity: 1 !important;
+  cursor: pointer !important; touch-action: manipulation !important;
+}
+html body #hud #flCard.v152-fl-card .v152-fl-tab.on {
+  background: #0F766E !important; background-image: none !important;
+  color: #FFF9EF !important; box-shadow: 0 2px 0 #0B5F59 !important;
+}
+html body #hud #flCard.v152-fl-card .v152-fl-tab:active { transform: translateY(1px) !important; }
+html body #hud #flCard.v152-fl-card .v152-fl-tabdot {
+  position: absolute !important; top: 4px !important; right: 5px !important;
+  display: block !important; width: 7px !important; height: 7px !important;
+  box-sizing: border-box !important; border: 1px solid #B97A12 !important; border-radius: 999px !important;
+  background: #F4B63F !important; background-image: none !important;
 }
 html body #hud #flCard.v152-fl-card .v152-fl-x {
   flex: 0 0 44px !important; width: 44px !important; min-width: 44px !important; height: 40px !important; min-height: 40px !important;
@@ -277,9 +302,159 @@ html body #hud #flCard.v152-fl-card .v152-fl-foot b { color: #0B5F59 !important;
   html body #hud #flCard.v152-fl-card .v152-fl-ico .v152-fl-ico-img { width: 23px !important; height: 23px !important; }
 }
 
+/* ================================================================ 3b) v158 병렬 2 — 7일 연속 출석 체크 보드 */
+html body #hud #flCard.v152-fl-card .v152-fl-att { display: block !important; }
+html body #hud #flCard.v152-fl-card .v152-fl-att-top {
+  display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 6px !important;
+  box-sizing: border-box !important; padding: 6px 2px 0 !important;
+}
+html body #hud #flCard.v152-fl-card .v152-fl-att-streak {
+  display: inline-flex !important; align-items: center !important; gap: 4px !important;
+  flex: 0 0 auto !important; color: #0B5F59 !important;
+  font-size: 12px !important; font-weight: 900 !important; line-height: 1.25 !important; white-space: nowrap !important;
+}
+html body #hud #flCard.v152-fl-card .v152-fl-att-streak em { font-style: normal !important; color: #B97A12 !important; }
+html body #hud #flCard.v152-fl-card .v152-fl-att-streak .v152-fl-ico-img {
+  width: 16px !important; height: 16px !important; object-fit: contain !important; display: block !important;
+  filter: none !important; opacity: 1 !important; border-radius: 0 !important;
+}
+html body #hud #flCard.v152-fl-card .v152-fl-att-status {
+  display: block !important; flex: 0 1 auto !important; min-width: 0 !important;
+  color: var(--v152-fl-mute) !important; font-size: 10.5px !important; font-weight: 800 !important; line-height: 1.25 !important;
+  white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; text-align: right !important;
+}
+html body #hud #flCard.v152-fl-card .v152-fl-att-grid {
+  display: flex !important; flex-wrap: wrap !important; align-items: stretch !important; align-content: flex-start !important;
+  justify-content: center !important; gap: 5px !important;
+  box-sizing: border-box !important; padding: 6px 0 0 !important;
+}
+html body #hud #flCard.v152-fl-card .v152-fl-att-cell {
+  position: relative !important;
+  flex: 0 0 calc(25% - 3.75px) !important; width: calc(25% - 3.75px) !important; min-width: 0 !important;
+  box-sizing: border-box !important;
+  display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-start !important; gap: 0 !important;
+  height: auto !important; min-height: 64px !important; max-height: none !important;
+  margin: 0 !important; padding: 3px 2px 3px !important;
+  border: 1.5px solid #ECE3D2 !important; border-radius: 12px !important;
+  background: #F3EDE2 !important; background-image: none !important;
+  color: #1F2937 !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  font-family: inherit !important; box-shadow: none !important; text-shadow: none !important; filter: none !important; opacity: 1 !important;
+  overflow: hidden !important; cursor: default !important;
+}
+html body #hud #flCard.v152-fl-card .v152-fl-att-cell .v152-fl-att-day {
+  display: block !important; max-width: 100% !important; color: #0B5F59 !important;
+  font-family: inherit !important; font-size: 9.5px !important; font-weight: 900 !important; line-height: 1.3 !important;
+  letter-spacing: -.01em !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+}
+html body #hud #flCard.v152-fl-card .v152-fl-att-cell .v152-fl-att-ico {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  flex: none !important; width: 20px !important; height: 20px !important;
+}
+html body #hud #flCard.v152-fl-card .v152-fl-att-cell .v152-fl-att-ico .v152-fl-ico-img {
+  width: 20px !important; height: 20px !important; object-fit: contain !important; display: block !important;
+  filter: none !important; opacity: 1 !important; border-radius: 0 !important;
+}
+html body #hud #flCard.v152-fl-card .v152-fl-att-cell .v152-fl-att-main {
+  display: block !important; max-width: 100% !important; color: #1F2937 !important;
+  font-family: inherit !important; font-size: 10px !important; font-weight: 900 !important; line-height: 1.3 !important;
+  white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+}
+html body #hud #flCard.v152-fl-card .v152-fl-att-cell .v152-fl-att-sub {
+  display: block !important; max-width: 100% !important; color: var(--v152-fl-mute) !important;
+  font-family: inherit !important; font-size: 9px !important; font-weight: 800 !important; line-height: 1.3 !important;
+  white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+}
+/* 상태 — done(수령 완료 · 딥틸) / today(오늘 · 골드 강조) / locked(잠금 · 웜크림 소프트) */
+html body #hud #flCard.v152-fl-card .v152-fl-att-cell.done { background: #E6F2EF !important; border-color: #0F766E !important; }
+html body #hud #flCard.v152-fl-card .v152-fl-att-cell.done .v152-fl-att-main { color: #0F766E !important; }
+html body #hud #flCard.v152-fl-card .v152-fl-att-cell.done .v152-fl-att-sub { color: #0B5F59 !important; }
+html body #hud #flCard.v152-fl-card .v152-fl-att-cell.ready {
+  background: #FFF4D6 !important; border: 2px solid #E8B34A !important; box-shadow: 0 2px 0 #C9962F !important;
+  padding: 2.5px 1.5px 2.5px !important; cursor: pointer !important; touch-action: manipulation !important;
+}
+html body #hud #flCard.v152-fl-card .v152-fl-att-cell.ready .v152-fl-att-day { color: #7A4A00 !important; }
+html body #hud #flCard.v152-fl-card .v152-fl-att-cell.ready .v152-fl-att-main { color: #7A4A00 !important; }
+html body #hud #flCard.v152-fl-card .v152-fl-att-cell.ready .v152-fl-att-sub { color: #8A5A12 !important; }
+html body #hud #flCard.v152-fl-card .v152-fl-att-cell.grand { border-color: #E8B34A !important; }
+html body #hud #flCard.v152-fl-card .v152-fl-att-cell.grand .v152-fl-att-day { color: #B97A12 !important; }
+html body #hud #flCard.v152-fl-card .v152-fl-att-cell.grand.ready { border-color: #B97A12 !important; }
+html body #hud #flCard.v152-fl-card .v152-fl-att-stamp {
+  position: absolute !important; top: 2px !important; right: 2px !important;
+  display: block !important; width: 14px !important; height: 14px !important; pointer-events: none !important;
+}
+html body #hud #flCard.v152-fl-card .v152-fl-att-stamp .v152-fl-ico-img {
+  width: 14px !important; height: 14px !important; object-fit: contain !important; display: block !important;
+  filter: none !important; opacity: 1 !important; border-radius: 0 !important;
+}
+/* 하단 — 오늘 보상 받기! 골드 버튼 / 수령 완료 딥틸 칩 */
+html body #hud #flCard.v152-fl-card .v152-fl-att-foot { display: block !important; box-sizing: border-box !important; padding: 6px 0 0 !important; }
+html body #hud #flCard.v152-fl-card .v152-fl-att-btn {
+  box-sizing: border-box !important; width: 100% !important;
+  display: flex !important; align-items: center !important; justify-content: center !important; gap: 5px !important;
+  height: auto !important; min-height: 38px !important; max-height: none !important;
+  margin: 0 !important; padding: 9px 14px !important;
+  border: 1.5px solid #B97A12 !important; border-radius: 12px !important;
+  background: #F4B63F !important; background-image: linear-gradient(180deg, #FFE08A 0%, #F4B63F 100%) !important;
+  color: #3B2400 !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  font-family: inherit !important; font-size: 12px !important; font-weight: 900 !important; line-height: 1.25 !important;
+  white-space: nowrap !important; overflow: visible !important; text-overflow: clip !important;
+  box-shadow: 0 3px 0 #A86A0B !important; text-shadow: none !important; filter: none !important; opacity: 1 !important;
+  cursor: pointer !important; touch-action: manipulation !important;
+  animation: v152FlClaim .85s ease-in-out infinite alternate !important;
+}
+html body #hud #flCard.v152-fl-card .v152-fl-att-btn .v152-fl-ico-img {
+  width: 16px !important; height: 16px !important; min-width: 16px !important; max-width: 16px !important;
+  object-fit: contain !important; display: block !important; flex: none !important;
+  filter: none !important; opacity: 1 !important; border-radius: 0 !important;
+}
+html body #hud #flCard.v152-fl-card .v152-fl-att-btn span { display: block !important; color: inherit !important; font-family: inherit !important; font-size: inherit !important; font-weight: 900 !important; line-height: inherit !important; white-space: nowrap !important; }
+html body #hud #flCard.v152-fl-card .v152-fl-att-btn:active { transform: translateY(1px) !important; }
+html body #hud #flCard.v152-fl-card .v152-fl-att-done {
+  box-sizing: border-box !important; width: 100% !important;
+  display: flex !important; align-items: center !important; justify-content: center !important; gap: 5px !important;
+  min-height: 38px !important; margin: 0 !important; padding: 9px 12px !important;
+  border: 1.5px solid #0F766E !important; border-radius: 12px !important;
+  background: #E6F2EF !important; background-image: none !important;
+  color: #0B5F59 !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  font-family: inherit !important; font-size: 11.5px !important; font-weight: 900 !important; line-height: 1.25 !important;
+  white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+  box-shadow: none !important; text-shadow: none !important; filter: none !important; opacity: 1 !important;
+}
+html body #hud #flCard.v152-fl-card .v152-fl-att-done .v152-fl-ico-img {
+  width: 16px !important; height: 16px !important; min-width: 16px !important; max-width: 16px !important;
+  object-fit: contain !important; display: block !important; flex: none !important;
+  filter: none !important; opacity: 1 !important; border-radius: 0 !important;
+}
+html body #hud #flCard.v152-fl-card .v152-fl-att-done span { display: block !important; min-width: 0 !important; color: inherit !important; font-family: inherit !important; font-size: inherit !important; font-weight: 900 !important; line-height: inherit !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+
+/* 가로(844×390 등 낮은 높이) — 출석 보드 컴팩트: 카드가 화면·퀵슬롯을 가리지 않게 */
+@media (orientation: landscape) and (max-height: 480px) {
+  html body #hud #flCard.v152-fl-card { padding: 6px 8px 6px !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-head { padding: 0 0 4px !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-tab { min-height: 32px !important; padding: 5px 6px !important; font-size: 11px !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-top { padding: 4px 2px 0 !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-grid { gap: 4px !important; padding: 4px 0 0 !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-cell {
+    flex: 0 0 calc(25% - 3px) !important; width: calc(25% - 3px) !important;
+    min-height: 54px !important; padding: 2px 1px 2px !important; border-radius: 10px !important;
+  }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-cell .v152-fl-att-day { font-size: 9px !important; line-height: 1.3 !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-cell .v152-fl-att-ico,
+  html body #hud #flCard.v152-fl-card .v152-fl-att-cell .v152-fl-att-ico .v152-fl-ico-img { width: 18px !important; height: 18px !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-cell .v152-fl-att-main { font-size: 9.5px !important; line-height: 1.3 !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-cell .v152-fl-att-sub { font-size: 8.5px !important; line-height: 1.3 !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-foot { padding: 4px 0 0 !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-btn { min-height: 34px !important; padding: 6px 12px !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-done { min-height: 34px !important; padding: 6px 10px !important; }
+}
+
 /* ================================================================ 4) 모션 최소화 */
 @media (prefers-reduced-motion: reduce) {
   html body #hud #flPop.v152-fl-pop.on,
   html body #hud #flMini.v152-fl-chip.claim,
-  html body #hud #flCard.v152-fl-card .v152-fl-claimbtn { animation: none !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-claimbtn,
+  html body #hud #flCard.v152-fl-card .v152-fl-att-btn { animation: none !important; }
 }
