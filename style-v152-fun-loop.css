@@ -11,6 +11,7 @@
        미션 카드: 상단 중앙 · width min(300px, 100vw - 24px) · 상단 HUD 아래 · 화면 안으로 top 보정
        카드 내부: '오늘의 미션 | 출석 7일' 2탭 토글 (v158) — 출석 보드 4+3 그리드 · 가로(≤480px 높이) 컴팩트
        카드 열림(v159): body.v152-fl-open — #v153WorldBtn · #flMini · #emoteLayer/#fairyBubble · #v105ChatLayer 숨김 · #hud 95 / #flCard 96 최상단
+       짧은 세로(v160): @media (orientation:portrait) and (max-height:700px) — 출석 보드 컴팩트(≈216px) + 카드 열림 중 하단 보조 버튼(#btnUlt/#btnSkill2/#btnSkill3/#btnJump) 안전 숨김 · JS placeUI 가 카드를 상단 HUD 아래로 당겨 0px²
    ============================================================================ */
 
 html body {
@@ -399,7 +400,7 @@ html body #hud #flCard.v152-fl-card .v152-fl-att-btn {
   background: #F4B63F !important; background-image: linear-gradient(180deg, #FFE08A 0%, #F4B63F 100%) !important;
   color: #3B2400 !important;
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
-  font-family: inherit !important; font-size: 12px !important; font-weight: 900 !important; line-height: 1.25 !important;
+  font-family: inherit !important; font-size: 12px !important; font-weight: 900 !important; line-height: 1.4 !important;
   white-space: nowrap !important; overflow: visible !important; text-overflow: clip !important;
   box-shadow: 0 3px 0 #A86A0B !important; text-shadow: none !important; filter: none !important; opacity: 1 !important;
   cursor: pointer !important; touch-action: manipulation !important;
@@ -410,7 +411,8 @@ html body #hud #flCard.v152-fl-card .v152-fl-att-btn .v152-fl-ico-img {
   object-fit: contain !important; display: block !important; flex: none !important;
   filter: none !important; opacity: 1 !important; border-radius: 0 !important;
 }
-html body #hud #flCard.v152-fl-card .v152-fl-att-btn span { display: block !important; color: inherit !important; font-family: inherit !important; font-size: inherit !important; font-weight: 900 !important; line-height: inherit !important; white-space: nowrap !important; }
+/* v160 병렬 1 — CTA 글씨 여유: 줄높이 1.4(세로 잘림 0) · 자간 -.01em(가로 여유) · text-align center */
+html body #hud #flCard.v152-fl-card .v152-fl-att-btn span { display: block !important; min-width: 0 !important; color: inherit !important; font-family: inherit !important; font-size: inherit !important; font-weight: 900 !important; line-height: 1.4 !important; letter-spacing: -.01em !important; white-space: nowrap !important; text-align: center !important; }
 html body #hud #flCard.v152-fl-card .v152-fl-att-btn:active { transform: translateY(1px) !important; }
 html body #hud #flCard.v152-fl-card .v152-fl-att-done {
   box-sizing: border-box !important; width: 100% !important;
@@ -420,7 +422,7 @@ html body #hud #flCard.v152-fl-card .v152-fl-att-done {
   background: #E6F2EF !important; background-image: none !important;
   color: #0B5F59 !important;
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
-  font-family: inherit !important; font-size: 11.5px !important; font-weight: 900 !important; line-height: 1.25 !important;
+  font-family: inherit !important; font-size: 11.5px !important; font-weight: 900 !important; line-height: 1.4 !important;
   white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
   box-shadow: none !important; text-shadow: none !important; filter: none !important; opacity: 1 !important;
 }
@@ -429,7 +431,7 @@ html body #hud #flCard.v152-fl-card .v152-fl-att-done .v152-fl-ico-img {
   object-fit: contain !important; display: block !important; flex: none !important;
   filter: none !important; opacity: 1 !important; border-radius: 0 !important;
 }
-html body #hud #flCard.v152-fl-card .v152-fl-att-done span { display: block !important; min-width: 0 !important; color: inherit !important; font-family: inherit !important; font-size: inherit !important; font-weight: 900 !important; line-height: inherit !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+html body #hud #flCard.v152-fl-card .v152-fl-att-done span { display: block !important; min-width: 0 !important; color: inherit !important; font-family: inherit !important; font-size: inherit !important; font-weight: 900 !important; line-height: 1.4 !important; letter-spacing: -.01em !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; text-align: center !important; }
 
 /* 가로(844×390 등 낮은 높이) — 출석 보드 컴팩트: 카드가 화면·퀵슬롯을 가리지 않게 */
 @media (orientation: landscape) and (max-height: 480px) {
@@ -450,6 +452,44 @@ html body #hud #flCard.v152-fl-card .v152-fl-att-done span { display: block !imp
   html body #hud #flCard.v152-fl-card .v152-fl-att-foot { padding: 4px 0 0 !important; }
   html body #hud #flCard.v152-fl-card .v152-fl-att-btn { min-height: 34px !important; padding: 6px 12px !important; }
   html body #hud #flCard.v152-fl-card .v152-fl-att-done { min-height: 34px !important; padding: 6px 10px !important; }
+}
+
+/* ================================================================ 3d) v160 병렬 1 — 짧은 세로(360×640 · 360×600 · 375×667 등 ≤700px) 컴팩트 + 보조 버튼 안전 숨김 */
+/* 목표: #flCard(top 216 · h 277 → bottom 493)가 640 높이에서 하단 조작(궁극기 top 349 · 보조 스킬 400/422 · 점프 413 · 조이스틱 462 · 공격 476)과 겹침 0px².
+   · 카드 자체를 슬림화(277 → ≈216): 패딩·탭·셀(2줄 48px)·버튼 높이 축소, 글씨는 8~11px 로 유지(잘림 0).
+   · JS placeUI 가 상단 HUD 실측 아래(≈158)로 카드를 당기고, 남은 하단 조작 위로 bottom 을 보정한다.
+   · 카드 열림(body.v152-fl-open) 중에는 카드 영역에 들어오는 하단 보조 버튼(궁극기·보조 스킬 2종·점프)을 CSS 로 안전 숨김 → 0px². 메인 공격·스킬1·회피·조이스틱은 유지. */
+@media (orientation: portrait) and (max-height: 700px) {
+  html body #hud #flCard.v152-fl-card { padding: 5px 8px 5px !important; border-radius: 16px !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-head { padding: 0 0 3px !important; gap: 4px !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-tabs { padding: 2px !important; gap: 2px !important; border-radius: 10px !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-tab { min-height: 28px !important; padding: 4px 6px !important; font-size: 11px !important; border-radius: 8px !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-tabdot { top: 3px !important; right: 4px !important; width: 6px !important; height: 6px !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-x { flex: 0 0 36px !important; width: 36px !important; min-width: 36px !important; height: 32px !important; min-height: 32px !important; border-radius: 10px !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-top { padding: 3px 2px 0 !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-streak { font-size: 11px !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-streak .v152-fl-ico-img { width: 14px !important; height: 14px !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-status { font-size: 10px !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-grid { gap: 3px !important; padding: 3px 0 0 !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-cell {
+    flex: 0 0 calc(25% - 2.25px) !important; width: calc(25% - 2.25px) !important;
+    min-height: 48px !important; padding: 1.5px 1px 1.5px !important; border-radius: 10px !important;
+  }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-cell .v152-fl-att-day { font-size: 8.5px !important; line-height: 1.25 !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-cell .v152-fl-att-ico,
+  html body #hud #flCard.v152-fl-card .v152-fl-att-cell .v152-fl-att-ico .v152-fl-ico-img { width: 15px !important; height: 15px !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-cell .v152-fl-att-main { font-size: 9px !important; line-height: 1.25 !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-cell .v152-fl-att-sub { font-size: 8px !important; line-height: 1.25 !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-stamp { width: 11px !important; height: 11px !important; top: 1px !important; right: 1px !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-stamp .v152-fl-ico-img { width: 11px !important; height: 11px !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-foot { padding: 3px 0 0 !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-btn { min-height: 32px !important; padding: 5px 10px !important; font-size: 11px !important; line-height: 1.5 !important; border-radius: 10px !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-btn span { line-height: 1.5 !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-btn .v152-fl-ico-img,
+  html body #hud #flCard.v152-fl-card .v152-fl-att-done .v152-fl-ico-img { width: 14px !important; height: 14px !important; min-width: 14px !important; max-width: 14px !important; }
+  html body #hud #flCard.v152-fl-card .v152-fl-att-done { min-height: 32px !important; padding: 5px 8px !important; font-size: 10.5px !important; line-height: 1.5 !important; border-radius: 10px !important; }
+  /* 카드 열림 중 하단 보조 버튼 숨김(0px²) — 메인 공격 · 스킬1 · 회피 · 조이스틱은 남긴다 */
+  html body.v152-fl-open #hud #actionCluster :is(#btnUlt, #btnSkill2, #btnSkill3, #btnJump) { display: none !important; }
 }
 
 /* ================================================================ 3c) v159 병렬 1 — 미션/출석 카드 열림 중 겹침 0px² 완치 */
