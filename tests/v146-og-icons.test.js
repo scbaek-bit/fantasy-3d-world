@@ -69,7 +69,7 @@ ok('favicon.ico 존재 · ICO 매직(00 00 01 00) · 3종(16/32/48) 임베드', 
 ok('루트 favicon.ico 도 동일 파일(브라우저 자동 요청 대비)', exists('favicon.ico') && fs.readFileSync(path.join(ROOT, 'favicon.ico')).equals(ico));
 
 console.log('\n=== [C] 기존 테스트 무접촉 확인 ===');
-ok('v145 헤드 마지막 CSS 3연속(v144-cafe → v145-loading → v145-emblem-title) 뒤 v146-opening · v148-title-returning 선택 → </head> 유지', /<link rel="stylesheet" href="style-v144-cafe\.css\?v=159">\s*<link rel="stylesheet" href="style-v145-loading\.css\?v=159">\s*<link rel="stylesheet" href="style-v145-emblem-title\.css\?v=159">\s*(?:<link rel="stylesheet" href="style-v146-opening\.css\?v=159">\s*)?(?:<link rel="stylesheet" href="style-v148-title-returning\.css\?v=159">\s*)?(?:<link rel="stylesheet" href="style-v151-dungeon\.css\?v=159">\s*)?<\/head>/.test(HTML));
+ok('v145 헤드 마지막 CSS 3연속(v144-cafe → v145-loading → v145-emblem-title) 뒤 v146-opening · v148-title-returning 선택 → </head> 유지', /<link rel="stylesheet" href="style-v144-cafe\.css\?v=159">\s*<link rel="stylesheet" href="style-v145-loading\.css\?v=159">\s*<link rel="stylesheet" href="style-v145-emblem-title\.css\?v=159">\s*(?:<link rel="stylesheet" href="style-v146-opening\.css\?v=159">\s*)?(?:<link rel="stylesheet" href="style-v148-title-returning\.css\?v=159">\s*)?(?:<link rel="stylesheet" href="style-v151-dungeon\.css\?v=159">\s*)?(?:<link rel="stylesheet" href="style-v161-layer-lock\.css\?v=159">\s*)?<\/head>/.test(HTML));
 ok('title-emblem-v145.webp 참조 2회 유지(타이틀·로딩)', (HTML.match(/assets\/ui\/title-emblem-v145\.webp/g) || []).length === 2);
 ok('색인에 title-logo.webp 참조 0 유지', (HTML.match(/assets\/brand\/title-logo\.webp/g) || []).length === 0);
 

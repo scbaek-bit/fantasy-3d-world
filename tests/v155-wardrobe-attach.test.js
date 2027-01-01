@@ -77,7 +77,11 @@ console.log('\n[0] 문법·파일·보존');
       /* v158 통합: 병렬1(WorldHub 테마 월드 무드)·병렬2(FunLoop 7일 출석 보드) 소유 파일 */ 
       'js/petland-v153-kaykit-worlds.js', 'tests/v158-world-mood.test.js',
       'js/petland-v152-fun-loop.js', 'style-v152-fun-loop.css', 'tests/v152-fun-loop.test.js',
-      'tests/v155-wardrobe-attach.test.js']);
+      'tests/v155-wardrobe-attach.test.js',
+      /* v161 병렬 1: 전역 레이어 잠금 · 가로 #flMini · 44182 2D 스티커 정리 */
+      'js/petland-hero.js', 'js/petland-wild-v93.js', 'style-v161-layer-lock.css',
+      'tests/v144-cafe-3d.test.js', 'tests/v145-loading.test.js', 'tests/v146-og-icons.test.js', 'tests/v148-sv-horde-60fps.test.js',
+      'tests/v161-layer-lock.test.js', 'tests/v161-flmini-landscape.test.js', 'tests/v161-field-vfx-clean.test.js']);
     const onlyBump = (f) => {
       const old = spawnSync('git', ['-C', ROOT, 'show', BASE_COMMIT + ':' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       if (old.status !== 0) return false;

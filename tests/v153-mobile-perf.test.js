@@ -48,7 +48,7 @@ console.log('\n[1] 구문 · 무접촉 파일 · SAVE_KEY 불변');
   ok('node --check 구문 통과 (exit 0)', r.status === 0, r.stderr && r.stderr.slice(0, 200));
   const base = {
     /* v159 통합(v158 라이브 da0bd2dd + v159 병렬1 a9e8435 + 캐시버스터 158→159) 기준 */
-    'index.html': '80cfe1c2b8bab1d04571da2d729023ee7505b5cb4ae6538e4e11c90adeefd562',
+    'index.html': '0071eab3e8ed206fa851096eae4872c16daa38a421503d8fec1f9d2aadefd51c', /* v161 병렬 1: style-v161-layer-lock.css link 1줄 추가 */
     'js/petland-world.js': '558055db4574857460f087fd82f618bab72ec03050d40226c7d3224cf30dd113',
     'js/petland-arcade.js': 'c563955646714b33a5050f17886d1033ac9feb7856c773fa2faced5c94a24d5c',
     'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',
