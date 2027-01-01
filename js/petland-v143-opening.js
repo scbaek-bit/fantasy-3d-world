@@ -176,19 +176,33 @@ function positionStardust(ov, btn){
 
 function runTimeline(ts, ov){
   const scene = $('scene'), btn = $('btnStart');
-  /* 0.00–2.20 카메라 팬: 1.06×(−2%) → 1.18×(−8%) → 1.00×(0%) 좌→우 8% */
+  /* 0.00–2.20 카메라 팬: 1.06×(−2%) → 1.20×(−7%) → 1.00×(0%) 좌→우 8%
+     v160 병렬 3 (#44160): #scene(fixed 100vw×100dvh)의 transform 은 항상 캔버스가 뷰포트를
+     덮어야 한다(가장자리 0px). scale 은 중심 기준이라 `scale(s) translateX(-p%)` 의 오른쪽 끝은
+     W/2 + s·(W/2 − pW) — s·(0.5 − p) ≥ 0.5 여야 한다.
+     · 기존 peak `scale(1.18) translateX(-8%)` → 1.18×0.42 = 0.4956 < 0.5 (오른쪽 1.2~1.6px 틈)
+       → `scale(1.20) translateX(-7%)` → 1.20×0.43 = 0.516 ✓ (전 구간 ≥ 0.5088 ✓)
+     · scale < 1 금지 — 캔버스가 줄면 사방에 웜크림(#F5EFE4) 테두리가 드러난다.
+     · 「팡!」 스쿼시를 delay + fill:'both' 로 걸면 delay 구간(0~2.2s)에 0% 키프레임 scale(0.97)이
+       먼저 적용돼 팬 애니메이션을 덮고, 오프닝 내내 캔버스가 97%(좌우 5.8px · 상하 12.7px)로
+       축소된 채 고정됐다 → 실기기 44160 사방 연한 테두리의 원인. */
   if (scene) {
     anim(scene, [
       { transform: 'scale(1.06) translateX(-2%)', offset: 0 },
-      { transform: 'scale(1.18) translateX(-8%)', offset: TL.PAN0 / TL.IMPACT0 },
+      { transform: 'scale(1.20) translateX(-7%)', offset: TL.PAN0 / TL.IMPACT0 },
       { transform: 'scale(1.00) translateX(0%)', offset: 1 }
     ], { duration: TL.IMPACT0, easing: 'cubic-bezier(.30,.45,.32,1)', fill: 'both' });
-    /* 2.20–2.45 「팡!」 스쿼시 0.97 → 1.0 */
-    anim(scene, [
-      { transform: 'scale(0.97)', offset: 0 },
-      { transform: 'scale(1.035)', offset: .55 },
-      { transform: 'scale(1.0)', offset: 1 }
-    ], { duration: TL.IMPACT1 - TL.IMPACT0, delay: TL.IMPACT0, easing: 'cubic-bezier(.2,1.4,.4,1)', fill: 'both' });
+    /* 2.20–2.45 「팡!」 팝 — setTimeout 으로 임팩트 시점에 시작(뒤쪽 fill 0) · scale 은 1.0 이상만
+       (v160 #44160: cubic-bezier(.2,1.4,.4,1) 의 꼬리 오버슈트가 1.0 밑으로 0.9977 까지 내려가
+        캔버스 가장자리에 0.4~1.3px 틈을 만들었다 → 오버슈트 없는 easing 으로 교체) */
+    timers.push(setTimeout(function(){
+      if (!playing) return;
+      anim(scene, [
+        { transform: 'scale(1.0)', offset: 0 },
+        { transform: 'scale(1.045)', offset: .55 },
+        { transform: 'scale(1.0)', offset: 1 }
+      ], { duration: TL.IMPACT1 - TL.IMPACT0, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    }, TL.IMPACT0));
   }
   /* 웜 화이트 페이드 인/아웃 */
   anim(ov.querySelector('.pp-wash'), [{ opacity: 1 }, { opacity: 0 }], { duration: TL.WASH_DUR, easing: 'cubic-bezier(.2,.6,.3,1)', fill: 'both' });

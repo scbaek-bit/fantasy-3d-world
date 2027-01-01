@@ -13,7 +13,10 @@ html body #v96Cutscene .cut-letterbox{ display: none !important; }
 html body #v96Cutscene{ background: transparent !important; }
 html body.cutting #scene{
   position: fixed !important; inset: 0 !important;
-  width: 100vw !important; height: 100vh !important; height: 100dvh !important;
+  width: 100vw !important; height: 100vh !important; height: 100svh !important; height: 100dvh !important;
+  max-width: none !important; max-height: none !important;
+  margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
+  box-shadow: none !important; outline: 0 !important;
   display: block !important;
 }
 /* 비네트 — 어둡게 조이던 딥틸 50% → 가장자리만 은은하게 (햇살 왕국 색 유지) */
@@ -85,3 +88,24 @@ html body #v96Cutscene .cut-caption{
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
 html body #v96Cutscene .cut-caption[hidden]{ display: none !important; }
+
+/* ── 5) v160 병렬 3 (#44160) — 오프닝(건너뛰기 ▶) 사방 테두리 0px 풀블리드 하드닝 ──────
+   실기기 44160: 오프닝 내내 캔버스가 scale(0.97) 로 줄어 사방에 웜크림(#F5EFE4) 여백이 보였다.
+   원인은 petland-v143-opening.js 의 「팡!」 스쿼시 애니메이션(delay + fill:'both' → delay 구간에
+   0% 키프레임 scale(0.97) 적용 → 팬 애니메이션 덮음). JS 수정 + 아래 CSS 이중 안전망:
+   오프닝 컨테이너(#openingScr)와 #scene 캔버스는 fixed·inset 0·100vw×100dvh·테두리/여백/그림자 0. */
+html body #scene{
+  position: fixed !important; inset: 0 !important;
+  width: 100vw !important; height: 100vh !important; height: 100svh !important; height: 100dvh !important;
+  max-width: none !important; max-height: none !important; min-width: 0 !important; min-height: 0 !important;
+  margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
+  box-shadow: none !important; outline: 0 !important;
+  transform-origin: 50% 50%;
+}
+html body #titleScr #openingScr{
+  position: absolute !important; inset: 0 !important;
+  width: 100% !important; height: 100% !important;
+  max-width: none !important; max-height: none !important;
+  margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
+  box-shadow: none !important;
+}
