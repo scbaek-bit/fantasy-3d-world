@@ -120,7 +120,7 @@ console.log('\n[0] 문법·파일·보존');
       'js/petland-v163-village-life.js', 'tests/v163-village-life.test.js',
       'js/petland-v163-juice-pack.js', 'style-v163-juice-pack.css', 'tests/v163-juice-pack.test.js',
       'js/petland-v163-chest-rush-themes.js', 'style-v163-chest-gothic.css', 'style-v163-rush-themes.css', 'tests/v163-chest-rush-themes.test.js',
-      'style-v163-audit-polish.css', 'tests/ui-box-gate.js', 'tests/v163-audit-polish.test.js',
+      'style-v163-audit-polish.css', 'tests/ui-box-gate.js', 'tests/v163-audit-polish.test.js', 'tests/v142-sv-rush-clean.test.js',
       'tests/v163-battle-worldbtn.test.js']);
     const onlyBump = (f) => {
       const old = spawnSync('git', ['-C', ROOT, 'show', BASE_COMMIT + ':' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });

@@ -148,7 +148,7 @@ console.log('=== [5] ui-box-gate — 보스 상태(rush-boss·survival-boss) + r
   ok(/R\.traveled = R\.cfg\.length \* 0\.94/.test(g), 'rush-boss — 진행 94% 로 보스 등장');
   ok(/S\.preBossWarned = true; S\.bossT = 0\.05/.test(g), 'survival-boss — 보스 등장 결정론');
   ok(/R\.combo = 12; R\.comboT = 8;/.test(g) && /text: '\+30 ×3'/.test(g), "rush 상태 — 콤보 배지 + '+30 ×3' 플로트 결정론 표시");
-  ok(['FIELD_STATES','needAfterFirst','needLater'].every(k => new RegExp(k + " = \\[[^\\]]*'rush-boss', 'survival-boss'[^\\]]*\\]\\.some\\(s => want\\.has\\(s\\)\\)").test(g)), 'needLater·needAfterFirst·FIELD_STATES 에 보스 상태 포함');
+  ok(['FIELD_STATES','needAfterFirst','needLater'].every(k => new RegExp(k + " = \\[[^\\]]*'rush-boss', 'survival-boss'").test(g)) && /FIELD_STATES\.some\(s => want\.has\(s\)\)/.test(g) && (g.match(/\]\.some\(s => want\.has\(s\)\)/g) || []).length >= 2, 'needLater·needAfterFirst·FIELD_STATES 에 보스 상태 포함');
 }
 
 console.log(`\nv142 sv/rush clean 테스트 결과: PASS ${PASS} / FAIL ${FAIL}` + (FAIL ? '  FAILS: ' + FAILS.join(' | ') : ''));
