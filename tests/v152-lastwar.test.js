@@ -108,8 +108,8 @@ section('=== [A] node --check · window.LastWar · 금지 토큰 0 · SAVE_KEY �
   const before = env.W.updateArcade;
   const okInst = LW.install();
   ok('install() 멱등 — 두 번 불러도 같은 래퍼 유지(이중 틱 0)', okInst === true && env.W.updateArcade === before && env.W.updateArcade.__lw === true);
-  ok('모듈이 4종 업그레이드 색상 토큰을 그대로 담는다 (#2563EB·#DC2626·#EA580C·#7C3AED)',
-    MOD_SRC.includes('#2563EB') && MOD_SRC.includes('#DC2626') && MOD_SRC.includes('#EA580C') && MOD_SRC.includes('#7C3AED'));
+  ok('모듈이 4종 업그레이드 소프트 색상 토큰을 담는다 (#4A78D0·#D06A57·#C98A2E·#7C65C9) — v160 채도 절제',
+    MOD_SRC.includes('#4A78D0') && MOD_SRC.includes('#D06A57') && MOD_SRC.includes('#C98A2E') && MOD_SRC.includes('#7C65C9'));
   ok('lwSfx 8종 이름 노출', Array.isArray(LW.lwSfx.names) && LW.lwSfx.names.join(',') === 'barrelHit,barrelBreak,gateGood,gateBad,rescue,upgrade,newBest,victory' && LW.lwSfx.names.every(n => typeof LW.lwSfx[n] === 'function'));
 }
 
@@ -118,10 +118,10 @@ section('=== [B] 4종 업그레이드(연사·공격력·수익·시작 분대�
 {
   const env = makeEnv(11); const LW = env.LW, D = env.D;
   const U = {}; LW.UPGRADES.forEach(u => { U[u.id] = u; });
-  ok('4종 정의 — 연사 FIRE RATE 파랑 #2563EB', U.rate && U.rate.ko === '연사' && U.rate.en === 'FIRE RATE' && U.rate.color === '#2563EB' && U.rate.cur === 'coins');
-  ok('4종 정의 — 공격력 DAMAGE 빨강 #DC2626', U.atk && U.atk.ko === '공격력' && U.atk.en === 'DAMAGE' && U.atk.color === '#DC2626' && U.atk.cur === 'coins');
-  ok('4종 정의 — 수익 REVENUE 주황 #EA580C', U.rev && U.rev.ko === '수익' && U.rev.en === 'REVENUE' && U.rev.color === '#EA580C' && U.rev.cur === 'coins');
-  ok('4종 정의 — 시작 분대원 SOLDIER 보라 #7C3AED (기존 재화 진화 사탕)', U.squad && U.squad.ko === '시작 분대원' && U.squad.en === 'SOLDIER' && U.squad.color === '#7C3AED' && U.squad.cur === 'treats');
+  ok('4종 정의 — 연사 FIRE RATE 소프트 블루 #4A78D0', U.rate && U.rate.ko === '연사' && U.rate.en === 'FIRE RATE' && U.rate.color === '#4A78D0' && U.rate.tint === '#EAF1FB' && U.rate.cur === 'coins');
+  ok('4종 정의 — 공격력 DAMAGE 소프트 코랄 #D06A57', U.atk && U.atk.ko === '공격력' && U.atk.en === 'DAMAGE' && U.atk.color === '#D06A57' && U.atk.tint === '#FCECE8' && U.atk.cur === 'coins');
+  ok('4종 정의 — 수익 REVENUE 소프트 앰버 #C98A2E', U.rev && U.rev.ko === '수익' && U.rev.en === 'REVENUE' && U.rev.color === '#C98A2E' && U.rev.tint === '#FBF1DF' && U.rev.cur === 'coins');
+  ok('4종 정의 — 시작 분대원 SOLDIER 소프트 바이올렛 #7C65C9 (기존 재화 진화 사탕)', U.squad && U.squad.ko === '시작 분대원' && U.squad.en === 'SOLDIER' && U.squad.color === '#7C65C9' && U.squad.tint === '#F0ECFA' && U.squad.cur === 'treats');
   ok('비용 곡선 단조 증가 + 최대 레벨(10·10·10·5)', LW.cost('rate', 0) < LW.cost('rate', 1) && LW.cost('atk', 0) < LW.cost('atk', 5) && LW.cost('rev', 0) < LW.cost('rev', 9) && LW.maxLv('rate') === 10 && LW.maxLv('atk') === 10 && LW.maxLv('rev') === 10 && LW.maxLv('squad') === 5);
   ok('시작 분대원 비용 = 진화 사탕 1·2·3·4·5', LW.cost('squad', 0) === 1 && LW.cost('squad', 1) === 2 && LW.cost('squad', 4) === 5);
   ok('효과 — 연사 +8%/Lv · 공격력 +10%/Lv · 수익 +15%/Lv · 분대 +1/Lv', Math.abs(LW.upgradeEffect('rate', 5) - 0.40) < 1e-9 && Math.abs(LW.upgradeEffect('atk', 3) - 0.30) < 1e-9 && Math.abs(LW.upgradeEffect('rev', 2) - 0.30) < 1e-9 && LW.upgradeEffect('squad', 3) === 3);
@@ -150,6 +150,10 @@ section('=== [B] 4종 업그레이드(연사·공격력·수익·시작 분대�
   const st = LW.state(D);
   ok('구세이브(arcade.lastwar 없음) → 기본값 자동 생성(레벨 0·bestPct 0) · 기존 코인/사탕 보존', st && st.lv.rate === 0 && st.lv.atk === 0 && st.lv.rev === 0 && st.lv.squad === 0 && st.bestPct === 0 && D.game.coins === coinsNow && D.game.treats === treatsNow);
   ok('업그레이드 텍스트 — 다음 레벨 효과 표시', /초당 발사 \+0% → \+8%/.test(LW.effText('rate', 0)) && /시작 아군 1명 → 2명/.test(LW.effText('squad', 0)) && /공격력 \+0% → \+10%/.test(LW.effText('atk', 0)));
+  ok('카드별 지표 statValue — 발사속도 ×1.00→×1.08 · 공격력 ×1.10 · 수익 배율 ×1.15 · 분대원 1명→2명',
+    !!LW.statValue && LW.statValue('rate', 0).ko === '발사속도' && LW.statValue('rate', 0).val === '×1.00' && LW.statValue('rate', 1).val === '×1.08' &&
+    LW.statValue('atk', 0).ko === '공격력' && LW.statValue('atk', 1).val === '×1.10' && LW.statValue('rev', 0).ko === '수익 배율' && LW.statValue('rev', 1).val === '×1.15' &&
+    LW.statValue('squad', 0).ko === '분대원' && LW.statValue('squad', 0).val === '1명' && LW.statValue('squad', 1).val === '2명', [LW.statValue('rate', 1), LW.statValue('atk', 1), LW.statValue('rev', 1), LW.statValue('squad', 1)]);
 }
 
 /* ================================================================ [C] 장벽 HP 스케일 · fmtHP · 보상 사이클 · applyReward */
@@ -187,11 +191,16 @@ section('=== [D] 로비 강화 보드 — 4색 카드 · 구매 가능 초록 .c
   ok('허브 러시 카드 렌더 → 강화 보드 주입(러시 카드 바로 뒤)', LW.render.hub() === true && !!body.querySelector('.lw-board-wrap[data-lw-where="hub"] .lw-board'));
   const wrap = body.querySelector('.lw-board-wrap[data-lw-where="hub"]');
   const cards = wrap.querySelectorAll('.lw-card');
-  ok('4장 카드 — rate·atk·rev·squad + 강조색 4종 인라인 토큰',
+  ok('4장 카드 — rate·atk·rev·squad + 소프트 강조색 4종 인라인 토큰',
     cards.length === 4 && ['rate', 'atk', 'rev', 'squad'].every(id => !!wrap.querySelector('.lw-card[data-lw-card="' + id + '"]')) &&
-    wrap.innerHTML.includes('#2563EB') && wrap.innerHTML.includes('#DC2626') && wrap.innerHTML.includes('#EA580C') && wrap.innerHTML.includes('#7C3AED'));
-  ok('구매 가능 시 초록 버튼 하이라이트 — 코인 500·사탕 3 이면 4장 모두 .can', wrap.querySelectorAll('.lw-buy.can').length === 4 && wrap.querySelector('.lw-buy[data-lw-buy="atk"]').disabled === false);
-  ok('보드 헤더 — 지갑(코인·진화 사탕) 표시', /코인 500/.test(wrap.innerHTML) && /사탕 3/.test(wrap.innerHTML) && /LAST WAR 강화/.test(wrap.innerHTML));
+    wrap.innerHTML.includes('#4A78D0') && wrap.innerHTML.includes('#D06A57') && wrap.innerHTML.includes('#C98A2E') && wrap.innerHTML.includes('#7C65C9') &&
+    wrap.innerHTML.includes('#EAF1FB') && wrap.innerHTML.includes('#FCECE8') && wrap.innerHTML.includes('#FBF1DF') && wrap.innerHTML.includes('#F0ECFA'));
+  ok('구매 가능 시 딥틸 버튼 하이라이트 — 코인 500·사탕 3 이면 4장 모두 .can', wrap.querySelectorAll('.lw-buy.can').length === 4 && wrap.querySelector('.lw-buy[data-lw-buy="atk"]').disabled === false);
+  ok('보드 헤더 — 지갑(코인·진화 사탕) + 영구 강화 미니 뱃지', /코인 500/.test(wrap.innerHTML) && /사탕 3/.test(wrap.innerHTML) && /LAST WAR 강화/.test(wrap.innerHTML) && /영구 강화/.test(wrap.innerHTML));
+  ok('영문 말줄임 0 — FIRE RATE·DAMAGE·REVENUE·SOLDIER 미출력 · 한글 제목만', !/FIRE RATE|DAMAGE|REVENUE|SOLDIER|>FIRE|>DA|>REVE|>S</.test(wrap.innerHTML) && ['연사', '공격력', '수익', '시작 분대원'].every(t => wrap.innerHTML.includes('>' + t + '</b>')), wrap.innerHTML.match(/lw-card-hd[^<]*<[^>]*>(?:<[^>]+>)*<b>([^<]*)/g));
+  ok('카드 지표 — DPS 5 중복 0 · 카드별 정확 지표(발사속도/공격력/수익 배율/분대원)', !/DPS/.test(wrap.innerHTML) && /발사속도/.test(wrap.querySelector('.lw-card[data-lw-card="rate"]').innerHTML) && /공격력/.test(wrap.querySelector('.lw-card[data-lw-card="atk"] .lw-stat').innerHTML) && /수익 배율/.test(wrap.querySelector('.lw-card[data-lw-card="rev"] .lw-stat').innerHTML) && /분대원/.test(wrap.querySelector('.lw-card[data-lw-card="squad"] .lw-stat').innerHTML) && /×1\.00/.test(wrap.querySelector('.lw-card[data-lw-card="rate"] .lw-stat').innerHTML) && /1명/.test(wrap.querySelector('.lw-card[data-lw-card="squad"] .lw-stat').innerHTML));
+  ok('설명 1줄 — <br> 줄바꿈 0 · eff 한 줄 문자열', !/<br/i.test(wrap.innerHTML) && wrap.querySelectorAll('.lw-eff').length === 4 && /초당 발사 \+0% → \+8%/.test(wrap.querySelector('.lw-card[data-lw-card="rate"] .lw-eff').textContent));
+  ok('버튼 강약 — 가능 4장 .can / 불가 시 .can 없음 + disabled (딥틸·웜골드·그레이-베이지 CSS)', CSS_SRC.includes('.lw-buy.can { background: #167C6E') && CSS_SRC.includes('.lw-card[data-lw-card="squad"] .lw-buy.can { background: #D99326') && CSS_SRC.includes('.lw-buy:not(.can)') === false && CSS_SRC.includes('#EFE8DB'));
   /* 지갑 부족 → 비활성(초록 아님) */
   D.game.coins = 10; LW.render.refresh();
   const wrap2 = body.querySelector('.lw-board-wrap[data-lw-where="hub"]');
@@ -203,9 +212,43 @@ section('=== [D] 로비 강화 보드 — 4색 카드 · 구매 가능 초록 .c
   const wrap3 = body.querySelector('.lw-board-wrap[data-lw-where="hub"]');
   ok('버튼 클릭 → 코인 −40 · Lv.1 · 보드 재렌더', D.game.coins === 460 && D.game.arcade.lastwar.lv.atk === 1 && /Lv\.1/.test(wrap3.querySelector('.lw-card[data-lw-card="atk"]').innerHTML));
   ok('구매 직후 팝업 "공격력 UP! +0.5 DPS"', !!wrap3.querySelector('.lw-buy-pop') && wrap3.querySelector('.lw-buy-pop').textContent === '공격력 UP! +0.5 DPS');
-  ok('구매 후 초록 버튼 재계산 — 코인 460 으로 다음 레벨(58)도 가능', wrap3.querySelector('.lw-buy[data-lw-buy="atk"]').disabled === false && wrap3.querySelector('.lw-buy[data-lw-buy="atk"]').textContent === '코인 58');
+  ok('구매 후 버튼 재계산 — 코인 460 으로 다음 레벨(58)도 가능 · 공격력 카드 지표 ×1.10 · Lv.1', wrap3.querySelector('.lw-buy[data-lw-buy="atk"]').disabled === false && wrap3.querySelector('.lw-buy[data-lw-buy="atk"]').textContent === '코인 58' && /×1\.10/.test(wrap3.querySelector('.lw-card[data-lw-card="atk"] .lw-stat').innerHTML));
   const btn2 = body.querySelector('.lw-buy[data-lw-buy="squad"]'); btn2.click();
   ok('시작 분대원 클릭 구매 → 사탕 3→2 · Lv.1 · 팝업 "시작 분대원 UP! +5.5 DPS"', D.game.treats === 2 && D.game.arcade.lastwar.lv.squad === 1 && body.querySelector('.lw-board-wrap[data-lw-where="hub"] .lw-buy-pop') && body.querySelector('.lw-board-wrap[data-lw-where="hub"] .lw-buy-pop').textContent === '시작 분대원 UP! +5.5 DPS');
+}
+
+/* ================================================================ [D2] v160 — 보드가 펼침 카드 안 [전체 지도][▶ 바로 플레이] 바로 아래에 (한 화면 동시 노출) */
+section('=== [D2] v160 — 보드 인카드 배치(카드 헤더 → 바로 플레이 → 영구 강화 보드) · 인카드 CSS · 전체 지도 버튼 테두리 ===');
+{
+  const env = makeEnv(53); const LW = env.LW, D = env.D, doc = env.doc;
+  D.game.coins = 2523; D.game.treats = 23;
+  const body = doc.getElementById('arcadeBody');
+  body.innerHTML = '<section class="arc-card v98-row g-rush" data-game="rush">' +
+    '<div class="v98-main">헤더</div>' +
+    '<div class="v98-detail"><div class="v120-roll">' +
+      '<div class="v120-sel"><div class="v98-act"><button class="v98-map-btn">전체 지도</button><button class="v98-play" data-arc-start="rush">바로 플레이</button></div></div>' +
+      '<div class="v120-more">테마</div>' +
+    '</div></div></section>' +
+    '<section class="arc-card v98-row g-survival" data-game="survival"><div class="v98-detail"><div class="v120-roll"></div></div></section>';
+  ok('허브 주입 성공', LW.render.hub() === true);
+  const card = body.querySelector('.arc-card[data-game="rush"]');
+  const roll = card.querySelector('.v98-detail .v120-roll');
+  const wrap = card.querySelector('.lw-board-wrap[data-lw-where="hub"]');
+  const kids = Array.from(roll.children).map(x => x.className);
+  ok('보드가 펼침 카드(.v120-roll) 안 · .v120-sel 바로 다음(= [전체 지도][▶ 바로 플레이] 아래) · .v120-more 앞',
+    !!wrap && wrap.classList.contains('in-card') && roll.contains(wrap) && kids[0] === 'v120-sel' && /lw-board-wrap/.test(kids[1]) && kids[2] === 'v120-more', kids);
+  ok('카드가 접혀 있어도 보드는 카드 DOM 안에 존재(펼치면 즉시 함께 노출) · 다른 게임 카드에는 없음',
+    !!wrap && card.querySelectorAll('.lw-board').length === 1 && !body.querySelector('.arc-card[data-game="survival"] .lw-board'));
+  ok('인카드 보드 4장 · 영구 강화 뱃지 · 지갑 2,523/23', wrap.querySelectorAll('.lw-card').length === 4 && /영구 강화/.test(wrap.innerHTML) && /코인 2,523/.test(wrap.innerHTML) && /사탕 23/.test(wrap.innerHTML));
+  ok('인카드에서도 구매 동작 — 공격력 Lv0→1 · 코인 −40', (function () { const b = wrap.querySelector('.lw-buy[data-lw-buy="atk"]'); if (!b) return false; b.click(); const w2 = card.querySelector('.lw-board-wrap[data-lw-where="hub"]'); return D.game.arcade.lastwar.lv.atk === 1 && D.game.coins === 2483 && /Lv\.1/.test(w2.querySelector('.lw-card[data-lw-card="atk"]').innerHTML) && !!w2.querySelector('.lw-buy-pop'); })());
+  ok('CSS — 웜크림 #FFF9EE + 1px 웜 테두리 + 얇은 그림자 · 검정 2px 보드 테두리 0 (인셋 #0F172A 링 삭제)',
+    CSS_SRC.includes('background: #FFF9EE') && CSS_SRC.includes('border: 1px solid rgba(120, 96, 62, .14)') && !/\.lw-board\s*\{[^}]*#0F172A/.test(CSS_SRC) && !/\.lw-card\s*\{[^}]*#0F172A/.test(CSS_SRC));
+  ok('CSS — 소프트 틴트 헤더(var(--lwTint)) · 회색-베이지 비활성 버튼 #EFE8DB · 딥틸 #167C6E · 웜골드 #D99326',
+    CSS_SRC.includes('background: var(--lwTint') && CSS_SRC.includes('#EFE8DB') && CSS_SRC.includes('#167C6E') && CSS_SRC.includes('#D99326'));
+  ok('v125 revealCard — 긴 카드는 헤드를 고정 탭 바 바로 아래에 맞춤(비침 0) 규칙 포함', fs.readFileSync(P('js/petland-v125-hud.js'), 'utf8').includes('if (need >= maxUp && maxUp > 0) up = maxUp + 2;'));
+  ok('CSS — 전체 지도 버튼(5게임 공통) 화이트 + 1.5px 딥틸 테두리 + 0 2px 0 바닥감 (#0F5C55)',
+    fs.readFileSync(P('style-v125-hud.css'), 'utf8').includes('rgba(15, 118, 110, .36)') && fs.readFileSync(P('style-v125-hud.css'), 'utf8').includes('#0F5C55') &&
+    fs.readFileSync(P('style-v125-hud.css'), 'utf8').includes('0 2px 0 rgba(15, 92, 85, .20)') && fs.readFileSync(P('js/petland-v98-hub.js'), 'utf8').includes('0 2px 0 rgba(15,92,85,.20)'));
 }
 
 /* ================================================================ [E] 실전 — 배럴 장벽 · 실탄 피격 · 해방 · 충돌 · 회피 */
@@ -502,9 +545,9 @@ section('=== [J] lwSfx 8종 호출 · 뮤트 가드 · 볼륨 비례 · 스로�
   ok('오디오 미지원 환경 — 예외 0 · 8종 모두 false', noAc.length === 8 && noAc.every(v => v === false), noAc);
 
   /* CSS · 정적 게이트 */
-  ok('CSS — #lwProg · #lwBossBar · .lw-newbest · .lw-board · .lw-buy.can(에메랄드 초록 #10B981) · .lw-buy-pop', ['#lwProg', '#lwBossBar', '.lw-newbest', '.lw-board', '.lw-buy.can', '.lw-buy-pop', '#10B981', '#FCFAF7', '#1E5B52'].every(t => CSS_SRC.includes(t)));
-  ok('CSS — 원색 헤더(.lw-card-hd)·굵은 Lv/DPS(.lw-lv/.lw-dps)·해골+왕관(.lw-prog-crown)·딥슬레이트 외곽선(#0F172A)', ['--lwc', '.lw-card-hd', '.lw-lv', '.lw-dps', '.lw-prog-crown', '#0F172A', '#F8FAFC'].every(t => CSS_SRC.includes(t)) && MOD_SRC.includes('lw-prog-crown') && /lw-card-hd/.test(MOD_SRC) && /lw-dps/.test(MOD_SRC));
-  ok('CSS — 4색 카드 토큰 · 가로모드 미디어 쿼리(landscape·max-height 560px)', ['#2563EB', '#DC2626', '#EA580C', '#7C3AED', 'orientation: landscape', 'max-height: 560px'].every(t => CSS_SRC.includes(t)));
+  ok('CSS — #lwProg · #lwBossBar · .lw-newbest · .lw-board · .lw-buy.can(딥틸 #167C6E) · .lw-buy-pop', ['#lwProg', '#lwBossBar', '.lw-newbest', '.lw-board', '.lw-buy.can', '.lw-buy-pop', '#167C6E', '#FFF9EE', '#1E5B52'].every(t => CSS_SRC.includes(t)));
+  ok('CSS — 소프트 틴트 헤더(.lw-card-hd)·Lv/지표(.lw-lv/.lw-stat)·해골+왕관(.lw-prog-crown)·인런 HUD 딥슬레이트(#0F172A)', ['--lwc', '.lw-card-hd', '.lw-lv', '.lw-stat', '.lw-prog-crown', '#0F172A', '#F8FAFC'].every(t => CSS_SRC.includes(t)) && MOD_SRC.includes('lw-prog-crown') && /lw-card-hd/.test(MOD_SRC) && /lw-stat/.test(MOD_SRC));
+  ok('CSS — 소프트 4색 카드 토큰 · 가로모드 미디어 쿼리(landscape·max-height 560px)', ['#4A78D0', '#D06A57', '#C98A2E', '#7C65C9', 'orientation: landscape', 'max-height: 560px'].every(t => CSS_SRC.includes(t)));
   const link = env.doc.getElementById('lwStyle');
   ok('모듈이 style-v152-lastwar.css 를 스스로 주입(link#lwStyle)', !!link && /style-v152-lastwar\.css/.test(link.getAttribute('href') || ''));
   ok('3D 구성 요소 확인 — Cylinder/Torus/Box/Cone/Octahedron 메쉬만 사용(모듈 소스)', ['CylinderGeometry', 'TorusGeometry', 'BoxGeometry', 'ConeGeometry', 'OctahedronGeometry'].every(t => MOD_SRC.includes(t)));
