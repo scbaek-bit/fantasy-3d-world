@@ -125,3 +125,24 @@ html body #arcadePlay.v59 #v59Hud#v59Hud#v59Hud[data-game="survival"] .v59-cente
 @keyframes sv151BossPulse { from { transform: scale(1); } to { transform: scale(1.07); } }
 html body #arcadePlay.v59 #v59Hud#v59Hud#v59Hud[data-game="survival"] .v59-center b.low + span { color: #FFF3B0 !important; text-shadow: 0 1px 0 #5A0A14, 0 0 6px rgba(120, 20, 10, .9) !important; }
 html body #arcadePlay #survivalHud#survivalHud.sv-bossmode #svTimer { color: #FFE066 !important; text-shadow: 0 1px 0 #7A0E1C, 0 0 8px rgba(255, 120, 50, .8) !important; }
+
+/* ================================================================ v164 — 3D 게임 전투 중 상시 노출 HUD/오버레이 backdrop-filter blur 제거 (모바일 GPU 필레이트 확보)
+   대상: 몬스터 웨이브!(#v59Hud · #svBoss) · 팡팡 러시!(#rushBoss) · 던전(#dungeonUI .dg-*) · 필드(#comboHud · #fieldRaidBanner) · 조이스틱(.v9-joybase)
+   박스 크기·레이아웃은 건드리지 않는다(시각 합성 비용만 제거) — ui-box-gate 기하 영향 0 */
+html body #arcadePlay #v59Hud .v59-chip,
+html body #arcadePlay #v59Hud .v59-back,
+html body #arcadePlay #v59Hud .v59-slot,
+html body #arcadePlay #v59Hud .v59-more,
+html body #arcadePlay #v59Hud .v59-boost::before,
+html body #arcadePlay #svBoss,
+html body #arcadePlay #rushBoss,
+html body #arcadePlay :is(#arcadeQuitBtn, #svExit, #m3Exit, #tileHud .v96-exit, #aquaHud .v96-exit),
+html body .v9-joybase,
+html body #comboHud,
+html body.mode-dungeon #dungeonUI .dg-top,
+html body.mode-dungeon #dungeonUI .dg-vitals,
+html body.mode-dungeon #dungeonUI .dg-boss,
+html body #fieldRaidBanner {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}

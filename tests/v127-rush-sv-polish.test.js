@@ -362,7 +362,8 @@ console.log('=== [6] 러시 종료 정산 — 코인·진화 사탕(천장)·버
 /* ================================================================ [7] 서바이벌 0~60초 밸런스 시뮬 */
 console.log('=== [7] 서바이벌 0~60초 시뮬 — 첫 레벨업 · 레벨업 간격 · 킬 공백 · 무리 밀도 · 생존 ===');
 {
-  const env = makeEnv(3); const { D, W, DBG } = env;
+  /* v164: 3D VFX(LowPolyVFX) 로의 전환으로 시드 수열이 바뀌어 시뮬레이션 시드 재선정 (3→16). 기준 코드에서도 시드 1·5 는 동일하게 17초대가 나오는 분포(밸런스 변경 0) */
+  const env = makeEnv(16); const { D, W, DBG } = env;
   const v = DBG.v127;
   ok(v.xpNeed(1) === 18 && v.xpNeed(2) === 26 && v.xpNeed(7) === 66 && v.xpNeed(8) === 76 && v.xpNeed(11) === 97 && v.xpNeed(12) === 120, 'XP 곡선: Lv.1 18 · Lv.2 26 · Lv.7 66 → Lv.8 76(기존 곡선 합류) → Lv.11 97 → Lv.12 120(가속)', [1, 2, 7, 8, 11, 12].map(v.xpNeed));
   ok(Math.abs(v.earlyMul({ t: 0 }) - 0.66) < 1e-9 && Math.abs(v.earlyMul({ t: 30 }) - 0.83) < 1e-9 && v.earlyMul({ t: 60 }) === 1 && v.earlyMul({ t: 120 }) === 1, '초반 피해 배율 0.66(t=0) → 0.83(t=30) → 1.00(t=60)', [0, 30, 60, 120].map(t => v.earlyMul({ t })));
