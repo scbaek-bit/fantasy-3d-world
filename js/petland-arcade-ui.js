@@ -388,7 +388,8 @@ AUI.renderRushHud = function(hud){
   const pf = $('#rushProgressFill'); if (pf) pf.style.width = Math.round(r.progress * 100) + '%';
   /* v99(#55598): 보스 HP 바가 겹치는 좌상단 무기 칩은 숨김 — HP 바가 거대 보스 머리 위 상단에 깔끔하게 */
   { const ap = document.querySelector('#arcadePlay'); if (ap) ap.classList.toggle('rush-boss-on', !!r.boss); }
-  const boss = $('#rushBoss'); if (boss) { boss.classList.toggle('on', !!r.boss); if (r.boss) { const bf = $('#rushBossFill'); if (bf) bf.style.width = Math.max(0, Math.round(r.boss.hp / r.boss.maxHp * 100)) + '%'; set('#rushBossTxt', Math.round(r.boss.hp) + ' / ' + Math.round(r.boss.maxHp)); const ph = r.boss.phase || 1; boss.classList.toggle('p2', ph >= 2); set('#rushBossPhase', ph >= 2 ? '2페이즈 · 격노' : '1페이즈'); } }
+  /* v164: 보스 HP 바 단일화 — LAST WAR HUD(#lwProg · 보스전 #lwBossBar.on)가 있으면 구 「보스 1페이즈 99/99」 바(#rushBoss)는 중복이므로 켜지 않는다 */
+  const boss = $('#rushBoss'); if (boss) { const lwHudOn = !!document.querySelector('#lwProg, #lwBossBar.on'); boss.classList.toggle('on', !!r.boss && !lwHudOn); if (r.boss) { const bf = $('#rushBossFill'); if (bf) bf.style.width = Math.max(0, Math.round(r.boss.hp / r.boss.maxHp * 100)) + '%'; set('#rushBossTxt', Math.round(r.boss.hp) + ' / ' + Math.round(r.boss.maxHp)); const ph = r.boss.phase || 1; boss.classList.toggle('p2', ph >= 2); set('#rushBossPhase', ph >= 2 ? '2페이즈 · 격노' : '1페이즈'); } }
 };
 /* --- 펫도쿠 DOM 보드 --- */
 const PD_COLORS = ['#7FF0C4', '#7FCBFF', '#FFE45C', '#FFB27A', '#C8A8FF', '#FF9DBE', '#7FF2E6', '#FFCE7A'];
