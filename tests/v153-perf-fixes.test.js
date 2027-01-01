@@ -136,7 +136,8 @@ section('[1] 구문 · index.html 로드 순서 · SAVE_KEY/SAVE_VERSION 불변 
   const untouched = {
     /* v163 통합 기준 — world(v163 #44259 승리 연출) · lowspec(캐시버스터 163 승격) · v143-story(캐시버스터 163 승격) 해시 갱신
        · data·v96-core 는 무접촉 유지 */
-    'js/petland-world.js': 'b270d2bd507433b3e5fffff22ee641f2362b3d75ae0ed942a76a400cf26d399b',
+    /* v165 병렬1: js/petland-world.js — 잔여 2D Sprite → 로우폴리 3D(해시 갱신) */
+    'js/petland-world.js': '12a709ab16569fbbf3e87a9e8f3008c78262297a3c150939565bb4338385d019',
     'js/petland-lowspec.js': '0abb4ee773164be23da22490ab4025380c97b5f46b1f2664609553f693f40ef2',
     'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',
     'js/petland-v96-core.js': '7fbf79bfb5ffaec7873a2b7aaafdb2f8e27107a0604ccbe155f2175a4126330c',

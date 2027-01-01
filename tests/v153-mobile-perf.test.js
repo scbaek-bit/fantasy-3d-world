@@ -51,7 +51,8 @@ console.log('\n[1] 구문 · 무접촉 파일 · SAVE_KEY 불변');
        · js/petland-arcade.js(v163 #44261/#44263 러시 보스·과화력 밸런스) · js/petland-lowspec.js(캐시버스터 163 승격)
        · js/petland-data.js 는 무접촉 유지(해시 불변) */
     'index.html': '15b98231846f04069a8b414b1935e00ee2ebbdf47972d10f5e3457897c5449d6',
-    'js/petland-world.js': 'b270d2bd507433b3e5fffff22ee641f2362b3d75ae0ed942a76a400cf26d399b',
+    /* v165 병렬1: js/petland-world.js — 잔여 2D Sprite(글로우·불꽃·별가루) → 로우폴리 3D + fx 3D 퍼사드(해시 갱신) */
+    'js/petland-world.js': '12a709ab16569fbbf3e87a9e8f3008c78262297a3c150939565bb4338385d019',
     'js/petland-arcade.js': 'aabd252c91b551c2195db2ac21ecf38a5f5d7a48445d86aafae683509075dcc7',
     'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',
     'js/petland-lowspec.js': '0abb4ee773164be23da22490ab4025380c97b5f46b1f2664609553f693f40ef2'

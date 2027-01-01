@@ -79,6 +79,121 @@ function dgLpGroundBlast(x, z, radius, kind){
   return G.lastLp;
 }
 
+/* ================================================================ v165 — 던전 잔여 2D Sprite·Sakuga 전면 폐지 (3D 로우폴리 + LowPolyVFX)
+   ?v=163 실기기 "2d 이펙트 다 걷어 낸다면서ㅠ 게임들 느려" → v164 몬스터 웨이브! 에 이어 던전도
+   평면 빌보드(횃불·화로·샘·보스 오라·귀환 포탈 소용돌이·Kenney 플래시)와 Sakuga 2D 스프라이트시트 재생을 전부 3D 로 바꾼다.
+   · 횃불·화로 = InstancedMesh 4개(불꽃·글로우 각 1콜 — 빌보드 ~206장 → 4콜) · 나머지 글로우 = 로우폴리 다면체 메시
+   · 파편 버스트 = G.fx(3D 퍼사드) → LowPolyVFX.sparks/smoke · 프레임 예산 고 5 / 저 3 · 저사양 50% 캡
+   · Sakuga → 3D 초승달 리본(slashRibbon)·3D 파편·V144VFX.shockwave. LowPolyVFX 미탑재 시에만 기존 D.Sakuga 폴백(안전 강등 계약) */
+const DG_FX3D_BUDGET_HIGH = 5, DG_FX3D_BUDGET_LOW = 3;
+const DG_SAK3D_COL = { impact_amber: 0xffd45e, azure_steel: 0x9fe8ff, crimson_fury: 0xff6a4a, void_violet: 0xc78bff, stone_dust: 0xd8c2a0 };
+const DG_SLASH_KINDS = { slash_horizontal: 1, slash_cross: 1, slash_rising: 1, slash_overhead: 1, slash_spin: 1, thrust_pierce: 1 };
+function dgLowFx(){ try { return (W.quality === 'low' || W.quality === 'ultra') || W.lowFps === true || (W.particleScale != null && W.particleScale <= 0.5) || (W.autoFps != null && W.autoFps > 0 && W.autoFps < 42); } catch (e) { return false; } }
+function dgLpBurst3D(x, y, z, color, k, force){
+  try {
+    const LP = dgLP(), sc = G.scene; if (!LP || !sc) return 0;
+    let n = Math.max(1, Math.min(10, Math.round(+k || 3)));
+    if (!force) {
+      const cap = dgLowFx() ? DG_FX3D_BUDGET_LOW : DG_FX3D_BUDGET_HIGH;
+      if ((G._lpFrameN || 0) >= cap) return 0;
+      G._lpFrameN = (G._lpFrameN || 0) + 1;
+      if (dgLowFx()) n = Math.max(1, Math.round(n * 0.5));   /* 저사양 50% 캡 */
+    }
+    LP.attach(sc);
+    const c = color != null ? color : 0xffe08a;
+    let made = LP.sparks({ x: +x || 0, y: y != null ? +y : 1.0, z: +z || 0 }, { colors: [c, 0xffffff], count: n, size: 0.75, speed: 1.2, life: 0.9 });
+    if (n >= 6) { try { made += LP.smoke({ x: +x || 0, y: (y != null ? +y : 1.0) + 0.2, z: +z || 0 }, { colors: [0x8f8fa2, 0xd8d2c6], count: 2, size: 0.5, life: 0.8 }); } catch (e) {} }
+    return made || 0;
+  } catch (e) { return 0; }
+}
+/* 스프라이트 풀(W.createFX) 퍼사드 — burst/ring/lure 전부 3D 로만 나가고 Sprite 는 한 장도 만들지 않는다. */
+function dgMakeFx3D(base){
+  const fx = {
+    isFx3D: true,
+    burst(x, y, z, o){
+      o = o || {};
+      const col = o.color != null ? o.color : 0xffe08a;
+      return dgLpBurst3D(x, y, z, col, Math.max(1, Math.round((o.count || 4) * 0.6)), !!o.force);
+    },
+    ring(x, z, o){
+      o = o || {};
+      const col = o.color != null ? o.color : 0xffe08a; const r1 = Math.max(0.6, +o.r1 || 2.0); const life = o.life || 0.45;
+      try {
+        const V = D.V143VFX;
+        if (V && V.impact && r1 >= 2.8 && life <= 0.72 && r1 < 8.2) {
+          if (V.impact(G.scene, 'crack', x, z, { color: col, r: Math.min(2.2, 0.9 + r1 * 0.24), life: 1.2 + life * 1.6, debris: 6 })) return;
+        }
+      } catch (e) {}
+      if (r1 >= 2.2 && (G._shockFrameN || 0) < 2) {
+        try {
+          const V14 = D.V144VFX;
+          if (V14 && V14.shockwave && G.scene) {
+            G._shockFrameN = (G._shockFrameN || 0) + 1;
+            if (V14.shockwave(G.scene, x, z, { color: col, r0: +o.r0 || 0.2, r1: r1, life: life, opacity: o.opacity != null ? o.opacity : 0.95, y: 0.55 })) return dgLpBurst3D(x, 0.45, z, col, 3, false);
+          }
+        } catch (e) {}
+      }
+      return dgLpBurst3D(x, 0.45, z, col, Math.max(1, Math.round((3 + r1 * 2.4) * 0.6)), false);
+    },
+    lure(x, y, z, tx, ty, tz, o){ o = o || {}; return dgLpBurst3D(x, y, z, o.color != null ? o.color : 0x7fd8ff, 2, false); },
+    update(dt){ G._lpFrameN = 0; G._shockFrameN = 0; if (base && base.update) base.update(dt); }
+  };
+  return fx;
+}
+/* Sakuga 2D 플립북 → 3D LowPolyVFX(초승달 리본·파편·충격파). 처리했으면 true, LowPolyVFX 미탑재 시 false(호출부가 D.Sakuga 폴백) */
+function dgSak3D(scene, effect, o){
+  try {
+    const LP = dgLP(); if (!LP || !scene) return false;
+    o = o || {}; const x = o.x || 0, y = o.y != null ? o.y : 1.0, z = o.z || 0;
+    const col = DG_SAK3D_COL[o.pal] != null ? DG_SAK3D_COL[o.pal] : 0xffd45e;
+    const size = Math.max(0.4, +o.size || 2.4);
+    if (DG_SLASH_KINDS[effect]) {
+      LP.attach(scene);
+      const dir = o.dir != null ? +o.dir : ((o.rot != null ? +o.rot : 0) + (o.flip ? Math.PI : 0));
+      LP.slashRibbon({ x: x, y: y - 0.15, z: z }, dir, { radius: Math.max(0.5, Math.min(4.5, size * 0.42)), width: Math.max(0.25, Math.min(1.2, size * 0.16)), arc: effect === 'slash_spin' ? 4.6 : 2.2, life: effect === 'slash_spin' ? 0.34 : 0.24, color: col, color2: 0xffffff, opacity: 0.95, spin: o.spin || 0 });
+      return true;
+    }
+    if (effect === 'hit_spark_light' || effect === 'hit_spark_heavy' || effect === 'critical_hit' || effect === 'impact_splash') {
+      const force = effect === 'critical_hit' || effect === 'hit_spark_heavy';
+      dgLpBurst3D(x, y, z, col, effect === 'impact_splash' ? 3 : (force ? 5 : 2), force);
+      return true;
+    }
+    if (effect === 'ground_slam' || effect === 'ko_finisher') {
+      try { const V = D.V144VFX; if (V && V.shockwave) V.shockwave(scene, x, z, { color: col, r0: 0.3, r1: Math.max(2.4, Math.min(6.5, size * 0.55)), life: 0.45, opacity: 0.9, y: 0.55 }); } catch (e1) {}
+      dgLpBurst3D(x, Math.max(0.5, y * 0.4), z, col, effect === 'ko_finisher' ? 8 : 6, true);
+      return true;
+    }
+    if (effect === 'charge_aura') { dgLpBurst3D(x, y, z, col, 4, false); return true; }
+    dgLpBurst3D(x, y, z, col, 2, false);
+    return true;
+  } catch (e) { return false; }
+}
+function dgSak(scene, effect, o){
+  if (dgSak3D(scene, effect, o)) return { played: 1, v165: '3d' };
+  try { if (D.Sakuga && D.Sakuga.play && scene) return D.Sakuga.play(scene, effect, o || {}); } catch (e) {}
+  return null;
+}
+function dgSakHit(scene, x, y, z, o){
+  o = o || {}; o.x = x; o.y = y; o.z = z;
+  if (dgSak3D(scene, o.heavy ? 'hit_spark_heavy' : (o.crit ? 'critical_hit' : 'hit_spark_light'), o)) return true;
+  try { if (D.Sakuga && D.Sakuga.hit) { D.Sakuga.hit(scene, x, y, z, o); return true; } } catch (e) {}
+  return false;
+}
+function dgDropAura(h){
+  if (!h) return; if (h && h.v165 === '3d') return;
+  try { if (D.Sakuga && D.Sakuga.remove) D.Sakuga.remove(h); } catch (e) {}
+}
+/* 킬·타격 SFX/진동 스로틀 (v164 몬스터 웨이브! 70ms·140ms 기준) */
+const _dgThr = {};
+function dgThrottle(kind, ms){ const n = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); if (n - (_dgThr[kind] || 0) < ms) return false; _dgThr[kind] = n; return true; }
+/* 인스턴스 행렬 쓰기 — 힙 할당 0 (임시 벡터·쿼터니언·행렬 재사용) */
+let _dgT3 = null, _dgQ3 = null, _dgS3 = null, _dgM4 = null;
+function dgInstSet(im, i, x, y, z, s){
+  if (!im) return;
+  if (!_dgT3) { _dgT3 = new THREE.Vector3(); _dgQ3 = new THREE.Quaternion(); _dgS3 = new THREE.Vector3(); _dgM4 = new THREE.Matrix4(); }
+  _dgT3.set(x, y, z); _dgS3.set(s, s, s); _dgM4.compose(_dgT3, _dgQ3.identity(), _dgS3); im.setMatrixAt(i, _dgM4);
+}
+
 /* ================================================================ v151: Kenney 마법진 텍스처 데칼 (44106·44112·44110)
    평면 민무늬 원판·RingGeometry 를 대체하는 회전 마법진 — 캔버스에 룬 링·켄니 파티클(magic_01/circle_03)을 합성해 붉은 톤으로 물들인다. */
 function dgMagicCircleTex(kind){
@@ -202,8 +317,10 @@ W.dungeonApplyTheme = function(floor){
     if (G2.capMat) G2.capMat.color.setHex(th.cap);
     if (G2.floorRings) G2.floorRings.forEach(r => { r.mat.color.setHex(r.type === 'boss' ? th.rune : r.type === 'miniboss' ? th.flame : th.ring); });
     if (G2.warmGlow) { G2.warmGlow.material.color.setHex(th.warm); G2.warmGlow.material.opacity = th.warmO; }
-    if (G2.torches) G2.torches.forEach(t => { t.sp.material.color.setHex(th.flame); t.glow.material.color.setHex(th.glow); });
-    if (G2.braziers) G2.braziers.forEach(b => { b.fl.material.color.setHex(th.flame); b.gl.material.color.setHex(th.glow); });
+    if (G2.torchFlameIM) G2.torchFlameIM.material.color.setHex(th.flame);
+    if (G2.torchGlowIM) G2.torchGlowIM.material.color.setHex(th.glow);
+    if (G2.brazierFlameIM) G2.brazierFlameIM.material.color.setHex(th.flame);
+    if (G2.brazierGlowIM) G2.brazierGlowIM.material.color.setHex(th.glow);
     if (G2.bowlMat && G2.bowlMat.emissive) G2.bowlMat.emissive.setHex(th.bowlEm);
     if (G2.playerLight) { G2.playerLight.color.setHex(th.playerLight); G2.playerLight.intensity = th.playerI; }
     if (G2.bossLight) { G2.bossLight.color.setHex(th.bossLight); G2.bossLight.intensity = th.bossI; }
@@ -333,21 +450,31 @@ W.buildDungeonScene = function(){
   pillarList.forEach((p2, i) => { p4.set(p2.x, p2.h - 0.4, p2.z); e4.set(0, 0, 0); q4.setFromEuler(e4); s4.set(1, 1, 1); m4.compose(p4, q4, s4); caps.setMatrixAt(i, m4); });
   caps.instanceMatrix.needsUpdate = true; sc.add(caps); G.capMat = caps.material;
 
-  /* 화로/횃불: 방마다 벽쪽 불꽃 스프라이트 + 받침 InstancedMesh */
+  /* 화로/횃불: 방마다 벽쪽 불꽃(3D 로우폴리 원뿔·발광 오브) + 받침 InstancedMesh — v165: 빌보드 Sprite 2장/개 → 인스턴스 2콜 */
   const torchList = [];
   G.rooms.forEach(r => { const n = r.type === 'boss' ? 12 : r.type === 'hall' ? 8 : 5; for (let k = 0; k < n; k++) { const a = k / n * TAU + 0.5 + r.id * 0.37; torchList.push({ x: r.x + Math.cos(a) * (r.r - 2.2), z: r.z + Math.sin(a) * (r.r - 2.2), y: 3.6, big: r.type === 'boss' }); } });
-  const flameTex = W.vfxTex ? W.vfxTex('flame') : (W.ASSETS.vfx.flame_02 || W.ASSETS.vfx.light_01);
-  const glowTex = W.vfxTex ? W.vfxTex('glow') : (W.ASSETS.vfx.light_01 || flameTex);
   const bowlGeo = new THREE.CylinderGeometry(0.7, 0.45, 1.0, 8); const bowlMat = new THREE.MeshStandardMaterial({ color: 0x1e1838, roughness: 0.6, metalness: 0.4, emissive: 0x4a2a0a, emissiveIntensity: 0.6, envMapIntensity: 0.1 }); G.bowlMat = bowlMat;
   const bowls = new THREE.InstancedMesh(bowlGeo, bowlMat, torchList.length);
+  const dgFlameGeo = new THREE.ConeGeometry(0.46, 1.25, 5); dgFlameGeo.translate(0, 0.625, 0);
+  const dgOrbGeo = new THREE.IcosahedronGeometry(0.5, 1);
+  const dgFlameMat = new THREE.MeshBasicMaterial({ color: 0xff9a3a, transparent: true, opacity: 0.92, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
+  const dgGlowMat = new THREE.MeshBasicMaterial({ color: 0xffa64a, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
+  const torchFlameIM = new THREE.InstancedMesh(dgFlameGeo, dgFlameMat, torchList.length);
+  const torchGlowIM = new THREE.InstancedMesh(dgOrbGeo, dgGlowMat, torchList.length);
+  torchFlameIM.frustumCulled = false; torchGlowIM.frustumCulled = false; torchFlameIM.renderOrder = 4; torchGlowIM.renderOrder = 3;
+  const tmT = new THREE.Vector3(), tmQ = new THREE.Quaternion(), tmS = new THREE.Vector3(), tmM = new THREE.Matrix4();
+  const dgWr = (fmt, i, x, y, z, s) => { tmT.set(x, y, z); tmS.set(s, s, s); fmt.setMatrixAt(i, tmM.compose(tmT, tmQ.identity(), tmS)); };
   torchList.forEach((pt, i) => {
     p4.set(pt.x, 0.5, pt.z); e4.set(0, 0, 0); q4.setFromEuler(e4); s4.set(1, pt.big ? 1.35 : 1, 1); m4.compose(p4, q4, s4); bowls.setMatrixAt(i, m4);
     if (warmTex) glowPoolList.push({ x: pt.x, z: pt.z, s: pt.big ? 7.2 : 5.4, o: pt.big ? 0.62 : 0.5 });
-    const sc0 = pt.big ? 2.6 : 1.9;
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, color: 0xff9a3a, transparent: true, opacity: 1.0, depthWrite: false, blending: THREE.AdditiveBlending })); sp.position.set(pt.x, pt.y, pt.z); sp.scale.setScalar(sc0 * 1.15); sc.add(sp);
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffa64a, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.set(pt.x, pt.y, pt.z); glow.scale.setScalar(sc0 * 2.6); glow.material.opacity = 0.42; sc.add(glow);
-    G.torches.push({ sp, glow, ph: Math.random() * 6 });
+    const scF = pt.big ? 2.35 : 1.72, scG = (pt.big ? 2.6 : 1.9) * 1.9;
+    const ph = Math.random() * 6;
+    dgWr(torchFlameIM, i, pt.x, pt.y - 0.95, pt.z, scF);
+    dgWr(torchGlowIM, i, pt.x, pt.y, pt.z, scG);
+    G.torches.push({ i, x: pt.x, y: pt.y, z: pt.z, big: pt.big, ph, gs: scG });
   });
+  torchFlameIM.instanceMatrix.needsUpdate = true; torchGlowIM.instanceMatrix.needsUpdate = true;
+  sc.add(torchFlameIM); sc.add(torchGlowIM); G.torchFlameIM = torchFlameIM; G.torchGlowIM = torchGlowIM;
   bowls.instanceMatrix.needsUpdate = true; sc.add(bowls);
 
   /* v9.9: 따뜻한 횃불빛 바닥 글로우 (InstancedMesh 1장 — 밝은 흰 링 대체) */
@@ -412,8 +539,6 @@ W.buildDungeonScene = function(){
 
   /* v10.5 (#44254/#44240): 방마다 화로 2개 · 해골 더미 · 오크통 · 나무 상자 절차 소품 (P1-14 따뜻한 클레이 톤) */
   (function placeRoomExtras(){
-    const flameTex = W.vfxTex ? W.vfxTex('flame') : (W.ASSETS.vfx.flame_02 || W.ASSETS.vfx.light_01);
-    const glowTex = W.vfxTex ? W.vfxTex('glow') : (W.ASSETS.vfx.light_01 || flameTex);
     const bStone = new THREE.MeshStandardMaterial({ color: 0x9a8f7a, roughness: 0.9, flatShading: true, envMapIntensity: 0.2 });
     const bStoneD = new THREE.MeshStandardMaterial({ color: 0x7a6f5c, roughness: 0.92, flatShading: true, envMapIntensity: 0.18 });
     const bIron = new THREE.MeshStandardMaterial({ color: 0x4a4038, roughness: 0.6, metalness: 0.45, emissive: 0x5a2a0a, emissiveIntensity: 0.45, envMapIntensity: 0.2, flatShading: true });
@@ -439,9 +564,8 @@ W.buildDungeonScene = function(){
         const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.34, 0.36, 10), bIron); bowl.position.y = 1.14; g.add(bowl);
         const emb = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.3, 0.1, 10), emberMat); emb.position.y = 1.31; g.add(emb);
         sc.add(g);
-        const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, color: 0xffa03a, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending })); fl.position.set(bx, 1.75, bz); fl.scale.setScalar(1.75); sc.add(fl);
-        const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffa64a, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending })); gl.position.set(bx, 1.7, bz); gl.scale.setScalar(4.6); sc.add(gl);
-        G.braziers.push({ fl, gl, ph: rnd() * 6 });
+        /* v165: 빌보드 Sprite 2장 → 화로 불꽃·글로우 InstancedMesh(방 밑에서 일괄 2콜) */
+        G.braziers.push({ i: G.braziers.length, x: bx, z: bz, ph: rnd() * 6 });
         glowPoolList.push({ x: bx, z: bz, s: 5.6, o: 0.5 });
       }
       // 해골 더미 1~2개 (해골 3 + 뼈다귀 5)
@@ -465,6 +589,22 @@ W.buildDungeonScene = function(){
         if (W.ASSETS.kk && W.ASSETS.kk.crate_a_big) { const ang = pickAng(r.id * 0.7 + 4.1); const o = W.cloneGltf(W.ASSETS.kk.crate_a_big, { h: 1.05, ry: ang + Math.PI + 0.4, center: true }); o.model.position.set(r.x + Math.sin(ang) * r.r * 0.82, 0.02, r.z + Math.cos(ang) * r.r * 0.82); sc.add(o.model); G.propCount++; }
       } catch (e) {}
     });
+    /* v165: 화로 불꽃·글로우 InstancedMesh — 방당 2개×2장 빌보드(48장) → 2콜 */
+    const nBr = G.braziers.length;
+    if (nBr) {
+      const bFl = new THREE.InstancedMesh(dgFlameGeo, dgFlameMat, nBr);
+      const bGl = new THREE.InstancedMesh(dgOrbGeo, dgGlowMat, nBr);
+      bFl.frustumCulled = false; bGl.frustumCulled = false; bFl.renderOrder = 4; bGl.renderOrder = 3;
+      const bt = new THREE.Vector3(), bq = new THREE.Quaternion(), bs = new THREE.Vector3(), bm = new THREE.Matrix4();
+      for (let i = 0; i < nBr; i++) {
+        const bz = G.braziers[i];
+        bt.set(bz.x, 1.48, bz.z); bs.set(1.32, 1.32, 1.32); bFl.setMatrixAt(i, bm.compose(bt, bq.identity(), bs));
+        bt.set(bz.x, 1.7, bz.z); bs.set(2.55, 2.55, 2.55); bGl.setMatrixAt(i, bm.compose(bt, bq.identity(), bs));
+        bz.gs = 2.55;
+      }
+      bFl.instanceMatrix.needsUpdate = true; bGl.instanceMatrix.needsUpdate = true;
+      sc.add(bFl); sc.add(bGl); G.brazierFlameIM = bFl; G.brazierGlowIM = bGl;
+    }
   })();
   /* 방별 장식: 입구 아치 · 제단 · 보물 상자 · 보스 문 */
   const entry = G.rooms[0]; const bossRoom = G.rooms[11];
@@ -509,7 +649,7 @@ W.buildDungeonScene = function(){
         const bubbles = []; const bubMat = new THREE.MeshStandardMaterial({ color: 0xd6f6ff, emissive: 0x67c8ff, emissiveIntensity: 0.9, roughness: 0.1, transparent: true, opacity: 0.85 });
         for (let k = 0; k < 7; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.13 + (k % 3) * 0.05, 10, 8), bubMat); const rr0 = 0.7 + (k % 3) * 0.8, aa0 = k * 1.7; b.userData = { ph: k * 0.37, r: rr0, a: aa0 }; b.position.set(Math.cos(aa0) * rr0, 0.6, Math.sin(aa0) * rr0); g.add(b); bubbles.push(b); }
         const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1.3, 13, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x6fd8ff, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false })); beam.position.y = 7.0; g.add(beam);
-        let glow = null; try { const gtex = W.ASSETS.vfx && W.ASSETS.vfx.light_01; if (gtex) { glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: gtex, color: 0x5fd0ff, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.set(0, 1.5, 0); glow.scale.setScalar(9.0); g.add(glow); } } catch (e) {}
+        let glow = null; try { const gtex = W.ASSETS.vfx && W.ASSETS.vfx.light_01; if (gtex) { glow = new THREE.Mesh(dgOrbGeo, new THREE.MeshBasicMaterial({ color: 0x5fd0ff, transparent: true, opacity: 0.36, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false })); glow.position.set(0, 1.5, 0); glow.scale.setScalar(6.4); glow.renderOrder = 3; g.add(glow); } } catch (e) {}
         const fl = new THREE.PointLight(0x4fc8ff, 2.6, 32, 1.5); fl.position.set(0, 2.8, 0); g.add(fl);
         sc.add(g);
         const fnt = { group: g, water, ringA, ringB, bubbles, beam, glow, light: fl, healed: false, x: r.x, z: r.z, rad: 4.05, room: r.id, healAmt: 0 };
@@ -579,7 +719,7 @@ W.buildDungeonScene = function(){
   if (G.hero) { try { G.hero.dispose?.(); sc.remove(G.hero.group); } catch (e) {} G.hero = null; }
   G.hero = W.makeClassHero ? W.makeClassHero((D.game.hero || {}).cls || 'knight', {}) : null;
   if (G.hero) sc.add(G.hero.group);
-  G.fx = W.createFX(sc);
+  G.fx = dgMakeFx3D(W.createFX(sc));   /* v165: 스프라이트 풀 → 3D 퍼사드(LowPolyVFX 파편 · 프레임 예산 고 5/저 3 */
   // 스켈레톤 무리 풀 (방마다 배치 — enter 때 활성화)
   svBuildMobs(sc);
   return sc;
@@ -693,7 +833,8 @@ function makeBoss(){
   const bx = room.x, bz = room.z - 6;
   group.position.set(bx, 0, bz);
   G.scene.add(group);
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.vfxTex ? W.vfxTex('glow') : (W.ASSETS.vfx.light_01 || null), color: 0xff5a3a, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.set(0, 4.6, 0); glow.scale.setScalar(8.4); glow.material.opacity = 0.32; group.add(glow);
+  const _bglOrb = (G._dgBossOrbGeo || (G._dgBossOrbGeo = new THREE.IcosahedronGeometry(0.5, 1)));
+  const glow = new THREE.Mesh(_bglOrb, new THREE.MeshBasicMaterial({ color: 0xff5a3a, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false })); glow.position.set(0, 4.6, 0); glow.scale.setScalar(8.4); glow.renderOrder = 3; group.add(glow);
   const bhp = dgBossHpFor();
   return { group, model, mixer, actions, x: bx, z: bz, homeX: bx, homeZ: bz, hp: bhp, maxHp: bhp, state: 'sleep', t: 0, tele: null, flashT: 0, alive: true, hitCd: 0, mats, range: 3.4, spd: 3.0, glow, mon: mc ? mc.id : null };
 }
@@ -734,7 +875,7 @@ W.enterDungeon = function(floor, opt){
   G.hero = W.makeClassHero ? W.makeClassHero((D.game.hero || {}).cls || 'knight', {}) : null;
   if (G.hero) { G.scene.add(G.hero.group); G.hero.group.position.set(G.player.x, 0, G.player.z); }
   try { window.GameAudio && window.GameAudio.setMood && window.GameAudio.setMood('dungeon'); if (!(opt && opt.nextFloor)) { window.GameAudio && window.GameAudio.door && window.GameAudio.door(); } } catch (e) {}
-  G._mapInit = false; G.mapBig = false; G.bossCam = 0; G._bossIntroDone = false; G.bossIntro = null; G.camShake = 0; if (G._bossRageAura) { try { D.Sakuga && D.Sakuga.remove(G._bossRageAura); } catch (e) {} G._bossRageAura = null; } if (G._bossGoldAura) { try { D.Sakuga && D.Sakuga.remove(G._bossGoldAura); } catch (e) {} G._bossGoldAura = null; } { const ui = document.getElementById('dungeonUI'); if (ui) ui.classList.remove('map-open'); }
+  G._mapInit = false; G.mapBig = false; G.bossCam = 0; G._bossIntroDone = false; G.bossIntro = null; G.camShake = 0; if (G._bossRageAura) { try { dgDropAura(G._bossRageAura); } catch (e) {} G._bossRageAura = null; } if (G._bossGoldAura) { try { dgDropAura(G._bossGoldAura); } catch (e) {} G._bossGoldAura = null; } { const ui = document.getElementById('dungeonUI'); if (ui) ui.classList.remove('map-open'); }
   /* v112: 다음 층 이동 — 깔끔한 1줄 토스트 `N층 · <바이옴>` (descendFloor의 기존 토스트 직후 같은 슬롯에서 교체) */
   if (opt && opt.nextFloor) {
     try {
@@ -815,10 +956,19 @@ function dgSpawnReturnPortal(){
       const A = (W.ASSETS && W.ASSETS.vfx) || {};
       const stex = A.twirl_01 || A.circle_03 || A.magic_01 || null;
       const sprites = [];
-      if (stex) for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: stex, color: k % 2 ? 0x8feaff : 0xbff6ff, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); sp.userData = { a: a, rr: 0.35 + (k % 4) * 0.34, spd: 1.6 + (k % 3) * 0.5 }; sp.position.set(Math.cos(a) * sp.userData.rr, 2.55 + Math.sin(a) * sp.userData.rr, 0.16); sp.scale.setScalar(0.72); grp.add(sp); sprites.push(sp); }
+      /* v165: 평면 빌보드 8장 → 3D 로우폴리 결정 조각(4각 원뿔) 8개 — 궤도·투명도 애니메이션 유지 */
+      if (stex) {
+        const shardGeo = new THREE.ConeGeometry(0.11, 0.4, 4);
+        for (let k = 0; k < 8; k++) {
+          const a = k / 8 * TAU;
+          const sm = new THREE.MeshBasicMaterial({ color: k % 2 ? 0x8feaff : 0xbff6ff, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
+          const sp = new THREE.Mesh(shardGeo, sm);
+          sp.userData = { a: a, rr: 0.35 + (k % 4) * 0.34, spd: 1.6 + (k % 3) * 0.5 }; sp.position.set(Math.cos(a) * sp.userData.rr, 2.55 + Math.sin(a) * sp.userData.rr, 0.16); sp.scale.setScalar(0.8); sp.renderOrder = 5; grp.add(sp); sprites.push(sp);
+        }
+      }
       const light = new THREE.PointLight(0x5fd8ff, 2.4, 22, 1.6); light.position.set(0, 2.5, 0.6); grp.add(light);
-      /* 고대비 딥틸/골드 상호작용 배지 (포탈 위 3D 빌보드) */
-      const badgeTex = dgPortalBadgeTex(); if (badgeTex) { const bsp = new THREE.Sprite(new THREE.SpriteMaterial({ map: badgeTex, transparent: true, depthWrite: false, toneMapped: false })); bsp.position.set(0, 5.55, 0); bsp.scale.set(4.6, 1.33, 1); grp.add(bsp); portal.badge = bsp; }
+      /* 고대비 딥틸/골드 상호작용 배지 — v165: 빌보드 Sprite → 3D 텍스트 판(양면 복제 상자) + 카메라 방향 회전(3D 빌보드) */
+      const badgeTex = dgPortalBadgeTex(); if (badgeTex) { const bsp = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.33, 0.05), new THREE.MeshBasicMaterial({ map: badgeTex, transparent: true, depthWrite: false, toneMapped: false })); bsp.position.set(0, 5.55, 0); bsp.renderOrder = 9; grp.add(bsp); portal.badge = bsp; }
       g.scene.add(grp);
       portal.group = grp; portal.swirl = swirl; portal.sprites = sprites; portal.light = light; portal.coils = coils; portal.frame = frame;
     }
@@ -846,6 +996,7 @@ function dgUpdatePortal(dt){
   if (p.swirl) p.swirl.rotation.z = t * 0.6;
   if (p.coils) for (const c of p.coils) { c.rotation.z += (dt || 0) * c.userData.spin; }
   if (p.sprites) for (const sp of p.sprites) { const ud = sp.userData; const a = ud.a + t * ud.spd; sp.position.set(Math.cos(a) * ud.rr, 2.55 + Math.sin(a) * ud.rr, 0.18); sp.material.opacity = 0.55 + 0.3 * Math.sin(t * 4 + ud.a * 2); }
+  if (p.badge && G.cam && G.cam.position) p.badge.rotation.y = Math.atan2(G.cam.position.x - p.x, G.cam.position.z - p.z);   /* v165: 3D 배지 판을 카메라 쪽으로 */
   if (p.light) p.light.intensity = 2.2 + 0.5 * Math.sin(t * 3.2);
   if (p.frame) p.frame.rotation.z = Math.sin(t * 0.8) * 0.03;
 }
@@ -966,7 +1117,8 @@ function dgKenneyFlash(x, z, radius, opt){
     if (!G.flashFx) G.flashFx = [];
     for (const d of defs) {
       if (!d.tex) continue;
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: d.tex, color: d.col, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+      /* v165: Kenney 빌보드 Sprite 4장 → 3D 로우폴리 로우폴리 발광 원뿔 플래시(색·확장·페이드 동일) */
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.0, d.col === 0xfff2c4 ? 4 : 6), new THREE.MeshBasicMaterial({ color: d.col, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false }));
       sp.position.set(x + (d.ox || 0), d.y, z + (d.oz || 0)); sp.scale.setScalar(d.s0); sp.renderOrder = 8;
       sc.add(sp);
       G.flashFx.push({ sp: sp, t: -(d.delay || 0), life: d.life, s0: d.s0, s1: d.s1, rot: (Math.random() - 0.5) * 2 });
@@ -984,7 +1136,7 @@ function dgUpdateFlashFx(dt){
     const e = 1 - Math.pow(1 - u, 2.2);
     f.sp.scale.setScalar(f.s0 + (f.s1 - f.s0) * e);
     f.sp.material.opacity = 0.95 * Math.pow(1 - u, 1.4);
-    f.sp.material.rotation += f.rot * (dt || 0);
+    if (f.sp.isMesh) f.sp.rotation.y += f.rot * (dt || 0); else f.sp.material.rotation += f.rot * (dt || 0);
     if (u >= 1) { try { if (f.sp.parent) f.sp.parent.remove(f.sp); f.sp.material.dispose(); } catch (e) {} arr.splice(i, 1); }
   }
 }
@@ -1033,7 +1185,7 @@ W.dungeonHitBoss = function(dmg){
   B.mats.forEach(mm => { if (mm && mm.emissive) { mm.emissive.setHex(0xffffff); mm.emissiveIntensity = 1; } });
   addFloatD('-' + dmg, B.x, 5.6, B.z, '#ffe033', true);
   if (G.fx) G.fx.burst(B.x, 3.0, B.z, { color: 0xffd45e, count: 16, speed: 4.2, up: 3.2, size: 0.4, life: 0.6, tex: 'star' });
-  try { if (D.Sakuga && G.scene) D.Sakuga.hit(G.scene, B.x + rand2(-0.8, 0.8), 2.8 + rand2(-0.5, 1.2), B.z + rand2(-0.8, 0.8), { heavy: true, crit: Math.random() < 0.25, pal: 'impact_amber', size: 3.6 }); } catch (e) {}
+  try { if (G.scene) dgSakHit(G.scene, B.x + rand2(-0.8, 0.8), 2.8 + rand2(-0.5, 1.2), B.z + rand2(-0.8, 0.8), { heavy: true, crit: Math.random() < 0.25, pal: 'impact_amber', size: 3.6 }); } catch (e) {}
   try { window.GameAudio && window.GameAudio.clash && window.GameAudio.clash({ heavy: true, vol: 0.85 }); } catch (e) {}
   if (B.hp <= 0) {
     /* v151 (#66951·#66963): 보스 격파 — 절대 조용히 입구로 쫓아내지 않는다.
@@ -1050,7 +1202,7 @@ W.dungeonHitBoss = function(dmg){
     try { const _xp = 40 * Math.max(1, G.floor | 0); xpGain = _xp; const xr = D.addHeroXp ? D.addHeroXp(_xp) : null; if (xr && xr.ups && D.UI && D.UI.toast) D.UI.toast('모험가 레벨 업! Lv.' + xr.lvl, 'good'); } catch (e) {}
     G.clearStats = { floor: G.floor || 1, time: Math.round(G.t || 0), combo: G.bestCombo || G.combo || 0, bestCombo: G.bestCombo || 0, xp: xpGain, chests: (G.runRewards && G.runRewards.chests) || 0, runCoins: (G.runRewards && G.runRewards.coins) || 0, kills: (G.runRewards && G.runRewards.mobs) || 0 };
     G.victory = { t: 0, dur: 0.8, shown: false, res: res };
-    try { if (D.Sakuga && G.scene) { D.Sakuga.play(G.scene, 'ko_finisher', { x: B.x, y: 3.4, z: B.z, pal: 'crimson_fury', size: 10.5 }); D.Sakuga.play(G.scene, 'ground_slam', { x: B.x, y: 1.2, z: B.z, pal: 'impact_amber', size: 12 }); } } catch (e) {}
+    try { if (G.scene) { dgSak(G.scene, 'ko_finisher', { x: B.x, y: 3.4, z: B.z, pal: 'crimson_fury', size: 10.5 }); dgSak(G.scene, 'ground_slam', { x: B.x, y: 1.2, z: B.z, pal: 'impact_amber', size: 12 }); } } catch (e) {}
     try { const V14 = D.V144VFX; if (V14 && G.scene) { if (V14.ultimate) V14.ultimate(G.scene, { cls: (D.game && D.game.hero && D.game.hero.cls) || 'knight', x: B.x, z: B.z, facing: 0, color: 0xffd45e, ko: '', life: 1.0 }); if (V14.shockwave) V14.shockwave(G.scene, B.x, B.z, { color: 0xffe08a, r0: 0.6, r1: 8.5, life: 0.6, y: 0.6 }); } } catch (e) {}
     if (G.fx) { for (let i = 0; i < 7; i++) G.fx.burst(B.x + rand2(-3, 3), 2.0 + Math.random() * 2, B.z + rand2(-3, 3), { color: [0xffd45e, 0xb08cff, 0x8fd3ff][i % 3], count: 22, speed: 4.6, up: 4.2, size: 0.46, life: 1.1, tex: 'star' }); }
     dgKenneyFlash(B.x, B.z, 7.5, { color: 0xffd45e });
@@ -1109,7 +1261,7 @@ function damageMob(m, dmg, col){
   if (m.hp > 0 && !m.windup && !m.swingT && m.acts.hit && Math.random() < 0.3 && m.cur !== 'hit') { try { m.acts.hit.reset(); m.acts.hit.timeScale = 1.8; m.acts.hit.play(); m.cur = 'hit'; } catch (e) {} }
   m.mats.forEach(mm => { if (mm && mm.emissive) { mm.emissive.setHex(0xffffff); mm.emissiveIntensity = 1; } });
   if (G.fx) G.fx.burst(m.x, m.RT.h * 0.7, m.z, { color: col || 0xffe08a, count: 8, speed: 3.0, up: 2.0, size: 0.28, life: 0.35, tex: 'star' });
-  try { window.GameAudio && window.GameAudio.monsterHurt && window.GameAudio.monsterHurt(); } catch (e) {}
+  try { if (dgThrottle('mobHurt', 70)) window.GameAudio && window.GameAudio.monsterHurt && window.GameAudio.monsterHurt(); } catch (e) {}
   if (m.hp <= 0) {
     m.alive = false; m.dying = true; m.dieT = 0.7; m.state = 'die';
     if (m.acts.die) { try { m.acts.die.reset(); m.acts.die.setLoop(THREE.LoopOnce, 1); m.acts.die.clampWhenFinished = true; m.acts.die.play(); m.cur = 'die'; } catch (e) {} }
@@ -1122,7 +1274,7 @@ function damageMob(m, dmg, col){
     if (Math.random() < 0.06) dgDrops.push({ kind: 'charm', n: 1 });
     if (W.Loot && W.Loot.drop) W.Loot.drop('dungeon', dgDrops, m.x, m.z); else { D.game.coins += gold; G.runRewards.coins += gold; }
     if (G.fx) G.fx.ring(m.x, m.z, { color: 0xffe08a, r0: 0.2, r1: 1.6, life: 0.35 });
-    try { window.GameAudio && window.GameAudio.monsterDie && window.GameAudio.monsterDie(); } catch (e) {}
+    try { if (dgThrottle('mobDie', 70)) window.GameAudio && window.GameAudio.monsterDie && window.GameAudio.monsterDie(); } catch (e) {}
     /* v127: 방마다 "정리 완료" 토스트 남발 제거 — 정예 대장 방만 짧게 알림 */
     const rm = G.rooms[m.room]; if (rm && rm.mobs.every(q => !q.alive)) { rm.cleared = true; if (rm.type === 'miniboss' && D.UI && D.UI.toast) D.UI.toast('정예 대장 격파!', 'good'); }
     return true;
@@ -1158,15 +1310,15 @@ W.dungeonForceAttack = function(){
     const st2 = W.heroDungeonStrike ? W.heroDungeonStrike(p.x, p.z, B.x, B.z, G2.strike || (G2.strike = { combo: 0 })) : { dmg, cd: 0.4 };
     if (st2) { p.atkCd = Math.max(0.40, st2.cd); G2.lastStrike = st2.text || ''; W.dungeonHitBoss(st2.dmg); hitBoss = true; } /* v92 시뮬: 로그 0.24s 난사 → 필드와 같은 0.40s 바닥(로그 보스 TTK 4.0s → 23.4s) */
   }
-  try { if (D.Sakuga && G2.scene && !hitBoss) { const _dx = Math.sin(p.facing), _dz = Math.cos(p.facing); const _pal = D.Sakuga.palForClass(g.cls); const _stp = _swStep - 1;
+  try { if (G2.scene && !hitBoss) { const _dx = Math.sin(p.facing), _dz = Math.cos(p.facing); const _pal = (D.Sakuga && D.Sakuga.palForClass) ? D.Sakuga.palForClass(g.cls) : 'azure_steel'; const _stp = _swStep - 1;
     const _k2 = g.cls === 'barbarian' ? (_swStep === 4 ? 'slash_spin' : 'slash_overhead') : g.cls === 'rogue' ? ['slash_cross', 'slash_horizontal', 'slash_rising', 'thrust_pierce'][_stp] : g.cls === 'mage' ? 'slash_rising' : g.cls === 'ranger' ? 'thrust_pierce' : ['slash_horizontal', 'slash_overhead', 'slash_rising', 'thrust_pierce'][_stp];
     const _pal2 = g.cls === 'knight' ? ['azure_steel', 'impact_amber', 'void_violet', 'crimson_fury'][_stp] : _pal;
-    D.Sakuga.play(G2.scene, _k2, { x: p.x + _dx * 1.3, y: 1.15, z: p.z + _dz * 1.3, pal: _pal2, size: Math.max(2.4, (g.range || 2.6) * [0.8, 0.9, 1.0, 1.2][_stp]), flip: _dx < -0.08, rot: _dx >= 0 ? 0.08 : -0.08 });
-    if (_swStep === 4 && (g.cls === 'knight' || g.cls === 'barbarian')) D.Sakuga.play(G2.scene, 'slash_cross', { x: p.x + _dx * 1.5, y: 1.3, z: p.z + _dz * 1.5, pal: 'impact_amber', size: Math.max(2.8, (g.range || 2.6) * 1.1), flip: _dx < -0.08 });
-    for (const m of G2.mobs) { if (m.alive && Math.hypot(m.x - p.x, m.z - p.z) < range + 0.4) D.Sakuga.hit(G2.scene, m.x, 1.2, m.z, { pal: _pal2, size: _swStep === 4 ? 2.0 : 1.3, crit: _swStep === 4, heavy: _swStep === 4 }); } } } catch (e) {}
+    dgSak(G2.scene, _k2, { x: p.x + _dx * 1.3, y: 1.15, z: p.z + _dz * 1.3, pal: _pal2, size: Math.max(2.4, (g.range || 2.6) * [0.8, 0.9, 1.0, 1.2][_stp]), flip: _dx < -0.08, rot: _dx >= 0 ? 0.08 : -0.08 });
+    if (_swStep === 4 && (g.cls === 'knight' || g.cls === 'barbarian')) dgSak(G2.scene, 'slash_cross', { x: p.x + _dx * 1.5, y: 1.3, z: p.z + _dz * 1.5, pal: 'impact_amber', size: Math.max(2.8, (g.range || 2.6) * 1.1), flip: _dx < -0.08 });
+    for (const m of G2.mobs) { if (m.alive && Math.hypot(m.x - p.x, m.z - p.z) < range + 0.4) dgSakHit(G2.scene, m.x, 1.2, m.z, { pal: _pal2, size: _swStep === 4 ? 2.0 : 1.3, crit: _swStep === 4, heavy: _swStep === 4 }); } } } catch (e) {}
   if (G2.hero && G2.hero.attack) G2.hero.attack({ dur: 0.34, alt: Math.random() < 0.5, combo: _swStep });
   p.atkCd = Math.max(p.atkCd, g.cd || 0.3); G2.atkFxT = 0.2; G2.heroSquash = 0.5; G2.heroReactT = 0.3;
-  if (mobHits || hitBoss) { try { window.GameAudio && window.GameAudio.whoosh && window.GameAudio.whoosh(1); } catch (e) {} try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(14); } catch (e) {} }
+  if (mobHits || hitBoss) { try { if (dgThrottle('atkWhoosh', 70)) window.GameAudio && window.GameAudio.whoosh && window.GameAudio.whoosh(1); } catch (e) {} try { if (dgThrottle('hitVib', 140) && D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(14); } catch (e) {} }
   const xp = hitBoss || mobHits ? (D.addHeroXp ? D.addHeroXp(2) : null) : null; if (xp && xp.ups && D.UI && D.UI.toast) D.UI.toast('모험가 레벨 업! Lv.' + xp.lvl, 'good');
   return { ok: true, hit: mobHits > 0 || hitBoss, mobs: mobHits, boss: hitBoss, dmg, aim: _aim || null };
 };
@@ -1183,7 +1335,7 @@ W.dungeonForceSkill = function(){
     G2.fx.ring(p.x, p.z, { color: col, r0: 0.6, r1: 7.5, life: 0.6 }); G2.fx.ring(p.x, p.z, { color: 0xffe033, r0: 0.4, r1: 4.6, life: 0.45 });
     G2.fx.burst(p.x + Math.sin(p.facing) * 2.2, 1.2, p.z + Math.cos(p.facing) * 2.2, { color: col, count: 36, speed: 4.8, up: 3.0, size: 0.42, life: 0.7, tex: 'star' });
   }
-  try { if (D.Sakuga && G2.scene) { const _pal = D.Sakuga.palForClass(g.cls); const _dx = Math.sin(p.facing), _dz = Math.cos(p.facing); D.Sakuga.play(G2.scene, g.cls === 'barbarian' ? 'ground_slam' : g.cls === 'mage' ? 'slash_spin' : g.cls === 'ranger' ? 'slash_cross' : 'slash_spin', { x: p.x + _dx * 2.0, y: 1.3, z: p.z + _dz * 2.0, pal: _pal, size: 6.4 }); D.Sakuga.play(G2.scene, 'critical_hit', { x: p.x + _dx * 2.0, y: 1.6, z: p.z + _dz * 2.0, pal: 'impact_amber', size: 4.4 }); } } catch (e) {}
+  try { if (G2.scene) { const _pal = (D.Sakuga && D.Sakuga.palForClass) ? D.Sakuga.palForClass(g.cls) : 'azure_steel'; const _dx = Math.sin(p.facing), _dz = Math.cos(p.facing); dgSak(G2.scene, g.cls === 'barbarian' ? 'ground_slam' : g.cls === 'mage' ? 'slash_spin' : g.cls === 'ranger' ? 'slash_cross' : 'slash_spin', { x: p.x + _dx * 2.0, y: 1.3, z: p.z + _dz * 2.0, pal: _pal, size: 6.4 }); dgSak(G2.scene, 'critical_hit', { x: p.x + _dx * 2.0, y: 1.6, z: p.z + _dz * 2.0, pal: 'impact_amber', size: 4.4 }); } } catch (e) {}
   const dmg = Math.round((g.atk || 12) * 2.6);
   const mobHits = hitMobsInRange(p.x, p.z, 7.0, 0, dmg);
   let hit = mobHits > 0, bdmg = 0;
@@ -1191,7 +1343,7 @@ W.dungeonForceSkill = function(){
   G2.lastStrike = (g.skill || '스킬') + '!';
   if (D.UI) { if (D.UI.toast) D.UI.toast('★ ' + (g.skill || '스킬') + '!', 'good'); }
   try { window.GameAudio && window.GameAudio.ult && window.GameAudio.ult(); window.GameAudio && window.GameAudio.spell && window.GameAudio.spell(); } catch (e) {}
-  try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(30); } catch (e) {}
+  try { if (dgThrottle('skillVib', 140) && D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(30); } catch (e) {}
   const xp = D.addHeroXp ? D.addHeroXp(5) : null; if (xp && xp.ups && D.UI && D.UI.toast) D.UI.toast('모험가 레벨 업! Lv.' + xp.lvl, 'good');
   return { ok: true, skill: g.skill, dmg, hit, mobs: mobHits, boss: bdmg > 0 };
 };
@@ -1206,9 +1358,9 @@ W.dungeonDodge = function(){
   /* v52: 깜빡임(visible/opacity 토글) 제거 → 반투명 잔상 고스트 + Sakuga dash_burst */
   try { if (W.spawnDashGhost) W.spawnDashGhost('dungeon', 2); } catch (e) {}
   if (G2.fx) G2.fx.burst(p.x, 0.25, p.z, { color: 0xf2e7cf, count: 10, speed: 1.8, up: 1.0, size: 0.34, life: 0.45, tex: 'smoke' });
-  try { if (D.Sakuga && G2.scene) D.Sakuga.play(G2.scene, 'dash_burst', { x: p.x, y: 0.42, z: p.z, pal: 'stone_dust', size: 2.8, flip: dx < -0.08 }); } catch (e) {}
+  try { if (G2.scene) dgSak(G2.scene, 'dash_burst', { x: p.x, y: 0.42, z: p.z, pal: 'stone_dust', size: 2.8, flip: dx < -0.08 }); } catch (e) {}
   try { window.GameAudio && window.GameAudio.roll && window.GameAudio.roll(); } catch (e) {}
-  try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+  try { if (dgThrottle('dodgeVib', 120) && D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(12); } catch (e) {}
   return { ok: true };
 };
 
@@ -1408,7 +1560,7 @@ function dgStartBossIntro(G2){
   const fl = (G2.floor || 1);
   dgBossBanner(W.monName ? W.monName(dgBossMon()) : '수호자', fl + '층 대성당 · 성역의 집행자', 'boss', 2400);
   try { if (D.FX && D.FX.boom) D.FX.boom({ x: window.innerWidth / 2, y: window.innerHeight * 0.36, intensity: 0.7, color: '#F4B63F', kind: 'flare', sound: 'boom', spread: 0.55 }); } catch (e) {}
-  try { if (D.Sakuga && G2.scene) D.Sakuga.play(G2.scene, 'ground_slam', { x: B.x, y: 1.4, z: B.z, pal: 'crimson_fury', size: 12 }); } catch (e) {}
+  try { if (G2.scene) dgSak(G2.scene, 'ground_slam', { x: B.x, y: 1.4, z: B.z, pal: 'crimson_fury', size: 12 }); } catch (e) {}
   try { window.GameAudio && window.GameAudio.roar && window.GameAudio.roar(); } catch (e) {}
   try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([30, 40, 60]); } catch (e) {}
 }
@@ -1418,9 +1570,9 @@ function dgStartBossIntro(G2){
 const DG_RAGE_R = 8.5, DG_RAGE_DUR = 1.5, DG_RAGE_DMG = 32;
 function dgClearBossAuras(G2){
   const g = G2 || G;
-  try { if (g._bossRageAura) { D.Sakuga && D.Sakuga.remove(g._bossRageAura); } } catch (e) {} g._bossRageAura = null;
-  try { if (g._bossGoldAura) { D.Sakuga && D.Sakuga.remove(g._bossGoldAura); } } catch (e) {} g._bossGoldAura = null;
-  try { if (g._bossAura) { D.Sakuga && D.Sakuga.remove(g._bossAura); } } catch (e) {} g._bossAura = null;
+  try { if (g._bossRageAura) { dgDropAura(g._bossRageAura); } } catch (e) {} g._bossRageAura = null;
+  try { if (g._bossGoldAura) { dgDropAura(g._bossGoldAura); } } catch (e) {} g._bossGoldAura = null;
+  try { if (g._bossAura) { dgDropAura(g._bossAura); } } catch (e) {} g._bossAura = null;
 }
 function dgClearRageWarn(G2){
   const g = G2 || G;
@@ -1494,7 +1646,7 @@ function dgUpdateRageWarn(G2, dt){
   /* v152: LowPolyVFX — 분노 폭발에도 각진 3D 파편·가시·연기 */
   try { dgLpGroundBlast(w.x, w.z, w.r, 'rage'); } catch (e) {}
   if (g.fx) { g.fx.burst(w.x, 1.4, w.z, { color: 0xff5a3a, count: 30, speed: 6.2, up: 3.4, size: 0.42, life: 0.7, tex: 'flame' }); }
-  try { if (D.Sakuga && g.scene) { D.Sakuga.play(g.scene, 'ground_slam', { x: w.x, y: 1.4, z: w.z, pal: 'crimson_fury', size: w.r * 2.2 }); D.Sakuga.play(g.scene, 'impact_splash', { x: w.x, y: 1.2, z: w.z, pal: 'crimson_fury', size: w.r * 1.6 }); } } catch (e) {}
+  try { if (D.Sakuga && g.scene) { if (!dgSak3D(g.scene, 'ground_slam', { x: w.x, y: 1.4, z: w.z, pal: 'crimson_fury', size: w.r * 2.2 })) D.Sakuga.play(g.scene, 'ground_slam', { x: w.x, y: 1.4, z: w.z, pal: 'crimson_fury', size: w.r * 2.2 }); dgSak(g.scene, 'impact_splash', { x: w.x, y: 1.2, z: w.z, pal: 'crimson_fury', size: w.r * 1.6 }); } } catch (e) {}
   try { window.GameAudio && window.GameAudio.thud && window.GameAudio.thud(); } catch (e) {}
   g.camShake = Math.max(g.camShake || 0, 0.72);
   g.hitstopT = Math.max(g.hitstopT || 0, 0.07);
@@ -1509,14 +1661,14 @@ function dgBossPhase2(G2, B){
   B.phase2 = true; B.spd *= 1.28; B.slamGap = 0.62; B.enragedAt = G2.t;
   /* v112: 전환 캐스트 — 진행 중이던 강타·예고를 걷어내고 '분노 폭발' 예고 원을 새로 그린다 */
   if (B.tele) { B.tele = null; if (G2.teleRing) G2.teleRing.visible = false; }
-  try { if (G2._bossAura) { D.Sakuga && D.Sakuga.remove(G2._bossAura); } } catch (e) {}
+  try { if (G2._bossAura) { dgDropAura(G2._bossAura); } } catch (e) {}
   G2._bossAura = null;
   B.state = 'idle'; B.t = 0; B.counterUsed = false;
   if (B.glow) { try { B.glow.material.color.setHex(0xff2a1a); B.glow.scale.setScalar(10.5); } catch (e) {} }
   B.mats.forEach(mm => { if (mm && mm.emissive) { mm.emissive.setHex(0x6a1208); mm.emissiveIntensity = 0.95; } });
   /* 황금·적홍 2겹 오라 */
-  try { if (D.Sakuga && G2.scene && !G2._bossRageAura) G2._bossRageAura = D.Sakuga.play(G2.scene, 'charge_aura', { x: B.x, y: 3.2, z: B.z, pal: 'crimson_fury', size: 11.5, loop: true, dur: 600, fade: false, follow: B }); } catch (e) {}
-  try { if (D.Sakuga && G2.scene && !G2._bossGoldAura) G2._bossGoldAura = D.Sakuga.play(G2.scene, 'charge_aura', { x: B.x, y: 2.4, z: B.z, pal: 'impact_amber', size: 9.0, loop: true, dur: 600, fade: false, follow: B }); } catch (e) {}
+  try { if (G2.scene && !G2._bossRageAura) G2._bossRageAura = dgSak(G2.scene, 'charge_aura', { x: B.x, y: 3.2, z: B.z, pal: 'crimson_fury', size: 11.5, loop: true, dur: 600, fade: false, follow: B }); } catch (e) {}
+  try { if (G2.scene && !G2._bossGoldAura) G2._bossGoldAura = dgSak(G2.scene, 'charge_aura', { x: B.x, y: 2.4, z: B.z, pal: 'impact_amber', size: 9.0, loop: true, dur: 600, fade: false, follow: B }); } catch (e) {}
   if (G2.fx) { G2.fx.ring(B.x, B.z, { color: 0xffc84a, r0: 1.0, r1: 11, life: 0.6 }); G2.fx.ring(B.x, B.z, { color: 0xff3a22, r0: 1.0, r1: 13, life: 0.8 }); G2.fx.ring(B.x, B.z, { color: 0xffe9a8, r0: 0.5, r1: 7, life: 0.5 }); G2.fx.burst(B.x, 2.4, B.z, { color: 0xffc24a, count: 24, speed: 5.2, up: 4.2, size: 0.4, life: 0.9, tex: 'star' }); G2.fx.burst(B.x, 2.4, B.z, { color: 0xff5a3a, count: 28, speed: 5.6, up: 3.4, size: 0.4, life: 0.9, tex: 'flame' }); }
   G2.camShake = Math.max(G2.camShake || 0, 0.85);
   G2.hitstopT = Math.max(G2.hitstopT || 0, 0.14); /* v112: 짧은 히트스톱 */
@@ -1541,7 +1693,7 @@ function beginSlam(boss, player) {
   boss.tele = { x: wave ? boss.x : player.x, z: wave ? boss.z : player.z,
     r: wave ? 8 : 4.6, inner: wave ? 3 : 0, duration, t: duration };
   D.UI?.toast?.(wave ? '충격파! 안쪽 민트색 원이나 바깥으로!' : '강타! 붉은 원을 벗어나세요', 'warn');
-  try { if (D.Sakuga && G.scene) { G._bossAura = D.Sakuga.play(G.scene, 'charge_aura', { x: boss.x, y: 3.2, z: boss.z, pal: 'crimson_fury', size: 8.0, loop: true, dur: duration, fade: false, follow: boss }); } } catch (e) {}
+  try { if (G.scene) { G._bossAura = dgSak(G.scene, 'charge_aura', { x: boss.x, y: 3.2, z: boss.z, pal: 'crimson_fury', size: 8.0, loop: true, dur: duration, fade: false, follow: boss }); } } catch (e) {}
 }
 function drawSlam(area) {
   const T = G.teleCue, grp = G.teleRing; if (!grp) return;
@@ -1594,7 +1746,7 @@ function resetGuardian(boss) {
   if (G.hitstopT) G.hitstopT = 0;
   if (!boss?.alive) return;
   if (G.teleRing) G.teleRing.visible = false;
-  try { if (G._bossAura) { D.Sakuga && D.Sakuga.remove(G._bossAura); } } catch (e) {}
+  try { if (G._bossAura) { dgDropAura(G._bossAura); } } catch (e) {}
   G._bossAura = null;
   dgClearBossAuras(G);
   try {
@@ -1704,6 +1856,8 @@ function dgUpdateGimmicks(G2, dt, t, p){
 W.updateDungeon = function(dt, input){
   const G2 = G; if (!G2.scene || G2.state === 'idle') return;
   const _rdt = dt || 0;
+  /* v165: 3D 파편 버스트 프레임 예산 카운터 리셋(휴·저 5/3회 · 충격파 리본 프레임당 2회) */
+  G2._lpFrameN = 0; G2._shockFrameN = 0;
   /* v152: LowPolyVFX 프레임 진행 — 평소엔 v143 tick → V144VFX.update 가 단일 소유(중복 스텝 0). V144VFX 미탑재 시에만 여기서 보완 */
   try { const LPx = dgLP(); const Vx = D.V144VFX; if (LPx && typeof LPx.update === 'function' && !(Vx && typeof Vx.update === 'function')) LPx.update(_rdt); } catch (e) {}
   /* v112: 짧은 히트스톱 — 남은 시간 동안 게임 시간을 0으로 얼려 모든 시뮬레이션·타이머를 잠시 멈춘다 (렌더는 유지) */
@@ -1724,7 +1878,7 @@ W.updateDungeon = function(dt, input){
   if ((p.jumpY || 0) > 0 || p.jumpVy) {
     p.jumpVy = (p.jumpVy || 0) - 26 * dt; p.jumpY = (p.jumpY || 0) + p.jumpVy * dt;
     if (p.jumpY <= 0) { p.jumpY = 0; p.jumpVy = 0; G2.heroSquash = Math.max(G2.heroSquash || 0, 0.35);
-      try { if (D.Sakuga && G2.scene) D.Sakuga.play(G2.scene, 'landing_dust', { x: p.x, y: 0.35, z: p.z, pal: 'stone_dust', size: 2.2 }); } catch (e) {}
+      try { if (G2.scene) dgSak(G2.scene, 'landing_dust', { x: p.x, y: 0.35, z: p.z, pal: 'stone_dust', size: 2.2 }); } catch (e) {}
       try { window.GameAudio && window.GameAudio.thud && window.GameAudio.thud(0.5); } catch (e) {}
       try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(8); } catch (e) {}
     }
@@ -1794,7 +1948,7 @@ W.updateDungeon = function(dt, input){
       D.save();
       if (G2.fx) { G2.fx.burst(c.x, 1.6, c.z, { color: 0xffd45e, count: 20, speed: 3.4, up: 3.2, size: 0.4, life: 0.8, tex: 'star' }); G2.fx.ring(c.x, c.z, { color: 0xffd45e, r0: 0.4, r1: 3.0, life: 0.5 }); }
       /* v51(#48885·#48895): 황금 빛줄기 + 컬러 아이콘 바운스 팝 + 수량 + 상승 효과음 */
-      if (D.Sakuga) { D.Sakuga.play(G2.scene, 'impact_splash', { x: c.x, y: 1.4, z: c.z, pal: 'impact_amber', size: 4.0 }); D.Sakuga.play(G2.scene, 'critical_hit', { x: c.x, y: 2.0, z: c.z, pal: 'impact_amber', size: 3.4 }); }
+      if (G2.scene) { dgSak(G2.scene, 'impact_splash', { x: c.x, y: 1.4, z: c.z, pal: 'impact_amber', size: 4.0 }); dgSak(G2.scene, 'critical_hit', { x: c.x, y: 2.0, z: c.z, pal: 'impact_amber', size: 3.4 }); }
       /* v91(?v=92): 보물함 위 3줄 팝업(HP 텍스트 겹침) 제거 → 상단 슬림 1줄 토스트(safe-area + 96px)만 */
       try { window.GameAudio && window.GameAudio.coin && window.GameAudio.coin(); window.GameAudio && window.GameAudio.jingleLevel && window.GameAudio.jingleLevel(); } catch (e) {}
       if (D.UI && D.UI.toast) D.UI.toast(dgSum || ('보물 상자 · 코인 +' + gain + ' · 진화 사탕 +2' + (dgEqTxt ? ' · ' + dgEqTxt : '')), 'good');
@@ -1836,7 +1990,7 @@ W.updateDungeon = function(dt, input){
             { const _pool = (m.acts.atks && m.acts.atks.length) ? m.acts.atks : (m.acts.atk ? [m.acts.atk] : []); if (_pool.length) { const _a = _pool[(m.atkN = ((m.atkN || 0) + 1)) % _pool.length]; try { m.cur !== 'atk' && m.cur && m.acts.atks && (function(){ const old = _pool[(m.atkN - 2 + _pool.length * 4) % _pool.length]; if (old && old !== _a) old.fadeOut(0.08); })(); _a.reset(); _a.timeScale = m.role === 'rogue' ? 1.9 : m.role === 'mage' ? 1.35 : 1.7; _a.play(); m.cur = 'atk'; } catch (e) {} } }
             try { window.GameAudio && window.GameAudio.whoosh && window.GameAudio.whoosh(0); } catch (e) {}
             if (G2.fx) G2.fx.ring(m.x + dx / Math.max(0.01, d) * 1.0, m.z + dz / Math.max(0.01, d) * 1.0, { color: 0xff6a5a, r0: 0.3, r1: 1.7, life: 0.28 });
-            try { if (D.Sakuga && G2.scene) D.Sakuga.play(G2.scene, m.role === 'rogue' ? 'thrust_pierce' : 'slash_horizontal', { x: m.x + dx / Math.max(0.01, d) * 1.0, y: 1.1, z: m.z + dz / Math.max(0.01, d) * 1.0, pal: 'crimson_fury', size: 1.9, flip: dx < 0 }); } catch (e) {}
+            try { if (G2.scene) dgSak(G2.scene, m.role === 'rogue' ? 'thrust_pierce' : 'slash_horizontal', { x: m.x + dx / Math.max(0.01, d) * 1.0, y: 1.1, z: m.z + dz / Math.max(0.01, d) * 1.0, pal: 'crimson_fury', size: 1.9, flip: dx < 0 }); } catch (e) {}
           }
         }
       } else if (m.swingT > 0) {
@@ -1930,7 +2084,7 @@ W.updateDungeon = function(dt, input){
         dgKenneyFlash(B.tele.x, B.tele.z, B.tele.r || 4.6, { color: 0xff8a4a });
         /* v152: LowPolyVFX — 보스 강타 폭발에 각진 3D 파편·가시·연기 합류 (기존 돌가시·불꽃·Sakuga 위에 겹침) */
         try { dgLpGroundBlast(B.tele.x, B.tele.z, B.tele.r || 4.6, 'slam'); } catch (e) {}
-        try { if (D.Sakuga && G2.scene) { D.Sakuga.play(G2.scene, 'ground_slam', { x: B.tele.x, y: 1.4, z: B.tele.z, pal: 'crimson_fury', size: (B.tele.r || 4.6) * 2.1 }); D.Sakuga.play(G2.scene, 'impact_splash', { x: B.tele.x, y: 1.1, z: B.tele.z, pal: 'crimson_fury', size: (B.tele.r || 4.6) * 1.4 }); if (G2._bossAura) { D.Sakuga.remove(G2._bossAura); G2._bossAura = null; } } } catch (e) {}
+        try { if (D.Sakuga && G2.scene) { if (!dgSak3D(G2.scene, 'ground_slam', { x: B.tele.x, y: 1.4, z: B.tele.z, pal: 'crimson_fury', size: (B.tele.r || 4.6) * 2.1 })) D.Sakuga.play(G2.scene, 'ground_slam', { x: B.tele.x, y: 1.4, z: B.tele.z, pal: 'crimson_fury', size: (B.tele.r || 4.6) * 2.1 }); dgSak(G2.scene, 'impact_splash', { x: B.tele.x, y: 1.1, z: B.tele.z, pal: 'crimson_fury', size: (B.tele.r || 4.6) * 1.4 }); if (G2._bossAura) { dgDropAura(G2._bossAura); G2._bossAura = null; } } } catch (e) {}
         const distance = Math.hypot(p.x - B.tele.x, p.z - B.tele.z);
         const exposed = distance >= (B.tele.inner || 0) && distance < B.tele.r;
         if (!G2.dodgeT && exposed) { const dd = W.heroDamageTaken(p, 22, true); p.hp = Math.max(0, p.hp - dd); G2.hitFx = 0.35; G2.facingLockT = Math.max(G2.facingLockT || 0, 0.9); try { window.GameAudio && window.GameAudio.hurt && window.GameAudio.hurt(); } catch (e) {} }
@@ -1938,7 +2092,7 @@ W.updateDungeon = function(dt, input){
         B.counterUsed = exposed && !G2.dodgeT;
         if (!B.counterUsed) {
           G2.fx?.ring(B.x, B.z, {color:0x75ffdb, r0:2.5, r1:.6, life:.85});
-          try { if (D.Sakuga && G2.scene) D.Sakuga.play(G2.scene, 'parry_clash', { x: B.x, y: 2.6, z: B.z, pal: 'azure_steel', size: 4.4 }); } catch (e) {}
+          try { if (G2.scene) dgSak(G2.scene, 'parry_clash', { x: B.x, y: 2.6, z: B.z, pal: 'azure_steel', size: 4.4 }); } catch (e) {}
           D.UI?.say?.('boss:counter', '지금 반격!', B.x, 6, B.z, G2.cam, .9);
         }
         B.tele = null; B.state = 'stun'; B.t = 0;
@@ -1967,9 +2121,16 @@ W.updateDungeon = function(dt, input){
   // 방 크리스탈 회전
   G2.rooms.forEach((r, i) => { if (r.crystal) { r.crystal.rotation.y = t * 1.4; r.crystal.position.y = 5.2 + Math.sin(t * 2 + i) * 0.4; } });
   if (G2.bossRune) { G2.bossRune.rotation.z = t * 0.25; G2.bossRune.material.opacity = 0.35 + 0.2 * Math.sin(t * 2); }
-  // 횃불 일렁임
-  for (let i = 0; i < G2.torches.length; i++) { const q = G2.torches[i]; q.sp.material.opacity = 0.78 + 0.2 * Math.sin(t * 9 + q.ph); q.sp.scale.setScalar((q.big ? 2.5 : 1.85) + 0.25 * Math.sin(t * 7 + q.ph)); q.glow.material.opacity = 0.4 + 0.14 * Math.sin(t * 5 + q.ph); }
-  if (G2.braziers) for (let i = 0; i < G2.braziers.length; i++) { const bz = G2.braziers[i]; bz.fl.material.opacity = 0.82 + 0.16 * Math.sin(t * 10.5 + bz.ph); bz.fl.scale.setScalar(1.72 + 0.22 * Math.sin(t * 8.3 + bz.ph)); bz.gl.material.opacity = 0.42 + 0.16 * Math.sin(t * 5.6 + bz.ph); }
+  // 횃불 일렁임 — v165: InstancedMesh(불꽃·글로우 각 1콜) 행렬만 갱신(빌보드 0)
+  if (G2.torches && G2.torches.length) {
+    const _tF = G2.torchFlameIM, _tG = G2.torchGlowIM;
+    for (let i = 0; i < G2.torches.length; i++) { const q = G2.torches[i]; const _ii = q.i != null ? q.i : i; dgInstSet(_tF, _ii, q.x, q.y - 0.95, q.z, (q.big ? 2.35 : 1.72) + 0.25 * Math.sin(t * 7 + q.ph)); dgInstSet(_tG, _ii, q.x, q.y, q.z, q.gs * (0.94 + 0.08 * Math.sin(t * 5 + q.ph))); }
+    if (_tF) _tF.instanceMatrix.needsUpdate = true; if (_tG) _tG.instanceMatrix.needsUpdate = true;
+  }
+  if (G2.braziers && G2.braziers.length && G2.brazierFlameIM) {
+    for (let i = 0; i < G2.braziers.length; i++) { const bz = G2.braziers[i]; dgInstSet(G2.brazierFlameIM, i, bz.x, 1.48, bz.z, 1.72 + 0.22 * Math.sin(t * 8.3 + bz.ph)); dgInstSet(G2.brazierGlowIM, i, bz.x, 1.7, bz.z, 2.55 * (0.94 + 0.1 * Math.sin(t * 5.6 + bz.ph))); }
+    G2.brazierFlameIM.instanceMatrix.needsUpdate = true; G2.brazierGlowIM.instanceMatrix.needsUpdate = true;
+  }
   // 플레이어 모험가 비주얼 (진짜 공격 애니메이션 유지)
   if (G2.hero) {
     const hop = p.speed > 0.5 ? Math.abs(Math.sin(t * 11)) * 0.1 : 0;
@@ -2054,6 +2215,12 @@ W.dungeonTeleport = function(roomIdx){ const r = G.rooms[clamp(roomIdx | 0, 0, G
 /* v152: LowPolyVFX 실전 연동 QA 진입점 (테마 매핑 · 지면 폭발 헬퍼) */
 W.dungeonLpTheme = function(){ return dgLpTheme(); };
 W.dungeonLpBlast = function(x, z, r, kind){ return dgLpGroundBlast(x, z, r, kind); };
+/* v165: 3D 퍼사드·Sakuga→3D QA 진입점 (프레임 예산 · 스로틀 계약 검사) */
+W.dungeonMakeFx3D = function(base){ return dgMakeFx3D(base); };
+W.dungeonSak3D = function(scene, effect, o){ return dgSak3D(scene, effect, o); };
+W.dungeonSak = function(scene, effect, o){ return dgSak(scene, effect, o); };
+W.dungeonLowFx = function(){ return dgLowFx(); };
+W.dungeonThrottle = function(kind, ms){ return dgThrottle(kind, ms); };
 /* v151: 테스트·QA 진입점 */
 W.dungeonTickVictory = function(dt){ try { return dgTickVictory(dt); } catch (e) { return null; } };
 W.dungeonPortalTick = function(){ try { return dgPortalTick(); } catch (e) { return { entered: false }; } };

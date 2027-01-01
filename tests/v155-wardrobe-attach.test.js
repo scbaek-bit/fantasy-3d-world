@@ -121,7 +121,9 @@ console.log('\n[0] 문법·파일·보존');
       'js/petland-v163-juice-pack.js', 'style-v163-juice-pack.css', 'tests/v163-juice-pack.test.js',
       'js/petland-v163-chest-rush-themes.js', 'style-v163-chest-gothic.css', 'style-v163-rush-themes.css', 'tests/v163-chest-rush-themes.test.js',
       'style-v163-audit-polish.css', 'tests/ui-box-gate.js', 'tests/v163-audit-polish.test.js', 'tests/v142-sv-rush-clean.test.js',
-      'tests/v163-battle-worldbtn.test.js']);
+      'tests/v163-battle-worldbtn.test.js',
+      /* v165 병렬1: 던전·필드 잔여 2D Sprite/Sakuga 소탕(던전 3D 교체 + v152-wire Sprite 카운트 핀 갱신 + 신규 v165 테스트) 소유 파일 */
+      'js/petland-dungeon.js', 'tests/v152-lowpoly-vfx-wire.test.js', 'tests/v165-no2d-dungeon-world.test.js', 'docs/V165-NO2D-DUNGEON-WORLD.md']);
     const onlyBump = (f) => {
       const old = spawnSync('git', ['-C', ROOT, 'show', BASE_COMMIT + ':' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       if (old.status !== 0) return false;
