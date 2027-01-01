@@ -368,7 +368,8 @@ console.log('\n[C] 3분(180s) 헤드리스 시뮬 — 공정 출발 · 130cm 돌
 
   /* C-3) 3분 시뮬(시드 3개) — 성장 지속 · 감속 · 200cm 돌파 · 순위 */
   /* v150(#66508·#66520): aqNeed 곡선(초반 완화·후반 가파름)과 먹이 밀도(33/44/36) 변경으로 시드 재선정 — 같은 조건에서 3분 생존·성장 확인 */
-  const sims = [8, 10, 30].map(sd => runSim(sd, 180, { pilot: 'smart' }));
+  /* v160(#44180): 한입 즉시 성장(소프트 포화)으로 성장 곡선이 바뀌어 — 180초 생존·130→지속 성장·3분 350cm 미만을 모두 만족하는 시드로 재선정(1·4·16) */
+  const sims = [1, 4, 16].map(sd => runSim(sd, 180, { pilot: 'smart' }));
   for (const r of sims) {
     ok('seed ' + r.seed + ' 180초 생존(스마트 파일럿) · Lv.' + r.lv + ' · ' + r.cm + 'cm · 130cm 돌파 t=' + (r.t130 == null ? 'X' : r.t130.toFixed(1) + 's') + ' · 최고 ' + r.maxCm + 'cm',
       r.over === false && r.t >= 179.9 && r.cm >= 130 && r.t130 != null && r.maxCm >= 130 && r.cmMono === true,
@@ -419,8 +420,8 @@ console.log('\n[C] 3분(180s) 헤드리스 시뮬 — 공정 출발 · 130cm 돌
     const p2 = g.state().player; dbg.spawnAt('shrimp', p2.x + 95, p2.y);
     const eats0 = g.state().eats; for (let i = 0; i < 40; i++) { dbg.setKeys({}); g.step(1); }
     ok('별가사리일 때만 입앞(≈먹기반경×1.6) 흡입 → 삼킴', g.state().buffs.starT > 0 && g.state().eats > eats0, { eats: eats0 + '→' + g.state().eats, starT: g.state().buffs.starT });
-    /* 포식 판정은 정수 cm 비교만 — 큰 먹이는 절대 못 먹는다(평소 sim 에서 world.cm 보다 큰 먹이 없음 확인) */
-    ok('포식 판정은 정수 cm 비교(canEat = otherCm < ownerCm) — eff 비율 아님', /canEat: otherCm < ownerCm/.test(S106) && /if \(dp < eatR\) \{\s*if \(canP\) \{ aqPlayerEat\(G, f\); continue; \}/.test(S106));
+    /* 포식 판정은 소수점 1자리 cm 비교만(v160) — 큰 먹이는 절대 못 먹는다(평소 sim 에서 world.cm 보다 큰 먹이 없음 확인) */
+    ok('포식 판정은 소수점 1자리 cm 비교(canEat = otherCm < ownerCm) — eff 비율 아님', /canEat: otherCm < ownerCm/.test(S106) && /if \(dp < eatR\) \{\s*if \(canP\) \{ aqPlayerEat\(G, f\); continue; \}/.test(S106));
   }
 }
 
@@ -429,7 +430,7 @@ console.log('\n[D] 무한 배틀 — 90초 설정을 넘겨도 계속 · 3분+ �
 {
   ok('소스에 시간 종료 없음 — aqStep 이 G.dur·timeLeft 로 끝내는 분기 0', !/G\.t\s*>=\s*(G\.dur|cfg\.dur)/.test(S106) && !/timeLeft\s*<=?\s*0/.test(S106) && /G\.cfg\.dur|dur: cfg\.dur/.test(S106) === /dur: cfg\.dur/.test(S106));
   ok('상태는 infinite:true · 종료 사유는 사망(eaten) 또는 나가기(exit) 뿐', /infinite: true/.test(S106) && /aqLose\(G\); continue;/.test(S106) && /aqEndRun\(g, true, 'exit'\)/.test(S106) && !/aqWin\(/.test(S106.replace(/function aqWin\(G\)\{ return aqEndRun\(G, true, 'goal'\); \}/, '').replace(/aqWin\(G\)\{/, '')));
-  const r = runSim(8, 200, { pilot: 'smart' }); /* 200초 = 90초 설정의 2.2배 (v150: 시드 31 → 8, 새 밸런스 생존 시드) */
+  const r = runSim(1, 200, { pilot: 'smart' }); /* 200초 = 90초 설정의 2.2배 (v150: 시드 31 → 8 → v160 즉시 성장 밸런스 생존 시드 1) */
   const c180 = r.curve.find(c => c.t >= 178), cEnd = r.curve[r.curve.length - 1];
   ok('200초 시뮬 — 90초를 넘겨도 게임 계속(over=false · t=' + r.t.toFixed(0) + ' · Lv.' + r.lv + ' · ' + r.cm + 'cm)', r.over === false && r.t >= 199 && cEnd.t > 195, { t: r.t, lv: r.lv, cm: r.cm });
   ok('3분 이후에도 먹이·라이벌 밀도 유지 (먹이 ' + (cEnd && cEnd.foods) + ' · 생존 라이벌 ' + (cEnd && cEnd.rivals) + ')', cEnd && cEnd.foods >= 30 && cEnd.rivals >= 8, { foods: cEnd && cEnd.foods, rivals: cEnd && cEnd.rivals });

@@ -43,6 +43,8 @@ window.CPL = window.CPL || {};
   var EATEN_POP_SHIFT = 34;      /* "…에게 삼켜졌다!" 팝 Y 분리(logical px) */
   var RIVAL_ART_SPECIES = { clown: 'clownfish', blue_tang: 'blue_tang', puffer: 'puffer', jelly: 'jelly', turtle: 'turtle', angler: 'angler', shark: 'shark', orca: 'orca' };
   var RANK_ROWS_VISIBLE = 5;
+  /* v160(#44178): 크기 소수점 1자리 표시 — 순위표·1위 칩·진화 배지를 엔진(cm 소수점)과 같은 형식으로 */
+  function fmtCm(cm) { var v = +cm; return (isFinite(v) ? Math.max(0, v) : 0).toFixed(1); }
 
   function api() { return D.V106 || {}; }
   function chibi(id) {
@@ -537,6 +539,15 @@ window.CPL = window.CPL || {};
       setPlayerSize: function (size) {
         try { var d = dbg(); if (d && typeof d.setPlayerSize === 'function') return d.setPlayerSize(size); } catch (e) {}
         return null;
+      },
+      eatEff: function () {
+        /* v160(#44180): 한입 즉시 성장 누적(eff)을 매 rAF 엔진에서 직접 읽는다 — 10Hz 폴링 값(st.eatEff)보다 최신 */
+        try { var d = dbg(); if (d && typeof d.eatEff === 'function') return +d.eatEff() || 0; } catch (e) {}
+        return null;
+      },
+      setDisplayEff: function (e) {
+        try { var d = dbg(); if (d && typeof d.setDisplayEff === 'function') return d.setDisplayEff(e); } catch (e2) {}
+        return null;
       }
     };
   }
@@ -623,7 +634,7 @@ window.CPL = window.CPL || {};
         '<b>' + (e.rank || (k + 1)) + '</b>' +
         '<img class="aqrm-ic" src="' + esc(fish3dSrc(spId)) + '" alt="" draggable="false">' +
         '<span>' + esc(e.name || '') + '</span>' +
-        '<em>' + (e.cm || 0) + 'cm</em></div>';
+        '<em>' + fmtCm(e.cm) + 'cm</em></div>';
     }
     return out;
   }
@@ -637,7 +648,7 @@ window.CPL = window.CPL || {};
     return '<b>1위</b>' +
       '<img class="aqrc-ic" src="' + esc(fish3dSrc(spId)) + '" alt="" draggable="false">' +
       '<span class="aqrc-nm">' + esc(e.name || '') + '</span>' +
-      '<em>' + (e.cm || 0) + 'cm</em>' +
+      '<em>' + fmtCm(e.cm) + 'cm</em>' +
       '<i class="aqrc-caret" aria-hidden="true">⌄</i>';
   }
   var _rankMo = null, _rankMoList = null;
@@ -881,16 +892,22 @@ window.CPL = window.CPL || {};
     var lv = Math.max(1, +st.lv || 1); var growth = (st.stats && +st.stats.growth) || 1;
     var vk = (RUN.vkEst > 0.05) ? RUN.vkEst : (+st.pVisK || 1);
     var s0 = rt.sizeFor(lv); if (!(s0 > 0)) return null;
-    var target = s0 * growth;
+    /* v160(#44180): 한입 즉시 성장(eatEff) — 엔진 aqStep 의 eff 목표 = 기본 목표 + eatEff, 치어 크기 목표도 같은 값을 더한다.
+       그래야 먹은 그 순간 커진 cm 이 다음 rAF 의 치어 크기 강제에 덮여 되돌아가지 않는다 */
+    var eatEff = +st.eatEff || 0; if (!(eatEff > 0)) eatEff = 0;
+    if (rt && typeof rt.eatEff === 'function') { var ee2 = rt.eatEff(); if (ee2 != null && isFinite(+ee2)) { eatEff = +ee2 > 0 ? +ee2 : 0; } }
+    var target = s0 * growth + eatEff;
     var scale = sizeScaleAt(lv);
-    var desired = target * scale;
+    var desired = s0 * growth * scale + eatEff;
+    /* v160(#44180): 표시 eff 를 엔진에 게시 — 엔진 aqStep 의 pre 보정 흔들림과 무관하게 이름표·HUD·순위 cm 이 한입 성장을 즉시 반영 */
+    try { if (rt && typeof rt.setDisplayEff === 'function') rt.setDisplayEff(desired); } catch (eD) {}
     var k = clamp((+dt || 1 / 60) * 1.8, 0.004, 0.09); /* 엔진 aqStep 과 동일하게 dt 상한 0.05초 (k = dt×1.8) */
     var denom = 1 - k;
     var pre = denom > 0.05 ? (desired - target * k) / denom : desired;
     if (!(pre > desired * 0.2)) pre = desired; /* 큰 dt(랙) 에서는 역산 불가 → 그냥 목표값 */
     pre = Math.max(0.5, pre);
     try { rt.setPlayerSize(pre / vk); } catch (e) { return null; }
-    RUN.sizeApplied = { lv: lv, scale: +scale.toFixed(4), target: +target.toFixed(2), desired: +desired.toFixed(2), pre: +pre.toFixed(2), cm: Math.round(desired * 1.25), vk: +vk.toFixed(4), vkUsed: vk };
+    RUN.sizeApplied = { lv: lv, scale: +scale.toFixed(4), target: +target.toFixed(2), desired: +desired.toFixed(2), pre: +pre.toFixed(2), cm: Math.round(desired * 1.25 * 10) / 10, eatEff: +eatEff.toFixed(3), vk: +vk.toFixed(4), vkUsed: vk };
     return RUN.sizeApplied;
   }
 

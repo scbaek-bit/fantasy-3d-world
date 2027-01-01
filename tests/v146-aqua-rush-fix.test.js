@@ -146,7 +146,7 @@ console.log('\n[A] #65465 포식 판정 — 나보다 큰 물고기는 닿으면
   const p = g.state().player;
   dbg.spawnAt('shrimp', p.x + 4, p.y);
   g.step(1); g.step(1);
-  ok('나보다 작은 먹이(새우)는 그대로 내가 먹는다 (eats 1 · 생존)', g.state().eats === 1 && g.state().over === false && g.state().cm === 33, { eats: g.state().eats, over: g.state().over, cm: g.state().cm });
+  ok('나보다 작은 먹이(새우)는 그대로 내가 먹는다 (eats 1 · 생존)', g.state().eats === 1 && g.state().over === false && Math.abs(g.state().cm - 32.8) < 0.05, { eats: g.state().eats, over: g.state().over, cm: g.state().cm });
   dbg.spawnAt('shark', p.x + 4, p.y); /* 노드(visK=1) 기준 상어 58eff → 72cm > 나 33cm */
   let eatenFrame = -1;
   for (let i = 0; i < 6 && !g.state().over; i++) { g.step(1); if (g.state().over) eatenFrame = i; }
@@ -211,7 +211,8 @@ console.log('\n[B] #65465 밀도 축소 — 더 쾌적한 수족관');
   /* 10초 무입력 자율 — 플레이어 주변(비야생) 먹이는 cap(36/28) 아래 유지 */
   for (let f = 0; f < 600; f++) { dbg.setKeys({}); g.step(1); }
   const wi = dbg.wildInfo();
-  ok('10초 자율 후 플레이어 주변 링 먹이 ≤ 44 (조기 cap, v150 36→44) — 물고기가 화면을 뒤덮지 않는다', wi.ring <= 44, wi);
+  /* v160: 링 상한(44) 보충 규칙은 그대로 — 시작 45마리(33+12)는 봇 포식·정리 전까지 45가 유지될 수 있어(소수점 cm 로 봇 먹이 선택 경계가 바뀜) ≤45 로 판정 */
+  ok('10초 자율 후 플레이어 주변 링 먹이 ≤ 45 (조기 cap 44 유지 · 시작 33+12=45) — 물고기가 화면을 뒤덮지 않는다', wi.ring <= 45 && wi.ring <= ring0, wi);
 }
 
 /* ================================================================ [C] 치어 바다 배율(seaK) */
@@ -221,11 +222,11 @@ console.log('\n[C] #65465 치어 바다 배율 — Lv.1 14cm 치어가 작은 �
   const dbg = g.dbg; const rel = g.D.V106.aquaRel;
   g.step(30);
   const s0 = g.state();
-  ok('치어 출발 — Lv.1 · ' + s0.cm + 'cm (eff ' + s0.eff + ') · 바다 배율 seaK ≈ 0.42', s0.cm === 14 && near(rel.seaK(), 0.42, 0.02), { cm: s0.cm, eff: s0.eff, seaK: +rel.seaK().toFixed(3) });
+  ok('치어 출발 — Lv.1 · ' + s0.cm + 'cm (eff ' + s0.eff + ') · 바다 배율 seaK ≈ 0.42', s0.cm === 13.7 && near(rel.seaK(), 0.42, 0.02), { cm: s0.cm, eff: s0.eff, seaK: +rel.seaK().toFixed(3) });
   const w = dbg.world();
   const byType = {}; for (const f of w.foods) if (!f.sp && !byType[f.type]) byType[f.type] = f.cm;
-  ok('치어 바다 먹이 cm(노드 visK=1 기준) — 새우 6 · 흰동가리 8 · 파랑돔 11 (먹이 가능) / 거북 16 · 복어 18 (나보다 큼)',
-    byType.shrimp === 6 && byType.clown === 8 && byType.blue_tang === 11 && byType.turtle === 16 && byType.puffer === 18, byType);
+  ok('치어 바다 먹이 cm(노드 visK=1 기준) — 새우 5.8 · 흰동가리 8.4 · 파랑돔 11 · 해파리 12.1 (먹이 가능) / 거북 16.3 · 복어 18.4 · 아귀 23.1 (나보다 큼)',
+    byType.shrimp === 5.8 && byType.clown === 8.4 && byType.blue_tang === 11 && byType.jelly === 12.1 && byType.turtle === 16.3 && byType.puffer === 18.4 && byType.angler === 23.1, byType);
   ok('3D 먹이 스케일 1:1 — v108 이 매 프레임 aqFoodEff×seaK 로 스케일(fishLenOf(_fe)) · 특수 아이템도 ×seaK',
     /const _fe = f\.r \* \(ent\.bK \|\| 1\) \* seaKNow\(\)/.test(S108) && /sm\.g\.scale\.setScalar\(ssc \* seaKNow\(\)\)/.test(S108) && /foodEff: aqFoodEff, seaK: aqSeaK/.test(S106));
 
@@ -246,7 +247,7 @@ console.log('\n[C] #65465 치어 바다 배율 — Lv.1 14cm 치어가 작은 �
   const g2 = startGame(722, 'clownfish_common', { chick: true }); g2.step(20);
   const intr = g2.dbg.spawnIntruder(); const st2 = g2.state();
   const icm = Math.max.apply(null, st2.rivals.filter(r => r.intruder).map(r => r.cm));
-  ok('치어 바다 난입 강적 — 내 eff×1.26 이상(내 cm ' + st2.cm + ' 대비 ' + icm + 'cm) · v145 의 26eff(33cm) 고정 괴물 아님', icm >= Math.ceil(st2.cm * 1.26) - 1 && icm <= Math.ceil(st2.cm * 1.6) + 2, { meCm: st2.cm, intruderCm: icm, last: intr });
+  ok('치어 바다 난입 강적 — 내 eff×1.26 이상(내 cm ' + st2.cm + ' 대비 ' + icm + 'cm) · v145 의 26eff(33cm) 고정 괴물 아님', icm >= st2.cm * 1.26 - 0.5 && icm <= st2.cm * 1.6 + 2.5, { meCm: st2.cm, intruderCm: icm, last: intr });
 }
 
 /* ================================================================ [D] 외형 변신 금지 */

@@ -312,6 +312,28 @@ function prepReefTemplate(gltf, key){
 const SEAHORSE_SCALE = 1.22;
 const SEAHORSE_TINT = { emissive: 0xFF9A4D, intensity: 0.42, color: 0xFFC27A, colorMix: 0.18 };
 function critterScaleFor(name, k){ return name === 'seahorse' ? k * SEAHORSE_SCALE : k; }
+/* v160(#44178): 원경 배경 물고기 — 플레이 평면(z=0) 근처를 헤엄치는 장식 물고기는 먹이로 오인된다(라벨 없음·못 먹음).
+   배경 크리처·물고기 떼는 물빛에 섞인 반투명 실루엣으로 바꾸고 깊은 쪽(z ≤ -6)으로 물려 '먹이 물고기 ≠ 배경 물고기'를 한눈에 구분한다 */
+const FAR_BG_TINT = { col: 0x3fa7d8, mix: 0.5, opacity: 0.6 };
+function applyFarBgTint(root){
+  if (!root || !root.traverse) return 0;
+  let n = 0;
+  try {
+    const col = new THREE.Color(FAR_BG_TINT.col);
+    root.traverse(o => {
+      if (!(o.isMesh || o.isSkinnedMesh) || !o.material) return;
+      const f = (m) => {
+        if (!m) return m;
+        const c = m.clone(); /* 원본(공유 템플릿) 재질은 그대로 — 배경용만 복제해서 물빛·반투명 */
+        c.transparent = true; c.opacity = Math.min(c.opacity == null ? 1 : c.opacity, FAR_BG_TINT.opacity); c.depthWrite = false; c.fog = true;
+        if (c.color) c.color.lerp(col, FAR_BG_TINT.mix);
+        n++; return c;
+      };
+      o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material);
+    });
+  } catch (e) {}
+  return n;
+}
 function applyCritterTint(name, root){
   if (name !== 'seahorse' || !root || !root.traverse) return 0;
   let n = 0;
@@ -343,13 +365,14 @@ function spawnCritter(name, x, y, z, sc, opts, reefTpl){
     const k = (Math.max(raw[0], raw[1], raw[2]) * (sc || 1)) / normMax;
     ent.root.scale.setScalar(critterScaleFor(name, k));
     const tintN = applyCritterTint(name, ent.root); /* v149: 해마만 따뜻한 산호/골드 발광 */
+    const farN = opts.far ? applyFarBgTint(ent.root) : 0; /* v160: 원경 배경 크리처는 물빛 반투명 실루엣 */
     ent.root.position.set(x, y, z);
     const ry = opts.ry != null ? opts.ry : 0;
     ent.root.rotation.y = ry;
     ent.root.traverse(o => { if (o.isMesh || o.isSkinnedMesh) o.frustumCulled = false; });
     A3.scene.add(ent.root);
     const kind = opts.crit || 'drift';
-    const rec = { o: ent.root, ent: ent, name: name, kind: kind, x0: x, y0: y, z0: z, ph: opts.ph || (A3.creatures.length * 0.9), amp: opts.amp || 2.4, yaw: ry, animRate: name === 'seahorse' ? 1.25 : (name === 'octopus' ? 0.85 : 1.0), tint: tintN };
+    const rec = { o: ent.root, ent: ent, name: name, kind: kind, x0: x, y0: y, z0: z, ph: opts.ph || (A3.creatures.length * 0.9), amp: opts.amp || 2.4, yaw: ry, animRate: name === 'seahorse' ? 1.25 : (name === 'octopus' ? 0.85 : 1.0), tint: tintN, far: !!opts.far, farMats: farN };
     /* 기본 idle 클립을 즉시 재생 — 첫 프레임부터 살아 있게 */
     try { const sn = ent.acts && (ent.acts['idle'] || ent.acts['Idle'] || ent.acts['Swimming_Normal'] || Object.values(ent.acts)[0]); if (sn) { sn.reset(); sn.setLoop(THREE.LoopRepeat, Infinity); sn.play(); ent.cur = 'idle'; ent.mixer.update(0); } } catch (eA) {}
     A3.creatures.push(rec);
@@ -1156,23 +1179,25 @@ function buildScene(G){
   /* 5-F. 기포 기둥 (GollyGames bubble_stream.glb) — 해저에서 뽀글뽀글 */
   [[-7.8, -3.4, 1.35], [-1.6, -1.9, 1.2], [4.6, -2.6, 1.3], [9.4, -4.6, 1.4], [-11.6, -5.8, 1.25], [0.9, -5.5, 1.25], [6.8, -6.4, 1.3], [-4.8, -4.6, 1.28], [3.2, -1.7, 1.22], [12.0, -2.6, 1.22], [-12.2, -2.2, 1.25], [-9.6, -6.6, 1.3], [-2.8, -7.3, 1.24], [2.4, -3.4, 1.26], [7.6, -1.8, 1.24], [10.6, -5.8, 1.32], [12.5, -6.9, 1.26], [-6.2, -1.4, 1.22]].forEach(([bx, bz, bs], i) => addReef('bubble_stream', bx, GY + 0.05, bz, bs, { ry: rng() * 6.28, bub: i * 1.3 }));
 
-  /* 5-G. 배경 생명감 — 만타레이 · 바다거북 · 해파리 · 물고기 떼 · 상어 · 엔젤/복어/줄무늬 물고기 */
+  /* 5-G. 배경 생명감 — 만타레이 · 바다거북 · 해파리 · 물고기 떼 · 상어 · 엔젤/복어/줄무늬 물고기
+     v160(#44178): 전부 원경 배경(far) — 깊은 쪽 z ≤ -5.5 에 물빛 반투명 실루엣으로만 그린다.
+     플레이 평면(z≈0) 근처에 먹지도 못하는 물고기가 먹이처럼 헤엄치던 문제 제거(먹이는 z≈0 의 실제 먹이 물고기뿐) */
   [
     ['manta_ray', -4.6, 3.4, -7.2, 1.9, Math.PI / 2, 'swimX', 2.6], ['manta_ray', 5.6, 5.2, -9.6, 1.7, Math.PI / 2, 'swimX', 2.0],
-    ['sea_turtle', -8.2, 0.2, -5.8, 1.7, Math.PI / 2, 'swimX', 2.2], ['sea_turtle', 6.6, 1.6, -6.8, 1.6, Math.PI / 2, 'swimX', 1.9],
-    ['jellyfish', -6.6, 1.8, -5.0, 1.9, 0, 'drift', 0.8], ['jellyfish', 2.2, 2.6, -3.4, 1.7, 0, 'drift', 0.7], ['jellyfish', 8.6, 1.2, -5.6, 1.8, 0, 'drift', 0.8],
-    ['fish_school', -3.2, 0.8, -6.4, 1.7, 0, 'swimX', 3.0], ['fish_school', 4.8, 0.0, -7.8, 1.6, 0, 'swimX', 2.4],
+    ['sea_turtle', -8.2, 0.2, -6.6, 1.7, Math.PI / 2, 'swimX', 2.2], ['sea_turtle', 6.6, 1.6, -7.2, 1.6, Math.PI / 2, 'swimX', 1.9],
+    ['jellyfish', -6.6, 1.8, -6.2, 1.9, 0, 'drift', 0.8], ['jellyfish', 2.2, 2.6, -6.0, 1.7, 0, 'drift', 0.7], ['jellyfish', 8.6, 1.2, -6.4, 1.8, 0, 'drift', 0.8],
+    ['fish_school', -3.2, 0.8, -6.8, 1.7, 0, 'swimX', 3.0], ['fish_school', 4.8, 0.0, -7.8, 1.6, 0, 'swimX', 2.4],
     ['reef_shark', 9.2, 0.6, -8.8, 1.6, -Math.PI / 2, 'swimX', 3.2],
-    ['fish_angel', -2.4, 0.6, -2.3, 2.3, 0, 'swimX', 1.6], ['fish_striped', 3.4, 0.9, -2.5, 2.2, 0, 'swimX', 1.5],
-    ['fish_puffer', 0.4, -0.2, -2.7, 2.4, 0, 'swimX', 1.3], ['fish_angel', 7.4, 0.3, -2.1, 2.2, 0, 'swimX', 1.4],
-    ['fish_striped', -7.0, 1.2, -2.5, 2.2, 0, 'swimX', 1.5], ['fish_puffer', -5.2, 0.0, -2.3, 2.3, 0, 'swimX', 1.2],
-    ['seahorse', 4.0, 2.6, -2.4, 2.4, 0, 'drift', 0.4],
-    ['manta_ray', -11.8, 4.2, -8.2, 1.8, Math.PI / 2, 'swimX', 2.2], ['sea_turtle', 11.4, 0.8, -6.2, 1.65, Math.PI / 2, 'swimX', 2.0],
-    ['jellyfish', -11.2, 2.4, -4.2, 1.8, 0, 'drift', 0.8], ['fish_school', -10.2, 1.4, -5.8, 1.65, 0, 'swimX', 2.6],
-    ['reef_shark', -11.0, -0.4, -8.2, 1.55, Math.PI / 2, 'swimX', 3.0], ['fish_angel', -10.6, 0.6, -2.4, 2.2, 0, 'swimX', 1.4],
-    ['fish_puffer', 11.6, 0.2, -2.3, 2.3, 0, 'swimX', 1.2], ['seahorse', -11.4, 2.8, -2.6, 2.3, 0, 'drift', 0.4],
-    ['fish_striped', 10.2, 1.1, -2.7, 2.1, 0, 'swimX', 1.5]
-  ].forEach(([nm, x, yo, z, sc2, ry, kind, amp], i) => addReef(nm, x, GY + yo, z, sc2, { ry: ry, crit: kind, amp: amp, ph: i * 0.9 }));
+    ['fish_angel', -2.4, 0.6, -6.6, 1.8, 0, 'swimX', 1.6], ['fish_striped', 3.4, 0.9, -6.9, 1.7, 0, 'swimX', 1.5],
+    ['fish_puffer', 0.4, -0.2, -7.2, 1.8, 0, 'swimX', 1.3], ['fish_angel', 7.4, 0.3, -6.4, 1.7, 0, 'swimX', 1.4],
+    ['fish_striped', -7.0, 1.2, -7.0, 1.7, 0, 'swimX', 1.5], ['fish_puffer', -5.2, 0.0, -6.5, 1.8, 0, 'swimX', 1.2],
+    ['seahorse', 4.0, 2.6, -6.2, 2.0, 0, 'drift', 0.4],
+    ['manta_ray', -11.8, 4.2, -8.2, 1.8, Math.PI / 2, 'swimX', 2.2], ['sea_turtle', 11.4, 0.8, -6.8, 1.65, Math.PI / 2, 'swimX', 2.0],
+    ['jellyfish', -11.2, 2.4, -5.8, 1.8, 0, 'drift', 0.8], ['fish_school', -10.2, 1.4, -6.4, 1.65, 0, 'swimX', 2.6],
+    ['reef_shark', -11.0, -0.4, -8.2, 1.55, Math.PI / 2, 'swimX', 3.0], ['fish_angel', -10.6, 0.6, -6.5, 1.7, 0, 'swimX', 1.4],
+    ['fish_puffer', 11.6, 0.2, -6.6, 1.8, 0, 'swimX', 1.2], ['seahorse', -11.4, 2.8, -6.4, 1.9, 0, 'drift', 0.4],
+    ['fish_striped', 10.2, 1.1, -7.0, 1.7, 0, 'swimX', 1.5]
+  ].forEach(([nm, x, yo, z, sc2, ry, kind, amp], i) => addReef(nm, x, GY + yo, z, sc2, { ry: ry, crit: kind, amp: amp, ph: i * 0.9, far: true }));
 
   /* ---- 5-H) v115 은신처·랜드마크 — v106 AQ_COVERS(logical) 단일 좌표 그대로 3D 메시 생성 (난파선·판자·상자·산호 아치·해초) ---- */
   {
@@ -1214,11 +1239,12 @@ function buildScene(G){
     const vsTex = track(mkSparkTex());
     for (let i = 0; i < 3; i++) { const sm = trackMat(new THREE.SpriteMaterial({ map: vsTex, color: 0xFFD14D, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); const sp = new THREE.Sprite(sm); sp.scale.setScalar(0.2); sp.visible = false; sp.renderOrder = 4; scene.add(sp); A3.varSparks.push(sp); }
   } catch (e) { A3.varSparks = []; }
-  /* ---- 8) 군집 물고기 떼 (boids 장식용 — 플레이 평면 뒤 z -2.4 ~ -0.9) ---- */
+  /* ---- 8) 군집 물고기 떼 (boids 장식용 — v160(#44178): 플레이 평면(z 0) 뒤 -2.4~-0.9 → 원경 z -8.8~-10.4, 작게·물빛 반투명.
+     먹이(tetra·cardinal)와 같은 종이 플레이 평면을 헤엄쳐 '먹지도 못하는 작은 물고기'로 보이던 문제 제거 ---- */
   const school = [];
   const sOpt = { noEyes: true };
-  for (let i = 0; i < 10; i++) { const e = buildFishEntity(A3.fishSrc.tetra || A3.fishSrc.cardinal_fish || A3.fishSrc.clownfish, sOpt); if (e) { e.root.scale.setScalar(0.26 + (i % 3) * 0.04); e.yaw = Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2; e.bx = (rng() * 2 - 1) * 26; e.by = (rng() * 2 - 1) * 4; e.z = -2.4 + rng() * 1.1; e.dir = Math.random() * 6.28; e.spd = 2.0 + rng() * 1.2; e.phase = i * 0.8; e.root.position.set(e.bx, e.by, e.z); scene.add(e.root); school.push(e); } }
-  for (let i = 0; i < 8; i++) { const e = buildFishEntity(A3.fishSrc.cardinal_fish || A3.fishSrc.tetra, sOpt); if (e) { e.root.scale.setScalar(0.24); e.yaw = Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2; e.bx = -30 + rng() * 24; e.by = 1 + rng() * 2.5; e.z = -2.2 + rng() * 0.9; e.dir = Math.random() * 6.28; e.spd = 1.9 + rng() * 1.1; e.school2 = true; e.phase = i * 1.1; e.root.position.set(e.bx, e.by, e.z); scene.add(e.root); school.push(e); } }
+  for (let i = 0; i < 10; i++) { const e = buildFishEntity(A3.fishSrc.tetra || A3.fishSrc.cardinal_fish || A3.fishSrc.clownfish, sOpt); if (e) { e.root.scale.setScalar(0.15 + (i % 3) * 0.02); e.yaw = Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2; e.bx = (rng() * 2 - 1) * 26; e.by = (rng() * 2 - 1) * 4; e.z = -9.4 + rng() * 1.0; e.dir = Math.random() * 6.28; e.spd = 2.0 + rng() * 1.2; e.phase = i * 0.8; e.root.position.set(e.bx, e.by, e.z); applyFarBgTint(e.root); scene.add(e.root); school.push(e); } }
+  for (let i = 0; i < 8; i++) { const e = buildFishEntity(A3.fishSrc.cardinal_fish || A3.fishSrc.tetra, sOpt); if (e) { e.root.scale.setScalar(0.14); e.yaw = Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2; e.bx = -30 + rng() * 24; e.by = 1 + rng() * 2.5; e.z = -9.8 + rng() * 0.9; e.dir = Math.random() * 6.28; e.spd = 1.9 + rng() * 1.1; e.school2 = true; e.phase = i * 1.1; e.root.position.set(e.bx, e.by, e.z); applyFarBgTint(e.root); scene.add(e.root); school.push(e); } }
   A3.school = school;
   A3.auraTex = track(mkAuraTex());
   /* ---- 9) 물빛 비네트 — 카메라에 붙은 화면 오버레이 평면 (드로우콜 1) ---- */

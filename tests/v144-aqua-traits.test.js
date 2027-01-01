@@ -497,7 +497,7 @@ console.log('\n[G] HUD 보강 — 미니 리더보드(3D 아이콘 5행+스크�
     { rank: 1, name: '동글동글', isPlayer: false, cm: 41 }, { rank: 2, name: '나', isPlayer: true, cm: 33 }, { rank: 3, name: '상어조아', isPlayer: false, cm: 30 }
   ], rivals: [{ name: '동글동글', art: 'blue_tang' }, { name: '상어조아', art: 'shark' }] };
   const rh = AT.rankRowsHtml(stR);
-  ok('리더보드 행 HTML — 행마다 3D 물고기 아이콘(webp) + 순위 + 닉네임 + cm · 내 행 .me + 내 물고기(범고래=fish-shark)', (rh.match(/class="aqrm-row/g) || []).length === 3 && /<img class="aqrm-ic" src="assets\/artpack\/survival-aqua\/fish-blue_tang\.webp\?v=159"/.test(rh) && /fish-shark\.webp/.test(rh) && /class="aqrm-row me"[^]*?<span>나<\/span>[^]*?<em>33cm<\/em>/.test(rh) && /aqrm-ic/.test(rh) && !/assets\/icons\/chibi/.test(rh), { sample: rh.slice(0, 230) });
+  ok('리더보드 행 HTML — 행마다 3D 물고기 아이콘(webp) + 순위 + 닉네임 + cm · 내 행 .me + 내 물고기(범고래=fish-shark)', (rh.match(/class="aqrm-row/g) || []).length === 3 && /<img class="aqrm-ic" src="assets\/artpack\/survival-aqua\/fish-blue_tang\.webp\?v=159"/.test(rh) && /fish-shark\.webp/.test(rh) && /class="aqrm-row me"[^]*?<span>나<\/span>[^]*?<em>33.0cm<\/em>/.test(rh) && /aqrm-ic/.test(rh) && !/assets\/icons\/chibi/.test(rh), { sample: rh.slice(0, 230) });
   ok('리더보드에 2D 치비 이미지 0개 — 전부 3D 렌더 webp', !/chibi/.test(rh) && (rh.match(/\.webp/g) || []).length === 3);
 
   /* --- 리더보드 CSS — 반투명 rgba(15,23,42,.48) · 폭 126px · 우측 8px · 5행 높이 100px 내부 스크롤 · own 행 강조 · text-box-trim none --- */
