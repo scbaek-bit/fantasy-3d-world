@@ -136,6 +136,11 @@ html body #arcadeResult .res-btns .v163-jp-again{ animation:v163JpAgain 720ms ea
 /* 기본 미션 밴드(top +172)는 오션 먹방의 우측 실시간 순위(#aqRankMini y~144..273)와 겹친다 →
    열린 물 가운데로 내려 겹침 0 (세로 +300 · 가로 +200) */
 html body #arcadePlay .v163-jp-mission[data-game="aqua"]{ top: calc(var(--v59-top, 0px) + 300px); }
+/* v164: hideMission 이 미션 노드의 data-game 속성을 먼저 지우기 때문에 180ms 페이드아웃 동안 기본 위치(top +172)로
+   되돌아가 #aqRankMini 위를 스쳐 지나갔다(390×844 라이트 게이트 2,283.5px²). 게임 컨테이너(#arcadePlay[data-game]) 기준으로도
+   같은 위치를 걸어 페이드아웃 중에도 겹침 0 — 위치 값은 위 규칙과 동일 */
+html body #arcadePlay[data-game="aqua"] .v163-jp-mission{ top: calc(var(--v59-top, 0px) + 300px); }
 @media (max-height: 560px){
   html body #arcadePlay .v163-jp-mission[data-game="aqua"]{ top: calc(var(--v59-top, 0px) + 200px); }
+  html body #arcadePlay[data-game="aqua"] .v163-jp-mission{ top: calc(var(--v59-top, 0px) + 200px); }
 }
