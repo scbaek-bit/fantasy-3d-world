@@ -48,9 +48,9 @@ section('[0] 문법·불변 — node --check · SAVE 불변 · petland-arcade.js
   const CORE = read('js/petland-v96-core.js');
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', /D\.SAVE_KEY = 'cube-pet-land-v37-save';/.test(CORE) && /D\.SAVE_VERSION = 37;/.test(CORE));
   ok('world · dungeon 에 SAVE_KEY/SAVE_VERSION 대입 0', !/SAVE_KEY\s*=|SAVE_VERSION\s*=/.test(WORLD) && !/SAVE_KEY\s*=|SAVE_VERSION\s*=/.test(DUN));
-  ok('petland-arcade.js 무접촉 (v164 해시 그대로 · 이번 판 수정 0)',
-    sha('js/petland-arcade.js') === 'aabd252c91b551c2195db2ac21ecf38a5f5d7a48445d86aafae683509075dcc7');
-  ok('index.html 무접촉 — ?v=163 유지', read('index.html').includes('js/petland-v101.js?v=163') && read('index.html').includes('js/petland-v152-lowpoly-vfx.js?v=163'));
+  ok('petland-arcade.js = v165 병렬2 머지 결과 해시 그대로 (병렬1 수정 0 · 병렬2 러시 3D 소탕분 포함)',
+    sha('js/petland-arcade.js') === '9ad0b92c4d8364b40946968ab4e8a08a891dd42d0b2550dff6fafc5b679f93e0');
+  ok('index.html 무접촉 — ?v=165 유지', read('index.html').includes('js/petland-v101.js?v=165') && read('index.html').includes('js/petland-v152-lowpoly-vfx.js?v=165'));
 }
 
 /* ================================================================ [1] 정적 — dungeon */

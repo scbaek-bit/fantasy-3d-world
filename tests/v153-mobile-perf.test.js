@@ -47,15 +47,14 @@ console.log('\n[1] 구문 · 무접촉 파일 · SAVE_KEY 불변');
   const r = cp.spawnSync(process.execPath, ['--check', MOD_PATH], { encoding: 'utf8' });
   ok('node --check 구문 통과 (exit 0)', r.status === 0, r.stderr && r.stderr.slice(0, 200));
   const base = {
-    /* v164 통합 기준 — index.html(캐시버스터 164 승격) · js/petland-world.js(캐시버스터 164 승격)
-       · js/petland-arcade.js(v165 병렬2: 팡팡 러시! 잔여 2D Sprite/Sakuga 소탕 — 러시 구간 3D 교체, 해시 갱신) · js/petland-lowspec.js(캐시버스터 164 승격)
+    /* v165 통합 기준 — index.html(캐시버스터 165 승격) · js/petland-world.js(v165 병렬1 잔여 2D Sprite → 로우폴리 3D + fx 3D 퍼사드)
+       · js/petland-arcade.js(v165 병렬2: 팡팡 러시! 잔여 2D Sprite/Sakuga 소탕 — 러시 구간 3D 교체) · js/petland-lowspec.js(캐시버스터 165 승격)
        · js/petland-data.js 는 무접촉 유지(해시 불변) */
-    'index.html': 'eeb370a10f2556aded80d604a4da27fd1e889a3cb368ae24761efb40be017919',
-    /* v165 병렬1: js/petland-world.js — 잔여 2D Sprite(글로우·불꽃·별가루) → 로우폴리 3D + fx 3D 퍼사드(해시 갱신) */
-    'js/petland-world.js': '12a709ab16569fbbf3e87a9e8f3008c78262297a3c150939565bb4338385d019',
-    'js/petland-arcade.js': 'c9a8a4b6b80269e4c23b4b417109cd0e70779510cb3836b6ecff2bae68613b0a',
+    'index.html': '014ebd112a15b5ed0f1d0d2d947a22ad32757e1651ffaca42baff8dc85cbe7d1',
+    'js/petland-world.js': 'd14d41e8bdf8adf734d617bcfa7f95b575bbb4548e5007529e1a8751d1645ec8',
+    'js/petland-arcade.js': '9ad0b92c4d8364b40946968ab4e8a08a891dd42d0b2550dff6fafc5b679f93e0',
     'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',
-    'js/petland-lowspec.js': '93b275e7306dc3de9493c625bd8f379dfc2d5a057dbd768e7f0a8ca3233094d3'
+    'js/petland-lowspec.js': '3752e8b4f3c65f365e3145967735f398028f44b10a13d50e0fa1c342e648e651'
   };
   let same = true; const bad = [];
   for (const f in base) if (sha(f) !== base[f]) { same = false; bad.push(f); }
