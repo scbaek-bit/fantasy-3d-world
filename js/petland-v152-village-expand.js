@@ -17,6 +17,8 @@
      · 모든 대량 소품은 10개의 공유 단위 지오메트리(상자·원기둥·4각뿔·소나무·20면체·8면체·12면체·화분·아치)의
        InstancedMesh 1개씩으로 합쳐 그린다 → 마을 확장 전체가 InstancedMesh 10콜 + 문패 8 + 불꽃 3.
      · 재질은 전부 MeshLambertMaterial({ flatShading: true }) + 인스턴스 색(instanceColor) — 월드 로우폴리와 같은 결.
+       v162: 인스턴스 색·재질 색·발광·문패 캔버스 텍스처를 전부 sRGB→linear 로 변환(본게임 색 파이프라인 1:1) —
+       0xFFF1D6 벽 같은 연한 색이 하얗게 들뜨지 않고 본게임 펄드의 또렷한 색감·대비로 보인다.
      · 평면 링 0 · 평면 스프라이트 0 · 평면 판 지오메트리 0 — 전부 입체 로우폴리 지오메트리만 사용.
      · 저사양(CPL.W.lowspec · quality low/ultra · particleScale<=0.5 · autoFps<42 · lowFps · fxPoolScale<=0.5):
        흩뿌림 소품 50% 캡 · 그림자 패스 0 · 울타리/정원 소품 절반 (집 8채는 그대로 — 핵심 기능).
@@ -136,6 +138,18 @@ var VILLAGERS = [
 var VILLAGER_FILL = 3;     /* 친구 집 다음에 채울 마을 주민 집 수 (남는 집은 '빈 집') */
 var ELEM_COLOR = { leaf: 0x58c05a, fire: 0xff7043, moon: 0x7aa7ff, gold: 0xffd24a };
 var BLOSSOM_COLS = [0xFF7FA8, 0xFFE066, 0x8FD3FF, 0xFFA25C, 0xFFFFFF, 0xC8A2FF];
+
+/* ================================================================ 2-1) v162 본게임 색 파이프라인 정합 — sRGB→linear
+   본게임은 THREE r149 legacy 색관리(outputEncoding=sRGBEncoding · 색 변환 없음)라 원본 hex 를 그대로 색에 넣으면
+   훨씬 밝고 흐리게(하얗게 들뜬 색으로) 그려진다. 마을 확장 색(인스턴스 색·재질 색·발광)을 sRGB→linear 로 변환해
+   본게임 펄드의 또렷하고 깊이 있는 로우폴리 톤에 정확히 맞춘다. */
+function srgbLinear(c) {
+  try { if (c && typeof c.convertSRGBToLinear === 'function') c.convertSRGBToLinear(); } catch (e) {}
+  return c;
+}
+function linHex(T, hex) {
+  return srgbLinear(new T.Color(hex));
+}
 
 /* ================================================================ 2) 순수 수학 · 공용 헬퍼 */
 function _num(v, d) { v = +v; return isFinite(v) ? v : d; }
@@ -424,7 +438,7 @@ function refreshPlotNameplate(plot) {
   if (plot._emblemIdx != null && state.emblemMesh && state.emblemMesh.setColorAt) {
     try {
       var T = root.THREE, col = (state.emblemColor || (state.emblemColor = new T.Color()));
-      col.setHex(plot.emblemColor);
+      col.setHex(plot.emblemColor); srgbLinear(col);
       state.emblemMesh.setColorAt(plot._emblemIdx, col);
       if (state.emblemMesh.instanceColor) state.emblemMesh.instanceColor.needsUpdate = true;
     } catch (e) {}
@@ -1173,8 +1187,8 @@ function build(scene) {
     if (!items || !items.length) continue;
     var def = BATCH_DEFS[name];
     var geo = makeGeometry(T, name);
-    var matOpt = { color: def.color == null ? 0xffffff : def.color, flatShading: true };
-    if (def.emissive != null) { matOpt.emissive = def.emissive; matOpt.emissiveIntensity = def.emissiveIntensity || 0.5; }
+    var matOpt = { color: linHex(T, def.color == null ? 0xffffff : def.color), flatShading: true };
+    if (def.emissive != null) { matOpt.emissive = linHex(T, def.emissive); matOpt.emissiveIntensity = def.emissiveIntensity || 0.5; }
     var mat = new T.MeshLambertMaterial(matOpt);
     var im = new T.InstancedMesh(geo, mat, items.length);
     im.name = NAME + '_' + name;
@@ -1186,7 +1200,7 @@ function build(scene) {
       _s.set(it.sx, it.sy, it.sz);
       _m.compose(_p, _q, _s);
       im.setMatrixAt(i, _m);
-      _c.setHex(it.color);
+      _c.setHex(it.color); srgbLinear(_c);
       im.setColorAt(i, _c);
     }
     im.instanceMatrix.needsUpdate = true;
@@ -1201,7 +1215,7 @@ function build(scene) {
   }
   /* 문패 간판 8개 (개별 메쉬 — 집마다 텍스트 텍스처) */
   var boardGeo = new T.BoxGeometry(1.18, 0.44, 0.09);
-  var sideMat = new T.MeshLambertMaterial({ color: 0x8C5F34, flatShading: true });
+  var sideMat = new T.MeshLambertMaterial({ color: linHex(T, 0x8C5F34), flatShading: true });
   state.boards = [];
   for (i = 0; i < plots.length; i++) {
     var pl = plots[i]; if (!pl._boardPos) continue;
@@ -1221,7 +1235,7 @@ function build(scene) {
     for (i = 0; i < flameSpecs.length; i++) {
       var fs = flameSpecs[i];
       var fgeo = new T.ConeGeometry(fs[3], fs[4], 5);
-      var fmat = new T.MeshLambertMaterial({ color: fs[5], emissive: fs[5], emissiveIntensity: 0.9, flatShading: true });
+      var fmat = new T.MeshLambertMaterial({ color: linHex(T, fs[5]), emissive: linHex(T, fs[5]), emissiveIntensity: 0.9, flatShading: true });
       var fm = new T.Mesh(fgeo, fmat);
       fm.name = NAME + '_flame_' + i;
       fm.position.set(campfirePos.x + fs[0], fs[1] + 0.12, campfirePos.z + fs[2]);
@@ -1247,6 +1261,7 @@ function makeNameplateBoard(T, plot, boardGeo, sideMat, texList) {
       var ctx = cv.getContext && cv.getContext('2d');
       if (ctx) {
         var tex = new T.CanvasTexture(cv);
+        try { if (T.sRGBEncoding != null) tex.encoding = T.sRGBEncoding; } catch (e0) {}
         var face = new T.MeshLambertMaterial({ map: tex });
         mats = [sideMat, sideMat, sideMat, sideMat, face, face];
         plot._canvas = cv; plot._ctx = ctx; plot._tex = tex; plot._faceMat = face;
@@ -1347,7 +1362,8 @@ function stats() {
     zones: {}, zoneList: ZONES.map(function (z) { return { id: z.id, ko: z.ko, theme: z.theme }; }),
     obstacles: state.obstacleCount || 0, anchors: ANCHORS.length, camps: CAMP_DEFS.length,
     footprints: placed.length, residents: {}, seed: SEED, band: { min: BAND_MIN, max: BAND_MAX },
-    radius: null, lowCaps: { scatter: state.low ? 0.5 : 1, houses: 1 }
+    radius: null, lowCaps: { scatter: state.low ? 0.5 : 1, houses: 1 },
+    tone: { srgbLinear: true, base: 'petland-world' }   /* v162: 색·발광·문패 텍스처 전부 sRGB→linear 정합 */
   };
   var zc = state.zoneCounts || {};
   for (var k in zc) out.zones[k] = zc[k];

@@ -18,6 +18,9 @@
      · 씬/라이트(D.W.field.scene.fog · hemi · sun)가 없으면 예외 없이 조용히 스킵. arcade/aqua 무시 유지.
      · 도착 토스트 1줄: "🌲 에메랄드 숲에 도착했어요!" · "🏰 중세 왕국에 도착했어요!" · "🏙️ 모던 시티에 도착했어요!"
 
+   ■ v162 밝은 낮 톤·질감 정합 — 테마 무드 틴트의 휘도를 본게임 낮 기준 이하로 낮추고(하얗게 들뜸 0),
+     테마 소품 PBR 재질을 본게임 필드 기준(envMapIntensity 0.2 · roughness 0.62~0.92 · metalness 0)으로 1회 정렬한다.
+
    ■ 외곽 안전 링 — 반경 24~44m (중심 거리). 안전지대(r 20) 안쪽 침범 0.
      충돌 회피(정적 + 동적 장애물):
        · 기존 15개 캠프 앵커(CAMP_DEFS, petland-wild-v93.js 와 1:1) — 여유 6.0m
@@ -70,24 +73,35 @@ var THEME_LABEL = {
 /* ================================================================ v158 테마 무드 정의 (색 틴트 = 배율 · TOD 색 위에 곱해 하루 시간대를 보존) */
 var MOOD_DUR = 0.45;                   /* 테마 전환 색 보간 시간(초) */
 var MOODS = {
+  /* v162(본게임 밝은 낮 톤 정합): 테마 색 틴트는 안개·하늘광 명도(휘도)를 본게임 낮 기준(1.0) 위로 올리지 않는다.
+     색은 더 짙고 또렷하게(채도 ↑), 밝기는 낮 기준 이하(휘도 ≤ 1.0) — 새 테마가 하얗게 들뜨지 않고
+     본게임 낮 풍경과 나란히 서도록. 기존 v158 계약(방향성: 숲 초록·중세 금빛·시티 하늘빛) 유지. */
   forest: {
     toast: '🌲 에메랄드 숲에 도착했어요!',
-    fog: [0.82, 1.06, 0.80], fogNear: 0.86, fogFar: 0.82,
-    hemiSky: [0.90, 1.05, 0.86], hemiGround: [0.86, 1.12, 0.84], hemiI: 1.08,
-    sun: [0.96, 1.02, 0.84], sunI: 1.03
+    fog: [0.78, 1.02, 0.74], fogNear: 0.92, fogFar: 0.88,
+    hemiSky: [0.88, 1.02, 0.86], hemiGround: [0.84, 1.04, 0.82], hemiI: 1.01,
+    sun: [0.96, 1.02, 0.84], sunI: 1.02
   },
   medieval: {
     toast: '🏰 중세 왕국에 도착했어요!',
-    fog: [1.36, 0.98, 0.62], fogNear: 0.90, fogFar: 0.78,
-    hemiSky: [1.16, 0.99, 0.78], hemiGround: [1.10, 0.97, 0.82], hemiI: 0.98,
-    sun: [1.10, 0.93, 0.72], sunI: 0.97
+    fog: [1.05, 0.94, 0.70], fogNear: 0.94, fogFar: 0.88,
+    hemiSky: [1.00, 0.95, 0.82], hemiGround: [1.00, 0.96, 0.84], hemiI: 0.95,
+    sun: [1.04, 0.96, 0.80], sunI: 1.03
   },
   city: {
     toast: '🏙️ 모던 시티에 도착했어요!',
-    fog: [0.80, 0.99, 1.10], fogNear: 1.06, fogFar: 1.08,
-    hemiSky: [0.86, 0.98, 1.10], hemiGround: [0.92, 0.98, 1.04], hemiI: 1.04,
-    sun: [0.94, 0.99, 1.06], sunI: 1.0
+    fog: [0.74, 0.94, 1.04], fogNear: 1.03, fogFar: 1.04,
+    hemiSky: [0.86, 0.95, 1.04], hemiGround: [0.90, 0.97, 1.02], hemiI: 1.01,
+    sun: [0.94, 0.98, 1.04], sunI: 1.01
   }
+};
+/* ================================================================ v162 본게임 톤·질감 정합 — KayKit 테마 소품 재질을 본게임 필드 PBR 기준으로 1:1 정렬
+   본게임 petland-world.js buildFieldScene() 끝의 PBR 정리(비투명 MeshStandardMaterial 전부 envMapIntensity 0.2)와
+   같은 기준을 테마 소품에도 적용한다. 클론은 원본 GLTF 재질을 공유하므로(새 GPU 자원 0) 재질당 1회만 값만 맞춘다. */
+var TONE = {
+  envMapIntensity: 0.20,                  /* 본게임 필드 PBR 기준값 (petland-world.js: env 0.2) */
+  roughnessMin: 0.62, roughnessMax: 0.92, /* 본게임 로우폴리 매트 범위(잔디 0.96 · 돌 0.86~0.95 · 목재 0.82~0.9) */
+  metalness: 0.0                          /* 비금속 로우폴리 — 금속 반사로 들뜨지 않게 0 */
 };
 var CAMP_CLEAR = 6.0;                  /* 캠프 앵커 중심 → 소품 가장자리 최소 여유(m) */
 var PATH_CLEAR = 0.8;                  /* 흙길 가장자리 → 소품 가장자리 여유(m) */
@@ -252,7 +266,7 @@ var stats = {
   boots: 0, binds: 0, hookBuilds: 0, events: 0, ignored: 0, applies: 0, teardown: 0,
   placed: 0, sharedMarked: 0, disposed: 0, skippedShared: 0, solidsAdded: 0, solidsRemoved: 0,
   themeLoads: 0, extraLoads: 0, superseded: 0, errors: 0, blockedNoCatalog: 0,
-  moodEnters: 0, moodRestores: 0, moodSkips: 0, moodToasts: 0
+  moodEnters: 0, moodRestores: 0, moodSkips: 0, moodToasts: 0, toneMaterials: 0
 };
 var current = null;               /* { theme, group, placed, solids, scene, at } */
 var currentThemeId = 'plaza';
@@ -756,6 +770,29 @@ function registerSolids(placed) {
   return added;
 }
 
+/* v162: 테마 소품 재질 1회 톤 정렬 — 원본 GLTF 재질 공유를 그대로 두고 값만 본게임 필드 기준으로 맞춘다.
+   fake THREE 등 값이 없는 재질은 조용히 건너뛴다(예외 0). */
+function tuneThemeMaterial(mat) {
+  var n = 0;
+  if (!mat) return 0;
+  var list = (mat.length != null && typeof mat !== 'string') ? mat : [mat];
+  for (var i = 0; i < list.length; i++) {
+    var m = list[i];
+    if (!m || typeof m !== 'object') continue;
+    var ud = m.userData || (m.userData = {});
+    if (ud._v162Tone === true) continue;
+    try {
+      if (m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) {
+        if (m.envMapIntensity == null || typeof m.envMapIntensity === 'number') { m.envMapIntensity = TONE.envMapIntensity; n++; }
+        if (typeof m.roughness === 'number' && isFinite(m.roughness)) { m.roughness = Math.max(TONE.roughnessMin, Math.min(TONE.roughnessMax, m.roughness)); n++; }
+        if (typeof m.metalness === 'number' && isFinite(m.metalness)) { m.metalness = Math.min(m.metalness, TONE.metalness); n++; }
+      }
+    } catch (e) { /* 값이 막힌 재질은 그대로 */ }
+    ud._v162Tone = true;
+    if (n) { stats.toneMaterials++; try { m.needsUpdate = true; } catch (e2) {} }
+  }
+  return n;
+}
 function finalizeApply(theme, opts, mySeq, td, map, sceneFallback) {
   if (mySeq !== seq) { stats.superseded++; return fail('superseded', theme, { removed: td.removed, disposed: td.disposed, skippedShared: td.skipped }); }
   var THREE = root.THREE;
@@ -788,6 +825,7 @@ function finalizeApply(theme, opts, mySeq, td, map, sceneFallback) {
       walkTree(clone, function (n) {
         if (!n || !(n.isMesh || n.isSkinnedMesh)) return;
         try { n.castShadow = !!p.cast; n.receiveShadow = true; } catch (e3) {}
+        try { tuneThemeMaterial(n.material); } catch (e5) {}
       });
       group.add(holder);
       placed.push(p);
@@ -1269,7 +1307,7 @@ var API = {
   FIELD_THEMES: FIELD_THEMES.slice(), THEME_PACK: copy(THEME_PACK), THEME_LABEL: copy(THEME_LABEL),
   CAMP_ANCHORS: CAMP_ANCHORS, LANDMARKS: LANDMARKS, WILD_PET_SPOTS: WILD_PET_SPOTS, PATH_DEFS: PATH_DEFS, SEGMENTS: SEGMENTS,
   SIZES: SIZES, PLANS: PLANS,
-  MOOD_DUR: MOOD_DUR, MOODS: MOODS,
+  MOOD_DUR: MOOD_DUR, MOODS: MOODS, TONE: TONE, tuneThemeMaterial: tuneThemeMaterial,
   moodInfo: moodInfo, startMood: startMood, stopMood: stopMood, ensureMoodHook: ensureMoodHook,
   stats: stats,
   makeRng: makeRng, distToSegment: distToSegment, staticObstacles: staticObstacles, dynamicObstacles: dynamicObstacles,

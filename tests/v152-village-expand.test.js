@@ -143,7 +143,7 @@ function matricesEqual(a, b) { if (a.length !== b.length) return false; for (let
 function batchesOf(V) { return V._state.batchItems; }
 function allItems(V) { const out = []; const b = batchesOf(V); for (const k in b) for (const it of b[k]) out.push(it); return out; }
 function kindCount(V, zone, kind) { let n = 0; for (const it of allItems(V)) if (it.zone === zone && it.kind === kind) n++; return n; }
-function rgbOfHex(hex, T) { const c = new (T.Color)(hex); return [c.r, c.g, c.b]; }
+function rgbOfHex(hex, T) { const c = new (T.Color)(hex); if (c.convertSRGBToLinear) c.convertSRGBToLinear(); return [c.r, c.g, c.b]; }
 
 /* ================================================================ [A] 문법 · 정적 게이트 */
 section('=== [A] node --check · window.VillageExpand · 금지 토큰 0 · 세이브 불변 · 기존 파일 무접촉 ===');
@@ -452,7 +452,7 @@ section('=== [H] assignResidents(peers) — 내 집·친구 집·마을 주민·
   const octaMesh = instMesh(Vb._state.group, 'octa');
   const ecol = (idx) => { const a = octaMesh.instanceColor.array; return [a[idx * 3], a[idx * 3 + 1], a[idx * 3 + 2]]; };
   const cCat = rgbOfHex(0x7aa7ff, THREE), cFox = rgbOfHex(0xff7043, THREE), cGrey = rgbOfHex(0xB9AE97, THREE), cDog = rgbOfHex(0x58c05a, THREE);
-  ok('문패 위 보석(octa) 인스턴스 색 = 대표 펫 원소색 (고양이 moon · 여우 fire · 빈 집 회색 · 내 집 강아지 leaf)',
+  ok('문패 위 보석(octa) 인스턴스 색 = 대표 펫 원소색의 sRGB→linear 값 (고양이 moon · 여우 fire · 빈 집 회색 · 내 집 강아지 leaf — v162 색 파이프라인 정합)',
     near(ecol(2)[0], cCat[0], 1e-3) && near(ecol(2)[2], cCat[2], 1e-3) && near(ecol(1)[0], cFox[0], 1e-3) && near(ecol(7)[0], cGrey[0], 1e-3) && near(ecol(0)[0], cDog[0], 1e-3),
     { p0: ecol(0).map((v) => +v.toFixed(2)), p1: ecol(1).map((v) => +v.toFixed(2)), p2: ecol(2).map((v) => +v.toFixed(2)), p7: ecol(7).map((v) => +v.toFixed(2)) });
   ok('assignResidents 후 이름·주민 매핑에도 plots[].nameplate.color = 보석색', Vb.plots[2].nameplate.color === 0x7aa7ff && Vb.plots[7].nameplate.color === 0xB9AE97);

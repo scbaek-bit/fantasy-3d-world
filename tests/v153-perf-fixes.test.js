@@ -134,8 +134,9 @@ section('[1] 구문 · index.html 로드 순서 · SAVE_KEY/SAVE_VERSION 불변 
     !/SAVE_KEY\s*=|SAVE_VERSION\s*=/.test(MOD + AQ + ARC));
 
   const untouched = {
-    /* v161 통합(v160 라이브 b981295c + v161 4갈래 병합 + 캐시버스터 160→161) 기준 해시 — world·lowspec·v143-story 는 캐시버스터 승격으로 변경 */
-    'js/petland-world.js': 'd5c5951d96bf3fc4d2c74ab6289a0f7c19a0aaff71a7c32a699cf23c7cb0ec82',
+    /* v161 통합(v160 라이브 b981295c + v161 4갈래 병합 + 캐시버스터 160→161) 기준 해시 — world·lowspec·v143-story 는 캐시버스터 승격으로 변경
+       v162 병렬 4: world 는 노을 틴트 지속 구간 축소(duskAmt) 1곳만 변경 → 해시 갱신 */
+    'js/petland-world.js': '2ae3fceb1e71f06a69d0d98ea8b6a50682f47a1bfdf9f6f8dcab97fed9aef8e8',
     'js/petland-lowspec.js': 'f7c48b91aa986c6a6a2a8714869d0db57a7a021cf1408aa01998f37f23968605',
     'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',
     'js/petland-v96-core.js': '7fbf79bfb5ffaec7873a2b7aaafdb2f8e27107a0604ccbe155f2175a4126330c',
@@ -143,7 +144,7 @@ section('[1] 구문 · index.html 로드 순서 · SAVE_KEY/SAVE_VERSION 불변 
   };
   const bad = [];
   for (const f of Object.keys(untouched)) if (sha(f) !== untouched[f]) bad.push(f);
-  ok('무접촉 파일 5종 해시 = v160 통합 기준과 동일 (world·lowspec·data·core·story)', bad.length === 0, bad);
+  ok('무접촉 파일 5종 해시 = v161 통합+v162 world 갱신 기준과 동일 (world·lowspec·data·core·story)', bad.length === 0, bad);
   ok('petland-v153-mobile-perf.js = 9352133 과 동일 블롭 (sha256)', sha('js/petland-v153-mobile-perf.js') === MOB_PERF_SHA);
   ok('petland-v153-mobile-perf.js 는 compileAsync 미사용 (r149 안전 규칙 유지)', !/\.compileAsync\s*\(/.test(MP_SRC));
 }

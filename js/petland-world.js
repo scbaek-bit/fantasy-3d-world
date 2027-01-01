@@ -2085,17 +2085,18 @@ W.updateField = function(dt, input){
   if (nt >= 0.86 || nt < 0.08) nightAmt = 1;
   else if (nt >= 0.58 && nt < 0.86) { const u = (nt - 0.58) / 0.28; nightAmt = u * u * (3 - 2 * u); }
   else if (nt >= 0.08 && nt < 0.2) { const u = (nt - 0.08) / 0.12; nightAmt = 1 - u * u * (3 - 2 * u); }
-  const duskAmt = clamp(Math.max((nt >= 0.5 && nt < 0.86) ? Math.sin((nt - 0.5) / 0.36 * Math.PI) : 0, (nt >= 0.04 && nt < 0.26) ? 0.6 * Math.sin((nt - 0.04) / 0.22 * Math.PI) : 0), 0, 1);
+  /* v162: 노을 틴트 지속 구간을 일몰·일출 직전으로 대폭 축소(0.64~0.86 · 0.08~0.24 · 피크 0.85) — 하루 대부분은 맑은 낮 기준 그대로 */
+  const duskAmt = clamp(0.85 * Math.max((nt >= 0.64 && nt < 0.86) ? Math.sin((nt - 0.64) / 0.22 * Math.PI) : 0, (nt >= 0.08 && nt < 0.24) ? 0.5 * Math.sin((nt - 0.08) / 0.16 * Math.PI) : 0), 0, 1);
   Fd.nightAmt = clamp(nightAmt, 0, 1); Fd.night = Fd.nightAmt > 0.55; Fd.duskAmt = duskAmt;
   const na = Fd.nightAmt;
   const TOD = Fd._tod || (Fd._tod = {
-    sunDay: new THREE.Color(0xfff0cc), sunDusk: new THREE.Color(0xffa25e), sunNight: new THREE.Color(0x9db8ff),
-    hemiSkyD: new THREE.Color(0xfff4e2), hemiSkyS: new THREE.Color(0xffc49a), hemiSkyN: new THREE.Color(0x5a70a8),
-    hemiGndD: new THREE.Color(0x5e8a54), hemiGndS: new THREE.Color(0x6a5a4a), hemiGndN: new THREE.Color(0x2c3a44), /* v151: 바닥 반사광 차분한 자연 녹색 */
+    sunDay: new THREE.Color(0xfff0cc), sunDusk: new THREE.Color(0xffc98a), sunNight: new THREE.Color(0x9db8ff),
+    hemiSkyD: new THREE.Color(0xfff4e2), hemiSkyS: new THREE.Color(0xffdcba), hemiSkyN: new THREE.Color(0x5a70a8),
+    hemiGndD: new THREE.Color(0x5e8a54), hemiGndS: new THREE.Color(0x6f6149), hemiGndN: new THREE.Color(0x2c3a44), /* v151: 바닥 반사광 차분한 자연 녹색 */
     ambD: new THREE.Color(0xfff6e8), ambN: new THREE.Color(0x9ab0ff),
     skyTopD: new THREE.Color(0x2a86e0), skyMidD: new THREE.Color(0x7ec8ff), skyBotD: new THREE.Color(0xd8efff),
     skyTopK: new THREE.Color(0x0c1636), skyMidK: new THREE.Color(0x1e315f), skyBotK: new THREE.Color(0x283c62),
-    skyTopS: new THREE.Color(0x6a4a9c), skyMidS: new THREE.Color(0xff9666), skyBotS: new THREE.Color(0xffd49a),
+    skyTopS: new THREE.Color(0x6d5fa6), skyMidS: new THREE.Color(0xffbb8e), skyBotS: new THREE.Color(0xffe6c4),
     c: new THREE.Color(), c2: new THREE.Color()
   });
   /* v88: 태양/달이 시간에 따라 하늘을 가로지른다 (아침 동쪽 → 정오 남중 → 저녁 서쪽 → 밤 달빛) */
