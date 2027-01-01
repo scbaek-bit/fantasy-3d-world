@@ -97,7 +97,9 @@ console.log('\n[0] 문법·파일·보존');
       'tests/v152-village-expand.test.js', 'tests/v161-village-interior.test.js',
       'js/petland-v143-skills.js', 'js/petland-v161-char-anims.js', 'js/petland-v161-skill-icons.js',
       'tests/v144-title-hud.test.js', 'tests/v152-dungeon-entrance.test.js', 'tests/v152-landscape.test.js', 'tests/v153-perf-fixes.test.js', 'tests/v152-village-safezone-bgm.test.js',
-      'tests/v161-char-anims-icons.test.js']);
+      'tests/v161-char-anims-icons.test.js',
+      /* v162 병렬 4: 본게임 노을 틴트 축소(world) · 테마 재질/무드(kaykit-worlds) · 마을 색 파이프라인(village-expand) + 신규 테스트 */
+      'js/petland-world.js', 'js/petland-v153-kaykit-worlds.js', 'tests/v162-bright-tone.test.js']);
     const onlyBump = (f) => {
       const old = spawnSync('git', ['-C', ROOT, 'show', BASE_COMMIT + ':' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       if (old.status !== 0) return false;
