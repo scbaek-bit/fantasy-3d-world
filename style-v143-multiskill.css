@@ -1,5 +1,5 @@
 /* ================================================================
-   🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=162 — 병렬 C
+   🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=163 — 병렬 C
    다중 액티브 스킬 3슬롯 + 궁극기(ULT) + 12클래스 고유 3D 모션 HUD · 메인 하단 전면 재정렬
 
    ⓪ 실기기 #64054 "메인 하단 좀 ㅠㅠ 너라면 쓰기 편해?? 화살표도 위치 어긋나고" — 정석 모바일 액션 RPG(디아블로 이모탈 · 원신 모바일 · 가디언 테일즈)
@@ -229,7 +229,7 @@ html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack {
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack[data-art]::before {
   width: 41px !important; height: 41px !important;
-  background-image: var(--v134-attack-icon, url('assets/icons/chibi/128/sword.png?v=162')) !important;
+  background-image: var(--v134-attack-icon, url('assets/icons/chibi/128/sword.png?v=163')) !important;
   background-size: contain !important;
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnDodge {
@@ -237,7 +237,7 @@ html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnDodge {
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnDodge[data-art]::before {
   width: 27px !important; height: 27px !important;
-  background-image: url('assets/icons/chibi/128/armored_boots.png?v=162') !important;
+  background-image: url('assets/icons/chibi/128/armored_boots.png?v=163') !important;
   background-size: contain !important;
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump {
@@ -245,7 +245,7 @@ html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump {
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump[data-art]::before {
   width: 27px !important; height: 27px !important;
-  background-image: url('assets/icons/chibi/128/jump_spring.png?v=162') !important;
+  background-image: url('assets/icons/chibi/128/jump_spring.png?v=163') !important;
   background-size: contain !important;
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill3 {
@@ -253,21 +253,21 @@ html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill3 {
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill3::before {
   width: 26px !important; height: 26px !important;
-  background-image: var(--v143-ico, url('assets/icons/chibi/128/sparkle_pop.png?v=162')) !important;
+  background-image: var(--v143-ico, url('assets/icons/chibi/128/sparkle_pop.png?v=163')) !important;
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill2 {
   right: 108px !important; bottom: 178px !important; width: 40px !important; height: 40px !important;
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill2::before {
   width: 26px !important; height: 26px !important;
-  background-image: var(--v143-ico, url('assets/icons/chibi/128/bolt_energy.png?v=162')) !important;
+  background-image: var(--v143-ico, url('assets/icons/chibi/128/bolt_energy.png?v=163')) !important;
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill {
   right: 132px !important; bottom: 128px !important; width: 44px !important; height: 44px !important;
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill[data-art]::before {
   width: 28px !important; height: 28px !important;
-  background-image: var(--v143-ico, var(--v125-skill-icon, url('assets/icons/chibi/128/kite_shield.png?v=162'))) !important;
+  background-image: var(--v143-ico, var(--v125-skill-icon, url('assets/icons/chibi/128/kite_shield.png?v=163'))) !important;
   background-size: contain !important;
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt {
@@ -277,7 +277,7 @@ html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt {
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt::before {
   width: 30px !important; height: 30px !important;
-  background-image: var(--v143-ico, url('assets/icons/chibi/128/holy_hammer.png?v=162')) !important;
+  background-image: var(--v143-ico, url('assets/icons/chibi/128/holy_hammer.png?v=163')) !important;
 }
 
 /* 쿨타임 · MP 부족 — 아이콘 ::before dim (v144 실루엣 규칙 대체) · 쿨 숫자는 아이콘 위 */

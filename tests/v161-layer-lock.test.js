@@ -37,8 +37,8 @@ section('[0] 파일 · 문법 · index.html 로드 · 불변');
   try { new (require('vm').Script)(CSS, { filename: CSS_PATH }); } catch (e) { /* CSS 는 스크립트가 아님 */ }
   const openB = (CSS.match(/\{/g) || []).length, closeB = (CSS.match(/\}/g) || []).length;
   ok('CSS 중괄호 균형', openB === closeB && openB >= 2, { openB, closeB });
-  ok('index.html — style-v161-layer-lock.css?v=162 정확히 1회 · style-v151-dungeon.css 뒤(최후순위)', (() => {
-    const a = HTML.indexOf('style-v151-dungeon.css?v=162'); const b = HTML.indexOf('style-v161-layer-lock.css?v=162');
+  ok('index.html — style-v161-layer-lock.css?v=163 정확히 1회 · style-v151-dungeon.css 뒤(최후순위)', (() => {
+    const a = HTML.indexOf('style-v151-dungeon.css?v=163'); const b = HTML.indexOf('style-v161-layer-lock.css?v=163');
     return a > 0 && b > a && (HTML.match(/style-v161-layer-lock\.css/g) || []).length === 1 && /<\/head>/.test(HTML.slice(b, b + 120));
   })());
   const CORE = read('js/petland-v96-core.js');

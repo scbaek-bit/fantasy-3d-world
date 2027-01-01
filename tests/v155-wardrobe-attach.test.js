@@ -56,9 +56,9 @@ console.log('\n[0] 문법·파일·보존');
   ok('node --check — 신규 모듈·테스트 2파일 통과', syn, err);
   ok('신규 독립 모듈 2파일 존재 — js · tests', fs.existsSync(P(MOD_PATH)) && fs.existsSync(P(TEST_PATH)));
   ok('모듈 크기 — ' + MOD.split('\n').length + '줄', MOD.length > 9000, { chars: MOD.length });
-  ok('index.html 주입 — v155-wardrobe-attach.js?v=162 정확히 1줄 · wardrobe 바로 다음 줄',
-    (HTML.match(/petland-v155-wardrobe-attach\.js\?v=162/g) || []).length === 1 &&
-    HTML.indexOf('<script src="js/petland-v153-wardrobe.js?v=162"></script>\n<script src="js/petland-v155-wardrobe-attach.js?v=162"></script>') > 0 &&
+  ok('index.html 주입 — v155-wardrobe-attach.js?v=163 정확히 1줄 · wardrobe 바로 다음 줄',
+    (HTML.match(/petland-v155-wardrobe-attach\.js\?v=163/g) || []).length === 1 &&
+    HTML.indexOf('<script src="js/petland-v153-wardrobe.js?v=163"></script>\n<script src="js/petland-v155-wardrobe-attach.js?v=163"></script>') > 0 &&
     HTML.indexOf('petland-v153-wardrobe.js') < HTML.indexOf('petland-v155-wardrobe-attach.js') &&
     HTML.indexOf('petland-v155-wardrobe-attach.js') < HTML.indexOf('js/petland-arcade.js'));
   ok('SAVE_KEY 불변 — cube-pet-land-v24-save · cube-pet-land-v37-save', /D\.SAVE_KEY = 'cube-pet-land-v24-save';/.test(DATA) && /D\.SAVE_KEY = 'cube-pet-land-v37-save';/.test(read('js/petland-v96-core.js')));
@@ -116,12 +116,16 @@ console.log('\n[0] 문법·파일·보존');
       'js/petland-lowspec.js', 'style-v144-aqua-traits.css',
       'tests/v134-aqua-human-ai.test.js', 'tests/v143-rush-evo.test.js',
       'tests/v162-aqua-egg-audio.test.js', 'tests/v162-arcade-juice.test.js', 'tests/v162-vs-rush-land.test.js',
-      /* v163 병렬 3: 마을 생활감 독립 모듈(등불·산책·꽃잎/반딧불) 소유 파일 */
-      'js/petland-v163-village-life.js', 'tests/v163-village-life.test.js']);
+      /* v163 5갈래: 병렬1 감사 보강 · 병렬2 손맛 팩 · 병렬3 마을 생활감 · 병렬4 전투/월드버튼 · 병렬5 보물상자/러시 테마 소유 파일 */
+      'js/petland-v163-village-life.js', 'tests/v163-village-life.test.js',
+      'js/petland-v163-juice-pack.js', 'style-v163-juice-pack.css', 'tests/v163-juice-pack.test.js',
+      'js/petland-v163-chest-rush-themes.js', 'style-v163-chest-gothic.css', 'style-v163-rush-themes.css', 'tests/v163-chest-rush-themes.test.js',
+      'style-v163-audit-polish.css', 'tests/ui-box-gate.js', 'tests/v163-audit-polish.test.js',
+      'tests/v163-battle-worldbtn.test.js']);
     const onlyBump = (f) => {
       const old = spawnSync('git', ['-C', ROOT, 'show', BASE_COMMIT + ':' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       if (old.status !== 0) return false;
-      return old.stdout.replace(/\?v=154/g, '?v=162') === read(f);
+      return old.stdout.replace(/\?v=154/g, '?v=163') === read(f);
     };
     const intruders = diffList.filter(f => !allowed.has(f) && !onlyBump(f));
     diffOk = diffList.length > 0 && intruders.length === 0;

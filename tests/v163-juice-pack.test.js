@@ -70,7 +70,7 @@ section('[0] 문법 · 신규 3파일 · index.html 1줄 · SAVE 불변 · 기�
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE));
   ok('모듈은 SAVE_KEY/SAVE_VERSION/localStorage/sessionStorage 미접촉', !/SAVE_KEY\s*=/.test(MOD_CODE) && !/SAVE_VERSION\s*=/.test(MOD_CODE) && !/localStorage|sessionStorage/i.test(MOD_CODE));
   ok('index.html — js/petland-v163-juice-pack.js?v=163 정확히 1회 · safezone-bgm 뒤 · cafe-3d 앞 (cafe 뒤 꼬리 9줄 불변 유지)', (() => {
-    const a = HTML.indexOf('js/petland-v152-safezone-bgm.js?v=161');
+    const a = HTML.indexOf('js/petland-v152-safezone-bgm.js?v=163');
     const b = HTML.indexOf('js/petland-v163-juice-pack.js?v=163');
     const c = HTML.indexOf('js/petland-cafe-3d.js');
     return a > 0 && b > a && c > b && (HTML.match(/petland-v163-juice-pack\.js/g) || []).length === 1;

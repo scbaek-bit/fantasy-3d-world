@@ -143,7 +143,7 @@ console.log('\n[2] 배지 DOM (jsdom) — updateContextLabel 감싸기 · 포탈
   if (doc.readyState === 'loading' && API && API.stats.booted === 0) doc.dispatchEvent(new win.Event('DOMContentLoaded'));
   ok('모듈 공개 API — CPL.DungeonEntrance · version 152 · 별칭 CPL.V152DungeonEntrance', !!API && API.version === 152 && CPL.V152DungeonEntrance === API);
   const links = doc.querySelectorAll('link[data-v152-de]');
-  ok('CSS 자동 주입 — <link id="v152-dungeon-entrance-css"> style-v152-dungeon-entrance.css?v=162 · 중복 0', links.length === 1 && links[0].id === 'v152-dungeon-entrance-css' && /style-v152-dungeon-entrance\.css\?v=162$/.test(links[0].href) && links[0].rel === 'stylesheet');
+  ok('CSS 자동 주입 — <link id="v152-dungeon-entrance-css"> style-v152-dungeon-entrance.css?v=163 · 중복 0', links.length === 1 && links[0].id === 'v152-dungeon-entrance-css' && /style-v152-dungeon-entrance\.css\?v=163$/.test(links[0].href) && links[0].rel === 'stylesheet');
   ok('updateContextLabel 감싸기 — __v152de · 원본 보관 · 재부팅 시 중복 감싸기 0', CPL.UI.updateContextLabel.__v152de === true && typeof CPL.UI.updateContextLabel.__v152deOrig === 'function' && (API.boot(), CPL.UI.updateContextLabel.__v152deOrig.__v152de !== true && doc.querySelectorAll('link[data-v152-de]').length === 1));
 
   /* 던전 컨텍스트 표시 */
@@ -359,8 +359,8 @@ console.log('\n[5] 보존 규칙 — 기존 파일 무수정');
   const list = touched.split('\n').filter(Boolean).sort();
   ok('기존 추적 파일 수정 0 — 브랜치 커밋 f27913b 는 신규 3파일만', list.length === 3 && allowed.slice().sort().every((f, i) => list[i] === f), list);
   ok('새 파일은 정확히 3개(모듈·CSS·테스트)만', fs.existsSync(P(MOD_PATH)) && fs.existsSync(P(CSS_PATH)) && fs.existsSync(P('tests/v152-dungeon-entrance.test.js')));
-  ok('index.html — petland-cafe-3d.js 뒤에 js/petland-v152-dungeon-entrance.js?v=162 주입 · 그 뒤 v152 통합 6줄(sfx-juice → village-expand → myhome-visit → lastwar → fun-loop → landscape) 순서 · </body> 직전까지', (() => {
-    const iMod = HTML.indexOf('js/petland-v152-dungeon-entrance.js?v=162'); const iCafe = HTML.indexOf('js/petland-cafe-3d.js');
+  ok('index.html — petland-cafe-3d.js 뒤에 js/petland-v152-dungeon-entrance.js?v=163 주입 · 그 뒤 v152 통합 6줄(sfx-juice → village-expand → myhome-visit → lastwar → fun-loop → landscape) 순서 · </body> 직전까지', (() => {
+    const iMod = HTML.indexOf('js/petland-v152-dungeon-entrance.js?v=163'); const iCafe = HTML.indexOf('js/petland-cafe-3d.js');
     const after = [...HTML.slice(iMod + 1).matchAll(/<script[^>]*src="([^"]+)"/g)].map(m => m[1].split('?')[0]);
     const want = ['js/petland-v152-sfx-juice.js', 'js/petland-v152-village-expand.js', 'js/petland-v152-myhome-visit.js', 'js/petland-v152-lastwar.js', 'js/petland-v152-fun-loop.js', 'js/petland-v152-landscape.js', 'js/petland-v161-char-anims.js', 'js/petland-v161-skill-icons.js', 'js/petland-v163-village-life.js']; /* v161 병렬4 2줄 · v163 병렬3 마을 생활감 1줄 추가 */
     const iBody = HTML.indexOf('</body>', iMod);

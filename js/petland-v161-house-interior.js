@@ -21,7 +21,7 @@
         buildInterior(THREE, view, theme?) → { group, geos, mats, meshes, kinds, doll, walls, theme, pet }
         setOrbit(az, el, dist) · orbitDelta(dx, dy) · zoomBy(dy) · rotateBy(daz)
         installCss() · ensureDom() · boot() · _state
-   ■ CSS — js 가 <link id="v161-house-interior-css"> 를 자동 주입(index.html <link> 미추가 · ?v=162)
+   ■ CSS — js 가 <link id="v161-house-interior-css"> 를 자동 주입(index.html <link> 미추가 · ?v=163)
    ──────────────────────────────────────────────────────────────────────────────────────────── */
 (function (root) {
 'use strict';
@@ -30,7 +30,7 @@ var D = root.CPL = root.CPL || {};
 var VERSION = 161;
 var NAME = 'HouseInterior';
 var STYLE_ID = 'v161-house-interior-css';
-var CSS_HREF = 'style-v161-house-interior.css?v=162';
+var CSS_HREF = 'style-v161-house-interior.css?v=163';
 var OPEN_LABEL = '🚪 집 안 구경하기';
 var EXIT_LABEL = '🚪 집 밖으로 나가기';
 var Z_INDEX = 130;
