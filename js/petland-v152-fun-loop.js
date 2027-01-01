@@ -63,7 +63,7 @@ var D = root.CPL = root.CPL || {};
 
 /* ================================================================ 0) 상수 — style-v152-fun-loop.css 와 1:1 */
 /* 미니 칩 기하(순수 계산용). right 12 · w 84 · h 28 · top 216(세로) / left 8 · top 76(가로) */
-var LAYOUT = { chipW: 84, chipH: 28, right: 12, left: 8, top: 216, landTop: 76, gap: 8, popH: 32, cardW: 300, cardH: 214, popGapX: 104 };
+var LAYOUT = { chipW: 84, chipH: 28, right: 12, left: 8, top: 216, landTop: 76, gap: 8, popH: 32, cardW: 300, cardH: 214, popGapX: 104, shortH: 700 };
 
 var COMBO_MILESTONES = [
   { at: 5,  coins: 10, label: '5콤보! +10코인',        fever: false },
@@ -1186,17 +1186,41 @@ function placeUI() {
     } catch (e) {}
 
     /* 3) 카드 — 화면 안에 들어오도록 top 보정 */
+    var cardTopOut = null;
     if (cardEl) {
       var cTop = Math.max(minTop, resChip.top);
-      var lim = vh - 12 - LAYOUT.cardH;
+      var cardH = _num(cardEl.offsetHeight, 0);   /* 실제 렌더 높이(열림 중) — 없으면 기본값 */
+      /* v160 병렬 1 — 짧은 세로(360×640 · 360×600 · 375×667 등 ≤ shortH):
+         CSS 컴팩트 카드를 상단 HUD 실측 바로 아래로 당기고, 남은 하단 조작(공격·스킬1·회피·조이스틱) 위로 bottom 을 보정해 0px².
+         (하단 보조 버튼 #btnUlt/#btnSkill2/#btnSkill3/#btnJump 는 카드 열림 중 CSS 가 숨김 → _rectOf 가 null) */
+      if (!land && vh <= LAYOUT.shortH) {
+        var hudB = 0;
+        if (tl) hudB = Math.max(hudB, tl.bottom);
+        if (tr) hudB = Math.max(hudB, tr.bottom);
+        var cBase = Math.max(8, Math.min(minTop, hudB > 0 ? hudB + LAYOUT.gap : minTop));
+        cTop = cBase;
+        var bTop = vh;
+        var ctrl = ['btnAttack', 'btnSkill', 'btnDodge', 'btnContext', 'joyBase'];
+        for (var ci = 0; ci < ctrl.length; ci++) {
+          var cR = _rectOf(doc.getElementById(ctrl[ci]));
+          if (cR && cR.top < bTop) bTop = cR.top;
+        }
+        if (cardH > 0 && bTop < vh) {
+          var maxB = bTop - LAYOUT.gap;
+          if (cTop + cardH > maxB) cTop = Math.max(cBase, maxB - cardH);
+        }
+      }
+      var lim = vh - 12 - (cardH > 0 ? cardH : LAYOUT.cardH);
       if (lim > minTop && cTop > lim) cTop = lim;
       try { cardEl.style.setProperty('--v152-fl-card-top', Math.round(cTop) + 'px'); } catch (e) {}
+      cardTopOut = Math.round(cTop);
     }
 
     try { if (chipEl) chipEl.classList.toggle('v152-fl-off', !resChip.visible); } catch (e) {}
     try { if (popEl) popEl.classList.toggle('v152-fl-off', !resPop.visible); } catch (e) {}
     place.top = resChip.top; place.visible = resChip.visible; place.popTop = resPop.top; place.land = land;
-    return { top: resChip.top, visible: resChip.visible, popTop: resPop.top, land: land };
+    if (cardTopOut != null) place.cardTop = cardTopOut;
+    return { top: resChip.top, visible: resChip.visible, popTop: resPop.top, land: land, cardTop: cardTopOut };
   } catch (e) { stats.errors++; return { top: LAYOUT.top, visible: true }; }
 }
 

@@ -16,6 +16,7 @@
      [12] v158 출석 저장 복원 — _preLoad 보호(기존 세이브 무손상)·D.load 복원·구 세이브 호환·손상 값 정리
      [13] v158 출석 DOM(jsdom) — '오늘의 미션 | 출석 7일' 2탭 토글·보드 7셀·오늘 셀/버튼 수령·7일차 특별 보상·날짜 전환 + CSS 검증
      [14] v159 병렬 1 — 카드 열림 중 body.v152-fl-open: #v153WorldBtn · #flMini · #emoteLayer/#fairyBubble · #v105ChatLayer 숨김 · #hud 95/카드 96 · 열기/닫기 동기화
+     [15] v160 병렬 1 — 짧은 세로(≤700px) 컴팩트 CSS · 카드 열림 중 하단 보조 버튼 숨김 · CTA 글씨 여유(줄높이 1.4/1.45) · placeUI 카드 상단 당김(360×640 → 158 · 390×844 → 216 유지)
 */
 'use strict';
 const fs = require('fs');
@@ -1210,6 +1211,91 @@ section('[14] v159 병렬 1 — 카드 열림 중 #v153WorldBtn · #flMini · #e
   const openClass = body.classList.contains('v152-fl-open');
   FL.closeCard();
   ok('openCard/closeCard 직접 — 클래스 부착/해제 · errors 0', openClass && !body.classList.contains('v152-fl-open') && FL.stats.errors === 0, FL.stats.errors);
+  dom.window.close();
+}
+
+/* ================================================================ [15] v160 병렬 1 — 360×640 컴팩트 + 카드 상단 당김 + CTA 여유 */
+section('[15] v160 병렬 1 — 짧은 세로(≤700px) 컴팩트 CSS · 보조 버튼 안전 숨김 · CTA 여유 · placeUI 카드 상단 당김');
+{
+  const shortBlock = (CSS.match(/@media \(orientation: portrait\) and \(max-height: 700px\)\s*\{[\s\S]*?\n\}/) || [''])[0];
+  ok('CSS — @media (orientation: portrait) and (max-height: 700px) 블록 존재(≤700px 짧은 세로 전용)', shortBlock.length > 600, shortBlock.length);
+  ok('CSS — 짧은 세로 카드 슬림 — 패딩 5px 8px · 탭 28px/11px · 셀 48px · 글씨 8.5/9/8px · 버튼 32px/11px', /#flCard\.v152-fl-card\s*\{[^}]*padding:\s*5px 8px 5px !important/.test(shortBlock) && /\.v152-fl-tab\s*\{[^}]*min-height:\s*28px !important;[^}]*font-size:\s*11px !important/.test(shortBlock) && /\.v152-fl-att-cell\s*\{[^}]*min-height:\s*48px !important/.test(shortBlock) && /\.v152-fl-att-cell \.v152-fl-att-day\s*\{[^}]*font-size:\s*8\.5px !important/.test(shortBlock) && /\.v152-fl-att-cell \.v152-fl-att-main\s*\{[^}]*font-size:\s*9px !important/.test(shortBlock) && /\.v152-fl-att-cell \.v152-fl-att-sub\s*\{[^}]*font-size:\s*8px !important/.test(shortBlock) && /\.v152-fl-att-btn\s*\{[^}]*min-height:\s*32px !important;[^}]*font-size:\s*11px !important/.test(shortBlock));
+  ok('CSS — 카드 열림(body.v152-fl-open) 중 짧은 세로에서 하단 보조 버튼 #btnUlt · #btnSkill2 · #btnSkill3 · #btnJump 안전 숨김', /html body\.v152-fl-open #hud #actionCluster :is\(#btnUlt, #btnSkill2, #btnSkill3, #btnJump\)\s*\{\s*display:\s*none !important;/.test(shortBlock));
+  ok('CSS — CTA 글씨 여유 — 버튼 줄높이 1.4 · span 줄높이 1.4/자간 -.01em/center · 짧은 세로 버튼 줄높이 1.5 · 완료 칩 1.4', /\.v152-fl-att-btn\s*\{[^}]*line-height:\s*1\.4 !important/.test(CSS) && /\.v152-fl-att-btn span\s*\{[^}]*line-height:\s*1\.4 !important;[^}]*letter-spacing:\s*-\.01em !important;[^}]*text-align:\s*center !important/.test(CSS) && /\.v152-fl-att-btn\s*\{[^}]*min-height:\s*32px !important;[^}]*line-height:\s*1\.5 !important/.test(shortBlock) && /\.v152-fl-att-btn span\s*\{ line-height:\s*1\.5 !important; \}/.test(shortBlock) && /\.v152-fl-att-done\s*\{[^}]*line-height:\s*1\.4 !important/.test(CSS));
+  ok('모듈 — LAYOUT.shortH 700 · 카드 렌더 높이(offsetHeight) 실측 · 반환·상태에 cardTop 추가', /shortH:\s*700/.test(MOD) && /cardEl\.offsetHeight/.test(MOD) && /cardTop:\s*cardTopOut/.test(MOD) && /place\.cardTop\s*=\s*cardTopOut/.test(MOD));
+
+  /* jsdom — 360×640: HUD bottom 150 → 카드 top 158 · 카드 211 → bottom 369 (조이스틱 462 · 공격 476 과 넉넉) */
+  const dom = new JSDOM(`<!doctype html><html><head></head><body class="mode-field">
+    <div id="hud">
+      <div id="toastLayer"></div>
+      <div id="fieldRaidBanner" class="field-raid-banner"></div>
+      <div id="hudTL"><div class="v9-mini-col"></div><div class="v9-tl-col"><div class="v9-chiprow"></div></div></div>
+      <div id="hudTR"><button type="button" id="petRing" class="v9-petring"></button><div class="v9-tr-tools"></div></div>
+      <div id="heroHud" class="v9-herohud glass"></div>
+      <div id="actionCluster">
+        <button type="button" id="btnUlt" class="v9-act sub skill ult"></button>
+        <button type="button" id="btnSkill" class="v9-act sub skill"></button>
+        <button type="button" id="btnSkill2" class="v9-act sub skill v143-slot s2"></button>
+        <button type="button" id="btnSkill3" class="v9-act sub skill v143-slot s3"></button>
+        <button type="button" id="btnJump" class="v9-act sub jump"></button>
+        <button type="button" id="btnDodge" class="v9-act sub dodge"></button>
+        <button type="button" id="btnAttack" class="v9-act main"></button>
+        <button type="button" id="btnContext" class="v9-act ctx"></button>
+      </div>
+      <div id="joyBase" class="v9-joybase"></div>
+      <div id="codexModal" class="v9-modal" aria-hidden="true"></div>
+      <div id="arcadePlay"></div>
+      <div id="arcadeResult"></div>
+      <div id="hudMenu" class="v9-hudmenu"></div>
+    </div>
+  </body></html>`, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://scbaek-bit.github.io/fantasy-3d-world/' });
+  const win = dom.window, doc = win.document;
+  win.innerWidth = 360; win.innerHeight = 640;
+  const game = { coins: 100, snacks: 2, treats: 1, evoGold: 0, arcade: { tickets: 0 } };
+  const CPL = { game, save() { return true; }, UI: { refreshHud() {} } };
+  win.CPL = CPL;
+  win.SfxJuice = { uiClick() {}, upgrade() {} };
+  win.eval(MOD);
+  const FL = CPL.FunLoop;
+  FL._setClock(function () { return D1231; });
+  if (doc.readyState === 'loading' && FL.stats.booted === 0) doc.dispatchEvent(new win.Event('DOMContentLoaded'));
+  if (FL.stats.booted === 0) FL.boot();
+  FL.ensureState(D1231); FL.updateUI(); FL.stop();
+  const cardEl = doc.getElementById('flCard');
+  const R = (x, y, w, h) => ({ left: x, top: y, width: w, height: h, right: x + w, bottom: y + h, x, y });
+  const Z = R(0, 0, 0, 0);
+  const setR = (id, r) => { doc.getElementById(id).getBoundingClientRect = () => r; };
+
+  /* 360×640 — 실제 HUD 실측치(hudTL 0..150 · hudTR 0..95) · 하단 조작 실좌표(궁극기/보조스킬/점프/상황은 CSS 숨김 → 0) */
+  setR('hudTL', R(12, 0, 214, 150)); setR('hudTR', R(277, 0, 73, 95)); setR('heroHud', Z);
+  setR('joyBase', R(16, 462, 112, 112)); setR('btnAttack', R(258, 476, 64, 64)); setR('btnSkill', R(184, 468, 44, 44)); setR('btnDodge', R(272, 566, 42, 42));
+  ['btnUlt', 'btnSkill2', 'btnSkill3', 'btnJump', 'btnContext'].forEach((id) => setR(id, Z));
+  setR('actionCluster', Z);
+  Object.defineProperty(cardEl, 'offsetHeight', { configurable: true, get: () => 211 });
+  FL.openCard('attendance');
+  let pl = FL.placeUI();
+  const top = cardEl.style.getPropertyValue('--v152-fl-card-top');
+  const topNum = parseFloat(top);
+  ok('360×640 placeUI — 카드 top 158 (HUD bottom 150+8) · cardTop 158 · 211 높이 → bottom 369 < 조이스틱 462-8 · 공격 476-8', top === '158px' && pl.cardTop === 158 && topNum + 211 <= 462 - 8 && topNum + 211 <= 476 - 8 && topNum + 211 <= 640 - 8, { top, cardTop: pl.cardTop });
+  ok('360×640 — 카드 상단 여유 8px(150+8) · 좌우 화면 안(30..330 ≤ 360) · 하단 여유 ≥ 88px', topNum === 150 + 8 && 30 >= 0 && 330 <= 360 && 462 - (topNum + 211) >= 88);
+
+  /* 390×844 — 종전 그대로 top 216 (짧은 세로 규칙 미적용) */
+  win.innerWidth = 390; win.innerHeight = 844;
+  setR('hudTL', R(12, 0, 214, 150)); setR('hudTR', R(307, 0, 73, 95));
+  setR('joyBase', R(16, 666, 112, 112)); setR('btnAttack', R(288, 680, 64, 64)); setR('btnSkill', R(214, 672, 44, 44)); setR('btnDodge', R(302, 770, 42, 42));
+  setR('btnUlt', R(274, 553, 46, 46)); setR('btnSkill2', R(242, 626, 40, 40)); setR('btnSkill3', R(292, 604, 40, 40)); setR('btnJump', R(342, 617, 42, 42));
+  setR('actionCluster', R(150, 504, 240, 340));
+  Object.defineProperty(cardEl, 'offsetHeight', { configurable: true, get: () => 277 });
+  FL.openCard('attendance');
+  pl = FL.placeUI();
+  const top390 = cardEl.style.getPropertyValue('--v152-fl-card-top');
+  ok('390×844 placeUI — 종전 그대로 top 216 · cardTop 216 · bottom 493 < ULT 553 · 보조 버튼 숨김 없음', top390 === '216px' && pl.cardTop === 216 && 216 + 277 <= 553 - 8, { top390, cardTop: pl.cardTop });
+
+  /* 360×640 실측 불가(HUD 0) — 기본 216 유지(무회귀) */
+  win.innerWidth = 360; win.innerHeight = 640;
+  ['hudTL', 'hudTR', 'heroHud', 'joyBase', 'btnAttack', 'btnSkill', 'btnDodge', 'btnUlt', 'btnSkill2', 'btnSkill3', 'btnJump', 'btnContext', 'actionCluster'].forEach((id) => setR(id, Z));
+  pl = FL.placeUI();
+  ok('360×640 실측 불가(HUD 0) — 기본 top 216 유지 · errors 0', cardEl.style.getPropertyValue('--v152-fl-card-top') === '216px' && FL.stats.errors === 0, { top: cardEl.style.getPropertyValue('--v152-fl-card-top'), errors: FL.stats.errors });
   dom.window.close();
 }
 
