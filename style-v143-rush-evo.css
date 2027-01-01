@@ -348,3 +348,15 @@ html:not(.is-landscape) body:has(#arcadePlay #rushWaveBadge.on):not(:has(#arcade
   html body #arcadePlay[data-game="rush"]#arcadePlay #lwBossBar { left: 8px !important; transform: none !important; width: calc(100vw - 76px) !important; }
 }
 
+
+/* ================================================================ v162 (44252) — 러시 상단 HUD '59% ↔ 처치 284' 0px² 분리
+   · 실측(390px): .v59-center [148.2,16,93.6,80.8] × .v59-chips [235,16,145,30] → 6.8px(204px²) 겹침
+   · 중앙 진행 숫자를 살짝 왼쪽으로(50% − 16px) + 28px 로 압축하고, 우측 칩을 8px 패딩으로 슬림하게 → 100%·처치 999·분대 ×999 도 0px² */
+html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud[data-game="rush"] .v59-center {
+  left: calc(50% - 16px) !important;
+  max-width: calc(100vw - 180px) !important;
+}
+html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud[data-game="rush"] .v59-center b { font-size: 28px !important; }
+html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud[data-game="rush"] .v59-center span { font-size: 11px !important; max-width: calc(100vw - 204px) !important; }
+html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud[data-game="rush"] .v59-chips { right: 8px !important; gap: 3px !important; }
+html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud[data-game="rush"] .v59-chip { padding: 5px 8px !important; gap: 2px !important; }

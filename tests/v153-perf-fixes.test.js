@@ -136,7 +136,7 @@ section('[1] 구문 · index.html 로드 순서 · SAVE_KEY/SAVE_VERSION 불변 
   const untouched = {
     /* v161 통합(v160 라이브 b981295c + v161 4갈래 병합 + 캐시버스터 160→161) 기준 해시 — world·lowspec·v143-story 는 캐시버스터 승격으로 변경 */
     'js/petland-world.js': 'd5c5951d96bf3fc4d2c74ab6289a0f7c19a0aaff71a7c32a699cf23c7cb0ec82',
-    'js/petland-lowspec.js': 'f7c48b91aa986c6a6a2a8714869d0db57a7a021cf1408aa01998f37f23968605',
+    'js/petland-lowspec.js': 'ecc0347cb6623bd8aca603ab70c976e832fe6d57ef1d926b9bfd8aec8a099e0a',
     'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',
     'js/petland-v96-core.js': '7fbf79bfb5ffaec7873a2b7aaafdb2f8e27107a0604ccbe155f2175a4126330c',
     'js/petland-v143-story.js': 'eccb8247c1c5cf422af01243d1c3fc42635dbe9108a85d6e507d0411f941ced2'

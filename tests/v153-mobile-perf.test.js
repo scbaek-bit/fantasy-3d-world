@@ -50,9 +50,9 @@ console.log('\n[1] 구문 · 무접촉 파일 · SAVE_KEY 불변');
     /* v161 통합(v160 라이브 b981295c + v161 4갈래 병합 + 캐시버스터 160→161) 기준 — index·world·arcade·lowspec 는 캐시버스터 승격으로 변경 */
     'index.html': '43d827642242c413e10a989003cea73f48601b99641c4124d512d0f449e0dd42',
     'js/petland-world.js': 'd5c5951d96bf3fc4d2c74ab6289a0f7c19a0aaff71a7c32a699cf23c7cb0ec82',
-    'js/petland-arcade.js': '26444f7a0d09660ba27731b4d7b50e8369eb83e469d4fc93c474977fa8d89d0a',
+    'js/petland-arcade.js': '963fb19d7ad932fa810806f99d177f6e3c1812e831b7471a89e08ada63e501de',
     'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',
-    'js/petland-lowspec.js': 'f7c48b91aa986c6a6a2a8714869d0db57a7a021cf1408aa01998f37f23968605'
+    'js/petland-lowspec.js': 'ecc0347cb6623bd8aca603ab70c976e832fe6d57ef1d926b9bfd8aec8a099e0a'
   };
   let same = true; const bad = [];
   for (const f in base) if (sha(f) !== base[f]) { same = false; bad.push(f); }

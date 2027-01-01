@@ -570,3 +570,138 @@ html body #arcadePlay[data-game="survival"].vs-classic #svOffer p { color: #C7BC
   html body #arcadePlay[data-game="survival"].vs-classic #vsSlots .vs-sq img { width: 13px !important; height: 13px !important; }
   html body #arcadePlay[data-game="survival"].vs-classic #vsSlots .vs-sq .vs-lv { min-width: 12px !important; height: 12px !important; font-size: 8px !important; }
 }
+
+/* ================================================================ v162 (44254) — LEVEL UP! 다크 고딕 퍼플 + 골드 복구
+   · 원인: v144/v160 의 크림(#FAF5EA·#F3EFE8) 규칙이 `#svDraft#svDraft …`(id 3~4개)로 v153 고딕 스킨(id 2개)을
+     덮어 LEVEL UP! 카드·진화 조합식만 밝은 크림으로 떴다(44254 "이전 어두운 조합이 좋았어").
+   · 해결: 같은 survival.vs-classic 스코프에서 id 를 5~6개로 올려 다크 고딕 퍼플 + 앤티크 골드를 되살린다.
+     글씨는 전부 고대비 크림/골드(#FFF6DC · #F2D58A · #C7BCEB) — 흰 위 흰 글씨 0.
+   · 진화 조합식 스크롤 틈: sticky 헤더가 컨테이너 padding-top(10px) 아래에 붙어 스크롤된 카드가 위로 비쳤다
+     → #svDraftEvo padding-top 0 + overflow-x hidden + 불투명 sticky(top 0) 헤더로 틈 0px. */
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft.sv-draft.on {
+  background: #0E0B1E !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards#svDraftCards {
+  background: #120E28 !important; background-image: none !important;
+  border: 1.5px solid #8E7645 !important; border-top: 0 !important;
+  border-radius: 0 0 24px 24px !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .5) !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo {
+  background: #17132E !important; background-image: none !important;
+  border: 1.5px solid #8E7645 !important; border-bottom: 0 !important;
+  box-shadow: 0 -6px 18px rgba(0, 0, 0, .45) !important;
+  padding: 0 14px 8px !important;             /* v162: padding-top 0 — sticky 헤더 위 틈 0px */
+  overflow-x: hidden !important;
+  scrollbar-color: rgba(216, 177, 91, .5) transparent;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo::-webkit-scrollbar-thumb { background: rgba(216, 177, 91, .55) !important; border-radius: 999px !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-head {
+  position: sticky !important; top: 0 !important; z-index: 4 !important;
+  flex: 0 0 auto !important;                 /* v162: flex-column 스크롤 안에서 overflow:hidden 으로 헤더가 12px 로 찌그러지지 않게 */
+  width: 100% !important; box-sizing: border-box !important;
+  margin: 0 !important; padding: 4px 0 6px !important;
+  background: #17132E !important; background-image: none !important;
+  overflow: hidden !important;
+  box-shadow: 0 2px 0 #17132E !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-head span { line-height: 1.15 !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-head span { color: #F2D58A !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-head em { color: #C7BCEB !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-more {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 4px !important;
+  flex: 0 0 auto !important; white-space: nowrap !important;
+  height: 28px !important; min-height: 28px !important; padding: 0 10px !important;
+  background: #2A2148 !important; color: #F2D58A !important;
+  border: 1px solid #8E7645 !important;
+}
+/* v162: 폰트 삼각형(▾/▴) 대신 인라인 벡터 SVG 셰브론 — 열림 상태는 180° 회전 */
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-more svg {
+  width: 14px !important; height: 14px !important; flex: 0 0 14px !important; display: block !important;
+  transition: transform .18s ease !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-more[aria-expanded="true"] svg { transform: rotate(180deg) !important; }
+/* 접힌 조합식 칩 */
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-chip {
+  background: #201A40 !important; border: 1px solid #3F365F !important; box-shadow: none !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-chip.own { background: #262048 !important; box-shadow: inset 0 0 0 1.5px #6F5AA8 !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-chip.ready { background: #3B2C10 !important; box-shadow: inset 0 0 0 2px #F2C14E !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-chip i { color: #B9AEDB !important; }
+/* 펼친 조합식 목록 */
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-detail { background: transparent !important; border: 0 !important; border-radius: 0 !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row { background: #201A40 !important; border: 1px solid #2E2650 !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row.hot,
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row.is-ready { background: #2B2148 !important; box-shadow: inset 0 0 0 1.5px #F2C14E !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row.is-evo { background: #2B2148 !important; box-shadow: inset 0 0 0 1.5px #FFD86B !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row b { color: #F4ECDC !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row b em { color: #F2D58A !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row small,
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row i { color: #B9AEDB !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-ol { background: #2A2450 !important; color: #B9AEDB !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-ol.on { background: #262048 !important; color: #C9B8FF !important; box-shadow: inset 0 0 0 1px #6F5AA8 !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-ol.evo { background: linear-gradient(180deg, #FFE9B0 0%, #E0A62A 100%) !important; color: #2A1400 !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-ready { background: linear-gradient(180deg, #FFE9B0 0%, #E0A62A 100%) !important; color: #2A1400 !important; }
+/* 카드 3장 — 다크 고딕 퍼플 + 앤티크 골드 */
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card,
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card:first-child {
+  background: linear-gradient(180deg, #251E4A 0%, #171330 100%) !important;
+  background-image: linear-gradient(180deg, #251E4A 0%, #171330 100%) !important;
+  color: #F4ECDC !important;
+  border: 1.5px solid #8E7645 !important;
+  box-shadow: 0 4px 0 #07040F, inset 0 1px 0 rgba(255, 255, 255, .08) !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card.k-wup,
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card.k-wnew { border-color: #D8B15B !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card.k-pup {
+  border-color: #7C5CE0 !important;
+  background: linear-gradient(180deg, #2A2256 0%, #191436 100%) !important;
+  background-image: linear-gradient(180deg, #2A2256 0%, #191436 100%) !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card.k-evo {
+  border-color: #FFD86B !important;
+  background: linear-gradient(180deg, #4A3410 0%, #2A1E08 100%) !important;
+  background-image: linear-gradient(180deg, #4A3410 0%, #2A1E08 100%) !important;
+  box-shadow: 0 4px 0 #07040F, 0 0 14px 2px rgba(255, 216, 107, .55) !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card:active {
+  background: linear-gradient(180deg, #332A62 0%, #1E1840 100%) !important;
+  box-shadow: 0 2px 0 #07040F, inset 0 0 0 2px #F2C14E !important;
+  transform: scale(.975) !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card b { color: #FFF6DC !important; text-shadow: none !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card > span:not(.svc-ico) { color: #C7BCEB !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card em { text-shadow: none !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card.k-wup em,
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card.k-wnew em { background: #D8B15B !important; color: #1B1330 !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card.k-pup em { background: #6F52C9 !important; color: #F4EEFF !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card.k-evo em { background: linear-gradient(180deg, #FFE9B0, #E0A62A) !important; color: #2A1400 !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card .sv-pair { background: #8A2A4A !important; color: #FFE9C4 !important; border-color: #F2C14E !important; }
+/* 카드 수치 칩 (v144 svc-stat) — 다크 위 골드 칩 · 고대비 크림/골드 */
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card .svc-stat {
+  background: rgba(216, 177, 91, .16) !important;
+  border: 1px solid rgba(216, 177, 91, .42) !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card .svc-stat .svc-k { color: #E6D6A6 !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card .svc-stat .svc-v { color: #FFE9A8 !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card.k-evo .svc-stat { background: rgba(255, 216, 107, .20) !important; border-color: rgba(255, 216, 107, .55) !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card.k-evo .svc-stat .svc-k { color: #FFE9A8 !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card.k-evo .svc-stat .svc-v { color: #FFF3C8 !important; }
+/* 진화 짝 칩 (svc-evo) — 다크 퍼플 칩 · 진화 가능/완료는 골드 */
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card .svc-evo {
+  background: rgba(124, 92, 224, .20) !important;
+  border: 1px solid rgba(124, 92, 224, .50) !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card .svc-evo .svc-op { color: #C9B8FF !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card .svc-evo .svc-tx { color: #E4DBFF !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card .svc-evo.r-ready,
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card .svc-evo.r-evo {
+  background: linear-gradient(180deg, #4A3410 0%, #2A1E08 100%) !important;
+  border-color: #F2C14E !important;
+  box-shadow: inset 0 0 0 1px #F2C14E, 0 0 10px rgba(242, 193, 78, .45) !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card .svc-evo.r-ready .svc-tx,
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card .svc-evo.r-evo .svc-tx { color: #FFE9A8 !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card .svc-evo.r-ready .svc-op,
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card .svc-evo.r-evo .svc-op { color: #FFD86B !important; }
