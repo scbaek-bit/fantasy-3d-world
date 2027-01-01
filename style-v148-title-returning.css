@@ -217,15 +217,16 @@ html body #titleScr #btnStart.pp-pulse { animation: none !important; }
 }
 
 /* ================================================================ ⑤ v162(#68665) 오프닝 → 타이틀 전환 — 한 호흡에 날카롭게 (딥틸/골드 시네마틱)
-   오버레이 페이드아웃(pp-out .26s) ↔ 타이틀 툴바·메뉴·리본 인(.24~.26s)을 겹쳐 빈 화면·튀는 팝 없이 이어진다. */
+   오버레이 페이드아웃(pp-out .26s) ↔ 타이틀 툴바·보조 버튼 인(.24~.26s)을 겹쳐 빈 화면·튀는 팝 없이 이어진다.
+   오프닝 중 이미 보이던 START(#btnStart)·엠블럼·리본은 다시 페이드인하지 않는다(blink 0). */
 @keyframes v162TitleIn{ 0%{ opacity:0; transform: translateY(-5px) scale(.985); } 100%{ opacity:1; transform: translateY(0) scale(1); } }
 html body #titleScr.pp-brand-in .gds-title-toolbar{ animation: v162TitleIn .24s cubic-bezier(.2,.7,.25,1) both !important; }
-html body #titleScr.pp-brand-in .gds-title-menu{ animation: v162TitleIn .26s cubic-bezier(.2,.7,.25,1) .03s both !important; }
-html body #titleScr.pp-brand-in .title-motto{ animation: v162TitleIn .26s cubic-bezier(.2,.7,.25,1) both !important; }
+html body #titleScr.pp-brand-in .gds-title-menu > :is(#titleProfile, #btnTitleReset){ animation: v162TitleIn .26s cubic-bezier(.2,.7,.25,1) .03s both !important; }
+html body #titleScr.pp-brand-in .gds-title-secondary{ animation: v162TitleIn .26s cubic-bezier(.2,.7,.25,1) .03s both !important; }
 @media (prefers-reduced-motion: reduce){
   html body #titleScr.pp-brand-in .gds-title-toolbar,
-  html body #titleScr.pp-brand-in .gds-title-menu,
-  html body #titleScr.pp-brand-in .title-motto{ animation: none !important; }
+  html body #titleScr.pp-brand-in .gds-title-menu > :is(#titleProfile, #btnTitleReset),
+  html body #titleScr.pp-brand-in .gds-title-secondary{ animation: none !important; }
 }
 
 /* ================================================================ ⑥ v162(#68762·#68772) 기능성 폰트 기호 금지 — 균일 2.4px 선 인라인 SVG 전역 통일
@@ -238,8 +239,12 @@ html body svg.v162-gl{
   stroke-linecap: round !important; stroke-linejoin: round !important;
   overflow: visible !important; pointer-events: none !important;
 }
-/* 닫기 버튼(JS 빌드) — 글자 0 버튼 안에서도 SVG 가 보이도록 px 고정 */
+/* 닫기 버튼(JS 빌드) — 글자 0 버튼 안에서도 SVG 가 보이도록 px 고정 + 정중앙 정렬 */
 html body .v96-modal .v96-x svg.v162-gl{ width: 18px !important; height: 18px !important; }
+html body .v143-ss-close,
+html body .v101-rad-close,
+html body .v135-rm-cpop-x,
+html body .v96-modal .v96-x{ display: inline-flex !important; align-items: center !important; justify-content: center !important; padding: 0 !important; line-height: 0 !important; }
 /* 진화 조합식 더보기/접기 칩 — 글자 옆 14px 셰브론 */
 html body #svDraft #svDraftEvo .svf-more svg.v162-gl{ width: 14px !important; height: 14px !important; vertical-align: -0.18em !important; margin-left: 3px !important; }
 /* 오락실 허브 펼침 화살표(.v120-caret) — chibi PNG ::before 숨기고 인라인 SVG 셰브론 1종 통일(열림=위 / 닫힘=아래 회전은 기존 컨테이너가 담당) */
