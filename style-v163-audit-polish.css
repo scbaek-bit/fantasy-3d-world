@@ -261,6 +261,11 @@ html body #v152mhModal#v152mhModal .v152mh-sw svg {
   html.is-landscape body #v153WorldModal#v153WorldModal .v153-wh-card {
     padding: 10px 7px 7px 11px !important;
   }
+  /* 4-2b) WorldHub 가로 — 카드 이름 13px·line-height 1.25 → 16px 상자에 18px 글리프(y+2 클립) 해소 */
+  html.is-landscape body #v153WorldModal#v153WorldModal .v153-wh-name {
+    line-height: 1.36 !important;
+    overflow: visible !important;
+  }
   /* 4-3) 모험가 옷장 가로 — 닫기 40 · 탭 40 · 장착 해제 40 · 카드 하단 안여백 */
   html.is-landscape body #v153WardrobeModal#v153WardrobeModal .v153-wd-close {
     width: 40px !important;
@@ -285,6 +290,10 @@ html body #v152mhModal#v152mhModal .v152mh-sw svg {
   html.is-landscape body #v153WardrobeModal#v153WardrobeModal .v153-wd-card {
     min-height: 66px !important;
     padding: 4px 4px 10px !important;
+  }
+  /* 4-3b) 모험가 옷장 가로 — 잠긴 카드(아이콘 28 + 이름 + «다른 직업 전용» 2줄)는 66px 에서 17px 넘침 → 높이 86 */
+  html.is-landscape body #v153WardrobeModal#v153WardrobeModal .v153-wd-card.locked {
+    min-height: 86px !important;
   }
   /* 4-4) 출석 7일 가로 — 탭 40 · 셀 세로 9 · 받기 버튼 40 */
   html.is-landscape body #hud#hud #flCard.v152-fl-card .v152-fl-tab {
