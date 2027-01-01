@@ -241,6 +241,10 @@ function computeTargetPr() {
   var cap = DPR_STEPS[S.stepIdx];
   if (S.tier === 'high' && cap > DPR_MAX_HIGH) cap = DPR_MAX_HIGH;
   else if (S.tier === 'mid' && cap > DPR_MAX_MID) cap = DPR_MAX_MID;
+  /* v162(44252): 아케이드(러시) 대량 분대 중에는 최소 DPR 하한(W.arcadeMinDpr) 밑으로 내리지 않는다 —
+     프레임이 떨어져도 해상도가 뭉개져 그래픽이 깨져 보이지 않게(성능은 이펙트 예산 상한으로 유지). */
+  var _minArc = 0; try { if (W.arcade && W.arcade.active === 'rush') _minArc = +W.arcadeMinDpr || 0; } catch (e) {}
+  if (_minArc > 0 && cap < _minArc) cap = _minArc;
   return Math.min(raw, cap);
 }
 function currentPr() {

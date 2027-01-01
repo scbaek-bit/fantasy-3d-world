@@ -958,7 +958,8 @@ function hitBoss(R, B, dmg) {
   if (!B || B.dead) return;
   B.hp = Math.max(0, B.hp - dmg); B.hitT = 0.12;
   var t = nowMs(); if (t - (run.lastHitSfx || 0) >= 60) { run.lastHitSfx = t; lwSfx.barrelHit(); }
-  if (B.hp <= 0) killBoss(R, B);
+  /* v162: HP 바에 0으로 표시되는 잔여분(반올림 0 · 예 0.1·3e-14)으로 'HP 0 인데 살아있는' 유령 보스 방지 — 0.5 미만은 사망 처리 */
+  if (B.hp < 0.5) { B.hp = 0; killBoss(R, B); }
 }
 function killBoss(R, B) {
   if (!B || B.dead) return;

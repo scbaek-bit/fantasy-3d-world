@@ -646,4 +646,32 @@ html.is-landscape body #arcadePlay.v59#arcadePlay.v59[data-game="tileking"] #v59
 html.is-landscape body #arcadePlay.v59#arcadePlay.v59[data-game="tileking"] #v59Hud[data-game="tileking"] .v59-center span {
   font-size: 11px !important; line-height: 1.25 !important; color: #5A4326 !important; text-shadow: none !important;
 }
+
+/* ================================================================ 6) v162 병렬 8 — 가로 844×390 겹침 3건 0px² (v162 병렬2 감사 A1~A3)
+   · 실측(로컬 감사 844×390): A1 토스트[324,54..101]×POI라벨 543.6 · A2 sticky행[129..175]×카드 772.3 · A3 던전 HP/MP×hudTR 413 */
+/* A1 main-collapsed: 스토리 스킵 토스트(top 44) × 3D 월드 POI 라벨(543.6px²) → 가로에서는 하단 중앙으로
+   · 물약 3버튼(#v105Qpotion·Qsnack·Qmp) y 349..389(높이 40) 위로: bottom 58 → 토스트 y 286..332 (17px 여유 · bottom 46 은 물약과 1360px² 겹쳤다) */
+html.is-landscape body.mode-field.chips-collapsed #toastLayer {
+  top: auto !important; bottom: 58px !important;
+}
+/* 토스트는 레이어(높이 0) 안 absolute + translate(-50%,0) → bottom 기준에선 자기 높이만큼 위로(-100%) 올려야 y 285..332 에 안착 */
+html.is-landscape body.mode-field.chips-collapsed #toastLayer .v9-toast.on { transform: translate(-50%, -100%) !important; }
+html.is-landscape body.mode-field.chips-collapsed #toastLayer .v9-toast:not(.on) { transform: translate(-50%, calc(-100% - 6px)) !important; }
+/* A2 arcade-hub: sticky 상단 행(.v98-toprow) × 카드(772.3px²) → 가로에서는 sticky 해제(스크롤과 함께 흐름)로 카드 침범 0px²
+   · v148 sv-horde 규칙(#arcadeHubModal×3 #arcadeBody×3)과 동일 id 수 — 가로 CSS 가 나중에 주입되므로 이긴다 */
+html.is-landscape body #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .v98-toprow {
+  position: static !important; top: auto !important; z-index: auto !important;
+  box-shadow: 0 1px 0 rgba(30, 91, 82, .16) !important;
+}
+/* A3 dungeon: 가로 HP/MP 바(.dg-vitals) × 우상단 #hudTR 도구 버튼(413px² · MP 60/60 가려짐)
+   · 실측 hudTR 1행(펫링 + 도구 6 + 토글 28×9 + gap 4×8) = 284 · right 8 → 844 에서 좌측 552 (hudTR 은 고정폭이라 줄일 수 없다)
+   · 해결: 던전 헤더(.dg-top)를 min(50vw − 150, 240) 로 줄이고, HP/MP 는 dg-top 오른끝+16 ↔ hudTR 왼끝−8 사이를 꽉 채운다
+     width = min(100vw − 324 − min(50vw − 150, 240), 300) · right 300 → 844 x 264..544 (dg-top 248 · hudTR 552) · 640 x 194..340 (dg-top 178 · hudTR 348) · 915 x 315..615 */
+html.is-landscape body.mode-dungeon #dungeonUI .dg-top {
+  width: min(calc(50vw - 150px), 240px) !important;
+}
+html.is-landscape body.mode-dungeon #dungeonUI .dg-vitals {
+  right: 300px !important;
+  width: min(calc(100vw - 324px - min(calc(50vw - 150px), 240px)), 300px) !important;
+}
 }

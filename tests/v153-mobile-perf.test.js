@@ -53,7 +53,7 @@ console.log('\n[1] 구문 · 무접촉 파일 · SAVE_KEY 불변');
     'js/petland-world.js': '2ae3fceb1e71f06a69d0d98ea8b6a50682f47a1bfdf9f6f8dcab97fed9aef8e8',
     'js/petland-arcade.js': '26444f7a0d09660ba27731b4d7b50e8369eb83e469d4fc93c474977fa8d89d0a',
     'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',
-    'js/petland-lowspec.js': 'f7c48b91aa986c6a6a2a8714869d0db57a7a021cf1408aa01998f37f23968605'
+    'js/petland-lowspec.js': 'ecc0347cb6623bd8aca603ab70c976e832fe6d57ef1d926b9bfd8aec8a099e0a'
   };
   let same = true; const bad = [];
   for (const f in base) if (sha(f) !== base[f]) { same = false; bad.push(f); }
