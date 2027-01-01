@@ -77,7 +77,12 @@ console.log('\n[0] 문법·파일·보존');
       /* v158 통합: 병렬1(WorldHub 테마 월드 무드)·병렬2(FunLoop 7일 출석 보드) 소유 파일 */ 
       'js/petland-v153-kaykit-worlds.js', 'tests/v158-world-mood.test.js',
       'js/petland-v152-fun-loop.js', 'style-v152-fun-loop.css', 'tests/v152-fun-loop.test.js',
-      'tests/v155-wardrobe-attach.test.js']);
+      'tests/v155-wardrobe-attach.test.js',
+      /* v161 병렬4: 캐릭터 동작 확장 · 스킬 아이콘 48종 · 직업별 3D 기본 무기 */
+      'js/petland-v143-skills.js', 'js/petland-v161-char-anims.js', 'js/petland-v161-skill-icons.js',
+      'tests/v161-char-anims-icons.test.js', 'tests/v144-cafe-3d.test.js', 'tests/v152-village-safezone-bgm.test.js',
+      'tests/v152-landscape.test.js', 'tests/v153-perf-fixes.test.js', 'tests/v153-mobile-perf.test.js',
+      'tests/v144-title-hud.test.js', 'tests/v152-dungeon-entrance.test.js', 'tests/v153-world-hub.test.js', 'tests/v153-wardrobe.test.js']);
     const onlyBump = (f) => {
       const old = spawnSync('git', ['-C', ROOT, 'show', BASE_COMMIT + ':' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       if (old.status !== 0) return false;

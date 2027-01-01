@@ -114,8 +114,8 @@ console.log('\n=== [A] 문법 · 정책 — 신규 3파일 · 무접촉 · 저�
   ok('node --check ' + JS_FILE, synOK, synMsg);
   ok('신규 3파일 존재 — style-v152-landscape.css · js/petland-v152-landscape.js · tests/v152-landscape.test.js',
     fs.existsSync(P(CSS_FILE)) && fs.existsSync(P(JS_FILE)) && fs.existsSync(P('tests/v152-landscape.test.js')));
-  ok('통합 주입 확인 — index.html 에 js/petland-v152-landscape.js?v=159 마지막 <script> 1줄 · 새 CSS 는 <link> 미추가(JS 자동 주입)',
-    (() => { const i = HTML.indexOf('js/petland-v152-landscape.js?v=159'); return i > 0 && HTML.indexOf('style-v152-landscape') < 0 && HTML.indexOf('<script', i + 1) === -1 && HTML.indexOf('</body>', i) > i && (HTML.match(/petland-v152-landscape\.js/g) || []).length === 1; })());
+  ok('통합 주입 확인 — index.html 에 js/petland-v152-landscape.js?v=159 1줄 · 뒤에는 v161 병렬4 2줄(char-anims → skill-icons)만 · 새 CSS 는 <link> 미추가(JS 자동 주입)',
+    (() => { const i = HTML.indexOf('js/petland-v152-landscape.js?v=159'); const after = [...HTML.slice(i + 1).matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1].split('?')[0]); return i > 0 && HTML.indexOf('style-v152-landscape') < 0 && JSON.stringify(after) === JSON.stringify(['js/petland-v161-char-anims.js', 'js/petland-v161-skill-icons.js']) && HTML.indexOf('</body>', i) > i && (HTML.match(/petland-v152-landscape\.js/g) || []).length === 1; })());
   ok('SAVE_KEY · SAVE_VERSION · localStorage · sessionStorage 무접촉',
     !/SAVE_KEY|SAVE_VERSION|localStorage|sessionStorage|indexedDB/.test(JS) && !/SAVE_KEY|SAVE_VERSION|localStorage|sessionStorage/.test(CSS));
   ok('CSS 자원 url() · @import 0 (외부 요청 없음)', !/url\s*\(/i.test(CSS) && !/@import/i.test(CSS));

@@ -153,7 +153,7 @@ const dist = (a, b) => Math.hypot(a.x1 + (a.x2 - a.x1) / 2 - (b.x1 + (b.x2 - b.x
 /* 스킬 short 라벨 데이터 */
 const shorts = SKILLS.match(/short: '[^']+'/g) || [];
 ok('CLASS_SKILLS 48개 스킬 전부 short 라벨 보유', shorts.length === 48, shorts.length);
-ok('syncHud: 상단 이름 배지·실루엣 교체 제거 — 치비 PNG CSS 변수(--v143-ico)만 갱신', !SKILLS.includes('setSil(') && !/name: 'skillName|getElementById\('skillName'\)|getElementById\('ultName'\)/.test(SKILLS) && SKILLS.includes("setVar(btn, '--v143-ico', 'url(\"' + CHIBI + def.icon + '.png' + VER + '\")');") && SKILLS.includes("setVar(ub, '--v143-ico', 'url(\"' + CHIBI + ud.icon + '.png' + VER + '\")');"));
+ok('syncHud: 상단 이름 배지·실루엣 교체 제거 — 치비 PNG CSS 변수(--v143-ico)만 갱신 (+ v161 병렬4: V161SkillIcons 있으면 고유 SVG 우선 · 없으면 치비 PNG 폴백)', !SKILLS.includes('setSil(') && !/name: 'skillName|getElementById\('skillName'\)|getElementById\('ultName'\)/.test(SKILLS) && SKILLS.includes("_v161ico || ('url(\"' + CHIBI + def.icon + '.png' + VER + '\")')") && SKILLS.includes("_v161ultIco || ('url(\"' + CHIBI + ud.icon + '.png' + VER + '\")')") && SKILLS.includes("D.V161SkillIcons.cssUrl(cls, def.kind)") && SKILLS.includes("D.V161SkillIcons.cssUrl(cls, 'ult')"));
 ok('KIND_SHORT 6타입 유지 · v144 실루엣 SIL 맵 제거', SKILLS.includes("const KIND_SHORT = { sig: '강타', dash: '돌진', nova: '함성', volley: '연사', heal: '치유', ult: '심판' };") && !/const SIL = \{/.test(SKILLS));
 ok('기사 기본 라벨 — 강타 · 돌진 · 함성 · 심판', SKILLS.includes("ko: '방패 강타', short: '강타'") && SKILLS.includes("ko: '질풍 돌진', short: '돌진'") && SKILLS.includes("ko: '수호의 함성', short: '함성'") && SKILLS.includes("ko: '성십자 심판', short: '심판'"));
 
