@@ -48,7 +48,8 @@ console.log('\n[1] 구문 · 무접촉 파일 · SAVE_KEY 불변');
   ok('node --check 구문 통과 (exit 0)', r.status === 0, r.stderr && r.stderr.slice(0, 200));
   const base = {
     /* v161 통합(v160 라이브 b981295c + v161 4갈래 병합 + 캐시버스터 160→161) 기준 — index·world·arcade·lowspec 는 캐시버스터 승격으로 변경 */
-    'index.html': '43d827642242c413e10a989003cea73f48601b99641c4124d512d0f449e0dd42',
+    /* v162 병렬9: index.html 은 HUD 편집 미세이동·던전 지도 토글·스크롤 힌트의 기능성 폰트 기호를 인라인 SVG 로 교체(마크업만) — 나머지 4파일 해시 불변 */
+    'index.html': 'c1532e3a788e7dce8c6facfb457cefc93e3cdf7c4609fbadce5b9a4eb6f16189',
     'js/petland-world.js': 'd5c5951d96bf3fc4d2c74ab6289a0f7c19a0aaff71a7c32a699cf23c7cb0ec82',
     'js/petland-arcade.js': '26444f7a0d09660ba27731b4d7b50e8369eb83e469d4fc93c474977fa8d89d0a',
     'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',
