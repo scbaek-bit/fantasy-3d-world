@@ -145,7 +145,7 @@ console.log('\n[1] 성장 정체 해제 — Lv.30 상한 0 · 끝없는 성장 �
   g.step(180, 1 / 60);
   const s1 = g.state();
   ok('실제 레벨업: Lv.30 돌파', s1.lv > 30, { lv: s1.lv, cm: s1.cm });
-  ok('effTarget = aqSizeFor(lv)×growth (종 visK 곱셈 제거 — 모든 종 같은 cm)', /const effTarget = aqSizeFor\(G\.lv\) \* \(\(G\.stats && G\.stats\.growth\) \|\| 1\);/.test(S106) && !/aqSizeFor\(G\.lv\) \* \(\(G\.stats && G\.stats\.growth\) \|\| 1\) \* pvkNow/.test(S106));
+  ok('effTarget = aqSizeFor(lv)×growth + 한입 성장(eatEff) (종 visK 곱셈 제거 — 모든 종 같은 cm)', /const baseEffTarget = aqSizeFor\(G\.lv\) \* \(\(G\.stats && G\.stats\.growth\) \|\| 1\);/.test(S106) && /const effTarget = baseEffTarget \+ eatEffNow;/.test(S106) && !/aqSizeFor\(G\.lv\) \* \(\(G\.stats && G\.stats\.growth\) \|\| 1\) \* pvkNow/.test(S106));
   ok('시작 eff = aqSizeFor(1)×growth (아기 크기 출발 · 종 편차 0)', /G\.eff = aqSizeFor\(1\) \* \(\(G\.stats && G\.stats\.growth\) \|\| 1\);/.test(S106) && /G\.size = G\.eff \/ G\._pvk;/.test(S106));
   ok('Lv.30+ 에서도 cm 이 Lv.11(130cm) 의 2배 이상', s1.cm > 260 && Math.abs(s1.fx.effTarget - dbg.sizeFor(s1.lv) * (g.dbg.state().stats ? s1.stats.growth : 1)) < 0.2, { cm: s1.cm, effTarget: s1.fx.effTarget });
   /* 자동 줌아웃: 420 이후에도 계속 멀어짐(하한 0.14) */
@@ -239,7 +239,7 @@ console.log('\n[3] 과도한 자석 제거 — 평소 자동 흡입 0 · 별가�
 console.log('\n[4] 초록 원 제거 + 이름표 등에 밀착 + 킬 피드 FRENZY 바 아래');
 {
   ok('내 물고기 둘러싸던 거대한 원(방패 rr2·별가사리 rr1·자석 rr0) 드로잉 제거', !/rr2 = pr9 \* 1\.38/.test(S106) && !/rr1 = pr9 \* 1\.42/.test(S106) && !/rr0 = pr9 \* 2\.15/.test(S106) && !/x\.arc\(psc9\[0\], psc9\[1\]/.test(S106));
-  ok('지속 효과는 이름표 표시로 — 방패·×2', /function aqPlayerLabelText\(G\)\{ return '나 · ' \+ G\.cm \+ 'cm' \+ \(G\.hidden \? ' · 숨음' : ''\) \+ \(\(G\.shieldN \|\| 0\) > 0 \? ' · 방패' : ''\) \+ \(\(G\.starT > 0\) \? ' · ×2' : ''\); \}/.test(S106));
+  ok('지속 효과는 이름표 표시로 — 방패·×2', /function aqPlayerLabelText\(G\)\{ return '나 · ' \+ aqFmtCm\(G\.cm\) \+ 'cm' \+ \(G\.hidden \? ' · 숨음' : ''\) \+ \(\(G\.shieldN \|\| 0\) > 0 \? ' · 방패' : ''\) \+ \(\(G\.starT > 0\) \? ' · ×2' : ''\); \}/.test(S106));
   const g = startGame(404);
   const dbg = g.dbg;
   dbg.grantXp(4000); dbg.movePlayer(9000, 5000); g.step(240, 1 / 60);
@@ -366,7 +366,7 @@ console.log('\n[10] 회귀 가드 — v134 템포/은신/봇 수/필수 상수 �
   ok('aqHiddenOpacity 0.70 유지 · 은신 은신처(s-plank) hidden 판정 유지', g.rel.hiddenOpacity >= 0.65 && g.rel.hiddenOpacity === 0.70);
   ok('AQ_AUTOZOOM_MIN 0.46 · AQ_EFF_ZOOM_END 420 상수 유지', /AQ_AUTOZOOM_MIN = 0\.46/.test(S106) && /AQ_EFF_ZOOM_END = 420/.test(S106));
   ok('FRENZY 게이지·쿨다운·배너 상수 유지', /AQ_FRENZY_CD = 12/.test(S106) && /function aqBannerY\(\)/.test(S106));
-  ok('플레이어 시작 cm 33 (모든 종 공통 아기 크기)', s.cm === 33 && near(s.eff, 26, 0.2), { cm: s.cm, eff: +s.eff.toFixed(1) });
+  ok('플레이어 시작 cm 32.5 (모든 종 공통 아기 크기 · v160 소수점 1자리)', s.cm === 32.5 && near(s.eff, 26, 0.2), { cm: s.cm, eff: +s.eff.toFixed(1) });
 }
 
 console.log('\n==============================');

@@ -385,11 +385,11 @@ console.log('\n[D] 먹이/천적 한눈 구분 — 이름표에 \' · 천적\' /
   ok('큰 라이벌(' + r0.cm + 'cm) 이름표 = 「이름 cm · 천적」 빨강(#FF4D4F)', !!l0 && / · 천적$/.test(l0.nm) && l0.col === '#FF4D4F', l0);
   ok('작은 라이벌(' + r1.cm + 'cm) 이름표 = 「이름 cm · 먹이」 초록(#2CE574)', !!l1 && / · 먹이$/.test(l1.nm) && l1.col === '#2CE574', l1);
   ok('대등 라이벌(' + r2.cm + 'cm) 이름표 = 접미 배지 없음 · 노랑(#FFE169)', !!l2 && !/ · (천적|먹이)$/.test(l2.nm) && l2.col === '#FFE169', l2);
-  ok('이름표는 여전히 이름으로 시작(v141 앵커 테스트 호환) · cm 가독 규칙 유지', !!l0 && l0.nm.indexOf(r0.name + ' ' + r0.cm + 'cm') === 0 && !!l1 && l1.nm.indexOf(r1.name + ' ' + r1.cm + 'cm') === 0);
-  ok('소스 계약 — 라이벌·친구 이름표에만 접미 배지 추가(내 이름표 aqPlayerLabelText 불변)',
-    /nm: r\.name \+ ' ' \+ rel\.rCm \+ 'cm' \+ \(rel\.dangerous \? ' · 천적' : rel\.canEat \? ' · 먹이' : ''\)/.test(S106) &&
-    /nm: \(fr\.name \|\| '친구'\) \+ ' ' \+ fcm \+ 'cm' \+ \(frel === 'danger' \? ' · 천적' : frel === 'eat' \? ' · 먹이' : ''\)/.test(S106) &&
-    /function aqPlayerLabelText\(G\)\{ return '나 · ' \+ G\.cm \+ 'cm'/.test(S106));
+  ok('이름표는 여전히 이름으로 시작(v141 앵커 테스트 호환) · cm 소수점 1자리 가독 규칙 유지', !!l0 && l0.nm.indexOf(r0.name + ' ' + Number(r0.cm).toFixed(1) + 'cm') === 0 && !!l1 && l1.nm.indexOf(r1.name + ' ' + Number(r1.cm).toFixed(1) + 'cm') === 0);
+  ok('소스 계약 — 라이벌·친구 이름표에만 접미 배지 추가(내 이름표 aqPlayerLabelText 불변) · v160 cm 소수점 1자리',
+    /nm: r\.name \+ ' ' \+ aqFmtCm\(rel\.rCm\) \+ 'cm' \+ \(rel\.dangerous \? ' · 천적' : rel\.canEat \? ' · 먹이' : ''\)/.test(S106) &&
+    /nm: \(fr\.name \|\| '친구'\) \+ ' ' \+ aqFmtCm\(fcm\) \+ 'cm' \+ \(frel === 'danger' \? ' · 천적' : frel === 'eat' \? ' · 먹이' : ''\)/.test(S106) &&
+    /function aqPlayerLabelText\(G\)\{ return '나 · ' \+ aqFmtCm\(G\.cm\) \+ 'cm'/.test(S106));
 }
 
 /* ================================================================ [E] 보존 규칙 */
