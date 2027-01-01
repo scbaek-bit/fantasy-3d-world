@@ -141,7 +141,9 @@ function barrierXOf(idx) { return (idx % 2 === 0) ? -BARRIER_LANE_X : BARRIER_LA
 function rescueHP(stage) { return Math.max(30, Math.round(barrierHP(stage, 2) * 0.8)); }
 function bossHP(dps, stage) {
   dps = Math.max(0, num(dps, 0)); stage = Math.max(1, Math.floor(num(stage, 1)));
-  return Math.max(80, Math.round(dps * (8 + (stage % 3))));
+  /* v163(44263): 스테이지별 보스 HP 스케일링 상향 — S.1 9초 · S.2 10초는 기존 그대로, S.3+ 는 10 + (stage-2)×2 초 */
+  var secs = stage <= 2 ? (8 + (stage % 3)) : (10 + (stage - 2) * 2);
+  return Math.max(80, Math.round(dps * secs));
 }
 function starsFor(trample) { trample = Math.max(0, trample | 0); return trample <= 0 ? 3 : (trample === 1 ? 2 : 1); }
 function pctOf(traveled, length) {
@@ -534,38 +536,77 @@ function buildHero3D(R) {
   } catch (e) { return null; }
 }
 
-/* ⑤ 막판 거대 보스 「LAST WAR 워로드」 — 3D 메쉬 + HP 바 */
+/* ⑤ 막판 거대 보스 「LAST WAR 워로드」 — v163(44261): 회색 박스 임시 보스 → Quaternius big/demon(레드 데몬) 풀 리깅 GLB 보스
+   + 앤티크 골드 왕관 · 붉은 코어 · 거대 전쟁 도끼(3D 메쉬). GLB 미로드 시에만 기존 박스 골렘으로 폴백. */
 function buildBoss3D(R, B) {
   var T = T3(); if (!T || !R || !R.scene) return null;
   try {
     var g = new T.Group(); g.name = 'LW_WARLORD';
-    var iron = new T.MeshLambertMaterial({ color: 0x2E4B4A }), trim = new T.MeshLambertMaterial({ color: 0xD9B877 }), red = new T.MeshBasicMaterial({ color: 0xFF3B2F, toneMapped: false });
-    var body = new T.Mesh(new T.BoxGeometry(2.5, 2.1, 1.6), iron); body.position.y = 2.2; g.add(body);
-    var chest = new T.Mesh(new T.BoxGeometry(1.5, 0.7, 1.7), trim); chest.position.y = 2.9; g.add(chest);
-    var head = new T.Mesh(new T.BoxGeometry(1.05, 0.85, 0.95), iron); head.position.y = 3.72; g.add(head);
-    var hornGeo = new T.ConeGeometry(0.2, 0.8, 6);
-    var h1 = new T.Mesh(hornGeo, trim); h1.position.set(-0.42, 4.42, 0); g.add(h1);
-    var h2 = new T.Mesh(hornGeo, trim); h2.position.set(0.42, 4.42, 0); g.add(h2);
-    var eye = new T.Mesh(new T.BoxGeometry(0.5, 0.14, 0.1), red); eye.position.set(0, 3.8, 0.5); g.add(eye);
-    var core = new T.Mesh(new T.OctahedronGeometry(0.46, 0), red); core.position.set(0, 2.2, 0.95); core.name = 'LW_CORE'; g.add(core);
-    var shGeo = new T.CylinderGeometry(0.62, 0.62, 1.15, 8);
-    var s1 = new T.Mesh(shGeo, trim); s1.rotation.z = Math.PI / 2; s1.position.set(-1.72, 3.0, 0); g.add(s1);
-    var s2 = new T.Mesh(shGeo, trim); s2.rotation.z = Math.PI / 2; s2.position.set(1.72, 3.0, 0); g.add(s2);
-    var legGeo = new T.BoxGeometry(0.78, 1.25, 0.95);
-    var l1 = new T.Mesh(legGeo, iron); l1.position.set(-0.66, 0.62, 0); g.add(l1);
-    var l2 = new T.Mesh(legGeo, iron); l2.position.set(0.66, 0.62, 0); g.add(l2);
-    /* 거대 도끼 — 압박 돌진의 위압감 */
-    var axe = new T.Group();
-    var handle = new T.Mesh(new T.CylinderGeometry(0.11, 0.11, 3.4, 6), trim); handle.position.y = 1.7; axe.add(handle);
-    var blade = new T.Mesh(new T.BoxGeometry(1.75, 1.25, 0.2), iron); blade.position.set(0.62, 3.0, 0); axe.add(blade);
-    var edge = new T.Mesh(new T.BoxGeometry(0.3, 1.35, 0.26), red); edge.position.set(1.5, 3.0, 0); axe.add(edge);
-    axe.position.set(2.05, 0.5, 0.2); axe.rotation.z = -0.16; g.add(axe);
-    g.scale.setScalar(1.15);
+    var Wd = getW();
+    var trim = new T.MeshLambertMaterial({ color: 0xD9B877 }), iron = new T.MeshLambertMaterial({ color: 0x2E4B4A }), red = new T.MeshBasicMaterial({ color: 0xFF3B2F, toneMapped: false });
+    var core = null, axe = null, eye = null, baseScale = 1.15, glb = null;
+    try {
+      if (Wd && typeof Wd.monClone === 'function') {
+        glb = Wd.monClone('big/demon', { h: 4.7, shadow: true, tint: 0x5a1610, tintK: 0.12, emissive: 0x3a0c08, emissiveI: 0.32 });
+      }
+    } catch (eM) { glb = null; }
+    if (glb && glb.group) {
+      /* ⑥ 진짜 리깅 3D GLB 보스 — 레드 데몬(Idle/Walk/Run/Punch 클립) */
+      g.add(glb.group);
+      B.mon = glb.mon || glb; B.mixer = glb.mixer || null; B.acts = glb.acts || null; B.glb = true; baseScale = 1.0;
+      var runAct = (glb.acts && (glb.acts.run || glb.acts.walk || glb.acts.idle)) || null;
+      if (runAct && runAct.play) { try { runAct.play(); } catch (eA) {} }
+      B.run = runAct; B.atk = (glb.acts && glb.acts.atk) || null;
+      /* 머리 위 앤티크 골드 왕관(3D 메쉬) — 워로드 표식 */
+      var crown = new T.Group(); crown.name = 'LW_CROWN';
+      var cband = new T.Mesh(new T.CylinderGeometry(0.50, 0.58, 0.26, 8), trim); crown.add(cband);
+      for (var ci = 0; ci < 5; ci++) { var sp = new T.Mesh(new T.ConeGeometry(0.12, 0.36, 5), trim); var ca = ci / 5 * TAU; sp.position.set(Math.sin(ca) * 0.44, 0.26, Math.cos(ca) * 0.44); crown.add(sp); }
+      crown.position.set(0, 4.56, 0.05); g.add(crown);
+      /* 가슴 붉은 코어(옥타헤드론) — 돌진 경고 중 반짝임 */
+      core = new T.Mesh(new T.OctahedronGeometry(0.34, 0), red); core.position.set(0, 2.35, 1.05); core.name = 'LW_CORE'; g.add(core);
+      /* 거대 전쟁 도끼 — 압박 돌진의 위압감(3D 메쉬) */
+      axe = new T.Group();
+      var handle = new T.Mesh(new T.CylinderGeometry(0.09, 0.09, 3.3, 6), trim); handle.position.y = 1.65; axe.add(handle);
+      var blade = new T.Mesh(new T.BoxGeometry(1.5, 1.1, 0.18), iron); blade.position.set(0.55, 2.9, 0); axe.add(blade);
+      var edge = new T.Mesh(new T.BoxGeometry(0.26, 1.2, 0.24), red); edge.position.set(1.32, 2.9, 0); axe.add(edge);
+      axe.position.set(2.15, 0.4, 0.15); axe.rotation.z = -0.16; g.add(axe);
+    } else {
+      /* 폴백 — GLB 미로드 환경(오프라인 등)에서도 보스가 사라지지 않는 박스 골렘 */
+      var body = new T.Mesh(new T.BoxGeometry(2.5, 2.1, 1.6), iron); body.position.y = 2.2; g.add(body);
+      var chest = new T.Mesh(new T.BoxGeometry(1.5, 0.7, 1.7), trim); chest.position.y = 2.9; g.add(chest);
+      var head = new T.Mesh(new T.BoxGeometry(1.05, 0.85, 0.95), iron); head.position.y = 3.72; g.add(head);
+      var hornGeo = new T.ConeGeometry(0.2, 0.8, 6);
+      var h1 = new T.Mesh(hornGeo, trim); h1.position.set(-0.42, 4.42, 0); g.add(h1);
+      var h2 = new T.Mesh(hornGeo, trim); h2.position.set(0.42, 4.42, 0); g.add(h2);
+      eye = new T.Mesh(new T.BoxGeometry(0.5, 0.14, 0.1), red); eye.position.set(0, 3.8, 0.5); g.add(eye);
+      core = new T.Mesh(new T.OctahedronGeometry(0.46, 0), red); core.position.set(0, 2.2, 0.95); core.name = 'LW_CORE'; g.add(core);
+      var shGeo = new T.CylinderGeometry(0.62, 0.62, 1.15, 8);
+      var s1 = new T.Mesh(shGeo, trim); s1.rotation.z = Math.PI / 2; s1.position.set(-1.72, 3.0, 0); g.add(s1);
+      var s2 = new T.Mesh(shGeo, trim); s2.rotation.z = Math.PI / 2; s2.position.set(1.72, 3.0, 0); g.add(s2);
+      var legGeo = new T.BoxGeometry(0.78, 1.25, 0.95);
+      var l1 = new T.Mesh(legGeo, iron); l1.position.set(-0.66, 0.62, 0); g.add(l1);
+      var l2 = new T.Mesh(legGeo, iron); l2.position.set(0.66, 0.62, 0); g.add(l2);
+      axe = new T.Group();
+      var axHandle = new T.Mesh(new T.CylinderGeometry(0.11, 0.11, 3.4, 6), trim); axHandle.position.y = 1.7; axe.add(axHandle);
+      var axBlade = new T.Mesh(new T.BoxGeometry(1.75, 1.25, 0.2), iron); axBlade.position.set(0.62, 3.0, 0); axe.add(axBlade);
+      var axEdge = new T.Mesh(new T.BoxGeometry(0.3, 1.35, 0.26), red); axEdge.position.set(1.5, 3.0, 0); axe.add(axEdge);
+      axe.position.set(2.05, 0.5, 0.2); axe.rotation.z = -0.16; g.add(axe);
+    }
+    g.scale.setScalar(baseScale);
     g.position.set(B.x, 0, B.z);
     R.scene.add(g);
-    B.group = g; B.core = core; B.axe = axe; B.eye = eye;
+    B.group = g; B.core = core; B.axe = axe; B.eye = eye; B.baseScale = baseScale;
     return g;
   } catch (e) { return null; }
+}
+function disposeBoss3D(B) {
+  if (!B || !B.group) return;
+  try { if (B.glb) {
+    try { if (B.mixer && B.mixer.stopAllAction) B.mixer.stopAllAction(); } catch (eM) {}
+    try { if (B.group.parent) B.group.parent.remove(B.group); } catch (eR) {}
+    B.group = null; return;
+  } } catch (e) {}
+  disposeObj(B.group); B.group = null;
 }
 
 /* ================================================================ 6) 런타임 — 시작 · 틱 · 장벽/구출/보스 갱신 */
@@ -588,7 +629,7 @@ function cleanupWorld() {
     var i, b;
     for (i = 0; i < (run.barriers || []).length; i++) { b = run.barriers[i]; if (b.group) disposeObj(b.group); b.group = null; }
     if (run.rescue) { if (run.rescue.group) disposeObj(run.rescue.group); run.rescue.group = null; run.rescue = null; }
-    if (run.boss && run.boss.group) { disposeObj(run.boss.group); run.boss.group = null; }
+    if (run.boss) disposeBoss3D(run.boss);
     if (run.hero && run.hero.group) { disposeObj(run.hero.group); run.hero.group = null; }
   } catch (e) {}
 }
@@ -873,11 +914,13 @@ function updateBoss(R, dt) {
   var B = run.boss; if (!B) return;
   if (B.dead) {
     B.fxT += dt;
-    if (B.group) { var kk = Math.max(0.02, 1 - B.fxT / 0.5) * 1.15; B.group.scale.set(kk, kk, kk); B.group.rotation.y += dt * 9; }
-    if (B.fxT >= 0.55) { if (B.group) disposeObj(B.group); B.group = null; }
+    var bs = B.baseScale || 1.15;
+    if (B.group) { var kk = Math.max(0.02, 1 - B.fxT / 0.5) * bs; B.group.scale.set(kk, kk, kk); B.group.rotation.y += dt * 9; }
+    if (B.fxT >= 0.55) { disposeBoss3D(B); }
     return;
   }
   try { R.bossSpawned = true; } catch (e) {}
+  if (B.mixer) { try { B.mixer.update(dt); } catch (eMx) {} } /* v163: 리깅 GLB 보스 애니메이션 */
   if (B.hitT > 0) B.hitT = Math.max(0, B.hitT - dt);
   var sx = num(R.squadX, 0);
   if (B.state === 'hold') {
@@ -907,8 +950,9 @@ function updateBoss(R, dt) {
     B.group.rotation.y = Math.sin(run.t * 1.3) * 0.12;
     if (B.core) { B.core.rotation.y = run.t * 3.4; B.core.rotation.x = run.t * 1.9; }
     if (B.axe) B.axe.rotation.z = -0.16 + Math.sin(run.t * 2.6) * 0.16 + (B.state === 'dash' ? -0.7 : 0);
+    if (B.run) { try { B.run.timeScale = B.state === 'dash' ? 2.1 : B.state === 'warn' ? 1.5 : B.state === 'retreat' ? 0.85 : 0.55; } catch (eTs) {} }
     var hs = 1 + 0.05 * (B.hitT / 0.12);
-    var gs = 1.15 * hs; if (Math.abs(B.group.scale.x - gs) > 0.002) B.group.scale.set(gs, gs, gs);
+    var gs = (B.baseScale || 1.15) * hs; if (Math.abs(B.group.scale.x - gs) > 0.002) B.group.scale.set(gs, gs, gs);
   }
 }
 function trampleCheck(R, B) {
@@ -1289,7 +1333,7 @@ function snapshot() {
     barriers: (run.barriers || []).map(function (b) { return { idx: b.idx, x: b.x, z: Math.round(b.z * 100) / 100, hp: Math.max(0, Math.round(b.hp)), maxHp: b.maxHp, reward: b.reward, broken: !!b.broken, expired: !!b.expired }; }),
     rescue: run.rescue ? { hp: Math.max(0, Math.round(run.rescue.hp)), maxHp: run.rescue.maxHp, done: !!run.rescue.done, z: Math.round(run.rescue.z * 10) / 10 } : null,
     hero: !!(run.hero && run.hero.group),
-    boss: run.boss ? { hp: Math.max(0, Math.round(run.boss.hp)), maxHp: run.boss.maxHp, x: Math.round(run.boss.x * 100) / 100, z: Math.round(run.boss.z * 100) / 100, state: run.boss.state, dead: !!run.boss.dead, halfW: run.boss.halfW } : null,
+    boss: run.boss ? { hp: Math.max(0, Math.round(run.boss.hp)), maxHp: run.boss.maxHp, x: Math.round(run.boss.x * 100) / 100, z: Math.round(run.boss.z * 100) / 100, state: run.boss.state, dead: !!run.boss.dead, halfW: run.boss.halfW, glb: !!run.boss.glb, mon: run.boss.mon ? (run.boss.mon.id || null) : null } : null,
     bossSpawned: !!run.bossSpawned, bossDead: !!run.bossDead, pops: (run.pops || []).slice()
   };
 }

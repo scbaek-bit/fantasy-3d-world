@@ -1,0 +1,183 @@
+/* 🎁 v163 병렬 5 — 44265(#69125) 「몬스터 웨이브!」 보물 상자! 룰렛 전면 정리
+   · 연회색 칙칙한 모달 배경(style-v109-clean 의 크림 글라스 ::before + style-v144 의 크림 판) 제거 → 다크 고딕 퍼플 + 앤티크 골드
+   · 어두운 원 안 검은 글씨(공격력 % (12초)) → 밝은 크림/골드 고대비(≥ 7:1)
+   · 사각형 릴(공격 +25%) 중복 노출 + 네모 크림 판에 잘린 빛살 제거 → 단일 보상 카드 + 부드러운 원형 방사형 골드 글로우(사각형 경계 0px)
+   · '보상 획득!' 제목 고대비 골드/크림
+   기존 파일 무접촉 · 신규 CSS 1장(런타임 주입) · 선택자는 3-ID(#svChest#svChest) 우선순위로 v153/v144/v109 규칙을 정당하게 덮는다.
+   팔레트는 style-v153-vs-classic.css 고딕 다크(#0E0B1E · #241C44 · #D8B15B · #F2D58A)와 1:1. */
+
+/* ① 모달 바탕 — 연회색 ::before 글라스 시트 폐지 + 다크 고딕 퍼플 그라데이션 */
+html body #arcadePlay[data-game="survival"] #svChest#svChest.sv-chest {
+  background: #0A0718 !important;
+}
+html body #arcadePlay[data-game="survival"] #svChest#svChest.sv-chest.on {
+  background: radial-gradient(ellipse at 50% 36%, #2A2058 0%, #17102F 46%, #0A0718 100%) !important;
+  background-image: radial-gradient(ellipse at 50% 36%, #2A2058 0%, #17102F 46%, #0A0718 100%) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  gap: 10px !important;
+  padding: 20px 16px !important;
+}
+/* v109-clean 의 크림 글라스 시트(연회색 둥근 판) — 완전 제거 */
+html body #arcadePlay[data-game="survival"] #svChest#svChest.sv-chest.on::before {
+  content: none !important;
+  display: none !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* ② 제목 · ×N 룰렛 배지 — 앤티크 골드/크림 고대비 */
+html body #arcadePlay[data-game="survival"] #svChest#svChest .svc-title {
+  color: #FFE08A !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: 0 3px 0 #07040F, 0 0 18px rgba(216, 177, 91, .60) !important;
+  font-weight: 900 !important;
+  font-size: 26px !important;
+  letter-spacing: 0 !important;
+}
+html body #arcadePlay[data-game="survival"] #svChest#svChest .vs-chest-mult {
+  background: #241C44 !important;
+  color: #FFE08A !important;
+  border: 1.5px solid #D8B15B !important;
+  box-shadow: 0 2px 0 #090614 !important;
+}
+html body #arcadePlay[data-game="survival"] #svChest#svChest[data-count="5"] .vs-chest-mult {
+  background: linear-gradient(180deg, #FFE9B0 0%, #E0A62A 100%) !important;
+  color: #2A1400 !important;
+  border-color: #FFE08A !important;
+  box-shadow: 0 0 14px rgba(255, 216, 107, .8) !important;
+}
+
+/* ③ 룰렛 릴 — 스핀 전에도 다크 퍼플 슬레이트 + 골드 프레임 / 결과 공개(reveal) 시 사각형 '공격 +25%' 중복 카드 숨김 */
+html body #arcadePlay[data-game="survival"] #svChest#svChest .sv-reels {
+  background: #14102A !important;
+  border: 2px solid #D8B15B !important;
+  border-radius: 16px !important;
+  box-shadow: 0 6px 0 #07040F, 0 0 22px rgba(216, 177, 91, .25) !important;
+}
+html body #arcadePlay[data-game="survival"] #svChest#svChest .sv-reels .reel {
+  background: linear-gradient(180deg, #241E4A 0%, #151130 100%) !important;
+  background-image: linear-gradient(180deg, #241E4A 0%, #151130 100%) !important;
+  border: 1.5px solid #8E7645 !important;
+  color: #F4ECDC !important;
+  border-radius: 12px !important;
+}
+html body #arcadePlay[data-game="survival"] #svChest#svChest .sv-reels .reel.won {
+  background: linear-gradient(180deg, #3B2C10 0%, #1D1632 100%) !important;
+  background-image: linear-gradient(180deg, #3B2C10 0%, #1D1632 100%) !important;
+  border-color: #F2C14E !important;
+  box-shadow: 0 0 0 1px #F2C14E, 0 0 12px 2px rgba(242, 193, 78, .6), inset 0 1px 0 rgba(255, 255, 255, .08) !important;
+}
+html body #arcadePlay[data-game="survival"] #svChest#svChest .sv-reels .reel .reel-lb { color: #F4ECDC !important; font-weight: 900 !important; }
+html body #arcadePlay[data-game="survival"] #svChest#svChest .sv-reels .reel.won .reel-lb { color: #FFE08A !important; }
+/* 결과 공개 — 룰렛 릴(사각형 '공격 +25%' 카드)은 접고 단일 보상 카드만 남긴다 */
+html body #arcadePlay[data-game="survival"] #svChest#svChest.reveal .sv-reels {
+  display: none !important;
+}
+
+/* ④ 결과 영역 — 크림 네모 판(빛살 잘림 원인) 제거 → 투명 + 부드러운 원형 방사형 골드 글로우(사각형 경계 0px) */
+html body #arcadePlay[data-game="survival"] #svChest#svChest .sv-chest-result {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  position: relative !important;
+}
+html body #arcadePlay[data-game="survival"] #svChest#svChest .sv-reveal .sv-beam {
+  display: none !important; /* 네모 판에 잘리던 빛살 — 원형 글로우로 일체화 */
+}
+html body #arcadePlay[data-game="survival"] #svChest#svChest .sv-reveal .sv-goldburst {
+  left: -170px !important; top: -170px !important;
+  width: 340px !important; height: 340px !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle, rgba(255, 224, 102, .58) 0%, rgba(216, 177, 91, .28) 36%, rgba(216, 177, 91, 0) 68%) !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+html body #arcadePlay[data-game="survival"] #svChest#svChest .sv-reveal .sv-spark {
+  background: #FFF3C4 !important;
+  box-shadow: 0 0 12px 4px rgba(255, 224, 138, .85) !important;
+}
+
+/* ⑤ '보상 획득!' · JACKPOT! · EVOLVED! 제목 — 밝은 골드/크림 고대비 */
+html body #arcadePlay[data-game="survival"] #svChest#svChest .sv-jackpot {
+  color: #FFE08A !important;
+  font-weight: 900 !important;
+  font-size: 20px !important;
+  text-shadow: 0 2px 0 #07040F, 0 0 14px rgba(255, 224, 138, .5) !important;
+}
+html body #arcadePlay[data-game="survival"] #svChest#svChest .sv-jackpot.hot {
+  color: #FFF0B8 !important;
+}
+html body #arcadePlay[data-game="survival"] #svChest#svChest .sv-evolved {
+  color: #FFE9B0 !important;
+  font-weight: 900 !important;
+  font-size: 22px !important;
+  text-shadow: 0 2px 0 #07040F, 0 0 16px rgba(255, 233, 176, .55) !important;
+}
+
+/* ⑥ 단일 보상 카드 — 둥근 직사각형(999px 타원형 폐지) · 딥퍼플 그라데이션 + 골드 테두리 · 크림/골드 글씨(≥ 7:1) */
+html body #arcadePlay[data-game="survival"] #svChest#svChest .sv-rw.pop {
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 3px !important;
+  min-width: 116px !important;
+  padding: 12px 16px 10px !important;
+  border-radius: 22px !important;
+  background: linear-gradient(180deg, #2C2258 0%, #1B1538 100%) !important;
+  background-image: linear-gradient(180deg, #2C2258 0%, #1B1538 100%) !important;
+  color: #FFF4D6 !important;
+  border: 1.5px solid #D8B15B !important;
+  box-shadow: 0 5px 0 #07040F, 0 0 22px rgba(216, 177, 91, .38), inset 0 1px 0 rgba(255, 255, 255, .10) !important;
+  text-align: center !important;
+  line-height: 1.15 !important;
+}
+html body #arcadePlay[data-game="survival"] #svChest#svChest .sv-rw.pop .sv-boost-ic {
+  width: 48px !important;
+  height: 48px !important;
+  margin: 0 auto !important;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .55)) !important;
+}
+html body #arcadePlay[data-game="survival"] #svChest#svChest .sv-rw.pop b {
+  color: #FFF4D6 !important;
+  font-size: 14px !important;
+  font-weight: 900 !important;
+  white-space: nowrap !important;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .55) !important;
+}
+html body #arcadePlay[data-game="survival"] #svChest#svChest .sv-rw.pop em {
+  font-style: normal !important;
+  font-size: 22px !important;
+  font-weight: 900 !important;
+  color: #FFE08A !important;
+  letter-spacing: -.01em !important;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .6) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+html body #arcadePlay[data-game="survival"] #svChest#svChest .sv-rw.pop small {
+  color: #D9CFF5 !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+  white-space: nowrap !important;
+}
+html body #arcadePlay[data-game="survival"] #svChest#svChest .sv-rw.pop .sv-rw-halo {
+  inset: -18px !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle, rgba(255, 212, 94, .46) 0%, rgba(255, 212, 94, 0) 70%) !important;
+}
+
+/* ⑦ 닫기/돌리기 버튼 — 앤티크 골드(고딕 팔레트 유지) */
+html body #arcadePlay[data-game="survival"] #svChest#svChest #svChestSpin.cp-btn.big {
+  background: linear-gradient(180deg, #F6E3A8 0%, #D8B15B 55%, #B08A3C 100%) !important;
+  background-image: linear-gradient(180deg, #F6E3A8 0%, #D8B15B 55%, #B08A3C 100%) !important;
+  color: #1B1330 !important;
+  border: 1.5px solid #FFE9B0 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 4px 0 #5A4318, 0 0 18px rgba(216, 177, 91, .45) !important;
+  font-weight: 900 !important;
+  text-shadow: none !important;
+}

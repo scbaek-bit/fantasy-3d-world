@@ -1,0 +1,27 @@
+/* ⚔️ v163 병렬 5 — 44261(#69099) 「팡팡 러시!」 보스 HP 숫자 ↔ 잡몹 이름표('빅 디노') 겹침 0px² 분리
+   · 보스전(#lwBossBar.on) 중에는 보스 HP 바가 우선순위를 갖는다 → 세계 라벨 레이어(.v96-hpbars.rush-hp)의 잡몹 HP 바·이름표를 숨김
+   · :has() 지원 브라우저는 CSS 만으로, 구형은 JS(petland-v163-chest-rush-themes.js)가 #arcadePlay.lw-boss-labels-off 클래스를 토글
+   · 보스 바 숫자(.lw-boss-hp)는 어떤 라벨보다 위(불투명 #0F172A 칩 유지) */
+
+/* ① 보스전 — 잡몹 이름표·HP 바(빅 디노 등) 숨김: 보스 HP 숫자와 겹침 0px² */
+html body:has(#arcadePlay #lwBossBar.on) .v96-hpbars.rush-hp .v96-hpbar,
+html body #arcadePlay.lw-boss-labels-off .v96-hpbars.rush-hp .v96-hpbar,
+html body #arcadePlay.lw-boss-labels-off .v96-hpbars.rush-hp .v96-hpbar .hb-name {
+  display: none !important;
+}
+/* 라벨 레이어 자체도 보스 바보다 아래(이미 z 87 이지만 명시) */
+html body:has(#arcadePlay #lwBossBar.on) .v96-hpbars.rush-hp,
+html body #arcadePlay.lw-boss-labels-off .v96-hpbars.rush-hp {
+  z-index: 86 !important;
+}
+/* ② 보스 HP 칩 — 보스 HP 숫자·경고 칩 세로 겹침 방지(내부 여백·줄바꿈 금지) */
+html body #arcadePlay #lwBossBar .lw-boss-hp {
+  position: relative !important;
+  z-index: 2 !important;
+  white-space: nowrap !important;
+  font-variant-numeric: tabular-nums !important;
+}
+html body #arcadePlay #lwBossBar .lw-boss-head {
+  position: relative !important;
+  z-index: 2 !important;
+}

@@ -126,6 +126,32 @@ const RUSH_SQUAD_SOFT_MIN_K = 0.25;
 const RUSH_FIRE_CD_FLOOR = 0.07;
 const RUSH_EXTRA_SOFT = 8;
 const RUSH_EXTRA_SOFT_K = 0.35;
+/* v163(44263): 과화력 억제 — ① 스테이지 1 분대 상한/게이트 소프트캡 강화(S.1 하드 상한 44명 — 16→44 소프트캡에 더해 ×배율 가산폭 제한 · S.2+ 는 140명 상한 유지)
+   ② 추가 인원 배율 2차 소프트캡(분대 44명 환산 extraEff 16.4 초과분은 35%만 반영) · 연사 실효 하한 0.08s
+   ③ 스테이지별 적 HP +40%/S · 보스 HP 스케일 상향 · ④ 과밀 탄환 시각 절제(생존 64발 초과 시 짝수 인덱스 시각 생략) */
+const RUSH_V163_STAGE1_SQUAD_CAP = 44;
+const RUSH_V163_STAGE_CAP_BASE = 44;
+const RUSH_V163_STAGE_CAP_STEP = 0;            /* S.1 만 44명 상한, S.2+ 는 v120 상한(140) — v127 런타임 계약 보존 */
+const RUSH_V163_EXTRA_KNEE = 16.4;
+const RUSH_V163_EXTRA_KNEE_K = 0.35;
+const RUSH_V163_FIRE_CD_FLOOR = 0.08;
+const RUSH_V163_STAGE_ENEMY_HP_K = 0.40;
+const RUSH_V163_BOSS_STAGE_SEC_K = 0.20;
+const RUSH_V163_BULLET_VIS_CAP = 64;
+function rushStageSquadCap(stage){ return (Math.floor(+stage || 1) || 1) <= 1 ? RUSH_V163_STAGE1_SQUAD_CAP : RUSH_SQUAD_CAP; }
+function rushStageEnemyHpK(stage){ return 1 + Math.max(0, (Math.floor(+stage || 1) || 1) - 1) * RUSH_V163_STAGE_ENEMY_HP_K; }
+function rushSoftExtraV163(extraEff){ const e = Math.max(0, +extraEff || 0); return e <= RUSH_V163_EXTRA_KNEE ? e : RUSH_V163_EXTRA_KNEE + (e - RUSH_V163_EXTRA_KNEE) * RUSH_V163_EXTRA_KNEE_K; }
+/* 스테이지 상한을 적용한 게이트 연산 — 순수 함수 rushGateApplySquad(테스트 계약)는 그대로 두고 런타임만 추가 소프트캡 */
+function rushGateApplySquadStaged(squadN, kind, val, gain, flipped, stage){
+  const r = rushGateApplySquad(squadN, kind, val, gain, flipped);
+  if (kind === 'mul' || kind === 'add' || kind === 'grow') {
+    const cap = rushStageSquadCap(stage);
+    if (r.after > cap) { r.raw = r.after; r.after = cap; r.capped = true; }
+  }
+  return r;
+}
+/* 과밀 탄환 시각 절제 — 생존 탄환이 64발을 넘으면 짝수 인덱스 탄은 판정만 하고 렌더를 생략(짝/홀 고정 → 깜빡임 0) */
+function rushBulletVisThin(R){ const bs = (R && R.bullets) || []; let n = 0; for (let i = 0; i < bs.length; i++) { const b = bs[i]; if (b && b.alive) n++; } return n > RUSH_V163_BULLET_VIS_CAP ? 2 : 1; }
 function rushSoftExtra(extra){ const e = Math.max(0, +extra || 0); return e <= RUSH_EXTRA_SOFT ? e : RUSH_EXTRA_SOFT + (e - RUSH_EXTRA_SOFT) * RUSH_EXTRA_SOFT_K; }
 function rushSquadGainK(before){
   const b = Math.max(0, +before || 0);
@@ -217,14 +243,14 @@ function rushVolleySpec(R, vis, noPulse){
   const streams = Math.max(1, Math.min(RUSH_MAX_STREAMS, n + stageBonus + (od ? 2 : 0)));
   const cols = Math.max(1, Math.min(RUSH_MAX_STREAMS, n + (streams > n ? 1 : 0)));
   const extra = Math.max(0, n - streams);
-  const extraEff = rushSoftExtra(extra); /* v160: 추가 인원 배율 소프트캡(13명 초과 8명까지 100% → 이후 35%) */
+  const extraEff = rushSoftExtraV163(rushSoftExtra(extra)); /* v160: 추가 인원 배율 소프트캡(8명까지 100% → 이후 35%) · v163: 분대 44명(16.4) 초과분 2차 소프트캡(35%) */
   const extraDmg = 1 + extraEff * 0.14, extraRate = 1 + extraEff * 0.05, extraSpd = 1 + extra * 0.02;
   const _lvN = Math.max(0, (((R && R.lv) || 1) - 1));
   const lvK = 1 + Math.min(9, _lvN) * 0.09 + Math.max(0, _lvN - 9) * 0.03, wK = 1 + ((R && R.wLv) || 0) * 0.24; /* v160: lv 10 초과 성장은 +3%/Lv 로 완화 */
   const v = vis || (R && R.weapon ? (RUSH_WEAPONS[R.weapon] || RUSH_BVIS._default) : RUSH_BVIS._default);
   const streamK = Math.max(1, Math.sqrt(streams / 2.7));
   const pulseK = noPulse ? 1 : rushRatePulseK(R);
-  const fireCd = Math.max(RUSH_FIRE_CD_FLOOR, (0.12 * streamK * pulseK) / ((v.cdMul || 0.60) * lvK * wK * extraRate * stageRate));
+  const fireCd = Math.max(RUSH_FIRE_CD_FLOOR, RUSH_V163_FIRE_CD_FLOOR, (0.12 * streamK * pulseK) / ((v.cdMul || 0.60) * lvK * wK * extraRate * stageRate)); /* v163: 연사 실효 하한 0.08s — 과밀 탄환 커튼 억제 */
   return { n: n, od: od, stage: stage, stageBonus: stageBonus, stageRate: stageRate, cols: cols, streams: streams, extra: extra, extraEff: extraEff, extraDmg: extraDmg, extraRate: extraRate, extraSpd: extraSpd, lvK: lvK, wK: wK, streamK: streamK, pulseK: pulseK, fireCd: fireCd, gapX: rushStreamGapX(cols) };
 }
 /* v127 PURE HELPERS (2) END */
@@ -505,7 +531,32 @@ const RUSH_BIOMES = [
     lane: [0x3a48a4, 0x2c3a90], deck: [0x9a8ae0, 0x7566c4], wall: [0xb2a2ea, 0x8474cc], cren: 0xe0d4ff, tower: 0x5c4aa8, roof: 0xe0308e,
     prop: 0x1f7e6a, prop2: 0x4aae9a, rock: 0x5f5890, crystal: 0xff5ac0, flame: 0xb066ff, glow: 0x8a3eff, cloud: 0.98, cloudCol: 0xffffff, edge: 0xfff2ff, tree: true }
 ];
-function rushBiomeFor(stage){ return RUSH_BIOMES[((Math.floor((Math.max(1, stage | 0) - 1) / 5) % RUSH_BIOMES.length) + RUSH_BIOMES.length) % RUSH_BIOMES.length]; } /* v84: 31+ 도 5판 단위 6바이옴 무한 순환 */
+function rushBiomeFor(stage){
+  stage = Math.max(1, Math.floor(+stage || 1) || 1);
+  /* v163(44263): 스테이지별 배경 테마 차별화 — S.1 초원 성채 → S.2 황혼 단풍 → S.3 설원 왕국 → S.4 야간 화산 요새
+     (기존엔 1~5 스테이지가 모두 같은 숲이라 '다음 단계도 처음 화면과 똑같다' 는 제보) · S.5+ 는 5판 단위 6바이옴 순환을 이어간다 */
+  if (stage <= RUSH_STAGE_THEMES.length) return RUSH_STAGE_THEMES[stage - 1];
+  return RUSH_BIOMES[((Math.floor((stage - 5) / 5) + 1) % RUSH_BIOMES.length + RUSH_BIOMES.length) % RUSH_BIOMES.length];
+}
+/* v163 스테이지 1~4 전용 테마 — 하늘·안개·조명·노면·성벽·탑·지붕·나무 색감이 단계마다 확 달라진다 */
+const RUSH_STAGE_THEMES = [
+  /* S.1 초원 성채 — 기존 속삭임 숲 팔레트 그대로(첫 화면 보존) */
+  { key: 'forest',  ko: '초원 성채',   bg: 0x4aa8ee, fog: 0xd6ecff, fogN: 54, far: 172, expo: 1.06, dirI: 1.38, dirCol: 0xfff0cc, hemi: 0.22, hemiSky: 0xfff4e2, hemiG: 0x86b86a,
+    lane: [0xa87f50, 0x946e44], deck: [0xf5ecd8, 0xe4d5b8], wall: [0xebd9b8, 0xd6c19c], cren: 0xeedfc6, tower: 0xd0bd98, roof: 0xc0562a,
+    prop: 0x1a6227, prop2: 0x2f8634, rock: 0x6a716c, crystal: 0x33c48a, flame: 0xff922e, glow: 0xff7e1e, cloud: 0.96, cloudCol: 0xffffff, edge: 0xfff4dd, tree: true },
+  /* S.2 황혼 단풍 — 주황·자주 노을 + 붉은 단풍 숲 + 따뜻한 역광 */
+  { key: 'autumn',  ko: '황혼 단풍',   bg: 0xc85a3c, fog: 0xffd0a0, fogN: 48, far: 168, expo: 1.05, dirI: 1.44, dirCol: 0xffb070, hemi: 0.26, hemiSky: 0xffd8b0, hemiG: 0x9a5a3a,
+    lane: [0xa85a3c, 0x8a4630], deck: [0xe8c090, 0xcfa474], wall: [0xd8a878, 0xb88355], cren: 0xe6bb8a, tower: 0xb0744c, roof: 0x8a2f2a,
+    prop: 0xc24a22, prop2: 0xe08a2a, rock: 0x8a6a5c, crystal: 0xffb04a, flame: 0xff9a3a, glow: 0xff7a2a, cloud: 0.92, cloudCol: 0xffd8c4, edge: 0xffe0b0, tree: true },
+  /* S.3 설원 왕국 — 서늘한 설색 하늘 + 서리 내린 성벽·노면 + 차가운 푸른 역광 */
+  { key: 'snowkingdom', ko: '설원 왕국', bg: 0x6fa8e8, fog: 0xeaf4ff, fogN: 46, far: 180, expo: 1.04, dirI: 1.45, dirCol: 0xeef6ff, hemi: 0.28, hemiSky: 0xe6f2ff, hemiG: 0xb8c8dc,
+    lane: [0x7a9cc4, 0x6488b4], deck: [0xdce8f5, 0xbfd3e8], wall: [0xc8daee, 0xa9c2dc], cren: 0xf0f8ff, tower: 0x8faed0, roof: 0x1e4f9a,
+    prop: 0x2e6f9c, prop2: 0x7fb8dd, rock: 0x7a90a8, crystal: 0x66e0ff, flame: 0x7fd4ff, glow: 0x4fc0ff, cloud: 0.96, cloudCol: 0xf4faff, edge: 0xffffff, tree: true },
+  /* S.4 야간 화산 요새 — 칠흑 남보라 밤 + 핏빛 용암 안개 + 붉은 방향광 */
+  { key: 'nightvolcano', ko: '야간 화산 요새', bg: 0x1a0a20, fog: 0x4a1418, fogN: 42, far: 170, expo: 1.0, dirI: 1.55, dirCol: 0xff8a4a, hemi: 0.2, hemiSky: 0x8a3a5a, hemiG: 0x3a1210,
+    lane: [0x5a1410, 0x3a0a0a], deck: [0x3a1c24, 0x281018], wall: [0x4a2024, 0x301016], cren: 0x7a2a22, tower: 0x26101c, roof: 0xff3a10,
+    prop: 0x3a1414, prop2: 0x8a2a12, rock: 0x2a1a20, crystal: 0xff5a1a, flame: 0xff5a14, glow: 0xff2e0a, cloud: 0.4, cloudCol: 0x6a2a30, edge: 0xff7a2a, tree: false }
+];
 /* v52(#micro-3): 팡팡 러시! 스테이지별 그라데이션 하늘 + 부드러운 구름 스프라이트 (평평한 반투명 타원 제거) */
 const _RUSH_SKY = {}; let _RUSH_CLOUD_TEX = null;
 function rushSkyTexture(bm){
@@ -988,8 +1039,10 @@ function rush144RenderProjectiles(R, t){
   const prev = R._v144Prev || (R._v144Prev = []);
   const cur = R._v144Cur || (R._v144Cur = []); cur.length = 0;
   const seen = R._v144Seen || (R._v144Seen = {}); seen._n = (seen._n || 0) + 1; const tag = seen._n;
+  const _visThin = R._bulVisThin || 1; /* v163(44263): 생존 64발 초과 → 짝수 탄 시각 생략(과밀 탄환 커튼 절제) */
   for (let i = 0; i < R.bullets.length; i++) {
     const b = R.bullets[i]; if (!b || !b.alive) continue;
+    if (_visThin === 2 && (i & 1)) continue;
     const v = rush144VisualOf(b); if (!v) continue;
     const batch = V.getWeaponBatch(v.key, 128, R.scene); if (!batch || !batch.push) continue;
     if (seen[v.key] !== tag) { seen[v.key] = tag; cur.push(v.key); if (batch.begin) batch.begin(t); }
@@ -1358,7 +1411,7 @@ function rushBreakPresswall(R, byGate){
   try { if (P.group) { R.scene && R.scene.remove(P.group); P.group.traverse(function(o){ if (o.geometry) try{o.geometry.dispose();}catch(e){} if (o.material) try{o.material.dispose();}catch(e){} }); } } catch (e) {}
   P.group = null; R.press = null;
   if (byGate) {
-    const gr = rushGateApplySquad(R.squadN, 'add', 2, 0, false); R.squadN = gr.after; R.bestSquad = Math.max(R.bestSquad || 0, R.squadN);
+    const gr = rushGateApplySquadStaged(R.squadN, 'add', 2, 0, false, R.stage); R.squadN = gr.after; R.bestSquad = Math.max(R.bestSquad || 0, R.squadN);
     R.score += 80; R.pressBreaks = (R.pressBreaks || 0) + 1; R.squadPulseT = RUSH_SQUAD_PULSE_DUR * 0.7; R.rushRateT = RUSH_RATE_PULSE_DUR * 0.6; if (R.fireCd > 0.02) R.fireCd = 0.02;
     arcadeFloat('압착 벽 격파! +2 분대', '#ffe066', true);
     try { rushPop('돌파! +2', '압착 벽 격파', 'crit', R.squadX, 2.0, 0.35); } catch (e) {}
@@ -1412,7 +1465,7 @@ function rushWaveTick(R, dt){
     row.live = live;
     if (live <= 0) {
       row.resolved = true; R.score += 40; R.waveCleared = (R.waveCleared || 0) + 1;
-      const gr = rushGateApplySquad(R.squadN, 'add', 2, 0, false); R.squadN = gr.after; R.bestSquad = Math.max(R.bestSquad || 0, R.squadN);
+      const gr = rushGateApplySquadStaged(R.squadN, 'add', 2, 0, false, R.stage); R.squadN = gr.after; R.bestSquad = Math.max(R.bestSquad || 0, R.squadN);
       arcadeFloat('웨이브 클리어! +2 분대', '#8cff9a', true);
       try { rushPop('웨이브 클리어!', '+2 분대', 'levelup', R.squadX, 2.05, 0.35); } catch (e) {}
       try { Sfx().gemChime && Sfx().gemChime(5); } catch (e) {}
@@ -2192,7 +2245,7 @@ function rushApplyBarrelReward(R, rw){
   if (!R || R.over) return;
   const before = R.squadN;
   if (rw.kind === 'squad') {
-    const _grB = rushGateApplySquad(R.squadN, 'add', rw.val || 1, 0, false); R.squadN = _grB.after; R.bestSquad = Math.max(R.bestSquad, R.squadN); R.lv = Math.min(30, (R.lv || 1) + 1);
+    const _grB = rushGateApplySquadStaged(R.squadN, 'add', rw.val || 1, 0, false, R.stage); R.squadN = _grB.after; R.bestSquad = Math.max(R.bestSquad, R.squadN); R.lv = Math.min(30, (R.lv || 1) + 1);
     const _visCapB = RUSH_SQUAD_VIS_CAP + 1; const b0 = Math.min(before, _visCapB); for (let qi = b0; qi < Math.min(R.squadN, _visCapB); qi++) { const q = R.squadPool[qi]; if (q) { q.popT = 1; q.popDelay = 0.02 + (qi - b0) * 0.04; } }
     R.squadPulseT = RUSH_SQUAD_PULSE_DUR * 0.7; rushHudSquadPop(false); R.rushRateT = Math.max(R.rushRateT || 0, RUSH_RATE_PULSE_DUR * 0.7); if (R.fireCd > 0.02) R.fireCd = 0.02; /* v120: 오크통 분대 보상도 같은 팽창 펄스·HUD 숫자 팝 · v127: 연사 펄스 */
     arcadeFloat('분대 +' + (rw.val || 1) + '!  ' + before + ' → ' + R.squadN, '#ffe066', true);
@@ -2800,7 +2853,11 @@ const RUSH_SCN_KINDS = {
   snow:    ['rock', 'trunk', 'leaf', 'crystal'],
   swamp:   ['rock', 'trunk', 'leaf2', 'dead'],
   volcano: ['rock', 'dead', 'crystal'],
-  sky:     ['rock', 'leaf2', 'crystal']
+  sky:     ['rock', 'leaf2', 'crystal'],
+  /* v163(44263): 스테이지 1~4 테마 — 단풍 숲 · 설원 소나무 · 야간 화산 고목/수정 */
+  autumn:  ['rock', 'trunk', 'leaf', 'leaf2'],
+  snowkingdom: ['rock', 'trunk', 'leaf', 'leaf2', 'crystal'],
+  nightvolcano: ['rock', 'dead', 'crystal']
 };
 function rushScnColor(kind, bm, v){
   if (kind === 'rock') return bm.rock != null ? bm.rock : 0x8a8f9a;
@@ -2902,9 +2959,9 @@ function rushApplyBiome(){
     if (R.roofMats) R.roofMats.forEach(m => m.color.setHex(bm.roof));
     /* v56(기준표 §14-4/§14-5): 저폴리 구름·덤불·나무·조명까지 바이옴 팔레트 로테이션 */
     /* v82: 구름 색을 하늘·안개와 섞어 원경일수록 하늘에 녹아들게 — 클러스터별 편차로 단조로움 제거 */
-    if (R.cloudMats) R.cloudMats.forEach((m, i) => { const _cc = new THREE.Color(bm.cloudCol != null ? bm.cloudCol : 0xffffff); if (bm.key === 'volcano') _cc.lerp(new THREE.Color(0x3a1a14), 0.32 + (i % 3) * 0.08); else if (bm.key === 'swamp') _cc.lerp(new THREE.Color(0x7e988a), 0.2 + (i % 3) * 0.07); else _cc.lerp(new THREE.Color(bm.fog), 0.06 + (i % 3) * 0.05 + (i >= 8 ? 0.1 : 0)); m.color.copy(_cc); m.emissive.setHex(bm.key === 'volcano' ? 0x3a140f : bm.key === 'swamp' ? 0x6a8a70 : bm.key === 'sky' ? 0xa98ae0 : 0xffffff); m.emissiveIntensity = bm.key === 'volcano' ? 0.3 : 0.04; m.opacity = clamp((bm.cloud != null ? bm.cloud : 0.95) + 0.04, 0.4, 1); });
+    if (R.cloudMats) R.cloudMats.forEach((m, i) => { const _cc = new THREE.Color(bm.cloudCol != null ? bm.cloudCol : 0xffffff); if (bm.key === 'volcano' || bm.key === 'nightvolcano') _cc.lerp(new THREE.Color(bm.key === 'nightvolcano' ? 0x140a1e : 0x3a1a14), 0.32 + (i % 3) * 0.08); else if (bm.key === 'swamp') _cc.lerp(new THREE.Color(0x7e988a), 0.2 + (i % 3) * 0.07); else if (bm.key === 'autumn') _cc.lerp(new THREE.Color(bm.fog), 0.16 + (i % 3) * 0.06); else _cc.lerp(new THREE.Color(bm.fog), 0.06 + (i % 3) * 0.05 + (i >= 8 ? 0.1 : 0)); m.color.copy(_cc); m.emissive.setHex((bm.key === 'volcano' || bm.key === 'nightvolcano') ? 0x3a140f : bm.key === 'swamp' ? 0x6a8a70 : bm.key === 'sky' ? 0xa98ae0 : bm.key === 'autumn' ? 0xff9a5a : bm.key === 'snowkingdom' ? 0xcfe4ff : 0xffffff); m.emissiveIntensity = (bm.key === 'volcano' || bm.key === 'nightvolcano') ? 0.3 : (bm.key === 'autumn' || bm.key === 'snowkingdom') ? 0.10 : 0.04; m.opacity = clamp((bm.cloud != null ? bm.cloud : 0.95) + 0.04, 0.4, 1); });
     if (R.cloudGroups) R.cloudGroups.forEach(cg => { cg.visible = true; });
-    if (R.softClouds) R.softClouds.forEach(sp => { try { sp.visible = true; sp.material.color.setHex(bm.cloudCol != null ? bm.cloudCol : 0xffffff); sp.material.opacity = bm.key === 'volcano' ? 0.22 : bm.key === 'swamp' ? 0.3 : bm.key === 'snow' ? 0.5 : 0.42; } catch (e) {} });
+    if (R.softClouds) R.softClouds.forEach(sp => { try { sp.visible = true; sp.material.color.setHex(bm.cloudCol != null ? bm.cloudCol : 0xffffff); sp.material.opacity = (bm.key === 'volcano' || bm.key === 'nightvolcano') ? 0.22 : bm.key === 'swamp' ? 0.3 : bm.key === 'snow' || bm.key === 'snowkingdom' ? 0.5 : bm.key === 'autumn' ? 0.36 : 0.42; } catch (e) {} });
     if (R.bushMats) R.bushMats.forEach((m, i) => m.color.setHex(i % 2 ? bm.prop : bm.prop2));
     if (R.treeObjs) R.treeObjs.forEach(o => { o.visible = bm.tree !== false; });
     if (R.archMesh) R.archMesh.material.color.setHex(bm.tower);
@@ -2919,6 +2976,7 @@ function rushApplyBiome(){
 }
 function updateRushInstances(dt){
   const R = AR.rush; const t = R.t; dt = dt || 0.016;
+  R._bulVisThin = rushBulletVisThin(R); /* v163(44263): 프레임당 탄 시각 절제 배율(1 또는 2) */
   /* v99(#55578): 머즐 플래시 감쇠 · 오크통 보상 아이콘 둥둥 */
   if (R.muzzlePool) for (let mi = 0; mi < R.muzzlePool.length; mi++) {
     const m = R.muzzlePool[mi]; if (!m.on) continue;
@@ -3009,6 +3067,7 @@ function updateRushInstances(dt){
     for (let k = 0; k < RUSH_BULLET_KINDS.length; k++) R._bCounts[RUSH_BULLET_KINDS[k]] = 0;
     for (let i = 0; i < R.bullets.length; i++) {
       const b = R.bullets[i]; if (!b || !b.alive) continue;
+      if (R._bulVisThin === 2 && (i & 1)) continue; /* v163: 과밀 시 짝수 탄 시각 생략 */
       if (R.v144Ready && rush144VisualOf(b)) continue; /* v144 — 실제 3D 무기 GLB/번개 스트립/볼륨 빔 배치가 렌더 */
       const kind = b.kind || 'orb'; const lay = R.bulletLayers[kind]; if (!lay) continue;
       const idx = R._bCounts[kind]++; if (idx >= R.bulletCap) continue;
@@ -3047,6 +3106,7 @@ function updateRushInstances(dt){
     let hi = 0;
     for (let i = 0; i < R.bullets.length; i++) {
       const b = R.bullets[i]; if (!b || !b.alive) continue; if (hi >= R.bulletCap) break;
+      if (R._bulVisThin === 2 && (i & 1)) continue; /* v163: 과밀 시 짝수 탄 헤일로 생략 */
       if (R.v144Ready && rush144VisualOf(b)) continue; /* v144 — 3D 무기·빔·번개는 자체 3D 표면과 꼬리를 가진다(평면 헤일로 미사용) */
       const kind = b.kind || 'orb'; const hs = RUSH_BULLET_HALO[kind] || 0.95; const hz = RUSH_BULLET_HALO_Z[kind] || 0;
       const _sc = hs * (b.sk || 1) * (0.94 + 0.08 * Math.sin(t * 26 + i * 1.7));
@@ -3208,7 +3268,7 @@ function rushSpawnEnemy(role, z, x, opt){
     if (Math.abs(e.x - R.boss.x) < 2.3) e.x = clamp(R.boss.x - _sd * rnd(2.45, 3.4), -4.35, 4.35);
   }
   e.shotCd = 99; e.role = role; e.burnT = 0; e.burnDmg = 0; e.burnTick = 0.5; e.waveId = 0; e.waveRow = -1;
-  const _ehpK = cfg.enemyHp || 1;
+  const _ehpK = (cfg.enemyHp || 1) * rushStageEnemyHpK(R.stage); /* v163(44263): 스테이지별 적 HP +40%/S — S.1 은 ×1(기존 v160 공식 그대로) */
   if (isB) {
     e.maxHp = Math.max(4, Math.round(_hpBase * 1.15 * _ehpK));
     e.spd = rnd(1.3, 1.7) + R.stage * 0.01; e.steal = 2.5; /* v117: 2.5×9% ≈ 22.5% */
@@ -3622,7 +3682,7 @@ function updateRush(dt, input){
           good = hk === 'add' || hk === 'mul' || (hk === 'grow' && hflip);
           if (good) R.gateGuardT = Math.max(R.gateGuardT || 0, 0.6); /* v104(#56453): 게이트 통과 직후 0.6초 무적 — 동시 피격 상쇄 방지 */
           /* v120(#59502): 분대 게이트 연산을 순수 함수로 통일 — ×2/×3은 실제 인원을 정확히 배율만큼 곱한다(캡 140 · capped 표시) */
-          const _gr = rushGateApplySquad(R.squadN, hk, hv, hg, hflip);
+          const _gr = rushGateApplySquadStaged(R.squadN, hk, hv, hg, hflip, R.stage);
           R.squadN = _gr.after; R.bestSquad = Math.max(R.bestSquad, R.squadN);
           if (good) R.lv = Math.min(30, (R.lv || 1) + 1); /* v84: 성장 레벨 업 */
           const sym = hk === 'add' ? '+' + hv + '!' : hk === 'mul' ? '×' + hv + '!' : hk === 'sub' ? '-' + hv + '!' : hk === 'div' ? '÷' + hv + '!' : (hflip ? '+' + (hg != null ? hg : hv + 1) : '-' + hv) + '!';
@@ -3991,7 +4051,7 @@ function updateRush(dt, input){
   if (cfg.boss && !R.bossSpawned && R.traveled >= cfg.length - 24) {
     R.bossSpawned = true; R.bossWarnT = 1.5;
     /* v51(기준표 §7-C): 보스 HP = 예상 분대 DPS × 12~18초 — 15초 전후 쫄깃한 보스전 */
-    const _dps = rushSquadDps(R); const _secs = clamp(13 + (R.stage % 4), 12, 18) * 0.88; const _bhp = Math.max(40, Math.round(_dps * _secs));
+    const _dps = rushSquadDps(R); const _secs = clamp(13 + (R.stage % 4), 12, 18) * 0.88 * (1 + Math.max(0, (R.stage | 0) - 1) * RUSH_V163_BOSS_STAGE_SEC_K); const _bhp = Math.max(40, Math.round(_dps * _secs)); /* v163(44263): 스테이지별 보스 HP +20%/S */
     R.bossDps = _dps; R.bossSecs = _secs; R.bossBiomeKey = R.biome ? R.biome.key : null;
     R.boss = { alive: true, hp: _bhp, maxHp: _bhp, x: 0, z: -27, spd: 0.95 + R.stage * 0.02, phase: 1, waveT: 4.5, flashT: 0, chargeT: 0, spawnTime: null, warning: false, lastQ: 4, patCd: 1.8, patIdx: 0, pat: null }; /* v108: 2패턴 교대 상태 */
     /* v100(#55693): 거대 보스 체구 균일 4.2× — x=y=z 1:1:1 비율 유지(찌그러짐 0) · 졸개 떼는 좌우로 퍼져 몰려온다 */
@@ -7385,6 +7445,14 @@ W.arcadeDebug = {
     softExtra: rushSoftExtra, squadGainK: rushSquadGainK, liveAtkBoost: rushLiveAtkBoost,
     dps: rushSquadDps, firepower: rushFirepowerH,
     enemyDps(){ const R = AR.rush; return R ? rushSquadDps(R) : null; }
+  },
+  /* v163(44263) — 스테이지 상한/소프트캡 · 스테이지 HP 스케일링 · 테마 차별화 · 탄 시각 절제 검증 훅 */
+  v163: {
+    stageCapBase: RUSH_V163_STAGE_CAP_BASE, stageCapStep: RUSH_V163_STAGE_CAP_STEP, extraKnee: RUSH_V163_EXTRA_KNEE, extraKneeK: RUSH_V163_EXTRA_KNEE_K,
+    fireCdFloorV163: RUSH_V163_FIRE_CD_FLOOR, stageEnemyHpK: RUSH_V163_STAGE_ENEMY_HP_K, bulletVisCap: RUSH_V163_BULLET_VIS_CAP,
+    stageSquadCap: rushStageSquadCap, stageEnemyHpKFn: rushStageEnemyHpK, softExtraV163: rushSoftExtraV163, gateApplyStaged: rushGateApplySquadStaged,
+    bulletVisThin: rushBulletVisThin, biomeFor: rushBiomeFor, stageThemes: RUSH_STAGE_THEMES,
+    biomeKeys(){ return RUSH_STAGE_THEMES.map(function(b){ return b.key; }); }
   },
   /* v148 — 몬스터 웨이브! 자석 반경 · 젬 병합 · 저사양 예산 검증 훅 */
   v148: {
