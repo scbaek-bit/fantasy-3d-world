@@ -186,7 +186,7 @@ console.log('\n[2] 44250·44252 팡팡 러시! — 첫 드럼통 거리 · 59%�
   /* 2-2) HUD 59% ↔ 처치 284 0px² — CSS 계약 + 기하 산술 (390px 실측 기반) */
   ok(/html body #arcadePlay#arcadePlay\.v59 #v59Hud#v59Hud\[data-game="rush"\] \.v59-center \{ left: calc\(50% - 16px\) !important; max-width: calc\(100vw - 180px\) !important; \}/.test(EVO), '러시 중앙 진행 숫자 left calc(50% - 16px) · max-width 100vw-180 (v135/v142 id 수 제압)');
   ok(/html body #arcadePlay#arcadePlay\.v59 #v59Hud#v59Hud\[data-game="rush"\] \.v59-center b \{ font-size: 28px !important; \}/.test(EVO), '러시 진행 숫자 32 → 28px');
-  ok(/\[data-game="rush"\] \.v59-chips \{ right: 8px !important; gap: 3px !important; \}/.test(EVO) && /\[data-game="rush"\] \.v59-chip \{ padding: 5px 8px !important; gap: 2px !important; \}/.test(EVO), '우측 칩 right 8 · gap 3 · padding 5/8 슬림');
+  ok(/\[data-game="rush"\] \.v59-chips \{ right: 8px !important; gap: 3px !important; \}/.test(EVO) && /\[data-game="rush"\] \.v59-chip \{ padding: 5px 10px !important; gap: 2px !important; \}/.test(EVO), '우측 칩 right 8 · gap 3 · padding 5/10 슬림(ui-box-gate 칩 최소 안여백 10 충족)');
   /* 실측(390): 32px "59%" 폭 69.6 · 좌우 10px 패딩 칩 2개 폭 145(처치284·분대×22) → 28px·8px 패딩·right 8 로 재계산 */
   const VW = 390; const bigW100 = 95 * (28 / 32); const centerMid = VW / 2 - 16; const bigRight = centerMid + bigW100 / 2;
   const chipsW = 145 - 2 * 4 - 1; /* 칩당 좌우 -2 · gap -1 */ const chipsLeft = VW - 8 - chipsW;

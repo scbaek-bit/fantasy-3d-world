@@ -418,6 +418,10 @@ html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud
     width: 38px !important; height: 38px !important; min-width: 38px !important; min-height: 38px !important; max-width: 38px !important; max-height: 38px !important;
     padding: 0 !important; border-radius: 50% !important;
   }
+  /* v162 통합: ▾ 폰트 문자 → 인라인 SVG 셰브론(20px)으로 바뀌며 38px 원에서 52.6% 로 작아짐 → 지름의 63.2%(24px, 60~66% 규격) */
+  html body #arcadePlay#arcadePlay.v59#arcadePlay.v59[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-slots .v59-more svg {
+    width: 24px !important; height: 24px !important;
+  }
   html body #arcadePlay#arcadePlay.v59#arcadePlay.v59[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-center {
     top: calc(var(--v59-top) + 46px) !important; gap: 1px !important;
     max-width: calc(100vw - 140px) !important;
