@@ -202,7 +202,7 @@ SAI.questRewardPopup = function(q, r, nextQ){
   try {
     let el = document.getElementById('questRewardPop');
     if (!el) { el = document.createElement('div'); el.id = 'questRewardPop'; el.className = 'quest-reward-pop'; el.setAttribute('aria-live', 'polite'); (document.getElementById('hud') || document.body).appendChild(el); }
-    const QV = '?v=160'; const chips = [];
+    const QV = '?v=161'; const chips = [];
     if (r.tickets) chips.push('<span class="qrp-chip t"><img src="assets/icons/chibi/128/arcade_ticket.png' + QV + '" alt="" draggable="false">티켓 +' + r.tickets + '</span>');
     if (r.coins) chips.push('<span class="qrp-chip c"><img src="assets/icons/chibi/128/coin.png' + QV + '" alt="" draggable="false">코인 +' + r.coins + '</span>');
     if (r.treats) chips.push('<span class="qrp-chip s"><img src="assets/icons/chibi/128/evo_candy.png' + QV + '" alt="" draggable="false">진화 사탕 +' + r.treats + '</span>');
@@ -285,7 +285,7 @@ SAI.renderQuest = function(flash){
     const short = q.chip || q.ko;
     const txt = S.questDone ? (short + ' 완료!') : (short + ' ' + Math.min(S.questStep || 0, q.goal) + '/' + q.goal);
     /* v131: 🎬 이모지 대신 치비 오락실 게임기 PNG */
-    if (chip._v131txt !== txt) { chip._v131txt = txt; chip.innerHTML = '<img class="v96-storyico" src="assets/icons/chibi/128/arcade_machine.png?v=160" alt="" draggable="false"><span>' + txt + '</span>'; }
+    if (chip._v131txt !== txt) { chip._v131txt = txt; chip.innerHTML = '<img class="v96-storyico" src="assets/icons/chibi/128/arcade_machine.png?v=161" alt="" draggable="false"><span>' + txt + '</span>'; }
     chip.classList.toggle('done', !!S.questDone);
     if (flash) { chip.classList.remove('flash'); void chip.offsetWidth; chip.classList.add('flash'); }
   } catch (e) {}
@@ -311,7 +311,7 @@ SAI.openDirector = function(){
 function buildStoryUi(){
   if ($('#v96StoryChip')) return;
   const hud = document.getElementById('hud') || document.body;
-  const chip = document.createElement('button'); chip.type = 'button'; chip.id = 'v96StoryChip'; chip.className = 'v96-storychip glass'; chip.innerHTML = '<img class="v96-storyico" src="assets/icons/chibi/128/arcade_machine.png?v=160" alt="" draggable="false"><span>스토리 미션</span>';
+  const chip = document.createElement('button'); chip.type = 'button'; chip.id = 'v96StoryChip'; chip.className = 'v96-storychip glass'; chip.innerHTML = '<img class="v96-storyico" src="assets/icons/chibi/128/arcade_machine.png?v=161" alt="" draggable="false"><span>스토리 미션</span>';
   const ql = $('#questLine'); if (ql && ql.parentNode) ql.parentNode.insertBefore(chip, ql.nextSibling); else hud.appendChild(chip);
   chip.addEventListener('click', () => SAI.openDirector());
   try { if (!D.game.storyAI.questId) SAI.pickQuest(); else SAI.renderQuest(); } catch (e) {}

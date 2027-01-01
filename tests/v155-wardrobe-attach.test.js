@@ -56,9 +56,9 @@ console.log('\n[0] 문법·파일·보존');
   ok('node --check — 신규 모듈·테스트 2파일 통과', syn, err);
   ok('신규 독립 모듈 2파일 존재 — js · tests', fs.existsSync(P(MOD_PATH)) && fs.existsSync(P(TEST_PATH)));
   ok('모듈 크기 — ' + MOD.split('\n').length + '줄', MOD.length > 9000, { chars: MOD.length });
-  ok('index.html 주입 — v155-wardrobe-attach.js?v=160 정확히 1줄 · wardrobe 바로 다음 줄',
-    (HTML.match(/petland-v155-wardrobe-attach\.js\?v=160/g) || []).length === 1 &&
-    HTML.indexOf('<script src="js/petland-v153-wardrobe.js?v=160"></script>\n<script src="js/petland-v155-wardrobe-attach.js?v=160"></script>') > 0 &&
+  ok('index.html 주입 — v155-wardrobe-attach.js?v=161 정확히 1줄 · wardrobe 바로 다음 줄',
+    (HTML.match(/petland-v155-wardrobe-attach\.js\?v=161/g) || []).length === 1 &&
+    HTML.indexOf('<script src="js/petland-v153-wardrobe.js?v=161"></script>\n<script src="js/petland-v155-wardrobe-attach.js?v=161"></script>') > 0 &&
     HTML.indexOf('petland-v153-wardrobe.js') < HTML.indexOf('petland-v155-wardrobe-attach.js') &&
     HTML.indexOf('petland-v155-wardrobe-attach.js') < HTML.indexOf('js/petland-arcade.js'));
   ok('SAVE_KEY 불변 — cube-pet-land-v24-save · cube-pet-land-v37-save', /D\.SAVE_KEY = 'cube-pet-land-v24-save';/.test(DATA) && /D\.SAVE_KEY = 'cube-pet-land-v37-save';/.test(read('js/petland-v96-core.js')));
@@ -93,7 +93,7 @@ console.log('\n[0] 문법·파일·보존');
       'tests/v144-cafe-3d.test.js', 'tests/v145-loading.test.js', 'tests/v146-og-icons.test.js', 'tests/v148-sv-horde-60fps.test.js',
       'tests/v161-layer-lock.test.js', 'tests/v161-flmini-landscape.test.js', 'tests/v161-field-vfx-clean.test.js',
       'js/audio.js', 'tests/v161-bgm-energy.test.js',
-      'js/petland-v152-myhome-visit.js', 'js/petland-v152-village-expand.js', 'js/petland-v161-house-interior.js', 'style-v152-myhome-visit.css', 'style-v161-house-interior.css',
+      'js/petland-v152-myhome-visit.js', 'js/petland-v152-village-expand.js', 'js/petland-v152-safezone-bgm.js', 'js/petland-v161-house-interior.js', 'style-v152-myhome-visit.css', 'style-v161-house-interior.css',
       'tests/v152-village-expand.test.js', 'tests/v161-village-interior.test.js',
       'js/petland-v143-skills.js', 'js/petland-v161-char-anims.js', 'js/petland-v161-skill-icons.js',
       'tests/v144-title-hud.test.js', 'tests/v152-dungeon-entrance.test.js', 'tests/v152-landscape.test.js', 'tests/v153-perf-fixes.test.js', 'tests/v152-village-safezone-bgm.test.js',
@@ -101,7 +101,7 @@ console.log('\n[0] 문법·파일·보존');
     const onlyBump = (f) => {
       const old = spawnSync('git', ['-C', ROOT, 'show', BASE_COMMIT + ':' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       if (old.status !== 0) return false;
-      return old.stdout.replace(/\?v=154/g, '?v=160') === read(f);
+      return old.stdout.replace(/\?v=154/g, '?v=161') === read(f);
     };
     const intruders = diffList.filter(f => !allowed.has(f) && !onlyBump(f));
     diffOk = diffList.length > 0 && intruders.length === 0;

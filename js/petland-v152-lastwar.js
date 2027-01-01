@@ -1229,7 +1229,7 @@ function injectCss() {
   try {
     if (doc.getElementById('lwStyle')) return true;
     if (doc.querySelector && doc.querySelector('link[href*="style-v152-lastwar.css"]')) return true;
-    var l = doc.createElement('link'); l.id = 'lwStyle'; l.rel = 'stylesheet'; l.href = 'style-v152-lastwar.css?v=160';
+    var l = doc.createElement('link'); l.id = 'lwStyle'; l.rel = 'stylesheet'; l.href = 'style-v152-lastwar.css?v=161';
     doc.head.appendChild(l); return true;
   } catch (e) { return false; }
 }

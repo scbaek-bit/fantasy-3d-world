@@ -42,7 +42,7 @@ section('[0] 문법 · 최소 변경 · CSS 기본 선언 불변');
   ok('placeUI() 가 doc.body || doc.documentElement 에 setProperty', /var de = doc\.body \|\| doc\.documentElement;/.test(place) && /de\.style\.setProperty\('--v152-fl-top'/.test(place) && /de\.style\.setProperty\('--v152-fl-pop-top'/.test(place));
   ok('documentElement 에 직접 setProperty 잔존 0', !/doc\.documentElement\.style\.setProperty\('--v152-fl-(top|pop-top)'/.test(MOD) && !/documentElement;\s*$[\s\S]{0,80}--v152-fl-top/.test(place));
   ok('CSS 기본 선언은 그대로 (html body … 216px) — body 인라인 스타일이 이긴다', /html body \{\s*\n\s*--v152-fl-top: calc\(env\(safe-area-inset-top, 0px\) \+ 216px\);/.test(CSS));
-  ok('변경 범위 최소 — placeUI 의 변수 설정 2줄 외 CSS_HREF/STYLE_ID/SAVE_KEY 무접촉', MOD.includes("var CSS_HREF = 'style-v152-fun-loop.css?v=159';") && !/D\.SAVE_KEY\s*=/.test(MOD));
+  ok('변경 범위 최소 — placeUI 의 변수 설정 2줄 외 CSS_HREF/STYLE_ID/SAVE_KEY 무접촉', MOD.includes("var CSS_HREF = 'style-v152-fun-loop.css?v=161';") && !/D\.SAVE_KEY\s*=/.test(MOD));
 }
 
 section('[1] jsdom 가로 844×390 — body 변수 76px · 칩 ↔ 조이스틱 0px²');

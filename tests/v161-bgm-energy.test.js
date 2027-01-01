@@ -179,12 +179,12 @@ section('[2] 재생 경로 — 마을→들판→레이드/명소교전→던전
 
   /* 2-b) 마을 밖 들판 → danger (village 버스 페이드아웃 0.7s · 새 곡 0.8s) */
   ac.currentTime = 4.0; ops = h.log.gainOps.length; oscs = h.log.oscStarts.length;
-  h.at(0, 30, 'field'); h.fieldMoodTick();
+  h.at(0, 60, 'field'); h.fieldMoodTick();
   bi = GA.bgmInfo();
   const nOps = h.log.gainOps.slice(ops);
   const inRamp = nOps.filter(g => g.op === 'exp' && g.v === 1).pop();
   const outRamp = nOps.filter(g => g.op === 'exp' && near(g.v, 0.0001, 1e-9) && g.t > 4.0 && g.t < 4.9);
-  ok('들판(0,30) → danger "위험한 몬스터 구역" 134BPM · battle · 16분 베이스', bi.mood === 'danger' && bi.name === '위험한 몬스터 구역' && GA.status().bgm.bpm === 134, { mood: bi.mood, bpm: GA.status().bgm.bpm });
+  ok('들판(0,60·확장 마을 49m 밖) → danger "위험한 몬스터 구역" 134BPM · battle · 16분 베이스', bi.mood === 'danger' && bi.name === '위험한 몬스터 구역' && GA.status().bgm.bpm === 134, { mood: bi.mood, bpm: GA.status().bgm.bpm });
   ok('village 버스 0.70s 페이드아웃 · danger 0.80s 페이드인 (구역 크로스페이드)', outRamp.some(g => near(g.t, 4.0 + 0.7, 1e-6)) && inRamp && near(inRamp.t, 4.0 + 0.8, 1e-6), { out: outRamp.map(g => +(g.t - 4.0).toFixed(2)), in: inRamp ? +(inRamp.t - 4.0).toFixed(2) : null });
   ok('danger 첫 마디 now+0.08 · 오실레이터 > 40개(킥·스네어·햇·16분 베이스)', (() => { const st = h.log.oscStarts.slice(oscs); return st.length > 40 && near(Math.min.apply(null, st), 4.08, 1e-6); })(), h.log.oscStarts.slice(oscs).length);
 
@@ -266,7 +266,7 @@ section('[2] 재생 경로 — 마을→들판→레이드/명소교전→던전
   {
     h.at(0, 5.6, 'plaza'); D.app.mode = 'field'; GA.setMood('day'); h.tick50();
     ok('필드 안 setMood(day) → village 우회', GA.bgmInfo().mood === 'village');
-    h.at(0, 30, 'field'); GA.setMood('plaza'); h.tick50();
+    h.at(0, 60, 'field'); GA.setMood('plaza'); h.tick50();
     ok('필드 밖 setMood(plaza) → danger 우회', GA.bgmInfo().mood === 'danger');
     D.app.mode = 'dungeon'; GA.setMood('dungeon'); h.tick50();
     ok('던전 setMood(dungeon) → 그대로 dungeon (래퍼 통과)', GA.bgmInfo().mood === 'dungeon');
