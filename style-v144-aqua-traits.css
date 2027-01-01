@@ -211,7 +211,8 @@ html body #aqRankMini .aqrm-row.me > em { color: #FFE9A6 !important; }
 #aqTraitsFx #aqRankChip {
   position: fixed; right: max(8px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 144px);
   z-index: 96; display: none; align-items: center; gap: 4px; box-sizing: border-box;
-  height: 30px; min-height: 30px; max-width: min(52vw, 176px); padding: 5px 10px !important; margin: 0 !important;
+  /* v162(#68762·44248): 같은 줄의 먹이 폭주 카운트다운과 0px² — 칩 최대 폭 162px 로 묶어 오른쪽 예약 178px 안에 들어온다 */
+  height: 30px; min-height: 30px; max-width: min(52vw, 162px); padding: 5px 10px !important; margin: 0 !important;
   border: 0 !important; border-radius: 999px !important; background: rgba(15, 23, 42, .74) !important;
   color: #F1F7FF !important; font-family: 'Jalnan', 'yg-jalnan', sans-serif !important; font-size: 11.5px !important; font-weight: 900 !important; line-height: 1.25 !important;
   white-space: nowrap; overflow: hidden; pointer-events: auto; cursor: pointer; text-align: left;
@@ -224,7 +225,25 @@ html body:has(#aquaCurtain:not(.off)) #aqTraitsFx #aqRankChip { display: none !i
 #aqTraitsFx #aqRankChip .aqrc-ic { flex: 0 0 16px; width: 16px; height: 16px; object-fit: contain; }
 #aqTraitsFx #aqRankChip .aqrc-nm { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
 #aqTraitsFx #aqRankChip > em { flex: 0 0 auto; font-style: normal; font-size: 11px; font-weight: 900; line-height: 1.25; color: #9FE6FF; }
-#aqTraitsFx #aqRankChip .aqrc-caret { flex: 0 0 auto; font-style: normal; font-size: 10px; line-height: 1.25; color: #BFE8FF; margin-left: 1px; }
+/* v162(#68762·#68772): 기능성 폰트 화살표 금지 — 인라인 벡터 <svg> 셰브론(접힌 순위 칩 = 아래로 펼침) */
+#aqTraitsFx #aqRankChip .aqrc-caret { flex: 0 0 auto; display: block; width: 11px; height: 11px; color: #BFE8FF; margin-left: 1px; }
+/* v162(#68762·44248): 접힌 1위 칩이 떠 있을 때는 오른쪽 예약 178px(칩 최대 162 + right 8 + 여백 8)을 비운다 —
+   먹이 폭주 카운트다운을 남은 왼쪽 영역의 중앙으로 보내 같은 줄에서 겹침 0px²
+   (360px: 가용 182px 중앙 91 → 타이머 ≈169px(gap 12) 6.5..175.5 · 칩 왼쪽 ≥190 / 390px: 가용 212px 중앙 106 → ≈14.5..197.5 · 칩 왼쪽 ≥220) */
+html body:has(#aqRankMini.collapsed) #aqTraitsFx .aqfc {
+  left: calc((100vw - 178px) / 2);
+  transform: translateX(-50%);
+  max-width: calc(100vw - 178px - 12px);
+  overflow: hidden; text-overflow: ellipsis;
+}
+@media (max-width: 374px) {
+  html body:has(#aqRankMini.collapsed) #aqTraitsFx .aqfc.on { font-size: 11px !important; padding: 4px 8px !important; }
+}
+@media (max-width: 339px) {
+  html body #aqTraitsFx #aqRankChip { max-width: min(46vw, 134px); }
+  html body:has(#aqRankMini.collapsed) #aqTraitsFx .aqfc { left: calc((100vw - 150px) / 2); max-width: calc(100vw - 150px - 8px); }
+  html body:has(#aqRankMini.collapsed) #aqTraitsFx .aqfc.on { font-size: 10px !important; padding: 3px 6px !important; }
+}
 
 /* ================================================================ [E-4] 하단 슬림 바 — 행운 100% · XP 배율
    v148(#44008): 부스트 원(좌하단 · 66px · bottom 18px) 바로 위 8px 간격으로 적층 — 우하단 알까기/방 버튼과 가로 영역이 겹치지 않는다.
