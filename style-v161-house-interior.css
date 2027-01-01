@@ -1,0 +1,272 @@
+/* 🏠 펫 월드 v161 병렬 3 — 마이홈 3D 실내 구경 오버레이 (독립 스타일시트 · 기존 CSS 무접촉)
+   ────────────────────────────────────────────────────────────────────────────────────────────
+   · js/petland-v161-house-interior.js 가 <link id="v161-house-interior-css"> 자동 주입 (?v=161 · index.html <link> 미추가)
+   · 구성
+       ① 오버레이 #v161HouseInterior.v9-modal — 기본 display none · .open 이면 전체 화면 · z-index 130 (마이홈 카드 110 위)
+          · 100% 불투명 딥틸 배경(#0B2B27) · backdrop-filter 0 · color-scheme light only
+       ② 스테이지 .v161hi-stage — 전체 화면 캔버스 + 웜크림 하늘 .v161hi-sky(폴백 바탕)
+       ③ 상단 바 .v161hi-top — 왼쪽 집 이름 배지(.v161hi-badge) · 오른쪽 `🚪 집 밖으로 나가기`(.v161hi-exit, 44px 터치 타깃)
+       ④ 안내 알약 .v161hi-hint — 상단 바 아래 중앙 (배지·나가기 버튼과 겹침 0)
+       ⑤ 둘러보기 버튼 .v161hi-ctrl — 오른쪽 아래 ⟲ / ⟳ 48×48 원형 2개 (하단 안전 여백)
+       ⑥ 3D 불가 폴백 .v161hi-fallback — .no-gl 일 때 중앙 안내 (나가기 버튼은 항상 동작)
+   · Clean UI 플랫 톤(v125 기준) — 웜크림 #FFF8EC · 딥틸 #0B5B53 · 글씨 #232B2E · 그림자 플랫 0 3px 0
+   · prefers-reduced-motion — 애니메이션 정지
+   ──────────────────────────────────────────────────────────────────────────────────────────── */
+
+html body #v161HouseInterior.v9-modal {
+  position: fixed !important;
+  inset: 0 !important;
+  top: 0 !important; right: 0 !important; bottom: 0 !important; left: 0 !important;
+  width: 100vw !important;
+  max-width: none !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: none;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  background-color: #0B2B27 !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color-scheme: light only !important;
+  font-family: 'Jalnan', 'yg-jalnan', 'Jua', sans-serif !important;
+  z-index: 130 !important;
+  overflow: hidden !important;
+  outline: 0 !important;
+}
+html body #v161HouseInterior.v9-modal.open {
+  display: block !important;
+}
+html body #v161HouseInterior.v9-modal * { box-sizing: border-box !important; }
+
+html body #v161HouseInterior .v161hi-stage {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  background-color: #EFE7D6 !important;
+  background-image: none !important;
+  touch-action: none;
+}
+html body #v161HouseInterior .v161hi-sky {
+  position: absolute !important;
+  inset: 0 !important;
+  background-color: #EFE7D6 !important;
+  background-image: none !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+}
+html body #v161HouseInterior .v161hi-canvas {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
+  z-index: 1 !important;
+  touch-action: none !important;
+  cursor: grab !important;
+  outline: 0 !important;
+  background-color: transparent !important;
+}
+html body #v161HouseInterior .v161hi-canvas:active { cursor: grabbing !important; }
+
+/* ---------------- 상단 바 ---------------- */
+html body #v161HouseInterior .v161hi-top {
+  position: absolute !important;
+  top: 0 !important; left: 0 !important; right: 0 !important;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 10px 0 10px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  z-index: 3 !important;
+  pointer-events: none !important;
+}
+html body #v161HouseInterior .v161hi-top > * { pointer-events: auto !important; }
+html body #v161HouseInterior .v161hi-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  height: 44px !important;
+  min-width: 0 !important;
+  max-width: calc(100vw - 196px) !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+  background-color: #FFF8EC !important;
+  background-image: none !important;
+  color: #0B5B53 !important;
+  box-shadow: 0 3px 0 #D9CBB2 !important;
+  overflow: hidden !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color-scheme: light only !important;
+}
+html body #v161HouseInterior .v161hi-badge-ico {
+  font-size: 18px !important;
+  line-height: 1 !important;
+  flex: 0 0 auto !important;
+}
+html body #v161HouseInterior .v161hi-badge b {
+  font-size: 14px !important;
+  font-weight: 900 !important;
+  line-height: 1.1 !important;
+  letter-spacing: -0.2px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  min-width: 0 !important;
+  flex: 0 1 auto !important;
+}
+html body #v161HouseInterior .v161hi-badge em {
+  font-style: normal !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  line-height: 1.1 !important;
+  color: #5C6B68 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  min-width: 0 !important;
+  flex: 0 1 auto !important;
+}
+html body #v161HouseInterior .v161hi-exit {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  flex: 0 0 auto !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px !important;
+  margin: 0 !important;
+  padding: 0 13px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+  background-color: #FFF8EC !important;
+  background-image: none !important;
+  color: #0B5B53 !important;
+  font-family: 'Jalnan', 'yg-jalnan', 'Jua', sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+  line-height: 1.1 !important;
+  letter-spacing: -0.2px !important;
+  white-space: nowrap !important;
+  box-shadow: 0 3px 0 #D9CBB2 !important;
+  cursor: pointer !important;
+  touch-action: manipulation !important;
+  -webkit-tap-highlight-color: transparent !important;
+  color-scheme: light only !important;
+  outline: 0 !important;
+}
+html body #v161HouseInterior .v161hi-exit:active { transform: translateY(1px) !important; }
+
+/* ---------------- 안내 · 둘러보기 버튼 ---------------- */
+html body #v161HouseInterior .v161hi-hint {
+  position: absolute !important;
+  left: 50% !important;
+  top: calc(env(safe-area-inset-top, 0px) + 64px) !important;
+  transform: translateX(-50%) !important;
+  max-width: calc(100vw - 20px) !important;
+  padding: 6px 12px !important;
+  border-radius: 999px !important;
+  background-color: #FFF8EC !important;
+  background-image: none !important;
+  color: #5C6B68 !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.2px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  box-shadow: 0 2px 0 #D9CBB2 !important;
+  z-index: 2 !important;
+  pointer-events: none !important;
+  color-scheme: light only !important;
+}
+html body #v161HouseInterior .v161hi-ctrl {
+  position: absolute !important;
+  right: 10px !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px) !important;
+  display: flex !important;
+  gap: 8px !important;
+  z-index: 3 !important;
+}
+html body #v161HouseInterior .v161hi-cbtn {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
+  min-height: 48px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background-color: #FFF8EC !important;
+  background-image: none !important;
+  color: #0B5B53 !important;
+  font-size: 24px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  box-shadow: 0 3px 0 #D9CBB2 !important;
+  cursor: pointer !important;
+  touch-action: manipulation !important;
+  -webkit-tap-highlight-color: transparent !important;
+  color-scheme: light only !important;
+  outline: 0 !important;
+}
+html body #v161HouseInterior .v161hi-cbtn:active { transform: translateY(1px) !important; }
+
+/* ---------------- 3D 불가 폴백 ---------------- */
+html body #v161HouseInterior .v161hi-fallback {
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  display: none !important;
+  max-width: 78vw !important;
+  padding: 16px 18px !important;
+  border-radius: 18px !important;
+  background-color: #FFF8EC !important;
+  background-image: none !important;
+  color: #232B2E !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  line-height: 1.45 !important;
+  text-align: center !important;
+  box-shadow: 0 3px 0 #D9CBB2 !important;
+  word-break: keep-all !important;
+  z-index: 2 !important;
+  color-scheme: light only !important;
+}
+html body #v161HouseInterior.v9-modal.no-gl .v161hi-fallback { display: block !important; }
+html body #v161HouseInterior.v9-modal.no-gl .v161hi-hint,
+html body #v161HouseInterior.v9-modal.no-gl .v161hi-ctrl { display: none !important; }
+
+/* ---------------- 가로모드 · 작은 화면 ---------------- */
+html body.is-landscape #v161HouseInterior .v161hi-top { padding-top: calc(env(safe-area-inset-top, 0px) + 6px) !important; }
+html body.is-landscape #v161HouseInterior .v161hi-hint { top: calc(env(safe-area-inset-top, 0px) + 56px) !important; }
+html body.is-landscape #v161HouseInterior .v161hi-ctrl { bottom: calc(env(safe-area-inset-bottom, 0px) + 8px) !important; }
+
+@media (max-width: 389px) {
+  html body #v161HouseInterior .v161hi-badge em { display: none !important; }
+  html body #v161HouseInterior .v161hi-badge { max-width: calc(100vw - 178px) !important; }
+  html body #v161HouseInterior .v161hi-exit { padding: 0 10px !important; font-size: 12.5px !important; }
+}
+
+/* ---------------- 모션 최소화 ---------------- */
+@media (prefers-reduced-motion: reduce) {
+  html body #v161HouseInterior .v161hi-exit,
+  html body #v161HouseInterior .v161hi-cbtn { animation: none !important; transition: none !important; }
+}

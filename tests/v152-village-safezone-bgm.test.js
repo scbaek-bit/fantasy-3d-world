@@ -69,27 +69,42 @@ function loadModule(D) {
 const pure = loadModule({ W: {} });
 const SZ = pure.VillageSafeZone;
 {
-  ok('window.VillageSafeZone — isSafe · clampOut · radius · zoneName · update · moodAt 공개',
-    SZ && typeof SZ.isSafe === 'function' && typeof SZ.clampOut === 'function' && typeof SZ.zoneName === 'function' && typeof SZ.update === 'function' && typeof SZ.radius === 'number' && SZ.radius === 20);
-  ok('isSafe(0,0) === true (광장 중심)', SZ.isSafe(0, 0) === true);
-  ok('필드 외곽 (0,40) · (-60,-60) · (80,10) · (60,60) === false', !SZ.isSafe(0, 40) && !SZ.isSafe(-60, -60) && !SZ.isSafe(80, 10) && !SZ.isSafe(60, 60));
+  ok('window.VillageSafeZone — isSafe · clampOut · radius · zoneName · update · moodAt 공개 (v161 초대형 반경 49)',
+    SZ && typeof SZ.isSafe === 'function' && typeof SZ.clampOut === 'function' && typeof SZ.zoneName === 'function' && typeof SZ.update === 'function' && typeof SZ.radius === 'number' && SZ.radius === 49 && SZ.radius === SZ.circles[0].r);
+  ok('isSafe(0,0) === true (광장 중심) · isInSafeZone 별칭', SZ.isSafe(0, 0) === true && SZ.isInSafeZone(0, 0) === true);
+  ok('확장 마을 안 (0,40) · (41,10.5) · (-5.6,41) · (-30,24) === true · 필드 외곽 (0,60) · (-60,-60) · (80,10) · (60,60) === false',
+    SZ.isSafe(0, 40) && SZ.isSafe(41, 10.5) && SZ.isSafe(-5.6, 41) && SZ.isSafe(-30, 24) && !SZ.isSafe(0, 60) && !SZ.isSafe(-60, -60) && !SZ.isSafe(80, 10) && !SZ.isSafe(60, 60));
   const IN = [['오락실 문', -1.1, -9.7], ['오락실 중심', 0, -10.9], ['카페 문', -13.1, -5.3], ['카페 중심', -16, -6.5], ['카페 뒤편', -21.4, -6.5], ['분수', 0, -2.5], ['우물', -15.8, 10.6], ['결투장 중심', 22.5, 7.8], ['결투장 기둥', 28.9, 7.8], ['결투장 문', 14.2, 4.6], ['달빛 연못', -30, 24], ['연못 부두', -28.8, 23], ['연못 등불', -24.6, 21.6], ['연못 오솔길', -14, 16], ['오솔길 중간', -19, 18.6]];
   const miss = IN.filter((q) => !SZ.isSafe(q[1], q[2])).map((q) => q[0]);
   ok('마을 시설 15곳 전부 안전 구역 안 — ' + IN.map((q) => q[0]).join(' · '), miss.length === 0, miss);
-  ok('zoneName(0,0) = 마을 안전 구역 · zoneName(0,40) = 몬스터 구역', SZ.zoneName(0, 0) === '마을 안전 구역' && SZ.zoneName(0, 40) === '몬스터 구역');
-  ok('zoneKey(0,0)=village · zoneKey(0,40)=field', SZ.zoneKey(0, 0) === 'village' && SZ.zoneKey(0, 40) === 'field');
-  const CAMPS = [[0, -30], [34, 6], [-34, -4], [4, 34], [-24, -27], [27, -24], [-88, -70], [-93, -38], [-56, -90], [72, -52], [88, -30], [0, -68], [-18, -86], [18, -86], [46, -79.5]];
-  let badCamp = [], tested = 0;
-  for (const [cx, cz] of CAMPS) for (let k = 0; k < 36; k++) {
-    const a = k / 36 * Math.PI * 2;
-    for (const rr of [0, 1.6, 3.0]) { const x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr; tested++; if (SZ.isSafe(x, z)) badCamp.push([cx, cz, +x.toFixed(1), +z.toFixed(1)]); }
+  /* v161: 마이홈 8채 — 집 중심·문·출입구·마당 끝(3.15m)까지 전부 안전 구역 안 */
+  const HOUSES = [[41, 10.5, '해님 언덕'], [15, 26, '꽃바람 언덕'], [12.2, 39.4, '노을 언덕'], [-5.6, 41, '달빛 언덕'], [-23, 13, '솔바람 언덕'], [-38.7, 11.7, '별빛 언덕'], [-18, -33, '이끼 언덕'], [26, -5, '구름 언덕']];
+  const houseBad = [];
+  for (const [hx, hz, ko] of HOUSES) {
+    const rr = Math.hypot(hx, hz), ux = hx / rr, uz = hz / rr;
+    const pts = [[hx, hz], [hx - 1.45 * ux, hz - 1.45 * uz], [hx - 3.05 * ux, hz - 3.05 * uz], [hx + 3.15 * ux, hz + 3.15 * uz], [hx - 3.15 * ux, hz - 3.15 * uz]];
+    if (!pts.every((q) => SZ.isSafe(q[0], q[1]))) houseBad.push(ko);
   }
-  ok('몬스터 캠프 15곳 × 스폰 링(0·1.6·3.0m) ' + tested + '점 전부 안전 구역 밖', badCamp.length === 0, badCamp.slice(0, 4));
-  const RAIDS = [[0, -25, '북쪽'], [26, -13, '북동쪽'], [-24, 8, '서쪽'], [4, 24, '남쪽'], [18, -19, '북동쪽'], [-19, -17, '북서쪽']];
+  ok('v161 마이홈 8채 — 집 중심·문·출입구·마당 끝 40점 전부 안전 구역 안', houseBad.length === 0, houseBad);
+  ok('zoneName(0,0) = 마을 안전 구역 · zoneName(0,60) = 몬스터 구역', SZ.zoneName(0, 0) === '마을 안전 구역' && SZ.zoneName(0, 60) === '몬스터 구역');
+  ok('zoneKey(0,0)=village · zoneKey(0,60)=field', SZ.zoneKey(0, 0) === 'village' && SZ.zoneKey(0, 60) === 'field');
+  /* v161: 1차 링 캠프 6곳은 확장 울타리 바깥 전용 좌표(SZ.campDefs)로 이전, 2차 링 9곳은 기존 그대로 */
+  const CAMPS = SZ.campDefs.map((c) => [c.x, c.z]).concat([[-88, -70], [-93, -38], [-56, -90], [72, -52], [88, -30], [0, -68], [-18, -86], [18, -86], [46, -79.5]]);
+  ok('v161 캠프 정의 — 1차 6곳 이전 좌표 공개(반경 57~65m) · 15곳 전부 안전 구역 밖', SZ.campDefs.length === 6 && SZ.campDefs.every((c) => Math.hypot(c.x, c.z) >= 57) && CAMPS.length === 15);
+  let badCamp = [], tested = 0, minCampSd = 99;
+  for (const [cx, cz] of CAMPS) {
+    const sd = SZ.signedDist(cx, cz); if (sd < minCampSd) minCampSd = sd;
+    for (let k = 0; k < 36; k++) {
+      const a = k / 36 * Math.PI * 2;
+      for (const rr of [0, 1.6, 3.0]) { const x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr; tested++; if (SZ.isSafe(x, z)) badCamp.push([cx, cz, +x.toFixed(1), +z.toFixed(1)]); }
+    }
+  }
+  ok('몬스터 캠프 15곳 × 스폰 링(0·1.6·3.0m) ' + tested + '점 전부 안전 구역 밖 · 캠프 중심 최소 여유 ' + minCampSd.toFixed(1) + 'm ≥ 8m', badCamp.length === 0 && minCampSd >= 8, badCamp.slice(0, 4));
+  const RAIDS = SZ.raidSpots;
   const raidIn = RAIDS.filter((r) => SZ.isSafe(r[0], r[1])).map((r) => r[2]);
-  ok('돌발 레이드 6지점 전부 경계 밖 (최소 여유 ' + Math.min.apply(null, RAIDS.map((r) => SZ.signedDist(r[0], r[1]))).toFixed(2) + 'm)', raidIn.length === 0, raidIn);
-  ok('원 5개 합집합 — hub(r20) · cafe(-16,-6.5,r10) · arena(22.5,7.8,r8.5) · trail(-14,16,r8.5) · pond(-30,24,r11)',
-    SZ.circles.length === 5 && SZ.circles[0].x === 0 && SZ.circles[0].r === 20 && SZ.circles.some((c) => c.id === 'cafe' && c.x === -16 && c.z === -6.5 && c.r === 10) &&
+  ok('v161 돌발 레이드 6지점(이전 좌표) 전부 경계 밖 (최소 여유 ' + Math.min.apply(null, RAIDS.map((r) => SZ.signedDist(r[0], r[1]))).toFixed(2) + 'm ≥ 5m)', RAIDS.length === 6 && raidIn.length === 0 && Math.min.apply(null, RAIDS.map((r) => SZ.signedDist(r[0], r[1]))) >= 5, raidIn);
+  ok('원 5개 합집합 — hub(r49) · cafe(-16,-6.5,r10) · arena(22.5,7.8,r8.5) · trail(-14,16,r8.5) · pond(-30,24,r11)',
+    SZ.circles.length === 5 && SZ.circles[0].x === 0 && SZ.circles[0].r === 49 && SZ.circles.some((c) => c.id === 'cafe' && c.x === -16 && c.z === -6.5 && c.r === 10) &&
     SZ.circles.some((c) => c.id === 'arena' && c.x === 22.5 && c.z === 7.8 && c.r === 8.5) && SZ.circles.some((c) => c.id === 'pond' && c.x === -30 && c.z === 24 && c.r === 11) && SZ.circles.some((c) => c.id === 'trail'));
 }
 
@@ -97,7 +112,7 @@ const SZ = pure.VillageSafeZone;
 section('[C] clampOut — 안쪽 전수 바깥으로 수렴 · 바깥은 무변경');
 {
   let n = 0, fail = 0, maxMove = 0, worst = null;
-  for (let x = -45; x <= 40; x += 0.7) for (let z = -20; z <= 40; z += 0.7) {
+  for (let x = -52; x <= 52; x += 0.9) for (let z = -52; z <= 52; z += 0.9) {
     if (!SZ.isSafe(x, z)) continue;
     n++;
     const o = SZ.clampOut(x, z);
@@ -106,15 +121,22 @@ section('[C] clampOut — 안쪽 전수 바깥으로 수렴 · 바깥은 무변�
     if (mv > maxMove) { maxMove = mv; worst = [+x.toFixed(1), +z.toFixed(1), +mv.toFixed(2)]; }
   }
   ok('안쪽 표본 ' + n + '점 전수 — pushed=true · 결과는 경계 바깥(signedDist ≥ 0.45m)', n > 4000 && fail === 0, { n, fail });
-  ok('가장 깊은 곳(광장 중심)도 밀어내기 성공 — 최대 이동 ' + maxMove.toFixed(1) + 'm ≤ 28m (겹친 카페 원 밖까지)', maxMove <= 28 && worst !== null, worst);
+  ok('가장 깊은 곳(광장 중심)도 밀어내기 성공 — 최대 이동 ' + maxMove.toFixed(1) + 'm ≤ 52m (반지름 49.45m + 연못 돌출부)', maxMove <= 52 && worst !== null, worst);
   const o0 = SZ.clampOut(0, 0);
-  ok('clampOut(0,0) → 경계 바깥(반지름 20.45m)', o0.pushed && !SZ.isSafe(o0.x, o0.z) && near(Math.hypot(o0.x, o0.z), 20.45, 1e-6), { x: +o0.x.toFixed(2), z: +o0.z.toFixed(2), r: +Math.hypot(o0.x, o0.z).toFixed(2) });
-  const out = SZ.clampOut(0, 40);
-  ok('바깥 점 (0,40) → pushed=false · 좌표 무변경', out.pushed === false && out.x === 0 && out.z === 40);
-  const edge = SZ.clampOut(0, 20.05);
-  ok('경계 코앞 (0,20.05) → (0,20.45) 로 0.40m 만 밀림', edge.pushed && near(edge.x, 0, 1e-6) && near(edge.z, 20.45, 1e-6), { z: +edge.z.toFixed(3) });
+  ok('clampOut(0,0) → 경계 바깥(반지름 49.45m)', o0.pushed && !SZ.isSafe(o0.x, o0.z) && near(Math.hypot(o0.x, o0.z), 49.45, 1e-6), { x: +o0.x.toFixed(2), z: +o0.z.toFixed(2), r: +Math.hypot(o0.x, o0.z).toFixed(2) });
+  const out = SZ.clampOut(0, 60);
+  ok('바깥 점 (0,60) → pushed=false · 좌표 무변경', out.pushed === false && out.x === 0 && out.z === 60);
+  const edge = SZ.clampOut(0, 49.05);
+  ok('경계 코앞 (0,49.05) → (0,49.45) 로 0.40m 만 밀림', edge.pushed && near(edge.x, 0, 1e-6) && near(edge.z, 49.45, 1e-6), { z: +edge.z.toFixed(3) });
   const inCafe = SZ.clampOut(-16, -6.5);
-  ok('카페 중심(-16,-6.5) → 카페 원 바깥(반지름 10.45) · 연못/광장 밖', inCafe.pushed && !SZ.isSafe(inCafe.x, inCafe.z) && near(Math.hypot(inCafe.x + 16, inCafe.z + 6.5), 10.45, 1e-6));
+  ok('광장 안쪽(-16,-6.5) → 초대형 마을 경계 바깥(반지름 49.45m) · 안전 구역 밖', inCafe.pushed && !SZ.isSafe(inCafe.x, inCafe.z) && near(Math.hypot(inCafe.x, inCafe.z), 49.45, 1e-3), { r: +Math.hypot(inCafe.x, inCafe.z).toFixed(2) });
+  /* 연못 돌출부(반지름 49~49.4m 남서)도 16회 반복 안에 확실히 밖으로 */
+  let pondFail = 0, pondN = 0;
+  for (let x = -42; x <= -34; x += 0.4) for (let z = 27; z <= 34; z += 0.4) {
+    const o = SZ.clampOut(x, z);
+    if (o.pushed) { pondN++; if (SZ.isSafe(o.x, o.z) || SZ.signedDist(o.x, o.z) < SZ.margin - 1e-3) pondFail++; }
+  }
+  ok('연못 돌출부 표본 ' + pondN + '점 — clampOut 수렴 실패 0', pondN > 50 && pondFail === 0, { pondN, pondFail });
 }
 
 /* ================================================================ D) 히스테리시스 · 무드 */
@@ -122,20 +144,19 @@ section('[D] 히스테리시스(±2m 버퍼 · 경계 떨림 0) · 마을/필드
 {
   SZ.reset(0, 5.6);
   ok('reset(0,5.6) → inVillage=true', SZ.state.inVillage === true);
-  // 경계 (0,20) 부근: 안쪽 [-2,0) 은 안전 구역 안, 바깥 (0,+] 은 밖
   let ch = 0;
-  let r = SZ.update(0, 17.8); if (r.changed) ch++;   /* s=-2.2 안쪽 깊이 — 유지 */
-  ok('안쪽 -2.2m 유지 → changed=false', !r.changed && SZ.state.inVillage === true);
-  for (let i = 0; i < 60; i++) { r = SZ.update(0, i % 2 ? 17.8 : 19.9); if (r.changed) ch++; }   /* -2.2m ↔ -0.1m */
-  ok('안쪽 경계 근처 -2.2m ↔ -0.1m 왕복 60회 → 변화 0 (마을 유지)', ch === 0 && SZ.state.inVillage === true, { ch });
-  r = SZ.update(0, 20.4);                              /* s=+0.4 → 밖으로 나감: 즉시 field */
+  let r = SZ.update(0, 45.8); if (r.changed) ch++;   /* s=-3.2 안쪽 깊이 — 유지 (v161 경계 z=49) */
+  ok('안쪽 -3.2m 유지 → changed=false', !r.changed && SZ.state.inVillage === true);
+  for (let i = 0; i < 60; i++) { r = SZ.update(0, i % 2 ? 45.8 : 48.9); if (r.changed) ch++; }   /* -3.2m ↔ -0.1m */
+  ok('안쪽 경계 근처 -3.2m ↔ -0.1m 왕복 60회 → 변화 0 (마을 유지)', ch === 0 && SZ.state.inVillage === true, { ch });
+  r = SZ.update(0, 49.4);                              /* s=+0.4 → 밖으로 나감: 즉시 field */
   ok('밖으로 +0.4m → 즉시 field (안전 여부와 BGM 일치)', r.changed && SZ.state.inVillage === false);
   ch = 0;
-  for (let i = 0; i < 60; i++) { r = SZ.update(0, i % 2 ? 20.1 : 21.9); if (r.changed) ch++; }   /* +0.1 ↔ +1.9 */
+  for (let i = 0; i < 60; i++) { r = SZ.update(0, i % 2 ? 49.1 : 50.9); if (r.changed) ch++; }   /* +0.1 ↔ +1.9 */
   ok('바깥 경계 근처 +0.1m ↔ +1.9m 왕복 60회 → 변화 0 (필드 유지)', ch === 0 && SZ.state.inVillage === false, { ch });
-  r = SZ.update(0, 19.0);                              /* s=-1.0 → 아직 field (2m 안쪽까지 들어와야 마을) */
+  r = SZ.update(0, 48.0);                              /* s=-1.0 → 아직 field (2m 안쪽까지 들어와야 마을) */
   ok('-1.0m (2m 안쪽 아님) → changed=false · field 유지', !r.changed && SZ.state.inVillage === false);
-  r = SZ.update(0, 17.9);                              /* s=-2.1 → 마을 */
+  r = SZ.update(0, 46.9);                              /* s=-2.1 → 마을 */
   ok('-2.1m (2m 안쪽) → village 전환', r.changed && SZ.state.inVillage === true);
   ok('상태 변경 누적 = 2회 (field 1 · village 1)', SZ.state.changes === 2, SZ.state.changes);
 
@@ -147,8 +168,17 @@ section('[D] 히스테리시스(±2m 버퍼 · 경계 떨림 0) · 마을/필드
   ok('마을 안 낮 → village', W2.fieldMood() === 'village', W2.fieldMood());
   D2.game.time = 0.7;
   ok('마을 안 밤(0.7) → night', W2.fieldMood() === 'night');
-  D2.game.time = 0.3; W2.field.player.x = 0; W2.field.player.z = 40; D2._zone = 'field';
+  D2.game.time = 0.3; W2.field.player.x = 0; W2.field.player.z = 60; D2._zone = 'field';
   ok('마을 밖 필드 낮 → danger', W2.fieldMood() === 'danger');
+  /* v161: 확장 안전 구역 안에서는 지역 칩이 들판이 아니라 '마을 · N일차' */
+  W2.field.player.x = -5.6; W2.field.player.z = 41; D2._zone = 'field';
+  {
+    const zi = D2.UI.arcade.zoneInfo();
+    ok('v161 지역 칩 — 달빛 언덕 집 앞(-5.6,41) 안전 구역 안 → "마을 · 1일차" (들판 아님)', zi && zi.id === 'village' && zi.zone === '마을' && zi.text === '마을 · 1일차', zi);
+    W2.field.player.x = 0; W2.field.player.z = 60;
+    const zf = D2.UI.arcade.zoneInfo();
+    ok('v161 지역 칩 — 울타리 밖(0,60) 필드는 기존 그대로 field', zf && zf.id === 'field');
+  }
   D2.game.time = 0.7;
   ok('마을 밖 밤 → danger (밤에도 몬스터 구역은 긴장 유지)', W2.fieldMood() === 'danger');
   D2.game.time = 0.3; D2._zone = 'lake'; W2.field.player.x = -66; W2.field.player.z = 56;
@@ -271,28 +301,28 @@ function makeFieldHarness() {
   ok('훅 설치 — W.updateField._v152 · W.initWildV93._v152 · W.fieldMood 덮어쓰기', W.updateField._v152 === true && W.initWildV93._v152 === true && SZ2.installed === true && W.fieldMood() === 'village');
   ok('WILD 내부 updateField 가 먼저 실행되고 그 다음 안전 구역 강제 (스텁 _inner 호출 확인)', (() => { H.step(); return H.innerCalls === 1 && SZ2.stats.steps === 1; })(), { inner: H.innerCalls, steps: SZ2.stats.steps });
 
-  /* E-1) 안전 구역 안에 들어온 몬스터 → 경계 밖 클램프 + 어그로 해제 + 공격 예고 취소 (플레이어는 경계 +2m 바깥) */
-  SZ2.reset(0, 22);
-  W.field.player.x = 0; W.field.player.z = 22;
-  const M1 = H.mob({ x: 0, z: 19, hx: 0, hz: 19, spd: 2.4, dmg: 7, state: 'chase', phase: 'windup', phaseT: 0.3 });
+  /* E-1) 안전 구역 안에 들어온 몬스터 → 경계 밖 클램프 + 어그로 해제 + 공격 예고 취소 (플레이어는 경계 +1m 바깥) */
+  SZ2.reset(0, 50);
+  W.field.player.x = 0; W.field.player.z = 50;
+  const M1 = H.mob({ x: 0, z: 46, hx: 0, hz: 46, spd: 2.4, dmg: 7, state: 'chase', phase: 'windup', phaseT: 0.3 });
   M1.tele.visible = true;
   const aggro0 = SZ2.stats.aggroResets, phase0 = SZ2.stats.phaseCancels, clamp0 = SZ2.stats.clamps;
   H.step(0.016);
-  ok('안에 있던 몬스터(M1 z=19) → 경계 밖으로 클램프 (isSafe false · z≈20.45)', !SZ2.isSafe(M1.x, M1.z) && SZ2.stats.clamps === clamp0 + 1 && near(M1.z, 20.45, 0.01), { x: +M1.x.toFixed(2), z: +M1.z.toFixed(2), sd: +SZ2.signedDist(M1.x, M1.z).toFixed(2) });
+  ok('안에 있던 몬스터(M1 z=46) → 경계 밖으로 클램프 (isSafe false · z≈49.45)', !SZ2.isSafe(M1.x, M1.z) && SZ2.stats.clamps === clamp0 + 1 && near(M1.z, 49.45, 0.01), { x: +M1.x.toFixed(2), z: +M1.z.toFixed(2), sd: +SZ2.signedDist(M1.x, M1.z).toFixed(2) });
   ok('클램프된 몬스터 — state idle · phase "" · 공격 예고 링 숨김 · 어그로 해제/예고 취소 카운트 +1', M1.state === 'idle' && M1.phase === '' && M1.tele.visible === false && SZ2.stats.aggroResets === aggro0 + 1 && SZ2.stats.phaseCancels === phase0 + 1, { state: M1.state, phase: M1.phase, tele: M1.tele.visible, aggro: SZ2.stats.aggroResets - aggro0, cancels: SZ2.stats.phaseCancels - phase0 });
   ok('클램프 위치가 그룹 좌표에도 반영', near(M1.group.position.x, M1.x, 1e-9) && near(M1.group.position.z, M1.z, 1e-9));
-  ok('스폰 지점이 안에 있었으면 클램프 위치로 밖으로 옮김 (M1 home 19 → 20.45)', near(M1.hx, M1.x, 1e-9) && near(M1.hz, M1.z, 1e-9), { hx: +M1.hx.toFixed(2), hz: +M1.hz.toFixed(2) });
+  ok('스폰 지점이 안에 있었으면 클램프 위치로 밖으로 옮김 (M1 home 46 → 49.45)', near(M1.hx, M1.x, 1e-9) && near(M1.hz, M1.z, 1e-9), { hx: +M1.hx.toFixed(2), hz: +M1.hz.toFixed(2) });
   ok('안전 구역 안 플레이어가 아니므로 M1 이 플레이어를 휘두르기 전 피해 0', W.field.player.hp === 100);
 
   /* E-2) 안전 구역 안 플레이어 — 밖의 몬스터 선공 0 */
   SZ2.reset(0, 5.6);
   W.wildV93.pool.length = 0; W.wildV93.arrows.length = 0;
   W.field.player.x = 0; W.field.player.z = 5.6; W.field.player.hp = 100;
-  const M2 = H.mob({ x: 0, z: 22, hx: 0, hz: 30, state: 'chase', phase: 'windup', phaseT: 0.05 });
+  const M2 = H.mob({ x: 0, z: 49.6, hx: 0, hz: 57, state: 'chase', phase: 'windup', phaseT: 0.05 });
   const hp0 = W.field.player.hp, dmg0 = H.damageEvents, arrow0 = H.arrowSpawns;
   for (let i = 0; i < 240; i++) H.step(0.016);
   ok('안전 구역 안 플레이어 240프레임 — 피해 0 · 화살 0 · 몬스터 안전 구역 침입 0', W.field.player.hp === hp0 && H.damageEvents === dmg0 && H.arrowSpawns === arrow0 && !SZ2.isSafe(M2.x, M2.z), { hp: W.field.player.hp, x: +M2.x.toFixed(1), z: +M2.z.toFixed(1) });
-  ok('M2 는 idle 로 어그로 해제 후 스폰 지점(0,30) 쪽으로 복귀', M2.state === 'idle' && Math.hypot(M2.x - M2.hx, M2.z - M2.hz) < 8.2 && SZ2.stats.leashes > 0, { dHome: +Math.hypot(M2.x - M2.hx, M2.z - M2.hz).toFixed(2), leashes: SZ2.stats.leashes });
+  ok('M2 는 idle 로 어그로 해제 후 스폰 지점(0,57) 쪽으로 복귀', M2.state === 'idle' && Math.hypot(M2.x - M2.hx, M2.z - M2.hz) < 8.2 && SZ2.stats.leashes > 0, { dHome: +Math.hypot(M2.x - M2.hx, M2.z - M2.hz).toFixed(2), leashes: SZ2.stats.leashes });
   ok('WILD.safeR 는 프레임 후 원래 20 으로 복구', WILD.safeR === 20);
 
   /* E-3) 안전 구역 안으로 날아오는 궁수 화살 — 안전 구역 목표면 제거 */
@@ -300,41 +330,43 @@ function makeFieldHarness() {
   H.step(0.016);
   const A0 = W.wildV93.arrows[W.wildV93.arrows.length - 1];
   ok('안전 구역 목표 화살(tx=0,tz=8) → 즉시 제거 · 메시 숨김 · arrowsCulled ≥ 1', A0.alive === false && A0.mesh.visible === false && SZ2.stats.arrowsCulled >= 1);
-  W.wildV93.arrows.push({ alive: true, sx: 0, sz: 40, tx: 0, tz: 30, t: 0, u: 0, dur: 0.3, dmg: 5, mesh: { visible: true } });
+  W.wildV93.arrows.push({ alive: true, sx: 0, sz: 60, tx: 0, tz: 60, t: 0, u: 0, dur: 0.3, dmg: 5, mesh: { visible: true } });
   H.step(0.016);
   const A1 = W.wildV93.arrows[W.wildV93.arrows.length - 1];
-  ok('바깥 목표 화살(tx=0,tz=30)은 유지', A1.alive === true);
+  ok('바깥 목표 화살(tx=0,tz=60)은 유지', A1.alive === true);
 
   /* E-4) 플레이어가 밖에 있을 때는 정상 교전 · 안으로 도망치면 몬스터가 경계에서 멈춘다 */
-  SZ2.reset(0, -40);
+  SZ2.reset(0, -64);
   W.wildV93.pool.length = 0; W.wildV93.arrows.length = 0;
-  W.field.player.x = 0; W.field.player.z = -36; W.field.player.hp = 100;
-  const M3 = H.mob({ x: 0, z: -31, hx: 0, hz: -30, spd: 2.4, dmg: 7 });
+  W.field.player.x = 60; W.field.player.z = -20; W.field.player.hp = 100;
+  const M3 = H.mob({ x: 58, z: -19, hx: 56, hz: -18, spd: 2.4, dmg: 7 });
   for (let i = 0; i < 200; i++) H.step(0.016);
   ok('필드 밖 교전 — 몬스터가 추격해 플레이어 피격 발생 (normal combat)', H.damageEvents > dmg0 && W.field.player.hp < 100 && M3.state === 'chase', { hp: W.field.player.hp, state: M3.state });
   /* 플레이어가 마을 안으로 도망 */
-  W.field.player.x = 0; W.field.player.z = -16; W.field.player.hp = 100;
+  W.field.player.x = 0; W.field.player.z = 40; W.field.player.hp = 100;
   const dmgBefore = H.damageEvents;
   M3.state = 'chase'; M3.phase = 'windup'; M3.phaseT = 0.2;
   let entered = 0, minSd = 99;
   for (let i = 0; i < 600; i++) { H.step(0.016); if (SZ2.isSafe(M3.x, M3.z)) entered++; const sd = SZ2.signedDist(M3.x, M3.z); if (sd < minSd) minSd = sd; }
   ok('플레이어가 마을로 도망 → 600프레임(9.6초) 동안 몬스터 안전 구역 진입 0 · 피해 0', entered === 0 && H.damageEvents === dmgBefore && W.field.player.hp === 100, { entered, minSd: +minSd.toFixed(2) });
-  ok('몬스터는 경계 밖에서 멈추고 스폰(0,-30)으로 복귀 — 26m 밖으로 안 쫓아감', !SZ2.isSafe(M3.x, M3.z) && Math.hypot(M3.x - 0, M3.z + 30) <= 26 && M3.state === 'idle', { x: +M3.x.toFixed(1), z: +M3.z.toFixed(1), dHome: +Math.hypot(M3.x, M3.z + 30).toFixed(1) });
+  ok('몬스터는 경계 밖에서 멈추고 스폰(56,-18)으로 복귀 — 26m 밖으로 안 쫓아감', !SZ2.isSafe(M3.x, M3.z) && Math.hypot(M3.x - 56, M3.z + 18) <= 26 && M3.state === 'idle', { x: +M3.x.toFixed(1), z: +M3.z.toFixed(1), dHome: +Math.hypot(M3.x - 56, M3.z + 18).toFixed(1) });
 
-  /* E-5) 돌발 레이드 슬라임 — 안전 구역 안 플레이어에게 못 때린다 */
+  /* E-5) 돌발 레이드 슬라임 — 안전 구역 안 플레이어에게 못 때린다 + 안쪽 스폰은 울타리 바깥 전용 지점으로 */
   SZ2.reset(0, -19.6);
   W.wildV93.pool.length = 0;
-  W.field.player.x = 0; W.field.player.z = -19.6; W.field.player.hp = 100;   /* 경계 -0.4m 안쪽 */
+  W.field.player.x = 0; W.field.player.z = -19.6; W.field.player.hp = 100;   /* 확장 마을 안 깊숙이 */
   const R = W.wildV93.raid; R.active = true; R.spot = [0, -25]; R.group = { position: { x: 0, z: -25 } }; R.parts = { tele: { visible: false } };
+  R.beam = { position: { x: 0, y: 17, z: -25 } }; R.beam2 = { position: { x: 0, y: 17, z: -25 } }; R.ring = { position: { x: 0, y: 0.07, z: -25 } };
   R.ent = { x: 0, z: -21.5, hx: 0, hz: -25, hp: 300, maxHp: 300, active: true, awake: true, phase: '', phaseT: 0, spd: 2.3, dmg: 14, swingHit: false };
   const dmgRaid = H.damageEvents;
   for (let i = 0; i < 180; i++) H.step(0.016);
   ok('레이드 슬라임 — 안전 구역 안 플레이어 180프레임 피해 0 · 비활성(awake false) · 경계 밖', H.damageEvents === dmgRaid && W.field.player.hp === 100 && R.ent.awake === false && !SZ2.isSafe(R.ent.x, R.ent.z) && SZ2.stats.raidDisengage > 0, { hp: W.field.player.hp, awake: R.ent.awake, x: +R.ent.x.toFixed(1), z: +R.ent.z.toFixed(1) });
-  /* 레이드 엔티티가 안전 구역 안에 있으면 밖으로 클램프 */
+  ok('v161 안쪽 스폰 레이드 → 울타리 바깥 전용 지점으로 이전 · 빛기둥·링·스팟 좌표 동기화', SZ2.raidSpots.some((s) => Math.abs(s[0] - R.ent.x) < 1e-6 && Math.abs(s[1] - R.ent.z) < 1e-6) && R.beam.position.x === R.ent.x && R.beam.position.z === R.ent.z && R.ring.position.x === R.ent.x && R.group.position.x === R.ent.x && !SZ2.isSafe(R.spot[0], R.spot[1]) && SZ2.stats.raidRelocated > 0, { ent: [R.ent.x, R.ent.z], spot: R.spot });
+  /* 레이드 엔티티가 안전 구역 안에 있으면 밖으로 이동 */
   R.ent.x = 0; R.ent.z = -12; R.ent.awake = true;
   H.step(0.016);
-  ok('안에 있던 레이드 슬라임 → 경계 밖 클램프', !SZ2.isSafe(R.ent.x, R.ent.z), { z: +R.ent.z.toFixed(2) });
-  R.active = false; R.ent = null;
+  ok('안에 있던 레이드 슬라임 → 경계 밖으로 이동', !SZ2.isSafe(R.ent.x, R.ent.z), { z: +R.ent.z.toFixed(2) });
+  R.active = false; R.ent = null; R.beam = null; R.beam2 = null; R.ring = null;
 
   /* E-6) 안내 토스트 1회 + 쿨다운 · 구역 전환 시에만 setMood (재시작 0) */
   SZ2.reset(0, 5.6);
@@ -343,21 +375,21 @@ function makeFieldHarness() {
   W.field.player.x = 0; W.field.player.z = 5.6;
   for (let i = 0; i < 30; i++) H.step(0.016);
   ok('마을 안 정지 30프레임 — setMood 0 · 토스트 0 (재시작 0)', H.moods.length === 0 && H.toasts.length === 0 && SZ2.stats.restarts === 0);
-  W.field.player.x = 0; W.field.player.z = 30;     /* 밖으로 */
+  W.field.player.x = 0; W.field.player.z = 60;     /* 밖으로 (경계 49 밖) */
   for (let i = 0; i < 60; i++) H.step(0.016);
   ok('밖으로 나감 → setMood("danger") 1회 · 안내 토스트 1회 (warn)', H.moods.length === 1 && H.moods[0] === 'danger' && H.toasts.length === 1 && H.toasts[0].c === 'warn' && H.toasts[0].t.indexOf('안전 구역 밖') >= 0, { moods: H.moods, toasts: H.toasts });
   for (let i = 0; i < 120; i++) H.step(0.016);
   ok('같은 구역 120프레임 유지 — 추가 setMood 0 · 추가 토스트 0 · restarts 0', H.moods.length === 1 && H.toasts.length === 1 && SZ2.stats.restarts === 0, { restarts: SZ2.stats.restarts });
-  /* 경계 떨림: 경계 바로 밖/안 왕복 */
-  for (let i = 0; i < 40; i++) { W.field.player.z = i % 2 ? 20.2 : 21.5; H.step(0.016); }
+  /* 경계 떨림: 경계 바로 밖/안 왕복 (+0.2 ↔ +1.5) */
+  for (let i = 0; i < 40; i++) { W.field.player.z = i % 2 ? 49.2 : 50.5; H.step(0.016); }
   ok('경계 밖 왕복(+0.2 ↔ +1.5) 40프레임 — setMood 추가 0 (히스테리시스)', H.moods.length === 1);
-  W.field.player.x = 0; W.field.player.z = 10;     /* 안으로 -10m */
+  W.field.player.x = 0; W.field.player.z = 10;     /* 안으로 -39m */
   for (let i = 0; i < 3; i++) H.step(0.016);
-  ok('마을 안 복귀(-10m) → setMood("village") 1회 · 쿨다운(90초) 안이라 토스트 0', H.moods.length === 2 && H.moods[1] === 'village' && H.toasts.length === 1, { moods: H.moods, toasts: H.toasts.length });
-  for (let i = 0; i < 40; i++) { W.field.player.z = i % 2 ? 17.9 : 19.8; H.step(0.016); }   /* -2.1 ↔ -0.2 */
+  ok('마을 안 복귀(-39m) → setMood("village") 1회 · 쿨다운(90초) 안이라 토스트 0', H.moods.length === 2 && H.moods[1] === 'village' && H.toasts.length === 1, { moods: H.moods, toasts: H.toasts.length });
+  for (let i = 0; i < 40; i++) { W.field.player.z = i % 2 ? 46.9 : 48.8; H.step(0.016); }   /* -2.1 ↔ -0.2 */
   ok('마을 안 경계 근처(-2.1 ↔ -0.2) 40프레임 — setMood 추가 0', H.moods.length === 2);
   /* 90초 쿨다운 뒤 다시 밖으로 → 두번째 토스트 */
-  W.field.player.z = 30; for (let i = 0; i < 3; i++) H.step(0.016);
+  W.field.player.z = 60; for (let i = 0; i < 3; i++) H.step(0.016);
   for (let i = 0; i < Math.ceil(91 / 0.05); i++) H.step(0.05);
   const toastsBefore = H.toasts.length;
   W.field.player.z = 10; for (let i = 0; i < 3; i++) H.step(0.016);
@@ -370,7 +402,7 @@ function makeFieldHarness() {
   let mN = H.moods.length;
   H.sandbox.GameAudio.setMood('day');
   ok('필드 안 setMood("day") → 우회해서 village (기존 호출 1줄도 구역 무드)', H.moods.length === mN + 1 && H.moods[H.moods.length - 1] === 'village', H.moods.slice(-2));
-  W.field.player.x = 0; W.field.player.z = 40; mN = H.moods.length;
+  W.field.player.x = 0; W.field.player.z = 60; mN = H.moods.length;
   H.sandbox.GameAudio.setMood('plaza');
   ok('필드 밖 setMood("plaza") → 우회해서 danger', H.moods.length === mN + 1 && H.moods[H.moods.length - 1] === 'danger', H.moods.slice(-2));
   ok('구역 무드가 아닌 요청(cafe·dungeon 등)은 그대로 통과', (() => { mN = H.moods.length; H.sandbox.GameAudio.setMood('cafe'); H.sandbox.GameAudio.setMood('dungeon'); return H.moods[H.moods.length - 2] === 'cafe' && H.moods[H.moods.length - 1] === 'dungeon'; })());

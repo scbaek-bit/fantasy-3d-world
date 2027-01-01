@@ -1,6 +1,10 @@
 /* 🏡 큐브 펫 랜드 v152 병렬 5 — 살아있는 마을 4구역 & 마이홈 8채 (독립 모듈 · 기존 파일 무접촉)
    ────────────────────────────────────────────────────────────────────────────────────────────
    제보 #66823: "지도에 조금만 나가도 그냥 평야야 아무것도 없어 마을도 너무 작고 그러면 다른 사람들 집은?? 놀러가는거는???"
+   v161(#44184): "집 안구경도 할수있어야지 그리고 마을안에 있어야지 ㅠㅠ 마을 왜 안키워!! 많이 크게"
+     → 밴드 18~46m → 18~49m 대확장 · 외곽 나무 울타리 47.2m 원형(대문 6곳 + 큰 앵커 자연 개구부·경계 기둥) ·
+       광장 테두리(22m) → 마이홈 8채 출입구·대문 6곳 연결 보도블록 · 외곽 꽃밭 14곳 · 아치 가로등 8곳 —
+       모든 마이홈 8채(중심 26~42.4m · 마당 끝 45.4m)가 확장 안전 마을(r 49m) 안에 들어온다. houses[].inSafeZone === true.
 
    ■ 빈 평야 ZERO — 반경 18~46m 마을 외곽을 4개 테마 구역으로 채운다 (전부 신규 3D 로우폴리 메쉬 · InstancedMesh)
      ① 달빛 호수 피크닉 & 낚시 부두 (pond 주변): 나무 부두 확장 · 등불 기둥 · 피크닉 매트 · 벤치 · 캠프파이어 · 바위 · 갈대
@@ -44,11 +48,17 @@ var SEED = 152052;
 var TAU = Math.PI * 2;
 var D2R = Math.PI / 180;
 var BAND_MIN = 18;
-var BAND_MAX = 46;
+var BAND_MAX = 49;            /* v161: 46 → 49 — 초대형 마을 외곽 울타리 47.2m · 꽃밭 45.1m · 보도블록 45.8m 까지 수용 */
 var PLOT_CENTER_MAX = 42.4;   /* 집 터 중심 상한 — 마당 반경 3.1m 를 더해도 46m 안 */
 var PLOT_CLEAR = 3.15;        /* 집 터 회피 반경 — 마당(3.1m)·울타리(3.0m)까지 장애물과 겹침 0 */
 var ROAD_CLEAR = 1.45;        /* 흙길 반폭(1.05~1.3) + 여유 */
 var CORRIDOR_HALF = 11.5;     /* petland-world.js 해골 성채 시야 회랑 (북쪽 |x|<11.5, z -92..-13) */
+/* v161(#44184): 초대형 안전 마을 — VillageSafeZone(반경 49m + 연못 원)과 같은 값의 사본(독립 모듈 단독 실행용) */
+var SAFE_VILLAGE_R = 49;
+var SAFE_POND = { x: -30, z: 24, r: 11 };
+var OUTER_FENCE_R = 47.2;     /* v161: 외곽 나무 울타리 반지름 — 마이홈 8채 마당(최대 45.4m) 바깥, 안전 구역(49m) 안 */
+var OUTER_GATE_DEG = [270, 14, 82, 187, 208, 300];   /* 대문 6곳 (북·동·남·서·북서·북동) — 반경 47.2m 가장자리에서 앵커·야생 스폿과 겹침 0인 각도 */
+var OUTER_GATE_HALF = 2.9;    /* 대문 틈 반각(도) — 약 4.8m 폭 */
 
 /* ================================================================ 0) 기존 월드 앵커 15곳 (petland-world.js 실측) */
 var ANCHORS = [
@@ -206,6 +216,13 @@ function computePlotFrame(p) {
   var g = rotXZ(0, 3.05, p.yaw);
   p.gate = { x: +(p.x + g[0]).toFixed(3), z: +(p.z + g[1]).toFixed(3) };
   p.yawDeg = +(p.yaw * 180 / Math.PI).toFixed(1);
+  /* v161: 초대형 안전 마을 판정 — 집 중심·문·출입구 모두 안전 구역 안 */
+  p.inSafeZone = isInSafeZoneCoord(p.x, p.z) && isInSafeZoneCoord(p.door.x, p.door.z) && isInSafeZoneCoord(p.gate.x, p.gate.z);
+}
+function isInSafeZoneCoord(x, z) {
+  x = _num(x, 0); z = _num(z, 0);
+  if (Math.hypot(x, z) <= SAFE_VILLAGE_R) return true;
+  return Math.hypot(x - SAFE_POND.x, z - SAFE_POND.z) <= SAFE_POND.r;
 }
 function resetPlots() {
   plots.length = 0;
@@ -217,7 +234,7 @@ function resetPlots() {
       door: { x: 0, z: 0 }, gate: { x: 0, z: 0 },
       wall: def.wall, roof: def.roof, doorColor: def.doorColor, accent: def.accent, yard: def.yard,
       resident: null, nameplate: { text: '', sub: '', occupied: false, pet: null, elem: null, kind: 'empty' },
-      emblemColor: 0xB9AE97, nudged: false, clearance: 0,
+      emblemColor: 0xB9AE97, nudged: false, clearance: 0, inSafeZone: false,
       _px: def.x, _pz: def.z, _board: null, _boardPos: null, _emblemIdx: null,
       _canvas: null, _ctx: null, _tex: null, _faceMat: null
     };
@@ -918,6 +935,171 @@ function genBorder(low) {
   }, 1);
 }
 
+/* ================================================================ 6b) v161 초대형 마을 외곽 — 울타리 47.2m · 대문 6 · 보도블록 · 꽃밭 · 가로등 */
+function angDistDeg(a, b) { var d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; }
+function nearOuterGate(deg) { for (var i = 0; i < OUTER_GATE_DEG.length; i++) if (angDistDeg(deg, OUTER_GATE_DEG[i]) < OUTER_GATE_HALF) return i; return -1; }
+function outerBlocked(x, z, rad) {
+  var i, a;
+  for (i = 0; i < ANCHORS.length; i++) { a = ANCHORS[i]; if (String(a.id).indexOf('camp-') === 0) continue; if (Math.hypot(x - a.x, z - a.z) < a.r + rad + 0.4) return true; }
+  for (i = 0; i < EXTRA_ANCHORS.length; i++) { a = EXTRA_ANCHORS[i]; if (Math.hypot(x - a.x, z - a.z) < a.r + rad + 0.4) return true; }
+  for (i = 0; i < plots.length; i++) { a = plots[i]; if (Math.hypot(x - a.x, z - a.z) < 3.25 + rad + 0.2) return true; }
+  for (i = 0; i < WILD_SPOTS.length; i++) { if (Math.hypot(x - WILD_SPOTS[i][0], z - WILD_SPOTS[i][1]) < 2.8 + rad + 0.05) return true; }
+  /* v161: 달빛 연못 + 부두 산책로(반지름 11m)는 남서쪽 호숫가 개구부 — 울타리·꽃밭이 물가를 가로지르지 않는다 */
+  if (Math.hypot(x - SAFE_POND.x, z - SAFE_POND.z) < SAFE_POND.r + rad + 0.6) return true;
+  return false;
+}
+function addOuterGatePillar(deg, zone, tall, colorCap) {
+  var a = deg * D2R, px = Math.cos(a) * OUTER_FENCE_R, pz = Math.sin(a) * OUTER_FENCE_R;
+  if (outerBlocked(px, pz, 0.4)) return false;
+  var h = tall || 2.5, col = colorCap == null ? 0xFFD45E : colorCap;
+  add('cyl', zone, 'vGatePillar', px, h * 0.5, pz, { sx: 0.34, sy: h, sz: 0.34, color: 0x8C5F34 });
+  add('ico', zone, 'vGateTop', px, h + 0.16, pz, { sx: 0.24, sy: 0.26, sz: 0.24, color: col });
+  add('lamp', zone, 'vGateLamp', px, h + 0.42, pz, { sx: 0.17, sy: 0.22, sz: 0.17, color: 0xFFF0C4 });
+  reserve(px, pz, 0.4, zone, 'vGatePillar');
+  return true;
+}
+function genVillageOuter(low) {
+  var zone = 'border';
+  var cap = function (n) { return low ? Math.max(1, Math.ceil(n / 2)) : n; };
+  var i, a, px, pz, ad;
+  /* ① 외곽 나무 울타리 — 반경 47.2m 원형. 대문 6곳과 큰 앵커(유적·던전·제재소) 자리는 자연 개구부로 비운다 */
+  var stepDeg = low ? 5.4 : 2.7;
+  var N = Math.round(360 / stepDeg);
+  var step = 360 / N;
+  var valid = [], degs = [];
+  for (i = 0; i < N; i++) {
+    ad = i * step; a = ad * D2R;
+    px = Math.cos(a) * OUTER_FENCE_R; pz = Math.sin(a) * OUTER_FENCE_R;
+    valid.push(nearOuterGate(ad) < 0 && !outerBlocked(px, pz, 0.22)); degs.push(ad);
+  }
+  for (i = 0; i < N; i++) {
+    if (!valid[i]) continue;
+    ad = degs[i]; a = ad * D2R;
+    px = Math.cos(a) * OUTER_FENCE_R; pz = Math.sin(a) * OUTER_FENCE_R;
+    add('box', zone, 'vFencePost', px, 0.66, pz, { ry: -a, sx: 0.16, sy: 1.32, sz: 0.16, color: (i % 2) ? 0xA9743F : 0x9C6B3C });
+    if (!low && i % 2 === 0) add('cone4', zone, 'vFenceCap', px, 1.4, pz, { ry: a + 0.78, sx: 0.13, sy: 0.17, sz: 0.13, color: 0x8C5F34 });
+    reserve(px, pz, 0.22, zone, 'vFencePost');
+    var j = (i + 1) % N;
+    if (valid[j]) {
+      var a2 = degs[j] * D2R, qx = Math.cos(a2) * OUTER_FENCE_R, qz = Math.sin(a2) * OUTER_FENCE_R;
+      var dx = qx - px, dz = qz - pz, len = Math.hypot(dx, dz);
+      if (len > 0.3 && len < 3.2) {
+        var mx = (px + qx) / 2, mz = (pz + qz) / 2, ry2 = Math.atan2(-dz, dx);
+        add('box', zone, 'vFenceRail', mx, 0.94, mz, { ry: ry2, sx: len, sy: 0.09, sz: 0.08, color: 0xA9743F });
+        if (!low) add('box', zone, 'vFenceRail', mx, 0.48, mz, { ry: ry2, sx: len, sy: 0.08, sz: 0.07, color: 0x9C6B3C });
+      }
+    }
+  }
+  /* 자연 개구부 가장자리 경계 기둥 — 끊긴 자리 양쪽 끝에 큰 등불 기둥 */
+  for (i = 0; i < N; i++) {
+    var j2 = (i + 1) % N;
+    if (valid[i] !== valid[j2]) {
+      var edgeDeg = valid[i] ? degs[i] : degs[j2];
+      var tryOff = [0, 1.0, -1.0, 2.0, -2.0];
+      for (var e = 0; e < tryOff.length; e++) {
+        var ed = edgeDeg + tryOff[e]; var ea = ed * D2R;
+        var ex = Math.cos(ea) * OUTER_FENCE_R, ez = Math.sin(ea) * OUTER_FENCE_R;
+        if (nearOuterGate(ed) >= 0) continue;
+        if (outerBlocked(ex, ez, 0.3)) continue;
+        add('cyl', zone, 'vEdgePillar', ex, 0.95, ez, { sx: 0.28, sy: 1.9, sz: 0.28, color: 0x7A5230 });
+        add('ico', zone, 'vEdgeCap', ex, 2.02, ez, { sx: 0.2, sy: 0.22, sz: 0.2, color: 0xFFD45E });
+        add('lamp', zone, 'vEdgeLamp', ex, 2.26, ez, { sx: 0.15, sy: 0.2, sz: 0.15, color: 0xFFF0C4 });
+        reserve(ex, ez, 0.3, zone, 'vEdgePillar');
+        break;
+      }
+    }
+  }
+  /* ② 대문 6곳 — 양쪽 경계 기둥 + 상인방(beam) + 현판(sign) */
+  for (var gi = 0; gi < OUTER_GATE_DEG.length; gi++) {
+    var g = OUTER_GATE_DEG[gi];
+    var off = OUTER_GATE_HALF + 0.55;
+    addOuterGatePillar(g - off, zone, 2.5, 0xFFD45E);
+    addOuterGatePillar(g + off, zone, 2.5, 0xFFD45E);
+    var ga = g * D2R, gx = Math.cos(ga) * OUTER_FENCE_R, gz = Math.sin(ga) * OUTER_FENCE_R;
+    var span = 2 * Math.sin(off * D2R) * OUTER_FENCE_R + 0.55;
+    var gry = -(ga + Math.PI / 2);
+    if (!outerBlocked(gx, gz, 0.5)) {
+      add('box', zone, 'vGateBeam', gx, 2.62, gz, { ry: gry, sx: span, sy: 0.2, sz: 0.24, color: 0x8C5F34 });
+      if (!low) add('box', zone, 'vGateSign', gx, 2.3, gz, { ry: gry, sx: 1.7, sy: 0.5, sz: 0.14, color: [0xFFD45E, 0x8FD3FF, 0xFF9A5C][gi % 3] });
+    }
+  }
+  /* ③ 광장 연결 보도블록 — 광장 테두리(22m) → 마이홈 8채 출입구 · 대문 6곳 */
+  var spokeStep = low ? 2.6 : 1.5;
+  function paverLine(angDeg, rEnd, rad, kind) {
+    var aa = angDeg * D2R, ux = Math.cos(aa), uz = Math.sin(aa), made = 0;
+    for (var rr = 22; rr <= rEnd; rr += spokeStep) {
+      var x1 = ux * rr, z1 = uz * rr;
+      var ox = 0, oz = 0, okp = false;
+      var offs = [[0, 0], [1.15, 0.7], [-1.15, 0.7], [0.9, -0.75], [-0.9, -0.75]];
+      for (var oi = 0; oi < offs.length; oi++) {
+        var tx = -uz * offs[oi][0] + ux * offs[oi][1], tz = ux * offs[oi][0] + uz * offs[oi][1];
+        var qx = x1 + tx, qz = z1 + tz;
+        if (freeSpot(qx, qz, rad, false)) { ox = qx; oz = qz; okp = true; break; }
+      }
+      if (!okp) continue;
+      var ss = 0.88 + (made % 3) * 0.1;
+      add('cyl', zone, kind, ox, 0.035, oz, { ry: aa + made * 0.6, sx: ss, sy: 0.07, sz: ss * 0.84, color: [0xCFC6B2, 0xBDB49E, 0xDCD4C0][made % 3] });
+      reserve(ox, oz, rad * 0.8, zone, kind);
+      made++;
+    }
+    return made;
+  }
+  for (i = 0; i < plots.length; i++) {
+    var pl = plots[i];
+    var gr = Math.hypot(pl.gate.x, pl.gate.z) - 0.8;
+    if (gr > 23) paverLine(Math.atan2(pl.gate.z, pl.gate.x) * 180 / Math.PI, gr, 0.5, 'vPaver');
+  }
+  for (i = 0; i < OUTER_GATE_DEG.length; i++) paverLine(OUTER_GATE_DEG[i], OUTER_FENCE_R - 1.4, 0.55, 'vGatePaver');
+  /* ④ 외곽 꽃밭 — 울타리 안쪽 고리(43.4~45.1m) */
+  var bedTarget = low ? 7 : 14, beds = 0;
+  for (var bi = 0; bi < 48 && beds < bedTarget; bi++) {
+    var bdeg = (bi * 7.5 + 5.2) % 360;
+    if (nearOuterGate(bdeg) >= 0) continue;
+    var brad = 43.4 + (bi % 3) * 0.85;
+    var ba = bdeg * D2R;
+    var bxp = Math.cos(ba) * brad, bzp = Math.sin(ba) * brad;
+    if (outerBlocked(bxp, bzp, 1.2)) continue;
+    if (!freeSpot(bxp, bzp, 1.2, false)) {
+      var found = false;
+      for (var t2 = 0; t2 < 4 && !found; t2++) {
+        var ta = ba + (t2 % 2 ? 1 : -1) * (t2 + 1) * 0.03;
+        var tr = brad + (t2 >= 2 ? (t2 === 2 ? 0.7 : -0.7) : 0);
+        var tx2 = Math.cos(ta) * tr, tz2 = Math.sin(ta) * tr;
+        if (!outerBlocked(tx2, tz2, 1.2) && freeSpot(tx2, tz2, 1.2, false)) { bxp = tx2; bzp = tz2; ba = ta; found = true; }
+      }
+      if (!found) continue;
+    }
+    var bry = -(ba + Math.PI / 2);
+    add('box', zone, 'vFlowerBed', bxp, 0.09, bzp, { ry: bry, sx: 1.9, sy: 0.18, sz: 0.8, color: 0x6E4B2E });
+    for (var lf = 0; lf < 2; lf++) {
+      var lo = rotXZ(lf ? 0.5 : -0.5, 0, bry);
+      add('ico', zone, 'vBedLeaf', bxp + lo[0], 0.3, bzp + lo[1], { sx: 0.33, sy: 0.24, sz: 0.3, color: [0x4C9440, 0x5FA84A][lf] });
+    }
+    for (var bf = 0; bf < 6; bf++) {
+      var lbx = (bf % 3 - 1) * 0.55 + (beds % 2 ? 0.05 : -0.05), lbz = (bf < 3 ? -0.18 : 0.18);
+      var lo2 = rotXZ(lbx, lbz, bry);
+      add('ico', zone, 'vBlossom', bxp + lo2[0], 0.42, bzp + lo2[1], { sx: 0.1, sy: 0.095, sz: 0.1, color: BLOSSOM_COLS[(beds * 2 + bf) % BLOSSOM_COLS.length] });
+    }
+    reserve(bxp, bzp, 1.2, zone, 'vFlowerBed');
+    beds++;
+  }
+  /* ⑤ 외곽 아치 가로등 — 반경 40.6m 고리 */
+  var lampTarget = cap(8), lamps = 0;
+  for (var li = 0; li < 36 && lamps < lampTarget; li++) {
+    var ldeg = (li * 10 + 3.5) % 360;
+    if (nearOuterGate(ldeg) >= 0) continue;
+    var la = ldeg * D2R, lr = 40.6;
+    var lxp = Math.cos(la) * lr, lzp = Math.sin(la) * lr;
+    if (!freeSpot(lxp, lzp, 0.55, false)) continue;
+    add('cyl', zone, 'vLampPole', lxp, 1.3, lzp, { sx: 0.1, sy: 2.6, sz: 0.1, color: 0x4A5260 });
+    add('torus', zone, 'vLampArch', lxp, 2.6, lzp, { ry: -(la + Math.PI / 2), color: 0x4A5260 });
+    var lpo = rotXZ(-0.42, 0, -(la + Math.PI / 2));
+    add('lamp', zone, 'vLampLantern', lxp + lpo[0], 2.44, lzp + lpo[1], { sx: 0.15, sy: 0.19, sz: 0.15, color: 0xFFF0C4 });
+    reserve(lxp, lzp, 0.55, zone, 'vOuterLamp');
+    lamps++;
+  }
+}
+
 /* ================================================================ 7) InstancedMesh 배치 정의 (공유 단위 지오메트리 10종) */
 var BATCH_ORDER = ['box', 'cyl', 'cone4', 'pine', 'ico', 'octa', 'lamp', 'dodeca', 'pot', 'torus'];
 var BATCH_DEFS = {
@@ -965,6 +1147,7 @@ function generate(low) {
   genPond(low);
   genFlowerLane(low);
   genBorder(low);
+  genVillageOuter(low);        /* v161: 초대형 마을 외곽 울타리·대문·보도블록·꽃밭·가로등 (기존 배치 뒤에 붙여 결정성 유지) */
   state.obstacleCount = obstacles.length;
   state.zoneCounts = zoneCounts;
   state.batchItems = batchItems;
@@ -1248,6 +1431,9 @@ var API = {
   plotDefs: PLOT_DEFS,
   villagers: VILLAGERS,
   plots: plots,
+  isInSafeZone: isInSafeZoneCoord,
+  safeZone: { radius: SAFE_VILLAGE_R, pond: SAFE_POND },
+  outerFence: { radius: OUTER_FENCE_R, gates: OUTER_GATE_DEG, gateHalf: OUTER_GATE_HALF },
   build: build,
   autoAttach: autoAttach,
   dispose: dispose,
