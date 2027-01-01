@@ -77,7 +77,17 @@ console.log('\n[0] 문법·파일·보존');
       /* v158 통합: 병렬1(WorldHub 테마 월드 무드)·병렬2(FunLoop 7일 출석 보드) 소유 파일 */ 
       'js/petland-v153-kaykit-worlds.js', 'tests/v158-world-mood.test.js',
       'js/petland-v152-fun-loop.js', 'style-v152-fun-loop.css', 'tests/v152-fun-loop.test.js',
-      'tests/v155-wardrobe-attach.test.js']);
+      'tests/v155-wardrobe-attach.test.js',
+      /* v160 통합: 병렬1~8(360×640 미션 카드·오프닝 풀블리드·LAST WAR 강화·러시 4건·SV 6건·매치3/타일 트리오·오션 먹방) 소유 파일 */
+      'arcade-play.css', 'js/petland-aqua-traits.js', 'js/petland-arcade-ui.js', 'js/petland-arcade.js', 'js/petland-match3.js',
+      'js/petland-v106-games.js', 'js/petland-v108-aqua3d.js', 'js/petland-v125-hud.js', 'js/petland-v143-opening.js',
+      'js/petland-v144-survival-evo.js', 'js/petland-v152-lastwar.js', 'js/petland-v153-match-tile-skins.js', 'js/petland-v153-vs-classic.js',
+      'js/petland-v95.js', 'js/petland-v98-hub.js', 'style-v109-clean.css', 'style-v125-hud.css', 'style-v143-rush-evo.css',
+      'style-v144-survival-evo.css', 'style-v146-opening.css', 'style-v152-lastwar.css', 'style-v153-vs-classic.css',
+      'tests/v127-rush-sv-polish.test.js', 'tests/v135-aqua-mega.test.js', 'tests/v141-aqua-deep-sim.test.js', 'tests/v144-aqua-traits.test.js',
+      'tests/v144-true3d-vfx.test.js', 'tests/v146-aqua-rush-fix.test.js', 'tests/v147-aqua-rush-polish.test.js', 'tests/v148-aqua-bottom-rank.test.js',
+      'tests/v148-sv-horde-60fps.test.js', 'tests/v149-lowspec-phase2.test.js', 'tests/v152-lastwar.test.js', 'tests/v153-match-tile-skins.test.js',
+      'tests/v160-aqua-eat-growth.test.js', 'tests/v160-opening-fullbleed.test.js', 'tests/v160-rush-balance.test.js', 'tests/v160-sv-fix.test.js']);
     const onlyBump = (f) => {
       const old = spawnSync('git', ['-C', ROOT, 'show', BASE_COMMIT + ':' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       if (old.status !== 0) return false;
