@@ -229,7 +229,7 @@ const ST1 = V1.stats();
   ok('build(scene) → THREE.Group "VillageExpand" 이 씬에 부착', !!G1 && G1.parent === ENV1.scene && G1.name === 'VillageExpand' && G1.isGroup === true);
   const inst = instMeshes(G1);
   ok('InstancedMesh 10개 (box·cyl·cone4·pine·ico·octa·lamp·dodeca·pot·torus)', inst.length === 10 && inst.map((m) => m.name).join(',') === 'VillageExpand_box,VillageExpand_cyl,VillageExpand_cone4,VillageExpand_pine,VillageExpand_ico,VillageExpand_octa,VillageExpand_lamp,VillageExpand_dodeca,VillageExpand_pot,VillageExpand_torus', inst.map((m) => m.name.replace('VillageExpand_', '')));
-  ok('메쉬 총 21개 = InstancedMesh 10 + 문패 8 + 불꽃 3 · 드로우콜 예산(≤ 24)', G1.children.length === 21 && ST1.instancedMeshes === 10 && ST1.individualMeshes === 11 && ST1.meshes === 21);
+  ok('메쉬 총 22개 = InstancedMesh 10 + 문패 8 + 양면 관문 표지 1(v162) + 불꽃 3 · 드로우콜 예산(≤ 24)', G1.children.length === 22 && ST1.instancedMeshes === 10 && ST1.individualMeshes === 12 && ST1.meshes === 22);
   ok('인스턴스 1400개 이상 (실제 ' + ST1.instances + ') — v161 외곽 확장 포함 60fps 예산(InstancedMesh 10콜 유지)', ST1.instances >= 1400 && ST1.instances <= 2000, ST1.instances);
 
   const ALLOWED_GEO = ['BoxGeometry', 'CylinderGeometry', 'ConeGeometry', 'IcosahedronGeometry', 'OctahedronGeometry', 'DodecahedronGeometry', 'TorusGeometry'];
@@ -522,7 +522,7 @@ section('=== [K] autoAttach · buildFieldScene 래핑 · update(dt) 불꽃 · di
   envW.CPL.W.updateField = function (dt, input) { envW.W._updated = (envW.W._updated || 0) + 1; return 'upd:' + dt; };
   ok('boot() 설치 — buildFieldScene/updateField 래핑 플래그', envW.V.boot() === true && envW.CPL.W.buildFieldScene.__v152ve === true && envW.CPL.W.updateField.__v152ve === true);
   const r1 = envW.CPL.W.buildFieldScene();
-  ok('buildFieldScene 래핑 — 원래 반환값 유지("built") + 반환 직후 마을 확장 자동 부착', r1 === 'built' && !!envW.CPL.W.field.scene && !!findGroup(envW.CPL.W.field.scene) && findGroup(envW.CPL.W.field.scene).children.length === 21);
+  ok('buildFieldScene 래핑 — 원래 반환값 유지("built") + 반환 직후 마을 확장 자동 부착', r1 === 'built' && !!envW.CPL.W.field.scene && !!findGroup(envW.CPL.W.field.scene) && findGroup(envW.CPL.W.field.scene).children.length === 22);
   /* updateField 래핑 — 원래 반환값 유지 + 불꽃 애니메이션 */
   const gW = findGroup(envW.CPL.W.field.scene);
   const flames = gW.children.filter((c) => c.name.indexOf('VillageExpand_flame_') === 0);

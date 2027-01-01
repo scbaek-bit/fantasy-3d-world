@@ -107,16 +107,16 @@ console.log('\n=== [B] comboPose — 회피처럼 보이던 공중 회전/뒤로
   const s3 = sample({ type: 'atk', step: 3, kind: 'melee', variant: 'slash', spin: 1, spinClip: false, motion: '1H_Melee_Attack_Chop' });
   const f3 = stats(s3);
   ok('3타(비회전 클립): 공중 360° 회전 0 (|yaw| < π) · 공중 점프 0 (y ≤ 0) — 기존 2π·+0.62m 제거', Math.max(Math.abs(f3.minYaw), Math.abs(f3.maxYaw)) < Math.PI && f3.maxY <= 1e-9, { yaw: [+f3.minYaw.toFixed(2), +f3.maxYaw.toFixed(2)], maxY: +f3.maxY.toFixed(3) });
-  ok('3타: 내려꽂기 pitch ≥ 0.9 rad (웅크림 → 강하게 앞으로) · 스쿼시 ≤ 0.8', f3.maxPitch >= 0.9 && f3.minSy <= 0.8, { maxPitch: +f3.maxPitch.toFixed(2), minSy: +f3.minSy.toFixed(3) });
+  ok('3타: v162(#68665) 몸통 앞숙임 억제 — pitch 0.12~0.25 rad(무기 바닥 꽂힘 0) · 스쿼시 ≤ 0.8', f3.maxPitch >= 0.12 && f3.maxPitch <= 0.25 && f3.minSy <= 0.8, { maxPitch: +f3.maxPitch.toFixed(3), minSy: +f3.minSy.toFixed(3) });
   ok('3타: u=0·u=1 정지 포즈', restAt0and1(s3));
   /* 3타 (실제 회전 클립) — 지상 회전 보강만: 추가 yaw 0 · 점프 0 */
   const s3s = sample({ type: 'atk', step: 3, kind: 'melee', variant: 'slash', spinClip: true, motion: '2H_Melee_Attack_Spin' });
   const f3s = stats(s3s);
-  ok('3타(회전 클립): 추가 yaw 0 (클립이 회전) · 점프 0 · 앞으로 실림 pitch ≥ 0.25', Math.abs(f3s.minYaw) < 1e-9 && Math.abs(f3s.maxYaw) < 1e-9 && f3s.maxY <= 1e-9 && f3s.maxPitch >= 0.25, { yaw: +f3s.maxYaw.toFixed(3), maxPitch: +f3s.maxPitch.toFixed(2) });
+  ok('3타(회전 클립): 추가 yaw 0 (클립이 회전) · 점프 0 · 몸통 앞숙임 억제 pitch 0.06~0.14 (v162 #68665)', Math.abs(f3s.minYaw) < 1e-9 && Math.abs(f3s.maxYaw) < 1e-9 && f3s.maxY <= 1e-9 && f3s.maxPitch >= 0.06 && f3s.maxPitch <= 0.14, { yaw: +f3s.maxYaw.toFixed(3), maxPitch: +f3s.maxPitch.toFixed(3) });
   /* 스킬 (type skill) — big 1.55 */
   const ssk = sample({ type: 'skill', step: 3, kind: 'melee', variant: 'slash', spinClip: false });
   const fsk = stats(ssk);
-  ok('스킬: 배율 1.55 — 내려꽂기 pitch ≥ 1.15 · 회전 0 · y ≤ 0 · 정지 포즈', fsk.maxPitch >= 1.15 && Math.max(Math.abs(fsk.minYaw), Math.abs(fsk.maxYaw)) < Math.PI && fsk.maxY <= 1e-9 && restAt0and1(ssk), { maxPitch: +fsk.maxPitch.toFixed(2), minSy: +fsk.minSy.toFixed(3) });
+  ok('스킬: 배율 1.55 — 몸통 앞숙임 억제 pitch 0.18~0.30 (≥ 3타) · 회전 0 · y ≤ 0 · 정지 포즈 (v162 #68665)', fsk.maxPitch >= 0.18 && fsk.maxPitch <= 0.30 && fsk.maxPitch > f3.maxPitch && Math.max(Math.abs(fsk.minYaw), Math.abs(fsk.maxYaw)) < Math.PI && fsk.maxY <= 1e-9 && restAt0and1(ssk), { maxPitch: +fsk.maxPitch.toFixed(3), minSy: +fsk.minSy.toFixed(3) });
   /* 원거리 감쇠 */
   const sr = sample({ type: 'atk', step: 1, kind: 'magic', variant: 'slash' });
   const fr = stats(sr);

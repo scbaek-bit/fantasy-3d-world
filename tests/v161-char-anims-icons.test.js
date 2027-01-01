@@ -196,8 +196,8 @@ const CA_API = CA_ENV.sandbox.CharAnims;
   ok('공격 타이밍 차이 — windup/hitAt 5스타일 서로 다름(찌르기 .14/.42 가장 빠름 · 활 당기기 .42/.64 가장 느림)',
     new Set(prof.map((p) => p.windup + '/' + p.hitAt)).size === 5 && prof[2].windup < prof[0].windup && prof[4].hitAt > prof[0].hitAt, prof.map((p) => p.key + ' ' + p.windup + '/' + p.hitAt).join(' · '));
   const pChop25 = CA_API.attack('chop', 0.25), pStab25 = CA_API.attack('stab', 0.25), pDraw25 = CA_API.attack('draw', 0.25), pCast34 = CA_API.attack('cast', 0.34), pSwing40 = CA_API.attack('swing', 0.40);
-  ok('각도 차이 — 내려찍기 u.25 는 위로 치켜듦(pitch< -0.2) · 찌르기 u.25 는 이미 앞으로 찌름(pitch>0.1) · 활 u.25 는 뒤로 당김(y<0·yaw>0) · 시전 u.34 는 지팡이 들기(y>0.03·pitch<0) · 휘두르기 u.40 가로 요(yaw<-0.2)',
-    pChop25.pitch < -0.2 && pStab25.pitch > 0.1 && pDraw25.y < -0.02 && pDraw25.yaw > 0.1 && pCast34.y > 0.03 && pCast34.pitch < -0.05 && pSwing40.yaw < -0.2, { chop25: pChop25.pitch, stab25: pStab25.pitch, draw25: [pDraw25.y, pDraw25.yaw], cast34: [pCast34.y, pCast34.pitch], swing40: pSwing40.yaw });
+  ok('각도 차이 (v162 #68665 — 양수 pitch 최대 +0.11 · y ≥ 0 바닥 가라앉기 0) — 내려찍기 u.25 위로 치켜듦(pitch< -0.2) · 찌르기 u.25 이미 앞으로 찌름(pitch>0.04) · 활 u.25 뒤로 젖힘(pitch<0·yaw>0·y≥0) · 시전 u.34 지팡이 들기(y>0.03·pitch<0) · 휘두르기 u.40 가로 요(yaw<-0.2)',
+    pChop25.pitch < -0.2 && pStab25.pitch > 0.04 && pStab25.pitch <= 0.11 && pDraw25.pitch < -0.05 && pDraw25.yaw > 0.1 && pDraw25.y >= 0 && pCast34.y > 0.03 && pCast34.pitch < -0.05 && pSwing40.yaw < -0.2, { chop25: pChop25.pitch, stab25: pStab25.pitch, draw25: [pDraw25.y, pDraw25.yaw, pDraw25.pitch], cast34: [pCast34.y, pCast34.pitch], swing40: pSwing40.yaw });
   ok('찌르기 Z 스트레치(전방 밀침) · 내려찍기 찌그러짐(sy<0.9) · 시전 들기 상승 스트레치(sy>1.03) · 휘두르기 큰 가로 요 — 무기 특성별 실루엣 차이',
     sig.stab.maxSz > 1.08 && sig.chop.minSy < 0.9 && sig.cast.maxSy > 1.03 && sig.swing.maxYaw > 0.5, { stabSz: +sig.stab.maxSz.toFixed(2), chopMinSy: +sig.chop.minSy.toFixed(2), castMaxSy: +sig.cast.maxSy.toFixed(2) });
   ok('pose(state,t,o) 디스패치 — idle/run/jump/land/hurt/victory/greet/attack 모두 호출 가능', ['idle', 'run', 'jump', 'land', 'hurt', 'victory', 'greet', 'attack'].every((st) => fin(CA_API.pose(st, 0.4, { u: 0.4, speed: 6, style: 'swing' }))));
@@ -270,9 +270,9 @@ console.log('\n=== [C] CharAnims 런타임 — 부착 · 상태 전이 · 본 �
     atkRes[cls] = { state: CA_API.state(h).state, rx: h._mr.node.rotation.x, ry: h._mr.node.rotation.y, rz: h._mr.node.rotation.z, sy: h._mr.node.scale.y, pose: CA_API.state(h).lastPose, u: CA_API.state(h).lastU };
   }
   ok('attack 오버레이 — 5클래스 모두 state=attack · u≈0.25 · 원본 절대 포즈(0.15) 위에 클래스별 가산', ['knight', 'barbarian', 'ranger', 'mage', 'rogue'].every((c) => atkRes[c].state === 'attack' && Math.abs(atkRes[c].u - 0.25) < 1e-6), Object.fromEntries(Object.entries(atkRes).map(([c, v]) => [c, { rx: +v.rx.toFixed(3), ry: +v.ry.toFixed(3) }])));
-  ok('attack 각도 차이 — 버서커(내려찍기) u.25 rotation.x < 기사(휘두르기) rotation.x · 궁수(활) y<0 당김 · 로그(찌르기) pitch>0 · 마법사(시전) y>0',
-    atkRes.barbarian.rx < atkRes.knight.rx && atkRes.barbarian.pose.pitch < -0.2 && atkRes.knight.pose.pitch > 0.05 && atkRes.ranger.pose.y < -0.02 && atkRes.rogue.pose.pitch > 0.1 && atkRes.mage.pose.y > 0.03,
-    { barbRx: +atkRes.barbarian.rx.toFixed(3), knightRx: +atkRes.knight.rx.toFixed(3), rangerY: +atkRes.ranger.pose.y.toFixed(3), roguePitch: +atkRes.rogue.pose.pitch.toFixed(3), mageY: +atkRes.mage.pose.y.toFixed(3) });
+  ok('attack 각도 차이 (v162 #68665 — 양수 pitch 최대 +0.11 · y ≥ 0) — 버서커(내려찍기) u.25 rotation.x < 기사(휘두르기) rotation.x · 궁수(활) 뒤로 젖힘(pitch<0·y≥0) · 로그(찌르기) pitch>0.04 · 마법사(시전) y>0 · 5클래스 pose.pitch ≤ 0.11',
+    atkRes.barbarian.rx < atkRes.knight.rx && atkRes.barbarian.pose.pitch < -0.2 && atkRes.ranger.pose.pitch < -0.05 && atkRes.ranger.pose.y >= 0 && atkRes.rogue.pose.pitch > 0.04 && atkRes.mage.pose.y > 0.03 && ['knight', 'barbarian', 'ranger', 'mage', 'rogue'].every((c) => atkRes[c].pose.pitch <= 0.11 && atkRes[c].pose.pitch >= -0.31 && atkRes[c].pose.y >= 0),
+    { barbRx: +atkRes.barbarian.rx.toFixed(3), knightRx: +atkRes.knight.rx.toFixed(3), ranger: [+atkRes.ranger.pose.pitch.toFixed(3), +atkRes.ranger.pose.y.toFixed(3)], roguePitch: +atkRes.rogue.pose.pitch.toFixed(3), mageY: +atkRes.mage.pose.y.toFixed(3) });
   /* 12클래스 자동 부착 */
   let allAttached = true; const notAtt = [];
   for (const c of CLASSES) { const e = bootEnv(); const h = e.W.makeClassHero(c, {}); if (!h._v161ca || CA_API.styleFor(h.cls) !== WANT_STYLE[c]) { allAttached = false; notAtt.push(c); } }

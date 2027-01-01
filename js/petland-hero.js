@@ -377,38 +377,41 @@ function comboPose(sw, u) {
   var step = sw.step || 1;
   var big = sw.type === 'skill' ? COMBO_BIG.skill : (COMBO_BIG[step] || COMBO_BIG[1]);
   if (step <= 1) {
-    /* 1타 가로베기 — 오른쪽으로 크게 감았다가(yaw +) 왼쪽으로 호쾌하게 가로쓸기(yaw −), 발은 땅, 상체는 앞으로 */
+    /* 1타 가로베기 — 오른쪽으로 크게 감았다가(yaw +) 왼쪽으로 호쾌하게 가로쓸기(yaw −), 발은 땅, 상체는 앞으로
+       v162(#68665) 무기 바닥 꽂힘 완치: 몸통 앞숙임 pitch 0.34→0.09 · 가라앉기 y 0.10→0.035 (big 1.35 곱해도 최대 0.12 rad·4.7cm)
+       — 공격 궤적은 GLTF 클립과 char-anims 오버레이가 담당하고 comboPose 는 리듬(요·롤·스쿼시)만 얹는다. */
     var w1 = _easeOut3(_seg01(u, 0, 0.26));
     var s1 = _easeOut3(_seg01(u, 0.26, 0.56));
     var r1 = _easeInOut2(_seg01(u, 0.56, 1));
     var k1 = 1 - r1;
     pose.yaw = (1.02 * w1 * (1 - s1) - 1.55 * s1) * k1 * big * (ranged ? 0.45 : 1);
     pose.roll = (0.24 * w1 - 0.46 * s1) * k1 * big;
-    pose.pitch = (0.06 * w1 + 0.34 * s1) * k1 * big;                 /* 항상 앞으로(+): 뒤로 젖힘 0 */
-    pose.y = -0.10 * big * Math.sin(Math.PI * _seg01(u, 0, 0.72));    /* 앞으로 낮게 파고드는 딥 — 위로 뜨지 않는다 */
+    pose.pitch = (0.02 * w1 + 0.09 * s1) * k1 * big;                 /* 항상 앞으로(+): 뒤로 젖힘 0 · 과숙임 0 */
+    pose.y = -0.035 * big * Math.sin(Math.PI * _seg01(u, 0, 0.72));   /* 살짝 낮게 파고드는 딥 — 위로 뜨지 않는다 */
     var st1 = Math.sin(Math.PI * s1) * 0.12 * big;
     pose.sy = 1 + st1; pose.sx = 1 - st1 * 0.55; pose.sz = pose.sx;
     return pose;
   }
   if (step === 2) {
-    /* 2타 올려베기 / 찌르기(단검) — 발은 땅에, 상체를 앞으로 실으며 크게 쓸어올림(뒤로 젖힘·홉 0) */
+    /* 2타 올려베기 / 찌르기(단검) — 발은 땅에, 상체를 앞으로 실으며 크게 쓸어올림(뒤로 젖힘·홉 0)
+       v162(#68665): 몸통 앞숙임·가라앉기를 1/8 수준으로 억제(무기 끝이 바닥을 뚫지 않는다). */
     var w2 = _easeOut3(_seg01(u, 0, 0.28));
     var s2 = _easeOut3(_seg01(u, 0.28, 0.60));
     var r2 = _easeInOut2(_seg01(u, 0.60, 1));
     var k2 = 1 - r2, down = w2 * (1 - s2), up = s2;
     if (variant === 'thrust') {
-      pose.pitch = (0.32 * down + 0.46 * up) * k2 * big;
+      pose.pitch = (0.02 * down + 0.10 * up) * k2 * big;
       pose.yaw = (0.62 * down - 0.86 * up) * k2 * big * (ranged ? 0.5 : 1);
       pose.roll = (0.16 * down - 0.22 * up) * k2 * big;
-      pose.y = (-0.12 * down - 0.16 * up) * k2 * big;
+      pose.y = (-0.02 * down - 0.04 * up) * k2 * big;
       pose.sy = 1 + (0.08 * up - 0.10 * down) * k2 * big;
       pose.sx = 1 + (0.05 * down - 0.04 * up) * k2 * big;
       pose.sz = 1 + 0.16 * Math.sin(Math.PI * s2) * k2 * big;
     } else {
-      pose.pitch = (0.44 * down + 0.26 * up) * k2 * big;            /* 항상 앞으로: 웅크림 → 앞으로 실린 올려베기 (뒤로 젖힘 0) */
+      pose.pitch = (0.02 * down + 0.08 * up) * k2 * big;            /* 항상 앞으로: 웅크림 → 앞으로 실린 올려베기 (뒤로 젖힘 0) */
       pose.roll = (-0.22 * down + 0.44 * up) * k2 * big;
       pose.yaw = (-0.98 * down + 1.12 * up) * k2 * big * (ranged ? 0.55 : 1);
-      pose.y = (-0.20 * down - 0.05 * up) * k2 * big;               /* 아래로만: 위로 홉 0 */
+      pose.y = (-0.04 * down - 0.02 * up) * k2 * big;               /* 아래로만: 위로 홉 0 · 가라앉기 억제 */
       pose.sy = 1 + (-0.18 * down + 0.18 * up) * k2 * big;
       pose.sx = 1 + (0.12 * down - 0.10 * up) * k2 * big;
       pose.sz = pose.sx;
@@ -421,22 +424,25 @@ function comboPose(sw, u) {
     var hitS = _easeOut3(_seg01(u, 0.22, 0.58));
     var recS = _easeInOut2(_seg01(u, 0.58, 1));
     var kS = 1 - recS;
-    pose.y = (-0.16 * w3s * (1 - hitS) - 0.06 * hitS) * kS * big;
-    pose.pitch = (0.10 * w3s * (1 - hitS) + 0.30 * hitS) * kS * big;
+    /* v162(#68665): 회전 클립에서는 몸통을 거의 세운다(pitch 최대 0.08·y 최대 -0.054) — 회전은 클립이 담당 */
+    pose.y = (-0.03 * w3s * (1 - hitS) - 0.015 * hitS) * kS * big;
+    pose.pitch = (0.02 * w3s * (1 - hitS) + 0.08 * hitS) * kS * big;
     pose.roll = 0.22 * Math.sin(Math.PI * hitS) * kS * big;
     var stS = Math.sin(Math.PI * hitS) * 0.12 * big * kS;
     pose.sy = 1 + stS; pose.sx = 1 - stS * 0.55; pose.sz = pose.sx;
     return pose;
   }
-  /* 전진 내려꽂기 강타 — 무기를 위로 치켜들며 웅크렸다가(발은 땅) 앞으로 무겁게 내려꽂는다 */
+  /* 전진 내려꽂기 강타 — 무기를 위로 치켜들며 웅크렸다가(발은 땅) 앞으로 무겁게 내려꽂는다
+     v162(#68665) 무기 바닥 꽂힘 완치: 앞숙임을 +1.00hit(big 곱 1.05 rad=60°!) → +0.24hit(big 곱 0.19 rad=11°),
+     가라앉기 -0.24big(≈-0.32m) → -0.055big(≈-0.07m). 내려오는 무기 궤적은 GLTF 클립 · char-anims 가 만든다. */
   var w3 = _easeOut3(_seg01(u, 0, 0.24));
   var air = _seg01(u, 0.24, 0.58);
   var hit = _easeOut3(air);
   var rec3 = _easeInOut2(_seg01(u, 0.58, 1));
   var k3 = 1 - rec3;
   if (u < 0.24) {
-    pose.y = -0.20 * w3 * big;
-    pose.pitch = -0.22 * w3 * big;                                    /* 치켜드는 젖힘일 뿐 발은 땅(점프 0) */
+    pose.y = -0.04 * w3 * big;
+    pose.pitch = -0.08 * w3 * big;                                    /* 치켜드는 젖힘일 뿐 발은 땅(점프 0) */
     pose.yaw = 0.35 * w3 * big * (ranged ? 0.5 : 1);
     pose.roll = -0.10 * w3 * big;
     pose.sy = 1 - 0.20 * w3 * big; pose.sx = 1 + 0.13 * w3 * big; pose.sz = pose.sx;
@@ -444,8 +450,8 @@ function comboPose(sw, u) {
   }
   var wind = 1 - hit;
   var sq3 = (-0.20 * wind + Math.sin(Math.PI * air) * 0.16 - hit * 0.28) * k3 * big;
-  pose.y = (-0.20 - 0.04 * hit) * k3 * big;
-  pose.pitch = (-0.22 + 1.00 * hit) * k3 * big;                       /* 내려꽂을 때 +0.78×big 앞으로 */
+  pose.y = (-0.04 - 0.015 * hit) * k3 * big;
+  pose.pitch = (-0.08 + 0.24 * hit) * k3 * big;                       /* 내려꽂을 때 +0.16×big 앞으로 — 몸통은 세운 채 */
   pose.yaw = (0.35 - 0.77 * hit) * k3 * big * (ranged ? 0.5 : 1);
   pose.roll = (-0.10 + 0.26 * hit) * k3 * big;
   pose.sy = 1 + sq3; pose.sx = 1 - sq3 * 0.6; pose.sz = pose.sx;

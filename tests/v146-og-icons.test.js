@@ -58,7 +58,7 @@ ok('index.html: rel=icon x-icon → assets/brand/favicon.ico?v=161', /<link rel=
 ok('index.html: apple-touch-icon 180x180 → assets/brand/icon-180.png?v=161', /<link rel="apple-touch-icon" sizes="180x180" href="assets\/brand\/icon-180\.png\?v=161">/.test(HTML));
 ok('index.html: 옛 스타 파비콘(minimap_icon_star_yellow.png) 참조 0', !/minimap_icon_star_yellow\.png/.test(HTML));
 ok('index.html: manifest.json?v=161', /<link rel="manifest" href="manifest\.json\?v=161">/.test(HTML));
-ok('manifest icons[] 3종 모두 ?v=161 (192 any · 512 any · 512 maskable)', MAN.icons.length === 3 && MAN.icons.every(i => /\?v=161$/.test(i.src)) && MAN.icons[0].sizes === '192x192' && MAN.icons[1].sizes === '512x512' && MAN.icons[2].purpose === 'maskable', MAN.icons.map(i => i.src));
+ok('manifest icons[] 2종 ?v=161 (192 any · 512 any · maskable 0 — v162 #68640 삼성 인터넷 스플래시 흰 박스 패딩 제거)', MAN.icons.length === 2 && MAN.icons.every(i => /\?v=161$/.test(i.src)) && MAN.icons[0].sizes === '192x192' && MAN.icons[0].purpose === 'any' && MAN.icons[1].sizes === '512x512' && MAN.icons[1].purpose === 'any' && !MAN.icons.some(i => /maskable/.test(i.purpose)), MAN.icons.map(i => i.sizes + ':' + i.purpose));
 for (const [p, sz] of [['assets/brand/icon-512.png', 512], ['assets/brand/icon-192.png', 192], ['assets/brand/icon-180.png', 180], ['assets/brand/favicon-48.png', 48], ['assets/brand/favicon-32.png', 32]]) {
   const info = exists(p) ? pngInfo(p) : null;
   /* colorType 2 = RGB(알파 없음 · 100% 불투명) */
