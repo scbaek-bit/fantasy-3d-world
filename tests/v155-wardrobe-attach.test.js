@@ -111,7 +111,12 @@ console.log('\n[0] 문법·파일·보존');
       'tests/v162-opening-svg.test.js',
       'js/petland-ranking.js', 'js/petland-suika.js', 'js/petland-ui.js', 'js/petland-v101.js', 'js/petland-v92.js',
       'js/petland-v96-meta.js', 'js/petland.js',
-      'style-v143-opening.css', 'style-v145-emblem-title.css', 'style-v148-title-returning.css', 'style-v95.css', 'style-v98-hub.css']);    const onlyBump = (f) => {
+      'style-v143-opening.css', 'style-v145-emblem-title.css', 'style-v148-title-returning.css', 'style-v95.css', 'style-v98-hub.css',
+      /* v162 통합: 병렬7(오션 4종·알까기 싱크·오디오 복구)·병렬8(러시 3건·VS 다크·LowPolyVFX) 소유 파일 + v162 신규 회귀 테스트 + 시드 재선정 테스트 */
+      'js/petland-lowspec.js', 'style-v144-aqua-traits.css',
+      'tests/v134-aqua-human-ai.test.js', 'tests/v143-rush-evo.test.js',
+      'tests/v162-aqua-egg-audio.test.js', 'tests/v162-arcade-juice.test.js', 'tests/v162-vs-rush-land.test.js']);
+    const onlyBump = (f) => {
       const old = spawnSync('git', ['-C', ROOT, 'show', BASE_COMMIT + ':' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       if (old.status !== 0) return false;
       return old.stdout.replace(/\?v=154/g, '?v=162') === read(f);
@@ -120,7 +125,7 @@ console.log('\n[0] 문법·파일·보존');
     diffOk = diffList.length > 0 && intruders.length === 0;
     diffList = intruders.length ? intruders : (diffList.length + ' files · 병렬1·캐시버스터 승격 외 병렬3 침범 0');
   } catch (e) { diffOk = false; diffList = [String(e)]; }
-  ok('기준 b9afc99 대비 — 병렬3 변경은 index.html + 신규 2파일뿐 (병렬1·2·캐시버스터 승격 외 침범 0)', diffOk, diffList);
+  ok('기준 b9afc99 대비 — v162 통합 소유 파일·캐시버스터 승격 외 침범 0', diffOk, diffList);
   ok('보호 파일 문자열 참조 0 — style-v152-landscape.css · petland-v153-wardrobe.js · style-v153-wardrobe.css 미기록',
     !/style-v152-landscape\.css|style-v153-wardrobe\.css|petland-v153-wardrobe\.js/.test(MOD_CODE));
 }
