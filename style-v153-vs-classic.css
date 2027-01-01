@@ -705,3 +705,19 @@ html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraft
 html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card .svc-evo.r-evo .svc-tx { color: #FFE9A8 !important; }
 html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card .svc-evo.r-ready .svc-op,
 html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft #svDraftCards .sv-card .svc-evo.r-evo .svc-op { color: #FFD86B !important; }
+
+/* ================================================================ v164 (44311) — LEVEL UP! 진화 조합식 하단 잘림 완치
+   · 원인: 접힌 조합식 시트(#svDraftEvo)가 border-bottom 0 + padding-bottom 8px 라 7번째 칩 하단 테두리 밑 여백이 8px 뿐이고,
+     시트 밑단이 열린 채 8px 틈으로 카드 시트(#svDraftCards, border-top 0)와 맞닿아 칩·박스가 잘린 것처럼 보였다(44311 "화면 잘리교").
+   · 해결: 조합식 시트를 닫힌 라운드 박스(4면 골드 테두리 + radius 24 + padding-bottom 14)로,
+     카드 시트도 닫힌 라운드 박스(4면 골드 테두리 + radius 24)로 마감 — 두 시트 사이 8px 틈 유지, 겹침 0.
+     세로·가로·펼침 모두 gap/스크롤 계산(v160·v162)은 손대지 않는다. */
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft #svDraftEvo#svDraftEvo {
+  border: 1.5px solid #8E7645 !important;
+  border-radius: 24px !important;
+  padding: 0 14px 14px !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft #svDraftCards#svDraftCards {
+  border: 1.5px solid #8E7645 !important;
+  border-radius: 24px !important;
+}
