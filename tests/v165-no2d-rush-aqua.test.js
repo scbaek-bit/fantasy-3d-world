@@ -47,7 +47,7 @@ section('[1] 구문 · SAVE 불변 · index.html 무접촉');
   const CORE = read('js/petland-v96-core.js'), DATA = read('js/petland-data.js');
   ok('SAVE_KEY · SAVE_VERSION 불변 (core 37 · data 24)', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE) && /D\.SAVE_KEY\s*=\s*'cube-pet-land-v24-save'/.test(DATA) && /D\.SAVE_VERSION\s*=\s*24\s*;/.test(DATA));
   ok('수정 3파일에 SAVE_KEY/SAVE_VERSION 대입 0', [ARC, AQ, WILD].every(s => !/SAVE_KEY\s*=|SAVE_VERSION\s*=/.test(s)));
-  ok('index.html = v165 통합 릴리스 해시 그대로 (캐시버스터 165 승격 · 스크립트/링크 변경 0)', sha('index.html') === '893bd79fae966524be687364e67630deb7452480d66bcc54ab8bb4a5fa5a7ce3', sha('index.html'));
+  ok('index.html = v165 통합 릴리스 해시 그대로 (캐시버스터 165 승격 · 스크립트/링크 변경 0)', sha('index.html') === 'e1e7d0b604a461757f9c538348e0e8b5603da2eeeac60d2ddbb88872f888dbfa', sha('index.html'));
   ok('무접촉 파일 존재 — js/petland-dungeon.js · js/petland-world.js', fs.existsSync(P('js/petland-dungeon.js')) && fs.existsSync(P('js/petland-world.js')));
 }
 

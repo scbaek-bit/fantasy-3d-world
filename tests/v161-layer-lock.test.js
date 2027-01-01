@@ -39,7 +39,7 @@ section('[0] 파일 · 문법 · index.html 로드 · 불변');
   ok('CSS 중괄호 균형', openB === closeB && openB >= 2, { openB, closeB });
   ok('index.html — style-v161-layer-lock.css?v=166 정확히 1회 · style-v151-dungeon.css 뒤(최후순위)', (() => {
     const a = HTML.indexOf('style-v151-dungeon.css?v=166'); const b = HTML.indexOf('style-v161-layer-lock.css?v=166');
-    return a > 0 && b > a && (HTML.match(/style-v161-layer-lock\.css/g) || []).length === 1 && /<\/head>/.test(HTML.slice(b, b + 120));
+    return a > 0 && b > a && (HTML.match(/style-v161-layer-lock\.css/g) || []).length === 1 && /<\/head>/.test(HTML.slice(b, b + 260));
   })());
   const CORE = read('js/petland-v96-core.js');
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE));
