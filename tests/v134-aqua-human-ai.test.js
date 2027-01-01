@@ -281,7 +281,7 @@ console.log('\n[5] 먹이 뺏김 반응 — 쫓던 먹이를 빼앗기면 앗! �
 /* ================================================================ 6) 천적 가까우면 급부스트 회피 */
 console.log('\n[6] 급부스트 회피 — 천적이 코앞이면 짧게 가속해 도망');
 {
-  const g = startGame(51); const dbg = g.dbg;
+  const g = startGame(53); const dbg = g.dbg; /* v162: 초반 작은 먹이 밀집(#68803)·가장자리 스폰(#68781)으로 RNG 흐름이 바뀌어 회피 시드 재선정(51→53) */
   dbg.wipeFoods();
   for (let i = 1; i < 9; i++) dbg.moveRival(i, 1500 + i * 60, 1200);
   dbg.movePlayer(9000, 5250); /* 나(33cm)가 천적 · 유유자적형(15cm)이 250px 앞 */

@@ -638,7 +638,8 @@ window.CPL = window.CPL || {};
     }
     return out;
   }
-  /* v148(#65804): 접힌 순위 칩 HTML — 1위 한 줄(순위 · 3D 물고기 아이콘 · 닉네임 · cm · ⌄) */
+  /* v148(#65804): 접힌 순위 칩 HTML — 1위 한 줄(순위 · 3D 물고기 아이콘 · 닉네임 · cm · 셰브론)
+     v162(#68762·#68772): 기능성 폰트 꺾쇠/부등호 문자 금지 — 응답마다 다른 폰트 글리프 대신 깔끔한 인라인 벡터 <svg> 셰브론 */
   function rankChipHtml(st) {
     var rows = (st && st.allRanks) || []; var e = rows[0]; if (!e) return '';
     var meKey = st.aquaSkin; var meP = parseKey(meKey); var meSp = (meP && meP.fishId) || 'clownfish';
@@ -649,7 +650,7 @@ window.CPL = window.CPL || {};
       '<img class="aqrc-ic" src="' + esc(fish3dSrc(spId)) + '" alt="" draggable="false">' +
       '<span class="aqrc-nm">' + esc(e.name || '') + '</span>' +
       '<em>' + fmtCm(e.cm) + 'cm</em>' +
-      '<i class="aqrc-caret" aria-hidden="true">⌄</i>';
+      '<svg class="aqrc-caret" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   }
   var _rankMo = null, _rankMoList = null;
   function decorateRankHead(el) {

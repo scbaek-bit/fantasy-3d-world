@@ -1261,6 +1261,33 @@ window.GameAudio = (function(){
     window.addEventListener('pagehide', function(){ try { _audioPauseForHide(); } catch (e) {} });
     window.addEventListener('pageshow', function(){ try { _audioResumeFromHide(); } catch (e) {} });
   } catch (e) {}
+  /* v162(#68864): 전체화면(전체창) 진입·해제 순간 오디오 무음 버그 완치 —
+     모바일 브라우저는 전체화면 전환 때 visibilitychange 없이 컨텍스트만 잠시 suspended/interrupted 로 떨어지거나
+     pagehide 만 오고 복귀 이벤트가 누락된다(그래서 100% 음소거를 안 했는데도 소리가 꺼졌다).
+     fullscreenchange · webkitfullscreenchange · focus(창 복귀) 마다: unlocked && !muted 이고 ctx.state !== 'running' 이면
+     즉시 resume() + BGM 스케줄러(bgmTick) 자동 복구. 상태 전이가 몇십 ms 늦게 도착하는 기기를 위해 짧은 지연 재시도도 건다. */
+  function _audioRecoverFromFullscreen(){
+    try {
+      if (document.hidden) return false;
+      _audioHidden = false;
+      bgmEngine.nextT = 0; seqNext = 0;
+      if (!ctx || !unlocked || muted) return false;
+      if (ctx.state !== 'running') safeResume(true);
+      if (!bgmStarted) bgmStarted = true;
+      try { bgmTick(); } catch (e) {}
+      return ctx.state === 'running';
+    } catch (e) { return false; }
+  }
+  function _audioRecoverSchedule(){
+    try { _audioRecoverFromFullscreen(); } catch (e) {}
+    try { setTimeout(function(){ try { _audioRecoverFromFullscreen(); } catch (e) {} }, 140); } catch (e) {}
+    try { setTimeout(function(){ try { _audioRecoverFromFullscreen(); } catch (e) {} }, 460); } catch (e) {}
+  }
+  try {
+    document.addEventListener('fullscreenchange', _audioRecoverSchedule);
+    document.addEventListener('webkitfullscreenchange', _audioRecoverSchedule);
+    window.addEventListener('focus', _audioRecoverSchedule);
+  } catch (e) {}
 
 
   // P1-13: original, short physical SFX, layered on the existing bus. No new AudioContext.

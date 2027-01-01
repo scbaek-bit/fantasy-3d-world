@@ -522,7 +522,9 @@ const AQ_SPECIAL = {
 const AQ_MAGNET_T = 5.0, AQ_MAGNET_R = 480, AQ_STAR_T = 6.0, AQ_STAR_XP = 2, AQ_STAR_GROW = 2.0;
 /* v135(#62715): 과도한 자석(480px 화면 전체 흡입) 제거 — 평소엔 자동 흡입 0 · 별가사리/FRENZY 일 때만 입 바로 앞(먹기 반경×1.6)을 잠깐 가볍게 끌어당긴다 */
 const AQ_SUCK_R_K = 1.6, AQ_SUCK_R_K_FZ = 2.0, AQ_SUCK_SPD = 300, AQ_SUCK_SPD_FZ = 420;
-const AQ_DASH_RANGE = 400, AQ_DASH_WARN = 0.6, AQ_DASH_TIME = 0.36, AQ_DASH_SPEED = 680, AQ_DASH_CD = [4.5, 7.0]; /* v106: 어그로 감지 반경 440→400 살짝 축소 */
+/* v162(#68803): 경고 포식자 돌진 밸런스 — 예고(telegraph) 0.6→1.0초 확대 · 돌진 최고 속도 680→460px/s 하향 · 0.36→0.44초
+   (돌진 거리 245→202px — 급발진/순간이동 체감 제거, 붉은 ! 경고를 보고 충분히 피할 수 있다) */
+const AQ_DASH_RANGE = 400, AQ_DASH_WARN = 1.0, AQ_DASH_TIME = 0.44, AQ_DASH_SPEED = 460, AQ_DASH_CD = [4.5, 7.0]; /* v106: 어그로 감지 반경 440→400 살짝 축소 */
 const AQ_RIVAL_COL = ['#ffb15c', '#6cc8ff', '#ffe066', '#d6a8ff', '#8fdc8a', '#b48cff', '#9fd0ff', '#e8eefc'];
 /* v46(?v=46): 알 부화 이벤트(#47234) — 진주알(알)을 먹으면 미니 팝업으로 부화 연출 + 버프/희귀 스킨 해금 */
 const AQ_HATCH_BUFFS = {
@@ -693,6 +695,8 @@ const AQ_EGG_TIERS = {
   rainbow: { ko: '무지개 신화 알', cost: 200, egg: 'u-aqua-egg-rainbow.webp', tint: '',                                                        desc: '전체 +35% · 변종 희귀 12% · 전설 48% · 신화 40%',                   stat: { pct: 35, all: true,  label: '전체 +35%' }, odds: { epic: 0.85, legendary: 0.15 },                          vodds: { common: 0.00, rare: 0.12, legendary: 0.48, mythic: 0.40 } }
 };
 const AQ_EGG_KEYS = ['normal', 'coral', 'pearl', 'deep', 'volcano', 'glacier', 'gold', 'rainbow'];
+/* v162(#68813): 알까기 부화 연출 타이밍 — 흔들림 → 금 감 → 번쩍(피크 0.126s = 물고기 등장) → 반짝 여운 750ms → 결과 카드(876ms) */
+const AQ_EGG_FLASH_PEAK_MS = 126, AQ_EGG_GLOW_MS = 750, AQ_EGG_REVEAL_MS = AQ_EGG_FLASH_PEAK_MS + AQ_EGG_GLOW_MS;
 const AQ_EGG = { tier: 'normal', tab: 'hatch', amt: '1', vfilter: 'all', last: null, mergeSel: [], mergeLast: null, _mode: 'hatch', _burst: false, _t2: null, _capSig: null };
 /* v151(#66532·#66542): 알까기 뽑기대 + 중복 물고기 3→1 상위 등급 랜덤 합성 — 데이터/상태 (SAVE_KEY·SAVE_VERSION 불변, 기존 세이브의 game.arcade 안에만 쌓는다) */
 const AQ_EGG_GRADE_ORDER = ['common', 'rare', 'epic', 'legendary'];
@@ -1173,12 +1177,44 @@ function aqSpawnSpecial(G, kind){
   const f = { type: kind, art: kind, sp: kind, def: def, r: def.r, xp: def.xp, gold: false, x: fx, y: fy, vx: kind === 'shell' ? 0 : Math.cos(a) * 18, vy: kind === 'shell' ? 0 : Math.sin(a) * 18, dx: Math.cos(a), dy: Math.sin(a), dirT: rnd(0.8, 2.2), phase: Math.random() * TAU, age: 0, wigSpd: 0, eatT: 0, dead: false, rainbow: false };
   G.foods.push(f); return f;
 }
-/* v44: 화면 밖(플레이어 주변 440~640px)에서 작은 먹이 떼 유입 */
+/* v162(#68781): 화면 바깥(좌·우 가장자리, 가끔 위쪽)에서 자연 유입 — 화면 한가운데 허공에 툭 스폰 0.
+   시야 사각형(카메라 중심 viewW×viewH) 바로 바깥에서 시작해 화면 안쪽(중심 방향)으로 향한다. */
+const AQ_EDGE_MARGIN = 54, AQ_EDGE_P_LEFT = 0.44, AQ_EDGE_P_RIGHT = 0.88;
+function aqEdgeSpawnPos(G, r){
+  const vw = G.viewW || 700, vh = G.viewH || 1515;
+  const cx = (G.camX == null ? G.p.x : G.camX), cy = (G.camY == null ? G.p.y : G.camY);
+  const rad = Math.max(10, +r || 16); const m = AQ_EDGE_MARGIN + rad;
+  const roll = Math.random(); let x, y;
+  if (roll < AQ_EDGE_P_LEFT) { x = cx - vw / 2 - m; y = clamp(cy + rnd(-0.46, 0.46) * vh, rad + 16, AWH - rad - 16); }
+  else if (roll < AQ_EDGE_P_RIGHT) { x = cx + vw / 2 + m; y = clamp(cy + rnd(-0.46, 0.46) * vh, rad + 16, AWH - rad - 16); }
+  else { y = cy - vh / 2 - m; x = clamp(cx + rnd(-0.44, 0.44) * vw, rad + 16, AWW - rad - 16); }
+  x = clamp(x, rad + 16, AWW - rad - 16); y = clamp(y, rad + 16, AWH - rad - 16);
+  const side = roll < AQ_EDGE_P_LEFT ? 'left' : roll < AQ_EDGE_P_RIGHT ? 'right' : 'top';
+  /* 진행 방향 — 화면 안쪽의 목표점(가로 진입은 좌우로, 위 진입은 아래로)을 향해 자연스럽게 헤엄쳐 들어온다 */
+  let tx, ty;
+  if (side === 'top') { ty = cy + rnd(-0.26, 0.26) * vh; tx = clamp(x + rnd(-0.12, 0.12) * vw, cx - 0.42 * vw, cx + 0.42 * vw); }
+  else { tx = cx + rnd(-0.26, 0.26) * vw; ty = clamp(y + rnd(-0.12, 0.12) * vh, cy - 0.42 * vh, cy + 0.42 * vh); }
+  const ta = Math.atan2(ty - y, tx - x);
+  return { x: x, y: y, dx: Math.cos(ta), dy: Math.sin(ta), side: side };
+}
+/* v44: 화면 바깥(좌·우 가장자리)에서 먹이 어류 유입 */
 function aqSpawnSchoolFromEdge(G, type){
-  /* v111(#57334): 화면 밖 유입 — 넓어진 시야(viewW)의 가장자리 바로 밖에서 등장 */
-  const a = Math.random() * TAU; const rad = Math.max(420, (G.viewW || 700) * 0.5) + rnd(50, 220);
-  const x = clamp(G.p.x + Math.cos(a) * rad, 30, AWW - 30), y = clamp(G.p.y + Math.sin(a) * rad, 30, AWH - 30);
-  return aqSpawnFood(G, type, x, y, { edge: true });
+  const def = AQ_FOOD[type]; const pos = aqEdgeSpawnPos(G, def ? def.r : 16);
+  const f = aqSpawnFood(G, type, pos.x, pos.y, { edge: true });
+  if (!f) return null;
+  f.edge = true; f.edgeSide = pos.side; f.dx = pos.dx; f.dy = pos.dy; f.dirT = rnd(2.2, 3.6);
+  f.vx = pos.dx * (def ? def.spd : 60) * 0.9; f.vy = pos.dy * (def ? def.spd : 60) * 0.9;
+  /* 무리(School) — 화면 안에 무리 중심이 있으면 합류하고, 없으면 무리 흡입 없이 화면 안쪽으로 곧장 헤엄쳐 들어온다 */
+  if (f.small) {
+    let bi = -1, bd = 1e9; const scs = G.schools || []; const hw = (G.viewW || 700) * 0.5 - 30, hh = (G.viewH || 1500) * 0.5 - 30;
+    for (let i = 0; i < scs.length; i++) {
+      const sc = scs[i]; if (Math.abs(sc.x - G.camX) > hw || Math.abs(sc.y - G.camY) > hh) continue;
+      const d = Math.hypot(sc.x - pos.x, sc.y - pos.y); if (d < bd) { bd = d; bi = i; }
+    }
+    if (bi >= 0) { f.sch = bi; f.sa = Math.random() * TAU; f.sr = rnd(18, 70); f.saSpd = rnd(0.25, 0.7) * (Math.random() < 0.5 ? 1 : -1); }
+    else { f.sch = null; f.small = false; }
+  }
+  return f;
 }
 /* v142: 살아 숨쉬는 바다 — 봇 구역(플레이어 시야 밖)에 봇이 실제로 사냥할 먹이를 자연 리필.
    · 텔레포트·고무줄 XP·보정 성장 없음: 봇은 이 먹이를 자기 탐지 반경(foodR)으로 찾아 실제로 쫓아가 입에 넣어야만 XP 를 얻는다.
@@ -1226,8 +1262,12 @@ function aqSpawnRival(G, i, keepName){
 /* v44: 주기적 강적 AI 난입 — 플레이어보다 1.3~1.8배 큰 상어·고블린상어(대왕)·아귀가 화면 밖에서 등장 (v75: 랜덤 영문 닉네임) */
 function aqSpawnIntruder(G){
   const def = AQ_INTRUDERS[G.introN % AQ_INTRUDERS.length]; const base = AQ_FOOD[def.art].r;
-  const a = Math.random() * TAU; const rad = clamp(Math.max((G.viewW || 700) * 0.62, 760), 760, 2200); /* v111: 넓은 시야 바깥에서 난입 */
-  const x = clamp(G.p.x + Math.cos(a) * rad, 70, AWW - 70), y = clamp(G.p.y + Math.sin(a) * rad, 70, AWH - 70);
+  /* v162(#68781): 강적도 화면 바깥 좌·우 가장자리에서 등장 — 화면 안 툭 스폰 0 */
+  const _ivw = G.viewW || 700, _ivh = G.viewH || 1515; const _icx = (G.camX == null ? G.p.x : G.camX), _icy = (G.camY == null ? G.p.y : G.camY);
+  const rad = clamp(Math.max(Math.hypot(_ivw / 2, _ivh / 2) + 140, 760), 760, 2400);
+  const _isRight = Math.random() < 0.5;
+  const x = clamp(_icx + (_isRight ? 1 : -1) * (_ivw / 2 + rad), 70, AWW - 70), y = clamp(_icy + rnd(-0.42, 0.42) * _ivh, 70, AWH - 70);
+  const a = Math.atan2(y - _icy, x - _icx);
   const rvk = aqVisKof(def.art, G.rivals.length + (G.stage | 0)) || 1;
   const startEff = Math.max(26 * AQ_SEA_K, aqBaseSize(G) * (1.26 + Math.min(0.55, G.introN * 0.05)) * (G._pvk || aqPlayerVisK(G) || 1)); /* v146: 치어 바다 배율 — 난입도 내 eff 의 1.26× 이상 */
   const size = Math.max(base * 0.8 * AQ_SEA_K, startEff / rvk); /* v146(#65465): 하한도 바다 배율 — 치어 바다에서 46eff(58cm) 고정 괴물 난입 0 */
@@ -1328,7 +1368,10 @@ function aqStart(stage, opts){
   /* v44: 초기 먹이 46마리(작은 물고기 떼 포함) + 먹이 펠릿 18개 + 라이벌 12마리 */
   /* v111(#57334): 넓어진 바다 — 시작 먹이 44마리는 플레이어 주변 220~2400px 에 고르게 배치 */
   /* v146(#65465): "물고기가 너무 많어" — 시작 먹이 밀도 절반 이하로 (44→22 · 링 24→10 · 펠릿 12→8) */
-  for (let i = 0; i < 33; i++) { const t = aqPickType(G); if (t !== 'gold') { const a0 = Math.random() * TAU, d0 = rnd(220, 2400); aqSpawnFood(G, t, clamp(px + Math.cos(a0) * d0, 40, AWW - 40), clamp(py + Math.sin(a0) * d0, 40, AWH - 40)); } }
+  /* v162(#68803): 초반 성장 막힘 0 — Fish Eat Fish 처럼 Lv.1 시작 직후 플레이어 주변에 바로 먹을 수 있는 작은 먹이(새우/흰동가리/파랑돔)를
+     앞 16마리 먼저 110~300px 안에 넉넉히 깔고, 나머지 17마리는 기존 원거리 220~2400px 에 고르게 둔다(시작 먹이 총 수 33 그대로) */
+  const _fryTypes = ['shrimp', 'clown', 'blue_tang', 'shrimp', 'clown', 'blue_tang'];
+  for (let i = 0; i < 33; i++) { const t = aqPickType(G); if (t !== 'gold') { const near = i < 16; const _t = near ? _fryTypes[i % _fryTypes.length] : t; const a0 = Math.random() * TAU, d0 = near ? rnd(110, 300) : rnd(220, 2400); const f = aqSpawnFood(G, _t, clamp(px + Math.cos(a0) * d0, 40, AWW - 40), clamp(py + Math.sin(a0) * d0, 40, AWH - 40)); if (f && near && f.small) { f.sa = a0; f.sr = rnd(14, 44); } } }
   /* 0:01 첫 화면 주변 작은 먹이 떼 — 플레이어 150~410px 링에 10마리 */
   for (let i = 0; i < 12; i++) { const t = ['shrimp', 'clown', 'blue_tang', 'shrimp'][i % 4]; const a = (i / 12) * Math.PI * 2 + rnd(-0.28, 0.28); const rr = 150 + (i % 4) * 84 + rnd(-24, 24); const f = aqSpawnFood(G, t, clamp(px + Math.cos(a) * rr, 40, AWW - 40), clamp(py + Math.sin(a) * rr, 40, AWH - 40)); if (f) { f.sa = a; f.sr = rnd(18, 52); } }
   for (let i = 0; i < 8; i++) aqSpawnSpecial(G, 'pellet');
@@ -2102,7 +2145,7 @@ function aqStep(dt){
       }
       aqAnyDash = true;
     } else if (rivalCanEatPlayer && !G.frenzy && !G.over && G.protectT <= 0 && !aqAnyDash && (r.dashCd || 0) <= 0 && dp < AQ_DASH_RANGE && dp > (aqHitRadius(rel.pEff) + aqHitRadius(rel.rEff)) + 28 && aqPerceives(r.hideId || null, !!G.hidden, G.hideId || null)) {
-      /* 돌진 예고 — 0.6초간 제자리에서 ! 경고 후 플레이어 방향으로 짧게 돌진 */
+      /* 돌진 예고 — v162(#68803): 1.0초간 제자리에서 ! 경고 후 플레이어 방향으로 460px/s(0.44초) 짧게 돌진 */
       r.dashPhase = 'warn'; r.dashT = AQ_DASH_WARN; r.dashX = dxp / dp; r.dashY = dyp / dp; r.dashVx = 0; r.dashVy = 0; r.dashHit = false;
       r.tKind = 'dash'; r.chase = 0; r.think = Math.min(r.think || 0.2, 0.25);
       G.dashN = (G.dashN || 0) + 1; aqAnyDash = true;
@@ -2222,7 +2265,7 @@ function aqStep(dt){
     }
     r.x = clamp(r.x + r.vx * dt, r.size + 10, AWW - r.size - 10); r.y = clamp(r.y + r.vy * dt, r.size + 10, AWH - r.size - 10);
     /* v150(#66552): 라이벌도 같은 속도 상한·좌표 유한성 가드 — 충돌·돌진·방패 튕김 뒤 초고속 이탈/NaN 0 */
-    { const _rvM = Math.max(700, (r.spd || 200) * 3.4); /* 돌진 AQ_DASH_SPEED 680 보존 */ if (!isFinite(r.vx)) r.vx = 0; if (!isFinite(r.vy)) r.vy = 0;
+    { const _rvM = Math.max(700, (r.spd || 200) * 3.4); /* v162: 돌진 AQ_DASH_SPEED 460 < 상한 700 — 상한은 유지(다른 넉백·회피 가속용) */ if (!isFinite(r.vx)) r.vx = 0; if (!isFinite(r.vy)) r.vy = 0;
       if (r.vx > _rvM) r.vx = _rvM; else if (r.vx < -_rvM) r.vx = -_rvM; if (r.vy > _rvM) r.vy = _rvM; else if (r.vy < -_rvM) r.vy = -_rvM;
       if (!isFinite(r.x) || !isFinite(r.y)) { r.x = clamp((G.camX || AWW / 2) + rnd(-900, 900), r.size + 10, AWW - r.size - 10); r.y = clamp((G.camY || AWH / 2) + rnd(-700, 700), r.size + 10, AWH - r.size - 10); r.vx = 0; r.vy = 0; } }
     /* v115: 큰 포식자는 은신처 원을 관통하지 못하고 밀려난다(끼임 0) · 작은 물고기는 안에 있으면 hidden */
@@ -3452,7 +3495,16 @@ function aqDrawHud(x, G){
   aqGlass(x, tx, ty, tw, th, 14, 'rgba(6,28,48,0.68)', 'rgba(150,240,255,0.5)');
   x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#FFE887';
   x.font = "800 14px 'Jalnan', sans-serif";
-  x.fillText('내 순위  ' + rk.rank + '위 ' + (expanded ? '▴' : '▾'), tx + tw / 2, ty + (expanded ? 14 : 24));
+  /* v162(#68762·#68772): 기능성 폰트 화살표(위/아래 삼각형 글리프) 금지 — 글자는 순위만 쓰고 셰브론은 캔버스 벡터 스트로크로 그린다 */
+  { const _rt = '내 순위  ' + rk.rank + '위'; const _rw = x.measureText ? x.measureText(_rt).width : _rt.length * 8.5;
+    const _ry = ty + (expanded ? 14 : 24); const _cx = tx + tw / 2 - 6;
+    x.fillText(_rt, _cx, _ry);
+    const _ax = _cx + _rw / 2 + 10;
+    x.save(); x.strokeStyle = '#FFE887'; x.lineWidth = 2; if ('lineCap' in x) x.lineCap = 'round'; x.lineJoin = 'round';
+    x.beginPath();
+    if (expanded) { x.moveTo(_ax - 4.5, _ry + 2.5); x.lineTo(_ax, _ry - 2.5); x.lineTo(_ax + 4.5, _ry + 2.5); }
+    else { x.moveTo(_ax - 4.5, _ry - 2.5); x.lineTo(_ax, _ry + 2.5); x.lineTo(_ax + 4.5, _ry - 2.5); }
+    x.stroke(); x.restore(); }
   if (expanded) {
     const rowH = rg.rowH, headH = rg.headH, viewH = rg.viewH;
     const list = rk.list;
@@ -3752,6 +3804,21 @@ const AQ_V151_EGG_CSS = [
   'html body #aquaEggModal .aeg-play-egg:not(.big) img { animation: aegV151Shake .32s ease-in-out infinite; transform-origin: 50% 88%; }',
   'html body #aquaEggModal .aeg-crack { position: absolute; left: 50%; top: 18%; width: 42px; height: 64%; transform: translateX(-50%); background: #1E3A36; clip-path: polygon(48% 0%, 58% 18%, 42% 32%, 60% 50%, 44% 66%, 56% 82%, 48% 100%, 62% 80%, 50% 64%, 66% 48%, 48% 30%, 62% 16%); opacity: 0; animation: aegV151Crack .55s ease-in-out .22s forwards; pointer-events: none; }',
   'html body #aquaEggModal .aeg-play-egg.big .aeg-crack { width: 58px; }',
+  /* v162(#68813): 번쩍 피크(0.126s) 순간 물고기 등장 → 반짝 여운 0.75s → 결과 카드 — CSS 타임라인이 JS 타이머(126ms·876ms)와 1:1 */
+  'html body #aquaEggModal .aeg-play-fish { position: absolute !important; inset: 0 !important; z-index: 3 !important; display: none; align-items: center; justify-content: center; flex-wrap: wrap; align-content: center; gap: 8px; padding: 0 22px; pointer-events: none; }',
+  'html body #aquaEggModal .aeg-play[data-stage="burst"] .aeg-play-fish { display: flex; }',
+  'html body #aquaEggModal .aeg-play[data-stage="burst"] > .aeg-play-msg { opacity: 0 !important; visibility: hidden !important; }',
+  'html body #aquaEggModal .aeg-pf { position: relative; display: flex; align-items: center; justify-content: center; width: 62px; height: 62px; opacity: 0; }',
+  'html body #aquaEggModal .aeg-pf.big { width: 122px; height: 122px; }',
+  'html body #aquaEggModal .aeg-pf img { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 0 9px rgba(255,226,122,.92)) drop-shadow(0 6px 10px rgba(8,60,52,.22)); }',
+  'html body #aquaEggModal .aeg-play[data-stage="burst"] .aeg-pf { animation: aegV162FishPop .34s cubic-bezier(.2,.9,.3,1.2) .126s both; }',
+  'html body #aquaEggModal .aeg-play[data-stage="burst"] .aeg-pf::before { content: ""; position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 999px; background: radial-gradient(closest-side, rgba(255,244,176,.88) 0%, rgba(255,226,122,.34) 46%, rgba(255,226,122,0) 76%); opacity: 0; z-index: -1; animation: aegV162FishHalo .75s ease-out .126s both; pointer-events: none; }',
+  'html body #aquaEggModal .aeg-play[data-stage="burst"] .aeg-pf.big::before { width: 200px; height: 200px; margin: -100px 0 0 -100px; }',
+  'html body #aquaEggModal .aeg-play[data-stage="burst"] .aeg-pf::after { content: ""; position: absolute; right: -2px; top: -2px; width: 16px; height: 16px; background: #FFE27A; clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%); opacity: 0; animation: aegV162FishTwinkle .75s ease-in-out .126s both; pointer-events: none; }',
+  'html body #aquaEggModal .aeg-play[data-stage="burst"] .aeg-pf.big::after { right: 2px; top: 2px; width: 22px; height: 22px; }',
+  '@keyframes aegV162FishPop { 0% { opacity: 0; transform: scale(.32) rotate(-8deg); } 55% { opacity: 1; transform: scale(1.14) rotate(2deg); } 100% { opacity: 1; transform: scale(1) rotate(0deg); } }',
+  '@keyframes aegV162FishHalo { 0% { opacity: 0; transform: scale(.45); } 16% { opacity: 1; transform: scale(1); } 62% { opacity: .72; transform: scale(1.08); } 100% { opacity: 0; transform: scale(1.28); } }',
+  '@keyframes aegV162FishTwinkle { 0% { opacity: 0; transform: scale(.3) rotate(0deg); } 18% { opacity: 1; transform: scale(1.15) rotate(28deg); } 52% { opacity: .5; transform: scale(.78) rotate(80deg); } 100% { opacity: 0; transform: scale(.35) rotate(150deg); } }',
   /* 결과 카드 — 등급 배지·NEW!·중복 +1 */
   'html body #aquaEggModal .aeg-rc-th { position: relative; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; }',
   'html body #aquaEggModal .aeg-rc-th .aeg-grade { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); font-style: normal; font-size: 9.5px; font-weight: 900; color: #FFFFFF; line-height: 1.3; padding: 1px 7px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 4px rgba(10,24,36,.24); }',
@@ -4005,6 +4072,7 @@ function aqEggIsOpen(){ try { const md = document.getElementById('aquaEggModal')
 function aqEggClose(){
   try { if (AQ_EGG._t1) { clearTimeout(AQ_EGG._t1); AQ_EGG._t1 = null; } } catch (e) {}
   try { if (AQ_EGG._t2) { clearTimeout(AQ_EGG._t2); AQ_EGG._t2 = null; } } catch (e) {}
+  try { if (AQ_EGG._t3) { clearTimeout(AQ_EGG._t3); AQ_EGG._t3 = null; } } catch (e) {}
   AQ_EGG._burst = false; AQ_EGG._mode = 'hatch';
   try { const pl = document.getElementById('aegPlay'); if (pl) { pl.hidden = true; pl.classList.remove('reveal'); aqEggStage(pl, 'idle'); } AQ_EGG._revealed = false; } catch (e) {}
   try { const md = document.getElementById('aquaEggModal'); if (md) { md.classList.remove('open'); md.setAttribute('aria-hidden', 'true'); } } catch (e) {}
@@ -4094,6 +4162,7 @@ function aqEggBuild(root){
           '<button type="button" class="aeg-skip" id="aegSkip">' + UI.icon('play') + '스킵</button>' +
           '<div class="aeg-play-eggs" id="aegPlayEggs"></div>' +
           '<div class="aeg-play-msg" id="aegPlayMsg">알이 흔들흔들…</div>' +
+          '<div class="aeg-play-fish" id="aegPlayFish" aria-hidden="true"></div>' +
           '<div class="aeg-play-res" id="aegPlayRes"></div>' +
           '<button type="button" class="aeg-play-ok" id="aegPlayOk" hidden>확인</button>' +
         '</div>' +
@@ -4278,8 +4347,8 @@ function aqEggStage(el, st){ try { if (!el) return; if (el.dataset) el.dataset.s
 function aqEggPlayShow(tk, results){
   const el = document.getElementById('aegPlay'); if (!el) return;
   AQ_EGG._mode = 'hatch'; AQ_EGG._burst = false;
-  AQ_EGG._res = results; AQ_EGG._revealed = false;
-  el.hidden = false; el.classList.remove('reveal');
+  AQ_EGG._res = results; AQ_EGG._revealed = false; AQ_EGG._fishShown = false; AQ_EGG._fanfare = false;
+  el.hidden = false; el.classList.remove('reveal'); if (el.removeAttribute) el.removeAttribute('data-fish');
   aqEggStage(el, 'shake');
   const single = results.length === 1;
   const eggs = document.getElementById('aegPlayEggs');
@@ -4289,9 +4358,12 @@ function aqEggPlayShow(tk, results){
   const ok = document.getElementById('aegPlayOk'); if (ok) ok.hidden = true;
   const sk = document.getElementById('aegSkip'); if (sk) sk.hidden = false;
   const resEl = document.getElementById('aegPlayRes'); if (resEl) resEl.innerHTML = '';
+  const fsh0 = document.getElementById('aegPlayFish'); if (fsh0) fsh0.innerHTML = '';
   if (AQ_EGG._t1) { clearTimeout(AQ_EGG._t1); AQ_EGG._t1 = null; }
   if (AQ_EGG._t2) { clearTimeout(AQ_EGG._t2); AQ_EGG._t2 = null; }
-  /* v151(#66532): 3단계 부화 연출 — ① 흔들림+금 → ② 섬광·빛살·파편 → ③ 결과 카드 */
+  if (AQ_EGG._t3) { clearTimeout(AQ_EGG._t3); AQ_EGG._t3 = null; }
+  /* v151(#66532): 3단계 부화 연출 — ① 흔들림+금 → ② 섬광·빛살·파편 → ③ 결과 카드
+     v162(#68813): ② 번쩍 피크(126ms)에 물고기 등장 → 반짝 여운 750ms → 876ms 뒤 결과 카드 */
   AQ_EGG._t1 = setTimeout(() => { AQ_EGG._t1 = null; aqEggBurst(); }, results.length > 1 ? 900 : 1050);
 }
 function aqEggBurst(){
@@ -4311,18 +4383,43 @@ function aqEggBurst(){
     sh.innerHTML = s;
   }
   const sk = document.getElementById('aegSkip'); if (sk) sk.hidden = true;
+  /* v162(#68813): 번쩍 피크에 나타날 물고기 레이어를 미리 채워 둔다(CSS 가 .126s 지연으로 피크 순간에 띄운다) */
+  const fsh = document.getElementById('aegPlayFish');
+  if (fsh) {
+    const rs = AQ_EGG._res || []; const single = rs.length === 1;
+    fsh.innerHTML = rs.slice(0, 9).map(r => '<span class="aeg-pf' + (single ? ' big' : '') + '">' + aqSpThumbHtml(r.sp, { variant: r.variant || 'common', ring: true }) + '</span>').join('');
+  }
   try { V96.sfx('select'); V96.haptic && V96.haptic([8, 18, 26]); } catch (e) {}
   if (AQ_EGG._t2) { clearTimeout(AQ_EGG._t2); AQ_EGG._t2 = null; }
-  AQ_EGG._t2 = setTimeout(() => { AQ_EGG._t2 = null; aqEggReveal(); }, 430);
+  if (AQ_EGG._t3) { clearTimeout(AQ_EGG._t3); AQ_EGG._t3 = null; }
+  AQ_EGG._t3 = setTimeout(() => { AQ_EGG._t3 = null; aqEggFishShow(); }, AQ_EGG_FLASH_PEAK_MS);
+  AQ_EGG._t2 = setTimeout(() => { AQ_EGG._t2 = null; aqEggReveal(); }, AQ_EGG_REVEAL_MS);
+}
+/* v162(#68813): 번쩍 피크 순간 — 물고기 등장과 동시에 부화 팡파르(eggHatch)·징글·진동 */
+function aqEggFishShow(){
+  if (AQ_EGG._revealed || AQ_EGG._fishShown) return false;
+  const el = document.getElementById('aegPlay'); if (!el || el.hidden) return false;
+  AQ_EGG._fishShown = true;
+  if (AQ_EGG._t3) { clearTimeout(AQ_EGG._t3); AQ_EGG._t3 = null; }
+  try { if (el.setAttribute) el.setAttribute('data-fish', '1'); } catch (e) {}
+  if (!AQ_EGG._fanfare) {
+    AQ_EGG._fanfare = true;
+    try { const S = window.GameAudio || {}; if (S.eggHatch) S.eggHatch(); } catch (e) {} /* v111: 알까기 부화 팡파르 */
+    try { V96.sfx('jingle'); V96.haptic && V96.haptic([12, 20, 12]); } catch (e) {}
+  }
+  return true;
 }
 function aqEggReveal(){
   const el = document.getElementById('aegPlay'); if (!el || el.hidden) return;
   if (AQ_EGG._t1) { clearTimeout(AQ_EGG._t1); AQ_EGG._t1 = null; }
   if (AQ_EGG._t2) { clearTimeout(AQ_EGG._t2); AQ_EGG._t2 = null; }
+  if (AQ_EGG._t3) { clearTimeout(AQ_EGG._t3); AQ_EGG._t3 = null; }
   if (AQ_EGG._revealed) return;
-  AQ_EGG._revealed = true; AQ_EGG._burst = false;
+  AQ_EGG._revealed = true; AQ_EGG._burst = false; AQ_EGG._fishShown = true;
   aqEggStage(el, 'reveal');
-  try { const S = window.GameAudio || {}; if (S.eggHatch) S.eggHatch(); } catch (e) {} /* v111: 알까기 부화 팡파르 */
+  /* 팡파르는 번쩍 피크(aqEggFishShow)에서 울렸다 — 스킵으로 바로 결과가 뜬 경우에만 여기서 한 번 울린다 */
+  if (!AQ_EGG._fanfare) { AQ_EGG._fanfare = true; try { const S = window.GameAudio || {}; if (S.eggHatch) S.eggHatch(); } catch (e) {} } /* v111: 알까기 부화 팡파르 */
+  { const fsh = document.getElementById('aegPlayFish'); if (fsh) fsh.innerHTML = ''; try { if (el.removeAttribute) el.removeAttribute('data-fish'); } catch (e) {} }
   const results = AQ_EGG._res || []; const merged = AQ_EGG._mode === 'merge';
   const resEl = document.getElementById('aegPlayRes');
   if (resEl) {
@@ -4358,7 +4455,8 @@ function aqEggPlayClose(){
   if (!AQ_EGG._revealed) { aqEggReveal(); return; }
   if (AQ_EGG._t1) { clearTimeout(AQ_EGG._t1); AQ_EGG._t1 = null; }
   if (AQ_EGG._t2) { clearTimeout(AQ_EGG._t2); AQ_EGG._t2 = null; }
-  el.hidden = true; el.classList.remove('reveal'); aqEggStage(el, 'idle'); AQ_EGG._revealed = false; AQ_EGG._mode = 'hatch'; AQ_EGG._burst = false;
+  if (AQ_EGG._t3) { clearTimeout(AQ_EGG._t3); AQ_EGG._t3 = null; }
+  el.hidden = true; el.classList.remove('reveal'); aqEggStage(el, 'idle'); AQ_EGG._revealed = false; AQ_EGG._mode = 'hatch'; AQ_EGG._burst = false; AQ_EGG._fishShown = false;
   aqEggRender();
 }
 /* ================================================================ v151(#66542): 중복 물고기 3→1 상위 등급 랜덤 합성 UI·연출 */
@@ -4497,8 +4595,9 @@ function aqEggMergeRefund(){
 function aqMergePlayShow(mats, res){
   const el = document.getElementById('aegPlay'); if (!el) return;
   AQ_EGG._mode = 'merge'; AQ_EGG._burst = false;
-  AQ_EGG._res = [res]; AQ_EGG._revealed = false;
-  el.hidden = false; el.classList.remove('reveal');
+  AQ_EGG._res = [res]; AQ_EGG._revealed = false; AQ_EGG._fishShown = false; AQ_EGG._fanfare = false;
+  el.hidden = false; el.classList.remove('reveal'); if (el.removeAttribute) el.removeAttribute('data-fish');
+  { const fshM = document.getElementById('aegPlayFish'); if (fshM) fshM.innerHTML = ''; }
   aqEggStage(el, 'merge');
   const eggs = document.getElementById('aegPlayEggs');
   if (eggs) {
@@ -4514,6 +4613,7 @@ function aqMergePlayShow(mats, res){
   const resEl = document.getElementById('aegPlayRes'); if (resEl) resEl.innerHTML = '';
   if (AQ_EGG._t1) { clearTimeout(AQ_EGG._t1); AQ_EGG._t1 = null; }
   if (AQ_EGG._t2) { clearTimeout(AQ_EGG._t2); AQ_EGG._t2 = null; }
+  if (AQ_EGG._t3) { clearTimeout(AQ_EGG._t3); AQ_EGG._t3 = null; }
   AQ_EGG._t1 = setTimeout(() => { AQ_EGG._t1 = null; aqEggBurst(); }, 680);
 }
 function aqEggEquip(sk){
@@ -4730,7 +4830,9 @@ V106.aquaDebug = {
   eggHatch(tier){ if (AQ_EGG_TIERS[tier]) AQ_EGG.tier = tier; return aqEggDoHatch(); },
   /* v151(#66532·#66542): 뽑기대 확률표·3단계 연출·중복 수량·3→1 상위 등급 합성 검증 헬퍼 */
   eggOdds(tier){ return aqEggOddsLine(tier || AQ_EGG.tier); },
-  eggStage(){ try { const el = document.getElementById('aegPlay'); return { mode: AQ_EGG._mode || null, stage: (el && el.dataset) ? (el.dataset.stage || null) : null, revealed: !!AQ_EGG._revealed, burst: !!AQ_EGG._burst }; } catch (e) { return null; } },
+  eggStage(){ try { const el = document.getElementById('aegPlay'); return { mode: AQ_EGG._mode || null, stage: (el && el.dataset) ? (el.dataset.stage || null) : null, revealed: !!AQ_EGG._revealed, burst: !!AQ_EGG._burst, fishShown: !!AQ_EGG._fishShown, fanfare: !!AQ_EGG._fanfare, fishHtml: (function(){ const f = document.getElementById('aegPlayFish'); return f ? (f.innerHTML || '') : ''; })() }; } catch (e) { return null; } },
+  /* v162(#68813): 번쩍 피크 물고기 등장 단계를 직접 진행(타이머 하네스 없이도 검증) */
+  eggFishShow(){ const r = aqEggFishShow(); return { ok: !!r, st: this.eggStage() }; },
   eggBurst(){ aqEggBurst(); return this.eggStage(); },
   counts(){ try { return Object.assign({}, aqCounts()); } catch (e) { return {}; } },
   countOf(k){ return aqCountOf(k); },
@@ -4760,6 +4862,9 @@ V106.aquaDebug = {
   wildInfo(){ const G = AQ.G; if (!G) return null; let wild = 0, ring = 0; for (let i = 0; i < G.foods.length; i++) { const f = G.foods[i]; if (f.dead || f.sp) continue; if (f.wild) wild++; else ring++; } return { wild: wild, ring: ring, cap: AQ_WILD_CAP, near: AQ_WILD_NEAR, min: AQ_WILD_MIN, dmin: AQ_WILD_DMIN, dmax: AQ_WILD_DMAX, life: AQ_WILD_LIFE, tick: AQ_WILD_TICK, viewW: Math.round(G.viewW || 0), viewH: Math.round(G.viewH || 0) }; },
   spawnWildNear(i){ const G = AQ.G; const r = G && G.rivals[i]; if (!r) return null; const rel = aqRelVis(G, r, i); const f = aqSpawnWildFoodNear(G, r, rel.rCm); if (!f) return null; return { x: +f.x.toFixed(1), y: +f.y.toFixed(1), type: f.type, xp: f.xp, wild: !!f.wild, small: !!f.small, sch: f.sch == null ? null : f.sch, cm: aqCmOf(aqFoodEff(f)), botCm: rel.rCm, distBot: Math.round(Math.hypot(f.x - r.x, f.y - r.y)), offView: !(Math.abs(f.x - G.camX) < (G.viewW || 700) * 0.5 && Math.abs(f.y - G.camY) < (G.viewH || 1500) * 0.5), distPlayer: Math.round(Math.hypot(f.x - G.p.x, f.y - G.p.y)) }; },
   setKeys(o){ D.app = D.app || {}; D.app.keys = Object.assign({}, o || {}); return D.app.keys; },
+  /* v162(#68781): 화면 가장자리 스폰 검증 헬퍼 — aqSpawnSchoolFromEdge 를 그대로 호출해 결과 위치·진행 방향 반환 */
+  spawnEdge(type){ const G = AQ.G; if (!G) return null; const f = aqSpawnSchoolFromEdge(G, type || 'shrimp'); if (!f) return null; return { type: f.type, x: Math.round(f.x), y: Math.round(f.y), dx: +(+f.dx).toFixed(3), dy: +(+f.dy).toFixed(3), side: f.edgeSide || null, edge: !!f.edge }; },
+  edgeSpawnPos(type){ const G = AQ.G; if (!G) return null; const def = AQ_FOOD[type || 'shrimp']; const pos = aqEdgeSpawnPos(G, def ? def.r : 16); return { x: Math.round(pos.x), y: Math.round(pos.y), dx: +pos.dx.toFixed(3), dy: +pos.dy.toFixed(3), side: pos.side }; },
   spawnAt(type, x, y, xp){ const G = AQ.G; if (!G) return null; const f = aqSpawnFood(G, type || 'shrimp', x, y); if (!f) return null; if (xp != null) f.xp = xp; f.vx = 0; f.vy = 0; return { type: f.type, x: f.x, y: f.y, xp: f.xp }; },
   setPlayerSize(size){ const G = AQ.G; if (!G) return null; G.size = size; G.eff = aqEffOf(size, aqPlayerVisK(G) || 1); return G.size; },
   setDisplayEff(e){ const G = AQ.G; if (!G) return null; if (+e > 0) G.cmEff = +e; return G.cmEff; }, /* v160: AquaTraits 가 매 rAF 게시하는 표시 eff(기본×치어배율 + 한입 성장) */

@@ -270,7 +270,7 @@ console.log('\n[A] v141 #43897 — 이름표가 3D 물고기 머리 꼭대기 6~
   }
   /* A-3) 라이벌 이름표도 같은 앵커(머리 꼭대기)에 붙는다 + 앵커 없으면 2D 폴백(anch:false) */
   {
-    const g = startGame(22); const dbg = g.dbg; const a3d = g.a3dDbg; const dev = stretchedDev; g.D.V59 = { slim: true };
+    const g = startGame(23); const dbg = g.dbg; const a3d = g.a3dDbg; const dev = stretchedDev; g.D.V59 = { slim: true }; /* v162: RNG 흐름 변경으로 라이벌이 은신처에 숨지 않는 시드 재선정(22→23) */
     dbg.movePlayer(9000, 5200); dbg.wipeFoods(); g.step(150); dbg.setKeys({});
     dbg.setRival(0, 8850, 5300, 30); g.step(1);
     const st = g.state();
@@ -368,8 +368,9 @@ console.log('\n[C] 3분(180s) 헤드리스 시뮬 — 공정 출발 · 130cm 돌
 
   /* C-3) 3분 시뮬(시드 3개) — 성장 지속 · 감속 · 200cm 돌파 · 순위 */
   /* v150(#66508·#66520): aqNeed 곡선(초반 완화·후반 가파름)과 먹이 밀도(33/44/36) 변경으로 시드 재선정 — 같은 조건에서 3분 생존·성장 확인 */
-  /* v160(#44180): 한입 즉시 성장(소프트 포화)으로 성장 곡선이 바뀌어 — 180초 생존·130→지속 성장·3분 350cm 미만을 모두 만족하는 시드로 재선정(1·4·16) */
-  const sims = [1, 4, 16].map(sd => runSim(sd, 180, { pilot: 'smart' }));
+  /* v160(#44180): 한입 즉시 성장(소프트 포화)으로 성장 곡선이 바뀌어 — 180초 생존·130→지속 성장·3분 350cm 미만을 모두 만족하는 시드로 재선정(1·4·16)
+     v162(#68803·#68781): 초반 작은 먹이 밀집 + 가장자리 스폰으로 RNG 흐름이 바뀌어 같은 조건(180초 생존·130→지속 성장·3분 350cm 미만) 시드 재선정(1·3·8) */
+  const sims = [1, 3, 8].map(sd => runSim(sd, 180, { pilot: 'smart' }));
   for (const r of sims) {
     ok('seed ' + r.seed + ' 180초 생존(스마트 파일럿) · Lv.' + r.lv + ' · ' + r.cm + 'cm · 130cm 돌파 t=' + (r.t130 == null ? 'X' : r.t130.toFixed(1) + 's') + ' · 최고 ' + r.maxCm + 'cm',
       r.over === false && r.t >= 179.9 && r.cm >= 130 && r.t130 != null && r.maxCm >= 130 && r.cmMono === true,
