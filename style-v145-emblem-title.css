@@ -73,10 +73,10 @@ html body #titleScr.pp-on .title-emblem {
   animation: v145EmblemPop .66s cubic-bezier(.2, 1.45, .36, 1) 2.2s both;
 }
 html body #titleScr.pp-on.pp-low .title-emblem { opacity: 1 !important; animation: none !important; transform: none; }
+/* v162(#68665): 과장된 3D 뒤집힘 팝(-62° · 0.42× · 1.07× 바운스) → 차분한 딥틸/골드 시네마틱 상승 */
 @keyframes v145EmblemPop {
-  0% { opacity: 0; transform: translateY(-26px) rotateX(-62deg) scale(.42); }
-  58% { opacity: 1; transform: translateY(5px) rotateX(8deg) scale(1.07); }
-  82% { transform: translateY(-2px) rotateX(-2deg) scale(.985); }
+  0% { opacity: 0; transform: translateY(16px) rotateX(-14deg) scale(.92); }
+  62% { opacity: 1; transform: translateY(0) rotateX(0deg) scale(1); }
   100% { opacity: 1; transform: translateY(0) rotateX(0deg) scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {

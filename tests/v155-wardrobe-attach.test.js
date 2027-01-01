@@ -106,8 +106,12 @@ console.log('\n[0] 문법·파일·보존');
       'tests/v148-title-returning.test.js', 'tests/v151-combo-ult-vfx.test.js', 'tests/v162-splash-attack-border.test.js',
       /* v162 병렬 6: WorldHub 카드 리뉴얼 + KayKitWorlds 근경 랜드마크 + Wardrobe 직업 필터 소유 파일 */
       'js/petland-v153-world-hub.js', 'style-v153-world-hub.css', 'tests/v153-world-hub.test.js', 'tests/v153-kaykit-worlds.test.js',
-      'tests/v155-world-audit.test.js', 'tests/v162-hub-wardrobe.test.js', 'tests/v161-char-anims-icons.test.js']);
-    const onlyBump = (f) => {
+      'tests/v155-world-audit.test.js', 'tests/v162-hub-wardrobe.test.js', 'tests/v161-char-anims-icons.test.js',
+      /* v162 통합: 병렬9(오프닝·빛효과 리뉴얼 + 기능성 폰트 기호 인라인 SVG 통일) 소유 파일 */
+      'tests/v162-opening-svg.test.js',
+      'js/petland-ranking.js', 'js/petland-suika.js', 'js/petland-ui.js', 'js/petland-v101.js', 'js/petland-v92.js',
+      'js/petland-v96-meta.js', 'js/petland.js',
+      'style-v143-opening.css', 'style-v145-emblem-title.css', 'style-v148-title-returning.css', 'style-v95.css', 'style-v98-hub.css']);    const onlyBump = (f) => {
       const old = spawnSync('git', ['-C', ROOT, 'show', BASE_COMMIT + ':' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       if (old.status !== 0) return false;
       return old.stdout.replace(/\?v=154/g, '?v=161') === read(f);

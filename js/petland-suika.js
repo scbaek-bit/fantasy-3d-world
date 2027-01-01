@@ -410,7 +410,7 @@ function lose(){
 /* ---------------- HUD (DOM) ---------------- */
 function renderChain(){
   const el = $('#suikaChain'); if (!el) return;
-  const html = TIERS.map((T, i) => '<span class="sk-node' + (i === MAX_TIER ? ' crown' : '') + '" title="' + T.ko + '"><img src="' + su14Url(T,i) + '" alt="' + T.ko + '"></span>').join('<i class="sk-arrow" aria-hidden="true">›</i>');
+  const html = TIERS.map((T, i) => '<span class="sk-node' + (i === MAX_TIER ? ' crown' : '') + '" title="' + T.ko + '"><img src="' + su14Url(T,i) + '" alt="' + T.ko + '"></span>').join('<i class="sk-arrow" aria-hidden="true"><svg class="v162-gl v162-gl-right" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></i>');
   if (el.getAttribute('data-h') !== html) { el.innerHTML = html; el.setAttribute('data-h', html); }
 }
 function setTxt(id, v){ const e = $(id); if (e && e.textContent !== String(v)) e.textContent = v; }

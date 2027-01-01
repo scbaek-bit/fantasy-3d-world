@@ -15,6 +15,11 @@
       · 신규 오디오 0 (기존 GameAudio.startTitle / capturePop 재사용)
    ② 무접촉 파일 js/petland-v106-games.js 의 아쿠아 표시명만 런타임 패치
       (D.ARCADE_GAMES.aqua ko/en · V98.META.aqua · V98.CUSTOM_ROUTE.aqua · aquaHud 제목)
+   v162 병렬 9 (#68665 · "오프닝 구리고 빛효과 구리고") — 오프닝·빛효과 시네마틱 리뉴얼:
+      · 싸구려 흰 플래시·뿌연 흰 구름·하얀 검기 스윕·색종이 폭발 제거 → 딥틸/골드 시네마틱
+      · 웜 화이트 페이드 → 딥틸(#0A3439) 페이드 인, 흰 플래시 → 골드 라디얼 블룸(약)
+      · 구름 2장 → 또렷한 골드 빛줄기(blur 0) · 별 → 4각 골드 스파클 · 컨페티 → 골드 다이아 24
+      · 전부 GPU transform/opacity 만 사용 · 풀블리드(scale ≥ 1.0) 규칙은 그대로 보존
    -------------------------------------------------------------------------- */
 window.CPL = window.CPL || {};
 (function(D){
@@ -68,7 +73,10 @@ const SSR_KEY = 'pp-opening-seen-v143';
 const ROT1 = [-4, 3, -2, 4, -3, 2, -4, 3];
 const ROT2 = [3, -3, 2, 0, -3, 3, -2, 3, -3];
 const STAR_POS = [[9, 20], [23, 9], [39, 16], [56, 7], [73, 15], [89, 10], [13, 36], [90, 34], [5, 54], [95, 52], [19, 64], [84, 66]];
-const CONF_COL = ['#FFD62E', '#FF6A00', '#56C8FF', '#FF86C6', '#6BEE7C', '#FFFFFF'];
+/* v162(#68665): 알록달록 색종이 6색 → 앤티크 골드 4색(다이아 글린트)만 */
+const CONF_COL = ['#FFE08A', '#F5D17A', '#FFEAB0', '#D9B45B'];
+/* v162(#68665): 건너뛰기 ▶ 폰트 문자 → 균일 2.4px 스트로크 인라인 SVG 재생 아이콘 */
+const SKIP_IC = '<svg class="v162-gl v162-gl-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5l10 6.5-10 6.5z"/></svg>';
 
 let ovEl = null, chars = [], starEls = [], confEls = [], dustEls = [];
 let playing = false, initDone = false, watchIv = null, timers = [], anims = [], lastMode = '';
@@ -140,7 +148,7 @@ function buildOverlay(){
       '<span class="pp-sub" aria-hidden="true">팡팡 펫 월드</span>' +
     '</div>' +
     '<div class="pp-stardust" aria-hidden="true">' + dust + '</div>' +
-    '<button type="button" id="openingSkip" class="pp-skip" aria-label="오프닝 건너뛰기">건너뛰기 <span class="pp-skip-ic" aria-hidden="true">▶</span></button>';
+    '<button type="button" id="openingSkip" class="pp-skip" aria-label="오프닝 건너뛰기">건너뛰기 <span class="pp-skip-ic" aria-hidden="true">' + SKIP_IC + '</span></button>';
   ts.appendChild(ov);
   chars = buildChars(ov.querySelector('.pp-line1'), 'PANGPANG', ROT1)
           .concat(buildChars(ov.querySelector('.pp-line2'), 'PET WORLD', ROT2));
@@ -204,41 +212,41 @@ function runTimeline(ts, ov){
       ], { duration: TL.IMPACT1 - TL.IMPACT0, easing: 'cubic-bezier(.2,.8,.3,1)' });
     }, TL.IMPACT0));
   }
-  /* 웜 화이트 페이드 인/아웃 */
+  /* 0.00–0.45 딥틸 페이드 인 (v162 #68665: 웜 화이트 번쩍임 → 딥틸 #0A3439 → 투명) */
   anim(ov.querySelector('.pp-wash'), [{ opacity: 1 }, { opacity: 0 }], { duration: TL.WASH_DUR, easing: 'cubic-bezier(.2,.6,.3,1)', fill: 'both' });
-  /* 구름 2장 패럴랙스 (0.5×) */
+  /* v162(#68665): 뿌연 흰 구름 2장 → 또렷한 골드 빛줄기 2줄기 (blur 0 · 느린 패럴랙스) */
   anim(ov.querySelector('.pp-cloud-a'), [
-    { opacity: 0, transform: 'translateX(0) scale(.92)' },
-    { opacity: .72, transform: 'translateX(18vw) scale(1.04)', offset: .28 },
-    { opacity: .55, transform: 'translateX(50vw) scale(1.1)', offset: .9 },
-    { opacity: 0, transform: 'translateX(68vw) scale(1.1)' }
-  ], { duration: 1750, delay: TL.PAN0, easing: 'cubic-bezier(.3,.4,.3,1)', fill: 'both' });
+    { opacity: 0, transform: 'translateX(0) skewX(-14deg)' },
+    { opacity: .9, transform: 'translateX(7vw) skewX(-14deg)', offset: .3 },
+    { opacity: .55, transform: 'translateX(16vw) skewX(-14deg)', offset: .88 },
+    { opacity: 0, transform: 'translateX(22vw) skewX(-14deg)' }
+  ], { duration: 2200, delay: TL.PAN0, easing: 'cubic-bezier(.3,.3,.3,1)', fill: 'both' });
   anim(ov.querySelector('.pp-cloud-b'), [
-    { opacity: 0, transform: 'translateX(0) scale(1)' },
-    { opacity: .46, transform: 'translateX(20vw) scale(1.05)', offset: .4 },
-    { opacity: .34, transform: 'translateX(42vw) scale(1.08)', offset: .9 },
-    { opacity: 0, transform: 'translateX(56vw) scale(1.08)' }
-  ], { duration: 1750, delay: TL.PAN0 + 80, easing: 'cubic-bezier(.3,.4,.3,1)', fill: 'both' });
-  /* 별 반짝 12개 */
+    { opacity: 0, transform: 'translateX(0) skewX(-14deg)' },
+    { opacity: .62, transform: 'translateX(9vw) skewX(-14deg)', offset: .36 },
+    { opacity: .38, transform: 'translateX(19vw) skewX(-14deg)', offset: .88 },
+    { opacity: 0, transform: 'translateX(26vw) skewX(-14deg)' }
+  ], { duration: 2300, delay: TL.PAN0 + 120, easing: 'cubic-bezier(.3,.3,.3,1)', fill: 'both' });
+  /* v162(#68665): 별 12개 — 노란 뭉개진 점 → 또렷한 4각 골드 스파클 트윙클 */
   starEls.forEach(function(el, i){
     anim(el, [
-      { opacity: 0, transform: 'scale(.4)' },
-      { opacity: .95, transform: 'scale(1.15)', offset: .22 },
-      { opacity: .22, transform: 'scale(.7)', offset: .5 },
-      { opacity: .85, transform: 'scale(1.05)', offset: .76 },
-      { opacity: 0, transform: 'scale(.5)' }
-    ], { duration: 2100, delay: TL.PAN0 + (i % 6) * 110, easing: 'ease-in-out', fill: 'both' });
+      { opacity: 0, transform: 'scale(.45) rotate(0deg)' },
+      { opacity: .92, transform: 'scale(1) rotate(18deg)', offset: .24 },
+      { opacity: .2, transform: 'scale(.68) rotate(36deg)', offset: .52 },
+      { opacity: .8, transform: 'scale(.96) rotate(54deg)', offset: .78 },
+      { opacity: 0, transform: 'scale(.5) rotate(72deg)' }
+    ], { duration: 1900, delay: TL.PAN0 + (i % 6) * 100, easing: 'ease-in-out', fill: 'both' });
   });
-  /* 히어로 검기 아크 스윕 (가산광) */
+  /* v162(#68665): 하얀 검기 아크 스윕(가산광·blur) → 가느다란 골드 광택 한 줄기 (screen/blur 0) */
   anim(ov.querySelector('.pp-sweep'), [
     { opacity: 0, transform: 'rotate(16deg) translateX(0)' },
-    { opacity: .95, transform: 'rotate(16deg) translateX(28vw)', offset: .16 },
-    { opacity: 1, transform: 'rotate(16deg) translateX(120vw)', offset: .82 },
-    { opacity: 0, transform: 'rotate(16deg) translateX(160vw)' }
-  ], { duration: 1750, delay: TL.PAN0, easing: 'cubic-bezier(.35,.1,.42,.95)', fill: 'both' });
-  /* 2.20–2.45 「팡!」 흰 플래시 1프레임 */
-  anim(ov.querySelector('.pp-flash'), [{ opacity: 0 }, { opacity: .95, offset: .12 }, { opacity: 0 }],
-    { duration: 210, delay: TL.IMPACT0, easing: 'ease-out', fill: 'both' });
+    { opacity: .9, transform: 'rotate(16deg) translateX(26vw)', offset: .18 },
+    { opacity: .85, transform: 'rotate(16deg) translateX(98vw)', offset: .8 },
+    { opacity: 0, transform: 'rotate(16deg) translateX(132vw)' }
+  ], { duration: 1650, delay: TL.PAN0, easing: 'cubic-bezier(.3,.45,.3,.95)', fill: 'both' });
+  /* 2.20–2.45 「팡!」 — 흰 전화면 플래시(0.95) → 엠블럼 자리의 약한 골드 라디얼 블룸 */
+  anim(ov.querySelector('.pp-flash'), [{ opacity: 0 }, { opacity: .9, offset: .14 }, { opacity: 0 }],
+    { duration: 260, delay: TL.IMPACT0, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' });
 
   /* 2.45–3.70 로고 글자별 바운스 (영문 메인: PANGPANG / PET WORLD) */
   chars.forEach(function(c, idx){
@@ -252,12 +260,13 @@ function runTimeline(ts, ov){
   /* 뒤에서 방사형 컨페티 24개 */
   confEls.forEach(function(el, i){
     const dx = parseFloat(el.getAttribute('data-dx')) || 0, dy = parseFloat(el.getAttribute('data-dy')) || 0, rot = parseFloat(el.getAttribute('data-rot')) || 0;
+    /* v162(#68665): 색종이 6색 → 앤티크 골드 다이아 글린트(같은 궤적 · 약간 짧고 차분하게) */
     anim(el, [
-      { opacity: 0, transform: 'translate(0px, 0px) rotate(0deg) scale(.3)' },
-      { opacity: 1, transform: 'translate(' + (dx * .55).toFixed(1) + 'px,' + (dy * .55).toFixed(1) + 'px) rotate(' + (rot * .5).toFixed(0) + 'deg) scale(1.05)', offset: .3 },
-      { opacity: 1, transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) rotate(' + rot.toFixed(0) + 'deg) scale(1)', offset: .72 },
-      { opacity: 0, transform: 'translate(' + (dx * 1.1).toFixed(1) + 'px,' + (dy * 1.1 + 46).toFixed(1) + 'px) rotate(' + (rot * 1.25).toFixed(0) + 'deg) scale(.9)' }
-    ], { duration: 1000, delay: TL.LOGO0 + (i % 4) * 18, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'both' });
+      { opacity: 0, transform: 'translate(0px, 0px) rotate(0deg) scale(.4)' },
+      { opacity: 1, transform: 'translate(' + (dx * .5).toFixed(1) + 'px,' + (dy * .5).toFixed(1) + 'px) rotate(' + (rot * .5).toFixed(0) + 'deg) scale(1)', offset: .32 },
+      { opacity: .9, transform: 'translate(' + (dx * .86).toFixed(1) + 'px,' + (dy * .86).toFixed(1) + 'px) rotate(' + rot.toFixed(0) + 'deg) scale(.94)', offset: .74 },
+      { opacity: 0, transform: 'translate(' + (dx * .98).toFixed(1) + 'px,' + (dy + 34).toFixed(1) + 'px) rotate(' + (rot * 1.2).toFixed(0) + 'deg) scale(.82)' }
+    ], { duration: 940, delay: TL.LOGO0 + (i % 4) * 18, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' });
   });
 
   /* 3.70–4.10 한글 서브 리본 슬라이드 업 */
@@ -302,7 +311,7 @@ function runTimeline(ts, ov){
     btn.classList.remove('pp-pulse');
   }, TL.PULSE_AT));
 
-  /* 5.40 종료 → 타이틀 완성 상태로 크로스페이드 */
+  /* 5.40 종료 → 타이틀 완성 상태로 크로스페이드 (v162 #68665: 260ms 페이드 + 280ms 타이틀 인) */
   timers.push(setTimeout(function(){ if (playing) finish(); }, TL.END));
 }
 
@@ -372,7 +381,8 @@ function finish(){
   safeSet();
   ts.classList.remove('pp-on', 'pp-start', 'pp-low');
   ts.classList.add('pp-brand-in');
-  setTimeout(function(){ ts.classList.remove('pp-brand-in'); }, 420);
+  /* v162(#68665): 오프닝 → 타이틀 전환 — 오버레이 페이드아웃(260ms)과 타이틀 인(280ms)을 같은 호흡으로 겹쳐 날카롭게 */
+  setTimeout(function(){ ts.classList.remove('pp-brand-in'); }, 360);
   if (btn) btn.classList.remove('pp-pulse'); /* v151: pp-pulse 폐지 */
   if (ov) {
     ov.classList.add('pp-out');
@@ -380,7 +390,7 @@ function finish(){
       if (playing) return;
       cancelAnims();
       ov.hidden = true; ov.classList.remove('pp-out');
-    }, 320);
+    }, 260);
   }
 }
 /* 게임 시작 등으로 타이틀이 닫힐 때: 즉시 정리 (연출 없음) */

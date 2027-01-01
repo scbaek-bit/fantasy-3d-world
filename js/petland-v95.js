@@ -7,6 +7,9 @@ const $ = (s) => document.querySelector(s);
 const Sfx = () => window.GameAudio || {};
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/* v162(#68762·#68772): 기능성 폰트 기호(▴·▾) 금지 — 균일 2.4px 선 인라인 SVG (단품 테스트 샌드박스용 리터널 폴백 동일) */
+const V162_CHEV_UP = (UI && UI.GLYPH && UI.GLYPH.chevUp) || '<svg class="v162-gl v162-gl-up" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 15L12 8.5 18.5 15"/></svg>';
+const V162_CHEV_DOWN = (UI && UI.GLYPH && UI.GLYPH.chevDown) || '<svg class="v162-gl v162-gl-down" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 9L12 15.5 18.5 9"/></svg>';
 
 /* ================================================================ 1) 존별 BGM 무드 (#39826) */
 W.zoneMoodFor = function(id){
@@ -548,7 +551,7 @@ UI.dungeonHudTick = function(rm){
   if (!_dgMapBound) {
     _dgMapBound = true;
     const tg = document.getElementById('dungeonMapToggle');
-    if (tg && !tg._bound) { tg._bound = true; tg.addEventListener('click', () => { const col = ui.classList.toggle('map-collapsed'); tg.setAttribute('aria-pressed', col ? 'true' : 'false'); tg.textContent = col ? '지도 ▴' : '지도 ▾'; }); }
+    if (tg && !tg._bound) { tg._bound = true; tg.addEventListener('click', () => { const col = ui.classList.toggle('map-collapsed'); tg.setAttribute('aria-pressed', col ? 'true' : 'false'); tg.innerHTML = col ? ('지도' + V162_CHEV_UP) : ('지도' + V162_CHEV_DOWN); }); }
     /* v51(41780): 투명 글라스 미니맵 탭 → 확대 보기 토글 */
     const mc = document.getElementById('dungeonMinimap');
     if (mc && !mc._dgBound) { mc._dgBound = true; mc.setAttribute('role', 'button'); mc.setAttribute('aria-label', '던전 미니맵 확대 보기'); mc.setAttribute('tabindex', '0'); const tog = (ev) => { try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {} if (W.dungeonToggleMap) W.dungeonToggleMap(); try { Sfx().click && Sfx().click(); } catch (e) {} }; mc.addEventListener('click', tog); mc.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') tog(ev); }); }

@@ -327,7 +327,7 @@ body.mode-title #emoteLayer .bubble3d{ font-size:12px; padding:2px 7px; }
 #petdokuHud{ background:linear-gradient(180deg,#fff8ee 0%, #f6ecdf 100%) !important; }
 #petdokuHud .pd-top{ background:rgba(255,252,246,.96) !important; border:1.5px solid rgba(140,100,70,.22); box-shadow:0 2px 8px rgba(120,90,60,.12); border-radius:16px; padding:5px 8px; }
 #petdokuHud .pd-top .v9-back{ background:#fff; color:#7a4a44; border:2px solid rgba(122,74,68,.25); border-radius:999px; height:36px; width:36px; padding:0; font-size:0; display:grid; place-items:center; }
-#petdokuHud .pd-top .v9-back::before{ content:'←'; font-size:18px; }
+#petdokuHud .pd-top .v9-back::before{ content:''; display:block; width:18px; height:18px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a4a44' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5M11 6l-6 6 6 6'/%3E%3C/svg%3E") center / 18px 18px no-repeat; } /* v162(#68762): ← 폰트 기호 제거 → 인라인 벡터 SVG */
 #petdokuHud .pd-stage{ font-family:'Fredoka','Jua',sans-serif; color:#8a4a44; font-weight:800; font-size:16px; letter-spacing:.4px; }
 #petdokuHud .pd-top #pdMistakes{ background:#fff; color:#7a4a44; border:1.5px solid rgba(122,74,68,.25); }
 #petdokuHud .pd-rule{ display:flex; align-items:center; justify-content:center; gap:5px; flex-wrap:nowrap; padding:0 !important; background:transparent !important; border:0 !important; box-shadow:none !important; }
