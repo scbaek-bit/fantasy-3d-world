@@ -3,7 +3,8 @@
    검증:
      [0] 문법·파일·보존 — node --check · 신규 3파일 · 기존 추적 파일 무수정 · SAVE_KEY/SAVE_VERSION 불변
      [1] CSS — 100% 불투명 웜크림/딥틸 시트 · sticky 헤더 · 2열(가로 3열) · ✕ SVG · 버튼 표시/숨김 규칙 ·
-         평면 링/라인원 0 · 틴트 alpha ≤ .16 · 대비 WCAG AA · 최소 글자 12px · reduced-motion · CSS↔JS 상수 1:1
+         v163(#69073) 원형 지구 아이콘 버튼(상단 동그라미와 1:1) · 장식용 평면 링/라인원 0 · 틴트 alpha ≤ .16 ·
+         대비 WCAG AA · 최소 글자 12px · reduced-motion · CSS↔JS 상수 1:1
      [2] 레지스트리·API·데이터 훅 — WORLDS 6종 필드 · defaultGame/load/reset 안전 래핑(중복 0) · CSS 1회 주입 · DOM 골격
      [3] KayKitCatalog 유/무 폴백 — static 105/159/41 · catalog counts.total 우선 · models.length 폴백 · 예외 무해
      [4] 6종 월드 전환 — plaza/forest/medieval/city 광장 복귀·테마 저장 · arcade→오락실 허브 · aqua→오션 먹방! ·
@@ -89,9 +90,14 @@ console.log('\n[0] 문법·파일·보존');
   try { st = execFileSync('git', ['-C', ROOT, 'status', '--porcelain'], { stdio: 'pipe' }).toString(); }
   catch (e) { st = 'ERR ' + e.message; }
   const changed = st.split('\n').filter(Boolean).map(l => l.replace(/^\s*\S+\s+/, '').trim()).filter(Boolean);
-  /* v162 병렬 6: WorldHub 카드 리뉴얼 + KayKitWorlds 근경 랜드마크 + Wardrobe 직업 필터와 그 회귀 테스트만 변경 허용 */
-  const allowed = new Set([MOD_PATH, CSS_PATH, TEST_PATH, 'js/petland-v153-kaykit-worlds.js', 'js/petland-v153-wardrobe.js', 'style-v153-wardrobe.css', 'tests/v153-wardrobe.test.js', 'tests/v153-kaykit-worlds.test.js', 'tests/v155-wardrobe-attach.test.js', 'tests/v155-world-audit.test.js', 'tests/v158-world-mood.test.js', 'tests/v162-hub-wardrobe.test.js', 'tests/v161-char-anims-icons.test.js']);
-  ok('기존 추적 파일 수정 0 — 변경/신규 파일은 v162 병렬 6 소유 파일뿐', changed.every(f => allowed.has(f)), changed);
+  /* v162 병렬 6: WorldHub 카드 리뉴얼 + KayKitWorlds 근경 랜드마크 + Wardrobe 직업 필터 회귀 테스트
+     v163(#44259 · #69073): 펫 전투 승리 연출(petland-world/ui) · 필드 토스트(petland-v125-hud) · 원형 월드 버튼 + 신규 v163 테스트 허용 */
+  const allowed = new Set([MOD_PATH, CSS_PATH, TEST_PATH,
+    'js/petland-v153-kaykit-worlds.js', 'js/petland-v153-wardrobe.js', 'style-v153-wardrobe.css',
+    'tests/v153-wardrobe.test.js', 'tests/v153-kaykit-worlds.test.js', 'tests/v155-wardrobe-attach.test.js', 'tests/v155-world-audit.test.js',
+    'tests/v158-world-mood.test.js', 'tests/v162-hub-wardrobe.test.js', 'tests/v161-char-anims-icons.test.js',
+    'js/petland-world.js', 'js/petland-ui.js', 'js/petland.js', 'js/petland-arcade-ui.js', 'tests/v163-battle-worldbtn.test.js']);
+  ok('기존 추적 파일 수정 0 — 변경/신규 파일은 v162 병렬 6 · v163 병렬 4 소유 파일뿐', changed.every(f => allowed.has(f)), changed);
   ok('SAVE_KEY 불변 — cube-pet-land-v24-save', new RegExp("D\\.SAVE_KEY = '" + SAVE_KEY + "';").test(DATA) && !/cube-pet-land-v/.test(MOD));
   ok('SAVE_VERSION 불변 — 24', new RegExp('D\\.SAVE_VERSION = ' + SAVE_VERSION + ';').test(DATA) && !/SAVE_VERSION\s*=/.test(MOD));
   ok('모듈은 localStorage 직접 접근 0 — 저장은 전부 D.save() 경유', !/localStorage/.test(MOD));
@@ -136,8 +142,11 @@ function contrast(a, b) { const la = lum(a), lb = lum(b); return (Math.max(la, l
   ok('버튼 — HUD 편집·오프·슬롯없음 숨김(.hud-edit · .v153-wh-off · .v153-wh-noslot)', /body\.hud-edit #v153WorldBtn/.test(CSS) && /\.v153-wh-btn\.v153-wh-off/.test(CSS) && /\.v153-wh-btn\.v153-wh-noslot/.test(CSS));
 
   /* 평면 링/라인원 0 */
-  ok('평면 링/라인원 0 — border-radius:50% · 999px · <circle> · RingGeometry/CircleGeometry 없음',
-    !/border-radius:\s*50%/.test(CSS_CODE) && !/999px/.test(CSS_CODE) && !/<circle/i.test(MOD_CODE) && !/RingGeometry|CircleGeometry/.test(MOD_CODE) && !/border-radius:\s*50%/.test(MOD_CODE));
+  /* v163(#69073): 월드 버튼만 상단 동그라미(#hudTR .v9-iconbtn)와 같은 원형(border-radius:50%) — 장식 링/라인원·<circle>·999px 는 여전히 0 */
+  const br50 = (CSS_CODE.match(/border-radius:\s*50%/g) || []);
+  const br50OutsideBtn = CSS_CODE.split('}').filter(ch => /border-radius:\s*50%/.test(ch) && !/#v153WorldBtn\.v153-wh-btn/.test(ch)).length;
+  ok('장식용 평면 링/라인원 0 — 999px · <circle> · RingGeometry/CircleGeometry 없음 · border-radius:50% 는 원형 월드 버튼 규칙에만',
+    !/999px/.test(CSS_CODE) && !/<circle/i.test(MOD_CODE) && !/RingGeometry|CircleGeometry/.test(MOD_CODE) && !/border-radius:\s*50%/.test(MOD_CODE) && br50.length >= 1 && br50OutsideBtn === 0, { br50: br50.length, br50OutsideBtn });
 
   /* 틴트 — mode-field 전용 · alpha ≤ .16 */
   const tintBlock = CSS.slice(CSS.indexOf('② 테마 배경 색감'), CSS.indexOf('③ 「게임 속 세상」'));
@@ -165,8 +174,12 @@ function contrast(a, b) { const la = lum(a), lb = lum(b); return (Math.max(la, l
   ok('!important 규칙 충분 — ' + (CSS.match(/!important/g) || []).length + '개(기존 대시보드/모달 스타일 덮어쓰기)', (CSS.match(/!important/g) || []).length > 180);
 
   /* CSS↔JS 상수 1:1 */
-  ok('CSS↔JS 버튼 상수 1:1 — 세로 right 104 · top safe+216 · 84×32', /right:\s*104px !important;/.test(CSS) && /top:\s*calc\(env\(safe-area-inset-top, 0px\) \+ 216px\) !important;/.test(CSS) && /width:\s*84px !important;/.test(CSS) && /height:\s*32px !important;/.test(CSS));
-  ok('CSS↔JS 가로 상수 1:1 — left calc(50% - 56px) · top 4 · 112×28', /left:\s*calc\(50% - 56px\) !important;/.test(CSS) && /top:\s*4px !important;/.test(CSS) && /width:\s*112px !important;/.test(CSS) && /height:\s*28px !important;/.test(CSS));
+  /* v163(#69073): 상단 동그라미와 1:1 원형 — 세로 34×34 · right 10 · top 139(#hudTR bottom 134 + 5) · 아이콘 22px(65%)
+     가로 28×28 · right 8 · top 36(#hudTR bottom 32 + 4) · 아이콘 17px(61%) */
+  ok('CSS↔JS 원형 버튼 상수 1:1 — 세로 right 10 · top 100(그리드 맨 아래 오른쪽 칸) · 34×34 · 지구 아이콘 22px(65%) · 웜크림/그림자/무테두리 · radius 50%',
+    /right:\s*10px !important;/.test(CSS) && /top:\s*100px !important;/.test(CSS) && /width:\s*34px !important;/.test(CSS) && /height:\s*34px !important;/.test(CSS) &&
+    /width:\s*22px !important;/.test(CSS) && /height:\s*22px !important;/.test(CSS) && /border-radius:\s*50% !important;/.test(CSS) && /var\(--v125-cream/.test(CSS) && /var\(--v125-sh/.test(CSS) && /border:\s*0 !important;/.test(CSS));
+  ok('CSS↔JS 가로 상수 1:1 — right 8 · top 36 · 28×28 · 지구 아이콘 17px(61%)', /right:\s*8px !important;/.test(CSS) && /top:\s*36px !important;/.test(CSS) && /width:\s*28px !important;/.test(CSS) && /height:\s*28px !important;/.test(CSS) && /width:\s*17px !important;/.test(CSS));
 }
 
 /* ================================================================ [2] 레지스트리·API·데이터 훅 */
@@ -204,7 +217,12 @@ const E1 = W1.API, D1 = W1.D, win1 = W1.win, doc1 = W1.doc;
   /* DOM 골격 */
   const btn = doc1.getElementById('v153WorldBtn');
   ok('#v153WorldBtn — body 직속 <button> · #hudTR/#hud 안 아님 · aria-haspopup=dialog', !!btn && btn.tagName === 'BUTTON' && btn.parentNode === doc1.body && !doc1.getElementById('hudTR').contains(btn) && btn.closest('#hud') === null && btn.getAttribute('aria-haspopup') === 'dialog');
-  ok('버튼 내용 — 이모지 + "월드" 라벨(12px) · 필드에서 표시(off 아님)', btn.querySelector('.v153-wh-emoji').textContent === '🌞' && btn.querySelector('.v153-wh-label').textContent === '월드' && btn.classList.contains('v153-wh-off') === false);
+  ok('버튼 내용 — v163 원형 지구 SVG(22px · <circle> 없이 path·ellipse) + aria-label="월드" · 글자 라벨/이모지 0 · 필드에서 표시(off 아님)',
+    (() => {
+      const svg = btn.querySelector('svg.v153-wh-globe');
+      return !!svg && svg.getAttribute('width') === '22' && svg.getAttribute('height') === '22' && svg.querySelectorAll('path').length >= 2 && svg.querySelectorAll('ellipse').length === 1 &&
+        btn.getAttribute('aria-label') === '월드' && !btn.querySelector('.v153-wh-emoji') && !btn.querySelector('.v153-wh-label') && (btn.textContent || '').trim() === '' && btn.classList.contains('v153-wh-off') === false;
+    })());
   const modal = doc1.getElementById('v153WorldModal');
   ok('#v153WorldModal — v9-modal v153-wh-modal · aria-hidden=true 로 시작 · .v153-wh-sheet · close 버튼', modal.classList.contains('v9-modal') && modal.classList.contains('v153-wh-modal') && modal.getAttribute('aria-hidden') === 'true' && !!modal.querySelector('.v153-wh-sheet') && !!modal.querySelector('#v153WhClose'));
   ok('#v153WorldTint — fixed 틴트 레이어 · aria-hidden · data-world', !!doc1.getElementById('v153WorldTint') && doc1.getElementById('v153WorldTint').getAttribute('aria-hidden') === 'true');
@@ -280,14 +298,14 @@ console.log('\n[4] 6종 월드 전환 — 광장 복귀 · 오락실 허브 · �
   ok('plaza — D.game.worldHub.theme/lastWorld/visited/lastAt 저장', D1.game.worldHub.theme === 'plaza' && D1.game.worldHub.lastWorld === 'plaza' && D1.game.worldHub.visited.indexOf('plaza') >= 0 && D1.game.worldHub.lastAt > 0);
   const saved1 = JSON.parse(win1.localStorage.getItem(SAVE_KEY));
   ok('plaza — localStorage 저장(SAVE_KEY 그대로 · version 24 · worldHub.theme plaza)', win1.localStorage.getItem(SAVE_KEY) != null && saved1.version === SAVE_VERSION && saved1.worldHub.theme === 'plaza' && D1.SAVE_KEY === SAVE_KEY);
-  ok('plaza — body data-v153-world=plaza · 틴트 data-world=plaza · 버튼 이모지 🌞', doc1.body.getAttribute('data-v153-world') === 'plaza' && doc1.getElementById('v153WorldTint').getAttribute('data-world') === 'plaza' && doc1.getElementById('v153WorldBtn').querySelector('.v153-wh-emoji').textContent === '🌞');
+  ok('plaza — body data-v153-world=plaza · 틴트 data-world=plaza · 버튼 이모지 🌞', doc1.body.getAttribute('data-v153-world') === 'plaza' && doc1.getElementById('v153WorldTint').getAttribute('data-world') === 'plaza' && doc1.getElementById('v153WorldBtn').getAttribute('data-world') === 'plaza' && doc1.getElementById('v153WorldBtn').getAttribute('aria-label') === '월드');
   ok('plaza — cpl:world 이벤트 detail(id·theme·action·emoji·source)', events.length === 1 && events[0].id === 'plaza' && events[0].theme === 'plaza' && events[0].action === 'plaza' && events[0].emoji === '🌞' && events[0].source === 'worldHub' && events[0].mode === 'field');
   ok('plaza — FunLoop.notify("visit", 1, { world, via }) 호출', notes.length === 1 && notes[0][0] === 'visit' && notes[0][2] && notes[0][2].world === 'plaza' && notes[0][2].via === 'worldHub', notes[0]);
 
   /* 4-2) forest · medieval · city — 광장 복귀 + 테마 색감 */
   D1.W.field.player.x = 33; D1.W.field.player.z = -12;
   const rF = E1.WORLDS[1].enter();
-  ok('forest enter() — 테마 forest · 스폰 복귀 · accent #2F8F5B · body/tint 반영', rF.ok && rF.theme === 'forest' && rF.action === 'plaza' && D1.W.field.player.x === 0 && D1.W.field.player.z === 5.6 && D1.game.worldHub.theme === 'forest' && doc1.body.getAttribute('data-v153-world') === 'forest' && doc1.getElementById('v153WorldTint').getAttribute('data-world') === 'forest' && doc1.documentElement.style.getPropertyValue('--v153-world-accent') === '#2F8F5B' && doc1.getElementById('v153WorldBtn').querySelector('.v153-wh-emoji').textContent === '🌲');
+  ok('forest enter() — 테마 forest · 스폰 복귀 · accent #2F8F5B · body/tint 반영', rF.ok && rF.theme === 'forest' && rF.action === 'plaza' && D1.W.field.player.x === 0 && D1.W.field.player.z === 5.6 && D1.game.worldHub.theme === 'forest' && doc1.body.getAttribute('data-v153-world') === 'forest' && doc1.getElementById('v153WorldTint').getAttribute('data-world') === 'forest' && doc1.documentElement.style.getPropertyValue('--v153-world-accent') === '#2F8F5B' && doc1.getElementById('v153WorldBtn').getAttribute('data-world') === 'forest' && /지금 에메랄드 숲/.test(doc1.getElementById('v153WorldBtn').title || ''));
   ok('forest — 이벤트 detail(kaykitTheme forest · status preview · accent) · toast "테마 적용"', events[1].id === 'forest' && events[1].theme === 'forest' && events[1].kaykitTheme === 'forest' && events[1].status === 'preview' && events[1].accent === '#2F8F5B' && D1.__toasts.length > toast0 && /테마 적용/.test(D1.__toasts[D1.__toasts.length - 1][0]));
   const rM = E1.WORLDS[2].enter();
   ok('medieval enter() — 테마 medieval · accent #6B4FA8 · 저장', rM.ok && D1.game.worldHub.theme === 'medieval' && doc1.documentElement.style.getPropertyValue('--v153-world-accent') === '#6B4FA8' && JSON.parse(win1.localStorage.getItem(SAVE_KEY)).worldHub.theme === 'medieval');
@@ -386,7 +404,7 @@ console.log('\n[5] 세이브 호환 — 구 세이브 보충 · 저장/재로드
   const loaded = DB.load();
   ok('구 세이브 D.load() — worldHub 없이도 정상 로드 · coins 4321 보존', loaded === true && DB.game.coins === 4321 && DB.game.snacks === 77 && DB.game.playerName === '승철');
   ok('worldHub 기본값 자동 보충 — theme/lastWorld plaza · visited [] · lastAt 0 · v 1', DB.game.worldHub && DB.game.worldHub.theme === 'plaza' && DB.game.worldHub.lastWorld === 'plaza' && Array.isArray(DB.game.worldHub.visited) && DB.game.worldHub.visited.length === 0 && DB.game.worldHub.lastAt === 0 && DB.game.worldHub.v === 1);
-  ok('로드 직후 테마 적용 — body data-v153-world=plaza · 버튼 🌞', B.doc.body.getAttribute('data-v153-world') === 'plaza' && B.doc.getElementById('v153WorldBtn').querySelector('.v153-wh-emoji').textContent === '🌞');
+  ok('로드 직후 테마 적용 — body data-v153-world=plaza · 버튼 data-world=plaza', B.doc.body.getAttribute('data-v153-world') === 'plaza' && B.doc.getElementById('v153WorldBtn').getAttribute('data-world') === 'plaza');
 
   const r = EB.enterWorld('forest');
   const rawAfter = B.win.localStorage.getItem(SAVE_KEY);
@@ -399,7 +417,7 @@ console.log('\n[5] 세이브 호환 — 구 세이브 보충 · 저장/재로드
   const C = bootWorld({ seedSave: rawAfter });
   const CC = C.D, EC = C.API;
   const okLoad = CC.load();
-  ok('재로드 — theme forest 복원 · body data-v153-world forest · tint forest · 버튼 🌲', okLoad === true && CC.game.worldHub.theme === 'forest' && EC.getTheme() === 'forest' && C.doc.body.getAttribute('data-v153-world') === 'forest' && C.doc.getElementById('v153WorldTint').getAttribute('data-world') === 'forest' && C.doc.getElementById('v153WorldBtn').querySelector('.v153-wh-emoji').textContent === '🌲');
+  ok('재로드 — theme forest 복원 · body data-v153-world forest · tint forest · 버튼 data-world=forest', okLoad === true && CC.game.worldHub.theme === 'forest' && EC.getTheme() === 'forest' && C.doc.body.getAttribute('data-v153-world') === 'forest' && C.doc.getElementById('v153WorldTint').getAttribute('data-world') === 'forest' && C.doc.getElementById('v153WorldBtn').getAttribute('data-world') === 'forest');
   ok('재로드 — 기존 증가 데이터 보존(coins 4321 · visited forest)', CC.game.coins === 4321 && CC.game.worldHub.visited.indexOf('forest') >= 0);
 
   /* reset — 테마 plaza 로 초기화 */
@@ -482,9 +500,9 @@ console.log('\n[6] 모달 열림/닫힘 · 카드 6장 · ✕/배경/Escape · �
   ok('카드 클릭 — 모달 닫힘 · medieval 이동 · 테마 medieval 저장', EE.isOpen() === false && DE.game.worldHub.theme === 'medieval' && DE.game.worldHub.lastWorld === 'medieval' && dE.body.getAttribute('data-v153-world') === 'medieval');
   ok('카드 클릭 — cpl:world detail(id medieval · action plaza) · FunLoop visit', events.length === 1 && events[0].id === 'medieval' && events[0].action === 'plaza' && notes.length === 1 && notes[0][0] === 'visit');
   EE.open();
-  ok('다시 열기 — 현재 테마 medieval 카드가 current · 버튼 이모지 🏰', (() => {
+  ok('다시 열기 — 현재 테마 medieval 카드가 current · 버튼 data-world=medieval', (() => {
     const cur = modal.querySelectorAll('.v153-wh-card.current');
-    return cur.length === 1 && cur[0].getAttribute('data-world') === 'medieval' && btn.querySelector('.v153-wh-emoji').textContent === '🏰';
+    return cur.length === 1 && cur[0].getAttribute('data-world') === 'medieval' && btn.getAttribute('data-world') === 'medieval';
   })());
   EE.close();
 
@@ -515,7 +533,7 @@ console.log('\n[6] 모달 열림/닫힘 · 카드 6장 · ✕/배경/Escape · �
 
   /* aria-label 갱신 */
   EE.enterWorld('forest');
-  ok('버튼 aria-label — 현재 월드 이름 포함("지금 에메랄드 숲")', /지금 에메랄드 숲/.test(btn.getAttribute('aria-label')) && btn.getAttribute('data-world') === 'forest');
+  ok('버튼 aria-label="월드"(v163) · title 에 현재 월드 이름("지금 에메랄드 숲") · data-world=forest', btn.getAttribute('aria-label') === '월드' && /지금 에메랄드 숲/.test(btn.title || '') && btn.getAttribute('data-world') === 'forest');
 
   /* boot/title 모드 — JS off 클래스 강제 0 (CSS body:not(.mode-field) 에 맡김 → 훅 누락 시에도 필드에서 보임) */
   DE.app.mode = 'boot'; EE.syncButton();
@@ -527,59 +545,85 @@ console.log('\n[6] 모달 열림/닫힘 · 카드 6장 · ✕/배경/Escape · �
   wE.close();
 }
 
-/* ================================================================ [7] 기하 0px² — 모델 · 뷰포트 매트릭스 · placeUI 실측 */
-console.log('\n[7] 기하 0px² — #hudTR · #v152mhCtx · #v152FunChip 간격 ≥8px · 뷰포트 · placeUI');
+/* ================================================================ [7] 기하 0px² — v163 원형 버튼: #hudTR 그리드 «맨 아래 오른쪽 칸» · 실측 placeUI */
+console.log('\n[7] 기하 0px² — v163 원형 월드 버튼(#hudTR 그리드 맨 아래 오른쪽 칸 · 가로는 바로 아래 줄) · 모델 · 뷰포트 · placeUI 실측');
 {
   const A = W1.API;
-  ok('LAYOUT 상수 — pW 84 · pH 32 · pRight 104 · pTop 216 · lW 112 · lH 28 · lTop 4 · lAltTop 44 · lAlt2Top 112 · GAP 8', A.LAYOUT.pW === 84 && A.LAYOUT.pH === 32 && A.LAYOUT.pRight === 104 && A.LAYOUT.pTop === 216 && A.LAYOUT.lW === 112 && A.LAYOUT.lH === 28 && A.LAYOUT.lTop === 4 && A.LAYOUT.lAltTop === 44 && A.LAYOUT.lAlt2Top === 112 && A.GAP === 8);
+  ok('LAYOUT 상수(v163) — pW 34 · pH 34 · pRight 10 · pGap 5 · lW 28 · lH 28 · lRight 8 · lTop 36 · lGap 4 · GAP 8',
+    A.LAYOUT.pW === 34 && A.LAYOUT.pH === 34 && A.LAYOUT.pRight === 10 && A.LAYOUT.pGap === 5 &&
+    A.LAYOUT.lW === 28 && A.LAYOUT.lH === 28 && A.LAYOUT.lRight === 8 && A.LAYOUT.lTop === 36 && A.LAYOUT.lGap === 4 && A.GAP === 8);
+  ok('LAYOUT HUD 실측 모델(v163) — 세로 #hudTR right 10 · top 22 · 73×112(bottom 134) · 가로 156×28(right 8 · top 4 · bottom 32)',
+    A.LAYOUT.hudTR.right === 10 && A.LAYOUT.hudTR.top === 22 && A.LAYOUT.hudTR.w === 73 && A.LAYOUT.hudTR.h === 112 &&
+    A.LAYOUT.landHudTR.right === 8 && A.LAYOUT.landHudTR.top === 4 && A.LAYOUT.landHudTR.w === 156 && A.LAYOUT.landHudTR.h === 28);
   ok('layoutMode — 세로 390×844 portrait · 가로 844×390 landscape · 1024×600(>560) portrait · 568×320 landscape', A.layoutMode(390, 844) === 'portrait' && A.layoutMode(844, 390) === 'landscape' && A.layoutMode(1024, 600) === 'portrait' && A.layoutMode(568, 320) === 'landscape');
   ok('overlapArea — 겹침 2×3=6 · 경계 접촉 0 · 분리 0 · inflate 1px 씩', A.overlapArea({ x: 0, y: 0, w: 10, h: 10 }, { x: 8, y: 7, w: 10, h: 10 }) === 6 && A.overlapArea({ x: 0, y: 0, w: 10, h: 10 }, { x: 10, y: 0, w: 10, h: 10 }) === 0 && A.overlapArea({ x: 0, y: 0, w: 10, h: 10 }, { x: 20, y: 20, w: 5, h: 5 }) === 0 && (() => { const r = A.inflate({ x: 5, y: 5, w: 10, h: 10 }, 4); return r.x === 1 && r.y === 1 && r.w === 18 && r.h === 18; })());
 
-  /* 모델 장애물 — CSS 실값 대조 */
+  /* 모델 장애물 — 실측(390×844) 대조 */
   const obs390 = A.modelObstacles(390, 844);
+  const gridBase = obs390.length;
   const byName = (arr, n) => arr.find(o => o.name === n);
-  ok('세로 390×844 모델 — #hudTR(x284..378 · y10..204) · #v152FunChip(x294..378 · y216..244) · #v152mhCtx(x150..382 · y436..488)', (() => {
+  ok('세로 390×844 모델 — #hudTR(x307..380 · y22..134) · hudBtn 5칸(접힘: 오른쪽 열 오락실·더보기 / 왼쪽 열 오락실·가방·접기) · #v152FunChip(294,216,84×28) · #v152mhCtx(150,436,232×52)', (() => {
     const h = byName(obs390, 'hudTR'), f = byName(obs390, 'v152FunChip'), m = byName(obs390, 'v152mhCtx');
-    return h && h.x === 284 && h.y === 10 && h.w === 94 && h.h === 194 && f && f.x === 294 && f.y === 216 && f.w === 84 && f.h === 28 && m && m.x === 150 && m.y === 436 && m.w === 232 && m.h === 52;
-  })(), obs390);
-  ok('세로 390×844 버튼 — p-right-chip x202..286 · y216..248 (FunLoop 칩 왼쪽 8px 간격)', (() => {
-    const r = A.btnRect(390, 844); return r && r.x === 202 && r.y === 216 && r.w === 84 && r.h === 32 && r.x + r.w === 286;
+    const cells = obs390.filter(o => o.name === 'hudBtn');
+    const has = (x, y) => cells.some(c => c.x === x && c.y === y && c.w === 34 && c.h === 34 && c.tight === true);
+    return h && h.x === 307 && h.y === 22 && h.w === 73 && h.h === 112 && f && f.x === 294 && f.y === 216 && f.w === 84 && f.h === 28 && m && m.x === 150 && m.y === 436 && m.w === 232 && m.h === 52 && cells.length === 5 && has(307, 22) && has(346, 22) && has(307, 61) && has(346, 61) && has(307, 100);
+  })());
+  ok('세로 390×844 버튼 — p-grid-cell x346..380 · y100..134 (그리드 맨 아래 오른쪽 빈 칸 · 오른쪽 열 346..380 과 같은 수직선 · 상단 버튼과 5px 간격)', (() => {
+    const r = A.btnRect(390, 844); return r && r.x === 346 && r.y === 100 && r.w === 34 && r.h === 34 && r.x + r.w === 380 && r.y + r.h === 134;
+  })());
+  ok('가로 844×390 버튼(집 문맥 버튼 없는 기본) — l-under-hud x808..836 · y36..64 (#hudTR bottom 32 + 4 · right 836)', (() => {
+    const r = A.btnRect(844, 390, { mhCtx: false }); return r && r.x === 808 && r.y === 36 && r.w === 28 && r.h === 28 && r.x + r.w === 836;
   })());
 
-  /* 핵심 뷰포트 — 세 장애물과 실제 겹침 0 · 8px 인플레이트와도 겹침 0 */
-  const KEY = [[390, 844, 'p-right-chip'], [360, 640, 'p-right-chip'], [412, 915, 'p-right-chip'], [375, 667, 'p-right-chip'], [768, 1024, 'p-right-chip'], [1280, 720, 'p-right-chip'], [844, 390, 'l-center'], [740, 360, 'l-center'], [667, 375, 'l-center']];
+  /* 핵심 뷰포트 — 버튼 ↔ 장애물 겹침 0 (tight 장애물은 정확히 0 · 나머지는 8px 간격까지) · 화면 안 */
+  const KEY = [[390, 844, 'p-grid-cell'], [360, 640, 'p-grid-cell'], [412, 915, 'p-grid-cell'], [375, 667, 'p-grid-cell'], [768, 1024, 'p-grid-cell'], [1280, 720, 'p-grid-cell'], [844, 390, 'l-left'], [740, 360, 'l-left'], [667, 375, 'l-left']];
   let keyOk = true; const keyDet = [];
   for (const [vw, vh, wantId] of KEY) {
     const obs = A.modelObstacles(vw, vh);
     const c = A.chooseSlot(vw, vh, obs);
     if (!c || c.id !== wantId) { keyOk = false; keyDet.push(vw + 'x' + vh + ' slot=' + (c && c.id)); continue; }
+    const anchorSlot = /under-hud|grid-cell/.test(c.id);
     let ov = 0, ov8 = 0;
-    for (const o of obs) { ov += A.overlapArea(c.rect, o); ov8 += A.overlapArea(c.rect, A.inflate(o, 8)); }
+    for (const o of obs) {
+      if (anchorSlot && o.name === 'hudTR') continue;   /* 붙는 기준(그리드 bbox / 1행) — 겹침 검사 제외 */
+      ov += A.overlapArea(c.rect, o);
+      if (o.tight) { if (A.overlapArea(c.rect, o) > 0) ov8 += 1; continue; }
+      ov8 += A.overlapArea(c.rect, A.inflate(o, 8));
+    }
     const inView = c.rect.x >= 0 && c.rect.y >= 0 && c.rect.x + c.rect.w <= vw && c.rect.y + c.rect.h <= vh;
     keyDet.push(vw + 'x' + vh + '→' + c.id + ' (' + c.rect.x + ',' + c.rect.y + ')');
     if (ov !== 0 || ov8 > 0.5 || !inView) keyOk = false;
   }
-  ok('핵심 9 뷰포트 — 전 장애물 겹침 0px² · 간격 ≥ 8px · 화면 안 · 슬롯 일치', keyOk, keyDet.join(' · '));
+  ok('핵심 9 뷰포트 — 전 장애물 겹침 0px²(상단 버튼 정확히 0 · 나머지 8px 간격) · 화면 안 · 슬롯 일치', keyOk, keyDet.join(' · '));
 
-  /* #hudTR · #v152mhCtx · #v152FunChip 개별 0px² 명시 */
-  let trioOk = true;
-  for (const [vw, vh] of [[390, 844], [360, 640], [844, 390], [667, 375], [740, 360], [412, 915], [375, 667]]) {
+  /* 세로 5뷰포트 — 그리드 맨 아래 오른쪽 칸 규칙(오른쪽 끝 = #hudTR 오른쪽 끝 · 아래 = #hudTR 아래 · 34×34) */
+  let underOk = true; const underDet = [];
+  for (const [vw, vh] of [[390, 844], [360, 640], [412, 915], [375, 667], [1280, 720]]) {
     const r = A.btnRect(vw, vh), obs = A.modelObstacles(vw, vh);
-    if (!r) { trioOk = false; continue; }
-    for (const n of ['hudTR', 'v152mhCtx', 'v152FunChip']) {
-      const o = obs.find(x => x.name === n);
-      if (!o) continue;
-      if (A.overlapArea(r, o) !== 0 || A.overlapArea(r, A.inflate(o, 8)) > 0.5) trioOk = false;
-    }
+    const h = obs.find(o => o.name === 'hudTR'), f = obs.find(o => o.name === 'v152FunChip'), tl = obs.find(o => o.name === 'hudTL');
+    if (!r || !h) { underOk = false; continue; }
+    if (!(r.x + r.w === h.x + h.w && r.y + r.h === h.y + h.h && r.w === 34 && r.h === 34)) underOk = false;
+    if (obs.filter(o => o.tight).some(o => A.overlapArea(r, o) > 0)) underOk = false;
+    if (f && (A.overlapArea(r, f) !== 0 || A.overlapArea(r, A.inflate(f, 8)) > 0.5)) underOk = false;
+    if (tl && (A.overlapArea(r, tl) !== 0 || A.overlapArea(r, A.inflate(tl, 8)) > 0.5)) underOk = false;
+    underDet.push(vw + 'x' + vh + ' (' + r.x + ',' + r.y + ')');
   }
-  ok('#hudTR · #v152mhCtx · #v152FunChip — 7뷰포트 전부 겹침 0px² · 8px 간격 보장', trioOk);
+  ok('세로 5뷰포트 — 그리드 맨 아래 오른쪽 칸 · 상단 버튼 겹침 0(5px 줄 간격) · #hudTL/#v152FunChip 과 8px 이상', underOk, underDet.join(' · '));
 
-  /* 엣지 뷰포트 폴백 */
-  const edge = (vw, vh) => { const c = A.chooseSlot(vw, vh, A.modelObstacles(vw, vh)); return c ? c.id : null; };
-  ok('폴백 — 1024×600 → p-left-chip · 360×600 → p-left-chip · 320×568 → null(숨김)', edge(1024, 600) === 'p-left-chip' && edge(360, 600) === 'p-left-chip' && edge(320, 568) === null, [edge(1024, 600), edge(360, 600), edge(320, 568)]);
-  ok('가로 폴백 — 640×360 → l-left · 568×320 → l-right · 600×560 → l-right', edge(640, 360) === 'l-left' && edge(568, 320) === 'l-right' && edge(600, 560) === 'l-right', [edge(640, 360), edge(568, 320), edge(600, 560)]);
-  ok('장애물이 적을수록 첫 슬롯 유지 — funChip 없음 390×844 → p-right-chip', (() => { const c = A.chooseSlot(390, 844, A.modelObstacles(390, 844, { funChip: false })); return c && c.id === 'p-right-chip'; })());
-  ok('present 플래그 — modelObstacles(390,844,{hudTR:false}) hudTR 제외 3개', A.modelObstacles(390, 844, { hudTR: false }).length === 3 && !A.modelObstacles(390, 844, { hudTR: false }).some(o => o.name === 'hudTR'));
+  /* 대체 슬롯 — 칸이 막히면 그리드 바로 아래 줄 → 그것도 막히면 숨김 */
+  const gridObs = A.modelObstacles(390, 844);
+  const cellBlocked = gridObs.concat([{ name: 'hudBtn', tight: true, x: 346, y: 100, w: 34, h: 34 }]);
+  ok('대체① — 그리드 빈 칸이 막히면(그 자리에 버튼) → p-below-block(346,139) 그리드 바로 아래 줄', (() => { const c = A.chooseSlot(390, 844, cellBlocked); return !!c && c.id === 'p-below-block' && c.rect.x === 346 && c.rect.y === 139; })());
+  const bothBlocked = cellBlocked.concat([{ name: 'hudBtn', tight: true, x: 346, y: 145, w: 34, h: 34 }]);
+  ok('대체② — 아래 줄도 막히면 → null(숨김 · 겹쳐서 표시 안 함)', A.chooseSlot(390, 844, bothBlocked) === null);
+  const chipThere = cellBlocked.concat([{ name: 'v152FunChip', x: 300, y: 150, w: 80, h: 28 }]);
+  ok('대체③ — 칸이 막힌 상태에서 아래 줄에 FunLoop 칩이 있으면 → null(아래 줄은 8px 간격 검사)', A.chooseSlot(390, 844, chipThere) === null);
+  ok('가로 대체 — 오른쪽 자리 막히면 왼쪽 열(680,36) → 좌측 상단 아래(8,112)', (() => {
+    const c1 = A.chooseSlot(844, 390, [{ name: 'hudTR', x: 680, y: 4, w: 156, h: 28 }, { name: 'x', x: 800, y: 30, w: 40, h: 40 }]);
+    const c2 = A.chooseSlot(844, 390, [{ name: 'hudTR', x: 680, y: 4, w: 156, h: 28 }, { name: 'x', x: 800, y: 30, w: 40, h: 40 }, { name: 'y', x: 670, y: 30, w: 50, h: 40 }]);
+    return !!c1 && c1.id === 'l-under-hud-left' && c1.rect.x === 680 && c1.rect.y === 36 && !!c2 && c2.id === 'l-left' && c2.rect.x === 8 && c2.rect.y === 112;
+  })());
+  ok('present 플래그 — modelObstacles(390,844,{hudTR:false}) hudTR 제외 · (390,844,{hudBtn:false}) hudBtn 5칸 제외', !A.modelObstacles(390, 844, { hudTR: false }).some(o => o.name === 'hudTR') && A.modelObstacles(390, 844, { hudTR: false }).length === gridBase - 1 && !A.modelObstacles(390, 844, { hudBtn: false }).some(o => o.name === 'hudBtn') && A.modelObstacles(390, 844, { hudBtn: false }).length === gridBase - 5, gridBase);
 
   /* placeUI — jsdom(레이아웃 없음): CSS 기본 슬롯 유지 · placed 0 */
   const Z = bootWorld({});
@@ -587,40 +631,64 @@ console.log('\n[7] 기하 0px² — #hudTR · #v152mhCtx · #v152FunChip 간격 
   ok('placeUI jsdom — 레이아웃 없음(rect 0) → null 반환 · 인라인 스타일 0 · 슬롯 클래스 없음 · 실패 취급 안 함', Z.API.placeUI() === null && zb.style.getPropertyValue('left') === '' && zb.getAttribute('data-slot') === null && !zb.classList.contains('v153-wh-noslot') && Z.API.stats.placed === 0 && Z.API.stats.slotHidden === 0);
   Z.win.close();
 
-  /* placeUI — 실측 레이아웃 모사 */
+  /* placeUI — 실측 레이아웃 모사 (390×844 접힘 실측: #hudTR 307,22 73×112 · 원형 5칸 · flMini 294,216 84×28) */
   const L = bootWorld({ vw: 390, vh: 844 });
   const lb = L.doc.getElementById('v153WorldBtn');
   const hudTRel = L.doc.getElementById('hudTR');
-  hudTRel.getBoundingClientRect = () => mkRect(284, 10, 94, 194);
+  hudTRel.getBoundingClientRect = () => mkRect(307, 22, 73, 112);
+  const mkBtn = (id, cls, l, t, w, h2) => { const b = L.doc.createElement('button'); b.id = id; b.className = cls; b.getBoundingClientRect = () => mkRect(l, t, w, h2); hudTRel.appendChild(b); return b; };
+  mkBtn('petRing', 'v9-petring', 346, 22, 34, 34);
+  mkBtn('btnArcade', 'v9-iconbtn', 307, 22, 34, 34);
+  mkBtn('btnBag', 'v9-iconbtn', 307, 61, 34, 34);
+  mkBtn('btnHudMenu', 'v9-iconbtn', 346, 61, 34, 34);
+  const trT = mkBtn('trToggle', 'v9-iconbtn tr-toggle', 307, 100, 34, 34);
   const mh = L.doc.createElement('div'); mh.id = 'v152mhCtx'; mh.className = 'show';
   mh.getBoundingClientRect = () => mkRect(150, 436, 232, 52); L.doc.body.appendChild(mh);
   const fl = L.doc.createElement('div'); fl.id = 'flMini'; fl.className = 'v152-fl-chip';
-  fl.getBoundingClientRect = () => mkRect(294, 216, 84, 28); L.doc.body.appendChild(fl);
+  fl.getBoundingClientRect = () => mkRect(300.7, 216, 77.3, 26); L.doc.body.appendChild(fl);
   const meas = L.API.measureObstacles(L.doc);
-  ok('measureObstacles — 실측 rect 3개(hudTR · v152mhCtx · flMini) 수집', Array.isArray(meas) && meas.length === 3 && meas.some(r => r.x === 284 && r.w === 94) && meas.some(r => r.x === 150 && r.y === 436) && meas.some(r => r.x === 294 && r.y === 216), meas);
+  ok('measureObstacles — 실측 rect(이름): hudTR · v152mhCtx · funChip + 원형 버튼 5칸 hudBtn(tight)', Array.isArray(meas) && meas.some(r => r.name === 'hudTR' && r.x === 307 && r.y === 22 && r.w === 73 && r.h === 112) && meas.some(r => r.name === 'v152mhCtx' && r.x === 150 && r.y === 436) && meas.some(r => r.name === 'funChip' && r.x === 300.7 && r.y === 216) && meas.filter(r => r.name === 'hudBtn' && r.tight === true).length === 5, meas.map(r => r.name));
   const choice = L.API.placeUI();
-  ok('placeUI 실측 — p-right-chip 선택 · left 202px/top 216px !important · right/bottom auto · data-slot', choice && choice.id === 'p-right-chip' && lb.style.getPropertyValue('left') === '202px' && lb.style.getPropertyValue('top') === '216px' && lb.style.getPropertyValue('right') === 'auto' && lb.style.getPropertyValue('bottom') === 'auto' && lb.getAttribute('data-slot') === 'p-right-chip' && L.API.stats.placed === 1);
-  ok('placeUI — 실측 겹침 0px² (버튼 rect 와 세 장애물)', (() => {
-    const r = { x: 202, y: 216, w: 84, h: 32 };
-    return meas.every(o => L.API.overlapArea(r, o) === 0);
+  ok('placeUI 실측 — 그리드 맨 아래 오른쪽 빈 칸 p-grid-cell · left 346px/top 100px !important · right/bottom auto · data-slot', choice && choice.id === 'p-grid-cell' && lb.style.getPropertyValue('left') === '346px' && lb.style.getPropertyValue('top') === '100px' && lb.style.getPropertyValue('right') === 'auto' && lb.style.getPropertyValue('bottom') === 'auto' && lb.getAttribute('data-slot') === 'p-grid-cell' && L.API.stats.placed === 1);
+  ok('placeUI — 실측 겹침 0px² (버튼 rect 346,100,34,34 은 #hudTR bbox 안 빈 칸 · 상단 원형 5칸·mhCtx·flMini 와 0 · 토스트 162 보다 위)', (() => {
+    const r = { x: 346, y: 100, w: 34, h: 34 };
+    return meas.every(o => o.name === 'hudTR' ? L.API.overlapArea(r, o) === 34 * 34 : L.API.overlapArea(r, o) === 0) && r.y + r.h === 134 && 134 < 216 - 8 && 134 < 162;
   })());
 
+  /* 펼침(9칸 · #hudTR bottom 212 · 실측 flMini 232): 그리드 맨 아래 오른쪽 칸 = (346,178) */
+  fl.getBoundingClientRect = () => mkRect(300.7, 232, 77.3, 26);
+  hudTRel.getBoundingClientRect = () => mkRect(307, 22, 73, 190);
+  const exp = L.API.placeUI();
+  ok('placeUI 실측 — 도구 펼침(#hudTR bottom 212 · 9칸) → 그리드 맨 아래 오른쪽 칸 p-grid-cell(346,178) · 겹침 0', exp && exp.id === 'p-grid-cell' && exp.rect.x === 346 && exp.rect.y === 178 && lb.style.getPropertyValue('top') === '178px' && meas.every(o => o.name === 'hudTR' ? true : L.API.overlapArea(exp.rect, o) === 0), exp);
+  /* 펼침인데 그 칸이 버튼으로 차 있으면 → 아래 줄(346,217) 로 피한다(FunLoop 칩이 내려와 있으면 겹치므로 숨김) */
+  const extraBtn = mkBtn('btnMenu', 'v9-iconbtn', 346, 178, 34, 34);
+  const blocked = L.API.placeUI();
+  ok('placeUI 실측 — 펼침 칸이 버튼으로 차 있고 FunLoop 칩(232)도 있으면 → null(겹쳐서 표시 안 함)', blocked === null && lb.classList.contains('v153-wh-noslot') === true && lb.getAttribute('data-slot') === null && L.API.stats.slotHidden === 1, blocked);
+  fl.getBoundingClientRect = () => mkRect(300.7, 292, 77.3, 26);   /* 칩이 아래(토스트 밑)로 내려간 경우 */
+  const below = L.API.placeUI();
+  ok('placeUI 실측 — 칸이 차고 칩이 아래로 내려가 있으면 → p-below-block(346,217) 그리드 바로 아래 줄(겹침 0)', below && below.id === 'p-below-block' && below.rect.x === 346 && below.rect.y === 217 && lb.style.getPropertyValue('top') === '217px', below);
+  extraBtn.remove();
+  fl.getBoundingClientRect = () => mkRect(300.7, 232, 77.3, 26);
+  const exp2 = L.API.placeUI();
+  ok('placeUI 실측 — 칸이 비면 다시 p-grid-cell(346,178)', exp2 && exp2.id === 'p-grid-cell' && exp2.rect.y === 178 && lb.classList.contains('v153-wh-noslot') === false, exp2);
   /* 실측 장애물이 모든 슬롯을 막으면 숨김(noslot) */
+  const hiddenBefore = L.API.stats.slotHidden;
   hudTRel.getBoundingClientRect = () => mkRect(0, 0, 390, 844);
   const none = L.API.placeUI();
-  ok('placeUI 실측 — 모든 슬롯 막히면 null · v153-wh-noslot · slotHidden 증가(겹쳐서 표시 안 함)', none === null && lb.classList.contains('v153-wh-noslot') === true && lb.getAttribute('data-slot') === null && L.API.stats.slotHidden === 1 && lb.classList.contains('v153-wh-off') === true);
-  hudTRel.getBoundingClientRect = () => mkRect(284, 10, 94, 194);
+  ok('placeUI 실측 — 모든 슬롯 막히면 null · v153-wh-noslot · slotHidden 증가(겹쳐서 표시 안 함)', none === null && lb.classList.contains('v153-wh-noslot') === true && lb.getAttribute('data-slot') === null && L.API.stats.slotHidden === hiddenBefore + 1 && lb.classList.contains('v153-wh-off') === true, { hiddenBefore, now: L.API.stats.slotHidden });
+  hudTRel.getBoundingClientRect = () => mkRect(307, 22, 73, 112);
+  fl.getBoundingClientRect = () => mkRect(300.7, 216, 77.3, 26);
   const back = L.API.placeUI();
-  ok('placeUI 실측 — 장애물 해소 시 슬롯 복귀 · noslot 해제', back && back.id === 'p-right-chip' && lb.classList.contains('v153-wh-noslot') === false && lb.getAttribute('data-slot') === 'p-right-chip');
+  ok('placeUI 실측 — 장애물 해소 시 슬롯 복귀 · noslot 해제', back && back.id === 'p-grid-cell' && back.rect.x === 346 && back.rect.y === 100 && lb.classList.contains('v153-wh-noslot') === false && lb.getAttribute('data-slot') === 'p-grid-cell');
   L.win.close();
 
   /* UI 훅 — refreshHud(필드 진입·모드 전환) · updateContextLabel(#v152mhCtx.show 변화) 스로틀 재배치 */
   const U = bootWorld({ vw: 390, vh: 844, ui: { refreshHud() { U.D.__rh = (U.D.__rh || 0) + 1; }, updateContextLabel() {} } });
   ok('UI 훅 — refreshHud · updateContextLabel 래핑(__v153whHooked) · 원본 보관', U.D.UI.refreshHud.__v153whHooked === true && typeof U.D.UI.refreshHud.__v153whOrig === 'function' && U.D.UI.updateContextLabel.__v153whHooked === true && typeof U.D.UI.updateContextLabel.__v153whOrig === 'function');
   const ub = U.doc.getElementById('v153WorldBtn');
-  U.doc.getElementById('hudTR').getBoundingClientRect = () => mkRect(284, 10, 94, 194);
+  U.doc.getElementById('hudTR').getBoundingClientRect = () => mkRect(307, 22, 73, 112);
   U.D.UI.refreshHud();
-  ok('refreshHud 훅 → placeUI 실행 — data-slot p-right-chip · left 202px · 원본 호출됨', ub.getAttribute('data-slot') === 'p-right-chip' && ub.style.getPropertyValue('left') === '202px' && U.D.__rh === 1 && U.API.stats.placed === 1);
+  ok('refreshHud 훅 → placeUI 실행 — data-slot p-grid-cell · left 346px · 원본 호출됨', ub.getAttribute('data-slot') === 'p-grid-cell' && ub.style.getPropertyValue('left') === '346px' && U.D.__rh === 1 && U.API.stats.placed === 1);
   const mhEl = U.doc.createElement('div'); mhEl.id = 'v152mhCtx'; mhEl.className = 'v152mhCtx show';
   mhEl.getBoundingClientRect = () => mkRect(0, 0, 390, 844); U.doc.body.appendChild(mhEl);
   U.D.UI.updateContextLabel();

@@ -708,7 +708,8 @@ AUI.showResult = function(res, gameId){
       '<span class="chip xp"><img class="chip-ic-img v101-chip-ico" src="assets/artpack/suika/star.webp' + AV + '" alt="" draggable="false">마스터 +' + res.xp + ' XP</span>' +
     '</div>' +
     (_rushDetail ? '<div class="res-bonus-line">' + esc(_rushDetail) + '</div>' : '') +
-    (petKey ? '<div class="res-pet"><img src="' + W.portrait(petKey) + '" alt=""><b>' + esc(D.PETS[petKey] ? D.PETS[petKey].ko : petKey) + '</b><small>새 친구 합류!</small></div>' : '') +
+    /* v163(#69063): 합류 친구 썸네일 — 종 이름과 1:1 인 종 아트 우선(UI.petJoinArt · 여우 = apple_fox) → 없으면 3D 포트레이트 */
+    (petKey ? '<div class="res-pet"><img src="' + ((UI.petJoinArt && UI.petJoinArt(petKey)) || W.portrait(petKey)) + '" alt="' + esc(D.PETS[petKey] ? D.PETS[petKey].ko : petKey) + '"><b>' + esc(D.PETS[petKey] ? D.PETS[petKey].ko : petKey) + '</b><small>새 친구 합류!</small></div>' : '') +
     (grantChips ? '<div class="res-grants">' + grantChips + '</div>' : '') +
     (res.master && res.master.ups ? '<div class="res-master-up"><img class="chip-ic-img v101-chip-ico res-master-ic" src="assets/icons/chibi/128/trophy.png' + AV + '" alt="" draggable="false">오락실 마스터 Lv.' + res.master.lv + ' 달성! (코인 +' + Math.round((D.arcadeMasterBonus() - 1) * 100) + '%)</div>' : '') +
     (gid === 'survival' ? '<div id="resSvPanel" class="svu-panel res">' + svUpPanelHtml('res') + '</div>' : '') +

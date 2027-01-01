@@ -3304,7 +3304,9 @@ const A = W.arena = {
   flashI: 0, introDone: false, shakeSeed: 0,
   /* v9.2: 수동 공격 · 기술 게이지 · 자유 카메라 · 기권 */
   skillGauge: 0, atkAnimT: 0, castT: 0, castType: null, hitCombo: 0, lastSkillName: null, skillCount: 0,
-  arenaCam: { yaw: 0, pitch: 0.56, dist: 0, touched: 0 }
+  arenaCam: { yaw: 0, pitch: 0.56, dist: 0, touched: 0 },
+  /* v163(#44259): 승리 연출(1.4초 카메라 줌·승리 펫 점프/빙글·3D 폭죽·팡파르) 상태 */
+  winSeq: null, winLift: 0, resultShown: false
 };
 
 W.buildArenaScene = function(){
@@ -3648,6 +3650,8 @@ W.arenaStart = function(cupId, teamUids){
   Ar.arenaCam.yaw = 0; Ar.arenaCam.pitch = 0.56; Ar.arenaCam.dist = 0; Ar.arenaCam.fx = null; Ar.arenaCam.fz = null; Ar.arenaCam.fd = null;
   Ar.snack = null; Ar.pad = null; Ar.shock = null; Ar.gimmickT = 4.0; Ar.gimmickIdx = 0; Ar.floats = []; Ar.perfectCount = 0; Ar.dashCount = 0; Ar.combo = 0; Ar.comboT = 0; Ar.maxCombo = 0; Ar.flashI = 0;
   Ar.input.x = 0; Ar.input.z = 0; Ar.dashT = 0; Ar.invuln = 0; Ar.playerBump = null; Ar.introDone = false;
+  Ar.winSeq = null; Ar.winLift = 0; Ar.resultShown = false;   /* v163: 승리 연출 초기화 */
+  try { if (Ar.cam && Ar.cam.view && Ar.cam.view.enabled && Ar.cam.clearViewOffset) Ar.cam.clearViewOffset(); } catch (e) {}
   const g = D.game;
   let uids = (teamUids && teamUids.length ? teamUids : g.party).slice(0, cup.mode);
   let ents = uids.map(D.petByUid).filter(Boolean);
@@ -3866,6 +3870,102 @@ function spawnShock(){
   addFloat('낙하 충격 링!', Ar.shock.x, 1.6, Ar.shock.z, '#ff6a5a', false, 0.9);
 }
 
+/* ================================================================== v163(#44259): 펫 전투(결투장) 승리 연출 1.4초
+   우승한 순간 — ① 카메라가 승리 펫(화면 정중앙·줌인)으로 부드럽게 포커스 ② 승리 펫이 점프 + 빙글 한 바퀴 + 기쁨 바운스
+   ③ LowPolyVFX 각진 3D 폭죽(별 결정 불티 + 색종이 상자 파편) ④ 팡파르 → 1.4초 뒤 트로피 결과 카드(UI.ARENA_WIN_SEQ_MS).
+   결과 카드가 뜬 뒤에도 카메라 프레임(lift)으로 승리 펫이 카드 위 여백에 계속 보인다. */
+const ARENA_WIN_SEQ_DUR = 1.4;
+function arenaWinnerFighter(){
+  const Ar = A;
+  if (Ar.playerFighter && !Ar.playerFighter.ko) return Ar.playerFighter;
+  const alive = Ar.fighters.filter(f => f.side === 'p' && !f.ko);
+  return alive[0] || Ar.playerFighter || null;
+}
+function arenaLowPoly(){
+  try { return (typeof window !== 'undefined' && window.LowPolyVFX) ? window.LowPolyVFX : null; } catch (e) { return null; }
+}
+function arenaWinFanfare(){
+  /* SfxJuice 팡파르 — 상승 아르페지오(upgrade). 없거나 던져도 무해 no-op.
+     (GameAudio.victory/jingleWin 은 finishArena·UI.arenaWinFx 가 이미 호출하므로 중복 재생 0) */
+  try {
+    const J = (typeof window !== 'undefined') ? window.SfxJuice : null; if (!J) return;
+    if (typeof J.play === 'function') J.play('upgrade');
+    else if (typeof J.upgrade === 'function') J.upgrade();
+  } catch (e) {}
+}
+function startArenaWinSeq(){
+  const Ar = A; if (!Ar.scene) return null;
+  const w = arenaWinnerFighter(); if (!w) return null;
+  const g = w.pet && w.pet.group;
+  const seq = {
+    t: 0, dur: ARENA_WIN_SEQ_DUR, winner: w,
+    baseRy: g && g.rotation ? g.rotation.y : 0,
+    baseScale: 1.15,
+    bursts: [0, 0.34, 0.68, 1.02], burstIdx: 0, made: 0, vfx: false, nextCheerAt: 0.58
+  };
+  Ar.winSeq = seq; Ar.winLift = 0;
+  Ar.fighters.forEach(f => { if (f !== w && f.pet && f.pet.group && f.pet.group.scale) f.pet.group.scale.set(1, 1, 1); });
+  try {
+    const LP = arenaLowPoly();
+    if (LP && LP.attach && LP.sparks) { LP.attach(Ar.scene); seq.vfx = true; }
+  } catch (e) { seq.vfx = false; }
+  arenaWinFanfare();
+  return seq;
+}
+function arenaWinBurst(seq){
+  const LP = arenaLowPoly(); if (!LP || !seq || !seq.vfx) return 0;
+  const w = seq.winner; if (!w) return 0;
+  const i = seq.burstIdx;   /* 회차 인덱스는 updateArenaWinSeq 가 올린다 — LowPolyVFX 가 없어도 while 루프가 반드시 끝난다 */
+  const festive = [0xffd45e, 0xff8ad0, 0x8fd3ff, 0x8ce690, 0xffe033, 0xff7ac8];
+  let made = 0;
+  try {
+    if (i % 2 === 0) {
+      /* 별 결정 불티 — 승리 펫 위에서 둥글게 터지고 사방으로 흩어진다 */
+      made += LP.sparks({ x: w.x, y: 1.35, z: w.z }, { count: i === 0 ? 36 : 22, colors: festive, size: 0.17, power: 1.12, speed: 1.15, life: 1.25, spread: 0.3 }) || 0;
+      made += LP.sparks({ x: w.x + (i === 0 ? 1.05 : -1.05), y: 1.75, z: w.z + 0.35 }, { count: 14, colors: festive, size: 0.15, power: 1.0, speed: 1.1, life: 1.1, spread: 0.2 }) || 0;
+    } else {
+      /* 색종이 조각 — 작은 상자 파편이 중력에 떨어지며 3축 회전 */
+      made += LP.debris({ x: w.x, y: 2.05, z: w.z }, { count: 24, colors: festive, size: 0.11, power: 0.8, gravity: 6.5, life: 1.6, spread: 0.75, groundY: 0.02, kind: 'box' }) || 0;
+    }
+  } catch (e) {}
+  seq.made += made;
+  return made;
+}
+/* 승리 펫 포즈 — 0~0.50 첫 점프(+0.06~0.80 빙글 2π) → 0.58~1.06 두 번째 점프 → 1.4초 뒤 기쁨 바운스 반복 */
+function arenaWinPose(seq, t){
+  const TAU2 = Math.PI * 2; const dur = seq.dur;
+  let hop = 0, spin = 0, sc = 1;
+  if (t <= dur) {
+    if (t < 0.5) hop = Math.sin((t / 0.5) * Math.PI) * 0.62;
+    else if (t < 0.58) hop = 0;
+    else if (t < 1.06) hop = Math.sin(((t - 0.58) / 0.48) * Math.PI) * 0.36;
+    else hop = Math.abs(Math.sin((t - 1.06) * 15)) * 0.14 * Math.max(0, 1 - (t - 1.06) / 0.34);
+    if (t > 0.06 && t <= 0.8) { const u = (t - 0.06) / 0.74; spin = (1 - Math.pow(1 - u, 3)) * TAU2; }
+    if (t < 0.08) sc = 1 - 0.14 * Math.sin((t / 0.08) * Math.PI);                 /* 웅크리기 */
+    else if (t >= 0.44 && t < 0.62) sc = 1 + 0.10 * Math.sin(((t - 0.44) / 0.18) * Math.PI); /* 착지 반동 */
+    else sc = 1 + 0.03 * Math.sin(t * 9.5);
+  } else {
+    const u = t - dur;
+    hop = Math.abs(Math.sin(u * 5.2)) * 0.16;
+    sc = 1 + 0.03 * Math.sin(u * 10.4);
+    spin = Math.sin(u * 2.2) * 0.12;
+  }
+  return { hop: hop, spin: spin, scale: seq.baseScale * sc };
+}
+function updateArenaWinSeq(dt){
+  const Ar = A; const seq = Ar.winSeq; if (!seq) return;
+  seq.t += dt;
+  const t = seq.t, w = seq.winner, g = w && w.pet && w.pet.group;
+  while (seq.burstIdx < seq.bursts.length && t >= seq.bursts[seq.burstIdx]) { arenaWinBurst(seq); seq.burstIdx++; }
+  if (!g) return;
+  /* 두 번째 점프(0.58초)부터 cheer 를 다시 틀고, 1.4초 뒤에는 1.1초마다 다시 틀어 결과 카드 뒤에서도 계속 기뻐한다 */
+  if (t >= seq.nextCheerAt) { seq.nextCheerAt = t + (t < seq.dur ? 0.62 : 1.1); try { w.pet.setState('cheer', { restart: true }); } catch (e) {} }
+  const p = arenaWinPose(seq, t);
+  g.position.set(w.x, p.hop, w.z);
+  if (g.rotation) { g.rotation.y = seq.baseRy + p.spin; g.rotation.x = 0; g.rotation.z = 0; }
+  if (g.scale && g.scale.set) g.scale.set(p.scale, p.scale, p.scale);
+}
+
 function finishArena(win, opt){
   opt = opt || {};
   const Ar = A; const g = D.game; const cup = Ar.cup; if (!cup) return;
@@ -3906,11 +4006,12 @@ function finishArena(win, opt){
     Ar.result = { win: false, forfeit: !!opt.forfeit, cup: cup.id, streakBroken: had > 0, hadStreak: had, trainer: cup.trainer ? cup.trainer.name : '', perfectCount: Ar.perfectCount, dashCount: Ar.dashCount, maxCombo: Ar.maxCombo, fighters: Ar.fighters.map(f => ({ side: f.side, key: f.key, name: f.name, hp: f.hp, maxHp: f.maxHp, ko: f.ko })) };
     if (LOSE_HOOK) { try { LOSE_HOOK(Ar.result); } catch (e) {} }
   }
+  if (win) { try { startArenaWinSeq(); } catch (e) {} }   /* v163: 1.4초 승리 연출 시작(카메라·점프/빙글·3D 폭죽·팡파르) */
   try { window.GameAudio && (win ? window.GameAudio.victory && window.GameAudio.victory() : window.GameAudio.koCall && window.GameAudio.koCall()); } catch (e) {}
   if (!win) { try { window.GameAudio && window.GameAudio.defeat && window.GameAudio.defeat(); } catch (e) {} }
   if (win && Ar.fx) for (let i = 0; i < 10; i++) Ar.fx.burst(rand(-4, 4), 2.2 + Math.random() * 1.4, rand(-4, 4), { color: [0xffd45e, 0xff8ad0, 0x8fd3ff, 0x8ce690, 0xffe033][i % 5], count: 20, speed: 3.8, up: 4.6, size: 0.36, life: 1.3, tex: 'star_01' });
   // 우승 펫 환호 점프 + 하트/별 이모트 / 패배 펫 축 처짐
-  if (win) { Ar.fighters.filter(f => f.side === 'p' && !f.ko).forEach(f => { try { f.pet.setState('cheer', { restart: true }); f.pet.group.scale.set(1.15, 1.15, 1.15); } catch (e) {} if (D.UI && D.UI.emoteAt) { D.UI.emoteAt('heart', f.x, 1.9, f.z, Ar.cam, 1.6); setTimeout(() => { try { D.UI.emoteAt('star', f.x, 1.9, f.z, Ar.cam, 1.6); } catch (e) {} }, 350); } }); }
+  if (win) { Ar.fighters.filter(f => f.side === 'p' && !f.ko).forEach(f => { try { f.pet.setState('cheer', { restart: true }); } catch (e) {} if (D.UI && D.UI.emoteAt) { D.UI.emoteAt('heart', f.x, 1.9, f.z, Ar.cam, 1.6); setTimeout(() => { try { D.UI.emoteAt('star', f.x, 1.9, f.z, Ar.cam, 1.6); } catch (e) {} }, 350); } }); }
   else { Ar.fighters.filter(f => f.side === 'p').forEach(f => { try { f.pet.group.scale.set(1.12, 0.78, 1.12); } catch (e) {} if (D.UI && D.UI.emoteAt) D.UI.emoteAt('cloud', f.x, 1.9, f.z, Ar.cam, 1.7); }); Ar.camShake = Math.max(Ar.camShake, 0.5); }
 }
 let WIN_HOOK = null, LOSE_HOOK = null;
@@ -3936,7 +4037,8 @@ W.updateArena = function(dt){
   if (Ar.comboT <= 0) { Ar.combo = 0; Ar.hitCombo = 0; }
   Ar.floats.forEach(f => f.t += dt); for (let i = Ar.floats.length - 1; i >= 0; i--) if (Ar.floats[i].t >= Ar.floats[i].max) Ar.floats.splice(i, 1);
 
-  const asp = window.innerWidth / window.innerHeight; const portrait = asp < 0.85;
+  const vwNow = window.innerWidth, vhNow = window.innerHeight;
+  const asp = vwNow / vhNow; const portrait = asp < 0.85;
   // 카메라: VS 인트로 팬 → 전투 추적
   if (Ar.state === 'vs') {
     Ar.vsT -= dt; const u = clamp(1 - Ar.vsT / Ar.vsDur, 0, 1); const a = -0.95 + u * 1.9;
@@ -3949,9 +4051,13 @@ W.updateArena = function(dt){
     const ac = Ar.arenaCam || (Ar.arenaCam = { yaw: 0, pitch: 0.56, dist: 0, touched: 0 });
     const baseDist = (portrait ? 11.4 : 9.8);
     const fighting = Ar.state === 'fight' && pf && !pf.ko;
+    /* v163(#44259): 승리 상태 — 카메라가 원래 (0,0) 광장 중앙을 보며 멀어져 승리 펫이 구석/화면 밖으로 밀렸다.
+       이제 승리 펫을 포커스(정중앙)로 부드럽게 줌인하고, 결과 카드가 뜨면 화면을 위로 밀어 카드 위 여백에 계속 보이게 한다. */
+    const winF = (Ar.state === 'win' && Ar.winSeq && Ar.winSeq.winner) ? Ar.winSeq.winner : null;
     /* v117(#58855): 내 펫만 따라가던 카메라 → 생존 플레이어 + 가장 가까운 생존 적의 중간점(약 0.55/0.45) 추적.
        두 펫 간 거리(pairDist)에 따라 baseDist ~ baseDist*1.48 동적 줌아웃으로 세로 화면에서도 둘 다 프레임 안에. */
     let focusX = 0, focusZ = 0, pairDist = 0, foeN = null;
+    if (winF) { focusX = winF.x; focusZ = winF.z; }
     if (fighting) {
       let bestD = 1e9;
       for (let k = 0; k < Ar.fighters.length; k++) { const o = Ar.fighters[k]; if (o.side === 'e' && !o.ko) { const od = Math.hypot(o.x - pf.x, o.z - pf.z); if (od < bestD) { bestD = od; foeN = o; } } }
@@ -3963,13 +4069,24 @@ W.updateArena = function(dt){
     if (ac.fx == null || ac.fz == null) { ac.fx = focusX; ac.fz = focusZ; }
     const fk = 1 - Math.exp(-dt * 6.5); ac.fx += (focusX - ac.fx) * fk; ac.fz += (focusZ - ac.fz) * fk;
     const zoomT = fighting ? clamp((pairDist - 2.2) / 4.6, 0, 1) : 0;
-    const dynDist = clamp(baseDist * (1 + 0.48 * zoomT), baseDist, baseDist * 1.48);
+    /* v163: 승리 순간 — 승리 펫에게 0.62배(세로)/0.64배(가로) 거리로 부드럽게 줌인(≈7.1m/6.3m) */
+    const winZoom = winF ? (portrait ? 0.62 : 0.64) : 0;
+    const dynDist = winF ? (baseDist * winZoom) : clamp(baseDist * (1 + 0.48 * zoomT), baseDist, baseDist * 1.48);
     if (ac.fd == null || ac.fd <= 0) ac.fd = baseDist;
     // 자유 카메라(터치 중)에서는 사용자 줌을 존중, 손 뗀 뒤에는 두 펫 프레이밍 거리로 부드럽게 복귀
-    const wantD = (ac.touched > 0 && ac.dist > 0) ? ac.dist : dynDist;
-    ac.fd += (wantD - ac.fd) * Math.min(1, dt * 4.2);
+    const wantD = (ac.touched > 0 && ac.dist > 0 && !winF) ? ac.dist : dynDist;
+    ac.fd += (wantD - ac.fd) * Math.min(1, dt * (winF ? 3.4 : 4.2));
     const cd = clamp(ac.fd - Ar.camZoom * 1.4, 5.2, 20);
-    Ar.cam.fov = (portrait ? 60 : 45) - Ar.camZoom * 6; Ar.cam.aspect = asp; Ar.cam.updateProjectionMatrix();
+    Ar.cam.fov = (portrait ? 60 : 45) - Ar.camZoom * 6; Ar.cam.aspect = asp;
+    /* v163: 결과 카드가 뜨면(resultShown) 화면 프레임을 위로 35%(세로)/28%(가로) 밀어 승리 펫이 카드 위 여백에 보이게 — 카메라 각도는 그대로 */
+    const liftTarget = (winF && Ar.resultShown) ? (portrait ? 0.35 : 0.28) : 0;
+    Ar.winLift = (Ar.winLift || 0) + ((liftTarget - (Ar.winLift || 0)) * Math.min(1, dt * 6));
+    try {
+      if (winF && Ar.winLift > 0.004) Ar.cam.setViewOffset(vwNow, vhNow, 0, Ar.winLift * vhNow, vwNow, vhNow);
+      else if (Ar.cam.view && Ar.cam.view.enabled) Ar.cam.clearViewOffset();
+    } catch (e) {}
+    if (!winF && Ar.winLift) Ar.winLift = 0;
+    Ar.cam.updateProjectionMatrix();
     const bx = Math.sin(Ar.t * 37) * sh * 0.4 + Ar.kick * Ar.kickDir * 0.25, by = Math.cos(Ar.t * 41) * sh * 0.3;
     const placeCam = (d) => {
       Ar.cam.position.x = ac.fx + Math.sin(ac.yaw) * d * 0.55 + bx;
@@ -4000,9 +4117,15 @@ W.updateArena = function(dt){
     } else { Ar._camFitFov = 0; ac.fitD = null; }
   }
 
-  // VS 등대기 모션
+  // VS 등대기 모션 · v163 승리 연출(1.4초 점프·빙글·바운스)
   if (Ar.state === 'vs' || Ar.state === 'win' || Ar.state === 'lose') {
-    for (let i = 0; i < Ar.fighters.length; i++) { const f = Ar.fighters[i]; if (f.ko) continue; f.pet.group.position.set(f.x, Math.abs(Math.sin(Ar.t * 3 + f.hopPh)) * 0.1, f.z); f.pet.update(dt); W.spinPetDecor(f.pet, Ar.t + i); }
+    const _winSeq = (Ar.state === 'win' && Ar.winSeq) ? Ar.winSeq : null;
+    if (_winSeq) updateArenaWinSeq(dt);
+    for (let i = 0; i < Ar.fighters.length; i++) {
+      const f = Ar.fighters[i]; if (f.ko) continue;
+      if (!(_winSeq && f === _winSeq.winner)) f.pet.group.position.set(f.x, Math.abs(Math.sin(Ar.t * 3 + f.hopPh)) * 0.1, f.z);
+      f.pet.update(dt); W.spinPetDecor(f.pet, Ar.t + i);
+    }
     W.updateArenaCrowd(dt); W.tickShadow(Ar.sun, dt); if (Ar.fx) Ar.fx.update(dt);
     return;
   }
