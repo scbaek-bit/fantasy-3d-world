@@ -17,8 +17,10 @@
          · 12클래스 → V134W 기본 슬롯(w0/s0) GLB · 스타일: 휘두르기(swing) · 내려찍기(chop) · 찌르기(stab) · 시전 들기(cast) · 활 당기기(draw)
          · Wardrobe 미장착 상태에서도 기본 3D 무기가 손(handslotr/l)에 확실히 쥐이도록 ensureDefaultWeapon 안전망
            (V134W 가 이미 부착했으면 no-op · Wardrobe 아이템 장착 중이면 양보 · 맨손(weaponOn=false)이면 개입 0)
-         · 공격 오버레이 각도/타이밍: swing=넓은 가로 회전 · chop=머리 위로 치켜들었다 내려꽂기 · stab=낮게 파고드는 전방 찌르기(Z 스트레치)
+         · 공격 오버레이 각도/타이밍 (v162 #68665 칼·무기 바닥 꽂힘 완치): swing=어깨 높이 넓은 가로 회전 · chop=살짝 젖혀 치켜들었다 몸은 세운 채 내려치기 · stab=가슴 높이 수평 찌르기(Z 스트레치)
            · cast=뒤로 젖히며 지팡이 들어올림 → 앞으로 방출 · draw=몸을 뒤로 당겨 시위 당김 → 스냅 방출
+           · 모든 스타일 공격 pitch 는 0 근처(최대 +0.11 rad)·y 는 0 이상 — 양수 pitch(+0.22~+0.66)와 음수 y(-0.09~-0.16m)로
+             GLTF 공격 클립 + hero.js comboPose 위에 이중 가라앉히던 바닥 꽂힘을 제거(실루엣·타이밍 차이는 유지).
     ④ 공개 API — window.CharAnims (별칭 CPL.V161CharAnims · CPL.W.V161CharAnims)
          version · CLASSES · CLASS_STYLE · STYLES · DEFAULT_WEAPON · MOTION_KEYS
          idle(t,o) · run(t,speed,style) · jump(u) · land(u) · hurt(u) · victory(u) · greet(u) · attack(style,u)
@@ -182,7 +184,13 @@
     });
   }
 
-  /* 공격 오버레이 — 스타일별 각도·타이밍. u 0..1, 0/1 경계는 항등 */
+  /* 공격 오버레이 — 스타일별 각도·타이밍. u 0..1, 0/1 경계는 항등
+     v162(#68665) 전 직업 칼·무기 바닥 꽂힘 완치 —
+       GLTF 공격 클립 + hero.js comboPose 위에 덧씌우던 이 오버레이의 양수 pitch(몸을 앞으로 숙임)와
+       음수 y(모델을 땅 밑으로 가라앉힘)가 이중으로 더해져 무기 끝이 바닥으로 파고들었다.
+       → 모든 스타일 공격 pitch 는 0 근처(과도한 양수 제거 · 최대 +0.11 rad = 6°), y 는 0 이상(가라앉기 0 · 살짝 뜨는 상향 리듬).
+         가로 베기(요 ±)·내려찍기(치켜들기 -0.30 → +0.06)·찌르기(Z 스트레치)·시전(상승 스트레치)·활 당기기(요 반전)의
+         고유 실루엣과 타이밍 차이는 그대로 유지한다. */
   function attack(styleKey, u) {
     var p = zeroPose();
     u = clamp01(u);
@@ -195,8 +203,9 @@
     var k = 1 - rec;
     var st, sq, pulse;
     if (key === 'chop') {
-      p.pitch = (-0.34 * wind + 0.66 * strike) * k;
-      p.y = (0.04 * wind - 0.16 * strike) * k;
+      /* 내려찍기 — 위로 치켜들며 살짝 젖힘(-0.30) → 몸은 세운 채 앞으로 0.06 만 실어 무게를 싣는다(내려오는 궤적은 GLTF 클립) */
+      p.pitch = (-0.30 * wind + 0.36 * strike) * k;
+      p.y = 0.03 * wind * k;
       p.roll = (0.06 * wind - 0.12 * strike) * k;
       p.yaw = (0.20 * wind - 0.24 * strike) * k;
       sq = (-0.18 * strike + 0.06 * Math.sin(Math.PI * strike)) * k;
@@ -204,18 +213,20 @@
       return normPose(p);
     }
     if (key === 'stab') {
-      p.pitch = (-0.08 * wind + 0.34 * strike) * k;
+      /* 찌르기 — 낮게 파고들지 않고 가슴 높이 수평 찌르기(pitch 최대 +0.10 · y 상향) */
+      p.pitch = (-0.04 * wind + 0.14 * strike) * k;
       p.yaw = (0.30 * wind - 0.34 * strike) * k;
       p.roll = (0.08 * wind - 0.08 * strike) * k;
-      p.y = (-0.04 * wind - 0.10 * strike) * k;
+      p.y = 0.02 * strike * k;
       p.sz = 1 + (0.14 * strike - 0.04 * wind) * k;
       p.sx = 1 - (0.05 * strike) * k;
       p.sy = 1 + (0.03 * wind - 0.04 * strike) * k;
       return normPose(p);
     }
     if (key === 'cast') {
+      /* 시전 들기 — 뒤로 젖히며 지팡이를 어깨 위로 들고(y ≥ 0 상향) → 몸은 세운 채 앞으로 방출(pitch 최대 +0.04) */
       p.y = (0.05 * wind + 0.03 * strike) * k;
-      p.pitch = (-0.16 * wind + 0.28 * strike) * k;
+      p.pitch = (-0.16 * wind + 0.20 * strike) * k;
       p.roll = (0.05 * wind + 0.06 * strike) * k;
       p.yaw = (0.06 * wind - 0.10 * strike) * k;
       p.sy = 1 + (0.05 * wind + 0.04 * strike) * k;
@@ -223,28 +234,30 @@
       return normPose(p);
     }
     if (key === 'draw') {
+      /* 활 당기기 — 몸을 뒤로 젖혀 시위를 당기고(-0.10) → 가슴 높이에서 스냅 방출(+0.06) · 바닥 가라앉기 0 */
       p.yaw = (0.26 * wind - 0.42 * strike) * k;
-      p.pitch = (-0.10 * wind + 0.22 * strike) * k;
+      p.pitch = (-0.10 * wind + 0.16 * strike) * k;
       p.roll = (0.10 * wind - 0.12 * strike) * k;
-      p.y = -0.05 * wind * k;
+      p.y = 0.015 * strike * k;
       p.sy = 1 + (0.04 * wind - 0.04 * strike) * k;
       p.sx = 1 - 0.03 * wind * k; p.sz = p.sx;
       return normPose(p);
     }
     if (key === 'fist') {
-      p.pitch = (-0.05 * wind + 0.24 * strike) * k;
+      /* 주먹 — 어깨 높이 수평 잽(pitch 최대 +0.07 · 가라앉기 0) */
+      p.pitch = (-0.05 * wind + 0.12 * strike) * k;
       p.yaw = (0.22 * wind - 0.28 * strike) * k;
       p.roll = (0.06 * wind - 0.07 * strike) * k;
-      p.y = (-0.03 * wind - 0.07 * strike) * k;
+      p.y = 0.02 * strike * k;
       p.sz = 1 + 0.09 * strike * k;
       p.sx = 1 - 0.03 * strike * k;
       return normPose(p);
     }
-    /* swing (기본) */
+    /* swing (기본) — 가로 베기: 살짝 감았다가(yaw +0.54) 어깨 높이 수평으로 크게 베어 넘김(yaw -0.90) · pitch 최대 +0.09 */
     p.yaw = (0.54 * wind - 0.90 * strike) * k;
     p.roll = (0.12 * wind - 0.26 * strike) * k;
-    p.pitch = (0.10 * wind + 0.22 * strike) * k;
-    p.y = -0.09 * strike * k;
+    p.pitch = (-0.02 * wind + 0.11 * strike) * k;
+    p.y = 0.02 * strike * k;
     st = Math.sin(Math.PI * strike) * 0.10 * k;
     p.sy = 1 + st; p.sx = 1 - st * 0.55; p.sz = p.sx;
     return normPose(p);

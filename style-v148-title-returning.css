@@ -20,24 +20,28 @@
         · 맨 아래 `오프닝 다시 보기` 12px 미니 반투명 칩(26px) — 두 버튼 전체 그룹 정중앙 아래
         · 신규 유저(`시작하기!`)도 같은 46px 플랫 슬림 버튼 하나만 정중앙
      ④ 우상단 ↗↙/🔊 46×46 → 38×38 (17% 축소 · 골드 림 유지 · 아이콘 15px)
-   스플래시(#65720 "스플래시 화면 녹색 바탕으로 시작하게"):
-     · manifest background_color/theme_color · <meta theme-color> · head 인라인 초기 배경 · #loading ·
-       .gds-loading-art(이미지 로드 전 바탕) 모두 햇살 왕국 잔디 녹색 #5A9E43
-       (loading-bg-v145.webp 하단 잔디 실측 #6D9A48~#85AD3F 의 중간 톤)
+   스플래시(44242 #68640 "배경 경계없이 자연스럽게 로고 일체 배경 · 아래 텍스트 지우고"):
+     · v148(#65720)의 잔디 녹색 #5A9E43 → 앱 아이콘(icon-512 실측 가장자리 딥틸 #0D454C)과 같은 딥틸로 통일.
+       manifest background_color/theme_color · <meta theme-color> · head 인라인 초기 배경 · #loading ·
+       .gds-loading-art(이미지 로드 전 바탕) 모두 #0D454C → 스플래시(딥틸 아이콘) → 첫 페인트(딥틸) 경계 0 · 초록 플래시 0.
+     · 아이콘 5종 + favicon.ico: 바깥 라디얼 그라데이션 모서리(#0A383E)를 가장자리 샘플 #0D454C 로 평탄화 → 아이콘 사각 경계 0
+       (엠블럼 최대 반경 0.70 < 블렌드 시작 0.90 → 엠블럼 픽셀 무접촉).
+     · manifest name = "PANGPANG PET WORLD"(1줄) · short_name = "팡팡 펫 월드" · purpose "maskable" 항목 제거
+       (삼성 인터넷 PWA 스플래시는 마스커블 아이콘이 있으면 흰 박스 패딩을 씌우는 알려진 버그 — Progressier 2024-08-28).
      · color-scheme: light only 유지 (삼성 인터넷 다크 강제 반전 차단)
    ========================================================================== */
 
-/* ================================================================ ⓪ 스플래시 녹색 바탕 */
+/* ================================================================ ⓪ 스플래시 딥틸 바탕 (v162 #68640) */
 /* 로딩이 끝난 뒤의 기본 바탕은 기존 웜크림(#F5EFE4 · style-v134-fixes.css) 그대로 복원 */
 html:has(#loading.done),
 html:has(#loading.done) body { background-color: #F5EFE4 !important; }
 html body #loading.gds-loading {
-  background: #5A9E43 !important;
+  background: #0D454C !important;
   color-scheme: light only !important;
 }
-/* 배경 일러스트가 도착하기 전 0.1초 — 딥틸 대신 같은 잔디 녹색이 먼저 깔린다 */
+/* 배경 일러스트가 도착하기 전 0.1초 — 스플래시 아이콘 가장자리와 같은 딥틸이 먼저 깔린다 */
 html body #loading .gds-loading-art {
-  background: #5A9E43 url("assets/ui/loading-bg-v145.webp") center center / cover no-repeat !important;
+  background: #0D454C url("assets/ui/loading-bg-v145.webp") center center / cover no-repeat !important;
 }
 
 /* ================================================================ ① 엠블럼 — 살짝 위로 · 컴팩트 */

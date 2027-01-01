@@ -47,8 +47,9 @@ console.log('\n[1] 구문 · 무접촉 파일 · SAVE_KEY 불변');
   const r = cp.spawnSync(process.execPath, ['--check', MOD_PATH], { encoding: 'utf8' });
   ok('node --check 구문 통과 (exit 0)', r.status === 0, r.stderr && r.stderr.slice(0, 200));
   const base = {
-    /* v161 통합(v160 라이브 b981295c + v161 4갈래 병합 + 캐시버스터 160→161) 기준 — index·world·arcade·lowspec 는 캐시버스터 승격으로 변경 */
-    'index.html': '43d827642242c413e10a989003cea73f48601b99641c4124d512d0f449e0dd42',
+    /* v161 통합(v160 라이브 b981295c + v161 4갈래 병합 + 캐시버스터 160→161) 기준 — index·world·arcade·lowspec 는 캐시버스터 승격으로 변경
+       v162(#68640): index.html <meta name="theme-color"> · v148SplashBg 초록 #5A9E43 → 딥틸 #0D454C (스플래시 아이콘 일체화) → index 해시 재기준 */
+    'index.html': '3e2620aa41ccf7d1f55a1bd57e5e98b1d2a4e8fe52fef6722300a797e75207a2',
     'js/petland-world.js': 'd5c5951d96bf3fc4d2c74ab6289a0f7c19a0aaff71a7c32a699cf23c7cb0ec82',
     'js/petland-arcade.js': '26444f7a0d09660ba27731b4d7b50e8369eb83e469d4fc93c474977fa8d89d0a',
     'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',

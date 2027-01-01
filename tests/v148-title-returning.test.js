@@ -59,12 +59,12 @@ ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', CORE.includ
 ok('style-v148-title-returning.css 존재 · index.html 마지막 CSS (v146-opening 뒤 · </head> 앞) · 링크 1회', exists('style-v148-title-returning.css') && HTML.indexOf('style-v148-title-returning.css?v=161') > HTML.indexOf('style-v146-opening.css?v=161') && HTML.indexOf('style-v148-title-returning.css?v=161') < HTML.indexOf('</head>') && (HTML.match(/style-v148-title-returning\.css/g) || []).length === 1);
 ok('CSS 중괄호 균형', (CSS.match(/\{/g) || []).length === (CSS.match(/\}/g) || []).length, [(CSS.match(/\{/g) || []).length, (CSS.match(/\}/g) || []).length]);
 
-console.log('\n=== [B] 스플래시 녹색 바탕 (#65720) ===');
-ok('index.html <meta name="theme-color" content="#5A9E43">', /<meta name="theme-color" content="#5A9E43">/.test(HTML));
-ok('index.html head 인라인 초기 배경 (#5A9E43) — 첫 스타일시트보다 먼저', /<style id="v148SplashBg">html,html body\{background:#5A9E43 !important\}<\/style>/.test(HTML) && HTML.indexOf('v148SplashBg') < HTML.indexOf('style.css?v=161'));
-ok('manifest.json background_color · theme_color = #5A9E43', MAN.background_color === '#5A9E43' && MAN.theme_color === '#5A9E43', [MAN.background_color, MAN.theme_color]);
-ok('CSS: #loading.gds-loading 배경 #5A9E43 !important · color-scheme light only 유지', /html body #loading\.gds-loading \{\s*background: #5A9E43 !important;\s*color-scheme: light only !important;\s*\}/.test(CSS));
-ok('CSS: .gds-loading-art 이미지 로드 전 바탕 #5A9E43 + webp cover', /html body #loading \.gds-loading-art \{\s*background: #5A9E43 url\("assets\/ui\/loading-bg-v145\.webp"\) center center \/ cover no-repeat !important;\s*\}/.test(CSS));
+console.log('\n=== [B] 스플래시 딥틸 바탕 (v148 #65720 → v162 #68640·44242 딥틸 일체화) ===');
+ok('index.html <meta name="theme-color" content="#0D454C">', /<meta name="theme-color" content="#0D454C">/.test(HTML));
+ok('index.html head 인라인 초기 배경 (#0D454C) — 첫 스타일시트보다 먼저', /<style id="v148SplashBg">html,html body\{background:#0D454C !important\}<\/style>/.test(HTML) && HTML.indexOf('v148SplashBg') < HTML.indexOf('style.css?v=161'));
+ok('manifest.json background_color · theme_color = #0D454C (아이콘 가장자리 실측 딥틸)', MAN.background_color === '#0D454C' && MAN.theme_color === '#0D454C', [MAN.background_color, MAN.theme_color]);
+ok('CSS: #loading.gds-loading 배경 #0D454C !important · color-scheme light only 유지', /html body #loading\.gds-loading \{\s*background: #0D454C !important;\s*color-scheme: light only !important;\s*\}/.test(CSS));
+ok('CSS: .gds-loading-art 이미지 로드 전 바탕 #0D454C + webp cover', /html body #loading \.gds-loading-art \{\s*background: #0D454C url\("assets\/ui\/loading-bg-v145\.webp"\) center center \/ cover no-repeat !important;\s*\}/.test(CSS));
 ok('CSS: 로딩 끝나면 기존 웜크림(#F5EFE4) 복원 (html:has(#loading.done))', CSS.includes('html:has(#loading.done),') && CSS.includes('html:has(#loading.done) body { background-color: #F5EFE4 !important; }'));
 ok('index.html <meta name="color-scheme" content="light only"> 유지', HTML.includes('<meta name="color-scheme" content="light only">'));
 
@@ -82,7 +82,7 @@ ok('보조 버튼 `처음부터 시작`: height 46 · radius 14 · #FFF6E3 · 1.
 ok('신규 유저(`시작하기!`) — :has(#btnTitleReset[hidden]) → 1행 정중앙 + 같은 46px 플랫 버튼', CSS.includes('.gds-title-menu:has(#btnTitleReset[hidden]) #btnStart.title-start.gds-action {') && CSS.includes('grid-row: 1 !important; grid-column: 1 / -1 !important;'));
 ok('petland-ui.js 소리/무음 SVG aria-hidden (버튼 aria-label 이 접근성 이름 유지)', (UI.match(/viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9\.5h3\.5L12 5\.5v13l-4\.5-4H4z"/g) || []).length === 2);
 
-console.log('\n=== [E] 앱 아이콘 — 금빛 원형 림 제거 · 딥틸 라디얼(#14626A→#0A383E) + 엠블럼 (#65907) ===');
+console.log('\n=== [E] 앱 아이콘 — 금빛 원형 림 제거 · 딥틸 라디얼(#14626A→#0D454C) + 바깥 평탄 · 엠블럼 (#65907 · v162 #68640) ===');
 for (const [p, sz] of [['assets/brand/icon-512.png', 512], ['assets/brand/icon-192.png', 192], ['assets/brand/icon-180.png', 180], ['assets/brand/favicon-48.png', 48], ['assets/brand/favicon-32.png', 32]]) {
   const info = pngInfo(p);
   const im = decodeRGB(p);
@@ -90,14 +90,15 @@ for (const [p, sz] of [['assets/brand/icon-512.png', 512], ['assets/brand/icon-1
   const ring = sz >= 180 ? [im.px(Math.round(c - 0.46 * sz), Math.round(c)), im.px(Math.round(c), Math.round(c - 0.46 * sz)), im.px(Math.round(c + 0.46 * sz), Math.round(c))] : [];
   const ringOk = ring.every((q) => q[0] < 60 && q[0] - q[2] < 25);
   const corner = im.px(1, 1);
-  const cornerOk = Math.abs(corner[0] - 10) <= 4 && Math.abs(corner[1] - 56) <= 5 && Math.abs(corner[2] - 62) <= 5;
-  ok(`${p}: ${sz}×${sz} · RGB(colorType 2) · 원형 림 자리 비금색(teal) · 모서리 ≈ #0A383E`, info.w === sz && info.h === sz && info.colorType === 2 && info.depth === 8 && ringOk && cornerOk, { corner, ring });
+  const cornerOk = Math.abs(corner[0] - 13) <= 4 && Math.abs(corner[1] - 69) <= 5 && Math.abs(corner[2] - 76) <= 5;
+  ok(`${p}: ${sz}×${sz} · RGB(colorType 2) · 원형 림 자리 비금색(teal) · 모서리 ≈ #0D454C(아이콘 가장자리 평탄 딥틸)`, info.w === sz && info.h === sz && info.colorType === 2 && info.depth === 8 && ringOk && cornerOk, { corner, ring });
 }
 {
   const im = decodeRGB('assets/brand/icon-512.png');
-  const top = im.px(256, 26), mid = im.px(256, 250);
-  /* 라디얼: 중앙(#14626A)이 바깥보다 밝고 푸르다 — 상단 여백 픽셀이 원형보다 밝은 청록 */
-  ok('icon-512 라디얼 그라데이션 방향 — 상단/중앙 배경이 모서리보다 밝은 딥틸 (#14626A 계열)', top[1] > im.px(1, 1)[1] + 6 && top[0] > im.px(1, 1)[0] + 1 && mid[0] >= top[0] - 2, { top, mid, corner: im.px(1, 1) });
+  const inner = im.px(256, 72), mid = im.px(256, 250), corner = im.px(1, 1);
+  /* 라디얼: 안쪽 배경(r≈0.72 반지름)이 바깥 평탄 모서리(#0D454C)보다 밝은 딥틸 — 바깥 10% 는 평탄 딥틸로 블렌드 */
+  ok('icon-512 딥틸 그라데이션 — 안쪽 배경(256,72) 이 모서리 평탄(#0D454C)보다 밝은 딥틸 · 모서리 4곳 전부 평탄 (경계 0)',
+    inner[1] > corner[1] + 6 && inner[0] > corner[0] + 1 && corner.join() === '13,69,76' && im.px(511, 511).join() === '13,69,76', { inner, mid, corner });
   const ico = fs.readFileSync(path.join(ROOT, 'assets/brand/favicon.ico'));
   ok('favicon.ico — ICO 매직 · 3종(16/32/48) · 루트 favicon.ico 동일', ico[0] === 0 && ico[1] === 0 && ico[2] === 1 && ico[3] === 0 && ico.readUInt16LE(4) === 3 && fs.readFileSync(path.join(ROOT, 'favicon.ico')).equals(ico));
 }
