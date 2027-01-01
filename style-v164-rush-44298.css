@@ -1,0 +1,19 @@
+/* ⚔️ v164 병렬 3 — 실기기 「팡팡 러시!」 44298 정화 (런타임 주입 · index.html 링크 수 불변)
+   ① 상단 킬 토스트(+30 ×3) ↔ 무기 칩(#rushWpnChip) 세로 분리 — 세로 390px 에서 0~3px 로 붙어 있던 것을 12px 여백으로
+      · 무기 칩: --hud-r2(= safe + 100px) .. +48px  → 칩 아래끝 = safe + 148px
+      · 토스트:  safe + 160px (칩 아래끝 + 12px) — v142 규칙(safe+148 = 칩과 정확히 맞닿음)을 명시도·순서로 덮는다
+      · 보스전(#lwBossBar.on) · 웨이브 배지(.on) 상태의 기존 세로 계층(r2+130 / r2+90)은 그대로 재선언해 보존
+   ② 잡몹 HP 바·이름표는 JS(petland-v96-boss.js)에서 러시 한정 제거 — 보스 바 1개 + 배럴/게이트 3D 숫자판만 남긴다 */
+
+/* ① 일반(보스·웨이브 없음) — 칩 아래끝(safe+148) + 12px 여백 */
+html:not(.is-landscape) body #arcadePlay#arcadePlay.v59[data-game="rush"] #arcadeFloatLayer#arcadeFloatLayer {
+  top: calc(env(safe-area-inset-top, 0px) + 160px) !important;
+}
+/* ①-보스전 — LAST WAR 보스 바(r2+56 .. r2+126) 아래 r2+130 (기존 계층 보존) */
+html:not(.is-landscape) body:has(#arcadePlay #lwBossBar.on) #arcadePlay#arcadePlay.v59[data-game="rush"] #arcadeFloatLayer#arcadeFloatLayer {
+  top: calc(var(--hud-r2, 100px) + 130px) !important;
+}
+/* ①-웨이브 — 좌측 웨이브 배지(r2+56)와 같은 줄 중심, 토스트는 그 아래 r2+90 (기존 계층 보존) */
+html:not(.is-landscape) body:has(#arcadePlay #rushWaveBadge.on):not(:has(#arcadePlay #lwBossBar.on)) #arcadePlay#arcadePlay.v59[data-game="rush"] #arcadeFloatLayer#arcadeFloatLayer {
+  top: calc(var(--hud-r2, 100px) + 90px) !important;
+}

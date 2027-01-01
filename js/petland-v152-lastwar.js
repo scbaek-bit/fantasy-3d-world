@@ -497,13 +497,17 @@ function buildRescue3D(R, rc) {
     var ringGeo = new T.TorusGeometry(0.64, 0.085, 6, 16);
     var r1 = new T.Mesh(ringGeo, gold); r1.rotation.x = Math.PI / 2; r1.position.set(0, 0.2, 0); g.add(r1);
     var r2 = new T.Mesh(ringGeo, gold); r2.rotation.x = Math.PI / 2; r2.position.set(0, 2.06, 0); g.add(r2);
-    /* 갇힌 영웅 */
+    /* 갇힌 영웅 — v164(44298): 원시 원통+원뿔 도형 → 실제 3D 클래스 영웅(1.5m · 무기 없이 우리 안에 갇힘) */
     var hero = new T.Group();
-    var body = new T.Mesh(new T.CylinderGeometry(0.24, 0.3, 0.56, 8), new T.MeshLambertMaterial({ color: 0x3B6FE0 })); body.position.y = 0.62; hero.add(body);
-    var head = new T.Mesh(new T.SphereGeometry(0.24, 8, 6), new T.MeshLambertMaterial({ color: 0xFFD9B0 })); head.position.y = 1.08; hero.add(head);
-    var hat = new T.Mesh(new T.ConeGeometry(0.28, 0.42, 8), gold); hat.position.y = 1.42; hero.add(hat);
-    var sword = new T.Mesh(new T.BoxGeometry(0.09, 1.3, 0.09), new T.MeshLambertMaterial({ color: 0xDDE6EE })); sword.position.set(0.34, 0.86, 0.1); sword.rotation.z = -0.28; hero.add(sword);
-    g.add(hero); rc.gHero = hero;
+    rc.heroApi = null;
+    try {
+      var Wd0 = getW(); var Dbg0 = Wd0 && Wd0.arcadeDebug;
+      if (Dbg0 && Dbg0.v164 && typeof Dbg0.v164.makeAlly === 'function') {
+        var ca = Dbg0.v164.makeAlly(R, { name: 'LW_CAGED', scale: 1.0, height: 1.5, weapon: false });
+        if (ca && ca.group) { ca.group.scale.setScalar(1.0); hero.add(ca.group); rc.heroApi = ca; }
+      }
+    } catch (eH) {}
+    hero.position.set(0, 0.12, 0); g.add(hero); rc.gHero = hero;
     /* HELP! 간판 + HP 숫자 판 */
     var helpP = makePlate(320, 120); drawPlate(helpP, { text: 'HELP!', bg: '#DC2626', fg: '#FCFAF7', border: '#FCFAF7' });
     var helpM = new T.MeshBasicMaterial({ map: helpP.tex, toneMapped: false, transparent: true });
@@ -518,26 +522,46 @@ function buildRescue3D(R, rc) {
     return g;
   } catch (e) { rc.group = null; return null; }
 }
+/* v164(44298): HELP! 구출 영웅 — 원시 원통+원뿔+박스 대검 폐기.
+   실제 3D 클래스 영웅(1.55m) + 3D GLB 대검(V134W · Sword_Big.glb)을 arcade 의 v164.makeAlly 로 빌려 온다.
+   리더(1.55m × 1.11)와 같은 계열 스케일(×1.16)이라 갑자기 커지거나 작아 보이지 않는다. group.name='LW_HERO' 계약 유지. */
+function disposeHero3D(h) {
+  if (!h) return;
+  try { if (h.api && h.api.dispose) h.api.dispose(); } catch (e) {}
+  try { if (h.group && h.group.parent) h.group.parent.remove(h.group); } catch (e) {}
+}
+function disposeRescue3D(rc) {
+  if (!rc) return;
+  try { if (rc.heroApi && rc.heroApi.dispose) rc.heroApi.dispose(); } catch (e) {}
+  rc.heroApi = null;
+  try { if (rc.group) disposeObj(rc.group); } catch (e) {}
+  rc.group = null;
+}
 function buildHero3D(R) {
-  var T = T3(); if (!T || !R || !R.scene) return null;
+  var Wd = getW();
+  var api = null;
   try {
-    var g = new T.Group(); g.name = 'LW_HERO';
-    var armor = new T.MeshLambertMaterial({ color: 0xE0A21A }), steel = new T.MeshLambertMaterial({ color: 0xDDE6EE }), cloth = new T.MeshLambertMaterial({ color: 0x1E5B52 });
-    var body = new T.Mesh(new T.CylinderGeometry(0.34, 0.44, 0.9, 8), armor); body.position.y = 0.85; g.add(body);
-    var head = new T.Mesh(new T.SphereGeometry(0.34, 8, 6), new T.MeshLambertMaterial({ color: 0xFFD9B0 })); head.position.y = 1.55; g.add(head);
-    var helm = new T.Mesh(new T.ConeGeometry(0.4, 0.52, 8), cloth); helm.position.y = 1.98; g.add(helm);
-    var cape = new T.Mesh(new T.BoxGeometry(0.8, 0.9, 0.08), cloth); cape.position.set(0, 1.0, -0.34); g.add(cape);
-    /* 빅 웨폰 — 거대 3D 대검 */
-    var wp = new T.Group();
-    var blade = new T.Mesh(new T.BoxGeometry(0.26, 2.9, 0.14), steel); blade.position.y = 2.2; wp.add(blade);
-    var tip = new T.Mesh(new T.ConeGeometry(0.2, 0.5, 4), steel); tip.position.y = 3.9; tip.rotation.y = Math.PI / 4; wp.add(tip);
-    var guard = new T.Mesh(new T.BoxGeometry(0.95, 0.16, 0.22), armor); guard.position.y = 0.74; wp.add(guard);
-    var hilt = new T.Mesh(new T.CylinderGeometry(0.08, 0.08, 0.62, 6), cloth); hilt.position.y = 0.42; wp.add(hilt);
-    wp.position.set(0.86, 0.3, 0.15); wp.rotation.z = -0.22; g.add(wp);
-    g.scale.setScalar(1.15);
-    R.scene.add(g);
-    return { group: g, weapon: wp, name: 'LW_HERO' };
-  } catch (e) { return null; }
+    var Dbg = Wd && Wd.arcadeDebug;
+    if (Dbg && Dbg.v164 && typeof Dbg.v164.makeAlly === 'function') api = Dbg.v164.makeAlly(R, { name: 'LW_HERO', scale: 1.16, weapon: 'flame', height: 1.55 });
+  } catch (e) { api = null; }
+  if (!api || !api.group) {
+    /* 폴백 — arcade v164 훅이 없어도 실제 클래스 영웅으로만 만든다(원시 도형 영웅 0) */
+    try {
+      var T = T3();
+      if (T && Wd && Wd.makeClassHero) {
+        var hero = Wd.makeClassHero('barbarian', { height: 1.55 });
+        if (hero && hero.group) {
+          var g = new T.Group(); g.name = 'LW_HERO'; g.add(hero.group); g.scale.setScalar(1.16);
+          R.scene.add(g);
+          api = { group: g, api: hero, play: function (n, ts) { try { if (hero.play) hero.play(n, ts || 1); } catch (e) {} }, update: function (dt) { try { if (hero.update) hero.update(dt); } catch (e) {} },
+            dispose: function () { try { if (hero.dispose) hero.dispose(); } catch (e) {} try { if (g.parent) g.parent.remove(g); } catch (e) {} } };
+        }
+      }
+    } catch (e2) { api = null; }
+  }
+  if (!api || !api.group) return null;
+  try { R.scene.add(api.group); } catch (e3) {}
+  return { group: api.group, weapon: null, api: api, name: 'LW_HERO' };
 }
 
 /* ⑤ 막판 거대 보스 「LAST WAR 워로드」 — v163(44261): 회색 박스 임시 보스 → Quaternius big/demon(레드 데몬) 풀 리깅 GLB 보스
@@ -632,9 +656,9 @@ function cleanupWorld() {
     if (!run) return;
     var i, b;
     for (i = 0; i < (run.barriers || []).length; i++) { b = run.barriers[i]; if (b.group) disposeObj(b.group); b.group = null; }
-    if (run.rescue) { if (run.rescue.group) disposeObj(run.rescue.group); run.rescue.group = null; run.rescue = null; }
+    if (run.rescue) { disposeRescue3D(run.rescue); run.rescue = null; }
     if (run.boss) disposeBoss3D(run.boss);
-    if (run.hero && run.hero.group) { disposeObj(run.hero.group); run.hero.group = null; }
+    if (run.hero) { disposeHero3D(run.hero); run.hero = null; }
   } catch (e) {}
 }
 
@@ -897,7 +921,7 @@ function updateRescue(R, dt) {
   if (rc.done) {
     rc.fxT += dt;
     if (rc.group) { var k = Math.max(0.02, 1 - rc.fxT / 0.45); rc.group.scale.set(k, k, k); }
-    if (rc.fxT >= 0.5) { if (rc.group) disposeObj(rc.group); rc.group = null; run.rescue = null; }
+    if (rc.fxT >= 0.5) { disposeRescue3D(rc); run.rescue = null; }
     return;
   }
   if (rc.hitT > 0) rc.hitT = Math.max(0, rc.hitT - dt);
@@ -905,18 +929,22 @@ function updateRescue(R, dt) {
     rc.group.position.z = rc.z;
     var s = 1 + 0.07 * (rc.hitT / 0.12); rc.group.scale.set(s, s, 1);
     if (rc.gHero) rc.gHero.position.y = Math.sin(run.t * 5) * 0.04;
+    if (rc.heroApi && rc.heroApi.update) { try { rc.heroApi.update(dt); } catch (eH) {} }
   }
   if (rc.z > -0.5) {
     rc.missed = true;
-    if (rc.group) disposeObj(rc.group); rc.group = null; run.rescue = null;
+    disposeRescue3D(rc); run.rescue = null;
   }
 }
-function updateHero(R) {
+function updateHero(R, dt) {
   var h = run.hero; if (!h || !h.group) return;
   var sx = num(R.squadX, 0);
-  h.group.position.set(clamp(sx + 1.55, -4.2, 4.2), 0.02 + Math.sin(run.t * 6) * 0.04, 0.55);
-  h.group.rotation.y = Math.sin(run.t * 2.4) * 0.22 - 0.15;
-  if (h.weapon) h.weapon.rotation.z = -0.22 + Math.sin(run.t * 8.5) * 0.28;
+  h.group.position.set(clamp(sx + 1.55, -4.2, 4.2), 0.02 + Math.abs(Math.sin(run.t * 6)) * 0.05, 0.55);
+  h.group.rotation.y = Math.PI + Math.sin(run.t * 2.4) * 0.16 - 0.05;
+  if (h.api) {
+    try { if (h.api.play) h.api.play('Running_A', 1.05); } catch (eP) {}
+    try { if (h.api.update) h.api.update(dt || 0.016); } catch (eU) {}
+  } else if (h.weapon) h.weapon.rotation.z = -0.22 + Math.sin(run.t * 8.5) * 0.28;
 }
 
 /* ---- ⑤ 막판 거대 보스 「LAST WAR 워로드」 ---- */
@@ -1038,7 +1066,7 @@ function tick(dt) {
   updateBarriersState(R);
   updateRescue(R, dt);
   updateBoss(R, dt);
-  updateHero(R);
+  updateHero(R, dt);
   updateHudDom(R);
   run.prevFireCd = num(R.fireCd, 0);
 }
@@ -1297,10 +1325,16 @@ function startObservers() {
 function injectCss() {
   var doc = getDoc(); if (!doc || !doc.head || !doc.createElement) return false;
   try {
-    if (doc.getElementById('lwStyle')) return true;
-    if (doc.querySelector && doc.querySelector('link[href*="style-v152-lastwar.css"]')) return true;
-    var l = doc.createElement('link'); l.id = 'lwStyle'; l.rel = 'stylesheet'; l.href = 'style-v152-lastwar.css?v=163';
-    doc.head.appendChild(l); return true;
+    if (!doc.getElementById('lwStyle') && !(doc.querySelector && doc.querySelector('link[href*="style-v152-lastwar.css"]'))) {
+      var l = doc.createElement('link'); l.id = 'lwStyle'; l.rel = 'stylesheet'; l.href = 'style-v152-lastwar.css?v=163';
+      doc.head.appendChild(l);
+    }
+    /* v164(44298): 러시 HUD 토스트 간격 · 행동 규칙 CSS 1장 추가 주입(index.html 링크 수 불변) */
+    if (!doc.getElementById('lw164Style') && !(doc.querySelector && doc.querySelector('link[href*="style-v164-rush-44298.css"]'))) {
+      var l2 = doc.createElement('link'); l2.id = 'lw164Style'; l2.rel = 'stylesheet'; l2.href = 'style-v164-rush-44298.css?v=163';
+      doc.head.appendChild(l2);
+    }
+    return true;
   } catch (e) { return false; }
 }
 
