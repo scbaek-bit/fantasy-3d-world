@@ -28,16 +28,22 @@
         · FunLoop.notify('visit', 1, { world, via:'worldHub' }) 안전 연동 (없거나 던져도 무해 no-op)
         · 테마 배경 색감: #v153WorldTint (fixed inset 0 · pointer-events none · 가장자리 틴트 alpha ≤ .14)
 
-   ■ 3) 우상단 미니 월드 진입 버튼 — #v153WorldBtn
-        · body 직속(fixed) · #hudTR 안에 넣지 않는다 · 포커스 가능한 실제 <button>
+   ■ 3) 우상단 미니 월드 진입 버튼 — #v153WorldBtn  (v163 #69073 — 상단 동그라미와 1:1 원형)
+        · body 직속(fixed) · #hudTR 안에 넣지 않는다 · 포커스 가능한 실제 <button> · aria-label="월드"
+        · 텍스트 알약(84×32) 폐기 → 상단 원형(#hudTR .v9-iconbtn)과 같은 원형 지구 SVG 아이콘 버튼
+          세로 34×34(아이콘 22px = 65%) · 가로 28×28(아이콘 17px = 61%) · 웜크림 · var(--v125-sh) · 무테두리
+        · 자리: 상단 원형 그리드의 «맨 아래 오른쪽 칸» — 오른쪽 원형 열과 정확히 수직 정렬
+          (세로 390×844 → x 346..380 · y 100..134 = #hudTR(307..380, 22..134)의 빈 오른쪽 아래 칸, 접힘 5칸 · 펼침 9칸이면 178..212
+           가로 844×390 → x 808..836 · y 36..64 = #hudTR 1행(bottom 32) 바로 아래 + 4, 오른쪽 정렬)
         · 모드는 CSS 로만: body.mode-field 일 때만 표시 · 모달(.v9-modal.open 등)·미니게임
           (#arcadePlay.show · #arcadeResult.show · #svDraft.show 등)·HUD 편집 시 자동 숨김
         · 0px² — 순수 기하 모델(candidateSlots · modelObstacles · chooseSlot · overlapArea) +
-          실행 중 실측(placeUI: getBoundingClientRect)으로 #hudTR · #v152mhCtx · #v152FunChip(#flMini) 과
-          간격 ≥ 8px 인 슬롯을 고른다. 슬롯이 없으면 겹치지 않고 숨긴다(noslot).
-            세로  P1 오른쪽(FunLoop 칩 왼쪽 옆) → P2 왼쪽 → P3 FunLoop 칩 아래 → 숨김
-            가로(max-height 560px)  L1 상단 중앙 → L2 우측 상단 아래 → L3 좌측 상단 아래 → 숨김
-        · 평면 링/라인원 0개 — border-radius:50% · 999px · <circle> · RingGeometry 0
+          실행 중 실측(placeUI: getBoundingClientRect). 세로는 #hudTR 실측 bbox 의 맨 아래 오른쪽 칸이
+          보이는 상단 원형 버튼(tight)과 겹침 0 일 때만 쓰고, 아니면 바로 아래 줄 → 못 쓰면 숨김(noslot).
+            세로  P1 그리드 빈 칸(맨 아래 오른쪽) → P2 그리드 바로 아래 줄 오른쪽 정렬 → 숨김
+            가로(max-height 560px)  L1 #hudTR 바로 아래 오른쪽 → L2 바로 아래 왼쪽 → L3 좌측 상단 아래 → 숨김
+        · #hudTR 이 접힘/펼침으로 바뀌면(body.tr-collapsed MutationObserver) 실측 칸이 달라지므로 곧바로 재배치
+        · 원형 버튼은 상단 동그라미와 같은 border-radius:50% · 지구 아이콘은 <circle> 없이 path·ellipse 만
 
      공개 API — window.WorldHub (별칭 CPL.WorldHub · CPL.V153WorldHub)
        version · name · STYLE_ID · CSS_HREF · MODAL_ID · BTN_ID · TINT_ID · LAYOUT · GAP
@@ -68,19 +74,21 @@ var PLAZA_SPAWN = { x: 0, z: 5.6, facing: Math.PI };
 
 /* ================================================================ 0) 기하 상수 — style-v153-world-hub.css 와 1:1 */
 var LAYOUT = {
-  /* 버튼 크기 (세로 / 가로) */
-  pW: 84, pH: 32, lW: 112, lH: 28,
-  /* 세로 슬롯 기본값 — FunLoop 미니 칩(right 12 · top 216 · 84×28)의 왼쪽 옆 (right 104 = 12+84+8) */
-  pTop: 216, pRight: 104, pLeft: 8, pBelowTop: 252,
-  /* 가로(max-height 560px) 슬롯 */
-  lTop: 4, lLeft: 8, lRight: 8, lAltTop: 44, lAlt2Top: 112, lMidW: 112,
-  /* 기존 HUD 실측 모델 (#hudTR · #hudTL · #v152mhCtx · #v152FunChip/#flMini) */
-  hudTR:    { right: 12, top: 10, w: 94,  h: 194 },   /* 세로 2열 44px × 4행 + gap 6 */
+  /* 버튼 크기 (세로 / 가로) — 상단 원형(#hudTR .v9-iconbtn)과 동일 */
+  pW: 34, pH: 34, lW: 28, lH: 28,
+  /* 세로 슬롯 기본값 — #hudTR(오른쪽 원형 그리드 · right 10 · top 22 · 73×112 · bottom 134)의 «맨 아래 오른쪽 칸»
+     접힘 5개(petRing·오락실·가방·더보기·접기) → 빈 칸 (346,100) · 펼침 9개 → 빈 칸 (346,178)
+     같은 34×34 · 줄 간격 5 · 오른쪽 끝 = #hudTR 오른쪽 끝(380) → 상단 원형 오른쪽 열과 정확히 수직 정렬 */
+  pRight: 10, pGap: 5,
+  /* 가로(max-height 560px) 슬롯 기본값 — #hudTR(1행 · right 8 · top 4 · 156×28 · bottom 32) 바로 아래, 오른쪽 정렬 (808,36) */
+  lRight: 8, lTop: 36, lGap: 4, lLeft: 8, lAltTop: 112,
+  /* 기존 HUD 실측 모델 (#hudTR · #hudTL · #v152mhCtx · #v152FunChip/#flMini) — 390×844 / 844×390 실측 */
+  hudTR:    { right: 10, top: 22, w: 73,  h: 112 },   /* 세로: 34 + 5 + (34 + 5 + 34) — 접힘 기본 */
   hudTL:    { left: 0,   top: 10, w: 200, h: 190 },   /* 세로 좌상단(미니맵+칩) 보수적 최대 */
   funChip:  { right: 12, top: 216, w: 84, h: 28 },    /* 세로 FunLoop 칩 */
   mh:       { right: 8,  w: 232, h: 52, bottomMin: 302, bottomMax: 356, vhGap: 356 }, /* #v152mhCtx */
   landHudTL:{ left: 8,  top: 4, w: 255, h: 38 },      /* 가로 슬림 HUD (v152 가로모드) */
-  landHudTR:{ right: 8, top: 4, w: 252, h: 32 },
+  landHudTR:{ right: 8, top: 4, w: 156, h: 28 },      /* 가로 1행: 펫링 28 + 4 + 도구 124 */
   landHero: { left: 8,  top: 46, w: 132, h: 22 },
   landFun:  { left: 8,  top: 76, w: 84, h: 28 }
 };
@@ -285,16 +293,29 @@ function mhCtxRect(vw, vh) {
   var bottom = clamp(vh - m.vhGap, m.bottomMin, m.bottomMax);
   return { x: vw - m.right - m.w, y: vh - bottom - m.h, w: m.w, h: m.h };
 }
-function candidateSlots(vw, vh) {
+/* hudRect(선택): 실측 #hudTR {x,y,w,h} — 있으면 그 아래·오른쪽에 붙는 슬롯을 실측값으로 만든다(펼침/접힘·가로/세로 공용).
+   없으면 CSS 와 1:1 인 LAYOUT 기본값(접힘 세로 390×844 → 그리드 맨 아래 오른쪽 칸 346,100 · 가로 844×390 → 바로 아래 줄 808,36)을 쓴다. */
+function candidateSlots(vw, vh, hudRect) {
   var L = [], mode = layoutMode(vw, vh);
-  if (mode === 'landscape') {
-    L.push({ id: 'l-center', rect: { x: Math.round((vw - LAYOUT.lW) / 2), y: LAYOUT.lTop, w: LAYOUT.lW, h: LAYOUT.lH } });
-    L.push({ id: 'l-right',  rect: { x: vw - LAYOUT.lRight - LAYOUT.lW, y: LAYOUT.lAltTop, w: LAYOUT.lW, h: LAYOUT.lH } });
-    L.push({ id: 'l-left',   rect: { x: LAYOUT.lLeft, y: LAYOUT.lAlt2Top, w: LAYOUT.lW, h: LAYOUT.lH } });
+  var land = mode === 'landscape';
+  var base = land ? LAYOUT.landHudTR : LAYOUT.hudTR;
+  var hr = (hudRect && hudRect.w > 0 && hudRect.h > 0) ? hudRect : null;
+  var hrX = hr ? hr.x : (vw - base.right - base.w), hrY = hr ? hr.y : base.top;
+  var hrW = hr ? hr.w : base.w, hrH = hr ? hr.h : base.h;
+  var hrR = hrX + hrW, hrB = hrY + hrH;
+  var w = land ? LAYOUT.lW : LAYOUT.pW, h = land ? LAYOUT.lH : LAYOUT.pH, gap = land ? LAYOUT.lGap : LAYOUT.pGap;
+  if (land) {
+    /* L1: #hudTR 1행 바로 아래 — 오른쪽 끝을 #hudTR 오른쪽 끝에 맞춘다 (808,36) */
+    L.push({ id: 'l-under-hud', anchor: 'hudTR', rect: { x: hrR - w, y: hrB + gap, w: w, h: h } });
+    /* L2: 바로 아래 줄 왼쪽 열 정렬 */
+    L.push({ id: 'l-under-hud-left', anchor: 'hudTR', rect: { x: hrX, y: hrB + gap, w: w, h: h } });
+    L.push({ id: 'l-left', rect: { x: LAYOUT.lLeft, y: LAYOUT.lAltTop, w: w, h: h } });
   } else {
-    L.push({ id: 'p-right-chip', rect: { x: vw - LAYOUT.pRight - LAYOUT.pW, y: LAYOUT.pTop, w: LAYOUT.pW, h: LAYOUT.pH } });
-    L.push({ id: 'p-left-chip',  rect: { x: LAYOUT.pLeft, y: LAYOUT.pTop, w: LAYOUT.pW, h: LAYOUT.pH } });
-    L.push({ id: 'p-below-chip', rect: { x: vw - LAYOUT.funChip.right - LAYOUT.pW, y: LAYOUT.pBelowTop, w: LAYOUT.pW, h: LAYOUT.pH } });
+    /* P1: #hudTR 그리드의 «맨 아래 오른쪽 칸» — 34×34 · 줄 간격 5 그대로, 오른쪽 열(petRing·더보기)과 수직 정렬.
+       칸이 비어 있을 때만(겹치는 상단 원형 버튼 0) 이 자리를 쓴다(tight: 상단 버튼은 정확히 겹침 0 만 검사) */
+    L.push({ id: 'p-grid-cell', anchor: 'hudTR', inside: true, tight: true, rect: { x: hrR - w, y: hrB - h, w: w, h: h } });
+    /* P2: 그리드가 꽉 차 있으면 바로 아래 줄 오른쪽 정렬(겹침 0 + 다른 장애물과 8px) */
+    L.push({ id: 'p-below-block', anchor: 'hudTR', rect: { x: hrR - w, y: hrB + gap, w: w, h: h } });
   }
   return L;
 }
@@ -312,22 +333,36 @@ function modelObstacles(vw, vh, present) {
     if (on('hudTR')) out.push({ name: 'hudTR', x: vw - LAYOUT.hudTR.right - LAYOUT.hudTR.w, y: LAYOUT.hudTR.top, w: LAYOUT.hudTR.w, h: LAYOUT.hudTR.h });
     if (on('hudTL')) out.push({ name: 'hudTL', x: LAYOUT.hudTL.left, y: LAYOUT.hudTL.top, w: LAYOUT.hudTL.w, h: LAYOUT.hudTL.h });
     if (on('funChip')) out.push({ name: 'v152FunChip', x: vw - LAYOUT.funChip.right - LAYOUT.funChip.w, y: LAYOUT.funChip.top, w: LAYOUT.funChip.w, h: LAYOUT.funChip.h });
+    /* v163: 접힘 기본 5칸(petRing·오락실·가방·더보기·접기) → 오른쪽 열 오락실/더보기, 왼쪽 열 오락실/가방/접기. 맨 아래 오른쪽 칸만 비어 있다 */
+    if (on('hudBtn')) {
+      var hx2 = vw - LAYOUT.hudTR.right - LAYOUT.hudTR.w, hy0 = LAYOUT.hudTR.top;
+      out.push({ name: 'hudBtn', tight: true, x: hx2, y: hy0, w: LAYOUT.pW, h: LAYOUT.pH });
+      out.push({ name: 'hudBtn', tight: true, x: hx2 + LAYOUT.pW + LAYOUT.pGap, y: hy0, w: LAYOUT.pW, h: LAYOUT.pH });
+      out.push({ name: 'hudBtn', tight: true, x: hx2, y: hy0 + (LAYOUT.pH + LAYOUT.pGap), w: LAYOUT.pW, h: LAYOUT.pH });
+      out.push({ name: 'hudBtn', tight: true, x: hx2 + LAYOUT.pW + LAYOUT.pGap, y: hy0 + (LAYOUT.pH + LAYOUT.pGap), w: LAYOUT.pW, h: LAYOUT.pH });
+      out.push({ name: 'hudBtn', tight: true, x: hx2, y: hy0 + 2 * (LAYOUT.pH + LAYOUT.pGap), w: LAYOUT.pW, h: LAYOUT.pH });
+    }
   }
   if (on('mhCtx')) { var r = mhCtxRect(vw, vh); r.name = 'v152mhCtx'; out.push(r); }
   return out;
 }
-/* 후보 슬롯을 순서대로 검사 → 모든 장애물과 GAP 이상 떨어진 첫 슬롯. 없으면 null(숨김). */
-function chooseSlot(vw, vh, obstacles) {
-  var slots = candidateSlots(vw, vh), obs = obstacles || [];
-  for (var i = 0; i < slots.length; i++) {
-    var r = slots[i].rect;
+/* 후보 슬롯을 순서대로 검사 → 모든 장애물과 GAP 이상 떨어진 첫 슬롯. 없으면 null(숨김).
+   anchor 슬롯은 붙는 기준인 hudTR bbox 안이면(inside: 그리드 칸) 기준 검사를 건너뛰고, 밖이면(#hudTR 바로 아래 줄) 겹침 0 만 본다.
+   tight 장애물(보이는 상단 원형 버튼 하나하나)은 줄 간격 그대로 이웃하므로 정확히 겹침 0 만 본다. 나머지는 GAP 8 검사. */
+function chooseSlot(vw, vh, obstacles, slots) {
+  var list = slots || candidateSlots(vw, vh), obs = obstacles || [];
+  for (var i = 0; i < list.length; i++) {
+    var sl = list[i], r = sl.rect;
     if (r.x < 4 || r.y < 2 || r.x + r.w > vw - 4 || r.y + r.h > vh - 2) continue;
     var ok = true;
     for (var j = 0; j < obs.length; j++) {
       var o = obs[j];
+      if (sl.anchor && o.name === sl.anchor) { if (sl.inside) continue; if (overlapArea(r, o) > 0) { ok = false; break; } continue; }
+      /* 칸 이웃(상단 원형 버튼)은 그리드 줄 간격(5px) 그대로 붙으므로 정확히 겹침 0 만 본다 */
+      if (o.tight || (sl.tight && o.name === 'hudBtn')) { if (overlapArea(r, o) > 0) { ok = false; break; } continue; }
       if (overlapArea(r, inflate(o, GAP)) > 0.5) { ok = false; break; }
     }
-    if (ok) return { id: slots[i].id, rect: { x: r.x, y: r.y, w: r.w, h: r.h } };
+    if (ok) return { id: sl.id, rect: { x: r.x, y: r.y, w: r.w, h: r.h } };
   }
   return null;
 }
@@ -362,6 +397,12 @@ function installCss(doc) {
 var SVG_X = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">' +
   '<path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 
+/* v163(#69073): 월드 버튼 원형 지구 SVG — 상단 원형 아이콘 비율 65%(22/34) · <circle> 없이 path·ellipse 만 */
+var GLOBE_SVG = '<svg class="v153-wh-globe" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+  '<path d="M12 2.6a9.4 9.4 0 1 0 0 18.8a9.4 9.4 0 1 0 0-18.8Z"/>' +
+  '<ellipse cx="12" cy="12" rx="4.1" ry="9.4"/>' +
+  '<path d="M2.9 8.7h18.2M2.9 15.3h18.2"/></svg>';
+
 function modalHTML() {
   return '' +
     '<div class="v153-wh-sheet" id="v153WhSheet" role="dialog" aria-modal="true" aria-labelledby="v153WhTitle">' +
@@ -390,8 +431,8 @@ function ensureDom(doc) {
     btn.id = BTN_ID;
     btn.className = 'v153-wh-btn v153-wh-off';
     btn.setAttribute('aria-haspopup', 'dialog');
-    btn.setAttribute('aria-label', '게임 속 세상 — 월드 허브 열기');
-    btn.innerHTML = '<span class="v153-wh-emoji" aria-hidden="true">🌞</span><span class="v153-wh-label">월드</span>';
+    btn.setAttribute('aria-label', '월드');
+    btn.innerHTML = GLOBE_SVG;
     doc.body.appendChild(btn);
   }
 
@@ -423,10 +464,9 @@ function refreshButton() {
   var btn = doc.getElementById(BTN_ID);
   if (!btn) return false;
   var w = getWorld(getTheme()) || WORLDS[0];
-  var emo = btn.querySelector ? btn.querySelector('.v153-wh-emoji') : null;
-  if (emo && emo.textContent !== w.emoji) emo.textContent = w.emoji;
   btn.setAttribute('data-world', w.id);
-  btn.setAttribute('aria-label', '게임 속 세상 — 지금 ' + w.name + ' · 월드 허브 열기');
+  btn.setAttribute('aria-label', '월드');
+  btn.title = '게임 속 세상 — 지금 ' + w.name;
   return true;
 }
 
@@ -543,19 +583,31 @@ function measureObstacles(doc) {
   if (!probe) return null;
   var out = [];
   var seen = [];
-  var sels = ['#hudTR', '#hudTL', '#v152mhCtx', '#flMini', '#v152FunChip', '.v152-fl-chip'];
+  /* [name, selector] — name 은 modelObstacles 와 같은 이름(anchor 'hudTR' 판정에 쓴다) */
+  var sels = [['hudTR', '#hudTR'], ['hudTL', '#hudTL'], ['v152mhCtx', '#v152mhCtx'], ['funChip', '#flMini'], ['v152FunChip', '#v152FunChip'], ['funChip', '.v152-fl-chip']];
   for (var i = 0; i < sels.length; i++) {
     var list = [];
-    try { var el = doc.querySelector(sels[i]); if (el) list.push(el); } catch (e) {}
+    try { var el = doc.querySelector(sels[i][1]); if (el) list.push(el); } catch (e) {}
     for (var j = 0; j < list.length; j++) {
       var e2 = list[j];
       if (seen.indexOf(e2) >= 0) continue;
       seen.push(e2);
       if (e2.id === BTN_ID || !_isVisible(doc, e2)) continue;
       var r = _rectOf(e2);
-      if (r) out.push(r);
+      if (r) { r.name = sels[i][0]; out.push(r); }
     }
   }
+  /* v163: #hudTR 안의 보이는 원형 버튼 하나하나(겹침 0 만 보는 tight 장애물) — 그리드의 빈 칸인지 실측으로 확인한다 */
+  try {
+    var btns = doc.querySelectorAll ? doc.querySelectorAll('#hudTR .v9-iconbtn, #hudTR #petRing, #hudTR button') : [];
+    for (var bi = 0; bi < btns.length; bi++) {
+      var be = btns[bi];
+      if (seen.indexOf(be) >= 0 || be.id === BTN_ID || !_isVisible(doc, be)) continue;
+      seen.push(be);
+      var br = _rectOf(be);
+      if (br && br.w > 4 && br.h > 4) { br.name = 'hudBtn'; br.tight = true; out.push(br); }
+    }
+  } catch (e) {}
   return out;
 }
 function _setImp(el, prop, val) { try { el.style.setProperty(prop, val, 'important'); } catch (e) {} }
@@ -572,7 +624,9 @@ function placeUI() {
   _clrImp(btn, 'left'); _clrImp(btn, 'right'); _clrImp(btn, 'top'); _clrImp(btn, 'bottom');
   var obs = measureObstacles(doc);
   if (!obs) { btn.classList.remove('v153-wh-noslot'); btn.removeAttribute('data-slot'); return null; } /* jsdom: CSS 기본 슬롯 */
-  var choice = chooseSlot(vw, vh, obs);
+  var hudR = null;
+  for (var hi = 0; hi < obs.length; hi++) if (obs[hi].name === 'hudTR') { hudR = obs[hi]; break; }
+  var choice = chooseSlot(vw, vh, obs, candidateSlots(vw, vh, hudR));
   if (!choice) {
     btn.classList.add('v153-wh-noslot');
     btn.removeAttribute('data-slot');
@@ -764,6 +818,22 @@ function bindEvents() {
       var k = e && (e.key || e.keyCode);
       if (k === 'Escape' || k === 'Esc' || k === 27) { close(); if (e.preventDefault) e.preventDefault(); }
     });
+  } catch (e) {}
+  try {
+    /* v163: #hudTR 접힘/펼침(body.tr-collapsed)이 바뀌면 그리드 칸 수가 달라진다 → 실측 재배치 */
+    if (root.MutationObserver && doc.body) {
+      var _moC = doc.body.classList.contains('tr-collapsed');
+      var _mo = new root.MutationObserver(function () {
+        var c = doc.body.classList.contains('tr-collapsed');
+        if (c !== _moC) {
+          _moC = c;
+          placeUI();
+          /* 새로 나타난 원형 버튼이 등장 애니메이션(스케일·이동) 중이면 그 순간 실측 rect 가 어긋나므로 잠시 뒤 한 번 더 맞춘다 */
+          try { setTimeout(function () { try { placeUI(); } catch (e) {} }, 90); setTimeout(function () { try { placeUI(); } catch (e) {} }, 330); } catch (e) {}
+        }
+      });
+      _mo.observe(doc.body, { attributes: true, attributeFilter: ['class'] });
+    }
   } catch (e) {}
   try {
     root.addEventListener('resize', function () { placeUI(); });

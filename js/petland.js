@@ -287,8 +287,9 @@ W.onDungeonClear = function(res){
       (comboN ? '<span class="dgc-met"><small>최고 콤보</small><b>×' + comboN + '</b></span>' : '') +
       '<span class="dgc-met"><small>층</small><b>' + fl + '층</b></span></div>' +
     (chips.length ? '<div class="dgc-chips">' + chips.join('') + '</div>' : '') +
-    (res.pet && D.PETS[res.pet] ? '<div class="res-pet"><img src="' + W.portrait(res.pet) + '" alt=""><b>' + safe(D.PETS[res.pet].ko) + '</b><small>새 친구 합류!</small></div>' : '') +
-    (res.dinoPet && D.PETS[res.dinoPet] ? '<div class="res-pet"><img src="' + W.portrait(res.dinoPet) + '" alt=""><b>' + safe(D.PETS[res.dinoPet].ko) + '</b><small>공룡 보상 합류!</small></div>' : '') +
+    /* v163(#69063): 합류 친구 썸네일 — 종 이름과 1:1 인 종 아트 우선(UI.petJoinArt · 여우 = apple_fox) → 없으면 3D 포트레이트 */
+    (res.pet && D.PETS[res.pet] ? '<div class="res-pet"><img src="' + ((UI.petJoinArt && UI.petJoinArt(res.pet)) || W.portrait(res.pet)) + '" alt="' + safe(D.PETS[res.pet].ko) + '"><b>' + safe(D.PETS[res.pet].ko) + '</b><small>새 친구 합류!</small></div>' : '') +
+    (res.dinoPet && D.PETS[res.dinoPet] ? '<div class="res-pet"><img src="' + ((UI.petJoinArt && UI.petJoinArt(res.dinoPet)) || W.portrait(res.dinoPet)) + '" alt="' + safe(D.PETS[res.dinoPet].ko) + '"><b>' + safe(D.PETS[res.dinoPet].ko) + '</b><small>공룡 보상 합류!</small></div>' : '') +
     ((nextLine || unlockLine) ? '<p class="res-sub">' + safe([nextLine, unlockLine].filter(Boolean).join(' · ')) + '</p>' : '') +
     '<div class="res-btns"><button type="button" class="v9-btn" id="dgClearExit">' + ic('home') + '마을로</button><button type="button" class="v9-btn solid alt" id="dgClearNext">다음 층 도전 ▼</button><button type="button" class="v9-btn ghost" id="dgClearStay">계속 탐험 — 방 안에 머물기</button></div>' +
     '<p class="dgc-portal-hint">빛나는 <b>마을 귀환 포탈</b>로 들어가도 마을로 돌아가요</p></div>';

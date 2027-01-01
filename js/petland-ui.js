@@ -416,8 +416,10 @@ UI.openLadder = function(){
   $('#arenaResult').classList.remove('show');
   $('#arenaUI').classList.remove('result', 'battle'); $('#arenaUI').classList.add('show', 'ladder'); $('#arenaUI').setAttribute('aria-hidden', 'false');
 };
-UI.closeArenaUI = function(){ try { UI._arenaResWait = false; clearTimeout(UI._arenaResTimer); } catch (e) {} $('#arenaUI').classList.remove('show', 'ladder', 'battle', 'result'); $('#arenaUI').setAttribute('aria-hidden', 'true'); };
+UI.closeArenaUI = function(){ try { UI._arenaResWait = false; clearTimeout(UI._arenaResTimer); if (W.arena) { W.arena.resultShown = false; W.arena.winLift = 0; W.arena.winSeq = null; } } catch (e) {} $('#arenaUI').classList.remove('show', 'ladder', 'battle', 'result'); $('#arenaUI').setAttribute('aria-hidden', 'true'); };
 UI.showArenaBattle = function(){
+  /* v163: 새 판 — 승리 연출 상태·대기 타이머 초기화 */
+  try { clearTimeout(UI._arenaResTimer); UI._arenaResWait = false; if (W.arena) { W.arena.resultShown = false; W.arena.winLift = 0; } } catch (e) {}
   $('#arenaUI').classList.add('show'); $('#arenaUI').setAttribute('aria-hidden', 'false');
   $('#arenaUI').classList.remove('ladder', 'result'); $('#arenaUI').classList.add('battle');
   $('#arenaLadder').classList.remove('show'); $('#arenaBattle').classList.add('show'); $('#arenaResult').classList.remove('show');
@@ -457,14 +459,23 @@ UI.renderArenaBattle = function(full){
   const bH = $('#arenaHeal'); if (bH) { bH.disabled = Ar.heals <= 0 || Ar.state !== 'fight'; }
   const bS = $('#arenaSwap'); if (bS) { bS.disabled = Ar.swapCd > 0 || Ar.state !== 'fight' || !Ar.bench.length; const hint = $('#arenaSwapHint'); if (hint) { let adv = false; if (Ar.bench.length && Ar.fighters.some(f => f.side === 'e' && !f.ko)) { const foes = Ar.fighters.filter(f => f.side === 'e' && !f.ko); adv = Ar.bench.map(D.petByUid).filter(Boolean).some(e => foes.some(fo => D.elemVs(D.PETS[e.key].elem, D.PETS[fo.key].elem) > 1.05)); } hint.textContent = '×' + Ar.bench.length; /* v119: 수량 배지 ×N — 유리 여부는 배지 색(adv)으로만 */ hint.classList.toggle('adv', adv); } }
 };
+/* v163(#44259): 승리 연출(줌·점프/빙글·3D 폭죽·팡파르) 1.4초 — petland-world.js ARENA_WIN_SEQ_DUR(1.4s) 와 1:1 */
+UI.ARENA_WIN_SEQ_MS = 1400;
+/* v163(#44259): 결과 카드 «새 친구 합류!» 썸네일 — 이름과 1:1 인 종 아트.
+   원인: 여우(fox)의 3D 모델이 v121 몬스터 매핑에서 날개 몹(flying/alpaking)으로 바뀌어 W.portrait('fox') 가
+   «여우» 옆에 날개 몹을 그렸다 → 도감·카페 VIP 가 쓰는 진짜 여우 아트(apple_fox)를 썸네일로 쓴다. 없으면 3D 포트레이트. */
+UI.PET_JOIN_ART = { fox: 'assets/artpack/suika/apple_fox.webp?v=161' };
+UI.petJoinArt = function(key){ return (key && UI.PET_JOIN_ART[key]) || ''; };
 UI.showArenaResult = function(res, st, _now){
   const Ar = W.arena; const cup = D.CUP_BY_ID[res.cup];
   const el = $('#arenaResult'); if (!el) return;
-  /* v9.8-C: '승리! / VICTORY' 풀스크린 연출이 보이는 동안(약 1.05초)만 기다렸다가 결과 카드를 띄워 3줄 겹침을 원천 차단 */
+  /* v9.8-C: '승리! / VICTORY' 풀스크린 연출이 보이는 동안만 기다렸다가 결과 카드를 띄워 3줄 겹침을 원천 차단.
+     v163(#44259): 승리는 승리 연출 시퀀스(1.4초)가 끝난 뒤에 카드 — 패배는 기존 1050ms 유지 */
   const vfx = ($('#arenaVictoryFx') && $('#arenaVictoryFx').classList.contains('on')) ? $('#arenaVictoryFx') : (($('#arenaDefeatFx') && $('#arenaDefeatFx').classList.contains('on')) ? $('#arenaDefeatFx') : null);
-  if (!_now && vfx && !UI._arenaResWait) {
+  const waitMs = (res && res.win) ? UI.ARENA_WIN_SEQ_MS : 1050;
+  if (!_now && (vfx || (res && res.win)) && !UI._arenaResWait) {
     UI._arenaResWait = true; clearTimeout(UI._arenaResTimer);
-    UI._arenaResTimer = setTimeout(() => { UI._arenaResWait = false; try { UI.showArenaResult(res, st, true); } catch (e) {} }, 1050);
+    UI._arenaResTimer = setTimeout(() => { UI._arenaResWait = false; try { UI.showArenaResult(res, st, true); } catch (e) {} }, waitMs);
     return;
   }
   const ic = UI.icon || (() => '');
@@ -476,8 +487,10 @@ UI.showArenaResult = function(res, st, _now){
   let inner = '';
   if (res.win) {
     const petKey = res.petKey || (cup && cup.reward.pet);
-    const petHtml = petKey ? '<div class="res-pet"><img src="' + W.portrait(petKey) + '" alt=""><b>' + D.PETS[petKey].ko + '</b><small>' + (res.dupPet ? '이미 도감에 있음 · 사탕 +1' : (res.first ? '새 친구 합류!' : '다시 만난 친구')) + '</small></div>' : '';
-    const bonusHtml = res.bonusPet ? '<div class="res-pet bonus"><img src="' + W.portrait(res.bonusPet) + '" alt=""><b>' + D.PETS[res.bonusPet].ko + '</b><small>연승 희귀 보너스!</small></div>' : '';
+    /* v163(#44259): 썸네일은 이름과 1:1 인 종 아트 우선(여우 = apple_fox) → 없으면 3D 포트레이트 */
+    const joinImg = (k) => UI.petJoinArt(k) || W.portrait(k);
+    const petHtml = petKey ? '<div class="res-pet"><img src="' + joinImg(petKey) + '" alt="' + esc(D.PETS[petKey].ko) + '"><b>' + D.PETS[petKey].ko + '</b><small>' + (res.dupPet ? '이미 도감에 있음 · 사탕 +1' : (res.first ? '새 친구 합류!' : '다시 만난 친구')) + '</small></div>' : '';
+    const bonusHtml = res.bonusPet ? '<div class="res-pet bonus"><img src="' + joinImg(res.bonusPet) + '" alt="' + esc(D.PETS[res.bonusPet].ko) + '"><b>' + D.PETS[res.bonusPet].ko + '</b><small>연승 희귀 보너스!</small></div>' : '';
     inner = '<div class="res-emblem"><i class="res-halo"></i><img class="res-emblem-img" src="' + I3.trophy + '?v=87" alt="" draggable="false"></div>' +
       '<span class="res-kicker">' + cup.ko + ' 우승!' + (res.streakMult > 1 ? ' · <em>연승 ×' + res.streakMult + '</em>' : '') + (res.cup === 'master' ? ' · <em>보스 격파!</em>' : '') + '</span>' +
       '<h3 class="res-title">' + (res.first ? '트로피 획득!' : '재도전 승리!') + '</h3>' +
@@ -496,6 +509,8 @@ UI.showArenaResult = function(res, st, _now){
   el.innerHTML = '<div class="res-card ' + (res.win ? 'win' : 'lose') + '">' + inner + '</div>';
   el.classList.add('show'); el.setAttribute('aria-hidden', 'false');
   const au = $('#arenaUI'); if (au) au.classList.add('result');
+  /* v163(#44259): 결과 카드가 뜬 순간 — 카메라가 승리 펫을 카드 위 여백으로 밀어 올린다(petland-world.js updateArena) */
+  try { if (Ar) Ar.resultShown = true; } catch (e) {}
 };
 
 /* 진화 연출: 번쩍 플래시 + 몸집 점프 */
