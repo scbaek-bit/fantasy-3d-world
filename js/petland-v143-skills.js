@@ -597,7 +597,9 @@ window.CPL = window.CPL || {};
         const def = slotDef(cls, cfg.slot);
         const label = def.ko + ' · 길게 눌러 스킬 편성';
         if (btn.getAttribute('aria-label') !== label) { btn.setAttribute('aria-label', label); btn.title = def.ko; }
-        setVar(btn, '--v143-ico', 'url("' + CHIBI + def.icon + '.png' + VER + '")');
+        /* v161 병렬4: 48슬롯 고유 인라인 SVG (D.V161SkillIcons) 우선 — 없으면 기존 치비 PNG 폴백 */
+        var _v161ico = (D.V161SkillIcons && D.V161SkillIcons.cssUrl) ? D.V161SkillIcons.cssUrl(cls, def.kind) : null;
+        setVar(btn, '--v143-ico', _v161ico || ('url("' + CHIBI + def.icon + '.png' + VER + '")'));
         const cd = (Fd && inField) ? cdOf(Fd, cfg.slot) : 0;
         const ready = cd <= 0;
         const mpOk = mp >= def.mp - 1e-6;
@@ -617,7 +619,8 @@ window.CPL = window.CPL || {};
         const ud = ultDef(cls);
         const ulabel = ud.ko + ' · 궁극기 (MP 가득 시 발동)';
         if (ub.getAttribute('aria-label') !== ulabel) { ub.setAttribute('aria-label', ulabel); ub.title = ud.ko; }
-        setVar(ub, '--v143-ico', 'url("' + CHIBI + ud.icon + '.png' + VER + '")');
+        var _v161ultIco = (D.V161SkillIcons && D.V161SkillIcons.cssUrl) ? D.V161SkillIcons.cssUrl(cls, 'ult') : null;
+        setVar(ub, '--v143-ico', _v161ultIco || ('url("' + CHIBI + ud.icon + '.png' + VER + '")'));
         const ucd = (Fd && inField) ? ultCdOf(Fd) : 0;
         const charged = mp >= ud.mp - 1e-6;
         const uReady = ucd <= 0 && charged;
@@ -683,7 +686,7 @@ window.CPL = window.CPL || {};
       html += '<div class="v143-ss-row" data-v143-row="' + i + '"><div class="v143-ss-rowh"><span class="v143-ss-badge">' + ['①', '②', '③'][i] + '</span><b>' + esc(cur.ko) + '</b><small>MP ' + cur.mp + ' · 쿨 ' + cur.cd + '초</small></div><div class="v143-ss-opts">';
       for (let k = 0; k < kinds.length; k++) {
         const d = makeDef(cls, kinds[k], i);
-        html += '<button type="button" class="v143-ss-opt' + (arr[i] === kinds[k] ? ' on' : '') + '" data-v143-slot="' + i + '" data-v143-kind="' + kinds[k] + '"><img src="' + CHIBI + d.icon + '.png' + VER + '" alt=""><span class="t"><b>' + esc(d.ko) + '</b><small>MP ' + d.mp + ' · ' + d.cd + '초</small></span></button>';
+        html += '<button type="button" class="v143-ss-opt' + (arr[i] === kinds[k] ? ' on' : '') + '" data-v143-slot="' + i + '" data-v143-kind="' + kinds[k] + '"><img src="' + (((D.V161SkillIcons && D.V161SkillIcons.src) ? D.V161SkillIcons.src(cls, d.kind) : null) || (CHIBI + d.icon + '.png' + VER)) + '" alt=""><span class="t"><b>' + esc(d.ko) + '</b><small>MP ' + d.mp + ' · ' + d.cd + '초</small></span></button>';
       }
       html += '</div><p class="v143-ss-desc">' + esc(cur.desc || '') + '</p></div>';
     }

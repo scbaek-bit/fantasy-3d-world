@@ -362,7 +362,7 @@ console.log('\n[5] 보존 규칙 — 기존 파일 무수정');
   ok('index.html — petland-cafe-3d.js 뒤에 js/petland-v152-dungeon-entrance.js?v=160 주입 · 그 뒤 v152 통합 6줄(sfx-juice → village-expand → myhome-visit → lastwar → fun-loop → landscape) 순서 · </body> 직전까지', (() => {
     const iMod = HTML.indexOf('js/petland-v152-dungeon-entrance.js?v=160'); const iCafe = HTML.indexOf('js/petland-cafe-3d.js');
     const after = [...HTML.slice(iMod + 1).matchAll(/<script[^>]*src="([^"]+)"/g)].map(m => m[1].split('?')[0]);
-    const want = ['js/petland-v152-sfx-juice.js', 'js/petland-v152-village-expand.js', 'js/petland-v152-myhome-visit.js', 'js/petland-v152-lastwar.js', 'js/petland-v152-fun-loop.js', 'js/petland-v152-landscape.js'];
+    const want = ['js/petland-v152-sfx-juice.js', 'js/petland-v152-village-expand.js', 'js/petland-v152-myhome-visit.js', 'js/petland-v152-lastwar.js', 'js/petland-v152-fun-loop.js', 'js/petland-v152-landscape.js', 'js/petland-v161-char-anims.js', 'js/petland-v161-skill-icons.js']; /* v161 병렬4 2줄 추가 */
     const iBody = HTML.indexOf('</body>', iMod);
     return iMod > iCafe && iCafe > 0 && JSON.stringify(after) === JSON.stringify(want) && iBody > iMod && (HTML.slice(iMod + 1, iBody).match(/<script/g) || []).length === want.length;
   })());

@@ -56,8 +56,8 @@ console.log('=== [2] index.html — style-v144-cafe.css · petland-cafe-3d.js ==
   const iOpen = html.indexOf('js/petland-v143-opening.js');
   const iMod = html.indexOf('js/petland-cafe-3d.js');
   ok(iOpen > 0 && iMod > iOpen, 'petland-cafe-3d.js 가 petland-v143-opening.js 다음(마지막 스크립트)', { iOpen, iMod });
-  { const _after = [...html.slice(iMod + 1).matchAll(/<script[^>]*src="([^"]+)"/g)].map(m => m[1].split('?')[0]); const _okAfter = ['js/petland-v152-dungeon-entrance.js', 'js/petland-v152-sfx-juice.js', 'js/petland-v152-village-expand.js', 'js/petland-v152-myhome-visit.js', 'js/petland-v152-lastwar.js', 'js/petland-v152-fun-loop.js', 'js/petland-v152-landscape.js']; ok(iMod > 0 && html.indexOf('</body>', iMod) > 0 && _after.every(s => _okAfter.includes(s)), 'petland-cafe-3d.js 가 petland 본체 마지막 <script> — 뒤에는 v152 통합 7줄(dungeon-entrance → … → landscape)만 허용 (기존 W/UI 래핑 최외곽)', _after); }
-  ok(/js\/petland-cafe-3d\.js\?v=160/.test(html), 'petland-cafe-3d.js?v=160 캐시버스터');
+  { const _after = [...html.slice(iMod + 1).matchAll(/<script[^>]*src="([^"]+)"/g)].map(m => m[1].split('?')[0]); const _okAfter = ['js/petland-v152-dungeon-entrance.js', 'js/petland-v152-sfx-juice.js', 'js/petland-v152-village-expand.js', 'js/petland-v152-myhome-visit.js', 'js/petland-v152-lastwar.js', 'js/petland-v152-fun-loop.js', 'js/petland-v152-landscape.js', 'js/petland-v161-char-anims.js', 'js/petland-v161-skill-icons.js']; /* v161 병렬4: 캐릭터 동작·스킬 아이콘 2줄 추가 */ ok(iMod > 0 && html.indexOf('</body>', iMod) > 0 && _after.every(s => _okAfter.includes(s)), 'petland-cafe-3d.js 가 petland 본체 마지막 <script> — 뒤에는 v152 통합 7줄(dungeon-entrance → … → landscape)만 허용 (기존 W/UI 래핑 최외곽)', _after); }
+  ok(/js\/petland-cafe-3d\.js\?v=159/.test(html), 'petland-cafe-3d.js?v=159 캐시버스터');
   /* life.js 훅 — 선택/해제 · 요리 독점 · 토글 독점 · 음식 버튼 독점 */
   const life = fs.readFileSync(LIFE, 'utf8');
   ok(/W\.cafeSelect = function\(uid\)\{ AI\.selected = uid; try \{ if \(W\.cafe3dFocusEnter\) W\.cafe3dFocusEnter\(uid\); \}/.test(life), 'life.js — cafeSelect → cafe3dFocusEnter 훅');
