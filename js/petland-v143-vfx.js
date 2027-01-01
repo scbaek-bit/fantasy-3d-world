@@ -48,6 +48,14 @@ V.effectiveCaps = function () {
   return { ribbon: _cap('ribbon'), impact: _cap('impact'), spark: _cap('spark'), marker: _cap('marker'), low: _lowSpec() };
 };
 function _three() { return (typeof window !== 'undefined' && window.THREE) ? window.THREE : null; }
+/* v167: 저사양 검기 폴백용 LowPolyVFX 지연 조회 (미탑재·구형에서는 null → Sakuga 폴백 유지) */
+function _lp3d() {
+  try {
+    var LP = (typeof window !== 'undefined' && window.LowPolyVFX) ? window.LowPolyVFX : ((D && D.LowPolyVFX) || null);
+    if (!LP || typeof LP.attach !== 'function' || typeof LP.slashRibbon !== 'function' || typeof LP.sparks !== 'function') return null;
+    return LP;
+  } catch (e) { return null; }
+}
 function _sceneAlive(scene) { return !!(scene && scene.isScene !== false); }
 
 /* ================================================================ stats (자동 검수 훅) */
@@ -181,7 +189,25 @@ V.slash = function (scene, o) {
   var life = Math.max(0.12, Math.min(0.5, +o.life || 0.2));
   var color = o.color != null ? o.color : 0x8fd0ff;
   if (_lowSpec()) {
-    /* 저사양: 리본 대신 Sakuga 검기 스프라이트(링 금지) */
+    /* v167: 저사양 검기도 2D Sakuga 스프라이트 대신 3D LowPolyVFX(초승달 리본 + 불티) — 던전·필드 Sprite 0.
+       LowPolyVFX 미탑재(단독 로드·구형)에서만 아래 Sakuga 3연발 폴백을 그대로 쓴다. */
+    var LP3 = _lp3d();
+    if (LP3) {
+      try {
+        var yaw3 = +o.facing || 0, dx3 = Math.sin(yaw3), dz3 = Math.cos(yaw3);
+        var px3 = +o.x || 0, py3 = o.y != null ? +o.y : 1.05, pz3 = +o.z || 0;
+        LP3.attach(scene);
+        LP3.slashRibbon({ x: px3 + dx3 * size * 0.20, y: py3 - 0.12, z: pz3 + dz3 * size * 0.20 }, yaw3, {
+          radius: Math.max(0.55, Math.min(4.2, size * 0.46)), width: Math.max(0.22, Math.min(0.95, width * 0.9)),
+          arc: (kind === 'cross' || kind === 'spin') ? 4.4 : 2.2, life: kind === 'cross' ? 0.28 : 0.22,
+          color: color, color2: 0xffffff, opacity: 0.85, spin: kind === 'spin' ? 5.5 : 0
+        });
+        LP3.sparks({ x: px3 + dx3 * size * 0.4, y: py3, z: pz3 + dz3 * size * 0.4 }, { count: 6, size: 0.13, power: 1.05, life: 0.3, spread: 0.2, colors: [color, 0xffffff] });
+      } catch (e) {}
+      V.plays.ribbon++; _log('ribbon');
+      return { low: true, lp3d: true, kind: kind };
+    }
+    /* 저사양 · LowPolyVFX 미탑재: Sakuga 검기 스프라이트 3연발 폴백(링 금지) */
     try {
       if (D.Sakuga && D.Sakuga.play) {
         var eff = (kind === 'cross' || kind === 'spin') ? 'slash_cross' : kind === 'diag' ? 'slash_rising' : kind === 'line' ? 'thrust_pierce' : 'slash_horizontal';

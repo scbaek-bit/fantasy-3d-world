@@ -79,6 +79,9 @@ var LOCK_SELECTORS = [
   '#cplArcadePark', '#cplRetOverlay'
 ];
 var LOCK_BODY_CLASSES = ['v152-fl-open'];
+/* v167: 마을(field) 밖 모드 — 던전·오락실·카페·결투장·타이틀. 이 상태에서는 산책 말풍선을 100% 숨김·일시정지한다.
+   (petland.js setMode 가 body 에 mode-* 클래스를 토글한다 — 실제 클래스명 실측 확인) */
+var NON_FIELD_BODY_CLASSES = ['mode-dungeon', 'mode-arcade', 'mode-cafe', 'mode-arena', 'mode-title', 'mode-boot'];
 
 /* 외곽 대문 6곳 (petland-v152-village-expand.js OUTER_GATE_DEG · 반지름 47.2m) — 대문 등불 위치 폴백 */
 var OUTER_GATE_DEG = [270, 14, 82, 187, 208, 300];
@@ -160,6 +163,18 @@ function isLayerLocked(doc) {
   } catch (e) {}
   return false;
 }
+/* v167: 필드(field)가 아닌 모드인가 — D.app.mode 우선 + body.mode-* 클래스 이중 판정.
+   둘 다 아무것도 없으면(단위 테스트·초기 부트) 필드로 간주해 기존 동작을 보존한다. */
+function isNonFieldMode(doc) {
+  try {
+    var app = D.app;
+    if (app && typeof app.mode === 'string' && app.mode && app.mode !== 'field') return true;
+    doc = doc || root.document;
+    var body = doc && doc.body;
+    if (body && body.classList) for (var i = 0; i < NON_FIELD_BODY_CLASSES.length; i++) if (body.classList.contains(NON_FIELD_BODY_CLASSES[i])) return true;
+  } catch (e) {}
+  return false;
+}
 function isInsideVillage(x, z) {
   var dx = +x, dz = +z; if (!isFinite(dx) || !isFinite(dz)) return false;
   return Math.hypot(dx, dz) <= SAFE_RADIUS;
@@ -171,7 +186,7 @@ var state = {
   booted: false, built: false, scene: null, group: null,
   walkers: [], routes: null, assets: null, amb: null,
   bubble: null, layer: null, styleEl: null,
-  lamps: [], lampMesh: null, lampMat: null, pool: [],
+  lamps: [], lampMesh: null, lampMat: null, pool: [], modeObs: null,
   owned: newOwned(),
   t: 0, ambFade: 0, insideVillage: true, lastBubbleT: -1e9,
   light: null, locked: false, active: true,
@@ -471,7 +486,9 @@ function applyLighting(st, t, player) {
 /* ================================================================ 6) 말풍선 (DOM 1개 풀 · LayerLock 이중 잠금) */
 function buildLockCss() {
   var states = LOCK_SELECTORS.join(', ');
-  var line = 'html body:has(' + states + ') #v163vlLayer#v163vlLayer,\nhtml body.v152-fl-open #v163vlLayer#v163vlLayer';
+  var modeSel = [];
+  for (var mi = 0; mi < NON_FIELD_BODY_CLASSES.length; mi++) modeSel.push('html body.' + NON_FIELD_BODY_CLASSES[mi] + ' #v163vlLayer#v163vlLayer');
+  var line = 'html body:has(' + states + ') #v163vlLayer#v163vlLayer,\nhtml body.v152-fl-open #v163vlLayer#v163vlLayer,\n' + modeSel.join(',\n');
   return '' +
     '/* v163 병렬 3 — 마을 주민 말풍선 레이어 (전역 레이어 잠금과 동일한 열림 상태에서 100% 숨김) */\n' +
     '#v163vlLayer{position:fixed;left:0;top:0;right:0;bottom:0;z-index:28;pointer-events:none;overflow:hidden;}\n' +
@@ -537,7 +554,7 @@ function updateBubblePos() {
   return true;
 }
 function showBubble(walker, text) {
-  if (isLayerLocked(root.document)) { hideBubble(); return false; }    /* LayerLock 존중 — 열림 중 표시 0 */
+  if (isLayerLocked(root.document) || isNonFieldMode(root.document)) { hideBubble(); return false; }    /* LayerLock 존중 + 마을 밖 모드(던전·오락실·카페·결투장·타이틀) 표시 0 */
   if (!state.layer || !state.bubble) ensureLayer(root.document);
   var bb = state.bubble; if (!bb || !bb.el) return false;
   bb.walker = walker; bb.t = 0; bb.dur = BUBBLE_TIME; bb.visible = true;
@@ -550,7 +567,7 @@ function showBubble(walker, text) {
 }
 function updateBubble(dt) {
   var bb = state.bubble; if (!bb || !bb.visible) return;
-  if (isLayerLocked(root.document)) { hideBubble(); state.stats.lockHides++; return; }
+  if (isLayerLocked(root.document) || isNonFieldMode(root.document)) { hideBubble(); state.stats.lockHides++; return; }
   bb.t += dt;
   if (bb.t >= bb.dur) { hideBubble(); return; }
   updateBubblePos();
@@ -667,6 +684,7 @@ function attach(scene) {
   state.tmpMat = (typeof T.Matrix4 === 'function') ? new T.Matrix4() : null;
   findVillageLamps(scene, T);
   ensureStyle(root.document); ensureLayer(root.document);
+  try { watchModeClass(); } catch (e) {}
   state.light = lightStateAt(currentTime());
   applyLighting(state.light, 0, (D.W && D.W.field && D.W.field.player) || { x: 0, z: 0 });
   return group;
@@ -684,6 +702,7 @@ function dispose() {
   state.layer = null; state.styleEl = null; state.bubble = null;
   state.group = null; state.scene = null; state.built = false;
   state.walkers = []; state.assets = null; state.amb = null; state.pool = [];
+  try { if (state.modeObs) { state.modeObs.disconnect(); state.modeObs = null; } } catch (e) {}
   state.lamps = []; state.lampMesh = null; state.lampMat = null; state.light = null;
   state.t = 0; state.ambFade = 0; state.insideVillage = true; state.lastBubbleT = -1e9;
   state.lastPetalScale = 0; state.lastFireflyScale = 0; state.lampIntensityNow = 0; state.poolActive = 0;
@@ -701,8 +720,7 @@ function tick(dt) {
   var p = (Fd && Fd.player && isFinite(Fd.player.x) && isFinite(Fd.player.z)) ? Fd.player : { x: 0, z: 0 };
   state.t += d; var t = state.t;
   var locked = isLayerLocked(doc);
-  var mode = D.app && D.app.mode;
-  var active = !mode || mode === 'field';
+  var active = !isNonFieldMode(doc);          /* v167: 던전·오락실·카페·결투장·타이틀 = 일시정지(산책·인사·말풍선 0) */
   state.locked = locked; state.active = active;
   if (locked || !active) {
     if (state.bubble && state.bubble.visible) { hideBubble(); state.stats.lockHides++; }
@@ -713,8 +731,9 @@ function tick(dt) {
   applyLighting(st, t, p);
   var r = Math.hypot(p.x || 0, p.z || 0);
   if (r <= SAFE_RADIUS) state.insideVillage = true; else if (r > SAFE_EXIT) state.insideVillage = false;
-  updateAmbience(d, t, st, p, state.insideVillage);
-  updateWalkers(d, t, p, locked || !active);
+  if (active) updateAmbience(d, t, st, p, state.insideVillage);   /* v167: 마을 밖 모드 = 산책·앰비언스·인사 전부 일시정지 */
+  if (active) updateWalkers(d, t, p, locked);
+  else if (state.bubble && state.bubble.visible) hideBubble();
   updateBubble(d);
   return st;
 }
@@ -755,9 +774,29 @@ function onWorldTheme() {
     return state.built;
   } catch (e) { return false; }
 }
+/* v167: 모드 전환(body class 변경) 즉시 말풍선을 거둔다 — 던전에서는 updateField(tick)가 아예 돌지 않으므로
+   class 변경을 감시해 그 순간 hideBubble + 레이어 display none. (실제 표시 차단은 주입 CSS 가 이중으로 보장) */
+function watchModeClass() {
+  try {
+    if (state.modeObs || typeof root.MutationObserver !== 'function') return false;
+    var doc = root.document; if (!doc || !doc.body) return false;
+    var obs = new root.MutationObserver(function () {
+      try {
+        if (isNonFieldMode(doc)) {
+          if (state.bubble && state.bubble.visible) { hideBubble(); state.stats.lockHides++; }
+          if (state.layer) state.layer.style.display = 'none';
+        }
+      } catch (e) {}
+    });
+    obs.observe(doc.body, { attributes: true, attributeFilter: ['class'] });
+    state.modeObs = obs;
+    return true;
+  } catch (e) { return false; }
+}
 function boot() {
   if (state.booted) return false;
   state.booted = true;
+  try { watchModeClass(); } catch (e) {}
   try { wrapBuildFieldScene(); wrapUpdateField(); } catch (e) {}
   try { if (root.addEventListener) root.addEventListener('cpl:world', onWorldTheme); } catch (e) {}
   if (typeof root.setTimeout === 'function') {
@@ -835,6 +874,7 @@ var API = {
   PETAL_COUNT: PETAL_COUNT, FIREFLY_COUNT: FIREFLY_COUNT, AMBIENCE_COUNT: AMBIENCE_COUNT,
   LIGHT_POOL_SIZE: LIGHT_POOL_SIZE, GREET_RADIUS: GREET_RADIUS, BUBBLE_TIME: BUBBLE_TIME,
   LOCK_SELECTORS: LOCK_SELECTORS, LOCK_BODY_CLASSES: LOCK_BODY_CLASSES,
+  NON_FIELD_BODY_CLASSES: NON_FIELD_BODY_CLASSES, isNonFieldMode: isNonFieldMode,
   WALKER_DEFS: WALKER_DEFS, GREET_LINES: GREET_LINES,
   warmthAt: warmthAt, nightAmtAt: nightAmtAt, lightStateAt: lightStateAt,
   isLayerLocked: isLayerLocked, isInsideVillage: isInsideVillage,

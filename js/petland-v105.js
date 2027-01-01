@@ -393,17 +393,41 @@ function ensureLootRoot(mode){
   return root;
 }
 
+/* v167: 던전 드랍 3D 로우폴리 — 2D 스프라이트(글로우 · 아이콘) 대신 각진 3D 메시(NormalBlending · 소형 · 저투명).
+   ?v=166 던전 스샷 검수에서 몹 처치 드랍이 던전 씬에 Sprite 를 만들던 잔여분을 3D 로 교체(필드 드랍은 기존 유지). */
+function dropGlow3D(col, coin){
+  const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: (coin ? 0.34 : 0.55) * 0.5, depthWrite: false, blending: THREE.NormalBlending, toneMapped: false });
+  return new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), mat);
+}
+function dropMesh3D(kind, col){
+  let geo;
+  if (kind === 'coin') geo = new THREE.CylinderGeometry(0.40, 0.40, 0.11, 10);
+  else if (kind === 'goldcandy') geo = new THREE.OctahedronGeometry(0.38, 0);
+  else if (kind === 'treat') geo = new THREE.OctahedronGeometry(0.34, 0);
+  else if (kind === 'potion') geo = new THREE.SphereGeometry(0.30, 8, 6);
+  else if (kind === 'scroll') geo = new THREE.BoxGeometry(0.42, 0.54, 0.09);
+  else if (kind === 'charm') geo = new THREE.ConeGeometry(0.30, 0.52, 6);
+  else if (kind === 'dinoegg') geo = new THREE.SphereGeometry(0.29, 8, 6);
+  else if (kind === 'gear') geo = new THREE.BoxGeometry(0.14, 0.62, 0.14);
+  else geo = new THREE.OctahedronGeometry(0.30, 0);
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 1, toneMapped: false }));
+  if (kind === 'coin') m.rotation.x = Math.PI / 2;   /* 동전 앞면이 카메라를 향하도록 */
+  return m;
+}
 function makeDrop(d, x, z, i, n, opt){
   const def = LOOT_DEF[d.kind] || LOOT_DEF.coin; const rar = RARITY[d.rarity || def.rarity] || RARITY.common;
   const col = d.col != null ? d.col : def.col;
   const bigBeam = d.kind === 'dinoegg'; /* v110: 공룡 알 전설 황금 빛기둥 — 흰 설원에서도 또렷한 NormalBlending 굵은 기둥 */
+  const dg3d = LOOT.mode === 'dungeon'; /* v167: 던전 드랍 = 3D 메시(2D Sprite 0) */
   const grp = new THREE.Group(); grp.position.set(x, 0, z);
   const shMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: rar.shadow, depthWrite: false });
   const sh = new THREE.Mesh(new THREE.CircleGeometry(0.2, 14), shMat); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; sh.renderOrder = 3; grp.add(sh);
   let glow = null; const gt = glowTex();
-  if (gt) { glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: gt, color: col, transparent: true, opacity: d.kind === 'coin' ? 0.34 : 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); glow.scale.setScalar(rar.glow * (d.kind === 'coin' ? 0.62 : 1.0)); glow.position.y = 0.18; glow.renderOrder = 4; grp.add(glow); }
-  let spr = null; const it = iconTex(d.kind);
-  if (it) { spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: it, color: 0xffffff, transparent: true, depthWrite: false })); spr.scale.setScalar(d.kind === 'coin' ? 0.42 : (bigBeam ? 0.82 : 0.52)); spr.position.y = bigBeam ? 0.62 : 0.5; spr.renderOrder = 5; grp.add(spr); }
+  if (dg3d) { glow = dropGlow3D(col, d.kind === 'coin'); glow.scale.setScalar(rar.glow * (d.kind === 'coin' ? 0.62 : 1.0) * 0.22); glow.position.y = 0.18; glow.renderOrder = 4; grp.add(glow); }
+  else if (gt) { glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: gt, color: col, transparent: true, opacity: d.kind === 'coin' ? 0.34 : 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); glow.scale.setScalar(rar.glow * (d.kind === 'coin' ? 0.62 : 1.0)); glow.position.y = 0.18; glow.renderOrder = 4; grp.add(glow); }
+  let spr = null; const it = dg3d ? null : iconTex(d.kind);
+  if (dg3d) { spr = dropMesh3D(d.kind, d.kind === 'coin' ? 0xFFD23A : col); spr.position.y = bigBeam ? 0.62 : 0.48; spr.renderOrder = 5; grp.add(spr); }
+  else if (it) { spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: it, color: 0xffffff, transparent: true, depthWrite: false })); spr.scale.setScalar(d.kind === 'coin' ? 0.42 : (bigBeam ? 0.82 : 0.52)); spr.position.y = bigBeam ? 0.62 : 0.5; spr.renderOrder = 5; grp.add(spr); }
   else { const m = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshBasicMaterial({ color: col })); m.position.y = 0.4; grp.add(m); spr = m; }
   /* 등급별 빛기둥 — 일반 0 · 희귀 파랑 글린트(1m) · 영웅 보라 빔(3.4m) · 전설 황금 기둥(7m) */
   let beam = null, beamIn = null;
@@ -416,7 +440,7 @@ function makeDrop(d, x, z, i, n, opt){
   const a = (i / Math.max(1, n)) * Math.PI * 2 + Math.random() * 0.5;
   const sp = 1.5 + Math.random() * 0.9;
   const item = {
-    grp, sh, shMat, glow, spr, beam, beamIn, kind: d.kind, d, def, rar, col, beamK: bigBeam ? 0.66 : 0.34,
+    grp, sh, shMat, glow, spr, beam, beamIn, kind: d.kind, d, def, rar, col, beamK: bigBeam ? 0.66 : 0.34, glowK: dg3d ? 0.5 : 1,
     x, z, y: 0.05, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 3.0 + Math.random() * 0.6,
     bounces: 0, state: 'fly', t: 0, spd: 0, life: 9, ph: Math.random() * 6.28, fade: 1
   };
@@ -569,7 +593,7 @@ function updateLoot(dt){
       it.beam.material.opacity = (it.beamK || 0.34) * clamp(a, 0, 1) * (0.86 + 0.14 * Math.sin(t * 5 + it.ph));
       if (it.beamIn) it.beamIn.material.opacity = 0.5 * clamp(a, 0, 1);
     }
-    if (it.state === 'idle' || it.state === 'settle') { if (it.glow) it.glow.material.opacity = (it.kind === 'coin' ? 0.34 : 0.55) * it.fade; }
+    if (it.state === 'idle' || it.state === 'settle') { if (it.glow) it.glow.material.opacity = (it.kind === 'coin' ? 0.34 : 0.55) * (it.glowK || 1) * it.fade; }
     if (it.fade < 1) { if (it.spr) it.spr.material.opacity = it.fade; if (it.glow) it.glow.material.opacity *= it.fade; }
   }
 }
