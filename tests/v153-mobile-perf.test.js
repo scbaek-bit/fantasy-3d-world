@@ -47,16 +47,17 @@ console.log('\n[1] 구문 · 무접촉 파일 · SAVE_KEY 불변');
   const r = cp.spawnSync(process.execPath, ['--check', MOD_PATH], { encoding: 'utf8' });
   ok('node --check 구문 통과 (exit 0)', r.status === 0, r.stderr && r.stderr.slice(0, 200));
   const base = {
-    /* v161 통합(v160 라이브 b981295c + v161 4갈래 병합 + 캐시버스터 160→161) 기준 — index·world·arcade·lowspec 는 캐시버스터 승격으로 변경 */
+    /* v161 통합(v160 라이브 b981295c + v161 4갈래 병합 + 캐시버스터 160→161) 기준 — index·world·arcade·lowspec 는 캐시버스터 승격으로 변경
+       v162 병렬 4: world 는 노을 틴트(duskAmt) 지속 구간 축소 1곳만 변경 → 해시 갱신 */
     'index.html': '43d827642242c413e10a989003cea73f48601b99641c4124d512d0f449e0dd42',
-    'js/petland-world.js': 'd5c5951d96bf3fc4d2c74ab6289a0f7c19a0aaff71a7c32a699cf23c7cb0ec82',
+    'js/petland-world.js': '2ae3fceb1e71f06a69d0d98ea8b6a50682f47a1bfdf9f6f8dcab97fed9aef8e8',
     'js/petland-arcade.js': '26444f7a0d09660ba27731b4d7b50e8369eb83e469d4fc93c474977fa8d89d0a',
     'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',
     'js/petland-lowspec.js': 'f7c48b91aa986c6a6a2a8714869d0db57a7a021cf1408aa01998f37f23968605'
   };
   let same = true; const bad = [];
   for (const f in base) if (sha(f) !== base[f]) { same = false; bad.push(f); }
-  ok('무접촉 5파일 해시 = v160 통합 기준과 동일 (world·arcade·index·data·lowspec)', same, bad);
+  ok('무접촉 5파일 해시 = v161 통합+v162 world 갱신 기준과 동일 (world·arcade·index·data·lowspec)', same, bad);
   const data = fs.readFileSync(path.join(ROOT, 'js/petland-data.js'), 'utf8');
   ok('SAVE_KEY 불변 = cube-pet-land-v24-save', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v24-save'/.test(data));
   ok('SAVE_VERSION 불변 = 24', /D\.SAVE_VERSION\s*=\s*24\s*;/.test(data));
