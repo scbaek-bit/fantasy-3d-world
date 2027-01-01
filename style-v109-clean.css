@@ -1206,7 +1206,7 @@ html body #svDraftCards .sv-card{
   min-height:0!important; height:auto!important; max-height:none!important;
   display:flex!important; flex-direction:column!important; align-items:center!important; justify-content:flex-start!important; gap:4px!important; overflow:hidden!important;
 }
-html body #svDraftCards .sv-card:first-child{ background:var(--cln-tile-sel)!important; box-shadow:inset 0 0 0 2px var(--cln-teal)!important; }
+/* v160(#68163): 첫 카드 미리 활성(:first-child) 제거 — 3장 전부 동등한 기본 상태 */
 html body #svDraftCards .sv-card.k-evo{ background:var(--cln-tile-sel)!important; }
 html body #svDraftCards .sv-card .svc-ico{ width:56px!important; height:56px!important; margin:2px 0 4px!important; display:grid!important; place-items:center!important; background:transparent!important; border:0!important; box-shadow:none!important; border-radius:0!important; }
 html body #svDraftCards .sv-card .svc-ico img{ width:54px!important; height:54px!important; object-fit:contain!important; filter:drop-shadow(0 4px 4px rgba(40,50,40,.18))!important; }

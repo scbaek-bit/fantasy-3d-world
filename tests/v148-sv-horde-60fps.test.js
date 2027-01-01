@@ -146,38 +146,44 @@ function makeEnv() {
   return { win, doc: win.document, D, W, THREE, DBG: W.arcadeDebug, S: W.arcade.sv };
 }
 
-/* ================================================================ [3] 자석 반경 공식 */
-console.log('=== [3] 자석 반경 — Lv.1 1.25m · 레벨업 점진 확장 · 패시브/상점 ===');
+/* ================================================================ [3] 자석 반경 공식 — v160(#68153) 뱀서 Attractorb 단계식 */
+console.log('=== [3] 자석 반경 — 기본 1.0m · 자석 Lv.1→5 계단식(+20%p) · 레벨 보너스 없음 ===');
 const env = makeEnv();
 const { W, D, DBG, S } = env;
 {
   const v = DBG.v148;
-  ok(v.magnetBase === 1.25 && v.magnetLvGain === 0.075 && v.magnetLvCap === 1.05, '상수 — 기본 1.25m · 레벨당 +0.075m · 상한 +1.05m', { base: v.magnetBase, gain: v.magnetLvGain, cap: v.magnetLvCap });
-  ok(v.magnetRAt({ lvl: 1 }) === 1.25, 'Lv.1 자석 반경 1.25m (기존 2.30m 대비 −1.05m · −45.7%)', v.magnetRAt({ lvl: 1 }));
-  ok(Math.abs(v.magnetRAt({ lvl: 2 }) - 1.325) < 1e-9 && Math.abs(v.magnetRAt({ lvl: 5 }) - 1.55) < 1e-9, 'Lv.2 1.325m · Lv.5 1.55m 점진 확장', [v.magnetRAt({ lvl: 2 }), v.magnetRAt({ lvl: 5 })]);
-  ok(Math.abs(v.magnetRAt({ lvl: 11 }) - 2.0) < 1e-9, 'Lv.11 2.00m', v.magnetRAt({ lvl: 11 }));
-  ok(Math.abs(v.magnetRAt({ lvl: 15 }) - 2.3) < 1e-9 && Math.abs(v.magnetRAt({ lvl: 30 }) - 2.3) < 1e-9, 'Lv.15부터 상한 2.30m (기존 Lv.1 값과 동일) — 레벨 보너스 상한', [v.magnetRAt({ lvl: 15 }), v.magnetRAt({ lvl: 30 })]);
-  ok(Math.abs(v.magnetRAt({ lvl: 1, hawk: 2 }) - 2.75) < 1e-9, '매의 눈 Lv.2 +1.5m (1.25 → 2.75m)', v.magnetRAt({ lvl: 1, hawk: 2 }));
-  ok(Math.abs(v.magnetRAt({ lvl: 1, magnet: 1 }) - 2.55) < 1e-9, '자석 문장 Lv.1 +1.3m (1.25 → 2.55m)', v.magnetRAt({ lvl: 1, magnet: 1 }));
-  ok(Math.abs(v.magnetRAt({ lvl: 1, magnetUp: 6 }) - 3.35) < 1e-9, '상점 자석 범위 Lv.6 +2.1m (0.35×6)', v.magnetRAt({ lvl: 1, magnetUp: 6 }));
-  ok(Math.abs(v.magnetRAt({ lvl: 15, hawk: 3, magnet: 3, magnetUp: 6 }) - 10.55) < 1e-9, '최대 빌드 — Lv.15 + 매3 + 자석3 + 상점6 = 10.55m', v.magnetRAt({ lvl: 15, hawk: 3, magnet: 3, magnetUp: 6 }));
+  ok(v.magnetBase === 1.0 && v.magnetStep === 0.20 && v.magnetLvMax === 5 && v.magnetHawkAdd === 0.15, '상수 — 기본 1.0m · 단계 +20%p · 최대 Lv.5 · 매의 눈 +0.15m/lv', { base: v.magnetBase, step: v.magnetStep, max: v.magnetLvMax, hawk: v.magnetHawkAdd });
+  ok(v.magnetRAt({ lvl: 1 }) === 1.0 && v.magnetRAt({ lvl: 11 }) === 1.0 && v.magnetRAt({ lvl: 30 }) === 1.0, '미보유 기본 1.0m — 플레이어 레벨로 커지지 않는다 (Lv.1·11·30 동일)', [v.magnetRAt({ lvl: 1 }), v.magnetRAt({ lvl: 11 }), v.magnetRAt({ lvl: 30 })]);
+  ok(Math.abs(v.magnetRAt({ magnet: 1 }) - 1.2) < 1e-9 && Math.abs(v.magnetRAt({ magnet: 2 }) - 1.4) < 1e-9 && Math.abs(v.magnetRAt({ magnet: 3 }) - 1.6) < 1e-9, '자석 Lv.1 1.2m · Lv.2 1.4m · Lv.3 1.6m (+20%p 계단식)', [v.magnetRAt({ magnet: 1 }), v.magnetRAt({ magnet: 2 }), v.magnetRAt({ magnet: 3 })]);
+  ok(Math.abs(v.magnetRAt({ magnet: 4 }) - 1.8) < 1e-9 && Math.abs(v.magnetRAt({ magnet: 5 }) - 2.0) < 1e-9 && Math.abs(v.magnetRAt({ magnet: 6 }) - 2.0) < 1e-9, '자석 Lv.4 1.8m · Lv.5 2.0m · Lv.6 은 상한 2.0m', [v.magnetRAt({ magnet: 4 }), v.magnetRAt({ magnet: 5 }), v.magnetRAt({ magnet: 6 })]);
+  ok(Math.abs(v.magnetRAt({ hawk: 2 }) - 1.3) < 1e-9, '매의 눈 Lv.2 +0.3m (1.0 → 1.3m)', v.magnetRAt({ hawk: 2 }));
+  ok(Math.abs(v.magnetRAt({ magnet: 1, hawk: 2 }) - 1.5) < 1e-9, '자석 Lv.1 + 매의 눈 Lv.2 = 1.5m', v.magnetRAt({ magnet: 1, hawk: 2 }));
+  ok(Math.abs(v.magnetRAt({ magnetUp: 6 }) - 3.1) < 1e-9, '상점 자석 범위 Lv.6 +2.1m (1.0 → 3.1m)', v.magnetRAt({ magnetUp: 6 }));
+  ok(Math.abs(v.magnetRAt({ magnet: 5, hawk: 3, magnetUp: 6 }) - 4.55) < 1e-9, '최대 빌드 — 자석5(2.0) + 매3(+0.45) + 상점6(+2.1) = 4.55m', v.magnetRAt({ magnet: 5, hawk: 3, magnetUp: 6 }));
+  ok(DBG.v160.passiveMax('magnet') === 5 && DBG.v160.passiveMax('hawk') === 3 && DBG.v160.passiveMax('might') === 3, '패시브 최대 — 자석 문장만 5 (나머지 3)');
 }
 
 /* ================================================================ [4] 실제 updateSurvival 자석 동작 */
-console.log('=== [4] 실제 updateSurvival — Lv.1 근접만 흡입 · 레벨·패시브 확장 ===');
+console.log('=== [4] 실제 updateSurvival — 미보유 1.0m 근접만 · 자석 단계식 확장 ===');
 {
   const clearGems = () => { for (let i = 0; i < S.gems.length; i++) { const g = S.gems[i]; if (g && g.alive) (S._gemFree || (S._gemFree = [])).push(i); if (g) { g.alive = false; g.pulled = false; g.pullSt = 0; g.cg = 0; } } };
   const place = (dist) => { clearGems(); DBG.v148.seedGems(1, { step: 0, z: S.player.z + dist }); return S.gems.filter(q => q.alive)[0]; };
   const pulledAfter = (g, steps) => { for (let i = 0; i < (steps || 2); i++) DBG.svStep(1, 0.016, 0, 0); return g.pulled; };
   S.player.lvl = 1; S.passives = {}; S.classMod.magnet = 0;
-  let g = place(0.9); ok(pulledAfter(g) === true && Math.abs(S._magnetR - 1.25) < 1e-9, 'Lv.1 0.9m 젬 → 흡입(pulled) · 반경 1.25m', { pulled: g.pulled, mr: round1(S._magnetR) });
-  g = place(1.5); ok(pulledAfter(g) === false, 'Lv.1 1.5m 젬 → 흡입 안 함 (기존 2.3m라면 흡입되던 거리)', { pulled: g.pulled });
-  g = place(2.0); ok(pulledAfter(g) === false, 'Lv.1 2.0m 젬 → 흡입 안 함', { pulled: g.pulled });
+  let g = place(0.9); ok(pulledAfter(g) === true && Math.abs(S._magnetR - 1.0) < 1e-9, '미보유 0.9m 젬 → 흡입(pulled) · 반경 1.0m', { pulled: g.pulled, mr: round1(S._magnetR) });
+  g = place(1.5); ok(pulledAfter(g) === false, '미보유 1.5m 젬 → 흡입 안 함', { pulled: g.pulled });
+  g = place(2.0); ok(pulledAfter(g) === false, '미보유 2.0m 젬 → 흡입 안 함', { pulled: g.pulled });
   S.player.lvl = 11;
-  g = place(1.9); ok(pulledAfter(g) === true && Math.abs(S._magnetR - 2.0) < 1e-9, 'Lv.11 1.9m 젬 → 흡입 · 반경 2.00m', { pulled: g.pulled, mr: round1(S._magnetR) });
-  g = place(2.15); ok(pulledAfter(g) === false, 'Lv.11 2.15m 젬 → 흡입 안 함', { pulled: g.pulled });
-  S.passives.hawk = 2;   /* +1.5m → 3.5m */
-  g = place(3.4); ok(pulledAfter(g) === true && Math.abs(S._magnetR - 3.5) < 1e-9, 'Lv.11 + 매의 눈 Lv.2 → 3.5m · 3.4m 젬 흡입', { pulled: g.pulled, mr: round1(S._magnetR) });
+  g = place(1.5); ok(pulledAfter(g) === false && Math.abs(S._magnetR - 1.0) < 1e-9, 'Lv.11 미보유 1.5m 젬 → 흡입 안 함 · 반경 1.0m 유지 (레벨 보너스 없음)', { pulled: g.pulled, mr: round1(S._magnetR) });
+  S.passives = { magnet: 1 };
+  g = place(1.1); ok(pulledAfter(g) === true && Math.abs(S._magnetR - 1.2) < 1e-9, '자석 Lv.1 → 1.2m · 1.1m 젬 흡입', { pulled: g.pulled, mr: round1(S._magnetR) });
+  S.passives = { magnet: 3 };
+  g = place(1.55); ok(pulledAfter(g) === true && Math.abs(S._magnetR - 1.6) < 1e-9, '자석 Lv.3 → 1.6m · 1.55m 젬 흡입', { pulled: g.pulled, mr: round1(S._magnetR) });
+  g = place(1.9); ok(pulledAfter(g) === false, '자석 Lv.3 1.9m 젬 → 흡입 안 함', { pulled: g.pulled });
+  S.passives = { magnet: 5 };
+  g = place(1.9); ok(pulledAfter(g) === true && Math.abs(S._magnetR - 2.0) < 1e-9, '자석 Lv.5 → 2.0m · 1.9m 젬 흡입', { pulled: g.pulled, mr: round1(S._magnetR) });
+  S.passives = { magnet: 2, hawk: 2 };
+  g = place(1.65); ok(pulledAfter(g) === true && Math.abs(S._magnetR - 1.7) < 1e-9, '자석 Lv.2 + 매의 눈 Lv.2 → 1.7m · 1.65m 젬 흡입', { pulled: g.pulled, mr: round1(S._magnetR) });
   S.passives = {}; S.player.lvl = 1;
   clearGems();
 }

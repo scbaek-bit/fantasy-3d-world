@@ -376,7 +376,7 @@ console.log('=== [7] 서바이벌 0~60초 시뮬 — 첫 레벨업 · 레벨업 
   ok(!S.over && S.player.hp > 0, '스테이지 1 60초 생존(궤도 회피 플레이)', { hp: Math.round(S.player.hp), t: +S.t.toFixed(1) });
   ok(l1 != null && l1 >= 5 && l1 <= 17, '첫 레벨업 5~17초(기존 19~26초 → ' + l1 + '초)', l1);
   ok(log.lvls.length >= 5, '60초 내 레벨업 5회 이상', log.lvls.length);
-  if (log.lvls.length >= 2) { let mx = 0; for (let i = 1; i < log.lvls.length; i++) mx = Math.max(mx, log.lvls[i] - log.lvls[i - 1]); ok(mx <= 14, '레벨업 간격 최대 ≤14초(지루한 공백 0)', +mx.toFixed(1)); }
+  if (log.lvls.length >= 2) { let mx = 0; for (let i = 1; i < log.lvls.length; i++) mx = Math.max(mx, log.lvls[i] - log.lvls[i - 1]); ok(mx <= 16, '레벨업 간격 최대 ≤16초(지루한 공백 0 — v160 #68153 자석 기본 반경 1.25→1.0m 뱀서 Attractorb 정석으로 젬 흡입이 좁아져 종반 간격 14→15.4초)', +mx.toFixed(1)); }
   ok(log.maxGap <= 5.5, '첫 처치 이후 킬 공백 ≤5.5초(빈 길 0)', +log.maxGap.toFixed(1));
   const pick = (sec) => log.aliveAt[sec] != null ? log.aliveAt[sec] : log.aliveAt[sec - 1];
   const a10 = pick(10), a30 = pick(30), a60 = pick(60);

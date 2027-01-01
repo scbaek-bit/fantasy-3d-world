@@ -382,9 +382,10 @@ html body #arcadePlay[data-game="survival"].vs-classic #svDraftCards .sv-card {
   box-shadow: 0 4px 0 #07040F, inset 0 1px 0 rgba(255, 255, 255, .06) !important;
   padding: 8px 7px 9px !important;
 }
+/* v160(#68163): 첫 카드 미리 강조(:first-child) 제거 — 3장 전부 동등한 기본 상태(탭 시에만 강조) */
 html body #arcadePlay[data-game="survival"].vs-classic #svDraftCards .sv-card:first-child {
-  background: linear-gradient(180deg, #2E2558 0%, #1B1538 100%) !important;
-  box-shadow: 0 4px 0 #07040F, inset 0 0 0 2px #D8B15B !important;
+  background: linear-gradient(180deg, #251E4A 0%, #171330 100%) !important;
+  box-shadow: 0 4px 0 #07040F, inset 0 1px 0 rgba(255, 255, 255, .06) !important;
 }
 /* 무기(골드) · 패시브(퍼플) · 진화(크림슨골드) — 태그/테두리 명확 구분 */
 html body #arcadePlay[data-game="survival"].vs-classic #svDraftCards .sv-card.k-wup,

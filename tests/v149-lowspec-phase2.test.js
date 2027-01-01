@@ -49,7 +49,7 @@ const EDITED = ['js/petland-lowspec.js', 'js/petland-v96-fx.js', 'js/petland-v14
   ok('lowspec v149 상수 — SHADOW_LOW_MS 250 · SHADOW_LOW_SIZE 512 · flapWindowMs 12000 · lowFpsTh 42', LS.indexOf('var SHADOW_LOW_MS = 250;') >= 0 && LS.indexOf('var SHADOW_LOW_SIZE = 512;') >= 0 && LS.indexOf('flapWindowMs: 12000') >= 0 && LS.indexOf('lowFpsTh: 42') >= 0);
   ok('lowspec v144 문자열 계약 보존 (SHADOW_THROTTLE · DPR_STEPS · 모바일 상한 상수)', LS.indexOf('var SHADOW_THROTTLE = { enabled: true, mobileMs: 100 };') >= 0 && LS.indexOf('var DPR_STEPS = [0.85, 0.90, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5];') >= 0 && LS.indexOf('var DPR_MAX_HIGH_MOBILE = 2.25;') >= 0); /* v151 #66638: 1.75 → 2.25 */
   const ARC = read('js/petland-arcade.js');
-  ok('arcade — SV_LOW_DPR_FLOOR 0.45 유지 · SV_SAFE_MIN_DPR 0.7 추가 · 하향 잠금 1600ms', ARC.indexOf('const SV_LOW_DPR_FLOOR = 0.45;') >= 0 && ARC.indexOf('const SV_SAFE_MIN_DPR = 0.7;') >= 0 && ARC.indexOf('downAge < 1600 ? 1600 : 600') >= 0);
+  ok('arcade — SV_LOW_DPR_FLOOR 0.45 유지 · SV_SAFE_MIN_DPR 1.15 (v160 #68173) · 하향 잠금 1600ms', ARC.indexOf('const SV_LOW_DPR_FLOOR = 0.45;') >= 0 && ARC.indexOf('const SV_SAFE_MIN_DPR = 1.15;') >= 0 && ARC.indexOf('downAge < 1600 ? 1600 : 600') >= 0);
 }
 
 /* ================================================================ lowspec VM 하네스 */
@@ -432,14 +432,14 @@ section('=== [G] petland-world createFX/tickShadow · petland-arcade svAdaptQual
 
   /* svAdaptQuality — 하향 후 1.6초 상향 잠금 · 절대 하한 0.7 */
   const ARC = read('js/petland-arcade.js');
-  const lowSpecSrc = ARC.slice(ARC.indexOf('function svLowSpec(S){'), ARC.indexOf('/* Lv.1 자석 반경'));
+  const lowSpecSrc = ARC.slice(ARC.indexOf('function svLowSpec(S){'), ARC.indexOf('/* Lv.0(미보유) 자석 반경'));
   const adaptSrc = ARC.slice(ARC.indexOf('/* v44 최적화: 적 수·실측 프레임 시간에 따른 적응형 렌더 해상도(DPR)'), ARC.indexOf('/* v59(?v=59): 달리며 자동 공격'));
   function makeAdapt(basePr, quality) {
     const st = { now: 0, pr: basePr, sets: [] };
     const sandbox = {
       console, Math, performance: { now: () => st.now },
       W: { quality: quality || 'low', particleScale: 0.5, autoFps: 0, renderer: { setPixelRatio(v) { st.pr = v; st.sets.push(v); }, getPixelRatio() { return st.pr; } } },
-      SV_LOW_DPR_FLOOR: 0.45, SV_SAFE_MIN_DPR: 0.7
+      SV_LOW_DPR_FLOOR: 0.45, SV_SAFE_MIN_DPR: 1.15
     };
     vm.createContext(sandbox);
     vm.runInContext(lowSpecSrc + '\n' + adaptSrc, sandbox, { filename: 'arcade-adapt' });
@@ -454,7 +454,7 @@ section('=== [G] petland-world createFX/tickShadow · petland-arcade svAdaptQual
   for (let i = 0; i < 40 && firstDrop === null; i++) { step(30, 1 / 30); if (S._qMul < 1) firstDrop = { mul: S._qMul, pr: A.st.pr, frames }; }
   ok('svAdaptQuality 저사양 — 30ms 8프레임 평균 → 1단계 하향(0.84) · 픽셀비 1.75×0.84', !!firstDrop && Math.abs(firstDrop.mul - 0.84) < 1e-6 && Math.abs(firstDrop.pr - 1.75 * 0.84) < 1e-6, firstDrop);
   for (let i = 0; i < 1000 && S._qMul > 0.45 + 1e-6; i++) step(30, 1 / 30);   /* 하한 0.45 까지 계속 하향 */
-  ok('계속 느림 → 승수 하한 0.45 · 실제 픽셀비 1.75×0.45=0.7875 (≥ 안전 하한 0.7)', Math.abs(S._qMul - 0.45) < 1e-6 && Math.abs(A.st.pr - 0.7875) < 1e-6, { mul: S._qMul, pr: A.st.pr });
+  ok('계속 느림 → 승수 하한 0.45 · 실제 픽셀비는 안전 하한 1.15 (1.75×0.45=0.7875 < 1.15 → 1.15 로 고정)', Math.abs(S._qMul - 0.45) < 1e-6 && Math.abs(A.st.pr - 1.15) < 1e-6, { mul: S._qMul, pr: A.st.pr });
   const mulAfterDown = S._qMul; const downAt = S._qDownAt;
   /* 회복 잠금 — 하향 직후 1.6초 동안은 60fps 여도 상향 없음 */
   let elapsedAtUp = null;
@@ -466,12 +466,12 @@ section('=== [G] petland-world createFX/tickShadow · petland-arcade svAdaptQual
   ok('하향 직후 1.6초 잠금 — 60fps 여도 즉시 상향 안 함', mulAfterDown === 0.45 && elapsedAtUp !== null && elapsedAtUp >= 1600, { lockMs: 1600, firstUpMs: elapsedAtUp === null ? null : Math.round(elapsedAtUp) });
   ok('잠금 해제 후 1단계 상향 — 0.45×1.08=0.486 · 잠금(1.6s)+빠름 0.6s 창 안에 회복', Math.abs(S._qMul - 0.486) < 1e-6 && elapsedAtUp >= 1600 && elapsedAtUp <= 2800, { mul: S._qMul, firstUpMs: elapsedAtUp === null ? null : Math.round(elapsedAtUp) });
 
-  /* 절대 하한 0.7 — basePr 1.0 에서 floor 0.45 여도 픽셀비 0.7 밑으로 안 내려간다 */
+  /* 절대 하한 1.15 (v160 #68173) — basePr 1.0 에서 floor 0.45 여도 픽셀비 1.15 밑으로 안 내려간다 */
   const B = makeAdapt(1.0, 'low');
   const S2 = { _basePr: 1.0, _qMul: 1, _qAcc: 0, _qN: 0, _qLast: 0, _qDownAt: 0, _qFastAcc: 0, _aliveCount: 10 };
   for (let i = 0; i < 200; i++) { B.st.now += 30; B.adapt(1 / 30, S2); }
   const minSet = Math.min.apply(null, B.st.sets);
-  ok('승수 0.45 하한 + 절대 픽셀비 하한 0.7 — basePr 1.0 이어도 0.7 미만 없음', Math.abs(S2._qMul - 0.45) < 1e-6 && minSet >= 0.7 - 1e-9 && Math.abs(B.st.pr - 0.7) < 1e-6, { mul: S2._qMul, minSet, pr: B.st.pr });
+  ok('승수 0.45 하한 + 절대 픽셀비 하한 1.15 — basePr 1.0 이어도 1.15 미만 없음', Math.abs(S2._qMul - 0.45) < 1e-6 && minSet >= 1.15 - 1e-9 && Math.abs(B.st.pr - 1.15) < 1e-6, { mul: S2._qMul, minSet, pr: B.st.pr });
 }
 
 /* ================================================================ [H] rAF 백그라운드/일시정지 가드 점검 */

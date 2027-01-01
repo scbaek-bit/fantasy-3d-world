@@ -219,7 +219,8 @@ window.CPL = window.CPL || {};
       var pid = pids[i];
       if (pid) {
         passiveCount++;
-        passives.push({ id: pid, lvl: clampNum(ps[pid], 1, 3) | 0,
+        /* v160(#68153): 자석 문장은 5단계(뱀서 Attractorb) — 나머지 패시브는 3 */
+        passives.push({ id: pid, lvl: clampNum(ps[pid], 1, pid === 'magnet' ? 5 : 3) | 0,
           ko: ((W.SV_PASSIVES || {})[pid] || {}).ko || pid });
       } else passives.push(null);
     }
@@ -363,6 +364,8 @@ window.CPL = window.CPL || {};
       var a = a0 + (k * Math.PI * 2) / n;
       var role = ringRoles ? sw.roles[k % sw.roles.length] : pickRole(w, Math.random);
       var elite = !!(w.elite > 0 && k === 0 && Math.random() < w.elite * 1.5);
+      /* v160(#68193): 초반 3분 정예 동시 1마리 상한 — 이미 정예가 살아 있으면 일반 몹으로 내려 스폰 */
+      if (elite && dbg.v160 && typeof dbg.v160.eliteAllowed === 'function' && !dbg.v160.eliteAllowed()) elite = false;
       var res = dbg.svSpawnAt(role, Math.cos(a) * sw.radius, Math.sin(a) * sw.radius, elite ? { elite: true } : undefined);
       if (res) { made++; if (elite) { st.elites++; stats.elites++; } }
     }

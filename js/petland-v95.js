@@ -37,7 +37,11 @@ W.vfxTex = function(name){
   else if (key.indexOf('twirl') >= 0 || key.indexOf('slash') >= 0) kind = 'slash';
   if (_vfxCache[kind]) return _vfxCache[kind];
   const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d');
+  /* v160(#44196): 방사형 그라데이션은 지금의 변환(translate) 좌표계 기준으로 만들어야 한다 —
+     translate(48,48) 뒤에도 (48,48) 로 만들면 중심이 캔버스 (96,96) 구석으로 밀려 별·스파크가
+     '작은 흰 네모 블롭'(alpha≤45)으로만 그려진다. cx/cy 를 받아 현재 좌표계에 맞춘다. */
   const g = (r0, r1, stops) => { const gr = x.createRadialGradient(48, 48, r0, 48, 48, r1); stops.forEach(s => gr.addColorStop(s[0], s[1])); return gr; };
+  const g0 = (r0, r1, stops) => { const gr = x.createRadialGradient(0, 0, r0, 0, 0, r1); stops.forEach(s => gr.addColorStop(s[0], s[1])); return gr; };
   if (kind === 'glow') {
     x.fillStyle = g(0, 48, [[0, 'rgba(255,255,255,1)'], [0.28, 'rgba(255,255,255,.85)'], [0.62, 'rgba(255,255,255,.28)'], [1, 'rgba(255,255,255,0)']]); x.fillRect(0, 0, 96, 96);
   } else if (kind === 'smoke') {
@@ -49,14 +53,14 @@ W.vfxTex = function(name){
     x.fillStyle = 'rgba(255,255,255,.6)'; x.beginPath(); x.arc(48, 58, 22, 0, 6.29); x.fill();
   } else if (kind === 'spark') {
     // 4각 별 스파크
-    x.translate(48, 48); x.fillStyle = g(0, 44, [[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,255,255,.75)'], [1, 'rgba(255,255,255,0)']]);
+    x.translate(48, 48); x.fillStyle = g0(0, 44, [[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,255,255,.75)'], [1, 'rgba(255,255,255,0)']]);
     x.beginPath(); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; x.lineTo(Math.cos(a) * 46, Math.sin(a) * 46); x.lineTo(Math.cos(a + Math.PI / 4) * 12, Math.sin(a + Math.PI / 4) * 12); } x.closePath(); x.fill();
   } else if (kind === 'slash') {
     x.translate(48, 48); x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 8; x.lineCap = 'round';
     x.beginPath(); x.arc(0, 0, 34, -2.5, -0.7); x.stroke(); x.strokeStyle = 'rgba(255,255,255,.4)'; x.lineWidth = 14; x.beginPath(); x.arc(0, 0, 28, -2.4, -0.8); x.stroke();
   } else {
     // 8각 글로시 스타 (star_01/06/08)
-    x.translate(48, 48); x.fillStyle = g(0, 46, [[0, 'rgba(255,255,255,1)'], [0.4, 'rgba(255,255,255,.85)'], [1, 'rgba(255,255,255,0)']]);
+    x.translate(48, 48); x.fillStyle = g0(0, 46, [[0, 'rgba(255,255,255,1)'], [0.4, 'rgba(255,255,255,.85)'], [1, 'rgba(255,255,255,0)']]);
     x.beginPath(); for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; const rr = k % 2 === 0 ? (k % 4 === 0 ? 46 : 30) : 13; x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } x.closePath(); x.fill();
   }
   const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; _vfxCache[kind] = tex; return tex;
