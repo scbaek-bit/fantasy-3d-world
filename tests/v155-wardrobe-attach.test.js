@@ -87,7 +87,17 @@ console.log('\n[0] 문법·파일·보존');
       'tests/v127-rush-sv-polish.test.js', 'tests/v135-aqua-mega.test.js', 'tests/v141-aqua-deep-sim.test.js', 'tests/v144-aqua-traits.test.js',
       'tests/v144-true3d-vfx.test.js', 'tests/v146-aqua-rush-fix.test.js', 'tests/v147-aqua-rush-polish.test.js', 'tests/v148-aqua-bottom-rank.test.js',
       'tests/v148-sv-horde-60fps.test.js', 'tests/v149-lowspec-phase2.test.js', 'tests/v152-lastwar.test.js', 'tests/v153-match-tile-skins.test.js',
-      'tests/v160-aqua-eat-growth.test.js', 'tests/v160-opening-fullbleed.test.js', 'tests/v160-rush-balance.test.js', 'tests/v160-sv-fix.test.js']);
+      'tests/v160-aqua-eat-growth.test.js', 'tests/v160-opening-fullbleed.test.js', 'tests/v160-rush-balance.test.js', 'tests/v160-sv-fix.test.js',
+      /* v161 통합: 병렬1(전역 레이어 잠금·가로 #flMini·44182 2D 스티커) · 병렬2(BGM) · 병렬3(마을·집 실내) · 병렬4(캐릭터 동작·스킬 아이콘) 소유 파일 */
+      'js/petland-hero.js', 'js/petland-wild-v93.js', 'style-v161-layer-lock.css',
+      'tests/v144-cafe-3d.test.js', 'tests/v145-loading.test.js', 'tests/v146-og-icons.test.js', 'tests/v148-sv-horde-60fps.test.js',
+      'tests/v161-layer-lock.test.js', 'tests/v161-flmini-landscape.test.js', 'tests/v161-field-vfx-clean.test.js',
+      'js/audio.js', 'tests/v161-bgm-energy.test.js',
+      'js/petland-v152-myhome-visit.js', 'js/petland-v152-village-expand.js', 'js/petland-v161-house-interior.js', 'style-v152-myhome-visit.css', 'style-v161-house-interior.css',
+      'tests/v152-village-expand.test.js', 'tests/v161-village-interior.test.js',
+      'js/petland-v143-skills.js', 'js/petland-v161-char-anims.js', 'js/petland-v161-skill-icons.js',
+      'tests/v144-title-hud.test.js', 'tests/v152-dungeon-entrance.test.js', 'tests/v152-landscape.test.js', 'tests/v153-perf-fixes.test.js',
+      'tests/v161-char-anims-icons.test.js']);
     const onlyBump = (f) => {
       const old = spawnSync('git', ['-C', ROOT, 'show', BASE_COMMIT + ':' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       if (old.status !== 0) return false;

@@ -43,7 +43,7 @@ console.log('=== [1] node --check · SAVE_KEY/VERSION · index.html 링크 ===')
   ok(iNew > iPark && iNew < iCafe && iNew < html.indexOf('</head>'), 'index.html — style-v148-sv-horde.css 가 v144-park 뒤 · v144-cafe 앞', { iPark, iNew, iCafe });
   ok((html.match(/style-v148-sv-horde\.css/g) || []).length === 1, 'style-v148-sv-horde.css 링크 정확히 1회');
   const rest = [...html.slice(iCafe + 1).matchAll(/<link[^>]*href="([^"]+)"/g)].map(m => m[1]);
-  ok((rest.length >= 3 && rest.length <= 5) && rest[0].startsWith('style-v145-loading.css') && rest[1].startsWith('style-v145-emblem-title.css') && rest[2].startsWith('style-v146-opening.css') && (rest.length === 3 || rest[3].startsWith('style-v148-title-returning.css')) && (rest.length < 5 || rest[4].startsWith('style-v151-dungeon.css')), 'v144-cafe 뒤 기존 링크 순서 보존(v145-loading → v145-emblem → v146-opening → [v148-title-returning])', rest);
+  ok((rest.length >= 3 && rest.length <= 6) && rest[0].startsWith('style-v145-loading.css') && rest[1].startsWith('style-v145-emblem-title.css') && rest[2].startsWith('style-v146-opening.css') && (rest.length === 3 || rest[3].startsWith('style-v148-title-returning.css')) && (rest.length < 5 || rest[4].startsWith('style-v151-dungeon.css')) && (rest.length < 6 || rest[5].startsWith('style-v161-layer-lock.css')), 'v144-cafe 뒤 기존 링크 순서 보존(v145-loading → v145-emblem → v146-opening → [v148-title-returning])', rest);
   ok(read('style-v148-sv-horde.css').indexOf('v148') >= 0 && fs.existsSync(P('style-v148-sv-horde.css')), 'style-v148-sv-horde.css 존재');
 }
 

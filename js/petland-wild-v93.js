@@ -967,7 +967,8 @@ W.resolveStarterImpact=function(scope,shape){
     else if(c.kind==='raid')raidHit(scope.dmg);
     else if(c.kind==='chest')openChest(o);else if(c.kind==='cage')freeCage(o);
     const color=scope.g.cls==='mage'?0xc2a0ff:0xffe5a0;
-    Fd.fx?.burst(o.x,1.05,o.z,{color,count:scope.skill?12:7,speed:2.4,up:1.8,size:.22,life:.35,tex:'star_08'});
+    /* v161(#44182): 평면 별 스프라이트 버스트(star_08) 제거 → LowPolyVFX 각진 3D 불티가 타격점에서 터진다 */
+    try { const LPw = (typeof window!=='undefined') ? window.LowPolyVFX : null; if (LPw && Fd.scene) { LPw.attach(Fd.scene); LPw.sparks({ x: o.x, y: 1.05, z: o.z }, { count: scope.skill ? 12 : 7, size: scope.skill ? 0.16 : 0.11, power: scope.skill ? 1.25 : 0.95, life: 0.9, spread: 0.14, colors: [color, 0xffffff] }); } } catch (e) {}
     if(scope.skill)Fd.fx?.ring(o.x,o.z,{color,r0:.25,r1:1.7,life:.30});
   }
   return {count:targets.length,contact};

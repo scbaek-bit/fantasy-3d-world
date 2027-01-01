@@ -1,0 +1,71 @@
+/* 🛡️ v161 병렬 1 — 전역 레이어 잠금 (GLOBAL LAYER LOCK)
+   ────────────────────────────────────────────────────────────────────────────
+   #68104 · 44186 ("겹쳐") 뿌리 뽑기 — 모달·시트·오락실/미니게임·FunLoop 카드가 열려 있는 동안
+   필드에 떠 있는 부유 UI(월드 칩 · 미션 칩 · 집 방문 버튼 · 말풍선/채팅 레이어 · 가이드 말풍선)를
+   단 1곳의 전역 규칙으로 100% 일괄 display:none 한다.
+
+   ■ 원인(구조)
+     - 정적 모달(#svPrepModal · #arcadeHubModal · #codexModal …)은 #hud 안에 있어 #hud 의 쌓임 문맥
+       (기본 z-index 30)에 갇힌다. 반면 #v152mhCtx(96) · #v153WorldBtn(63) · #v105ChatLayer(64) 등
+       동적 부유 UI 는 body 직속 자식이라 30보다 높은 z-index 로 모달 위를 뚫고 나왔다.
+       (44186 스크린샷: #svPrepModal 위로 #v152mhCtx "달이님 집 놀러 가기!" 버튼이 뚫림)
+     - 모듈마다 제각각 만든 숨김 조건(v152 fun-loop · v153 world-hub · v152 myhome-visit)은
+       서로의 상태 클래스를 몰라 빈틈이 생겼다 (예: body.v152-fl-open 일 때 #v152mhCtx 미숨김).
+
+   ■ 규칙
+     - 열림 판정(단일 목록): .v9-modal.open/.v9-modal[aria-hidden="false"]/.v96-modal.open/
+       .sheet.open/.modal.open/.mh-modal.on/[data-modal-open="1"] · #arcadeHubModal.open ·
+       #arcadePlay.show · #arcadeResult.show · #arenaUI.show · #svDraft.on · #svChest.show ·
+       #hudMenu.open · #chatDrawer.open · #creatorScr.open · #menuDrawer.open · #drawer.open ·
+       #shopPanel.open · #dialog.open · #v105SkillSheet.open · #v143SkillSheet.open ·
+       #aquaEggModal.open · #aquaRoomModal.open · #dgMapPanel.open · #cplArcadePark · #cplRetOverlay ·
+       body.v152-fl-open(FunLoop 미션/출석 카드 열림)
+     - 숨김 대상: #v153WorldBtn · #flMini · #flPop · #v152mhCtx(옛 명칭 #mhVisitBtn/.mh-ctx-btn) ·
+       #emoteLayer(#fairyBubble · .fairy-say · .bubble3d · .float3d) · #v105ChatLayer(.v105-chatb) ·
+       #poke
+     - 명시도: 각 모듈의 표시 규칙(html body.mode-field #hud:not(.hidden) #flMini.v152-fl-chip 등)을
+       이기도록 ID 를 두 번 쓴 고명시도 + !important. 로드 순서와 무관하게 항상 승리한다.
+     - 예외: 미니게임 안에서 쓰는 팝(#cplPopLayer)·토스트(#toastLayer)·모달 자체는 건드리지 않는다.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+/* ================================================================ 1) 모달 · 시트 · 미니게임 · 메뉴 열림 중 */
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) #v153WorldBtn#v153WorldBtn.v153-wh-btn,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) #hud#hud #flMini#flMini.v152-fl-chip,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) #hud#hud #flPop#flPop.v152-fl-pop,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) #v152mhCtx#v152mhCtx.v152mh-ctx,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) #mhVisitBtn#mhVisitBtn,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) .mh-visit-btn.mh-visit-btn,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) .mh-ctx-btn.mh-ctx-btn,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) #emoteLayer#emoteLayer,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) #v105ChatLayer#v105ChatLayer,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) #fairyBubble#fairyBubble,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) .fairy-say.fairy-say,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) .bubble3d.bubble3d,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) .v105-chatb.v105-chatb,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) #poke#poke {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* ================================================================ 2) FunLoop 미션/출석 카드 열림 (body.v152-fl-open) */
+html body.v152-fl-open #v153WorldBtn#v153WorldBtn.v153-wh-btn,
+html body.v152-fl-open #hud#hud #flMini#flMini.v152-fl-chip,
+html body.v152-fl-open #hud#hud #flPop#flPop.v152-fl-pop,
+html body.v152-fl-open #v152mhCtx#v152mhCtx.v152mh-ctx,
+html body.v152-fl-open #mhVisitBtn#mhVisitBtn,
+html body.v152-fl-open .mh-visit-btn.mh-visit-btn,
+html body.v152-fl-open .mh-ctx-btn.mh-ctx-btn,
+html body.v152-fl-open #emoteLayer#emoteLayer,
+html body.v152-fl-open #v105ChatLayer#v105ChatLayer,
+html body.v152-fl-open #fairyBubble#fairyBubble,
+html body.v152-fl-open .fairy-say.fairy-say,
+html body.v152-fl-open .bubble3d.bubble3d,
+html body.v152-fl-open .v105-chatb.v105-chatb,
+html body.v152-fl-open #poke#poke {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}

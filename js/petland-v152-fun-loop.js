@@ -1178,7 +1178,9 @@ function placeUI() {
     var resPop = resolveTop(oPop);
 
     try {
-      var de = doc.documentElement;
+      /* v161 병렬 1 — CSS 기본값이 html body 에 선언돼 있어 documentElement(html) 에 넣은 값은 body 선언에 진다.
+         실제 상속 기준인 doc.body 에 설정해야 세로/가로 실측 top(가로 76px 등)이 --v152-fl-top · --v152-fl-pop-top 에 반영된다. */
+      var de = doc.body || doc.documentElement;
       if (de && de.style && typeof de.style.setProperty === 'function') {
         de.style.setProperty('--v152-fl-top', Math.round(resChip.visible ? resChip.top : Math.max(minTop, resChip.top)) + 'px');
         de.style.setProperty('--v152-fl-pop-top', Math.round(resPop.top) + 'px');
